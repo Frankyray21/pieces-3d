@@ -61,6 +61,15 @@ import { systemOf } from './ui/systems.js';
 import { icon } from './ui/icons.js';
 import { keyRows } from './ui/rows.js';
 
+// Numéro de version du site (nombre de commits de main, fixé à la construction), affiché à côté du nom.
+{
+  const v = document.getElementById('version');
+  if (v) {
+    v.textContent = `v${__VERSION__}`;
+    v.title = `Version ${__VERSION__}${__VERSION_DATE__ ? ` du ${__VERSION_DATE__}` : ''}`;
+  }
+}
+
 // Fonctions de l'interface : chaque fichier src/ui/features/<nom>.js est chargé
 // tout seul (export par défaut { id, order, init(ctx) }) ; ceux dont le nom
 // commence par « _ » (exemples, brouillons) sont ignorés. Voir src/ui/features/README.md.

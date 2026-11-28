@@ -57,7 +57,7 @@ export default {
         <aside class="anc-panneau">
           <ol class="anc-etapes"></ol>
           <p class="anc-note">Pièces et mouvements d'après le manuel de la Cubex (tables F15, chariot F14 / F16, tête F18)
-          et les vidéos de chantier. Durées raccourcies ; ordre des opérations à valider.</p>
+          et les vidéos de chantier. Durées raccourcies ; ordre des opérations à valider. Version ${__VERSION__}.</p>
         </aside>
         <div class="anc-barre">
           <button type="button" class="btn primary anc-lire">Pause</button>
