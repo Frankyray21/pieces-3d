@@ -1,0 +1,31 @@
+/* Animation de la Cubex : dévisser une tige */
+.anc-card { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 16px; flex-wrap: wrap; }
+.anc-card h3 { margin: 2px 0 4px; }
+.anc-card p { margin: 0; color: var(--muted); }
+.anc-kicker { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--accent); font-weight: 600; }
+
+.anc { display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: minmax(0, 1fr) auto; gap: 12px; height: 100%; min-height: 0; padding: 12px 16px 16px; box-sizing: border-box; }
+.anc-scene { position: relative; min-height: 320px; border-radius: var(--radius); overflow: hidden; background: radial-gradient(ellipse at 50% 40%, #3c3d3f, #141516 75%); border: 1px solid var(--line); }
+.anc-charge { color: #c9c9c4; }
+.anc-vue { position: absolute; inset: 0; }
+.anc-charge { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+.anc-vues { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.anc-legende { position: absolute; left: 10px; bottom: 8px; margin: 0; padding: 4px 10px; border-radius: 6px; background: color-mix(in srgb, var(--surface) 85%, transparent); font-weight: 600; }
+.anc-panneau { overflow: auto; min-height: 0; }
+.anc-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.anc-etapes button { display: flex; gap: 10px; width: 100%; text-align: left; padding: 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); cursor: pointer; font: inherit; }
+.anc-etapes b { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--line); font-size: 13px; }
+.anc-etapes span { display: grid; gap: 2px; font-size: 13px; color: var(--muted); }
+.anc-etapes strong { color: var(--ink); font-size: 14px; }
+.anc-etapes li.on button { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.anc-etapes li.on b, .anc-etapes li.fait b { background: var(--accent); color: #fff; }
+.anc-note { font-size: 12px; color: var(--muted); margin: 10px 2px 0; }
+.anc-barre { grid-column: 1 / -1; display: flex; gap: 8px; align-items: center; }
+.anc-temps { flex: 1; min-width: 60px; }
+.anc-chrono { min-width: 52px; text-align: right; }
+
+@media (max-width: 900px) {
+  .anc { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(300px, 1fr) auto auto; }
+  .anc-barre { grid-row: 2; }
+  .anc-panneau { grid-row: 3; max-height: 34vh; }
+}
