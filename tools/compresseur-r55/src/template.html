@@ -7,13 +7,14 @@
 <style>
   :root { --ink:#1b1e22; --mute:#5d6670; --line:#d6d9de; --panel:#ffffff; --rouge:#a8201a; --bleu:#1a4d8f; --ok:#2e7d4f; --approx:#c47f00; }
   * { box-sizing: border-box; }
-  html, body { margin:0; height:100%; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#e9ebee; }
+  html, body { margin:0; height:100%; font:14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#1c1d1f; }
   #app { display:grid; grid-template-columns: 300px 1fr; height:100vh; }
   aside { background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; min-height:0; }
   header { padding:16px 18px 12px; border-bottom:1px solid var(--line); }
   header .kicker { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--rouge); font-weight:700; }
   header h1 { font-size:18px; margin:2px 0 4px; }
   header p { margin:0; color:var(--mute); font-size:12.5px; }
+  header p.ver { margin-top:4px; font-weight:600; color:var(--bleu); }
   .legend { display:flex; gap:14px; padding:10px 18px; font-size:12px; color:var(--mute); border-bottom:1px solid var(--line); }
   .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:middle; flex:none; }
   .dot.ok { background:var(--ok); } .dot.approx { background:var(--approx); }
@@ -54,6 +55,7 @@
       <div class="kicker">Machines Roger International</div>
       <h1>Compresseur simple R-55</h1>
       <p>Assemblage 35290000 · 113 3/8 × 57 × 67 1/4 po · 7301,7 lb</p>
+      <p class="ver">Version 2 · rendu chantier (usure, boue) · 2026-11-28</p>
     </header>
     <div class="legend"><span><span class="dot ok"></span>D'après les plans</span><span><span class="dot approx"></span>Forme simplifiée</span></div>
     <ul id="parts"></ul>
@@ -63,14 +65,15 @@
     <div id="viewport"></div>
     <div class="bar">
       <div class="grp"><span class="lbl">Vue</span>
-        <button data-view="iso">Iso</button><button data-view="cote">Côté</button><button data-view="avant">Bout</button><button data-view="dessus">Dessus</button><button data-view="operateur">Opérateur</button>
+        <button data-view="iso">Iso</button><button data-view="cote">Côté</button><button data-view="avant">Bout</button><button data-view="dessus">Dessus</button><button data-view="operateur">Opérateur</button><button data-view="detail">Détail</button><button data-view="roue">Roue</button>
       </div>
       <div class="grp"><span class="lbl">Éclaté</span><input id="explode" type="range" min="0" max="1" step="0.01" value="0" aria-label="Vue éclatée"></div>
       <div class="grp">
         <button data-toggle="toit" aria-pressed="true">Toit</button>
         <button data-toggle="roues" aria-pressed="true">Roues et timon</button>
         <button data-toggle="transparent" aria-pressed="false">Cage transparente</button>
-        <button data-toggle="cotes" aria-pressed="true">Cotes</button>
+        <button data-toggle="cotes" aria-pressed="false">Cotes</button>
+        <button id="glb">GLB (jeu / Unreal)</button>
       </div>
     </div>
     <div id="info" hidden></div>
