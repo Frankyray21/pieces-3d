@@ -1,0 +1,352 @@
+{
+ "yellow": {
+  "couleur": [
+   0.7454,
+   0.5776,
+   0.006
+  ],
+  "rugosite": 0.42,
+  "metal": 0,
+  "use": true
+ },
+ "darkSteel": {
+  "couleur": [
+   0.0782,
+   0.0887,
+   0.1022
+  ],
+  "rugosite": 0.42,
+  "metal": 0.85,
+  "use": true
+ },
+ "rubber": {
+  "couleur": [
+   0.0137,
+   0.0144,
+   0.016
+  ],
+  "rugosite": 0.78,
+  "metal": 0,
+  "use": true
+ },
+ "black": {
+  "couleur": [
+   0.0252,
+   0.0273,
+   0.0331
+  ],
+  "rugosite": 0.42,
+  "metal": 0,
+  "use": true
+ },
+ "lightGrey": {
+  "couleur": [
+   0.624,
+   0.6445,
+   0.6654
+  ],
+  "rugosite": 0.5,
+  "metal": 0,
+  "use": true
+ },
+ "steel": {
+  "couleur": [
+   0.4851,
+   0.5089,
+   0.5395
+  ],
+  "rugosite": 0.3,
+  "metal": 1,
+  "use": true
+ },
+ "blackCast": {
+  "couleur": [
+   0.0232,
+   0.0252,
+   0.0296
+  ],
+  "rugosite": 0.55,
+  "metal": 0.1,
+  "use": true
+ },
+ "hose": {
+  "couleur": [
+   0.0116,
+   0.0123,
+   0.0137
+  ],
+  "rugosite": 0.62,
+  "metal": 0,
+  "use": true
+ },
+ "brass": {
+  "couleur": [
+   0.6867,
+   0.4342,
+   0.1221
+  ],
+  "rugosite": 0.28,
+  "metal": 1,
+  "use": true
+ },
+ "red": {
+  "couleur": [
+   0.4621,
+   0.006,
+   0.0103
+  ],
+  "rugosite": 0.42,
+  "metal": 0,
+  "use": true
+ },
+ "chrome": {
+  "couleur": [
+   0.7011,
+   0.7231,
+   0.7454
+  ],
+  "rugosite": 0.045,
+  "metal": 1,
+  "use": true
+ },
+ "grey": {
+  "couleur": [
+   0.3372,
+   0.3613,
+   0.3916
+  ],
+  "rugosite": 0.5,
+  "metal": 0,
+  "use": true
+ },
+ "safety": {
+  "couleur": [
+   0.8714,
+   0.4564,
+   0
+  ],
+  "rugosite": 0.42,
+  "metal": 0,
+  "use": true
+ },
+ "braid": {
+  "couleur": [
+   0.552,
+   0.5776,
+   0.6172
+  ],
+  "rugosite": 0.32,
+  "metal": 0.92,
+  "use": true
+ },
+ "blue": {
+  "couleur": [
+   0.011,
+   0.162,
+   0.305
+  ],
+  "rugosite": 0.42,
+  "metal": 0,
+  "use": true
+ },
+ "green": {
+  "couleur": [
+   0.0185,
+   0.2623,
+   0.0595
+  ],
+  "rugosite": 0.42,
+  "metal": 0,
+  "use": true
+ },
+ "plastic": {
+  "couleur": [
+   0.0242,
+   0.0262,
+   0.0296
+  ],
+  "rugosite": 0.5,
+  "metal": 0,
+  "use": true
+ },
+ "copper": {
+  "couleur": [
+   0.5776,
+   0.2159,
+   0.1022
+  ],
+  "rugosite": 0.3,
+  "metal": 1,
+  "use": true
+ },
+ "alu": {
+  "couleur": [
+   0.5841,
+   0.6105,
+   0.6445
+  ],
+  "rugosite": 0.36,
+  "metal": 0.72,
+  "use": true
+ },
+ "charcoal": {
+  "couleur": [
+   0.0452,
+   0.0497,
+   0.0578
+  ],
+  "rugosite": 0.5,
+  "metal": 0.45,
+  "use": true
+ },
+ "castIron": {
+  "couleur": [
+   0.3968,
+   0.4179,
+   0.4508
+  ],
+  "rugosite": 0.4,
+  "metal": 0.55,
+  "use": true
+ },
+ "orange": {
+  "couleur": [
+   0.6867,
+   0.162,
+   0.0116
+  ],
+  "rugosite": 0.42,
+  "metal": 0,
+  "use": true
+ },
+ "zinc": {
+  "couleur": [
+   0.5711,
+   0.3813,
+   0.0513
+  ],
+  "rugosite": 0.34,
+  "metal": 0.75,
+  "use": true
+ },
+ "cream": {
+  "couleur": [
+   0.7605,
+   0.6939,
+   0.3712
+  ],
+  "rugosite": 0.82,
+  "metal": 0,
+  "use": true
+ },
+ "tag": {
+  "couleur": [
+   0.6724,
+   0.6939,
+   0.7157
+  ],
+  "rugosite": 0.32,
+  "metal": 0.8,
+  "use": true
+ },
+ "mesh": {
+  "couleur": [
+   0.2705,
+   0.2961,
+   0.3278
+  ],
+  "rugosite": 0.55,
+  "metal": 0.75,
+  "use": true
+ },
+ "ceramic": {
+  "couleur": [
+   0.8714,
+   0.855,
+   0.7913
+  ],
+  "rugosite": 0.16,
+  "metal": 0,
+  "use": true
+ },
+ "urethane": {
+  "couleur": [
+   0.0144,
+   0.0152,
+   0.0176
+  ],
+  "rugosite": 0.75,
+  "metal": 0,
+  "use": true
+ },
+ "castAlu": {
+  "couleur": [
+   0.4793,
+   0.5029,
+   0.5271
+  ],
+  "rugosite": 0.5,
+  "metal": 0.85,
+  "use": true
+ },
+ "white": {
+  "couleur": [
+   0.855,
+   0.855,
+   0.8228
+  ],
+  "rugosite": 0.38,
+  "metal": 0,
+  "use": true
+ },
+ "glass": {
+  "couleur": [
+   0.7084,
+   0.855,
+   1
+  ],
+  "rugosite": 0.03,
+  "metal": 0,
+  "use": false
+ },
+ "oil": {
+  "couleur": [
+   0.5711,
+   0.2789,
+   0.0137
+  ],
+  "rugosite": 0.12,
+  "metal": 0,
+  "use": true
+ },
+ "lamp": {
+  "couleur": [
+   1,
+   0.9216,
+   0.6308
+  ],
+  "rugosite": 0.25,
+  "metal": 0,
+  "use": false
+ },
+ "redDark": {
+  "couleur": [
+   0.1946,
+   0.0037,
+   0.006
+  ],
+  "rugosite": 0.46,
+  "metal": 0,
+  "use": true
+ },
+ "screen": {
+  "couleur": [
+   0.0033,
+   0.0056,
+   0.0091
+  ],
+  "rugosite": 0.12,
+  "metal": 0,
+  "use": false
+ }
+}

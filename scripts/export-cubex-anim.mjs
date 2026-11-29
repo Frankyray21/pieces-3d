@@ -4,7 +4,10 @@
 // inverse de la tête et de la tige du haut, joint libéré. Même repère que l'export statique de F04
 // (mètres, Y vers le haut, X vers l'avant) : le modèle animé se pose à la place de cubex_F04.
 //
-// Usage : node scripts/export-cubex-anim.mjs [sortie.glb] [--fps 30] [--metal-max 0.3] [--qualite 0.5]
+// Usage : node scripts/export-cubex-anim.mjs [sortie.glb] [--fps 30] [--metal-max 0.3] [--qualite 0.5] [--usure]
+// --usure : ajoute les données d'usure (src/viewer/usure.js) en canaux UV pour le matériau M_Usure_Cubex d'Unreal :
+//   UV0 = distances (m) aux arêtes vives convexes a, b ; UV1 = distance c, hauteur au-dessus du sol (m) ;
+//   UV2 = type (0 peinture, 1 acier nu, 2 caoutchouc), graisse (0 à 1) ; UV3 = frottement (chenilles), 0.
 // --qualite : finesse des facettes (1 = celle du site ; 0,5 allège le maillage pour le jeu).
 // Écrit aussi sortie.json (os, séquence, étapes).
 import { writeFileSync } from 'node:fs';
@@ -13,6 +16,7 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { buildProcedural } from '../src/viewer/assembly.js';
 import builders from '../src/models/cubex-mri-5200/index.js';
 import { animerMat, DUREE, ETAPES } from '../src/anim/cubex-mat.js';
+import { usureCubex } from '../src/viewer/usure.js';
 
 globalThis.FileReader = class {
   readAsArrayBuffer(blob) { blob.arrayBuffer().then((b) => { this.result = b; this.onloadend?.(); }); }
@@ -28,6 +32,9 @@ const mi = args.indexOf('--metal-max');
 const metalMax = mi >= 0 ? Number(args.splice(mi, 2)[1]) : 1;
 const qi = args.indexOf('--qualite');
 const qualite = qi >= 0 ? Number(args.splice(qi, 2)[1]) : 1;
+const ui = args.indexOf('--usure');
+const usure = ui >= 0;
+if (usure) args.splice(ui, 1);
 const out = args[0] || 'cubex-devissage.glb';
 
 const model = buildProcedural(builders, 'F04', { quality: qualite });
@@ -38,6 +45,7 @@ const anim = animerMat(mat14);
 const C = anim.corps;
 anim.poser(0);
 root.updateMatrixWorld(true);
+if (usure) usureCubex(root);
 
 // ---------------------------------------------------------------- corps → os
 
@@ -67,7 +75,7 @@ const REPOS = M0.map(sansEchelle); // place de chaque os à t = 0 (sans échelle
 const sections = new Map();
 const section = (material) => {
   const key = material.name || material.uuid;
-  if (!sections.has(key)) sections.set(key, { material, position: [], normal: [], index: [], joints: [], count: 0 });
+  if (!sections.has(key)) sections.set(key, { material, position: [], normal: [], index: [], joints: [], uv: [[], [], [], []], count: 0 });
   return sections.get(key);
 };
 const usage = new Map();
@@ -88,6 +96,18 @@ root.traverse((o) => {
     s.normal.push(n.x, n.y, n.z);
     s.joints.push(b, 0, 0, 0);
   }
+  if (usure) {
+    const a = g.attributes.aUsure, mt = Array.isArray(o.material) ? o.material[0] : o.material;
+    const r = mt.userData.fin?.usure?.v || [0, 0, 0, 1];
+    const libre = !a || !mt.userData.usee;   // pas d'usure (lampes, verre) : loin de toute arête, très haut
+    for (let i = 0; i < pos.count; i++) {
+      const d = (c) => (libre ? 2 : a.getComponent(i, c) * 2);
+      s.uv[0].push(d(0), d(1));
+      s.uv[1].push(d(2), libre ? 8 : a.getComponent(i, 3) * 8);
+      s.uv[2].push(libre ? -1 : r[0], r[1]);
+      s.uv[3].push(r[2], 0);
+    }
+  }
   if (g.index) for (let i = 0; i < g.index.count; i++) s.index.push(s.count + g.index.getX(i));
   else for (let i = 0; i < pos.count; i++) s.index.push(s.count + i);
   s.count += pos.count;
@@ -97,7 +117,7 @@ root.traverse((o) => {
 
 const geometry = new THREE.BufferGeometry();
 const materials = [];
-const P = [], N = [], I = [], Jn = [], W = [];
+const P = [], N = [], I = [], Jn = [], W = [], UV = [[], [], [], []];
 let base = 0, start = 0;
 const ranges = [];
 for (const s of sections.values()) {
@@ -111,12 +131,14 @@ for (const s of sections.values()) {
   for (const x of s.position) P.push(x);
   for (const x of s.normal) N.push(x);
   for (const x of s.joints) Jn.push(x);
+  if (usure) for (let c = 0; c < 4; c++) for (const x of s.uv[c]) UV[c].push(x);
   for (let k = 0; k < s.count; k++) W.push(1, 0, 0, 0);
   for (const i of s.index) I.push(base + i);
   base += s.count; start += s.index.length;
 }
 geometry.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
 geometry.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+if (usure) ['uv', 'uv1', 'uv2', 'uv3'].forEach((k, c) => geometry.setAttribute(k, new THREE.Float32BufferAttribute(UV[c], 2)));
 geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(Jn, 4));
 geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4));
 geometry.setIndex(new THREE.Uint32BufferAttribute(I, 1));
