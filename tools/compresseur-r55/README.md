@@ -21,6 +21,13 @@ La page publiée est `public/compresseur-r55/index.html` (un seul fichier autono
   soupape de sûreté, purge, presse-étoupes, boyau d'admission annelé, plaque signalétique.
 - Aucune pièce nouvelle n'est inventée : seulement l'aspect et la quincaillerie des pièces déjà au modèle.
 
+## Version 3 : d'après la photo de terrain (2026-11-29)
+
+Photo de François (côté moteur) : moteur gris-vert à ailettes profondes avec anneau de levage, bloc rouge
+huileux à ailettes serrées, garde-courroie jaune sale, et une ligne d'air (pièce « ligne ») : filtre Parker
+(tête jaune, cuve grise), tuyauterie filetée galvanisée avec té et coudes, vanne à bille à actionneur bleu,
+boyaux à tresse d'acier inoxydable vers le bloc et le réservoir. Emplacements et cotes approximatifs.
+
 ## GLB (mètres, Y en haut, origine au sol, même repère que l'ancien `r55.glb` du jeu)
 
 - `public/compresseur-r55/r55.glb` : pour le jeu navigateur (meshopt + WebP, environ 4 Mo).
