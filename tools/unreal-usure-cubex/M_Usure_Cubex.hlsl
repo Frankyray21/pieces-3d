@@ -7,7 +7,7 @@ float3 sP = float3( PL.x, PL.z, PL.y ) / 100.0;
 float3 sN = normalize( float3( NL.x, NL.z, NL.y ) );
 float3 sW = pow( abs( sN ), float3( 4.0, 4.0, 4.0 ) ); sW /= ( sW.x + sW.y + sW.z + 1e-5 );
 float4 vUsure = float4( UV0.x, UV0.y, UV1.x, UV1.y ) / float4( 2.0, 2.0, 2.0, 8.0 );
-float4 uUsure = float4( UV2.x, UV2.y, UV3.x, 1.0 );
+float4 uUsure = float4( UV2.x, UV2.y, UV3.x, 0.6 );   // w = ton (0,6 comme le jeu : pas de voile saumon)
 float3 vUsN = float3( NWo.x, NWo.z, NWo.y );
 float3 diffuseColor = Couleur;
 float roughnessFactor = Rug;
@@ -51,7 +51,7 @@ float usBosse = 0.0;     // relief ajouté (croûtes)
 if ( usPeint > 0.5 ) {
   float fade = clamp( 0.45 + 0.35 * ( nL - 0.5 ) * 2.0 + 0.25 * dessus, 0.0, 1.0 );
   float lum = dot( diffuseColor, float3( 0.2126, 0.7152, 0.0722 ) );
-  float3 terne = lerp( diffuseColor, float3( lum, lum, lum ) * float3( 1.05, 0.95, 0.85 ) + diffuseColor * 0.35, 0.32 * fade );
+  float3 terne = lerp( diffuseColor, float3( lum, lum, lum ) * float3( 1.05, 0.95, 0.85 ) + diffuseColor * 0.35, 0.15 * fade );
   diffuseColor = terne * lerp( 1.0, 0.82, fade * ( 0.5 + 0.5 * nM ) );
   usRug = lerp( usRug, 0.62, 0.55 + 0.35 * fade );
   usCC = 0.35 * ( 1.0 - fade * 0.7 );

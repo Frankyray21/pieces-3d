@@ -12,4 +12,6 @@ séchée en bas et sur les chenilles, poussière de roc.
 - `palette.json` : couleur, rugosité, métal de chaque matériau (pieces-3d).
 - `creer_usure_cubex.py` : crée M_Usure_Cubex et ses instances dans l'éditeur, et les assigne au maillage importé.
 
+Dans Unreal : M_Usure_Cubex_v2 (ton 0,6, délavé 0,15, Couleur ÷ 2), en OverrideMaterials sur Cubex_Animee.
+
 Import : SK_Cubex_Devissage_Usure.glb dans /Game/Cubex/Cubex5200/Anim_Usure, avec « Use Full Precision UVs ».

@@ -79,8 +79,12 @@ def cree_materiau(tex):
     rug = noeud(unreal.MaterialExpressionScalarParameter, parameter_name="Rugosite", default_value=0.42)
     met = noeud(unreal.MaterialExpressionScalarParameter, parameter_name="Metal", default_value=0.0)
     uvs = [noeud(unreal.MaterialExpressionTextureCoordinate, coordinate_index=i) for i in range(4)]
-    pl = noeud(unreal.MaterialExpressionPreSkinnedPosition)
-    nl = noeud(unreal.MaterialExpressionPreSkinnedNormal)
+    # Position et normale avant le squelette : disponibles seulement au vertex shader, on les fait passer
+    # au pixel shader par un interpolateur (sinon le Custom ne compile pas et le matériau sort gris).
+    pl = noeud(unreal.MaterialExpressionVertexInterpolator)
+    mel.connect_material_expressions(noeud(unreal.MaterialExpressionPreSkinnedPosition), "", pl, "VS")
+    nl = noeud(unreal.MaterialExpressionVertexInterpolator)
+    mel.connect_material_expressions(noeud(unreal.MaterialExpressionPreSkinnedNormal), "", nl, "VS")
     nw = noeud(unreal.MaterialExpressionVertexNormalWS)
     bruit = noeud(unreal.MaterialExpressionTextureObjectParameter, parameter_name="Bruit", texture=tex)
     sources = [coul, rug, met] + uvs + [pl, nl, nw, bruit]
@@ -103,7 +107,8 @@ def cree_instances(m):
         chemin = DEST + "/" + n
         mi = unreal.load_asset(chemin) if eal.does_asset_exist(chemin) else at.create_asset(n, DEST, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
         mel.set_material_instance_parent(mi, m)
-        r, g, b = d["couleur"]
+        # Couleur ÷ 2, comme le jeu navigateur : le rouge reste foncé sous l'éclairage de mine.
+        r, g, b = (c * 0.5 for c in d["couleur"])
         mel.set_material_instance_vector_parameter_value(mi, "Couleur", unreal.LinearColor(r, g, b, 1))
         mel.set_material_instance_scalar_parameter_value(mi, "Rugosite", d["rugosite"])
         mel.set_material_instance_scalar_parameter_value(mi, "Metal", d["metal"])
