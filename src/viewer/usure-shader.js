@@ -52,6 +52,8 @@ float usCaou = step( 1.5, usType );
 float usTon = uUsure.w;
 float usFace = gl_FrontFacing ? 1.0 : 0.0;
 float dBord = min( min( vUsure.x, vUsure.y ), vUsure.z ) * 2.0;   // m, jusqu'à l'arête convexe la plus proche
+// Maillage sans attribut (valeur par défaut 0, 0, 0, 1 : ex. boyaux recréés par une simulation) : pas d'arête.
+if ( max( max( vUsure.x, vUsure.y ), vUsure.z ) <= 0.0 ) dBord = 2.0;
 float haut = vUsure.w * 8.0;                                     // m au-dessus du sol (au repos)
 vec3 nW = normalize( vUsN );
 float dessus = clamp( nW.y, 0.0, 1.0 );

@@ -20,7 +20,7 @@ const FROTTE = { F05: 1, F06: 1 };
 
 /** Arêtes vives convexes et hauteur, en attribut aUsure (Uint16 normalisés), pour une géométrie non indexée. */
 export function cuireUsure(geo, versRef = null, solY = 0, hautFixe = null) {
-  if (geo.index) throw new Error('géométrie indexée');
+  if (geo.index) return cuireHauteur(geo, versRef, solY, hautFixe);
   const P = geo.attributes.position, N = geo.attributes.normal;
   const p = P.array, n = N ? N.array : null;
   const nv = P.count, nt = nv / 3;
@@ -96,6 +96,19 @@ export function cuireUsure(geo, versRef = null, solY = 0, hautFixe = null) {
   return geo;
 }
 
+/** Géométrie indexée gardée telle quelle (caoutchouc, boyaux repris par la simulation) : hauteur seulement, pas d'arêtes. */
+function cuireHauteur(geo, versRef, solY, hautFixe) {
+  const P = geo.attributes.position, out = new Uint16Array(P.count * 4).fill(65535), q = new THREE.Vector3();
+  for (let v = 0; v < P.count; v++) {
+    let y = hautFixe;
+    if (y == null) { q.fromBufferAttribute(P, v); if (versRef) q.applyMatrix4(versRef); y = q.y - solY; }
+    out[v * 4 + 3] = Math.round(THREE.MathUtils.clamp(y / HAUT_MAX, 0, 1) * 65535);
+  }
+  geo.setAttribute('aUsure', new THREE.BufferAttribute(out, 4, true));
+  geo.userData.usure = true;
+  return geo;
+}
+
 // Type d'usure d'un matériau : 0 peinture, 1 acier nu, 2 caoutchouc / plastique ; null = laissé tel quel.
 const CAOU = /^(rubber|hose|plastic|cream|urethane|braid|caoutchouc|spirale|spiralenoire|plastique)/i;
 function typeDe(m) {
@@ -158,12 +171,14 @@ export function usureCubex(racine, opts = {}) {
     const types = mats.map((m) => (m.userData?.usee ? -1 : typeDe(m)));
     if (types.every((t) => t == null || t === -1)) return;
     let g = o.geometry;
-    if (!g.userData.usure) {
-      if (g.index) { g = g.toNonIndexed(); o.geometry = g; }
-      m4.multiplyMatrices(inv, o.matrixWorld);
-      cuireUsure(g, m4, solY, o.isInstancedMesh ? 0.2 : null);
-    }
     const fe = feuille(o, racine) || opts.feuille || null;
+    if (!g.userData.usure) {
+      // Arêtes : il faut des triangles à sommets propres ; le caoutchouc garde sa géométrie indexée.
+      if (g.index && !types.includes(2)) { g = g.toNonIndexed(); o.geometry = g; }
+      m4.multiplyMatrices(inv, o.matrixWorld);
+      // Maillons de chenille (instanciés ou F06) : boue sur tout le tour, même au brin du haut.
+      cuireUsure(g, m4, solY, o.isInstancedMesh || fe === 'F06' ? 0.08 : null);
+    }
     const graisse = (opts.graisse ?? (fe ? GRAISSE[fe] : 0.12)) || 0.12;
     const frot = fe && FROTTE[fe] ? 1 : 0;
     const nouveaux = mats.map((m, i) => (types[i] == null || types[i] === -1 ? m : variante(m, types[i], graisse, frot, ton)));
