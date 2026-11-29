@@ -6,6 +6,7 @@ import { buildProcedural } from '../viewer/assembly.js';
 import builders from '../models/cubex-mri-5200/index.js';
 import { MAST } from '../models/cubex-mri-5200/mast.js';
 import { animerMat } from './cubex-mat.js';
+import { usureCubex } from '../viewer/usure.js';
 
 export { ETAPES, DUREE, etapeA } from './cubex-mat.js';
 
@@ -30,6 +31,8 @@ export function monter(container) {
   ));
   root.position.set(0, -xSol, -rodY);
   model.view = { dir: [0.8, 0.45, 1] };
+  // Usure normale (mât debout : hauteurs mesurées depuis le sol de la galerie, y = 0).
+  usureCubex(root, { reference: new THREE.Object3D(), solY: 0 });
 
   const viewer = new Viewer(container, { onHover: () => {}, onSelect: () => {} });
   viewer.setLabels(false);
