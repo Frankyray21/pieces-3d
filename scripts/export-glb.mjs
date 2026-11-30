@@ -22,6 +22,7 @@ const i = args.indexOf('--eq');
 const eq = i >= 0 ? args.splice(i, 2)[1] : 'stm-1500';
 const [id, out = `${id}.glb`] = args;
 const { default: builders } = await import(`../src/models/${eq}/index.js`);
+if (builders.preload) await builders.preload();
 const model = buildProcedural(builders, id);
 const scene = new THREE.Scene();
 scene.add(model.root);

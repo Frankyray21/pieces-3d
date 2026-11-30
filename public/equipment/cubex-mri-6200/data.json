@@ -15,7 +15,11 @@
  "specs": [
   [
    "Sources",
-   "Dessins de fabrication MRI de 2021 tirés de G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX) (TOIT CUBEX 6200, PLATE CUBEX 6200, RESERVOIR HYDRAULIQUE 6200, PLEXIGLASS CUBEX 5200-6200). Il n'existe pas de manuel de pièces de la 6200 comme celui de la 5200 (P15125-MRI)."
+   "Dessins de fabrication MRI de 2021 tirés de G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX) (TOIT CUBEX 6200, PLATE CUBEX 6200, RESERVOIR HYDRAULIQUE 6200, PLEXIGLASS CUBEX 5200-6200). Il n'existe pas de manuel de pièces de la 6200 comme celui de la 5200 (P15125-MRI). Modèle SolidWorks CUBEX6200 REF.SLDASM converti en STL par le client (2026-11-30)."
+  ],
+  [
+   "Dimensions (modèle SolidWorks, sans chenilles ni mât)",
+   "3,67 m de long × 1,71 m de large × 1,72 m de haut (du bas du châssis au toit)."
   ],
   [
    "Ce qui distingue la 6200 de la 5200",
@@ -27,7 +31,7 @@
   ],
   [
    "Non modélisé",
-   "Chenilles, châssis, moteur, mât, panier et console de la 6200 : aucun dessin récupéré. L'implantation générale est dans le modèle SolidWorks CUBEX6200 REF.SLDASM, pas encore récupéré."
+   "Chenilles, mât, tête de rotation, moteur et pompes, console, panier et boyaux : absents du modèle SolidWorks CUBEX6200 REF et d'aucun dessin récupéré."
   ]
  ],
  "weights": [
@@ -77,24 +81,21 @@
  "root": "P01",
  "assemblies": {
   "P01": {
-   "title": "CUBEX 6200 — PIÈCES PROPRES À LA 6200",
-   "titleFr": "Cubex 6200 : pièces propres à la 6200",
-   "pn": "",
+   "title": "CUBEX 6200 — MODÈLE CUBEX6200 REF",
+   "titleFr": "Cubex 6200 (modèle SolidWorks)",
+   "pn": "CUBEX6200 REF",
    "sheets": [
     "F01",
     "F07",
     "F10"
    ],
-   "note": "Les trois sous-assemblages dessinés qui distinguent la 6200 de la 5200, côte à côte. Le reste de la foreuse (chenilles, châssis, mât) n'a pas de dessin 6200 récupéré.",
+   "note": "Géométrie exacte du modèle SolidWorks CUBEX6200 REF.SLDASM (G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX)), converti en STL par le client : 3,67 m de long, 1,71 m de large, 1,72 m de haut. Allégée pour le site (575 101 → environ 111 000 triangles, filets des boulons retirés). Le modèle ne contient ni chenilles, ni mât, ni tête de rotation, ni moteur et pompes, ni console, ni panier, ni boyaux.",
    "parts": [
     [
      "1",
-     "10071900",
+     "",
      1,
-     "TOIT 6200 ASSEMBLÉ",
-     {
-      "link": "P02"
-     }
+     "CHÂSSIS (flancs, traverses, contreventement en X)"
     ],
     [
      "2",
@@ -107,12 +108,27 @@
     ],
     [
      "3",
+     "10071900",
+     1,
+     "TOIT 6200 ASSEMBLÉ",
+     {
+      "link": "P02"
+     }
+    ],
+    [
+     "4",
      "10102600",
      1,
-     "RÉSERVOIR 6200 ASSEMBLÉ",
+     "RÉSERVOIR 6200 ET ÉQUIPEMENTS ARRIÈRE",
      {
       "link": "P04"
      }
+    ],
+    [
+     "5",
+     "",
+     1,
+     "CADRE AVANT INCLINÉ (BASE DU MÂT)"
     ]
    ]
   },

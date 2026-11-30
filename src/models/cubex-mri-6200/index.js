@@ -8,6 +8,7 @@
 // Unités : mètres (1 po = 0,0254 m). Repère : X vers l'avant, Y vers le haut.
 import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
+import { prechargerStl, stlGeo } from './stl.js';
 
 const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate } = KIT;
 
@@ -28,13 +29,24 @@ function flat(B, w, h, t, pos, rot, holes = [], m = 'red') {
 
 // ================================================================== P01
 
-/** P01 — vue d'ensemble : les sous-assemblages de la 6200 dessinés, côte à côte. */
+/**
+ * P01 — la Cubex 6200 : géométrie du modèle SolidWorks CUBEX6200 REF (STL du client),
+ * en cinq groupes. Les groupes dessinés en détail ouvrent leur page (toit, plaque, réservoir).
+ */
 export function P01(api) {
-  const pose = (o, p) => { o.position.set(...p); return o; };
-  api.part('1', pose(api.sub('P02'), [-0.25, 0, -1.6]), [0, 0.3, -0.4]);
-  api.part('2', pose(api.sub('P03'), [-0.4, 0, 0.55]), [0, 0, 0.3]);
-  api.part('3', pose(api.sub('P04'), [1.45, 0, 0.2]), [0.3, 0, 0]);
-  return { view: { dir: [0.55, 0.6, 1] } };
+  const mesh = (n) => {
+    const m = new THREE.Mesh(stlGeo(n), KIT.M('red'));
+    m.name = n;
+    const g = new THREE.Group();
+    g.add(m);
+    return g;
+  };
+  api.part('1', mesh('chassis'), [0, -0.35, 0]);
+  api.part('2', mesh('plaque'), [0, 0.25, 0]);
+  api.part('3', mesh('toit'), [0, 0.9, 0]);
+  api.part('4', mesh('reservoir'), [-0.6, 0.3, 0]);
+  api.part('5', mesh('cadre_avant'), [0.6, 0.1, 0]);
+  return { view: { dir: [1, 0.55, 1.15] } };
 }
 
 // ================================================================== P02 — toit 10071900
@@ -310,4 +322,7 @@ export function P04(api) {
   return { view: { dir: [1.0, 0.6, 1.1] } };
 }
 
-export default { P01, P02, P03, P04 };
+// Chargement préalable des fichiers STL (navigateur, contrôles Node, export .glb).
+export const preload = prechargerStl;
+
+export default { P01, P02, P03, P04, preload };

@@ -588,6 +588,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
     detailToken++;
     const ov = OVERVIEW[eq.id]?.root === id ? OVERVIEW[eq.id] : null;
+    if (builders.preload) await builders.preload();
     const model = buildProcedural(ov ? { ...builders, ...ov.builders } : builders, id, S.view.portrait != null ? { portrait: S.view.portrait } : {});
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche

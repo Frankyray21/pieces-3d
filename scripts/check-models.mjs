@@ -32,6 +32,7 @@ const quality = Number(value('--quality')) || 1;
 const from = value('--from');
 // Repères en double dans une liste : la 3D de la première ligne suffit (voir src/data/equipment.js).
 const { default: builders } = await import(`../src/models/${eq}/index.js`);
+if (builders.preload) await builders.preload();
 const data = JSON.parse(readFileSync(new URL(`../public/equipment/${eq}/data.json`, import.meta.url), 'utf8'));
 const only = args;
 let partial = false;
