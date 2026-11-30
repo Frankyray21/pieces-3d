@@ -31,6 +31,13 @@ scene.traverse((o) => {
   const ref = o.userData?.partRef;
   o.userData = {};
   if (ref && !o.name) o.name = `ref-${ref}`;
+  // Textures procédurales (ex. relief des boyaux tressés) : sans canvas sous Node, on les retire de l'export.
+  if (o.isMesh) o.material = [].concat(o.material).map((m) => {
+    if (!Object.values(m).some((v) => v && v.isTexture)) return m;
+    const c = m.clone();
+    for (const k of Object.keys(c)) if (c[k] && c[k].isTexture) c[k] = null;
+    return c;
+  }).reduce((a, m, i, all) => (all.length === 1 ? m : all), null);
 });
 const glb = await new GLTFExporter().parseAsync(scene, { binary: true, onlyVisible: true });
 writeFileSync(out, Buffer.from(glb));
