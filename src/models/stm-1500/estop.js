@@ -71,11 +71,12 @@ export function P025(api, opts = {}) {
   ), [0, 0, -0.1]);
 
   // 2 — Câble UM-064-925G : boucle passée dans l'œil et virole, câble tendu le long du mât, virole d'arrêt
-  // devant l'oreille de la plaque d'attache.
+  // devant l'oreille de la plaque d'attache. La corde (boucle et câble) est gainée jaune, comme sur la foreuse
+  // (utilisateur, capture à l'appui, 30 nov. : « la corde du pull cord de la foreuse est jaune ») ; les viroles restent en acier zingué.
   P('UM-064-925G', group(
-    at(torus(0.007, 0.002, 'zinc', { axis: 'y' }), [EYE_X + 0.009, Y, Z]),
+    at(torus(0.007, 0.002, 'yellow', { axis: 'y' }), [EYE_X + 0.009, Y, Z]),
     at(cyl(0.0045, 0.018, 'zinc', { axis: 'x', seg: 12 }), [CABLE_X0 - 0.011, Y, Z]),
-    rod([CABLE_X0 - 0.003, Y, Z], [ATT.x + 0.02, Y, Z], 0.0024, 'zinc', 10),
+    rod([CABLE_X0 - 0.003, Y, Z], [ATT.x + 0.02, Y, Z], 0.0024, 'yellow', 10),
     at(cyl(0.005, 0.02, 'zinc', { axis: 'x', seg: 12 }), [ATT.x + 0.017, Y, Z]),
   ), [0, -0.12, -0.12]);
 
