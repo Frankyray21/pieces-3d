@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { reservoirAir, boyaux } from './raccords.js';
 import { M, G, merge, tf, revolve, axis, circ, rrect, slabXY, slabXZ, prismX, boxG, cylG, hexG, boltHeadG, crease } from './track.js';
 
 // Vue générale (F04) : assemble les sous-assemblages à leur position sur la
@@ -145,6 +146,11 @@ export function F04(api) {
   ));
   mast.position.set(2.05, 0.42, 0);
   P('F14', mast, [1.5, 0.35, 0]);
+
+  // 8 — Réservoir d'air (modèle SolidWorks CUBEX5200 REF), suspendu au longeron -Z du toit.
+  P('8', reservoirAir(), [0, 0.45, -0.55]);
+  // 9 — Boyaux de raccordement (orifices des pièces du manuel, trajets calculés sans interférence).
+  P('9', boyaux(), [0, 0.3, 0.25]);
 
   P('2', basket(), [-1.5, 0.45, 0]);
   // Attelage écarté au-delà du panier (à gauche du panier sur la feuille, pas caché derrière).
@@ -300,20 +306,15 @@ export function stool(sh) {
       }
     }
   }
-  // Embase du câble de console (bridée sur le pied arrière) et câble déroulé au sol.
+  // Embase du câble de console (bridée sur le pied arrière).
   const yR = 0.45, xR = -k(yR) - 0.035, zR = k(yR);
   const metal = [
     tf(revolve([[0, -0.0225], [0.017, -0.0225], [0.017, 0.018], [0.0195, 0.0195], [0.0195, 0.0225], [0, 0.0225]], 18, 35), [xR, yR, zR]),
     boxG(0.02, 0.05, 0.036, 0.002, [xR + 0.022, yR, zR]),
     ...[-0.015, 0.015].map((dy) => tf(new THREE.TorusGeometry(0.023, 0.0018, 5, 16).rotateX(PI / 2), [-k(yR + dy), yR + dy, zR])),
   ];
-  const cable = pipe([
-    [xR, yR - 0.03, zR], [xR - 0.005, 0.25, zR + 0.01], [xR - 0.02, 0.06, zR + 0.03], [xR - 0.07, 0.0075, zR - 0.04],
-    [-0.45, 0.0075, 0.05], [-0.6, 0.0075, -0.02], [-0.75, 0.0075, 0.04], [-0.85, 0.0075, 0.04],
-  ], 0.0075, 0.08, 10);
-  // Connecteur rond au bout du câble (corps, bague moletée, manchon).
-  metal.push(tf(axis(revolve([[0, 0], [0.009, 0], [0.012, 0.012], [0.015, 0.02], [0.015, 0.045], [0.0165, 0.047], [0.0165, 0.062], [0.014, 0.065], [0, 0.065]], 18, 35), '-x'), [-0.845, 0.016, 0.04]));
-  return G(M('red', red), M('rubber', black), M('rubber', cable), M('darkSteel', metal));
+  // Le câble part vers la prise de la boîte de jonction de la machine (raccords.js, rep. 9).
+  return G(M('red', red), M('rubber', black), M('darkSteel', metal));
 }
 
 // ------------------------------------------------------------ 7 — console IP67

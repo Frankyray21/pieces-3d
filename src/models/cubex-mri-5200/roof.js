@@ -178,8 +178,9 @@ export function F13(api) {
     const B = bag();
     B.add('steel', xf(toAxis(hex(0.022, 0.012), 'x'), [GX + 0.091, BY, BZ]));
     B.add('steel', pipe([[GX + 0.096, BY, BZ], [GX + 0.12, BY, BZ], [GX + 0.12, BY - 0.03, BZ]], 0.008, 0.012, 12));
-    hose(B, [GX + 0.12, BY - 0.035, BZ], [0, -1, 0], [GX + 0.02, 0.02, BZ - 0.12], [0, 1, 0], [[GX + 0.1, 0.07, BZ - 0.05]], 0.0075);
-    B.add('rubber', xf(ring(0.022, 0.012, 0.01, 18), [GX + 0.02, 0.005, BZ - 0.12]));
+    // Descend droit au plancher, à l'avant du bloc (passe-boyau caoutchouc).
+    hose(B, [GX + 0.12, BY - 0.035, BZ], [0, -1, 0], [GX + 0.12, 0.02, BZ], [0, 1, 0], [], 0.0075);
+    B.add('rubber', xf(ring(0.022, 0.012, 0.01, 18), [GX + 0.12, 0.005, BZ]));
     P('6', B.group(), [0.35, 0.1, 0.35]);
   }
   {

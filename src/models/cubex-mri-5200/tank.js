@@ -881,6 +881,9 @@ export function F11(api) {
     // 23 — Manomètre du régulateur.
     const B = bag();
     B.add(null, SH.gauge(0.02, { axis: 'z' }).translateX(-0.2).translateY(OY1 + 0.285).translateZ(0.69 + 0.04));
+    // Mamelon et six-pans vissés dans la face du régulateur 21.
+    B.add('brass', xf(toAxis(cyl(0.005, 0.03, { seg: 10 }), 'z'), [-0.2, OY1 + 0.285, 0.69 + 0.015]));
+    B.add('brass', xf(toAxis(hex(0.014, 0.006), 'z'), [-0.2, OY1 + 0.285, 0.69 + 0.021]));
     P('23', B.group(), [-0.15, 0.45, EZ + 0.2]);
   }
   {
@@ -1229,7 +1232,9 @@ export function F11(api) {
       for (const x of [RX - 0.048, RX + 0.048]) B.add('steel', bolt([x, H + 0.016, z], [0, 1, 0], 0.008));
       for (const s of [-1, 1]) B.soft('red', weld([RX - 0.036, H + 0.017, z + s * 0.016], [RX + 0.036, H + 0.017, z + s * 0.016], 0.0028));
     }
-    B.add('red', pipe([[RX - 0.02, yT - 0.012, z1 - 0.01], [RX - 0.02, yT - 0.012, z1 + 0.06], [RX - 0.02, yT - 0.15, z1 + 0.06], [RX - 0.02, yT - 0.15, z1 - 0.026]], 0.0075, 0.025, 10));
+    B.add('red', pipe([[RX - 0.02, yT - 0.012, z1 - 0.01], [RX - 0.02, yT - 0.012, z1 + 0.06], [RX - 0.02, yT - 0.15, z1 + 0.06], [RX - 0.02, yT - 0.15, z1 - 0.016]], 0.0075, 0.025, 10));
+    // Bout bas de la poignée soudé sur la face du pied en U.
+    B.soft('red', xf(toAxis(ring(0.0105, 0.0072, 0.004, 14), 'z'), [RX - 0.02, yT - 0.15, z1 - 0.013]));
     P('17', B.group(), [0, 0.65, 0]);
   }
 

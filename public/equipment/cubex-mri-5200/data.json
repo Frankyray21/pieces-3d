@@ -74,6 +74,8 @@
         ["5", "5000003", 1, "DRILL FRAME ASSEMBLY", {"link": "F08"}],
         ["6", "0300315", 1, "ELECTRICAL CONSOLE FRAME"],
         ["7", "0300316", 1, "ELECTRICAL CONSOLE IP67"],
+        ["8", "", 1, "RÉSERVOIR D'AIR (modèle SolidWorks CUBEX5200 REF)", {"note": "Absent du manuel P15125-MRI ; présent au modèle SolidWorks CUBEX5200 REF (G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX)) et sur l'aménagement type TYPICAL CUBEX WORK PLACE : réservoir horizontal du côté gauche, à hauteur du toit (corps de 0,96 m, Ø 0,17 m). Suspendu par deux étriers au longeron du toit ; entrée bouchée, soupape de sûreté, manomètre et purge."}],
+        ["9", "", 1, "BOYAUX DE RACCORDEMENT ET CÂBLE DE CONSOLE", {"note": "Ajoutés pour relier les orifices du manuel : aspirations des vannes 1 et 31 du réservoir (F11) aux pompes 71 et 28 (F10), refoulements des pompes aux bancs de distributeurs 16 et 20 (F09), banc 16 à la platine de jonction du mât (F15), boyaux des moteurs de rotation (F18) à la platine, câble de la console à la prise de la boîte de jonction 10 (F09). Trajets calculés pour ne traverser aucune pièce."}],
         ["F05", "", 2, "TRACK ASSEMBLY", {"link": "F05", "pseudo": true, "note": "Indiqué « SEE PAGE F05 » sur le dessin, sans numéro de pièce."}],
         ["F13", "", 1, "ROOF ASSEMBLY", {"link": "F13", "pseudo": true, "note": "Indiqué « SEE PAGE F13 » sur le dessin, sans numéro de pièce."}],
         ["F14", "", 1, "MAST AND TABLES ASSEMBLY", {"link": "F14", "pseudo": true, "note": "Indiqué « SEE PAGE F14 » sur le dessin, sans numéro de pièce."}]

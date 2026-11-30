@@ -336,6 +336,8 @@ export function F08(api) {
   mb.add('grey', G.xf(G.box(0.11, 0.08, 0.09, 0.012), [-0.95, y8 + 0.04, -0.075]));
   mb.add('darkSteel', [G.xf(G.toAxis(G.cyl(0.022, 0.004), 'x'), [-0.894, y8 + 0.04, -0.075]), G.xf(G.toAxis(G.cyl(0.016, 0.004), 'z'), [-0.95, y8 + 0.04, -0.029])]);
   mb.add('steel', G.xf(G.cyl(0.026, 0.006), [-0.95, y8 + 0.083, -0.075]));
+  // Filetage mâle du bloc vissé dans le mamelon 9.
+  mb.add('steel', G.xf(G.cyl(0.017, 0.016, { seg: 14 }), [-0.95, y8 - 0.006, -0.075]));
   P('8', mb.group(), [0, 1.62, 0]);
   // 11 — soupape de sûreté (laiton) : six-pans, corps, chapeau, anneau d'essai, sortie latérale.
   const y11 = bTop(-0.72, 0.06) + 0.045;
