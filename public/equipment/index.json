@@ -136,6 +136,14 @@
       "status": "3D procédurale — 14 assemblages, 7 schémas"
     },
     {
+      "id": "cubex-mri-6200",
+      "name": "Cubex / MRI 6200",
+      "manufacturer": "Machines Roger International",
+      "category": "Foreuse sur chenilles",
+      "thumbnail": "equipment/cubex-mri-6200/thumbnail.webp",
+      "status": "3D d'après les dessins de fabrication MRI 2021 : ce qui distingue la 6200 de la 5200 — toit plat 93 9/16 × 44 1/8 po (10071900), plaque principale 72 3/8 × 66 po (10071400), réservoir hydraulique à face inclinée (10102600). Pas de manuel de pièces ; implantation générale (SolidWorks) pas encore récupérée"
+    },
+    {
       "id": "dead-man",
       "name": "Poignée d'homme mort (dead man) Tormach 51213",
       "manufacturer": "Tormach (fabricant d'origine non indiqué)",

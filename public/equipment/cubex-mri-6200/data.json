@@ -1,0 +1,349 @@
+{
+ "id": "cubex-mri-6200",
+ "name": "Cubex / MRI 6200",
+ "manufacturer": "Machines Roger International",
+ "category": "Foreuse sur chenilles",
+ "serial": "",
+ "document": {
+  "title": "Dessins de fabrication Cubex 6200 (toit, plaque principale, réservoir hydraulique, plexiglass)",
+  "reference": "MRI 10071900, 10071400, 10102600, 0306200",
+  "preparedBy": "Machines Roger International (V. Chyhrynau ; approuvé G. Arcand, G. Gélineau)",
+  "date": "2021",
+  "sheets": 12,
+  "pagePattern": "pages/{sheet}.webp"
+ },
+ "specs": [
+  [
+   "Sources",
+   "Dessins de fabrication MRI de 2021 tirés de G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX) (TOIT CUBEX 6200, PLATE CUBEX 6200, RESERVOIR HYDRAULIQUE 6200, PLEXIGLASS CUBEX 5200-6200). Il n'existe pas de manuel de pièces de la 6200 comme celui de la 5200 (P15125-MRI)."
+  ],
+  [
+   "Ce qui distingue la 6200 de la 5200",
+   "Toit plat rectangulaire de 93 9/16 × 44 1/8 po (deux tôles à bords tombés, support de boom, trappe ronde) sur un cadre en tube carré de 2 po de 87 × 43 po à 27 po de haut, au lieu de la canopée tubulaire à quatre pattes et panneau de manomètres de la 5200 (F13). Plaque principale de 72 3/8 × 66 po et 7/8 po (1234 lb avec bossages), contre 2,3 × 1,5 m pour la 5200 (F09). Réservoir hydraulique de 830 lb à face avant inclinée, 49 7/8 × 33 1/4 × 45 3/8 po hors-tout, avec réservoir de lubrification sur le flanc."
+  ],
+  [
+   "Pièces communes",
+   "Cornière de plexiglass 0306200 (3/16 po, 28 3/8 po, ailes de 7 et 6 3/4 po) : même pièce sur la 5200 et la 6200."
+  ],
+  [
+   "Non modélisé",
+   "Chenilles, châssis, moteur, mât, panier et console de la 6200 : aucun dessin récupéré. L'implantation générale est dans le modèle SolidWorks CUBEX6200 REF.SLDASM, pas encore récupéré."
+  ]
+ ],
+ "weights": [
+  [
+   "Toit 6200 assemblé (10071900)",
+   "207,5 lb"
+  ],
+  [
+   "Cadre de toit (10071901)",
+   "36,1 lb"
+  ],
+  [
+   "Plaque principale assemblée (10071400)",
+   "1234,2 lb"
+  ],
+  [
+   "Plaque seule (10071401)",
+   "1166 lb"
+  ],
+  [
+   "Réservoir 6200 assemblé (10102600)",
+   "830,6 lb"
+  ],
+  [
+   "Boîte du réservoir (10102610)",
+   "442,2 lb"
+  ],
+  [
+   "Cornière de plexiglass (0306200)",
+   "3 lb"
+  ]
+ ],
+ "sheetTitles": {
+  "F01": "10071900 — Toit 6200 assemblé",
+  "F02": "10071901 — Frame de toit",
+  "F03": "10071902 — Tube carré 2 po",
+  "F04": "10071903 — Plaque 14 5/8 × 7 1/8 po",
+  "F05": "10071904 — Plaque de toit",
+  "F06": "10071905 — Plaque de toit",
+  "F07": "10071400 — Plate Cubex 6200 (assemblage)",
+  "F08": "10071401 — Plaque",
+  "F09": "2843019 — Barre ronde",
+  "F10": "10102600 — Réservoir 6200 assemblé",
+  "F11": "10102610 — Réservoir (boîte)",
+  "F12": "0306200 — Plexiglass Cubex 5200/6200"
+ },
+ "root": "P01",
+ "assemblies": {
+  "P01": {
+   "title": "CUBEX 6200 — PIÈCES PROPRES À LA 6200",
+   "titleFr": "Cubex 6200 : pièces propres à la 6200",
+   "pn": "",
+   "sheets": [
+    "F01",
+    "F07",
+    "F10"
+   ],
+   "note": "Les trois sous-assemblages dessinés qui distinguent la 6200 de la 5200, côte à côte. Le reste de la foreuse (chenilles, châssis, mât) n'a pas de dessin 6200 récupéré.",
+   "parts": [
+    [
+     "1",
+     "10071900",
+     1,
+     "TOIT 6200 ASSEMBLÉ",
+     {
+      "link": "P02"
+     }
+    ],
+    [
+     "2",
+     "10071400",
+     1,
+     "PLATE CUBEX 6200",
+     {
+      "link": "P03"
+     }
+    ],
+    [
+     "3",
+     "10102600",
+     1,
+     "RÉSERVOIR 6200 ASSEMBLÉ",
+     {
+      "link": "P04"
+     }
+    ]
+   ]
+  },
+  "P02": {
+   "title": "TOIT 6200 ASSEMBLÉ",
+   "titleFr": "Toit 6200",
+   "pn": "10071900",
+   "sheets": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06"
+   ],
+   "note": "Toit plat de 93 9/16 × 44 1/8 po, 207,5 lb. Cadre en tube carré 2 × 2 × 1/4 po de 87 × 43 po, dessus à 27 po : pattes inclinées à 99° et poteaux à plaque de boulonnage d'un bout, pattes en saillie de 3/4 po de l'autre, poteau central sous la traverse. Tôles à bords tombés à 45°. Position des poteaux et de la trappe relevée à l'échelle du dessin.",
+   "parts": [
+    [
+     "1",
+     "10071901",
+     1,
+     "FRAME DE TOIT"
+    ],
+    [
+     "2",
+     "10071904",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "3",
+     "10071905",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "4",
+     "60030601",
+     10,
+     "BOLT DE TOIT"
+    ],
+    [
+     "5",
+     "24022004",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "6",
+     "10062119",
+     1,
+     "SUPPORT DE BOOM"
+    ],
+    [
+     "7",
+     "Regular LW 0.5",
+     2,
+     "LOCK WASHER"
+    ],
+    [
+     "8",
+     "HNUT 0.5000-13-D-N",
+     2,
+     "ÉCROU"
+    ],
+    [
+     "9",
+     "HBOLT 0.5000-13x3.5x1.25-N",
+     2,
+     "BOLT"
+    ]
+   ]
+  },
+  "P03": {
+   "title": "PLATE CUBEX 6200",
+   "titleFr": "Plaque principale 6200",
+   "pn": "10071400",
+   "sheets": [
+    "F07",
+    "F08",
+    "F09"
+   ],
+   "note": "Plaque de 72 3/8 × 66 po, 1234,2 lb avec ses barres rondes soudées (4 1/4 po hors-tout). Épaisseur de 7/8 po déduite du poids de la plaque seule (1166 lb). Découpes et bossages placés à l'échelle du dessin (1:10) ; hauteurs des bossages estimées sur la vue de côté.",
+   "parts": [
+    [
+     "1",
+     "10071401",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "2",
+     "2843013",
+     8,
+     "BARRE RONDE"
+    ],
+    [
+     "3",
+     "2843014",
+     3,
+     "BARRE RONDE"
+    ],
+    [
+     "4",
+     "2843015",
+     2,
+     "BARRE RONDE"
+    ],
+    [
+     "5",
+     "2843016",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "6",
+     "2843017",
+     4,
+     "BARRE RONDE"
+    ],
+    [
+     "7",
+     "2843018",
+     6,
+     "BARRE RONDE"
+    ],
+    [
+     "8",
+     "2843019",
+     6,
+     "BARRE RONDE"
+    ]
+   ]
+  },
+  "P04": {
+   "title": "RÉSERVOIR 6200 ASSEMBLÉ",
+   "titleFr": "Réservoir hydraulique 6200",
+   "pn": "10102600",
+   "sheets": [
+    "F10",
+    "F11"
+   ],
+   "note": "Réservoir de 830,6 lb, 49 7/8 × 33 1/4 × 45 3/8 po hors-tout. Boîte soudée (442 lb) à face arrière droite et face avant inclinée, 39 po de large ; réservoir de lubrification et indicateurs de niveau sur le flanc, chevalet sur le dessus.",
+   "parts": [
+    [
+     "1",
+     "10061629",
+     1,
+     "COUVERCLE AVANT"
+    ],
+    [
+     "2",
+     "10061630",
+     1,
+     "COUVERCLE ARRIÈRE"
+    ],
+    [
+     "3",
+     "10102610",
+     1,
+     "RÉSERVOIR"
+    ],
+    [
+     "4",
+     "2517018",
+     1,
+     "OIL LEVEL GAUGE"
+    ],
+    [
+     "5",
+     "10280401",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "6",
+     "26042150",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "7",
+     "10062320",
+     1,
+     "RÉSERVOIR DE LUBRIFICATION"
+    ],
+    [
+     "8",
+     "2510012",
+     1,
+     "LEVEL GAUGE"
+    ],
+    [
+     "9",
+     "HBOLT 0.3750-16x1x1-N",
+     29,
+     "BOLT",
+     {
+      "no3d": true,
+      "note": "Boulonnerie des couvercles, montrée sans compte exact."
+     }
+    ],
+    [
+     "10",
+     "HBOLT 0.3750-16x0.625x0.625-N",
+     2,
+     "BOLT",
+     {
+      "no3d": true
+     }
+    ],
+    [
+     "11",
+     "HBOLT 0.3750-16x0.75x0.75-N",
+     4,
+     "BOLT",
+     {
+      "no3d": true
+     }
+    ],
+    [
+     "12",
+     "Regular LW 0.375",
+     35,
+     "LOCK WASHER",
+     {
+      "no3d": true
+     }
+    ]
+   ]
+  }
+ },
+ "documents": []
+}
