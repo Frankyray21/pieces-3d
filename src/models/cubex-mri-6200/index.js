@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { prechargerStl, stlGeo } from './stl.js';
+import cubex5200 from '../cubex-mri-5200/index.js';
+import { stool, consoleIP67 } from '../cubex-mri-5200/general.js';
 
 const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate } = KIT;
 
@@ -34,11 +36,15 @@ function flat(B, w, h, t, pos, rot, holes = [], m = 'red') {
  * en cinq groupes. Les groupes dessinés en détail ouvrent leur page (toit, plaque, réservoir).
  */
 export function P01(api) {
+  // Les groupes du STL sont remontés de LEVE pour que le trou du moteur de chenille
+  // (flanc du châssis, x ≈ 0,88 m) tombe sur l'axe du barbotin de la chenille 5200.
+  const LEVE = 0.11;
   const mesh = (n) => {
     const m = new THREE.Mesh(stlGeo(n), KIT.M('red'));
     m.name = n;
     const g = new THREE.Group();
     g.add(m);
+    g.position.y = LEVE;
     return g;
   };
   api.part('1', mesh('chassis'), [0, -0.35, 0]);
@@ -46,7 +52,40 @@ export function P01(api) {
   api.part('3', mesh('toit'), [0, 0.9, 0]);
   api.part('4', mesh('reservoir'), [-0.6, 0.3, 0]);
   api.part('5', mesh('cadre_avant'), [0.6, 0.1, 0]);
-  return { view: { dir: [1, 0.55, 1.15] } };
+
+  // ---- Repris de la 5200 (absents du modèle 6200) ----
+  // Chenilles F05 : barbotin (x local −1,05) sur le trou du moteur de chenille.
+  const CX = 1.93, CZ = 0.655;
+  const rh = api.sub('F05');
+  rh.position.set(CX, 0, CZ);
+  api.part('F05', rh, [0, 0, 1.0]);
+  const lh = api.sub('F05');
+  lh.position.set(CX, 0, -CZ);
+  lh.scale.z = -1;
+  api.part('F05', lh, [0, 0, -1.0]);
+
+  // Mât F14 avec tête de rotation, devant le cadre avant incliné (même orientation que la 5200).
+  const mast = api.sub('F14');
+  mast.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
+    new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 0, -1),
+  ));
+  mast.position.set(3.45, 0.42 + LEVE, 0);
+  api.part('F14', mast, [1.4, 0.3, 0]);
+
+  // Moteur principal et pompes F10, sous le toit sur la plaque principale (axe selon Z comme sur la 5200).
+  const motor = api.sub('F10');
+  motor.rotation.y = -Math.PI / 2;
+  motor.position.set(1.55, 0.753 + LEVE, 0.05);
+  api.part('F10', motor, [0, 1.3, 0]);
+
+  // Console IP67 sur son support, posée à côté de la foreuse comme sur la 5200.
+  const sh = 0.85;
+  const st = stool(sh); st.position.set(1.5, 0, 1.95);
+  api.part('6', st, [0, 0, 0.9]);
+  const co = consoleIP67(sh); co.position.set(1.5, sh, 1.95);
+  api.part('7', co, [0, 0.45, 0.9]);
+
+  return { view: { dir: [1, 0.55, 1.15], section: { axis: 'z', pos: 0.29 } } };
 }
 
 // ================================================================== P02 — toit 10071900
@@ -325,4 +364,5 @@ export function P04(api) {
 // Chargement préalable des fichiers STL (navigateur, contrôles Node, export .glb).
 export const preload = prechargerStl;
 
-export default { P01, P02, P03, P04, preload };
+// Les feuilles de la 5200 sont jointes pour les sous-assemblages repris (chenilles, mât, moteur).
+export default { ...cubex5200, P01, P02, P03, P04, preload };

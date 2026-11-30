@@ -262,7 +262,7 @@ function pintleHitch() {
 
 // ------------------------------------------------------------ 6 — tabouret de console
 
-function stool(sh) {
+export function stool(sh) {
   const red = [], black = [];
   const top = 0.23, foot = 0.255; // demi-largeurs en haut / au sol (pieds évasés)
   const k = (y) => foot - ((foot - top) * y) / sh;
@@ -321,7 +321,7 @@ function stool(sh) {
 // Disposition de la face d'après la photo F22 (pixels de l'image affichée, 820 × 560 px).
 const KF = 0.000494; // mètres par pixel
 
-function consoleIP67() {
+export function consoleIP67() {
   const D = 0.32, W = 0.42, hB = 0.15, hF = 0.06, bev = 0.004;
   const g = G();
   // Coffret à face inclinée (plus haut à l'arrière, côté machine) : caisson, joint

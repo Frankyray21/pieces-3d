@@ -89,7 +89,7 @@
     "F07",
     "F10"
    ],
-   "note": "Géométrie exacte du modèle SolidWorks CUBEX6200 REF.SLDASM (G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX)), converti en STL par le client : 3,67 m de long, 1,71 m de large, 1,72 m de haut. Allégée pour le site (575 101 → environ 111 000 triangles, filets des boulons retirés). Le modèle ne contient ni chenilles, ni mât, ni tête de rotation, ni moteur et pompes, ni console, ni panier, ni boyaux.",
+   "note": "Géométrie exacte du modèle SolidWorks CUBEX6200 REF.SLDASM (G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX)), converti en STL par le client : 3,67 m de long, 1,71 m de large, 1,72 m de haut. Allégée pour le site (575 101 → environ 111 000 triangles, filets des boulons retirés). Le modèle ne contient ni chenilles, ni mât, ni tête de rotation, ni moteur et pompes, ni console, ni panier, ni boyaux : chenilles, mât avec tête de rotation, moteur et console sont repris de la 5200 (marqués « repris de la 5200 ») ; panier et boyaux ne sont pas modélisés.",
    "parts": [
     [
      "1",
@@ -129,6 +129,51 @@
      "",
      1,
      "CADRE AVANT INCLINÉ (BASE DU MÂT)"
+    ],
+    [
+     "F05",
+     "",
+     2,
+     "CHENILLE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+     }
+    ],
+    [
+     "F14",
+     "",
+     1,
+     "MÂT ET TÊTE DE ROTATION (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+     }
+    ],
+    [
+     "F10",
+     "",
+     1,
+     "MOTEUR PRINCIPAL ET POMPES (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+     }
+    ],
+    [
+     "6",
+     "",
+     1,
+     "SUPPORT DE CONSOLE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+     }
+    ],
+    [
+     "7",
+     "",
+     1,
+     "CONSOLE IP67 (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+     }
     ]
    ]
   },
