@@ -143,7 +143,7 @@
      "F14",
      "",
      1,
-     "MÂT ET TÊTE DE ROTATION (repris de la 5200)",
+     "MÂT ET TABLES (repris de la 5200 ; mât gris-noir, tables grises, tête rouge d'après les photos)",
      {
       "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
      }
@@ -154,7 +154,7 @@
      1,
      "MOTEUR ÉLECTRIQUE PRINCIPAL (GRIS, À AILETTES) ET POMPES (repris de la 5200)",
      {
-      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI). Peint gris comme sur les photos de la 6200."
+      "note": "Repris de la 5200 (P15125-MRI F10), à sa place sur la plaque F09. Peint gris comme sur les photos de la 6200."
      }
     ],
     [
@@ -171,24 +171,6 @@
      "",
      1,
      "PLATEFORME ARRIÈRE, GRILLES PERFORÉES ET MAIN COURANTE",
-     {
-      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
-     }
-    ],
-    [
-     "8",
-     "",
-     1,
-     "BOÎTE SETUP JUNCTION BOX (MACHINES ROGER)",
-     {
-      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
-     }
-    ],
-    [
-     "9",
-     "",
-     1,
-     "BANQUE DE VALVES LATÉRALE",
      {
       "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
      }
@@ -218,6 +200,159 @@
      "BOYAUX DU MÂT (BOUCLE GRISE, FAISCEAU EN GAINE SPIRALE)",
      {
       "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "F09.9",
+     "0300017-ASS",
+     1,
+     "DRILLING ELECTRICAL JUNCTION BOX (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 9). Présence confirmée sur les photos de la 6200 : boîtes grises Machines Roger sur le flanc (photo de côté)."
+     }
+    ],
+    [
+     "F09.10",
+     "0300018-ASS",
+     1,
+     "SETUP ELECTRICAL JUNCTION BOX (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 10). Présence confirmée sur les photos de la 6200 : « SETUP JUNCTION BOX » (photo du moteur)."
+     }
+    ],
+    [
+     "F09.11",
+     "0303000",
+     2,
+     "HOLD BACK/PULL DOWN CARTRIDGE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 11). Présence confirmée sur les photos de la 6200 : électrovalves noires (photo LOAD/UNLOAD)."
+     }
+    ],
+    [
+     "F09.12",
+     "0302410",
+     2,
+     "HOLD BACK/PULL DOWN VALVE COIL (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 12). Présence confirmée sur les photos de la 6200 : électrovalves noires (photo LOAD/UNLOAD)."
+     }
+    ],
+    [
+     "F09.13",
+     "0303035",
+     2,
+     "HOLD BACK/PULL DOWN MANIFOLD (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 13). Présence confirmée sur les photos de la 6200 : électrovalves noires (photo LOAD/UNLOAD)."
+     }
+    ],
+    [
+     "F09.14",
+     "5000079",
+     1,
+     "DRILLING VALVE BANK SUPPORT (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 14). Présence confirmée sur les photos de la 6200 : banque à leviers derrière le moteur."
+     }
+    ],
+    [
+     "F09.16",
+     "2574200",
+     1,
+     "DRILLING VALVE BANK (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 16). Présence confirmée sur les photos de la 6200 : banque à leviers derrière le moteur."
+     }
+    ],
+    [
+     "F09.19",
+     "5000088",
+     1,
+     "SETUP VALVE BANK SUPPORT (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 19). Présence confirmée sur les photos de la 6200 : banque de valves latérale."
+     }
+    ],
+    [
+     "F09.20",
+     "2572213",
+     1,
+     "SETUP VALVE BANK (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 20). Présence confirmée sur les photos de la 6200 : banque de valves latérale."
+     }
+    ],
+    [
+     "F09.17",
+     "3110070",
+     1,
+     "1 1/2\" X 34\" BRAIDED HOSE JIC (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 17). Présence confirmée sur les photos de la 6200 : boyaux tressés inox (photo du compresseur)."
+     }
+    ],
+    [
+     "F09.18",
+     "3117350",
+     2,
+     "LOAD-UNLOAD / SPLINE PISTON REXROTH VALVE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 18). Présence confirmée sur les photos de la 6200 : étiquettes LOAD/UNLOAD et SPLINED PISTON."
+     }
+    ],
+    [
+     "F09.21",
+     "3110001-REB",
+     1,
+     "BOOSTER (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 21). Présence confirmée sur les photos de la 6200 : compresseur rouge à 2 cylindres en V. Peint rouge comme sur la photo."
+     }
+    ],
+    [
+     "F09.22",
+     "5000083",
+     1,
+     "BOOSTER BASE PLATE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 22). Présence confirmée sur les photos de la 6200 : compresseur rouge à 2 cylindres en V. Peint rouge comme sur la photo."
+     }
+    ],
+    [
+     "F09.24",
+     "3110801",
+     1,
+     "BOOSTER FLYWHEEL (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 24). Présence confirmée sur les photos de la 6200 : sous la garde grillagée du compresseur."
+     }
+    ],
+    [
+     "F09.29",
+     "5000077",
+     1,
+     "BOOSTER GUARD (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 29). Présence confirmée sur les photos de la 6200 : garde grillagée du compresseur."
+     }
+    ],
+    [
+     "F11.15",
+     "0300002",
+     2,
+     "LED LIGHT (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 15). Deux phares allumés visibles sur la photo de côté."
+     }
+    ],
+    [
+     "13",
+     "",
+     1,
+     "TIGE DE FORAGE JAUNE",
+     {
+      "note": "D'après les photos de terrain de la 6200 (tige jaune sous la tête de rotation)."
      }
     ]
    ]

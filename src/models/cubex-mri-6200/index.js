@@ -71,20 +71,46 @@ export function P01(api) {
   mast.position.set(3.45, 0.42 + LEVE, 0);
   api.part('F14', mast, [1.4, 0.3, 0]);
 
-  // Moteur principal et pompes F10, sous le toit sur la plaque principale (axe selon Z comme sur la 5200).
-  // Photos de la 6200 : moteur électrique gris à ailettes (et non bleu).
-  const motor = api.sub('F10');
-  motor.rotation.y = -Math.PI / 2;
-  motor.position.set(1.55, 0.753 + LEVE, -0.21);
-  const bleu = KIT.M('blue'), gris = KIT.M('grey');
-  motor.traverse((o) => { if (o.isMesh && o.material === bleu) o.material = gris; });
-  api.part('F10', motor, [0, 1.3, 0]);
+  // Équipement de la plaque principale F09 de la 5200 (sans sa plaque), réduit aux pièces
+  // confirmées sur les photos de la 6200. Le moteur électrique F10 est gris sur la 6200.
+  const F09 = api.sub('F09');
+  const O9 = new THREE.Vector3(1.66, 0.863 + LEVE - 0.07, 0);
+  const bleu = KIT.M('blue'), gris = KIT.M('grey'), noir = KIT.M('black'), rouge = KIT.M('red');
+  for (const c of [...F09.children]) {
+    const ref = c.userData.partRef;
+    if (!F09_VUS.has(ref)) continue;
+    c.position.add(O9);
+    if (ref === 'F10') c.traverse((o) => { if (o.isMesh && o.material === bleu) o.material = gris; });
+    // Surcompresseur (booster) rouge sur les photos
+    if (ref === '21' || ref === '22') c.traverse((o) => { if (o.isMesh && o.material === noir) o.material = rouge; });
+    api.part(ref === 'F10' ? 'F10' : `F09.${ref}`, c, ref === 'F10' ? [0, 1.3, 0] : [0, 0.9, c.position.z > 0 ? 0.4 : -0.4]);
+  }
+
+  // Phares DEL (F11, rep. 15 de la 5200) sur le haut du réservoir, vus sur les photos.
+  const F11 = api.sub('F11');
+  for (const c of [...F11.children]) {
+    if (c.userData.partRef !== '15') continue;
+    c.position.add(new THREE.Vector3(-0.2, 0.93 + LEVE - 0.11, 0));
+    api.part('F11.15', c, [0, 0.5, 0]);
+  }
+
+  // Mât : gris-noir sur les photos, tables grises, tête de rotation rouge.
+  const tables = KIT.M('castIron');
+  for (const c of mast.children) {
+    const ref = c.userData.partRef;
+    if (ref === '1' || ref === '2') continue;
+    const cible = ref === '5' ? tables : noir;
+    c.traverse((o) => { if (o.isMesh && (o.material === rouge || o.material.name === 'redDark')) o.material = cible; });
+  }
+  // Tige de forage jaune sous la tête de rotation (axe des tiges : 0,59 m devant l'axe du mât).
+  const tige = bag();
+  tige.add('yellow', xf(cyl(0.044, 1.62, { seg: 24 }), [3.45 + 0.59, 0.81, 0]));
+  for (const y of [0.05, 1.6]) tige.add('darkSteel', xf(cyl(0.047, 0.1, { seg: 24 }), [4.04, y, 0]));
+  api.part('13', tige.group(), [0.6, 0, 0]);
 
   // ---- D'après les photos de terrain de la 6200 ----
   api.part('6', consoleArriere(), [-0.9, 0.2, 0]);
   api.part('7', plateformeArriere(), [-1.3, 0, 0]);
-  api.part('8', boiteJonction(), [0, 0.8, -0.6]);
-  api.part('9', banqueValves(), [0, 0.3, 0.9]);
   for (const [x, z] of VERINS) api.part('10', verinStab(x, z), [0, -0.25, Math.sign(z) * 0.5]);
   api.part('11', gyrophare(), [0, 0.6, 0]);
   api.part('12', boyauxMat(), [0.9, 0.6, 0]);
@@ -202,56 +228,10 @@ function plateformeArriere() {
   return B.group();
 }
 
-/** 8 — Boîte « SETUP JUNCTION BOX » Machines Roger (grise), près du moteur. */
-function boiteJonction() {
-  const B = bag(), T = mats();
-  const c = [1.12, 1.12, -0.55], w = 0.26, h = 0.3, d = 0.16;
-  B.add('grey', xf(box(d, h, w, 0.006), c));
-  B.add('grey', xf(box(0.01, h - 0.02, w - 0.02, 0.003), [c[0] - d / 2 - 0.005, c[1], c[2]]));
-  B.add(T.etiquette, xf(box(0.003, 0.09, 0.16), [c[0] - d / 2 - 0.011, c[1] - 0.02, c[2]]));
-  B.add('red', xf(box(0.004, 0.035, 0.1), [c[0] - d / 2 - 0.012, c[1] - 0.04, c[2]]));
-  for (const [dy, dz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) B.add('steel', aim(cyl(0.006, 0.012), [c[0] - d / 2 - 0.012, c[1] + dy * (h / 2 - 0.02), c[2] + dz * (w / 2 - 0.02)], [-1, 0, 0]));
-  // Presse-étoupe sur le dessus et câbles vers le moteur et la console
-  for (let i = 0; i < 3; i++) {
-    const z = c[2] - 0.07 + i * 0.07;
-    B.add('black', gland([c[0], c[1] + h / 2, z], [0, 1, 0], 0.028));
-    cable(B, [[c[0], c[1] + h / 2 + 0.03, z], [c[0] + 0.02, c[1] + h / 2 + 0.14, z + 0.05], [c[0] + 0.25, c[1] + 0.2, z + 0.25], [1.4, 1.25, z + 0.35]], 0.009);
-  }
-  // Support en cornière sur la plaque
-  B.add('red', xf(box(0.08, 0.26, 0.2), [c[0] + 0.04, 0.863 + 0.13, c[2]]));
-  return B.group();
-}
-
-/** 9 — Banque de valves latérale : deux colonnes de sections empilées, bouchons de tiroir, boyaux gris. */
-function banqueValves() {
-  const B = bag(), T = mats();
-  const zf = 0.62, yb = 0.86;
-  B.add('red', xf(box(0.42, 0.012, 0.18), [0.9, yb - 0.006, zf - 0.03]));
-  for (const [k, xc] of [[0, 0.8], [1, 1.0]]) {
-    const n = 8, hs = 0.048;
-    for (let i = 0; i < n; i++) {
-      const y = yb + 0.03 + i * hs + hs / 2;
-      B.add('darkSteel', xf(box(0.13, hs - 0.003, 0.11, 0.003), [xc, y, zf]));
-      // Bouchon de tiroir côté extérieur et raccords des boyaux
-      B.add('steel', aim(cyl(0.011, 0.04), [xc - 0.03, y, zf + 0.075], [0, 0, 1]));
-      B.add('black', aim(cyl(0.014, 0.012), [xc - 0.03, y, zf + 0.1], [0, 0, 1]));
-      for (const dx of [0.02, 0.05]) {
-        B.add('steel', aim(hex(0.026, 0.02), [xc + dx, y, zf + 0.065], [0, 0, 1]));
-        const r = 0.0085;
-        const P = V3([xc + dx, y, zf + 0.075]);
-        const curve = new THREE.CatmullRomCurve3([P, P.clone().add(V3([0, 0.02, 0.07])), V3([xc + dx * 2 - 0.1 + k * 0.05, yb + 0.55 + i * 0.012, zf + 0.06]), V3([1.3 + i * 0.03, 1.05, 0.35])]);
-        B.soft(T.boyauGris, new THREE.TubeGeometry(curve, 40, r, 8, false));
-      }
-    }
-    // Têtes d'entrée / sortie
-    B.add('darkSteel', xf(box(0.13, 0.05, 0.11, 0.004), [xc, yb + 0.005, zf]));
-    B.add('darkSteel', xf(box(0.13, 0.05, 0.11, 0.004), [xc, yb + 0.03 + n * hs + 0.025, zf]));
-    for (const y of [yb + 0.02, yb + 0.03 + n * hs + 0.02]) for (const dz of [-0.04, 0.04]) B.add('steel', aim(cyl(0.006, 0.15), [xc, y, zf + dz], [1, 0, 0]));
-  }
-  return B.group();
-}
-
 // Vérins stabilisateurs : arrière derrière les chenilles, avant à l'extérieur des chenilles.
+// Pièces de la plaque F09 de la 5200 confirmées sur les photos de la 6200 (voir data.json).
+const F09_VUS = new Set(['F10', '9', '10', '11', '12', '13', '14', '16', '17', '18', '19', '20', '21', '22', '24', '29']);
+
 const VERINS = [[0.42, 0.82], [0.42, -0.82], [3.02, 0.97], [3.02, -0.97]];
 
 /** 10 — Vérin stabilisateur vertical : corps orange, tige chromée, patin au sol, ferrure au châssis. */
