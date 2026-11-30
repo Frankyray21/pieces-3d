@@ -10,9 +10,8 @@ import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { prechargerStl, stlGeo } from './stl.js';
 import cubex5200 from '../cubex-mri-5200/index.js';
-import { stool, consoleIP67 } from '../cubex-mri-5200/general.js';
 
-const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate } = KIT;
+const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate, hose, cable, gland } = KIT;
 
 const IN = 0.0254;
 const po = (v) => v * IN;
@@ -73,19 +72,247 @@ export function P01(api) {
   api.part('F14', mast, [1.4, 0.3, 0]);
 
   // Moteur principal et pompes F10, sous le toit sur la plaque principale (axe selon Z comme sur la 5200).
+  // Photos de la 6200 : moteur électrique gris à ailettes (et non bleu).
   const motor = api.sub('F10');
   motor.rotation.y = -Math.PI / 2;
-  motor.position.set(1.55, 0.753 + LEVE, 0.05);
+  motor.position.set(1.55, 0.753 + LEVE, -0.21);
+  const bleu = KIT.M('blue'), gris = KIT.M('grey');
+  motor.traverse((o) => { if (o.isMesh && o.material === bleu) o.material = gris; });
   api.part('F10', motor, [0, 1.3, 0]);
 
-  // Console IP67 sur son support, posée à côté de la foreuse comme sur la 5200.
-  const sh = 0.85;
-  const st = stool(sh); st.position.set(1.5, 0, 1.95);
-  api.part('6', st, [0, 0, 0.9]);
-  const co = consoleIP67(sh); co.position.set(1.5, sh, 1.95);
-  api.part('7', co, [0, 0.45, 0.9]);
+  // ---- D'après les photos de terrain de la 6200 ----
+  api.part('6', consoleArriere(), [-0.9, 0.2, 0]);
+  api.part('7', plateformeArriere(), [-1.3, 0, 0]);
+  api.part('8', boiteJonction(), [0, 0.8, -0.6]);
+  api.part('9', banqueValves(), [0, 0.3, 0.9]);
+  for (const [x, z] of VERINS) api.part('10', verinStab(x, z), [0, -0.25, Math.sign(z) * 0.5]);
+  api.part('11', gyrophare(), [0, 0.6, 0]);
+  api.part('12', boyauxMat(), [0.9, 0.6, 0]);
 
   return { view: { dir: [1, 0.55, 1.15], section: { axis: 'z', pos: 0.29 } } };
+}
+
+// ================================================================== équipements vus sur les photos
+//
+// Photos de terrain de la Cubex 6200 (François, 2026-11-30) : console arrière à voyants
+// verts (600 V), plateforme arrière à grilles rouges perforées et main courante bleue,
+// boîte « SETUP JUNCTION BOX » Machines Roger, banque de valves latérale, vérins
+// stabilisateurs, gyrophare jaune, boyaux du mât en boucle. Dimensions estimées sur photo.
+
+let MATS = null;
+function mats() {
+  if (!MATS) {
+    const mk = (n, p) => { const m = new THREE.MeshStandardMaterial(p); m.name = n; return m; };
+    MATS = {
+      led: mk('ledVert', { color: 0x30ff6a, emissive: 0x18e050, emissiveIntensity: 1.6, roughness: 0.3 }),
+      ambre: mk('voyantAmbre', { color: 0xffa020, emissive: 0xff8000, emissiveIntensity: 1.2, roughness: 0.3 }),
+      // Boyaux gris pâle poussiéreux (eau, air) et gaine spirale noire.
+      boyauGris: mk('hoseGris', { color: 0x9c9a92, metalness: 0, roughness: 0.82 }),
+      spirale: mk('spiralenoire', { color: 0x1c1d1f, metalness: 0, roughness: 0.7 }),
+      etiquette: mk('etiquette', { color: 0xf0efe8, metalness: 0, roughness: 0.55 }),
+      danger: mk('etiquetteDanger', { color: 0xc8141c, metalness: 0, roughness: 0.55 }),
+    };
+    MATS.boyauGris.userData.fin = 'rubber';
+    MATS.spirale.userData.fin = 'rubber';
+  }
+  return MATS;
+}
+
+const ARR = -0.333; // face arrière du réservoir (STL)
+const PLY = 0.34; // dessus du caillebotis de la plateforme arrière
+
+/** 6 — Console électrique arrière (armoire rouge, panneau gris, voyants verts, étiquette 600 V). */
+function consoleArriere() {
+  const B = bag(), T = mats();
+  const x0 = ARR - 0.24, zc = 0.12, y0 = 0.82, W = 0.6, H = 0.72;
+  B.add('red', xf(box(0.24, H, W, 0.008), [ARR - 0.12, y0 + H / 2, zc]));
+  // Panneau avant gris, encadré
+  B.add('grey', xf(box(0.012, H - 0.08, W - 0.12, 0.004), [x0 - 0.006, y0 + H / 2 - 0.01, zc - 0.02]));
+  // Plaque Machines Roger (haut) et étiquette 600 VOLTS (à droite)
+  B.add(T.etiquette, xf(box(0.004, 0.07, 0.2), [x0 - 0.014, y0 + H - 0.1, zc - 0.05]));
+  B.add('black', xf(box(0.005, 0.035, 0.12), [x0 - 0.015, y0 + H - 0.1, zc - 0.05]));
+  B.add(T.etiquette, xf(box(0.004, 0.1, 0.1), [x0 - 0.014, y0 + H - 0.2, zc + 0.19]));
+  B.add(T.danger, xf(box(0.005, 0.03, 0.1), [x0 - 0.015, y0 + H - 0.165, zc + 0.19]));
+  // Voyant ambre en haut, colonne de boutons et sélecteurs
+  B.add(T.ambre, aim(cyl(0.016, 0.03), [x0 - 0.02, y0 + H - 0.17, zc - 0.05], [-1, 0, 0]));
+  for (let i = 0; i < 4; i++) {
+    const y = y0 + H - 0.26 - i * 0.075;
+    B.add('steel', aim(ring(0.022, 0.014, 0.012), [x0 - 0.018, y, zc - 0.05], [-1, 0, 0]));
+    B.add(i % 2 ? 'black' : 'red', aim(cyl(0.013, 0.03), [x0 - 0.026, y, zc - 0.05], [-1, 0, 0]));
+    B.add('black', xf(box(0.025, 0.008, 0.03), [x0 - 0.04, y, zc - 0.05]));
+  }
+  // Rangée de voyants verts (allumés)
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+    B.add(T.led, aim(cyl(0.011, 0.02), [x0 - 0.02, y0 + 0.1 + j * 0.035, zc - 0.11 + i * 0.03], [-1, 0, 0]));
+  }
+  // Charnières et loquets de l'armoire
+  for (const y of [y0 + 0.12, y0 + H - 0.12]) B.add('steel', aim(cyl(0.009, 0.06), [x0 - 0.008, y, zc - W / 2 + 0.03], [0, 1, 0]));
+  B.add('black', xf(box(0.03, 0.08, 0.025, 0.004), [x0 - 0.02, y0 + H / 2, zc + W / 2 - 0.05]));
+  // Presse-étoupe et câbles sous l'armoire
+  for (let i = 0; i < 4; i++) {
+    const z = zc - 0.18 + i * 0.11;
+    B.add('black', gland([ARR - 0.12, y0, z], [0, -1, 0], 0.03));
+    cable(B, [[ARR - 0.12, y0 - 0.02, z], [ARR - 0.1, y0 - 0.15, z], [ARR + 0.02, y0 - 0.2, z * 0.8]], 0.009);
+  }
+  return B.group();
+}
+
+/** Grille perforée (trous oblongs) dans un cadre en tube, plan XY, centrée en (cx, cy), à z. */
+function grille(B, x0, x1, y0, y1, z, t = 0.035) {
+  const slots = [];
+  const w = x1 - x0, h = y1 - y0, L = 0.045, R = 0.009;
+  for (let yy = y0 + t + 0.03; yy < y1 - t - 0.02; yy += 0.028) {
+    const dec = Math.round((yy - y0) / 0.028) % 2 ? L * 0.6 : 0;
+    for (let xx = x0 + t + 0.02 + dec; xx + L < x1 - t - 0.015; xx += L + 0.018) {
+      const pts = [];
+      for (let k = 0; k <= 6; k++) { const a = Math.PI / 2 + (k / 6) * Math.PI; pts.push([xx + R + Math.cos(a) * R, yy + Math.sin(a) * R]); }
+      for (let k = 0; k <= 6; k++) { const a = -Math.PI / 2 + (k / 6) * Math.PI; pts.push([xx + L - R + Math.cos(a) * R, yy + Math.sin(a) * R]); }
+      slots.push(pts.reverse());
+    }
+  }
+  B.add('red', xf(shapeGeo(rect(x0 + t * 0.5, y0 + t * 0.5, x1 - t * 0.5, y1 - t * 0.5), 0.004, { polys: slots }), [0, 0, z]));
+  for (const [a, b] of [[[x0, y0 + t / 2, z], [x1, y0 + t / 2, z]], [[x0, y1 - t / 2, z], [x1, y1 - t / 2, z]], [[x0 + t / 2, y0, z], [x0 + t / 2, y1, z]], [[x1 - t / 2, y0, z], [x1 - t / 2, y1, z]]]) bar(B, a, b, t);
+  return w * h;
+}
+
+/** 7 — Plateforme arrière : caillebotis, deux grilles latérales rouges perforées, main courante gainée bleue. */
+function plateformeArriere() {
+  const B = bag(), T = mats();
+  const x0 = -1.02, x1 = ARR - 0.02, Z = 0.72;
+  // Longerons et traverses (tube 2 po) accrochés au châssis
+  for (const z of [-Z, Z]) bar(B, [x0, PLY - 0.03, z], [x1 + 0.12, PLY - 0.03, z], po(2));
+  for (const x of [x0 + 0.03, (x0 + x1) / 2, x1 - 0.03]) bar(B, [x, PLY - 0.03, -Z], [x, PLY - 0.03, Z], po(2));
+  // Caillebotis (plats porteurs + entretoises)
+  for (let z = -Z + 0.04; z <= Z - 0.03; z += 0.035) B.add('darkSteel', xf(box(x1 - x0 - 0.04, 0.03, 0.004), [(x0 + x1) / 2, PLY - 0.015, z]));
+  for (let x = x0 + 0.06; x < x1 - 0.03; x += 0.1) B.add('darkSteel', xf(box(0.005, 0.006, 2 * Z - 0.06), [x, PLY - 0.004, 0]));
+  // Grilles latérales (portillons) et poteaux
+  for (const z of [-Z, Z]) {
+    grille(B, x0, x1 - 0.02, PLY, PLY + 1.02, z);
+    bar(B, [x0 + 0.02, PLY, z], [x0 + 0.02, PLY + 1.12, z], po(2));
+    bar(B, [x1 - 0.04, PLY, z], [x1 - 0.04, PLY + 1.12, z], po(2));
+    for (const y of [PLY + 0.2, PLY + 0.85]) B.add('steel', aim(cyl(0.012, 0.07), [x1 - 0.04, y, z + Math.sign(z) * 0.03], [0, 1, 0]));
+  }
+  // Main courante arrière gainée de boyau bleu
+  const blue = new THREE.CatmullRomCurve3([[x1 - 0.04, PLY + 1.12, Z], [x0 + 0.05, PLY + 1.13, Z], [x0 - 0.02, PLY + 1.1, Z - 0.08], [x0 - 0.02, PLY + 0.55, Z - 0.1]].map(V3));
+  B.soft('umBlue', new THREE.TubeGeometry(blue, 40, 0.022, 10, false));
+  // Seau d'huile posé sur le caillebotis (jaune et noir, vu sur les photos)
+  B.add('black', xf(revolve([[0, 0], [0.13, 0], [0.145, 0.34], [0, 0.34]], 24), [x0 + 0.25, PLY, 0.4]));
+  B.add('safety', xf(revolve([[0, 0], [0.152, 0], [0.152, 0.03], [0, 0.03]], 24), [x0 + 0.25, PLY + 0.34, 0.4]));
+  B.add(T.etiquette, xf(revolve([[0.146, 0], [0.147, 0], [0.147, 0.14], [0.146, 0.14]], 24, true), [x0 + 0.25, PLY + 0.1, 0.4]));
+  return B.group();
+}
+
+/** 8 — Boîte « SETUP JUNCTION BOX » Machines Roger (grise), près du moteur. */
+function boiteJonction() {
+  const B = bag(), T = mats();
+  const c = [1.12, 1.12, -0.55], w = 0.26, h = 0.3, d = 0.16;
+  B.add('grey', xf(box(d, h, w, 0.006), c));
+  B.add('grey', xf(box(0.01, h - 0.02, w - 0.02, 0.003), [c[0] - d / 2 - 0.005, c[1], c[2]]));
+  B.add(T.etiquette, xf(box(0.003, 0.09, 0.16), [c[0] - d / 2 - 0.011, c[1] - 0.02, c[2]]));
+  B.add('red', xf(box(0.004, 0.035, 0.1), [c[0] - d / 2 - 0.012, c[1] - 0.04, c[2]]));
+  for (const [dy, dz] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) B.add('steel', aim(cyl(0.006, 0.012), [c[0] - d / 2 - 0.012, c[1] + dy * (h / 2 - 0.02), c[2] + dz * (w / 2 - 0.02)], [-1, 0, 0]));
+  // Presse-étoupe sur le dessus et câbles vers le moteur et la console
+  for (let i = 0; i < 3; i++) {
+    const z = c[2] - 0.07 + i * 0.07;
+    B.add('black', gland([c[0], c[1] + h / 2, z], [0, 1, 0], 0.028));
+    cable(B, [[c[0], c[1] + h / 2 + 0.03, z], [c[0] + 0.02, c[1] + h / 2 + 0.14, z + 0.05], [c[0] + 0.25, c[1] + 0.2, z + 0.25], [1.4, 1.25, z + 0.35]], 0.009);
+  }
+  // Support en cornière sur la plaque
+  B.add('red', xf(box(0.08, 0.26, 0.2), [c[0] + 0.04, 0.863 + 0.13, c[2]]));
+  return B.group();
+}
+
+/** 9 — Banque de valves latérale : deux colonnes de sections empilées, bouchons de tiroir, boyaux gris. */
+function banqueValves() {
+  const B = bag(), T = mats();
+  const zf = 0.62, yb = 0.86;
+  B.add('red', xf(box(0.42, 0.012, 0.18), [0.9, yb - 0.006, zf - 0.03]));
+  for (const [k, xc] of [[0, 0.8], [1, 1.0]]) {
+    const n = 8, hs = 0.048;
+    for (let i = 0; i < n; i++) {
+      const y = yb + 0.03 + i * hs + hs / 2;
+      B.add('darkSteel', xf(box(0.13, hs - 0.003, 0.11, 0.003), [xc, y, zf]));
+      // Bouchon de tiroir côté extérieur et raccords des boyaux
+      B.add('steel', aim(cyl(0.011, 0.04), [xc - 0.03, y, zf + 0.075], [0, 0, 1]));
+      B.add('black', aim(cyl(0.014, 0.012), [xc - 0.03, y, zf + 0.1], [0, 0, 1]));
+      for (const dx of [0.02, 0.05]) {
+        B.add('steel', aim(hex(0.026, 0.02), [xc + dx, y, zf + 0.065], [0, 0, 1]));
+        const r = 0.0085;
+        const P = V3([xc + dx, y, zf + 0.075]);
+        const curve = new THREE.CatmullRomCurve3([P, P.clone().add(V3([0, 0.02, 0.07])), V3([xc + dx * 2 - 0.1 + k * 0.05, yb + 0.55 + i * 0.012, zf + 0.06]), V3([1.3 + i * 0.03, 1.05, 0.35])]);
+        B.soft(T.boyauGris, new THREE.TubeGeometry(curve, 40, r, 8, false));
+      }
+    }
+    // Têtes d'entrée / sortie
+    B.add('darkSteel', xf(box(0.13, 0.05, 0.11, 0.004), [xc, yb + 0.005, zf]));
+    B.add('darkSteel', xf(box(0.13, 0.05, 0.11, 0.004), [xc, yb + 0.03 + n * hs + 0.025, zf]));
+    for (const y of [yb + 0.02, yb + 0.03 + n * hs + 0.02]) for (const dz of [-0.04, 0.04]) B.add('steel', aim(cyl(0.006, 0.15), [xc, y, zf + dz], [1, 0, 0]));
+  }
+  return B.group();
+}
+
+// Vérins stabilisateurs : arrière derrière les chenilles, avant à l'extérieur des chenilles.
+const VERINS = [[0.42, 0.82], [0.42, -0.82], [3.02, 0.97], [3.02, -0.97]];
+
+/** 10 — Vérin stabilisateur vertical : corps orange, tige chromée, patin au sol, ferrure au châssis. */
+function verinStab(x, z) {
+  const B = bag();
+  const yTop = 0.95, yFoot = 0.025, s = Math.sign(z);
+  B.add('orange', xf(cyl(0.055, yTop - 0.32), [x, (yTop + 0.32) / 2, z]));
+  B.add('orange', xf(cyl(0.065, 0.04), [x, yTop - 0.02, z]));
+  B.add('orange', xf(cyl(0.065, 0.04), [x, 0.34, z]));
+  B.add('chrome', xf(cyl(0.032, 0.34 - 0.07), [x, (0.34 + 0.07) / 2, z]));
+  B.add('darkSteel', xf(revolve([[0, 0], [0.11, 0], [0.11, 0.025], [0.05, 0.05], [0, 0.05]], 24), [x, yFoot - 0.02, z]));
+  // Ferrure : plaque soudée au châssis
+  const zc = s * 0.546;
+  B.add('red', xf(box(0.16, 0.12, Math.abs(z - zc) + 0.05, 0.004), [x, yTop - 0.09, (z + zc) / 2]));
+  for (const dy of [-0.06, 0.06]) B.add('steel', bolt([x - 0.05, yTop - 0.09 + dy * 0.5, z + s * 0.065], [0, 0, s], 0.016));
+  // Boyaux d'alimentation (haut et bas du corps)
+  hose(B, [x - 0.06, yTop - 0.05, z], [-1, 0, 0], [x - 0.06, 0.4, z], [-1, 0, 0], [[x - 0.2, 0.7, z + s * 0.03]], 0.009);
+  return B.group();
+}
+
+/** 11 — Gyrophare jaune sur le haut du réservoir. */
+function gyrophare() {
+  const B = bag(), T = mats();
+  const p = [0.05, 1.83, 0.42];
+  B.add('black', xf(cyl(0.06, 0.04), [p[0], p[1] + 0.02, p[2]]));
+  B.add('safety', xf(revolve([[0, 0], [0.055, 0], [0.055, 0.1], [0.04, 0.14, true], [0, 0.15]], 24), [p[0], p[1] + 0.04, p[2]]));
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; B.add('black', xf(box(0.006, 0.13, 0.006), [p[0] + Math.cos(a) * 0.058, p[1] + 0.1, p[2] + Math.sin(a) * 0.058])); }
+  cable(B, [[p[0], p[1], p[2] - 0.06], [p[0] - 0.1, p[1] - 0.02, p[2] - 0.2], [ARR - 0.1, 1.5, 0.1]], 0.006);
+  return B.group();
+}
+
+/** Gaine spirale enroulée autour d'une courbe (boyaux du mât). */
+function spirale(B, curve, r, pas, m, rFil = 0.006) {
+  const L = curve.getLength(), n = Math.max(40, Math.round(L / pas * 10));
+  const fr = curve.computeFrenetFrames(n, false);
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, P = curve.getPointAt(u), a = (u * L / pas) * Math.PI * 2;
+    pts.push(P.clone().addScaledVector(fr.normals[i], Math.cos(a) * r).addScaledVector(fr.binormals[i], Math.sin(a) * r));
+  }
+  B.soft(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, rFil, 6, false));
+}
+
+/** 12 — Boyaux du mât : boyau gris en boucle sur la tête de rotation, faisceau noir en gaine spirale jusqu'au sol. */
+function boyauxMat() {
+  const B = bag(), T = mats();
+  // Boyau d'eau gris : du dessus de la tête de rotation, boucle vers l'arrière puis vers la plaque.
+  const gris = new THREE.CatmullRomCurve3([[4.0, 2.56, 0.05], [4.0, 2.85, 0.1], [3.75, 3.05, 0.3], [3.4, 2.85, 0.45], [3.45, 2.45, 0.5], [3.7, 2.3, 0.42], [3.55, 1.9, 0.5], [3.2, 1.45, 0.55], [2.75, 1.15, 0.5]].map(V3), false, 'centripetal');
+  B.soft(T.boyauGris, new THREE.TubeGeometry(gris, 140, 0.03, 12, false));
+  B.add('steel', aim(cyl(0.04, 0.06), [4.0, 2.56, 0.05], [0, 1, 0]));
+  // Faisceau de boyaux hydrauliques en gaine spirale noire : du côté de la tête jusqu'au sol, remonte dans la machine.
+  const noir = new THREE.CatmullRomCurve3([[3.9, 2.1, -0.28], [3.75, 1.6, -0.5], [3.6, 0.7, -0.75], [3.45, 0.12, -0.92], [3.15, 0.1, -1.02], [2.9, 0.3, -0.98], [2.85, 0.8, -0.8], [2.7, 1.05, -0.55]].map(V3), false, 'centripetal');
+  B.soft('hose', new THREE.TubeGeometry(noir, 140, 0.045, 12, false));
+  spirale(B, noir, 0.047, 0.035, T.spirale, 0.007);
+  // Petits boyaux noirs nus le long du mât
+  for (let i = 0; i < 4; i++) {
+    const dz = -0.15 + i * 0.03;
+    const c = new THREE.CatmullRomCurve3([[3.95, 2.3, dz], [3.85, 1.6, dz - 0.25], [3.55, 1.0, dz - 0.4], [3.1, 1.0, dz - 0.3]].map(V3), false, 'centripetal');
+    B.soft('hose', new THREE.TubeGeometry(c, 60, 0.011, 8, false));
+  }
+  return B.group();
 }
 
 // ================================================================== P02 — toit 10071900

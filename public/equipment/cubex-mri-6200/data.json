@@ -89,7 +89,7 @@
     "F07",
     "F10"
    ],
-   "note": "Géométrie exacte du modèle SolidWorks CUBEX6200 REF.SLDASM (G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX)), converti en STL par le client : 3,67 m de long, 1,71 m de large, 1,72 m de haut. Allégée pour le site (575 101 → environ 111 000 triangles, filets des boulons retirés). Le modèle ne contient ni chenilles, ni mât, ni tête de rotation, ni moteur et pompes, ni console, ni panier, ni boyaux : chenilles, mât avec tête de rotation, moteur et console sont repris de la 5200 (marqués « repris de la 5200 ») ; panier et boyaux ne sont pas modélisés.",
+   "note": "Géométrie exacte du modèle SolidWorks CUBEX6200 REF.SLDASM (G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX)), converti en STL par le client : 3,67 m de long, 1,71 m de large, 1,72 m de haut. Allégée pour le site (575 101 → environ 111 000 triangles, filets des boulons retirés). Le modèle ne contient ni chenilles, ni mât, ni tête de rotation, ni moteur et pompes, ni console, ni panier, ni boyaux : chenilles, mât avec tête de rotation et moteur sont repris de la 5200 (marqués « repris de la 5200 ») ; console arrière, plateforme, boîte de jonction, valves, vérins stabilisateurs, gyrophare et boyaux du mât sont faits d'après les photos de terrain de la 6200.",
    "parts": [
     [
      "1",
@@ -152,27 +152,72 @@
      "F10",
      "",
      1,
-     "MOTEUR PRINCIPAL ET POMPES (repris de la 5200)",
+     "MOTEUR ÉLECTRIQUE PRINCIPAL (GRIS, À AILETTES) ET POMPES (repris de la 5200)",
      {
-      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI). Peint gris comme sur les photos de la 6200."
      }
     ],
     [
      "6",
      "",
      1,
-     "SUPPORT DE CONSOLE (repris de la 5200)",
+     "CONSOLE ÉLECTRIQUE ARRIÈRE 600 V (VOYANTS VERTS)",
      {
-      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
      }
     ],
     [
      "7",
      "",
      1,
-     "CONSOLE IP67 (repris de la 5200)",
+     "PLATEFORME ARRIÈRE, GRILLES PERFORÉES ET MAIN COURANTE",
      {
-      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "8",
+     "",
+     1,
+     "BOÎTE SETUP JUNCTION BOX (MACHINES ROGER)",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "9",
+     "",
+     1,
+     "BANQUE DE VALVES LATÉRALE",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "10",
+     "",
+     4,
+     "VÉRIN STABILISATEUR",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "11",
+     "",
+     1,
+     "GYROPHARE JAUNE",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "12",
+     "",
+     1,
+     "BOYAUX DU MÂT (BOUCLE GRISE, FAISCEAU EN GAINE SPIRALE)",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
      }
     ]
    ]
