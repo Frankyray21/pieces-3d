@@ -748,7 +748,7 @@ export function F17(api) {
 
 // ----------------------------------------------------------------- F15 mât
 
-export function F15(api) {
+export function F15(api, opts = {}) {
   const S = api.S;
   const { box, cyl, ring, tube, at } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -893,7 +893,8 @@ export function F15(api) {
   // Tables au pied du mât : 12 table gauche (+Z), 26 table droite (-Z, côté
   // stinger, comme sur le dessin F15), logement des mâchoires ouvert vers le haut. Montrées ouvertes sur leurs
   // charnières (axes 21), comme sur les dessins F04 et F14.
-  const OPEN = 0.7;
+  // opts.tablesFermees : tables refermées autour de la tige (vue de chantier, Cubex 6200).
+  const OPEN = opts.tablesFermees ? 0 : 0.7;
   const hinge = (s) => new THREE.Vector3(0, 0.13, s * 0.2);
   const rot = (s, [x, y, z]) => { const a = s * OPEN; return [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]; };
   const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -1135,12 +1136,12 @@ function group(...children) {
 
 // ----------------------------------------------------- F14 mât et tables
 
-export function F14(api) {
+export function F14(api, opts = {}) {
   const S = api.S;
   const { box, cyl, at } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const { rodY, carriageX: cx, extFeedX } = MAST;
-  P('4', api.sub('F15'), [0, 0, 0]);
+  P('4', api.sub('F15', { tablesFermees: !!opts.tablesFermees }), [0, 0, 0]);
   P('F16', at(api.sub('F16'), [cx, 0.14, 0]), [0, 0.75, 0]);
   P('1', at(api.sub('F18'), [cx, rodY, 0]), [0, 1.35, 0]);
 

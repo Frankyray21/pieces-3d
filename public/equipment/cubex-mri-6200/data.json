@@ -152,9 +152,9 @@
      "F10",
      "",
      1,
-     "MOTEUR ÉLECTRIQUE PRINCIPAL (GRIS, À AILETTES) ET POMPES (repris de la 5200)",
+     "MOTEUR ÉLECTRIQUE PRINCIPAL ET POMPES (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F10), à sa place sur la plaque F09. Peint gris comme sur les photos de la 6200."
+      "note": "Repris de la 5200 (P15125-MRI F10), à sa place sur la plaque F09. Bleu comme sur les photos du surcompresseur : c'est lui qui entraîne le surcompresseur par courroie sous la garde F09.29."
      }
     ],
     [
@@ -353,6 +353,24 @@
      "TIGE DE FORAGE JAUNE",
      {
       "note": "D'après les photos de terrain de la 6200 (tige jaune sous la tête de rotation)."
+     }
+    ],
+    [
+     "14",
+     "",
+     1,
+     "RÉSERVOIR D'AIR DU SURCOMPRESSEUR",
+     {
+      "note": "D'après la photo du surcompresseur de la 6200 (réservoir rouge horizontal, boyau tressé inox) ; dimensions estimées."
+     }
+    ],
+    [
+     "15",
+     "",
+     1,
+     "GLISSIÈRE DU MÂT (RAILS CHROMÉS ET PATINS)",
+     {
+      "note": "D'après les photos de face et de côté de la 6200 (deux rails chromés horizontaux dans un cadre rouge) ; dimensions estimées. Le mât repose sur ses patins, pied au sol."
      }
     ]
    ]
