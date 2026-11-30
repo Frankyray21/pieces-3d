@@ -30,6 +30,13 @@ pièces (numéro, quantité, page du manuel).
   poutres, toit, jacks et boîte à cadrans d'après les plans ; compresseur,
   moteur, garde-courroie et réservoir en formes simplifiées. Source dans
   `tools/compresseur-r55/`.
+- **Compresseur double R-110 (MRI)** : page autonome `compresseur-r110/`.
+  Le dossier « 40 COMPRESSEUR DOUBLE R-110 » n'a que le toit (403112200 :
+  plaques 403112201 à 403112205) et trois plaques du frame (404082856 à
+  404082858) : toit et plaques d'après les plans, le reste repris du R-55
+  allongé à la longueur du toit (124 1/2 po), avec deux groupes compresseur +
+  moteur en formes simplifiées. GLB en mètres pour Unreal
+  (`SM_Compresseur_R110_Unreal.glb`). Source dans `tools/compresseur-r110/`.
 - **Train de forage ITH des Cubex** (`train-forage-ith`, procédures
   PRO-OP-ITH-001, 004 et 016, photos de chantier) : tiges de 3 1/2 et 5 1/2 po
   de 4, 5 et 6 pi (jaunes et noires, bouts à entailles plates), marteaux
