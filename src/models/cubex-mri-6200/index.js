@@ -10,6 +10,8 @@ import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { prechargerStl, stlGeo } from './stl.js';
 import cubex5200 from '../cubex-mri-5200/index.js';
+import { flex } from '../cubex-mri-5200/raccords.js';
+import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
 
 const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate, hose, cable, gland } = KIT;
 
@@ -120,6 +122,7 @@ export function P01(api) {
   for (const [x, z, zA, yBr] of VERINS) api.part('10', verinStab(x, z, zA, yBr), [0, -0.25, Math.sign(z) * 0.5]);
   api.part('14', reservoirAir(), [-0.3, 0.6, -0.4]);
   api.part('15', glissiere(), [0.8, 0, 0]);
+  api.part('16', raccords5200(), [0, 0.35, 0.3]);
   api.part('11', gyrophare(), [0, 0.6, 0]);
   api.part('12', boyauxMat(), [0.9, 0.6, 0]);
 
@@ -370,16 +373,75 @@ function boyauxMat() {
   const noir = new THREE.CatmullRomCurve3([[3.9, 2.1, -0.28], [3.8, 1.4, -0.55], [3.65, 0.5, -0.85], [3.5, 0.09, -1.0], [3.35, 0.1, -1.12], [3.2, 0.4, -1.12], [3.16, 0.85, -0.97], [3.02, 1.0, -0.75], [2.98, 0.93, -0.75]].map(auMat).map(V3), false, 'centripetal');
   B.soft('hose', new THREE.TubeGeometry(noir, 140, 0.045, 12, false));
   spirale(B, noir, 0.047, 0.035, T.spirale, 0.007);
-  // Petits boyaux noirs nus le long du mât
-  for (let i = 0; i < 4; i++) {
-    const dz = -0.15 + i * 0.03;
-    const c = new THREE.CatmullRomCurve3([[3.95, 2.3, dz], [3.85, 1.6, dz - 0.25], [3.55, 1.0, dz - 0.4], [2.85, 1.15, dz - 0.3], [2.78, 1.075, dz - 0.3]].map(auMat).map(V3), false, 'centripetal');
-    B.soft('hose', new THREE.TubeGeometry(c, 60, 0.011, 8, false));
-    B.add('steel', aim(hex(0.026, 0.02), [2.78, 1.07, dz - 0.3], [0, 1, 0]));
-  }
+  // (Les petits boyaux du mât sont maintenant ceux de la 5200, tracés sans collision : rep. 16.)
   // Collier de cloison du faisceau sur le cadre avant
   B.add('steel', aim(ring(0.06, 0.046, 0.05), [2.98, 0.93, -0.75], [0, 1, 0]));
   return B.group();
+}
+
+// ================================================================== 16 — boyaux de la 5200
+
+// Décalages F04 (5200) → P01 (6200) des sous-assemblages qui portent les orifices.
+const D_F09 = [1.66 - -0.21, PLAQUE_Y - 0.975, 0]; // plaque F09 (pompes F10, banques de valves, boîtes)
+const D_MAT = [MX - 2.05, MY - 0.42, 0]; // mât F14
+
+/** Point du trajet 5200 décalé : un bout suit sa pièce, les points intermédiaires passent de l'un à l'autre. */
+function decale(p, dA, dB, t) {
+  return p.map((v, i) => v + dA[i] + (dB[i] - dA[i]) * t);
+}
+
+/**
+ * Boyaux de raccordement de la 5200 (raccords-trajets.js) dont les deux bouts existent sur la 6200 :
+ * refoulements des pompes F10 vers les banques de valves, banque 16 → mât, tête → platine du mât.
+ * Les aspirations partent du réservoir de la 5200 (absent ici) : non reprises tant que les
+ * piquages du réservoir 6200 ne sont pas connus (photo demandée). Câble de console refait vers
+ * la même prise de la boîte de jonction F09.10.
+ */
+function raccords5200() {
+  const B = bag();
+  const quoi = (t) => (t.nom.startsWith('refoulement') ? [D_F09, D_F09] : t.nom.startsWith('banc') ? [D_F09, D_MAT] : t.nom.startsWith('tête') ? [D_MAT, D_MAT] : null);
+  // Les deux derniers points des trajets banc 16 → mât longeaient le cadre de la 5200 :
+  // sur la 6200 ils passent au-dessus du cadre avant incliné (dessus à y = 1,06).
+  for (const t of TRAJETS) {
+    const d = quoi(t);
+    if (!d) continue;
+    const n = t.mid.length + 1;
+    let mid = t.mid.map((p, i) => decale(p, d[0], d[1], (i + 1) / n));
+    if (t.nom.startsWith('banc')) {
+      // Sortie de la banque comme sur la 5200 (même place par rapport au moteur), puis par-dessus
+      // le cadre avant et au-dessus des tables, pour arriver à la platine par le côté −Z.
+      const avant = t.mid.filter((q) => q[0] < 1.0).map((q) => decale(q, D_F09, D_F09, 0)), dz = t.b[0] > 2.05 ? 0.03 : 0, dy = t.b[1] > 1.53 ? 0.03 : 0;
+      mid = [...avant, [2.7, 1.3, -0.05 - dz], [3.15, 1.56 + dy, -0.48 - dz], [3.45 + dz, 1.53 + dy, -0.34]];
+    }
+    flex(B, decale(t.a, d[0], d[0], 0), t.da, decale(t.b, d[1], d[1], 0), t.db, mid, t.r, { ends: t.ends || [true, true], k: t.k });
+  }
+  // Traversée de plaque 2 po sous le boyau tressé F09.17 (son bout bas est à 4 cm au-dessus de la plaque) :
+  // sur la 5200 il rejoint les vannes sous la plaque, non visibles sur les photos de la 6200.
+  const T17 = [0.92, PLAQUE_Y, -0.081];
+  B.add('steel', aim(hex(0.075, 0.022), [T17[0], T17[1] + 0.011, T17[2]], [0, 1, 0]));
+  B.add('steel', xf(cyl(0.034, 0.045, { seg: 20 }), [T17[0], T17[1] + 0.022 + 0.0105, T17[2]]));
+  B.add('steel', aim(ring(0.05, 0.034, 0.006, 24), [T17[0], T17[1] + 0.003, T17[2]], [0, 1, 0]));
+  // Câble de la console arrière : du côté +Z de l'armoire, dehors le long du réservoir, puis
+  // au-dessus de la plaque jusqu'à la prise de la boîte de jonction (orifice 5200 décalé).
+  const cab = TRAJETS.find((t) => t.cable);
+  const b = decale(cab.b, D_F09, D_F09, 0);
+  const a = [ARR - 0.12, 0.95, 0.05 + 0.3];
+  B.add('black', gland(a, [0, 0, 1], 0.026));
+  flex(B, [a[0], a[1], a[2] + 0.02], [0, 0, 1], b, cab.db, [[ARR - 0.12, 0.93, 0.74], [0.3, 0.9, 0.76], [0.62, 0.92, 0.72]], cab.r, { cover: 'rubber', fit: 'darkSteel' });
+  prise(B, b, cab.db);
+  return B.group();
+}
+
+/** Prise de câble à bride carrée (4 vis) sur une face de normale n (comme sur la 5200). */
+function prise(B, p, n) {
+  const N = V3(n).normalize(), P = V3(p);
+  const U = Math.abs(N.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const R = new THREE.Vector3().crossVectors(U, N).normalize(), W = new THREE.Vector3().crossVectors(N, R);
+  B.add('darkSteel', aim(box(0.05, 0.004, 0.05, 0.002), P.clone().addScaledVector(N, 0.002), N));
+  B.add('darkSteel', aim(cyl(0.016, 0.012, { seg: 18 }), P.clone().addScaledVector(N, 0.01), N));
+  for (const [i, j] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+    B.add('steel', aim(cyl(0.003, 0.003, { seg: 8 }), P.clone().addScaledVector(R, i * 0.019).addScaledVector(W, j * 0.019).addScaledVector(N, 0.0055), N));
+  }
 }
 
 // ================================================================== P02 — toit 10071900
