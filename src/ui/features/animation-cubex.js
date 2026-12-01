@@ -1,13 +1,36 @@
-// Animation de la Cubex MRI 5200 : dévisser une tige (adresse #cubex-mri-5200.devissage).
-// Page plein écran : la machine en action (src/anim/cubex-devissage.js), barre de lecture
-// (Lecture / Pause, Recommencer, curseur, vitesse), étapes à droite (en bas sur téléphone),
-// vues prédéfinies. Une carte sur la page de la Cubex et un bouton du dock y mènent.
+// Animations de la Cubex MRI 5200 : dévisser une tige (#cubex-mri-5200.devissage) et replier /
+// déplier le mât pour le transport (#cubex-mri-5200.transport).
+// Page plein écran : la machine en action (src/anim/cubex-devissage.js, src/anim/cubex-transport.js),
+// barre de lecture (Lecture / Pause, Recommencer, curseur, vitesse), étapes à droite (en bas sur
+// téléphone), vues prédéfinies. Une carte sur la page de la Cubex et des boutons du dock y mènent.
 import './animation-cubex.css';
 
 const ID = 'animation-cubex';
 const EQ = 'cubex-mri-5200';
-const ROUTE = 'devissage';
 const VITESSES = [0.5, 1, 2];
+
+const ANIMS = [
+  {
+    route: 'devissage',
+    titre: 'Dévisser une tige',
+    resume: 'La machine en action : remontée du train, fermeture des tables, rotation inverse, joint libéré.',
+    titrePage: 'Cubex — dévisser une tige',
+    outil: { label: 'Animer', title: 'Animation : dévisser une tige', rank: 95 },
+    vues: [['ensemble', 'Ensemble'], ['tables', 'Tables'], ['tete', 'Tête']],
+    note: 'Pièces et mouvements d\'après le manuel de la Cubex (tables F15, chariot F14 / F16, tête F18) et les vidéos de chantier. Durées raccourcies ; ordre des opérations à valider.',
+    charger: () => import('../../anim/cubex-devissage.js'),
+  },
+  {
+    route: 'transport',
+    titre: 'Replier et déplier le mât',
+    resume: 'Du transport au forage et retour : bascule du mât sur le tourillon, pied posé au sol, puis mât couché sur le toit.',
+    titrePage: 'Cubex — replier et déplier le mât',
+    outil: { label: 'Replier', title: 'Animation : replier et déplier le mât', rank: 96 },
+    vues: [['ensemble', 'Ensemble'], ['cote', 'Côté'], ['pivot', 'Pivot']],
+    note: 'Pivots et vérins d\'après le manuel de la Cubex (actionneur rotatif, leviers et vérins de bascule F08, plaque d\'extension F17, vue générale F03), le modèle SolidWorks et les photos du mât replié. Durées raccourcies.',
+    charger: () => import('../../anim/cubex-transport.js'),
+  },
+];
 
 export default {
   id: ID,
@@ -16,7 +39,7 @@ export default {
   init(ctx) {
     const { esc } = ctx;
 
-    // Carte de la page de l'équipement.
+    // Carte de la page de l'équipement : une ligne par animation.
     const card = document.createElement('section');
     card.className = 'card-box anc-card';
     card.hidden = true;
@@ -24,40 +47,33 @@ export default {
     ctx.on('equipment', ({ equipment: eq }) => {
       card.hidden = eq?.id !== EQ;
       if (card.hidden) return;
-      card.innerHTML = `<div><span class="anc-kicker">Animation 3D</span>
-        <h3>Dévisser une tige</h3>
-        <p>La machine en action : remontée du train, fermeture des tables, rotation inverse, joint libéré.</p></div>
-        <button type="button" class="btn primary" data-go="${ROUTE}">Voir l'animation</button>`;
+      card.innerHTML = ANIMS.map((A) => `<div class="anc-card-ligne"><div><span class="anc-kicker">Animation 3D</span>
+        <h3>${esc(A.titre)}</h3>
+        <p>${esc(A.resume)}</p></div>
+        <button type="button" class="btn primary" data-go="${A.route}">Voir l'animation</button></div>`).join('');
     });
 
-    // Bouton du dock (vues 3D de la Cubex).
-    const btn = ctx.ui.addTool({
-      label: 'Animer', icon: 'engrenage', title: 'Animation : dévisser une tige', rank: 95,
-      onClick: () => ctx.go(ROUTE),
-    });
-    const maj = () => { btn.hidden = ctx.equipment?.id !== EQ; };
+    // Boutons du dock (vues 3D de la Cubex).
+    const btns = ANIMS.map((A) => ctx.ui.addTool({ ...A.outil, icon: 'engrenage', onClick: () => ctx.go(A.route) }));
+    const maj = () => { for (const b of btns) b.hidden = ctx.equipment?.id !== EQ; };
     ctx.on('equipment', maj);
     ctx.on('assembly', maj);
     maj();
 
-    ctx.registerRoute(ROUTE, () => {
-      if (ctx.equipment?.id !== EQ) { ctx.toast('Animation offerte pour la Cubex MRI 5200 seulement.'); return; }
+    const ouvrir = (A) => {
       const el = document.createElement('div');
       el.className = 'anc';
       el.innerHTML = `
         <div class="anc-scene"><div class="anc-vue" aria-label="Animation 3D de la foreuse"></div>
           <div class="anc-charge">Chargement de la machine…</div>
           <div class="anc-vues" role="group" aria-label="Vues">
-            <button type="button" class="chip" data-vue="ensemble">Ensemble</button>
-            <button type="button" class="chip" data-vue="tables">Tables</button>
-            <button type="button" class="chip" data-vue="tete">Tête</button>
+            ${A.vues.map(([k, nom]) => `<button type="button" class="chip" data-vue="${k}">${esc(nom)}</button>`).join('')}
           </div>
           <p class="anc-legende" aria-live="polite"></p>
         </div>
         <aside class="anc-panneau">
           <ol class="anc-etapes"></ol>
-          <p class="anc-note">Pièces et mouvements d'après le manuel de la Cubex (tables F15, chariot F14 / F16, tête F18)
-          et les vidéos de chantier. Durées raccourcies ; ordre des opérations à valider. Version ${__VERSION__}.</p>
+          <p class="anc-note">${A.note} Version ${__VERSION__}.</p>
         </aside>
         <div class="anc-barre">
           <button type="button" class="btn primary anc-lire">Pause</button>
@@ -67,11 +83,11 @@ export default {
           <button type="button" class="btn anc-vitesse" title="Vitesse">×1</button>
         </div>`;
       let anim = null, raf = 0, fini = false;
-      const page = ctx.ui.showPage('Cubex — dévisser une tige', el, {
+      const page = ctx.ui.showPage(A.titrePage, el, {
         icon: 'engrenage',
         onClose: () => { fini = true; cancelAnimationFrame(raf); anim?.detruire(); anim = null; },
       });
-      import('../../anim/cubex-devissage.js').then((m) => {
+      A.charger().then((m) => {
         if (fini) return;
         el.querySelector('.anc-charge').remove();
         anim = m.monter(el.querySelector('.anc-vue'));
@@ -88,9 +104,9 @@ export default {
             etape = i;
             liste.querySelectorAll('li').forEach((li, k) => { li.classList.toggle('on', k === i); li.classList.toggle('fait', k < i); });
             $('.anc-legende').textContent = `${i + 1}. ${m.ETAPES[i].titre}`;
-            // Les tables et le joint se voient mieux de près pendant la fermeture et le dévissage.
-            if (joue && i === 1) anim.vue('tables');
-            if (joue && i === 4) anim.vue('ensemble');
+            // Vue conseillée pour l'étape (lecture automatique seulement).
+            const v = joue ? m.vueEtape(i) : null;
+            if (v) anim.vue(v);
           }
         };
         const boucle = (now) => {
@@ -134,6 +150,10 @@ export default {
         if (c) c.textContent = 'La machine n\'a pas pu être chargée.';
       });
       return page;
+    };
+    for (const A of ANIMS) ctx.registerRoute(A.route, () => {
+      if (ctx.equipment?.id !== EQ) { ctx.toast('Animation offerte pour la Cubex MRI 5200 seulement.'); return; }
+      return ouvrir(A);
     });
   },
 };

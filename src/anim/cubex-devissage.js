@@ -10,6 +10,11 @@ import { usureCubex } from '../viewer/usure.js';
 
 export { ETAPES, DUREE, etapeA } from './cubex-mat.js';
 
+/** Vue conseillée au début d'une étape (lecture automatique) : les tables et le joint de près. */
+export function vueEtape(i) {
+  return { 1: 'tables', 4: 'ensemble' }[i] || null;
+}
+
 /**
  * Monte la scène dans container. Rend { viewer, poser(t), vue(nom), detruire() }.
  */
