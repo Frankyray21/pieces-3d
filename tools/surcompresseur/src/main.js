@@ -725,11 +725,12 @@ const RX0 = -38, RX1 = -21, RY = 17.5, RZ = 14, RR = 8.25;
   for (const x of [-8.6, 20.6]) { const t = add(g, new THREE.TorusGeometry(3.35, 0.22, 6, 40), 'noirPeint', x, Y, Z); t.rotation.y = Math.PI / 2; }
   // colliers sur les traverses
   add(g, box(1.2, 4.5, 8, 0.15), 'acier', 4, 28.8, Z);
-  // entrée du réseau de la mine (raccord à griffes 2 po) sur le côté, vers les filtres
+  // entrée du réseau de la mine (raccord à griffes 2 po) au bout arrière, au-dessus de la sortie, puis vers les filtres
+  // (emplacement estimé : le schéma d'air F08 n'est pas encore copié)
   const fz = -ZS + 6;
-  add(g, pipeGeo([[18, 39, -ZS - 3], [18, 39, fz], [14.8, 39, fz]], 0.9, 2), 'galva');
-  add(g, cylAx(2.1, 1.6, 'z', 24), 'acier', 18, 39, -ZS - 3.6);
-  for (const s of [-1, 1]) add(g, box(1.4, 1.2, 1.2, 0.2), 'acier', 18, 39 + s * 2.2, -ZS - 3.8);
+  add(g, pipeGeo([[XR - 2.8, 39, -10], [0, 39, -10], [0, 39, fz], [4.8, 39, fz]], 0.9, 2.5), 'galva');
+  add(g, cylAx(2.1, 1.6, 'x', 24), 'acier', XR - 3.6, 39, -10);
+  for (const s of [-1, 1]) add(g, box(1.2, 1.2, 1.4, 0.2), 'acier', XR - 3.8, 39 + s * 2.2, -10);
   // deux filtres verticaux à tête rouge (F03)
   for (const fx of [12.5, 7]) {
     add(g, box(4.4, 3.2, 4.4, 0.4), 'rouge', fx, 39, fz);
@@ -739,7 +740,8 @@ const RX0 = -38, RX1 = -21, RY = 17.5, RZ = 14, RR = 8.25;
     add(g, cylAx(0.9, 4, 'x', 14), 'galva', fx, 39, fz, false);
   }
   // filtres -> bout de l'admission
-  add(g, pipeGeo([[4.8, 39, fz], [0, 39, fz], [0, 39, -8], [24, 39, -8], [24, Y, Z], [20.8, Y, Z]], 0.9, 2.5), 'galva');
+  add(g, pipeGeo([[14.8, 39, fz], [24, 39, fz], [24, Y, Z], [20.8, Y, Z]], 0.9, 2.5), 'galva');
+  add(g, pipeGeo([[9.2, 39, fz], [10.3, 39, fz]], 0.9, 0.5), 'galva');
   add(g, box(10, 6, 0.4, 0.08), 'rouge', 9.75, 39, -ZS + 3.6);
   // boyau tressé 2 po x 20 po (3446026) : admission -> culasse
   tresse(g, [[-15.4, Y, Z], [-17.5, Y - 2.5, Z - 1], [-12, 27.5, -1], [BX + 5.4, 25.2, -2]], 1.4);
@@ -1041,7 +1043,7 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 }));
 
 // ---------- Export GLB (mètres, Y en haut, origine au sol : même repère que r55.glb du jeu) ----------
-async function exportGLB() {
+async function exportGLB(maxTextureSize = 1024) {
   const t = explodeT; explodeT = 0; applyExplode();
   if (selected) select(null);
   const vis = PARTS.map(g => g.visible); PARTS.forEach(g => (g.visible = true));
@@ -1055,7 +1057,7 @@ async function exportGLB() {
   });
   root.scale.setScalar(0.0254); root.position.set(0, -GROUND_Y * 0.0254, 0);
   root.updateMatrixWorld(true);
-  const glb = await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true, maxTextureSize: 1024 });
+  const glb = await new GLTFExporter().parseAsync(root, { binary: true, onlyVisible: true, maxTextureSize });
   root.scale.setScalar(1); root.position.set(0, 0, 0); root.updateMatrixWorld(true);
   PARTS.forEach((g, i) => (g.visible = vis[i]));
   explodeT = t; applyExplode();
