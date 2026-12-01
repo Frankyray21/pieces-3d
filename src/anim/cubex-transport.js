@@ -159,9 +159,9 @@ export function animerTransport(root) {
   const b9 = enfant(root, '9')[0];
   if (b9) b9.visible = false;
   const fixes = KIT.bag(), surMat = KIT.bag();
-  const mobiles = [];
+  const souples = [];
   for (const t of TRAJETS) {
-    if (t.groupe === 'mat') { mobiles.push(t); continue; }
+    if (t.groupe === 'mat') { souples.push(t); continue; }
     const B = t.groupe === 'boucle' ? surMat : fixes;
     if (t.cable) flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { cover: 'rubber', fit: 'darkSteel', ends: t.ends, k: t.k });
     else flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { ends: t.ends || [true, true], k: t.k });
@@ -176,7 +176,7 @@ export function animerTransport(root) {
   const gMobiles = new THREE.Group();
   extra.add(gMobiles);
   // Poids de chaque point de passage : 0 côté machine, 1 au bout fixé au mât (par longueur cumulée).
-  const poids = mobiles.map((t) => {
+  const poids = souples.map((t) => {
     const pts = [t.a, ...t.mid, t.b].map((p) => new THREE.Vector3(...p));
     const L = [0];
     for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + pts[i].distanceTo(pts[i - 1]));
@@ -222,7 +222,7 @@ export function animerTransport(root) {
     D.multiplyMatrices(mast.matrix, M0i); // déplacement du mât depuis la pose de forage
     const Dq = new THREE.Quaternion().setFromRotationMatrix(D);
     const B = KIT.bag();
-    mobiles.forEach((t, k) => {
+    souples.forEach((t, k) => {
       const w = poids[k];
       const mid = t.mid.map((p, i) => {
         v.set(...p);
