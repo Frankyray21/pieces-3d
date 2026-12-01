@@ -122,7 +122,12 @@ export function animerTransport(root) {
   const tournent = f08.children.filter((c) => ['15', '17', '22', '23'].includes(c.userData.partRef)
     || (c.userData.partRef === '16' && c.userData.oeil === 'levier'));
   const q0 = new Map([...tournent, mast].map((p) => [p, p.quaternion.clone()]));
-  const base = (p) => p.userData.basePos || p.position;
+  // Positions de repos (pose de forage), prises une fois : la visionneuse les remet (basePos), le jeu non.
+  const p0 = new Map();
+  const base = (p) => {
+    if (!p0.has(p)) p0.set(p, (p.userData.basePos || p.position).clone());
+    return p0.get(p);
+  };
 
   // Vérins de bascule (24) remplacés par des vérins télescopiques ; valves (14) sur le fût.
   const Lp = new THREE.Vector3(C.x + FRAME.dumpBase.x, C.y + FRAME.dumpBase.y, 0);
@@ -138,6 +143,8 @@ export function animerTransport(root) {
     return { v, z };
   });
   const valves = f08.children.filter((c) => c.userData.partRef === '14').map((p) => ({ p, q: p.quaternion.clone() }));
+  for (const p of [...tournent, ...valves.map((v) => v.p), mast]) base(p);
+  const f17x = f17 ? base(f17).x : 0;
   const ang0 = Math.atan2(C.y + lev.y - Lp.y, C.x + lev.x - Lp.x);
 
   // Vérin d'avance d'extension (F14 rep. 6) : fût sous la patte de F17, tige vers le pied du mât.
@@ -195,7 +202,7 @@ export function animerTransport(root) {
     const glisse = EXT_FORAGE - ext;
     mast.position.copy(mastPos0).addScaledVector(axeMat, glisse).sub(C).applyQuaternion(R).add(C);
     mast.quaternion.copy(R).multiply(mastQ0);
-    if (f17) f17.position.x = (f17.userData.basePos || f17.position).x - glisse;
+    if (f17) f17.position.x = f17x - glisse;
     // Vérin d'extension : fût sur la patte de F17, tige au bloc de pied.
     ram.poser(new THREE.Vector3(ext + 0.17, -0.185, -0.36), PIED);
     // Vérins de bascule : fût sur l'œil bas (fixe), tige au bout du levier.
@@ -232,7 +239,9 @@ export function animerTransport(root) {
     gMobiles.add(B.group());
   }
 
-  return { poser, extra };
+  // Objets que l'animation déplace (le jeu ne doit pas les fusionner avec le décor fixe).
+  const mobiles = [...tournent, ...valves.map((x) => x.p), mast, extra, ...bascule.flatMap(({ v: vb }) => [vb.fut, vb.tige])];
+  return { poser, extra, mobiles };
 }
 
 // ---------------------------------------------------------------------------- scène du site
