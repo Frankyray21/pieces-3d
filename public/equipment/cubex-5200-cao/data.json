@@ -19,7 +19,7 @@
   ],
   [
    "Contenu",
-   "8 sous-assemblages de premier niveau, 539 pièces placées"
+   "8 sous-assemblages de premier niveau, environ 2 150 pièces placées (dont les répétitions)"
   ],
   [
    "Dimensions",
@@ -45,7 +45,7 @@
     "F01",
     "F02"
    ],
-   "note": "Assemblage général du Pack and Go (539 pièces nommées et placées, 26 pièces non placées laissées de côté). Les couleurs sont provisoires (le modèle CAO n'en a pas d'utiles). Mât en position de forage (debout). Les chaînes de chenille ne sont pas dans cet assemblage. Géométrie allégée : environ 300 000 triangles. Fiche à bonifier ; la fiche Cubex / MRI 5200 (manuel de pièces, animée) reste la référence pour les numéros de pièce.",
+   "note": "Assemblage général du Pack and Go : 539 pièces nommées et placées, plus 1 600 pièces répétées (même pièce à une autre position : maillons des chaînes de chenille, boulons, cornières) et les 20 tôles du réservoir ReservoirFab #A placées avec le fichier séparé ReservoirFab #A.SLDASM. Les couleurs sont provisoires (le modèle CAO n'en a pas d'utiles). Mât en position de forage (debout). Géométrie allégée : environ 371 000 triangles. Fiche à bonifier ; la fiche Cubex / MRI 5200 (manuel de pièces, animée) reste la référence pour les numéros de pièce.",
    "parts": [
     [
      "1",
@@ -136,7 +136,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Toit : cadre en tube carré, couvercle et porte, bloc hydraulique, filtres, plaque à cadrans (manomètres). Sous-assemblage AssemblageToit du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (28 760 triangles).",
+   "note": "Toit : cadre en tube carré, couvercle et porte, bloc hydraulique, filtres, plaque à cadrans (manomètres). Sous-assemblage AssemblageToit du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (29 906 triangles).",
    "parts": [
     [
      "1",
@@ -154,7 +154,7 @@
      1,
      "PlaqueFrameTop",
      {
-      "note": "Nom dans le modèle CAO : PlaqueFrameTop.",
+      "note": "Nom dans le modèle CAO : PlaqueFrameTop. 2 pièces : PlaqueFrameTop.",
       "pnText": "Nom CAO"
      }
     ],
@@ -164,7 +164,7 @@
      1,
      "PL.SupportToit",
      {
-      "note": "Nom dans le modèle CAO : PL.SupportToit.",
+      "note": "Nom dans le modèle CAO : PL.SupportToit. 2 pièces : PL.SupportToit.",
       "pnText": "Nom CAO"
      }
     ],
@@ -204,7 +204,7 @@
      1,
      "PorteAvecPenture",
      {
-      "note": "Nom dans le modèle CAO : PorteAvecPenture. 2 pièces : 1071A290(Penture), Porte.",
+      "note": "Nom dans le modèle CAO : PorteAvecPenture. 3 pièces : 1071A290(Penture), Porte.",
       "pnText": "Nom CAO"
      }
     ],
@@ -234,7 +234,7 @@
      1,
      "FiltreHydraulic#2",
      {
-      "note": "Nom dans le modèle CAO : FiltreHydraulic#2.",
+      "note": "Nom dans le modèle CAO : FiltreHydraulic#2. 2 pièces : FiltreHydraulic#2.",
       "pnText": "Nom CAO"
      }
     ],
@@ -263,7 +263,7 @@
      1,
      "FiltreDuFiltreur",
      {
-      "note": "Nom dans le modèle CAO : FiltreDuFiltreur.",
+      "note": "Nom dans le modèle CAO : FiltreDuFiltreur. 2 pièces : FiltreDuFiltreur.",
       "pnText": "Nom CAO"
      }
     ],
@@ -303,7 +303,7 @@
      1,
      "stod pour toit",
      {
-      "note": "Nom dans le modèle CAO : stod pour toit.",
+      "note": "Nom dans le modèle CAO : stod pour toit. 8 pièces : stod pour toit.",
       "pnText": "Nom CAO"
      }
     ]
@@ -316,7 +316,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Plaque du dessus du châssis : moteur et compresseur, poulies, valves de contrôle, solénoïdes, tuyaux. Sous-assemblage PlaqueDessusFrame du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (37 858 triangles).",
+   "note": "Plaque du dessus du châssis : moteur et compresseur, poulies, valves de contrôle, solénoïdes, tuyaux. Sous-assemblage PlaqueDessusFrame du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (42 240 triangles).",
    "parts": [
     [
      "1",
@@ -334,7 +334,7 @@
      1,
      "AISC - 4x2x1_4 - 22,669291",
      {
-      "note": "Nom dans le modèle CAO : AISC - 4x2x1_4 - 22,669291.",
+      "note": "Nom dans le modèle CAO : AISC - 4x2x1_4 - 22,669291. 2 pièces : AISC - 4x2x1_4 - 22,669291.",
       "pnText": "Nom CAO"
      }
     ],
@@ -344,7 +344,7 @@
      1,
      "FB575",
      {
-      "note": "Nom dans le modèle CAO : FB575.",
+      "note": "Nom dans le modèle CAO : FB575. 2 pièces : FB575.",
       "pnText": "Nom CAO"
      }
     ],
@@ -354,7 +354,7 @@
      1,
      "AISC - L 1,5 x 1,5 x 1_4 - 22,669291",
      {
-      "note": "Nom dans le modèle CAO : AISC - L 1,5 x 1,5 x 1_4 - 22,669291.",
+      "note": "Nom dans le modèle CAO : AISC - L 1,5 x 1,5 x 1_4 - 22,669291. 2 pièces : AISC - L 1,5 x 1,5 x 1_4 - 22,669291.",
       "pnText": "Nom CAO"
      }
     ],
@@ -364,7 +364,7 @@
      1,
      "PL#1",
      {
-      "note": "Nom dans le modèle CAO : PL#1.",
+      "note": "Nom dans le modèle CAO : PL#1. 2 pièces : PL#1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -384,7 +384,7 @@
      1,
      "AISC - 4x2x1_4 - 10",
      {
-      "note": "Nom dans le modèle CAO : AISC - 4x2x1_4 - 10.",
+      "note": "Nom dans le modèle CAO : AISC - 4x2x1_4 - 10. 4 pièces : AISC - 4x2x1_4 - 10.",
       "pnText": "Nom CAO"
      }
     ],
@@ -394,7 +394,7 @@
      1,
      "PL#3",
      {
-      "note": "Nom dans le modèle CAO : PL#3.",
+      "note": "Nom dans le modèle CAO : PL#3. 4 pièces : PL#3.",
       "pnText": "Nom CAO"
      }
     ],
@@ -404,7 +404,7 @@
      1,
      "MoteurAssembly",
      {
-      "note": "Nom dans le modèle CAO : MoteurAssembly. 24 pièces : 12_LOEQ2-S, 16_loeq2-s, 16_loeq2-s222, 24_loeq2-s, 404_5T_RIGHT, ClePourMoteurCoupling14tdansHousingMoteur, ClePourMoteurPOULIE, CouplingMoteurPoulie, CouplingParti1, CouplingParti2, CouplingParti3, CouverBelHousing, HousingBlang, O-RING#12, O-RING#16, O-RING#20, O-RING#32, PoulieMoteur, R910940787_step_a, R910945436_step_a, sf-12, sf-16, sf-20, sf-32.",
+      "note": "Nom dans le modèle CAO : MoteurAssembly. 28 pièces : 12_LOEQ2-S, 16_loeq2-s, 16_loeq2-s222, 24_loeq2-s, 404_5T_RIGHT, ClePourMoteurCoupling14tdansHousingMoteur, ClePourMoteurPOULIE, CouplingMoteurPoulie, CouplingParti1, CouplingParti2, CouplingParti3, CouverBelHousing, HousingBlang, O-RING#12, O-RING#16, O-RING#20, O-RING#32, PoulieMoteur, R910940787_step_a, R910945436_step_a, sf-12, sf-16, sf-20, sf-32.",
       "pnText": "Nom CAO"
      }
     ],
@@ -574,7 +574,7 @@
      1,
      "ValveRexrothloadunloadetSplinePiston",
      {
-      "note": "Nom dans le modèle CAO : ValveRexrothloadunloadetSplinePiston.",
+      "note": "Nom dans le modèle CAO : ValveRexrothloadunloadetSplinePiston. 2 pièces : ValveRexrothloadunloadetSplinePiston.",
       "pnText": "Nom CAO"
      }
     ],
@@ -584,7 +584,7 @@
      1,
      "Pièce1",
      {
-      "note": "Nom dans le modèle CAO : Pièce1.",
+      "note": "Nom dans le modèle CAO : Pièce1. 2 pièces : Pièce1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -604,7 +604,7 @@
      1,
      "2501_06_06",
      {
-      "note": "Nom dans le modèle CAO : 2501_06_06."
+      "note": "Nom dans le modèle CAO : 2501_06_06. 2 pièces : 2501_06_06."
      }
     ],
     [
@@ -613,7 +613,7 @@
      1,
      "BlockBallValve",
      {
-      "note": "Nom dans le modèle CAO : BlockBallValve.",
+      "note": "Nom dans le modèle CAO : BlockBallValve. 2 pièces : BlockBallValve.",
       "pnText": "Nom CAO"
      }
     ],
@@ -623,7 +623,7 @@
      1,
      "centreballvalve",
      {
-      "note": "Nom dans le modèle CAO : centreballvalve.",
+      "note": "Nom dans le modèle CAO : centreballvalve. 2 pièces : centreballvalve.",
       "pnText": "Nom CAO"
      }
     ],
@@ -683,7 +683,7 @@
      1,
      "CARTOUCHE",
      {
-      "note": "Nom dans le modèle CAO : CARTOUCHE.",
+      "note": "Nom dans le modèle CAO : CARTOUCHE. 2 pièces : CARTOUCHE.",
       "pnText": "Nom CAO"
      }
     ],
@@ -693,7 +693,7 @@
      1,
      "COIL",
      {
-      "note": "Nom dans le modèle CAO : COIL.",
+      "note": "Nom dans le modèle CAO : COIL. 2 pièces : COIL.",
       "pnText": "Nom CAO"
      }
     ],
@@ -726,7 +726,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Châssis et cadre support du mât : vérin de bascule du mât, réservoir d'air, refroidisseur d'air, glissière (SlideOver). Sous-assemblage FrameSupportMat du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (27 867 triangles).",
+   "note": "Châssis et cadre support du mât : vérin de bascule du mât, réservoir d'air, refroidisseur d'air, glissière (SlideOver). Sous-assemblage FrameSupportMat du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (30 306 triangles).",
    "parts": [
     [
      "1",
@@ -734,7 +734,7 @@
      1,
      "PL pour Cylindre Tilt",
      {
-      "note": "Nom dans le modèle CAO : PL pour Cylindre Tilt.",
+      "note": "Nom dans le modèle CAO : PL pour Cylindre Tilt. 2 pièces : PL pour Cylindre Tilt.",
       "pnText": "Nom CAO"
      }
     ],
@@ -764,7 +764,7 @@
      1,
      "AISC - 3x2x1_4 - 10",
      {
-      "note": "Nom dans le modèle CAO : AISC - 3x2x1_4 - 10.",
+      "note": "Nom dans le modèle CAO : AISC - 3x2x1_4 - 10. 2 pièces : AISC - 3x2x1_4 - 10.",
       "pnText": "Nom CAO"
      }
     ],
@@ -784,7 +784,7 @@
      1,
      "AISC HSS - 2x2x1_4 - contreventement1",
      {
-      "note": "Nom dans le modèle CAO : AISC HSS - 2x2x1_4 - contreventement1.",
+      "note": "Nom dans le modèle CAO : AISC HSS - 2x2x1_4 - contreventement1. 2 pièces : AISC HSS - 2x2x1_4 - contreventement1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -794,7 +794,7 @@
      1,
      "AISC HSS - 2x2x1_4 - contreventement2",
      {
-      "note": "Nom dans le modèle CAO : AISC HSS - 2x2x1_4 - contreventement2.",
+      "note": "Nom dans le modèle CAO : AISC HSS - 2x2x1_4 - contreventement2. 4 pièces : AISC HSS - 2x2x1_4 - contreventement2.",
       "pnText": "Nom CAO"
      }
     ],
@@ -804,7 +804,7 @@
      1,
      "HSS4X4arrondi",
      {
-      "note": "Nom dans le modèle CAO : HSS4X4arrondi. 2 pièces : AISC HSS - 4x4x1_4 - 20,718504 arrondi, PL.Roule#1.",
+      "note": "Nom dans le modèle CAO : HSS4X4arrondi. 4 pièces : AISC HSS - 4x4x1_4 - 20,718504 arrondi, PL.Roule#1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -814,7 +814,7 @@
      1,
      "TigePlie#1",
      {
-      "note": "Nom dans le modèle CAO : TigePlie#1.",
+      "note": "Nom dans le modèle CAO : TigePlie#1. 3 pièces : TigePlie#1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -824,7 +824,7 @@
      1,
      "PlaqueFilter#1",
      {
-      "note": "Nom dans le modèle CAO : PlaqueFilter#1.",
+      "note": "Nom dans le modèle CAO : PlaqueFilter#1. 4 pièces : PlaqueFilter#1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -834,7 +834,7 @@
      1,
      "Pl.DemiLune",
      {
-      "note": "Nom dans le modèle CAO : Pl.DemiLune.",
+      "note": "Nom dans le modèle CAO : Pl.DemiLune. 2 pièces : Pl.DemiLune.",
       "pnText": "Nom CAO"
      }
     ],
@@ -864,7 +864,7 @@
      1,
      "Raidisseur#1",
      {
-      "note": "Nom dans le modèle CAO : Raidisseur#1.",
+      "note": "Nom dans le modèle CAO : Raidisseur#1. 14 pièces : Raidisseur#1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -874,7 +874,7 @@
      1,
      "Raidisseur#2",
      {
-      "note": "Nom dans le modèle CAO : Raidisseur#2.",
+      "note": "Nom dans le modèle CAO : Raidisseur#2. 8 pièces : Raidisseur#2.",
       "pnText": "Nom CAO"
      }
     ],
@@ -884,7 +884,7 @@
      1,
      "Raidisseur#3",
      {
-      "note": "Nom dans le modèle CAO : Raidisseur#3.",
+      "note": "Nom dans le modèle CAO : Raidisseur#3. 4 pièces : Raidisseur#3.",
       "pnText": "Nom CAO"
      }
     ],
@@ -914,7 +914,7 @@
      1,
      "Shin#4",
      {
-      "note": "Nom dans le modèle CAO : Shin#4.",
+      "note": "Nom dans le modèle CAO : Shin#4. 2 pièces : Shin#4(2).",
       "pnText": "Nom CAO"
      }
     ],
@@ -924,7 +924,7 @@
      1,
      "Shin#1",
      {
-      "note": "Nom dans le modèle CAO : Shin#1.",
+      "note": "Nom dans le modèle CAO : Shin#1. 2 pièces : Shin#1(2).",
       "pnText": "Nom CAO"
      }
     ],
@@ -934,7 +934,7 @@
      1,
      "Shin#2",
      {
-      "note": "Nom dans le modèle CAO : Shin#2.",
+      "note": "Nom dans le modèle CAO : Shin#2. 2 pièces : Shin#2(2).",
       "pnText": "Nom CAO"
      }
     ],
@@ -964,7 +964,7 @@
      1,
      "Stauff2po",
      {
-      "note": "Nom dans le modèle CAO : Stauff2po. 2 pièces : Plaque, Plastique.",
+      "note": "Nom dans le modèle CAO : Stauff2po. 4 pièces : Plaque, Plastique.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1022,7 +1022,7 @@
      1,
      "SlideOverAssembly",
      {
-      "note": "Nom dans le modèle CAO : SlideOverAssembly. 20 pièces : Actuateur, BushingActuateur, BushingPart#1, BushingPart#2, DemiCouronneActuateur, Dos d'Actuateur, MaindActuateur, Plaque#1Bulckead, Plaque#2Bulckead, Plaque#4, Plaque#5, Plaque#6, Plaque#7, Plaque#8, PlaqueCoteSlideOver, SupportPlaqueBulkhead#1, ValveCylDeDompe, blocPart#1, blocPart#2, raidisseur.",
+      "note": "Nom dans le modèle CAO : SlideOverAssembly. 32 pièces : Actuateur, BushingActuateur, BushingPart#1, BushingPart#2, DemiCouronneActuateur, Dos d'Actuateur, MaindActuateur, Plaque#1Bulckead, Plaque#2Bulckead, Plaque#4, Plaque#5, Plaque#6, Plaque#7, Plaque#8, PlaqueCoteSlideOver, SupportPlaqueBulkhead#1, ValveCylDeDompe, blocPart#1, blocPart#2, raidisseur.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1032,7 +1032,7 @@
      1,
      "2501_12_12",
      {
-      "note": "Nom dans le modèle CAO : 2501_12_12."
+      "note": "Nom dans le modèle CAO : 2501_12_12. 3 pièces : 2501_12_12."
      }
     ],
     [
@@ -1041,7 +1041,7 @@
      1,
      "1404-08-12",
      {
-      "note": "Nom dans le modèle CAO : 1404-08-12."
+      "note": "Nom dans le modèle CAO : 1404-08-12. 3 pièces : 1404-08-12."
      }
     ],
     [
@@ -1050,7 +1050,7 @@
      1,
      "PINE#1",
      {
-      "note": "Nom dans le modèle CAO : PINE#1.",
+      "note": "Nom dans le modèle CAO : PINE#1. 4 pièces : PINE#1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1090,7 +1090,7 @@
      1,
      "Shin#3",
      {
-      "note": "Nom dans le modèle CAO : Shin#3.",
+      "note": "Nom dans le modèle CAO : Shin#3. 2 pièces : Shin#3(2).",
       "pnText": "Nom CAO"
      }
     ],
@@ -1100,7 +1100,7 @@
      1,
      "Braquette Panier",
      {
-      "note": "Nom dans le modèle CAO : Braquette Panier.",
+      "note": "Nom dans le modèle CAO : Braquette Panier. 2 pièces : Braquette Panier.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1110,7 +1110,7 @@
      1,
      "PL.SupportToit#2",
      {
-      "note": "Nom dans le modèle CAO : PL.SupportToit#2.",
+      "note": "Nom dans le modèle CAO : PL.SupportToit#2. 2 pièces : PL.SupportToit#2.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1120,7 +1120,7 @@
      1,
      "Beam Plein #1",
      {
-      "note": "Nom dans le modèle CAO : Beam Plein #1.",
+      "note": "Nom dans le modèle CAO : Beam Plein #1. 4 pièces : Beam Plein #1.",
       "pnText": "Nom CAO"
      }
     ]
@@ -1133,7 +1133,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Mât 68895 (ForceTech) : poutre, chariot, tête de rotation, porte-tiges et pince à tiges 55-1500, bouton panique. Sous-assemblage 68895-ForceTech du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (85 663 triangles).",
+   "note": "Mât 68895 (ForceTech) : poutre, chariot, tête de rotation, porte-tiges et pince à tiges 55-1500, bouton panique. Sous-assemblage 68895-ForceTech du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (88 270 triangles).",
    "parts": [
     [
      "1",
@@ -1141,7 +1141,7 @@
      1,
      "63240-07-00",
      {
-      "note": "Nom dans le modèle CAO : 63240-07-00. 4 pièces : 63240-07-01, 63240-07-02, 63240-07-03, 63240-07-04."
+      "note": "Nom dans le modèle CAO : 63240-07-00. 7 pièces : 63240-07-01, 63240-07-02, 63240-07-03, 63240-07-04."
      }
     ],
     [
@@ -1150,7 +1150,7 @@
      1,
      "63240-08-00",
      {
-      "note": "Nom dans le modèle CAO : 63240-08-00. 6 pièces : 63240-08-01, 63240-08-02, 63240-08-03, 63240-08-04, 63240-08-05, 63240-08-06."
+      "note": "Nom dans le modèle CAO : 63240-08-00. 9 pièces : 63240-08-01, 63240-08-02, 63240-08-03, 63240-08-04, 63240-08-05, 63240-08-06."
      }
     ],
     [
@@ -1159,7 +1159,7 @@
      1,
      "63240-03-00",
      {
-      "note": "Nom dans le modèle CAO : 63240-03-00. 16 pièces : 63240-03-01, 63240-03-02, 63240-03-03, 63240-03-04, 63240-03-05, 63240-03-06, 63240-03-07, 63240-03-08, 63240-03-09, 63240-03-10, 63240-03-10_M, 63240-03-12, 63240-03-15, 63240-03-19, 63240-03-20, 63240-03-22."
+      "note": "Nom dans le modèle CAO : 63240-03-00. 21 pièces : 63240-03-01, 63240-03-02, 63240-03-03, 63240-03-04, 63240-03-05, 63240-03-06, 63240-03-07, 63240-03-08, 63240-03-09, 63240-03-10, 63240-03-10_M, 63240-03-12, 63240-03-15, 63240-03-19, 63240-03-20, 63240-03-22."
      }
     ],
     [
@@ -1168,7 +1168,7 @@
      1,
      "63240-04-00",
      {
-      "note": "Nom dans le modèle CAO : 63240-04-00. 17 pièces : 63240-04-01, 63240-04-02, 63240-04-03, 63240-04-04, 63240-04-05, 63240-04-06, 63240-04-07, 63240-04-08, 63240-04-09, 63240-04-10, 63240-04-11, 63240-04-12, 63240-04-13, 63240-04-14, 63240-04-20, 63240-04-21, 63240-04-22."
+      "note": "Nom dans le modèle CAO : 63240-04-00. 25 pièces : 63240-04-01, 63240-04-02, 63240-04-03, 63240-04-04, 63240-04-05, 63240-04-06, 63240-04-07, 63240-04-08, 63240-04-09, 63240-04-10, 63240-04-11, 63240-04-12, 63240-04-13, 63240-04-14, 63240-04-20, 63240-04-21, 63240-04-22."
      }
     ],
     [
@@ -1187,7 +1187,7 @@
      1,
      "63240-01-26",
      {
-      "note": "Nom dans le modèle CAO : 63240-01-26."
+      "note": "Nom dans le modèle CAO : 63240-01-26. 2 pièces : 63240-01-26."
      }
     ],
     [
@@ -1196,7 +1196,7 @@
      1,
      "63240-03-13",
      {
-      "note": "Nom dans le modèle CAO : 63240-03-13."
+      "note": "Nom dans le modèle CAO : 63240-03-13. 12 pièces : 63240-03-13."
      }
     ],
     [
@@ -1205,7 +1205,7 @@
      1,
      "63240-01-00",
      {
-      "note": "Nom dans le modèle CAO : 63240-01-00. 29 pièces : 63240-01-02, 63240-01-03, 63240-01-04, 63240-01-05, 63240-01-06, 63240-01-07, 63240-01-08, 63240-01-09, 63240-01-10, 63240-01-12, 63240-01-13, 63240-01-14, 63240-01-15, 63240-01-15_MIR, 63240-01-16, 63240-01-16_MIR, 63240-01-17, 63240-01-17_MIR, 63240-01-18, 63240-01-19, 63240-01-21, 63240-01-22, 63240-01-23, 63240-01-25, 63240-01-30 …."
+      "note": "Nom dans le modèle CAO : 63240-01-00. 48 pièces : 63240-01-02, 63240-01-03, 63240-01-04, 63240-01-05, 63240-01-06, 63240-01-07, 63240-01-08, 63240-01-09, 63240-01-10, 63240-01-12, 63240-01-13, 63240-01-14, 63240-01-15, 63240-01-15_MIR, 63240-01-16, 63240-01-16_MIR, 63240-01-17, 63240-01-17_MIR, 63240-01-18, 63240-01-19, 63240-01-21, 63240-01-22, 63240-01-23, 63240-01-25, 63240-01-30 …."
      }
     ],
     [
@@ -1214,7 +1214,7 @@
      1,
      "63240-05D-00",
      {
-      "note": "Nom dans le modèle CAO : 63240-05D-00. 5 pièces : 63240-05D-01, 63240-05D-02, 63240-05D-03, 63240-05D-04, 63240-05D-05.",
+      "note": "Nom dans le modèle CAO : 63240-05D-00. 16 pièces : 63240-05D-01, 63240-05D-02, 63240-05D-03, 63240-05D-04, 63240-05D-05.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1224,7 +1224,7 @@
      1,
      "63240-05E-00",
      {
-      "note": "Nom dans le modèle CAO : 63240-05E-00. 3 pièces : 63240-05E-01, 63240-05E-02, 63240-05E-03.",
+      "note": "Nom dans le modèle CAO : 63240-05E-00. 5 pièces : 63240-05E-01, 63240-05E-02, 63240-05E-03.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1234,7 +1234,7 @@
      1,
      "63240-05C-00",
      {
-      "note": "Nom dans le modèle CAO : 63240-05C-00. 2 pièces : 63240-05C-06, 63240-05C-07.",
+      "note": "Nom dans le modèle CAO : 63240-05C-00. 4 pièces : 63240-05C-06, 63240-05C-07.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1244,7 +1244,7 @@
      1,
      "63240-03-14",
      {
-      "note": "Nom dans le modèle CAO : 63240-03-14."
+      "note": "Nom dans le modèle CAO : 63240-03-14. 2 pièces : 63240-03-14."
      }
     ],
     [
@@ -1253,7 +1253,7 @@
      1,
      "63240-04-15",
      {
-      "note": "Nom dans le modèle CAO : 63240-04-15."
+      "note": "Nom dans le modèle CAO : 63240-04-15. 2 pièces : 63240-04-15."
      }
     ],
     [
@@ -1262,7 +1262,7 @@
      1,
      "63240-01-29",
      {
-      "note": "Nom dans le modèle CAO : 63240-01-29."
+      "note": "Nom dans le modèle CAO : 63240-01-29. 2 pièces : 63240-01-29."
      }
     ],
     [
@@ -1271,7 +1271,7 @@
      1,
      "63240-05-09",
      {
-      "note": "Nom dans le modèle CAO : 63240-05-09."
+      "note": "Nom dans le modèle CAO : 63240-05-09. 2 pièces : 63240-05-09."
      }
     ],
     [
@@ -1280,7 +1280,7 @@
      1,
      "63240-05-10",
      {
-      "note": "Nom dans le modèle CAO : 63240-05-10."
+      "note": "Nom dans le modèle CAO : 63240-05-10. 4 pièces : 63240-05-10."
      }
     ],
     [
@@ -1289,7 +1289,7 @@
      1,
      "63240-BM",
      {
-      "note": "Nom dans le modèle CAO : 63240-BM.",
+      "note": "Nom dans le modèle CAO : 63240-BM. 2 pièces : 63240-BM.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1299,7 +1299,7 @@
      1,
      "68895-05-07",
      {
-      "note": "Nom dans le modèle CAO : 68895-05-07."
+      "note": "Nom dans le modèle CAO : 68895-05-07. 4 pièces : 68895-05-07(2014)."
      }
     ],
     [
@@ -1308,7 +1308,7 @@
      1,
      "68895-05-14",
      {
-      "note": "Nom dans le modèle CAO : 68895-05-14."
+      "note": "Nom dans le modèle CAO : 68895-05-14. 4 pièces : 68895-05-14(2014)."
      }
     ],
     [
@@ -1317,7 +1317,7 @@
      1,
      "68895-05-13",
      {
-      "note": "Nom dans le modèle CAO : 68895-05-13."
+      "note": "Nom dans le modèle CAO : 68895-05-13. 4 pièces : 68895-05-13(2014)."
      }
     ],
     [
@@ -1336,7 +1336,7 @@
      1,
      "68895-SB01",
      {
-      "note": "Nom dans le modèle CAO : 68895-SB01. 4 pièces : 68895-SB01-02, 68895-SB01-03, 68895-SB01-04, 68895-SB01-05.",
+      "note": "Nom dans le modèle CAO : 68895-SB01. 5 pièces : 68895-SB01-02, 68895-SB01-03, 68895-SB01-04, 68895-SB01-05.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1346,7 +1346,7 @@
      1,
      "68895-03-16",
      {
-      "note": "Nom dans le modèle CAO : 68895-03-16."
+      "note": "Nom dans le modèle CAO : 68895-03-16. 2 pièces : 68895-03-16."
      }
     ],
     [
@@ -1355,7 +1355,7 @@
      1,
      "68895-03-17",
      {
-      "note": "Nom dans le modèle CAO : 68895-03-17."
+      "note": "Nom dans le modèle CAO : 68895-03-17. 2 pièces : 68895-03-17."
      }
     ],
     [
@@ -1364,7 +1364,7 @@
      1,
      "68895-04-18",
      {
-      "note": "Nom dans le modèle CAO : 68895-04-18."
+      "note": "Nom dans le modèle CAO : 68895-04-18. 2 pièces : 68895-04-18."
      }
     ],
     [
@@ -1382,7 +1382,7 @@
      1,
      "68895-01-28",
      {
-      "note": "Nom dans le modèle CAO : 68895-01-28. 2 pièces : 68895-01-34, 68895-01-35."
+      "note": "Nom dans le modèle CAO : 68895-01-28. 4 pièces : 68895-01-34, 68895-01-35."
      }
     ],
     [
@@ -1391,7 +1391,7 @@
      1,
      "68895-05G-00",
      {
-      "note": "Nom dans le modèle CAO : 68895-05G-00. 5 pièces : 68895-05G-01, 68895-05G-03, 68895-05G-04, ANSI B18.2.2 - 1_2 - 13(2), ANSI B18.22.1 - 9_16 - Régulier - Type B.",
+      "note": "Nom dans le modèle CAO : 68895-05G-00. 39 pièces : 68895-05G-01, 68895-05G-03, 68895-05G-04, ANSI B18.2.2 - 1_2 - 13(2), ANSI B18.22.1 - 9_16 - Régulier - Type B.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1401,7 +1401,7 @@
      1,
      "68895-05G-02",
      {
-      "note": "Nom dans le modèle CAO : 68895-05G-02.",
+      "note": "Nom dans le modèle CAO : 68895-05G-02. 2 pièces : 68895-05G-02.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1411,7 +1411,7 @@
      1,
      "68895-05G-06",
      {
-      "note": "Nom dans le modèle CAO : 68895-05G-06.",
+      "note": "Nom dans le modèle CAO : 68895-05G-06. 2 pièces : 68895-05G-06.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1421,7 +1421,7 @@
      1,
      "63240-01-36",
      {
-      "note": "Nom dans le modèle CAO : 63240-01-36."
+      "note": "Nom dans le modèle CAO : 63240-01-36. 4 pièces : 63240-01-36."
      }
     ],
     [
@@ -1430,7 +1430,7 @@
      1,
      "2801255",
      {
-      "note": "Nom dans le modèle CAO : 2801255. 3 pièces : 2801255-01, 2801255-02, 2801255-03."
+      "note": "Nom dans le modèle CAO : 2801255. 4 pièces : 2801255-01, 2801255-02, 2801255-03."
      }
     ],
     [
@@ -1469,7 +1469,7 @@
      1,
      "U-Bolt",
      {
-      "note": "Nom dans le modèle CAO : U-Bolt.",
+      "note": "Nom dans le modèle CAO : U-Bolt. 2 pièces : U-Bolt.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1499,7 +1499,7 @@
      1,
      "Assemblage Tete",
      {
-      "note": "Nom dans le modèle CAO : Assemblage Tete. 7 pièces : 1501-06-06, 2404-16-16, BATI TETE, Moteur de Rotation, NUT, Swivel, Washer.",
+      "note": "Nom dans le modèle CAO : Assemblage Tete. 8 pièces : 1501-06-06, 2404-16-16, BATI TETE, Moteur de Rotation, NUT, Swivel, Washer.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1519,7 +1519,7 @@
      1,
      "Support a Tefflon a jours",
      {
-      "note": "Nom dans le modèle CAO : Support a Tefflon a jours.",
+      "note": "Nom dans le modèle CAO : Support a Tefflon a jours. 2 pièces : Support a Tefflon a jours.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1529,7 +1529,7 @@
      1,
      "Tefflon a jours",
      {
-      "note": "Nom dans le modèle CAO : Tefflon a jours.",
+      "note": "Nom dans le modèle CAO : Tefflon a jours. 2 pièces : Tefflon a jours.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1539,7 +1539,7 @@
      1,
      "StopperAjours",
      {
-      "note": "Nom dans le modèle CAO : StopperAjours.",
+      "note": "Nom dans le modèle CAO : StopperAjours. 2 pièces : StopperAjours.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1549,7 +1549,7 @@
      1,
      "pine#3",
      {
-      "note": "Nom dans le modèle CAO : pine#3.",
+      "note": "Nom dans le modèle CAO : pine#3. 2 pièces : pine#3.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1579,7 +1579,7 @@
      1,
      "pine#5",
      {
-      "note": "Nom dans le modèle CAO : pine#5.",
+      "note": "Nom dans le modèle CAO : pine#5. 4 pièces : pine#5.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1589,7 +1589,7 @@
      1,
      "pine#6",
      {
-      "note": "Nom dans le modèle CAO : pine#6.",
+      "note": "Nom dans le modèle CAO : pine#6. 2 pièces : pine#6.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1599,7 +1599,7 @@
      1,
      "pine#7",
      {
-      "note": "Nom dans le modèle CAO : pine#7.",
+      "note": "Nom dans le modèle CAO : pine#7. 2 pièces : pine#7.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1639,7 +1639,7 @@
      1,
      "68895-05-00CHT",
      {
-      "note": "Nom dans le modèle CAO : 68895-05-00CHT. 9 pièces : 68895-05-01, 68895-05-02, 68895-05-03, 68895-05-04, 68895-05-04_MIR, 68895-05-05, 68895-05-05_MIR, 68895-05-12, 68895-05-15.",
+      "note": "Nom dans le modèle CAO : 68895-05-00CHT. 16 pièces : 68895-05-01, 68895-05-02, 68895-05-03, 68895-05-04, 68895-05-04_MIR, 68895-05-05, 68895-05-05_MIR, 68895-05-12, 68895-05-15.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1680,7 +1680,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Chenilles : supports, roues, rouleaux, barbotin, moteur de traction et frein planétaire, ressorts de tension (les chaînes ne sont pas dans cet assemblage). Sous-assemblage AssemblageChenille du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (49 969 triangles).",
+   "note": "Chenilles : supports, roues, rouleaux, barbotin, moteur de traction et frein planétaire, ressorts de tension, chaînes (70 maillons et 2 maillons de fermeture, placés comme dans la CAO). Sous-assemblage AssemblageChenille du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (109 056 triangles).",
    "parts": [
     [
      "1",
@@ -1708,7 +1708,7 @@
      1,
      "SupportAChenille",
      {
-      "note": "Nom dans le modèle CAO : SupportAChenille. 7 pièces : AISC - 5x3x3_16 - 74,5, Plaque#3, Plaque#4_2, Plaque#4_2_MIR, Plaque#5_MIR, PlaquePlie#1, Tige1po.",
+      "note": "Nom dans le modèle CAO : SupportAChenille. 11 pièces : AISC - 5x3x3_16 - 74,5, Plaque#3, Plaque#4_2, Plaque#4_2_MIR, Plaque#5_MIR, PlaquePlie#1, Tige1po.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1758,7 +1758,7 @@
      1,
      "Rouleau_Chenille",
      {
-      "note": "Nom dans le modèle CAO : Rouleau_Chenille.",
+      "note": "Nom dans le modèle CAO : Rouleau_Chenille. 4 pièces : Rouleau_Chenille.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1788,7 +1788,7 @@
      1,
      "PlaqueRoue",
      {
-      "note": "Nom dans le modèle CAO : PlaqueRoue.",
+      "note": "Nom dans le modèle CAO : PlaqueRoue. 2 pièces : PlaqueRoue.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1796,9 +1796,9 @@
      "12",
      "",
      1,
-     "AssemblageLailleEtMaille",
+     "AssemblageLailleEtMaille (chaînes : 70 maillons avec patins)",
      {
-      "note": "Nom dans le modèle CAO : AssemblageLailleEtMaille. 8 pièces : Bushing laille, Laille, Maille(Inventor), Maille(Inventor)_MIR, Pine, Plug Clear, Ring Thrust, Seal As.",
+      "note": "Nom dans le modèle CAO : AssemblageLailleEtMaille. 1260 pièces : Bushing laille, Laille, Maille(Inventor), Maille(Inventor)_MIR, Pine, Plug Clear, Ring Thrust, Seal As.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1806,9 +1806,9 @@
      "13",
      "",
      1,
-     "AssemblageLailleEtMaillePatente",
+     "AssemblageLailleEtMaillePatente (maillons de fermeture)",
      {
-      "note": "Nom dans le modèle CAO : AssemblageLailleEtMaillePatente. 5 pièces : Laille2, MaillePatente1, MaillePatente1_MIR, MaillePatente2, MaillePatente2_MIR.",
+      "note": "Nom dans le modèle CAO : AssemblageLailleEtMaillePatente. 10 pièces : Laille2, MaillePatente1, MaillePatente1_MIR, MaillePatente2, MaillePatente2_MIR.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1868,7 +1868,7 @@
      1,
      "SupportAChenille_21",
      {
-      "note": "Nom dans le modèle CAO : SupportAChenille_21. 9 pièces : AISC - 5x3x3_16 - 74,5_21, Plaque#3_21, Plaque#4_2_21, Plaque#4_2_MIR_21, Plaque#5_21, Plaque#5_MIR_21, PlaquePlie#1_21, Raidisseur_21, Tige1po_21.",
+      "note": "Nom dans le modèle CAO : SupportAChenille_21. 14 pièces : AISC - 5x3x3_16 - 74,5_21, Plaque#3_21, Plaque#4_2_21, Plaque#4_2_MIR_21, Plaque#5_21, Plaque#5_MIR_21, PlaquePlie#1_21, Raidisseur_21, Tige1po_21.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1918,7 +1918,7 @@
      1,
      "Rouleau_Chenille_21",
      {
-      "note": "Nom dans le modèle CAO : Rouleau_Chenille_21.",
+      "note": "Nom dans le modèle CAO : Rouleau_Chenille_21. 6 pièces : Rouleau_Chenille_21.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1948,7 +1948,7 @@
      1,
      "PlaqueRoue_21",
      {
-      "note": "Nom dans le modèle CAO : PlaqueRoue_21.",
+      "note": "Nom dans le modèle CAO : PlaqueRoue_21. 2 pièces : PlaqueRoue_21.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1958,7 +1958,7 @@
      1,
      "Pine_21",
      {
-      "note": "Nom dans le modèle CAO : Pine_21.",
+      "note": "Nom dans le modèle CAO : Pine_21. 36 pièces : Pine_21.",
       "pnText": "Nom CAO"
      }
     ],
@@ -1998,7 +1998,7 @@
      1,
      "BreakPlanetaire",
      {
-      "note": "Nom dans le modèle CAO : BreakPlanetaire.",
+      "note": "Nom dans le modèle CAO : BreakPlanetaire. 2 pièces : BreakPlanetaire.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2008,7 +2008,7 @@
      1,
      "MoteurRotation",
      {
-      "note": "Nom dans le modèle CAO : MoteurRotation.",
+      "note": "Nom dans le modèle CAO : MoteurRotation. 2 pièces : MoteurRotation.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2018,7 +2018,7 @@
      1,
      "SplineBreakPlanetaireEtMoteurRotation",
      {
-      "note": "Nom dans le modèle CAO : SplineBreakPlanetaireEtMoteurRotation.",
+      "note": "Nom dans le modèle CAO : SplineBreakPlanetaireEtMoteurRotation. 2 pièces : SplineBreakPlanetaireEtMoteurRotation.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2028,7 +2028,7 @@
      1,
      "Hub",
      {
-      "note": "Nom dans le modèle CAO : Hub.",
+      "note": "Nom dans le modèle CAO : Hub. 2 pièces : Hub.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2038,7 +2038,7 @@
      1,
      "Sproket",
      {
-      "note": "Nom dans le modèle CAO : Sproket.",
+      "note": "Nom dans le modèle CAO : Sproket. 2 pièces : Sproket.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2048,7 +2048,7 @@
      1,
      "DIN 71412 - AM 10 (conique long)",
      {
-      "note": "Nom dans le modèle CAO : DIN 71412 - AM 10 (conique long).",
+      "note": "Nom dans le modèle CAO : DIN 71412 - AM 10 (conique long). 2 pièces : DIN 71412 - AM 10 (conique long).",
       "pnText": "Nom CAO"
      }
     ],
@@ -2058,7 +2058,7 @@
      1,
      "ANSI B18.2.2 - 1 1_4 - 7",
      {
-      "note": "Nom dans le modèle CAO : ANSI B18.2.2 - 1 1_4 - 7.",
+      "note": "Nom dans le modèle CAO : ANSI B18.2.2 - 1 1_4 - 7. 2 pièces : ANSI B18.2.2 - 1 1_4 - 7(14).",
       "pnText": "Nom CAO"
      }
     ],
@@ -2068,7 +2068,7 @@
      1,
      "PlaqueMoteurRotation",
      {
-      "note": "Nom dans le modèle CAO : PlaqueMoteurRotation.",
+      "note": "Nom dans le modèle CAO : PlaqueMoteurRotation. 2 pièces : PlaqueMoteurRotation.",
       "pnText": "Nom CAO"
      }
     ]
@@ -2081,7 +2081,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Réservoir hydraulique et équipements arrière : pompes, refroidisseur eau-huile, filtres à air, boîtes électriques, système à feu, phare. Sous-assemblage AssemblageReservoire du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (48 550 triangles).",
+   "note": "Réservoir hydraulique et équipements arrière : pompes, refroidisseur eau-huile, filtres à air, boîtes électriques, système à feu, phare. Sous-assemblage AssemblageReservoire du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (49 869 triangles).",
    "parts": [
     [
      "1",
@@ -2119,7 +2119,7 @@
      1,
      "Extrémités femelle-femelle de tuyau Parker XV500P XV500P-4",
      {
-      "note": "Nom dans le modèle CAO : Extrémités femelle-femelle de tuyau Parker XV500P XV500P-4.",
+      "note": "Nom dans le modèle CAO : Extrémités femelle-femelle de tuyau Parker XV500P XV500P-4. 2 pièces : Extrémités femelle-femelle de tuyau Parker XV500P XV500P-4.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2179,7 +2179,7 @@
      1,
      "Optilux 1300 Light",
      {
-      "note": "Nom dans le modèle CAO : Optilux 1300 Light.",
+      "note": "Nom dans le modèle CAO : Optilux 1300 Light. 2 pièces : Optilux 1300 Light.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2229,7 +2229,7 @@
      1,
      "Extrémités femelle-femelle de tuyau Parker XV500P XV500P-16",
      {
-      "note": "Nom dans le modèle CAO : Extrémités femelle-femelle de tuyau Parker XV500P XV500P-16.",
+      "note": "Nom dans le modèle CAO : Extrémités femelle-femelle de tuyau Parker XV500P XV500P-16. 2 pièces : Extrémités femelle-femelle de tuyau Parker XV500P XV500P-16.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2289,7 +2289,7 @@
      1,
      "5404-04-04",
      {
-      "note": "Nom dans le modèle CAO : 5404-04-04."
+      "note": "Nom dans le modèle CAO : 5404-04-04. 2 pièces : 5404-04-04."
      }
     ],
     [
@@ -2327,7 +2327,7 @@
      1,
      "BoiteJonction",
      {
-      "note": "Nom dans le modèle CAO : BoiteJonction.",
+      "note": "Nom dans le modèle CAO : BoiteJonction. 2 pièces : BoiteJonction.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2453,7 +2453,7 @@
      1,
      "ReservoirFab #A",
      {
-      "note": "Nom dans le modèle CAO : ReservoirFab #A. 17 pièces : Couvercle #A, PL #1 #A, PL #11 #A, PL #12 #A, PL #13 #A, PL #14 #A, PL #15 #A, PL #4 #A, PL #5, PL #5 #A, PL #6, PL #6 #A, PL #7 #A, PL #8 #A, PL #9 #A, Plaque#2 #A, PlaqueEnU #A.",
+      "note": "Nom dans le modèle CAO : ReservoirFab #A. 46 pièces : BAGUE M-103 #12-3_4_33mm) #A, BAGUE M-103 #20-1-1_4_47mm #A, BAGUE M-103 #24-1_1_2_56mm #A, BAGUE M-103 #32-2_69mm #A, BAGUE M-103 #8-1_2_27mm) #A, Cap pour HSS #A, Couvercle #A, L 1 x 1 x 1_8 - 7, L 2 x 2 x 3_16 - 1,5 #A, L 3 x 3 x 1_4 - 7 #A, PL #1, PL #1 #A, PL #11 #A, PL #12 #A, PL #13 #A, PL #14 #A, PL #15 #A, PL #16 #A, PL #2, PL #3, PL #3 #A, PL #4 #A, PL #5, PL #5 #A, PL #6 ….",
       "pnText": "Nom CAO"
      }
     ]
@@ -2466,7 +2466,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Panier arrière (tube 2 × 2 × 3/16 po, plancher, attache Pintle 5 t). Sous-assemblage AssemblagePanier du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (9 732 triangles).",
+   "note": "Panier arrière (tube 2 × 2 × 3/16 po, plancher, attache Pintle 5 t). Sous-assemblage AssemblagePanier du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (9 574 triangles).",
    "parts": [
     [
      "1",
@@ -2474,7 +2474,7 @@
      1,
      "AISC HSS - 2 x 2 x 3_16 - 180,5",
      {
-      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 180,5.",
+      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 180,5. 2 pièces : AISC HSS - 2 x 2 x 3_16 - 180,5.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2484,7 +2484,7 @@
      1,
      "FlatBar#1",
      {
-      "note": "Nom dans le modèle CAO : FlatBar#1.",
+      "note": "Nom dans le modèle CAO : FlatBar#1. 2 pièces : FlatBar#1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2494,7 +2494,7 @@
      1,
      "PlaqueCote",
      {
-      "note": "Nom dans le modèle CAO : PlaqueCote.",
+      "note": "Nom dans le modèle CAO : PlaqueCote. 2 pièces : PlaqueCote.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2504,7 +2504,7 @@
      1,
      "AISC HSS - 2 x 2 x 3_16 - 27,940945",
      {
-      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 27,940945.",
+      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 27,940945. 2 pièces : AISC HSS - 2 x 2 x 3_16 - 27,940945.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2514,7 +2514,7 @@
      1,
      "AISC HSS - 2 x 2 x 3_16 - 25",
      {
-      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 25.",
+      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 25. 2 pièces : AISC HSS - 2 x 2 x 3_16 - 25.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2534,7 +2534,7 @@
      1,
      "braquette#1",
      {
-      "note": "Nom dans le modèle CAO : braquette#1.",
+      "note": "Nom dans le modèle CAO : braquette#1. 2 pièces : braquette#1.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2544,7 +2544,7 @@
      1,
      "PL #1 C",
      {
-      "note": "Nom dans le modèle CAO : PL #1 C.",
+      "note": "Nom dans le modèle CAO : PL #1 C. 2 pièces : PL #1 C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2554,7 +2554,7 @@
      1,
      "Shim #2",
      {
-      "note": "Nom dans le modèle CAO : Shim #2.",
+      "note": "Nom dans le modèle CAO : Shim #2. 2 pièces : Shim #2.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2577,7 +2577,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Panier arrière, version #C (plus de plaques, cadre de dessus). Sous-assemblage AssemblagePanier #C du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (11 946 triangles).",
+   "note": "Panier arrière, version #C (plus de plaques, cadre de dessus). Sous-assemblage AssemblagePanier #C du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (12 386 triangles).",
    "parts": [
     [
      "1",
@@ -2595,7 +2595,7 @@
      1,
      "PlaquePlie#1 #C",
      {
-      "note": "Nom dans le modèle CAO : PlaquePlie#1 #C.",
+      "note": "Nom dans le modèle CAO : PlaquePlie#1 #C. 2 pièces : PlaquePlie#1 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2605,7 +2605,7 @@
      1,
      "TigePlie#1 #C",
      {
-      "note": "Nom dans le modèle CAO : TigePlie#1 #C.",
+      "note": "Nom dans le modèle CAO : TigePlie#1 #C. 2 pièces : TigePlie#1 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2615,7 +2615,7 @@
      1,
      "AISC HSS - 2 x 2 x 3_16 - 180,5 #C",
      {
-      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 180,5 #C.",
+      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 180,5 #C. 2 pièces : AISC HSS - 2 x 2 x 3_16 - 180,5 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2645,7 +2645,7 @@
      1,
      "Plaque#4 #C",
      {
-      "note": "Nom dans le modèle CAO : Plaque#4 #C.",
+      "note": "Nom dans le modèle CAO : Plaque#4 #C. 2 pièces : Plaque#4 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2655,7 +2655,7 @@
      1,
      "FlatBar#1 #C",
      {
-      "note": "Nom dans le modèle CAO : FlatBar#1 #C.",
+      "note": "Nom dans le modèle CAO : FlatBar#1 #C. 2 pièces : FlatBar#1 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2675,7 +2675,7 @@
      1,
      "PlaqueCote #C",
      {
-      "note": "Nom dans le modèle CAO : PlaqueCote #C.",
+      "note": "Nom dans le modèle CAO : PlaqueCote #C. 2 pièces : PlaqueCote #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2685,7 +2685,7 @@
      1,
      "AISC HSS - 2 x 2 x 3_16 - 27,940945 #C",
      {
-      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 27,940945 #C.",
+      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 27,940945 #C. 2 pièces : AISC HSS - 2 x 2 x 3_16 - 27,940945 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2695,7 +2695,7 @@
      1,
      "AISC HSS - 2 x 2 x 3_16 - 25 #C",
      {
-      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 25 #C.",
+      "note": "Nom dans le modèle CAO : AISC HSS - 2 x 2 x 3_16 - 25 #C. 2 pièces : AISC HSS - 2 x 2 x 3_16 - 25 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2725,7 +2725,7 @@
      1,
      "braquette#1 #C",
      {
-      "note": "Nom dans le modèle CAO : braquette#1 #C.",
+      "note": "Nom dans le modèle CAO : braquette#1 #C. 2 pièces : braquette#1 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2735,7 +2735,7 @@
      1,
      "Plaque#6 #C",
      {
-      "note": "Nom dans le modèle CAO : Plaque#6 #C.",
+      "note": "Nom dans le modèle CAO : Plaque#6 #C. 4 pièces : Plaque#6 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2745,7 +2745,7 @@
      1,
      "Plaque#7 #C",
      {
-      "note": "Nom dans le modèle CAO : Plaque#7 #C.",
+      "note": "Nom dans le modèle CAO : Plaque#7 #C. 2 pièces : Plaque#7 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2755,7 +2755,7 @@
      1,
      "Plaque#8 #C",
      {
-      "note": "Nom dans le modèle CAO : Plaque#8 #C.",
+      "note": "Nom dans le modèle CAO : Plaque#8 #C. 2 pièces : Plaque#8 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2765,7 +2765,7 @@
      1,
      "PL #1 C #C",
      {
-      "note": "Nom dans le modèle CAO : PL #1 C #C.",
+      "note": "Nom dans le modèle CAO : PL #1 C #C. 2 pièces : PL #1 C #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2775,7 +2775,7 @@
      1,
      "BOULON 1_2-13 UNC - 1,25",
      {
-      "note": "Nom dans le modèle CAO : BOULON 1_2-13 UNC - 1,25.",
+      "note": "Nom dans le modèle CAO : BOULON 1_2-13 UNC - 1,25. 4 pièces : BOULON 1_2-13 UNC - 1,25(2).",
       "pnText": "Nom CAO"
      }
     ],
@@ -2785,7 +2785,7 @@
      1,
      "Shim #1 #C",
      {
-      "note": "Nom dans le modèle CAO : Shim #1 #C.",
+      "note": "Nom dans le modèle CAO : Shim #1 #C. 2 pièces : Shim #1 #C.",
       "pnText": "Nom CAO"
      }
     ],
@@ -2795,7 +2795,7 @@
      1,
      "Shim #2 #C",
      {
-      "note": "Nom dans le modèle CAO : Shim #2 #C.",
+      "note": "Nom dans le modèle CAO : Shim #2 #C. 2 pièces : Shim #2 #C.",
       "pnText": "Nom CAO"
      }
     ]
