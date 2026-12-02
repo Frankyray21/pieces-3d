@@ -6,6 +6,7 @@
 // sous-assemblage de premier niveau, une ligne par sous-assemblage ou pièce de deuxième niveau.
 import { mat } from '../../viewer/materials.js';
 import { GROUPES, prechargerCao, groupeCao, objetLigne } from './cao.js';
+import { BOYAUX, boyau as boyauFlex } from './boyaux.js';
 
 // Couleurs d'après les photos de terrain de la Cubex (août et septembre 2026) : rouge
 // Machines Roger sombre et terni, moteur électrique vert-gris, compresseur rouge à ailettes,
@@ -53,17 +54,24 @@ function page(gid) {
 
 const pages = Object.fromEntries(GROUPES.map((g, i) => [`P0${i + 2}`, page(g)]));
 
-/** P01 — la foreuse entière : les huit sous-assemblages en place. */
+/** P10 — boyaux et raccords (F19, F21) : un boyau par ligne, voir boyaux.js. */
+export function P10(api) {
+  BOYAUX.forEach((t, i) => api.part(String(i + 1), boyauFlex(t)));
+  return { view: { dir: [1, 0.6, 1.1] } };
+}
+
+/** P01 — la foreuse entière : les huit sous-assemblages en place et les boyaux. */
 export function P01(api) {
   const ecl = {
     toit: [0, 1.2, 0], plaque: [0, 0.6, 0], support: [0.6, 0.3, 0], mat: [1.5, 0.4, 0],
     chenille: [0, -0.4, 0.9], reservoir: [-0.9, 0.4, 0], panier: [-1.4, 0, 0.5], panierC: [-1.4, 0, -0.5],
   };
   GROUPES.forEach((g, i) => api.part(String(i + 1), api.sub(`P0${i + 2}`), ecl[g]));
+  api.part('9', api.sub('P10'));
   return { view: { dir: [1, 0.55, 1.15] } };
 }
 
 // Chargement préalable de la géométrie (navigateur, contrôles Node, export .glb).
 export const preload = prechargerCao;
 
-export default { P01, ...pages, preload };
+export default { P01, ...pages, P10, preload };
