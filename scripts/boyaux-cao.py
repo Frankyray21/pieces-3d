@@ -32,6 +32,7 @@ SORTIE = RACINE / 'src/models/cubex-5200-cao/boyaux-trajets.js'
 GROUPES = ['toit', 'plaque', 'support', 'mat', 'chenille', 'reservoir', 'panier', 'panierC']
 
 H = 0.015
+ENV_Z = 0.72   # m : demi-largeur permise aux boyaux (châssis et chenilles)
 LO = np.array([-2.6, -0.02, -1.0])
 HI = np.array([2.9, 3.4, 1.0])
 
@@ -235,8 +236,20 @@ def main(seuls=None):
         marge = r + 0.012
         dh = ndimage.distance_transform_edt(~occ_h) * H if occ_h.any() else np.full(shape, 9.0)
         dist = np.minimum(dist_static, dh + (marge - (r + 0.003)))
-        g = h.get('poids', 0.6)
+        g = h.get('poids', 2.0)
         cost = np.where(dist >= marge, 1.0 + 2.5 * np.exp(-(dist_static - r) / 0.03) + g * np.maximum(yy, 0), np.inf)
+        # Les boyaux restent dans l'enveloppe de la machine (|z| ≤ ENV_Z) et passent par en dessous
+        # (sous la plaque, entre les côtés du châssis) plutôt que par l'extérieur ; seuls les bouts
+        # près des orifices peuvent en sortir.
+        zz = np.abs(LO[2] + (np.arange(shape[2]) + 0.5) * H)
+        dehors = np.broadcast_to(zz[None, None, :] > ENV_Z, shape)
+        if dehors.any():
+            pres = np.zeros(shape, bool)
+            for Q in (A, S, Bp, E):
+                c0 = np.maximum(np.floor((Q - 0.25 - LO) / H).astype(int), 0)
+                c1 = np.minimum(np.floor((Q + 0.25 - LO) / H).astype(int) + 1, shape)
+                pres[c0[0]:c1[0], c0[1]:c1[1], c0[2]:c1[2]] = True
+            cost[dehors & ~pres] = np.inf
         si, ei = toidx(S), toidx(E)
         # Sortie d'embout : la droite de l'orifice au point de départ est libre de passer près des pièces.
         for P0, P1 in ((A, S), (Bp, E)):

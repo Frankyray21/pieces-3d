@@ -2818,7 +2818,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Le modèle CAO ForceTech n'a presque pas de tuyauterie : les 38 boyaux sont ajoutés d'après le schéma hydraulique F19 et le schéma pneumatique F21 du manuel de la Cubex 5200. Aspirations du réservoir aux deux pompes A10V (71 et 28 cm³), refoulements aux bancs de valves, retours par le refroidisseur eau-huile et le filtre de retour, drains de carter, banc de translation et moteurs de chenille, banc de forage (avance, rotation, pince à tiges, pompe à eau), banc d'installation (tables, glissière, bascule et pivot du mât), air du refroidisseur d'air à la tête et eau de la pompe à eau à la tête. Les orifices sont sondés sur les pièces CAO et chaque trajet est calculé pour ne traverser aucune pièce. Les points de raccordement exacts sur les vérins du mât et la tête sont à confirmer avec des photos.",
+   "note": "Le modèle CAO ForceTech n'a presque pas de tuyauterie : les 38 boyaux sont ajoutés d'après le schéma hydraulique F19 et le schéma pneumatique F21 du manuel de la Cubex 5200. Aspirations du réservoir aux deux pompes A10V (71 et 28 cm³), refoulements aux bancs de valves, retours par le refroidisseur eau-huile et le filtre de retour, drains de carter, banc de translation et moteurs de chenille, banc de forage (avance, rotation, pince à tiges, pompe à eau), banc d'installation (tables, glissière, bascule et pivot du mât), air du refroidisseur d'air à la tête et eau de la pompe à eau à la tête. Les orifices sont sondés sur les pièces CAO et chaque trajet est calculé pour ne traverser aucune pièce. Les boyaux restent dans la largeur de la machine et passent par en dessous (sous la plaque, entre les côtés du châssis). Les points de raccordement exacts sur les vérins du mât et la tête sont à confirmer avec des photos.",
    "parts": [
     [
      "1",
@@ -2836,8 +2836,8 @@
      1,
      "aspiration pompe 28",
      {
-      "pnText": "1 1/2 po × 1,54 m",
-      "note": "Boyau d'aspiration, 1 1/2 po, longueur 1,54 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1 1/2 po × 1,71 m",
+      "note": "Boyau d'aspiration, 1 1/2 po, longueur 1,71 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2856,8 +2856,8 @@
      1,
      "refoulement pompe 28 → banc d'installation",
      {
-      "pnText": "3/4 po × 1,35 m",
-      "note": "Boyau hydraulique, 3/4 po, longueur 1,35 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "3/4 po × 1,34 m",
+      "note": "Boyau hydraulique, 3/4 po, longueur 1,34 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2896,8 +2896,8 @@
      1,
      "drain pompe 71",
      {
-      "pnText": "1/4 po × 2,37 m",
-      "note": "Drain de carter, 1/4 po, longueur 2,37 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/4 po × 2,34 m",
+      "note": "Drain de carter, 1/4 po, longueur 2,34 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2906,8 +2906,8 @@
      1,
      "drain pompe 28",
      {
-      "pnText": "1/4 po × 2,47 m",
-      "note": "Drain de carter, 1/4 po, longueur 2,47 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/4 po × 2,82 m",
+      "note": "Drain de carter, 1/4 po, longueur 2,82 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2916,8 +2916,8 @@
      1,
      "alimentation banc de translation",
      {
-      "pnText": "3/4 po × 1,97 m",
-      "note": "Boyau hydraulique, 3/4 po, longueur 1,97 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "3/4 po × 2,10 m",
+      "note": "Boyau hydraulique, 3/4 po, longueur 2,10 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2946,8 +2946,8 @@
      1,
      "translation gauche B",
      {
-      "pnText": "3/4 po × 1,68 m",
-      "note": "Boyau hydraulique, 3/4 po, longueur 1,68 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "3/4 po × 1,67 m",
+      "note": "Boyau hydraulique, 3/4 po, longueur 1,67 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2956,8 +2956,8 @@
      1,
      "translation droite A",
      {
-      "pnText": "3/4 po × 1,69 m",
-      "note": "Boyau hydraulique, 3/4 po, longueur 1,69 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "3/4 po × 1,70 m",
+      "note": "Boyau hydraulique, 3/4 po, longueur 1,70 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2966,8 +2966,8 @@
      1,
      "translation droite B",
      {
-      "pnText": "3/4 po × 1,82 m",
-      "note": "Boyau hydraulique, 3/4 po, longueur 1,82 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "3/4 po × 1,81 m",
+      "note": "Boyau hydraulique, 3/4 po, longueur 1,81 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2976,8 +2976,8 @@
      1,
      "avance (vérin) A",
      {
-      "pnText": "1/2 po × 2,58 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,58 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 3,11 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 3,11 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2986,8 +2986,8 @@
      1,
      "avance (vérin) B",
      {
-      "pnText": "1/2 po × 2,65 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,65 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 2,74 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,74 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -2996,8 +2996,8 @@
      1,
      "rotation A",
      {
-      "pnText": "3/4 po × 3,15 m",
-      "note": "Boyau hydraulique (faisceau du mât), 3/4 po, longueur 3,15 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "3/4 po × 3,77 m",
+      "note": "Boyau hydraulique (faisceau du mât), 3/4 po, longueur 3,77 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3006,8 +3006,8 @@
      1,
      "rotation B",
      {
-      "pnText": "3/4 po × 3,35 m",
-      "note": "Boyau hydraulique (faisceau du mât), 3/4 po, longueur 3,35 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "3/4 po × 3,74 m",
+      "note": "Boyau hydraulique (faisceau du mât), 3/4 po, longueur 3,74 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3016,8 +3016,8 @@
      1,
      "pince à tiges A",
      {
-      "pnText": "1/4 po × 3,07 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/4 po, longueur 3,07 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/4 po × 3,64 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/4 po, longueur 3,64 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3026,8 +3026,8 @@
      1,
      "pince à tiges B",
      {
-      "pnText": "1/4 po × 3,01 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/4 po, longueur 3,01 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/4 po × 3,69 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/4 po, longueur 3,69 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3036,8 +3036,8 @@
      1,
      "moteur pompe à eau A",
      {
-      "pnText": "1/2 po × 0,99 m",
-      "note": "Boyau hydraulique, 1/2 po, longueur 0,99 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 1,04 m",
+      "note": "Boyau hydraulique, 1/2 po, longueur 1,04 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3046,8 +3046,8 @@
      1,
      "moteur pompe à eau B",
      {
-      "pnText": "1/2 po × 0,98 m",
-      "note": "Boyau hydraulique, 1/2 po, longueur 0,98 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 0,96 m",
+      "note": "Boyau hydraulique, 1/2 po, longueur 0,96 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3056,8 +3056,8 @@
      1,
      "glissière A",
      {
-      "pnText": "1/2 po × 2,10 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,10 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 2,30 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,30 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3066,8 +3066,8 @@
      1,
      "glissière B",
      {
-      "pnText": "1/2 po × 2,30 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,30 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 2,52 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,52 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3076,8 +3076,8 @@
      1,
      "table droite A",
      {
-      "pnText": "1/2 po × 3,75 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 3,75 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 4,08 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 4,08 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3086,8 +3086,8 @@
      1,
      "table droite B",
      {
-      "pnText": "1/2 po × 3,58 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 3,58 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 3,85 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 3,85 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3096,8 +3096,8 @@
      1,
      "table gauche A",
      {
-      "pnText": "1/2 po × 3,73 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 3,73 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 3,91 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 3,91 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3106,8 +3106,8 @@
      1,
      "table gauche B",
      {
-      "pnText": "1/2 po × 3,90 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 3,90 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 4,07 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 4,07 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3126,8 +3126,8 @@
      1,
      "bascule du mât droite B",
      {
-      "pnText": "1/2 po × 1,88 m",
-      "note": "Boyau hydraulique, 1/2 po, longueur 1,88 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 1,89 m",
+      "note": "Boyau hydraulique, 1/2 po, longueur 1,89 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3136,8 +3136,8 @@
      1,
      "bascule du mât gauche A",
      {
-      "pnText": "1/2 po × 2,11 m",
-      "note": "Boyau hydraulique, 1/2 po, longueur 2,11 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 2,06 m",
+      "note": "Boyau hydraulique, 1/2 po, longueur 2,06 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3146,8 +3146,8 @@
      1,
      "bascule du mât gauche B",
      {
-      "pnText": "1/2 po × 2,25 m",
-      "note": "Boyau hydraulique, 1/2 po, longueur 2,25 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 2,23 m",
+      "note": "Boyau hydraulique, 1/2 po, longueur 2,23 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3156,8 +3156,8 @@
      1,
      "pivot du mât A",
      {
-      "pnText": "1/2 po × 2,22 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,22 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 2,19 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,19 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3166,8 +3166,8 @@
      1,
      "pivot du mât B",
      {
-      "pnText": "1/2 po × 2,27 m",
-      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,27 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 2,28 m",
+      "note": "Boyau hydraulique (faisceau du mât), 1/2 po, longueur 2,28 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3176,8 +3176,8 @@
      1,
      "air : refroidisseur → vanne principale",
      {
-      "pnText": "1 1/2 po × 0,65 m",
-      "note": "Boyau d'air, 1 1/2 po, longueur 0,65 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1 1/2 po × 0,64 m",
+      "note": "Boyau d'air, 1 1/2 po, longueur 0,64 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3186,8 +3186,8 @@
      1,
      "air : vanne principale → tête",
      {
-      "pnText": "1 1/2 po × 2,52 m",
-      "note": "Boyau d'air, 1 1/2 po, longueur 2,52 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1 1/2 po × 2,49 m",
+      "note": "Boyau d'air, 1 1/2 po, longueur 2,49 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ],
     [
@@ -3196,8 +3196,8 @@
      1,
      "eau : pompe à eau → tête",
      {
-      "pnText": "1/2 po × 5,47 m",
-      "note": "Boyau d'eau, 1/2 po, longueur 5,47 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
+      "pnText": "1/2 po × 5,59 m",
+      "note": "Boyau d'eau, 1/2 po, longueur 5,59 m, embouts sertis aux deux bouts. Orifices sondés sur la géométrie CAO, trajet calculé sans toucher aucune pièce (scripts/boyaux-cao.py)."
      }
     ]
    ]
