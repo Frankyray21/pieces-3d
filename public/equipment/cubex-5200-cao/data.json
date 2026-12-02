@@ -22,12 +22,12 @@
    "8 sous-assemblages de premier niveau, environ 2 150 pièces placées (dont les répétitions)"
   ],
   [
-   "Dimensions",
-   "environ 5,76 m × 1,76 m × 3,30 m (comme le manuel de la 5200)"
+   "Dimensions (mesurées sur le modèle)",
+   "5,72 m × 1,79 m × 3,30 m hors tout (manuel de la 5200 : 5 760 × 1 762 × 3 300 mm). Plaque du dessus 72 3/8 × 66 po, comme le dessin 10071400."
   ],
   [
    "État",
-   "Première version : géométrie brute, couleurs provisoires, à bonifier"
+   "Géométrie CAO complète, sans allègement (sauf le compresseur, un scan 3D allégé à 560 000 triangles) ; couleurs provisoires"
   ]
  ],
  "weights": [],
@@ -45,7 +45,7 @@
     "F01",
     "F02"
    ],
-   "note": "Assemblage général du Pack and Go : 539 pièces nommées et placées, plus 1 600 pièces répétées (même pièce à une autre position : maillons des chaînes de chenille, boulons, cornières) et les 20 tôles du réservoir ReservoirFab #A placées avec le fichier séparé ReservoirFab #A.SLDASM. Les couleurs sont provisoires (le modèle CAO n'en a pas d'utiles). Mât en position de forage (debout). Géométrie allégée : environ 371 000 triangles. Fiche à bonifier ; la fiche Cubex / MRI 5200 (manuel de pièces, animée) reste la référence pour les numéros de pièce.",
+   "note": "Assemblage général du Pack and Go : 539 pièces nommées et placées, plus 1 600 pièces répétées (même pièce à une autre position : maillons des chaînes de chenille, boulons, cornières) et les 20 tôles du réservoir ReservoirFab #A placées avec le fichier séparé ReservoirFab #A.SLDASM. Les couleurs sont provisoires (le modèle CAO n'en a pas d'utiles). Mât en position de forage (debout). Géométrie CAO complète et à l'échelle, sans allègement : environ 3,5 millions de triangles affichés ; seul le compresseur, un scan 3D, est allégé. Fiche à bonifier ; la fiche Cubex / MRI 5200 (manuel de pièces, animée) reste la référence pour les numéros de pièce.",
    "parts": [
     [
      "1",
@@ -136,7 +136,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Toit : cadre en tube carré, couvercle et porte, bloc hydraulique, filtres, plaque à cadrans (manomètres). Sous-assemblage AssemblageToit du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (29 906 triangles).",
+   "note": "Toit : cadre en tube carré, couvercle et porte, bloc hydraulique, filtres, plaque à cadrans (manomètres). Sous-assemblage AssemblageToit du Pack and Go AssemblageGeneral.SLDASM : géométrie CAO complète, à l'échelle, sans allègement (101 762 triangles).",
    "parts": [
     [
      "1",
@@ -316,7 +316,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Plaque du dessus du châssis : moteur et compresseur, poulies, valves de contrôle, solénoïdes, tuyaux. Sous-assemblage PlaqueDessusFrame du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (42 240 triangles).",
+   "note": "Plaque du dessus du châssis : moteur et compresseur, poulies, valves de contrôle, solénoïdes, tuyaux. Sous-assemblage PlaqueDessusFrame du Pack and Go AssemblageGeneral.SLDASM : géométrie CAO complète, à l'échelle, sans allègement (981 744 triangles). Le compresseur est un scan 3D (5,4 M triangles dans le modèle) : il est allégé à environ 560 000 triangles, forme conservée.",
    "parts": [
     [
      "1",
@@ -726,7 +726,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Châssis et cadre support du mât : vérin de bascule du mât, réservoir d'air, refroidisseur d'air, glissière (SlideOver). Sous-assemblage FrameSupportMat du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (30 306 triangles).",
+   "note": "Châssis et cadre support du mât : vérin de bascule du mât, réservoir d'air, refroidisseur d'air, glissière (SlideOver). Sous-assemblage FrameSupportMat du Pack and Go AssemblageGeneral.SLDASM : géométrie CAO complète, à l'échelle, sans allègement (83 726 triangles).",
    "parts": [
     [
      "1",
@@ -1133,7 +1133,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Mât 68895 (ForceTech) : poutre, chariot, tête de rotation, porte-tiges et pince à tiges 55-1500, bouton panique. Sous-assemblage 68895-ForceTech du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (88 270 triangles).",
+   "note": "Mât 68895 (ForceTech) : poutre, chariot, tête de rotation, porte-tiges et pince à tiges 55-1500, bouton panique. Sous-assemblage 68895-ForceTech du Pack and Go AssemblageGeneral.SLDASM : géométrie CAO complète, à l'échelle, sans allègement (394 850 triangles).",
    "parts": [
     [
      "1",
@@ -1680,7 +1680,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Chenilles : supports, roues, rouleaux, barbotin, moteur de traction et frein planétaire, ressorts de tension, chaînes (70 maillons et 2 maillons de fermeture, placés comme dans la CAO). Sous-assemblage AssemblageChenille du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (109 056 triangles).",
+   "note": "Chenilles : supports, roues, rouleaux, barbotin, moteur de traction et frein planétaire, ressorts de tension, chaînes (70 maillons et 2 maillons de fermeture, placés comme dans la CAO). Sous-assemblage AssemblageChenille du Pack and Go AssemblageGeneral.SLDASM : géométrie CAO complète, à l'échelle, sans allègement (1 690 507 triangles).",
    "parts": [
     [
      "1",
@@ -2081,7 +2081,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Réservoir hydraulique et équipements arrière : pompes, refroidisseur eau-huile, filtres à air, boîtes électriques, système à feu, phare. Sous-assemblage AssemblageReservoire du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (49 869 triangles).",
+   "note": "Réservoir hydraulique et équipements arrière : pompes, refroidisseur eau-huile, filtres à air, boîtes électriques, système à feu, phare. Sous-assemblage AssemblageReservoire du Pack and Go AssemblageGeneral.SLDASM : géométrie CAO complète, à l'échelle, sans allègement (192 117 triangles).",
    "parts": [
     [
      "1",
@@ -2466,7 +2466,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Panier arrière (tube 2 × 2 × 3/16 po, plancher, attache Pintle 5 t). Sous-assemblage AssemblagePanier du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (9 574 triangles).",
+   "note": "Panier arrière (tube 2 × 2 × 3/16 po, plancher, attache Pintle 5 t). Sous-assemblage AssemblagePanier du Pack and Go AssemblageGeneral.SLDASM : géométrie CAO complète, à l'échelle, sans allègement (25 328 triangles).",
    "parts": [
     [
      "1",
@@ -2577,7 +2577,7 @@
    "sheets": [
     "F01"
    ],
-   "note": "Panier arrière, version #C (plus de plaques, cadre de dessus). Sous-assemblage AssemblagePanier #C du Pack and Go AssemblageGeneral.SLDASM : géométrie exacte du modèle CAO, allégée pour le site (12 386 triangles).",
+   "note": "Panier arrière, version #C (plus de plaques, cadre de dessus). Sous-assemblage AssemblagePanier #C du Pack and Go AssemblageGeneral.SLDASM : géométrie CAO complète, à l'échelle, sans allègement (33 032 triangles).",
    "parts": [
     [
      "1",

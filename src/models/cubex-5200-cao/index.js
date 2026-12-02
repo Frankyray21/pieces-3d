@@ -2,20 +2,16 @@
 // TECHNIQUE\10 FOREUSES ITH(CUBEX)\4 - pack et go Cubex). Modèle 3D numérisé de la Cubex
 // fait par ForceTech pour Machines Roger (projet P015125, 2015-2016), emballé en 2021.
 // Fiche distincte de cubex-mri-5200 (manuel de pièces, animée) : géométrie brute du modèle
-// CAO, une page par sous-assemblage de premier niveau, une ligne par sous-assemblage ou
-// pièce de deuxième niveau. À bonifier plus tard (couleurs, chaînes de chenille, etc.).
-import * as THREE from 'three';
+// CAO complète (à l'échelle, sans allègement sauf le compresseur scanné), une page par
+// sous-assemblage de premier niveau, une ligne par sous-assemblage ou pièce de deuxième niveau.
 import { mat } from '../../viewer/materials.js';
-import { GROUPES, prechargerCao, lignesCao } from './cao.js';
+import { GROUPES, prechargerCao, groupeCao, objetLigne } from './cao.js';
 
 /** Page d'un groupe : chaque ligne du modèle CAO est une pièce cliquable. */
 function page(gid) {
   return (api) => {
-    lignesCao(gid).forEach((l, i) => {
-      const m = new THREE.Mesh(l.geo.clone(), mat(l.mat));
-      m.name = l.cle;
-      api.part(String(i + 1), m);
-    });
+    const { geos, lignes } = groupeCao(gid);
+    lignes.forEach((l, i) => api.part(String(i + 1), objetLigne(l, geos, mat(l.mat))));
     return { view: { dir: [1, 0.6, 1.1] } };
   };
 }

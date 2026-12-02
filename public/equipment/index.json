@@ -149,7 +149,7 @@
       "manufacturer": "Machines Roger International (modèle 3D ForceTech, projet P015125)",
       "category": "Foreuse sur chenilles",
       "thumbnail": "equipment/cubex-5200-cao/thumbnail.webp",
-      "status": "Géométrie exacte du Pack and Go AssemblageGeneral.SLDASM (modèle 3D ForceTech de la 5200) : 8 sous-assemblages, 270 lignes cliquables nommées comme dans la CAO, environ 2 150 pièces avec les chaînes de chenille et le réservoir ReservoirFab #A ; couleurs provisoires ; à bonifier"
+      "status": "Géométrie CAO complète et à l'échelle du Pack and Go AssemblageGeneral.SLDASM (modèle 3D ForceTech de la 5200, hors-tout 5,72 × 1,79 × 3,30 m) : 8 sous-assemblages, 270 lignes cliquables nommées comme dans la CAO, environ 2 150 pièces avec les chaînes de chenille et le réservoir ReservoirFab #A ; sans allègement sauf le compresseur scanné ; couleurs provisoires"
     },
     {
       "id": "dead-man",

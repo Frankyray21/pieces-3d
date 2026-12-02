@@ -1,11 +1,16 @@
-// Géométrie du Pack and Go AssemblageGeneral.SLDASM (modèle ForceTech de la Cubex 5200,
-// projet P015125), lue sans SolidWorks dans les listes d'affichage de l'assemblage
-// (scripts : /mnt/project-files/pack-and-go-cubex/scripts/, export cao_export.py) et allégée.
+// Géométrie FIDÈLE du Pack and Go AssemblageGeneral.SLDASM (modèle ForceTech de la Cubex 5200,
+// projet P015125), lue sans SolidWorks dans les listes d'affichage de l'assemblage (scripts :
+// /mnt/project-files/pack-and-go-cubex/scripts/, export cao_export3.py). Géométrie CAO
+// complète (pas d'allègement, seuls les triangles en double sont retirés) ; chaque pièce
+// source est stockée une fois et posée à chacune de ses positions (InstancedMesh pour les
+// pièces répétées : maillons des chaînes, boulons…). Seul le compresseur, qui est un scan 3D
+// de 5,4 M triangles, est allégé (60 %).
 // Fichiers : public/equipment/cubex-5200-cao/cao/<groupe>.bin
-//   u32 longueur de l'en-tête JSON { min, max, lignes: [{ cle, mat, pieces, n, nv, nf }] }
-//   (bourré à 4 octets), positions Uint16 quantifiées dans la boîte du groupe (bourrées
-//   à 4 octets), puis indices Uint32, locaux à chaque ligne, lignes à la suite.
-// Repère de la 5200 : X vers l'avant (mât), Y vers le haut, Z sur le côté.
+//   u32 longueur de l'en-tête JSON { maillages: [{ min, max, nv, nf, i16 }],
+//   lignes: [{ cle, mat, pieces, n, inst: [[maillage, m00 m01 m02 tx  m10 … tz]] }] } (bourré
+//   à 4 octets) ; puis par maillage : positions Uint16 quantifiées dans sa boîte, indices
+//   Uint16 (i16) ou Uint32, chacun bourré à 4 octets.
+// Repère de la 5200 : X vers l'avant (mât), Y vers le haut, Z sur le côté (mètres).
 import * as THREE from 'three';
 import { crease } from '../cubex-mri-5200/track.js';
 
@@ -17,26 +22,24 @@ function decode(buf) {
   const dv = new DataView(buf);
   const hl = dv.getUint32(0, true);
   const head = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
-  const nvTot = head.lignes.reduce((s, l) => s + l.nv, 0);
-  const q = new Uint16Array(buf, 4 + hl, nvTot * 3);
-  let fOff = 4 + hl + nvTot * 6 + ((nvTot * 3) % 2 ? 2 : 0);
-  const { min: mn, max: mx } = head;
-  let v0 = 0;
-  const lignes = head.lignes.map((l) => {
-    const pos = new Float32Array(l.nv * 3);
-    for (let i = 0; i < l.nv * 3; i++) {
+  let off = 4 + hl;
+  const pad = (n) => n + ((4 - (n % 4)) % 4);
+  const geos = head.maillages.map((m) => {
+    const q = new Uint16Array(buf, off, m.nv * 3);
+    off += pad(m.nv * 6);
+    const idx = m.i16 ? new Uint16Array(buf.slice(off, off + m.nf * 6)) : new Uint32Array(buf.slice(off, off + m.nf * 12));
+    off += pad(m.nf * (m.i16 ? 6 : 12));
+    const pos = new Float32Array(m.nv * 3);
+    for (let i = 0; i < m.nv * 3; i++) {
       const k = i % 3;
-      pos[i] = mn[k] + (q[v0 * 3 + i] / 65535) * (mx[k] - mn[k]);
+      pos[i] = m.min[k] + (q[i] / 65535) * (m.max[k] - m.min[k]);
     }
-    const idx = new Uint32Array(buf.slice(fOff, fOff + l.nf * 12));
-    fOff += l.nf * 12;
-    v0 += l.nv;
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    return { ...l, geo: crease(g, 32) };
+    return crease(g, 30);
   });
-  return lignes;
+  return { geos, lignes: head.lignes };
 }
 
 /** Charge les groupes (navigateur : fetch ; Node : lecture du disque). */
@@ -56,8 +59,62 @@ export async function prechargerCao() {
   }));
 }
 
-/** Lignes d'un groupe ({ cle, mat, pieces, geo }), après prechargerCao(). */
-export function lignesCao(n) {
+/** Variante à faces retournées d'une géométrie (instances en miroir). */
+const miroirs = new WeakMap();
+function miroir(g) {
+  let m = miroirs.get(g);
+  if (!m) {
+    m = g.clone();
+    const p = m.attributes.position.array, n = m.attributes.normal?.array;
+    // géométrie non indexée (crease) : on échange les sommets 2 et 3 de chaque triangle
+    for (const a of [p, n]) {
+      if (!a) continue;
+      for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; }
+    }
+    miroirs.set(g, m);
+  }
+  return m;
+}
+
+/**
+ * Objet 3D d'une ligne : un maillage par pièce source, en InstancedMesh quand la pièce est
+ * répétée. Les géométries sont partagées entre les lignes et les pages.
+ */
+export function objetLigne(l, geos, material) {
+  const g = new THREE.Group();
+  g.name = l.cle;
+  const parMaillage = new Map();
+  for (const it of l.inst) {
+    const e = it.slice(1);
+    const m = new THREE.Matrix4().set(e[0], e[1], e[2], e[3], e[4], e[5], e[6], e[7], e[8], e[9], e[10], e[11], 0, 0, 0, 1);
+    const cle = `${it[0]}${m.determinant() < 0 ? 'm' : ''}`;
+    if (!parMaillage.has(cle)) parMaillage.set(cle, []);
+    parMaillage.get(cle).push(m);
+  }
+  for (const [cle, ms] of parMaillage) {
+    let geo = geos[parseInt(cle, 10)];
+    if (cle.endsWith('m')) geo = miroir(geo);
+    if (ms.length === 1) {
+      const o = new THREE.Mesh(geo, material);
+      ms[0].decompose(o.position, o.quaternion, o.scale);
+      // matrice exacte (les miroirs ne se décomposent pas toujours proprement)
+      o.matrixAutoUpdate = false;
+      o.matrix.copy(ms[0]);
+      g.add(o);
+    } else {
+      const o = new THREE.InstancedMesh(geo, material, ms.length);
+      ms.forEach((m, i) => o.setMatrixAt(i, m));
+      o.instanceMatrix.needsUpdate = true;
+      o.computeBoundingBox();
+      o.computeBoundingSphere();
+      g.add(o);
+    }
+  }
+  return g;
+}
+
+/** Données d'un groupe ({ geos, lignes }), après prechargerCao(). */
+export function groupeCao(n) {
   const l = cache.get(n);
   if (!l) throw new Error(`Cubex 5200 CAO : groupe « ${n} » non chargé`);
   return l;
