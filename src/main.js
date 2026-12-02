@@ -9,7 +9,7 @@ import clesModels from './models/cles-a-tuyau/index.js';
 import clesMixtesModels from './models/cles-mixtes/index.js';
 import cubexModels from './models/cubex-mri-5200/index.js';
 import cubex6200Models from './models/cubex-mri-6200/index.js';
-import cubex5200CaoModels from './models/cubex-5200-cao/index.js';
+import cubex5200CaoModels, { USURE_CAO } from './models/cubex-5200-cao/index.js';
 import { usureCubex } from './viewer/usure.js';
 import airEauElecModels from './models/air-eau-electricite/index.js';
 import bacRetentionModels from './models/bac-retention-100l/index.js';
@@ -595,6 +595,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche
     // Cubex : usure normale d'une foreuse en service sous terre (peinture, éclats, graisse, boue, poussière).
     if (model && (eq.id === 'cubex-mri-5200' || eq.id === 'cubex-mri-6200')) usureCubex(model.root);
+    if (model && eq.id === 'cubex-5200-cao') usureCubex(model.root, { solY: -0.01, feuilles: USURE_CAO });
     if (model) {
       S.view.home = !!model.view.home;
       v.insets = S.view.home ? homeInsets : viewInsets;

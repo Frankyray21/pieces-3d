@@ -104,6 +104,8 @@ export function objetLigne(l, geos, material) {
     } else {
       const o = new THREE.InstancedMesh(geo, material, ms.length);
       ms.forEach((m, i) => o.setMatrixAt(i, m));
+      // Hauteur d'usure commune aux instances : maillons de chenille dans la boue, sinon hauteur moyenne.
+      o.userData.hautUsure = /LailleEtMaille/.test(l.cle) ? 0.08 : ms.reduce((s, m) => s + m.elements[13], 0) / ms.length + 0.01;
       o.instanceMatrix.needsUpdate = true;
       o.computeBoundingBox();
       o.computeBoundingSphere();

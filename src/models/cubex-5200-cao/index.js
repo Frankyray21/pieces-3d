@@ -7,11 +7,46 @@
 import { mat } from '../../viewer/materials.js';
 import { GROUPES, prechargerCao, groupeCao, objetLigne } from './cao.js';
 
+// Couleurs d'après les photos de terrain de la Cubex (août et septembre 2026) : rouge
+// Machines Roger sombre et terni, moteur électrique vert-gris, compresseur rouge à ailettes,
+// garde-courroie jaune, boîtes électriques gris pâle, boyaux noirs et tressés inox,
+// chaînes d'acier usé. Les règles s'appliquent au nom CAO de la ligne, la première gagne.
+const COULEURS = [
+  [/LailleEtMaille|Rouleau|ROUE|Sproket|IdlerShaft|Hub|SpringStopper|CentreSpring|PIlote/i, 'darkSteel'],
+  [/BreakPlanetaire|MoteurRotation|Spline/i, 'black'],
+  [/ressort|spring/i, 'darkSteel'],
+  [/^MoteurAssembly/i, 'vertMoteur'],
+  [/^Compresseur$|IntakeBooster/i, 'rougeMine'],
+  [/GardeMoteurCompresseur/i, 'yellow'],
+  [/tuyau|tutaux/i, null], // voir boyau()
+  [/Extrémités|^\d{4}[-_]\d\d[-_]\d\d$|^\d{4}-\d\d-\d\d|Stauff/i, 'zinc'],
+  [/BoiteElectrique|BoiteJonction|PanneauElectrique|Boite/i, 'lightGrey'],
+  [/ControlValve|ValveRexroth|PilotHoldBack|BlockBallValve|selenoid|COIL|CARTOUCHE|Shuttle|Relief|Unloader|BlockHydraulic|PressureRegulator|ValveAsco|BodyValve/i, 'grey'],
+  [/ballvalve|Vanne|centreballvalve/i, 'steel'],
+  [/pump|pompe|R9109/i, 'bleuRoi'],
+  [/Filtre|Filtreur|filtru|FB575/i, 'grey'],
+  [/Cadran|Gauge|Optilux|Light/i, 'black'],
+  [/Rod Clamp|Rod Holder|55-1500|55-4000/i, 'castIron'],
+  [/Pulley/i, 'black'],
+  [/Pintle/i, 'black'],
+  [/WaterOilcooler|AirCooler/i, 'black'],
+  [/ReservoirAIr/i, 'rougeMine'],
+];
+/** Boyau : tressé inox pour l'air (plaque du dessus, compresseur), caoutchouc noir ailleurs. */
+const boyau = (gid) => (gid === 'plaque' || gid === 'support' ? 'steel' : 'hose');
+function couleur(gid, cle) {
+  for (const [rx, m] of COULEURS) if (rx.test(cle)) return m ?? boyau(gid);
+  return 'rougeMine';
+}
+
+/** Usure par page (graisse du mât, frottement des chenilles), voir src/viewer/usure.js. */
+export const USURE_CAO = { P05: { graisse: 0.8 }, P06: { graisse: 0.25, frotte: 1 }, P03: { graisse: 0.35 }, P07: { graisse: 0.3 } };
+
 /** Page d'un groupe : chaque ligne du modèle CAO est une pièce cliquable. */
 function page(gid) {
   return (api) => {
     const { geos, lignes } = groupeCao(gid);
-    lignes.forEach((l, i) => api.part(String(i + 1), objetLigne(l, geos, mat(l.mat))));
+    lignes.forEach((l, i) => api.part(String(i + 1), objetLigne(l, geos, mat(couleur(gid, l.cle)))));
     return { view: { dir: [1, 0.6, 1.1] } };
   };
 }

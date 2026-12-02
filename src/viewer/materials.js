@@ -48,6 +48,10 @@ const PAINT = { metalness: 0, roughness: 0.42, specularIntensity: 1, clearcoat: 
 const defs = {
   red: { ...PAINT, color: 0xb5121a },
   redDark: { ...PAINT, color: 0x7a0c12, roughness: 0.46 },
+  // Rouge Machines Roger d'une Cubex en service (photos de terrain 2026-08) : plus sombre, vernis terni.
+  rougeMine: { ...PAINT, color: 0x8f1519, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.3 },
+  // Moteur électrique de la Cubex : vert-gris (photo de terrain 20260915_094547).
+  vertMoteur: { ...PAINT, color: 0x5c6a60, roughness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.35, fin: 'paintSatin' },
   // Rouge d'un outil qui a servi : peinture écaillée par endroits, acier rouillé dessous.
   redRust: { ...PAINT, color: 0xb5121a, fin: 'paintRust' },
   // Noir : gris très sombre verni ; les reflets du studio dessinent les faces.
