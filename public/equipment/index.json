@@ -144,6 +144,14 @@
       "status": "3D d'après les dessins de fabrication MRI 2021 : ce qui distingue la 6200 de la 5200 — toit plat 93 9/16 × 44 1/8 po (10071900), plaque principale 72 3/8 × 66 po (10071400), réservoir hydraulique à face inclinée (10102600). Pas de manuel de pièces ; implantation générale (SolidWorks) pas encore récupérée"
     },
     {
+      "id": "cubex-5200-cao",
+      "name": "Cubex 5200 — modèle CAO ForceTech (Pack and Go)",
+      "manufacturer": "Machines Roger International (modèle 3D ForceTech, projet P015125)",
+      "category": "Foreuse sur chenilles",
+      "thumbnail": "equipment/cubex-5200-cao/thumbnail.webp",
+      "status": "Première version : géométrie exacte du Pack and Go AssemblageGeneral.SLDASM (modèle 3D ForceTech de la 5200), 8 sous-assemblages et 270 lignes cliquables nommées comme dans la CAO ; couleurs provisoires, chaînes de chenille absentes ; à bonifier"
+    },
+    {
       "id": "dead-man",
       "name": "Poignée d'homme mort (dead man) Tormach 51213",
       "manufacturer": "Tormach (fabricant d'origine non indiqué)",
