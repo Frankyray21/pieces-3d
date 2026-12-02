@@ -9,7 +9,7 @@
   "reference": "P015125 (ForceTech)",
   "preparedBy": "ForceTech pour Machines Roger (2015-2016) ; emballé en 2021, converti en SolidWorks par MRI",
   "date": "2021",
-  "sheets": 2,
+  "sheets": 8,
   "pagePattern": "pages/{sheet}.webp"
  },
  "specs": [
@@ -33,7 +33,13 @@
  "weights": [],
  "sheetTitles": {
   "F01": "Aperçu SolidWorks de AssemblageGeneral",
-  "F02": "Six vues du modèle (rendu de la géométrie lue)"
+  "F02": "Six vues du modèle (rendu de la géométrie lue)",
+  "F03": "Rendu Unreal 5.9 : 3/4 avant gauche, dans la galerie",
+  "F04": "Rendu Unreal 5.9 : 3/4 arrière droit",
+  "F05": "Rendu Unreal 5.9 : pompes, bancs de valves et boyaux",
+  "F06": "Rendu Unreal 5.9 : tête de rotation et mât",
+  "F07": "Rendu Unreal 5.9 : profil gauche complet",
+  "F08": "Rendu Unreal 5.9 : vue basse sous le mât, boyaux par en dessous"
  },
  "root": "P01",
  "assemblies": {
@@ -43,9 +49,15 @@
    "pn": "AssemblageGeneral.SLDASM",
    "sheets": [
     "F01",
-    "F02"
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06",
+    "F07",
+    "F08"
    ],
-   "note": "Assemblage général du Pack and Go : 539 pièces nommées et placées, plus 1 600 pièces répétées (même pièce à une autre position : maillons des chaînes de chenille, boulons, cornières) et les 20 tôles du réservoir ReservoirFab #A placées avec le fichier séparé ReservoirFab #A.SLDASM. Les couleurs sont provisoires (le modèle CAO n'en a pas d'utiles). Mât en position de forage (debout). Géométrie CAO complète et à l'échelle, sans allègement : environ 3,5 millions de triangles affichés ; seul le compresseur, un scan 3D, est allégé. Fiche à bonifier ; la fiche Cubex / MRI 5200 (manuel de pièces, animée) reste la référence pour les numéros de pièce.",
+   "note": "Assemblage général du Pack and Go : 539 pièces nommées et placées, plus 1 600 pièces répétées (même pièce à une autre position : maillons des chaînes de chenille, boulons, cornières) et les 20 tôles du réservoir ReservoirFab #A placées avec le fichier séparé ReservoirFab #A.SLDASM. Les couleurs sont provisoires (le modèle CAO n'en a pas d'utiles). Mât en position de forage (debout). Géométrie CAO complète et à l'échelle, sans allègement : environ 3,5 millions de triangles affichés ; seul le compresseur, un scan 3D, est allégé. Fiche à bonifier ; la fiche Cubex / MRI 5200 (manuel de pièces, animée) reste la référence pour les numéros de pièce. Rendus photoréalistes de ce modèle (Unreal 5.9, Path Tracer, boyaux F19/F21 compris, dans la galerie du chantier) : feuilles F03 à F08.",
    "parts": [
     [
      "1",
