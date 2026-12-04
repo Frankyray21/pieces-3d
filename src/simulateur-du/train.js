@@ -199,7 +199,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   // ---------------------------------------------------------------- sol et trou
   /** Hauteur (repère de l'avance) où l'axe de forage coupe le sol ; -Infinity si l'axe n'est pas tourné vers le sol. */
   function solAxe() {
-    root.updateMatrixWorld(true);
+    // seule la matrice de la racine sert (le reste vient du rig) : pas de parcours de toute la machine
+    root.updateWorldMatrix(true, false);
     rig.computeJ();
     _J.multiplyMatrices(root.matrixWorld, rig.bodyMatrix('ext', _m));
     _a.set(...fm([0, 0, FEED.AX])).applyMatrix4(_J);
@@ -215,7 +216,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
 
   /** Point de l'axe de forage à la hauteur y du repère de l'avance (monde). */
   function pointAxe(y, out = new THREE.Vector3()) {
-    root.updateMatrixWorld(true);
+    root.updateWorldMatrix(true, false);
     rig.computeJ();
     _J.multiplyMatrices(root.matrixWorld, rig.bodyMatrix('ext', _m));
     return out.set(...fm([0, y, FEED.AX])).applyMatrix4(_J);

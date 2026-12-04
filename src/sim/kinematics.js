@@ -22,18 +22,43 @@ import * as THREE from 'three';
 // tige ; les pièces marquées userData.rodSide coulissent de la sortie de tige.
 //
 // Flexibles (userData.flex) : chaque point de passage suit un corps, le tube est
-// reconstruit quand un point bouge.
+// reconstruit quand un point bouge de plus de 1 mm, à la qualité de facettes de
+// la construction (option quality du rig) : ses sommets sont recopiés en place,
+// ce qui garde les autres attributs (usure) ; les embouts suivent.
+//
+// Les objets, vérins et pièces de vérin repositionnés recalculent leur matrice
+// locale : leur matrixAutoUpdate peut être coupé (scène figée entre deux mises à
+// jour). Les corps changés depuis la dernière mise à jour sont suivis
+// (seulement(), applyBodies()) : un corps qui tourne seul (poulie) ne refait
+// pas toute la machine.
 
 const _m = new THREE.Matrix4();
 const _m2 = new THREE.Matrix4();
 const _v = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3();
+// temporaires des mises à jour : aucune allocation par image
+const _A = new THREE.Vector3();
+const _B = new THREE.Vector3();
+const _d = new THREE.Vector3();
+const _d0 = new THREE.Vector3();
+const _x = new THREE.Vector3();
+const _p = new THREE.Vector3();
+const _qa = new THREE.Quaternion();
+const _t = new THREE.Matrix4();
+const _r = new THREE.Matrix4();
+const _u = new THREE.Matrix4();
+const _jr = new THREE.Matrix4();
+const _jt = new THREE.Matrix4();
+const FLEX_TOL = 0.001; // m : déplacement d'un point de passage qui refait le flexible
 
 export class Rig {
-  constructor(root, { bodies, rules = [] }, S) {
+  constructor(root, { bodies, rules = [], quality = 1 }, S) {
     this.root = root;
     this.S = S;
+    this.quality = quality;      // qualité des facettes des flexibles refaits (celle de la construction)
+    this.changed = new Set();    // corps changés depuis la dernière mise à jour
+    this._deps = new Map();
     this.bodies = new Map([['chassis', { name: 'chassis', parent: null, type: 'fixed', value: 0, J: new THREE.Matrix4() }]]);
     for (const b of bodies) {
       this.bodies.set(b.name, {
@@ -75,8 +100,15 @@ export class Rig {
     const b = this.bodies.get(name);
     if (!b) throw new Error(`Corps inconnu : ${name}`);
     const v = b.min !== undefined ? Math.min(b.max, Math.max(b.min, value)) : value;
-    if (v !== b.value) { b.value = v; this.dirty = true; }
+    if (v !== b.value) { b.value = v; this.dirty = true; this.changed.add(name); }
     return v;
+  }
+
+  /** Vrai si des corps ont changé depuis la dernière mise à jour, tous parmi noms. */
+  seulement(noms) {
+    if (!this.changed.size) return false;
+    for (const n of this.changed) if (!noms.includes(n)) return false;
+    return true;
   }
 
   /** Transformations des corps (repère de la racine) pour les valeurs courantes. */
@@ -186,7 +218,11 @@ export class Rig {
     if (f.points.length !== f.bodies.length) throw new Error('Flexible : un corps par point de passage');
     f.bodies.forEach((spec) => this.bodyNames(spec).forEach((n) => { if (!this.bodies.has(n)) throw new Error(`Corps inconnu : ${n}`); }));
     const rest = this.rootMatrix(mesh);
-    return { mesh, ...f, rest: f.points.map((p) => new THREE.Vector3(...p).applyMatrix4(rest)), last: null };
+    const pts = f.points.map((p) => new THREE.Vector3(...p).applyMatrix4(rest));
+    // dernière forme construite : celle du modèle (rien n'est refait tant que le flexible n'a pas bougé)
+    const last = new Float64Array(pts.length * 3);
+    pts.forEach((p, i) => p.toArray(last, i * 3));
+    return { mesh, ...f, rest: pts, last, cur: pts.map(() => new THREE.Vector3()) };
   }
 
   // ---------------------------------------------------------------- mise à jour
@@ -201,69 +237,109 @@ export class Rig {
   /** Repositionne objets, vérins et flexibles pour les valeurs courantes. */
   apply() {
     this.computeJ();
-    for (const e of this.objects) {
-      const target = this.bodyMatrix(e.body, _m).multiply(e.rest);
-      const parent = this.rootMatrix(e.obj.parent, _m2).invert();
-      parent.multiply(target).decompose(e.obj.position, e.obj.quaternion, e.obj.scale);
-    }
+    for (const e of this.objects) this._applyObject(e);
     for (const r of this.rams) this._applyRam(r);
     for (const f of this.flexes) this._applyFlex(f);
     this.dirty = false;
+    this.changed.clear();
+  }
+
+  /**
+   * Mise à jour partielle : les corps noms et ce qui en dépend (corps enfants, objets, vérins, flexibles). Les
+   * autres corps doivent être inchangés depuis la dernière mise à jour (voir seulement()).
+   */
+  applyBodies(noms) {
+    const cle = noms.join('|');
+    let D = this._deps.get(cle);
+    if (!D) {
+      const dep = new Set(noms);
+      for (const b of this.order) if (b.parent && dep.has(b.parent)) dep.add(b.name);
+      const touche = (spec) => this.bodyNames(spec).some((n) => dep.has(n));
+      D = {
+        corps: this.order.filter((b) => b.parent && dep.has(b.name)),
+        objets: this.objects.filter((e) => touche(e.body)),
+        verins: this.rams.filter((r) => touche(r.a) || touche(r.b)),
+        flexibles: this.flexes.filter((f) => f.bodies.some(touche)),
+        n: this.objects.length,
+      };
+      this._deps.set(cle, D);
+    }
+    if (D.n !== this.objects.length) { this._deps.delete(cle); return this.applyBodies(noms); } // objets ajoutés depuis
+    for (const b of D.corps) b.J.multiplyMatrices(this.bodies.get(b.parent).J, jointMatrix(b, b.value, _m));
+    for (const e of D.objets) this._applyObject(e);
+    for (const r of D.verins) this._applyRam(r);
+    for (const f of D.flexibles) this._applyFlex(f);
+    for (const n of noms) this.changed.delete(n);
+    if (!this.changed.size) this.dirty = false;
+  }
+
+  _applyObject(e) {
+    const target = this.bodyMatrix(e.body, _m).multiply(e.rest);
+    const parent = this.rootMatrix(e.obj.parent, _m2).invert();
+    parent.multiply(target).decompose(e.obj.position, e.obj.quaternion, e.obj.scale);
+    e.obj.updateMatrix();
   }
 
   _applyRam(r) {
-    const { A, B, L } = this.ramState(r);
+    const A = _A.copy(r.A).applyMatrix4(this.bodyMatrix(r.a, _m));
+    const B = _B.copy(r.B).applyMatrix4(this.bodyMatrix(r.b, _m));
+    const L = A.distanceTo(B);
     r.L = L;
     if (r.detailed) return this._applyDetailedRam(r, A, B, L);
     if (!r.visual) return;
-    const qa = new THREE.Quaternion();
-    this.bodyMatrix(r.a, _m).decompose(_v, qa, _s);
-    const q = qa.clone().multiply(r.q); // orientation de repos entraînée par le corps a
-    const axis = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
-    const dir = B.clone().sub(A).normalize();
+    this.bodyMatrix(r.a, _m).decompose(_v, _qa, _s);
+    const q = _qa.multiply(r.q); // orientation de repos entraînée par le corps a
+    const axis = _x.set(1, 0, 0).applyQuaternion(q);
+    const dir = _d.copy(B).sub(A).normalize();
     q.premultiply(_q.setFromUnitVectors(axis, dir)); // puis alignée sur les axes courants
     const parent = this.rootMatrix(r.visual.parent, _m2).invert();
     _m.compose(A, q, _s.set(1, 1, 1));
     parent.multiply(_m).decompose(r.visual.position, r.visual.quaternion, r.visual.scale);
+    r.visual.updateMatrix();
     r.rod.position.x = L;
+    r.rod.updateMatrix();
   }
 
   _applyDetailedRam(r, A, B, L) {
     // rotation de l'œil arrière (corps a), puis alignement sur l'axe courant
     const Ja = this.bodyMatrix(r.a, _m);
-    const d0 = r.dir.clone().transformDirection(Ja);
-    const d = B.clone().sub(A).normalize();
-    const q = new THREE.Quaternion().setFromUnitVectors(d0, d);
-    const target = new THREE.Matrix4().makeTranslation(A.x, A.y, A.z)
-      .multiply(new THREE.Matrix4().makeRotationFromQuaternion(q))
-      .multiply(new THREE.Matrix4().makeTranslation(-A.x, -A.y, -A.z))
+    const d0 = _d0.copy(r.dir).transformDirection(Ja);
+    const d = _d.copy(B).sub(A).normalize();
+    const q = _q.setFromUnitVectors(d0, d);
+    const target = _t.makeTranslation(A.x, A.y, A.z)
+      .multiply(_r.makeRotationFromQuaternion(q))
+      .multiply(_u.makeTranslation(-A.x, -A.y, -A.z))
       .multiply(Ja)
       .multiply(r.rest);
     const parent = this.rootMatrix(r.obj.parent, _m2).invert();
     parent.multiply(target).decompose(r.obj.position, r.obj.quaternion, r.obj.scale);
-    for (const p of r.rods) p.obj.position.copy(p.pos).addScaledVector(p.dir, L - r.L0);
+    r.obj.updateMatrix();
+    for (const p of r.rods) { p.obj.position.copy(p.pos).addScaledVector(p.dir, L - r.L0); p.obj.updateMatrix(); }
   }
 
   _applyFlex(f) {
-    const pts = f.rest.map((p, i) => {
-      const spec = f.bodies[i];
+    // points de passage courants (repère de la racine) ; refait seulement si l'un a bougé de plus de FLEX_TOL
+    let bouge = false;
+    for (let i = 0; i < f.rest.length; i++) {
+      const p = f.cur[i].copy(f.rest[i]), spec = f.bodies[i];
       if (Array.isArray(spec)) {
         const [a, b, w] = spec;
-        const pa = p.clone().applyMatrix4(this.bodies.get(a).J);
-        const pb = p.clone().applyMatrix4(this.bodies.get(b).J);
-        return pa.lerp(pb, w);
-      }
-      return p.clone().applyMatrix4(this.bodies.get(spec).J);
-    });
-    const key = pts.map((p) => `${p.x.toFixed(4)},${p.y.toFixed(4)},${p.z.toFixed(4)}`).join(';');
-    if (key === f.last) return;
-    f.last = key;
+        p.applyMatrix4(this.bodies.get(a).J).lerp(_p.copy(f.rest[i]).applyMatrix4(this.bodies.get(b).J), w);
+      } else p.applyMatrix4(this.bodies.get(spec).J);
+      const k = i * 3;
+      if (Math.abs(p.x - f.last[k]) > FLEX_TOL || Math.abs(p.y - f.last[k + 1]) > FLEX_TOL || Math.abs(p.z - f.last[k + 2]) > FLEX_TOL) bouge = true;
+    }
+    if (!bouge) return;
+    f.cur.forEach((p, i) => p.toArray(f.last, i * 3));
     const inv = this.rootMatrix(f.mesh, _m2).invert();
-    const local = pts.map((p) => p.applyMatrix4(inv).toArray());
-    const fresh = this.S.tube(local, f.r, f.material, f.opts);
-    if (f.built) f.mesh.geometry.dispose();
-    f.mesh.geometry = fresh.geometry;
-    f.built = true;
+    const local = f.cur.map((p) => _p.copy(p).applyMatrix4(inv).toArray());
+    // même qualité de facettes qu'à la construction : même nombre de sommets, recopiés en place
+    const q0 = this.S.setQuality ? this.S.setQuality(this.quality) : null;
+    let fresh;
+    try { fresh = this.S.tube(local, f.r, f.material, f.opts); } finally { if (q0 !== null) this.S.setQuality(q0); }
+    copierForme(f.mesh, fresh.geometry);
+    const e0 = f.mesh.children.find((c) => c.userData.isTubeEnds), e1 = fresh.children.find((c) => c.userData.isTubeEnds);
+    if (e0 && e1) copierForme(e0, e1.geometry);
   }
 
   // ---------------------------------------------------------------- vérins
@@ -318,8 +394,14 @@ export class Rig {
     return { r, e0, e1, barrel, rod, slack: Lmin - e1 - (e0 + barrel) };
   }
 
-  /** Remplace les vérins statiques par des vérins dimensionnés (après sweepRams). */
+  /** Remplace les vérins statiques par des vérins dimensionnés (après sweepRams), facettes à la qualité du rig. */
   buildRams(material = 'black') {
+    const q0 = this.S.setQuality ? this.S.setQuality(this.quality) : null;
+    try { this._buildRams(material); } finally { if (q0 !== null) this.S.setQuality(q0); }
+    this.dirty = true;
+  }
+
+  _buildRams(material) {
     const { shell, cyl, ring, at, group } = this.S;
     for (const r of this.rams) {
       if (r.detailed) continue; // vérin détaillé : ses propres pièces
@@ -341,16 +423,38 @@ export class Rig {
       this.root.add(visual);
       Object.assign(r, { visual, rod, geo: g });
     }
-    this.dirty = true;
   }
+}
+
+/**
+ * Forme d'un tube refait recopiée dans le maillage d'un flexible (ou de ses embouts). Même nombre de sommets : positions
+ * et normales recopiées en place (les autres attributs, dont l'usure, restent) ; sinon la géométrie est remplacée.
+ * La géométrie neuve, temporaire, est libérée.
+ */
+function copierForme(mesh, neuve) {
+  const g = mesh.geometry;
+  // géométrie usée (usure.js) : triangles à sommets propres, comme le tube neuf une fois désindexé
+  const src = !g.index && neuve.index ? neuve.toNonIndexed() : neuve;
+  if (src !== neuve) neuve.dispose();
+  const P = g.attributes.position, N = g.attributes.normal, P1 = src.attributes.position, N1 = src.attributes.normal;
+  if (P && P1 && P.count === P1.count && !!g.index === !!src.index && P.array.length === P1.array.length) {
+    P.array.set(P1.array); P.needsUpdate = true;
+    if (N && N1 && N.array.length === N1.array.length) { N.array.set(N1.array); N.needsUpdate = true; }
+    if (g.boundingBox) g.computeBoundingBox();
+    g.computeBoundingSphere();
+    src.dispose();
+    return;
+  }
+  g.dispose();
+  mesh.geometry = src;
 }
 
 function jointMatrix(b, q, out) {
   if (b.type === 'rev') {
     const o = b.origin;
     out.makeTranslation(o.x, o.y, o.z);
-    out.multiply(new THREE.Matrix4().makeRotationAxis(b.axis, q));
-    out.multiply(new THREE.Matrix4().makeTranslation(-o.x, -o.y, -o.z));
+    out.multiply(_jr.makeRotationAxis(b.axis, q));
+    out.multiply(_jt.makeTranslation(-o.x, -o.y, -o.z));
     return out;
   }
   if (b.type === 'pri') return out.makeTranslation(b.axis.x * q, b.axis.y * q, b.axis.z * q);

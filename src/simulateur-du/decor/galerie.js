@@ -100,7 +100,11 @@ float gh1(vec3 p){ p = fract(p*0.3183099 + 0.1); p *= 17.0; return fract(p.x*p.y
 float gn3(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
   return mix(mix(mix(gh1(i),gh1(i+vec3(1,0,0)),f.x), mix(gh1(i+vec3(0,1,0)),gh1(i+vec3(1,1,0)),f.x), f.y),
              mix(mix(gh1(i+vec3(0,0,1)),gh1(i+vec3(1,0,1)),f.x), mix(gh1(i+vec3(0,1,1)),gh1(i+vec3(1,1,1)),f.x), f.y), f.z); }
-float gfbm(vec3 p){ float a=0.5, s=0.0; for(int k=0;k<4;k++){ s+=a*gn3(p); p=p*2.03+17.1; a*=0.5; } return s/0.9375; }
+// OCT_DECOR : octaves du bruit, 4 (3 sur tablette et téléphone : define posé par scene.js)
+#ifndef OCT_DECOR
+#define OCT_DECOR 4
+#endif
+float gfbm(vec3 p){ float a=0.5, s=0.0, n=0.0; for(int k=0;k<OCT_DECOR;k++){ s+=a*gn3(p); n+=a; p=p*2.03+17.1; a*=0.5; } return s/n; }
 `;
 // roc : couleur de grande échelle par sommet (cuite), grain fin et relief fin calculés au pixel (bruit 3D monde)
 export function materiauRoc() {

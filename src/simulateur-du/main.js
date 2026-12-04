@@ -11,7 +11,6 @@ import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import '../ui/features/prise-en-main.css';
 import './sim.css';
-import { buildProcedural } from '../viewer/assembly.js';
 import * as shapes from '../viewer/shapes.js';
 import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/du311-std/index.js';
@@ -20,7 +19,11 @@ import { createPlant } from '../sim/plant.js';
 import { BODIES, RULES, groundClearance } from '../sim/du311-std.js';
 import { createSim, T } from '../ui/features/prise-en-main/eris.js';
 import { creerScene, creerMarque, GALERIE, MOBILE } from './scene.js';
-import { fusionnerMachine } from './fusion.js';
+import { fusionnerMachine, figerMatrices, libererApresEnvoi } from './fusion.js';
+import { construireParTranches, userParTranches, repereDe, tranches, uneImage, LOURDS_DU311 } from './chargement.js';
+import { QUALITE, creerQualite, NIVEAUX } from './qualite.js';
+import { classerOptiques, creerFeux } from './feux.js';
+import { creerRendu, avancerLogique } from './boucle.js';
 import { creerAtelier, posture, marche } from './decor/travailleurs.js';
 import { creerPilote } from './pilote.js';
 import { creerTrain } from './train.js';
@@ -29,6 +32,8 @@ import { creerSons } from './sons.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
 import { t, en, lang, changerLangue, messageEris } from './i18n.js';
+import { horsLigne } from './hors-ligne.js';
+import { creerMiseEnPage } from './mise-en-page.js';
 
 /* global __VERSION__, __VERSION_DATE__ */
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
@@ -50,8 +55,8 @@ async function demarrer() {
   // T2, l'aide. Le fichier (6 Mo) se télécharge pendant que la foreuse se construit.
   let chargeT = 0;
   const atelier = creerAtelier('modeles/T1_Travailleur.glb', { onProgres: (k) => { chargeT = k; } });
-  const pT1 = atelier.travailleur('Foreur', { mobile: MOBILE }).catch((e) => { console.warn('travailleur T1', e); return null; });
-  const pT2 = pT1.then(() => atelier.travailleur('Aide', { t2: true, mobile: MOBILE })).catch((e) => { console.warn('travailleur T2', e); return null; });
+  const pT1 = atelier.travailleur('Foreur', { mobile: MOBILE, lampe: QUALITE.R.lampesCasque }).catch((e) => { console.warn('travailleur T1', e); return null; });
+  const pT2 = pT1.then(() => atelier.travailleur('Aide', { t2: true, mobile: MOBILE, lampe: QUALITE.R.lampesCasque })).catch((e) => { console.warn('travailleur T2', e); return null; });
 
   // ---------------------------------------------------------------- données de la console (alarmes)
   let alarmes = new Map();
@@ -65,14 +70,46 @@ async function demarrer() {
   // ---------------------------------------------------------------- scène et machine
   const sc = creerScene($('#c3d'));
   const { scene, camera, controls, renderer } = sc;
-  const model = buildProcedural(builders, 'P010');
+  // rendu à la demande (boucle.js) ; niveau de qualité suivi pendant la session (rapport de pixels, choix du menu)
+  const rendu = creerRendu({ camera, ips: QUALITE.R.ips });
+  const qualite = creerQualite(renderer, { surDescente: () => { toast(t('qualite_baissee')); rendu.demander(); } });
+  console.info(`Qualité ${QUALITE.niveau} (${QUALITE.force ? 'forcée' : QUALITE.choix === 'auto' ? `auto : ${QUALITE.detecte.raison}` : 'choisie'})`);
+  // Affichage interrompu (contexte WebGL perdu), dès le chargement (moment le plus probable sur téléphone) : la partie
+  // est suspendue (chrono figé), les sons coupés et un avis affiché, au-dessus de l'écran de chargement ; au retour,
+  // l'image revient telle qu'elle était et le temps d'arrêt ne compte pas. Aux niveaux moyen et bas, les maillages de
+  // la machine ont quitté la mémoire JS (fusion.js) : la page est à recharger. L'avis suit le changement de langue
+  // (data-t, majTextes).
+  // raisons de suspendre la logique : 'essais' (window.SIM.pause), 'contexte' (affichage interrompu)
+  const pauses = new Set();
+  let boucleLancee = false;
+  const avis = (cle, recharger = false) => {
+    const p = $('#avis-texte');
+    if (cle) { p.dataset.t = cle; p.textContent = t(cle); } else { delete p.dataset.t; p.textContent = ''; }
+    $('#avis-recharger').hidden = !recharger;
+    $('#avis').hidden = !cle;
+  };
+  $('#avis-recharger').addEventListener('click', () => location.reload());
+  sc.contexte.perte = () => { pauses.add('contexte'); avis(QUALITE.R.liberer ? 'contexte_recharger' : 'contexte_perdu', QUALITE.R.liberer); };
+  sc.contexte.retour = () => {
+    if (QUALITE.R.liberer) return;
+    pauses.delete('contexte');
+    avis('');
+    if (boucleLancee) last = performance.now();
+    rendu.demander();
+  };
+  // canevas redimensionné (même s'il garde ses proportions) : image à refaire
+  sc.surTaille = () => rendu.demander();
+  // construction, usure et fusion par tranches d'environ 40 ms (chargement.js) : la page ne gèle pas, la barre avance ;
+  // facettes allégées aux niveaux de qualité moyen et bas (qualite.js)
+  const pause = tranches(40);
+  const model = await construireParTranches(builders, 'P010', { quality: QUALITE.R.machine, pause, decouper: LOURDS_DU311, progres: (k) => etapeChargement(0.05 + 0.2 * k) });
   etapeChargement(0.25);
-  await new Promise((r) => setTimeout(r, 30));
-  // usure normale d'une foreuse en service sous terre (peinture, graisse, boue), éclairage de mine
-  try { usureCubex(model.root, { ton: 0.6, solY: 0 }); } catch (e) { console.warn('usure', e); }
+  // usure normale d'une foreuse en service sous terre (peinture, graisse, boue), éclairage de mine ; avance à
+  // carrousel, tête de rotation et glissière bien graissées (graissage de l'avance et de la tête du manuel)
+  await userParTranches(model.root, { ton: 0.6, solY: 0, feuilles: { P028: { graisse: 0.8 }, P050: { graisse: 0.9 }, P164: { graisse: 0.5 } } }, pause);
   etapeChargement(0.35);
-  await new Promise((r) => setTimeout(r, 30));
-  const rig = new Rig(model.root, { bodies: BODIES, rules: RULES }, shapes);
+  await uneImage();
+  const rig = new Rig(model.root, { bodies: BODIES, rules: RULES, quality: QUALITE.R.machine }, shapes);
   rig.sweepRams();
   rig.buildRams();
   rig.apply();
@@ -85,12 +122,17 @@ async function demarrer() {
   // trou, hors de la zone de danger ; l'opérateur commande de là, ils ne suivent pas la machine.
   const accessoires = model.root.userData.parts.filter((p) => p.userData.partRef === '5' || p.userData.partRef === '4');
   accessoires.forEach((p) => scene.attach(p));
-  // pièces de la machine regroupées par corps et matériau (environ 700 appels de dessin au lieu de 11 500)
-  const fus = fusionnerMachine(model.root, rig);
+  // optiques classées par feu (travail, recul, arrière, voyants) avant la fusion, qui les garde ainsi séparées
+  const optiques = classerOptiques(model.root);
+  // pièces de la machine regroupées par corps et matériau, vérins compris (environ 770 maillages dessinés au lieu de
+  // 11 400) ; matrices figées ensuite (seuls le rig et le train les changent)
+  const fus = await fusionnerMachine(model.root, rig, { pause });
   rig.apply();
+  figerMatrices(model.root);
+  if (QUALITE.R.liberer) libererApresEnvoi(model.root);
   console.info(`Foreuse : ${fus.avant} maillages dessinés → ${fus.apres}`);
   etapeChargement(0.45);
-  await new Promise((r) => setTimeout(r, 30));
+  await uneImage();
   const eris = createSim();
   // Train de tiges : marteau, 17 tiges, plaque coulissante, pinces du bras, guide-mèche. Créé après la fusion (ses
   // pièces bougent seules). Le sol de la galerie (décor) n'est connu qu'après sa construction : on le lit au besoin.
@@ -104,8 +146,16 @@ async function demarrer() {
     t2: (fr, en_) => (en() ? en_ : fr),
   });
   train.E.vitesse = 10;
-  // tiges et marteau usés comme la machine (graisse de filetage, boue de forage)
-  for (const it of train.items) { try { usureCubex(it.mesh, { ton: 0.6, solY: 0, reference: model.root }); } catch (e) { console.warn('usure du train', e); } }
+  // tiges et marteau usés comme la machine (boue de forage) ; filets mâles, manchons femelles et filetage du marteau
+  // enduits de graisse pour filets (manuel p. 195 et 214)
+  const repere = repereDe(model.root);
+  for (const it of train.items) {
+    try {
+      const filets = it.kind === 'tige' ? [it.mesh.children[0], it.mesh.children.at(-1)] : [it.mesh.children.at(-1)];
+      for (const f of filets) usureCubex(f, { ton: 0.6, solY: 0, reference: repere, graisse: 0.9 });
+      usureCubex(it.mesh, { ton: 0.6, solY: 0, reference: repere });
+    } catch (e) { console.warn('usure du train', e); }
+  }
   pilote = creerPilote({ rig, plant, train, eris, model });
   pilote.setLangue(en);
 
@@ -163,19 +213,10 @@ async function demarrer() {
   }
   const surCible = (tol) => axeEvalue().distanceTo(CIBLE) <= tol;
 
-  // ---------------------------------------------------------------- lumières de la machine et lampe frontale
-  const projecteurs = [];
-  const ajouterProjecteur = (pos, cible, coul = 0xfff4e0, int = 60) => {
-    const l = new THREE.SpotLight(coul, 0, 22, 0.75, 0.55, 1.4);
-    l.position.set(...pos);
-    l.target.position.set(...cible);
-    model.root.add(l, l.target);
-    projecteurs.push({ l, int });
-  };
-  ajouterProjecteur([-0.13, 2.35, 0.1], [4, 0.2, 0.2]);           // toit de la cabine, vers l'avance
-  ajouterProjecteur([-0.13, 2.35, 0.9], [3, 0.2, 2.4]);
-  ajouterProjecteur([-1.1, 2.35, 0.3], [-6, 0.2, 0], 0xfff4e0, 40); // vers l'arrière
-  ajouterProjecteur([2.6, 3.2, 0.6], [4.2, 0, 0.2], 0xfff4e0, 50);  // projecteur du mât
+  // ---------------------------------------------------------------- feux de la machine et lampe frontale
+  // feux de travail (projecteurs à leurs optiques, dirigés vers le pied du mât), feu de recul, feu arrière et voyants,
+  // allumés selon l'état de la machine (feux.js)
+  const feux = creerFeux({ racine: model.root, optiques, vise: AXE0 });
   const frontale = new THREE.SpotLight(0xfff8ea, 9, 14, 0.42, 0.6, 1.5);
   camera.add(frontale, frontale.target);
   frontale.position.set(0.1, 0.12, 0);
@@ -191,6 +232,20 @@ async function demarrer() {
   const [T1, T2] = await Promise.all([pT1, pT2]);
   clearInterval(attente);
   etapeChargement(0.95);
+  // En vue de l'opérateur, T1 n'est pas dessiné (la caméra est à ses yeux) : ses maillages sont cachés et sa lampe de
+  // casque mise à intensité nulle, mais elle reste dans la scène. Le nombre de lumières ne change donc pas et aucun
+  // programme n'est recompilé au passage d'une vue à l'autre.
+  const maillagesT1 = [];
+  T1?.traverse((o) => { if (o.isMesh && o.visible) maillagesT1.push(o); });
+  const lampeT1 = T1?.userData.lampe, intLampeT1 = lampeT1?.intensity ?? 0;
+  let T1vu = true;
+  const montrerT1 = (vu) => {
+    if (vu === T1vu) return false;
+    T1vu = vu;
+    for (const o of maillagesT1) o.visible = vu;
+    if (lampeT1) lampeT1.intensity = vu ? intLampeT1 : 0;
+    return true;
+  };
   /** Enchaînement de gestes d'un travailleur : postures fondues, marches, attentes ; rien ne saute. */
   function gestes(o) {
     let file = [], cour = null, t = 0;
@@ -320,6 +375,8 @@ async function demarrer() {
     fermerFenetres();
     // état de départ de la console
     eris.preparer(def?.console === 'eteint' ? 'eteint' : 'pret');
+    // feux de travail allumés pour forer (manuel p. 101) ; machine éteinte au départ, c'est à l'apprenant de les allumer
+    if (def?.console !== 'eteint') eris.s.eclairage = true;
     ctx.klaxon = false;
     ctx.insp = { faits: 0, rendu: false, decisions: {}, defauts: new Set() };
     ctx.panne = { declenchee: false, corrigee: false, def: null, t: 6 + Math.random() * 8 };
@@ -350,8 +407,9 @@ async function demarrer() {
     vue(def?.inspection ? 'ensemble' : 'operateur', true);
     consoleUI.maj(true);
     $('#mission').hidden = !def;
-    $('#libre').hidden = !!def;
     marquesInspection(!!def?.inspection);
+    versionPose++;
+    rendu.demander();
   }
 
   // ---------------------------------------------------------------- pannes et intrusion
@@ -435,18 +493,49 @@ async function demarrer() {
     return model.root.localToWorld(new THREE.Vector3(...p.ou));
   };
   function marquesInspection(on) { marques.forEach((m) => { m.b.hidden = !on; }); }
+  // position de chaque point gardée tant que la machine ne bouge pas (versionPose) ; le DOM n'est écrit que s'il change
+  let versionPose = 0;
+  const _q = new THREE.Vector3();
   function majMarques() {
     if (!def?.inspection) return;
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
+    const places = [];
+    // repère sous le panneau de mission ou sous l'écran ERIS : masqué, pour que chaque repère affiché soit cliquable
+    // (la liste du panneau donne accès à tous les points)
+    const cv = renderer.domElement.getBoundingClientRect();
+    const dessus = ['#mission', '#ce-ecran-boite'].map((s) => $(s)?.getBoundingClientRect()).filter((r) => r?.width);
+    const ecart = matchMedia('(pointer: coarse)').matches ? 46 : 36; // repères de 34 px, 44 px sur écran tactile (sim.css)
     for (const m of marques) {
-      const q = posPoint(m.p).project(camera);
+      if (m.v !== versionPose) { m.pt = posPoint(m.p); m.v = versionPose; }
+      const q = _q.copy(m.pt).project(camera);
       const vis = q.z < 1 && Math.abs(q.x) < 1.05 && Math.abs(q.y) < 1.05;
-      m.b.style.display = vis ? '' : 'none';
-      m.b.style.transform = `translate(${((q.x + 1) / 2 * w).toFixed(0)}px, ${((1 - q.y) / 2 * h).toFixed(0)}px)`;
-      const d = ctx.insp.decisions[m.p.id];
+      let x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h;
+      const sousPanneau = (a, c) => dessus.some((r) => cv.left + a > r.left && cv.left + a < r.right && cv.top + c > r.top && cv.top + c < r.bottom);
+      const libre = (a, c) => !sousPanneau(a, c) && places.every(([u, v]) => Math.hypot(a - u, c - v) >= ecart);
+      // repère qui en touche un autre : il va à la place libre la plus proche, d'abord juste à côté du repère touché,
+      // puis sur des cercles de plus en plus grands autour de son point, pour que chacun reste cliquable
+      if (vis && !sousPanneau(x, y) && !libre(x, y)) {
+        const [u, v] = places.find(([a, c]) => Math.hypot(x - a, y - c) < ecart);
+        const a0 = Math.hypot(x - u, y - v) > 0.5 ? Math.atan2(y - v, x - u) : 0;
+        const essais = [[u + Math.cos(a0) * (ecart + 1), v + Math.sin(a0) * (ecart + 1)]];
+        for (let n = 1; n <= 6; n++) {
+          for (let k = 0; k < 8; k++) {
+            const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * Math.PI / 4;
+            essais.push([x + Math.cos(a) * ecart * n / 2, y + Math.sin(a) * ecart * n / 2]);
+          }
+        }
+        const e = essais.find(([a, c]) => libre(a, c));
+        if (e) [x, y] = e;
+      }
+      const sous = sousPanneau(x, y);
+      if (vis && !sous) places.push([x, y]);
+      const disp = vis && !sous ? '' : 'none', tr = `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px)`;
+      if (m.b.style.display !== disp) m.b.style.display = disp;
+      if (m.tr !== tr) { m.tr = tr; m.b.style.transform = tr; }
+      const d = ctx.insp.decisions[m.p.id], txt = d ? (d === 'ok' ? '✔' : '✖') : '?', titre = t(m.p.t);
       m.b.classList.toggle('fait', !!d);
-      m.b.querySelector('span').textContent = d ? (d === 'ok' ? '✔' : '✖') : '?';
-      m.b.title = t(m.p.t);
+      if (m.txt !== txt) { m.txt = txt; m.b.querySelector('span').textContent = txt; }
+      if (m.b.title !== titre) m.b.title = titre;
     }
   }
   function ouvrirPoint(p) {
@@ -483,9 +572,20 @@ async function demarrer() {
   const VUES = ['operateur', 'ensemble', 'mat', 'haut'];
   let vueCourante = 'operateur';
   let anim = null;
-  function allerA(pos, cible, instant = false) {
-    if (instant) { camera.position.copy(pos); controls.target.copy(cible); controls.update(); anim = null; return; }
-    anim = { p0: camera.position.clone(), c0: controls.target.clone(), p1: pos.clone(), c1: cible.clone(), k: 0 };
+  /** Caméra vers pos, regard vers cible ; fin : réglage des commandes à l'arrivée ('tete' ou 'orbite', scene.js). */
+  function allerA(pos, cible, instant = false, fin = 'orbite') {
+    if (instant) { camera.position.copy(pos); controls.target.copy(cible); anim = null; finVue(fin); return; }
+    sc.regime('anim');
+    anim = { p0: camera.position.clone(), c0: controls.target.clone(), p1: pos.clone(), c1: cible.clone(), k: 0, fin };
+  }
+  /** Arrivée dans une vue. Vue Opérateur : la cible vient à 2 cm devant l'œil, le foreur tourne seulement la tête. */
+  function finVue(fin) {
+    if (fin === 'tete') {
+      const d = controls.target.clone().sub(camera.position).normalize();
+      controls.target.copy(camera.position).addScaledVector(d, 0.02);
+    }
+    sc.regime(fin);
+    controls.update();
   }
   function console3D() {
     const o = model.root.userData.parts.find((x) => x.userData.partRef === '5');
@@ -502,8 +602,8 @@ async function demarrer() {
       pos = oeilOperateur();
       cible = new THREE.Vector3(a.x - 1.6, 1.1, a.z - 0.3);
     } else if (nom === 'ensemble') {
-      // de biais, en avant de la machine, côté opposé à la console
-      pos = new THREE.Vector3(a.x + 6.5, 2.9, -1.7);
+      // de biais, en avant de la machine, côté opposé à la console, sous la gaine de ventilation (à 1 m de son axe)
+      pos = new THREE.Vector3(a.x + 6.5, 2.3, -1.0);
       cible = m;
     } else if (nom === 'mat') {
       pos = new THREE.Vector3(a.x + 1.6, 1.9, Math.min(GALERIE.demiLargeur - 0.4, a.z + 1.8));
@@ -513,7 +613,7 @@ async function demarrer() {
       cible = model.root.localToWorld(new THREE.Vector3(2, 0.8, 0));
     }
     pos.x = Math.min(GALERIE.x1 - 0.6, Math.max(GALERIE.x0 + 0.6, pos.x));
-    allerA(pos, cible, instant);
+    allerA(pos, cible, instant, nom === 'operateur' ? 'tete' : 'orbite');
     $('#btn-vue').textContent = `👁 ${t({ operateur: 'vue_op', ensemble: 'vue_ens', mat: 'vue_mat', haut: 'vue_haut' }[nom])}`;
   }
 
@@ -527,6 +627,7 @@ async function demarrer() {
     apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
   });
   consoleUI.setActif(() => !document.querySelector('.fenetre:not([hidden])'));
+  const miseEnPage = creerMiseEnPage();
 
   const toasts = $('#toasts');
   function toast(texte, ton = 'info') {
@@ -543,7 +644,11 @@ async function demarrer() {
     const f = e.target.closest('[data-ferme]');
     if (f) $(`#${f.dataset.ferme}`).hidden = true;
   });
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerFenetres(); });
+  // Échap ferme les fenêtres ouvertes, sinon réduit l'écran ERIS agrandi
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('.fenetre:not([hidden])')) fermerFenetres(); else consoleUI.agrandir(false);
+  });
 
   // Barre du haut
   $('#btn-menu').addEventListener('click', () => { remplirMenu(); fermerFenetres(); $('#menu').hidden = false; });
@@ -558,16 +663,21 @@ async function demarrer() {
   $('#btn-console').addEventListener('click', () => {
     const on = document.body.classList.toggle('console-pliee');
     $('#btn-console').setAttribute('aria-expanded', String(!on));
+    // libellé selon l'état (sans majTextes, qui recadre la caméra) ; l'écran ERIS agrandi est réduit
+    const sp = $('#btn-console span');
+    sp.dataset.t = on ? 'deplier' : 'plier'; sp.textContent = t(sp.dataset.t);
+    consoleUI.agrandir(false);
   });
   document.querySelectorAll('[name="vitesse"]').forEach((r) => r.addEventListener('change', () => { train.E.vitesse = Number(r.value); }));
-  $('#btn-libre').addEventListener('click', () => { remplirMenu(); $('#menu').hidden = false; });
 
   function majTextes() {
     document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.dataset.t); });
+    document.title = t('titre'); // titre de l'onglet dans la langue choisie
     $('#btn-son').textContent = sons.muet() ? t('son_off') : t('son_on');
     $('#btn-langue').textContent = en() ? 'FR' : 'EN';
     const sv = $('#seg-vitesse');
     if (sv) { sv.title = t('vitesse_titre'); sv.setAttribute('aria-label', t('vitesse_titre')); }
+    miseEnPage.majTextes();
     vue(vueCourante, true);
   }
 
@@ -593,6 +703,28 @@ async function demarrer() {
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((b) => b.addEventListener('click', () => lancer(b.dataset.lancer || null)));
     $('#menu-effacer').addEventListener('click', () => { progres.effacer(); toast(t('effacer_ok'), 'ok'); remplirMenu(); });
+    remplirQualite();
+  }
+
+  // Menu : qualité de l'image (auto, haute, moyenne, basse), gardée sur l'appareil (qualite.js)
+  function remplirQualite() {
+    const E = qualite.etat(), nom = (n) => t(`qualite_${n}`);
+    $('#menu-qualite').innerHTML = `<h3>${esc(t('qualite'))}</h3>
+      <div class="seg" role="radiogroup" aria-label="${esc(t('qualite'))}">${['auto', ...NIVEAUX.slice().reverse()].map((n) => `
+        <label><input type="radio" name="qualite" value="${n}"${n === E.choix ? ' checked' : ''}><span>${esc(nom(n))}</span></label>`).join('')}</div>
+      <p class="note" id="qualite-note"></p>
+      <button class="btn petit" id="qualite-recharger" hidden>${esc(t('qualite_recharger'))}</button>`;
+    const note = () => {
+      $('#qualite-note').textContent = `${t('qualite_detectee', nom(E.detecte.niveau).toLowerCase())} ${t('qualite_note')}`;
+      $('#qualite-recharger').hidden = qualite.prochain() === QUALITE.niveau && !QUALITE.force;
+    };
+    note();
+    $('#menu-qualite').querySelectorAll('[name="qualite"]').forEach((r) => r.addEventListener('change', () => { qualite.choisir(r.value); rendu.demander(); note(); }));
+    $('#qualite-recharger').addEventListener('click', () => {
+      const u = new URL(location.href);
+      u.searchParams.delete('qualite');
+      location.replace(u.href);
+    });
   }
 
   function remplirAide() {
@@ -601,7 +733,7 @@ async function demarrer() {
       ['Joystick buttons', 'The buttons above each pad, or keys 1 to 5 (left) and 6 to 0 (right), E (right side button). The screen list can be clicked too.'],
       ['Change mode', 'Hold the Mode key (Q) and push the left joystick left or right (manual p. 124).'],
       ['Emergency stop', 'Red button or space bar. Reset it in SYSTEM mode, Error layer (Reset).'],
-      ['Camera', 'Drag to orbit, wheel or pinch to zoom; “View” cycles operator, overview, mast and top views.'],
+      ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
       ['Penetration', 'Rock penetration can run faster (×1 to ×20, ×10 by default): a rod drilled at ×1 takes about three minutes. Every handling motion (feed, rotation, slip plate, arm, carousel) stays in real time.'],
       ['Sources', 'Sandvik DU311 operator’s manual (Tier3, fr-FR 7, 2026-08-04) and parts manual (s/n 10703). Speeds and pressures come from the hydraulic circuit of the parts manual; some values are estimated.'],
     ] : [
@@ -609,19 +741,19 @@ async function demarrer() {
       ['Boutons des manettes', 'Les boutons au-dessus de chaque pastille, ou les touches 1 à 5 (gauche) et 6 à 0 (droite), E (bouton de côté droit). La liste de l’écran se clique aussi.'],
       ['Changer de mode', 'Maintenir la touche Mode (Q) et pousser la manette gauche vers la gauche ou la droite (manuel p. 124).'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace. Le réinitialiser en mode SYSTEM, couche Error (Reset).'],
-      ['Caméra', 'Glisser pour tourner, molette ou pincer pour zoomer ; « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
+      ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
       ['Pénétration', 'La pénétration dans le roc peut aller plus vite (×1 à ×20, ×10 par défaut) : une tige forée à ×1 prend environ trois minutes. Chaque manœuvre (avance, rotation, plaque, bras, carrousel) reste en temps réel.'],
       ['Sources', 'Manuel de l’utilisateur Sandvik DU311 (Tier3, fr-FR 7, 2026-08-04) et manuel de pièces (s/n 10703). Vitesses et pressions tirées du circuit hydraulique du manuel de pièces ; certaines valeurs sont estimées.'],
     ];
     $('#aide-corps').innerHTML = `<dl>${lignes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
-      <p class="note"><a href="${BASE}#du311-std.utilisation" target="_blank" rel="noopener">${en() ? 'Open the operator’s manual' : 'Ouvrir le manuel de l’utilisateur'}</a> · <a href="${BASE}#du311-std.P010" target="_blank" rel="noopener">${en() ? 'DU311 parts in 3D' : 'Pièces du DU311 en 3D'}</a></p>`;
+      <p class="note"><a href="${BASE}#du311-std.utilisation" target="_blank" rel="noopener">${en() ? 'Open the operator’s manual' : 'Ouvrir le manuel de l’utilisateur'}</a> · <a href="${BASE}#du311-std.P010" target="_blank" rel="noopener">${en() ? 'DU311 parts in 3D' : 'Pièces du DU311 en 3D'}</a><br>${esc(t('aide_reseau'))}</p>`;
   }
 
   // Panneau de la mission
   let derniereMission = '';
   function majMission(force = false) {
     if (!def || !partie) return;
-    const etapes = def.etapes.map((x, i) => `<li class="${i < partie.etape ? 'fait' : i === partie.etape ? 'cours' : ''}">${esc(t(x.t))} <small>${esc(t('page'))} ${x.page}</small></li>`).join('');
+    const etapes = def.etapes.map((x, i) => `<li class="${i < partie.etape ? 'fait' : i === partie.etape ? 'cours' : ''}">${esc(t(x.t))} <small>${esc(t('page'))}\u00a0${x.page}</small></li>`).join('');
     let extra = '';
     if (def.inspection) {
       extra = `<div class="insp-liste">${POINTS_INSPECTION.map((p) => { const d = ctx.insp.decisions[p.id]; return `<button class="insp-l ${d || ''}" data-pt="${p.id}">${d === 'ok' ? '✔' : d === 'ko' ? '✖' : '○'} ${esc(t(p.t))}</button>`; }).join('')}</div>
@@ -650,6 +782,7 @@ async function demarrer() {
       if (b.dataset.cause === '0') { ctx.panne.corrigee = true; toast(t(ctx.panne.def.correctif), 'ok'); } else { partie.evenement({ type: 'mauvaise-cause' }); }
       majMission(true);
     }));
+    miseEnPage.mission(partie, def);
   }
   $('#m-plier').addEventListener('click', () => { const on = $('#mission').classList.toggle('plie'); $('#m-plier').setAttribute('aria-expanded', String(!on)); });
   $('#m-stop').addEventListener('click', () => { if (partie && !partie.fini) partie.abandonner(); });
@@ -676,27 +809,30 @@ async function demarrer() {
   // ---------------------------------------------------------------- boucle
 
   let dernierMsg = null, dernierMsgPilote = null;
-  let pause = false;
   let last = performance.now();
   let uiT = 0;
-  const posPrec = new THREE.Vector3();
+  // poulie et volant du surpresseur, entraînés par le compresseur
+  const POULIE = ['sheave', 'flywheel'];
+  const poulies = rig.objects.filter((e) => rig.bodyNames(e.body).some((n) => POULIE.includes(n))).map((e) => e.obj);
   function pasLogique(dt) {
     const p0 = model.root.position.clone();
     const bouge = pilote.pas(dt);
     ctx.e = train.etat();
     surveillerScenario(dt);
     if (partie && !partie.fini) partie.pas(dt);
-    // la caméra suit la machine quand elle se déplace
+    // la caméra suit la machine quand elle se déplace (vue opérateur : il reste à la télécommande et tourne seulement
+    // la tête)
     const d = model.root.position.clone().sub(p0);
-    // (vue opérateur : il reste à la télécommande et tourne seulement la tête)
-    if (d.lengthSq() > 0) {
-      if (vueCourante !== 'operateur') camera.position.add(d);
+    if (d.lengthSq() > 0 && vueCourante !== 'operateur') {
+      camera.position.add(d);
       controls.target.add(d);
-      if (anim) { if (vueCourante !== 'operateur') anim.p1.add(d); anim.c1.add(d); }
+      if (anim) { anim.p1.add(d); anim.c1.add(d); }
     }
-    if (bouge || rig.dirty) { rig.apply(); train.placer(); sc.ombres.demander(); }
+    // compresseur seul : poulie et volant seulement, sans replacer le train de tiges ni refaire les ombres
+    if (!bouge && rig.seulement(POULIE)) rig.applyBodies(POULIE);
+    else if (bouge || rig.dirty) { rig.apply(); train.placer(); sc.ombres.demander(); versionPose++; rendu.demander(); }
     // gestes des travailleurs (marche, postures)
-    if (gT1.pas(dt) | gT2.pas(dt)) sc.ombres.demander();
+    if (gT1.pas(dt) | gT2.pas(dt)) { sc.ombres.demander(); rendu.demander(); }
     majSolActif();
     return bouge;
   }
@@ -706,26 +842,55 @@ async function demarrer() {
     U.uDeblaisActif.value = Math.max(U.uDeblaisActif.value, Math.min(1, d / 2.5));
     U.uEauActif.value = Math.max(U.uEauActif.value, Math.min(1, d / 7));
   }
+  const _bp = new THREE.Box3(), _sp = new THREE.Sphere(), _fr = new THREE.Frustum(), _pv = new THREE.Matrix4();
+  /** Poulie ou volant dans le champ de la caméra ? (sinon leur rotation ne demande pas d'image) */
+  function poulieVue() {
+    if (!poulies.length) return false;
+    _bp.makeEmpty();
+    for (const o of poulies) _bp.expandByObject(o);
+    _pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    return _fr.setFromProjectionMatrix(_pv).intersectsSphere(_bp.getBoundingSphere(_sp));
+  }
+  const SILENCE = { pompe: false, debit: 0, compresseur: false, air: false, mouvement: 0, rpm: 0, frappe: false, klaxon: false, alarme: false };
+  let erreurs = 0, rendPrec = null, tPoulie = 0;
   function frame(now) {
-    const dt = Math.min(0.1, (now - last) / 1000);
+    // l'image suivante est demandée d'abord : une erreur dans celle-ci n'arrête pas la boucle. Un seul message à
+    // l'utilisateur ; la console garde les trois premières erreurs (une erreur répétée à chaque image la noierait).
+    requestAnimationFrame(frame);
+    try { image(now); } catch (e) {
+      if (erreurs < 3) console.error(e);
+      if (erreurs++ === 0) toast(t('erreur_boucle'), 'danger');
+    }
+  }
+  function image(now) {
+    const dtReel = Math.max(0, (now - last) / 1000);
     last = now;
+    const dt = Math.min(0.1, dtReel); // caméra, feux et sons
     consoleUI.majAmpli(now);
-    if (!pause) pasLogique(dt);
+    // affichage interrompu : rien n'avance, sons coupés (main.js, contexte)
+    if (pauses.has('contexte')) { sons.maj(SILENCE, dt); rendPrec = null; return; }
+    // logique en sous-pas d'au plus 0,05 s (boucle.js) : le temps simulé suit le temps réel jusqu'à 4 images/s
+    if (!pauses.size) avancerLogique(dtReel, pasLogique);
     // caméra
     if (anim) {
       anim.k = Math.min(1, anim.k + dt / 0.9);
       const k = anim.k < 0.5 ? 2 * anim.k * anim.k : 1 - (-2 * anim.k + 2) ** 2 / 2;
       camera.position.lerpVectors(anim.p0, anim.p1, k);
       controls.target.lerpVectors(anim.c0, anim.c1, k);
-      if (anim.k >= 1) anim = null;
+      if (anim.k >= 1) { const f = anim.fin; anim = null; finVue(f); }
     }
     controls.update();
     sc.garder();
     // vue de l'opérateur : la caméra est aux yeux de T1, qui n'est alors pas dessiné
-    if (T1) { teteT1.copy(T1.position).y += 1.55; T1.visible = Math.hypot(camera.position.x - teteT1.x, camera.position.z - teteT1.z) > 0.45 || Math.abs(camera.position.y - teteT1.y) > 0.6; }
-    // lumières de la machine : Drill Light
-    const on = eris.s.power && eris.s.eclairage && !eris.s.estop;
-    for (const { l, int } of projecteurs) l.intensity += ((on ? int : 0) - l.intensity) * Math.min(1, dt * 8);
+    if (T1) {
+      teteT1.copy(T1.position).y += 1.55;
+      if (montrerT1(Math.hypot(camera.position.x - teteT1.x, camera.position.z - teteT1.z) > 0.45 || Math.abs(camera.position.y - teteT1.y) > 0.6)) rendu.demander();
+    }
+    // feux de la machine : travail (Drill Light), recul, arrière, voyants
+    if (feux.maj(dt, { power: eris.s.power, eclairage: eris.s.eclairage, estop: eris.s.estop, mouvement: pilote.etat.mouvement })) rendu.demander();
+    // compresseur en marche : la poulie tourne (2 tr/s à l'écran), image à refaire si elle est dans le champ, 30 fois
+    // par seconde au plus quand rien d'autre ne bouge
+    if (eris.s.compresseur && !eris.s.estop && !pauses.size && now - tPoulie >= 1000 / 30 - 4 && poulieVue()) { tPoulie = now; rendu.demander(); }
     // sons
     const TE = train.E;
     sons.maj({
@@ -734,26 +899,39 @@ async function demarrer() {
       frappe: TE.percussion,
       klaxon: eris.s.klaxon > 0, alarme: eris.s.alarmes.length > 0 && !eris.s.silence,
     }, dt);
-    sc.ombres.avant(now);
-    renderer.render(scene, camera);
-    majMarques();
-    // interface (10 fois par seconde)
-    if (now - uiT > 100) {
-      uiT = now;
-      consoleUI.maj();
-      const m = eris.s.message;
-      if (m && m !== dernierMsg) { dernierMsg = m; $('#ce-msg').textContent = messageEris(m.texte, T, eris.s.action); $('#ce-msg').className = `ce-msg ${m.ton}`; }
-      else if (!m && dernierMsg) { dernierMsg = null; $('#ce-msg').textContent = ''; }
-      const pm = pilote.etat.msg;
-      if (pm && pm !== dernierMsgPilote) { dernierMsgPilote = pm; toast(pm.texte, pm.ton); }
-      majEtat();
-      if (partie) {
-        const s = Math.floor(partie.temps);
-        $('#m-temps').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-        majMission();
-      }
+    if (sc.ombres.avant(now)) rendu.demander();
+    // image dessinée seulement si elle change (boucle.js) ; sinon le canevas garde la précédente
+    if (rendu.faut(now)) {
+      renderer.render(scene, camera);
+      // durée des images dessinées à la suite : le rapport de pixels baisse une fois si elles sont trop lentes
+      if (rendPrec !== null) qualite.mesurer(now - rendPrec, now);
+      rendPrec = now;
+      majMarques();
+    } else if (!rendu.enAttente()) rendPrec = null;
+    majInterface(now);
+  }
+  /** Interface (10 fois par seconde) : console, messages, bandeau d'état, chrono et panneau de la mission. */
+  let sigConsole = '';
+  function majInterface(now) {
+    if (now - uiT <= 100) return;
+    uiT = now;
+    consoleUI.maj();
+    // état de la console changé (laser, feux, modes…) : image à refaire, même pour un effet qui ne la demande pas
+    let sig = '';
+    for (const k in eris.s) { const v = eris.s[k]; if (typeof v !== 'object' || v === null) sig += `${v}|`; }
+    if (sig !== sigConsole) { sigConsole = sig; rendu.demander(); }
+    const m = eris.s.message;
+    if (m && m !== dernierMsg) { dernierMsg = m; $('#ce-msg').textContent = messageEris(m.texte, T, eris.s.action); $('#ce-msg').className = `ce-msg ${m.ton}`; }
+    else if (!m && dernierMsg) { dernierMsg = null; $('#ce-msg').textContent = ''; }
+    const pm = pilote.etat.msg;
+    if (pm && pm !== dernierMsgPilote) { dernierMsgPilote = pm; toast(pm.texte, pm.ton); }
+    majEtat();
+    if (partie) {
+      const s = Math.floor(partie.temps);
+      const chrono = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+      if ($('#m-temps').textContent !== chrono) $('#m-temps').textContent = chrono;
+      majMission();
     }
-    requestAnimationFrame(frame);
   }
 
   // bandeau d'état : profondeur, tiges, état du train (percussion, STAGE, plaque, pinces)
@@ -772,7 +950,7 @@ async function demarrer() {
     if (eris.s.spline) train_.push(t('cannelure'));
     const html = `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
       <span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>
-      <span class="cyc"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
+      <span class="cyc" title="${esc(train_.join(' · '))}"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
     if (html !== dernierEtat) { dernierEtat = html; $('#etat').innerHTML = html; }
   }
 
@@ -780,25 +958,51 @@ async function demarrer() {
   majTextes();
   remplirMenu();
   lancer(null);
+  // reflets des métaux : l'éclairage réel du poste de forage, capturé machine, travailleurs, accessoires et lampe
+  // frontale cachés (scene.js) ; à défaut, un studio très atténué
+  try {
+    sc.capturerEnvironnement(new THREE.Vector3(CIBLE.x + 1.2, 1.6, CIBLE.z + 0.3), [model.root, T1, T2, frontale, ...accessoires, ...rechange]);
+  } catch (e) { console.warn('environnement', e); sc.environnementStudio(); }
   // shaders compilés et première carte d'ombre faite derrière l'écran de chargement : la scène est fluide dès
-  // qu'elle paraît
+  // qu'elle paraît (T1 déjà caché en vue de l'opérateur : la première image ne change rien)
   controls.update(); sc.garder();
+  if (T1) { teteT1.copy(T1.position).y += 1.55; montrerT1(Math.hypot(camera.position.x - teteT1.x, camera.position.z - teteT1.z) > 0.45 || Math.abs(camera.position.y - teteT1.y) > 0.6); }
+  // tablette et téléphone : variante allégée du shader d'usure (moins de lectures de texture par pixel, usure-shader.js)
+  if (QUALITE.R.mobile) {
+    scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (m.userData?.usee && !m.defines?.USURE_LEGERE) { m.defines = { ...m.defines, USURE_LEGERE: '' }; m.needsUpdate = true; } });
+  }
   try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync', e); }
   renderer.shadowMap.needsUpdate = true;
   renderer.render(scene, camera);
+  if (import.meta.env?.DEV) {
+    const I = renderer.info;
+    console.info(`Rendu : ${I.render.calls} appels, ${Math.round(I.render.triangles / 1000)} k triangles, ${I.programs.length} programmes, ${I.memory.geometries} géométries`);
+  }
+  // deux images d'attente : le processeur graphique finit derrière la barre le travail de la première image (capture,
+  // filtrage, cartes d'ombre) au lieu de geler les premières images de la scène
+  await uneImage();
+  await uneImage();
   $('#menu').hidden = false;
   etapeChargement(1);
   $('#chargement').hidden = true;
+  // onglet de nouveau visible : le temps passé caché n'est pas rattrapé
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); rendu.demander(); } });
+  last = performance.now();
+  boucleLancee = true;
   requestAnimationFrame(frame);
 
   // Accès pour les essais automatisés
   window.SIM = {
     eris, rig, train, pilote, partie: () => partie, lancer, ctx, vue,
-    pause: (on) => { pause = on; },
+    pause: (on) => { if (on) pauses.add('essais'); else { pauses.delete('essais'); last = performance.now(); } },
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,
     THREE, sc, decor, T1, T2, gT1, gT2, collets: COLLETS, fusion: fus,
+    qualite, rendu, feux,
   };
+
+  // usage hors ligne : le service worker est enregistré une fois la page chargée (rien n'est téléchargé deux fois)
+  horsLigne({ toast });
 }
 
 demarrer().catch((e) => {

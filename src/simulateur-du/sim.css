@@ -18,11 +18,15 @@ button { font: inherit; color: inherit; }
 /* ---------------------------------------------------------------- barre du haut */
 #barre {
   position: absolute; z-index: 5; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 6px; padding: 8px 10px;
-  padding-top: max(8px, env(safe-area-inset-top)); background: linear-gradient(#0e1013ee, #0e101300); pointer-events: none; flex-wrap: wrap;
+  padding-top: max(8px, env(safe-area-inset-top)); padding-left: max(10px, env(safe-area-inset-left)); padding-right: max(10px, env(safe-area-inset-right));
+  background: linear-gradient(#0e1013ee, #0e101300); pointer-events: none; flex-wrap: wrap;
 }
 #barre > * { pointer-events: auto; }
 #barre .titre { font: 600 19px/1 var(--f-display); letter-spacing: 0.02em; margin-right: auto; white-space: nowrap; }
 #barre .version { font: 500 11px var(--f-mono); color: var(--orange-2); background: #2a1a0c; border: 1px solid #5a3412; border-radius: 4px; padding: 1px 5px; vertical-align: 2px; }
+/* pastille « Hors ligne » (hors-ligne.js) : hors du titre, jamais rognée quand le titre se raccourcit */
+#barre .titre:has(+ #hors-ligne:not([hidden])) { margin-right: 0; }
+#barre .hors-ligne { flex: none; margin-right: auto; font: 500 11px var(--f-mono); color: var(--texte); background: #232a33; border: 1px solid #46505c; border-radius: 4px; padding: 1px 5px; }
 #barre .lien { color: var(--doux); text-decoration: none; padding: 6px 8px; border-radius: 6px; }
 .btn, .btn-console {
   min-height: 34px; padding: 5px 11px; border-radius: 8px; border: 1px solid var(--ligne); background: var(--panneau-2); color: var(--texte); cursor: pointer;
@@ -37,23 +41,30 @@ button { font: inherit; color: inherit; }
 .seg span { display: block; padding: 7px 8px; font: 500 12px var(--f-mono); color: var(--doux); }
 .seg input:checked + span { background: var(--orange); color: #1a0c02; }
 .seg input:focus-visible + span { outline: 2px solid var(--orange-2); }
+.seg-t { align-self: center; padding: 0 4px 0 9px; font: 500 10.5px var(--f-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--doux); white-space: nowrap; }
+.btn-tiroir { display: none; font-size: 18px; line-height: 1; }
 
 /* ---------------------------------------------------------------- mission */
 #mission {
-  position: absolute; z-index: 4; left: 10px; top: 58px; width: min(370px, calc(100vw - 20px)); max-height: calc(100% - 130px); overflow: auto;
+  position: absolute; z-index: 4; left: max(10px, env(safe-area-inset-left)); top: calc(var(--h-barre, 50px) + 8px); width: min(370px, calc(100vw - 20px));
+  max-height: calc(100% - var(--h-barre, 50px) - 80px); overflow: auto;
   background: var(--panneau); border: 1px solid var(--ligne); border-radius: 12px; padding: 10px 12px; backdrop-filter: blur(6px);
 }
 .m-tete { display: flex; align-items: center; gap: 8px; }
+/* en-tête collant : le titre et le chrono restent visibles quand le panneau défile (mise-en-page.js) */
+.m-tete { position: sticky; z-index: 1; top: -10px; margin: -10px -12px 0; padding: 10px 12px 2px; border-radius: 12px 12px 0 0; background: rgba(18, 21, 26, 0.97); }
 .m-plier { display: flex; align-items: center; gap: 8px; flex: 1; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
 .m-plier i { width: 8px; height: 8px; border-right: 2px solid var(--doux); border-bottom: 2px solid var(--doux); transform: rotate(45deg); transition: transform .2s; }
 #mission.plie .m-plier i { transform: rotate(-45deg); }
 .m-plier b { font: 600 18px/1.1 var(--f-display); }
 #m-temps { font: 500 13px var(--f-mono); color: var(--doux); }
 #mission.plie .m-corps { display: none; }
+#m-cours { display: none; margin: 5px 0 0 16px; font-size: 12.5px; line-height: 1.3; color: var(--texte); }
+#mission.plie #m-cours:not(:empty) { display: block; }
 #m-desc { color: var(--doux); margin: 6px 0 8px; font-size: 13px; }
 #m-etapes { margin: 0; padding-left: 22px; display: grid; gap: 5px; }
 #m-etapes li { color: var(--doux); }
-#m-etapes li small { color: #6c7682; font-family: var(--f-mono); font-size: 10.5px; }
+#m-etapes li small { color: #8d97a3; font-family: var(--f-mono); font-size: 10.5px; }
 #m-etapes li.fait { color: var(--vert); text-decoration: line-through; text-decoration-color: #3fb56b80; }
 #m-etapes li.cours { color: var(--texte); font-weight: 600; }
 #m-etapes li.cours::marker { color: var(--orange); }
@@ -68,17 +79,32 @@ button { font: inherit; color: inherit; }
 .ok-txt { color: var(--vert); margin: 8px 0 0; }
 .alerte { color: #fff; background: var(--rouge); padding: 8px 10px; border-radius: 8px; font-weight: 700; animation: clign 0.6s infinite alternate; }
 @keyframes clign { to { background: #7d150f; } }
-#btn-libre { position: absolute; z-index: 4; left: 10px; top: 58px; }
+/* avis fixe au milieu de la vue : affichage interrompu (contexte WebGL perdu) ; au-dessus de l'écran de chargement
+   (z-index 20) et du panneau de mission descendu sur la console (7), sous les fenêtres (30) */
+#avis { position: absolute; z-index: 25; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(420px, calc(100vw - 32px));
+  background: #14181d; border: 1px solid var(--ligne); border-left: 4px solid var(--orange); border-radius: 10px; padding: 12px 14px; text-align: center; }
+#avis p { margin: 0 0 4px; }
+#avis .btn { margin-top: 8px; }
 
 /* ---------------------------------------------------------------- état, messages */
 #etat {
-  position: absolute; z-index: 3; right: 10px; top: 58px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: min(520px, 60vw);
+  position: absolute; z-index: 3; right: max(10px, env(safe-area-inset-right)); top: calc(var(--h-barre, 50px) + 8px); display: flex; gap: 6px; flex-wrap: wrap;
+  justify-content: flex-end; max-width: min(520px, 60vw);
 }
 #etat span { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 8px; padding: 4px 9px; display: grid; min-width: 70px; }
 #etat i { font-style: normal; font-size: 10.5px; color: var(--doux); text-transform: uppercase; letter-spacing: 0.05em; }
 #etat b { font: 600 16px var(--f-mono); }
 #etat small { font: 400 10.5px var(--f-mono); color: var(--doux); }
 #etat .cyc { max-width: 280px; } #etat .cyc b { font: 500 12.5px var(--f-body); }
+/* tablette et téléphone : bandeau d'état dans la console, sous la ligne d'état de l'écran (mise-en-page.js) */
+.ce-centre #etat { position: static; z-index: auto; max-width: none; flex-wrap: nowrap; justify-content: center; gap: 4px; }
+.ce-centre #etat span { padding: 2px 7px; min-width: 0; text-align: left; flex: none; }
+.ce-centre #etat i { font-size: 9.5px; }
+/* valeurs sur une ligne ; la case du train prend la largeur qui reste et passe sur trois lignes de hauteur fixe (la
+   console ne change pas de hauteur avec le texte), pour se lire en entier ; texte entier au survol (main.js, majEtat) */
+.ce-centre #etat b { font-size: 13.5px; white-space: nowrap; }
+.ce-centre #etat .cyc { max-width: none; flex: 1 1 0; min-width: 0; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.ce-centre #etat .cyc b { font-size: 11.5px; line-height: 1.15; white-space: normal; height: 3.45em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 #toasts { position: absolute; z-index: 6; left: 50%; bottom: 12px; transform: translateX(-50%); display: grid; gap: 6px; width: min(560px, calc(100% - 20px)); pointer-events: none; }
 .toast { background: var(--panneau); border: 1px solid var(--ligne); border-left: 4px solid var(--orange); border-radius: 8px; padding: 7px 11px; font-size: 13px; animation: entre .25s ease-out; }
 .toast.danger { border-left-color: var(--rouge); } .toast.ok { border-left-color: var(--vert); } .toast.warn { border-left-color: var(--jaune); }
@@ -104,6 +130,10 @@ button { font: inherit; color: inherit; }
 .modele b { font: 600 16px var(--f-display); } .modele small { color: var(--doux); font-size: 11.5px; }
 .modele em { font-style: normal; font-size: 10.5px; color: var(--jaune); text-transform: uppercase; letter-spacing: 0.05em; }
 .modele:disabled { opacity: 0.7; }
+/* menu : qualité de l'image (auto, haute, moyenne, basse) */
+#menu-qualite .seg { flex-wrap: wrap; }
+#menu-qualite .note { margin: 6px 0 0; }
+#menu-qualite .btn { margin-top: 8px; }
 .bilan { margin: 0 0 6px; color: var(--doux); }
 .scen { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .scen button { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; text-align: left; background: var(--panneau-2); border: 1px solid var(--ligne); border-radius: 10px; padding: 8px 10px; cursor: pointer; }
@@ -116,9 +146,20 @@ button { font: inherit; color: inherit; }
 .scen li.suivant .res { color: var(--orange-2); }
 #aide dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; }
 #aide dt { font-weight: 600; } #aide dd { margin: 0; color: var(--doux); }
+.tiroir-corps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tiroir-corps .btn { min-height: 44px; }
+.tiroir-corps .seg, .tiroir-corps .ce-trad { grid-column: 1 / -1; }
+.tiroir-corps .seg label { flex: 1; } .tiroir-corps .seg span { display: grid; place-items: center; min-height: 44px; padding: 6px; font-size: 13px; }
+.tiroir-corps .seg .seg-t { flex: none; padding: 0 8px 0 10px; }
+.tiroir-corps .ce-trad { min-height: 44px; gap: 10px; font-size: 14px; color: var(--texte); cursor: pointer; }
+.tiroir-corps .ce-trad input { width: 24px; height: 24px; margin: 0; accent-color: var(--orange); }
 .qr-corps { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
 .qr-corps img { background: #fff; border-radius: 8px; padding: 8px; width: 200px; height: 200px; }
 .qr-adr { font: 500 12px var(--f-mono); color: var(--orange-2); overflow-wrap: anywhere; }
+.qr-corps p { margin: 6px 0; }
+/* le texte passe à côté du code dès qu'il y a la place (téléphone en paysage) : l'état de l'appareil reste visible */
+.qr-corps > div { flex: 1 1 220px; min-width: 0; }
+.qr-etat[data-t="hl_pret"] { color: var(--vert); }
 #point .obs { font-size: 15px; }
 #point .btn.ok { border-color: #2d6b45; } #point .btn.ko { border-color: #7a2a22; }
 .res-tete { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; font: 600 18px var(--f-display); }
@@ -140,12 +181,18 @@ button { font: inherit; color: inherit; }
 
 /* ---------------------------------------------------------------- console ERIS */
 #console-zone { position: relative; background: #0a0b0d; border-top: 1px solid var(--ligne); }
-.btn-console { position: absolute; z-index: 5; left: 10px; bottom: calc(100% + 10px); }
-body.console-pliee .ce-ecran { display: none; }
-body.console-pliee #console { height: 0; padding: 0; overflow: hidden; }
+.btn-console { position: absolute; z-index: 5; left: max(10px, env(safe-area-inset-left)); bottom: calc(100% + 10px); }
+/* Console repliée : il reste une rangée basse avec l'arrêt d'urgence, la marche/arrêt, le message et l'état de
+   l'écran (manuel p. 44 : utiliser le dispositif d'arrêt d'urgence le plus proche). */
+body.console-pliee .ce-ecran, body.console-pliee .ce-manette, body.console-pliee .ce-cles { display: none; }
+body.console-pliee #console { height: auto; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: 'cote centre'; align-items: center; }
+body.console-pliee .ce-cote { grid-area: cote; grid-template-rows: none; grid-auto-flow: column; width: auto; align-items: center; justify-self: auto; gap: 10px; }
+body.console-pliee .ce-centre { grid-area: centre; padding-left: 0; }
+body.console-pliee .ce-estop { width: 64px; height: 64px; }
 .ce {
   height: var(--console-h); display: grid; grid-template-columns: auto minmax(150px, 1fr) minmax(160px, 1.2fr) minmax(150px, 1fr); gap: 10px; align-items: stretch;
   padding: 8px 12px; padding-bottom: max(8px, env(safe-area-inset-bottom));
+  padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right));
   background: linear-gradient(#22262b, #15181b); user-select: none; -webkit-user-select: none;
 }
 .ce-cote { display: grid; grid-template-rows: 1fr auto; gap: 8px; justify-items: center; align-content: space-between; width: 92px; }
@@ -157,12 +204,13 @@ body.console-pliee #console { height: 0; padding: 0; overflow: hidden; }
 .ce-estop[aria-pressed="true"] { transform: translateY(3px); box-shadow: 0 1px 0 #6d0a05, inset 0 3px 8px #0008; background: radial-gradient(circle at 40% 35%, #d23a2c, #860f08 70%); }
 .ce-power { display: flex; align-items: center; gap: 6px; background: #23282e; border: 1px solid var(--ligne); border-radius: 8px; padding: 4px 8px; cursor: pointer; font-size: 11px; }
 .ce-power i { width: 12px; height: 12px; border-radius: 50%; background: #3a3f45; box-shadow: inset 0 0 0 2px #111; }
+.ce-power span { white-space: nowrap; }
 .ce-power[aria-pressed="true"] i { background: #4ae07e; box-shadow: 0 0 8px #4ae07e; }
 .ce-manette { display: grid; grid-template-rows: auto 1fr; gap: 6px; min-width: 0; }
 .ce-tete { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .ce-b {
   min-height: 26px; padding: 2px 4px; border-radius: 6px; border: 1px solid #3a4049; background: #2a2f36; font: 600 10.5px/1.05 var(--f-body); color: #d8dde3; cursor: pointer;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden; white-space: normal; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto;
 }
 .ce-b:disabled { opacity: 0.35; cursor: default; }
 .ce-b.on { background: #6b3a0f; border-color: var(--orange); color: #ffd9b3; }
@@ -177,57 +225,143 @@ body.console-pliee #console { height: 0; padding: 0; overflow: hidden; }
 .ce-ax { position: absolute; font: 600 9.5px/1 var(--f-body); color: #ffb46b; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; }
 .ce-u { top: 3px; left: 50%; transform: translateX(-50%); }
 .ce-d { bottom: 3px; left: 50%; transform: translateX(-50%); }
-.ce-l { left: 2px; top: 50%; transform: translateY(-50%); max-width: 38%; overflow: hidden; text-overflow: ellipsis; }
-.ce-r { right: 2px; top: 50%; transform: translateY(-50%); max-width: 38%; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.ce-l, .ce-r { top: 50%; transform: translateY(-50%); max-width: 40%; white-space: normal; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; font-size: 10px; line-height: 1.05; }
+.ce-l { left: 2px; } .ce-r { right: 2px; text-align: right; }
 .ce-ecran {
-  position: absolute; z-index: 4; right: 10px; bottom: calc(100% + 10px); width: clamp(300px, 31vw, 560px); padding: 6px; border-radius: 12px;
+  position: absolute; z-index: 4; right: max(10px, env(safe-area-inset-right)); bottom: calc(100% + 10px); width: min(clamp(300px, 31vw, 560px), var(--l-ecran-max, 560px));
+  padding: 6px; border-radius: 12px;
   background: #1d2025; border: 1px solid #3a4049; box-shadow: 0 10px 30px #000a;
 }
-.ce-ecran.grand { width: min(900px, calc(100vw - 20px)); }
+.ce-ecran.grand { z-index: 5; width: min(900px, calc(100vw - 20px), var(--l-ecran-max, 900px)); } /* par-dessus le bouton de la console */
 .ce-ecran-barre { display: flex; align-items: center; gap: 8px; padding: 0 2px 5px; font: 600 12px var(--f-display); letter-spacing: 0.1em; color: #8d96a1; }
 .ce-ecran-barre b { margin-right: auto; }
 .ce-taille { background: #2a2f36; border: 1px solid #3a4049; border-radius: 6px; cursor: pointer; padding: 0 7px; line-height: 20px; }
 .ce-centre { display: grid; align-content: center; gap: 6px; min-width: 0; text-align: center; }
-.ce-cles { font-size: 10.5px; color: #6f7883; }
+.ce-cles { font-size: 10.5px; color: var(--doux); }
 .ce-ecran-in { container-type: inline-size; width: 100%; aspect-ratio: 16 / 10; }
 .ce-ecran-in .er { width: 100%; height: 100%; border: 3px solid #050505; border-radius: 6px; }
 .ce-ecran-in [data-er-id] { cursor: pointer; }
 .ce-ecran-in [data-er-id]:hover { color: #ffb347; }
 .ce-msg { font-size: 13.5px; line-height: 1.3; color: var(--doux); min-height: 2.6em; }
 .ce-msg.ok { color: #9ee3b6; } .ce-msg.warn { color: var(--jaune); } .ce-msg.danger { color: #ff8d7a; }
+/* ligne d'état lisible de l'écran ERIS : mode, couche, alarmes actives (console.js) */
+.ce-etat { font: 600 13px/1.3 var(--f-mono); color: var(--texte); letter-spacing: 0.02em; }
+.ce-etat .al { color: #ff8d7a; }
+/* libellés français de la liste de l'écran : sur deux lignes au lieu de déborder sur les manettes dessinées (une
+   coupure est permise après « / » : console.js) */
+/* (liste un peu plus serrée : mesuré, aucun libellé ne touche plus les libellés des axes ni les manettes dessinées,
+   dans SYSTEM et les couches DRILL) */
+.ce-ecran-in.fr .er-list { bottom: 2%; gap: 0.2cqw; font-size: 1.3cqw; }
+.ce-ecran-in.fr .er-left { justify-items: start; } .ce-ecran-in.fr .er-right { justify-items: end; } /* chaque ligne à la largeur de son texte */
+.ce-ecran-in.fr .er-list li { white-space: normal; max-width: 13.5cqw; line-height: 1.08; }
 .ce-trad { font: 400 11px var(--f-body); letter-spacing: 0; color: var(--doux); display: flex; gap: 4px; align-items: center; }
 
 /* ---------------------------------------------------------------- petits écrans */
+/* Barre du haut sur une ligne : le sous-titre s'efface pour laisser la place au libellé de la pénétration. */
+@media (max-width: 1180px) { #barre .t-long { display: none; } }
+/* Tablette et téléphone : console de hauteur automatique (arrêt d'urgence et marche/arrêt à gauche du message et de
+   l'état, puis les deux manettes), réglages dans le tiroir ☰ (mise-en-page.js), fenêtres hors de la vue 3D. */
 @media (max-width: 900px) {
   :root { --console-h: auto; }
-  .ce { grid-template-columns: 1fr 1fr; grid-template-areas: 'centre centre' 'g d' 'cote cote'; height: auto; }
-  .ce-centre { grid-area: centre; } .ce-cles { display: none; }
-  .ce-ecran { width: min(330px, calc(100vw - 20px)); }
+  .ce { grid-template-columns: 1fr 1fr; grid-template-areas: 'centre centre' 'g d'; height: auto; }
+  .ce-centre { grid-area: centre; padding-left: 84px; } .ce-cles { display: none; }
+  .ce-ecran { width: min(330px, calc(100vw - 20px), var(--l-ecran-max, 330px)); }
+  .ce-ecran.grand { width: min(calc(100vw - 20px), var(--l-ecran-max, 900px)); }
   .ce-manette[data-side="L"] { grid-area: g; } .ce-manette[data-side="R"] { grid-area: d; }
   .ce-pad { height: 120px; }
-  .ce-cote { grid-area: cote; grid-template-rows: none; grid-auto-flow: column; width: auto; align-items: center; justify-content: center; gap: 16px; }
+  .ce-cote { grid-area: centre; justify-self: start; align-self: center; grid-template-rows: none; grid-auto-flow: row; width: 74px; gap: 8px; position: relative; z-index: 1; }
   .ce-estop { width: 64px; height: 64px; }
-  #barre .t-long { display: none; }
-  #etat { top: auto; bottom: 10px; right: 10px; }
+  .ce-power { max-width: 100%; line-height: 1.15; text-align: left; } .ce-power span { white-space: normal; }
+  /* hauteur fixe de quatre lignes : un message plus long défile dans sa zone (au doigt, ou d'un toucher : partie
+     suivante), un fondu en bas signale la suite (classe deborde : mise-en-page.js) ; la vue 3D ne change pas de hauteur */
+  .ce-msg { font-size: 12px; line-height: 1.25; height: 5em; overflow-y: auto; overscroll-behavior: contain; }
+  .ce-msg.deborde { cursor: pointer; -webkit-mask-image: linear-gradient(#000 62%, #0000); mask-image: linear-gradient(#000 62%, #0000); }
+  /* deux lignes fixes : le nom d'une alarme se lit en entier (ou presque) sans faire bouger la console */
+  .ce-etat { font-size: 12px; height: 2.6em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  #barre { flex-wrap: nowrap; }
+  /* seul le nom se raccourcit (…) : la version et la pastille « Hors ligne » restent entières */
+  #barre .titre { min-width: 0; display: flex; align-items: baseline; gap: 5px; }
+  #barre .titre b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #barre .titre .version { flex: none; }
+  .btn-tiroir { display: block; min-width: 44px; }
   #mission { max-height: 45%; }
-  .ce-trad { display: none; }
+  /* fenêtres au-dessus de la barre et de la vue 3D, jamais sur la console (arrêt d'urgence en haut à gauche) ;
+     --h-vue : hauteur de la vue, mesurée par mise-en-page.js */
+  .fenetre { position: fixed; z-index: 30; top: max(8px, env(safe-area-inset-top)); transform: translateX(-50%); max-height: calc(var(--h-vue, 60dvh) - 16px); }
+  #point .btns { position: sticky; bottom: 0; padding-top: 6px; background: #14181d; }
+  /* panneau de mission : la zone d'action d'abord ; la description s'efface une fois la première étape faite */
+  .m-corps { display: flex; flex-direction: column; }
+  #m-extra { order: -1; }
+  #m-stop { align-self: flex-start; }
+  #mission.avance #m-desc { display: none; }
 }
 @media (max-width: 900px) and (orientation: landscape) {
   .ce { grid-template-columns: auto 1fr 1.6fr 1fr; grid-template-areas: none; height: 44vh; }
   .ce-centre, .ce-manette[data-side="L"], .ce-manette[data-side="R"], .ce-cote { grid-area: auto; }
-  .ce-ecran { width: min(300px, 40vw); }
-  .ce-cote { grid-auto-flow: row; width: 70px; }
+  .ce-centre { padding-left: 0; }
+  .ce-cote { grid-auto-flow: row; width: 70px; justify-self: auto; align-self: auto; }
+  .ce-ecran { width: min(300px, 40vw, var(--l-ecran-max, 300px)); }
+  /* écran agrandi : au-dessus de la vue et des manettes, sans couvrir la colonne de l'arrêt d'urgence */
+  .ce-ecran.grand { position: fixed; z-index: 7; top: 50%; bottom: auto; right: auto; left: calc(50% + 45px); transform: translate(-50%, -50%); width: min(calc(100vw - 110px), calc((100dvh - 70px) * 1.6)); }
   .ce-pad { height: 100%; }
+  .fenetre, .fenetre.large { left: calc(50% + 40px); width: min(640px, calc(100vw - 100px)); max-height: calc(100dvh - 16px); }
+  /* question de la cause d'alarme : la vue 3D est trop basse, le panneau descend sur la console, à droite de la
+     colonne de l'arrêt d'urgence, le temps de répondre (classe action : mise-en-page.js) */
+  #mission.action { position: fixed; z-index: 7; left: calc(max(10px, env(safe-area-inset-left)) + 80px); max-height: calc(100dvh - var(--h-barre, 50px) - 16px); }
+  /* messages entre le panneau de mission (à gauche) et l'écran ERIS (à droite) */
+  #toasts { left: calc(max(10px, env(safe-area-inset-left)) + min(370px, calc(100vw - 20px)) + 10px); right: calc(max(10px, env(safe-area-inset-right)) + min(300px, 40vw, var(--l-ecran-max, 300px)) + 10px); width: auto; transform: none; }
+  /* question de la cause d'alarme (panneau descendu sur la console) : messages à sa droite, pas sur ses réponses */
+  #mission.action:not([hidden]) ~ #toasts { left: calc(max(10px, env(safe-area-inset-left)) + 80px + min(370px, calc(100vw - 20px)) + 10px); }
+  body.console-pliee .ce-msg { display: none; }
 }
-/* Téléphone en portrait : barre sur une ligne (défilement horizontal), panneaux plus petits pour garder la vue 3D. */
+@media (max-width: 900px) and (orientation: portrait) {
+  /* messages sous le panneau de mission, jamais dessus (--toasts-top : mise-en-page.js) */
+  #toasts { top: var(--toasts-top, 50%); bottom: auto; transform: translateX(-50%); }
+  body.console-pliee .ce-cote { grid-auto-flow: row; }
+  /* question de la cause d'alarme : le panneau s'allonge le temps de répondre, pour montrer les trois réponses
+     (cibles de 44 px) sans défiler (classe action : mise-en-page.js) */
+  #mission.action { max-height: 46%; }
+}
+/* Téléphone en portrait : barre plus serrée, panneaux plus petits pour garder la vue 3D. */
 @media (max-width: 600px) {
-  #barre { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 4px; padding: 6px 8px; }
-  #barre::-webkit-scrollbar { display: none; }
-  #barre > * { flex: none; }
-  #barre .titre { font-size: 16px; margin-right: 4px; }
+  #barre { gap: 4px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  #barre .titre { font-size: 16px; }
+  /* nom réduit à « DU311 » : il tient avec la version, sans « … » */
+  #barre .t-marque { display: none; }
+  /* sans réseau, la pastille « Hors ligne » prend la place du titre (il ne reste pas assez de place pour les deux) */
+  #barre:has(#hors-ligne:not([hidden])) .titre { display: none; }
   #barre .btn { padding: 6px 8px; font-size: 13px; }
-  #mission, #btn-libre { top: 48px; }
-  #mission { max-height: 34%; font-size: 13px; }
-  .ce-ecran { width: 62vw; }
-  .ce-ecran.grand { width: calc(100vw - 20px); }
+  #mission { max-height: 40%; font-size: 13px; }
+  /* l'écran ERIS laisse la place, à sa gauche, au bouton de la console */
+  .ce-ecran { width: min(62vw, calc(100vw - 170px), var(--l-ecran-max, 62vw)); }
 }
+/* ---------------------------------------------------------------- écran tactile : cibles d'au moins 44 px */
+@media (pointer: coarse) {
+  .btn, .btn-console { min-height: 44px; }
+  .btn.petit, .fermer { min-height: 44px; min-width: 44px; }
+  #barre .lien { min-width: 44px; min-height: 44px; display: grid; place-items: center; }
+  .m-plier { min-height: 44px; }
+  .seg span { display: grid; place-items: center; min-height: 44px; padding: 0 10px; }
+  .insp-l { min-height: 44px; }
+  .insp-m { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+  .ce-taille { min-width: 44px; min-height: 44px; }
+  .ce-trad { min-height: 44px; }
+  .ce-trad input { width: 24px; height: 24px; }
+  .ce-power { min-height: 44px; }
+  /* fond presque opaque au lieu du flou : le flou d'arrière-plan coûte cher au processeur graphique des tablettes
+     (un fond tout à fait opaque laissait, avec Chromium, un rectangle sombre hors du panneau quand il défile) */
+  #mission { backdrop-filter: none; background: rgba(18, 21, 26, 0.97); }
+}
+/* boutons des manettes : 44 px là où la console a la place (téléphone et tablette en portrait, console de hauteur
+   automatique ; grande tablette) ; en paysage sur téléphone (console de 44vh), ils gardent leur hauteur pour que la
+   pastille de la manette garde au moins 80 px */
+@media (pointer: coarse) and (max-width: 900px) and (min-height: 600px), (pointer: coarse) and (min-height: 800px) { .ce-b { min-height: 44px; } }
+/* tablette tactile en paysage (plus de 900 px, moins de 800 px de haut) : console un peu plus haute et boutons de
+   32 px, pour que les pastilles des manettes gardent au moins 100 px sans que rien ne sorte de l'écran */
+@media (pointer: coarse) and (min-width: 901px) and (max-height: 799px) {
+  :root { --console-h: clamp(190px, 30vh, 250px); }
+  .ce-b { min-height: 32px; }
+}
+@media (pointer: coarse) and (min-width: 901px) and (min-height: 800px) { :root { --console-h: clamp(190px, 30vh, 260px); } }
+/* manettes de 104 px sur téléphone (la vue 3D garde sa place), plus grandes sur tablette */
+@media (pointer: coarse) and (max-width: 900px) and (orientation: portrait) { .ce-pad { height: clamp(104px, calc(22vh - 80px), 150px); } }

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- Icône « maskable » du simulateur DU : fond plein, motif réduit dans la zone sûre (cercle de rayon 0,4). Rendue en PNG 512 px avec Chromium : public/simulateur-du/icone-masquable-512.png. -->
+<defs><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#262d37"/><stop offset="1" stop-color="#0e1013"/></linearGradient></defs><rect width="512" height="512" fill="url(#f)"/><g transform="translate(256 262) scale(0.74) translate(-256 -272)"><g id="motif">
+  <!-- profil de la galerie (voûte) -->
+  <path d="M60 404 V236 C60 128 148 84 256 84 C364 84 452 128 452 236 V404" fill="none" stroke="#3a434f" stroke-width="12" stroke-linecap="round"/>
+  <!-- sol de la galerie et trou foré sous le mât -->
+  <rect x="44" y="398" width="424" height="14" rx="7" fill="#4a5462"/>
+  <rect x="146" y="404" width="28" height="58" rx="4" fill="#07090b"/>
+  <!-- tige de forage : du mât jusqu'au fond du trou -->
+  <rect x="154" y="300" width="12" height="154" rx="3" fill="#aab4bf"/>
+  <!-- mât (avance) dressé devant le porteur, pied posé au sol -->
+  <rect x="132" y="108" width="56" height="214" rx="8" fill="#e8761c"/>
+  <rect x="170" y="108" width="18" height="214" rx="6" fill="#b9560f"/>
+  <rect x="124" y="380" width="72" height="18" rx="4" fill="#e8761c"/>
+  <rect x="140" y="320" width="40" height="64" fill="#e8761c"/>
+  <!-- tête de rotation sur le mât -->
+  <rect x="120" y="168" width="80" height="42" rx="8" fill="#ffb46b"/>
+  <!-- bras qui porte le mât -->
+  <path d="M190 300 L262 270" stroke="#c9d0d8" stroke-width="22" stroke-linecap="round"/>
+  <!-- porteur articulé : châssis avant bas, châssis arrière (moteur), toit de protection -->
+  <path d="M214 314 H338 V360 H214 Z" fill="#e8ebef"/>
+  <path d="M330 290 H394 C410 290 420 300 420 316 V360 H330 Z" fill="#e8ebef"/>
+  <rect x="232" y="240" width="96" height="12" rx="4" fill="#e8ebef"/>
+  <rect x="242" y="250" width="9" height="66" fill="#c9d0d8"/>
+  <rect x="309" y="250" width="9" height="66" fill="#c9d0d8"/>
+  <!-- roues -->
+  <circle cx="256" cy="368" r="32" fill="#14181d" stroke="#c9d0d8" stroke-width="9"/>
+  <circle cx="374" cy="368" r="32" fill="#14181d" stroke="#c9d0d8" stroke-width="9"/>
+  <circle cx="256" cy="368" r="9" fill="#e8761c"/>
+  <circle cx="374" cy="368" r="9" fill="#e8761c"/>
+</g>
+</g></svg>

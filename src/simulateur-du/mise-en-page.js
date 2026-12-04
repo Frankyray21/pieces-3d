@@ -1,0 +1,139 @@
+// Mise en page du simulateur selon l'écran de l'appareil. Rien ici ne touche à la simulation.
+// - Écran ERIS : sa largeur est bornée pour qu'il tienne entre la barre du haut et la console (rapport 16/10),
+//   à sa taille normale comme agrandi (variables CSS --h-barre, --h-vue et --l-ecran-max).
+// - Tablette et téléphone (≤ 900 px) : le bandeau d'état passe dans la console (il ne flotte plus sous l'écran
+//   ERIS) ; le choix de la pénétration, Son, Aide, Code QR, la langue et la case « libellés en français » passent
+//   dans le tiroir des réglages (☰). Les éléments sont déplacés, jamais copiés : chacun garde ses écouteurs.
+// - Panneau de mission : étape en cours gardée visible, zone d'action (cause d'alarme, liste d'inspection,
+//   alerte) dépliée et montrée, étape en cours rappelée sous le titre quand le panneau est replié.
+// - Portrait : messages (toasts) sous le panneau de mission ; message de la console tronqué signalé par un fondu.
+import { t, en } from './i18n.js';
+
+const $ = (s) => document.querySelector(s);
+const PETIT = matchMedia('(max-width: 900px)');
+
+export function creerMiseEnPage() {
+  const racine = document.documentElement;
+  const vue = $('#vue'), barre = $('#barre'), boite = $('#ce-ecran-boite');
+
+  // ---------------------------------------------------------------- place de l'écran ERIS
+  let cadre = 45; // hauteur de la boîte moins celle de l'écran (barre « ERIS », marges, bordure)
+  function mesurer() {
+    const hBarre = barre.offsetHeight;
+    racine.style.setProperty('--h-barre', `${hBarre}px`);
+    racine.style.setProperty('--h-vue', `${vue.clientHeight}px`); // fenêtres en portrait : jamais sur la console
+    const ecran = boite?.querySelector('.ce-ecran-in');
+    if (boite?.offsetHeight && ecran?.offsetHeight) cadre = boite.offsetHeight - ecran.offsetHeight;
+    // 6 px sous la barre, 10 px au-dessus de la console ; largeur = hauteur de l'écran × 1,6 + marges et bordure
+    const place = vue.clientHeight - hBarre - 16 - cadre;
+    racine.style.setProperty('--l-ecran-max', `${Math.max(140, Math.floor(place * 1.6 + 14))}px`);
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => mesurer());
+    ro.observe(vue); ro.observe(barre);
+  }
+  window.addEventListener('resize', mesurer);
+
+  // ---------------------------------------------------------------- messages (toasts) en portrait
+  // sous le panneau de mission (ou sous la barre quand il est caché), jamais sur ses étapes ni sur ses réponses ;
+  // suit le panneau quand il change de taille (replié, question d'alarme, étape suivante) : --toasts-top (sim.css)
+  const panneau = $('#mission');
+  function placerToasts() {
+    const v = vue.getBoundingClientRect(), m = panneau?.getBoundingClientRect();
+    const bas = m && m.height ? m.bottom : barre.getBoundingClientRect().bottom;
+    racine.style.setProperty('--toasts-top', `${Math.round(Math.min(bas - v.top + 8, v.height - 60))}px`);
+  }
+  if (typeof ResizeObserver !== 'undefined' && panneau) {
+    const ro = new ResizeObserver(() => placerToasts());
+    ro.observe(panneau); ro.observe(vue); ro.observe(barre);
+  }
+
+  // ---------------------------------------------------------------- message de la console (hauteur fixe)
+  // message plus long que sa zone : fondu en bas tant qu'il reste une suite ; un toucher montre la partie suivante,
+  // puis revient au début (le défilement au doigt marche aussi : la barre de défilement n'apparaît pas au toucher)
+  const msg = $('#ce-msg');
+  if (msg) {
+    const suite = () => msg.scrollHeight - msg.clientHeight - msg.scrollTop > 2;
+    const majMsg = () => msg.classList.toggle('deborde', suite());
+    new MutationObserver(() => { msg.scrollTop = 0; majMsg(); }).observe(msg, { childList: true, characterData: true, subtree: true });
+    msg.addEventListener('scroll', majMsg, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(majMsg).observe(msg);
+    msg.addEventListener('click', () => {
+      if (msg.scrollHeight <= msg.clientHeight + 2) return;
+      const ligne = parseFloat(getComputedStyle(msg).lineHeight) || 15;
+      msg.scrollTop = suite() ? msg.scrollTop + msg.clientHeight - ligne : 0;
+    });
+  }
+
+  // ---------------------------------------------------------------- bandeau d'état et tiroir des réglages
+  const etat = $('#etat'), centre = $('.ce-centre'), toasts = $('#toasts');
+  const tiroir = $('#tiroir'), corps = $('#tiroir-corps'), btnTiroir = $('#btn-tiroir');
+  // éléments déplacés dans le tiroir, avec leur place d'origine (le nœud qui les suit ne bouge jamais)
+  const reglages = ['#seg-vitesse', '#btn-son', '#btn-langue', '#btn-aide', '#btn-qr', '.ce-trad'].map((s) => $(s)).filter(Boolean)
+    .map((e) => ({ e, parent: e.parentNode, suivant: e.nextSibling }));
+  function placer() {
+    const petit = PETIT.matches;
+    if (petit) centre.appendChild(etat); else vue.insertBefore(etat, toasts);
+    if (petit) for (const r of reglages) corps.appendChild(r.e);
+    else for (const r of [...reglages].reverse()) r.parent.insertBefore(r.e, r.suivant);
+    if (!petit) tiroir.hidden = true;
+    mesurer();
+  }
+  btnTiroir.addEventListener('click', () => {
+    const ouvrir = tiroir.hidden;
+    document.querySelectorAll('.fenetre').forEach((f) => { f.hidden = true; });
+    tiroir.hidden = !ouvrir;
+  });
+  // état du bouton ☰ : le tiroir se ferme aussi par ✕, Échap ou l'ouverture d'une autre fenêtre
+  new MutationObserver(() => btnTiroir.setAttribute('aria-expanded', String(!tiroir.hidden)))
+    .observe(tiroir, { attributes: true, attributeFilter: ['hidden'] });
+  PETIT.addEventListener('change', placer);
+  placer();
+
+  // ---------------------------------------------------------------- panneau de mission
+  let partieVue = null, etapeVue = -1, extraVu = '';
+  /** Fait défiler le panneau (lui seul, pas la page) pour montrer el sous l'en-tête collant, s'il n'y est pas déjà. */
+  function montrer(m, el, marge = 8) {
+    const mr = m.getBoundingClientRect(), r = el.getBoundingClientRect();
+    if (!mr.height || !r.height) return; // panneau caché : rien à mesurer
+    const haut = mr.top + ($('#mission .m-tete')?.offsetHeight || 0) + marge;
+    if (r.top >= haut && r.bottom <= mr.bottom - 4) return; // déjà visible
+    m.scrollTop = Math.max(0, m.scrollTop + r.top - haut);
+  }
+  /** À appeler après chaque mise à jour du panneau (main.js, majMission). */
+  function mission(partie, def) {
+    const m = $('#mission');
+    if (!m || !partie || !def) return;
+    // nouvelle partie (premier scénario, Recommencer, Suivant, choix au menu) : panneau en haut, titre, chrono et
+    // description visibles ; l'étape en cours (la première) y est déjà
+    if (partie !== partieVue) { partieVue = partie; etapeVue = partie.etape; extraVu = ''; m.scrollTop = 0; }
+    m.classList.toggle('avance', partie.etape > 0);
+    const n = def.etapes.length, e = def.etapes[partie.etape];
+    $('#m-cours').textContent = e ? `${t('etape_n', partie.etape + 1, n)}${en() ? ':' : ' :'} ${t(e.t)}` : '';
+    // zone d'action nouvelle (cause d'alarme, liste d'inspection, alerte) : panneau déplié, zone montrée
+    const extra = $('#m-extra').firstElementChild;
+    const cle = extra && /\b(diag|insp-liste|alerte)\b/.test(extra.className) ? extra.className : '';
+    // question de la cause d'alarme : en paysage sur téléphone, le panneau descend alors sur la console (sim.css)
+    m.classList.toggle('action', /\bdiag\b/.test(cle));
+    if (cle && cle !== extraVu) {
+      m.classList.remove('plie');
+      $('#m-plier')?.setAttribute('aria-expanded', 'true');
+      montrer(m, extra);
+    } else if (partie.etape !== etapeVue && !cle) {
+      // étape suivante : le panneau ne défile que si elle sort de sa zone visible
+      const li = $('#m-etapes li.cours');
+      if (li) montrer(m, li, 30);
+    }
+    extraVu = cle; etapeVue = partie.etape;
+  }
+
+  // ---------------------------------------------------------------- textes (changement de langue)
+  function majTextes() {
+    btnTiroir.setAttribute('aria-label', t('reglages'));
+    btnTiroir.title = t('reglages');
+    tiroir.querySelector('.fermer')?.setAttribute('aria-label', t('fermer'));
+    mesurer();
+  }
+
+  return { mesurer, mission, majTextes };
+}
