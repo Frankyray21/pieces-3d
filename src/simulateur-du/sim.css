@@ -210,7 +210,8 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 .ce-tete { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .ce-b {
   min-height: 26px; padding: 2px 4px; border-radius: 6px; border: 1px solid #3a4049; background: #2a2f36; font: 600 10.5px/1.05 var(--f-body); color: #d8dde3; cursor: pointer;
-  overflow: hidden; white-space: normal; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto;
+  /* libellé entier : coupure entre les mots (ou après « / ») ; police réduite par console.js si un mot ne tient pas */
+  white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual;
   /* commandes tenues (touche Mode, Tram Enable) : un second doigt sur la manette ne doit pas annuler l'appui */
   touch-action: none; -webkit-touch-callout: none;
 }
@@ -228,8 +229,10 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 .ce-ax { position: absolute; font: 600 9.5px/1 var(--f-body); color: #ffb46b; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; }
 .ce-u { top: 3px; left: 50%; transform: translateX(-50%); }
 .ce-d { bottom: 3px; left: 50%; transform: translateX(-50%); }
-.ce-l, .ce-r { top: 50%; transform: translateY(-50%); max-width: 40%; white-space: normal; overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; font-size: 10px; line-height: 1.05; }
-.ce-l { left: 2px; } .ce-r { right: 2px; text-align: right; }
+/* libellés des côtés : de part et d'autre du pouce, ils peuvent déborder du cercle vers l'extérieur ; coupure entre les
+   mots seulement, jamais tronqués (console.js : ajusterLibelles réduit la police si un mot ne tient pas) */
+.ce-l, .ce-r { top: 50%; transform: translateY(-50%); width: max-content; max-width: 30%; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; font-size: 10px; line-height: 1.05; }
+.ce-l { right: calc(70% + 2px); text-align: right; } .ce-r { left: calc(70% + 2px); text-align: left; }
 .ce-ecran {
   position: absolute; z-index: 4; right: max(10px, env(safe-area-inset-right)); bottom: calc(100% + 10px); width: min(clamp(300px, 31vw, 560px), var(--l-ecran-max, 560px));
   padding: 6px; border-radius: 12px;

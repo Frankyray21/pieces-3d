@@ -245,6 +245,39 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   // libellé d'un bouton ou d'un axe ; une coupure est permise après « / » (Arm/Clamp, Slip/Centralizer) pour passer
   // sur deux lignes sans couper un mot
   const libelle = (id) => (ecranFr && !en() ? court(id) : T[id][0]).replace(/\//g, '/\u200b');
+  // Libellés toujours lisibles en entier (François, 2026-12-04) : jamais tronqués ni coupés au milieu d'un mot. Les
+  // boutons passent sur plusieurs lignes entre les mots ; les côtés des manettes s'étendent du pouce vers l'extérieur,
+  // hors du cercle s'il le faut, jusqu'au bord de la colonne de la manette. Si un mot ne tient toujours pas, la police
+  // est réduite (jusqu'à 7 px).
+  const POLICE_MIN = 7;
+  const reduire = (n, deborde) => {
+    n.style.fontSize = '';
+    if (!n.textContent) return;
+    let f = parseFloat(getComputedStyle(n).fontSize);
+    while (deborde(n) && f > POLICE_MIN) { f -= 0.5; n.style.fontSize = `${f}px`; }
+  };
+  function ajusterLibelles() {
+    if (!el.isConnected || !el.offsetParent) return;
+    for (const b of el.querySelectorAll('.ce-b')) reduire(b, (n) => n.scrollWidth > n.clientWidth + 1 || n.scrollHeight > n.clientHeight + 1);
+    for (const pad of el.querySelectorAll('.ce-pad')) {
+      const P = pad.getBoundingClientRect(), C = pad.parentElement.getBoundingClientRect();
+      if (!P.width) continue;
+      const cote = 0.3 * P.width - 4;
+      const g = pad.querySelector('.ce-l'), d = pad.querySelector('.ce-r');
+      g.style.maxWidth = `${Math.max(cote, cote + P.left - C.left - 2)}px`;
+      d.style.maxWidth = `${Math.max(cote, cote + C.right - P.right - 2)}px`;
+      for (const sp of [g, d]) reduire(sp, (n) => n.scrollWidth > n.clientWidth + 1 || n.offsetHeight > P.height * 0.42);
+      for (const sp of pad.querySelectorAll('.ce-u, .ce-d')) {
+        sp.style.maxWidth = `${C.width - 4}px`;
+        reduire(sp, (n) => n.scrollWidth > n.clientWidth + 1);
+      }
+    }
+  }
+  let ajustDemande = false;
+  const demanderAjustement = () => { if (!ajustDemande) { ajustDemande = true; requestAnimationFrame(() => { ajustDemande = false; ajusterLibelles(); }); } };
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(demanderAjustement).observe(el);
+  const textes = () => [...el.querySelectorAll('.ce-b, .ce-ax')].map((n) => n.textContent).join('|');
+  let textesAvant = '';
   function maj(force = false) {
     // en anglais, l'écran garde les libellés de la machine, comme les boutons et les manettes
     const fr = ecranFr && !en();
@@ -323,6 +356,9 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       if (pad.title !== nom) { pad.title = nom; pad.setAttribute('aria-label', nom); }
       pad.classList.toggle('mode', side === 'L' && !!s.modeKey);
     }
+    // libellés changés : les réajuster (police) à l'image suivante
+    const tx = textes();
+    if (tx !== textesAvant) { textesAvant = tx; demanderAjustement(); }
   }
   setInterval(() => maj(), 1000);
 
