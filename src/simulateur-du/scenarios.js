@@ -324,6 +324,14 @@ export const SCENARIOS = [
 
 export const IDS = SCENARIOS.map((x) => x.id);
 
+// Faute commune à tous les scénarios : l'opérateur qui se déplace (bouton « Se déplacer ») entre dans la zone de
+// danger de la foreuse pendant qu'elle fonctionne (manuel p. 39 et 159). Critique, comme « Machine commandée avec une
+// personne dans la zone » du simulateur RodBot.
+const COMMUNES = [
+  { id: 'operateur-zone', pts: 30, critique: true, evt: 'operateur-zone',
+    t: e('Opérateur dans la zone de danger de la foreuse en marche (p. 39)', 'Operator in the danger zone of the running rig (p. 39)') },
+];
+
 // ------------------------------------------------------------------ partie en cours
 
 export function creerPartie(def, ctx) {
@@ -341,7 +349,7 @@ export function creerPartie(def, ctx) {
 
   p.evenement = (ev) => {
     if (p.fini) return;
-    for (const f of def.fautes || []) {
+    for (const f of [...(def.fautes || []), ...COMMUNES]) {
       if (f.evt && f.evt === ev.type && (!f.si || f.si(ctx, ev))) compter(f);
     }
   };

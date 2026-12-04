@@ -368,3 +368,38 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 @media (pointer: coarse) and (min-width: 901px) and (min-height: 800px) { :root { --console-h: clamp(190px, 30vh, 260px); } }
 /* manettes de 104 px sur téléphone (la vue 3D garde sa place), plus grandes sur tablette */
 @media (pointer: coarse) and (max-width: 900px) and (orientation: portrait) { .ce-pad { height: clamp(104px, calc(22vh - 80px), 150px); } }
+
+/* ---------------------------------------------------------------- se déplacer (marche.js) */
+#btn-marche[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1a0c02; }
+body.en-marche #c3d { cursor: grab; }
+/* le panneau de la mission s'arrête au-dessus des boutons de marche */
+body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
+#marche {
+  position: absolute; z-index: 5; left: 10px; bottom: 58px; display: grid; gap: 6px; justify-items: start;
+  user-select: none; -webkit-user-select: none;
+}
+.mr-etat { font: 600 12px var(--f-body); padding: 4px 9px; border-radius: 7px; background: var(--panneau); border: 1px solid #2d6b45; color: #9ee3b6; max-width: 230px; }
+.mr-etat.zone { border-color: #7a5a12; color: var(--jaune); }
+.mr-etat.danger { border-color: var(--rouge); background: #3a1513; color: #fff; }
+.mr-pad { display: grid; grid-template-columns: repeat(3, 48px); grid-auto-rows: 48px; gap: 5px; }
+.mr-pad button {
+  border-radius: 10px; border: 1px solid #46505c; background: rgba(27, 32, 39, 0.88); color: var(--texte); cursor: pointer; touch-action: none;
+  font: 600 18px/1 var(--f-body); display: grid; place-items: center; padding: 0; box-shadow: 0 3px 10px #0008;
+}
+.mr-pad button span { pointer-events: none; }
+.mr-pad button.on { background: #6b3a0f; border-color: var(--orange); color: #ffd9b3; }
+.mr-sortir { min-height: 30px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--ligne); background: var(--panneau-2); color: var(--texte); cursor: pointer; font: 600 12px var(--f-body); }
+#marche-danger { position: absolute; inset: 0; z-index: 1; pointer-events: none; box-shadow: inset 0 0 90px 24px rgba(217, 43, 34, 0.55); animation: danger-pouls 0.8s ease-in-out infinite alternate; }
+@keyframes danger-pouls { from { opacity: 0.55; } to { opacity: 1; } }
+@media (max-width: 600px) {
+  /* à gauche de l'écran ERIS (62 vw, à droite) */
+  #marche { bottom: 52px; max-width: calc(38vw - 22px); }
+  .mr-pad { grid-template-columns: repeat(3, 38px); grid-auto-rows: 40px; gap: 4px; }
+  .mr-etat, .mr-sortir { font-size: 11px; white-space: normal; text-align: left; }
+  .mr-sortir { max-width: 100%; overflow-wrap: anywhere; }
+  /* « Se déplacer » en icône seule, juste après « Scénarios » : visible sans faire défiler la barre */
+  #btn-marche .b-lib { display: none; }
+  #btn-marche { order: 1; min-width: 40px; }
+  #barre > .lien, #barre > .titre, #btn-menu { order: 0; }
+  #barre > :not(.lien):not(.titre):not(#btn-menu):not(#btn-marche) { order: 2; }
+}

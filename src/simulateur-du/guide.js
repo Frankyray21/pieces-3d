@@ -1,0 +1,732 @@
+// Bulle d'aide de l'étape en cours : « comment faire la manœuvre », montrée sur la console à l'écran.
+//
+// Pour l'étape en cours d'un scénario, la commande à utiliser est mise en surbrillance (anneau pulsant) : interrupteur
+// marche, arrêt d'urgence, touche Mode, bouton de tête d'une manette (et son nom dans la liste de l'écran ERIS),
+// manette avec un point orange là où appuyer, ou repère de la scène 3D (inspection). Une petite bulle ancrée sur la
+// commande en montre le geste (schéma animé : flèche sur la manette, « Mode + manette gauche → », appui sur un bouton),
+// en texte court adapté à la souris (la touche Mode se verrouille d'un clic) ou au doigt (la tenir). La commande en
+// surbrillance reste la vraie : on clique ou on appuie dessus pour faire le geste. « Montre-moi » fait passer un doigt
+// fantôme sur la console (rien n'est exécuté). La bulle se masque (préférence gardée sur l'appareil) ; masquée,
+// l'anneau revient seul après 12 s sans progrès (comme le repère de la commande à utiliser du simulateur RodBot), et
+// le « ? » de l'étape en cours la rouvre.
+//
+// La table GUIDES donne, pour chaque étape des scénarios (scenarios.js), la suite des buts qui la composent, déduite
+// de ce que l'étape vérifie et des procédures du manuel. Un but est une commande (bouton, manette, mode, couche) ; ses
+// prérequis (console allumée, arrêt d'urgence relâché, bon mode, bonne couche, Makeup/Breakout ou Drill Lock dans
+// l'état voulu) sont résolus d'après l'état de la console ERIS, comme l'écran les affiche.
+import { BOUTON, T, MODES } from '../ui/features/prise-en-main/eris.js';
+import { TIGE, MARTEAU } from './train.js';
+import { t, en } from './i18n.js';
+import './guide.css';
+
+const e = (fr, en_) => ({ fr, en: en_ });
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CLE = 'du-sim-bulles';
+const BLOCAGE = 12; // s sans progrès : l'anneau revient seul quand les bulles sont masquées
+// Manette à l'écran : chaque axe ne compte qu'au-delà de 35 % de la course (console.js, lire()), et seul le disque de
+// la manette reçoit l'appui (coins arrondis). Le point orange est placé pour que tout le point, plus MARGE_PX autour,
+// tombe au-delà de ce seuil sur chaque axe poussé (même en diagonale et pour un geste lent) et reste dans le disque.
+// Son rayon suit la taille de la manette (petite manette du portable ou du téléphone : point plus petit).
+const SEUIL = 0.35;
+const R_POINT = 9;
+const MARGE_PX = 3;
+// Ce que la bulle évite de couvrir (poids par pixel couvert), en plus des commandes cerclées qu'elle ne couvre jamais.
+const GENE = [['#console .ce-b', 1], ['#console .ce-pad', 1], ['#ce-estop', 1], ['#ce-power', 1], ['#btn-console', 1],
+  ['#ce-ecran-boite', 0.6], ['#ce-msg', 0.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
+
+// ------------------------------------------------------------------ buts
+
+/** Bouton d'une manette (fonction de la manette droite, couche ou Tram Enable à gauche). on : état voulu. */
+const B = (id, on, o = {}) => ({ k: 'btn', id, on, ...o });
+/** Manette(s) : ids des fonctions (ou fonction du contexte), lent : petite course, bref : petit coup. */
+const A = (ids, o = {}) => ({ k: 'axe', ids, ...o });
+/** Manette droite tenue, puis bouton (Drill Lock). */
+const TP = (ids, id, o = {}) => ({ k: 'tp', ids, id, ...o });
+const M = (m) => ({ k: 'mode', m });
+const C = (c) => ({ k: 'couche', c });
+const R = (side) => ({ k: 'relacher', side });
+const P = () => ({ k: 'power' });
+const ES = (on, o = {}) => ({ k: 'estop', on, ...o });
+const UI = (sel, texte, o = {}) => ({ k: 'ui', sel, texte, ...o });
+
+// Où se trouve chaque fonction : mode et couche de la manette gauche (eris.js, fonctions() et axes()).
+const OU = {};
+const ranger = (ids, ou) => ids.forEach((id) => { OU[id] = ou; });
+ranger(['control', 'compressor', 'hydraulic-pump', 'horn', 'drill-light'], { m: 'system', c: 'start' });
+ranger(['silence', 'reset', 'bottom-alarm', 'top-alarm', 'alarm-history', 'current-alarm'], { m: 'system', c: 'error' });
+ranger(['diagnostic', 'start', 'configuration', 'error', 'hole'], { m: 'system' });
+ranger(['tram-enable', 'laser', 'tram-reverse', 'tram-forward', 'steering-left', 'steering-right', 'cable-reel-in'], { m: 'tram' });
+ranger(['outrigger', 'feed', 'stinger'], { m: 'setup' });
+ranger(['dump-down', 'dump-up', 'swing-clockwise', 'swing-counterclockwise', 'feed-extend', 'feed-retract', 'mast-slide-left', 'mast-slide-right'], { m: 'setup', c: 'feed' });
+ranger(['upper-stinger-out', 'upper-stinger-in', 'lower-stinger-in', 'lower-stinger-out'], { m: 'setup', c: 'stinger' });
+ranger(['front-outrigger-down', 'front-outrigger-up', 'rear-outrigger-down', 'rear-outrigger-up'], { m: 'setup', c: 'outrigger' });
+ranger(['slip-centralizer', 'carousel-wrench', 'carousel-water', 'arm-clamp', 'pulldown-holdback', 'pulldown', 'accrafeed'], { m: 'drill' });
+ranger(['makeup-breakout', 'drill-air', 'spline-piston', 'collar-air', 'manual-drilling', 'water', 'drill-lock', 'reverse-drilling',
+  'feed-forward', 'feed-reverse', 'rotation-forward', 'rotation-reverse', 'makeup', 'breakout', 'rotation-increase', 'rotation-decrease'], { m: 'drill' });
+ranger(['slip-in', 'slip-out', 'centralizer-out', 'centralizer-in'], { m: 'drill', c: 'slip-centralizer' });
+ranger(['breakout-wrench-in', 'breakout-wrench-out'], { m: 'drill', c: 'carousel-wrench' });
+ranger(['carousel-rotate-out', 'carousel-rotate-in'], { m: 'drill', c: ['carousel-wrench', 'carousel-water'] });
+ranger(['arm-in', 'arm-out', 'clamp-open', 'clamp-close'], { m: 'drill', c: 'arm-clamp' });
+ranger(['pulldown-increase', 'pulldown-decrease', 'holdback-increase', 'holdback-decrease'], { m: 'drill', c: 'pulldown-holdback' });
+ranger(['water-flow-increase', 'water-flow-decrease'], { m: 'drill', c: 'carousel-water' });
+
+// Repères du train de tiges (train.js) pour les étapes de remontée.
+const haut = (c, id) => { const a = c.e.axe.find((x) => x.id === id); return a ? a.y + (id === 0 ? MARTEAU.L : TIGE.L) : -9; };
+const contact = (c) => !!c.train.E.refus?.has?.('contact');
+const carrouselTourne = (c) => Math.abs(c.v('carousel') - c.train.E.carCible) > 1e-4;
+const AVANT = ['rotation-forward', 'feed-forward'];
+
+const J = {
+  sol: e('jusqu’au sol', 'down to the ground'),
+  toit: e('jusqu’au toit', 'up to the back (roof)'),
+  dump: e('jusqu’à Dump 90° à l’écran (mât dressé), puis relâcher', 'until Dump reads 90° on the screen (mast upright), then release'),
+  swing: e('jusqu’à Swing −90° ± 1° à l’écran', 'until Swing reads −90° ± 1° on the screen'),
+  marquage: e('jusqu’au marquage orange du trou (30 cm près), puis relâcher', 'to the orange hole marking (within 30 cm), then release'),
+  roc: e('jusqu’au roc : la percussion commence', 'to the rock: percussion starts'),
+  collier: e('jusqu’au collier de roche (25 cm)', 'until the rock collar forms (25 cm)'),
+  meplats: e('jusqu’à « méplats alignés » dans le bandeau', 'until “flats aligned” shows in the status bar'),
+  contact: e('jusqu’au contact (l’avance s’arrête)', 'until contact (the feed stops)'),
+  visse: e('jusqu’au serrage du joint', 'until the joint is made up'),
+  devisse: e('jusqu’à ce que le joint soit dévissé', 'until the joint is unscrewed'),
+  stage2: e('jusqu’à STAGE 2 dans le bandeau', 'until STAGE 2 shows in the status bar'),
+  stage1: e('jusqu’à STAGE 1 dans le bandeau', 'until STAGE 1 shows in the status bar'),
+  quart: e('60 à 90° : pas plus d’un quart de tour', '60 to 90°: no more than a quarter turn'),
+  declic: e('lentement, jusqu’au déclic', 'slowly, until the click'),
+  soulager: e('à peine, juste pour soulager la plaque', 'only slightly, just to take the weight off the plate'),
+  axe: e('jusqu’à ce que la tige soit sur l’axe de forage', 'until the rod is on the drill axis'),
+  sorti: e('jusqu’en butée (bras sorti)', 'to the stop (arm out)'),
+  range: e('jusqu’à ce que le marteau soit rangé dans le centreur', 'until the hammer is stored in the centralizer'),
+};
+
+/** Désaccouplement d'une tige (manuel p. 204 à 207) : h, tige du haut (tenue par la plaque) ; b, celle du dessous. */
+function cycle(h, b) {
+  return [
+    [A('slip-in', { fait: (c) => c.e.plaqueSur === h })],
+    [A('rotation-reverse', { lent: true, bref: true, fait: (c) => !!c.e.td?.casse, jusqua: J.quart })],
+    [B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
+    [A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
+      A('slip-out', { fait: (c) => c.e.plaqueSur !== h }),
+      A('feed-reverse', { fait: (c) => haut(c, b) > c.train.geometrie.JOINT + 0.02, jusqua: J.meplats }),
+      A('slip-in', { fait: (c) => c.e.plaqueSur === b })],
+    [A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
+      A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => !c.e.alveolePleine })],
+    [A('arm-in', { fait: (c) => c.e.bras < 0.01 }),
+      A('clamp-close', { fait: (c) => (c.e.pinceSur === h && c.e.pince === 'serree') || c.e.pince === 'guide' }),
+      A('clamp-open', { bref: true, fait: (c) => c.e.pinceSur === h && c.e.pince === 'guide' })],
+    [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
+      A('breakout', { fait: (c) => !c.e.chaine.includes(b), jusqua: J.devisse })],
+    [B('makeup-breakout', false, { fait: (c) => !c.s.makeup || c.e.stage === 1 }),
+      A('feed-reverse', { lent: true, fait: (c) => c.e.stage === 1, jusqua: J.stage1 }),
+      B('spline-piston', false),
+      A('clamp-close', { fait: (c) => c.e.pince === 'serree' })],
+    [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.td }),
+      A('breakout', { fait: (c) => !c.e.td, jusqua: J.devisse }),
+      B('makeup-breakout', false),
+      A('feed-reverse', { fait: (c) => c.e.stage === 2, jusqua: J.stage2 })],
+    [A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }), A('clamp-open', { fait: (c) => c.rangees.includes(h) })],
+    [A('feed-forward', { fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }), B('makeup-breakout', true),
+      A('makeup', { fait: (c) => c.e.td?.id === b && c.e.td.eng >= 1, jusqua: J.visse })],
+  ];
+}
+const remontee = cycle(2, 1);
+
+/** Pour chaque scénario, chaque étape : la suite de ses buts (vide : rien à commander, on attend). */
+export const GUIDES = {
+  inspection: [
+    [{ k: 'insp' }],
+    [UI('#insp-rendre', e('Rendre la liste de contrôle : bouton « Rendre la liste » du panneau de la mission.', 'Hand in the checklist: “Hand in the checklist” button in the mission panel.'))],
+  ],
+  demarrer: [
+    [P()], [B('control', true)], [B('hydraulic-pump', true)], [B('compressor', true)], [B('drill-light', true)],
+  ],
+  deplacer: [
+    [B('horn', undefined, { fait: (c) => c.klaxon })],
+    [M('tram')],
+    [B('tram-enable', true)],
+    [B('tram-enable', true), A('tram-forward', { fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R')],
+    [R('R'), B('tram-enable', false)],
+  ],
+  'mise-en-place': [
+    [M('setup')],
+    [A('front-outrigger-down', { jusqua: J.sol })],
+    [A('rear-outrigger-down', { jusqua: J.sol })],
+    [A('dump-up', { jusqua: J.dump })],
+    [A((c) => (c.v('roll') > 0 ? 'swing-counterclockwise' : 'swing-clockwise'), { lent: true, jusqua: J.swing })],
+    [A('feed-extend', { jusqua: J.sol })],
+    [A('lower-stinger-out', { jusqua: J.sol })],
+    [A('upper-stinger-out', { jusqua: J.toit })],
+  ],
+  forer: [
+    [M('drill')],
+    [A('centralizer-in')],
+    [B('manual-drilling', true)],
+    [B('collar-air', true)],
+    [B('water', true)],
+    [A('feed-forward', { lent: true, jusqua: J.roc })],
+    [A(AVANT, { lent: true, jusqua: J.collier })],
+    [B('drill-air', true)],
+    [TP(AVANT, 'drill-lock'), R('R')],
+    [R('R')],
+    [B('drill-lock', false)],
+    [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
+    [B('water', false), B('drill-air', false), B('collar-air', false)],
+  ],
+  ajouter: [
+    [A('slip-in')],
+    [B('manual-drilling', false), B('makeup-breakout', true)],
+    [A('breakout', { jusqua: J.devisse })],
+    [B('makeup-breakout', false), A('feed-reverse', { jusqua: J.stage2 })],
+    [A('clamp-close', { fait: (c) => c.e.pince === 'serree' }), A('arm-in', { jusqua: J.axe })],
+    [B('makeup-breakout', false), A('feed-forward', { fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }),
+      B('makeup-breakout', true), A('makeup', { jusqua: J.visse })],
+    [A('clamp-open', { bref: true })],
+    [B('makeup-breakout', false, { fait: (c) => contact(c) || !c.s.makeup }), A('feed-forward', { lent: true, fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }),
+      B('makeup-breakout', true), A('makeup', { jusqua: J.visse })],
+    [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || c.e.bras > 0.99 }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
+      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.transfert === 1 && c.e.alveolePleine }), A('clamp-close')],
+    [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
+    [B('drill-air', true), B('water', true), A(AVANT, { lent: true, jusqua: J.contact })],
+    [TP(AVANT, 'drill-lock'), R('R')],
+    [B('drill-lock', false)],
+  ],
+  remonter: [
+    [M('drill'), B('manual-drilling', false), B('accrafeed', false)],
+    ...remontee,
+    [...cycle(1, 0).flat()],
+    [A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaque !== 'engagee', jusqua: J.soulager }),
+      A('slip-out', { fait: (c) => c.e.plaque === 'ouverte' }), A('feed-reverse', { jusqua: J.range })],
+    [A('upper-stinger-in', { fait: (c) => c.v('stingUp') < 0.02 }), A('lower-stinger-in')],
+  ],
+  alarme: [
+    [],
+    [C('error')],
+    [B('silence', undefined, { fait: (c) => c.s.silence || !c.s.alarmes.length })],
+    [C('error'), UI('#m-extra .diag', e('Lire l’alarme à l’écran, puis choisir sa cause dans le panneau de la mission.', 'Read the alarm on the screen, then choose its cause in the mission panel.'))],
+    [B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
+    [B('hydraulic-pump', true), B('compressor', true), B('manual-drilling', true), B('drill-air', true), B('water', true), TP(AVANT, 'drill-lock'), R('R')],
+  ],
+  urgence: [
+    [],
+    // C'est la réaction qui est évaluée (faute critique « lent » au-delà de 4 s, qui termine le scénario) : ni anneau
+    // ni bulle d'elles-mêmes, pour ne pas désigner le bouton à la place de l'apprenant ; seulement sur demande (« ? »).
+    [ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
+    [ES(false, { attendre: (c) => !c.intrusion.degagee })],
+    [C('error'), B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
+    [B('hydraulic-pump', true), B('compressor', true)],
+  ],
+};
+
+// ------------------------------------------------------------------ résolution du geste
+
+const idsDe = (G, c) => [].concat(typeof G.ids === 'function' ? G.ids(c) : G.ids);
+const coucheDe = (ou, eris) => (Array.isArray(ou.c) ? (ou.c.find((x) => eris.couches().includes(x)) || ou.c[0]) : ou.c);
+const R_AVANT = new Set(['feed-forward', 'feed-reverse', 'rotation-forward', 'rotation-reverse']);
+
+/** But atteint ? (état de la console ou prédicat du but) */
+function fait(G, c) {
+  const s = c.s, eris = c.eris;
+  if (G.fait) return !!G.fait(c);
+  switch (G.k) {
+    case 'power': return s.power;
+    case 'estop': return s.estop === G.on;
+    case 'mode': return s.power && s.mode === G.m;
+    case 'couche': return s.power && s.mode === OU[G.c]?.m && eris.couche() === G.c;
+    case 'btn': return G.on === undefined ? false : !!eris.actif(G.id) === G.on;
+    case 'tp': return !!eris.actif(G.id);
+    case 'relacher': return !s[G.side].x && !s[G.side].y;
+    default: return false;
+  }
+}
+
+/** Geste à faire pour avancer vers le but G (prérequis compris), ou null s'il n'y a rien à commander. */
+function resoudre(G, c, prof = 0) {
+  const s = c.s, eris = c.eris;
+  if (prof > 4) return null;
+  if (G.k === 'insp' || G.k === 'ui') return { ...G };
+  if (G.k === 'power') return s.power ? null : { k: 'power' };
+  if (!s.power) return { k: 'power' };
+  if (G.k === 'estop') return s.estop === G.on ? null : { k: 'estop', on: G.on, note: G.note, attendre: !!G.attendre?.(c), discret: !!G.discret };
+  if (s.estop) return { k: 'estop', on: false };
+  if (G.k === 'relacher') return fait(G, c) ? null : { k: 'relacher', side: G.side };
+  const ids = G.k === 'axe' || G.k === 'tp' ? idsDe(G, c) : [];
+  const cle = G.k === 'mode' ? G.m : G.k === 'couche' ? G.c : G.k === 'btn' ? G.id : ids[0];
+  const ou = G.k === 'mode' ? { m: G.m } : OU[cle] || {};
+  // mode : touche Mode + manette gauche (p. 124) ; hors SYSTEM, il faut avoir pris le contrôle (p. 123)
+  if (ou.m && s.mode !== ou.m) {
+    if (ou.m !== 'system' && !s.control) return resoudre(B('control', true), c, prof + 1);
+    const n = MODES.indexOf(ou.m) - MODES.indexOf(s.mode);
+    return { k: 'mode', m: ou.m, dir: Math.sign(n), n: Math.abs(n), tenue: s.modeKey };
+  }
+  if (s.modeKey) return { k: 'modeOff', m: s.mode };
+  if (G.k === 'mode') return null;
+  const couche = G.k === 'couche' ? G.c : ou.c ? coucheDe(ou, eris) : null;
+  if (couche && eris.couche() !== couche) return { k: 'btn', side: 'L', id: couche, pos: BOUTON.L[couche], couche: true };
+  if (G.k === 'couche') return null;
+  if (G.k === 'btn') {
+    const side = BOUTON.R[G.id] && G.id !== 'tram-enable' ? 'R' : 'L';
+    if (G.on !== undefined && !!eris.actif(G.id) === G.on) return null;
+    return { k: 'btn', side, id: G.id, pos: BOUTON[side][G.id], on: G.on };
+  }
+  // déplacement : sans Tram Enable, la manette droite est désactivée (p. 138)
+  if (s.mode === 'tram' && !s.tramEnable && ids.some((i) => i.startsWith('tram-') || i.startsWith('steering-'))) return resoudre(B('tram-enable', true), c, prof + 1);
+  // manette droite en DRILL : Drill Lock et Makeup/Breakout changent ses fonctions (p. 144, 145)
+  if (s.mode === 'drill') {
+    const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
+    const av = ids.some((i) => R_AVANT.has(i));
+    if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
+    if (mk && !s.makeup) return resoudre(B('makeup-breakout', true), c, prof + 1);
+    if (av && s.makeup && !s.manual && !s.accrafeed) return resoudre(B('makeup-breakout', false), c, prof + 1);
+  }
+  const d = direction(eris, ids);
+  if (!d) return null;
+  if (G.k === 'tp') return { k: 'tp', ...d, ids, id: G.id, pos: BOUTON.R[G.id] };
+  return { k: 'axe', ...d, ids, lent: !!G.lent, bref: !!G.bref, jusqua: G.jusqua };
+}
+
+/** Manette et sens qui commandent ces fonctions dans l'écran affiché : { side, x, y } (y = 1 : poussée). */
+function direction(eris, ids) {
+  const ax = eris.axes();
+  for (const side of ['L', 'R']) {
+    let x = 0, y = 0, n = 0;
+    for (const id of ids) {
+      const a = ax[side];
+      if (a.up === id) { y = 1; n++; } else if (a.down === id) { y = -1; n++; } else if (a.left === id) { x = -1; n++; } else if (a.right === id) { x = 1; n++; }
+    }
+    if (n === ids.length) return { side, x, y };
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ textes
+
+const POS = { HG: 1, HD: 2, MG: 3, MD: 4, B: 5 };
+const toucheBouton = (side, pos) => (side === 'L' ? (pos === 'C' ? 'Q' : String(POS[pos])) : pos === 'C' ? 'E' : String((POS[pos] + 5) % 10));
+const touchesManette = (side, x, y) => (side === 'L'
+  ? [y > 0 && 'W', y < 0 && 'S', x < 0 && 'A', x > 0 && 'D']
+  : [y > 0 && '↑', y < 0 && '↓', x < 0 && '←', x > 0 && '→']).filter(Boolean).join(' + ');
+const cote = (side) => (side === 'L' ? e('gauche', 'left') : e('droite', 'right'));
+const nom = (id) => `<b>${esc(T[id]?.[0] || id)}</b>`;
+function sens(x, y) {
+  const v = y > 0 ? e('vers l’avant (haut)', 'forward (up)') : y < 0 ? e('vers soi (bas)', 'back towards you (down)') : null;
+  const h = x < 0 ? e('à gauche', 'to the left') : x > 0 ? e('à droite', 'to the right') : null;
+  if (v && h) return e(`${y > 0 ? 'en haut' : 'en bas'} ${x < 0 ? 'à gauche' : 'à droite'} (diagonale)`, `${y > 0 ? 'up' : 'down'} and ${x < 0 ? 'left' : 'right'} (diagonal)`);
+  return v || h;
+}
+
+/** Texte de la bulle : { html, cle (touches du clavier) }. tactile : au doigt. */
+function texte(g, tactile) {
+  const F = !en();
+  const clic = tactile ? e('toucher', 'tap') : e('cliquer', 'click');
+  const L = (x) => t(x);
+  switch (g.k) {
+    case 'power':
+      return { html: F ? `Allumer la console : ${L(clic)} l’interrupteur <b>marche/arrêt</b>, sous l’arrêt d’urgence.` : `Turn the console on: ${L(clic)} the <b>on/off</b> switch, under the emergency stop.`, cle: 'P' };
+    case 'estop':
+      if (g.on) return { html: `${g.note ? `${esc(L(g.note))} ` : ''}${F ? `Enfoncer l’<b>arrêt d’urgence</b> : ${L(clic)} le gros bouton rouge.` : `Press the <b>emergency stop</b>: ${L(clic)} the big red button.`}`, cle: F ? 'Espace' : 'Space' };
+      if (g.attendre) return { html: F ? 'Garder l’<b>arrêt d’urgence</b> enfoncé tant que la personne est dans la zone. Zone dégagée : le relâcher.' : 'Keep the <b>emergency stop</b> pressed while the person is in the zone. Zone clear: release it.', cle: '' };
+      return { html: F ? `Relâcher l’<b>arrêt d’urgence</b> : ${L(clic)} de nouveau le bouton rouge (sur la machine, le tourner ou le tirer).` : `Release the <b>emergency stop</b>: ${L(clic)} the red button again (on the rig, twist or pull it).`, cle: F ? 'Espace' : 'Space' };
+    case 'mode': {
+      const vers = g.dir > 0 ? e('droite', 'right') : e('gauche', 'left');
+      const fois = g.n > 1 ? (F ? ` ${g.n} fois (revenir au centre entre deux)` : ` ${g.n} times (back to the centre in between)`) : '';
+      const cle = `Q + ${g.dir > 0 ? 'D' : 'A'}${g.n > 1 ? ` ×${g.n}` : ''}`;
+      if (tactile) return { html: F ? `Mode ${nom(g.m)} : <b>tenir la touche Mode</b> d’un doigt et, de l’autre, pousser la manette gauche vers la ${L(vers)}${fois}.` : `${nom(g.m)} mode: <b>hold the Mode key</b> with one finger and, with another, push the left joystick to the ${L(vers)}${fois}.`, cle };
+      if (g.tenue) return { html: F ? `Touche Mode verrouillée 🔒 : pousser la manette gauche vers la ${L(vers)}${fois} jusqu’au mode ${nom(g.m)}.` : `Mode key locked 🔒: push the left joystick to the ${L(vers)}${fois} until ${nom(g.m)} mode.`, cle };
+      return { html: F ? `Mode ${nom(g.m)} : 1. un clic sur la <b>touche Mode</b> la verrouille enfoncée 🔒 ; 2. pousser la manette gauche vers la ${L(vers)}${fois} ; 3. un second clic la relâche.` : `${nom(g.m)} mode: 1. one click on the <b>Mode key</b> locks it down 🔒; 2. push the left joystick to the ${L(vers)}${fois}; 3. a second click releases it.`, cle };
+    }
+    case 'modeOff':
+      return { html: tactile ? (F ? `Mode ${nom(g.m)} atteint : lâcher la <b>touche Mode</b>.` : `${nom(g.m)} mode reached: let go of the <b>Mode key</b>.`)
+        : (F ? `Mode ${nom(g.m)} atteint : recliquer la <b>touche Mode</b> pour la relâcher (🔒 disparaît).` : `${nom(g.m)} mode reached: click the <b>Mode key</b> again to release it (🔒 goes away).`), cle: 'Q' };
+    case 'btn': {
+      const cle = toucheBouton(g.side, g.pos);
+      if (g.id === 'tram-enable') return { html: g.on === false ? (F ? `Relâcher ${nom(g.id)} : un ${tactile ? 'toucher' : 'clic'} de plus sur son bouton (manette gauche) ; les pointeurs disparaissent.` : `Release ${nom(g.id)}: one more ${tactile ? 'tap' : 'click'} on its button (left joystick); the pointers go away.`)
+        : (F ? `${nom(g.id)} (manette gauche, bouton du bas) : un ${tactile ? 'toucher' : 'clic'} l’active et le garde (orange, pointeurs à l’écran).` : `${nom(g.id)} (left joystick, bottom button): one ${tactile ? 'tap' : 'click'} turns it on and keeps it on (orange, pointers on the screen).`), cle };
+      if (g.couche) return { html: F ? `Couche ${nom(g.id)} : ${L(clic)} son bouton sur la manette gauche (ou son nom dans la liste de l’écran).` : `${nom(g.id)} layer: ${L(clic)} its button on the left joystick (or its name in the screen list).`, cle };
+      const etat = g.on === true ? (F ? ' : il passe à l’orange' : ': it turns orange') : g.on === false ? (F ? ' pour le désactiver (l’orange s’éteint)' : ' to turn it off (the orange goes out)') : '';
+      return { html: F ? `${L(clic).replace(/^./, (x) => x.toUpperCase())} ${nom(g.id)} sur la manette ${L(cote(g.side))} (ou dans la liste de l’écran)${etat}.` : `${L(clic).replace(/^./, (x) => x.toUpperCase())} ${nom(g.id)} on the ${L(cote(g.side))} joystick (or in the screen list)${etat}.`, cle };
+    }
+    case 'axe': {
+      const noms = g.ids.map(nom).join(' + ');
+      const course = g.lent ? (F ? ', à peine (près du centre, mouvement lent)' : ', only slightly (near the centre, slow motion)') : '';
+      const bref = g.bref ? (F ? ', par petits coups brefs' : ', in short taps') : '';
+      const jq = g.jusqua ? ` — ${esc(L(g.jusqua))}` : '';
+      const ou = tactile ? (F ? 'Poser le doigt sur le point orange et le garder.' : 'Put your finger on the orange dot and keep it there.')
+        : (F ? 'Appuyer sur le point orange et tenir le bouton de la souris.' : 'Press on the orange dot and hold the mouse button.');
+      return { html: F ? `Manette ${L(cote(g.side))} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}. ${ou}`
+        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}. ${ou}`, cle: touchesManette(g.side, g.x, g.y) };
+    }
+    case 'tp':
+      return { html: F ? `Tenir la manette droite ${L(sens(g.x, g.y))} pour ${g.ids.map(nom).join(' + ')} et, pendant ce temps, appuyer sur ${nom(g.id)}. ${tactile ? 'Un doigt sur la manette, un autre sur le bouton.' : 'À la souris : tenir les flèches du clavier et cliquer le bouton.'} Puis relâcher la manette : l’avance devient automatique.`
+        : `Hold the right joystick ${L(sens(g.x, g.y))} for ${g.ids.map(nom).join(' + ')} and, meanwhile, press ${nom(g.id)}. ${tactile ? 'One finger on the joystick, another on the button.' : 'With a mouse: hold the keyboard arrows and click the button.'} Then release the joystick: the feed becomes automatic.`,
+      cle: `${touchesManette('R', g.x, g.y)} + ${toucheBouton('R', g.pos)}` };
+    case 'relacher':
+      return { html: F ? `Relâcher la manette ${L(cote(g.side))} : elle revient au centre.` : `Release the ${L(cote(g.side))} joystick: it springs back to the centre.`, cle: '' };
+    case 'insp':
+      return { html: F ? `${L(clic).replace(/^./, (x) => x.toUpperCase())} le repère orange « ? » sur la machine (ou un point de la liste), lire l’observation, puis choisir <b>Conforme</b> ou <b>Défaut</b>. Glisser pour tourner autour de la foreuse.`
+        : `${L(clic).replace(/^./, (x) => x.toUpperCase())} the orange “?” marker on the rig (or a point of the list), read the observation, then choose <b>OK</b> or <b>Defect</b>. Drag to walk the camera around the rig.`, cle: '' };
+    case 'ui':
+      return { html: esc(L(g.texte)), cle: '' };
+    case 'console':
+      return { html: F ? `La console est repliée : ${L(clic)} <b>${esc(g.lib)}</b> pour l’afficher.` : `The console is folded away: ${L(clic)} <b>${esc(g.lib)}</b> to show it.`, cle: '' };
+    default: return { html: '', cle: '' };
+  }
+}
+
+// ------------------------------------------------------------------ schémas (SVG de la bulle)
+
+const ECHELLE = 22;
+function schemaManette(x, y, { lent = false, cote: cs = '', bouton = null } = {}) {
+  const k = (lent ? 0.55 : 1) * ECHELLE;
+  const dx = (x * k).toFixed(1), dy = (-y * k).toFixed(1);
+  const fl = x || y ? `<path class="gd-s-fl" d="M60 44 L${(60 + x * 34).toFixed(1)} ${(44 - y * 34).toFixed(1)}" marker-end="url(#gd-pointe)"/>` : '';
+  const b = bouton ? `<rect class="gd-s-b gd-s-tape" x="${bouton.x}" y="6" width="34" height="14" rx="3"/><text x="${bouton.x + 17}" y="16.5" class="gd-s-t">${esc(bouton.t)}</text>` : '';
+  return `<svg viewBox="0 0 120 84" aria-hidden="true"><defs><marker id="gd-pointe" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb46b"/></marker></defs>
+    <circle class="gd-s-socle" cx="60" cy="44" r="34"/>${fl}<circle class="gd-s-pouce" cx="60" cy="44" r="12" style="--dx:${dx}px;--dy:${dy}px"/>${b}
+    ${cs ? `<text x="10" y="80" class="gd-s-t gd-s-g">${esc(cs)}</text>` : ''}</svg>`;
+}
+function schemaTete(side, pos, libelle) {
+  const ordre = ['HG', 'HD', 'MG', 'MD', 'B', 'C'];
+  const cases = ordre.map((p, i) => {
+    const x = 6 + (i % 3) * 37, y = 22 + Math.floor(i / 3) * 24, on = p === pos;
+    return `<rect class="gd-s-b${on ? ' on gd-s-tape' : ''}" x="${x}" y="${y}" width="34" height="19" rx="4"/>${on ? `<text x="${x + 17}" y="${y + 13}" class="gd-s-t">${esc(libelle)}</text>` : ''}`;
+  }).join('');
+  return `<svg viewBox="0 0 120 84" aria-hidden="true"><text x="6" y="14" class="gd-s-t gd-s-g" text-anchor="start">${esc(t(side === 'L' ? e('Manette gauche', 'Left joystick') : e('Manette droite', 'Right joystick')))}</text>${cases}<circle class="gd-s-doigt" cx="0" cy="0" r="7"/></svg>`;
+}
+function schema(g, tactile) {
+  const court = (id) => { const s = T[id]?.[0] || id; return s.length > 9 ? `${s.slice(0, 8)}…` : s; };
+  switch (g.k) {
+    case 'power':
+      return '<svg viewBox="0 0 120 84" aria-hidden="true"><rect class="gd-s-b on gd-s-tape" x="26" y="30" width="68" height="26" rx="6"/><circle cx="42" cy="43" r="6" class="gd-s-vert"/><text x="70" y="47" class="gd-s-t">ON/OFF</text></svg>';
+    case 'estop':
+      return `<svg viewBox="0 0 120 84" aria-hidden="true"><circle cx="60" cy="44" r="32" fill="#e6b800"/><circle cx="60" cy="44" r="24" class="gd-s-rouge${g.attendre ? '' : ' gd-s-tape'}"/>${g.on ? '<path class="gd-s-fl" d="M60 2 L60 14" marker-end="url(#gd-p2)"/>' : '<path class="gd-s-fl" d="M86 30 A30 30 0 0 1 86 58" marker-end="url(#gd-p2)"/>'}<defs><marker id="gd-p2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb46b"/></marker></defs></svg>`;
+    case 'mode': {
+      // touche Mode (verrouillée à la souris) + manette gauche vers le côté du mode voulu
+      const k = `<rect class="gd-s-b on${g.tenue ? '' : ' gd-s-tape'}" x="2" y="30" width="34" height="22" rx="4"/><text x="19" y="44.5" class="gd-s-t">MODE${tactile ? '' : ' 🔒'}</text>`;
+      const dx = (g.dir * ECHELLE * 0.8).toFixed(1);
+      return `<svg viewBox="0 0 120 84" aria-hidden="true"><defs><marker id="gd-p3" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffb46b"/></marker></defs>${k}
+        <text x="44" y="45" class="gd-s-t gd-s-g">+</text><circle class="gd-s-socle" cx="82" cy="42" r="28"/><path class="gd-s-fl" d="M82 42 L${82 + g.dir * 27} 42" marker-end="url(#gd-p3)"/><circle class="gd-s-pouce gd-s-retard" cx="82" cy="42" r="10" style="--dx:${dx}px;--dy:0px"/>
+        ${g.n > 1 ? `<text x="82" y="82" class="gd-s-t">×${g.n}</text>` : ''}</svg>`;
+    }
+    case 'modeOff':
+      return `<svg viewBox="0 0 120 84" aria-hidden="true"><rect class="gd-s-b on gd-s-tape" x="34" y="28" width="52" height="28" rx="5"/><text x="60" y="46" class="gd-s-t">MODE${tactile ? '' : ' 🔓'}</text></svg>`;
+    case 'btn': return schemaTete(g.side, g.pos, court(g.id));
+    case 'axe': return schemaManette(g.x, g.y, { lent: g.lent, cote: t(cote(g.side)).toUpperCase() });
+    case 'tp': return schemaManette(g.x, g.y, { cote: t(cote('R')).toUpperCase(), bouton: { x: 84, t: court(g.id) } });
+    case 'relacher': return schemaManette(0, 0, { cote: t(cote(g.side)).toUpperCase() });
+    default:
+      return `<svg viewBox="0 0 120 84" aria-hidden="true"><circle class="gd-s-rond gd-s-tape" cx="60" cy="40" r="16"/><path class="gd-s-curseur" d="M62 44 l0 26 l7 -7 l6 12 l5 -2 l-6 -12 l10 0 z"/></svg>`;
+  }
+}
+
+// ------------------------------------------------------------------ interface
+
+/**
+ * Crée la bulle d'aide. opts : eris, ctx (contexte des scénarios), partie(), def() (scénario en cours), toast(texte).
+ * Retourne { maj, geste, etat } ; maj() est appelée par la boucle d'interface (10 fois par seconde).
+ */
+export function creerGuide({ eris, ctx, partie, def, toast = () => {} }) {
+  const s = eris.s;
+  let actif = true;
+  try { actif = localStorage.getItem(CLE) !== 'off'; } catch (err) { /* stockage refusé : bulles affichées */ }
+  let tactile = !!window.matchMedia?.('(pointer: coarse)').matches;
+  window.addEventListener('pointerdown', (ev) => {
+    const tt = ev.pointerType === 'touch' || ev.pointerType === 'pen';
+    if (ev.pointerType && tt !== tactile) { tactile = tt; dernierHtml = ''; }
+  }, { capture: true, passive: true });
+
+  const hote = document.body;
+  const mk = (cls, tag = 'div') => { const d = document.createElement(tag); d.className = cls; d.hidden = true; hote.appendChild(d); return d; };
+  const anneaux = [mk('gd-anneau'), mk('gd-anneau'), mk('gd-anneau')];
+  const point = mk('gd-point');
+  point.innerHTML = `<svg aria-hidden="true"><line/><circle r="${R_POINT}"/></svg>`; // rayon recalculé dans placerPoint
+  const bulle = mk('gd-bulle');
+  bulle.setAttribute('role', 'status');
+  bulle.setAttribute('aria-live', 'polite');
+  const doigts = [mk('gd-doigt'), mk('gd-doigt')];
+
+  // état de la séquence de l'étape en cours
+  let cleEtape = '', ptr = 0, cleGeste = '', depuis = 0, force = false, dernierHtml = '';
+  let geste = null, affiche = null, cibles = [];
+
+  function sauver(on) {
+    actif = on;
+    try { localStorage.setItem(CLE, on ? 'on' : 'off'); } catch (err) { /* rien */ }
+  }
+
+  /** Geste courant (null : rien à commander). */
+  function calculer() {
+    const P = partie(), D = def();
+    if (!P || !D || P.fini) return null;
+    const etapes = GUIDES[D.id];
+    if (!etapes) return null;
+    const cle = `${D.id}:${P.etape}`;
+    if (cle !== cleEtape) { cleEtape = cle; ptr = 0; force = false; }
+    const buts = etapes[P.etape] || [];
+    for (;;) {
+      while (ptr < buts.length && fait(buts[ptr], ctx)) ptr++;
+      if (ptr >= buts.length) return null;
+      const G = buts[ptr];
+      if (G.enCours?.(ctx)) return null;
+      const g = resoudre(G, ctx);
+      // bouton déjà dans l'état voulu : ce but est fait, on passe au suivant
+      if (!g && G.k === 'btn' && G.on !== undefined) { ptr++; continue; }
+      return g;
+    }
+  }
+
+  const visible = (el) => { if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden'; };
+  const q = (sel) => document.querySelector(sel);
+  const bouton = (side, pos) => q(`#console .ce-b[data-side="${side}"][data-pos="${pos}"]`);
+  const pad = (side) => q(`#console .ce-pad[data-side="${side}"]`);
+  const liste = (side, id) => q(`#ce-ecran [data-er-side="${side}"][data-er-id="${id}"]`);
+
+  /** Éléments à l'écran : [principal (ancre de la bulle), autres anneaux…] et point de la manette. */
+  function cibler(g) {
+    const out = { els: [], pad: null };
+    switch (g.k) {
+      case 'power': out.els = [q('#ce-power')]; break;
+      case 'estop': out.els = [q('#ce-estop')]; break;
+      case 'mode': out.els = g.tenue ? [pad('L'), bouton('L', 'C')] : [bouton('L', 'C'), pad('L')]; if (g.tenue) out.pad = { side: 'L', x: g.dir, y: 0 }; break;
+      case 'modeOff': out.els = [bouton('L', 'C')]; break;
+      case 'btn': out.els = [bouton(g.side, g.pos), liste(g.side, g.id)]; break;
+      case 'axe': out.els = [pad(g.side)]; out.pad = { side: g.side, x: g.x, y: g.y, lent: g.lent }; break;
+      case 'tp': out.els = [bouton('R', g.pos), pad('R'), liste('R', g.id)]; out.pad = { side: 'R', x: g.x, y: g.y }; break;
+      case 'relacher': out.els = [pad(g.side)]; break;
+      case 'insp': {
+        const m = [...document.querySelectorAll('.insp-m')].find((x) => !ctx.insp?.decisions?.[x.dataset.id] && x.style.display !== 'none' && visible(x));
+        out.els = [m || q('#m-extra .insp-l:not(.ok):not(.ko)')];
+        break;
+      }
+      case 'ui': out.els = [q(g.sel)]; break;
+      default: break;
+    }
+    out.els = out.els.filter(Boolean);
+    return out;
+  }
+
+  // ---------------------------------------------------------------- placement
+  function placerAnneau(a, el, rond) {
+    const r = el.getBoundingClientRect(), m = 4;
+    Object.assign(a.style, { left: `${r.left - m}px`, top: `${r.top - m}px`, width: `${r.width + 2 * m}px`, height: `${r.height + 2 * m}px` });
+    a.classList.toggle('rond', rond);
+    a.hidden = false;
+  }
+  /**
+   * Centre de la manette et point où appuyer pour le sens (x, y), avec le rayon du point (rp). Chaque axe poussé y
+   * vaut, en fraction du rayon de la manette, au moins le seuil de la console plus le rayon du point et la marge (tout
+   * le point est au-delà du seuil) ; le point entier reste dans le disque. Geste lent : au plus près de ce minimum ;
+   * sinon plus loin (course plus grande).
+   */
+  const centrePad = (side, x, y, lent = false) => {
+    const r = pad(side).getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2, rr = Math.min(r.width, r.height) / 2;
+    const rp = Math.max(5, Math.min(R_POINT, rr * 0.12));
+    const n = Math.sqrt((x ? 1 : 0) + (y ? 1 : 0)) || 1;
+    const bas = SEUIL + (rp + MARGE_PX) / rr, haut = (1 - (rp + MARGE_PX) / rr) / n;
+    const k = bas <= haut ? Math.min(haut, Math.max(bas, (lent ? 0.5 : 0.85) / n)) : (bas + haut) / 2;
+    return { cx, cy, rp, px: cx + Math.sign(x) * k * rr, py: cy - Math.sign(y) * k * rr };
+  };
+  function placerPoint(p) {
+    const { cx, cy, px, py, rp } = centrePad(p.side, p.x, p.y, p.lent);
+    const x0 = Math.min(cx, px) - 12, y0 = Math.min(cy, py) - 12, w = Math.abs(px - cx) + 24, h = Math.abs(py - cy) + 24;
+    Object.assign(point.style, { left: `${x0}px`, top: `${y0}px`, width: `${w}px`, height: `${h}px` });
+    const svg = point.firstChild;
+    svg.setAttribute('width', w); svg.setAttribute('height', h);
+    const l = svg.querySelector('line'), c = svg.querySelector('circle');
+    l.setAttribute('x1', cx - x0); l.setAttribute('y1', cy - y0); l.setAttribute('x2', px - x0); l.setAttribute('y2', py - y0);
+    c.setAttribute('cx', px - x0); c.setAttribute('cy', py - y0); c.setAttribute('r', rp.toFixed(1));
+    point.hidden = false;
+  }
+  /**
+   * Place la bulle dans l'écran sans couvrir aucune des commandes cerclées (els : la principale puis les autres) :
+   * on essaie des positions au-dessus, au-dessous et sur les côtés de chaque commande cerclée, et on garde celle qui
+   * gêne le moins (recouvrement des autres commandes de la console, de l'écran ERIS, du message, du panneau de la
+   * mission ; puis distance à la commande visée). La pointe vise la commande choisie comme ancre.
+   */
+  function placerBulle(els) {
+    const W = window.innerWidth, H = window.innerHeight, m = 8, gap = 12;
+    bulle.style.left = '0px'; bulle.style.top = '0px';
+    const bw = bulle.offsetWidth, bh = bulle.offsetHeight;
+    const boite = (el, g = 0) => { const r = el.getBoundingClientRect(); return { l: r.left - g, t: r.top - g, r: r.right + g, b: r.bottom + g }; };
+    const ancres = els.filter(visible).map((el) => boite(el, 4));
+    if (!ancres.length) return;
+    const zones = GENE.flatMap(([sel, w]) => [...document.querySelectorAll(sel)].filter(visible).map((el) => [boite(el), w]));
+    const aire = (A, Z) => Math.max(0, Math.min(A.r, Z.r) - Math.max(A.l, Z.l)) * Math.max(0, Math.min(A.b, Z.b) - Math.max(A.t, Z.t));
+    const clampX = (x) => Math.max(m, Math.min(W - bw - m, x));
+    const clampY = (y) => Math.max(m, Math.min(H - bh - m, y));
+    const pas = (a0, a1) => Array.from({ length: 9 }, (_, i) => a0 + ((a1 - a0) * i) / 8);
+    let mieux = null;
+    ancres.forEach((r, i) => {
+      const cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2;
+      const essais = [];
+      for (const [cote_, y, rang] of [['haut', r.t - gap - bh, 0], ['bas', r.b + gap, 1]]) {
+        if (y < m - 0.5 || y + bh > H - m + 0.5) continue;
+        for (const x of pas(cx - bw + 28, cx - 28)) essais.push([cote_, clampX(x), y, rang]);
+      }
+      for (const [cote_, x, rang] of [['gauche', r.l - gap - bw, 2], ['droite', r.r + gap, 2]]) {
+        if (x < m - 0.5 || x + bw > W - m + 0.5) continue;
+        for (const y of pas(cy - bh + 28, cy - 28)) essais.push([cote_, x, clampY(y), rang]);
+      }
+      for (const [cote_, x, y, rang] of essais) {
+        const B = { l: x, t: y, r: x + bw, b: y + bh };
+        const couvre = ancres.reduce((n, A) => n + aire(B, A), 0);
+        const gene = zones.reduce((n, [Z, w]) => n + w * aire(B, Z), 0);
+        const dist = Math.hypot(x + bw / 2 - cx, y + bh / 2 - cy);
+        const score = couvre * 1e4 + gene + 40 * dist + 4000 * i + 800 * rang;
+        if (!mieux || score < mieux.score) mieux = { score, cote_, x, y, cx, cy };
+      }
+    });
+    if (!mieux) {
+      const r = ancres[0];
+      mieux = { cote_: 'haut', x: clampX((r.l + r.r) / 2 - bw / 2), y: clampY(r.t - gap - bh), cx: (r.l + r.r) / 2, cy: (r.t + r.b) / 2 };
+    }
+    const { cote_, x, y, cx, cy } = mieux;
+    bulle.style.left = `${Math.round(x)}px`; bulle.style.top = `${Math.round(y)}px`;
+    bulle.dataset.cote = cote_;
+    // pointe vers la commande
+    const pt = bulle.querySelector('.gd-pointe');
+    if (pt) {
+      if (cote_ === 'haut' || cote_ === 'bas') pt.style.left = `${Math.max(14, Math.min(bw - 14, cx - x))}px`, pt.style.top = '';
+      else pt.style.top = `${Math.max(14, Math.min(bh - 14, cy - y))}px`, pt.style.left = '';
+    }
+  }
+
+  function cacher() {
+    anneaux.forEach((a) => { a.hidden = true; });
+    point.hidden = true; bulle.hidden = true;
+  }
+
+  // ---------------------------------------------------------------- contenu de la bulle
+  function remplir(g, P, D) {
+    const tx = texte(g, tactile);
+    const sch = schema(g, tactile);
+    const html = `<div class="gd-tete"><b>${esc(t(e('Comment faire', 'How to')))}</b><span>${esc(t(e('Étape', 'Step')))} ${P.etape + 1}/${D.etapes.length}</span>
+      <button type="button" class="gd-x" title="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}" aria-label="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}">✕</button></div>
+      <div class="gd-corps"><div class="gd-schema">${sch}</div><p>${tx.html}</p></div>
+      <div class="gd-pied">${tx.cle && !tactile ? `<span class="gd-cle">${esc(t(e('Clavier :', 'Keyboard:')))} <kbd>${esc(tx.cle)}</kbd></span>` : '<span></span>'}
+      ${g.k === 'ui' || g.k === 'insp' || g.k === 'console' || g.attendre ? '' : `<button type="button" class="gd-demo">▶ ${esc(t(e('Montre-moi', 'Show me')))}</button>`}</div><i class="gd-pointe" aria-hidden="true"></i>`;
+    if (html === dernierHtml) return;
+    dernierHtml = html;
+    bulle.innerHTML = html;
+    bulle.querySelector('.gd-x').addEventListener('click', () => {
+      sauver(false); force = false; depuis = performance.now(); cacher();
+      toast(t(e('Bulles d’aide masquées : le « ? » de l’étape en cours les rouvre.', 'Help bubbles hidden: the “?” of the current step brings them back.')));
+    });
+    bulle.querySelector('.gd-demo')?.addEventListener('click', () => montrer());
+  }
+
+  /** Le « ? » de l'étape en cours (panneau de la mission) rouvre la bulle. */
+  function questionEtape(on) {
+    const li = document.querySelector('#m-etapes li.cours');
+    if (!li) return;
+    let b = li.querySelector('.gd-q');
+    if (!on) { b?.remove(); return; }
+    if (!b) {
+      b = document.createElement('button');
+      b.type = 'button'; b.className = 'gd-q'; b.textContent = '?';
+      b.addEventListener('click', (ev) => { ev.stopPropagation(); sauver(true); force = true; dernierHtml = ''; maj(); });
+      li.appendChild(b);
+    }
+    const tt = t(e('Comment faire ? (bulle d’aide)', 'How to? (help bubble)'));
+    if (b.title !== tt) { b.title = tt; b.setAttribute('aria-label', tt); }
+  }
+
+  // ---------------------------------------------------------------- démonstration (rien n'est exécuté)
+  function montrer() {
+    // seulement le geste affiché dans la bulle, sur des commandes visibles (console repliée : rien à montrer)
+    if (!geste || !affiche || affiche.k === 'console' || bulle.hidden) return;
+    const g = geste, cs = cibler(g);
+    const el = cs.els[0];
+    const padUtile = { axe: g.side, tp: 'R', mode: 'L', relacher: g.side }[g.k];
+    if (!el || !visible(el) || (padUtile && !visible(pad(padUtile)))) return;
+    const ctr = (x) => { const r = x.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+    const rb = bulle.getBoundingClientRect();
+    const dep = [rb.left + rb.width / 2, rb.top + rb.height / 2];
+    const tr = ([x, y], sc = 1) => ({ transform: `translate(${x - 17}px, ${y - 17}px) scale(${sc})` });
+    const jouer = (d, kf, ms, delai = 0) => { d.hidden = false; const a = d.animate(kf, { duration: ms, delay: delai, easing: 'ease-in-out', fill: 'both' }); a.onfinish = () => { d.hidden = true; }; };
+    const tape = (c, delai = 0) => jouer(doigts[0], [{ ...tr(dep), opacity: 0 }, { ...tr(c), opacity: 1, offset: 0.45 }, { ...tr(c, 0.7), opacity: 1, offset: 0.6 }, { ...tr(c), opacity: 1, offset: 0.8 }, { ...tr(c), opacity: 0 }], 1500, delai);
+    const pousse = (d, side, x, y, lent, tenir, delai = 0) => {
+      const { cx, cy, px, py } = centrePad(side, x, y, lent);
+      jouer(d, [{ ...tr([cx, cy]), opacity: 0 }, { ...tr([cx, cy], 0.8), opacity: 1, offset: 0.15 }, { ...tr([px, py], 0.8), opacity: 1, offset: 0.4 },
+        { ...tr([px, py], 0.8), opacity: 1, offset: tenir ? 0.85 : 0.5 }, { ...tr([cx, cy], 0.8), opacity: 1, offset: 0.95 }, { ...tr([cx, cy]), opacity: 0 }], 2200, delai);
+    };
+    const sch = bulle.querySelector('.gd-schema');
+    if (sch) sch.innerHTML = sch.innerHTML; // le schéma rejoue son animation
+    switch (g.k) {
+      case 'axe': pousse(doigts[0], g.side, g.x, g.y, g.lent, !g.bref); break;
+      case 'tp': {
+        const { px, py } = centrePad('R', g.x, g.y);
+        jouer(doigts[1], [{ ...tr([px, py], 0.8), opacity: 0 }, { ...tr([px, py], 0.8), opacity: 1, offset: 0.1 }, { ...tr([px, py], 0.8), opacity: 1, offset: 0.9 }, { ...tr([px, py]), opacity: 0 }], 2600);
+        tape(ctr(el), 700);
+        break;
+      }
+      case 'mode': {
+        const k = bouton('L', 'C');
+        if (!g.tenue) {
+          if (tactile) jouer(doigts[1], [{ ...tr(ctr(k), 0.8), opacity: 0 }, { ...tr(ctr(k), 0.7), opacity: 1, offset: 0.1 }, { ...tr(ctr(k), 0.7), opacity: 1, offset: 0.9 }, { ...tr(ctr(k)), opacity: 0 }], 2600);
+          else tape(ctr(k));
+        }
+        pousse(doigts[tactile && !g.tenue ? 0 : 1], 'L', g.dir, 0, false, false, g.tenue || tactile ? 300 : 1300);
+        break;
+      }
+      case 'relacher': {
+        const P0 = s[g.side];
+        pousse(doigts[0], g.side, P0.x, P0.y, false, false);
+        break;
+      }
+      default: tape(ctr(el));
+    }
+  }
+
+  // ---------------------------------------------------------------- mise à jour
+  function maj() {
+    const g = calculer();
+    geste = g;
+    const P = partie(), D = def();
+    const fenetre = !!document.querySelector('.fenetre:not([hidden])') || !q('#chargement')?.hidden;
+    questionEtape(!!g && !fenetre);
+    affiche = null;
+    if (!g || fenetre) { cacher(); cibles = []; cleGeste = ''; return; }
+    const cle = JSON.stringify(g);
+    const now = performance.now();
+    if (cle !== cleGeste) { cleGeste = cle; depuis = now; }
+    let cs = cibler(g);
+    let gg = g;
+    // console repliée (ou commande cachée) : montrer d'abord le bouton « Console »
+    const dansConsole = cs.els[0] && cs.els[0].closest('#console');
+    if (!cs.els.length || (dansConsole && (document.body.classList.contains('console-pliee') || !visible(cs.els[0])))) {
+      const bc = q('#btn-console');
+      if (bc && visible(bc)) { gg = { k: 'console', lib: bc.textContent.trim() || 'Console' }; cs = { els: [bc], pad: null }; } else { cacher(); return; }
+    }
+    cibles = cs.els;
+    affiche = gg;
+    // geste noté au temps de réaction : rien, ni même le rappel après 12 s, sauf si l'apprenant a demandé la bulle (« ? »)
+    if (g.discret && !force) { cacher(); return; }
+    const bloque = (now - depuis) / 1000 > BLOCAGE;
+    const montrerBulle = actif || force;
+    if (!montrerBulle && !bloque) { cacher(); return; }
+    // anneaux : la commande principale pulse, les autres sont cerclées
+    anneaux.forEach((a, i) => {
+      const el = cs.els[i];
+      if (!el || !visible(el)) { a.hidden = true; return; }
+      placerAnneau(a, el, el.matches('.ce-pad, .ce-estop, .insp-m'));
+      a.classList.toggle('second', i > 0);
+      a.classList.toggle('calme', !!gg.attendre);
+    });
+    if (cs.pad && visible(pad(cs.pad.side))) placerPoint(cs.pad); else point.hidden = true;
+    if (!montrerBulle) { bulle.hidden = true; return; }
+    remplir(gg, P, D);
+    bulle.hidden = false;
+    placerBulle(cs.els);
+  }
+  window.addEventListener('resize', () => { if (geste) maj(); });
+
+  return {
+    maj,
+    montrer,
+    /** Geste en cours (pour les essais) et éléments ciblés. */
+    geste: () => geste,
+    cibles: () => cibles,
+    actif: () => actif,
+    regler: (on) => { sauver(on); dernierHtml = ''; maj(); },
+  };
+}

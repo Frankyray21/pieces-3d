@@ -30,6 +30,8 @@ import { creerPilote } from './pilote.js';
 import { creerTrain } from './train.js';
 import { creerConsole } from './console.js';
 import { creerLaser } from './laser.js';
+import { creerGuide } from './guide.js';
+import { creerMarche } from './marche.js';
 import { creerSons } from './sons.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
@@ -405,6 +407,8 @@ async function demarrer() {
   });
 
   function lancer(id) {
+    // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
+    sortirMarche(vueCourante, true);
     def = SCENARIOS.find((x) => x.id === id) || null;
     fermerFenetres();
     // état de départ de la console
@@ -610,7 +614,7 @@ async function demarrer() {
   function allerA(pos, cible, instant = false, fin = 'orbite') {
     if (instant) { camera.position.copy(pos); controls.target.copy(cible); anim = null; finVue(fin); return; }
     sc.regime('anim');
-    anim = { p0: camera.position.clone(), c0: controls.target.clone(), p1: pos.clone(), c1: cible.clone(), k: 0, fin };
+    anim = { p0: camera.position.clone(), c0: controls.target.clone(), p1: pos.clone(), c1: cible.clone(), k: 0, fin, via: [] };
   }
   /** Arrivée dans une vue. Vue Opérateur : la cible vient à 2 cm devant l'œil, le foreur tourne seulement la tête. */
   function finVue(fin) {
@@ -621,12 +625,26 @@ async function demarrer() {
     sc.regime(fin);
     controls.update();
   }
+  /** Position de la caméra en cours d'animation, fraction k du trajet p0 → (points de passage) → p1. */
+  function posAnim(k, cible) {
+    const pts = [anim.p0, ...anim.via, anim.p1];
+    if (pts.length === 2) return cible.lerpVectors(anim.p0, anim.p1, k);
+    const L = []; let tot = 0;
+    for (let i = 1; i < pts.length; i++) { const l = pts[i].distanceTo(pts[i - 1]); L.push(l); tot += l; }
+    let d = k * tot;
+    for (let i = 0; i < L.length; i++) {
+      if (d <= L[i] || i === L.length - 1) return cible.lerpVectors(pts[i], pts[i + 1], L[i] > 1e-6 ? Math.min(1, d / L[i]) : 1);
+      d -= L[i];
+    }
+    return cible.copy(anim.p1);
+  }
   function console3D() {
     const o = model.root.userData.parts.find((x) => x.userData.partRef === '5');
     return o ? new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) : model.root.localToWorld(new THREE.Vector3(1.6, 0.6, 2));
   }
   function vue(nom, instant = false) {
     vueCourante = nom;
+    t1SuitCamera = false;   // le foreur qui retournait à la télécommande y continue à pied, visible
     const a = axeMonde();
     const m = model.root.localToWorld(new THREE.Vector3(0, 1.4, 0));
     let pos, cible;
@@ -648,8 +666,9 @@ async function demarrer() {
     }
     pos.x = Math.min(GALERIE.x1 - 0.6, Math.max(GALERIE.x0 + 0.6, pos.x));
     allerA(pos, cible, instant, nom === 'operateur' ? 'tete' : 'orbite');
-    $('#btn-vue').textContent = `👁 ${t({ operateur: 'vue_op', ensemble: 'vue_ens', mat: 'vue_mat', haut: 'vue_haut' }[nom])}`;
+    texteVue();
   }
+  const texteVue = () => { $('#btn-vue').textContent = `👁 ${t({ operateur: 'vue_op', ensemble: 'vue_ens', mat: 'vue_mat', haut: 'vue_haut' }[vueCourante])}`; };
 
   // ---------------------------------------------------------------- interface
 
@@ -673,6 +692,105 @@ async function demarrer() {
     setTimeout(() => d.remove(), 5000);
   }
 
+  // Bulle d'aide de l'étape en cours (guide.js) : commande en surbrillance et schéma du geste
+  const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def, toast: (x) => toast(x, 'info') });
+
+  // ---------------------------------------------------------------- se déplacer (marche.js)
+  // L'apprenant est le foreur (T1) : il quitte la télécommande et marche dans la galerie, la caméra à ses yeux (il
+  // n'est donc pas dessiné). La télécommande reste posée sur son trépied, hors de la zone de danger. En sortant, la
+  // vue revient à celle d'avant ; le foreur retourne à la télécommande, à pied (ou avec la caméra, vue de l'opérateur).
+  let vueAvantMarche = 'operateur', t1SuitCamera = false, bougeDernier = false, dangerPrec = false;
+  const marcheur = creerMarche({
+    camera, controls, canvas: renderer.domElement, hote: $('#vue'), GALERIE, hSol, hToit: decor.hauteurToit,
+    obstacles: () => [{ racine: model.root, machine: true }, ...[...accessoires, ...rechange].map((racine) => ({ racine, machine: false }))],
+    cercles: () => (T2 ? [{ x: T2.position.x, z: T2.position.z, r: 0.3 }] : []),
+    fenetreOuverte: () => !!document.querySelector('.fenetre:not([hidden])'),
+    surBasculer: () => basculerMarche(),
+  });
+  function majBoutonMarche() {
+    const b = $('#btn-marche');
+    b.setAttribute('aria-pressed', String(marcheur.actif()));
+    b.title = t('marche_titre');
+    // icône + libellé ; sur téléphone, l'icône seule (le libellé reste lu par aria-label)
+    const lib = t('marcher').replace(/^🚶\s*/, '');
+    b.setAttribute('aria-label', lib);
+    b.innerHTML = `<span aria-hidden="true">🚶</span><span class="b-lib"> ${esc(lib)}</span>`;
+  }
+  function basculerMarche() {
+    if (marcheur.actif()) { sortirMarche(vueAvantMarche); return; }
+    vueAvantMarche = vueCourante;
+    anim = null; t1SuitCamera = false;
+    // le foreur part d'où il est (à la télécommande, ou en chemin pour y retourner), sans saut de posture
+    if (T1) gT1.faire([{ de: T1.userData.posture || 'commande', vers: 'debout', duree: 0.4 }]);
+    const a = axeMonde();
+    marcheur.entrer(oeilOperateur(), vueCourante === 'operateur' ? controls.target.clone() : new THREE.Vector3(a.x - 1.6, 1.1, a.z - 0.3));
+    dangerPrec = false;
+    majBoutonMarche();
+    toast(t('marche_aide'), 'info');
+  }
+  /** Sortie de la marche vers la vue versVue. instant : sans animation, le foreur est replacé par l'appelant. */
+  function sortirMarche(versVue = vueAvantMarche, instant = false) {
+    t1SuitCamera = false;
+    if (!marcheur.actif()) return;
+    marcheur.quitter();
+    dangerPrec = false;
+    majBoutonMarche();
+    if (instant || !T1) { vue(versVue, instant); return; }
+    const ici = T1.position.clone();
+    // le foreur retourne à la télécommande à pied, par un trajet libre (autour de la machine, jamais à travers)
+    const trajet = marcheur.chemin({ x: ici.x, z: ici.z }, POSTE);
+    if (versVue === 'operateur') {
+      // la vue de l'opérateur est aux yeux du foreur à la télécommande : la caméra reste à ses yeux pendant qu'il
+      // y retourne (retourT1), puis se pose à la vue de l'opérateur
+      vueCourante = 'operateur'; texteVue(); anim = null; sc.regime('anim');
+      gT1.faire([{ marche: trajet, v: 1.25, fin: 'commande', regard: new THREE.Vector3(CIBLE.x, 0, CIBLE.z) }]);
+      t1SuitCamera = true;
+    } else {
+      vue(versVue);
+      // la caméra quitte les yeux du foreur sans traverser la machine (par une allée si besoin)
+      if (anim) anim.via = marcheur.passage(anim.p0, anim.p1);
+      gT1.faire([{ marche: trajet, v: 1.25, fin: 'commande', regard: new THREE.Vector3(CIBLE.x, 0, CIBLE.z) }]);
+    }
+  }
+  /** Le corps du foreur suit la marche, sous la caméra (caché : la caméra est à ses yeux, y compris pendant le
+   *  glissement d'entrée en marche). */
+  function suivreMarcheur() {
+    if (!T1) return;
+    const q = camera.position, c = marcheur.cap();
+    T1.position.set(q.x - Math.sin(c) * 0.1, hSol(q.x, q.z), q.z - Math.cos(c) * 0.1);
+    T1.rotation.y = c;
+  }
+  /** Retour à la vue de l'opérateur : la caméra reste aux yeux du foreur pendant qu'il marche jusqu'à la
+   *  télécommande (il n'est donc pas dessiné), le regard dans le sens de la marche ; arrivé, la vue de l'opérateur. */
+  const _oeil = new THREE.Vector3(), _vise = new THREE.Vector3();
+  function retourT1(dt) {
+    if (!T1) { t1SuitCamera = false; return; }
+    if (!gT1.occupe()) { t1SuitCamera = false; vue('operateur'); return; }
+    const c = T1.rotation.y, fx = Math.sin(c), fz = Math.cos(c);
+    _oeil.set(T1.position.x + fx * 0.1, T1.position.y + 1.62, T1.position.z + fz * 0.1);
+    _vise.set(_oeil.x + fx * 2, _oeil.y - 0.35, _oeil.z + fz * 2);
+    const k = 1 - Math.exp(-dt * 12);
+    camera.position.lerp(_oeil, k); controls.target.lerp(_vise, k);
+    camera.lookAt(controls.target);
+  }
+  /** Zone de danger (manuel p. 39 : personne dans la zone de l'engin en fonctionnement ; le manuel ne donne pas de
+   *  distance, limites de formation du simulateur) : à moins de 1,5 m de la machine, ou de 2,6 m de l'axe de forage,
+   *  mât dressé (comme le scénario de l'arrêt d'urgence). Le danger est d'y être pendant que la machine fonctionne (déplacement, mouvement commandé, rotation ou percussion). */
+  function surveillerMarche() {
+    const q = marcheur.position(), a = axeMonde(), s = eris.s, TE = train.E;
+    const dans = marcheur.distanceMachine(q.x, q.z) < 1.5
+      || (Math.abs(rig.get('tilt')) < 20 * DEG && Math.hypot(q.x - a.x, q.z - a.z) < 2.6);
+    const manettes = !!(s.L.x || s.L.y || s.R.x || s.R.y);
+    const enMarche = s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
+    const danger = dans && enMarche;
+    marcheur.majZone(danger ? 'danger' : dans ? 'zone' : 'sure');
+    if (danger && !dangerPrec) {
+      toast(`⚠ ${t('marche_alerte')}`, 'danger');
+      if (partie && !partie.fini) partie.evenement({ type: 'operateur-zone' });
+    }
+    dangerPrec = danger;
+  }
+
   function fermerFenetres() { document.querySelectorAll('.fenetre').forEach((f) => { f.hidden = true; }); }
   document.addEventListener('click', (e) => {
     const f = e.target.closest('[data-ferme]');
@@ -686,7 +804,11 @@ async function demarrer() {
 
   // Barre du haut
   $('#btn-menu').addEventListener('click', () => { remplirMenu(); fermerFenetres(); $('#menu').hidden = false; });
-  $('#btn-vue').addEventListener('click', () => vue(VUES[(VUES.indexOf(vueCourante) + 1) % VUES.length]));
+  $('#btn-vue').addEventListener('click', () => {
+    const suivante = VUES[(VUES.indexOf(vueCourante) + 1) % VUES.length];
+    if (marcheur.actif()) sortirMarche(suivante); else vue(suivante);
+  });
+  $('#btn-marche').addEventListener('click', () => basculerMarche());
   $('#btn-aide').addEventListener('click', () => { remplirAide(); fermerFenetres(); $('#aide').hidden = false; });
   $('#btn-qr').addEventListener('click', () => { fermerFenetres(); $('#qr').hidden = false; });
   $('#btn-son').addEventListener('click', () => { sons.basculer(); majTextes(); });
@@ -712,7 +834,8 @@ async function demarrer() {
     const sv = $('#seg-vitesse');
     if (sv) { sv.title = t('vitesse_titre'); sv.setAttribute('aria-label', t('vitesse_titre')); }
     miseEnPage.majTextes();
-    vue(vueCourante, true);
+    if (marcheur.actif() || t1SuitCamera) texteVue(); else vue(vueCourante, true);
+    majBoutonMarche();
   }
 
   // Menu : modèles et scénarios
@@ -769,6 +892,7 @@ async function demarrer() {
       ['Tramming (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move and drive with the right joystick (arrow keys); released, tramming stops (manual p. 138). Touch: one finger on Tram Enable, another on the joystick.'],
       ['Emergency stop', 'Red button or space bar. Reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
+      ['Walk', '“🚶 Walk” (or M) takes you away from the remote: you walk around the drift at eye level, as the driller. Drag to look around; move with the on-screen arrows, the mouse wheel or the keys I (forward), K (back), J and L (side steps), U and O (turn). Walls and the rig stop you. The ERIS remote stays on its tripod, outside the danger zone, and the on-screen console still works. Nobody may stand in the danger zone of the rig while it is running (p. 39); the manual gives no distance, the simulator limit is 1.5 m from the rig (2.6 m from the drill axis): it is a critical fault in the scenarios. M, Esc or “Back to remote” to go back.'],
       ['Penetration', 'Rock penetration can run faster (×1 to ×20, ×10 by default): a rod drilled at ×1 takes about three minutes. Every handling motion (feed, rotation, slip plate, arm, carousel) stays in real time.'],
       ['Sources', 'Sandvik DU311 operator’s manual (Tier3, fr-FR 7, 2026-08-04) and parts manual (s/n 10703). Speeds and pressures come from the hydraulic circuit of the parts manual; some values are estimated.'],
     ] : [
@@ -778,6 +902,7 @@ async function demarrer() {
       ['Déplacement (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement et piloter avec la manette droite (flèches) ; relâché, le déplacement s’arrête (manuel p. 138). Au doigt : un doigt sur Tram Enable, un autre sur la manette.'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace. Le réinitialiser en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
+      ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec les flèches à l’écran, la molette ou les touches I (avancer), K (reculer), J et L (pas de côté), U et O (tourner). Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne (p. 39) ; le manuel ne donne pas de distance, la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
       ['Pénétration', 'La pénétration dans le roc peut aller plus vite (×1 à ×20, ×10 par défaut) : une tige forée à ×1 prend environ trois minutes. Chaque manœuvre (avance, rotation, plaque, bras, carrousel) reste en temps réel.'],
       ['Sources', 'Manuel de l’utilisateur Sandvik DU311 (Tier3, fr-FR 7, 2026-08-04) et manuel de pièces (s/n 10703). Vitesses et pressions tirées du circuit hydraulique du manuel de pièces ; certaines valeurs sont estimées.'],
     ];
@@ -853,14 +978,16 @@ async function demarrer() {
   function pasLogique(dt) {
     const p0 = model.root.position.clone();
     const bouge = pilote.pas(dt);
+    bougeDernier = bouge;
     ctx.e = train.etat();
     surveillerScenario(dt);
     if (partie && !partie.fini) partie.pas(dt);
     // la caméra suit la machine quand elle se déplace (vue opérateur : il reste à la télécommande et tourne seulement
     // la tête)
     const d = model.root.position.clone().sub(p0);
-    if (d.lengthSq() > 0 && vueCourante !== 'operateur') {
-      camera.position.add(d);
+    // (vue opérateur : il reste à la télécommande et tourne seulement la tête)
+    if (d.lengthSq() > 0) {
+      if (vueCourante !== 'operateur' && !marcheur.actif()) camera.position.add(d);
       controls.target.add(d);
       if (anim) { anim.p1.add(d); anim.c1.add(d); }
     }
@@ -911,12 +1038,14 @@ async function demarrer() {
     if (anim) {
       anim.k = Math.min(1, anim.k + dt / 0.9);
       const k = anim.k < 0.5 ? 2 * anim.k * anim.k : 1 - (-2 * anim.k + 2) ** 2 / 2;
-      camera.position.lerpVectors(anim.p0, anim.p1, k);
+      posAnim(k, camera.position);
       controls.target.lerpVectors(anim.c0, anim.c1, k);
       if (anim.k >= 1) { const f = anim.fin; anim = null; finVue(f); }
     }
-    controls.update();
-    sc.garder();
+    // en marche, la caméra est aux yeux de l'opérateur qui se déplace (marche.js) ; sinon, vue orbitale
+    if (marcheur.actif()) { marcheur.avancer(dt, now); suivreMarcheur(); surveillerMarche(); }
+    else { controls.update(); sc.garder(); }
+    if (t1SuitCamera) retourT1(dt);
     // vue de l'opérateur : la caméra est aux yeux de T1, qui n'est alors pas dessiné
     if (T1) {
       teteT1.copy(T1.position).y += 1.55;
@@ -970,6 +1099,8 @@ async function demarrer() {
       if ($('#m-temps').textContent !== chrono) $('#m-temps').textContent = chrono;
       majMission();
     }
+    // bulle d'aide de l'étape en cours (guide.js)
+    guide.maj();
   }
 
   // bandeau d'état : profondeur, tiges, état du train (percussion, STAGE, plaque, pinces)
@@ -1031,7 +1162,7 @@ async function demarrer() {
 
   // Accès pour les essais automatisés
   window.SIM = {
-    eris, rig, train, pilote, partie: () => partie, lancer, ctx, vue,
+    eris, rig, train, pilote, partie: () => partie, lancer, ctx, vue, marche: marcheur, basculerMarche, guide,
     pause: (on) => { if (on) pauses.add('essais'); else { pauses.delete('essais'); last = performance.now(); } },
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,

@@ -1,0 +1,79 @@
+/* Bulle d'aide de l'étape en cours (guide.js) : anneau pulsant sur la commande à utiliser, point orange sur la
+   manette, petite bulle avec le schéma du geste, doigt fantôme de « Montre-moi ». Rien de tout cela ne capte la souris,
+   sauf la bulle elle-même : la commande en surbrillance reste cliquable. */
+.gd-anneau, .gd-point, .gd-doigt { position: fixed; z-index: 28; pointer-events: none; }
+.gd-anneau {
+  border: 2px solid #ffb46b; border-radius: 9px; box-shadow: 0 0 0 3px rgba(232, 118, 28, 0.45), 0 0 14px rgba(255, 150, 60, 0.55);
+  animation: gd-pouls 1.3s ease-in-out infinite;
+}
+.gd-anneau.rond { border-radius: 50%; }
+.gd-anneau.second { animation: none; border-style: dashed; border-color: rgba(255, 180, 107, 0.8); box-shadow: none; }
+.gd-anneau.calme { animation: none; border-color: var(--jaune, #f1c232); box-shadow: 0 0 0 3px rgba(241, 194, 50, 0.3); }
+@keyframes gd-pouls { 50% { box-shadow: 0 0 0 9px rgba(232, 118, 28, 0), 0 0 20px rgba(255, 150, 60, 0.75); } }
+@media (prefers-reduced-motion: reduce) { .gd-anneau { animation: none; } }
+
+.gd-point svg { position: absolute; left: 0; top: 0; overflow: visible; }
+.gd-point line { stroke: #ffb46b; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 6; }
+.gd-point circle { fill: rgba(232, 118, 28, 0.6); stroke: #fff; stroke-width: 2; }
+
+.gd-doigt {
+  left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.9), rgba(255, 214, 170, 0.55) 70%);
+  border: 2px solid #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.7), 0 0 0 5px rgba(232, 118, 28, 0.45); z-index: 31;
+}
+
+.gd-bulle {
+  position: fixed; z-index: 29; left: 0; top: 0; width: min(292px, calc(100vw - 16px)); padding: 8px 10px 9px; border-radius: 12px;
+  background: rgba(20, 24, 30, 0.97); border: 1px solid #e8761c; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65); color: var(--texte, #e8ebef);
+  font: 400 12.5px/1.35 var(--f-body, system-ui, sans-serif);
+}
+.gd-tete { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.gd-tete b { font: 600 14px/1 var(--f-display, sans-serif); letter-spacing: 0.04em; text-transform: uppercase; color: #ffb46b; }
+.gd-tete span { font: 500 10.5px var(--f-mono, monospace); color: var(--doux, #9aa5b1); margin-right: auto; }
+.gd-x { background: none; border: 0; color: var(--doux, #9aa5b1); cursor: pointer; font-size: 14px; padding: 2px 6px; border-radius: 6px; min-width: 28px; min-height: 26px; }
+.gd-x:hover { background: #232a33; color: #fff; }
+.gd-corps { display: grid; grid-template-columns: 92px 1fr; gap: 8px; align-items: center; }
+.gd-corps p { margin: 0; }
+.gd-corps b { color: #ffd9b3; }
+.gd-schema svg { display: block; width: 92px; height: auto; }
+.gd-pied { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+.gd-cle { font-size: 11px; color: var(--doux, #9aa5b1); }
+.gd-cle kbd { font: 500 11px var(--f-mono, monospace); color: #e8ebef; background: #2a2f36; border: 1px solid #46505c; border-radius: 4px; padding: 0 4px; }
+.gd-demo { min-height: 28px; padding: 3px 10px; border-radius: 8px; border: 1px solid #e8761c; background: #3a210c; color: #ffd9b3; font: 600 12px var(--f-body, sans-serif); cursor: pointer; white-space: nowrap; }
+.gd-demo:hover { background: #5a3412; }
+.gd-pointe { position: absolute; width: 12px; height: 12px; background: inherit; border: inherit; transform: rotate(45deg); }
+.gd-bulle[data-cote="haut"] .gd-pointe { bottom: -7px; margin-left: -6px; border-top: 0; border-left: 0; }
+.gd-bulle[data-cote="bas"] .gd-pointe { top: -7px; margin-left: -6px; border-bottom: 0; border-right: 0; }
+.gd-bulle[data-cote="gauche"] .gd-pointe { right: -7px; margin-top: -6px; border-bottom: 0; border-left: 0; }
+.gd-bulle[data-cote="droite"] .gd-pointe { left: -7px; margin-top: -6px; border-top: 0; border-right: 0; }
+
+/* schémas : la manette pousse trois fois dans le sens voulu, puis reste poussée ; « Montre-moi » rejoue */
+.gd-s-socle { fill: #1d2126; stroke: #3a4049; stroke-width: 2; }
+.gd-s-pouce { fill: #555c66; stroke: #1b1e22; stroke-width: 1.5; animation: gd-pousse 1.6s ease-in-out 3 both; }
+.gd-s-retard { animation-delay: 0.35s; }
+.gd-s-fl { stroke: #ffb46b; stroke-width: 3; fill: none; stroke-linecap: round; }
+.gd-s-b { fill: #2a2f36; stroke: #3a4049; stroke-width: 1.2; }
+.gd-s-b.on { fill: #6b3a0f; stroke: #e8761c; stroke-width: 1.8; }
+.gd-s-t { fill: #ffd9b3; font: 600 8px var(--f-body, sans-serif); text-anchor: middle; }
+.gd-s-g { fill: #9aa5b1; text-anchor: start; }
+.gd-s-tape { animation: gd-tape 1.2s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+.gd-s-rouge { fill: #c2190f; stroke: #6d0a05; stroke-width: 2; }
+.gd-s-vert { fill: #4ae07e; }
+.gd-s-rond { fill: none; stroke: #ffb46b; stroke-width: 2.5; }
+.gd-s-curseur { fill: #fff; stroke: #111; stroke-width: 1.2; }
+.gd-s-doigt { display: none; }
+@keyframes gd-pousse { 0%, 12% { transform: translate(0, 0); } 45%, 82% { transform: translate(var(--dx), var(--dy)); } 100% { transform: translate(var(--dx), var(--dy)); } }
+@keyframes gd-tape { 0%, 100% { transform: scale(1); } 40% { transform: scale(0.86); filter: brightness(1.5); } }
+@media (prefers-reduced-motion: reduce) { .gd-s-pouce { animation: none; transform: translate(var(--dx), var(--dy)); } .gd-s-tape { animation: none; } }
+
+/* « ? » de l'étape en cours (panneau de la mission) */
+.gd-q {
+  margin-left: 6px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid #e8761c; background: #3a210c; color: #ffd9b3;
+  font: 700 12px/1 var(--f-body, sans-serif); cursor: pointer; vertical-align: 1px; padding: 0;
+}
+.gd-q:hover { background: #5a3412; }
+
+@media (max-width: 600px) {
+  .gd-bulle { width: min(270px, calc(100vw - 16px)); font-size: 12px; padding: 7px 9px 8px; }
+  .gd-corps { grid-template-columns: 72px 1fr; }
+  .gd-schema svg { width: 72px; }
+}
