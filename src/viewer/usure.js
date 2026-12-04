@@ -7,7 +7,8 @@
 //   solY   : hauteur du sol dans le repère de reference (par défaut le bas de la boîte de racine) ;
 //   reference : objet dont le repère sert à mesurer les hauteurs (par défaut racine) ;
 //   ton    : assombrit les dépôts (boue, poussière) pour un éclairage de mine baissé (jeu : 0,6) ;
-//   feuilles : profils par assemblage d'un autre modèle, { P05: { graisse: 0.8, frotte: 1 } }.
+//   feuilles : profils par assemblage d'un autre modèle, { P05: { graisse: 0.8, frotte: 1 } } ;
+//   neuve  : machine neuve et un peu sale (peinture intacte, ni éclats ni rouille ; simulateur DU).
 // Un objet peut fixer sa hauteur d'usure (userData.hautUsure, m) : pièces instanciées en hauteur.
 import * as THREE from 'three';
 import { withFinish } from './materials.js';
@@ -124,8 +125,8 @@ function typeDe(m) {
 
 const variantes = new Map();
 /** Variante usée (mise en cache) d'un matériau, pour un profil donné. */
-function variante(base, type, graisse, frot, ton) {
-  const cle = `${base.uuid}|${graisse}|${frot}|${ton}`;
+function variante(base, type, graisse, frot, ton, neuve = false) {
+  const cle = `${base.uuid}|${graisse}|${frot}|${ton}|${neuve ? 'n' : ''}`;
   let v = variantes.get(cle);
   if (v) return v;
   v = base.clone();
@@ -133,7 +134,7 @@ function variante(base, type, graisse, frot, ton) {
   const f = base.userData.fin;
   const preset = typeof f === 'string' ? f : type === 1 ? 'machined' : type === 2 ? 'rubber' : 'paint';
   const reglages = typeof f === 'object' && f ? { ...f } : {};
-  reglages.usure = { v: [type, graisse, frot, ton] };
+  reglages.usure = { v: [type + (neuve ? 4 : 0), graisse, frot, ton] };
   withFinish(v, preset, reglages);
   v.userData.usee = true;
   variantes.set(cle, v);
@@ -184,7 +185,7 @@ export function usureCubex(racine, opts = {}) {
     }
     const graisse = (opts.graisse ?? prof?.graisse ?? (fe ? GRAISSE[fe] : 0.12)) || 0.12;
     const frot = prof?.frotte ?? (fe && FROTTE[fe] ? 1 : 0);
-    const nouveaux = mats.map((m, i) => (types[i] == null || types[i] === -1 ? m : variante(m, types[i], graisse, frot, ton)));
+    const nouveaux = mats.map((m, i) => (types[i] == null || types[i] === -1 ? m : variante(m, types[i], graisse, frot, ton, !!opts.neuve)));
     o.material = Array.isArray(o.material) ? nouveaux : nouveaux[0];
     if (o.userData.baseMaterial) o.userData.baseMaterial = o.material;
     nb++;

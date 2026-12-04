@@ -5,12 +5,15 @@
 //   xyz = distance (÷ 2 m) aux arêtes VIVES CONVEXES du triangle (méthode barycentrique : la valeur
 //         interpolée est exactement la distance du fragment à chaque arête qui en est une),
 //   w   = hauteur au-dessus du sol au repos (÷ 8 m).
-// Réglages (uniform uUsure) : x = type (0 peinture, 1 acier nu, 2 caoutchouc), y = graisse (0 à 1),
+// Réglages (uniform uUsure) : x = type (0 peinture, 1 acier nu, 2 caoutchouc ; + 4 : machine neuve, voir plus bas), y = graisse (0 à 1),
 //   z = frottement (chenilles : arêtes polies au lieu d'écaillées), w = ton (assombrit les dépôts, jeu).
 // Couches, de la peinture vers le dessus : peinture délavée (farineuse, plus sur les dessus), rayures,
 // éclats aux arêtes (apprêt, acier nu ou rouille selon l'âge), taches de rouille, coulées de crasse,
 // graisse et huile (pièces mobiles), boue grise séchée (épaisse en bas, éclaboussures plus haut,
 // dépôts sur les dessus), poussière de roc. Tout est en couleurs linéaires.
+// Machine neuve (type + 4, simulateur DU : « neuve et un peu sale », François, 2026-12-04) : peinture intacte et
+// lustrée (ni délavage, ni rayures, ni éclats, ni rouille), acier nu propre ; il ne reste qu'un peu de crasse, de
+// graisse aux pièces mobiles, de boue dans le bas et de poussière de roc. Même programme : simple réglage d'uniforme.
 
 export const USURE_VERT_PARS = /* glsl */`
 attribute vec4 aUsure;
@@ -62,7 +65,9 @@ float usRay( vec3 p, vec3 w ) {
 
 // Après le relief de surface (SURF_FRAG) : sP, sN, sW, sGrain, sDelta, diffuseColor, roughnessFactor.
 export const USURE_FRAG = /* glsl */`
-float usType = uUsure.x;
+float usNeuf = step( 3.5, uUsure.x );
+float usV = 1.0 - usNeuf;                 // 1 : machine en service (usure complète), 0 : machine neuve
+float usType = uUsure.x - 4.0 * usNeuf;
 float usPeint = 1.0 - step( 0.5, usType );
 float usNu = step( 0.5, usType ) * ( 1.0 - step( 1.5, usType ) );
 float usCaou = step( 1.5, usType );
@@ -88,7 +93,12 @@ float usCC = 1.0;        // part du vernis qui reste
 float usBosse = 0.0;     // relief ajouté (croûtes)
 
 // 1. Peinture délavée et farineuse : désaturée vers un brun-gris sombre (le rouge reste foncé, pas rose).
-if ( usPeint > 0.5 ) {
+if ( usPeint > 0.5 && usNeuf > 0.5 ) {
+  // Peinture neuve : couleur franche, lustre presque intact (la poussière et la boue le ternissent plus bas).
+  usRug = mix( usRug, 0.42, 0.25 );
+  usCC = 0.85;
+}
+if ( usPeint > 0.5 && usNeuf < 0.5 ) {
   float fade = clamp( 0.45 + 0.35 * ( nL - 0.5 ) * 2.0 + 0.25 * dessus, 0.0, 1.0 );
   float lum = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
   vec3 terne = mix( diffuseColor.rgb, vec3( lum ) * vec3( 1.05, 0.95, 0.85 ) + diffuseColor.rgb * 0.35, 0.32 * fade );
@@ -98,8 +108,8 @@ if ( usPeint > 0.5 ) {
 }
 if ( usNu > 0.5 ) {
   // Acier nu : terni, oxydé par plaques, sauf où ça frotte (plus bas).
-  diffuseColor.rgb *= mix( 0.55, 0.85, nM ) * mix( vec3( 1.0 ), vec3( 1.0, 0.93, 0.85 ), nL );
-  usRug = mix( usRug, 0.55, 0.6 );
+  diffuseColor.rgb *= mix( mix( 0.55, 0.85, nM ), mix( 0.9, 1.0, nM ), usNeuf ) * mix( vec3( 1.0 ), vec3( 1.0, 0.93, 0.85 ), nL * usV );
+  usRug = mix( usRug, 0.55, 0.6 * usV );
 }
 if ( usCaou > 0.5 ) {
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.03, 0.029 ), 0.35 );
@@ -108,7 +118,7 @@ if ( usCaou > 0.5 ) {
 }
 
 // 2. Rayures (outils, roc) : traits clairs d'apprêt ou d'acier sur la peinture, polis sur l'acier nu.
-float ray = smoothstep( 0.8, 0.86, usRay( sP, sW ) ) * smoothstep( 0.35, 0.6, nL ) * ( 1.0 - usCaou ) * usFace;
+float ray = smoothstep( 0.8, 0.86, usRay( sP, sW ) ) * smoothstep( 0.35, 0.6, nL ) * ( 1.0 - usCaou ) * usFace * usV;
 diffuseColor.rgb = mix( diffuseColor.rgb, usPeint > 0.5 ? vec3( 0.2, 0.19, 0.18 ) : diffuseColor.rgb * 1.6, ray * 0.7 );
 usRug = mix( usRug, 0.35, ray * usNu );
 
@@ -116,8 +126,8 @@ usRug = mix( usRug, 0.35, ray * usNu );
 float eBord = 1.0 - smoothstep( 0.0, 0.005 + 0.014 * nM, dBord );
 float chF = eBord * 0.95 + ( nC - 0.5 ) * 0.7 + ( nT - 0.5 ) * 0.35;
 float chPan = smoothstep( 0.9, 0.93, nC * 0.6 + nM * 0.35 + nT * 0.35 - 0.05 ) * 0.9;
-float eclat = max( smoothstep( 0.5, 0.54, chF ), chPan ) * usFace * ( 1.0 - usCaou );
-float anneau = max( smoothstep( 0.46, 0.5, chF ), smoothstep( 0.87, 0.9, nC * 0.6 + nM * 0.35 + nT * 0.35 - 0.05 ) ) * usFace * ( 1.0 - usCaou ) - eclat;
+float eclat = max( smoothstep( 0.5, 0.54, chF ), chPan ) * usFace * ( 1.0 - usCaou ) * usV;
+float anneau = ( max( smoothstep( 0.46, 0.5, chF ), smoothstep( 0.87, 0.9, nC * 0.6 + nM * 0.35 + nT * 0.35 - 0.05 ) ) * usFace * ( 1.0 - usCaou ) ) * usV - eclat;
 float frot = uUsure.z;
 float vieux = smoothstep( 0.45, 0.65, nM * 0.6 + nL * 0.6 - 0.1 ) * ( 1.0 - frot );
 vec3 acierNu = vec3( 0.2, 0.193, 0.183 ) * ( 0.85 + 0.3 * nT );
@@ -132,25 +142,27 @@ if ( usPeint > 0.5 ) {
 }
 if ( usNu > 0.5 ) {
   // Arêtes de l'acier nu : polies et claires là où ça frotte, sinon rouille légère dans les creux.
-  float poli = ( 1.0 - smoothstep( 0.0, 0.006 + 0.012 * nM, dBord ) ) * usFace;
+  float poli = ( 1.0 - smoothstep( 0.0, 0.006 + 0.012 * nM, dBord ) ) * usFace * usV;
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.55, 0.54, 0.52 ), poli * 0.8 );
   usRug = mix( usRug, 0.2, poli );
 }
 
 // 4. Rouille légère : petites taches et coulées sous les arêtes (peinture et acier nu).
-float tache = smoothstep( 0.9, 0.95, nC * 0.6 + nM * 0.55 - 0.05 + ( nT - 0.5 ) * 0.2 ) * ( 1.0 - usCaou ) * usFace;
+float tache = smoothstep( 0.9, 0.95, nC * 0.6 + nM * 0.55 - 0.05 + ( nT - 0.5 ) * 0.2 ) * ( 1.0 - usCaou ) * usFace * usV;
 float coulee = smoothstep( 0.72, 0.8, texture2D( uSurfTex, vec2( ( sP.x + sP.z ) * 6.0, sP.y * 0.35 ) + 0.47 ).b ) * vert
-  * smoothstep( 0.55, 0.75, nL ) * ( 1.0 - usCaou ) * 0.55;
+  * smoothstep( 0.55, 0.75, nL ) * ( 1.0 - usCaou ) * 0.55 * usV;
 diffuseColor.rgb = mix( diffuseColor.rgb, rouille, max( tache, coulee * 0.6 ) );
 usRug = mix( usRug, 0.88, tache );
 if ( usMet >= 0.0 ) usMet *= 1.0 - tache;
 
 // 5. Crasse : coulées sombres verticales, voile brunâtre dans le bas des faces.
 float crasse = smoothstep( 0.45, 0.85, texture2D( uSurfTex, vec2( ( sP.x - sP.z ) * 3.0, sP.y * 0.25 ) + 0.13 ).b ) * vert;
-diffuseColor.rgb *= ( 1.0 - 0.3 * crasse * ( 0.5 + 0.5 * nM ) - 0.25 * dessous ) * mix( 0.78, 1.0, nL ) * mix( 0.88, 1.0, nF );
+// (neuve : un voile léger seulement)
+float kCr = mix( 1.0, 0.35, usNeuf );
+diffuseColor.rgb *= ( 1.0 - kCr * ( 0.3 * crasse * ( 0.5 + 0.5 * nM ) + 0.25 * dessous ) ) * mix( mix( 0.78, 0.93, usNeuf ), 1.0, nL ) * mix( mix( 0.88, 0.96, usNeuf ), 1.0, nF );
 
 // 6. Graisse et huile près des pièces mobiles : taches sombres brillantes, coulées vers le bas, poussière collée.
-float gr = uUsure.y;
+float gr = uUsure.y * mix( 1.0, 0.55, usNeuf );   // neuve : un peu de graisse aux pièces mobiles
 float graisse = smoothstep( 0.72, 0.77, nC * 0.45 + nM * 0.35 + nL * 0.25 + ( nT - 0.5 ) * 0.25 + 0.3 * eBord - 0.2 + 0.25 * gr + 0.15 * dessous ) * gr * usFace;
 float goutte = smoothstep( 0.7, 0.78, texture2D( uSurfTex, vec2( ( sP.x + sP.z ) * 9.0, sP.y * 0.6 ) + 0.91 ).b ) * vert * gr * smoothstep( 0.4, 0.6, nL );
 float huile = clamp( graisse + goutte * 0.8, 0.0, 1.0 );
@@ -161,10 +173,12 @@ usCC *= 1.0 - huile;
 if ( usMet >= 0.0 ) usMet *= 1.0 - huile;
 
 // 7. Boue grise séchée : épaisse en bas (chenilles, bas du châssis), éclaboussures jusqu'à ≈ 1,2 m, dépôts sur les dessus.
-float bas = 1.0 - smoothstep( 0.05 + 0.2 * nL, 0.45 + 0.35 * nL, haut );
-float ecla = smoothstep( 0.7, 0.76, nT * 0.6 + nF * 0.3 + nM * 0.2 + 0.35 * bas ) * ( 1.0 - smoothstep( 0.4, 1.3, haut ) ) * ( 0.4 + 0.6 * vert );
-float depot = smoothstep( 0.6, 0.9, dessus ) * smoothstep( 0.45, 0.7, nL * 0.7 + nM * 0.5 - 0.05 + 0.2 * bas ) * 0.7;
-float boue = clamp( max( max( 0.92 * smoothstep( 0.3, 0.6, bas + ( nM - 0.5 ) * 0.5 + ( nT - 0.5 ) * 0.3 ), ecla * 0.85 ), depot ), 0.0, 1.0 ) * usFace;
+// (neuve : un peu de boue dans le bas seulement, quelques éclaboussures, à peine de dépôts sur les dessus)
+float hB = mix( 1.0, 0.5, usNeuf );
+float bas = 1.0 - smoothstep( ( 0.05 + 0.2 * nL ) * hB, ( 0.45 + 0.35 * nL ) * hB, haut );
+float ecla = smoothstep( 0.7 + 0.06 * usNeuf, 0.76 + 0.06 * usNeuf, nT * 0.6 + nF * 0.3 + nM * 0.2 + 0.35 * bas ) * ( 1.0 - smoothstep( 0.4 * hB, 1.3 * hB, haut ) ) * ( 0.4 + 0.6 * vert );
+float depot = smoothstep( 0.6, 0.9, dessus ) * smoothstep( 0.45, 0.7, nL * 0.7 + nM * 0.5 - 0.05 + 0.2 * bas ) * mix( 0.7, 0.2, usNeuf );
+float boue = clamp( max( max( mix( 0.92, 0.75, usNeuf ) * smoothstep( 0.3, 0.6, bas + ( nM - 0.5 ) * 0.5 + ( nT - 0.5 ) * 0.3 ), ecla * 0.85 ), depot ), 0.0, 1.0 ) * usFace;
 boue *= 1.0 - 0.6 * huile;
 float fissure = smoothstep( 0.62, 0.7, nT ) * smoothstep( 0.5, 0.9, boue );
 float mouille = ( 1.0 - smoothstep( 0.0, 0.08, haut ) );
@@ -178,7 +192,7 @@ if ( usMet >= 0.0 ) usMet *= 1.0 - boue; else if ( boue > 0.01 ) usMet = metalne
 usBosse = boue * ( 0.6 + 0.8 * nF );
 
 // 8. Poussière de roc : voile léger partout, plus épais sur les dessus (pas de voile rose sur le rouge).
-float pous = clamp( 0.04 + 0.3 * dessus * smoothstep( 0.35, 0.7, nL + ( nT - 0.5 ) * 0.3 ), 0.0, 1.0 ) * ( 1.0 - huile ) * usFace;
+float pous = clamp( mix( 0.04, 0.02, usNeuf ) + mix( 0.3, 0.14, usNeuf ) * dessus * smoothstep( 0.35, 0.7, nL + ( nT - 0.5 ) * 0.3 ), 0.0, 1.0 ) * ( 1.0 - huile ) * usFace;
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.13, 0.128, 0.124 ) * usTon, pous );
 usRug = mix( usRug, 0.9, pous );
 usCC *= 1.0 - pous;
