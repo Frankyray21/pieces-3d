@@ -12,6 +12,7 @@ import { QUALITE } from './qualite.js';
 import { construitGalerie } from './decor/galerie.js';
 import { construitSol } from './decor/sol.js';
 import { creerConeInverse } from './decor/cones.js';
+import { poserCuttings } from './decor/cuttings.js';
 
 // Galerie le long de X, sol à y = 0, largeur 5,6 m. Le toit naturel monte à 4,35 m à la clef (au moins 4,27 m au
 // passage du mât) ; au poste de forage, il est calé à 4,0 m sur l'appui de chaque élinde supérieure, droite et gauche
@@ -216,9 +217,10 @@ export function creerScene(canvas) {
 
   /**
    * Construit le décor autour du poste de forage. cible : marque du trou à forer { x, z } ; collets : trous déjà
-   * forés [{ x, z }] ; postes : lieux piétinés [[x, z], [x, z]] ; urlModeles : dossier des modèles (gaine).
+   * forés [{ x, z }] ; postes : lieux piétinés [[x, z], [x, z]] ; urlModeles : dossier des modèles (gaine, cuttings) ;
+   * eviter : lieux sans roche [{ x, z, r }] (travailleurs).
    */
-  async function construireDecor({ cible, collets = [], postes, urlModeles, progres = () => {} }) {
+  async function construireDecor({ cible, collets = [], postes, urlModeles, eviter = [], progres = () => {} }) {
     // toit calé sur l'appui de l'élinde supérieure droite (au-dessus et en arrière de l'axe de forage, côté cabine)
     const calage = { x0: cible.x - 0.68, x1: cible.x + 0.1, z0: cible.z - 0.25, z1: cible.z + 0.95, y: GALERIE.toit, fondu: 0.3 };
     // et sur l'appui de l'élinde supérieure gauche (côté carrousel, 1,34 m plus à gauche et 0,15 m plus en arrière) :
@@ -245,6 +247,14 @@ export function creerScene(canvas) {
       scene.add(k);
     });
 
+    // cuttings du forage ITH autour des trous forés et quelques roches détachées au pied des parois et aux fronts
+    // (modèles Blender, decor/cuttings.js)
+    try {
+      await poserCuttings({
+        scene, url: urlModeles, collets, hauteurSol: sol.hauteurSol, W: PROFIL.W, x0: PROFIL.x0, x1: PROFIL.x1, mobile: MOBILE,
+        eviter: [{ x: cible.x, z: cible.z, r: 2.2 }, ...postes.map(([x, z]) => ({ x, z, r: 0.9 })), ...eviter],
+      });
+    } catch (e) { console.warn('cuttings', e); }
     // lampes de galerie : globes chauds au toit, une lumière ponctuelle chacune (téléphone : près du poste seulement) ;
     // chaque douille pend au treillis par son câble (du haut de la douille au treillis, à la hauteur réelle du toit au
     // droit du globe). Fondus par matériau : les globes d'un côté, douilles et câbles de l'autre (deux appels de dessin).

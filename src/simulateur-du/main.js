@@ -191,6 +191,8 @@ async function demarrer() {
   const POSTE = { x: CIBLE.x + 4.45, z: 1.85 };
   const decor = await sc.construireDecor({
     cible: CIBLE, collets: COLLETS, postes: [[CIBLE.x, CIBLE.z], [POSTE.x, POSTE.z]], urlModeles: 'modeles/',
+    // pas de roche où se tient l'aide (AIDE_REPOS, AIDE_ARRIERE, plus bas)
+    eviter: [{ x: CIBLE.x + 5.75, z: CIBLE.z - 2.35, r: 0.7 }, { x: CIBLE.x - 9.5, z: CIBLE.z - 2.4, r: 0.9 }],
     progres: (k) => etapeChargement(0.45 + 0.25 * k),
   });
   const hSol = decor.hauteurSol;
