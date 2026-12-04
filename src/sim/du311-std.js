@@ -186,8 +186,8 @@ export const HYDRAULICS = {
     // moteur diesel : translation hydrostatique et direction
     { id: 'drive', label: 'Translation', pump: 'D1', spool: 180, prop: true, gravity: false,
       act: { type: 'mot', disp: (180 * LPM) / 1.4 }, src: 'Pompe 90 cm³ (P246), moteur P310, boîte CP000397 ; 5 km/h estimé' },
-    { id: 'front', label: 'Direction', body: 'front', pump: 'D2', spool: 60, prop: true, gravity: false,
-      act: { type: 'cyl', crossed: true, bore: 3 * IN, rod: 1.5 * IN, ram: 'steerR' }, src: 'P306 : 2 vérins Ø 3 po × 15 po en opposition ; débit de l\'orbitrol estimé' },
+    { id: 'front', label: 'Direction', body: 'front', pump: 'D2', spool: 22, prop: true, gravity: false,
+      act: { type: 'cyl', crossed: true, bore: 3 * IN, rod: 1.5 * IN, ram: 'steerR' }, src: 'P306 : 2 vérins Ø 3 po × 15 po en opposition ; débit estimé (22 L/min : butée à butée en 6 s environ, translation à la télécommande)' },
   ],
   // Distributeurs (affichage) : sections dans l'ordre du manuel ; fn : fonction simulée.
   banks: [
@@ -281,6 +281,25 @@ export function driveStep(pose, gamma, ds) {
   pose.x = rx + Lr * hx;
   pose.z = rz + Lr * hz;
   return ds;
+}
+
+/**
+ * Braquage de dγ sans translation (porteur articulé, pneus sans glissement latéral) : le milieu de l'essieu arrière
+ * reste en place, le châssis arrière tourne de −Lf·dγ / (Lf + Lr·cos γ) autour de lui, le châssis avant tourne du
+ * reste ; l'articulation (la pose) se déplace. Retourne le chemin roulé par le milieu de l'essieu avant (roues).
+ */
+export function steerStep(pose, gamma, dgamma) {
+  const Lr = -AXLE.rear, Lf = AXLE.front;
+  const h = (t) => [Math.cos(t), -Math.sin(t)];
+  let [hx, hz] = h(pose.heading);
+  const rx = pose.x - Lr * hx, rz = pose.z - Lr * hz;
+  const g = gamma + dgamma / 2;
+  const dth = (-Lf * dgamma) / (Lf + Lr * Math.cos(g));
+  pose.heading += dth;
+  [hx, hz] = h(pose.heading);
+  pose.x = rx + Lr * hx;
+  pose.z = rz + Lr * hz;
+  return Lr * dth * Math.sin(g);
 }
 
 export const WHEEL_R = WHEEL.r;

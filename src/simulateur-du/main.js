@@ -14,6 +14,7 @@ import './sim.css';
 import { buildProcedural } from '../viewer/assembly.js';
 import * as shapes from '../viewer/shapes.js';
 import { usureCubex } from '../viewer/usure.js';
+import { mat as materiau } from '../viewer/materials.js';
 import builders from '../models/du311-std/index.js';
 import { Rig } from '../sim/kinematics.js';
 import { createPlant } from '../sim/plant.js';
@@ -28,6 +29,16 @@ import { creerConsole } from './console.js';
 import { creerSons } from './sons.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
+
+/** Remplace des matériaux de la palette par d'autres ({ ancien: 'nouveau' }), sur tous les maillages d'un objet. */
+function repeindre(racine, table) {
+  const sub = (m) => (m && table[m.name] ? materiau(table[m.name]) : m);
+  racine.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = Array.isArray(o.material) ? o.material.map(sub) : sub(o.material);
+    if (o.userData.baseMaterial) o.userData.baseMaterial = Array.isArray(o.userData.baseMaterial) ? o.userData.baseMaterial.map(sub) : sub(o.userData.baseMaterial);
+  });
+}
 import { t, en, lang, changerLangue, messageEris } from './i18n.js';
 
 /* global __VERSION__, __VERSION_DATE__ */
@@ -68,6 +79,9 @@ async function demarrer() {
   const model = buildProcedural(builders, 'P010');
   etapeChargement(0.25);
   await new Promise((r) => setTimeout(r, 30));
+  // Les DU de Machines Roger sont repeintes au rouge MRI (décision de François, 2026-12-04) : la peinture de
+  // structure (gris clair Sandvik) devient le rouge des modèles MRI ; composants, acier et boyaux gardent la leur.
+  repeindre(model.root, { lightGrey: 'red' });
   // usure normale d'une foreuse en service sous terre (peinture, graisse, boue), éclairage de mine
   try { usureCubex(model.root, { ton: 0.6, solY: 0 }); } catch (e) { console.warn('usure', e); }
   etapeChargement(0.35);
@@ -130,6 +144,7 @@ async function demarrer() {
   });
   const hSol = decor.hauteurSol;
   solFn = hSol;
+  pilote.setToit((x, z) => decor.hauteurToit(x, z));
   const marque = creerMarque();
   marque.position.set(CIBLE.x, hSol(CIBLE.x, CIBLE.z), CIBLE.z);
   scene.add(marque);

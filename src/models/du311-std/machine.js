@@ -9,6 +9,8 @@ import { M, WHEEL, wheel, body, flex } from './layout.js';
 import { SLIDE, MCP } from './slide.js';
 import { FEED } from './feed.js';
 import { decal as isoDecal } from './decals.js';
+import { cheminBoucle, ALVEOLES } from './parts/P104.js';
+import { cheminDTH } from './parts/P138.js';
 
 // Position de l'avance : barres de guidage du cadre du carrousel dans les
 // patins du MCP, cadre centré sur l'actionneur rotatif, pied du mât à 0,3 m.
@@ -105,9 +107,10 @@ export function P020(api) {
   P('3', flex(api.S, [[2.6, 1.34, 0.39], [2.62, 1.45, 0.7], [3.1, 1.0, 1.0], [3.55, 0.6, 0.95], [dthFoot[0], dthFoot[1] - 0.06, dthFoot[2]]],
     ['front', 'front', 'front', ['front', 'ext', 0.6], 'ext'], 0.026, 'black', { seg: 48 }), [0.3, -0.2, 0.4]);
   // 8 — gaine de protection sur le boyau DTH, près de l'émerillon
-  const tdTop = F(FEED.dth[0]);
-  const sockEnd = F(FEED.dth[1]);
-  P('8', body('feed', tube([[tdTop[0], tdTop[1] + 0.06, tdTop[2]], sockEnd], 0.042, 'charcoal', { sharp: true, seg: 2 })), [0.3, 0.3, 0]);
+  const DTH = cheminDTH();
+  const tdTop = F(DTH.pts[0]);
+  const sockEnd = F(DTH.pts[1]);
+  P('8', body('feed', tube([[tdTop[0], tdTop[1] + 0.012, tdTop[2]], sockEnd], DTH.r + 0.006, 'charcoal', { sharp: true, seg: 2 })), [0.3, 0.3, 0]);
   // 5 / 6 — sangles 8 po (18) et 20 po (18), 7 — colliers de boyaux (25), répartis le long
   // des boyaux : corps mobile interpolé entre « ext » et « feed » comme le boyau qu'ils serrent
   const wOf = (b) => (b === 'feed' ? 1 : b === 'ext' ? 0 : b[2]);
@@ -134,11 +137,15 @@ export function P020(api) {
     g.position.set(...F(p));
     return body(b, g);
   };
-  const L = FEED.loop, LB = FEED.loopBodies, H = FEED.dth, HB = FEED.dthBodies;
-  // 5 — 8 po : faisceau des quatre boyaux de la boucle de l'avance
-  spread(L, LB, 18, 0.03, 0.97).forEach((c) => P('5', strap(c, 0.042, 0.02), [0.2, 0, 0.3]));
-  // 6 — 20 po : boyau DTH (doublée autour du boyau et de son fourreau)
-  spread(H, HB, 18, 0.04, 0.96).forEach((c) => P('6', strap(c, 0.05, 0.025), [0.2, 0, 0.45]));
+  // Les sangles serrent les vrais boyaux : ceux de la boucle (P104, tenus par ses peignes) et le boyau DTH (P138).
+  const { xs, dia } = ALVEOLES;
+  const xPaire = (xs[3] + xs[4]) / 2, rPaire = (xs[4] - xs[3]) / 2 + dia[3] / 2 + 0.004;
+  const [L, LB] = cheminBoucle(xPaire);
+  const H = DTH.pts, HB = DTH.bods;
+  // 5 — 8 po : les deux boyaux de 3/4 po du milieu de la boucle, serrés ensemble entre les peignes
+  spread(L, LB, 18, 0.06, 0.94).forEach((c) => P('5', strap(c, rPaire, 0.02), [0.2, 0, 0.3]));
+  // 6 — 20 po : boyau DTH (doublée autour du boyau)
+  spread(H, HB, 18, 0.06, 0.94).forEach((c) => P('6', strap(c, DTH.r + 0.006, 0.025), [0.2, 0, 0.45]));
   // 7 — colliers de boyaux : bas du boyau DTH (8, sur le mât), flexibles hydrauliques le long
   // des flancs du châssis avant (2 × 7, collier en « P » vissé), boyau d'air 1,5 po (3)
   const pclip = (r, mat = 'steel') => group(
@@ -146,8 +153,8 @@ export function P020(api) {
     at(box(0.004, 0.012, 0.035, mat), [0, -r - 0.004, r * 0.5]),
     at(cyl(0.005, 0.008, 'zinc', { axis: 'y', seg: 8 }), [0, -r - 0.012, r * 0.5 + 0.008]),
   );
-  spread(H.slice(4), HB.slice(4), 8).forEach(({ p, d }) => {
-    const g = pclip(0.036);
+  spread(H.slice(6), HB.slice(6), 8).forEach(({ p, d }) => {
+    const g = pclip(DTH.r + 0.005);
     g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...F(d).map((v, k) => v - F([0, 0, 0])[k])).normalize());
     g.position.set(...F(p));
     P('7', body('ext', g), [0.2, 0, 0.55]);

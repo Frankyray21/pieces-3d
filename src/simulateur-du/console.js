@@ -1,7 +1,7 @@
 // Console ERIS à l'écran : écran de la console (copies d'écran du manuel), deux manettes avec leurs boutons de
 // tête, touche Mode, interrupteur marche/arrêt et arrêt d'urgence. Souris, doigt (tactile) et clavier.
 //
-// Clavier : manette gauche W A S D ; manette droite flèches ; touche Mode : Q (maintenue) ;
+// Clavier : manette gauche W A S D ; manette droite flèches ; touche Mode : Q (maintenue, ou appui bref = verrouillée) ;
 // boutons de la manette gauche 1 à 5 (HG, HD, MG, MD, B) ; manette droite 6 à 0 (HG, HD, MG, MD, B), E (côté) ;
 // arrêt d'urgence : barre d'espace ; marche/arrêt : P.
 //
@@ -46,6 +46,8 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   const $ = (sel) => el.querySelector(sel);
   const ecr = $('#ce-ecran');
   const agir = (f) => { f(); apresAction(); maj(true); };
+  let verrouMode = false;   // touche Mode verrouillée enfoncée (clic de souris, appui bref sur Q)
+  let t0Q = 0, modeAvantQ = null;
 
   // ------------------------------------------------------------------ boutons
   $('#ce-estop').addEventListener('click', () => agir(() => { eris.estop(!s.estop); son(s.estop ? 'estop' : 'clic'); }));
@@ -55,9 +57,14 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   el.querySelectorAll('.ce-b').forEach((b) => {
     const side = b.dataset.side, pos = b.dataset.pos;
     if (side === 'L' && pos === 'C') {
-      // Touche Mode : maintenue
-      const on = (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); agir(() => eris.modeKey(true)); son('clic'); };
-      const off = () => { if (s.modeKey) agir(() => eris.modeKey(false)); };
+      // Touche Mode : maintenue au doigt (comme la vraie console). À la souris, on ne peut pas tenir un bouton et
+      // pousser la manette en même temps : un clic la verrouille enfoncée, un second clic la relâche.
+      const on = (e) => {
+        e.preventDefault();
+        if (e.pointerType === 'mouse') { agir(() => eris.modeKey(!s.modeKey)); verrouMode = s.modeKey; son('clic'); return; }
+        b.setPointerCapture?.(e.pointerId); verrouMode = false; agir(() => eris.modeKey(true)); son('clic');
+      };
+      const off = () => { if (s.modeKey && !verrouMode) agir(() => eris.modeKey(false)); };
       b.addEventListener('pointerdown', on);
       b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
       return;
@@ -132,7 +139,12 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     const c = e.code;
     if (TOUCHES_L[c] || TOUCHES_R[c]) { e.preventDefault(); if (!tenues.has(c)) { tenues.add(c); clavierAxes(); } return; }
     if (e.repeat) return;
-    if (c === 'KeyQ') { e.preventDefault(); agir(() => eris.modeKey(true)); return; }
+    // Q : maintenue, comme la touche Mode ; un appui bref la verrouille enfoncée (Q de nouveau pour la relâcher)
+    if (c === 'KeyQ') {
+      e.preventDefault();
+      if (verrouMode && s.modeKey) { verrouMode = false; agir(() => eris.modeKey(false)); t0Q = 0; return; }
+      t0Q = performance.now(); modeAvantQ = s.mode; agir(() => eris.modeKey(true)); return;
+    }
     if (BOUTONS[c]) { e.preventDefault(); agir(() => eris.appuyer(...BOUTONS[c])); son('clic'); return; }
     if (c === 'Space') { e.preventDefault(); agir(() => eris.estop(!s.estop)); son(s.estop ? 'estop' : 'clic'); return; }
     if (c === 'KeyP') { e.preventDefault(); agir(() => eris.power()); son('clic'); }
@@ -140,9 +152,13 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   window.addEventListener('keyup', (e) => {
     const c = e.code;
     if (TOUCHES_L[c] || TOUCHES_R[c]) { tenues.delete(c); clavierAxes(); }
-    if (c === 'KeyQ' && s.modeKey) agir(() => eris.modeKey(false));
+    if (c === 'KeyQ' && s.modeKey && t0Q) {
+      const bref = performance.now() - t0Q < 350 && s.mode === modeAvantQ;
+      t0Q = 0;
+      if (bref) { verrouMode = true; agir(() => {}); } else agir(() => eris.modeKey(false));
+    }
   });
-  window.addEventListener('blur', () => { tenues.clear(); clavierAxes(); if (s.modeKey) eris.modeKey(false); });
+  window.addEventListener('blur', () => { tenues.clear(); clavierAxes(); if (s.modeKey && !verrouMode) eris.modeKey(false); });
   let actif = () => true;
 
   // ------------------------------------------------------------------ affichage
@@ -157,14 +173,18 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     $('.ce-trad span').textContent = en() ? 'Translated labels' : 'Libellés en français';
     $('.ce-trad').hidden = en();
     $('#ce-cles').textContent = en()
-      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q · buttons 1–5 / 6–0, E · emergency stop Space · on/off P'
-      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q · boutons 1–5 / 6–0, E · arrêt d’urgence Espace · marche/arrêt P';
+      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q (hold, or tap to lock) · buttons 1–5 / 6–0, E · emergency stop Space · on/off P · walk M (I J K L)'
+      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · arrêt d’urgence Espace · marche/arrêt P · se déplacer M (I J K L)';
     el.querySelectorAll('.ce-b').forEach((b) => {
       const side = b.dataset.side, pos = b.dataset.pos;
       if (side === 'L' && pos === 'C') {
-        b.textContent = t('touche_mode');
+        if (!s.modeKey) verrouMode = false;
+        b.textContent = s.modeKey && verrouMode ? `${t('touche_mode')} 🔒` : t('touche_mode');
+        b.title = en() ? 'Mode key: hold it (touch), or click once to lock it down and click again to release'
+          : 'Touche Mode : la tenir (tactile), ou cliquer une fois pour la verrouiller enfoncée, recliquer pour la relâcher';
         b.setAttribute('aria-pressed', String(!!s.modeKey));
         b.classList.toggle('on', !!s.modeKey);
+        b.classList.toggle('verrou', !!s.modeKey && verrouMode);
         return;
       }
       const id = s.power ? eris.fonctionBouton(side, pos) : null;

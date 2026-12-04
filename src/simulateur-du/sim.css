@@ -166,6 +166,7 @@ body.console-pliee #console { height: 0; padding: 0; overflow: hidden; }
 }
 .ce-b:disabled { opacity: 0.35; cursor: default; }
 .ce-b.on { background: #6b3a0f; border-color: var(--orange); color: #ffd9b3; }
+.ce-b.verrou { box-shadow: 0 0 0 2px var(--orange) inset, 0 0 10px rgba(255, 140, 40, 0.55); }
 .ce-c { grid-column: span 1; background: #33302a; }
 .ce-pad {
   position: relative; justify-self: center; aspect-ratio: 1; height: 100%; max-height: 100%; min-height: 80px; border-radius: 50%; touch-action: none; cursor: grab;

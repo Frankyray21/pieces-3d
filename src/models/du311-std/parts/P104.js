@@ -40,6 +40,33 @@ const YP = 1.80, TP = u(0.375); // tôle du support bas (dessous)
 const XS = [-0.2575, -0.2445]; // potence : plaque d'appui extérieure
 const NL = (d) => 2 * Math.max(0.0008, d * 0.09) * 1.1; // épaisseur d'une paire Nord-Lock
 
+// Alvéoles des peignes (4) et de l'entretoise (5) : câbles aux bouts, six boyaux de Ø 1 1/4, 1, 3/4, 3/4, 1, 1 1/4 po.
+export const ALVEOLES = (() => {
+  const dia = [0.375, 1.25, 1.0, 0.75, 0.75, 1.0, 1.25, 0.375].map((d) => u(d));
+  const xs = [XC[0], ...[0.05, 0.095, 0.135, 0.165, 0.2, 0.24].map((t) => XC[0] + t * (XC[1] - XC[0]) / 0.29), XC[1]];
+  return { dia, xs };
+})();
+const YB0 = PLATE.y1 + u(0.5); // dessous des demi-barres de l'entretoise (support haut)
+
+/**
+ * Tracé de la boucle dans le plan x (repère de l'avance, tête en haut) et corps de chaque point : brin fixe depuis
+ * les blocs de serrage du support bas, crosse à mi-course (['ext', 'feed', 0.5]), brin mobile jusqu'à l'entretoise.
+ * Câbles (3) et boyaux tenus par les peignes suivent tous ce tracé.
+ */
+export function cheminBoucle(x) {
+  const ya0 = YP + TP + 0.031; // sortie des blocs de serrage
+  const yA = LOOP.yA, yB = YB0 + 0.04, yArch = LOOP.yArch, r = LOOP.r;
+  const pts = [[x, ya0 - 0.03, LOOP.zA], [x, ya0, LOOP.zA], [x, yA + 0.2, LOOP.zA], [x, (yA + yArch) / 2, LOOP.zA], [x, yArch - 0.1, LOOP.zA], [x, yArch, LOOP.zA]];
+  const bod = ['ext', 'ext', ['ext', 'feed', 0.5 * 0.2 / (yArch - yA)], ['ext', 'feed', 0.25], ['ext', 'feed', 0.5 * (yArch - 0.1 - yA) / (yArch - yA)], ['ext', 'feed', 0.5]];
+  for (const t of [0.25, 0.5, 0.75]) {
+    const a = t * Math.PI;
+    pts.push([x, yArch + Math.sin(a) * r, ZM - Math.cos(a) * r]); bod.push(['ext', 'feed', 0.5]);
+  }
+  pts.push([x, yArch, LOOP.zB], [x, yArch - 0.1, LOOP.zB], [x, (yArch + yB) / 2, LOOP.zB], [x, yB, LOOP.zB], [x, YB0 - 0.02, LOOP.zB]);
+  bod.push(['ext', 'feed', 0.5], ['ext', 'feed', 0.5 + 0.5 * 0.1 / (yArch - yB)], ['ext', 'feed', 0.75], 'feed', 'feed');
+  return [pts, bod];
+}
+
 export default function P104(api) {
   const { S, THREE } = api;
   const { box, group } = S;
@@ -199,18 +226,8 @@ export default function P104(api) {
 
   // ============================================================ 3 — câbles (flexibles), 4 — peignes
   const ya0 = YP + TP + 0.031; // sortie des blocs de serrage
-  const yA = LOOP.yA, yB = yb[1], yArch = LOOP.yArch, r = LOOP.r;
-  const loopPts = (x) => {
-    const pts = [[x, ya0 - 0.03, LOOP.zA], [x, ya0, LOOP.zA], [x, yA + 0.2, LOOP.zA], [x, (yA + yArch) / 2, LOOP.zA], [x, yArch - 0.1, LOOP.zA], [x, yArch, LOOP.zA]];
-    const bod = ['ext', 'ext', ['ext', 'feed', 0.5 * 0.2 / (yArch - yA)], ['ext', 'feed', 0.25], ['ext', 'feed', 0.5 * (yArch - 0.1 - yA) / (yArch - yA)], ['ext', 'feed', 0.5]];
-    for (const t of [0.25, 0.5, 0.75]) {
-      const a = t * Math.PI;
-      pts.push([x, yArch + Math.sin(a) * r, ZM - Math.cos(a) * r]); bod.push(['ext', 'feed', 0.5]);
-    }
-    pts.push([x, yArch, LOOP.zB], [x, yArch - 0.1, LOOP.zB], [x, (yArch + yB) / 2, LOOP.zB], [x, yB, LOOP.zB], [x, yb[0] - 0.02, LOOP.zB]);
-    bod.push(['ext', 'feed', 0.5], ['ext', 'feed', 0.5 + 0.5 * 0.1 / (yArch - yB)], ['ext', 'feed', 0.75], 'feed', 'feed');
-    return [pts, bod];
-  };
+  const yA = LOOP.yA, yArch = LOOP.yArch, r = LOOP.r;
+  const loopPts = cheminBoucle;
   XC.forEach((x, i) => {
     const [pts, bod] = loopPts(x);
     const c = flex(S, pts, bod, u(0.375) / 2, 'darkSteel', { seg: 120, radial: 8, ends: 'none' });
@@ -219,6 +236,14 @@ export default function P104(api) {
     const endB = F(M([S.cyl(0.0068, 0.02, 'zinc', { seg: 12, pos: [x, yb[0] - 0.025, LOOP.zB] })], 'zinc'));
     P('3', group(c, ends, endB), [i ? 0.12 : -0.12, 0.2, 0]);
   });
+  // Boyaux de la boucle (hors liste de cette page : flexibles de la tête de rotation) : les six alvéoles des peignes
+  // et de l'entretoise les tiennent entre les câbles ; même tracé que les câbles, chacun à son alvéole.
+  for (let k = 1; k < ALVEOLES.xs.length - 1; k++) {
+    const [pts, bod] = loopPts(ALVEOLES.xs[k]);
+    const h = flex(S, pts, bod, ALVEOLES.dia[k] / 2 * 0.97, 'hose', { seg: 120, radial: 12, ends: 'none' });
+    h.geometry.userData.edgeAngle = 75;
+    api.add(h);
+  }
   // peignes : demi-barres plastique à alvéoles (câbles aux bouts), six vis 1/4 po et écrous
   const comb = (pos, normal, w) => {
     const halves = [halfBar(0, 0.016, 'plastic', 0), halfBar(0, -0.016, 'plastic', 0)];

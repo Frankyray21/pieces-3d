@@ -26,6 +26,23 @@ const PORT = [0.0375, FEED.tdY + 0.452, FEED.AX]; // orifice 2 NPT de l'émerill
 const RH = u(2.25) / 2; // boyau (Ø ext.)
 const J24 = u(1.875) / 2, NUT24 = u(2.375);
 
+/**
+ * Tracé du boyau 1 1/2 × 82 po (repère de l'avance, tête en haut) et corps de chaque point : de l'embout serti sur
+ * l'émerillon de tête (JIC-24 vers le haut) à l'adaptateur du coude de P106. Repris par les sangles de la finition (P020).
+ */
+export function cheminDTH() {
+  const LE = 0.034 + 0.012 + 0.095; // écrou JIC-24 + sertissage de l'embout
+  const x4 = PORT[0] + 0.055;
+  const top = [x4 + 0.072, PORT[1] + 0.04 + 0.046 + LE, PORT[2]];
+  const bot = [AIR.x, AIR.yOut + 0.068 + LE, AIR.z];
+  const pts = [
+    top, [top[0] - 0.01, top[1] + 0.08, top[2] - 0.005], [0.0, top[1] + 0.2, 0.48], [-0.35, top[1] + 0.21, 0.47], [-0.62, top[1] + 0.06, 0.40],
+    [-0.66, 3.05, 0.25], [-0.66, 2.6, 0.18], [-0.6, bot[1] + 0.13, AIR.z], [-0.515, bot[1] + 0.05, AIR.z], bot,
+  ];
+  const bods = ['feed', 'feed', ['ext', 'feed', 0.85], ['ext', 'feed', 0.6], ['ext', 'feed', 0.45], ['ext', 'feed', 0.3], ['ext', 'feed', 0.1], 'ext', 'ext', 'ext'];
+  return { pts, bods, r: RH };
+}
+
 export default function P138(api) {
   const { S, THREE } = api;
   const { lathe, thread, nut, group } = S;
@@ -85,13 +102,9 @@ export default function P138(api) {
     prof.push([RH * 1.1, nh + 0.007 + L], [RH * 1.0, nh + 0.012 + L], [0, nh + 0.012 + L]);
     return group(M([nut(NUT24, nh, 'zinc', { pos: [0, nh / 2, 0] }), lathe(prof, 'zinc', { seg: 28 })], 'zinc'));
   };
+  const { pts, bods } = cheminDTH();
   const LE = 0.034 + 0.012 + 0.095;
   const pTop = seatTop.clone().add(V(0, LE, 0)), pBot = seatBot.clone().add(V(0, LE, 0));
-  const pts = [
-    pTop.toArray(), [pTop.x - 0.01, pTop.y + 0.08, pTop.z - 0.005], [0.0, pTop.y + 0.2, 0.48], [-0.35, pTop.y + 0.21, 0.47], [-0.62, pTop.y + 0.06, 0.40],
-    [-0.66, 3.05, 0.25], [-0.66, 2.6, 0.18], [-0.6, pBot.y + 0.13, AIR.z], [-0.515, pBot.y + 0.05, AIR.z], pBot.toArray(),
-  ];
-  const bods = ['feed', 'feed', ['ext', 'feed', 0.85], ['ext', 'feed', 0.6], ['ext', 'feed', 0.45], ['ext', 'feed', 0.3], ['ext', 'feed', 0.1], 'ext', 'ext', 'ext'];
   const hoseM = flex(S, pts, bods, RH, 'hose', { seg: 140, radial: 14, ends: 'none' });
   hoseM.geometry.userData.edgeAngle = 70;
   P('3', group(hoseM, F(place(end(), seatTop.toArray(), [0, 1, 0])), place(end(), seatBot.toArray(), [0, 1, 0])), [-0.2, 0.15, 0.1]);

@@ -10,7 +10,7 @@
 //   tige-axe, tige-prise, tige-rangee, cannelure, cannelure-avant, chute, plaque-chargee, air-tot, guide-ouvert,
 //   joint-lache, eau-air.
 import * as THREE from 'three';
-import { INTERLOCKS, driveStep, groundClearance, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
+import { INTERLOCKS, driveStep, steerStep, groundClearance, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
 import { FEED } from '../models/du311-std/feed.js';
 import { feedToMachine as fm } from '../models/du311-std/machine.js';
 import { GALERIE, HORS_PROFIL } from './scene.js';
@@ -109,13 +109,20 @@ export function creerPilote({ rig, plant, train, eris, model }) {
   });
   const _b = new THREE.Box3();
   /** Point le plus haut d'un groupe de pièces, pose courante du rig (matrices recalculées). */
+  const sommet = { x: 0, z: 0 };   // (x, z) du point le plus haut trouvé par hauteur()
   function hauteur(objets) {
     rig.apply();
     model.root.updateMatrixWorld(true);
     let y = -Infinity;
-    for (const o of objets) { if (!o?.isObject3D) continue; _b.setFromObject(o); y = Math.max(y, _b.max.y); }
+    for (const o of objets) {
+      if (!o?.isObject3D) continue;
+      _b.setFromObject(o);
+      if (_b.max.y > y) { y = _b.max.y; sommet.x = (_b.min.x + _b.max.x) / 2; sommet.z = (_b.min.z + _b.max.z) / 2; }
+    }
     return y;
   }
+  // Hauteur du toit (treillis) au-dessus d'un point : celle de la galerie construite (main.js), sinon le toit nominal.
+  let toitEn = () => GALERIE.toit;
   const hautElinde = () => hauteur(elindeHaut);
   const hautMachine = () => hauteur(mat);
 
@@ -229,6 +236,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
 
     const demandes = [];
     const mobiles = [];
+    const g0 = v('front');   // articulation avant ce pas (braquage à l'arrêt : les deux châssis pivotent)
     for (const [a, [d, k]] of jog) {
       const corps = ART[a];
       const cle = a === 'outF' ? 'outriggers' : a === 'outR' ? 'jacks' : corps[0];
@@ -287,7 +295,8 @@ export function creerPilote({ rig, plant, train, eris, model }) {
       }
       if (a === 'stingUp' && qdot > 0) {
         const e1 = hautElinde();
-        if (e1 > GALERIE.toit - 0.01 && e1 > e0) {
+        // appui sur le toit réel au-dessus de l'élinde (le toit monte à 4,35 m hors du poste de forage)
+        if (e1 > toitEn(sommet.x, sommet.z) - 0.01 && e1 > e0) {
           retour();
           etat.contact.set(a, 1);
           emit({ type: 'toit' });
@@ -314,6 +323,25 @@ export function creerPilote({ rig, plant, train, eris, model }) {
       for (const c of [...etat.contact.keys()]) if (!['stingDn', 'stingUp', 'toit'].includes(c)) etat.contact.delete(c);
       bouge = true;
     }
+    // Braquage : un porteur articulé ne pivote pas seulement l'avant autour de l'articulation. Les pneus ne glissent
+    // pas de côté : le châssis arrière tourne en sens inverse autour de son essieu (roues arrière en sens contraires,
+    // différentiel) et l'essieu avant roule un peu ; à l'arrêt, les deux moitiés se replient l'une vers l'autre.
+    const dg = v('front') - g0;
+    if (Math.abs(dg) > 1e-7) {
+      const p0 = { ...etat.pose };
+      const dsAv = steerStep(etat.pose, g0, dg);
+      if (hors(emprise())) {
+        Object.assign(etat.pose, p0);
+        rig.set('front', g0);
+        if (!etat.collision) emit({ type: 'collision', quoi: 'paroi' });
+        etat.collision = true;
+        msg = t2('Paroi de la galerie : le braquage s’arrête. Avancer ou reculer un peu, puis braquer.', 'Gallery wall: steering stops. Move forward or back a little, then steer.');
+      } else {
+        for (const w of ['wFL', 'wFR']) rig.set(w, v(w) - dsAv / WHEEL_R);
+        poser();
+        bouge = true;
+      }
+    }
     etat.mouvement = 0;
     if (res.get('drive')?.qdot) {
       const p0 = { ...etat.pose };
@@ -335,8 +363,6 @@ export function creerPilote({ rig, plant, train, eris, model }) {
         bouge = true;
       }
     }
-    // braquage : la direction tourne aussi le châssis avant ; il ne doit pas entrer dans la paroi
-    if (jog.has('front') && hors(emprise())) rig.set('front', v('front') - jog.get('front')[0] * 0.01);
 
     bouge = train.appliquer(res, dt, s, ok) || bouge;
 
@@ -374,6 +400,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     off: (f) => { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); },
     emit,
     setLangue: (f) => { enLangue = f; },
+    setToit: (f) => { toitEn = f; },
     t2: (fr, en) => t2(fr, en),
     dire,
   };
