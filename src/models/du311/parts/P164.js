@@ -2,13 +2,17 @@
 // 50/50 - Ø03.50 X 48.00 ». Vérin double tige de l'avance V30 (P032 repère
 // 42, deux vérins de part et d'autre du mât) : un corps central (4, ensemble
 // soudé) porte deux demi-vérins opposés d'alésage 3 1/2 po, tige Ø 3 po
-// (trousse de joints 10 « 3.5X3.0 »), course 24 po de chaque côté (48 po au
-// total). Le corps 4 comprend le bloc central rond Ø 4 po (méplat usiné côté
+// (trousse de joints 10 « 3.5X3.0 »), course 48 po de chaque côté (« 50/50 » :
+// deux moitiés égales). Le fût fait donc 2,92 m entre les faces des têtes : c'est
+// ce que montrent les pages 32 et 34 (vérin presque aussi long que le mât de
+// 10 pi, tenu par quatre supports 23 / 24 / 25 répartis sur 2,4 m) et la trousse
+// de boyaux P054 (« 10' HH 50/50 », boyaux de 57 et 70 po vers les orifices des
+// têtes). Le corps 4 comprend le bloc central rond Ø 4 po (méplat usiné côté
 // orifices, orifices C et A), les deux tubes Ø 4 × 1/4 po soudés au bloc, les
 // bossages d'orifice D (haut) et B (bas) sous les têtes et deux bagues
 // d'appui des colliers. Clapets d'équilibrage intégrés (2, cartouches CP004070)
 // vissés radialement dans le bloc, à la hauteur de C (côté +X) et de A (côté
-// −X), comme sur l'élévation. Dans chaque demi-vérin, du bloc vers la tête :
+// −X), comme sur l'élévation (dessinée avec des coupures de longueur). Dans chaque demi-vérin, du bloc vers la tête :
 // écrou 1-12 UNF tout métal (1) logé dans le lamage du piston, piston étagé (6)
 // à gorges de joint et de bague de guidage, tige chromée (5) à queue Ø 1 po,
 // entretoise de course (8) sur la tige, tête vissée (7) sur l'extérieur du
@@ -18,16 +22,18 @@
 // Repère : origine au centre du bloc central, sur l'axe ; Y le long de l'axe
 // (tête « haute » vers +Y, orifice D) ; orifices C, A, D, B tournés vers −Z ;
 // clapet de C vers +X, de A vers −X. Dans P032 : at(api.sub('P164'),
-// [±0.4, 1.45, 0.1]) (voir STINGER) — fût de y = 0.6 à 2.3 (faces des têtes),
-// orifices D / C / A / B à y = 2.21 / 1.495 / 1.405 / 0.69 du repère de
-// P032, C à 14 mm du côté +X de l'axe, A du côté −X (cohérent avec P054).
-// Encombrement ≈ 0.12 (X, cartouches) × 1.848 (Y, de −0.924 à +0.924, bouts
+// [±0.4, 1.68, 0.1]) (voir STINGER) — fût de y = 0.22 à 3.14 (faces des têtes),
+// bagues d'appui des supports à y = 0.48 et 2.88, orifices D / C / A / B à
+// y = 3.05 / 1.725 / 1.635 / 0.31 du repère de P032, C à 14 mm du côté +X de
+// l'axe, A du côté −X. (La trousse P054 a été tracée pour un fût de 1,7 m : ses
+// boyaux restent à reprendre sur cette longueur.)
+// Encombrement ≈ 0.12 (X, cartouches) × 3.067 (Y, de −1.533 à +1.533, bouts
 // des capuchons) × 0.12 (Z) m.
 // Cotes : liste (alésage, course, filets 1-12 UNF et 1/4-28, joints 3.5 × 3.0),
 // fût Ø 4 po (P054) ; le reste relevé sur l'élévation et la coupe à l'échelle
 // du tube (≈ 74 px/po sur l'agrandissement) : tête Ø 4 1/2 × 2.9 po, bloc 5 po,
 // piston 1.7 po, sortie de tige 2.44 po + capuchon 0.47 po. L'entretoise est
-// longue de 2.7 po pour laisser 24 po de course entre elle et la tête.
+// longue de 2.7 po ; il reste 48 po de course entre elle et la tête.
 
 const IN = 0.0254;
 const u = (v) => v * IN;
@@ -42,30 +48,31 @@ const Y = {
   cbore: 3.42, // fond du lamage de l'écrou
   pistonOut: 4.26, // épaulement de la tige
   spacerOut: 6.98,
-  pilot: 31.0, // bas du nez de la tête dans le tube (course = 31.0 − 6.98 = 24)
-  hpIn: 30.56, // bas de la jupe de la tête
-  tubeEnd: 31.66,
-  hpOut: 33.46, // face extérieure de la tête (y = 2.3 dans P032)
-  rodStep: 34.9, // portée réduite du bout de tige
-  rodEnd: 35.9,
-  capTop: 36.37,
-  portD: 29.92, // orifice D (B en bas)
+  pilot: 55.0, // bas du nez de la tête dans le tube (course = 55.0 − 6.98 = 48)
+  hpIn: 54.56, // bas de la jupe de la tête
+  tubeEnd: 55.66,
+  hpOut: 57.46, // face extérieure de la tête (y = 3.14 dans P032)
+  rodStep: 58.9, // portée réduite du bout de tige
+  rodEnd: 59.9,
+  capTop: 60.37,
+  portD: 53.92, // orifice D (B en bas)
   portC: 1.77, // orifice C (A en bas, −1.77)
-  band: 23.1, // bague d'appui de collier
-  setScrew: 30.9,
-  spanner: 32.0,
+  band: 47.1, // bague d'appui de collier (supports du haut et du bas)
+  setScrew: 54.9,
+  spanner: 56.0,
 };
 const R = { tube: 2.0, bore: 1.75, rod: 1.5, hp: 2.25, pin: 0.5 };
 const DXP = 0.55; // décalage latéral des orifices C (+X) et A (−X), 14 mm
 
 // Repère et orifices pour P032 / P054 (mètres, repère de P032 pour abs*).
 export const STINGER = {
-  x: 0.4, y: 1.45, z: 0.1, // centre du bloc dans P032 (vérins en x = ±0.4)
+  x: 0.4, y: 1.68, z: 0.1, // centre du bloc dans P032 (vérins en x = ±0.4)
   barrelR: u(R.tube),
   headR: u(R.hp),
   faces: [-u(Y.hpOut), u(Y.hpOut)], // faces des têtes (local)
   ends: [-u(Y.capTop), u(Y.capTop)], // bouts des capuchons (rentré)
-  stroke: u(24),
+  stroke: u(48), // par côté
+  band: u(Y.band), // bagues d'appui à ±band du centre
   ports: { // local : centre de la face du bossage / lamage, normale −Z
     D: [0, u(Y.portD), -u(2.35)],
     C: [u(DXP), u(Y.portC), -u(1.732)],
@@ -166,8 +173,8 @@ export default function P164(api) {
     const turned = L([
       [R.rod + G, Y.pilot], [R.bore - G, Y.pilot], [R.bore - G, Y.tubeEnd], [R.tube + G, Y.tubeEnd], [R.tube + G, Y.hpOut - 0.05],
       [R.hp, Y.hpOut - 0.05], [R.hp - 0.04, Y.hpOut], [1.78, Y.hpOut], [1.78, Y.hpOut - 0.28], [R.rod + G, Y.hpOut - 0.28],
-      [R.rod + G, 32.6], [1.68, 32.6], [1.68, 32.1], [R.rod + G, 32.1],
-      [R.rod + G, 31.9], [1.62, 31.9], [1.62, 31.45], [R.rod + G, 31.45], [R.rod + G, Y.pilot],
+      [R.rod + G, Y.pilot + 1.6], [1.68, Y.pilot + 1.6], [1.68, Y.pilot + 1.1], [R.rod + G, Y.pilot + 1.1],
+      [R.rod + G, Y.pilot + 0.9], [1.62, Y.pilot + 0.9], [1.62, Y.pilot + 0.45], [R.rod + G, Y.pilot + 0.45], [R.rod + G, Y.pilot],
     ], 'black', 64);
     const skirt = L([[R.tube + G, Y.hpIn], [R.hp - 0.04, Y.hpIn], [R.hp, Y.hpIn + 0.04], [R.hp, Y.hpIn + 0.05], [R.tube + G, Y.hpIn + 0.05], [R.tube + G, Y.hpIn]], 'black', 64);
     const hp = merged([collar, turned, skirt], 'black');

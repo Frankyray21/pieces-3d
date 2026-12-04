@@ -218,9 +218,10 @@ export function creerScene(canvas) {
   /**
    * Construit le décor autour du poste de forage. cible : marque du trou à forer { x, z } ; collets : trous déjà
    * forés [{ x, z }] ; postes : lieux piétinés [[x, z], [x, z]] ; urlModeles : dossier des modèles (gaine, cuttings) ;
-   * eviter : lieux sans roche [{ x, z, r }] (travailleurs).
+   * eviter : lieux sans roche [{ x, z, r }] (travailleurs) ; calages : zones du toit amenées à une hauteur donnée
+   * sous l'appui des élindes supérieures [{ x0, x1, z0, z1, y, fondu }] (par défaut, celles de la DU311 ci-dessous).
    */
-  async function construireDecor({ cible, collets = [], postes, urlModeles, eviter = [], progres = () => {} }) {
+  async function construireDecor({ cible, collets = [], postes, urlModeles, eviter = [], calages = null, progres = () => {} }) {
     // toit calé sur l'appui de l'élinde supérieure droite (au-dessus et en arrière de l'axe de forage, côté cabine)
     const calage = { x0: cible.x - 0.68, x1: cible.x + 0.1, z0: cible.z - 0.25, z1: cible.z + 0.95, y: GALERIE.toit, fondu: 0.3 };
     // et sur l'appui de l'élinde supérieure gauche (côté carrousel, 1,34 m plus à gauche et 0,15 m plus en arrière) :
@@ -231,7 +232,7 @@ export function creerScene(canvas) {
     // point le plus bas du toit sur sa longueur, descend de 5 mm (galerie au pas de 8 cm) ou de 4,2 cm (pas de 10 cm,
     // téléphone et tablette) ; les autres tronçons ne bougent pas (mesures avec et sans ce calage).
     const calageG = { x0: cible.x - 0.9, x1: cible.x - 0.05, z0: cible.z - 1.6, z1: cible.z - 0.75, y: GALERIE.toit, fondu: 0.3 };
-    const gal = construitGalerie({ pas: MOBILE ? 0.1 : 0.08, PROFIL, toitMin: 0, calages: [calage, calageG] });
+    const gal = construitGalerie({ pas: MOBILE ? 0.1 : 0.08, PROFIL, toitMin: 0, calages: calages || [calage, calageG] });
     scene.add(gal.groupe);
     progres(0.35);
     await new Promise((r) => setTimeout(r, 0));
@@ -298,6 +299,7 @@ export function creerScene(canvas) {
 
     // conduite de ventilation souple suspendue au toit, côté gauche (tronçons de 6 m, même modèle que le jeu Cubex)
     const troncons = [];
+    const gaines = [];   // boîte de chaque tronçon (monde) : ce qui bouge dans la galerie ne doit pas la traverser
     try {
       const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
       const ga = await loader.loadAsync(`${urlModeles}${MOBILE ? 'gaine.glb' : 'gaine_hd.glb'}`);
@@ -308,13 +310,14 @@ export function creerScene(canvas) {
         let ymin = 9; for (let k = 0; k <= 60; k++) ymin = Math.min(ymin, gal.hauteurToit(x + k * 0.1, zG));
         const o = ga.scene.clone(); o.position.set(x, ymin - 0.89, zG); scene.add(o);
         troncons.push({ x0: x, x1: x + 6, yc: ymin - 0.92 });
+        gaines.push(new THREE.Box3().setFromObject(o));
       }
     } catch (e) { console.warn('gaine de ventilation', e); }
     progres(0.75);
 
     // hauteur de l'axe de la gaine au droit de x (garder), ou null hors des tronçons
     const axeGaine = (x) => troncons.find((t) => x >= t.x0 - 0.5 && x < t.x1 + 0.5)?.yc ?? null;
-    decor = { galerie: gal, sol, hauteurToit: gal.hauteurToit, hauteurSol: sol.hauteurSol, uniforms: sol.uniforms, axeGaine };
+    decor = { galerie: gal, sol, hauteurToit: gal.hauteurToit, hauteurSol: sol.hauteurSol, uniforms: sol.uniforms, axeGaine, gaines };
     return decor;
   }
 

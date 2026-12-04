@@ -127,7 +127,7 @@ const TEXTES = {
   modele_du411: ['DU411', 'DU411'],
   modele_du412i: ['DU412i', 'DU412i'],
   modele_dispo: ['Simulateur complet', 'Full simulator'],
-  modele_t: ['Modèle 3D prêt (s/n 10680) ; commandes à brancher.', '3D model ready (s/n 10680); controls to be connected.'],
+  modele_t: ['Déplacement sur chenilles, mise en place et repli du mât.', 'Tramming on tracks, mast set-up and fold-down.'],
   modele_manuel: ['Manuel d’opération à obtenir.', 'Operator’s manual needed.'],
   page: ['p.', 'p.'],
   version: ['version', 'version'],

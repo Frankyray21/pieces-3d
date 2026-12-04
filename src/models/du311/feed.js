@@ -5,12 +5,15 @@
 // Repère du mât (voir mast.js) : axe du mât selon +Y, face avant vers +Z.
 // L'axe de forage passe à z = AX, devant la plaque porte-tête.
 import { MAST, GUIDE } from './mast.js';
+import { STINGER } from './parts/P164.js';
 
 const AX = 0.565; // axe de forage (tête de rotation, centreur, plaque à coins)
-const SX = 0.4, SZ = 0.1; // vérins stinger, de part et d'autre du mât
+/** Axe de forage dans le repère de l'avance (x = 0, z = AXE_FORAGE, le long de +Y) : pour la simulation. */
+export const AXE_FORAGE = AX;
+const SX = STINGER.x, SZ = STINGER.z; // vérins stinger, de part et d'autre du mât
 
 export function P032(api) {
-  const { box, cyl, ring, shell, tube, plate, torus, fitting, enclosure, spring, at, group } = api.S;
+  const { box, cyl, ring, tube, plate, torus, fitting, enclosure, spring, at, group } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const { width: W, plateY } = MAST;
 
@@ -25,22 +28,16 @@ export function P032(api) {
     P('29', g, [s * 0.35, 0, -0.2]);
   }
 
-  // 42 — vérins stinger 50/50 Ø3 1/2 x 48 (double tige), 8 — rallonges de 17 po
-  const stinger = () => group(
-    at(shell(0.057, 0.045, 1.7, 'black'), [0, 1.45, 0]),
-    at(ring(0.064, 0.032, 0.05, 'darkSteel'), [0, 0.6, 0]),
-    at(ring(0.064, 0.032, 0.05, 'darkSteel'), [0, 2.3, 0]),
-    at(cyl(0.032, 0.85, 'chrome'), [0, 2.72, 0]),
-    at(cyl(0.05, 0.12, 'darkSteel'), [0, 3.2, 0]),
-    ...[3.16, 3.19, 3.22].map((y) => at(torus(0.05, 0.004, 'darkSteel'), [0, y, 0])),
-    at(cyl(0.032, 0.6, 'chrome'), [0, 0.3, 0]),
-  );
+  // 42 — vérins stinger 50/50 Ø3 1/2, 48 po de course par côté (P164, double
+  // tige, dessinés rentrés : fût de 2,92 m le long du mât de 10 pi) ;
+  // 8 — rallonges de 17 po au bout des tiges basses (patin au sol).
+  const yBas = STINGER.y + STINGER.ends[0]; // bout de la tige basse, vérin rentré
   for (const s of [1, -1]) {
-    P('42', at(stinger(), [s * SX, 0, SZ]), [s * 0.75, 0, 0]);
+    P('42', at(api.sub('P164'), [s * SX, STINGER.y, SZ]), [s * 0.75, 0, 0]);
     P('8', group(
-      at(cyl(0.03, 0.45, 'steel'), [0, -0.225, 0]),
-      at(cyl(0.065, 0.03, 'darkSteel'), [0, -0.465, 0]),
-    ).translateX(s * SX).translateZ(SZ), [s * 0.75, -0.35, 0]);
+      at(cyl(0.03, 0.432, 'steel'), [0, -0.216, 0]),
+      at(cyl(0.065, 0.03, 'darkSteel'), [0, -0.447, 0]),
+    ).translateX(s * SX).translateY(yBas).translateZ(SZ), [s * 0.75, -0.35, 0]);
   }
   // Supports des stinger : 23 (3), 24 (2), 25 (3) — bras depuis le flanc du mât et collier
   const bracket = (s, y, w) => group(
@@ -48,7 +45,9 @@ export function P032(api) {
     at(ring(0.085, 0.057, 0.06, 'grey'), [s * SX, y, SZ]),
     at(box(0.04, 0.06, 0.03, 'grey'), [s * (SX + 0.1), y, SZ]),
   );
-  [[1, 2.9, '23'], [1, 1.95, '23'], [-1, 2.9, '23'], [1, 1.45, '25'], [-1, 1.95, '25'], [-1, 1.0, '25'], [1, 0.45, '24'], [-1, 0.45, '24']]
+  // (ceux du haut et du bas serrent les bagues d'appui des fûts)
+  const yB = [STINGER.y + STINGER.band, STINGER.y - STINGER.band];
+  [[1, yB[0], '23'], [1, 1.95, '23'], [-1, yB[0], '23'], [1, 1.45, '25'], [-1, 1.95, '25'], [-1, 1.0, '25'], [1, yB[1], '24'], [-1, yB[1], '24']]
     .forEach(([s, y, ref]) => P(ref, bracket(s, y, ref === '24' ? 0.16 : 0.14), [s * 0.5, 0, 0]));
   // 26 — collier de boyau sur le vérin droit
   P('26', group(
@@ -56,7 +55,7 @@ export function P032(api) {
     at(box(0.03, 0.03, 0.05, 'steel'), [SX + 0.09, 2.05, SZ]),
   ), [0.6, 0, 0.2]);
   // 35 / 36 — clapets d'équilibrage des stinger (droit / gauche)
-  P('35', at(box(0.08, 0.1, 0.08, 'blue', { r: 0.006 }), [SX + 0.11, 1.75, SZ]), [0.45, 0, 0]);
+  P('35', at(box(0.08, 0.1, 0.08, 'blue', { r: 0.006 }), [SX + 0.11, 1.86, SZ]), [0.45, 0, 0]);
   P('36', at(box(0.08, 0.1, 0.08, 'blue', { r: 0.006 }), [-SX - 0.11, 2.0, SZ]), [-0.45, 0, 0]);
 
   // Bas de l'avance : 2 déflecteur, 7 plaque à coins, 22 centreur fendu, 34 mâchoires Ø5 po

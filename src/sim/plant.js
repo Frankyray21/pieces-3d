@@ -5,14 +5,22 @@
 //   - solve() : ajoute les efforts extérieurs propres à la machine (stabilisateurs
 //     en appui, résistance au roulement) et les masses portées (tiges, marteau) ;
 //   - step() : déplace un corps de qdot·dt sans dépasser sa consigne.
+//
+// def : description de la machine ({ HYDRAULICS, MACHINE_MASS, SUPPORT, ROLLING, TRACTION }), celle du DU311 sur
+// roues par défaut (du311-std.js) ; du311-t.js décrit la DU311-T sur chenilles. SUPPORT.base : valeur du corps
+// d'un stabilisateur posé au sol (0 par défaut) ; TRACTION : fonctions de translation, qui se partagent la
+// résistance au roulement ('drive' par défaut).
 import { Hydraulics } from './hydraulics.js';
-import { HYDRAULICS, MACHINE_MASS, SUPPORT, ROLLING } from './du311-std.js';
+import * as STD from './du311-std.js';
 
 const G = 9.81;
 const TAU = 0.3; // s : à pleine vitesse, distance de ralentissement = vitesse × TAU
 const S_MIN = 0.04; // ouverture minimale (le tiroir proportionnel finit sa course)
 
-export function createPlant(rig) {
+export function createPlant(rig, def = STD) {
+  const { HYDRAULICS, MACHINE_MASS, SUPPORT, ROLLING } = def;
+  const traction = def.TRACTION || ['drive'];
+  const base = SUPPORT.base ?? 0;
   const hyd = new Hydraulics(HYDRAULICS, rig);
   let carried = () => [];
 
@@ -34,9 +42,9 @@ export function createPlant(rig) {
     const dir = Math.sign(d.s ?? d.v ?? 0);
     if (f.support) {
       // un stabilisateur qui descend porte sa part de la machine dans ses derniers millimètres
-      return dir < 0 && rig.get(f.body) <= SUPPORT.contact ? SUPPORT.share[f.id] * MACHINE_MASS * G : 0;
+      return dir < 0 && rig.get(f.body) <= base + SUPPORT.contact ? SUPPORT.share[f.id] * MACHINE_MASS * G : 0;
     }
-    if (f.id === 'drive') return ROLLING * MACHINE_MASS * G;
+    if (traction.includes(f.id)) return (ROLLING * MACHINE_MASS * G) / traction.length;
     return 0;
   }
 

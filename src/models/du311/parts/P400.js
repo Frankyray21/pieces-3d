@@ -5,7 +5,7 @@
 // rotation (7, P408) et du compresseur (8, P410), système d'extinction
 // (9, P412).
 // Repère : repère machine P010 (voir frame.js et machine.js) : X vers
-// l'avant (côté mât), Y vers le haut, +Z côté enrouleur, pont à y = 0.76 ;
+// l'avant (côté mât), Y vers le haut, +Z côté enrouleur, pont à y = 0.69 ;
 // P400 se place dans P010 sans déplacement (api.sub('P400') à l'origine).
 // Implantation : coffre à outils à l'emplacement de machine.js (avant droit,
 // x 1.35 à 2.01, z 0.71 à 1.15, porte-à-faux devant la chenille, à l'écart
@@ -42,7 +42,7 @@ export default function P400(api) {
 
   // ================================================ 1 — seau de graisse 16 kg
   {
-    const [x, y, z] = [-0.85, 0.76, -0.42];
+    const [x, y, z] = [-0.85, 0.69, -0.42];
     P('1', group(
       lathe([[0, 0], [0.135, 0], [0.138, 0.01], [0.15, 0.36], [0.155, 0.365], [0.155, 0.375], [0, 0.375]], 'blue', { seg: 36, pos: [x, y, z] }),
       // couvercle à languettes et bec verseur
@@ -81,7 +81,8 @@ export default function P400(api) {
   P('5', at(group(leafPlates(S, 2, 0), merged([0, 1, 2].map((k) => chainPin(S, k * 1.25)), 'steel')), [1.62, TOP + 0.02, 0.75]), [0.05, 0.5, -0.05]);
 
   // ================================================ 9 — système d'extinction (repère machine)
-  P('9', api.sub('P412'), [0, 0, 0]);
+  // (P412 est dessiné pour un pont à y = 0.76 : abaissé de 7 cm avec le pont du porteur)
+  P('9', at(api.sub('P412'), [0, 0.69 - 0.76, 0]), [0, 0, 0]);
 
   void torus; void u;
   return { view: { dir: [1.1, 0.8, 1.2] } };

@@ -13,7 +13,6 @@ import '../ui/features/prise-en-main.css';
 import './sim.css';
 import * as shapes from '../viewer/shapes.js';
 import { usureCubex } from '../viewer/usure.js';
-import { mat as materiau } from '../viewer/materials.js';
 import builders from '../models/du311-std/index.js';
 import { Rig } from '../sim/kinematics.js';
 import { createPlant } from '../sim/plant.js';
@@ -35,16 +34,9 @@ import { creerMarche } from './marche.js';
 import { creerSons } from './sons.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
-
-/** Remplace des matériaux de la palette par d'autres ({ ancien: 'nouveau' }), sur tous les maillages d'un objet. */
-function repeindre(racine, table) {
-  const sub = (m) => (m && table[m.name] ? materiau(table[m.name]) : m);
-  racine.traverse((o) => {
-    if (!o.isMesh) return;
-    o.material = Array.isArray(o.material) ? o.material.map(sub) : sub(o.material);
-    if (o.userData.baseMaterial) o.userData.baseMaterial = Array.isArray(o.userData.baseMaterial) ? o.userData.baseMaterial.map(sub) : sub(o.userData.baseMaterial);
-  });
-}
+import { repeindre } from './peinture.js';
+import { MODELE, menuModeles, effacerProgression } from './modeles.js';
+import { demarrerT } from './t/main-t.js';
 import { t, en, lang, changerLangue, messageEris } from './i18n.js';
 import { horsLigne } from './hors-ligne.js';
 import { creerMiseEnPage } from './mise-en-page.js';
@@ -854,14 +846,7 @@ async function demarrer() {
   function remplirMenu() {
     const m = progres.lire(IDS);
     const b = progres.bilan(m, IDS);
-    const modeles = [
-      { id: 'du311', t: 'modele_du311', etat: 'modele_dispo', ok: true },
-      { id: 'du311t', t: 'modele_du311t', etat: 'modele_t' },
-      { id: 'du411', t: 'modele_du411', etat: 'modele_manuel' },
-      { id: 'du412i', t: 'modele_du412i', etat: 'modele_manuel' },
-    ];
-    $('#menu-modeles').innerHTML = `<h3>${esc(t('modeles'))}</h3><div class="modeles">${modeles.map((x) => `
-      <button class="modele${x.ok ? ' on' : ''}" ${x.ok ? '' : 'disabled'}><b>Sandvik ${esc(t(x.t))}</b><small>${esc(t(x.etat))}</small>${x.ok ? '' : `<em>${esc(t('bientot'))}</em>`}</button>`).join('')}</div>`;
+    menuModeles($('#menu-modeles'), t, esc);
     $('#menu-liste').innerHTML = `<p class="bilan">${esc(t('progression', b.reussis, b.total))}</p><ol class="scen">${SCENARIOS.map((x, i) => {
       const r = m[x.id];
       const suivant = b.suivant === x.id;
@@ -871,7 +856,7 @@ async function demarrer() {
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((b) => b.addEventListener('click', () => lancer(b.dataset.lancer || null)));
-    $('#menu-effacer').addEventListener('click', () => { progres.effacer(); toast(t('effacer_ok'), 'ok'); remplirMenu(); });
+    $('#menu-effacer').addEventListener('click', () => { effacerProgression(); toast(t('effacer_ok'), 'ok'); remplirMenu(); });
     remplirQualite();
   }
 
@@ -1187,7 +1172,8 @@ async function demarrer() {
   horsLigne({ toast });
 }
 
-demarrer().catch((e) => {
+// Un seul simulateur, un menu de modèles : la page de la DU311-T (sur chenilles) est dans t/main-t.js.
+(MODELE === 'du311t' ? demarrerT() : demarrer()).catch((e) => {
   console.error(e);
   const m = $('#ch-message');
   if (m) { m.textContent = (en() ? 'The simulator could not start: ' : 'Le simulateur n’a pas pu démarrer : ') + (e?.message || e); $('#ch-panne').hidden = false; }

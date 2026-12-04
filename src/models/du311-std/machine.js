@@ -22,6 +22,36 @@ export function feedToMachine([x, y, z]) {
   return [FEED_POS.x + z, FEED_POS.y + y, FEED_POS.z - x];
 }
 
+/**
+ * Télécommande ERIS sur son trépied (« ASSY, ERIS WITH STAND »), livrée avec la machine : posée au sol à droite
+ * de la machine sur la vue générale. Reprise telle quelle par le simulateur de la DU311-T (même télécommande).
+ */
+export function erisSurTrepied(S) {
+  const { box, cyl, tube, at, group } = S;
+  return group(
+    ...[0, 1, 2].map((i) => {
+      const a = (i / 3) * Math.PI * 2;
+      const foot = [1.55 + Math.cos(a) * 0.32, 0, 2.1 + Math.sin(a) * 0.32];
+      return tube([foot, [1.55, 0.78, 2.1]], 0.012, 'steel', { sharp: true, seg: 2 });
+    }),
+    at(box(0.12, 0.04, 0.12, 'darkSteel'), [1.55, 0.8, 2.1]),
+    at(box(0.36, 0.22, 0.12, 'safety', { r: 0.02 }), [1.55, 0.95, 2.1], [0.5, 0, 0]),
+    at(box(0.26, 0.14, 0.01, 'black'), [1.55, 0.99, 2.17], [0.5, 0, 0]),
+    ...[1, -1].map((s) => tube([[1.55 + s * 0.19, 0.86, 2.06], [1.55 + s * 0.22, 1.08, 2.0], [1.55 + s * 0.1, 1.14, 1.98]], 0.01, 'black', { seg: 10 })),
+    ...[-0.08, 0.08].map((dx) => at(cyl(0.012, 0.04, 'black'), [1.55 + dx, 1.08, 2.04])),
+  );
+}
+
+/** Câble CAN composite de 50 pi de la télécommande ERIS, enroulé au sol. */
+export function cableCAN(S) {
+  const { cyl, torus, tube, at, group } = S;
+  return group(
+    ...[0, 1, 2, 3, 4, 5].map((i) => at(torus(0.24 - i * 0.004, 0.009, 'black'), [2.2, 0.012 + i * 0.016, 1.75])),
+    at(cyl(0.022, 0.08, 'darkSteel', { axis: 'x' }), [2.48, 0.03, 1.72]),
+    tube([[2.44, 0.03, 1.75], [2.4, 0.04, 1.73], [2.32, 0.03, 1.62]], 0.009, 'black', { seg: 8 }),
+  );
+}
+
 export function P010(api) {
   const { box, cyl, torus, tube, at, group } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -50,23 +80,8 @@ export function P010(api) {
   // Livrés avec la machine, posés au sol à droite : 3 roue 12.00-20, 5 télécommande
   // ERIS sur trépied, 4 câble CAN composite 50 pi enroulé
   P('3', at(wheel(api.S, { side: 1 }), [0.55, WHEEL.r, 1.85], [0, 0.35, 0]), [0, 0, 0.8]);
-  P('5', group(
-    ...[0, 1, 2].map((i) => {
-      const a = (i / 3) * Math.PI * 2;
-      const foot = [1.55 + Math.cos(a) * 0.32, 0, 2.1 + Math.sin(a) * 0.32];
-      return tube([foot, [1.55, 0.78, 2.1]], 0.012, 'steel', { sharp: true, seg: 2 });
-    }),
-    at(box(0.12, 0.04, 0.12, 'darkSteel'), [1.55, 0.8, 2.1]),
-    at(box(0.36, 0.22, 0.12, 'safety', { r: 0.02 }), [1.55, 0.95, 2.1], [0.5, 0, 0]),
-    at(box(0.26, 0.14, 0.01, 'black'), [1.55, 0.99, 2.17], [0.5, 0, 0]),
-    ...[1, -1].map((s) => tube([[1.55 + s * 0.19, 0.86, 2.06], [1.55 + s * 0.22, 1.08, 2.0], [1.55 + s * 0.1, 1.14, 1.98]], 0.01, 'black', { seg: 10 })),
-    ...[-0.08, 0.08].map((dx) => at(cyl(0.012, 0.04, 'black'), [1.55 + dx, 1.08, 2.04])),
-  ), [0, 0.3, 0.6]);
-  P('4', group(
-    ...[0, 1, 2, 3, 4, 5].map((i) => at(torus(0.24 - i * 0.004, 0.009, 'black'), [2.2, 0.012 + i * 0.016, 1.75])),
-    at(cyl(0.022, 0.08, 'darkSteel', { axis: 'x' }), [2.48, 0.03, 1.72]),
-    tube([[2.44, 0.03, 1.75], [2.4, 0.04, 1.73], [2.32, 0.03, 1.62]], 0.009, 'black', { seg: 8 }),
-  ), [0.3, 0, 0.6]);
+  P('5', erisSurTrepied(api.S), [0, 0.3, 0.6]);
+  P('4', cableCAN(api.S), [0.3, 0, 0.6]);
   return { view: { dir: [1.05, 0.55, 1.3] } };
 }
 

@@ -29,9 +29,11 @@
 // Repères 2 à 5 (« LABEL » sans libellé) : sur le banc de translation.
 
 import { etiquettes } from './_glissiere_options.js';
+import { GLIS } from './P168.js';
+import { AVANT } from '../frame.js';
 
-const DECK = 0.76;
-const MAST = { x: 2.74, zs: 0.23, y0: 0.6 }; // milieu libre des flancs du mât, flancs à z = ±0.23
+const DECK = 0.69;
+const MAST = { x: 2.74, zs: 0.23, y0: GLIS[1] - 0.6 }; // milieu libre des flancs du mât, flancs à z = ±0.23
 
 export default function P014(api) {
   const L = etiquettes(api);
@@ -50,27 +52,28 @@ export default function P014(api) {
   // Milieu de la section i d'un banc valveBank(n, sw) centré en cx.
   const sec = (cx, n, sw, i) => cx - (n * sw + 0.08) / 2 + 0.04 + sw * (i + 0.5);
 
-  // Banc de mise en place 2 (8 sections, centre 1.62 / DECK+0.62 / 0.42, h 0.16,
-  // d 0.12) : face +Z (chapeaux) — stingers, glissière, bras ; face −Z — pince et bras de tige.
-  const b2 = { cx: 1.62, y: DECK + 0.62, zp: 0.48, zm: 0.36 };
+  // Les bancs 2 et 3 sont en travers (frame.js, AVANT) : sections le long de Z, chapeaux de tiroir
+  // vers l'arrière (−X), leviers vers l'avant.
+  // Banc de mise en place 2 (8 sections, h 0.16, d 0.12) : face des chapeaux — stingers, glissière,
+  // bras ; face opposée — pince et bras de tige.
+  const [x2, y2, z2] = AVANT.banc2;
   ['9', '10', '14', '15', '23', '40', '41', '53'].forEach((ref, i) => {
-    put(ref, lever(10 + i), [sec(b2.cx, 8, 0.05, i), b2.y - 0.038, b2.zp], [0, 0, 1], 0.14);
+    put(ref, lever(10 + i), [x2 - 0.06, y2 - 0.038, sec(z2, 8, 0.05, i)], [-1, 0, 0], 0.14);
   });
   ['49', '50', '51'].forEach((ref, i) => {
-    put(ref, lever(20 + i), [sec(b2.cx, 8, 0.05, i), b2.y - 0.005, b2.zm], [0, 0, -1], 0.14);
+    put(ref, lever(20 + i), [x2 + 0.06, y2 - 0.005, sec(z2, 8, 0.05, i)], [1, 0, 0], 0.14);
   });
 
-  // Banc de forage 3 (6 sections, centre 0.95 / DECK+0.18 / −0.52) : face −Z,
-  // deux rangées sous les chapeaux.
-  const b3 = { cx: 0.95, y: DECK + 0.18, z: -0.58 };
+  // Banc de forage 3 (6 sections) : face des leviers, deux rangées.
+  const [x3, y3, z3] = AVANT.banc3;
   ['13', '12', '11', '37', '28', '29'].forEach((ref, i) => {
-    put(ref, lever(30 + i), [sec(b3.cx, 6, 0.05, i), b3.y - 0.005, b3.z], [0, 0, -1], 0.16);
+    put(ref, lever(30 + i), [x3 + 0.06, y3 - 0.005, sec(z3, 6, 0.05, i)], [1, 0, 0], 0.16);
   });
   ['66', '67', '7', '8', '6', '22'].forEach((ref, i) => {
-    put(ref, lever(40 + i), [sec(b3.cx, 6, 0.05, i), b3.y - 0.045, b3.z], [0, 0, -1], 0.16);
+    put(ref, lever(40 + i), [x3 + 0.06, y3 - 0.045, sec(z3, 6, 0.05, i)], [1, 0, 0], 0.16);
   });
-  // Banc de forage 1 (1 section, centre 1.32 / DECK+0.32 / −0.56) : inversion du forage.
-  put('63', { ...lever(50), w: 0.052 }, [1.32, DECK + 0.315, -0.62], [0, 0, -1], 0.16);
+  // Banc de forage 1 (1 section, sections le long de X) : inversion du forage, face −Z.
+  put('63', { ...lever(50), w: 0.052 }, [AVANT.banc1[0], AVANT.banc1[1] - 0.005, AVANT.banc1[2] - 0.06], [0, 0, -1], 0.16);
 
   // Banc de translation 11 sur le réservoir (7 sections, centre −1.75 /
   // DECK+0.67 / 0.38, h 0.14) : face +Z, puis face −Z.
@@ -83,42 +86,44 @@ export default function P014(api) {
   });
 
   // ---------------------------------------------------------------- manomètres
-  // Panneau 13 (x 0.24–0.56, y DECK+0.17…0.43, face z 0.74), manomètres à
-  // x 0.31 / 0.40 / 0.49 : air du réservoir, air de la mine, huile du
-  // compresseur ; rangée doublée (CX0198xx) puis voyants de basse pression.
-  const g13 = [0.31, 0.4, 0.49];
+  // Panneau 13 (0.32 × 0.26, face +Z), manomètres à −0.09 / 0 / +0.09 : air du réservoir, air de
+  // la mine, huile du compresseur ; rangée doublée (CX0198xx) puis voyants de basse pression.
+  const [xp, yp, zp] = AVANT.panneau;
+  const g13 = [xp - 0.09, xp, xp + 0.09];
   [['25', '24', '30'], ['59', '60', '61']].forEach((row, j) => {
-    row.forEach((ref, i) => put(ref, gauge(80 + j * 3 + i), [g13[i], DECK + 0.275 - j * 0.04, 0.74], [0, 0, 1], 0.2));
+    row.forEach((ref, i) => put(ref, gauge(80 + j * 3 + i), [g13[i], yp - 0.025 - j * 0.04, zp + 0.02], [0, 0, 1], 0.2));
   });
-  ['42', '43', '44'].forEach((ref, i) => put(ref, warnLamp(90 + i), [g13[i], DECK + 0.195, 0.74], [0, 0, 1], 0.2));
+  ['42', '43', '44'].forEach((ref, i) => put(ref, warnLamp(90 + i), [g13[i], yp - 0.105, zp + 0.02], [0, 0, 1], 0.2));
 
-  // Porte de l'armoire 18 (pupitre de forage) : grille 3 × 6, colonnes à
-  // x 0.86 / 1.04 / 1.22, rangées de y DECK+0.82 à DECK+0.57.
+  // Porte de l'armoire 18 (pupitre de forage, face +Z) : grille 3 × 6, colonnes à −0.19 / −0.01 /
+  // +0.17 du milieu, rangées de +0.35 à +0.10.
+  const [xa, ya, za] = AVANT.armoire;
+  const porte = za + AVANT.porte;
   ['16', '57', '17', '55', '64', '18', '54', '19', '19', '58', '20', '65', '26', '62', '27', '68'].forEach((ref, k) => {
     const col = k % 3, row = Math.floor(k / 3);
-    put(ref, panelGauge(100 + k), [0.86 + col * 0.18, DECK + 0.82 - row * 0.05, 0.663], [0, 0, 1], 0.22);
+    put(ref, panelGauge(100 + k), [xa - 0.19 + col * 0.18, ya + 0.35 - row * 0.05, porte], [0, 0, 1], 0.22);
   });
   // 52 — 110 V : sous la serrure de la porte.
-  put('52', { w: 0.08, h: 0.03, bg: 'yellow', ink: 'black', border: 'black', pics: [['plain', 'bolt']], lines: 1, seed: 120 }, [1.27, DECK + 0.25, 0.663], [0, 0, 1], 0.22);
+  put('52', { w: 0.08, h: 0.03, bg: 'yellow', ink: 'black', border: 'black', pics: [['plain', 'bolt']], lines: 1, seed: 120 }, [xa + 0.22, ya - 0.22, porte], [0, 0, 1], 0.22);
 
   // ---------------------------------------------------------------- vidanges
   put('33', drain(130), [-1.88, DECK + 0.07, 0.63], [0, 0, 1], 0.2); // réservoir hydraulique, face +Z
   put('32', drain(131), [-0.8, DECK + 0.08, 0.5], [0, 0, 1], 0.2); // moteur diesel, face +Z
   put('56', drain(132), [0.0, DECK + 0.06, -0.34], [0, 0, -1], 0.2); // surpresseur, face −Z
-  // Réservoir d'air (Ø 0.5, axe X, centre y 0.95, z −0.24) : bas du flanc −Z.
+  // Réservoir d'air (Ø 0.4, axe Z, dans le ventre de la poutre) : bas du flanc arrière.
   {
-    const a = (-100 * Math.PI) / 180; // angle autour de X, depuis +Y
-    const n = [0, Math.cos(a), Math.sin(a)];
-    put('31', drain(133), [1.62, 0.95 + 0.25 * n[1], -0.24 + 0.25 * n[2]], n, 0.2);
+    const a = (-100 * Math.PI) / 180; // angle autour de Z, depuis +Y vers −X
+    const n = [Math.sin(a), Math.cos(a), 0];
+    put('31', drain(133), [AVANT.reservoir[0] + 0.2 * n[0], AVANT.reservoir[1] + 0.2 * n[1], 0.1], n, 0.2);
   }
-  // Pompe à eau (Ø 0.16, axe X, centre 1.5 / DECK+0.12 / 0.2) : flanc +Z.
-  put('48', { ...drain(134), w: 0.065, h: 0.03 }, [1.5, DECK + 0.12, 0.28], [0, 0, 1], 0.2);
+  // Pompe à eau (Ø 0.16, axe X) : flanc +Z.
+  put('48', { ...drain(134), w: 0.065, h: 0.03 }, [AVANT.pompe[0], AVANT.pompe[1], AVANT.pompe[2] + 0.08], [0, 0, 1], 0.2);
 
   // ---------------------------------------------------------------- organes divers
   // 45 — purge de la circulation inverse : face +Z de la purge manuelle 23.
-  put('45', { w: 0.07, h: 0.035, bg: 'black', ink: 'white', lines: 2, seed: 140 }, [1.3, DECK + 0.6, 0.16], [0, 0, 1], 0.15);
+  put('45', { w: 0.07, h: 0.035, bg: 'black', ink: 'white', lines: 2, seed: 140 }, [AVANT.purge[0], AVANT.purge[1], AVANT.purge[2] + 0.04], [0, 0, 1], 0.15);
   // 36 — lance de lavage : flanc +X du support de l'enrouleur 21, sous les flasques.
-  put('36', { w: 0.08, h: 0.045, bg: 'black', ink: 'white', lines: 2, seed: 141 }, [-0.07, DECK + 0.68, -0.6], [1, 0, 0], 0.2);
+  put('36', { w: 0.08, h: 0.045, bg: 'black', ink: 'white', lines: 2, seed: 141 }, [AVANT.enrouleurLance[0] + 0.03, AVANT.enrouleurLance[1] - 0.27, AVANT.enrouleurLance[2]], [1, 0, 0], 0.2);
   // Entrées d'air et d'eau : flancs des longerons à l'avant (faces z = ±0.68,
   // y 0.55–0.75, au-dessus des chenilles) ; air côté −Z (réservoir d'air,
   // tuyauterie d'air 27), eau côté +Z (pompe à eau 29, vanne 28).
@@ -130,7 +135,7 @@ export default function P014(api) {
   put('47', { w: 0.1, h: 0.04, bg: 'black', ink: 'white', lines: 1, seed: 160 }, [MAST.x, MAST.y0 + 2.87, -MAST.zs], [0, 0, -1], 0.25);
   // 69 — points de graissage de la glissière : face arrière (x 1.98) de la
   // colonne +Z de P168 (z 0.57–0.67), juste sous le bloc de graissage.
-  put('69', { w: 0.085, h: 0.065, bg: 'white', ink: 'black', border: 'black', pics: [['plain', 'can']], lines: 3, seed: 161 }, [1.98, 0.97, 0.62], [-1, 0, 0], 0.25);
+  put('69', { w: 0.085, h: 0.065, bg: 'white', ink: 'black', border: 'black', pics: [['plain', 'can']], lines: 3, seed: 161 }, [GLIS[0] - 0.3, GLIS[1] - 0.2, 0.62], [-1, 0, 0], 0.25);
 
   return { view: { dir: [0.9, 0.7, 1.2] } };
 }

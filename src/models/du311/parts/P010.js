@@ -4,7 +4,7 @@
 // +Z côté enrouleur ; pont du porteur à y = 0.76.
 //   1 MCP (P024) : modélisée à plat (Y = normale de la plaque, +Z vers les
 //     oreilles) ; dressée contre la bride de sortie de l'actionneur rotatif de
-//     la glissière (x = 2.577, axe à y = 1.2), normale vers l'avant, tiges des
+//     la glissière (x = 2.577, axe à y = 1.52), normale vers l'avant, tiges des
 //     vérins d'extension vers le haut.
 //   2 avance V30 (P032) : mât dressé devant la MCP, ses barres de guidage dans
 //     les rainures des patins de P026.
@@ -12,8 +12,10 @@
 //     repère machine (insérés à l'origine).
 //   4 châssis complet (P186) : à l'origine.
 
-const SLIDE_FLANGE = { x: 2.577, y: 1.2 }; // face d'appui de la MCP, axe de l'actionneur (P168)
-const FEED = { x: 2.86, y: 0.6 }; // pied du mât (barres de guidage dans les patins de la MCP)
+import { GLIS } from './P168.js';
+
+const SLIDE_FLANGE = { x: 2.577, y: GLIS[1] }; // face d'appui de la MCP, axe de l'actionneur (P168)
+const FEED = { x: 2.86, y: GLIS[1] - 0.6 }; // pied du mât (barres de guidage dans les patins de la MCP)
 
 export default function P010(api) {
   const { THREE } = api;

@@ -32,9 +32,12 @@
 //    gazole, flammes, fuite haute pression, opérateur qualifié, inhalation.
 
 import { etiquettes } from './_glissiere_options.js';
+import { GLIS } from './P168.js';
+import { AVANT } from '../frame.js';
 
-const DECK = 0.76;
+const DECK = 0.69;
 const MX = 2.74, MZ = 0.23; // colonne libre et flancs du mât
+const HM = GLIS[1] - 1.2; // hauteurs du mât et de la glissière comptées pour un axe d'actionneur à 1.2
 const RAIL = 0.68, RY = 0.665; // faces des longerons, milieu en hauteur
 
 export default function P020(api) {
@@ -53,29 +56,30 @@ export default function P020(api) {
   // ---------------------------------------------------------------- mât
   // 4 — entraînement en rotation (4) : flancs ±Z, haut du mât.
   for (const s of [1, -1]) {
-    for (const y of [2.55, 3.2]) put('4', iso2(['warn', 'gear'], ['no', 'hand']), [MX, y, s * MZ], [0, 0, s], 0.25);
+    for (const y of [2.55, 3.2]) put('4', iso2(['warn', 'gear'], ['no', 'hand']), [MX, y + HM, s * MZ], [0, 0, s], 0.25);
   }
   // 17 — pincement (6) : mât ±Z, faces arrière des colonnes de glissière
   // (+Z au-dessus du bloc de graissage), plaque de liaison du mât.
-  put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [MX, 1.45, MZ], P.Z, 0.25);
-  put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [MX, 1.25, -MZ], P.mZ, 0.25);
-  put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [1.98, 1.5, 0.62], P.mX, 0.25);
-  put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [1.98, 1.2, -0.62], P.mX, 0.25);
-  for (const s of [1, -1]) put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [2.577, 1.9, s * 0.15], P.mX, 0.25);
+  put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [MX, 1.45 + HM, MZ], P.Z, 0.25);
+  put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [MX, 1.25 + HM, -MZ], P.mZ, 0.25);
+  put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [1.98, 1.44 + HM, 0.62], P.mX, 0.25);
+  put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [1.98, 1.2 + HM, -0.62], P.mX, 0.25);
+  for (const s of [1, -1]) put('17', iso2(['warn', 'rollers'], ['no', 'hand']), [2.577, 1.9 + HM, s * 0.15], P.mX, 0.25);
   // 10 — éloignement du personnel (3) : mât ±Z, arrière du réservoir hydraulique.
-  put('10', iso2(['warn', 'person'], ['no', 'person']), [MX, 1.75, MZ], P.Z, 0.25);
-  put('10', iso2(['warn', 'person'], ['no', 'person']), [MX, 1.95, -MZ], P.mZ, 0.25);
+  put('10', iso2(['warn', 'person'], ['no', 'person']), [MX, 1.75 + HM, MZ], P.Z, 0.25);
+  put('10', iso2(['warn', 'person'], ['no', 'person']), [MX, 1.95 + HM, -MZ], P.mZ, 0.25);
   put('10', iso2(['warn', 'person'], ['no', 'person']), [-2.0, DECK + 0.16, 0.54], P.mX, 0.25);
   // 20 — bandeau ACCRA (système d'avance) : flanc +Z du mât, en long.
-  put('20', L.label({ w: 0.3, h: 0.06, t: T, bg: 'black', ink: 'white', header: null, lines: 2, seed: 20 }), [MX, 2.15, MZ], P.Z, 0.25, { spin: Math.PI / 2 });
+  put('20', L.label({ w: 0.3, h: 0.06, t: T, bg: 'black', ink: 'white', header: null, lines: 2, seed: 20 }), [MX, 2.15 + HM, MZ], P.Z, 0.25, { spin: Math.PI / 2 });
 
   // ---------------------------------------------------------------- glissière et stabilisateurs
   // 16 — laser (2) : face extérieure des colonnes (z = ±0.67), juste
   // au-dessus du disque du support de laser P180 (x 2.11, y 1.2, Ø 0.14).
-  for (const s of [1, -1]) put('16', iso1(['warn', 'laser'], 0.08), [2.11, 1.34, s * 0.67], [0, 0, s], 0.25);
-  // 14 — vérins de stabilisateur (4) : face extérieure du boîtier haut de chaque vérin.
-  for (const sx of [1, -1]) {
-    for (const sz of [1, -1]) put('14', iso2(['warn', 'crush'], ['no', 'person']), [sx * 2.0, 0.66, sz * 0.7], [0, 0, sz], 0.2);
+  for (const s of [1, -1]) put('16', iso1(['warn', 'laser'], 0.08), [2.11, 1.34 + HM, s * 0.67], [0, 0, s], 0.25);
+  // 14 — vérins de stabilisateur (4) : face extérieure du boîtier de chaque vérin (porteur P328 :
+  // stabilisateurs à x = 1.90 et −0.79, boîtiers jusqu'à z = ±0.766).
+  for (const x of [1.9, -0.79]) {
+    for (const sz of [1, -1]) put('14', iso2(['warn', 'crush'], ['no', 'person']), [x, 0.5, sz * 0.767], [0, 0, sz], 0.2);
   }
 
   // ---------------------------------------------------------------- réservoir hydraulique (x −2.0…−1.5, y 0.76–1.36, z 0.13–0.63)
@@ -94,22 +98,24 @@ export default function P020(api) {
   // ---------------------------------------------------------------- surpresseur, carter de courroie, réservoir d'air
   put('6', iso2(['warn', 'waves'], ['no', 'hand']), [0.0, DECK + 0.24, -0.34], P.mZ, 0.2);
   put('8', iso1(['info', 'can'], 0.06), [0.12, DECK + 0.38, -0.25], P.Y, 0.2, UPmZ);
-  put('3', iso1(['info', 'air']), [0.3, DECK + 0.49, -0.45], P.mZ, 0.2);
-  put('18', iso1(['must', 'ear']), [0.45, DECK + 0.49, -0.45], P.mZ, 0.2);
-  // Réservoir d'air Ø 0.5 (axe X, centre y 0.95, z −0.24) : flanc −Z et dessus ;
-  // décalque de 60 mm enfoncé de la moitié de sa flèche (0,9 mm).
-  put('3', iso1(['info', 'air'], 0.06), [1.5, 0.95, -0.24 - 0.25 + 0.0009], P.mZ, 0.2);
-  put('3', iso1(['info', 'air'], 0.06), [1.3, 0.95 + 0.25 - 0.0009, -0.24], P.Y, 0.2, UPmZ);
+  // carter de courroie (derrière le surpresseur) : face arrière
+  put('3', iso1(['info', 'air']), [AVANT.carter[0] - 0.03, AVANT.carter[1] + 0.09, AVANT.carter[2] - 0.12], P.mX, 0.2);
+  put('18', iso1(['must', 'ear']), [AVANT.carter[0] - 0.03, AVANT.carter[1] + 0.09, AVANT.carter[2] + 0.06], P.mX, 0.2);
+  // Réservoir d'air Ø 0.4 (axe Z, dans le ventre de la poutre) : flanc arrière ; décalque de
+  // 60 mm enfoncé de la moitié de sa flèche (1,1 mm).
+  for (const z of [-0.15, 0.2]) put('3', iso1(['info', 'air'], 0.06), [AVANT.reservoir[0] - 0.2 + 0.0011, AVANT.reservoir[1], z], P.mX, 0.2);
 
   // ---------------------------------------------------------------- armoires électriques 18 et porte-fiche 20
-  // Porte de la grande armoire (face z 0.663), rangée basse.
-  put('9', iso2(['warn', 'bolt'], ['no', 'hand']), [0.82, DECK + 0.25, 0.663], P.Z, 0.22);
-  put('11', isoTxt(['must', 'book'], 0.08, 0.14, 2, 11), [0.94, DECK + 0.25, 0.663], P.Z, 0.22);
-  put('21', isoTxt(['estop', null], 0.08, 0.12, 1, 22), [1.06, DECK + 0.25, 0.663], P.Z, 0.22);
-  put('5', iso1(['info', 'battery']), [1.40, DECK + 0.24, 0.5], P.X, 0.22); // flanc +X
-  put('19', iso1(['no', 'spray']), [0.70, DECK + 0.74, 0.48], P.mX, 0.22); // flanc −X, au-dessus de la petite armoire
-  put('9', iso2(['warn', 'bolt'], ['no', 'hand']), [0.23, DECK + 0.34, 0.48], P.mX, 0.22); // petite armoire, flanc −X
-  put('19', iso1(['no', 'spray']), [0.23, DECK + 0.12, 0.48], P.mX, 0.22);
+  // Porte de la grande armoire (vers l'extérieur, +Z), rangée basse ; les armoires suivent AVANT.armoire.
+  const [xa, ya, za] = AVANT.armoire;
+  const porte = za + AVANT.porte;
+  put('9', iso2(['warn', 'bolt'], ['no', 'hand']), [xa - 0.23, ya - 0.22, porte], P.Z, 0.22);
+  put('11', isoTxt(['must', 'book'], 0.08, 0.14, 2, 11), [xa - 0.11, ya - 0.22, porte], P.Z, 0.22);
+  put('21', isoTxt(['estop', null], 0.08, 0.12, 1, 22), [xa + 0.01, ya - 0.22, porte], P.Z, 0.22);
+  put('5', iso1(['info', 'battery']), [xa + 0.35, ya - 0.23, za + 0.02], P.X, 0.22); // flanc +X
+  put('19', iso1(['no', 'spray']), [xa - 0.35, ya + 0.27, za], P.mX, 0.22); // flanc −X, au-dessus de la petite armoire
+  put('9', iso2(['warn', 'bolt'], ['no', 'hand']), [xa - 0.82, ya - 0.13, za], P.mX, 0.22); // petite armoire, flanc −X
+  put('19', iso1(['no', 'spray']), [xa - 0.82, ya - 0.35, za], P.mX, 0.22);
   put('9', iso2(['warn', 'bolt'], ['no', 'hand'], 0.06, 0.12), [-2.01, DECK + 0.95, 0.58], P.mX, 0.25); // porte-fiche de l'enrouleur
 
   // ---------------------------------------------------------------- longerons

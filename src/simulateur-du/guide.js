@@ -232,6 +232,9 @@ export const GUIDES = {
   ],
 };
 
+/** Constructeurs de buts et textes « jusqu'à… », pour la table d'un autre modèle (DU311-T : t/guides-t.js). */
+export const BUTS = { B, A, TP, M, C, R, P, ES, UI, J };
+
 // ------------------------------------------------------------------ résolution du geste
 
 const idsDe = (G, c) => [].concat(typeof G.ids === 'function' ? G.ids(c) : G.ids);
@@ -446,10 +449,11 @@ function schema(g, tactile) {
 // ------------------------------------------------------------------ interface
 
 /**
- * Crée la bulle d'aide. opts : eris, ctx (contexte des scénarios), partie(), def() (scénario en cours), toast(texte).
+ * Crée la bulle d'aide. opts : eris, ctx (contexte des scénarios), partie(), def() (scénario en cours), toast(texte),
+ * guides (table des buts par scénario et par étape ; par défaut GUIDES, celle de la DU311).
  * Retourne { maj, geste, etat } ; maj() est appelée par la boucle d'interface (10 fois par seconde).
  */
-export function creerGuide({ eris, ctx, partie, def, toast = () => {} }) {
+export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = GUIDES }) {
   const s = eris.s;
   let actif = true;
   try { actif = localStorage.getItem(CLE) !== 'off'; } catch (err) { /* stockage refusé : bulles affichées */ }
@@ -482,7 +486,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {} }) {
   function calculer() {
     const P = partie(), D = def();
     if (!P || !D || P.fini) return null;
-    const etapes = GUIDES[D.id];
+    const etapes = guides[D.id];
     if (!etapes) return null;
     const cle = `${D.id}:${P.etape}`;
     if (cle !== cleEtape) { cleEtape = cle; ptr = 0; force = false; }

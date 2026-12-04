@@ -54,41 +54,125 @@
 import { TRACK } from './_porteur.js';
 import { GBX338 } from './P338.js';
 
+const TAU = Math.PI * 2;
+const XS = TRACK.sprocketX, XI = TRACK.idlerX, YA = TRACK.axleY, R = TRACK.pinR;
+const H0 = YA - R; // ligne des axes de chaîne au brin inférieur
+const XP = -0.07, YP = 0.635; // sommet du brin supérieur, sur le galet porteur
+const RAIL = 0.035; // demi-hauteur des maillons (rails)
+const ZR = 0.045; // plan moyen des rails (de part et d'autre)
+
+// ------------------------------------------------------------ tracé de la chaîne
+// Boucle (sens trigonométrique vue de +Z) : brin inférieur vers l'avant,
+// demi-tour sur la roue folle, brin supérieur en deux droites par le sommet
+// du galet porteur, demi-tour sur le barbotin.
+const SEGS = [
+  { k: 'l', a: [XS, H0], b: [XI, H0] },
+  { k: 'c', c: [XI, YA], a0: -Math.PI / 2, a1: Math.PI / 2 },
+  { k: 'l', a: [XI, YA + R], b: [XP, YP] },
+  { k: 'l', a: [XP, YP], b: [XS, YA + R] },
+  { k: 'c', c: [XS, YA], a0: Math.PI / 2, a1: 1.5 * Math.PI },
+].map((s) => ({ ...s, len: s.k === 'l' ? Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) : R * (s.a1 - s.a0) }));
+const LOOP = SEGS.reduce((t, s) => t + s.len, 0);
+/** Point [x, y] de la boucle à l'abscisse curviligne sv (m, depuis le bas du barbotin, vers l'avant). */
+const at2 = (sv) => {
+  let s = ((sv % LOOP) + LOOP) % LOOP;
+  for (const g of SEGS) {
+    if (s <= g.len) {
+      if (g.k === 'l') { const t = s / g.len; return [g.a[0] + (g.b[0] - g.a[0]) * t, g.a[1] + (g.b[1] - g.a[1]) * t]; }
+      const a = g.a0 + s / R;
+      return [g.c[0] + R * Math.cos(a), g.c[1] + R * Math.sin(a)];
+    }
+    s -= g.len;
+  }
+  return SEGS[0].a;
+};
+const N = 35;
+const PITCH = LOOP / N;
+const S0 = -XS + 0.5 * PITCH; // abscisse curviligne de l'axe 0 (chaîne telle que dessinée)
+
+// Patin : profil (u le long de la chaîne, v vers l'extérieur), extrudé selon Z ;
+// vis de patin : deux rangées (u), sur chaque rail (±ZR).
+const SHOE_V = [RAIL, RAIL + 0.012, RAIL + 0.04];
+const SHOE_PROF = [[-0.062, 0], [0.062, 0], [0.062, 1], [0.048, 1], [0.044, 2], [0.03, 2], [0.026, 1],
+  [-0.03, 1], [-0.034, 2], [-0.048, 2], [-0.052, 1], [-0.062, 1]].map(([u, k]) => [u, SHOE_V[k]]);
+const SHOE_BOLT_U = [-0.016, 0.014];
+const shoeGeo = (THREE) => {
+  const shape = new THREE.Shape(SHOE_PROF.map(([u, v]) => new THREE.Vector2(u, -v)));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: TRACK.shoeW, bevelEnabled: false });
+  geo.translate(0, 0, -TRACK.shoeW / 2);
+  return geo;
+};
+// Vis légère le long de +Y local : tête six pans (dessus fermé), tige à 3 pans.
+const screwGeo = (THREE, d, len, hh = d * 0.65) => {
+  const hr = d * 0.95;
+  const head = new THREE.CylinderGeometry(hr, hr, hh, 6, 1, true).translate(0, hh / 2, 0);
+  const top = new THREE.CircleGeometry(hr, 6).rotateX(-Math.PI / 2).translate(0, hh, 0);
+  const shank = new THREE.CylinderGeometry(d / 2, d / 2, len, 3, 1, true).translate(0, -len / 2, 0);
+  return [head, top, shank];
+};
+// Écrou six pans sans chanfrein, ouvert aux deux bouts (le trou taraudé se voit), vers +Y.
+const nutGeo = (THREE, d) => {
+  const r = d * 0.85, h = d * 0.8;
+  return [new THREE.CylinderGeometry(r, r, h, 6, 1, true).translate(0, h / 2, 0)];
+};
+const railBox = (THREE, l) => new THREE.BoxGeometry(l + 0.035, 2 * RAIL, 0.025);
+const pinGeo = (THREE) => new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6, 1).rotateX(Math.PI / 2);
+
+/**
+ * Tracé de la chaîne pour la simulation (chenille qui défile) : N maillons au pas
+ * PITCH sur une boucle de longueur LOOP ; point(s) donne [x, y] dans le repère de
+ * P336 ; l'axe i est en s0 + i × PITCH quand la chaîne est telle que dessinée. Le
+ * barbotin a 21 dents, un maillon en prend deux : il tourne de 4π/21 par pas.
+ */
+export const CHAINE336 = {
+  N, LOOP, PITCH, s0: S0, point: at2,
+  barbotin: { x: XS, y: YA, parPas: (2 * TAU) / 21 },
+  folle: { x: XI, y: YA, r: R },
+};
+
+/**
+ * Un maillon complet dans son repère propre (simulation : chaque maillon devient
+ * une instance qui suit le tracé) : origine au milieu de ses deux axes, +X vers
+ * l'axe suivant, +Y vers l'intérieur de la boucle, Z en travers. Mêmes formes que
+ * dans le builder : deux rails et l'axe de tête (16), patin (17), 4 vis et
+ * 4 écrous (18). Symétrique en Z : la même pièce sert aux deux chenilles.
+ * Retourne quatre maillages (un par matériau).
+ */
+export function maillon336(api) {
+  const { THREE, S } = api;
+  const { merged, at } = S;
+  const M = (g) => new THREE.Mesh(g);
+  const rails = merged([-1, 1].map((s) => at(M(railBox(THREE, PITCH)), [0, 0, s * ZR])), 'darkSteel');
+  const axe = merged([at(M(pinGeo(THREE)), [PITCH / 2, 0, 0])], 'steel');
+  const patin = merged([M(shoeGeo(THREE))], 'charcoal');
+  const vis = [];
+  for (const u of SHOE_BOLT_U) {
+    for (const zs of [-1, 1]) {
+      // tête de vis sur le patin (vers l'extérieur, −Y), écrou sous le rail (vers l'intérieur, +Y)
+      vis.push(...screwGeo(THREE, 0.016, 0.07).map((g) => at(M(g), [u, -SHOE_V[1], zs * ZR], [Math.PI, 0, 0])));
+      vis.push(...nutGeo(THREE, 0.016).map((g) => at(M(g), [u, 0.012, zs * ZR])));
+    }
+  }
+  return { rails, axe, patin, vis: merged(vis, 'blackOxide') };
+}
+
 export default function P336(api) {
   const { THREE, S } = api;
   const { lathe, merged, group, at } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
-  const TAU = Math.PI * 2;
-  const XS = TRACK.sprocketX, XI = TRACK.idlerX, YA = TRACK.axleY, R = TRACK.pinR;
-  const H0 = YA - R; // ligne des axes de chaîne au brin inférieur
-  const XP = -0.07, YP = 0.635; // sommet du brin supérieur, sur le galet porteur
-  const RAIL = 0.035; // demi-hauteur des maillons (rails)
-  const ZR = 0.045; // plan moyen des rails (de part et d'autre)
 
   // Boîte simple (12 triangles) en position / rotation.
   const bx = (w, h, d, pos, rot) => at(new THREE.Mesh(new THREE.BoxGeometry(w, h, d)), pos, rot);
   // Boîte par coins.
   const bc = (x0, x1, y0, y1, z0, z1) => bx(x1 - x0, y1 - y0, z1 - z0, [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2]);
-  // Vis légère le long de +Y local : tête six pans (dessus fermé), tige à 3 pans.
-  const screwGeo = (d, len, hh = d * 0.65) => {
-    const hr = d * 0.95;
-    const head = new THREE.CylinderGeometry(hr, hr, hh, 6, 1, true).translate(0, hh / 2, 0);
-    const top = new THREE.CircleGeometry(hr, 6).rotateX(-Math.PI / 2).translate(0, hh, 0);
-    const shank = new THREE.CylinderGeometry(d / 2, d / 2, len, 3, 1, true).translate(0, -len / 2, 0);
-    return [head, top, shank];
-  };
   const tmpl = (geos, mat) => merged(geos.map((g) => new THREE.Mesh(g)), mat);
-  const screwT = (d, len, mat = 'blackOxide') => tmpl(screwGeo(d, len), mat);
+  const screwT = (d, len, mat = 'blackOxide') => tmpl(screwGeo(THREE, d, len), mat);
   // Rondelle (disque plein, épaisseur vers +Y) et écrou six pans (ouvert dessous).
   const washerT = (d, mat = 'zinc') => {
     const r = d, t = Math.max(d * 0.16, 0.0015);
     return tmpl([new THREE.CylinderGeometry(r, r, t, 6, 1, true).translate(0, t / 2, 0), new THREE.CircleGeometry(r, 6).rotateX(-Math.PI / 2).translate(0, t, 0)], mat);
   };
-  const nutT = (d, mat = 'blackOxide') => {
-    const r = d * 0.85, h = d * 0.8;
-    // Six pans sans chanfrein, ouvert aux deux bouts (le trou taraudé se voit).
-    return tmpl([new THREE.CylinderGeometry(r, r, h, 6, 1, true).translate(0, h / 2, 0)], mat);
-  };
+  const nutT = (d, mat = 'blackOxide') => tmpl(nutGeo(THREE, d), mat);
   // Pose d'un gabarit le long de +Y vers la direction dir, en pos.
   const Yv = new THREE.Vector3(0, 1, 0);
   const pose = (t, pos, dir) => {
@@ -99,33 +183,8 @@ export default function P336(api) {
   };
   const Lz = (prof, mat, seg) => lathe(prof, mat, { axis: 'z', seg });
 
-  // ---------------------------------------------------------- tracé de la chaîne
-  // Boucle (sens trigonométrique vue de +Z) : brin inférieur vers l'avant,
-  // demi-tour sur la roue folle, brin supérieur en deux droites par le sommet
-  // du galet porteur, demi-tour sur le barbotin.
-  const segs = [
-    { k: 'l', a: [XS, H0], b: [XI, H0] },
-    { k: 'c', c: [XI, YA], a0: -Math.PI / 2, a1: Math.PI / 2 },
-    { k: 'l', a: [XI, YA + R], b: [XP, YP] },
-    { k: 'l', a: [XP, YP], b: [XS, YA + R] },
-    { k: 'c', c: [XS, YA], a0: Math.PI / 2, a1: 1.5 * Math.PI },
-  ].map((s) => ({ ...s, len: s.k === 'l' ? Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]) : R * (s.a1 - s.a0) }));
-  const LOOP = segs.reduce((t, s) => t + s.len, 0);
-  const at2 = (sv) => {
-    let s = ((sv % LOOP) + LOOP) % LOOP;
-    for (const g of segs) {
-      if (s <= g.len) {
-        if (g.k === 'l') { const t = s / g.len; return [g.a[0] + (g.b[0] - g.a[0]) * t, g.a[1] + (g.b[1] - g.a[1]) * t]; }
-        const a = g.a0 + s / R;
-        return [g.c[0] + R * Math.cos(a), g.c[1] + R * Math.sin(a)];
-      }
-      s -= g.len;
-    }
-    return segs[0].a;
-  };
-  const N = 35;
-  const PITCH = LOOP / N;
-  const pins = Array.from({ length: N }, (_, i) => at2(-XS + (i + 0.5) * PITCH));
+  // ---------------------------------------------------------- chaîne (tracé : voir SEGS en tête de fichier)
+  const pins = Array.from({ length: N }, (_, i) => at2(S0 + i * PITCH));
   // Maillon i : de l'axe i à l'axe i + 1 ; milieu, tangente, normale extérieure.
   const links = pins.map((p, i) => {
     const q = pins[(i + 1) % N];
@@ -143,11 +202,11 @@ export default function P336(api) {
     const plates = [], pinsM = [];
     links.forEach((L, i) => {
       if (i === 0) return;
-      for (const s of [-1, 1]) plates.push(bx(L.l + 0.035, 2 * RAIL, 0.025, [L.m[0], L.m[1], s * ZR], [0, 0, L.ang]));
+      for (const s of [-1, 1]) plates.push(at(new THREE.Mesh(railBox(THREE, L.l)), [L.m[0], L.m[1], s * ZR], [0, 0, L.ang]));
     });
     pins.forEach((p, i) => {
       if (i === 0 || i === 1) return;
-      pinsM.push(at(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.14, 6, 1).rotateX(Math.PI / 2)), [p[0], p[1], 0]));
+      pinsM.push(at(new THREE.Mesh(pinGeo(THREE)), [p[0], p[1], 0]));
     });
     P('16', group(merged(plates, 'darkSteel'), merged(pinsM, 'steel')), DROP);
   }
@@ -167,20 +226,15 @@ export default function P336(api) {
   // 17 — patins : tôle de 12 mm à deux arêtes (25 mm), 0.30 m de large ;
   // 18 — 4 vis à tête bombée et 4 écrous par patin, sur les rails.
   {
-    // Profil (u le long de la chaîne, v vers l'extérieur), extrudé selon Z.
-    const v0 = RAIL, v1 = RAIL + 0.012, v2 = RAIL + 0.04;
-    const prof = [[-0.062, v0], [0.062, v0], [0.062, v1], [0.048, v1], [0.044, v2], [0.03, v2], [0.026, v1],
-      [-0.03, v1], [-0.034, v2], [-0.048, v2], [-0.052, v1], [-0.062, v1]];
-    const shape = new THREE.Shape(prof.map(([u, v]) => new THREE.Vector2(u, -v)));
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: TRACK.shoeW, bevelEnabled: false });
-    geo.translate(0, 0, -TRACK.shoeW / 2);
-    const shoe = merged([new THREE.Mesh(geo)], 'charcoal');
+    // Profil du patin et rangées de vis : SHOE_PROF, SHOE_BOLT_U (en tête de fichier).
+    const v1 = SHOE_V[1];
+    const shoe = merged([new THREE.Mesh(shoeGeo(THREE))], 'charcoal');
     const bolt = screwT(0.016, 0.07, 'blackOxide');
     const nut = nutT(0.016);
     links.forEach((L) => {
       const s = at(shoe.clone(), [L.m[0], L.m[1], 0], [0, 0, L.ang]);
       P('17', s, plus(DROP, L.n, 0.22));
-      for (const u of [-0.016, 0.014]) {
+      for (const u of SHOE_BOLT_U) {
         for (const zs of [-1, 1]) {
           const bp = [L.m[0] + L.t[0] * u + L.n[0] * v1, L.m[1] + L.t[1] * u + L.n[1] * v1, zs * ZR];
           P('18', pose(bolt, bp, [L.n[0], L.n[1], 0]), plus(DROP, L.n, 0.36));

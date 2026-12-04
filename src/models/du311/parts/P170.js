@@ -19,10 +19,22 @@
 // l'avant de la machine (bride de sortie 30 de l'actionneur à x = 0.297, où
 // se fixe la plaque de liaison du mât P024), Y vers le haut, +Z côté
 // enrouleur (latéral, le long des barres). Barres à x = -0.16, y = ±0.30 ;
-// arbre de basculement à x = -0.20, y = -0.64 ; colonnes à z = ±0.62.
-// Encombrement ≈ 1.6 (X, des pieds des vérins de basculement à -1.24
-// jusqu'à la bride à 0.30) × 1.85 (Y, de -1.12 à +0.73) × 1.42 (Z) m.
-// Vérins dessinés rentrés, glissière au milieu de sa course (±0.38 m).
+// colonnes à z = ±0.62.
+// Basculement (vue générale P010, vues du porteur P328 et P330) : l'arbre passe
+// dans des oreilles au pied des colonnes, derrière et sous la barre basse, et
+// tourne dans les deux paliers (14) posés sur leurs sièges, au-dessus de la
+// poutre des stabilisateurs avant (x = 1.90, y = 1.02 dans le repère machine,
+// soit x = -0.38, y = -0.50 ici). Les deux vérins (18) tirent sur des chapes
+// soudées derrière la traverse basse, 0.32 m au-dessus de l'arbre, et
+// descendent vers l'arrière jusqu'aux pattes du porteur (bagues 8 de P328) :
+// mât vertical, ils sont sortis de 0.46 m ; ils rentrent pour coucher le mât
+// sur ses appuis (90° vers l'arrière). Les vues ne sont pas cotées : ancrages
+// estimés sur les proportions des dessins.
+// Encombrement ≈ 1.9 (X, des pieds des vérins de basculement à -1.58
+// jusqu'à la bride à 0.30) × 1.8 (Y, de -1.07 à +0.73) × 1.42 (Z) m.
+// Vérins de glissière dessinés glissière au milieu de sa course (±0.25 m dans
+// ce châssis, tige sortie de 0.25 m) ; vérins de basculement dessinés mât
+// vertical.
 // Cotes : barres Ø 4 po et bagues Garlock 4 × 4 1/2 × 6 po (liste), bagues
 // 2 1/2 × 2 3/4 × 1 1/4, 1 1/4 × 1 1/2 × 5/8, 1 3/8 × 1 5/8 × 1 3/4 po, vis
 // d'après la liste ; châssis et plaques d'après les proportions des vues.
@@ -35,10 +47,24 @@ const IN = 0.0254;
 
 export const SLIDE170 = {
   rodX: -0.16, rodY: 0.3, rodR: 2 * IN, // barres de glissement
-  pivot: [-0.2, -0.64], // axe de l'arbre de basculement (x, y)
+  pivot: [-0.38, -0.50], // axe de l'arbre de basculement (x, y)
   colZ: 0.62, // plan médian des colonnes
+  colY: 0.395, // demi-hauteur des colonnes (elles s'arrêtent aux bossages des barres)
+  verinY: 0.48, // vérins de glissière : au-dessus et au-dessous des colonnes
+  // Course latérale que ce châssis permet de part et d'autre du milieu : les bossages des plaques
+  // butent sur les colonnes (la machine réelle fait 762 mm au total ; châssis estimé, non coté).
+  course: 0.25,
   flangeX: ACT172.flangeY, // face de la bride 30 (plaque de liaison du mât)
 };
+
+/** Vérins de basculement : œil de tige (chape du châssis), pied (pattes du porteur), écart à l'axe machine. */
+export const DUMP170 = { eye: [-0.44, -0.18], pied: [-1.58, -1.07], z: 0.29 };
+/** Repères des pièces de P176 qui sortent avec la tige (œil de tige compris : celles au-delà de x = 0.5). */
+export const TIGE176 = { toujours: ['6', '11', '13', '10'], auBout: ['4', '2', '9'] };
+/** Repères des pièces de P178 qui sortent avec la tige. */
+export const TIGE178 = ['12', '13', '6', '10'];
+/** Traverses du châssis (repère de la glissière) : axe x, hauteurs haute et basse, épaisseur (X), hauteur (Y). */
+export const TRAV170 = { x: -0.3, haut: 0.2, bas: DUMP170.eye[1] - 0.02, e: 0.1, h: 0.15 };
 
 export default function P170(api) {
   const { THREE, S } = api;
@@ -72,16 +98,21 @@ export default function P170(api) {
     at(lathe([[ri, z0], [ro, z0], [ro, z1], [ri, z1], [ri, z0]], mat, { axis: 'z', seg }), [x, y, 0]);
 
   // ---------------------------------------------------------------- 8 — châssis mécano-soudé
-  // Deux colonnes en caisson (0.26 × 0.10, chanfreinées en haut), bossages
-  // des barres, oreille basse et bossage de l'arbre de basculement ; deux
-  // traverses en tube rectangulaire 6 × 4 po à l'arrière ; chapes des vérins
-  // de basculement sous la traverse basse, chapes des vérins de glissière sur
-  // les colonnes. Fournis avec 8 : barres Ø 4 po, arbre de basculement Ø 3 1/2,
-  // disques d'about (trois vis H 1/2 po) et clavette de l'arbre.
+  // Deux colonnes en caisson (0.26 × 0.10, chanfreinées aux bouts), bossages
+  // des barres, oreille et bossage de l'arbre de basculement au pied, côté
+  // arrière ; deux traverses en tube rectangulaire 6 × 4 po à l'arrière ; chapes
+  // des vérins de basculement derrière la traverse basse, chapes des vérins de
+  // glissière sur les colonnes. Fournis avec 8 : barres Ø 4 po, arbre de basculement
+  // Ø 3 1/2, disques d'about (trois vis H 1/2 po) et clavette de l'arbre.
   const frameParts = [], frameSteel = [];
+  // (les colonnes s'arrêtent aux bossages des barres : les vérins de glissière et les bras de la
+  // plaque RH passent au-dessus et au-dessous d'elles, comme sur la vue éclatée ; l'oreille de
+  // l'arbre de basculement descend derrière le vérin bas)
+  const YC = SLIDE170.colY;
   const colOutline = [
-    [-0.04, 0.47], [-0.09, 0.52], [-0.25, 0.52], [-0.30, 0.47], [-0.30, -0.50],
-    ...arc(PX, PY, 0.1, Math.PI, 2 * Math.PI, 14), [-0.04, -0.52],
+    [-0.04, YC - 0.03], [-0.07, YC], [-0.25, YC], [-0.30, YC - 0.05],
+    [-0.30, PY + 0.17], ...arc(PX, PY, 0.1, Math.PI * 0.4, Math.PI * 1.6, 14),
+    [-0.275, PY - 0.065], [-0.235, PY + 0.02], [-0.235, -YC], [-0.07, -YC], [-0.04, -YC + 0.03],
   ];
   for (const s of [-1, 1]) {
     const z0 = s * CZ - 0.05, z1 = s * CZ + 0.05;
@@ -90,9 +121,10 @@ export default function P170(api) {
     frameParts.push(tubeZ(0.1, 1.77 * IN, z0 - 0.012, z1 + 0.012, PAINT, PX, PY, 24));
   }
   // Traverses (tube rectangulaire creux, paroi 3/8 po) entre les colonnes.
-  for (const y of [0.12, -0.38]) {
+  const TRAV = [TRAV170.haut, TRAV170.bas]; // la basse porte les chapes des vérins de basculement
+  for (const y of TRAV) {
     const L = 2 * CZ - 0.1;
-    frameParts.push(at(shellBox(0.1, 0.15, L, 0.0095), [-0.3, y, 0]));
+    frameParts.push(at(shellBox(TRAV170.e, TRAV170.h, L, 0.0095), [TRAV170.x, y, 0]));
   }
   function shellBox(w, h, L, t) {
     const outer = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]];
@@ -106,34 +138,37 @@ export default function P170(api) {
     m.geometry.translate(0, 0, -L / 2);
     return m;
   }
-  // Chapes des vérins de basculement : deux joues 1 1/4 po sous la traverse
-  // basse, de part et d'autre de l'œil de tige (axe à x = -0.43, y = -0.47).
-  const DUMP = { x: -0.43, y: -0.47, z: 0.22, ang: (35 * Math.PI) / 180 };
+  // Chapes des vérins de basculement : deux joues 1 1/4 po soudées derrière la
+  // traverse basse, de part et d'autre de l'œil de tige.
+  const DUMP = { x: DUMP170.eye[0], y: DUMP170.eye[1], z: DUMP170.z };
   const cheekGap = CYL176.eyeWidth / 2 + 0.004, cheekT = 1.25 * IN;
   const lug = (x, y, r, h, a = 0) => [...arc(x, y, r, a - Math.PI / 2, a + Math.PI / 2, 10), [x + h * Math.cos(a + Math.PI) - r * Math.sin(a), y + h * Math.sin(a + Math.PI) + r * Math.cos(a)], [x + h * Math.cos(a + Math.PI) + r * Math.sin(a), y + h * Math.sin(a + Math.PI) - r * Math.cos(a)]];
   for (const s of [-1, 1]) {
     for (const k of [-1, 1]) {
       const zc = s * DUMP.z + k * (cheekGap + cheekT / 2);
-      // joue : œil Ø 5 1/2 tourné vers l'arrière-bas, pied soudé sous la traverse
-      const pts = [[-0.25, -0.455], [-0.35, -0.455], ...arc(DUMP.x, DUMP.y, 0.07, Math.PI * 0.5, Math.PI * 1.45, 10), [-0.26, -0.53]];
+      // joue : œil Ø 5 1/2 tourné vers l'arrière, pied soudé sur la face arrière de la traverse basse
+      const pts = [[-0.345, TRAV[1] + 0.075], ...arc(DUMP.x, DUMP.y, 0.07, Math.PI * 0.5, Math.PI * 1.5, 10), [-0.345, TRAV[1] - 0.075]];
       frameParts.push(slabZ(pts.reverse(), zc - cheekT / 2, zc + cheekT / 2, PAINT, [[DUMP.x, DUMP.y, 1.38 * IN]]));
     }
   }
-  // Chapes des vérins de glissière : deux joues horizontales sur la face
-  // intérieure de la colonne +Z (une en haut, une en bas), axe vertical : les
-  // deux vérins, parallèles et de même sens, partent de cette colonne.
-  const SL = { y: 0.44, eyeZ: 0.53 };
+  // Chapes des vérins de glissière : deux joues horizontales en bout de la colonne +Z (une au-dessus,
+  // une au-dessous), sur une cale soudée, axe vertical : les deux vérins, parallèles et de même sens,
+  // partent de cette colonne et passent par-dessus (par-dessous) l'autre.
+  const SL = { y: SLIDE170.verinY, eyeZ: 0.53, sortie: SLIDE170.course };
   const slCheek = CYL178.eyeWidth / 2 + 0.0035 + 0.003;
   for (const s of [1, -1]) {
     const y = s * SL.y, zEye = SL.eyeZ;
     for (const k of [-1, 1]) {
       const yc = y + k * (slCheek + 0.008);
-      const pts = [[RX - 0.045, CZ - 0.05], [RX + 0.045, CZ - 0.05], [RX + 0.045, zEye], ...arc(RX, zEye, 0.045, 0, -Math.PI, 10).slice(1)].map(([x, z]) => [x, -z]);
+      const pts = [[RX - 0.045, CZ + 0.05], [RX + 0.045, CZ + 0.05], [RX + 0.045, zEye], ...arc(RX, zEye, 0.045, 0, -Math.PI, 10).slice(1)].map(([x, z]) => [x, -z]);
       const m = extrude(pts, 0.016, PAINT, { holes: [[RX, -zEye, 0.75 * IN]] });
       m.rotation.x = -Math.PI / 2;
       m.position.y = yc;
       frameParts.push(m);
     }
+    // cale entre le bout de la colonne et les joues, côté extérieur (l'œil du vérin est côté intérieur)
+    const yTop = SL.y + slCheek + 0.024;
+    frameParts.push(at(box(0.09, yTop - YC, 0.045, PAINT), [RX, s * (YC + yTop) / 2, CZ + 0.0275]));
   }
   // Barres de glissement Ø 4 po chromées, arbre de basculement Ø 3 1/2.
   const ZR = CZ + 0.062;
@@ -182,7 +217,7 @@ export default function P170(api) {
     for (const y of [-RY, RY]) parts.push(tubeZ(0.08, 2.25 * IN + 0.002, Math.min(z0, zb), Math.max(z0, zb), PAINT, RX, y));
     // bras et chapes (plaque RH seulement) : au-dessus de la barre haute et
     // au-dessous de la barre basse, jusqu'aux yeux de tige des deux vérins
-    const zTip = SL.eyeZ - CYL178.pinRetracted; // œil de tige des vérins
+    const zTip = SL.eyeZ - CYL178.pinRetracted - SL.sortie; // œil de tige des vérins (glissière au milieu)
     const zArm0 = z1, zArm1 = zTip;
     for (const ya of s < 0 ? [SL.y, -SL.y] : []) for (const k of [-1, 1]) {
       const yc = ya + k * (slCheek + 0.008);
@@ -196,7 +231,7 @@ export default function P170(api) {
       parts.push(m);
     }
     // âmes reliant les chapes aux bossages des barres
-    if (s < 0) for (const ya of [SL.y, -SL.y]) parts.push(at(box(0.09, 0.1, 0.03, PAINT, { r: 0.004 }), [RX, Math.sign(ya) * 0.415, z1 + s * 0.015]));
+    if (s < 0) for (const ya of [SL.y, -SL.y]) parts.push(at(box(0.09, 0.1, 0.03, PAINT, { r: 0.004 }), [RX, Math.sign(ya) * (SL.y - 0.025), z1 + s * 0.015]));
     P(ref, group(merged(parts, PAINT)), [0, 0, s * 0.3]);
 
     // 23 + 25 — vis H 5/8 UNF × 1 1/2 et rondelles : plaque sur le carter
@@ -232,10 +267,19 @@ export default function P170(api) {
   // ---------------------------------------------------------------- 19 — vérins de glissière (P178)
   // Deux vérins parallèles de même sens : œil de fond sur les chapes de la
   // colonne +Z, tige vers -Z jusqu'aux bras de la plaque RH. Axes des yeux
-  // verticaux, bloc des valves vers l'arrière (-X).
+  // verticaux, bloc des valves vers l'arrière (-X) pour le vérin du haut, vers
+  // l'avant pour celui du bas (retourné : ses valves pointent vers le bas).
+  // Dessinés glissière au milieu : tige sortie de SL.sortie (rentrée en butée
+  // quand la glissière est à fond vers +Z).
   for (const s of [1, -1]) {
-    const y = s * SL.y, zF = SL.eyeZ, zT = zF - CYL178.pinRetracted;
-    P('19', frame(api.sub('P178'), [RX, y, zF], [0, 0, -1], [-1, 0, 0], [0, 1, 0]), [0, s * 0.35, 0]);
+    const y = s * SL.y, zF = SL.eyeZ, zT = zF - CYL178.pinRetracted - SL.sortie;
+    const ver = api.sub('P178');
+    for (const q of ver.userData.parts) {
+      if (!TIGE178.includes(q.userData.partRef)) continue;
+      q.position.x += SL.sortie;
+      q.userData.tigeSortie = true;
+    }
+    P('19', frame(ver, [RX, y, zF], [0, 0, -1], [-s, 0, 0], [0, s, 0]), [0, s * 0.35, 0]);
     // 1 — axe de l'œil de fond (Ø 1 1/4), tête en haut, goupille fendue dessous ;
     // 15 — bagues 1 1/4 × 1 1/2 × 5/8 dans les joues de la chape.
     // 2 — axe de l'œil de tige (Ø 1 3/8) ; 16 — bagues 1 3/8 × 1 5/8 × 1 3/4 ;
@@ -267,13 +311,24 @@ export default function P170(api) {
   }
 
   // ---------------------------------------------------------------- 18 — vérins de basculement (P176)
-  // Œil de tige dans la chape sous la traverse basse, fond vers l'arrière et
-  // le bas (35° sous l'horizontale ; P168 suggère plutôt 45°, ce qui mettrait les pieds au sol avec la hauteur retenue) vers les chapes du porteur.
-  const dir = [Math.cos(DUMP.ang), Math.sin(DUMP.ang), 0];
+  // Œil de tige dans la chape derrière la traverse basse, fond vers l'arrière
+  // et le bas (38° sous l'horizontale, comme sur la vue générale) dans les
+  // pattes du porteur. Dessinés mât vertical : tige sortie de 0.46 m.
+  const [BX, BY] = DUMP170.pied;
+  const LD = Math.hypot(DUMP.x - BX, DUMP.y - BY);
+  const dir = [(DUMP.x - BX) / LD, (DUMP.y - BY) / LD, 0];
   for (const s of [-1, 1]) {
     const zc = s * DUMP.z;
-    const base = [DUMP.x - dir[0] * CYL176.pinRetracted, DUMP.y - dir[1] * CYL176.pinRetracted, zc];
-    P('18', frame(api.sub('P176'), base, dir, [-dir[1], dir[0], 0], [0, 0, 1]), [-0.35, -0.2, s * 0.15]);
+    const base = [BX, BY, zc];
+    const ver = api.sub('P176');
+    ver.updateMatrixWorld(true);
+    for (const q of ver.userData.parts) {
+      const r = q.userData.partRef;
+      if (!(TIGE176.toujours.includes(r) || (TIGE176.auBout.includes(r) && new THREE.Box3().setFromObject(q).getCenter(new THREE.Vector3()).x > 0.5))) continue;
+      q.position.x += LD - CYL176.pinRetracted;
+      q.userData.tigeSortie = true;
+    }
+    P('18', frame(ver, base, dir, [-dir[1], dir[0], 0], [0, 0, 1]), [-0.35, -0.2, s * 0.15]);
     // 3 — axes Ø 2 1/2 à plaquette d'arrêt (en haut et au pied) ; vis 21, rondelles 24
     for (const [p, e] of [[[DUMP.x, DUMP.y], [-0.12, 0, s * 0.42]], [[base[0], base[1]], [-0.5, -0.2, s * 0.42]]]) {
       const half = cheekGap + cheekT + 0.01;
@@ -294,7 +349,7 @@ export default function P170(api) {
   }
 
   // ---------------------------------------------------------------- 14 — paliers à semelle de l'arbre de basculement
-  // Palier en fonte : semelle 0.36 × 0.05 × 0.10 à deux trous oblongs, corps
+  // Palier en fonte : semelle 0.32 × 0.05 × 0.10 à deux trous oblongs, corps
   // rond Ø 0.2, chapeau ; deux vis H 1 po × 3 3/4 (22) et rondelles Nord-Lock (26).
   const ZB = 0.49;
   for (const s of [-1, 1]) {
@@ -302,14 +357,14 @@ export default function P170(api) {
     const yb = PY - 0.13; // dessous de la semelle
     const body = group(
       merged([
-        at(box(0.36, 0.05, 0.1, 'castIron', { r: 0.008 }), [0, 0.025, 0]),
+        at(box(0.32, 0.05, 0.1, 'castIron', { r: 0.008 }), [0, 0.025, 0]),
         at(box(0.16, 0.09, 0.1, 'castIron', { r: 0.01 }), [0, 0.07, 0]),
         tubeZ(0.1, 1.76 * IN, -0.05, 0.05, 'castIron', 0, 0.13, 36),
       ], 'castIron'),
       at(cyl(0.012, 0.012, 'brass', { seg: 10 }), [0, 0.236, 0]),
     );
     P('14', at(body, [PX, yb, zc]), [0, -0.3, 0]);
-    for (const dx of [-0.14, 0.14]) {
+    for (const dx of [-0.12, 0.12]) {
       const p = [PX + dx, yb + 0.05, zc];
       P('26', at(washerD(S, 1.0 * IN, 'zinc', { od: 1.6 * IN, t: 0.24 * IN }), p), [0, 0.12, 0]);
       P('22', at(hexScrew(S, 1.0 * IN, 3.75 * IN), [p[0], p[1] + 0.24 * IN, p[2]]), [0, 0.22, 0]);

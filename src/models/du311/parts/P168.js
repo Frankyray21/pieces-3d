@@ -7,16 +7,19 @@
 // Repère : celui de la machine P010 (X vers l'avant, Y vers le haut, +Z côté
 // enrouleur) : P168 se place dans P010 sans déplacement. La glissière P170
 // (et P180, dans le même repère) a son origine — centre de l'actionneur
-// rotatif — en GLIS = (2.28, 1.2, 0) : bride de sortie de l'actionneur
+// rotatif — en GLIS = (2.28, 1.52, 0) : bride de sortie de l'actionneur
 // (face d'appui de la plaque de liaison du mât P024) à x = 2.577, barres de
-// glissement à x = 2.12, y = 0.9 / 1.5, arbre de basculement à x = 2.08,
-// y = 0.56, colonnes à z = ±0.62.
-// Encombrement ≈ x 0.93 → 2.58, y 0.44 → 1.91, z ±0.99 (lasers compris) m.
+// glissement à x = 2.12, y = 1.22 / 1.82, arbre de basculement à x = 1.90,
+// y = 1.02 (au-dessus de la poutre des stabilisateurs avant), colonnes à
+// z = ±0.62. Hauteur de l'axe de l'actionneur relevée sur la vue générale
+// P010 et les vues du porteur (non cotées, ± 0.05 m) : la barre basse est
+// 0.2 m au-dessus et en avant de l'arbre de basculement.
+// Encombrement ≈ x 0.70 → 2.58, y 0.45 → 2.25, z ±0.99 (lasers compris) m.
 
 import { SLIDE170 } from './P170.js';
 
 const IN = 0.0254;
-export const GLIS = [2.28, 1.2, 0];
+export const GLIS = [2.28, 1.52, 0];
 
 export default function P168(api) {
   const { S } = api;
@@ -39,7 +42,7 @@ export default function P168(api) {
     nip.push(at(lathe([[0, 0], [0.0055, 0], [0.0055, 0.006], [0.0035, 0.006], [0.0035, 0.013], [0.0045, 0.0145], [0.0035, 0.018], [0, 0.0185]], 'brass', { seg: 8 }), [-0.016, y, z], [0, 0, Math.PI / 2]));
   }
   const screws = [-0.115, 0.115].map((y) => at(lathe([[0, 0], [0.0048, 0], [0.0048, 0.0064], [0, 0.0064]], 'blackOxide', { seg: 12 }), [-0.016, y, 0], [0, 0, Math.PI / 2]));
-  P('1', at(group(merged(body, 'zinc'), merged(nip, 'brass'), merged(screws, 'blackOxide')), [xb, GY - 0.12, zc]), [-0.25, 0, 0.1]);
+  P('1', at(group(merged(body, 'zinc'), merged(nip, 'brass'), merged(screws, 'blackOxide')), [xb, GY - 0.02, zc]), [-0.25, 0, 0.1]);
   void IN;
 
   return { view: { dir: [1.0, 0.55, 0.9] } };

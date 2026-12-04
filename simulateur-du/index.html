@@ -82,6 +82,14 @@
     <div id="console" class="ce"></div>
   </div>
 </div>
+<script>
+  // modèle choisi par l'adresse (?modele=du311t) : son nom paraît dès l'écran de chargement
+  if (new URLSearchParams(location.search).get('modele') === 'du311t') {
+    document.querySelector('#chargement .ch-boite b').textContent = 'Sandvik DU311-T';
+    // dans la barre, « Sandvik » garde son span (masqué sur les petits écrans, sim.css)
+    document.querySelector('#barre .titre b').lastChild.textContent = 'DU311-T';
+  }
+</script>
 <script type="module" src="/src/simulateur-du/main.js"></script>
 </body>
 </html>

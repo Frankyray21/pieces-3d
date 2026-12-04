@@ -26,9 +26,10 @@
 //   réservoir hydraulique ; té de distribution (25) sous le cadre (y 0.50),
 //   flexibles d'agent 1/2 po sous le cadre puis à travers le pont vers six
 //   buses V-1/2 (26) sur équerres (28), chacune serrée entre deux rondelles
-//   frein (27) ; buses avant droite / gauche sur la face arrière des colonnes
-//   de glissière vers le centre du pont, arrière droite / gauche vers le
-//   moteur, avant milieu sous la traverse avant vers l'arrière, arrière
+//   frein (27) ; buses avant droite / gauche derrière les sièges des paliers
+//   du mât (fixes : le châssis de glissière bascule), vers le centre du pont,
+//   arrière droite / gauche vers le moteur, avant milieu sous le pont
+//   derrière le réservoir d'air vers l'arrière, arrière
 //   milieu sous le pont devant la traverse arrière vers l'avant ;
 // - étiquettes (29), six passe-câbles 3 trous (30*) et fil plombé (31*) de
 //   l'actionneur manuel arrière (repères * : option extinction automatique).
@@ -201,13 +202,14 @@ export default function P412(api) {
   P('16', cable([[C15[0] - 0.03, C15[1], C15[2]], L(-1.93, -0.40), L(-1.99, -0.15), [-2.20, 0.86, -0.05], [-2.28, 1.07, -0.02], [PAD[0], PAD[1] + 0.045, PAD[2]]], RC), [-0.04, 0.05, 0]);
 
   // ================================================ circuit de relais (vers le panneau avant gauche)
-  // Passage sous les distributeurs avant et le réservoir d'air (y 0.66), entrée
-  // par le dessous de l'armoire électrique avant droite (y 0.78).
-  const C18 = [0.90, 0.66, -0.30], C10 = [0.925, 0.66, -0.22];
-  P('18', group(cable([PORT(2), [1.03, 0.772, -0.53], [0.95, 0.68, -0.50], [C18[0], C18[1], C18[2] - 0.08], [C18[0], C18[1], C18[2] - 0.025]], RC), conn(C18, Math.PI / 2)), [0, -0.06, 0.04]);
-  P('19', cable([[C18[0], C18[1], C18[2] + 0.025], [0.90, 0.66, 0.0], [0.92, 0.66, 0.30], [0.95, 0.73, 0.40], [0.95, 0.778, 0.40]], RC), [0, -0.06, 0.06]);
-  P('10', group(cable([PORT(3), [1.03, 0.772, -0.51], [0.97, 0.69, -0.48], [C10[0], C10[1], C10[2] - 0.08], [C10[0], C10[1], C10[2] - 0.025]], RC), conn(C10, Math.PI / 2)), [0, -0.08, 0]);
-  P('20', cable([[C10[0], C10[1], C10[2] + 0.025], [0.925, 0.66, 0.0], [0.945, 0.66, 0.32], [0.975, 0.73, 0.42], [0.975, 0.778, 0.42]], RC), [0.05, -0.08, 0.05]);
+  // Passage sous le pont derrière les pieds des vérins de basculement du mât
+  // (au-dessus de la traverse, y 0.725), entrée par le dessous de l'armoire
+  // électrique au-dessus de la chenille (+Z, y 0.85).
+  const C18 = [0.56, 0.725, -0.30], C10 = [0.585, 0.725, -0.22];
+  P('18', group(cable([PORT(2), [1.03, 0.772, -0.53], [0.80, 0.772, -0.52], [0.62, 0.74, -0.47], [C18[0], C18[1], C18[2] - 0.08], [C18[0], C18[1], C18[2] - 0.025]], RC), conn(C18, Math.PI / 2)), [0, -0.06, 0.04]);
+  P('19', cable([[C18[0], C18[1], C18[2] + 0.025], [0.56, 0.725, 0.0], [0.56, 0.725, 0.36], [0.54, 0.74, 0.47], [0.54, 0.775, 0.52], [0.58, 0.775, 0.70], [0.68, 0.80, 0.78], [0.74, 0.855, 0.80]], RC), [0, -0.06, 0.06]);
+  P('10', group(cable([PORT(3), [1.03, 0.772, -0.51], [0.82, 0.772, -0.50], [0.645, 0.74, -0.45], [C10[0], C10[1], C10[2] - 0.08], [C10[0], C10[1], C10[2] - 0.025]], RC), conn(C10, Math.PI / 2)), [0, -0.08, 0]);
+  P('20', cable([[C10[0], C10[1], C10[2] + 0.025], [0.585, 0.725, 0.0], [0.585, 0.725, 0.36], [0.565, 0.74, 0.47], [0.565, 0.775, 0.52], [0.605, 0.775, 0.70], [0.705, 0.80, 0.78], [0.765, 0.855, 0.80]], RC), [0.05, -0.08, 0.05]);
 
   // ================================================ circuit d'affichage
   // faisceau gauche, traversée du pont devant le réservoir hydraulique, montée
@@ -241,11 +243,13 @@ export default function P412(api) {
   const TEE = [-1.40, 0.50, 0.40]; // sous le cadre, entre les longerons
   // Buses : position de l'équerre et direction du jet
   const NOZ = [
-    { p: [1.935, 1.45, 0.60], d: [-1, -0.7, -0.35] }, // avant droite, colonne de glissière, vers le centre du pont
-    { p: [1.935, 1.45, -0.60], d: [-1, -0.7, 0.35] }, // avant gauche
+    // (les deux buses avant sont fixes, derrière les sièges des paliers de l'arbre de basculement
+    // du mât : le châssis de glissière bascule de 15° vers l'avant à 90° vers l'arrière)
+    { p: [1.645, 0.91, 0.49], d: [-1, -0.25, -0.5] }, // avant, côté +Z, vers le centre du pont
+    { p: [1.645, 0.91, -0.49], d: [-1, -0.25, 0.5] }, // avant, côté −Z
     { p: [-0.75, 1.62, 0.55], d: [0.1, -1, -0.3] }, // arrière droite, vers le moteur
     { p: [-0.70, 1.39, -0.66], d: [0.1, -0.8, 0.9] }, // arrière gauche, sur le refroidisseur, vers le moteur
-    { p: [1.80, 0.53, 0.0], d: [-1, -0.12, 0] }, // avant milieu, sous la traverse avant, vers l'arrière
+    { p: [1.32, 0.53, 0.0], d: [-1, -0.12, 0] }, // avant milieu, sous le pont derrière le réservoir d'air, vers l'arrière
     { p: [-1.78, 0.62, -0.10], d: [1, -0.1, 0] }, // arrière milieu, sous le pont, vers l'avant
   ];
   const top = (n) => { const d = V(n.d).normalize(); return V(n.p).addScaledVector(d, -0.045).toArray(); };
@@ -253,11 +257,11 @@ export default function P412(api) {
   // Flexibles sous le cadre (y 0.43 à 0.50, sous les longerons et traverses),
   // montée devant la traverse avant (x 1.975) ou à travers le pont arrière.
   const lines = [
-    [TEE, [-1.0, 0.50, 0.38], [0.5, 0.50, 0.38], [1.90, 0.50, 0.38], [1.975, 0.56, 0.38], [1.975, 1.0, 0.38], [1.975, 1.30, 0.38], [1.975, 1.42, 0.52], top(NOZ[0])],
-    [TEE, [-1.2, 0.478, 0.2], [-0.6, 0.478, -0.38], [0.5, 0.478, -0.38], [1.90, 0.478, -0.38], [1.975, 0.56, -0.38], [1.975, 1.0, -0.38], [1.975, 1.30, -0.38], [1.975, 1.42, -0.52], top(NOZ[1])],
+    [TEE, [-1.0, 0.50, 0.38], [0.5, 0.455, 0.40], [1.45, 0.50, 0.395], [1.585, 0.57, 0.40], [1.615, 0.78, 0.44], top(NOZ[0])],
+    [TEE, [-1.2, 0.478, 0.2], [-0.6, 0.478, -0.38], [0.5, 0.445, -0.40], [1.45, 0.478, -0.395], [1.585, 0.56, -0.40], [1.615, 0.78, -0.44], top(NOZ[1])],
     [TEE, [-1.0, 0.50, 0.50], [-0.75, 0.52, 0.53], [-0.75, 0.80, 0.53], [-0.752, 1.50, 0.545], top(NOZ[2])],
     [TEE, [-1.2, 0.434, 0.1], [-0.75, 0.434, -0.42], [-0.68, 0.50, -0.545], [-0.68, 0.80, -0.545], [-0.70, 1.38, -0.58], top(NOZ[3])], // entre les tôles du pont, à côté du seau de graisse (P400)
-    [TEE, [-1.0, 0.456, 0.30], [0.5, 0.456, 0.08], [1.6, 0.456, 0.04], [1.88, 0.47, 0.0], top(NOZ[4])],
+    [TEE, [-1.0, 0.456, 0.30], [0.5, 0.456, 0.08], [1.0, 0.456, 0.04], [1.25, 0.50, 0.0], top(NOZ[4])],
     [TEE, [-1.62, 0.49, 0.2], [-1.83, 0.52, 0.0], [-1.84, 0.60, -0.08], top(NOZ[5])],
   ];
   P('25', group(
@@ -296,7 +300,7 @@ export default function P412(api) {
   });
 
   // ================================================ 30* — passe-câbles 3 trous (×6)
-  const grom = [L(0.3, -0.635, 0.012), L(-0.3, -0.635, 0.012), L(-1.0, -0.635, 0.012), L(-1.6, -0.635, 0.012), [0.91, 0.66, 0.0], L(0.9, -0.635, 0.012)];
+  const grom = [L(0.3, -0.635, 0.012), L(-0.3, -0.635, 0.012), L(-1.0, -0.635, 0.012), L(-1.6, -0.635, 0.012), [0.57, 0.725, 0.0], L(0.9, -0.635, 0.012)];
   for (const g of grom) {
     P('30*', at(group(merged([
       ring(0.016, 0.004, 0.008, 'rubber', { axis: 'x', seg: 10 }),

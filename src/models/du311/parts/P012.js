@@ -4,7 +4,7 @@
 // décalques ISO (7 → P020), sangles des faisceaux de boyaux.
 // Repère : celui de la machine P010 (frame.js, machine.js) — X vers l'avant
 // (côté avance), Y vers le haut, +Z côté enrouleur ; pont du porteur à
-// y = 0.76, mât dressé de x = 2.62 à 3.04 (pied à y = 0.6). P010 insère P012
+// y = 0.69, mât dressé de x = 2.62 à 3.04 (pied à y = 0.92). P010 insère P012
 // à l'origine, sans rotation : at(api.sub('P012'), [0, 0, 0]) ; P014 et P020
 // sont insérés ici de même.
 // Encombrement (avec P014 et P020) : x −2.04 à 3.49, y 0.58 à 3.95,
@@ -25,9 +25,10 @@
 //      de tracé (P032 non encore repris dans parts/).
 
 import { etiquettes } from './_glissiere_options.js';
+import { GLIS } from './P168.js';
 
-const DECK = 0.76;
-const FEED = { x: 2.83, y: 0.6 }; // pied du mât (machine.js)
+const DECK = 0.69;
+const FEED = { x: 2.83, y: GLIS[1] - 0.6 }; // pied du mât (P010)
 // Repère du mât (feed.js) → repère machine : rotation de +90° autour de Y.
 const toM = ([x, y, z]) => [FEED.x + z, FEED.y + y, -x];
 
@@ -52,7 +53,7 @@ export default function P012(api) {
   // ---------------------------------------------------------------- décalques
   // 1 — DANGER poussières, 85 × 140 mm : flanc +Z du mât (z 0.23), colonne libre x 2.74.
   put('1', L.label({ w: 0.085, h: 0.14, t: 0.0004, bg: 'white', ink: 'black', border: 'black', header: 'danger', pics: [['warn', 'air']], layout: 'v', lines: 4, seed: 1 }),
-    [2.74, 1.15, 0.23], [0, 0, 1], 0.25);
+    [2.74, FEED.y + 0.55, 0.23], [0, 0, 1], 0.25);
   // 2 — émissions diesel : face +Z du moteur (z 0.5).
   put('2', L.label({ w: 0.1, h: 0.15, t: 0.0004, bg: 'white', ink: 'black', border: 'black', header: 'warning', pics: [['warn', 'air']], lines: 5, seed: 2 }),
     [-0.6, DECK + 0.39, 0.5], [0, 0, 1], 0.22);
