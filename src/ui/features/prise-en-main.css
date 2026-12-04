@@ -304,7 +304,7 @@
   position: relative; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 6px; user-select: none;
   background: #2b2b2b radial-gradient(circle at 50% 40%, #333, #262626); color: #c9c9c9; font: 400 1.55cqw/1.25 'Century Gothic', 'Futura', var(--f-body);
 }
-.er-off { display: grid; place-items: center; background: #050505; color: #555; font-size: 2cqw; }
+.er-off { display: grid; place-items: center; background: #050505; color: #8a8a8a; font-size: 2cqw; }
 .er b { font-weight: 600; }
 .er-top { position: absolute; top: 4%; left: 38%; right: 2%; display: flex; align-items: baseline; gap: 3cqw; }
 .er-clock { font-size: 2.6cqw; color: #eee; letter-spacing: 0.05em; }

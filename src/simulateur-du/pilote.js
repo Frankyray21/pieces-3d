@@ -105,7 +105,6 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     debit: 0,           // débit total demandé (sons)
     mouvement: 0,       // vitesse de translation (m/s)
     collision: false,
-    personneZone: false,
   };
   let enLangue = () => false;
   const t2 = (fr, en) => (enLangue() ? en : fr);
@@ -123,7 +122,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
   const _m = new THREE.Matrix4();
   /** Point où l'axe de forage coupe le plan du sol (monde), et direction du forage. */
   function axeForage() {
-    model.root.updateMatrixWorld(true);
+    model.root.updateWorldMatrix(true, false);
     rig.computeJ();
     const J = new THREE.Matrix4().multiplyMatrices(model.root.matrixWorld, rig.bodyMatrix('ext', _m));
     const a = new THREE.Vector3(...fm([0, 0, FEED.AX])).applyMatrix4(J);
@@ -141,16 +140,24 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     if (n.includes('ext') || n.includes('roll')) mat.push(obj);
   });
   const _b = new THREE.Box3();
-  /** Point le plus haut d'un groupe de pièces, pose courante du rig (matrices recalculées). */
+  /** Point le plus haut d'un groupe de pièces, pose courante du rig (matrices recalculées : la chaîne de chaque pièce
+   *  jusqu'à la racine, pas toute la machine). Gardé tant que la pose ne change pas (valeurs du rig, place de la
+   *  machine) : la pose essayée à un pas est celle de départ du pas suivant. */
+  let clePose = '';
+  const memoHaut = new Map();
   function hauteur(objets) {
+    const r = model.root;
+    let cle = `${r.position.x},${r.position.y},${r.position.z},${r.rotation.y}`;
+    for (const b of rig.bodies.values()) cle += `,${b.value}`;
+    if (cle !== clePose) { clePose = cle; memoHaut.clear(); }
+    if (memoHaut.has(objets)) return memoHaut.get(objets);
     rig.apply();
-    model.root.updateMatrixWorld(true);
+    const parents = new Set();
+    for (const o of objets) if (o?.isObject3D && o.parent) parents.add(o.parent);
+    for (const p of parents) p.updateWorldMatrix(true, false);
     let y = -Infinity;
-    for (const o of objets) {
-      if (!o?.isObject3D) continue;
-      _b.setFromObject(o);
-      y = Math.max(y, _b.max.y);
-    }
+    for (const o of objets) { if (!o?.isObject3D) continue; _b.setFromObject(o); y = Math.max(y, _b.max.y); }
+    memoHaut.set(objets, y);
     return y;
   }
   const hautMachine = () => hauteur(mat);
@@ -436,7 +443,6 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     if (s.compresseur && !s.estop) {
       rig.set('sheave', v('sheave') - SPEEDS.sheave * dt);
       rig.set('flywheel', v('flywheel') - SPEEDS.sheave * RATIO * dt);
-      bouge = true;
     }
 
     // ---------------------------------------------------------------- commandes

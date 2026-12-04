@@ -125,11 +125,11 @@ export function creerLaser({ scene, machine, roc }) {
   }
 
   const touche = { dist: 0, point: new THREE.Vector3(), normale: new THREE.Vector3() };
-  /** À chaque image, avant le rendu. on : console allumée et laser activé. */
+  /** À chaque image, avant le rendu. on : console allumée et laser activé. Retourne vrai si les faisceaux ont changé. */
   function maj(on) {
     if (!on) {
-      if (signature) { for (const f of faisceaux) { f.trait.visible = false; f.point.visible = false; } signature = ''; }
-      return;
+      if (signature) { for (const f of faisceaux) { f.trait.visible = false; f.point.visible = false; } signature = ''; return true; }
+      return false;
     }
     if (!index) index = rangerRoc(roc);
     // pose des modules (la machine a pu bouger : translation, direction, basculement du mât ; le glissement du mât ne
@@ -140,7 +140,7 @@ export function creerLaser({ scene, machine, roc }) {
       const e = m.matrixWorld.elements;
       sig += `${e[0].toFixed(4)},${e[1].toFixed(4)},${e[2].toFixed(4)},${e[12].toFixed(4)},${e[13].toFixed(4)},${e[14].toFixed(4)};`;
     }
-    if (sig === signature) return;
+    if (sig === signature) return false;
     signature = sig;
     modules.forEach((m, i) => {
       const { trait, point } = faisceaux[i];
@@ -158,6 +158,7 @@ export function creerLaser({ scene, machine, roc }) {
         point.quaternion.setFromUnitVectors(Z, n.copy(h.normale));
       }
     });
+    return true;
   }
 
   return { maj, modules, faisceaux };

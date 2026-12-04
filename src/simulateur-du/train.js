@@ -277,7 +277,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
    * repère de la machine, sans recalculer les matrices du modèle.
    */
   function extremitesAxe(monde = true) {
-    if (monde) root.updateMatrixWorld(true);
+    // seule la matrice de la racine sert (le reste vient du rig) : pas de parcours de toute la machine
+    if (monde) root.updateWorldMatrix(true, false);
     rig.computeJ();
     rig.bodyMatrix('ext', _m);
     if (monde) _J.multiplyMatrices(root.matrixWorld, _m); else _J.copy(_m);
@@ -306,7 +307,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
 
   /** Point de l'axe de forage à la hauteur y du repère de l'avance (monde). */
   function pointAxe(y, out = new THREE.Vector3()) {
-    root.updateMatrixWorld(true);
+    root.updateWorldMatrix(true, false);
     rig.computeJ();
     _J.multiplyMatrices(root.matrixWorld, rig.bodyMatrix('ext', _m));
     return out.set(...fm([0, y, FEED.AX])).applyMatrix4(_J);

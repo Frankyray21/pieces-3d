@@ -32,6 +32,22 @@ uniform vec4 uUsure;
 float usB( vec3 p, vec3 w, float f, float o ) {
   return dot( w, vec3( texture2D( uSurfTex, p.zy * f + o ).b, texture2D( uSurfTex, p.xz * f + o * 1.7 ).b, texture2D( uSurfTex, p.xy * f + o * 2.3 ).b ) );
 }
+#ifdef USURE_LEGERE
+// Variante allégée (USURE_LEGERE, posée par le simulateur DU sur tablette et téléphone ; jamais par la fiche pièce) :
+// grain fin et rayures lus sur le seul plan de l'axe dominant (1 lecture au lieu de 3) ; les taches larges (usB)
+// restent triplanaires, sans couture visible.
+vec2 usPlan( vec3 p, vec3 w, float f, float o ) {
+  return w.x >= w.y && w.x >= w.z ? p.zy * f + o : ( w.y >= w.z ? p.xz * f + o * 1.7 : p.xy * f + o * 2.3 );
+}
+float usA( vec3 p, vec3 w, float f, float o ) {
+  return texture2D( uSurfTex, usPlan( p, w, f, o ) ).a;
+}
+float usRay( vec3 p, vec3 w ) {
+  vec2 c = w.x >= w.y && w.x >= w.z ? vec2( p.z * 1.3, p.y * 55.0 ) + 0.19
+    : ( w.y >= w.z ? vec2( p.x * 1.3 + p.z * 0.4, p.z * 55.0 - p.x * 9.0 ) + 0.61 : vec2( p.x * 1.3, p.y * 55.0 ) + 0.83 );
+  return texture2D( uSurfTex, c ).a;
+}
+#else
 float usA( vec3 p, vec3 w, float f, float o ) {
   return dot( w, vec3( texture2D( uSurfTex, p.zy * f + o ).a, texture2D( uSurfTex, p.xz * f + o * 1.7 ).a, texture2D( uSurfTex, p.xy * f + o * 2.3 ).a ) );
 }
@@ -41,7 +57,8 @@ float usRay( vec3 p, vec3 w ) {
   float y = texture2D( uSurfTex, vec2( p.x * 1.3 + p.z * 0.4, p.z * 55.0 - p.x * 9.0 ) + 0.61 ).a;
   float z = texture2D( uSurfTex, vec2( p.x * 1.3, p.y * 55.0 ) + 0.83 ).a;
   return dot( w, vec3( x, y, z ) );
-}`;
+}
+#endif`;
 
 // Après le relief de surface (SURF_FRAG) : sP, sN, sW, sGrain, sDelta, diffuseColor, roughnessFactor.
 export const USURE_FRAG = /* glsl */`

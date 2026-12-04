@@ -1,0 +1,123 @@
+// Service worker du simulateur d'opérateur des foreuses Sandvik DU : le simulateur s'ouvre sans réseau, sous terre.
+// Ce fichier est la source : le build (greffon horsLigne de vite.simulateur-du.config.js) l'écrit dans
+// dist/simulateur-du/sw.js en y mettant la version du site, l'empreinte de la liste et la liste de tout ce que la page
+// charge (chemin relatif à sw.js, empreinte du contenu). Seule la version publiée l'enregistre (hors-ligne.js). Sa
+// portée est simulateur-du/ : les autres pages du site Pièces 3D ne passent jamais par lui.
+//
+// - Installation : tout est mis en cache (page, code, styles, polices, travailleurs et gaine de ventilation, alarmes et
+//   voyants de la console ERIS, manifeste, icônes). Un fichier dont l'empreinte n'a pas changé depuis la version déjà
+//   installée est repris de son cache, sans nouveau téléchargement. Le service worker ne devient actif qu'avec un
+//   cache complet : une page qu'il contrôle est prête hors ligne.
+// - Requêtes : le cache d'abord, sans attendre le réseau (sous terre, un réseau présent mais muet ferait attendre).
+// - Mise à jour : le navigateur relit sw.js à chaque ouverture avec du réseau. Une nouvelle version publiée s'installe
+//   alors en arrière-plan, prend la place de l'ancienne, dont le cache est supprimé, et sert la page au chargement
+//   suivant.
+
+// Les trois valeurs suivantes sont écrites par le build (une seule occurrence de chaque jeton dans ce fichier).
+const VERSION = __VERSION_SW__;
+const EMPREINTE = __EMPREINTE_SW__;
+const FICHIERS = __FICHIERS_SW__;
+
+// Préfixe propre au simulateur : l'origine (frankyray21.github.io) est partagée avec d'autres sites, dont les caches
+// ne sont jamais touchés.
+const PREFIXE = 'pieces-3d-simulateur-du-';
+const CACHE = `${PREFIXE}v${VERSION}-${EMPREINTE}`;
+const adresse = (chemin) => new URL(chemin, self.location.href).href;
+const LISTE = new Map(FICHIERS.map(([chemin, empreinte]) => [adresse(chemin), empreinte]));
+const PAGE = adresse('index.html');
+const PORTEE = adresse('./');
+// Entrée interne du cache : l'empreinte de chaque fichier gardé, relue par la version suivante.
+const INVENTAIRE = adresse('inventaire-du-cache.json');
+const SIMULTANES = 6;
+
+/** Fichiers des versions précédentes encore bons : adresse → nom du cache qui les garde. */
+async function reprenables() {
+  const trouves = new Map();
+  for (const nom of await caches.keys()) {
+    if (!nom.startsWith(PREFIXE) || nom === CACHE) continue;
+    try {
+      const inventaire = await (await caches.open(nom)).match(INVENTAIRE);
+      if (!inventaire) continue; // installation interrompue : rien de sûr à reprendre
+      for (const [url, empreinte] of Object.entries(await inventaire.json())) {
+        if (LISTE.get(url) === empreinte) trouves.set(url, nom);
+      }
+    } catch (e) { /* inventaire illisible : ces fichiers seront retéléchargés */ }
+  }
+  return trouves;
+}
+
+/** Empreinte d'un contenu, calculée comme au build : 12 premiers chiffres hexadécimaux de son SHA-256. */
+async function empreinteDe(reponse) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await reponse.clone().arrayBuffer()));
+  return [...h.slice(0, 6)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+/** Met un fichier dans le cache : déjà là (installation reprise), repris d'une version précédente, ou téléchargé. */
+async function garder(cache, url, anciens) {
+  if (await cache.match(url)) return;
+  let r = anciens.has(url) ? await (await caches.open(anciens.get(url))).match(url) : null;
+  if (!r) {
+    // no-cache : le serveur confirme la copie du cache HTTP du navigateur (elle n'est pas retéléchargée si elle est
+    // à jour), jamais une copie périmée d'une version précédente
+    r = await fetch(new Request(url, { cache: 'no-cache' }));
+    if (!r.ok) throw new Error(`${url} : ${r.status}`);
+    // Juste après une publication, le serveur peut encore rendre l'ancienne version de certains fichiers : un cache
+    // qui mêlerait deux versions ne s'ouvrirait pas sans réseau. L'installation échoue alors et reprend plus tard.
+    if (await empreinteDe(r) !== LISTE.get(url)) throw new Error(`${url} : contenu différent de la version ${VERSION}`);
+    // une réponse redirigée ne peut pas servir une navigation : on n'en garde que le contenu
+    if (r.redirected) r = new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers });
+  }
+  await cache.put(url, r);
+}
+
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const anciens = await reprenables();
+    const file = [...LISTE.keys()];
+    await Promise.all(Array.from({ length: SIMULTANES }, async () => {
+      for (let url = file.shift(); url; url = file.shift()) await garder(cache, url, anciens);
+    }));
+    // l'inventaire est écrit en dernier : il n'existe que pour un cache complet
+    await cache.put(INVENTAIRE, new Response(JSON.stringify(Object.fromEntries(LISTE)), { headers: { 'Content-Type': 'application/json' } }));
+    // la nouvelle version remplace l'ancienne tout de suite : la page ouverte a déjà chargé son code, elle prendra
+    // la nouvelle version à son prochain chargement
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    for (const nom of await caches.keys()) if (nom.startsWith(PREFIXE) && nom !== CACHE) await caches.delete(nom);
+    await self.clients.claim();
+    // les pages ouvertes affichent « Prêt hors ligne » (ou annoncent la nouvelle version)
+    for (const page of await self.clients.matchAll({ type: 'window' })) page.postMessage({ type: 'du-sim-pret', version: VERSION });
+  })());
+});
+
+/** Le cache d'abord ; à défaut, le réseau, dont une bonne réponse est gardée pour la prochaine fois (écriture
+ *  rattachée à l'événement e : le service worker n'est pas arrêté avant qu'elle soit finie). */
+async function servir(e, cle, requete) {
+  const cache = await caches.open(CACHE);
+  const copie = await cache.match(cle, { ignoreVary: true });
+  if (copie) return copie;
+  const r = await fetch(requete);
+  if (r.status === 200 && r.type === 'basic') e.waitUntil(cache.put(cle, r.clone()).catch(() => {}));
+  return r;
+}
+
+self.addEventListener('fetch', (e) => {
+  const requete = e.request;
+  if (requete.method !== 'GET') return;
+  const url = new URL(requete.url);
+  if (url.origin !== self.location.origin) return; // aucune adresse externe
+  url.hash = '';
+  if (requete.mode === 'navigate') {
+    // la page du simulateur, quels que soient ses paramètres (?lang=en, ?qualite=mobile…)
+    url.search = '';
+    if (url.href === PORTEE || url.href === PAGE) e.respondWith(servir(e, PAGE, requete));
+    return;
+  }
+  // tout ce que la page charge est dans la liste ; une autre requête du même site est gardée à son premier passage
+  e.respondWith(servir(e, url.href, requete));
+});

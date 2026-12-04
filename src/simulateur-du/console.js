@@ -17,6 +17,7 @@
 // (35 %) ; au clavier, elle monte de 15 % à 100 % en 1,5 s de maintien (un appui bref = un petit mouvement).
 import { T, BOUTON } from '../ui/features/prise-en-main/eris.js';
 import { ecran, court } from '../ui/features/prise-en-main/ecran.js';
+import { morph } from './morph.js';
 import { t, en } from './i18n.js';
 
 const POS = ['HG', 'HD', 'MG', 'MD', 'B'];
@@ -38,10 +39,11 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     </div>
     <div class="ce-centre">
       <div class="ce-msg" id="ce-msg" role="status" aria-live="polite"></div>
+      <div class="ce-etat" id="ce-etat" aria-live="off"></div>
       <div class="ce-cles" id="ce-cles"></div>
     </div>
     <div class="ce-ecran" id="ce-ecran-boite">
-      <div class="ce-ecran-barre"><b>ERIS</b><label class="ce-trad"><input type="checkbox" id="ce-trad"> <span></span></label><button type="button" class="ce-taille" id="ce-taille" aria-label="Taille de l’écran">⤢</button></div>
+      <div class="ce-ecran-barre"><b>ERIS</b><label class="ce-trad"><input type="checkbox" id="ce-trad"> <span></span></label><button type="button" class="ce-taille" id="ce-taille" aria-expanded="false" aria-label="Taille de l’écran">⤢</button></div>
       <div class="ce-ecran-in" id="ce-ecran"></div>
     </div>
     <div class="ce-manette" data-side="R">
@@ -52,16 +54,20 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
 
   const $ = (sel) => el.querySelector(sel);
   const ecr = $('#ce-ecran');
+  const boite = $('#ce-ecran-boite');
+  const trad = $('.ce-trad');   // la case peut être déplacée dans le tiroir des réglages (mise-en-page.js)
   const agir = (f) => { f(); apresAction(); maj(true); };
   let verrouMode = false;   // touche Mode verrouillée enfoncée (clic de souris, appui bref sur Q)
   let t0Q = 0, modeAvantQ = null;
   let verrouTram = false, t05 = 0;   // Tram Enable verrouillé enfoncé (clic de souris, appui bref sur 5)
+  /** Écran ERIS agrandi (on) ou à sa taille normale ; il se réduit par ⤢, Échap ou en repliant la console. */
+  const agrandir = (on) => { boite.classList.toggle('grand', !!on); maj(true); };
 
   // ------------------------------------------------------------------ boutons
   $('#ce-estop').addEventListener('click', () => agir(() => { eris.estop(!s.estop); son(s.estop ? 'estop' : 'clic'); }));
   $('#ce-power').addEventListener('click', () => agir(() => { eris.power(); son('clic'); }));
   $('#ce-trad').addEventListener('change', (e) => { ecranFr = e.target.checked; maj(true); });
-  $('#ce-taille').addEventListener('click', () => { $('#ce-ecran-boite').classList.toggle('grand'); maj(true); });
+  $('#ce-taille').addEventListener('click', () => agrandir(!boite.classList.contains('grand')));
   el.querySelectorAll('.ce-b').forEach((b) => {
     const side = b.dataset.side, pos = b.dataset.pos;
     if (side === 'L' && pos === 'C') {
@@ -116,6 +122,9 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   el.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.ce-b')) e.preventDefault(); });
   // Noms de la liste à l'écran : un clic équivaut au bouton, sauf Tram Enable, qui se tient (p. 138)
   ecr.addEventListener('click', (e) => {
+    // tablette et téléphone (écran tactile, en paysage aussi) : l'écran est trop petit pour viser une ligne au doigt ;
+    // le premier toucher l'agrandit
+    if (matchMedia('(max-width: 900px), (pointer: coarse)').matches && !boite.classList.contains('grand')) { agrandir(true); return; }
     const li = e.target.closest('[data-er-id]');
     if (!li) return;
     if (li.dataset.erId === 'tram-enable') {
@@ -230,46 +239,70 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   let actif = () => true;
 
   // ------------------------------------------------------------------ affichage
-  let dernier = '';
+  let dernier = '', dernierEtat = '';
+  const ecrire = (n, p, v) => { if (n[p] !== v) n[p] = v; };
+  const attr = (n, a, v) => { if (n.getAttribute(a) !== v) n.setAttribute(a, v); };
+  // libellé d'un bouton ou d'un axe ; une coupure est permise après « / » (Arm/Clamp, Slip/Centralizer) pour passer
+  // sur deux lignes sans couper un mot
+  const libelle = (id) => (ecranFr && !en() ? court(id) : T[id][0]).replace(/\//g, '/\u200b');
   function maj(force = false) {
-    const html = ecran(eris, { fr: ecranFr, alarmes, img });
-    if (force || html !== dernier) { ecr.innerHTML = html; dernier = html; }
-    $('#ce-estop').setAttribute('aria-pressed', String(s.estop));
-    $('#ce-estop span').textContent = s.estop ? t('estop_rel') : t('estop');
-    $('#ce-power').setAttribute('aria-pressed', String(s.power));
-    $('#ce-power span').textContent = t('marche');
-    $('.ce-trad span').textContent = en() ? 'Translated labels' : 'Libellés en français';
-    $('.ce-trad').hidden = en();
-    $('#ce-cles').textContent = en()
+    // en anglais, l'écran garde les libellés de la machine, comme les boutons et les manettes
+    const fr = ecranFr && !en();
+    let html = ecran(eris, { fr, alarmes, img });
+    // libellés français : une coupure est permise après « / » dans les textes (pas dans les balises ni les adresses
+    // des images), pour que « Mise en place/Désaccouplement » passe sur deux lignes dans la liste (sim.css)
+    if (fr) html = html.replace(/>([^<]*)</g, (m, x) => `>${x.replace(/\//g, '/\u200b')}<`);
+    // seules les valeurs qui changent sont réécrites (morph.js), pas tout l'écran
+    if (force || html !== dernier) { morph(ecr, html); dernier = html; ecr.classList.toggle('fr', fr); }
+    // ligne d'état lisible sous le message : mode, couche et alarmes actives, comme à l'écran (son texte est petit)
+    const al = s.alarmes.map((a) => { const x = alarmes.get(a.n); return `${a.n}. ${(en() && x?.nom_en) || x?.nom || ''}`.trim(); });
+    const c = s.power ? eris.couche() : null;
+    const etat = !s.power ? esc(t('ecran_eteint'))
+      : `<b>${esc(fr ? T[s.mode][1] : T[s.mode][0])}</b>${c ? ` · ${esc(fr ? court(c) : T[c]?.[0] || c)}` : ''}${al.length ? ` <span class="al">⚠ ${esc(al.join(' · '))}</span>` : ''}`;
+    if (force || etat !== dernierEtat) {
+      dernierEtat = etat;
+      const ce = $('#ce-etat');
+      ce.innerHTML = etat;
+      ce.title = `${t('ecran_etat')} — ${ce.textContent}`;
+    }
+    const grand = boite.classList.contains('grand'), taille = $('#ce-taille'), lib = t(grand ? 'ecran_reduire' : 'ecran_agrandir');
+    if (taille.title !== lib) { taille.title = lib; taille.setAttribute('aria-label', lib); }
+    // (chaque texte, attribut ou état n'est écrit que s'il change : maj() tourne dix fois par seconde)
+    attr(taille, 'aria-expanded', String(grand));
+    attr($('#ce-estop'), 'aria-pressed', String(s.estop));
+    ecrire($('#ce-estop span'), 'textContent', s.estop ? t('estop_rel') : t('estop'));
+    attr($('#ce-power'), 'aria-pressed', String(s.power));
+    ecrire($('#ce-power span'), 'textContent', t('marche').replace('/', '/\u200b')); // « Marche/arrêt » sur deux lignes si la colonne est étroite
+    ecrire(trad.querySelector('span'), 'textContent', en() ? 'Translated labels' : 'Libellés en français');
+    ecrire(trad, 'hidden', en());
+    ecrire($('#ce-cles'), 'textContent', en()
       ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q (hold, or tap to lock) · buttons 1–5 / 6–0, E · Tram Enable: hold 5, or tap to lock · emergency stop Space · on/off P · walk M (I J K L)'
-      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue, ou appui bref pour verrouiller · arrêt d’urgence Espace · marche/arrêt P · se déplacer M (I J K L)';
+      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue, ou appui bref pour verrouiller · arrêt d’urgence Espace · marche/arrêt P · se déplacer M (I J K L)');
     el.querySelectorAll('.ce-b').forEach((b) => {
       const side = b.dataset.side, pos = b.dataset.pos;
       if (side === 'L' && pos === 'C') {
         if (!s.modeKey) verrouMode = false;
-        b.textContent = s.modeKey && verrouMode ? `${t('touche_mode')} 🔒` : t('touche_mode');
-        b.title = en() ? 'Mode key: hold it (touch), or click once to lock it down and click again to release'
-          : 'Touche Mode : la tenir (tactile), ou cliquer une fois pour la verrouiller enfoncée, recliquer pour la relâcher';
-        b.setAttribute('aria-pressed', String(!!s.modeKey));
+        ecrire(b, 'textContent', s.modeKey && verrouMode ? `${t('touche_mode')} 🔒` : t('touche_mode'));
+        ecrire(b, 'title', en() ? 'Mode key: hold it (touch), or click once to lock it down and click again to release'
+          : 'Touche Mode : la tenir (tactile), ou cliquer une fois pour la verrouiller enfoncée, recliquer pour la relâcher');
+        attr(b, 'aria-pressed', String(!!s.modeKey));
         b.classList.toggle('on', !!s.modeKey);
         b.classList.toggle('verrou', !!s.modeKey && verrouMode);
         return;
       }
       const id = s.power ? eris.fonctionBouton(side, pos) : null;
-      b.textContent = id ? (ecranFr && !en() ? court(id) : T[id][0]) : '';
-      // infobulle : libellé de la console, avec sa traduction en français ; Tram Enable se tient (p. 138) : Entrée ne
-      // fait qu'un clic et Espace est l'arrêt d'urgence, seuls le bouton enfoncé ou la touche 5 le maintiennent
-      b.title = id ? (en() ? T[id][0] : `${T[id][0]} — ${T[id][1]}`) + (id === 'tram-enable' ? `${en() ? ':' : ' :'} ${t('tram_maintenir')}` : '') : '';
-      b.disabled = !id;
+      if (!s.tramEnable) verrouTram = false;
+      const verrou = id === 'tram-enable' && !!s.tramEnable && verrouTram;
+      ecrire(b, 'textContent', id ? libelle(id) + (verrou ? ' 🔒' : '') : '');
+      // infobulle : libellé de la console, avec sa traduction ; Tram Enable se tient (p. 138) : Entrée ne fait qu'un clic
+      // et Espace est l'arrêt d'urgence, seuls le bouton enfoncé, la touche 5 ou le verrou (clic, appui bref) le maintiennent
+      ecrire(b, 'title', id ? (en() ? T[id][0] : `${T[id][0]} — ${T[id][1]}`) + (id === 'tram-enable' ? `${en() ? ':' : ' :'} ${t('tram_maintenir')}` : '') : '');
+      ecrire(b, 'disabled', !id);
       b.classList.toggle('on', !!id && (side === 'L' ? (id === eris.couche() || eris.actif(id)) : eris.actif(id)));
+      b.classList.toggle('verrou', verrou);
       // Tram Enable : bouton tenu ou relâché (lecteurs d'écran)
       if (side === 'L' && pos === 'B') {
-        if (!s.tramEnable) verrouTram = false;
-        if (id === 'tram-enable') {
-          if (s.tramEnable && verrouTram) b.textContent += ' 🔒';
-          b.setAttribute('aria-pressed', String(!!s.tramEnable)); b.setAttribute('aria-label', b.title);
-        }
-        b.classList.toggle('verrou', id === 'tram-enable' && !!s.tramEnable && verrouTram);
+        if (id === 'tram-enable') { attr(b, 'aria-pressed', String(!!s.tramEnable)); attr(b, 'aria-label', b.title); }
         else { b.removeAttribute('aria-pressed'); b.removeAttribute('aria-label'); }
       }
     });
@@ -278,11 +311,16 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       const pad = el.querySelector(`.ce-pad[data-side="${side}"]`);
       const ax = s.power ? eris.axes()[side] : {};
       const on = side === 'R' ? eris.axes().pointeursR : true;
-      for (const [k, cls] of [['up', 'u'], ['down', 'd'], ['left', 'l'], ['right', 'r']]) {
+      const noms = [];
+      for (const [k, cls, fl] of [['up', 'u', '↑'], ['down', 'd', '↓'], ['left', 'l', '←'], ['right', 'r', '→']]) {
         const sp = pad.querySelector(`.ce-${cls}`);
         const id = s.power && on && !(side === 'L' && s.modeKey) ? ax[k] : null;
-        sp.textContent = side === 'L' && s.modeKey ? (k === 'left' ? '◀ MODE' : k === 'right' ? 'MODE ▶' : '') : id ? (ecranFr && !en() ? court(id) : T[id][0]) : '';
+        ecrire(sp, 'textContent', side === 'L' && s.modeKey ? (k === 'left' ? '◀ MODE' : k === 'right' ? 'MODE ▶' : '') : id ? libelle(id) : '');
+        if (sp.textContent) noms.push(`${fl} ${sp.textContent.replace(/\u200b/g, '')}`);
       }
+      // nom complet de chaque direction (survol, lecteur d'écran)
+      const nom = `${t(side === 'L' ? 'manette_g' : 'manette_d')}${noms.length ? `${en() ? ':' : ' :'} ${noms.join(' · ')}` : ''}`;
+      if (pad.title !== nom) { pad.title = nom; pad.setAttribute('aria-label', nom); }
       pad.classList.toggle('mode', side === 'L' && !!s.modeKey);
     }
   }
@@ -299,7 +337,7 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     s.ampli = a;
   }
 
-  return { maj, majAmpli, setActif: (f) => { actif = f; }, el, ecranFr: () => ecranFr };
+  return { maj, majAmpli, setActif: (f) => { actif = f; }, el, ecranFr: () => ecranFr, agrandir, agrandi: () => boite.classList.contains('grand') };
 }
 
 export { BOUTON };
