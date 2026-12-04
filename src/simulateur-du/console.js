@@ -1,0 +1,185 @@
+// Console ERIS à l'écran : écran de la console (copies d'écran du manuel), deux manettes avec leurs boutons de
+// tête, touche Mode, interrupteur marche/arrêt et arrêt d'urgence. Souris, doigt (tactile) et clavier.
+//
+// Clavier : manette gauche W A S D ; manette droite flèches ; touche Mode : Q (maintenue) ;
+// boutons de la manette gauche 1 à 5 (HG, HD, MG, MD, B) ; manette droite 6 à 0 (HG, HD, MG, MD, B), E (côté) ;
+// arrêt d'urgence : barre d'espace ; marche/arrêt : P.
+import { T, BOUTON } from '../ui/features/prise-en-main/eris.js';
+import { ecran, court } from '../ui/features/prise-en-main/ecran.js';
+import { t, en } from './i18n.js';
+
+const POS = ['HG', 'HD', 'MG', 'MD', 'B'];
+const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, son = () => {} }) {
+  const s = eris.s;
+  let ecranFr = false;
+
+  el.innerHTML = `
+    <div class="ce-cote ce-g">
+      <button type="button" class="ce-estop" id="ce-estop" aria-pressed="false"><span></span></button>
+      <button type="button" class="ce-power" id="ce-power" aria-pressed="false"><i aria-hidden="true"></i><span></span></button>
+    </div>
+    <div class="ce-manette" data-side="L">
+      <div class="ce-tete">${POS.map((p) => `<button type="button" class="ce-b" data-side="L" data-pos="${p}"></button>`).join('')}
+        <button type="button" class="ce-b ce-c" data-side="L" data-pos="C" aria-pressed="false"></button></div>
+      <div class="ce-pad" data-side="L" role="application"><i class="ce-pouce"></i><span class="ce-ax ce-u"></span><span class="ce-ax ce-d"></span><span class="ce-ax ce-l"></span><span class="ce-ax ce-r"></span></div>
+    </div>
+    <div class="ce-centre">
+      <div class="ce-msg" id="ce-msg" role="status" aria-live="polite"></div>
+      <div class="ce-cles" id="ce-cles"></div>
+    </div>
+    <div class="ce-ecran" id="ce-ecran-boite">
+      <div class="ce-ecran-barre"><b>ERIS</b><label class="ce-trad"><input type="checkbox" id="ce-trad"> <span></span></label><button type="button" class="ce-taille" id="ce-taille" aria-label="Taille de l’écran">⤢</button></div>
+      <div class="ce-ecran-in" id="ce-ecran"></div>
+    </div>
+    <div class="ce-manette" data-side="R">
+      <div class="ce-tete">${POS.map((p) => `<button type="button" class="ce-b" data-side="R" data-pos="${p}"></button>`).join('')}
+        <button type="button" class="ce-b ce-c" data-side="R" data-pos="C"></button></div>
+      <div class="ce-pad" data-side="R" role="application"><i class="ce-pouce"></i><span class="ce-ax ce-u"></span><span class="ce-ax ce-d"></span><span class="ce-ax ce-l"></span><span class="ce-ax ce-r"></span></div>
+    </div>`;
+
+  const $ = (sel) => el.querySelector(sel);
+  const ecr = $('#ce-ecran');
+  const agir = (f) => { f(); apresAction(); maj(true); };
+
+  // ------------------------------------------------------------------ boutons
+  $('#ce-estop').addEventListener('click', () => agir(() => { eris.estop(!s.estop); son(s.estop ? 'estop' : 'clic'); }));
+  $('#ce-power').addEventListener('click', () => agir(() => { eris.power(); son('clic'); }));
+  $('#ce-trad').addEventListener('change', (e) => { ecranFr = e.target.checked; maj(true); });
+  $('#ce-taille').addEventListener('click', () => { $('#ce-ecran-boite').classList.toggle('grand'); maj(true); });
+  el.querySelectorAll('.ce-b').forEach((b) => {
+    const side = b.dataset.side, pos = b.dataset.pos;
+    if (side === 'L' && pos === 'C') {
+      // Touche Mode : maintenue
+      const on = (e) => { e.preventDefault(); b.setPointerCapture?.(e.pointerId); agir(() => eris.modeKey(true)); son('clic'); };
+      const off = () => { if (s.modeKey) agir(() => eris.modeKey(false)); };
+      b.addEventListener('pointerdown', on);
+      b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+      return;
+    }
+    b.addEventListener('click', () => agir(() => { eris.appuyer(side, pos); son('clic'); }));
+  });
+  // Noms de la liste à l'écran : un clic équivaut au bouton
+  ecr.addEventListener('click', (e) => {
+    const li = e.target.closest('[data-er-id]');
+    if (li) agir(() => { eris.bouton(li.dataset.erSide, li.dataset.erId); son('clic'); });
+  });
+
+  // ------------------------------------------------------------------ manettes
+  const etatPad = { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } };
+  const clavier = { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } };
+  function envoyer(side) {
+    const p = etatPad[side], k = clavier[side];
+    const x = p.x || k.x, y = p.y || k.y;
+    if (s[side].x === x && s[side].y === y) return;
+    agir(() => eris.stick(side, x, y));
+  }
+  el.querySelectorAll('.ce-pad').forEach((pad) => {
+    const side = pad.dataset.side;
+    const pouce = pad.querySelector('.ce-pouce');
+    let id = null;
+    const lire = (e) => {
+      const r = pad.getBoundingClientRect();
+      let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
+      let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
+      const n = Math.hypot(dx, dy);
+      if (n > 1) { dx /= n; dy /= n; }
+      pouce.style.transform = `translate(${(dx * 34).toFixed(1)}%, ${(dy * 34).toFixed(1)}%)`;
+      // deux axes indépendants, seuil 35 % ; une diagonale franche tient les deux
+      const x = Math.abs(dx) > 0.35 ? Math.sign(dx) : 0;
+      const y = Math.abs(dy) > 0.35 ? -Math.sign(dy) : 0;
+      etatPad[side] = { x, y };
+      envoyer(side);
+    };
+    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; pad.setPointerCapture(id); pad.classList.add('on'); lire(e); });
+    pad.addEventListener('pointermove', (e) => { if (e.pointerId === id) lire(e); });
+    const fin = (e) => {
+      if (e.pointerId !== id) return;
+      id = null; pad.classList.remove('on'); pouce.style.transform = '';
+      etatPad[side] = { x: 0, y: 0 }; envoyer(side);
+    };
+    pad.addEventListener('pointerup', fin); pad.addEventListener('pointercancel', fin); pad.addEventListener('lostpointercapture', fin);
+  });
+
+  // ------------------------------------------------------------------ clavier
+  const TOUCHES_L = { KeyW: ['y', 1], KeyS: ['y', -1], KeyA: ['x', -1], KeyD: ['x', 1] };
+  const TOUCHES_R = { ArrowUp: ['y', 1], ArrowDown: ['y', -1], ArrowLeft: ['x', -1], ArrowRight: ['x', 1] };
+  const BOUTONS = { Digit1: ['L', 'HG'], Digit2: ['L', 'HD'], Digit3: ['L', 'MG'], Digit4: ['L', 'MD'], Digit5: ['L', 'B'],
+    Digit6: ['R', 'HG'], Digit7: ['R', 'HD'], Digit8: ['R', 'MG'], Digit9: ['R', 'MD'], Digit0: ['R', 'B'], KeyE: ['R', 'C'] };
+  const tenues = new Set();
+  function clavierAxes() {
+    for (const [side, table] of [['L', TOUCHES_L], ['R', TOUCHES_R]]) {
+      const k = { x: 0, y: 0 };
+      for (const [code, [ax, d]] of Object.entries(table)) if (tenues.has(code)) k[ax] += d;
+      k.x = Math.sign(k.x); k.y = Math.sign(k.y);
+      clavier[side] = k;
+      envoyer(side);
+    }
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.target.matches?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!actif()) return;
+    const c = e.code;
+    if (TOUCHES_L[c] || TOUCHES_R[c]) { e.preventDefault(); if (!tenues.has(c)) { tenues.add(c); clavierAxes(); } return; }
+    if (e.repeat) return;
+    if (c === 'KeyQ') { e.preventDefault(); agir(() => eris.modeKey(true)); return; }
+    if (BOUTONS[c]) { e.preventDefault(); agir(() => eris.appuyer(...BOUTONS[c])); son('clic'); return; }
+    if (c === 'Space') { e.preventDefault(); agir(() => eris.estop(!s.estop)); son(s.estop ? 'estop' : 'clic'); return; }
+    if (c === 'KeyP') { e.preventDefault(); agir(() => eris.power()); son('clic'); }
+  });
+  window.addEventListener('keyup', (e) => {
+    const c = e.code;
+    if (TOUCHES_L[c] || TOUCHES_R[c]) { tenues.delete(c); clavierAxes(); }
+    if (c === 'KeyQ' && s.modeKey) agir(() => eris.modeKey(false));
+  });
+  window.addEventListener('blur', () => { tenues.clear(); clavierAxes(); if (s.modeKey) eris.modeKey(false); });
+  let actif = () => true;
+
+  // ------------------------------------------------------------------ affichage
+  let dernier = '';
+  function maj(force = false) {
+    const html = ecran(eris, { fr: ecranFr, alarmes, img });
+    if (force || html !== dernier) { ecr.innerHTML = html; dernier = html; }
+    $('#ce-estop').setAttribute('aria-pressed', String(s.estop));
+    $('#ce-estop span').textContent = s.estop ? t('estop_rel') : t('estop');
+    $('#ce-power').setAttribute('aria-pressed', String(s.power));
+    $('#ce-power span').textContent = t('marche');
+    $('.ce-trad span').textContent = en() ? 'Translated labels' : 'Libellés en français';
+    $('.ce-trad').hidden = en();
+    $('#ce-cles').textContent = en()
+      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q · buttons 1–5 / 6–0, E · emergency stop Space · on/off P'
+      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q · boutons 1–5 / 6–0, E · arrêt d’urgence Espace · marche/arrêt P';
+    el.querySelectorAll('.ce-b').forEach((b) => {
+      const side = b.dataset.side, pos = b.dataset.pos;
+      if (side === 'L' && pos === 'C') {
+        b.textContent = t('touche_mode');
+        b.setAttribute('aria-pressed', String(!!s.modeKey));
+        b.classList.toggle('on', !!s.modeKey);
+        return;
+      }
+      const id = s.power ? eris.fonctionBouton(side, pos) : null;
+      b.textContent = id ? (ecranFr && !en() ? court(id) : T[id][0]) : '';
+      b.title = id ? `${T[id][0]} — ${T[id][1]}` : '';
+      b.disabled = !id;
+      b.classList.toggle('on', !!id && (side === 'L' ? (id === eris.couche() || eris.actif(id)) : eris.actif(id)));
+    });
+    // pointeurs des axes actifs
+    for (const side of ['L', 'R']) {
+      const pad = el.querySelector(`.ce-pad[data-side="${side}"]`);
+      const ax = s.power ? eris.axes()[side] : {};
+      const on = side === 'R' ? eris.axes().pointeursR : true;
+      for (const [k, cls] of [['up', 'u'], ['down', 'd'], ['left', 'l'], ['right', 'r']]) {
+        const sp = pad.querySelector(`.ce-${cls}`);
+        const id = s.power && on && !(side === 'L' && s.modeKey) ? ax[k] : null;
+        sp.textContent = side === 'L' && s.modeKey ? (k === 'left' ? '◀ MODE' : k === 'right' ? 'MODE ▶' : '') : id ? (ecranFr && !en() ? court(id) : T[id][0]) : '';
+      }
+      pad.classList.toggle('mode', side === 'L' && !!s.modeKey);
+    }
+  }
+  setInterval(() => maj(), 1000);
+
+  return { maj, setActif: (f) => { actif = f; }, el, ecranFr: () => ecranFr };
+}
+
+export { BOUTON };

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build -c vite.simulateur-du.config.js",
     "preview": "vite preview",
     "build:artifact": "vite build && node scripts/build-artifact.mjs",
     "check:visserie": "node scripts/check-visserie.mjs",

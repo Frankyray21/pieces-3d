@@ -1,0 +1,261 @@
+// Scénarios de formation de l'opérateur du DU311 (manuel de l'utilisateur DU311 Tier3, fr-FR 7, 2026-08-04).
+// Chaque scénario part d'un état de la machine (prepare), suit des étapes vérifiées en continu, relève les fautes
+// (événements du pilote ou veille continue) et donne une note sur 100. Une faute critique fait échouer.
+//
+// Les pages citées sont celles du manuel de l'utilisateur.
+
+const DEG = Math.PI / 180;
+const PI_M = 0.3048;
+
+// Inspection avant démarrage (manuel 4.1.2, p. 155 à 158) : points à voir et défauts possibles.
+export const POINTS_INSPECTION = [
+  { id: 'huile', ou: [0.66, 1.3, 0.3], vue: [2.2, 1.6, 2.4], page: 157,
+    t: { fr: 'Réservoir d’huile hydraulique', en: 'Hydraulic oil tank' },
+    ok: { fr: 'Le niveau au hublot est entre les repères MIN et MAX. Aucune flaque ni humidité sous le réservoir et les conduites.', en: 'Sight glass level between MIN and MAX. No puddle or moisture under the tank and lines.' },
+    ko: { fr: 'Flaque d’huile sous le réservoir ; un flexible suinte au raccord. Niveau sous le repère MIN.', en: 'Oil puddle under the tank; a hose weeps at its fitting. Level below MIN.' } },
+  { id: 'pneus', ou: [1.65, 0.56, 1.0], vue: [3.0, 1.0, 2.4], page: 157,
+    t: { fr: 'Pneus, roues et boulons', en: 'Tyres, wheels and bolts' },
+    ok: { fr: 'Bandes de roulement et flancs en bon état, jantes sans bosse ni fissure, aucun écrou manquant.', en: 'Treads and sidewalls in good shape, rims without dents or cracks, no missing nut.' },
+    ko: { fr: 'Coupure profonde dans le flanc du pneu avant droit ; deux écrous de roue manquants.', en: 'Deep cut in the right front tyre sidewall; two wheel nuts missing.' } },
+  { id: 'moteur', ou: [-1.9, 1.6, 1.0], vue: [-1.2, 1.8, 2.5], page: 158,
+    t: { fr: 'Moteur diesel : huile, liquide de refroidissement, courroies', en: 'Diesel engine: oil, coolant, belts' },
+    ok: { fr: 'Jauge d’huile au bon niveau, liquide de refroidissement visible au hublot, courroies sans effilochage.', en: 'Oil dipstick at the right level, coolant visible in the sight glass, belts not frayed.' },
+    ko: { fr: 'Courroie du moteur effilochée et entaillée ; traces de liquide de refroidissement sous le radiateur.', en: 'Engine belt frayed and cut; coolant traces under the radiator.' } },
+  { id: 'cable', ou: [-3.9, 1.5, 0], vue: [-6.0, 2.2, 1.6], page: 156,
+    t: { fr: 'Enrouleur et câble traînant 600 V', en: 'Cable reel and 600 V trailing cable' },
+    ok: { fr: 'Gaine du câble intacte, fiche propre et fermée, enrouleur sans jeu.', en: 'Cable jacket intact, plug clean and closed, reel without play.' },
+    ko: { fr: 'Gaine du câble écrasée et entaillée jusqu’au conducteur près de la fiche.', en: 'Cable jacket crushed and cut down to the conductor near the plug.' } },
+  { id: 'extincteur', part: ['7'], vue: [0, 2.6, 2.6], page: 156,
+    t: { fr: 'Extincteur portatif et système automatique', en: 'Portable extinguisher and automatic system' },
+    ok: { fr: 'Extincteur chargé (aiguille au vert), goupille et scellé en place ; actionneur du système automatique intact.', en: 'Extinguisher charged (needle in the green), pin and seal in place; automatic system actuator intact.' },
+    ko: { fr: 'Aiguille de l’extincteur dans le rouge, scellé brisé.', en: 'Extinguisher needle in the red, seal broken.' } },
+  { id: 'arrets', part: ['5'], vue: [2.6, 1.6, 3.6], page: 156,
+    t: { fr: 'Arrêts d’urgence et mise à la terre 600 V', en: 'Emergency stops and 600 V ground check' },
+    ok: { fr: 'Chaque arrêt d’urgence coupe la machine au test ; le contrôle de mise à la terre passe.', en: 'Each emergency stop shuts the rig down when tested; the ground check passes.' },
+    ko: { fr: 'L’arrêt d’urgence avant gauche ne coupe pas la pompe au test.', en: 'The front left emergency stop does not stop the pump when tested.' } },
+  { id: 'avance', part: ['8'], vue: [6.4, 2.4, 2.2], page: 156,
+    t: { fr: 'Avance, carrousel et tête de rotation', en: 'Feed, carousel and rotation head' },
+    ok: { fr: 'Aucune fixation desserrée, mâchoires du guide-mèche peu usées, pas de fuite à la tête, caches en place.', en: 'No loose fasteners, centralizer jaws lightly worn, no leak at the head, guards in place.' },
+    ko: { fr: 'Fuite d’huile à l’entraînement supérieur ; un cache de protection du joint manque.', en: 'Oil leak at the top drive; a joint guard is missing.' } },
+  { id: 'air-eau', ou: [-0.2, 0.9, -1.0], vue: [-0.5, 1.4, -2.4], page: 170,
+    t: { fr: 'Raccords d’air et d’eau, anti-fouettement', en: 'Air and water connections, whip checks' },
+    ok: { fr: 'Raccords serrés, dispositifs anti-fouettement en place sur le flexible d’air.', en: 'Fittings tight, whip checks in place on the air hose.' },
+    ko: { fr: 'Le dispositif anti-fouettement manque sur le flexible d’air de la mine.', en: 'The whip check is missing on the mine air hose.' } },
+];
+
+// Alarmes tirées au hasard pour le scénario des pannes (numéro, cause à reconnaître, gestes de reprise).
+export const PANNES = [
+  { n: 3, cause: { fr: 'Pression d’eau de la mine à 25 psi ou moins', en: 'Mine water pressure at 25 psi or less' }, faux: [{ fr: 'Filtre d’admission d’air colmaté', en: 'Clogged air intake filter' }, { fr: 'Câble électrique à son dernier enroulement', en: 'Electric cable at its last wraps' }],
+    correctif: { fr: 'Faire rétablir l’eau de la mine (vanne, crépine en Y)', en: 'Have mine water restored (valve, Y strainer)' }, redemarrer: ['eau'] },
+  { n: 4, cause: { fr: 'Pression d’entrée d’air à 60 psi ou moins', en: 'Air inlet pressure at 60 psi or less' }, faux: [{ fr: 'Huile hydraulique trop chaude', en: 'Hydraulic oil too hot' }, { fr: 'Bouton d’arrêt d’urgence de la cabine enfoncé', en: 'Cab emergency stop pressed' }],
+    correctif: { fr: 'Vérifier la vanne et le flexible d’air de la mine', en: 'Check the mine air valve and hose' }, redemarrer: ['compresseur', 'air'] },
+  { n: 15, cause: { fr: 'Huile hydraulique à 200 °F', en: 'Hydraulic oil at 200 °F' }, faux: [{ fr: 'Pression d’eau de la mine trop basse', en: 'Mine water pressure too low' }, { fr: 'Extincteur automatique déclenché', en: 'Automatic fire suppression fired' }],
+    correctif: { fr: 'Laisser refroidir, nettoyer le refroidisseur hydraulique', en: 'Let it cool, clean the hydraulic cooler' }, redemarrer: ['pompe'] },
+  { n: 16, cause: { fr: 'Niveau d’huile hydraulique sous le niveau acceptable', en: 'Hydraulic oil below the acceptable level' }, faux: [{ fr: 'Compresseur surchargé', en: 'Compressor overload' }, { fr: 'Pression du réservoir d’air élevée', en: 'High receiver pressure' }],
+    correctif: { fr: 'Chercher la fuite, faire l’appoint d’huile', en: 'Find the leak, top up the oil' }, redemarrer: ['pompe'] },
+  { n: 17, cause: { fr: 'Moteur du compresseur surchargé', en: 'Compressor motor overloaded' }, faux: [{ fr: 'Niveau d’huile hydraulique bas', en: 'Low hydraulic oil level' }, { fr: 'Pression d’eau de la mine trop basse', en: 'Mine water pressure too low' }],
+    correctif: { fr: 'Attendre le refroidissement, signaler à l’électricien', en: 'Wait for it to cool, report to the electrician' }, redemarrer: ['compresseur', 'air'] },
+  { n: 23, cause: { fr: 'Compresseur à 375 °F', en: 'Compressor at 375 °F' }, faux: [{ fr: 'Extrémité du câble atteinte', en: 'End of cable reached' }, { fr: 'Surcharge de la pompe hydraulique', en: 'Hydraulic pump overload' }],
+    correctif: { fr: 'Laisser refroidir, vérifier le ventilateur et l’huile du compresseur', en: 'Let it cool, check the compressor fan and oil' }, redemarrer: ['compresseur', 'air'] },
+];
+
+// ------------------------------------------------------------------ définitions
+
+const e = (fr, en) => ({ fr, en });
+
+export const SCENARIOS = [
+  {
+    id: 'inspection', page: 155, icone: '🔍',
+    titre: e('Inspection avant démarrage', 'Pre-start inspection'),
+    desc: e('Faire le tour de la foreuse et inspecter les huit points de la liste de contrôle de pré-démarrage. Chaque point est conforme ou en défaut : il faut trouver les défauts.',
+      'Walk around the rig and inspect the eight points of the operator pre-start checklist. Each point is either OK or defective: find the defects.'),
+    depart: 'transport', console: 'eteint', inspection: true,
+    etapes: [
+      { t: e('Inspecter les huit points (cliquer les repères sur la machine)', 'Inspect the eight points (click the markers on the rig)'), ok: (c) => c.insp.faits >= POINTS_INSPECTION.length, page: 155 },
+      { t: e('Rendre la liste de contrôle', 'Hand in the checklist'), ok: (c) => c.insp.rendu, page: 156 },
+    ],
+    fautes: [
+      { id: 'insp-manque', pts: 25, repete: true, t: e('Défaut non signalé : la machine ne doit pas être utilisée (informer la maintenance, p. 165)', 'Defect not reported: the rig must not be used (inform maintenance, p. 165)'), evt: 'insp-manque' },
+      { id: 'insp-faux', pts: 10, repete: true, t: e('Point conforme signalé en défaut', 'OK point reported as defective'), evt: 'insp-faux' },
+    ],
+  },
+  {
+    id: 'demarrer', page: 125, icone: '⏻',
+    titre: e('Démarrer la console ERIS', 'Start the ERIS console'),
+    desc: e('Allumer la console, prendre le contrôle, démarrer la pompe hydraulique et le compresseur, allumer l’éclairage de la foreuse.',
+      'Turn the console on, take control, start the hydraulic pump and the compressor, turn on the drill lights.'),
+    depart: 'transport', console: 'eteint',
+    etapes: [
+      { t: e('Allumer la console (interrupteur marche/arrêt)', 'Turn the console on (on/off switch)'), ok: (c) => c.s.power, page: 121 },
+      { t: e('SYSTEM, couche Start : appuyer sur Control (voyant CONTROL orange)', 'SYSTEM, Start layer: press Control (CONTROL light orange)'), ok: (c) => c.s.control, page: 125 },
+      { t: e('Démarrer la pompe hydraulique (Hydraulic Pump)', 'Start the hydraulic pump (Hydraulic Pump)'), ok: (c) => c.s.pompe, page: 125 },
+      { t: e('Démarrer le compresseur (Compressor)', 'Start the compressor (Compressor)'), ok: (c) => c.s.compresseur, page: 171 },
+      { t: e('Allumer l’éclairage de la foreuse (Drill Light)', 'Turn on the drill lights (Drill Light)'), ok: (c) => c.s.eclairage, page: 125 },
+    ],
+    fautes: [
+      { id: 'estop', pts: 10, t: e('Arrêt d’urgence utilisé sans danger (il abîme le compresseur s’il sert d’arrêt quotidien, p. 171)', 'Emergency stop used with no danger (it damages the compressor when used as a daily stop, p. 171)'), evt: 'estop' },
+    ],
+  },
+  {
+    id: 'deplacer', page: 137, icone: '🚜',
+    titre: e('Déplacer la foreuse jusqu’au trou', 'Tram the rig to the hole'),
+    desc: e('Avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Tirer la manette droite : l’unité vient vers vous.',
+      'Warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Pull the right joystick: the unit comes towards you.'),
+    depart: 'transport', console: 'pret',
+    etapes: [
+      { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 161, step 7)'), ok: (c) => c.klaxon, page: 161 },
+      { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
+      { t: e('Maintenir Tram Enable', 'Hold Tram Enable'), ok: (c) => c.s.tramEnable, page: 138 },
+      { t: e('Amener l’axe de forage au-dessus du marquage (à 30 cm près)', 'Bring the drill axis over the marking (within 30 cm)'), ok: (c) => c.surCible(0.3) && Math.abs(c.etat.mouvement) < 0.02, page: 138 },
+      { t: e('Relâcher Tram Enable', 'Release Tram Enable'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
+    ],
+    fautes: [
+      { id: 'sans-klaxon', pts: 25, t: e('Déplacement sans avertir (Horn)', 'Tramming without warning (Horn)'), evt: 'deplace', si: (c) => !c.klaxon },
+      { id: 'paroi', pts: 20, t: e('Contact avec la paroi de la galerie', 'Contact with the gallery wall'), evt: 'collision', repete: true },
+      { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 },
+    ],
+  },
+  {
+    id: 'mise-en-place', page: 139, icone: '📐',
+    titre: e('Mettre le mât en place', 'Set up the mast'),
+    desc: e('La foreuse est sur le trou. Abaisser les stabilisateurs, dresser le mât, régler le balancement à 0°, amener le pied du mât au sol, puis caler les élindes au sol et au toit.',
+      'The rig is over the hole. Lower the outriggers, stand the mast up, set swing to 0°, bring the mast foot to the ground, then set the stingers on the floor and the back (roof).'),
+    depart: 'sur-cible', console: 'pret',
+    etapes: [
+      { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
+      { t: e('Couche Outrigger : abaisser les stabilisateurs avant', 'Outrigger layer: lower the front outriggers'), ok: (c) => c.v('outL') < 0.02, page: 140 },
+      { t: e('Abaisser les stabilisateurs arrière', 'Lower the rear outriggers'), ok: (c) => c.v('jackL') < 0.02, page: 140 },
+      { t: e('Couche Feed : Dump Up jusqu’à 90° (mât dressé)', 'Feed layer: Dump Up to 90° (mast upright)'), ok: (c) => c.v('tilt') < 1.5 * DEG, page: 139 },
+      { t: e('Balancement (Swing) à 0° ± 1°', 'Swing at 0° ± 1°'), ok: (c) => Math.abs(c.v('roll')) < 1 * DEG, page: 139 },
+      { t: e('Feed Extend jusqu’au contact du sol', 'Feed Extend until it touches the ground'), ok: (c) => c.sol() < 0.03, page: 171 },
+      { t: e('Couche Stinger : élinde inférieure au sol', 'Stinger layer: lower stinger on the floor'), ok: (c) => c.contact('stingDn'), page: 140 },
+      { t: e('Élinde supérieure au toit', 'Upper stinger against the back (roof)'), ok: (c) => c.contact('stingUp'), page: 140 },
+    ],
+    fautes: [
+      { id: 'mat-avant-stab', pts: 20, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outL') > 0.05 || c.v('jackL') > 0.05) },
+      { id: 'toit', pts: 20, t: e('Le mât a touché le toit', 'The mast hit the back (roof)'), evt: 'collision', repete: true },
+      { id: 'axe', pts: 15, t: e('Axe de forage à plus de 30 cm du marquage', 'Drill axis more than 30 cm from the marking'), fin: (c) => !c.surCible(0.3) },
+      { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 },
+    ],
+  },
+  {
+    id: 'forer', page: 141, icone: '⛏',
+    titre: e('Forer un trou', 'Drill a hole'),
+    desc: e('Mât en place sur le trou. Profondeur prédéfinie : 24 pi. En mode DRILL : forage manuel, air et eau, puis verrouiller le forage (Drill Lock) avec la rotation et l’avance vers l’avant.',
+      'Mast set over the hole. Preset depth: 24 ft. In DRILL mode: manual drilling, air and water, then lock drilling (Drill Lock) with rotation and feed forward.'),
+    depart: 'forage', console: 'pret', preset: 24,
+    etapes: [
+      { t: e('Passer en mode DRILL', 'Select DRILL mode'), ok: (c) => c.s.mode === 'drill', page: 141 },
+      { t: e('Forage manuel (Manual Drilling)', 'Manual drilling (Manual Drilling)'), ok: (c) => c.s.manual, page: 144 },
+      { t: e('Air de forage (Drill Air)', 'Drill air (Drill Air)'), ok: (c) => c.s.air, page: 145 },
+      { t: e('Eau (Water)', 'Water (Water)'), ok: (c) => c.s.eau, page: 145 },
+      { t: e('Rotation et avance vers l’avant maintenues, puis Drill Lock', 'Hold rotation and feed forward, then Drill Lock'), ok: (c) => c.s.lock || c.drill.state.started, page: 145 },
+      { t: e('Forer jusqu’à la profondeur prédéfinie (24 pi)', 'Drill to the preset depth (24 ft)'), ok: (c) => c.drill.state.depth >= 24 * PI_M - 0.06 && !c.drill.state.running, page: 137 },
+    ],
+    fautes: [
+      { id: 'estop', pts: 10, t: e('Arrêt d’urgence sans danger', 'Emergency stop with no danger'), evt: 'estop' },
+      { id: 'mat-train', pts: 30, critique: true, t: e('Mât ou stabilisateurs bougés avec le train dans le trou', 'Mast or outriggers moved with the string in the hole'), evt: 'mat-train' },
+    ],
+  },
+  {
+    id: 'remonter', page: 144, icone: '⬆',
+    titre: e('Remonter le train de tiges', 'Pull the drill string'),
+    desc: e('Le trou est foré : marteau et trois tiges dans le trou. Remonter le train et ranger chaque tige au carrousel avec Makeup/Breakout, puis rentrer les élindes.',
+      'The hole is drilled: hammer and three rods in the hole. Pull the string and store each rod in the carousel with Makeup/Breakout, then retract the stingers.'),
+    depart: 'fore', console: 'pret',
+    etapes: [
+      { t: e('Mode DRILL, forage manuel désactivé', 'DRILL mode, manual drilling off'), ok: (c) => c.s.mode === 'drill' && !c.s.manual && !c.s.accrafeed, page: 141 },
+      { t: e('Activer Makeup/Breakout', 'Turn on Makeup/Breakout'), ok: (c) => c.s.makeup, page: 144 },
+      { t: e('Tirer la manette droite (Breakout) : la remontée commence', 'Pull the right joystick (Breakout): pulling starts'), ok: (c) => c.drill.state.running && c.drill.state.plan?.kind === 'pull' || !c.drill.state.started, page: 144 },
+      { t: e('Toutes les tiges au carrousel, marteau rangé', 'All rods in the carousel, hammer stored'), ok: (c) => !c.drill.state.started && !c.drill.state.running, page: 144 },
+      { t: e('Mode SETUP, couche Stinger : rentrer les deux élindes', 'SETUP mode, Stinger layer: retract both stingers'), ok: (c) => c.v('stingUp') < 0.02 && c.v('stingDn') < 0.02, page: 140 },
+    ],
+    fautes: [
+      { id: 'mat-train', pts: 30, critique: true, t: e('Mât ou stabilisateurs bougés avec le train dans le trou', 'Mast or outriggers moved with the string in the hole'), evt: 'mat-train' },
+      { id: 'estop', pts: 10, t: e('Arrêt d’urgence sans danger', 'Emergency stop with no danger'), evt: 'estop' },
+    ],
+  },
+  {
+    id: 'alarme', page: 130, icone: '⚠',
+    titre: e('Réagir à une alarme', 'Respond to an alarm'),
+    desc: e('Forage en cours. Une alarme va se déclencher : la lire dans la couche Error, faire taire le signal, trouver la cause, la faire corriger, réinitialiser et redémarrer ce qui s’est arrêté.',
+      'Drilling in progress. An alarm will go off: read it in the Error layer, silence it, find the cause, have it corrected, reset, and restart what stopped.'),
+    depart: 'forage-en-cours', console: 'pret', panne: true,
+    etapes: [
+      { t: e('Attendre et surveiller le forage', 'Wait and watch the drilling'), ok: (c) => c.panne.declenchee, page: 141 },
+      { t: e('Mode SYSTEM, couche Error : lire l’alarme', 'SYSTEM mode, Error layer: read the alarm'), ok: (c) => c.s.mode === 'system' && c.eris.couche() === 'error', page: 130 },
+      { t: e('Faire taire l’alarme (Silence)', 'Silence the alarm (Silence)'), ok: (c) => c.s.silence || !c.s.alarmes.length, page: 130 },
+      { t: e('Trouver la cause et la faire corriger', 'Find the cause and have it corrected'), ok: (c) => c.panne.corrigee, page: 131 },
+      { t: e('Réinitialiser l’alarme (Reset)', 'Reset the alarm (Reset)'), ok: (c) => c.panne.corrigee && !c.s.alarmes.length, page: 130 },
+      { t: e('Redémarrer ce qui s’est arrêté et reprendre le forage (Drill Lock)', 'Restart what stopped and resume drilling (Drill Lock)'), ok: (c) => c.panne.corrigee && !c.s.alarmes.length && c.s.pompe && c.s.compresseur && c.s.air && c.s.eau && (c.s.lock || c.drill.state.depth >= 24 * PI_M - 0.06), page: 145 },
+    ],
+    fautes: [
+      { id: 'reset-avant', pts: 15, t: e('Réinitialisation avant d’avoir corrigé la cause', 'Reset before the cause was corrected'), evt: 'reset-tot' },
+      { id: 'mauvaise-cause', pts: 15, t: e('Mauvaise cause choisie', 'Wrong cause chosen'), evt: 'mauvaise-cause', repete: true, max: 2 },
+    ],
+  },
+  {
+    id: 'urgence', page: 44, icone: '🛑',
+    titre: e('Arrêt d’urgence', 'Emergency stop'),
+    desc: e('Forage en cours. Si une personne entre dans la zone de danger, arrêter tout de suite avec le bouton d’arrêt d’urgence de la console. Puis remettre en marche correctement.',
+      'Drilling in progress. If a person enters the danger zone, stop at once with the console emergency stop. Then restart correctly.'),
+    depart: 'forage-en-cours', console: 'pret', intrusion: true,
+    etapes: [
+      { t: e('Surveiller la zone de danger', 'Watch the danger zone'), ok: (c) => c.intrusion.declenchee, page: 79 },
+      { t: e('Arrêt d’urgence (bouton rouge ou barre d’espace)', 'Emergency stop (red button or space bar)'), ok: (c) => c.s.estop, page: 44 },
+      { t: e('Attendre que la zone soit dégagée, puis relâcher le bouton', 'Wait for the zone to clear, then release the button'), ok: (c) => !c.intrusion.presente && !c.s.estop && c.intrusion.arret, page: 46 },
+      { t: e('Réinitialiser l’alarme (SYSTEM, couche Error, Reset)', 'Reset the alarm (SYSTEM, Error layer, Reset)'), ok: (c) => c.intrusion.arret && !c.s.alarmes.length && !c.s.estop, page: 45 },
+      { t: e('Redémarrer la pompe hydraulique et le compresseur', 'Restart the hydraulic pump and the compressor'), ok: (c) => c.intrusion.arret && c.s.pompe && c.s.compresseur && !c.s.estop, page: 45 },
+    ],
+    fautes: [
+      { id: 'lent', pts: 40, critique: true, t: e('Arrêt d’urgence trop tard (plus de 4 s)', 'Emergency stop too late (more than 4 s)'), evt: 'intrusion-lente' },
+      { id: 'relache-tot', pts: 25, t: e('Bouton relâché avant que la zone soit dégagée', 'Button released before the zone was clear'), evt: 'relache-tot' },
+    ],
+  },
+];
+
+export const IDS = SCENARIOS.map((x) => x.id);
+
+// ------------------------------------------------------------------ partie en cours
+
+export function creerPartie(def, ctx) {
+  const p = {
+    def, etape: 0, temps: 0, fautes: [], fini: false, reussi: false, note: 100, comptes: {},
+  };
+  const compter = (f) => {
+    const n = (p.comptes[f.id] || 0) + 1;
+    if (!f.repete && n > 1) return;
+    if (f.max && n > f.max) return;
+    p.comptes[f.id] = n;
+    p.fautes.push({ id: f.id, t: f.t, pts: f.pts, critique: !!f.critique, temps: p.temps });
+    ctx.surFaute?.(f);
+  };
+
+  p.evenement = (e) => {
+    if (p.fini) return;
+    for (const f of def.fautes || []) {
+      if (f.evt && f.evt === e.type && (!f.si || f.si(ctx))) compter(f);
+    }
+  };
+
+  p.pas = (dt) => {
+    if (p.fini) return;
+    p.temps += dt;
+    for (const f of def.fautes || []) if (f.veille && f.veille(ctx)) compter(f);
+    while (p.etape < def.etapes.length && def.etapes[p.etape].ok(ctx)) {
+      p.etape += 1;
+      ctx.surEtape?.(p.etape);
+    }
+    if (p.etape >= def.etapes.length || p.fautes.some((f) => f.critique)) terminer();
+  };
+
+  function terminer() {
+    for (const f of def.fautes || []) if (f.fin && f.fin(ctx)) compter(f);
+    p.fini = true;
+    p.note = Math.max(0, 100 - p.fautes.reduce((s, f) => s + f.pts, 0));
+    p.reussi = p.etape >= def.etapes.length && !p.fautes.some((f) => f.critique) && p.note >= 70;
+    ctx.surFin?.(p);
+  }
+  p.terminer = terminer;
+  return p;
+}

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e1013">
+<title>Simulateur opérateur — foreuses Sandvik DU</title>
+<meta name="description" content="Simulateur de formation de l'opérateur des foreuses Sandvik DU (DU311) : console ERIS, scénarios, pannes, arrêt d'urgence.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23101419'/%3E%3Cpath d='M30 8h6v34h-6z' fill='%23d9590b'/%3E%3Cpath d='M18 44h30l4 8H14z' fill='%23e8e8e8'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+</head>
+<body>
+<div id="app">
+  <div id="vue">
+    <canvas id="c3d"></canvas>
+    <header id="barre">
+      <a class="lien" href="../" title="Pièces 3D">◀</a>
+      <div class="titre"><b>Sandvik DU311</b><span class="t-long"> · <span data-t="titre_court"></span></span> <span class="version" id="version"></span></div>
+      <button class="btn" id="btn-menu" data-t="scenarios"></button>
+      <button class="btn" id="btn-vue"></button>
+      <div class="seg" role="radiogroup" aria-label="Temps du cycle de forage" title="Temps du cycle de forage / drill cycle time">
+        <label><input type="radio" name="vitesse" value="1"><span>×1</span></label>
+        <label><input type="radio" name="vitesse" value="5"><span>×5</span></label>
+        <label><input type="radio" name="vitesse" value="10" checked><span>×10</span></label>
+        <label><input type="radio" name="vitesse" value="20"><span>×20</span></label>
+      </div>
+      <button class="btn" id="btn-son"></button>
+      <button class="btn" id="btn-aide" data-t="aide"></button>
+      <button class="btn" id="btn-qr" data-t="qr"></button>
+      <button class="btn" id="btn-langue">EN</button>
+    </header>
+
+    <aside id="mission" hidden>
+      <div class="m-tete"><button class="m-plier" id="m-plier" aria-expanded="true"><i aria-hidden="true"></i><b id="m-titre"></b></button><span id="m-temps">0:00</span></div>
+      <div class="m-corps">
+        <p id="m-desc"></p>
+        <ol id="m-etapes"></ol>
+        <div id="m-extra"></div>
+        <div id="m-fautes"></div>
+        <button class="btn petit" id="m-stop" data-t="abandonner"></button>
+      </div>
+    </aside>
+    <button class="btn" id="btn-libre" hidden><span data-t="libre"></span> · <span data-t="scenarios"></span></button>
+    <div id="libre" hidden></div>
+
+    <div id="etat" aria-live="off"></div>
+    <div id="toasts" role="status" aria-live="polite"></div>
+
+    <section id="menu" class="fenetre large" role="dialog" aria-labelledby="menu-t" hidden>
+      <div class="f-tete"><b id="menu-t" data-t="titre"></b><button class="fermer" data-ferme="menu" aria-label="Fermer">✕</button></div>
+      <div id="menu-modeles"></div>
+      <div id="menu-liste"></div>
+    </section>
+    <section id="resultat" class="fenetre" role="dialog" hidden></section>
+    <section id="point" class="fenetre" role="dialog" hidden></section>
+    <section id="aide" class="fenetre large" role="dialog" hidden>
+      <div class="f-tete"><b data-t="aide"></b><button class="fermer" data-ferme="aide" aria-label="Fermer">✕</button></div>
+      <div id="aide-corps"></div>
+    </section>
+    <section id="qr" class="fenetre" role="dialog" hidden>
+      <div class="f-tete"><b data-t="qr_titre"></b><button class="fermer" data-ferme="qr" aria-label="Fermer">✕</button></div>
+      <div class="qr-corps">
+        <img src="qr.svg" alt="" width="240" height="240">
+        <div><p data-t="qr_aide"></p><p class="qr-adr">frankyray21.github.io/pieces-3d/simulateur-du/</p><p class="note" data-t="qr_reseau"></p></div>
+      </div>
+    </section>
+
+    <div id="chargement"><div class="ch-boite"><b>Sandvik DU311</b><span>Chargement de la foreuse… / Loading the drill rig…</span><progress id="ch-prog" max="1" value="0"></progress>
+      <div id="ch-panne" hidden><p id="ch-message"></p><button class="btn" onclick="location.reload()">Réessayer / Retry</button></div></div></div>
+  </div>
+  <div id="console-zone">
+    <button class="btn-console" id="btn-console" aria-expanded="true" aria-controls="console"><span data-t="console"></span></button>
+    <div id="console" class="ce"></div>
+  </div>
+</div>
+<script type="module" src="/src/simulateur-du/main.js"></script>
+</body>
+</html>

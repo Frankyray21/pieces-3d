@@ -1,0 +1,11 @@
+{
+  "name": "Simulateur opérateur — foreuses Sandvik DU",
+  "short_name": "Simulateur DU",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0e1013",
+  "theme_color": "#0e1013",
+  "lang": "fr"
+}
