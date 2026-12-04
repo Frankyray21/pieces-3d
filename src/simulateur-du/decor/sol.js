@@ -66,6 +66,10 @@ export function reliefSol(x, z, { W = 2.8, collets = [] } = {}) {
   return h;
 }
 
+// texture d'attente (1 × 1, gris moyen) tant que celle des cuttings n'est pas chargée
+const TEX_NEUTRE = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+TEX_NEUTRE.needsUpdate = true;
+
 /** Matériau du sol (shader du jeu Cubex, mode sol). k : facteur d'albédo. */
 export function materiauSol(uniforms, k = 2.6) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
@@ -84,6 +88,8 @@ uniform sampler2D uEau;
 uniform vec4 uZone;
 uniform float uEauActif, uDeblaisActif;
 uniform vec2 uBottes1, uBottes2;
+uniform sampler2D uCuttings;
+uniform float uCutAmt;
 float solH = 0.0;
 ${BRUIT}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -102,6 +108,8 @@ ${BRUIT}`)
   vec4 carte = texture2D(uEau, clamp((p - uZone.xy) / (uZone.zw - uZone.xy), 0.0, 1.0));
   float wet = clamp(vDonnees.x,0.0,1.0), cut = clamp(max(vDonnees.y, carte.b*uDeblaisActif),0.0,1.0), sl = clamp(max(vDonnees.z, carte.b*uDeblaisActif*0.6),0.0,1.0);
   vec3 col; float rug;
+  // part des cuttings texturés (plus bas) : les éclats polygonaux générés s'y effacent (relief et couleur)
+  float wc = uCutAmt * clamp(0.45 + cut*0.6 - sl*0.5 - wet*0.25, 0.0, 1.0);
   float v = fbm(vec3(p*2.2, 1.0));
   vec2 q = p + vec2(fbm(vec3(p*0.9, 21.0)), fbm(vec3(p*0.9, 23.0)))*0.8;      // boue poussée, étalée
   float bourr = fbmF(vec3(q*vec2(3.0, 7.0), 2.5), 7.0, px);                    // bourrelets de boue plastique
@@ -130,6 +138,7 @@ ${BRUIT}`)
   float horsVoie = smoothstep(1.3, 1.6, abs(p.y));
   float presA = step(0.95 - zoneG*0.55*(1.0 - 0.8*horsVoie), ida), presB = step(0.88 - zoneG*0.45*(1.0 - 0.5*horsVoie), idb);
   float gA = mix(0.75*(0.05 + zoneG*0.55), ga*presA, fA), gB = mix(0.75*(0.12 + zoneG*0.45), gb*presB, fB);
+  gA *= 1.0 - 0.6*wc; gB *= 1.0 - 0.6*wc;
   float grav = max(gA, gB*0.6);
   float Hs = 0.02*v + 0.03*bourr*(0.25 + sl + cut*0.5) + 0.008*fbmF(vec3(q*14.0, 6.0), 14.0, px)
           - 0.03*bandeD*(0.5 + 0.5*sculpt) - 0.025*bandeP*(0.5 + 0.5*chevron)
@@ -149,7 +158,7 @@ ${BRUIT}`)
   // relief du gravier : bosses arrondies (pas de marche au bord de la cellule, que la pente par blocs de 2 × 2 pixels
   // dessinerait en escalier)
   float gaH = smoothstep(0.0, ARETE(0.6, 16.0), bA), gbH = smoothstep(0.0, ARETE(0.6, 40.0), bB);
-  float H = Hs + (0.012*gaH*presA*(0.5 + 0.5*ida)*FILTB(1.0/16.0) + 0.002*gbH*presB*FILTB(1.0/40.0))*(1.0 - botte);
+  float H = Hs + (0.012*gaH*presA*(0.5 + 0.5*ida)*FILTB(1.0/16.0) + 0.002*gbH*presB*FILTB(1.0/40.0))*(1.0 - botte)*(1.0 - 0.75*wc);
   // couleurs : résidus de forage gris pâle, roche foncée, boue grise
   vec3 base = vec3(0.034, 0.0335, 0.033) * mix(0.75, 1.25, v);
   vec3 fines = vec3(0.060, 0.061, 0.062) * mix(0.8, 1.2, fbm(vec3(p*7.0, 2.0)));
@@ -175,6 +184,12 @@ ${BRUIT}`)
   // l'air du marteau souffle une poussière grise pâle qui se dépose sur les bosses sèches
   float sechesse = smoothstep(0.03, 0.14, vRelief) * (1.0 - sl) * (1.0 - eau);
   col = mix(col, fines*1.15, sechesse*0.55*(1.0 - gA*0.5));
+  // cuttings du marteau ITH (texture Blender, scans Poly Haven : grains anguleux gris de 3 à 5 mm, un peu de boue
+  // pâle au travers ; tuile de 1,3 m) : partout en couche mince, plus serrés autour des trous ; moins sous la boue et
+  // l'eau. Texture filtrée (mipmaps, anisotropie) : aucun motif plus fin que le pixel. Ramenée à l'albédo des fines
+  // (moyenne linéaire de la texture : 0,137).
+  vec3 grains = texture2D(uCuttings, p / 1.3).rgb * (fines / 0.137);
+  col = mix(col, grains, wc*(1.0 - gA*0.5));
   wet = max(max(wet, smoothstep(-0.01, -0.06, vRelief)*0.7), contact*0.7);
   float w = clamp(max(max(wet, sl*0.85), eau) + (fbm(vec3(p*1.2, 5.0))-0.5)*0.9 + 0.1 + trace*0.25 + botte*0.3, 0.0, 1.0);
   // Flaques : chaque seuil est élargi à au moins 3 pixels (fwidth). Le relief s'efface sous l'eau par une transition
@@ -555,6 +570,8 @@ export function construitSol({ x0, x1, W = 2.8, collets = [], actif, bottes = [[
     uEau: { value: carte }, uZone: { value: new THREE.Vector4(x0, zMin, x0 + cx * pc, zMin + cz * pc) },
     uEauActif: { value: 0 }, uDeblaisActif: { value: 0 },
     uBottes1: { value: new THREE.Vector2(...bottes[0]) }, uBottes2: { value: new THREE.Vector2(...bottes[1]) },
+    // texture des cuttings, posée par decor/cuttings.js une fois chargée (uCutAmt de 0 à 1)
+    uCuttings: { value: TEX_NEUTRE }, uCutAmt: { value: 0 },
   };
   const sol = new THREE.Mesh(g, materiauSol(uniforms, k));
   sol.name = 'Sol_Chantier'; sol.receiveShadow = true;

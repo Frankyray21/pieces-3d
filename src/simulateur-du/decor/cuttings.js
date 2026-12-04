@@ -13,6 +13,7 @@
 // - roches_ith.glb : 9 éclats de 17 à 30 cm (eclat_01 à 09) et 5 cailloux de 3 à 7 cm (gravier_01 à 05). Peu
 //   nombreux, au pied des parois et aux deux fronts de la galerie, jamais dans la voie de la foreuse ni au poste de
 //   l'opérateur. Un InstancedMesh par forme ; chaque roche est enfoncée de 1 à 2 cm dans le sol.
+// - cuttings_ITH_couleur.jpg : texture de cuttings tuilable (1,3 m), mêlée au sol généré (decor/sol.js).
 //
 // Les textures embarquées sont réduites à 1024 px (poids et mémoire du téléphone, hors ligne sous terre).
 import * as THREE from 'three';
@@ -23,12 +24,18 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
  * décor). collets : trous déjà forés [{ x, z }] ; eviter : lieux à garder libres [{ x, z, r }] (trou à forer, poste,
  * travailleurs) ; hauteurSol(x, z) ; W : demi-largeur de la galerie ; x0, x1 : ses deux fronts.
  */
-export async function poserCuttings({ scene, url, collets = [], eviter = [], hauteurSol, W, x0, x1, mobile = false }) {
+export async function poserCuttings({ scene, url, collets = [], eviter = [], hauteurSol, W, x0, x1, uniforms = null, mobile = false }) {
   const loader = new GLTFLoader();
-  const [couronne, roches] = await Promise.all([
+  const [couronne, roches, tex] = await Promise.all([
     loader.loadAsync(`${url}couronne_cuttings_ith.glb`),
     loader.loadAsync(`${url}roches_ith.glb`),
+    uniforms ? new THREE.TextureLoader().loadAsync(`${url}cuttings_ITH_couleur.jpg`) : null,
   ]);
+  // texture des cuttings sur tout le sol (shader du sol, decor/sol.js : uCuttings, uCutAmt)
+  if (tex) {
+    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.anisotropy = mobile ? 4 : 8;
+    uniforms.uCuttings.value = tex; uniforms.uCutAmt.value = 1;
+  }
   const groupe = new THREE.Group(); groupe.name = 'Cuttings_ITH';
   let alea = 31; const rnd = () => (alea = (alea * 16807) % 2147483647) / 2147483647;
   const mats = new Set();

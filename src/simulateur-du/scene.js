@@ -251,7 +251,7 @@ export function creerScene(canvas) {
     // (modèles Blender, decor/cuttings.js)
     try {
       await poserCuttings({
-        scene, url: urlModeles, collets, hauteurSol: sol.hauteurSol, W: PROFIL.W, x0: PROFIL.x0, x1: PROFIL.x1, mobile: MOBILE,
+        scene, url: urlModeles, collets, hauteurSol: sol.hauteurSol, uniforms: sol.uniforms, W: PROFIL.W, x0: PROFIL.x0, x1: PROFIL.x1, mobile: MOBILE,
         eviter: [{ x: cible.x, z: cible.z, r: 2.2 }, ...postes.map(([x, z]) => ({ x, z, r: 0.9 })), ...eviter],
       });
     } catch (e) { console.warn('cuttings', e); }
