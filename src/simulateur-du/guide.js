@@ -75,6 +75,17 @@ const haut = (c, id) => { const a = c.e.axe.find((x) => x.id === id); return a ?
 const contact = (c) => !!c.train.E.refus?.has?.('contact');
 const carrouselTourne = (c) => Math.abs(c.v('carousel') - c.train.E.carCible) > 1e-4;
 const AVANT = ['rotation-forward', 'feed-forward'];
+const DEG = Math.PI / 180;
+const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
+
+// Élindes et stabilisateurs avant : mêmes libellés sur les deux manettes, mais chaque manette mène un côté de la machine
+// (pilote.js, PAR_COTE : la manette gauche mène le côté droit de la machine, la droite le côté gauche). Un but par
+// manette, fait quand le corps qu'elle mène y est (corps + L ou R : outR, stingDnL…).
+const MENE = { L: 'R', R: 'L' };
+const COTE_MACHINE = { L: e('côté gauche de la machine', 'left side of the rig'), R: e('côté droit de la machine', 'right side of the rig') };
+const parCote = (id, corps, ok, o = {}) => ['L', 'R'].map((side) => A(id, { ...o, side, machine: COTE_MACHINE[MENE[side]], fait: (c) => ok(c, corps + MENE[side]) }));
+const enBas = (c, b) => c.v(b) < 0.02;
+const appuye = (c, b) => c.contact(b);
 
 const J = {
   sol: e('jusqu’au sol', 'down to the ground'),
@@ -95,6 +106,7 @@ const J = {
   soulager: e('à peine, juste pour soulager la plaque', 'only slightly, just to take the weight off the plate'),
   axe: e('jusqu’à ce que la tige soit sur l’axe de forage', 'until the rod is on the drill axis'),
   sorti: e('jusqu’en butée (bras sorti)', 'to the stop (arm out)'),
+  rincer: e('taillant décollé du fond, air maintenu : le trou se rince', 'bit off bottom, air kept on: the hole is flushed'),
   range: e('jusqu’à ce que le marteau soit rangé dans le centreur', 'until the hammer is stored in the centralizer'),
 };
 
@@ -148,13 +160,15 @@ export const GUIDES = {
   ],
   'mise-en-place': [
     [M('setup')],
-    [A('front-outrigger-down', { jusqua: J.sol })],
+    parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }),
     [A('rear-outrigger-down', { jusqua: J.sol })],
-    [A('dump-up', { jusqua: J.dump })],
-    [A((c) => (c.v('roll') > 0 ? 'swing-counterclockwise' : 'swing-clockwise'), { lent: true, jusqua: J.swing })],
+    // le mât arrêté dans la fenêtre de 1,5° (scenarios.js, matVertical), puis la manette relâchée ; dépassé, on revient
+    [A((c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down'), { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
+    // sens qui ramène roll vers 0 (pilote.js, AXE : Swing Clockwise fait baisser roll, Counterclockwise le fait monter)
+    [A((c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise'), { lent: true, fait: (c) => Math.abs(c.v('roll')) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
     [A('feed-extend', { jusqua: J.sol })],
-    [A('lower-stinger-out', { jusqua: J.sol })],
-    [A('upper-stinger-out', { jusqua: J.toit })],
+    parCote('lower-stinger-out', 'stingDn', appuye, { jusqua: J.sol }),
+    parCote('upper-stinger-out', 'stingUp', appuye, { jusqua: J.toit }),
   ],
   forer: [
     [M('drill')],
@@ -169,6 +183,8 @@ export const GUIDES = {
     [R('R')],
     [B('drill-lock', false)],
     [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
+    // p. 200 : rotation arrêtée, air encore ouvert, taillant décollé du fond (le trou se rince)
+    [R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
     [B('water', false), B('drill-air', false), B('collar-air', false)],
   ],
   ajouter: [
@@ -195,7 +211,7 @@ export const GUIDES = {
     [...cycle(1, 0).flat()],
     [A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaque !== 'engagee', jusqua: J.soulager }),
       A('slip-out', { fait: (c) => c.e.plaque === 'ouverte' }), A('feed-reverse', { jusqua: J.range })],
-    [A('upper-stinger-in', { fait: (c) => c.v('stingUp') < 0.02 }), A('lower-stinger-in')],
+    [...parCote('upper-stinger-in', 'stingUp', enBas), ...parCote('lower-stinger-in', 'stingDn', enBas)],
   ],
   alarme: [
     [],
@@ -277,16 +293,18 @@ function resoudre(G, c, prof = 0) {
     if (mk && !s.makeup) return resoudre(B('makeup-breakout', true), c, prof + 1);
     if (av && s.makeup && !s.manual && !s.accrafeed) return resoudre(B('makeup-breakout', false), c, prof + 1);
   }
-  const d = direction(eris, ids);
+  const d = direction(eris, ids, G.side);
   if (!d) return null;
   if (G.k === 'tp') return { k: 'tp', ...d, ids, id: G.id, pos: BOUTON.R[G.id] };
-  return { k: 'axe', ...d, ids, lent: !!G.lent, bref: !!G.bref, jusqua: G.jusqua };
+  const tram = s.mode === 'tram' && ids.some((i) => i.startsWith('tram-') || i.startsWith('steering-'));
+  return { k: 'axe', ...d, ids, lent: !!G.lent, bref: !!G.bref, jusqua: G.jusqua, machine: G.machine, tram, tramPos: tram ? BOUTON.L['tram-enable'] : undefined };
 }
 
-/** Manette et sens qui commandent ces fonctions dans l'écran affiché : { side, x, y } (y = 1 : poussée). */
-function direction(eris, ids) {
+/** Manette et sens qui commandent ces fonctions dans l'écran affiché : { side, x, y } (y = 1 : poussée). seule :
+ *  manette imposée (élindes, stabilisateurs avant : chaque manette mène un côté de la machine). */
+function direction(eris, ids, seule = null) {
   const ax = eris.axes();
-  for (const side of ['L', 'R']) {
+  for (const side of seule ? [seule] : ['L', 'R']) {
     let x = 0, y = 0, n = 0;
     for (const id of ids) {
       const a = ax[side];
@@ -338,8 +356,14 @@ function texte(g, tactile) {
         : (F ? `Mode ${nom(g.m)} atteint : recliquer la <b>touche Mode</b> pour la relâcher (🔒 disparaît).` : `${nom(g.m)} mode reached: click the <b>Mode key</b> again to release it (🔒 goes away).`), cle: 'Q' };
     case 'btn': {
       const cle = toucheBouton(g.side, g.pos);
-      if (g.id === 'tram-enable') return { html: g.on === false ? (F ? `Relâcher ${nom(g.id)} : un ${tactile ? 'toucher' : 'clic'} de plus sur son bouton (manette gauche) ; les pointeurs disparaissent.` : `Release ${nom(g.id)}: one more ${tactile ? 'tap' : 'click'} on its button (left joystick); the pointers go away.`)
-        : (F ? `${nom(g.id)} (manette gauche, bouton du bas) : un ${tactile ? 'toucher' : 'clic'} l’active et le garde (orange, pointeurs à l’écran).` : `${nom(g.id)} (left joystick, bottom button): one ${tactile ? 'tap' : 'click'} turns it on and keeps it on (orange, pointers on the screen).`), cle };
+      // Tram Enable (console.js) : au doigt, actif seulement pendant l'appui ; à la souris, un clic le verrouille 🔒 et
+      // un second le relâche ; au clavier, 5 tenue, ou un appui bref qui le verrouille.
+      if (g.id === 'tram-enable') {
+        if (tactile) return { html: g.on === false ? (F ? `Relâcher ${nom(g.id)} : lever le doigt de son bouton ; les pointeurs disparaissent.` : `Release ${nom(g.id)}: lift your finger off its button; the pointers go away.`)
+          : (F ? `${nom(g.id)} (manette gauche, bouton du bas) : le <b>tenir d’un doigt pendant tout le déplacement</b> (orange, pointeurs à l’écran) ; il se relâche dès qu’on lève le doigt.` : `${nom(g.id)} (left joystick, bottom button): <b>hold it with one finger for the whole move</b> (orange, pointers on the screen); it releases as soon as you lift your finger.`), cle };
+        return { html: g.on === false ? (F ? `Relâcher ${nom(g.id)} : un second clic sur son bouton (manette gauche ; 🔒 disparaît) ou relâcher la touche 5 ; les pointeurs disparaissent.` : `Release ${nom(g.id)}: a second click on its button (left joystick; 🔒 goes away) or let go of key 5; the pointers go away.`)
+          : (F ? `${nom(g.id)} (manette gauche, bouton du bas) : un clic le verrouille enfoncé 🔒 (orange, pointeurs à l’écran) ; un second clic le relâche. Clavier : 5 tenue, ou un appui bref pour le verrouiller.` : `${nom(g.id)} (left joystick, bottom button): one click locks it down 🔒 (orange, pointers on the screen); a second click releases it. Keyboard: hold 5, or tap it to lock.`), cle };
+      }
       if (g.couche) return { html: F ? `Couche ${nom(g.id)} : ${L(clic)} son bouton sur la manette gauche (ou son nom dans la liste de l’écran).` : `${nom(g.id)} layer: ${L(clic)} its button on the left joystick (or its name in the screen list).`, cle };
       const etat = g.on === true ? (F ? ' : il passe à l’orange' : ': it turns orange') : g.on === false ? (F ? ' pour le désactiver (l’orange s’éteint)' : ' to turn it off (the orange goes out)') : '';
       return { html: F ? `${L(clic).replace(/^./, (x) => x.toUpperCase())} ${nom(g.id)} sur la manette ${L(cote(g.side))} (ou dans la liste de l’écran)${etat}.` : `${L(clic).replace(/^./, (x) => x.toUpperCase())} ${nom(g.id)} on the ${L(cote(g.side))} joystick (or in the screen list)${etat}.`, cle };
@@ -348,11 +372,13 @@ function texte(g, tactile) {
       const noms = g.ids.map(nom).join(' + ');
       const course = g.lent ? (F ? ', à peine (près du centre, mouvement lent)' : ', only slightly (near the centre, slow motion)') : '';
       const bref = g.bref ? (F ? ', par petits coups brefs' : ', in short taps') : '';
-      const jq = g.jusqua ? ` — ${esc(L(g.jusqua))}` : '';
-      const ou = tactile ? (F ? 'Poser le doigt sur le point orange et le garder.' : 'Put your finger on the orange dot and keep it there.')
+      const jq = g.jusqua ? `, ${esc(L(g.jusqua))}` : '';
+      const mach = g.machine ? ` (${esc(L(g.machine))})` : '';
+      const ou = tactile ? (g.tram ? (F ? 'Garder un doigt sur Tram Enable et poser l’autre sur le point orange.' : 'Keep one finger on Tram Enable and put the other on the orange dot.')
+        : (F ? 'Poser le doigt sur le point orange et le garder.' : 'Put your finger on the orange dot and keep it there.'))
         : (F ? 'Appuyer sur le point orange et tenir le bouton de la souris.' : 'Press on the orange dot and hold the mouse button.');
-      return { html: F ? `Manette ${L(cote(g.side))} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}. ${ou}`
-        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}. ${ou}`, cle: touchesManette(g.side, g.x, g.y) };
+      return { html: F ? `Manette ${L(cote(g.side))}${mach} ${L(sens(g.x, g.y))}${course} : ${noms}${bref}${jq}. ${ou}`
+        : `${L(cote(g.side)).replace(/^./, (x) => x.toUpperCase())} joystick${mach} ${L(sens(g.x, g.y))}${course}: ${noms}${bref}${jq}. ${ou}`, cle: touchesManette(g.side, g.x, g.y) };
     }
     case 'tp':
       return { html: F ? `Tenir la manette droite ${L(sens(g.x, g.y))} pour ${g.ids.map(nom).join(' + ')} et, pendant ce temps, appuyer sur ${nom(g.id)}. ${tactile ? 'Un doigt sur la manette, un autre sur le bouton.' : 'À la souris : tenir les flèches du clavier et cliquer le bouton.'} Puis relâcher la manette : l’avance devient automatique.`
@@ -488,7 +514,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {} }) {
       case 'mode': out.els = g.tenue ? [pad('L'), bouton('L', 'C')] : [bouton('L', 'C'), pad('L')]; if (g.tenue) out.pad = { side: 'L', x: g.dir, y: 0 }; break;
       case 'modeOff': out.els = [bouton('L', 'C')]; break;
       case 'btn': out.els = [bouton(g.side, g.pos), liste(g.side, g.id)]; break;
-      case 'axe': out.els = [pad(g.side)]; out.pad = { side: g.side, x: g.x, y: g.y, lent: g.lent }; break;
+      case 'axe': out.els = [pad(g.side), g.tram && tactile ? bouton('L', g.tramPos) : null]; out.pad = { side: g.side, x: g.x, y: g.y, lent: g.lent }; break;
       case 'tp': out.els = [bouton('R', g.pos), pad('R'), liste('R', g.id)]; out.pad = { side: 'R', x: g.x, y: g.y }; break;
       case 'relacher': out.els = [pad(g.side)]; break;
       case 'insp': {
@@ -652,7 +678,12 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {} }) {
     const sch = bulle.querySelector('.gd-schema');
     if (sch) sch.innerHTML = sch.innerHTML; // le schéma rejoue son animation
     switch (g.k) {
-      case 'axe': pousse(doigts[0], g.side, g.x, g.y, g.lent, !g.bref); break;
+      case 'axe': {
+        const te = g.tram && tactile ? bouton('L', g.tramPos) : null;
+        if (te && visible(te)) jouer(doigts[1], [{ ...tr(ctr(te), 0.8), opacity: 0 }, { ...tr(ctr(te), 0.7), opacity: 1, offset: 0.1 }, { ...tr(ctr(te), 0.7), opacity: 1, offset: 0.9 }, { ...tr(ctr(te)), opacity: 0 }], 2600);
+        pousse(doigts[0], g.side, g.x, g.y, g.lent, !g.bref, te ? 300 : 0);
+        break;
+      }
       case 'tp': {
         const { px, py } = centrePad('R', g.x, g.y);
         jouer(doigts[1], [{ ...tr([px, py], 0.8), opacity: 0 }, { ...tr([px, py], 0.8), opacity: 1, offset: 0.1 }, { ...tr([px, py], 0.8), opacity: 1, offset: 0.9 }, { ...tr([px, py]), opacity: 0 }], 2600);
