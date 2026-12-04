@@ -120,7 +120,9 @@ async function demarrer() {
   etapeChargement(0.25);
   // Les DU de Machines Roger sont repeintes au rouge MRI (décision de François, 2026-12-04) : la peinture de
   // structure (gris clair Sandvik) devient le rouge des modèles MRI ; composants, acier et boyaux gardent la leur.
-  repeindre(model.root, { lightGrey: 'red' });
+  // toute la peinture de la machine au rouge orangé de Machines Roger, comme sur la photo de François (2026-12-04) :
+  // châssis, articulation, supports, avance, carrousel, jantes ; les accents rouges, autocollants et boyaux restent
+  repeindre(model.root, { lightGrey: 'rougeMRI', grey: 'rougeMRI' });
   // usure normale d'une foreuse en service sous terre (peinture, graisse, boue), éclairage de mine ; avance à
   // carrousel, tête de rotation et glissière bien graissées (graissage de l'avance et de la tête du manuel)
   // machine neuve et un peu sale (François, 2026-12-04) : ni peinture usée, ni éclats, ni rouille
@@ -992,12 +994,13 @@ async function demarrer() {
     ctx.e = train.etat();
     surveillerScenario(dt);
     if (partie && !partie.fini) partie.pas(dt);
-    // la caméra suit la machine quand elle se déplace (vue opérateur : il reste à la télécommande et tourne seulement
-    // la tête)
+    // la caméra suit la machine quand elle se déplace (vue opérateur : il reste à la télécommande)
     const d = model.root.position.clone().sub(p0);
-    // (vue opérateur : il reste à la télécommande et tourne seulement la tête)
-    if (d.lengthSq() > 0) {
-      if (vueCourante !== 'operateur' && !marcheur.actif()) camera.position.add(d);
+    // (vue opérateur, marche, retour à pied : l'œil reste où il est ; en régime « tête », la cible est à 2 cm devant
+    // l'œil et OrbitControls replacerait la caméra derrière elle : déplacer la cible entraînerait l'opérateur avec la
+    // machine)
+    if (d.lengthSq() > 0 && vueCourante !== 'operateur' && !marcheur.actif() && !t1SuitCamera) {
+      camera.position.add(d);
       controls.target.add(d);
       if (anim) { anim.p1.add(d); anim.c1.add(d); }
     }

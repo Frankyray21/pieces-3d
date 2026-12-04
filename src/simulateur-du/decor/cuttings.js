@@ -6,8 +6,9 @@
 // galerie : la chargeuse-navette a enlevé le gros après le sautage, le peu qui reste est poussé au fond ou sur les
 // côtés.
 //
-// - couronne_cuttings_ith.glb : couronne mince de gravier fin autour d'un trou de 10 po (crête de 2 à 4 cm, étalée sur
-//   1,0 × 0,8 m), posée sur chaque trou déjà foré, sous le cône posé à l'envers. Les foreurs arrosent entre chaque
+// - couronne_cuttings_ith.glb (v8) : couronne mince de gravier fin autour d'un trou de 10 po (crête de 2 à 4 cm, étalée
+//   sur 1,0 × 0,8 m), posée sur chaque trou déjà foré, sous le cône posé à l'envers. Un matériau à atlas propre (UV dans
+//   0 à 1, WebP), alphaMode MASK : le bord s'égrène en grains sur le sol ; son matériau est gardé tel quel. Les foreurs arrosent entre chaque
 //   tige : les cuttings restent en couche mince (trous de 20 à 40 m, 6 à 10 po, d'après François). Objet séparé à
 //   pivot au sol : l'arrosage pourra l'aplatir (échelle en y).
 // - roches_ith.glb : 9 éclats de 17 à 30 cm (eclat_01 à 09) et 5 cailloux de 3 à 7 cm (gravier_01 à 05). Peu
@@ -38,19 +39,26 @@ export async function poserCuttings({ scene, url, collets = [], eviter = [], hau
   }
   const groupe = new THREE.Group(); groupe.name = 'Cuttings_ITH';
   let alea = 31; const rnd = () => (alea = (alea * 16807) % 2147483647) / 2147483647;
-  const mats = new Set();
-  const regler = (o) => {
+  const mats = new Set(), matsCouronne = new Set();
+  const regler = (ens) => (o) => {
     if (!o.isMesh) return;
     o.receiveShadow = true;
-    for (const m of [].concat(o.material)) mats.add(m);
+    for (const m of [].concat(o.material)) ens.add(m);
   };
-  couronne.scene.traverse(regler);
-  roches.scene.traverse(regler);
-  // matériaux cuits de Blender : pas de métal, couleur en sRGB (GLTFLoader), textures répétées (UV hors de 0 à 1)
-  for (const m of mats) {
+  couronne.scene.traverse(regler(matsCouronne));
+  roches.scene.traverse(regler(mats));
+  // matériaux cuits de Blender : pas de métal, couleur en sRGB (GLTFLoader) ; roches : textures répétées (UV hors de
+  // 0 à 1) ; couronne : atlas gardé tel quel (bords non répétés), découpe alpha du GLB (MASK), couleur à 0,92 pour ne pas paraître plus claire que le sol sous
+  // les projecteurs pour suivre le sol
+  for (const m of [...mats, ...matsCouronne]) {
     m.metalness = 0;
-    for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) if (t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = mobile ? 2 : 8; }
+    for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) if (t) {
+      if (mats.has(m)) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      else t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = mobile ? 2 : 8; t.needsUpdate = true;
+    }
   }
+  for (const m of matsCouronne) m.color.multiplyScalar(0.92);
 
   // ---- couronnes : une par trou déjà foré, centrée sur le trou, enfoncée de 1 cm ----
   const proto = [];
