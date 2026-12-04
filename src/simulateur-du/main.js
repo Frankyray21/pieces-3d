@@ -19,7 +19,9 @@ import { createDrilling } from '../sim/drilling.js';
 import { createPlant } from '../sim/plant.js';
 import { BODIES, RULES, groundClearance } from '../sim/du311-std.js';
 import { createSim, T } from '../ui/features/prise-en-main/eris.js';
-import { creerScene, creerMarque, GALERIE } from './scene.js';
+import { creerScene, creerMarque, GALERIE, MOBILE } from './scene.js';
+import { fusionnerMachine } from './fusion.js';
+import { creerAtelier, posture, marche } from './decor/travailleurs.js';
 import { creerPilote } from './pilote.js';
 import { creerConsole } from './console.js';
 import { creerSons } from './sons.js';
@@ -42,24 +44,32 @@ const prog = $('#ch-prog');
 const etapeChargement = (k) => { if (prog) prog.value = k; };
 
 async function demarrer() {
+  // ---------------------------------------------------------------- travailleurs (téléchargement en parallèle)
+  // Les mêmes travailleurs que la visite du plancher DD et le jeu du chantier Cubex : T1, le foreur, à la télécommande ;
+  // T2, l'aide. Le fichier (6 Mo) se télécharge pendant que la foreuse se construit.
+  let chargeT = 0;
+  const atelier = creerAtelier('modeles/T1_Travailleur.glb', { onProgres: (k) => { chargeT = k; } });
+  const pT1 = atelier.travailleur('Foreur', { mobile: MOBILE }).catch((e) => { console.warn('travailleur T1', e); return null; });
+  const pT2 = pT1.then(() => atelier.travailleur('Aide', { t2: true, mobile: MOBILE })).catch((e) => { console.warn('travailleur T2', e); return null; });
+
   // ---------------------------------------------------------------- données de la console (alarmes)
   let alarmes = new Map();
   try {
     const d = await (await fetch(`${BASE}equipment/du311-std/prise-en-main.json`)).json();
     alarmes = new Map(d.alarmes.map((a) => [a.n, a]));
   } catch (e) { /* écran sans noms d'alarmes */ }
-  etapeChargement(0.2);
+  etapeChargement(0.05);
   await new Promise((r) => setTimeout(r, 30));
 
   // ---------------------------------------------------------------- scène et machine
   const sc = creerScene($('#c3d'));
   const { scene, camera, controls, renderer } = sc;
   const model = buildProcedural(builders, 'P010');
-  etapeChargement(0.5);
+  etapeChargement(0.25);
   await new Promise((r) => setTimeout(r, 30));
   // usure normale d'une foreuse en service sous terre (peinture, graisse, boue), éclairage de mine
   try { usureCubex(model.root, { ton: 0.6, solY: 0 }); } catch (e) { console.warn('usure', e); }
-  etapeChargement(0.7);
+  etapeChargement(0.35);
   await new Promise((r) => setTimeout(r, 30));
   const rig = new Rig(model.root, { bodies: BODIES, rules: RULES }, shapes);
   rig.sweepRams();
@@ -68,26 +78,23 @@ async function demarrer() {
   const plant = createPlant(rig);
   scene.add(model.root);
   // roue de rechange (repère 3) : rangée au fond de la galerie, elle ne suit pas la machine
-  for (const p of [...model.root.userData.parts]) if (p.userData.partRef === '3') { scene.attach(p); p.position.set(GALERIE.x0 + 1.6, p.position.y, -1.9); }
+  const rechange = [...model.root.userData.parts].filter((p) => p.userData.partRef === '3');
+  for (const p of rechange) { scene.attach(p); p.position.set(GALERIE.x0 + 1.6, p.position.y, -1.6); }
   // télécommande ERIS sur trépied (repère 5) et câble CAN de 50 pi enroulé (repère 4) : posés au sol devant le
   // trou, hors de la zone de danger ; l'opérateur commande de là, ils ne suivent pas la machine.
   const accessoires = model.root.userData.parts.filter((p) => p.userData.partRef === '5' || p.userData.partRef === '4');
   accessoires.forEach((p) => scene.attach(p));
-  function poserAccessoires() {
-    const bb = new THREE.Box3();
-    for (const p of accessoires) {
-      const ou = p.userData.partRef === '5' ? [CIBLE.x + 4.0, 1.7] : [CIBLE.x + 4.6, 2.2];
-      p.updateMatrixWorld(true);
-      const c = bb.setFromObject(p).getCenter(new THREE.Vector3());
-      p.position.x += ou[0] - c.x; p.position.z += ou[1] - c.z; p.position.y -= bb.min.y;
-    }
-  }
+  // pièces de la machine regroupées par corps et matériau (environ 700 appels de dessin au lieu de 11 500)
+  const fus = fusionnerMachine(model.root, rig);
+  rig.apply();
+  console.info(`Foreuse : ${fus.avant} maillages dessinés → ${fus.apres}`);
+  etapeChargement(0.45);
+  await new Promise((r) => setTimeout(r, 30));
   const eris = createSim();
   let drill = null;
   drill = createDrilling({ rig, root: model.root, scene, S: shapes, setAir: () => {}, plant });
   const pilote = creerPilote({ rig, plant, drill, eris, model, scene });
   pilote.setLangue(en);
-  etapeChargement(0.85);
 
   // Repère de l'axe de forage dans le repère de la machine (mât dressé, pied au sol).
   const memo = Object.fromEntries([...rig.bodies.keys()].map((k) => [k, rig.get(k)]));
@@ -97,11 +104,33 @@ async function demarrer() {
   for (const [k, x] of Object.entries(memo)) rig.set(k, x);
   rig.apply();
 
-  // Marquage du trou à forer (l'arpenteur l'a peint au sol).
+  // Marquage du trou à forer (l'arpenteur l'a peint au sol) et trous déjà forés de la rangée, devant le mât :
+  // deux lignes de trous, chacun bouché par un cône posé à l'envers.
   const CIBLE = new THREE.Vector3(9, 0, AXE0.z + 0.15);
+  const COLLETS = [[1.8, 0], [1.8, -1.9], [3.6, 0], [3.6, -1.9], [5.4, 0], [5.4, -1.9], [7.2, 0], [7.2, -1.9]]
+    .map(([dx, dz]) => ({ x: CIBLE.x + dx, z: CIBLE.z + dz }));
+  // poste de l'opérateur : derrière la télécommande, hors de la zone de danger
+  const POSTE = { x: CIBLE.x + 4.45, z: 1.85 };
+  const decor = await sc.construireDecor({
+    cible: CIBLE, collets: COLLETS, postes: [[CIBLE.x, CIBLE.z], [POSTE.x, POSTE.z]], urlModeles: 'modeles/',
+    progres: (k) => etapeChargement(0.45 + 0.25 * k),
+  });
+  const hSol = decor.hauteurSol;
   const marque = creerMarque();
-  marque.position.copy(CIBLE);
+  marque.position.set(CIBLE.x, hSol(CIBLE.x, CIBLE.z), CIBLE.z);
   scene.add(marque);
+  for (const p of rechange) { p.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(p); p.position.y += hSol(p.position.x, p.position.z) - b.min.y; }
+  // télécommande et câble posés au sol devant le trou, hors de la zone de danger
+  function poserAccessoires() {
+    const bb = new THREE.Box3();
+    for (const p of accessoires) {
+      const ou = p.userData.partRef === '5' ? [CIBLE.x + 4.0, 1.7] : [CIBLE.x + 4.6, 2.2];
+      p.updateMatrixWorld(true);
+      const c = bb.setFromObject(p).getCenter(new THREE.Vector3());
+      p.position.x += ou[0] - c.x; p.position.z += ou[1] - c.z; p.position.y += hSol(ou[0], ou[1]) - bb.min.y;
+      p.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    }
+  }
   /** Axe de forage (mât dressé) au-dessus du marquage, à tol près ? */
   function axeMonde() {
     const p = pilote.etat.pose, g = rig.get('front');
@@ -130,15 +159,72 @@ async function demarrer() {
   frontale.target.position.set(0, -0.1, -2);
   scene.add(camera);
 
-  // Zone de danger (scénario d'arrêt d'urgence) et lampe frontale d'un travailleur qui s'approche.
-  const zone = new THREE.Mesh(new THREE.RingGeometry(2.3, 2.6, 64), new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0.0, depthWrite: false }));
-  zone.rotation.x = -Math.PI / 2; zone.position.y = 0.02;
-  scene.add(zone);
-  const lampeIntrus = new THREE.PointLight(0xfff2cc, 0, 6, 1.6);
-  const globeIntrus = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshBasicMaterial({ color: 0xfff6dd }));
-  lampeIntrus.add(globeIntrus);
-  globeIntrus.visible = false;
-  scene.add(lampeIntrus);
+  // ---------------------------------------------------------------- travailleurs
+  // T1 se tient derrière la télécommande, mains aux manettes ; en vue de l'opérateur, la caméra est à ses yeux (il
+  // n'est alors pas dessiné). T2, l'aide, vérifie un trou foré, accroupi ; au scénario d'arrêt d'urgence, il arrive
+  // de l'arrière de la foreuse et marche vers le mât.
+  const totalCharge = () => { if (chargeT < 1) etapeChargement(0.7 + 0.25 * chargeT); };
+  const attente = setInterval(totalCharge, 150);
+  const [T1, T2] = await Promise.all([pT1, pT2]);
+  clearInterval(attente);
+  etapeChargement(0.95);
+  /** Enchaînement de gestes d'un travailleur : postures fondues, marches, attentes ; rien ne saute. */
+  function gestes(o) {
+    let file = [], cour = null, t = 0;
+    return {
+      faire(etapes) { file = etapes.slice(); cour = null; },
+      arreter() { file = []; cour = null; if (o) posture(o, 'debout'); },
+      occupe: () => !!cour || file.length > 0,
+      pas(dt) {
+        if (!o) return false;
+        if (!cour) {
+          cour = file.shift() || null; t = 0;
+          if (cour?.marche) cour.m = marche(o, cour.marche, { v: cour.v ?? 1.1, posFin: cour.fin || 'debout', hauteur: hSol, regardFin: cour.regard || null });
+        }
+        if (!cour) return false;
+        t += dt;
+        if (cour.de) { const w = Math.min(1, t / (cour.duree || 0.8)); posture(o, cour.de, null, cour.vers, w); if (w >= 1) cour = null; }
+        else if (cour.regarde) {
+          // demi-tour sur place, sans saut
+          if (cour.a0 === undefined) { cour.a0 = o.rotation.y; let d = Math.atan2(cour.regarde[0] - o.position.x, cour.regarde[1] - o.position.z) - cour.a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; cour.da = d; }
+          const w = Math.min(1, t / (cour.duree || 0.6)), k = w * w * (3 - 2 * w);
+          o.rotation.y = cour.a0 + cour.da * k; posture(o, o.userData.posture || 'debout');
+          if (w >= 1) cour = null;
+        }
+        else if (cour.m) { if (cour.m.pas(dt)) cour = null; }
+        else if (t >= (cour.attente || 0)) cour = null;
+        return true;
+      },
+    };
+  }
+  const gT1 = gestes(T1), gT2 = gestes(T2);
+  const AIDE_REPOS = { x: CIBLE.x + 5.75, z: CIBLE.z - 2.35, vers: [CIBLE.x + 5.4, CIBLE.z - 1.9] };     // accroupi près d'un trou foré
+  const AIDE_ARRIERE = { x: CIBLE.x - 9.5, z: CIBLE.z - 2.4, vers: [CIBLE.x, CIBLE.z - 2.4] };            // au fond, côté gauche
+  const CHEMIN_INTRUS = [[CIBLE.x - 2.8, CIBLE.z - 2.45], [CIBLE.x - 0.6, CIBLE.z - 2.0], [CIBLE.x + 0.6, CIBLE.z - 1.75]];
+  const placer = (o, p, nom) => {
+    if (!o) return;
+    o.position.set(p.x, hSol(p.x, p.z), p.z);
+    o.rotation.set(0, Math.atan2(p.vers[0] - p.x, p.vers[1] - p.z), 0);
+    posture(o, nom);
+  };
+  function placerTravailleurs(urgence) {
+    gT1.arreter(); gT2.arreter();
+    // T1 derrière la télécommande, face à la foreuse
+    const r = console3D();
+    const u = new THREE.Vector2(r.x - CIBLE.x, r.z - CIBLE.z).normalize();
+    POSTE.x = r.x + u.x * 0.5; POSTE.z = r.z + u.y * 0.5;
+    placer(T1, { x: POSTE.x, z: POSTE.z, vers: [CIBLE.x, CIBLE.z] }, 'commande');
+    if (urgence) placer(T2, AIDE_ARRIERE, 'debout'); else placer(T2, AIDE_REPOS, 'accroupi');
+    sc.ombres.demander();
+  }
+  for (const o of [T1, T2]) if (o) scene.add(o);
+  const teteT1 = new THREE.Vector3();
+  /** Œil de l'opérateur (T1) : la vue de l'opérateur s'y place. */
+  function oeilOperateur() {
+    if (!T1) { const c = console3D(); return new THREE.Vector3(c.x + 0.9, 1.68, Math.min(GALERIE.demiLargeur - 0.45, c.z + 0.45)); }
+    const av = new THREE.Vector3(Math.sin(T1.rotation.y), 0, Math.cos(T1.rotation.y));
+    return T1.position.clone().add(new THREE.Vector3(0, 1.62, 0)).addScaledVector(av, 0.1);
+  }
 
   // ---------------------------------------------------------------- poses de départ
   function remettre() {
@@ -193,7 +279,7 @@ async function demarrer() {
     klaxon: false,
     insp: { faits: 0, rendu: false, decisions: {}, defauts: new Set() },
     panne: { declenchee: false, corrigee: false, def: null, t: 0 },
-    intrusion: { declenchee: false, presente: false, arret: false, t0: 0, t: 0 },
+    intrusion: { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 0 },
     surEtape: () => { sons.evt('reussi'); majMission(true); },
     surFaute: (f) => { sons.evt('faute'); toast(`⚠ ${t(f.t)}`, 'danger'); majMission(true); },
     surFin: (p) => finPartie(p),
@@ -213,7 +299,7 @@ async function demarrer() {
     ctx.klaxon = false;
     ctx.insp = { faits: 0, rendu: false, decisions: {}, defauts: new Set() };
     ctx.panne = { declenchee: false, corrigee: false, def: null, t: 6 + Math.random() * 8 };
-    ctx.intrusion = { declenchee: false, presente: false, arret: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
+    ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
     pilote.etat.profondeurPreset = def?.preset ?? 24;
     eris.s.preset = pilote.etat.profondeurPreset;
     const depart = def?.depart || 'transport';
@@ -231,6 +317,10 @@ async function demarrer() {
     }
     eris.s.message = null;
     poserAccessoires();
+    placerTravailleurs(!!def?.intrusion);
+    // eau et déblais du trou en cours : repartent de zéro avec un nouveau trou
+    decor.uniforms.uEauActif.value = 0; decor.uniforms.uDeblaisActif.value = 0;
+    majSolActif();
     partie = def ? creerPartie(def, ctx) : null;
     majMission(true);
     vue(def?.inspection ? 'ensemble' : 'operateur', true);
@@ -266,23 +356,40 @@ async function demarrer() {
       }
     }
     if (def.intrusion) {
+      // T2 arrive de l'arrière de la foreuse et marche vers le mât. Il est dans la zone de danger à moins de 2,6 m
+      // de l'axe de forage. À l'arrêt d'urgence, il s'arrête, attend le signe de l'opérateur, puis repart d'où il
+      // venait ; la zone est dégagée quand il en est sorti.
       const I = ctx.intrusion;
+      const dAxe = () => (T2 ? Math.hypot(T2.position.x - axeMonde().x, T2.position.z - axeMonde().z) : 9);
       if (!I.declenchee && ds.started && ds.depth > 1.0) {
         I.t -= dt;
-        if (I.t <= 0) { I.declenchee = true; I.presente = true; I.t0 = partie.temps; majMission(true); }
+        if (I.t <= 0) {
+          I.declenchee = true;
+          gT2.faire([{ marche: CHEMIN_INTRUS, v: 1.15, fin: 'debout', regard: axeMonde() }]);
+          majMission(true);
+          if (!T2) { I.presente = true; I.t0 = partie.temps; }
+        }
       }
-      if (I.presente) {
-        const k = Math.min(1, (partie.temps - I.t0) / 3);
-        const a = axeMonde();
-        lampeIntrus.position.set(a.x + 3.6 - k * 2.4, 1.62 + Math.sin(partie.temps * 6) * 0.02, a.z + 1.9 - k * 1.0);
-        lampeIntrus.intensity = 3; globeIntrus.visible = true;
-        zone.position.set(a.x, 0.02, a.z);
-        zone.material.opacity = 0.35 + 0.25 * Math.sin(partie.temps * 8);
-        if (eris.s.estop && !I.arret) { I.arret = true; I.fin = partie.temps + 4; }
-        if (!I.arret && partie.temps - I.t0 > 4 && !I.lent) { I.lent = true; partie.evenement({ type: 'intrusion-lente' }); }
-        if (I.arret && !eris.s.estop && partie.temps < I.fin) partie.evenement({ type: 'relache-tot' });
-        if (I.arret && partie.temps >= I.fin) { I.presente = false; toast(t({ fr: 'Zone de danger dégagée.', en: 'Danger zone clear.' }), 'ok'); }
-      } else { lampeIntrus.intensity = 0; globeIntrus.visible = false; zone.material.opacity = 0; }
+      if (I.declenchee && !I.presente && !I.arret && dAxe() < 2.6) { I.presente = true; I.t0 = partie.temps; majMission(true); }
+      if (I.declenchee && eris.s.estop && !I.arret) {
+        I.arret = true; I.fin = partie.temps + 4;
+        gT2.arreter();
+        gT2.faire([{ regarde: [POSTE.x, POSTE.z], duree: 0.6 }]);
+        gT1.faire([{ de: 'commande', vers: 'signal', duree: 0.4 }, { attente: 2.2 }, { de: 'signal', vers: 'commande', duree: 0.5 }]);
+      }
+      if (I.presente && !I.arret && partie.temps - I.t0 > 4 && !I.lent) { I.lent = true; partie.evenement({ type: 'intrusion-lente' }); }
+      if (I.arret && !I.degagee) {
+        if (!eris.s.estop && !I.relache) { I.relache = true; partie.evenement({ type: 'relache-tot' }); }
+        if (partie.temps >= I.fin && !I.repart) {
+          I.repart = true;
+          gT2.faire([{ marche: [...CHEMIN_INTRUS].reverse().slice(1).concat([[AIDE_ARRIERE.x, AIDE_ARRIERE.z]]), v: 1.1, fin: 'debout', regard: new THREE.Vector3(CIBLE.x, 0, CIBLE.z) }]);
+        }
+        if (I.repart && (dAxe() > 3.0 || !T2)) {
+          I.degagee = true; I.presente = false;
+          toast(t({ fr: 'Zone de danger dégagée.', en: 'Danger zone clear.' }), 'ok');
+          majMission(true);
+        }
+      }
     }
   }
 
@@ -366,9 +473,9 @@ async function demarrer() {
     const m = model.root.localToWorld(new THREE.Vector3(0, 1.4, 0));
     let pos, cible;
     if (nom === 'operateur') {
-      // debout derrière la télécommande ERIS sur trépied, hors de la zone de danger, le regard sur le pied du mât
-      const c = console3D();
-      pos = new THREE.Vector3(c.x + 0.9, 1.68, Math.min(GALERIE.demiLargeur - 0.4, c.z + 0.45));
+      // aux yeux du foreur (T1), debout derrière la télécommande ERIS sur trépied, hors de la zone de danger, le
+      // regard sur le pied du mât
+      pos = oeilOperateur();
       cible = new THREE.Vector3(a.x - 1.6, 1.1, a.z - 0.3);
     } else if (nom === 'ensemble') {
       // de biais, en avant de la machine, côté opposé à la console
@@ -555,8 +662,17 @@ async function demarrer() {
       controls.target.add(d);
       if (anim) { if (vueCourante !== 'operateur') anim.p1.add(d); anim.c1.add(d); }
     }
-    if (bouge || rig.dirty) { rig.apply(); drill.place(); }
+    if (bouge || rig.dirty) { rig.apply(); drill.place(); sc.ombres.demander(); }
+    // gestes des travailleurs (marche, postures)
+    if (gT1.pas(dt) | gT2.pas(dt)) sc.ombres.demander();
+    majSolActif();
     return bouge;
+  }
+  /** Eau et déblais autour du trou en cours : s'étendent avec la profondeur forée, jamais en arrière. */
+  function majSolActif() {
+    const U = decor.uniforms, d = drill.state.depth;
+    U.uDeblaisActif.value = Math.max(U.uDeblaisActif.value, Math.min(1, d / 2.5));
+    U.uEauActif.value = Math.max(U.uEauActif.value, Math.min(1, d / 7));
   }
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -572,6 +688,8 @@ async function demarrer() {
     }
     controls.update();
     sc.garder();
+    // vue de l'opérateur : la caméra est aux yeux de T1, qui n'est alors pas dessiné
+    if (T1) { teteT1.copy(T1.position).y += 1.55; T1.visible = Math.hypot(camera.position.x - teteT1.x, camera.position.z - teteT1.z) > 0.45 || Math.abs(camera.position.y - teteT1.y) > 0.6; }
     // lumières de la machine : Drill Light
     const on = eris.s.power && eris.s.eclairage && !eris.s.estop;
     for (const { l, int } of projecteurs) l.intensity += ((on ? int : 0) - l.intensity) * Math.min(1, dt * 8);
@@ -583,6 +701,7 @@ async function demarrer() {
       frappe: eris.s.air && ds.running && !ds.paused && /^Forage/.test(ds.steps[0]?.label || ''),
       klaxon: eris.s.klaxon > 0, alarme: eris.s.alarmes.length > 0 && !eris.s.silence,
     }, dt);
+    sc.ombres.avant(now);
     renderer.render(scene, camera);
     majMarques();
     // interface (10 fois par seconde)
@@ -616,6 +735,12 @@ async function demarrer() {
   majTextes();
   remplirMenu();
   lancer(null);
+  // shaders compilés et première carte d'ombre faite derrière l'écran de chargement : la scène est fluide dès
+  // qu'elle paraît
+  controls.update(); sc.garder();
+  try { await renderer.compileAsync(scene, camera); } catch (e) { console.warn('compileAsync', e); }
+  renderer.shadowMap.needsUpdate = true;
+  renderer.render(scene, camera);
   $('#menu').hidden = false;
   etapeChargement(1);
   $('#chargement').hidden = true;
@@ -627,6 +752,7 @@ async function demarrer() {
     pause: (on) => { pause = on; },
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,
+    THREE, sc, decor, T1, T2, gT1, gT2, collets: COLLETS, fusion: fus,
   };
 }
 

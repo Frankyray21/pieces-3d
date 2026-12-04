@@ -1,0 +1,196 @@
+// Travailleurs réalistes : les mêmes que la visite du plancher DD (Visite-Plancher-MRI, t1_web) et le jeu du chantier
+// Cubex (Chantier-Cubex-ITH, js/scene.js v42) : visage MetaHuman exporté d'Unreal, couvre-tout haute visibilité, casque
+// à lampe, lunettes, gants, bottes, ceinture et batterie. Jamais de silhouettes simplifiées.
+// T1 = foreur ; T2 = variante du projet DD (barbe, cheveux et sourcils, peau, casque orange, carrure), l'aide.
+// Postures par les os (debout, mains, porte, accroupi, pousse), marche (jambes et bras qui balancent), semelles au sol.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+const TAILLE_T1 = 0.966;   // 1,72 m, comme dans la visite DD
+const PIEDS = ['foot_l', 'foot_r', 'ball_l', 'ball_r'];
+// postures : [os, axe du travailleur (X latéral, Z avant), angle]. Les bras sont d'abord ramenés le long du corps
+// (le personnage est exporté bras écartés).
+const BRAS_LE_LONG = [['upperarm_l', 'Z', -0.62], ['upperarm_r', 'Z', 0.62], ['lowerarm_l', 'X', -0.14], ['lowerarm_r', 'X', -0.14]];
+const deuxP = (n, x, a) => [[n + '_l', x, a], [n + '_r', x, a]];
+export const POSTURES = {
+  debout: [...BRAS_LE_LONG],
+  mains: [...BRAS_LE_LONG, ['spine_01', 'X', 0.22], ['spine_03', 'X', 0.2], ['neck_01', 'X', -0.15],
+    ...deuxP('thigh', 'X', -0.25), ...deuxP('calf', 'X', 0.42), ...deuxP('foot', 'X', -0.17), ...deuxP('upperarm', 'X', -1.05), ...deuxP('lowerarm', 'X', -0.25)],
+  porte: [...BRAS_LE_LONG, ['spine_01', 'X', 0.08], ...deuxP('upperarm', 'X', -0.25), ...deuxP('lowerarm', 'X', -0.85)],
+  accroupi: [...BRAS_LE_LONG, ...deuxP('thigh', 'X', -1.75), ...deuxP('calf', 'X', 2.2), ...deuxP('foot', 'X', -0.45),
+    ['spine_01', 'X', 0.3], ['spine_03', 'X', 0.2], ['neck_01', 'X', -0.35], ...deuxP('upperarm', 'X', -0.75), ...deuxP('lowerarm', 'X', -0.7)],
+  // télécommande ERIS tenue devant soi, coudes pliés, tête un peu penchée vers les manettes
+  commande: [...BRAS_LE_LONG, ['spine_03', 'X', 0.06], ['neck_01', 'X', 0.12], ...deuxP('upperarm', 'X', -0.32), ...deuxP('lowerarm', 'X', -1.05)],
+  // bras levé, la main vers l'avant : signal d'arrêt à un travailleur qui approche
+  signal: [...BRAS_LE_LONG, ['upperarm_r', 'X', -1.45], ['lowerarm_r', 'X', -0.2], ['upperarm_l', 'X', -0.2]],
+};
+const T2_VARIANTE = { cheveux: [0.030, 0.024, 0.021], sourcils: [0.022, 0.018, 0.016], peau: [0.93, 0.86, 0.80], casque: [1.0, 0.36, 0.20], carrure: 1.04 };
+const ss = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+// forme du visage de T2 (repère du maillage : mètres, x latéral, y haut, z avant) : nez plus large, joues pleines, mâchoire
+function t2Champ(x, y, z, nx, ny, nz, d) {
+  const ax = Math.abs(x);
+  const wn = (1 - ss(0.020, 0.034, ax)) * ss(1.594, 1.602, y) * (1 - ss(1.632, 1.655, y)) * ss(0.095, 0.112, z);
+  const wp = (1 - ss(0.008, 0.020, ax)) * ss(1.598, 1.606, y) * (1 - ss(1.626, 1.640, y)) * ss(0.130, 0.145, z);
+  const wj = ss(0.035, 0.050, ax) * (1 - ss(0.075, 0.088, ax)) * ss(1.565, 1.590, y) * (1 - ss(1.625, 1.645, y)) * ss(0.02, 0.05, z);
+  const wm = ss(1.505, 1.525, y) * (1 - ss(1.555, 1.585, y)) * ss(0.03, 0.06, ax) * ss(-0.03, 0.0, z);
+  return d.set(x * (0.16 * wn + 0.05 * wm) + nx * 0.0025 * wj, -0.0015 * wp + ny * 0.0025 * wj, 0.003 * wp + nz * 0.0025 * wj);
+}
+function t2Deforme(o) {
+  const g = o.geometry = o.geometry.clone(), p = g.attributes.position, n = g.attributes.normal, d = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { t2Champ(p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i), d); p.setXYZ(i, p.getX(i) + d.x, p.getY(i) + d.y, p.getZ(i) + d.z); }
+  p.needsUpdate = true;
+}
+
+const hauteurOs = (o, b) => { o.updateMatrixWorld(true); return o.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y; };
+
+/** Charge le fichier du travailleur une fois ; chaque travailleur en reçoit sa propre analyse (squelette propre). */
+export function creerAtelier(url, { onProgres } = {}) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  let octets = null;
+  const lire = () => {
+    if (!octets) {
+      octets = fetch(url).then(async (r) => {
+        if (!r.ok) throw new Error(`${url} : ${r.status}`);
+        const total = Number(r.headers.get('content-length')) || 0;
+        if (!r.body || !total || !onProgres) return r.arrayBuffer();
+        const lecteur = r.body.getReader(), morceaux = []; let lu = 0;
+        for (;;) { const { done, value } = await lecteur.read(); if (done) break; morceaux.push(value); lu += value.length; onProgres(lu / total); }
+        const b = new Uint8Array(lu); let o = 0; for (const m of morceaux) { b.set(m, o); o += m.length; }
+        return b.buffer;
+      });
+    }
+    return octets;
+  };
+
+  /** Crée un travailleur (Group) posé à l'origine, debout. lampe : faisceau de la lampe de casque. */
+  async function travailleur(nom, { t2 = false, lampe = true, mobile = false } = {}) {
+    const g = await loader.parseAsync(await lire(), '');
+    const o = new THREE.Group(); o.name = nom;
+    const modele = g.scene; o.add(modele);
+    const faits = {}, V = T2_VARIANTE;
+    modele.traverse((m) => {
+      if (!m.isMesh) return;
+      m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
+      const nm = m.material?.name || '';
+      if (/^M_(Cheveux|Sourcils|Barbe)/.test(nm)) m.castShadow = false;
+      if (/^T2_/.test(m.name)) m.visible = t2;                              // barbe : T2 seulement
+      if (/M_Hide|EyeShell|LacrimalFluid/.test(nm)) m.visible = false;     // couches du visage propres au rendu d'Unreal
+      if (mobile && /Teeth/.test(nm)) m.visible = false;
+      if (/Lunettes_Ecran/.test(nm)) Object.assign(m.material, { transparent: true, opacity: 0.1, depthWrite: false, roughness: 0.1 });
+      else if (/Lunettes_/.test(nm)) Object.assign(m.material, { transparent: false, opacity: 1, depthWrite: true });
+      if (/Lampe_Lentille/.test(nm)) { m.material.emissive = new THREE.Color(0xfff0d2); m.material.emissiveIntensity = 1.8; }
+      if (!t2) return;
+      const c = /^M_Cheveux/.test(nm) ? [1, V.cheveux] : /^M_Sourcils/.test(nm) ? [1, V.sourcils] : /Face_Skin/.test(nm) ? [0, V.peau] : /Casque_HDPE/.test(nm) ? [0, V.casque] : null;
+      if (!c) return;
+      if (!faits[m.material.uuid]) { const n = m.material.clone(), k = new THREE.Color(...c[1]); if (c[0]) n.color.copy(k); else n.color.multiply(k); faits[m.material.uuid] = n; }
+      m.material = faits[m.material.uuid];
+      if (/Face_Skin|^M_(Cheveux|Sourcils|Barbe)/.test(nm)) t2Deforme(m);
+    });
+    modele.scale.setScalar(TAILLE_T1);
+    if (t2) modele.scale.set(TAILLE_T1 * V.carrure, TAILLE_T1, TAILLE_T1 * V.carrure);
+    const os = {}; modele.traverse((b) => { if (b.isBone) os[b.name] = b; });
+    if (lampe) lampeCasque(modele, os.head, o);
+    modele.updateMatrixWorld(true);
+    const repos = new Map(); for (const b of Object.values(os)) repos.set(b, b.quaternion.clone());
+    Object.assign(o.userData, { modele, os, repos });
+    posture(o, 'debout');
+    // hauteur des pieds au repos (debout) : garde les semelles au sol dans les autres postures
+    o.userData.pieds = PIEDS.map((n) => hauteurOs(o, os[n]));
+    // semelles exportées 2,5 cm sous l'origine : le corps est remonté pour qu'elles reposent sur le sol
+    let bas = Infinity; o.updateMatrixWorld(true);
+    modele.traverse((m) => { if (m.isSkinnedMesh && /Semelle/.test(m.material?.name || '')) { m.computeBoundingBox(); bas = Math.min(bas, o.worldToLocal(m.boundingBox.min.clone().applyMatrix4(m.matrixWorld)).y); } });
+    o.userData.leve = Number.isFinite(bas) ? -bas : 0;
+    posture(o, 'debout');
+    return o;
+  }
+  return { travailleur };
+}
+
+/** Lampe de casque allumée : faisceau attaché à la tête (il suit le regard). */
+function lampeCasque(modele, tete, o) {
+  let lentille = null; modele.traverse((m) => { if (m.isMesh && /Lampe_Lentille/.test(m.material?.name || '')) lentille = m; });
+  if (!tete || !lentille) return;
+  modele.updateMatrixWorld(true);
+  lentille.geometry.computeBoundingBox();
+  const c = lentille.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(lentille.matrixWorld);
+  const t = tete.getWorldPosition(new THREE.Vector3()), av = new THREE.Vector3(c.x - t.x, 0, c.z - t.z).normalize();
+  const l = new THREE.SpotLight(0xfff0d2, 1.15, 8, 0.5, 0.65, 1.4), vise = new THREE.Object3D();
+  l.position.copy(tete.worldToLocal(c.clone().addScaledVector(av, 0.04)));
+  vise.position.copy(tete.worldToLocal(c.clone().addScaledVector(av, 3).add(new THREE.Vector3(0, -1.1, 0))));
+  tete.add(l, vise); l.target = vise;
+  o.userData.lampe = l;
+}
+
+/**
+ * Posture d'un travailleur (os du squelette, angles autour des axes du travailleur : X latéral, Z vers l'avant).
+ * Chaque posture repart du squelette au repos ; le corps est remonté ou descendu pour que les bottes touchent le sol.
+ * pas (facultatif) : phase de la marche en radians. vers, w : mélange progressif vers une autre posture (0 à 1).
+ */
+export function posture(o, nom, pas = null, vers = null, w = 0) {
+  const { modele, os, repos } = o.userData;
+  o.userData.posture = w >= 1 && vers ? vers : nom;
+  for (const [b, q] of repos) b.quaternion.copy(q);
+  modele.position.set(0, 0, 0);
+  o.updateMatrixWorld(true);
+  const qo = o.getWorldQuaternion(new THREE.Quaternion());
+  const AXES = { X: new THREE.Vector3(1, 0, 0).applyQuaternion(qo), Z: new THREE.Vector3(0, 0, 1).applyQuaternion(qo) };
+  const r = (n, axe, a) => {
+    const b = os[n]; if (!b || !a) return; b.parent.updateWorldMatrix(true, false);
+    const P = b.parent.getWorldQuaternion(new THREE.Quaternion());
+    b.quaternion.premultiply(P.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(AXES[axe], a)).multiply(P)); b.updateMatrixWorld(true);
+  };
+  const A = POSTURES[nom] || [], B = vers ? (POSTURES[vers] || []) : [];
+  const cles = [...new Set([...A, ...B].map(([n, x]) => `${n}|${x}`))];
+  const val = (L, k) => { const e = L.find(([n, x]) => `${n}|${x}` === k); return e ? e[2] : 0; };
+  for (const k of cles) { const [n, x] = k.split('|'), v = val(A, k) * (1 - (vers ? w : 0)) + (vers ? val(B, k) * w : 0); r(n, x, v); }
+  if (pas !== null) {   // marche : la cuisse avance, le genou plie pendant le balancé, le bras opposé balance
+    const sn = Math.sin(pas), bras = (vers ? (nom === 'debout' ? 1 - w : 0) + (vers === 'debout' ? w : 0) : nom === 'debout' ? 1 : 0.25);
+    r('thigh_l', 'X', -0.34 * sn); r('thigh_r', 'X', 0.34 * sn);
+    r('calf_l', 'X', 0.55 * Math.max(0, Math.cos(pas))); r('calf_r', 'X', 0.55 * Math.max(0, -Math.cos(pas)));
+    r('foot_l', 'X', -0.15 * Math.max(0, Math.cos(pas))); r('foot_r', 'X', -0.15 * Math.max(0, -Math.cos(pas)));
+    r('upperarm_l', 'X', 0.26 * sn * bras); r('upperarm_r', 'X', -0.26 * sn * bras);
+  }
+  o.updateMatrixWorld(true);
+  if (o.userData.pieds) {
+    let d = Infinity; PIEDS.forEach((n, i) => { d = Math.min(d, hauteurOs(o, os[n]) - o.userData.pieds[i]); });
+    modele.position.y = -d / o.scale.y + o.userData.leve;
+  }
+  o.updateMatrixWorld(true);
+  modele.traverse((m) => { if (m.isSkinnedMesh) m.boundingSphere = null; });
+}
+
+/**
+ * Déplacement à pied le long d'un trajet (points [x, z]) à vitesse v (m/s) : renvoie un objet { pas(dt) → fini } qui
+ * avance le travailleur, le tourne dans le sens de la marche et fait balancer jambes et bras. Aucun saut : la
+ * marche part de la position actuelle du travailleur.
+ */
+export function marche(o, trajet, { v = 1.1, posFin = 'debout', regardFin = null, hauteur = () => 0 } = {}) {
+  const pts = [[o.position.x, o.position.z], ...trajet];
+  let seg = 0, phase = o.userData.phase || 0, cap = o.rotation.y;
+  return {
+    pas(dt) {
+      if (seg >= pts.length - 1) return true;
+      let reste = v * dt;
+      while (reste > 0 && seg < pts.length - 1) {
+        const [ax, az] = [o.position.x, o.position.z], [bx, bz] = pts[seg + 1];
+        const d = Math.hypot(bx - ax, bz - az);
+        if (d <= reste) { o.position.x = bx; o.position.z = bz; reste -= d; seg++; continue; }
+        o.position.x += (bx - ax) / d * reste; o.position.z += (bz - az) / d * reste; reste = 0;
+        const voulu = Math.atan2(bx - ax, bz - az);
+        let dc = voulu - cap; while (dc > Math.PI) dc -= 2 * Math.PI; while (dc < -Math.PI) dc += 2 * Math.PI;
+        cap += dc * Math.min(1, dt * 6);
+      }
+      o.rotation.y = cap;
+      o.position.y = hauteur(o.position.x, o.position.z);
+      phase += dt * v * 5.2;
+      o.userData.phase = phase;
+      const fini = seg >= pts.length - 1;
+      if (fini) {
+        if (regardFin) { const d = regardFin.clone().sub(o.position); o.rotation.y = Math.atan2(d.x, d.z); }
+        posture(o, posFin);
+      } else posture(o, 'debout', phase);
+      return fini;
+    },
+  };
+}

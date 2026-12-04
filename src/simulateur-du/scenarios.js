@@ -203,7 +203,7 @@ export const SCENARIOS = [
     etapes: [
       { t: e('Surveiller la zone de danger', 'Watch the danger zone'), ok: (c) => c.intrusion.declenchee, page: 79 },
       { t: e('Arrêt d’urgence (bouton rouge ou barre d’espace)', 'Emergency stop (red button or space bar)'), ok: (c) => c.s.estop, page: 44 },
-      { t: e('Attendre que la zone soit dégagée, puis relâcher le bouton', 'Wait for the zone to clear, then release the button'), ok: (c) => !c.intrusion.presente && !c.s.estop && c.intrusion.arret, page: 46 },
+      { t: e('Attendre que la zone soit dégagée, puis relâcher le bouton', 'Wait for the zone to clear, then release the button'), ok: (c) => c.intrusion.degagee && !c.s.estop, page: 46 },
       { t: e('Réinitialiser l’alarme (SYSTEM, couche Error, Reset)', 'Reset the alarm (SYSTEM, Error layer, Reset)'), ok: (c) => c.intrusion.arret && !c.s.alarmes.length && !c.s.estop, page: 45 },
       { t: e('Redémarrer la pompe hydraulique et le compresseur', 'Restart the hydraulic pump and the compressor'), ok: (c) => c.intrusion.arret && c.s.pompe && c.s.compresseur && !c.s.estop, page: 45 },
     ],
