@@ -13,6 +13,7 @@ import '../ui/features/prise-en-main.css';
 import './sim.css';
 import * as shapes from '../viewer/shapes.js';
 import { usureCubex } from '../viewer/usure.js';
+import { mat as materiau } from '../viewer/materials.js';
 import builders from '../models/du311-std/index.js';
 import { Rig } from '../sim/kinematics.js';
 import { createPlant } from '../sim/plant.js';
@@ -32,6 +33,16 @@ import { creerLaser } from './laser.js';
 import { creerSons } from './sons.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
+
+/** Remplace des matériaux de la palette par d'autres ({ ancien: 'nouveau' }), sur tous les maillages d'un objet. */
+function repeindre(racine, table) {
+  const sub = (m) => (m && table[m.name] ? materiau(table[m.name]) : m);
+  racine.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = Array.isArray(o.material) ? o.material.map(sub) : sub(o.material);
+    if (o.userData.baseMaterial) o.userData.baseMaterial = Array.isArray(o.userData.baseMaterial) ? o.userData.baseMaterial.map(sub) : sub(o.userData.baseMaterial);
+  });
+}
 import { t, en, lang, changerLangue, messageEris } from './i18n.js';
 import { horsLigne } from './hors-ligne.js';
 import { creerMiseEnPage } from './mise-en-page.js';
@@ -105,6 +116,9 @@ async function demarrer() {
   const pause = tranches(40);
   const model = await construireParTranches(builders, 'P010', { quality: QUALITE.R.machine, pause, decouper: LOURDS_DU311, progres: (k) => etapeChargement(0.05 + 0.2 * k) });
   etapeChargement(0.25);
+  // Les DU de Machines Roger sont repeintes au rouge MRI (décision de François, 2026-12-04) : la peinture de
+  // structure (gris clair Sandvik) devient le rouge des modèles MRI ; composants, acier et boyaux gardent la leur.
+  repeindre(model.root, { lightGrey: 'red' });
   // usure normale d'une foreuse en service sous terre (peinture, graisse, boue), éclairage de mine ; avance à
   // carrousel, tête de rotation et glissière bien graissées (graissage de l'avance et de la tête du manuel)
   await userParTranches(model.root, { ton: 0.6, solY: 0, feuilles: { P028: { graisse: 0.8 }, P050: { graisse: 0.9 }, P164: { graisse: 0.5 } } }, pause);
