@@ -54,8 +54,41 @@ function cadran(v, label, unite) {
   return `<div class="er-g"><svg viewBox="0 0 100 70" aria-hidden="true"><path class="er-g-arc" d="M14 62A40 40 0 1 1 86 62"/><line class="er-g-n" x1="50" y1="50" x2="50" y2="16" transform="rotate(${a.toFixed(1)} 50 50)"/></svg><span class="er-g-u">${esc(unite)}</span><span class="er-g-l">${esc(label)}</span></div>`;
 }
 
-function angle(v, label) {
-  return `<div class="er-dial"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40" class="er-dial-c"/><line x1="50" y1="50" x2="50" y2="14" class="er-dial-n" transform="rotate(${(-v).toFixed(1)} 50 50)"/><circle cx="50" cy="50" r="3"/></svg><span>${esc(label)} : <b>${v.toFixed(1)}</b> DEG</span></div>`;
+// Cadrans d'angle du mode SETUP, dessinés comme sur U139 et U140 (p. 139-140) : anneau rouge, graduations de 15 en
+// 15 (0 à 3 h et à 9 h, 15 … 90 … 15 au-dessus de l'horizontale), petits traits orange à 0, aiguille jaune à flèche
+// devant la silhouette rouge du mât. Sous l'horizontale, les étiquettes diffèrent d'un cadran à l'autre (a : degrés,
+// sens horaire depuis 3 h).
+const SWING_BAS = (a) => -(90 - Math.abs(90 - a)); // -15 … -90 … -15
+const DUMP_BAS = (a) => (a <= 90 ? a : a - 180); // 15 … 90, puis -75 … -15
+// Parties de l'anneau plus vives sur les figures (de a1 à a2, sens horaire) : moitié basse du cadran Swing ; sur le
+// cadran Dump, l'arc entre deux repères orange (vers 45° sous l'horizontale à droite et 30° à gauche, positions
+// relevées sur U139 et U140). Le manuel n'en explique pas le rôle : dessin seulement, sans fonction dans le simulateur.
+const SWING_VIF = [0, 180];
+const DUMP_VIF = [44, 148];
+
+/**
+ * Cadran d'angle. v : valeur affichée (degrés) ; phi : direction de l'aiguille (degrés, sens horaire depuis 3 h) ;
+ * bas : étiquettes des graduations sous l'horizontale ; vif : arc vif de l'anneau ; reperes : repères orange.
+ */
+function angle(v, label, phi, bas, vif, reperes = []) {
+  const k = Math.PI / 180;
+  const P = (a, r) => [50 + r * Math.cos(a * k), 50 + r * Math.sin(a * k)].map((n) => n.toFixed(1));
+  // point (le long de l'aiguille, en travers) dans le repère de l'aiguille
+  const Q = (l, t) => [50 + l * Math.cos(phi * k) - t * Math.sin(phi * k), 50 + l * Math.sin(phi * k) + t * Math.cos(phi * k)].map((n) => n.toFixed(1)).join(' ');
+  let g = '';
+  for (let a = 0; a < 360; a += 15) {
+    const [x, y] = P(a, 45);
+    g += `<text x="${x}" y="${y}">${a % 180 ? (a > 180 ? 90 - Math.abs(270 - a) : bas(a)) : 0}</text>`;
+  }
+  const traits = [0, 180, ...reperes].map((a) => { const [x1, y1] = P(a, 27), [x2, y2] = P(a, 39); return `M${x1} ${y1}L${x2} ${y2}`; }).join('');
+  const [v1, v2] = vif, [ax, ay] = P(v1, 33.5), [bx, by] = P(v2, 33.5);
+  const arc = `M${ax} ${ay}A33.5 33.5 0 ${v2 - v1 > 180 ? 1 : 0} 1 ${bx} ${by}`;
+  const mat = `M${Q(-24, -5)}L${Q(13, -5)}L${Q(13, -6.5)}L${Q(20, -6.5)}L${Q(20, 6.5)}L${Q(13, 6.5)}L${Q(13, 5)}L${Q(-24, 5)}Z`;
+  return `<div class="er-dial"><svg viewBox="-5 -5 110 110" aria-hidden="true"><circle cx="50" cy="50" r="33.5" class="er-dial-c"/>`
+    + `<path d="${arc}" class="er-dial-v"/><g class="er-dial-t">${g}</g><path d="${traits}" class="er-dial-z"/><path d="${mat}" class="er-dial-m"/>`
+    + `<path d="M${Q(-38, 0)}L${Q(38, 0)}" class="er-dial-q"/><path d="M${Q(-25, 0)}L${Q(21, 0)}" class="er-dial-n"/>`
+    + `<path d="M${Q(27, 0)}L${Q(20, -3.6)}L${Q(20, 3.6)}Z" class="er-dial-f"/></svg>`
+    + `<span>${esc(label)} : <b>${v.toFixed(1)}</b> DEG</span></div>`;
 }
 
 /**
@@ -116,19 +149,27 @@ export function ecran(sim, { fr = false, alarmes = new Map(), img = (p) => p } =
       <div class="er-carrier" style="transform:translateY(${(-s.position * 0.05).toFixed(2)}cqw) rotate(${s.cap.toFixed(1)}deg)"><i>Rear</i><span></span><span></span><span></span><i>Front</i><em class="l">Left</em><em class="r">Right</em></div>
       ${relevés ? '<span class="er-pill">Outrigger Up</span>' : ''}</div>`;
   } else if (s.mode === 'setup') {
-    centre = `<div class="er-dials">${angle(s.swing, 'Swing')}${angle(s.dump, 'Dump')}</div>`;
+    // aiguilles : celles du simulateur (pilote.js) ; à défaut (exercice de la page du modèle), déduites des valeurs.
+    // Dump au-delà de la verticale (s.dump de 90 à 105, p. 173) : valeur de la graduation de U139 sous l'aiguille,
+    // -89.9 à -75.0 (le manuel ne montre pas l'affichage dans cette zone : hypothèse)
+    centre = `<div class="er-dials">${angle(s.swing, 'Swing', s.swingAig ?? -s.swing, SWING_BAS, SWING_VIF)}${angle(DUMP_BAS(s.dump), 'Dump', s.dumpAig ?? s.dump, DUMP_BAS, DUMP_VIF, DUMP_VIF)}</div>`;
   } else {
     const tourne = s.lock || (s.R.x !== 0 && !s.makeup);
+    // pressions calculées par le simulateur de la DU311 (train.js : s.pressions, fractions de la pleine échelle) ; à
+    // défaut (page du modèle 3D), les réglages de la console
+    const P = s.pressions;
     const g = [
-      cadran(s.lock || s.R.y > 0 ? s.pulldown / 100 : 0.02, 'Pulldown', 'PSI'),
-      cadran(s.lock || s.R.y < 0 ? s.holdback / 100 : 0.02, 'Holdback', 'PSI'),
-      cadran(tourne ? 0.3 + s.rotationVitesse / 250 : 0.02, 'Rotation', 'PSI'),
+      cadran(P ? Math.max(0.02, P.abaissement) : s.lock || s.R.y > 0 ? s.pulldown / 100 : 0.02, 'Pulldown', 'PSI'),
+      cadran(P ? Math.max(0.02, P.retenue) : s.lock || s.R.y < 0 ? s.holdback / 100 : 0.02, 'Holdback', 'PSI'),
+      cadran(P ? Math.max(0.02, P.rotation) : tourne ? 0.3 + s.rotationVitesse / 250 : 0.02, 'Rotation', 'PSI'),
       cadran(s.air ? 0.55 : 0.02, 'Drill Air', 'PSI'),
       // vitesse de rotation réelle de la tête quand un simulateur la fournit (s.rpm), sinon la consigne
       cadran(s.rpm !== undefined ? Math.min(1, Math.abs(s.rpm) / 80) : tourne ? s.rotationVitesse / 100 : 0.02, 'Rotation', 'RPM'),
     ].join('');
-    // vitesse de pénétration : celle du simulateur de forage (s.taux, pi/min) ou, à défaut, celle de l'exercice
-    const taux = (s.taux !== undefined ? s.taux : s.lock ? 5 * (0.5 + s.rotationVitesse / 100) * 60 : 0).toFixed(2);
+    // vitesse de pénétration : celle du simulateur de forage (s.taux, pi/min) ou, à défaut (page du modèle 3D), l'ordre
+    // de grandeur d'un marteau fond-de-trou en temps machine (0,01 m/s ≈ 1,97 pi/min, estimé comme ROP de train.js ;
+    // la vitesse de rotation n'y change presque rien, p. 183)
+    const taux = (s.taux !== undefined ? s.taux : s.lock ? 1.97 : 0).toFixed(2);
     centre = `<div class="er-drill">
       <div class="er-col"><i>Hole Number</i><b>A1B2C3D4</b><i>Preset Hole Depth</i><b>${s.preset.toFixed(1)} ft</b><i>Actual Hole Depth</i><b>${s.profondeur.toFixed(2)} ft</b><i>Penetration Rate</i><b>${taux} ft/min</b><i>Rods In Hole</i><b>${s.tiges}</b></div>
       <div class="er-gauges">${g}</div>

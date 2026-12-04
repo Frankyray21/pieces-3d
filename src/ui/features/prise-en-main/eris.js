@@ -61,7 +61,7 @@ export const T = {
   'makeup-breakout': ['Makeup/Breakout', 'Mise en place/Désaccouplement', 144], 'drill-air': ['Drill Air', 'Air de forage', 145],
   'spline-piston': ['Spline Piston', 'Piston cannelé', 205], 'collar-air': ['Collar Air', 'Air de collier', 233],
   'manual-drilling': ['Manual Drilling', 'Forage manuel', 144], water: ['Water', 'Eau', 145], 'drill-lock': ['Drill Lock', 'Verrouillage de la foreuse', 145],
-  'reverse-drilling': ['Reverse Drilling', 'Forage inversé', 141],
+  'reverse-drilling': ['Reverse Drilling', 'Forage inversé', 148],
   'slip-in': ['Slip In', 'Plaque coulissante vers l’intérieur', 143], 'slip-out': ['Slip Out', 'Plaque coulissante vers l’extérieur', 143],
   'centralizer-out': ['Centralizer Out', 'Mâchoires du guide-mèche vers l’extérieur', 143], 'centralizer-in': ['Centralizer In', 'Mâchoires du guide-mèche vers l’intérieur', 143],
   'breakout-wrench-in': ['Breakout Wrench In', 'Mécanisme de désaccouplement : rétraction', 142], 'breakout-wrench-out': ['Breakout Wrench Out', 'Mécanisme de désaccouplement : extension', 142],
@@ -117,10 +117,13 @@ export function createSim() {
     mode: 'system', couche: { system: 'start', setup: 'feed', drill: null }, modeKey: false, tramEnable: false,
     L: { x: 0, y: 0 }, R: { x: 0, y: 0 },
     // Mise en place
-    swing: -90, dump: 90, extension: 0, stabAvant: false, stabArriere: false, mastSlide: true,
+    // angles affichés en mode SETUP (U139) et aiguille du cadran Swing (degrés, sens horaire depuis 3 h : vers le bas)
+    swing: -90, swingAig: 90, dump: 90, extension: 0, stabAvant: false, stabArriere: false, mastSlide: true,
     // Forage
     manual: false, accrafeed: false, lock: false, reverse: false, air: false, eau: false, makeup: false, spline: false, collar: false,
-    debitEau: 44, pulldown: 50, holdback: 50, rotationVitesse: 50,
+    // réglages de départ estimés : abaissement 15 % ≈ 10,5 kN, charge conseillée d'un RH460 4 po à 24 bar (p. 184) ;
+    // retenue minimale, comme en sous-mode par défaut (p. 254) ; débit d'eau 44 % ≈ 8,8 l/min (8 à 20 l/min, p. 186)
+    debitEau: 44, pulldown: 15, holdback: 0, rotationVitesse: 50,
     profondeur: 0, profondeurTotale: 0, preset: 40, tiges: 0, longueurTige: 72, trou: 0, champ: 0, recul: 0, profondeurAtteinte: false,
     position: 0, cap: 0, motDePasse: [0, 0, 0, 0, 0, 0], champMdp: 0,
     estop: false, alarmes: [], historique: [], silence: false, alarmeSel: 0, vueAlarmes: 'current',
@@ -176,10 +179,17 @@ export function createSim() {
         R = ax('value-up', 'value-down', null, null);
       }
     } else if (s.mode === 'tram') {
+      // p. 138 : le texte dit « déplacer l'unité avec la manette gauche », mais les deux copies d'écran de la page
+      // placent Tram Reverse, Tram Forward et Steering sur la manette droite (pointeurs à droite quand Tram Enable,
+      // bouton du bas de la manette gauche, est tenu) : on suit les copies d'écran, une main sur chaque manette.
       L = ax(null, 'cable-reel-in', null, null);
       R = ax('tram-reverse', 'tram-forward', 'steering-left', 'steering-right');
     } else if (s.mode === 'setup') {
       if (c === 'feed') { L = ax('dump-down', 'dump-up', 'swing-clockwise', 'swing-counterclockwise'); R = ax('feed-extend', 'feed-retract', 'mast-slide-left', 'mast-slide-right'); }
+      // Stinger et Front Outrigger : mêmes libellés sur les deux manettes (figure U140) ; le simulateur de la DU311 mène,
+      // pour chaque manette, l'élinde ou le stabilisateur avant qui est de son côté pour l'opérateur face à l'unité
+      // (p. 138 ; simulateur-du/pilote.js, PAR_COTE : gauche et droite indépendants, p. 176, 104 et 118). Rear
+      // Outrigger : manette droite seule (une soupape pour les deux, p. 107).
       if (c === 'stinger') { L = ax('upper-stinger-out', 'upper-stinger-in', 'lower-stinger-in', 'lower-stinger-out'); R = { ...L }; }
       if (c === 'outrigger') { L = ax('front-outrigger-down', 'front-outrigger-up', null, null); R = ax('front-outrigger-down', 'front-outrigger-up', 'rear-outrigger-down', 'rear-outrigger-up'); }
     } else {
@@ -196,7 +206,6 @@ export function createSim() {
       else if (s.makeup && !s.manual && !s.accrafeed) R = ax('makeup', 'breakout', null, null);
       else R = ax('feed-forward', 'feed-reverse', 'rotation-forward', 'rotation-reverse');
     }
-    // Déplacement : sans Tram Enable maintenu, les pointeurs disparaissent (p. 138).
     // Déplacement sans Tram Enable maintenu : les libellés restent, les pointeurs disparaissent (p. 138).
     return { L, R, pointeursR: !(s.mode === 'tram' && !s.tramEnable) };
   }
@@ -272,6 +281,32 @@ export function createSim() {
     s.modeKey = on;
     s.L = { x: 0, y: 0 }; // la manette gauche repart du centre, avec ou sans la touche Mode
     if (on) { msg('Touche Mode maintenue : déplacer la manette gauche vers la gauche ou la droite pour changer de mode.', 'info', 124); }
+  }
+
+  /**
+   * Tram Enable, commande de maintien en marche (« commandes de flèche et de déplacement », p. 40) : l'axe de la
+   * manette n'est activé pour le déplacement que tant que le bouton est maintenu enfoncé ; relâché, les pointeurs
+   * disparaissent et le déplacement est désactivé (p. 138). on : tenu (true) ou relâché (false). La manette droite
+   * garde sa position au relâchement : tenue pendant qu'on appuie de nouveau, sa fonction reprend.
+   */
+  function tramEnable(on) {
+    if (!s.power) return;
+    // « Le mode Déplacement commence uniquement lorsque le dévidoir de câble est actif » (p. 137) : le dévidoir tourne
+    // par un moteur hydraulique (p. 228, repère 2), et le déplacement depuis le panneau ERIS demande le circuit
+    // hydraulique à entraînement électrique en marche (p. 251). Pompe hydraulique arrêtée : dévidoir inactif, pas de
+    // déplacement.
+    if (on && s.mode === 'tram' && !s.pompe) {
+      msg('Dévidoir de câble inactif : le mode Déplacement ne commence que lorsque le dévidoir est actif. Son moteur hydraulique tourne avec le circuit hydraulique : démarrer la pompe hydraulique (mode SYSTEM, couche Start).', 'warn', 137);
+      return;
+    }
+    const tenu = !!on && s.mode === 'tram';
+    if (tenu === s.tramEnable) return;
+    s.tramEnable = tenu;
+    visite('tram-enable');
+    if (!tenu) { msg('Tram Enable relâché : les pointeurs disparaissent, le déplacement est désactivé.', 'info', 138); return; }
+    msg('Tram Enable maintenu : l’axe de la manette est activé pour le déplacement. Pousser : l’unité s’éloigne ; tirer : elle vient vers vous.', 'ok', 138);
+    // Manette droite déjà déviée : sa fonction s'exécute dès que l'axe est activé.
+    if (s.R.x || s.R.y) for (const f of fonctionAxe('R', s.R.x, s.R.y)) agir(f);
   }
 
   function changerMode(dir) {
@@ -379,18 +414,18 @@ export function createSim() {
     visite(id);
     if (side === 'L') {
       if (id === 'tram-enable') {
-        s.tramEnable = !s.tramEnable;
-        if (!s.tramEnable) { s.R = { x: 0, y: 0 }; msg('Tram Enable relâché : les pointeurs disparaissent, le déplacement est désactivé.', 'info', 138); }
-        else {
-          msg('Tram Enable maintenu : l’axe de la manette est activé pour le déplacement. Pousser : l’unité s’éloigne ; tirer : elle vient vers vous.', 'ok', 138);
-          // Manette droite déjà déviée : sa fonction s'exécute dès que l'axe est activé.
-          if (s.R.x || s.R.y) for (const f of fonctionAxe('R', s.R.x, s.R.y)) agir(f);
-        }
+        // Page du modèle 3D (manettes qui restent où on les pose, une seule souris) : un appui bascule l'état
+        // maintenu, comme sa touche Mode, et le relâchement recentre la manette droite. Le simulateur de la DU311
+        // appelle tramEnable() à l'appui et au relâchement du bouton (maintien en marche, p. 40 et 138).
+        if (s.tramEnable) s.R = { x: 0, y: 0 };
+        tramEnable(!s.tramEnable);
         return;
       }
       if (id === 'accrafeed') {
         s.accrafeed = !s.accrafeed;
-        if (s.accrafeed) s.manual = false;
+        // le forage inversé n'est proposé qu'en forage manuel (liste de la manette droite) : un sous-mode actif ne doit
+        // pas rester caché (p. 141 : les boutons sont orange quand la fonction est active)
+        if (s.accrafeed) { s.manual = false; s.reverse = false; }
         s.couche.drill = null; s.lock = false;
         msg(s.accrafeed ? 'Accrafeed activé : la manette gauche augmente ou diminue l’abaissement ; la retenue dépend de la pression de rotation.' : 'Accrafeed désactivé.', 'ok', 147);
         return;
@@ -465,9 +500,14 @@ export function createSim() {
       case 'manual-drilling':
         s.manual = !s.manual;
         if (s.manual) { s.accrafeed = false; s.makeup = false; }
+        if (!s.manual) s.reverse = false; // bouton Reverse Drilling affiché en forage manuel seulement (voir accrafeed)
         s.lock = false; s.couche.drill = null;
         return msg(s.manual ? 'Forage manuel : la couche Abaissement/Retenue (Pulldown/Holdback) est la couche par défaut de la manette gauche ; la fonction Drill Lock apparaît.' : 'Forage manuel désactivé : sous-mode par défaut (pression d’avance maximale, vitesse d’avance réglable avec la manette droite).', 'ok', 144);
-      case 'reverse-drilling': s.reverse = !s.reverse; return msg(s.reverse ? 'Forage inversé sélectionné.' : 'Forage inversé désactivé.', 'ok', 141);
+      case 'reverse-drilling':
+        // p. 148 : en forage inversé, le réglage de l'abaissement agit sur la pression du palan (levage) au lieu de la
+        // pression d'avance (alésage par traction) ; forage manuel et Drill Lock restent possibles
+        s.reverse = !s.reverse;
+        return msg(s.reverse ? 'Forage inversé sélectionné : l’abaissement règle la pression du palan (levage) au lieu de la pression d’avance.' : 'Forage inversé désactivé.', 'ok', 148);
       case 'drill-air':
         if (!s.air && !s.compresseur) return msg('Compresseur arrêté : le démarrer en mode SYSTEM, couche Start, avant l’air de forage.', 'warn', 171);
         s.air = !s.air;
@@ -504,16 +544,22 @@ export function createSim() {
       if ((!x && !y) || (side === 'L' && s.modeKey)) continue;
       for (const id of fonctionAxe(side, x, y)) {
         if (!ok) continue;
-        if (id === 'swing-clockwise') s.swing = Math.max(-90, s.swing - 15 * dt);
-        if (id === 'swing-counterclockwise') s.swing = Math.min(90, s.swing + 15 * dt);
-        if (id === 'dump-down') s.dump = Math.max(-90, s.dump - 15 * dt);
-        if (id === 'dump-up') s.dump = Math.min(90, s.dump + 15 * dt);
+        // balancement : l'aiguille tourne dans le sens de la commande, sur 360° (p. 174) ; valeur affichée : angle de
+        // l'avance par rapport à l'horizontale (-90 vers le bas, 0 couchée, 90 vers le haut, U139)
+        if (id === 'swing-clockwise' || id === 'swing-counterclockwise') {
+          s.swingAig = Math.min(270, Math.max(-90, s.swingAig + (id === 'swing-clockwise' ? 15 : -15) * dt));
+          s.swing = Math.abs(90 - s.swingAig) - 90;
+        }
+        // déchargement : de l'horizontale (0) à 15° au-delà de la verticale (105°, p. 173)
+        if (id === 'dump-down') s.dump = Math.max(0, s.dump - 15 * dt);
+        if (id === 'dump-up') s.dump = Math.min(105, s.dump + 15 * dt);
         if (id === 'feed-extend') s.extension = Math.min(100, s.extension + 40 * dt);
         if (id === 'feed-retract') s.extension = Math.max(0, s.extension - 40 * dt);
         if (id === 'tram-reverse') s.position = Math.min(100, s.position + 25 * dt);
         if (id === 'tram-forward') s.position = Math.max(-100, s.position - 25 * dt);
         if (id === 'steering-left') s.cap = Math.min(30, s.cap + 20 * dt);
         if (id === 'steering-right') s.cap = Math.max(-30, s.cap - 20 * dt);
+        // vitesses de réglage estimées (le manuel ne les donne pas) : 20 %/s, 10 %/s pour le débit d'eau
         const pas = (id.endsWith('increase') ? 1 : -1) * 20 * dt;
         if (id.startsWith('water-flow')) s.debitEau = clamp(s.debitEau + pas / 2);
         if (id.startsWith('pulldown-')) s.pulldown = clamp(s.pulldown + pas);
@@ -521,10 +567,11 @@ export function createSim() {
         if (id === 'rotation-increase' || id === 'rotation-decrease') s.rotationVitesse = clamp(s.rotationVitesse + pas);
       }
     }
-    // Forage verrouillé : l'avance est automatique (temps accéléré : environ 5 pi/s pour l'exercice).
+    // Forage verrouillé : l'avance est automatique (exercice en temps accéléré : environ 5 pi/s, valeur d'exercice).
+    // La vitesse de rotation n'influe presque pas sur la pénétration (p. 183) : son réglage ne change que la rotation.
     // L'avance automatique ne part qu'une fois la manette droite relâchée (p. 145).
     if (s.mode === 'drill' && s.lock && ok && !s.R.x && !s.R.y) {
-      const d = 5 * dt * (0.5 + s.rotationVitesse / 100);
+      const d = 5 * dt;
       s.profondeur += d; s.profondeurTotale += d;
       s.tiges = Math.floor(s.profondeur / (s.longueurTige / 12));
       if (s.profondeur >= s.preset) {
@@ -571,5 +618,5 @@ export function createSim() {
     }
   }
 
-  return { s, T, couche, couches, fonctions, axes, actif, power, estop, modeKey, stick, bouton, appuyer, fonctionBouton, tick, etat, alarme, preparer, holes: HOLES, holeFields: HOLE_FIELDS, bascule: BASCULE };
+  return { s, T, couche, couches, fonctions, axes, actif, power, estop, modeKey, tramEnable, stick, bouton, appuyer, fonctionBouton, tick, etat, alarme, preparer, holes: HOLES, holeFields: HOLE_FIELDS, bascule: BASCULE };
 }

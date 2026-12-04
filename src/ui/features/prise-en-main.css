@@ -393,12 +393,18 @@
 .er-carrier em.l { right: 115%; } .er-carrier em.r { left: 115%; }
 .er-pill { position: absolute; bottom: 2%; left: 50%; translate: -50% 0; padding: 0.3cqw 1.4cqw; border: 1px solid #e08a1e; border-radius: 99px; color: #e08a1e; font-size: 1.1cqw; }
 
-.er-dials { display: flex; justify-content: center; align-items: start; gap: 8cqw; }
+/* cadrans Swing et Dump (U139, U140) : graduations jaunes autour de l'anneau rouge, aiguille jaune à flèche */
+.er-dials { display: flex; justify-content: center; align-items: start; gap: 7cqw; }
 .er-dial { display: grid; justify-items: center; gap: 0.3cqw; font-size: 1.4cqw; }
-.er-dial svg { width: 9.5cqw; height: 9.5cqw; }
-.er-dial-c { fill: none; stroke: #c22; stroke-width: 9; opacity: 0.85; stroke-dasharray: 2 1.2; }
-.er-dial-n { stroke: #f2d300; stroke-width: 2.5; }
-.er-dial circle:last-child { fill: #f2d300; }
+.er-dial svg { width: 13cqw; height: 13cqw; }
+.er-dial-c { fill: none; stroke: #b3151a; stroke-width: 12; opacity: 0.5; }
+.er-dial-v { fill: none; stroke: #e3191f; stroke-width: 12; opacity: 0.8; }
+.er-dial-t text { fill: #f2d300; font-size: 7.5px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.er-dial-z { fill: none; stroke: #e08a1e; stroke-width: 1.3; }
+.er-dial-m { fill: #e0201c; opacity: 0.55; }
+.er-dial-q { fill: none; stroke: #f2d300; stroke-width: 0.8; opacity: 0.7; }
+.er-dial-n { fill: none; stroke: #f2d300; stroke-width: 2.2; }
+.er-dial-f { fill: #f2d300; }
 .er-dial b { color: #fff; }
 
 .er-drill { position: absolute; inset: 0; }

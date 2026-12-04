@@ -302,12 +302,15 @@ export function construitGalerie({ pas = 0.07, ancres = [], PROFIL = PROFIL_CUBE
     T[i * mj + j] = t;
   }
   // feuilles de 1,6 m de large posées tous les 1,5 m (recouvrement d'une maille) ; feuilles impaires par-dessus
-  const feuilles = [], LARG = 1.6, PASF = 1.5, sousX = 2;
+  // (1,2 cm plus bas, vers la galerie). DESSUS : décalage de la feuille la plus basse sur chaque colonne de la grille
+  // (NaN : colonne sans treillis), pour la hauteur du toit.
+  const feuilles = [], LARG = 1.6, PASF = 1.5, sousX = 2, DESSUS = new Float32Array(nx).fill(NaN);
   for (let f = 0, xa = x0 + 0.05; xa < x1 - 0.1; f++, xa += PASF) {
     const xb = Math.min(xa + LARG, x1 - 0.05), ia = Math.ceil((xa - x0) / dx), ib = Math.floor((xb - x0) / dx);
     const cols = []; for (let i = ia; i <= ib; i += sousX) cols.push(i); if (cols[cols.length - 1] !== ib) cols.push(ib);
     const lignes = []; for (let j = 0; j < mj; j += 2) lignes.push(j); if (lignes[lignes.length - 1] !== mj - 1) lignes.push(mj - 1);
     const dessus = f % 2 ? -0.012 : 0, phU = h3(f, 1, 1) * 0.4, phV = h3(f, 2, 2) * 0.4;
+    for (let i = ia; i <= ib; i++) if (!(DESSUS[i] <= dessus)) DESSUS[i] = dessus;
     const fp = [], fu = [], fc = [], fi = [];
     for (const i of cols) for (const j of lignes) {
       const p = P[j0 + j], t = T[i * mj + j] + dessus;
@@ -366,12 +369,14 @@ export function construitGalerie({ pas = 0.07, ancres = [], PROFIL = PROFIL_CUBE
 
   // --- hauteur du toit (surface du treillis, ou du roc sans treillis) sous un point (x, z) : grille de 5 cm en z ---
   // Pour chaque anneau, la voûte (du haut de la paroi gauche au haut de la paroi droite) est parcourue : la plus basse
-  // des surfaces qui passent au-dessus de z est gardée.
+  // des surfaces qui passent au-dessus de z est gardée. Treillis : feuille la plus basse de la colonne (DESSUS), sur la
+  // grille complète (les feuilles affichées n'en gardent qu'un nœud sur deux, sousX : écart de 1 à 3 mm au plus près
+  // des appuis des élindes, mesuré).
   const PZ = 0.05, nzg = Math.ceil((2 * W) / PZ) + 1, HT = new Float32Array(nx * nzg).fill(PROFIL.Yclef + 1);
   const jv0 = P.findIndex(p => p.y >= PROFIL.Yepaule - 0.6), jv1 = ns - 1 - [...P].reverse().findIndex(p => p.y >= PROFIL.Yepaule - 0.6);
   const surf = (i, j) => {   // point (z, y) de la surface vue de la galerie
     const p = P[j], k = i * ns + j;
-    const t = j >= j0 && j <= j1 ? Math.min(T[i * mj + j - j0] - 0.012, D[k]) : D[k];   // feuilles du dessus : 1,2 cm plus bas
+    const t = j >= j0 && j <= j1 && !Number.isNaN(DESSUS[i]) ? Math.min(T[i * mj + j - j0] + DESSUS[i], D[k]) : D[k];
     return [p.z + p.nz * t, p.y + p.ny * t];
   };
   for (let i = 0; i < nx; i++) {
@@ -392,5 +397,23 @@ export function construitGalerie({ pas = 0.07, ancres = [], PROFIL = PROFIL_CUBE
     const h = (a, b) => HT[a * nzg + b];
     return (h(i, g) * (1 - fu) + h(i + 1, g) * fu) * (1 - fv) + (h(i, g + 1) * (1 - fu) + h(i + 1, g + 1) * fu) * fv;
   }
+  // Toit le plus bas sur un rectangle [xa, xb] × [za, zb] : borne basse exacte de hauteurToit (la surface bilinéaire
+  // d'une case reste au-dessus de son plus petit nœud), lue sur des blocs de 8 × 8 cases précalculés. Sert à sauter
+  // les pièces du mât trop bas sous le toit pour en être le point le plus proche (pilote.gardeToit).
+  const BK = 8, nbx = Math.ceil((nx - 1) / BK), nbz = Math.ceil((nzg - 1) / BK), MB = new Float32Array(nbx * nbz);
+  for (let bi = 0; bi < nbx; bi++) for (let bg = 0; bg < nbz; bg++) {
+    let m = Infinity;
+    for (let i = bi * BK; i <= Math.min(nx - 1, bi * BK + BK); i++) for (let g = bg * BK; g <= Math.min(nzg - 1, bg * BK + BK); g++) m = Math.min(m, HT[i * nzg + g]);
+    MB[bi * nbz + bg] = m;
+  }
+  const caseDe = (t, n) => Math.min(n - 2, Math.max(0, Math.floor(t)));
+  hauteurToit.minZone = (xa, xb, za, zb) => {
+    const ia = caseDe((xa - x0) / dx, nx), ib = caseDe((xb - x0) / dx, nx), ga = caseDe((za + W) / PZ, nzg), gb = caseDe((zb + W) / PZ, nzg);
+    let m = Infinity;
+    for (let bi = Math.floor(ia / BK), b1 = Math.floor(ib / BK); bi <= b1; bi++) {
+      for (let bg = Math.floor(ga / BK), b2 = Math.floor(gb / BK); bg <= b2; bg++) m = Math.min(m, MB[bi * nbz + bg]);
+    }
+    return m;
+  };
   return { groupe, roc: mRoc, treillis: mTr, plaques: iPl, ecrous: iEc, nbBoulons: boulons.length, hauteurToit };
 }

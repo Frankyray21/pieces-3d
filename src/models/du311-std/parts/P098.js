@@ -9,13 +9,16 @@
 // Sur le prolongement arrière des âmes, les deux barres de guidage 6 pi (4,
 // CX036189) qui coulissent dans les patins du MCP, chacune serrée par treize
 // vis H 5/8-11 × 2 (15), têtes noyées dans les lamages de la face de
-// glissement, rondelles Nord-Lock (21) sous tête et sous écrou (26). En bas,
-// entre les prolongements des âmes, le support du vérin d'extension (5,
-// CX036336) : semelle de 1 po vissée sous la plaque d'extrémité par deux vis
-// H 1-8 × 2 1/2 (16) et rondelles Nord-Lock (23), deux joues percées garnies
-// de bagues roulées 2 × 2 3/8 × 1 po (3, CP10023), axe d'extension Ø 2 po
-// (1, CM77302-1) à plaquette d'arrêt traversée par une vis H 1/2-13 × 4 1/2
-// (14), rondelles plates (18) et Nord-Lock (20), écrou (25) ; quatre goupilles
+// glissement, rondelles Nord-Lock (21) sous tête et sous écrou (26). En haut,
+// entre les prolongements des âmes, à l'opposé des déflecteurs bas 7 et 8, le
+// support du vérin d'extension (5, CX036336) : semelle de 1 po vissée sur la
+// plaque d'extrémité haute par deux vis H 1-8 × 2 1/2 (16) et rondelles
+// Nord-Lock (23), deux joues pendantes percées garnies de bagues roulées
+// 2 × 2 3/8 × 1 po (3, CP10023), axe d'extension Ø 2 po (1, CM77302-1)
+// arrêté par une vis H 1/2-13 × 4 1/2 (14) passée en travers de l'axe dans le
+// bout de la joue +X (détail A, p. 98 : vis dessinée perpendiculaire à l'axe,
+// axe percé près de son bout), rondelles plates (18) et Nord-Lock (20) sous la
+// tête et sous l'écrou (25), de part et d'autre de la joue ; quatre goupilles
 // à collerette ovale (6, CX036342) passées dans les âmes jusqu'aux sabots
 // d'about du support, chaque collerette vissée par une vis H 3/8-16 × 3/4
 // (11) à rondelle Nord-Lock (19) et une vis H 1/2-13 × 3/4 (12) à rondelle
@@ -26,9 +29,12 @@
 // (10) et rondelles Nord-Lock larges (24).
 // Repère : celui de l'avance (placé à l'identité par P028). Cadre de y = 0,35
 // à 2,65 (FEED.frame), barres de guidage à x = 0,085 et 0,615 (FEED.frame.xc ±
-// bar), z de -0,44 à -0,30 ; axe du vérin d'extension (œil du fût du vérin du
-// MCP) en EYE_TOP (0,35 ; 2,50 ; -0,39), selon X : support en haut du cadre
-// comme sur le dessin de la page 98 (œil de tige du vérin, P156). La face avant du cadre
+// bar), z de -0,44 à -0,30 ; axe du support du vérin d'extension (œil de fond
+// du vérin du MCP, P156) en EYE_TOP (0,35 ; 2,50 ; -0,365), selon X : support en
+// haut du cadre, comme sur le dessin de la page 98 (les déflecteurs 7 et 8,
+// « MCP LOWER HOSE GUARD », sont à l'autre bout), à la hauteur de l'axe du
+// vérin que pose la chape de P160 (z = 0,115 dans le repère du MCP, soit
+// -0,365 dans celui de l'avance). La face avant du cadre
 // est à z = -0,23 pour laisser libre le cercle du carrousel (FEED.car) ;
 // seule l'âme -X rejoint le dos du mât (z = -0,16).
 // Encombrement ≈ 0.70 (X) × 2.53 (Y) × 0.29 (Z) m.
@@ -43,10 +49,15 @@ const WL = [0.100, 0.1127], WR = [0.5873, 0.600]; // âmes (x)
 const ZB = -0.445, ZF = -0.23, ZM = F.z0; // arrière des âmes, avant du cadre, dos du mât
 const ZK = -0.30; // dos du caisson (traverses)
 const BAR = { x: [[0.070, 0.100], [0.600, 0.630]], z: [-0.44, -0.30], y: [0.505, 0.505 + 72 * IN] };
-const EYE = [F.xc, 0.50, -0.39]; // axe du vérin d'extension tel que dessiné (sous le cadre)
+// axe du support tel que construit en bas du cadre, avant son demi-tour (EYE_TOP) ; z : axe du vérin d'extension
+// (chape de P160 à z = 0,115 dans le repère du MCP, P156), pour que l'axe 1 passe dans l'œil de fond
+const EYE = [F.xc, 0.50, -0.365];
 /** Axe de la chape du vérin d'extension posé (haut du cadre, repère de l'avance). */
 export const EYE_TOP = [EYE[0], F.y0 + F.y1 - EYE[1], EYE[2]];
-const CHEEK = { gap: 1.4 * IN, t: 1.0 * IN }; // jour et épaisseur des joues du support
+// jour des joues du support : œil de fond du vérin d'extension, large de 2 1/4 po (P158, p. 158), et jeu estimé de
+// 1/16 po de chaque côté ; épaisseur : longueur des bagues 3 (1 po) ; joue +X plus épaisse (1 5/8 po, estimé) :
+// bague 3 côté intérieur, vis d'arrêt 14 au-delà (détail A, p. 98)
+const CHEEK = { gap: 2.375 * IN, t: 1.0 * IN, t14: 1.625 * IN };
 
 export default function P098(api) {
   const { THREE, S } = api;
@@ -77,17 +88,19 @@ export default function P098(api) {
   const fp = sheet(S, THREE, rect(WL[1], y0 + 0.0127, WR[0], y1 - 0.0127), 0.0095, 'lightGrey', [0.85, 1.5, 2.15].map((y) => roundRect(F.xc, y, 0.2, 0.42, 0.04, 4)));
   fp.position.z = ZF - 0.0048;
   plates.push(fp);
-  // Traverses en U (6 × 2 po, ailes vers l'avant) au dos du caisson.
-  const TRV = [0.62, 1.07, 1.52, 1.97, 2.42];
+  // Traverses en U (6 × 2 po, ailes vers l'avant) au dos du caisson ; positions estimées, la plus haute assez bas
+  // pour laisser passer la vis d'arrêt 14 du support du vérin (rep. 5).
+  const TRV = [0.62, 1.07, 1.52, 1.97, 2.40];
   for (const y of TRV) {
     const h = 0.076, fl = 0.05, t = 0.0055;
     const prof = [[ZK, y - h], [ZK + fl, y - h], [ZK + fl, y - h + t], [ZK + t, y - h + t], [ZK + t, y + h - t], [ZK + fl, y + h - t], [ZK + fl, y + h], [ZK, y + h]];
     plates.push(slabX(S, prof, WL[1], WR[0], 'lightGrey'));
     for (const x of [WL[1] + 0.003, WR[0] - 0.003]) beads.push(W([[x, y - h, ZK - 0.003], [x, y + h, ZK - 0.003]], 0.006));
   }
-  // Plaques d'extrémité : basse de 1 po (taraudages des vis 16), haute de 1/2 po.
-  plates.push(slabY(S, rect(WL[1], ZK, WR[0], ZF - 0.0095), y0, y0 + 0.0254, 'lightGrey'));
-  plates.push(slabY(S, rect(WL[1], ZK, WR[0], ZF - 0.0095), y1 - 0.0127, y1, 'lightGrey'));
+  // Plaques d'extrémité (épaisseurs estimées) : haute de 1 po, sous le support (taraudages des vis 16), basse de
+  // 1/2 po.
+  plates.push(slabY(S, rect(WL[1], ZK, WR[0], ZF - 0.0095), y0, y0 + 0.0127, 'lightGrey'));
+  plates.push(slabY(S, rect(WL[1], ZK, WR[0], ZF - 0.0095), y1 - 0.0254, y1, 'lightGrey'));
   // Butées soudées sur la face extérieure de l'âme -X.
   for (const y of [0.62, 1.1, 1.58, 2.06, 2.54]) plates.push(S.box(0.012, 0.075, 0.055, 'lightGrey', { r: 0.008, pos: [WL[0] - 0.006, y, -0.2] }));
   // Pattes de fixation au dos du mât (côté -X) : tôle 1/2 po à quatre trous
@@ -159,43 +172,44 @@ export default function P098(api) {
   mount.push(slabY(S, rect(WL[1], MS.z0, WR[0], MS.z1), MS.yb, y0, 'lightGrey', [[ex - 0.08, -0.275, 0.0135], [ex + 0.08, -0.275, 0.0135]]));
   // Sabots d'about (goupilles 6) contre les âmes.
   for (const [xa, xb] of [[WL[1], WL[1] + 0.04], [WR[0] - 0.04, WR[0]]]) mount.push(slabX(S, rect(MS.z0, y0, -0.31, y0 + 0.1), xa, xb, 'lightGrey', [[-0.41, y0 + 0.06, 0.0127], [-0.34, y0 + 0.06, 0.0127]]));
-  // Joues percées Ø 2 3/8 (bagues 3) et trou de la vis 14, sommet arrondi.
-  const xj = [ex - CHEEK.gap / 2 - CHEEK.t, ex - CHEEK.gap / 2, ex + CHEEK.gap / 2, ex + CHEEK.gap / 2 + CHEEK.t];
-  const cheek = [[MS.z0, y0], [ez + 0.05, y0], ...arc(ez, ey, 0.05, 0, Math.PI, 14)];
-  const yb14 = ey - 1.75 * IN;
-  for (const k of [0, 2]) mount.push(slabX(S, cheek, xj[k], xj[k + 1], 'lightGrey', [[ez, ey, 1.19 * IN], [ez, yb14, 0.27 * IN]]));
+  // Joues percées Ø 2 3/8 (bagues 3). La vis d'arrêt 14 traverse le bout de la joue +X et l'axe 1 en travers de
+  // celui-ci, selon Z (détail A, p. 98 : vis dessinée perpendiculaire à l'axe, écrou 25 et rondelles 18 / 20 de
+  // l'autre côté de la joue). Largeur des bouts de joues selon Z tirée de la longueur de la vis (4 1/2 po, au ras de
+  // l'écrou) ; bout côté vérin aplati à 1 1/2 po de l'axe (estimé), en deçà de la face du fond-bloc de P158
+  // (1,6 po), arrondis de 1/2 po (estimés).
+  const FW = 0.065, NLW = nlT(0.5), NUT = 0.875 * 0.5; // rondelle 18, paire Nord-Lock 20, écrou 25 (po)
+  const HW = ((4.5 - 2 * (FW + NLW) - NUT) / 2) * IN; // demi-largeur des bouts de joues
+  const RB = 1.5 * IN, RC = 0.5 * IN;
+  const xj = [ex - CHEEK.gap / 2 - CHEEK.t, ex - CHEEK.gap / 2, ex + CHEEK.gap / 2, ex + CHEEK.gap / 2 + CHEEK.t14];
+  const cheek = [[ez - HW, y0], [ez + HW, y0], ...arc(ez + HW - RC, ey + RB - RC, RC, 0, Math.PI / 2, 5), ...arc(ez - HW + RC, ey + RB - RC, RC, Math.PI / 2, Math.PI, 5)];
+  for (const k of [0, 2]) mount.push(slabX(S, cheek, xj[k], xj[k + 1], 'lightGrey', [[ez, ey, 1.19 * IN]]));
   // Goussets entre joues et semelle (côtés extérieurs).
   for (const s of [-1, 1]) {
     const x = s < 0 ? xj[0] : xj[3];
     const gus = [[s * 0, y0], [s * 0.06, y0], [s * 0, y0 + 0.08]].map(([dx, y]) => [x + dx, y]);
-    mount.push(slabZ(S, s > 0 ? gus : gus.slice().reverse(), -0.36, -0.348, 'lightGrey'));
+    mount.push(slabZ(S, s > 0 ? gus : gus.slice().reverse(), ez - 0.006, ez + 0.006, 'lightGrey'));
   }
-  const mBeads = [xj[0] - 0.003, xj[3] + 0.003].map((x) => W([[x, y0 + 0.004, MS.z0 + 0.01], [x, y0 + 0.004, -0.325]], 0.006));
+  const mBeads = [xj[0] - 0.003, xj[3] + 0.003].map((x) => W([[x, y0 + 0.004, ez - HW + 0.004], [x, y0 + 0.004, ez + HW - 0.004]], 0.006));
   const mountM = merged(mount, 'lightGrey');
   mountM.userData.hasInterior = true;
   PM('5', group(mountM, merged(mBeads, 'lightGrey')), [0, -0.15, -0.1]);
-  // 3 — bagues roulées dans les joues.
-  for (const k of [0, 2]) PM('3', at(rolledBushing(S, 1.19 * IN, 1.0 * IN, CHEEK.t, { a: Math.PI / 2, oil: true }), [(xj[k] + xj[k + 1]) / 2, ey, ez], [0, 0, Math.PI / 2]), [k ? 0.08 : -0.08, -0.15, -0.1]);
-  // 1 — axe d'extension Ø 2 po, plaquette d'arrêt soudée côté +X (trou de la vis 14).
+  // 3 — bagues roulées dans les joues (côté intérieur de la joue +X).
+  for (const [k, xc] of [[0, (xj[0] + xj[1]) / 2], [2, xj[2] + CHEEK.t / 2]]) PM('3', at(rolledBushing(S, 1.19 * IN, 1.0 * IN, CHEEK.t, { a: Math.PI / 2, oil: true }), [xc, ey, ez], [0, 0, Math.PI / 2]), [k ? 0.08 : -0.08, -0.15, -0.1]);
+  // 1 — axe d'extension Ø 2 po, bouts chanfreinés, dépassant de 1/4 po de chaque joue (estimé).
   const pinL = xj[3] - xj[0] + 0.5 * IN;
   const x0p = xj[0] - 0.25 * IN;
-  const keeper = sheet(S, THREE, [...arc(0, 0, 0.032, Math.PI / 2, 1.5 * Math.PI, 10), ...arc(0, -1.75 * IN, 0.016, 1.5 * Math.PI, 2.5 * Math.PI, 8)], 0.25 * IN, 'steel', [[0, -1.75 * IN, 0.27 * IN]]);
-  keeper.rotation.y = Math.PI / 2;
-  keeper.position.set(xj[3] + 0.125 * IN, 0, 0);
-  const pin1 = group(merged([
-    L(S, [[0, 0], [0.94, 0], [1.0, 0.06], [1.0, pinL / IN - 0.06], [0.94, pinL / IN], [0, pinL / IN]], 'steel', 32, { axis: 'x', pos: [x0p, 0, 0] }),
-    keeper,
-  ], 'steel'));
-  pin1.position.set(0, ey, ez);
+  const pin1 = L(S, [[0, 0], [0.94, 0], [1.0, 0.06], [1.0, pinL / IN - 0.06], [0.94, pinL / IN], [0, pinL / IN]], 'steel', 32, { axis: 'x', pos: [x0p, ey, ez] });
   PM('1', pin1, [0.25, -0.15, -0.1]);
-  // 14 — vis d'arrêt parallèle à l'axe (tête côté plaquette), 18 / 20, 25.
-  const xk = xj[3] + 0.25 * IN;
-  PM('18', along(THREE, flatWasher(S, THREE, 0.5), [1, 0, 0], [xk, yb14, ez]), [0.3, -0.15, -0.1]);
-  PM('20', along(THREE, nordLock(S, THREE, 0.5), [1, 0, 0], [xk + 0.1 * IN, yb14, ez]), [0.34, -0.15, -0.1]);
-  PM('14', along(THREE, hhcs(S, THREE, 0.5, 4.5), [1, 0, 0], [xk + 0.1 * IN + u(nlT(0.5)), yb14, ez]), [0.4, -0.15, -0.1]);
-  PM('18', along(THREE, flatWasher(S, THREE, 0.5), [-1, 0, 0], [xj[0], yb14, ez]), [-0.3, -0.15, -0.1]);
-  PM('20', along(THREE, nordLock(S, THREE, 0.5), [-1, 0, 0], [xj[0] - 0.1 * IN, yb14, ez]), [-0.34, -0.15, -0.1]);
-  PM('25', along(THREE, hexNut(S, THREE, 0.5), [-1, 0, 0], [xj[0] - 0.1 * IN - u(nlT(0.5)), yb14, ez]), [-0.4, -0.15, -0.1]);
+  // 14 — vis d'arrêt selon Z au milieu de la partie de la joue +X au-delà de la bague, tête vers +Z : 18 / 20 sous la
+  // tête, 20 / 18 et écrou 25 de l'autre côté, bout de la vis au ras de l'écrou.
+  const xk = xj[2] + CHEEK.t + (CHEEK.t14 - CHEEK.t) / 2;
+  const zt = ez + HW, zn = ez - HW;
+  PM('18', along(THREE, flatWasher(S, THREE, 0.5), [0, 0, 1], [xk, ey, zt]), [0.3, -0.15, 0.08]);
+  PM('20', along(THREE, nordLock(S, THREE, 0.5), [0, 0, 1], [xk, ey, zt + u(FW)]), [0.3, -0.15, 0.12]);
+  PM('14', along(THREE, hhcs(S, THREE, 0.5, 4.5), [0, 0, 1], [xk, ey, zt + u(FW + NLW)]), [0.3, -0.15, 0.2]);
+  PM('18', along(THREE, flatWasher(S, THREE, 0.5), [0, 0, -1], [xk, ey, zn]), [0.3, -0.15, -0.08]);
+  PM('20', along(THREE, nordLock(S, THREE, 0.5), [0, 0, -1], [xk, ey, zn - u(FW)]), [0.3, -0.15, -0.12]);
+  PM('25', along(THREE, hexNut(S, THREE, 0.5), [0, 0, -1], [xk, ey, zn - u(FW + NLW)]), [0.3, -0.15, -0.18]);
   // 16 / 23 — vis H 1 po par le dessous de la semelle.
   for (const dx of [-0.08, 0.08]) {
     PM('23', along(THREE, nordLock(S, THREE, 1.0), [0, -1, 0], [ex + dx, MS.yb, -0.275]), [0, -0.22, 0]);

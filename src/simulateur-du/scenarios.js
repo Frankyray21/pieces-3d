@@ -68,6 +68,11 @@ export const PANNES = [
 
 const e = (fr, en) => ({ fr, en });
 
+// Mât dressé : Dump à 90 à l'écran (U139 : aiguille vers le bas), à 1,5° près ; Dump Up ou Dump Down tenu sur l'une
+// des manettes (le mât bouge encore)
+const matVertical = (c) => Math.abs(c.v('tilt')) < 1.5 * DEG;
+const dumpTenu = (c) => ['L', 'R'].some((k) => c.pilote.fonctionsAxe(k).some((f) => f.startsWith('dump')));
+
 // Refus du train de tiges qui signalent une manœuvre hors séquence (bras, pinces, carrousel, plaque) ; les simples
 // arrêts au contact (filets qui se touchent, train posé sur la plaque) n'en sont pas.
 const MANOEUVRES = new Set(['stage2', 'axe-encombre', 'bras-ouvrir', 'bras-guide', 'bras-lie', 'bras-td', 'td-bras', 'stage1',
@@ -96,6 +101,10 @@ const F = {
     t: e('Rotation vers l’avant avec le piston cannelé engagé (p. 203)', 'Forward rotation with the spline piston engaged (p. 203)') },
   manoeuvre: { id: 'manoeuvre', pts: 3, repete: true, max: 5, evt: 'verrou', si: (c, ev) => MANOEUVRES.has(ev.cle),
     t: e('Manœuvre refusée : bras, pinces, carrousel ou plaque hors séquence', 'Refused move: arm, clamp, carousel or slip plate out of sequence') },
+  // mât, haut de l'avance (tête de rotation, boucle de flexibles) ou porteur contre le toit (p. 155 : mât assez bas
+  // pour dégager les obstacles aériens) ; une élinde supérieure calée au toit y appuie sans faute
+  toit: { id: 'toit', pts: 20, repete: true, evt: 'collision', si: (c, ev) => ev.quoi === 'toit',
+    t: e('Le mât a touché le toit', 'The mast hit the back (roof)') },
 };
 
 export const SCENARIOS = [
@@ -136,42 +145,54 @@ export const SCENARIOS = [
   {
     id: 'deplacer', page: 137, icone: '🚜',
     titre: e('Déplacer la foreuse jusqu’au trou', 'Tram the rig to the hole'),
-    desc: e('Avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Tirer la manette droite : l’unité vient vers vous.',
-      'Warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Pull the right joystick: the unit comes towards you.'),
+    // Tram Enable est une commande de maintien en marche (p. 40) : tenu pendant tout le déplacement ; relâché, les
+    // pointeurs disparaissent et le déplacement est désactivé (p. 138)
+    desc: e('Avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement et tirer la manette droite : l’unité vient vers vous ; relâché, le déplacement s’arrête.',
+      'Warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move and pull the right joystick: the unit comes towards you; released, tramming stops.'),
     depart: 'transport', console: 'pret',
     etapes: [
       { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 161, step 7)'), ok: (c) => c.klaxon, page: 161 },
       { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
-      { t: e('Maintenir Tram Enable', 'Hold Tram Enable'), ok: (c) => c.s.tramEnable, page: 138 },
+      { t: e('Maintenir Tram Enable (bouton du bas de la manette gauche ou touche 5)', 'Hold Tram Enable (bottom button of the left joystick or key 5)'), ok: (c) => c.s.tramEnable, page: 138 },
       { t: e('Amener l’axe de forage au-dessus du marquage (à 30 cm près)', 'Bring the drill axis over the marking (within 30 cm)'), ok: (c) => c.surCible(0.3) && Math.abs(c.etat.mouvement) < 0.02, page: 138 },
-      { t: e('Relâcher Tram Enable', 'Release Tram Enable'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
+      { t: e('Relâcher Tram Enable : les pointeurs disparaissent, le déplacement est désactivé', 'Release Tram Enable: the pointers disappear, tramming is disabled'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
     ],
     fautes: [
       { id: 'sans-klaxon', pts: 25, t: e('Déplacement sans avertir (Horn)', 'Tramming without warning (Horn)'), evt: 'deplace', si: (c) => !c.klaxon },
-      { id: 'paroi', pts: 20, t: e('Contact avec la paroi de la galerie', 'Contact with the gallery wall'), evt: 'collision', repete: true },
+      { id: 'paroi', pts: 20, t: e('Contact avec la paroi de la galerie', 'Contact with the gallery wall'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi', repete: true },
+      F.toit,
       { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 },
     ],
   },
   {
     id: 'mise-en-place', page: 139, icone: '📐',
     titre: e('Mettre le mât en place', 'Set up the mast'),
-    desc: e('La foreuse est sur le trou. Abaisser les stabilisateurs, dresser le mât, régler le balancement (Swing à −90° à l’écran : mât dans l’axe), amener le pied du mât au sol, puis caler les élindes au sol et au toit.',
-      'The rig is over the hole. Lower the outriggers, stand the mast up, set the swing (−90° on the screen: mast in line), bring the mast foot to the ground, then set the stingers on the floor and the back (roof).'),
+    desc: e('La foreuse est sur le trou. Abaisser les stabilisateurs, dresser le mât, régler le balancement (Swing à −90° à l’écran : mât dans l’axe), amener le pied du mât au sol, puis caler les élindes gauche et droite au sol et au toit.',
+      'The rig is over the hole. Lower the outriggers, stand the mast up, set the swing (−90° on the screen: mast in line), bring the mast foot to the ground, then set the left and right stingers on the floor and the back (roof).'),
     depart: 'sur-cible', console: 'pret',
     etapes: [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
-      { t: e('Couche Outrigger : abaisser les stabilisateurs avant', 'Outrigger layer: lower the front outriggers'), ok: (c) => c.v('outL') < 0.02, page: 140 },
-      { t: e('Abaisser les stabilisateurs arrière', 'Lower the rear outriggers'), ok: (c) => c.v('jackL') < 0.02, page: 140 },
-      { t: e('Couche Feed : Dump Up jusqu’à 90° (mât dressé)', 'Feed layer: Dump Up to 90° (mast upright)'), ok: (c) => c.v('tilt') < 1.5 * DEG, page: 139 },
+      // stabilisateurs avant gauche et droit séparés (p. 104 et 118), mêmes libellés sur les deux manettes (figure U140) :
+      // chaque manette mène celui qui est de son côté pour l'opérateur face à l'unité (p. 138 ; pilote.js, PAR_COTE)
+      { t: e('Couche Outrigger : abaisser les deux stabilisateurs avant (face à l’unité, chaque manette mène celui qui est de son côté)', 'Outrigger layer: lower both front outriggers (facing the unit, each joystick drives the one on its side)'), ok: (c) => c.v('outL') < 0.02 && c.v('outR') < 0.02, page: 140 },
+      { t: e('Abaisser les stabilisateurs arrière', 'Lower the rear outriggers'), ok: (c) => c.v('jackL') < 0.02 && c.v('jackR') < 0.02, page: 140 },
+      // mât arrêté dans la fenêtre, Dump relâché : un mât qui la traverse sans s'y arrêter (poussé jusqu'à 15° au-delà
+      // de la verticale, p. 173) ne compte pas
+      { t: e('Couche Feed : Dump Up jusqu’à 90° à l’écran (aiguille vers le bas, à 1,5° près), puis relâcher', 'Feed layer: Dump Up to 90° on the screen (needle pointing down, within 1.5°), then release'), ok: (c) => matVertical(c) && !dumpTenu(c), page: 139 },
       { t: e('Balancement : Swing à −90° ± 1° à l’écran (mât dans l’axe)', 'Swing at −90° ± 1° on the screen (mast in line)'), ok: (c) => Math.abs(c.v('roll')) < 1 * DEG, page: 139 },
-      { t: e('Feed Extend jusqu’au contact du sol', 'Feed Extend until it touches the ground'), ok: (c) => c.sol() < 0.03, page: 171 },
-      { t: e('Couche Stinger : élinde inférieure au sol', 'Stinger layer: lower stinger on the floor'), ok: (c) => c.contact('stingDn'), page: 140 },
-      { t: e('Élinde supérieure au toit', 'Upper stinger against the back (roof)'), ok: (c) => c.contact('stingUp'), page: 140 },
+      // pied du mât au sol, mât resté dressé (p. 171)
+      { t: e('Feed Extend jusqu’au contact du sol (Dump toujours à 90°, à 1,5° près)', 'Feed Extend until it touches the ground (Dump still at 90°, within 1.5°)'), ok: (c) => c.sol() < 0.03 && matVertical(c), page: 171 },
+      // élindes gauche et droite indépendantes (p. 176) : les quatre calées contre le roc (p. 171, étape 5 ; p. 176), le
+      // pied du mât resté au sol (p. 175) ; c.contact : appui posé et patin qui touche encore (main.js)
+      { t: e('Couche Stinger : les deux élindes inférieures au sol (chaque manette mène celle de son côté)', 'Stinger layer: both lower stingers on the floor (each joystick drives the one on its side)'), ok: (c) => c.contact('stingDnL') && c.contact('stingDnR'), page: 140 },
+      { t: e('Les deux élindes supérieures au toit, le pied du mât et les élindes inférieures restant au sol', 'Both upper stingers against the back (roof), with the mast foot and the lower stingers still on the floor'),
+        ok: (c) => ['stingUpL', 'stingUpR', 'stingDnL', 'stingDnR'].every((a) => c.contact(a)) && c.sol() < 0.03, page: 171 },
     ],
     fautes: [
-      { id: 'mat-avant-stab', pts: 20, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && (c.v('outL') > 0.05 || c.v('jackL') > 0.05) },
-      { id: 'toit', pts: 20, t: e('Le mât a touché le toit', 'The mast hit the back (roof)'), evt: 'collision', repete: true },
+      { id: 'mat-avant-stab', pts: 20, t: e('Mât relevé avant d’abaisser les stabilisateurs', 'Mast raised before lowering the outriggers'), veille: (c) => c.v('tilt') < 70 * DEG && ['outL', 'outR', 'jackL', 'jackR'].some((b) => c.v(b) > 0.05) },
+      F.toit,
       { id: 'axe', pts: 15, t: e('Axe de forage à plus de 30 cm du marquage', 'Drill axis more than 30 cm from the marking'), fin: (c) => !c.surCible(0.3) },
+      { id: 'hors-verticale', pts: 15, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c) },
       { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 },
     ],
   },
@@ -194,9 +215,12 @@ export const SCENARIOS = [
       { t: e('Forer jusqu’en fin de course de l’avance', 'Drill to the end of the feed stroke'), ok: (c) => c.vu('fin-course'), page: 233 },
       { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
       { t: e('Méplats de l’embout du marteau alignés sur la plaque coulissante', 'Hammer top sub flats aligned with the slip plate'), ok: (c) => c.e.aligne, page: 233 },
+      // p. 200, étapes 1 à 3 : aligner les méplats, arrêter la rotation et rincer le trou, puis couper l'eau et l'air.
+      // Le manuel ne donne pas de durée de rinçage : l'étape impose l'ordre (air encore ouvert, taillant hors du fond).
+      { t: e('Arrêter la rotation et rincer le trou : air maintenu, taillant décollé du fond', 'Stop rotation and flush the hole: air kept on, bit off bottom'), ok: (c) => c.e.trou && !c.e.surFond && Math.abs(c.e.rpm) < 1 && (c.s.air || c.s.collar), page: 200 },
       { t: e('Couper l’eau, puis l’air', 'Turn off the water, then the air'), ok: (c) => !c.s.eau && !c.s.air && !c.s.collar, page: 204 },
     ],
-    fautes: [F.guideOuvert, F.airTot, F.jointLache, F.eauAir, F.manoeuvre, F.matTrain, F.estop],
+    fautes: [F.guideOuvert, F.airTot, F.jointLache, F.eauAir, F.manoeuvre, F.matTrain, F.toit, F.estop],
   },
   {
     id: 'ajouter', page: 200, icone: '🔩',
@@ -211,15 +235,23 @@ export const SCENARIOS = [
       { t: e('Désactiver Makeup/Breakout, avance en marche arrière jusqu’à STAGE 2', 'Turn Makeup/Breakout off, feed reverse until STAGE 2'), ok: (c) => c.e.stage === 2 && !c.s.makeup, page: 201 },
       { t: e('Couche Bras/Pince : pinces serrées, rentrer le bras (Arm In) : tige sur l’axe', 'Arm/Clamp layer: clamp closed, Arm In: rod on the drill axis'), ok: (c) => c.e.bras < 0.01 && c.e.axe.some((a) => a.id === 1), page: 201 },
       { t: e('Avancer jusqu’à la tige, puis Makeup : tête vissée sur la tige', 'Feed down to the rod, then Makeup: head made up on the rod'), ok: (c) => c.e.td?.id === 1 && c.e.td.eng >= 1, page: 201 },
-      { t: e('Desserrer légèrement les pinces : elles guident la tige', 'Loosen the clamp slightly: it guides the rod'), ok: (c) => c.e.pinceSur !== 1 || c.e.pince !== 'serree', page: 202 },
-      { t: e('Descendre jusqu’au filet du marteau, puis Makeup : joint serré', 'Lower onto the hammer thread, then Makeup: joint made up'), ok: (c) => c.e.axe.find((a) => a.id === 1)?.bas?.eng >= 1, page: 202 },
+      // p. 202, étapes 10 à 12 : pinces légèrement ouvertes, bras sur l'axe, elles guident la tige pendant la descente
+      // et le vissage du raccordement final ; elles ne s'ouvrent complètement qu'à l'étape 13
+      { t: e('Desserrer légèrement les pinces : elles guident la tige', 'Loosen the clamp slightly: it guides the rod'), ok: (c) => c.e.bras < 0.01 && c.e.pinceSur === 1 && c.e.pince === 'guide', page: 202 },
+      { t: e('Pinces toujours en guidage : descendre jusqu’au filet du marteau, puis Makeup : joint serré', 'Clamp still guiding: lower onto the hammer thread, then Makeup: joint made up'), ok: (c) => c.e.axe.find((a) => a.id === 1)?.bas?.eng >= 1 && c.e.bras < 0.01 && c.e.pinceSur === 1 && c.e.pince === 'guide', page: 202 },
       { t: e('Pinces ouvertes, bras sorti, carrousel tourné : tige 2 serrée dans les pinces', 'Clamp open, Arm Out, carousel rotated: rod 2 clamped'), ok: (c) => c.e.bras > 0.99 && c.e.pinceSur === 2 && c.e.pince === 'serree', page: 202 },
       { t: e('Forage manuel ; avance en marche arrière pour soulager la plaque, puis la dégager (Slip Out)', 'Manual Drilling; feed reverse to take the weight off the plate, then Slip Out'), ok: (c) => c.e.plaque === 'ouverte', page: 202 },
       { t: e('Air de forage, eau ; rotation et avance jusqu’au contact : percussion', 'Drill air, water; rotation and feed down to contact: percussion'), ok: (c) => c.e.percussion && c.s.air && c.s.eau, page: 202 },
       { t: e('Drill Lock, puis forer jusqu’en fin de course', 'Drill Lock, then drill to the end of the stroke'), ok: (c) => c.vu('fin-course'), page: 234 },
       { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
     ],
-    fautes: [F.chargee, F.chute, F.jointLache, F.cannelure, F.eauAir, F.manoeuvre, F.matTrain, F.estop],
+    fautes: [F.chargee, F.chute, F.jointLache, F.cannelure, F.eauAir, F.manoeuvre, F.matTrain, F.toit, F.estop,
+      // guidage jugé au début du vissage du raccordement final (tige 1 sur le marteau), pas après coup : les pinces,
+      // bras sur l'axe, guident la tige pendant la descente et le vissage (p. 202, étapes 10 à 12) et ne s'ouvrent
+      // complètement qu'à l'étape 13. État relu à l'événement (c.e date du pas précédent).
+      { id: 'sans-guidage', pts: 10, evt: 'engage',
+        si: (c, ev) => { const x = c.train.etat(); return ev.item === 0 && ev.dessus === 1 && !(x.bras < 0.01 && x.pinceSur === 1 && x.pince === 'guide'); },
+        t: e('Raccordement final vissé sans que les pinces guident la tige (p. 202, étapes 10 à 12)', 'Final connection made up without the clamp guiding the rod (p. 202, steps 10 to 12)') }],
   },
   {
     id: 'remonter', page: 204, icone: '⬆',
@@ -241,10 +273,13 @@ export const SCENARIOS = [
       { t: e('Bras sorti, pinces ouvertes : tige 2 rangée au carrousel', 'Arm Out, clamp open: rod 2 stored in the carousel'), ok: (c) => c.rangees.includes(2), page: 207 },
       { t: e('Abaisser la tête sur la tige 1, Makeup : tête vissée', 'Lower the head onto rod 1, Makeup: head made up'), ok: (c) => c.e.td?.id === 1 && c.e.td.eng >= 1, page: 207 },
       { t: e('Répéter pour la tige 1 : tige rangée, tête vissée sur le marteau', 'Repeat for rod 1: rod stored, head made up on the hammer'), ok: (c) => c.rangees.includes(1) && c.e.td?.id === 0 && c.e.td.eng >= 1, page: 207 },
-      { t: e('Soulager et dégager la plaque, remonter le marteau dans le centreur', 'Take the weight off and release the plate, raise the hammer into the centralizer'), ok: (c) => c.e.marteauRange, page: 194 },
-      { t: e('Mode SETUP, couche Stinger : rentrer les deux élindes', 'SETUP mode, Stinger layer: retract both stingers'), ok: (c) => c.v('stingUp') < 0.02 && c.v('stingDn') < 0.02, page: 140 },
+      // marteau gardé vissé à la tête, taillant sous les racleurs (p. 189, étapes 11 et 12) ; la p. 194 (retrait
+      // manuel du marteau, qu'on laisse tomber au sol) ne s'applique pas ici
+      { t: e('Soulager et dégager la plaque, remonter le marteau dans le centreur', 'Take the weight off and release the plate, raise the hammer into the centralizer'), ok: (c) => c.e.marteauRange, page: 189 },
+      // élindes gauche et droite indépendantes (p. 176) : chaque manette mène celle de son côté (p. 138 ; pilote.js, PAR_COTE)
+      { t: e('Mode SETUP, couche Stinger : rentrer les quatre élindes (les deux manettes)', 'SETUP mode, Stinger layer: retract all four stingers (both joysticks)'), ok: (c) => ['stingUpL', 'stingUpR', 'stingDnL', 'stingDnR'].every((b) => c.v(b) < 0.02), page: 140 },
     ],
-    fautes: [F.quartTour, F.cannelure, F.chute, F.chargee, F.manoeuvre, F.matTrain, F.estop],
+    fautes: [F.quartTour, F.cannelure, F.chute, F.chargee, F.manoeuvre, F.matTrain, F.toit, F.estop],
   },
   {
     id: 'alarme', page: 130, icone: '⚠',

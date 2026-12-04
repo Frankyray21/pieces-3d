@@ -15,8 +15,10 @@
 // Huit coudes 90° ORB-6 / JIC-6 (12). 13 : trousse de joints (ses joints sont
 // posés un à un). Vérin dessiné rentré (pistons contre le bloc).
 // Simulation : tige, piston, écrou, entretoise, capuchon et joints de piston
-// du haut suivent « stingUp », ceux du bas « stingDn » ; fût, têtes et
-// clapets restent sur l'avance.
+// du haut suivent « stingUpR » ou « stingUpL », ceux du bas « stingDnR » ou
+// « stingDnL » selon le côté de l'avance (option { cote : 'R' | 'L' }, R par
+// défaut pour la pièce seule ; les élindes gauche et droite sont
+// indépendantes, p. 176) ; fût, têtes et clapets restent sur l'avance.
 // Repère : origine au centre du bloc, sur l'axe ; Y le long de l'axe (tige 7
 // vers +Y) ; orifices E vers +Z, R vers −Z, clapets 2 vers +X, 4 vers −X.
 // Placement dans P028 : STINGER_PLACES (centres des blocs à y = 1.5 sur les
@@ -42,21 +44,24 @@ const Y = {
 const R = { tube: 2.0, bore: 1.75, rod: 1.5, hp: 2.25, pin: 0.5, blk: 2.25 };
 const VY = 1.2, PY = 1.0; // clapets, orifices E / R (± depuis le centre)
 
-// Poses dans le repère de l'avance : E vers −X (vérin −X), vers +X (vérin +X).
+// Poses dans le repère de l'avance : E vers −X (vérin −X), vers +X (vérin +X). [0] : vérin de droite de la machine
+// (+Z machine, côté R), [1] : vérin de gauche (côté du carrousel, L).
 export const STINGER_PLACES = [
   { pos: [FEED.stingers[0][0], STINGER_Y, FEED.stingers[0][1]], rot: [0, -Math.PI / 2, 0] },
   { pos: [FEED.stingers[1][0], STINGER_Y, FEED.stingers[1][1]], rot: [0, Math.PI / 2, 0] },
 ];
 export const STINGER = { barrelR: u(R.tube), headR: u(R.hp), faces: [-u(Y.hpOut), u(Y.hpOut)], ends: [-u(Y.capTop), u(Y.capTop)], stroke: u(24), blockHalf: u(Y.block), blockW: u(2 * R.blk) };
 
-export default function P064(api) {
+export default function P064(api, opts = {}) {
   const { S } = api;
   const { lathe, thread, slotted, roundHole, weldRing, merged, nut, at, group } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const L = (pts, mat, seg = 40, opts = {}) => lathe(pts.map(([r, y]) => [u(r), u(y)]), mat, { seg, ...opts });
   const half = (obj, s) => (s > 0 ? obj : at(group(obj), [0, 0, 0], [0, 0, Math.PI]));
   const E = (e, s) => (s > 0 ? e : [-e[0], -e[1], e[2]]);
-  const mob = (o, s) => body(s > 0 ? 'stingUp' : 'stingDn', o);
+  // côté de l'avance : nom du corps simulé (R par défaut pour la page de la pièce seule)
+  const cote = opts.cote || 'R';
+  const mob = (o, s) => body(`${s > 0 ? 'stingUp' : 'stingDn'}${cote}`, o);
 
   // ================================================ 5 — fût : bloc des clapets, tubes, orifices
   const b = u(R.blk), ch = u(0.25), hb = u(Y.block);

@@ -3,18 +3,20 @@
 // isométriques). Plaque mécano-soudée 2 po (6) vissée par sa face arrière
 // sur la bride de sortie de l'actionneur rotatif (vis de P174 dans ses
 // taraudages) : grand corps à deux évidements triangulaires et trou central
-// (passage des vis de la rondelle d'arrêt), bout haut rétréci portant la
+// (passage des vis de la rondelle d'arrêt), bout haut entaillé en son milieu
+// entre les boîtiers de patins, bout bas rétréci sous les boîtiers bas portant la
 // chape de l'œil de tige du vérin d'extension (axe Ø 2 × 5 3/4, 1, bagues
-// 3 et 4, vis d'arrêt 8 et rondelle 11). Le long des deux grands côtés de
-// la face avant, quatre boîtiers de patins (7) vissés chacun par sept vis H
-// 3/4 × 2 (9) et rondelles (12) ; dans chacun, un patin de glissement de
-// 26.5 po en polyéthylène (2) en équerre sur la face extérieure et le dessus
-// de la barre de guidage du cadre du carrousel, une plaque d'appui (5)
-// poussée par trois vis carrées de réglage 3/4 × 2 (10), contre-écrous
-// (13) et rondelles (12).
+// 3 et 4, vis d'arrêt 8 et rondelle 11) ; le fond-bloc du vérin dépasse
+// l'autre bout, le large, en haut (vue de face p. 160, MCP p. 156). Le long
+// des deux grands côtés de la face avant, quatre boîtiers de patins (7)
+// vissés chacun par sept vis H 3/4 × 2 (9) et rondelles (12) ; dans chacun,
+// un patin de glissement de 26.5 po en polyéthylène (2) en équerre sur la
+// face extérieure et le dessus de la barre de guidage du cadre du carrousel,
+// une plaque d'appui (5) poussée par trois vis carrées de réglage 3/4 × 2
+// (10), contre-écrous (13) et rondelles (12).
 // Repère : celui du MCP (P156, comme ../slide.js) : plaque dans le plan XY
-// centrée à l'origine, longueur selon Y (bout de la chape vers +Y), face
-// avant vers +Z (vers le mât), face arrière (appui sur la bride de
+// centrée à l'origine, longueur selon Y (bout de la chape vers −Y, en bas),
+// face avant vers +Z (vers le mât), face arrière (appui sur la bride de
 // l'actionneur) à z = −MCP.t / 2 ; barres de guidage de l'avance à
 // x = ±0.265, de z = 0.04 à MCP.front.
 // Encombrement ≈ 0.72 (X) × 2.0 (Y) × 0.24 (Z) m.
@@ -26,7 +28,9 @@ export const P160G = {
   pads: [0.52, -0.5], // centres (y) des paires de boîtiers
   padL: 27.5 * IN, // longueur des boîtiers
   bar: { x0: 0.25, x1: 0.28, z0: 0.04, z1: MCP.front }, // barres de guidage de l'avance (côté +X)
-  clevis: { y: -0.93, z: 0.12 }, // axe de la chape basse (œil de fond du vérin d'extension)
+  // axe de la chape basse (œil de tige du vérin d'extension) ; hauteur estimée : fût du vérin (Ø 4 3/4 po, P158) au-dessus
+  // des nervures du trou central de la plaque et en dessous des traverses du cadre du carrousel (P098)
+  clevis: { y: -0.93, z: 0.115 },
 };
 
 export default function P160(api) {
@@ -40,7 +44,12 @@ export default function P160(api) {
   const PAINT = 'lightGrey';
 
   // ================================================================ 6 — plaque mécano-soudée
-  const outline = [[-W, -h], [W, -h], [W, 0.8], [0.12, h], [-0.12, h], [-W, 0.8]];
+  // bout rétréci en bas, autour de la chape (y = −0,93) : le chanfrein part sous les boîtiers des patins bas (vue de
+  // face, p. 160) ; bout large en haut, entaillé en son milieu entre les boîtiers hauts (vue de face, p. 160 ; largeur
+  // et profondeur de l'entaille estimées d'après les proportions de la vue)
+  const NOTCH = { x: 0.18, d: 0.12 };
+  const yCh = P160G.pads[1] - P160G.padL / 2 - 0.01;
+  const outline = [[-0.12, -h], [0.12, -h], [W, yCh], [W, h], [NOTCH.x, h], [NOTCH.x, h - NOTCH.d], [-NOTCH.x, h - NOTCH.d], [-NOTCH.x, h], [-W, h], [-W, yCh]];
   const tri = (yc, s) => { // évidement triangulaire (pointe vers le centre)
     const a = 0.16, b = 0.26;
     const pts = [[-a, yc + s * b / 2], [a, yc + s * b / 2], [0, yc - s * b / 2]];

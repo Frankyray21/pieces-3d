@@ -16,7 +16,7 @@ import { createDrilling } from './drilling.js';
 import { createPlant } from './plant.js';
 import { BAR, PSI, LPM } from './hydraulics.js';
 import {
-  BODIES, RULES, CONTROLS, SPEEDS, INTERLOCKS, PRESETS, HYDRAULICS, carouselAngle, driveStep, groundClearance, WHEEL_R, REEL_DRUM, RATIO,
+  BODIES, RULES, CONTROLS, SPEEDS, INTERLOCKS, PRESETS, HYDRAULICS, carouselAngle, driveStep, groundClearance, appuiSupport, decalageAppui, CENTRE_APPUI, WHEEL_R, REEL_DRUM, RATIO,
 } from './du311-std.js';
 
 const $ = (s) => document.querySelector(s);
@@ -62,7 +62,8 @@ const state = {
   drive: 0,
   compressor: false,
   pose: { x: 0, z: 0, heading: 0 },
-  contact: new Map(), // commande en appui au sol → sens bloqué
+  contact: new Map(), // commande en appui au sol (ou mât sur son support) → sens bloqué
+  support: new Set(), // commandes arrêtées par le support du mât
   stages: null,
   follow: true,
   timeScale: 5, // accélération du cycle de forage
@@ -356,9 +357,9 @@ function tick(dt) {
     const floor = it.id === 'feed' ? drill.feedFloor() : -Infinity;
     if (dir < 0 && cur <= floor + 1e-6) { msg = 'Tête en butée sur le marteau rangé dans le centreur.'; state.target.set(it.id, cur); continue; }
     const tgt = Math.max(floor, state.target.get(it.id));
-    // en appui au sol dans ce sens : le vérin pousse à la pression maximale sans bouger
+    // en appui au sol (ou mât sur son support) dans ce sens : le vérin pousse à la pression maximale sans bouger
     const pressed = state.contact.get(it.id) === dir;
-    if (pressed) msg = `${it.label} : en appui au sol (pression maximale).`;
+    if (pressed) msg = `${it.label} : ${state.support.has(it.id) ? 'mât sur son support' : 'en appui au sol'} (pression maximale).`;
     for (const b of bodiesOf(it)) { const dm = plant.toward(b, tgt); if (dm) demands.push(pressed ? { ...dm, blocked: true } : dm); }
     if (pressed) { if (!jog) state.target.set(it.id, cur); } else moving.push({ it, tgt });
   }
@@ -381,6 +382,8 @@ function tick(dt) {
     const cur = valueOf(it);
     const nv = plant.step(bodiesOf(it)[0], qdot, dt, tgt);
     const before = groundClearance(rig);
+    const mat = ['tilt', 'ext', 'roll', 'shift'].includes(it.id);
+    const a0 = mat ? appuiSupport(v) : 0;
     bodiesOf(it).forEach((b) => rig.set(b, nv));
     const after = groundClearance(rig);
     if (after < -0.002 && after < before) {
@@ -388,10 +391,28 @@ function tick(dt) {
       bodiesOf(it).forEach((b) => rig.set(b, cur));
       state.target.set(it.id, cur);
       state.contact.set(it.id, Math.sign(qdot));
+      state.support.delete(it.id);
       msg = `${it.label} : contact au sol.`;
       continue;
     }
+    // mât couché : il se pose sur son support (berceau du support de mât P228, p. 159 et 161) et s'y arrête ; un
+    // mouvement qui l'enfoncerait dans le berceau s'arrête aussi (appuiSupport, du311-std.js)
+    const a1 = mat ? appuiSupport(v) : 0;
+    if (a1 > 1e-7 && a1 > a0 + 1e-9) {
+      bodiesOf(it).forEach((b) => rig.set(b, it.id === 'tilt' && a0 < 0 ? cur - a0 : cur));
+      state.target.set(it.id, valueOf(it));
+      state.contact.set(it.id, Math.sign(qdot));
+      state.support.add(it.id);
+      // décalé (rotation, glissement), le mât s'arrête au-dessus du berceau sans s'y poser (decalageAppui, du311-std.js)
+      msg = it.id === 'tilt' && decalageAppui(v) >= CENTRE_APPUI
+        ? `${it.label} : mât décalé, arrêté au-dessus de son support (rotation de l'avance et translation latérale à 0 pour l'y poser).`
+        : `${it.label} : mât sur son support.`;
+      moved = true;
+      continue;
+    }
     state.contact.delete(it.id);
+    // un mouvement du mât a pu le dégager de son support : les autres commandes arrêtées par le support réessaient
+    if (mat) { for (const k of state.support) state.contact.delete(k); state.support.clear(); }
     moved = true;
   }
   if (res.has('carousel')) { rig.set('carousel', plant.step('carousel', res.get('carousel').qdot, dt, state.carousel.target)); moved = true; }

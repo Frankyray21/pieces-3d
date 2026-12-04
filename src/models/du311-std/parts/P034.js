@@ -30,6 +30,11 @@ import { slabX, slabY, slabZ, sheet, arc } from './_feedcent.js';
 const R = 6.45, RI = 6.2, FRONT = 6.25, TP = 0.375; // plaque et paroi (po)
 const YB = -2.9, TB = 0.25; // fond du logement (dessus), épaisseur
 const CONE = { r0: 3.95, r1: 6.5, h: 7.0, t: 0.1875 };
+// bord roulé de l'entonnoir : rayon du cercle, rayon du tube, hauteur du centre (po)
+const RIM = { r: CONE.r1 + 0.1, t: 0.16, y: YB - TB - CONE.h + 0.08 };
+/** Dessous du bord roulé de l'entonnoir, point le plus bas de la pièce : cercle de rayon r (po) autour de l'axe, à la
+ *  hauteur y (po), repère de la pièce. Pied du mât au sol dans la simulation (GROUND, src/sim/du311-std.js). */
+export const BORD_ENTONNOIR = { r: RIM.r, y: RIM.y - RIM.t };
 const OUT = { y: -6.4, ro: 2.25, ri: 2.013, x0: 4.4, x1: 8.6 };
 const FH = [[4.6, 1.6], [-4.6, 1.6], [3.6, -3.8], [-3.6, -3.8]]; // vis FHC de P032
 const LUG = { x: 7.05, z: 5.5, y0: -2.45, y1: -1.45, ro: 0.5, ri: 0.27 };
@@ -55,7 +60,7 @@ export default function P034(api) {
   // Entonnoir : tôle 3/16 roulée, bord inférieur roulé.
   const yc0 = YB - TB, yc1 = yc0 - CONE.h;
   parts.push(L(S, [[CONE.r0, yc0], [CONE.r0 + CONE.t, yc0], [CONE.r1 + CONE.t, yc1], [CONE.r1, yc1], [CONE.r0, yc0]].reverse(), 'grey', 56));
-  parts.push(at(torus(u(CONE.r1 + 0.1), u(0.16), 'grey'), v(0, yc1 + 0.08, 0)));
+  parts.push(at(torus(u(RIM.r), u(RIM.t), 'grey'), v(0, RIM.y, 0)));
   // Sortie latérale : tube Ø 4 1/2 × 0,237 vers -X, bourrelet de collier au bout.
   parts.push(L(S, [[OUT.ri, OUT.x0], [OUT.ro, OUT.x0], [OUT.ro, OUT.x1 - 0.5], [OUT.ro + 0.12, OUT.x1 - 0.38], [OUT.ro + 0.12, OUT.x1 - 0.18], [OUT.ro, OUT.x1], [OUT.ri, OUT.x1], [OUT.ri, OUT.x0]], 'grey', 40, { axis: '-x', pos: v(0, OUT.y, 0) }));
   // Chapes des goupilles : douille Ø 1 sur gousset, à l'avant des deux côtés.

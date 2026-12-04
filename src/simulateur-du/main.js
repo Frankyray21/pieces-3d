@@ -17,7 +17,7 @@ import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/du311-std/index.js';
 import { Rig } from '../sim/kinematics.js';
 import { createPlant } from '../sim/plant.js';
-import { BODIES, RULES, groundClearance } from '../sim/du311-std.js';
+import { BODIES, RULES, groundClearance, EXT_TRANSPORT, TILT_APPUI } from '../sim/du311-std.js';
 import { createSim, T } from '../ui/features/prise-en-main/eris.js';
 import { creerScene, creerMarque, GALERIE, MOBILE } from './scene.js';
 import { fusionnerMachine } from './fusion.js';
@@ -25,6 +25,7 @@ import { creerAtelier, posture, marche } from './decor/travailleurs.js';
 import { creerPilote } from './pilote.js';
 import { creerTrain } from './train.js';
 import { creerConsole } from './console.js';
+import { creerLaser } from './laser.js';
 import { creerSons } from './sons.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
@@ -130,6 +131,11 @@ async function demarrer() {
   });
   const hSol = decor.hauteurSol;
   solFn = hSol;
+  // le mât est contrôlé sur le toit maillé de la galerie (pilote.gardeToit)
+  pilote.setToit(decor.hauteurToit);
+  // laser d'alignement (p. 98, repère 2 ; bouton Laser, p. 137) : deux faisceaux, des colonnes du cadre dressé vers
+  // les parois de la galerie (laser.js)
+  const laser = creerLaser({ scene, machine: model.root, roc: decor.galerie.roc });
   const marque = creerMarque();
   marque.position.set(CIBLE.x, hSol(CIBLE.x, CIBLE.z), CIBLE.z);
   scene.add(marque);
@@ -253,9 +259,10 @@ async function demarrer() {
   // Chaque départ remet la machine dans un état cohérent (rien n'apparaît ni ne disparaît pendant un scénario) : le
   // train de tiges repart de l'état décrit (train.depart), trous du scénario précédent rebouchés.
   function poseTransport(x, nom = 'transport') {
-    pilote.etat.contact.clear();
-    // mât couché sur le porteur (Dump à 5°), stabilisateurs relevés, élindes rentrées
-    const P = { tilt: 85 * DEG, ext: 0.3, roll: 0, shift: 0, stingUp: 0, stingDn: 0, outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18, front: 0 };
+    pilote.oublierContacts();
+    // mât couché posé sur son support (p. 161 ; Dump à 6,2° à l'écran, voir TILT_APPUI dans du311-std.js),
+    // stabilisateurs relevés, élindes rentrées
+    const P = { tilt: TILT_APPUI, ext: EXT_TRANSPORT, roll: 0, shift: 0, stingUpL: 0, stingUpR: 0, stingDnL: 0, stingDnR: 0, outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18, front: 0 };
     for (const [k, v] of Object.entries(P)) rig.set(k, v);
     Object.assign(pilote.etat.pose, { x, z: 0, heading: 0 });
     pilote.poser();
@@ -269,12 +276,21 @@ async function demarrer() {
     for (const [k, v] of Object.entries({ tilt: 0, outL: 0, outR: 0, jackL: 0, jackR: 0 })) rig.set(k, v);
     // pied du mât au sol, élindes calées au sol et au toit
     const bissecte = (corps, lo, hi, f) => { for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; corps.forEach((b) => rig.set(b, m)); rig.apply(); if (f()) hi = m; else lo = m; } corps.forEach((b) => rig.set(b, lo)); rig.apply(); };
-    bissecte(['ext'], 0.3, -0.15, () => groundClearance(rig) < 0.01);
+    // pied du mât (bord de l'entonnoir P034) à 1 cm du sol, sur toute la course de l'extension de l'avance (39 po,
+    // p. 175)
+    bissecte(['ext'], rig.bodies.get('ext').max, rig.bodies.get('ext').min, () => groundClearance(rig, 'ext') < 0.01);
     rig.set('ext', rig.get('ext'));
-    bissecte(['stingDn'], 0, 0.5, () => groundClearance(rig) < -0.002);
-    const haut = () => { const b = new THREE.Box3(); let y = -1; model.root.updateMatrixWorld(true); rig.objects.forEach((o) => { if (rig.bodyNames(o.body).includes('stingUp')) { b.setFromObject(o.obj); y = Math.max(y, b.max.y); } }); return y; };
-    bissecte(['stingUp'], 0, 0.5, () => haut() > GALERIE.toit - 0.01);
-    pilote.etat.contact.set('stingDn', 1); pilote.etat.contact.set('stingUp', 1);
+    // élindes gauche et droite, chacune sur sa course (indépendantes, p. 176) : patin inférieur au sol, patin supérieur
+    // au toit maillé, au contact (mêmes règles que le pilote : jeuElinde) ; l'appui n'est posé que s'il est atteint
+    for (const c of ['L', 'R']) {
+      for (const a of [`stingDn${c}`, `stingUp${c}`]) {
+        const touche = () => pilote.jeuElinde(a) <= 0;
+        rig.set(a, rig.bodies.get(a).max); rig.apply();
+        const atteint = touche();
+        bissecte([a], 0, rig.bodies.get(a).max, touche);
+        if (atteint) pilote.poserAppui(a); else console.warn(`pose de forage : ${a} n'atteint pas ${a.startsWith('stingUp') ? 'le toit' : 'le sol'}`);
+      }
+    }
     rig.apply();
     train.depart(nom, n);
     rig.apply(); train.placer();
@@ -294,8 +310,10 @@ async function demarrer() {
     apres: (a, b) => ctx.quand.has(b) && (ctx.quand.get(a) ?? -1) > ctx.quand.get(b),
     v: (b) => rig.get(b),
     surCible,
-    sol: () => groundClearance(rig),
-    contact: (a) => pilote.etat.contact.get(a) === 1,
+    // pied du mât au-dessus du sol (bord de l'entonnoir P034), hors patins des élindes
+    sol: () => groundClearance(rig, 'ext'),
+    // appui posé par le pilote ; pour une élinde, son patin touche encore le sol ou le toit
+    contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
     klaxon: false,
     insp: { faits: 0, rendu: false, decisions: {}, defauts: new Set() },
     panne: { declenchee: false, corrigee: false, def: null, t: 0 },
@@ -598,16 +616,18 @@ async function demarrer() {
   function remplirAide() {
     const lignes = en() ? [
       ['Joysticks', 'Drag the round pads (finger or mouse), or keyboard: left W A S D, right arrow keys.'],
-      ['Joystick buttons', 'The buttons above each pad, or keys 1 to 5 (left) and 6 to 0 (right), E (right side button). The screen list can be clicked too.'],
+      ['Joystick buttons', 'The buttons above each pad, or keys 1 to 5 (left) and 6 to 0 (right), E (right side button). The screen list can be clicked too (except Tram Enable, which must be held).'],
       ['Change mode', 'Hold the Mode key (Q) and push the left joystick left or right (manual p. 124).'],
+      ['Tramming (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move and drive with the right joystick (arrow keys); released, tramming stops (manual p. 138). Touch: one finger on Tram Enable, another on the joystick.'],
       ['Emergency stop', 'Red button or space bar. Reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Drag to orbit, wheel or pinch to zoom; “View” cycles operator, overview, mast and top views.'],
       ['Penetration', 'Rock penetration can run faster (×1 to ×20, ×10 by default): a rod drilled at ×1 takes about three minutes. Every handling motion (feed, rotation, slip plate, arm, carousel) stays in real time.'],
       ['Sources', 'Sandvik DU311 operator’s manual (Tier3, fr-FR 7, 2026-08-04) and parts manual (s/n 10703). Speeds and pressures come from the hydraulic circuit of the parts manual; some values are estimated.'],
     ] : [
       ['Manettes', 'Glisser les pastilles rondes (doigt ou souris), ou au clavier : gauche W A S D, droite flèches.'],
-      ['Boutons des manettes', 'Les boutons au-dessus de chaque pastille, ou les touches 1 à 5 (gauche) et 6 à 0 (droite), E (bouton de côté droit). La liste de l’écran se clique aussi.'],
+      ['Boutons des manettes', 'Les boutons au-dessus de chaque pastille, ou les touches 1 à 5 (gauche) et 6 à 0 (droite), E (bouton de côté droit). La liste de l’écran se clique aussi (sauf Tram Enable, qui se tient).'],
       ['Changer de mode', 'Maintenir la touche Mode (Q) et pousser la manette gauche vers la gauche ou la droite (manuel p. 124).'],
+      ['Déplacement (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement et piloter avec la manette droite (flèches) ; relâché, le déplacement s’arrête (manuel p. 138). Au doigt : un doigt sur Tram Enable, un autre sur la manette.'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace. Le réinitialiser en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Glisser pour tourner, molette ou pincer pour zoomer ; « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
       ['Pénétration', 'La pénétration dans le roc peut aller plus vite (×1 à ×20, ×10 par défaut) : une tige forée à ×1 prend environ trois minutes. Chaque manœuvre (avance, rotation, plaque, bras, carrousel) reste en temps réel.'],
@@ -723,9 +743,12 @@ async function demarrer() {
     sc.garder();
     // vue de l'opérateur : la caméra est aux yeux de T1, qui n'est alors pas dessiné
     if (T1) { teteT1.copy(T1.position).y += 1.55; T1.visible = Math.hypot(camera.position.x - teteT1.x, camera.position.z - teteT1.z) > 0.45 || Math.abs(camera.position.y - teteT1.y) > 0.6; }
-    // lumières de la machine : Drill Light
-    const on = eris.s.power && eris.s.eclairage && !eris.s.estop;
+    // lumières de la machine : Drill Light ; l'arrêt d'urgence coupe les pièces mobiles, mais « les feux et les
+    // indicateurs restent allumés » (p. 132, alarmes 8, 9 et 10), comme le laser d'alignement
+    const on = eris.s.power && eris.s.eclairage;
     for (const { l, int } of projecteurs) l.intensity += ((on ? int : 0) - l.intensity) * Math.min(1, dt * 8);
+    // laser d'alignement : console allumée et bouton Laser (p. 137) ; recalculé seulement si un module a bougé
+    laser.maj(eris.s.power && eris.s.laser);
     // sons
     const TE = train.E;
     sons.maj({
@@ -797,7 +820,7 @@ async function demarrer() {
     pause: (on) => { pause = on; },
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,
-    THREE, sc, decor, T1, T2, gT1, gT2, collets: COLLETS, fusion: fus,
+    THREE, sc, decor, T1, T2, gT1, gT2, collets: COLLETS, fusion: fus, laser,
   };
 }
 

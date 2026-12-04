@@ -3,7 +3,14 @@
 //
 // Clavier : manette gauche W A S D ; manette droite flèches ; touche Mode : Q (maintenue) ;
 // boutons de la manette gauche 1 à 5 (HG, HD, MG, MD, B) ; manette droite 6 à 0 (HG, HD, MG, MD, B), E (côté) ;
-// arrêt d'urgence : barre d'espace ; marche/arrêt : P.
+// Tram Enable (bouton du bas de la manette gauche en mode TRAM) : 5 maintenue ; arrêt d'urgence : barre d'espace ;
+// marche/arrêt : P.
+//
+// Tram Enable est une commande de maintien en marche (p. 40) : il n'agit que tant qu'il est tenu (p. 138), comme la
+// touche Mode. Doigt ou souris : appui sur le bouton, relâché au lever (ou si le navigateur annule l'appui) ;
+// clavier : touche 5 tenue, relâchée au lâcher de la touche ou quand la fenêtre perd le focus. Tout relâchement le
+// coupe, même si une autre entrée le tient encore (homme mort). Au doigt : un doigt sur Tram Enable, un autre sur la
+// manette ; à la souris : tenir 5 et glisser la manette, ou tenir le bouton et piloter aux flèches.
 //
 // Course de la manette (s.ampli) : une manette ERIS est proportionnelle, la section du distributeur s'ouvre en
 // proportion de la course. Au doigt ou à la souris, la course est la distance au centre au-delà de la zone morte
@@ -62,12 +69,45 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
       return;
     }
+    if (side === 'L' && pos === 'B') {
+      // Bouton du bas de la manette gauche : Tram Enable en mode TRAM, tenu (p. 138) ; ailleurs, un clic (Hole
+      // Configuration en SYSTEM, Slip/Centralizer en DRILL).
+      const tram = () => eris.fonctionBouton('L', 'B') === 'tram-enable';
+      // appui commencé sur Tram Enable, et instant de son relâchement : le clic qui suit ne compte pas, même si le mode
+      // a changé pendant l'appui
+      let tenu = false, finTenu = -1e9;
+      b.addEventListener('pointerdown', (e) => {
+        if (!tram()) return;
+        tenu = true;
+        e.preventDefault();
+        try { b.setPointerCapture(e.pointerId); } catch (err) { /* pointeur inconnu (événement simulé) : sans capture */ }
+        agir(() => eris.tramEnable(true)); son('clic');
+      });
+      const off = () => {
+        if (tenu) { tenu = false; finTenu = performance.now(); }
+        if (s.tramEnable) agir(() => eris.tramEnable(false));
+      };
+      b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+      b.addEventListener('click', () => {
+        if (tram() || performance.now() - finTenu < 600) return;
+        agir(() => { eris.appuyer(side, pos); son('clic'); });
+      });
+      return;
+    }
     b.addEventListener('click', () => agir(() => { eris.appuyer(side, pos); son('clic'); }));
   });
-  // Noms de la liste à l'écran : un clic équivaut au bouton
+  // appui long sur une commande tenue (touche Mode, Tram Enable) : pas de menu contextuel du navigateur
+  el.addEventListener('contextmenu', (e) => { if (e.target.closest?.('.ce-b')) e.preventDefault(); });
+  // Noms de la liste à l'écran : un clic équivaut au bouton, sauf Tram Enable, qui se tient (p. 138)
   ecr.addEventListener('click', (e) => {
     const li = e.target.closest('[data-er-id]');
-    if (li) agir(() => { eris.bouton(li.dataset.erSide, li.dataset.erId); son('clic'); });
+    if (!li) return;
+    if (li.dataset.erId === 'tram-enable') {
+      s.message = { texte: 'Tram Enable se tient : garder enfoncé le bouton du bas de la manette gauche (ou la touche 5) pendant tout le déplacement.', ton: 'info', page: 138, t: Date.now() };
+      maj(true);
+      return;
+    }
+    agir(() => { eris.bouton(li.dataset.erSide, li.dataset.erId); son('clic'); });
   });
 
   // ------------------------------------------------------------------ manettes
@@ -133,6 +173,9 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     if (TOUCHES_L[c] || TOUCHES_R[c]) { e.preventDefault(); if (!tenues.has(c)) { tenues.add(c); clavierAxes(); } return; }
     if (e.repeat) return;
     if (c === 'KeyQ') { e.preventDefault(); agir(() => eris.modeKey(true)); return; }
+    // touche 5 en mode TRAM : Tram Enable tenu tant que la touche est enfoncée (p. 138). Console éteinte, le mode
+    // reste celui d'avant l'arrêt : la touche passe alors au bouton (message « console éteinte »)
+    if (c === 'Digit5' && s.power && eris.fonctionBouton('L', 'B') === 'tram-enable') { e.preventDefault(); agir(() => eris.tramEnable(true)); son('clic'); return; }
     if (BOUTONS[c]) { e.preventDefault(); agir(() => eris.appuyer(...BOUTONS[c])); son('clic'); return; }
     if (c === 'Space') { e.preventDefault(); agir(() => eris.estop(!s.estop)); son(s.estop ? 'estop' : 'clic'); return; }
     if (c === 'KeyP') { e.preventDefault(); agir(() => eris.power()); son('clic'); }
@@ -141,8 +184,10 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     const c = e.code;
     if (TOUCHES_L[c] || TOUCHES_R[c]) { tenues.delete(c); clavierAxes(); }
     if (c === 'KeyQ' && s.modeKey) agir(() => eris.modeKey(false));
+    if (c === 'Digit5' && s.tramEnable) agir(() => eris.tramEnable(false));
   });
-  window.addEventListener('blur', () => { tenues.clear(); clavierAxes(); if (s.modeKey) eris.modeKey(false); });
+  // fenêtre qui perd le focus : les touches tenues sont relâchées (manettes, touche Mode, Tram Enable)
+  window.addEventListener('blur', () => { tenues.clear(); clavierAxes(); if (s.modeKey) eris.modeKey(false); if (s.tramEnable) agir(() => eris.tramEnable(false)); });
   let actif = () => true;
 
   // ------------------------------------------------------------------ affichage
@@ -157,8 +202,8 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     $('.ce-trad span').textContent = en() ? 'Translated labels' : 'Libellés en français';
     $('.ce-trad').hidden = en();
     $('#ce-cles').textContent = en()
-      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q · buttons 1–5 / 6–0, E · emergency stop Space · on/off P'
-      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q · boutons 1–5 / 6–0, E · arrêt d’urgence Espace · marche/arrêt P';
+      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q · buttons 1–5 / 6–0, E · Tram Enable: hold 5 · emergency stop Space · on/off P'
+      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue · arrêt d’urgence Espace · marche/arrêt P';
     el.querySelectorAll('.ce-b').forEach((b) => {
       const side = b.dataset.side, pos = b.dataset.pos;
       if (side === 'L' && pos === 'C') {
@@ -169,9 +214,16 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       }
       const id = s.power ? eris.fonctionBouton(side, pos) : null;
       b.textContent = id ? (ecranFr && !en() ? court(id) : T[id][0]) : '';
-      b.title = id ? `${T[id][0]} — ${T[id][1]}` : '';
+      // infobulle : libellé de la console, avec sa traduction en français ; Tram Enable se tient (p. 138) : Entrée ne
+      // fait qu'un clic et Espace est l'arrêt d'urgence, seuls le bouton enfoncé ou la touche 5 le maintiennent
+      b.title = id ? (en() ? T[id][0] : `${T[id][0]} — ${T[id][1]}`) + (id === 'tram-enable' ? `${en() ? ':' : ' :'} ${t('tram_maintenir')}` : '') : '';
       b.disabled = !id;
       b.classList.toggle('on', !!id && (side === 'L' ? (id === eris.couche() || eris.actif(id)) : eris.actif(id)));
+      // Tram Enable : bouton tenu ou relâché (lecteurs d'écran)
+      if (side === 'L' && pos === 'B') {
+        if (id === 'tram-enable') { b.setAttribute('aria-pressed', String(!!s.tramEnable)); b.setAttribute('aria-label', b.title); }
+        else { b.removeAttribute('aria-pressed'); b.removeAttribute('aria-label'); }
+      }
     });
     // pointeurs des axes actifs
     for (const side of ['L', 'R']) {
