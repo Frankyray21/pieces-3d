@@ -21,6 +21,7 @@
 // comme le jeu Ø 5 po du TVK (mêmes tubes CX034987), alésages ramenés au
 // diamètre de tige.
 import { u } from '../../du311/parts/_avance_b.js';
+import { body } from '../layout.js';
 import { CENT, cp } from './_feedcent.js';
 
 const JW = { half: 6.0, width: 8.75, h: 2.25, bore: 1.78, gap: 0.03, ch: 0.45 };
@@ -69,10 +70,11 @@ export default function P048(api) {
     layer(out(false), SLOT.y1, h - PIN.cbd, [circ(PIN.x, 0, PIN.r)]),
     layer(out(false), h - PIN.cbd, h, [circ(PIN.x, 0, PIN.cb)]),
   ], 'steel');
+  // (corps « cjawA » côté +X et « cjawB » côté -X : chaque mâchoire coulisse avec son tube, voir P032)
   for (const s of [1, -1]) {
     const j = group(jaw());
     if (s < 0) j.rotation.y = Math.PI;
-    P('2', j, [s * 0.14, 0.03, 0]);
+    P('2', body(s > 0 ? 'cjawA' : 'cjawB', j), [s * 0.14, 0.03, 0]);
   }
 
   // ------------------------------------------------ 3 — joint racleur Ø 3 1/2

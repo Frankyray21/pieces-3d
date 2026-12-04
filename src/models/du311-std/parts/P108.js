@@ -50,6 +50,10 @@ import {
   supportClamp, clampHole, flangedBushing, fitElbow, greaseNipple,
 } from './_carousel.js';
 
+// Axe du pouce pivotant des bras de serrage, dans le repère d'un bras (X de l'arbre vers l'axe de forage,
+// Z vers l'ouverture de la fourche) ; repris par la simulation (src/sim/du311-std.js).
+export const POUCE_T = [0.375, 0.07];
+
 export default function P108(api) {
   const { THREE, S } = api;
   const { group, merged, at, lathe, weld } = S;
@@ -215,7 +219,7 @@ export default function P108(api) {
     }
     // poutre caisson et fourche : deux plats de 1/2 po, flancs de 3/8 po
     const ol = [[0.07, -0.05], [0.33, -0.045], ...arc(xj, 0, 0.115, -130 * DEG, 10 * DEG, 14), ...arc(xj, 0, 0.062, 30 * DEG, -210 * DEG, 24), [0.395, 0.085], [0.36, 0.09], [0.33, 0.06], [0.07, 0.05]];
-    const T = [0.375, 0.07]; // axe du pouce
+    const T = POUCE_T; // axe du pouce
     for (const s of [-1, 1]) g.push(prism(api, ol, s > 0 ? 0.032 : -0.032 - pt, s > 0 ? 0.032 + pt : -0.032, 'grey', [[T[0], T[1], u(0.32)]]));
     for (const sz of [-1, 1]) g.push(at(S.box(0.18, 0.064, u(0.375), 'grey'), [0.165, 0, sz * 0.043], [0, sz * 0.02, 0]));
     // siège de la mâchoire fixe (P088) au fond de la fourche
@@ -223,7 +227,8 @@ export default function P108(api) {
     // pouce pivotant (siège de la mâchoire mobile) et son levier, fermé sur l'ouverture
     const thumb = [...arc(xj, 0, 0.076, 150 * DEG, 32 * DEG, 14), ...arc(xj, 0, 0.065, 32 * DEG, 150 * DEG, 14)];
     const lever = [[T[0] + 0.012, T[1] - 0.012], [T[0] + 0.012, T[1] + 0.012], [T[0] - 0.065, T[1] + 0.006], [T[0] - 0.065, T[1] - 0.008]];
-    const th = merged([prism(api, thumb, -0.019, 0.019, 'darkSteel'), prism(api, lever, -0.012, 0.012, 'darkSteel', [[T[0], T[1], u(0.32)]])], 'darkSteel');
+    // (corps « pouce » : pivote autour de l'axe T pour ouvrir la gueule, voir src/sim/du311-std.js)
+    const th = body('pouce', merged([prism(api, thumb, -0.019, 0.019, 'darkSteel'), prism(api, lever, -0.012, 0.012, 'darkSteel', [[T[0], T[1], u(0.32)]])], 'darkSteel'));
     blk.push(lathe([[0, -0.045], [u(0.31), -0.045], [u(0.31), 0.045], [0, 0.045]], 'steel', { seg: 12, pos: [T[0], 0, T[1]] }));
     // petit vérin du pouce (Ø 1 1/2 po) dans la poutre
     const cyl0 = [0.105, -0.004], cyl1 = [T[0] - 0.06, T[1] - 0.001];

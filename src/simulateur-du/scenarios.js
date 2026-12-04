@@ -1,6 +1,11 @@
 // Scénarios de formation de l'opérateur du DU311 (manuel de l'utilisateur DU311 Tier3, fr-FR 7, 2026-08-04).
-// Chaque scénario part d'un état de la machine (prepare), suit des étapes vérifiées en continu, relève les fautes
-// (événements du pilote ou veille continue) et donne une note sur 100. Une faute critique fait échouer.
+// Chaque scénario part d'un état de la machine (depart), suit des étapes vérifiées en continu, relève les fautes
+// (événements du pilote et du train de tiges, ou veille continue) et donne une note sur 100 : la part des étapes
+// faites, moins les fautes. Une faute critique fait échouer.
+//
+// Les étapes de forage suivent les procédures du manuel geste par geste : amorçage et forage (p. 232 à 234), ajout
+// d'une tige (p. 200 à 202), désaccouplement et remontée des tiges (p. 204 à 207). Le contexte c donne l'état du
+// train de tiges (c.e = train.etat()), les événements vus (c.vu, c.apres) et les tiges rangées (c.rangees).
 //
 // Les pages citées sont celles du manuel de l'utilisateur.
 
@@ -63,6 +68,36 @@ export const PANNES = [
 
 const e = (fr, en) => ({ fr, en });
 
+// Refus du train de tiges qui signalent une manœuvre hors séquence (bras, pinces, carrousel, plaque) ; les simples
+// arrêts au contact (filets qui se touchent, train posé sur la plaque) n'en sont pas.
+const MANOEUVRES = new Set(['stage2', 'axe-encombre', 'bras-ouvrir', 'bras-guide', 'bras-lie', 'bras-td', 'td-bras', 'stage1',
+  'alveole', 'fourche', 'car-bras', 'car-pinces', 'plaque-rot', 'vis-libre', 'pinces-chute']);
+
+// Fautes communes aux scénarios de forage.
+const F = {
+  matTrain: { id: 'mat-train', pts: 30, critique: true, evt: 'mat-train',
+    t: e('Mât, porteur ou stabilisateurs bougés avec le train dans le trou (p. 173)', 'Mast, carrier or outriggers moved with the string in the hole (p. 173)') },
+  estop: { id: 'estop', pts: 10, evt: 'estop', t: e('Arrêt d’urgence sans danger', 'Emergency stop with no danger') },
+  eauAir: { id: 'eau-air', pts: 10, evt: 'eau-air',
+    t: e('Air coupé avant l’eau : toujours couper l’eau d’abord (p. 204, étape 3)', 'Air cut before the water: always cut the water first (p. 204, step 3)') },
+  airTot: { id: 'air-tot', pts: 10, evt: 'air-tot',
+    t: e('Air de forage avant le collier de roche : amorcer à l’air de collier (p. 233, étapes 5 et 11)', 'Drill air before the rock collar: collar with collar air (p. 233, steps 5 and 11)') },
+  guideOuvert: { id: 'guide-ouvert', pts: 15, evt: 'guide-ouvert',
+    t: e('Amorçage sans les mâchoires du guide-mèche fermées sur le marteau (p. 232, étape 3)', 'Collaring without the centralizer jaws closed on the hammer (p. 232, step 3)') },
+  jointLache: { id: 'joint-lache', pts: 15, evt: 'joint-lache',
+    t: e('Forage avec un joint fileté pas serré (p. 203)', 'Drilling with a threaded joint not made up (p. 203)') },
+  chargee: { id: 'plaque-chargee', pts: 5, repete: true, max: 3, evt: 'plaque-chargee',
+    t: e('Plaque dégagée sous le poids du train : la soulager d’abord (p. 202, étape 14)', 'Slip plate released under the string weight: lift it off first (p. 202, step 14)') },
+  chute: { id: 'chute', pts: 20, repete: true, max: 2, evt: 'chute',
+    t: e('Plaque ouverte sans tête vissée : le train serait tombé dans le trou (p. 207, étapes 16 et 17)', 'Slip plate opened with the head not made up: the string would have dropped into the hole (p. 207, steps 16-17)') },
+  quartTour: { id: 'quart-tour', pts: 10, repete: true, max: 2, evt: 'quart-tour',
+    t: e('Rotation inverse de plus d’un quart de tour au cassage du joint (p. 205, étape 5)', 'More than a quarter turn of reverse rotation when breaking the joint (p. 205, step 5)') },
+  cannelure: { id: 'cannelure-avant', pts: 15, repete: true, max: 2, evt: 'cannelure-avant',
+    t: e('Rotation vers l’avant avec le piston cannelé engagé (p. 203)', 'Forward rotation with the spline piston engaged (p. 203)') },
+  manoeuvre: { id: 'manoeuvre', pts: 3, repete: true, max: 5, evt: 'verrou', si: (c, ev) => MANOEUVRES.has(ev.cle),
+    t: e('Manœuvre refusée : bras, pinces, carrousel ou plaque hors séquence', 'Refused move: arm, clamp, carousel or slip plate out of sequence') },
+};
+
 export const SCENARIOS = [
   {
     id: 'inspection', page: 155, icone: '🔍',
@@ -93,7 +128,9 @@ export const SCENARIOS = [
       { t: e('Allumer l’éclairage de la foreuse (Drill Light)', 'Turn on the drill lights (Drill Light)'), ok: (c) => c.s.eclairage, page: 125 },
     ],
     fautes: [
-      { id: 'estop', pts: 10, t: e('Arrêt d’urgence utilisé sans danger (il abîme le compresseur s’il sert d’arrêt quotidien, p. 171)', 'Emergency stop used with no danger (it damages the compressor when used as a daily stop, p. 171)'), evt: 'estop' },
+      // l'arrêt d'urgence abîme le compresseur s'il sert d'arrêt quotidien (p. 171) : faute seulement compresseur en marche
+      { id: 'estop', pts: 10, evt: 'estop', si: (c, ev) => ev.compresseur,
+        t: e('Arrêt d’urgence utilisé pour arrêter le compresseur sans danger (il l’abîme, p. 171)', 'Emergency stop used to stop the running compressor with no danger (it damages it, p. 171)') },
     ],
   },
   {
@@ -118,15 +155,15 @@ export const SCENARIOS = [
   {
     id: 'mise-en-place', page: 139, icone: '📐',
     titre: e('Mettre le mât en place', 'Set up the mast'),
-    desc: e('La foreuse est sur le trou. Abaisser les stabilisateurs, dresser le mât, régler le balancement à 0°, amener le pied du mât au sol, puis caler les élindes au sol et au toit.',
-      'The rig is over the hole. Lower the outriggers, stand the mast up, set swing to 0°, bring the mast foot to the ground, then set the stingers on the floor and the back (roof).'),
+    desc: e('La foreuse est sur le trou. Abaisser les stabilisateurs, dresser le mât, régler le balancement (Swing à −90° à l’écran : mât dans l’axe), amener le pied du mât au sol, puis caler les élindes au sol et au toit.',
+      'The rig is over the hole. Lower the outriggers, stand the mast up, set the swing (−90° on the screen: mast in line), bring the mast foot to the ground, then set the stingers on the floor and the back (roof).'),
     depart: 'sur-cible', console: 'pret',
     etapes: [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
       { t: e('Couche Outrigger : abaisser les stabilisateurs avant', 'Outrigger layer: lower the front outriggers'), ok: (c) => c.v('outL') < 0.02, page: 140 },
       { t: e('Abaisser les stabilisateurs arrière', 'Lower the rear outriggers'), ok: (c) => c.v('jackL') < 0.02, page: 140 },
       { t: e('Couche Feed : Dump Up jusqu’à 90° (mât dressé)', 'Feed layer: Dump Up to 90° (mast upright)'), ok: (c) => c.v('tilt') < 1.5 * DEG, page: 139 },
-      { t: e('Balancement (Swing) à 0° ± 1°', 'Swing at 0° ± 1°'), ok: (c) => Math.abs(c.v('roll')) < 1 * DEG, page: 139 },
+      { t: e('Balancement : Swing à −90° ± 1° à l’écran (mât dans l’axe)', 'Swing at −90° ± 1° on the screen (mast in line)'), ok: (c) => Math.abs(c.v('roll')) < 1 * DEG, page: 139 },
       { t: e('Feed Extend jusqu’au contact du sol', 'Feed Extend until it touches the ground'), ok: (c) => c.sol() < 0.03, page: 171 },
       { t: e('Couche Stinger : élinde inférieure au sol', 'Stinger layer: lower stinger on the floor'), ok: (c) => c.contact('stingDn'), page: 140 },
       { t: e('Élinde supérieure au toit', 'Upper stinger against the back (roof)'), ok: (c) => c.contact('stingUp'), page: 140 },
@@ -139,41 +176,75 @@ export const SCENARIOS = [
     ],
   },
   {
-    id: 'forer', page: 141, icone: '⛏',
-    titre: e('Forer un trou', 'Drill a hole'),
-    desc: e('Mât en place sur le trou. Profondeur prédéfinie : 24 pi. En mode DRILL : forage manuel, air et eau, puis verrouiller le forage (Drill Lock) avec la rotation et l’avance vers l’avant.',
-      'Mast set over the hole. Preset depth: 24 ft. In DRILL mode: manual drilling, air and water, then lock drilling (Drill Lock) with rotation and feed forward.'),
-    depart: 'forage', console: 'pret', preset: 24,
+    id: 'forer', page: 232, icone: '⛏',
+    titre: e('Amorcer le trou et forer le marteau', 'Collar the hole and drill the hammer down'),
+    desc: e('Mât en place sur le trou, marteau rangé dans le centreur. Procédure de forage manuel : guide-mèche fermé sur le marteau, air de collier et eau, avance lente jusqu’au roc, rotation lente jusqu’au collier de roche, puis air de forage et Drill Lock jusqu’en fin de course de l’avance.',
+      'Mast set over the hole, hammer stored in the centralizer. Manual drilling procedure: centralizer closed on the hammer, collar air and water, slow feed to the rock, slow rotation until a rock collar forms, then drill air and Drill Lock to the end of the feed stroke.'),
+    depart: 'forage', console: 'pret',
     etapes: [
-      { t: e('Passer en mode DRILL', 'Select DRILL mode'), ok: (c) => c.s.mode === 'drill', page: 141 },
-      { t: e('Forage manuel (Manual Drilling)', 'Manual drilling (Manual Drilling)'), ok: (c) => c.s.manual, page: 144 },
-      { t: e('Air de forage (Drill Air)', 'Drill air (Drill Air)'), ok: (c) => c.s.air, page: 145 },
-      { t: e('Eau (Water)', 'Water (Water)'), ok: (c) => c.s.eau, page: 145 },
-      { t: e('Rotation et avance vers l’avant maintenues, puis Drill Lock', 'Hold rotation and feed forward, then Drill Lock'), ok: (c) => c.s.lock || c.drill.state.started, page: 145 },
-      { t: e('Forer jusqu’à la profondeur prédéfinie (24 pi)', 'Drill to the preset depth (24 ft)'), ok: (c) => c.drill.state.depth >= 24 * PI_M - 0.06 && !c.drill.state.running, page: 137 },
+      { t: e('Passer en mode DRILL', 'Select DRILL mode'), ok: (c) => c.s.mode === 'drill', page: 232 },
+      { t: e('Couche Glissement/Guide-mèche : fermer les mâchoires sur le marteau (Centralizer In)', 'Slip/Centralizer layer: close the jaws on the hammer (Centralizer In)'), ok: (c) => c.e.guide < 0.008, page: 232 },
+      { t: e('Activer le forage manuel (Manual Drilling)', 'Turn on Manual Drilling'), ok: (c) => c.s.manual, page: 233 },
+      { t: e('Activer l’air de collier (Collar Air)', 'Turn on Collar Air'), ok: (c) => c.s.collar, page: 233 },
+      { t: e('Ouvrir l’eau (Water)', 'Turn on the water (Water)'), ok: (c) => c.s.eau, page: 233 },
+      { t: e('Avancer lentement jusqu’au roc : la percussion commence', 'Feed forward slowly to the rock: percussion starts'), ok: (c) => c.e.percussion || c.e.trou, page: 233 },
+      { t: e('Tourner lentement en avançant jusqu’au collier de roche (25 cm)', 'Rotate slowly while feeding until a rock collar forms (25 cm)'), ok: (c) => c.e.collet, page: 233 },
+      { t: e('Activer l’air de forage (Drill Air)', 'Turn on Drill Air'), ok: (c) => c.s.air, page: 233 },
+      { t: e('Rotation et avance vers l’avant maintenues, puis Drill Lock', 'Hold rotation and feed forward, then Drill Lock'), ok: (c) => c.s.lock || c.vu('fin-course'), page: 233 },
+      { t: e('Forer jusqu’en fin de course de l’avance', 'Drill to the end of the feed stroke'), ok: (c) => c.vu('fin-course'), page: 233 },
+      { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
+      { t: e('Méplats de l’embout du marteau alignés sur la plaque coulissante', 'Hammer top sub flats aligned with the slip plate'), ok: (c) => c.e.aligne, page: 233 },
+      { t: e('Couper l’eau, puis l’air', 'Turn off the water, then the air'), ok: (c) => !c.s.eau && !c.s.air && !c.s.collar, page: 204 },
     ],
-    fautes: [
-      { id: 'estop', pts: 10, t: e('Arrêt d’urgence sans danger', 'Emergency stop with no danger'), evt: 'estop' },
-      { id: 'mat-train', pts: 30, critique: true, t: e('Mât ou stabilisateurs bougés avec le train dans le trou', 'Mast or outriggers moved with the string in the hole'), evt: 'mat-train' },
-    ],
+    fautes: [F.guideOuvert, F.airTot, F.jointLache, F.eauAir, F.manoeuvre, F.matTrain, F.estop],
   },
   {
-    id: 'remonter', page: 144, icone: '⬆',
-    titre: e('Remonter le train de tiges', 'Pull the drill string'),
-    desc: e('Le trou est foré : marteau et trois tiges dans le trou. Remonter le train et ranger chaque tige au carrousel avec Makeup/Breakout, puis rentrer les élindes.',
-      'The hole is drilled: hammer and three rods in the hole. Pull the string and store each rod in the carousel with Makeup/Breakout, then retract the stingers.'),
-    depart: 'fore', console: 'pret',
+    id: 'ajouter', page: 200, icone: '🔩',
+    titre: e('Ajouter une tige', 'Add a drill rod'),
+    desc: e('Le marteau est foré sur toute la course, méplats alignés sur la plaque, eau et air coupés ; la tige 1 attend dans les pinces du bras. L’ajouter avec la plaque coulissante, le bras et Makeup/Breakout, puis reprendre le forage jusqu’en fin de course.',
+      'The hammer has been drilled down the full stroke, flats aligned with the slip plate, water and air off; rod 1 waits in the arm clamp. Add it with the slip plate, the arm and Makeup/Breakout, then resume drilling to the end of the stroke.'),
+    depart: 'fin-marteau', console: 'pret',
     etapes: [
-      { t: e('Mode DRILL, forage manuel désactivé', 'DRILL mode, manual drilling off'), ok: (c) => c.s.mode === 'drill' && !c.s.manual && !c.s.accrafeed, page: 141 },
-      { t: e('Activer Makeup/Breakout', 'Turn on Makeup/Breakout'), ok: (c) => c.s.makeup, page: 144 },
-      { t: e('Tirer la manette droite (Breakout) : la remontée commence', 'Pull the right joystick (Breakout): pulling starts'), ok: (c) => c.drill.state.running && c.drill.state.plan?.kind === 'pull' || !c.drill.state.started, page: 144 },
-      { t: e('Toutes les tiges au carrousel, marteau rangé', 'All rods in the carousel, hammer stored'), ok: (c) => !c.drill.state.started && !c.drill.state.running, page: 144 },
+      { t: e('Couche Glissement/Guide-mèche : engager la plaque coulissante sur les méplats (Slip In)', 'Slip/Centralizer layer: engage the slip plate on the flats (Slip In)'), ok: (c) => c.e.plaque === 'engagee', page: 200 },
+      { t: e('Désactiver le forage manuel, activer Makeup/Breakout', 'Turn Manual Drilling off, turn Makeup/Breakout on'), ok: (c) => !c.s.manual && c.s.makeup, page: 201 },
+      { t: e('Breakout (tirer la manette droite) jusqu’à ce que la tête soit dévissée du marteau', 'Breakout (pull the right joystick) until the head is unscrewed from the hammer'), ok: (c) => !c.e.td, page: 201 },
+      { t: e('Désactiver Makeup/Breakout, avance en marche arrière jusqu’à STAGE 2', 'Turn Makeup/Breakout off, feed reverse until STAGE 2'), ok: (c) => c.e.stage === 2 && !c.s.makeup, page: 201 },
+      { t: e('Couche Bras/Pince : pinces serrées, rentrer le bras (Arm In) : tige sur l’axe', 'Arm/Clamp layer: clamp closed, Arm In: rod on the drill axis'), ok: (c) => c.e.bras < 0.01 && c.e.axe.some((a) => a.id === 1), page: 201 },
+      { t: e('Avancer jusqu’à la tige, puis Makeup : tête vissée sur la tige', 'Feed down to the rod, then Makeup: head made up on the rod'), ok: (c) => c.e.td?.id === 1 && c.e.td.eng >= 1, page: 201 },
+      { t: e('Desserrer légèrement les pinces : elles guident la tige', 'Loosen the clamp slightly: it guides the rod'), ok: (c) => c.e.pinceSur !== 1 || c.e.pince !== 'serree', page: 202 },
+      { t: e('Descendre jusqu’au filet du marteau, puis Makeup : joint serré', 'Lower onto the hammer thread, then Makeup: joint made up'), ok: (c) => c.e.axe.find((a) => a.id === 1)?.bas?.eng >= 1, page: 202 },
+      { t: e('Pinces ouvertes, bras sorti, carrousel tourné : tige 2 serrée dans les pinces', 'Clamp open, Arm Out, carousel rotated: rod 2 clamped'), ok: (c) => c.e.bras > 0.99 && c.e.pinceSur === 2 && c.e.pince === 'serree', page: 202 },
+      { t: e('Forage manuel ; avance en marche arrière pour soulager la plaque, puis la dégager (Slip Out)', 'Manual Drilling; feed reverse to take the weight off the plate, then Slip Out'), ok: (c) => c.e.plaque === 'ouverte', page: 202 },
+      { t: e('Air de forage, eau ; rotation et avance jusqu’au contact : percussion', 'Drill air, water; rotation and feed down to contact: percussion'), ok: (c) => c.e.percussion && c.s.air && c.s.eau, page: 202 },
+      { t: e('Drill Lock, puis forer jusqu’en fin de course', 'Drill Lock, then drill to the end of the stroke'), ok: (c) => c.vu('fin-course'), page: 234 },
+      { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
+    ],
+    fautes: [F.chargee, F.chute, F.jointLache, F.cannelure, F.eauAir, F.manoeuvre, F.matTrain, F.estop],
+  },
+  {
+    id: 'remonter', page: 204, icone: '⬆',
+    titre: e('Remonter le train de tiges', 'Pull the drill string'),
+    desc: e('Le trou est foré : marteau et deux tiges dans le trou, méplats de la tige 2 alignés sur la plaque, eau et air coupés. Désaccoupler chaque tige avec la rotation inverse et le piston cannelé, la ranger au carrousel, remonter le marteau dans le centreur, puis rentrer les élindes.',
+      'The hole is drilled: hammer and two rods in the hole, rod 2 flats aligned with the slip plate, water and air off. Break out each rod with reverse rotation and the spline piston, store it in the carousel, raise the hammer into the centralizer, then retract the stingers.'),
+    depart: 'fore', tiges: 2, console: 'pret',
+    etapes: [
+      { t: e('Mode DRILL, forage manuel désactivé', 'DRILL mode, Manual Drilling off'), ok: (c) => c.s.mode === 'drill' && !c.s.manual && !c.s.accrafeed, page: 204 },
+      { t: e('Plaque coulissante engagée sur les méplats de la tige 2 (Slip In)', 'Slip plate engaged on the flats of rod 2 (Slip In)'), ok: (c) => c.e.plaqueSur === 2, page: 204 },
+      { t: e('Rotation inverse de 60 à 90° (pas plus d’un quart de tour) : joint de la tête cassé', 'Reverse rotation of 60 to 90° (no more than a quarter turn): head joint broken'), ok: (c) => !!c.e.td?.casse, page: 205 },
+      { t: e('Engager le piston cannelé (Spline Piston) : un déclic', 'Engage the spline piston (Spline Piston): a click'), ok: (c) => c.e.spline, page: 205 },
+      { t: e('Dégager la plaque, relever le train jusqu’aux méplats de la tige 1, réengager la plaque', 'Slip Out, raise the string to the flats of rod 1, Slip In again'), ok: (c) => c.e.plaqueSur === 1, page: 206 },
+      { t: e('Pinces ouvertes, alvéole vide au transfert (Carousel Rotate Out)', 'Clamp open, empty slot at the transfer position (Carousel Rotate Out)'), ok: (c) => c.e.pinceSur === null && c.e.o >= 1 && !c.e.alveolePleine, page: 206 },
+      { t: e('Bras rentré sur la tige 2, pinces serrées puis légèrement desserrées', 'Arm In on rod 2, clamp closed then slightly loosened'), ok: (c) => c.e.bras < 0.01 && c.e.pinceSur === 2 && c.e.pince === 'guide', page: 206 },
+      { t: e('Rotation inverse puis Breakout : joint inférieur (tige 2 – tige 1) séparé', 'Reverse rotation then Breakout: lower joint (rod 2 – rod 1) separated'), ok: (c) => c.vu('separe-train'), page: 207 },
+      { t: e('Avance jusqu’à STAGE 1, piston cannelé désengagé, pinces serrées', 'Feed to STAGE 1, spline piston off, clamp closed'), ok: (c) => c.e.stage === 1 && !c.s.spline && c.e.pince === 'serree', page: 207 },
+      { t: e('Breakout : tête séparée de la tige 2, puis avance jusqu’à STAGE 2', 'Breakout: head separated from rod 2, then feed to STAGE 2'), ok: (c) => !c.e.td && c.e.stage === 2, page: 207 },
+      { t: e('Bras sorti, pinces ouvertes : tige 2 rangée au carrousel', 'Arm Out, clamp open: rod 2 stored in the carousel'), ok: (c) => c.rangees.includes(2), page: 207 },
+      { t: e('Abaisser la tête sur la tige 1, Makeup : tête vissée', 'Lower the head onto rod 1, Makeup: head made up'), ok: (c) => c.e.td?.id === 1 && c.e.td.eng >= 1, page: 207 },
+      { t: e('Répéter pour la tige 1 : tige rangée, tête vissée sur le marteau', 'Repeat for rod 1: rod stored, head made up on the hammer'), ok: (c) => c.rangees.includes(1) && c.e.td?.id === 0 && c.e.td.eng >= 1, page: 207 },
+      { t: e('Soulager et dégager la plaque, remonter le marteau dans le centreur', 'Take the weight off and release the plate, raise the hammer into the centralizer'), ok: (c) => c.e.marteauRange, page: 194 },
       { t: e('Mode SETUP, couche Stinger : rentrer les deux élindes', 'SETUP mode, Stinger layer: retract both stingers'), ok: (c) => c.v('stingUp') < 0.02 && c.v('stingDn') < 0.02, page: 140 },
     ],
-    fautes: [
-      { id: 'mat-train', pts: 30, critique: true, t: e('Mât ou stabilisateurs bougés avec le train dans le trou', 'Mast or outriggers moved with the string in the hole'), evt: 'mat-train' },
-      { id: 'estop', pts: 10, t: e('Arrêt d’urgence sans danger', 'Emergency stop with no danger'), evt: 'estop' },
-    ],
+    fautes: [F.quartTour, F.cannelure, F.chute, F.chargee, F.manoeuvre, F.matTrain, F.estop],
   },
   {
     id: 'alarme', page: 130, icone: '⚠',
@@ -187,11 +258,12 @@ export const SCENARIOS = [
       { t: e('Faire taire l’alarme (Silence)', 'Silence the alarm (Silence)'), ok: (c) => c.s.silence || !c.s.alarmes.length, page: 130 },
       { t: e('Trouver la cause et la faire corriger', 'Find the cause and have it corrected'), ok: (c) => c.panne.corrigee, page: 131 },
       { t: e('Réinitialiser l’alarme (Reset)', 'Reset the alarm (Reset)'), ok: (c) => c.panne.corrigee && !c.s.alarmes.length, page: 130 },
-      { t: e('Redémarrer ce qui s’est arrêté et reprendre le forage (Drill Lock)', 'Restart what stopped and resume drilling (Drill Lock)'), ok: (c) => c.panne.corrigee && !c.s.alarmes.length && c.s.pompe && c.s.compresseur && c.s.air && c.s.eau && (c.s.lock || c.drill.state.depth >= 24 * PI_M - 0.06), page: 145 },
+      { t: e('Redémarrer ce qui s’est arrêté et reprendre le forage (Drill Lock)', 'Restart what stopped and resume drilling (Drill Lock)'), ok: (c) => c.panne.corrigee && !c.s.alarmes.length && c.s.pompe && c.s.compresseur && c.s.air && c.s.eau && c.s.lock, page: 145 },
     ],
     fautes: [
       { id: 'reset-avant', pts: 15, t: e('Réinitialisation avant d’avoir corrigé la cause', 'Reset before the cause was corrected'), evt: 'reset-tot' },
       { id: 'mauvaise-cause', pts: 15, t: e('Mauvaise cause choisie', 'Wrong cause chosen'), evt: 'mauvaise-cause', repete: true, max: 2 },
+      F.matTrain,
     ],
   },
   {
@@ -210,6 +282,7 @@ export const SCENARIOS = [
     fautes: [
       { id: 'lent', pts: 40, critique: true, t: e('Arrêt d’urgence trop tard (plus de 4 s)', 'Emergency stop too late (more than 4 s)'), evt: 'intrusion-lente' },
       { id: 'relache-tot', pts: 25, t: e('Bouton relâché avant que la zone soit dégagée', 'Button released before the zone was clear'), evt: 'relache-tot' },
+      F.matTrain,
     ],
   },
 ];
@@ -220,7 +293,7 @@ export const IDS = SCENARIOS.map((x) => x.id);
 
 export function creerPartie(def, ctx) {
   const p = {
-    def, etape: 0, temps: 0, fautes: [], fini: false, reussi: false, note: 100, comptes: {},
+    def, etape: 0, temps: 0, fautes: [], fini: false, reussi: false, abandon: false, note: 100, comptes: {},
   };
   const compter = (f) => {
     const n = (p.comptes[f.id] || 0) + 1;
@@ -231,10 +304,10 @@ export function creerPartie(def, ctx) {
     ctx.surFaute?.(f);
   };
 
-  p.evenement = (e) => {
+  p.evenement = (ev) => {
     if (p.fini) return;
     for (const f of def.fautes || []) {
-      if (f.evt && f.evt === e.type && (!f.si || f.si(ctx))) compter(f);
+      if (f.evt && f.evt === ev.type && (!f.si || f.si(ctx, ev))) compter(f);
     }
   };
 
@@ -249,13 +322,19 @@ export function creerPartie(def, ctx) {
     if (p.etape >= def.etapes.length || p.fautes.some((f) => f.critique)) terminer();
   };
 
-  function terminer() {
+  /** Fin de la partie. abandon : arrêtée par l'apprenant (le résultat n'est pas enregistré). */
+  function terminer(abandon = false) {
+    if (p.fini) return;
     for (const f of def.fautes || []) if (f.fin && f.fin(ctx)) compter(f);
     p.fini = true;
-    p.note = Math.max(0, 100 - p.fautes.reduce((s, f) => s + f.pts, 0));
-    p.reussi = p.etape >= def.etapes.length && !p.fautes.some((f) => f.critique) && p.note >= 70;
+    p.abandon = abandon;
+    // la note : la part des étapes faites, moins les fautes
+    const fait = Math.round((100 * p.etape) / def.etapes.length);
+    p.note = Math.max(0, fait - p.fautes.reduce((s, f) => s + f.pts, 0));
+    p.reussi = !abandon && p.etape >= def.etapes.length && !p.fautes.some((f) => f.critique) && p.note >= 70;
     ctx.surFin?.(p);
   }
-  p.terminer = terminer;
+  p.terminer = () => terminer(false);
+  p.abandonner = () => terminer(true);
   return p;
 }

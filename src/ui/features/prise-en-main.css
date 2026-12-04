@@ -412,6 +412,8 @@
 .er-g-l { font-size: 0.9cqw; color: #e08a1e; margin-top: -0.4cqw; }
 .er-stages { position: absolute; left: 48%; top: 46%; display: grid; gap: 0.4cqw; translate: -50% 0; }
 .er-stages span { padding: 0.1cqw 1.2cqw; border: 1px solid #999; border-radius: 99px; font-size: 0.9cqw; }
+/* indicateur d'étape mis en surbrillance (p. 201, étape 6 ; p. 207, étapes 12 et 14) */
+.er-stages span.on { border-color: #e08a1e; background: #e08a1e; color: #1b1004; }
 .er-water { position: absolute; left: 20%; top: 52%; font-size: 1.4cqw; color: #e08a1e; }
 .er-water b { color: #eee; margin-left: 1cqw; }
 .er-note { position: absolute; left: 50%; top: 40%; translate: -50% 0; padding: 0.6cqw 1.6cqw; border: 1px solid #e08a1e; border-radius: 0.6cqw; color: #e08a1e; background: #2b2b2b; font-size: 1.5cqw; }

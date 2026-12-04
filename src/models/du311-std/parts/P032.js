@@ -40,7 +40,7 @@
 // 'slip') — œil de fond sur l'oreille de P044 (corps « ext »), œil de tige
 // dans la chape de la plaque à coins (corps « slip ») ; tige, piston, œil et
 // contre-écrou marqués rodSide().
-import { ramDetailed, rodSide } from '../layout.js';
+import { ramDetailed, rodSide, body as etiq } from '../layout.js';
 import { L, u, IN, along, hhcs, fhcs, nordLock, jicAdapter, jicElbow, hexPrism } from '../../du311/parts/_avance_b.js';
 import { BRACKET112 } from '../../du311/parts/P112.js';
 import { CENT, SLIP, cp, slipClevis, basis, slabX, slabY, slabZ, sheet, arc, nlT } from './_feedcent.js';
@@ -173,7 +173,8 @@ export default function P032(api) {
   for (const [x, z] of FH) P('15', along(THREE, fhcs(S, THREE, 0.5, 1.0), [0, -1, 0], cp(x, B.y0 - 0.375, z)), [0, -0.42, 0]);
 
   // ================================================ 6 — tubes de centreur (mâchoires fermées)
-  for (const s of [1, -1]) P('6', at(api.sub('P036'), cp(0, TY, 0), s < 0 ? [0, Math.PI, 0] : null), [s * 0.2, 0.1, 0]);
+  // (corps « cjawA » côté +X, « cjawB » côté -X : les tubes coulissent avec leurs mâchoires P048)
+  for (const s of [1, -1]) P('6', etiq(s > 0 ? 'cjawA' : 'cjawB', at(api.sub('P036'), cp(0, TY, 0), s < 0 ? [0, Math.PI, 0] : null)), [s * 0.2, 0.1, 0]);
 
   // ================================================ 7 / 8 — supports des vérins
   // Repère des supports : X selon l'axe d'articulation, Z de la semelle vers
@@ -185,7 +186,7 @@ export default function P032(api) {
   // Le long de +Y local, de l'œil de fond (axe selon X local = axe du support)
   // à l'œil de tige (axe selon Z local, vertical, dans la poche de la mâchoire).
   // Alésage 3 po (tube Ø 3 1/2), tige Ø 1 1/2, deux orifices vers +Z local.
-  const centCyl = (len) => {
+  const centCyl = (len, mobile) => {
     const body = [
       L(S, [[0.64, -1.45], [1.12, -1.45], [1.12, 1.45], [0.64, 1.45], [0.64, -1.45]], 'grey', 32, { axis: 'x' }),
       L(S, [[0, 0.9], [1.6, 0.9], [1.75, 1.05], [1.75, 1.6], [0, 1.6]], 'grey', 40),
@@ -198,16 +199,17 @@ export default function P032(api) {
       L(S, [[0.5, -0.375], [1.0, -0.375], [1.0, 0.375], [0.5, 0.375], [0.5, -0.375]], 'grey', 32, { axis: 'z', pos: [0, u(len), 0] }),
       L(S, [[0, len - 2.0], [0.6, len - 2.0], [0.62, len - 0.95], [0, len - 0.95]], 'grey', 24),
     ];
+    // tige et œil de tige : suivent la mâchoire (corps « mobile »)
     return group(
-      merged([...body, ...rodEye], 'grey'),
-      L(S, [[0, 7.0], [0.75, 7.0], [0.75, len - 2.05], [0, len - 2.05]], 'chrome', 28),
+      merged(body, 'grey'),
+      etiq(mobile, group(merged(rodEye, 'grey'), L(S, [[0, 7.0], [0.75, 7.0], [0.75, len - 2.05], [0, len - 2.05]], 'chrome', 28))),
       L(S, [[0.76, 8.2], [0.95, 8.2], [0.95, 8.3], [0.76, 8.35], [0.76, 8.2]], 'rubber', 28),
     );
   };
   const elbows = [];
   for (const s of [1, -1]) {
     const len = BX - 4.52; // axe du support → axe du tube
-    P('2', basis(THREE, centCyl(len), [0, 0, s], [-s, 0, 0], cp(s * BX, CY, 0)), [s * 0.1, 0.22, 0]);
+    P('2', basis(THREE, centCyl(len, s > 0 ? 'cjawA' : 'cjawB'), [0, 0, s], [-s, 0, 0], cp(s * BX, CY, 0)), [s * 0.1, 0.22, 0]);
     // Orifices vers le bas : coude 10 côté fond, adaptateur droit 11 côté tige.
     elbows.push({ pos: cp(s * (BX - 2.3), CY - 2.0, 0), dir: [0, -1, 0], nose: [0, 0, s], e: [s * 0.1, -0.15, 0] });
     P('11', along(THREE, jicAdapter(S, THREE, 4, { jicDash: 4 }), [0, -1, 0], cp(s * (BX - 6.9), CY - 2.0, 0)), [s * 0.1, -0.15, 0]);

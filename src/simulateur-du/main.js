@@ -1,7 +1,8 @@
 // Simulateur d'opérateur des foreuses Sandvik DU : DU311 s/n 10703 (porteur articulé sur roues, avance 6 pi à
-// carrousel de 17 tiges) dans une galerie de mine, pilotée par sa console ERIS. Le modèle 3D, la cinématique, le
-// circuit hydraulique et le cycle de forage sont ceux de pieces-3d (src/models/du311-std, src/sim) ; la console
-// suit le manuel de l'utilisateur (p. 121 à 147). Scénarios de formation notés, progression gardée sur l'appareil.
+// carrousel de 17 tiges) dans une galerie de mine, pilotée par sa console ERIS. Le modèle 3D, la cinématique et le
+// circuit hydraulique sont ceux de pieces-3d (src/models/du311-std, src/sim) ; la console suit le manuel de
+// l'utilisateur (p. 121 à 147) ; le train de tiges (train.js) obéit à l'opérateur geste par geste, comme dans les
+// procédures du manuel (p. 186 à 207 et 232 à 234). Scénarios de formation notés, progression gardée sur l'appareil.
 import * as THREE from 'three';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
@@ -15,7 +16,6 @@ import * as shapes from '../viewer/shapes.js';
 import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/du311-std/index.js';
 import { Rig } from '../sim/kinematics.js';
-import { createDrilling } from '../sim/drilling.js';
 import { createPlant } from '../sim/plant.js';
 import { BODIES, RULES, groundClearance } from '../sim/du311-std.js';
 import { createSim, T } from '../ui/features/prise-en-main/eris.js';
@@ -23,11 +23,12 @@ import { creerScene, creerMarque, GALERIE, MOBILE } from './scene.js';
 import { fusionnerMachine } from './fusion.js';
 import { creerAtelier, posture, marche } from './decor/travailleurs.js';
 import { creerPilote } from './pilote.js';
+import { creerTrain } from './train.js';
 import { creerConsole } from './console.js';
 import { creerSons } from './sons.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
-import { t, en, lang, changerLangue, messageEris, etapeCycle } from './i18n.js';
+import { t, en, lang, changerLangue, messageEris } from './i18n.js';
 
 /* global __VERSION__, __VERSION_DATE__ */
 const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
@@ -91,9 +92,21 @@ async function demarrer() {
   etapeChargement(0.45);
   await new Promise((r) => setTimeout(r, 30));
   const eris = createSim();
-  let drill = null;
-  drill = createDrilling({ rig, root: model.root, scene, S: shapes, setAir: () => {}, plant });
-  const pilote = creerPilote({ rig, plant, drill, eris, model, scene });
+  // Train de tiges : marteau, 17 tiges, plaque coulissante, pinces du bras, guide-mèche. Créé après la fusion (ses
+  // pièces bougent seules). Le sol de la galerie (décor) n'est connu qu'après sa construction : on le lit au besoin.
+  let solFn = () => 0;
+  let pilote = null;
+  const train = creerTrain({
+    rig, root: model.root, scene, S: shapes, plant,
+    hSol: (x, z) => solFn(x, z),
+    emit: (e) => pilote?.emit(e),
+    dire: (m) => pilote?.dire(m),
+    t2: (fr, en_) => (en() ? en_ : fr),
+  });
+  train.E.vitesse = 10;
+  // tiges et marteau usés comme la machine (graisse de filetage, boue de forage)
+  for (const it of train.items) { try { usureCubex(it.mesh, { ton: 0.6, solY: 0, reference: model.root }); } catch (e) { console.warn('usure du train', e); } }
+  pilote = creerPilote({ rig, plant, train, eris, model });
   pilote.setLangue(en);
 
   // Repère de l'axe de forage dans le repère de la machine (mât dressé, pied au sol).
@@ -116,6 +129,7 @@ async function demarrer() {
     progres: (k) => etapeChargement(0.45 + 0.25 * k),
   });
   const hSol = decor.hauteurSol;
+  solFn = hSol;
   const marque = creerMarque();
   marque.position.set(CIBLE.x, hSol(CIBLE.x, CIBLE.z), CIBLE.z);
   scene.add(marque);
@@ -138,7 +152,16 @@ async function demarrer() {
     const c = Math.cos(p.heading), s = Math.sin(p.heading);
     return new THREE.Vector3(p.x + ax * c + az * s, 0, p.z - ax * s + az * c);
   }
-  const surCible = (tol) => axeMonde().distanceTo(CIBLE) <= tol;
+  /** Où l'axe de forage coupe le sol, pour juger s'il est sur le marquage. Mât dressé (basculement sous 20°) : l'axe
+   *  réel, qui suit le balancement, le décalage du cadre et l'assiette de la machine sur ses stabilisateurs. Mât couché
+   *  sur le porteur (translation) : l'axe qu'il aura une fois dressé (axeMonde). */
+  function axeEvalue() {
+    if (Math.abs(rig.get('tilt')) > 20 * DEG) return axeMonde();
+    const { point, dir } = pilote.axeForage();
+    const h = hSol(CIBLE.x, CIBLE.z), k = Math.abs(dir.y) > 0.3 ? h / dir.y : 0;
+    return new THREE.Vector3(point.x + dir.x * k, 0, point.z + dir.z * k);
+  }
+  const surCible = (tol) => axeEvalue().distanceTo(CIBLE) <= tol;
 
   // ---------------------------------------------------------------- lumières de la machine et lampe frontale
   const projecteurs = [];
@@ -227,25 +250,21 @@ async function demarrer() {
   }
 
   // ---------------------------------------------------------------- poses de départ
-  function remettre() {
-    // arrêt de tout cycle, tiges au carrousel, marteau au centreur
-    drill.pause(false);
-    drill.state.steps = []; drill.state.running = false; drill.state.plan = null;
-    for (const b of ['feed', 'clamp', 'slip']) rig.set(b, 0);
-    rig.set('carousel', 0);
-    rig.apply();
-    drill.reset();
+  // Chaque départ remet la machine dans un état cohérent (rien n'apparaît ni ne disparaît pendant un scénario) : le
+  // train de tiges repart de l'état décrit (train.depart), trous du scénario précédent rebouchés.
+  function poseTransport(x, nom = 'transport') {
     pilote.etat.contact.clear();
-  }
-  function poseTransport(x) {
-    remettre();
-    const P = { tilt: 80 * DEG, ext: 0.3, roll: 0, shift: 0, feed: 0, stingUp: 0, stingDn: 0, slip: 0, clamp: 0, outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18, front: 0 };
+    // mât couché sur le porteur (Dump à 5°), stabilisateurs relevés, élindes rentrées
+    const P = { tilt: 85 * DEG, ext: 0.3, roll: 0, shift: 0, stingUp: 0, stingDn: 0, outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18, front: 0 };
     for (const [k, v] of Object.entries(P)) rig.set(k, v);
     Object.assign(pilote.etat.pose, { x, z: 0, heading: 0 });
     pilote.poser();
-    rig.apply(); drill.place();
+    rig.apply();
+    train.depart(nom);
+    rig.apply(); train.placer();
   }
-  function poseForage() {
+  /** Mât dressé sur le trou, pied au sol, élindes calées ; train dans l'état nom (train.depart). */
+  function poseForage(nom = 'forage', n = 1) {
     poseTransport(CIBLE.x - AXE0.x);
     for (const [k, v] of Object.entries({ tilt: 0, outL: 0, outR: 0, jackL: 0, jackR: 0 })) rig.set(k, v);
     // pied du mât au sol, élindes calées au sol et au toit
@@ -256,22 +275,23 @@ async function demarrer() {
     const haut = () => { const b = new THREE.Box3(); let y = -1; model.root.updateMatrixWorld(true); rig.objects.forEach((o) => { if (rig.bodyNames(o.body).includes('stingUp')) { b.setFromObject(o.obj); y = Math.max(y, b.max.y); } }); return y; };
     bissecte(['stingUp'], 0, 0.5, () => haut() > GALERIE.toit - 0.01);
     pilote.etat.contact.set('stingDn', 1); pilote.etat.contact.set('stingUp', 1);
-    rig.apply(); drill.place();
-  }
-  /** Fait tourner le cycle de forage hors temps réel (préparation d'un scénario). */
-  function cycleRapide(kind, n) {
-    plant.hyd.drivers.get('elec').on = true;
-    drill.start(kind, n);
-    let k = 0;
-    while (drill.state.running && k++ < 200000) drill.update(1 / 30);
-    rig.apply(); drill.place();
+    rig.apply();
+    train.depart(nom, n);
+    rig.apply(); train.placer();
   }
 
   // ---------------------------------------------------------------- partie
 
   let def = null, partie = null;
   const ctx = {
-    s: eris.s, eris, drill, etat: pilote.etat, pilote,
+    s: eris.s, eris, train, etat: pilote.etat, pilote,
+    e: train.etat(),            // état du train de tiges (relu à chaque pas)
+    quand: new Map(),           // type d'événement → numéro d'ordre de sa dernière occurrence dans le scénario
+    seq: 0,
+    rangees: [],                // tiges rangées au carrousel (ordre)
+    vu: (type) => ctx.quand.has(type),
+    /** a est arrivé (de nouveau) après b ? */
+    apres: (a, b) => ctx.quand.has(b) && (ctx.quand.get(a) ?? -1) > ctx.quand.get(b),
     v: (b) => rig.get(b),
     surCible,
     sol: () => groundClearance(rig),
@@ -287,7 +307,11 @@ async function demarrer() {
   pilote.on((e) => {
     if (e.type === 'klaxon') ctx.klaxon = true;
     if (e.type === 'collision') sons.evt('collision');
-    if (e.type === 'tige' || e.type === 'tige-retiree') sons.evt('tige');
+    if (['tige-axe', 'tige-rangee', 'tige-prise', 'plaque', 'engage', 'casse'].includes(e.type)) sons.evt('tige');
+    if (e.type === 'cannelure') sons.evt('declic');
+    ctx.quand.set(e.type, ++ctx.seq);
+    if (e.type === 'separe') ctx.quand.set(`separe-${e.joint}`, ctx.seq);
+    if (e.type === 'tige-rangee') ctx.rangees.push(e.item);
     partie?.evenement(e);
   });
 
@@ -300,17 +324,17 @@ async function demarrer() {
     ctx.insp = { faits: 0, rendu: false, decisions: {}, defauts: new Set() };
     ctx.panne = { declenchee: false, corrigee: false, def: null, t: 6 + Math.random() * 8 };
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
-    pilote.etat.profondeurPreset = def?.preset ?? 24;
-    eris.s.preset = pilote.etat.profondeurPreset;
+    if (def?.preset) eris.s.preset = def.preset;
+    ctx.quand = new Map(); ctx.seq = 0; ctx.rangees = [];
     const depart = def?.depart || 'transport';
     if (depart === 'transport') poseTransport(CIBLE.x - AXE0.x - 13);
     if (depart === 'sur-cible') poseTransport(CIBLE.x - AXE0.x + (Math.random() - 0.5) * 0.3);
-    if (depart === 'forage' || depart === 'fore' || depart === 'forage-en-cours') poseForage();
-    if (depart === 'fore') { cycleRapide('collar'); cycleRapide('add', 3); eris.s.mode = 'drill'; }
-    if (depart === 'forage-en-cours') {
-      Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
-      eris.s.couche.drill = null;
-    }
+    if (['forage', 'fin-marteau', 'fore', 'forage-en-cours'].includes(depart)) poseForage(depart, def?.tiges ?? 1);
+    // console : état laissé par l'étape précédente de la procédure
+    if (depart === 'fin-marteau' || depart === 'fore') Object.assign(eris.s, { mode: 'drill', manual: depart === 'fin-marteau' });
+    if (depart === 'forage-en-cours') Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
+    eris.s.couche.drill = null;
+    ctx.e = train.etat();
     if (def?.inspection) {
       const ids = POINTS_INSPECTION.map((p) => p.id).sort(() => Math.random() - 0.5);
       ctx.insp.defauts = new Set(ids.slice(0, 2 + Math.floor(Math.random() * 2)));
@@ -334,10 +358,10 @@ async function demarrer() {
 
   function surveillerScenario(dt) {
     if (!def || !partie || partie.fini) return;
-    const ds = drill.state;
+    const prof = train.profondeur();
     if (def.panne) {
       const P = ctx.panne;
-      if (!P.declenchee && ds.started && ds.depth > 1.2) {
+      if (!P.declenchee && train.E.trou && prof > 1.2) {
         P.t -= dt;
         if (P.t <= 0) {
           P.def = PANNES[Math.floor(Math.random() * PANNES.length)];
@@ -361,7 +385,7 @@ async function demarrer() {
       // venait ; la zone est dégagée quand il en est sorti.
       const I = ctx.intrusion;
       const dAxe = () => (T2 ? Math.hypot(T2.position.x - axeMonde().x, T2.position.z - axeMonde().z) : 9);
-      if (!I.declenchee && ds.started && ds.depth > 1.0) {
+      if (!I.declenchee && train.E.trou && prof > 1.0) {
         I.t -= dt;
         if (I.t <= 0) {
           I.declenchee = true;
@@ -527,18 +551,23 @@ async function demarrer() {
   $('#btn-aide').addEventListener('click', () => { remplirAide(); fermerFenetres(); $('#aide').hidden = false; });
   $('#btn-qr').addEventListener('click', () => { fermerFenetres(); $('#qr').hidden = false; });
   $('#btn-son').addEventListener('click', () => { sons.basculer(); majTextes(); });
-  $('#btn-langue').addEventListener('click', () => { changerLangue(en() ? 'fr' : 'en'); majTextes(); majMission(true); remplirMenu(); consoleUI.maj(true); });
+  $('#btn-langue').addEventListener('click', () => {
+    changerLangue(en() ? 'fr' : 'en'); majTextes(); majMission(true); remplirMenu(); consoleUI.maj(true);
+    dernierMsg = null; // le message de la console est réécrit dans la nouvelle langue au prochain rafraîchissement
+  });
   $('#btn-console').addEventListener('click', () => {
     const on = document.body.classList.toggle('console-pliee');
     $('#btn-console').setAttribute('aria-expanded', String(!on));
   });
-  document.querySelectorAll('[name="vitesse"]').forEach((r) => r.addEventListener('change', () => { pilote.etat.vitesseCycle = Number(r.value); }));
+  document.querySelectorAll('[name="vitesse"]').forEach((r) => r.addEventListener('change', () => { train.E.vitesse = Number(r.value); }));
   $('#btn-libre').addEventListener('click', () => { remplirMenu(); $('#menu').hidden = false; });
 
   function majTextes() {
     document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.dataset.t); });
     $('#btn-son').textContent = sons.muet() ? t('son_off') : t('son_on');
     $('#btn-langue').textContent = en() ? 'FR' : 'EN';
+    const sv = $('#seg-vitesse');
+    if (sv) { sv.title = t('vitesse_titre'); sv.setAttribute('aria-label', t('vitesse_titre')); }
     vue(vueCourante, true);
   }
 
@@ -573,7 +602,7 @@ async function demarrer() {
       ['Change mode', 'Hold the Mode key (Q) and push the left joystick left or right (manual p. 124).'],
       ['Emergency stop', 'Red button or space bar. Reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Drag to orbit, wheel or pinch to zoom; “View” cycles operator, overview, mast and top views.'],
-      ['Time', 'The drill cycle can run faster (×1 to ×20). Tramming and setup stay in real time.'],
+      ['Penetration', 'Rock penetration can run faster (×1 to ×20, ×10 by default): a rod drilled at ×1 takes about three minutes. Every handling motion (feed, rotation, slip plate, arm, carousel) stays in real time.'],
       ['Sources', 'Sandvik DU311 operator’s manual (Tier3, fr-FR 7, 2026-08-04) and parts manual (s/n 10703). Speeds and pressures come from the hydraulic circuit of the parts manual; some values are estimated.'],
     ] : [
       ['Manettes', 'Glisser les pastilles rondes (doigt ou souris), ou au clavier : gauche W A S D, droite flèches.'],
@@ -581,7 +610,7 @@ async function demarrer() {
       ['Changer de mode', 'Maintenir la touche Mode (Q) et pousser la manette gauche vers la gauche ou la droite (manuel p. 124).'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace. Le réinitialiser en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Glisser pour tourner, molette ou pincer pour zoomer ; « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
-      ['Temps', 'Le cycle de forage peut aller plus vite (×1 à ×20). Le déplacement et la mise en place restent en temps réel.'],
+      ['Pénétration', 'La pénétration dans le roc peut aller plus vite (×1 à ×20, ×10 par défaut) : une tige forée à ×1 prend environ trois minutes. Chaque manœuvre (avance, rotation, plaque, bras, carrousel) reste en temps réel.'],
       ['Sources', 'Manuel de l’utilisateur Sandvik DU311 (Tier3, fr-FR 7, 2026-08-04) et manuel de pièces (s/n 10703). Vitesses et pressions tirées du circuit hydraulique du manuel de pièces ; certaines valeurs sont estimées.'],
     ];
     $('#aide-corps').innerHTML = `<dl>${lignes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
@@ -623,16 +652,18 @@ async function demarrer() {
     }));
   }
   $('#m-plier').addEventListener('click', () => { const on = $('#mission').classList.toggle('plie'); $('#m-plier').setAttribute('aria-expanded', String(!on)); });
-  $('#m-stop').addEventListener('click', () => { if (partie && !partie.fini) partie.terminer(); });
+  $('#m-stop').addEventListener('click', () => { if (partie && !partie.fini) partie.abandonner(); });
 
   function finPartie(p) {
-    if (def) progres.garder(def.id, p.note, p.reussi, IDS);
+    // un scénario arrêté par l'apprenant n'est pas enregistré dans sa progression
+    if (def && !p.abandon) progres.garder(def.id, p.note, p.reussi, IDS);
     sons.evt(p.reussi ? 'reussi' : 'faute');
     const i = IDS.indexOf(def.id);
     const suivant = IDS[i + 1];
     const mm = Math.floor(p.temps / 60), ss = String(Math.floor(p.temps % 60)).padStart(2, '0');
     $('#resultat').innerHTML = `<div class="f-tete"><b>${esc(t(def.titre))}</b><button class="fermer" data-ferme="resultat">✕</button></div>
       <div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mm}:${ss} · ${p.etape}/${def.etapes.length}</small></span></div>
+      ${p.abandon ? `<p class="note">${esc(t('abandon'))}</p>` : ''}
       <h4>${esc(t('fautes'))}</h4>${p.fautes.length ? `<ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''}</li>`).join('')}</ul>` : `<p>${esc(t('aucune_faute'))}</p>`}
       <div class="btns"><button class="btn" data-r="re">${esc(t('recommencer'))}</button>${suivant ? `<button class="btn prim" data-r="suiv">${esc(t('suivant'))}</button>` : ''}<button class="btn" data-r="menu">${esc(t('menu'))}</button></div>`;
     $('#resultat').hidden = false;
@@ -652,6 +683,7 @@ async function demarrer() {
   function pasLogique(dt) {
     const p0 = model.root.position.clone();
     const bouge = pilote.pas(dt);
+    ctx.e = train.etat();
     surveillerScenario(dt);
     if (partie && !partie.fini) partie.pas(dt);
     // la caméra suit la machine quand elle se déplace
@@ -662,7 +694,7 @@ async function demarrer() {
       controls.target.add(d);
       if (anim) { if (vueCourante !== 'operateur') anim.p1.add(d); anim.c1.add(d); }
     }
-    if (bouge || rig.dirty) { rig.apply(); drill.place(); sc.ombres.demander(); }
+    if (bouge || rig.dirty) { rig.apply(); train.placer(); sc.ombres.demander(); }
     // gestes des travailleurs (marche, postures)
     if (gT1.pas(dt) | gT2.pas(dt)) sc.ombres.demander();
     majSolActif();
@@ -670,13 +702,14 @@ async function demarrer() {
   }
   /** Eau et déblais autour du trou en cours : s'étendent avec la profondeur forée, jamais en arrière. */
   function majSolActif() {
-    const U = decor.uniforms, d = drill.state.depth;
+    const U = decor.uniforms, d = train.profondeur();
     U.uDeblaisActif.value = Math.max(U.uDeblaisActif.value, Math.min(1, d / 2.5));
     U.uEauActif.value = Math.max(U.uEauActif.value, Math.min(1, d / 7));
   }
   function frame(now) {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    consoleUI.majAmpli(now);
     if (!pause) pasLogique(dt);
     // caméra
     if (anim) {
@@ -694,11 +727,11 @@ async function demarrer() {
     const on = eris.s.power && eris.s.eclairage && !eris.s.estop;
     for (const { l, int } of projecteurs) l.intensity += ((on ? int : 0) - l.intensity) * Math.min(1, dt * 8);
     // sons
-    const ds = drill.state;
+    const TE = train.E;
     sons.maj({
       pompe: eris.s.power && eris.s.pompe && !eris.s.estop, debit: pilote.etat.debit, compresseur: eris.s.compresseur && !eris.s.estop,
-      air: eris.s.air && ds.running && !ds.paused, mouvement: pilote.etat.mouvement, rpm: pilote.etat.rpm,
-      frappe: eris.s.air && ds.running && !ds.paused && /^Forage/.test(ds.steps[0]?.label || ''),
+      air: (eris.s.air || eris.s.collar) && eris.s.compresseur && !eris.s.estop, mouvement: pilote.etat.mouvement, rpm: Math.abs(TE.rpm),
+      frappe: TE.percussion,
       klaxon: eris.s.klaxon > 0, alarme: eris.s.alarmes.length > 0 && !eris.s.silence,
     }, dt);
     sc.ombres.avant(now);
@@ -723,12 +756,24 @@ async function demarrer() {
     requestAnimationFrame(frame);
   }
 
-  // bandeau d'état : profondeur, tiges, étape du cycle
+  // bandeau d'état : profondeur, tiges, état du train (percussion, STAGE, plaque, pinces)
+  let dernierEtat = '';
   function majEtat() {
-    const ds = drill.state;
-    $('#etat').innerHTML = `<span><i>${esc(t('profondeur'))}</i><b>${(ds.depth / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${ds.depth.toFixed(2)} m</small></span>
-      <span><i>${esc(t('tiges'))}</i><b>${drill.inHole()}</b><small>${drill.inCarousel()}/17</small></span>
-      <span class="cyc"><i>${esc(t('cycle'))}</i><b>${esc(etapeCycle(pilote.etat.cycle) || '—')}${ds.running && ds.paused ? ' ⏸' : ''}</b></span>`;
+    const e = ctx.e, d = e.profondeur;
+    const train_ = [];
+    if (e.percussion) train_.push(t('percussion'));
+    if (e.stage) train_.push(`STAGE ${e.stage}`);
+    // méplats dans la fenêtre de la plaque (le DU311 de base n'a pas l'aide à l'arrêt de l'avance, en option p. 200)
+    if (e.aligne && e.plaque !== 'engagee' && !e.percussion) train_.push(t('meplats'));
+    if (e.plaque === 'engagee') train_.push(t('plaque_engagee'));
+    if (e.pinceSur !== null) train_.push(t(e.pince === 'serree' ? 'pinces_serrees' : e.pince === 'guide' ? 'pinces_guide' : 'pinces_ouvertes'));
+    if (!e.td) train_.push(t('tete_libre'));
+    else if (e.td.casse) train_.push(t('joint_casse'));
+    if (eris.s.spline) train_.push(t('cannelure'));
+    const html = `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
+      <span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>
+      <span class="cyc"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
+    if (html !== dernierEtat) { dernierEtat = html; $('#etat').innerHTML = html; }
   }
 
   // ---------------------------------------------------------------- départ
@@ -748,7 +793,7 @@ async function demarrer() {
 
   // Accès pour les essais automatisés
   window.SIM = {
-    eris, rig, drill, pilote, partie: () => partie, lancer, ctx, vue,
+    eris, rig, train, pilote, partie: () => partie, lancer, ctx, vue,
     pause: (on) => { pause = on; },
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,

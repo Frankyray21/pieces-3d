@@ -130,6 +130,8 @@ export function creerSons() {
     if (nom === 'estop') { coup(160, 0.25, 0.6, 1); coup(900, 0.05, 0.3, 2); }
     if (nom === 'tige') { coup(1250, 0.4, 0.25, 18); coup(2110, 0.3, 0.12, 22); }
     if (nom === 'collision') coup(90, 0.4, 0.8, 0.7);
+    // piston cannelé qui s'enclenche dans les cannelures de la tige (p. 205, étape 6 : « un déclic se fait entendre »)
+    if (nom === 'declic') { coup(4200, 0.015, 0.3, 4); setTimeout(() => coup(3600, 0.02, 0.22, 4), 70); }
     if (nom === 'reussi') { bip(880, 0.12, 0.08); setTimeout(() => bip(1320, 0.2, 0.08), 140); }
     if (nom === 'faute') bip(330, 0.25, 0.1);
   }

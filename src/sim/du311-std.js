@@ -12,6 +12,7 @@ import { FEED } from '../models/du311-std/feed.js';
 import { feedToMachine as fm } from '../models/du311-std/machine.js';
 import { REEL, DRIVE } from '../models/du311-std/reardeck.js';
 import { IN, LPM } from './hydraulics.js';
+import { POUCE_T } from '../models/du311-std/parts/P108.js';
 
 const DEG = Math.PI / 180;
 const C = FEED.car, K = FEED.clamp;
@@ -22,6 +23,11 @@ const T = FEED.transfer; // alvéole atteinte par les bras de serrage (repère d
 // Angle d'un vecteur (x, z) autour de +Y, dans le sens des rotations three.js.
 const ang = (x, z) => Math.atan2(-z, x);
 const CLAMP_IN = ang(T[0] - K.x, T[1] - K.z) - ang(0 - K.x, FEED.AX - K.z); // bras dans le carrousel
+// Axe du pouce pivotant (repère de l'avance) : point POUCE_T du bras posé à l'axe de forage (comme dans P108).
+const POUCE = (() => {
+  const th = Math.atan2(-(FEED.AX - K.z), -K.x), [tx, tz] = POUCE_T;
+  return [K.x + Math.cos(th) * tx + Math.sin(th) * tz, K.z - Math.sin(th) * tx + Math.cos(th) * tz];
+})();
 /** Rotation du carrousel qui amène l'alvéole k au point de transfert (alvéole 1 : 0). */
 export const carouselAngle = (k) => -(k * 2 * Math.PI) / 17;
 
@@ -38,18 +44,29 @@ export const BODIES = [
   { name: 'outR', parent: 'front', type: 'pri', axis: [0, 1, 0], min: 0, max: 0.24 },
   // glissière : basculement du cadre, translation latérale, actionneur rotatif
   { name: 'tilt', parent: 'front', type: 'rev', axis: [0, 0, 1], origin: [SLIDE.pivot.x, SLIDE.pivot.y, 0], min: -15 * DEG, max: 85 * DEG },
-  { name: 'shift', parent: 'tilt', type: 'pri', axis: [0, 0, 1], min: -0.25, max: 0.25 },
+  // glissement : 30 po (762 mm) au total (manuel de l'utilisateur p. 98 et 172 ; vérins P178 de 30 po) ;
+  // la glissière est dessinée à 267 mm de sa butée gauche (vérins P178 sortis de 267 mm au repos)
+  { name: 'shift', parent: 'tilt', type: 'pri', axis: [0, 0, 1], min: -0.267, max: 0.495 },
   { name: 'roll', parent: 'shift', type: 'rev', axis: [1, 0, 0], origin: [SLIDE.rot.x, SLIDE.rot.y, 0], min: -180 * DEG, max: 180 * DEG },
   // avance : extension sur le MCP, course de la tête, rotation de la broche
-  { name: 'ext', parent: 'roll', type: 'pri', axis: [0, 1, 0], min: -0.15, max: 0.55 },
+  // extension de l'avance : 39 po (991 mm) au total (p. 175), dans la course du vérin P158 (sorti de 251 mm au repos)
+  { name: 'ext', parent: 'roll', type: 'pri', axis: [0, 1, 0], min: -0.251, max: 0.74 },
   { name: 'feed', parent: 'ext', type: 'pri', axis: [0, 1, 0], min: -2.05, max: 0 },
   { name: 'spin', parent: 'feed', type: 'rev', axis: [0, 1, 0], origin: fm([0, 0, FEED.AX]) },
   // carrousel, bras de serrage, stinger, plaque à coins
   { name: 'carousel', parent: 'ext', type: 'rev', axis: [0, 1, 0], origin: fm([C.x, 0, C.z]) },
   { name: 'clamp', parent: 'ext', type: 'rev', axis: [0, 1, 0], origin: fm([K.x, 0, K.z]), min: Math.min(CLAMP_IN, 0), max: Math.max(CLAMP_IN, 0) },
-  { name: 'stingUp', parent: 'ext', type: 'pri', axis: [0, 1, 0], min: 0, max: 0.5 },
-  { name: 'stingDn', parent: 'ext', type: 'pri', axis: [0, -1, 0], min: 0, max: 0.5 },
+  // élindes : 24 po (610 mm) de course (vérins P064 ; p. 176 pour la partie inférieure)
+  { name: 'stingUp', parent: 'ext', type: 'pri', axis: [0, 1, 0], min: 0, max: 0.61 },
+  { name: 'stingDn', parent: 'ext', type: 'pri', axis: [0, -1, 0], min: 0, max: 0.61 },
   { name: 'slip', parent: 'ext', type: 'pri', axis: [0, 0, 1], min: 0, max: 0.1 }, // vers -X de l'avance
+  // pouce pivotant des deux bras de serrage (P108, repère 13, et son petit vérin) : 0 = gueule fermée sur la
+  // tige (mâchoires P088), -100° = gueule grande ouverte (la tige entre ou sort de la fourche)
+  { name: 'pouce', parent: 'clamp', type: 'rev', axis: [0, 1, 0], origin: fm([POUCE[0], 0, POUCE[1]]), min: -100 * DEG, max: 0 },
+  // mâchoires du guide-mèche (P048 dans leurs tubes P036, vérins de centrage CM47360) : 0 = fermées
+  // (alésage Ø 3,56 po), jusqu'à l'ouverture maximale de 8 3/4 po (222 mm, p. 94) ; ouvertes au départ
+  { name: 'cjawA', parent: 'ext', type: 'pri', axis: [0, 0, -1], min: 0, max: 0.0658, value: 0.0658 },
+  { name: 'cjawB', parent: 'ext', type: 'pri', axis: [0, 0, 1], min: 0, max: 0.0658, value: 0.0658 },
   // pont arrière : enrouleur de câble, volant du surpresseur, poulie du moteur
   { name: 'reel', parent: 'chassis', type: 'rev', axis: [1, 0, 0], origin: [REEL.x, REEL.y, 0] },
   { name: 'flywheel', parent: 'chassis', type: 'rev', axis: [0, 0, 1], origin: [DRIVE.x, DRIVE.yComp, DRIVE.z] },
@@ -111,8 +128,6 @@ export const INTERLOCKS = [
     msg: "Bras bloqués : remonter la tête de rotation avant de ramener les bras sur l'axe." },
   { cmd: 'carousel', when: (v) => Math.abs(v('clamp')) > Math.abs(CLAMP_IN) * 0.4,
     msg: 'Indexage bloqué : bras de serrage engagés dans le carrousel.' },
-  { cmd: 'tilt', dir: 1, when: (v) => v('tilt') >= 20 * DEG && (v('stingUp') > 0.02 || v('feed') < -0.05 || v('slip') > 0.02),
-    msg: "Basculement au-delà de 20° bloqué : rentrer les stinger, monter la tête, fermer la plaque à coins." },
 ];
 export const CLAMP_STROKE = CLAMP_IN;
 
@@ -141,7 +156,7 @@ export const HYDRAULICS = {
   functions: [
     // distributeur de forage (pompe 100 cm³)
     { id: 'spin', label: 'Rotation de la tête', body: 'spin', pump: 'P1', spool: 130, prop: true, gravity: false,
-      act: { type: 'mot', disp: 1.08e-3 / ROT }, src: '2 moteurs ME12 sur roue dentée (P050) ; cylindrée à la broche estimée (120 tr/min à 130 L/min)' },
+      act: { type: 'mot', disp: 1.857e-3 / ROT }, src: '2 moteurs ME12 sur roue dentée (P050) ; cylindrée à la broche estimée pour 70 tr/min à 130 L/min (moteur standard : 0 à 70 tr/min, p. 95 et 181)' },
     { id: 'slip', label: 'Plaque à coins', body: 'slip', pump: 'P1', spool: 10, prop: false, gravity: false,
       act: { type: 'cyl', n: 2, bore: 0.05, rod: 0.028, ram: 'slip' }, src: '2 vérins de plaque à coins (P032) ; alésage du modèle 3D' },
     // distributeur d'avance

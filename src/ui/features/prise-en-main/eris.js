@@ -59,7 +59,7 @@ export const T = {
   'pulldown-holdback': ['Pulldown/Holdback', 'Abaissement/Retenue', 144], pulldown: ['Pulldown', 'Abaissement', 147],
   // DRILL — fonctions
   'makeup-breakout': ['Makeup/Breakout', 'Mise en place/Désaccouplement', 144], 'drill-air': ['Drill Air', 'Air de forage', 145],
-  'spline-piston': ['Spline Piston', 'Spline Piston (non décrit dans ces pages)', 141], 'collar-air': ['Collar Air', 'Collar Air (non décrit dans ces pages)', 141],
+  'spline-piston': ['Spline Piston', 'Piston cannelé', 205], 'collar-air': ['Collar Air', 'Air de collier', 233],
   'manual-drilling': ['Manual Drilling', 'Forage manuel', 144], water: ['Water', 'Eau', 145], 'drill-lock': ['Drill Lock', 'Verrouillage de la foreuse', 145],
   'reverse-drilling': ['Reverse Drilling', 'Forage inversé', 141],
   'slip-in': ['Slip In', 'Plaque coulissante vers l’intérieur', 143], 'slip-out': ['Slip Out', 'Plaque coulissante vers l’extérieur', 143],
@@ -230,10 +230,10 @@ export function createSim() {
     if ([13, 14, 15, 16].includes(n) || n === 1) { s.pompe = false; s.lock = false; }
     // « Arrête la pompe hydraulique et le moteur du compresseur » (1), « Éteint le compresseur » (4, 5, 17 à 29,
     // 41 à 43) ; sans compresseur, pas d'air de forage (p. 171).
-    if ([1, 4, 5, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 41, 42, 43].includes(n)) { s.compresseur = false; s.air = false; s.lock = false; }
+    if ([1, 4, 5, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 41, 42, 43].includes(n)) { s.compresseur = false; s.air = false; s.collar = false; s.lock = false; }
   }
   function arretTotal() {
-    s.pompe = false; s.compresseur = false; s.lock = false; s.air = false; s.eau = false; s.tramEnable = false;
+    s.pompe = false; s.compresseur = false; s.lock = false; s.air = false; s.collar = false; s.eau = false; s.tramEnable = false;
     s.L = { x: 0, y: 0 }; s.R = { x: 0, y: 0 };
   }
 
@@ -420,7 +420,7 @@ export function createSim() {
       case 'compressor':
         if (!s.compresseur && s.alarmes.some((a) => a.n === 10)) return msg('Alarme « Arrêt d’urgence ERIS 1 activé » : la réinitialiser d’abord (mode SYSTEM, couche Error, Reset). Elle permet seulement de redémarrer.', 'warn', 45);
         s.compresseur = !s.compresseur;
-        if (!s.compresseur) { s.air = false; s.lock = false; }
+        if (!s.compresseur) { s.air = false; s.collar = false; s.lock = false; }
         return msg(s.compresseur ? 'Compresseur en marche (à vide jusqu’à la sélection de l’air de forage).' : 'Compresseur arrêté.', 'ok', 171);
       case 'horn': s.klaxon = 1.2; return msg('Horn : l’avertisseur sonore retentit.', 'ok', 125);
       case 'drill-light': s.eclairage = !s.eclairage; return msg(s.eclairage ? 'Feux de la foreuse allumés.' : 'Feux de la foreuse éteints.', 'ok', 125);
@@ -446,9 +446,19 @@ export function createSim() {
       case 'reset-hole-depth': s.profondeur = 0; s.profondeurAtteinte = false; return msg('Profondeur du trou remise à zéro.', 'ok', 137);
       case 'reset-total-depth': s.profondeurTotale = 0; return msg('Profondeur totale remise à zéro.', 'ok', 137);
       case 'mast-slide': return msg('Mast Slide : la manette droite (gauche/droite) fait glisser le mât.', 'info', 139);
-      case 'deck-slide': case 'spline-piston': case 'collar-air':
-        if (id !== 'deck-slide') s[id === 'spline-piston' ? 'spline' : 'collar'] = !s[id === 'spline-piston' ? 'spline' : 'collar'];
+      case 'deck-slide':
         return msg(`${en} : fonction affichée à l’écran, non décrite dans les pages 121 à 147 du manuel.`, 'info', page);
+      case 'spline-piston':
+        // p. 203 à 207 : le piston cannelé de la tête entre dans les cannelures de la tige ; il sert seulement à
+        // désaccoupler en rotation inverse, jamais en rotation vers l'avant.
+        s.spline = !s.spline;
+        return msg(s.spline ? 'Piston cannelé engagé : faire tourner lentement la tête et écouter le déclic. Seulement pour désaccoupler en rotation inverse ; jamais de rotation vers l’avant.' : 'Piston cannelé désengagé.', s.spline ? 'warn' : 'ok', 205);
+      case 'collar-air':
+        // p. 233, étapes 5 et 11 : air de collier pour amorcer le trou, puis air de forage (surpresseur)
+        if (!s.collar && !s.compresseur) return msg('Compresseur arrêté : le démarrer en mode SYSTEM, couche Start, avant l’air de collier.', 'warn', 171);
+        s.collar = !s.collar;
+        if (s.collar) s.air = false;
+        return msg(s.collar ? 'Air de collier activé : amorcer le trou à faible pression d’abaissement ; passer à l’air de forage une fois le collier de roche formé.' : 'Air de collier coupé.', 'ok', 233);
       case 'makeup-breakout':
         s.makeup = !s.makeup; s.R = { x: 0, y: 0 };
         return msg(s.makeup ? 'Mise en place/Désaccouplement : pousser la manette droite visse les joints (rotation horaire rapide, avance lente) ; la tirer les dévisse (rotation antihoraire rapide, levage lent).' : 'Mise en place/Désaccouplement désactivé.', 'ok', 144);
@@ -461,6 +471,7 @@ export function createSim() {
       case 'drill-air':
         if (!s.air && !s.compresseur) return msg('Compresseur arrêté : le démarrer en mode SYSTEM, couche Start, avant l’air de forage.', 'warn', 171);
         s.air = !s.air;
+        if (s.air) s.collar = false; // l'air de forage (surpresseur) remplace l'air de collier (p. 233, étape 11)
         if (!s.air) s.lock = false; // l'air et l'eau sont la condition du verrouillage (p. 145, étape 1)
         return msg(s.air ? 'Air de forage activé.' : 'Air de forage coupé.', 'ok', 145);
       case 'water':
@@ -501,8 +512,8 @@ export function createSim() {
         if (id === 'feed-retract') s.extension = Math.max(0, s.extension - 40 * dt);
         if (id === 'tram-reverse') s.position = Math.min(100, s.position + 25 * dt);
         if (id === 'tram-forward') s.position = Math.max(-100, s.position - 25 * dt);
-        if (id === 'steering-left') s.cap = Math.max(-30, s.cap - 20 * dt);
-        if (id === 'steering-right') s.cap = Math.min(30, s.cap + 20 * dt);
+        if (id === 'steering-left') s.cap = Math.min(30, s.cap + 20 * dt);
+        if (id === 'steering-right') s.cap = Math.max(-30, s.cap - 20 * dt);
         const pas = (id.endsWith('increase') ? 1 : -1) * 20 * dt;
         if (id.startsWith('water-flow')) s.debitEau = clamp(s.debitEau + pas / 2);
         if (id.startsWith('pulldown-')) s.pulldown = clamp(s.pulldown + pas);

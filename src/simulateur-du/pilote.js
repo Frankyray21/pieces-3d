@@ -1,40 +1,40 @@
 // Pilote : relie la console ERIS (modèle d'état de prise-en-main/eris.js, manuel p. 121 à 147) à la machine
-// articulée (src/sim : corps, circuit hydraulique, cycle de forage). Chaque fonction d'un axe de manette ouvre le
-// tiroir de sa section ; la vitesse et la pression viennent du circuit. Les verrouillages de la machine, le contact
-// au sol et au toit, les parois de la galerie arrêtent les mouvements. Rien ne se téléporte : la simulation est
-// continue, chaque objet garde son état.
+// articulée (src/sim : corps, circuit hydraulique) et au train de tiges (train.js). Chaque fonction d'un axe de
+// manette ouvre le tiroir de sa section, en proportion de la course de la manette ; la vitesse et la pression
+// viennent du circuit. Les verrouillages de la machine, le contact au sol et au toit, les parois de la galerie
+// arrêtent les mouvements. Rien ne se téléporte : la simulation est continue, chaque objet garde son état.
 //
 // Événements (pour les scénarios et les sons) : pilote.on(fn) reçoit { type, ... } :
-//   deplace (ds), collision, verrou (msg), contact (quoi), toit, klaxon, estop, forage (étape), tige, profondeur,
-//   remonte, marteau-range, alarme (n), mat-train (mouvement du mât avec le train dans le trou).
+//   deplace (ds), collision, verrou (msg, cle), contact (quoi), toit, klaxon, estop, mat-train, et ceux du train de
+//   tiges (train.js) : trou, collet, fin-course, profondeur, engage, serre, casse, separe, quart-tour, plaque,
+//   tige-axe, tige-prise, tige-rangee, cannelure, cannelure-avant, chute, plaque-chargee, air-tot, guide-ouvert,
+//   joint-lache, eau-air.
 import * as THREE from 'three';
-import { INTERLOCKS, driveStep, groundClearance, WHEEL_R, REEL_DRUM, RATIO, SPEEDS, carouselAngle, CLAMP_STROKE } from '../sim/du311-std.js';
+import { INTERLOCKS, driveStep, groundClearance, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
 import { FEED } from '../models/du311-std/feed.js';
 import { feedToMachine as fm } from '../models/du311-std/machine.js';
 import { GALERIE, HORS_PROFIL } from './scene.js';
 
 const DEG = Math.PI / 180;
-const RAD = (2 * Math.PI) / 60;
-const PI_M = 0.3048;
 
-// Articulations commandées par la console : corps du rig (une commande peut en mener deux).
+// Articulations de mise en place commandées par la console : corps du rig (une commande peut en mener deux).
 const ART = {
-  front: ['front'], tilt: ['tilt'], shift: ['shift'], roll: ['roll'], ext: ['ext'], feed: ['feed'],
-  stingUp: ['stingUp'], stingDn: ['stingDn'], slip: ['slip'], clamp: ['clamp'],
-  outF: ['outL', 'outR'], outR: ['jackL', 'jackR'],
+  front: ['front'], tilt: ['tilt'], shift: ['shift'], roll: ['roll'], ext: ['ext'],
+  stingUp: ['stingUp'], stingDn: ['stingDn'], outF: ['outL', 'outR'], outR: ['jackL', 'jackR'],
 };
 const NOM = {
   front: { fr: 'Direction', en: 'Steering' }, tilt: { fr: 'Déchargement (Dump)', en: 'Dump' }, shift: { fr: 'Glissement du mât', en: 'Mast slide' },
-  roll: { fr: 'Balancement (Swing)', en: 'Swing' }, ext: { fr: 'Extension de l’avance', en: 'Feed extension' }, feed: { fr: 'Avance', en: 'Feed' },
-  stingUp: { fr: 'Élinde supérieure', en: 'Upper stinger' }, stingDn: { fr: 'Élinde inférieure', en: 'Lower stinger' }, slip: { fr: 'Plaque à coins', en: 'Slip plate' },
-  clamp: { fr: 'Bras du carrousel', en: 'Carousel arm' }, outF: { fr: 'Stabilisateurs avant', en: 'Front outriggers' }, outR: { fr: 'Stabilisateurs arrière', en: 'Rear outriggers' },
+  roll: { fr: 'Balancement (Swing)', en: 'Swing' }, ext: { fr: 'Extension de l’avance', en: 'Feed extension' },
+  stingUp: { fr: 'Élinde supérieure', en: 'Upper stinger' }, stingDn: { fr: 'Élinde inférieure', en: 'Lower stinger' },
+  outF: { fr: 'Stabilisateurs avant', en: 'Front outriggers' }, outR: { fr: 'Stabilisateurs arrière', en: 'Rear outriggers' },
 };
 
-// Fonction d'un axe de manette ERIS → mouvement. dir : +1 vers le maximum du corps, -1 vers le minimum.
-// Sens choisis d'après le manuel : stabilisateur « down » = appui au sol (levée 0) ; « Feed Extend » amène le
-// pied du mât au contact du sol (p. 171) ; « Dump Up » redresse le mât ; « Arm In » ramène le bras sur l'axe.
+// Fonction d'un axe de manette ERIS → mouvement de mise en place. dir : +1 vers le maximum du corps, -1 vers le
+// minimum. Sens choisis d'après le manuel : les commandes sont alignées sur l'opérateur, debout devant l'unité et
+// face à elle (p. 138) ; stabilisateur « down » = appui au sol (levée 0) ; « Feed Extend » amène le pied du mât au
+// contact du sol (p. 171) ; « Dump Up » redresse le mât.
 const AXE = {
-  'steering-left': ['front', 1], 'steering-right': ['front', -1],
+  'steering-left': ['front', -1], 'steering-right': ['front', 1],
   'dump-down': ['tilt', 1], 'dump-up': ['tilt', -1],
   'swing-clockwise': ['roll', -1], 'swing-counterclockwise': ['roll', 1],
   'feed-extend': ['ext', -1], 'feed-retract': ['ext', 1],
@@ -43,12 +43,22 @@ const AXE = {
   'lower-stinger-out': ['stingDn', 1], 'lower-stinger-in': ['stingDn', -1],
   'front-outrigger-down': ['outF', -1], 'front-outrigger-up': ['outF', 1],
   'rear-outrigger-down': ['outR', -1], 'rear-outrigger-up': ['outR', 1],
-  'slip-out': ['slip', 1], 'slip-in': ['slip', -1],
-  'feed-forward': ['feed', -1], 'feed-reverse': ['feed', 1],
 };
-const VERS_AXE = 0; // bras sur l'axe de forage
+// Fonctions du train de tiges (train.js, mode DRILL) : commande et sens.
+const TRAIN = {
+  'feed-forward': ['avance', 1], 'feed-reverse': ['avance', -1],
+  'rotation-forward': ['rotation', 1], 'rotation-reverse': ['rotation', -1],
+  makeup: ['vissage', 1], breakout: ['vissage', -1],
+  'slip-in': ['plaque', 1], 'slip-out': ['plaque', -1],
+  'centralizer-in': ['guide', 1], 'centralizer-out': ['guide', -1],
+  'arm-in': ['bras', 1], 'arm-out': ['bras', -1],
+  'clamp-close': ['pinces', 1], 'clamp-open': ['pinces', -1],
+  'carousel-rotate-in': ['carrousel', 1], 'carousel-rotate-out': ['carrousel', -1],
+};
+// mouvements du mât et du porteur interdits avec le train dans le trou (p. 173 et 175)
+const MAT = ['tilt', 'roll', 'shift', 'ext', 'outF', 'outR', 'front'];
 
-export function creerPilote({ rig, plant, drill, eris, model, scene }) {
+export function creerPilote({ rig, plant, train, eris, model }) {
   const hyd = plant.hyd;
   const s = eris.s;
   const v = (b) => rig.get(b);
@@ -57,24 +67,27 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
   const etat = {
     pose: { x: 0, z: 0, heading: 0 },
     contact: new Map(),
-    vitesseCycle: 10,   // accélération du cycle de forage automatique
     msg: null,
-    rpm: 0,
     debit: 0,           // débit total demandé (sons)
     mouvement: 0,       // vitesse de translation (m/s)
     collision: false,
-    profondeurPreset: null,
-    cycle: '',          // étape du cycle en cours
     personneZone: false,
-    rocDur: 1,          // facteur de pénétration (panne : roc dur)
-    eauBasse: false,
   };
-  const dire = (texte, ton = 'warn') => { etat.msg = { texte, ton, t: performance.now() }; };
+  let enLangue = () => false;
+  const t2 = (fr, en) => (enLangue() ? en : fr);
+  // message affiché : un même texte n'est redit qu'après 3 s
+  let dernierTexte = '', dernierT = -1e9;
+  const dire = (texte, ton = 'warn') => {
+    const now = performance.now();
+    if (texte === dernierTexte && now - dernierT < 3000) { dernierT = now; return; }
+    dernierTexte = texte; dernierT = now;
+    etat.msg = { texte, ton, t: now };
+  };
 
   // ------------------------------------------------------------------ géométrie utile
 
   const _m = new THREE.Matrix4();
-  /** Point où l'axe de forage coupe le sol (monde), et direction du forage. */
+  /** Point où l'axe de forage coupe le plan du sol (monde), et direction du forage. */
   function axeForage() {
     model.root.updateMatrixWorld(true);
     rig.computeJ();
@@ -87,17 +100,24 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
     return { point: a.clone().lerp(b, t), dir, pied: a };
   }
 
-  // Pièces des élindes supérieures : leur sommet ne passe pas le toit.
-  const elindeHaut = [];
-  model.root.traverse((o) => { if (o.isMesh && rig.objects?.some?.((r) => r.obj === o)) { /* rien */ } });
-  rig.objects.forEach((o) => { if (rig.bodyNames(o.body).includes('stingUp')) elindeHaut.push(o.obj || o.object || o); });
+  // Pièces des élindes supérieures (leur sommet ne passe pas le toit) et du mât (contrôlé au relevage).
+  const elindeHaut = [], mat = [];
+  rig.objects.forEach((o) => {
+    const n = rig.bodyNames(o.body), obj = o.obj || o.object || o;
+    if (n.includes('stingUp')) elindeHaut.push(obj);
+    if (n.includes('ext') || n.includes('roll')) mat.push(obj);
+  });
   const _b = new THREE.Box3();
-  function hautElinde() {
-    let y = -Infinity;
+  /** Point le plus haut d'un groupe de pièces, pose courante du rig (matrices recalculées). */
+  function hauteur(objets) {
+    rig.apply();
     model.root.updateMatrixWorld(true);
-    for (const o of elindeHaut) { if (!o?.isObject3D) continue; _b.setFromObject(o); y = Math.max(y, _b.max.y); }
+    let y = -Infinity;
+    for (const o of objets) { if (!o?.isObject3D) continue; _b.setFromObject(o); y = Math.max(y, _b.max.y); }
     return y;
   }
+  const hautElinde = () => hauteur(elindeHaut);
+  const hautMachine = () => hauteur(mat);
 
   // Emprise au sol de la machine (repère machine) : châssis arrière et avant, mât couché compris.
   const COINS_AR = [[-4.45, -1.08], [-4.45, 1.08], [0, -1.1], [0, 1.1]];
@@ -115,28 +135,36 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
 
   // ------------------------------------------------------------------ console → fonctions
 
-  function fonctionsAxe(side) {
+  /** Fonctions des axes actifs d'une manette : [id, amplitude 0..1] (course de la manette, s.ampli). */
+  function fonctions(side) {
     const p = s[side];
     if (!s.power || (!p.x && !p.y)) return [];
     if (side === 'L' && s.modeKey) return [];
     const ax = eris.axes();
     if (side === 'R' && !ax.pointeursR) return [];
-    const a = ax[side];
-    return [p.x < 0 ? a.left : p.x > 0 ? a.right : null, p.y > 0 ? a.up : p.y < 0 ? a.down : null].filter(Boolean);
+    const a = ax[side], k = s.ampli?.[side] || { x: 1, y: 1 };
+    return [
+      [p.x < 0 ? a.left : p.x > 0 ? a.right : null, k.x ?? 1],
+      [p.y > 0 ? a.up : p.y < 0 ? a.down : null, k.y ?? 1],
+    ].filter(([id]) => id);
   }
+  const fonctionsAxe = (side) => fonctions(side).map(([id]) => id);
 
   function bloque(cmd, dir) {
     const r = INTERLOCKS.find((x) => x.cmd === cmd && (!x.dir || x.dir === dir) && x.when(v));
     return r ? r.msg : '';
   }
 
-  // Consignes : articulations tenues par la console ; le reste garde sa valeur.
-  let indexPrec = 0;
-  let carouselCible = v('carousel');
   let klaxonPrec = 0;
   let estopPrec = false;
-  let lockPrec = false;
-  let reculT = 0;
+  let airPrec = false;
+  let compPrec = false; // compresseur en marche au pas précédent (l'arrêt d'urgence l'arrête aussitôt)
+  // refus signalés : un événement « verrou » par appui (front montant), pas un par image
+  let refusPrec = new Set(), refusCour = new Set();
+  function refuser(cle, msg) {
+    refusCour.add(cle);
+    if (!refusPrec.has(cle)) { emit({ type: 'verrou', msg, cle }); dire(msg); }
+  }
 
   /** Un pas de simulation (dt en secondes). */
   function pas(dt) {
@@ -145,19 +173,26 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
     hyd.drivers.get('diesel').on = ok;
     let msg = '';
     let bouge = false;
+    refusPrec = refusCour; refusCour = new Set();
 
     // klaxon, arrêt d'urgence : événements
     if (s.klaxon > 0 && klaxonPrec <= 0) emit({ type: 'klaxon' });
     klaxonPrec = s.klaxon;
     if (s.klaxon > 0) s.klaxon = Math.max(0, s.klaxon - dt);
-    if (s.estop && !estopPrec) { emit({ type: 'estop' }); drill.pause(true); }
+    if (s.estop && !estopPrec) emit({ type: 'estop', compresseur: compPrec });
     estopPrec = s.estop;
+    compPrec = s.compresseur && !s.estop;
+    // air coupé avant l'eau (p. 204 : toujours couper l'eau avant l'air) : faute de l'opérateur, pas d'une alarme
+    // (air de forage ou air de collier ; passer de l'un à l'autre n'est pas une coupure)
+    const airOn = s.air || s.collar;
+    if (airPrec && !airOn && s.eau && s.compresseur && !s.estop && !s.alarmes.length) emit({ type: 'eau-air' });
+    airPrec = airOn;
 
     // réglages continus de la console (débit d'eau, abaissement, retenue, vitesse de rotation)
-    const fns = [...fonctionsAxe('L'), ...fonctionsAxe('R')];
-    for (const id of fns) {
+    const fns = [...fonctions('L'), ...fonctions('R')];
+    for (const [id, k] of fns) {
       if (!ok) continue;
-      const pasR = (id.endsWith('increase') ? 1 : -1) * 20 * dt;
+      const pasR = (id.endsWith('increase') ? 1 : -1) * 20 * k * dt;
       const c = (x) => Math.min(100, Math.max(0, x));
       if (id.startsWith('water-flow')) s.debitEau = c(s.debitEau + pasR / 2);
       if (id.startsWith('pulldown-')) s.pulldown = c(s.pulldown + pasR);
@@ -172,101 +207,77 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
       bouge = true;
     }
 
-    // ---------------------------------------------------------------- forage automatique (Drill Lock)
-    bouge = cycleForage(dt, ok) || bouge;
-
-    // ---------------------------------------------------------------- commandes manuelles
-    const tenu = drill.engaged();
+    // ---------------------------------------------------------------- commandes
+    const cmd = { avance: 0, rotation: 0, vissage: 0, plaque: 0, guide: 0, bras: 0, pinces: 0, carrousel: 0 };
     const jog = new Map();
-    let drive = 0, rpm = 0, index = 0, bras = null;
-    for (const id of fns) {
-      if (AXE[id]) { const [a, d] = AXE[id]; jog.set(a, d); continue; }
-      if (id === 'tram-forward') drive = 1;
-      if (id === 'tram-reverse') drive = -1;
-      if (id === 'rotation-forward') rpm = 1;
-      if (id === 'rotation-reverse') rpm = -1;
-      if (id === 'carousel-rotate-out') index = 1;
-      if (id === 'carousel-rotate-in') index = -1;
-      if (id === 'arm-in') bras = VERS_AXE;
-      if (id === 'arm-out') bras = CLAMP_STROKE;
-      if (id === 'makeup') { rpm = 0.6; jog.set('feed', -1); }
-      if (id === 'breakout') { rpm = -0.6; jog.set('feed', 1); }
+    let drive = 0;
+    for (const [id, k] of fns) {
+      if (AXE[id]) { const [a, d] = AXE[id]; jog.set(a, [d, k]); continue; }
+      if (TRAIN[id]) { const [c, d] = TRAIN[id]; cmd[c] = c === 'carrousel' ? d : d * k; continue; }
+      if (id === 'tram-forward') drive = k;
+      if (id === 'tram-reverse') drive = -k;
       if (id === 'cable-reel-in' && ok) { rig.set('reel', v('reel') + 0.8 * dt); bouge = true; }
     }
-    // Pendant le forage verrouillé, la manette droite n'agit que sur la vitesse de rotation.
-    if (s.lock) { jog.delete('feed'); rpm = 0; }
+    // Pendant le forage verrouillé, la manette droite n'agit que sur la vitesse de rotation (p. 145).
+    if (s.lock) { cmd.avance = 0; cmd.rotation = 0; cmd.vissage = 0; }
+    const dansTrou = train.dansTrou();
+    // taillant sur le point de toucher le roc : la machine doit être prête (manuel 4.4.8)
+    if (ok && (cmd.avance > 0 || s.lock) && !train.E.trou && train.presDuSol()) {
+      const pret = pretAForer();
+      if (pret) { cmd.avance = 0; cmd.rotation = 0; s.lock = false; refuser('pret', pret); }
+    }
 
     const demandes = [];
     const mobiles = [];
-    for (const [a, d] of jog) {
+    for (const [a, [d, k]] of jog) {
       const corps = ART[a];
-      const cmd = a === 'outF' ? 'outriggers' : a === 'outR' ? 'jacks' : corps[0];
+      const cle = a === 'outF' ? 'outriggers' : a === 'outR' ? 'jacks' : corps[0];
       if (!ok) continue;
-      if (tenu && ['feed', 'slip', 'clamp'].includes(a)) { msg = t2('Cycle de forage engagé : avance, plaque à coins et bras sont pilotés par le cycle.', 'Drilling cycle engaged: feed, slip plate and arm are run by the cycle.'); continue; }
-      if (tenu && drill.state.started && ['tilt', 'roll', 'shift', 'ext', 'outF', 'outR'].includes(a)) {
-        msg = t2('Train de tiges dans le trou : ne pas déplacer le mât ni les stabilisateurs (remonter le train d’abord).', 'Drill string in the hole: do not move the mast or outriggers (pull the string first).');
-        emit({ type: 'mat-train', art: a });
+      if (dansTrou && MAT.includes(a)) {
+        refuser('mat-train', t2('Train de tiges dans le trou : ne pas déplacer le mât, le porteur ni les stabilisateurs (remonter le train d’abord).', 'Drill string in the hole: do not move the mast, the carrier or the outriggers (pull the string first).'));
+        if (!refusPrec.has('mat-train')) emit({ type: 'mat-train', art: a });
         continue;
       }
-      const why = bloque(cmd, d * (a === 'feed' ? 1 : 1));
-      if (why) { msg = why; emit({ type: 'verrou', msg: why }); continue; }
+      const why = bloque(cle, d);
+      if (why) { refuser(`il-${cle}`, why); continue; }
       const b0 = rig.bodies.get(corps[0]);
-      let cible = d > 0 ? b0.max : b0.min;
-      if (a === 'feed' && d < 0) {
-        const plancher = drill.feedFloor();
-        if (v('feed') <= plancher + 1e-6) { msg = t2('Tête en butée sur le marteau rangé dans le centreur.', 'Rotation head stopped on the hammer stored in the centralizer.'); continue; }
-        cible = Math.max(plancher, cible);
-      }
+      const cible = d > 0 ? b0.max : b0.min;
       if (etat.contact.get(a) === d) { msg = `${t2(NOM[a].fr, NOM[a].en)} : ${t2('en appui (pression maximale).', 'bearing (maximum pressure).')}`; continue; }
-      for (const b of corps) { const dm = plant.toward(b, cible); if (dm) demandes.push(dm); }
+      for (const b of corps) { const dm = plant.toward(b, cible, Math.max(0.12, k)); if (dm) demandes.push(dm); }
       mobiles.push({ a, corps, cible, d });
     }
-    if (ok && !tenu && bras !== null) {
-      const why = bloque('clamp', Math.sign(bras - v('clamp')) || 1);
-      if (why) { msg = why; emit({ type: 'verrou', msg: why }); } else {
-        const dm = plant.toward('clamp', bras);
-        if (dm) { demandes.push(dm); mobiles.push({ a: 'clamp', corps: ['clamp'], cible: bras, d: Math.sign(bras - v('clamp')) }); }
-      }
-    }
-    if (ok && !tenu && index && index !== indexPrec) {
-      const why = bloque('carousel');
-      if (why) { msg = why; emit({ type: 'verrou', msg: why }); } else {
-        const cur = v('carousel');
-        const k = Math.round(-cur / (2 * Math.PI / 17)) + index;
-        let d = carouselAngle(((k % 17) + 17) % 17) - cur;
-        d = Math.atan2(Math.sin(d), Math.cos(d));
-        carouselCible = cur + d;
-      }
-    }
-    indexPrec = index;
-    if (ok && Math.abs(carouselCible - v('carousel')) > 1e-6 && !tenu) demandes.push(plant.toward('carousel', carouselCible));
-    if (ok && rpm && !tenu) {
-      etat.rpm = rpm * (30 + s.rotationVitesse * 0.9);
-      demandes.push({ fn: 'spin', v: etat.rpm * RAD });
-    } else if (!drill.state.running) etat.rpm = 0;
 
     // translation : Tram Enable maintenu (pointeurs), stabilisateurs relevés
     if (ok && drive) {
       const why = bloque('drive');
-      if (why) { msg = why; emit({ type: 'verrou', msg: why }); drive = 0; } else if (drill.state.started) {
-        msg = t2('Train de tiges dans le trou : déplacement interdit.', 'Drill string in the hole: tramming not allowed.'); drive = 0;
+      if (why) refuser('il-drive', why);
+      else if (dansTrou) {
+        refuser('mat-train', t2('Train de tiges dans le trou : déplacement interdit.', 'Drill string in the hole: tramming not allowed.'));
+        if (!refusPrec.has('mat-train')) emit({ type: 'mat-train', art: 'drive' });
       } else demandes.push({ fn: 'drive', s: drive * 0.3 });
     }
+
+    // train de tiges : avance, rotation, plaque coulissante, guide-mèche, bras, pinces, carrousel
+    demandes.push(...train.preparer(dt, cmd, s, ok));
 
     const res = plant.solve(demandes);
     etat.debit = [...res.values()].reduce((q, r) => q + Math.abs(r.Q || 0), 0);
 
-    for (const { a, corps, cible, d } of mobiles) {
+    for (const { a, corps, cible } of mobiles) {
       const qs = corps.map((b) => res.get(b)?.qdot ?? 0);
       const qdot = qs.reduce((x, q) => (Math.abs(q) < Math.abs(x) ? q : x));
       if (!qdot) continue;
       const cur = v(corps[0]);
       const nv = plant.step(corps[0], qdot, dt, cible);
       const sol0 = groundClearance(rig);
+      const toit = a === 'tilt' || a === 'ext' || a === 'roll';
+      const h0 = toit ? hautMachine() : 0;
+      const e0 = a === 'stingUp' ? hautElinde() : 0;
       corps.forEach((b) => rig.set(b, nv));
       const sol1 = groundClearance(rig);
+      const retour = () => { corps.forEach((b) => rig.set(b, cur)); rig.apply(); };
       if (sol1 < -0.002 && sol1 < sol0) {
-        corps.forEach((b) => rig.set(b, cur));
+        retour();
         etat.contact.set(a, Math.sign(qdot));
         emit({ type: 'contact', quoi: a });
         msg = a === 'tilt'
@@ -274,30 +285,35 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
           : `${t2(NOM[a].fr, NOM[a].en)} : ${t2('contact au sol.', 'ground contact.')}`;
         continue;
       }
-      if (a === 'stingUp' && qdot > 0 && hautElinde() > GALERIE.toit - 0.01) {
-        corps.forEach((b) => rig.set(b, cur));
-        etat.contact.set(a, 1);
-        emit({ type: 'toit' });
-        msg = t2('Élinde supérieure : appui au toit.', 'Upper stinger: bearing on the back (roof).');
-        continue;
+      if (a === 'stingUp' && qdot > 0) {
+        const e1 = hautElinde();
+        if (e1 > GALERIE.toit - 0.01 && e1 > e0) {
+          retour();
+          etat.contact.set(a, 1);
+          emit({ type: 'toit' });
+          msg = t2('Élinde supérieure : appui au toit.', 'Upper stinger: bearing on the back (roof).');
+          continue;
+        }
       }
-      // le mât relevé ne doit pas toucher le toit
-      if ((a === 'tilt' || a === 'ext' || a === 'roll') && hautMachine() > GALERIE.toit + HORS_PROFIL - 0.02) {
-        corps.forEach((b) => rig.set(b, cur));
-        // une seule faute par appui contre le toit (pas une par image)
-        if (!etat.contact.has('toit')) emit({ type: 'collision', quoi: 'toit' });
-        etat.contact.set('toit', 1);
-        msg = t2('Le mât touche le toit : arrêter. Sortir l’avance (Feed Extend) pour abaisser le haut du mât, puis continuer.', 'The mast hits the back (roof): stop. Extend the feed to lower the top of the mast, then go on.');
-        continue;
+      // le mât relevé ne doit pas toucher le toit : la pose essayée est mesurée, et un mouvement qui abaisse le haut
+      // du mât reste permis
+      if (toit) {
+        const h1 = hautMachine();
+        if (h1 > GALERIE.toit + HORS_PROFIL - 0.02 && h1 > h0 + 1e-4) {
+          retour();
+          // une seule faute par appui contre le toit (pas une par image)
+          if (!etat.contact.has('toit')) emit({ type: 'collision', quoi: 'toit' });
+          etat.contact.set('toit', 1);
+          msg = t2('Le mât touche le toit : arrêter. Sortir l’avance (Feed Extend) pour abaisser le haut du mât, puis continuer.', 'The mast hits the back (roof): stop. Extend the feed to lower the top of the mast, then go on.');
+          continue;
+        }
+        etat.contact.delete('toit');
       }
-      if (a === 'tilt' || a === 'ext' || a === 'roll') etat.contact.delete('toit');
       etat.contact.delete(a);
       // un autre mouvement a pu dégager le contact au sol (ex. Feed Retract libère Dump Up) : on réessaiera
-      for (const k of [...etat.contact.keys()]) if (!['stingDn', 'stingUp', 'toit'].includes(k)) etat.contact.delete(k);
+      for (const c of [...etat.contact.keys()]) if (!['stingDn', 'stingUp', 'toit'].includes(c)) etat.contact.delete(c);
       bouge = true;
     }
-    if (res.has('carousel')) { rig.set('carousel', plant.step('carousel', res.get('carousel').qdot, dt, carouselCible)); bouge = true; }
-    if (res.has('spin')) { rig.set('spin', v('spin') + res.get('spin').qdot * dt); bouge = true; }
     etat.mouvement = 0;
     if (res.get('drive')?.qdot) {
       const p0 = { ...etat.pose };
@@ -311,7 +327,8 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
       } else {
         etat.collision = false;
         for (const w of ['wFL', 'wFR', 'wRL', 'wRR']) rig.set(w, v(w) - ds / WHEEL_R);
-        rig.set('reel', v('reel') + ds / REEL_DRUM);
+        // le câble se déroule quand la foreuse avance (s'éloigne de la prise), s'enroule quand elle recule
+        rig.set('reel', v('reel') - ds / REEL_DRUM);
         poser();
         etat.mouvement = ds / dt;
         emit({ type: 'deplace', ds });
@@ -319,114 +336,28 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
       }
     }
     // braquage : la direction tourne aussi le châssis avant ; il ne doit pas entrer dans la paroi
-    if (jog.has('front') && hors(emprise())) {
-      rig.set('front', v('front') - jog.get('front') * 0.01);
-    }
+    if (jog.has('front') && hors(emprise())) rig.set('front', v('front') - jog.get('front')[0] * 0.01);
 
-    // état affiché par la console ERIS
-    s.swing = v('roll') / DEG;
+    bouge = train.appliquer(res, dt, s, ok) || bouge;
+
+    // état affiché par la console ERIS (U139 : mât dressé, Swing -90°, Dump 90°)
+    s.swing = v('roll') / DEG - 90;
     s.dump = 90 - v('tilt') / DEG;
-    s.stabAvant = v('outL') < 0.03;
-    s.stabArriere = v('jackL') < 0.03;
-    s.profondeur = drill.state.depth / PI_M;
-    s.tiges = drill.inHole();
+    // pastille « Outrigger Up » : les quatre relevés au seuil du verrouillage de la translation
+    s.stabAvant = v('outL') < 0.23 || v('outR') < 0.23;
+    s.stabArriere = v('jackL') < 0.17 || v('jackR') < 0.17;
     s.position = 0;
-    s.cap = v('front') / DEG;
-    if (reculT > 0) { reculT -= dt; s.recul = Math.max(0, reculT); }
+    s.cap = -v('front') / DEG;
 
     if (msg) dire(msg);
     return bouge;
   }
 
-  // Hauteur du point le plus haut de la machine (mât levé) : contrôlée au relevage.
-  const _bb = new THREE.Box3();
-  const mat = [];
-  rig.objects.forEach((o) => { const n = rig.bodyNames(o.body); if (n.includes('ext') || n.includes('roll')) mat.push(o.obj || o.object || o); });
-  function hautMachine() {
-    let y = -Infinity;
-    model.root.updateMatrixWorld(true);
-    for (const o of mat) { if (!o?.isObject3D) continue; _bb.setFromObject(o); y = Math.max(y, _bb.max.y); }
-    return y;
-  }
-
-  // ---------------------------------------------------------------- cycle de forage
-
-  let attente = '';
-  function cycleForage(dt, ok) {
-    const ds = drill.state;
-    let bouge = false;
-    // Verrouillage engagé : la manette relâchée lance ou reprend le cycle
-    const lance = s.mode === 'drill' && s.lock && ok && !s.R.x && !s.R.y && s.air && s.eau;
-    if (s.lock && !lockPrec) attente = '';
-    lockPrec = s.lock;
-
-    if (lance) {
-      if (!ds.running) {
-        const preset = (etat.profondeurPreset ?? s.preset) * PI_M;
-        if (!ds.started) {
-          const pret = pretAForer();
-          if (pret) { s.lock = false; dire(pret); emit({ type: 'verrou', msg: pret }); return false; }
-          const m = drill.start('collar');
-          if (m) { s.lock = false; dire(m); return false; }
-          emit({ type: 'forage', etape: 'collet' });
-        } else if (ds.depth + 0.05 < preset) {
-          if (!drill.inCarousel()) {
-            s.lock = false;
-            dire(t2('Plus de tige au carrousel : remonter le train.', 'No rod left in the carousel: pull the string.'));
-          } else {
-            const m = drill.start('add', 1);
-            if (m) { s.lock = false; dire(m); } else emit({ type: 'tige' });
-          }
-        } else {
-          s.lock = false; s.profondeurAtteinte = true; reculT = 2;
-          dire(t2('Profondeur de trou prédéfinie atteinte : le forage s’arrête.', 'Preset hole depth reached: drilling stops.'), 'ok');
-          emit({ type: 'profondeur', depth: ds.depth });
-        }
-      }
-      if (ds.running && ds.paused) drill.pause(false);
-    } else if (ds.running && ds.plan?.kind !== 'pull' && !remontee && !ds.paused && (s.lock === false || !ok)) {
-      // verrouillage relâché, pompe arrêtée ou arrêt d'urgence : le cycle s'arrête là où il est
-      drill.pause(true);
-    }
-
-    // Remontée du train : Makeup/Breakout actif, manette droite tirée (Breakout), forage non verrouillé
-    if (s.mode === 'drill' && !s.lock && ok && s.makeup && s.R.y < 0 && ds.started && !ds.running) {
-      const m = drill.start('pull');
-      if (m) dire(m); else { remontee = true; emit({ type: 'remonte', etape: 'debut' }); }
-    }
-    // la remontée continue jusqu'au marteau rangé (le programme du marteau suit celui des tiges)
-    if (!ds.started && !ds.running) remontee = false;
-    if (ds.running && (ds.plan?.kind === 'pull' || remontee)) {
-      if (!ok) drill.pause(true);
-      else if (ds.paused && s.makeup) drill.pause(false);
-    }
-
-    const avant = ds.started;
-    const prof = ds.depth;
-    const nTiges = drill.inHole();
-    // pénétration : le cycle avance plus lentement dans le roc dur (panne)
-    const facteur = etat.vitesseCycle * (ds.steps[0]?.label?.startsWith('Forage') ? (0.5 + s.rotationVitesse / 100) / etat.rocDur : 1);
-    if (ok && (ds.running && !ds.paused)) {
-      if (etat.eauBasse && ds.steps[0]?.label?.startsWith('Forage')) { /* l'alarme 3 arrête l'eau : le cycle attend */ }
-      else bouge = drill.update(dt * facteur);
-    }
-    etat.cycle = ds.running ? drill.current() : '';
-    if (ds.running) etat.rpm = ds.rpm;
-    if (drill.inHole() !== nTiges && drill.inHole() < nTiges) emit({ type: 'tige-retiree' });
-    if (avant && !ds.started) emit({ type: 'marteau-range' });
-    if (ds.depth > prof) emit({ type: 'avance', depth: ds.depth });
-    return bouge;
-  }
-
-  let remontee = false;
   /** Conditions de la machine avant d'enfoncer le marteau (manuel 4.4.8) ; message si non prête. */
   function pretAForer() {
     if (v('outL') > 0.03 || v('jackL') > 0.03) return t2('Abaisser d’abord les stabilisateurs avant et arrière (mode SETUP, couche Outrigger).', 'Lower the front and rear outriggers first (SETUP mode, Outrigger layer).');
     if (v('tilt') > 3 * DEG) return t2('Mât pas encore dressé : mode SETUP, couche Feed, Dump Up jusqu’à 90°.', 'Mast not upright: SETUP mode, Feed layer, Dump Up to 90°.');
-    const { point } = axeForage();
-    const g = groundClearance(rig);
-    if (g > 0.08) return t2('Pied du mât au-dessus du sol : Feed Extend jusqu’au contact du sol (manuel 4.4.8, étape 4).', 'Mast foot above the ground: Feed Extend until it touches the ground (manual 4.4.8, step 4).');
-    if (!point) return t2('Axe de forage hors du sol.', 'Drill axis not on the ground.');
+    if (groundClearance(rig) > 0.08) return t2('Pied du mât au-dessus du sol : Feed Extend jusqu’au contact du sol (manuel 4.4.8, étape 4).', 'Mast foot above the ground: Feed Extend until it touches the ground (manual 4.4.8, step 4).');
     return '';
   }
 
@@ -437,15 +368,13 @@ export function creerPilote({ rig, plant, drill, eris, model, scene }) {
     model.root.rotation.y = etat.pose.heading;
   }
 
-  let enLangue = () => false;
-  const t2 = (fr, en) => (enLangue() ? en : fr);
-
   return {
     etat, pas, axeForage, emprise, poser, fonctionsAxe, pretAForer, hautMachine, hautElinde,
     on: (f) => ecouteurs.push(f),
     off: (f) => { const i = ecouteurs.indexOf(f); if (i >= 0) ecouteurs.splice(i, 1); },
     emit,
     setLangue: (f) => { enLangue = f; },
+    t2: (fr, en) => t2(fr, en),
     dire,
   };
 }

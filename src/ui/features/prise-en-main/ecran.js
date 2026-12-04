@@ -124,15 +124,17 @@ export function ecran(sim, { fr = false, alarmes = new Map(), img = (p) => p } =
       cadran(s.lock || s.R.y < 0 ? s.holdback / 100 : 0.02, 'Holdback', 'PSI'),
       cadran(tourne ? 0.3 + s.rotationVitesse / 250 : 0.02, 'Rotation', 'PSI'),
       cadran(s.air ? 0.55 : 0.02, 'Drill Air', 'PSI'),
-      cadran(tourne ? s.rotationVitesse / 100 : 0.02, 'Rotation', 'RPM'),
+      // vitesse de rotation réelle de la tête quand un simulateur la fournit (s.rpm), sinon la consigne
+      cadran(s.rpm !== undefined ? Math.min(1, Math.abs(s.rpm) / 80) : tourne ? s.rotationVitesse / 100 : 0.02, 'Rotation', 'RPM'),
     ].join('');
-    const taux = s.lock ? (5 * (0.5 + s.rotationVitesse / 100) * 60).toFixed(2) : '0.00';
+    // vitesse de pénétration : celle du simulateur de forage (s.taux, pi/min) ou, à défaut, celle de l'exercice
+    const taux = (s.taux !== undefined ? s.taux : s.lock ? 5 * (0.5 + s.rotationVitesse / 100) * 60 : 0).toFixed(2);
     centre = `<div class="er-drill">
       <div class="er-col"><i>Hole Number</i><b>A1B2C3D4</b><i>Preset Hole Depth</i><b>${s.preset.toFixed(1)} ft</b><i>Actual Hole Depth</i><b>${s.profondeur.toFixed(2)} ft</b><i>Penetration Rate</i><b>${taux} ft/min</b><i>Rods In Hole</i><b>${s.tiges}</b></div>
       <div class="er-gauges">${g}</div>
-      <div class="er-stages"><span>STAGE 1</span><span>STAGE 2</span></div>
+      <div class="er-stages"><span class="${s.stage === 1 ? 'on' : ''}">STAGE 1</span><span class="${s.stage === 2 ? 'on' : ''}">STAGE 2</span></div>
       ${c === 'carousel-water' ? `<div class="er-water">Water Flow <b>${Math.round(s.debitEau)} %</b></div>` : ''}
-      ${s.recul > 0 ? '<div class="er-note">Preset Hole Depth Reached</div>' : ''}
+      ${s.recul > 0 && s.profondeurAtteinte ? '<div class="er-note">Preset Hole Depth Reached</div>' : ''}
     </div>`;
   }
 

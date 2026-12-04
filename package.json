@@ -18,7 +18,8 @@
     "export:securite": "node scripts/export-securite-unreal.mjs",
     "check:porte": "node scripts/check-porte.mjs",
     "check:niveau": "node scripts/check-niveau-degres.mjs",
-    "check:cle-tube": "node scripts/check-cle-a-tube.mjs"
+    "check:cle-tube": "node scripts/check-cle-a-tube.mjs",
+    "check:train-du": "node scripts/check-train.mjs"
   },
   "dependencies": {
     "three": "^0.169.0"

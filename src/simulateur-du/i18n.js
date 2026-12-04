@@ -45,7 +45,8 @@ const TEXTES = {
   plier: ['Replier', 'Collapse'],
   deplier: ['Console', 'Console'],
   fermer: ['Fermer', 'Close'],
-  vitesse: ['Temps', 'Time'],
+  vitesse: ['Pénétration', 'Penetration'],
+  vitesse_titre: ['Vitesse de pénétration dans le roc (les manœuvres restent en temps réel)', 'Rock penetration speed (handling stays in real time)'],
   libre: ['Conduite libre', 'Free operation'],
   libre_desc: ['La machine est à vous : aucune note, aucune consigne.', 'The rig is yours: no score, no instructions.'],
   commencer: ['Commencer', 'Start'],
@@ -80,7 +81,17 @@ const TEXTES = {
   manette_d: ['Manette droite', 'Right joystick'],
   profondeur: ['Profondeur', 'Depth'],
   tiges: ['Tiges', 'Rods'],
-  cycle: ['Cycle', 'Cycle'],
+  train: ['Train', 'String'],
+  percussion: ['percussion', 'percussion'],
+  plaque_engagee: ['plaque engagée', 'slip plate in'],
+  pinces_serrees: ['pinces serrées', 'clamp closed'],
+  pinces_guide: ['pinces en guide', 'clamp guiding'],
+  pinces_ouvertes: ['pinces ouvertes', 'clamp open'],
+  tete_libre: ['tête libre', 'head free'],
+  meplats: ['méplats alignés', 'flats aligned'],
+  joint_casse: ['joint cassé', 'joint broken'],
+  cannelure: ['piston cannelé', 'spline piston'],
+  abandon: ['Scénario arrêté : résultat non enregistré.', 'Scenario stopped: result not saved.'],
   bientot: ['en préparation', 'in preparation'],
   modele_du311: ['DU311 · sur roues', 'DU311 · wheeled'],
   modele_du311t: ['DU311-T · sur chenilles', 'DU311-T · tracked'],
@@ -157,6 +168,11 @@ const ERIS_EN = new Map(Object.entries({
   'Forage inversé désactivé.': 'Reverse drilling off.',
   'Air de forage activé.': 'Drill air on.',
   'Air de forage coupé.': 'Drill air off.',
+  'Piston cannelé engagé : faire tourner lentement la tête et écouter le déclic. Seulement pour désaccoupler en rotation inverse ; jamais de rotation vers l’avant.': 'Spline piston engaged: turn the head slowly and listen for the click. Only for breaking out in reverse rotation; never rotate forward.',
+  'Piston cannelé désengagé.': 'Spline piston disengaged.',
+  'Compresseur arrêté : le démarrer en mode SYSTEM, couche Start, avant l’air de collier.': 'Compressor stopped: start it in SYSTEM mode, Start layer, before collar air.',
+  'Air de collier activé : amorcer le trou à faible pression d’abaissement ; passer à l’air de forage une fois le collier de roche formé.': 'Collar air on: collar the hole with low pulldown pressure; switch to drill air once a solid rock collar has formed.',
+  'Air de collier coupé.': 'Collar air off.',
 }));
 
 /** Message de la console dans la langue courante. action : id du libellé ERIS de la dernière fonction. */
@@ -174,52 +190,4 @@ export function messageEris(texte, T, action) {
   if (action && T[action]) return `${T[action][0]}.`;
   const lab = texte.match(/^([A-Z][A-Za-z /]+) :/);
   return lab ? `${lab[1]}.` : texte;
-}
-
-// Étapes du cycle de forage (src/sim/drilling.js), en anglais.
-const ETAPES_EN = [
-  [/^Air de forage : surpresseur en marche/, 'Drill air: booster running'],
-  [/^Air de forage coupé/, 'Drill air off'],
-  [/^Ouverture de la plaque à coins/, 'Opening the slip plate'],
-  [/^Fermeture de la plaque à coins sur le marteau/, 'Closing the slip plate on the hammer'],
-  [/^Fermeture de la plaque à coins/, 'Closing the slip plate'],
-  [/^Bras de serrage écartés de l'axe/, 'Clamp arms clear of the drill axis'],
-  [/^Bras de serrage ramenés sur l'axe/, 'Clamp arms back on the axis'],
-  [/^Bras de serrage dégagés de l'axe/, 'Clamp arms clear of the axis'],
-  [/^Bras de serrage vers le carrousel/, 'Clamp arms to the carousel'],
-  [/^Bras de serrage sur l'axe/, 'Clamp arms on the axis'],
-  [/^Descente de la tête sur le marteau/, 'Lowering the rotation head onto the hammer'],
-  [/^Descente de la tête sur la tige/, 'Lowering the rotation head onto the rod'],
-  [/^Descente de la tête sur le train/, 'Lowering the rotation head onto the string'],
-  [/^Descente de la tige sur le train/, 'Lowering the rod onto the string'],
-  [/^Descente du taillant au sol/, 'Lowering the bit to the ground'],
-  [/^Vissage de la tête sur le marteau/, 'Making up the head on the hammer'],
-  [/^Vissage de la tête sur la tige/, 'Making up the head on the rod'],
-  [/^Vissage de la tête sur le train/, 'Making up the head on the string'],
-  [/^Vissage de la tige sur le train/, 'Making up the rod on the string'],
-  [/^Dévissage de la tête/, 'Breaking out the head'],
-  [/^Dévissage de la tige (\d+) du train/, 'Breaking out rod $1 from the string'],
-  [/^Marteau lié à la broche/, 'Hammer on the spindle'],
-  [/^Taillant au sol : début du trou/, 'Bit on the ground: collaring'],
-  [/^Forage : enfoncement du marteau/, 'Drilling: collaring the hammer'],
-  [/^Marteau tenu par la plaque à coins/, 'Hammer held by the slip plate'],
-  [/^Remontée de la tête/, 'Raising the rotation head'],
-  [/^Indexage du carrousel : alvéole vide (\d+) au transfert/, 'Indexing the carousel: empty pocket $1 to transfer'],
-  [/^Indexage du carrousel : alvéole (\d+) au transfert/, 'Indexing the carousel: pocket $1 to transfer'],
-  [/^Mâchoires fermées sur la tige (\d+)/, 'Jaws closed on rod $1'],
-  [/^Tige présentée sur l'axe de forage/, 'Rod presented on the drill axis'],
-  [/^Mâchoires ouvertes, tige vissée à la broche/, 'Jaws open, rod on the spindle'],
-  [/^Train lié à la broche/, 'String on the spindle'],
-  [/^Forage de la tige (\d+)/, 'Drilling rod $1'],
-  [/^Train tenu par la plaque à coins/, 'String held by the slip plate'],
-  [/^Remontée du train d'une tige/, 'Raising the string one rod'],
-  [/^Tige ramenée au carrousel/, 'Rod back to the carousel'],
-  [/^Tige (\d+) déposée dans l'alvéole (\d+)/, 'Rod $1 placed in pocket $2'],
-  [/^Remontée du marteau dans le centreur/, 'Raising the hammer into the centralizer'],
-  [/^Marteau rangé dans le centreur, trou terminé/, 'Hammer stored in the centralizer, hole finished'],
-];
-export function etapeCycle(texte) {
-  if (langue !== 'en' || !texte) return texte;
-  for (const [re, r] of ETAPES_EN) if (re.test(texte)) return texte.replace(re, r);
-  return texte;
 }

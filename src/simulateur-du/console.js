@@ -4,6 +4,10 @@
 // Clavier : manette gauche W A S D ; manette droite flèches ; touche Mode : Q (maintenue) ;
 // boutons de la manette gauche 1 à 5 (HG, HD, MG, MD, B) ; manette droite 6 à 0 (HG, HD, MG, MD, B), E (côté) ;
 // arrêt d'urgence : barre d'espace ; marche/arrêt : P.
+//
+// Course de la manette (s.ampli) : une manette ERIS est proportionnelle, la section du distributeur s'ouvre en
+// proportion de la course. Au doigt ou à la souris, la course est la distance au centre au-delà de la zone morte
+// (35 %) ; au clavier, elle monte de 15 % à 100 % en 1,5 s de maintien (un appui bref = un petit mouvement).
 import { T, BOUTON } from '../ui/features/prise-en-main/eris.js';
 import { ecran, court } from '../ui/features/prise-en-main/ecran.js';
 import { t, en } from './i18n.js';
@@ -69,6 +73,9 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   // ------------------------------------------------------------------ manettes
   const etatPad = { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } };
   const clavier = { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } };
+  const coursePad = { L: { x: 1, y: 1 }, R: { x: 1, y: 1 } };   // course au doigt (0,12 à 1)
+  const t0Clavier = { L: { x: 0, y: 0 }, R: { x: 0, y: 0 } };   // début du maintien d'une touche (ms)
+  const course = (d) => 0.12 + 0.88 * Math.min(1, Math.max(0, (Math.abs(d) - 0.35) / 0.6));
   function envoyer(side) {
     const p = etatPad[side], k = clavier[side];
     const x = p.x || k.x, y = p.y || k.y;
@@ -90,6 +97,7 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       const x = Math.abs(dx) > 0.35 ? Math.sign(dx) : 0;
       const y = Math.abs(dy) > 0.35 ? -Math.sign(dy) : 0;
       etatPad[side] = { x, y };
+      coursePad[side] = { x: course(dx), y: course(dy) };
       envoyer(side);
     };
     pad.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; pad.setPointerCapture(id); pad.classList.add('on'); lire(e); });
@@ -113,6 +121,7 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       const k = { x: 0, y: 0 };
       for (const [code, [ax, d]] of Object.entries(table)) if (tenues.has(code)) k[ax] += d;
       k.x = Math.sign(k.x); k.y = Math.sign(k.y);
+      for (const ax of ['x', 'y']) if (k[ax] !== clavier[side][ax]) t0Clavier[side][ax] = k[ax] ? performance.now() : 0;
       clavier[side] = k;
       envoyer(side);
     }
@@ -179,7 +188,18 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   }
   setInterval(() => maj(), 1000);
 
-  return { maj, setActif: (f) => { actif = f; }, el, ecranFr: () => ecranFr };
+  /** Course actuelle de chaque axe des deux manettes (s.ampli), à appeler à chaque image. */
+  function majAmpli(now = performance.now()) {
+    const a = {};
+    for (const side of ['L', 'R']) {
+      const p = etatPad[side], k = clavier[side];
+      const axe = (ax) => (p[ax] ? coursePad[side][ax] : k[ax] ? Math.min(1, 0.15 + (0.85 * (now - t0Clavier[side][ax])) / 1500) : 1);
+      a[side] = { x: axe('x'), y: axe('y') };
+    }
+    s.ampli = a;
+  }
+
+  return { maj, majAmpli, setActif: (f) => { actif = f; }, el, ecranFr: () => ecranFr };
 }
 
 export { BOUTON };
