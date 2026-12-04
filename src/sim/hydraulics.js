@@ -113,6 +113,19 @@ export class Hydraulics {
     return Math.abs(g) < 1e-6 ? 0 : (f.spool * LPM) / (A * Math.abs(g));
   }
 
+  /**
+   * Pression motrice (bar) pour déplacer la liaison de f dans le sens dir sans effort extérieur : frottement et
+   * gravité (masses des corps et masses portées extra), comme solve, sans résoudre le circuit.
+   */
+  pressure(fid, dir = 1, extra = []) {
+    const f = this.functions.get(fid);
+    const { g, dE } = this._probe(f, extra);
+    const ag = Math.abs(g);
+    if (ag < 1e-6) return 0;
+    const A = dir * g >= 0 ? f.areas.ext : f.areas.ret;
+    return (f.pFric || 8) + Math.max(0, dir * dE) / (A * ag) / BAR;
+  }
+
   /** Aucun mouvement : pompes en attente (pression de veille), débits nuls. */
   idle() {
     this.state.clear();

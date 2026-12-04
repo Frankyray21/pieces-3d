@@ -163,6 +163,8 @@ body.console-pliee #console { height: 0; padding: 0; overflow: hidden; }
 .ce-b {
   min-height: 26px; padding: 2px 4px; border-radius: 6px; border: 1px solid #3a4049; background: #2a2f36; font: 600 10.5px/1.05 var(--f-body); color: #d8dde3; cursor: pointer;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  /* commandes tenues (touche Mode, Tram Enable) : un second doigt sur la manette ne doit pas annuler l'appui */
+  touch-action: none; -webkit-touch-callout: none;
 }
 .ce-b:disabled { opacity: 0.35; cursor: default; }
 .ce-b.on { background: #6b3a0f; border-color: var(--orange); color: #ffd9b3; }

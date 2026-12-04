@@ -12,12 +12,14 @@ import { construitSol } from './decor/sol.js';
 import { creerConeInverse } from './decor/cones.js';
 
 // Galerie le long de X, sol à y = 0, largeur 5,6 m. Le toit naturel monte à 4,35 m à la clef (au moins 4,27 m au
-// passage du mât) ; au poste de forage, il est calé à 4,0 m sur l'appui de l'élinde supérieure (la DU311 dressée
-// fait 3,95 m : l'élinde touche le toit vers 0,45 m de sortie). La vérification du relevage du mât garde un toit
-// plat de 4,0 m et HORS_PROFIL : avance sortie au maximum, le haut du mât passe à 4,17 m vers 30° ; avance
-// rentrée, il monte à 4,56 m et touche le roc.
+// passage du mât) ; au poste de forage, il est calé à 4,0 m sur l'appui de chaque élinde supérieure, droite et gauche
+// (la DU311 dressée fait 3,95 m : chaque élinde touche le toit vers 0,45 m de sortie). Les mouvements du mât, de la
+// tête de rotation et du porteur sont contrôlés sur ce toit maillé (decor.hauteurToit, pilote.gardeToit), avec une
+// garde de 2 cm (estimée) ; seule une élinde supérieure calée au toit par son vérin y appuie. Tête de rotation posée
+// sur le marteau, le haut du mât (boucle de boyaux comprise) monte au plus à 4,03 m vers 20° pendant le relevage avec
+// l'avance à 0,3 m, à 3,52 m avec l'avance sortie à fond : il passe sous la voûte, et à 7 cm au moins du toit calé.
+// Tête en haut et avance rentrée, il toucherait le roc : la remontée de la tête y est refusée, sortir l'avance d'abord.
 export const GALERIE = { x0: -22, x1: 22, demiLargeur: 2.8, toit: 4.0 };
-export const HORS_PROFIL = 0.25;
 const PROFIL = { W: GALERIE.demiLargeur, Ybas: -0.3, Yepaule: 3.35, Yclef: 4.35, x0: GALERIE.x0, x1: GALERIE.x1, e: 2.6 };
 
 // Qualité : « mobile » sur écran tactile ou téléphone (moins d'éclats, galerie plus grossière, une seule ombre),
@@ -106,9 +108,17 @@ export function creerScene(canvas) {
    * forés [{ x, z }] ; postes : lieux piétinés [[x, z], [x, z]] ; urlModeles : dossier des modèles (gaine).
    */
   async function construireDecor({ cible, collets = [], postes, urlModeles, progres = () => {} }) {
-    // toit calé sur l'appui de l'élinde supérieure (au-dessus et en arrière de l'axe de forage, côté cabine)
+    // toit calé sur l'appui de l'élinde supérieure droite (au-dessus et en arrière de l'axe de forage, côté cabine)
     const calage = { x0: cible.x - 0.68, x1: cible.x + 0.1, z0: cible.z - 0.25, z1: cible.z + 0.95, y: GALERIE.toit, fondu: 0.3 };
-    const gal = construitGalerie({ pas: MOBILE ? 0.1 : 0.08, PROFIL, toitMin: 0, calages: [calage] });
+    // et sur l'appui de l'élinde supérieure gauche (côté carrousel, 1,34 m plus à gauche et 0,15 m plus en arrière) :
+    // le toit naturel y est vers 4,39 m, hors de portée de sa course (sommet du patin à 4,17 m au plus). Zone élargie
+    // de 7 cm vers l'arrière : départ sur la marque à ±15 cm près, mât dressé à 1,5° près. Côté paroi, elle s'arrête à
+    // 0,43 m du patin (glissement du mât de 30 cm compris), mais son fondu et le lissage du treillis atteignent l'axe
+    // de la gaine de ventilation (z = -2,0) : le tronçon de gaine qui passe au-dessus (x de 2,3 à 8,3 m), posé sous le
+    // point le plus bas du toit sur sa longueur, descend de 5 mm (galerie au pas de 8 cm) ou de 4,2 cm (pas de 10 cm,
+    // téléphone et tablette) ; les autres tronçons ne bougent pas (mesures avec et sans ce calage).
+    const calageG = { x0: cible.x - 0.9, x1: cible.x - 0.05, z0: cible.z - 1.6, z1: cible.z - 0.75, y: GALERIE.toit, fondu: 0.3 };
+    const gal = construitGalerie({ pas: MOBILE ? 0.1 : 0.08, PROFIL, toitMin: 0, calages: [calage, calageG] });
     scene.add(gal.groupe);
     progres(0.35);
     await new Promise((r) => setTimeout(r, 0));
@@ -161,7 +171,8 @@ export function creerScene(canvas) {
       const zG = -2.0;
       ga.scene.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = true; } });
       for (let x = PROFIL.x0 + 0.3; x < PROFIL.x1 - 6; x += 6) {
-        let ymin = 9; for (let k = 0; k <= 12; k++) ymin = Math.min(ymin, gal.hauteurToit(x + k * 0.5, zG));
+        // dessus du tronçon au point le plus bas du toit sur sa longueur (relevé tous les 10 cm)
+        let ymin = 9; for (let k = 0; k <= 60; k++) ymin = Math.min(ymin, gal.hauteurToit(x + k * 0.1, zG));
         const o = ga.scene.clone(); o.position.set(x, ymin - 0.89, zG); scene.add(o);
       }
     } catch (e) { console.warn('gaine de ventilation', e); }

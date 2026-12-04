@@ -4,9 +4,14 @@
 // et 232 à 235).
 //
 // Rien n'est automatique hors du verrouillage de la foreuse (Drill Lock : avance et rotation pendant le forage, recul
-// de deux secondes à la fin) : chaque joint fileté se visse ou se dévisse sous la rotation de la tête, chaque tige ne
-// bouge que tenue par quelque chose (filet, plaque engagée sur ses méplats, pinces serrées, alvéole, fond du trou).
-// Une commande qui ferait tomber une tige, plier le bras ou entrer en collision est refusée, avec la page du manuel.
+// de deux secondes à la fin) et de l'antiblocage Accrafeed : chaque joint fileté se visse ou se dévisse sous la
+// rotation de la tête, chaque tige ne bouge que tenue par quelque chose (filet, plaque engagée sur ses méplats, pinces
+// serrées, alvéole, fond du trou). Une commande qui ferait tomber une tige, plier le bras ou entrer en collision est
+// refusée, avec la page du manuel.
+//
+// Forces sur la tête de rotation selon le sous-mode de forage (défaut, forage manuel, Accrafeed, forage inversé :
+// p. 141 à 148, 182, 230 à 235, 253-254) : abaissement, retenue, levage, poids du train ; la charge sur le taillant, la
+// rotation et le débit d'eau règlent la pénétration (p. 183 à 186, 217, 233) ; la pression de rotation vient du circuit.
 //
 // Repère de l'avance (pied du mât à y = 0, axe de forage en x = 0, z = FEED.AX). Chaque objet (tige, marteau) est
 // décrit par la hauteur y de son bas (face du manchon d'une tige, face du taillant du marteau) ; son épaulement
@@ -18,7 +23,8 @@ import * as THREE from 'three';
 import { FEED } from '../models/du311-std/feed.js';
 import { feedToMachine as fm } from '../models/du311-std/machine.js';
 import { CENT, SLIP } from '../models/du311-std/parts/_feedcent.js';
-import { carouselAngle, CLAMP_STROKE, HAMMER_STOW } from '../sim/du311-std.js';
+import { carouselAngle, CLAMP_STROKE, HAMMER_STOW, HYDRAULICS } from '../sim/du311-std.js';
+import { actuatorAreas, BAR, PSI } from '../sim/hydraulics.js';
 
 const DEG = Math.PI / 180;
 const IN = 0.0254;
@@ -28,14 +34,21 @@ const N = 17;
 const PAS = (2 * Math.PI) / N;
 const C = FEED.car;
 
+// Tige de 6 pi (p. 95) ; masse estimée (30 kg : le manuel ne la donne pas).
 export const TIGE = { L: 72 * IN, r: 1.75 * IN, masse: 30 };
-// Marteau et taillant : face du taillant à y = 0 ; taillant Ø 120 mm, corps Ø 100 mm, embout supérieur à méplats.
+// Marteau et taillant : face du taillant à y = 0 ; taillant Ø 120 mm (estimé, dans la plage de 115 à 133 mm des
+// taillants d'un marteau de 4 po, p. 183), corps Ø 100 mm, hauteur du taillant (bitL, 0,1 m) et de l'embout supérieur à
+// méplats (sub, 0,25 m) estimés. Longueur et masse du marteau estimées (marteau de 4 po, p. 183-184 ; le manuel ne donne
+// ni l'une ni l'autre).
 export const MARTEAU = { L: 1.1, r: 0.05, bit: 0.06, bitL: 0.1, sub: 0.25, masse: 48 };
 const SECTIONS = [[0, MARTEAU.bitL, MARTEAU.bit], [MARTEAU.bitL, MARTEAU.L - MARTEAU.sub, MARTEAU.r], [MARTEAU.L - MARTEAU.sub, MARTEAU.L, TIGE.r]];
-export const PIN = 0.05; // longueur du filet mâle
-const EMBOUT = 0.25; // embout supérieur (méplats) d'une tige
-const TOURS = 3; // tours de filet du début de l'engagement au serrage
-const RUPT = 15 * DEG; // rotation inverse qui casse un joint serré
+export const PIN = 0.05; // longueur du filet mâle (estimée : le manuel ne cote pas les filets)
+const EMBOUT = 0.25; // embout supérieur (méplats) d'une tige (estimé)
+const TOURS = 3; // tours de filet du début de l'engagement au serrage (estimé)
+// Rotation inverse qui casse un joint serré : 15°, estimée. La p. 205 (étape 5) demande une rotation inverse de 60 à 90°
+// pour casser le joint, jamais plus d'un quart de tour : le joint cède ici avant la fin de cette rotation, et le
+// dépassement du quart de tour reste une faute (quart-tour).
+const RUPT = 15 * DEG;
 // Plaque coulissante de 1 1/4 po posée sur le caisson du centreur.
 export const PLAQUE = { bas: CENT.top, haut: CENT.top + SLIP.T };
 // Haut (épaulement) du train posé sur la plaque engagée : le filet mâle finit 5 mm sous la rampe du carrousel, la
@@ -49,21 +62,73 @@ const MEP = { haut: JOINT - PLAQUE.haut, bas: JOINT + FENETRE - PLAQUE.bas }; //
 const SAVER = FEED.tdY - 0.37; // face du raccord d'usure de la tête à course nulle
 const BRAS = FEED.clamp.arms;
 const BRAS_HAUT = Math.max(...BRAS) + 0.06; // dessus des pinces du haut, avec jeu
+// Mâchoires du guide-mèche : cotes (m) et vitesse v (m/s par mâchoire) estimées, le manuel ne les donne pas.
 const GUIDE = { bande: [-0.011, 0.046], r0: 0.0452, max: 0.0658, v: 0.06, guide: 0.0058 };
-const POUCE_MAX = 100 * DEG;
-const V_POUCE = 0.8; // fraction d'ouverture par seconde
-const SERRE = 0.03; // pinces serrées sous 3 % d'ouverture
-const OUVERT = 0.45; // pinces ouvertes au-delà de 45 % : la tige entre ou sort de la fourche
-export const STAGE2 = -0.06; // course : tête proche de la position haute (indicateur STAGE 2)
-const STAGE1 = 0.06; // bas de la tige tenue par la tête jusqu'à 6 cm au-dessus de la rampe : indicateur STAGE 1
-const COLLET = 0.25; // m : collier de roche qui guide le taillant (p. 233, étape 9)
-export const ROP = 0.01; // m/s : pénétration d'un marteau fond-de-trou (ordre de grandeur)
-const LEVE = 0.004; // levée qui retire le poids de la plaque (p. 202, étape 14)
+// Pinces du bras de tiges : ouverture maximale du pouce, vitesse et seuils estimés (le manuel ne les donne pas).
+const POUCE_MAX = 100 * DEG; // estimé
+const V_POUCE = 0.8; // fraction d'ouverture par seconde (estimée)
+const SERRE = 0.03; // pinces serrées sous 3 % d'ouverture (estimé)
+const OUVERT = 0.45; // pinces ouvertes au-delà de 45 % : la tige entre ou sort de la fourche (estimé)
+// Bras dégagé du carrousel jusqu'à 45 % de sa course (fraction de CLAMP_STROKE) : il reste à 2,4 cm au moins du volume
+// balayé par le carrousel en rotation (tiges rangées comprises, rayon 0,314 m), pinces serrées ou grandes ouvertes.
+// Au-delà, le pouce grand ouvert y entre dès 50 % de la course, la fourche fermée dès 69 % (mesure du modèle : sommets
+// des corps clamp et pouce comparés au rayon du carrousel par tranche de hauteur ; le manuel ne donne pas cette cote).
+// Le carrousel ne tourne pas avec le bras au-delà (refus 'car-bras'), et le bras n'y va pas tant que le carrousel tourne
+// ou reste arrêté entre deux alvéoles (arrêt à BRAS_DEGAGE, refus 'car-index').
+const BRAS_DEGAGE = 0.45;
+// Indicateurs STAGE : positions estimées (le manuel ne les chiffre pas). STAGE 2 : tête proche de la position haute
+// (p. 201, étape 6) ; STAGE 1 : bas de la tige tenue par la tête jusqu'à 6 cm au-dessus de la rampe du carrousel
+// (p. 207, étape 12).
+export const STAGE2 = -0.06; // course de la tête
+const STAGE1 = 0.06;
+const COLLET = 0.25; // m, estimé : collier de roche qui guide le taillant (p. 233, étape 9)
+// m/s : pénétration d'un marteau fond-de-trou (ordre de grandeur, estimé : le manuel ne donne pas de vitesse de
+// pénétration ; la vitesse de rotation n'y change presque rien, p. 183)
+export const ROP = 0.01;
+const LEVE = 0.004; // m, estimée : levée qui retire le poids de la plaque (rôle : p. 202, étape 14 ; valeur non donnée)
 const RPM_MAX = 70; // p. 95 et 181
-const RPM_VISSAGE = 60;
-const V_VISSAGE = 0.04, V_DEVISSAGE = 0.02, V_RECUL = 0.02, T_RECUL = 2;
-const BIT_LOAD = 8000; // N
-const COUPLE = { libre: 300, forage: 600, parMetre: 60, cale: 4000 }; // N·m (estimés)
+const RPM_VISSAGE = 60; // tr/min, estimée : rotation rapide (p. 144), au plus 70 tr/min (p. 181)
+// m/s, estimées : avance lente au vissage et levage lent au dévissage (p. 144) ; recul automatique (fin de Drill
+// Lock, profondeur prédéfinie, antiblocage Accrafeed), dont la distance se règle dans l'écran de configuration (p. 230)
+const V_VISSAGE = 0.04, V_DEVISSAGE = 0.02, V_RECUL = 0.02;
+const T_RECUL = 2; // s : deux secondes (p. 230 et 233)
+// Ouverture du tiroir d'avance en Drill Lock : 50 %, vitesse prédéfinie de l'Accrafeed (p. 230, étape 5) ; estimée en
+// forage manuel (p. 145 : « la vitesse d'avance devient automatique », sans valeur).
+const V_LOCK = 0.5;
+// N, estimée : réaction du roc sur l'avance pour le circuit (entre 7 500 N à 18 bar et 10 500 N à 24 bar pour un RH460
+// 4 po, p. 184). La charge sur le taillant elle-même vient des forces d'avance (forcesAvance, CHARGE_CONSEILLEE) ;
+// elle n'est pas donnée au circuit : jusqu'à 70 kN en sous-mode par défaut, elle calerait l'avance au fond du trou.
+const BIT_LOAD = 8000;
+// N·m (estimés) : couple résistant de la broche, libre ou au fond du trou, et sa croissance avec la profondeur. 20 N·m
+// par mètre : à 30 m, 1 200 N·m, soit environ 49 bar (705 psi) de pression de rotation, sous le seuil de l'antiblocage
+// Accrafeed (1200 psi), qui sert aux trous de plus de 30 m (p. 230). cale : couple d'un joint calé.
+const COUPLE = { libre: 300, forage: 600, parMetre: 20, cale: 4000 };
+// kg : tête de rotation et son chariot (masses des corps spin et feed du circuit, du311-std.js, estimées) ; leur poids
+// pèse sur l'avance comme celui du train qu'elle tient (forcesAvance), et le levage le compte aussi (hydraulics.js).
+export const MASSE_TETE = HYDRAULICS.masses.feed + HYDRAULICS.masses.spin;
+
+// ---- forces d'avance, pression de rotation, Accrafeed et eau (estimations : le manuel ne donne ni la force ou la
+// pression d'avance, ni la loi entre la retenue et la pression de rotation, ni la correspondance entre % et l/min)
+// Force à 100 % d'abaissement, de retenue ou de levage : 207 bar (3000 psi, pression de la tête à son couple nominal,
+// p. 95, et pression maximale estimée de la pompe P1, du311-std.js ; hypothèse) × section du vérin d'avance à tiges
+// creuses (même section dans les deux sens, hydraulics.js) ≈ 70 kN. Estimée.
+const A_AVANCE = actuatorAreas(HYDRAULICS.functions.find((f) => f.id === 'feed').act).ext; // m²
+const P_AVANCE_MAX = 207; // bar
+export const F_AVANCE_MAX = A_AVANCE * P_AVANCE_MAX * BAR;
+// Charge conseillée sur le taillant d'un marteau RH460 4 po (p. 184) : 10 500 N à 24 bar (air de forage avec le
+// surpresseur, 350 à 400 psi, p. 186) ; à l'air de collier, 4 600 N, colonne de 10 bar (pression de l'air de collier
+// non donnée : estimé).
+export const CHARGE_CONSEILLEE = { forage: 10500, collier: 4600 };
+// Antiblocage Accrafeed : pression de rotation avant de 1200 psi, réglage d'usine (p. 230, 231), ≈ 82,7 bar. La
+// décharge de rotation avant (1400 psi par défaut, p. 232) n'est pas simulée.
+export const P_ANTIBLOCAGE = (1200 * PSI) / BAR;
+// Pompe à eau réglée de 0 à 100 % (p. 217) ; 100 % ≈ 20 l/min, haut de l'injection de 8 à 20 l/min qui humidifie les
+// déblais et les chasse du trou (p. 186). Correspondance estimée (p. 254 : environ 12 l/min à 225 tr/min de la pompe ;
+// vitesse maximale non donnée).
+const EAU_LPM_MAX = 20, EAU_LPM_MIN = 8;
+// Pleine échelle des jauges de pression de l'écran ERIS : 207 bar (3000 psi, p. 95). Estimée : les copies d'écran ne
+// sont pas graduées.
+const P_JAUGE = 207;
 
 const TROU = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 1 });
 const DEBLAIS = new THREE.MeshStandardMaterial({ color: 0x8a8173, roughness: 1 });
@@ -148,7 +213,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
 
   const E = {
     axe: [marteau],   // objets sur l'axe de forage, du bas vers le haut
-    td: null,         // joint de la tête : { item, eng, casse, rupt, quart }
+    td: null,         // joint de la tête : { item, eng, casse, rupt, quart, faute (quart de tour dépassé) }
     pince: null,      // objet dans la fourche du bras (pinces fermées autour)
     o: 0,             // ouverture des pinces du bras (0 serrées, 1 grandes ouvertes)
     c: GUIDE.guide,   // ouverture des mâchoires du guide-mèche (m, de chaque côté)
@@ -158,9 +223,16 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     trou: null,       // { sol, fond, collet, groupe, x, z }
     trous: [],
     rpm: 0, percussion: false, taux: 0, pression: 0,
-    carCible: 0, recul: 0, lockPrec: false, finCourse: false, indexPrec: 0, quartFaute: false,
+    carCible: 0, recul: 0, lockPrec: false, finCourse: false, indexPrec: 0,
     surFond: false, refus: new Map(), fautes: new Set(), vitesse: 1, rocDur: 1, eauBasse: false,
     masses: [],
+    // forces et pressions (forcesAvance) : charge sur le taillant (N), pression de rotation (bar), retenue de
+    // l'Accrafeed (fraction de F_AVANCE_MAX), antiblocage en cours (s), trépan coincé (blocage : multiplie le couple
+    // au fond, p. 230 ; 0 par défaut, posé par un essai ou un scénario), pression de levage (bar), verticale de l'axe ;
+    // rotation calée au pas précédent (sens, 0 sinon), cycle d'antiblocage en cours, avance en appui (taillant au fond
+    // ou course arrêtée par une butée : le vérin monte à sa pression de réglage)
+    charge: 0, pRot: 0, rotAvant: false, retenueAuto: 0, antiblocage: 0, blocage: 0, pLevage: 0, cosAxe: 1,
+    cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
   };
 
   const haut = (it) => it.y + it.L;
@@ -171,6 +243,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   const brasAxe = () => Math.abs(v('clamp')) < 2e-3;
   const brasCarrousel = () => Math.abs(v('clamp') - CLAMP_STROKE) < 2e-3;
   const presAxe = () => Math.abs(v('clamp')) < Math.abs(CLAMP_STROKE) * 0.6;
+  const brasDegage = () => v('clamp') / CLAMP_STROKE < BRAS_DEGAGE;
+  /** Carrousel en cours d'indexage (alvéole visée pas encore atteinte). */
+  const carTourne = () => Math.abs(E.carCible - v('carousel')) > 1e-6;
   const serre = () => E.o < SERRE;
   const ouvert = () => E.o >= OUVERT;
   const dansZoneBras = (it) => it.y < BRAS[1] + 0.06 && pointe(it) > BRAS[0] - 0.06;
@@ -197,13 +272,29 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   const tenuRot = (it) => it === E.plaqueSur || (it === E.pince && serre());
 
   // ---------------------------------------------------------------- sol et trou
-  /** Hauteur (repère de l'avance) où l'axe de forage coupe le sol ; -Infinity si l'axe n'est pas tourné vers le sol. */
-  function solAxe() {
-    root.updateMatrixWorld(true);
+  /**
+   * Points de l'axe de forage à y = 0 (_a) et y = 1 (_b) du repère de l'avance : dans le monde, ou (monde faux) dans le
+   * repère de la machine, sans recalculer les matrices du modèle.
+   */
+  function extremitesAxe(monde = true) {
+    if (monde) root.updateMatrixWorld(true);
     rig.computeJ();
-    _J.multiplyMatrices(root.matrixWorld, rig.bodyMatrix('ext', _m));
+    rig.bodyMatrix('ext', _m);
+    if (monde) _J.multiplyMatrices(root.matrixWorld, _m); else _J.copy(_m);
     _a.set(...fm([0, 0, FEED.AX])).applyMatrix4(_J);
     _b.set(...fm([0, 1, FEED.AX])).applyMatrix4(_J);
+  }
+  /**
+   * Composante verticale du vecteur unitaire de l'axe de forage, du taillant vers la tête : 1 mât dressé, 0 couché.
+   * Le porteur reste de niveau (cap seul, pilote.poser) : la verticale de la machine est celle du monde.
+   */
+  function cosAxe() {
+    extremitesAxe(false);
+    return _b.y - _a.y;
+  }
+  /** Hauteur (repère de l'avance) où l'axe de forage coupe le sol ; -Infinity si l'axe n'est pas tourné vers le sol. */
+  function solAxe() {
+    extremitesAxe();
     const dy = _b.y - _a.y;
     if (dy < 0.5) return -Infinity;
     let y = -_a.y / dy;
@@ -280,7 +371,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       const d = Math.min(1 - J.eng, da / (2 * Math.PI * TOURS));
       J.eng += d; J.rupt = 0;
       if (J.eng >= 1 - 1e-9) {
-        J.eng = 1; J.casse = false; J.quart = 0;
+        // joint resserré : un nouveau cassage repart de zéro (et peut de nouveau donner la faute du quart de tour)
+        J.eng = 1; J.casse = false; J.quart = 0; J.faute = false;
         emit({ type: 'serre', joint: k === 0 ? 'tete' : 'train', item: ch[Math.min(k, ch.length - 1)].id });
       }
       const a = d * 2 * Math.PI * TOURS;
@@ -298,8 +390,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       J.eng -= d;
       const ad = d * 2 * Math.PI * TOURS;
       J.quart = (J.quart || 0) + ad;
-      // procédure de désaccouplement : rotation inverse de 60 à 90°, pas plus d'un quart de tour (p. 205, étape 5)
-      if (lache === 0 && manuel && E.plaqueSur && J.quart > 100 * DEG && !E.quartFaute) { E.quartFaute = true; emit({ type: 'quart-tour' }); }
+      // procédure de désaccouplement : rotation inverse de 60 à 90°, jamais plus d'un quart de tour (p. 191 ; p. 205,
+      // étape 5). Une faute par joint de tête cassé : la remontée en casse un par tige.
+      if (lache === 0 && manuel && E.plaqueSur && J.quart > 90 * DEG && !J.faute) { J.faute = true; emit({ type: 'quart-tour' }); }
       avec(lache, -ad);
       if (J.eng <= 1e-9) separer(ch, lache);
       return { da: -ad, df: PIN * d };
@@ -369,8 +462,38 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     return c;
   }
 
+  // ---------------------------------------------------------------- forces d'avance
+  /** Fraction (0 à 1) d'un réglage de la console en % (abaissement, retenue). */
+  const reglage = (x) => Math.min(100, Math.max(0, Number(x) || 0)) / 100;
+  /**
+   * Forces sur la tête de rotation (N) selon le sous-mode de forage (p. 141) :
+   *   - défaut : pressions d'avance et de levage maximales, retenue minimale, non réglables (p. 141 et 254) ;
+   *   - forage manuel : abaissement et retenue réglés par l'opérateur (p. 145 et 182) ;
+   *   - Accrafeed : abaissement réglé par l'opérateur, retenue commandée par la pression de rotation (p. 147, 230, 231) ;
+   *   - forage inversé : l'abaissement règle la pression du palan (levage) au lieu de la pression d'avance (p. 148).
+   * poids : poids de la tête, de son chariot et des objets qu'elle tient, le long de l'axe ; en bas du trou, il s'ajoute
+   * à l'abaissement (p. 234 ;
+   * le forage en haut du trou, où il s'y opposerait, n'est pas simulé : solAxe). nette : force du taillant sur le fond
+   * quand l'avance y appuie (abaissement + poids − retenue ; la retenue peut annuler l'abaissement, p. 253).
+   */
+  function forcesAvance(s, ch) {
+    // Drill Lock n'existe qu'en forage manuel ou en Accrafeed (p. 145, 147), le forage inversé avec le forage manuel
+    // (p. 148) : hors de ces sous-modes, sous-mode par défaut
+    const regle = !!(s.manual || s.accrafeed || s.lock || s.reverse);
+    // Forage inversé : l'abaissement règle le palan ; la poussée n'est plus réglée par lui et reste maximale, comme en
+    // sous-mode par défaut (p. 254 ; interprétation : le manuel ne donne pas la pression d'avance en forage inversé).
+    const abaissement = regle && !s.reverse ? reglage(s.pulldown) * F_AVANCE_MAX : F_AVANCE_MAX;
+    const levage = s.reverse ? reglage(s.pulldown) * F_AVANCE_MAX : F_AVANCE_MAX; // hors forage inversé : maximal (p. 254)
+    // retenue minimale en sous-mode par défaut (p. 254) ; liée à la pression de rotation en Accrafeed (p. 231)
+    const retenue = !regle ? 0 : s.accrafeed ? E.retenueAuto * F_AVANCE_MAX : reglage(s.holdback) * F_AVANCE_MAX;
+    const poids = 9.81 * ch.reduce((m, it) => m + it.m, MASSE_TETE) * Math.max(0, E.cosAxe);
+    return { abaissement, retenue, levage, poids, nette: abaissement + poids - retenue };
+  }
+
   // ---------------------------------------------------------------- commandes → demandes au circuit
   let cmdCour = {};
+  // contrôle du toit pour la tête qui monte, posé par le pilote (setLimiteToit) : (f0, f1) → mouvement permis
+  let limiteToit = null;
   /**
    * cmd : { avance (-1..1, + vers l'avant), rotation (-1..1, + vers l'avant), vissage (+1 Makeup, -1 Breakout),
    *         plaque (+1 Slip In, -1 Slip Out), guide (+1 Centralizer In, -1 Out), bras (+1 Arm In, -1 Arm Out),
@@ -386,21 +509,37 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     solCache = null;
     suivreTrou();
     const ch = chaine();
-    const auFond = E.surFond;
+    // taillant au fond, ou percussion au pas précédent : le fond a reculé de la pénétration de ce pas (quelques
+    // millimètres en temps accéléré) et la tête l'y suit
+    const auFond = E.surFond || E.percussion;
+    E.cosAxe = cosAxe();
     // ---- verrouillage de la foreuse (p. 145) : avance et rotation automatiques ; recul de 2 s quand il tombe
     if (E.lockPrec && !s.lock && (ch.some((it) => it.kind === 'marteau') && E.trou && (marteau.y - E.trou.fond) < 0.06)) {
       E.recul = T_RECUL;
       emit({ type: 'recul' });
     }
+    // le recul de fin de Drill Lock remplace un antiblocage en cours ; hors Accrafeed, pas d'antiblocage (p. 230)
+    if ((E.lockPrec && !s.lock) || !s.accrafeed) E.antiblocage = 0;
     E.lockPrec = s.lock;
     if (!s.lock) E.finCourse = false;
-    if (!ok) { E.recul = 0; return dem; }
+    // pompe arrêtée ou arrêt d'urgence : toutes les fonctions en cours sont arrêtées (p. 44-45). L'indexage du
+    // carrousel en cours est annulé comme le recul : au redémarrage, le carrousel ne repart pas seul vers l'alvéole
+    // visée avant l'arrêt (mouvements inopinés du carrousel, p. 200), ni sur un appui fait pendant l'arrêt.
+    if (!ok) {
+      E.recul = 0; E.antiblocage = 0; E.charge = 0; E.pLevage = 0; E.rotAvant = false;
+      E.carCible = v('carousel'); E.indexPrec = cmd.carrousel || 0;
+      return dem;
+    }
     let rpm = 0, feed = null, manuel = false;
     if (E.recul > 0) {
       feed = { fn: 'feed', v: V_RECUL };
     } else if (s.lock) {
       rpm = RPM_MAX * Math.max(0.15, s.rotationVitesse / 100);
-      feed = { fn: 'feed', s: -(0.25 + 0.5 * s.pulldown / 100), ext: auFond ? BIT_LOAD : 0 };
+      // vitesse d'avance automatique (p. 145) : l'abaissement règle une pression (p. 182), pas la vitesse. Ouverture du
+      // tiroir de 50 %, vitesse prédéfinie de l'Accrafeed (réglage par défaut du menu de configuration, p. 230, étape 5) ;
+      // en forage manuel et en forage inversé, le manuel ne la donne pas : même valeur, estimée. Elle reste au-dessus de
+      // la pénétration en temps accéléré (×20 : 0,2 m/s), pour que le taillant suive le fond sans à-coups.
+      feed = { fn: 'feed', s: -V_LOCK, ext: auFond ? BIT_LOAD : 0 };
     } else if (cmd.vissage > 0) {
       rpm = RPM_VISSAGE * cmd.vissage;
       feed = { fn: 'feed', v: -V_VISSAGE };
@@ -409,17 +548,66 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       feed = { fn: 'feed', v: V_DEVISSAGE };
     } else {
       if (cmd.rotation) { rpm = RPM_MAX * cmd.rotation; manuel = cmd.rotation < 0; }
-      if (cmd.avance) feed = { fn: 'feed', s: -cmd.avance * (s.manual || s.accrafeed ? 0.6 : 1), ext: cmd.avance > 0 && auFond ? BIT_LOAD * (0.3 + 0.7 * s.pulldown / 100) : 0 };
+      // la course de la manette règle la vitesse d'avance (p. 141, 182) ; 0,6 : vitesse réduite en forage manuel ou
+      // Accrafeed (estimée)
+      if (cmd.avance) feed = { fn: 'feed', s: -cmd.avance * (s.manual || s.accrafeed ? 0.6 : 1), ext: cmd.avance > 0 && auFond ? BIT_LOAD : 0 };
     }
+    // antiblocage Accrafeed en cours : l'avance recule pendant deux secondes pour éloigner le taillant du roc et rincer
+    // le trou, quelle que soit la commande d'avance ; la rotation continue (p. 230 et 235)
+    if (E.antiblocage > 0 && !(E.recul > 0)) feed = { fn: 'feed', v: V_RECUL };
     E.manuelInverse = manuel;
+
+    // ---- forces d'avance (forcesAvance)
+    const f = forcesAvance(s, ch);
+    const descend = !!feed && ((feed.s ?? 0) < 0 || (feed.v ?? 0) < 0);
+    const monte = !!feed && ((feed.s ?? 0) > 0 || (feed.v ?? 0) > 0);
+    // la retenue peut totalement compenser l'abaissement (p. 253) : l'avance ne descend plus (le vissage impose sa
+    // course par le filet et se fait en sous-mode par défaut, retenue minimale)
+    if (descend && !cmd.vissage && f.nette <= 0) {
+      feed = null;
+      // sans retenue (mât couché : la tête ne pèse plus le long de l'axe), c'est l'abaissement qui manque (p. 253 :
+      // avance nulle dans un sens, vérifier que la pression d'abaissement est suffisante)
+      if (f.retenue > 0) refuser('retenue', 'La retenue compense totalement l’abaissement : l’avance ne descend plus (p. 253). Diminuer la retenue.',
+        'Holdback fully cancels pulldown: the feed no longer moves down (p. 253). Lower the holdback.');
+      else refuser('abaissement', 'Pression d’abaissement nulle : l’avance ne descend pas (p. 253). Augmenter l’abaissement.',
+        'Zero pulldown pressure: the feed does not move down (p. 253). Increase pulldown.');
+    }
+    // force du taillant sur le fond quand l'avance y appuie (charge sur le taillant, p. 183-184)
+    E.charge = feed && descend ? Math.max(0, f.nette) : 0;
+    // levage : pression du vérin d'avance qui lève la tête, son chariot et ce qu'elle porte, frottement du vérin
+    // compris (le frottement dans le trou n'est pas simulé), calculée par le circuit (hydraulics.js) ; l'affichage de
+    // la pression de retenue indique la pression (force) de levage pendant l'extraction (p. 234)
+    E.pLevage = monte ? plant.hyd.pressure('feed', 1, plant.carried()) : 0;
+    // forage inversé : la pression du palan, réglée par l'abaissement, doit suffire à lever le train (p. 148). Un vérin
+    // limité en pression avance à sa vitesse tant que la charge reste sous la limite, et cale au-delà, à la pression
+    // du palan. (Le dévissage impose sa course par le filet et se fait en sous-mode par défaut, levage maximal.)
+    const pPalan = f.levage / A_AVANCE / BAR;
+    if (monte && !cmd.vissage && E.pLevage > pPalan) {
+      feed = null;
+      E.pLevage = pPalan;
+      refuser('palan', 'Forage inversé : la pression du palan, réglée par l’abaissement, ne suffit pas à lever la tête et ce qu’elle porte (p. 148). Augmenter l’abaissement.',
+        'Reverse drilling: the hoist pressure, set by pulldown, is too low to lift the top drive and what it carries (p. 148). Increase pulldown.');
+    }
+
     // rotation vers l'avant interdite avec le piston cannelé engagé (p. 203)
     if (rpm > 0 && E.spline) {
       refuser('cannelure', 'Piston cannelé engagé : ne jamais tourner vers l’avant (p. 203). Le désengager d’abord.',
         'Spline piston engaged: never rotate forward (p. 203). Disengage it first.', 'cannelure-avant');
       rpm = 0;
     }
+    E.rotAvant = rpm > 0;
     if (rpm) {
-      const couple = s.lock || (cmd.rotation > 0 && auFond) ? COUPLE.forage + COUPLE.parMetre * profondeur() : COUPLE.libre;
+      // couple résistant : forage au fond (verrouillé, ou rotation vers l'avant), sinon rotation libre. Une charge
+      // excessive sur le taillant augmente le couple, donc la pression de rotation (p. 184 et 234 ; loi estimée, au plus
+      // le double) ; un trépan coincé aussi (E.blocage, p. 230).
+      const conseillee = s.air ? CHARGE_CONSEILLEE.forage : CHARGE_CONSEILLEE.collier;
+      const exces = Math.min(2, Math.max(0, E.charge / conseillee - 1));
+      // Rotation calée au pas précédent dans le même sens (joint serré et objet tenu, ou fin de Makeup « à pleine
+      // puissance », p. 234, étape 26) : le moteur force, la pression de rotation monte (couple estimé COUPLE.cale).
+      const couple = E.cale && E.cale === Math.sign(rpm) ? COUPLE.cale
+        : auFond && (s.lock || cmd.rotation > 0)
+          ? (COUPLE.forage + COUPLE.parMetre * profondeur()) * (1 + 0.5 * exces) * (1 + (E.blocage || 0))
+          : COUPLE.libre;
       dem.push({ fn: 'spin', v: -rpm * RAD, ext: couple });
     }
     if (feed) dem.push(feed);
@@ -458,15 +646,25 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       else if (X && !lie && (X.y < RAMPE - 0.002 || X.y > RAMPE + STAGE1)) refuser('stage1', 'Hauteur de la tige : la placer au niveau du carrousel (STAGE 1) avant de la ranger (p. 207, étape 12).', 'Rod height: bring it level with the carousel (STAGE 1) before storing it (p. 207, step 12).');
       else if (X && !lie && (pleine(k) || !indexe())) refuser('alveole', 'Alvéole du carrousel occupée : tourner le carrousel vers l’extérieur jusqu’à une alvéole vide (p. 207, étape 15).', 'Carousel slot occupied: rotate the carousel out to an empty slot (p. 207, step 15).');
       else if (!X && !ouvert() && (pleine(k) || !indexe())) refuser('fourche', 'Ouvrir les pinces : la fourche fermée ne peut pas entrer dans l’alvéole occupée.', 'Open the clamp: the closed fork cannot enter the occupied slot.');
+      // au-delà de BRAS_DEGAGE, le bras entre dans le volume balayé par le carrousel : refusé tant que le carrousel
+      // tourne ou reste arrêté entre deux alvéoles (pompe arrêtée ou arrêt d'urgence pendant un indexage, p. 44-45) ;
+      // la fourche, même grande ouverte et vide, y heurterait une tige rangée. Le bras va au carrousel une fois la
+      // tige suivante amenée à sa position (p. 202, étape 13).
+      else if (!brasDegage() && (!indexe() || carTourne())) refuser('car-index', 'Carrousel en rotation ou arrêté entre deux alvéoles : attendre la fin de l’indexage, ou l’amener sur une alvéole (Rotate In ou Rotate Out), avant d’y entrer le bras.', 'Carousel turning or stopped between two slots: wait for indexing to finish, or bring it onto a slot (Rotate In or Rotate Out), before moving the arm in.');
       else { const d = plant.toward('clamp', CLAMP_STROKE); if (d) dem.push(d); }
     }
 
-    // ---- carrousel : un appui = une alvéole (Rotate In : tige suivante ; Rotate Out : alvéole précédente)
+    // ---- carrousel : un appui = une alvéole (Rotate In : tige suivante ; Rotate Out : alvéole précédente). Il peut
+    // tourner à tout moment pendant le forage (p. 202, remarque de l'étape 13), sauf si le bras, entre l'axe et le
+    // carrousel, est dans le volume qu'il balaie (brasDegage).
     if (cmd.carrousel && cmd.carrousel !== E.indexPrec) {
-      if (Math.abs(v('clamp')) > Math.abs(CLAMP_STROKE) * 0.05 && !brasCarrousel()) refuser('car-bras', 'Bras en mouvement : attendre qu’il soit sur l’axe ou dans le carrousel.', 'Arm moving: wait until it is on the axis or in the carousel.');
+      if (!brasDegage() && !brasCarrousel()) refuser('car-bras', 'Bras entre l’axe et le carrousel : la fourche toucherait les tiges du carrousel en rotation. L’amener dans le carrousel ou le ramener vers l’axe.', 'Arm between the axis and the carousel: the fork would hit the carousel rods while turning. Bring it into the carousel or back toward the axis.');
       else if (brasCarrousel() && !ouvert()) refuser('car-pinces', 'Ouvrir complètement les pinces du bras avant de tourner le carrousel (p. 202, étape 13).', 'Open the arm clamp fully before rotating the carousel (p. 202, step 13).');
       else {
-        const k = Math.round(-E.carCible / PAS) + cmd.carrousel;
+        // carrousel sur une alvéole (même tolérance qu'indexe) : l'alvéole voisine. Arrêté entre deux alvéoles (pompe
+        // arrêtée ou arrêt d'urgence pendant un indexage) : la plus proche dans le sens demandé, sans en sauter une.
+        const kc = -E.carCible / PAS, kr = Math.round(kc);
+        const k = Math.abs(kc - kr) * PAS < 0.004 ? kr + cmd.carrousel : cmd.carrousel > 0 ? Math.floor(kc) + 1 : Math.ceil(kc) - 1;
         E.carCible = carouselAngle(k);
       }
     }
@@ -497,14 +695,36 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     if (rs?.qdot) {
       const daCmd = -rs.qdot * dt; // > 0 vers l'avant
       tour = tourner(daCmd, E.manuelInverse);
+      E.cale = tour.cale ? Math.sign(daCmd) : 0;
       if (tour.cale && !cmd.vissage) {
         refuser('cale', 'Rotation calée : joint serré et objet tenu (plaque ou pinces). Vérifier la plaque, les pinces et le piston cannelé.',
           'Rotation stalled: tight joint and a held part (plate or clamp). Check the plate, the clamp and the spline piston.');
       }
       if (tour.da) { rig.set('spin', v('spin') - tour.da); bouge = true; }
     }
+    if (!rs?.qdot) E.cale = 0;
     E.rpm = dt > 0 ? (tour.da / dt) / RAD : 0;
     E.pression = tour.cale ? 1 : 0;
+    // pression de rotation (bar) donnée par le circuit : frottement + couple résistant / cylindrée (hydraulics.js)
+    E.pRot = ok ? rs?.p || 0 : 0;
+    const pAvant = E.rotAvant ? E.pRot : 0;
+    // Accrafeed : la retenue suit la pression de rotation avant (p. 230 et 231 : le trépan se bloque, la pression de
+    // rotation augmente, la retenue aussi et soulage le taillant ; elle retombe avec la pression). Loi estimée : nulle
+    // sous 60 % du seuil de l'antiblocage, égale à l'abaissement au seuil, lissée sur environ une seconde.
+    const cibleRetenue = s.accrafeed ? Math.min(1, Math.max(0, (pAvant - 0.6 * P_ANTIBLOCAGE) / (0.4 * P_ANTIBLOCAGE))) * reglage(s.pulldown) : 0;
+    E.retenueAuto += (cibleRetenue - E.retenueAuto) * Math.min(1, dt);
+    // antiblocage (mode Accrafeed, p. 231 et 235) : pression de rotation avant de 1200 psi ou plus, l'avance recule
+    // pendant deux secondes ; si la pression y reste, le cycle recommence (« cycle continu », p. 230)
+    // pendant le forage seulement : pas pendant un Makeup ou un Breakout, dont la course est imposée par le filet. Le
+    // message n'est dit qu'au premier recul d'un cycle continu ; il le sera de nouveau quand la pression sera retombée.
+    if (E.antiblocage > 0) E.antiblocage = Math.max(0, E.antiblocage - dt);
+    else if (s.accrafeed && ok && !cmd.vissage && pAvant >= P_ANTIBLOCAGE) {
+      E.antiblocage = T_RECUL;
+      emit({ type: 'antiblocage' });
+      if (!E.cycleAntiblocage) dire(t2('Antiblocage Accrafeed : pression de rotation de 1200 psi ou plus, l’avance recule pendant deux secondes ; le cycle recommence tant que la pression y reste (p. 230).',
+        'Accrafeed anti-jam: rotation pressure at or above 1200 psi, the feed backs off for two seconds; the cycle repeats while the pressure stays there (p. 230).'));
+      E.cycleAntiblocage = true;
+    } else if (pAvant < P_ANTIBLOCAGE || !s.accrafeed) E.cycleAntiblocage = false;
 
     // ---- avance
     const f0 = v('feed');
@@ -512,10 +732,17 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const lim = limites(f0, ch);
     let f1 = f0;
     if (tour.df) f1 = Math.min(rig.bodies.get('feed').max, Math.max(rig.bodies.get('feed').min, f0 + tour.df));
-    else if (res.get('feed')?.qdot) f1 = Math.min(lim.hi, Math.max(lim.lo, f0 + res.get('feed').qdot * dt));
+    else if (res.get('feed')?.qdot) {
+      f1 = Math.min(lim.hi, Math.max(lim.lo, f0 + res.get('feed').qdot * dt));
+      // tête qui monte : le haut de l'avance garde ses distances au toit, comme le mât (pilote.teteSousToit)
+      if (f1 > f0 && limiteToit && !limiteToit(f0, f1)) f1 = f0;
+    }
     if (f1 !== f0) { rig.set('feed', f1); bouge = true; }
     poserChaine(v('feed'), ch);
     const contre = res.get('feed')?.qdot < 0 && v('feed') <= lim.lo + 1e-6 ? lim.rLo : '';
+    // avance qui descend : arrêtée par une butée (appui), ou libre, à la pression que le circuit calcule (hydraulics.js)
+    E.appui = !!contre;
+    E.pAvance = ok && res.get('feed')?.qdot < 0 ? res.get('feed').p || 0 : 0;
     const libre = !cmd.vissage && !tour.df; // avance commandée seule (le vissage impose la course par le filet)
     if (libre && contre === 'bras') refuser('td-bras', 'Tête bloquée : écarter le bras de tiges de l’axe avant de descendre.', 'Top drive blocked: swing the rod arm away from the axis before lowering.');
     if (libre && contre === 'pinces') refuser('td-pinces', 'Tige serrée par les pinces du bras : les desserrer légèrement pour la descendre (p. 202, étape 10).', 'Rod held by the arm clamp: loosen it slightly to lower it (p. 202, step 10).');
@@ -530,7 +757,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
         if (ch.length) ch[ch.length - 1].bas = { eng: 1e-3, casse: false, rupt: 0, quart: 0 };
         else E.td = { item: sous, eng: 1e-3, casse: false, rupt: 0, quart: 0 };
         if (!ch.length && E.spline) E.spline = false;
-        emit({ type: 'engage', item: sous.id });
+        // item : objet du dessous ; dessus : objet qui s'y visse (null : la tête de rotation)
+        emit({ type: 'engage', item: sous.id, dessus: ch.length ? ch[ch.length - 1].id : null });
       } else refuser('vis-libre', 'Objet du dessous libre en rotation : fermer la plaque sur ses méplats ou serrer les pinces avant de visser.', 'Part below free to turn: close the slip plate on its flats or clamp it before making up.');
     } else if (contre === 'contact' && !cmd.vissage && !s.lock) refuser('contact', 'Contact des filets : passer en Mise en place (Makeup) pour visser (p. 201, étape 9).', 'Threads in contact: use Makeup to screw them together (p. 201, step 9).');
 
@@ -563,7 +791,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const rcl = res.get('clamp');
     if (rcl?.qdot) {
       const g0 = v('clamp');
-      const tgt = rcl.qdot > 0 ? 0 : CLAMP_STROKE;
+      // Arm Out vers un carrousel qui tourne ou reste entre deux alvéoles : arrêt au bord du volume balayé (refus
+      // 'car-index' au pas suivant)
+      const tgt = rcl.qdot > 0 ? 0 : brasDegage() && (!indexe() || carTourne()) ? BRAS_DEGAGE * CLAMP_STROKE : CLAMP_STROKE;
       const X = E.pince;
       // tige libre serrée qui quitte l'axe : elle suit le bras
       if (X && X.lieu === 'axe' && rcl.qdot < 0 && serre()) { E.axe.splice(E.axe.indexOf(X), 1); X.lieu = 'bras'; }
@@ -582,7 +812,11 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     }
 
     // ---- pinces du bras (cinématique)
-    if (ok && cmd.pinces) {
+    // fermer les pinces dans le carrousel en rotation ou arrêté entre deux alvéoles : la fourche se refermerait à
+    // travers une tige rangée. Les pinces se ferment sur la tige amenée à la position du bras (p. 202, étape 13).
+    const pincesCar = ok && cmd.pinces > 0 && !brasDegage() && (!indexe() || carTourne());
+    if (pincesCar) refuser('car-index-pinces', 'Carrousel en rotation ou arrêté entre deux alvéoles : attendre la fin de l’indexage, ou l’amener sur une alvéole (Rotate In ou Rotate Out), avant de fermer les pinces (p. 202, étape 13).', 'Carousel turning or stopped between two slots: wait for indexing to finish, or bring it onto a slot (Rotate In or Rotate Out), before closing the clamp (p. 202, step 13).');
+    if (ok && cmd.pinces && !pincesCar) {
       let o1 = Math.min(1, Math.max(0, E.o - cmd.pinces * V_POUCE * dt));
       const X = E.pince;
       if (cmd.pinces < 0 && X && o1 >= SERRE) {
@@ -642,7 +876,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     for (const it of items) if (it.lieu === 'poche' && it.y !== RAMPE) { it.y = it.y > RAMPE ? Math.max(RAMPE, it.y - dt) : RAMPE; bouge = true; }
 
     // ---- état affiché et masses portées
-    afficher(s);
+    afficher(s, ok);
     E.masses = calculerMasses();
     return bouge;
   }
@@ -661,7 +895,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const lie = ch.includes(marteau);
     const fond = fondEff();
     E.surFond = fond > -Infinity && marteau.y - fond < 0.002;
-    const pousse = lie && (s.lock || cmdCour.avance > 0) && !(E.recul > 0);
+    // l'avance appuie le taillant sur le roc : Drill Lock ou avance vers l'avant, hors recul et antiblocage, avec une
+    // charge sur le taillant (forcesAvance)
+    const pousse = lie && (s.lock || cmdCour.avance > 0) && !(E.recul > 0) && !(E.antiblocage > 0) && E.charge > 0;
     const air = ok && (s.air || s.collar) && s.compresseur && !s.estop;
     E.percussion = E.surFond && pousse && air && ok;
     E.taux = 0;
@@ -685,11 +921,20 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       E.fautes.add('joint-lache'); emit({ type: 'joint-lache' });
       dire(t2('Joint fileté pas serré : le serrer avant de forer, avec la pleine puissance de la tête (p. 203).', 'Threaded joint not tight: make it up before drilling, with full top drive power (p. 203).'));
     }
+    // facteurs de la pénétration (estimés) : air de collier, ou air de forage avec le surpresseur (p. 186, 233) ; tête
+    // qui tourne ou non (la vitesse de rotation n'y change presque rien, p. 183)
     const kAir = s.air ? 1 : 0.35;
     const kRot = E.rpm > 5 ? 1 : 0.25;
-    const kPd = s.lock ? 0.6 + 0.4 * Math.min(1, s.pulldown / 40) : 0.4 + 0.6 * Math.min(1, Math.abs(cmdCour.avance || 0));
-    const eau = s.eau && !E.eauBasse ? 1 : 0.6;
-    const taux = (ROP * kAir * kRot * kPd * eau) / (E.rocDur || 1);
+    // charge sur le taillant (p. 183-184) : insuffisante, l'énergie de frappe reste dans le marteau ; au-delà de la charge
+    // conseillée, un poids supplémentaire n'augmente presque plus la pénétration (p. 233, étape 10). Loi estimée.
+    const conseillee = s.air ? CHARGE_CONSEILLEE.forage : CHARGE_CONSEILLEE.collier;
+    const kCharge = 0.3 + 0.7 * Math.min(1, E.charge / conseillee);
+    // débit d'eau (pompe réglée de 0 à 100 %, p. 217) : sous 8 l/min, les déblais sont mal humidifiés et chassés du trou
+    // (p. 186). Effet estimé.
+    const pctEau = Number.isFinite(s.debitEau) ? s.debitEau : 44;
+    const qEau = s.eau && !E.eauBasse ? (EAU_LPM_MAX * pctEau) / 100 : 0;
+    const eau = 0.6 + 0.4 * Math.min(1, qEau / EAU_LPM_MIN);
+    const taux = (ROP * kAir * kRot * kCharge * eau) / (E.rocDur || 1);
     E.taux = taux;
     E.trou.fond -= taux * (E.vitesse || 1) * dt;
     const p1 = profondeur();
@@ -715,12 +960,28 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     if (!td && f >= STAGE2) return 2;
     return 0;
   }
-  function afficher(s) {
+  function afficher(s, ok) {
     s.stage = stage();
     s.rpm = E.rpm;
     s.taux = (E.taux / PI_M) * 60;
     s.profondeur = profondeur() / PI_M;
     s.tiges = dansLeTrou();
+    // jauges de pression de l'écran ERIS (ecran.js), en fraction de la pleine échelle P_JAUGE : abaissement et retenue
+    // appliqués quand l'avance pousse ; quand elle lève (extraction du train, recul, antiblocage), la jauge de retenue
+    // indique la pression (force) de levage (p. 234) ; pression de rotation dans les deux sens (p. 181). Pompe arrêtée
+    // ou arrêt d'urgence (ok faux) : pas de pression, jauges au repos (p. 44-45). Le vérin d'avance, limité en
+    // pression, ne monte à la pression d'abaissement réglée qu'en appui (taillant au fond ou course arrêtée par une
+    // butée) ; quand il descend librement, il est à la pression de sa charge, calculée par le circuit.
+    const f = forcesAvance(s, chaine());
+    const leve = E.pLevage > 0;
+    const pousse = ok && !leve && (s.lock || (cmdCour.avance || 0) > 0);
+    const appui = E.appui || E.surFond || E.percussion;
+    const jauge = (force) => Math.min(1, force / A_AVANCE / BAR / P_JAUGE); // pression du vérin d'avance
+    s.pressions = {
+      abaissement: !pousse ? 0 : appui ? jauge(f.abaissement) : Math.min(1, (E.pAvance || 0) / P_JAUGE),
+      retenue: leve ? Math.min(1, E.pLevage / P_JAUGE) : pousse ? jauge(f.retenue) : 0,
+      rotation: Math.min(1, E.pRot / P_JAUGE),
+    };
   }
   /** Tiges sous la plaque ou engagées dans le trou (vissées sur le marteau). */
   function dansLeTrou() {
@@ -771,7 +1032,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     Object.assign(E, {
       axe: [marteau], td: null, pince: null, o: 0, c: GUIDE.guide, plaqueSur: null, plaqueBute: false, spline: false,
       trou: null, trous: [], rpm: 0, percussion: false, taux: 0, recul: 0, lockPrec: false, finCourse: false,
-      indexPrec: 0, quartFaute: false, surFond: false, fautes: new Set(), eauBasse: false,
+      indexPrec: 0, surFond: false, fautes: new Set(), eauBasse: false,
+      charge: 0, pRot: 0, rotAvant: false, retenueAuto: 0, antiblocage: 0, blocage: 0, pLevage: 0, cosAxe: 1,
+      cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
@@ -829,12 +1092,15 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       tigesTrou: dansLeTrou(), carrousel: items.filter((it) => it.lieu === 'poche').length, transfert: transfert(),
       alveolePleine: pleine(transfert()), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
       rpm: E.rpm, taux: E.taux, recul: E.recul,
+      charge: E.charge, pRot: E.pRot, antiblocage: E.antiblocage, retenueAuto: E.retenueAuto, pLevage: E.pLevage,
     };
   }
 
   depart('transport');
   return {
     E, items, marteau, depart, preparer, appliquer, placer, etat, profondeur, dansLeTrou, solAxe, stage,
+    /** Contrôle du toit appelé quand la tête monte (pilote.js) : f(f0, f1) rend false pour la laisser en f0. */
+    setLimiteToit: (f) => { limiteToit = f; },
     dansCarrousel: () => items.filter((it) => it.lieu === 'poche').length,
     /** Taillant sous le collet : le mât, le porteur et les stabilisateurs ne bougent plus (p. 173 et 175). */
     dansTrou: () => !!E.trou && E.axe.includes(marteau) && marteau.y < E.trou.sol - 0.005,

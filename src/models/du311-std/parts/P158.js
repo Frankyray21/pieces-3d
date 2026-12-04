@@ -1,6 +1,7 @@
 // P158 — Vérin d'extension de l'avance « CYLINDER, FEED EXTENSION QXR Ø4.00
-// BORE » CM77602 rév. 4 (page 158, coupe A-A). Alésage 4 po, tige Ø 2 po,
-// course 54 po, entraxe rentré 69 1/4 po, pression de service 4000 psi.
+// BORE » CM77602 rév. 4 (page 158, coupe A-A). Alésage 4 po (cote « Ø4 »),
+// tige Ø 2 1/4 po (cote « Ø2 1/4 » sur la tige), course 54 po, entraxe rentré
+// 69 1/4 po, pression de service 4000 psi.
 // - tube (1) soudé sur le fond-bloc (dessiné avec lui) : bloc carré 4 1/2 po
 //   portant l'œil de fond Ø 3 1/2 × 2 1/4 garni de sa bague (5), les deux
 //   valves d'équilibrage à cartouche (17) vissées dans ses faces latérales,
@@ -23,7 +24,7 @@ const X = {
   eye: 0, capA: 1.6, capB: 5.6, tubeEnd: 63.0, glandIn: 61.2, glandTop: 64.6,
   piston: [5.6, 8.1], rodEnd: 67.4, rodEye: 69.25, stroke: 54,
 };
-const R = { tube: 2.375, bore: 2.0, rod: 1.0, eye: 1.75, blk: 2.25 };
+const R = { tube: 2.375, bore: 2.0, rod: 1.125, eye: 1.75, blk: 2.25 };
 
 export const CYL158 = { retracted: u(X.rodEye), stroke: u(X.stroke), pin: u(2.0), eyeW: u(2.25), rodEyeW: u(1.75) };
 

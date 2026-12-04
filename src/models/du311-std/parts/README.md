@@ -73,8 +73,9 @@ pas les déplacer) :
   translation), `roll` (sortie de l'actionneur rotatif, axe `SLIDE.rot`) ;
 - `ext` (toute l'avance), `feed` (plaque porte-tête, tête, corps du vérin
   d'avance), `carousel` (partie tournante du carrousel), `clamp` (bras de
-  serrage), `stingUp` / `stingDn` (tiges et patins des stinger), `slip`
-  (plaque à coins mobile) ;
+  serrage), `stingUpR` / `stingDnR` et `stingUpL` / `stingDnL` (tiges et
+  patins des vérins stinger de droite et de gauche, côté carrousel : élindes
+  indépendantes, p. 176), `slip` (plaque à coins mobile) ;
 - `reel` (enrouleur), `flywheel` et `sheave` (surpresseur et moteur).
 
 Vérins articulés : `ramDetailed(id, a, b, obj, { rear, rod, stroke })` sur le

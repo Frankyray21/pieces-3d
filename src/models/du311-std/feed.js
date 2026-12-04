@@ -128,18 +128,19 @@ export function P028(api) {
     ...[-0.04, 0.04].map((dx) => at(fitting(0.014, 0.035, 'brass', { axis: 'z' }), [-0.1 + dx, 0.15, -hd - 0.06], [Math.PI, 0, 0])),
   ), [0, -0.3, -0.5]);
 
-  // 7 — vérins stinger 6 pi (Ø 3,5 po, double tige, patins aux deux bouts, clapets d'équilibrage)
-  const stinger = () => group(
+  // 7 — vérins stinger 6 pi (Ø 3,5 po, double tige, patins aux deux bouts, clapets d'équilibrage) ; élindes
+  // indépendantes (p. 176) : corps « stingUpR » / « stingDnR » à droite de la machine (SA), « …L » à gauche (SB)
+  const stinger = (c) => group(
     at(cyl(0.056, 2.4, 'black', { seg: 32 }), [0, 1.5, 0]),
     ...[0.3, 2.7].map((y) => at(ring(0.066, 0.03, 0.06, 'darkSteel'), [0, y, 0])),
     // tiges (assez longues pour rester dans le fût en extension) et patins
-    body('stingUp', group(at(cyl(0.032, 1.0, 'chrome'), [0, 2.7, 0]), at(cyl(0.058, 0.07, 'darkSteel'), [0, 3.22, 0]))),
-    body('stingDn', group(at(cyl(0.032, 1.0, 'chrome'), [0, 0.3, 0]), at(cyl(0.058, 0.07, 'darkSteel'), [0, -0.22, 0]))),
+    body(`stingUp${c}`, group(at(cyl(0.032, 1.0, 'chrome'), [0, 2.7, 0]), at(cyl(0.058, 0.07, 'darkSteel'), [0, 3.22, 0]))),
+    body(`stingDn${c}`, group(at(cyl(0.032, 1.0, 'chrome'), [0, 0.3, 0]), at(cyl(0.058, 0.07, 'darkSteel'), [0, -0.22, 0]))),
     ...[0.42, 2.58].map((y) => at(box(0.06, 0.1, 0.07, 'blue', { r: 0.005 }), [0, y, 0.08])),
   );
   const [SA, SB] = FEED.stingers;
-  P('7', at(stinger(), [SA[0], 0, SA[1]]), [-0.6, 0, 0]);
-  P('7', at(stinger(), [SB[0], 0, SB[1]]), [0.6, 0, 0]);
+  P('7', at(stinger('R'), [SA[0], 0, SA[1]]), [-0.6, 0, 0]);
+  P('7', at(stinger('L'), [SB[0], 0, SB[1]]), [0.6, 0, 0]);
   // 8 — jeu de supports des stinger (collier sur le vérin, bras vers le mât ou le cadre)
   const collar = (sx, sz, y, toX) => {
     const x0 = sx + Math.sign(toX - sx) * 0.06;

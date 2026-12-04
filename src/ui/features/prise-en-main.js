@@ -553,7 +553,7 @@ export default {
         const tout = () => { dessinerEcran(); dessinerDeck(); dessinerMsg(); verifier(); sig = signature(); };
         const signature = () => {
           const s = sim.s;
-          return [s.mode, sim.couche(), s.swing | 0, s.dump | 0, s.position | 0, s.cap | 0, s.profondeur.toFixed(1), Math.round(s.debitEau), s.klaxon > 0, s.recul > 0, s.lock, s.alarmes.length, new Date().getMinutes()].join('|');
+          return [s.mode, sim.couche(), s.swing | 0, s.swingAig | 0, s.dump | 0, s.position | 0, s.cap | 0, s.profondeur.toFixed(1), Math.round(s.debitEau), s.klaxon > 0, s.recul > 0, s.lock, s.alarmes.length, new Date().getMinutes()].join('|');
         };
 
         /** Lance (ou relance) une mission ; id vide : manipulation libre. */

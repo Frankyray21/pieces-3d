@@ -14,8 +14,10 @@
 // raccords rapides 1/4 po (P096, repris du TVK) sous le collecteur des
 // centreurs.
 // Simulation : les corps (« feed », « carousel », « clamp », « slip »,
-// « stingUp », « stingDn ») sont étiquetés dans les sous-ensembles ; la
-// broche de la tête suit « spin » par chemin (RULES : 8 → 4 → …).
+// « stingUpR », « stingDnR » pour le vérin stinger de droite, STINGER_PLACES[0],
+// « stingUpL », « stingDnL » pour celui de gauche, côté carrousel) sont
+// étiquetés dans les sous-ensembles ; la broche de la tête suit « spin » par
+// chemin (RULES : 8 → 4 → …).
 import { FEED } from '../feed.js';
 import { body } from '../layout.js';
 import { STINGER_PLACES } from './P064.js';
@@ -34,7 +36,8 @@ export default function P028(api) {
   P('4', body('feed', at(api.sub('P050'), [0, tdY, AX])), [0, 0.3, 1.1]);
   P('5', api.sub('P058'), [0, 0, 0]);
   P('6', api.sub('P062'), [0, 0.3, 0.7]);
-  STINGER_PLACES.forEach(({ pos, rot }, i) => P('7', at(api.sub('P064'), pos, rot), [i ? 0.4 : -0.4, 0, -0.3]));
+  // 7 — vérins stinger : [0] à droite de la machine, [1] à gauche (élindes indépendantes, p. 176)
+  STINGER_PLACES.forEach(({ pos, rot }, i) => P('7', at(api.sub('P064', { cote: i ? 'L' : 'R' }), pos, rot), [i ? 0.4 : -0.4, 0, -0.3]));
   P('8', api.sub('P068'), [0, 0, -0.35]);
   P('9', api.sub('P070'), [0, 0, -0.5]);
   P('10', api.sub('P074'), [-0.3, -0.2, -0.4]);
