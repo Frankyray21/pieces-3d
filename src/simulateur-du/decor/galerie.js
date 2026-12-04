@@ -105,6 +105,9 @@ float gn3(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
 #define OCT_DECOR 4
 #endif
 float gfbm(vec3 p){ float a=0.5, s=0.0, n=0.0; for(int k=0;k<OCT_DECOR;k++){ s+=a*gn3(p); n+=a; p=p*2.03+17.1; a*=0.5; } return s/n; }
+// même bruit, filtré : chaque octave de fréquence f (cycles/m) tend vers sa moyenne quand le pixel (px, m) en couvre
+// une part notable
+float gfbmF(vec3 p, float f, float px){ float a=0.5, s=0.0, n=0.0; for(int k=0;k<OCT_DECOR;k++){ s+=a*mix(0.5, gn3(p), 1.0 - smoothstep(0.18, 0.5, px*f)); n+=a; p=p*2.03+17.1; f*=2.03; a*=0.5; } return s/n; }
 `;
 // roc : couleur de grande échelle par sommet (cuite), grain fin et relief fin calculés au pixel (bruit 3D monde)
 export function materiauRoc() {
@@ -117,7 +120,11 @@ export function materiauRoc() {
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vMondeR;\n' + BRUIT_GLSL)
       .replace('#include <color_fragment>', `#include <color_fragment>
-  float gr = gfbm(vMondeR*9.0), gf = gn3(vMondeR*55.0);
+  // anticrénelage : px = taille d'un pixel sur la paroi (m) ; un motif de période « per » s'estompe vers sa moyenne
+  // quand le pixel en couvre une part notable (sinon il grésille en damier quand la caméra bouge)
+  float px = max(length(dFdx(vMondeR)), length(dFdy(vMondeR)));
+  #define FILT(per) (1.0 - smoothstep(0.18, 0.5, px / (per)))
+  float gr = gfbm(vMondeR*9.0), gf = mix(0.5, gn3(vMondeR*55.0), FILT(1.0/55.0));
   diffuseColor.rgb *= mix(0.8, 1.15, gr) * mix(0.94, 1.06, gf);
   // fines veines et éclats plus pâles (quartz, poussière dans les fissures)
   float ve = smoothstep(0.035, 0.0, abs(gfbm(vMondeR*vec3(2.2,3.1,2.6)) - 0.5));
@@ -127,13 +134,17 @@ export function materiauRoc() {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {
     // relief fin du roc (fissures, petites écailles) : bump calculé par dérivées écran
-    float hb = gfbm(vMondeR*5.0)*0.35 + gfbm(vMondeR*16.0)*0.08;
+    float hb = gfbmF(vMondeR*5.0, 5.0, px)*0.35 + gfbmF(vMondeR*16.0, 16.0, px)*0.08;
     vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition);
     float dhx = dFdx(hb), dhy = dFdy(hb);
     vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx);
     float det = dot(dpx, r1);
     vec3 grad = sign(det) * (dhx * r1 + dhy * r2);
     normal = normalize(abs(det) * normal - grad * 0.6);
+    // anticrénelage spéculaire : la rugosité croît avec la variation de la normale d'un pixel à l'autre
+    vec3 nx = dFdx(normal), ny = dFdy(normal);
+    float a = roughnessFactor*roughnessFactor, a2 = a*a + min(0.5*(dot(nx, nx) + dot(ny, ny)), 0.18);
+    roughnessFactor = sqrt(sqrt(a2));
   }`);
   };
   m.customProgramCacheKey = () => 'roc_galerie';
