@@ -123,7 +123,8 @@ async function demarrer() {
   repeindre(model.root, { lightGrey: 'red' });
   // usure normale d'une foreuse en service sous terre (peinture, graisse, boue), éclairage de mine ; avance à
   // carrousel, tête de rotation et glissière bien graissées (graissage de l'avance et de la tête du manuel)
-  await userParTranches(model.root, { ton: 0.6, solY: 0, feuilles: { P028: { graisse: 0.8 }, P050: { graisse: 0.9 }, P164: { graisse: 0.5 } } }, pause);
+  // machine neuve et un peu sale (François, 2026-12-04) : ni peinture usée, ni éclats, ni rouille
+  await userParTranches(model.root, { ton: 0.6, solY: 0, neuve: true, feuilles: { P028: { graisse: 0.8 }, P050: { graisse: 0.9 }, P164: { graisse: 0.5 } } }, pause);
   etapeChargement(0.35);
   await uneImage();
   const rig = new Rig(model.root, { bodies: BODIES, rules: RULES, quality: QUALITE.R.machine }, shapes);
@@ -609,6 +610,7 @@ async function demarrer() {
 
   const VUES = ['operateur', 'ensemble', 'mat', 'haut'];
   let vueCourante = 'operateur';
+  let t1Rentre = false;   // le foreur rentre à pied à la télécommande après une marche
   let anim = null;
   /** Caméra vers pos, regard vers cible ; fin : réglage des commandes à l'arrivée ('tete' ou 'orbite', scene.js). */
   function allerA(pos, cible, instant = false, fin = 'orbite') {
@@ -643,6 +645,13 @@ async function demarrer() {
     return o ? new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()) : model.root.localToWorld(new THREE.Vector3(1.6, 0.6, 2));
   }
   function vue(nom, instant = false) {
+    if (t1Rentre && !gT1.occupe()) t1Rentre = false;
+    if (nom === 'operateur' && !instant && t1Rentre && T1) {
+      // le foreur rentre encore à pied à la télécommande : la vue de l'opérateur est à ses yeux, elle le suit jusqu'au
+      // poste (retourT1), puis s'y pose (pas de caméra figée au milieu de la galerie)
+      vueCourante = 'operateur'; texteVue(); anim = null; sc.regime('anim'); t1SuitCamera = true;
+      return;
+    }
     vueCourante = nom;
     t1SuitCamera = false;   // le foreur qui retournait à la télécommande y continue à pied, visible
     const a = axeMonde();
@@ -744,12 +753,13 @@ async function demarrer() {
       // y retourne (retourT1), puis se pose à la vue de l'opérateur
       vueCourante = 'operateur'; texteVue(); anim = null; sc.regime('anim');
       gT1.faire([{ marche: trajet, v: 1.25, fin: 'commande', regard: new THREE.Vector3(CIBLE.x, 0, CIBLE.z) }]);
-      t1SuitCamera = true;
+      t1SuitCamera = true; t1Rentre = true;
     } else {
       vue(versVue);
       // la caméra quitte les yeux du foreur sans traverser la machine (par une allée si besoin)
       if (anim) anim.via = marcheur.passage(anim.p0, anim.p1);
       gT1.faire([{ marche: trajet, v: 1.25, fin: 'commande', regard: new THREE.Vector3(CIBLE.x, 0, CIBLE.z) }]);
+      t1Rentre = true;
     }
   }
   /** Le corps du foreur suit la marche, sous la caméra (caché : la caméra est à ses yeux, y compris pendant le
@@ -765,7 +775,7 @@ async function demarrer() {
   const _oeil = new THREE.Vector3(), _vise = new THREE.Vector3();
   function retourT1(dt) {
     if (!T1) { t1SuitCamera = false; return; }
-    if (!gT1.occupe()) { t1SuitCamera = false; vue('operateur'); return; }
+    if (!gT1.occupe()) { t1SuitCamera = false; t1Rentre = false; vue('operateur'); return; }
     const c = T1.rotation.y, fx = Math.sin(c), fz = Math.cos(c);
     _oeil.set(T1.position.x + fx * 0.1, T1.position.y + 1.62, T1.position.z + fz * 0.1);
     _vise.set(_oeil.x + fx * 2, _oeil.y - 0.35, _oeil.z + fz * 2);

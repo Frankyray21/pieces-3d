@@ -60,7 +60,7 @@ export function reliefSol(x, z, { W = 2.8, collets = [] } = {}) {
   for (const c of collets) {
     const d = Math.hypot(x - c.x, z - c.z);
     if (d > 0.7) continue;
-    h += 0.04 * Math.exp(-((d - 0.36) ** 2) / 0.008) * (0.7 + 0.6 * rn(x * 9, z * 9));          // déblais rejetés par l'air
+    // (les déblais rejetés par l'air sont la couronne de cuttings modelée dans Blender, decor/cuttings.js)
     h *= ss(0.2, 0.28, d);                                                                     // sous la base du cône : à ras
   }
   return h;

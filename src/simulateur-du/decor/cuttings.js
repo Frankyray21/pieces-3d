@@ -55,6 +55,25 @@ export async function poserCuttings({ scene, url, collets = [], eviter = [], hau
   // ---- couronnes : une par trou déjà foré, centrée sur le trou, enfoncée de 1 cm ----
   const proto = [];
   couronne.scene.traverse((o) => { if (o.isMesh) proto.push(o); });
+  // Sous la base carrée du cône (demi-côté 0,134 m, coins à 0,19 m ; dessus à 4 mm au-dessus du sol), rien ne doit
+  // dépasser : le gravier y est arasé à 12 mm au-dessus du pivot (≤ 4 mm au-dessus du sol, couronne enfoncée de 1 cm et
+  // haussée de 15 % au plus), puis remonte à sa hauteur entre 0,215 et 0,27 m du trou (0,19 m à l'échelle 0,9).
+  couronne.scene.updateMatrixWorld(true);
+  const vm = new THREE.Vector3(), inv = new THREE.Matrix4();
+  for (const m of proto) {
+    const P = m.geometry.attributes.position;
+    inv.copy(m.matrixWorld).invert();
+    for (let i = 0; i < P.count; i++) {
+      vm.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+      const r = Math.hypot(vm.x, vm.z), f = THREE.MathUtils.smoothstep(r, 0.215, 0.27), y0 = Math.min(vm.y, 0.012);
+      if (f >= 1) continue;
+      vm.y = y0 + (vm.y - y0) * f;
+      vm.applyMatrix4(inv);
+      P.setXYZ(i, vm.x, vm.y, vm.z);
+    }
+    P.needsUpdate = true;
+    m.geometry.computeBoundingSphere(); m.geometry.computeBoundingBox();
+  }
   for (const c of collets) {
     const g = new THREE.Group();
     for (const m of proto) { const k = m.clone(); k.castShadow = !mobile; g.add(k); }
