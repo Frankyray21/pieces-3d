@@ -231,8 +231,10 @@ export const GUIDES = {
     [A('clamp-open', { bref: true })],
     [B('makeup-breakout', false, { fait: (c) => contact(c) || !c.s.makeup }), A('feed-forward', { lent: true, fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }),
       B('makeup-breakout', true), A('makeup', { jusqua: J.visse })],
-    [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || c.e.bras > 0.99 }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
-      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.transfert === 1 && c.e.alveolePleine }), A('clamp-close')],
+    // pinces refermées à vide au carrousel (alvéole vide) : les rouvrir avant de tourner le carrousel ; une tige déjà
+    // prise (n'importe laquelle) termine l'étape
+    [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || (c.e.bras > 0.99 && (c.e.pinceSur > 1 || c.e.o >= 0.45)) }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
+      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || c.e.alveolePleine }), A('clamp-close')],
     [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
     [B('drill-air', true), B('water', true), A(AVANT, { lent: true, jusqua: J.contact })],
     [TP(AVANT, 'drill-lock'), R('R')],

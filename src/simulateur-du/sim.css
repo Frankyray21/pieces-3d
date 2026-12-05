@@ -399,6 +399,9 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 
 /* ---------------------------------------------------------------- se déplacer (marche.js) */
 #btn-marche[aria-pressed="true"] { background: var(--orange); border-color: var(--orange); color: #1a0c02; }
+/* « Arroser » : bleu de l'eau, pour qu'on le trouve d'un coup d'œil */
+#btn-arroser { border-color: #3d8fd6; color: #cfe6ff; }
+#btn-arroser:hover { background: rgba(61, 143, 214, 0.22); }
 body.en-marche #c3d { cursor: grab; }
 /* le panneau de la mission s'arrête au-dessus des boutons de marche */
 body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
@@ -432,8 +435,8 @@ body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
   .mr-etat, .mr-sortir { font-size: 11px; white-space: normal; text-align: left; }
   .mr-sortir { max-width: 100%; overflow-wrap: anywhere; }
   /* « Se déplacer » en icône seule, juste après « Scénarios » : visible sans faire défiler la barre */
-  #btn-marche .b-lib { display: none; }
-  #btn-marche { order: 1; min-width: 40px; }
+  #btn-marche .b-lib, #btn-arroser .b-lib { display: none; }
+  #btn-marche, #btn-arroser { order: 1; min-width: 40px; }
   #barre > .lien, #barre > .titre, #btn-menu { order: 0; }
-  #barre > :not(.lien):not(.titre):not(#btn-menu):not(#btn-marche) { order: 2; }
+  #barre > :not(.lien):not(.titre):not(#btn-menu):not(#btn-marche):not(#btn-arroser) { order: 2; }
 }

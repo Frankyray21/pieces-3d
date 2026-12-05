@@ -436,6 +436,7 @@ async function demarrer() {
   /** Lance un scénario. panne : n° d'alarme imposé par le formateur (scénario « alarme » ; sinon tirée au hasard). */
   function lancer(id, { panne = null } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
+    if (versPistolet) { versPistolet = null; t1SuitCamera = false; }   // le foreur qui allait au pistolet revient au poste (placerTravailleurs)
     sortirMarche(vueCourante, true);
     demo.oublier();
     def = SCENARIOS.find((x) => x.id === id) || null;
@@ -843,7 +844,51 @@ async function demarrer() {
   const lavage = await creerLavage({
     scene, camera, renderer, hote: $('#vue'), machine: model.root, rig, train, eris, decor, hSol, cible: CIBLE, collets: COLLETS, galerie: GALERIE,
     solides: () => [...accessoires, ...rechange], marcheur, rendu, toast: (x) => toast(x, 'info'), niveau: QUALITE.niveau, urlModeles: 'modeles/',
+    aller: () => allerArroser(),
   }).catch((e) => { console.warn('lavage', e); return null; });
+  // Bouton « 💧 Arroser » de la barre (et touche G loin du pistolet) : le foreur va à pied, par un trajet libre autour
+  // de la machine, jusqu'au pistolet de lavage accroché à l'arrière droit de la foreuse, la caméra à ses yeux (comme
+  // son retour à la télécommande, retourT1) ; arrivé, il passe en marche et prend le pistolet. Rien ne saute.
+  let versPistolet = null;   // { g } : pistolet visé pendant le trajet
+  function majBoutonArroser() {
+    const b = $('#btn-arroser');
+    if (!b) return;
+    b.hidden = !lavage;
+    const lib = t('arroser').replace(/^💧\s*/, '');
+    b.title = t('arroser_titre'); b.setAttribute('aria-label', lib);
+    b.innerHTML = `<span aria-hidden="true">💧</span><span class="b-lib"> ${esc(lib)}</span>`;
+  }
+  function allerArroser() {
+    if (!lavage || !T1 || versPistolet) return;
+    if (lavage.etat() === 'tenu') { toast(t('arroser_deja'), 'info'); return; }
+    if (lavage.etat() === 'retour') return;
+    const g = lavage.pistolet.position.clone();
+    // déjà en marche et à portée : il le prend
+    if (marcheur.actif() && Math.hypot(g.x - camera.position.x, g.z - camera.position.z) < 2.5) { lavage.tentePrendre(); return; }
+    // où se tenir : à 0,7 m du pistolet, du côté opposé à la machine (vers le milieu de l'allée)
+    const m = model.root.position, d = new THREE.Vector2(g.x - m.x, g.z - m.z);
+    if (d.lengthSq() < 1e-6) d.set(0, 1);
+    d.setY(d.y + Math.sign(g.z - m.z || 1) * 0.5).normalize();
+    const lim = GALERIE.demiLargeur - 0.5;
+    const ou = { x: g.x + d.x * 0.7, z: Math.max(-lim, Math.min(lim, g.z + d.y * 0.7)) };
+    if (marcheur.actif()) { marcheur.quitter(); majBoutonMarche(); }   // le foreur est sous la caméra (suivreMarcheur)
+    anim = null; sc.regime('anim');
+    const trajet = marcheur.chemin({ x: T1.position.x, z: T1.position.z }, ou);
+    const posture = T1.userData.posture || 'commande';
+    gT1.faire([...(posture !== 'debout' ? [{ de: posture, vers: 'debout', duree: 0.4 }] : []), { marche: trajet, v: 1.3, fin: 'debout', regard: g.clone() }]);
+    versPistolet = { g };
+    t1SuitCamera = true; t1Rentre = false;
+    toast(t('arroser_va'), 'info');
+  }
+  /** Arrivé au pistolet : marche à cet endroit, le regard sur le pistolet, et le pistolet en main. */
+  function arriveAuPistolet() {
+    const { g } = versPistolet;
+    versPistolet = null; t1SuitCamera = false;
+    vueAvantMarche = vueCourante === 'marche' ? 'operateur' : vueCourante;
+    marcheur.entrer(camera.position.clone(), g.clone());
+    majBoutonMarche();
+    if (lavage.etat() !== 'tenu') lavage.prend();
+  }
   function majBoutonMarche() {
     const b = $('#btn-marche');
     b.setAttribute('aria-pressed', String(marcheur.actif()));
@@ -904,7 +949,7 @@ async function demarrer() {
     figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
     // (t1Rentre n'est remis à faux que par vue() ou retourT1() : sans cela, tout geste ultérieur du foreur, comme son
     // signe à l'intrus, passerait pour un retour à pied)
-    pret: () => { if (t1Rentre && !gT1.occupe()) t1Rentre = false; return marcheur.actif() ? 'marche' : t1Rentre ? 'retour' : true; },
+    pret: () => { if (t1Rentre && !gT1.occupe()) t1Rentre = false; return marcheur.actif() ? 'marche' : (t1Rentre || versPistolet) ? 'retour' : true; },
     preparer: () => { if (marcheur.actif()) sortirMarche('operateur'); },
     menu: () => { remplirMenu(); ouvrirFenetre('menu'); },
     son: (n) => sons.evt(n),
@@ -941,6 +986,8 @@ async function demarrer() {
       },
     },
     surEtat: () => { majMission(true); rendu.demander(); },
+    // « Reprendre à cette étape » : pas de la simulation faits d'un coup (comme SIM.avancer)
+    avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); rendu.demander(); },
   });
 
   /** Le corps du foreur suit la marche, sous la caméra (caché : la caméra est à ses yeux, y compris pendant le
@@ -956,7 +1003,7 @@ async function demarrer() {
   const _oeil = new THREE.Vector3(), _vise = new THREE.Vector3();
   function retourT1(dt) {
     if (!T1) { t1SuitCamera = false; return; }
-    if (!gT1.occupe()) { t1SuitCamera = false; t1Rentre = false; vue('operateur'); return; }
+    if (!gT1.occupe()) { if (versPistolet) { arriveAuPistolet(); return; } t1SuitCamera = false; t1Rentre = false; vue('operateur'); return; }
     const c = T1.rotation.y, fx = Math.sin(c), fz = Math.cos(c);
     _oeil.set(T1.position.x + fx * 0.1, T1.position.y + 1.62, T1.position.z + fz * 0.1);
     _vise.set(_oeil.x + fx * 2, _oeil.y - 0.35, _oeil.z + fz * 2);
@@ -1050,6 +1097,7 @@ async function demarrer() {
     if (marcheur.actif()) sortirMarche(suivante); else vue(suivante);
   });
   $('#btn-marche').addEventListener('click', () => basculerMarche());
+  $('#btn-arroser')?.addEventListener('click', () => allerArroser());
   $('#btn-aide').addEventListener('click', () => { remplirAide(); ouvrirFenetre('aide'); });
   $('#btn-qr').addEventListener('click', () => ouvrirFenetre('qr'));
   $('#btn-son').addEventListener('click', () => { sons.basculer(); majTextes(); });
@@ -1092,6 +1140,7 @@ async function demarrer() {
     // libellé du bouton de vue seulement : la caméra reste où l'opérateur l'a mise (lancer() place la vue au départ)
     texteVue();
     majBoutonMarche();
+    majBoutonArroser();
   }
 
   // Menu : modèles et scénarios
@@ -1559,7 +1608,20 @@ async function demarrer() {
   };
 
   // usage hors ligne : le service worker est enregistré une fois la page chargée (rien n'est téléchargé deux fois)
-  horsLigne({ toast });
+  // nouvelle version installée pendant que la page est ouverte : rien en cours (ni scénario, ni démonstration), on
+  // l'ouvre tout de suite (une fois par version : pas de boucle si le chargement rendait encore l'ancienne) ; sinon,
+  // un message propose de recharger quand on aura fini
+  horsLigne({ toast, version: VERSION, nouvelle: (v) => {
+    let deja = null;
+    try { deja = sessionStorage.getItem('du-sim-recharge'); } catch (e) { /* stockage refusé */ }
+    const occupe = (partie && !partie.fini) || demo.actif() || marcheur.actif();
+    if (!occupe && deja !== String(v)) {
+      try { sessionStorage.setItem('du-sim-recharge', String(v)); } catch (e) { /* stockage refusé */ }
+      location.reload();
+      return;
+    }
+    toast(t('maj_dispo', v), 'ok');
+  } });
 }
 
 // Un seul simulateur, un menu de modèles : la page de la DU311-T (sur chenilles) est dans t/main-t.js.

@@ -30,20 +30,26 @@ const PORTEE = adresse('./');
 const INVENTAIRE = adresse('inventaire-du-cache.json');
 const SIMULTANES = 6;
 
-/** Fichiers des versions précédentes encore bons : adresse → nom du cache qui les garde. */
+/**
+ * Fichiers des versions précédentes encore bons : { surs : adresse → nom du cache complet qui les garde (inventaire),
+ * partiels : noms des caches d'installations interrompues }. Une installation interrompue (page fermée, nouvelle
+ * publication pendant le téléchargement) n'est pas perdue : chacun de ses fichiers est repris s'il a la bonne
+ * empreinte (vérifiée au contenu). Sans cela, avec des publications rapprochées, une installation un peu longue
+ * repartait de zéro à chaque version et l'appareil restait sur une ancienne version.
+ */
 async function reprenables() {
-  const trouves = new Map();
+  const surs = new Map(), partiels = [];
   for (const nom of await caches.keys()) {
     if (!nom.startsWith(PREFIXE) || nom === CACHE) continue;
     try {
       const inventaire = await (await caches.open(nom)).match(INVENTAIRE);
-      if (!inventaire) continue; // installation interrompue : rien de sûr à reprendre
+      if (!inventaire) { partiels.push(nom); continue; }
       for (const [url, empreinte] of Object.entries(await inventaire.json())) {
-        if (LISTE.get(url) === empreinte) trouves.set(url, nom);
+        if (LISTE.get(url) === empreinte) surs.set(url, nom);
       }
     } catch (e) { /* inventaire illisible : ces fichiers seront retéléchargés */ }
   }
-  return trouves;
+  return { surs, partiels };
 }
 
 /** Empreinte d'un contenu, calculée comme au build : 12 premiers chiffres hexadécimaux de son SHA-256. */
@@ -55,17 +61,31 @@ async function empreinteDe(reponse) {
 /** Met un fichier dans le cache : déjà là (installation reprise), repris d'une version précédente, ou téléchargé. */
 async function garder(cache, url, anciens) {
   if (await cache.match(url)) return;
-  let r = anciens.has(url) ? await (await caches.open(anciens.get(url))).match(url) : null;
+  let r = anciens.surs.has(url) ? await (await caches.open(anciens.surs.get(url))).match(url) : null;
+  // installation interrompue d'une version précédente : le fichier n'est repris que si son contenu est le bon
+  for (let i = 0; !r && i < anciens.partiels.length; i++) {
+    const c = await (await caches.open(anciens.partiels[i])).match(url);
+    if (c && await empreinteDe(c) === LISTE.get(url)) r = c;
+  }
   if (!r) {
     // no-cache : le serveur confirme la copie du cache HTTP du navigateur (elle n'est pas retéléchargée si elle est
     // à jour), jamais une copie périmée d'une version précédente
     r = await fetch(new Request(url, { cache: 'no-cache' }));
     if (!r.ok) throw new Error(`${url} : ${r.status}`);
-    // Juste après une publication, le serveur peut encore rendre l'ancienne version de certains fichiers : un cache
-    // qui mêlerait deux versions ne s'ouvrirait pas sans réseau. L'installation échoue alors et reprend plus tard.
-    if (await empreinteDe(r) !== LISTE.get(url)) throw new Error(`${url} : contenu différent de la version ${VERSION}`);
-    // une réponse redirigée ne peut pas servir une navigation : on n'en garde que le contenu
-    if (r.redirected) r = new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers });
+    // Juste après une publication, le réseau de diffusion du serveur peut encore rendre l'ancienne version d'un
+    // fichier : on le redemande alors à l'origine (adresse marquée de la version, que ses caches n'ont jamais vue),
+    // jusqu'à trois fois. Un cache qui mêlerait deux versions ne s'ouvrirait pas sans réseau : sans le bon contenu,
+    // l'installation échoue et reprend plus tard (hors-ligne.js).
+    for (let essai = 1; await empreinteDe(r) !== LISTE.get(url); essai++) {
+      if (essai > 3) throw new Error(`${url} : contenu différent de la version ${VERSION}`);
+      await new Promise((ok) => setTimeout(ok, 1500 * essai));
+      const u = new URL(url); u.searchParams.set('v', `${VERSION}-${essai}`);
+      r = await fetch(new Request(u.href, { cache: 'no-store' }));
+      if (!r.ok) throw new Error(`${url} : ${r.status}`);
+    }
+    // une réponse redirigée ne peut pas servir une navigation : on n'en garde que le contenu (aussi pour une adresse
+    // marquée de la version, gardée sous l'adresse normale)
+    if (r.redirected || r.url !== url) r = new Response(await r.blob(), { status: r.status, statusText: r.statusText, headers: r.headers });
   }
   await cache.put(url, r);
 }
@@ -91,7 +111,7 @@ self.addEventListener('activate', (e) => {
     for (const nom of await caches.keys()) if (nom.startsWith(PREFIXE) && nom !== CACHE) await caches.delete(nom);
     await self.clients.claim();
     // les pages ouvertes affichent « Prêt hors ligne » (ou annoncent la nouvelle version)
-    for (const page of await self.clients.matchAll({ type: 'window' })) page.postMessage({ type: 'du-sim-pret', version: VERSION });
+    for (const page of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) page.postMessage({ type: 'du-sim-pret', version: VERSION });
   })());
 });
 

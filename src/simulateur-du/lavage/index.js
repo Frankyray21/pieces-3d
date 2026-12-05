@@ -57,7 +57,7 @@ const SANS_EMPREINTE = /^(chassis|feed|spin|carousel|clamp|slip|sheave|flywheel|
  * trou à forer ; collets : trous déjà forés ; galerie : { x0, x1, demiLargeur } ; solides() : objets posés au sol hors
  * de la machine ; marcheur : marche.js ; rendu : boucle.js (demander) ; toast(texte) ; niveau : niveau de qualité.
  */
-export async function creerLavage({
+export async function creerLavage({ aller = null,
   scene, camera, renderer, hote, machine, rig, train, eris, decor, hSol, cible, collets = [], galerie, solides = () => [], marcheur, rendu,
   toast = () => {}, niveau = 'haute', urlModeles = 'modeles/', rayonTaillant = MARTEAU.bit,
 }) {
@@ -420,11 +420,15 @@ export async function creerLavage({
     if (!ditPourquoi) { ditPourquoi = true; toast(tx('pourquoi')); }
     return true;
   }
+  // aller() (page) : le foreur va à pied jusqu'au pistolet, puis le prend (bouton « Arroser » de la barre, touche G
+  // hors de portée) ; sans lui, on demande d'y aller soi-même
   function tentePrendre() {
     if (etat === 'tenu' || etat === 'retour') return false;
-    if (marcheur && !marcheur.actif()) { toast(tx('marcher')); return false; }
     const p = pistolet.position, c = camera.position;
-    if (Math.hypot(p.x - c.x, p.z - c.z) > PRES) { toast(tx('approche')); return false; }
+    const loin = (marcheur && !marcheur.actif()) || Math.hypot(p.x - c.x, p.z - c.z) > PRES;
+    if (loin && aller) { aller(); return false; }
+    if (marcheur && !marcheur.actif()) { toast(tx('marcher')); return false; }
+    if (loin) { toast(tx('approche')); return false; }
     return prend();
   }
   function pose(dit = false) {

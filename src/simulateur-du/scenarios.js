@@ -312,7 +312,9 @@ export const SCENARIOS = [
       // et le vissage du raccordement final ; elles ne s'ouvrent complètement qu'à l'étape 13
       { t: e('Desserrer légèrement les pinces : elles guident la tige', 'Loosen the clamp slightly: it guides the rod'), ok: (c) => c.e.bras < 0.01 && c.e.pinceSur === 1 && c.e.pince === 'guide', page: 202 },
       { t: e('Pinces toujours en guidage : descendre jusqu’au filet du marteau, puis Makeup : joint serré', 'Clamp still guiding: lower onto the hammer thread, then Makeup: joint made up'), ok: (c) => c.e.axe.find((a) => a.id === 1)?.bas?.eng >= 1 && c.e.bras < 0.01 && c.e.pinceSur === 1 && c.e.pince === 'guide', page: 202 },
-      { t: e('Pinces ouvertes, bras sorti, carrousel tourné : tige 2 serrée dans les pinces', 'Clamp open, Arm Out, carousel rotated: rod 2 clamped'), ok: (c) => c.e.bras > 0.99 && c.e.pinceSur === 2 && c.e.pince === 'serree', page: 202 },
+      // n'importe quelle tige du carrousel convient (le manuel ne désigne pas d'alvéole) : un apprenant qui tourne le
+      // carrousel vers l'extérieur, ou de deux alvéoles, prend la tige 17 ou 3 ; exiger la tige 2 le bloquait ici
+      { t: e('Pinces ouvertes, bras sorti, carrousel tourné : tige suivante serrée dans les pinces', 'Clamp open, Arm Out, carousel rotated: next rod clamped'), ok: (c) => c.e.bras > 0.99 && c.e.pinceSur > 1 && c.e.pince === 'serree', page: 202 },
       { t: e('Forage manuel ; avance en marche arrière pour soulager la plaque, puis la dégager (Slip Out)', 'Manual Drilling; feed reverse to take the weight off the plate, then Slip Out'), ok: (c) => c.e.plaque === 'ouverte', page: 202 },
       { t: e('Air de forage, eau ; rotation et avance jusqu’au contact : percussion', 'Drill air, water; rotation and feed down to contact: percussion'), ok: (c) => c.e.percussion && c.s.air && c.s.eau, page: 202 },
       { t: e('Drill Lock, puis forer jusqu’en fin de course', 'Drill Lock, then drill to the end of the stroke'), ok: (c) => c.vu('fin-course'), page: 234 },

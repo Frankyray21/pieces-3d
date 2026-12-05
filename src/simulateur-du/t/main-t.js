@@ -707,6 +707,8 @@ export async function demarrerT() {
     apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
     bouge: () => bougeDernier,
     surEtat: () => { majMission(true); rendu.demander(); },
+    // « Reprendre à cette étape » : pas de la simulation faits d'un coup (comme SIM.avancer)
+    avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); majEtat(); rendu.demander(); },
   });
 
   /** Le corps du foreur suit la marche, sous la caméra (caché : la caméra est à ses yeux). */
@@ -1185,5 +1187,18 @@ export async function demarrerT() {
   };
 
   // usage hors ligne : le service worker est enregistré une fois la page chargée (rien n'est téléchargé deux fois)
-  horsLigne({ toast });
+  // nouvelle version installée pendant que la page est ouverte : rien en cours (ni scénario, ni démonstration), on
+  // l'ouvre tout de suite (une fois par version : pas de boucle si le chargement rendait encore l'ancienne) ; sinon,
+  // un message propose de recharger quand on aura fini
+  horsLigne({ toast, version: (document.querySelector('#version')?.textContent || '').replace(/^v/, '') || null, nouvelle: (v) => {
+    let deja = null;
+    try { deja = sessionStorage.getItem('du-sim-recharge'); } catch (e) { /* stockage refusé */ }
+    const occupe = (partie && !partie.fini) || demo.actif() || marcheur.actif();
+    if (!occupe && deja !== String(v)) {
+      try { sessionStorage.setItem('du-sim-recharge', String(v)); } catch (e) { /* stockage refusé */ }
+      location.reload();
+      return;
+    }
+    toast(t('maj_dispo', v), 'ok');
+  } });
 }

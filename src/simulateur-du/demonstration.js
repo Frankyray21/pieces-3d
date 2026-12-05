@@ -75,13 +75,15 @@ const ICONE = {
  *                         démonstration. Sans action fournie (ou suite nulle), l'apprenant fait le geste ;
  *   attendre(g)           vrai tant que le geste g ne doit pas encore être fait (arrêt d'urgence : personne dans la zone) ;
  *   bouge()               la machine a bougé au dernier pas de la simulation (manette tenue sans effet : on rend la main) ;
- *   surEtat()             la démonstration commence, s'arrête ou change (boutons de la page à rafraîchir).
+ *   surEtat()             la démonstration commence, s'arrête ou change (boutons de la page à rafraîchir) ;
+ *   avancer(sec)          fait avancer la simulation de sec secondes d'un coup, sans attendre l'affichage : sert à
+ *                         « Reprendre à cette étape » (sortie sûre de l'apprenant bloqué, voir reprendre()).
  * La page appelle pas(dt) à chaque pas de la simulation (avant le pilote), image(now) à chaque image, oublier() quand
  * elle lance un scénario et finPartie(p) quand un scénario finit.
  */
 export function creerDemonstration({ eris, guide, partie, def, scenarios = () => [], lancer = () => {}, figer = () => {}, pret = () => true,
   preparer = () => {}, menu = () => {}, son = () => {}, toast = () => {}, apresAction = () => {}, actions = {}, attendre = () => false,
-  bouge = null, surEtat = () => {} }) {
+  bouge = null, surEtat = () => {}, avancer = null }) {
   const s = eris.s;
   const q = (sel) => document.querySelector(sel);
   const pad = (side) => q(`#console .ce-pad[data-side="${side}"]`);
@@ -132,6 +134,13 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   bMission.type = 'button'; bMission.id = 'm-demo'; bMission.className = 'btn petit';
   q('#m-stop')?.before(bMission);
   bMission.addEventListener('click', () => demarrer());
+  // Sortie sûre quand l'apprenant est bloqué : le scénario repart du début et la démonstration le rejoue, en accéléré
+  // et sans rien montrer, jusqu'au début de l'étape où il en était ; elle lui rend alors les commandes, la machine
+  // dans l'état voulu pour cette étape. Comme pour la démonstration, la partie ne compte pas dans la progression.
+  const bReprise = document.createElement('button');
+  bReprise.type = 'button'; bReprise.id = 'm-reprise'; bReprise.className = 'btn petit';
+  q('#m-stop')?.before(bReprise);
+  bReprise.addEventListener('click', () => reprendre());
   barre.querySelector('.dm-pause').addEventListener('click', () => { pauseU = !pauseU; majGel(); majBarre(true); surEtat(); });
   barre.querySelector('.dm-main').addEventListener('click', () => {
     if (etat === 'transition') { arreter('autre'); menu(); } else arreter('main');
@@ -147,6 +156,8 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   function majVisibleMission() {
     const P = partie(), cache = etat !== 'arret' || !P || P.fini || !def();
     if (bMission.hidden !== cache) bMission.hidden = cache;
+    const cacheR = cache || !avancer || enReprise || !(P.etape >= 1);
+    if (bReprise.hidden !== cacheR) bReprise.hidden = cacheR;
   }
   function majBarre(force = false) {
     const P = partie(), D = def();
@@ -188,6 +199,9 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   function majBoutonMission() {
     bMission.textContent = `▶ ${t(e('Démonstration', 'Demonstration'))}`;
     bMission.title = t(e('Le simulateur prend les commandes et montre la suite du scénario, geste par geste', 'The simulator takes the controls and shows the rest of the scenario, one action at a time'));
+    bReprise.textContent = `⟲ ${t(e('Reprendre à cette étape', 'Restart from this step'))}`;
+    bReprise.title = t(e('Bloqué ? Le scénario repart, la machine remise telle qu’elle doit être au début de l’étape en cours ; à vous les commandes (partie non enregistrée)',
+      'Stuck? The scenario restarts with the rig set as it should be at the start of the current step; you have the controls (not saved in your progress)'));
   }
   majBoutonMission();
 
@@ -646,6 +660,44 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     if (pourquoi === 'bloque') toast(t(e('La démonstration s’est arrêtée : la machine ne répond plus à ce geste. À vous les commandes.', 'The demonstration stopped: the rig no longer responds to this action. You have the controls.')), 'warn');
     surEtat();
   }
+  let enReprise = false;
+  /**
+   * Reprendre à cette étape : relance le scénario en cours, le fait rejouer par la démonstration en accéléré (par
+   * tranches d'une seconde simulée, l'affichage suit entre deux tranches) jusqu'au début de l'étape où en était
+   * l'apprenant, puis lui rend les commandes. Retourne une promesse : vrai si l'étape est atteinte.
+   */
+  async function reprendre() {
+    const P = partie(), D = def();
+    if (enReprise || !avancer || !P || P.fini || !D || !(P.etape >= 1)) return false;
+    const n = P.etape, id = D.id;
+    enReprise = true; majVisibleMission();
+    toast(t(e(`Reprise à l’étape ${n + 1} : la machine est remise en place…`, `Restarting from step ${n + 1}: the rig is being set up…`)), 'info');
+    arreter('autre');
+    lancer(id);
+    if (document.body.classList.contains('console-pliee')) q('#btn-console')?.click();   // la démonstration commande à la console
+    let ok = demarrer();
+    figer(true); // la boucle de la page ne fait plus de pas : seuls ceux de reprendre (sons coupés pendant la pause)
+    try {
+      let t0 = performance.now();
+      for (let k = 0; ok && k < 1200; k++) {
+        const p = partie();
+        if (!p || p.fini || p.etape >= n || etat === 'arret') break;
+        avancer(1);
+        // une image toutes les 0,3 s environ : la page reste vivante et la machine bouge à l'écran
+        if (performance.now() - t0 > 300) { await new Promise((r) => requestAnimationFrame(() => r())); t0 = performance.now(); }
+      }
+    } finally {
+      figer(false);
+      enReprise = false;
+    }
+    const p = partie();
+    ok = !!(p && !p.fini && p.etape >= n);
+    arreter('autre');
+    toast(ok ? t(e(`Étape ${n + 1} : à vous les commandes. Cette partie ne compte pas dans la progression.`, `Step ${n + 1}: you have the controls. This attempt does not count in your progress.`))
+      : t(e('La reprise n’a pas pu rejoindre cette étape : relancer le scénario depuis le menu.', 'Could not get back to this step: restart the scenario from the menu.')), ok ? 'ok' : 'warn');
+    majVisibleMission();
+    return ok;
+  }
   /** Lance le scénario id et le joue en démonstration. */
   function demontrer(id) {
     arreter('autre');
@@ -687,7 +739,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   }
 
   return {
-    demarrer, arreter, demontrer, toutDemontrer, pas, image, finPartie,
+    demarrer, arreter, demontrer, toutDemontrer, pas, image, finPartie, reprendre,
     actif: () => etat !== 'arret',
     enPause: () => etat !== 'arret' && pauseU,
     /** Simulation figée par la démonstration (pause, fenêtre ouverte). */

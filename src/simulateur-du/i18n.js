@@ -43,6 +43,10 @@ const TEXTES = {
   vue_haut: ['Dessus', 'Top'],
   marcher: ['🚶 Se déplacer', '🚶 Walk'],
   marche_titre: ['Se déplacer dans la galerie à hauteur d’yeux (touche M)', 'Walk around the drift at eye level (M key)'],
+  arroser: ['💧 Arroser', '💧 Hose down'],
+  arroser_titre: ['Arroser au pistolet de lavage : le foreur va le chercher à l’arrière droit de la foreuse (touche G)', 'Hose down with the wash gun: the driller goes to fetch it at the right rear of the rig (G key)'],
+  arroser_va: ['Le foreur va chercher le pistolet de lavage à l’arrière droit de la foreuse…', 'The driller is going to fetch the wash gun at the right rear of the rig…'],
+  arroser_deja: ['Le pistolet est en main : viser avec le rond, puis « Arroser » (ou touche G).', 'The gun is in hand: aim with the ring, then “Spray” (or G key).'],
   marche_aide: ['Vous marchez : glisser pour tourner la tête ; avancer avec les flèches à l’écran, la molette ou I J K L. M ou Échap pour revenir.',
     'You are walking: drag to look around; move with the on-screen arrows, the wheel or I J K L. M or Esc to go back.'],
   marche_sortir: ['Revenir à la télécommande', 'Back to remote'],
@@ -186,6 +190,7 @@ const TEXTES = {
   contexte_perdu: ['Affichage interrompu : il revient seul ; sinon, rechargez la page.', 'Display interrupted: it comes back by itself; otherwise reload the page.'],
   contexte_recharger: ['Affichage interrompu : rechargez la page pour retrouver la foreuse.', 'Display interrupted: reload the page to bring the drill rig back.'],
   recharger: ['Recharger', 'Reload'],
+  maj_dispo: [(v) => `Nouvelle version v${v} prête : recharger pour l’ouvrir (le scénario en cours sera perdu).`, (v) => `New version v${v} ready: reload to open it (the scenario in progress will be lost).`],
   erreur_boucle: ['Erreur du simulateur : recharger la page.', 'Simulator error: reload the page.'],
 };
 

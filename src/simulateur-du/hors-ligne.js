@@ -5,8 +5,12 @@
 // installée, et par la pastille « Hors ligne » de la barre quand l'appareil n'a aucun réseau.
 import { t } from './i18n.js';
 
-/** toast(texte, ton) : message de la page. Appelé une fois la page chargée (rien n'est téléchargé deux fois). */
-export function horsLigne({ toast }) {
+/**
+ * toast(texte, ton) : message de la page. Appelé une fois la page chargée (rien n'est téléchargé deux fois).
+ * version : celle de la page ouverte ; nouvelle(v) : une version v plus récente est installée sur l'appareil pendant
+ * que la page est ouverte (la page l'ouvre tout de suite si rien n'est en cours, sinon propose de recharger).
+ */
+export function horsLigne({ toast, version = null, nouvelle = null }) {
   const etat = document.querySelector('#qr-etat');
   // data-t : le texte suit le changement de langue (majTextes)
   const dire = (cle) => { if (etat) { etat.dataset.t = cle; etat.textContent = t(cle); } };
@@ -35,7 +39,9 @@ export function horsLigne({ toast }) {
   if (pret) devenirPret(); else dire('hl_attente');
   sw.addEventListener('message', (e) => {
     if (e.data?.type !== 'du-sim-pret') return;
-    toast(pret ? t('hl_nouvelle', e.data.version) : t('hl_pret_toast'), 'ok');
+    const autre = version && String(e.data.version) !== String(version);
+    if (autre && nouvelle) nouvelle(e.data.version);
+    else toast(pret ? t('hl_nouvelle', e.data.version) : t('hl_pret_toast'), 'ok');
     devenirPret();
   });
   sw.startMessages?.();
@@ -49,9 +55,11 @@ export function horsLigne({ toast }) {
     const w = reg.installing;
     if (!w || suivis.has(w)) return;
     suivis.add(w);
+    // installation échouée (réseau coupé, publication en cours) : nouvel essai dans 30 s, aussi quand une version
+    // plus ancienne est déjà prête (sinon l'appareil resterait sur elle jusqu'à la prochaine ouverture)
     w.addEventListener('statechange', () => {
-      if (w.state !== 'redundant' || pret) return;
-      dire('hl_echec');
+      if (w.state !== 'redundant') return;
+      if (!pret) dire('hl_echec');
       if (relance || essais >= 10) return;
       essais++;
       relance = setTimeout(() => { relance = 0; verifier(); }, 30000);
