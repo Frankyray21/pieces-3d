@@ -11,9 +11,10 @@
 //   0 à 1, WebP), alphaMode MASK : le bord s'égrène en grains sur le sol ; son matériau est gardé tel quel. Les foreurs arrosent entre chaque
 //   tige : les cuttings restent en couche mince (trous de 20 à 40 m, 6 à 10 po, d'après François). Objet séparé à
 //   pivot au sol : l'arrosage pourra l'aplatir (échelle en y).
-// - roches_ith.glb : 9 éclats de 17 à 30 cm (eclat_01 à 09) et 5 cailloux de 3 à 7 cm (gravier_01 à 05). Peu
-//   nombreux, au pied des parois et aux deux fronts de la galerie, jamais dans la voie de la foreuse ni au poste de
-//   l'opérateur. Un InstancedMesh par forme ; chaque roche est enfoncée de 1 à 2 cm dans le sol.
+// - roches_ith.glb : 9 éclats de 17 à 30 cm (eclat_01 à 09) et 5 cailloux de 3 à 7 cm (gravier_01 à 05), semés à
+//   plusieurs tailles et teintes (v719, photos de places de travail) : cordon de blocs au pied des parois et aux
+//   fronts, éclats plats, cailloux partout ; jamais d'amas au milieu, ni de bloc dans la voie de la foreuse ou au
+//   poste de l'opérateur. Un InstancedMesh par forme ; chaque roche est enfoncée de 1 à 3 cm dans le sol.
 // - cuttings_ITH_couleur.jpg : texture de cuttings tuilable (1,3 m), mêlée au sol généré (decor/sol.js).
 //
 // Les textures embarquées sont réduites à 1024 px (poids et mémoire du téléphone, hors ligne sous terre).
@@ -94,60 +95,89 @@ export async function poserCuttings({ scene, url, collets = [], eviter = [], hau
     groupe.add(g);
   }
 
-  // ---- roches détachées : peu, au pied des parois et aux fronts ----
+  // ---- roches détachées (v719, d'après 12 photos de places de travail) ----
+  // Sur le terrain, le sol de cuttings fins est semé de roches de toutes tailles : cailloux de 3 à 9 cm un peu partout,
+  // éclats plats de 8 à 18 cm, blocs anguleux de 15 à 45 cm en cordon au pied des parois et aux fronts (la
+  // chargeuse-navette y a poussé ce qu'elle n'a pas ramassé), quelques blocs de 50 cm. Roc gris foncé, gris moyen
+  // poussiéreux, blocs clairs de quartz, quelques faces rouillées. Jamais d'amas au milieu de la galerie.
   const formes = {};
   // nœuds eclat_01 à 09 et gravier_01 à 05 (un maillage chacun)
   roches.scene.traverse((o) => { if (o.isMesh) formes[o.name] = o; });
   const parNom = (pre) => Object.entries(formes).filter(([n]) => n.startsWith(pre)).map(([, m]) => m);
   const eclats = parNom('eclat'), cailloux = parNom('gravier');
-  const libre = (x, z, r) => Math.abs(z) > 1.4 + r && !collets.some((c) => Math.hypot(x - c.x, z - c.z) < 1.0 + r)
-    && !eviter.some((e) => Math.hypot(x - e.x, z - e.z) < e.r + r);
+  // voie de la foreuse (|z| < 1,4 m) : seulement de petits cailloux ; près d'un trou foré : rien sous le cône ni sur la
+  // crête de la couronne ; lieux à garder libres : en entier pour les blocs, à moitié pour les cailloux
+  const libre = (x, z, r, petit) => (petit || Math.abs(z) > 1.4 + r) && Math.abs(z) < W - 0.12 - r
+    && !collets.some((c) => Math.hypot(x - c.x, z - c.z) < (petit ? 0.5 : 1.0) + r)
+    && !eviter.some((e) => Math.hypot(x - e.x, z - e.z) < e.r * (petit ? 0.55 : 1) + r);
   const places = [];
-  const tirer = (n, essais, f) => { let k = 0; for (let e = 0; e < essais && k < n; e++) { const p = f(); if (p && libre(p.x, p.z, p.r) && !places.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < q.r + p.r)) { places.push(p); k++; } } };
-  // éclats au pied des parois, en petits groupes de 1 à 3, et quelques-uns aux deux fronts
-  const pied = (r) => (rnd() < 0.5 ? -1 : 1) * (W - 0.32 - rnd() * 0.35 - r);
-  tirer(mobile ? 10 : 16, 4000, () => { const r = 0.13; return { x: x0 + 1 + rnd() * (x1 - x0 - 2), z: pied(r), r, type: 'eclat' }; });
-  tirer(mobile ? 4 : 6, 2000, () => {
-    const r = 0.13, bout = rnd() < 0.5;
-    return { x: bout ? x0 + 0.5 + rnd() * 1.8 : x1 - 0.5 - rnd() * 1.8, z: (rnd() - 0.5) * 2 * (W - 0.6), r, type: 'eclat', front: true };
+  const tirer = (n, essais, f) => { let k = 0; for (let e = 0; e < essais && k < n; e++) { const p = f(); if (p && libre(p.x, p.z, p.r, p.petit) && !places.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < (q.r + p.r) * 0.85)) { places.push(p); k++; } } return k; };
+  const long = () => x0 + 1 + rnd() * (x1 - x0 - 2);
+  const pied = (r, large = 0.45) => (rnd() < 0.5 ? -1 : 1) * (W - 0.3 - rnd() * large - r);
+  // teintes (couleur d'instance, multipliée à la texture sombre du scan) : [poids, r, g, b, écart]
+  const TEINTES = [[0.36, 1, 1, 1.02, 0.25], [0.31, 1.7, 1.7, 1.73, 0.35], [0.18, 3.0, 2.96, 2.82, 0.6], [0.08, 1.8, 1.45, 1.1, 0.25], [0.07, 0.62, 0.63, 0.66, 0.1]];
+  const teinte = () => { let t = rnd(), k = 0; while (k < TEINTES.length - 1 && t > TEINTES[k][0]) t -= TEINTES[k++][0]; const [, r, g, b, e] = TEINTES[k], f = 1 + (rnd() - 0.5) * e; return [r * f, g * f, b * f]; };
+  const bloc = (x, z, s, plus = {}) => ({ x, z, s, r: 0.12 * s, type: 'eclat', kf: Math.floor(rnd() * eclats.length), plat: 0.8 + rnd() * 0.4, c: teinte(), ...plus });
+  const caillou = (x, z, s, plus = {}) => ({ x, z, s, r: 0.03 * s, type: 'caillou', kf: Math.floor(rnd() * cailloux.length), plat: 0.7 + rnd() * 0.5, c: teinte(), petit: true, ...plus });
+  // 1) cordon au pied des parois : blocs par groupes de 2 à 5, un gros entouré de plus petits
+  for (let g = 0, ng = mobile ? 12 : 26; g < ng; g++) {
+    const cx = long(), cote = rnd() < 0.5 ? -1 : 1, gros = rnd() < 0.3 ? 1.5 + rnd() * 0.45 : 0.9 + rnd() * 0.5;
+    tirer(1, 30, () => bloc(cx + (rnd() - 0.5) * 0.3, cote * (W - 0.34 - 0.12 * gros - rnd() * 0.2), gros));
+    tirer(1 + Math.floor(rnd() * 4), 60, () => { const s = 0.45 + rnd() * 0.6; return bloc(cx + (rnd() - 0.5) * 1.5, cote * (W - 0.3 - 0.12 * s - rnd() * 0.55), s); });
+  }
+  // 2) blocs isolés le long des parois et aux deux fronts (où le godet ne va pas)
+  tirer(mobile ? 8 : 18, 3000, () => { const s = 0.6 + rnd() * 0.7; return bloc(long(), pied(0.12 * s), s); });
+  tirer(mobile ? 6 : 12, 3000, () => {
+    const s = 0.6 + rnd() * rnd() * 1.3, bout = rnd() < 0.5;
+    return bloc(bout ? x0 + 0.45 + rnd() * 1.9 : x1 - 0.45 - rnd() * 1.9, (rnd() - 0.5) * 2 * (W - 0.5), s, { front: true });
   });
-  // cailloux autour des éclats (ils se sont détachés en même temps) et quelques-uns isolés le long des parois
+  // 3) éclats plats épars (8 à 18 cm, couchés), hors de la voie
+  tirer(mobile ? 26 : 70, 9000, () => { const s = 0.32 + rnd() * 0.3, z = (rnd() < 0.5 ? -1 : 1) * (1.45 + rnd() * (W - 1.7)); return bloc(long(), z, s, { plat: 0.35 + rnd() * 0.25 }); });
+  // blocs moyens isolés (12 à 25 cm) restés sur la place de travail, hors de la voie et loin des trous
+  tirer(mobile ? 8 : 22, 6000, () => { const s = 0.5 + rnd() * 0.45, z = (rnd() < 0.5 ? -1 : 1) * (1.55 + rnd() * (W - 1.9)); return bloc(long(), z, s); });
+  // 4) cailloux qui se sont détachés avec les blocs, autour d'eux
   for (const p of places.slice()) {
-    const n = 1 + Math.floor(rnd() * 3);
-    for (let i = 0; i < n; i++) {
-      const a = rnd() * Math.PI * 2, d = 0.22 + rnd() * 0.35, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
-      if (Math.abs(z) < W - 0.15 && (p.front || Math.abs(z) > 1.4)) tirer(1, 1, () => ({ x, z, r: 0.04, type: 'caillou' }));
+    if (p.s < 0.7) continue;
+    const nb = 1 + Math.floor(rnd() * 4);
+    for (let i = 0; i < nb; i++) {
+      const a = rnd() * Math.PI * 2, d = p.r + 0.08 + rnd() * 0.4, x = p.x + Math.cos(a) * d, z = p.z + Math.sin(a) * d;
+      if (p.front || Math.abs(z) > 1.4) tirer(1, 1, () => caillou(x, z, 0.7 + rnd() * 0.9));
     }
   }
-  tirer(mobile ? 8 : 14, 3000, () => { const r = 0.04; return { x: x0 + 1 + rnd() * (x1 - x0 - 2), z: pied(r) + (rnd() - 0.5) * 0.3, r, type: 'caillou' }; });
+  // 5) cailloux semés sur toute la place de travail (3 à 9 cm), plus serrés vers les parois ; quelques-uns dans la voie
+  tirer(mobile ? 120 : 420, 40000, () => {
+    const x = long(), z = (rnd() * 2 - 1) * (W - 0.2), bord = Math.abs(z) / W;
+    if (rnd() > 0.22 + 0.78 * bord * bord) return null;
+    return caillou(x, z, Math.abs(z) < 1.4 ? 0.6 + rnd() * 0.6 : 0.8 + rnd() * rnd() * 1.9);
+  });
 
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), qp = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), po = new THREE.Vector3();
-  const haut = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3();
+  const haut = new THREE.Vector3(0, 1, 0), n = new THREE.Vector3(), coul = new THREE.Color();
   const instancier = (liste, type, enf) => {
     const lot = places.filter((p) => p.type === type);
     liste.forEach((m, kf) => {
-      const miens = lot.filter((_, i) => i % liste.length === kf);
+      const miens = lot.filter((p) => p.kf === kf);
       if (!miens.length) return;
       const im = new THREE.InstancedMesh(m.geometry, m.material, miens.length);
       miens.forEach((p, i) => {
-        // assise : suit la pente du sol, enfoncée de 1 à 2 cm (éclats) ou de quelques millimètres (cailloux)
+        // assise : suit la pente du sol, enfoncée de 1 à 3 cm (blocs) ou de quelques millimètres (cailloux)
         const d = 0.12, h0 = hauteurSol(p.x, p.z);
         n.set(hauteurSol(p.x - d, p.z) - hauteurSol(p.x + d, p.z), 2 * d, hauteurSol(p.x, p.z - d) - hauteurSol(p.x, p.z + d)).normalize();
         qp.setFromUnitVectors(haut, n);
         e.set((rnd() - 0.5) * 0.25, rnd() * Math.PI * 2, (rnd() - 0.5) * 0.25); q.setFromEuler(e).premultiply(qp);
-        const s = type === 'eclat' ? 0.8 + rnd() * 0.45 : 0.7 + rnd() * 0.6;
-        sc.setScalar(s);
-        po.set(p.x, h0 - (enf[0] + rnd() * (enf[1] - enf[0])) * s, p.z);
+        sc.set(p.s, p.s * p.plat, p.s);
+        po.set(p.x, h0 - (enf[0] + rnd() * (enf[1] - enf[0])) * p.s, p.z);
         im.setMatrixAt(i, m4.compose(po, q, sc));
+        im.setColorAt(i, coul.setRGB(p.c[0], p.c[1], p.c[2]));
       });
-      im.instanceMatrix.needsUpdate = true;
+      im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true;
       im.castShadow = type === 'eclat' && !mobile; im.receiveShadow = true;
       im.computeBoundingSphere();
       im.name = `Roches_${m.name}`;
       groupe.add(im);
     });
   };
-  instancier(eclats, 'eclat', [0.01, 0.02]);
+  instancier(eclats, 'eclat', [0.012, 0.03]);
   instancier(cailloux, 'caillou', [0.003, 0.008]);
   scene.add(groupe);
   return { groupe, places };
