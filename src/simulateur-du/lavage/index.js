@@ -28,6 +28,7 @@ import { Boyau, creerPistolet, creerRaccord, R_BOYAU, REPERES } from './boyau.js
 import { casesDuTriangle, fermePoches } from './grille.js';
 import { deposeForage, volumeFore, tirage, IRREG, JEU_COLLET, R_COURONNE } from './forage.js';
 import { Salete } from './salete.js';
+import { Cailloux } from './cailloux.js';
 import { SALETE_UNIFORMS } from '../../viewer/usure-shader.js';
 import { tx } from './textes.js';
 import { en } from '../i18n.js';
@@ -184,6 +185,9 @@ export async function creerLavage({ aller = null,
   const jet = new JetLance(THREE, { ondes: couche.uniforms.tOndes.value, sol: (x, z) => hauteur(x, z), gouttes: leger ? 600 : 2400, brume: leger ? 24 : 70, grains: leger ? 160 : 420,
     debitGouttes: leger ? 220 : 700, eclabousse: leger ? 420 : 1250 });
   groupe.add(jet.groupe);
+  // éclats de roc rejetés par le forage, que le jet et le courant poussent (cailloux.js)
+  const cailloux = new Cailloux(THREE, sim, { n: leger ? 300 : 700, sol: (x, z) => hauteur(x, z), rayonJet: R_JET, decal: 0.0015, leve: 0.0065 });
+  groupe.add(cailloux.mesh);
   // le gravier soufflé hors du trou pendant la percussion, en grains seulement : la poussière et les gouttes du collet
   // sont celles d'effets.js
   const gerbe = new GerbeCuttings(THREE, { grains: leger ? 260 : 600, panache: false }); groupe.add(gerbe.points);
@@ -336,12 +340,14 @@ export async function creerLavage({ aller = null,
    * Toute la roche forée ressort, foisonnée (forage.js) : couronne au bord du trou et gravier soufflé plus loin, du côté
    * opposé à la machine.
    */
+  let synchroneFore = false;   // départ d'un scénario : les éclats de la tige d'avant sont déjà posés
   function fore(metres, T, hum) {
     const tout = volumeFore(rayonTaillant, metres); foreV += tout;
     // une petite part est réservée pour la foreuse (colleSurMachine, une fois par seconde) ; le reste retombe au sol
     let auSol = tout;
     if (salete) { const m = tout * PART_MACHINE; salPool += m; salMetres += metres; auSol -= m; }
     // (rien de libre autour du trou, ce qui n'arrive pas en pratique : le volume attend le pas suivant, il n'est pas perdu)
+    cailloux.ejecte(T.x, T.z, metres, rayonTaillant, Math.atan2(T.z - machine.position.z, T.x - machine.position.x), synchroneFore);
     attente = deposeForage(sim, T.x, T.z, auSol + attente, { rayon: rayonTaillant, dir: Math.atan2(T.z - machine.position.z, T.x - machine.position.x), hum, alea });
     // le gravier soufflé s'entasse au pied des obstacles : talus refait autour du trou de temps en temps
     if (++nFore % 10 === 0) sim._eboule({ i0: Math.max(1, sim.i(T.x - 2.2)), j0: 1, i1: Math.min(nx - 2, sim.i(T.x + 2.2)), j1: nz - 2 }, 1, false);
@@ -380,7 +386,7 @@ export async function creerLavage({ aller = null,
     sim.vide(); attente = 0; foreV = 0; departV = 0; nFore = 0; litres = 0; alea = tirage(); humide = false;
     // la foreuse retrouve son fond de saleté, sèche, sans cuttings frais (ceux de la dernière tige viennent plus bas)
     if (salete) { salete.raz(); salPool = salMetres = salRince = 0; salN = 0; salT = 0; saleteDepart = salete.volume().total; SU.uSalJet.value.w = 0; egouts.length = 0; }
-    acc = accB = accR = 0; calme = 0; dernierOK = null; ouvert = false; jet.raz(); couche.jet(0, 0, 0);
+    acc = accB = accR = 0; calme = 0; dernierOK = null; ouvert = false; jet.raz(); couche.jet(0, 0, 0); cailloux.raz();
     marquerTout();
     trou = null; suisTrou(); sig = signature();
     machine.updateWorldMatrix(true, false); raccord.matrix.copy(machine.matrixWorld); raccord.matrixWorldNeedsUpdate = true; majRepereSalete();
@@ -390,7 +396,7 @@ export async function creerLavage({ aller = null,
     if (trou) {
       // (par pas de 2 mm, comme le forage lui-même : le gravier soufflé au loin fait un semis, pas des galettes)
       const prof = Math.min(Math.max(0, trou.sol - trou.fond), TIGE.L), n = Math.ceil(prof / 0.002);
-      for (let k = 0; k < n; k++) fore(prof / n, trou, 0.6);
+      synchroneFore = true; for (let k = 0; k < n; k++) fore(prof / n, trou, 0.6); synchroneFore = false;
       colleSurMachine(trou, 0);   // la foreuse porte les éclaboussures (sèches) de la dernière tige
       sim._eboule({ i0: Math.max(1, sim.i(trou.x - 2.2)), j0: 1, i1: Math.min(nx - 2, sim.i(trou.x + 2.2)), j1: nz - 2 }, 12, false);
       departV = foreV; foreV = 0; humide = true;
@@ -665,6 +671,7 @@ export async function creerLavage({ aller = null,
       jet.grains(sim.arrache + 0.3 * sim.charrie - arr0, dt);   // le gravier arraché par le jet gicle en grains (déjà compté dans la couche)
       sale = true;
     }
+    if (cailloux.pas(Math.min(dt, 1 / 30), J)) dessine = true;   // éclats poussés par le jet et le courant
     if (sale) { couche.maj(temps); majT = temps; sale = false; majVisible(); dessine = true; }
 
     // gerbe de cuttings pendant la percussion (le gravier lui-même est déposé par pas())
@@ -709,7 +716,7 @@ export async function creerLavage({ aller = null,
   console.info(`Lavage : zone de ${nx} × ${nz} cases de ${pas * 100} cm, ${pleins} maillages pleins, prêt en ${prepMs} ms` + (salete ? ` ; saleté de la foreuse : ${salInfos.taille.join(' × ')} cases, ${salInfos.cases} occupées, ${salInfos.maillages} maillages, ${salInfos.ms} ms` : ''));
   return {
     depart, pas: pasForage, image, essai, bilan, prend, tentePrendre, pose, range, gachette,
-    sim, couche, boyau, pistolet, raccord, jet, gerbe, sonde, empZone, empBoyau, groupe, hauteur, ZONE, salete,
+    sim, couche, boyau, pistolet, raccord, jet, gerbe, cailloux, sonde, empZone, empBoyau, groupe, hauteur, ZONE, salete,
     etat: () => etat, eau: () => eau, trou: () => trou,
     /** Ligne de la fenêtre d'aide : [titre, texte] dans la langue du simulateur. */
     aide: () => [tx('aide'), tx('aideTexte')],

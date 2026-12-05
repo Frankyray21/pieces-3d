@@ -21,6 +21,7 @@ import { deposeForage, volumeFore, tirage, FOISONNE } from '../src/simulateur-du
 import { casesDuTriangle, fermePoches } from '../src/simulateur-du/lavage/grille.js';
 import { Boyau, tracerRepos, L_BOYAU, PAS, R_BOYAU } from '../src/simulateur-du/lavage/boyau.js';
 import { Salete } from '../src/simulateur-du/lavage/salete.js';
+import { Cailloux } from '../src/simulateur-du/lavage/cailloux.js';
 
 let echecs = 0;
 const verifier = (ok, texte) => { if (!ok) { echecs++; console.log(`  ✕ ${texte}`); } return ok; };
@@ -125,6 +126,27 @@ etape('bouts de la zone ouverts : l\'eau s\'en va dans la galerie, le gravier re
 });
 
 // ------------------------------------------------------------------ grille
+etape('éclats : le forage les rejette au collet, le jet chasse les petits, les gros bougent à peine, tous restent dans la scène', () => {
+  const S = zone(), C = new Cailloux(THREE, S, { n: 120, parMetre: 70 });
+  C.ejecte(TROU.x, TROU.z, 1.5, RAYON, 0, true);
+  const sortis = C.sortis; let loin = 0, auSol = 0;
+  for (let i = 0; i < sortis; i++) { const e = C.lis(i); if (e.etat === 2) auSol++; loin = Math.max(loin, Math.hypot(e.x - TROU.x, e.z - TROU.z)); }
+  verifier(sortis === 105 && auSol === sortis, `${sortis} éclats sortis pour 1,5 m, ${auSol} posés`);
+  verifier(loin < 1.6, `le plus loin à ${loin.toFixed(2)} m du collet`);
+  // un petit (5 mm) et un gros (28 mm) devant le jet, sur sol plat sec
+  const petit = [...Array(sortis).keys()].sort((a, b) => C.r[a] - C.r[b])[0], gros = [...Array(sortis).keys()].sort((a, b) => C.r[b] - C.r[a])[0];
+  const X = TROU.x - 1.2, Z = -1.5; C.place(petit, X + 0.05, Z); C.place(gros, X + 0.05, Z + 0.004);
+  for (let k = 0; k < 1.5 / DT; k++) { Object.assign(S.jet, { actif: true, x: X, z: Z, dx: 1, dz: 0, pousse: 0.85, debit: 0.001, rayon: 0.08 }); C.pas(DT, S.jet); S.jet.actif = false; }
+  for (let k = 0; k < 3 / DT; k++) C.pas(DT, null);
+  const p = C.lis(petit), g = C.lis(gros);
+  verifier(p.x - (X + 0.05) > 0.15 && p.etat === 2, `le petit (${(p.r * 2000).toFixed(0)} mm) chassé de ${((p.x - X - 0.05) * 100).toFixed(0)} cm, arrêté`);
+  verifier(g.x - (X + 0.05) < p.x - (X + 0.05), `le gros (${(g.r * 2000).toFixed(0)} mm) déplacé de ${((g.x - X - 0.05) * 100).toFixed(1)} cm, moins que le petit`);
+  let tous = true; for (let i = 0; i < C.n; i++) { const e = C.lis(i); if (i < C.sortis ? !(Number.isFinite(e.x) && e.etat >= 2) : e.etat !== 0) tous = false; }
+  verifier(tous, 'chaque éclat est au sol ou encore dans le trou');
+  C.raz(); verifier(C.sortis === 0 && C.lis(0).etat === 0, 'départ : tous les éclats sont dans le trou');
+  return `${sortis} éclats, petit chassé de ${((p.x - X - 0.05) * 100).toFixed(0)} cm, gros de ${((g.x - X - 0.05) * 100).toFixed(1)} cm`;
+});
+
 etape('grille : cases d\'un triangle, poches fermées', () => {
   const G = { x0: 0, z0: 0, pas: 0.1, nx: 20, nz: 20 }; let n = 0, somme = 0;
   casesDuTriangle(G, 0.2, 0.2, 1.2, 0.2, 0.2, 1.2, (k, a, b, c) => { n++; somme += Math.abs(a + b + c - 1); });
