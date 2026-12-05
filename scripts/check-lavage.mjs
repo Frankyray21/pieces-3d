@@ -9,7 +9,10 @@
 //     gravier qu'elle portait reste ;
 //   - un nouveau départ remet la zone à nu et redonne la même couronne ;
 //   - le boyau de 15 m : lové à pas constant, il se déroule sans s'étirer quand on marche avec le pistolet, traîne au
-//     sol, retient le foreur une fois tout déroulé et retrouve exactement sa place quand on le relove.
+//     sol, retient le foreur une fois tout déroulé et retrouve exactement sa place quand on le relove ;
+//   - la saleté de la foreuse (salete.js) : le jet arrache exactement ce que l'inventaire perd, le forage dépose ce
+//     qu'il gagne, sans dépasser ce qu'on lui offre ; ce qui est mouillé ruisselle puis sèche ; le bord du volume ne
+//     change jamais.
 //
 // Usage : node scripts/check-lavage.mjs
 import * as THREE from 'three';
@@ -17,6 +20,7 @@ import { SimLavage } from '../src/simulateur-du/lavage/lavage.js';
 import { deposeForage, volumeFore, tirage, FOISONNE } from '../src/simulateur-du/lavage/forage.js';
 import { casesDuTriangle, fermePoches } from '../src/simulateur-du/lavage/grille.js';
 import { Boyau, tracerRepos, L_BOYAU, PAS, R_BOYAU } from '../src/simulateur-du/lavage/boyau.js';
+import { Salete } from '../src/simulateur-du/lavage/salete.js';
 
 let echecs = 0;
 const verifier = (ok, texte) => { if (!ok) { echecs++; console.log(`  ✕ ${texte}`); } return ok; };
@@ -220,6 +224,90 @@ etape('boyau : le foreur revient sur ses pas, le mou reste au sol et sert au ret
   verifier(m.retenu === 0 && B.libre > B.FIXES, `jamais retenu, boyau pas épuisé (${d9.toFixed(1)} m déroulés à ${(main.x - x0).toFixed(1)} m du départ)`);
   verifier(d9 < (main.x - x0) + 4, `déroulé à la fin ${d9.toFixed(1)} m pour ${(main.x - x0).toFixed(1)} m de marche`);
   return `${d7.toFixed(1)} m à 7 m, ${dRetour.toFixed(1)} m après 4 m de retour, ${d9.toFixed(1)} m à 9 m`;
+});
+
+// ------------------------------------------------------------------ saleté de la foreuse
+// une plaque verticale de 1 m × 1 m dans le plan x = 1, de y = 0 à 1 et z = -0,5 à 0,5 (deux grands triangles)
+const PLAQUE = Float32Array.from([1, 0, -0.5, 1, 0, 0.5, 1, 1, 0.5, 1, 0, -0.5, 1, 1, 0.5, 1, 1, -0.5]);
+const plaque = () => { const S = new Salete({ boite: [0, -0.1, -1, 2, 1.5, 1], pas: 0.05 }); S.occupe(PLAQUE); return S; };
+const egal = (a, b, tol) => Math.abs(a - b) <= tol;
+
+etape('saleté : cases de la machine marquées, fond intact au départ', () => {
+  const S = plaque(), v = S.volume(); let trous = 0, propre = true;
+  for (let y = 0.025; y < 1; y += 0.05) for (let z = -0.475; z < 0.5; z += 0.05) if (!S.d[S.indice(0.975, y, z) * 4 + 3] && !S.d[S.indice(1.025, y, z) * 4 + 3]) trous++;
+  for (let q = 0; q < S.d.length; q += 4) if (S.d[q] !== 255 || S.d[q + 1] || S.d[q + 2]) propre = false;
+  verifier(S.occupees >= 400 && S.occupees <= 900 && trous === 0, `${S.occupees} cases occupées par la plaque, ${trous} trou(s)`);
+  verifier(propre && v.fond > 0 && v.frais === 0, 'fond intact partout, rien de frais, rien de mouillé');
+  return `${S.occupees} cases, fond ${(v.fond * 1e6).toFixed(1)} cm³`;
+});
+
+etape('saleté : le jet arrache exactement ce que l\'inventaire perd, et l\'eau ruisselle dessous', () => {
+  const S = plaque(), avant = S.volume().total; let arrache = 0;
+  for (let n = 0; n < 60; n++) arrache += S.lave(1, 0.6, 0, DT);
+  const apres = S.volume().total, c = S.indice(1.01, 0.6, 0) * 4;
+  verifier(arrache > 0 && egal(avant - apres, arrache, 1e-12), `arraché ${(arrache * 1e6).toFixed(3)} cm³, perdu ${((avant - apres) * 1e6).toFixed(3)} cm³`);
+  verifier(S.d[c] === 0 && S.d[c + 2] > 200, 'le centre de l\'impact est lavé en une seconde et ruisselle');
+  verifier(S.d[S.indice(1.01, 0.6, 0.4) * 4] === 255, 'à 40 cm, rien n\'est lavé');
+  verifier(S.d[S.indice(1.01, 0.1, 0) * 4 + 2] > 100 && S.d[S.indice(1.01, 0.95, 0) * 4 + 2] === 0, 'mouillé sous l\'impact, sec au-dessus');
+  // l'eau coule encore 2,4 s après, plus à 6,4 s, mais la surface reste mouillée
+  const b = S.indice(1.01, 0.4, 0) * 4 + 2;
+  for (let n = 0; n < 12; n++) S.seche(0.2);
+  const a24 = S.d[b];
+  for (let n = 0; n < 20; n++) S.seche(0.2);
+  verifier(a24 > 200 && S.d[b] <= 200 && S.d[b] > 190 && S.coulantes === null, `ruisselle encore à 2,4 s (${a24}), seulement mouillé à 6,4 s (${S.d[b]})`);
+  return `${(arrache * 1e6).toFixed(2)} cm³ arrachés en 1 s`;
+});
+
+etape('saleté : le forage dépose ce que l\'inventaire gagne, sans dépasser ce qu\'on lui offre ; une croûte saturée ne prend plus rien', () => {
+  const S = plaque(), avant = S.volume().total;
+  const d1 = S.depose(1.3, 0, 0, 0.3);
+  verifier(d1 > 0 && egal(S.volume().total - avant, d1, 1e-12), `déposé ${(d1 * 1e6).toFixed(2)} cm³, gagné ${((S.volume().total - avant) * 1e6).toFixed(2)} cm³`);
+  const d2 = S.depose(1.3, 0, 0, 0.3, d1 / 10);
+  verifier(d2 > 0 && d2 <= d1 / 10 * 1.25, `dépôt limité : ${(d2 * 1e6).toFixed(2)} cm³ pour ${(d1 / 10 * 1e6).toFixed(2)} offerts`);
+  verifier(S.d[S.indice(1.01, 0.3, 0) * 4 + 1] > S.d[S.indice(1.01, 0.3, 0.45) * 4 + 1], 'plus près du trou, plus de dépôt');
+  const T = plaque(); let total = 0; for (let n = 0; n < 200; n++) total += T.depose(1.1, 0, 0, 1.5);
+  const fin = T.depose(1.1, 0, 0, 1.5);
+  verifier(fin < total / 2000 && T.d[T.indice(1.01, 0.2, 0) * 4 + 1] === 255 && egal(T.volume().frais, total + fin, 1e-9), `croûte saturée : encore ${(fin * 1e6).toFixed(4)} cm³ pris`);
+  return `${(d1 * 1e6).toFixed(2)} cm³ pour 30 cm forés à 30 cm du collet`;
+});
+
+etape('saleté : forage puis lavage, le total machine + sol ne bouge pas ; tout sèche ; le bord ne change jamais ; départ remis à neuf', () => {
+  const S = plaque(), depart = S.volume().total; let sol = 0, fore = 0;
+  for (let t = 0; t < 600; t++) {
+    if (t < 200) fore += S.depose(1.25, 0.1, 0, 0.012 / 60 * 15, 2e-6);
+    else sol += S.lave(1, 0.2 + 0.6 * ((t % 100) / 100), -0.3 + 0.6 * ((t % 37) / 37), DT);
+  }
+  verifier(sol > 0 && fore > 0 && egal(S.volume().total + sol, depart + fore, 1e-10), `machine ${(S.volume().total * 1e6).toFixed(3)} + sol ${(sol * 1e6).toFixed(3)} = départ ${(depart * 1e6).toFixed(3)} + forage ${(fore * 1e6).toFixed(3)} cm³`);
+  let n = 0; while (S.mouillees && n < 2000) { S.seche(1); n++; }
+  let sec = true; for (let q = 2; q < S.d.length; q += 4) if (S.d[q]) sec = false;
+  verifier(sec && n > 120 && n < 500, `sec en ${n} s`);
+  const B = new Salete({ boite: [0, 0, 0, 1, 1, 1], pas: 0.05 }); let bord = 0;
+  for (const [x, y, z] of [[0, 0.5, 0.5], [1, 0.5, 0.5], [0.5, 0, 0.5], [0.5, 1, 0.5], [0.5, 0.5, 0], [0.5, 0.5, 1]]) for (let k = 0; k < 30; k++) B.lave(x, y, z, 1 / 30);
+  B.depose(0.5, 0.5, 0, 5);
+  for (let k = 0; k < B.nz; k++) for (let j = 0; j < B.ny; j++) for (let i = 0; i < B.nx; i++) {
+    if (i > 0 && j > 0 && k > 0 && i < B.nx - 1 && j < B.ny - 1 && k < B.nz - 1) continue;
+    const q = ((k * B.ny + j) * B.nx + i) * 4; if (B.d[q] !== 255 || B.d[q + 1] || B.d[q + 2]) bord++;
+  }
+  verifier(bord === 0, `${bord} case(s) du bord modifiée(s)`);
+  const occ = S.occupees; S.raz();
+  verifier(egal(S.volume().total, depart, 1e-15) && S.occupees === occ && !S.mouillees && S.sale, 'départ : fond remis, cases occupées gardées, tout à renvoyer à la carte graphique');
+  return `sec en ${n} s`;
+});
+
+etape('saleté : l\'eau s\'égoutte du dessous des pièces mouillées, avec la hauteur libre sous elles', () => {
+  const S = new Salete({ boite: [0, -0.1, -1, 2, 1.5, 1], pas: 0.05 });
+  S.occupe(Float32Array.from([0.5, 1.01, -0.5, 1.5, 1.01, -0.5, 1.5, 1.01, 0.5, 0.5, 1.01, -0.5, 1.5, 1.01, 0.5, 0.5, 1.01, 0.5]));
+  S.occupe(Float32Array.from([0.5, 0.41, -0.5, 1.0, 0.41, -0.5, 1.0, 0.41, 0.5, 0.5, 0.41, -0.5, 1.0, 0.41, 0.5, 0.5, 0.41, 0.5]));
+  verifier(S.egouts(1.2, 1.0, 0).length === 0, 'rien ne goutte d\'une pièce sèche');
+  for (let n = 0; n < 20; n++) S.lave(1.2, 1.0, 0, DT);
+  const L = S.egouts(1.2, 1.0, 0, 50); let ok = L.length >= 4;
+  for (let i = 0; i < L.length; i += 4) if (Math.abs(L[i + 1] - 1) > 1e-9 || L[i + 3] !== 9) ok = false;
+  verifier(ok, `${L.length / 4} point(s) d'où l'eau tombe jusqu'au sol`);
+  for (let n = 0; n < 20; n++) S.lave(0.8, 1.0, 0, DT);
+  const P = S.egouts(0.8, 1.0, 0, 50); let duHaut = 0, duBas = 0;
+  for (let i = 0; i < P.length; i += 4) if (P[i] < 0.95) { if (P[i + 1] > 0.9 && P[i + 3] > 0.45 && P[i + 3] < 0.65) duHaut++; else if (Math.abs(P[i + 1] - 0.4) < 1e-9 && P[i + 3] === 9) duBas++; }
+  verifier(duHaut > 0 && duBas > 0, `l'eau goutte de l'auvent (${duHaut}) puis de la plaque du dessous (${duBas})`);
+  return `${L.length / 4} + ${P.length / 4} points`;
 });
 
 console.log(echecs ? `✕ ${echecs} écart(s)` : '✓ lavage au pistolet : rien ne se perd, le boyau se déroule et se relove');

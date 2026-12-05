@@ -7,10 +7,13 @@
 //   - rendu.js     : son affichage (couche de cuttings, eau qui ruisselle, gerbe de forage) ;
 //   - jet.js       : le jet du pistolet (filet qui garde la mémoire du geste, gouttes, brume, grains arrachés) ;
 //   - empreinte.js : ce que la foreuse occupe au sol et au-dessus, lu sur la carte graphique ;
-//   - boyau.js     : le boyau de lavage lové sur son crochet (arrière droit) et le pistolet.
+//   - boyau.js     : le boyau de lavage lové sur son crochet (arrière droit) et le pistolet ;
+//   - salete.js    : la saleté de la foreuse (fond de crasse et de boue, cuttings frais collés par le forage, eau qui
+//                    ruisselle), lue par le shader d'usure (USURE_SALETE) ; le jet la lave là où il frappe.
 //
 // Simulation continue : rien n'apparaît ni ne disparaît pendant un scénario. Toute la roche forée ressort au collet,
-// foisonnée ; le jet la déplace, il ne l'efface pas (bilan() : écart nul). Le boyau reste où on le pose. Chaque départ de
+// foisonnée ; une petite part colle sur la foreuse autour du collet ; le jet la déplace, il ne l'efface pas (bilan() :
+// écart nul, saleté de la machine comprise). Le boyau reste où on le pose. Chaque départ de
 // scénario (depart) remet le poste dans un état cohérent, comme le reste du simulateur : cuttings de la dernière tige
 // forée au collet, boyau lové.
 //
@@ -23,7 +26,9 @@ import { JetLance } from './jet.js';
 import { Empreinte, Sonde, COUCHE, marquer, marquerLampes } from './empreinte.js';
 import { Boyau, creerPistolet, creerRaccord, R_BOYAU, REPERES } from './boyau.js';
 import { casesDuTriangle, fermePoches } from './grille.js';
-import { deposeForage, volumeFore, tirage } from './forage.js';
+import { deposeForage, volumeFore, tirage, IRREG, JEU_COLLET, R_COURONNE } from './forage.js';
+import { Salete } from './salete.js';
+import { SALETE_UNIFORMS } from '../../viewer/usure-shader.js';
 import { tx } from './textes.js';
 import { en } from '../i18n.js';
 import { MARTEAU, ROP, TIGE } from '../train.js';
@@ -41,6 +46,7 @@ const T_PRISE = 0.35;          // s : le pistolet vient dans la main
 const TENDU = 0.03;            // m : boyau tout déroulé et tendu, il retient le foreur dès qu'il lui manque 3 cm
 const TENDU_LACHE = 0.35;      // m : au-delà, le pistolet échappe des mains
 const PAS_ZONE = { haute: 0.025, moyenne: 0.04, basse: 0.05 };   // côté des cases de la simulation (m)
+const PART_MACHINE = 0.05;     // au plus 5 % de la roche forée colle sur la foreuse (le reste : couronne et gravier soufflé)
 // corps du rig qui ne changent rien à l'emprise de la machine au sol ni à la place du boyau
 const SANS_EMPREINTE = /^(chassis|feed|spin|carousel|clamp|slip|sheave|flywheel|w[FR][LR])$/;
 
@@ -193,6 +199,97 @@ export async function creerLavage({
   groupe.add(boyau.maille, raccord, pistolet);
   scene.add(groupe);
 
+  // ------------------------------------------------------------------ saleté lavable de la foreuse
+  // Un volume de cases de 5 cm dans le repère de la machine (salete.js) : fond de crasse et de boue (lavé au jet),
+  // cuttings frais que le forage colle autour du collet, eau qui ruisselle. Tous les matériaux usés le lisent (shader
+  // d'usure, USURE_SALETE). Au niveau de qualité haut seulement : les tablettes et téléphones gardent leur shader léger.
+  const SU = SALETE_UNIFORMS, salInv = new THREE.Matrix4(), _s = new THREE.Vector3();
+  let salete = null, salTex = null, saleteDepart = 0, salPool = 0, salMetres = 0, salRince = 0, salT = 0, salN = 0;
+  const salInfos = { ms: 0, maillages: 0, cases: 0, taille: null }, salCopieB = new THREE.Box3(), salCopieP = new THREE.Vector3();
+  if (!leger) {
+    const t1 = performance.now();
+    machine.updateWorldMatrix(true, true);
+    salInv.copy(machine.matrixWorld).invert(); SU.uSalMonde.value.copy(salInv);
+    // pièces usées et visibles de la foreuse ; boîte qui les contient, dans le repère de la machine
+    const pieces = [], m4 = new THREE.Matrix4(), bb = new THREE.Box3(), b = new THREE.Box3(), v = new THREE.Vector3();
+    const parcours = (o, visible) => {
+      visible = visible && o.visible;
+      if (visible && o.isMesh && !o.isSkinnedMesh && o.geometry?.attributes?.position && [].concat(o.material).some((m) => m?.userData?.usee)) pieces.push(o);
+      for (const c of o.children) parcours(c, visible);
+    };
+    parcours(machine, true);
+    const versMachine = (o, n, M) => (o.isInstancedMesh ? (o.getMatrixAt(n, M), M.premultiply(o.matrixWorld).premultiply(salInv)) : M.multiplyMatrices(salInv, o.matrixWorld));
+    for (const o of pieces) { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); for (let n = 0; n < (o.isInstancedMesh ? o.count : 1); n++) bb.union(b.copy(g.boundingBox).applyMatrix4(versMachine(o, n, m4))); }
+    if (!bb.isEmpty()) {
+      bb.expandByScalar(0.15);
+      const S = salete = new Salete({ boite: [bb.min.x, Math.max(bb.min.y, -0.3), bb.min.z, bb.max.x, bb.max.y, bb.max.z], pas: 0.05 });
+      for (const o of pieces) {
+        const g = o.geometry, P = g.attributes.position, W = new Float32Array(P.count * 3);
+        for (let n = 0; n < (o.isInstancedMesh ? o.count : 1); n++) {
+          versMachine(o, n, m4);
+          for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m4); W[i * 3] = v.x; W[i * 3 + 1] = v.y; W[i * 3 + 2] = v.z; }
+          S.occupe(W, g.index ? g.index.array : null); salInfos.maillages++;
+        }
+      }
+      const t3 = salTex = new THREE.Data3DTexture(S.d, S.nx, S.ny, S.nz);
+      t3.format = THREE.RGBAFormat; t3.type = THREE.UnsignedByteType; t3.minFilter = t3.magFilter = THREE.LinearFilter; t3.unpackAlignment = 1; t3.needsUpdate = true;
+      SU.uSalete.value = t3; SU.uSalMin.value.set(S.x0, S.y0, S.z0); SU.uSalInv.value.set(1 / (S.nx * S.pas), 1 / (S.ny * S.pas), 1 / (S.nz * S.pas));
+      SU.uSalJet.value.set(0, -99, 0, 0);
+      // tous les matériaux usés lisent le volume (hors de la boîte : jamais lavé, sec)
+      scene.traverse((o) => { for (const m of [].concat(o.material || [])) if (m?.userData?.usee && !(m.defines && 'USURE_SALETE' in m.defines)) { m.defines = { ...m.defines, USURE_SALETE: '' }; m.needsUpdate = true; } });
+      salInfos.cases = S.occupees; salInfos.taille = [S.nx, S.ny, S.nz]; salInfos.ms = Math.round(performance.now() - t1);
+    }
+  }
+  // monde → repère de la machine : le volume de saleté suit la foreuse quand elle se déplace
+  const majRepereSalete = () => { if (salete) { salInv.copy(machine.matrixWorld).invert(); SU.uSalMonde.value.copy(salInv); } };
+  // les cases modifiées partent seules à la carte graphique (une boîte du volume, pas toute la texture)
+  function envoieSalete() {
+    const B = salete?.sale; if (!B) return false;
+    salCopieB.min.set(B[0], B[1], B[2]); salCopieB.max.set(B[3] + 1, B[4] + 1, B[5] + 1); salCopieP.set(B[0], B[1], B[2]);
+    renderer.copyTextureToTexture3D(salTex, salTex, salCopieB, salCopieP);
+    salete.sale = null;
+    return true;
+  }
+  // collet du trou T dans le repère de la machine
+  const colletMachine = (T, o) => o.set(T.x, T.sol ?? hSol(T.x, T.z), T.z).applyMatrix4(salInv);
+  /**
+   * Ce que le forage a réservé pour la foreuse (salPool) colle autour du collet ; ce qui n'y tient pas retombe au
+   * collet avec la couronne. hum > 0 : les cuttings sortent mouillés (injection d'eau).
+   */
+  function colleSurMachine(T, hum) {
+    if (!salete || !(salMetres > 0)) return;
+    const c = colletMachine(T, _s);
+    SU.uSalTrou.value.set(c.x, c.y + 0.05, c.z, 1);
+    salPool -= salete.depose(c.x, c.z, c.y, salMetres, Math.max(0, salPool), hum > 0);
+    salMetres = 0;
+    if (salPool > 1e-12) { if (!sim.ajouteCuttings(T.x, T.z, salPool, rayonTaillant + JEU_COLLET, R_COURONNE, IRREG, hum)) attente += salPool; salPool = 0; }
+    apport = true; sale = true;
+  }
+  // L'eau s'égoutte de la foreuse : là où le jet vient de laver, des gouttes se détachent du dessous des pièces et
+  // tombent, nombreuses pendant le jet, puis de plus en plus rares pendant quelques secondes. Points gardés dans le
+  // repère de la machine. L'eau elle-même est déjà au sol : les gouttes ne font que la montrer.
+  const egouts = []; let egT = -9;
+  function egoutte(dt, C) {
+    const T = 4.5;
+    if (C?.actif && C.objet && C.portee && temps - egT > 0.2) {
+      egT = temps;
+      const q = _s.set(C.x, C.y, C.z).applyMatrix4(salInv), pts = salete.egouts(q.x, q.y, q.z, 6);
+      for (let i = 0; i < pts.length; i += 4) {
+        let libre = null;
+        for (const e of egouts) if (Math.abs(e.x - pts[i]) < 0.06 && Math.abs(e.z - pts[i + 2]) < 0.06 && Math.abs(e.y - pts[i + 1]) < 0.06) { libre = e; break; }
+        if (!libre) { if (egouts.length < 28) egouts.push(libre = {}); else { libre = egouts[0]; for (const e of egouts) if (e.t < libre.t) libre = e; } libre.x = pts[i]; libre.y = pts[i + 1]; libre.z = pts[i + 2]; libre.h = pts[i + 3]; libre.acc = jet.rnd(); }
+        libre.t = temps;
+      }
+    }
+    for (let i = egouts.length - 1; i >= 0; i--) {
+      const e = egouts[i], age = temps - e.t; if (age > T) { egouts.splice(i, 1); continue; }
+      // un filet presque continu sous le jet, puis des gouttes de plus en plus espacées
+      const f = 1 - age / T; e.acc += dt * (age < 0.3 ? 9 : 0.4 + 6 * f * f * f);
+      while (e.acc >= 1) { e.acc -= 1; _s.set(e.x + (jet.rnd() - 0.5) * 0.02, e.y, e.z + (jet.rnd() - 0.5) * 0.02).applyMatrix4(machine.matrixWorld); jet.goutte(_s.x, _s.y, _s.z, e.h); }
+    }
+    return egouts.length > 0;
+  }
+
   // ------------------------------------------------------------------ état
   let etat = 'range';       // 'range' (boyau lové) | 'tenu' (pistolet en main) | 'pose' (au sol) | 'retour' (on relove)
   let eau = false, verrou = false, tG = 0, gIgnore = false;
@@ -241,8 +338,11 @@ export async function creerLavage({
    */
   function fore(metres, T, hum) {
     const tout = volumeFore(rayonTaillant, metres); foreV += tout;
+    // une petite part est réservée pour la foreuse (colleSurMachine, une fois par seconde) ; le reste retombe au sol
+    let auSol = tout;
+    if (salete) { const m = tout * PART_MACHINE; salPool += m; salMetres += metres; auSol -= m; }
     // (rien de libre autour du trou, ce qui n'arrive pas en pratique : le volume attend le pas suivant, il n'est pas perdu)
-    attente = deposeForage(sim, T.x, T.z, tout + attente, { rayon: rayonTaillant, dir: Math.atan2(T.z - machine.position.z, T.x - machine.position.x), hum, alea });
+    attente = deposeForage(sim, T.x, T.z, auSol + attente, { rayon: rayonTaillant, dir: Math.atan2(T.z - machine.position.z, T.x - machine.position.x), hum, alea });
     // le gravier soufflé s'entasse au pied des obstacles : talus refait autour du trou de temps en temps
     if (++nFore % 10 === 0) sim._eboule({ i0: Math.max(1, sim.i(T.x - 2.2)), j0: 1, i1: Math.min(nx - 2, sim.i(T.x + 2.2)), j1: nz - 2 }, 1, false);
     apport = true; sale = true;
@@ -267,8 +367,10 @@ export async function creerLavage({
     if (!trou) return;
     // son bourrelet de déblais (train.js le remontre chaque fois qu'il grossit) laisse aussi la place à la couche simulée
     if (trou.tas?.visible) { trou.tas.visible = false; rendu?.demander(); }
-    const metres = fondPrec - trou.fond; fondPrec = trou.fond;
-    if (metres > 1e-7) fore(Math.min(metres, 0.5), trou, eauForage() ? 0.85 : 0);
+    const metres = fondPrec - trou.fond, enCours = metres > 1e-7; fondPrec = trou.fond;
+    if (enCours) fore(Math.min(metres, 0.5), trou, eauForage() ? 0.85 : 0);
+    // ce qui colle sur la foreuse : une fois par seconde, et à l'arrêt du forage
+    if (salMetres > 0 && (!enCours || ++salN % 60 === 0)) colleSurMachine(trou, eauForage() ? 0.85 : 0);
   }
 
   /** Départ d'un scénario : zone remise à nu, boyau lové ; un trou déjà commencé a les cuttings de sa dernière tige. */
@@ -276,10 +378,12 @@ export async function creerLavage({
     gachette(false); verrou = false;
     etat = 'range'; boyau.range(); pistoletAuBout(); boyau.tube();
     sim.vide(); attente = 0; foreV = 0; departV = 0; nFore = 0; litres = 0; alea = tirage(); humide = false;
+    // la foreuse retrouve son fond de saleté, sèche, sans cuttings frais (ceux de la dernière tige viennent plus bas)
+    if (salete) { salete.raz(); salPool = salMetres = salRince = 0; salN = 0; salT = 0; saleteDepart = salete.volume().total; SU.uSalJet.value.w = 0; egouts.length = 0; }
     acc = accB = accR = 0; calme = 0; dernierOK = null; ouvert = false; jet.raz(); couche.jet(0, 0, 0);
     marquerTout();
     trou = null; suisTrou(); sig = signature();
-    machine.updateWorldMatrix(true, false); raccord.matrix.copy(machine.matrixWorld); raccord.matrixWorldNeedsUpdate = true;
+    machine.updateWorldMatrix(true, false); raccord.matrix.copy(machine.matrixWorld); raccord.matrixWorldNeedsUpdate = true; majRepereSalete();
     lisZone(); perimeBoyau = true;
     if (U.uDeblaisActif) U.uDeblaisActif.value = 0;
     if (trou?.tas) trou.tas.visible = false;
@@ -287,10 +391,12 @@ export async function creerLavage({
       // (par pas de 2 mm, comme le forage lui-même : le gravier soufflé au loin fait un semis, pas des galettes)
       const prof = Math.min(Math.max(0, trou.sol - trou.fond), TIGE.L), n = Math.ceil(prof / 0.002);
       for (let k = 0; k < n; k++) fore(prof / n, trou, 0.6);
+      colleSurMachine(trou, 0);   // la foreuse porte les éclaboussures (sèches) de la dernière tige
       sim._eboule({ i0: Math.max(1, sim.i(trou.x - 2.2)), j0: 1, i1: Math.min(nx - 2, sim.i(trou.x + 2.2)), j1: nz - 2 }, 12, false);
       departV = foreV; foreV = 0; humide = true;
     }
     apport = false; sale = false; majT = temps;
+    envoieSalete();
     couche.maj(temps, true); majVisible(); majInterface();
     rendu?.demander();
   }
@@ -427,7 +533,7 @@ export async function creerLavage({
     // la machine a bougé : le raccord et les spires la suivent, ses emprises sont à relire
     const s = signature();
     if (!(Math.abs(s - sig) < 1e-7)) {
-      sig = s; machine.updateWorldMatrix(true, false); raccord.matrix.copy(machine.matrixWorld); raccord.matrixWorldNeedsUpdate = true;
+      sig = s; machine.updateWorldMatrix(true, false); raccord.matrix.copy(machine.matrixWorld); raccord.matrixWorldNeedsUpdate = true; majRepereSalete();
       perimeZone = perimeBoyau = true;
       if (boyau.suit()) dessine = true;
     }
@@ -504,11 +610,32 @@ export async function creerLavage({
       const C = jet.maj(dt, temps, buse, impact, ouvert, surObjet, aPortee);
       if (C.actif) {
         const dansZone = C.x > ZONE.x0 + pas && C.x < ZONE.x1 - pas && C.z > ZONE.z0 + pas && C.z < ZONE.z1 - pas;
-        if (!C.objet && dansZone && C.portee) { J.actif = true; J.x = C.x; J.z = C.z; J.dx = C.dx; J.dz = C.dz; J.pousse = C.pousse; J.debit = DEBIT; J.rayon = R_JET; }
-        else if (dansZone && sim.ajoute(C.x, C.z, DEBIT * dt, 0, 0.06, 1.2)) apport = true;   // l'eau ruisselle de l'objet jusqu'au sol, au plus près
+        // la foreuse se lave là où le jet frappe (et un peu au ras du sol, par les éclaboussures) : la saleté arrachée
+        // attend dans salRince de tomber au sol avec l'eau
+        if (salete && C.portee) { const q = _s.set(C.x, C.y, C.z).applyMatrix4(salInv); salRince += salete.lave(q.x, q.y, q.z, dt, C.objet ? 1 : 0.6, C.objet); }
+        if (!C.objet && dansZone && C.portee) {
+          J.actif = true; J.x = C.x; J.z = C.z; J.dx = C.dx; J.dz = C.dz; J.pousse = C.pousse; J.debit = DEBIT; J.rayon = R_JET;
+          if (salRince > 0 && sim.ajoute(J.x, J.z, 0, salRince, R_JET, 0.6)) salRince = 0;
+        } else if (dansZone && sim.ajoute(C.x, C.z, DEBIT * dt, salRince, 0.06, 1.2)) { salRince = 0; apport = true; }   // l'eau ruisselle de l'objet jusqu'au sol, au plus près, avec la saleté
       }
       couche.jet(C.x, C.z, J.actif ? 1 : 0);
+      if (salete) {   // point frappé sur la foreuse, pour le shader (eau blanche en étoile, rideau qui tombe)
+        const UJ = SU.uSalJet.value;
+        if (C.actif && C.objet && C.portee) { const q = _s.set(C.x, C.y, C.z).applyMatrix4(salInv); UJ.set(q.x, q.y, q.z, Math.min(1, UJ.w + dt * 8)); }
+        else UJ.w = Math.max(0, UJ.w - dt * 5);
+        egoutte(dt, C);
+      }
       dessine = true;
+    } else if (salete) {
+      SU.uSalJet.value.w = Math.max(0, SU.uSalJet.value.w - dt * 5);
+      if (egouts.length && egoutte(dt, null)) dessine = true;
+    }
+    // saleté de la foreuse : l'eau finit de ruisseler (cinq fois par seconde), puis tout sèche (une fois par seconde) ;
+    // les cases modifiées partent à la carte graphique. Tant que l'eau coule, les filets descendent (image demandée).
+    if (salete) {
+      if ((salT += dt) >= (salete.coulantes ? 0.2 : 1)) { salete.seche(salT); salT = 0; }
+      if (salete.coulantes || SU.uSalJet.value.w > 0) { SU.uSalTemps.value = temps % 3600; dessine = true; }
+      if (envoieSalete()) dessine = true;
     }
 
     // simulation à pas fixe (au plus 3 pas par image). Quand plus rien ne coule, le calcul s'arrête : le sol boit les
@@ -557,8 +684,12 @@ export async function creerLavage({
   /** Inventaire (litres) : ecart et ecartTotal doivent rester nuls (rien n'apparaît, rien ne disparaît). */
   function bilan() {
     const B = sim.bilan(trou ? { collet: (x, z) => Math.hypot(x - trou.x, z - trou.z) < 0.8 } : {});
-    const attendu = (departV + foreV) * 1000;
-    return { ...B, attente: attente * 1000, depart: departV * 1000, fore: foreV * 1000, attendu, ecartTotal: B.total + attente * 1000 - attendu, eauVersee: litres };
+    // saleté de la foreuse : fond (présent au départ) et cuttings frais (pris sur le forage), plus ce qui attend de
+    // coller (salPool) ou de tomber au sol avec l'eau (salRince)
+    const M = salete ? salete.volume() : { fond: 0, frais: 0, total: 0 }, machineL = M.total * 1000, enRoute = (salPool + salRince) * 1000;
+    const attendu = (departV + foreV + saleteDepart) * 1000;
+    return { ...B, attente: attente * 1000, depart: departV * 1000, fore: foreV * 1000, machine: machineL, fondMachine: M.fond * 1000, fraisMachine: M.frais * 1000, enRoute,
+      attendu, ecartTotal: B.total + attente * 1000 + machineL + enRoute - attendu, eauVersee: litres };
   }
 
   /** Essais sans écran : avance le lavage de `secondes`, visée et emprises lues tout de suite. Renvoie le bilan. */
@@ -571,15 +702,15 @@ export async function creerLavage({
 
   depart();
   const prepMs = Math.round(performance.now() - t0);
-  console.info(`Lavage : zone de ${nx} × ${nz} cases de ${pas * 100} cm, ${pleins} maillages pleins, prêt en ${prepMs} ms`);
+  console.info(`Lavage : zone de ${nx} × ${nz} cases de ${pas * 100} cm, ${pleins} maillages pleins, prêt en ${prepMs} ms` + (salete ? ` ; saleté de la foreuse : ${salInfos.taille.join(' × ')} cases, ${salInfos.cases} occupées, ${salInfos.maillages} maillages, ${salInfos.ms} ms` : ''));
   return {
     depart, pas: pasForage, image, essai, bilan, prend, tentePrendre, pose, range, gachette,
-    sim, couche, boyau, pistolet, raccord, jet, gerbe, sonde, empZone, empBoyau, groupe, hauteur, ZONE,
+    sim, couche, boyau, pistolet, raccord, jet, gerbe, sonde, empZone, empBoyau, groupe, hauteur, ZONE, salete,
     etat: () => etat, eau: () => eau, trou: () => trou,
     /** Ligne de la fenêtre d'aide : [titre, texte] dans la langue du simulateur. */
     aide: () => [tx('aide'), tx('aideTexte')],
     get fige() { return fige; }, set fige(v) { fige = !!v; },
     infos: () => ({ etat, eau, verrou, libre: boyau.libre, deroule: boyau.deroule(), tension: boyau.tension(), manque: boyau.manque, lecturesZone: empZone.lectures, lecturesBoyau: empBoyau.lectures, sonde: sonde.distance, prepMs, calme, humide,
-      reliefFin: reliefFin && { taille: reliefFin.taille, ms: reliefFin.ms, cuissons: reliefFin.cuissons } }),
+      reliefFin: reliefFin && { taille: reliefFin.taille, ms: reliefFin.ms, cuissons: reliefFin.cuissons }, salete: salete && { ...salInfos, mouillees: !!salete.mouillees, coulantes: !!salete.coulantes } }),
   };
 }
