@@ -919,8 +919,11 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // fermer les pinces dans le carrousel en rotation ou arrêté entre deux alvéoles : la fourche se refermerait à
     // travers une tige rangée. Les pinces se ferment sur la tige amenée à la position du bras (p. 202, étape 13).
     const pincesCar = ok && cmd.pinces > 0 && !brasDegage() && (!indexe() || carTourne());
+    // bras relâché avant la butée côté axe (quelques millimètres) : la fourche se refermerait à côté de la tige, à vide
+    const pincesAVide = ok && cmd.pinces > 0 && !pincesCar && !E.pince && !brasAxe() && presAxe() && E.axe.some(dansZoneBras);
+    if (pincesAVide) refuser('bras-butee', 'Bras pas tout à fait sur l’axe : le rentrer jusqu’à la butée (Arm In maintenu) avant de fermer les pinces sur la tige (p. 206, étape 10).', 'Arm not fully on the axis: bring it in to the stop (hold Arm In) before closing the clamp on the rod (p. 206, step 10).');
     if (pincesCar) refuser('car-index-pinces', 'Carrousel en rotation ou arrêté entre deux alvéoles : attendre la fin de l’indexage, ou l’amener sur une alvéole (Rotate In ou Rotate Out), avant de fermer les pinces (p. 202, étape 13).', 'Carousel turning or stopped between two slots: wait for indexing to finish, or bring it onto a slot (Rotate In or Rotate Out), before closing the clamp (p. 202, step 13).');
-    if (ok && cmd.pinces && !pincesCar) {
+    if (ok && cmd.pinces && !pincesCar && !pincesAVide) {
       let o1 = Math.min(1, Math.max(0, E.o - cmd.pinces * V_POUCE * dt));
       const X = E.pince;
       if (cmd.pinces < 0 && X && o1 >= SERRE) {

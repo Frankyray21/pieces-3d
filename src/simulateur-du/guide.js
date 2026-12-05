@@ -31,7 +31,7 @@ const SEUIL = 0.35;
 const R_POINT = 9;
 const MARGE_PX = 3;
 // Ce que la bulle évite de couvrir (poids par pixel couvert), en plus des commandes cerclées qu'elle ne couvre jamais.
-const GENE = [['#console .ce-b', 1], ['#console .ce-pad', 1], ['#ce-estop', 1], ['#ce-power', 1], ['#btn-console', 1],
+const GENE = [['#console .ce-b', 1], ['#console .ce-ax', 6], ['#console .ce-pad', 1], ['#ce-estop', 1], ['#ce-power', 1], ['#btn-console', 1],
   ['#marche', 1], ['#ce-ecran-boite', 0.6], ['#ce-msg', 0.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
 
 // ------------------------------------------------------------------ buts
