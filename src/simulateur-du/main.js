@@ -31,6 +31,7 @@ import { creerConsole } from './console.js';
 import { creerLaser } from './laser.js';
 import { creerGuide } from './guide.js';
 import { creerMarche } from './marche.js';
+import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
@@ -435,6 +436,7 @@ async function demarrer() {
     // eau et déblais du trou en cours : repartent de zéro avec un nouveau trou
     decor.uniforms.uEauActif.value = 0; decor.uniforms.uDeblaisActif.value = 0;
     majSolActif();
+    lavage?.depart();
     partie = def ? creerPartie(def, ctx) : null;
     majMission(true);
     vue(def?.inspection ? 'ensemble' : 'operateur', true);
@@ -710,6 +712,13 @@ async function demarrer() {
     fenetreOuverte: () => !!document.querySelector('.fenetre:not([hidden])'),
     surBasculer: () => basculerMarche(),
   });
+  // lavage au pistolet (lavage/index.js) : le forage sort ses cuttings au collet du trou en cours, le foreur prend le
+  // pistolet de lavage au bout de son boyau (arrière droit de la foreuse) et les chasse au jet ; sans lui, le simulateur
+  // marche comme avant
+  const lavage = await creerLavage({
+    scene, camera, renderer, hote: $('#vue'), machine: model.root, rig, train, eris, decor, hSol, cible: CIBLE, collets: COLLETS, galerie: GALERIE,
+    solides: () => [...accessoires, ...rechange], marcheur, rendu, toast: (x) => toast(x, 'info'), niveau: QUALITE.niveau, urlModeles: 'modeles/',
+  }).catch((e) => { console.warn('lavage', e); return null; });
   function majBoutonMarche() {
     const b = $('#btn-marche');
     b.setAttribute('aria-pressed', String(marcheur.actif()));
@@ -995,6 +1004,7 @@ async function demarrer() {
     // gestes des travailleurs (marche, postures)
     if (gT1.pas(dt) | gT2.pas(dt)) { sc.ombres.demander(); rendu.demander(); }
     majSolActif();
+    lavage?.pas(dt);
     return bouge;
   }
   /** Eau et déblais autour du trou en cours : s'étendent avec la profondeur forée, jamais en arrière. */
@@ -1043,6 +1053,7 @@ async function demarrer() {
     // en marche, la caméra est aux yeux de l'opérateur qui se déplace (marche.js) ; sinon, vue orbitale
     if (marcheur.actif()) { marcheur.avancer(dt, now); suivreMarcheur(); surveillerMarche(); }
     else { controls.update(); sc.garder(); }
+    lavage?.image(dt, now);
     if (t1SuitCamera) retourT1(dt);
     // vue de l'opérateur : la caméra est aux yeux de T1, qui n'est alors pas dessiné
     if (T1) {
@@ -1165,7 +1176,7 @@ async function demarrer() {
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,
     THREE, sc, decor, T1, T2, gT1, gT2, collets: COLLETS, fusion: fus, laser,
-    qualite, rendu, feux,
+    qualite, rendu, feux, lavage,
   };
 
   // usage hors ligne : le service worker est enregistré une fois la page chargée (rien n'est téléchargé deux fois)

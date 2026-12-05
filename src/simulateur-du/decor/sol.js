@@ -90,6 +90,8 @@ uniform float uEauActif, uDeblaisActif;
 uniform vec2 uBottes1, uBottes2;
 uniform sampler2D uCuttings;
 uniform float uCutAmt;
+uniform sampler2D uLavEtat;
+uniform vec4 uLavZone;
 float solH = 0.0;
 ${BRUIT}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -107,6 +109,8 @@ ${BRUIT}`)
   #define ARETE(w, f) max(w, 3.0*px*(f))
   vec4 carte = texture2D(uEau, clamp((p - uZone.xy) / (uZone.zw - uZone.xy), 0.0, 1.0));
   float wet = clamp(vDonnees.x,0.0,1.0), cut = clamp(max(vDonnees.y, carte.b*uDeblaisActif),0.0,1.0), sl = clamp(max(vDonnees.z, carte.b*uDeblaisActif*0.6),0.0,1.0);
+  // sol arrosé au pistolet de lavage (lavage/index.js) : mouillé là où l'eau est passée, il sèche lentement
+  { vec2 ul = (p - uLavZone.xy) * uLavZone.zw; if (uLavZone.z > 0.0 && ul.x > 0.0 && ul.y > 0.0 && ul.x < 1.0 && ul.y < 1.0) wet = max(wet, texture2D(uLavEtat, ul).b * 0.85); }
   vec3 col; float rug;
   // part des cuttings texturés (plus bas) : les éclats polygonaux générés s'y effacent (relief et couleur)
   float wc = uCutAmt * clamp(0.45 + cut*0.6 - sl*0.5 - wet*0.25, 0.0, 1.0);
@@ -572,6 +576,8 @@ export function construitSol({ x0, x1, W = 2.8, collets = [], actif, bottes = [[
     uBottes1: { value: new THREE.Vector2(...bottes[0]) }, uBottes2: { value: new THREE.Vector2(...bottes[1]) },
     // texture des cuttings, posée par decor/cuttings.js une fois chargée (uCutAmt de 0 à 1)
     uCuttings: { value: TEX_NEUTRE }, uCutAmt: { value: 0 },
+    // état de la zone arrosée (texture de lavage/rendu.js : bleu = mouillé) ; zone à zéro tant que le lavage n'est pas prêt
+    uLavEtat: { value: TEX_NEUTRE }, uLavZone: { value: new THREE.Vector4(0, 0, 0, 0) },
   };
   const sol = new THREE.Mesh(g, materiauSol(uniforms, k));
   sol.name = 'Sol_Chantier'; sol.receiveShadow = true;
