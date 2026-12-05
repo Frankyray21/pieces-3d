@@ -54,7 +54,8 @@ const UI = (sel, texte, o = {}) => ({ k: 'ui', sel, texte, ...o });
 const KLAXON_REPRISE = B('horn', undefined, {
   garde: true,
   note: e('Arrêt de plus de 3 s : klaxonner de nouveau avant de repartir (p. 161, étape 7), puis revenir en mode TRAM.', 'Stopped for more than 3 s: sound the horn again before moving off (p. 161, step 7), then go back to TRAM mode.'),
-  fait: (c) => c.klaxonDepuisArret || !(c.etat.arretTram >= (c.pilote?.ARRET_DEPART ?? 3)) || c.surCible(0.3),
+  // pompe hydraulique arrêtée (après un arrêt d'urgence) : la redémarrer d'abord, l'avertissement vient juste avant de repartir
+  fait: (c) => c.klaxonDepuisArret || !(c.etat.arretTram >= (c.pilote?.ARRET_DEPART ?? 3)) || c.surCible(0.3) || !c.s.pompe,
 });
 
 // Où se trouve chaque fonction : mode et couche de la manette gauche (eris.js, fonctions() et axes()).
@@ -134,7 +135,8 @@ function cycle(h, b) {
       A('slip-in', { fait: (c) => c.e.plaqueSur === b })],
     [A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
       A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => !c.e.alveolePleine })],
-    [A('arm-in', { fait: (c) => c.e.bras < 0.01 }),
+    // bras sur l'axe de forage, à 2 mrad près comme le train (train.js, brasAxe) : arrêté plus tôt, la fourche se fermerait à vide
+    [A('arm-in', { fait: (c) => Math.abs(c.v('clamp')) < 2e-3 }),
       A('clamp-close', { fait: (c) => (c.e.pinceSur === h && c.e.pince === 'serree') || c.e.pince === 'guide' }),
       A('clamp-open', { bref: true, fait: (c) => c.e.pinceSur === h && c.e.pince === 'guide' })],
     [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
@@ -272,6 +274,8 @@ export const BUTS = { B, A, TP, M, C, R, P, ES, UI, J };
 const idsDe = (G, c) => [].concat(typeof G.ids === 'function' ? G.ids(c) : G.ids);
 const coucheDe = (ou, eris) => (Array.isArray(ou.c) ? (ou.c.find((x) => eris.couches().includes(x)) || ou.c[0]) : ou.c);
 const R_AVANT = new Set(['feed-forward', 'feed-reverse', 'rotation-forward', 'rotation-reverse']);
+// Fonctions de manette qui règlent une valeur de l'écran Hole Configuration : elles répondent pompe hydraulique arrêtée.
+const SANS_POMPE = new Set(['increase', 'decrease', 'scroll-left', 'scroll-right']);
 
 /** But atteint ? (état de la console ou prédicat du but) */
 function fait(G, c) {
@@ -300,6 +304,12 @@ function resoudre(G, c, prof = 0) {
   if (s.estop) return { k: 'estop', on: false };
   if (G.k === 'relacher') return fait(G, c) ? null : { k: 'relacher', side: G.side };
   const ids = G.k === 'axe' || G.k === 'tp' ? idsDe(G, c) : [];
+  // Fonction hydraulique (manette, Tram Enable) : rien ne répond pompe hydraulique arrêtée, comme après un arrêt
+  // d'urgence ou une alarme (p. 45, 125). L'alarme de l'arrêt d'urgence se réinitialise d'abord (couche Error, Reset),
+  // puis la pompe se redémarre (couche Start).
+  if (!s.pompe && (ids.some((i) => !SANS_POMPE.has(i)) || (G.k === 'btn' && G.id === 'tram-enable' && G.on !== false))) {
+    return resoudre(s.alarmes.some((a) => a.n === 10) ? B('reset') : B('hydraulic-pump', true), c, prof + 1);
+  }
   const cle = G.k === 'mode' ? G.m : G.k === 'couche' ? G.c : G.k === 'btn' ? G.id : ids[0];
   const ou = G.k === 'mode' ? { m: G.m } : OU[cle] || {};
   // mode : touche Mode + manette gauche (p. 124) ; hors SYSTEM, il faut avoir pris le contrôle (p. 123)

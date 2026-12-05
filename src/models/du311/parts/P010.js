@@ -1,7 +1,7 @@
 // P010 — Vue générale « GENERAL ARRANGEMENT DU311-TVK 10680 » (page 10) : la
 // machine complète, chaque repère étant son assemblage détaillé.
 // Repère machine (frame.js) : X vers l'avant (côté avance), Y vers le haut,
-// +Z côté enrouleur ; pont du porteur à y = 0.76.
+// +Z côté enrouleur ; pont du porteur à y = 0.69.
 //   1 MCP (P024) : modélisée à plat (Y = normale de la plaque, +Z vers les
 //     oreilles) ; dressée contre la bride de sortie de l'actionneur rotatif de
 //     la glissière (x = 2.577, axe à y = 1.52), normale vers l'avant, tiges des

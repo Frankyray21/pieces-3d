@@ -5,7 +5,7 @@
 // d'eau et de quelques organes de l'avance et de la glissière.
 // Repère : celui de la machine P010 (frame.js, machine.js) — X vers l'avant
 // (côté avance), Y vers le haut, +Z côté enrouleur ; pont du porteur à
-// y = 0.76, mât dressé de x = 2.62 à 3.04 (pied à y = 0.6). P012 insère la
+// y = 0.69, mât dressé de x = 2.62 à 3.04 (pied à y = 0.92). P012 insère la
 // trousse à l'origine, P010 insère P012 à l'origine.
 // Encombrement : de x = −1.97 (banc de translation) à 2.85 (flancs du mât),
 // y = 0.65 à 3.49, z = −0.68 à 0.74 (x mini de la glissière : 1.98).

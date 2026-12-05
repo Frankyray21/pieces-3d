@@ -9,7 +9,7 @@
 // ACCRA.
 // Repère : celui de la machine P010 (frame.js, machine.js) — X vers l'avant
 // (côté avance), Y vers le haut, +Z côté enrouleur ; pont du porteur à
-// y = 0.76, mât dressé de x = 2.62 à 3.04 (pied à y = 0.6), flancs du mât à
+// y = 0.69, mât dressé de x = 2.62 à 3.04 (pied à y = 0.92), flancs du mât à
 // z = ±0.23. P012 insère la trousse à l'origine, P010 insère P012 à l'origine.
 // Encombrement : x −2.01 à 2.78 (glissière : x 1.98–2.15), y 0.58 à 3.28, z −0.70 à 0.70.
 // Faute de dessin, les emplacements sont estimés d'après le danger signalé et
@@ -82,7 +82,7 @@ export default function P020(api) {
     for (const sz of [1, -1]) put('14', iso2(['warn', 'crush'], ['no', 'person']), [x, 0.5, sz * 0.767], [0, 0, sz], 0.2);
   }
 
-  // ---------------------------------------------------------------- réservoir hydraulique (x −2.0…−1.5, y 0.76–1.36, z 0.13–0.63)
+  // ---------------------------------------------------------------- réservoir hydraulique (x −2.0…−1.5, y 0.69–1.29, z 0.13–0.63)
   put('1', isoTxt(['must', 'person'], 0.1, 0.14, 2, 1), [-2.0, DECK + 0.42, 0.54], P.mX, 0.25); // trois points d'appui
   put('2', iso1(['info', 'drop']), [-2.0, DECK + 0.42, 0.38], P.mX, 0.25);
   put('21', isoTxt(['estop', null], 0.08, 0.12, 1, 21), [-2.0, DECK + 0.42, 0.22], P.mX, 0.25);

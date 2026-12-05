@@ -30,6 +30,7 @@ import { creerTrain, EAU_LPM_MIN } from './train.js';
 import { creerConsole } from './console.js';
 import { creerLaser } from './laser.js';
 import { creerGuide } from './guide.js';
+import { creerDemonstration } from './demonstration.js';
 import { creerMarche } from './marche.js';
 import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
@@ -436,6 +437,7 @@ async function demarrer() {
   function lancer(id, { panne = null } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     sortirMarche(vueCourante, true);
+    demo.oublier();
     def = SCENARIOS.find((x) => x.id === id) || null;
     fermerFenetres();
     // état de départ de la console
@@ -820,7 +822,8 @@ async function demarrer() {
   }
 
   // Bulle d'aide de l'étape en cours (guide.js) : commande en surbrillance et schéma du geste
-  const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def, toast: (x) => toast(x, 'info') });
+  // « Montre-moi » : le simulateur prend les commandes à partir du geste affiché (demonstration.js).
+  const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def, toast: (x) => toast(x, 'info'), surMontrer: () => demo.demarrer() });
 
   // ---------------------------------------------------------------- se déplacer (marche.js)
   // L'apprenant est le foreur (T1) : il quitte la télécommande et marche dans la galerie, la caméra à ses yeux (il
@@ -887,6 +890,59 @@ async function demarrer() {
       t1Rentre = true;
     }
   }
+  // Démonstration (formation) : le simulateur prend les commandes et joue le scénario, geste par geste
+  // (demonstration.js). L'opérateur qui marchait revient d'abord à la télécommande, et la démonstration attend chaque
+  // fois que l'apprenant repart marcher ; en pause, la simulation est figée et la vue reste libre. Les gestes hors
+  // console se font par les commandes mêmes de la page (repère ou ligne de la liste, bouton de la fiche, bouton du
+  // panneau de la mission), le temps de lire la fiche avant d'y répondre.
+  const LIRE_FICHE = 3.4;   // s : observation d'un point d'inspection, fiche de la vanne, liste des causes
+  const demo = creerDemonstration({
+    eris, guide, partie: () => partie, def: () => def,
+    scenarios: () => SCENARIOS,
+    // scénario des alarmes : l'alarme choisie par le formateur dans le menu, comme pour le scénario joué
+    lancer: (id) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null }),
+    figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
+    // (t1Rentre n'est remis à faux que par vue() ou retourT1() : sans cela, tout geste ultérieur du foreur, comme son
+    // signe à l'intrus, passerait pour un retour à pied)
+    pret: () => { if (t1Rentre && !gT1.occupe()) t1Rentre = false; return marcheur.actif() ? 'marche' : t1Rentre ? 'retour' : true; },
+    preparer: () => { if (marcheur.actif()) sortirMarche('operateur'); },
+    menu: () => { remplirMenu(); ouvrirFenetre('menu'); },
+    son: (n) => sons.evt(n),
+    toast,
+    apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
+    bouge: () => bougeDernier,
+    // arrêt d'urgence du scénario « urgence » : c'est la réaction qui est montrée, pas un arrêt donné d'avance (faute
+    // « estop ») ; le doigt attend au bouton que la personne entre dans la zone de danger
+    attendre: (g) => g.k === 'estop' && g.on && !!def?.intrusion && !ctx.intrusion.presente && !ctx.intrusion.arret,
+    actions: {
+      // un point d'inspection : son repère sur la machine (ou sa ligne dans la liste), puis la réponse que demande
+      // l'observation lue sur la fiche
+      insp: () => {
+        const pt = POINTS_INSPECTION.find((x) => !ctx.insp.decisions[x.id]);
+        if (!pt) return null;
+        if ($('#mission').classList.contains('plie')) $('#m-plier').click();
+        const rep = marques.find((m) => m.p === pt)?.b;
+        const premier = !ctx.insp.faits;
+        return { id: pt.id, fenetre: 'point', etapes: [
+          { el: () => (rep && !rep.hidden && rep.style.display !== 'none' ? rep : $(`#m-extra [data-pt="${pt.id}"]`)), lire: premier ? undefined : 1.3 },
+          { el: () => $(`#point [data-dec="${ctx.insp.defauts.has(pt.id) ? 'ko' : 'ok'}"]`), lire: LIRE_FICHE },
+        ] };
+      },
+      // bouton du panneau de la mission : vanne d'eau (puis « Ouvrir la vanne » sur sa fiche), cause de l'alarme
+      // (la bonne, lue à l'écran Error), zone vérifiée, liste rendue, quasi-accident signalé
+      ui: (g) => {
+        if ($('#mission').classList.contains('plie')) $('#m-plier').click();
+        const clic = (sel, lire) => ({ el: () => $(sel), lire });
+        if (g.sel === '#m-vanne') {
+          return ctx.eauMine ? null : { id: 'vanne', fenetre: 'point', etapes: [clic('#m-vanne'), clic('#point [data-vanne]', LIRE_FICHE)], fin: () => vue('operateur') };
+        }
+        if (g.sel === '#m-extra .diag') return { id: 'cause', etapes: [clic('#m-extra [data-cause="0"]', LIRE_FICHE)] };
+        return { id: g.sel, etapes: [clic(g.sel)] };
+      },
+    },
+    surEtat: () => { majMission(true); rendu.demander(); },
+  });
+
   /** Le corps du foreur suit la marche, sous la caméra (caché : la caméra est à ses yeux, y compris pendant le
    *  glissement d'entrée en marche). */
   function suivreMarcheur() {
@@ -916,7 +972,8 @@ async function demarrer() {
     const dans = marcheur.distanceMachine(q.x, q.z) < 1.5
       || (Math.abs(rig.get('tilt')) < 20 * DEG && Math.hypot(q.x - a.x, q.z - a.z) < 2.6);
     const manettes = !!(s.L.x || s.L.y || s.R.x || s.R.y);
-    const enMarche = s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
+    // simulation figée (pause de la démonstration) : rien ne fonctionne
+    const enMarche = !pauses.size && s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || Math.abs(TE.rpm) > 0.5 || !!TE.percussion || (bougeDernier && manettes));
     const danger = dans && enMarche;
     marcheur.majZone(danger ? 'danger' : dans ? 'zone' : 'sure');
     if (danger && !dangerPrec) {
@@ -1031,6 +1088,7 @@ async function demarrer() {
     document.querySelectorAll('[data-t-title]').forEach((n) => { n.title = t(n.dataset.tTitle); });
     miseEnPage.majTextes();
     consoleUI.majTemoin();
+    demo.majTextes();
     // libellé du bouton de vue seulement : la caméra reste où l'opérateur l'a mise (lancer() place la vue au départ)
     texteVue();
     majBoutonMarche();
@@ -1042,12 +1100,20 @@ async function demarrer() {
     const b = progres.bilan(m, IDS);
     menuModeles($('#menu-modeles'), t, esc);
     const histo = progres.historique(IDS).slice(0, 10);   // dix derniers essais, le plus récent en tête
-    $('#menu-liste').innerHTML = `<p class="bilan">${esc(t('progression', b.reussis, b.total))}</p><ol class="scen">${SCENARIOS.map((x, i) => {
+    // démonstration (demonstration.js) : tous les scénarios à la suite, ou un seul (bouton à droite de chacun)
+    const L = (fr, an) => (en() ? an : fr);
+    const demoTitre = L('Démonstration : le simulateur prend les commandes et montre ce scénario', 'Demonstration: the simulator takes the controls and shows this scenario');
+    $('#menu-liste').innerHTML = `<p class="bilan">${esc(t('progression', b.reussis, b.total))}</p>
+      <button type="button" class="demo-tout" id="menu-demo"><span class="ic" aria-hidden="true">🎓</span><span class="tx"><b>▶ ${esc(L('Démonstration complète', 'Full demonstration'))}</b>
+        <small>${esc(L(`Le simulateur prend les commandes et joue les ${SCENARIOS.length} scénarios à la suite : chaque geste est montré sur les manettes et expliqué. Pause et reprise des commandes à tout moment.`,
+    `The simulator takes the controls and plays the ${SCENARIOS.length} scenarios in a row: each action is shown on the joysticks and explained. Pause or take the controls at any time.`))}</small></span></button>
+      <ol class="scen">${SCENARIOS.map((x, i) => {
       const r = m[x.id];
       const suivant = b.suivant === x.id;
-      return `<li class="${r?.reussi ? 'reussi' : ''}${suivant ? ' suivant' : ''}"><button data-lancer="${x.id}">
+      return `<li class="avec-demo${r?.reussi ? ' reussi' : ''}${suivant ? ' suivant' : ''}"><button data-lancer="${x.id}">
         <span class="ic" aria-hidden="true">${x.icone}</span><span class="tx"><b>${i + 1}. ${esc(t(x.titre))}</b><small>${esc(t(x.desc))}</small></span>
-        <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${esc(t('essais', r.essais))}` : suivant ? esc(t('a_faire')) : ''}</span></button>${x.panne ? choixAlarme() : ''}</li>`;
+        <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${esc(t('essais', r.essais))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
+        <button type="button" class="scen-demo" data-demo="${x.id}" title="${esc(demoTitre)}" aria-label="${esc(`${L('Démonstration', 'Demonstration')} : ${t(x.titre)}`)}">▶ <span class="dl">${esc(L('Démonstration', 'Demonstration'))}</span><span class="dc">${esc(L('Démo', 'Demo'))}</span></button>${x.panne ? choixAlarme() : ''}</li>`;
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
       ${histo.length ? `<h3>${esc(t('historique'))}</h3><ol class="histo">${histo.map((x) => {
         const sc = SCENARIOS.find((y) => y.id === x.id), d = new Date(x.date);
@@ -1059,6 +1125,8 @@ async function demarrer() {
       const n = b.dataset.lancer === 'alarme' ? Number($('#menu-alarme')?.value) || null : null;
       lancer(b.dataset.lancer || null, { panne: n });
     }));
+    $('#menu-liste').querySelectorAll('[data-demo]').forEach((b) => b.addEventListener('click', () => demo.demontrer(b.dataset.demo)));
+    $('#menu-demo').addEventListener('click', () => demo.toutDemontrer());
     // deux touchers : un seul toucher ne peut pas effacer la progression d'un opérateur
     deuxTouchers($('#menu-effacer'), 'effacer', () => { effacerProgression(); toast(t('effacer_ok'), 'ok'); remplirMenu(); });
     remplirQualite();
@@ -1102,6 +1170,7 @@ async function demarrer() {
       ['Emergency stop', 'Red button or space bar: pressed at once. To release it, hold the button or the space bar 1 s (on the rig it is turned or pulled, p. 46). Then reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
       ['Walk', '“🚶 Walk” (or M) takes you away from the remote: you walk around the drift at eye level, as the driller. Drag to look around; move with the on-screen arrows, the mouse wheel or the keys I (forward), K (back), J and L (side steps), U and O (turn). Walls and the rig stop you. The ERIS remote stays on its tripod, outside the danger zone, and the on-screen console still works. Nobody may stand in the danger zone of the rig while it is running (p. 39); the manual gives no distance, the simulator limit is 1.5 m from the rig (2.6 m from the drill axis): it is a critical fault in the scenarios. M, Esc or “Back to remote” to go back.'],
+      ['Demonstration', '“▶ Demonstration” (scenario menu, mission panel, or “Show me” in the help bubble): the simulator takes the controls and plays the scenario one action at a time; a finger shows the control used, the joystick moves, and the bubble explains the action. “Full demonstration” plays every scenario in a row. Pause freezes the rig (the view stays free); touching any console control gives you the controls back. A demonstrated scenario does not count in your progress.'],
       ['Penetration', 'Rock penetration can run faster (×1 to ×20, ×10 by default): a rod drilled at ×1 takes about three minutes. Every handling motion (feed, rotation, slip plate, arm, carousel) stays in real time.'],
       ['Sources', 'Sandvik DU311 operator’s manual (Tier3, fr-FR 7, 2026-08-04) and parts manual (s/n 10703). Speeds and pressures come from the hydraulic circuit of the parts manual; some values are estimated.'],
     ] : [
@@ -1112,6 +1181,7 @@ async function demarrer() {
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace : enfoncé aussitôt. Pour le relâcher, tenir le bouton ou la barre d’espace 1 s (sur la machine, on le tourne ou on le tire, p. 46). Le réinitialiser ensuite en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
       ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec les flèches à l’écran, la molette ou les touches I (avancer), K (reculer), J et L (pas de côté), U et O (tourner). Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne (p. 39) ; le manuel ne donne pas de distance, la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
+      ['Démonstration', '« ▶ Démonstration » (menu des scénarios, panneau de la mission ou « Montre-moi » de la bulle d’aide) : le simulateur prend les commandes et joue le scénario geste par geste ; un doigt montre la commande utilisée, la manette bouge et la bulle explique le geste. « Démonstration complète » joue tous les scénarios à la suite. Pause fige la machine (la vue reste libre) ; toucher une commande de la console vous rend les commandes. Un scénario montré ne compte pas dans votre progression.'],
       ['Pénétration', 'La pénétration dans le roc peut aller plus vite (×1 à ×20, ×10 par défaut) : une tige forée à ×1 prend environ trois minutes. Chaque manœuvre (avance, rotation, plaque, bras, carrousel) reste en temps réel.'],
       ['Sources', 'Manuel de l’utilisateur Sandvik DU311 (Tier3, fr-FR 7, 2026-08-04) et manuel de pièces (s/n 10703). Vitesses et pressions tirées du circuit hydraulique du manuel de pièces ; certaines valeurs sont estimées.'],
     ];
@@ -1181,16 +1251,20 @@ async function demarrer() {
   $('#m-plier').addEventListener('click', () => { const on = $('#mission').classList.toggle('plie'); $('#m-plier').setAttribute('aria-expanded', String(!on)); });
   deuxTouchers($('#m-stop'), 'abandonner', () => { if (partie && !partie.fini) partie.abandonner(); });
 
-  let dernierePartie = null;
+  let dernierePartie = null, derniereDemo = null;
   function finPartie(p) {
-    // un scénario arrêté par l'apprenant n'est pas enregistré dans sa progression ; l'historique s'écrit après
-    // la meilleure note (progres.garder), dans cet ordre
-    if (def && !p.abandon) {
+    // la démonstration a-t-elle joué dans cette partie ? (demonstration.js)
+    const D = demo.finPartie(p);
+    // un scénario arrêté par l'apprenant, ou joué par la démonstration, n'est pas enregistré dans sa progression ;
+    // l'historique s'écrit après la meilleure note (progres.garder), dans cet ordre
+    if (def && !p.abandon && !D.joue) {
       progres.garder(def.id, p.note, p.reussi, IDS);
       progres.ajouterHistorique(def.id, p.note, p.reussi, p.temps);
     }
     sons.evt(p.reussi ? 'reussi' : 'faute');
-    dernierePartie = p;
+    // démonstration complète : le scénario suivant se lance de lui-même (annoncé dans le bandeau), sans fenêtre
+    if (D.suite) { majMission(true); return; }
+    dernierePartie = p; derniereDemo = D;
     afficherResultat(p);
     ouvrirFenetre('resultat');
     majMission(true);
@@ -1202,6 +1276,9 @@ async function demarrer() {
   function afficherResultat(p) {
     const i = IDS.indexOf(def.id);
     const suivant = IDS[i + 1];
+    const D = derniereDemo || {};
+    // scénario montré jusqu'au bout par la démonstration : à l'apprenant de le faire
+    if (D.demo && p.reussi) { afficherFinDemo(p, D, suivant); return; }
     const crit = p.fautes.find((f) => f.id === p.arretCritique) || p.fautes.find((f) => f.critique);
     const raisons = [];
     if (!p.reussi && !p.abandon) {
@@ -1218,6 +1295,7 @@ async function demarrer() {
     $('#resultat').innerHTML = `<div class="f-tete"><b id="resultat-t">${esc(t(def.titre))}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>
       <div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mmss(p.temps)} · ${esc(t('etapes'))} ${p.etape}/${def.etapes.length}</small></span></div>
       ${p.abandon ? `<p class="note">${esc(t('abandon'))}</p>` : ''}
+      ${D.joue && !p.abandon ? `<p class="demo-note">${esc(en() ? 'The demonstration played part of this scenario: this result is not saved in your progress.' : 'La démonstration a joué une partie de ce scénario : ce résultat n’est pas enregistré dans votre progression.')}</p>` : ''}
       ${arret}${raisons.length ? `<ul class="res-raisons">${raisons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
       ${reste.length ? `<h4>${esc(t('a_refaire'))}</h4><ol class="res-reste" start="${p.etape + 1}">${reste.map((x) => `<li>${esc(t(x.t))} <small>${esc(t('page'))}\u00a0${x.page}</small></li>`).join('')}</ol>` : ''}
       <h4>${esc(t('fautes'))}</h4>${p.fautes.length ? `<ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''} <small>${f.page ? `${esc(t('page'))}\u00a0${f.page} · ` : ''}${mmss(f.temps)}</small>${point(f)}</li>`).join('')}</ul>` : `<p>${esc(t('aucune_faute'))}</p>`}
@@ -1227,6 +1305,24 @@ async function demarrer() {
     $('#resultat').querySelector('[data-r="re"]').addEventListener('click', () => lancer(def.id, { panne: ctx.panne.impose }));
     $('#resultat').querySelector('[data-r="suiv"]')?.addEventListener('click', () => lancer(suivant));
     $('#resultat').querySelector('[data-r="menu"]').addEventListener('click', () => { remplirMenu(); ouvrirFenetre('menu'); });
+  }
+  /** Fenêtre de fin d'une démonstration (D : demo.finPartie) : pas de note, « à vous maintenant ». */
+  function afficherFinDemo(p, D, suivant) {
+    const L = (fr, an) => (en() ? an : fr);
+    const detail = D.fin ? `${IDS.length} ${L('scénarios montrés', 'scenarios shown')}` : `${t('temps')} ${mmss(p.temps)} · ${t('etapes')} ${p.etape}/${def.etapes.length}`;
+    const boutons = (D.fin ? [['premier', L('À vous : commencer le scénario 1', 'Your turn: start scenario 1'), true], ['menu', t('menu')]]
+      : [['re', L('À vous : faire ce scénario', 'Your turn: do this scenario'), true], suivant && ['demo-suiv', `▶ ${L('Démonstration suivante', 'Next demonstration')}`], ['menu', t('menu')]]).filter(Boolean);
+    $('#resultat').innerHTML = `<div class="f-tete"><b id="resultat-t">${esc(D.fin ? L('Démonstration complète', 'Full demonstration') : t(def.titre))}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>
+      <div class="res-tete demo"><span class="res-note">▶</span><span>${esc(D.fin ? L('Démonstration complète terminée', 'Full demonstration finished') : L('Démonstration terminée', 'Demonstration finished'))}<br><small>${esc(detail)}</small></span></div>
+      <p class="demo-note">${esc(D.fin ? L('À vous maintenant : refaites les scénarios dans l’ordre, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do the scenarios in order, the “How to” bubble guides you at each step. A demonstration does not count in your progress.')
+    : L('À vous maintenant : refaites ce scénario, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do this scenario yourself, the “How to” bubble guides you at each step. A demonstration does not count in your progress.'))}</p>
+      ${p.fautes.length ? `<h4>${esc(t('fautes'))}</h4><ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''}</li>`).join('')}</ul>` : ''}
+      <div class="btns">${boutons.map(([r, lib, prim]) => `<button class="btn${prim ? ' prim' : ''}" data-r="${r}">${esc(lib)}</button>`).join('')}</div>`;
+    const sur = (r, f) => $('#resultat').querySelector(`[data-r="${r}"]`)?.addEventListener('click', f);
+    sur('re', () => lancer(def.id, { panne: ctx.panne.impose }));
+    sur('demo-suiv', () => demo.demontrer(suivant));
+    sur('premier', () => lancer(IDS[0]));
+    sur('menu', () => { remplirMenu(); ouvrirFenetre('menu'); });
   }
 
   // ---------------------------------------------------------------- boucle
@@ -1239,6 +1335,7 @@ async function demarrer() {
   const poulies = rig.objects.filter((e) => rig.bodyNames(e.body).some((n) => POULIE.includes(n))).map((e) => e.obj);
   function pasLogique(dt) {
     const p0 = model.root.position.clone();
+    demo.pas(dt);   // la démonstration, si elle a les commandes, agit avant le pilote
     const bouge = pilote.pas(dt);
     bougeDernier = bouge;
     ctx.e = train.etat();
@@ -1302,6 +1399,7 @@ async function demarrer() {
     last = now;
     const dt = Math.min(0.1, dtReel); // caméra, feux et sons
     consoleUI.majAmpli(now);
+    demo.image(now);
     // affichage interrompu : rien n'avance, sons coupés (main.js, contexte)
     if (pauses.has('contexte')) { sons.maj(SILENCE, dt); rendPrec = null; return; }
     // logique en sous-pas d'au plus 0,05 s (boucle.js) : le temps simulé suit le temps réel jusqu'à 4 images/s
@@ -1338,12 +1436,13 @@ async function demarrer() {
     const deplacement = !!(eris.s.power && !eris.s.estop && Math.abs(pilote.etat.mouvement) > 0.01);
     consoleUI.temoinDeplacement(deplacement);
     // sons
-    const TE = train.E;
+    // simulation figée (pause de la démonstration) : plus rien ne bouge ni ne sonne, les moteurs tournent
+    const TE = train.E, fige = pauses.size > 0;
     sons.maj({
-      pompe: eris.s.power && eris.s.pompe && !eris.s.estop, debit: pilote.etat.debit, compresseur: eris.s.compresseur && !eris.s.estop,
-      air: (eris.s.air || eris.s.collar) && eris.s.compresseur && !eris.s.estop, rpm: Math.abs(TE.rpm),
-      frappe: TE.percussion,
-      klaxon: eris.s.klaxon > 0, alarme: eris.s.alarmes.length > 0 && !eris.s.silence, deplacement,
+      pompe: eris.s.power && eris.s.pompe && !eris.s.estop, debit: fige ? 0 : pilote.etat.debit, compresseur: eris.s.compresseur && !eris.s.estop,
+      air: !fige && (eris.s.air || eris.s.collar) && eris.s.compresseur && !eris.s.estop, rpm: fige ? 0 : Math.abs(TE.rpm),
+      frappe: !fige && TE.percussion,
+      klaxon: !fige && eris.s.klaxon > 0, alarme: !fige && eris.s.alarmes.length > 0 && !eris.s.silence, deplacement: !fige && deplacement,
     }, dt);
     if (sc.ombres.avant(now)) rendu.demander();
     // image dessinée seulement si elle change (boucle.js) ; sinon le canevas garde la précédente
@@ -1451,7 +1550,7 @@ async function demarrer() {
 
   // Accès pour les essais automatisés
   window.SIM = {
-    eris, rig, train, pilote, partie: () => partie, lancer, ctx, vue, marche: marcheur, basculerMarche, guide,
+    eris, rig, train, pilote, partie: () => partie, lancer, ctx, vue, marche: marcheur, basculerMarche, guide, demo,
     pause: (on) => { if (on) pauses.add('essais'); else { pauses.delete('essais'); last = performance.now(); } },
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,

@@ -12,12 +12,15 @@ const e = (fr, en) => ({ fr, en });
 const DEG = Math.PI / 180;
 const AU_SOL = -GARDE_STAB + 0.005;
 const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
-/** Sortie de l'avance (m) qui laisse passer le haut du mât sous le toit pendant qu'on le dresse (étape 4). */
+/** Sortie de l'avance (m) demandée avant de dresser le mât (étape 4 : 35 cm). Mesuré au poste de forage : sous
+ *  20 cm, le haut du mât touche le toit en se dressant ; au-delà de 36,6 cm, son pied touche le sol avant la verticale. */
 const AVANCE_MIN = 0.345;
+/** Pied du mât au sol avant la verticale : la consigne ramène l'avance à 35,5 cm. */
+const AVANCE_MAX = 0.355;
 
 const JT = {
   avance35: e('jusqu’à 35 cm à « Avance » dans le bandeau d’état', 'until “Feed” reads 35 cm in the status bar'),
-  piedLibre: e('un peu, pour dégager du sol le pied du mât', 'a little, to lift the mast foot off the ground'),
+  piedLibre: e('jusqu’à 35 cm à « Avance » dans le bandeau d’état : l’avance est trop sortie, le pied du mât touche le sol avant la verticale', 'until “Feed” reads 35 cm in the status bar: the feed is out too far, the mast foot reaches the ground before the mast is upright'),
   toitLibre: e('pour abaisser le haut du mât, qui touche le toit', 'to lower the top of the mast, which is touching the back (roof)'),
   marquage10: e('jusqu’à moins de 10 cm du marquage (« Axe ↔ marquage » dans le bandeau)', 'to within 10 cm of the marking (“Axis ↔ marking” in the status bar)'),
   milieu: e('jusqu’au milieu (glissière à 0 cm dans le bandeau)', 'to the middle (slide at 0 cm in the status bar)'),
@@ -27,27 +30,48 @@ const JT = {
   rentre: e('jusqu’en butée (élinde rentrée)', 'to the stop (stinger retracted)'),
 };
 
-/** Translation vers le marquage : manette droite tirée, avec la direction qui ramène l'axe sur le marquage ; s'il est
- *  dépassé, manette poussée pour reculer jusqu'à lui (10 cm d'hystérésis : la bulle n'alterne pas). La direction
- *  conseillée vaut dans les deux sens : c'est le pivotement qui ramène l'axe de forage, à 3,4 m devant les chenilles. */
-let recul = false;
+/** Translation vers le marquage : manette droite tirée, avec la direction qui ramène l'axe sur le marquage. La
+ *  direction conseillée vaut dans les deux sens : c'est le pivotement qui ramène l'axe de forage, à 3,4 m devant les
+ *  chenilles. Deux cas font reculer (manette poussée) :
+ *   - marquage dépassé de plus de 15 cm : retour jusqu'à lui (10 cm d'hystérésis : la bulle n'alterne pas) ;
+ *   - arrivée de travers, l'axe à plus de 27 cm à côté du marquage et trop près de lui pour rattraper l'écart (le cap
+ *     conseillé est limité à 12°, conseil() ; la glissière ne rattrape ensuite que 25 cm) : reculer tout droit, la
+ *     foreuse remise dans l'axe de la galerie, de quoi reprendre l'approche (1 m, plus 4,7 m par mètre d'écart), puis
+ *     revenir. La distance à reprendre est fixée au moment où le recul commence : la consigne ne change pas en route. */
+const PLACE = (cote) => (Math.abs(cote) > 0.27 ? Math.min(8, 1 + 4.7 * Math.abs(cote)) : 0);
+let recul = null;   // recul en cours : { jusqua } (m de marquage devant l'axe où il s'arrête)
 const conduire = (c) => {
-  const { av } = c.ecartMachine();
-  recul = av < (recul ? -0.05 : -0.15);
-  const sens = recul ? 'tram-reverse' : 'tram-forward', k = c.conseil();
+  const { av, cote } = c.ecartMachine();
+  const place = PLACE(cote);
+  if (recul && av >= recul.jusqua) recul = null;
+  if (!recul && (av < -0.15 || (place && av < 0.6 * place))) recul = { jusqua: place || -0.05 };
+  // en reculant pour reprendre l'approche, la foreuse revient dans l'axe de la galerie (cap nul, à 1° près) ; sinon,
+  // la direction conseillée, en avançant comme en revenant sur un marquage dépassé
+  const cap = c.etat.pose.heading;
+  const k = recul && recul.jusqua > 0 ? (cap < -1 * DEG ? 1 : cap > 1 * DEG ? -1 : 0) : c.conseil();
+  const sens = recul ? 'tram-reverse' : 'tram-forward';
   return k > 0 ? [sens, 'steering-right'] : k < 0 ? [sens, 'steering-left'] : [sens];
 };
 const droit = (c) => Math.abs(c.v('tilt')) < VISE_DUMP;
-/** Dresser le mât, ou le ramener d'aplomb s'il a dépassé la verticale (Dump Up tenu trop longtemps). Des buts dans
- *  l'ordre où la machine les impose, chacun avec sa consigne :
- *   - pied du mât au sol avant la verticale : rentrer un peu l'avance le dégage ;
- *   - avance sortie de moins de 35 cm : la sortir d'abord, sinon le haut du mât ne passe pas sous le toit (reprendre
- *     Dump Up dès le contact levé le ferait toucher de nouveau) ; toit touché malgré tout : la sortir encore ;
- *   - Dump Up (ou Dump Down au-delà de la verticale) jusqu'à 90° à l'écran. */
+/** Pied du mât au sol avant la verticale (avance trop sortie) : dès le contact, la consigne est de rentrer l'avance
+ *  jusqu'à 35 cm, d'une traite ; ne dégager que le contact le ferait retoucher le sol un demi-degré plus loin. */
+let piedAuSol = false;
+const piedDegage = (c) => {
+  if (droit(c) || c.v('tilt') < 0 || c.v('ext') >= -AVANCE_MAX) piedAuSol = false;
+  else if (c.etat.contact.get('tilt')) piedAuSol = true;
+  return !piedAuSol;
+};
+/** Dresser le mât, ou le ramener d'aplomb s'il a dépassé la verticale (Dump Up tenu trop longtemps). Trois buts de
+ *  garde, revérifiés à chaque calcul même une fois la bulle passée à Dump Up (guide.js, calculer), chacun avec sa
+ *  consigne, dans l'ordre où la machine les impose :
+ *   - pied du mât au sol avant la verticale : rentrer l'avance jusqu'à 35 cm ;
+ *   - avance sortie de moins de 35 cm : la sortir d'abord, sinon le haut du mât ne passe pas sous le toit ;
+ *   - toit touché malgré tout : la sortir encore ;
+ *  puis Dump Up (ou Dump Down au-delà de la verticale) jusqu'à 90° à l'écran. */
 const dresser = (o = {}) => [
-  A('feed-retract', { bref: true, fait: (c) => droit(c) || !c.etat.contact.get('tilt'), jusqua: JT.piedLibre }),
-  A('feed-extend', { fait: (c) => droit(c) || c.v('tilt') < 0 || c.v('ext') <= -AVANCE_MIN, jusqua: JT.avance35 }),
-  A('feed-extend', { fait: (c) => droit(c) || c.v('tilt') < 0 || !c.etat.contact.has('toit'), jusqua: JT.toitLibre }),
+  A('feed-retract', { garde: true, fait: piedDegage, jusqua: JT.piedLibre }),
+  A('feed-extend', { garde: true, fait: (c) => droit(c) || c.v('tilt') < 0 || c.v('ext') <= -AVANCE_MIN, jusqua: JT.avance35 }),
+  A('feed-extend', { garde: true, fait: (c) => droit(c) || c.v('tilt') < 0 || !c.etat.contact.has('toit'), jusqua: JT.toitLibre }),
   A((c) => (c.v('tilt') < 0 ? 'dump-down' : 'dump-up'), { ...o, fait: droit, jusqua: J.dump }),
 ];
 const balancer = (c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise');

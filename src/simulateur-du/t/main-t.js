@@ -480,6 +480,8 @@ export async function demarrerT() {
     vue('operateur', true);
     consoleUI.maj(true);
     $('#mission').hidden = !def;
+    // manœuvre libre : le bouton du menu le dit (menu fermé, rien d'autre ne l'indique), comme sur la DU311
+    $('#btn-menu .b-libre').hidden = !!def;
     sc.ombres.demander();
     rendu.demander();
   }
@@ -596,7 +598,12 @@ export async function demarrerT() {
     allerA(pos, cible, instant, nom === 'operateur' ? 'tete' : 'orbite');
     texteVue();
   }
-  const texteVue = () => { $('#btn-vue').textContent = `👁 ${t({ operateur: 'vue_op', ensemble: 'vue_ens', mat: 'vue_mat', haut: 'vue_haut' }[vueCourante])}`; };
+  // œil seul sur un téléphone étroit (sim.css, .b-txt) : le nom de la vue reste dans le nom accessible et l'infobulle
+  const texteVue = () => {
+    const b = $('#btn-vue'), nom = t({ operateur: 'vue_op', ensemble: 'vue_ens', mat: 'vue_mat', haut: 'vue_haut' }[vueCourante]);
+    b.innerHTML = `<span aria-hidden="true">👁</span><span class="b-txt"> ${esc(nom)}</span>`;
+    b.setAttribute('aria-label', nom); b.title = nom;
+  };
 
   // ---------------------------------------------------------------- interface
 
@@ -690,12 +697,15 @@ export async function demarrerT() {
     scenarios: () => SCENARIOS_T,
     lancer: (id, o) => lancer(id, o),
     figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
-    pret: () => (marcheur.actif() ? 'marche' : t1Rentre && gT1.occupe() ? 'retour' : true),
+    // (t1Rentre n'est remis à faux que par vue() ou retourT1() : sans cela, tout geste ultérieur du foreur, comme son
+    // signe à l'intrus, passerait pour un retour à pied)
+    pret: () => { if (t1Rentre && !gT1.occupe()) t1Rentre = false; return marcheur.actif() ? 'marche' : t1Rentre ? 'retour' : true; },
     preparer: () => { if (marcheur.actif()) sortirMarche('operateur'); },
     menu: () => ouvrirMenu(),
     son: (n) => sons.evt(n),
     toast,
     apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
+    bouge: () => bougeDernier,
     surEtat: () => { majMission(true); rendu.demander(); },
   });
 
@@ -738,10 +748,59 @@ export async function demarrerT() {
     dangerPrec = danger;
   }
 
-  function fermerFenetres() { document.querySelectorAll('.fenetre').forEach((f) => { f.hidden = true; }); }
+  /** Bouton à deux touchers : le premier change le libellé (« Toucher encore pour confirmer ») pendant 5 s, le second
+   * lance l'action. cle : clé i18n du libellé normal (comme la DU311, main.js). */
+  const confirmations = new Set();   // boutons en attente du second toucher (rétablis au changement de langue)
+  function deuxTouchers(b, cle, action) {
+    let minuteur = 0;
+    const retablir = () => { clearTimeout(minuteur); minuteur = 0; confirmations.delete(retablir); delete b.dataset.confirmer; if (b.isConnected) b.textContent = t(cle); };
+    b.addEventListener('click', () => {
+      if (b.dataset.confirmer) { retablir(); action(); return; }
+      b.dataset.confirmer = '1'; b.textContent = t('confirmer');
+      confirmations.add(retablir);
+      minuteur = setTimeout(retablir, 5000);
+    });
+  }
+
+  // Fenêtres : à l'ouverture, le focus va dans la fenêtre ; à la fermeture, il revient à la commande qui l'a ouverte.
+  // Pas d'inert ni d'aria-modal : la barre et l'arrêt d'urgence restent utilisables à la souris et au doigt.
+  let declencheur = null;
+  const fenetreOuverte = () => document.querySelector('.fenetre:not([hidden])');
+  function rendreFocus() {
+    const d = declencheur;
+    declencheur = null;
+    if (fenetreOuverte()) return;
+    if (d?.isConnected && !d.closest('[hidden]') && d.style.display !== 'none') d.focus({ preventScroll: true });
+  }
+  function fermerFenetres(rendre = true) {
+    document.querySelectorAll('.fenetre').forEach((f) => { f.hidden = true; });
+    if (rendre) rendreFocus();
+  }
+  function ouvrirFenetre(id) {
+    const a = document.activeElement;
+    if (a && a !== document.body && !a.closest('.fenetre')) declencheur = a;
+    fermerFenetres(false);
+    const f = $(`#${id}`);
+    f.hidden = false;
+    f.tabIndex = -1; f.focus({ preventScroll: true });
+  }
   document.addEventListener('click', (e) => {
     const f = e.target.closest('[data-ferme]');
-    if (f) $(`#${f.dataset.ferme}`).hidden = true;
+    if (f) { $(`#${f.dataset.ferme}`).hidden = true; rendreFocus(); }
+  });
+  // Tab reste dans la fenêtre ouverte tant que le focus y est
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const f = document.activeElement?.closest?.('.fenetre:not([hidden])');
+    if (!f) return;
+    const els = [...f.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])')]
+      .filter((n) => !n.disabled && n.getClientRects().length)
+      // un groupe de radios est un seul arrêt de Tab : la radio cochée (ou la première)
+      .filter((n, _, l) => n.type !== 'radio' || n === (l.find((x) => x.type === 'radio' && x.name === n.name && x.checked) || l.find((x) => x.type === 'radio' && x.name === n.name)));
+    if (!els.length) return;
+    const i = els.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); els[els.length - 1].focus(); }
+    else if (!e.shiftKey && i === els.length - 1) { e.preventDefault(); els[0].focus(); }
   });
   // Échap ferme les fenêtres ouvertes, sinon réduit l'écran ERIS agrandi
   window.addEventListener('keydown', (e) => {
@@ -750,20 +809,23 @@ export async function demarrerT() {
   });
 
   // Barre du haut
-  const ouvrirMenu = () => { remplirMenu(); fermerFenetres(); $('#menu').hidden = false; };
+  const ouvrirMenu = () => { remplirMenu(); ouvrirFenetre('menu'); };
   $('#btn-menu').addEventListener('click', ouvrirMenu);
   $('#btn-vue').addEventListener('click', () => {
     const suivante = VUES[(VUES.indexOf(vueCourante) + 1) % VUES.length];
     if (marcheur.actif()) sortirMarche(suivante); else vue(suivante);
   });
   $('#btn-marche').addEventListener('click', () => basculerMarche());
-  $('#btn-aide').addEventListener('click', () => { remplirAide(); fermerFenetres(); $('#aide').hidden = false; });
-  $('#btn-qr').addEventListener('click', () => { fermerFenetres(); $('#qr').hidden = false; });
+  $('#btn-aide').addEventListener('click', () => { remplirAide(); ouvrirFenetre('aide'); });
+  $('#btn-qr').addEventListener('click', () => ouvrirFenetre('qr'));
   $('#btn-son').addEventListener('click', () => { sons.basculer(); majTextes(); });
   $('#btn-langue').addEventListener('click', () => {
     changerLangue(en() ? 'fr' : 'en'); majTextes(); majMission(true); remplirMenu(); consoleUI.maj(true);
     dernierMsg = null; // le message de la console est réécrit dans la nouvelle langue au prochain rafraîchissement
     dernierEtat = '';
+    // fenêtres ouvertes réécrites dans la nouvelle langue (la partie n'est pas enregistrée de nouveau)
+    if (!$('#aide').hidden) remplirAide();
+    if (!$('#resultat').hidden && dernierResultat) afficherResultat(dernierResultat.p, dernierResultat.D);
   });
   $('#btn-console').addEventListener('click', () => {
     const on = document.body.classList.toggle('console-pliee');
@@ -775,13 +837,20 @@ export async function demarrerT() {
   });
 
   function majTextes() {
+    [...confirmations].forEach((r) => r());   // « Toucher encore pour confirmer » revient au libellé normal, dans la nouvelle langue
     document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.dataset.t); });
     document.title = `${t('titre')} — DU311-T`; // titre de l'onglet dans la langue choisie
     $('#btn-son').textContent = sons.muet() ? t('son_off') : t('son_on');
     $('#btn-langue').textContent = en() ? 'FR' : 'EN';
+    $('#btn-son').setAttribute('aria-pressed', String(!sons.muet()));   // « Son » enfoncé : le son est actif
+    // noms accessibles et infobulles fixes (✕ des fenêtres, ◀ du site)
+    document.querySelectorAll('[data-t-aria]').forEach((n) => n.setAttribute('aria-label', t(n.dataset.tAria)));
+    document.querySelectorAll('[data-t-title]').forEach((n) => { n.title = t(n.dataset.tTitle); });
     miseEnPage.majTextes();
+    consoleUI.majTemoin();
     demo.majTextes();
-    if (marcheur.actif() || t1SuitCamera) texteVue(); else vue(vueCourante, true);
+    // libellé du bouton de vue seulement : la caméra reste où l'opérateur l'a mise (lancer() place la vue au départ)
+    texteVue();
     majBoutonMarche();
   }
 
@@ -800,14 +869,15 @@ export async function demarrerT() {
       const suivant = b.suivant === x.id;
       return `<li class="avec-demo${r?.reussi ? ' reussi' : ''}${suivant ? ' suivant' : ''}"><button data-lancer="${x.id}">
         <span class="ic" aria-hidden="true">${x.icone}</span><span class="tx"><b>${i + 1}. ${esc(t(x.titre))}</b><small>${esc(t(x.desc))}</small></span>
-        <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${r.essais} ${esc(t('essais'))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
+        <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${esc(t('essais', r.essais))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
         <button type="button" class="scen-demo" data-demo="${x.id}" title="${esc(demoTitre)}" aria-label="${esc(`${L('Démonstration', 'Demonstration')} : ${t(x.titre)}`)}">▶ <span class="dl">${esc(L('Démonstration', 'Demonstration'))}</span><span class="dc">${esc(L('Démo', 'Demo'))}</span></button></li>`;
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((bt) => bt.addEventListener('click', () => lancer(bt.dataset.lancer || null)));
     $('#menu-liste').querySelectorAll('[data-demo]').forEach((bt) => bt.addEventListener('click', () => demo.demontrer(bt.dataset.demo)));
     $('#menu-demo').addEventListener('click', () => demo.toutDemontrer());
-    $('#menu-effacer').addEventListener('click', () => { effacerProgression(); toast(t('effacer_ok'), 'ok'); remplirMenu(); });
+    // deux touchers : un seul toucher ne peut pas effacer la progression d'un opérateur
+    deuxTouchers($('#menu-effacer'), 'effacer', () => { effacerProgression(); toast(t('effacer_ok'), 'ok'); remplirMenu(); });
     remplirQualite();
   }
 
@@ -879,8 +949,9 @@ export async function demarrerT() {
     miseEnPage.mission(partie, def);
   }
   $('#m-plier').addEventListener('click', () => { const on = $('#mission').classList.toggle('plie'); $('#m-plier').setAttribute('aria-expanded', String(!on)); });
-  $('#m-stop').addEventListener('click', () => { if (partie && !partie.fini) partie.abandonner(); });
+  deuxTouchers($('#m-stop'), 'abandonner', () => { if (partie && !partie.fini) partie.abandonner(); });
 
+  let dernierResultat = null;
   function finPartie(p) {
     // la démonstration a-t-elle joué dans cette partie ? (demonstration.js)
     const D = demo.finPartie(p);
@@ -890,10 +961,17 @@ export async function demarrerT() {
     majMission(true);
     // démonstration complète : le scénario suivant se lance de lui-même (annoncé dans le bandeau), sans fenêtre
     if (D.suite) return;
+    dernierResultat = { p, D };
+    afficherResultat(p, D);
+    ouvrirFenetre('resultat');
+  }
+  /** Fenêtre du résultat (aussi au changement de langue : la partie n'est pas enregistrée de nouveau). D : ce que la
+   *  démonstration a fait dans la partie (demo.finPartie). */
+  function afficherResultat(p, D) {
     const suivant = IDS_T[IDS_T.indexOf(def.id) + 1];
     const mm = Math.floor(p.temps / 60), ss = String(Math.floor(p.temps % 60)).padStart(2, '0');
     const fautes = `<h4>${esc(t('fautes'))}</h4>${p.fautes.length ? `<ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''}</li>`).join('')}</ul>` : `<p>${esc(t('aucune_faute'))}</p>`}`;
-    const tete = (html, titre = t(def.titre)) => `<div class="f-tete"><b>${esc(titre)}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>${html}`;
+    const tete = (html, titre = t(def.titre)) => `<div class="f-tete"><b id="resultat-t">${esc(titre)}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>${html}`;
     // boutons : [action, libellé, principal]
     const boutons = (liste) => `<div class="btns">${liste.filter(Boolean).map(([r, lib, prim]) => `<button class="btn${prim ? ' prim' : ''}" data-r="${r}">${esc(lib)}</button>`).join('')}</div>`;
     if (D.demo && p.reussi) {
@@ -912,7 +990,6 @@ export async function demarrerT() {
         ${fautes}
         ${boutons([['re', t('recommencer')], suivant && ['suiv', t('suivant'), true], ['menu', t('menu')]])}`);
     }
-    $('#resultat').hidden = false;
     const sur = (r, f) => $('#resultat').querySelector(`[data-r="${r}"]`)?.addEventListener('click', f);
     sur('re', () => lancer(def.id));
     sur('suiv', () => lancer(suivant));
@@ -987,6 +1064,8 @@ export async function demarrerT() {
     }
     // phares de la machine (Drill Light)
     if (majPhares(dt)) rendu.demander();
+    // témoin orange des signaux de déplacement du panneau ERIS (p. 30) : allumé tant que les chenilles tournent
+    consoleUI.temoinDeplacement(!!(eris.s.power && !eris.s.estop && pilote.etat.chenilles > 0.01));
     // sons : pompe, compresseur, translation, avertisseur, alarme
     // simulation figée (pause de la démonstration, essais) : plus rien ne bouge ni ne sonne, les moteurs tournent
     const fige = pauses.size > 0;

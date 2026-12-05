@@ -34,9 +34,10 @@
 // - étiquettes (29), six passe-câbles 3 trous (30*) et fil plombé (31*) de
 //   l'actionneur manuel arrière (repères * : option extinction automatique).
 // Repère : repère machine P010 (voir frame.js) : X vers l'avant, Y vers le
-// haut, +Z côté enrouleur, pont du porteur à y = 0.76 ; P412 se place tel
-// quel dans P400 et P010. Encombrement ≈ 4.3 (X, de -2.35 à 1.99) × 1.2
-// (Y, de 0.43 à 1.66) × 1.6 (Z, de -0.74 à 0.88) m.
+// haut, +Z côté enrouleur. P412 est dessiné pour un pont à y = 0.76 : P400
+// l'abaisse de 7 cm (pont du porteur à y = 0.69). Encombrement de la fiche
+// ≈ 4.3 (X, de -2.35 à 1.99) × 1.2 (Y, de 0.43 à 1.66) × 1.6 (Z, de -0.74 à
+// 0.88) m.
 // Les flexibles d'agent ne sont pas listés : ils sont rattachés au té (25).
 // Câbles et flexibles représentés par cable() / hose().
 
