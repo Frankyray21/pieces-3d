@@ -352,7 +352,9 @@ async function demarrer() {
   }
   /** Mât dressé sur le trou, pied au sol, élindes calées ; train dans l'état nom (train.depart). */
   function poseForage(nom = 'forage', n = 1) {
-    poseTransport(CIBLE.x - AXE0.x);
+    // axe de forage sur le marquage peint (CIBLE, 15 cm à côté de l'axe de la pose de départ) : le trou en cours est
+    // foré là où il a été marqué
+    poseTransport(CIBLE.x - AXE0.x, 'transport', CIBLE.z - AXE0.z);
     for (const [k, v] of Object.entries({ tilt: 0, outL: 0, outR: 0, jackL: 0, jackR: 0 })) rig.set(k, v);
     // pied du mât au sol, élindes calées au sol et au toit
     const bissecte = (corps, lo, hi, f) => { for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; corps.forEach((b) => rig.set(b, m)); rig.apply(); if (f()) hi = m; else lo = m; } corps.forEach((b) => rig.set(b, lo)); rig.apply(); };

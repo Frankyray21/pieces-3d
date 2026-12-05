@@ -157,6 +157,7 @@ varying vec3 vDonnees;
 varying float vRelief;
 uniform sampler2D uEau;
 uniform vec4 uZone;
+uniform vec2 uEauTaille;
 uniform float uEauActif, uDeblaisActif;
 uniform vec2 uBottes1, uBottes2;
 uniform sampler2D uCuttings;
@@ -164,7 +165,7 @@ uniform float uCutAmt;
 uniform sampler2D uLavEtat;
 uniform vec4 uLavZone;
 uniform vec2 uLavTexel;
-float solH = 0.0;
+float solH = 0.0, solSec = 1.0;
 ${BRUIT}
 // lecture lissée (B-spline cubique, 4 lectures bilinéaires) de l'état du lavage : le bord du sol mouillé ne suit pas
 // les cases du calcul
@@ -206,7 +207,15 @@ vec4 lavLisse(vec2 uv) {
   col = mix(col, col*0.78, trace*0.5);
   col = mix(col, col*0.6, fis);
   // eau de forage : flaques des trous déjà forés (r) et eau du trou en cours (g), qui s'étend pendant le forage
-  float eau = max(carte.r, carte.g*uEauActif);
+  // Lecture lissée de la carte (cases de 5 cm) : interpolation quintique entre les centres des cases au lieu de la
+  // bilinéaire, dont les cassures de pente aux bords des cases dessinaient, au seuil de la flaque, des marches
+  // d'escalier ; bord rendu irrégulier par un bruit de 3 à 10 cm (l'eau s'arrête sur les grains, pas sur une grille).
+  vec2 stE = clamp((p - uZone.xy) / (uZone.zw - uZone.xy), 0.0, 1.0) * uEauTaille - 0.5;
+  vec2 iE = floor(stE), fE = fract(stE);
+  fE = fE*fE*fE*(fE*(fE*6.0 - 15.0) + 10.0);
+  vec4 carteL = texture2D(uEau, (iE + fE + 0.5) / uEauTaille);
+  float eau = max(carteL.r, carteL.g*uEauActif);
+  eau = clamp(eau + (fbm(vec3(p*7.0, 61.0)) - 0.5)*0.3*smoothstep(0.05, 0.35, eau)*(1.0 - smoothstep(0.75, 1.0, eau)), 0.0, 1.0);
   // pied des roches enfoncées : boue et fines remontées autour, plus foncées et mouillées
   float contact = 1.0 - carte.a;
   col = mix(col, boue*0.85, contact*0.6);
@@ -230,8 +239,12 @@ vec4 lavLisse(vec2 uv) {
   float fArg = w*0.8 + (0.02 - HsF)*9.0 + trace*0.15 - vRelief*6.0, fw = 1.5*fwidth(fArg), hw = 1.5*fwidth(H);
   float mouille = clamp(sl + wet + trace*0.8, 0.0, 1.0);
   float flaque = smoothstep(0.80 - fw, 0.86 + fw, fArg) * mouille;
-  float flaqueH = smoothstep(0.70 - 2.0*fw, 0.95 + 2.0*fw, fArg) * mouille * (1.0 - smoothstep(0.01 - hw, 0.045 + hw, H));
-  flaque *= 1.0 - smoothstep(0.02 - hw, 0.035 + hw, H);
+  // hauteur où les crampons des pneus sont pris à leur valeur moyenne (comme HsF) : sinon, dans les traces, l'eau
+  // s'arrête à chaque crampon et le bord de la flaque fait un peigne
+  float Hm = H + (HsF - Hs);
+  hw = 1.5*fwidth(Hm);
+  float flaqueH = smoothstep(0.70 - 2.0*fw, 0.95 + 2.0*fw, fArg) * mouille * (1.0 - smoothstep(0.01 - hw, 0.045 + hw, Hm));
+  flaque *= 1.0 - smoothstep(0.02 - hw, 0.035 + hw, Hm);
   float hsw = 1.5*fwidth(H - Hs), ew = 1.5*fwidth(eau);
   flaque = max(flaque, smoothstep(0.45 - ew, 0.75 + ew, eau) * (1.0 - smoothstep(0.02 - hsw, 0.04 + hsw, H - Hs)));
   flaqueH = max(flaqueH, smoothstep(0.35 - ew, 0.8 + ew, eau) * (1.0 - smoothstep(0.01 - hsw, 0.05 + hsw, H - Hs)));
@@ -242,7 +255,10 @@ vec4 lavLisse(vec2 uv) {
   rug = mix(rug, mix(0.3, 0.2, gA), pellicule*0.85);
   rug = clamp(rug * mix(1.0, mix(0.85, 1.15, n3(vec3(p*120.0, 0.0))), FILT(1.0/120.0)), 0.0, 1.0);
   rug = mix(rug, 0.1 + 0.08*n3(vec3(p*9.0, 3.0)), flaque); col = mix(col, vec3(0.042, 0.041, 0.036), flaque*0.8);
-  solH = H * (1.0 - flaqueH);
+  // Sous l'eau, le relief s'efface : on atténue sa pente (solSec) au lieu d'aplatir la hauteur (H × (1 − flaqueH)),
+  // dont la dérivée ajoutait au bord de l'eau un faux talus aussi raide que la transition, que les pixels par blocs de
+  // 2 × 2 changeaient en reflets crénelés tout autour de la flaque.
+  solH = H; solSec = 1.0 - flaqueH;
   diffuseColor.rgb = col * ${k.toFixed(2)};
   roughnessFactor = rug;`)
       // relief fin par dérivées écran (bump), estompé au loin ; solH est filtré plus haut (FILT), sinon sa pente,
@@ -252,7 +268,7 @@ vec4 lavLisse(vec2 uv) {
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   {
     vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition);
-    vec2 dH = vec2(dFdx(solH), dFdy(solH)) * (1.0 - smoothstep(6.0, 14.0, length(vViewPosition)));
+    vec2 dH = vec2(dFdx(solH), dFdy(solH)) * solSec * (1.0 - smoothstep(6.0, 14.0, length(vViewPosition)));
     vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1);
     normal = normalize(abs(det)*normal - sign(det)*(dH.x*r1 + dH.y*r2));
     vec3 nx = dFdx(normal), ny = dFdy(normal);
@@ -624,6 +640,7 @@ export function construitSol({ x0, x1, W = 2.8, collets = [], actif, bottes = [[
 
   const uniforms = {
     uEau: { value: carte }, uZone: { value: new THREE.Vector4(x0, zMin, x0 + cx * pc, zMin + cz * pc) },
+    uEauTaille: { value: new THREE.Vector2(cx, cz) },   // cases de la carte (lecture lissée des flaques)
     uEauActif: { value: 0 }, uDeblaisActif: { value: 0 },
     uBottes1: { value: new THREE.Vector2(...bottes[0]) }, uBottes2: { value: new THREE.Vector2(...bottes[1]) },
     // texture des cuttings, posée par decor/cuttings.js une fois chargée (uCutAmt de 0 à 1)
