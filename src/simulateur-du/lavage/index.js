@@ -181,8 +181,8 @@ export async function creerLavage({ aller = null,
   const groupe = new THREE.Group(); groupe.name = 'Lavage_DU';
   groupe.add(couche.groupe);
   // le jet : l'eau quitte la buse vers le point visé et n'arrive qu'après son temps de vol (jet.js)
-  const jet = new JetLance(THREE, { ondes: couche.uniforms.tOndes.value, sol: (x, z) => hauteur(x, z), gouttes: leger ? 500 : 1300, brume: leger ? 24 : 60, grains: leger ? 160 : 420,
-    debitGouttes: leger ? 180 : 340, eclabousse: leger ? 380 : 760 });
+  const jet = new JetLance(THREE, { ondes: couche.uniforms.tOndes.value, sol: (x, z) => hauteur(x, z), gouttes: leger ? 600 : 2400, brume: leger ? 24 : 70, grains: leger ? 160 : 420,
+    debitGouttes: leger ? 220 : 700, eclabousse: leger ? 420 : 1250 });
   groupe.add(jet.groupe);
   // le gravier soufflé hors du trou pendant la percussion, en grains seulement : la poussière et les gouttes du collet
   // sont celles d'effets.js

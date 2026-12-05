@@ -101,6 +101,9 @@ const RELIEF_PEINT = /* glsl */`
   float ypn = abs(abs(p.y + 0.25*sin(p.x*0.13 + 0.7)) - 1.05);
   float bandeP = smoothstep(0.29, 0.22, ypn) * smoothstep(0.3, 0.5, fbm(vec3(p*0.4, 37.0)));
   float chevron = mix(0.5, 0.5 + 0.5*cos(6.2831853*(p.x + ypn*1.2)/0.16), FILTB(0.16));
+  // là où l'eau de forage stagne, la boue noyée a refermé les crampons : sinon, au bord de la flaque, les chevrons
+  // à demi noyés dessinaient une rangée de dents
+  { float noye = 1.0 - 0.9*smoothstep(0.04, 0.5, max(carte.r, carte.g)); sculpt = mix(0.5, sculpt, noye); chevron = mix(0.5, chevron, noye); }
   float trace = max(bandeD*0.55, bandeP);   // le DU passe sur roues : ses ornières sont peu creusées et peu mouillées
   // croûte séchée fissurée là où la boue a séché (peu mouillé, beaucoup de fines)
   float sec = smoothstep(0.5, 0.8, clamp(cut*1.2 + sl*0.6 - wet*1.1, 0.0, 1.0)) * smoothstep(0.6, 0.75, fbm(vec3(p*0.7, 41.0)));
@@ -210,10 +213,14 @@ vec4 lavLisse(vec2 uv) {
   // Lecture lissée de la carte (cases de 5 cm) : interpolation quintique entre les centres des cases au lieu de la
   // bilinéaire, dont les cassures de pente aux bords des cases dessinaient, au seuil de la flaque, des marches
   // d'escalier ; bord rendu irrégulier par un bruit de 3 à 10 cm (l'eau s'arrête sur les grains, pas sur une grille).
-  vec2 stE = clamp((p - uZone.xy) / (uZone.zw - uZone.xy), 0.0, 1.0) * uEauTaille - 0.5;
-  vec2 iE = floor(stE), fE = fract(stE);
-  fE = fE*fE*fE*(fE*(fE*6.0 - 15.0) + 10.0);
-  vec4 carteL = texture2D(uEau, (iE + fE + 0.5) / uEauTaille);
+  // (l'interpolation quintique aplatissait chaque case : un bord de flaque en biais y devenait un escalier de dents
+  // de 5 cm ; la B-spline cubique, comme pour l'eau du lavage, donne des courbes lisses)
+  vec4 carteL;
+  { vec2 tx = 1.0 / uEauTaille, st = clamp((p - uZone.xy) / (uZone.zw - uZone.xy), 0.0, 1.0) * uEauTaille - 0.5, i = floor(st), f = st - i, f2 = f*f, f3 = f2*f;
+    vec2 w0 = (1.0 - 3.0*f + 3.0*f2 - f3)/6.0, w1 = (4.0 - 6.0*f2 + 3.0*f3)/6.0, w3 = f3/6.0, w2 = 1.0 - w0 - w1 - w3;
+    vec2 g0 = w0 + w1, g1 = w2 + w3, p0 = (i + w1/g0 + 0.5)*tx, p1 = (i + w3/g1 + 2.5)*tx;
+    p0 -= tx; p1 -= tx;
+    carteL = g0.y*(g0.x*texture2D(uEau, p0) + g1.x*texture2D(uEau, vec2(p1.x, p0.y))) + g1.y*(g0.x*texture2D(uEau, vec2(p0.x, p1.y)) + g1.x*texture2D(uEau, p1)); }
   float eau = max(carteL.r, carteL.g*uEauActif);
   eau = clamp(eau + (fbm(vec3(p*7.0, 61.0)) - 0.5)*0.3*smoothstep(0.05, 0.35, eau)*(1.0 - smoothstep(0.75, 1.0, eau)), 0.0, 1.0);
   // pied des roches enfoncées : boue et fines remontées autour, plus foncées et mouillées
@@ -236,7 +243,11 @@ vec4 lavLisse(vec2 uv) {
   // flaques, un peigne de marches d'escalier.
   // (les crampons sont pris à leur valeur moyenne : sinon le bord de l'eau suit chaque crampon en dents de scie)
   float HsF = Hs + 0.03*bandeD*0.5*(sculpt - 0.5) + 0.025*bandeP*0.5*(chevron - 0.5);
-  float fArg = w*0.8 + (0.02 - HsF)*9.0 + trace*0.15 - vRelief*6.0, fw = 1.5*fwidth(fArg), hw = 1.5*fwidth(H);
+  // vRelief et les données du sol sont interpolés par triangle : un seuil franc sur eux dessinait le maillage (bord
+  // de flaque en dents de scie, une dent par triangle). Le bruit de 4 à 15 cm, plus fort que la pente d'un triangle,
+  // donne au bord le tracé irrégulier d'une vraie flaque.
+  float fBr = (fbm(vec3(p*8.0, 93.0)) - 0.5)*0.34 + (n3(vec3(p*23.0, 95.0)) - 0.5)*0.12*FILT(1.0/23.0);
+  float fArg = w*0.8 + (0.02 - HsF)*9.0 + trace*0.15 - vRelief*6.0 + fBr, fw = 1.5*fwidth(fArg) + 0.03, hw = 1.5*fwidth(H);
   float mouille = clamp(sl + wet + trace*0.8, 0.0, 1.0);
   float flaque = smoothstep(0.80 - fw, 0.86 + fw, fArg) * mouille;
   // hauteur où les crampons des pneus sont pris à leur valeur moyenne (comme HsF) : sinon, dans les traces, l'eau
@@ -250,7 +261,9 @@ vec4 lavLisse(vec2 uv) {
   flaqueH = max(flaqueH, smoothstep(0.35 - ew, 0.8 + ew, eau) * (1.0 - smoothstep(0.01 - hsw, 0.05 + hsw, H - Hs)));
   w = max(w, arrose);
   col *= mix(1.0, 0.6, w);
+  col *= mix(1.0, 0.7, arrose);                                     // poussière de roc détrempée : nettement plus foncée
   rug = mix(0.95, 0.45, w);
+  rug = mix(rug, 0.3, arrose*0.6);
   rug = mix(rug, mix(0.75, 0.35, w), gA);
   rug = mix(rug, mix(0.3, 0.2, gA), pellicule*0.85);
   rug = clamp(rug * mix(1.0, mix(0.85, 1.15, n3(vec3(p*120.0, 0.0))), FILT(1.0/120.0)), 0.0, 1.0);
