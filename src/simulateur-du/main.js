@@ -36,6 +36,7 @@ import { creerEffets } from './effets.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
 import { repeindre } from './peinture.js';
+import { poserMarquage } from './marquage.js';
 import { MODELE, menuModeles, effacerProgression } from './modeles.js';
 import { demarrerT } from './t/main-t.js';
 import { t, en, lang, changerLangue, messageEris } from './i18n.js';
@@ -141,6 +142,9 @@ async function demarrer() {
   // 11 400) ; matrices figées ensuite (seuls le rig et le train les changent)
   const fus = await fusionnerMachine(model.root, rig, { pause });
   rig.apply();
+  // logos ROGER et bandes réfléchissantes de Machines Roger (photo de François), sur les tôles fondues
+  const marquage = poserMarquage(model.root, rig);
+  if (marquage.manques.length) console.warn('Marquage MRI non posé :', marquage.manques.join(', '));
   figerMatrices(model.root);
   if (QUALITE.R.liberer) libererApresEnvoi(model.root);
   console.info(`Foreuse : ${fus.avant} maillages dessinés → ${fus.apres}`);
