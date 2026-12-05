@@ -1415,7 +1415,7 @@ async function demarrer() {
     // en marche, la caméra est aux yeux de l'opérateur qui se déplace (marche.js) ; sinon, vue orbitale
     if (marcheur.actif()) { marcheur.avancer(dt, now); suivreMarcheur(); surveillerMarche(); }
     else { controls.update(); sc.garder(); }
-    lavage?.image(dt, now);
+    lavage?.image(dt, now, pauses.size > 0); // pause (démonstration, essais, contexte) : l'eau se fige aussi
     if (t1SuitCamera) retourT1(dt);
     // vue de l'opérateur : la caméra est aux yeux de T1, qui n'est alors pas dessiné
     if (T1) {

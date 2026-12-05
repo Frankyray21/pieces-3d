@@ -674,9 +674,9 @@ export async function creerLavage({
   }
 
   /** À chaque image, après la caméra. */
-  function image(dt, now = performance.now()) {
+  function image(dt, now = performance.now(), suspendu = false) {
     if (reliefFin && U.uCutAmt && U.uCutAmt.value !== cutCuit) { cuitReliefFin(); rendu?.demander(); }
-    if (!fige) avance(Math.min(dt, 0.1), now);
+    if (!fige && !suspendu) avance(Math.min(dt, 0.1), now);
     majPastille(now);
     if (langue !== en()) majTextes();
   }
