@@ -653,7 +653,7 @@ async function demarrer() {
       if (m.txt !== txt) { m.txt = txt; m.b.querySelector('span').textContent = txt; }
       if (m.b.title !== titre) m.b.title = titre;
       // nom lu par le lecteur d'écran : le point et la décision (« … : conforme » / « … : défaut »)
-      const nom = d ? `${titre} : ${t(m.p.vanne ? 'vanne_ouverte' : d === 'ok' ? 'insp_conforme' : 'insp_defaut')}` : titre;
+      const nom = d ? `${titre}${en() ? ':' : ' :'} ${t(m.p.vanne ? 'vanne_ouverte' : d === 'ok' ? 'insp_conforme' : 'insp_defaut')}` : titre;
       if (m.nom !== nom) { m.nom = nom; m.b.setAttribute('aria-label', nom); }
     }
   }
@@ -782,7 +782,12 @@ async function demarrer() {
     allerA(pos, cible, instant, nom === 'operateur' ? 'tete' : 'orbite');
     texteVue();
   }
-  const texteVue = () => { $('#btn-vue').textContent = `👁 ${t({ operateur: 'vue_op', ensemble: 'vue_ens', mat: 'vue_mat', haut: 'vue_haut' }[vueCourante])}`; };
+  // œil seul sur un téléphone étroit (sim.css, .b-txt) : le nom de la vue reste dans le nom accessible et l'infobulle
+  const texteVue = () => {
+    const b = $('#btn-vue'), nom = t({ operateur: 'vue_op', ensemble: 'vue_ens', mat: 'vue_mat', haut: 'vue_haut' }[vueCourante]);
+    b.innerHTML = `<span aria-hidden="true">👁</span><span class="b-txt"> ${esc(nom)}</span>`;
+    b.setAttribute('aria-label', nom); b.title = nom;
+  };
 
   // ---------------------------------------------------------------- interface
 
@@ -908,12 +913,14 @@ async function demarrer() {
 
   /** Bouton à deux touchers : le premier change le libellé (« Toucher encore pour confirmer ») pendant 5 s, le second
    * lance l'action. cle : clé i18n du libellé normal (rétabli aussi par majTextes si le bouton porte data-t). */
+  const confirmations = new Set();   // boutons en attente du second toucher (rétablis au changement de langue)
   function deuxTouchers(b, cle, action) {
     let minuteur = 0;
-    const retablir = () => { clearTimeout(minuteur); minuteur = 0; delete b.dataset.confirmer; if (b.isConnected) b.textContent = t(cle); };
+    const retablir = () => { clearTimeout(minuteur); minuteur = 0; confirmations.delete(retablir); delete b.dataset.confirmer; if (b.isConnected) b.textContent = t(cle); };
     b.addEventListener('click', () => {
       if (b.dataset.confirmer) { retablir(); action(); return; }
       b.dataset.confirmer = '1'; b.textContent = t('confirmer');
+      confirmations.add(retablir);
       minuteur = setTimeout(retablir, 5000);
     });
   }
@@ -996,6 +1003,7 @@ async function demarrer() {
   }));
 
   function majTextes() {
+    [...confirmations].forEach((r) => r());   // « Toucher encore pour confirmer » revient au libellé normal, dans la nouvelle langue
     document.querySelectorAll('[data-t]').forEach((n) => { n.textContent = t(n.dataset.t); });
     document.title = t('titre'); // titre de l'onglet dans la langue choisie
     $('#btn-son').textContent = sons.muet() ? t('son_off') : t('son_on');
@@ -1189,7 +1197,7 @@ async function demarrer() {
     const reste = def.etapes.slice(p.etape);
     const point = (f) => {
       const q = f.detail && POINTS_INSPECTION.find((x) => x.id === f.detail);
-      return q ? `<br><small>${esc(t(q.t))} : ${esc(t(q.ko))} (${esc(t('page'))}\u00a0${q.page})</small>` : '';
+      return q ? `<br><small>${esc(t(q.t))}${en() ? ':' : ' :'} ${esc(t(q.ko))} (${esc(t('page'))}\u00a0${q.page})</small>` : '';
     };
     $('#resultat').innerHTML = `<div class="f-tete"><b id="resultat-t">${esc(t(def.titre))}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>
       <div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mmss(p.temps)} · ${esc(t('etapes'))} ${p.etape}/${def.etapes.length}</small></span></div>

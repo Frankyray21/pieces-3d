@@ -706,7 +706,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
         for (const w of ['wFL', 'wFR', 'wRL', 'wRR']) rig.set(w, v(w) - ds / WHEEL_R);
         // le câble se déroule quand la foreuse avance (s'éloigne de la prise), s'enroule quand elle recule
         rig.set('reel', v('reel') - ds / REEL_DRUM);
-        etat.mouvement = ds / dt;
+        etat.mouvement = dt > 0 ? ds / dt : 0;   // dt nul (pause, pas forcé) : pas de NaN
         emit({ type: 'deplace', ds });
         bouge = true;
         deplace = true;

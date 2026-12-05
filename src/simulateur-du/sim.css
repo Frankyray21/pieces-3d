@@ -226,7 +226,8 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 .ce-power span { white-space: nowrap; }
 .ce-power[aria-pressed="true"] i { background: #4ae07e; box-shadow: 0 0 8px #4ae07e; }
 .ce-manette { display: grid; grid-template-rows: auto 1fr; gap: 6px; min-width: 0; }
-.ce-tete { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+/* colonnes égales même si un mot est plus large (min 0) : les boutons d'une manette ne débordent jamais sur l'autre */
+.ce-tete { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .ce-b {
   min-height: 26px; padding: 2px 4px; border-radius: 6px; border: 1px solid #3a4049; background: #2a2f36; font: 600 10.5px/1.05 var(--f-body); color: #d8dde3; cursor: pointer;
   /* libellé entier : coupure entre les mots (ou après « / ») ; police réduite par console.js si un mot ne tient pas */
@@ -291,7 +292,7 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
    l'état, puis les deux manettes), réglages dans le tiroir ☰ (mise-en-page.js), fenêtres hors de la vue 3D. */
 @media (max-width: 900px) {
   :root { --console-h: auto; }
-  .ce { grid-template-columns: 1fr 1fr; grid-template-areas: 'centre centre' 'g d'; height: auto; }
+  .ce { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'centre centre' 'g d'; height: auto; }
   .ce-centre { grid-area: centre; padding-left: 84px; } .ce-cles { display: none; }
   .ce-ecran { width: min(330px, calc(100vw - 20px), var(--l-ecran-max, 330px)); }
   .ce-ecran.grand { width: min(calc(100vw - 20px), var(--l-ecran-max, 900px)); }
@@ -359,6 +360,8 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   #barre .btn { padding: 6px 8px; font-size: 13px; }
   /* conduite libre : « Scénarios » seul, sinon la barre déborde et le bouton ☰ (réglages) sort de l'écran */
   #btn-menu .b-libre { display: none; }
+  /* bouton de la vue réduit à l'œil : le nom « DU311 » garde sa place à côté de la version */
+  #btn-vue .b-txt { display: none; }
   #mission { max-height: 40%; font-size: 13px; }
   /* l'écran ERIS laisse la place, à sa gauche, au bouton de la console */
   .ce-ecran { width: min(62vw, calc(100vw - 170px), var(--l-ecran-max, 62vw)); }

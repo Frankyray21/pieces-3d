@@ -798,6 +798,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     let cs = cibler(g);
     if (cle !== cleGeste) {
       cleGeste = cle; depuis = now;
+      // nouveau geste : l'anneau principal reprend ses quatre pulsations (guide.css)
+      anneaux[0].style.animation = 'none'; void anneaux[0].offsetWidth; anneaux[0].style.animation = '';
       // nouveau but dans un panneau (bouton de la mission) : le panneau défile une fois pour le montrer, jamais
       // ensuite (l'apprenant reste libre de le faire défiler)
       if (g.k === 'ui' && cs.els[0] && !cs.els[0].closest('#console')) amener(cs.els[0]);

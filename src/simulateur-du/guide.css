@@ -1,10 +1,11 @@
-/* Bulle d'aide de l'étape en cours (guide.js) : anneau pulsant sur la commande à utiliser, point orange sur la
+/* Bulle d'aide de l'étape en cours (guide.js) : anneau qui pulse quatre fois sur la commande à utiliser (puis reste
+   allumé, rien ne tourne en boucle), point orange sur la
    manette, petite bulle avec le schéma du geste, doigt fantôme de « Montre-moi ». Rien de tout cela ne capte la souris,
    sauf la bulle elle-même : la commande en surbrillance reste cliquable. */
 .gd-anneau, .gd-point, .gd-doigt { position: fixed; z-index: 28; pointer-events: none; }
 .gd-anneau {
   border: 2px solid #ffb46b; border-radius: 9px; box-shadow: 0 0 0 3px rgba(232, 118, 28, 0.45), 0 0 14px rgba(255, 150, 60, 0.55);
-  animation: gd-pouls 1.3s ease-in-out infinite;
+  animation: gd-pouls 1.3s ease-in-out 4;
 }
 .gd-anneau.rond { border-radius: 50%; }
 .gd-anneau.second { animation: none; border-style: dashed; border-color: rgba(255, 180, 107, 0.8); box-shadow: none; }
