@@ -617,6 +617,13 @@ async function demarrer() {
     }
     return model.root.localToWorld(new THREE.Vector3(...p.ou));
   };
+  // fiche d'un point ouverte : son repère s'efface (la caméra cadre ce point au centre) et les autres pâlissent (sim.css)
+  function majFicheOuverte() {
+    const ouverte = !$('#point').hidden;
+    $('#vue').classList.toggle('fiche-ouverte', ouverte);
+    for (const m of marques) m.b.classList.toggle('ouvert', ouverte && m.p === pointOuvert);
+  }
+  new MutationObserver(majFicheOuverte).observe($('#point'), { attributes: true, attributeFilter: ['hidden'] });
   function marquesInspection(on) { marques.forEach((m) => { m.b.hidden = m.p.vanne ? !def?.vanneEau : !on; }); }
   // position de chaque point gardée tant que la machine ne bouge pas (versionPose) ; le DOM n'est écrit que s'il change
   let versionPose = 0;
@@ -676,6 +683,7 @@ async function demarrer() {
     allerA(cam, vu);
     remplirPoint(p);
     ouvrirFenetre('point');
+    majFicheOuverte();
   }
   // contenu de la fiche d'un point (aussi au changement de langue, caméra laissée en place)
   let pointOuvert = null;

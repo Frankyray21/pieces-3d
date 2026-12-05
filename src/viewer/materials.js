@@ -59,6 +59,8 @@ const defs = {
   // Noir : gris très sombre verni ; les reflets du studio dessinent les faces.
   black: { ...PAINT, color: 0x2c2e33, roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.16, fin: 'paintDark' },
   rubber: { color: 0x1f2022, metalness: 0, roughness: 0.78, specularIntensity: 0.55, fin: 'rubber' },
+  // Caoutchouc de pneu : noir de carbone mat (gomme moulée, pas de vernis), reflets étouffés.
+  pneu: { color: 0x19191a, metalness: 0, roughness: 0.9, specularIntensity: 0.32, fin: 'rubber' },
   charcoal: { color: 0x3c3f44, metalness: 0.45, roughness: 0.5, fin: 'cast' },
   yellow: { ...PAINT, color: 0xe0c812 },
   safety: { ...PAINT, color: 0xf0b400 },

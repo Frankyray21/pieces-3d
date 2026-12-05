@@ -7,7 +7,7 @@
 // Pièces construites le long de +Y local (tête de vis en haut, dessous de tête
 // à y = 0), placées ensuite par put() ; cotes en pouces converties en mètres.
 // Quincaillerie Gr 8 zinguée (« ZNC ») en 'zinc'.
-import { AXLE, WHEEL, M } from '../layout.js';
+import { AXLE, M, pneu1200 } from '../layout.js';
 
 export const IN = 0.0254;
 export const u = (v) => v * IN;
@@ -295,45 +295,16 @@ export function yoke1410(S, THREE, { hub = 2.6, yb = 1.4, ye = 2.6, mat = 'steel
 // ------------------------------------------------------------------ roue 12.00-20
 
 /**
- * Pneu 12.00-20 à crampons en chevrons sur jante 20 po à cercle de verrouillage,
+ * Pneu 12.00-20 à barrettes en chevrons (pneu1200, layout.js) sur jante 20 po à cercle de verrouillage,
  * voile à 10 trous de goujon (écrous sur les goujons du moyeu) et valve. Axe
  * selon Z, centre de la roue à l'origine ; side = +1 : voile côté -Z (la roue
  * droite a son voile vers l'intérieur, -Z), -1 : côté +Z.
  */
 export function wheel1200(api, { side = 1 } = {}) {
   const { THREE, S } = api;
-  const R = WHEEL.r, W = WHEEL.w;
   const g = new THREE.Group();
-  // Carcasse : flancs bombés, épaulements arrondis, bande de roulement
-  const h = W / 2, rb = 0.262;
-  const prof = [[rb, -0.092], [0.29, -0.118], [0.34, -0.143], [0.4, -h], [0.46, -h * 0.98], [0.5, -h * 0.9], [0.518, -h * 0.77], [0.528, -h * 0.58]];
-  const full = [...prof, ...prof.slice().reverse().map(([r, z]) => [r, -z])];
-  g.add(S.lathe([[rb - 0.004, -0.092], ...full, [rb - 0.004, 0.092], [rb - 0.004, -0.092]], 'rubber', { axis: 'z', seg: 36 }));
-  // Crampons en chevrons : deux rangées décalées, inclinées de ±28°, hauts de 32 mm
-  const lugs = [];
-  const n = 22, hl = R - 0.522;
-  const lugShape = new THREE.Shape();
-  const lw = 0.05, ll = 0.15;
-  lugShape.moveTo(-lw / 2, 0); lugShape.lineTo(lw / 2, 0); lugShape.lineTo(lw / 2 + 0.035, ll); lugShape.lineTo(-lw / 2 + 0.035, ll); lugShape.closePath();
-  const lugGeo = new THREE.ExtrudeGeometry(lugShape, { depth: hl, bevelEnabled: false });
-  for (let i = 0; i < n; i++) {
-    for (const s of [1, -1]) {
-      const a = ((i + (s > 0 ? 0 : 0.5)) / n) * Math.PI * 2;
-      const m = new THREE.Mesh(lugGeo);
-      // forme dans le plan (tangentiel, axial), extrudée radialement
-      const o = new THREE.Group();
-      m.rotation.set(-Math.PI / 2, 0, 0); // extrusion (Z) → +Y radial
-      m.position.set(0, 0.522, 0);
-      const inner = new THREE.Group();
-      inner.add(m);
-      inner.scale.set(1, 1, s);
-      inner.position.z = -s * 0.006;
-      o.add(inner);
-      o.rotation.z = a - Math.PI / 2;
-      lugs.push(o);
-    }
-  }
-  g.add(S.merged(lugs, 'rubber'));
+  // pneu : carcasse (flancs bombés, épaulements) et barrettes en chevrons collées à la carcasse (layout.js)
+  g.add(pneu1200(S));
   // Jante : talons, sièges, base creuse, rebords ; cercle de verrouillage côté extérieur
   const rr = 0.2665, wr = 0.108;
   g.add(S.lathe([

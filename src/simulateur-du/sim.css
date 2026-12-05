@@ -177,7 +177,10 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
    vue basse (portable) : au moins 250 px, pour que le texte et les boutons tiennent sans défiler ; s'il faut
    défiler quand même, les boutons Conforme / Défaut restent collés au bas de la fiche */
 #point { top: auto; bottom: 12px; transform: translateX(-50%); max-height: max(calc(50% - 40px), min(250px, calc(100% - 24px - var(--h-barre, 50px)))); }
-#point .btns { position: sticky; bottom: 0; padding-top: 6px; background: #14181d; }
+/* fiche translucide (François, v719) : la machine reste visible au travers ; texte détouré pour rester lisible */
+#point { background: #14181d8c; border-color: #ffffff1f; box-shadow: none; text-shadow: 0 1px 2px #000, 0 0 6px #000c; }
+#point .btns { position: sticky; bottom: 0; padding-top: 6px; background: transparent; }
+#point .btn { background: #1c2229b3; }
 #point .obs { font-size: 15px; }
 #point .btn.ok { border-color: #2d6b45; } #point .btn.ko { border-color: #7a2a22; }
 .res-tete { display: flex; gap: 14px; align-items: center; padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; font: 600 18px var(--f-display); }
@@ -187,8 +190,18 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 .res-fautes { padding-left: 18px; color: #ff8d7a; }
 
 /* repères d'inspection */
-.insp-m { position: absolute; z-index: 2; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid #fff; background: var(--orange); color: #1a0c02; font: 700 16px var(--f-body); cursor: pointer; box-shadow: 0 0 0 4px #e8761c99; }
-.insp-m.fait { background: #2a3038; color: #fff; box-shadow: none; }
+/* repères d'inspection : un anneau translucide de 20 px au milieu d'une cible cliquable transparente (34 px, 44 px au
+   toucher) ; on voit la pièce au travers. Le repère du point dont la fiche est ouverte s'efface (la caméra cadre ce
+   point au centre), les autres pâlissent. */
+.insp-m { position: absolute; z-index: 2; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #fff; font: 700 12px/1 var(--f-body); text-shadow: 0 0 2px #000, 0 0 4px #000; cursor: pointer; display: grid; place-items: center; transition: opacity .2s; }
+.insp-m::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; border: 2px solid #ffb46bd9; background: #e8761c2e; box-shadow: 0 0 0 1px #0006; transition: background .15s, border-color .15s; }
+.insp-m span { position: relative; }
+.insp-m:hover::before, .insp-m:focus-visible::before { background: #e8761c80; border-color: #fff; }
+.insp-m.fait { color: #ffffffcc; }
+.insp-m.fait::before { border-color: #ffffff80; background: #14181d33; }
+#vue.fiche-ouverte .insp-m { opacity: 0.45; }
+#vue.fiche-ouverte .insp-m:hover { opacity: 1; }
+.insp-m.ouvert { visibility: hidden; }
 
 /* ---------------------------------------------------------------- chargement */
 #chargement { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--fond); }
@@ -375,6 +388,7 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .seg span { display: grid; place-items: center; min-height: 44px; padding: 0 10px; }
   .insp-l { min-height: 44px; }
   .insp-m { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+  .insp-m::before { inset: 11px; }
   .ce-taille { min-width: 44px; min-height: 44px; }
   .ce-trad { min-height: 44px; }
   .ce-trad input { width: 24px; height: 24px; }

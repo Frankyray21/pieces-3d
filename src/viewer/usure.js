@@ -175,7 +175,8 @@ export function usureCubex(racine, opts = {}) {
     if (types.every((t) => t == null || t === -1)) return;
     let g = o.geometry;
     const fe = feuille(o, racine, opts.feuilles) || opts.feuille || null;
-    const prof = opts.feuilles?.[fe];
+    // un maillage peut fixer son propre profil (userData.usureProfil : { graisse, frotte }) : pneus, chenilles…
+    const prof = o.userData.usureProfil || opts.feuilles?.[fe];
     if (!g.userData.usure) {
       // Arêtes : il faut des triangles à sommets propres ; le caoutchouc garde sa géométrie indexée.
       if (g.index && !types.includes(2)) { g = g.toNonIndexed(); o.geometry = g; }

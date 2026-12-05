@@ -372,8 +372,8 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     ecrire(trad.querySelector('span'), 'textContent', en() ? 'Translated labels' : 'Libellés en français');
     ecrire(trad, 'hidden', en());
     ecrire($('#ce-cles'), 'textContent', en()
-      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q (hold, or tap to lock) · buttons 1–5 / 6–0, E · Tram Enable: hold 5, or tap to lock · emergency stop Space (hold 1 s to release) · on/off P · walk M (I J K L)'
-      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue, ou appui bref pour verrouiller · arrêt d’urgence Espace (tenir 1 s pour relâcher) · marche/arrêt P · se déplacer M (I J K L)');
+      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q (hold, or tap to lock) · buttons 1–5 / 6–0, E · Tram Enable: hold 5, or tap to lock · emergency stop Space (hold 1 s to release) · on/off P · walk M (then W A S D or arrows)'
+      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue, ou appui bref pour verrouiller · arrêt d’urgence Espace (tenir 1 s pour relâcher) · marche/arrêt P · se déplacer M (puis W A S D ou flèches)');
     el.querySelectorAll('.ce-b').forEach((b) => {
       const side = b.dataset.side, pos = b.dataset.pos;
       if (side === 'L' && pos === 'C') {

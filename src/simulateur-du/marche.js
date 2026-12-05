@@ -5,9 +5,11 @@
 // console à l'écran reste utilisable.
 //
 // Commandes : glisser (souris ou doigt) pour tourner la tête ; avancer, reculer, pas de côté et tourner avec les
-// boutons à l'écran, la molette (avancer, reculer) ou le clavier I K (avancer, reculer), J L (pas de côté), U O
-// (tourner). Ces touches ne sont pas celles de la console (W A S D, flèches, chiffres, Q, E, P, Espace). Entrer et
-// sortir : bouton « Se déplacer » ou touche M ; Échap pour sortir.
+// boutons à l'écran, la molette (avancer, reculer) ou le clavier : W ↑ ou I (avancer), S ↓ ou K (reculer), A D ou
+// J L (pas de côté), ← → ou U O (tourner). Pendant la marche, W A S D et les flèches font marcher (François,
+// 2026-12-05) et ne vont plus aux manettes de la console, qui restent utilisables à la souris ou au doigt ; les
+// autres touches de la console (chiffres, Q, E, P, Espace) gardent leur rôle. Entrer et sortir : bouton « Se
+// déplacer » ou touche M ; Échap pour sortir.
 import * as THREE from 'three';
 import { t, en } from './i18n.js';
 
@@ -104,8 +106,11 @@ export function creerMarche({ camera, controls, canvas, hote, GALERIE, hSol, hTo
     reste = Math.max(-2.5, Math.min(2.5, reste - d));
   }, { passive: false });
 
-  // ------------------------------------------------------------------ clavier (I J K L U O, M, Échap)
-  const CLES = { KeyI: 'av', KeyK: 're', KeyJ: 'g', KeyL: 'd', KeyU: 'tg', KeyO: 'td' };
+  // ------------------------------------------------------------------ clavier (W A S D, flèches, I J K L U O, M, Échap)
+  const CLES = {
+    KeyW: 'av', ArrowUp: 'av', KeyI: 'av', KeyS: 're', ArrowDown: 're', KeyK: 're',
+    KeyA: 'g', KeyJ: 'g', KeyD: 'd', KeyL: 'd', ArrowLeft: 'tg', KeyU: 'tg', ArrowRight: 'td', KeyO: 'td',
+  };
   // en capture : Échap quitte la marche avant que la page ne ferme les fenêtres (une fenêtre ouverte passe d'abord)
   window.addEventListener('keydown', (e) => {
     if (e.target.matches?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -115,7 +120,8 @@ export function creerMarche({ camera, controls, canvas, hote, GALERIE, hSol, hTo
     }
     if (!actif) return;
     if (e.key === 'Escape' && !fenetreOuverte()) { e.preventDefault(); surBasculer(); return; }
-    if (CLES[e.code] && !fenetreOuverte()) { e.preventDefault(); touches.add(e.code); }
+    // la touche ne va qu'à la marche (pas aux manettes de la console, ni au défilement de la page)
+    if (CLES[e.code] && !fenetreOuverte()) { e.preventDefault(); e.stopPropagation(); touches.add(e.code); }
   }, true);
   window.addEventListener('keyup', (e) => { touches.delete(e.code); });
   window.addEventListener('blur', () => { touches.clear(); Object.keys(tenu).forEach((k) => { tenu[k] = 0; }); });
@@ -332,7 +338,7 @@ export function creerMarche({ camera, controls, canvas, hote, GALERIE, hSol, hTo
     if (!actif) return;
     if (langueAffichee !== en()) majTextes();
     majBoites(now);
-    const k = (c) => (tenu[c] || touches.has(Object.keys(CLES).find((x) => CLES[x] === c)) ? 1 : 0);
+    const k = (c) => (tenu[c] || [...touches].some((x) => CLES[x] === c) ? 1 : 0);
     yaw += (k('tg') - k('td')) * VIRAGE * dt;
     let f = k('av') - k('re');
     const s = k('d') - k('g');

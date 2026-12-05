@@ -5,6 +5,7 @@
 // Le manuel ne cote pas la machine : longueurs et largeurs sont mesurées sur
 // les vues de dessus et de dessous (pages 12 et 212) à l'échelle des pneus
 // 12.00-20 (Ø 1,12 m), les hauteurs estimées sur la vue générale (page 10).
+import * as THREE from 'three';
 
 export const WHEEL = { r: 0.56, w: 0.31, z: 0.86 };
 export const AXLE = { front: 1.65, rear: -1.63, y: WHEEL.r };
@@ -21,29 +22,185 @@ export const M = {
   jackX: -2.5, // vérins de stabilisation arrière
 };
 
-// Roue 12.00-20 : pneu à crampons, jante, voile et goujons ; axe selon Z.
-export function wheel(S, { side = 1 } = {}) {
-  const { cyl, torus, box, ring, at, group, merged } = S;
-  const { r: R, w: W } = WHEEL;
-  const n = 22;
-  const lugs = [];
+// ------------------------------------------------------------------ pneu 12.00-20
+
+// Pneu minier 12.00-20 à barrettes (type traction et roc, monté chambre à air sur jante à cercle de verrouillage),
+// neuf : barrettes en chevrons à arêtes nettes et flancs en dépouille, épaulement à contreforts, flancs avec bourrelet
+// de protection de jante, filet de moulage et inscriptions moulées en relief (dimension, nombre de plis, catégorie
+// de sculpture, montage), gomme noire mate. La boue grise des cuttings vient de l'usure du simulateur (usure.js :
+// profil propre au pneu, boue jusque dans les creux de la sculpture).
+
+// Profil de la carcasse (demi-profil [r, z] du talon à la bande de roulement) : flanc bombé, épaulement arrondi,
+// bande de roulement plate de 0,18 m (rayon 0,528 m sous les barrettes).
+const CARCASSE = [[0.262, -0.092], [0.29, -0.118], [0.34, -0.143], [0.4, -0.155], [0.46, -0.1519], [0.5, -0.1395], [0.518, -0.1194], [0.528, -0.0899]];
+/** Rayon de la carcasse à la distance axiale z du plan médian (bande de roulement puis épaulement). */
+function rayonCarcasse(z) {
+  z = Math.abs(z);
+  if (z <= 0.0899) return 0.528;
+  for (let i = CARCASSE.length - 1; i > 0; i--) {
+    const [r0, z0] = CARCASSE[i], [r1, z1] = CARCASSE[i - 1];
+    if (z <= -z1) return r0 + (r1 - r0) * (z - -z0) / (-z1 - -z0);
+  }
+  return 0.4;
+}
+/** Distance axiale du flanc au plan médian, au rayon r (flanc entre le talon et l'épaulement). */
+function flancZ(r) {
+  for (let i = 1; i < 5; i++) {
+    const [r0, z0] = CARCASSE[i - 1], [r1, z1] = CARCASSE[i];
+    if (r <= r1) return -(z0 + (z1 - z0) * (Math.max(r, r0) - r0) / (r1 - r0));
+  }
+  return 0.155;
+}
+
+/** Triangles fermés, orientés vers « dehors » (normales justes) ; geo() les rend en maillage. */
+function triangles() {
+  const pos = [];
+  const tri = (a, b, c, dehors) => {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+    const nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0];
+    if (nx * dehors[0] + ny * dehors[1] + nz * dehors[2] < 0) pos.push(...a, ...c, ...b);
+    else pos.push(...a, ...b, ...c);
+  };
+  const quad = (a, b, c, d, dehors) => { tri(a, b, c, dehors); tri(a, c, d, dehors); };
+  const geo = () => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.computeVertexNormals();
+    return new THREE.Mesh(g);
+  };
+  return { quad, geo };
+}
+
+/**
+ * Bande de roulement : deux rangées de 20 barrettes décalées d'un demi-pas, inclinées de 25° (chevrons), de 4,5 cm de
+ * large au centre et 6,5 cm à l'épaulement, hautes de 32 mm, flancs en dépouille (le dessus est 18 % plus étroit que
+ * la base). Chaque barrette suit la carcasse : base noyée de 4 mm sur toute sa longueur, et elle descend sur
+ * l'épaulement en contrefort (rien ne flotte au-dessus du flanc). Axe selon Z.
+ */
+function bandeRoulement() {
+  const n = 20, K = 10, z0 = 0.004, z1 = 0.148, prof = 0.032, Rmax = WHEEL.r, pente = Math.tan((25 * Math.PI) / 180);
+  const { quad, geo } = triangles();
+  const P = (th, r, z) => [r * Math.cos(th), r * Math.sin(th), z];
   for (let i = 0; i < n; i++) {
     for (const s of [1, -1]) {
-      const a = ((i + (s > 0 ? 0 : 0.5)) / n) * Math.PI * 2;
-      lugs.push(at(box(0.075, 0.04, W * 0.4, 'rubber'), [Math.cos(a) * (R - 0.02), Math.sin(a) * (R - 0.02), s * W * 0.24], [0, 0, a + Math.PI / 2]));
+      const th0 = ((i + (s > 0 ? 0 : 0.5)) / n) * Math.PI * 2;
+      const sec = [];
+      for (let k = 0; k <= K; k++) {
+        const t = k / K, za = z0 + t * (z1 - z0), z = s * za, rc = rayonCarcasse(z);
+        const th = th0 + ((za - z0) * pente) / 0.53;
+        const db = (0.0225 + t * 0.01) / rc, dt = db * 0.82;
+        const rb = rc - 0.004, rt = Math.min(Rmax, rc + prof);
+        sec.push({ th, Lb: P(th - db, rb, z), Rb: P(th + db, rb, z), Rt: P(th + dt, rt, z), Lt: P(th - dt, rt, z) });
+      }
+      for (let k = 0; k < K; k++) {
+        const a = sec[k], b = sec[k + 1], thm = (a.th + b.th) / 2;
+        const rad = [Math.cos(thm), Math.sin(thm), 0], tan = [-Math.sin(thm), Math.cos(thm), 0];
+        quad(a.Lt, a.Rt, b.Rt, b.Lt, rad); // dessus
+        quad(a.Rb, a.Rt, b.Rt, b.Rb, tan); // flanc avant
+        quad(a.Lb, a.Lt, b.Lt, b.Lb, tan.map((x) => -x)); // flanc arrière
+        quad(a.Lb, a.Rb, b.Rb, b.Lb, rad.map((x) => -x)); // dessous (noyé, ferme le volume)
+      }
+      for (const [c, sz] of [[sec[0], -s], [sec[K], s]]) quad(c.Lb, c.Rb, c.Rt, c.Lt, [0, 0, sz]); // bouts
     }
   }
+  return geo();
+}
+
+// Police bâton des inscriptions moulées (cellule 4 × 6, traits en polylignes).
+const GLYPHES = {
+  0: [[[0, 0], [4, 0], [4, 6], [0, 6], [0, 0]]], 1: [[[1, 5], [2, 6], [2, 0]], [[1, 0], [3, 0]]],
+  2: [[[0, 6], [4, 6], [4, 3], [0, 3], [0, 0], [4, 0]]], 4: [[[0, 6], [0, 3], [4, 3]], [[3, 6], [3, 0]]],
+  '.': [[[1.6, 0.4], [2.4, 0.4]]], '-': [[[0.8, 3], [3.2, 3]]],
+  B: [[[0, 0], [0, 6], [3, 6], [4, 5], [4, 4], [3, 3], [0, 3]], [[3, 3], [4, 2], [4, 1], [3, 0], [0, 0]]],
+  C: [[[4, 6], [0, 6], [0, 0], [4, 0]]], E: [[[4, 6], [0, 6], [0, 0], [4, 0]], [[0, 3], [3, 3]]],
+  K: [[[0, 6], [0, 0]], [[4, 6], [0, 3], [4, 0]]], L: [[[0, 6], [0, 0], [4, 0]]], O: [[[0, 0], [4, 0], [4, 6], [0, 6], [0, 0]]],
+  P: [[[0, 0], [0, 6], [4, 6], [4, 3], [0, 3]]], R: [[[0, 0], [0, 6], [4, 6], [4, 3], [0, 3]], [[1.5, 3], [4, 0]]],
+  T: [[[0, 6], [4, 6]], [[2, 6], [2, 0]]], U: [[[0, 6], [0, 0], [4, 0], [4, 6]]], Y: [[[0, 6], [2, 3], [4, 6]], [[2, 3], [2, 0]]],
+};
+// Inscriptions de chaque flanc : [texte, angle du milieu (°), hauteur des lettres (m)]
+const INSCRIPTIONS = [['12.00-20', 90, 0.034], ['12.00-20', 270, 0.034], ['20 PR', 10, 0.022], ['L-4 ROCK', 170, 0.022], ['TUBE TYPE', 215, 0.018], ['TUBE TYPE', 325, 0.018]];
+
+/**
+ * Inscriptions moulées des deux flancs : traits de 4 à 6 mm en relief de 1,5 mm, lettres debout (le haut vers
+ * l'extérieur du pneu), lisibles de l'extérieur de chaque flanc, sur un cercle de 0,385 m.
+ */
+function inscriptions() {
+  const { quad, geo } = triangles();
+  const rB = 0.385, relief = 0.0015;
+  for (const f of [1, -1]) {
+    for (const [texte, deg, h] of INSCRIPTIONS) {
+      const u = h / 6, w = Math.max(0.004, u * 0.85), avance = 6 * u;
+      const total = texte.length * avance - 2 * u;
+      [...texte].forEach((ch, i) => {
+        const tr = GLYPHES[ch];
+        if (!tr) return;
+        // milieu de la lettre : abscisse curviligne depuis le milieu du texte ; vu de l'extérieur du flanc, la lecture
+        // va dans le sens horaire en haut
+        const sx = -total / 2 + i * avance + 2 * u;
+        const th = (deg * Math.PI) / 180 - f * sx / rB;
+        const ur = [Math.cos(th), Math.sin(th)], ut = [f * Math.sin(th), -f * Math.cos(th)];
+        const pt = (X, Y, dz) => {
+          const x = ur[0] * (rB + Y) + ut[0] * X, y = ur[1] * (rB + Y) + ut[1] * X;
+          return [x, y, f * (flancZ(Math.hypot(x, y)) + dz)];
+        };
+        for (const ligne of tr) {
+          for (let k = 0; k < ligne.length - 1; k++) {
+            const [ax, ay] = ligne[k].map((v) => v * u), [bx, by] = ligne[k + 1].map((v) => v * u);
+            const L = Math.hypot(bx - ax, by - ay) || 1e-6, dx = (bx - ax) / L, dy = (by - ay) / L, nx = -dy * w / 2, ny = dx * w / 2;
+            const e = w / 2, A = [ax - dx * e - 2 * u, ay - dy * e], B = [bx + dx * e - 2 * u, by + dy * e];
+            const c = [[A[0] + nx, A[1] + ny], [B[0] + nx, B[1] + ny], [B[0] - nx, B[1] - ny], [A[0] - nx, A[1] - ny]];
+            const bas = c.map(([X, Y]) => pt(X, Y, -0.001)), haut = c.map(([X, Y]) => pt(X, Y, relief));
+            const dehorsZ = [0, 0, f];
+            quad(haut[0], haut[1], haut[2], haut[3], dehorsZ);
+            for (let j = 0; j < 4; j++) {
+              const j2 = (j + 1) % 4, m = [(c[j][0] + c[j2][0]) / 2 - (c[0][0] + c[2][0]) / 2, (c[j][1] + c[j2][1]) / 2 - (c[0][1] + c[2][1]) / 2];
+              const d3 = [ut[0] * m[0] + ur[0] * m[1], ut[1] * m[0] + ur[1] * m[1], 0];
+              quad(bas[j], bas[j2], haut[j2], haut[j], d3);
+            }
+          }
+        }
+      });
+    }
+  }
+  return geo();
+}
+
+/** Pneu 12.00-20 complet (carcasse, bourrelets du flanc, bande de roulement, inscriptions), axe selon Z, centré à l'origine. */
+export function pneu1200(S) {
+  const full = [...CARCASSE, ...CARCASSE.slice().reverse().map(([r, z]) => [r, -z])];
+  // anneaux moulés des flancs : bourrelet de protection de jante (Ø 0,62 m) et filet de moulage sous l'épaulement
+  const anneau = (r, demi, saillie) => [-1, 1].map((f) => {
+    const z = flancZ(r);
+    const pr = [[r - demi, z - 0.001], [r - demi * 0.6, z + saillie], [r + demi * 0.6, z + saillie], [r + demi, z - 0.001], [r - demi, z - 0.001]];
+    const q = pr.map(([a, b]) => [a, f * b]);
+    return S.lathe(f > 0 ? q : q.reverse(), 'pneu', { axis: 'z', seg: 64 });
+  });
+  const sculpture = S.merged([bandeRoulement(), inscriptions()], 'pneu');
+  const pneu = S.group(
+    S.lathe([[0.258, -0.092], ...full, [0.258, 0.092], [0.258, -0.092]], 'pneu', { axis: 'z', seg: 64 }),
+    ...anneau(0.308, 0.009, 0.006), ...anneau(0.448, 0.002, 0.0015),
+    sculpture,
+  );
+  // usure du simulateur : le pneu tourne et roule dans la boue grise des cuttings ; la hauteur d'usure est la même sur
+  // tout le tour (comme une chenille), poussière et boue par plaques sur les flancs, plus dans la sculpture
+  pneu.traverse((o) => { if (o.isMesh) { o.userData.usureProfil = { graisse: 0.05, frotte: 0.55 }; o.userData.hautUsure = 0.2; } });
+  sculpture.userData.hautUsure = 0.16;
+  return pneu;
+}
+
+// Roue 12.00-20 simplifiée (porteur P208, roue de secours) : pneu, jante, voile et goujons ; axe selon Z.
+export function wheel(S, { side = 1 } = {}) {
+  const { cyl, ring, at, group } = S;
+  const { w: W } = WHEEL;
   return group(
-    at(cyl(R - 0.035, W * 0.8, 'rubber', { axis: 'z', seg: 56 }), [0, 0, 0]),
-    at(torus(R - 0.17, 0.14, 'rubber', { axis: 'z' }), [0, 0, 0]),
-    merged(lugs, 'rubber'),
-    at(cyl(0.29, W * 0.84, 'lightGrey', { axis: 'z', seg: 40 }), [0, 0, 0]),
-    at(ring(0.3, 0.27, 0.02, 'lightGrey', { axis: 'z', seg: 40 }), [0, 0, side * W * 0.43]),
-    at(cyl(0.22, 0.03, 'lightGrey', { axis: 'z', seg: 36 }), [0, 0, side * W * 0.36]),
-    at(cyl(0.11, 0.08, 'darkSteel', { axis: 'z', seg: 28 }), [0, 0, side * W * 0.42]),
+    pneu1200(S),
+    at(cyl(0.29, W * 0.62, 'lightGrey', { axis: 'z', seg: 40 }), [0, 0, 0]),
+    at(ring(0.3, 0.27, 0.02, 'lightGrey', { axis: 'z', seg: 40 }), [0, 0, side * W * 0.33]),
+    at(cyl(0.22, 0.03, 'lightGrey', { axis: 'z', seg: 36 }), [0, 0, side * W * 0.26]),
+    at(cyl(0.11, 0.08, 'darkSteel', { axis: 'z', seg: 28 }), [0, 0, side * W * 0.32]),
     ...Array.from({ length: 10 }, (_, i) => {
       const a = (i / 10) * Math.PI * 2;
-      return at(cyl(0.012, 0.05, 'steel', { axis: 'z', seg: 6 }), [Math.cos(a) * 0.15, Math.sin(a) * 0.15, side * W * 0.39]);
+      return at(cyl(0.012, 0.05, 'steel', { axis: 'z', seg: 6 }), [Math.cos(a) * 0.15, Math.sin(a) * 0.15, side * W * 0.29]);
     }),
   );
 }
