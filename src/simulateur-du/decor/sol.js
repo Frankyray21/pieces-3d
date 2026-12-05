@@ -70,31 +70,11 @@ export function reliefSol(x, z, { W = 2.8, collets = [] } = {}) {
 const TEX_NEUTRE = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
 TEX_NEUTRE.needsUpdate = true;
 
-/** Matériau du sol (shader du jeu Cubex, mode sol). k : facteur d'albédo. */
-export function materiauSol(uniforms, k = 2.6) {
-  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
-  m.name = 'Sol_Chantier_ITH';
-  m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, uniforms);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 uv1;\nattribute vec2 uv2;\nvarying vec3 vMonde;\nvarying vec3 vDonnees;\nvarying float vRelief;')
-      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvMonde = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDonnees = vec3(uv1, uv2.x);\nvRelief = vMonde.y;');
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>
-varying vec3 vMonde;
-varying vec3 vDonnees;
-varying float vRelief;
-uniform sampler2D uEau;
-uniform vec4 uZone;
-uniform float uEauActif, uDeblaisActif;
-uniform vec2 uBottes1, uBottes2;
-uniform sampler2D uCuttings;
-uniform float uCutAmt;
-float solH = 0.0;
-${BRUIT}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  // repère : p = (x le long de la galerie, z largeur), en mètres
-  vec2 p = vMonde.xz;
+// Relief peint du sol (m) d'après p (x le long de la galerie, z en largeur) : filtres d'anticrénelage, données du sol
+// (wet, cut, sl), éclats, ornières, fissures, traces de bottes ; il laisse Hs (relief doux) et H (avec les éclats).
+// Partagé par le sol affiché (materiauSol) et par le relief fin cuit pour la nappe d'eau du lavage
+// (materiauReliefFin) : l'eau mince file ainsi entre les éclats que l'on voit.
+const RELIEF_PEINT = /* glsl */`
   // Anticrénelage analytique : px = taille d'un pixel au sol (m), sur l'axe le plus étiré (vue rasante). Chaque motif
   // de période « per » (m) est ramené à sa valeur moyenne dès qu'un pixel en couvre une part notable, et ses arêtes
   // s'élargissent à au moins un pixel et demi. Sans cela, les motifs plus fins que le pixel (sculptures des pneus,
@@ -107,7 +87,6 @@ ${BRUIT}`)
   #define ARETE(w, f) max(w, 3.0*px*(f))
   vec4 carte = texture2D(uEau, clamp((p - uZone.xy) / (uZone.zw - uZone.xy), 0.0, 1.0));
   float wet = clamp(vDonnees.x,0.0,1.0), cut = clamp(max(vDonnees.y, carte.b*uDeblaisActif),0.0,1.0), sl = clamp(max(vDonnees.z, carte.b*uDeblaisActif*0.6),0.0,1.0);
-  vec3 col; float rug;
   // part des cuttings texturés (plus bas) : les éclats polygonaux générés s'y effacent (relief et couleur)
   float wc = uCutAmt * clamp(0.45 + cut*0.6 - sl*0.5 - wet*0.25, 0.0, 1.0);
   float v = fbm(vec3(p*2.2, 1.0));
@@ -140,7 +119,8 @@ ${BRUIT}`)
   float gA = mix(0.75*(0.05 + zoneG*0.55), ga*presA, fA), gB = mix(0.75*(0.12 + zoneG*0.45), gb*presB, fB);
   gA *= 1.0 - 0.6*wc; gB *= 1.0 - 0.6*wc;
   float grav = max(gA, gB*0.6);
-  float Hs = 0.02*v + 0.03*bourr*(0.25 + sl + cut*0.5) + 0.008*fbmF(vec3(q*14.0, 6.0), 14.0, px)
+  float grain = fbmF(vec3(q*14.0, 6.0), 14.0, px);
+  float Hs = 0.02*v + 0.03*bourr*(0.25 + sl + cut*0.5) + 0.008*grain
           - 0.03*bandeD*(0.5 + 0.5*sculpt) - 0.025*bandeP*(0.5 + 0.5*chevron)
           - 0.01*fis*FILTB(0.11);
   // traces de bottes autour des postes de travail (pied du mât, télécommande)
@@ -159,6 +139,56 @@ ${BRUIT}`)
   // dessinerait en escalier)
   float gaH = smoothstep(0.0, ARETE(0.6, 16.0), bA), gbH = smoothstep(0.0, ARETE(0.6, 40.0), bB);
   float H = Hs + (0.012*gaH*presA*(0.5 + 0.5*ida)*FILTB(1.0/16.0) + 0.002*gbH*presB*FILTB(1.0/40.0))*(1.0 - botte)*(1.0 - 0.75*wc);
+`;
+
+/** Matériau du sol (shader du jeu Cubex, mode sol). k : facteur d'albédo. */
+export function materiauSol(uniforms, k = 2.6) {
+  const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: 0.25 });
+  m.name = 'Sol_Chantier_ITH';
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 uv1;\nattribute vec2 uv2;\nvarying vec3 vMonde;\nvarying vec3 vDonnees;\nvarying float vRelief;')
+      .replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvMonde = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvDonnees = vec3(uv1, uv2.x);\nvRelief = vMonde.y;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+varying vec3 vMonde;
+varying vec3 vDonnees;
+varying float vRelief;
+uniform sampler2D uEau;
+uniform vec4 uZone;
+uniform float uEauActif, uDeblaisActif;
+uniform vec2 uBottes1, uBottes2;
+uniform sampler2D uCuttings;
+uniform float uCutAmt;
+uniform sampler2D uLavEtat;
+uniform vec4 uLavZone;
+uniform vec2 uLavTexel;
+float solH = 0.0;
+${BRUIT}
+// lecture lissée (B-spline cubique, 4 lectures bilinéaires) de l'état du lavage : le bord du sol mouillé ne suit pas
+// les cases du calcul
+vec4 lavLisse(vec2 uv) {
+  vec2 st = uv / uLavTexel - 0.5, i = floor(st), f = st - i, f2 = f * f, f3 = f2 * f;
+  vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0, w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0, w3 = f3 / 6.0, w2 = 1.0 - w0 - w1 - w3;
+  vec2 g0 = w0 + w1, g1 = w2 + w3, p0 = (i + w1 / g0 - 0.5) * uLavTexel, p1 = (i + w3 / g1 + 1.5) * uLavTexel;
+  return g0.y * (g0.x * texture2D(uLavEtat, p0) + g1.x * texture2D(uLavEtat, vec2(p1.x, p0.y))) + g1.y * (g0.x * texture2D(uLavEtat, vec2(p0.x, p1.y)) + g1.x * texture2D(uLavEtat, p1));
+}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  // repère : p = (x le long de la galerie, z largeur), en mètres
+  vec2 p = vMonde.xz;
+  ${RELIEF_PEINT}
+  // Sol arrosé au pistolet de lavage (lavage/index.js) : mouillé là où l'eau est passée, il sèche lentement, par
+  // plaques (seuil irrégulier). L'arrosage fonce le sol et le fait luire, il n'y peint pas de flaque : l'eau que l'on
+  // voit est celle du calcul (lavage/rendu.js).
+  float arrose = 0.0, pellicule = 0.0;
+  { vec2 ul = (p - uLavZone.xy) * uLavZone.zw;
+    if (uLavZone.z > 0.0 && ul.x > 0.0 && ul.y > 0.0 && ul.x < 1.0 && ul.y < 1.0) {
+      float hum = lavLisse(ul).b, seuil = 0.12 + 0.42*fbm(vec3(p*5.0, 81.0)) + 0.14*mix(0.5, n3(vec3(p*38.0, 83.0)), FILT(1.0/38.0));
+      arrose = smoothstep(seuil, seuil + 0.22, hum);
+      pellicule = arrose * smoothstep(0.8, 0.97, hum);          // les deux premières minutes : l'eau luit encore entre les grains
+    } }
+  vec3 col; float rug;
   // couleurs : résidus de forage gris pâle, roche foncée, boue grise
   vec3 base = vec3(0.034, 0.0335, 0.033) * mix(0.75, 1.25, v);
   vec3 fines = vec3(0.060, 0.061, 0.062) * mix(0.8, 1.2, fbm(vec3(p*7.0, 2.0)));
@@ -205,9 +235,11 @@ ${BRUIT}`)
   float hsw = 1.5*fwidth(H - Hs), ew = 1.5*fwidth(eau);
   flaque = max(flaque, smoothstep(0.45 - ew, 0.75 + ew, eau) * (1.0 - smoothstep(0.02 - hsw, 0.04 + hsw, H - Hs)));
   flaqueH = max(flaqueH, smoothstep(0.35 - ew, 0.8 + ew, eau) * (1.0 - smoothstep(0.01 - hsw, 0.05 + hsw, H - Hs)));
+  w = max(w, arrose);
   col *= mix(1.0, 0.6, w);
   rug = mix(0.95, 0.45, w);
   rug = mix(rug, mix(0.75, 0.35, w), gA);
+  rug = mix(rug, mix(0.3, 0.2, gA), pellicule*0.85);
   rug = clamp(rug * mix(1.0, mix(0.85, 1.15, n3(vec3(p*120.0, 0.0))), FILT(1.0/120.0)), 0.0, 1.0);
   rug = mix(rug, 0.1 + 0.08*n3(vec3(p*9.0, 3.0)), flaque); col = mix(col, vec3(0.042, 0.041, 0.036), flaque*0.8);
   solH = H * (1.0 - flaqueH);
@@ -230,6 +262,30 @@ ${BRUIT}`)
   };
   m.customProgramCacheKey = () => 'sol_du';
   return m;
+}
+
+/**
+ * Relief fin du sol (grain, fissures, traces de bottes, éclats) à cuire vu de dessus dans une texture, pour la nappe
+ * d'eau du lavage (lavage/index.js). uniforms : ceux du sol ; { h0, etendue, pente } : codage de la texture (rouge =
+ * hauteur de h0 à h0 + etendue ; vert, bleu = pentes en x et en z, ± pente / 2) ; mpp : mètres par pixel de la cuisson.
+ */
+export function materiauReliefFin(uniforms, { h0, etendue, pente }, mpp) {
+  const U = {}; for (const n of ['uEau', 'uZone', 'uDeblaisActif', 'uBottes1', 'uBottes2', 'uCutAmt']) U[n] = uniforms[n];
+  return new THREE.ShaderMaterial({
+    name: 'Sol_Relief_Fin', side: THREE.DoubleSide, uniforms: U,
+    vertexShader: /* glsl */`attribute vec2 uv1; attribute vec2 uv2; varying vec3 vMonde; varying vec3 vDonnees;
+      void main() { vec4 pm = modelMatrix * vec4(position, 1.0); vMonde = pm.xyz; vDonnees = vec3(uv1, uv2.x); gl_Position = projectionMatrix * viewMatrix * pm; }`,
+    fragmentShader: /* glsl */`varying vec3 vMonde; varying vec3 vDonnees;
+      uniform sampler2D uEau; uniform vec4 uZone; uniform float uDeblaisActif, uCutAmt; uniform vec2 uBottes1, uBottes2;
+      ${BRUIT}
+      void main() {
+        vec2 p = vMonde.xz;
+        ${RELIEF_PEINT}
+        float fin = 0.008*grain - 0.01*fis*FILTB(0.11) - 0.012*botte0*FILTB(0.05)*(0.7 + 0.3*cran) + (H - Hs);
+        gl_FragColor = vec4(clamp((fin - (${h0.toFixed(4)})) / ${etendue.toFixed(4)}, 0.0, 1.0),
+          clamp(0.5 + dFdx(fin) / ${(mpp * pente).toFixed(6)}, 0.0, 1.0), clamp(0.5 - dFdy(fin) / ${(mpp * pente).toFixed(6)}, 0.0, 1.0), 1.0);
+      }`,
+  });
 }
 
 // ---- roches : éclats de roc concassé par le marteau ITH, du gravier aux blocs ----
@@ -572,6 +628,8 @@ export function construitSol({ x0, x1, W = 2.8, collets = [], actif, bottes = [[
     uBottes1: { value: new THREE.Vector2(...bottes[0]) }, uBottes2: { value: new THREE.Vector2(...bottes[1]) },
     // texture des cuttings, posée par decor/cuttings.js une fois chargée (uCutAmt de 0 à 1)
     uCuttings: { value: TEX_NEUTRE }, uCutAmt: { value: 0 },
+    // état de la zone arrosée (texture de lavage/rendu.js : bleu = mouillé) ; zone à zéro tant que le lavage n'est pas prêt
+    uLavEtat: { value: TEX_NEUTRE }, uLavZone: { value: new THREE.Vector4(0, 0, 0, 0) }, uLavTexel: { value: new THREE.Vector2(1, 1) },
   };
   const sol = new THREE.Mesh(g, materiauSol(uniforms, k));
   sol.name = 'Sol_Chantier'; sol.receiveShadow = true;

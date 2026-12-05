@@ -31,6 +31,7 @@ import { creerConsole } from './console.js';
 import { creerLaser } from './laser.js';
 import { creerGuide } from './guide.js';
 import { creerMarche } from './marche.js';
+import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
 import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
@@ -486,6 +487,7 @@ async function demarrer() {
     // eau et déblais du trou en cours : repartent de zéro avec un nouveau trou
     decor.uniforms.uEauActif.value = 0; decor.uniforms.uDeblaisActif.value = 0;
     majSolActif();
+    lavage?.depart();
     partie = def ? creerPartie(def, ctx) : null;
     majMission(true);
     vue(def?.inspection ? 'ensemble' : 'operateur', true);
@@ -830,6 +832,13 @@ async function demarrer() {
     fenetreOuverte: () => !!document.querySelector('.fenetre:not([hidden])'),
     surBasculer: () => basculerMarche(),
   });
+  // lavage au pistolet (lavage/index.js) : le forage sort ses cuttings au collet du trou en cours, le foreur prend le
+  // pistolet de lavage au bout de son boyau (arrière droit de la foreuse) et les chasse au jet ; sans lui, le simulateur
+  // marche comme avant
+  const lavage = await creerLavage({
+    scene, camera, renderer, hote: $('#vue'), machine: model.root, rig, train, eris, decor, hSol, cible: CIBLE, collets: COLLETS, galerie: GALERIE,
+    solides: () => [...accessoires, ...rechange], marcheur, rendu, toast: (x) => toast(x, 'info'), niveau: QUALITE.niveau, urlModeles: 'modeles/',
+  }).catch((e) => { console.warn('lavage', e); return null; });
   function majBoutonMarche() {
     const b = $('#btn-marche');
     b.setAttribute('aria-pressed', String(marcheur.actif()));
@@ -1104,6 +1113,7 @@ async function demarrer() {
       ['Pénétration', 'La pénétration dans le roc peut aller plus vite (×1 à ×20, ×10 par défaut) : une tige forée à ×1 prend environ trois minutes. Chaque manœuvre (avance, rotation, plaque, bras, carrousel) reste en temps réel.'],
       ['Sources', 'Manuel de l’utilisateur Sandvik DU311 (Tier3, fr-FR 7, 2026-08-04) et manuel de pièces (s/n 10703). Vitesses et pressions tirées du circuit hydraulique du manuel de pièces ; certaines valeurs sont estimées.'],
     ];
+    if (lavage) lignes.splice(lignes.length - 2, 0, lavage.aide());   // après « Se déplacer »
     lignes.unshift([t('debut'), t('debut_texte')]);
     $('#aide-corps').innerHTML = `<dl>${lignes.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
       <p class="note"><a href="${BASE}#du311-std.utilisation" target="_blank" rel="noopener">${en() ? 'Open the operator’s manual' : 'Ouvrir le manuel de l’utilisateur'}</a> · <a href="${BASE}#du311-std.P010" target="_blank" rel="noopener">${en() ? 'DU311 parts in 3D' : 'Pièces du DU311 en 3D'}</a><br>${esc(t('aide_reseau'))}</p>`;
@@ -1254,6 +1264,7 @@ async function demarrer() {
     const E = train.E, s = eris.s;
     const air = (s.air || s.collar) && s.compresseur && !s.estop && !!E.trou && (E.percussion || train.dansTrou());
     if (effets.maj(dt, { air, percussion: E.percussion, kEau: Math.min(1, train.debitEau(s) / EAU_LPM_MIN), trou: E.trou })) rendu.demander();
+    lavage?.pas(dt);
     return bouge;
   }
   /** Eau et déblais autour du trou en cours, jamais en arrière : les déblais s'étendent avec la profondeur forée
@@ -1304,6 +1315,7 @@ async function demarrer() {
     // en marche, la caméra est aux yeux de l'opérateur qui se déplace (marche.js) ; sinon, vue orbitale
     if (marcheur.actif()) { marcheur.avancer(dt, now); suivreMarcheur(); surveillerMarche(); }
     else { controls.update(); sc.garder(); }
+    lavage?.image(dt, now);
     if (t1SuitCamera) retourT1(dt);
     // vue de l'opérateur : la caméra est aux yeux de T1, qui n'est alors pas dessiné
     if (T1) {
@@ -1442,7 +1454,7 @@ async function demarrer() {
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); },
     axe: () => axeMonde(), cible: CIBLE,
     THREE, sc, decor, T1, T2, gT1, gT2, collets: COLLETS, fusion: fus, laser,
-    qualite, rendu, feux,
+    qualite, rendu, feux, lavage,
   };
 
   // usage hors ligne : le service worker est enregistré une fois la page chargée (rien n'est téléchargé deux fois)

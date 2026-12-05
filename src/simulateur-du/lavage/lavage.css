@@ -1,0 +1,50 @@
+/* Lavage au pistolet (lavage/index.js) : commande du pistolet à côté des boutons de marche, pastille pour le prendre,
+   viseur au centre de la vue. Couleurs et polices : celles du simulateur (sim.css) ; le bleu ne sert qu'à l'eau. */
+#lavage {
+  position: absolute; z-index: 5; left: 174px; bottom: 58px; display: grid; gap: 6px; justify-items: start;
+  user-select: none; -webkit-user-select: none;
+}
+.lv-titre { font: 600 12px var(--f-body); padding: 4px 9px; border-radius: 7px; background: var(--panneau); border: 1px solid #2c5d79; color: #a9dcf5; white-space: nowrap; }
+.lv-gachette {
+  min-width: 132px; min-height: 64px; padding: 6px 14px; border-radius: 12px; border: 1px solid #46505c; background: rgba(27, 32, 39, 0.88); color: var(--texte);
+  cursor: pointer; touch-action: none; display: grid; align-content: center; justify-items: center; gap: 1px; box-shadow: 0 3px 10px #0008;
+  font: 600 15px/1.2 var(--f-body); white-space: nowrap;
+}
+.lv-gachette small { font: 500 11px var(--f-mono); color: var(--doux); }
+.lv-gachette.on { background: #0f3f5c; border-color: #4db4ea; color: #e2f4ff; }
+.lv-gachette.on small { color: #a9dcf5; }
+.lv-rang { display: flex; gap: 6px; }
+.lv-rang button {
+  min-height: 34px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--ligne); background: var(--panneau-2); color: var(--texte); cursor: pointer;
+  font: 600 13px var(--f-body); white-space: nowrap;
+}
+.lv-rang button:hover, .lv-gachette:hover { border-color: #5b6673; }
+.lv-gachette:focus-visible, .lv-rang button:focus-visible, #lv-prendre:focus-visible { outline: 2px solid var(--orange-2); outline-offset: 2px; }
+#lv-prendre {
+  position: absolute; z-index: 4; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border-radius: 50%;
+  border: 2px solid #fff; background: #17618c; color: #fff; cursor: pointer; display: grid; place-items: center; box-shadow: 0 2px 10px #000a;
+}
+#lv-prendre svg { width: 24px; height: 24px; pointer-events: none; }
+#lv-prendre.loin { background: rgba(27, 32, 39, 0.9); border-color: #9aa5b1; }
+#lv-viseur {
+  position: absolute; z-index: 2; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.8); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(0, 0, 0, 0.5); pointer-events: none;
+}
+/* pistolet en main : la bulle « Comment faire » de la console (guide.js) attend qu'on le pose ; elle couvrirait les
+   commandes du pistolet. La démonstration garde ses bulles. */
+body.lv-en-main:not(.demo) .gd-bulle, body.lv-en-main:not(.demo) .gd-doigt { display: none !important; }
+/* téléphone : au-dessus des boutons de marche (la place à leur droite est celle de l'écran ERIS) */
+@media (max-width: 600px) {
+  #lavage { left: 10px; }
+  .lv-gachette { min-width: 112px; min-height: 48px; font-size: 14px; }
+  .lv-rang button { min-height: 40px; }
+}
+/* écran bas (téléphone couché) : la vue ne fait que 200 px de haut ; une seule rangée, sans titre */
+@media (max-height: 480px) {
+  #lavage { grid-auto-flow: column; align-items: end; }
+  .lv-titre { display: none; }
+  .lv-gachette { min-width: 104px; min-height: 48px; font-size: 14px; }
+}
+@media (pointer: coarse) { .lv-rang button { min-height: 44px; } }
+/* écran tactile sans clavier : pas de rappel de la touche */
+@media (hover: none) and (pointer: coarse) { .lv-gachette small { display: none; } }
