@@ -426,9 +426,9 @@
 [data-mode='drill'] .er-sticks { bottom: 5%; height: 38%; }
 
 .er-ticker { position: absolute; left: 22%; right: 22%; bottom: 1.2%; text-align: center; font-size: 1.3cqw; color: #ffcf6a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.er-ticker.blink { animation: er-blink 1s steps(2) infinite; }
-@keyframes er-blink { 50% { color: #ff5c5c; } }
-@media (prefers-reduced-motion: reduce) { .er-ticker.blink { animation: none; color: #ff5c5c; } }
+/* alarme active non silencée : texte rouge fixe ; le manuel montre les erreurs en bas de l'écran, une à la fois
+   (p. 124), ou qui défilent (p. 130), sans clignotement */
+.er-ticker.blink { color: #ff5c5c; }
 .er-horn { position: absolute; top: 14%; left: 50%; translate: -50% 0; padding: 0.5cqw 1.6cqw; border-radius: 0.6cqw; background: #e08a1e; color: #1b1004; font-size: 1.6cqw; font-weight: 600; }
 
 /* ---------------------------------------------------------------- console 3D (prise-en-main/console3d.js) */

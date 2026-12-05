@@ -104,6 +104,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     msg: null,
     debit: 0,           // débit total demandé (sons)
     mouvement: 0,       // vitesse de translation (m/s)
+    arretTram: Infinity, // temps d'arrêt du porteur (s) depuis son dernier mouvement (départ : ARRET_DEPART s ou plus)
     collision: false,
   };
   let enLangue = () => false;
@@ -365,13 +366,21 @@ export function creerPilote({ rig, plant, train, eris, model }) {
 
   function bloque(cmd, dir) {
     const r = INTERLOCKS.find((x) => x.cmd === cmd && (!x.dir || x.dir === dir) && x.when(v));
-    return r ? r.msg : '';
+    return r ? t2(r.msg, r.msgEn || r.msg) : '';
   }
 
   let klaxonPrec = 0;
   let estopPrec = false;
   let airPrec = false;
   let compPrec = false; // compresseur en marche au pas précédent (l'arrêt d'urgence l'arrête aussitôt)
+  let eauPrec = false;
+  // alarme 3 (bas niveau d'eau de la mine) : le surpresseur à piston s'arrête après un délai, « généralement de 30 s »
+  // (p. 132 ; surpresseur à piston du DU311, p. 151-152) ; décompte en temps réel, annulé si l'alarme disparaît
+  const DELAI_ALARME_3 = 30;
+  let t3 = 0, a3Prec = false;
+  // temps depuis le dernier pas de translation (départ : premier mouvement, ou reprise après 3 s d'arrêt, p. 161)
+  const ARRET_DEPART = 3;
+  let arretTram = Infinity;
   // refus signalés : un événement « verrou » par appui (front montant), pas un par image
   let refusPrec = new Set(), refusCour = new Set();
   // message de l'arrêt d'une articulation en appui (sol, support du mât, toit), redit tant que la commande pousse :
@@ -419,12 +428,30 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     if (s.klaxon > 0) s.klaxon = Math.max(0, s.klaxon - dt);
     if (s.estop && !estopPrec) emit({ type: 'estop', compresseur: compPrec });
     estopPrec = s.estop;
-    compPrec = s.compresseur && !s.estop;
     // air coupé avant l'eau (p. 204 : toujours couper l'eau avant l'air) : faute de l'opérateur, pas d'une alarme
-    // (air de forage ou air de collier ; passer de l'un à l'autre n'est pas une coupure)
+    // (air de forage ou air de collier ; passer de l'un à l'autre n'est pas une coupure). Compresseur en marche au pas
+    // précédent : l'arrêter coupe l'air dans le même pas (eris.js), et c'est aussi couper l'air avant l'eau.
     const airOn = s.air || s.collar;
-    if (airPrec && !airOn && s.eau && s.compresseur && !s.estop && !s.alarmes.length) emit({ type: 'eau-air' });
+    if (airPrec && !airOn && s.eau && compPrec && !s.estop && !s.alarmes.length) emit({ type: 'eau-air' });
     airPrec = airOn;
+    // eau ouverte sans air vers le marteau (p. 217 : toujours activer l'air avant de mettre la pompe à eau en marche) ;
+    // hors arrêt d'urgence et hors alarme
+    if (s.eau && !eauPrec && !airOn && !s.estop && !s.alarmes.length) emit({ type: 'eau-avant-air' });
+    eauPrec = s.eau;
+    compPrec = s.compresseur && !s.estop;
+    // alarme 3 : arrêt différé du surpresseur (p. 132)
+    const a3 = s.alarmes.some((a) => a.n === 3);
+    if (a3 && !a3Prec) t3 = DELAI_ALARME_3;
+    if (!a3) t3 = 0;
+    else if (t3 > 0) {
+      t3 = Math.max(0, t3 - dt);
+      if (t3 === 0 && s.compresseur) {
+        Object.assign(s, { compresseur: false, air: false, collar: false, lock: false });
+        compPrec = false; airPrec = false;
+        dire(t2('Alarme 3 : le compresseur s’arrête (délai de 30 s, p. 132).', 'Alarm 3: the compressor stops (30 s delay, p. 132).'));
+      }
+    }
+    a3Prec = a3;
 
     // réglages continus de la console (débit d'eau, abaissement, retenue, vitesse de rotation) ; vitesses de réglage
     // estimées (le manuel ne les donne pas) : 20 %/s pour l'abaissement, la retenue et la rotation, 10 %/s pour l'eau
@@ -686,6 +713,10 @@ export function creerPilote({ rig, plant, train, eris, model }) {
       }
     }
     if (deplace) revaliderAppuis();
+    // départ du porteur : premier mouvement, ou reprise après au moins ARRET_DEPART s d'arrêt (p. 161, étapes 7-8 :
+    // avertir avant que le véhicule se déplace)
+    if (etat.mouvement) { if (arretTram >= ARRET_DEPART) emit({ type: 'depart' }); arretTram = 0; } else arretTram += dt;
+    etat.arretTram = arretTram;
 
     bouge = train.appliquer(res, dt, s, ok) || bouge;
     // tête de rotation arrêtée par le toit pendant ce pas (teteSousToit)
@@ -721,6 +752,8 @@ export function creerPilote({ rig, plant, train, eris, model }) {
   function pretAForer() {
     if (['outL', 'outR', 'jackL', 'jackR'].some((b) => v(b) > 0.03)) return t2('Abaisser d’abord les stabilisateurs avant et arrière (mode SETUP, couche Outrigger).', 'Lower the front and rear outriggers first (SETUP mode, Outrigger layer).');
     if (v('tilt') > 3 * DEG) return t2('Mât pas encore dressé : mode SETUP, couche Feed, Dump Up jusqu’à 90°.', 'Mast not upright: SETUP mode, Feed layer, Dump Up to 90°.');
+    // le mât peut aller jusqu'à 15° au-delà de la verticale (p. 173), mais on ne fore qu'à 90° (± 3°)
+    if (v('tilt') < -3 * DEG) return t2('Mât au-delà de 90° : Dump Down jusqu’à 90°.', 'Mast past 90°: Dump Down to 90°.');
     if (groundClearance(rig, 'ext') > 0.08) return t2('Pied du mât au-dessus du sol : Feed Extend jusqu’au contact du sol (manuel 4.4.8, étape 4).', 'Mast foot above the ground: Feed Extend until it touches the ground (manual 4.4.8, step 4).');
     return '';
   }
@@ -742,11 +775,12 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     refusPrec = new Set(); refusCour = new Set();
     msgTete = '';
     etat.collision = false;
+    arretTram = Infinity; etat.arretTram = Infinity; t3 = 0; a3Prec = false;
   }
 
   return {
     etat, pas, axeForage, emprise, poser, fonctionsAxe, pretAForer, hautMachine, hautElinde, patinHaut, jeuElinde, gardeToit,
-    poserAppui, oublierContacts, JEU_APPUI,
+    poserAppui, oublierContacts, JEU_APPUI, ARRET_DEPART,
     /** Toit de la galerie maillée : hauteur (m) sous un point (x, z) du monde (decor.hauteurToit). */
     setToit: (f) => { hauteurToit = f; },
     on: (f) => ecouteurs.push(f),

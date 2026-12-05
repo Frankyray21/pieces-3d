@@ -110,9 +110,11 @@ export function creerMiseEnPage() {
     m.classList.toggle('avance', partie.etape > 0);
     const n = def.etapes.length, e = def.etapes[partie.etape];
     $('#m-cours').textContent = e ? `${t('etape_n', partie.etape + 1, n)}${en() ? ':' : ' :'} ${t(e.t)}` : '';
-    // zone d'action nouvelle (cause d'alarme, liste d'inspection, alerte) : panneau déplié, zone montrée
+    // zone d'action nouvelle (cause d'alarme, liste d'inspection, alerte, bouton de l'étape : zone vérifiée, vanne,
+    // signalement) : panneau déplié, zone montrée
     const extra = $('#m-extra').firstElementChild;
-    const cle = extra && /\b(diag|insp-liste|alerte)\b/.test(extra.className) ? extra.className : '';
+    const cle = !extra ? '' : /^m-(zone|vanne|signaler)$/.test(extra.id) ? `#${extra.id}`
+      : /\b(diag|insp-liste|alerte)\b/.test(extra.className) ? extra.className : '';
     // question de la cause d'alarme : en paysage sur téléphone, le panneau descend alors sur la console (sim.css)
     m.classList.toggle('action', /\bdiag\b/.test(cle));
     if (cle && cle !== extraVu) {

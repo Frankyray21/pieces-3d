@@ -48,6 +48,14 @@ const R = (side) => ({ k: 'relacher', side });
 const P = () => ({ k: 'power' });
 const ES = (on, o = {}) => ({ k: 'estop', on, ...o });
 const UI = (sel, texte, o = {}) => ({ k: 'ui', sel, texte, ...o });
+/** Avertisseur avant une reprise du déplacement : porteur arrêté depuis ARRET_DEPART s ou plus (pilote.js) sans
+ *  klaxon depuis son dernier départ, hors du marquage (sur le marquage, l'étape se termine). But de garde : revérifié
+ *  à chaque calcul, même après que la séquence l'a dépassé. */
+const KLAXON_REPRISE = B('horn', undefined, {
+  garde: true,
+  note: e('Arrêt de plus de 3 s : klaxonner de nouveau avant de repartir (p. 161, étape 7), puis revenir en mode TRAM.', 'Stopped for more than 3 s: sound the horn again before moving off (p. 161, step 7), then go back to TRAM mode.'),
+  fait: (c) => c.klaxonDepuisArret || !(c.etat.arretTram >= (c.pilote?.ARRET_DEPART ?? 3)) || c.surCible(0.3),
+});
 
 // Où se trouve chaque fonction : mode et couche de la manette gauche (eris.js, fonctions() et axes()).
 const OU = {};
@@ -55,6 +63,7 @@ const ranger = (ids, ou) => ids.forEach((id) => { OU[id] = ou; });
 ranger(['control', 'compressor', 'hydraulic-pump', 'horn', 'drill-light'], { m: 'system', c: 'start' });
 ranger(['silence', 'reset', 'bottom-alarm', 'top-alarm', 'alarm-history', 'current-alarm'], { m: 'system', c: 'error' });
 ranger(['diagnostic', 'start', 'configuration', 'error', 'hole'], { m: 'system' });
+ranger(['increase', 'decrease', 'scroll-left', 'scroll-right', 'reset-hole-depth', 'reset-total-depth'], { m: 'system', c: 'hole' });
 ranger(['tram-enable', 'laser', 'tram-reverse', 'tram-forward', 'steering-left', 'steering-right', 'cable-reel-in'], { m: 'tram' });
 ranger(['outrigger', 'feed', 'stinger'], { m: 'setup' });
 ranger(['dump-down', 'dump-up', 'swing-clockwise', 'swing-counterclockwise', 'feed-extend', 'feed-retract', 'mast-slide-left', 'mast-slide-right'], { m: 'setup', c: 'feed' });
@@ -77,6 +86,7 @@ const carrouselTourne = (c) => Math.abs(c.v('carousel') - c.train.E.carCible) > 
 const AVANT = ['rotation-forward', 'feed-forward'];
 const DEG = Math.PI / 180;
 const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
+const swingCible = (c) => c.def?.swingCible ?? 0;
 
 // Élindes et stabilisateurs avant : mêmes libellés sur les deux manettes, mais chaque manette mène un côté de la machine
 // (pilote.js, PAR_COTE : la manette gauche mène le côté droit de la machine, la droite le côté gauche). Un but par
@@ -91,11 +101,13 @@ const J = {
   sol: e('jusqu’au sol', 'down to the ground'),
   toit: e('jusqu’au toit', 'up to the back (roof)'),
   dump: e('jusqu’à Dump 90° à l’écran (mât dressé), puis relâcher', 'until Dump reads 90° on the screen (mast upright), then release'),
-  swing: e('jusqu’à Swing −90° ± 1° à l’écran', 'until Swing reads −90° ± 1° on the screen'),
+  swing: e('jusqu’à l’angle de Swing demandé (± 1°) à l’écran', 'until Swing reads the requested angle (± 1°) on the screen'),
+  glisse: e('jusqu’à ce que l’axe soit aligné de côté sur le marquage (5 cm près)', 'until the axis is lined up sideways with the marking (within 5 cm)'),
   marquage: e('jusqu’au marquage orange du trou (30 cm près), puis relâcher', 'to the orange hole marking (within 30 cm), then release'),
   roc: e('jusqu’au roc : la percussion commence', 'to the rock: percussion starts'),
   collier: e('jusqu’au collier de roche (25 cm)', 'until the rock collar forms (25 cm)'),
   meplats: e('jusqu’à « méplats alignés » dans le bandeau', 'until “flats aligned” shows in the status bar'),
+  preset: e('un petit coup par pied, jusqu’à la profondeur demandée', 'one short push per foot, up to the requested depth'),
   contact: e('jusqu’au contact (l’avance s’arrête)', 'until contact (the feed stops)'),
   visse: e('jusqu’au serrage du joint', 'until the joint is made up'),
   devisse: e('jusqu’à ce que le joint soit dévissé', 'until the joint is unscrewed'),
@@ -149,13 +161,24 @@ export const GUIDES = {
     [UI('#insp-rendre', e('Rendre la liste de contrôle : bouton « Rendre la liste » du panneau de la mission.', 'Hand in the checklist: “Hand in the checklist” button in the mission panel.'))],
   ],
   demarrer: [
-    [P()], [B('control', true)], [B('hydraulic-pump', true)], [B('compressor', true)], [B('drill-light', true)],
+    [P()], [B('control', true)],
+    // test de l'arrêt d'urgence (p. 45, 156) : l'enfoncer, le relâcher, réinitialiser l'alarme 10
+    [ES(true, { fait: (c) => c.s.visite.has('estop') }), ES(false, { fait: (c) => c.s.visite.has('estop') && !c.s.estop }), C('error'), B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
+    [B('hydraulic-pump', true)],
+    [UI('#m-vanne', e('Ouvrir la vanne d’entrée d’eau de la mine : bouton « Arrivée d’eau de la mine » du panneau de la mission (ou le repère sur la machine), puis « Ouvrir la vanne ».', 'Open the mine water inlet valve: “Mine water inlet” button in the mission panel (or the marker on the rig), then “Open the valve”.'))],
+    [B('compressor', true)], [B('drill-light', true)],
   ],
   deplacer: [
-    [B('horn', undefined, { fait: (c) => c.klaxon })],
+    // marquage dépassé de plus de 30 cm : la bulle propose de reculer (Tram Reverse) au lieu d'avancer encore. Le
+    // déplacement est un but de garde : passé sur le marquage sans s'y arrêter, la bulle le propose de nouveau.
+    // Reprise après un arrêt (ARRET_DEPART s ou plus, pilote.js) : avertir de nouveau avant de bouger (p. 161,
+    // étape 7 ; faute « sans-klaxon ») ; Horn est dans SYSTEM, couche Start, puis retour en mode TRAM (but de garde)
+    // p. 161, étape 4 : vérifier que la zone est exempte de personnes et d'obstacles (bouton du panneau de la mission)
+    [UI('#m-zone', e('Regarder autour de la foreuse et sur le trajet : personne ni obstacle. Puis bouton « Zone vérifiée » du panneau de la mission (p. 161, étape 4).', 'Look around the rig and along the way: no people or obstacles. Then the “Area checked” button in the mission panel (p. 161, step 4).'))],
+    [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [M('tram')],
     [B('tram-enable', true)],
-    [B('tram-enable', true), A('tram-forward', { fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R')],
+    [KLAXON_REPRISE, B('tram-enable', true), A((c) => ((c.ecartCible?.() ?? -1) > 0 ? 'tram-reverse' : 'tram-forward'), { garde: true, fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R')],
     [R('R'), B('tram-enable', false)],
   ],
   'mise-en-place': [
@@ -164,13 +187,21 @@ export const GUIDES = {
     [A('rear-outrigger-down', { jusqua: J.sol })],
     // le mât arrêté dans la fenêtre de 1,5° (scenarios.js, matVertical), puis la manette relâchée ; dépassé, on revient
     [A((c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down'), { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
-    // sens qui ramène roll vers 0 (pilote.js, AXE : Swing Clockwise fait baisser roll, Counterclockwise le fait monter)
-    [A((c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise'), { lent: true, fait: (c) => Math.abs(c.v('roll')) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
+    // sens qui mène roll vers l'angle demandé (def.swingCible ; pilote.js, AXE : Swing Clockwise fait baisser roll,
+    // Counterclockwise le fait monter)
+    [A((c) => (c.v('roll') > swingCible(c) ? 'swing-clockwise' : 'swing-counterclockwise'), { lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
+    // glissement du mât vers le marquage (pilote.js, AXE : Mast Slide Left fait monter shift, qui déplace l'axe vers
+    // +z dans le repère de la machine) ; ecartLateral : marquage − axe, en z (main.js)
+    [A((c) => ((c.ecartLateral?.() ?? 0) > 0 ? 'mast-slide-left' : 'mast-slide-right'), { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
     [A('feed-extend', { jusqua: J.sol })],
     parCote('lower-stinger-out', 'stingDn', appuye, { jusqua: J.sol }),
     parCote('upper-stinger-out', 'stingUp', appuye, { jusqua: J.toit }),
   ],
   forer: [
+    // Hole Configuration (p. 137) : champ Preset Depth (n° 1), puis la valeur, un pied par poussée
+    [C('hole'), A((c) => (c.s.champ < 1 ? 'scroll-right' : 'scroll-left'), { bref: true, fait: (c) => c.s.champ === 1 }),
+      A((c) => (c.s.preset > (c.def?.presetCible ?? 0) ? 'decrease' : 'increase'), { bref: true, fait: (c) => c.s.preset === c.def?.presetCible, jusqua: J.preset })],
+    [B('reset-hole-depth', undefined, { fait: (c) => c.s.visite.has('reset-hole-depth') })],
     [M('drill')],
     [A('centralizer-in')],
     [B('manual-drilling', true)],
@@ -206,6 +237,7 @@ export const GUIDES = {
     [B('drill-lock', false)],
   ],
   remonter: [
+    [M('drill'), B('water', false), B('drill-air', false), B('collar-air', false)],
     [M('drill'), B('manual-drilling', false), B('accrafeed', false)],
     ...remontee,
     [...cycle(1, 0).flat()],
@@ -222,13 +254,13 @@ export const GUIDES = {
     [B('hydraulic-pump', true), B('compressor', true), B('manual-drilling', true), B('drill-air', true), B('water', true), TP(AVANT, 'drill-lock'), R('R')],
   ],
   urgence: [
-    [],
     // C'est la réaction qui est évaluée (faute critique « lent » au-delà de 4 s, qui termine le scénario) : ni anneau
     // ni bulle d'elles-mêmes, pour ne pas désigner le bouton à la place de l'apprenant ; seulement sur demande (« ? »).
     [ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
     [ES(false, { attendre: (c) => !c.intrusion.degagee })],
     [C('error'), B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
     [B('hydraulic-pump', true), B('compressor', true)],
+    [UI('#m-signaler', e('Signaler le quasi-accident au superviseur : bouton « Signaler le quasi-accident » du panneau de la mission (p. 32).', 'Report the near miss to the supervisor: “Report the near miss” button in the mission panel (p. 32).'))],
   ],
 };
 
@@ -345,7 +377,8 @@ function texte(g, tactile) {
     case 'estop':
       if (g.on) return { html: `${g.note ? `${esc(L(g.note))} ` : ''}${F ? `Enfoncer l’<b>arrêt d’urgence</b> : ${L(clic)} le gros bouton rouge.` : `Press the <b>emergency stop</b>: ${L(clic)} the big red button.`}`, cle: F ? 'Espace' : 'Space' };
       if (g.attendre) return { html: F ? 'Garder l’<b>arrêt d’urgence</b> enfoncé tant que la personne est dans la zone. Zone dégagée : le relâcher.' : 'Keep the <b>emergency stop</b> pressed while the person is in the zone. Zone clear: release it.', cle: '' };
-      return { html: F ? `Relâcher l’<b>arrêt d’urgence</b> : ${L(clic)} de nouveau le bouton rouge (sur la machine, le tourner ou le tirer).` : `Release the <b>emergency stop</b>: ${L(clic)} the red button again (on the rig, twist or pull it).`, cle: F ? 'Espace' : 'Space' };
+      // relâcher : geste tenu 1 s (console.js), comme on tourne ou tire le bouton sur la machine (p. 46)
+      return { html: F ? `Relâcher l’<b>arrêt d’urgence</b> : ${tactile ? 'tenir' : 'tenir enfoncé'} le bouton rouge 1 s (sur la machine, on le tourne ou on le tire).` : `Release the <b>emergency stop</b>: ${tactile ? 'hold' : 'hold down'} the red button 1 s (on the rig, it is turned or pulled).`, cle: F ? 'Espace 1 s' : 'Space 1 s' };
     case 'mode': {
       const vers = g.dir > 0 ? e('droite', 'right') : e('gauche', 'left');
       const fois = g.n > 1 ? (F ? ` ${g.n} fois (revenir au centre entre deux)` : ` ${g.n} times (back to the centre in between)`) : '';
@@ -494,6 +527,9 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     const cle = `${D.id}:${P.etape}`;
     if (cle !== cleEtape) { cleEtape = cle; ptr = 0; force = false; }
     const buts = etapes[P.etape] || [];
+    // but de garde non atteint (klaxon avant une reprise) : il passe avant la suite de la séquence
+    const garde = buts.find((G) => G.garde && !fait(G, ctx));
+    if (garde) { const g = resoudre(garde, ctx); return g && garde.note ? { ...g, avant: garde.note } : g; }
     for (;;) {
       while (ptr < buts.length && fait(buts[ptr], ctx)) ptr++;
       if (ptr >= buts.length) return null;
@@ -506,7 +542,39 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     }
   }
 
-  const visible = (el) => { if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden'; };
+  /** Conteneurs qui défilent autour de el (overflow auto ou scroll), du plus proche au plus lointain. */
+  const defilants = (el) => {
+    const out = [];
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const s = getComputedStyle(p);
+      if (/auto|scroll/.test(s.overflowY + s.overflowX)) out.push(p);
+    }
+    return out;
+  };
+  /** Partie visible d'un conteneur qui défile : sous l'en-tête collant du panneau de la mission. */
+  const fenetreDe = (p) => {
+    const r = p.getBoundingClientRect();
+    const tete = p.id === 'mission' ? p.querySelector('.m-tete')?.offsetHeight || 0 : 0;
+    return { l: r.left, t: r.top + tete, r: r.right, b: r.bottom };
+  };
+  /** Élément rogné par un conteneur qui défile (moins de la moitié de sa hauteur ou de sa largeur y est visible). */
+  const rogne = (el, r) => defilants(el).some((p) => {
+    const f = fenetreDe(p);
+    return Math.min(r.bottom, f.b) - Math.max(r.top, f.t) < r.height / 2 || Math.min(r.right, f.r) - Math.max(r.left, f.l) < r.width / 2;
+  });
+  const visible = (el) => {
+    if (!el || el.hidden) return false;
+    const r = el.getBoundingClientRect();
+    return r.width > 2 && r.height > 2 && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && !rogne(el, r);
+  };
+  /** Fait défiler le conteneur le plus proche (lui seul, pas la page) pour montrer el en entier, s'il est rogné. */
+  const amener = (el) => {
+    const p = defilants(el)[0];
+    if (!p) return;
+    const f = fenetreDe(p), r = el.getBoundingClientRect(), m = 6;
+    if (r.top < f.t + m) p.scrollTop -= f.t + m - r.top;
+    else if (r.bottom > f.b - m) p.scrollTop += Math.min(r.bottom - (f.b - m), r.top - (f.t + m));
+  };
   const q = (sel) => document.querySelector(sel);
   const bouton = (side, pos) => q(`#console .ce-b[data-side="${side}"][data-pos="${pos}"]`);
   const pad = (side) => q(`#console .ce-pad[data-side="${side}"]`);
@@ -581,7 +649,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     const bw = bulle.offsetWidth, bh = bulle.offsetHeight;
     const boite = (el, g = 0) => { const r = el.getBoundingClientRect(); return { l: r.left - g, t: r.top - g, r: r.right + g, b: r.bottom + g }; };
     const ancres = els.filter(visible).map((el) => boite(el, 4));
-    if (!ancres.length) return;
+    // commande hors de vue (panneau défilé par l'apprenant) : pas de bulle posée au hasard
+    if (!ancres.length) { bulle.hidden = true; return; }
     const zones = GENE.flatMap(([sel, w]) => [...document.querySelectorAll(sel)].filter(visible).map((el) => [boite(el), w]));
     const aire = (A, Z) => Math.max(0, Math.min(A.r, Z.r) - Math.max(A.l, Z.l)) * Math.max(0, Math.min(A.b, Z.b) - Math.max(A.t, Z.t));
     const clampX = (x) => Math.max(m, Math.min(W - bw - m, x));
@@ -634,7 +703,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     const sch = schema(g, tactile);
     const html = `<div class="gd-tete"><b>${esc(t(e('Comment faire', 'How to')))}</b><span>${esc(t(e('Étape', 'Step')))} ${P.etape + 1}/${D.etapes.length}</span>
       ${demoActif ? '' : `<button type="button" class="gd-x" title="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}" aria-label="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}">✕</button>`}</div>
-      <div class="gd-corps"><div class="gd-schema">${sch}</div><p>${tx.html}</p></div>
+      <div class="gd-corps"><div class="gd-schema">${sch}</div><p>${g.avant ? `${esc(t(g.avant))} ` : ''}${tx.html}</p></div>
       <div class="gd-pied">${tx.cle && !tactile ? `<span class="gd-cle">${esc(t(e('Clavier :', 'Keyboard:')))} <kbd>${esc(tx.cle)}</kbd></span>` : '<span></span>'}
       ${demoActif || g.k === 'ui' || g.k === 'insp' || g.k === 'console' || g.attendre ? '' : `<button type="button" class="gd-demo">▶ ${esc(t(e('Montre-moi', 'Show me')))}</button>`}</div><i class="gd-pointe" aria-hidden="true"></i>`;
     if (html === dernierHtml) return;
@@ -726,8 +795,13 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     if (!g || fenetre) { cacher(); cibles = []; cleGeste = ''; return; }
     const cle = JSON.stringify(g);
     const now = performance.now();
-    if (cle !== cleGeste) { cleGeste = cle; depuis = now; }
     let cs = cibler(g);
+    if (cle !== cleGeste) {
+      cleGeste = cle; depuis = now;
+      // nouveau but dans un panneau (bouton de la mission) : le panneau défile une fois pour le montrer, jamais
+      // ensuite (l'apprenant reste libre de le faire défiler)
+      if (g.k === 'ui' && cs.els[0] && !cs.els[0].closest('#console')) amener(cs.els[0]);
+    }
     let gg = g;
     // console repliée (ou commande cachée) : montrer d'abord le bouton « Console »
     const dansConsole = cs.els[0] && cs.els[0].closest('#console');

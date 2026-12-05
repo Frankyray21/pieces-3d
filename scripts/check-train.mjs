@@ -21,7 +21,7 @@ import { FEED } from '../src/models/du311-std/feed.js';
 import { feedToMachine as fm } from '../src/models/du311-std/machine.js';
 import { createPlant } from '../src/sim/plant.js';
 import { actuatorAreas, LPM } from '../src/sim/hydraulics.js';
-import { creerTrain, TIGE, ROP, F_AVANCE_MAX, CHARGE_CONSEILLEE, P_ANTIBLOCAGE, MASSE_TETE } from '../src/simulateur-du/train.js';
+import { creerTrain, MARTEAU, TIGE, ROP, F_AVANCE_MAX, CHARGE_CONSEILLEE, P_ANTIBLOCAGE, MASSE_TETE } from '../src/simulateur-du/train.js';
 
 const VERBEUX = process.argv.includes('-v');
 let echecs = 0;
@@ -41,6 +41,7 @@ const train = creerTrain({
   dire: () => {}, t2: (fr) => fr,
 });
 const G = train.geometrie;
+const MARTEAU_BIT = MARTEAU.bit;
 
 // ---------------------------------------------------------------- position de forage : pied du mât (bord de
 // l'entonnoir P034, PIED_MAT) à 1 cm du sol, comme la pose de forage du simulateur
@@ -167,6 +168,12 @@ etape('15. Drill Lock coupé : recul de deux secondes', {}, (e) => e.recul === 0
 {
   const e = etat();
   verifier(e.aligne, `16. méplats de l'embout du marteau alignés sur la plaque (épaulement à ${mm(e.f + G.SAVER)}, fenêtre ${mm(G.JOINT)} à ${mm(G.JOINT + G.FENETRE)})`);
+  // étape 16 (p. 233) : l'avance est ajustée à la main après le recul ; sans geste, l'étape du scénario reste ouverte
+  verifier(!e.ajuste, '16. avance pas encore ajustée à la main juste après le recul (étape « méplats alignés » non cochée sans geste)');
+  for (let k = 0; k < 0.05 / DT; k++) pas({ avance: -0.05 });
+  arret(0.1);
+  const e2 = etat();
+  verifier(e2.ajuste && e2.aligne, `16. petit mouvement d'avance à la main : ajustée (${e2.ajuste}), méplats toujours alignés (${e2.aligne})`);
   console.log(`✓ marteau foré sur toute la course : trou de ${mm(e.profondeur)}, collet à ${mm(G.COLLET)}`);
 }
 s.eau = false; arret(); s.air = false; arret();
@@ -590,6 +597,111 @@ sequence = 'commandes de forage (p. 44-45, 145, 230, 234, 253)';
   verifier(jaugeAir < 0.05 && s.pressions.abaissement < 0.05, `descente libre : jauge Pulldown ${s.pressions.abaissement.toFixed(3)} (forage manuel : ${jaugeAir.toFixed(3)})`);
   pas({});
   if (echecs === e0) console.log(`✓ commandes : Drill Lock ×20 sans à-coups (${mmS(v20)}), jauges au repos pompe arrêtée, rotation calée à ${pCale.toFixed(0)} bar, tête vide descendue à 0 % (jauge Pulldown ${jaugeAir.toFixed(3)})`);
+}
+
+// ---------------------------------------------------------------- 8 — Reset Hole Depth et profondeur prédéfinie (p. 137)
+// « avancer le foret jusqu'au contact de la surface, puis réinitialiser la profondeur du trou » ; en forage verrouillé,
+// arrêt et recul de deux secondes à la profondeur prédéfinie, comptée depuis la remise à zéro
+sequence = 'Reset Hole Depth (p. 137)';
+{
+  const e0 = echecs;
+  const PI = 0.3048;
+  positionForage();
+  train.depart('forage-en-cours');
+  s = s0();
+  Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true, lock: true, pulldown: 15 });
+  train.E.vitesse = 20;
+  arret(1.5);
+  const reel0 = train.profondeur();
+  verifier(Math.abs(s.profondeur * PI - reel0) < 1e-6, `avant la remise à zéro : profondeur affichée ${mm(s.profondeur * PI)} = réelle ${mm(reel0)}`);
+  const tot0 = s.profondeurTotale;
+  // la console (eris.js) met s.profondeur à 0 et compte la remise à zéro
+  s.profondeur = 0; s.resetProfondeur = (s.resetProfondeur || 0) + 1;
+  pas({});
+  const reel1 = train.profondeur();
+  verifier(s.profondeur * PI < 0.02, `juste après Reset Hole Depth : ${mm(s.profondeur * PI)} affichés (réelle ${mm(reel1)})`);
+  verifier(s.profondeurTotale >= tot0, `profondeur totale gardée : ${(s.profondeurTotale * PI).toFixed(3)} m (avant ${(tot0 * PI).toFixed(3)} m)`);
+  arret(1);
+  const aff = s.profondeur * PI, reel2 = train.profondeur();
+  verifier(aff > 0.05 && Math.abs(aff - (reel2 - reel1)) < 0.03, `après une seconde : ${mm(aff)} affichés, ${mm(reel2 - reel1)} forés depuis la remise à zéro`);
+  // profondeur prédéfinie à 0,3 m sous la remise à zéro : arrêt quand la profondeur affichée l'atteint
+  s.preset = 0.3 / PI;
+  const t1 = t;
+  for (let k = 0; k < 10 / DT && s.lock; k++) pas({});
+  const ev = depuis(t1).find((x) => x.type === 'profondeur');
+  verifier(ev && !s.lock && s.profondeurAtteinte && Math.abs(s.profondeur * PI - 0.3) < 0.03,
+    `profondeur prédéfinie de 300 mm depuis la remise à zéro : ${ev ? `arrêt à ${mm(s.profondeur * PI)} affichés (réelle ${mm(ev.depth)})` : 'pas d\'arrêt'}`);
+  train.E.vitesse = 1;
+  s.lock = false; arret(2.5);
+  // nouveau départ : la profondeur affichée redevient la profondeur réelle
+  positionForage();
+  train.depart('forage-en-cours');
+  pas({});
+  verifier(Math.abs(s.profondeur * PI - train.profondeur()) < 1e-6, `nouveau départ : profondeur affichée ${mm(s.profondeur * PI)} = réelle ${mm(train.profondeur())}`);
+  if (echecs === e0) console.log(`✓ Reset Hole Depth : affichage remis à zéro à ${mm(reel1)} réels, total gardé, arrêt à la profondeur prédéfinie comptée depuis la remise à zéro`);
+}
+
+// ---------------------------------------------------------------- 9 — Drill Lock coupé par l'arrêt d'urgence (p. 44-45)
+// l'arrêt d'urgence coupe Drill Lock (eris.js, arretTotal) : tout s'arrête, l'avance ne recule pas (pas de 'recul') ;
+// une coupure normale de Drill Lock fait toujours reculer l'avance de 2 s (p. 233, étape 15)
+sequence = 'Drill Lock et arrêt d\'urgence (p. 44-45, 233)';
+{
+  const e0 = echecs;
+  positionForage();
+  train.depart('forage-en-cours');
+  s = s0();
+  Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true, lock: true, pulldown: 15 });
+  arret(1);
+  const t1 = t;
+  // arrêt d'urgence : Drill Lock, air, eau coupés, machine hors service (ok faux)
+  Object.assign(s, { estop: true, lock: false, air: false, eau: false, pompe: false, compresseur: false });
+  for (let k = 0; k < 3 / DT; k++) { const dem = train.preparer(DT, {}, s, false); train.appliquer(plant.solve(dem), DT, s, false); t += DT; }
+  verifier(!vu(t1, 'recul') && train.E.recul === 0, `arrêt d'urgence avec Drill Lock au fond : pas de recul (événements : ${[...new Set(depuis(t1).map((x) => x.type))].join(', ') || 'aucun'})`);
+  // redémarrage, Drill Lock repris puis coupé normalement : recul de 2 s
+  Object.assign(s, { estop: false, pompe: true, compresseur: true, air: true, eau: true, lock: true });
+  arret(1);
+  const t2 = t;
+  s.lock = false;
+  pas({});
+  verifier(vu(t2, 'recul') && train.E.recul > 0, 'coupure normale de Drill Lock : recul de deux secondes');
+  if (echecs === e0) console.log('✓ Drill Lock coupé par l\'arrêt d\'urgence : pas de recul ; coupure normale : recul de 2 s');
+}
+
+// ---------------------------------------------------------------- 10 — déblais du trou en cours (p. 186)
+// bourrelet annulaire ouvert au centre : la bouche reste visible (aucun sommet en deçà du rayon de la bouche), il ne
+// fait que grossir pendant le forage, reste mince (crête ≤ 4 cm) et ne rapetisse pas quand la percussion s'arrête ;
+// l'eau injectée le mouille (couleur plus foncée), sans retour en arrière
+sequence = 'déblais du trou (p. 186)';
+{
+  const e0 = echecs;
+  positionForage();
+  train.depart('forage-en-cours');
+  s = s0();
+  Object.assign(s, { mode: 'drill', manual: true, air: true, eau: false, lock: true, pulldown: 15 });
+  train.E.vitesse = 20;
+  const T = () => train.E.trou;
+  const mesure = () => {
+    const P = T().tas.geometry.attributes.position;
+    let rMin = Infinity, rMax = 0, h = -Infinity;
+    for (let i = 0; i < P.count; i++) { const r = Math.hypot(P.getX(i), P.getZ(i)); rMin = Math.min(rMin, r); rMax = Math.max(rMax, r); h = Math.max(h, P.getY(i)); }
+    return { V: T().volume, rMin, rMax, h, m: T().mouille, lum: T().tas.material.color.getHSL({}).l };
+  };
+  const m0 = mesure();
+  let recule = 0, prec = m0;
+  for (let k = 0; k < 3 / DT; k++) { pas({}); const m = mesure(); if (m.V < prec.V - 1e-12 || m.rMax < prec.rMax - 1e-9) recule++; prec = m; }
+  const m1 = mesure();
+  s.eau = true;
+  for (let k = 0; k < 3 / DT; k++) { pas({}); const m = mesure(); if (m.V < prec.V - 1e-12 || m.rMax < prec.rMax - 1e-9 || m.m < prec.m) recule++; prec = m; }
+  const m2 = mesure();
+  s.lock = false; arret(2.5);
+  const m3 = mesure();
+  train.E.vitesse = 1;
+  const bouche = MARTEAU_BIT + 0.012;
+  verifier(m1.V > m0.V && m2.V > m1.V && m3.V >= m2.V && m2.rMax > m0.rMax && !recule, `bourrelet : volume ${m0.V.toExponential(2)} → ${m1.V.toExponential(2)} → ${m2.V.toExponential(2)} m³, rayon ${mm(m0.rMax)} → ${mm(m2.rMax)}, ${recule} recul(s)`);
+  verifier(m2.rMin >= bouche - 1e-6, `bouche visible : bourrelet dès ${mm(m2.rMin)} de l'axe (bouche ${mm(bouche)})`);
+  verifier(m2.h <= 0.04 + 1e-6 && m2.rMax <= 0.55 + 1e-6, `bourrelet mince : crête ${mm(m2.h)}, rayon extérieur ${mm(m2.rMax)}`);
+  verifier(m1.m === m0.m && m2.m > m1.m && m2.lum < m1.lum && m3.m >= m2.m, `déblais mouillés par l'eau injectée seulement : ${m0.m.toFixed(2)} → ${m1.m.toFixed(2)} (air seul) → ${m2.m.toFixed(2)} (eau), luminance ${m1.lum.toFixed(2)} → ${m2.lum.toFixed(2)}`);
+  if (echecs === e0) console.log(`✓ déblais : bourrelet ouvert (bouche à ${mm(bouche)}) qui grossit sans reculer (rayon ${mm(m0.rMax)} → ${mm(m2.rMax)}, crête ${mm(m2.h)}), mouillé par l'eau seulement (${m2.m.toFixed(2)})`);
 }
 
 console.log(echecs ? `✕ ${echecs} écart(s)` : `✓ train de tiges conforme aux procédures (${n} étapes, ${Math.round(t)} s simulées)`);

@@ -511,258 +511,301 @@
   {
    "n": 1,
    "nom": "Séquence de phase",
+   "nom_en": "Phase sequence",
    "effet": "Arrête la pompe hydraulique et le moteur du compresseur",
    "detail": "Activé lorsque les connexions électriques ont été mal installées ou que la tension est incorrecte."
   },
   {
    "n": 2,
    "nom": "Système extincteur automatique activé",
+   "nom_en": "Automatic fire suppression system activated",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le système extincteur automatique a été déployé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 3,
    "nom": "Bas niveau d'eau de la mine",
+   "nom_en": "Low mine water",
    "effet": "Arrête la pompe à eau",
    "detail": "S'il est équipé d'un compresseur d'air à piston, le compresseur s'arrête également. Il y a un délai avant l'arrêt. Généralement de 30 s. Activé lorsque la pression de l'eau de la mine chute à 25 psi ou moins. Réinitialisation requise."
   },
   {
    "n": 4,
    "nom": "Basse pression d'entrée d'air",
+   "nom_en": "Low air inlet pressure",
    "effet": "Éteint le compresseur",
    "detail": "Activé lorsque la pression d'entrée d'air chute à 60 psi ou moins. Réinitialisation requise."
   },
   {
    "n": 5,
    "nom": "Pression différentielle du filtre d'admission",
+   "nom_en": "Intake filter differential pressure",
    "effet": "Éteint le compresseur",
    "detail": "Activé lorsque la pression différentielle du filtre d'admission atteint 10 psi. Réinitialisation requise."
   },
   {
    "n": 6,
    "nom": "Dévidoir de câble aux 3 derniers enroulements",
+   "nom_en": "Cable reel at last 3 wraps",
    "effet": "Indicateur d'avertissement",
    "detail": "Activé à l'approche de l'extrémité du câble électrique dans le dévidoir de câble."
   },
   {
    "n": 7,
    "nom": "Extrémité du câble",
+   "nom_en": "End of cable",
    "effet": "Indicateur d'avertissement",
    "detail": "Désactive le déplacement vers l'avant. Activé lorsque l'extrémité du câble électrique est atteinte."
   },
   {
    "n": 8,
    "nom": "Arrêt d'urgence du panneau d'alimentation principal activé",
+   "nom_en": "Main power panel emergency stop activated",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le bouton d'arrêt d'urgence du panneau d'alimentation principal est enfoncé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 9,
    "nom": "Arrêt d'urgence de la cabine activé (uniquement pour les unités articulées)",
+   "nom_en": "Cab emergency stop activated (articulated units only)",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le bouton d'arrêt d'urgence de la cabine est enfoncé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 10,
    "nom": "Arrêt d'urgence ERIS 1 activé",
+   "nom_en": "ERIS 1 emergency stop activated",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le bouton d'arrêt d'urgence ERIS est enfoncé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 11,
    "nom": "Arrêt d'urgence ERIS 2 activé",
+   "nom_en": "ERIS 2 emergency stop activated",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le bouton d'arrêt d'urgence ERIS est enfoncé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 12,
    "nom": "Arrêt de sécurité du mât activé",
+   "nom_en": "Mast safety stop activated",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le câble d'arrêt d'urgence du mât est tiré. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 13,
    "nom": "Surcharge de la pompe hydraulique",
+   "nom_en": "Hydraulic pump overload",
    "effet": "Arrête la pompe hydraulique",
    "detail": "Activé lorsque la pompe hydraulique est surchargée. Réinitialisation requise."
   },
   {
    "n": 14,
    "nom": "Erreur de retour de la pompe hydraulique",
+   "nom_en": "Hydraulic pump feedback error",
    "effet": "Arrête la pompe hydraulique",
    "detail": "Activé lorsqu'il n'y a pas de retour du contacteur sur la pompe hydraulique. Réinitialisation requise."
   },
   {
    "n": 15,
    "nom": "Température de l'huile hydraulique élevée",
+   "nom_en": "High hydraulic oil temperature",
    "effet": "Arrête la pompe hydraulique",
    "detail": "Activé lorsque la température de l'huile hydraulique atteint 200 °F. Réinitialisation requise."
   },
   {
    "n": 16,
    "nom": "Bas niveau d'huile hydraulique",
+   "nom_en": "Low hydraulic oil level",
    "effet": "Arrête la pompe hydraulique",
    "detail": "Activé lorsque l'huile hydraulique chute en dessous du niveau acceptable. Réinitialisation requise."
   },
   {
    "n": 17,
    "nom": "Surcharge du compresseur",
+   "nom_en": "Compressor overload",
    "effet": "Éteint le compresseur",
    "detail": "Activé lorsque le compresseur est surchargé. Réinitialisation requise."
   },
   {
    "n": 18,
    "nom": "Défaut de retour du compresseur",
+   "nom_en": "Compressor feedback fault",
    "effet": "Éteint le compresseur",
    "detail": "Activé lorsqu'il n'y a pas de retour du contacteur sur le compresseur. Réinitialisation requise."
   },
   {
    "n": 19,
    "nom": "Surcharge du ventilateur de refroidissement",
+   "nom_en": "Cooling fan overload",
    "effet": "Éteint le compresseur",
    "detail": "Activé lorsque le ventilateur de refroidissement est surchargé. Réinitialisation requise. Si l'unité est équipée de deux ventilateurs de refroidissement, le numéro du ventilateur (1 ou 2) sera spécifié."
   },
   {
    "n": 20,
    "nom": "Erreur de retour du ventilateur de refroidissement",
+   "nom_en": "Cooling fan feedback error",
    "effet": "Éteint le compresseur",
    "detail": "Activée lorsqu'il n'y a pas de retour du contacteur sur le ventilateur de refroidissement ; nécessite une réinitialisation. Si l'unité est équipée de deux ventilateurs de refroidissement, le numéro du ventilateur (1 ou 2) sera spécifié."
   },
   {
    "n": 21,
    "nom": "Basse pression d'huile du compresseur",
+   "nom_en": "Low compressor oil pressure",
    "effet": "Éteint le compresseur",
    "detail": "Compresseur à piston : activé lorsque la pression d'huile du compresseur chute à 10 psi ou moins. Réinitialisation requise. Compresseur à vis : s'arrête si la pression d'huile chute à 120 psi ou moins. S'arrête également si la pression d'huile chute à moins de 2/3 de la pression du réservoir."
   },
   {
    "n": 22,
    "nom": "Basse pression d'arrêt d'huile du compresseur",
+   "nom_en": "Low compressor oil shutdown pressure",
    "effet": "Éteint le compresseur",
    "detail": "Uniquement sur les compresseurs à vis. Activé lorsque la pression d'arrêt de niveau d'huile basse chute à une valeur trop basse. Réinitialisation requise."
   },
   {
    "n": 23,
    "nom": "Température élevée du compresseur",
+   "nom_en": "High compressor temperature",
    "effet": "Éteint le compresseur",
    "detail": "Compresseur à piston : activé lorsque la température du compresseur atteint 375 °F. Réinitialisation requise."
   },
   {
    "n": 24,
    "nom": "Pression du réservoir élevée",
+   "nom_en": "High receiver pressure",
    "effet": "Éteint le compresseur",
    "detail": "Activé lorsque la pression du réservoir collecteur augmente trop. Réinitialisation requise."
   },
   {
    "n": 25,
    "nom": "Pression différentielle du réservoir élevée",
+   "nom_en": "High receiver differential pressure",
    "effet": "Éteint le compresseur",
    "detail": "Compresseur à vis uniquement. Activé lorsque la pression différentielle sur le filtre de réservoir augmente trop. Nécessite une réinitialisation et un remplacement du filtre."
   },
   {
    "n": 26,
    "nom": "Température de décharge élevée 1",
+   "nom_en": "High discharge temperature 1",
    "effet": "Éteint le compresseur",
    "detail": "Compresseur à vis uniquement. Activé lorsque la température de l'air de décharge augmente trop. Réinitialisation requise."
   },
   {
    "n": 27,
    "nom": "Température de décharge élevée 2",
+   "nom_en": "High discharge temperature 2",
    "effet": "Éteint le compresseur",
    "detail": "Compresseur à vis uniquement. Activé lorsque la température de l'air de décharge augmente trop. Réinitialisation requise."
   },
   {
    "n": 28,
    "nom": "Température du réservoir élevée 1",
+   "nom_en": "High receiver temperature 1",
    "effet": "Éteint le compresseur",
    "detail": "Compresseur à vis uniquement. Activé lorsque la température du réservoir augmente trop. Réinitialisation requise."
   },
   {
    "n": 29,
    "nom": "Température du réservoir élevée 2",
+   "nom_en": "High receiver temperature 2",
    "effet": "Éteint le compresseur",
    "detail": "Compresseur à vis uniquement. Activé lorsque la température du réservoir augmente trop. Réinitialisation requise."
   },
   {
    "n": 30,
    "nom": "Surintensité du circuit d'arrêt d'urgence",
+   "nom_en": "Emergency stop circuit overcurrent",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le circuit d'arrêt d'urgence est surchargé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs. La réinitialisation nécessite de couper l'alimentation électrique principale."
   },
   {
    "n": 31,
    "nom": "Surintensité du circuit de feux stop",
+   "nom_en": "Stop light circuit overcurrent",
    "effet": "Indicateur d'avertissement",
    "detail": "Activé lorsque le circuit de feux stop est surchargé. La réinitialisation nécessite de couper l'alimentation électrique principale."
   },
   {
    "n": 32,
    "nom": "Surintensité du circuit d'allumage",
+   "nom_en": "Ignition circuit overcurrent",
    "effet": "Indicateur d'avertissement",
    "detail": "Activé lorsque le circuit d'allumage est surchargé. La réinitialisation nécessite de couper l'alimentation électrique principale."
   },
   {
    "n": 33,
    "nom": "Surintensité du circuit de démarrage du moteur",
+   "nom_en": "Engine start circuit overcurrent",
    "effet": "Indicateur d'avertissement",
    "detail": "Activé lorsque le circuit de démarrage du moteur est surchargé. La réinitialisation nécessite de couper l'alimentation électrique principale."
   },
   {
    "n": 34,
    "nom": "Surintensité du circuit de commande des freins",
+   "nom_en": "Brake control circuit overcurrent",
    "effet": "Indicateur d'avertissement",
    "detail": "Activé lorsque le circuit de commande des freins est surchargé. La réinitialisation nécessite de couper l'alimentation électrique principale."
   },
   {
    "n": 35,
    "nom": "Pression différentielle du filtre à huile du compresseur élevée",
+   "nom_en": "High compressor oil filter differential pressure",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque la pression différentielle sur le filtre à huile du compresseur augmente trop. Nécessite une réinitialisation et un remplacement du filtre."
   },
   {
    "n": 36,
    "nom": "Surintensité du circuit d'alimentation du mât",
+   "nom_en": "Mast power circuit overcurrent",
    "effet": "Indicateur d'avertissement",
    "detail": "Activé lorsque le circuit d'alimentation du mât est surchargé. La réinitialisation nécessite de couper l'alimentation électrique principale."
   },
   {
    "n": 37,
    "nom": "Arrêt d'urgence arrière droit",
+   "nom_en": "Rear right emergency stop",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le bouton d'arrêt d'urgence sur le côté arrière droit est enfoncé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 38,
    "nom": "Arrêt d'urgence avant droit",
+   "nom_en": "Front right emergency stop",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le bouton d'arrêt d'urgence sur le côté avant droit est enfoncé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 39,
    "nom": "Arrêt d'urgence avant gauche",
+   "nom_en": "Front left emergency stop",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le bouton d'arrêt d'urgence sur le côté avant gauche est enfoncé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 40,
    "nom": "Arrêt d'urgence arrière gauche",
+   "nom_en": "Rear left emergency stop",
    "effet": "Arrête l'unité de forage",
    "detail": "Activé lorsque le bouton d'arrêt d'urgence sur le côté arrière gauche est enfoncé. Coupe l'alimentation électrique des pièces mobiles de la machine. Les feux et les indicateurs restent allumés, et les capteurs restent actifs."
   },
   {
    "n": 41,
    "nom": "Défaut de démarrage progressif du compresseur (en option)",
+   "nom_en": "Compressor soft start fault (optional)",
    "effet": "Éteint le compresseur",
    "detail": "Activé en cas de surcharge du moteur ou de défaut interne au niveau du démarrage progressif. Réinitialisation requise. Défaut général. Pour obtenir des informations sur un défaut spécifique, ouvrir le panneau et lire le défaut spécifique sur l'unité de démarrage progressif."
   },
   {
    "n": 42,
    "nom": "Erreur de retour de démarrage progressif du compresseur (en option)",
+   "nom_en": "Compressor soft start feedback error (optional)",
    "effet": "Éteint le compresseur",
    "detail": "Activé lorsqu'il n'y a pas de retour du contacteur sur le démarrage progressif. Réinitialisation requise."
   },
   {
    "n": 43,
    "nom": "Température inter-étage du compresseur élevée (en option)",
+   "nom_en": "High compressor interstage temperature (optional)",
    "effet": "Éteint le compresseur",
    "detail": "Activé lorsque la température inter-étage du compresseur augmente trop. Réinitialisation requise."
   }

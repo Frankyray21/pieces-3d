@@ -525,6 +525,172 @@ console.log(`✓ pressions du cycle : poussée au plus ${peak.pd.toFixed(0)} bar
   if (!cote || Math.abs(pied) > 0.002 || patins < 0.04 || !(Math.abs(dnR) < 5e-4) || !(Math.abs(upR) < 5e-4) || !leves) {
     fail(`mise en place : manette gauche sur le stabilisateur avant droit ${cote}, pied du mât à ${mm(pied)} du sol (patins rentrés à ${mm(patins)}), patin inférieur droit à ${mm(dnR)}, patin supérieur droit à ${mm(upR)} du toit, appuis levés par Feed Retract ${leves}`);
   } else console.log(`✓ mise en place : manette gauche sur le côté droit de la machine (p. 138) ; Feed Extend arrêté par le pied du mât (${mm(pied)} du sol, patins inférieurs rentrés à ${mm(patins)}) ; patins au contact du sol et du toit ; appuis levés quand Feed Retract les écarte`);
+
+  // 9 — événements du pilote pour la notation des scénarios
+  const avancer = (sec, dt = 1 / 30) => { for (let k = 0; k < sec / dt; k++) pilote.pas(dt); };
+  const depuis = (n0, type) => evts.slice(n0).filter((e) => e.type === type).length;
+  // a) eau avant l'air (p. 217) ; air coupé par l'arrêt du compresseur, eau ouverte (p. 204)
+  poser({ ...bas, ext: 0.3 });
+  pret('drill');
+  Object.assign(eris.s, { air: false, collar: false, eau: false });
+  avancer(0.1);
+  let n0 = evts.length;
+  eris.s.eau = true; avancer(0.1);
+  const eauSeule = depuis(n0, 'eau-avant-air');
+  eris.s.eau = false; avancer(0.1);
+  n0 = evts.length;
+  eris.s.collar = true; avancer(0.1); eris.s.eau = true; avancer(0.1);
+  const airPuisEau = depuis(n0, 'eau-avant-air');
+  n0 = evts.length;
+  eris.s.mode = 'system'; eris.s.couche.system = 'start';
+  eris.bouton('R', 'compressor'); avancer(0.1);
+  const compEau = depuis(n0, 'eau-air');
+  if (eauSeule !== 1 || airPuisEau !== 0 || compEau !== 1) fail(`eau et air : eau seule ${eauSeule} faute (1 attendue), air puis eau ${airPuisEau} (0 attendue), compresseur arrêté eau ouverte ${compEau} « eau-air » (1 attendue)`);
+  else console.log('✓ eau et air : eau ouverte sans air → « eau-avant-air » (p. 217) ; air puis eau, sans faute ; compresseur arrêté eau ouverte → « eau-air » (p. 204)');
+  // b) alarme 3 : le surpresseur à piston s'arrête après 30 s (p. 132) ; Reset avant le délai : il continue
+  pret('drill'); Object.assign(eris.s, { air: true, eau: true });
+  eris.alarme(3); avancer(29);
+  const a29 = eris.s.compresseur;
+  avancer(2);
+  const a31 = eris.s.compresseur, air31 = eris.s.air;
+  pret('drill'); Object.assign(eris.s, { air: true, eau: true });
+  avancer(0.1);
+  eris.alarme(3); avancer(20);
+  eris.s.mode = 'system'; eris.bouton('R', 'reset'); avancer(20);
+  const apresReset = eris.s.compresseur;
+  // page Prise en main : même délai dans eris.tick
+  const e2 = createSim(); e2.preparer('pret'); e2.alarme(3);
+  for (let k = 0; k < 290; k++) e2.tick(0.1);
+  const pem29 = e2.s.compresseur; for (let k = 0; k < 20; k++) e2.tick(0.1);
+  if (!a29 || a31 || air31 || !apresReset || !pem29 || e2.s.compresseur) fail(`alarme 3 : compresseur à 29 s ${a29} (vrai attendu), à 31 s ${a31} (faux), air ${air31} ; Reset à 20 s : compresseur ${apresReset} (vrai) ; Prise en main 29 s ${pem29}, 31 s ${e2.s.compresseur}`);
+  else console.log('✓ alarme 3 : compresseur arrêté 30 s après l’alarme (p. 132), gardé si l’alarme est réinitialisée avant ; même délai dans la page Prise en main');
+  // c) mât au-delà de la verticale : forage refusé (p. 173 : 15° au-delà permis, on fore à 90°)
+  poser({ ...bas, tilt: -5 * DEGR });
+  const refusMat = pilote.pretAForer();
+  poser({ ...bas, tilt: 0 });
+  if (!/au-delà de 90°/.test(refusMat)) fail(`mât à 95° : forage permis (« ${refusMat} »)`);
+  else console.log(`✓ mât à 95° : forage refusé (« ${refusMat} »)`);
+  // d) départ du porteur : premier mouvement, puis reprise après 3 s d'arrêt (p. 161, étapes 7-8)
+  poser({ tilt: 0, ext: 0.45, outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18 });
+  pret('tram'); eris.s.tramEnable = true;
+  n0 = evts.length;
+  eris.s.R = { x: 0, y: -1 }; avancer(1); eris.s.R = { x: 0, y: 0 }; avancer(1);
+  eris.s.R = { x: 0, y: -1 }; avancer(0.5); eris.s.R = { x: 0, y: 0 };
+  const departs1 = depuis(n0, 'depart');
+  avancer(4); eris.s.R = { x: 0, y: -1 }; avancer(0.5); eris.s.R = { x: 0, y: 0 }; avancer(0.2);
+  const departs2 = depuis(n0, 'depart');
+  if (departs1 !== 1 || departs2 !== 2) fail(`départs : ${departs1} après un arrêt de 1 s (1 attendu), ${departs2} après un arrêt de 4 s (2 attendus)`);
+  else console.log('✓ départ du porteur : un événement au premier mouvement et après 3 s d’arrêt, aucun après un arrêt bref');
+}
+
+// 10 — notation des scénarios (scenarios.js, creerPartie), sans navigateur
+{
+  const { SCENARIOS, POINTS_INSPECTION, creerPartie } = await import('../src/simulateur-du/scenarios.js');
+  const { createSim } = await import('../src/ui/features/prise-en-main/eris.js');
+  const def = (id) => SCENARIOS.find((x) => x.id === id);
+  const ctxDe = (eris, extra = {}) => ({ s: eris.s, eris, v: () => 0, vu: () => false, apres: () => false, e: {}, def: null, ...extra });
+  // a) Démarrer : test de l'arrêt d'urgence avant le compresseur (p. 45, 156) ; arrêt d'urgence compresseur en marche,
+  // test déjà fait (p. 171)
+  {
+    const eris = createSim(); eris.preparer('eteint');
+    const ctx = ctxDe(eris, { eauMine: false });
+    const p = creerPartie(def('demarrer'), ctx);
+    eris.power(); eris.bouton('R', 'control'); p.pas(0.1);
+    eris.estop(true); p.evenement({ type: 'estop', compresseur: false }); eris.estop(false);
+    eris.s.couche.system = 'error'; eris.bouton('R', 'reset'); p.pas(0.1);
+    const etapeTest = p.etape, fautesTest = p.fautes.length;
+    eris.s.couche.system = 'start'; eris.bouton('R', 'hydraulic-pump'); ctx.eauMine = true; eris.bouton('R', 'compressor'); eris.bouton('R', 'drill-light'); p.pas(0.1);
+    const fini = p.fini && p.reussi && p.note === 100;
+    const q = creerPartie(def('demarrer'), ctxDe(createSim()));
+    q.evenement({ type: 'estop', compresseur: true });
+    const testApresComp = q.fautes.length;
+    const r = creerPartie(def('demarrer'), ctx);
+    r.evenement({ type: 'estop', compresseur: true }); r.evenement({ type: 'comp-sans-eau' });
+    const ids = r.fautes.map((f) => f.id).join(',');
+    if (etapeTest !== 3 || fautesTest || !fini || testApresComp || ids !== 'estop,comp-sans-eau') fail(`Démarrer : étape après le test ${etapeTest} (3 attendue), ${fautesTest} faute ; fini à 100 ${fini} ; test compresseur en marche avant tout Reset : ${testApresComp} faute (0) ; après le test : ${ids}`);
+    else console.log('✓ Démarrer : test de l’arrêt d’urgence validé sans faute (p. 45, 156) ; arrêt d’urgence compresseur en marche après le test → faute (p. 171) ; compresseur sans eau → faute (AVIS p. 152)');
+  }
+  // b) Inspection : défauts {arrets, pneus}. Arrêts d'urgence non signalés → faute critique, point nommé ; pneus
+  // seulement non signalés → 75, réussi
+  {
+    const jouer = (dits) => {
+      const eris = createSim();
+      const ctx = ctxDe(eris, { insp: { faits: POINTS_INSPECTION.length, rendu: false } });
+      const p = creerPartie(def('inspection'), ctx);
+      p.pas(0.1);
+      for (const x of POINTS_INSPECTION) if (['arrets', 'pneus'].includes(x.id) && !dits.includes(x.id)) p.evenement({ type: 'insp-manque', id: x.id, critique: !!x.critique });
+      ctx.insp.rendu = true; p.pas(0.1);
+      return p;
+    };
+    const a = jouer(['pneus']), b = jouer(['arrets']);
+    const fa = a.fautes[0];
+    if (a.reussi || fa?.id !== 'insp-manque-securite' || fa?.detail !== 'arrets' || a.arretCritique !== 'insp-manque-securite' || !b.reussi || b.note !== 75) fail(`Inspection : arrêts d'urgence manqués → réussi ${a.reussi}, faute ${fa?.id} (${fa?.detail}) ; pneus manqués → ${b.note}, réussi ${b.reussi}`);
+    else console.log('✓ Inspection : dispositif de sécurité défectueux non signalé → faute critique nommant le point (p. 39) ; autre défaut → 75, réussi');
+  }
+  // c) Alarme : un mauvais choix → 15 points ; le second → cause devinée, faute critique
+  {
+    const p = creerPartie(def('alarme'), ctxDe(createSim(), { panne: {} }));
+    p.evenement({ type: 'mauvaise-cause', n: 1 });
+    const un = p.fautes.map((f) => f.id).join(',');
+    p.evenement({ type: 'mauvaise-cause', n: 2 });
+    p.pas(0.1);
+    if (un !== 'mauvaise-cause' || !p.fini || p.reussi || p.arretCritique !== 'cause-devinee') fail(`Alarme : un mauvais choix → ${un} ; deux → fini ${p.fini}, réussi ${p.reussi}, arrêt ${p.arretCritique}`);
+    else console.log('✓ Alarme : un mauvais choix coûte 15 points ; le second (cause devinée) arrête la partie, non réussie');
+  }
+  // d) Arrêt d'urgence : enfoncé avant que personne n'approche → faute « estop » ; pendant l'intrusion → aucune
+  {
+    const intrusion = { declenchee: false, arret: false };
+    const p = creerPartie(def('urgence'), ctxDe(createSim(), { intrusion }));
+    p.evenement({ type: 'estop' });
+    const avant = p.fautes.map((f) => f.id).join(',');
+    const q = creerPartie(def('urgence'), ctxDe(createSim(), { intrusion: { declenchee: true } }));
+    q.evenement({ type: 'estop' });
+    if (avant !== 'estop' || q.fautes.length) fail(`Arrêt d'urgence : sans danger → ${avant || 'aucune faute'} ; pendant l'intrusion → ${q.fautes.length} faute`);
+    else console.log('✓ Arrêt d’urgence : enfoncé sans danger → faute (p. 44, 46) ; pendant l’intrusion, sans faute');
+  }
+  // f) étapes de validation ajoutées : Swing sur l'angle tiré (p. 139), Mast Slide sur l'écart latéral seul (p. 171),
+  // Preset Depth à la profondeur demandée (p. 137), méplats alignés après un ajustement de l'avance (p. 233)
+  {
+    const etape = (id, mot) => def(id).etapes.find((x) => (x.t?.fr ?? String(x.t)).includes(mot));
+    const swing = etape('mise-en-place', 'Swing'), glisse = etape('mise-en-place', 'Mast Slide');
+    const preset = etape('forer', 'Preset Depth'), meplats = etape('forer', 'Ajuster l’avance');
+    const d = { swingCible: 4 * DEGR, presetCible: 36 };
+    const ok = [
+      swing.ok({ def: d, v: () => 4.5 * DEGR }) && !swing.ok({ def: d, v: () => 0 }),
+      glisse.ok({ ecartLateral: () => 0.04 }) && !glisse.ok({ ecartLateral: () => -0.08 }),
+      preset.ok({ def: d, s: { preset: 36 } }) && !preset.ok({ def: d, s: { preset: 40 } }),
+      meplats.ok({ e: { aligne: true, ajuste: true } }) && !meplats.ok({ e: { aligne: true, ajuste: false } }),
+    ];
+    if (ok.includes(false)) fail(`étapes de validation (Swing, Mast Slide, Preset Depth, méplats) : ${ok.join(', ')}`);
+    else console.log('✓ étapes : Swing sur l’angle tiré, Mast Slide sur l’écart latéral (5 cm), Preset Depth 36 pi, méplats après ajustement');
+  }
+  // g) Déplacer : zone vérifiée exempte de personnes et d'obstacles (p. 161, étape 4), puis avertisseur (étape 7) ;
+  // un klaxon donné avant la vérification ne compte pas pour l'avertissement
+  {
+    const eris = createSim(); eris.preparer('pret');
+    const quand = new Map();
+    const ctx = ctxDe(eris, { klaxon: false, zoneLibre: 0, quand, seq: 0 });
+    const p = creerPartie(def('deplacer'), ctx);
+    const klaxon = () => { ctx.klaxon = true; quand.set('klaxon', ++ctx.seq); };
+    p.pas(0.1); const sansZone = p.etape;
+    klaxon(); p.pas(0.1); const klaxonAvant = p.etape;
+    ctx.zoneLibre = ++ctx.seq; p.pas(0.1); const zone = p.etape;
+    klaxon(); p.pas(0.1); const apres = p.etape;
+    const premiere = def('deplacer').etapes[0].t.fr, en = def('deplacer').etapes[0].t.en;
+    if (sansZone !== 0 || klaxonAvant !== 0 || zone !== 1 || apres !== 2 || !/exempte de personnes/.test(premiere) || !/clear of people/.test(en)) fail(`Déplacer : étape sans zone ${sansZone} (0), klaxon avant la zone ${klaxonAvant} (0), zone vérifiée ${zone} (1), klaxon ensuite ${apres} (2) ; texte FR/EN « ${premiere} » / « ${en} »`);
+    else console.log('✓ Déplacer : zone exempte de personnes vérifiée d’abord (p. 161, étape 4), avertisseur compté seulement après (étape 7)');
+  }
+  // e) progression : un ancien abandon noté 100 non réussi compte pour 0, stockage réécrit une fois
+  {
+    const progres = await import('../src/simulateur-du/progres.js');
+    const mem = { [progres.CLE]: JSON.stringify({ forer: { score: 100, reussi: false, essais: 2 }, demarrer: { score: 100, reussi: true, essais: 1 } }) };
+    let ecritures = 0;
+    const st = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { ecritures++; mem[k] = v; }, removeItem: (k) => { delete mem[k]; } };
+    const m = progres.lire(['demarrer', 'forer'], st);
+    const m2 = progres.lire(['demarrer', 'forer'], st);
+    if (m.forer.score !== 0 || m.demarrer.score !== 100 || ecritures !== 1 || m2.forer.score !== 0) fail(`progression : ancien abandon ${m.forer.score} (0 attendu), réussi ${m.demarrer.score}, ${ecritures} écriture(s)`);
+    else console.log('✓ progression : ancien abandon noté 100 ramené à 0 (stockage réécrit une fois), réussite gardée');
+  }
 }
 
 process.exit(failed ? 1 : 0);

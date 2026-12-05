@@ -43,7 +43,7 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       <div class="ce-cles" id="ce-cles"></div>
     </div>
     <div class="ce-ecran" id="ce-ecran-boite">
-      <div class="ce-ecran-barre"><b>ERIS</b><label class="ce-trad"><input type="checkbox" id="ce-trad"> <span></span></label><button type="button" class="ce-taille" id="ce-taille" aria-expanded="false" aria-label="Taille de l’écran">⤢</button></div>
+      <div class="ce-ecran-barre"><i class="ce-temoin-dep" id="ce-temoin-dep" role="img"></i><b>ERIS</b><label class="ce-trad"><input type="checkbox" id="ce-trad"> <span></span></label><button type="button" class="ce-taille" id="ce-taille" aria-expanded="false" aria-label="Taille de l’écran">⤢</button></div>
       <div class="ce-ecran-in" id="ce-ecran"></div>
     </div>
     <div class="ce-manette" data-side="R">
@@ -64,9 +64,46 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   const agrandir = (on) => { boite.classList.toggle('grand', !!on); maj(true); };
 
   // ------------------------------------------------------------------ boutons
-  $('#ce-estop').addEventListener('click', () => agir(() => { eris.estop(!s.estop); son(s.estop ? 'estop' : 'clic'); }));
+  // Arrêt d'urgence : l'enfoncer est immédiat ; le relâcher se fait en le tournant ou en le tirant (p. 46), donc par un
+  // geste tenu : 1 s (souris, doigt ou Espace). Pendant ce temps, l'anneau jaune s'éclaircit (transition, sans boucle).
+  // Un appui bref sur le bouton enfoncé ne le relâche pas et dit comment faire.
+  const TENIR_ESTOP = 1000;
+  let minuteEstop = 0, t0Estop = 0;
+  const btnEstop = $('#ce-estop');
+  const enfoncerEstop = () => agir(() => { eris.estop(true); son('estop'); });
+  const relacherEstop = () => { clearTimeout(minuteEstop); minuteEstop = 0; btnEstop.classList.remove('tourne'); agir(() => { eris.estop(false); son('clic'); }); };
+  // t : horodatage de l'événement (e.timeStamp, heure de l'appui ou du lâcher, même si la page était occupée)
+  const debutRelache = (t) => {
+    clearTimeout(minuteEstop);
+    btnEstop.classList.add('tourne');
+    t0Estop = t;
+    minuteEstop = setTimeout(relacherEstop, TENIR_ESTOP);
+  };
+  const finRelache = (t) => {
+    if (!minuteEstop) return;
+    // appareil lent : la minuterie peut passer après le lâcher ; le temps réellement tenu fait foi
+    if (t - t0Estop >= TENIR_ESTOP) { relacherEstop(); return; }
+    clearTimeout(minuteEstop); minuteEstop = 0;
+    btnEstop.classList.remove('tourne');
+    s.message = { texte: 'Pour relâcher : tenir le bouton 1 s (on le tourne ou on le tire, p. 46).', ton: 'info', page: 46, t: Date.now() };
+    maj(true);
+  };
+  btnEstop.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    if (!s.estop) { enfoncerEstop(); return; }
+    try { btnEstop.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
+    debutRelache(e.timeStamp);
+  });
+  btnEstop.addEventListener('pointerup', (e) => finRelache(e.timeStamp));
+  btnEstop.addEventListener('pointercancel', (e) => finRelache(e.timeStamp));
+  // clavier sur le bouton (Entrée) : enfoncer ; relâcher se fait en tenant Espace
+  btnEstop.addEventListener('click', (e) => { if (e.detail === 0 && !s.estop) enfoncerEstop(); });
   $('#ce-power').addEventListener('click', () => agir(() => { eris.power(); son('clic'); }));
-  $('#ce-trad').addEventListener('change', (e) => { ecranFr = e.target.checked; maj(true); });
+  $('#ce-trad').addEventListener('change', (e) => {
+    ecranFr = e.target.checked; maj(true);
+    if (!e.target.matches(':focus-visible')) e.target.blur();   // cochée à la souris : le clavier revient à la console
+  });
   $('#ce-taille').addEventListener('click', () => agrandir(!boite.classList.contains('grand')));
   el.querySelectorAll('.ce-b').forEach((b) => {
     const side = b.dataset.side, pos = b.dataset.pos;
@@ -191,10 +228,36 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       envoyer(side);
     }
   }
+  // Vrai champ de saisie (texte, liste) : le clavier lui appartient. Les radios de vitesse, la case des libellés et
+  // les curseurs ne le sont pas : après un simple clic, Espace doit encore arrêter la machine.
+  const saisieTexte = (n) => !!n && (n.isContentEditable
+    || !!n.matches?.('textarea, select, input:not([type=radio]):not([type=checkbox]):not([type=range]):not([type=button])'));
+  // Commande de page atteinte au clavier (Tab, :focus-visible), hors console : Espace et Entrée l'activent
+  // (bouton, lien, radio) et les flèches gardent leur rôle sur une radio. Après un clic de souris, :focus-visible
+  // est faux et les touches restent celles de la console.
+  // navTab : la dernière navigation s'est faite par Tab (et non par un clic ou un toucher) ; sans elle, un focus rendu
+  // après Échap ne détourne pas Espace de l'arrêt d'urgence
+  let navTab = false;
+  window.addEventListener('pointerdown', () => { navTab = false; }, true);
+  const focusClavier = (n) => navTab && !!n && n !== document.body && !n.closest?.('#console')
+    && !!n.matches?.(':focus-visible') && !!n.closest?.('button, a, summary, label, input[type=radio], input[type=checkbox]');
   window.addEventListener('keydown', (e) => {
-    if (e.target.matches?.('input, select, textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (!actif()) return;
+    if (e.key === 'Tab') navTab = true;
+    if (saisieTexte(e.target) || e.ctrlKey || e.metaKey || e.altKey) return;
     const c = e.code;
+    if (focusClavier(e.target)) {
+      if (c === 'Space' || c === 'Enter' || c === 'NumpadEnter') return;
+      if (TOUCHES_R[c] && e.target.matches('input[type=radio]')) return;
+    }
+    // Espace : arrêt d'urgence, toujours disponible, même fenêtre ouverte (la simulation continue) ; « utiliser le
+    // dispositif d'arrêt d'urgence le plus proche », manuel p. 44
+    // Espace enfonce ; tenu 1 s sur un bouton déjà enfoncé, il le relâche (les répétitions de touche sont ignorées)
+    if (c === 'Space') {
+      e.preventDefault();
+      if (!e.repeat) { if (!s.estop) enfoncerEstop(); else debutRelache(e.timeStamp); }
+      return;
+    }
+    if (!actif()) return;
     if (TOUCHES_L[c] || TOUCHES_R[c]) { e.preventDefault(); if (!tenues.has(c)) { tenues.add(c); clavierAxes(); } return; }
     if (e.repeat) return;
     // Q : maintenue, comme la touche Mode ; un appui bref la verrouille enfoncée (Q de nouveau pour la relâcher)
@@ -212,11 +275,11 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
       t05 = performance.now(); verrouTram = false; agir(() => eris.tramEnable(true)); son('clic'); return;
     }
     if (BOUTONS[c]) { e.preventDefault(); agir(() => eris.appuyer(...BOUTONS[c])); son('clic'); return; }
-    if (c === 'Space') { e.preventDefault(); agir(() => eris.estop(!s.estop)); son(s.estop ? 'estop' : 'clic'); return; }
     if (c === 'KeyP') { e.preventDefault(); agir(() => eris.power()); son('clic'); }
   });
   window.addEventListener('keyup', (e) => {
     const c = e.code;
+    if (c === 'Space') finRelache(e.timeStamp);
     if (TOUCHES_L[c] || TOUCHES_R[c]) { tenues.delete(c); clavierAxes(); }
     if (c === 'KeyQ' && s.modeKey && t0Q) {
       const bref = performance.now() - t0Q < 350 && s.mode === modeAvantQ;
@@ -281,7 +344,7 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   function maj(force = false) {
     // en anglais, l'écran garde les libellés de la machine, comme les boutons et les manettes
     const fr = ecranFr && !en();
-    let html = ecran(eris, { fr, alarmes, img });
+    let html = ecran(eris, { fr, en: en(), alarmes, img });
     // libellés français : une coupure est permise après « / » dans les textes (pas dans les balises ni les adresses
     // des images), pour que « Mise en place/Désaccouplement » passe sur deux lignes dans la liste (sim.css)
     if (fr) html = html.replace(/>([^<]*)</g, (m, x) => `>${x.replace(/\//g, '/\u200b')}<`);
@@ -309,8 +372,8 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     ecrire(trad.querySelector('span'), 'textContent', en() ? 'Translated labels' : 'Libellés en français');
     ecrire(trad, 'hidden', en());
     ecrire($('#ce-cles'), 'textContent', en()
-      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q (hold, or tap to lock) · buttons 1–5 / 6–0, E · Tram Enable: hold 5, or tap to lock · emergency stop Space · on/off P · walk M (I J K L)'
-      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue, ou appui bref pour verrouiller · arrêt d’urgence Espace · marche/arrêt P · se déplacer M (I J K L)');
+      ? 'Keyboard: left joystick W A S D · right joystick arrows · Mode key Q (hold, or tap to lock) · buttons 1–5 / 6–0, E · Tram Enable: hold 5, or tap to lock · emergency stop Space (hold 1 s to release) · on/off P · walk M (I J K L)'
+      : 'Clavier : manette gauche W A S D · manette droite flèches · touche Mode Q (tenir, ou appui bref pour verrouiller) · boutons 1–5 / 6–0, E · Tram Enable : 5 maintenue, ou appui bref pour verrouiller · arrêt d’urgence Espace (tenir 1 s pour relâcher) · marche/arrêt P · se déplacer M (I J K L)');
     el.querySelectorAll('.ce-b').forEach((b) => {
       const side = b.dataset.side, pos = b.dataset.pos;
       if (side === 'L' && pos === 'C') {
@@ -373,7 +436,25 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
     s.ampli = a;
   }
 
-  return { maj, majAmpli, setActif: (f) => { actif = f; }, el, ecranFr: () => ecranFr, agrandir, agrandi: () => boite.classList.contains('grand') };
+  // Témoin orange des signaux de déplacement du panneau ERIS (p. 30) : allumé tant que la machine se déplace, éteint à
+  // l'arrêt. Allumé fixe : le manuel le dit clignotant, le clignotement attend l'accord du formateur (pas d'animation
+  // en boucle). Classe changée seulement à la bascule.
+  const temoin = $('#ce-temoin-dep');
+  let temoinOn = null;
+  function temoinDeplacement(on) {
+    on = !!on;
+    if (on === temoinOn) return;
+    temoinOn = on;
+    temoin.classList.toggle('on', on);
+    majTemoin();
+  }
+  function majTemoin() {
+    const txt = t(temoinOn ? 'temoin_dep_on' : 'temoin_dep_off');
+    temoin.title = txt;
+    temoin.setAttribute('aria-label', txt);
+  }
+
+  return { maj, majAmpli, temoinDeplacement, majTemoin, setActif: (f) => { actif = f; }, el, ecranFr: () => ecranFr, agrandir, agrandi: () => boite.classList.contains('grand') };
 }
 
 export { BOUTON };

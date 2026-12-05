@@ -19,7 +19,8 @@
     "check:porte": "node scripts/check-porte.mjs",
     "check:niveau": "node scripts/check-niveau-degres.mjs",
     "check:cle-tube": "node scripts/check-cle-a-tube.mjs",
-    "check:train-du": "node scripts/check-train.mjs"
+    "check:train-du": "node scripts/check-train.mjs",
+    "check:du": "node scripts/check-simulateur-du.mjs"
   },
   "dependencies": {
     "three": "^0.169.0"

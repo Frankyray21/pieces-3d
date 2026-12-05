@@ -19,25 +19,35 @@ export function noter(m, id, score, reussi) {
   return m;
 }
 
-/** Meilleurs résultats des scénarios connus (ids). Une valeur abîmée dans le stockage ne bloque rien. */
+// Note de 100 non réussie : avec la notation actuelle (scenarios.js, terminer), 100 veut dire toutes les étapes sans
+// faute, donc réussi ; une telle entrée ne peut venir que d'un abandon enregistré par une ancienne version (la note
+// d'un abandon valait alors 100). Elle compte pour 0.
+const ancienAbandon = (x) => Math.round(Number(x.score) || 0) >= 100 && !x.reussi;
+
+/** Meilleurs résultats des scénarios connus (ids). Une valeur abîmée dans le stockage ne bloque rien. Les anciens
+ * abandons notés 100 sont ramenés à 0, et le stockage réécrit une fois. */
 export function lire(ids, s = stockage()) {
   const brut = lireJSON(s, CLE), m = {};
   if (brut && typeof brut === 'object' && !Array.isArray(brut)) {
+    let corrige = false;
     for (const id of ids) {
       const x = brut[id];
       if (!x || typeof x !== 'object') continue;
+      const vieux = ancienAbandon(x);
+      corrige = corrige || vieux;
       m[id] = {
-        score: Math.max(0, Math.min(100, Math.round(Number(x.score) || 0))),
+        score: vieux ? 0 : Math.max(0, Math.min(100, Math.round(Number(x.score) || 0))),
         reussi: !!x.reussi,
         essais: Math.max(1, Math.round(Number(x.essais) || 1)),
       };
     }
+    if (corrige) { try { s.setItem(CLE, JSON.stringify({ ...brut, ...m })); } catch (e) {} }
     return m;
   }
   // première fois : on part de l'historique (le plus ancien d'abord)
   const h = lireJSON(s, HISTO);
   if (Array.isArray(h)) {
-    for (const x of h.slice().reverse()) if (x && typeof x === 'object' && ids.includes(x.id)) noter(m, x.id, x.score, x.reussi);
+    for (const x of h.slice().reverse()) if (x && typeof x === 'object' && ids.includes(x.id)) noter(m, x.id, ancienAbandon(x) ? 0 : x.score, x.reussi);
   }
   return m;
 }
@@ -48,6 +58,33 @@ export function garder(id, score, reussi, ids, s = stockage()) {
   const m = noter(lire(ids, s), id, score, reussi);
   try { s.setItem(CLE, JSON.stringify(m)); } catch (e) {}
   return m;
+}
+
+/** Ajoute un essai en tête de l'historique (date, scénario, note, réussi, temps en secondes) ; 30 essais au plus.
+ * À appeler après garder() : la reprise de lire() ne lit l'historique que si la progression n'existe pas encore. */
+export const HISTO_MAX = 30;
+export function ajouterHistorique(id, score, reussi, temps, s = stockage(), date = new Date()) {
+  const h = lireJSON(s, HISTO);
+  const liste = Array.isArray(h) ? h.filter((x) => x && typeof x === 'object') : [];
+  liste.unshift({
+    date: date.toISOString(), id,
+    score: Math.max(0, Math.min(100, Math.round(Number(score) || 0))),
+    reussi: !!reussi, temps: Math.max(0, Math.round(Number(temps) || 0)),
+  });
+  liste.length = Math.min(liste.length, HISTO_MAX);
+  try { s.setItem(HISTO, JSON.stringify(liste)); } catch (e) {}
+  return liste;
+}
+
+/** Historique des essais des scénarios connus (ids), le plus récent en tête. */
+export function historique(ids, s = stockage()) {
+  const h = lireJSON(s, HISTO);
+  if (!Array.isArray(h)) return [];
+  return h.filter((x) => x && typeof x === 'object' && ids.includes(x.id)).map((x) => ({
+    date: String(x.date || ''), id: x.id,
+    score: ancienAbandon(x) ? 0 : Math.max(0, Math.min(100, Math.round(Number(x.score) || 0))), reussi: !!x.reussi,
+    temps: Math.max(0, Math.round(Number(x.temps) || 0)),
+  }));
 }
 
 /** Efface la progression et l'historique (nouvel opérateur sur le même appareil). */

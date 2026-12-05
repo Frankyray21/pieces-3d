@@ -2,7 +2,10 @@
 //   - groupe de pompage électrique 60 HP (P334) : bourdonnement à 60 Hz et harmoniques, pompes à pistons ;
 //   - circuit hydraulique : sifflement selon le débit demandé aux pompes ;
 //   - surpresseur 75 HP entraîné par courroies (P416) et air de forage : grondement et souffle ;
-//   - translation : moteur diesel Mercedes 904 (P246) ;
+//   - translation au panneau ERIS : groupe de pompage électrique et sifflement hydraulique (le débit de translation entre
+//     dans le débit demandé aux pompes). Pas de diesel : la translation au panneau ERIS exige le dévidoir de câble actif
+//     (p. 137) et se fait en mode électrique HT (p. 251) ; le diesel est arrêté avant de raccorder le câble (p. 169) ;
+//   - alarme de déplacement : elle retentit tant que la machine se déplace depuis le panneau ERIS (p. 30) ;
 //   - forage : frappe du marteau fond-de-trou, rotation de la tête ;
 //   - avertisseur sonore (Horn), alarme de la console, chocs (tiges, arrêt d'urgence, paroi).
 // Le son démarre au premier geste (règle des navigateurs). maj(etat, dt) à chaque image ; evt(nom) ponctuel.
@@ -15,7 +18,7 @@ export function creerSons() {
   let muet = false;
   try { muet = localStorage.getItem(CLE) === '0'; } catch (e) { /* rien */ }
   const voies = {};
-  let tFrappe = 0, tAlarme = 0;
+  let tFrappe = 0, tAlarme = 0, tDeplacement = 0;
 
   function bruit(sec = 2) {
     const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate);
@@ -59,11 +62,6 @@ export function creerSons() {
     sA.connect(fA).connect(gAir).connect(maitre);
     voies.comp = { g: gComp }; voies.air = { g: gAir };
 
-    // diesel
-    const gDie = gain(0), od = osc('sawtooth', 38), fd = filtre('lowpass', 260, 2);
-    od.connect(fd).connect(gDie).connect(maitre);
-    voies.diesel = { g: gDie, o: od };
-
     // rotation de la tête
     const gRot = gain(0), orot = osc('triangle', 180), frot = filtre('bandpass', 400, 3);
     orot.connect(frot).connect(gRot).connect(maitre);
@@ -97,7 +95,8 @@ export function creerSons() {
     o.connect(g).connect(maitre); o.start(t0); o.stop(t0 + dur + 0.02);
   }
 
-  /** etat : { pompe, debit (m³/s), compresseur, air, mouvement (m/s), rpm, frappe (vrai pendant le forage), klaxon, alarme } */
+  /** etat : { pompe, debit (m³/s), compresseur, air, rpm, frappe (vrai pendant le forage), klaxon, alarme,
+   *  deplacement (vrai tant que la machine se déplace depuis le panneau ERIS) } */
   function maj(e, dt) {
     if (!ctx) return;
     const v = voies;
@@ -107,8 +106,6 @@ export function creerSons() {
     v.hyd.f.frequency.setTargetAtTime(1100 + Math.min(900, e.debit * 4e5), ctx.currentTime, 0.1);
     lisse(v.comp.g.gain, e.compresseur ? 0.05 : 0, 0.6);
     lisse(v.air.g.gain, e.air ? 0.035 : 0, 0.3);
-    lisse(v.diesel.g.gain, Math.abs(e.mouvement) > 0.01 ? 0.09 : 0, 0.5);
-    v.diesel.o.frequency.setTargetAtTime(38 + Math.abs(e.mouvement) * 20, ctx.currentTime, 0.3);
     const rpm = Math.abs(e.rpm || 0);
     lisse(v.rot.g.gain, rpm > 1 ? 0.035 : 0, 0.15);
     v.rot.o.frequency.setTargetAtTime(120 + rpm * 2.2, ctx.currentTime, 0.2);
@@ -122,6 +119,12 @@ export function creerSons() {
       tAlarme -= dt;
       if (tAlarme <= 0) { bip(2400, 0.15); tAlarme = 0.6; }
     }
+    // alarme de déplacement (p. 30) : bip de 0,5 s toutes les secondes, seulement pendant le déplacement ; à l'arrêt,
+    // elle se tait et le prochain départ sonne aussitôt
+    if (e.deplacement) {
+      tDeplacement -= dt;
+      if (tDeplacement <= 0) { bip(1100, 0.5, 0.06); tDeplacement = 1; }
+    } else tDeplacement = 0;
   }
 
   function evt(nom) {
@@ -144,6 +147,12 @@ export function creerSons() {
     },
     maj, evt,
     muet: () => muet,
+    /** Onglet caché (on) : le contexte audio est suspendu, sinon klaxon, moteur et rotation garderaient leur dernier
+     * gain. Au retour, il reprend ; si le navigateur refuse sans geste, le prochain geste le reprend (auPremierGeste). */
+    pause(on) {
+      if (!ctx) return;
+      try { const r = on ? ctx.suspend() : ctx.resume(); r?.catch?.(() => {}); } catch (e) { /* rien */ }
+    },
     basculer() {
       muet = !muet;
       try { localStorage.setItem(CLE, muet ? '0' : '1'); } catch (e) { /* rien */ }

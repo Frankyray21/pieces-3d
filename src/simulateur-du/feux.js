@@ -1,6 +1,9 @@
 // Feux de la machine, d'après le manuel : feux de travail à utilisation intensive, utilisés pendant le perçage
 // (p. 101, rep. 8 : optiques P194 à l'avant de la glissière) ; feu arrière rouge et feu de recul à DEL blanc, allumé
-// en marche arrière (p. 110, rep. 5 et 6) ; voyants DEL des panneaux. L'arrêt d'urgence ne les éteint pas : il
+// en marche arrière (p. 110, rep. 5 et 6) ; stroboscope de déplacement orange (p. 113, rep. 4), allumé seulement
+// pendant que la machine se déplace (p. 30 : « le témoin orange clignote lorsque la machine se déplace ») ; voyants DEL
+// des panneaux. Le stroboscope reste allumé fixe pendant le déplacement (pas d'animation en boucle) : le clignotement
+// attend l'accord du formateur. L'arrêt d'urgence ne les éteint pas : il
 // coupe l'alimentation des pièces mobiles, « les feux et les indicateurs restent allumés » (p. 132, rep. 8 à 10). Chaque classe d'optiques reçoit son propre
 // matériau avant la fusion (fusion.js fond par matériau) : les classes s'allument donc séparément, et rien n'est
 // allumé machine arrêtée. Les deux feux de travail éclairent par un projecteur posé à leur optique, dirigé vers le
@@ -18,12 +21,15 @@ function corpsDe(o, racine) {
 
 /**
  * Optiques (matériaux lamp, lampRed, lampAmber) classées par feu, chacune avec le clone de matériau de sa classe.
- * À appeler machine posée à l'origine, avant la fusion. Renvoie { classes: { travail, recul, arriere, voyants },
- * materiaux }.
+ * À appeler machine posée à l'origine, avant la fusion. Renvoie { classes: { travail, recul, arriere, deplacement,
+ * voyants }, materiaux }. Le stroboscope de déplacement est le globe orange (beacon, lights.js) : seule optique
+ * lampAmber de plus de 5 cm, les autres sont les voyants DEL des panneaux. L'assemblage P010 n'en porte pas encore
+ * (le stroboscope du module d'air, p. 113, rep. 4, reste à modéliser) : la classe est alors vide.
  */
 export function classerOptiques(racine) {
   racine.updateMatrixWorld(true);
-  const classes = { travail: [], recul: [], arriere: [], voyants: [] };
+  const classes = { travail: [], recul: [], arriere: [], deplacement: [], voyants: [] };
+  const taille = new THREE.Vector3();
   const clones = new Map();
   const b = new THREE.Box3();
   racine.traverse((o) => {
@@ -31,7 +37,8 @@ export function classerOptiques(racine) {
     const nom = o.material.name, c = b.setFromObject(o).getCenter(new THREE.Vector3());
     const classe = nom === 'lampRed' ? 'arriere'
       : nom === 'lamp' && corpsDe(o, racine) === 'front' ? 'travail'
-        : nom === 'lamp' && c.x < -4 ? 'recul' : 'voyants';
+        : nom === 'lamp' && c.x < -4 ? 'recul'
+          : nom === 'lampAmber' && corpsDe(o, racine) !== 'front' && b.getSize(taille).x > 0.05 ? 'deplacement' : 'voyants';
     const cle = `${classe}|${o.material.uuid}`;
     if (!clones.has(cle)) {
       const base = o.material, m = base.clone();
@@ -72,16 +79,17 @@ export function creerFeux({ racine, optiques, vise }) {
     l.name = 'feu de travail';
     lumieres.push(l);
   }
-  const etat = { travail: false, recul: false, arriere: false, voyants: false };
+  const etat = { travail: false, recul: false, arriere: false, deplacement: false, voyants: false };
   /** Rapproche v de cible (lissage exponentiel), exactement atteinte en dessous de tol. */
   const vers = (v, cible, k, tol) => (Math.abs(cible - v) < tol ? cible : v + (cible - v) * k);
   return {
     lumieres,
     /** Allumage : travail = power && eclairage (l'arrêt d'urgence ne l'éteint pas, p. 132) ; recul = power && marche
-     *  arrière ; arrière et voyants = power. */
+     *  arrière ; déplacement = power && la machine se déplace (avant ou arrière) ; arrière et voyants = power. */
     maj(dt, { power, eclairage, mouvement }) {
       etat.travail = !!(power && eclairage);
       etat.recul = !!(power && mouvement < -0.01);
+      etat.deplacement = !!(power && Math.abs(mouvement) > 0.01);
       etat.arriere = !!power;
       etat.voyants = !!power;
       const k = Math.min(1, dt * 8);

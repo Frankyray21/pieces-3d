@@ -125,13 +125,27 @@ export const P_ANTIBLOCAGE = (1200 * PSI) / BAR;
 // Pompe à eau réglée de 0 à 100 % (p. 217) ; 100 % ≈ 20 l/min, haut de l'injection de 8 à 20 l/min qui humidifie les
 // déblais et les chasse du trou (p. 186). Correspondance estimée (p. 254 : environ 12 l/min à 225 tr/min de la pompe ;
 // vitesse maximale non donnée).
-const EAU_LPM_MAX = 20, EAU_LPM_MIN = 8;
+export const EAU_LPM_MAX = 20, EAU_LPM_MIN = 8;
+// Eau injectée qui rend les déblais tout à fait foncés (l), et eau injectée par mètre foré au réglage par défaut
+// (44 %, environ 9 l/min pour environ 1 m/min) : estimées.
+const EAU_MOUILLE = 30, EAU_PAR_M = 9;
 // Pleine échelle des jauges de pression de l'écran ERIS : 207 bar (3000 psi, p. 95). Estimée : les copies d'écran ne
 // sont pas graduées.
 const P_JAUGE = 207;
 
-const TROU = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 1 });
-const DEBLAIS = new THREE.MeshStandardMaterial({ color: 0x8a8173, roughness: 1 });
+// Bouche du trou : disque noir au ras du sol, décalé en profondeur contre le scintillement avec le sol.
+const TROU = new THREE.MeshStandardMaterial({ color: 0x0b0a09, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+// Déblais du trou en cours : bourrelet annulaire ouvert au centre (la bouche reste visible), mince comme les couronnes
+// de cuttings des trous déjà forés (decor/cuttings.js : crête de 2 à 4 cm, étalée sur 1,0 × 0,8 m ; les foreurs
+// arrosent, l'air et l'eau chassent les déblais du trou, p. 186). Texture de cuttings du sol (uCuttings, decor/sol.js)
+// une fois chargée. Couleur sèche, et foncée à mesure que l'eau injectée les humidifie (p. 186 ; E.trou.mouille).
+const DEBLAIS_SEC = new THREE.Color(0xc9c2b8), DEBLAIS_MOUILLE = new THREE.Color(0x6e6862);
+const DEBLAIS = new THREE.MeshStandardMaterial({ color: DEBLAIS_SEC, roughness: 0.97, side: THREE.DoubleSide });
+// Bourrelet : profil de BOURRELET.n points de la bouche (MARTEAU.bit + 0,012 m) au bord extérieur, BOURRELET.seg
+// secteurs. Volume évacué : section du taillant × foisonnement (1,5), dont seule une part (garde, estimée) reste en
+// bourrelet autour du collet ; le reste est soufflé et chassé par l'eau. Garde calée pour qu'un trou de 6 m donne une
+// couronne comme celles des trous déjà forés (rayon extérieur d'environ 0,5 m, crête de 3 à 4 cm).
+const BOURRELET = { n: 20, seg: 32, foison: 1.5, garde: 0.15, hMax: 0.038, rMax: 0.55, crete: 0.25 };
 
 /** Section à méplats (deux plats parallèles de largeur l) extrudée le long de Y, de y0 à y1. */
 function meplats(S, r, l, y0, y1, mat) {
@@ -223,7 +237,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     trou: null,       // { sol, fond, collet, groupe, x, z }
     trous: [],
     rpm: 0, percussion: false, taux: 0, pression: 0,
-    carCible: 0, recul: 0, lockPrec: false, finCourse: false, indexPrec: 0,
+    carCible: 0, recul: 0, ajuste: false, lockPrec: false, finCourse: false, indexPrec: 0,
     surFond: false, refus: new Map(), fautes: new Set(), vitesse: 1, rocDur: 1, eauBasse: false,
     masses: [],
     // forces et pressions (forcesAvance) : charge sur le taillant (N), pression de rotation (bar), retenue de
@@ -233,6 +247,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     // ou course arrêtée par une butée : le vérin monte à sa pression de réglage)
     charge: 0, pRot: 0, rotAvant: false, retenueAuto: 0, antiblocage: 0, blocage: 0, pLevage: 0, cosAxe: 1,
     cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
+    // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
+    // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
+    origine: 0, resetVu: null,
   };
 
   const haut = (it) => it.y + it.L;
@@ -323,16 +340,95 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const p = pointAxe(sol);
     const y = hSol(p.x, p.z);
     const bouche = S.at(S.cyl(MARTEAU.bit + 0.012, 0.006, TROU, { seg: 28 }), [p.x, y + 0.002, p.z]);
-    const tas = S.at(S.cyl(MARTEAU.bit + 0.014, 0.03, DEBLAIS, { r2: MARTEAU.bit + 0.012, seg: 28 }), [p.x, y + 0.004, p.z]);
-    tas.scale.set(1, 0.05, 1);
+    // bourrelet : géométrie de révolution recalculée en place (majBourrelet) ; un matériau par trou (humidité propre)
+    const r0 = MARTEAU.bit + 0.012;
+    const geo = new THREE.LatheGeometry(Array.from({ length: BOURRELET.n }, (_, i) => new THREE.Vector2(r0 + i * 1e-4, 0)), BOURRELET.seg);
+    const mat = DEBLAIS.clone();
+    const tas = new THREE.Mesh(geo, mat);
+    tas.name = 'déblais du trou';
+    tas.position.set(p.x, y, p.z);
     const groupe = S.group(bouche, tas);
     groupe.name = `trou ${E.trous.length + 1}`;
     groupe.traverse((o) => { if (o.isMesh) o.receiveShadow = true; });
     scene.add(groupe);
-    E.trou = { sol, fond: sol, collet: false, groupe, tas, x: p.x, z: p.z };
+    E.trou = { sol, fond: sol, collet: false, groupe, tas, x: p.x, z: p.z, y, volume: 0, vTrace: -1, eau: 0, mouille: 0, mTrace: -1 };
     E.trous.push(E.trou);
+    E.origine = 0;
+    majBourrelet(E.trou);
   }
+  /** Hauteur relative du profil du bourrelet (0 à 1) à la fraction u de sa largeur : crête au quart, bord égrené. */
+  const profilBourrelet = (u) => (u < BOURRELET.crete ? Math.sin((Math.PI / 2) * (u / BOURRELET.crete)) ** 0.7
+    : 1 - THREE.MathUtils.smootherstep(u, BOURRELET.crete, 1));
+  /** Volume (m³) d'un bourrelet de largeur w et de crête h : ∫ 2π r y(r) dr, par la méthode des trapèzes. */
+  function volumeBourrelet(w, h) {
+    const r0 = MARTEAU.bit + 0.012, n = BOURRELET.n - 1;
+    let V = 0;
+    for (let i = 0; i < n; i++) {
+      const a = i / n, b = (i + 1) / n;
+      V += 0.5 * (2 * Math.PI) * ((r0 + a * w) * profilBourrelet(a) + (r0 + b * w) * profilBourrelet(b)) * h * (w / n);
+    }
+    return V;
+  }
+  /**
+   * Bourrelet de déblais du trou t, d'après son volume (t.volume) et son humidité (t.mouille) : il ne fait que grossir.
+   * La crête monte d'abord (jusqu'à BOURRELET.hMax, à raison de 0,3 fois la largeur), puis la largeur seule ; au-delà
+   * de rMax, la forme reste la même. Recalculé quand le volume a changé de plus de 2 % (ou d'un premier centimètre cube).
+   */
+  function majBourrelet(t) {
+    const mat = t.tas.material;
+    // texture de cuttings du sol, une fois chargée (decor/cuttings.js)
+    if (uDecor?.uCutAmt?.value > 0 && mat.map !== uDecor.uCuttings.value) { mat.map = uDecor.uCuttings.value; mat.needsUpdate = true; }
+    if (Math.abs(t.mouille - t.mTrace) > 0.01) { t.mTrace = t.mouille; mat.color.lerpColors(DEBLAIS_SEC, DEBLAIS_MOUILLE, t.mouille); mat.roughness = 0.97 - 0.35 * t.mouille; }
+    if (t.vTrace >= 0 && t.volume - t.vTrace < Math.max(1e-6, 0.02 * t.vTrace)) return;
+    t.vTrace = t.volume;
+    const r0 = MARTEAU.bit + 0.012, wMax = BOURRELET.rMax - r0;
+    const forme = (w) => Math.min(BOURRELET.hMax, 0.3 * w);
+    let w = wMax;
+    if (volumeBourrelet(wMax, forme(wMax)) > t.volume) {
+      let a = 0, b = wMax;
+      for (let k = 0; k < 24; k++) { const m = (a + b) / 2; if (volumeBourrelet(m, forme(m)) < t.volume) a = m; else b = m; }
+      w = (a + b) / 2;
+    }
+    const h = forme(w);
+    // sommets : chaque point du profil, posé sur le sol réel (hSol) sous lui, plus la hauteur du bourrelet ; UV planes
+    // à l'échelle de la texture des cuttings du sol (tuile de 1,3 m)
+    const P = t.tas.geometry.attributes.position, UV = t.tas.geometry.attributes.uv, n = BOURRELET.n, seg = BOURRELET.seg;
+    for (let j = 0; j <= seg; j++) {
+      const phi = (j / seg) * Math.PI * 2, sn = Math.sin(phi), cs = Math.cos(phi);
+      for (let i = 0; i < n; i++) {
+        const u = i / (n - 1), r = r0 + u * Math.max(w, 1e-3), x = r * sn, z = r * cs;
+        const k = j * n + i;
+        P.setXYZ(k, x, hSol(t.x + x, t.z + z) - t.y + h * profilBourrelet(u) - 0.002 * u, z);
+        UV.setXY(k, (t.x + x) / 1.3, (t.z + z) / 1.3);
+      }
+    }
+    P.needsUpdate = true; UV.needsUpdate = true;
+    t.tas.geometry.computeVertexNormals();
+    t.tas.geometry.computeBoundingSphere();
+    t.tas.visible = t.volume > 0;
+  }
+  /** Déblais sortis du trou en cours de Δ mètres forés (sous percussion seulement) ; eau injectée (t.eau, litres) et
+   * humidité des déblais qui en découle. */
+  function deblais(t, dProf, qEau, dt) {
+    if (dProf > 0) t.volume += dProf * Math.PI * MARTEAU.bit ** 2 * BOURRELET.foison * BOURRELET.garde;
+    // humidité : l'eau injectée (l/min) mouille les déblais ; EAU_MOUILLE litres (estimé) les rendent tout à fait
+    // foncés. Jamais en arrière : rien ne les sèche pendant la partie.
+    if (qEau > 0) t.eau += (qEau / 60) * dt;
+    t.mouille = Math.min(1, t.eau / EAU_MOUILLE);
+    majBourrelet(t);
+  }
+  /** Débit d'eau injecté (l/min) : pompe à eau en marche et eau de la mine présente (p. 186, 217). */
+  const debitEau = (s) => (s.eau && !E.eauBasse ? (EAU_LPM_MAX * (Number.isFinite(s.debitEau) ? s.debitEau : 44)) / 100 : 0);
+  let uDecor = null;
   const profondeur = () => (E.trou ? Math.max(0, E.trou.sol - E.trou.fond) : 0);
+  /** Reset Hole Depth (p. 137 : amener le foret au contact de la surface, puis remettre la profondeur du trou à zéro) :
+   * la profondeur affichée et la profondeur prédéfinie partent de la position du taillant à la remise à zéro. */
+  function suivreReset(s) {
+    const n = s.resetProfondeur || 0;
+    if (E.resetVu === null) { E.resetVu = n; return; }
+    if (n !== E.resetVu) { E.resetVu = n; E.origine = profondeur(); }
+  }
+  const profondeurAffichee = () => Math.max(0, profondeur() - E.origine);
 
   // ---------------------------------------------------------------- refus (un message par appui)
   const actifs = new Set();
@@ -515,10 +611,10 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const auFond = E.surFond || E.percussion;
     E.cosAxe = cosAxe();
     // ---- verrouillage de la foreuse (p. 145) : avance et rotation automatiques ; recul de 2 s quand il tombe
-    if (E.lockPrec && !s.lock && (ch.some((it) => it.kind === 'marteau') && E.trou && (marteau.y - E.trou.fond) < 0.06)) {
-      E.recul = T_RECUL;
-      emit({ type: 'recul' });
-    }
+    // (p. 233, étape 15). La chute est notée ici, mais le recul n'est armé qu'une fois la machine en état de marche
+    // (plus bas) : Drill Lock coupé par l'arrêt d'urgence ou l'arrêt de la pompe ne fait pas reculer l'avance, tout
+    // s'arrête (p. 44-45).
+    const chute = E.lockPrec && !s.lock && (ch.some((it) => it.kind === 'marteau') && E.trou && (marteau.y - E.trou.fond) < 0.06);
     // le recul de fin de Drill Lock remplace un antiblocage en cours ; hors Accrafeed, pas d'antiblocage (p. 230)
     if ((E.lockPrec && !s.lock) || !s.accrafeed) E.antiblocage = 0;
     E.lockPrec = s.lock;
@@ -531,6 +627,13 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       E.carCible = v('carousel'); E.indexPrec = cmd.carrousel || 0;
       return dem;
     }
+    if (chute) {
+      E.recul = T_RECUL; E.ajuste = false;
+      emit({ type: 'recul' });
+    }
+    // après le recul de 2 s, l'opérateur ajuste l'avance à la main pour aligner les méplats (p. 233, étape 16) :
+    // ajuste passe à vrai au premier mouvement d'avance commandé une fois le recul fini
+    if (!(E.recul > 0) && cmd.avance) E.ajuste = true;
     let rpm = 0, feed = null, manuel = false;
     if (E.recul > 0) {
       feed = { fn: 'feed', v: V_RECUL };
@@ -914,6 +1017,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       return false;
     }
     if (!E.trou) { ouvrirTrou(fond); emit({ type: 'trou' }); }
+    suivreReset(s);
     const p0 = profondeur();
     // fautes d'amorçage (p. 232 et 233)
     if (p0 < COLLET && s.air && !E.fautes.has('air-tot')) { E.fautes.add('air-tot'); emit({ type: 'air-tot' }); }
@@ -932,8 +1036,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const kCharge = 0.3 + 0.7 * Math.min(1, E.charge / conseillee);
     // débit d'eau (pompe réglée de 0 à 100 %, p. 217) : sous 8 l/min, les déblais sont mal humidifiés et chassés du trou
     // (p. 186). Effet estimé.
-    const pctEau = Number.isFinite(s.debitEau) ? s.debitEau : 44;
-    const qEau = s.eau && !E.eauBasse ? (EAU_LPM_MAX * pctEau) / 100 : 0;
+    const qEau = debitEau(s);
     const eau = 0.6 + 0.4 * Math.min(1, qEau / EAU_LPM_MIN);
     const taux = (ROP * kAir * kRot * kCharge * eau) / (E.rocDur || 1);
     E.taux = taux;
@@ -941,11 +1044,11 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     const p1 = profondeur();
     s.profondeurTotale = (s.profondeurTotale || 0) + (p1 - p0) / PI_M;
     if (!E.trou.collet && p1 >= COLLET) { E.trou.collet = true; emit({ type: 'collet' }); }
-    E.trou.tas.scale.set(1 + Math.min(2.5, p1 * 0.5), Math.min(1, 0.05 + p1 * 0.25), 1 + Math.min(2.5, p1 * 0.5));
+    deblais(E.trou, p1 - p0, qEau, dt);
     // profondeur prédéfinie (p. 137) : le forage s'arrête et l'avance recule pendant deux secondes
-    if (s.lock && s.preset > 0 && p1 >= s.preset * PI_M) {
+    if (s.lock && s.preset > 0 && p1 - E.origine >= s.preset * PI_M) {
       s.lock = false; s.profondeurAtteinte = true; s.R = { x: 0, y: 0 };
-      E.recul = T_RECUL; E.lockPrec = false;
+      E.recul = T_RECUL; E.lockPrec = false; E.ajuste = false;
       emit({ type: 'profondeur', depth: p1 });
       emit({ type: 'recul' });
       dire(t2('Profondeur de trou prédéfinie atteinte : le forage s’arrête et l’avance recule pendant deux secondes.', 'Preset hole depth reached: drilling stops and the feed backs off for two seconds.'));
@@ -965,7 +1068,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     s.stage = stage();
     s.rpm = E.rpm;
     s.taux = (E.taux / PI_M) * 60;
-    s.profondeur = profondeur() / PI_M;
+    suivreReset(s);
+    s.profondeur = profondeurAffichee() / PI_M;
     s.tiges = dansLeTrou();
     // jauges de pression de l'écran ERIS (ecran.js), en fraction de la pleine échelle P_JAUGE : abaissement et retenue
     // appliqués quand l'avance pousse ; quand elle lève (extraction du train, recul, antiblocage), la jauge de retenue
@@ -1029,13 +1133,16 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
    * 'forage-en-cours' (marteau et tige 1, taillant au fond).
    */
   function depart(nom, n = 1) {
-    for (const t of E.trous) { scene.remove(t.groupe); t.groupe.traverse((o) => o.geometry?.dispose?.()); }
+    for (const t of E.trous) { scene.remove(t.groupe); t.groupe.traverse((o) => { o.geometry?.dispose?.(); if (o === t.tas) o.material.dispose(); }); }
     Object.assign(E, {
       axe: [marteau], td: null, pince: null, o: 0, c: GUIDE.guide, plaqueSur: null, plaqueBute: false, spline: false,
-      trou: null, trous: [], rpm: 0, percussion: false, taux: 0, recul: 0, lockPrec: false, finCourse: false,
+      trou: null, trous: [], rpm: 0, percussion: false, taux: 0, recul: 0, ajuste: false, lockPrec: false, finCourse: false,
       indexPrec: 0, surFond: false, fautes: new Set(), eauBasse: false,
       charge: 0, pRot: 0, rotAvant: false, retenueAuto: 0, antiblocage: 0, blocage: 0, pLevage: 0, cosAxe: 1,
       cale: 0, cycleAntiblocage: false, appui: false, pAvance: 0,
+    // Reset Hole Depth (p. 137) : profondeur réelle (m) prise pour zéro de la profondeur affichée, et dernier compte
+    // de remises à zéro vu (s.resetProfondeur, eris.js ; null : pas encore lu)
+    origine: 0, resetVu: null,
     });
     E.refus.clear();
     for (const it of items) { it.ang = 0; it.bas = null; if (it.kind === 'tige') { it.lieu = 'poche'; it.k = it.id - 1; it.y = RAMPE; } }
@@ -1071,8 +1178,10 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
         ouvrirTrou(sol);
         E.trou.fond = nom === 'forage-en-cours' ? marteau.y : marteau.y - 0.04;
         E.trou.collet = true;
-        const p = profondeur();
-        E.trou.tas.scale.set(1 + Math.min(2.5, p * 0.5), Math.min(1, 0.05 + p * 0.25), 1 + Math.min(2.5, p * 0.5));
+        // déblais déjà sortis de la profondeur de départ ; trou foré à l'eau depuis le collet (p. 186) : EAU_PAR_M
+        // litres par mètre (estimé), sauf le marteau seul, amorcé à l'air de collier (p. 233)
+        if (nom !== 'fin-marteau') E.trou.eau = profondeur() * EAU_PAR_M;
+        deblais(E.trou, profondeur(), 0, 0);
       }
     }
     E.masses = calculerMasses();
@@ -1092,7 +1201,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       profondeur: profondeur(), collet: !!E.trou?.collet, trou: !!E.trou, surFond: E.surFond,
       tigesTrou: dansLeTrou(), carrousel: items.filter((it) => it.lieu === 'poche').length, transfert: transfert(),
       alveolePleine: pleine(transfert()), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
-      rpm: E.rpm, taux: E.taux, recul: E.recul,
+      rpm: E.rpm, taux: E.taux, recul: E.recul, ajuste: !!E.ajuste,
       charge: E.charge, pRot: E.pRot, antiblocage: E.antiblocage, retenueAuto: E.retenueAuto, pLevage: E.pLevage,
     };
   }
@@ -1102,6 +1211,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
     E, items, marteau, depart, preparer, appliquer, placer, etat, profondeur, dansLeTrou, solAxe, stage,
     /** Contrôle du toit appelé quand la tête monte (pilote.js) : f(f0, f1) rend false pour la laisser en f0. */
     setLimiteToit: (f) => { limiteToit = f; },
+    /** Uniformes du sol (decor/sol.js) : la texture des cuttings (uCuttings) habille le bourrelet une fois chargée. */
+    debitEau,
+    setDecor: (u) => { uDecor = u; for (const t of E.trous) { t.mTrace = -1; majBourrelet(t); } },
     dansCarrousel: () => items.filter((it) => it.lieu === 'poche').length,
     /** Taillant sous le collet : le mât, le porteur et les stabilisateurs ne bougent plus (p. 173 et 175). */
     dansTrou: () => !!E.trou && E.axe.includes(marteau) && marteau.y < E.trou.sol - 0.005,

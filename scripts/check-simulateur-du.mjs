@@ -1,0 +1,155 @@
+// Contrôle des modules du simulateur d'opérateur DU sans navigateur ni scène 3D :
+//   - scénarios (scenarios.js) : chaque scénario a ses textes FR et EN, une partie dont toutes les étapes sont faites
+//     vaut 100 et réussit, une partie arrêtée par l'apprenant est un abandon, une faute critique la fait échouer ;
+//   - progression (progres.js) avec un stockage simulé : meilleure note, essais, historique (30 au plus, le plus
+//     récent en tête), reprise depuis l'historique, effacement ;
+//   - textes (i18n.js) : chaque clé a son français et son anglais ; l'accord de « essai(s) » ;
+//   - messages de la console ERIS en anglais (messageEris) : chaque fonction des manettes avec chacun des compléments
+//     de dire() (eris.js), le bouton Deck Slide après une autre fonction, les verrouillages (INTERLOCKS, msgEn) ;
+//   - page (simulateur-du/index.html) : aucun aria-label en dur sans sa clé de traduction (data-t-aria).
+//
+// Usage : node scripts/check-simulateur-du.mjs
+import fs from 'node:fs';
+
+// bouchons du navigateur : i18n.js lit la langue dans location et localStorage
+const memoire = () => {
+  const m = new Map();
+  return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m };
+};
+globalThis.location = { search: '', href: 'http://x/simulateur-du/' };
+globalThis.localStorage = memoire();
+globalThis.document = { documentElement: {} };
+
+const R = new URL('../', import.meta.url);
+const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
+const progres = await import(new URL('src/simulateur-du/progres.js', R));
+const I = await import(new URL('src/simulateur-du/i18n.js', R));
+const { T } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
+const { INTERLOCKS } = await import(new URL('src/sim/du311-std.js', R));
+
+let echecs = 0;
+const verifier = (cond, msg) => { if (!cond) { echecs++; console.log(`✕ ${msg}`); } return cond; };
+const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string' && typeof x.en === 'string' && x.fr && x.en;
+
+// ---------------------------------------------------------------- scénarios
+{
+  const e0 = echecs;
+  for (const def of SCENARIOS) {
+    verifier(bilingue(def.titre) && bilingue(def.desc), `${def.id} : titre et description en FR et en EN`);
+    def.etapes.forEach((x, i) => verifier(bilingue(x.t) && Number.isFinite(x.page), `${def.id}, étape ${i + 1} : texte FR/EN et page`));
+    for (const f of def.fautes || []) verifier(bilingue(f.t) && f.pts > 0, `${def.id}, faute ${f.id} : texte FR/EN et points`);
+    // toutes les étapes faites, sans faute : 100, réussi
+    const tout = { ...def, etapes: def.etapes.map((x) => ({ ...x, ok: () => true })), fautes: [] };
+    const a = creerPartie(tout, {});
+    a.pas(0.1);
+    verifier(a.fini && a.reussi && a.note === 100 && !a.abandon, `${def.id} : toutes les étapes faites → 100 et réussi (note ${a.note}, réussi ${a.reussi})`);
+    // arrêtée par l'apprenant : abandon, pas réussi
+    const b = creerPartie({ ...def, etapes: def.etapes.map((x) => ({ ...x, ok: () => false })), fautes: [] }, {});
+    b.pas(0.1); b.abandonner();
+    verifier(b.fini && b.abandon && !b.reussi && b.note === 0, `${def.id} : arrêté → abandon, note ${b.note}`);
+    // faute critique : la partie s'arrête, échouée (la faute commune « opérateur dans la zone de danger »)
+    const c = creerPartie({ ...tout, etapes: def.etapes.map((x) => ({ ...x, ok: () => false })) }, {});
+    c.evenement({ type: 'operateur-zone' }); c.pas(0.1);
+    verifier(c.fini && !c.reussi && c.fautes.some((f) => f.critique), `${def.id} : faute critique → échoué`);
+  }
+  for (const p of POINTS_INSPECTION) verifier(bilingue(p.t) && bilingue(p.ok) && bilingue(p.ko) && (p.ou || p.part || p.asm) && p.vue, `point d'inspection ${p.id} : textes FR/EN, position et vue`);
+  for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
+  if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${POINTS_INSPECTION.length} points d'inspection, ${PANNES.length} alarmes`);
+}
+
+// ---------------------------------------------------------------- progression et historique
+{
+  const e0 = echecs;
+  const s = memoire();
+  verifier(Object.keys(progres.lire(IDS, s)).length === 0 && progres.historique(IDS, s).length === 0, 'stockage vide : aucune progression');
+  progres.garder(IDS[0], 60, false, IDS, s); progres.ajouterHistorique(IDS[0], 60, false, 125, s, new Date('2026-12-01T10:00:00Z'));
+  progres.garder(IDS[0], 90, true, IDS, s); progres.ajouterHistorique(IDS[0], 90, true, 98, s, new Date('2026-12-01T10:05:00Z'));
+  progres.garder(IDS[1], 40, false, IDS, s); progres.ajouterHistorique(IDS[1], 40, false, 300, s, new Date('2026-12-01T10:10:00Z'));
+  const m = progres.lire(IDS, s);
+  verifier(m[IDS[0]].score === 90 && m[IDS[0]].reussi && m[IDS[0]].essais === 2, `meilleure note gardée : ${JSON.stringify(m[IDS[0]])}`);
+  const h = progres.historique(IDS, s);
+  verifier(h.length === 3 && h[0].id === IDS[1] && h[0].temps === 300 && h[2].score === 60, `historique, le plus récent en tête : ${h.map((x) => `${x.id} ${x.score}`).join(', ')}`);
+  for (let k = 0; k < 40; k++) progres.ajouterHistorique(IDS[2], k, false, 10, s);
+  verifier(progres.historique(IDS, s).length === progres.HISTO_MAX, `historique limité à ${progres.HISTO_MAX} essais`);
+  // reprise : progression absente, historique présent (version précédente) → refaite depuis l'historique
+  const s2 = memoire();
+  s2.setItem(progres.HISTO, JSON.stringify([{ id: IDS[3], score: 80, reussi: true }, { id: IDS[3], score: 50, reussi: false }]));
+  const m2 = progres.lire(IDS, s2);
+  verifier(m2[IDS[3]]?.score === 80 && m2[IDS[3]].essais === 2, `reprise depuis l'historique : ${JSON.stringify(m2[IDS[3]])}`);
+  // garder puis historique : la reprise ne compte pas l'essai deux fois
+  progres.garder(IDS[3], 70, true, IDS, s2); progres.ajouterHistorique(IDS[3], 70, true, 50, s2);
+  verifier(progres.lire(IDS, s2)[IDS[3]].essais === 3, `essai compté une fois : ${progres.lire(IDS, s2)[IDS[3]].essais} essais`);
+  progres.effacer(s);
+  verifier(!s.getItem(progres.CLE) && !s.getItem(progres.HISTO), 'effacer : progression et historique supprimés');
+  // valeur abîmée : rien ne bloque
+  const s3 = memoire(); s3.setItem(progres.CLE, '{abîmé'); s3.setItem(progres.HISTO, '"x"');
+  verifier(Object.keys(progres.lire(IDS, s3)).length === 0 && progres.historique(IDS, s3).length === 0, 'stockage abîmé : progression vide');
+  if (echecs === e0) console.log(`✓ progression : meilleure note, essais, historique (${progres.HISTO_MAX} au plus), reprise, effacement`);
+}
+
+// ---------------------------------------------------------------- textes FR/EN
+{
+  const e0 = echecs;
+  const src = fs.readFileSync(new URL('src/simulateur-du/i18n.js', R), 'utf8');
+  const bloc = src.slice(src.indexOf('const TEXTES = {'), src.indexOf('\n};', src.indexOf('const TEXTES = {')));
+  const cles = [...bloc.matchAll(/^\s+([a-z_0-9]+): \[/gm)].map((x) => x[1]);
+  for (const k of cles) {
+    I.changerLangue('fr'); const fr = I.t(k, 2, 3);
+    I.changerLangue('en'); const en = I.t(k, 2, 3);
+    verifier(typeof fr === 'string' && typeof en === 'string' && fr.trim() && en.trim(), `clé ${k} : FR « ${fr} », EN « ${en} »`);
+  }
+  I.changerLangue('fr');
+  verifier(I.t('essais', 1) === '1 essai' && I.t('essais', 2) === '2 essais', `accord FR : ${I.t('essais', 1)}, ${I.t('essais', 2)}`);
+  I.changerLangue('en');
+  verifier(I.t('essais', 1) === '1 try' && I.t('essais', 3) === '3 tries', `accord EN : ${I.t('essais', 1)}, ${I.t('essais', 3)}`);
+  if (echecs === e0) console.log(`✓ textes : ${cles.length} clés en français et en anglais, « essai(s) » accordé`);
+}
+
+// ---------------------------------------------------------------- console ERIS en anglais
+{
+  const e0 = echecs;
+  I.changerLangue('en');
+  // mots français courants : un message anglais n'en contient aucun
+  const FR = /\b(le|la|les|des|du|une|et|est|pour|avec|sur|dans|manette|droite|gauche|avance|rotation vers|activé|désactivé|arrêt|remise|zéro|bloquée?s?|bras|tête|relever|écarter)\b|[éèêàùç]/i;
+  const COMPLEMENTS = ['', ' (manette gauche, gauche/droite)', ' (manette droite, haut/bas). Le mot de passe s’obtient auprès d’un concessionnaire local.',
+    ' — amener le foret au contact de la surface, puis Reset Hole Depth.', ' — angle affiché en temps réel.',
+    ' — le débit s’affiche au-dessus du graphique de la manette gauche.', ' (Hole Number)', ' : Preset Depth', '.'];
+  let n = 0;
+  for (const [id, [lab, fr]] of Object.entries(T)) {
+    for (const c of COMPLEMENTS) {
+      const texte = `${lab} : ${fr}${c}`;
+      // action périmée : une autre fonction, pour vérifier que le message ne prend pas son libellé
+      const out = I.messageEris(texte, T, id === 'dump-up' ? 'feed-extend' : 'dump-up');
+      n++;
+      verifier(out.startsWith(lab) && !FR.test(out.replace(lab, '')), `${id}${c ? ` + « ${c.trim()} »` : ''} : « ${out} »`);
+    }
+  }
+  const deck = I.messageEris(`${T['deck-slide'][0]} : fonction affichée à l’écran, non décrite dans les pages 121 à 147 du manuel.`, T, 'dump-up');
+  verifier(deck.startsWith('Deck Slide:') && !FR.test(deck.replace('Deck Slide', '')), `Deck Slide après Dump Up : « ${deck} »`);
+  for (const r of INTERLOCKS) {
+    verifier(typeof r.msgEn === 'string' && r.msgEn && !FR.test(r.msgEn), `verrou ${r.cmd} : msgEn « ${r.msgEn} »`);
+    verifier(typeof r.msg === 'string' && /[éèàù]|bloqu/.test(r.msg), `verrou ${r.cmd} : msg français gardé pour sim.html`);
+  }
+  I.changerLangue('fr');
+  verifier(I.messageEris('Alarme réinitialisée.', T, 'dump-up') === 'Alarme réinitialisée.', 'en français, le message reste celui de la console');
+  if (echecs === e0) console.log(`✓ console ERIS en anglais : ${n} messages de fonction, Deck Slide, ${INTERLOCKS.length} verrouillages`);
+}
+
+// ---------------------------------------------------------------- page
+{
+  const e0 = echecs;
+  const html = fs.readFileSync(new URL('simulateur-du/index.html', R), 'utf8');
+  for (const m of html.matchAll(/<[^>]*\saria-label="[^"]*"[^>]*>/g)) {
+    const tag = m[0];
+    // aria-label traduit ailleurs : data-t-aria (main.js), le tiroir (mise-en-page.js), la vitesse (main.js, majTextes)
+    verifier(/data-t-aria=|id="btn-tiroir"|id="seg-vitesse"/.test(tag), `aria-label en dur sans traduction : ${tag.slice(0, 90)}`);
+  }
+  for (const m of html.matchAll(/data-t(?:-aria|-title)?="([a-z_0-9]+)"/g)) {
+    I.changerLangue('en'); const en = I.t(m[1]); I.changerLangue('fr'); const fr = I.t(m[1]);
+    verifier(en !== m[1] && fr !== m[1], `clé ${m[1]} de index.html sans texte`);
+  }
+  if (echecs === e0) console.log('✓ page : noms accessibles et textes de index.html traduits');
+}
+
+console.log(echecs ? `✕ ${echecs} écart(s)` : '✓ simulateur DU : scénarios, progression, textes FR/EN et messages ERIS conformes');
+process.exit(echecs ? 1 : 0);

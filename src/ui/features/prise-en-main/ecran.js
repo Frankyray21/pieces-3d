@@ -93,18 +93,21 @@ function angle(v, label, phi, bas, vif, reperes = []) {
 
 /**
  * HTML de l'écran. sim : createSim() ; opts.fr : libellés traduits ; opts.alarmes : liste des alarmes du manuel
- * (n → { nom }).
+ * (n → { nom, nom_en }) ; opts.en : page en anglais (simulateur de la DU311 en anglais : infobulles, voyants, noms
+ * d'alarmes et écran éteint en anglais ; faux par défaut, la page Prise en main est en français).
  */
-export function ecran(sim, { fr = false, alarmes = new Map(), img = (p) => p } = {}) {
+const POSITION_EN = { HG: 'top left', HD: 'top right', MG: 'middle left', MD: 'middle right', B: 'bottom', C: 'outer side' };
+export function ecran(sim, { fr = false, en = false, alarmes = new Map(), img = (p) => p } = {}) {
   const s = sim.s;
-  if (!s.power) return '<div class="er er-off"><span>Console éteinte</span></div>';
+  if (!s.power) return `<div class="er er-off"><span>${en ? 'Console off' : 'Console éteinte'}</span></div>`;
+  const nomAlarme = (n) => (en && alarmes.get(n)?.nom_en) || alarmes.get(n)?.nom || '';
   const c = sim.couche();
   const { L, R, pointeursR } = sim.axes();
   const d = new Date();
   const heure = `${String(d.getHours()).padStart(2, '0')} : ${String(d.getMinutes()).padStart(2, '0')}`;
   const liste = (ids, side) => ids.map((id) => {
     const on = side === 'L' ? (id === c || sim.actif(id)) : sim.actif(id);
-    return `<li class="${on ? 'on' : ''}" data-er-side="${side}" data-er-id="${esc(id)}" title="${esc(`${T[id]?.[1] || ''} — bouton ${POSITION[BOUTON[side][id]] || ''}`)}">${lib(id, fr)}</li>`;
+    return `<li class="${on ? 'on' : ''}" data-er-side="${side}" data-er-id="${esc(id)}" title="${esc(en ? `${T[id]?.[0] || ''} — ${POSITION_EN[BOUTON[side][id]] || ''} button` : `${T[id]?.[1] || ''} — bouton ${POSITION[BOUTON[side][id]] || ''}`)}">${lib(id, fr)}</li>`;
   }).join('');
   const voyant = (n, alt) => `<img src="${esc(img(`prise-en-main/voyant-${n}.webp`))}" alt="${esc(alt)}">`;
   let centre = '';
@@ -132,7 +135,7 @@ export function ecran(sim, { fr = false, alarmes = new Map(), img = (p) => p } =
       manettes = false;
       const src = s.vueAlarmes === 'history' ? s.historique : s.alarmes;
       centre = `<div class="er-alarms"><b>${s.vueAlarmes === 'history' ? (fr ? 'Historique des alarmes' : 'Alarm History') : (fr ? 'Alarmes actives' : 'Active Alarms')}</b>
-        <ol>${src.map((a, i) => `<li class="${i === s.alarmeSel ? 'sel' : ''}">${a.n}. ${esc(alarmes.get(a.n)?.nom || '')}</li>`).join('') || `<li class="none">${fr ? 'Aucune alarme' : '—'}</li>`}</ol></div>`;
+        <ol>${src.map((a, i) => `<li class="${i === s.alarmeSel ? 'sel' : ''}">${a.n}. ${esc(nomAlarme(a.n))}</li>`).join('') || `<li class="none">${fr ? 'Aucune alarme' : '—'}</li>`}</ol></div>`;
     } else {
       centre = `<div class="er-hole">
         <div class="er-col"><i>Actual Hole Depth</i><b>${s.profondeur.toFixed(2)} ft</b><i>Total Drill Depth</i><b>${s.profondeurTotale.toFixed(1)} ft</b></div>
@@ -180,12 +183,12 @@ export function ecran(sim, { fr = false, alarmes = new Map(), img = (p) => p } =
   }
 
   const ticker = s.alarmes.length && !(s.mode === 'system' && c === 'error')
-    ? `<div class="er-ticker${s.silence ? '' : ' blink'}">⚠ ${s.alarmes.map((a) => `${a.n}. ${esc(alarmes.get(a.n)?.nom || '')}`).join(' · ')}</div>` : '';
+    ? `<div class="er-ticker${s.silence ? '' : ' blink'}">⚠ ${s.alarmes.map((a) => `${a.n}. ${esc(nomAlarme(a.n))}`).join(' · ')}</div>` : '';
   const ctrl = s.control ? 11 : 10;
   return `<div class="er" data-mode="${s.mode}">
     <div class="er-top"><span class="er-clock">${heure}</span><span class="er-date">${d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
       <span class="er-modes">${MODES.map((m) => `<span class="${m === s.mode ? 'on' : ''}">${fr ? esc(T[m][1]) : T[m][0]}</span>`).join('')}</span></div>
-    <div class="er-status">${voyant(1, 'CANBUS : communication correcte')}${s.mode === 'drill' ? '' : voyant(8, 'DRILL : forage sélectionné')}${voyant(ctrl, s.control ? 'CONTROL : commande active' : 'CONTROL : commande inactive')}</div>
+    <div class="er-status">${voyant(1, en ? 'CANBUS: communication OK' : 'CANBUS : communication correcte')}${s.mode === 'drill' ? '' : voyant(8, en ? 'DRILL: drilling selected' : 'DRILL : forage sélectionné')}${voyant(ctrl, en ? (s.control ? 'CONTROL: control active' : 'CONTROL: control inactive') : (s.control ? 'CONTROL : commande active' : 'CONTROL : commande inactive'))}</div>
     <div class="er-centre">${centre}</div>
     ${manettes ? `<div class="er-sticks">${manette(L, s.L, fr, 'g')}${manette(R, s.R, fr, 'd', pointeursR)}</div>` : ''}
     <ul class="er-list er-left">${liste(sim.couches(), 'L')}</ul>

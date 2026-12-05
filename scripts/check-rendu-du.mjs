@@ -7,6 +7,7 @@
 //     aucune tranche démesurée.
 //
 // Usage : node scripts/check-rendu-du.mjs
+import * as THREE from 'three';
 import { buildProcedural } from '../src/viewer/assembly.js';
 import builders from '../src/models/du311-std/index.js';
 import { niveauAppareil, reglagesDe, QUALITE } from '../src/simulateur-du/qualite.js';
@@ -61,6 +62,30 @@ for (const q of [1, 0.5]) {
   ok(ecarts === 0 && a.length === b.length, `construction par tranches, qualité ${q} : ${b.length} nœuds, ${ecarts} écart avec la construction d'un seul tenant`);
   // sur ce poste, environ 0,3 s ; 1,5 s laisse de la marge à une machine chargée
   ok(plusLong < 1500, `construction par tranches, qualité ${q} : ${n} tranches, la plus longue de ${Math.round(plusLong)} ms`);
+}
+
+// ---------------------------------------------------------------- poussière et projections au collet (effets.js)
+// air seul : poussière (p. 77) ; eau à 8 l/min et plus : poussière rabattue (p. 215, 217), gouttes projetées (p. 186) ;
+// air coupé : plus rien n'est émis, les particules en vol finissent leur vie et le rendu à la demande s'arrête ; un
+// seul objet, posé une fois
+{
+  const { creerEffets } = await import('../src/simulateur-du/effets.js');
+  const scene = new THREE.Scene();
+  const fx = creerEffets({ scene, n: 600 });
+  const trou = { x: 0, y: 0, z: 0 };
+  const jouer = (sec, e) => { let change = false; for (let k = 0; k < sec * 30; k++) change = fx.maj(1 / 30, { trou, ...e }) || change; return change; };
+  jouer(2, { air: true, percussion: true, kEau: 0 });
+  const sec = fx.compte();
+  jouer(4, { air: true, percussion: true, kEau: 1 });
+  const mouille = fx.compte();
+  jouer(0.1, { air: false, percussion: false, kEau: 0 });
+  const coupe = fx.compte();
+  jouer(5, { air: false, percussion: false, kEau: 0 });
+  const fin = fx.compte(), encore = fx.maj(1 / 30, { trou, air: false, percussion: false, kEau: 0 });
+  const objets = scene.children.length;
+  ok(sec.poussiere > 100 && sec.gouttes === 0 && mouille.poussiere < sec.poussiere / 3 && mouille.gouttes > 10
+    && coupe.poussiere + coupe.gouttes > 0 && fin.poussiere + fin.gouttes === 0 && !encore && objets === 1,
+  `poussière au collet : air seul ${sec.poussiere} grains, 0 goutte ; avec l'eau ${mouille.poussiere} grains, ${mouille.gouttes} gouttes ; air coupé ${coupe.poussiere + coupe.gouttes} encore en vol, puis ${fin.poussiere + fin.gouttes} (rendu arrêté : ${!encore}) ; ${objets} objet`);
 }
 
 if (echecs) { console.log(`\n${echecs} échec(s)`); process.exit(1); }

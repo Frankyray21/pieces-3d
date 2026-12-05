@@ -124,7 +124,7 @@ export function createSim() {
     // réglages de départ estimés : abaissement 15 % ≈ 10,5 kN, charge conseillée d'un RH460 4 po à 24 bar (p. 184) ;
     // retenue minimale, comme en sous-mode par défaut (p. 254) ; débit d'eau 44 % ≈ 8,8 l/min (8 à 20 l/min, p. 186)
     debitEau: 44, pulldown: 15, holdback: 0, rotationVitesse: 50,
-    profondeur: 0, profondeurTotale: 0, preset: 40, tiges: 0, longueurTige: 72, trou: 0, champ: 0, recul: 0, profondeurAtteinte: false,
+    profondeur: 0, profondeurTotale: 0, preset: 40, tiges: 0, longueurTige: 72, trou: 0, champ: 0, recul: 0, profondeurAtteinte: false, arretCompT: 0,
     position: 0, cap: 0, motDePasse: [0, 0, 0, 0, 0, 0], champMdp: 0,
     estop: false, alarmes: [], historique: [], silence: false, alarmeSel: 0, vueAlarmes: 'current',
     klaxon: 0, visite: new Set(), action: null, message: null,
@@ -235,7 +235,10 @@ export function createSim() {
     if (!effet) return;
     // Effets donnés par la liste des alarmes (p. 131 à 136).
     if ([2, 8, 9, 10, 11, 12, 30, 35, 37, 38, 39, 40].includes(n)) arretTotal();
-    if (n === 3) { s.eau = false; s.lock = false; }
+    // alarme 3 : « Arrête la pompe à eau. S'il est équipé d'un compresseur d'air à piston, le compresseur s'arrête
+    // également. Il y a un délai avant l'arrêt. Généralement de 30 s. » (p. 132) : arrêt différé dans tick() (le
+    // simulateur de la DU311 décompte ce délai dans pilote.js, il n'appelle pas tick)
+    if (n === 3) { s.eau = false; s.lock = false; s.arretCompT = 30; }
     if ([13, 14, 15, 16].includes(n) || n === 1) { s.pompe = false; s.lock = false; }
     // « Arrête la pompe hydraulique et le moteur du compresseur » (1), « Éteint le compresseur » (4, 5, 17 à 29,
     // 41 à 43) ; sans compresseur, pas d'air de forage (p. 171).
@@ -470,7 +473,7 @@ export function createSim() {
         if (!s.alarmes.length) return msg('Aucune alarme active à réinitialiser.', 'info', 130);
         if (s.estop) return msg('Relâcher d’abord le bouton d’arrêt d’urgence (le tourner ou le tirer).', 'warn', 46);
         const avaitEstop = s.alarmes.some((a) => a.n === 10);
-        s.alarmes = []; s.silence = false; s.alarmeSel = 0;
+        s.alarmes = []; s.silence = false; s.alarmeSel = 0; s.arretCompT = 0;
         visite(avaitEstop ? 'reset-estop' : 'reset');
         return msg(avaitEstop ? 'Alarme réinitialisée. La machine ne redémarre pas seule : redémarrer la pompe hydraulique et le compresseur au besoin.' : 'Alarme réinitialisée.', 'ok', avaitEstop ? 45 : 130);
       }
@@ -478,7 +481,11 @@ export function createSim() {
       case 'bottom-alarm': s.alarmeSel = Math.max(0, (s.vueAlarmes === 'history' ? s.historique : s.alarmes).length - 1); return msg('Dernière alarme de la liste.', 'info', 130);
       case 'alarm-history': s.vueAlarmes = 'history'; s.alarmeSel = 0; return msg('Historique des alarmes.', 'info', 130);
       case 'current-alarm': s.vueAlarmes = 'current'; s.alarmeSel = 0; return msg('Alarmes actives.', 'info', 130);
-      case 'reset-hole-depth': s.profondeur = 0; s.profondeurAtteinte = false; return msg('Profondeur du trou remise à zéro.', 'ok', 137);
+      case 'reset-hole-depth':
+        // resetProfondeur : compte des remises à zéro, lu par le simulateur de la DU311 (train.js) qui calcule la
+        // profondeur affichée à chaque pas ; la page Prise en main n'utilise que s.profondeur
+        s.profondeur = 0; s.profondeurAtteinte = false; s.resetProfondeur = (s.resetProfondeur || 0) + 1;
+        return msg('Profondeur du trou remise à zéro.', 'ok', 137);
       case 'reset-total-depth': s.profondeurTotale = 0; return msg('Profondeur totale remise à zéro.', 'ok', 137);
       case 'mast-slide': return msg('Mast Slide : la manette droite (gauche/droite) fait glisser le mât.', 'info', 139);
       case 'deck-slide':
@@ -518,6 +525,8 @@ export function createSim() {
         if (!s.eau && s.alarmes.some((a) => a.n === 3)) return msg('Alarme « Bas niveau d’eau de la mine » active : la pompe à eau est arrêtée.', 'warn', 132);
         s.eau = !s.eau;
         if (!s.eau) s.lock = false;
+        // p. 217 : toujours activer le débit d'air vers le marteau avant de mettre la pompe à eau en marche
+        if (s.eau && !s.air && !s.collar) return msg('Eau ouverte avant l’air : ouvrir l’air d’abord (p. 217).', 'warn', 217);
         return msg(s.eau ? `Eau activée : le débit revient au dernier réglage (${s.debitEau} %).` : 'Eau coupée.', 'ok', 146);
       case 'drill-lock': {
         if (s.lock) { s.lock = false; return msg('Verrouillage de la foreuse désactivé.', 'info', 145); }
@@ -537,6 +546,14 @@ export function createSim() {
     if (s.klaxon > 0) s.klaxon = Math.max(0, s.klaxon - dt);
     if (!s.power) return;
     if (s.recul > 0) s.recul = Math.max(0, s.recul - dt);
+    // alarme 3 : le compresseur à piston s'arrête après son délai (p. 132), si l'alarme est encore active
+    if (s.arretCompT > 0) {
+      s.arretCompT = Math.max(0, s.arretCompT - dt);
+      if (!s.arretCompT && s.compresseur && s.alarmes.some((a) => a.n === 3)) {
+        s.compresseur = false; s.air = false; s.collar = false; s.lock = false;
+        msg('Alarme 3 : le compresseur s’arrête (délai de 30 s, p. 132).', 'warn', 132);
+      }
+    }
     const ok = s.pompe && !s.estop;
     // Axes maintenus : effets continus.
     for (const side of ['L', 'R']) {

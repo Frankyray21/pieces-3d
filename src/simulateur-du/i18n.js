@@ -59,6 +59,12 @@ const TEXTES = {
   ecran_reduire: ['Réduire l’écran ERIS', 'Shrink the ERIS screen'],
   ecran_etat: ['Écran ERIS : mode, couche et alarmes actives', 'ERIS screen: mode, layer and active alarms'],
   ecran_eteint: ['Écran ERIS éteint', 'ERIS screen off'],
+  // déplacement : vérification de la zone (p. 161, étape 4 ; p. 39)
+  zone_libre: ['Zone vérifiée : personne ni obstacle sur le trajet', 'Area checked: no people or obstacles on the way'],
+  zone_libre_ok: ['Zone vérifiée. Avertir ensuite avec l’avertisseur (Horn) avant de bouger (p. 161, étape 7).', 'Area checked. Then warn with the horn before moving (p. 161, step 7).'],
+  // témoin orange des signaux de déplacement du panneau ERIS (p. 30)
+  temoin_dep_on: ['Témoin de déplacement : déplacement en cours', 'Travel light: travelling'],
+  temoin_dep_off: ['Témoin de déplacement : éteint (machine à l’arrêt)', 'Travel light: off (rig stopped)'],
   // tablette et téléphone (mise-en-page.js) : tiroir des réglages, étape en cours du panneau replié
   reglages: ['Réglages', 'Settings'],
   etape_n: [(i, n) => `Étape ${i} sur ${n}`, (i, n) => `Step ${i} of ${n}`],
@@ -82,8 +88,43 @@ const TEXTES = {
   effacer: ['Effacer mes résultats', 'Clear my results'],
   effacer_ok: ['Résultats effacés.', 'Results cleared.'],
   meilleur: ['Meilleure note', 'Best score'],
-  essais: ['essais', 'tries'],
+  essais: [(n) => `${n} essai${n > 1 ? 's' : ''}`, (n) => `${n} ${n > 1 ? 'tries' : 'try'}`],
+  // deux touchers pour effacer les résultats ou arrêter un scénario (le second dans les 5 s)
+  confirmer: ['Toucher encore pour confirmer', 'Tap again to confirm'],
+  historique: ['Derniers essais', 'Recent tries'],
+  retour_pieces: ['Retour aux pièces 3D', 'Back to 3D parts'],
+  alarme: ['Alarme', 'Alarm'],
+  insp_conforme: ['conforme', 'OK'],
+  insp_defaut: ['défaut', 'defect'],
+  debut: ['Pour commencer', 'Getting started'],
+  debut_texte: ['Lancer le scénario 1 (menu Scénarios) et suivre la bulle d’aide : allumer la console (p. 121) ; mode SYSTEM, couche Start, Control pour prendre la commande (p. 123 et 125) ; démarrer la pompe hydraulique (p. 125) ; démarrer le compresseur (p. 171).',
+    'Start scenario 1 (Scenarios menu) and follow the help bubble: switch the console on (p. 121); SYSTEM mode, Start layer, Control to take control (p. 123 and 125); start the hydraulic pump (p. 125); start the compressor (p. 171).'],
   a_faire: ['À faire ensuite', 'Do next'],
+  // bilan d'une partie (main.js, afficherResultat)
+  etapes: ['étapes', 'steps'],
+  raison_etapes: ['Étapes non terminées.', 'Steps not completed.'],
+  raison_critique: ['Faute critique :', 'Critical fault:'],
+  raison_note: ['Note sous 70 : il faut au moins 70 pour réussir.', 'Score under 70: 70 is needed to pass.'],
+  arret_critique: ['Partie arrêtée :', 'Scenario stopped:'],
+  a_refaire: ['À refaire', 'To redo'],
+  regle_reussite: ['Pour réussir : toutes les étapes, 70 ou plus, aucune faute critique.', 'To pass: all steps, 70 or more, no critical fault.'],
+  // choix de l'alarme par le formateur (menu, scénario des alarmes)
+  alarme_choix: ['Alarme :', 'Alarm:'],
+  alarme_hasard: ['au hasard', 'random'],
+  alarme_no: [(n) => `n° ${n}`, (n) => `no. ${n}`],
+  // vanne d'entrée d'eau de la mine (scénario de démarrage ; p. 169, AVIS p. 152)
+  vanne_texte: ['Robinet à bille de l’arrivée d’eau de l’unité. Ouvrir l’alimentation en eau de la mine, puis cette vanne, avant de démarrer le compresseur : l’eau de la mine alimente le refroidisseur final (p. 169, étapes 4-5 ; AVIS p. 152).', 'Ball valve of the unit water inlet. Open the mine water supply, then this valve, before starting the compressor: mine water feeds the aftercooler (p. 169, steps 4-5; NOTICE p. 152).'],
+  vanne_ouverte: ['vanne ouverte', 'valve open'],
+  vanne_fermee: ['vanne fermée', 'valve closed'],
+  vanne_ouvrir: ['Ouvrir la vanne', 'Open the valve'],
+  vanne_fermer: ['Fermer la vanne', 'Close the valve'],
+  // inspection : réponse attendue, montrée une fois la liste rendue
+  insp_attendu: ['attendu', 'expected'],
+  // arrêt d'urgence (scénario « urgence ») : ligne neutre après l'arrêt, signalement du quasi-accident (p. 32)
+  arret_attente: ['Arrêt d’urgence enclenché : attendre que la zone soit dégagée (p. 46).', 'Emergency stop pressed: wait until the zone is clear (p. 46).'],
+  reprise_attente: ['Arrêt d’urgence enfoncé sans danger : le relâcher, réinitialiser l’alarme (SYSTEM, couche Error, Reset) et redémarrer la pompe hydraulique pour reprendre le travail (p. 45, 46).', 'Emergency stop pressed with no danger: release it, reset the alarm (SYSTEM, Error layer, Reset) and restart the hydraulic pump to resume work (p. 45, 46).'],
+  signaler: ['Signaler le quasi-accident', 'Report the near miss'],
+  signale_ok: ['Quasi-accident signalé au superviseur.', 'Near miss reported to the supervisor.'],
   conforme: ['✔ Conforme', '✔ OK'],
   defaut: ['✖ Défaut', '✖ Defect'],
   inspecte: ['inspecté', 'inspected'],
@@ -102,7 +143,7 @@ const TEXTES = {
   hl_nouvelle: [(v) => `Version v${v} prête hors ligne : elle s’ouvrira au prochain chargement.`, (v) => `Version v${v} ready offline: it will open on the next load.`],
   aide_reseau: ['Ces liens ouvrent le site Pièces 3D : ils demandent le réseau.', 'These links open the Pièces 3D site: they need a network.'],
   estop: ['ARRÊT\nD’URGENCE', 'EMERGENCY\nSTOP'],
-  estop_rel: ['Relâcher', 'Release'],
+  estop_rel: ['Relâcher :\ntenir 1 s', 'Release:\nhold 1 s'],
   marche: ['Marche/arrêt', 'On/off'],
   touche_mode: ['Mode', 'Mode'],
   tram_maintenir: ['tenir le bouton ou la touche 5 ; un clic de souris ou un appui bref le verrouille', 'hold the button or key 5; a mouse click or a quick tap locks it'],
@@ -191,7 +232,7 @@ const ERIS_EN = new Map(Object.entries({
   'Tram Enable maintenu : l’axe de la manette est activé pour le déplacement. Pousser : l’unité s’éloigne ; tirer : elle vient vers vous.': 'Tram Enable held: the joystick axis is enabled for tramming. Push: the unit moves away; pull: it comes towards you.',
   'Tram Enable relâché : les pointeurs disparaissent, le déplacement est désactivé.': 'Tram Enable released: the pointers disappear, tramming is disabled.',
   'Tram Enable se tient : garder enfoncé le bouton du bas de la manette gauche (ou la touche 5) pendant tout le déplacement.': 'Tram Enable must be held: keep the bottom button of the left joystick (or key 5) pressed during the whole move.',
-  'Verrouillage de la foreuse activé : relâcher la manette droite. La vitesse d’avance devient automatique (temps accéléré dans le simulateur).': 'Drill Lock on: release the right joystick. Feed speed becomes automatic.',
+  'Verrouillage de la foreuse activé : relâcher la manette droite. La vitesse d’avance devient automatique (temps accéléré dans le simulateur).': 'Drill Lock on: release the right joystick. Feed speed becomes automatic (accelerated time in the simulator).',
   'Verrouillage de la foreuse désactivé.': 'Drill Lock off.',
   'Étape 1 : activer d’abord l’alimentation en air (Drill Air) et en eau (Water) de la foreuse.': 'Step 1: first turn on drill air (Drill Air) and water (Water).',
   'Accrafeed activé : la manette gauche augmente ou diminue l’abaissement ; la retenue dépend de la pression de rotation.': 'Accrafeed on: the left joystick raises or lowers pulldown; holdback depends on rotation pressure.',
@@ -206,6 +247,7 @@ const ERIS_EN = new Map(Object.entries({
   'Laser activé.': 'Laser on.',
   'Dévidoir de câble inactif : le mode Déplacement ne commence que lorsque le dévidoir est actif. Son moteur hydraulique tourne avec le circuit hydraulique : démarrer la pompe hydraulique (mode SYSTEM, couche Start).': 'Cable reel inactive: Tram mode only starts when the cable reel is active. Its hydraulic motor runs on the hydraulic circuit: start the hydraulic pump (SYSTEM mode, Start layer).',
   'Alarme réinitialisée.': 'Alarm reset.',
+  'Deck Slide : fonction affichée à l’écran, non décrite dans les pages 121 à 147 du manuel.': 'Deck Slide: function shown on the screen, not described on pages 121 to 147 of the manual.',
   'Alarme réinitialisée. La machine ne redémarre pas seule : redémarrer la pompe hydraulique et le compresseur au besoin.': 'Alarm reset. The rig does not restart by itself: restart the hydraulic pump and the compressor if needed.',
   'Laser désactivé.': 'Laser off.',
   'Mise en place/Désaccouplement : pousser la manette droite visse les joints (rotation horaire rapide, avance lente) ; la tirer les dévisse (rotation antihoraire rapide, levage lent).': 'Makeup/Breakout: push the right joystick to make up joints (fast clockwise rotation, slow feed); pull it to break them out (fast counter-clockwise rotation, slow lift).',
@@ -221,10 +263,56 @@ const ERIS_EN = new Map(Object.entries({
   'Compresseur arrêté : le démarrer en mode SYSTEM, couche Start, avant l’air de collier.': 'Compressor stopped: start it in SYSTEM mode, Start layer, before collar air.',
   'Air de collier activé : amorcer le trou à faible pression d’abaissement ; passer à l’air de forage une fois le collier de roche formé.': 'Collar air on: collar the hole with low pulldown pressure; switch to drill air once a solid rock collar has formed.',
   'Air de collier coupé.': 'Collar air off.',
+  'Eau ouverte avant l’air : ouvrir l’air d’abord (p. 217).': 'Water turned on before the air: turn the air on first (p. 217).',
+  'Pour relâcher : tenir le bouton 1 s (on le tourne ou on le tire, p. 46).': 'To release: hold the button 1 s (it is turned or pulled, p. 46).',
+  'Alarme 3 : le compresseur s’arrête (délai de 30 s, p. 132).': 'Alarm 3: the compressor stops (30 s delay, p. 132).',
 }));
 
-/** Message de la console dans la langue courante. action : id du libellé ERIS de la dernière fonction. */
-export function messageEris(texte, T, action) {
+// Fonctions des manettes dont le texte français explique plus que le libellé anglais de l'écran (eris.js, T) :
+// leur explication en anglais. Les autres se lisent sur le libellé seul (Dump Up, Slip In…).
+const EXPL_EN = {
+  control: 'take control of the rig', compressor: 'on/off', 'hydraulic-pump': 'on/off',
+  'can-bus': 'state of the CAN bus (VMM and joysticks)', 'log-off': 'leave the configuration',
+  'tram-enable': 'enables tramming (hold)', 'cable-reel-in': 'cable reel',
+  'tram-reverse': 'Push: the unit moves away from the operator', 'tram-forward': 'Pull: the unit comes towards the operator',
+  'field-left': 'previous field', 'field-right': 'next field', 'scroll-left': 'previous field', 'scroll-right': 'next field',
+  'value-up': 'increase the digit', 'value-down': 'decrease the digit', increase: 'increase the value', decrease: 'decrease the value',
+  'arm-in': 'carousel arm in', 'arm-out': 'carousel arm out',
+  'centralizer-out': 'centralizer jaws out', 'centralizer-in': 'centralizer jaws in',
+  makeup: 'fast clockwise rotation and slow feed', breakout: 'fast counter-clockwise rotation and slow lift',
+};
+// Compléments que dire() (eris.js) ajoute au texte d'une fonction
+const EXTRA_EN = [
+  [' (manette gauche, gauche/droite)', ' (left joystick, left/right).'],
+  [' (manette droite, haut/bas). Le mot de passe s’obtient auprès d’un concessionnaire local.', ' (right joystick, up/down). The password is available from a local dealer.'],
+  [' — amener le foret au contact de la surface, puis Reset Hole Depth.', ' — bring the bit into contact with the rock surface, then Reset Hole Depth.'],
+  [' — angle affiché en temps réel.', ' — angle shown in real time.'],
+  [' — le débit s’affiche au-dessus du graphique de la manette gauche.', ' — the flow is shown above the left joystick graph.'],
+  ['.', '.'],
+  ['', '.'],
+];
+
+/** Texte « Libellé : explication + complément » d'une fonction de manette (dire() et bouton par défaut d'eris.js). */
+function fonctionEn(texte, T) {
+  let id = null, tete = '';
+  for (const [k, [lab, fr]] of Object.entries(T)) {
+    const x = `${lab} : ${fr}`;
+    if (texte.startsWith(x) && x.length > tete.length) { id = k; tete = x; }
+  }
+  if (!id) return null;
+  const lab = T[id][0], reste = texte.slice(tete.length);
+  const expl = EXPL_EN[id] ? `: ${EXPL_EN[id]}` : '';
+  const ex = EXTRA_EN.find(([fr]) => fr === reste);
+  if (ex) return `${lab}${expl}${ex[1]}`;
+  // champs de la configuration des trous : « (Hole Number) » ou « : Hole Number », noms anglais de l'écran
+  const m = reste.match(/^ \(([A-Za-z ]+)\)$/) || reste.match(/^ : ([A-Za-z ]+)$/);
+  if (m) return `${lab}${expl} (${m[1]}).`;
+  return `${lab}${expl}.`;
+}
+
+/** Message de la console dans la langue courante (action, id de la dernière fonction, n'est plus utilisé : le texte
+ * suffit, et un s.action périmé donnait le libellé d'une autre fonction). */
+export function messageEris(texte, T, action) { // eslint-disable-line no-unused-vars
   if (langue !== 'en' || !texte) return texte;
   if (ERIS_EN.has(texte)) return ERIS_EN.get(texte);
   let m = texte.match(/^Mode (\w+) \(/);
@@ -235,7 +323,8 @@ export function messageEris(texte, T, action) {
   if (m) return 'This button has no function on this screen.';
   if (texte.startsWith('Eau activée')) return 'Water on: flow returns to the last setting.';
   if (texte === 'Eau coupée.') return 'Water off.';
-  if (action && T[action]) return `${T[action][0]}.`;
+  const f = fonctionEn(texte, T);
+  if (f) return f;
   const lab = texte.match(/^([A-Z][A-Za-z /]+) :/);
   return lab ? `${lab[1]}.` : texte;
 }

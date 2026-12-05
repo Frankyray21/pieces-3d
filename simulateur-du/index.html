@@ -14,10 +14,10 @@
   <div id="vue">
     <canvas id="c3d"></canvas>
     <header id="barre">
-      <a class="lien" href="../" title="Pièces 3D">◀</a>
+      <a class="lien" href="../" title="Retour aux pièces 3D" aria-label="Retour aux pièces 3D" data-t-aria="retour_pieces" data-t-title="retour_pieces">◀</a>
       <div class="titre"><b><span class="t-marque">Sandvik </span>DU311</b><span class="t-long"> · <span data-t="titre_court"></span></span> <span class="version" id="version"></span></div>
       <span class="hors-ligne" id="hors-ligne" data-t="hors_ligne" hidden></span>
-      <button class="btn" id="btn-menu" data-t="scenarios"></button>
+      <button class="btn" id="btn-menu"><span class="b-libre" hidden><span data-t="libre"></span> · </span><span data-t="scenarios"></span></button>
       <button class="btn" id="btn-vue"></button>
       <button class="btn" id="btn-marche" aria-pressed="false"></button>
       <button class="btn btn-tiroir" id="btn-tiroir" aria-expanded="false" aria-controls="tiroir" aria-label="Réglages">☰</button>
@@ -51,31 +51,41 @@
     <div id="toasts" role="status" aria-live="polite"></div>
 
     <section id="menu" class="fenetre large" role="dialog" aria-labelledby="menu-t" hidden>
-      <div class="f-tete"><b id="menu-t" data-t="titre"></b><button class="fermer" data-ferme="menu" aria-label="Fermer">✕</button></div>
+      <div class="f-tete"><b id="menu-t" data-t="titre"></b><button class="fermer" data-ferme="menu" aria-label="Fermer" data-t-aria="fermer">✕</button></div>
       <div id="menu-liste"></div>
       <div id="menu-modeles"></div>
       <div id="menu-qualite"></div>
     </section>
-    <section id="resultat" class="fenetre" role="dialog" hidden></section>
-    <section id="point" class="fenetre" role="dialog" hidden></section>
-    <section id="aide" class="fenetre large" role="dialog" hidden>
-      <div class="f-tete"><b data-t="aide"></b><button class="fermer" data-ferme="aide" aria-label="Fermer">✕</button></div>
+    <section id="resultat" class="fenetre" role="dialog" aria-labelledby="resultat-t" hidden></section>
+    <section id="point" class="fenetre" role="dialog" aria-labelledby="point-t" hidden></section>
+    <section id="aide" class="fenetre large" role="dialog" aria-labelledby="aide-t" hidden>
+      <div class="f-tete"><b id="aide-t" data-t="aide"></b><button class="fermer" data-ferme="aide" aria-label="Fermer" data-t-aria="fermer">✕</button></div>
       <div id="aide-corps"></div>
     </section>
     <section id="tiroir" class="fenetre" role="dialog" aria-labelledby="tiroir-t" hidden>
-      <div class="f-tete"><b id="tiroir-t" data-t="reglages"></b><button class="fermer" data-ferme="tiroir" aria-label="Fermer">✕</button></div>
+      <div class="f-tete"><b id="tiroir-t" data-t="reglages"></b><button class="fermer" data-ferme="tiroir" aria-label="Fermer" data-t-aria="fermer">✕</button></div>
       <div class="tiroir-corps" id="tiroir-corps"></div>
     </section>
-    <section id="qr" class="fenetre" role="dialog" hidden>
-      <div class="f-tete"><b data-t="qr_titre"></b><button class="fermer" data-ferme="qr" aria-label="Fermer">✕</button></div>
+    <section id="qr" class="fenetre" role="dialog" aria-labelledby="qr-t" hidden>
+      <div class="f-tete"><b id="qr-t" data-t="qr_titre"></b><button class="fermer" data-ferme="qr" aria-label="Fermer" data-t-aria="fermer">✕</button></div>
       <div class="qr-corps">
         <img src="qr.svg" alt="" width="240" height="240">
         <div><p class="note qr-etat" id="qr-etat"></p><p data-t="qr_aide"></p><p class="qr-adr">frankyray21.github.io/pieces-3d/simulateur-du/</p><p class="note" data-t="qr_reseau"></p><p class="note" data-t="qr_ios"></p></div>
       </div>
     </section>
 
-    <div id="chargement"><div class="ch-boite"><b>Sandvik DU311</b><span>Chargement de la foreuse… / Loading the drill rig…</span><progress id="ch-prog" max="1" value="0"></progress>
-      <div id="ch-panne" hidden><p id="ch-message"></p><button class="btn" onclick="location.reload()">Réessayer / Retry</button></div></div></div>
+    <div id="chargement"><div class="ch-boite"><b>Sandvik DU311</b><span id="ch-texte">Chargement de la foreuse… / Loading the drill rig…</span><progress id="ch-prog" max="1" value="0"></progress>
+      <div id="ch-panne" hidden><p id="ch-message"></p><button class="btn" id="ch-reessayer" onclick="location.reload()">Réessayer / Retry</button></div></div></div>
+    <script>
+      // écran de chargement dans la langue choisie (?lang=, sinon celle gardée sur l'appareil ; i18n.js fait de même)
+      (function () {
+        var l = 'fr';
+        try { var q = new URLSearchParams(location.search).get('lang'); l = q === 'en' || q === 'fr' ? q : (localStorage.getItem('du-sim-langue') === 'en' ? 'en' : 'fr'); } catch (e) {}
+        document.documentElement.lang = l;
+        document.getElementById('ch-texte').textContent = l === 'en' ? 'Loading the drill rig…' : 'Chargement de la foreuse…';
+        document.getElementById('ch-reessayer').textContent = l === 'en' ? 'Retry' : 'Réessayer';
+      })();
+    </script>
   </div>
   <div id="console-zone">
     <button class="btn-console" id="btn-console" aria-expanded="true" aria-controls="console"><span data-t="plier"></span></button>

@@ -128,7 +128,7 @@ export const BODIES = [
   { name: 'ext', parent: 'roll', type: 'pri', axis: [0, 1, 0], min: -0.251, max: 0.74 },
   { name: 'feed', parent: 'ext', type: 'pri', axis: [0, 1, 0], min: -2.05, max: 0 },
   { name: 'spin', parent: 'feed', type: 'rev', axis: [0, 1, 0], origin: fm([0, 0, FEED.AX]) },
-  // carrousel, bras de serrage, stinger, plaque à coins
+  // carrousel, bras de serrage, élindes, plaque coulissante
   { name: 'carousel', parent: 'ext', type: 'rev', axis: [0, 1, 0], origin: fm([C.x, 0, C.z]) },
   { name: 'clamp', parent: 'ext', type: 'rev', axis: [0, 1, 0], origin: fm([K.x, 0, K.z]), min: Math.min(CLAMP_IN, 0), max: Math.max(CLAMP_IN, 0) },
   // élindes gauche et droite indépendantes (« Les élindes supérieure, inférieure, gauche et droite fonctionnent
@@ -188,8 +188,8 @@ export const CONTROLS = [
     { id: 'ext', label: "Extension de l'avance (MCP)", scale: 1000, unit: 'mm', digits: 0 },
     { id: 'feed', label: 'Course de la tête de rotation', scale: 1000, unit: 'mm', digits: 0 },
     // curseur commun aux quatre élindes (page de développement) ; le simulateur les mène une à une
-    { id: 'stingers', label: 'Vérins stinger', bodies: ['stingUpL', 'stingUpR', 'stingDnL', 'stingDnR'], scale: 1000, unit: 'mm', digits: 0 },
-    { id: 'slip', label: 'Plaque à coins (ouverture)', scale: 1000, unit: 'mm', digits: 0 },
+    { id: 'stingers', label: 'Vérins d’élinde', bodies: ['stingUpL', 'stingUpR', 'stingDnL', 'stingDnR'], scale: 1000, unit: 'mm', digits: 0 },
+    { id: 'slip', label: 'Plaque coulissante (ouverture)', scale: 1000, unit: 'mm', digits: 0 },
   ] },
   { group: 'Carrousel', items: [
     { id: 'clamp', label: 'Bras de serrage (vers le carrousel)', scale: -1 / DEG, unit: '°', digits: 0 },
@@ -202,17 +202,22 @@ export const SPEEDS = {
 
 // ---------------------------------------------------------------- verrouillages
 
-// Chaque règle peut bloquer un sens de mouvement d'une commande ; message affiché.
+// Chaque règle peut bloquer un sens de mouvement d'une commande ; message affiché (msg en français,
+// msgEn en anglais pour le simulateur de l'opérateur ; la page sim.html lit msg).
 // v(id) : valeur courante d'un corps.
 export const INTERLOCKS = [
   { cmd: 'drive', when: (v) => v('jackL') < 0.17 || v('jackR') < 0.17 || v('outL') < 0.23 || v('outR') < 0.23,
-    msg: 'Translation bloquée : relever les stabilisateurs avant et arrière.' },
+    msg: 'Translation bloquée : relever les stabilisateurs avant et arrière.',
+    msgEn: 'Tramming blocked: raise the front and rear outriggers.' },
   { cmd: 'feed', dir: -1, when: (v) => v('feed') <= -0.2 && Math.abs(v('clamp')) < Math.abs(CLAMP_IN) * 0.6,
-    msg: "Tête bloquée : écarter les bras de serrage de l'axe de forage avant de descendre." },
+    msg: "Tête bloquée : écarter les bras de serrage de l'axe de forage avant de descendre.",
+    msgEn: 'Head blocked: move the clamp arms off the drill axis before lowering.' },
   { cmd: 'clamp', dir: 1, when: (v) => v('feed') < -0.2 && Math.abs(v('clamp')) < Math.abs(CLAMP_IN) * 0.6 + 0.01,
-    msg: "Bras bloqués : remonter la tête de rotation avant de ramener les bras sur l'axe." },
+    msg: "Bras bloqués : remonter la tête de rotation avant de ramener les bras sur l'axe.",
+    msgEn: 'Arms blocked: raise the rotation head before bringing the arms back onto the drill axis.' },
   { cmd: 'carousel', when: (v) => Math.abs(v('clamp')) > Math.abs(CLAMP_IN) * 0.4,
-    msg: 'Indexage bloqué : bras de serrage engagés dans le carrousel.' },
+    msg: 'Indexage bloqué : bras de serrage engagés dans le carrousel.',
+    msgEn: 'Indexing blocked: clamp arms engaged in the carousel.' },
 ];
 export const CLAMP_STROKE = CLAMP_IN;
 
@@ -242,8 +247,8 @@ export const HYDRAULICS = {
     // distributeur de forage (pompe 100 cm³)
     { id: 'spin', label: 'Rotation de la tête', body: 'spin', pump: 'P1', spool: 130, prop: true, gravity: false,
       act: { type: 'mot', disp: 1.857e-3 / ROT }, src: '2 moteurs ME12 sur roue dentée (P050) ; cylindrée à la broche estimée pour 70 tr/min à 130 L/min (moteur standard : 0 à 70 tr/min, p. 95 et 181)' },
-    { id: 'slip', label: 'Plaque à coins', body: 'slip', pump: 'P1', spool: 10, prop: false, gravity: false,
-      act: { type: 'cyl', n: 2, bore: 0.05, rod: 0.028, ram: 'slip' }, src: '2 vérins de plaque à coins (P032) ; alésage du modèle 3D' },
+    { id: 'slip', label: 'Plaque coulissante', body: 'slip', pump: 'P1', spool: 10, prop: false, gravity: false,
+      act: { type: 'cyl', n: 2, bore: 0.05, rod: 0.028, ram: 'slip' }, src: '2 vérins de plaque coulissante (P032) ; alésage du modèle 3D' },
     // distributeur d'avance
     { id: 'feed', label: "Vérin d'avance", body: 'feed', pump: 'P1', spool: 100, prop: true,
       act: { type: 'cyl', ported: true, bore: 3.125 * IN, rod: 1.75 * IN, g: 1 }, src: 'P070 : vérin à tiges creuses, piston Ø 3 1/8 po ; tiges estimées' },
@@ -379,7 +384,7 @@ export const PRESETS = {
     { tilt: TILT_APPUI },
     { outriggers: 0.24, jacks: 0.18 },
   ] },
-  calage: { label: 'Calage (stinger au toit et au sol)', stages: [
+  calage: { label: 'Calage (élindes au toit et au sol)', stages: [
     { outriggers: 0, jacks: 0 },
     { tilt: 0 },
     { stingers: 0.35 },
