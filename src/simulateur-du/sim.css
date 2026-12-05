@@ -96,7 +96,7 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 
 /* ---------------------------------------------------------------- état, messages */
 #etat {
-  position: absolute; z-index: 3; right: max(10px, env(safe-area-inset-right)); top: calc(var(--h-barre, 50px) + 8px); display: flex; gap: 6px; flex-wrap: wrap;
+  position: absolute; z-index: 3; right: var(--etat-droite, max(10px, env(safe-area-inset-right))); top: calc(var(--h-barre, 50px) + 8px); display: flex; gap: 6px; flex-wrap: wrap;
   justify-content: flex-end; max-width: min(520px, 60vw);
 }
 #etat span { background: var(--panneau); border: 1px solid var(--ligne); border-radius: 8px; padding: 4px 9px; display: grid; min-width: 70px; }

@@ -27,10 +27,37 @@ export function creerMiseEnPage() {
     // 6 px sous la barre, 10 px au-dessus de la console ; largeur = hauteur de l'écran × 1,6 + marges et bordure
     const place = vue.clientHeight - hBarre - 16 - cadre;
     racine.style.setProperty('--l-ecran-max', `${Math.max(140, Math.floor(place * 1.6 + 14))}px`);
+    placerEtat();
+  }
+
+  // ---------------------------------------------------------------- bandeau d'état sur un écran bas (ordinateur)
+  // Le bandeau flotte en haut à droite et l'écran ERIS monte du bas à droite : sur un écran bas (portable de 590 px),
+  // l'écran ERIS monterait jusque sous le bandeau et le cacherait. Le bandeau passe alors à gauche de l'écran ERIS ;
+  // s'il n'y a pas la place (panneau de mission à gauche), c'est l'écran ERIS qui se réduit pour rester sous le bandeau.
+  // Jamais l'un sur l'autre. Écran ERIS agrandi : il passe par-dessus tout, au choix de l'opérateur.
+  function placerEtat() {
+    racine.style.removeProperty('--etat-droite');
+    const etatEl = $('#etat');
+    if (PETIT.matches || !boite || !etatEl || etatEl.parentNode !== vue || boite.classList.contains('grand')) return;
+    const v = vue.getBoundingClientRect(), b = boite.getBoundingClientRect(), e = etatEl.getBoundingClientRect();
+    if (!b.height || !e.height || b.top >= e.bottom + 6) return; // l'écran ERIS reste sous le bandeau
+    const m = $('#mission')?.getBoundingClientRect();
+    const gauche = m && m.width ? m.right + 8 : v.left + 8;
+    if (b.left - 8 - e.width >= gauche) {
+      racine.style.setProperty('--etat-droite', `${Math.round(v.right - b.left + 8)}px`);
+      return;
+    }
+    // pas de place à gauche : écran ERIS réduit à la hauteur libre sous le bandeau (rapport 16/10, cadre compris)
+    const haut = b.bottom - e.bottom - 6 - cadre;
+    const l = Math.max(140, Math.floor(haut * 1.6 + 14));
+    const actuel = parseFloat(racine.style.getPropertyValue('--l-ecran-max')) || Infinity;
+    if (l < actuel) racine.style.setProperty('--l-ecran-max', `${l}px`);
   }
   if (typeof ResizeObserver !== 'undefined') {
     const ro = new ResizeObserver(() => mesurer());
     ro.observe(vue); ro.observe(barre);
+    // l'écran ERIS change de taille (agrandi, réduit) ; le bandeau change de largeur avec ses valeurs
+    if (boite) { const re = new ResizeObserver(() => placerEtat()); re.observe(boite); if ($('#etat')) re.observe($('#etat')); }
   }
   window.addEventListener('resize', mesurer);
 
@@ -44,7 +71,7 @@ export function creerMiseEnPage() {
     racine.style.setProperty('--toasts-top', `${Math.round(Math.min(bas - v.top + 8, v.height - 60))}px`);
   }
   if (typeof ResizeObserver !== 'undefined' && panneau) {
-    const ro = new ResizeObserver(() => placerToasts());
+    const ro = new ResizeObserver(() => { placerToasts(); placerEtat(); });
     ro.observe(panneau); ro.observe(vue); ro.observe(barre);
   }
 
