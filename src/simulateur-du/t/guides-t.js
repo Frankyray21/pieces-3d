@@ -12,9 +12,13 @@ const e = (fr, en) => ({ fr, en });
 const DEG = Math.PI / 180;
 const AU_SOL = -GARDE_STAB + 0.005;
 const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
+/** Sortie de l'avance (m) qui laisse passer le haut du mât sous le toit pendant qu'on le dresse (étape 4). */
+const AVANCE_MIN = 0.345;
 
 const JT = {
   avance35: e('jusqu’à 35 cm à « Avance » dans le bandeau d’état', 'until “Feed” reads 35 cm in the status bar'),
+  piedLibre: e('un peu, pour dégager du sol le pied du mât', 'a little, to lift the mast foot off the ground'),
+  toitLibre: e('pour abaisser le haut du mât, qui touche le toit', 'to lower the top of the mast, which is touching the back (roof)'),
   marquage10: e('jusqu’à moins de 10 cm du marquage (« Axe ↔ marquage » dans le bandeau)', 'to within 10 cm of the marking (“Axis ↔ marking” in the status bar)'),
   milieu: e('jusqu’au milieu (glissière à 0 cm dans le bandeau)', 'to the middle (slide at 0 cm in the status bar)'),
   couche: e('jusqu’à Dump 0° à l’écran : mât couché sur ses appuis', 'until Dump reads 0° on the screen: mast laid on its rests'),
@@ -23,13 +27,29 @@ const JT = {
   rentre: e('jusqu’en butée (élinde rentrée)', 'to the stop (stinger retracted)'),
 };
 
-/** Translation vers le marquage : manette droite tirée, avec la direction qui ramène l'axe sur le marquage. */
+/** Translation vers le marquage : manette droite tirée, avec la direction qui ramène l'axe sur le marquage ; s'il est
+ *  dépassé, manette poussée pour reculer jusqu'à lui (10 cm d'hystérésis : la bulle n'alterne pas). La direction
+ *  conseillée vaut dans les deux sens : c'est le pivotement qui ramène l'axe de forage, à 3,4 m devant les chenilles. */
+let recul = false;
 const conduire = (c) => {
-  const k = c.conseil();
-  return k > 0 ? ['tram-forward', 'steering-right'] : k < 0 ? ['tram-forward', 'steering-left'] : ['tram-forward'];
+  const { av } = c.ecartMachine();
+  recul = av < (recul ? -0.05 : -0.15);
+  const sens = recul ? 'tram-reverse' : 'tram-forward', k = c.conseil();
+  return k > 0 ? [sens, 'steering-right'] : k < 0 ? [sens, 'steering-left'] : [sens];
 };
-/** Dump Up tant que le mât monte ; si son pied touche le sol, rentrer un peu l'avance ; s'il touche le toit, la sortir. */
-const dresser = (c) => (c.etat.contact.get('tilt') ? 'feed-retract' : c.etat.contact.has('toit') ? 'feed-extend' : 'dump-up');
+const droit = (c) => Math.abs(c.v('tilt')) < VISE_DUMP;
+/** Dresser le mât, ou le ramener d'aplomb s'il a dépassé la verticale (Dump Up tenu trop longtemps). Des buts dans
+ *  l'ordre où la machine les impose, chacun avec sa consigne :
+ *   - pied du mât au sol avant la verticale : rentrer un peu l'avance le dégage ;
+ *   - avance sortie de moins de 35 cm : la sortir d'abord, sinon le haut du mât ne passe pas sous le toit (reprendre
+ *     Dump Up dès le contact levé le ferait toucher de nouveau) ; toit touché malgré tout : la sortir encore ;
+ *   - Dump Up (ou Dump Down au-delà de la verticale) jusqu'à 90° à l'écran. */
+const dresser = (o = {}) => [
+  A('feed-retract', { bref: true, fait: (c) => droit(c) || !c.etat.contact.get('tilt'), jusqua: JT.piedLibre }),
+  A('feed-extend', { fait: (c) => droit(c) || c.v('tilt') < 0 || c.v('ext') <= -AVANCE_MIN, jusqua: JT.avance35 }),
+  A('feed-extend', { fait: (c) => droit(c) || c.v('tilt') < 0 || !c.etat.contact.has('toit'), jusqua: JT.toitLibre }),
+  A((c) => (c.v('tilt') < 0 ? 'dump-down' : 'dump-up'), { ...o, fait: droit, jusqua: J.dump }),
+];
 const balancer = (c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise');
 
 export const GUIDES_T = {
@@ -40,7 +60,9 @@ export const GUIDES_T = {
     [B('horn', undefined, { fait: (c) => c.klaxon })],
     [M('tram')],
     [B('tram-enable', true)],
-    [B('tram-enable', true), A(conduire, { fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R')],
+    // l'étape est faite dès 30 cm ; la bulle (et la démonstration) mène l'axe à la hauteur du marquage (5 cm) : la
+    // glissière ne rattrapera ensuite que l'écart de côté
+    [B('tram-enable', true), A(conduire, { fait: (c) => c.surCible(0.3) && Math.abs(c.ecartMachine().av) < 0.05, jusqua: J.marquage }), R('R')],
     [R('R'), B('tram-enable', false)],
   ],
   't-mise-en-place': [
@@ -49,8 +71,10 @@ export const GUIDES_T = {
     [A('rear-outrigger-down', { fait: (c) => c.v('outR') <= AU_SOL, jusqua: J.sol })],
     [A('feed-extend', { fait: (c) => c.v('ext') <= -0.35, jusqua: JT.avance35 })],
     // le mât arrêté dans la fenêtre de 1,5° (scenarios-t.js), puis la manette relâchée
-    [A(dresser, { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
-    [A(balancer, { lent: true, fait: (c) => Math.abs(c.v('roll')) < VISE_SWING, jusqua: J.swing }),
+    [...dresser(), R('L'), R('R')],
+    // l'étape demande aussi le mât d'aplomb : s'il a dépassé la verticale à l'étape d'avant, on l'y ramène d'abord
+    [...dresser({ lent: true }),
+      A(balancer, { lent: true, fait: (c) => Math.abs(c.v('roll')) < VISE_SWING, jusqua: J.swing }),
       A((c) => (c.ecartMachine().cote > 0 ? 'mast-slide-left' : 'mast-slide-right'), { lent: true, fait: (c) => c.surCible(0.08), jusqua: JT.marquage10 }), R('R')],
     [A('feed-extend', { jusqua: J.sol })],
     [A('lower-stinger-out', { fait: (c) => c.contact('stingDn'), jusqua: J.sol })],

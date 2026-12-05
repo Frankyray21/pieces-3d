@@ -1,0 +1,579 @@
+// Démonstration (formation) : le simulateur prend les commandes de la console ERIS et joue le scénario au complet,
+// geste par geste, pendant que l'apprenant regarde (demande de François, 2026-12-04 : « prendre le contrôle pour
+// montrer la séquence au complet avec indications sur manette »).
+//
+// La démonstration ne connaît aucun scénario. Elle exécute, l'un après l'autre, les gestes que la bulle d'aide
+// propose (guide.js : prérequis compris), par les commandes mêmes de la console de la page : un clic sur le bouton,
+// la touche Mode ou Tram Enable verrouillés comme à la souris (tenus d'un doigt sur un écran tactile), la manette
+// poussée là où la bulle met son point orange, avec la course que cette position donne. La machine réagit donc comme
+// si l'apprenant faisait les gestes : étapes et fautes du scénario se comptent de la même façon. Une partie où la
+// démonstration a joué n'est pas enregistrée dans la progression de l'apprenant (finPartie().joue).
+//
+// Ce que l'apprenant voit pendant qu'elle joue :
+//  - la bulle « Comment faire » de chaque geste, toujours affichée, et son anneau sur la commande (guide.demo) ;
+//  - un doigt qui va à la commande ; le bouton qui s'enfonce, son nom affiché en entier par-dessus le doigt ; le
+//    pouce de la manette qui part dans le sens voulu et y reste, le nom de la fonction commandée affiché en clair
+//    par-dessus, avec la flèche du sens ;
+//  - un bandeau « Démonstration » en haut de la page : scénario et étape en cours, « Pause » (tout se fige : la
+//    machine, l'aide, le chrono ; la vue reste libre), « Reprendre les commandes ».
+// Toute action de l'apprenant sur la console (souris, doigt, clavier) lui rend les commandes : la démonstration
+// s'arrête, manettes relâchées, et le scénario continue de là.
+//
+// « Démonstration complète » : les scénarios du modèle joués à la suite ; quand la machine est déjà dans l'état de
+// départ du scénario suivant, la page l'y laisse (lancer(id, { suite: true })) et la séquence se suit sans coupure.
+import './demonstration.css';
+import { t, en } from './i18n.js';
+
+const LIRE = 2.4;        // s : la bulle est lue avant un geste d'un autre genre
+const SUITE = 0.6;       // s : entre deux gestes qui s'enchaînent sur la même commande
+const REACTION = 0.9;    // s : arrêt d'urgence noté au temps de réaction
+const APPUI = 0.34;      // s : appui montré sur un bouton
+const COUP = { on: 0.3, off: 0.55 };   // petits coups brefs sur une manette
+const POUSSEE_MODE = 0.45;             // s : manette gauche poussée pour changer de mode
+const ENTRE_SCENARIOS = 4.5;           // s : entre deux scénarios d'une démonstration complète
+// Geste qui ne change plus rien : la démonstration rend les commandes plutôt que d'insister sans fin.
+const PATIENCE = { axe: 240, bouton: 2.2, essais: 3 };
+// Course d'une manette d'après la position du doigt, comme console.js : zone morte de 35 %, course pleine à 95 %.
+const course = (d) => 0.12 + 0.88 * Math.min(1, Math.max(0, (Math.abs(d) - 0.35) / 0.6));
+// Touches de la console (console.js) : les presser rend les commandes à l'apprenant.
+const TOUCHES = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyQ', 'KeyE', 'KeyP', 'Space',
+  'Digit0', 'Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9']);
+const e = (fr, an) => ({ fr, en: an });
+// Pictogrammes dessinés (« pause » manque à bien des polices)
+const ICONE = {
+  pause: '<svg class="dm-ic" viewBox="0 0 10 10" aria-hidden="true"><rect x="1" width="3" height="10"/><rect x="6" width="3" height="10"/></svg>',
+  jouer: '<svg class="dm-ic" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 0l8 5-8 5z"/></svg>',
+  stop: '<svg class="dm-ic" viewBox="0 0 10 10" aria-hidden="true"><rect x="1" y="1" width="8" height="8"/></svg>',
+};
+
+/**
+ * opts :
+ *   eris, guide           console ERIS et bulle d'aide de la page ;
+ *   partie(), def()       partie et scénario en cours ;
+ *   scenarios()           scénarios du modèle, dans l'ordre : [{ id, titre }] ;
+ *   lancer(id, { suite }) lance un scénario ; suite : la machine reste où elle est si son état convient au départ ;
+ *   figer(on)             suspend ou reprend la simulation (pause de la démonstration) ;
+ *   pret()                vrai quand l'opérateur est à la télécommande ; sinon 'marche' (l'apprenant marche dans la
+ *                         galerie) ou 'retour' (il y revient à pied) : la démonstration attend, manettes relâchées ;
+ *   preparer()            avant de commencer : l'opérateur quitte la marche et revient à la télécommande ;
+ *   menu()                ouvre le menu des scénarios ;
+ *   son(nom), toast(texte, ton), apresAction()   comme la console de la page ;
+ *   actions               gestes hors console : { insp(g, cibles), ui(g, cibles) } → vrai quand le geste est fait ;
+ *                         sans action fournie, la démonstration attend que l'apprenant le fasse ;
+ *   surEtat()             la démonstration commence, s'arrête ou change (boutons de la page à rafraîchir).
+ * La page appelle pas(dt) à chaque pas de la simulation (avant le pilote), image(now) à chaque image, oublier() quand
+ * elle lance un scénario et finPartie(p) quand un scénario finit.
+ */
+export function creerDemonstration({ eris, guide, partie, def, scenarios = () => [], lancer = () => {}, figer = () => {}, pret = () => true,
+  preparer = () => {}, menu = () => {}, son = () => {}, toast = () => {}, apresAction = () => {}, actions = {}, surEtat = () => {} }) {
+  const s = eris.s;
+  const q = (sel) => document.querySelector(sel);
+  const pad = (side) => q(`#console .ce-pad[data-side="${side}"]`);
+  const boutonEl = (side, pos) => q(`#console .ce-b[data-side="${side}"][data-pos="${pos}"]`);
+
+  let etat = 'arret';       // 'arret' | 'joue' | 'transition' (entre deux scénarios d'une démonstration complète)
+  let pauseU = false;       // mise en pause par l'apprenant
+  let fenetre = false;      // une fenêtre est ouverte (menu, aide…) : la démonstration attend
+  let gele = false;         // simulation figée par la démonstration (figer)
+  let joue = false;         // elle a fait au moins un geste dans la partie en cours
+  let cour = null;          // geste en cours : { cle, g, etape, t, attente, fait, tFait, essais, attendApprenant }
+  const tenu = { L: null, R: null };   // manette tenue : { x, y, lent, mode, dx, dy (doigt), ax, ay (course), t }
+  let tientMode = false, tientTram = false;   // écran tactile : commande tenue d'un doigt par la démonstration
+  let suite = null;         // démonstration complète : { ids, i }
+  let transition = null;    // { id, reste (s) } : scénario suivant d'une démonstration complète
+  let lancement = false;    // la démonstration lance elle-même le scénario suivant
+  let attendOp = '';        // personne à la télécommande : 'marche' (l'apprenant marche) ou 'retour' (il y revient)
+  let gen = 0;              // change quand tout est relâché : un geste en cours d'exécution s'arrête là
+  let cible = null;         // où va le doigt : { el } ou { side, x, y, lent }
+  let appuiFin = 0;         // le doigt reste enfoncé jusqu'à cet instant (ms)
+  let tPrec = performance.now();
+
+  // Écran tactile ou souris, comme la bulle (guide.js) : au doigt, la touche Mode et Tram Enable se tiennent ; à la
+  // souris, un clic les verrouille (console.js).
+  let tactile = !!window.matchMedia?.('(pointer: coarse)').matches;
+  window.addEventListener('pointerdown', (ev) => {
+    if (ev.isTrusted && ev.pointerType) tactile = ev.pointerType === 'touch' || ev.pointerType === 'pen';
+  }, { capture: true, passive: true });
+
+  // ---------------------------------------------------------------- bandeau, doigts, bouton du panneau de la mission
+  const barre = document.createElement('div');
+  barre.id = 'demo-barre';
+  barre.hidden = true;
+  barre.innerHTML = '<b class="dm-titre"><i aria-hidden="true"></i><span></span></b><span class="dm-texte" role="status" aria-live="polite"></span>'
+    + '<button type="button" class="btn petit dm-pause"></button><button type="button" class="btn petit dm-main"></button>';
+  (q('#app') || document.body).prepend(barre);
+  const mkDoigt = (cls) => { const d = document.createElement('div'); d.className = cls; d.hidden = true; document.body.appendChild(d); return d; };
+  const doigt = mkDoigt('dm-doigt'), doigt2 = mkDoigt('dm-doigt dm-second');
+  // nom de la fonction commandée par une manette tenue, par-dessus le doigt (deux au plus par manette : diagonale)
+  const noms = { L: [mkDoigt('dm-nom'), mkDoigt('dm-nom')], R: [mkDoigt('dm-nom'), mkDoigt('dm-nom')] };
+  const FLECHE = { u: '↑', d: '↓', l: '←', r: '→' };
+  // nom du bouton sous chaque doigt (le doigt couvre son libellé) : repris tel qu'il est écrit sur le bouton
+  const nomsB = [mkDoigt('dm-nom'), mkDoigt('dm-nom')];
+  const bMission = document.createElement('button');
+  bMission.type = 'button'; bMission.id = 'm-demo'; bMission.className = 'btn petit';
+  q('#m-stop')?.before(bMission);
+  bMission.addEventListener('click', () => demarrer());
+  barre.querySelector('.dm-pause').addEventListener('click', () => { pauseU = !pauseU; majGel(); majBarre(true); surEtat(); });
+  barre.querySelector('.dm-main').addEventListener('click', () => {
+    if (etat === 'transition') { arreter('autre'); menu(); } else arreter('main');
+  });
+
+  const titreDe = (id) => { const x = scenarios().find((y) => y.id === id); return x ? t(x.titre) : ''; };
+  const h = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  // Texte du bandeau en deux parts : l'essentiel, toujours affiché, et le détail (.dm-long), retiré sur téléphone où
+  // l'étape en cours se lit déjà dans le panneau de la mission et dans la bulle.
+  const part = (court, long = '', avant = '') => `${avant ? `<span class="dm-long">${h(avant)}</span>` : ''}${h(court)}${long ? `<span class="dm-long">${h(long)}</span>` : ''}`;
+  let dernierTexte = '';
+  /** Bouton « Démonstration » du panneau de la mission : offert tant qu'un scénario est en cours sans démonstration. */
+  function majVisibleMission() {
+    const P = partie(), cache = etat !== 'arret' || !P || P.fini || !def();
+    if (bMission.hidden !== cache) bMission.hidden = cache;
+  }
+  function majBarre(force = false) {
+    const P = partie(), D = def();
+    majVisibleMission();
+    if (etat === 'arret') { barre.hidden = true; return; }
+    const ids = suite?.ids || [];
+    const rang = suite ? `${t(e('Scénario', 'Scenario'))} ${suite.i + 1}/${ids.length} · ` : '';
+    let texte = '';
+    if (etat === 'transition') {
+      const n = ids.indexOf(transition.id) + 1;
+      texte = part(`${t(e('Suite', 'Next'))} : ${n}. ${titreDe(transition.id)}`, '', `✔ ${D ? t(D.titre) : ''} · `);
+    } else if (pauseU) texte = part(t(e('En pause', 'Paused')), t(e(' : la machine et le chrono sont figés. La vue reste libre.', ': the rig and the clock are frozen. The view stays free.')));
+    else if (fenetre) texte = part(t(e('En attente', 'Waiting')), t(e(' : fermer la fenêtre pour continuer.', ': close the window to go on.')));
+    else if (attendOp === 'marche') texte = part(t(e('En attente de votre retour', 'Waiting for you')), t(e(' : vous marchez dans la galerie. La démonstration reprend quand vous revenez à la télécommande.', ': you are walking in the drift. The demonstration resumes when you are back at the remote.')));
+    else if (attendOp) texte = part(t(e('L’opérateur revient à la télécommande.', 'The operator is walking back to the remote.')));
+    else if (cour?.attendApprenant) texte = part(t(e('À vous pour ce geste', 'Your turn for this one')), t(e(' : la démonstration reprend ensuite.', ': the demonstration then goes on.')));
+    else if (D && P && !P.fini && D.etapes[P.etape]) texte = part(`${rang}${t(e('Étape', 'Step'))} ${P.etape + 1}/${D.etapes.length}`, ` · ${t(D.etapes[P.etape].t)}`);
+    const cle = `${etat}|${texte}|${pauseU}|${en()}`;
+    if (!force && cle === dernierTexte && !barre.hidden) return;
+    dernierTexte = cle;
+    const court = h(t(e('Démonstration', 'Demonstration')));
+    barre.querySelector('.dm-titre span').innerHTML = suite ? `<span class="dm-t-long">${h(t(e('Démonstration complète', 'Full demonstration')))}</span><span class="dm-t-court">${court}</span>` : court;
+    barre.querySelector('.dm-texte').innerHTML = texte;
+    const bp = barre.querySelector('.dm-pause'), bm = barre.querySelector('.dm-main');
+    bp.innerHTML = pauseU ? `${ICONE.jouer}${t(e('Continuer', 'Resume'))}` : `${ICONE.pause}${t(e('Pause', 'Pause'))}`;
+    bp.setAttribute('aria-pressed', String(pauseU));
+    if (etat === 'transition') {
+      bm.innerHTML = `${ICONE.stop}${t(e('Arrêter', 'Stop'))}`;
+      bm.title = t(e('Arrêter la démonstration et revenir au menu des scénarios', 'Stop the demonstration and go back to the scenario menu'));
+    } else {
+      bm.innerHTML = `✋ <span class="dm-long">${h(t(e('Reprendre les commandes', 'Take the controls')))}</span><span class="dm-court">${h(t(e('Reprendre', 'Take over')))}</span>`;
+      bm.title = t(e('Arrêter la démonstration et continuer le scénario vous-même (toucher une commande de la console fait de même)', 'Stop the demonstration and carry on with the scenario yourself (touching a console control does the same)'));
+      bm.setAttribute('aria-label', t(e('Reprendre les commandes', 'Take the controls')));
+    }
+    if (etat === 'transition') bm.removeAttribute('aria-label');
+    barre.classList.toggle('pause', pauseU || fenetre);
+    barre.hidden = false;
+  }
+  function majBoutonMission() {
+    bMission.textContent = `▶ ${t(e('Démonstration', 'Demonstration'))}`;
+    bMission.title = t(e('Le simulateur prend les commandes et montre la suite du scénario, geste par geste', 'The simulator takes the controls and shows the rest of the scenario, one action at a time'));
+  }
+  majBoutonMission();
+
+  const centre = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const visible = (el) => { if (!el || el.hidden) return false; const r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2; };
+  /** Où le doigt appuie sur la manette pour le sens (x, y), en fractions du rayon (dx vers la droite, dy vers le bas) :
+   *  le point orange de la bulle (guide.js), plus près du centre pour un geste lent. */
+  function pointPad(side, x, y, lent) {
+    const P = pad(side);
+    if (P && guide.pointManette) {
+      const r = P.getBoundingClientRect(), rr = Math.min(r.width, r.height) / 2;
+      if (rr > 4) { const c = guide.pointManette(side, x, y, lent); return { dx: (c.px - c.cx) / rr, dy: (c.py - c.cy) / rr }; }
+    }
+    const n = Math.sqrt((x ? 1 : 0) + (y ? 1 : 0)) || 1, k = (lent ? 0.5 : 0.85) / n;
+    return { dx: Math.sign(x) * k, dy: -Math.sign(y) * k };
+  }
+  const viserEl = (el) => { cible = el ? { el } : null; };
+  const viserPad = (side, x, y, lent) => { cible = { side, x, y, lent }; };
+  /** Les doigts suivent leur commande à chaque image (la page peut changer de taille, la console se déplier). */
+  const libelleBouton = (el) => (el?.matches?.('.ce-b, .ce-power, .ce-estop') ? el.textContent.replace(/\u200b/g, '').replace(/\s+/g, ' ').trim() : '');
+  /** Où le doigt se pose sur un bouton nommé : sous le milieu, pour dépasser du nom affiché par-dessus. */
+  const sousLibelle = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2 + Math.min(16, r.height * 0.36)]; };
+  /** Nom du bouton, en entier, sur le bouton et par-dessus le doigt. */
+  function nommerBouton(n, el) {
+    const texte = el && visible(el) ? libelleBouton(el) : '';
+    if (!texte) { n.hidden = true; return; }
+    if (n.textContent !== texte) n.textContent = texte;
+    const r = el.getBoundingClientRect();
+    n.style.maxWidth = `${Math.max(96, Math.round(r.width + 24))}px`;
+    n.hidden = false;
+    const w = n.offsetWidth, hh = n.offsetHeight;
+    const x = Math.min(window.innerWidth - w - 4, Math.max(4, r.left + r.width / 2 - w / 2));
+    const y = Math.min(window.innerHeight - hh - 4, Math.max(4, r.top + r.height / 2 - hh / 2 - (r.height > 60 ? 0 : 2)));
+    n.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+  }
+  function placerDoigts(now) {
+    const poser = (d, p, appui) => {
+      if (!p) { d.hidden = true; return; }
+      d.hidden = false;
+      d.style.transform = `translate(${(p[0] - 17).toFixed(1)}px, ${(p[1] - 17).toFixed(1)}px) scale(${appui ? 0.72 : 1})`;
+    };
+    let p = null, elB = null;
+    if (etat === 'joue' && cible?.el) {
+      if (visible(cible.el)) { elB = libelleBouton(cible.el) ? cible.el : null; p = elB ? sousLibelle(elB) : centre(cible.el); }
+    } else if (etat === 'joue' && cible) {
+      const P = pad(cible.side);
+      if (visible(P)) {
+        const r = P.getBoundingClientRect(), T = tenu[cible.side];
+        const k = T && T.x === cible.x && T.y === cible.y ? T : pointPad(cible.side, cible.x, cible.y, cible.lent);
+        p = [r.left + r.width / 2 + k.dx * (r.width / 2), r.top + r.height / 2 + k.dy * (r.height / 2)];
+      }
+    }
+    poser(doigt, p, now < appuiFin);
+    nommerBouton(nomsB[0], elB);
+    // écran tactile : un second doigt reste sur la commande tenue (touche Mode, Tram Enable)
+    let el2 = etat !== 'joue' ? null : tientTram && s.tramEnable ? boutonEl('L', 'B') : tientMode && s.modeKey ? boutonEl('L', 'C') : null;
+    if (el2 && (!visible(el2) || el2 === elB)) el2 = null;
+    poser(doigt2, el2 ? sousLibelle(el2) : null, true);
+    nommerBouton(nomsB[1], el2);
+    placerNoms();
+  }
+  /** Nom de chaque fonction commandée par une manette tenue : sur son libellé au bord de la manette, par-dessus le
+   *  point orange et le doigt qui le couvrent, avec la flèche du sens. */
+  function placerNoms() {
+    for (const side of ['L', 'R']) {
+      const T = etat === 'joue' ? tenu[side] : null, P = pad(side);
+      const sens = T && visible(P) ? [T.y > 0 && 'u', T.y < 0 && 'd', T.x < 0 && 'l', T.x > 0 && 'r'].filter(Boolean) : [];
+      noms[side].forEach((n, i) => {
+        const lib = sens[i] ? P.querySelector(`.ce-${sens[i]}`) : null;
+        const texte = lib ? lib.textContent.replace(/\u200b/g, '').trim() : '';
+        if (!texte) { n.hidden = true; return; }
+        const tx = `${FLECHE[sens[i]]} ${texte}`;
+        if (n.textContent !== tx) n.textContent = tx;
+        n.hidden = false;
+        const r = lib.getBoundingClientRect(), w = n.offsetWidth, h = n.offsetHeight;
+        const x = Math.min(window.innerWidth - w - 4, Math.max(4, r.left + r.width / 2 - w / 2));
+        const y = Math.min(window.innerHeight - h - 4, Math.max(4, r.top + r.height / 2 - h / 2));
+        n.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      });
+    }
+  }
+  function cacherDoigts() { for (const d of [doigt, doigt2, ...nomsB, ...noms.L, ...noms.R]) d.hidden = true; }
+  /** Appui montré sur une commande (bouton, interrupteur, arrêt d'urgence). */
+  function enfoncer(el) {
+    if (!el) return;
+    el.classList.add('dm-appui');
+    appuiFin = performance.now() + APPUI * 1000;
+    setTimeout(() => el.classList.remove('dm-appui'), APPUI * 1000);
+  }
+
+  // ---------------------------------------------------------------- commandes tenues
+  /** Clic de souris sur une commande qui se verrouille (touche Mode, Tram Enable : console.js). */
+  const clicSouris = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse', pointerId: 1, isPrimary: true, button: 0 }));
+  function toucheMode(on) {
+    if (!!s.modeKey === on) return;
+    const el = boutonEl('L', 'C');
+    if (tactile || !el) { eris.modeKey(on); tientMode = on; son('clic'); apresAction(); } else clicSouris(el);
+    if (!on) tientMode = false;
+  }
+  function tramEnable(on) {
+    if (!!s.tramEnable === on) return;
+    const el = boutonEl('L', 'B');
+    if (tactile || !el || eris.fonctionBouton('L', 'B') !== 'tram-enable') { eris.tramEnable(on); tientTram = on && !!s.tramEnable; son('clic'); apresAction(); } else clicSouris(el);
+    if (!on) tientTram = false;
+  }
+  /** Pouce de la manette et nom de la fonction en surbrillance, d'après ce que la démonstration tient. */
+  function dessinerPad(side) {
+    const p = pad(side);
+    if (!p) return;
+    const T = tenu[side];
+    const pouce = p.querySelector('.ce-pouce');
+    if (pouce) pouce.style.transform = T ? `translate(${(T.dx * 34).toFixed(1)}%, ${(T.dy * 34).toFixed(1)}%)` : '';
+    p.classList.toggle('dm-tenu', !!T);
+  }
+  /** Manette poussée et tenue dans le sens (x, y). mode : poussée de changement de mode (touche Mode tenue). */
+  function pousser(side, x, y, lent = false, mode = false) {
+    const T = tenu[side], meme = !!T && T.x === x && T.y === y;
+    // la console a pu recentrer la manette d'elle-même (changement de mode, arrêt) : on la repousse
+    const change = !meme || s[side].x !== x || s[side].y !== y;
+    const p = meme && T.lent === lent ? T : pointPad(side, x, y, lent);
+    tenu[side] = { x, y, lent, mode, dx: p.dx, dy: p.dy, ax: x ? course(p.dx) : 1, ay: y ? course(p.dy) : 1, t: meme ? T.t : 0 };
+    joue = true;
+    dessinerPad(side);
+    viserPad(side, x, y, lent);
+    if (change) { eris.stick(side, x, y); apresAction(); }
+  }
+  function relacher(side) {
+    if (!tenu[side]) return;
+    tenu[side] = null;
+    dessinerPad(side);
+    if (s[side].x || s[side].y) { eris.stick(side, 0, 0); apresAction(); }
+  }
+  /** Tout est relâché : manettes au centre, commandes tenues d'un doigt (écran tactile) lâchées. La console garde son
+   *  état (mode, couche, commandes verrouillées d'un clic). */
+  function lacher() {
+    gen++;
+    cour = null; cible = null;
+    relacher('L'); relacher('R');
+    if (tientMode) { tientMode = false; if (s.modeKey) { eris.modeKey(false); apresAction(); } }
+    if (tientTram) { tientTram = false; if (s.tramEnable) { eris.tramEnable(false); apresAction(); } }
+  }
+
+  // ---------------------------------------------------------------- gestes
+  const deplacement = (ids) => ids.every((i) => i.startsWith('tram-') || i.startsWith('steering-'));
+  /** Le geste g prolonge-t-il celui que la démonstration tient déjà sur la même manette ? (conduite : la direction
+   *  change sans cesse ; même fonction dont seule la vitesse change) */
+  function prolonge(g, avant, memeEtape) {
+    if (!memeEtape || g.k !== 'axe' || avant?.k !== 'axe' || avant.side !== g.side || !tenu[g.side]) return false;
+    return g.ids.some((i) => avant.ids.includes(i)) || (deplacement(g.ids) && deplacement(avant.ids));
+  }
+  /** Délai avant d'agir : le temps de lire la bulle, sauf quand le geste prolonge le précédent. */
+  function delai(g, enSuite) {
+    if (enSuite) return 0;
+    if (g.k === 'estop') return g.on && g.discret ? REACTION : LIRE;
+    if (g.k === 'relacher') return 0;
+    if (g.k === 'modeOff') return SUITE;
+    if (g.k === 'mode') return s.modeKey ? SUITE : LIRE;
+    return LIRE;
+  }
+  function nouveau(g, cle, etape) {
+    const avant = cour?.g || null, enSuite = !!g && prolonge(g, avant, cour?.etape === etape);
+    if (!g) { relacher('L'); relacher('R'); cour = null; cible = null; return; }
+    // Arrêt d'urgence noté au temps de réaction : les mains restent où elles sont jusqu'au bouton, qui arrête tout.
+    const reflexe = g.k === 'estop' && g.on && g.discret;
+    // Manette tenue qui ne sert pas au nouveau geste : relâchée tout de suite (une poussée de changement de mode
+    // garde la gauche le temps de la poussée).
+    const garde = enSuite ? g.side : g.k === 'tp' ? 'R' : (g.k === 'mode' || g.k === 'modeOff') && tenu.L?.mode ? 'L' : null;
+    if (!reflexe) for (const side of ['L', 'R']) if (side !== garde) relacher(side);
+    cour = { cle, g, etape, t: 0, attente: delai(g, enSuite), fait: false, tFait: 0, essais: 0, attendApprenant: false };
+    guide.maj();   // la bulle du nouveau geste, tout de suite
+  }
+  /** Commande actionnée sans effet (verrouillage, bouton sans état) : on réessaie, puis on rend les commandes. */
+  function insister(c) {
+    if (c.t - c.tFait < PATIENCE.bouton) return;
+    if (++c.essais >= PATIENCE.essais) { arreter('bloque'); return; }
+    c.fait = false; c.t = Math.max(0, c.attente - 0.7);
+  }
+  /** Un appui : le doigt y va, puis la commande est actionnée une fois le délai de lecture passé. */
+  function appuyer(c, el, action) {
+    if (c.fait) { insister(c); return; }
+    viserEl(el);
+    if (c.t < c.attente) return;
+    enfoncer(el);
+    c.fait = true; c.tFait = c.t; joue = true;
+    action(el);
+  }
+  /** Poussée de la manette gauche en cours pour changer de mode : tenue un instant, puis relâchée. */
+  function pousseeMode(c) {
+    if (!tenu.L) return false;
+    if (tenu.L.t >= POUSSEE_MODE) { relacher('L'); c.t = 0; c.attente = SUITE; c.fait = false; viserEl(boutonEl('L', 'C')); }
+    return true;
+  }
+  function executer(c) {
+    const g = c.g, mur = c.t >= c.attente, g0 = gen;
+    switch (g.k) {
+      case 'power': appuyer(c, q('#ce-power'), (el) => el.click()); break;
+      case 'estop':
+        if (g.attendre) { viserEl(q('#ce-estop')); break; }   // zone pas encore dégagée : le bouton reste enfoncé
+        appuyer(c, q('#ce-estop'), (el) => {
+          if (s.estop !== g.on) el.click();
+          // l'arrêt d'urgence a tout arrêté : les manettes sont relâchées
+          if (gen === g0 && s.estop) { relacher('L'); relacher('R'); }
+        });
+        break;
+      case 'modeOff':
+        if (pousseeMode(c)) break;
+        appuyer(c, boutonEl('L', 'C'), () => toucheMode(false));
+        break;
+      case 'mode':
+        // touche Mode tenue, puis une poussée de la manette gauche par mode à franchir (p. 124) ; la bulle suit
+        if (!s.modeKey) { appuyer(c, boutonEl('L', 'C'), () => toucheMode(true)); break; }
+        if (pousseeMode(c)) break;
+        if (c.fait) { insister(c); break; }
+        viserPad('L', g.dir, 0, false);
+        if (mur) { c.fait = true; c.tFait = c.t; pousser('L', g.dir, 0, false, true); }
+        break;
+      case 'btn':
+        // Tram Enable se tient (p. 138) : verrouillé d'un clic à la souris, tenu d'un doigt sur un écran tactile,
+        // jusqu'au geste qui le relâche
+        appuyer(c, boutonEl(g.side, g.pos), (el) => {
+          if (g.id === 'tram-enable') tramEnable(g.on !== false);
+          else if (el && !el.disabled && eris.fonctionBouton(g.side, g.pos) === g.id) el.click();
+          else { eris.bouton(g.side, g.id); son('clic'); apresAction(); }
+        });
+        break;
+      case 'axe':
+        if (!mur) { viserPad(g.side, g.x, g.y, g.lent); break; }
+        if (c.t > PATIENCE.axe) { arreter('bloque'); break; }
+        if (g.bref) {
+          // petits coups : poussée courte, retour au centre, et ainsi de suite tant que le geste est demandé
+          const k = (c.t - c.attente) % (COUP.on + COUP.off);
+          if (k < COUP.on) pousser(g.side, g.x, g.y, g.lent); else { relacher(g.side); if (gen === g0) viserPad(g.side, g.x, g.y, g.lent); }
+        } else pousser(g.side, g.x, g.y, g.lent);
+        break;
+      case 'tp':
+        // manette droite tenue, puis le bouton pendant ce temps (Drill Lock, p. 144)
+        if (!mur) { viserPad('R', g.x, g.y, false); break; }
+        pousser('R', g.x, g.y);
+        if (gen !== g0) break;
+        if (c.fait) insister(c);
+        else if (c.t >= c.attente + 0.9) {
+          const el = boutonEl('R', g.pos);
+          enfoncer(el);
+          c.fait = true; c.tFait = c.t;
+          if (el && !el.disabled && eris.fonctionBouton('R', g.pos) === g.id) el.click(); else { eris.bouton('R', g.id); son('clic'); apresAction(); }
+        }
+        break;
+      case 'relacher': relacher(g.side); break;
+      default: {
+        // geste hors console (repère d'inspection, choix dans le panneau de la mission) : à la page de le faire,
+        // sinon l'apprenant le fait et la démonstration reprend ensuite
+        const fn = actions[g.k], cibles = guide.cibles();
+        viserEl(cibles[0] || null);
+        if (!fn) { c.attendApprenant = true; break; }
+        if (c.fait) insister(c);
+        else if (mur) { c.fait = true; c.tFait = c.t; if (fn(g, cibles)) { joue = true; apresAction(); } else c.attendApprenant = true; }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- boucle
+  /** À chaque pas de la simulation (avant le pilote) : dt en secondes. */
+  function pas(dt) {
+    if (etat !== 'joue' || gele) return;
+    const P = partie();
+    if (!P || P.fini || !def()) return;   // la fin du scénario arrive par finPartie()
+    // l'apprenant est parti marcher, l'opérateur revient à la télécommande, ou la console est repliée : rien n'est
+    // commandé (personne ne tient la télécommande)
+    const op = pret();
+    attendOp = op === true ? '' : (typeof op === 'string' && op) || 'retour';
+    if (attendOp || document.body.classList.contains('console-pliee')) { if (cour || tenu.L || tenu.R || tientMode || tientTram) lacher(); return; }
+    // course des manettes tenues (console.js la remet à 1 à chaque image : ni doigt ni touche ne les tient)
+    for (const side of ['L', 'R']) {
+      const T = tenu[side];
+      if (!T) continue;
+      T.t += dt;
+      if (s.ampli?.[side]) { s.ampli[side].x = T.ax; s.ampli[side].y = T.ay; }
+    }
+    const g = guide.evaluer();
+    const cle = g ? JSON.stringify(g) : '';
+    if ((cour?.cle || '') !== cle) nouveau(g, cle, P.etape);
+    if (cour) { cour.t += dt; executer(cour); }
+  }
+  function majGel() {
+    const g = etat !== 'arret' && (pauseU || fenetre);
+    if (g === gele) return;
+    gele = g;
+    figer(g);
+  }
+  /** Scénario suivant d'une démonstration complète. */
+  function suivant() {
+    const id = transition.id;
+    transition = null;
+    lancement = true;
+    try { lancer(id, { suite: true }); } finally { lancement = false; }
+    const P = partie();
+    if (!P || P.fini || !def()) { arreter('autre'); return; }
+    etat = 'joue'; cour = null; cible = null;
+    suite.i = suite.ids.indexOf(id);
+    guide.demo(true); guide.maj();
+    majBarre(true);
+    surEtat();
+  }
+  /** À chaque image de la page. */
+  function image(now = performance.now()) {
+    const dt = Math.min(0.25, Math.max(0, (now - tPrec) / 1000));
+    tPrec = now;
+    if (etat === 'arret') { majVisibleMission(); return; }
+    const f = !!q('.fenetre:not([hidden])');
+    if (f !== fenetre) { fenetre = f; majGel(); }
+    if (etat === 'transition') {
+      if (!pauseU && !fenetre) { transition.reste -= dt; if (transition.reste <= 0) { suivant(); return; } }
+    } else if (!gele && !attendOp && document.body.classList.contains('console-pliee')) q('#btn-console')?.click();   // commandes à montrer
+    placerDoigts(now);
+    majBarre();
+  }
+
+  // l'apprenant touche la console : il reprend les commandes
+  const reprise = (ev) => {
+    if (etat !== 'joue' || !ev.isTrusted) return;
+    if (ev.type === 'keydown') {
+      if (ev.repeat || ev.ctrlKey || ev.metaKey || ev.altKey || !TOUCHES.has(ev.code) || ev.target.matches?.('input, select, textarea') || fenetre) return;
+    } else if (!ev.target.closest?.('#console .ce-pad, #console .ce-b, #ce-power, #ce-estop, #ce-ecran [data-er-id]')) return;
+    arreter('main');
+  };
+  window.addEventListener('pointerdown', reprise, { capture: true });
+  window.addEventListener('keydown', reprise, { capture: true });
+  window.addEventListener('resize', () => { if (etat !== 'arret') { dessinerPad('L'); dessinerPad('R'); } });
+
+  /** La démonstration prend les commandes à partir de l'état actuel du scénario en cours. */
+  function demarrer() {
+    const P = partie();
+    if (etat !== 'arret' || !P || P.fini || !def()) return false;
+    preparer();
+    etat = 'joue'; pauseU = false; cour = null; cible = null; attendOp = ''; suite = null; transition = null;
+    document.body.classList.add('demo');
+    guide.demo(true); guide.maj();
+    majBarre(true);
+    surEtat();
+    return true;
+  }
+  /** Rend les commandes. pourquoi : 'main' (l'apprenant les reprend), 'fin' (scénario fini), 'bloque', 'autre'. */
+  function arreter(pourquoi = 'autre') {
+    if (etat === 'arret') return;
+    lacher();
+    etat = 'arret'; pauseU = false; suite = null; transition = null; attendOp = '';
+    majGel();
+    document.body.classList.remove('demo');
+    cacherDoigts();
+    guide.demo(false); guide.maj();
+    majBarre(true);
+    if (pourquoi === 'main') toast(t(e('Vous avez les commandes : continuez le scénario.', 'You have the controls: carry on with the scenario.')), 'info');
+    if (pourquoi === 'bloque') toast(t(e('La démonstration s’est arrêtée : la machine ne répond plus à ce geste. À vous les commandes.', 'The demonstration stopped: the rig no longer responds to this action. You have the controls.')), 'warn');
+    surEtat();
+  }
+  /** Lance le scénario id et le joue en démonstration. */
+  function demontrer(id) {
+    arreter('autre');
+    lancer(id);
+    return demarrer();
+  }
+  /** Démonstration complète : tous les scénarios du modèle à la suite. */
+  function toutDemontrer() {
+    const ids = scenarios().map((x) => x.id);
+    if (!ids.length || !demontrer(ids[0])) return false;
+    suite = { ids, i: 0 };
+    majBarre(true);
+    return true;
+  }
+  /**
+   * Fin d'un scénario, à appeler par la page avant d'afficher le résultat. Retourne :
+   *   joue    la démonstration a joué dans cette partie (elle ne compte pas dans la progression) ;
+   *   demo    elle avait encore les commandes à la fin ;
+   *   suite   id du scénario qu'elle va lancer d'elle-même (démonstration complète) : pas de fenêtre de résultat ;
+   *   fin     la démonstration complète vient de finir.
+   */
+  function finPartie(p) {
+    const info = { joue, demo: etat === 'joue', suite: null, fin: false };
+    if (etat !== 'joue') return info;
+    const proch = suite ? suite.ids[suite.i + 1] : null;
+    if (suite && p.reussi && !p.abandon && proch) {
+      lacher();
+      etat = 'transition'; transition = { id: proch, reste: ENTRE_SCENARIOS };
+      info.suite = proch;
+      cacherDoigts();
+      guide.maj();
+      majBarre(true);
+      surEtat();
+      return info;
+    }
+    info.fin = !!suite && !!p.reussi && !p.abandon;
+    arreter('fin');
+    return info;
+  }
+
+  return {
+    demarrer, arreter, demontrer, toutDemontrer, pas, image, finPartie,
+    actif: () => etat !== 'arret',
+    enPause: () => etat !== 'arret' && pauseU,
+    /** Simulation figée par la démonstration (pause, fenêtre ouverte). */
+    fige: () => gele,
+    /** Nouvelle partie : à appeler quand la page lance un scénario. */
+    oublier: () => { if (lancement) lacher(); else arreter('autre'); joue = false; },
+    majTextes: () => { majBoutonMission(); majBarre(true); },
+    /** Pour les essais : geste en cours et ce que la démonstration tient. */
+    etat: () => ({ etat, pause: pauseU, gele, joue, geste: cour?.g || null, fait: !!cour?.fait, tenu: { L: tenu.L && { ...tenu.L }, R: tenu.R && { ...tenu.R } }, suite: suite && { ...suite }, transition: transition && { ...transition } }),
+  };
+}

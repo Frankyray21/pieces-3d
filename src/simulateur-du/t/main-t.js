@@ -29,6 +29,7 @@ import { creerRendu, avancerLogique } from '../boucle.js';
 import { creerAtelier, posture, marche } from '../decor/travailleurs.js';
 import { creerConsole } from '../console.js';
 import { creerGuide } from '../guide.js';
+import { creerDemonstration } from '../demonstration.js';
 import { creerMarche } from '../marche.js';
 import { creerSons } from '../sons.js';
 import { creerPartie } from '../scenarios.js';
@@ -434,26 +435,44 @@ export async function demarrerT() {
     partie?.evenement(e);
   });
 
-  function lancer(id) {
+  /** L'état où est la machine convient-il au départ « depart » d'un scénario ? Démonstration complète : la machine
+   *  y reste alors, console comprise, et la séquence se suit sans coupure d'un scénario au suivant. */
+  function etatConvient(depart) {
+    const v = (b) => rig.get(b);
+    const couchee = v('tilt') > 89.5 * DEG && v('ext') > -0.01 && pilote.releves() && pilote.elindesRentrees() && pilote.centre();
+    if (depart === 'transport') return couchee && ecartCible() > 8;
+    // la glissière ne rattrape que l'écart de côté (± 25 cm)
+    if (depart === 'sur-cible') { const m = ecartMachine(); return couchee && Math.abs(m.av) <= 0.07 && Math.abs(m.cote) <= 0.3; }
+    if (depart === 'en-place') return Math.abs(v('tilt')) < 1.5 * DEG && pilote.etat.contact.get('stingDn') === 1 && pilote.etat.contact.get('stingUp') === 1;
+    return false;
+  }
+  /** Lance le scénario id (null : manœuvre libre). suite : scénario suivant d'une démonstration complète. */
+  function lancer(id, { suite = false } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     sortirMarche(vueCourante, true);
+    demo.oublier();
     def = SCENARIOS_T.find((x) => x.id === id) || null;
     fermerFenetres();
-    // état de départ de la console
-    eris.preparer(def?.console === 'eteint' ? 'eteint' : 'pret');
-    // phares allumés pour travailler ; console éteinte au départ, c'est à l'apprenant de les allumer
-    if (def?.console !== 'eteint') eris.s.eclairage = true;
+    const depart = def?.depart || 'transport';
+    const continu = suite && !!def && def.console !== 'eteint' && eris.s.power && !eris.s.estop && etatConvient(depart);
+    if (!continu) {
+      // état de départ de la console
+      eris.preparer(def?.console === 'eteint' ? 'eteint' : 'pret');
+      // phares allumés pour travailler ; console éteinte au départ, c'est à l'apprenant de les allumer
+      if (def?.console !== 'eteint') eris.s.eclairage = true;
+    }
     ctx.klaxon = false;
     ctx.parcouru = 0;
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, fin: 0 };
     ctx.quand = new Map(); ctx.seq = 0;
-    const depart = def?.depart || 'transport';
     const cote = Math.random() < 0.5 ? -1 : 1;
-    // en attente à 12 m du trou, décalée de côté : il faudra diriger la foreuse
-    if (depart === 'transport') poseTransport(CIBLE.x - AXE_X - 12, CIBLE.z + cote * (0.35 + 0.2 * Math.random()));
-    // près du trou, mais pas dessus : la glissière finira de centrer le mât
-    if (depart === 'sur-cible') poseTransport(CIBLE.x - AXE_X + (Math.random() - 0.5) * 0.1, CIBLE.z + cote * (0.15 + 0.06 * Math.random()));
-    if (depart === 'en-place') poseEnPlace(cote * 0.1);
+    if (!continu) {
+      // en attente à 12 m du trou, décalée de côté : il faudra diriger la foreuse
+      if (depart === 'transport') poseTransport(CIBLE.x - AXE_X - 12, CIBLE.z + cote * (0.35 + 0.2 * Math.random()));
+      // près du trou, mais pas dessus : la glissière finira de centrer le mât
+      if (depart === 'sur-cible') poseTransport(CIBLE.x - AXE_X + (Math.random() - 0.5) * 0.1, CIBLE.z + cote * (0.15 + 0.06 * Math.random()));
+      if (depart === 'en-place') poseEnPlace(cote * 0.1);
+    }
     eris.s.message = null;
     placerTravailleurs(!!def?.intrusion);
     partie = def ? creerPartie(def, ctx) : null;
@@ -602,7 +621,8 @@ export async function demarrerT() {
   }
 
   // Bulle d'aide de l'étape en cours (guide.js), avec la table de la DU311-T (guides-t.js)
-  const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def, toast: (x) => toast(x, 'info'), guides: GUIDES_T });
+  // « Montre-moi » : le simulateur prend les commandes à partir du geste affiché (demonstration.js).
+  const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def, toast: (x) => toast(x, 'info'), guides: GUIDES_T, surMontrer: () => demo.demarrer() });
 
   // ---------------------------------------------------------------- se déplacer (marche.js)
   // L'apprenant est le foreur (T1) : il quitte la télécommande et marche dans la galerie, la caméra à ses yeux (il
@@ -661,6 +681,24 @@ export async function demarrerT() {
       t1Rentre = true;
     }
   }
+  // Démonstration (formation) : le simulateur prend les commandes et joue le scénario, geste par geste. L'opérateur
+  // qui marchait revient d'abord à la télécommande, et la démonstration attend chaque fois que l'apprenant repart
+  // marcher (personne à la télécommande : rien n'est commandé) ; en pause, la simulation est figée et la vue reste
+  // libre.
+  const demo = creerDemonstration({
+    eris, guide, partie: () => partie, def: () => def,
+    scenarios: () => SCENARIOS_T,
+    lancer: (id, o) => lancer(id, o),
+    figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
+    pret: () => (marcheur.actif() ? 'marche' : t1Rentre && gT1.occupe() ? 'retour' : true),
+    preparer: () => { if (marcheur.actif()) sortirMarche('operateur'); },
+    menu: () => ouvrirMenu(),
+    son: (n) => sons.evt(n),
+    toast,
+    apresAction: () => { if (partie && !partie.fini) partie.pas(0); },
+    surEtat: () => { majMission(true); rendu.demander(); },
+  });
+
   /** Le corps du foreur suit la marche, sous la caméra (caché : la caméra est à ses yeux). */
   function suivreMarcheur() {
     if (!T1) return;
@@ -690,7 +728,7 @@ export async function demarrerT() {
     const dans = marcheur.distanceMachine(q.x, q.z) < 1.5
       || (Math.abs(rig.get('tilt')) < 20 * DEG && Math.hypot(q.x - a.x, q.z - a.z) < 2.6);
     const manettes = !!(s.L.x || s.L.y || s.R.x || s.R.y);
-    const enMarche = s.power && !s.estop && (Math.abs(pilote.etat.mouvement) > 0.005 || (bougeDernier && manettes));
+    const enMarche = !pauses.size && s.power && !s.estop && (pilote.etat.chenilles > 0.005 || (bougeDernier && manettes));
     const danger = dans && enMarche;
     marcheur.majZone(danger ? 'danger' : dans ? 'zone' : 'sure');
     if (danger && !dangerPrec) {
@@ -742,6 +780,7 @@ export async function demarrerT() {
     $('#btn-son').textContent = sons.muet() ? t('son_off') : t('son_on');
     $('#btn-langue').textContent = en() ? 'FR' : 'EN';
     miseEnPage.majTextes();
+    demo.majTextes();
     if (marcheur.actif() || t1SuitCamera) texteVue(); else vue(vueCourante, true);
     majBoutonMarche();
   }
@@ -751,15 +790,23 @@ export async function demarrerT() {
     const m = progres.lire(IDS_T, STOCK);
     const b = progres.bilan(m, IDS_T);
     menuModeles($('#menu-modeles'), t, esc);
-    $('#menu-liste').innerHTML = `<p class="bilan">${esc(t('progression', b.reussis, b.total))}</p><ol class="scen">${SCENARIOS_T.map((x, i) => {
+    const demoTitre = L('Démonstration : le simulateur prend les commandes et montre ce scénario', 'Demonstration: the simulator takes the controls and shows this scenario');
+    $('#menu-liste').innerHTML = `<p class="bilan">${esc(t('progression', b.reussis, b.total))}</p>
+      <button type="button" class="demo-tout" id="menu-demo"><span class="ic" aria-hidden="true">🎓</span><span class="tx"><b>▶ ${esc(L('Démonstration complète', 'Full demonstration'))}</b>
+        <small>${esc(L(`Le simulateur prend les commandes et joue les ${SCENARIOS_T.length} scénarios à la suite : chaque geste est montré sur les manettes et expliqué. Pause et reprise des commandes à tout moment.`,
+    `The simulator takes the controls and plays the ${SCENARIOS_T.length} scenarios in a row: each action is shown on the joysticks and explained. Pause or take the controls at any time.`))}</small></span></button>
+      <ol class="scen">${SCENARIOS_T.map((x, i) => {
       const r = m[x.id];
       const suivant = b.suivant === x.id;
-      return `<li class="${r?.reussi ? 'reussi' : ''}${suivant ? ' suivant' : ''}"><button data-lancer="${x.id}">
+      return `<li class="avec-demo${r?.reussi ? ' reussi' : ''}${suivant ? ' suivant' : ''}"><button data-lancer="${x.id}">
         <span class="ic" aria-hidden="true">${x.icone}</span><span class="tx"><b>${i + 1}. ${esc(t(x.titre))}</b><small>${esc(t(x.desc))}</small></span>
-        <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${r.essais} ${esc(t('essais'))}` : suivant ? esc(t('a_faire')) : ''}</span></button></li>`;
+        <span class="res">${r ? `${r.reussi ? '✔ ' : ''}${r.score}/100 · ${r.essais} ${esc(t('essais'))}` : suivant ? esc(t('a_faire')) : ''}</span></button>
+        <button type="button" class="scen-demo" data-demo="${x.id}" title="${esc(demoTitre)}" aria-label="${esc(`${L('Démonstration', 'Demonstration')} : ${t(x.titre)}`)}">▶ <span class="dl">${esc(L('Démonstration', 'Demonstration'))}</span><span class="dc">${esc(L('Démo', 'Demo'))}</span></button></li>`;
     }).join('')}<li class="libre"><button data-lancer=""><span class="ic">🎮</span><span class="tx"><b>${esc(t('libre'))}</b><small>${esc(t('libre_desc'))}</small></span></button></li></ol>
       <button class="btn petit" id="menu-effacer">${esc(t('effacer'))}</button>`;
     $('#menu-liste').querySelectorAll('[data-lancer]').forEach((bt) => bt.addEventListener('click', () => lancer(bt.dataset.lancer || null)));
+    $('#menu-liste').querySelectorAll('[data-demo]').forEach((bt) => bt.addEventListener('click', () => demo.demontrer(bt.dataset.demo)));
+    $('#menu-demo').addEventListener('click', () => demo.toutDemontrer());
     $('#menu-effacer').addEventListener('click', () => { effacerProgression(); toast(t('effacer_ok'), 'ok'); remplirMenu(); });
     remplirQualite();
   }
@@ -792,6 +839,7 @@ export async function demarrerT() {
       ['Change mode', 'Hold the Mode key (Q) and push the left joystick left or right (manual p. 124).'],
       ['Tracks (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move; released, tramming stops (manual p. 138). Pull the right joystick and the unit comes towards you, push it and it moves away. Sideways, the two tracks run at different speeds and the rig turns; with no forward motion it pivots on the spot. Tramming is locked until the outriggers are up and the stingers in. Touch: one finger on Tram Enable, another on the joystick.'],
       ['Mast', 'The mast travels laid on the carrier (Dump 0° on the screen). Before Dump Up, extend the feed about 35 cm so its top clears the back (roof). Laid back more than 45°, it can neither swing nor slide; to lay it down again, centre it and retract the stingers first.'],
+      ['Demonstration', '“▶ Demonstration” (scenario menu, mission panel, or “Show me” in the help bubble): the simulator takes the controls and plays the scenario one action at a time; a finger shows the control used, the joystick moves, and the bubble explains the action. “Full demonstration” plays every scenario in a row. Pause freezes the rig (the view stays free); touching any console control gives you the controls back. A demonstrated scenario does not count in your progress.'],
       ['Emergency stop', 'Red button or space bar. Reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
       ['Walk', '“🚶 Walk” (or M) takes you away from the remote: you walk around the drift at eye level, as the driller. Drag to look around; move with the on-screen arrows, the mouse wheel or the keys I (forward), K (back), J and L (side steps), U and O (turn). Walls and the rig stop you. The ERIS remote stays on its tripod, outside the danger zone, and the on-screen console still works. Nobody may stand in the danger zone of the rig while it is running; the simulator limit is 1.5 m from the rig (2.6 m from the drill axis, mast upright): it is a critical fault in the scenarios. M, Esc or “Back to remote” to go back.'],
@@ -802,6 +850,7 @@ export async function demarrerT() {
       ['Changer de mode', 'Maintenir la touche Mode (Q) et pousser la manette gauche vers la gauche ou la droite (manuel p. 124).'],
       ['Chenilles (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement ; relâché, le déplacement s’arrête (manuel p. 138). Tirer la manette droite : l’unité vient vers vous ; la pousser : elle s’éloigne. De côté, les deux chenilles tournent à des vitesses différentes et la foreuse tourne ; sans avancer, elle pivote sur place. Le déplacement reste verrouillé tant que les stabilisateurs ne sont pas relevés et les élindes rentrées. Au doigt : un doigt sur Tram Enable, un autre sur la manette.'],
       ['Mât', 'Le mât voyage couché sur le porteur (Dump 0° à l’écran). Avant Dump Up, sortir l’avance d’environ 35 cm pour que son sommet passe sous le toit. Couché à plus de 45°, il ne peut ni se balancer ni glisser ; pour le recoucher, le recentrer et rentrer les élindes d’abord.'],
+      ['Démonstration', '« ▶ Démonstration » (menu des scénarios, panneau de la mission ou « Montre-moi » de la bulle d’aide) : le simulateur prend les commandes et joue le scénario geste par geste ; un doigt montre la commande utilisée, la manette bouge et la bulle explique le geste. « Démonstration complète » joue tous les scénarios à la suite. Pause fige la machine (la vue reste libre) ; toucher une commande de la console vous rend les commandes. Un scénario montré ne compte pas dans votre progression.'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace. Le réinitialiser en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
       ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec les flèches à l’écran, la molette ou les touches I (avancer), K (reculer), J et L (pas de côté), U et O (tourner). Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne ; la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage, mât dressé) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
@@ -833,21 +882,43 @@ export async function demarrerT() {
   $('#m-stop').addEventListener('click', () => { if (partie && !partie.fini) partie.abandonner(); });
 
   function finPartie(p) {
-    // un scénario arrêté par l'apprenant n'est pas enregistré dans sa progression
-    if (def && !p.abandon) progres.garder(def.id, p.note, p.reussi, IDS_T, STOCK);
+    // la démonstration a-t-elle joué dans cette partie ? (demonstration.js)
+    const D = demo.finPartie(p);
+    // un scénario arrêté par l'apprenant, ou joué par la démonstration, n'est pas enregistré dans sa progression
+    if (def && !p.abandon && !D.joue) progres.garder(def.id, p.note, p.reussi, IDS_T, STOCK);
     sons.evt(p.reussi ? 'reussi' : 'faute');
+    majMission(true);
+    // démonstration complète : le scénario suivant se lance de lui-même (annoncé dans le bandeau), sans fenêtre
+    if (D.suite) return;
     const suivant = IDS_T[IDS_T.indexOf(def.id) + 1];
     const mm = Math.floor(p.temps / 60), ss = String(Math.floor(p.temps % 60)).padStart(2, '0');
-    $('#resultat').innerHTML = `<div class="f-tete"><b>${esc(t(def.titre))}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>
-      <div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mm}:${ss} · ${p.etape}/${def.etapes.length}</small></span></div>
-      ${p.abandon ? `<p class="note">${esc(t('abandon'))}</p>` : ''}
-      <h4>${esc(t('fautes'))}</h4>${p.fautes.length ? `<ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''}</li>`).join('')}</ul>` : `<p>${esc(t('aucune_faute'))}</p>`}
-      <div class="btns"><button class="btn" data-r="re">${esc(t('recommencer'))}</button>${suivant ? `<button class="btn prim" data-r="suiv">${esc(t('suivant'))}</button>` : ''}<button class="btn" data-r="menu">${esc(t('menu'))}</button></div>`;
+    const fautes = `<h4>${esc(t('fautes'))}</h4>${p.fautes.length ? `<ul class="res-fautes">${p.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}${f.critique ? ' ⛔' : ''}</li>`).join('')}</ul>` : `<p>${esc(t('aucune_faute'))}</p>`}`;
+    const tete = (html, titre = t(def.titre)) => `<div class="f-tete"><b>${esc(titre)}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>${html}`;
+    // boutons : [action, libellé, principal]
+    const boutons = (liste) => `<div class="btns">${liste.filter(Boolean).map(([r, lib, prim]) => `<button class="btn${prim ? ' prim' : ''}" data-r="${r}">${esc(lib)}</button>`).join('')}</div>`;
+    if (D.demo && p.reussi) {
+      // scénario montré jusqu'au bout : à l'apprenant de le faire
+      const detail = D.fin ? `${IDS_T.length} ${L('scénarios montrés', 'scenarios shown')}` : `${t('temps')} ${mm}:${ss} · ${p.etape}/${def.etapes.length}`;
+      $('#resultat').innerHTML = tete(`<div class="res-tete demo"><span class="res-note">▶</span><span>${esc(D.fin ? L('Démonstration complète terminée', 'Full demonstration finished') : L('Démonstration terminée', 'Demonstration finished'))}<br><small>${esc(detail)}</small></span></div>
+        <p class="demo-note">${esc(D.fin ? L('À vous maintenant : refaites les scénarios dans l’ordre, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do the scenarios in order, the “How to” bubble guides you at each step. A demonstration does not count in your progress.')
+    : L('À vous maintenant : refaites ce scénario, la bulle « Comment faire » vous guide à chaque étape. Une démonstration ne compte pas dans votre progression.', 'Your turn now: do this scenario yourself, the “How to” bubble guides you at each step. A demonstration does not count in your progress.'))}</p>
+        ${p.fautes.length ? fautes : ''}
+        ${boutons(D.fin ? [['premier', L('À vous : commencer le scénario 1', 'Your turn: start scenario 1'), true], ['menu', t('menu')]]
+    : [['re', L('À vous : faire ce scénario', 'Your turn: do this scenario'), true], suivant && ['demo-suiv', `▶ ${L('Démonstration suivante', 'Next demonstration')}`], ['menu', t('menu')]])}`, D.fin ? L('Démonstration complète', 'Full demonstration') : undefined);
+    } else {
+      $('#resultat').innerHTML = tete(`<div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mm}:${ss} · ${p.etape}/${def.etapes.length}</small></span></div>
+        ${p.abandon ? `<p class="note">${esc(t('abandon'))}</p>` : ''}
+        ${D.joue && !p.abandon ? `<p class="demo-note">${esc(L('La démonstration a joué une partie de ce scénario : ce résultat n’est pas enregistré dans votre progression.', 'The demonstration played part of this scenario: this result is not saved in your progress.'))}</p>` : ''}
+        ${fautes}
+        ${boutons([['re', t('recommencer')], suivant && ['suiv', t('suivant'), true], ['menu', t('menu')]])}`);
+    }
     $('#resultat').hidden = false;
-    $('#resultat').querySelector('[data-r="re"]').addEventListener('click', () => lancer(def.id));
-    $('#resultat').querySelector('[data-r="suiv"]')?.addEventListener('click', () => lancer(suivant));
-    $('#resultat').querySelector('[data-r="menu"]').addEventListener('click', ouvrirMenu);
-    majMission(true);
+    const sur = (r, f) => $('#resultat').querySelector(`[data-r="${r}"]`)?.addEventListener('click', f);
+    sur('re', () => lancer(def.id));
+    sur('suiv', () => lancer(suivant));
+    sur('demo-suiv', () => demo.demontrer(suivant));
+    sur('premier', () => lancer(IDS_T[0]));
+    sur('menu', ouvrirMenu);
   }
 
   // ---------------------------------------------------------------- boucle
@@ -858,6 +929,7 @@ export async function demarrerT() {
   const p0 = new THREE.Vector3(), dep = new THREE.Vector3();
   function pasLogique(dt) {
     p0.copy(model.root.position);
+    demo.pas(dt);   // la démonstration, si elle a les commandes, agit avant le pilote
     const bouge = pilote.pas(dt);
     bougeDernier = bouge;
     surveillerScenario();
@@ -891,6 +963,7 @@ export async function demarrerT() {
     last = now;
     const dt = Math.min(0.1, dtReel); // caméra, phares et sons
     consoleUI.majAmpli(now);
+    demo.image(now);
     // affichage interrompu : rien n'avance, sons coupés
     if (pauses.has('contexte')) { sons.maj(SILENCE, dt); rendPrec = null; return; }
     // logique en sous-pas d'au plus 0,05 s (boucle.js) : le temps simulé suit le temps réel jusqu'à 4 images/s
@@ -915,10 +988,12 @@ export async function demarrerT() {
     // phares de la machine (Drill Light)
     if (majPhares(dt)) rendu.demander();
     // sons : pompe, compresseur, translation, avertisseur, alarme
+    // simulation figée (pause de la démonstration, essais) : plus rien ne bouge ni ne sonne, les moteurs tournent
+    const fige = pauses.size > 0;
     sons.maj({
-      pompe: eris.s.power && eris.s.pompe && !eris.s.estop, debit: pilote.etat.debit, compresseur: eris.s.compresseur && !eris.s.estop,
-      air: false, mouvement: pilote.etat.mouvement, rpm: 0, frappe: false,
-      klaxon: eris.s.klaxon > 0, alarme: eris.s.alarmes.length > 0 && !eris.s.silence,
+      pompe: eris.s.power && eris.s.pompe && !eris.s.estop, debit: fige ? 0 : pilote.etat.debit, compresseur: eris.s.compresseur && !eris.s.estop,
+      air: false, mouvement: fige ? 0 : Math.max(Math.abs(pilote.etat.mouvement), pilote.etat.chenilles), rpm: 0, frappe: false,
+      klaxon: !fige && eris.s.klaxon > 0, alarme: !fige && eris.s.alarmes.length > 0 && !eris.s.silence,
     }, dt);
     if (sc.ombres.avant(now)) rendu.demander();
     // image dessinée seulement si elle change (boucle.js) ; sinon le canevas garde la précédente
@@ -965,6 +1040,7 @@ export async function demarrerT() {
     const glis = v('shift');
     const etats = [];
     if (Math.abs(pilote.etat.mouvement) > 0.01) etats.push(`${L('en déplacement', 'tramming')} ${(Math.abs(pilote.etat.mouvement) * 3.6).toFixed(1)} km/h`);
+    else if (pilote.etat.chenilles > 0.01) etats.push(L('pivot sur place', 'pivoting on the spot'));
     if (v('tilt') > 89.5 * DEG) etats.push(L('mât couché', 'mast laid down'));
     else if (Math.abs(v('tilt')) < 1.5 * DEG) etats.push(L('mât dressé', 'mast upright'));
     else if (v('tilt') > REPLI) etats.push(L('mât au-dessus du porteur', 'mast over the carrier'));
@@ -976,7 +1052,7 @@ export async function demarrerT() {
     const el = ['stingDn', 'stingUp'].filter((a) => pilote.etat.contact.get(a) === 1).length;
     if (el === 2) etats.push(L('élindes calées', 'stingers set'));
     else if (el === 1) etats.push(L('une élinde calée', 'one stinger set'));
-    const html = `<span><i>Dump</i><b>${Math.round(90 - v('tilt') / DEG)}°</b><small>Swing ${Math.round(v('roll') / DEG - 90)}°</small></span>
+    const html = `<span><i>Dump</i><b>${Math.round(90 - v('tilt') / DEG)}°</b><small>Swing ${Math.round(Math.abs(v('roll')) / DEG - 90)}°</small></span>
       <span><i>${L('Avance', 'Feed')}</i><b>${cm(-v('ext'))}</b><small>${L('glissière', 'slide')} ${glis > 0.005 ? '+' : ''}${cm(glis)}</small></span>
       <span><i>${L('Axe ↔ marquage', 'Axis ↔ marking')}</i><b>${ecart < 3 ? cm(ecart) : `${ecart.toFixed(1)} m`}</b><small>${ecart <= 0.1 ? L('sur le marquage', 'on the marking') : ecart <= 0.3 ? L('à portée de glissière', 'within slide reach') : ' '}</small></span>
       <span class="cyc" title="${esc(etats.join(' · '))}"><i>${L('Machine', 'Rig')}</i><b>${esc(etats.slice(0, 3).join(' · ') || '—')}</b></span>`;
@@ -1021,7 +1097,7 @@ export async function demarrerT() {
 
   // Accès pour les essais automatisés
   window.SIM = {
-    modele: 'du311t', eris, rig, pilote, plant, env, partie: () => partie, lancer, ctx, vue, marche: marcheur, basculerMarche, guide,
+    modele: 'du311t', eris, rig, pilote, plant, env, partie: () => partie, lancer, ctx, vue, marche: marcheur, basculerMarche, guide, demo,
     pause: (on) => { if (on) pauses.add('essais'); else { pauses.delete('essais'); last = performance.now(); } },
     avancer: (sec, dt = 1 / 30) => { for (let k = 0; k < Math.round(sec / dt); k++) pasLogique(dt); consoleUI.maj(true); majMission(true); majEtat(); },
     axe: () => axeEvalue(), ecart: ecartCible, cible: CIBLE,

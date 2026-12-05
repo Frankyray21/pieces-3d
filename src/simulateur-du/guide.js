@@ -450,12 +450,15 @@ function schema(g, tactile) {
 
 /**
  * Crée la bulle d'aide. opts : eris, ctx (contexte des scénarios), partie(), def() (scénario en cours), toast(texte),
- * guides (table des buts par scénario et par étape ; par défaut GUIDES, celle de la DU311).
+ * guides (table des buts par scénario et par étape ; par défaut GUIDES, celle de la DU311), surMontrer (appelé par
+ * « Montre-moi » à la place du doigt fantôme : la démonstration qui prend les commandes, demonstration.js).
  * Retourne { maj, geste, etat } ; maj() est appelée par la boucle d'interface (10 fois par seconde).
  */
-export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = GUIDES }) {
+export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = GUIDES, surMontrer = null }) {
   const s = eris.s;
   let actif = true;
+  // la démonstration (demonstration.js) joue : bulle toujours affichée, sans « Montre-moi » ni « ✕ »
+  let demoActif = false;
   try { actif = localStorage.getItem(CLE) !== 'off'; } catch (err) { /* stockage refusé : bulles affichées */ }
   let tactile = !!window.matchMedia?.('(pointer: coarse)').matches;
   window.addEventListener('pointerdown', (ev) => {
@@ -630,18 +633,18 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     const tx = texte(g, tactile);
     const sch = schema(g, tactile);
     const html = `<div class="gd-tete"><b>${esc(t(e('Comment faire', 'How to')))}</b><span>${esc(t(e('Étape', 'Step')))} ${P.etape + 1}/${D.etapes.length}</span>
-      <button type="button" class="gd-x" title="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}" aria-label="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}">✕</button></div>
+      ${demoActif ? '' : `<button type="button" class="gd-x" title="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}" aria-label="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}">✕</button>`}</div>
       <div class="gd-corps"><div class="gd-schema">${sch}</div><p>${tx.html}</p></div>
       <div class="gd-pied">${tx.cle && !tactile ? `<span class="gd-cle">${esc(t(e('Clavier :', 'Keyboard:')))} <kbd>${esc(tx.cle)}</kbd></span>` : '<span></span>'}
-      ${g.k === 'ui' || g.k === 'insp' || g.k === 'console' || g.attendre ? '' : `<button type="button" class="gd-demo">▶ ${esc(t(e('Montre-moi', 'Show me')))}</button>`}</div><i class="gd-pointe" aria-hidden="true"></i>`;
+      ${demoActif || g.k === 'ui' || g.k === 'insp' || g.k === 'console' || g.attendre ? '' : `<button type="button" class="gd-demo">▶ ${esc(t(e('Montre-moi', 'Show me')))}</button>`}</div><i class="gd-pointe" aria-hidden="true"></i>`;
     if (html === dernierHtml) return;
     dernierHtml = html;
     bulle.innerHTML = html;
-    bulle.querySelector('.gd-x').addEventListener('click', () => {
+    bulle.querySelector('.gd-x')?.addEventListener('click', () => {
       sauver(false); force = false; depuis = performance.now(); cacher();
       toast(t(e('Bulles d’aide masquées : le « ? » de l’étape en cours les rouvre.', 'Help bubbles hidden: the “?” of the current step brings them back.')));
     });
-    bulle.querySelector('.gd-demo')?.addEventListener('click', () => montrer());
+    bulle.querySelector('.gd-demo')?.addEventListener('click', () => (surMontrer ? surMontrer() : montrer()));
   }
 
   /** Le « ? » de l'étape en cours (panneau de la mission) rouvre la bulle. */
@@ -735,9 +738,9 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     cibles = cs.els;
     affiche = gg;
     // geste noté au temps de réaction : rien, ni même le rappel après 12 s, sauf si l'apprenant a demandé la bulle (« ? »)
-    if (g.discret && !force) { cacher(); return; }
+    if (g.discret && !force && !demoActif) { cacher(); return; }
     const bloque = (now - depuis) / 1000 > BLOCAGE;
-    const montrerBulle = actif || force;
+    const montrerBulle = actif || force || demoActif;
     if (!montrerBulle && !bloque) { cacher(); return; }
     // anneaux : la commande principale pulse, les autres sont cerclées
     anneaux.forEach((a, i) => {
@@ -763,5 +766,12 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     cibles: () => cibles,
     actif: () => actif,
     regler: (on) => { sauver(on); dernierHtml = ''; maj(); },
+    // Pour la démonstration (demonstration.js) :
+    /** Elle prend (on) ou rend les commandes : pendant qu'elle joue, la bulle de chaque geste reste affichée. */
+    demo: (on) => { demoActif = !!on; dernierHtml = ''; },
+    /** Recalcule le geste en cours sans rien redessiner (entre deux images). */
+    evaluer: () => { geste = calculer(); return geste; },
+    /** Centre de la manette et point orange où appuyer pour le sens (x, y) : { cx, cy, px, py, rp }. */
+    pointManette: centrePad,
   };
 }

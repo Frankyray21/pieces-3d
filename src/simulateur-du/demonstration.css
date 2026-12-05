@@ -1,0 +1,103 @@
+/* Démonstration (demonstration.js) : bandeau en haut de la page pendant que le simulateur a les commandes, doigt qui
+   va aux commandes, manette tenue et fonction en surbrillance, boutons qui la lancent (menu, panneau de la mission). */
+
+/* Bandeau : une rangée de plus en haut de la page ; la vue 3D et la console gardent toute leur largeur, rien n'est
+   couvert. Au-dessus de la bulle d'aide (29), sous les fenêtres (30, placées après lui dans la page). */
+body.demo #app { grid-template-rows: auto 1fr auto; }
+#demo-barre {
+  position: relative; z-index: 30; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 5px 12px;
+  padding-top: max(5px, env(safe-area-inset-top)); padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right));
+  background: #2a1a0c; border-bottom: 2px solid var(--orange, #e8761c); color: var(--texte, #e8ebef);
+}
+/* la barre du haut n'a plus l'encoche de l'écran au-dessus d'elle */
+body.demo #barre { padding-top: 8px; }
+.dm-titre { display: flex; align-items: center; gap: 8px; flex: none; font: 600 17px/1 var(--f-display, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: var(--orange-2, #ffb46b); }
+.dm-titre i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange, #e8761c); box-shadow: 0 0 0 0 rgba(232, 118, 28, 0.7); animation: dm-pouls 1.4s ease-out infinite; }
+#demo-barre.pause .dm-titre i { animation: none; background: var(--jaune, #f1c232); }
+@keyframes dm-pouls { to { box-shadow: 0 0 0 9px rgba(232, 118, 28, 0); } }
+.dm-texte { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.25; }
+/* parts du texte selon la largeur : .dm-long retirée sur téléphone, .dm-court seulement sur téléphone ; titre court
+   (« Démonstration ») sur tablette, où « Scénario 3/5 » dit déjà que c'est la démonstration complète */
+.dm-court, .dm-t-court { display: none; }
+#demo-barre .btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.dm-ic { width: 10px; height: 10px; fill: currentColor; flex: none; }
+#demo-barre .dm-pause { min-width: 7.5em; }
+#demo-barre .dm-pause[aria-pressed="true"] { background: var(--jaune, #f1c232); border-color: var(--jaune, #f1c232); color: #1a1402; }
+#demo-barre .dm-main { background: var(--orange, #e8761c); border-color: var(--orange, #e8761c); color: #1a0c02; }
+#demo-barre .dm-main:hover { background: #f58a34; }
+
+/* Doigt de la démonstration : il va à la commande, s'y enfonce, reste sur la manette tenue. Translucide : le libellé
+   du bouton se lit dessous. */
+.dm-doigt {
+  position: fixed; z-index: 31; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 40% 35%, rgba(255, 255, 255, 0.5), rgba(255, 214, 170, 0.22) 70%);
+  border: 3px solid #fff; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(232, 118, 28, 0.55);
+  transition: transform 0.32s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+.dm-doigt.dm-second { box-shadow: 0 3px 12px rgba(0, 0, 0, 0.6), 0 0 0 5px rgba(241, 194, 50, 0.55); }
+/* Nom de la fonction commandée par la manette tenue : sur son libellé, par-dessus le doigt, toujours entier. */
+.dm-nom {
+  position: fixed; z-index: 32; left: 0; top: 0; max-width: min(170px, calc(100vw - 8px)); padding: 3px 8px; border-radius: 7px; pointer-events: none;
+  background: var(--orange-2, #ffb46b); color: #1a0c02; font: 700 12.5px/1.15 var(--f-body, sans-serif); text-align: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.7), 0 0 0 2px #1a0c02; white-space: normal; overflow-wrap: normal;
+}
+
+/* Manette tenue par la démonstration : bord orange comme sous le doigt de l'apprenant, pouce déplacé (console.js). */
+.ce-pad.dm-tenu { border-color: var(--orange, #e8761c); box-shadow: inset 0 0 18px #000a, 0 0 0 3px rgba(232, 118, 28, 0.35); }
+.ce-pad.dm-tenu .ce-pouce { transition: transform 0.22s ease-out; }
+/* Commande que la démonstration enfonce */
+.ce-b.dm-appui, .ce-power.dm-appui { background: #8a4a12; border-color: var(--orange-2, #ffb46b); color: #fff; transform: translateY(1px) scale(0.96); box-shadow: 0 0 0 3px rgba(255, 180, 107, 0.55); }
+.ce-estop.dm-appui { box-shadow: 0 1px 0 #6d0a05, 0 0 0 5px rgba(255, 180, 107, 0.6); }
+
+/* Panneau de la mission : « Démonstration » à côté de « Abandonner » */
+#m-demo { margin: 10px 6px 0 0; border-color: #5a3412; background: #2a1a0c; color: #ffd9b3; }
+#m-demo:hover { background: #3a210c; border-color: var(--orange, #e8761c); }
+
+/* Menu des scénarios : « Démonstration complète » au-dessus de la liste, « Démonstration » à droite de chaque scénario */
+.demo-tout {
+  width: 100%; display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; text-align: left; margin: 0 0 8px;
+  background: #2a1a0c; border: 1px solid var(--orange, #e8761c); border-radius: 10px; padding: 8px 10px; cursor: pointer; color: var(--texte, #e8ebef);
+}
+.demo-tout:hover { background: #3a210c; }
+.demo-tout .ic { font-size: 22px; text-align: center; }
+.demo-tout .tx { display: grid; gap: 2px; }
+.demo-tout .tx b { font: 600 16px var(--f-display, sans-serif); color: #ffd9b3; }
+.demo-tout .tx small { color: var(--doux, #9aa5b1); font-size: 12px; }
+.scen li.avec-demo { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
+.scen button.scen-demo {
+  width: auto; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 12px; white-space: nowrap;
+  background: #2a1a0c; border: 1px solid #5a3412; color: #ffd9b3; font: 600 12.5px var(--f-body, sans-serif);
+}
+.scen button.scen-demo:hover { background: #3a210c; border-color: var(--orange, #e8761c); }
+.scen button.scen-demo .dc { display: none; }
+/* Fenêtre de fin d'une démonstration */
+.res-tete.demo { background: #2a1a0c; }
+.res-tete.demo .res-note { color: var(--orange-2, #ffb46b); }
+.demo-note { margin: 0 0 8px; padding: 7px 10px; border-left: 3px solid var(--orange, #e8761c); background: #1d1810; border-radius: 0 8px 8px 0; color: var(--texte, #e8ebef); }
+
+/* Tablette et téléphone : titre court, texte sur trois lignes au plus, bouton du panneau de la mission masqué
+   (« Montre-moi » de la bulle et le menu lancent la démonstration). */
+@media (max-width: 900px) {
+  #demo-barre { gap: 8px; padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
+  .dm-titre { font-size: 15px; }
+  .dm-t-long { display: none; }
+  .dm-t-court { display: inline; }
+  .dm-texte { font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  #demo-barre .dm-pause { min-width: 0; }
+  #m-demo { display: none; }
+}
+/* Téléphone : l'essentiel seulement (« Étape 4/5 », « En pause »), l'étape se lit dans le panneau de la mission et
+   dans la bulle ; boutons aux libellés courts. */
+@media (max-width: 600px) {
+  .dm-titre > span { display: none; }
+  .dm-long { display: none; }
+  .dm-court { display: inline; }
+  .dm-texte { -webkit-line-clamp: 2; font-weight: 600; }
+  .scen button.scen-demo { padding: 6px 9px; }
+  .scen button.scen-demo .dl { display: none; }
+  .scen button.scen-demo .dc { display: inline; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dm-doigt { transition: none; }
+  .dm-titre i { animation: none; }
+}

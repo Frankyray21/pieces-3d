@@ -63,6 +63,14 @@ export const DUMP170 = { eye: [-0.44, -0.18], pied: [-1.58, -1.07], z: 0.29 };
 export const TIGE176 = { toujours: ['6', '11', '13', '10'], auBout: ['4', '2', '9'] };
 /** Repères des pièces de P178 qui sortent avec la tige. */
 export const TIGE178 = ['12', '13', '6', '10'];
+/** Sort de d (m, le long de son vérin) une pièce qui suit la tige. Sa position de repos (basePos, posée par
+ *  l'assemblage du vérin) suit : la visionneuse y ramène chaque pièce, et dessinerait sinon le vérin rentré, l'œil
+ *  de tige à côté de sa chape. Le simulateur reconnaît ces pièces à tigeSortie (src/sim/du311-t.js). */
+function sortirTige(q, d) {
+  q.position.x += d;
+  if (q.userData.basePos) q.userData.basePos.x += d;
+  q.userData.tigeSortie = true;
+}
 /** Traverses du châssis (repère de la glissière) : axe x, hauteurs haute et basse, épaisseur (X), hauteur (Y). */
 export const TRAV170 = { x: -0.3, haut: 0.2, bas: DUMP170.eye[1] - 0.02, e: 0.1, h: 0.15 };
 
@@ -276,8 +284,7 @@ export default function P170(api) {
     const ver = api.sub('P178');
     for (const q of ver.userData.parts) {
       if (!TIGE178.includes(q.userData.partRef)) continue;
-      q.position.x += SL.sortie;
-      q.userData.tigeSortie = true;
+      sortirTige(q, SL.sortie);
     }
     P('19', frame(ver, [RX, y, zF], [0, 0, -1], [-s, 0, 0], [0, s, 0]), [0, s * 0.35, 0]);
     // 1 — axe de l'œil de fond (Ø 1 1/4), tête en haut, goupille fendue dessous ;
@@ -325,8 +332,7 @@ export default function P170(api) {
     for (const q of ver.userData.parts) {
       const r = q.userData.partRef;
       if (!(TIGE176.toujours.includes(r) || (TIGE176.auBout.includes(r) && new THREE.Box3().setFromObject(q).getCenter(new THREE.Vector3()).x > 0.5))) continue;
-      q.position.x += LD - CYL176.pinRetracted;
-      q.userData.tigeSortie = true;
+      sortirTige(q, LD - CYL176.pinRetracted);
     }
     P('18', frame(ver, base, dir, [-dir[1], dir[0], 0], [0, 0, 1]), [-0.35, -0.2, s * 0.15]);
     // 3 — axes Ø 2 1/2 à plaquette d'arrêt (en haut et au pied) ; vis 21, rondelles 24

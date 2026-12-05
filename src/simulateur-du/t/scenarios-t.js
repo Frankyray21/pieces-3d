@@ -47,7 +47,7 @@ export const SCENARIOS_T = [
       { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn', 'Warn before moving: SYSTEM, Start layer, Horn'), ok: (c) => c.klaxon, page: 161 },
       { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
       { t: e('Maintenir Tram Enable', 'Hold Tram Enable'), ok: (c) => c.s.tramEnable, page: 138 },
-      { t: e('Amener l’axe de forage au-dessus du marquage (à 30 cm près) et s’arrêter', 'Bring the drill axis over the marking (within 30 cm) and stop'), ok: (c) => c.surCible(0.3) && Math.abs(c.etat.mouvement) < 0.02, page: 138 },
+      { t: e('Amener l’axe de forage au-dessus du marquage (à 30 cm près) et s’arrêter', 'Bring the drill axis over the marking (within 30 cm) and stop'), ok: (c) => c.surCible(0.3) && c.etat.chenilles < 0.02, page: 138 },
       { t: e('Relâcher Tram Enable', 'Release Tram Enable'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
     ],
     fautes: [
@@ -67,7 +67,7 @@ export const SCENARIOS_T = [
       { t: e('Abaisser les stabilisateurs arrière', 'Lower the rear outriggers'), ok: (c) => c.v('outR') <= AU_SOL, page: 140 },
       { t: e('Couche Feed : Feed Extend, sortir l’avance d’au moins 35 cm', 'Feed layer: Feed Extend, extend the feed by at least 35 cm'), ok: (c) => c.v('ext') <= -0.35 || Math.abs(c.v('tilt')) < 1.5 * DEG, page: 139 },
       { t: e('Dump Up jusqu’à 90° à l’écran (mât dressé) ; si le pied touche le sol, rentrer un peu l’avance', 'Dump Up to 90° on the screen (mast upright); if the foot touches the ground, retract the feed a little'), ok: (c) => Math.abs(c.v('tilt')) < 1.5 * DEG, page: 139 },
-      { t: e('Glissière (Mast Slide) : axe de forage à moins de 10 cm du marquage, mât d’aplomb (Swing à −90° ± 1°)', 'Mast Slide: drill axis within 10 cm of the marking, mast plumb (Swing at −90° ± 1°)'),
+      { t: e('Glissière (Mast Slide) : axe de forage à moins de 10 cm du marquage, mât d’aplomb (Dump à 90° ± 1,5°, Swing à −90° ± 1°)', 'Mast Slide: drill axis within 10 cm of the marking, mast plumb (Dump at 90° ± 1.5°, Swing at −90° ± 1°)'),
         ok: (c) => Math.abs(c.v('tilt')) < 1.5 * DEG && Math.abs(c.v('roll')) < 1 * DEG && c.surCible(0.1), page: 139 },
       { t: e('Feed Extend jusqu’au contact du sol', 'Feed Extend until it touches the ground'), ok: (c) => c.sol() < 0.03, page: 171 },
       { t: e('Couche Stinger : élindes inférieures au sol', 'Stinger layer: lower stingers on the floor'), ok: (c) => c.contact('stingDn'), page: 140 },

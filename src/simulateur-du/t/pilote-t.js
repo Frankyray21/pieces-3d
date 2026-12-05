@@ -68,7 +68,8 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
     contact: new Map(),
     msg: null,
     debit: 0,                 // débit total demandé (sons)
-    mouvement: 0,             // vitesse de translation (m/s)
+    mouvement: 0,             // vitesse de translation (m/s), nulle pendant un pivot sur place
+    chenilles: 0,             // vitesse de la chenille la plus rapide (m/s) : non nulle dès que la machine bouge
     collision: false,
   };
   let enLangue = () => false;
@@ -109,6 +110,7 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
   const SEUIL_PLAFOND = 2.4;   // m : rien ne pend plus bas dans la galerie
   const JEU_TOIT = 0.02;       // m : le mât s'arrête à 2 cm du toit
   const APPUI_TOIT = 0.01;     // m : l'élinde supérieure porte quand son bout est à 1 cm du treillis
+  const REARME = 0.01;         // m : jeu à rouvrir, au toit ou à la paroi, avant qu'un nouveau contact recompte une faute
   /** Marge sous le plafond d'un groupe de corps (m, négative s'il le traverse) et point le plus proche. */
   function sousPlafond(corps, pose = etat.pose) {
     rig.computeJ();
@@ -118,6 +120,8 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
   const horsParois = (b) => Math.max(b.zMax, -b.zMin) > LIM_Z || b.xMin < GALERIE.x0 + 0.3 || b.xMax > GALERIE.x1 - 0.3;
   /** Dépassement d'une boîte hors de la galerie (m, 0 si elle est dedans) : un mouvement qui le réduit reste permis. */
   const depassement = (b) => Math.max(0, b.zMax - LIM_Z, -b.zMin - LIM_Z, GALERIE.x0 + 0.3 - b.xMin, b.xMax - (GALERIE.x1 - 0.3));
+  /** Jeu d'une boîte aux parois de la galerie (m, négatif si elle dépasse). */
+  const jeuParoi = (b) => Math.min(LIM_Z - b.zMax, LIM_Z + b.zMin, b.xMin - (GALERIE.x0 + 0.3), GALERIE.x1 - 0.3 - b.xMax);
 
   // Obstacles au sol (personnes, télécommande sur son trépied) : cercles { x, z, r, quoi } donnés par la scène à
   // chaque pas (une personne marche). La foreuse s'arrête avant de les toucher.
@@ -334,8 +338,10 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
           msg = t2('Le mât touche la paroi de la galerie : arrêter et revenir.', 'The mast hits the gallery wall: stop and come back.');
           continue;
         }
-        etat.contact.delete('toit');
-        etat.contact.delete('paroi');
+        // La faute de toit ou de paroi ne se réarme qu'une fois le jeu rouvert (comme REARME_TOIT, pilote.js) : un
+        // autre axe qui bouge pendant que le premier bute encore ne la fait pas recompter à chaque image.
+        if (etat.contact.has('toit') && sousPlafond(MAT).marge >= JEU_TOIT + REARME) etat.contact.delete('toit');
+        if (etat.contact.has('paroi') && jeuParoi(b1) >= REARME) etat.contact.delete('paroi');
       }
       etat.contact.delete(a);
       // un autre mouvement a pu dégager un contact au sol (ex. Feed Retract libère Dump Up) : on réessaiera
@@ -345,6 +351,7 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
 
     // chenilles : chaque section donne la vitesse de sa chenille ; la machine avance et pivote
     etat.mouvement = 0;
+    etat.chenilles = 0;
     const qG = res.get('chG')?.qdot ?? 0, qD = res.get('chD')?.qdot ?? 0;
     if (qG || qD) {
       const pose0 = { ...etat.pose };
@@ -370,15 +377,21 @@ export function creerPiloteT({ rig, plant, eris, model, env, chenilles, axe }) {
         etat.collision = false;
         etat.chemin.G += dG; etat.chemin.D += dD;
         poser();
-        etat.mouvement = ds / dt;
+        // un pivot sur place n'avance pas (ds = 0) mais ses chenilles tournent : les deux vitesses sont données
+        if (dt > 0) { etat.mouvement = ds / dt; etat.chenilles = Math.max(Math.abs(dG), Math.abs(dD)) / dt; }
         emit({ type: 'deplace', ds, pivot: dG - dD });
         bouge = true;
       }
     }
 
-    // état affiché par la console ERIS (mât dressé : Swing −90°, Dump 90° ; mât couché : Dump 0°)
-    s.swing = v('roll') / DEG - 90;
+    // État affiché par la console ERIS (mât dressé : Swing −90°, Dump 90° ; mât couché : Dump 0°), mêmes conventions
+    // que la DU311 (pilote.js) : la valeur de Swing remonte de −90 quel que soit le côté du balancement, l'aiguille
+    // tourne dans le sens horaire avec Swing Clockwise.
+    const balance = v('roll') / DEG;
+    s.swing = Math.abs(balance) - 90;
+    s.swingAig = 90 - balance;
     s.dump = 90 - v('tilt') / DEG;
+    s.dumpAig = s.dump;
     // pastille « Outrigger Up » : éteinte tant qu'une paire n'est pas relevée
     s.stabAvant = v('outF') < RELEVE;
     s.stabArriere = v('outR') < RELEVE;
