@@ -29,7 +29,7 @@ const etape = (titre, f) => { const e0 = echecs; const detail = f(); console.log
 const DT = 1 / 60, RAYON = 0.06;                      // taillant du simulateur (MARTEAU.bit)
 const TROU = { x: 9, z: 0.35 }, MACHINE = { x: 4.59, z: 0 };
 const litres = (v) => `${v.toFixed(2)} L`;
-const valide = (S) => [S.s, S.w, S.c, S.mouille, S.m].every((a) => a.every((x) => Number.isFinite(x) && x >= 0));
+const valide = (S) => [S.s, S.w, S.c, S.mouille, S.m, S.f, S.lave].every((a) => a.every((x) => Number.isFinite(x) && x >= 0));
 
 /** Zone du simulateur (15 m × 5,4 m, cases de 2,5 cm), sol en légère pente, bouche du trou et pied du mât fermés. */
 function zone(pas = 0.025) {
@@ -88,6 +88,36 @@ etape('lavage : le jet dégage le tour du trou sans changer le volume de cutting
   for (let k = 0; k < S.s.length; k++) if (S.solide[k] && (S.s[k] || S.w[k] || S.c[k])) { verifier(false, 'du gravier ou de l\'eau sur un obstacle'); break; }
   verifier(ms / n < 4, `calcul : ${(ms / n).toFixed(2)} ms par pas`);
   return `${litres(avant.collet)} → ${litres(B.collet)} à moins de 45 cm, total ${litres(B.total)}, ${(ms / n).toFixed(2)} ms par pas`;
+});
+
+// ------------------------------------------------------------------ eau trouble : grise d'abord, plus claire ensuite
+etape('eau trouble : l\'eau sort grise d\'une surface sale, s\'éclaircit à mesure qu\'elle se lave, et décante au repos', () => {
+  const S = zone(); fore(S, 0.3, tirage(7));
+  const X = TROU.x - 0.35, Z = TROU.z - 0.1;
+  // trouble moyen (indice des fines) de l'eau autour du jet, pondéré par la hauteur d'eau
+  const trouble = (r = 0.5) => { let f = 0, w = 0; for (let j = 1; j < S.nz - 1; j++) for (let i = 1; i < S.nx - 1; i++) { const k = j * S.nx + i; if (S.w[k] < 0.0003 || Math.hypot(S.x(i) - X, S.z(j) - Z) > r) continue; f += S.f[k]; w += S.w[k]; } return w > 0 ? f / w : 0; };
+  const suite = []; let avant = 0, apres = 0;
+  for (let k = 0; k < 14 / DT; k++) {
+    const t = k * DT; vise(S, X + 0.06 * Math.sin(t * 2.1), Z + 0.06 * Math.cos(t * 1.7)); S.avance(DT);
+    if (k % Math.round(1 / DT) === 0) suite.push(trouble());
+    if (t >= 1 && t < 3) avant = Math.max(avant, trouble());
+    if (t >= 12) apres = Math.max(apres, trouble());
+  }
+  S.jet.actif = false;
+  const laveAutour = () => { let a = 0; for (let j = S.j(Z) - 8; j <= S.j(Z) + 8; j++) for (let i = S.i(X) - 8; i <= S.i(X) + 8; i++) if (Math.hypot(S.x(i) - X, S.z(j) - Z) < 0.2) a = Math.max(a, S.lave[j * S.nx + i]); return a; }, lave = laveAutour();
+  verifier(valide(S), 'valeurs finies et positives');
+  verifier(avant > 0.5, `au début, l'eau est grise : indice ${avant.toFixed(2)}`);
+  verifier(apres < 0.5 * avant, `après 12 s au même endroit, elle s'éclaircit : ${avant.toFixed(2)} → ${apres.toFixed(2)}`);
+  verifier(lave > 0.8, `la surface sous le jet est lavée (${lave.toFixed(2)})`);
+  for (let k = 0; k < 3 / DT; k++) S.avance(DT);
+  for (let k = 0; k < 60; k++) S.repos(1);
+  let fmax = 0; for (let k = 0; k < S.f.length; k++) if (S.w[k] > 0.0003) fmax = Math.max(fmax, S.f[k] / S.w[k]);
+  verifier(fmax < 0.25 * avant, `une minute au repos : les fines ont décanté (indice ${fmax.toFixed(2)})`);
+  // du gravier frais posé sur la surface lavée la resalit
+  let kl = 0; for (let k = 0; k < S.lave.length; k++) if (S.lave[k] > S.lave[kl]) kl = k;
+  S.seme(S.x(kl % S.nx), S.z(Math.floor(kl / S.nx)), 0.0004, 0.06); const resali = S.lave[kl];
+  verifier(resali < 0.5 * lave, `gravier frais : la surface redevient sale (${lave.toFixed(2)} → ${resali.toFixed(2)})`);
+  return `indice ${suite.map((x) => x.toFixed(2)).join(' ')} (une valeur par seconde), ${fmax.toFixed(2)} après une minute au repos`;
 });
 
 etape('repos : le calcul arrêté, le sol boit les flaques et le gravier ne change pas', () => {
