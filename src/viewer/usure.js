@@ -112,7 +112,8 @@ function cuireHauteur(geo, versRef, solY, hautFixe) {
   return geo;
 }
 
-// Type d'usure d'un matériau : 0 peinture, 1 acier nu, 2 caoutchouc / plastique ; null = laissé tel quel.
+// Type d'usure d'un matériau : 0 peinture, 1 acier nu, 2 caoutchouc / plastique (3 : gomme de pneu, d'après le profil
+// du maillage) ; null = laissé tel quel.
 const CAOU = /^(rubber|hose|plastic|cream|urethane|braid|caoutchouc|spirale|spiralenoire|plastique)/i;
 function typeDe(m) {
   if (!(m.isMeshStandardMaterial) || m.map || m.transparent || m.wireframe) return null;
@@ -126,13 +127,13 @@ function typeDe(m) {
 const variantes = new Map();
 /** Variante usée (mise en cache) d'un matériau, pour un profil donné. */
 function variante(base, type, graisse, frot, ton, neuve = false) {
-  const cle = `${base.uuid}|${graisse}|${frot}|${ton}|${neuve ? 'n' : ''}`;
+  const cle = `${base.uuid}|${type}|${graisse}|${frot}|${ton}|${neuve ? 'n' : ''}`;
   let v = variantes.get(cle);
   if (v) return v;
   v = base.clone();
   v.name = base.name;
   const f = base.userData.fin;
-  const preset = typeof f === 'string' ? f : type === 1 ? 'machined' : type === 2 ? 'rubber' : 'paint';
+  const preset = typeof f === 'string' ? f : type === 1 ? 'machined' : type >= 2 ? 'rubber' : 'paint';
   const reglages = typeof f === 'object' && f ? { ...f } : {};
   reglages.usure = { v: [type + (neuve ? 4 : 0), graisse, frot, ton] };
   withFinish(v, preset, reglages);
@@ -186,7 +187,9 @@ export function usureCubex(racine, opts = {}) {
     }
     const graisse = (opts.graisse ?? prof?.graisse ?? (fe ? GRAISSE[fe] : 0.12)) || 0.12;
     const frot = prof?.frotte ?? (fe && FROTTE[fe] ? 1 : 0);
-    const nouveaux = mats.map((m, i) => (types[i] == null || types[i] === -1 ? m : variante(m, types[i], graisse, frot, ton, !!opts.neuve)));
+    // profil d'un pneu : gomme en service (type 3) et propre réglage neuf / en service, même sur une machine neuve
+    const neuve = !!(prof?.neuve ?? opts.neuve);
+    const nouveaux = mats.map((m, i) => (types[i] == null || types[i] === -1 ? m : variante(m, types[i] === 2 && prof?.pneu ? 3 : types[i], graisse, frot, ton, neuve)));
     o.material = Array.isArray(o.material) ? nouveaux : nouveaux[0];
     if (o.userData.baseMaterial) o.userData.baseMaterial = o.material;
     nb++;

@@ -68,39 +68,58 @@ function triangles() {
     g.computeVertexNormals();
     return new THREE.Mesh(g);
   };
-  return { quad, geo };
+  return { tri, quad, geo };
 }
+
+/** Nombre pseudo-aléatoire reproductible dans [0, 1) (usure propre à chaque barrette, même à chaque chargement). */
+const hasard = (a) => { const x = Math.sin(a * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 
 /**
  * Bande de roulement : deux rangées de 20 barrettes décalées d'un demi-pas, inclinées de 25° (chevrons), de 4,5 cm de
- * large au centre et 6,5 cm à l'épaulement, hautes de 32 mm, flancs en dépouille (le dessus est 18 % plus étroit que
- * la base). Chaque barrette suit la carcasse : base noyée de 4 mm sur toute sa longueur, et elle descend sur
- * l'épaulement en contrefort (rien ne flotte au-dessus du flanc). Axe selon Z.
+ * large au centre et 6,5 cm à l'épaulement, flancs en dépouille (le dessus est 18 % plus étroit que la base). Chaque
+ * barrette suit la carcasse : base noyée de 4 mm sur toute sa longueur, et elle descend sur l'épaulement en contrefort
+ * (rien ne flotte au-dessus du flanc). Axe selon Z.
+ * Pneu en service (François, 2026-12-06 : « ajoute réalisme usure et saleté ») : 32 mm de sculpture à neuf, il en
+ * reste 22 à 26 selon la barrette ; arêtes du dessus arrondies par le roc (chanfrein de 4 mm), usure en dents de scie
+ * (le bord d'attaque plus bas de 2 à 4 mm), et une barrette sur quatre écornée par le roc (morceau de gomme arraché,
+ * 7 à 13 mm de profond sur 3 cm).
  */
 function bandeRoulement() {
-  const n = 20, K = 10, z0 = 0.004, z1 = 0.148, prof = 0.032, Rmax = WHEEL.r, pente = Math.tan((25 * Math.PI) / 180);
-  const { quad, geo } = triangles();
+  const n = 20, K = 10, z0 = 0.004, z1 = 0.148, prof = 0.032, Rmax = WHEEL.r, pente = Math.tan((25 * Math.PI) / 180), ch = 0.004;
+  const { tri, quad, geo } = triangles();
   const P = (th, r, z) => [r * Math.cos(th), r * Math.sin(th), z];
   for (let i = 0; i < n; i++) {
     for (const s of [1, -1]) {
+      const id = i * 2 + (s > 0 ? 0 : 1);
+      const use = 0.006 + 0.004 * hasard(id), dent = 0.002 + 0.002 * hasard(id + 0.31);
+      const ecorne = hasard(id + 0.73) < 0.25 ? { k: 1 + Math.floor(hasard(id + 0.91) * 7), p: 0.007 + 0.006 * hasard(id + 0.47) } : null;
       const th0 = ((i + (s > 0 ? 0 : 0.5)) / n) * Math.PI * 2;
       const sec = [];
       for (let k = 0; k <= K; k++) {
         const t = k / K, za = z0 + t * (z1 - z0), z = s * za, rc = rayonCarcasse(z);
         const th = th0 + ((za - z0) * pente) / 0.53;
-        const db = (0.0225 + t * 0.01) / rc, dt = db * 0.82;
-        const rb = rc - 0.004, rt = Math.min(Rmax, rc + prof);
-        sec.push({ th, Lb: P(th - db, rb, z), Rb: P(th + db, rb, z), Rt: P(th + dt, rt, z), Lt: P(th - dt, rt, z) });
+        const db = (0.0225 + t * 0.01) / rc, dt = db * 0.82, c = ch / rc;
+        const rb = rc - 0.004;
+        const creux = ecorne && (k === ecorne.k || k === ecorne.k + 1) ? ecorne.p : 0;
+        const rL = Math.max(rb + 0.008, Math.min(Rmax, rc + prof) - use - creux), rR = Math.max(rb + 0.007, rL - dent);
+        sec.push({
+          th, z,
+          Lb: P(th - db, rb, z), Rb: P(th + db, rb, z),
+          Rm: P(th + dt, rR - ch, z), Rt: P(th + dt - c, rR, z), Lt: P(th - dt + c, rL, z), Lm: P(th - dt, rL - ch, z),
+        });
       }
+      const contour = ['Lb', 'Rb', 'Rm', 'Rt', 'Lt', 'Lm'];
       for (let k = 0; k < K; k++) {
         const a = sec[k], b = sec[k + 1], thm = (a.th + b.th) / 2;
         const rad = [Math.cos(thm), Math.sin(thm), 0], tan = [-Math.sin(thm), Math.cos(thm), 0];
-        quad(a.Lt, a.Rt, b.Rt, b.Lt, rad); // dessus
-        quad(a.Rb, a.Rt, b.Rt, b.Rb, tan); // flanc avant
-        quad(a.Lb, a.Lt, b.Lt, b.Lb, tan.map((x) => -x)); // flanc arrière
-        quad(a.Lb, a.Rb, b.Rb, b.Lb, rad.map((x) => -x)); // dessous (noyé, ferme le volume)
+        const sens = [rad.map((x) => -x), tan, rad.map((x, j) => x + tan[j]), rad, rad.map((x, j) => x - tan[j]), tan.map((x) => -x)];
+        contour.forEach((q, j) => { const q2 = contour[(j + 1) % 6]; quad(a[q], a[q2], b[q2], b[q], sens[j]); });
       }
-      for (const [c, sz] of [[sec[0], -s], [sec[K], s]]) quad(c.Lb, c.Rb, c.Rt, c.Lt, [0, 0, sz]); // bouts
+      // bouts : éventail depuis le milieu de la section
+      for (const [c, sz] of [[sec[0], -s], [sec[K], s]]) {
+        const m = [0, 1, 2].map((j) => contour.reduce((acc, q) => acc + c[q][j], 0) / 6);
+        contour.forEach((q, j) => tri(m, c[q], c[contour[(j + 1) % 6]], [0, 0, sz]));
+      }
     }
   }
   return geo();
@@ -182,9 +201,11 @@ export function pneu1200(S) {
     sculpture,
   );
   // usure du simulateur : le pneu tourne et roule dans la boue grise des cuttings ; la hauteur d'usure est la même sur
-  // tout le tour (comme une chenille), poussière et boue par plaques sur les flancs, plus dans la sculpture
-  pneu.traverse((o) => { if (o.isMesh) { o.userData.usureProfil = { graisse: 0.05, frotte: 0.55 }; o.userData.hautUsure = 0.2; } });
-  sculpture.userData.hautUsure = 0.16;
+  // tout le tour (comme une chenille), boue et poussière par plaques sur les flancs, plus dans la sculpture. La machine
+  // reste neuve et un peu sale, mais le pneu a roulé : gomme en service (pneu, usure.js : gomme ternie par plaques,
+  // arêtes des barrettes frottées sur le roc), pas l'aspect neuf.
+  pneu.traverse((o) => { if (o.isMesh) { o.userData.usureProfil = { graisse: 0.05, frotte: 0.7, neuve: false, pneu: true }; o.userData.hautUsure = 0.4; } });
+  sculpture.userData.hautUsure = 0.34;
   return pneu;
 }
 

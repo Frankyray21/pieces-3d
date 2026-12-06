@@ -5,7 +5,7 @@
 //   xyz = distance (÷ 2 m) aux arêtes VIVES CONVEXES du triangle (méthode barycentrique : la valeur
 //         interpolée est exactement la distance du fragment à chaque arête qui en est une),
 //   w   = hauteur au-dessus du sol au repos (÷ 8 m).
-// Réglages (uniform uUsure) : x = type (0 peinture, 1 acier nu, 2 caoutchouc ; + 4 : machine neuve, voir plus bas), y = graisse (0 à 1),
+// Réglages (uniform uUsure) : x = type (0 peinture, 1 acier nu, 2 caoutchouc, 3 gomme de pneu ; + 4 : machine neuve, voir plus bas), y = graisse (0 à 1),
 //   z = frottement (chenilles : arêtes polies au lieu d'écaillées), w = ton (assombrit les dépôts, jeu).
 // Couches, de la peinture vers le dessus : peinture délavée (farineuse, plus sur les dessus), rayures,
 // éclats aux arêtes (apprêt, acier nu ou rouille selon l'âge), taches de rouille, coulées de crasse,
@@ -184,6 +184,16 @@ if ( usCaou > 0.5 ) {
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.03, 0.029 ), 0.35 );
   usRug = max( usRug, 0.85 );
   usCC = 0.0;
+}
+// Gomme de pneu en service (type 3) : gomme ternie, gris brunâtre par plaques ; arêtes des barrettes frottées sur le roc
+// (gris clair mat, éraflures fines), petites entailles claires semées sur la gomme.
+if ( usType > 2.5 && usV > 0.5 ) {
+  float ox = 0.25 + 0.5 * smoothstep( 0.3, 0.8, nL + ( nM - 0.5 ) * 0.4 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.05, 0.048, 0.044 ), ox * 0.55 );
+  float frotte = ( 1.0 - smoothstep( 0.0, 0.012 + 0.008 * nC, dBord ) ) * ( 0.55 + 0.45 * nT );
+  float entaille = smoothstep( 0.86, 0.9, nC * 0.55 + nT * 0.55 ) * 0.7;
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.09, 0.086, 0.08 ), clamp( max( frotte, entaille ), 0.0, 1.0 ) * 0.75 );
+  usRug = max( usRug, 0.92 );
 }
 
 // 2. Rayures (outils, roc) : traits clairs d'apprêt ou d'acier sur la peinture, polis sur l'acier nu.
