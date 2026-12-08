@@ -6,13 +6,15 @@
 // vers la cabine. Le moteur se construit dans un repère moteur (« E ») : x = 0 sur la face du carter de volant,
 // +x vers le ventilateur, y = 0 sur l'axe du vilebrequin, +z du côté échappement / turbo (gauche de la machine) ;
 // e2m() le ramène au repère du porteur (face SAE à x = −1,44 m, vilebrequin à y = 1,38 m).
-// Encombrement du moteur ≈ 0,99 (x, de −2,43 à −1,44 ; ventilateur compris) × 0,84 (y, de 1,08 à 1,92) × 0,66 m (z).
+// Encombrement du moteur ≈ 0,85 (x, de −2,29 à −1,44, moyeu de ventilateur compris) × 0,84 (y, de 1,08 à 1,92) × 0,66 m
+// (z). Le ventilateur et le refroidisseur d'air de suralimentation sont au radiateur (P039, ligne 14) ; orifices du
+// moteur exportés dans MOT (sortie du compresseur, entrée d'admission, thermostat, pompe à eau, gazole).
 // Cotes : C4.4 (4 cylindres en ligne, alésage 105 mm, course 127 mm, entraxe des cylindres ≈ 135 mm) d'après les
 // données du constructeur, carter de volant SAE 3 (bride Ø 451 mm, perçage Ø 428,6 mm) et volant SAE 10 (dessin
 // P051) ; visserie d'après la liste (M12 × 40, 5/8 × 3-1/2, 3/4 × 4-1/2) ; supports avant CAT 3054, consoles
 // arrière et plots d'après les coupes A-A, C-C et les détails B, D, E (échelle du dessin) ; disposition des
-// accessoires (pompe d'injection, filtre à gazole jaune « CAT », boîtier électronique, tuyau d'air noir le long du
-// dessus côté droit, turbo et coude enveloppé côté gauche) d'après les photos ph04, ph26 et ph33. Le reste est estimé.
+// accessoires (pompe d'injection, filtre à gazole jaune « CAT », boîtier électronique, colonne d'admission au bout
+// volant côté droit, turbo et coude enveloppé côté gauche) d'après les photos ph04, ph26 et ph33. Le reste est estimé.
 import * as THREE from 'three';
 import { sousOu, slab, rrect, rect, arc, tole, toleXZ, bande, decal } from '../outils.js';
 import { AR } from './P028.js';
@@ -35,7 +37,11 @@ MOT.compIn = e2m([0.13, 0.25, 0.3]); // entrée du compresseur (vers l'avant de 
 MOT.fuelIn = e2m([0.45, 0.2, -0.27]); // entrée de gazole sur la tête de filtre (côté droit)
 MOT.fuelRet = e2m([0.66, 0.43, -0.17]); // retour de gazole au-dessus de la culasse
 MOT.filtre = e2m([0.45, 0.165, -0.215]); // dessous de la tête de filtre à gazole (cartouche vers le bas)
-MOT.ventil = e2m([0.87, 0.18, 0]); // centre du ventilateur
+MOT.ventil = e2m([0.85, 0.18, 0]); // face du moyeu du ventilateur (ventilateur : P039)
+MOT.cacOut = e2m([0.34, 0.36, 0.4]); // sortie du compresseur vers le refroidisseur d'air (bout de l'embout, vers −x)
+MOT.cacIn = e2m([0.16, 0.53, -0.195]); // entrée du collecteur d'admission (embout vertical, vers +y)
+MOT.thermo = e2m([0.79, 0.48, 0]); // sortie du boîtier de thermostat (embout vers −x, vers le radiateur)
+MOT.pompeEau = e2m([0.7, 0.12, -0.15]); // entrée de la pompe à eau (embout vers +z)
 
 /** Enveloppe des objets construits dans le repère moteur pour les poser dans le repère du porteur. */
 export function enMoteur(S, ...objs) {
@@ -121,19 +127,11 @@ export function moteurC44(api) {
   dark.push(lathe([[0.02, 0.775], [0.07, 0.775], ...gorges(0.07, 0.779, 6), [0.07, 0.815], [0.04, 0.818], [0.04, 0.84], [0.02, 0.84]], 'darkSteel', { axis: 'x', seg: 32, pos: [0, WP.y, WP.z] }));
   yel.push(bx(0.66, 0.74, 0.43, 0.5, -0.04, 0.05, J, 0.012));
   yel.push(lathe([[0.022, 0.0], [0.026, 0.0], [0.026, 0.06], [0.029, 0.064], [0.026, 0.068], [0.026, 0.08], [0.022, 0.08]], J, { axis: 'x', seg: 20, pos: [0.71, 0.48, 0.0] }));
-  // Ventilateur aspirant (plastique noir) : moyeu et sept pales vrillées, Ø 0,46 m.
-  {
-    const pales = [cyl(0.065, 0.04, 'black', { axis: 'x', seg: 24 })];
-    for (let k = 0; k < 7; k++) {
-      const a = (k / 7) * Math.PI * 2;
-      const pale = extrude([[-0.024, 0.055], [0.024, 0.055], [0.05, 0.2], [0.04, 0.222], [0, 0.228], [-0.045, 0.218], [-0.052, 0.2]], 0.006, 'black', { bevel: 0.0015 });
-      pale.rotation.y = Math.PI / 2 + 0.42;
-      const p = group(pale);
-      p.rotation.x = a;
-      pales.push(p);
-    }
-    blk.push(at(group(...pales), [0.87, WP.y, WP.z]));
-  }
+  // Moyeu-entretoise du ventilateur (le ventilateur lui-même est la ligne 24 du radiateur, P039) ; entrée d'eau de la
+  // pompe (piquage vers la droite).
+  dark.push(lathe([[0.02, 0.84], [0.055, 0.84], [0.055, 0.85], [0.02, 0.85]], 'darkSteel', { axis: 'x', seg: 28, pos: [0, WP.y, WP.z] }));
+  yel.push(at(cyl(0.03, 0.05, J, { axis: 'z', seg: 20 }), [0.7, 0.12, -0.09]));
+  yel.push(lathe([[0.022, 0], [0.026, 0], [0.026, 0.035], [0.029, 0.039], [0.026, 0.043], [0.026, 0.06], [0.022, 0.06]], J, { axis: '-z', seg: 20, pos: [0.7, 0.12, -0.09] }));
   // Alternateur (côté droit, en haut) sur sa patte, poulie ; tendeur ; courroie poly-V autour des poulies.
   const AL = { y: 0.27, z: -0.2 };
   alu.push(lathe([[0, 0.62], [0.06, 0.62], [0.066, 0.63], [0.066, 0.74], [0.058, 0.75], [0.02, 0.755], [0, 0.755]], 'castAlu', { axis: 'x', seg: 28, pos: [0, AL.y, AL.z] }));
@@ -169,28 +167,25 @@ export function moteurC44(api) {
   stl.push(cyl(0.034, 0.07, 'steel', { axis: 'x', seg: 20, pos: [0.295, TB.y, TB.z] }));
   alu.push(lathe([[0, 0.18], [0.05, 0.18], [0.074, 0.195], [0.082, 0.225], [0.076, 0.252], [0.04, 0.262], [0, 0.262]], 'castAlu', { axis: 'x', seg: 28, pos: [0, TB.y, TB.z] }));
   alu.push(lathe([[0.03, 0.13], [0.04, 0.13], [0.04, 0.142], [0.043, 0.146], [0.04, 0.15], [0.045, 0.182], [0.03, 0.182]], 'castAlu', { axis: 'x', seg: 24, pos: [0, TB.y, TB.z] }));
-  alu.push(tube([[0.225, TB.y + 0.06, TB.z + 0.03], [0.2, 0.33, 0.31], [0.14, 0.35, 0.28]], 0.026, 'castAlu', { seg: 10, radial: 16 }));
+  // Sortie du compresseur : coude alu vers le refroidisseur d'air du radiateur (P039), bourrelet de durite.
+  alu.push(tube([[0.225, TB.y + 0.06, TB.z + 0.04], [0.24, 0.35, 0.385], [0.34, 0.36, 0.4]], 0.026, 'castAlu', { seg: 12, radial: 16 }));
+  alu.push(at(S.torus(0.026, 0.003, 'castAlu', { axis: 'x' }), [0.325, 0.36, 0.4]));
   stl.push(at(cyl(0.026, 0.045, 'steel', { axis: 'z', seg: 18 }), [0.3, 0.17, 0.39]));
   stl.push(S.rod([0.3, 0.17, 0.37], [0.36, 0.2, 0.36], 0.0025, 'steel', 6));
   stl.push(tube([[0.24, 0.2, 0.34], [0.26, 0.17, 0.37], [0.29, 0.17, 0.37]], 0.003, 'steel', { seg: 12, radial: 6 }));
-  // Tuyau d'air noir du compresseur à l'admission : passe derrière la culasse, au-dessus du carter de volant, et longe
-  // le dessus côté droit jusqu'au coude d'admission côté ventilateur (photo ph04), colliers à chaque bout.
-  const air = [[0.14, 0.35, 0.28], [0.09, 0.35, 0.22], [0.065, 0.35, 0.1], [0.065, 0.36, -0.1], [0.1, 0.43, -0.2], [0.22, 0.51, -0.215], [0.3, 0.52, -0.215], [0.6, 0.52, -0.215], [0.68, 0.5, -0.2], [0.7, 0.44, -0.175]];
-  blk.push(tube(air, 0.036, 'black', { seg: 64, radial: 16 }));
-  for (const [p, q] of [[air[0], air[1]], [air.at(-1), air.at(-2)]]) {
-    const c = S.ring(0.04, 0.035, 0.014, 'steel', { seg: 24 });
-    c.position.set(...p);
-    c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]).normalize());
-    stl.push(c);
-  }
-  yel.push(bx(0.66, 0.74, 0.36, 0.44, -0.2, -0.15, J, 0.012));
+  // Collecteur d'admission (fonte, côté droit, le long de la culasse) et sa colonne d'entrée montante au bout volant,
+  // où arrive le tuyau noir du refroidisseur d'air (P039, photo ph04).
+  yel.push(bx(0.17, 0.67, 0.35, 0.43, -0.2, -0.155, J, 0.015));
+  for (const x of cylX) yel.push(bx(x - 0.03, x + 0.03, 0.36, 0.42, -0.165, -0.15, J, 0.006));
+  yel.push(at(cyl(0.034, 0.08, J, { seg: 24 }), [0.16, 0.44, -0.195]));
+  yel.push(lathe([[0.03, 0], [0.034, 0], [0.034, 0.03], [0.037, 0.034], [0.034, 0.038], [0.034, 0.05], [0.03, 0.05]], J, { seg: 24, pos: [0.16, 0.48, -0.195] }));
   // Pompe d'injection rotative (côté droit, bout distribution), tuyaux haute pression vers la culasse.
   yel.push(lathe([[0, 0.52], [0.05, 0.52], [0.056, 0.54], [0.056, 0.68], [0.07, 0.69], [0.07, 0.7], [0, 0.7]], J, { axis: 'x', seg: 28, pos: [0, 0.1, -0.215] }));
   yel.push(bx(0.54, 0.64, 0.13, 0.2, -0.25, -0.18, J, 0.012));
   blk.push(at(cyl(0.017, 0.05, 'black', { axis: 'z', seg: 14 }), [0.58, 0.17, -0.27]));
   for (let k = 0; k < 4; k++) {
     const x = cylX[k];
-    stl.push(tube([[0.53, 0.14 + k * 0.012, -0.24], [0.5 - k * 0.02, 0.24, -0.215], [x, 0.31, -0.19], [x, 0.37, -0.16]], 0.0035, 'steel', { seg: 18, radial: 6 }));
+    stl.push(tube([[0.53, 0.14 + k * 0.012, -0.24], [0.5 - k * 0.02, 0.24, -0.215], [x, 0.29, -0.2], [x, 0.325, -0.158]], 0.0035, 'steel', { seg: 18, radial: 6 }));
   }
   // Tête de filtre à gazole (côté droit) avec pompe d'amorçage ; la cartouche est P033 (repère 12).
   yel.push(bx(0.41, 0.49, 0.165, 0.235, -0.255, -0.175, J, 0.01));

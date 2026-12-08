@@ -33,7 +33,7 @@ export default function P203(api) {
     g.add(at(extrude(lobe, I(0.25), 'zinc', { holes: [[0, -I(1.1), I(0.2)]] }), [0, 0, zh + I(0.125)]));
     // Oreille de préhension (plan yz) soudée sur la goupille et la plaque, trou de doigt Ø 1 po.
     const contour = [[zh + I(0.25), r * 0.6], [zh + I(0.25), I(1.5)]];
-    for (let k = 0; k <= 16; k++) { const a = (k / 16) * Math.PI; contour.push([zh - I(0.55) + I(0.8) * Math.cos(a), I(1.5) + I(0.8) * Math.sin(a)]); }
+    for (let k = 1; k <= 16; k++) { const a = (k / 16) * Math.PI; contour.push([zh - I(0.55) + I(0.8) * Math.cos(a), I(1.5) + I(0.8) * Math.sin(a)]); }
     contour.push([zh - I(1.6), r * 0.6]);
     // Profil donné en (z, y) : extrudé selon x puis tourné pour que la première coordonnée suive z.
     const tab = extrude(contour.map(([z, y]) => [-z, y]), I(0.25), 'zinc', { holes: [[-(zh - I(0.55)), I(1.5), I(0.5)]] });

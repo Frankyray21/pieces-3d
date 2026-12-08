@@ -26,8 +26,8 @@ export default function P097(api) {
   corps.add(at(cyl(I(0.78), 0.0012, 'steel', { seg: 32 }), [-L * 0.08, H + 0.0004, 0]));
   api.add(corps);
 
-  // 1 — cartouche logique 1012564-1 : chapeau six-pans 1-1/4 po, filet 7/8-14 dans la cavité, chemise à
-  // fenêtres et clapet conique (sous le corps en vue éclatée).
+  // 1 — cartouche logique 1012564-1 : chapeau six-pans 1-1/4 po, filet 7/8-14 dans la cavité, chemise
+  // et clapet conique (sous le corps en vue éclatée).
   const c = group(
     at(S.nut(I(1.25), I(0.45), 'steel'), [0, I(0.36), 0]),
     lathe([[0, I(0.58)], [I(0.45), I(0.58)], [I(0.5), I(0.62)], [I(0.5), I(0.78)], [I(0.42), I(0.84)], [0, I(0.84)]], 'steel', { seg: 28 }),

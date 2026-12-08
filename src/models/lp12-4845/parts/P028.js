@@ -290,7 +290,8 @@ export default function P028(api) {
         g.add(at(cyl(I(0.75), 0.13, 'steel', { axis: 'y' }), P));
       }
     }
-    api.part('17', g, [0, 0.35, 0]);
+    // Sous-ensemble détaillé P187, sans sa ligne 9 (les axes d'articulation sont le repère 18 du porteur).
+    api.part('17', sansRefs(sousOu(api, 'P187', () => g), ['9']), [0, 0.35, 0]);
   }
 
   // ---------------------------------------------------------------- 18 — axes d'articulation (700-0539 ×2)
@@ -301,7 +302,7 @@ export default function P028(api) {
       g.add(S.nut(I(3.1), I(1.6), 'zinc', { pos: [0, y1 + 0.03, 0] }));
       g.add(at(cyl(0.006, 0.02, 'brass', { axis: 'x' }), [I(1.6), y0 + 0.02, 0]));
     }
-    api.part('18', g, [0, 0.6, 0]);
+    api.part('18', sousOu(api, 'P197', () => g), [0, 0.6, 0]);
   }
 
   // ---------------------------------------------------------------- 19 — goupille de verrouillage d'articulation (rangée)
@@ -317,7 +318,7 @@ export default function P028(api) {
     g.add(box(0.06, 0.12, 0.03, 'brass', { pos: [-0.5, RAIL - 0.02, -0.26] }));
     g.add(tube([[-0.5, RAIL + 0.03, -0.26], [-0.2, RAIL + I(4.5), -0.1], [0, RAIL + I(4.5), -I(2)]], 0.004, 'black'));
     g.add(tube([[-0.5, RAIL - 0.08, -0.26], [-0.2, RAIL - I(14), -0.1], [0, RAIL - I(14.5), -I(2)]], 0.004, 'black'));
-    api.part('20', g, [0, 0.2, -0.3]);
+    api.part('20', sousOu(api, 'P201', () => g), [0, 0.2, -0.3]);
   }
 
   // ---------------------------------------------------------------- 21 — réservoir de carburant (626-1525), remplissage à droite
@@ -329,7 +330,7 @@ export default function P028(api) {
     g.add(at(cyl(0.045, 0.14, 'red', { axis: 'z' }), [-2.74, 1.22, ZE - 0.06], [0.5, 0, 0]));
     g.add(at(cyl(0.055, 0.035, 'blackCast', { axis: 'z' }), [-2.74, 1.255, ZE + 0.005], [0.5, 0, 0]));
     g.add(at(decal(api, 'diesel', 0.13), [-2.775 + 0.007, 1.42, ZE - 0.1], [0, Math.PI / 2, 0]));
-    api.part('21', g, [0, 0, 0.45]);
+    api.part('21', sousOu(api, 'P035', () => g), [0, 0, 0.45]);
   }
 
   // ---------------------------------------------------------------- 22 — verrous de cassette (625-8217 ×4)
@@ -391,11 +392,11 @@ export default function P028(api) {
   api.part('28', at(decal(api, 'etiquette', 0.09), [-0.86, 0.98, -(ZE + 0.002)], [0, Math.PI, 0]), [0, 0, -0.3]);
 
   // ---------------------------------------------------------------- 29 — direction (628-3500 : capteur, potence, barre)
-  api.part('29', group(
+  api.part('29', sousOu(api, 'P223', () => group(
     box(0.14, 0.02, 0.1, 'red', { pos: [-0.2, RAIL + I(6.5), 0.1] }),
     at(cyl(0.03, 0.06, 'black', { axis: 'y' }), [-0.2, RAIL + I(6.5) + 0.04, 0.1]),
     rod([-0.2, RAIL + I(6.5) + 0.02, 0.1], [0.05, RAIL + I(9), 0.08], 0.008, 'steel'),
-  ), [0, 0.3, 0.1]);
+  )), [0, 0.3, 0.1]);
 
   // ---------------------------------------------------------------- 30 — admission d'air (Donaldson, préfiltre Turbo II), à gauche
   {
