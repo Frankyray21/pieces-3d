@@ -237,10 +237,10 @@ export default function P012(api, opts = {}) {
     ...[1, -1].map((s) => at(box(6 * IN, 7.5 * IN, 1.1 * IN, 'grey'), p3(0, -0.75, s * 7.45))),
     at(box(4 * IN, 3.6 * IN, 3.5 * IN, 'grey'), p3(0, 0.2, 0)),
   );
-  P('8', at(group(sousOu(api, 'P013', secours)), q3(XS, YS, 0), [0, Math.PI, 0]), [10, 0, 0]);
+  P('8', at(group(sousOu(api, 'P013', secours)), q3(XS, YS, 0), [0, Math.PI, 0]), [9, 0, 0]);
   const tapB = [1, -1].flatMap((s) => TAPS.map(([x, y]) => ({ s, x, y })));
-  each('34', tapB.map(({ s, x, y }) => at(ring(0.34 * IN, 0.2 * IN, 0.09 * IN, 'zinc', { axis: 'z', seg: 16 }), p3(x, y, s * (ZPO + 0.045)))), (k) => [10, 0, tapB[k].s * 6]);
-  each('25', tapB.map(({ s, x, y }) => at(bolt(0.375 * IN, 1.75 * IN, 'zinc', { axis: s > 0 ? 'z' : '-z' }), p3(x, y, s * (ZPO + 0.09)))), (k) => [10, 0, tapB[k].s * 8]);
+  each('34', tapB.map(({ s, x, y }) => at(ring(0.34 * IN, 0.2 * IN, 0.09 * IN, 'zinc', { axis: 'z', seg: 16 }), p3(x, y, s * (ZPO + 0.045)))), (k) => [9, 0, tapB[k].s * 6]);
+  each('25', tapB.map(({ s, x, y }) => at(bolt(0.375 * IN, 1.75 * IN, 'zinc', { axis: s > 0 ? 'z' : '-z' }), p3(x, y, s * (ZPO + 0.09)))), (k) => [9, 0, tapB[k].s * 8]);
 
   // ---------------------------------------------------------------- transmission (côté droit, −Z)
   const pins = resample(ch.pts, PAS);
@@ -337,7 +337,7 @@ export default function P012(api, opts = {}) {
   const t10 = 0.135, t12 = 0.105;
   const zg = [-(ZPO + t12), -11.6]; // posée sur les pattes du carter avant
   const g10 = hull([...circle(A, 3.3, 28), ...circle(B, 4.75, 40), ...circle(C, 1.15, 12), ...circle(ROSTA, 1.3, 12),
-    ...RH_TABS.flatMap(([x, y]) => circle([x, y], 0.6, 8)), [6.4, Y_TOP + 0.1], [XF + t12, Y_TOP + 0.1], [XF + t12, 0.6]]);
+    ...RH_TABS.flatMap(([x, y]) => circle([x, y], 0.6, 8))]);
   P('10', group(
     tole(g10, [[B[0], B[1], 1.05]], t10, 'red', zg[1] + t10 / 2, 24),
     tole(g10, [offsetConvex(g10, t10)], zg[0] - zg[1] - t10, 'red', (zg[0] + zg[1] + t10) / 2, 24),
@@ -380,17 +380,17 @@ export default function P012(api, opts = {}) {
   const top11 = K.panel(m([[XF + t12, Y_TOP]])[0], m([[5.6, Y_TOP]])[0], -zW * IN, zW * IN, t12 * IN, 'red',
     perfs(0.8, XF - 5.6 - 0.6, -zIn + 0.9, zIn - 0.9, 0.16, 0.55).map(m), 1);
   const flanges = [1, -1].map((s) => tole([[XS + 2.9, 0.9], [XF, 0.9], [XF, Y_TOP], [XS + 2.9, Y_EXT - 0.2]], FG_BOLTS.map(([x, y]) => [x, y, 0.2]), t12, 'red', s * (ZPO + t12 / 2)));
-  P('11', group(faceG, top11, ...flanges), [14, 4, 0]);
+  P('11', group(faceG, top11, ...flanges), [30, 6, 0]);
   const fgB = [1, -1].flatMap((s) => FG_BOLTS.map(([x, y]) => ({ s, x, y })));
-  each('23', fgB.map(({ s, x, y }) => at(bolt(0.375 * IN, 1.0 * IN, 'zinc', { axis: s > 0 ? 'z' : '-z' }), p3(x, y, s * (ZPO + t12)))), (k) => [14, 4, fgB[k].s * 4]);
-  each('31', fgB.map(({ s, x, y }) => at(nut(0.5625 * IN, 0.33 * IN, 'zinc', { axis: 'z' }), p3(x, y, s * (G - 0.165)))), (k) => [14, 4, -fgB[k].s * 2]);
+  each('23', fgB.map(({ s, x, y }) => at(bolt(0.375 * IN, 1.0 * IN, 'zinc', { axis: s > 0 ? 'z' : '-z' }), p3(x, y, s * (ZPO + t12)))), (k) => [30, 6, fgB[k].s * 4]);
+  each('31', fgB.map(({ s, x, y }) => at(nut(0.5625 * IN, 0.33 * IN, 'zinc', { axis: 'z' }), p3(x, y, s * (G - 0.165)))), (k) => [30, 6, -fgB[k].s * 2]);
   // Doublure et plaque de maintien : tôles dans le plan YZ (u = z, v = y), contre la face intérieure.
   const vertical = (obj, x) => { const g = group(obj); g.rotation.y = -Math.PI / 2; g.position.set(x * IN, 0, 0); return g; };
   const hpBolts = [-6.8, -2.3, 2.3, 6.8].map((u) => [u, YC + (u < 0 ? 1.05 : -1.05)]);
-  P('13', vertical(tole(slot([0, YC], 15.6, 2.8, 0), [slot([0, YC], 14.2, 0.45, 0), ...hpBolts.map(([u, v]) => [u, v, 0.2])], 0.25, 'plastic', 0, 16), XF - 0.125), [20, 4, 0]);
-  P('14', vertical(tole([[-7.8, YC - 1.35], [7.8, YC - 1.35], [7.8, YC + 1.35], [-7.8, YC + 1.35]], [slot([0, YC], 14.5, 1.4, 0), ...hpBolts.map(([u, v]) => [u, v, 0.2])], 0.125, 'red', 0, 16), XF - 0.25 - 0.0625), [26, 4, 0]);
-  each('23', hpBolts.map(([u, v]) => at(bolt(0.375 * IN, 1.0 * IN, 'zinc', { axis: '-x' }), p3(XF - 0.375, v, u))), [30, 4, 0]);
-  each('31', hpBolts.map(([u, v]) => at(nut(0.5625 * IN, 0.33 * IN, 'zinc', { axis: 'x' }), p3(XF + t12 + 0.165, v, u))), [8, 4, 0]);
+  P('13', vertical(tole(slot([0, YC], 15.6, 2.8, 0), [slot([0, YC], 14.2, 0.45, 0), ...hpBolts.map(([u, v]) => [u, v, 0.2])], 0.25, 'plastic', 0, 16), XF - 0.125), [24, 6, 0]);
+  P('14', vertical(tole([[-7.8, YC - 1.35], [7.8, YC - 1.35], [7.8, YC + 1.35], [-7.8, YC + 1.35]], [slot([0, YC], 14.5, 1.4, 0), ...hpBolts.map(([u, v]) => [u, v, 0.2])], 0.125, 'red', 0, 16), XF - 0.25 - 0.0625), [18, 6, 0]);
+  each('23', hpBolts.map(([u, v]) => at(bolt(0.375 * IN, 1.0 * IN, 'zinc', { axis: '-x' }), p3(XF - 0.375, v, u))), [14, 6, 0]);
+  each('31', hpBolts.map(([u, v]) => at(nut(0.5625 * IN, 0.33 * IN, 'zinc', { axis: 'x' }), p3(XF + t12 + 0.165, v, u))), [36, 6, 0]);
 
   // ---------------------------------------------------------------- 18 — plaque de garde 206-030 : cornière 3/16 sous le carter avant
   // Aile verticale derrière le bas de la face avant (deux vis rep. 23 taraudées), aile du bas vers la vis.
@@ -398,8 +398,8 @@ export default function P012(api, opts = {}) {
   P('18', group(
     at(box(t18 * IN, 2.2 * IN, 2 * (G - 0.05) * IN, 'red', { r: 0.001 }), p3(XF - t18 / 2, 1.1, 0)),
     at(box(3.5 * IN, t18 * IN, 2 * (G - 0.05) * IN, 'red', { r: 0.001 }), p3(XF - 1.75, t18 / 2, 0)),
-  ), [8, -6, 0]);
-  each('23', [-5, 5].map((z) => at(bolt(0.375 * IN, 1.0 * IN, 'zinc', { axis: 'x' }), p3(XF + t12, 1.6, z))), [12, -6, 0]);
+  ), [16, -7, 0]);
+  each('23', [-5, 5].map((z) => at(bolt(0.375 * IN, 1.0 * IN, 'zinc', { axis: 'x' }), p3(XF + t12, 1.6, z))), [34, -7, 0]);
 
   // ---------------------------------------------------------------- 19 — garde gauche 206-031 (10 ga) : ferme le côté gauche du carter avant
   const g19 = [[XS - 3.6, Y_EXT - 1.9], [XF + t12, Y_EXT - 1.9], [XF + t12, Y_TOP + 0.1], [5.6, Y_TOP + 0.1], [5.6, 10.4], [7.0, Y_EXT - 0.4]];
