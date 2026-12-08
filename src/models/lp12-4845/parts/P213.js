@@ -17,7 +17,9 @@ import { inch } from '../dim.js';
 import { sousOu } from '../outils.js';
 import { BRIDE } from './P215.js';
 
-export const BATT = { x: -0.69, z: -0.76, fond: 0.93 };
+// Bac reculé de 0,16 m (x de -1,08 à -0,62) : il tombe ainsi dans le puits sec du caisson 628-2444 (P145), derrière le
+// compartiment d'huile du pan coupé, comme sur la vue en plan (batteries dans la moitié arrière du caisson).
+export const BATT = { x: -0.85, z: -0.76, fond: 0.93 };
 const SZ = -1; // côté extérieur de la machine (gauche) : liaison entre batteries de ce côté, sorties vers le cadre
 
 export default function P213(api) {

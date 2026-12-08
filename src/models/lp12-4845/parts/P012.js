@@ -103,11 +103,11 @@ export default function P012(api, opts = {}) {
   const LUG_BOLTS = LUGS.flatMap((x) => [[x - 0.5, 1.125], [x + 0.5, 1.125]]);
   // Trous taraudés des porte-roulements de la vis (P013 tourné d'un demi-tour : x local → −x).
   const TAPS = VIS.taps.map(([a, b]) => [XS - a, YS + b]);
-  const DG_TABS = [40, 142].map((a) => [6.95 * Math.cos(deg(a)), HA + 6.95 * Math.sin(deg(a))]); // garde du tambour
+  const DG_TABS = [36, 120].map((a) => [6.95 * Math.cos(deg(a)), HA + 6.95 * Math.sin(deg(a))]); // garde du tambour
   const FG_BOLTS = [[XS + 3.4, 2.4], [XS + 3.4, 7.2]]; // carter avant (pattes sur les plaques)
   const MM_BOLTS = [0, 60, 120, 180, 240, 300].map((a) => [3.85 * Math.cos(deg(a + 30)), HA + 3.85 * Math.sin(deg(a + 30))]);
-  const LH_BOLTS = [[6.5, 9.4], [XS - 1.75, 7.4], [XS + 1.9, 7.4]];
-  const RH_TABS = [[-3.4, 7.0], [2.0, 10.0], [X_EXT - 0.35, 1.2], [X_EXT - 0.35, 7.2]];
+  const LH_BOLTS = [[6.7, 9.5], [XS - 1.75, 7.4], [XS + 1.9, 7.4]];
+  const RH_TABS = [[-3.4, 7.0], [2.0, 10.0], [4.0, 1.0], [XS + 3.4, 4.8]];
   const PINS = [[-3.4, HA + 3.4]]; // arbres 206-029
 
   // ---------------------------------------------------------------- 3 — base 206-014
@@ -131,7 +131,7 @@ export default function P012(api, opts = {}) {
   const plOutline = [[X_AR, 0], [X_EXT, 0], [X_EXT, Y_EXT], ...arc(A, R_PL, a0, 180, 40)];
   const commun = [[A[0], A[1], 1.65], ...BRG.map(([x, y]) => [x, y, 0.2]), ...RODS.map(([x, y]) => [x, y, 0.2]), ...LUG_BOLTS.map(([x, y]) => [x, y, 0.27]),
     ...TAPS.map(([x, y]) => [x, y, 0.2]), ...DG_TABS.map(([x, y]) => [x, y, 0.2]), ...FG_BOLTS.map(([x, y]) => [x, y, 0.2]),
-    [XS, VIS.guide[1] + YS, 0.2], [-5.6, 4.0, 0.5], [X_EXT - 1.2, 0.9, 0.35]];
+    [-5.6, 4.0, 0.5], [X_EXT - 1.2, 0.9, 0.35]];
   const droite = tole(plOutline, [...commun, [B[0], B[1], 0.6], [ROSTA[0], ROSTA[1], 0.17], ...RH_TABS.map(([x, y]) => [x, y, 0.2])], TP, 'red', -(G + TP / 2), 28);
   const gauche = tole(plOutline, [...commun, ...MM_BOLTS.map(([x, y]) => [x, y, 0.2]), ...LH_BOLTS.map(([x, y]) => [x, y, 0.2])], TP, 'red', G + TP / 2, 28);
   P('4', droite, [0, 0, -12]);
@@ -181,7 +181,7 @@ export default function P012(api, opts = {}) {
   // Bague : disque Ø 5 × 3/8 à quatre encoches (cibles de la sonde), moyeu Ø 2 3/4 sur l'arbre Ø 2 ; 28 — deux vis de pression.
   const notches = [0, 90, 180, 270].map((a) => {
     const c = Math.cos(deg(a)), s = Math.sin(deg(a));
-    return [[-0.3, 2.0], [0.3, 2.0], [0.3, 2.6], [-0.3, 2.6]].map(([u, w]) => [u * c - w * s, u * s + w * c]);
+    return [[-0.3, 1.95], [0.3, 1.95], [0.3, 2.3], [-0.3, 2.3]].map(([u, w]) => [u * c - w * s, u * s + w * c]);
   });
   const ZE = 10.45;
   P('16', at(group(
@@ -335,7 +335,7 @@ export default function P012(api, opts = {}) {
   // Boîte de la plaque droite (−8,5) au plan −11,6 : enveloppe des deux pignons, du tendeur et du palier, et fermeture
   // du côté droit au-dessus du prolongement de la plaque ; trou du moyeu du volant ; quatre pattes vissées (rep. 23).
   const t10 = 0.135, t12 = 0.105;
-  const zg = [-ZPO, -11.6];
+  const zg = [-(ZPO + t12), -11.6]; // posée sur les pattes du carter avant
   const g10 = hull([...circle(A, 3.3, 28), ...circle(B, 4.75, 40), ...circle(C, 1.15, 12), ...circle(ROSTA, 1.3, 12),
     ...RH_TABS.flatMap(([x, y]) => circle([x, y], 0.6, 8)), [6.4, Y_TOP + 0.1], [XF + t12, Y_TOP + 0.1], [XF + t12, 0.6]]);
   P('10', group(

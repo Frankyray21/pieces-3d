@@ -52,6 +52,9 @@ export default function P028(api) {
     g.add(box(0.1, 0.07, 0.09, 'blackOxide', { pos: [XB - 0.02, 0.5, 0] }));
     // Marches vertes des deux entrées, encastrées dans la plate-forme.
     if (!cabine) for (const s of [-1, 1]) g.add(box(0.5, 0.012, 0.16, M.vertMarche, { pos: [-3.9, 0.626, s * 0.93] }));
+    // Couvercle plat à lumières du puits des batteries, sur le caisson avant gauche (photo du côté gauche ; hors liste).
+    g.add(toleXZ(api, rrect(-1.105, -0.97, -0.62, -0.55, 0.02), 0.006, 1.233, 'red',
+      [rrect(-1.0, -0.86, -0.92, -0.66, 0.012), rrect(-0.8, -0.86, -0.72, -0.66, 0.012)]));
     api.part('1', g, [-0.4, 0, 0]);
   }
 

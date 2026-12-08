@@ -12,8 +12,8 @@
 // Repère : origine au centre du fond de la cuve, x vers l'avant, y vers le haut, z vers la DROITE comme le porteur
 // (la cuve s'étend vers -z, l'extérieur gauche ; plaque d'appui à z = +0,265, côté cadre).
 // Cotes (estimées : dessin sans cote, proportions des vues, feuille P213 et caisson de P028) : caisson
-// 0,74 × 0,53 × 0,86 m (h), pan coupé de 0,42 m portant la trappe Ø 0,34 m, puits des batteries 0,485 × 0,41 m
-// (intérieur, fond à 0,10 m), plaque d'appui 0,80 × 0,92 m, 8 encoches des vis 1/2 de 628-2705.
+// 0,74 × 0,53 × 0,86 m (h), pan coupé de 0,41 m portant la trappe Ø 0,34 m, puits des batteries 0,485 × 0,41 m
+// (intérieur, de x = -0,355 à 0,13 et zin = 0,11 à 0,518, fond à 0,10 m), plaque d'appui 0,80 × 0,92 m, 8 encoches des vis 1/2 de 628-2705.
 // Visserie aux cotes de la liste : 5/16 NC × 1-1/2 (2), 5/8 NC × 2-1/4 (1).
 import { inch } from '../dim.js';
 import { tole, toleXZ } from '../outils.js';
@@ -25,8 +25,8 @@ export const RES2444 = {
   // Encoches des 8 vis 1/2 (x, y) sur les bords de la plaque d'appui.
   trous: [[-0.383, 0.78], [-0.383, 0.7], [0.383, 0.78], [0.383, 0.7], [-0.3, -0.003], [-0.2, -0.003], [0.2, -0.003], [0.3, -0.003]],
   // Plan (x, zin) du caisson et du puits des batteries (ouvert en haut, fond à yPuits).
-  plan: [[-0.37, 0], [0.37, 0], [0.37, 0.2], [0.11, 0.53], [-0.37, 0.53]],
-  puits: [[-0.355, 0.11], [0.13, 0.11], [0.13, 0.49], [0.105, 0.518], [-0.355, 0.518]],
+  plan: [[-0.37, 0], [0.37, 0], [0.37, 0.2], [0.13, 0.53], [-0.37, 0.53]],
+  puits: [[-0.355, 0.11], [0.13, 0.11], [0.13, 0.512], [0.126, 0.518], [-0.355, 0.518]],
   yPuits: 0.1,
 };
 
@@ -37,7 +37,7 @@ export function reservoir2444Simple(api) {
   return S.group(
     toleXZ(api, RES2444.plan.map(([x, z]) => [x, Z(z)]), RES2444.H, RES2444.H / 2, 'red', [RES2444.puits.map(([x, z]) => [x, Z(z)])]),
     S.box(0.8, 0.92, 0.012, 'red', { pos: [0, 0.44, Z(-0.006)] }),
-    S.at(S.cyl(0.17, 0.02, 'red', { axis: 'z' }), [0.24, 0.36, Z(0.365)], [0, Math.atan2(0.33, -0.26), 0]),
+    S.at(S.cyl(0.17, 0.02, 'red', { axis: 'z' }), [0.25, 0.36, Z(0.365)], [0, Math.atan2(0.33, -0.24), 0]),
     S.at(S.cyl(0.045, 0.13, 'white', { axis: 'y' }), [0.3, RES2444.H + 0.12, Z(0.06)]),
   );
 }
@@ -55,14 +55,14 @@ export default function P145(api) {
   // Pan coupé avant extérieur : de A (côté avant) à B (côté extérieur), normale sortante n, rotation θ autour de y.
   const A = plan[2], B = plan[3];
   const Lp = Math.hypot(B[0] - A[0], B[1] - A[1]);
-  const th = Math.atan2(B[1] - A[1], A[0] - B[0]);
+  const th = Math.atan2(B[1] - A[1], B[0] - A[0]);
   const pan = (s, y, d = 0) => {
     const u = [(B[0] - A[0]) / Lp, (B[1] - A[1]) / Lp];
     const x = A[0] + u[0] * s, zin = A[1] + u[1] * s;
     const p = P(x, y, zin);
     return [p[0] + Math.sin(th) * d, p[1], p[2] + Math.cos(th) * d];
   };
-  const sT = 0.21, yT = 0.36; // centre de la trappe sur le pan
+  const sT = 0.2, yT = 0.36; // centre de la trappe sur le pan
 
   // ---------------------------------------------------------------- 1 — cuve soudée 628-2700
   {
@@ -72,7 +72,7 @@ export default function P145(api) {
     // l'huile occupe la bande côté cadre et l'avant (pan coupé, trappe, niveau).
     g.add(toleXZ(api, pl, H, H / 2, 'red', [puits]));
     // Tôle du dessus (ouverte sur le puits) et fond débordants de 10 mm, fond du puits, cordons de soudure.
-    const deb = [[-0.38, 0], [0.38, 0], [0.38, 0.205], [0.115, 0.54], [-0.38, 0.54]].map(([x, z]) => [x, Z(z)]);
+    const deb = [[-0.38, 0], [0.38, 0], [0.38, 0.205], [0.135, 0.54], [-0.38, 0.54]].map(([x, z]) => [x, Z(z)]);
     g.add(toleXZ(api, deb, 0.01, H + 0.005, 'red', [puits]));
     g.add(toleXZ(api, deb, 0.01, 0.005, 'red'));
     g.add(toleXZ(api, puits, 0.01, RES2444.yPuits, 'red'));
