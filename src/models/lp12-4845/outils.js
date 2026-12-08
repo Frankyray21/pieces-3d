@@ -137,3 +137,16 @@ export function gaine(api, pts, r) {
   g.add(S.merged(anneaux, 'plastic'));
   return g;
 }
+
+/**
+ * Sous-assemblage inséré s'il est déjà modélisé, sinon la forme de secours (fonction qui renvoie un objet) :
+ * pour une ligne qui renvoie à un ensemble pas encore fait.
+ */
+export function sousOu(api, id, secours) {
+  try {
+    return api.sub(id);
+  } catch (e) {
+    if (!/introuvable/.test(e.message)) throw e;
+    return secours();
+  }
+}

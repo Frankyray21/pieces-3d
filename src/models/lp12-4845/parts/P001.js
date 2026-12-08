@@ -11,6 +11,11 @@
 // Le treuil de câble (ligne 4) est absent de la machine photographiée : il reste en document, sans 3D.
 import { inch, RAIL, ROUE, ESSIEU_AV, PIONS, CASSETTE, BRAS, MAT } from '../dim.js';
 import { MAST, TABLE_X } from './P014.js';
+// Équipement de la cassette détaillé d'après les photos : un module par groupe ; tant qu'une fonction n'existe pas,
+// le bloc simplifié écrit plus bas la remplace.
+import * as CM from '../cassette/moteur-pompes.js';
+import * as CR from '../cassette/refroidisseur.js';
+import * as CP from '../cassette/panneau.js';
 import { ventilateur, faisceau, perforee, rrect, rect, slab, treillis, cadreFenetre, bande, decal, gaine, toleXZ, M } from '../outils.js';
 
 const QUALITY = 0.5;
@@ -115,7 +120,7 @@ export default function P001(api) {
     for (const [z, r] of [[0.48, 0.02], [0.52, 0.018], [0.7, 0.016]]) {
       g.add(S.hose([[x + 0.1, y + 0.1, z], [x + 0.3, y + 0.22, z - 0.1], [x + 0.6, y + 0.15, 0.2], [1.6, y + 0.2, 0.08]], r));
     }
-    api.part('6', g, [-0.3, 0.5, 0]);
+    api.part('6', CM.moteurPompes?.(api) || g, [-0.3, 0.5, 0]);
   }
 
   // ---------------------------------------------------------------- 8 — refroidisseur surélevé à deux ventilateurs
@@ -151,7 +156,7 @@ export default function P001(api) {
       g.add(at(cyl(0.03, 0.05, 'zinc', { axis: 'x' }), [xb + 0.02, y, zc]));
       g.add(S.hose([[xb + 0.04, y, zc], [xb + 0.3, y + 0.05, zc - 0.02], [1.98 + (yb - y) * 0.5, y - 0.1, 0.72], [1.93 + (yb - y) * 0.9, YD + 0.62, 0.72]], r));
     }
-    api.part('8', g, [-0.2, 0.7, 0.4]);
+    api.part('8', CR.refroidisseur?.(api) || g, [-0.2, 0.7, 0.4]);
   }
 
   // ---------------------------------------------------------------- 7 — pompe à eau triplex (aluminium) et son moteur
@@ -176,7 +181,7 @@ export default function P001(api) {
     g.add(at(cyl(0.095, 0.03, M.alu, { axis: 'z', seg: 28 }), [x, YD + 0.21, z - 0.3]));
     for (const dx of [-0.04, 0.04]) g.add(S.hose([[x + dx, YD + 0.3, z - 0.42], [x + dx + 0.05, YD + 0.5, z - 0.5], [1.62, YD + 0.55, 0.15]], 0.014));
     g.add(S.hose([[x - 0.14, YD + 0.21, z + 0.05], [x - 0.3, YD + 0.12, z], [x - 0.36, YD + 0.06, z - 0.25]], 0.02, { material: 'bleuRoi' }));
-    api.part('7', g, [0, 0.3, 0.5]);
+    api.part('7', CM.triplex?.(api) || g, [0, 0.3, 0.5]);
   }
 
   // ---------------------------------------------------------------- 10 — réservoir hydraulique de forage, filtres, chargeur
@@ -203,7 +208,7 @@ export default function P001(api) {
     g.add(box(0.02, 0.03, 0.012, 'zinc', { pos: [xb - 0.06, YD + 0.2, zb + 0.138] }));
     for (const dy of [-0.12, 0.12]) g.add(box(0.012, 0.04, 0.012, 'zinc', { pos: [xb - 0.335, YD + 0.2 + dy, zb + 0.13] }));
     g.add(S.cable([[xb - 0.19, YD + 0.02, zb + 0.06], [xb - 0.3, YD + 0.03, zb + 0.02], [xa - 0.05, YD + 0.04, 0.75]], 0.008, { material: 'black' }));
-    api.part('10', g, [0.2, 0.3, 0.5]);
+    api.part('10', CR.reservoir?.(api) || g, [0.2, 0.3, 0.5]);
   }
 
   // ---------------------------------------------------------------- 9 — panneau électrique inox UNI-DRILL (côté gauche)
@@ -258,7 +263,7 @@ export default function P001(api) {
     g.add(box(0.02, 0.035, 0.012, 'zinc', { pos: [2.955, 1.82, -0.518] }));
     g.add(box(0.05, 1.65 - RAIL - 0.08, 0.05, M.gris, { pos: [2.84, (1.65 + RAIL + 0.08) / 2, -0.4] }));
     g.add(at(cyl(0.006, 0.12, 'black', { axis: 'y' }), [2.75, 2.05, -0.42]));
-    api.part('9', g, [0, 0.3, -0.6]);
+    api.part('9', CP.panneau?.(api) || g, [0, 0.3, -0.6]);
   }
 
   // ---------------------------------------------------------------- 11 — blocs de distributeurs de la foreuse
@@ -284,7 +289,7 @@ export default function P001(api) {
     for (const z of [-0.2, 0.1]) g.add(box(0.05, 0.25, 0.05, M.gris, { pos: [1.62, YD + 0.125, z] }));
     g.add(gaine(api, [[1.68, YD + 0.3, 0.08], [1.85, YD + 0.12, 0.12], [2.4, YD + 0.0, 0.1], [3.0, YD + 0.02, 0.05]], 0.04));
     g.add(gaine(api, [[1.68, YD + 0.6, 0.08], [1.9, YD + 0.5, 0.2], [2.5, YD + 0.3, 0.2], [3.05, YD + 0.3, 0.22]], 0.035));
-    api.part('11', g, [0, 0.3, 0.3]);
+    api.part('11', CP.distributeurs?.(api) || g, [0, 0.3, 0.3]);
   }
 
   // ---------------------------------------------------------------- faisceaux de boyaux vers la tête (hors liste)

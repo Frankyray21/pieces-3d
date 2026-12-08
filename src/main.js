@@ -597,6 +597,9 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     // Cubex : usure normale d'une foreuse en service sous terre (peinture, éclats, graisse, boue, poussière).
     if (model && (eq.id === 'cubex-mri-5200' || eq.id === 'cubex-mri-6200')) usureCubex(model.root);
     if (model && eq.id === 'cubex-5200-cao') usureCubex(model.root, { solY: -0.01, feuilles: USURE_CAO });
+    // LP12 MRI 4845 : machine neuve et un peu sale, comme sur les photos de livraison (peinture intacte, voile de
+    // poussière, un peu de boue en bas, graisse aux pièces mobiles) ; vues de la machine posée au sol seulement.
+    if (model && eq.id === 'lp12-4845' && (id === 'P001' || id === 'P028')) usureCubex(model.root, { neuve: true, solY: 0 });
     if (model) {
       S.view.home = !!model.view.home;
       v.insets = S.view.home ? homeInsets : viewInsets;
