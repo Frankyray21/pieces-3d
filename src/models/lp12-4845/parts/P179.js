@@ -123,7 +123,12 @@ export default function P179(api) {
     const voile = S.extrude(c, JANTE.ep, 'black', { holes });
     g.add(at(voile, [0, 0, JANTE.voile]));
     // Cordons de soudure du voile sur la base de jante, des deux côtés.
-    for (const s of [-1, 1]) g.add(S.weldRing(0.247, 0.008, 'black', { axis: 'z', pos: [0, 0, JANTE.voile + s * (JANTE.ep / 2 + 0.003)] }));
+    // (interrompus au droit de l'encoche de valve).
+    const arcPts = (z) => Array.from({ length: 61 }, (_, i) => {
+      const a = -Math.PI / 2 + 0.17 + (i / 60) * (2 * Math.PI - 0.34);
+      return [Math.cos(a) * 0.247, Math.sin(a) * 0.247, z];
+    });
+    for (const s of [-1, 1]) g.add(S.weld(arcPts(JANTE.voile + s * (JANTE.ep / 2 + 0.003)), 0.008, 'black'));
   }
 
   api.part('1', g, [0, 0, 0.35]);
