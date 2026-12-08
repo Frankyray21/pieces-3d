@@ -249,6 +249,14 @@
       "status": "Type identifié sur une photo de la cage, 3D aux données publiées du fabricant : 48 fils verticaux et 16 fils horizontaux de calibre 6 (0,192 po), maille de 1 31/32 × 6 po, 92 3/4 × 70 po, 3 plis en V, pointes de 1 po, environ 41 lb ; traverse et poteaux de la cage en tube carré d'environ 1 1/2 po, relevés sur la photo ; place des plis et sections à confirmer en mesurant sur place"
     },
     {
+      "id": "lp12-4845",
+      "name": "Foreuse BTI LP12 — unité MRI 4845",
+      "manufacturer": "Breaker Technology (porteur) ; DR Fabrication (bras, glissière) ; Usinage X-Spec (rotation)",
+      "category": "Foreuse souterraine sur porteur articulé",
+      "thumbnail": "equipment/lp12-4845/thumbnail.webp",
+      "status": "3D d'après les manuels reçus (porteur BTI 2011076, cadre avant 628-2450 coté, bras GA035, glissière DR-0119, rotation X-Spec 96-200) et les photos de la MRI 4845 : machine complète en position de transport, 6 assemblages en 3D (porteur 31 lignes, cadre 16, bras 14, glissière 23, rotation XHS 39 lignes), listes des sous-ensembles en tableaux avec leurs pages ; équipement de la cassette (moteur électrique et pompes, refroidisseur, panneau UNI-DRILL, réservoir, triplex, treuil) relevé sur les photos"
+    },
+    {
       "id": "makita-djr183",
       "name": "Scie alternative sans fil Makita DJR183Z",
       "manufacturer": "Makita",

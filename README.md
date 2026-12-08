@@ -477,6 +477,25 @@ pièces (numéro, quantité, page du manuel).
   STM-1500, vérins noirs, coffret électrique gris. Contrôle :
   `node scripts/check-models.mjs --eq dr1500-u --qty --max-tris 150000`.
 
+- **Foreuse BTI LP12, unité MRI 4845** (`lp12-4845`, foreuse souterraine sur
+  porteur articulé) : machine complète en position de transport (P001), en
+  six assemblages 3D (`src/models/lp12-4845/`, un fichier par assemblage dans
+  `parts/`) : porteur BTI (P028, manuel de pièces 2011076, 31 lignes), cadre
+  avant 628-2450 (P003, 16 lignes, aux cotes du dessin), bras de
+  positionnement GA035 rév. B (P004, 14 lignes), glissière guidée en V
+  DR-0119 rév. B (P014, 23 lignes) et unité de rotation X-Spec XHS 96-200
+  (P024, 39 lignes). Les sous-ensembles du porteur, du bras et de la
+  glissière sont donnés en tableaux avec leurs pages (faisceau 628-3100,
+  treuil, mandrin, serre-tiges, groupes du manuel 2011076). Sans liste dans
+  les documents reçus, et signalé dans la note de la page : la cassette de
+  forage et son équipement (moteur électrique et pompes, refroidisseur,
+  panneau UNI-DRILL, réservoir, distributeurs, pompe triplex), qui figurent
+  au plan hydraulique DR600-MU-HYD-114 et aux plans électriques PA-UNI et
+  dont la forme et la place sont relevées sur les photos de la machine.
+  Cotes : celles du dessin 628-2450 pour le cadre, estimées d'après les
+  vues des manuels et les photos pour le reste. Contrôle :
+  `node scripts/check-models.mjs --eq lp12-4845 --qty`.
+
 - **Usinage Marcotte STM-1500** (`stm-1500`, foreuse souterraine
   s/n STM-1500-128, manuel de pièces de Machines Roger, 96 pages) : 42
   assemblages et 7 documents (transmission Funk, refroidisseur, accumulateur,

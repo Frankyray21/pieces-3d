@@ -1,0 +1,5845 @@
+{
+ "id": "lp12-4845",
+ "name": "BTI LP12 — foreuse MRI 4845",
+ "manufacturer": "Breaker Technology (porteur) ; DR Fabrication (bras, glissière) ; Usinage X-Spec (rotation)",
+ "category": "Foreuse souterraine sur porteur articulé",
+ "serial": "Unité MRI 4845",
+ "document": {
+  "title": "BTI LP12 MRI 4845 — manuels de pièces",
+  "reference": "2011076 / GA035 / DR-0119-A-00001 / 96-200",
+  "client": "MRI",
+  "preparedBy": "Breaker Technology (porteur LP12, cadre 628-2450, faisceau 628-3100) ; DR Fabrication, Val-d'Or (bras GA035, glissière DR-0119, plan hydraulique DR600-MU-HYD-114) ; Usinage X-Spec (unité de rotation XHS)",
+  "sheets": 88,
+  "pagePattern": "pages/{sheet}.webp"
+ },
+ "specs": [
+  [
+   "Porteur",
+   "BTI LP12 Base Carrier (Total Equipment Services), manuel 2011076, articulé, cabine ROPS/FOPS ouverte"
+  ],
+  [
+   "Moteur du porteur",
+   "CAT C4.4, filtre à air Donaldson, échappement sous couverture Firwin"
+  ],
+  [
+   "Pneus",
+   "12.00-20, quatre roues motrices hydrauliques"
+  ],
+  [
+   "Cadre avant",
+   "628-2450 « Frame Implement LP12 HDW MPV », 3727,6 lb"
+  ],
+  [
+   "Bras",
+   "GA035 DR Fab : 2 entraînements d'orientation WDH300, vérins DR-HBU5010 et DR-HBU4030"
+  ],
+  [
+   "Glissière",
+   "DR-0119-A-00001 : mât tubulaire 110 po à guidage en V, vérin d'avance 3 × 41 po, 2 stingers"
+  ],
+  [
+   "Rotation",
+   "XHS X-Spec 96-200, moteur Rexroth AA6VM80, transmission Fairfield T2A5C43S, chaîne 80-2 de 44 pas"
+  ],
+  [
+   "Serrage",
+   "Mandrin et serre-tiges Boyles 12HH"
+  ],
+  [
+   "Groupe de forage",
+   "Moteur électrique, pompes en tandem, refroidisseur à deux ventilateurs, panneau UNI-DRILL, pompe à eau triplex"
+  ]
+ ],
+ "weights": [
+  [
+   "Cadre avant 628-2450",
+   "3727,6 lb"
+  ],
+  [
+   "Boîtier XHS 96-201",
+   "156,085 lb"
+  ],
+  [
+   "Tambour du treuil 206-017",
+   "84,608 lb"
+  ]
+ ],
+ "sheetTitles": {
+  "P001": "Plan hydraulique DR600-MU-HYD-114, page 1",
+  "P002": "Plan hydraulique, page 2 (traction et positionnement)",
+  "P003": "Cadre avant 628-2450",
+  "P004": "Bras GA035, page 1",
+  "P005": "Bras GA035, page 2",
+  "P006": "Bras GA035, page 3",
+  "P007": "Bras GA035, page 4",
+  "P008": "Bras GA035, page 5",
+  "P009": "Bras GA035, page 6",
+  "P010": "Bras GA035, page 7",
+  "P011": "Bras GA035, page 8",
+  "P012": "Bras GA035, page 9",
+  "P013": "Bras GA035, page 10",
+  "P014": "Glissière DR-0119, page 1",
+  "P015": "Glissière DR-0119, page 2",
+  "P016": "Glissière DR-0119, page 3",
+  "P017": "Glissière DR-0119, page 4",
+  "P018": "Glissière DR-0119, page 5",
+  "P019": "Glissière DR-0119, page 6",
+  "P020": "Glissière DR-0119, page 7",
+  "P021": "Glissière DR-0119, page 8",
+  "P022": "Glissière DR-0119, page 9",
+  "P023": "Glissière DR-0119, page 10",
+  "P024": "Rotation XHS 96-200, page 1",
+  "P025": "Rotation XHS 96-200, page 2",
+  "P026": "Faisceau 628-3100, page 1",
+  "P027": "Faisceau 628-3100, page 2",
+  "P028": "Porteur LP12 2011076, liste principale (p. 3)",
+  "P029": "Installation du moteur CAT C4.4 — dessin (p. 4)",
+  "P030": "Installation du moteur CAT C4.4 — liste (p. 5)",
+  "P031": "Installation du réservoir de carburant — dessin (p. 10)",
+  "P032": "Installation du réservoir de carburant — liste (p. 11)",
+  "P033": "Capots et garde-boue (628-2646) — dessin (p. 22)",
+  "P034": "Capots et garde-boue (628-2646) — liste (p. 23)",
+  "P035": "Cabine ROPS/FOPS — dessin (p. 28)",
+  "P036": "Cabine ROPS/FOPS — liste (p. 29)",
+  "P037": "Installation de la cabine (628-0596) — dessin (p. 30)",
+  "P038": "Installation de la cabine (628-0596) — liste (p. 31)",
+  "P039": "Siège de l'opérateur — dessin (p. 34)",
+  "P040": "Siège de l'opérateur — liste (p. 35)",
+  "P041": "Siège du passager — dessin (p. 38)",
+  "P042": "Siège du passager — liste (p. 39)",
+  "P043": "Groupe électrique — dessin (p. 40)",
+  "P044": "Groupe électrique — liste (p. 41)",
+  "P045": "Groupe hydraulique — dessin (p. 56)",
+  "P046": "Groupe hydraulique — liste (p. 57)",
+  "P047": "Extinction d'incendie 6 buses — dessin (p. 122)",
+  "P048": "Extinction d'incendie 6 buses — liste (p. 123)",
+  "P049": "Installation du réservoir hydraulique — dessin (p. 130)",
+  "P050": "Installation du réservoir hydraulique — liste (p. 131)",
+  "P051": "Graissage automatique du porteur — dessin (p. 136)",
+  "P052": "Graissage automatique du porteur — liste (p. 137)",
+  "P053": "Extincteur 20 lb — dessin (p. 150)",
+  "P054": "Extincteur 20 lb — liste (p. 151)",
+  "P055": "Roue — dessin (p. 154)",
+  "P056": "Roue — liste (p. 155)",
+  "P057": "Essieu oscillant — dessin (p. 156)",
+  "P058": "Essieu oscillant — liste (p. 157)",
+  "P059": "Installation des roues avant — dessin (p. 158)",
+  "P060": "Installation des roues avant — liste (p. 159)",
+  "P061": "Autocollants — dessin (p. 160)",
+  "P062": "Autocollants — liste (p. 161)",
+  "P063": "Vérins de direction — dessin (p. 162)",
+  "P064": "Vérins de direction — liste (p. 163)",
+  "P065": "Axes d'articulation — dessin (p. 172)",
+  "P066": "Axes d'articulation — liste (p. 173)",
+  "P067": "Goupille de verrouillage d'articulation — dessin (p. 174)",
+  "P068": "Goupille de verrouillage d'articulation — liste (p. 175)",
+  "P069": "Graissage des axes — dessin (p. 176)",
+  "P070": "Graissage des axes — liste (p. 177)",
+  "P071": "Verrou de cassette — dessin (p. 178)",
+  "P072": "Verrou de cassette — liste (p. 179)",
+  "P073": "Échappement — dessin (p. 180)",
+  "P074": "Échappement — liste (p. 181)",
+  "P075": "Couverture Firwin — dessin (p. 184)",
+  "P076": "Couverture Firwin — liste (p. 185)",
+  "P077": "Batteries — dessin (p. 188)",
+  "P078": "Batteries — liste (p. 189)",
+  "P079": "Cales de roue — dessin (p. 192)",
+  "P080": "Cales de roue — liste (p. 193)",
+  "P081": "Porte-bâton lumineux — dessin (p. 196)",
+  "P082": "Porte-bâton lumineux — liste (p. 197)",
+  "P083": "Direction — dessin (p. 198)",
+  "P084": "Direction — liste (p. 199)",
+  "P085": "Admission d'air — dessin (p. 200)",
+  "P086": "Admission d'air — liste (p. 201)",
+  "P087": "Capteur de direction — dessin (p. 202)",
+  "P088": "Capteur de direction — liste (p. 203)"
+ },
+ "root": "P001",
+ "assemblies": {
+  "P001": {
+   "title": "LP12 drill rig MRI 4845",
+   "titleFr": "Foreuse BTI LP12 MRI 4845 : porteur, bras de positionnement, glissière et équipement de forage",
+   "pn": "",
+   "sheets": [
+    "P001",
+    "P002"
+   ],
+   "parts": [
+    [
+     "1",
+     "2011076",
+     1,
+     "LP12 BASE CARRIER (porteur BTI, manuel 2011076)",
+     {
+      "link": "P028"
+     }
+    ],
+    [
+     "2",
+     "GA035",
+     1,
+     "BRAS DE POSITIONNEMENT (DR Fab, rév. B)",
+     {
+      "link": "P004"
+     }
+    ],
+    [
+     "3",
+     "DR-0119-A-00001",
+     1,
+     "\"V\" GUIDED FEED FRAME (glissière DR Fab, rév. B)",
+     {
+      "link": "P014"
+     }
+    ],
+    [
+     "4",
+     "206-0xx",
+     1,
+     "TREUIL DE CÂBLE (WIRELINE HOIST) ET VIS D'ENROULEMENT XW-900 / XW-1300 (GA035, pages 9 et 10)",
+     {
+      "link": "T012"
+     }
+    ],
+    [
+     "5",
+     "",
+     1,
+     "CASSETTE DE FORAGE (châssis posé sur les 4 pions de centrage du cadre 628-2450)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Châssis gris posé sur les pions 626-9422 du cadre avant et verrouillé par les 4 verrous 625-8217 du manuel 2011076 ; garde-boue gris des roues avant avec bandes réfléchissantes."
+     }
+    ],
+    [
+     "6",
+     "",
+     1,
+     "MOTEUR ÉLECTRIQUE ET POMPES HYDRAULIQUES EN TANDEM (plan hydraulique DR600-MU-HYD-114)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Moteur électrique bleu monté en long, cloche d'accouplement et deux pompes noires en tandem, côté droit (côté « MRI4845 »)."
+     }
+    ],
+    [
+     "7",
+     "",
+     1,
+     "POMPE À EAU TRIPLEX INOX (plan hydraulique DR600-MU-HYD-114)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Pompe triplex en inox sur un support gris, entraînée par moteur hydraulique."
+     }
+    ],
+    [
+     "8",
+     "",
+     1,
+     "REFROIDISSEUR D'HUILE À DEUX VENTILATEURS (plan hydraulique DR600-MU-HYD-114)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Cadre tubulaire gris ; la grille donne sur le côté droit, les deux ventilateurs sur le côté gauche."
+     }
+    ],
+    [
+     "9",
+     "PA-UNI",
+     1,
+     "PANNEAU ÉLECTRIQUE INOX « UNI-DRILL » (plans électriques PA-UNI 2023-09-29)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Arrêt d'urgence, boutons, clavier du variateur, sectionneur principal et prise, côté gauche."
+     }
+    ],
+    [
+     "10",
+     "",
+     1,
+     "RÉSERVOIR HYDRAULIQUE DE FORAGE, FILTRES ET BOÎTE DU CHARGEUR (plan hydraulique DR600-MU-HYD-114)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Réservoir rouge, deux boîtiers de filtre (Stauff) sur le dessus, boîte Rittal grise du chargeur de batterie Scanreco."
+     }
+    ],
+    [
+     "11",
+     "",
+     1,
+     "BLOCS DE DISTRIBUTEURS DE LA FOREUSE (plan hydraulique DR600-MU-HYD-114)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Distributeurs à leviers sur la cassette, côté droit."
+     }
+    ]
+   ],
+   "note": "Regroupement ajouté pour le site : la machine complète n'a pas de liste dans les documents reçus. Pages 1 et 2 : plan hydraulique DR600-MU-HYD-114 (DR Fab, S. Robitaille, 2022-10-27 ; page 2 : « traction and positionning »). Lignes 5 à 11 : équipement de la cassette de forage que les listes ne détaillent pas ; il figure au plan hydraulique et aux plans électriques PA-UNI, et sa forme est relevée sur les photos de la MRI 4845. Position de transport : mât couché sur la machine, rotation reculée."
+  },
+  "P028": {
+   "title": "LP12 Base Carrier Total Equipment Services",
+   "titleFr": "Porteur BTI LP12 (Total Equipment Services), liste principale 2011076",
+   "pn": "2011076",
+   "sheets": [
+    "P028"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-2438",
+     1,
+     "Power Frame Weldment",
+     {
+      "note": "Cadre motorisé (châssis arrière)"
+     }
+    ],
+    [
+     "2",
+     "628-2439",
+     1,
+     "CAT C4.4 Engine Installation",
+     {
+      "link": "T029",
+      "note": "Installation du moteur CAT C4.4 — page 4 du manuel 2011076."
+     }
+    ],
+    [
+     "3",
+     "OPS-011-001",
+     1,
+     "LP12 ROPS/FOPS Cab Option",
+     {
+      "link": "T035",
+      "note": "Cabine ROPS/FOPS — page 28 du manuel 2011076."
+     }
+    ],
+    [
+     "4",
+     "628-4040",
+     1,
+     "Operator Seat Installation",
+     {
+      "link": "T039",
+      "note": "Siège de l'opérateur — page 34 du manuel 2011076."
+     }
+    ],
+    [
+     "5",
+     "628-4041",
+     1,
+     "Passenger Seat Installation",
+     {
+      "link": "T041",
+      "note": "Siège du passager — page 38 du manuel 2011076."
+     }
+    ],
+    [
+     "6",
+     "2011076-ELEC",
+     1,
+     "Electrical Group",
+     {
+      "link": "T043",
+      "note": "Groupe électrique — page 40 du manuel 2011076."
+     }
+    ],
+    [
+     "7",
+     "2011076-HYD",
+     1,
+     "Hydraulics Group",
+     {
+      "link": "T045",
+      "note": "Groupe hydraulique — page 56 du manuel 2011076."
+     }
+    ],
+    [
+     "8",
+     "FS-005-001",
+     1,
+     "LP12 6 Nozzle Fire Suppression System Option",
+     {
+      "link": "T047",
+      "note": "Extinction d'incendie 6 buses — page 122 du manuel 2011076."
+     }
+    ],
+    [
+     "9",
+     "628-3847",
+     1,
+     "Hydraulic Tank Installation",
+     {
+      "link": "T049",
+      "note": "Réservoir hydraulique — page 130 du manuel 2011076."
+     }
+    ],
+    [
+     "10",
+     "CGS-001-LP12",
+     1,
+     "Carrier Auto-lube System Option",
+     {
+      "link": "T051",
+      "note": "Graissage automatique — page 136 du manuel 2011076."
+     }
+    ],
+    [
+     "11",
+     "FE-20",
+     1,
+     "20 Lb Fire Extinguisher Option",
+     {
+      "link": "T053",
+      "note": "Extincteur 20 lb — page 150 du manuel 2011076."
+     }
+    ],
+    [
+     "12",
+     "628-2445",
+     4,
+     "Wheel Assembly Installation",
+     {
+      "link": "T055",
+      "note": "Roue (jante et pneu 12.00-20) — page 154 du manuel 2011076."
+     }
+    ],
+    [
+     "13",
+     "628-2446",
+     1,
+     "Axle Oscillating Installation",
+     {
+      "link": "T057",
+      "note": "Essieu oscillant — page 156 du manuel 2011076."
+     }
+    ],
+    [
+     "14",
+     "628-2447",
+     1,
+     "Wheel Installation",
+     {
+      "link": "T059",
+      "note": "Installation des roues — page 158 du manuel 2011076."
+     }
+    ],
+    [
+     "15",
+     "628-2448",
+     1,
+     "Decals Installation",
+     {
+      "link": "T061",
+      "note": "Autocollants — page 160 du manuel 2011076."
+     }
+    ],
+    [
+     "16",
+     "628-2450",
+     1,
+     "Frame Weldment",
+     {
+      "link": "P003",
+      "note": "Cadre avant (châssis porte-cassette)"
+     }
+    ],
+    [
+     "17",
+     "626-0514",
+     1,
+     "Steer Cylinders Installation LP12",
+     {
+      "link": "T063",
+      "note": "Vérins de direction — page 162 du manuel 2011076."
+     }
+    ],
+    [
+     "18",
+     "626-0515",
+     1,
+     "Articulation Pins Installation LP12",
+     {
+      "link": "T065",
+      "note": "Axes d'articulation — page 172 du manuel 2011076."
+     }
+    ],
+    [
+     "19",
+     "626-0516",
+     1,
+     "Articulation Lock Pin Installation LP12",
+     {
+      "link": "T067",
+      "note": "Goupille de verrouillage d'articulation — page 174 du manuel 2011076."
+     }
+    ],
+    [
+     "20",
+     "626-0536",
+     1,
+     "Grease System Installation",
+     {
+      "link": "T069",
+      "note": "Graissage des axes — page 176 du manuel 2011076."
+     }
+    ],
+    [
+     "21",
+     "626-1525",
+     1,
+     "Fuel Tank Installation",
+     {
+      "link": "T031",
+      "note": "Réservoir de carburant — page 10 du manuel 2011076."
+     }
+    ],
+    [
+     "22",
+     "625-8217",
+     4,
+     "Pin Cassette Lock Assembly",
+     {
+      "link": "T071",
+      "note": "Verrou de cassette — page 178 du manuel 2011076."
+     }
+    ],
+    [
+     "23",
+     "EX-007-CA",
+     1,
+     "CAT C4.4 LP12 Exhaust Option",
+     {
+      "link": "T073",
+      "note": "Échappement — page 180 du manuel 2011076."
+     }
+    ],
+    [
+     "24",
+     "EX-008-CA",
+     1,
+     "Firwin Exhaust Blanket Option",
+     {
+      "link": "T075",
+      "note": "Couverture isolante Firwin — page 184 du manuel 2011076."
+     }
+    ],
+    [
+     "25",
+     "628-2747",
+     1,
+     "Batteries Installation",
+     {
+      "link": "T077",
+      "note": "Batteries — page 188 du manuel 2011076."
+     }
+    ],
+    [
+     "26",
+     "WC-001-MPV",
+     1,
+     "LP12/MPV Wheel Chocks Options",
+     {
+      "link": "T079",
+      "note": "Cales de roue — page 192 du manuel 2011076."
+     }
+    ],
+    [
+     "27",
+     "628-3124",
+     1,
+     "Glow Stick Holder Installation",
+     {
+      "link": "T081",
+      "note": "Porte-bâton lumineux — page 196 du manuel 2011076."
+     }
+    ],
+    [
+     "28",
+     "500-1465",
+     1,
+     "Ventilation Rate Decal, 11800 CFM",
+     {
+      "note": "Autocollant de ventilation 11 800 pi³/min"
+     }
+    ],
+    [
+     "29",
+     "628-3500",
+     1,
+     "Steering Installation",
+     {
+      "link": "T083",
+      "note": "Direction — page 198 du manuel 2011076."
+     }
+    ],
+    [
+     "30",
+     "628-3569",
+     1,
+     "Air Intake Installation",
+     {
+      "link": "T085",
+      "note": "Admission d'air — page 200 du manuel 2011076."
+     }
+    ],
+    [
+     "31",
+     "628-3878",
+     1,
+     "Steering Sensor Installation",
+     {
+      "link": "T087",
+      "note": "Capteur de direction — page 202 du manuel 2011076."
+     }
+    ]
+   ],
+   "note": "Page 3 du manuel 2011076 (la vue d'ensemble de la page 2 est vide dans le PDF). Chaque ligne qui renvoie à une page du manuel ouvre son dessin et sa liste. Disposition : articulation au centre, cadre avant 628-2450 porte-cassette, cadre motorisé à l'arrière avec le moteur CAT C4.4 sous capot et la cabine ROPS ouverte au bout ; cotes du cadre avant prises au dessin 628-2450, le reste relevé sur les dessins du manuel et les photos de la MRI 4845."
+  },
+  "P003": {
+   "title": "FRAME IMPLEMENT LP12 HDW MPV",
+   "titleFr": "Cadre avant 628-2450 (porte-cassette), soudé",
+   "pn": "628-2450",
+   "sheets": [
+    "P003"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-0156",
+     1,
+     "WELDMENT-REAR FRAME BASE ARTICULATION",
+     {}
+    ],
+    [
+     "2",
+     "628-2508",
+     1,
+     "PLATE-SIDE RH (B)",
+     {}
+    ],
+    [
+     "3",
+     "628-2509",
+     1,
+     "PLATE-SIDE LH (B)",
+     {}
+    ],
+    [
+     "4",
+     "628-2693",
+     2,
+     "PLATE-CROSSER (B)",
+     {}
+    ],
+    [
+     "5",
+     "626-9424",
+     1,
+     "PLATE-BUMPER (BENT)",
+     {}
+    ],
+    [
+     "6",
+     "626-9423",
+     1,
+     "PLATE-DUAL LIGHT MOUNT (BENT)",
+     {}
+    ],
+    [
+     "7",
+     "626-9422",
+     4,
+     "WELDMENT-LOCATING PIN",
+     {}
+    ],
+    [
+     "8",
+     "626-5423",
+     2,
+     "PLATE-STOP",
+     {}
+    ],
+    [
+     "9",
+     "626-5591",
+     2,
+     "PLATE-PIN REATTACH LP12 CASSETTE",
+     {}
+    ],
+    [
+     "10",
+     "628-2511",
+     1,
+     "PLATE-MOUNT WHEEL MOTOR (B)",
+     {}
+    ],
+    [
+     "11",
+     "628-2524",
+     1,
+     "PLATE-BOTTOM WHEEL MOTOR (B)",
+     {}
+    ],
+    [
+     "12",
+     "628-2510",
+     2,
+     "PLATE-PAD WHEEL MOTOR",
+     {}
+    ],
+    [
+     "13",
+     "628-2694",
+     1,
+     "PLATE-BULKHEAD",
+     {}
+    ],
+    [
+     "14",
+     "628-2525",
+     6,
+     "BAR-ROUND HOSE GUARD (B)",
+     {}
+    ],
+    [
+     "15",
+     "628-2718",
+     1,
+     "BAR-ROUND HOSE GUARD (B)",
+     {}
+    ],
+    [
+     "16",
+     "628-3979",
+     1,
+     "PLATE-BELLY PAN LP12 HDW MPV (B)",
+     {}
+    ]
+   ],
+   "note": "Dessin 628-2450 de Breaker Technology (1 page, 3727,6 lb). Cotes reprises du dessin : pions de centrage à 52-1/4 et 142-1/4 po de l'axe d'articulation, entraxe 33-1/2 po ; axe des moteurs de roue à 102-1/16 po ; flancs de 38-3/8 po hors tout, 32-1/16 po au bout avant ; plaques de moteur de roue à 51-3/16 po hors tout ; hauteur en bout 30-1/8 po."
+  },
+  "P004": {
+   "title": "GA035 - BRAS DE POSITIONNEMENT",
+   "titleFr": "Bras de positionnement GA035 (DR Fab, rév. B, 2022-12-19)",
+   "pn": "GA035",
+   "sheets": [
+    "P004",
+    "P005"
+   ],
+   "parts": [
+    [
+     "1",
+     "GA036",
+     1,
+     "BASE PIVOT BRAS",
+     {
+      "link": "T006",
+      "note": "Base pivot du bras"
+     }
+    ],
+    [
+     "2",
+     "GA038",
+     1,
+     "BRAS DE POSITIONNEMENT",
+     {
+      "link": "T007",
+      "note": "Bras de positionnement"
+     }
+    ],
+    [
+     "3",
+     "GA051",
+     1,
+     "SUPPORT IMO HOR",
+     {
+      "link": "T008",
+      "note": "Support IMO horizontal (rotation du mât, entraînement d'orientation WDH300)"
+     }
+    ],
+    [
+     "4",
+     "GA060",
+     1,
+     "PIN ATT IMO HAUT",
+     {
+      "note": "Axe d'attache IMO haut"
+     }
+    ],
+    [
+     "6",
+     "GA068",
+     1,
+     "SWIVEL HYDRAULIQUE SAE06-4X",
+     {
+      "note": "Swivel hydraulique SAE 06, 4 voies"
+     }
+    ],
+    [
+     "7",
+     "GA058",
+     1,
+     "STRUCTURE EN \"L\" IMO",
+     {
+      "link": "T009",
+      "note": "Structure en « L » IMO (deuxième entraînement d'orientation)"
+     }
+    ],
+    [
+     "8",
+     "GA069",
+     1,
+     "SUPPORT MODE TRANSPORT",
+     {
+      "note": "Support du mode transport"
+     }
+    ],
+    [
+     "9",
+     "GA046",
+     1,
+     "ASSEM GLISSIÈRE",
+     {
+      "link": "T010",
+      "note": "Glissière du mât (base et glissière, 4 brides en V)"
+     }
+    ],
+    [
+     "10",
+     "GP0246",
+     1,
+     "GARDE CYL",
+     {
+      "note": "Garde du vérin"
+     }
+    ],
+    [
+     "11",
+     "SA616",
+     2,
+     "PATTE DE STIFF",
+     {
+      "link": "T011",
+      "note": "Patte de stiff (béquille télescopique)"
+     }
+    ],
+    [
+     "12",
+     "GA063",
+     2,
+     "PIED PATTE DE STIFF",
+     {
+      "note": "Pied de patte de stiff"
+     }
+    ],
+    [
+     "13",
+     "DR-HBU5010",
+     1,
+     "VÉRIN HYDRAULIQUE",
+     {
+      "note": "Vérin de levée du bras (DR-HBU5010)"
+     }
+    ],
+    [
+     "14",
+     "DR-HBU4030",
+     1,
+     "VÉRIN HYDRAULIQUE",
+     {
+      "note": "Vérin d'inclinaison (DR-HBU4030)"
+     }
+    ],
+    [
+     "15",
+     "DF10_6B12LSAE",
+     1,
+     "SELECTOR VALVE 6/2",
+     {
+      "note": "Distributeur sélecteur 6/2"
+     }
+    ]
+   ],
+   "note": "Pages 1 et 2 du manuel GA035. Les sous-ensembles (base pivot, bras, support IMO, structure en L, glissière, patte de stiff) ont leurs listes aux pages 3 à 8, ouvertes par les renvois des lignes. Pas d'article 5 dans la liste du manuel."
+  },
+  "P014": {
+   "title": "DR-0119-A-00001 - \"V\" GUIDED FEED FRAME",
+   "titleFr": "Glissière guidée en « V » DR-0119-A-00001 (DR Fab, rév. B, 2022-12-20)",
+   "pn": "DR-0119-A-00001",
+   "sheets": [
+    "P014",
+    "P015"
+   ],
+   "parts": [
+    [
+     "1",
+     "DR-0117-A-00001",
+     1,
+     "BOITIER DE FORAGE",
+     {
+      "link": "P024",
+      "note": "Boîtier de forage (unité de rotation XHS)"
+     }
+    ],
+    [
+     "2",
+     "DR-0119-A-00009",
+     1,
+     "POULIE M.V",
+     {
+      "link": "T017",
+      "note": "Poulie M.V (poulie du câble, à bascule)"
+     }
+    ],
+    [
+     "3",
+     "DR-0119-A-00014",
+     1,
+     "KIT PL ANCRAGE",
+     {
+      "note": "Kit de plaque d'ancrage"
+     }
+    ],
+    [
+     "4",
+     "DR-0119-A-00018",
+     1,
+     "TABLE MAT TUB. M.V",
+     {
+      "link": "T016",
+      "note": "Table du mât (chariot de la rotation)"
+     }
+    ],
+    [
+     "5",
+     "DR-0119-A-00020",
+     1,
+     "SUPPORT ROD TUB.M.V",
+     {
+      "link": "T018",
+      "note": "Support de tige à rouleau"
+     }
+    ],
+    [
+     "6",
+     "DR-0119-A-00021",
+     1,
+     "SUPPORT STIGNER",
+     {
+      "note": "Support des stingers"
+     }
+    ],
+    [
+     "7",
+     "DR-0119-A-00022",
+     1,
+     "MAT 110PO TUB. SLIDE V",
+     {
+      "link": "T019",
+      "note": "Mât 110 po tubulaire, glissière en V"
+     }
+    ],
+    [
+     "8",
+     "DR-ST2016",
+     2,
+     "STINGER",
+     {
+      "note": "Stinger (vérin télescopique d'appui)"
+     }
+    ],
+    [
+     "9",
+     "DR-FE3041-C",
+     1,
+     "CYLINDRE DE FEED 3\"X41\"",
+     {
+      "note": "Vérin d'avance 3 po × 41 po"
+     }
+    ],
+    [
+     "10",
+     "MA053",
+     1,
+     "BASE DE CLAMP AVEC CAP SAFETY BAR",
+     {
+      "note": "Base du serre-tiges avec barre de sécurité"
+     }
+    ],
+    [
+     "11",
+     "A8287 BOYLES_ROD_CLAMP",
+     1,
+     "BOYLES ROD CLAMP",
+     {
+      "link": "T023",
+      "note": "Serre-tiges Boyles (rod clamp)"
+     }
+    ],
+    [
+     "12",
+     "ASSI-ST2016",
+     2,
+     "ASSISE STINGER",
+     {
+      "note": "Assise de stinger"
+     }
+    ],
+    [
+     "13",
+     "RALL12-ST2016",
+     2,
+     "RALLONGE 12PO STINGER",
+     {
+      "note": "Rallonge 12 po de stinger"
+     }
+    ],
+    [
+     "14",
+     "GUIDE-ST2016-V2",
+     1,
+     "GUIDE STIGNER",
+     {
+      "note": "Guide des stingers"
+     }
+    ],
+    [
+     "15",
+     "418-132",
+     4,
+     "PIN",
+     {
+      "note": "Axe"
+     }
+    ],
+    [
+     "16",
+     "SMPF015E20NTUBO",
+     1,
+     "FILTREUR BOITIER 20um",
+     {
+      "note": "Filtre du boîtier 20 µm"
+     }
+    ],
+    [
+     "17",
+     "BK3-12-SAE-1123",
+     1,
+     "VALVE 3-WAY 1/2",
+     {
+      "note": "Valve 3 voies 1/2 po"
+     }
+    ],
+    [
+     "18",
+     "MGG2-0016-BB1A3",
+     1,
+     "MOTEUR",
+     {
+      "note": "Moteur de la pompe de circulation"
+     }
+    ],
+    [
+     "19",
+     "97245A518",
+     2,
+     "Zinc-Plated 1004-1045 Carbon Steel Clevis Pin",
+     {
+      "note": "Axe à chape"
+     }
+    ],
+    [
+     "20",
+     "DR-0119-P-00091",
+     1,
+     "SPACER CYLINDRE",
+     {
+      "note": "Entretoise du vérin"
+     }
+    ],
+    [
+     "21",
+     "DR-0117-A-00005",
+     1,
+     "GARDE LUBRIFICATION",
+     {
+      "note": "Garde de lubrification"
+     }
+    ],
+    [
+     "22",
+     "AA6VM80-R902214636",
+     1,
+     "MOTOR 80CC",
+     {
+      "note": "Moteur Rexroth 80 cm³"
+     }
+    ],
+    [
+     "23",
+     "T2A5C43S",
+     1,
+     "FAIRFIELD TRANSMISSION",
+     {
+      "note": "Transmission Fairfield"
+     }
+    ]
+   ],
+   "note": "Pages 1 et 2 du manuel DR-0119. Listes de la table (p. 3), de la poulie (p. 4), du support de tige (p. 5), du mât (p. 6), de l'unité de rotation (p. 7 et 8), du mandrin (p. 9) et du serre-tiges (p. 10). Pièces remplaçables de la base MA053 : axe de pivot 55-0083, bague 25-886414, boulon à œil 12-12-2750, écrou 400806, axe du boulon à œil 90-132."
+  },
+  "P024": {
+   "title": "96-100 XHS Rotation Unit",
+   "titleFr": "Unité de rotation XHS (Usinage X-Spec, dessin C8164, 2023-01-13)",
+   "pn": "96-200",
+   "sheets": [
+    "P024",
+    "P025",
+    "P020",
+    "P021"
+   ],
+   "parts": [
+    [
+     "1",
+     "13-417358",
+     2,
+     "Oil Seal",
+     {
+      "weightLb": 0.643
+     }
+    ],
+    [
+     "2",
+     "13-S140160130TC",
+     2,
+     "Radial shaft seal",
+     {
+      "weightLb": 0.247
+     }
+    ],
+    [
+     "3",
+     "15-3222M",
+     1,
+     "Angular Contact Ball Bearing, Double Row",
+     {
+      "weightLb": 18.082
+     }
+    ],
+    [
+     "4",
+     "15-6016",
+     1,
+     "Single Row Ball Bearing",
+     {
+      "weightLb": 1.79
+     }
+    ],
+    [
+     "5",
+     "15-6213",
+     1,
+     "Deep Groove Ball Bearing",
+     {
+      "weightLb": 2.236
+     }
+    ],
+    [
+     "6",
+     "15-23024CDE4C3",
+     1,
+     "Spherical Roller Bearing",
+     {
+      "weightLb": 8.558
+     }
+    ],
+    [
+     "7",
+     "91-107",
+     1,
+     "Lower Locking Ring",
+     {
+      "weightLb": 2.769
+     }
+    ],
+    [
+     "8",
+     "91-108",
+     1,
+     "Upper Locking Ring (C/W 9x Sets Screw, 3/4\" x 1\" Lg)",
+     {
+      "weightLb": 7.325
+     }
+    ],
+    [
+     "9",
+     "91-117",
+     1,
+     "Retaining Cap",
+     {
+      "weightLb": 3.56
+     }
+    ],
+    [
+     "10",
+     "96-201",
+     1,
+     "Casing Weldment, XHS-2",
+     {
+      "weightLb": 156.085
+     }
+    ],
+    [
+     "11",
+     "96-202-BLANK",
+     1,
+     "Cover",
+     {
+      "weightLb": 11.211
+     }
+    ],
+    [
+     "12",
+     "96-105",
+     1,
+     "Lower Seal Sleeve",
+     {
+      "weightLb": 2.605
+     }
+    ],
+    [
+     "13",
+     "96-106",
+     1,
+     "Upper Seal Sleeve",
+     {
+      "weightLb": 3.381
+     }
+    ],
+    [
+     "14",
+     "96-109",
+     1,
+     "Pump Cover",
+     {
+      "weightLb": 5.259
+     }
+    ],
+    [
+     "15",
+     "96-110",
+     1,
+     "Push Ring",
+     {
+      "weightLb": 3.948
+     }
+    ],
+    [
+     "16",
+     "96-111",
+     1,
+     "Upper Bearing Housing",
+     {
+      "weightLb": 20.521
+     }
+    ],
+    [
+     "17",
+     "96-112",
+     1,
+     "Main Spindle",
+     {
+      "weightLb": 26.465
+     }
+    ],
+    [
+     "18",
+     "96-113",
+     1,
+     "Transmission Adapter",
+     {
+      "weightLb": 21.237
+     }
+    ],
+    [
+     "19",
+     "96-114",
+     1,
+     "Spacer Ring, Wide",
+     {
+      "weightLb": 1.804
+     }
+    ],
+    [
+     "20",
+     "96-115",
+     1,
+     "Lower Bearing Housing",
+     {
+      "weightLb": 41.114
+     }
+    ],
+    [
+     "21",
+     "96-121",
+     1,
+     "Spacer Ring, Narrow",
+     {
+      "weightLb": 0.612
+     }
+    ],
+    [
+     "22",
+     "96-122",
+     2,
+     "Key",
+     {
+      "weightLb": 0.388
+     }
+    ],
+    [
+     "23",
+     "96-123",
+     1,
+     "Sprocket",
+     {
+      "weightLb": 27.12
+     }
+    ],
+    [
+     "24",
+     "96-224",
+     1,
+     "Drive Spindle",
+     {
+      "weightLb": 9.869
+     }
+    ],
+    [
+     "25",
+     "96-125",
+     1,
+     "Access Cap",
+     {
+      "weightLb": 0.789
+     }
+    ],
+    [
+     "26",
+     "15003",
+     18,
+     "1/4-20 x 3/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.0162
+     }
+    ],
+    [
+     "27",
+     "15105",
+     8,
+     "3/8-16 x 1\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.0453
+     }
+    ],
+    [
+     "28",
+     "15207",
+     8,
+     "1/2-13 x 1-1/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.1037
+     }
+    ],
+    [
+     "29",
+     "23259",
+     6,
+     "5/16-18 x 1-1/2\" ASTM A574 Hex Drive Black Oxide Finish Alloy Steel Socket Cap Screw",
+     {
+      "weightLb": 0.04
+     }
+    ],
+    [
+     "30",
+     "23405",
+     7,
+     "1/2-13 x 1\" ASTM A574 Hex Drive Black Oxide Finish Alloy Steel Socket Cap Screw",
+     {
+      "weightLb": 0.1
+     }
+    ],
+    [
+     "31",
+     "23415",
+     8,
+     "1/2-13 x 3\" ASTM A574 Hex Drive Black Oxide Finish Alloy Steel Socket Cap Screw",
+     {
+      "weightLb": 0.207
+     }
+    ],
+    [
+     "32",
+     "25537",
+     4,
+     "3/8-16 x 3/8\" Hex Drive Cup Point Black Oxide Finish Alloy Steel Socket Set Screw",
+     {
+      "weightLb": 0.007
+     }
+    ],
+    [
+     "33",
+     "25663",
+     2,
+     "1/2-13 x 1/2\" Hex Drive Cup Point Black Oxide Finish Alloy Steel Socket Set Screw",
+     {
+      "weightLb": 0.018
+     }
+    ],
+    [
+     "34",
+     "58831",
+     1,
+     "1/8-27 Straight Steel Zinc Self-Tapping Grease fitting",
+     {
+      "weightLb": 0.017
+     }
+    ],
+    [
+     "35",
+     "58834",
+     1,
+     "1/4-28 Straight Steel Zinc Self-Tapping Grease fitting",
+     {
+      "weightLb": 0.01
+     }
+    ],
+    [
+     "36",
+     "82224",
+     1,
+     "O-Ring",
+     {
+      "weightLb": 0.0042
+     }
+    ],
+    [
+     "37",
+     "82242",
+     2,
+     "O Ring",
+     {
+      "weightLb": 0.0092
+     }
+    ],
+    [
+     "38",
+     "1133618",
+     16,
+     "1/4 Zinc Finish Medium Split Lock Washer",
+     {
+      "weightLb": 0.002
+     }
+    ],
+    [
+     "39",
+     "96-226",
+     1,
+     "Drive Chain, XHS, 80-2, 44P",
+     {
+      "weightLb": 22.164
+     }
+    ],
+    [
+     "p9",
+     "",
+     1,
+     "BOYLES 12HH CHUCK (DR-0119, page 9)",
+     {
+      "link": "T022",
+      "pseudo": true,
+      "label": "p. 9"
+     }
+    ]
+   ],
+   "note": "Dessin X-Spec 96-200 (cartouche 96-100, fichier C8164), repris aux pages 7 et 8 du manuel DR-0119 (DR-0117-A-00001). Le moteur Rexroth AA6VM80 et la transmission Fairfield T2A5C43S sont des lignes de la glissière (P014, lignes 22 et 23). Écart de la broche d'entraînement à la broche principale tiré de la chaîne 80-2 de 44 pas."
+  }
+ },
+ "documents": [
+  {
+   "id": "T029",
+   "title": "CAT C4.4 Engine Installation",
+   "titleFr": "Installation du moteur CAT C4.4",
+   "sheets": [
+    "P029",
+    "P030"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-2439-A",
+     1,
+     "CAT C4.4 Engine Installation - Section A (page 6)",
+     {}
+    ],
+    [
+     "2",
+     "628-2439-B",
+     1,
+     "CAT C4.4 Engine Installation - Section B (page 26)",
+     {}
+    ]
+   ],
+   "note": "Pages 4 et 5 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T031",
+   "title": "Fuel Tank Installation",
+   "titleFr": "Installation du réservoir de carburant",
+   "sheets": [
+    "P031",
+    "P032"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "626-1395",
+     1,
+     "Base Weldment",
+     {}
+    ],
+    [
+     "2",
+     "626-0520",
+     1,
+     "Fuel Tank Assembly (page 12)",
+     {}
+    ],
+    [
+     "3",
+     "626-1649",
+     1,
+     "Filler Neck Weldment",
+     {}
+    ],
+    [
+     "4",
+     "626-1528",
+     2,
+     "Bar-Mount Bent",
+     {}
+    ],
+    [
+     "5",
+     "626-1527",
+     8,
+     "Rubber Pad",
+     {}
+    ],
+    [
+     "6",
+     "626-1396",
+     2,
+     "Bar Mount",
+     {}
+    ],
+    [
+     "7",
+     "1001294",
+     1,
+     "Filler Cap",
+     {}
+    ],
+    [
+     "8",
+     "1001379",
+     1,
+     "Neck C/W Strainer",
+     {}
+    ],
+    [
+     "9",
+     "1800841",
+     1,
+     "O-Ring",
+     {}
+    ],
+    [
+     "10",
+     "1010375",
+     1,
+     "Breather-3/8\" NPT",
+     {}
+    ],
+    [
+     "11",
+     "1911185",
+     4,
+     ".75NCx2.75Lg. HH Bolt Gr.5",
+     {}
+    ],
+    [
+     "12",
+     "1932052",
+     4,
+     "3/4\" NC Locknut",
+     {}
+    ],
+    [
+     "13",
+     "1941006",
+     4,
+     "Flat Washer .75",
+     {}
+    ],
+    [
+     "14",
+     "1911138",
+     8,
+     "0.50 NC X 2 HHCS GR5",
+     {}
+    ],
+    [
+     "15",
+     "1932014",
+     12,
+     "Locknut 1/2\" NC",
+     {}
+    ],
+    [
+     "16",
+     "1911136",
+     4,
+     ".50NCx2.0Lg. HH Bolt Gr.5",
+     {}
+    ],
+    [
+     "17",
+     "1941004",
+     12,
+     "1/2\" Hardened Flat Washer",
+     {}
+    ],
+    [
+     "18",
+     "1911126",
+     4,
+     "0.313 NC .75 GR.5",
+     {}
+    ],
+    [
+     "19",
+     "1942001",
+     4,
+     "Lockwasher 5/16\"",
+     {}
+    ]
+   ],
+   "note": "Pages 10 et 11 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T033",
+   "title": "Shrouding Installation",
+   "titleFr": "Capots et garde-boue (628-2646)",
+   "sheets": [
+    "P033",
+    "P034"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "626-9329",
+     1,
+     "Fender Weldment RH",
+     {}
+    ],
+    [
+     "2",
+     "626-9325",
+     1,
+     "Fender Weldment LH",
+     {}
+    ],
+    [
+     "3",
+     "626-9324",
+     1,
+     "Transmission Hood RH",
+     {}
+    ],
+    [
+     "4",
+     "628-3889",
+     1,
+     "Transmission Hood LH",
+     {}
+    ],
+    [
+     "5",
+     "626-1635",
+     4,
+     "Bracket Bent Plate",
+     {}
+    ],
+    [
+     "6",
+     "1942004",
+     8,
+     "Lock Washer 0.50",
+     {}
+    ],
+    [
+     "7",
+     "1941013",
+     26,
+     "Washer Flat 0.500",
+     {}
+    ],
+    [
+     "8",
+     "1941012",
+     16,
+     "Flat Washer 3/8\" Hardened",
+     {}
+    ],
+    [
+     "9",
+     "1932014",
+     12,
+     "Locknut 1/2\" NC",
+     {}
+    ],
+    [
+     "10",
+     "1932006",
+     8,
+     "Locknut 3/8\" NC",
+     {}
+    ],
+    [
+     "11",
+     "1912132",
+     8,
+     "HHCS-0.375NC X 1.250 GR8",
+     {}
+    ],
+    [
+     "12",
+     "1912095",
+     4,
+     "HHCS-0.500NC X 2.000 GR8",
+     {}
+    ],
+    [
+     "13",
+     "1912020",
+     16,
+     "HHCS-0.500NC X 1.500 GR 8",
+     {}
+    ],
+    [
+     "15",
+     "1000080",
+     4,
+     "Hood Fastener",
+     {}
+    ],
+    [
+     "16",
+     "628-2647",
+     1,
+     "Engine Shroud Weldment",
+     {}
+    ],
+    [
+     "17",
+     "628-3195",
+     1,
+     "Transmission Shroud Weldment",
+     {}
+    ],
+    [
+     "18",
+     "1912128",
+     2,
+     "HHCS-0.500NC X 1.000 GR8",
+     {}
+    ]
+   ],
+   "note": "Pages 22 et 23 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T035",
+   "title": "LP12 ROPS/FOPS Cab Option",
+   "titleFr": "Cabine ROPS/FOPS",
+   "sheets": [
+    "P035",
+    "P036"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-0596",
+     1,
+     "Cab Installation (page 30)",
+     {}
+    ]
+   ],
+   "note": "Pages 28 et 29 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T037",
+   "title": "Cab Installation",
+   "titleFr": "Installation de la cabine (628-0596)",
+   "sheets": [
+    "P037",
+    "P038"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-0597",
+     1,
+     "Cab Weldment",
+     {}
+    ],
+    [
+     "2",
+     "626-5186",
+     1,
+     "Headlight Enclosure Weldment",
+     {}
+    ],
+    [
+     "3",
+     "1912313",
+     4,
+     "HHCS-0.250NC X 1.000 GR8",
+     {}
+    ],
+    [
+     "4",
+     "1942000",
+     4,
+     "Lockwasher 1/4\"",
+     {}
+    ],
+    [
+     "5",
+     "1941000",
+     4,
+     "Flat Washer 1/4\" Hardened",
+     {}
+    ],
+    [
+     "6",
+     "626-5180",
+     1,
+     "Control Console Assembly (page 32)",
+     {}
+    ],
+    [
+     "8",
+     "1912330",
+     4,
+     "HHCS-0.313NC X 0.750 GR8",
+     {}
+    ],
+    [
+     "9",
+     "1941001",
+     4,
+     "Flat Washer 5/16\" Hardened",
+     {}
+    ],
+    [
+     "10",
+     "1912153",
+     6,
+     "HHCS-1.500NFx5.000 Gr.8",
+     {}
+    ],
+    [
+     "11",
+     "1941039",
+     6,
+     "1.5\" Narrow Flat Hardened Washer",
+     {}
+    ],
+    [
+     "12",
+     "1011733",
+     1,
+     "Anti-Slip Tape",
+     {}
+    ]
+   ],
+   "note": "Pages 30 et 31 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T039",
+   "title": "Operator Seat Installation",
+   "titleFr": "Siège de l'opérateur",
+   "sheets": [
+    "P039",
+    "P040"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "625-2089",
+     1,
+     "Seat Mount Weldment",
+     {}
+    ],
+    [
+     "2",
+     "1912314",
+     8,
+     "HHCS-0.313NC X 1.000 GR8",
+     {}
+    ],
+    [
+     "3",
+     "1941001",
+     8,
+     "Flat Washer 5/16\" Hardened",
+     {}
+    ],
+    [
+     "5",
+     "1013808",
+     1,
+     "Suspension Seat (page 36)",
+     {}
+    ],
+    [
+     "6",
+     "1932050",
+     4,
+     "Locknut 5/16\" NC",
+     {}
+    ]
+   ],
+   "note": "Pages 34 et 35 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T041",
+   "title": "Passenger Seat Installation",
+   "titleFr": "Siège du passager",
+   "sheets": [
+    "P041",
+    "P042"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "625-2089",
+     1,
+     "Seat Mount Weldment",
+     {}
+    ],
+    [
+     "2",
+     "1912314",
+     8,
+     "HHCS-0.313NC X 1.000 GR8",
+     {}
+    ],
+    [
+     "3",
+     "1941001",
+     8,
+     "Flat Washer 5/16\" Hardened",
+     {}
+    ],
+    [
+     "4",
+     "1013808",
+     1,
+     "Suspension Seat (page 36)",
+     {}
+    ],
+    [
+     "6",
+     "1932050",
+     4,
+     "Locknut 5/16\" NC",
+     {}
+    ]
+   ],
+   "note": "Pages 38 et 39 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T043",
+   "title": "Electrical Group",
+   "titleFr": "Groupe électrique",
+   "sheets": [
+    "P043",
+    "P044"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "626-9709",
+     1,
+     "Alternator Installation (page 42)",
+     {}
+    ],
+    [
+     "2",
+     "1012948",
+     1,
+     "Phases Software",
+     {}
+    ],
+    [
+     "3",
+     "628-3095",
+     1,
+     "Electrical Schematic (See back of Manual)",
+     {}
+    ],
+    [
+     "4",
+     "628-3096",
+     1,
+     "Dash Assembly (page 44)",
+     {}
+    ],
+    [
+     "5",
+     "628-3098",
+     1,
+     "Rear Assembly (page 48)",
+     {}
+    ],
+    [
+     "6",
+     "628-3100",
+     1,
+     "Harness Assembly (page 52)",
+     {}
+    ],
+    [
+     "7",
+     "628-3101",
+     1,
+     "Electrical Components Installation (page 54)",
+     {}
+    ]
+   ],
+   "note": "Pages 40 et 41 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T045",
+   "title": "Hydraulics Group",
+   "titleFr": "Groupe hydraulique",
+   "sheets": [
+    "P045",
+    "P046"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-2440",
+     1,
+     "Hydraulic Schematic (See back of Manual)",
+     {}
+    ],
+    [
+     "2",
+     "628-2441",
+     1,
+     "Hydraulic Schematic (See back of Manual)",
+     {}
+    ],
+    [
+     "3",
+     "628-2442",
+     1,
+     "Hydraulic Plumbing (page 58)",
+     {}
+    ],
+    [
+     "4",
+     "628-2443",
+     1,
+     "Hydraulic Plumbing (page 92)",
+     {}
+    ],
+    [
+     "5",
+     "628-2705",
+     1,
+     "Hydraulic Installation (page 118)",
+     {}
+    ]
+   ],
+   "note": "Pages 56 et 57 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T047",
+   "title": "LP12 6 Nozzle Fire Suppression System Option",
+   "titleFr": "Extinction d'incendie 6 buses",
+   "sheets": [
+    "P047",
+    "P048"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "626-4704",
+     1,
+     "Fire Suppression Installation 6 NOZ LP12 (page 124)",
+     {}
+    ]
+   ],
+   "note": "Pages 122 et 123 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T049",
+   "title": "Hydraulic Tank Installation",
+   "titleFr": "Installation du réservoir hydraulique",
+   "sheets": [
+    "P049",
+    "P050"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-3848",
+     1,
+     "Hydraulic Tank Assembly (page 132)",
+     {}
+    ],
+    [
+     "2",
+     "1912013",
+     8,
+     "HHCS-0.500NC X 2.250 GR8",
+     {}
+    ],
+    [
+     "3",
+     "1932014",
+     8,
+     "Locknut 1/2\" NC",
+     {}
+    ],
+    [
+     "4",
+     "1941013",
+     16,
+     "Washer Flat 0.500",
+     {}
+    ]
+   ],
+   "note": "Pages 130 et 131 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T051",
+   "title": "Carrier Auto-lube System Option",
+   "titleFr": "Graissage automatique du porteur",
+   "sheets": [
+    "P051",
+    "P052"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-2192",
+     1,
+     "Auto-lube Installation LP12 Carrier (page 138)",
+     {}
+    ]
+   ],
+   "note": "Pages 136 et 137 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T053",
+   "title": "20 Lb Fire Extinguisher Option",
+   "titleFr": "Extincteur 20 lb",
+   "sheets": [
+    "P053",
+    "P054"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "625-9464",
+     1,
+     "Fire Extinguisher 20Lb ABC (page 152)",
+     {}
+    ]
+   ],
+   "note": "Pages 150 et 151 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T055",
+   "title": "Wheel Assembly Installation",
+   "titleFr": "Roue",
+   "sheets": [
+    "P055",
+    "P056"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "1013357",
+     1,
+     "Wheel Assembly",
+     {}
+    ]
+   ],
+   "note": "Pages 154 et 155 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T057",
+   "title": "Axle Oscillating Installation",
+   "titleFr": "Essieu oscillant",
+   "sheets": [
+    "P057",
+    "P058"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-2668",
+     2,
+     "Oscillating Axle Weldment",
+     {}
+    ],
+    [
+     "2",
+     "1000380",
+     2,
+     "Spherical Bushing",
+     {}
+    ],
+    [
+     "3",
+     "626-6454",
+     2,
+     "Spacer Bar",
+     {}
+    ],
+    [
+     "4",
+     "626-1009",
+     2,
+     "Pin Weldment",
+     {}
+    ],
+    [
+     "5",
+     "1912138",
+     4,
+     "HHCS-0.625NC X 1.500 GR8",
+     {}
+    ],
+    [
+     "6",
+     "1941014",
+     4,
+     "Flat Washer 5/8\" Hardened",
+     {}
+    ],
+    [
+     "7",
+     "626-1028",
+     2,
+     "Spacer Bar",
+     {}
+    ],
+    [
+     "8",
+     "626-2230",
+     4,
+     "Shim 1/8\"",
+     {}
+    ],
+    [
+     "9",
+     "628-2606",
+     1,
+     "Wheel Mount Weldment",
+     {}
+    ],
+    [
+     "10",
+     "1912171",
+     16,
+     "Bolt .875 NF X 3 LG HEX HD",
+     {}
+    ],
+    [
+     "11",
+     "1942007",
+     36,
+     ".875 Lockwasher",
+     {}
+    ],
+    [
+     "12",
+     "1941016",
+     16,
+     "Flat Washer 7/8\" Hardened",
+     {}
+    ],
+    [
+     "13",
+     "1012934",
+     2,
+     "Hydraulic Wheel Motor (page 98)",
+     {}
+    ],
+    [
+     "14",
+     "1912297",
+     20,
+     "Bolt M20x2.5x60mm HH",
+     {}
+    ],
+    [
+     "15",
+     "1941042",
+     20,
+     "Flat Washer M20 Hardened",
+     {}
+    ],
+    [
+     "16",
+     "628-2673",
+     2,
+     "Access Cover Plate",
+     {}
+    ],
+    [
+     "17",
+     "1912339",
+     12,
+     "HHCS-0.375NC X 0.625 GR8",
+     {}
+    ],
+    [
+     "18",
+     "1942002",
+     12,
+     "Lockwasher 0.375",
+     {}
+    ],
+    [
+     "19",
+     "1941012",
+     12,
+     "Flat Washer 3/8\" Hardened",
+     {}
+    ],
+    [
+     "20",
+     "628-2645",
+     2,
+     "Access Cover Plate",
+     {}
+    ]
+   ],
+   "note": "Pages 156 et 157 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T059",
+   "title": "Wheel Installation",
+   "titleFr": "Installation des roues avant",
+   "sheets": [
+    "P059",
+    "P060"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "2",
+     "1012933",
+     2,
+     "Hydraulic Motor (page 108)",
+     {}
+    ],
+    [
+     "3",
+     "1912297",
+     20,
+     "Bolt M20x2.5x60mm HH",
+     {}
+    ],
+    [
+     "4",
+     "1942007",
+     20,
+     ".875 Lockwasher",
+     {}
+    ],
+    [
+     "5",
+     "1941042",
+     20,
+     "Flat Washer M20 Hardened",
+     {}
+    ],
+    [
+     "6",
+     "628-2512",
+     2,
+     "Access Plate",
+     {}
+    ],
+    [
+     "7",
+     "628-2579",
+     1,
+     "Access Cover Plate",
+     {}
+    ],
+    [
+     "8",
+     "1912296",
+     12,
+     "HHCS-0.375NC X 1.000 GR8",
+     {}
+    ],
+    [
+     "9",
+     "1942002",
+     12,
+     "Lockwasher 0.375",
+     {}
+    ],
+    [
+     "10",
+     "1941012",
+     12,
+     "Flat Washer 3/8\" Hardened",
+     {}
+    ]
+   ],
+   "note": "Pages 158 et 159 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T061",
+   "title": "Decals Installation",
+   "titleFr": "Autocollants",
+   "sheets": [
+    "P061",
+    "P062"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "500-1467",
+     1,
+     "Warning Decal",
+     {}
+    ],
+    [
+     "2",
+     "500-1179",
+     1,
+     "Steer Lever Decal Utility",
+     {}
+    ],
+    [
+     "3",
+     "500-1458",
+     1,
+     "Main Hydraulic Pressure Gauge Decal",
+     {}
+    ],
+    [
+     "4",
+     "500-1181",
+     1,
+     "Battery Disconnect Decal",
+     {}
+    ],
+    [
+     "6",
+     "500-1441",
+     1,
+     "Diesel Fuel Water Separator Decal",
+     {}
+    ],
+    [
+     "7",
+     "500-1184",
+     1,
+     "Diesel Fuel Decal",
+     {}
+    ],
+    [
+     "8",
+     "500-1185",
+     1,
+     "Hydraulic Oil Decal",
+     {}
+    ],
+    [
+     "9",
+     "500-1186",
+     2,
+     "Grease Pins Weekly Decal",
+     {}
+    ],
+    [
+     "10",
+     "500-1187",
+     1,
+     "Grease Pins Weekly Decal",
+     {}
+    ],
+    [
+     "11",
+     "500-1188",
+     4,
+     "Articulation Warning Decal",
+     {}
+    ],
+    [
+     "12",
+     "500-1469",
+     1,
+     "Hydraulic Closed Loop Tank Decal",
+     {}
+    ],
+    [
+     "13",
+     "500-1468",
+     1,
+     "Hydraulic Pressure Filter Decal",
+     {}
+    ],
+    [
+     "14",
+     "500-1225",
+     2,
+     "Fire Suppression Actuator Decal",
+     {}
+    ],
+    [
+     "15",
+     "500-1470",
+     1,
+     "Hydraulic Oil Tank Decal",
+     {}
+    ],
+    [
+     "16",
+     "500-1193",
+     1,
+     "Hydraulic Pressure Filter Decal",
+     {}
+    ],
+    [
+     "17",
+     "500-1194",
+     1,
+     "Hydraulic Return Filter Decal",
+     {}
+    ],
+    [
+     "18",
+     "500-1195",
+     1,
+     "Engine Coolant Decal",
+     {}
+    ],
+    [
+     "19",
+     "500-0004",
+     1,
+     "Serial Number Name Plate",
+     {}
+    ],
+    [
+     "20",
+     "500-0929",
+     2,
+     "BTI Logo/info Decal",
+     {}
+    ],
+    [
+     "21",
+     "500-1471",
+     1,
+     "Speed & Brake Control Decal",
+     {}
+    ],
+    [
+     "22",
+     "1013268",
+     192,
+     "Amber/Silver Stripe Decal (inches)",
+     {}
+    ]
+   ],
+   "note": "Pages 160 et 161 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T063",
+   "title": "Steer Cylinders Installation LP12",
+   "titleFr": "Vérins de direction",
+   "sheets": [
+    "P063",
+    "P064"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "815-0217",
+     2,
+     "Hydraulic Cylinder (page 164)",
+     {}
+    ],
+    [
+     "3",
+     "1911040",
+     8,
+     ".625NCx1.0LG HH Bolt GR5",
+     {}
+    ],
+    [
+     "4",
+     "1942005",
+     8,
+     "Lockwasher 5/8'",
+     {}
+    ],
+    [
+     "5",
+     "1800205",
+     4,
+     "Fitting 202702-8-8",
+     {}
+    ],
+    [
+     "6",
+     "625-7708",
+     1,
+     "Bulkhead Plate",
+     {}
+    ],
+    [
+     "7",
+     "1800216",
+     2,
+     "Fitting 203002-8-8",
+     {}
+    ]
+   ],
+   "note": "Pages 162 et 163 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T065",
+   "title": "Articulation Pins Installation LP12",
+   "titleFr": "Axes d'articulation",
+   "sheets": [
+    "P065",
+    "P066"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "700-0539",
+     2,
+     "Pin",
+     {}
+    ],
+    [
+     "2",
+     "625-5864",
+     2,
+     "Bushing",
+     {}
+    ],
+    [
+     "3",
+     "625-2012",
+     2,
+     "Bushing",
+     {}
+    ],
+    [
+     "4",
+     "730-0058",
+     2,
+     "Thrust Washer 1/4\"",
+     {}
+    ],
+    [
+     "5",
+     "730-0059",
+     2,
+     "Thrust Washer 3/16\"",
+     {}
+    ],
+    [
+     "6",
+     "1000508",
+     2,
+     "Spherical Bearing",
+     {}
+    ],
+    [
+     "7",
+     "1932037",
+     2,
+     "Locknut 2\" NF",
+     {}
+    ],
+    [
+     "8",
+     "1801017",
+     2,
+     "Grease Zerk 1/8\" NPT X 90",
+     {}
+    ]
+   ],
+   "note": "Pages 172 et 173 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T067",
+   "title": "Articulation Lock Pin Installation LP12",
+   "titleFr": "Goupille de verrouillage d'articulation",
+   "sheets": [
+    "P067",
+    "P068"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "626-1032",
+     1,
+     "Articulation Lock Pin Weldment",
+     {}
+    ],
+    [
+     "2",
+     "626-2197",
+     2,
+     "Retainer Pin",
+     {}
+    ]
+   ],
+   "note": "Pages 174 et 175 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T069",
+   "title": "Grease System Installation",
+   "titleFr": "Graissage des axes",
+   "sheets": [
+    "P069",
+    "P070"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "1800095",
+     4,
+     "Fitting 2021-2-4",
+     {}
+    ],
+    [
+     "2",
+     "1800124",
+     4,
+     "Fitting 202411-2-4",
+     {}
+    ],
+    [
+     "3",
+     "1801016",
+     4,
+     "Grease Zerk 1/8\" NPT",
+     {}
+    ],
+    [
+     "4",
+     "1802130",
+     1,
+     "Clamp",
+     {}
+    ],
+    [
+     "5",
+     "1912329",
+     1,
+     "HHCS-0.375NC X 0.750 GR8",
+     {}
+    ],
+    [
+     "6",
+     "1942002",
+     1,
+     "Lockwasher 0.375",
+     {}
+    ],
+    [
+     "7",
+     "H07-EEE-036",
+     1,
+     "Hose Assembly",
+     {}
+    ],
+    [
+     "8",
+     "H06-EEE-070",
+     1,
+     "Hose Assembly",
+     {}
+    ],
+    [
+     "9",
+     "H07-EEE-070",
+     1,
+     "Hose Assembly",
+     {}
+    ],
+    [
+     "10",
+     "H06-EEE-084",
+     1,
+     "Hose Assembly",
+     {}
+    ]
+   ],
+   "note": "Pages 176 et 177 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T071",
+   "title": "Pin Cassette Lock Assembly",
+   "titleFr": "Verrou de cassette",
+   "sheets": [
+    "P071",
+    "P072"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "625-8207",
+     1,
+     "Pin Weldment",
+     {}
+    ],
+    [
+     "2",
+     "1011131",
+     1,
+     "Pin-Hair Clip 5/32\"",
+     {}
+    ],
+    [
+     "3",
+     "1011132",
+     1,
+     "Clip-Crimp",
+     {}
+    ]
+   ],
+   "note": "Pages 178 et 179 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T073",
+   "title": "CAT C4.4 LP12 Exhaust Option",
+   "titleFr": "Échappement",
+   "sheets": [
+    "P073",
+    "P074"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "626-9340",
+     1,
+     "Exhaust Installation CAT C4.4 LP12 (page 182)",
+     {}
+    ]
+   ],
+   "note": "Pages 180 et 181 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T075",
+   "title": "Firwin Exhaust Blanket Option",
+   "titleFr": "Couverture Firwin",
+   "sheets": [
+    "P075",
+    "P076"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "1013232",
+     1,
+     "Firwin Blanket Set (page 186)",
+     {}
+    ]
+   ],
+   "note": "Pages 184 et 185 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T077",
+   "title": "Batteries Installation",
+   "titleFr": "Batteries",
+   "sheets": [
+    "P077",
+    "P078"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "1008799",
+     2,
+     "Battery 12V 3/8-16 Stud Posts",
+     {}
+    ],
+    [
+     "2",
+     "628-2741",
+     1,
+     "Rubber Mat",
+     {}
+    ],
+    [
+     "3",
+     "626-0871",
+     3,
+     "Threaded Rod 0.375NC",
+     {}
+    ],
+    [
+     "4",
+     "1941002",
+     3,
+     "3/8\" Flat Washer",
+     {}
+    ],
+    [
+     "5",
+     "1932006",
+     3,
+     "Locknut 3/8\" NC",
+     {}
+    ],
+    [
+     "6",
+     "1931029",
+     3,
+     "3/8\" NC Hex Nut",
+     {}
+    ],
+    [
+     "7",
+     "626-2212",
+     2,
+     "Rubber Strip",
+     {}
+    ],
+    [
+     "8",
+     "626-2204",
+     1,
+     "Battery Clamp Assembly (page 190)",
+     {}
+    ]
+   ],
+   "note": "Pages 188 et 189 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T079",
+   "title": "LP12/MPV Wheel Chocks Options",
+   "titleFr": "Cales de roue",
+   "sheets": [
+    "P079",
+    "P080"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-3121",
+     1,
+     "Wheel Chocks Installation (page 194)",
+     {}
+    ]
+   ],
+   "note": "Pages 192 et 193 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T081",
+   "title": "Glow Stick Holder Installation",
+   "titleFr": "Porte-bâton lumineux",
+   "sheets": [
+    "P081",
+    "P082"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "628-3125",
+     1,
+     "Glow Stick Holder Weldment",
+     {}
+    ],
+    [
+     "2",
+     "1801049",
+     2,
+     "2\" NPT Pipe Cap",
+     {}
+    ],
+    [
+     "3",
+     "1912009",
+     2,
+     "HHCS-0.375NC X 1.500 GR8",
+     {}
+    ],
+    [
+     "4",
+     "1941012",
+     4,
+     "Flat Washer 3/8\" Hardened",
+     {}
+    ],
+    [
+     "5",
+     "1932006",
+     2,
+     "Locknut 3/8\" NC",
+     {}
+    ]
+   ],
+   "note": "Pages 196 et 197 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T083",
+   "title": "Steering Installation",
+   "titleFr": "Direction",
+   "sheets": [
+    "P083",
+    "P084"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "1012951",
+     1,
+     "Steering Sensor",
+     {}
+    ],
+    [
+     "2",
+     "628-3499",
+     1,
+     "Steering Weldment",
+     {}
+    ],
+    [
+     "3",
+     "628-3505",
+     1,
+     "Steering Sensor Bar",
+     {}
+    ],
+    [
+     "4",
+     "628-3503",
+     1,
+     "Steering Bracket Bar",
+     {}
+    ],
+    [
+     "5",
+     "1912692",
+     1,
+     "SHSB-0.375NC X 0.625 GR5",
+     {}
+    ],
+    [
+     "6",
+     "1941003",
+     2,
+     "7/16\" Hardened Flat Washer",
+     {}
+    ],
+    [
+     "7",
+     "1912154",
+     2,
+     "HHCS-0.250NC X 1.250 GR8",
+     {}
+    ],
+    [
+     "8",
+     "1941000",
+     4,
+     "Flat Washer 1/4\" Hardened",
+     {}
+    ],
+    [
+     "9",
+     "1932001",
+     3,
+     "1/4\" NC Lock Nut",
+     {}
+    ],
+    [
+     "10",
+     "1912318",
+     1,
+     "HHCS-0.250NC X 1.500 GR8",
+     {}
+    ],
+    [
+     "11",
+     "1942000",
+     2,
+     "Lockwasher 1/4\"",
+     {}
+    ],
+    [
+     "12",
+     "1912095",
+     2,
+     "HHCS-0.500NC X 2.000 GR8",
+     {}
+    ],
+    [
+     "13",
+     "1941013",
+     2,
+     "Washer Flat 0.500",
+     {}
+    ]
+   ],
+   "note": "Pages 198 et 199 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T085",
+   "title": "Air Intake Installation",
+   "titleFr": "Admission d'air",
+   "sheets": [
+    "P085",
+    "P086"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "1005667",
+     1,
+     "Air Cleaner Assembly",
+     {}
+    ],
+    [
+     "2",
+     "1008040",
+     1,
+     "Pre-Cleaner-Air Intake",
+     {}
+    ],
+    [
+     "3",
+     "628-3570",
+     1,
+     "Air Intake Weldment",
+     {}
+    ],
+    [
+     "4",
+     "1003741",
+     1,
+     "Hump-Hose-4\"",
+     {}
+    ],
+    [
+     "5",
+     "1006159",
+     2,
+     "Hose Clamp",
+     {}
+    ],
+    [
+     "6",
+     "1801966",
+     2,
+     "T-Bolt Clamp",
+     {}
+    ],
+    [
+     "7",
+     "1001088",
+     2,
+     "Air Cleaner Mounting Band",
+     {}
+    ],
+    [
+     "8",
+     "1003197",
+     1,
+     "Indicator",
+     {}
+    ],
+    [
+     "9",
+     "1912132",
+     4,
+     "HHCS-0.375NC X 1.250 GR8",
+     {}
+    ],
+    [
+     "10",
+     "1932006",
+     4,
+     "Locknut 3/8\" NC",
+     {}
+    ],
+    [
+     "11",
+     "1941012",
+     8,
+     "Flat Washer 3/8\" Hardened",
+     {}
+    ],
+    [
+     "12",
+     "1005918",
+     1,
+     "Hanger Bracket",
+     {}
+    ],
+    [
+     "13",
+     "1002641",
+     1,
+     "U-Clamp 2.5\"",
+     {}
+    ],
+    [
+     "14",
+     "1800390",
+     1,
+     "Fitting 2089-2-2",
+     {}
+    ],
+    [
+     "15",
+     "1801084",
+     1,
+     "Fitting 2087-2-2",
+     {}
+    ],
+    [
+     "16",
+     "1010865",
+     1,
+     "Rubber Elbow",
+     {}
+    ],
+    [
+     "17",
+     "1004835",
+     1,
+     "Air Intake Safety Element (Not Shown)",
+     {}
+    ],
+    [
+     "18",
+     "1005668",
+     1,
+     "Air Intake Primary Element (Not Shown)",
+     {}
+    ],
+    [
+     "19",
+     "1008110",
+     1,
+     "Wingnut (Not Shown)",
+     {}
+    ]
+   ],
+   "note": "Pages 200 et 201 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T087",
+   "title": "Steering Sensor Installation",
+   "titleFr": "Capteur de direction",
+   "sheets": [
+    "P087",
+    "P088"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "1013515",
+     1,
+     "Swing Position Sensor",
+     {}
+    ],
+    [
+     "2",
+     "628-3885",
+     1,
+     "Mount Steering Weldment",
+     {}
+    ],
+    [
+     "3",
+     "628-3882",
+     1,
+     "Rotary Assembly (page 204)",
+     {}
+    ],
+    [
+     "4",
+     "628-3881",
+     1,
+     "Flag Plate",
+     {}
+    ],
+    [
+     "5",
+     "628-3884",
+     1,
+     "Guide Mount Plate",
+     {}
+    ],
+    [
+     "6",
+     "1912095",
+     2,
+     "HHCS-0.500NC X 2.000 GR8",
+     {}
+    ],
+    [
+     "7",
+     "1941013",
+     2,
+     "Washer Flat 0.500",
+     {}
+    ],
+    [
+     "8",
+     "1912549",
+     4,
+     "SHCS-#8NC X 1.000",
+     {}
+    ],
+    [
+     "9",
+     "1912384",
+     4,
+     "HHCS-0.375NC x 5.000 GR8",
+     {}
+    ],
+    [
+     "10",
+     "1941012",
+     4,
+     "Flat Washer 3/8\" Hardened",
+     {}
+    ],
+    [
+     "11",
+     "1942002",
+     4,
+     "Lockwasher 0.375",
+     {}
+    ]
+   ],
+   "note": "Pages 202 et 203 du manuel 2011076 (dessin et liste). Liste relevée du texte du PDF."
+  },
+  {
+   "id": "T026",
+   "title": "Harness Assembly LP12 C4.4 HWD",
+   "titleFr": "Faisceau 628-3100 de la MRI 4845",
+   "sheets": [
+    "P026",
+    "P027"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [],
+   "note": "Dessin du faisceau 628-3100 (LP12 C4.4 HWD) fourni pour l'unité 4845, 2 pages."
+  },
+  {
+   "id": "T006",
+   "title": "GA036 - BASE PIVOT BRAS",
+   "titleFr": "Base pivot du bras GA036",
+   "sheets": [
+    "P006"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "GP0198",
+     2,
+     "BUSHING CYL PIV. BRAS",
+     {}
+    ],
+    [
+     "2",
+     "GP0342",
+     2,
+     "BUSHING PIVOT BRAS",
+     {}
+    ],
+    [
+     "3",
+     "GP0345",
+     1,
+     "PIN 3\" PIVOT BRAS",
+     {}
+    ],
+    [
+     "4",
+     "GP0201",
+     2,
+     "PL STOPPER PIN BRAS",
+     {}
+    ],
+    [
+     "5",
+     "GP0204",
+     1,
+     "PL CAP PIN CYL",
+     {}
+    ],
+    [
+     "6",
+     "GP0227",
+     1,
+     "RENF. BASE PIVOT",
+     {}
+    ],
+    [
+     "7",
+     "GA037",
+     1,
+     "PIN CYL BRAS",
+     {}
+    ],
+    [
+     "8",
+     "anometre 1#8 pipe",
+     2,
+     "ANOMETRE 1/8\"",
+     {}
+    ],
+    [
+     "9",
+     "Preferred Narrow FW 0.5",
+     3,
+     "Preferred Narrow FW 0.5",
+     {}
+    ],
+    [
+     "10",
+     "Regular LW 0.5",
+     3,
+     "Regular LW 0.5",
+     {}
+    ],
+    [
+     "11",
+     "HFBOLT 0.5- 13x1.5x1.25-S",
+     3,
+     "HFBOLT 0.5-13x1.5x1.25- S",
+     {}
+    ],
+    [
+     "12",
+     "Preferred Narrow FW 0.375",
+     8,
+     "Preferred Narrow FW 0.375",
+     {}
+    ],
+    [
+     "13",
+     "Regular LW 0.375",
+     8,
+     "Regular LW 0.375",
+     {}
+    ],
+    [
+     "14",
+     "HFBOLT 0.375- 16x1.5x1-S",
+     8,
+     "HFBOLT 0.375-16x1.5x1-S",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T007",
+   "title": "GA038 - BRAS DE POSITIONNEMENT",
+   "titleFr": "Bras de positionnement GA038",
+   "sheets": [
+    "P007"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "GP0242",
+     2,
+     "BUSHING CYL 4PO",
+     {}
+    ],
+    [
+     "2",
+     "GP0342",
+     4,
+     "BUSHING PIVOT BRAS",
+     {}
+    ],
+    [
+     "3",
+     "GP0206",
+     2,
+     "BUSHING PIVOT BRAS",
+     {}
+    ],
+    [
+     "4",
+     "GP0198",
+     2,
+     "BUSHING CYL PIV. BRAS",
+     {}
+    ],
+    [
+     "5",
+     "GP0204",
+     1,
+     "PL CAP PIN CYL",
+     {}
+    ],
+    [
+     "6",
+     "GA042",
+     1,
+     "PIN CYL CAN 4PO",
+     {}
+    ],
+    [
+     "7",
+     "GA041",
+     1,
+     "PIN TIGE CYL 5PO",
+     {}
+    ],
+    [
+     "8",
+     "anometre 1#8 pipe",
+     2,
+     "ANOMETRE 1/8\"",
+     {}
+    ],
+    [
+     "9",
+     "Preferred Narrow FW 0.5",
+     2,
+     "Preferred Narrow FW 0.5",
+     {}
+    ],
+    [
+     "10",
+     "Regular LW 0.5",
+     2,
+     "Regular LW 0.5",
+     {}
+    ],
+    [
+     "11",
+     "HFBOLT 0.5- 13x1x1-C",
+     2,
+     "HFBOLT 0.5-13x1x1-C",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T008",
+   "title": "GA051 - SUPPORT IMO HOR",
+   "titleFr": "Support IMO horizontal GA051",
+   "sheets": [
+    "P008"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "GA043",
+     1,
+     "PIN CYL 3PO TIGE",
+     {}
+    ],
+    [
+     "2",
+     "GP0345",
+     1,
+     "PIN 3\" PIVOT BRAS",
+     {}
+    ],
+    [
+     "3",
+     "GP0342",
+     2,
+     "BUSHING PIVOT BRAS",
+     {}
+    ],
+    [
+     "4",
+     "GP0242",
+     2,
+     "BUSHING CYL 4PO",
+     {}
+    ],
+    [
+     "5",
+     "GP0201",
+     2,
+     "PL STOPPER PIN BRAS",
+     {}
+    ],
+    [
+     "6",
+     "WDH300_3-00057",
+     1,
+     "SLEW DRIVE DIP.",
+     {}
+    ],
+    [
+     "7",
+     "YGI",
+     1,
+     "CROSS-PILOT BLOC",
+     {}
+    ],
+    [
+     "8",
+     "CBCALHN",
+     2,
+     "CBCALHN",
+     {}
+    ],
+    [
+     "9",
+     "HBJ-024",
+     2,
+     "HBJ-24",
+     {}
+    ],
+    [
+     "10",
+     "WHITE___930620a10zza aaaa",
+     1,
+     "WHITE___930620a10zza aaaa",
+     {}
+    ],
+    [
+     "11",
+     "CP-1006T-12514T",
+     2,
+     "COUPLING 1PO 6T X 1 1/4 14T",
+     {}
+    ],
+    [
+     "12",
+     "Preferred Narrow FW 0.25",
+     8,
+     "Preferred Narrow FW 0.25",
+     {}
+    ],
+    [
+     "13",
+     "Regular LW 0.25",
+     8,
+     "Regular LW 0.25",
+     {}
+    ],
+    [
+     "14",
+     "HFBOLT 0.375-16x1.5x1- C",
+     8,
+     "HFBOLT 0.375-16x1.5x1- C",
+     {}
+    ],
+    [
+     "15",
+     "anometre 1#8 pipe",
+     2,
+     "ANOMETRE 1/8\"",
+     {}
+    ],
+    [
+     "16",
+     "Preferred Narrow FW 0.5",
+     1,
+     "Preferred Narrow FW 0.5",
+     {}
+    ],
+    [
+     "17",
+     "Regular LW 0.5",
+     1,
+     "Regular LW 0.5",
+     {}
+    ],
+    [
+     "18",
+     "HFBOLT 0.5-13x1.5x1.25- C",
+     1,
+     "HFBOLT 0.5- 13x1.5x1.25-C",
+     {}
+    ],
+    [
+     "19",
+     "B18.22M - Plain washer, 16 mm, narrow",
+     22,
+     "B18.22M - Plain washer, 16 mm, narrow",
+     {}
+    ],
+    [
+     "20",
+     "Regular LW 0.75",
+     22,
+     "Regular LW 0.75",
+     {}
+    ],
+    [
+     "21",
+     "B18.2.3.6M - Heavy hex bolt M16 x 2.0 x 70 -- 38C",
+     22,
+     "B18.2.3.6M - Heavy hex bolt M16 x 2.0 x 70 --38C",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T009",
+   "title": "GA058 - STRUCTURE EN \"L\" IMO",
+   "titleFr": "Structure en « L » IMO GA058",
+   "sheets": [
+    "P009"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "GA059",
+     1,
+     "BASE ATTACHE EN L",
+     {}
+    ],
+    [
+     "2",
+     "GA067",
+     1,
+     "ASSEM. AJUSTEMENT BUSHING",
+     {}
+    ],
+    [
+     "3",
+     "GP0189",
+     1,
+     "PL ATT IMO HELAC",
+     {}
+    ],
+    [
+     "4",
+     "WDH300_3-00057",
+     1,
+     "SLEW DRIVE DIP.",
+     {}
+    ],
+    [
+     "5",
+     "HBJ-024",
+     2,
+     "HBJ-24",
+     {}
+    ],
+    [
+     "6",
+     "GP0322",
+     2,
+     "TIGE FILETÉ 1/2\"- 13UNC",
+     {}
+    ],
+    [
+     "7",
+     "HBOLT 0.7500- 10x3x1.75-C",
+     4,
+     "HBOLT 0.7500- 10x3x1.75-C",
+     {}
+    ],
+    [
+     "8",
+     "HNUT 0.7500-10-D-N",
+     4,
+     "HNUT 0.7500-10-D-N",
+     {}
+    ],
+    [
+     "9",
+     "Regular LW 0.75",
+     4,
+     "Regular LW 0.75",
+     {}
+    ],
+    [
+     "10",
+     "Preferred Wide FW 0.75",
+     4,
+     "Preferred Wide FW 0.75",
+     {}
+    ],
+    [
+     "11",
+     "HFBOLT 0.625- 11x2.5x1.5-C",
+     24,
+     "HFBOLT 0.625- 11x2.5x1.5-C",
+     {}
+    ],
+    [
+     "12",
+     "HFBOLT 0.625- 11x2.5x1.5-N",
+     12,
+     "HFBOLT 0.625- 11x2.5x1.5-N",
+     {}
+    ],
+    [
+     "13",
+     "HNUT 0.6250-11-D-N",
+     12,
+     "HNUT 0.6250-11-D-N",
+     {}
+    ],
+    [
+     "14",
+     "Regular LW 0.625",
+     36,
+     "Regular LW 0.625",
+     {}
+    ],
+    [
+     "15",
+     "Preferred Wide FW 0.625",
+     36,
+     "Preferred Wide FW 0.625",
+     {}
+    ],
+    [
+     "16",
+     "HNUT 0.5000-13-D-N",
+     6,
+     "HNUT 0.5000-13-D-N",
+     {}
+    ],
+    [
+     "17",
+     "HNUT 1.0000-8-B-C",
+     8,
+     "HNUT 1.0000-8-B-C",
+     {}
+    ],
+    [
+     "18",
+     "HFBOLT 1-8x4x2.25-C",
+     8,
+     "HFBOLT 1-8x4x2.25- C",
+     {}
+    ],
+    [
+     "19",
+     "Preferred Narrow FW 1",
+     8,
+     "Preferred Narrow FW 1",
+     {}
+    ],
+    [
+     "20",
+     "Regular LW 1",
+     8,
+     "Regular LW 1",
+     {}
+    ],
+    [
+     "21",
+     "WHITE___930620a10zz aaaaa",
+     1,
+     "WHITE___930620a10zz aaaaa",
+     {}
+    ],
+    [
+     "22",
+     "CP-1006T-12514T",
+     2,
+     "COUPLING 1PO 6T X 1 1/4 14T",
+     {}
+    ],
+    [
+     "23",
+     "anometre 1#8 pipe",
+     1,
+     "ANOMETRE 1/8\"",
+     {}
+    ],
+    [
+     "24",
+     "B27.1 - NA2-475",
+     1,
+     "SNAPRING INT 4- 3/4\"",
+     {}
+    ],
+    [
+     "25",
+     "YGI",
+     1,
+     "CROSS-PILOT BLOC",
+     {}
+    ],
+    [
+     "26",
+     "CBCALHN",
+     2,
+     "CBCALHN",
+     {}
+    ],
+    [
+     "27",
+     "GEZ300ES-2RS",
+     1,
+     "PALIER LISSE SPHÉRIQUE",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T010",
+   "title": "GA046 - ASSEM GLISSIÈRE",
+   "titleFr": "Glissière du mât GA046",
+   "sheets": [
+    "P010"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "GA045",
+     1,
+     "BASE GLISSIÈRE",
+     {}
+    ],
+    [
+     "2",
+     "GA044",
+     1,
+     "GLISSIÈRE DE MÂT",
+     {}
+    ],
+    [
+     "3",
+     "GP0259",
+     4,
+     "CLAMP MAT V",
+     {}
+    ],
+    [
+     "4",
+     "GP0355",
+     1,
+     "SUPPORT HOSES",
+     {}
+    ],
+    [
+     "5",
+     "Preferred Wide FW 0.75",
+     40,
+     "Preferred Wide FW 0.75",
+     {}
+    ],
+    [
+     "6",
+     "Regular LW 0.75",
+     26,
+     "Regular LW 0.75",
+     {}
+    ],
+    [
+     "7",
+     "HNUT 0.7500-10-B- N",
+     14,
+     "HNUT 0.7500-10-B-N",
+     {}
+    ],
+    [
+     "8",
+     "HBOLT 0.7500- 10x4x1.75-C",
+     14,
+     "HBOLT 0.7500-10x4x1.75-C",
+     {}
+    ],
+    [
+     "9",
+     "HBOLT 0.7500- 10x2x1.75-C",
+     12,
+     "HBOLT 0.7500-10x2x1.75-C",
+     {}
+    ],
+    [
+     "10",
+     "TOFCUR5",
+     1,
+     "COLLET",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T011",
+   "title": "SA616 - PATTE DE STIFF",
+   "titleFr": "Patte de stiff SA616",
+   "sheets": [
+    "P011"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "SP6043",
+     1,
+     "BRAKE TUBE NQ",
+     {}
+    ],
+    [
+     "2",
+     "SP6044",
+     1,
+     "JAW À ENCOCHE",
+     {}
+    ],
+    [
+     "3",
+     "SP6045",
+     1,
+     "VIS JAW À ENCOCHE",
+     {}
+    ],
+    [
+     "4",
+     "SP6042",
+     2,
+     "RALLONGE 24PO NQ",
+     {}
+    ],
+    [
+     "5",
+     "SP6041",
+     1,
+     "ATTACHE NQ",
+     {}
+    ],
+    [
+     "6",
+     "SP6040",
+     1,
+     "PL SUPP ATT PDS HAUT",
+     {}
+    ],
+    [
+     "7",
+     "SP6039",
+     1,
+     "ATT PDS HAUT",
+     {}
+    ],
+    [
+     "8",
+     "SP6048",
+     1,
+     "RALLONGE 16PO BQ",
+     {}
+    ],
+    [
+     "9",
+     "SP6047",
+     1,
+     "RALLONGE 24PO BQ",
+     {}
+    ],
+    [
+     "10",
+     "SP6046",
+     1,
+     "ATTACHE BQ",
+     {}
+    ],
+    [
+     "11",
+     "SP6037",
+     1,
+     "PL SUPP ATT PDS BAS",
+     {}
+    ],
+    [
+     "12",
+     "SP6038",
+     2,
+     "ATT PDS BAS",
+     {}
+    ],
+    [
+     "13",
+     "MP6093",
+     2,
+     "PIN CYL AVANCE MAT",
+     {}
+    ],
+    [
+     "14",
+     "MP6095",
+     2,
+     "STOPPER PIN CYL.",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T012",
+   "title": "Wireline Hoist XW-900 / XW-1300",
+   "titleFr": "Treuil de câble (wireline hoist) XW-900 / XW-1300",
+   "sheets": [
+    "P012"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "40BS14-1",
+     1,
+     "40BS14 Sprocket, Bore 1.000\"",
+     {
+      "weightLb": 0.46
+     }
+    ],
+    [
+     "2",
+     "206-004",
+     1,
+     "Washer",
+     {
+      "weightLb": 0.116
+     }
+    ],
+    [
+     "3",
+     "206-014",
+     1,
+     "Base",
+     {
+      "weightLb": 26.287
+     }
+    ],
+    [
+     "4",
+     "206-015",
+     1,
+     "Right Side Frame Plate",
+     {
+      "weightLb": 29.46
+     }
+    ],
+    [
+     "5",
+     "206-016",
+     1,
+     "Left Side Frame Plate",
+     {
+      "weightLb": 28.917
+     }
+    ],
+    [
+     "6",
+     "206-017",
+     1,
+     "Drum Assy",
+     {
+      "weightLb": 84.608
+     }
+    ],
+    [
+     "7",
+     "206-018",
+     1,
+     "Handle Assy",
+     {
+      "weightLb": 8.92
+     }
+    ],
+    [
+     "8",
+     "206-019",
+     1,
+     "Winding Screw Assy",
+     {
+      "weightLb": 56.603
+     }
+    ],
+    [
+     "9",
+     "206-020",
+     4,
+     "Shaft",
+     {
+      "weightLb": 1.97
+     }
+    ],
+    [
+     "10",
+     "206-022",
+     1,
+     "Right Hand Guard",
+     {
+      "weightLb": 15.258
+     }
+    ],
+    [
+     "11",
+     "206-023",
+     1,
+     "Front Guard",
+     {
+      "weightLb": 12.091
+     }
+    ],
+    [
+     "12",
+     "206-024",
+     1,
+     "Drum Guard",
+     {
+      "weightLb": 11.548
+     }
+    ],
+    [
+     "13",
+     "206-025",
+     1,
+     "Liner, 0.250\"",
+     {
+      "weightLb": 0.268
+     }
+    ],
+    [
+     "14",
+     "206-026",
+     1,
+     "Holding Plate",
+     {
+      "weightLb": 0.87
+     }
+    ],
+    [
+     "15",
+     "206-027",
+     1,
+     "Motor Mount",
+     {
+      "weightLb": 12.498
+     }
+    ],
+    [
+     "16",
+     "206-028",
+     1,
+     "Encoder Ring",
+     {
+      "weightLb": 3.674
+     }
+    ],
+    [
+     "17",
+     "206-029",
+     2,
+     "Shaft",
+     {
+      "weightLb": 0.13
+     }
+    ],
+    [
+     "18",
+     "206-030",
+     1,
+     "Guard Plate",
+     {
+      "weightLb": 5.121
+     }
+    ],
+    [
+     "19",
+     "206-031",
+     1,
+     "Left Hand Guard",
+     {
+      "weightLb": 3.503
+     }
+    ],
+    [
+     "20",
+     "206-032",
+     1,
+     "Drive Chain, Wireline Hoist, 39\" OAL",
+     {
+      "weightLb": 2.68
+     }
+    ],
+    [
+     "21",
+     "206-033",
+     1,
+     "Sprocket, C/W Bushing",
+     {
+      "weightLb": 6.486
+     }
+    ],
+    [
+     "22",
+     "9434K147",
+     1,
+     "Compression Spring",
+     {}
+    ],
+    [
+     "23",
+     "15105",
+     35,
+     "3/8-16 x 1\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.0453
+     }
+    ],
+    [
+     "24",
+     "15107",
+     8,
+     "3/8-16 x 1-1/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.0547
+     }
+    ],
+    [
+     "25",
+     "15110",
+     8,
+     "3/8-16 x 1-3/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.0704
+     }
+    ],
+    [
+     "26",
+     "15207",
+     8,
+     "1/2-13 x 1-1/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.1037
+     }
+    ],
+    [
+     "27",
+     "23407",
+     4,
+     "1/2-13 x 1-1/4\" ASTM A574 Hex Drive Black Oxide Finish Alloy Steel Socket Cap Screw",
+     {
+      "weightLb": 0.102
+     }
+    ],
+    [
+     "28",
+     "25441",
+     2,
+     "5/16-18 x 3/4\" Hex Drive Cup Point Black Oxide Finish Alloy Steel Socket Set Screw",
+     {
+      "weightLb": 0.012
+     }
+    ],
+    [
+     "29",
+     "26351",
+     1,
+     "1/2 Shoulder x 1-1/4\" Shoulder Length x 3/8-16 Black Oxide Alloy Steel Socket Shoulder Bolt",
+     {
+      "weightLb": 0.12
+     }
+    ],
+    [
+     "30",
+     "33082",
+     8,
+     "3/8\" x 0.812\" OD Low Carbon Zinc Finish Steel SAE General Purpose Flat Washer",
+     {
+      "weightLb": 0.012
+     }
+    ],
+    [
+     "31",
+     "37024",
+     8,
+     "3/8-16 Grade 2 Zinc Finish NE Steel Nylon Insert Lock Nut",
+     {
+      "weightLb": 0.022
+     }
+    ],
+    [
+     "32",
+     "38619",
+     1,
+     "M8-1.25 x 40mm DIN 931 Class 8.8 Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.04
+     }
+    ],
+    [
+     "33",
+     "045100-0100",
+     1,
+     "External Retaining Ring",
+     {
+      "weightLb": 0.0037
+     }
+    ],
+    [
+     "34",
+     "1133622",
+     30,
+     "3/8 Zinc Finish Medium Split Lock Washer",
+     {
+      "weightLb": 0.006
+     }
+    ],
+    [
+     "35",
+     "1133626",
+     8,
+     "1/2 Zinc Finish Medium Split Lock Washer",
+     {
+      "weightLb": 0.013
+     }
+    ],
+    [
+     "36",
+     "MFC-2",
+     2,
+     "Cast Iron Flange Cartridge Bearing Unit, 2.000\"",
+     {
+      "weightLb": 6.168
+     }
+    ],
+    [
+     "37",
+     "N0.500-10S",
+     1,
+     "Tensioner Sprocket Assy",
+     {
+      "weightLb": 0.368
+     }
+    ],
+    [
+     "38",
+     "SE15",
+     1,
+     "Rosta Tensioner",
+     {}
+    ],
+    [
+     "39",
+     "WL-1401-DR6",
+     1,
+     "Hydraulic Motor, 1-1/4, 14T Spline Shaft",
+     {}
+    ],
+    [
+     "40",
+     "98870A205",
+     1,
+     "Machine Key, 1018-1045 Steel, 1/4\" x 1/4\", 1\" Long, Undersized",
+     {
+      "weightLb": 0.02
+     }
+    ]
+   ],
+   "note": "Page 9 du manuel GA035 (dessin et liste X-Spec, poids unitaires en lb). Vis d'enroulement : page 10."
+  },
+  {
+   "id": "T013",
+   "title": "Winding Screw Assy XW-900 / XW-1300",
+   "titleFr": "Vis d'enroulement du treuil 206-019",
+   "sheets": [
+    "P013"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "206-001",
+     1,
+     "Right Bearing Holder",
+     {
+      "weightLb": 7.0
+     }
+    ],
+    [
+     "2",
+     "15-6006-2RS",
+     2,
+     "Deep Groove Ball Bearing",
+     {
+      "weightLb": 0.254
+     }
+    ],
+    [
+     "3",
+     "206-002",
+     1,
+     "Left Bearing Holder",
+     {
+      "weightLb": 7.09
+     }
+    ],
+    [
+     "4",
+     "206-003",
+     1,
+     "Winding Screw, XW-900 / XW-1300",
+     {
+      "weightLb": 7.97
+     }
+    ],
+    [
+     "5",
+     "206-004",
+     1,
+     "Washer",
+     {
+      "weightLb": 0.116
+     }
+    ],
+    [
+     "6",
+     "206-005",
+     1,
+     "Follower Block",
+     {
+      "weightLb": 12.9
+     }
+    ],
+    [
+     "7",
+     "206-006",
+     2,
+     "Bushing, Bronze",
+     {
+      "weightLb": 0.436
+     }
+    ],
+    [
+     "8",
+     "045000-0200",
+     2,
+     "Internal Retaining Ring, N5000-200",
+     {
+      "weightLb": 0.0137
+     }
+    ],
+    [
+     "9",
+     "206-007",
+     1,
+     "Guide Shaft, Follower",
+     {
+      "weightLb": 6.42
+     }
+    ],
+    [
+     "10",
+     "206-008",
+     1,
+     "Bushing Thordon, Screw Assy",
+     {
+      "weightLb": 0.091
+     }
+    ],
+    [
+     "11",
+     "045000-0175",
+     1,
+     "Internal Retaining Ring, N5000-175",
+     {
+      "weightLb": 0.012
+     }
+    ],
+    [
+     "12",
+     "206-009",
+     1,
+     "Follower, Screw Assy",
+     {
+      "weightLb": 0.486
+     }
+    ],
+    [
+     "13",
+     "206-010",
+     1,
+     "Follower Cap",
+     {
+      "weightLb": 0.672
+     }
+    ],
+    [
+     "14",
+     "206-011",
+     1,
+     "Flat Bar, Screw Assy",
+     {
+      "weightLb": 2.484
+     }
+    ],
+    [
+     "15",
+     "58834",
+     2,
+     "1/4-28 Straight Steel Zinc Self-Tapping Grease fitting",
+     {
+      "weightLb": 0.01
+     }
+    ],
+    [
+     "16",
+     "1133622",
+     4,
+     "3/8 Zinc Finish Medium Split Lock Washer",
+     {
+      "weightLb": 0.006
+     }
+    ],
+    [
+     "17",
+     "15107",
+     4,
+     "3/8-16 x 1-1/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.0547
+     }
+    ],
+    [
+     "18",
+     "206-012",
+     1,
+     "Guide Roller Support",
+     {
+      "weightLb": 5.082
+     }
+    ],
+    [
+     "19",
+     "206-013H",
+     2,
+     "Horizontal Guide Roller Assy, 2.000\" OD",
+     {
+      "weightLb": 0.975
+     }
+    ],
+    [
+     "20",
+     "206-013V",
+     3,
+     "Vertical Guide Roller Assy, 1.000\" OD",
+     {
+      "weightLb": 0.443
+     }
+    ],
+    [
+     "21",
+     "64285",
+     1,
+     "5/16\" x 2\" Plain Finish Steel Slotted Spring Pin",
+     {
+      "weightLb": 0.0268
+     }
+    ],
+    [
+     "22",
+     "1133620",
+     2,
+     "5/16 Zinc Finish Medium Split Lock Washer",
+     {
+      "weightLb": 0.004
+     }
+    ],
+    [
+     "23",
+     "15207",
+     1,
+     "1/2-13 x 1-1/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.1037
+     }
+    ],
+    [
+     "24",
+     "15105",
+     2,
+     "3/8-16 x 1\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.0453
+     }
+    ],
+    [
+     "25",
+     "15057",
+     2,
+     "5/16-18 x 1-1/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "weightLb": 0.037
+     }
+    ],
+    [
+     "26",
+     "0141571",
+     1,
+     "1/4-28 x 1/4\" Hex Drive Cup Point Zinc Finish Alloy Steel Socket Set Screw",
+     {
+      "weightLb": 0.002
+     }
+    ],
+    [
+     "27",
+     "26360",
+     5,
+     "1/2\" Shoulder x 3-1/2\" Shoulder Length x 3/8-16 Black Oxide Alloy Steel Socket Shoulder Blt",
+     {
+      "weightLb": 0.244
+     }
+    ],
+    [
+     "28",
+     "37024",
+     3,
+     "3/8-16 Grade 2 Zinc Finish NE Steel Nylon Insert Lock Nut",
+     {
+      "weightLb": 0.022
+     }
+    ]
+   ],
+   "note": "Page 10 du manuel GA035."
+  },
+  {
+   "id": "T016",
+   "title": "DR-0119-A-00018 - TABLE MAT TUB. M.V",
+   "titleFr": "Table du mât DR-0119-A-00018",
+   "sheets": [
+    "P016"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "DR-0119-P-00019",
+     4,
+     "STOPPER TEFLON",
+     {}
+    ],
+    [
+     "2",
+     "DR-0119-P-00020",
+     2,
+     "TEFLON V",
+     {}
+    ],
+    [
+     "3",
+     "DR-0119-P-00021",
+     2,
+     "F.B. POUSSE TEFLON",
+     {}
+    ],
+    [
+     "4",
+     "DR-0119-P-00068",
+     2,
+     "F.A. CÔTÉ DE TABLE",
+     {}
+    ],
+    [
+     "5",
+     "MP0036",
+     1,
+     "PL SUPPORT CYL FEED",
+     {}
+    ],
+    [
+     "6",
+     "MP0480",
+     2,
+     "ATT CYL FEED",
+     {}
+    ],
+    [
+     "7",
+     "HBOLT 0.5000- 13x1.5x1.25-S",
+     4,
+     "HBOLT 0.5000- 13x1.5x1.25-S",
+     {}
+    ],
+    [
+     "8",
+     "Regular LW 0.5",
+     4,
+     "Regular LW 0.5",
+     {}
+    ],
+    [
+     "9",
+     "HFBOLT 0.625- 11x1.75x1.5-C",
+     8,
+     "HFBOLT 0.625-11x1.75x1.5-C",
+     {}
+    ],
+    [
+     "10",
+     "HFBOLT 0.625- 11x2.5x1.5-C",
+     8,
+     "HFBOLT 0.625- 11x2.5x1.5-C",
+     {}
+    ],
+    [
+     "11",
+     "Preferred Wide FW 0.625",
+     8,
+     "Preferred Wide FW 0.625",
+     {}
+    ],
+    [
+     "12",
+     "Regular LW 0.625",
+     16,
+     "Regular LW 0.625",
+     {}
+    ],
+    [
+     "13",
+     "HFBOLT 0.375- 16x1.5x1-C",
+     16,
+     "HFBOLT 0.375- 16x1.5x1-C",
+     {}
+    ],
+    [
+     "14",
+     "Preferred Narrow FW 0.375",
+     16,
+     "Preferred Narrow FW 0.375",
+     {}
+    ],
+    [
+     "15",
+     "Regular LW 0.375",
+     16,
+     "Regular LW 0.375",
+     {}
+    ],
+    [
+     "16",
+     "SSCUPSQR 0.5- 13x2.5-C",
+     8,
+     "SSCUPSQR 0.5-13x2.5-C",
+     {}
+    ],
+    [
+     "17",
+     "HNUT 0.5000-13- D-C",
+     8,
+     "HNUT 0.5000-13- D-C",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T017",
+   "title": "DR-0119-A-00009 - POULIE M.V",
+   "titleFr": "Poulie M.V DR-0119-A-00009",
+   "sheets": [
+    "P017"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "DR-0119-A-00007",
+     1,
+     "ATT POULIE",
+     {}
+    ],
+    [
+     "2",
+     "DR-0119-A-00008",
+     1,
+     "BASCULE POULIE M.V",
+     {}
+    ],
+    [
+     "3",
+     "DR-0119-A-00010",
+     1,
+     "PIN PIVOT POULIE M.V",
+     {}
+    ],
+    [
+     "4",
+     "9573K89_Blue Chrome-Silicon Steel Die Spring",
+     1,
+     "DIE SPRING Ø1-1/2\", 6\"LONG",
+     {}
+    ],
+    [
+     "5",
+     "MP0375",
+     1,
+     "VIS DE RESSORT",
+     {}
+    ],
+    [
+     "6",
+     "SKF - 6305 - 10,SI,NC,10_68",
+     4,
+     "SKF - 6305 - 10,SI,NC,10_68",
+     {}
+    ],
+    [
+     "7",
+     "MP0453",
+     2,
+     "POULIE MAT M.C",
+     {}
+    ],
+    [
+     "8",
+     "MP0452",
+     2,
+     "SHAFT POULIE M.C",
+     {}
+    ],
+    [
+     "11",
+     "Regular LW 0.5",
+     3,
+     "Regular LW 0.5",
+     {}
+    ],
+    [
+     "12",
+     "HNUT 0.5000-13-D-C",
+     3,
+     "HNUT 0.5000-13-D-C",
+     {}
+    ],
+    [
+     "13",
+     "HFBOLT 0.5-13x3x1.25- C",
+     3,
+     "HFBOLT 0.5-13x3x1.25-C",
+     {}
+    ],
+    [
+     "14",
+     "HFBOLT 0.25- 20x1.5x0.75-C",
+     1,
+     "HFBOLT 0.25-20x1.5x0.75-C",
+     {}
+    ],
+    [
+     "15",
+     "HNUT 0.2500-20-D-C",
+     1,
+     "HNUT 0.2500-20-D-C",
+     {}
+    ],
+    [
+     "16",
+     "anometre 1#8 pipe",
+     2,
+     "ANOMETRE 1/8\"",
+     {}
+    ],
+    [
+     "17",
+     "Preferred Wide FW 0.75",
+     2,
+     "FLAT WASHER 1\"",
+     {}
+    ],
+    [
+     "18",
+     "Regular LW 0.75",
+     2,
+     "Regular LW 0.75",
+     {}
+    ],
+    [
+     "19",
+     "HNUT 0.7500-10-B-C",
+     2,
+     "HNUT 0.7500-10-B-C",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T018",
+   "title": "DR-0119-A-00020 - SUPPORT ROD TUB. M.V",
+   "titleFr": "Support de tige DR-0119-A-00020",
+   "sheets": [
+    "P018"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "DR-0119-A-00011",
+     1,
+     "BASE SUPP ROULEAU",
+     {}
+    ],
+    [
+     "2",
+     "DR-0119-A-00012",
+     1,
+     "SUPP ROULEAU M.V",
+     {}
+    ],
+    [
+     "3",
+     "B5436 BUSHING",
+     2,
+     "Guide Roller Bushing",
+     {}
+    ],
+    [
+     "4",
+     "MP0405",
+     1,
+     "ROULEAU SUPP ROD",
+     {}
+    ],
+    [
+     "5",
+     "HFBOLT 0.5- 13x1.5x1.5-C",
+     4,
+     "HFBOLT 0.5-13x1.5x1.5-C",
+     {}
+    ],
+    [
+     "6",
+     "Preferred Narrow FW 0.5",
+     4,
+     "Preferred Narrow FW 0.5",
+     {}
+    ],
+    [
+     "7",
+     "Regular LW 0.5",
+     4,
+     "Regular LW 0.5",
+     {}
+    ],
+    [
+     "8",
+     "HNUT 0.5000-13- D-C",
+     4,
+     "HNUT 0.5000-13- D-C",
+     {}
+    ],
+    [
+     "9",
+     "Preferred Wide FW 1",
+     2,
+     "FLAT WASHER 1\"",
+     {}
+    ],
+    [
+     "10",
+     "HNUT 1.0000-8-D- C",
+     1,
+     "HNUT 1.0000-8-D-C",
+     {}
+    ],
+    [
+     "11",
+     "Preferred Wide FW 0.5",
+     2,
+     "FLAT WASHER 1/2\"",
+     {}
+    ],
+    [
+     "12",
+     "HNUT 0.5000-13- D-N",
+     1,
+     "HNUT 0.5000-13-D-N",
+     {}
+    ],
+    [
+     "13",
+     "HFBOLT 0.5- 13x8x1.25-S",
+     1,
+     "HFBOLT 0.5-13x8x1.25-S",
+     {}
+    ],
+    [
+     "14",
+     "HFBOLT 1- 8x2.5x2.5-C",
+     1,
+     "HFBOLT 1-8x2.5x2.5-C",
+     {}
+    ],
+    [
+     "15",
+     "98306A381",
+     1,
+     "1004-1045 Carbon Steel Clevis Pin",
+     {}
+    ],
+    [
+     "16",
+     "92375A325",
+     1,
+     "Hairpin Cotter Pin - 1/8\"",
+     {}
+    ],
+    [
+     "17",
+     "DR-0119-P-00092",
+     1,
+     "SPACER SUPP ROD NYCAST",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T019",
+   "title": "DR-0119-A-00022 - MAT 110PO TUB. SLIDE V",
+   "titleFr": "Mât 110 po DR-0119-A-00022",
+   "sheets": [
+    "P019"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "MP0191",
+     2,
+     "BUSHING 1- 3/4\"",
+     {}
+    ],
+    [
+     "2",
+     "MA094",
+     1,
+     "ATT. CYL. AVANCE MÂT",
+     {}
+    ],
+    [
+     "3",
+     "MA621",
+     1,
+     "PIN CYL AV. MÂT",
+     {}
+    ],
+    [
+     "4",
+     "DR-0119-A-00017",
+     1,
+     "PIN CYL. FEED TUB. M.V",
+     {}
+    ],
+    [
+     "5",
+     "HNUT 0.2500-20-D- C",
+     1,
+     "HNUT 0.2500- 20-D-C",
+     {}
+    ],
+    [
+     "6",
+     "Preferred Narrow FW 0.5",
+     4,
+     "Preferred Narrow FW 0.5",
+     {}
+    ],
+    [
+     "7",
+     "Regular LW 0.5",
+     4,
+     "Regular LW 0.5",
+     {}
+    ],
+    [
+     "8",
+     "HFBOLT 0.5- 13x1.25x1.25-C",
+     4,
+     "HFBOLT 0.5- 13x1.25x1.25-C",
+     {}
+    ]
+   ]
+  },
+  {
+   "id": "T022",
+   "title": "Boyles 12HH chuck",
+   "titleFr": "Mandrin Boyles 12HH (page 9 du DR-0119)",
+   "sheets": [
+    "P022"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "1",
+     "13-7415",
+     9,
+     "Oil Seal",
+     {
+      "supplier": "5040192",
+      "mirow": "18100156"
+     }
+    ],
+    [
+     "2",
+     "13-VL220",
+     1,
+     "V-Ring",
+     {
+      "supplier": "5041022",
+      "mirow": "18100065"
+     }
+    ],
+    [
+     "5",
+     "55-0003",
+     1,
+     "Top Cap Holder (6 Holes)",
+     {
+      "supplier": "3506906",
+      "mirow": "18100122"
+     }
+    ],
+    [
+     "6",
+     "55-0004",
+     1,
+     "Top Cap Adapter",
+     {
+      "supplier": "3506907",
+      "mirow": "18100071"
+     }
+    ],
+    [
+     "7",
+     "55-0005",
+     1,
+     "Chuck Bowl, 12.5 Deg",
+     {
+      "supplier": "2920390",
+      "mirow": "18100067"
+     }
+    ],
+    [
+     "8",
+     "55-0006",
+     1,
+     "Chuck Housing",
+     {
+      "supplier": "3506870",
+      "mirow": "18100091"
+     }
+    ],
+    [
+     "9",
+     "55-0007",
+     1,
+     "Chuck Cylinder",
+     {
+      "supplier": "3506909",
+      "mirow": "18100024"
+     }
+    ],
+    [
+     "10",
+     "55-0009",
+     1,
+     "Back Up Ring",
+     {
+      "supplier": "3506882",
+      "mirow": "18100086"
+     }
+    ],
+    [
+     "11",
+     "55-0010",
+     1,
+     "Chuck Piston, c/w Spring Pins",
+     {
+      "supplier": "3506908",
+      "mirow": "18100023"
+     }
+    ],
+    [
+     "12",
+     "55-0011",
+     3,
+     "Top Spacer",
+     {
+      "supplier": "3506878",
+      "mirow": "18100058"
+     }
+    ],
+    [
+     "13",
+     "55-0012-S",
+     9,
+     "Bottom Spacer 2.125''",
+     {
+      "supplier": "3506880"
+     }
+    ],
+    [
+     "14",
+     "55-0013",
+     1,
+     "Key Locking Spring",
+     {
+      "supplier": "3506879",
+      "mirow": "18100158"
+     }
+    ],
+    [
+     "15",
+     "55-0014",
+     1,
+     "Retaining Ring",
+     {
+      "supplier": "5054078",
+      "mirow": "18100285"
+     }
+    ],
+    [
+     "16",
+     "55-0015",
+     3,
+     "Key,12HH Chuck",
+     {
+      "supplier": "3506881",
+      "mirow": "18100041"
+     }
+    ],
+    [
+     "17",
+     "55-0017",
+     1,
+     "U Cup Seal, 8-1/4\"",
+     {
+      "supplier": "5035016",
+      "mirow": "18100062"
+     }
+    ],
+    [
+     "18",
+     "55-0018",
+     1,
+     "Wear Ring, 8-1/4\"",
+     {
+      "supplier": "5035018",
+      "mirow": "18100063"
+     }
+    ],
+    [
+     "19",
+     "55-0019",
+     1,
+     "U Cup Seal, 10\"",
+     {
+      "supplier": "5035015",
+      "mirow": "18100061"
+     }
+    ],
+    [
+     "20",
+     "55-0020",
+     1,
+     "Wear Ring, 10\"",
+     {
+      "supplier": "5035017",
+      "mirow": "18100064"
+     }
+    ],
+    [
+     "21",
+     "55-0023",
+     18,
+     "Compression Spring",
+     {
+      "supplier": "5200517",
+      "mirow": "18100155"
+     }
+    ],
+    [
+     "24",
+     "15212",
+     9,
+     "1/2-13 x 2-1/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5115303",
+      "mirow": "HHCS120132145"
+     }
+    ],
+    [
+     "25",
+     "15221",
+     10,
+     "1/2-13 x 4-1/2\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5125103",
+      "mirow": "HHCS120134125"
+     }
+    ],
+    [
+     "26",
+     "15226",
+     6,
+     "1/2-13 x 6-1/2\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5125503",
+      "mirow": "HHCS120136125"
+     }
+    ],
+    [
+     "27",
+     "15229",
+     3,
+     "1/2-13 x 8\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5125803",
+      "mirow": "HHCS120138005"
+     }
+    ],
+    [
+     "28",
+     "15359",
+     3,
+     "3/4-10 x 1-1/2\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5119006",
+      "mirow": "HHCS340101125"
+     }
+    ]
+   ],
+   "note": "Numéros Atlas Copco (fournisseur) et MIROW en colonnes supplémentaires du manuel."
+  },
+  {
+   "id": "T023",
+   "title": "A8287 Boyles rod clamp",
+   "titleFr": "Serre-tiges Boyles A8287 (page 10 du DR-0119)",
+   "sheets": [
+    "P023"
+   ],
+   "columns": [
+    "ref",
+    "pn",
+    "qty",
+    "desc"
+   ],
+   "parts": [
+    [
+     "7",
+     "55-0017",
+     1,
+     "U Cup Seal, 8-1/4\"",
+     {
+      "supplier": "5035016",
+      "mirow": "18100062"
+     }
+    ],
+    [
+     "19",
+     "2501-0604",
+     1,
+     "90° M-JIC #6 / M-NPT #4",
+     {
+      "supplier": "5290662"
+     }
+    ],
+    [
+     "20",
+     "15209",
+     3,
+     "1/2-13 x 1-1/2\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5115003",
+      "mirow": "HHCS120131125"
+     }
+    ],
+    [
+     "21",
+     "15212",
+     9,
+     "1/2-13 x 2-1/4\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5115303",
+      "mirow": "HHCS120132145"
+     }
+    ],
+    [
+     "22",
+     "15226",
+     6,
+     "1/2-13 x 6-1/2\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5125503",
+      "mirow": "HHCS120136125"
+     }
+    ],
+    [
+     "23",
+     "15229",
+     3,
+     "1/2-13 x 8\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5125803",
+      "mirow": "HHCS120138005"
+     }
+    ],
+    [
+     "24",
+     "15359",
+     3,
+     "3/4-10 x 1-1/2\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5119006",
+      "mirow": "HHCS340101125"
+     }
+    ],
+    [
+     "25",
+     "23255",
+     4,
+     "5/16-18 x 1\" ASTM A574 Hex Drive Black Oxide Finish Alloy Steel Socket Cap Screw",
+     {
+      "supplier": "5102616",
+      "mirow": "SHCS51618100"
+     }
+    ],
+    [
+     "26",
+     "23411",
+     9,
+     "1/2-13 x 2\" ASTM A574 Hex Drive Black Oxide Finish Alloy Steel Socket Cap Screw",
+     {
+      "supplier": "5115216",
+      "mirow": "SHCS12013200"
+     }
+    ],
+    [
+     "27",
+     "23419",
+     9,
+     "1/2-13 x 4\" ASTM A574 Hex Drive Black Oxide Finish Alloy Steel Socket Cap Screw",
+     {
+      "supplier": "5125016",
+      "mirow": "SHCS12013400"
+     }
+    ],
+    [
+     "28",
+     "58834",
+     1,
+     "1/4-28 Straight Steel Zinc Self-Tapping Grease fitting",
+     {
+      "supplier": "5200812",
+      "mirow": "GF14028S"
+     }
+    ],
+    [
+     "32",
+     "300805",
+     1,
+     "Air Breather, 1/8 NPT",
+     {
+      "supplier": "7500346",
+      "mirow": "18100173"
+     }
+    ],
+    [
+     "33",
+     "1133620",
+     4,
+     "5/16 Zinc Finish Medium Split Lock Washer",
+     {
+      "supplier": "5180405"
+     }
+    ],
+    [
+     "34",
+     "1133626",
+     9,
+     "1/2 Zinc Finish Medium Split Lock Washer",
+     {
+      "supplier": "WASHERLKHC12B"
+     }
+    ]
+   ],
+   "note": "Numéros Atlas Copco (fournisseur) et MIROW en colonnes supplémentaires du manuel."
+  }
+ ]
+}

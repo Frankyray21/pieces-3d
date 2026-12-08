@@ -1,0 +1,121 @@
+// P003 — Cadre avant 628-2450 « Frame Implement LP12 HDW MPV » (dessin Breaker Technology, 1 page, 3727,6 lb).
+// Repère du cadre : origine sur l'axe des axes d'articulation, au niveau du dessus des longerons ; x vers l'avant,
+// z vers la droite. Toutes les cotes en pouces (dessin), converties par I().
+// Cotes du dessin : pions de centrage à 52-1/4 et 142-1/4 po (entraxe 90 po), écartement 33-1/2 po ; tôle
+// transversale à 40 po ; axe des moteurs de roue à 102-1/16 po et 11,4 po sous le dessus ; flancs de 3/4 po,
+// 38-3/8 po hors tout, rétrécis à 32-1/16 po au pare-chocs ; plaques de moteur de roue à 51-3/16 po hors tout ;
+// hauteur 30-1/8 po en bout. Profondeurs des flancs relevées à l'échelle du dessin (≈ 6,74 px/po à 250 ppp).
+import { IN } from '../dim.js';
+import { bent } from '../outils.js';
+
+const I = (v) => v * IN;
+const P = (pts) => pts.map(([x, y]) => [I(x), I(y)]);
+
+export default function P003(api) {
+  const { S } = api;
+  const { at, group, box, cyl, extrude, merged, ring } = S;
+  const T = 0.75; // flancs 3/4 po
+  const ZF = 38.375 / 2 - T / 2; // plan moyen des flancs
+  const ZN = 12.5; // flancs au nez d'articulation (convergence en V)
+  const XV = 40; // fin du V, tôle transversale
+
+  // 2 / 3 — flancs droit et gauche : partie droite (40 → 146 po) et retour en V vers l'articulation.
+  const prof = P([[XV, 0], [146, 0], [146, -9.2], [123, -9.2], [118, -14.4], [83, -14.4], [XV, -17.93]]);
+  const trous = [[I(70), I(-7), I(2.2)], [I(132), I(-4.6), I(1.6)]]; // passages de boyaux
+  const L = Math.hypot(XV - 5, ZF - ZN), a = Math.atan2(ZF - ZN, XV - 5);
+  const profV = P([[0, 0], [L, 0], [L, -17.93], [0, -20.8]]);
+  for (const [ref, s] of [['2', 1], ['3', -1]]) {
+    const droit = at(extrude(prof, I(T), 'red', { holes: trous }), [0, 0, I(s * ZF)]);
+    const v = at(extrude(profV, I(T), 'red'), [I(5), 0, I(s * ZN)], [0, s * -a, 0]);
+    api.part(ref, group(droit, v), [0, 0, s * 0.35]);
+  }
+
+  // 1 — embase d'articulation (« rear frame base articulation ») : oreilles haute et basse percées pour les axes
+  // d'articulation, âme verticale soudée au bout des flancs.
+  const oreille = (y0, t) => {
+    const pts = [];
+    for (let k = 0; k <= 16; k++) { const q = Math.PI / 2 + (k / 16) * Math.PI; pts.push([6.5 * Math.cos(q), 6.5 * Math.sin(q)]); }
+    pts.push([5.4, -ZN - 0.4], [5.4, ZN + 0.4]);
+    const o = extrude(P(pts), I(t), 'red', { holes: [[0, 0, I(1.6)]] });
+    return at(o, [0, I(y0 + t / 2), 0], [Math.PI / 2, 0, 0]);
+  };
+  api.part('1', group(
+    oreille(6, 2.6), oreille(-19, 2.6),
+    box(I(2.4), I(27.6), I(2 * ZN + 1.5), 'red', { pos: [I(4.2), I(-5.2), 0] }),
+    // goussets entre oreilles et âme
+    at(extrude(P([[0, 0], [3, 0], [3, 5], [0, 2]]), I(0.75), 'red'), [I(0.2), I(-16.4), I(-6)]),
+    at(extrude(P([[0, 0], [3, 0], [3, 5], [0, 2]]), I(0.75), 'red'), [I(0.2), I(-16.4), I(6)]),
+    at(extrude(P([[0, 0], [3, 0], [3, -5], [0, -2]]), I(0.75), 'red'), [I(0.2), I(6), I(-6)]),
+    at(extrude(P([[0, 0], [3, 0], [3, -5], [0, -2]]), I(0.75), 'red'), [I(0.2), I(6), I(6)]),
+  ), [-0.35, 0, 0]);
+
+  // 4 — tôles transversales (×2) : à 40 po (cote du dessin) et devant les moteurs de roue.
+  for (const x of [XV, 121]) {
+    const h = x === XV ? 17.5 : 12;
+    api.part('4', at(extrude(P([[-ZF + T / 2, 0], [ZF - T / 2, 0], [ZF - T / 2, -h], [-ZF + T / 2, -h]]), I(1), 'red',
+      { holes: [[I(-8), I(-h / 2), I(2.5)], [I(8), I(-h / 2), I(2.5)]] }), [I(x), 0, 0], [0, Math.PI / 2, 0]), [0, 0.25, 0]);
+  }
+
+  // 5 — pare-chocs plié : retours en biais (38-3/8 → 32-1/16 po) et face avant, sur la hauteur du bout de cadre.
+  const ligne = P([[146, 19.19 - T / 2], [165.5, 16.03 - T / 2], [165.5, -(16.03 - T / 2)], [146, -(19.19 - T / 2)]]);
+  const pc = bent(api, ligne, I(T), I(14.4), 'red');
+  api.part('5', at(pc, [0, I(-7.2), 0], [Math.PI / 2, 0, 0]), [0.35, 0, 0]);
+
+  // 6 — support double de phares (plié) : bavette verticale sur le pare-chocs, deux découpes de phare.
+  api.part('6', group(
+    at(extrude(P([[-13, 0], [13, 0], [13, 6.5], [9, 8], [-9, 8], [-13, 6.5]]), I(0.375), 'red',
+      { holes: [[I(-7), I(4.2), I(2.3)], [I(7), I(4.2), I(2.3)]] }), [I(165.2), 0, 0], [0, Math.PI / 2, 0]),
+    box(I(3), I(0.375), I(26), 'red', { pos: [I(163.6), I(0.19), 0] }),
+  ), [0.3, 0.15, 0]);
+
+  // 7 — pions de centrage de la cassette (×4) : console soudée sur la face intérieure du flanc, pion à pointe conique.
+  for (const x of [52.25, 142.25]) for (const s of [-1, 1]) {
+    const z = s * 16.75;
+    const pion = S.lathe(P([[0, 3.6], [0.5, 3.6], [1.25, 2.2], [1.25, 0.6], [1.6, 0.6], [1.6, 0], [0, 0]]), 'steel', { axis: 'y', seg: 24 });
+    api.part('7', group(
+      box(I(4), I(3), I(3.44), 'red', { pos: [I(x), I(-1.5), I(s * 16.72)] }),
+      at(pion, [I(x), 0, I(z)]),
+    ), [0, 0.3, 0]);
+  }
+
+  // 8 — butées (×2) sur le dessus des flancs, derrière la cassette.
+  for (const s of [-1, 1]) api.part('8', box(I(0.75), I(2.5), I(3), 'red', { pos: [I(47.5), I(1.25), I(s * ZF)] }), [0, 0.25, 0]);
+
+  // 9 — plaques de rangement des verrous de cassette (×2), en saillie sur la face extérieure des flancs.
+  for (const s of [-1, 1]) {
+    api.part('9', at(extrude(P([[0, -2], [3.2, -2], [3.2, 2], [0, 2]]), I(0.5), 'red', { holes: [[I(1.9), 0, I(0.56)]] }),
+      [I(60), I(-1.2), I(s * (ZF + T / 2))], [Math.PI / 2, 0, s > 0 ? Math.PI / 2 : -Math.PI / 2]), [0, 0, s * 0.25]);
+  }
+
+  // 10 / 11 / 12 — caisson des moteurs de roue : tôle de montage (dessus) et tôle de fond traversant les flancs,
+  // patins d'appui des moteurs à 51-3/16 po hors tout, alésage centré sur l'axe à 102-1/16 po.
+  const XM = 102.0625, YM = -11.4, X0 = 88, X1 = 116;
+  const largeur = 51.1875 - 2 * 1.0;
+  api.part('10', box(I(X1 - X0), I(0.75), I(largeur), 'red', { pos: [I(XM + (X0 + X1) / 2 - XM), I(-2.4), 0] }), [0, 0.2, 0]);
+  api.part('11', box(I(X1 - X0), I(0.75), I(largeur), 'red', { pos: [I((X0 + X1) / 2), I(-21.4), 0] }), [0, -0.25, 0]);
+  for (const s of [-1, 1]) {
+    const holes = [[0, 0, I(4.6)]];
+    for (let k = 0; k < 8; k++) { const q = (k / 8) * Math.PI * 2 + Math.PI / 8; holes.push([I(6.1 * Math.cos(q)), I(6.1 * Math.sin(q)), I(0.43)]); }
+    const pad = extrude(P([[-14, -9.8], [14, -9.8], [14, 9], [-14, 9]]), I(1), 'red', { holes });
+    api.part('12', at(pad, [I(XM), I(YM), I(s * (51.1875 / 2 - 0.5))]), [0, 0, s * 0.3]);
+  }
+
+  // 13 — cloison transversale percée pour les boyaux.
+  api.part('13', at(extrude(P([[-ZF + T / 2, 0], [ZF - T / 2, 0], [ZF - T / 2, -14.4], [-ZF + T / 2, -14.4]]), I(0.5), 'red',
+    { holes: [[I(-10), I(-6), I(2)], [I(-4), I(-6), I(2)], [I(4), I(-6), I(2)], [I(10), I(-6), I(2)], [0, I(-11), I(1.5)]] }),
+  [I(62), 0, 0], [0, Math.PI / 2, 0]), [0, 0.3, 0]);
+
+  // 14 — barres rondes de garde des boyaux (×6) entre les flancs en V, au-dessus du passage des boyaux.
+  for (let k = 0; k < 6; k++) {
+    const x = 9 + k * 5.4;
+    const zi = ZN + ((ZF - ZN) * (x - 5)) / (XV - 5) - T / 2;
+    api.part('14', S.rod([I(x), I(-0.6), I(-zi)], [I(x), I(-0.6), I(zi)], I(0.5), 'red'), [0, 0.2, 0]);
+  }
+  // 15 — barre ronde de garde longitudinale, sous les barres transversales.
+  api.part('15', S.rod([I(7), I(-1.6), 0], [I(38), I(-1.6), 0], I(0.5), 'red'), [0, 0.15, 0]);
+
+  // 16 — tôle de ventre (belly pan) entre les flancs, sous la cloison.
+  api.part('16', box(I(83 - 62), I(0.5), I(2 * (ZF - T / 2)), 'red', { pos: [I((62 + 83) / 2), I(-14.15), 0] }), [0, -0.25, 0]);
+
+  return { view: { dir: [0.9, 0.7, 1.1] } };
+}
