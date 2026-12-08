@@ -126,17 +126,36 @@
    "id": "G-P195-2",
    "type": "graisseur",
    "titre": "Axe du vérin de direction",
-   "lieu": "Graisseurs à 90°, 1/8 po NPT (1801017)",
+   "lieu": "Graisseur à 90°, 1/8 po NPT (1801017)",
    "assemblage": "P195",
    "pages": [
     "P195",
     "P196"
    ],
-   "source": "Liste P195 réf. 2, P195 réf. 8",
+   "source": "Liste P195 réf. 2",
    "marqueurs": [
     {
      "assemblage": "P195",
      "repere": "2"
+    }
+   ]
+  },
+  {
+   "id": "G-P197-8",
+   "type": "graisseur",
+   "titre": "Axes d'articulation",
+   "lieu": "2 graisseurs à 90°, 1/8 po NPT (1801017), un par axe ; aussi alimentés par le répartiteur du graissage automatique (sorties « articulation pin upper / lower »)",
+   "assemblage": "P197",
+   "pages": [
+    "P197",
+    "P198",
+    "P163"
+   ],
+   "source": "Liste P197 réf. 8",
+   "marqueurs": [
+    {
+     "assemblage": "P197",
+     "repere": "8"
     }
    ]
   },

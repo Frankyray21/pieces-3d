@@ -489,7 +489,7 @@
         "v": "1003197"
        },
        {
-        "r": "P211:1",
+        "r": "P209:1",
         "l": "Couvertures isolantes de l'échappement",
         "v": "Jeu Firwin 1013232"
        },
@@ -948,9 +948,8 @@
         "p": "P022"
        },
        {
-        "r": "P023:1",
         "l": "Serre-tiges",
-        "v": "Boyles A8287 (ensemble 12HH Clamp 55-1500)",
+        "v": "Boyles A8287 (12HH Clamp Assembly 55-1500)",
         "p": "P023"
        }
       ]
@@ -1650,10 +1649,21 @@
     "id": "G-P195-2",
     "type": "graisseur",
     "titre": "Axe du vérin de direction",
-    "lieu": "Graisseurs à 90°, 1/8 po NPT (1801017)",
+    "lieu": "Graisseur à 90°, 1/8 po NPT (1801017)",
     "r": [
-     "P195:2",
-     "P195:8"
+     "P195:2"
+    ]
+   },
+   {
+    "id": "G-P197-8",
+    "type": "graisseur",
+    "titre": "Axes d'articulation",
+    "lieu": "2 graisseurs à 90°, 1/8 po NPT (1801017), un par axe ; aussi alimentés par le répartiteur du graissage automatique (sorties « articulation pin upper / lower »)",
+    "r": [
+     "P197:8"
+    ],
+    "pages_plus": [
+     "P163"
     ]
    },
    {

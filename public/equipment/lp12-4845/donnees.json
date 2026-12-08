@@ -286,8 +286,8 @@
       {
        "l": "Couvertures isolantes de l'échappement",
        "v": "Jeu Firwin 1013232",
-       "p": "P212",
-       "n": "P211, réf. 1 · Exhaust Wrap Elbow 90"
+       "p": "P210",
+       "n": "P209, réf. 1 · Firwin Blanket Set (page 186)"
       },
       {
        "l": "Autocollant de débit de ventilation",
@@ -779,9 +779,8 @@
       },
       {
        "l": "Serre-tiges",
-       "v": "Boyles A8287 (ensemble 12HH Clamp 55-1500)",
-       "p": "P023",
-       "n": "P023, réf. 1 · Oil Seal"
+       "v": "Boyles A8287 (12HH Clamp Assembly 55-1500)",
+       "p": "P023"
       }
      ]
     }

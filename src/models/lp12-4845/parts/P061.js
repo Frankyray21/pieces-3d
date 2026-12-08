@@ -226,7 +226,7 @@ export default function P061(api) {
       const f = Math.max(0, p[1] / (h / 2));
       const ux = p[0] / (w / 2), uz = Math.abs(p[2]) / (d / 2);
       // Bombé, bourrelets latéraux, panneau central piqué légèrement creusé, avant plus étroit.
-      p[1] += f * (0.012 * (1 - ux * ux) + 0.028 * lisse(0.55, 0.95, uz) - 0.006 * (1 - lisse(0.5, 0.6, uz)) * (1 - lisse(0.75, 0.85, Math.abs(ux))));
+      p[1] += f * (0.012 * (1 - ux * ux) + 0.028 * lisse(0.55, 0.95, uz) - 0.006 * (1 - lisse(0.5, 0.6, uz)) * (1 - lisse(0.75, 0.85, Math.abs(ux))) - 0.016 * lisse(0.55, 1, ux));
       p[2] *= 1 - 0.035 * (ux + 1) / 2;
     });
     c.position.set(0.01, 0.175 + h / 2, 0);
@@ -247,7 +247,7 @@ export default function P061(api) {
   {
     const coque = coussin(0.045, 0.6, 0.48, 0.02, 'blackCast', (p) => {
       const uy = p[1] / 0.3;
-      p[2] *= 1 - 0.07 * (1 - uy) / 2;
+      p[2] *= 1 + 0.04 * uy - 0.16 * lisse(0.72, 1, uy) ** 2;
       p[0] -= 0.015 * Math.abs(p[2]) / 0.24;
     }, { nIn: 6, nArc: 2 });
     coque.position.set(-0.05, 0.35, 0);
@@ -260,8 +260,8 @@ export default function P061(api) {
     const c = coussin(w, h, d, 0.03, VINYLE, (p) => {
       const f = Math.max(0, p[0] / (w / 2));
       const uy = p[1] / (h / 2), uz = Math.abs(p[2]) / (d / 2);
-      p[0] += f * (0.02 * Math.exp(-((uy + 0.35) / 0.35) ** 2) + 0.03 * lisse(0.6, 0.95, uz) * (1 - lisse(0.4, 0.9, uy)));
-      p[2] *= 1 + 0.05 * uy;
+      p[0] += f * (0.02 * Math.exp(-(((uy + 0.35) / 0.35) ** 2)) + 0.03 * lisse(0.6, 0.95, uz) * (1 - lisse(0.4, 0.9, uy)));
+      p[2] *= 1 + 0.05 * uy - 0.16 * lisse(0.72, 1, uy) ** 2;
     });
     c.position.set(0.012, 0.36, 0);
     P('1', dos(c), [0.25, 0.5, 0]);
@@ -272,7 +272,7 @@ export default function P061(api) {
       const f = Math.max(0, p[0] / 0.045);
       p[0] += f * 0.012 * (1 - (p[2] / 0.2) ** 2);
     });
-    c.position.set(-0.01, 0.775, 0);
+    c.position.set(-0.01, 0.755, 0);
     const tiges = [-1, 1].map((s) => at(cyl(0.006, 0.09, 'chrome', { seg: 12 }), [-0.03, 0.665, s * 0.09]));
     P('3', dos(group(c, ...tiges)), [-0.1, 0.5, 0]);
   }
@@ -287,7 +287,7 @@ export default function P061(api) {
     )), [-0.4, 0.1, 0]);
   }
   // 5 — bouton du réglage lombaire (côté gauche de la coque).
-  P('5', dos(at(lathe([[0, 0], [0.024, 0], [0.026, 0.006], [0.022, 0.018], [0.014, 0.024], [0, 0.024]], 'plastic', { axis: 'z', seg: 24 }), [-0.045, 0.2, 0.24], [Math.PI, 0, 0])), [0, 0, -0.2]);
+  P('5', dos(at(lathe([[0, 0], [0.024, 0], [0.026, 0.006], [0.022, 0.018], [0.014, 0.024], [0, 0.024]], 'plastic', { axis: 'z', seg: 24 }), [-0.045, 0.2, -0.24], [Math.PI, 0, 0])), [0, 0, -0.2]);
 
   // ---------------------------------------------------------------- 6 — paliers du dossier (axes et bagues, deux côtés)
   {
@@ -338,14 +338,14 @@ export default function P061(api) {
   {
     const enrouleur = coussin(0.07, 0.09, 0.04, 0.01, 'plastic', null, { nIn: 3, nArc: 2 });
     enrouleur.position.set(-0.19, 0.22, 0.3);
-    const brin = sangle(api, [[-0.17, 0.27, 0.3], [-0.1, 0.32, 0.25], [-0.0, 0.335, 0.12], [0.03, 0.33, -0.08], [0.02, 0.31, -0.2]], [0.6, 1, 0]);
+    const brin = sangle(api, [[-0.17, 0.27, 0.3], [-0.1, 0.32, 0.25], [-0.0, 0.335, 0.12], [0.03, 0.33, -0.08], [0.02, 0.31, -0.2]], [0.6, 1, 0], 0.048, 0.0025, 'rubber');
     P('21', group(
       enrouleur,
       brin,
       box(0.035, 0.006, 0.05, 'chrome', { r: 0.002, pos: [0.015, 0.305, -0.22] }),
       at(box(0.09, 0.03, 0.05, 'plastic', { r: 0.008 }), [-0.02, 0.29, -0.27], [0, 0, 0.35]),
       box(0.012, 0.012, 0.03, 'safety', { pos: [0.02, 0.305, -0.27] }),
-      sangle(api, [[-0.06, 0.275, -0.27], [-0.17, 0.2, -0.27]], [0, 0, 1], 0.03),
+      sangle(api, [[-0.06, 0.275, -0.27], [-0.17, 0.2, -0.27]], [0, 0, 1], 0.03, 0.0025, 'rubber'),
     ), [0.15, 0.25, 0]);
   }
 
