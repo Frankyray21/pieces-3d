@@ -1,21 +1,24 @@
 // P213 — Batteries 628-2747 (manuel 2011076, pages 188 et 189).
 // Montage posé sur le porteur : repère du porteur (origine au sol sous l'axe d'articulation, x vers l'avant,
-// z vers la droite), dans le caisson avant droit du cadre motorisé (repère 25 de P028, cotes AR.caisson).
+// z vers la droite), dans le haut du caisson avant GAUCHE du cadre motorisé (au-dessus du réservoir 628-2444, P143),
+// sous le couvercle plat à lumières (photo ph26, étiquette « BATTERY DISCONNECT » juste derrière).
 // Deux batteries 12 V à bornes à goujon 3/8-16 côte à côte selon x, posées sur un tapis de caoutchouc au fond
 // du bac du caisson, tenues par la bride 626-2204 (P215) serrée par trois tiges filetées 3/8 po (écrou sous le
 // fond du bac, rondelle et écrou freiné sur la bride) ; deux bandes de caoutchouc entre les batteries
-// (coupe A-A de la page 188). Place relevée sur la vue de dessus : batteries dans l'angle avant du caisson,
-// à x ≈ -0,80 et z ≈ 0,72 m.
+// (coupe A-A de la page 188). Place relevée sur la vue de dessus de la page 188 (avant à droite, côté gauche de
+// la machine en haut) : bac de x ≈ -0,92 à -0,46 et de z ≈ -0,96 à -0,56, coin avant extérieur coupé comme le
+// caisson ; dessus des tiges sous le dessus du caisson (1,23). L'inclinaison de la coupe A-A n'est pas reprise.
 // Batteries : format groupe 31 à goujons (330 × 173 × 240 mm, bac en polypropylène, six bouchons, deux bornes
 // plomb à goujon et écrou) — dimensions du commerce ; câbles et cosses d'après la coupe A-A et le schéma usuel
 // (liaison en série entre les deux batteries, un câble rouge et un câble noir qui sortent vers l'intérieur du
-// cadre) — estimés. Hors tout ≈ 0,42 (x) × 0,30 (y) × 0,40 (z) m, de y = 0,90 à 1,20.
+// cadre, vers +z) — estimés. Hors tout ≈ 0,46 (x) × 0,31 (y) × 0,51 (z) m, de y = 0,90 à 1,21.
 // Le bac (fond plié du caisson, pièce du cadre 628-2438) est dessiné pour situer le montage (sans repère).
 import { inch } from '../dim.js';
 import { sousOu } from '../outils.js';
 import { BRIDE } from './P215.js';
 
-export const BATT = { x: -0.8, z: 0.72, fond: 0.93 };
+export const BATT = { x: -0.69, z: -0.76, fond: 0.93 };
+const SZ = -1; // côté extérieur de la machine (gauche) : liaison entre batteries de ce côté, sorties vers le cadre
 
 export default function P213(api) {
   const { S } = api;
@@ -31,10 +34,13 @@ export default function P213(api) {
 
   // Bac du caisson (situation, sans repère) : fond plié à rebords, trous des tiges.
   {
-    const bac = S.plate(0.46, 0.4, 0.006, 'red', { holes: BRIDE.trous.map((z) => [0, -z, inch(0.22)]) });
-    bac.position.set(XB, YT - 0.003, ZB);
-    const g = group(bac);
-    for (const s of [-1, 1]) g.add(box(0.006, 0.05, 0.4, 'red', { pos: [XB + s * 0.227, YT + 0.022, ZB] }));
+    // Contour en plan (x, z) : coin avant extérieur coupé parallèlement au pan coupé du caisson.
+    const x0 = XB - 0.23, x1 = XB + 0.23, zi = ZB + 0.2, ze = ZB - 0.2;
+    const contour = [[x0, ze], [x1 - 0.06, ze], [x1, ze + 0.07], [x1, zi], [x0, zi]];
+    const bac = S.extrude(contour, 0.006, 'red', { holes: BRIDE.trous.map((dz) => [XB, ZB + dz, inch(0.22)]) });
+    const g = group(S.at(bac, [0, YT - 0.003, 0], [Math.PI / 2, 0, 0]));
+    g.add(box(0.006, 0.05, 0.4, 'red', { pos: [x0 + 0.003, YT + 0.022, ZB] }));
+    g.add(box(0.006, 0.05, 0.33, 'red', { pos: [x1 - 0.003, YT + 0.022, ZB + 0.035] }));
     api.add(g);
   }
 
@@ -42,7 +48,7 @@ export default function P213(api) {
   api.part('2', box(0.42, tapis, 0.36, 'rubber', { r: 0.002, pos: [XB, YT + tapis / 2, ZB] }), [0, -0.12, 0]);
 
   // 1 — batteries 12 V (×2) : bac à rebord de pied, couvercle à gradin, six bouchons, bornes à goujon.
-  // Bornes aux deux bouts (z) du côté extérieur de la paire ; la batterie avant est retournée : + arrière et − avant côte à côte vers +z (liaison courte), sorties vers −z.
+  // Bornes aux deux bouts (z) du côté extérieur de la paire ; la batterie avant est retournée : + arrière et − avant côte à côte du côté extérieur −z (liaison courte), sorties vers le cadre (+z).
   const bornes = [], batteries = [];
   xb.forEach((xc, i) => {
     const g = group();
@@ -63,7 +69,7 @@ export default function P213(api) {
     // Bornes plomb à goujon 3/8-16, écrou et rondelle.
     const sx = i === 0 ? -1 : 1; // côté des bornes (extérieur de la paire)
     for (const [sz, pol] of (i === 0 ? [[1, '+'], [-1, '-']] : [[1, '-'], [-1, '+']])) {
-      const p = [sx * 0.05, Hc, sz * 0.13];
+      const p = [sx * 0.05, Hc, sz * SZ * 0.13];
       g.add(at(lathe([[0, 0], [0.016, 0], [0.014, 0.012], [0.011, 0.016], [0, 0.016]], 'castIron', { seg: 20 }), p));
       g.add(at(cyl(inch(0.1875), 0.03, 'zinc', { seg: 12 }), [p[0], Hc + 0.03, p[2]]));
       g.add(box(0.012, 0.0015, 0.004, pol === '+' ? 'lampRed' : 'black', { pos: [p[0] + 0.024 * -sx, Hc + 0.0008, p[2]] }));
@@ -90,15 +96,15 @@ export default function P213(api) {
     const a = B(0, '+'), b = B(1, '-');
     cables[0].push(cosse(a, [1, 0, 0]));
     cables[1].push(cosse(b, [-1, 0, 0]));
-    cables[0].push(S.tube([[a[0] + 0.045, a[1] + 0.004, a[2]], [a[0] + 0.07, yC, a[2] + 0.01], [XB, yC + 0.012, a[2] + 0.015], [b[0] - 0.07, yC, b[2] + 0.01], [b[0] - 0.045, b[1] + 0.004, b[2]]], 0.008, 'black', { seg: 40, radial: 12 }));
+    cables[0].push(S.tube([[a[0] + 0.045, a[1] + 0.004, a[2]], [a[0] + 0.07, yC, a[2] + SZ * 0.01], [XB, yC + 0.012, a[2] + SZ * 0.015], [b[0] - 0.07, yC, b[2] + SZ * 0.01], [b[0] - 0.045, b[1] + 0.004, b[2]]], 0.008, 'black', { seg: 40, radial: 12 }));
   }
   // Sorties : − de la batterie arrière (noir) et + de la batterie avant (rouge), vers le cadre (−z).
   {
     const a = B(0, '-'), b = B(1, '+');
-    cables[0].push(cosse(a, [0, 0, -1]));
-    cables[1].push(cosse(b, [0, 0, -1]));
-    cables[0].push(S.tube([[a[0], a[1] + 0.004, a[2] - 0.045], [a[0], a[1] + 0.02, a[2] - 0.09], [a[0] - 0.03, YT + 0.12, ZB - 0.3]], 0.008, 'black', { seg: 24, radial: 12 }));
-    cables[1].push(S.tube([[b[0], b[1] + 0.004, b[2] - 0.045], [b[0], b[1] + 0.02, b[2] - 0.09], [b[0] + 0.03, YT + 0.12, ZB - 0.3]], 0.008, 'lampRed', { seg: 24, radial: 12 }));
+    cables[0].push(cosse(a, [0, 0, -SZ]));
+    cables[1].push(cosse(b, [0, 0, -SZ]));
+    cables[0].push(S.tube([[a[0], a[1] + 0.004, a[2] - SZ * 0.045], [a[0], a[1] + 0.02, a[2] - SZ * 0.09], [a[0] - 0.03, YT + 0.12, ZB - SZ * 0.3]], 0.008, 'black', { seg: 24, radial: 12 }));
+    cables[1].push(S.tube([[b[0], b[1] + 0.004, b[2] - SZ * 0.045], [b[0], b[1] + 0.02, b[2] - SZ * 0.09], [b[0] + 0.03, YT + 0.12, ZB - SZ * 0.3]], 0.008, 'lampRed', { seg: 24, radial: 12 }));
   }
   // Chaque batterie avec ses cosses et ses câbles (la liaison suit la batterie arrière).
   batteries.forEach((bt, i) => api.part('1', group(bt, ...cables[i]), [(i ? 1 : -1) * 0.25, 0.3, 0]));

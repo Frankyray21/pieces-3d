@@ -122,59 +122,62 @@ export default function P039(api) {
     api.part('13', S.washer(I(0.53), I(0.27), 0.0024, 'zinc', { pos: [p[0], p[1] + 0.0012, p[2]] }), [0, -0.25, s * 0.15]);
   }
 
-  // --- Conduites d'air de suralimentation (piquages hauts des boîtes à eau, dessin p. 14).
+  // --- Conduites d'air de suralimentation : piquages hauts des boîtes à eau (refroidisseur d'air), tournés vers
+  // le moteur ; tout reste sous le capot (P047 : ±0,46 m en haut).
   // 23 — durites à soufflet (×2) et 19 — colliers (×4).
   const hG = radG(PIQ.hautG.p), hD = radG(PIQ.hautD.p);
-  {
-    const b = [hG[0], hG[1], hG[2] - 0.04];
-    api.part('23', versDir(soufflet(0.12, RP), b, [0, 0, 1]), [0, 0, 0.3]);
-    api.part('19', coll(RP + 0.007, [b[0], b[1], b[2] + 0.015], [0, 0, 1]), [0, 0.1, 0.25]);
-    api.part('19', coll(RP + 0.007, [b[0], b[1], b[2] + 0.105], [0, 0, 1]), [0, 0.1, 0.4]);
-    const c = [hD[0] - 0.04, hD[1], hD[2]];
-    api.part('23', versDir(soufflet(0.12, RP), c, [1, 0, 0]), [0.3, 0, 0]);
-    api.part('19', coll(RP + 0.007, [c[0] + 0.015, c[1], c[2]], [1, 0, 0]), [0.25, 0.1, 0]);
-    api.part('19', coll(RP + 0.007, [c[0] + 0.105, c[1], c[2]], [1, 0, 0]), [0.4, 0.1, 0]);
+  for (const [h, e] of [[hG, 0.3], [hD, -0.3]]) {
+    const c = [h[0] - 0.04, h[1], h[2]];
+    api.part('23', versDir(soufflet(0.12, RP), c, [1, 0, 0]), [0.3, 0, e]);
+    api.part('19', coll(RP + 0.007, [c[0] + 0.015, c[1], c[2]], [1, 0, 0]), [0.25, 0.1, e]);
+    api.part('19', coll(RP + 0.007, [c[0] + 0.105, c[1], c[2]], [1, 0, 0]), [0.4, 0.1, e]);
   }
-  // 1 — tuyau 628-0799 : du soufflet droit vers l'admission du moteur.
-  const p1 = [[hG[0], hG[1], hG[2] + 0.03], [hG[0], hG[1], hG[2] + 0.1], [hG[0] + 0.06, hG[1] + 0.02, hG[2] + 0.15], [-2.25, 1.87, hG[2] + 0.16], [-2.08, 1.87, hG[2] + 0.16]];
+  // 1 — tuyau 628-0799 : du soufflet droit, le long du côté droit de la culasse, vers l'entrée d'admission
+  // (MOT.cacIn, embout vertical) ; 25 — coude réducteur en caoutchouc sur l'embout ; 34 — colliers (×2).
+  const [xa, ya, za] = MOT.cacIn;
+  const yA = ya + 0.025; // axe de la branche horizontale du coude (sous le capot)
+  const p1 = [[hG[0] + 0.05, hG[1], hG[2]], [hG[0] + 0.13, hG[1] + 0.005, hG[2]], [-2.05, hG[1] + 0.03, hG[2] - 0.01],
+    [-1.85, yA - 0.03, za + 0.095], [xa - 0.12, yA, za + 0.025], [xa - 0.08, yA, za]];
   api.part('1', tuyau(p1), [0.2, 0.25, 0.25]);
-  // 25 — adaptateur (coude réducteur en caoutchouc) et 34 — colliers (×2).
   {
-    const a0 = [-2.11, 1.87, hG[2] + 0.16], a1 = [-1.99, 1.87, hG[2] + 0.16], a2 = [-1.93, 1.8, hG[2] + 0.1];
-    api.part('25', S.tube([a0, a1, a2], RP + 0.008, 'hose', { ends: 'none', radial: 20, seg: 24 }), [0.3, 0.2, 0.3]);
-    api.part('34', coll(RP + 0.009, [a0[0] + 0.015, a0[1], a0[2]], [1, 0, 0]), [0.25, 0.25, 0.35]);
-    api.part('34', coll(RP + 0.009, [a2[0] - 0.012, a2[1] + 0.013, a2[2] + 0.012], tan(a1, a2)), [0.35, 0.25, 0.35]);
+    const a = [[xa - 0.1, yA, za], [xa - 0.025, yA, za], [xa, yA - 0.02, za], [xa, ya - 0.04, za]];
+    api.part('25', S.tube(a, RP + 0.008, 'hose', { ends: 'none', radial: 20, seg: 24 }), [0.3, 0.2, 0.3]);
+    api.part('34', coll(RP + 0.009, [xa - 0.09, yA, za], [1, 0, 0]), [0.25, 0.25, 0.35]);
+    api.part('34', coll(RP + 0.009, [xa, ya - 0.025, za], [0, 1, 0]), [0.35, 0.25, 0.35]);
   }
-  // 9 — tuyau mécano-soudé 626-5310 : du soufflet gauche vers le turbo (côté gauche du moteur), patte soudée.
+  // 9 — tuyau mécano-soudé 626-5310 : du soufflet gauche à la sortie du compresseur (MOT.cacOut), manchon soudé
+  // emmanché sur l'embout du compresseur.
   {
-    const p9 = [[hD[0] + 0.05, hD[1], hD[2]], [hD[0] + 0.12, hD[1], hD[2]], [-2.13, hD[1] + 0.02, hD[2] - 0.06], [-1.98, hD[1] + 0.02, hD[2] - 0.08]];
+    const [xc, yc, zc] = MOT.cacOut;
+    const p9 = [[hD[0] + 0.05, hD[1], hD[2]], [hD[0] + 0.13, hD[1], hD[2]], [-2.0, hD[1] - 0.02, zc + 0.02], [xc - 0.09, yc + 0.005, zc], [xc - 0.03, yc, zc]];
     const g = group(tuyau(p9));
-    g.add(at(S.weldRing(RP + 0.002, 0.005, 'black'), [-1.98, hD[1] + 0.02, hD[2] - 0.08], [0, 0, Math.PI / 2]));
-    g.add(at(S.lathe([[RP, 0], [RP + 0.006, 0], [RP + 0.006, 0.006], [RP, 0.006]], 'black', { axis: 'x', seg: 28 }), [-1.985, hD[1] + 0.02, hD[2] - 0.08]));
+    g.add(at(S.lathe([[RP - 0.002, 0], [RP + 0.006, 0], [RP + 0.006, 0.055], [RP + 0.003, 0.06], [RP - 0.002, 0.06]], 'black', { axis: 'x', seg: 28 }), [xc - 0.045, yc, zc]));
+    g.add(at(S.weldRing(RP + 0.001, 0.004, 'black', { axis: 'x' }), [xc - 0.045, yc, zc]));
     api.part('9', g, [0.3, 0.2, -0.25]);
   }
 
-  // --- Circuit d'eau.
-  const TH = [-2.13, 1.66, 0.12]; // sortie du boîtier de thermostat (moteur P031, supposée)
-  const PE = [-2.16, 1.62, 0.36]; // entrée de la pompe à eau (moteur P031, supposée)
+  // --- Circuit d'eau (orifices réels du moteur P031).
+  const TH = MOT.thermo; // bout de l'embout du boîtier de thermostat (vers −x)
+  const PE = MOT.pompeEau; // bout de l'embout d'entrée de la pompe à eau (vers +z)
+  const [xT, yT, zT] = TE11;
   // 11 — tuyau de liaison mécano-soudé 626-3454 (té) : tube 2 po en travers, nipple 1/4 NPT vers le haut.
   {
     const g = group(
-      at(cyl(RP, 0.12, 'black', { axis: 'z', seg: 28 }), [TE11[0], TE11[1], 0]),
-      at(cyl(I(0.27), 0.035, 'black', { seg: 16 }), [TE11[0], TE11[1] + 0.0175 + 0.01, 0]),
-      at(S.weldRing(I(0.27), 0.004, 'black'), [TE11[0], TE11[1] + RP - 0.002, 0]),
+      at(cyl(RP, 0.12, 'black', { axis: 'z', seg: 28 }), TE11),
+      at(cyl(I(0.27), 0.035, 'black', { seg: 16 }), [xT, yT + 0.0175 + 0.01, zT]),
+      at(S.weldRing(I(0.27), 0.004, 'black'), [xT, yT + RP - 0.002, zT]),
     );
-    for (const s of [-1, 1]) g.add(at(S.torus(RP + 0.001, 0.0025, 'black', { axis: 'z' }), [TE11[0], TE11[1], s * 0.045]));
+    for (const s of [-1, 1]) g.add(at(S.torus(RP + 0.001, 0.0025, 'black', { axis: 'z' }), [xT, yT, zT + s * 0.045]));
     api.part('11', g, [0.25, 0.3, 0]);
   }
-  // 3 — durite 626-8135 : du thermostat au té 11 (par-dessus), 22 — colliers (×2) côté moteur.
-  const p3 = [TH, [TH[0] - 0.04, TH[1] + 0.07, TH[2] + 0.02], [TE11[0], TE11[1] - 0.005, 0.12], [TE11[0], TE11[1], 0.07], [TE11[0], TE11[1], 0.025]];
-  api.part('3', durite(p3), [0.3, 0.3, 0.1]);
-  api.part('22', coll(RD, [TH[0] - 0.003, TH[1] + 0.008, TH[2] + 0.001], tan(p3[0], p3[1])), [0.4, 0.2, 0.1]);
-  api.part('22', coll(RD, [TH[0] - 0.012, TH[1] + 0.024, TH[2] + 0.005], tan(p3[0], p3[1])), [0.45, 0.25, 0.1]);
-  api.part('28', coll(RD, [TE11[0], TE11[1], 0.045], [0, 0, 1]), [0.3, 0.35, 0.1]);
+  // 3 — durite 626-8135 : emmanchée sur l'embout du thermostat, tourne vers la gauche au té 11 ; 22 — colliers (×2).
+  const p3 = [[TH[0] + 0.035, TH[1], TH[2]], [TH[0] - 0.005, TH[1], TH[2]], [xT + 0.01, yT - 0.015, zT + 0.12], [xT, yT, zT + 0.075], [xT, yT, zT + 0.03]];
+  api.part('3', durite(p3, RD, 40), [0.3, 0.3, 0.1]);
+  api.part('22', coll(RD, [TH[0] + 0.025, TH[1], TH[2]], [1, 0, 0]), [0.4, 0.2, 0.1]);
+  api.part('22', coll(RD, [TH[0] + 0.01, TH[1], TH[2]], [1, 0, 0]), [0.45, 0.25, 0.1]);
+  api.part('28', coll(RD, [xT, yT, zT + 0.045], [0, 0, 1]), [0.3, 0.35, 0.1]);
   // 12 — tuyaux de liaison 626-2515 (×2) : 12a debout sur le côté gauche (tenu par l'équerre 32), 12b en bas.
-  const C12a = [-2.34, 1.71, -0.45], C12b = [-2.3, 1.2, 0];
+  const C12a = [-2.34, 1.71, -0.45], C12b = [-2.3, 1.19, 0];
   for (const [c, axis, e] of [[C12a, 'y', [0, 0.2, -0.3]], [C12b, 'z', [0.2, -0.3, 0]]]) {
     const g = group(at(cyl(RP, 0.12, 'black', { axis, seg: 28 }), c));
     for (const s of [-1, 1]) {
@@ -184,14 +187,14 @@ export default function P039(api) {
     }
     api.part('12', g, e);
   }
-  // 6 — durite 626-5315 : du té 11 vers la gauche, puis descend au tuyau 12a.
-  const p6 = [[TE11[0], TE11[1], -0.025], [TE11[0], TE11[1], -0.12], [-2.23, 1.86, -0.3], [-2.3, 1.83, -0.43], [C12a[0], 1.8, C12a[2]], [C12a[0], C12a[1] + 0.035, C12a[2]]];
+  // 6 — durite 626-5315 : du té 11, passe au-dessus du soufflet gauche et descend au tuyau 12a.
+  const p6 = [[xT, yT, zT - 0.03], [xT, yT, zT - 0.1], [-2.3, yT, -0.38], [-2.33, 1.86, -0.445], [C12a[0], 1.79, C12a[2]], [C12a[0], C12a[1] + 0.035, C12a[2]]];
   api.part('6', durite(p6), [0.3, 0.2, -0.3]);
-  api.part('28', coll(RD, [TE11[0], TE11[1], -0.045], [0, 0, 1]), [0.3, 0.3, -0.2]);
+  api.part('28', coll(RD, [xT, yT, zT - 0.045], [0, 0, 1]), [0.3, 0.3, -0.2]);
   api.part('28', coll(RD, [C12a[0], C12a[1] + 0.045, C12a[2]], [0, 1, 0]), [0.3, 0.2, -0.4]);
   // 7 — durite 626-5313 : du tuyau 12a au piquage du milieu de la boîte gauche.
   const mD = radG(PIQ.milD.p);
-  const p7 = [[C12a[0], C12a[1] - 0.035, C12a[2]], [C12a[0], 1.62, C12a[2]], [-2.39, 1.575, -0.5], [mD[0], mD[1], -0.5], [mD[0], mD[1], mD[2] + 0.035]];
+  const p7 = [[C12a[0], C12a[1] - 0.035, C12a[2]], [C12a[0], mD[1] + 0.05, C12a[2]], [-2.39, mD[1] + 0.005, -0.5], [mD[0], mD[1], -0.5], [mD[0], mD[1], mD[2] + 0.035]];
   api.part('7', durite(p7), [0.25, 0, -0.35]);
   api.part('28', coll(RD, [C12a[0], C12a[1] - 0.045, C12a[2]], [0, 1, 0]), [0.25, 0.05, -0.45]);
   api.part('28', coll(RD, [mD[0], mD[1], mD[2] + 0.02], [0, 0, 1]), [0.1, 0, -0.45]);
@@ -216,24 +219,23 @@ export default function P039(api) {
   }
   // 8 — durite 626-5312 : du piquage bas de la boîte gauche, sous la buse, au tuyau 12b.
   const bD = radG(PIQ.basD.p);
-  const p8 = [[bD[0], bD[1], bD[2] + 0.035], [bD[0], bD[1], -0.49], [-2.39, 1.22, -0.47], [C12b[0], C12b[1], -0.34], [C12b[0], C12b[1], -0.1], [C12b[0], C12b[1], -0.035]];
+  const p8 = [[bD[0], bD[1], bD[2] + 0.035], [bD[0], bD[1], -0.49], [-2.39, C12b[1] + 0.02, -0.47], [C12b[0], C12b[1], -0.34], [C12b[0], C12b[1], -0.1], [C12b[0], C12b[1], -0.035]];
   api.part('8', durite(p8), [0.2, -0.25, -0.2]);
   api.part('28', coll(RD, [bD[0], bD[1], bD[2] + 0.02], [0, 0, 1]), [0.1, -0.2, -0.4]);
   api.part('28', coll(RD, [C12b[0], C12b[1], -0.045], [0, 0, 1]), [0.25, -0.3, -0.1]);
-  // 10 — boyau 2 po (626-3820, 20 po) : du tuyau 12b, longe le bas puis remonte à droite jusqu'au raccord 2.
-  const C2 = [-2.3, 1.47, 0.45];
-  const p10 = [[C12b[0], C12b[1], 0.035], [C12b[0], C12b[1], 0.28], [C12b[0], 1.25, 0.42], [C2[0], 1.38, C2[2]], [C2[0], C2[1] + 0.035, C2[2]]];
+  // 2 — raccord 626-8734 : coude 2 po emmanché sur l'embout de la pompe à eau (MOT.pompeEau, vers +z), sous
+  // l'alternateur ; 10 — boyau 2 po (626-3820) : du tuyau 12b, longe le bas, remonte à droite jusqu'au raccord 2.
+  const p2 = [[-2.29, 1.4, 0.4], [-2.25, 1.44, 0.34], [-2.18, PE[1] - 0.01, 0.25], [PE[0], PE[1], PE[2] + 0.05], [PE[0], PE[1], PE[2] - 0.02]];
+  {
+    const g = group(tuyau(p2, RP, 40));
+    g.add(at(S.torus(RP + 0.001, 0.0025, 'black', { axis: 'z' }), [PE[0], PE[1], PE[2] + 0.035]));
+    api.part('2', g, [0.15, 0.15, 0.3]);
+  }
+  const p10 = [[C12b[0], C12b[1], 0.035], [C12b[0], C12b[1], 0.25], [-2.31, 1.24, 0.4], [-2.32, 1.33, 0.44], [-2.31, 1.37, 0.43], [p2[0][0], p2[0][1], p2[0][2]], [-2.27, 1.42, 0.37]];
   api.part('10', durite(p10), [0.25, -0.3, 0.2]);
   api.part('28', coll(RD, [C12b[0], C12b[1], 0.045], [0, 0, 1]), [0.25, -0.3, 0.1]);
-  // 2 — raccord 626-8734 : coude 2 po du boyau 10 vers l'entrée de pompe à eau ; 27 — collier ; 28 côté pompe.
-  {
-    const p2 = [[C2[0], C2[1], C2[2]], [C2[0], 1.58, C2[2]], [-2.24, 1.62, 0.42], [PE[0], PE[1], PE[2]]];
-    const g = group(tuyau(p2));
-    g.add(at(S.torus(RP + 0.001, 0.0025, 'black', { axis: 'y' }), [C2[0], C2[1] + 0.012, C2[2]]));
-    api.part('2', g, [0.3, 0.15, 0.3]);
-    api.part('27', coll(RD, [C2[0], C2[1] + 0.025, C2[2]], [0, 1, 0]), [0.3, 0.05, 0.35]);
-    api.part('28', coll(RD, [PE[0] - 0.012, PE[1], PE[2] + 0.01], tan(p2[2], p2[3])), [0.4, 0.15, 0.35]);
-  }
+  api.part('27', coll(RD, [-2.28, 1.41, 0.385], tan(p2[0], p2[1])), [0.3, 0.05, 0.35]);
+  api.part('28', coll(RD, [PE[0], PE[1], PE[2] + 0.015], [0, 0, 1]), [0.3, 0.15, 0.4]);
 
   // 16 — HHCS 3/8 × 1 (×4) et 14 — rondelles (×4) : pattes du vase d'expansion sur le capot.
   for (const s of [-1, 1]) for (const dz of [-0.07, 0.07]) {

@@ -132,27 +132,10 @@ export function moteurC44(api) {
   dark.push(lathe([[0.02, 0.84], [0.055, 0.84], [0.055, 0.85], [0.02, 0.85]], 'darkSteel', { axis: 'x', seg: 28, pos: [0, WP.y, WP.z] }));
   yel.push(at(cyl(0.03, 0.05, J, { axis: 'z', seg: 20 }), [0.7, 0.12, -0.09]));
   yel.push(lathe([[0.022, 0], [0.026, 0], [0.026, 0.035], [0.029, 0.039], [0.026, 0.043], [0.026, 0.06], [0.022, 0.06]], J, { axis: '-z', seg: 20, pos: [0.7, 0.12, -0.09] }));
-  // Alternateur (côté droit, en haut) sur sa patte, poulie ; tendeur ; courroie poly-V autour des poulies.
-  const AL = { y: 0.27, z: -0.2 };
-  alu.push(lathe([[0, 0.62], [0.06, 0.62], [0.066, 0.63], [0.066, 0.74], [0.058, 0.75], [0.02, 0.755], [0, 0.755]], 'castAlu', { axis: 'x', seg: 28, pos: [0, AL.y, AL.z] }));
-  for (const x of [0.65, 0.68, 0.71]) dark.push(at(S.ring(0.0675, 0.058, 0.006, 'darkSteel', { axis: 'x', seg: 28 }), [x, AL.y, AL.z]));
-  dark.push(lathe([[0.012, 0.756], [0.034, 0.756], ...gorges(0.034, 0.779, 6), [0.034, 0.815], [0.012, 0.817]], 'darkSteel', { axis: 'x', seg: 24, pos: [0, AL.y, AL.z] }));
-  yel.push(bx(0.62, 0.7, 0.16, 0.2, -0.2, -0.12, J, 0.006));
+  // Tendeur de courroie (l'alternateur, sa chaise et les courroies sont l'installation 626-9709, P067).
   const TN = { y: 0.06, z: -0.13 };
   yel.push(bx(0.72, 0.745, 0.03, 0.1, -0.15, -0.1, J, 0.006));
   dark.push(lathe([[0.01, 0.775], [0.03, 0.775], [0.032, 0.778], [0.032, 0.81], [0.03, 0.813], [0.01, 0.813]], 'darkSteel', { axis: 'x', seg: 24, pos: [0, TN.y, TN.z] }));
-  {
-    const roues = [[0, 0, 0.092], [WP.y, WP.z, 0.07], [AL.y, AL.z, 0.034], [TN.y, TN.z, 0.032]];
-    const pts = [];
-    for (const [y, z, r] of roues) for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; pts.push([z + Math.cos(a) * (r + 0.003), y + Math.sin(a) * (r + 0.003)]); }
-    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-    const lo = [], up = [];
-    for (const p of pts) { while (lo.length >= 2 && cr(lo.at(-2), lo.at(-1), p) <= 0) lo.pop(); lo.push(p); }
-    for (const p of [...pts].reverse()) { while (up.length >= 2 && cr(up.at(-2), up.at(-1), p) <= 0) up.pop(); up.push(p); }
-    const env = [...lo.slice(0, -1), ...up.slice(0, -1)];
-    rub.push(tube(env.map(([z, y]) => [0.795, y, z]), 0.005, 'rubber', { closed: true, seg: 96, radial: 6, tension: 0 }));
-  }
   // Collecteur d'échappement (fonte, côté gauche) : quatre pipes, bride vers la turbine.
   iron.push(cyl(0.033, 0.46, 'castIron', { axis: 'x', seg: 20, pos: [0.41, 0.385, 0.2] }));
   for (const x of cylX) iron.push(bx(x - 0.026, x + 0.026, 0.355, 0.415, 0.155, 0.205, 'castIron', 0.008));

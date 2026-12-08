@@ -1978,7 +1978,12 @@
     ],
     "kind": "couple",
     "en": "TORQUE TO 55 FT-LBS. IN LUBRICATED CONDITION",
-    "fr": "Serrer à 55 lbf·pi (75 N·m), filets lubrifiés."
+    "fr": "Serrer à 55 lbf·pi (75 N·m), filets lubrifiés.",
+    "items": [
+     "15",
+     "16",
+     "17"
+    ]
    },
    {
     "sheet": "P035",

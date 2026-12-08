@@ -21,7 +21,7 @@ export const RAD = {
 const ZB = RAD.w / 2 + RAD.bw; // face extérieure des boîtes à eau
 // Piquages : position (repère du radiateur) et direction de sortie.
 export const PIQ = {
-  hautG: { p: [0.05, 0.27, ZB + 0.05], d: [0, 0, 1] }, // boîte droite (+z), haut, vers l'extérieur
+  hautG: { p: [RAD.bx1 + 0.05, 0.27, ZB - 0.035], d: [1, 0, 0] }, // boîte droite (+z), haut, vers l'avant
   hautD: { p: [RAD.bx1 + 0.05, 0.25, -(ZB - 0.035)], d: [1, 0, 0] }, // boîte gauche (-z), haut, vers l'avant
   milD: { p: [0.05, 0.0, -(ZB + 0.05)], d: [0, 0, -1] }, // boîte gauche, milieu, vers l'extérieur
   basD: { p: [0.05, -0.27, -(ZB + 0.05)], d: [0, 0, -1] }, // boîte gauche, bas, vers l'extérieur
@@ -29,7 +29,7 @@ export const PIQ = {
 };
 // Pose du radiateur et du vase d'expansion dans le repère du porteur (bloc du repère 2 de P028 : radiateur contre
 // le capot côté cabine, vase noir au-dessus du capot).
-export const RAD_POSE = [-2.5, 1.57, 0];
+export const RAD_POSE = [-2.5, 1.56, 0];
 export const VASE_POSE = [-1.9, 1.99, -0.05];
 /** Point du repère du radiateur ramené dans le repère du porteur. */
 export const radG = (p) => p.map((v, i) => v + RAD_POSE[i]);

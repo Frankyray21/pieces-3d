@@ -51,7 +51,7 @@ export default function P149(api) {
       at(cyl(0.055, 0.03, 'blackCast'), [xb, yb0 + Hb + 0.005, zb]),
       at(cyl(0.012, 0.01, 'zinc'), [xb + 0.02, yb0 + Hb + 0.024, zb + 0.015]),
       at(cyl(0.012, 0.01, 'zinc'), [xb - 0.02, yb0 + Hb + 0.024, zb - 0.015]),
-      at(S.shell(Rb + 0.001, Rb - 0.002, 0.2, 'white', { seg: 40 }), [xb, yb0 + 0.24, zb]),
+      at(S.shell(Rb + 0.001, Rb - 0.002, 0.13, 'cream', { seg: 40 }), [xb, yb0 + 0.22, zb]),
     );
     for (const p of [portHaut, portBas]) g.add(at(cyl(0.022, 0.03, 'red', { axis: 'x' }), add(p, [0.005, 0, 0])));
     api.add(g);

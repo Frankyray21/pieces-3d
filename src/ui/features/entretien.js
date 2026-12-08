@@ -33,10 +33,12 @@ const TYPES = {
   thermometre: 'Thermomètre',
   vidange: 'Vidange',
   plaque: 'Plaque',
+  batterie: 'Batterie',
+  extincteur: 'Extincteur',
 };
 // Lettre du type sur chaque pastille : le type ne dépend pas que de la couleur (niveau et trappe d'inspection, bouchon
 // et reniflard se confondent en deutéranopie).
-const LETTRE = { graisseur: 'G', niveau: 'N', filtre: 'F', reniflard: 'R', bouchon: 'B', inspection: 'I', thermometre: 'T', vidange: 'V', plaque: 'P' };
+const LETTRE = { graisseur: 'G', niveau: 'N', filtre: 'F', reniflard: 'R', bouchon: 'B', inspection: 'I', thermometre: 'T', vidange: 'V', plaque: 'P', batterie: 'A', extincteur: 'E' };
 const OWNER = 'entretien';
 /** Côté minimal de la boîte cadrée : un point seul reste dans son contexte ; un groupe, lui, est serré au plus près. */
 const MIN_POINT = 0.6;

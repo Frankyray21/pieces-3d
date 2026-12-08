@@ -11,7 +11,7 @@ import { RAD_POSE, VASE_POSE, PIQ, collier, versDir } from './P043.js';
 import { VASE } from './P041.js';
 
 // Raccord en T de la conduite haute (P039, repère 11) : nipple 1/4 NPT sur le dessus.
-export const TE11 = [-2.21, 1.87, 0];
+export const TE11 = [-2.28, 1.9, -0.16];
 const vG = (p) => p.map((v, i) => v + VASE_POSE[i]);
 const rG = (p) => p.map((v, i) => v + RAD_POSE[i]);
 
@@ -44,7 +44,7 @@ export default function P045(api) {
   api.part('5', versDir(cannele(0.0065, 0.026, 0.009, 0.008), b2, [0, 0, 1]), [0, -0.12, 0.15]);
   // 1 — boyau d'évent 3/8 po.
   const e1 = [b1[0], b1[1], b1[2] - 0.03], e2 = [b2[0], b2[1], b2[2] + 0.03];
-  api.part('1', S.tube([[e1[0], e1[1], e1[2] + 0.018], e1, [e1[0] - 0.02, e1[1] - 0.01, e1[2] - 0.05], [-2.25, 2.06, 0.03], [e2[0], e2[1] + 0.02, e2[2] + 0.04], e2, [e2[0], e2[1], e2[2] - 0.018]], r1, 'hose', { ends: 'none', radial: 10, seg: 60 }), [0, 0.2, 0.15]);
+  api.part('1', S.tube([[e1[0], e1[1], e1[2] + 0.018], e1, [e1[0] - 0.02, e1[1] - 0.01, e1[2] - 0.05], [-2.24, 2.05, -0.06], [e2[0] + 0.02, e2[1] + 0.025, e2[2] + 0.04], e2, [e2[0], e2[1], e2[2] - 0.018]], r1, 'hose', { ends: 'none', radial: 10, seg: 60 }), [0, 0.2, 0.15]);
   // 4 — colliers du boyau d'évent (×2).
   api.part('4', versDir(collier(api, r1, 0.008), [b1[0], b1[1], b1[2] - 0.026], [0, 0, 1]), [0, 0.15, -0.12]);
   api.part('4', versDir(collier(api, r1, 0.008), [b2[0], b2[1], b2[2] + 0.026], [0, 0, 1]), [0, -0.1, 0.2]);

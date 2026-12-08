@@ -7,6 +7,8 @@
 .ent-bouchon, .ent-vidange { --ent: var(--sys-8); }
 .ent-inspection, .ent-plaque { --ent: var(--sys-4); }
 .ent-thermometre { --ent: var(--sys-5); }
+.ent-batterie { --ent: var(--sys-7); }
+.ent-extincteur { --ent: var(--sys-5); }
 
 /* Repères des pièces masqués : seules les pastilles des points restent. */
 .ent-on .label-layer .balloon { display: none !important; }

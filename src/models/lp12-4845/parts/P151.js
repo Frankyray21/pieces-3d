@@ -27,7 +27,7 @@ export default function P151(api) {
   }
 
   // 1 — pressostat d'extinction 1014892 (P153) sur le raccord.
-  api.part('1', at(group(sousOu(api, 'P153', () => pressostat(api))), [0, ySw, zTrou], [0, -Math.PI / 2, 0]), [0, 0.15, 0.15]);
+  api.part('1', at(group(sousOu(api, 'P153', () => pressostat(api))), [0, ySw, zTrou], [0, Math.PI / 2, 0]), [0, 0.15, 0.15]);
 
   // 4 — raccord traversant 2240-4-4 : six-pans sur le bras, filet au travers, contre-écrou dessous.
   api.part('4', group(

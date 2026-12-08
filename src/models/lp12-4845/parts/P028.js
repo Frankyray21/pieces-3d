@@ -226,7 +226,10 @@ export default function P028(api) {
       g.add(S.hose([[-0.62, RAIL - 0.02, s * 0.15], [-0.15, RAIL - I(5), s * 0.2], [0.3, RAIL - I(8), s * I(15)],
         [1.5, RAIL - I(8), s * I(16.5)], [2.3, RAIL - I(10), s * I(17)], [ESSIEU_AV, R + 0.12, s * I(24)]], 0.014));
     }
-    api.part('7', g, [0, 0.2, 0]);
+    // Réservoir d'huile des moteurs de roue 628-2444 (P143) : caisson avant gauche.
+    const res = sousOu(api, 'P143', () => caissonAvant(api, -1, true));
+    g.add(res);
+    api.part('7', sousOu(api, 'P081', () => g), [0, 0.2, 0]);
   }
 
   // ---------------------------------------------------------------- 8 — extinction d'incendie 6 buses (réservoir en cabine)
@@ -237,11 +240,13 @@ export default function P028(api) {
     g.add(at(cyl(0.035, 0.06, 'steel', { axis: 'y' }), [xa, cab.sol + 0.55, za]));
     for (const y of [0.12, 0.4]) g.add(at(ring(0.09, 0.083, 0.025, 'red', { axis: 'y' }), [xa, cab.sol + y, za]));
     g.add(S.hose([[xa, cab.sol + 0.58, za], [xa + 0.1, cab.sol + 0.75, za + 0.1], [xa + 0.22, cab.sol + 0.9, za + 0.05]], 0.007, { material: 'red' }));
-    api.part('8', g, [0, 0.4, 0.3]);
+    api.part('8', sousOu(api, 'P147', () => g), [0, 0.4, 0.3]);
   }
 
   // ---------------------------------------------------------------- 9 — réservoir hydraulique (628-3847 / 628-3848), avant gauche
-  api.part('9', caissonAvant(api, -1, true), [0, 0, -0.4]);
+  // Réservoir 628-3848 : caisson avant DROIT (vue de côté de la page 130, filtre de retour rouge de la photo du côté
+  // droit). Sous-ensemble détaillé P155, sans sa pièce de situation 5 (le cadre motorisé est le repère 1).
+  api.part('9', sansRefs(sousOu(api, 'P155', () => caissonAvant(api, 1, false)), ['5']), [0, 0, 0.4]);
 
   // ---------------------------------------------------------------- 10 — graissage automatique (CGS-001-LP12)
   {
@@ -362,11 +367,9 @@ export default function P028(api) {
   }
 
   // ---------------------------------------------------------------- 25 — batteries (628-2747) : caisson avant droit
-  // Le caisson garde sa tôle ; les batteries détaillées (P213) sont dedans et sortent en vue éclatée.
-  {
-    const bat = sousOu(api, 'P213', () => null);
-    api.part('25', bat ? group(caissonAvant(api, 1, false), bat) : caissonAvant(api, 1, false), [0, 0, 0.4]);
-  }
+  // Batteries dans le haut du caisson avant gauche, sous le couvercle plat (vue en plan de la page 188, photo du côté
+  // gauche) ; le caisson lui-même est le réservoir 628-2444 du groupe hydraulique (repère 7).
+  api.part('25', sousOu(api, 'P213', () => box(0.5, 0.24, 0.36, 'blackCast', { r: 0.01, pos: [-0.69, 1.08, -0.76] })), [0, 0.5, -0.2]);
 
   // ---------------------------------------------------------------- 26 — cales de roue (WC-001-MPV) et porte-cales inox à l'arrière
   {

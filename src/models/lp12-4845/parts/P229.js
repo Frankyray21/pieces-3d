@@ -37,7 +37,7 @@ export default function P229(api) {
       [RO, H - 0.0008], [RO - 0.0008, H], [RB, H], [RB, 0]];
     g.add(lathe(prof, 'blackOxide', { seg: 40 }));
     // Fente axiale (côté -z, vers l'avant de la plaquette) : lame sombre dans la paroi.
-    g.add(box(I(0.04), H + 0.0004, RO - RB + 0.0004, 'black', { pos: [-I(0.12), H / 2, -(RO + RB) / 2] }));
+    g.add(box(I(0.04), H + 0.0004, RO - RB + 0.0004, 'black', { pos: [0, H / 2, -(RO + RB) / 2] }));
     // Vis de serrage (une par moitié), axe x, têtes dans un lamage côté -x.
     for (const y of [H * 0.27, H * 0.73]) {
       g.add(at(S.cyl(I(0.11), I(0.12), 'black', { axis: 'x', seg: 16 }), [-RO + I(0.04), y, -I(0.22)]));
