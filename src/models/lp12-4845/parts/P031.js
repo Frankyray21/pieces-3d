@@ -83,8 +83,8 @@ export function moteurC44(api) {
   for (const s of [-1, 1]) yel.push(bx(0.02, 0.11, -0.07, 0.07, s * 0.19, s * 0.225, J, 0.008));
   // Bloc-cylindres : chemise d'eau, bossages des cylindres, nervures, bouchons de dessablage, rail du carter.
   yel.push(bx(0.13, 0.7, -0.11, 0.33, -0.16, 0.16, J, 0.012));
-  yel.push(bx(0.14, 0.69, 0.1, 0.325, -0.168, 0.168, J, 0.01));
-  for (const x of cylX) for (const s of [-1, 1]) yel.push(at(cyl(0.04, 0.21, J, { seg: 20 }), [x, 0.215, s * 0.13]));
+  yel.push(bx(0.14, 0.69, 0.1, 0.325, -0.162, 0.162, J, 0.008));
+  for (const x of cylX) for (const s of [-1, 1]) yel.push(at(cyl(0.03, 0.21, J, { seg: 20 }), [x, 0.215, s * 0.13]));
   for (const x of [0.14, 0.272, 0.407, 0.542, 0.68]) for (const s of [-1, 1]) yel.push(bx(x - 0.007, x + 0.007, -0.1, 0.1, s * 0.16 - 0.012, s * 0.16 + 0.014, J, 0.003));
   for (const x of [0.27, 0.54]) for (const s of [-1, 1]) stl.push(at(cyl(0.017, 0.004, 'steel', { axis: 'z', seg: 16 }), [x, 0.2, s * 0.188]));
   yel.push(bx(0.135, 0.695, -0.122, -0.108, -0.17, 0.17, J, 0.003));
@@ -169,7 +169,7 @@ export function moteurC44(api) {
   blk.push(at(cyl(0.017, 0.05, 'black', { axis: 'z', seg: 14 }), [0.415, 0.12, -0.27]));
   for (let k = 0; k < 4; k++) {
     const x = cylX[k];
-    stl.push(tube([[0.37, 0.115 + k * 0.008, -0.255], [[0.28, 0.35, 0.5, 0.58][k], 0.26, -0.21], [x, 0.29, -0.2], [x, 0.325, -0.158]], 0.0035, 'steel', { seg: 18, radial: 6 }));
+    stl.push(tube([[0.37, 0.115 + k * 0.008, -0.255], ...(k < 3 ? [[[0.28, 0.35, 0.5][k], 0.26, -0.21], [x, 0.29, -0.2]] : [[0.54, 0.26, -0.2], [0.55, 0.31, -0.165]]), [x, 0.325, -0.158]], 0.0035, 'steel', { seg: 18, radial: 6 }));
   }
   // Tête de filtre à gazole (côté droit) avec pompe d'amorçage ; la cartouche est P033 (repère 12).
   yel.push(bx(0.41, 0.49, 0.165, 0.235, -0.255, -0.175, J, 0.01));
