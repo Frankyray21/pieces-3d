@@ -71,5 +71,5 @@ export default function P111(api) {
     api.part('6', surAxe(g), [0, 0.185, 0]);
   }
 
-  return { view: { dir: [1, 0.5, 1.2] } };
+  return { view: { dir: [1, 0.15, 1] } };
 }

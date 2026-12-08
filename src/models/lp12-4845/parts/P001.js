@@ -16,6 +16,7 @@ import { MAST, TABLE_X } from './P014.js';
 import * as CM from '../cassette/moteur-pompes.js';
 import * as CR from '../cassette/refroidisseur.js';
 import * as CP from '../cassette/panneau.js';
+import * as CB from '../cassette/boyaux.js';
 import { ventilateur, faisceau, perforee, rrect, rect, slab, treillis, cadreFenetre, bande, decal, gaine, toleXZ, M } from '../outils.js';
 
 const QUALITY = 0.5;
@@ -336,7 +337,10 @@ export default function P001(api) {
     // Chaînes de retenue des faisceaux.
     b.add(tube([[5.02, 1.22, 0.3], [5.04, 1.0, 0.32], [5.06, 0.76, 0.3]], 0.006, 'darkSteel'));
     b.add(tube([[5.08, 1.2, -0.5], [5.1, 1.0, -0.48], [5.14, 0.88, -0.4]], 0.006, 'darkSteel'));
-    api.add(b);
+    // Faisceaux détaillés (cassette/boyaux.js) s'ils existent, sinon les faisceaux simplifiés ci-dessus.
+    api.add(CB.boyauxTete?.(api) || b);
+    const entre = CB.boyauxCassette?.(api);
+    if (entre) api.add(entre);
   }
 
   return { view: { dir: [0.75, 0.4, -1.0] } };

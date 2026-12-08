@@ -141,17 +141,20 @@ export function corps(api, { t, L = PVG.L, D = PVG.D, trousZ = [], trousYp = [],
   // canaux ronds en creux (disques sombres).
   const cordon = [];
   const contour = [[-0.046, -0.044], [-0.012, -0.044], [-0.006, -0.036], [0.01, -0.036], [0.016, -0.044], [0.046, -0.044], [0.046, 0.02], [0.03, 0.03], [0.03, 0.044], [-0.03, 0.044], [-0.03, 0.03], [-0.046, 0.02]];
-  const dedans = contour.map(([y, z]) => [y * 0.9, z * 0.88 - 0.001]);
+  const dedans = contour.map(([y, z]) => [y * 0.93, z * 0.91]);
   for (const s of faces) {
     const land = S.extrude(contour.map(([y, z]) => [-s * z, y]), 0.0006, mat, { holes: [dedans.map(([y, z]) => [-s * z, y]).reverse()] });
     cordon.push(S.at(land, [s * (tc / 2 + 0.0003), 0, 0], [0, s * Math.PI / 2, 0]));
-    for (const [y, z, r] of [[0, PVG.zs, 0.009], [0.028, -0.012, 0.006], [-0.028, -0.012, 0.006], [0, -0.03, 0.005], [0.022, 0.016, 0.004], [-0.022, 0.016, 0.004]]) {
+    for (const [y, z, r] of CANAUX) {
       g.add(S.cyl(r, 0.0004, 'blackOxide', { axis: 'x', seg: 16, pos: [s * (tc / 2 + 0.0001), y, z] }));
     }
   }
   if (cordon.length) g.add(S.merged(cordon, mat));
   return g;
 }
+
+/** Canaux des faces d'empilage (y, z, rayon) : P, T (×2), LS, pilotes (×2) ; joints de P115 à leur place. */
+export const CANAUX = [[0, 0.004, 0.0058], [0.028, -0.012, 0.0058], [-0.028, -0.012, 0.0058], [0, -0.03, 0.0058], [0.022, 0.016, 0.0022], [-0.022, 0.016, 0.0022], [0.014, 0.03, 0.0028]];
 
 /** Boîtier du PVB (corps 2) dans le repère du distributeur. */
 function corpsPVB(api) {

@@ -102,7 +102,7 @@ export default function P037(api) {
   // 5 — raccords 2082-12 (×3) : sur chaque plaque (aspiration, retour) et vidange sous le fond.
   const raccord = () => merged([
     lathe([[0, 0], [I(0.52), 0], [I(0.52), 0.012], [0, 0.012]], 'zinc', { seg: 6 }),
-    lathe([[0, 0.012], [I(0.4), 0.012], [I(0.4), 0.03], [I(0.34), 0.034], [0, 0.034]], 'zinc', { seg: 16 }),
+    lathe([[0, 0.012], [I(0.4), 0.012], [I(0.4), 0.02], [I(0.34), 0.023], [0, 0.023]], 'zinc', { seg: 16 }),
   ], 'zinc');
   for (const z of zPV) api.part('5', at(raccord(), [0, yT + 0.029, z]), [0, 0.6, 0]);
   api.part('5', at(raccord(), [0, -0.006, 0], [Math.PI, 0, 0]), [0, -0.25, 0]);

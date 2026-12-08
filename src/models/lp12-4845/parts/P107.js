@@ -25,13 +25,13 @@ export default function P107(api) {
 
   // 5 — corps : orifices et alésages, portée d'étanchéité côté empilage, panneaux et lettres en relief.
   {
-    const g = at(corps(api, {
+    const g = group(at(corps(api, {
       t: ti,
       faces: [-1],
       trousZ: [{ x: 0, y: yP, r: rP, prof: 0.021 }, { x: 0, y: -yP, r: rP, prof: 0.021 }, { x: xr - xi, y: yr, r: rr, prof: 0.021 }],
       trousYp: [{ x: 0, z: zPl, r: 0.0062, prof: 0.014 }, { x: 0, z: zC, r: 0.0095, prof: 0.0155 }],
       trousYm: [{ x: 0, z: zPl, r: 0.0062, prof: 0.0155 }, { x: 0, z: zC, r: 0.0095, prof: 0.0155 }],
-    }), [xi, 0, 0]);
+    }), [xi, 0, 0]));
     const relief = [];
     const trait = (y0, z0, y1, z1, w = 0.0013) => {
       const len = Math.hypot(y1 - y0, z1 - z0);

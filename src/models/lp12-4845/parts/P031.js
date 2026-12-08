@@ -169,13 +169,13 @@ export function moteurC44(api) {
   stl.push(cyl(0.034, 0.07, 'steel', { axis: 'x', seg: 20, pos: [0.295, TB.y, TB.z] }));
   alu.push(lathe([[0, 0.18], [0.05, 0.18], [0.074, 0.195], [0.082, 0.225], [0.076, 0.252], [0.04, 0.262], [0, 0.262]], 'castAlu', { axis: 'x', seg: 28, pos: [0, TB.y, TB.z] }));
   alu.push(lathe([[0.03, 0.13], [0.04, 0.13], [0.04, 0.142], [0.043, 0.146], [0.04, 0.15], [0.045, 0.182], [0.03, 0.182]], 'castAlu', { axis: 'x', seg: 24, pos: [0, TB.y, TB.z] }));
-  alu.push(tube([[0.215, TB.y + 0.07, TB.z + 0.02], [0.215, TB.y + 0.12, TB.z], [0.2, 0.42, 0.28]], 0.026, 'castAlu', { seg: 10, radial: 16 }));
+  alu.push(tube([[0.225, TB.y + 0.06, TB.z + 0.03], [0.2, 0.33, 0.31], [0.14, 0.35, 0.28]], 0.026, 'castAlu', { seg: 10, radial: 16 }));
   stl.push(at(cyl(0.026, 0.045, 'steel', { axis: 'z', seg: 18 }), [0.3, 0.17, 0.39]));
   stl.push(S.rod([0.3, 0.17, 0.37], [0.36, 0.2, 0.36], 0.0025, 'steel', 6));
   stl.push(tube([[0.24, 0.2, 0.34], [0.26, 0.17, 0.37], [0.29, 0.17, 0.37]], 0.003, 'steel', { seg: 12, radial: 6 }));
-  // Tuyau d'air noir du compresseur à l'admission : monte au bout volant, passe au-dessus et longe le dessus côté
-  // droit jusqu'au coude d'admission côté ventilateur (photo ph04), colliers à chaque bout.
-  const air = [[0.2, 0.42, 0.28], [0.19, 0.5, 0.24], [0.11, 0.56, 0.12], [0.1, 0.56, -0.1], [0.14, 0.53, -0.2], [0.3, 0.52, -0.215], [0.6, 0.52, -0.215], [0.68, 0.5, -0.2], [0.7, 0.44, -0.175]];
+  // Tuyau d'air noir du compresseur à l'admission : passe derrière la culasse, au-dessus du carter de volant, et longe
+  // le dessus côté droit jusqu'au coude d'admission côté ventilateur (photo ph04), colliers à chaque bout.
+  const air = [[0.14, 0.35, 0.28], [0.09, 0.35, 0.22], [0.065, 0.35, 0.1], [0.065, 0.36, -0.1], [0.1, 0.43, -0.2], [0.22, 0.51, -0.215], [0.3, 0.52, -0.215], [0.6, 0.52, -0.215], [0.68, 0.5, -0.2], [0.7, 0.44, -0.175]];
   blk.push(tube(air, 0.036, 'black', { seg: 64, radial: 16 }));
   for (const [p, q] of [[air[0], air[1]], [air.at(-1), air.at(-2)]]) {
     const c = S.ring(0.04, 0.035, 0.014, 'steel', { seg: 24 });

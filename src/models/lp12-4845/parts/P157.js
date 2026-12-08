@@ -115,13 +115,13 @@ export default function P157(api) {
   const yC = yT + 0.003 + t; // dessus du couvercle
 
   // ---------------------------------------------------------------- 4 — filtre de retour 216-0223 (P159), orifice vers l'extérieur
-  api.part('4', at(group(sousOu(api, 'P159', () => filtreRetourSimple(api))), P(F.x, yT, F.zin), [0, -Math.PI / 2, 0]), [0, 0.45, 0]);
+  api.part('4', at(group(sousOu(api, 'P159', () => filtreRetourSimple(api))), P(F.x, yT, F.zin), [0, -Math.PI / 2, 0]), [-0.3, 0.45, 0]);
   // 9 / 10 — vis 3/8 NC × 1-1/4 (×4) et rondelles Grower (×4) de la bride du filtre.
   for (let k = 0; k < 4; k++) {
     const a = Math.PI / 4 + (k * Math.PI) / 2;
     const p = P(F.x + Math.cos(a) * 0.085, yT + 0.012, F.zin + Math.sin(a) * 0.085);
-    api.part('10', at(ring(I(0.34), I(0.2), I(0.09), 'zinc'), [p[0], p[1] + I(0.045), p[2]]), [0, 0.3, 0]);
-    api.part('9', bolt(I(0.375), I(1.25), 'zinc', { pos: [p[0], p[1] + I(0.09), p[2]] }), [0, 0.38, 0]);
+    api.part('10', at(ring(I(0.34), I(0.2), I(0.09), 'zinc'), [p[0], p[1] + I(0.045), p[2]]), [-0.3, 0.3, 0]);
+    api.part('9', bolt(I(0.375), I(1.25), 'zinc', { pos: [p[0], p[1] + I(0.09), p[2]] }), [-0.3, 0.38, 0]);
   }
 
   // ---------------------------------------------------------------- 6 — goulotte à crépine 1001379 ; 17 — joint torique ; 5 — bouchon
@@ -138,8 +138,8 @@ export default function P157(api) {
     }
     g.add(at(merged(tr, 'black'), P(G.x, yC, G.zin)));
     g.add(at(cyl(0.032, 0.003, 'zinc'), P(G.x, yC - 0.2, G.zin)));
-    api.part('6', g, [0, 0.35, 0.25], { labelAt: [G.x, yC + 0.03, Z(G.zin) + 0.05] });
-    api.part('17', at(S.torus(0.04, 0.003, 'rubber'), P(G.x, yC + 0.0015, G.zin)), [0, 0.28, 0.25]);
+    api.part('6', g, [0.3, 0.3, 0.1], { labelAt: [G.x, yC + 0.03, Z(G.zin) + 0.05] });
+    api.part('17', at(S.torus(0.04, 0.003, 'rubber'), P(G.x, yC + 0.0015, G.zin)), [0.3, 0.24, 0.1]);
   }
   {
     // Bouchon de remplissage 1001294 : chapeau à jupe moletée et anse ovale (détail B), chaînette.
@@ -149,13 +149,13 @@ export default function P157(api) {
     for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; mol.push(at(box(0.004, 0.016, 0.004, 'blackCast'), [Math.cos(a) * 0.048, 0.012, Math.sin(a) * 0.048], [0, -a, 0])); }
     g.add(at(merged(mol, 'blackCast'), P(G.x, yC + 0.063, G.zin)));
     g.add(at(S.torus(0.024, 0.0045, 'blackCast', { axis: 'x' }), P(G.x, yC + 0.112, G.zin), [0, 0, 0], [1, 0.75, 1.4]));
-    api.part('5', g, [0, 0.5, 0.25]);
+    api.part('5', g, [0.3, 0.5, 0.1]);
   }
   // 11 / 12 — vis 5/16 NC × 3/4 (×4) et rondelles Grower (×4) de la collerette de la goulotte.
   for (const [dx, dz] of [[-0.038, -0.038], [0.038, -0.038], [-0.038, 0.038], [0.038, 0.038]]) {
     const p = P(G.x + dx, yC + 0.008, G.zin + dz);
-    api.part('12', at(ring(I(0.29), I(0.17), I(0.078), 'zinc'), [p[0], p[1] + I(0.039), p[2]]), [0, 0.26, 0.2]);
-    api.part('11', bolt(I(0.3125), I(0.75), 'zinc', { pos: [p[0], p[1] + I(0.078), p[2]] }), [0, 0.32, 0.2]);
+    api.part('12', at(ring(I(0.29), I(0.17), I(0.078), 'zinc'), [p[0], p[1] + I(0.039), p[2]]), [0.3, 0.4, 0.1]);
+    api.part('11', bolt(I(0.3125), I(0.75), 'zinc', { pos: [p[0], p[1] + I(0.078), p[2]] }), [0.3, 0.46, 0.1]);
   }
 
   // ---------------------------------------------------------------- 7 — reniflard 1002912 : filtre cylindrique blanc sur tige

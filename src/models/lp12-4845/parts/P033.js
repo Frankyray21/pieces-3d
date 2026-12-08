@@ -2,8 +2,8 @@
 // Repère : REPÈRE DU PORTEUR (dim.js), posé à l'identité par P031 (ligne 2).
 // Schéma du manuel : réservoir (1, P035) → raccords 3 / 4 / 10 et colliers 7 → boyau 5/8 po (2) → séparateur d'eau (11)
 // → boyau 2 → filtre à gazole du moteur (12, colliers 7) ; retour : culasse (colliers 6 « * ») → boyau 3/4 po (5) →
-// raccords 8 / 4 / 3 sur le réservoir. Réservoir à droite derrière le garde-boue (bloc 21 de P028 : 0,5 × 0,5 × 0,36 m,
-// dessus à y = 1,45) ; piquages d'aspiration et de retour sur son dessus (estimés). Orifices du moteur pris dans
+// raccords 8 / 4 / 3 sur le réservoir. Réservoir couché en travers derrière le radiateur (P035 / P037) ; piquages d'aspiration
+// et de retour sur ses deux plaques de visite (x = −2,67, z = 0,61 aspiration et 0,41 retour ; dessus des raccords à y = 1,404). Orifices du moteur pris dans
 // P031 (MOT.fuelIn, MOT.fuelRet, MOT.filtre). Raccords aux cotes SAE des désignations (2081-16-8 : réduction
 // 1 po × 1/2 po NPT ; 2089-6-6 : coude 3/8 po ; mamelon 1SA6MP10 et cannelé 3/8 po) ; cartouches : filtre CAT jaune
 // (Ø 95 × 160 mm, photo ph04) et séparateur d'eau à bol transparent (Ø 95 × 190 mm, estimé). Cheminement estimé.
@@ -15,10 +15,11 @@ import { wormClamp } from '../../du311-std/parts/_engine.js';
 const IN = 0.0254;
 const I = (v) => v * IN;
 
-// Piquages du réservoir (dessus) et séparateur d'eau (repère du porteur).
+// Piquages du réservoir (dessus des raccords 2082-12 des plaques de visite de P037, posé par P035) et séparateur
+// d'eau (repère du porteur).
 export const CARB = {
-  asp: [-2.32, 1.45, 0.56], // aspiration
-  ret: [-2.5, 1.45, 0.68], // retour
+  asp: [-2.67, 1.404, 0.61], // aspiration (plaque de visite côté remplissage du réservoir P037, raccord 5)
+  ret: [-2.67, 1.404, 0.41], // retour (autre plaque de visite)
   sep: [-2.1, 1.36, 0.47], // dessous de la tête du séparateur d'eau
 };
 
@@ -111,8 +112,8 @@ export default function P033(api) {
   // 5 — boyau de retour 3/4 po (96 po) : culasse → raccord cannelé du réservoir ; 6 — colliers (×2) aux deux bouts.
   const r5 = I(0.5);
   const engRet = MOT.fuelRet, tankRet = [ret[0] + xb + I(1.3), yb, ret[2]];
-  api.part('5', tuyau([[engRet[0], engRet[1], engRet[2] + 0.02], [engRet[0], engRet[1] + 0.03, engRet[2] + 0.12], [-2.14, 1.72, 0.45],
-    [-2.22, 1.56, 0.68], [tankRet[0] + 0.12, tankRet[1] + 0.04, tankRet[2]], tankRet], r5), [0, 0.15, 0.15]);
+  api.part('5', tuyau([[engRet[0], engRet[1], engRet[2] + 0.02], [engRet[0], engRet[1] + 0.03, engRet[2] + 0.12], [-2.2, 1.7, 0.3],
+    [-2.42, 1.53, 0.41], [tankRet[0] + 0.12, tankRet[1] + 0.04, tankRet[2]], tankRet], r5), [0, 0.15, 0.15]);
   // Embout de retour sur la culasse (fait partie du moteur) : le collier serre le boyau sur lui.
   const D5 = 2 * r5 + 0.003;
   api.part('6', collier(D5, [engRet[0], engRet[1] + 0.012, engRet[2] + 0.06], [0, 0.3, 1]), [0, 0.15, 0.05]);
