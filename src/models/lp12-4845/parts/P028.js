@@ -347,16 +347,16 @@ export default function P028(api) {
   {
     // Silencieux couché vers l'avant au-dessus du caisson gauche, coude de sortie relevé (photos côté gauche).
     const ye = 1.76, ze = -0.42;
-    api.part('23', group(
+    api.part('23', sousOu(api, 'P205', () => group(
       tube([[-1.5, 1.72, -0.2], [-1.25, ye, ze], [-1.12, ye, ze]], 0.045, 'darkSteel'),
       tube([[-0.5, ye, ze], [-0.42, ye + 0.03, ze], [-0.38, ye + 0.12, ze]], 0.045, 'darkSteel'),
-    ), [0, 0.4, 0]);
+    )), [0, 0.4, 0]);
     // Couverture isolante Firwin (toile argentée, sangles) sur le silencieux et le tuyau.
     const fw = group(at(cyl(0.115, 0.6, M.toile, { axis: 'x', seg: 28 }), [-0.82, ye, ze]));
     for (const dx of [-0.22, 0, 0.22]) fw.add(at(ring(0.118, 0.11, 0.02, 'darkSteel', { axis: 'x' }), [-0.82 + dx, ye, ze]));
     fw.add(tube([[-1.5, 1.72, -0.2], [-1.25, ye, ze], [-1.1, ye, ze]], 0.062, M.toile));
     fw.add(tube([[-0.52, ye, ze], [-0.43, ye + 0.02, ze], [-0.39, ye + 0.09, ze]], 0.062, M.toile));
-    api.part('24', fw, [0, 0.55, -0.2]);
+    api.part('24', sousOu(api, 'P209', () => fw), [0, 0.55, -0.2]);
   }
 
   // ---------------------------------------------------------------- 25 — batteries (628-2747) : caisson avant droit
@@ -413,7 +413,7 @@ export default function P028(api) {
     g.add(at(ring(0.12, 0.1, 0.012, 'blackCast', { axis: 'y' }), [-1.72, y + 0.33, zz]));
     g.add(at(decal(api, 'turbo', 0.16), [-1.72, y + 0.385, zz - 0.117], [0, Math.PI, 0]));
     g.add(at(cyl(0.035, 0.09, M.alu, { axis: 'y' }), [-1.42, aile.haut + 0.05, zz + 0.02]));
-    api.part('30', g, [0, 0.5, -0.2]);
+    api.part('30', sousOu(api, 'P225', () => g), [0, 0.5, -0.2]);
   }
 
   // ---------------------------------------------------------------- 31 — capteur de direction (628-3878 : capteur rotatif, drapeau)
