@@ -10,12 +10,14 @@
 // l'avant, sous le mandrin, comme sur les photos.
 import { inch } from '../dim.js';
 import { XHS } from './P024.js';
-import { verinAB, perforee, rrect, toleZY, toleXZ, rect, M } from '../outils.js';
+import { verinAB, perforee, rrect, toleZY, toleXZ, rect, M, sousOu } from '../outils.js';
 
 export const MAST = { L: inch(110), zc: 0.2, cw: 0.09, ch: 0.16, broche: 0.34 };
 // Position de la table (centre) en transport : avancée, mandrin contre le serre-tiges.
 export const TABLE_X = -0.94;
 
+// Les repères 2, 4, 5, 7 et 11 insèrent leur sous-ensemble détaillé (P017, P016, P018, P019, P023) ; le bloc
+// simplifié écrit ici ne sert que de secours si le sous-ensemble manque.
 export default function P014(api, opts = {}) {
   const { S } = api;
   const { at, group, box, cyl, ring, lathe, rod, tube } = S;
@@ -63,7 +65,7 @@ export default function P014(api, opts = {}) {
     g.add(at(cyl(0.02, 0.05, 'steel', { axis: 'y' }), [xa + 0.01, yT + 0.04, 0.06]));
     g.add(S.bolt(I(0.5), I(1), 'brass', { pos: [xa - 0.07, yT + 0.045, 0.06] }));
     g.add(box(0.02, ch + 0.02, 2 * ZO, 'red', { pos: [-L + 0.01, 0, 0] }));
-    api.part('7', g, [0, -0.35, 0]);
+    api.part('7', sousOu(api, 'P019', () => g), [0, -0.35, 0]);
   }
 
   // 4 — table du mât (chariot) : plaque, joues enveloppant les glissières en V, patins, boulons.
@@ -78,7 +80,7 @@ export default function P014(api, opts = {}) {
     }
     for (const dx of [-0.23, 0.23]) for (const dz of [-0.24, -0.08, 0.08, 0.24]) g.add(S.bolt(I(0.5), I(1), 'brass', { pos: [TX + dx, yT + 0.04, dz] }));
     g.add(box(0.07, 0.07, 0.06, 'red', { pos: [TX - 0.2, -0.02, 0] }));
-    api.part('4', g, [0, 0.25, 0]);
+    api.part('4', sousOu(api, 'P016', () => g), [0, 0.25, 0]);
   }
 
   // 1 — boîtier de forage (unité de rotation XHS, P024) sur la table, broche sur l'axe des tiges.
@@ -157,7 +159,7 @@ export default function P014(api, opts = {}) {
     g.add(at(ring(0.168, 0.16, 0.03, 'blackCast', { axis: 'x' }), [0.05, 0, 0]));
     // Poignée de manutention (au-dessus du corps quand le mât est couché).
     g.add(tube([[-0.1, 0, -0.16], [-0.1, 0, -0.23], [0.1, 0, -0.23], [0.1, 0, -0.16]], 0.012, 'black', { sharp: true, seg: 4 }));
-    api.part('11', at(g, [xC, HS, 0]), [0.25, 0.45, 0]);
+    api.part('11', at(group(sousOu(api, 'P023', () => g)), [xC, HS, 0]), [0.25, 0.45, 0]);
   }
 
   // 3 — kit de plaque d'ancrage : plaque rouge à pans coupés percée sur l'axe des tiges, nervures, fenêtre,
@@ -238,7 +240,7 @@ export default function P014(api, opts = {}) {
     g.add(at(cyl(0.01, 0.11, 'brass', { axis: 'z' }), [xb - 0.28, YS + 0.05, 0]));
     g.add(at(cyl(0.01, 0.11, 'brass', { axis: 'z' }), [xb - 0.12, YS + 0.05, 0]));
     g.add(at(cyl(0.028, 0.1, 'red', { axis: 'x' }), [xb + 0.06, YS + 0.05, -0.08]));
-    api.part('5', g, [-0.3, 0.2, 0]);
+    api.part('5', sousOu(api, 'P018', () => g), [-0.3, 0.2, 0]);
   }
 
   // 2 — poulie M.V : attache et bascule à ressort, deux poulies de câble sous le bout arrière du mât.
@@ -253,7 +255,7 @@ export default function P014(api, opts = {}) {
       g.add(at(cyl(0.012, 0.07, 'steel', { axis: 'x' }), [xS, -yT - 0.15, dz]));
     }
     g.add(at(S.spring(0.018, 0.004, 0.1, 8, 'bleuRoi'), [xS, -yT - 0.08, 0.02]));
-    api.part('2', g, [-0.2, -0.3, 0]);
+    api.part('2', sousOu(api, 'P017', () => g), [-0.2, -0.3, 0]);
   }
 
   return { view: { dir: [0.6, 0.55, 1.0] } };

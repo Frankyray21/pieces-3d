@@ -8,18 +8,20 @@
 // Cotes hors tout du support de roulement : Ø 0,41 m × 0,37 m (de la cannelure au bout des goujons).
 // Coté : dix goujons M22 × 1,5 sur Ø 225 mm (jante P179), dix vis M20 de bride (listes P181 et P183).
 // Estimé (coupe A-A de la page 154 à ≈ 1,37 mm par point, vues des pages 98 et 108) : bride Ø 410 × 30 mm,
-// percée Ø 22 sur Ø 366 ; moyeu Ø 300 à 0,28 m de la face de montage ; roulements coniques 160 × 236 et
-// 130 × 210 mm ; cannelure de l'arbre Ø 100 mm.
+// percée Ø 22 sur Ø 366 ; dôme Ø 362 ; came et couvercle Ø 272, frein Ø 234 (arrière de la coupe A-A) ;
+// moyeu Ø 300, face d'appui de la roue à 0,259 m de la face de montage (≈ 0,28 m à l'échelle de la coupe,
+// ramené à 0,259 pour que la roue tombe sur la voie du porteur, dim.js, avec la bride contre les patins du
+// cadre avant à 25,59 po de l'axe) ; roulements coniques 160 × 238 et 130 × 208 mm ; cannelure Ø 80 mm.
 import { JANTE } from './P179.js';
 
 // Cotes du moteur de roue (m), dans le repère du moteur.
 export const MOT = {
   bride: { r: 0.205, e: 0.03, rt: 0.183, n: 10, trou: 0.011 },
-  moyeu: { z: 0.28, r: 0.15 }, // face d'appui de la roue
-  came: { z0: -0.065, z1: 0, r: 0.186 },
-  bloc: { z0: -0.06, z1: -0.005, r: 0.124, rc: 0.05 },
-  couvercle: { z0: -0.155, z1: -0.065, r: 0.136, rf: 0.172, nv: 16, rv: 0.16 },
-  frein: { z0: -0.25, z1: -0.155, r: 0.126 },
+  moyeu: { z: 0.259, r: 0.15 }, // face d'appui de la roue
+  came: { z0: -0.065, z1: 0, r: 0.136 },
+  bloc: { z0: -0.06, z1: -0.005, r: 0.092, rc: 0.04 },
+  couvercle: { z0: -0.15, z1: -0.065, r: 0.13, rf: 0.136, nv: 16, rv: 0.125 },
+  frein: { z0: -0.235, z1: -0.15, r: 0.117 },
 };
 
 /** Roulement à rouleaux coniques le long de z : cuvette, cône et rouleaux ; z0 au gros bout de la cuvette. */
@@ -63,8 +65,7 @@ export default function P127(api) {
     // Dôme : de la bride à la portée du joint du moyeu ; alésage étagé des roulements.
     g.add(lathe([[0.104, bride.e], [0.181, bride.e], [0.181, 0.052], [0.177, 0.09], [0.168, 0.128], [0.153, 0.16], [0.138, 0.18], [0.128, 0.192],
       [0.119, 0.192], [0.119, 0.148], [0.1, 0.143], [0.1, 0.06], [0.104, 0.052], [0.104, bride.e]], 'blackCast', { axis: 'z', seg: 72 }));
-    // Bossage du capteur de vitesse et joint frontal du moyeu (bague noire).
-    g.add(at(S.cyl(0.016, 0.03, 'blackCast', { axis: 'y' }), [0, 0.183, 0.07]));
+    // Joint frontal du moyeu (bague noire).
     g.add(at(S.ring(0.128, 0.112, 0.008, 'rubber', { axis: 'z' }), [0, 0, 0.196]));
     api.part('1005', g, [0, 0, 0.12]);
   }
@@ -72,10 +73,10 @@ export default function P127(api) {
   // 1105 — arbre-moyeu : cannelure côté bloc-cylindres, portées des roulements, moyeu à bride et centrage de roue.
   {
     const g = group();
-    g.add(lathe([[0, -0.065], [0.046, -0.065], [0.046, 0], [0.065, 0], [0.065, 0.06], [0.075, 0.062], [0.075, 0.145], [0.08, 0.147], [0.08, 0.196],
-      [0.098, 0.205], [0.108, 0.222], [0.112, 0.25], [moyeu.r - 0.004, 0.25], [moyeu.r, 0.254], [moyeu.r, moyeu.z - 0.004], [moyeu.r - 0.004, moyeu.z],
+    g.add(lathe([[0, -0.035], [0.036, -0.035], [0.036, 0], [0.065, 0], [0.065, 0.06], [0.075, 0.062], [0.075, 0.145], [0.08, 0.147], [0.08, 0.196],
+      [0.098, 0.203], [0.108, 0.214], [0.112, moyeu.z - 0.03], [moyeu.r - 0.004, moyeu.z - 0.03], [moyeu.r, moyeu.z - 0.026], [moyeu.r, moyeu.z - 0.004], [moyeu.r - 0.004, moyeu.z],
       [JANTE.alesage - 0.001, moyeu.z], [JANTE.alesage - 0.001, moyeu.z + 0.012], [0.025, moyeu.z + 0.012], [0.025, moyeu.z + 0.006], [0, moyeu.z + 0.006]], 'blackCast', { axis: 'z', seg: 72 }));
-    g.add(at(S.gear(0.046, 0.051, 26, 0.06, 'steel', { axis: 'z' }), [0, 0, -0.035]));
+    g.add(at(S.gear(0.036, 0.0395, 22, 0.035, 'steel', { axis: 'z' }), [0, 0, -0.0175]));
     // Face d'appui usinée de la roue.
     g.add(at(S.ring(moyeu.r - 0.002, JANTE.alesage + 0.002, 0.002, 'darkSteel', { axis: 'z' }), [0, 0, moyeu.z - 0.0005]));
     api.part('1105', g, [0, 0, 0.45]);
@@ -91,10 +92,10 @@ export default function P127(api) {
     for (let i = 0; i < JANTE.n; i++) {
       const a = Math.PI / 2 + (i / JANTE.n) * Math.PI * 2;
       const p = [Math.cos(a) * JANTE.pcd / 2, Math.sin(a) * JANTE.pcd / 2];
-      gs.push(at(S.stud(JANTE.d, 0.11, 'zinc', { axis: 'z', nut: false, washer: false }), [p[0], p[1], 0.25]));
-      gs.push(at(S.cyl(0.017, 0.008, 'zinc', { axis: 'z', seg: 12 }), [p[0], p[1], 0.246]));
+      gs.push(at(S.stud(JANTE.d, 0.11, 'zinc', { axis: 'z', nut: false, washer: false }), [p[0], p[1], moyeu.z - 0.03]));
+      gs.push(at(S.cyl(0.017, 0.008, 'zinc', { axis: 'z', seg: 12 }), [p[0], p[1], moyeu.z - 0.034]));
     }
-    api.part('9150', merged(gs, 'zinc'), [0, 0, 0.6], { labelAt: [0, JANTE.pcd / 2, 0.34] });
+    api.part('9150', merged(gs, 'zinc'), [0, 0, 0.6], { labelAt: [0, JANTE.pcd / 2, moyeu.z + 0.06] });
   }
   return { view: { dir: [1, 0.5, 0.9] } };
 }

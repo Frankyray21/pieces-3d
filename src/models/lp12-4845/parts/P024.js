@@ -7,6 +7,7 @@
 // Roulements aux cotes du catalogue : 3222 (110 × 200 × 69,8), 23024 (120 × 180 × 46), 6016 (80 × 125 × 22),
 // 6213 (65 × 120 × 23).
 import { inch } from '../dim.js';
+import { sousOu } from '../outils.js';
 import { hull } from '../../dr1500-u/parts/_structure.js';
 
 // Broche d'entraînement du côté droit (z > 0) : sous le mandrin quand le mât est couché, table vers la droite
@@ -166,7 +167,7 @@ export default function P024(api) {
     g.add(at(S.boltCircle(9, 0.14, I(0.5), I(0.5), 'zinc', { axis: 'x' }), [0.29, 0, 0]));
     g.add(at(ring(0.172, 0.16, 0.012, 'blackCast', { axis: 'x' }), [0.12, 0, 0]));
     g.add(at(ring(0.176, 0.12, 0.02, 'brass', { axis: 'x', seg: 40 }), [0.235, 0, 0]));
-    api.part('p9', at(g, [xf + 0.09, 0, 0]), [1.0, 0, 0]);
+    api.part('p9', at(group(sousOu(api, 'P022', () => g)), [xf + 0.09, 0, 0]), [1.0, 0, 0]);
   }
 
   return { view: { dir: [0.8, 0.6, 1.0] } };

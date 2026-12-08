@@ -11944,6 +11944,20 @@
      {}
     ],
     [
+     "9",
+     "MP0455",
+     3,
+     "SPACER POULIE M.C.",
+     {}
+    ],
+    [
+     "10",
+     "Preferred Wide FW 0.5",
+     3,
+     "Preferred Wide FW 0.5",
+     {}
+    ],
+    [
      "11",
      "Regular LW 0.5",
      3,
@@ -12218,7 +12232,8 @@
      "Oil Seal",
      {
       "supplier": "5040192",
-      "mirow": "18100156"
+      "mirow": "18100156",
+      "note": "Pièce de la trousse de joints 55-0022 (repérée « * » au manuel)."
      }
     ],
     [
@@ -12228,7 +12243,29 @@
      "V-Ring",
      {
       "supplier": "5041022",
-      "mirow": "18100065"
+      "mirow": "18100065",
+      "note": "Pièce de la trousse de joints 55-0022 (repérée « * » au manuel)."
+     }
+    ],
+    [
+     "3",
+     "15-51130",
+     1,
+     "Thrust Bearing",
+     {
+      "supplier": "5000199",
+      "mirow": "18100157",
+      "note": "À garnir de graisse avant la pose dans le mandrin (« ** » au manuel)."
+     }
+    ],
+    [
+     "4",
+     "55-0001",
+     1,
+     "Actuator Sleeve",
+     {
+      "supplier": "3506928",
+      "mirow": "18100123"
      }
     ],
     [
@@ -12357,7 +12394,8 @@
      "U Cup Seal, 8-1/4\"",
      {
       "supplier": "5035016",
-      "mirow": "18100062"
+      "mirow": "18100062",
+      "note": "Pièce de la trousse de joints 55-0022 (repérée « * » au manuel)."
      }
     ],
     [
@@ -12367,7 +12405,8 @@
      "Wear Ring, 8-1/4\"",
      {
       "supplier": "5035018",
-      "mirow": "18100063"
+      "mirow": "18100063",
+      "note": "Pièce de la trousse de joints 55-0022 (repérée « * » au manuel)."
      }
     ],
     [
@@ -12377,7 +12416,8 @@
      "U Cup Seal, 10\"",
      {
       "supplier": "5035015",
-      "mirow": "18100061"
+      "mirow": "18100061",
+      "note": "Pièce de la trousse de joints 55-0022 (repérée « * » au manuel)."
      }
     ],
     [
@@ -12387,7 +12427,8 @@
      "Wear Ring, 10\"",
      {
       "supplier": "5035017",
-      "mirow": "18100064"
+      "mirow": "18100064",
+      "note": "Pièce de la trousse de joints 55-0022 (repérée « * » au manuel)."
      }
     ],
     [
@@ -12398,6 +12439,25 @@
      {
       "supplier": "5200517",
       "mirow": "18100155"
+     }
+    ],
+    [
+     "22",
+     "2501-0604",
+     1,
+     "90° M-JIC #6 / M-NPT #4",
+     {
+      "supplier": "5290662"
+     }
+    ],
+    [
+     "23",
+     "15209",
+     3,
+     "1/2-13 x 1-1/2\" Grade 8 Yellow Zinc Finish Hex Cap Screw",
+     {
+      "supplier": "5115003",
+      "mirow": "HHCS120131125"
      }
     ],
     [
@@ -12449,6 +12509,33 @@
       "supplier": "5119006",
       "mirow": "HHCS340101125"
      }
+    ],
+    [
+     "29",
+     "58834",
+     3,
+     "1/4-28 Straight Steel Zinc Self-Tapping Grease fitting",
+     {
+      "supplier": "5200812",
+      "mirow": "GF14028S"
+     }
+    ],
+    [
+     "30",
+     "64313",
+     1,
+     "3/8\" x 1-3/4\" Plain Finish Steel Slotted Spring Pin",
+     {}
+    ],
+    [
+     "31",
+     "0124755",
+     10,
+     "1/2-13 Yellow Zinc Plated A194 2-H Heavy Hex Nut",
+     {
+      "supplier": "5173024",
+      "mirow": "NUTHH12013"
+     }
     ]
    ],
    "note": "Numéros Atlas Copco (fournisseur) et MIROW en colonnes supplémentaires du manuel."
@@ -12462,14 +12549,186 @@
    ],
    "parts": [
     [
+     "1",
+     "13-7415",
+     9,
+     "Oil Seal",
+     {
+      "supplier": "5040192",
+      "mirow": "18100156",
+      "note": "Pièce de la trousse de joints 55-0058 (repérée « A » au manuel)."
+     }
+    ],
+    [
+     "2",
+     "55-0003",
+     1,
+     "Top Cap Holder (6 Holes)",
+     {
+      "supplier": "3506906",
+      "mirow": "18100122"
+     }
+    ],
+    [
+     "3",
+     "55-0004",
+     1,
+     "Top Cap Adapter",
+     {
+      "supplier": "3506907",
+      "mirow": "18100071"
+     }
+    ],
+    [
+     "4",
+     "55-0005",
+     1,
+     "Chuck Bowl, 12.5 Deg",
+     {
+      "supplier": "2920390",
+      "mirow": "18100067"
+     }
+    ],
+    [
+     "5",
+     "55-0011",
+     3,
+     "Top Spacer",
+     {
+      "supplier": "3506878",
+      "mirow": "18100058"
+     }
+    ],
+    [
+     "6",
+     "55-0012",
+     9,
+     "Bottom Spacer",
+     {
+      "supplier": "3506880",
+      "mirow": "18100059"
+     }
+    ],
+    [
      "7",
      "55-0017",
      1,
      "U Cup Seal, 8-1/4\"",
      {
       "supplier": "5035016",
-      "mirow": "18100062"
+      "mirow": "18100062",
+      "note": "Pièce de la trousse de joints 55-0058 (repérée « A » au manuel)."
      }
+    ],
+    [
+     "8",
+     "55-0018",
+     1,
+     "Wear Ring, 8-1/4\"",
+     {
+      "supplier": "5035018",
+      "mirow": "18100063",
+      "note": "Pièce de la trousse de joints 55-0058 (repérée « A » au manuel)."
+     }
+    ],
+    [
+     "9",
+     "55-0019",
+     1,
+     "U Cup Seal, 10\"",
+     {
+      "supplier": "5035015",
+      "mirow": "18100061",
+      "note": "Pièce de la trousse de joints 55-0058 (repérée « A » au manuel)."
+     }
+    ],
+    [
+     "10",
+     "55-0020",
+     1,
+     "Wear Ring, 10\"",
+     {
+      "supplier": "5035017",
+      "mirow": "18100064",
+      "note": "Pièce de la trousse de joints 55-0058 (repérée « A » au manuel)."
+     }
+    ],
+    [
+     "11",
+     "55-0023",
+     18,
+     "Compression Spring",
+     {
+      "supplier": "5200517",
+      "mirow": "18100155"
+     }
+    ],
+    [
+     "12",
+     "55-0040",
+     1,
+     "Clamp Housing",
+     {
+      "supplier": "2920455",
+      "mirow": "18100070"
+     }
+    ],
+    [
+     "13",
+     "55-0041",
+     1,
+     "Clamp Cylinder",
+     {
+      "supplier": "2920332",
+      "mirow": "18100052"
+     }
+    ],
+    [
+     "14",
+     "55-0042",
+     1,
+     "Clamp Piston",
+     {
+      "supplier": "2920331",
+      "mirow": "18100051"
+     }
+    ],
+    [
+     "15",
+     "55-0043",
+     1,
+     "Bushing Retainer",
+     {
+      "supplier": "2920452",
+      "mirow": "18100069"
+     }
+    ],
+    [
+     "16",
+     "55-0044",
+     1,
+     "Cylinder Cap",
+     {
+      "supplier": "2920333",
+      "mirow": "18100066"
+     }
+    ],
+    [
+     "17",
+     "55-0045",
+     2,
+     "Housing Bushing",
+     {
+      "supplier": "5020126",
+      "mirow": "18100336"
+     }
+    ],
+    [
+     "18",
+     "0304C-06",
+     1,
+     "Female JIC Flare Cap, #6",
+     {}
     ],
     [
      "19",
@@ -12571,6 +12830,39 @@
      }
     ],
     [
+     "29",
+     "82250",
+     1,
+     "O-Ring",
+     {
+      "supplier": "5030250",
+      "mirow": "18100189",
+      "note": "Pièce de la trousse de joints 55-0058 (repérée « A » au manuel)."
+     }
+    ],
+    [
+     "30",
+     "82269",
+     1,
+     "O-Ring",
+     {
+      "supplier": "5030269",
+      "mirow": "18100191",
+      "note": "Pièce de la trousse de joints 55-0058 (repérée « A » au manuel)."
+     }
+    ],
+    [
+     "31",
+     "82274",
+     1,
+     "O-Ring",
+     {
+      "supplier": "5030274",
+      "mirow": "18100192",
+      "note": "Pièce de la trousse de joints 55-0058 (repérée « A » au manuel)."
+     }
+    ],
+    [
      "32",
      "300805",
      1,
@@ -12595,7 +12887,7 @@
      9,
      "1/2 Zinc Finish Medium Split Lock Washer",
      {
-      "supplier": "WASHERLKHC12B"
+      "mirow": "WASHERLKHC12B"
      }
     ]
    ],

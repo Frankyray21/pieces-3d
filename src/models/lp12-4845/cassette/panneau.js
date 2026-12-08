@@ -1,2 +1,678 @@
-// Équipement de la cassette de forage (photos de la MRI 4845) — à modéliser.
-export {};
+// Cassette de forage de la LP12 MRI 4845 — panneau électrique UNI-DRILL (repère 9 de P001) et distributeurs
+// hydrauliques (repère 11 de P001), modélisés d'après les photos de la machine.
+// Repère de la machine : origine au sol sous l'axe d'articulation, x vers l'avant (côté foreuse), y vers le haut,
+// z vers la droite de l'opérateur, en mètres.
+//
+// Sources :
+//   - photos ph23 (façade de l'armoire, prise, récepteur), ph33 / ph19 / ph18 (profil gauche, échelle des roues de
+//     1,12 m), ph24 / ph25 (plaque des distributeurs derrière l'armoire, transformateur gris), ph06 (dos), ph13 / ph16
+//     (banc de distributeurs sur la dalle du bras) ;
+//   - plans électriques PA-UNI (feuilles P238 et suivantes) : feuille 1 « HPU PANEL » (disposition de la façade, des
+//     bouts et du dessous, plaques N1 à N9 et L1 à L3), feuille 3 (liste du matériel : deux coffrets Hoffman
+//     CSD242010SS 24 × 20 × 10 po, hublot APWK53NFSS 5 × 3 po, poignée rotative Susol EHX2, clavier WEG
+//     HMI-SSW07, boutons Schneider ZB4, prises Hubbell GFCI sous couvercles, transformateur HPS 5 kVA) ;
+//   - plan hydraulique DR600-MU-HYD-114 : distributeur de positionnement à sept tiroirs (repère 16 : longitudinal,
+//     dip, bras, rotation de table, inclinaison du mât, stinger / extension, rotation du mât) et distributeur des
+//     pattes à quatre tiroirs (repère 6).
+// Cotes : coffrets, hublot, boutons (22 mm) et prises d'après la liste du matériel ; place des appareils sur la
+// façade relevée sur la feuille 1 à l'échelle des coffrets ; le reste (prise de puissance, toit, châssis, boîtier du
+// récepteur, distributeurs, boyaux) relevé sur les photos à l'échelle des coffrets et des roues — estimé à ±2 cm.
+// Faces qu'aucune photo ne montre (dos des coffrets, arrière des distributeurs) : simplifiées.
+import * as THREE from 'three';
+import { withFinish } from '../../../viewer/materials.js';
+import { inch, RAIL, CASSETTE } from '../dim.js';
+import { M, gaine, toleZY } from '../outils.js';
+
+const PI = Math.PI;
+const YD = CASSETTE.y;            // dessus du plancher gris de la cassette
+const ZF = -CASSETTE.z;           // face des portes de l'armoire, à l'aplomb du flanc gauche
+const LARG = inch(20), HAUT = inch(24), PROF = inch(10);   // coffret Hoffman CSD242010SS
+const XB = 2.52;                  // bout avant de l'armoire
+const XM = XB - LARG;             // joint des deux coffrets
+const XA = XM - LARG;             // bout arrière
+const YA = 1.37, YB = YA + HAUT;  // dessous et dessus des coffrets (ph33)
+const ZR = ZF + PROF;             // dos des coffrets
+const ZC = -0.7;                  // axe du châssis-support, derrière les coffrets
+// Feuille 1 du plan PA-UNI : abscisse et hauteur d'un appareil de la façade d'après sa position sur le dessin
+// (porte avant de 540 px de large à partir du bord avant, 1062 px par mètre).
+const fx = (px) => XB - (px - 500) / 1062;
+const fy = (py) => YB - (py - 25) / 1062;
+
+// Prise de puissance CN1 : capot inox incliné au bout avant, prise dirigée vers l'avant et vers le bas (35°).
+const PRISE_A = (35 * PI) / 180;
+const PRISE_D = [Math.cos(PRISE_A), -Math.sin(PRISE_A)];
+const PRISE_F = [2.64, 1.86];     // centre de la face inclinée du capot
+const PRISE_Z = -0.81;
+
+// Récepteur de la télécommande (Scanreco G3) : boîtier inox sur poteau, devant l'armoire.
+const REC = { x: 2.835, y: 1.82, z: -0.42, w: 0.31, h: 0.34, d: 0.18 };
+
+// Transformateur HPS 5 kVA (boîte grise) derrière l'armoire, face vers l'arrière.
+const TX = { x0: 1.4, x1: 1.64, z0: -0.6, z1: -0.32, y0: YD + 0.3, y1: YD + 0.78 };
+
+// Banc de distributeurs à sept tiroirs sur la dalle du bras (côté droit) : bobines vers la droite.
+const YS = RAIL + 0.385;          // dessus de la dalle du bras
+const BANC = { x0: 3.2, xe: 3.26, pas: 0.05, n: 7, y0: YS + 0.014, h: 0.067, z0: 0.46, z1: 0.54 };
+BANC.x1 = BANC.xe + BANC.n * BANC.pas;
+BANC.y1 = BANC.y0 + BANC.h;
+const xTiroir = (k) => BANC.xe + (k + 0.5) * BANC.pas;
+
+// Plaque des distributeurs au centre de la cassette (face équipée vers l'arrière, vers le moteur).
+const PL = { x: 1.6, t: 0.01, z0: -0.3, z1: 0.28, y0: YD + 0.36, y1: YD + 0.8 };
+// Distributeur des pattes : pile verticale de quatre électrodistributeurs à deux bobines.
+const PAT = { z: -0.16, x0: 1.535, x1: 1.595, yb: YD + 0.4, ys: YD + 0.47, pas: 0.05, n: 4 };
+const ySection = (k) => PAT.ys + (k + 0.5) * PAT.pas;
+// Bloc noir à trois sections, à droite de la plaque.
+const B3 = { z0: 0.0, z1: 0.2, x0: 1.51, x1: 1.6, y0: YD + 0.48, y1: YD + 0.64, n: 3 };
+const zB3 = (k) => B3.z0 + (k + 0.5) * ((B3.z1 - B3.z0) / B3.n);
+
+/** Points de raccordement, coordonnées machine. */
+export const PORTS = (() => {
+  const P = {};
+  // Banc de positionnement (repère 16 du plan hydraulique) : A sur le dessus, B au dos, P et T sur la plaque d'entrée.
+  const fonctions = ['longitudinal', 'dip', 'bras', 'rotationTable', 'inclinaisonMat', 'stinger', 'rotationMat'];
+  fonctions.forEach((f, k) => {
+    P[`banc.${k + 1}.A`] = [xTiroir(k), BANC.y1 + 0.04, 0.5];
+    P[`banc.${k + 1}.B`] = [xTiroir(k), BANC.y0 + 0.034, BANC.z0 - 0.035];
+    P[`banc.${k + 1}.fonction`] = f;
+  });
+  P['banc.P'] = [BANC.x0 - 0.035, BANC.y0 + 0.05, 0.5];
+  P['banc.T'] = [BANC.x0 - 0.035, BANC.y0 + 0.02, 0.5];
+  // Distributeur des pattes (repère 6) : A / B de face, P / T sous l'embase.
+  for (let k = 0; k < PAT.n; k++) {
+    P[`pattes.${k + 1}.A`] = [PAT.x0 - 0.035, ySection(k), PAT.z - 0.016];
+    P[`pattes.${k + 1}.B`] = [PAT.x0 - 0.035, ySection(k), PAT.z + 0.016];
+  }
+  P['pattes.P'] = [1.565, PAT.yb - 0.035, PAT.z - 0.016];
+  P['pattes.T'] = [1.565, PAT.yb - 0.035, PAT.z + 0.016];
+  // Bloc noir à trois sections : A / B de face, P / T sur le flanc droit.
+  for (let k = 0; k < B3.n; k++) {
+    P[`bloc3.${k + 1}.A`] = [B3.x0 - 0.035, B3.y0 + 0.11, zB3(k)];
+    P[`bloc3.${k + 1}.B`] = [B3.x0 - 0.01, B3.y0 + 0.05, zB3(k)];
+  }
+  P['bloc3.P'] = [1.555, B3.y0 + 0.12, B3.z1 + 0.035];
+  P['bloc3.T'] = [1.555, B3.y0 + 0.04, B3.z1 + 0.035];
+  // Armoire : prise de puissance, connecteurs multibroches et sorties de câbles sous les coffrets.
+  P['armoire.CN1'] = [PRISE_F[0] + PRISE_D[0] * 0.17, PRISE_F[1] + PRISE_D[1] * 0.17, PRISE_Z];
+  P['armoire.CMS1'] = [fx(1253), YA - 0.11, ZF + 0.06];
+  P['armoire.CHMI1'] = [fx(1349), YA - 0.11, ZF + 0.06];
+  P['armoire.CJACK'] = [fx(1437), YA - 0.11, ZF + 0.06];
+  P['armoire.600V'] = [2.53, YA - 0.09, -0.88];
+  P['transfo.600V'] = [TX.x0 + 0.02, TX.y0 - 0.06, -0.54];
+  P['transfo.120V'] = [TX.x0 + 0.02, TX.y0 - 0.06, -0.39];
+  P['recepteur'] = [REC.x + 0.08, REC.y + REC.h / 2 + 0.04, REC.z];
+  return P;
+})();
+
+// ------------------------------------------------------------------ matériaux et étiquettes
+
+let MAT = null;
+function mats() {
+  if (MAT) return MAT;
+  const lentille = (c, e = 0x000000) => withFinish(new THREE.MeshPhysicalMaterial({ color: c, emissive: e, emissiveIntensity: 0.35, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 }), 'plastic');
+  MAT = {
+    vert: lentille(0x1d9a4a, 0x05300f),
+    vertVoyant: lentille(0x23b08a, 0x0a4a38),
+    rouge: lentille(0xd6201c, 0x3a0404),
+    jaune: withFinish(new THREE.MeshPhysicalMaterial({ color: 0xf2c200, roughness: 0.4, clearcoat: 0.6 }), 'plastic'),
+    toit: withFinish(new THREE.MeshPhysicalMaterial({ color: 0x2b2d31, metalness: 0, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.3 }), 'paintSatin'),
+    gris: withFinish(new THREE.MeshPhysicalMaterial({ color: 0xa9adae, metalness: 0, roughness: 0.5, clearcoat: 0.4 }), 'paintSatin'),
+    ilme: withFinish(new THREE.MeshStandardMaterial({ color: 0x9a9d9f, metalness: 0.6, roughness: 0.5 }), 'cast'),
+    gaineNoire: withFinish(new THREE.MeshStandardMaterial({ color: 0x18191b, metalness: 0, roughness: 0.85 }), 'rubber'),
+  };
+  Object.entries(MAT).forEach(([k, m]) => { m.name = `panneau-${k}`; });
+  return MAT;
+}
+
+const toiles = new Map();
+/** Étiquette plane (face +Z) dessinée sur une toile ; hors navigateur, une plaque de la couleur de fond. */
+function etiquette(api, cle, w, h, px, dessine, fond = 'black') {
+  if (typeof document === 'undefined') return api.S.box(w, h, 0.0006, fond);
+  let m = toiles.get(cle);
+  if (!m) {
+    const cv = document.createElement('canvas');
+    cv.width = px[0]; cv.height = px[1];
+    dessine(cv.getContext('2d'), px[0], px[1]);
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
+    m = new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: 0.3, roughness: 0.5, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    m.name = `panneau-${cle}`;
+    toiles.set(cle, m);
+  }
+  const me = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m);
+  me.userData.decal = true;
+  return me;
+}
+
+const ARIAL = 'Arial, Helvetica, sans-serif';
+function ecrit(c, t, x, y, px, maxW, couleur = '#fff', poids = 700) {
+  c.font = `${poids} ${px}px ${ARIAL}`;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillStyle = couleur;
+  const w = c.measureText(t).width;
+  c.save();
+  c.translate(x, y);
+  if (w > maxW) c.scale(maxW / w, 1);
+  c.fillText(t, 0, 0);
+  c.restore();
+}
+
+/** Porte-étiquette Schneider ZBY2101 (8 × 27 mm) : cadre noir et plaque gravée. */
+function plaqueZB(api, texte, fond) {
+  const { S } = api;
+  const g = S.group(S.box(0.031, 0.013, 0.002, 'plastic', { pos: [0, 0, 0.001] }));
+  const coul = fond === 'rouge' ? '#c3191b' : '#151515';
+  const lignes = texte.split('\n');
+  g.add(S.at(etiquette(api, `zb-${texte}`, 0.028, 0.0095, [280, 95], (c, W, H) => {
+    c.fillStyle = coul; c.fillRect(0, 0, W, H);
+    lignes.forEach((l, i) => ecrit(c, l, W / 2, H / 2 + (i - (lignes.length - 1) / 2) * 34, lignes.length > 1 ? 30 : 38, W - 20));
+  }, fond === 'rouge' ? 'red' : 'black'), [0, 0, 0.0022]));
+  return g;
+}
+
+/** Appareil de commande Schneider ZB4 (Ø 22 mm, collerette métal) le long de +Z, origine sur la porte. */
+function zb4(api, type, mat) {
+  const { S } = api;
+  const g = S.group();
+  g.add(S.at(S.lathe([[0.0112, 0], [0.0148, 0], [0.0152, 0.002], [0.0146, 0.007], [0.0112, 0.008]], 'chrome', { axis: 'z', seg: 28 }), [0, 0, 0]));
+  if (type === 'pousser') {
+    g.add(S.at(S.cyl(0.0109, 0.005, mat, { axis: 'z', seg: 24 }), [0, 0, 0.0045]));
+  } else if (type === 'voyant') {
+    g.add(S.at(S.lathe([[0, 0], [0.0109, 0], [0.0109, 0.007], [0.0094, 0.0115], [0.006, 0.0135], [0, 0.014]], mat, { axis: 'z', seg: 24 }), [0, 0, 0.002]));
+  } else if (type === 'selecteur') {
+    g.add(S.at(S.cyl(0.0109, 0.005, 'plastic', { axis: 'z', seg: 24 }), [0, 0, 0.0045]));
+    g.add(S.box(0.0065, 0.023, 0.013, 'plastic', { r: 0.002, pos: [0, 0, 0.013], rot: [0, 0, -0.6] }));
+  } else if (type === 'potar') {
+    g.add(S.at(S.lathe([[0, 0], [0.0125, 0], [0.0125, 0.004], [0.011, 0.016], [0, 0.017]], 'plastic', { axis: 'z', seg: 24 }), [0, 0, 0.004]));
+    g.add(S.box(0.0025, 0.01, 0.002, 'white', { pos: [0.004, 0.003, 0.021], rot: [0, 0, 0.5] }));
+  } else if (type === 'urgence') {
+    // Champignon rouge Ø 40 mm sur collerette jaune ZBY9320 (Ø 60 mm, « EMERGENCY STOP »).
+    g.add(S.at(S.lathe([[0, 0], [0.011, 0], [0.011, 0.012], [0.019, 0.014], [0.0205, 0.019], [0.018, 0.026], [0.009, 0.0285], [0, 0.029]], mat, { axis: 'z', seg: 32 }), [0, 0, 0.002]));
+  }
+  return g;
+}
+
+/** Disque jaune de l'arrêt d'urgence, texte en couronne. */
+function disqueUrgence(api) {
+  return etiquette(api, 'urgence', 0.062, 0.062, [400, 400], (c, W, H) => {
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = '#f2c200';
+    c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 4, 0, 2 * PI); c.fill();
+    c.strokeStyle = '#222'; c.lineWidth = 4;
+    c.beginPath(); c.arc(W / 2, H / 2, W / 2 - 6, 0, 2 * PI); c.stroke();
+    c.fillStyle = '#111';
+    c.font = `700 44px ${ARIAL}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const arcTexte = (t, debut, sens) => {
+      const n = t.length, pas = 0.2;
+      for (let i = 0; i < n; i++) {
+        const a = debut + sens * (i - (n - 1) / 2) * pas;
+        c.save();
+        c.translate(W / 2 + Math.cos(a) * 162, H / 2 + Math.sin(a) * 162);
+        c.rotate(a + (sens > 0 ? PI / 2 : -PI / 2));
+        c.fillText(t[i], 0, 0);
+        c.restore();
+      }
+    };
+    arcTexte('EMERGENCY', -PI / 2, 1);
+    arcTexte('STOP', PI / 2, -1);
+  }, 'safety');
+}
+
+/** Clavier déporté WEG HMI-SSW07 du démarreur progressif SS1. */
+function clavierSSW(api) {
+  const { S } = api;
+  const g = S.group(S.box(0.058, 0.105, 0.016, 'lightGrey', { r: 0.004, pos: [0, 0, 0.008] }));
+  g.add(S.at(etiquette(api, 'ssw07', 0.054, 0.1, [270, 500], (c, W, H) => {
+    c.fillStyle = '#dfe2e4'; c.fillRect(0, 0, W, H);
+    c.fillStyle = '#1f5fa8'; c.fillRect(0, 34, W, 18);
+    c.fillStyle = '#7a8a9a'; c.fillRect(W / 2 - 18, 6, 36, 22);
+    ecrit(c, 'WEG', W / 2, 17, 16, 32, '#fff');
+    c.fillStyle = '#5c7fb0'; c.fillRect(22, 64, W - 44, 76);
+    c.fillStyle = '#2a0606'; c.fillRect(34, 76, W - 68, 52);
+    ecrit(c, '8.8.8.8', W / 2, 103, 44, W - 84, '#ff2a1a');
+    const touche = (x, y, coul) => { c.fillStyle = coul; c.beginPath(); c.arc(x, y, 19, 0, 2 * PI); c.fill(); c.strokeStyle = '#555'; c.lineWidth = 2; c.stroke(); };
+    [[70, 190, '#4a4e52'], [135, 190, '#4a4e52'], [200, 190, '#1c9a3c'],
+      [70, 255, '#4a4e52'], [135, 255, '#4a4e52'], [200, 255, '#d0201c'],
+      [70, 320, '#4a4e52'], [135, 320, '#4a4e52'], [200, 320, '#4a4e52']].forEach(([x, y, k]) => touche(x, y, k));
+    ecrit(c, 'SSW', 90, 420, 54, 120, '#e0a800', 900);
+    ecrit(c, '07', 170, 412, 30, 50, '#e0a800', 900);
+    ecrit(c, 'SOFT-STARTER', W / 2, 462, 22, W - 40, '#555');
+  }, 'lightGrey'), [0, 0, 0.0163]));
+  return g;
+}
+
+/** Plaque inox « UD / UNI-DRILL » gravée, quatre vis. */
+function plaqueUD(api, w, h) {
+  const { S } = api;
+  const g = S.group(S.box(w, h, 0.003, M.inox, { r: 0.004, pos: [0, 0, 0.0015] }));
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) g.add(S.at(S.cyl(0.0035, 0.002, 'steel', { axis: 'z', seg: 12 }), [sx * (w / 2 - 0.012), sy * (h / 2 - 0.012), 0.0035]));
+  g.add(S.at(etiquette(api, 'ud', w * 0.92, h * 0.92, [480, 400], (c, W, H) => {
+    c.clearRect(0, 0, W, H);
+    c.strokeStyle = '#3f4245'; c.lineWidth = 14; c.lineJoin = 'round';
+    // U : jambage et boucle ; D : fût et panse, accolés comme sur la plaque.
+    c.beginPath(); c.moveTo(110, 60); c.lineTo(110, 180); c.arc(170, 180, 60, PI, 0, true); c.lineTo(230, 60); c.stroke();
+    c.beginPath(); c.moveTo(230, 60); c.lineTo(290, 60); c.arc(290, 150, 90, -PI / 2, PI / 2); c.lineTo(230, 240); c.stroke();
+    c.lineWidth = 6;
+    c.beginPath(); c.moveTo(140, 60); c.lineTo(140, 180); c.arc(170, 180, 30, PI, 0, true); c.lineTo(200, 60); c.stroke();
+    c.beginPath(); c.moveTo(260, 90); c.lineTo(290, 90); c.arc(290, 150, 60, -PI / 2, PI / 2); c.lineTo(260, 210); c.closePath(); c.stroke();
+    ecrit(c, 'UNI-DRILL', W / 2, 320, 62, W - 70, '#3f4245', 700);
+  }, M.inox), [0, 0, 0.0032]));
+  return g;
+}
+
+/** Étiquette noire à lettres blanches empilées (deux colonnes) des connecteurs du dessous. */
+function etiquetteCable(api, mots) {
+  return etiquette(api, `cab-${mots.join('-')}`, 0.062, 0.13, [190, 400], (c, W, H) => {
+    c.fillStyle = '#111'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#ddd'; c.lineWidth = 3; c.strokeRect(5, 5, W - 10, H - 10);
+    mots.forEach((m, j) => {
+      const x = W * (j === 0 ? 0.3 : 0.7);
+      const n = m.length, pas = Math.min(54, (H - 60) / n);
+      for (let i = 0; i < n; i++) ecrit(c, m[i], x, 40 + i * pas, 34, 40, '#f2f2f2', 700);
+    });
+  });
+}
+
+/** Lamicoid blanc à texte noir. */
+function lamicoid(api, lignes, w, h) {
+  return etiquette(api, `lam-${lignes.join('-')}`, w, h, [Math.round(400 * w / h), 400], (c, W, H) => {
+    c.fillStyle = '#efefeb'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#888'; c.lineWidth = 6; c.strokeRect(3, 3, W - 6, H - 6);
+    lignes.forEach((l, i) => ecrit(c, l, W / 2, H / 2 + (i - (lignes.length - 1) / 2) * 150, 130, W - 40, '#111', 700));
+  }, 'white');
+}
+
+/** Bague jaune « 600 VAC » sur un câble d'alimentation. */
+function bague600(api, pos, rot) {
+  const { S } = api;
+  const g = S.group(S.box(0.022, 0.045, 0.022, 'safety', { r: 0.004 }));
+  g.add(S.at(etiquette(api, '600vac', 0.018, 0.04, [90, 200], (c, W, H) => {
+    c.fillStyle = '#f2c200'; c.fillRect(0, 0, W, H);
+    c.save(); c.translate(W / 2, H / 2); c.rotate(-PI / 2); ecrit(c, '600 VAC', 0, 0, 34, H - 20, '#111'); c.restore();
+  }, 'safety'), [0, 0, 0.0115]));
+  return S.at(g, pos, rot);
+}
+
+// ------------------------------------------------------------------ 9 — panneau électrique
+
+export function panneau(api) {
+  const { S } = api;
+  const { at, group, box, cyl, ring, rod } = S;
+  const K = mats();
+  const g = group();
+  const porte = (o, x, y, d = 0) => g.add(at(o, [x, y, ZF - d], [0, PI, 0]));      // +Z local → vers l'extérieur
+  const bout = (o, y, z, d = 0) => g.add(at(o, [XB + d, y, z], [0, PI / 2, 0]));  // +Z local → vers l'avant
+
+  // Coffrets Hoffman inox brossé (caisson à bords arrondis, joint noir, porte à rebord), charnières aux bouts,
+  // serrures quart de tour au joint des deux portes.
+  for (const [x0, x1, cote] of [[XM, XB, 1], [XA, XM, -1]]) {
+    const xc = (x0 + x1) / 2;
+    g.add(box(LARG - 0.002, HAUT, PROF - 0.022, M.inox, { r: 0.008, pos: [xc, (YA + YB) / 2, ZF + 0.022 + (PROF - 0.022) / 2] }));
+    g.add(box(LARG - 0.004, HAUT - 0.004, 0.012, 'rubber', { r: 0.004, pos: [xc, (YA + YB) / 2, ZF + 0.014] }));
+    g.add(box(LARG - 0.012, HAUT - 0.012, 0.018, M.inox, { r: 0.006, pos: [xc, (YA + YB) / 2, ZF + 0.009] }));
+    const xh = cote > 0 ? x1 + 0.003 : x0 - 0.003;
+    for (const y of [YA + 0.08, (YA + YB) / 2, YB - 0.08]) {
+      g.add(at(cyl(0.0065, 0.055, M.inox, { axis: 'y', seg: 14 }), [xh, y, ZF + 0.008]));
+      g.add(box(0.012, 0.05, 0.003, M.inox, { pos: [xh - cote * 0.008, y, ZF + 0.002] }));
+    }
+    // Pattes de fixation au dos (vers le châssis).
+    for (const y of [YA + 0.05, YB - 0.05]) for (const x of [x0 + 0.05, x1 - 0.05]) {
+      g.add(box(0.05, 0.03, 0.03, M.inox, { pos: [x, y, ZR + 0.015] }));
+    }
+  }
+  for (const px of [1000, 1080]) {
+    porte(ring(0.0135, 0.009, 0.006, M.inox, { axis: 'z', seg: 24 }), fx(px), fy(325), 0.003);
+    porte(cyl(0.009, 0.006, M.inox, { axis: 'z', seg: 20 }), fx(px), fy(325), 0.003);
+    porte(box(0.013, 0.003, 0.002, 'blackOxide'), fx(px), fy(325), 0.006);
+  }
+
+  // Porte avant : clavier du démarreur progressif SS1, poignée du sectionneur DISJ1, voyants et boutons (feuille 1).
+  porte(clavierSSW(api), fx(737), fy(140));
+  {
+    const p = group(box(0.075, 0.075, 0.014, 'plastic', { r: 0.006, pos: [0, 0, 0.007] }));
+    p.add(at(ring(0.027, 0.02, 0.006, 'plastic', { axis: 'z', seg: 32 }), [0, 0, 0.016]));
+    p.add(at(etiquette(api, 'disj', 0.05, 0.05, [256, 256], (c, W, H) => {
+      c.clearRect(0, 0, W, H);
+      c.fillStyle = '#d9d9d6'; c.beginPath(); c.arc(W / 2, H / 2, 120, 0, 2 * PI); c.arc(W / 2, H / 2, 82, 0, 2 * PI, true); c.fill();
+      ecrit(c, 'ON', W / 2 + 74, H / 2 - 70, 30, 60, '#111'); ecrit(c, 'OFF', W / 2 - 70, H / 2 + 74, 30, 60, '#111');
+    }, 'lightGrey'), [0, 0, 0.0145]));
+    p.add(at(cyl(0.022, 0.016, 'plastic', { axis: 'z', seg: 28 }), [0, 0, 0.022]));
+    // Manette noire horizontale, vers l'arrière (position ON sur la photo).
+    p.add(at(S.extrude([[0, -0.011], [0.075, -0.007], [0.088, -0.004], [0.09, 0.004], [0.075, 0.008], [0, 0.012], [-0.012, 0]], 0.02, 'plastic', { bevel: 0.002 }), [0, 0, 0.038]));
+    porte(p, fx(878), fy(255));
+  }
+  const appareils = [
+    // [px, py, type, matériau, plaque, fond]
+    [770, 403, 'voyant', K.vertVoyant, 'POWER ON', 'noir'],
+    [838, 403, 'potar', null, 'SPEED', 'noir'],
+    [633, 483, 'urgence', K.rouge, null, null],
+    [705, 483, 'pousser', K.vert, 'GC START', 'noir'],
+    [770, 483, 'selecteur', null, 'LIGHT\nOFF-ON', 'noir'],
+    [705, 563, 'voyant', K.rouge, 'SOFTSTART\nFAULT', 'rouge'],
+    [770, 563, 'voyant', K.rouge, 'GROUND\nFAULT', 'rouge'],
+    [918, 563, 'pousser', K.rouge, 'STOP', 'rouge'],
+    [985, 563, 'pousser', K.vert, 'START', 'noir'],
+  ];
+  for (const [px, py, type, mat, nom, fond] of appareils) {
+    porte(zb4(api, type, mat), fx(px), fy(py));
+    if (nom) porte(plaqueZB(api, nom, fond), fx(px), fy(py) + 0.024);
+  }
+  porte(disqueUrgence(api), fx(633), fy(483), 0.0012);
+  porte(lamicoid(api, ['MUD MIXER'], 0.045, 0.012), fx(838), fy(363), 0.001);
+
+  // Porte arrière : hublot 5 × 3 po (cadre inox vissé), plaque UD, étiquettes des connecteurs du dessous.
+  {
+    const h = group(box(0.141, 0.195, 0.008, M.inox, { r: 0.004, pos: [0, 0, 0.004] }));
+    h.add(box(0.092, 0.144, 0.004, 'rubber', { pos: [0, 0, 0.007] }));
+    h.add(box(0.08, 0.132, 0.003, 'glass', { pos: [0, 0, 0.0085] }));
+    for (const [sx, sy] of [[0, 1], [0, -1], [1, 0.62], [-1, 0.62], [1, -0.62], [-1, -0.62]]) h.add(at(cyl(0.0045, 0.003, 'steel', { axis: 'z', seg: 10 }), [sx * 0.058, sy * 0.085, 0.009]));
+    porte(h, fx(1143), fy(158));
+    // Intérieur sombre derrière la vitre (plaque de fond, câble orange visible).
+    g.add(box(0.1, 0.16, 0.01, 'blackCast', { pos: [fx(1143), fy(158), ZF + 0.06] }));
+    g.add(S.tube([[fx(1143) + 0.02, fy(158) - 0.07, ZF + 0.05], [fx(1143) - 0.005, fy(158), ZF + 0.045], [fx(1143) + 0.01, fy(158) + 0.07, ZF + 0.05]], 0.003, 'orange'));
+  }
+  porte(plaqueUD(api, 0.185, 0.153), fx(1176), fy(551));
+  [['SECOND', 'PANEL'], ['SCREEN', 'CABLE'], ['JACKS', 'CABLE']].forEach((mots, i) => {
+    porte(box(0.064, 0.132, 0.0015, 'black'), 1.745 - i * 0.067, 1.485, 0.0008);
+    porte(etiquetteCable(api, mots), 1.745 - i * 0.067, 1.485, 0.0017);
+  });
+
+  // Bout avant (feuille 1, vue de gauche) : capot incliné de la prise de puissance CN1 et prises de service PD1 / PD2
+  // sous couvercles, plaques L1 / L2.
+  {
+    const t = [PRISE_D[1] * -1, PRISE_D[0]];        // direction de la face inclinée
+    const e1 = [PRISE_F[0] + t[0] * 0.06, PRISE_F[1] + t[1] * 0.06], e2 = [PRISE_F[0] - t[0] * 0.06, PRISE_F[1] - t[1] * 0.06];
+    const pts = [[XB - 0.002, YB - 0.005], [XB + 0.08, YB - 0.005], e1, e2, [XB - 0.002, 1.805]];
+    g.add(at(S.extrude(pts, 0.15, M.inox, { bevel: 0.002 }), [0, 0, PRISE_Z]));
+    g.add(box(0.006, YB - 1.8, 0.17, M.inox, { r: 0.002, pos: [XB + 0.003, (YB + 1.8) / 2, PRISE_Z] }));
+    // Prise : platine carrée, corps noir, bague de verrouillage, couvercle à charnière pendant sous la prise.
+    const p = group();
+    p.add(box(0.115, 0.006, 0.115, 'blackCast', { r: 0.004, pos: [0, 0.003, 0] }));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) p.add(at(S.bolt(0.006, 0.012, 'zinc', { washer: true }), [sx * 0.044, 0.006, sz * 0.044]));
+    p.add(at(S.lathe([[0, 0], [0.047, 0], [0.05, 0.02], [0.05, 0.11], [0.057, 0.115], [0.057, 0.15], [0.05, 0.155], [0.036, 0.155], [0.036, 0.12], [0, 0.12]], 'blackCast', { seg: 32 }), [0, 0.006, 0]));
+    p.add(at(ring(0.06, 0.05, 0.02, 'blackCast', { seg: 32 }), [0, 0.13, 0]));
+    p.add(box(0.03, 0.02, 0.02, 'blackCast', { pos: [0.06, 0.135, 0] }));
+    const cov = group(at(cyl(0.062, 0.016, 'blackCast', { seg: 32 }), [0, 0, -0.062]));
+    cov.add(at(rod([0, 0.01, -0.12], [0, 0.01, -0.05], 0.004, M.zincJaune)));
+    p.add(at(cov, [0.06, 0.15, 0], [0, 0, 1.25]));
+    // Étrier de verrouillage (rouillé sur la photo).
+    p.add(rod([-0.058, 0.09, 0.03], [-0.07, 0.17, 0.03], 0.0035, M.cuivre));
+    p.add(rod([-0.058, 0.09, -0.03], [-0.07, 0.17, -0.03], 0.0035, M.cuivre));
+    p.add(rod([-0.07, 0.17, 0.03], [-0.07, 0.17, -0.03], 0.0035, M.cuivre));
+    g.add(at(p, [PRISE_F[0], PRISE_F[1], PRISE_Z], [0, 0, -(PI / 2 + PRISE_A)]));
+    // Prises PD1 / PD2 : boîtier inox et couvercle étanche à charnière en haut.
+    for (const [z, lam] of [[ZF + 0.16, ['AUXILIARY', 'MAX. 16AMP.']], [ZF + 0.061, ['LIGHT', 'MAX. 10AMP.']]]) {
+      const c = group(box(0.088, 0.122, 0.03, M.inox, { r: 0.004, pos: [0, 0, 0.015] }));
+      c.add(box(0.082, 0.116, 0.024, 'lightGrey', { r: 0.006, pos: [0, -0.002, 0.042] }));
+      c.add(at(cyl(0.005, 0.07, 'lightGrey', { axis: 'x', seg: 10 }), [0, 0.056, 0.03]));
+      bout(c, 1.47, z);
+      bout(box(0.03, 0.012, 0.003, M.inox), 1.548, z, 0);
+      bout(lamicoid(api, lam, 0.03, 0.012), 1.548, z, 0.0018);
+    }
+  }
+
+  // Dessous : connecteurs multibroches ILME (CMS1 24 broches, CHMI1 et CJACK 16 broches) à étrier, prises M12
+  // « TETER » et « GATE », conduit d'alimentation 600 V en acier galvanisé, presse-étoupes et câbles sous gaine annelée.
+  {
+    const ilme = (x, large) => {
+      const w = large ? 0.1 : 0.075;
+      g.add(box(w, 0.03, 0.05, K.ilme, { r: 0.004, pos: [x, YA - 0.015, ZF + 0.06] }));
+      g.add(box(w - 0.01, 0.06, 0.045, K.ilme, { r: 0.008, pos: [x, YA - 0.06, ZF + 0.06] }));
+      g.add(rod([x - w / 2 - 0.004, YA - 0.02, ZF + 0.04], [x - w / 2 - 0.004, YA - 0.06, ZF + 0.04], 0.003, 'zinc'));
+      g.add(rod([x - w / 2 - 0.004, YA - 0.02, ZF + 0.08], [x - w / 2 - 0.004, YA - 0.06, ZF + 0.08], 0.003, 'zinc'));
+      g.add(rod([x - w / 2 - 0.004, YA - 0.06, ZF + 0.04], [x - w / 2 - 0.004, YA - 0.06, ZF + 0.08], 0.003, 'zinc'));
+      g.add(at(cyl(0.014, 0.02, 'blackCast', { seg: 16 }), [x, YA - 0.1, ZF + 0.06]));
+      g.add(S.cable([[x, YA - 0.105, ZF + 0.06], [x - 0.01, YA - 0.2, ZF + 0.08], [x - 0.05, YD + 0.12, ZF + 0.25], [x - 0.12, YD + 0.03, ZF + 0.45]], 0.011, { material: K.gaineNoire }));
+    };
+    ilme(fx(1253), true); ilme(fx(1349), false); ilme(fx(1437), false);
+    for (const z of [ZF + 0.03, ZF + 0.07]) {
+      g.add(at(S.nut(0.016, 0.006, 'zinc'), [1.833, YA - 0.003, z]));
+      g.add(at(cyl(0.007, 0.02, 'blackCast', { seg: 12 }), [1.833, YA - 0.016, z]));
+    }
+    // Conduit 2 po : manchon, coude galvanisé, câbles d'alimentation à bagues « 600 VAC ».
+    g.add(at(S.nut(0.07, 0.012, 'zinc'), [2.4, YA - 0.006, -0.88]));
+    g.add(S.tube([[2.4, YA - 0.01, -0.88], [2.4, YA - 0.055, -0.88], [2.43, YA - 0.088, -0.88], [2.5, YA - 0.09, -0.88]], 0.031, 'zinc', { seg: 24, radial: 20 }));
+    g.add(at(ring(0.036, 0.026, 0.02, 'zinc', { axis: 'x', seg: 20 }), [2.51, YA - 0.09, -0.88]));
+    for (const [dz, dy] of [[-0.012, 0.008], [0.012, 0.008], [0, -0.012]]) {
+      g.add(S.tube([[2.5, YA - 0.09 + dy, -0.88 + dz], [2.58, YA - 0.12 + dy, -0.88 + dz], [2.6, YA - 0.25, -0.86 + dz], [2.52, YD + 0.1, -0.72 + dz], [2.36, YD + 0.03, -0.55 + dz]], 0.0095, 'rubber', { ends: 'none', seg: 40 }));
+    }
+    g.add(bague600(api, [2.585, YA - 0.17, -0.89], [0, 0, 0.2]));
+    g.add(bague600(api, [2.592, YA - 0.21, -0.862], [0, 0, 0.1]));
+    for (const [x, z] of [[1.55, -0.8], [1.62, -0.78], [1.7, -0.8], [1.9, -0.8], [1.96, -0.78], [2.08, -0.8], [2.16, -0.78], [2.24, -0.8]]) {
+      g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], [x - 0.04, YD + 0.12, z + 0.2], [x - 0.1, YD + 0.03, z + 0.38]], 0.0095, { material: K.gaineNoire }));
+    }
+  }
+
+  // Châssis-support gris foncé (tube carré) : poteaux aux deux bouts derrière les coffrets, longerons haut et bas,
+  // bras sous les coffrets, traverses du toit.
+  {
+    const T = 0.04, yT = YB + 0.055;
+    for (const x of [XA - 0.045, XB + 0.1]) {
+      g.add(box(T, yT - YD, T, M.gris, { pos: [x, (yT + YD) / 2, ZC] }));
+      g.add(box(0.1, 0.008, 0.1, M.gris, { pos: [x, YD + 0.004, ZC] }));
+      g.add(box(T, T, ZC - ZF + 0.06, M.gris, { pos: [x, yT - 0.02, (ZC + ZF - 0.06) / 2] }));
+    }
+    g.add(box(XB + 0.1 - XA + 0.045 + T, T, T, M.gris, { pos: [(XA + XB + 0.055) / 2, yT - 0.02, ZC] }));
+    g.add(box(XB + 0.1 - XA + 0.045 + T, T, T, M.gris, { pos: [(XA + XB + 0.055) / 2, YA - 0.02, ZC] }));
+    for (const x of [XA + 0.03, XM, XB - 0.03]) {
+      g.add(box(T * 0.8, T, ZC - ZF + 0.01, M.gris, { pos: [x, YA - 0.02, (ZC + ZF) / 2 - 0.005] }));
+    }
+    // Jambes de force sous les bras, jusqu'au plancher.
+    for (const x of [XA + 0.2, XB - 0.2]) g.add(box(T, YA - 0.04 - YD, T, M.gris, { pos: [x, (YA - 0.04 + YD) / 2, ZC] }));
+  }
+
+  // Toit gris foncé débordant, légèrement incliné vers l'extérieur, bord avant roulé.
+  {
+    const L = 1.36, W = 0.48;
+    const t = group(box(L, 0.006, W, K.toit, { r: 0.002 }));
+    t.add(at(cyl(0.011, L, K.toit, { axis: 'x', seg: 16 }), [0, -0.006, -W / 2]));
+    t.add(box(L, 0.03, 0.005, K.toit, { pos: [0, -0.015, W / 2] }));
+    for (const sx of [-1, 1]) t.add(box(0.005, 0.025, W, K.toit, { pos: [sx * L / 2, -0.012, 0] }));
+    g.add(at(t, [(XA + XB) / 2 + 0.04, YB + 0.082, -0.83], [-0.05, 0, 0]));
+  }
+
+  // Récepteur de la télécommande : boîtier inox à porte (charnière piano, loquet), antenne, connecteur, poteau gris.
+  {
+    const { x, y, z, w, h, d } = REC;
+    const zp = z - d / 2;
+    g.add(box(w, h, d - 0.016, M.inox, { r: 0.006, pos: [x, y, z + 0.008] }));
+    g.add(box(w - 0.006, h - 0.006, 0.014, M.inox, { r: 0.004, pos: [x, y, zp + 0.007] }));
+    g.add(box(w - 0.004, h - 0.004, 0.004, 'rubber', { pos: [x, y, zp + 0.016] }));
+    g.add(at(cyl(0.005, h - 0.02, M.inox, { axis: 'y', seg: 12 }), [x - w / 2 - 0.002, y, zp + 0.004]));
+    // Loquet à étrier sur le dessus.
+    g.add(box(0.035, 0.012, 0.02, 'zinc', { pos: [x + 0.06, y + h / 2 + 0.006, zp + 0.025] }));
+    g.add(at(S.torus(0.012, 0.002, 'zinc', { axis: 'x' }), [x + 0.06, y + h / 2 - 0.004, zp - 0.002]));
+    g.add(box(0.02, 0.01, 0.004, 'zinc', { pos: [x + 0.06, y + h / 2 - 0.02, zp - 0.001] }));
+    // Antenne courte et connecteur multibroches gris sur le dessus.
+    g.add(at(S.nut(0.016, 0.008, 'zinc'), [x - 0.09, y + h / 2 + 0.004, z]));
+    g.add(at(cyl(0.007, 0.12, 'plastic', { seg: 12 }), [x - 0.09, y + h / 2 + 0.068, z]));
+    g.add(at(S.ball(0.008, 'plastic'), [x - 0.09, y + h / 2 + 0.128, z]));
+    g.add(box(0.05, 0.03, 0.045, K.ilme, { r: 0.004, pos: [x + 0.08, y + h / 2 + 0.015, z] }));
+    g.add(box(0.045, 0.04, 0.04, K.ilme, { r: 0.008, pos: [x + 0.08, y + h / 2 + 0.05, z] }));
+    g.add(S.cable([[x + 0.105, y + h / 2 + 0.05, z], [x + 0.17, y + h / 2 + 0.03, z + 0.03], [x + 0.18, y - 0.1, z + 0.12], [x + 0.1, y - 0.4, z + 0.14]], 0.006));
+    // Poteau gris et platine sous le boîtier.
+    g.add(box(0.2, 0.008, 0.14, M.gris, { pos: [x, y - h / 2 - 0.004, z] }));
+    g.add(box(0.05, y - h / 2 - 0.008 - (RAIL + 0.08), 0.05, M.gris, { pos: [x, (y - h / 2 - 0.008 + RAIL + 0.08) / 2, z + 0.02] }));
+    for (const s of [-1, 1]) g.add(at(S.extrude([[0, 0], [0.06, 0], [0, -0.08]], 0.006, M.gris), [x + s * 0.025, y - h / 2 - 0.008, z + 0.02], [0, s > 0 ? 0 : PI, 0]));
+  }
+
+  // Transformateur HPS 5 kVA (TX2), boîte grise derrière l'armoire : oreilles de levage, étiquette, coudes de
+  // conduit dessous, tablette et pieds.
+  {
+    const { x0, x1, z0, z1, y0, y1 } = TX;
+    const xc = (x0 + x1) / 2, zc = (z0 + z1) / 2;
+    g.add(box(x1 - x0, y1 - y0, z1 - z0, K.gris, { r: 0.006, pos: [xc, (y0 + y1) / 2, zc] }));
+    g.add(box(0.004, y1 - y0 - 0.04, z1 - z0 - 0.03, K.gris, { r: 0.002, pos: [x0 - 0.002, (y0 + y1) / 2, zc] }));
+    for (const [y, s] of [[y1, 1], [y0, -1]]) {
+      g.add(at(S.extrude([[-0.04, 0], [0.04, 0], [0.03, 0.06], [-0.03, 0.06]], 0.004, K.gris, { holes: [[0, 0.033, 0.016]] }), [xc + 0.03, y, z0 + 0.07], [s > 0 ? 0 : PI, PI / 2, 0]));
+    }
+    g.add(at(etiquette(api, 'tx', 0.14, 0.05, [560, 200], (c, W, H) => {
+      c.fillStyle = '#f4f4f2'; c.fillRect(0, 0, W, H);
+      ecrit(c, 'Made in CAN', 70, 26, 22, 120, '#222', 400);
+      for (let i = 0; i < 70; i++) { c.fillStyle = '#111'; const xx = 30 + i * 5.2; c.fillRect(xx, 50, (i * 7) % 3 + 1, 60); }
+      ecrit(c, 'AB00725877', 140, 150, 40, 240, '#111', 400);
+      ecrit(c, 'F19K', 470, 150, 40, 100, '#111', 400);
+    }, 'white'), [x0 - 0.0045, y1 - 0.14, zc + 0.02], [0, -PI / 2, 0]));
+    for (const z of [-0.54, -0.39]) {
+      g.add(at(S.nut(0.045, 0.01, 'zinc'), [x0 + 0.05, y0 - 0.005, z]));
+      g.add(S.tube([[x0 + 0.05, y0 - 0.01, z], [x0 + 0.05, y0 - 0.04, z], [x0 + 0.03, y0 - 0.06, z], [x0 - 0.005, y0 - 0.062, z]], 0.02, 'zinc', { seg: 16, radial: 16 }));
+      g.add(S.tube([[x0 - 0.005, y0 - 0.062, z], [x0 - 0.04, y0 - 0.09, z], [x0 - 0.04, YD + 0.06, z + 0.03], [x0 + 0.05, YD + 0.025, z + 0.1]], 0.012, K.gaineNoire, { ends: 'none', seg: 30 }));
+      g.add(bague600(api, [x0 - 0.04, y0 - 0.14, z], [0, -PI / 2, 0]));
+    }
+    g.add(box(x1 - x0 + 0.02, 0.008, z1 - z0 + 0.02, M.gris, { pos: [xc, y0 - 0.004, zc] }));
+    for (const z of [z0 + 0.03, z1 - 0.03]) g.add(box(0.04, y0 - 0.008 - YD, 0.04, M.gris, { pos: [x1 - 0.04, (y0 - 0.008 + YD) / 2, z] }));
+  }
+
+  return g;
+}
+
+// ------------------------------------------------------------------ 11 — distributeurs
+
+export function distributeurs(api) {
+  const { S } = api;
+  const { at, group, box, cyl, rod } = S;
+  const K = mats();
+  const g = group();
+  const raccord = (d, len, axe, pos) => {
+    if (axe === '-z') return at(group(S.fitting(d, len, 'zinc', { axis: 'z' })), pos, [0, PI, 0]);
+    return at(S.fitting(d, len, 'zinc', { axis: axe }), pos);
+  };
+
+  // Banc de positionnement à sept tiroirs à commande électrique (repère 16 du plan hydraulique) sur la dalle du bras :
+  // pattes de fixation, plaque d'entrée P / T avec bloc de réglage, sept sections, plaque d'extrémité, tirants.
+  {
+    const { x0, xe, x1, y0, y1, h, z0, z1, pas, n } = BANC;
+    const zm = (z0 + z1) / 2, ym = (y0 + y1) / 2;
+    for (const x of [x0 + 0.012, x1 + 0.012]) {
+      g.add(box(0.03, 0.004, z1 - z0 + 0.05, 'zinc', { pos: [x, YS + 0.002, zm] }));
+      g.add(box(0.03, 0.03, 0.004, 'zinc', { pos: [x, YS + 0.017, z1 + 0.023] }));
+      g.add(at(S.bolt(0.012, 0.03, M.zincJaune, { washer: true }), [x, YS + 0.004, z1 + 0.012]));
+      g.add(at(S.bolt(0.012, 0.03, M.zincJaune, { washer: true }), [x, YS + 0.004, z0 - 0.012]));
+    }
+    // Plaque d'entrée (alu) et bloc de réglage en alu sur le dessus, vis de réglage vers la droite.
+    g.add(box(xe - x0, h + 0.008, z1 - z0 + 0.006, M.alu, { r: 0.003, pos: [(x0 + xe) / 2, ym, zm] }));
+    g.add(box(0.045, 0.05, 0.05, M.alu, { r: 0.003, pos: [x0 + 0.03, y1 + 0.029, zm] }));
+    g.add(at(S.nut(0.02, 0.008, 'zinc', { axis: 'z' }), [x0 + 0.03, y1 + 0.03, zm + 0.029]));
+    g.add(at(cyl(0.006, 0.02, 'zinc', { axis: 'z', seg: 12 }), [x0 + 0.03, y1 + 0.03, zm + 0.04]));
+    g.add(at(cyl(0.004, 0.003, 'blackCast', { axis: 'z', seg: 10 }), [x0 + 0.018, y1 + 0.015, zm + 0.026]));
+    g.add(raccord(0.016, 0.035, 'y', [x0 + 0.03, y1 + 0.054, zm]));
+    g.add(S.hose([[x0 + 0.03, y1 + 0.085, zm], [x0 + 0.02, y1 + 0.2, zm - 0.02], [x0 - 0.05, YS + 0.35, 0.3]], 0.009));
+    g.add(raccord(0.022, 0.04, '-x', [x0, y0 + 0.05, zm]));
+    g.add(raccord(0.022, 0.04, '-x', [x0, y0 + 0.02, zm]));
+    g.add(S.hose([[x0 - 0.035, y0 + 0.05, zm], [x0 - 0.09, y0 + 0.05, zm], [x0 - 0.14, YS + 0.12, zm - 0.06]], 0.012));
+    g.add(S.hose([[x0 - 0.035, y0 + 0.02, zm], [x0 - 0.08, y0 + 0.015, zm], [x0 - 0.13, YS + 0.05, zm - 0.1]], 0.012));
+    // Sections : corps zingué, bobine noire à écrou laiton vers la droite, connecteur et câble tressé dessous,
+    // orifice A sur le dessus, B au dos.
+    const corps = [], bobines = [], ecrous = [], connecteurs = [];
+    for (let k = 0; k < n; k++) {
+      const x = xTiroir(k);
+      corps.push(box(pas - 0.0015, h, z1 - z0, 'zinc', { r: 0.002, pos: [x, ym, zm] }));
+      bobines.push(at(cyl(0.019, 0.034, 'plastic', { axis: 'z', seg: 24 }), [x, y0 + 0.042, z1 + 0.017]));
+      bobines.push(at(S.torus(0.017, 0.0025, 'plastic', { axis: 'z' }), [x, y0 + 0.042, z1 + 0.034]));
+      ecrous.push(at(cyl(0.0095, 0.004, 'brass', { axis: 'z', seg: 16 }), [x, y0 + 0.042, z1 + 0.036]));
+      ecrous.push(at(S.nut(0.008, 0.004, 'brass', { axis: 'z' }), [x, y0 + 0.042, z1 + 0.04]));
+      connecteurs.push(box(0.022, 0.022, 0.026, 'plastic', { r: 0.003, pos: [x, y0 + 0.006, z1 + 0.014] }));
+      g.add(S.tube([[x, y0 - 0.006, z1 + 0.014], [x + 0.008, YS + 0.006, z1 + 0.006], [x + 0.03, YS + 0.006, zm], [x + 0.05, YS + 0.01, z0 - 0.01]], 0.0045, 'black', { seg: 16, radial: 8 }));
+      g.add(raccord(0.018, 0.04, 'y', [x, y1 + 0.004, 0.5]));
+      g.add(raccord(0.016, 0.035, '-z', [x, y0 + 0.034, z0]));
+      g.add(S.hose([[x, y1 + 0.04, 0.5], [x + 0.008, YS + 0.26, 0.49], [x + 0.15 + k * 0.03, YS + 0.33 - k * 0.015, 0.32], [3.95 + k * 0.02, YS + 0.22, 0.22]], 0.011));
+      g.add(S.hose([[x, y0 + 0.034, z0 - 0.035], [x, YS + 0.17, z0 - 0.08], [x + 0.2 + k * 0.03, YS + 0.27, 0.28], [3.97 + k * 0.02, YS + 0.17, 0.2]], 0.01));
+    }
+    g.add(S.merged(corps, 'zinc'), S.merged(bobines, 'plastic'), S.merged(ecrous, 'brass'), S.merged(connecteurs, 'plastic'));
+    // Plaque d'extrémité, écrous des tirants aux deux bouts.
+    g.add(box(0.025, h + 0.008, z1 - z0 + 0.006, 'blackCast', { r: 0.003, pos: [x1 + 0.0125, ym, zm] }));
+    const tir = [];
+    for (const [y, z] of [[y0 + 0.012, z0 + 0.012], [y1 - 0.012, z0 + 0.012], [y0 + 0.012, z1 - 0.012], [y1 - 0.012, z1 - 0.012]]) {
+      tir.push(at(S.nut(0.014, 0.008, 'zinc', { axis: 'x' }), [x1 + 0.029, y, z]));
+      tir.push(at(S.nut(0.014, 0.008, 'zinc', { axis: 'x' }), [x0 - 0.004, y, z]));
+    }
+    g.add(S.merged(tir, 'zinc'));
+    // Conduites bleues de pilotage qui longent le banc vers l'avant (photos ph13 / ph16).
+    for (let k = 0; k < 3; k++) g.add(S.tube([[3.64, YS + 0.05 + k * 0.012, 0.42], [3.9, YS + 0.03 + k * 0.02, 0.45], [4.12, YS + 0.06, 0.38 - k * 0.04]], 0.005, 'bleuRoi'));
+  }
+
+  // Plaque noire au centre de la cassette (face équipée vers le moteur) sur deux poteaux gris.
+  {
+    g.add(toleZY(api, [[PL.z0, PL.y0], [-0.26, PL.y0], [-0.26, YD + 0.2], [-0.06, YD + 0.2], [-0.06, PL.y0], [PL.z1, PL.y0], [PL.z1, PL.y1], [PL.z0, PL.y1]], PL.t, PL.x + PL.t / 2, M.noirMat));
+    for (const z of [-0.2, 0.18]) g.add(box(0.05, PL.y0 + 0.1 - YD, 0.05, M.gris, { pos: [PL.x + PL.t + 0.025, (PL.y0 + 0.1 + YD) / 2, z] }));
+    const vis = [];
+    for (const [z, y] of [[-0.04, PL.y1 - 0.12], [-0.04, PL.y0 + 0.07], [0.215, PL.y1 - 0.06], [-0.15, YD + 0.24], [-0.17, YD + 0.24]]) vis.push(at(S.bolt(0.01, 0.025, 'zinc', { axis: '-x', washer: true }), [PL.x - 0.001, y, z]));
+    g.add(S.merged(vis, 'zinc'));
+  }
+
+  // Distributeur des pattes (repère 6, quatre tiroirs S24 à S31) : pile verticale d'électrodistributeurs D03,
+  // deux bobines par tiroir, embase P / T en alu, chapeau et équerre de fixation.
+  {
+    const { z, x0, x1, yb, ys, pas, n } = PAT;
+    const xc = (x0 + x1) / 2, w = 0.07;
+    g.add(box(x1 - x0 + 0.01, ys - yb, w + 0.02, M.alu, { r: 0.004, pos: [xc, (yb + ys) / 2, z] }));
+    g.add(box(x1 - x0, 0.04, w, 'blackCast', { r: 0.003, pos: [xc, ys + n * pas + 0.02, z] }));
+    g.add(box(0.05, 0.004, 0.08, 'zinc', { pos: [xc + 0.01, ys + n * pas + 0.042, z] }));
+    g.add(box(0.004, 0.05, 0.08, 'zinc', { pos: [PL.x - 0.002, ys + n * pas + 0.065, z] }));
+    for (const dz of [-0.025, 0.025]) g.add(at(S.bolt(0.008, 0.02, M.zincJaune, { axis: '-x', washer: true }), [PL.x - 0.004, ys + n * pas + 0.075, z + dz]));
+    const corps = [], bob = [], noir = [], bleu = [];
+    for (let k = 0; k < n; k++) {
+      const y = ySection(k);
+      corps.push(box(x1 - x0, pas - 0.002, w, 'zinc', { r: 0.002, pos: [xc, y, z] }));
+      bleu.push(box(0.001, 0.008, 0.03, 'bleuRoi', { pos: [x0 - 0.0005, y + 0.017, z] }));
+      for (const s of [-1, 1]) {
+        const zb = z + s * (w / 2 + 0.026);
+        bob.push(at(cyl(0.019, 0.05, 'steel', { axis: 'z', seg: 24 }), [xc, y, zb]));
+        noir.push(at(cyl(0.017, 0.014, 'plastic', { axis: 'z', seg: 16 }), [xc, y, z + s * (w / 2 + 0.058)]));
+        noir.push(box(0.03, 0.026, 0.028, 'plastic', { r: 0.003, pos: [xc - 0.03, y, zb] }));
+        g.add(S.tube([[xc - 0.046, y, zb], [xc - 0.06, y - 0.01, zb + s * 0.03], [xc - 0.05, y - 0.05, z + s * 0.12], [xc - 0.02, YD + 0.42, z + s * 0.14]], 0.0055, K.gaineNoire, { seg: 20, radial: 8 }));
+      }
+      // Orifices A / B de face, flexibles sous gaine textile vers le bas.
+      for (const [j, dz] of [[0, -0.016], [1, 0.016]]) {
+        g.add(raccord(0.018, 0.035, '-x', [x0, y, z + dz]));
+        g.add(S.hose([[x0 - 0.035, y, z + dz], [x0 - 0.07, y - 0.02, z + dz], [x0 - 0.075 - k * 0.006, YD + 0.25, z - 0.03 + j * 0.03 + k * 0.012], [x0 - 0.05, YD + 0.045, z - 0.02 + k * 0.012], [1.74, YD + 0.04, -0.12 + j * 0.02]], 0.0125));
+      }
+    }
+    g.add(S.merged(corps, 'zinc'), S.merged(bob, 'steel'), S.merged(noir, 'plastic'), S.merged(bleu, 'bleuRoi'));
+    for (const dz of [-0.016, 0.016]) {
+      g.add(raccord(0.022, 0.035, '-y', [xc, yb, z + dz]));
+      g.add(S.hose([[xc, yb - 0.035, z + dz], [xc, YD + 0.1, z + dz * 2], [xc + 0.05, YD + 0.035, z + dz * 2], [1.74, YD + 0.035, -0.12 + dz * 2]], 0.013));
+    }
+  }
+
+  // Bloc noir à trois sections à droite de la plaque : orifices de face, cartouches dessous, bloc de réglage en alu
+  // et prise de pression sur le dessus, entrée P / T sur le flanc droit.
+  {
+    const { z0, z1, x0, x1, y0, y1, n } = B3;
+    const xc = (x0 + x1) / 2, ym = (y0 + y1) / 2, ws = (z1 - z0) / n;
+    const corps = [], acier = [];
+    for (let k = 0; k < n; k++) {
+      const z = zB3(k);
+      corps.push(box(x1 - x0, y1 - y0, ws - 0.002, 'blackCast', { r: 0.003, pos: [xc, ym, z] }));
+      acier.push(at(cyl(0.013, 0.06, 'steel', { seg: 16 }), [xc - 0.01, y0 - 0.03, z]));
+      corps.push(box(0.024, 0.022, 0.024, 'plastic', { r: 0.003, pos: [xc - 0.01, y0 - 0.071, z] }));
+      g.add(S.tube([[xc - 0.01, y0 - 0.082, z], [xc - 0.012, YD + 0.25, z + 0.01], [xc + 0.02, YD + 0.06, z - 0.05]], 0.004, 'black', { seg: 12, radial: 8 }));
+      acier.push(at(S.nut(0.024, 0.008, 'steel', { axis: '-x' }), [x0, y0 + 0.05, z]));
+      g.add(raccord(0.02, 0.035, '-x', [x0, y0 + 0.11, z]));
+      g.add(S.hose([[x0 - 0.035, y0 + 0.11, z], [x0 - 0.07, y0 + 0.08, z], [x0 - 0.07, YD + 0.25, z - 0.02], [x0 - 0.03, YD + 0.04, z - 0.03], [1.74, YD + 0.04, 0.08 + k * 0.025]], 0.013));
+    }
+    g.add(S.merged(corps, 'blackCast'), S.merged(acier, 'steel'));
+    g.add(box(0.06, 0.07, 0.06, M.alu, { r: 0.003, pos: [xc, y1 + 0.035, z0 + 0.05] }));
+    g.add(raccord(0.012, 0.03, 'y', [xc, y1 + 0.07, z0 + 0.05]));
+    g.add(at(cyl(0.009, 0.014, 'plastic', { seg: 14 }), [xc, y1 + 0.1, z0 + 0.05]));
+    g.add(raccord(0.014, 0.03, '-x', [xc - 0.03, y1 + 0.03, z0 + 0.05]));
+    g.add(S.hose([[xc - 0.06, y1 + 0.03, z0 + 0.05], [xc - 0.09, y1 + 0.0, z0 + 0.04], [xc - 0.09, YD + 0.3, z0 + 0.02], [xc - 0.05, YD + 0.05, z0 + 0.0]], 0.008));
+    for (const z of [z0 + 0.13, z0 + 0.17]) {
+      g.add(at(S.nut(0.022, 0.01, 'blackCast'), [xc, y1 + 0.005, z]));
+      g.add(at(cyl(0.009, 0.035, 'blackCast', { seg: 14 }), [xc, y1 + 0.027, z]));
+    }
+    for (const [y, r] of [[y0 + 0.12, 0.013], [y0 + 0.04, 0.016]]) {
+      g.add(raccord(0.024, 0.04, 'z', [1.555, y, z1]));
+      g.add(S.hose([[1.555, y, z1 + 0.035], [1.555, y, z1 + 0.08], [1.53, y - 0.06, z1 + 0.13], [1.5, YD + 0.2, 0.36]], r));
+    }
+    for (const [y, z] of [[y1 - 0.02, z0 + 0.01], [y0 + 0.02, z1 - 0.01]]) g.add(at(S.bolt(0.01, 0.03, 'zinc', { axis: '-x', washer: true }), [x0 - 0.001, y, z]));
+  }
+
+  // Gaines spiralées qui emportent les flexibles de la plaque vers l'avant, au ras du plancher.
+  g.add(gaine(api, [[1.74, YD + 0.04, -0.1], [1.95, YD + 0.03, -0.02], [2.4, YD + 0.0, 0.06], [3.0, YD + 0.02, 0.05]], 0.04));
+  g.add(gaine(api, [[1.74, YD + 0.04, 0.12], [1.95, YD + 0.06, 0.18], [2.5, YD + 0.2, 0.2], [3.05, YD + 0.3, 0.22]], 0.035));
+
+  return g;
+}

@@ -20,9 +20,8 @@
 // Couleurs (photos de la MRI 4845) : carter et cylindre noirs, porte-chapeau et adaptateur laiton, visserie zinguée
 // jaune.
 //
-// Lignes du dessin absentes de la liste (data.json) : 3 butée 15-51130, 4 manchon d'actionnement 55-0001, 22 coude
-// JIC, 23 boulons 1/2-13 × 1 1/2 (3) de la bague, 29 graisseurs (3), 30 goupille 3/8 × 1 3/4, 31 écrous 1/2-13 (10),
-// et le jeu de mâchoires et la bague de mandrin (tableau, selon le calibre) : dessinés hors liste (api.add).
+// Le jeu de mâchoires et la bague de mandrin (tableau des tailles, selon le calibre) n'ont pas de ligne : dessinés hors
+// liste (api.add). La goupille fendue 3/8 × 1 3/4 (30) est posée en pion d'arrêt dans la bride du cylindre [estimé].
 import * as THREE from 'three';
 import { IN } from '../dim.js';
 import * as B from '../../dr1500-u/parts/_boyles.js';
@@ -74,7 +73,7 @@ function build(api) {
   P('7', B.bol(C), X(0));
   B.entretoisesHaut(C).forEach((o) => P('12', o, X(-0.17)));
   const v = B.visserieHaut(C);
-  api.add(W(S.group(...v.bague))); // 23 — boulons 1/2-13 × 1 1/2 de la bague (hors liste)
+  v.bague.forEach((o) => P('23', o, X(-0.32))); // 23 — boulons 1/2-13 × 1 1/2 de la bague
   v.b34.forEach((o) => P('28', o, X(-0.27)));
   v.porte.forEach((o) => P('24', o, X(-0.14)));
   const t = B.boulonsLiaison(C);
@@ -95,12 +94,9 @@ function build(api) {
     C.slab(g.ro, 4.18, g.dP, 8.12, [], 'black', 72),
     C.slab(g.ro, 5.36, 8.12, 8.55, CYL10.map((f) => [5.68, f, 0.34]), 'black', 72),
   ), X(0.4));
-  // Graisseurs 1/4-28 (29, hors liste) : flanc du carter et bride du cylindre (éclaté p. 9 : trois).
-  api.add(W(S.group(
-    C.radial(B.zerk(S), g.ro, 90 * deg, 4.6),
-    C.radial(B.zerk(S), g.ro, 210 * deg, 4.6),
-    C.radial(B.zerk(S), 6.08, 150 * deg, U0 + 3.0),
-  )));
+  // 29 — graisseurs 1/4-28 (3) : flanc du carter et bride du cylindre.
+  [[g.ro, 90, 4.6, 0.4], [g.ro, 210, 4.6, 0.4], [6.08, 150, U0 + 3.0, 0.6]].forEach(([r, a, d, k]) =>
+    P('29', C.radial(B.zerk(S), r, a * deg, d), X(k, a * deg, 0.12)));
 
   // --- 9 — Cylindre 55-0007 (noir) : centrage, col Ø 8 1/4 et ses gorges, bride percée des 10 boulons.
   const holes = CYL10.map((f) => [5.6, f, 0.265]);
@@ -109,8 +105,10 @@ function build(api) {
       [4.42, 1.0], [4.15, 1.0], [4.15, 0.97], [4.3, 0.97], [4.3, 0.72], [4.15, 0.72], [4.15, 0.66], [4.32, 0.66]], 'black'),
     C.slab(6.08, 5.0, U0 + 0.83, DF, holes, 'black', 72),
   ), X(0.6));
-  // 22 — coude M-JIC #6 / M-NPT #4 sur la bride (hors liste), côté +Z.
-  api.add(W(C.radial(B.coudeJIC(S), 6.08, 90 * deg, U0 + 1.9)));
+  // 22 — coude M-JIC #6 / M-NPT #4 sur la bride, côté +Z.
+  P('22', C.radial(B.coudeJIC(S), 6.08, 90 * deg, U0 + 1.9), X(0.6, 90 * deg, 0.15));
+  // 30 — goupille fendue 3/8 × 1 3/4, pion d'arrêt dépassant de la face d'appui de la bride.
+  P('30', C.put(C.L([[0.13, 0], [0.1875, 0], [0.1875, 1.75], [0.13, 1.75]], 'steel', 12), 5.6, 18 * deg, DF - 1.0), X(1.4));
 
   // --- 11 — Piston 55-0010 avec ses quatre goupilles fendues 3/8 × 1 3/4 (sur Ø 8, à φ = 45° + 90k).
   P('11', S.group(
@@ -128,15 +126,15 @@ function build(api) {
   P('19', B.uCup(C, 4.73, 4.99, U0 + 2.43, U0 + 2.71, -1), X(0.72));
   P('20', B.wearRing(C, 4.86, 4.99, U0 + 2.81, U0 + 3.07), X(0.75));
 
-  // --- Manchon d'actionnement 55-0001 (4) et butée 15-51130 (3), hors liste : collet percé des 9 trous des
+  // --- 4 — manchon d'actionnement 55-0001 et 3 — butée 15-51130 : collet percé des 9 trous des
   // entretoises, collet fileté, portée de la butée (Ø 150 × 190 × 31 mm, garnie de graisse au montage).
   const thr = [];
   for (let u = 0.62; u < 1.2; u += 0.1) thr.push([3.62, u], [3.58, u + 0.05]);
-  api.add(W(S.group(
+  P('4', S.group(
     C.slab(3.62, 2.63, U0 + 0.12, U0 + 0.6, Array.from({ length: 9 }, (_, k) => [3.4, 40 * k * deg, 0.2]), 'steel'),
     Lu([[2.63, 0.6], ...thr, [3.62, 1.25], [2.95, 1.38], [2.95, 3.85], [2.85, 3.85], [2.85, 3.97], [2.95, 3.97], [2.95, 4.3], [2.88, 4.37], [2.63, 4.37]], 'steel'),
-    C.put(S.bearing(0.095, 0.075, 0.031, 'steel', { thrust: true }), 0, 0, U0 + 2.2 + 0.031 / IN / 2),
-  )));
+  ), X(1.1));
+  P('3', C.put(S.bearing(0.095, 0.075, 0.031, 'steel', { thrust: true }), 0, 0, U0 + 2.2 + 0.031 / IN / 2), X(0.9));
   // 10 — Bague d'appui 55-0009 ; 15 — anneau de retenue 55-0014 (jonc à oreilles, fente en bas).
   P('10', Lu([[2.96, 3.43], [3.62, 3.43], [3.62, 3.85], [2.96, 3.85]], 'steel'), X(0.95));
   P('15', S.group(
@@ -145,9 +143,9 @@ function build(api) {
   ), X(1.0));
 
   // 25 — Boulons 1/2-13 × 4 1/2 (10) : tête dans le fond lamé du carter, au travers de la bride du cylindre ;
-  // écrous 1/2-13 (31, hors liste) sous la bride.
+  // 31 — écrous 1/2-13 (10) sous la bride.
   CYL10.forEach((f) => P('25', B.hexBolt(C, 0.5, 4.5, 5.6, f, 8.55), X(1.15)));
-  api.add(W(S.group(...CYL10.map((f) => B.hexNut(C, 0.75, 0.44, 5.6, f, DF + 0.22)))));
+  CYL10.forEach((f) => P('31', B.hexNut(C, 0.75, 0.44, 5.6, f, DF + 0.22), X(1.25)));
 
   // 16 — Clavettes 55-0015 (3) dans l'alésage du manchon, à φ = 0°, 120°, 240° ; 14 — ressort de verrouillage
   // 55-0013 (jonc en fil qui les retient en tête).
