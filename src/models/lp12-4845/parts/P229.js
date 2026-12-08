@@ -56,11 +56,10 @@ export default function P229(api) {
     const x0 = I(0.3), x1 = I(3.0), y0 = I(0.1), y1 = H, n = I(2.2), w = I(0.1), d = I(0.25), rc = I(0.6);
     const pts = [[x0, y0], [x1 - rc, y0]];
     for (let k = 1; k <= 8; k++) { const q = -Math.PI / 2 + (k / 8) * (Math.PI / 2); pts.push([x1 - rc + rc * Math.cos(q), y0 + rc + rc * Math.sin(q)]); }
-    pts.push([x1, y1 - I(0.08)], [x1 - I(0.08), y1], [n + w, y1]);
-    for (let k = 0; k <= 6; k++) { const q = (k / 6) * Math.PI; pts.push([n + w * Math.cos(q), y1 - d + w * 0 - w * Math.sin(q) * 0 + (k === 0 || k === 6 ? 0 : 0)]); }
-    // Fond d'encoche arrondi (demi-cercle de rayon w au fond).
-    pts.splice(pts.length - 7, 7, [n + w, y1 - d + w]);
-    for (let k = 0; k <= 6; k++) { const q = (k / 6) * Math.PI; pts.push([n + w * Math.cos(q), y1 - d + w - w * Math.sin(q)]); }
+    pts.push([x1, y1 - I(0.08)], [x1 - I(0.08), y1], [n + w, y1], [n + w, y1 - d + w]);
+    // Fond d'encoche arrondi (demi-cercle de rayon w).
+    for (let k = 1; k < 8; k++) { const q = (k / 8) * Math.PI; pts.push([n + w * Math.cos(q), y1 - d + w - w * Math.sin(q)]); }
+    pts.push([n - w, y1 - d + w]);
     pts.push([n - w, y1], [x0, y1]);
     const pl = extrude(pts, I(0.25), 'steel', { holes: [[I(0.65), H * 0.3, I(0.1)], [I(0.65), H * 0.75, I(0.1)]], bevel: 0.0004 });
     api.part('2', at(pl, [0, 0, -I(0.175)]), [0, 0, -0.03]);
