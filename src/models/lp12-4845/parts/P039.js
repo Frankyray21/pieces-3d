@@ -15,6 +15,7 @@ import { AR } from './P028.js';
 import { RAD, PIQ, PATTES, RAD_POSE, VASE_POSE, radG, collier, versDir } from './P043.js';
 import { VASE } from './P041.js';
 import { TE11 } from './P045.js';
+import { MOT } from './P031.js';
 
 // Liquide de refroidissement (mélange 50/50 eau/glycol) : vert translucide.
 const LIQUIDE = new THREE.MeshPhysicalMaterial({ color: 0x3fae55, transparent: true, opacity: 0.55, roughness: 0.08, clearcoat: 1, depthWrite: false });
@@ -27,6 +28,8 @@ export default function P039(api) {
   const RD = 0.033; // rayon extérieur des durites 2 po
   const RP = 0.0254; // rayon extérieur des tuyaux 2 po
   const yCapot = AR.capot.haut - 0.006; // dessous de la tôle du capot
+  const yPb = RAD_POSE[1] - RAD.bh / 2 - 0.01; // dessous des pattes basses
+  const yPl = yPb - 0.032 - 0.1; // pattes de la plaque 5 (ligne moyenne)
 
   /** Durite noire (sans embouts) le long des points. */
   const durite = (pts, r = RD, seg = 60) => S.tube(pts, r, 'hose', { ends: 'none', radial: 18, seg });
@@ -50,13 +53,14 @@ export default function P039(api) {
   // 20 — vase d'expansion (P041) sur le dessus du capot.
   api.part('20', at(group(sousOu(api, 'P041', () => box(VASE.L, VASE.H, VASE.W, 'black', { pos: [0, VASE.y0 + VASE.H / 2, 0] }))), VASE_POSE), [0, 0.45, 0]);
 
-  // 24 — ventilateur aspirant 22 po : moyeu, croisillon, six pales vrillées, entretoise vers la poulie du moteur.
+  // 24 — ventilateur aspirant 22 po : moyeu boulonné sur le moyeu de la pompe à eau du moteur (MOT.ventil, P031),
+  // dans son axe, six pales vrillées dans la virole du radiateur.
   {
-    const xf = RAD_POSE[0] + (RAD.xs + RAD.xr) / 2 + 0.005, yf = RAD_POSE[1];
+    const [xv, yf, zf] = MOT.ventil;
+    const xf = xv - 0.015;
     const g = group();
-    g.add(at(lathe([[0, 0], [0.075, 0], [0.075, 0.012], [0.06, 0.022], [0.04, 0.03], [0, 0.03]], 'black', { axis: 'x', seg: 32 }), [xf - 0.015, yf, 0]));
-    g.add(at(cyl(0.04, 0.1, 'darkSteel', { axis: 'x', seg: 24 }), [xf + 0.06, yf, 0]));
-    g.add(at(S.boltCircle(4, 0.028, I(0.3125), 0.02, 'zinc', { axis: 'x' }), [xf + 0.111, yf, 0]));
+    g.add(at(lathe([[0, 0], [0.075, 0], [0.075, 0.012], [0.06, 0.022], [0.04, 0.03], [0, 0.03]], 'black', { axis: '-x', seg: 32 }), [xv, yf, zf]));
+    g.add(at(S.boltCircle(4, 0.028, I(0.3125), 0.035, 'zinc', { axis: '-x' }), [xv - 0.03, yf, zf]));
     const pales = [];
     const rt = I(11) - 0.004;
     const contour = [[0.07, -0.035], [rt - 0.02, -0.05], [rt, -0.035], [rt, 0.04], [rt - 0.03, 0.055], [0.07, 0.035]];
@@ -69,7 +73,7 @@ export default function P039(api) {
       const p3 = new THREE.Group(); p3.add(p2); p3.rotation.x = a;
       pales.push(p3);
     }
-    g.add(at(merged(pales, 'plastic'), [xf, yf, 0]));
+    g.add(at(merged(pales, 'plastic'), [xf, yf, zf]));
     api.part('24', g, [0.35, 0, 0]);
   }
 
@@ -78,9 +82,8 @@ export default function P039(api) {
     // 5 — plaque de radiateur 626-5395 : tôle pliée en oméga, pattes boulonnées au châssis (détail A).
     const ligne = [[-0.56, 0], [-0.47, 0], [-0.445, 0.1], [0.445, 0.1], [0.47, 0], [0.56, 0]];
     const pl = bent(api, ligne, 0.008, 0.15, 'red');
-    api.part('5', at(pl, [RAD_POSE[0] + 0.05, 1.088, 0], [0, Math.PI / 2, 0]), [0, -0.35, 0]);
+    api.part('5', at(pl, [RAD_POSE[0] + 0.05, yPl, 0], [0, Math.PI / 2, 0]), [0, -0.35, 0]);
   }
-  const yPb = RAD_POSE[1] - RAD.bh / 2 - 0.01; // dessous des pattes basses
   const yPh = RAD_POSE[1] + RAD.bh / 2 + 0.01; // dessus des pattes hautes
   const rond30 = (y, p) => S.washer(0.019, 0.007, 0.003, 'zinc', { pos: [p[0], y, p[2]] });
   const silent = (y, p) => group(
@@ -108,13 +111,13 @@ export default function P039(api) {
   // de la plaque 5 sur le châssis (×4, rondelles 13).
   for (const z of [-0.1, 0.1]) for (const dx of [0.02, 0.08]) {
     const x = RAD_POSE[0] + dx;
-    api.part('17', S.bolt(I(0.5), I(2), 'zinc', { pos: [x, AR.capot.haut + 0.006 + 0.0025, z] }), [0, 0.8, 0]);
-    api.part('13', S.washer(I(0.53), I(0.27), 0.0024, 'zinc', { pos: [x, AR.capot.haut + 0.0072, z] }), [0, 0.75, 0]);
+    api.part('17', S.bolt(I(0.5), I(2), 'zinc', { pos: [x, AR.capot.haut + 0.0024, z] }), [0, 0.8, 0]);
+    api.part('13', S.washer(I(0.53), I(0.27), 0.0024, 'zinc', { pos: [x, AR.capot.haut + 0.0012, z] }), [0, 0.75, 0]);
     api.part('13', S.washer(I(0.53), I(0.27), 0.0024, 'zinc', { pos: [x, yCapot - 0.0092, z] }), [0, 0.4, 0]);
     api.part('15', at(S.nut(I(0.75), I(0.5), 'zinc'), [x, yCapot - 0.0104 - I(0.25), z]), [0, 0.35, 0]);
   }
   for (const s of [-1, 1]) for (const dx of [-0.04, 0.04]) {
-    const p = [RAD_POSE[0] + 0.05 + dx, 1.088 + 0.004, s * 0.515];
+    const p = [RAD_POSE[0] + 0.05 + dx, yPl + 0.004, s * 0.515];
     api.part('17', S.bolt(I(0.5), I(2), 'zinc', { washer: false, pos: [p[0], p[1] + 0.0024, p[2]] }), [0, -0.3, s * 0.15]);
     api.part('13', S.washer(I(0.53), I(0.27), 0.0024, 'zinc', { pos: [p[0], p[1] + 0.0012, p[2]] }), [0, -0.25, s * 0.15]);
   }

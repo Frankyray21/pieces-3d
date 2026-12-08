@@ -7,7 +7,7 @@
 // plancher) — estimé d'après la vue de la page 34 et la photo de la cabine ; quatre vis HHCS 5/16-18 × 1 po
 // (dessous du dessus du socle → glissières du siège) et quatre vis au plancher avec rondelles trempées et
 // écrous freinés 5/16 (désignations de la liste). Siège 1013808 : sous-assemblage P061.
-// Hors tout ≈ 0,55 (x) × 1,34 (y depuis le plancher) × 0,71 (z) m dans le repère du siège.
+// Hors tout ≈ 0,66 (x) × 1,35 (y, du dessous du plancher au haut de la rallonge) × 0,71 (z) m (repère du porteur).
 import { AR } from './P028.js';
 import { inch } from '../dim.js';
 import { bent, M } from '../outils.js';

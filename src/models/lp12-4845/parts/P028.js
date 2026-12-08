@@ -194,8 +194,8 @@ export default function P028(api) {
   }
 
   // ---------------------------------------------------------------- 4 / 5 — sièges (opérateur assis de côté, à droite)
-  api.part('4', at(siege(api, 1), [-3.18, cab.sol, 0.42], [0, Math.PI / 2, 0]), [0, 0.5, 0.2]);
-  api.part('5', at(siege(api, 0.8), [-3.2, cab.sol, -0.62], [0, -Math.PI / 2, 0]), [0, 0.5, -0.2]);
+  api.part('4', sousOu(api, 'P059', () => at(siege(api, 1), [-3.18, cab.sol, 0.42], [0, Math.PI / 2, 0])), [0, 0.5, 0.2]);
+  api.part('5', sousOu(api, 'P063', () => at(siege(api, 0.8), [-3.2, cab.sol, -0.62], [0, -Math.PI / 2, 0])), [0, 0.5, -0.2]);
 
   // ---------------------------------------------------------------- 6 — groupe électrique
   {
@@ -309,7 +309,8 @@ export default function P028(api) {
   {
     const g = group(box(0.62, 0.05, 0.025, 'red', { r: 0.008 }));
     for (const x of [-0.27, 0.27]) g.add(at(ring(0.04, 0.02, 0.03, 'red', { axis: 'z' }), [x, 0, 0]));
-    api.part('19', at(g, [-0.3, RAIL - I(21), 0.2]), [0, -0.3, 0]);
+    // Goupille rangée du côté gauche, devant le caisson du réservoir (dessin de la page 174) : sous-ensemble P199.
+    api.part('19', sousOu(api, 'P199', () => at(g, [-0.3, RAIL - I(21), 0.2])), [0, -0.3, 0]);
   }
 
   // ---------------------------------------------------------------- 20 — graissage des axes (blocs et conduites)
@@ -340,7 +341,8 @@ export default function P028(api) {
       at(ring(I(1.3), I(0.9), I(0.35), 'zinc', { axis: 'x' }), [0, I(1.2), s * I(2.75)]),
       at(S.torus(I(0.6), I(0.08), 'steel', { axis: 'x' }), [0, 0, -s * I(2.9)]),
     );
-    api.part('22', at(g, [x, RAIL - I(1.6), s * I(19.2 + 0.5)]), [0, 0, s * 0.3]);
+    const v = sousOu(api, 'P203', () => null);
+    api.part('22', v ? at(group(v), [x, RAIL - I(1.6), s * I(19.2 + 0.5)], s > 0 ? null : [0, Math.PI, 0]) : at(g, [x, RAIL - I(1.6), s * I(19.2 + 0.5)]), [0, 0, s * 0.3]);
   }
 
   // ---------------------------------------------------------------- 23 / 24 — échappement et couverture Firwin
@@ -360,7 +362,11 @@ export default function P028(api) {
   }
 
   // ---------------------------------------------------------------- 25 — batteries (628-2747) : caisson avant droit
-  api.part('25', caissonAvant(api, 1, false), [0, 0, 0.4]);
+  // Le caisson garde sa tôle ; les batteries détaillées (P213) sont dedans et sortent en vue éclatée.
+  {
+    const bat = sousOu(api, 'P213', () => null);
+    api.part('25', bat ? group(caissonAvant(api, 1, false), bat) : caissonAvant(api, 1, false), [0, 0, 0.4]);
+  }
 
   // ---------------------------------------------------------------- 26 — cales de roue (WC-001-MPV) et porte-cales inox à l'arrière
   {

@@ -3,7 +3,7 @@
 // accoudoirs relevables, glissières de réglage avant-arrière, ceinture à enrouleur.
 // Repère (composant) : origine au centre de la base, sous les glissières (niveau du plancher où le siège est
 // posé) ; x vers l'avant (l'occupant regarde vers +x), y vers le haut, z vers la droite de l'occupant.
-// Hors tout ≈ 0,55 (x) × 1,02 (y, rallonge comprise) × 0,64 (z, accoudoirs compris) m.
+// Hors tout ≈ 0,71 (x, poignées et boîte à documents comprises) × 1,09 (y, rallonge comprise) × 0,66 (z, accoudoirs compris) m.
 // Cotes : aucune n'est imprimée au manuel ; dimensions d'un siège à suspension basse du commerce de ce type
 // (assise 0,50 m de large et 0,47 m de profondeur, dossier 0,62 m, suspension de 0,12 m sous l'assise,
 // glissières entraxe 0,28 m, course ±0,08 m) — estimées. Formes et ordre des pièces d'après la vue éclatée

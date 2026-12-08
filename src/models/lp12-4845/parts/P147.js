@@ -20,3 +20,14 @@ export default function P147(api) {
   api.part('1', S.group(sousOu(api, 'P149', secours)), [0, 0.4, 0.3]);
   return { view: { dir: [0.6, 0.7, 1] } };
 }
+// APERCU-TEMPORAIRE
+import { buildProcedural as _bp } from '../../../viewer/assembly.js';
+import _B from '../index.js';
+export function apercuL11({ THREE }) {
+  const g = new THREE.Group();
+  const p = _bp(_B, 'P028');
+  for (const o of p.parts) if (['8', '9', '25'].includes(o.userData.partRef)) o.visible = false;
+  g.add(p.root);
+  for (const id of ['P155', 'P143', 'P147']) g.add(_bp(_B, id).root);
+  return g;
+}
