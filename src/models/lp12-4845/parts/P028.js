@@ -7,7 +7,7 @@
 // côtés, moteur CAT jaune visible par les ouvertures du capot, filtre à air Donaldson et préfiltre Turbo II à
 // gauche, extincteur couché et remplissage de carburant à droite, roues à jante noire.
 import { ROUE, RAIL, ESSIEU_AV, ESSIEU_AR, PIONS, inch } from '../dim.js';
-import { verinAB, arc, rrect, rect, roue, tole, toleXZ, slab, treillis, bande, decal, M, sousOu, sansRefs, sansAjouts } from '../outils.js';
+import { verinAB, arc, rrect, rect, roue, tole, toleXZ, slab, treillis, bande, decal, M, sousOu, sansRefs, sansAjouts, sousAsm } from '../outils.js';
 
 // Cotes de la partie arrière (m), relevées sur le profil gauche (photo sur la remorque, ≈ 5,7 mm par pixel).
 export const AR = {
@@ -211,7 +211,17 @@ export default function P028(api) {
     g.add(at(cyl(0.05, 0.1, 'lampAmber', { axis: 'y' }), [-2.56, capot.haut + 0.275, 0.8]));
     // Faisceau le long du cadre avant.
     g.add(S.cable([[-1.2, 0.98, 0.46], [-0.5, RAIL - 0.05, 0.25], [0.6, RAIL - 0.08, I(17.5)], [4.1, RAIL - 0.08, I(17.5)]], 0.009, { material: 'black' }));
-    api.part('6', g, [0, 0.3, 0.3]);
+    // Groupe électrique détaillé (P065). Doublons retirés : les batteries de l'installation des composants (ligne 3 de
+    // P079, les mêmes que celles du repère 25) et le boîtier de situation de la cabine (ligne 7 de P055, remplacé par le
+    // vrai tableau de bord P069).
+    const elec = sousOu(api, 'P065', () => null);
+    if (elec) {
+      const comp = sousAsm(elec, 'P079');
+      if (comp) sansRefs(comp, ['3']);
+      const cab55 = sousAsm(cabine, 'P055');
+      if (cab55) sansRefs(cab55, ['7']);
+    }
+    api.part('6', elec || g, [0, 0.3, 0.3]);
   }
 
   // ---------------------------------------------------------------- 7 — groupe hydraulique

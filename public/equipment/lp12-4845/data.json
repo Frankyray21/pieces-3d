@@ -2515,14 +2515,19 @@
      "1012948",
      1,
      "Phases Software",
-     {}
+     {
+      "no3d": true,
+      "note": "Logiciel du contrôleur : sans objet 3D."
+     }
     ],
     [
      "3",
      "628-3095",
      1,
      "Electrical Schematic (See back of Manual)",
-     {}
+     {
+      "link": "T233"
+     }
     ],
     [
      "4",
@@ -3889,14 +3894,18 @@
      "628-2440",
      1,
      "Hydraulic Schematic (See back of Manual)",
-     {}
+     {
+      "link": "T231"
+     }
     ],
     [
      "2",
      "628-2441",
      1,
      "Hydraulic Schematic (See back of Manual)",
-     {}
+     {
+      "link": "T232"
+     }
     ],
     [
      "3",

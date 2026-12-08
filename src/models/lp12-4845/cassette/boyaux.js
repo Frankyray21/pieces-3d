@@ -315,10 +315,11 @@ export function boyauxCassette(api) {
     B('P1 filtre 48 → bloc 32 P', pts, 0.014, { gaine: 'protec', raccords: [false, false] });
   }
 
-  // ---- 4. Retour du bloc 32 (T) vers le piquage de retour du réservoir (dessus), 3/4 po sous PROTEC.
+  // ---- 4. Retour du bloc 32 (T) vers le piquage de retour du réservoir (dessus), 3/4 po sous PROTEC : il passe
+  // devant le montant de la potence, sous le bout arrière du mât couché, et descend sur le piquage.
   {
     const a = BOUT_BLOC3_PT, b = PR.retour;
-    const pts = [a, [a[0] + 0.02, a[1] + 0.03, a[2] - 0.02], [1.62, 1.33, 0.3], [1.9, 1.5, 0.42], [2.15, 1.72, 0.5], [2.35, 1.75, 0.56], [b[0], b[1] + 0.05, b[2]], b];
+    const pts = [a, [a[0] + 0.03, a[1] + 0.02, a[2] + 0.02], [1.66, 1.29, 0.47], [1.86, 1.36, 0.6], [2.02, 1.5, 0.605], [2.25, 1.66, 0.6], [2.37, 1.72, 0.575], [b[0], b[1] + 0.05, b[2]], b];
     B('bloc 32 T → retour réservoir', pts, 0.016, { gaine: 'protec', raccords: [false, true] });
   }
 
@@ -332,11 +333,9 @@ export function boyauxCassette(api) {
       const [ad, b1] = adaptateur(api, pB, [-1, 0, 0], 0.01, 0.03);
       const [cd, b2] = coude(api, b1, [-1, 0, 0], [0, -1, 0], 0.02, 0.01);
       g.add(ad, cd);
-      const fin = add(b2, [0, -0.02, 0]);
       const pts = k === 0
         ? [a, [a[0] - 0.015, a[1] + 0.04, a[2] - 0.05], [1.64, 1.6, 0.46], [1.645, 1.4, 0.3], [1.62, 1.31, zB3(k) + 0.06], [1.5, 1.3, zB3(k)], [b2[0], 1.36, b2[2]], b2]
         : [a, [a[0], a[1] - 0.05, a[2] - 0.03], [1.72, YD + 0.06, 0.66], [1.7, YD + 0.06, 0.4], [1.66, 1.3, zB3(k) + 0.06], [1.5, 1.29, zB3(k)], [b2[0], 1.36, b2[2]], b2];
-      void fin;
       B(`moteur 28 ${k ? 'A' : 'B'} → bloc 32 section ${k + 1} B`, pts, r, { gaine, raccords: [false, true] });
     }
     const a = PM.bout_mh_drain, b = PR.teteFiltreArriereCote;
@@ -344,60 +343,64 @@ export function boyauxCassette(api) {
     B('moteur 28 drain → tête de filtre 40A', pts, 0.007, { raccords: [false, true] });
   }
 
-  // ---- 6. Faisceau des pompes (bout_faisceau, au bord arrière du plancher) : les six boyaux descendent entre le
-  // flanc du cadre et le caisson, filent vers l'avant sous le flanc droit de la cassette et ressortent devant le
-  // plancher, sous le réservoir. Refoulement de la pompe 44 → entrée du filtre 48 ; drains des deux pompes → té du
-  // bloc drain → tête de filtre avant (40B) ; pilotage LS de la pompe 44 → prise LS du bloc 32 (traversée du
-  // plancher) ; refoulement de la pompe 47 et son pilotage continuent vers la tête (boyauxTete).
-  const yc = 0.89, zc = 0.555;                 // couloir sous le flanc droit, entre cadre et caisson
+  // ---- 6. Faisceau des pompes (bout_faisceau, au bord arrière du plancher). Les boyaux descendent derrière le
+  // caisson, à l'extérieur du flanc droit du cadre (couloir entre le flanc et le caisson, ph06), filent vers
+  // l'avant sous la cassette et remontent devant le plancher, sous le réservoir :
+  //   - refoulement de la pompe 44 → entrée du filtre 48 ;
+  //   - drains des deux pompes → té du bloc drain (51) → orifice latéral de la tête de filtre avant (40B) ;
+  //   - pilotage LS de la pompe 44 : par l'intérieur du cadre (entre les barres de garde, trous des cloisons) →
+  //     prise LS du bloc 32, à travers le plancher (passe-tôle) ;
+  //   - refoulement et pilotage de la pompe 47 : jusqu'au devant de la cassette, suite dans boyauxTete.
+  const yc = 0.62;                           // hauteur du couloir, sous les verrous de cassette
+  const rang = { refP1: [0.0, 0.52], refP2: [0.0, 0.585], drainP1: [0.075, 0.515], drainP2: [0.075, 0.553], pilP2: [0.07, 0.592] };
+  const desc = (f, dz) => [f.p, [f.p[0] + 0.01, f.p[1] - 0.08, f.p[2] + dz * 0.4], [f.p[0] + 0.05, 0.7, f.p[2] + dz * 0.8]];
+  const couloir = (k, x) => [x, yc + rang[k][0], rang[k][1]];
   {
-    // 6a — refoulement P44 → filtre 48.
-    const a = FX.refP1.p, b = PR.filtreLateralEntree;
-    const pts = [a, [a[0] + 0.01, 0.8, 0.47], [0.7, yc - 0.005, zc - 0.03], [1.5, yc - 0.005, zc - 0.03], [2.0, yc, zc - 0.03], [2.11, 0.97, 0.52],
+    // 6a — refoulement P44 → filtre 48 (1 po).
+    const f = FX.refP1, b = PR.filtreLateralEntree;
+    const pts = [...desc(f, 0.08), couloir('refP1', 0.75), couloir('refP1', 1.95), [2.1, 0.75, 0.53], [2.13, 0.95, 0.53],
       [2.08, 1.06, 0.55], [1.96, 1.065, 0.62], [1.88, 1.08, 0.74], [b[0], 1.12, b[2]], b];
-    B('refoulement P44 → filtre 48', pts, FX.refP1.r, { gaine: 'protec', raccords: [false, false] });
+    B('refoulement P44 → filtre 48', pts, f.r, { gaine: 'protec', raccords: [false, false] });
   }
   {
-    // 6b — drains P44 et P47 → té → tête de filtre avant (côté).
-    const te = [2.14, 1.42, 0.43];
+    // 6b — drains P44 et P47 → té du bloc drain → tête de filtre avant (côté).
+    const te = [2.53, 1.32, 0.59];
     for (const [k, f] of [[0, FX.drainP1], [1, FX.drainP2]]) {
-      const a = f.p;
-      const dz = k ? 0.035 : 0.0;
-      const pts = [a, [a[0], 0.8, a[2] + (k ? 0.0 : 0.06)], [0.75, yc + 0.012, zc + 0.035 + dz * 0.3], [1.6, yc + 0.012, zc + 0.035], [2.02, yc + 0.012, zc + 0.04],
-        [2.14, 0.98, 0.47], [2.145, 1.25, 0.44 + dz * 0.3], add(te, [0, -0.04, k ? 0.02 : -0.02])];
+      const nom = k ? 'drainP2' : 'drainP1';
+      const pts = [...desc(f, k ? 0.0 : 0.12), couloir(nom, 0.8), couloir(nom, 2.0), [2.2, 0.75, rang[nom][1]], [2.47, 0.96, 0.57 + k * 0.03], [2.52, 1.2, 0.575 + k * 0.03], add(te, [0, -0.045, k ? 0.018 : -0.018])];
       B(`drain P${k ? 47 : 44} → bloc drain`, pts, f.r, { gaine: 'protec', raccords: [false, true] });
     }
-    g.add(S.at(S.box(0.04, 0.04, 0.07, 'zinc', { r: 0.004 }), te));
+    g.add(S.at(S.box(0.036, 0.05, 0.07, 'zinc', { r: 0.004 }), te));
     const b = PR.teteFiltreAvantCote;
-    const pts = [add(te, [0, 0.03, 0]), [2.15, 1.58, 0.47], [2.25, 1.64, 0.6], [2.47, 1.645, 0.68], [b[0] + 0.05, b[1], b[2]], b];
+    const pts = [add(te, [0, 0.03, 0]), [2.53, 1.5, 0.595], [2.52, 1.66, 0.65], [2.5, 1.665, 0.75], [b[0] + 0.05, b[1], b[2]], b];
     B('bloc drain → tête de filtre 40B', pts, 0.016, { gaine: 'protec' });
   }
   {
-    // 6c — pilotage LS de la pompe 44 → prise LS du bloc 32, par l'intérieur du cadre et une traversée du plancher.
-    const a = FX.pilP1.p, b = BOUT_BLOC3_PRISE;
-    const pts = [a, [a[0] + 0.02, 0.8, 0.33], [0.75, 0.8, 0.25], [1.2, 0.86, 0.12], [1.46, 0.9, 0.02], [b[0] - 0.005, 0.97, b[2]], b];
-    B('LS P44 → bloc 32', pts, FX.pilP1.r, { raccords: [false, false] });
-    g.add(passeTole(api, [b[0] - 0.004, YD - 0.035, b[2]], FX.pilP1.r));
+    // 6c — pilotage LS de la pompe 44 → prise LS du bloc 32.
+    const f = FX.pilP1, b = BOUT_BLOC3_PRISE;
+    const pts = [f.p, [f.p[0] + 0.015, 0.78, 0.33], [0.6, 0.72, 0.27], [1.016, 0.64, 0.203], [1.3, 0.68, 0.2], [1.575, 0.697, 0.102], [1.53, 0.8, 0.03],
+      [b[0], 0.93, b[2]], b];
+    B('LS P44 → bloc 32', pts, f.r, { raccords: [false, false] });
+    g.add(passeTole(api, [b[0], YD - 0.035, b[2]], f.r));
   }
   {
-    // 6d — refoulement P47 et pilotage P47 : jusqu'au devant du plancher (suite dans boyauxTete).
-    for (const [nom, f, dz, dy] of [['refP2', FX.refP2, 0.0, 0.0], ['pilP2', FX.pilP2, 0.04, 0.03]]) {
-      const a = f.p;
-      const fin = [2.35, yc - 0.015 + dy, zc - 0.005 + dz];
-      const pts = [a, [a[0] + 0.02, 0.8, a[2] + 0.02], [0.75, yc - 0.015 + dy, zc + dz], [1.6, yc - 0.015 + dy, zc + dz], fin];
+    // 6d — refoulement P47 (1 po) et pilotage P47 : jusqu'au devant de la cassette (suite dans boyauxTete).
+    for (const [nom, f] of [['refP2', FX.refP2], ['pilP2', FX.pilP2]]) {
+      const fin = [2.22, 0.95 + rang[nom][0] * 0.5, rang[nom][1]];
+      const pts = [...desc(f, 0.0), couloir(nom, 0.8), couloir(nom, 1.95), [2.12, 0.78, rang[nom][1]], fin];
       B(`${nom} → tête`, pts, f.r, { gaine: 'protec', raccords: [false, false] });
       PORTS[`bout_${nom}`] = fin;
     }
   }
-  // Liens du faisceau sous le flanc.
-  for (const x of [0.9, 1.4, 1.85]) g.add(lien(api, [x, yc + 0.005, zc + 0.005], [1, 0, 0], 0.06));
+  // Liens du faisceau dans le couloir.
+  for (const x of [0.9, 1.4, 1.85]) g.add(lien(api, [x, yc + 0.035, 0.552], [1, 0, 0], 0.075));
 
-  // ---- 7. Refoulement de la pompe triplex (eau) : du bout du groupe moteur-pompes, le long du plancher vers
-  // l'avant, puis sous le réservoir vers la tête (suite dans boyauxTete).
+  // ---- 7. Refoulement de la pompe triplex (eau) : du bout du groupe moteur-pompes, sur le plancher vers l'avant,
+  // descente devant le plancher (suite dans boyauxTete).
   {
     const a = PM.bout_eau_refoulement;
-    const fin = [2.35, yc + 0.02, zc + 0.03];
-    const pts = [a, [a[0], a[1] - 0.01, a[2] - 0.06], [1.86, YD + 0.03, 0.5], [2.0, YD + 0.02, 0.49], [2.1, 0.93, 0.5], [2.2, yc + 0.02, zc + 0.03], fin];
+    const fin = [2.22, 0.95, 0.47];
+    const pts = [a, [a[0], a[1] - 0.012, a[2] - 0.06], [1.9, YD + 0.03, 0.5], [2.04, YD + 0.03, 0.48], [2.1, 0.99, 0.47], fin];
     B('eau triplex → tête', pts, 0.015, { raccords: [false, false] });
     PORTS.bout_eau = fin;
   }

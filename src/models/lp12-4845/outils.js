@@ -171,3 +171,10 @@ export function sansAjouts(asm) {
   if (parts) for (const c of [...asm.children]) if (!parts.includes(c)) asm.remove(c);
   return asm;
 }
+
+/** Sous-assemblage d'identifiant donné, inséré quelque part sous un objet (null s'il n'y est pas). */
+export function sousAsm(obj, id) {
+  let trouve = null;
+  obj?.traverse((o) => { if (!trouve && o.userData.assemblyId === id) trouve = o; });
+  return trouve;
+}
