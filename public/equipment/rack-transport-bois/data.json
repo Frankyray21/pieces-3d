@@ -13,32 +13,40 @@
  },
  "specs": [
   [
+   "Sens",
+   "Cadre en haut, posé sur la charge (vue isométrique, page 2) : pochettes de fourche et manilles de levage sur le dessus, pattes vers le bas de part et d'autre du bois"
+  ],
+  [
    "Largeur hors tout",
-   "56 1/2 po (1435 mm), poteaux de 3/4 à 55 3/4 po"
+   "56 1/2 po (1435 mm), pattes de 3/4 à 55 3/4 po, pochettes de 2 13/16 à 53 3/4 po (plan)"
   ],
   [
    "Longueur",
-   "51 1/2 po de cadre, 54 1/2 po avec les oreilles de levage"
+   "54 1/2 po hors plaques de bout ; tubes de travers de 3 à 51 1/2 po (plan)"
   ],
   [
-   "Poteaux",
-   "4 tubes carrés, 24 po au-dessus du plateau (plan) ; hauteur hors tout du modèle : 31 1/2 po"
+   "Pattes",
+   "4 tubes carrés de 2 po, 24 po sous les tubes de travers (plan)"
   ],
   [
    "Parois",
-   "Croisillons en X à 70° entre les poteaux avant et arrière, arrêtés à 4 po du bout des poteaux (coupe A-A)"
+   "Croisillons en X à 70° entre les pattes avant et arrière, arrêtés à 4 po du bout des pattes (coupe A-A)"
+  ],
+  [
+   "Plaque perforée",
+   "Appuyée sur le dessus de la pile, à 7/8 po au-dessus du dessous des tubes de travers (coupe A-A)"
   ],
   [
    "Manutention",
-   "2 pochettes de fourche (tubes de 7 3/4 × 3 3/4 po relevés), oreilles de levage aux 4 coins"
+   "2 pochettes de fourche en long et 2 tubes de travers ouverts aux bouts (tubes de 8 × 4 po relevés), 4 oreilles de levage avec manilles de 1/2 po"
   ],
   [
    "Arrimage (page 2)",
-   "2 crochets, 2 tendeurs à cliquet WLL6600, 4 manilles de 1/2 po (non modélisés)"
+   "2 tendeurs à cliquet WLL6600 avec chaîne et crochet d'un côté, 2 crochets sur chaîne de l'autre"
   ],
   [
    "Charge dessinée",
-   "15 pièces de bois 156072012, dessinées en cylindres (longueur non cotée)"
+   "15 pièces de bois 156072012 en rondins, 3 rangs de 5, 10 po de diamètre relevé ; 16 pi de long (rack à bois de 16 pi, longueur non cotée au plan)"
   ],
   [
    "Soudures",
@@ -81,51 +89,51 @@
     "P01",
     "P02"
    ],
-   "note": "Modèle 3D construit d'après le plan 156072000 du 2026-08-06 (assemblage soudé). Le plan dessine le rack à l'envers (poteaux vers le bas, charge sous le plateau) ; le modèle est posé à l'endroit, sur ses pochettes de fourche, poteaux vers le haut, le bois couché entre les deux parois en croix. Cotes du plan reprises telles quelles : 56 1/2 po hors tout, poteaux de 3/4 à 55 3/4 po, 51 1/2 po de cadre et 54 1/2 po avec les oreilles, 24 po de poteau au-dessus du plateau, croisillons à 70° arrêtés à 4 po du bout des poteaux. Ce que le plan ne cote pas est relevé à l'échelle sur ses vues : pochettes de 7 3/4 × 3 3/4 po, tubes de 2 et 4 po, plaque perforée de 34 × 32 1/2 po et ses fentes, pièces de bois de 10 po de diamètre. La longueur des pièces de bois n'est pas cotée (60 po dans le modèle). Les crochets, tendeurs à cliquet et manilles de la page 2 ne sont pas modélisés. Peint en rouge Machines Roger : le plan ne précise pas de couleur de surface.",
+   "note": "Modèle 3D refait le 2026-12-08 d'après le plan 156072000 du 2026-08-06 (assemblage soudé), dans le sens de la vue isométrique de la page 2 : le cadre est en haut, posé sur la pile de bois, les pattes descendent de part et d'autre de la charge, qui dépasse sous leur bout. Cotes du plan reprises telles quelles : 56 1/2 po hors tout, pattes de 3/4 à 55 3/4 po, pochettes de 2 13/16 à 53 3/4 po, 54 1/2 po de long, tubes de travers de 3 à 51 1/2 po, 24 po de patte, croisillons à 70° arrêtés à 4 po du bout des pattes, plaque perforée à 7/8 po du dessous des tubes de travers. Relevé à l'échelle (non coté) : tubes de 8 × 4 po, pattes et croisillons de 2 po, plaque de 34 5/8 × 32 1/2 po à fentes de 7/8 × 2 1/4 po (17 colonnes en quinconce), rondins de 10 po. Les 15 pièces de bois ont 16 pi de long (longueur non cotée au plan). Arrimage d'après la page 2 et la vue de face : tendeurs à cliquet suspendus aux manilles d'un côté, crochets sur chaîne de l'autre, dessinés détachés comme au plan. Peint en rouge Machines Roger : le plan ne précise pas de couleur de surface.",
    "parts": [
     [
      "1",
      "156072120",
      2,
-     "TUBE ASS (pochette de fourche en long, avec les croisillons de sa paroi)",
+     "TUBE ASS (pochette de fourche en long et tôle d'appui de la plaque perforée)",
      {
-      "note": "Pochette de 7 3/4 × 3 3/4 po relevée ; croisillons de 2 po à 70° (coupe A-A), rattachés ici faute de repère à la page 1."
+      "note": "Tube de 8 × 4 po relevé, de 2 13/16 po du bord (plan) ; tôle de 1/4 po le long de sa face intérieure (coupe A-A)."
      }
     ],
     [
      "2",
      "156072121",
      4,
-     "PATTE ASS (plaque de bout percée, poteau et oreille de levage)",
+     "PATTE ASS (plaque de bout percée avec oreille de levage, patte de 24 po)",
      {
-      "note": "Poteau de 2 po, face extérieure à 3/4 po du bord, 24 po au-dessus du plateau (plan)."
+      "note": "Patte de 2 po, face extérieure à 3/4 po du bord, 24 po sous les tubes de travers (plan)."
      }
     ],
     [
      "3",
      "156072122",
      2,
-     "TUBE TRAVERS ASS (tube en travers au bout du cadre)",
+     "TUBE TRAVERS ASS (tube de travers sur toute la largeur, collets aux bouts)",
      {
-      "note": "7 1/2 po de large, relevé sur la vue de dessus."
+      "note": "De 3 à 51 1/2 po en long (plan) ; tube de 8 × 4 po relevé, ouvert aux deux bouts."
      }
     ],
     [
      "4",
      "156072006",
      2,
-     "TUBE CARRE (en travers du plateau, à 12 po des bouts)",
+     "TUBE CARRE (croisillon d'un seul tenant, un par paroi)",
      {
-      "note": "Position relevée."
+      "note": "2 × 2 po, 70° avec les pattes, arrêté à 4 po de leur bout (coupe A-A)."
      }
     ],
     [
      "5",
      "156072007",
      4,
-     "TUBE CARRE (bords du plateau : 2 en long, 2 en travers)",
+     "TUBE CARRE (moitiés de l'autre croisillon, deux par paroi)",
      {
-      "note": "Tube de 4 po relevé sur la coupe A-A."
+      "note": "Soudées contre le croisillon 4 (coupe A-A)."
      }
     ],
     [
@@ -134,7 +142,7 @@
      1,
      "PLAQUE PL. (plaque perforée de fentes oblongues)",
      {
-      "note": "34 × 32 1/2 po relevés ; fentes en quinconce comme sur la vue de dessus."
+      "note": "Appuyée sur le dessus de la pile ; fentes en quinconce comme sur la vue de dessus."
      }
     ],
     [
@@ -143,8 +151,29 @@
      15,
      "BOIS (charge dessinée au plan)",
      {
-      "note": "Dessinées en cylindres de 10 po de diamètre relevé, 5 par rang ; longueur non cotée."
+      "note": "Rondins de 10 po de diamètre relevé, 3 rangs de 5 ; 16 pi de long."
      }
+    ],
+    [
+     "12",
+     "WLL6600-2",
+     2,
+     "CROCHET (crochet sur chaîne, côté opposé aux tendeurs ; repère de la page 2)",
+     {}
+    ],
+    [
+     "13",
+     "WLL6600-1",
+     2,
+     "RATCHET LOAD BINDER (tendeur à cliquet avec chaîne et crochet ; repère de la page 2)",
+     {}
+    ],
+    [
+     "14",
+     "0106120",
+     4,
+     "CLAIVISE 1/2 (manille dans l'oreille de levage ; repère de la page 2)",
+     {}
     ]
    ]
   }

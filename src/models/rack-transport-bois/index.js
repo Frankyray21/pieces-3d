@@ -1,162 +1,311 @@
 // Rack de transport du bois 156072000 (Machines Roger International) :
 // assemblage soudé, d'après le plan du 2026-08-06 (2 pages, échelle 1:12,
-// coupe A-A à 1:8). Page 1 : vues de dessus, de face et coupe A-A, liste de
-// 7 lignes (dont les 15 pièces de bois de la charge) ; page 2 : vue
-// isométrique et liste détaillée (plaques, tubes, crochets, tendeurs).
+// coupe A-A à 1:8). Page 1 : vue de dessus, vue de face, coupe A-A et liste
+// de 7 lignes ; page 2 : vue isométrique avec la charge et liste détaillée
+// (crochets, tendeurs à cliquet, manilles).
 //
-// Le plan dessine le rack À L'ENVERS (poteaux vers le bas, charge sous le
-// plateau). Le modèle est posé à l'endroit : pochettes de fourche au sol,
-// poteaux vers le haut, bois couché entre les deux parois en croix.
+// Sens réel (vue isométrique de la page 2) : le cadre est EN HAUT, posé sur
+// la charge. Pochettes de fourche et manilles de levage sur le dessus, quatre
+// pattes de 24 po qui descendent de part et d'autre du bois, plaque perforée
+// appuyée sur le dessus de la pile, parois en croix à 70° le long du bois.
+// Côté tendeurs : 2 tendeurs à cliquet avec chaîne et crochet ; côté opposé :
+// 2 crochets sur chaîne courte (ils se rejoignent sous la charge).
 //
-// Cotes du plan reprises telles quelles : 56 1/2 po hors tout en largeur
-// (poteaux de 3/4 à 55 3/4 po), 54 1/2 po de long avec les oreilles (51 1/2 po
-// de cadre), 24 po de poteau au-dessus du plateau, angles de 70° des
-// croisillons, croisillons arrêtés à 4 po du bout des poteaux. Ce que le plan
-// ne cote pas est relevé à l'échelle sur ses vues (pochettes de 7 3/4 × 3 3/4
-// po, tubes de 2 et 4 po, plaque perforée de 34 × 32 1/2 po, diamètre des
-// pièces de bois).
-// Repère : X largeur (centre du rack), Y vers le haut (0 au sol), Z le long
-// du bois (centre du rack). Mètres.
+// Cotes du plan (po) : 56 1/2 hors tout en largeur (pattes de 3/4 à 55 3/4),
+// pochettes de 2 13/16 à 53 3/4, 54 1/2 de long hors plaques de bout, tubes de
+// travers de 3 à 51 1/2, 24 po de patte sous les tubes de travers, croisillons
+// à 70° arrêtés à 4 po du bout des pattes, plaque perforée à 7/8 po au-dessus
+// du dessous des tubes de travers. Ce que le plan ne cote pas est relevé à
+// l'échelle (1:12 et 1:8) : tubes de 8 × 4 po, pattes et croisillons de
+// 2 × 2 po, plaque de 34 5/8 × 32 1/2 po à fentes de 7/8 × 2 1/4 po.
+//
+// Charge : 15 pièces de bois 156072012 dessinées en rondins (3 rangs de 5),
+// 10 po de diamètre relevé ; longueur de 16 pi (rack à bois de 16 pi).
+//
+// Repère : cotes du plan en pouces (x de 0 à 56 1/2 en largeur, z de 0 à
+// 54 1/2 en long, Y depuis le bout des pattes), converties en mètres avec le
+// rack centré et le sol sous la pile de bois.
 
 const IN = 0.0254;
 
 // ------------------------------------------------------------------ cotes (po)
 export const RACK = {
-  large: 56.5, // hors tout, poteaux compris (plan)
-  long: 51.5, // cadre (plan) ; 54 1/2 po avec les oreilles de levage
-  longOreilles: 54.5,
-  poteau: { cote: 2, x0: 0.75, au: 24 }, // tube carré, face extérieure à 3/4 po, 24 po au-dessus du plateau (plan)
-  pochette: { l: 7.75, h: 3.75, ep: 0.25, x0: 2.8 }, // tube rectangulaire (relevé) ; bord intérieur du poteau à 2 13/16 po (plan)
-  traverse: { l: 7.5, h: 3.75 }, // tube de travers (relevé)
-  rail: { cote: 4 }, // tubes carrés du plateau (relevés sur la coupe A-A)
-  plaque: { l: 34, p: 32.5, ep: 0.25 }, // plaque perforée (relevée)
-  croisillon: { cote: 2, angle: 70, arret: 4 }, // tubes de la paroi : 70° et 4 po (plan)
+  large: 56.5, // hors tout, collets des tubes de travers compris (plan)
+  long: 54.5, // hors plaques de bout (plan)
+  patte: { x0: 0.75, cote: 2, z0: 1, h: 24 }, // face extérieure à 3/4 po (plan), 24 po sous les tubes de travers (plan)
+  pochette: { x0: 2.8125, l: 8, h: 4, ep: 0.25 }, // de 2 13/16 po (plan) ; tube de 8 × 4 relevé
+  travers: { z0: 3, z1: 51.5, l: 8, h: 4, ep: 0.25 }, // de 3 à 51 1/2 po (plan)
+  croisillon: { cote: 2, angle: 70, arret: 4 }, // 70° et 4 po (plan)
+  plaque: { x0: 10.9, x1: 45.6, ep: 0.375, jeu: 0.875 }, // 7/8 po (plan)
+  bout: { ep: 0.75 }, // plaques de bout et collets (relevés)
 };
-// Dessus du plateau (où pose la charge) : pochette + tube du plateau.
-export const PLATEAU = (RACK.pochette.h + RACK.rail.cote) * IN;
-// Largeur libre entre les parois (entre les croisillons).
-export const LIBRE = (RACK.large - 2 * (RACK.poteau.x0 + RACK.poteau.cote + RACK.croisillon.cote * 0.1)) * IN;
-// Haut des poteaux.
-export const HAUT = PLATEAU + RACK.poteau.au * IN;
+const CX = RACK.large / 2, CZ = RACK.long / 2;
+const Y_TRAV = RACK.patte.h; // dessous des tubes de travers
+const Y_POCH = Y_TRAV + RACK.travers.h; // dessous des pochettes (28 po)
+const Y_HAUT = Y_POCH + RACK.pochette.h; // dessus des pochettes (32 po)
+const Y_PLAQUE = Y_TRAV + RACK.plaque.jeu; // dessous de la plaque perforée
 
+/** Pièce de bois de la charge : rondin de 10 po (relevé), 16 pi, 3 rangs de 5. */
+export const BOIS = { d: 10, long: 16 * 12, rangs: 3, parRang: 5 };
+// Sol : sous la pile, qui dépasse sous le bout des pattes.
+const SOL = Y_PLAQUE - BOIS.rangs * BOIS.d;
+/** Hauteur du dessus des pochettes au-dessus du sol (m). */
+export const HAUT = (Y_HAUT - SOL) * IN;
+/** Dessous de la plaque perforée, au-dessus du sol (m) : dessus de la pile. */
+export const PLATEAU = (Y_PLAQUE - SOL) * IN;
+
+/** Cotes du plan (po) → position (m), rack centré, sol à 0. */
+const P = (x, y, z) => [(x - CX) * IN, (y - SOL) * IN, (z - CZ) * IN];
 const TOLE = 'red';
 
-/** Tube rectangulaire creux, de section w × h (épaisseur t), long de len selon l'axe donné. */
-function tubeRect(S, w, h, t, len, axis, material = TOLE) {
-  const o = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => [x * IN, y * IN]);
-  const i = [[-w / 2 + t, -h / 2 + t], [-w / 2 + t, h / 2 - t], [w / 2 - t, h / 2 - t], [w / 2 - t, -h / 2 + t]].map(([x, y]) => [x * IN, y * IN]);
+/** Tube rectangulaire creux entre deux coins (po), long selon l'axe donné. */
+function tube(S, [x0, y0, z0], [x1, y1, z1], axis, ep, material = TOLE) {
+  const dims = { x: [z1 - z0, y1 - y0, x1 - x0], y: [x1 - x0, z1 - z0, y1 - y0], z: [x1 - x0, y1 - y0, z1 - z0] }[axis];
+  const [w, h, len] = dims;
+  const o = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([a, b]) => [a * IN, b * IN]);
+  const i = [[-w / 2 + ep, -h / 2 + ep], [-w / 2 + ep, h / 2 - ep], [w / 2 - ep, h / 2 - ep], [w / 2 - ep, -h / 2 + ep]].map(([a, b]) => [a * IN, b * IN]);
   const m = S.extrude(o, len * IN, material, { holes: [i] });
   if (axis === 'x') m.rotation.y = Math.PI / 2;
   else if (axis === 'y') m.rotation.x = Math.PI / 2;
-  return S.group(m);
-}
-
-/** Pochette de fourche (TUBE ASS) avec les croisillons de sa paroi. */
-function tubeAss(S, cote) {
-  const { pochette: P, poteau: Po, croisillon: C } = RACK;
-  const x = cote * (RACK.large / 2 - P.x0 - P.l / 2);
-  const g = S.group(S.at(tubeRect(S, P.l, P.h, P.ep, RACK.long, 'z'), [x * IN, (P.h / 2) * IN, 0]));
-  // Croisillons : deux tubes en X entre le poteau avant et le poteau arrière, de 70° sur le plateau,
-  // jusqu'à 4 po du bout des poteaux (plan).
-  const xc = cote * (RACK.large / 2 - Po.x0 - Po.cote / 2);
-  const y0 = PLATEAU / IN, y1 = (HAUT / IN) - C.arret, z1 = RACK.long / 2 - Po.cote;
-  for (const s of [-1, 1]) {
-    const a = [xc * IN, y0 * IN, -s * z1 * IN], b = [xc * IN, y1 * IN, s * z1 * IN];
-    g.add(barreCarree(S, a, b, C.cote));
-  }
-  return g;
-}
-
-/** Tube carré entre deux points (section cote × cote). */
-function barreCarree(S, a, b, cote) {
-  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2];
-  const len = Math.hypot(dx, dy, dz);
-  const m = tubeRect(S, cote, cote, 0.125, len / IN, 'y');
-  m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
-  m.rotation.x = Math.atan2(dz, dy); // tube dans le plan YZ
+  m.position.set(...P((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
   return m;
 }
 
-/** Patte (PATTE ASS) : plaque de bout percée de la pochette, poteau de 24 po et oreille de levage. */
-function patteAss(S, cx, cz) {
-  const { pochette: P, poteau: Po } = RACK;
-  const g = S.group();
-  // Plaque de bout de 3/8 po autour de l'ouverture de la pochette (vue de face du plan), coin
-  // extérieur du haut abattu ; u = distance au bord extérieur du rack (po).
-  const w = P.x0 + P.l + 0.75, h = P.h + 2.75, ep = 0.375, H = RACK.large / 2;
-  const X = (u) => cx * (H - u) * IN;
-  const pts = (l) => { const q = l.map(([u, y]) => [X(u), y * IN]); return cx > 0 ? q : q.reverse(); };
-  const contour = pts([[0, 0], [w, 0], [w, h], [1, h], [0, h - 1]]);
-  const trou = pts([[P.x0, 0.05], [P.x0, P.h - 0.05], [P.x0 + P.l, P.h - 0.05], [P.x0 + P.l, 0.05]]);
-  const pl = S.extrude(cx > 0 ? contour : contour, ep * IN, TOLE, { holes: [trou] });
-  pl.position.z = cz * (RACK.long / 2 + ep / 2) * IN;
-  g.add(pl);
-  // Poteau : tube carré de 2 po, du dessus de la pochette au bout (24 po au-dessus du plateau).
-  const xp = cx * (H - Po.x0 - Po.cote / 2), zp = cz * (RACK.long / 2 - Po.cote / 2);
-  const hp = HAUT / IN - P.h;
-  g.add(S.at(tubeRect(S, Po.cote, Po.cote, 0.1875, hp, 'y'), [xp * IN, (P.h + hp / 2) * IN, zp * IN]));
-  g.add(S.box(Po.cote * IN, 0.25 * IN, Po.cote * IN, TOLE, { pos: [xp * IN, HAUT + 0.125 * IN, zp * IN] }));
-  // Oreille de levage au coin (vue de dessus : de 51 1/2 à 54 1/2 po), plaque de 1/2 po percée, à plat.
-  const or = S.extrude([[-0.9, 0], [0.9, 0], [0.9, 1.6], [0, 2.6], [-0.9, 1.6]].map(([x, y]) => [x * IN, y * IN]), 0.5 * IN, TOLE, { holes: [[0, 1.55 * IN, 0.45 * IN]] });
-  or.rotation.x = cz > 0 ? Math.PI / 2 : -Math.PI / 2;
-  or.position.set(cx * (H - 0.9) * IN, (h - 0.25) * IN, cz * (RACK.long / 2 + ep) * IN);
-  g.add(or);
+/** Rectangle à coins arrondis (po), pour les plaques découpées. */
+function rectArr(a0, b0, a1, b1, r, n = 4) {
+  const pts = [];
+  const coins = [[a1 - r, b0 + r, -Math.PI / 2], [a1 - r, b1 - r, 0], [a0 + r, b1 - r, Math.PI / 2], [a0 + r, b0 + r, Math.PI]];
+  for (const [ca, cb, t0] of coins) for (let k = 0; k <= n; k++) {
+    const t = t0 + (k / n) * (Math.PI / 2);
+    pts.push([ca + r * Math.cos(t), cb + r * Math.sin(t)]);
+  }
+  return pts;
+}
+
+/** Plaque dans le plan YZ (épaisseur selon X), profil en (z, y) po. */
+function plaqueYZ(S, prof, x0, x1, holes = [], material = TOLE) {
+  const conv = (l) => l.map(([z, y]) => [-(z - CZ) * IN, (y - SOL) * IN]);
+  const m = S.extrude(conv(prof), (x1 - x0) * IN, material, { holes: holes.map(conv) });
+  m.rotation.y = Math.PI / 2; // (a, b, c) → (c, b, -a) : a = -z
+  m.position.x = ((x0 + x1) / 2 - CX) * IN;
+  return m;
+}
+
+/** Plaque dans le plan XY (épaisseur selon Z), profil en (x, y) po ; trous ronds [x, y, r]. */
+function plaqueXY(S, prof, z0, z1, holes = [], material = TOLE) {
+  const conv = ([x, y]) => [(x - CX) * IN, (y - SOL) * IN];
+  const h = holes.map((t) => (Array.isArray(t[0]) ? t.map(conv) : [...conv(t), t[2] * IN]));
+  const m = S.extrude(prof.map(conv), (z1 - z0) * IN, material, { holes: h });
+  m.position.z = ((z0 + z1) / 2 - CZ) * IN;
+  return m;
+}
+
+/** Miroir en X (côté droit du rack). */
+const mx = (x) => RACK.large - x;
+
+// ------------------------------------------------------------- 1 : TUBE ASS
+/** Pochette de fourche en long (tube de 8 × 4) et sa tôle d'appui de la plaque perforée (coupe A-A). */
+function tubeAss(S, cote) {
+  const { pochette: Po, bout: B } = RACK;
+  const xa = cote < 0 ? Po.x0 : mx(Po.x0 + Po.l), xb = xa + Po.l;
+  const g = S.group(tube(S, [xa, Y_POCH, B.ep], [xb, Y_HAUT, RACK.long - B.ep], 'z', Po.ep));
+  // Tôle de 1/4 po le long de la face intérieure de la pochette, coins arrondis,
+  // de z 8 à 46 1/2 po, qui descend 1 po sous les tubes de travers (coupe A-A).
+  const xi = cote < 0 ? xb : xa - 0.25;
+  g.add(plaqueYZ(S, rectArr(8, Y_TRAV - 1, RACK.long - 8, Y_POCH + 1.5, 1), xi, xi + 0.25));
   return g;
 }
 
-/** Tube de travers (TUBE TRAVERS ASS) : au bout du cadre, entre les deux pochettes. */
-function traverseAss(S, cz) {
-  const { pochette: P, traverse: T } = RACK;
-  const span = RACK.large - 2 * (P.x0 + P.l);
-  const z = cz * (RACK.long / 2 - T.l / 2);
-  return S.group(S.at(tubeRect(S, span, T.h, 0.25, T.l, 'z'), [0, (T.h / 2) * IN, z * IN]));
+// ----------------------------------------------------------- 2 : PATTE ASS
+/** Plaque de bout percée de la pochette avec son oreille de levage, et patte de 2 × 2 po. */
+function patteAss(S, cx, cz) {
+  const { patte: Pa, pochette: Po, bout: B } = RACK;
+  const g = S.group();
+  // Plaque de bout (vue de face) : de l'oreille (x -0,8) à 11 5/8 po, Y 27 1/8 à 33 7/8 po,
+  // bord intérieur arrondi autour de la patte, oreille de levage au coin du haut.
+  const yb = Y_POCH - 0.9, yh = Y_HAUT + 1.9, xd = Po.x0 + Po.l + 0.8, r = 0.9;
+  const ox = OREILLE.x, oy = OREILLE.y, oR = yh - oy;
+  const arc = (cx0, cy0, R, t0, t1, n = 6) => Array.from({ length: n + 1 }, (_, k) => {
+    const t = t0 + (k / n) * (t1 - t0);
+    return [cx0 + R * Math.cos(t), cy0 + R * Math.sin(t)];
+  });
+  const contour = [
+    [2.0, yb],
+    ...arc(xd - r, yb + r, r, -Math.PI / 2, 0, 4),
+    ...arc(xd - r, yh - r, r, 0, Math.PI / 2, 4),
+    ...arc(ox, oy, oR, Math.PI / 2, (3 * Math.PI) / 2, 8),
+    [0.3, oy - 1.6], [0.6, yb + 2.2], [1.1, yb + 0.7],
+  ];
+  const ouv = [[Po.x0 + Po.ep, Y_POCH + Po.ep], [Po.x0 + Po.l - Po.ep, Y_POCH + Po.ep], [Po.x0 + Po.l - Po.ep, Y_HAUT - Po.ep], [Po.x0 + Po.ep, Y_HAUT - Po.ep]];
+  const flip = (l) => (cx < 0 ? l : l.map(([x, y]) => [mx(x), y]).reverse());
+  const za = cz < 0 ? 0 : RACK.long - B.ep;
+  const plaque = plaqueXY(S, flip(contour), za, za + B.ep, [flip(ouv).reverse(), [cx < 0 ? ox : mx(ox), oy, 0.33]]);
+  g.add(plaque);
+  // Patte : tube carré de 2 po, de la semelle (1/4 po) jusque sous la plaque de bout.
+  const xp = cx < 0 ? Pa.x0 : mx(Pa.x0 + Pa.cote), zp = cz < 0 ? Pa.z0 : RACK.long - Pa.z0 - Pa.cote;
+  g.add(tube(S, [xp, 0.25, zp], [xp + Pa.cote, Y_POCH + 1, zp + Pa.cote], 'y', 0.1875));
+  g.add(S.box((Pa.cote + 0.3) * IN, 0.25 * IN, (Pa.cote + 0.3) * IN, TOLE, { pos: P(xp + Pa.cote / 2, 0.125, zp + Pa.cote / 2) }));
+  return g;
 }
 
-/** Tube carré du plateau, en travers (selon X), sur un tube de travers. */
-function railTravers(S, cz, n) {
-  const { pochette: P, poteau: Po, rail: R } = RACK;
-  const span = RACK.large - 2 * (Po.x0 + Po.cote + R.cote);
-  const z = cz * (RACK.long / 2 - (n === 0 ? R.cote / 2 : 12));
-  return S.group(S.at(tubeRect(S, span, R.cote, 0.1875, R.cote, 'z'), [0, (P.h + R.cote / 2) * IN, z * IN]));
+// ---------------------------------------------------- 3 : TUBE TRAVERS ASS
+/** Tube de travers de 8 × 4 po sur toute la largeur, collets percés aux deux bouts. */
+function traversAss(S, cz) {
+  const { travers: T, patte: Pa, bout: B } = RACK;
+  const za = cz < 0 ? T.z0 : T.z1 - T.l, zb = za + T.l;
+  const g = S.group(tube(S, [Pa.x0, Y_TRAV, za], [RACK.large - Pa.x0, Y_POCH, zb], 'x', T.ep));
+  // Collet : plaque à coins arrondis autour de l'ouverture (vue de face : Y 23 à 29 po).
+  const col = rectArr(za - 1, Y_TRAV - 1, zb + 1, Y_POCH + 1, 0.9);
+  const trou = [[za + T.ep, Y_TRAV + T.ep], [za + T.ep, Y_POCH - T.ep], [zb - T.ep, Y_POCH - T.ep], [zb - T.ep, Y_TRAV + T.ep]];
+  g.add(plaqueYZ(S, col, 0, B.ep, [trou]));
+  g.add(plaqueYZ(S, col, RACK.large - B.ep, RACK.large, [trou]));
+  return g;
 }
 
-/** Tube carré du plateau, en long (selon Z), sur la pochette, au ras de la paroi. */
-function railLong(S, cote) {
-  const { pochette: P, poteau: Po, rail: R } = RACK;
-  const xr = cote * (RACK.large / 2 - Po.x0 - Po.cote - R.cote / 2);
-  return S.group(S.at(tubeRect(S, R.cote, R.cote, 0.1875, RACK.long - 2 * Po.cote, 'z'), [xr * IN, (P.h + R.cote / 2) * IN, 0]));
-}
+// ------------------------------------------------- 4 et 5 : croisillons
+// Paroi en croix entre les deux pattes d'un côté (coupe A-A) : bouts coupés
+// d'aplomb contre les pattes, du dessous des tubes de travers (Y 24) jusqu'à
+// 4 po du bout des pattes, à 70° des pattes. Le croisillon 4 est d'un seul
+// tenant ; l'autre diagonale est faite de deux moitiés (5) soudées contre lui.
+const ZA = RACK.patte.z0 + RACK.patte.cote, ZB = RACK.long - ZA; // faces intérieures des pattes
+const W70 = RACK.croisillon.cote / Math.sin((RACK.croisillon.angle * Math.PI) / 180); // largeur coupée d'aplomb
+const Y_BAS = RACK.croisillon.arret, Y_DESSUS = Y_TRAV;
+const DIAG_4 = [[ZA, Y_BAS], [ZA, Y_BAS + W70], [ZB, Y_DESSUS], [ZB, Y_DESSUS - W70]];
+const DIAG_5 = [[ZA, Y_DESSUS - W70], [ZA, Y_DESSUS], [ZB, Y_BAS + W70], [ZB, Y_BAS]];
 
-/** Plaque perforée (fentes oblongues en quinconce, vue de dessus). */
-function plaquePerforee(S) {
-  const { l, p, ep } = RACK.plaque;
-  const contour = [[-l / 2, -p / 2], [l / 2, -p / 2], [l / 2, p / 2], [-l / 2, p / 2]].map(([x, y]) => [x * IN, y * IN]);
-  const fentes = [];
-  const fl = 1.75, fw = 0.7; // fente de 1 3/4 × 0,7 po (relevée)
-  for (let i = 0; i < 16; i++) {
-    const x = -l / 2 + 2 + i * ((l - 4) / 15);
-    const decal = i % 2 ? 1.9 : 0;
-    for (let j = 0; j < 8; j++) {
-      const y = -p / 2 + 2.5 + decal + j * 3.8;
-      if (y + fl / 2 > p / 2 - 1.2) continue;
-      fentes.push([[x - fw / 2, y - fl / 2], [x - fw / 2, y + fl / 2], [x + fw / 2, y + fl / 2], [x + fw / 2, y - fl / 2]].map(([a, b]) => [a * IN, b * IN]));
+/** Coupe un polygone convexe par le demi-plan a·z + b·y + c ≥ 0 (Sutherland-Hodgman). */
+function coupe(poly, a, b, c) {
+  const f = ([z, y]) => a * z + b * y + c;
+  const out = [];
+  for (let i = 0; i < poly.length; i++) {
+    const p = poly[i], q = poly[(i + 1) % poly.length];
+    const fp = f(p), fq = f(q);
+    if (fp >= 0) out.push(p);
+    if (fp * fq < 0) {
+      const t = fp / (fp - fq);
+      out.push([p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])]);
     }
   }
-  const m = S.extrude(contour, ep * IN, TOLE, { holes: fentes });
-  m.rotation.x = -Math.PI / 2;
-  return S.group(S.at(m, [0, PLATEAU - (RACK.rail.cote * 0.75) * IN, 0]));
+  return out;
 }
 
-/** Pièce de bois de la charge : cylindre comme au plan (diamètre relevé, longueur non cotée). */
-export const BOIS = { d: 10, long: 60, rangs: [5, 5, 5] };
+/** Droite (a, b, c) passant par deux points, orientée vers le point témoin. */
+function droite(p, q, temoin) {
+  const a = q[1] - p[1], b = p[0] - q[0], c = -(a * p[0] + b * p[1]);
+  return a * temoin[0] + b * temoin[1] + c >= 0 ? [a, b, c] : [-a, -b, -c];
+}
+
+function croisillon(S, cx, prof) {
+  const { patte: Pa } = RACK;
+  const xa = cx < 0 ? Pa.x0 : mx(Pa.x0 + Pa.cote);
+  // Profil plein (z, y) extrudé sur 2 po, sens anti-horaire.
+  return S.group(plaqueYZ(S, prof, xa, xa + Pa.cote));
+}
+
+function moitiesDiag5() {
+  // Bords du croisillon 4 : le bas (ZA, Y_BAS)→(ZB, Y_DESSUS - W70) et le haut (ZA, Y_BAS + W70)→(ZB, Y_DESSUS).
+  const bas = [[ZA, Y_BAS], [ZB, Y_DESSUS - W70]], haut = [[ZA, Y_BAS + W70], [ZB, Y_DESSUS]];
+  const dessus = coupe(DIAG_5, ...droite(haut[0], haut[1], [ZA, Y_DESSUS]));
+  const dessous = coupe(DIAG_5, ...droite(bas[0], bas[1], [ZB, Y_BAS]));
+  return [dessus, dessous];
+}
+
+// ------------------------------------------------------ 6 : PLAQUE PL.
+/** Plaque perforée de fentes oblongues en quinconce (vue de dessus : 17 colonnes, 7 et 8 rangs). */
+function plaquePerforee(S) {
+  const { plaque: Pl, travers: T } = RACK;
+  const x0 = Pl.x0, x1 = Pl.x1, z0 = T.z0 + T.l, z1 = T.z1 - T.l;
+  const conv = ([x, z]) => [(x - CX) * IN, -(z - CZ) * IN];
+  const contour = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(conv);
+  const fentes = [];
+  const fw = 0.875, fl = 2.25, pasX = 1.94, pasZ = 3.9; // relevés sur la vue de dessus
+  for (let i = 0; i < 17; i++) {
+    const x = CX + (i - 8) * pasX;
+    const n = i % 2 ? 8 : 7;
+    for (let j = 0; j < n; j++) {
+      const z = CZ + (j - (n - 1) / 2) * pasZ;
+      const pts = [];
+      for (const [cz, t0] of [[z - fl / 2 + fw / 2, Math.PI], [z + fl / 2 - fw / 2, 0]]) {
+        for (let k = 0; k <= 6; k++) {
+          const t = t0 + (k / 6) * Math.PI;
+          pts.push([x + (fw / 2) * Math.cos(t), cz + (fw / 2) * Math.sin(t)]);
+        }
+      }
+      fentes.push(pts.map(conv).reverse());
+    }
+  }
+  const m = S.extrude(contour, Pl.ep * IN, TOLE, { holes: fentes });
+  m.rotation.x = -Math.PI / 2; // (x, y) → (x, 0, -y) : y = -z
+  m.position.y = (Y_PLAQUE + Pl.ep / 2 - SOL) * IN;
+  return S.group(m);
+}
+
+// ------------------------------------------- 7 : bois (charge dessinée)
 function bois(S, i) {
-  const { d, long, rangs } = BOIS;
-  let k = i, r = 0;
-  while (k >= rangs[r]) { k -= rangs[r]; r++; }
-  const n = rangs[r];
-  const x = (k - (n - 1) / 2) * d + (r % 2 ? 0 : 0);
-  const y = PLATEAU / IN + d / 2 + r * d * 0.98;
-  return S.cyl((d / 2) * IN, long * IN, 'wood', { axis: 'z', seg: 24, pos: [x * IN, y * IN, 0] });
+  const { d, long, parRang } = BOIS;
+  const r = Math.floor(i / parRang), k = i % parRang;
+  const x = CX + (k - (parRang - 1) / 2) * d;
+  const y = Y_PLAQUE - d / 2 - r * d;
+  return S.cyl((d / 2) * IN, long * IN, 'wood', { axis: 'z', seg: 32, pos: P(x, y, CZ) });
+}
+
+// --------------------------------- 12, 13, 14 : arrimage (page 2)
+const JAUNE = 'yellow';
+const OREILLE = { x: -0.8, y: Y_HAUT + 0.9 }; // trou de manille (vue de face)
+
+/** Maillon de chaîne de 3/8 po : tore étiré, plan selon l'axe donné. */
+function maillon(S, x, y, z, axis) {
+  const m = S.torus(0.42 * IN, 0.19 * IN, JAUNE, { axis });
+  m.scale.set(1, 1.55, 1);
+  m.position.set(...P(x, y, z));
+  return m;
+}
+
+/** Crochet à griffe : corps en courbe et œil. */
+function crochet(S, x, y, z, s = 1) {
+  const pts = [[0, 0], [0, -1.2], [-0.3 * s, -2.3], [0.5 * s, -2.9], [1.1 * s, -2.3], [1.1 * s, -1.6]];
+  const g = S.group(S.tube(pts.map(([a, b]) => P(x + a, y + b, z)), 0.24 * IN, JAUNE, { seg: 24, ends: 'none' }));
+  g.add(S.at(S.torus(0.38 * IN, 0.16 * IN, JAUNE, { axis: 'z' }), P(x, y + 0.2, z)));
+  return g;
+}
+
+/** Manille de 1/2 po dans l'oreille : axe selon Z, étrier vers le bas. */
+function manille(S, x, z) {
+  const y = OREILLE.y;
+  const g = S.group(S.cyl(0.25 * IN, 1.6 * IN, 'zinc', { axis: 'z', pos: P(x, y, z) }));
+  for (const s of [-1, 1]) g.add(S.rod(P(x, y, z + s * 0.55), P(x, y - 1.1, z + s * 0.55), 0.25 * IN, JAUNE));
+  const b = S.torus(0.55 * IN, 0.25 * IN, JAUNE, { axis: 'x' });
+  b.position.set(...P(x, y - 1.1, z));
+  g.add(b);
+  return g;
+}
+
+/** Tendeur à cliquet (WLL 6600 lb) suspendu à la manille, avec sa chaîne et son crochet (vue de face). */
+function tendeur(S, x, z) {
+  const g = S.group();
+  const y0 = OREILLE.y - 1.9;
+  g.add(maillon(S, x, y0 - 0.4, z, 'z'));
+  g.add(S.rod(P(x, y0 - 0.9, z), P(x, 26.1, z), 0.28 * IN, JAUNE)); // vis du haut
+  g.add(S.cyl(0.65 * IN, 9.8 * IN, JAUNE, { axis: 'y', pos: P(x, 21.2, z) })); // corps
+  g.add(S.cyl(0.85 * IN, 1.4 * IN, JAUNE, { axis: 'y', pos: P(x, 21.3, z) })); // roue à cliquet
+  // Levier, à l'horizontale vers l'extérieur (vue de face).
+  g.add(S.box(14 * IN, 0.45 * IN, 1.2 * IN, JAUNE, { pos: P(x - 7.6, 21.3, z) }));
+  g.add(S.rod(P(x, 16.3, z), P(x, 12.6, z), 0.28 * IN, JAUNE)); // vis du bas
+  g.add(maillon(S, x, 11.7, z, 'x'));
+  g.add(maillon(S, x, 10.2, z, 'z'));
+  g.add(maillon(S, x, 8.7, z, 'x'));
+  g.add(crochet(S, x, 7.6, z));
+  return g;
+}
+
+/** Crochet sur chaîne courte, côté opposé aux tendeurs (vue de face). */
+function crochetChaine(S, x, z) {
+  const g = S.group();
+  const y0 = OREILLE.y - 1.9;
+  g.add(maillon(S, x, y0 - 0.4, z, 'z'));
+  g.add(maillon(S, x, y0 - 1.9, z, 'x'));
+  g.add(crochet(S, x, y0 - 3.1, z, -1));
+  return g;
 }
 
 export function P01(api) {
@@ -166,15 +315,20 @@ export function P01(api) {
     api.part(ref, obj, explode, { noLabel: seen.has(ref) });
     seen.add(ref);
   };
-  for (const c of [-1, 1]) put('1', tubeAss(S, c), [c * 0.25, 0, 0]);
-  for (const cx of [-1, 1]) for (const cz of [-1, 1]) put('2', patteAss(S, cx, cz), [cx * 0.3, 0.1, cz * 0.3]);
-  for (const cz of [-1, 1]) put('3', traverseAss(S, cz), [0, -0.15, cz * 0.35]);
-  for (const cz of [-1, 1]) put('4', railTravers(S, cz, 1), [0, 0.1, cz * 0.2]);
-  for (const cz of [-1, 1]) put('5', railTravers(S, cz, 0), [0, 0.15, cz * 0.45]);
-  for (const c of [-1, 1]) put('5', railLong(S, c), [c * 0.15, 0.15, 0]);
-  put('6', plaquePerforee(S), [0, 0.2, 0]);
-  for (let i = 0; i < 15; i++) put('7', bois(S, i), [0, 0.6 + Math.floor(i / 5) * 0.1, 0]);
-  return { view: { dir: [-0.9, 0.6, 1] } };
+  for (const c of [-1, 1]) put('1', tubeAss(S, c), [c * 0.2, 0.35, 0]);
+  for (const cx of [-1, 1]) for (const cz of [-1, 1]) put('2', patteAss(S, cx, cz), [cx * 0.35, 0.2, cz * 0.35]);
+  for (const cz of [-1, 1]) put('3', traversAss(S, cz), [0, 0.2, cz * 0.45]);
+  for (const cx of [-1, 1]) put('4', croisillon(S, cx, DIAG_4), [cx * 0.5, 0, 0]);
+  const [m1, m2] = moitiesDiag5();
+  for (const cx of [-1, 1]) for (const m of [m1, m2]) put('5', croisillon(S, cx, m), [cx * 0.65, 0, 0]);
+  put('6', plaquePerforee(S), [0, 0.5, 0]);
+  for (let i = 0; i < 15; i++) put('7', bois(S, i), [0, -0.3 - Math.floor(i / 5) * 0.15, 0]);
+  // Arrimage de la page 2 : manilles aux 4 oreilles, tendeurs d'un côté, crochets de l'autre.
+  const zs = [RACK.bout.ep / 2, RACK.long - RACK.bout.ep / 2];
+  for (const z of zs) put('13', tendeur(S, OREILLE.x, z), [-0.4, 0, 0]);
+  for (const z of zs) put('12', crochetChaine(S, mx(OREILLE.x), z), [0.4, 0, 0]);
+  for (const x of [OREILLE.x, mx(OREILLE.x)]) for (const z of zs) put('14', manille(S, x, z), [Math.sign(x - CX) * 0.25, 0.25, 0]);
+  return { view: { dir: [-0.9, 0.55, 1] } };
 }
 
 export default { P01 };
