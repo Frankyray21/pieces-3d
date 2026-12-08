@@ -15,13 +15,14 @@
 //    caisson avant gauche qui porte les batteries (étiquette « BATTERY
 //    DISCONNECT » de la photo ph26), câble de démarreur (5) de la batterie au coupe-batterie puis au démarreur
 //    (côté gauche du moteur, P031) et câble de masse, sous gaine haute température 1 po (9) et colliers (10, 11) ;
-//  - avertisseur (7) contre le flanc gauche du cadre avant, derrière le pare-chocs ; alarme de recul (8) sous
+//  - avertisseur (7) contre la face intérieure du flanc gauche du cadre avant, en arrière des pions avant ; alarme de recul (8) sous
 //    l'arrière de la plate-forme de la cabine ;
 //  - capteurs de pression (1) sur la pompe d'avancement (derrière la cloche de P051), sous gaine 1/2 po (14) ;
 //    sonde de température (2) sur le boîtier de thermostat du moteur (MOT.thermo de P031), sous gaine 1/4 po (15) ;
 //    doigt de gant (21), raccord 2216-8-12 (22) et transducteur (23) dans la face extérieure du réservoir
 //    hydraulique 628-3848 (P155) ;
-//  - colliers 12 (×30) le long du flanc intérieur droit du cadre avant (trajet du faisceau du bloc 6 de P028).
+//  - colliers 12 (×30) le long de la face intérieure du flanc droit du cadre avant, de x = 1,1 à 3,5 m (trajet du
+//    faisceau du bloc 6 de P028, en évitant la console du pion arrière).
 // Cotes : batteries groupe 31 (330 × 173 × 240 mm, comme P213), câble de démarreur 3/0 (Ø ≈ 17 mm, cosses 3/8 po,
 // désignation des protège-bornes 3/0-4/0 3/8), gaines 1 po, 1/2 po, 1/4 po (désignations), longueurs de 150, 12 et
 // 12 po respectées à ±10 % ; phares Ø 4-1/2 po (trous Ø 4,6 po du support de P003). Tout le reste (places des
@@ -88,14 +89,14 @@ export default function P079(api) {
 
   // ------------------------------------------------------------ 13 — phares à DEL 24 V 1600 lm (×4)
   const phare = () => group(
-    lathe([[0, -0.055], [0.04, -0.055], [0.05, -0.045], [0.052, -0.008], [0.056, -0.006], [0.056, 0], [0, 0]], 'blackCast', { seg: 32 }),
-    at(S.ring(0.055, 0.044, 0.006, 'blackCast', { seg: 32 }), [0, 0.003, 0]),
+    lathe([[0, -0.055], [0.04, -0.055], [0.05, -0.045], [0.052, -0.008], [0.064, -0.006], [0.064, 0], [0, 0]], 'blackCast', { seg: 32 }),
+    at(S.ring(0.062, 0.044, 0.006, 'blackCast', { seg: 32 }), [0, 0.003, 0]),
     lathe([[0, 0], [0.044, 0], [0.043, 0.004], [0.03, 0.008], [0, 0.009]], 'lamp', { seg: 32 }),
     at(cyl(0.008, 0.03, 'black', { seg: 12 }), [0, -0.07, 0]),
   );
   const XAV = I(165.2) + I(0.375) / 2; // face avant de la bavette du support de phares (P003)
   for (const s of [-1, 1]) api.part('13', at(versY(phare(), [1, 0, 0]), [XAV + 0.006, RAIL + I(4.2), s * I(7)]), [0.35, 0, s * 0.1]);
-  for (const s of [-1, 1]) api.part('13', at(versY(phare(), [-1, 0, 0]), [XC0 - 0.006, 1.29, s * 0.42]), [-0.35, 0, s * 0.1]);
+  for (const s of [-1, 1]) api.part('13', at(versY(phare(), [-1, 0, 0]), [XC0 + 0.0064 + 0.0005, 1.29, s * 0.42]), [-0.35, 0, s * 0.1]);
 
   // 18 — feux de position rouges à DEL (×4) : oblongs, boîtier noir, lentille rouge.
   const marque = () => group(box(0.11, 0.075, 0.02, 'blackCast', { r: 0.012, pos: [0, 0, -0.01] }),
@@ -109,12 +110,12 @@ export default function P079(api) {
     const xp = AR.cab.x1, zP = AR.cab.z - 0.038, yS = AR.capot.haut + 0.1;
     const g = group(
       box(0.008, 0.16, 0.09, 'red', { pos: [xp + 0.004, yS - 0.07, zP] }),
-      box(0.17, 0.008, 0.09, 'red', { pos: [xp + 0.085, yS + 0.004, zP - 0.03] }),
+      box(0.17, 0.008, 0.14, 'red', { pos: [xp + 0.085, yS + 0.004, zP - 0.045] }),
       S.at(S.extrude([[0, 0], [0.08, 0], [0, -0.1]], 0.006, 'red'), [xp + 0.008, yS, zP - 0.03]),
     );
     for (const dy of [-0.03, -0.12]) g.add(S.bolt(I(0.375), I(1), 'zinc', { axis: 'x', pos: [xp + 0.008 + 0.006, yS + dy, zP] }));
     api.part('20', g, [0.15, 0.1, 0]);
-    const xs = -2.56, zs = 0.8;
+    const xs = -2.56, zs = zP - 0.05;
     api.part('19', group(
       lathe([[0, 0], [0.058, 0], [0.058, 0.012], [0.05, 0.03], [0, 0.03]], 'blackCast', { seg: 32 }),
       lathe([[0, 0.03], [0.048, 0.03], [0.046, 0.1], [0.04, 0.12], [0.022, 0.13], [0, 0.132]], 'lampAmber', { seg: 32 }),
@@ -205,7 +206,7 @@ export default function P079(api) {
 
   // ------------------------------------------------------------ 7 — avertisseur 24 V (flanc gauche du cadre avant, derrière le pare-chocs)
   {
-    const zF = -(I(19.19) - I(0.75)) + 0.004, x = 3.96, y = RAIL - 0.13;
+    const zF = -(I(19.19) - I(0.75)) + 0.004, x = 3.4, y = RAIL - 0.13;
     api.part('7', group(
       box(0.006, 0.06, 0.04, 'black', { pos: [x, y + 0.03, zF + 0.003] }),
       at(lathe([[0, -0.028], [0.05, -0.028], [0.052, -0.02], [0.052, 0.012], [0.046, 0.02], [0.03, 0.022], [0, 0.024]], 'black', { axis: 'x', seg: 32 }), [x + 0.005, y, zF + 0.065]),
@@ -236,14 +237,14 @@ export default function P079(api) {
     box(0.018, 0.026, 0.016, 'black', { r: 0.003, pos: [0, 0.064, 0] }),
   );
   const ptsC = [];
-  for (const s of [-1, 1]) {
-    const p = [-1.08, MOT.YC + 0.115, s * 0.07];
-    api.part('1', at(capteur(), p), [0, 0.2, s * 0.05]);
-    ptsC.push([p[0], p[1] + 0.077, p[2]]);
+  for (const sg of [-1, 1]) {
+    const p = [-1.08, MOT.YC + 0.02, sg * 0.1];
+    api.part('1', at(versY(capteur(), [0, 0, sg]), p), [0, 0, sg * 0.2]);
+    ptsC.push([p[0], p[1], p[2] + sg * 0.077]);
   }
   {
     const [a, b] = ptsC;
-    const g = gaine([[a[0], a[1] + 0.01, a[2]], [a[0] - 0.04, a[1] + 0.05, a[2] * 0.5], [b[0] - 0.08, b[1] + 0.06, 0.0], [b[0] - 0.18, b[1] + 0.02, b[2] - 0.02], [b[0] - 0.26, b[1] - 0.02, b[2] - 0.04]], 0.0075);
+    const g = gaine([[a[0], a[1], a[2] - 0.012], [a[0] + 0.01, a[1] - 0.06, a[2] + 0.02], [a[0] + 0.02, a[1] - 0.14, 0], [b[0] + 0.01, b[1] - 0.06, b[2] - 0.02], [b[0], b[1], b[2] + 0.012]], 0.0075);
     api.part('14', g.mesh, [0, 0.25, 0]);
   }
 
@@ -261,7 +262,7 @@ export default function P079(api) {
   // ------------------------------------------------------------ 22 / 21 / 23 — raccord, doigt de gant et transducteur au réservoir hydraulique
   {
     const [xc, yb] = POSE3848.pos;
-    const zF = 0.43 + 0.012 + 0.36; // face extérieure de la cuve (largeur estimée 0,36 m)
+    const zF = 0.862; // face extérieure de la cuve (P157 posé par P155)
     const x = xc + 0.15, y = yb + 0.22;
     api.part('22', at(group(
       at(S.nut(I(1.25), 0.012, 'steel', { axis: 'z' }), [0, 0, 0.006]),
@@ -283,8 +284,9 @@ export default function P079(api) {
   // ------------------------------------------------------------ 12 — colliers (×30) le long du flanc intérieur droit du cadre avant
   {
     const zF = I(19.19) - I(0.75) - 0.002, y = RAIL - 0.08;
-    for (let k = 0; k < 30; k++) {
-      const x = 0.7 + (k * (4.0 - 0.7)) / 29;
+    const xs = [];
+    for (let x = 1.1; xs.length < 30; x += 0.078) if (Math.abs(x - 1.327) > 0.07) xs.push(x);
+    for (const x of xs) {
       api.part('12', group(
         at(S.ring(0.013, 0.0095, 0.012, 'zinc', { axis: 'x', seg: 16 }), [x, y, zF - 0.024]),
         box(0.012, 0.014, 0.003, 'zinc', { pos: [x, y + 0.016, zF - 0.002] }),
