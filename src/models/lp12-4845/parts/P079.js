@@ -11,7 +11,7 @@
 //    l'arrière (ouvertures intérieures de P055), deux à l'avant sur les ailes du support de phares (estimé) ;
 //  - gyrophare ambre (19) sur son support (20) au coin avant droit de la cabine, à la place du bloc 6 de P028 ;
 //  - batteries (3, mêmes pièces que la ligne 1 de P213) à la place de P213 (BATT), protège-bornes (16, 17),
-//    capot isolant des bornes (4), coupe-batterie (6) sur le flanc gauche du capot moteur, juste derrière le
+//    capot isolant des bornes (4), coupe-batterie (6) sur la joue avant du garde-boue gauche, juste derrière le
 //    caisson avant gauche qui porte les batteries (étiquette « BATTERY
 //    DISCONNECT » de la photo ph26), câble de démarreur (5) de la batterie au coupe-batterie puis au démarreur
 //    (côté gauche du moteur, P031) et câble de masse, sous gaine haute température 1 po (9) et colliers (10, 11) ;
@@ -165,22 +165,27 @@ export default function P079(api) {
   }
 
   // ------------------------------------------------------------ 6 — coupe-batterie (côté gauche, derrière le caisson avant)
-  const SW = { x: -1.25, y: 1.3, z: -0.552 };
-  api.part('6', group(
-    box(0.11, 0.13, 0.006, 'red', { pos: [SW.x, SW.y, SW.z - 0.003] }),
-    at(S.boltSet([[-0.045, 0.055, 0], [0.045, 0.055, 0], [-0.045, -0.055, 0], [0.045, -0.055, 0]], I(0.25), I(0.75), 'zinc', { axis: 'z' }), [SW.x, SW.y, SW.z - 0.006], [0, Math.PI, 0]),
-    at(lathe([[0, 0], [0.034, 0], [0.034, 0.008], [0.03, 0.012], [0, 0.012]], 'black', { axis: '-z', seg: 28 }), [SW.x, SW.y, SW.z - 0.006]),
-    at(cyl(0.032, 0.06, 'black', { axis: 'z', seg: 24 }), [SW.x, SW.y, SW.z + 0.03]),
-    at(box(0.018, 0.07, 0.022, 'red', { r: 0.006 }), [SW.x, SW.y, SW.z - 0.03]),
-    ...[-1, 1].map((s) => at(cyl(I(0.19), 0.03, 'copper', { axis: 'z', seg: 10 }), [SW.x + s * 0.017, SW.y - 0.01, SW.z + 0.072])),
-  ), [0, 0, -0.3]);
+  // Construit face vers +z puis tourné vers l'avant (+x) : platine sur la joue avant du garde-boue gauche (P047,
+  // x = -1,12), au-dessus du caisson des batteries ; corps et bornes dans le garde-boue.
+  const SW = { x: -1.118, y: 1.36, z: -0.68 };
+  {
+    const g = group(
+      box(0.11, 0.13, 0.006, 'red', { pos: [0, 0, 0.003] }),
+      S.boltSet([[-0.045, 0.055, 0.006], [0.045, 0.055, 0.006], [-0.045, -0.055, 0.006], [0.045, -0.055, 0.006]], I(0.25), I(0.75), 'zinc', { axis: 'z' }),
+      at(lathe([[0, 0], [0.034, 0], [0.034, 0.008], [0.03, 0.012], [0, 0.012]], 'black', { axis: 'z', seg: 28 }), [0, 0, 0.006]),
+      at(cyl(0.032, 0.06, 'black', { axis: 'z', seg: 24 }), [0, 0, -0.03]),
+      at(box(0.018, 0.07, 0.022, 'red', { r: 0.006 }), [0, 0, 0.03]),
+      ...[-1, 1].map((s) => at(cyl(I(0.19), 0.03, 'copper', { axis: 'z', seg: 10 }), [s * 0.017, -0.01, -0.072])),
+    );
+    api.part('6', at(g, [SW.x, SW.y, SW.z], [0, Math.PI / 2, 0]), [0.3, 0, 0]);
+  }
 
   // ------------------------------------------------------------ 5 — câble de démarreur 3/0 (150 po) et 9 — gaine 1 po (150 po)
   const dem = e2m([0.2, -0.035, 0.25]); // borne + du solénoïde du démarreur (P031)
   const bP = bornes['1+'], bM = bornes['0-'];
   const plus1 = [[bP[0], bP[1] + 0.004, bP[2] - SZ * 0.045], [bP[0], bP[1] + 0.02, bP[2] - SZ * 0.09], [bP[0] + 0.03, YT + 0.12, ZB - SZ * 0.3],
-    [XB - 0.05, YT + 0.1, ZB - SZ * 0.36], [-1.08, 1.08, -0.43], [-1.2, 1.22, -0.45], [SW.x + 0.017, SW.y - 0.03, SW.z + 0.1], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.085]];
-  const plus2 = [[SW.x - 0.017, SW.y - 0.01, SW.z + 0.085], [SW.x - 0.03, SW.y - 0.04, SW.z + 0.12], [-1.4, 1.26, -0.42], [-1.56, 1.3, -0.32], [dem[0], dem[1] + 0.005, dem[2] - 0.015]];
+    [XB - 0.05, YT + 0.1, ZB - SZ * 0.36], [-1.08, 1.15, -0.5], [-1.25, 1.3, -0.6], [SW.x - 0.1, SW.y - 0.03, SW.z - 0.017], [SW.x - 0.087, SW.y - 0.01, SW.z - 0.017]];
+  const plus2 = [[SW.x - 0.087, SW.y - 0.01, SW.z + 0.017], [SW.x - 0.12, SW.y - 0.04, SW.z + 0.03], [-1.4, 1.3, -0.45], [-1.56, 1.3, -0.32], [dem[0], dem[1] + 0.005, dem[2] - 0.015]];
   const masse = [[bM[0], bM[1] + 0.004, bM[2] - SZ * 0.045], [bM[0], bM[1] + 0.02, bM[2] - SZ * 0.09], [bM[0] - 0.03, YT + 0.12, ZB - SZ * 0.3],
     [-1.12, 0.98, -0.33], [-1.3, 1.0, -0.18], [-1.5, 1.07, -0.08]];
   const Rc = 0.0085;
