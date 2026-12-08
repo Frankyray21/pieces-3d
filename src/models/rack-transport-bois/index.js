@@ -47,12 +47,14 @@ const Y_PLAQUE = Y_TRAV + RACK.plaque.jeu; // dessous de la plaque perforée
 
 /** Pièce de bois de la charge : rondin de 10 po (relevé), 16 pi, 3 rangs de 5. */
 export const BOIS = { d: 10, long: 16 * 12, rangs: 3, parRang: 5 };
-// Sol : sous la pile, qui dépasse sous le bout des pattes.
-const SOL = Y_PLAQUE - BOIS.rangs * BOIS.d;
+// Sol : sous la pile, qui dépasse sous le bout des pattes. Sans la charge
+// (rack seul, pour la visite) : sol au bout des pattes.
+const SOL_CHARGE = Y_PLAQUE - BOIS.rangs * BOIS.d;
+let SOL = SOL_CHARGE;
 /** Hauteur du dessus des pochettes au-dessus du sol (m). */
-export const HAUT = (Y_HAUT - SOL) * IN;
+export const HAUT = (Y_HAUT - SOL_CHARGE) * IN;
 /** Dessous de la plaque perforée, au-dessus du sol (m) : dessus de la pile. */
-export const PLATEAU = (Y_PLAQUE - SOL) * IN;
+export const PLATEAU = (Y_PLAQUE - SOL_CHARGE) * IN;
 
 /** Cotes du plan (po) → position (m), rack centré, sol à 0. */
 const P = (x, y, z) => [(x - CX) * IN, (y - SOL) * IN, (z - CZ) * IN];
@@ -280,7 +282,7 @@ function manille(S, x, z) {
   return g;
 }
 
-/** Tendeur à cliquet (WLL 6600 lb) suspendu à la manille, avec sa chaîne et son crochet (vue de face). */
+/** Tendeur à cliquet (WLL 6600 lb) suspendu à la manille, levier rabattu (chaîne tendue). */
 function tendeur(S, x, z) {
   const g = S.group();
   const y0 = OREILLE.y - 1.9;
@@ -288,17 +290,14 @@ function tendeur(S, x, z) {
   g.add(S.rod(P(x, y0 - 0.9, z), P(x, 26.1, z), 0.28 * IN, JAUNE)); // vis du haut
   g.add(S.cyl(0.65 * IN, 9.8 * IN, JAUNE, { axis: 'y', pos: P(x, 21.2, z) })); // corps
   g.add(S.cyl(0.85 * IN, 1.4 * IN, JAUNE, { axis: 'y', pos: P(x, 21.3, z) })); // roue à cliquet
-  // Levier, à l'horizontale vers l'extérieur (vue de face).
-  g.add(S.box(14 * IN, 0.45 * IN, 1.2 * IN, JAUNE, { pos: P(x - 7.6, 21.3, z) }));
+  // Levier rabattu le long du tendeur, vers le bas (arrimage serré).
+  g.add(S.box(0.45 * IN, 14 * IN, 1.2 * IN, JAUNE, { pos: P(x - 1.1, 14.6, z) }));
   g.add(S.rod(P(x, 16.3, z), P(x, 12.6, z), 0.28 * IN, JAUNE)); // vis du bas
-  g.add(maillon(S, x, 11.7, z, 'x'));
-  g.add(maillon(S, x, 10.2, z, 'z'));
-  g.add(maillon(S, x, 8.7, z, 'x'));
-  g.add(crochet(S, x, 7.6, z));
+  g.add(crochet(S, x, 12.4, z));
   return g;
 }
 
-/** Crochet sur chaîne courte, côté opposé aux tendeurs (vue de face). */
+/** Crochet sur chaîne courte, côté opposé aux tendeurs : il prend la chaîne qui remonte. */
 function crochetChaine(S, x, z) {
   const g = S.group();
   const y0 = OREILLE.y - 1.9;
@@ -308,8 +307,48 @@ function crochetChaine(S, x, z) {
   return g;
 }
 
-export function P01(api) {
+/**
+ * Chaîne d'arrimage attachée : du crochet du tendeur, elle descend le long de la
+ * patte, passe sous la charge et remonte jusqu'au crochet de l'autre côté.
+ * Maillons de 3/8 po fusionnés en un seul maillage, à plat et de chant en alternance.
+ */
+function chaine(S, THREE, z, yBas) {
+  const xa = OREILLE.x, xb = mx(OREILLE.x);
+  const r = 1.5; // rayon des coins sous la charge (po)
+  const pts = [[xa, 9.6], [xa, yBas + r]];
+  for (let k = 1; k <= 3; k++) { const t = Math.PI + (k / 4) * (Math.PI / 2); pts.push([xa + r + r * Math.cos(t), yBas + r + r * Math.sin(t)]); }
+  pts.push([xa + r, yBas], [xb - r, yBas]);
+  for (let k = 1; k <= 3; k++) { const t = -Math.PI / 2 + (k / 4) * (Math.PI / 2); pts.push([xb - r + r * Math.cos(t), yBas + r + r * Math.sin(t)]); }
+  pts.push([xb, yBas + r], [xb - 0.5, OREILLE.y - 6.5]);
+  const pas = 0.96; // longueur intérieure d'un maillon (po)
+  const geos = [];
+  const base = new THREE.TorusGeometry(0.42 * IN, 0.17 * IN, 5, 10);
+  base.scale(1, 1.55, 1);
+  const Y = new THREE.Vector3(0, 1, 0);
+  let reste = 0, n = 0;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = new THREE.Vector3(...P(pts[i][0], pts[i][1], z)), b = new THREE.Vector3(...P(pts[i + 1][0], pts[i + 1][1], z));
+    const d = b.clone().sub(a), L = d.length() / IN;
+    d.normalize();
+    for (let s = reste; s < L; s += pas) {
+      const g = base.clone();
+      if (n % 2) g.rotateY(Math.PI / 2);
+      g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(Y, d));
+      const c = a.clone().addScaledVector(d, s * IN);
+      g.translate(c.x, c.y, c.z);
+      geos.push(g);
+      n++;
+      reste = s + pas - L;
+    }
+  }
+  const tmp = geos.map((g) => new THREE.Mesh(g));
+  return S.group(S.merged(tmp, JAUNE));
+}
+
+export function P01(api, opts = {}) {
   const S = api.S;
+  // opts.sansCharge : rack seul (visite), pattes au sol, chaîne posée au sol sous la pile.
+  SOL = opts.sansCharge ? 0 : SOL_CHARGE;
   const seen = new Set();
   const put = (ref, obj, explode) => {
     api.part(ref, obj, explode, { noLabel: seen.has(ref) });
@@ -322,11 +361,17 @@ export function P01(api) {
   const [m1, m2] = moitiesDiag5();
   for (const cx of [-1, 1]) for (const m of [m1, m2]) put('5', croisillon(S, cx, m), [cx * 0.65, 0, 0]);
   put('6', plaquePerforee(S), [0, 0.5, 0]);
-  for (let i = 0; i < 15; i++) put('7', bois(S, i), [0, -0.3 - Math.floor(i / 5) * 0.15, 0]);
+  if (!opts.sansCharge) for (let i = 0; i < 15; i++) put('7', bois(S, i), [0, -0.3 - Math.floor(i / 5) * 0.15, 0]);
   // Arrimage de la page 2 : manilles aux 4 oreilles, tendeurs d'un côté, crochets de l'autre.
   const zs = [RACK.bout.ep / 2, RACK.long - RACK.bout.ep / 2];
-  for (const z of zs) put('13', tendeur(S, OREILLE.x, z), [-0.4, 0, 0]);
   for (const z of zs) put('12', crochetChaine(S, mx(OREILLE.x), z), [0.4, 0, 0]);
+  // Chaîne de chaque tendeur, attachée au crochet d'en face sous la charge (fait partie du tendeur 13).
+  const yBas = opts.sansCharge ? 0.2 : SOL_CHARGE - 0.4;
+  for (const z of zs) {
+    const t = tendeur(S, OREILLE.x, z);
+    t.add(chaine(S, api.THREE, z, yBas));
+    put('13', t, [-0.4, -0.2, 0]);
+  }
   for (const x of [OREILLE.x, mx(OREILLE.x)]) for (const z of zs) put('14', manille(S, x, z), [Math.sign(x - CX) * 0.25, 0.25, 0]);
   return { view: { dir: [-0.9, 0.55, 1] } };
 }

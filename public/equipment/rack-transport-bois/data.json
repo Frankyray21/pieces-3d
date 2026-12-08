@@ -42,7 +42,7 @@
   ],
   [
    "Arrimage (page 2)",
-   "2 tendeurs à cliquet WLL6600 avec chaîne et crochet d'un côté, 2 crochets sur chaîne de l'autre"
+   "2 tendeurs à cliquet WLL6600 d'un côté, 2 crochets sur chaîne de l'autre ; chaînes attachées sous la charge"
   ],
   [
    "Charge dessinée",
@@ -89,7 +89,7 @@
     "P01",
     "P02"
    ],
-   "note": "Modèle 3D refait le 2026-12-08 d'après le plan 156072000 du 2026-08-06 (assemblage soudé), dans le sens de la vue isométrique de la page 2 : le cadre est en haut, posé sur la pile de bois, les pattes descendent de part et d'autre de la charge, qui dépasse sous leur bout. Cotes du plan reprises telles quelles : 56 1/2 po hors tout, pattes de 3/4 à 55 3/4 po, pochettes de 2 13/16 à 53 3/4 po, 54 1/2 po de long, tubes de travers de 3 à 51 1/2 po, 24 po de patte, croisillons à 70° arrêtés à 4 po du bout des pattes, plaque perforée à 7/8 po du dessous des tubes de travers. Relevé à l'échelle (non coté) : tubes de 8 × 4 po, pattes et croisillons de 2 po, plaque de 34 5/8 × 32 1/2 po à fentes de 7/8 × 2 1/4 po (17 colonnes en quinconce), rondins de 10 po. Les 15 pièces de bois ont 16 pi de long (longueur non cotée au plan). Arrimage d'après la page 2 et la vue de face : tendeurs à cliquet suspendus aux manilles d'un côté, crochets sur chaîne de l'autre, dessinés détachés comme au plan. Peint en rouge Machines Roger : le plan ne précise pas de couleur de surface.",
+   "note": "Modèle 3D refait le 2026-12-08 d'après le plan 156072000 du 2026-08-06 (assemblage soudé), dans le sens de la vue isométrique de la page 2 : le cadre est en haut, posé sur la pile de bois, les pattes descendent de part et d'autre de la charge, qui dépasse sous leur bout. Cotes du plan reprises telles quelles : 56 1/2 po hors tout, pattes de 3/4 à 55 3/4 po, pochettes de 2 13/16 à 53 3/4 po, 54 1/2 po de long, tubes de travers de 3 à 51 1/2 po, 24 po de patte, croisillons à 70° arrêtés à 4 po du bout des pattes, plaque perforée à 7/8 po du dessous des tubes de travers. Relevé à l'échelle (non coté) : tubes de 8 × 4 po, pattes et croisillons de 2 po, plaque de 34 5/8 × 32 1/2 po à fentes de 7/8 × 2 1/4 po (17 colonnes en quinconce), rondins de 10 po. Les 15 pièces de bois ont 16 pi de long (longueur non cotée au plan). Arrimage d'après la page 2 et la vue de face : tendeurs à cliquet suspendus aux manilles d'un côté, crochets sur chaîne de l'autre ; la chaîne de chaque tendeur est attachée (elle passe sous la charge et remonte au crochet d'en face), levier rabattu. Peint en rouge Machines Roger : le plan ne précise pas de couleur de surface.",
    "parts": [
     [
      "1",
@@ -165,7 +165,7 @@
      "13",
      "WLL6600-1",
      2,
-     "RATCHET LOAD BINDER (tendeur à cliquet avec chaîne et crochet ; repère de la page 2)",
+     "RATCHET LOAD BINDER (tendeur à cliquet ; sa chaîne passe sous la charge jusqu'au crochet d'en face ; repère de la page 2)",
      {}
     ],
     [
