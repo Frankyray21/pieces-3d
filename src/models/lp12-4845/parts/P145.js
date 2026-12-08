@@ -3,22 +3,31 @@
 // motorisé (dessin 628-2705 et photo du côté gauche de la MRI 4845).
 // Différences avec 628-3848 (P157, caisson droit) : grande plaque d'appui pleine côté cadre (fenêtres d'allègement,
 // fente oblongue des orifices d'aspiration et de retour en bas), trappe de visite ronde boulonnée par une seule vis
-// centrale sur le pan coupé avant, indicateur de niveau sur ce même pan, reniflard sur console ; ni filtre de
-// retour ni goulotte de remplissage.
+// centrale sur le pan coupé avant, indicateur de niveau sur ce même pan, reniflard sur le dessus ; ni filtre de
+// retour ni goulotte de remplissage. Le caisson est aussi le logement des batteries 628-2747 (feuille P213 : vue de
+// dessus, batteries dans la moitié arrière de ce caisson ; coupe A-A, bac suspendu en haut d'un puits profond à
+// fond plat, orifice bas sur la paroi) : puits ouvert en haut, de l'arrière jusqu'à 0,24 m du nez, côté extérieur ;
+// l'huile occupe la bande côté cadre (0,11 m) et l'avant (pan coupé, trappe, niveau, reniflard). Le couvercle à
+// fentes posé sur le puits (photo) n'est ni dans 628-2444 ni dans 628-2705.
 // Repère : origine au centre du fond de la cuve, x vers l'avant, y vers le haut, z vers la DROITE comme le porteur
-// (la cuve s'étend vers -z, l'extérieur gauche ; plaque d'appui à z = +0,262, côté cadre).
-// Cotes (estimées : dessin sans cote, proportions des vues et caisson de P028) : cuve 0,74 × 0,50 × 0,78 m (h),
-// pan coupé de 0,44 m portant la trappe Ø 0,34 m, plaque d'appui 0,80 × 0,84 m, 8 encoches des vis 1/2 de 628-2705.
+// (la cuve s'étend vers -z, l'extérieur gauche ; plaque d'appui à z = +0,265, côté cadre).
+// Cotes (estimées : dessin sans cote, proportions des vues, feuille P213 et caisson de P028) : caisson
+// 0,74 × 0,53 × 0,86 m (h), pan coupé de 0,42 m portant la trappe Ø 0,34 m, puits des batteries 0,485 × 0,41 m
+// (intérieur, fond à 0,10 m), plaque d'appui 0,80 × 0,92 m, 8 encoches des vis 1/2 de 628-2705.
 // Visserie aux cotes de la liste : 5/16 NC × 1-1/2 (2), 5/8 NC × 2-1/4 (1).
 import { inch } from '../dim.js';
 import { tole, toleXZ } from '../outils.js';
 
 export const RES2444 = {
-  zMil: 0.25, // demi-profondeur de la cuve (plaque d'appui à zin = 0)
-  H: 0.78,
-  plaque: { x0: -0.4, x1: 0.4, y0: -0.02, y1: 0.82, t: 0.012 },
+  zMil: 0.265, // demi-profondeur du caisson (plaque d'appui à zin = 0)
+  H: 0.86,
+  plaque: { x0: -0.4, x1: 0.4, y0: -0.02, y1: 0.9, t: 0.012 },
   // Encoches des 8 vis 1/2 (x, y) sur les bords de la plaque d'appui.
-  trous: [[-0.383, 0.7], [-0.383, 0.62], [0.383, 0.7], [0.383, 0.62], [-0.3, -0.003], [-0.2, -0.003], [0.2, -0.003], [0.3, -0.003]],
+  trous: [[-0.383, 0.78], [-0.383, 0.7], [0.383, 0.78], [0.383, 0.7], [-0.3, -0.003], [-0.2, -0.003], [0.2, -0.003], [0.3, -0.003]],
+  // Plan (x, zin) du caisson et du puits des batteries (ouvert en haut, fond à yPuits).
+  plan: [[-0.37, 0], [0.37, 0], [0.37, 0.2], [0.11, 0.53], [-0.37, 0.53]],
+  puits: [[-0.355, 0.11], [0.13, 0.11], [0.13, 0.49], [0.105, 0.518], [-0.355, 0.518]],
+  yPuits: 0.1,
 };
 
 /** Forme de secours (pour P143) : caisson à pan coupé, plaque d'appui, trappe ronde, reniflard. */
@@ -26,10 +35,10 @@ export function reservoir2444Simple(api) {
   const { S } = api;
   const Z = (zin) => -(zin - RES2444.zMil);
   return S.group(
-    toleXZ(api, [[-0.37, Z(0)], [0.37, Z(0)], [0.37, Z(0.2)], [0.05, Z(0.5)], [-0.37, Z(0.5)]], RES2444.H, RES2444.H / 2, 'red'),
-    S.box(0.8, 0.84, 0.012, 'red', { pos: [0, 0.4, Z(-0.006)] }),
-    S.at(S.cyl(0.17, 0.02, 'red', { axis: 'z' }), [0.21, 0.36, Z(0.35)], [0, 2.388, 0]),
-    S.at(S.cyl(0.045, 0.13, 'white', { axis: 'y' }), [0.22, RES2444.H + 0.2, Z(0.1)]),
+    toleXZ(api, RES2444.plan.map(([x, z]) => [x, Z(z)]), RES2444.H, RES2444.H / 2, 'red', [RES2444.puits.map(([x, z]) => [x, Z(z)])]),
+    S.box(0.8, 0.92, 0.012, 'red', { pos: [0, 0.44, Z(-0.006)] }),
+    S.at(S.cyl(0.17, 0.02, 'red', { axis: 'z' }), [0.24, 0.36, Z(0.365)], [0, Math.atan2(0.33, -0.26), 0]),
+    S.at(S.cyl(0.045, 0.13, 'white', { axis: 'y' }), [0.3, RES2444.H + 0.12, Z(0.06)]),
   );
 }
 
@@ -41,39 +50,42 @@ export default function P145(api) {
   const Z = (zin) => -(zin - zMil);
   const P = (x, y, zin) => [x, y, Z(zin)];
 
-  const plan = [[-0.37, 0], [0.37, 0], [0.37, 0.2], [0.05, 0.5], [-0.37, 0.5]];
+  const plan = RES2444.plan;
+  const puits = RES2444.puits.map(([x, z]) => [x, Z(z)]);
   // Pan coupé avant extérieur : de A (côté avant) à B (côté extérieur), normale sortante n, rotation θ autour de y.
-  const A = [0.37, 0.2], B = [0.05, 0.5];
+  const A = plan[2], B = plan[3];
   const Lp = Math.hypot(B[0] - A[0], B[1] - A[1]);
-  const th = Math.atan2(0.684, -0.729);
+  const th = Math.atan2(B[1] - A[1], A[0] - B[0]);
   const pan = (s, y, d = 0) => {
     const u = [(B[0] - A[0]) / Lp, (B[1] - A[1]) / Lp];
     const x = A[0] + u[0] * s, zin = A[1] + u[1] * s;
     const p = P(x, y, zin);
     return [p[0] + Math.sin(th) * d, p[1], p[2] + Math.cos(th) * d];
   };
-  const sT = 0.22, yT = 0.36; // centre de la trappe sur le pan
+  const sT = 0.21, yT = 0.36; // centre de la trappe sur le pan
 
   // ---------------------------------------------------------------- 1 — cuve soudée 628-2700
   {
     const g = group();
     const pl = plan.map(([x, z]) => [x, Z(z)]);
-    g.add(toleXZ(api, pl, H, H / 2, 'red'));
-    // Tôle du dessus et fond débordants de 10 mm, cordons de soudure.
-    const deb = [[-0.38, 0], [0.38, 0], [0.38, 0.205], [0.055, 0.51], [-0.38, 0.51]].map(([x, z]) => [x, Z(z)]);
-    g.add(toleXZ(api, deb, 0.01, H + 0.005, 'red'));
+    // Caisson percé du puits des batteries (628-2747, coupe A-A : bac suspendu en haut d'un puits profond) :
+    // l'huile occupe la bande côté cadre et l'avant (pan coupé, trappe, niveau).
+    g.add(toleXZ(api, pl, H, H / 2, 'red', [puits]));
+    // Tôle du dessus (ouverte sur le puits) et fond débordants de 10 mm, fond du puits, cordons de soudure.
+    const deb = [[-0.38, 0], [0.38, 0], [0.38, 0.205], [0.115, 0.54], [-0.38, 0.54]].map(([x, z]) => [x, Z(z)]);
+    g.add(toleXZ(api, deb, 0.01, H + 0.005, 'red', [puits]));
     g.add(toleXZ(api, deb, 0.01, 0.005, 'red'));
+    g.add(toleXZ(api, puits, 0.01, RES2444.yPuits, 'red'));
+    // Orifice bas du puits (coupe A-A : sortie du tube d'évent des batteries), sur la paroi extérieure.
+    g.add(at(ring(0.03, 0.018, 0.012, 'red', { axis: 'z' }), P(-0.3, 0.17, 0.512)));
     const bord = pl.map(([x, z]) => [x, z]);
     g.add(S.weld([...bord, bord[0]].map(([x, z]) => [x, H - 0.002, z]), 0.006, 'red'));
-    // Panneau de visite du dessus (vue de dessus : rectangle à encoche) et sa poignée.
-    g.add(toleXZ(api, [[-0.3, 0.06], [0.05, 0.06], [0.05, 0.3], [-0.06, 0.3], [-0.06, 0.33], [-0.16, 0.33], [-0.16, 0.3], [-0.3, 0.3]].map(([x, z]) => [x, Z(z + 0.05)]), 0.008, H + 0.014, 'red'));
-    g.add(S.tube([[-0.18, H + 0.018, Z(0.2)], [-0.18, H + 0.05, Z(0.2)], [-0.08, H + 0.05, Z(0.2)], [-0.08, H + 0.018, Z(0.2)]], 0.006, 'zinc', { sharp: true }));
     // Plaque d'appui côté cadre : fenêtres d'allègement, fente oblongue des orifices, 4 trous, 8 encoches.
     const { x0, x1, y0, y1 } = PL;
     const enc = trous.map(([x, y]) => [x, y, I(0.28)]);
-    const fen = [S_rr(-0.3, 0.68, -0.02, 0.77, 0.03), S_rr(-0.36, 0.28, 0.38, 0.46, 0.03), S_rr(-0.27, 0.07, 0.3, 0.2, 0.065)];
+    const fen = [S_rr(-0.3, 0.76, -0.02, 0.85, 0.03), S_rr(-0.36, 0.28, 0.38, 0.46, 0.03), S_rr(-0.27, 0.07, 0.3, 0.2, 0.065)];
     const contour = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-    g.add(at(tole(api, contour, PL.t, 'red', [...enc, ...fen, [0.27, 0.71, 0.009], [0.31, 0.71, 0.009], [0.27, 0.75, 0.009], [0.31, 0.75, 0.009]]), [0, 0, Z(-PL.t / 2)]));
+    g.add(at(tole(api, contour, PL.t, 'red', [...enc, ...fen, [0.27, 0.79, 0.009], [0.31, 0.79, 0.009], [0.27, 0.83, 0.009], [0.31, 0.83, 0.009]]), [0, 0, Z(-PL.t / 2)]));
     // Orifices de la face côté cadre, visibles dans la fente : aspiration (bossage) et raccords de retour.
     const fac = Z(0);
     const ori = [[-0.06, 0.13, 0.024], [0.02, 0.11, 0.024], [0.1, 0.15, 0.016], [0.15, 0.15, 0.016], [0.1, 0.11, 0.016], [0.15, 0.11, 0.016], [0.2, 0.13, 0.011], [0.24, 0.15, 0.011], [0.24, 0.11, 0.011]];
@@ -86,9 +98,8 @@ export default function P145(api) {
     g.add(at(ring(0.175, 0.15, 0.014, 'red', { axis: 'z', seg: 48 }), pan(sT, yT, 0.007), [0, th, 0]));
     g.add(at(cyl(0.15, 0.002, 'blackCast', { axis: 'z', seg: 48 }), pan(sT, yT, 0.001), [0, th, 0]));
     g.add(at(box(0.02, 0.28, 0.03, 'red'), pan(sT, yT, -0.03), [0, th, 0]));
-    // Console du reniflard (tôle pliée avec gousset, avant côté cadre).
-    g.add(at(tole(api, [[0, 0], [0.12, 0], [0.12, 0.012], [0.012, 0.16], [0, 0.16]], 0.01, 'red'), P(0.27, H + 0.01, 0.02), [0, -Math.PI / 2, 0]));
-    g.add(box(0.12, 0.01, 0.12, 'red', { pos: P(0.22, H + 0.17, 0.08) }));
+    // Bossage du reniflard sur la tôle du dessus, coin avant côté cadre (photo : hors du puits des batteries).
+    g.add(at(cyl(0.03, 0.03, 'red'), P(0.3, H + 0.025, 0.06)));
     api.part('1', g, [0, -0.35, 0], { labelAt: [-0.2, 0.45, Z(0.51)] });
   }
 
@@ -127,22 +138,22 @@ export default function P145(api) {
   {
     const g = group();
     g.add(at(S.nut(0.06, 0.02, 'zinc', { axis: 'z' }), [0, 0, 0.012]));
-    g.add(at(S.shell(0.04, 0.036, 0.2, 'zinc', { axis: 'z', seg: 28 }), [0, 0, -0.11]));
+    g.add(at(S.shell(0.04, 0.036, 0.085, 'zinc', { axis: 'z', seg: 28 }), [0, 0, -0.05]));
     const tr = [];
-    for (let j = 0; j < 6; j++) for (let k = 0; k < 10; k++) {
+    for (let j = 0; j < 3; j++) for (let k = 0; k < 10; k++) {
       const a = (k / 10) * Math.PI * 2 + (j % 2) * 0.31;
       tr.push(at(box(0.006, 0.006, 0.006, 'black'), [Math.cos(a) * 0.0402, Math.sin(a) * 0.0402, -0.04 - j * 0.026]));
     }
     g.add(merged(tr, 'black'));
-    g.add(at(cyl(0.04, 0.004, 'zinc', { axis: 'z' }), [0, 0, -0.21]));
+    g.add(at(cyl(0.04, 0.004, 'zinc', { axis: 'z' }), [0, 0, -0.094]));
     api.part('9', at(g, [-0.17, 0.13, Z(0)]), [0, 0, 0.35]);
   }
 
-  // ---------------------------------------------------------------- 10 — filtre reniflard 1013417 (blanc, photo) sur sa console
+  // ---------------------------------------------------------------- 10 — filtre reniflard 1013417 (blanc, photo) sur son bossage
   api.part('10', group(
-    at(cyl(0.01, 0.05, 'zinc'), P(0.22, H + 0.2, 0.08)),
-    at(S.nut(0.026, 0.014, 'zinc'), P(0.22, H + 0.185, 0.08)),
-    at(lathe([[0, 0], [0.042, 0], [0.047, 0.006], [0.047, 0.13], [0.042, 0.14], [0, 0.142]], 'white', { seg: 32 }), P(0.22, H + 0.215, 0.08)),
+    at(cyl(0.01, 0.05, 'zinc'), P(0.3, H + 0.06, 0.06)),
+    at(S.nut(0.026, 0.014, 'zinc'), P(0.3, H + 0.047, 0.06)),
+    at(lathe([[0, 0], [0.042, 0], [0.047, 0.006], [0.047, 0.13], [0.042, 0.14], [0, 0.142]], 'white', { seg: 32 }), P(0.3, H + 0.075, 0.06)),
   ), [0, 0.4, 0]);
 
   return { view: { dir: [1, 0.55, -0.9] } };

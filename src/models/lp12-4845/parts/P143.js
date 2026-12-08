@@ -5,7 +5,7 @@
 // étiquette « HYDRAULIC WHEEL DRIVE OIL RESERVOIR »).
 // Repère du porteur (dim.js) : origine au sol sous l'axe d'articulation, x vers l'avant, z vers la droite.
 // Place : caisson avant gauche de P028 (AR.caisson, x de -1,12 à -0,38 m) ; plaque d'appui contre le flanc du cadre
-// (z = -0,43 m), fond de la cuve à 0,36 m du sol (dessus de la plaque à 1,18 m, sous le couvercle du caisson).
+// (z = -0,43 m), fond de la cuve à 0,36 m du sol (dessus du caisson à 1,22 m, plaque à 1,26 m).
 // Cotes : vis HHCS 1/2 NC × 2-1/4 GR8 (8), écrous Nylstop 1/2 (8), rondelles plates 1/2 (16) ; couple 80 lb·pi
 // graissé / 110 lb·pi à sec (dessin).
 import { inch } from '../dim.js';

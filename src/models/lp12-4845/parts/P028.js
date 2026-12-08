@@ -254,7 +254,7 @@ export default function P028(api) {
     g.add(box(0.2, 0.16, 0.16, 'blackCast', { r: 0.01, pos: [-2.4, 1.3, -0.5] }));
     g.add(at(cyl(0.07, 0.18, 'plastic', { axis: 'y' }), [-2.4, 1.47, -0.5]));
     g.add(tube([[-2.4, 1.24, -0.45], [-1.5, 0.98, -0.45], [-0.4, RAIL - 0.02, -0.2], [0, RAIL + I(4), -0.08]], 0.004, 'black'));
-    api.part('10', g, [0, 0.2, -0.3]);
+    api.part('10', sousOu(api, 'P161', () => g), [0, 0.2, -0.3]);
   }
 
   // ---------------------------------------------------------------- 11 — extincteur 20 lb couché sur la tablette droite (photo)

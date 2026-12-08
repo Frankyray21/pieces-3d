@@ -14,7 +14,7 @@
 // tracé estimé). Estimé : pompe orientée face vers l'extérieur gauche, bride à z = -0,353 ; répartiteur à plat
 // sur le dessus du cadre motorisé (y = 0,95 m) à x = -0,85, z = -0,3, entrée vers la pompe ; points graissés aux
 // places des vérins de direction (repère 17 de P028) et des bossages d'articulation (repère 1 de P028) ;
-// cartouches EP1 de 14 oz (Ø 51 × 230 mm) couchées sous la pompe.
+// cartouches EP1 de 14 oz (Ø 51 × 230 mm) couchées sur le cadre, derrière la bride de la pompe.
 import * as THREE from 'three';
 import { RAIL } from '../dim.js';
 import { sousOu } from '../outils.js';
@@ -153,17 +153,17 @@ export default function P163(api) {
       g.add(S.hose([a, [a[0], a[1], a[2] - s * 0.04], ...pts, prol(b.p, b.d, 0.05), b.p], r));
     };
     // Gauche du dessin (s = -1) : tige gauche (3e section), articulation haute (4e).
-    ligne('2-1', 'tigeG', [[-0.6, 0.98, -0.2], [-0.25, 0.93, -0.3]]);
-    ligne('3-1', 'artH', [[-0.6, 0.975, -0.16], [-0.3, 0.97, -0.08]]);
+    ligne('2-1', 'tigeG', [[-0.75, 0.975, -0.17], [-0.45, 0.97, -0.2], [-0.15, 0.93, -0.32]]);
+    ligne('3-1', 'artH', [[-0.7, 0.975, -0.15], [-0.4, 0.985, -0.07]]);
     // Droite du dessin (s = +1) : tige droite (3e), articulation basse (4e, H06-EEE-108).
-    ligne('21', 'tigeD', [[-0.7, 0.99, -0.42], [-0.55, 1.0, -0.1], [-0.3, 0.97, 0.2], [-0.05, 0.9, 0.34]]);
-    ligne('31', 'artB', [[-0.7, 0.98, -0.43], [-0.5, 0.75, -0.43], [-0.3, 0.5, -0.2], [-0.2, 0.46, -0.05]]);
+    ligne('21', 'tigeD', [[-0.75, 0.99, -0.44], [-0.55, 1.0, -0.25], [-0.35, 0.98, 0.05], [-0.1, 0.92, 0.3]]);
+    ligne('31', 'artB', [[-0.76, 0.97, -0.44], [-0.62, 0.82, -0.42], [-0.45, 0.63, -0.28], [-0.25, 0.53, -0.1]]);
     api.part('11', g, [0, 0.08, -0.2], { labelAt: [-1.7, 0.985, -0.37] });
   }
 
   // ---------------------------------------------------------------- 10 — cartouches de graisse EP1 (×4)
   for (let i = 0; i < 4; i++) {
-    const z = -0.42 + i * 0.058;
+    const z = -0.2 + i * 0.058;
     const c = group(
       lathe([[0, -0.115], [0.0245, -0.115], [0.0255, -0.112], [0.0255, 0.112], [0.0245, 0.115], [0.008, 0.115], [0.008, 0.122], [0, 0.122]], 'white', { axis: 'x', seg: 28 }),
       at(cyl(0.0258, 0.07, 'red', { axis: 'x', seg: 28 }), [0, 0, 0]),
