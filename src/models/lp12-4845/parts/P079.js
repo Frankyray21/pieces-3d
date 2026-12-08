@@ -11,7 +11,8 @@
 //    l'arrière (ouvertures intérieures de P055), deux à l'avant sur les ailes du support de phares (estimé) ;
 //  - gyrophare ambre (19) sur son support (20) au coin avant droit de la cabine, à la place du bloc 6 de P028 ;
 //  - batteries (3, mêmes pièces que la ligne 1 de P213) à la place de P213 (BATT), protège-bornes (16, 17),
-//    couvercle de protection (4), coupe-batterie (6) côté gauche derrière le caisson avant (étiquette « BATTERY
+//    capot isolant des bornes (4), coupe-batterie (6) sur le flanc gauche du capot moteur, juste derrière le
+//    caisson avant gauche qui porte les batteries (étiquette « BATTERY
 //    DISCONNECT » de la photo ph26), câble de démarreur (5) de la batterie au coupe-batterie puis au démarreur
 //    (côté gauche du moteur, P031) et câble de masse, sous gaine haute température 1 po (9) et colliers (10, 11) ;
 //  - avertisseur (7) contre le flanc gauche du cadre avant, derrière le pare-chocs ; alarme de recul (8) sous
@@ -126,6 +127,7 @@ export default function P079(api) {
   const Wb = 0.173, Lb = 0.33, Hb = 0.225, y0 = YT + 0.01, jeu = I(1.45);
   const xb = [XB - (Wb + jeu) / 2, XB + (Wb + jeu) / 2];
   const yBorne = y0 + Hb + 0.016;
+  const SZ = ZB < 0 ? -1 : 1; // côté extérieur de la machine (comme P213) : sorties des câbles vers l'intérieur (−SZ)
   const bornes = {};
   xb.forEach((xc, i) => {
     const g = group();
@@ -134,8 +136,8 @@ export default function P079(api) {
     g.add(merged([-0.035, 0.035].flatMap((dx) => [-0.04, 0, 0.04].map((dz) => at(cyl(0.012, 0.009, 'grey', { seg: 14 }), [dx, Hb + 0.0045, dz]))), 'grey'));
     const sx = i === 0 ? -1 : 1;
     for (const [sz, pol] of (i === 0 ? [[1, '+'], [-1, '-']] : [[1, '-'], [-1, '+']])) {
-      g.add(at(lathe([[0, 0], [0.016, 0], [0.014, 0.012], [0.011, 0.016], [0, 0.016]], 'castIron', { seg: 18 }), [sx * 0.05, Hb, sz * 0.13]));
-      bornes[`${i}${pol}`] = [xc + sx * 0.05, yBorne, ZB + sz * 0.13];
+      g.add(at(lathe([[0, 0], [0.016, 0], [0.014, 0.012], [0.011, 0.016], [0, 0.016]], 'castIron', { seg: 18 }), [sx * 0.05, Hb, sz * SZ * 0.13]));
+      bornes[`${i}${pol}`] = [xc + sx * 0.05, yBorne, ZB + sz * SZ * 0.13];
     }
     api.part('3', at(g, [xc, y0, ZB]), [(i ? 1 : -1) * 0.25, 0.3, 0]);
   });
@@ -148,21 +150,22 @@ export default function P079(api) {
     c.add(m);
     return c;
   };
-  api.part('17', at(capuchon('red', [0, 0, -1]), bornes['1+']), [0, 0.35, 0]);
+  api.part('17', at(capuchon('red', [0, 0, -SZ]), bornes['1+']), [0, 0.35, 0]);
   api.part('17', at(capuchon('red', [1, 0, 0]), bornes['0+']), [0, 0.35, 0]);
-  api.part('16', at(capuchon('rubber', [0, 0, -1]), bornes['0-']), [0, 0.35, 0]);
+  api.part('16', at(capuchon('rubber', [0, 0, -SZ]), bornes['0-']), [0, 0.35, 0]);
   api.part('16', at(capuchon('rubber', [-1, 0, 0]), bornes['1-']), [0, 0.35, 0]);
-  // 4 — protection des batteries : couvercle en polyéthylène noir à rebords, au-dessus de la bride.
+  // 4 — protection des batteries : capot isolant en polyéthylène noir sur la rangée des bornes de sortie (côté
+  //     intérieur), à rabat vertical, au-dessus des goujons et sous le couvercle du caisson.
   {
-    const yc = yBorne + 0.045;
-    const g = group(box(0.46, 0.005, 0.4, 'plastic', { r: 0.002, pos: [XB, yc, ZB] }));
-    for (const s of [-1, 1]) g.add(box(0.005, 0.05, 0.4, 'plastic', { pos: [XB + s * 0.2275, yc - 0.025, ZB] }));
-    g.add(box(0.46, 0.05, 0.005, 'plastic', { pos: [XB, yc - 0.025, ZB + 0.1975] }));
-    api.part('4', g, [0, 0.55, 0]);
+    const zr = ZB - SZ * 0.13, yc = yBorne + 0.037;
+    const g = group(box(0.44, 0.004, 0.1, 'plastic', { r: 0.0015, pos: [XB, yc, zr] }));
+    g.add(box(0.44, 0.07, 0.004, 'plastic', { pos: [XB, yc - 0.035, zr - SZ * 0.05] }));
+    for (const s of [-1, 1]) g.add(box(0.004, 0.035, 0.1, 'plastic', { pos: [XB + s * 0.218, yc - 0.0175, zr] }));
+    api.part('4', g, [0, 0.5, -SZ * 0.15]);
   }
 
   // ------------------------------------------------------------ 6 — coupe-batterie (côté gauche, derrière le caisson avant)
-  const SW = { x: -1.22, y: 1.16, z: -0.62 };
+  const SW = { x: -1.25, y: 1.3, z: -0.552 };
   api.part('6', group(
     box(0.11, 0.13, 0.006, 'red', { pos: [SW.x, SW.y, SW.z - 0.003] }),
     at(S.boltSet([[-0.045, 0.055, 0], [0.045, 0.055, 0], [-0.045, -0.055, 0], [0.045, -0.055, 0]], I(0.25), I(0.75), 'zinc', { axis: 'z' }), [SW.x, SW.y, SW.z - 0.006], [0, Math.PI, 0]),
@@ -175,16 +178,16 @@ export default function P079(api) {
   // ------------------------------------------------------------ 5 — câble de démarreur 3/0 (150 po) et 9 — gaine 1 po (150 po)
   const dem = e2m([0.2, -0.035, 0.25]); // borne + du solénoïde du démarreur (P031)
   const bP = bornes['1+'], bM = bornes['0-'];
-  const plus1 = [[bP[0], bP[1] + 0.004, bP[2] - 0.045], [bP[0], bP[1] + 0.02, bP[2] - 0.09], [bP[0] + 0.03, YT + 0.12, ZB - 0.3],
-    [-0.7, 0.95, 0.28], [-0.95, 0.93, 0], [-1.12, 1.0, -0.42], [SW.x + 0.017, SW.y - 0.03, SW.z + 0.1], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.085]];
-  const plus2 = [[SW.x - 0.017, SW.y - 0.01, SW.z + 0.085], [SW.x - 0.03, SW.y - 0.04, SW.z + 0.12], [-1.38, 1.22, -0.45], [-1.56, 1.3, -0.32], [dem[0], dem[1] + 0.005, dem[2] - 0.015]];
-  const masse = [[bM[0], bM[1] + 0.004, bM[2] - 0.045], [bM[0], bM[1] + 0.02, bM[2] - 0.09], [bM[0] - 0.03, YT + 0.12, ZB - 0.3],
-    [-1.05, 0.93, 0.2], [-1.3, 0.95, 0.05], [-1.5, 1.07, -0.05]];
+  const plus1 = [[bP[0], bP[1] + 0.004, bP[2] - SZ * 0.045], [bP[0], bP[1] + 0.02, bP[2] - SZ * 0.09], [bP[0] + 0.03, YT + 0.12, ZB - SZ * 0.3],
+    [XB - 0.05, YT + 0.1, ZB - SZ * 0.36], [-1.08, 1.08, -0.43], [-1.2, 1.22, -0.45], [SW.x + 0.017, SW.y - 0.03, SW.z + 0.1], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.085]];
+  const plus2 = [[SW.x - 0.017, SW.y - 0.01, SW.z + 0.085], [SW.x - 0.03, SW.y - 0.04, SW.z + 0.12], [-1.4, 1.26, -0.42], [-1.56, 1.3, -0.32], [dem[0], dem[1] + 0.005, dem[2] - 0.015]];
+  const masse = [[bM[0], bM[1] + 0.004, bM[2] - SZ * 0.045], [bM[0], bM[1] + 0.02, bM[2] - SZ * 0.09], [bM[0] - 0.03, YT + 0.12, ZB - SZ * 0.3],
+    [-1.12, 0.98, -0.33], [-1.3, 1.0, -0.18], [-1.5, 1.07, -0.08]];
   const Rc = 0.0085;
   const cosse = (p, d) => group(at(S.washer(0.014, I(0.2), 0.003, 'copper'), p), S.rod(p, [p[0] + d[0] * 0.035, p[1] + d[1] * 0.035, p[2] + d[2] * 0.035], 0.009, 'copper'));
   api.part('5', group(
     cableC(plus1, Rc), cableC(plus2, Rc), cableC(masse, Rc),
-    cosse(bP, [0, 0, -1]), cosse(bM, [0, 0, -1]), cosse(dem, [0, 0, -1]), cosse(masse[masse.length - 1], [-1, 0, 0]),
+    cosse(bP, [0, 0, -SZ]), cosse(bM, [0, 0, -SZ]), cosse(dem, [0, 0, -1]), cosse(masse[masse.length - 1], [-1, 0, 0]),
     at(S.boltSet([[0, 0, 0]], I(0.375), I(1), 'zinc', { axis: 'x' }), masse[masse.length - 1]),
   ), [0, -0.25, 0]);
   api.part('17', at(capuchon('red', [0, 0, -1]), [dem[0], dem[1] - 0.012, dem[2] + 0.005], [Math.PI / 2, 0, 0]), [0, 0, 0.2]);

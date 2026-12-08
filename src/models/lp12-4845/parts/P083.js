@@ -355,7 +355,7 @@ export default function P083(api) {
   const lg2 = { p: add(Lg.pos, [-L97 / 2 - 0.0006, H97 * 0.42, 0]), d: [-1, 0, 0] };
   const lg3 = { p: add(Lg.pos, [L97 / 2 + 0.0006, H97 * 0.62, 0]), d: [1, 0, 0] };
   // 14 (1/3 et 2/3) — coudes 202702-12-12 sur les orifices 1 et 2.
-  const r14a = pose(raccord('coude', FIL[12]), lg1.p, lg1.d, [1, 0, 0]);
+  const r14a = pose(raccord('coude', FIL[12]), lg1.p, lg1.d, [-1, 0, 0]);
   api.part('14', r14a.obj, [0, -0.06, -0.2]);
   const r14b = pose(raccord('coude', FIL[12]), lg2.p, lg2.d, [0, -1, 0]);
   api.part('14', r14b.obj, [-0.06, 0, -0.2]);
@@ -521,15 +521,15 @@ export default function P083(api) {
   // ------------------------------------------------------------ flexibles (un objet par boyau, de raccord à raccord)
   const H = (ref, h, ex = [0, 0.12, 0]) => api.part(ref, h, ex);
   // 12 — H97-PPP-045 : refoulement de la pompe → entrée du filtre (par-dessus la pompe).
-  H('12', flex(t13Out, r13b.outs[0], [[-0.78, 1.5, -0.27], [-0.86, 1.74, -0.05], [-0.98, 1.8, 0.35]], 16), [0, 0.2, 0]);
+  H('12', flex(t13Out, r13b.outs[0], [[-0.78, 1.5, -0.27], [-0.86, 1.68, -0.05], [-0.98, 1.76, 0.35]], 16), [0, 0.2, 0]);
   // 21 — aspiration : réservoir (face extérieure) → bride d'aspiration de la pompe, devant la cuve.
   H('21', flex(t77.outs[0], t17.outs[0], [[-0.73, 1.33, 0.3], [-0.5, 1.22, 0.42], [-0.37, 1.0, 0.62], [-0.37, 0.62, 0.86], [-0.6, 0.5, 0.93]], 32, 0.06), [0.15, 0, 0.15]);
   // 22 — drain du carter → couvercle du réservoir.
   H('22', flex(r29a.outs[0], r51.outs[0], [[-0.84, 1.52, 0.2], [-0.72, 1.36, 0.42]], 8), [0, 0.15, 0.1]);
   // 23 — sortie du filtre (branche du té 18) → orifice 1 de la valve logique.
-  H('23', flex(t18Br, r14a.outs[0], [[-0.98, 1.6, 0.84], [-0.97, 1.3, 0.7]], 12), [0, 0.1, 0.15]);
+  H('23', flex(t18Br, r14a.outs[0], [[-1.02, 1.5, 0.85], [-1.0, 1.27, 0.64]], 12), [0, 0.1, 0.15]);
   // 27 — sortie du filtre (té 18) → entrée P du distributeur.
-  H('27', flex(t18Run, r14c.outs[0], [[-1.02, 1.9, 0.86], [-1.03, 1.86, 0.4]], 12), [0, 0.2, 0.05]);
+  H('27', flex(t18Run, r14c.outs[0], [[-1.0, 1.88, 0.95], [-1.02, 1.84, 0.5], [-0.99, 1.75, 0.2]], 12), [0, 0.2, 0.05]);
   // 24 — orifice 2 de la valve logique → coupleur de pression (cloison 65).
   H('24', flex(r14b.outs[0], bP.int, [[-0.94, 1.25, 0.56], [-0.8, 1.27, 0.53], [-0.68, 1.42, 0.52]], 12), [0, 0.05, -0.15]);
   // 25 — coupleur de retour (cloison 49) → filtre de retour du réservoir.

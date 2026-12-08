@@ -5,8 +5,8 @@
 // REPÈRE PROPRE : origine au centre de la base 206-014, sur sa face de dessous. Z = axe du tambour (plaque gauche
 // 206-016 et moteur hydraulique côté +Z, plaque droite 206-015 et transmission côté −Z), X vers le côté du
 // guide-câble (vis d'enroulement et sortie du câble par la fente du carter avant 206-023), Y vers le haut.
-// Hors tout ≈ 30 (X) × 15 (Y) × 29 po (Z, du volant 206-018 au bout du moteur), soit 0,76 × 0,38 × 0,74 m.
-// Axe du tambour à x = −(XD), y = 7 po (TREUIL.axe, en mètres).
+// Hors tout ≈ 24,5 (X) × 14,7 (Y) × 29,5 po (Z, du boulon du volant 206-018 au bout du moteur), soit 0,62 × 0,37 × 0,75 m.
+// Axe du tambour à x = +0,23 po, y = 7 po ; axe de la vis à x = 10,87, y = 5,2 po (TREUIL.axe et TREUIL.vis, en mètres).
 //
 // Même famille que le treuil XW-2100 du DR-1500 (dr1500-u, P014) : mêmes paliers MFC-2, pignon 40BS14-1, pignon
 // 206-033, tendeur Rosta SE15 et pignon N0.500-10S, volant 206-018, rondelle 206-004. Différences lues page 9 :
@@ -29,7 +29,7 @@
 //            largeur du tambour ≈ 0,87 × entretoises, forme des plaques (tête ronde, gradin, prolongement bas vers
 //            la vis), formes des gardes.
 //   [estimé] épaisseurs (plaques 1/2, gardes 12 et 10 ga), hauteur de l'axe (7 po), place des trous, du tendeur,
-//            des pattes. L'entraxe tambour / vis est CALCULÉ pour que la boucle de 39 po se ferme (≈ 10,7 po).
+//            des pattes. L'entraxe tambour / vis est CALCULÉ pour que la boucle de 39 po se ferme (≈ 10,9 po).
 //            Plaques de côté : ≈ 34 lb à 1/2 po d'épaisseur pour 29,5 lb au manuel (contour estimé un peu grand).
 import { inch } from '../dim.js';
 import { sousOu } from '../outils.js';
@@ -321,15 +321,15 @@ export default function P012(api, opts = {}) {
     lathe([[0.5, 0], [0.875, 0], [0.875, 0.75], [1.05, 0.9], [3.2, 0.95], [3.5, 1.05], [3.5, 1.35], [3.2, 1.45], [1.1, 1.4], [0.875, 1.25], [0.5, 1.25]]
       .map(([r, z]) => [r * IN, (-z) * IN]), 'lightGrey', { axis: 'z', seg: 56 }),
     ...[0, 1, 2].map((k) => at(ring((1.6 + 0.6 * k) * IN, (1.55 + 0.6 * k) * IN, 0.02 * IN, 'lightGrey', { axis: 'z', seg: 48 }), p3(0, 0, -1.45))),
-  ), p3(B[0], B[1], zH)), [0, 0, -30]);
-  P('2', at(ring(0.875 * IN, 0.265 * IN, 0.19 * IN, 'steel', { axis: 'z', seg: 32 }), p3(B[0], B[1], zH - 1.25 - 0.095)), [0, 0, -34]);
-  P('22', at(merged([S.spring(0.42 * IN, 0.07 * IN, 0.75 * IN, 5, 'steel', { axis: 'z' })], 'steel'), p3(B[0], B[1], zH - 1.44 - 0.375)), [0, 0, -37]);
+  ), p3(B[0], B[1], zH)), [0, 0, -44]);
+  P('2', at(ring(0.875 * IN, 0.265 * IN, 0.19 * IN, 'steel', { axis: 'z', seg: 32 }), p3(B[0], B[1], zH - 1.25 - 0.095)), [0, 0, -48]);
+  P('22', at(merged([S.spring(0.42 * IN, 0.07 * IN, 0.75 * IN, 5, 'steel', { axis: 'z' })], 'steel'), p3(B[0], B[1], zH - 1.44 - 0.375)), [0, 0, -51]);
   P('29', at(group(
     at(cyl(0.375 * IN, 0.31 * IN, 'blackOxide', { axis: 'z', seg: 24 }), p3(0, 0, -0.155)),
     at(cyl(0.125 * IN, 0.02 * IN, 'gunmetal', { axis: 'z', seg: 6 }), p3(0, 0, -0.31)),
     at(cyl(0.25 * IN, 1.25 * IN, 'blackOxide', { axis: 'z', seg: 16 }), p3(0, 0, 0.625)),
     at(cyl(0.1875 * IN, 0.6 * IN, 'blackOxide', { axis: 'z', seg: 12 }), p3(0, 0, 1.55)),
-  ), p3(B[0], B[1], -VIS.zEndR - 1.25)), [0, 0, -40]);
+  ), p3(B[0], B[1], -VIS.zEndR - 1.25)), [0, 0, -55]);
 
   // ---------------------------------------------------------------- 10 — garde droite 206-022 (carter de chaîne, 10 ga)
   // Boîte de la plaque droite (−8,5) au plan −11,6 : enveloppe des deux pignons, du tendeur et du palier, et fermeture
