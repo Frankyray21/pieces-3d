@@ -5,8 +5,8 @@
 export const IN = 0.0254;
 export const inch = (v) => v * IN;
 
-// Roues 12.00-20 : diamètre hors tout ≈ 1,10 m, largeur ≈ 0,31 m (photos : Solideal / Magnum).
-export const ROUE = { r: 0.55, w: 0.31, voie: inch(33) };
+// Roues 12.00-20 : diamètre hors tout ≈ 1,12 m, largeur ≈ 0,31 m (photos : Solideal / Magnum).
+export const ROUE = { r: 0.56, w: 0.31, voie: inch(33) };
 // Dessus des longerons du cadre avant : axe des moteurs de roue 11,4 po sous le dessus (dessin 628-2450).
 export const RAIL = ROUE.r + inch(11.4);
 // Essieu avant : 102-1/16 po devant l'axe d'articulation (dessin 628-2450). Essieu oscillant arrière : photos.
@@ -15,9 +15,12 @@ export const ESSIEU_AR = -1.88;
 // Pions de centrage de la cassette (626-9422) : x = 52-1/4 et 142-1/4 po, z = ±16-3/4 po.
 export const PIONS = { x: [inch(52.25), inch(142.25)], z: inch(16.75) };
 
-// Cassette de forage posée sur les pions (photos) : dessus du plancher.
-export const CASSETTE = { x0: inch(46), x1: inch(150), y: RAIL + 0.1, z: 0.62 };
+// Plancher gris foncé de la cassette de forage (photos) : dessus à 1,00 m, caissons rouges dessous, de chaque côté.
+export const CASSETTE = { x0: 0.5, x1: 2.03, y: 1.0, z: 0.98 };
 
-// Mât en position de transport (couché sur la machine, avant vers l'avant) : axe du tube du mât.
-// Le serre-tiges arrive à ≈ 5,1 m devant l'articulation (photos sur la remorque).
-export const MAT = { y: 1.85, z: 0, xAv: 5.05, xGlis: 3.95 };
+// Bras GA035 : origine de son repère sur le dessus du cadre avant, au milieu du socle (profil gauche des photos).
+export const BRAS = { x: 3.6, y: RAIL };
+
+// Mât en position de transport (photos) : couché le long du côté droit, face de la table tournée vers la droite,
+// avant penché vers le bas. Position de l'axe du mât à son bout avant ; pente en radians.
+export const MAT = { x: 4.97, y: 1.5, z: 0.36, pente: (7.5 * Math.PI) / 180 };

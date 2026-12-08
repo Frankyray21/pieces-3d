@@ -1,169 +1,260 @@
 // P004 — Bras de positionnement GA035 (DR Fab, rév. B, 2022-12-19), pages 1 et 2 du manuel.
-// Repère : origine sur l'axe du mât, au milieu de la glissière (9) ; x vers l'avant, y vers le haut, z vers la
-// droite. Position de transport : glissière verticale à gauche du mât, structure en « L » (7) sur l'entraînement
-// d'orientation à axe transversal, support IMO (3) sur l'entraînement à axe vertical, bras coudé (2) replié vers
-// l'arrière jusqu'à la base pivot (1) posée sur la cassette. Vérin de levée (13, DR-HBU5010) sous le bras,
-// vérin d'inclinaison (14, DR-HBU4030) au-dessus, sous son garde (10). Pattes de stiff (11) et leurs pieds (12)
-// rangées sous la glissière. Agencement d'après les vues des pages 1 et 2 ; cotes à l'échelle des vérins.
-import { inch, MAT, CASSETTE } from '../dim.js';
-import { verinAB } from '../outils.js';
+// Repère : celui de la machine, ramené sur le dessus du cadre avant au milieu du socle (dim.js : BRAS) ;
+// x vers l'avant, y vers le haut, z vers la droite. Les cotes ci-dessous sont écrites dans le repère de la
+// machine puis décalées.
+// Pose de transport relevée sur les photos de la MRI 4845 (profil gauche, vues avant et arrière) :
+// socle coulissant gris et dalle rouge sur le cadre, tour à deux flasques portant l'écusson (1), bras coudé (2)
+// descendant vers l'avant, vérin de levée (13) dans la tour, vérin d'inclinaison noir (14) au-dessus sous son
+// garde rouge (10), support IMO (3) à l'axe avant du bras avec la première couronne d'orientation (axe vers
+// l'avant, penché de 20°), structure en « L » (7) à plaque avant fenêtrée portant la seconde couronne (axe
+// transversal) et la glissière (9) qui tient le mât couché à droite ; béquilles avant (11) et leurs pieds
+// dentés (12) de chaque côté du cadre, vérins gris.
+import { inch, RAIL, BRAS, MAT } from '../dim.js';
+import { MAST } from './P014.js';
+import { verinAB, tole, toleZY, arc, rect, bande, decal, M } from '../outils.js';
+
+// Géométrie du bras dans le repère de la machine (m), relevée sur le profil gauche.
+export const GA = {
+  ZB: -0.31,            // plan médian du bras et de la tour
+  A: [3.21, 1.76],      // axe du bras sur la tour
+  B: [3.86, 1.39],      // coude du bras
+  C: [4.65, 1.39],      // axe avant du bras (support IMO)
+  TL: [3.28, 1.98],     // œil du vérin d'inclinaison sur la tour
+  TH: [4.21, 1.81],     // œil du vérin d'inclinaison sur le support IMO
+  T: (20 * Math.PI) / 180, // piqué de la tête
+  P: [5.125, 1.515],    // centre de la plaque avant de la structure en L
+};
 
 export default function P004(api) {
   const { S } = api;
-  const { at, group, box, cyl, ring, extrude, rod } = S;
+  const { at, group, box, cyl, ring, rod } = S;
   const I = inch;
-  const ZG = -0.17;            // plan de la glissière
-  const ZB = -0.42;            // plan du bras
-  const YD = CASSETTE.y - MAT.y; // plancher de la cassette
-  const Pf = [-0.25, -0.64];   // axe bras / support IMO (GA043)
-  const Pu = [-0.25, -0.5];    // axe d'attache IMO haut (GA060)
-  const Pb = [-1.32, -0.62];   // axe pivot du bras sur sa base (GP0345)
-  const Pt = [Pb[0] + 0.03, -0.44]; // oreille haute de la base (vérin 14)
-  const Pl = [Pb[0] + 0.1, -0.84];  // oreille basse de la base (vérin 13)
-  const Pm = [Pb[0] + 0.55, -0.74]; // oreille du vérin 13 sous le bras
+  const { ZB, A, B, C, TL, TH, T, P } = GA;
+  const O = [-BRAS.x, -BRAS.y, 0];
+  const part = (ref, g, ex, o) => api.part(ref, at(group(g), O), ex, o);
+  const Y0 = RAIL;                       // dessus du cadre avant
+  const YD = Y0 + 0.385;                 // dessus de la dalle rouge
+  const ca = Math.cos(T), sa = Math.sin(T);
+  const Ra = [P[0] - 0.2 * ca, P[1] + 0.2 * sa]; // centre de la première couronne
+  // Repère de la tête : X selon l'axe de la couronne (vers l'avant et le bas), Y perpendiculaire, Z = z machine.
+  const tete = (g) => at(group(g), [Ra[0], Ra[1], ZB], [0, 0, -T]);
+  const versTete = ([x, y]) => { const dx = x - Ra[0], dy = y - Ra[1]; return [dx * ca - dy * sa, dx * sa + dy * ca]; };
+  const Cl = versTete(C), THl = versTete(TH);
 
-  // 9 — glissière (GA046) : base de glissière, glissière de mât, 4 brides en V autour du tube du mât.
+  // ---------------------------------------------------------------- 1 — base pivot du bras (GA036)
   {
     const g = group();
-    g.add(box(0.95, 0.4, 0.025, 'grey', { pos: [0, 0, ZG] }));
-    g.add(box(0.9, 0.34, 0.03, 'grey', { pos: [0, 0, ZG - 0.03] }));
-    for (const s of [-1, 1]) g.add(box(0.95, 0.03, 0.05, 'grey', { pos: [0, s * 0.185, ZG + 0.02] }));
-    for (let k = 0; k < 7; k++) g.add(S.bolt(I(0.75), I(2), 'zinc', { axis: 'z', pos: [-0.42 + k * 0.14, 0.15, ZG + 0.02] }));
-    for (const x of [-0.36, 0.36]) for (const s of [-1, 1]) {
-      // bride en V : mâchoire qui coiffe l'angle du tube et deux boulons traversants
-      const y = s * (MAT_H / 2 + 0.02);
-      g.add(box(0.1, 0.03, 0.17, 'grey', { pos: [x, y, ZG + 0.09] }));
-      g.add(box(0.1, 0.05, 0.02, 'grey', { pos: [x, y - s * 0.02, MAT_W / 2 + 0.015] }));
-      g.add(S.bolt(I(0.75), I(4), 'zinc', { axis: 'y', pos: [x, y + s * 0.03, -0.02] }));
-    }
-    api.part('9', g, [0, 0, -0.25]);
-  }
-
-  // 8 — support du mode transport : patte à encoche boulonnée au bout avant de la glissière.
-  api.part('8', at(extrude([[0, -0.1], [0.12, -0.1], [0.12, 0.02], [0.08, 0.02], [0.08, -0.04], [0, -0.04]], 0.02, 'grey'), [0.47, -0.12, ZG + 0.03]), [0.25, 0, -0.1]);
-
-  // 7 — structure en « L » (GA058) : entraînement d'orientation WDH300 à axe transversal sous la glissière,
-  // âme verticale et semelle posée sur l'entraînement du support IMO ; moteurs hydrauliques et blocs.
-  {
-    const g = group();
-    g.add(at(cyl(0.21, 0.1, 'grey', { axis: 'z' }), [0, -0.02, ZG - 0.1]));
-    g.add(at(S.boltCircle(24, 0.18, I(0.625), I(1.5), 'zinc', { axis: '-z' }), [0, -0.02, ZG - 0.15]));
-    g.add(at(cyl(0.09, 0.1, 'grey', { axis: 'y' }), [0.2, 0.12, ZG - 0.1]));
-    g.add(at(cyl(0.05, 0.14, 'black', { axis: 'y' }), [0.2, 0.23, ZG - 0.1]));
-    g.add(box(0.06, 0.05, 0.06, 'zinc', { pos: [0.2, 0.33, ZG - 0.1] }));
-    g.add(box(0.5, 0.42, 0.025, 'grey', { pos: [0, -0.2, -0.4] }));
-    g.add(box(0.5, 0.025, 0.3, 'grey', { pos: [0, -0.4, -0.4] }));
-    for (const x of [-0.24, 0.24]) g.add(at(extrude([[0, 0], [0.25, 0], [0, 0.3]], 0.02, 'grey'), [x, -0.39, -0.39], [0, Math.PI / 2, 0]));
-    api.part('7', g, [0, 0.15, -0.35]);
-  }
-
-  // 3 — support IMO horizontal (GA051) : entraînement d'orientation WDH300 à axe vertical, caisson et oreilles
-  // arrière (axe du bras en bas, axe d'attache IMO en haut), moteurs hydrauliques et bloc cross-pilot.
-  {
-    const g = group();
-    g.add(at(cyl(0.21, 0.1, 'grey', { axis: 'y' }), [0, -0.47, ZB]));
-    g.add(at(S.boltCircle(22, 0.18, I(0.625), I(2.75), 'zinc', { axis: 'y' }), [0, -0.42, ZB]));
-    g.add(box(0.34, 0.2, 0.3, 'grey', { pos: [-0.02, -0.62, ZB] }));
-    for (const s of [-1, 1]) g.add(at(extrude([[0, 0.1], [0.12, 0.1], [0.08, -0.12], [-0.06, -0.16], [-0.1, 0]], 0.025, 'grey',
-      { holes: [[-0.06, -0.14 + 0.1, 0.035]] }), [Pf[0] + 0.1, Pf[1] + 0.03, ZB + s * 0.075]));
-    g.add(at(cyl(0.05, 0.12, 'black', { axis: 'x' }), [0.26, -0.47, ZB + 0.12]));
-    g.add(box(0.06, 0.06, 0.08, 'zinc', { pos: [0.33, -0.47, ZB + 0.12] }));
-    api.part('3', g, [0.2, -0.3, -0.3]);
-  }
-
-  // 4 — axe d'attache IMO haut (GA060) ; 6 — swivel hydraulique SAE 06 à 4 voies au centre de l'orientation.
-  api.part('4', at(cyl(I(1.5), 0.2, 'steel', { axis: 'z' }), [Pu[0], Pu[1], ZB]), [0, 0.2, -0.3]);
-  api.part('6', group(
-    at(cyl(0.045, 0.12, 'zinc', { axis: 'y' }), [0, -0.33, ZB]),
-    ...[0, 1, 2, 3].map((k) => at(cyl(0.008, 0.03, 'steel', { axis: 'x' }), [0.05, -0.36 + k * 0.022, ZB])),
-  ), [0, 0.3, -0.2]);
-
-  // 2 — bras de positionnement (GA038) : caisson coudé en tôles, bagues de pivot aux deux bouts.
-  {
-    const ep = 0.13;
-    const ligne = [[Pb[0], Pb[1]], [Pb[0] + 0.35, Pb[1] - 0.12], [Pf[0] - 0.25, Pf[1] - 0.04], [Pf[0], Pf[1]]];
-    const g = group();
-    const contour = [];
-    // contour du flanc : bande de 0,18 m autour de la ligne coudée
-    const n = ligne.length;
-    const off = (sgn) => ligne.map(([x, y], i) => {
-      const a = ligne[Math.max(0, i - 1)], b = ligne[Math.min(n - 1, i + 1)];
-      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy);
-      return [x - (dy / l) * 0.09 * sgn, y + (dx / l) * 0.09 * sgn];
-    });
-    contour.push(...off(1), ...off(-1).reverse());
+    // Socle coulissant gris foncé à joues boulonnées, dalle rouge en deux épaisseurs.
+    g.add(box(0.75, 0.15, 1.04, M.gris, { pos: [3.625, Y0 + 0.075, 0] }));
     for (const s of [-1, 1]) {
-      g.add(at(extrude(contour, 0.016, 'red', { holes: [[Pb[0], Pb[1], 0.04], [Pf[0], Pf[1], 0.04], [Pb[0] + 0.6, Pb[1] - 0.1, 0.03], [Pb[0] + 0.8, Pb[1] - 0.08, 0.03]] }), [0, 0, ZB + s * ep / 2]));
+      g.add(box(0.5, 0.08, 0.012, 'blackCast', { pos: [3.7, Y0 + 0.08, s * 0.526] }));
+      for (const dx of [-0.2, -0.07, 0.07, 0.2]) g.add(S.bolt(I(0.5), I(0.75), 'brass', { axis: s > 0 ? 'z' : '-z', pos: [3.7 + dx, Y0 + 0.08, s * 0.532] }));
     }
-    g.add(at(extrude(off(1), 0.001, 'red'), [0, 0, ZB]));
-    for (let i = 0; i < n - 1; i++) {
-      const [a, b] = [off(1)[i], off(1)[i + 1]];
-      g.add(at(box(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.012, ep, 'red'), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ZB], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]));
-      const [c, d] = [off(-1)[i], off(-1)[i + 1]];
-      g.add(at(box(Math.hypot(d[0] - c[0], d[1] - c[1]), 0.012, ep, 'red'), [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2, ZB], [0, 0, Math.atan2(d[1] - c[1], d[0] - c[0])]));
+    g.add(box(1.2, 0.1, 1.2, 'red', { r: 0.006, pos: [3.6, Y0 + 0.2, 0] }));
+    g.add(box(1.15, 0.135, 1.16, 'red', { r: 0.006, pos: [3.595, Y0 + 0.3175, 0] }));
+    for (const s of [-1, 1]) for (let k = 0; k < 7; k++) g.add(S.bolt(I(0.375), I(0.6), 'brass', { axis: s > 0 ? 'z' : '-z', pos: [3.12 + k * 0.16, Y0 + 0.215, s * 0.602] }));
+    for (const [x, z] of [[3.1, -0.5], [3.1, 0.5], [4.1, -0.5], [4.1, 0.5], [3.6, 0.5], [3.6, -0.5]]) g.add(S.bolt(I(0.625), I(1), 'brass', { pos: [x, YD, z] }));
+    // Tour : deux flasques, paroi arrière, axe du bras et ses chapeaux boulonnés, écusson côté gauche.
+    const flasque = [[3.0, YD], [3.0, 1.86], [3.05, 1.95], [3.14, 2.0], [3.3, 2.03], [3.36, 1.98], [3.38, 1.86], [3.44, 1.74], [3.8, YD]];
+    const jours = [[A[0], A[1], 0.035], [TL[0], TL[1] - 0.02, 0.018], [[3.5, 1.3], [3.64, 1.3], [3.5, 1.52], [3.42, 1.52]]];
+    for (const z of [ZB - 0.16, ZB + 0.16]) g.add(at(tole(api, flasque, 0.03, 'red', jours), [0, 0, z]));
+    g.add(box(0.02, 0.58, 0.32, 'red', { pos: [3.01, YD + 0.29, ZB] }));
+    g.add(box(0.5, 0.02, 0.32, 'red', { pos: [3.28, YD + 0.01, ZB] }));
+    g.add(at(cyl(0.035, 0.4, 'steel', { axis: 'z' }), [A[0], A[1], ZB]));
+    for (const s of [-1, 1]) {
+      g.add(at(cyl(0.075, 0.02, 'red', { axis: 'z' }), [A[0], A[1], ZB + s * 0.185]));
+      g.add(at(S.boltCircle(4, 0.045, I(0.375), I(0.5), 'brass', { axis: s > 0 ? 'z' : '-z', washer: false }), [A[0], A[1], ZB + s * 0.195]));
     }
-    for (const P of [Pb, Pf]) g.add(at(ring(0.06, 0.038, ep + 0.03, 'red', { axis: 'z' }), [P[0], P[1], ZB]));
-    for (const s of [-1, 1]) g.add(at(extrude([[-0.05, 0], [0.05, 0], [0.03, -0.08], [-0.03, -0.08]], 0.02, 'red', { holes: [[0, -0.05, 0.022]] }), [Pm[0], Pm[1] + 0.02, ZB + s * 0.045]));
-    api.part('2', g, [0, 0.35, 0]);
+    g.add(at(decal(api, 'roger', 0.3), [3.2, 1.47, ZB - 0.176], [0, Math.PI, 0]));
+    part('1', g, [0, -0.3, 0]);
   }
 
-  // 1 — base pivot du bras (GA036) : deux joues sur une semelle posée sur la cassette, axe 3 po, renfort.
+  // ---------------------------------------------------------------- 2 — bras de positionnement (GA038)
   {
     const g = group();
+    const d = 0.11;
+    const contour = [[3.264, 1.856], [3.889, 1.5], [4.65, 1.5], ...arc(C[0], C[1], d, Math.PI / 2, -Math.PI / 2, 12),
+      [3.831, 1.28], [3.156, 1.664], ...arc(A[0], A[1], d, (240.3 * Math.PI) / 180, (60.3 * Math.PI) / 180, 12)];
+    const jours = [[A[0], A[1], 0.036], [C[0], C[1], 0.036], [3.98, 1.39, 0.04], [4.28, 1.39, 0.04]];
+    for (const s of [-1, 1]) g.add(at(tole(api, contour, 0.02, 'red', jours), [0, 0, ZB + s * 0.05]));
+    // Semelles entre les deux flasques (dessus et dessous).
+    const semelle = (a, b) => g.add(at(box(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.014, 0.1, 'red'), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ZB], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]));
+    semelle([3.3, 1.835], [3.889, 1.5]); semelle([3.889, 1.5], [4.56, 1.5]);
+    semelle([3.2, 1.64], [3.831, 1.28]); semelle([3.831, 1.28], [4.56, 1.28]);
+    for (const Q of [A, C]) g.add(at(ring(0.07, 0.036, 0.13, 'red', { axis: 'z' }), [Q[0], Q[1], ZB]));
+    // Chapeau boulonné de l'axe avant, étiquette « STINGER CYLINDER / MAST EXTENSION » du sélecteur.
+    g.add(at(cyl(0.035, 0.26, 'steel', { axis: 'z' }), [C[0], C[1], ZB]));
     for (const s of [-1, 1]) {
-      const joue = extrude([[-0.2, YD], [0.28, YD], [0.16, Pb[1] + 0.08], [0.08, Pt[1] + 0.06], [-0.06, Pt[1] + 0.06], [-0.2, Pb[1] - 0.04]], 0.025, 'red',
-        { holes: [[0, Pb[1], 0.04], [Pt[0] - Pb[0], Pt[1], 0.025], [Pl[0] - Pb[0], Pl[1], 0.025]] });
-      g.add(at(joue, [Pb[0], 0, ZB + s * 0.095]));
+      g.add(at(cyl(0.07, 0.018, 'red', { axis: 'z' }), [C[0], C[1], ZB + s * 0.125]));
+      g.add(at(S.boltCircle(4, 0.04, I(0.375), I(0.5), 'brass', { axis: s > 0 ? 'z' : '-z', washer: false }), [C[0], C[1], ZB + s * 0.134]));
     }
-    g.add(box(0.56, 0.03, 0.34, 'red', { pos: [Pb[0] + 0.04, YD + 0.015, ZB] }));
-    g.add(box(0.025, 0.3, 0.17, 'red', { pos: [Pb[0] - 0.17, YD + 0.18, ZB] }));
-    for (const [x, z] of [[-0.22, -0.13], [-0.22, 0.13], [0.28, -0.13], [0.28, 0.13]]) g.add(S.bolt(I(0.5), I(1.5), 'zinc', { pos: [Pb[0] + x, YD + 0.03, ZB + z] }));
-    g.add(at(cyl(I(1.5), 0.26, 'steel', { axis: 'z' }), [Pb[0], Pb[1], ZB]));
-    for (const s of [-1, 1]) g.add(at(cyl(0.05, 0.012, 'steel', { axis: 'z' }), [Pb[0], Pb[1], ZB + s * 0.13]));
-    api.part('1', g, [-0.35, 0, 0]);
+    g.add(at(decal(api, 'stinger', 0.1), [4.44, 1.39, ZB - 0.0615], [0, Math.PI, 0]));
+    // Boyaux le long de la branche montante, bridés sur le flasque.
+    for (let k = 0; k < 4; k++) {
+      const dz = ZB - 0.075 - (k % 2) * 0.02, dy = k * 0.022;
+      g.add(S.hose([[3.38, 1.9 - dy, ZB - 0.2], [3.5, 1.76 - dy, dz - 0.1], [3.74, 1.6 - dy, dz], [4.02, 1.47 - dy * 0.5, dz], [4.12, 1.45, dz]], 0.012));
+    }
+    part('2', g, [0, 0.35, -0.1]);
   }
 
-  // 13 — vérin de levée DR-HBU5010 (base → dessous du bras) ; 14 — vérin d'inclinaison DR-HBU4030 (base → support IMO).
-  api.part('13', verinAB(api, [Pl[0], Pl[1], ZB], [Pm[0], Pm[1], ZB], I(5), { rodR: I(1.25), ext: 0.3, mat: 'black' }), [0, -0.2, 0.2]);
-  api.part('14', verinAB(api, [Pt[0], Pt[1], ZB], [Pu[0], Pu[1], ZB], I(4), { rodR: I(1.25), ext: 0.38, mat: 'black' }), [0, 0.3, 0.2]);
-
-  // 10 — garde du vérin (GP0246) : cornière au-dessus du vérin d'inclinaison.
+  // ---------------------------------------------------------------- 13 / 14 — vérins, 10 — garde du vérin
+  part('13', verinAB(api, [3.12, 1.3, ZB], [3.62, 1.47, ZB], I(5), { rodR: I(1.25), ext: 0.3, mat: 'black' }), [0, -0.2, 0.3]);
+  part('14', verinAB(api, [TL[0], TL[1], ZB], [TH[0], TH[1], ZB], I(4.5), { rodR: I(1.25), ext: 0.24, mat: 'black' }), [0, 0.3, 0.2]);
   {
-    const a = Math.atan2(Pu[1] - Pt[1], Pu[0] - Pt[0]), l = Math.hypot(Pu[0] - Pt[0], Pu[1] - Pt[1]) * 0.62;
-    const c = [(Pt[0] * 0.55 + Pu[0] * 0.45), (Pt[1] * 0.55 + Pu[1] * 0.45) + 0.075];
-    api.part('10', group(
-      at(box(l, 0.006, 0.14, 'grey'), [c[0], c[1], ZB], [0, 0, a]),
-      at(box(l, 0.05, 0.006, 'grey'), [c[0], c[1] - 0.025, ZB + 0.07], [0, 0, a]),
-    ), [0, 0.35, 0]);
-  }
-
-  // 15 — distributeur sélecteur 6/2 (DF10) sur le flanc du bras.
-  api.part('15', group(
-    box(0.12, 0.09, 0.08, 'zinc', { pos: [Pb[0] + 0.7, Pb[1] - 0.12, ZB + 0.11] }),
-    rod([Pb[0] + 0.7, Pb[1] - 0.08, ZB + 0.15], [Pb[0] + 0.76, Pb[1] + 0.05, ZB + 0.17], 0.007, 'steel'),
-    at(cyl(0.015, 0.03, 'red', { axis: 'y' }), [Pb[0] + 0.765, Pb[1] + 0.07, ZB + 0.17]),
-  ), [0, 0.15, 0.3]);
-
-  // 11 — pattes de stiff SA616 (×2) rangées sous la glissière ; 12 — leurs pieds GA063.
-  for (const [k, y] of [[0, -0.24], [1, -0.31]]) {
-    const z = ZG + 0.02 + k * 0.0;
+    const a = Math.atan2(1.92 - 2.1, 4.24 - 3.21);
     const g = group(
-      at(cyl(I(1.5), 1.0, 'grey', { axis: 'x' }), [0.0, y, z]),
-      at(cyl(I(1.2), 0.6, 'grey', { axis: 'x' }), [-0.75, y, z]),
-      at(ring(I(1.65), I(1.5), 0.04, 'black', { axis: 'x' }), [0.3, y, z]),
-      at(ring(I(1.65), I(1.5), 0.04, 'black', { axis: 'x' }), [-0.3, y, z]),
-      box(0.06, 0.06, 0.03, 'grey', { pos: [0.52, y, z] }),
+      box(1.06, 0.012, 0.22, 'red', { pos: [0, 0, 0] }),
+      box(0.012, 0.04, 0.22, 'red', { pos: [0.53, -0.014, 0] }),
+      box(1.06, 0.03, 0.012, 'red', { pos: [0, -0.014, -0.11] }),
+      box(1.06, 0.03, 0.012, 'red', { pos: [0, -0.014, 0.11] }),
     );
-    api.part('11', g, [0, -0.25 - k * 0.1, 0]);
-    api.part('12', group(
-      box(0.02, 0.12, 0.12, 'darkSteel', { pos: [-1.08, y, z] }),
-      box(0.05, 0.04, 0.012, 'darkSteel', { pos: [-1.06, y, z - 0.02] }),
-      box(0.05, 0.04, 0.012, 'darkSteel', { pos: [-1.06, y, z + 0.02] }),
-    ), [-0.3, -0.25 - k * 0.1, 0]);
+    for (const dx of [-0.3, 0.32]) {
+      for (const dz of [-0.07, 0.07]) g.add(at(cyl(0.006, 0.11, 'zinc', { axis: 'y' }), [dx, -0.055, dz]));
+      for (const dz of [-0.07, 0.07]) g.add(S.bolt(I(0.375), I(0.5), 'brass', { pos: [dx, 0.006, dz] }));
+    }
+    part('10', at(g, [3.725, 2.01, ZB], [0, 0, a]), [0, 0.35, 0]);
   }
 
-  return { view: { dir: [0.4, 0.5, -1.0] } };
-}
+  // ---------------------------------------------------------------- 15 — distributeur sélecteur 6/2 (DF10) sur le bras
+  part('15', group(
+    box(0.1, 0.09, 0.07, 'blackCast', { r: 0.008, pos: [4.16, 1.43, ZB - 0.1] }),
+    box(0.06, 0.05, 0.05, 'blackCast', { pos: [4.16, 1.5, ZB - 0.1] }),
+    rod([4.16, 1.39, ZB - 0.14], [4.19, 1.3, ZB - 0.17], 0.006, 'steel'),
+    at(cyl(0.014, 0.035, 'black', { axis: 'y' }), [4.195, 1.285, ZB - 0.175]),
+    ...[-0.03, 0, 0.03].map((dx) => at(cyl(0.011, 0.03, 'zinc', { axis: 'y' }), [4.16 + dx, 1.54, ZB - 0.1])),
+  ), [0, 0.1, -0.3]);
 
-// Section du tube du mât (DR-0119-A-00022), pour les brides de la glissière.
-const MAT_W = inch(7), MAT_H = inch(6);
+  // ---------------------------------------------------------------- 3 — support IMO horizontal (GA051) et première couronne
+  {
+    const g = group();
+    const joue = [[-0.06, 0.27], [-0.3, 0.2], [-0.68, 0.06], [-0.8, 0.03], [-0.835, -0.04], [-0.76, -0.105], [-0.45, -0.08], [-0.31, -0.23],
+      [-0.27, -0.36], [-0.16, -0.385], [-0.06, -0.27]];
+    const jours = [[Cl[0], Cl[1], 0.036], [THl[0], THl[1], 0.024], [[-0.11, 0.19], [-0.33, 0.115], [-0.11, 0.03]], [[-0.37, 0.07], [-0.6, 0.0], [-0.4, -0.04]]];
+    for (const s of [-1, 1]) g.add(at(tole(api, joue, 0.025, 'red', jours), [0, 0, s * 0.095]));
+    g.add(box(0.3, 0.02, 0.19, 'red', { pos: [-0.5, -0.07, 0] }));
+    g.add(at(box(0.26, 0.02, 0.19, 'red'), [-0.19, 0.225, 0], [0, 0, 0.29]));
+    // Couronne d'orientation WDH300 : carter rouge, jonc chromé, vis sans fin et moteur hydraulique noir.
+    g.add(at(cyl(0.285, 0.03, 'red', { axis: 'x', seg: 48 }), [-0.065, 0, 0]));
+    g.add(at(cyl(0.27, 0.1, 'red', { axis: 'x', seg: 48 }), [0, 0, 0]));
+    g.add(at(ring(0.274, 0.26, 0.014, 'chrome', { axis: 'x', seg: 48 }), [0.045, 0, 0]));
+    g.add(at(S.boltCircle(20, 0.245, I(0.5), I(0.6), 'brass', { axis: '-x', washer: false }), [-0.08, 0, 0]));
+    g.add(at(cyl(0.085, 0.56, 'red', { axis: 'y', seg: 28 }), [0, 0.0, -0.325]));
+    g.add(at(ring(0.089, 0.08, 0.02, 'chrome', { axis: 'y' }), [0, 0.2, -0.325]));
+    g.add(at(cyl(0.06, 0.03, 'red', { axis: 'y' }), [0, 0.295, -0.325]));
+    g.add(at(cyl(0.058, 0.17, 'blackCast', { axis: 'y', seg: 24 }), [0, -0.365, -0.325]));
+    g.add(box(0.07, 0.06, 0.09, 'blackCast', { r: 0.008, pos: [0.0, -0.42, -0.325] }));
+    api.part('3', at(group(tete(g)), O), [0, 0.2, -0.4]);
+  }
+
+  // 4 — axe d'attache IMO haut (GA060) : axe de l'œil du vérin d'inclinaison ; 6 — swivel hydraulique SAE 06
+  // à 4 voies, au centre de la couronne.
+  part('4', group(
+    at(cyl(I(0.8), 0.26, 'steel', { axis: 'z' }), [TH[0], TH[1], ZB]),
+    at(cyl(0.03, 0.012, 'zinc', { axis: 'z' }), [TH[0], TH[1], ZB - 0.13]),
+  ), [0, 0.25, -0.3]);
+  api.part('6', at(group(tete(group(
+    at(cyl(0.05, 0.16, 'zinc', { axis: 'x' }), [-0.17, 0, 0]),
+    ...[0, 1, 2, 3].map((k) => at(cyl(0.009, 0.035, 'steel', { axis: 'y' }), [-0.22 + k * 0.034, 0.06, 0])),
+  ))), O), [-0.3, 0.3, 0]);
+
+  // ---------------------------------------------------------------- 7 — structure en « L » (GA058) et seconde couronne
+  {
+    const g = group();
+    // Plaque avant à pans coupés : couronne de boulons autour du passage des boyaux, deux fenêtres.
+    const c = 0.07;
+    const plaque = [[-0.18, -0.26 + c], [-0.18 + c, -0.26], [0.36, -0.26], [0.36, 0.26], [-0.18 + c, 0.26], [-0.18, 0.26 - c]];
+    g.add(toleZY(api, plaque, 0.03, 0.2, 'red', [[0, 0, 0.1], rect(0.25, 0.09, 0.11, 0.075), rect(0.25, -0.075, 0.11, 0.075)]));
+    g.add(at(ring(0.2, 0.1, 0.125, 'red', { axis: 'x', seg: 40 }), [0.1225, 0, 0]));
+    g.add(at(S.boltCircle(24, 0.15, I(0.625), I(1), 'brass', { axis: 'x' }), [0.215, 0, 0]));
+    // Dessus et dessous boulonnés, flanc droit portant la seconde couronne (axe transversal).
+    for (const s of [-1, 1]) {
+      g.add(box(0.46, 0.025, 0.5, 'red', { pos: [-0.03, s * 0.2725, 0.1] }));
+      for (let k = 0; k < 8; k++) g.add(S.bolt(I(0.5), I(0.75), 'brass', { axis: s > 0 ? 'y' : '-y', pos: [0.17, s * 0.285, -0.1 + k * 0.06] }));
+      for (let k = 0; k < 4; k++) g.add(S.bolt(I(0.5), I(0.75), 'brass', { axis: s > 0 ? 'y' : '-y', pos: [-0.2 + k * 0.1, s * 0.285, 0.33] }));
+    }
+    g.add(box(0.56, 0.57, 0.03, 'red', { pos: [-0.08, 0, 0.345] }));
+    for (const y of [-0.2, 0, 0.2]) g.add(S.bolt(I(0.5), I(0.75), 'brass', { axis: 'x', pos: [0.215, y, -0.15] }));
+    const xb = -0.1;
+    g.add(at(cyl(0.215, 0.09, 'red', { axis: 'z', seg: 44 }), [xb, 0, 0.405]));
+    g.add(at(ring(0.219, 0.2, 0.014, 'chrome', { axis: 'z', seg: 44 }), [xb, 0, 0.435]));
+    g.add(at(cyl(0.07, 0.44, 'red', { axis: 'x', seg: 24 }), [xb, 0.245, 0.405]));
+    g.add(at(cyl(0.05, 0.14, 'blackCast', { axis: 'x', seg: 20 }), [xb - 0.29, 0.245, 0.405]));
+    api.part('7', at(group(tete(g)), O), [0.35, 0.1, -0.2]);
+  }
+
+  // ---------------------------------------------------------------- 9 — glissière (GA046), alignée sur le mât
+  const yMat = (x) => MAT.y + (MAT.x - x) * Math.tan(MAT.pente);
+  {
+    const g = group();
+    const zo = MAST.zc + MAST.cw / 2; // demi-largeur du mât (verticale quand il est couché)
+    g.add(box(0.8, 0.46, 0.03, 'red', { pos: [0, 0.03, -0.205] }));
+    g.add(box(0.74, 0.34, 0.06, 'red', { pos: [0, 0, -0.16] }));
+    g.add(box(0.7, 0.3, 0.05, 'red', { pos: [0, 0, -0.105] }));
+    for (const dx of [-0.34, -0.17, 0, 0.17, 0.34]) for (const s of [-1, 1]) g.add(S.bolt(I(0.625), I(1), 'brass', { axis: 'z', pos: [dx, s * 0.2 + 0.03, -0.19] }));
+    // Quatre brides en V sur les membrures du mât.
+    for (const dx of [-0.28, 0.28]) for (const s of [-1, 1]) {
+      g.add(box(0.1, 0.04, 0.2, 'red', { pos: [dx, s * (zo + 0.03), -0.01] }));
+      g.add(box(0.1, 0.07, 0.02, 'red', { pos: [dx, s * (zo - 0.005), 0.09] }));
+      g.add(S.bolt(I(0.625), I(4), 'brass', { axis: s > 0 ? 'y' : '-y', pos: [dx, s * (zo + 0.05), 0.02] }));
+    }
+    const xg = 4.62;
+    part('9', at(g, [xg, yMat(xg), MAT.z], [0, 0, -MAT.pente]), [0.2, 0, -0.25]);
+  }
+
+  // ---------------------------------------------------------------- 8 — support du mode transport : potence sous le mât
+  {
+    const xs = 3.32, ys = yMat(xs) - (MAST.zc + MAST.cw / 2);
+    part('8', group(
+      box(0.1, ys - YD - 0.02, 0.1, 'red', { pos: [xs, (ys + YD - 0.02) / 2, MAT.z] }),
+      box(0.2, 0.02, 0.2, 'red', { pos: [xs, YD + 0.01, MAT.z] }),
+      at(box(0.16, 0.02, 0.24, 'red'), [xs, ys - 0.012, MAT.z], [0, 0, -MAT.pente]),
+      at(box(0.16, 0.012, 0.22, 'rubber'), [xs, ys - 0.001, MAT.z], [0, 0, -MAT.pente]),
+    ), [0, -0.2, 0.3]);
+  }
+
+  // ---------------------------------------------------------------- 11 — béquilles avant (SA616 ×2), 12 — pieds dentés (GA063 ×2)
+  for (const s of [-1, 1]) {
+    const z = s * 0.62;
+    const P0 = [3.34, 0.43], P1 = [4.32, 0.72], E0 = [3.33, 0.8], E1 = [4.5, 0.91];
+    const ang = Math.atan2(P1[1] - P0[1], P1[0] - P0[0]), Lb = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]);
+    const g = group();
+    // Chape rouge soudée au cadre : deux joues, entretoise, axes.
+    const joue = [[3.22, 0.95], [3.44, 0.95], [3.44, 0.74], [3.41, 0.44], [3.34, 0.355], [3.27, 0.4], [3.22, 0.62]];
+    for (const k of [-1, 1]) g.add(at(tole(api, joue, 0.02, 'red', [[P0[0], P0[1], 0.026], [E0[0], E0[1], 0.02]]), [0, 0, z + k * 0.07]));
+    g.add(box(0.2, 0.3, 0.08, 'red', { pos: [3.33, 0.8, s * 0.525] }));
+    g.add(box(0.02, 0.3, 0.14, 'red', { pos: [3.23, 0.78, z] }));
+    for (const Q of [P0, E0]) {
+      g.add(at(cyl(0.024, 0.19, 'steel', { axis: 'z' }), [Q[0], Q[1], z]));
+      g.add(at(cyl(0.045, 0.012, 'steel', { axis: 'z' }), [Q[0], Q[1], z + s * 0.086]));
+    }
+    // Bras gris foncé, bandes réfléchissantes sur le flanc extérieur.
+    const bras = group(
+      box(Lb + 0.04, 0.12, 0.1, M.gris, { r: 0.006, pos: [Lb / 2, 0, 0] }),
+      at(cyl(0.06, 0.1, M.gris, { axis: 'z' }), [0, 0, 0]),
+      at(bande(api, 0.46, 0.055, 'brb'), [0.36, 0, s * 0.0515], s > 0 ? null : [0, Math.PI, 0]),
+    );
+    g.add(at(bras, [P0[0], P0[1], z], [0, 0, ang]));
+    // Vérin gris (corps vers le cadre, tige vers le pied) et ses boyaux.
+    g.add(verinAB(api, [E0[0], E0[1], z], [E1[0], E1[1], z], 0.115, { rodR: 0.026, ext: 0.42, mat: M.grisVerin }));
+    g.add(S.hose([[3.5, 0.88, z], [3.42, 0.97, z - s * 0.05], [3.3, 0.98, z - s * 0.1]], 0.009));
+    g.add(S.hose([[3.9, 0.92, z], [3.6, 0.99, z - s * 0.04], [3.32, 1.0, z - s * 0.12]], 0.009));
+    part('11', g, [0, -0.25, s * 0.35]);
+
+    // Pied : deux joues, semelle inclinée à dents, axes du bras et de la tige.
+    const p = group();
+    const flanc = [[4.26, 0.78], [4.44, 0.95], [4.54, 0.95], [4.58, 0.84], [4.93, 0.64], [4.9, 0.56], [4.45, 0.6], [4.28, 0.66]];
+    for (const k of [-1, 1]) p.add(at(tole(api, flanc, 0.016, M.gris, [[E1[0], E1[1], 0.02], [P1[0] + 0.04, P1[1] + 0.02, 0.024]]), [0, 0, z + k * 0.075]));
+    p.add(at(box(0.5, 0.018, 0.34, M.gris), [4.68, 0.575, z], [0, 0, -0.07]));
+    p.add(at(box(0.3, 0.014, 0.3, M.gris), [4.77, 0.66, z], [0, 0, -0.52]));
+    const dents = [];
+    for (let k = 0; k < 15; k++) dents.push(at(box(0.05, 0.02, 0.012, M.gris), [4.935, 0.548, z - 0.154 + k * 0.022], [0, 0, -0.5]));
+    p.add(S.merged(dents, M.gris));
+    for (const Q of [E1, [P1[0] + 0.04, P1[1] + 0.02]]) {
+      p.add(at(cyl(0.022, 0.2, 'steel', { axis: 'z' }), [Q[0], Q[1], z]));
+      p.add(at(cyl(0.04, 0.012, 'steel', { axis: 'z' }), [Q[0], Q[1], z + s * 0.09]));
+    }
+    part('12', p, [0.35, -0.25, s * 0.35]);
+  }
+
+  return { view: { dir: [0.5, 0.45, -1.0] } };
+}

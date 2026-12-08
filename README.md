@@ -492,8 +492,11 @@ pièces (numéro, quantité, page du manuel).
   panneau UNI-DRILL, réservoir, distributeurs, pompe triplex), qui figurent
   au plan hydraulique DR600-MU-HYD-114 et aux plans électriques PA-UNI et
   dont la forme et la place sont relevées sur les photos de la machine.
-  Cotes : celles du dessin 628-2450 pour le cadre, estimées d'après les
-  vues des manuels et les photos pour le reste. Contrôle :
+  Cotes : celles du dessin 628-2450 pour le cadre ; pour le reste, relevées
+  sur la photo du profil gauche (échelle donnée par les roues) et estimées
+  d'après les vues des manuels. Écussons et étiquettes de la machine
+  (Machines Roger, MRI4845, LP12, UNI-DRILL, avertissements) dessinés en
+  textures dans `decals.js`. Contrôle :
   `node scripts/check-models.mjs --eq lp12-4845 --qty`.
 
 - **Usinage Marcotte STM-1500** (`stm-1500`, foreuse souterraine

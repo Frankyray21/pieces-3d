@@ -1,169 +1,258 @@
 // P014 — Glissière guidée en « V » DR-0119-A-00001 (DR Fab, rév. B, 2022-12-20), pages 1 et 2 du manuel.
-// Repère : origine sur l'axe du tube du mât, à son bout avant (côté trou) ; x vers l'avant, y vers le haut,
-// z vers la droite. Mât tubulaire de 110 po (DR-0119-A-00022) à glissières en V sur le dessus ; table (4) et
-// boîtier XHS (1, P024) reculés comme en transport ; serre-tiges Boyles (11) sur sa base MA053 (10) et kit de
-// plaque d'ancrage (3) au bout avant ; à l'arrière : support de tige (5), poulie M.V (2), support (6) et guide (14)
-// des deux stingers (8) avec rallonges (13), assises (12) et axes (15).
-// Section du tube (7 × 6 po), hauteur de la table et de la broche : proportions des pages 1, 2, 3 et 7.
+// Repère : origine sur l'axe du mât, à son bout avant (côté trou) ; x vers l'avant, y vers le haut (côté table),
+// z vers la droite. Sur la machine en transport, le mât est couché sur le côté droit, la table tournée vers la
+// droite (voir P001).
+// Formes relevées sur les photos de la MRI 4845 : mât de 110 po à deux membrures reliées par un treillis en
+// croix, glissières en V sur les flancs ; table (4) et boîtier XHS (1, P024) à l'avant ; serre-tiges noir à
+// bride laiton (11) sur sa base (10) et plaque d'ancrage (3) au bout avant ; à l'arrière : caisson boulonné,
+// supports en U (6) des deux stingers noirs (8) avec rallonges (13), assises (12), goupilles (15) et plaque
+// guide (14), support de tige à rouleau (5), poulie M.V (2). Le moteur (22) et la transmission (23) sont vers
+// l'avant, sous le mandrin, comme sur les photos.
 import { inch } from '../dim.js';
 import { XHS } from './P024.js';
-import { verinAB, perforee, rrect } from '../outils.js';
+import { verinAB, perforee, rrect, toleZY, toleXZ, rect, M } from '../outils.js';
 
-export const MAST = { L: inch(110), w: inch(7), h: inch(6), table: 0.14, broche: 0.36 };
-// Position de la table (centre) : reculée en transport ; course du vérin d'avance de 41 po.
-export const TABLE_X = -MAST.L + 0.52;
+export const MAST = { L: inch(110), zc: 0.2, cw: 0.09, ch: 0.16, broche: 0.34 };
+// Position de la table (centre) en transport : avancée, mandrin contre le serre-tiges.
+export const TABLE_X = -0.94;
 
 export default function P014(api, opts = {}) {
   const { S } = api;
-  const { at, group, box, cyl, ring, lathe, extrude } = S;
+  const { at, group, box, cyl, ring, lathe, rod, tube } = S;
   const I = inch;
-  const { L, w, h, broche: HS } = MAST;
+  const { L, zc, cw, ch, broche: HS } = MAST;
   const TX = opts.tableX ?? TABLE_X;
-  const yT = h / 2; // dessus du tube
+  const yT = ch / 2;        // dessus des membrures
+  const ZO = zc + cw / 2;   // flanc extérieur des membrures
+  const gap = 2 * zc - cw;  // vide entre les membrures
 
-  // 7 — mât 110 po tubulaire : tube, glissières en V (cornières vissées), lumières et bouts.
+  // 7 — mât 110 po : deux membrures, treillis en croix sur le dessus, traverses dessous, glissières en V sur
+  // les flancs, caisson avant (sous le serre-tiges) et caisson arrière à plaque boulonnée.
   {
     const g = group();
-    const tube = extrude([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], L, 'red',
-      { holes: [[[-w / 2 + 0.01, -h / 2 + 0.01], [w / 2 - 0.01, -h / 2 + 0.01], [w / 2 - 0.01, h / 2 - 0.01], [-w / 2 + 0.01, h / 2 - 0.01]]] });
-    g.add(at(tube, [-L / 2, 0, 0], [0, Math.PI / 2, 0]));
     for (const s of [-1, 1]) {
-      const v = extrude([[0, 0], [0.028, 0], [0.014, 0.022]], L - 0.04, 'steel');
-      g.add(at(v, [-L / 2, yT, s * (w / 2 - 0.016)], [0, Math.PI / 2, 0]));
-      for (let k = 0; k < 4; k++) g.add(box(0.07, 0.025, 0.004, 'darkSteel', { pos: [-0.45 - k * 0.6, 0, s * (w / 2 + 0.002)] }));
+      g.add(box(L, ch, cw, 'red', { r: 0.008, pos: [-L / 2, 0, s * zc] }));
+      g.add(box(L - 0.5, 0.075, 0.008, M.alu, { pos: [-L / 2 + 0.12, 0, s * (ZO + 0.004)] }));
+      g.add(at(box(L - 0.5, 0.03, 0.03, 'steel'), [-L / 2 + 0.12, 0, s * (ZO + 0.008)], [Math.PI / 4, 0, 0]));
     }
-    for (const x of [-0.01, -L + 0.01]) g.add(box(0.02, h + 0.04, w + 0.04, 'red', { pos: [x, 0, 0] }));
+    const x0 = -0.46, x1 = -L + 0.46, n = 6, pas = (x0 - x1) / n;
+    const diag = Math.hypot(pas, gap), a = Math.atan2(gap, pas);
+    const barres = [];
+    for (let k = 0; k < n; k++) {
+      const xm = x0 - pas * (k + 0.5);
+      for (const s of [-1, 1]) barres.push(at(box(diag, 0.012, 0.04, 'red'), [xm, yT - 0.012, 0], [0, s * a, 0]));
+    }
+    for (let k = 0; k <= n; k++) {
+      barres.push(box(0.045, 0.012, gap, 'red', { pos: [x0 - pas * k, yT - 0.012, 0] }));
+      barres.push(box(0.05, 0.012, gap, 'red', { pos: [x0 - pas * k, -yT + 0.012, 0] }));
+    }
+    g.add(S.merged(barres, 'red'));
+    // Caisson avant et plaque de bout.
+    g.add(box(0.42, ch, gap, 'red', { pos: [-0.23, 0, 0] }));
+    g.add(box(0.02, ch + 0.02, 2 * ZO, 'red', { pos: [-0.01, 0, 0] }));
+    // Caisson arrière : plaque boulonnée (boulons jaunis), verrou à crochet et son axe.
+    const xa = -L + 0.21;
+    g.add(box(0.42, ch, gap, 'red', { pos: [xa, 0, 0] }));
+    g.add(box(0.4, 0.014, 2 * ZO + 0.05, 'red', { pos: [xa, yT + 0.007, 0] }));
+    for (const dx of [-0.17, 0, 0.17]) for (const z of [-ZO, -0.1, 0.1, ZO]) {
+      if (dx === 0 && Math.abs(z) < 0.2) continue;
+      g.add(S.bolt(I(0.5), I(1), 'brass', { pos: [xa + dx, yT + 0.014, z] }));
+    }
+    g.add(box(0.15, 0.03, 0.2, 'red', { r: 0.005, pos: [xa - 0.02, yT + 0.03, 0.02] }));
+    g.add(box(0.1, 0.03, 0.1, 'red', { r: 0.005, pos: [xa - 0.08, yT + 0.03, 0.12] }));
+    g.add(at(cyl(0.02, 0.05, 'steel', { axis: 'y' }), [xa + 0.01, yT + 0.04, 0.06]));
+    g.add(S.bolt(I(0.5), I(1), 'brass', { pos: [xa - 0.07, yT + 0.045, 0.06] }));
+    g.add(box(0.02, ch + 0.02, 2 * ZO, 'red', { pos: [-L + 0.01, 0, 0] }));
     api.part('7', g, [0, -0.35, 0]);
   }
 
-  // 4 — table du mât (chariot) : plaque, patins téflon en V, oreille du vérin d'avance.
+  // 4 — table du mât (chariot) : plaque, joues enveloppant les glissières en V, patins, boulons.
   {
     const g = group();
-    g.add(box(0.74, 0.03, 0.36, 'red', { pos: [TX, HS - 0.22 - 0.015, 0] }));
+    g.add(box(0.56, 0.03, 2 * ZO + 0.12, 'red', { pos: [TX, yT + 0.025, 0] }));
     for (const s of [-1, 1]) {
-      g.add(box(0.74, 0.05, 0.03, 'red', { pos: [TX, yT + 0.02, s * (w / 2 + 0.02)] }));
-      g.add(box(0.7, 0.02, 0.05, 'plastic', { pos: [TX, yT + 0.03, s * (w / 2 - 0.016)] }));
+      g.add(box(0.56, ch + 0.05, 0.03, 'red', { pos: [TX, 0.005, s * (ZO + 0.045)] }));
+      g.add(box(0.5, 0.05, 0.022, 'plastic', { pos: [TX, 0, s * (ZO + 0.02)] }));
+      g.add(box(0.56, 0.03, 0.07, 'red', { pos: [TX, -yT - 0.015, s * (ZO + 0.01)] }));
+      for (const dx of [-0.22, -0.07, 0.07, 0.22]) g.add(S.bolt(I(0.5), I(1), 'brass', { axis: s > 0 ? 'z' : '-z', pos: [TX + dx, 0.045, s * (ZO + 0.06)] }));
     }
-    g.add(box(0.06, 0.1, 0.04, 'red', { pos: [TX - 0.3, yT - 0.03, w / 2 + 0.07] }));
+    for (const dx of [-0.23, 0.23]) for (const dz of [-0.24, -0.08, 0.08, 0.24]) g.add(S.bolt(I(0.5), I(1), 'brass', { pos: [TX + dx, yT + 0.04, dz] }));
+    g.add(box(0.07, 0.07, 0.06, 'red', { pos: [TX - 0.2, -0.02, 0] }));
     api.part('4', g, [0, 0.25, 0]);
   }
 
-  // 1 — boîtier de forage (unité de rotation XHS, P024) posé sur la table, broche sur l'axe des tiges.
-  const xH = TX + 0.05;
+  // 1 — boîtier de forage (unité de rotation XHS, P024) sur la table, broche sur l'axe des tiges.
+  const xH = TX;
   api.part('1', at(api.sub('P024'), [xH, HS, 0]), [0, 0.55, 0]);
 
-  // 23 — transmission Fairfield T2A5C43S et 22 — moteur Rexroth AA6VM80 derrière le carter, sur la broche d'entraînement.
-  const xr = xH - XHS.e / 2 - 0.06;
+  // 23 — transmission Fairfield T2A5C43S (carter rouge) et 22 — moteur Rexroth AA6VM80 (noir), sur la broche
+  // d'entraînement, vers l'avant : sous le mandrin quand le mât est couché (photos).
+  const xf = xH + XHS.e / 2 + 0.02, zD = XHS.zD;
   api.part('23', group(
-    at(cyl(0.135, 0.03, 'black', { axis: 'x' }), [xr - 0.015, HS, XHS.zD]),
-    at(cyl(0.125, 0.15, 'black', { axis: 'x' }), [xr - 0.105, HS, XHS.zD]),
-    at(ring(0.13, 0.12, 0.02, 'black', { axis: 'x' }), [xr - 0.09, HS, XHS.zD]),
-    at(S.boltCircle(12, 0.118, I(0.5), I(0.5), 'zinc', { axis: '-x' }), [xr - 0.181, HS, XHS.zD]),
-  ), [-0.35, 0, 0]);
+    at(cyl(0.115, 0.03, 'red', { axis: 'x' }), [xf + 0.015, HS, zD]),
+    at(cyl(0.1, 0.16, 'red', { axis: 'x' }), [xf + 0.11, HS, zD]),
+    at(ring(0.108, 0.098, 0.02, 'red', { axis: 'x' }), [xf + 0.1, HS, zD]),
+    at(S.boltCircle(10, 0.1, I(0.5), I(0.5), 'zinc', { axis: 'x' }), [xf + 0.03, HS, zD]),
+  ), [0.35, 0, 0.1]);
   {
-    const x0 = xr - 0.18;
+    const xm = xf + 0.19;
     api.part('22', group(
-      at(cyl(0.09, 0.02, 'darkSteel', { axis: 'x' }), [x0 - 0.01, HS, XHS.zD]),
-      box(0.2, 0.17, 0.16, 'black', { r: 0.02, pos: [x0 - 0.12, HS, XHS.zD] }),
-      box(0.12, 0.2, 0.18, 'black', { r: 0.02, pos: [x0 - 0.28, HS + 0.01, XHS.zD] }),
-      at(cyl(0.035, 0.06, 'black', { axis: 'y' }), [x0 - 0.28, HS + 0.13, XHS.zD]),
-      at(S.hose([[x0 - 0.3, HS + 0.15, XHS.zD], [x0 - 0.45, HS + 0.1, XHS.zD + 0.1], [x0 - 0.5, 0.05, 0.12]], 0.016), [0, 0, 0]),
-      at(S.hose([[x0 - 0.25, HS - 0.1, XHS.zD], [x0 - 0.4, HS - 0.2, XHS.zD + 0.15], [x0 - 0.5, 0.0, 0.15]], 0.016), [0, 0, 0]),
-    ), [-0.55, 0, 0]);
+      at(cyl(0.085, 0.02, 'blackCast', { axis: 'x' }), [xm + 0.01, HS, zD]),
+      box(0.17, 0.16, 0.15, 'blackCast', { r: 0.02, pos: [xm + 0.1, HS, zD] }),
+      at(cyl(0.07, 0.1, 'blackCast', { axis: 'x' }), [xm + 0.23, HS, zD]),
+      box(0.08, 0.06, 0.1, 'blackCast', { r: 0.01, pos: [xm + 0.1, HS + 0.1, zD] }),
+      S.hose([[xm + 0.08, HS + 0.13, zD], [xm - 0.02, HS + 0.3, zD + 0.02], [xH - 0.02, HS + XHS.y1 + 0.1, zD - 0.12], [xH - 0.04, HS + XHS.y1 + 0.02, zD - 0.2]], 0.014),
+      S.hose([[xm + 0.13, HS + 0.13, zD], [xm + 0.06, HS + 0.34, zD - 0.05], [xH + 0.02, HS + XHS.y1 + 0.14, zD - 0.26], [xH - 0.02, HS + XHS.y1 + 0.02, zD - 0.34]], 0.014),
+    ), [0.55, 0, 0.1]);
   }
 
-  // 16 — filtre du boîtier 20 µm ; 17 — valve 3 voies 1/2 po ; 18 — moteur de la pompe de circulation MGG2 ;
-  // 21 — garde de lubrification, sur le dessus du carter.
+  // 16 — filtre du boîtier 20 µm ; 17 — valve 3 voies 1/2 po ; 18 — moteur de la pompe de circulation MGG2,
+  // sur le dessus et l'arrière du carter.
   const yTop = HS + XHS.y1;
-  api.part('16', at(S.filterCanister(0.035, 0.14, 'darkSteel'), [xH - 0.04, yTop + 0.16, XHS.zC - 0.2]), [0, 0.35, 0]);
+  api.part('16', at(S.filterCanister(0.035, 0.14, 'darkSteel'), [xH - 0.04, yTop + 0.16, XHS.zC + 0.2]), [0, 0.35, 0]);
   api.part('17', group(
-    box(0.06, 0.05, 0.05, 'zinc', { pos: [xH + 0.04, yTop + 0.03, XHS.zC - 0.08] }),
-    at(cyl(0.006, 0.07, 'steel', { axis: 'y' }), [xH + 0.04, yTop + 0.08, XHS.zC - 0.08]),
-    box(0.08, 0.008, 0.015, 'red', { pos: [xH + 0.07, yTop + 0.115, XHS.zC - 0.08] }),
+    box(0.06, 0.05, 0.05, 'zinc', { pos: [xH + 0.04, yTop + 0.03, XHS.zC + 0.08] }),
+    at(cyl(0.006, 0.07, 'steel', { axis: 'y' }), [xH + 0.04, yTop + 0.08, XHS.zC + 0.08]),
+    box(0.08, 0.008, 0.015, 'red', { pos: [xH + 0.07, yTop + 0.115, XHS.zC + 0.08] }),
   ), [0, 0.35, 0]);
   api.part('18', group(
-    at(cyl(0.035, 0.08, 'black', { axis: 'x' }), [xH + XHS.e / 2 + 0.06, HS - 0.06, XHS.zD + 0.02]),
-    box(0.05, 0.07, 0.07, 'black', { pos: [xH + XHS.e / 2 + 0.11, HS - 0.06, XHS.zD + 0.02] }),
-  ), [0.35, 0, 0]);
-  api.part('21', at(box(0.2, 0.08, 0.004, 'red'), [xH, yTop + 0.06, XHS.zC + 0.25]), [0, 0.3, 0.2]);
+    at(cyl(0.035, 0.08, 'blackCast', { axis: 'x' }), [xH - XHS.e / 2 - 0.1, HS - 0.06, zD - 0.02]),
+    box(0.05, 0.07, 0.07, 'blackCast', { pos: [xH - XHS.e / 2 - 0.15, HS - 0.06, zD - 0.02] }),
+  ), [-0.35, 0, 0]);
 
-  // 9 — vérin d'avance 3 × 41 po, flanc droit du mât : fond à l'avant (attache MA094), tige vers l'oreille de la table ;
+  // 21 — garde de lubrification : réservoir zingué jaune et tôle perforée, sous la table (photos, côté bras).
+  {
+    const g = group();
+    g.add(at(cyl(0.085, 0.3, M.zincJaune, { axis: 'z', seg: 28 }), [TX + 0.02, -yT - 0.13, 0.04]));
+    g.add(at(cyl(0.05, 0.02, M.zincJaune, { axis: 'z' }), [TX + 0.02, -yT - 0.13, -0.12]));
+    g.add(at(perforee(api, rrect(0, 0, 0.3, 0.36, 0.01), [0.02, 0.02, 0.28, 0.34], 0.022, 0.012, 0.004, M.zincJaune), [TX - 0.31, -yT - 0.035, 0.18], [Math.PI / 2, 0, 0]));
+    g.add(box(0.012, 0.2, 0.36, M.zincJaune, { pos: [TX - 0.31, -yT - 0.13, 0] }));
+    api.part('21', g, [0, -0.3, 0]);
+  }
+
+  // 9 — vérin d'avance 3 × 41 po entre les membrures : fond ancré à l'arrière, tige à l'oreille de la table ;
   // 20 — entretoise du vérin ; 19 — axes à chape (×2).
-  const A = [-0.62, 0, w / 2 + 0.07], B = [TX - 0.3, yT - 0.03, w / 2 + 0.07];
-  api.part('9', verinAB(api, A, B, I(3), { rodR: I(0.875), ext: 0.38, mat: 'black' }), [0, 0, 0.3]);
-  api.part('20', box(0.08, 0.05, 0.04, 'red', { pos: [A[0] + 0.02, -0.04, w / 2 + 0.035] }), [0, -0.1, 0.25]);
-  for (const P of [A, B]) api.part('19', at(cyl(I(0.5), 0.09, 'zinc', { axis: 'y' }), P), [0, 0.2, 0.3]);
+  const A = [-L + 0.5, -0.02, 0], B = [TX - 0.2, -0.02, 0];
+  api.part('9', verinAB(api, A, B, I(3), { rodR: I(0.875), ext: 0.26, mat: 'black' }), [0, -0.3, 0]);
+  api.part('20', box(0.08, 0.05, 0.1, 'red', { pos: [A[0] - 0.02, -0.02, 0] }), [0, -0.2, 0]);
+  for (const P of [A, B]) api.part('19', at(cyl(I(0.5), 0.12, 'zinc', { axis: 'z' }), P), [0, -0.2, 0.25]);
 
-  // 10 — base du serre-tiges MA053 avec barre de sécurité ; 11 — serre-tiges Boyles 12HH (A8287) sur l'axe des tiges.
+  // 10 — base du serre-tiges MA053 (tôle zinguée) avec barre de sécurité ; 11 — serre-tiges Boyles 12HH (A8287) :
+  // corps noir, bride laiton côté mandrin, poignée.
   const xC = -0.2;
   api.part('10', group(
-    box(0.3, HS - 0.15 - yT, 0.34, 'red', { pos: [xC, (yT + HS - 0.15) / 2, 0] }),
-    box(0.32, 0.02, 0.4, 'red', { pos: [xC, yT + 0.01, 0] }),
-    S.rod([xC - 0.15, HS + 0.2, -0.17], [xC + 0.15, HS + 0.2, -0.17], 0.012, 'yellow'),
-    S.rod([xC - 0.15, HS - 0.12, -0.19], [xC - 0.15, HS + 0.2, -0.17], 0.012, 'yellow'),
-    S.rod([xC + 0.15, HS - 0.12, -0.19], [xC + 0.15, HS + 0.2, -0.17], 0.012, 'yellow'),
-  ), [0, -0.2, 0]);
+    box(0.36, 0.016, 2 * ZO + 0.04, 'zinc', { pos: [xC, yT + 0.008, 0] }),
+    box(0.3, HS - 0.16 - yT, 0.28, 'zinc', { pos: [xC, (yT + HS - 0.16) / 2 + 0.008, 0] }),
+    box(0.02, HS - yT + 0.14, 0.36, 'zinc', { pos: [xC - 0.19, (yT + HS + 0.14) / 2, 0] }),
+    rod([xC - 0.17, HS, -0.2], [xC + 0.17, HS, -0.2], 0.012, 'safety'),
+    rod([xC - 0.17, yT + 0.02, -0.2], [xC - 0.17, HS, -0.2], 0.012, 'safety'),
+    rod([xC + 0.17, yT + 0.02, -0.2], [xC + 0.17, HS, -0.2], 0.012, 'safety'),
+  ), [0, -0.2, -0.2]);
   {
-    const prof = [[0.045, -0.14], [0.165, -0.14], [0.165, -0.1], [0.155, -0.095], [0.155, 0.1], [0.165, 0.105], [0.165, 0.14], [0.11, 0.16], [0.045, 0.16]];
-    const g = group(lathe(prof, 'red', { axis: 'x', seg: 40 }));
-    g.add(at(S.boltCircle(9, 0.135, I(0.5), I(0.5), 'zinc', { axis: 'x' }), [0.16, 0, 0]));
-    g.add(at(S.boltCircle(9, 0.135, I(0.5), I(0.5), 'zinc', { axis: '-x' }), [-0.14, 0, 0]));
-    api.part('11', at(g, [xC, HS, 0]), [0, 0.45, 0]);
+    const prof = [[0.045, -0.18], [0.15, -0.18], [0.165, -0.165], [0.165, 0.16], [0.15, 0.18], [0.045, 0.18]];
+    const g = group(lathe(prof, 'black', { axis: 'x', seg: 44 }));
+    g.add(at(ring(0.178, 0.06, 0.022, 'brass', { axis: 'x', seg: 44 }), [-0.19, 0, 0]));
+    g.add(at(ring(0.11, 0.05, 0.03, 'brass', { axis: 'x' }), [-0.215, 0, 0]));
+    g.add(at(S.boltCircle(8, 0.145, I(0.5), I(0.5), 'zinc', { axis: '-x' }), [-0.2, 0, 0]));
+    g.add(at(ring(0.168, 0.16, 0.03, 'blackCast', { axis: 'x' }), [0.05, 0, 0]));
+    // Poignée de manutention (au-dessus du corps quand le mât est couché).
+    g.add(tube([[-0.1, 0, -0.16], [-0.1, 0, -0.23], [0.1, 0, -0.23], [0.1, 0, -0.16]], 0.012, 'black', { sharp: true, seg: 4 }));
+    api.part('11', at(g, [xC, HS, 0]), [0.25, 0.45, 0]);
   }
 
-  // 3 — kit de plaque d'ancrage : plaque octogonale rouge percée au centre (passage des tiges), nervures.
+  // 3 — kit de plaque d'ancrage : plaque rouge à pans coupés percée sur l'axe des tiges, nervures, fenêtre,
+  // montants vers le bout du mât.
   {
-    const r = 0.36, pts = [];
-    for (let k = 0; k < 8; k++) { const q = Math.PI / 8 + (k / 8) * Math.PI * 2; pts.push([Math.cos(q) * r, Math.sin(q) * r]); }
-    const g = group(at(extrude(pts, 0.03, 'red', { holes: [[0, 0, 0.075], [0.25, 0.1, 0.018], [-0.25, 0.1, 0.018], [0.25, -0.1, 0.018], [-0.25, -0.1, 0.018]] }), [0.015, 0, 0], [0, Math.PI / 2, 0]));
-    for (const s of [-1, 1]) g.add(box(0.12, 0.42, 0.02, 'red', { pos: [-0.06, -0.08, s * 0.12] }));
-    g.add(box(0.12, 0.02, 0.26, 'red', { pos: [-0.06, -HS + h / 2 - 0.01, 0] }));
-    api.part('3', at(g, [0.03, HS - 0.05, 0]), [0.4, 0, 0]);
+    const g = group();
+    const pts = [[-0.12, 0.3], [0.12, 0.3], [0.3, 0.12], [0.3, -0.12], [0.17, -0.28], [0.17, -0.46], [-0.17, -0.46], [-0.17, -0.28], [-0.3, -0.12], [-0.3, 0.12]];
+    const trous = [[0, 0, 0.075], [0.22, 0.17, 0.02], [-0.22, 0.17, 0.02], [0.22, -0.14, 0.02], [-0.22, -0.14, 0.02], rect(0, -0.37, 0.14, 0.1)];
+    g.add(at(toleZY(api, pts, 0.03, 0.2, 'red', trous), [0, HS, 0]));
+    const xn = 0.225;
+    for (const z of [-0.11, 0.11]) g.add(box(0.022, 0.5, 0.025, 'red', { pos: [xn, HS - 0.02, z] }));
+    for (const y of [-0.15, 0.15]) g.add(box(0.022, 0.025, 0.42, 'red', { pos: [xn, HS + y, 0] }));
+    for (const [z, y] of [[-0.21, 0.21], [0.21, 0.21]]) g.add(at(box(0.022, 0.025, 0.2, 'red'), [xn, HS + y, z], [Math.sign(z) * 0.78, 0, 0]));
+    for (const [z, y] of [[0.14, 0.11], [-0.14, 0.11], [0.14, -0.11], [-0.14, -0.11]]) g.add(S.bolt(I(0.625), I(1.5), 'brass', { axis: 'x', pos: [0.215, HS + y, z] }));
+    g.add(at(ring(0.075, 0.05, 0.05, 'brass', { axis: 'x' }), [0.18, HS, 0]));
+    // Montants entre la plaque et le bout du mât.
+    for (const s of [-1, 1]) g.add(box(0.19, 0.12, 0.05, 'red', { pos: [0.095, 0, s * (ZO - 0.03)] }));
+    g.add(box(0.19, 0.03, 2 * ZO - 0.06, 'red', { pos: [0.095, -0.06, 0] }));
+    api.part('3', g, [0.4, 0, 0]);
   }
 
-  // 5 — support de tige à rouleau (arrière) : console, rouleau en V sur l'axe des tiges.
-  const xR = -L - 0.08;
-  api.part('5', group(
-    box(0.04, HS + 0.05, 0.12, 'red', { pos: [xR, (HS - 0.1) / 2 - 0.02, 0] }),
-    at(lathe([[0.012, -0.06], [0.05, -0.06], [0.03, 0], [0.05, 0.06], [0.012, 0.06]], 'plastic', { axis: 'z', seg: 24 }), [xR, HS - 0.07, 0]),
-    at(cyl(0.012, 0.16, 'steel', { axis: 'z' }), [xR, HS - 0.07, 0]),
-  ), [-0.3, 0.2, 0]);
+  // 6 — supports des stingers : profilés en U le long des flancs, à l'arrière, platines de bout.
+  const ZS = ZO + 0.085, YS = 0.06;
+  {
+    const g = group();
+    for (const s of [-1, 1]) {
+      const x = -L + 0.36;
+      g.add(box(0.74, 0.012, 0.11, 'red', { pos: [x, YS - 0.055, s * ZS] }));
+      for (const k of [-1, 1]) g.add(box(0.74, 0.11, 0.012, 'red', { pos: [x, YS, s * ZS + k * 0.055] }));
+      for (const dx of [-0.36, 0.36]) {
+        g.add(box(0.02, 0.15, 0.15, 'red', { pos: [x + dx, YS, s * ZS] }));
+        g.add(S.bolt(I(0.5), I(1), 'brass', { axis: dx > 0 ? 'x' : '-x', pos: [x + dx * 1.03, YS + 0.055, s * ZS] }));
+      }
+    }
+    api.part('6', g, [-0.2, 0.2, 0]);
+  }
 
-  // 6 — support des stingers : traverse et chapes au bout arrière du mât.
-  const ZS = 0.22, xS = -L - 0.03;
-  api.part('6', group(
-    box(0.08, 0.1, 2 * ZS + 0.12, 'red', { pos: [xS - 0.04, 0, 0] }),
-    ...[-1, 1].map((s) => box(0.12, 0.12, 0.025, 'red', { pos: [xS - 0.12, 0, s * ZS + 0.05] })),
-    ...[-1, 1].map((s) => box(0.12, 0.12, 0.025, 'red', { pos: [xS - 0.12, 0, s * ZS - 0.05] })),
-  ), [-0.3, 0, 0]);
-
-  // 8 — stingers (×2) pointés vers l'arrière ; 13 — rallonges 12 po ; 12 — assises ; 15 — axes (×4) ; 14 — guide.
-  const xA = xS - 0.16, Ls = 0.85;
+  // 8 — stingers (×2) : tubes noirs dans leurs supports, tige vers l'arrière ; 13 — rallonges 12 po ;
+  // 12 — assises ; 15 — goupilles à anneau (×4, avec chaînettes).
+  const xr = -L - 0.15, xe = xr - 0.27;
   for (const s of [-1, 1]) {
     const z = s * ZS;
-    api.part('8', verinAB(api, [xA, 0, z], [xA - Ls, 0, z], I(2.5), { rodR: I(1.25), ext: 0.35, mat: 'red' }), [0, 0, s * 0.25]);
-    api.part('13', at(S.shell(I(1.6), I(1.35), I(12), 'grey', { axis: 'x' }), [xA - Ls - I(6), 0, z]), [-0.2, 0, s * 0.25]);
-    const pied = group(box(0.03, 0.18, 0.18, 'darkSteel', { r: 0.005 }));
-    for (const dy of [-0.06, 0, 0.06]) for (const dz of [-0.06, 0.06]) pied.add(at(cyl(0.008, 0.02, 'steel', { axis: 'x', r2: 0.001 }), [-0.025, dy, dz]));
-    api.part('12', at(pied, [xA - Ls - I(12) - 0.03, 0, z]), [-0.35, 0, s * 0.25]);
-    for (const x of [xA, xA - Ls]) api.part('15', at(cyl(I(0.6), 0.14, 'zinc', { axis: 'y' }), [x, 0, z]), [0, 0.25, s * 0.25]);
-  }
-  api.part('14', group(
-    S.rod([xA - 0.45, 0, -ZS], [xA - 0.45, 0, ZS], 0.02, 'red'),
-    ...[-1, 1].map((s) => at(ring(I(1.9), I(1.6), 0.06, 'red', { axis: 'x' }), [xA - 0.45, 0, s * ZS])),
-  ), [-0.2, 0.2, 0]);
-
-  // 2 — poulie M.V : attache, bascule à ressort, deux poulies de câble sous le bout arrière du mât.
-  {
-    const g = group(
-      box(0.12, 0.03, 0.12, 'red', { pos: [xS - 0.02, -h / 2 - 0.015, 0] }),
-      at(S.extrude([[-0.03, 0], [0.03, 0], [0.18, -0.16], [-0.18, -0.16]], 0.02, 'red'), [xS - 0.02, -h / 2 - 0.03, 0.04], [0, Math.PI / 2, 0]),
-    );
-    for (const dz of [-0.11, 0.11]) {
-      g.add(at(lathe([[0.012, -0.022], [0.075, -0.022], [0.06, 0], [0.075, 0.022], [0.012, 0.022]], 'grey', { axis: 'x', seg: 28 }), [xS - 0.02, -h / 2 - 0.17, dz]));
-      g.add(at(cyl(0.012, 0.07, 'steel', { axis: 'x' }), [xS - 0.02, -h / 2 - 0.17, dz]));
+    api.part('8', group(
+      at(cyl(0.04, 0.72, 'black', { axis: 'x', seg: 24 }), [-L + 0.36, YS, z]),
+      at(cyl(0.046, 0.05, 'black', { axis: 'x', seg: 24 }), [-L + 0.02, YS, z]),
+      at(cyl(0.03, -xr - L + 0.04, 'black', { axis: 'x', seg: 20 }), [(xr - L) / 2, YS, z]),
+      S.hose([[-L + 0.66, YS + 0.045, z], [-L + 0.5, YS + 0.12, z], [-L + 0.3, YS + 0.13, z - s * 0.06], [-L + 0.25, YS + 0.02, z - s * 0.1]], 0.012),
+    ), [0, 0.2, s * 0.25]);
+    api.part('13', group(
+      at(cyl(0.034, 0.27, 'black', { axis: 'x', seg: 20 }), [(xr + xe) / 2, YS, z]),
+      at(cyl(0.045, 0.07, 'black', { axis: 'x', seg: 20 }), [xr - 0.02, YS, z]),
+    ), [-0.2, 0.2, s * 0.25]);
+    api.part('12', at(lathe([[0, 0], [0.034, 0], [0.034, 0.03], [0.05, 0.05], [0.055, 0.09], [0.04, 0.1], [0, 0.1]], 'black', { axis: 'x', seg: 24 }), [xe + 0.02, YS, z], [0, Math.PI, 0]), [-0.4, 0.2, s * 0.25]);
+    for (const x of [xr - 0.02, -L + 0.02]) {
+      api.part('15', group(
+        at(cyl(0.006, 0.12, 'zinc', { axis: 'y' }), [x, YS, z]),
+        at(S.torus(0.03, 0.004, 'zinc', { axis: 'x' }), [x, YS + 0.07, z]),
+        tube([[x, YS + 0.05, z + 0.02], [x + 0.03, YS - 0.02, z + 0.06], [x + 0.07, YS + 0.0, z + 0.05]], 0.003, 'brass'),
+      ), [0, 0.3, s * 0.25]);
     }
-    g.add(at(S.spring(0.018, 0.004, 0.12, 8, 'bleuRoi'), [xS - 0.02, -h / 2 - 0.09, 0.02]));
+  }
+  // 14 — guide des stingers : plaque rouge reliant les deux rallonges, percée, avec bride noire.
+  {
+    const xg = xr - 0.14;
+    const g = group(toleXZ(api, rect(xg, 0, 0.2, 2 * ZS - 0.1), 0.012, YS + 0.045, 'red', [[xg + 0.02, 0.1, 0.03], rect(xg - 0.04, -0.2, 0.03, 0.14)]));
+    for (const s of [-1, 1]) g.add(box(0.05, 0.1, 0.012, 'red', { pos: [xg, YS, s * (ZS - 0.045)] }));
+    g.add(box(0.03, 0.03, 2 * ZS, 'blackCast', { pos: [xg - 0.115, YS + 0.03, 0] }));
+    api.part('14', g, [-0.3, 0.3, 0]);
+  }
+
+  // 5 — support de tige à rouleau : bras à chape vers l'arrière, rouleau sous l'axe des tiges, ressort de rappel.
+  {
+    const g = group();
+    const xb = -L - 0.02;
+    for (const s of [-1, 1]) g.add(box(0.36, 0.045, 0.012, 'red', { pos: [xb - 0.18, YS + 0.05, s * 0.04] }));
+    g.add(box(0.06, 0.06, 0.1, 'red', { pos: [xb - 0.02, YS + 0.05, 0] }));
+    g.add(at(lathe([[0.012, -0.03], [0.05, -0.03], [0.036, 0], [0.05, 0.03], [0.012, 0.03]], 'plastic', { axis: 'z', seg: 24 }), [xb - 0.28, YS + 0.05, 0]));
+    g.add(at(cyl(0.01, 0.11, 'brass', { axis: 'z' }), [xb - 0.28, YS + 0.05, 0]));
+    g.add(at(cyl(0.01, 0.11, 'brass', { axis: 'z' }), [xb - 0.12, YS + 0.05, 0]));
+    g.add(at(cyl(0.028, 0.1, 'red', { axis: 'x' }), [xb + 0.06, YS + 0.05, -0.08]));
+    api.part('5', g, [-0.3, 0.2, 0]);
+  }
+
+  // 2 — poulie M.V : attache et bascule à ressort, deux poulies de câble sous le bout arrière du mât.
+  {
+    const xS = -L + 0.1;
+    const g = group(
+      box(0.12, 0.03, 0.12, 'red', { pos: [xS, -yT - 0.015, 0] }),
+      at(S.extrude([[-0.03, 0], [0.03, 0], [0.14, -0.14], [-0.14, -0.14]], 0.02, 'red'), [xS, -yT - 0.03, 0], [0, Math.PI / 2, 0]),
+    );
+    for (const dz of [-0.09, 0.09]) {
+      g.add(at(lathe([[0.012, -0.02], [0.065, -0.02], [0.05, 0], [0.065, 0.02], [0.012, 0.02]], 'grey', { axis: 'x', seg: 28 }), [xS, -yT - 0.15, dz]));
+      g.add(at(cyl(0.012, 0.07, 'steel', { axis: 'x' }), [xS, -yT - 0.15, dz]));
+    }
+    g.add(at(S.spring(0.018, 0.004, 0.1, 8, 'bleuRoi'), [xS, -yT - 0.08, 0.02]));
     api.part('2', g, [-0.2, -0.3, 0]);
   }
 

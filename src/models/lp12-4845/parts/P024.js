@@ -9,7 +9,9 @@
 import { inch } from '../dim.js';
 import { hull } from '../../dr1500-u/parts/_structure.js';
 
-export const XHS = { e: 0.21, zC: -0.135, w: 0.6, y0: -0.22, y1: 0.18, zD: -0.325 };
+// Broche d'entraînement du côté droit (z > 0) : sous le mandrin quand le mât est couché, table vers la droite
+// (photos de la MRI 4845).
+export const XHS = { e: 0.21, zC: 0.135, w: 0.6, y0: -0.22, y1: 0.18, zD: 0.325 };
 
 export default function P024(api) {
   const { S } = api;
@@ -63,7 +65,7 @@ export default function P024(api) {
     g.add(at(ring(R * 0.6, 0.055, 0.06, 'darkSteel', { axis: 'x' }), [0, 0, 0]));
     return g;
   };
-  api.part('23', at(pignon(24, 0.097), [0.0, 0, 0]), [0, 0.3, 0.35]);
+  api.part('23', at(pignon(24, 0.097), [0.0, 0, 0]), [0, 0.3, -0.35]);
   for (const q of [Math.PI / 2, -Math.PI / 2]) api.part('22', box(0.05, 0.01, 0.014, 'steel', { pos: [0, Math.sin(q) * 0.058, Math.cos(q) * 0.0] }), [0.15, Math.sin(q) * 0.15, 0]);
 
   // 39 — chaîne double 80-2 de 44 pas, autour des deux pignons.
@@ -73,16 +75,16 @@ export default function P024(api) {
     for (let k = 0; k < 48; k++) { const q = (k / 48) * Math.PI * 2; pts.push([0.097 * Math.cos(q), 0.097 * Math.sin(q)], [zD + 0.049 * Math.cos(q), 0.049 * Math.sin(q)]); }
     const env = hull(pts).map(([z, y]) => [0, y, z]);
     const rangs = [-0.012, 0.012].map((dx) => at(S.tube(env, 0.008, 'darkSteel', { closed: true, seg: 140, tension: 0 }), [dx, 0, 0]));
-    api.part('39', group(...rangs), [0, 0.2, 0.5]);
+    api.part('39', group(...rangs), [0, 0.2, -0.5]);
   }
 
   // 24 — broche d'entraînement (96-224) à pignon de 12 dents ; 4 — roulement 6016 côté transmission ; 5 — 6213 côté avant.
   api.part('24', group(
     at(cyl(0.032, 0.26, 'steel', { axis: 'x' }), [-0.01, 0, zD]),
     at(pignon(12, 0.049), [0, 0, zD]),
-  ), [0, 0.2, -0.45]);
-  api.part('4', at(S.bearing(0.0625, 0.04, 0.022), [xr + 0.03, 0, zD], [0, 0, Math.PI / 2]), [-0.35, 0, -0.2]);
-  api.part('5', at(S.bearing(0.06, 0.0325, 0.023), [xf - 0.03, 0, zD], [0, 0, Math.PI / 2]), [0.35, 0, -0.2]);
+  ), [0, 0.2, 0.45]);
+  api.part('4', at(S.bearing(0.0625, 0.04, 0.022), [xr + 0.03, 0, zD], [0, 0, Math.PI / 2]), [-0.35, 0, 0.2]);
+  api.part('5', at(S.bearing(0.06, 0.0325, 0.023), [xf - 0.03, 0, zD], [0, 0, Math.PI / 2]), [0.35, 0, 0.2]);
 
   // 20 — logement de roulement inférieur (96-115) sur la face avant, bride Ø 330 ; 3 — roulement à contact
   // oblique 3222 ; 31 — vis CHC 1/2-13 × 3 (×8) de la bride.
@@ -136,21 +138,21 @@ export default function P024(api) {
   api.part('18', group(
     at(ring(0.13, 0.04, 0.025, 'grey', { axis: 'x' }), [xr - 0.0125, 0, zD]),
     at(ring(0.105, 0.04, 0.035, 'grey', { axis: 'x' }), [xr - 0.042, 0, zD]),
-  ), [-0.5, 0, -0.1]);
+  ), [-0.5, 0, 0.1]);
   for (let k = 0; k < 7; k++) {
     const q = (k / 7) * Math.PI * 2;
-    api.part('30', S.bolt(I(0.5), I(1), 'blackOxide', { axis: '-x', head: 'socket', pos: [xr - 0.025, Math.cos(q) * 0.115, zD + Math.sin(q) * 0.115] }), [-0.6, 0, -0.1]);
+    api.part('30', S.bolt(I(0.5), I(1), 'blackOxide', { axis: '-x', head: 'socket', pos: [xr - 0.025, Math.cos(q) * 0.115, zD + Math.sin(q) * 0.115] }), [-0.6, 0, 0.1]);
   }
   // 14 — couvercle de pompe (96-109) sur la face avant ; 27 — vis 3/8-16 × 1 (×8) ; 36 — joint torique ;
   // 32 — vis de pression 3/8-16 (×4) ; 25 — bouchon d'accès (96-125).
-  api.part('14', at(cyl(0.08, 0.02, 'grey', { axis: 'x' }), [xf + 0.01, 0, zD]), [0.5, 0, -0.1]);
+  api.part('14', at(cyl(0.08, 0.02, 'grey', { axis: 'x' }), [xf + 0.01, 0, zD]), [0.5, 0, 0.1]);
   for (let k = 0; k < 8; k++) {
     const q = (k / 8) * Math.PI * 2;
-    api.part('27', S.bolt(I(0.375), I(1), 'zinc', { axis: 'x', pos: [xf + 0.02, Math.cos(q) * 0.066, zD + Math.sin(q) * 0.066] }), [0.6, 0, -0.1]);
+    api.part('27', S.bolt(I(0.375), I(1), 'zinc', { axis: 'x', pos: [xf + 0.02, Math.cos(q) * 0.066, zD + Math.sin(q) * 0.066] }), [0.6, 0, 0.1]);
   }
-  api.part('36', at(S.torus(0.075, 0.0015, 'rubber', { axis: 'x' }), [xf + 0.001, 0, zD]), [0.4, 0, -0.1]);
+  api.part('36', at(S.torus(0.075, 0.0015, 'rubber', { axis: 'x' }), [xf + 0.001, 0, zD]), [0.4, 0, 0.1]);
   for (let k = 0; k < 4; k++) api.part('32', at(cyl(I(0.19), I(0.375), 'blackOxide', { axis: 'y' }), [xr - 0.03, 0.13 + 0.0, zD - 0.09 + k * 0.06]), [0, 0.3, 0]);
-  api.part('25', at(cyl(0.03, 0.012, 'grey', { axis: 'z' }), [0, -0.12, zC - w / 2 - 0.006]), [0, 0, -0.3]);
+  api.part('25', at(cyl(0.03, 0.012, 'grey', { axis: 'z' }), [0, -0.12, zC + w / 2 + 0.006]), [0, 0, 0.3]);
 
   // 34 — graisseur 1/8-27 (logement supérieur) ; 35 — graisseur 1/4-28 (logement inférieur).
   api.part('34', at(cyl(0.005, 0.02, 'brass', { axis: 'y' }), [xr - 0.045, 0.115, 0]), [0, 0.2, 0]);
@@ -159,9 +161,11 @@ export default function P024(api) {
   // p. 9 — mandrin Boyles 12HH (liste à la page 9 du DR-0119) sur le nez cannelé de la broche.
   {
     const prof = [[0.04, 0], [0.17, 0], [0.17, 0.03], [0.16, 0.035], [0.16, 0.2], [0.17, 0.205], [0.17, 0.24], [0.12, 0.27], [0.06, 0.29], [0.04, 0.29]];
-    const g = group(lathe(prof, 'red', { axis: 'x', seg: 40 }));
+    // Corps noir, bague laiton à l'avant (photos de la MRI 4845).
+    const g = group(lathe(prof, 'black', { axis: 'x', seg: 40 }));
     g.add(at(S.boltCircle(9, 0.14, I(0.5), I(0.5), 'zinc', { axis: 'x' }), [0.29, 0, 0]));
-    g.add(at(ring(0.172, 0.16, 0.012, 'black', { axis: 'x' }), [0.12, 0, 0]));
+    g.add(at(ring(0.172, 0.16, 0.012, 'blackCast', { axis: 'x' }), [0.12, 0, 0]));
+    g.add(at(ring(0.176, 0.12, 0.02, 'brass', { axis: 'x', seg: 40 }), [0.235, 0, 0]));
     api.part('p9', at(g, [xf + 0.09, 0, 0]), [1.0, 0, 0]);
   }
 
