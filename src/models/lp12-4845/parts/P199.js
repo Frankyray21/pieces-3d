@@ -10,7 +10,7 @@
 // Cotes estimées (aucune n'est imprimée) : goupille Ø 1-1/4 po × 28 po, poignée en T Ø 3/4 po × 6 po, trou
 // d'arrêt Ø 7/16 po ; goupilles d'arrêt à anneau Ø 3/8 po × 2-1/2 po.
 // Les pattes de rangement (cadre motorisé, repère 1 de P028) sont dessinées pour situer la goupille (sans repère).
-// Hors tout ≈ 0,45 (x) × 0,79 (y, de 0,58 à 1,46 m) × 0,5 (z) m.
+// Hors tout ≈ 0,51 (x) × 0,73 (y, de 0,62 à 1,35 m) × 0,51 (z) m.
 import * as THREE from 'three';
 import { RAIL, inch } from '../dim.js';
 import { AR } from './P028.js';

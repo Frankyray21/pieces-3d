@@ -6,14 +6,14 @@
 // 10 est tenu par un collier (4) boulonné (5, 6) sur le cadre.
 // Montage posé sur le porteur : repère du porteur (origine au sol sous l'axe d'articulation, x vers l'avant,
 // z vers la droite). Places reprises de P028 : tôle verticale avant du cadre motorisé à x = -0,60 (graisseurs
-// sur sa face avant, à z = -0,26, y ≈ 1,0 : bloc du repère 20), pieds des vérins de direction à
+// sur sa face avant, à z = -0,26, y ≈ 0,83 : bloc du repère 20), pieds des vérins de direction à
 // [-0,64, RAIL - 0,06, ±0,30] (repère 17), tourillons de l'essieu oscillant à x = ESSIEU_AR ± 0,30,
 // y = 0,64, z = 0 (repère 13).
 // Cotes : raccords 1/8 NPT × -4 JIC et graisseurs 1/8 NPT (désignations) ; flexibles -4 (Ø ext. ≈ 1/2 po) de
 // 36, 70, 70 et 84 po (numéros H0x-EEE-0LL) — tracés à peu près à ces longueurs ; vis HHCS 3/8-16 × 3/4 po,
 // rondelle Grower 3/8 (désignations) ; collier « P » pour flexible 1/2 po (estimé).
 // Le jeu de flexibles HK-00597 (ligne 11, trousse de référence) n'est pas dessiné à part.
-// Hors tout ≈ 1,65 (x) × 0,56 (y) × 0,72 (z) m.
+// Hors tout ≈ 1,62 (x) × 0,27 (y, de 0,71 à 0,98 m) × 0,75 (z) m.
 import * as THREE from 'three';
 import { RAIL, ESSIEU_AR, inch } from '../dim.js';
 
@@ -49,10 +49,10 @@ export default function P201(api) {
 
   // ---------------------------------------------------------------- 3 / 1 — graisseurs et raccords (×4)
   const xP = -0.6, eP = I(1.2) / 2; // tôle verticale du cadre (P028, repère 1)
-  const banc = [[-0.245, 1.035], [-0.275, 1.035], [-0.26, 1.06], [-0.26, 1.01]].map(([z, y]) => [xP, y, z]);
+  const banc = [[-0.245, 0.83], [-0.275, 0.83], [-0.26, 0.855], [-0.26, 0.805]].map(([z, y]) => [xP, y, z]);
   const departs = [];
   // Tôle verticale avant du cadre motorisé autour des graisseurs (situation, sans repère : repère 1 de P028).
-  api.add(box(2 * eP, 0.2, 0.2, 'red', { pos: [xP, 1.035, -0.26] }));
+  api.add(box(2 * eP, 0.2, 0.2, 'red', { pos: [xP, 0.83, -0.26] }));
   banc.forEach(([x, y, z]) => {
     api.part('3', at(oriente(graisseur(), [1, 0, 0]), [x + eP, y, z]), [0.15, 0, 0]);
     api.part('1', at(oriente(raccord(), [-1, 0, 0]), [x - eP, y, z]), [-0.12, 0, 0]);
@@ -82,19 +82,19 @@ export default function P201(api) {
   // 7 (36 po) : graisseur → pied du vérin gauche, boucle de dilatation sous la tôle.
   {
     const a = departs[2], b = arrivees[0].bout;
-    api.part('7', hose([a, prolonge(a, [-1, 0, 0]), [-0.71, 1.07, -0.29], [-0.77, 1.15, -0.31], [-0.75, 1.22, -0.3], prolonge(b, arrivees[0].sortie, 0.05), b], RF), [-0.1, 0.15, -0.1]);
+    api.part('7', hose([a, prolonge(a, [-1, 0, 0]), [-0.7, 0.84, -0.26], [-0.78, 0.72, -0.27], [-0.84, 0.76, -0.33], [-0.78, 0.88, -0.32], prolonge(b, arrivees[0].sortie, 0.05), b], RF), [-0.1, 0.15, -0.1]);
   }
   // 10 (84 po) : graisseur → collier sur le dessus du caisson → pied du vérin droit.
   const C = [-0.92, 0.9615, 0.02]; // passage dans le collier (flexible selon z)
   {
     const a = departs[0], b = arrivees[1].bout;
-    api.part('10', hose([a, prolonge(a, [-1, 0, 0]), [-0.78, 1.0, -0.3], [-0.92, 0.975, -0.2], [C[0], C[1], C[2] - 0.06], [C[0], C[1], C[2] + 0.06],
-      [-0.92, 0.99, 0.2], [-0.84, 1.12, 0.32], prolonge(b, arrivees[1].sortie, 0.06), b], RF), [-0.1, 0.2, 0.15]);
+    api.part('10', hose([a, prolonge(a, [-1, 0, 0]), [-0.74, 0.9, -0.28], [-0.92, 0.975, -0.2], [C[0], C[1], C[2] - 0.06], [C[0], C[1], C[2] + 0.06],
+      [-0.92, 0.975, 0.2], [-0.8, 0.9, 0.32], prolonge(b, arrivees[1].sortie, 0.06), b], RF), [-0.1, 0.2, 0.15]);
   }
   // 8 (70 po) : graisseur → tourillon arrière ; 9 (70 po) : graisseur → tourillon avant (dans le caisson).
   for (const [ref, k, i] of [['8', 2, 1], ['9', 3, 3]]) {
     const a = departs[i], b = arrivees[k].bout, zc = i === 1 ? -0.37 : -0.4;
-    api.part(ref, hose([a, prolonge(a, [-1, 0, 0]), [-0.75, 0.92, zc], [-1.1, 0.9, zc], [b[0] + 0.12, 0.88, zc], [b[0], 0.84, -0.2], prolonge(b, arrivees[k].sortie, 0.06), b], RF), [-0.1, 0.25, -0.2 - (i === 1 ? 0 : 0.1)]);
+    api.part(ref, hose([a, prolonge(a, [-1, 0, 0]), [-0.75, 0.8, zc], [-1.1, 0.82, zc], [b[0] + 0.12, 0.8, zc], [b[0], 0.76, -0.2], prolonge(b, arrivees[k].sortie, 0.06), b], RF), [-0.1, 0.25, -0.2 - (i === 1 ? 0 : 0.1)]);
   }
 
   // ---------------------------------------------------------------- 4 / 5 / 6 — collier « P », vis 3/8 × 3/4, rondelle Grower

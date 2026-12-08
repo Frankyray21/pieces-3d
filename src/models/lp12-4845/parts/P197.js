@@ -10,7 +10,7 @@
 // Cotes : axe Ø 3 po (alésage des oreilles de P003), filet 2 po NF et écrou de 3 po sur plats (désignation),
 // rondelles 1/4 et 3/16 po (désignations) ; rotule à alésage 3 po (Ø ext. 4-3/4 po, largeur 2-5/8 po :
 // série pouce du commerce), bagues Ø 3-1/2 po, tête d'axe Ø 4 po × 0,8 po — estimées.
-// Hors tout ≈ 0,12 (x) × 0,79 (y, de 0,66 à 1,49 m) × 0,12 (z) m.
+// Hors tout ≈ 0,14 (x) × 0,82 (y, de 0,31 à 1,13 m) × 0,14 (z) m.
 import { RAIL, inch } from '../dim.js';
 
 const I = inch;
