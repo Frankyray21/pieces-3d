@@ -2,7 +2,7 @@
 // Repère : celui de P004 (bras GA035) : cotes écrites dans le repère de la machine puis décalées de
 // O = [-BRAS.x, -BRAS.y, 0] (origine sur le dessus du cadre avant, au milieu du socle) ; x vers l'avant, y vers
 // le haut, z vers la droite. P004 l'insère sans transformation : api.part('1', api.sub('P006'), éclaté).
-// Hors tout (repère machine) : x 2,99 à 3,80 m, y 1,235 à 2,07 m, z −0,52 à −0,10 m (tour de 0,35 m de large
+// Hors tout (repère machine) : x 2,98 à 3,80 m, y 1,235 à 2,06 m, z −0,53 à −0,09 m (tour de 0,35 m de large
 // centrée sur le plan du bras ZB = −0,31 m, chapeaux d'axe compris).
 // Composition : tour mécano-soudée (deux flasques de 30 mm, paroi arrière, voile inférieur ; ensemble GA036 lui-même,
 // sans ligne dans la liste) ; renfort arrière en T (6) qui dépasse au-dessus des flasques ; axe de pivot du bras

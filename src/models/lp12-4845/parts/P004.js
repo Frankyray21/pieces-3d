@@ -11,7 +11,7 @@
 // dentés (12) de chaque côté du cadre, vérins gris.
 import { inch, RAIL, BRAS, MAT } from '../dim.js';
 import { MAST } from './P014.js';
-import { verinAB, tole, toleZY, arc, rect, bande, decal, M } from '../outils.js';
+import { verinAB, tole, toleZY, arc, rect, bande, decal, M, sousOu } from '../outils.js';
 
 // Géométrie du bras dans le repère de la machine (m), relevée sur le profil gauche.
 export const GA = {
@@ -32,6 +32,21 @@ export default function P004(api) {
   const { ZB, A, B, C, TL, TH, T, P } = GA;
   const O = [-BRAS.x, -BRAS.y, 0];
   const part = (ref, g, ex, o) => api.part(ref, at(group(g), O), ex, o);
+  // Pose composée en un seul groupe (suite de [position, rotation]) : le sous-assemblage inséré reste éclatable sur place.
+  const pose = (obj, ...suite) => {
+    const m = new api.THREE.Matrix4();
+    for (const [pos, rot] of suite) {
+      const o = new api.THREE.Object3D();
+      o.position.set(...pos);
+      if (rot) o.rotation.set(...rot);
+      o.updateMatrix();
+      m.multiply(o.matrix);
+    }
+    const g = group(obj);
+    m.decompose(g.position, g.quaternion, g.scale);
+    return g;
+  };
+
   const Y0 = RAIL;                       // dessus du cadre avant
   const YD = Y0 + 0.385;                 // dessus de la dalle rouge
   const ca = Math.cos(T), sa = Math.sin(T);
@@ -40,11 +55,13 @@ export default function P004(api) {
   const tete = (g) => at(group(g), [Ra[0], Ra[1], ZB], [0, 0, -T]);
   const versTete = ([x, y]) => { const dx = x - Ra[0], dy = y - Ra[1]; return [dx * ca - dy * sa, dx * sa + dy * ca]; };
   const Cl = versTete(C), THl = versTete(TH);
+  const TETE = [[Ra[0], Ra[1], ZB], [0, 0, -T]];
 
   // ---------------------------------------------------------------- 1 — base pivot du bras (GA036)
   {
-    const g = group();
-    // Socle coulissant gris foncé à joues boulonnées, dalle rouge en deux épaisseurs.
+    const socle = group();
+    let g = socle;
+    // Socle coulissant gris foncé à joues boulonnées, dalle rouge en deux épaisseurs (hors liste : repère 18).
     g.add(box(0.75, 0.15, 1.04, M.gris, { pos: [3.625, Y0 + 0.075, 0] }));
     for (const s of [-1, 1]) {
       g.add(box(0.5, 0.08, 0.012, 'blackCast', { pos: [3.7, Y0 + 0.08, s * 0.526] }));
@@ -54,7 +71,10 @@ export default function P004(api) {
     g.add(box(1.15, 0.135, 1.16, 'red', { r: 0.006, pos: [3.595, Y0 + 0.3175, 0] }));
     for (const s of [-1, 1]) for (let k = 0; k < 7; k++) g.add(S.bolt(I(0.375), I(0.6), 'brass', { axis: s > 0 ? 'z' : '-z', pos: [3.12 + k * 0.16, Y0 + 0.215, s * 0.602] }));
     for (const [x, z] of [[3.1, -0.5], [3.1, 0.5], [4.1, -0.5], [4.1, 0.5], [3.6, 0.5], [3.6, -0.5]]) g.add(S.bolt(I(0.625), I(1), 'brass', { pos: [x, YD, z] }));
-    // Tour : deux flasques, paroi arrière, axe du bras et ses chapeaux boulonnés, écusson côté gauche.
+    part('18', socle, [0, -0.3, 0]);
+    // Tour : deux flasques, paroi arrière, axe du bras et ses chapeaux boulonnés, écusson côté gauche
+    // (bloc de secours : le sous-ensemble détaillé P006 le remplace).
+    g = group();
     const flasque = [[3.0, YD], [3.0, 1.86], [3.05, 1.95], [3.14, 2.0], [3.3, 2.03], [3.36, 1.98], [3.38, 1.86], [3.44, 1.74], [3.8, YD]];
     const jours = [[A[0], A[1], 0.035], [TL[0], TL[1] - 0.02, 0.018], [[3.5, 1.3], [3.64, 1.3], [3.5, 1.52], [3.42, 1.52]]];
     for (const z of [ZB - 0.16, ZB + 0.16]) g.add(at(tole(api, flasque, 0.03, 'red', jours), [0, 0, z]));
@@ -66,7 +86,7 @@ export default function P004(api) {
       g.add(at(S.boltCircle(4, 0.045, I(0.375), I(0.5), 'brass', { axis: s > 0 ? 'z' : '-z', washer: false }), [A[0], A[1], ZB + s * 0.195]));
     }
     g.add(at(decal(api, 'roger', 0.3), [3.2, 1.47, ZB - 0.176], [0, Math.PI, 0]));
-    part('1', g, [0, -0.3, 0]);
+    api.part('1', sousOu(api, 'P006', () => at(group(g), O)), [0, 0.3, -0.5]);
   }
 
   // ---------------------------------------------------------------- 2 — bras de positionnement (GA038)
@@ -89,12 +109,14 @@ export default function P004(api) {
       g.add(at(S.boltCircle(4, 0.04, I(0.375), I(0.5), 'brass', { axis: s > 0 ? 'z' : '-z', washer: false }), [C[0], C[1], ZB + s * 0.134]));
     }
     g.add(at(decal(api, 'stinger', 0.1), [4.44, 1.39, ZB - 0.0615], [0, Math.PI, 0]));
-    // Boyaux le long de la branche montante, bridés sur le flasque.
+    // Boyaux le long de la branche montante, bridés sur le flasque (hors liste).
+    const boyaux = group();
     for (let k = 0; k < 4; k++) {
       const dz = ZB - 0.075 - (k % 2) * 0.02, dy = k * 0.022;
-      g.add(S.hose([[3.38, 1.9 - dy, ZB - 0.2], [3.5, 1.76 - dy, dz - 0.1], [3.74, 1.6 - dy, dz], [4.02, 1.47 - dy * 0.5, dz], [4.12, 1.45, dz]], 0.012));
+      boyaux.add(S.hose([[3.38, 1.9 - dy, ZB - 0.2], [3.5, 1.76 - dy, dz - 0.1], [3.74, 1.6 - dy, dz], [4.02, 1.47 - dy * 0.5, dz], [4.12, 1.45, dz]], 0.012));
     }
-    part('2', g, [0, 0.35, -0.1]);
+    api.add(at(boyaux, O));
+    api.part('2', sousOu(api, 'P007', () => at(group(g), O)), [0, 0.35, -0.1]);
   }
 
   // ---------------------------------------------------------------- 13 / 14 — vérins, 10 — garde du vérin
@@ -143,7 +165,7 @@ export default function P004(api) {
     g.add(at(cyl(0.06, 0.03, 'red', { axis: 'y' }), [0, 0.295, -0.325]));
     g.add(at(cyl(0.058, 0.17, 'blackCast', { axis: 'y', seg: 24 }), [0, -0.365, -0.325]));
     g.add(box(0.07, 0.06, 0.09, 'blackCast', { r: 0.008, pos: [0.0, -0.42, -0.325] }));
-    api.part('3', at(group(tete(g)), O), [0, 0.2, -0.4]);
+    api.part('3', pose(sousOu(api, 'P008', () => g), [O], TETE), [0, 0.2, -0.4]);
   }
 
   // 4 — axe d'attache IMO haut (GA060) : axe de l'œil du vérin d'inclinaison ; 6 — swivel hydraulique SAE 06
@@ -179,7 +201,7 @@ export default function P004(api) {
     g.add(at(ring(0.219, 0.2, 0.014, 'chrome', { axis: 'z', seg: 44 }), [xb, 0, 0.435]));
     g.add(at(cyl(0.07, 0.44, 'red', { axis: 'x', seg: 24 }), [xb, 0.245, 0.405]));
     g.add(at(cyl(0.05, 0.14, 'blackCast', { axis: 'x', seg: 20 }), [xb - 0.29, 0.245, 0.405]));
-    api.part('7', at(group(tete(g)), O), [0.35, 0.1, -0.2]);
+    api.part('7', pose(sousOu(api, 'P009', () => g), [O], TETE), [0.35, 0.1, -0.2]);
   }
 
   // ---------------------------------------------------------------- 9 — glissière (GA046), alignée sur le mât
@@ -198,7 +220,7 @@ export default function P004(api) {
       g.add(S.bolt(I(0.625), I(4), 'brass', { axis: s > 0 ? 'y' : '-y', pos: [dx, s * (zo + 0.05), 0.02] }));
     }
     const xg = 4.62;
-    part('9', at(g, [xg, yMat(xg), MAT.z], [0, 0, -MAT.pente]), [0.2, 0, -0.25]);
+    api.part('9', pose(sousOu(api, 'P010', () => g), [O], [[xg, yMat(xg), MAT.z], [0, 0, -MAT.pente]]), [0.2, 0, -0.25]);
   }
 
   // ---------------------------------------------------------------- 8 — support du mode transport : potence sous le mât
@@ -212,7 +234,10 @@ export default function P004(api) {
     ), [0, -0.2, 0.3]);
   }
 
-  // ---------------------------------------------------------------- 11 — béquilles avant (SA616 ×2), 12 — pieds dentés (GA063 ×2)
+  // ---------------------------------------------------------------- 16 — stabilisateurs hydrauliques (×2), 17 — pieds dentés (×2)
+  // Hors liste, relevés sur les photos. Les pattes de stiff SA616 et leurs pieds GA063 du manuel (lignes 11 et 12)
+  // sont des jambes télescopiques posées sous la glissière en position de forage : elles ne sont pas montées en
+  // position de transport (voir leur assemblage P011).
   for (const s of [-1, 1]) {
     const z = s * 0.62;
     const P0 = [3.34, 0.43], P1 = [4.32, 0.72], E0 = [3.33, 0.8], E1 = [4.5, 0.91];
@@ -238,7 +263,7 @@ export default function P004(api) {
     g.add(verinAB(api, [E0[0], E0[1], z], [E1[0], E1[1], z], 0.115, { rodR: 0.026, ext: 0.42, mat: M.grisVerin }));
     g.add(S.hose([[3.5, 0.88, z], [3.42, 0.97, z - s * 0.05], [3.3, 0.98, z - s * 0.1]], 0.009));
     g.add(S.hose([[3.9, 0.92, z], [3.6, 0.99, z - s * 0.04], [3.32, 1.0, z - s * 0.12]], 0.009));
-    part('11', g, [0, -0.25, s * 0.35]);
+    part('16', g, [0, -0.25, s * 0.35]);
 
     // Pied : deux joues, semelle inclinée à dents, axes du bras et de la tige.
     const p = group();
@@ -253,7 +278,7 @@ export default function P004(api) {
       p.add(at(cyl(0.022, 0.2, 'steel', { axis: 'z' }), [Q[0], Q[1], z]));
       p.add(at(cyl(0.04, 0.012, 'steel', { axis: 'z' }), [Q[0], Q[1], z + s * 0.09]));
     }
-    part('12', p, [0.35, -0.25, s * 0.35]);
+    part('17', p, [0.35, -0.25, s * 0.35]);
   }
 
   return { view: { dir: [0.5, 0.45, -1.0] } };

@@ -292,6 +292,25 @@ export default function P001(api) {
     api.part('11', CP.distributeurs?.(api) || g, [0, 0.3, 0.3]);
   }
 
+  // ---------------------------------------------------------------- 12 — vérins stabilisateurs arrière (×2), 13 — numéro d'unité (×2)
+  for (const s of [-1, 1]) {
+    // Tube gris foncé debout au coin avant de la cabine (photos des deux côtés), bride boulonnée au cadre motorisé.
+    const g = group();
+    const xt = -2.84, zt = s * 1.0;
+    g.add(at(cyl(0.075, 1.42, M.gris, { axis: 'y', seg: 32 }), [xt, 0.62 + 0.71, zt]));
+    g.add(at(cyl(0.082, 0.03, M.gris, { axis: 'y', seg: 32 }), [xt, 2.045, zt]));
+    g.add(at(cyl(0.085, 0.02, M.gris, { axis: 'y', seg: 32 }), [xt, 0.63, zt]));
+    g.add(box(0.15, 0.5, 0.02, M.gris, { pos: [xt - 0.12, 1.2, s * 0.955] }));
+    g.add(box(0.06, 0.4, 0.07, M.gris, { pos: [xt - 0.06, 1.2, s * 0.99] }));
+    for (const dy of [-0.2, -0.07, 0.07, 0.2]) g.add(at(S.bolt(0.016, 0.03, 'brass'), [xt - 0.15, 1.2 + dy, s * 0.966], [s * Math.PI / 2, 0, 0]));
+    api.part('12', g, [0, 0.3, s * 0.4]);
+    // « MRI4845 » sur le flanc en V du cadre avant (628-2450 : flancs de 3/4 po convergeant vers l'articulation).
+    const av = Math.atan2(I(19.19 - 0.375 - 12.5), I(35));
+    const zf = (x) => s * (I(12.5) + (x - I(5)) * Math.tan(av) + I(0.375) + 0.002);
+    // (fond rouge très mince sous le lettrage : la pièce garde une boîte même sans texture)
+    api.part('13', at(group(box(0.46, 0.1, 0.0004, 'red', { pos: [0, 0, -0.0006] }), decal(api, 'mri4845', 0.46)), [0.37, RAIL - 0.09, zf(0.37)], [0, s > 0 ? -av : Math.PI + av, 0]), [0, 0, s * 0.3]);
+  }
+
   // ---------------------------------------------------------------- faisceaux de boyaux vers la tête (hors liste)
   {
     const b = group();

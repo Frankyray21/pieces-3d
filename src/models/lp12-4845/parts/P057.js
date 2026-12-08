@@ -130,10 +130,10 @@ export default function P057(api) {
 
   // 13 — cadre motorisé LP12 (pièce de référence) : tôle larmée du plancher sous la console.
   {
-    const g = group(box(L + 0.3, 0.01, 0.7, 'red', { pos: [0.05, -0.005, -0.1] }));
+    const g = group(box(L + 0.06, 0.008, 0.5, 'red', { pos: [0, -0.013, -0.14] }));
     const lar = [];
     for (let i = 0; i < 14; i++) for (let j = 0; j < 9; j++) {
-      lar.push(at(box(0.03, 0.002, 0.008, 'red', { r: 0.001 }), [-0.33 + i * 0.07 + (j % 2) * 0.035, 0.001, -0.42 + j * 0.075], [0, j % 2 ? 0.6 : -0.6, 0]));
+      lar.push(at(box(0.03, 0.002, 0.008, 'red', { r: 0.001 }), [-0.33 + i * 0.05 + (j % 2) * 0.025, -0.008, -0.37 + j * 0.06], [0, j % 2 ? 0.6 : -0.6, 0]));
     }
     g.add(S.merged(lar, 'red'));
     api.part('13', g, [0, -0.3, 0]);

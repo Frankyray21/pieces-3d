@@ -10,40 +10,52 @@
 //     n'y est nommé, les proportions viennent donc des photos ;
 //   - boîte du chargeur : Rittal EB 1552.500 (lu sur l'étiquette de la porte, photo ph11), cote du catalogue
 //     200 × 300 × 120 mm ; elle sert d'étalon pour le réservoir et les têtes de filtre (ph07, ph11) ;
-//   - refroidisseur : encombrement de P001 (x 0,40 à 1,40, y 1,58 à 2,12, plan moyen z = 0,80, relevé sur ph33) ;
-//     fenêtre, grille, vis, ventilateurs et collecteur relevés sur ph07, ph06, ph24, ph25 à l'échelle de la façade
-//     (1,00 m) ; profondeur du caisson et des buses estimée (ph24, ph25) ;
-//   - potence : montants à x = 0,71 et 1,30 (ph07), tube carré 50 mm (ph07, ph09, ph10), traverses et goussets
+//   - refroidisseur : caisson x 0,58 à 1,90, y 1,55 à 2,19 (ph07 mesurée avec le plancher gris pour règle,
+//     x = 0,50 à 2,03 ; la roue avant, centre x = 2,59, confirme l'échelle ; dessus vérifié sur ph33, dont le
+//     bout avant est caché par le toit de l'armoire inox) ; plan moyen z = 0,80 ; fenêtre, grille, vis et orifices
+//     du collecteur aux proportions de la façade sur ph07 ; ventilateurs et buses d'après ph24 et ph25, leur
+//     place en x estimée (symétrique) ; profondeur du caisson et des buses estimée ;
+//   - potence : montants à x = 1,02 et 1,80 (ph07), tube carré 50 mm (ph07, ph09, ph10), traverses et goussets
 //     (ph06, ph10, ph25) ; sa face intérieure n'est vue que de loin : estimée ;
-//   - réservoir : 0,38 × 0,41 m en façade (ph07 et ph11, rapport à la boîte Rittal), juste devant le bout du
-//     refroidisseur, le filtre noir entre les deux (ph06, ph07, ph10) ; profondeur 0,40 m reprise de P001 ;
-//     faces avant et intérieure non photographiées : niveau, écusson et piquages d'aspiration estimés.
+//   - réservoir : posé sur la tablette du garde-boue (dessus y = 1,147), x 2,04 à 2,46, caisson 0,42 × 0,44 m
+//     (ph07 et ph11, rapport à la boîte Rittal), juste devant le bout du refroidisseur, le filtre noir entre les
+//     deux (ph06, ph07, ph10) ; profondeur 0,40 m reprise de P001 ; faces avant et intérieure non
+//     photographiées : niveau, écusson et piquages d'aspiration estimés.
 import * as THREE from 'three';
 import { CASSETTE } from '../dim.js';
 import { M, slab, rrect, rect, decal, gaine } from '../outils.js';
-import { mat } from '../../../viewer/materials.js';
+import { withFinish } from '../../../viewer/materials.js';
 
 const YD = CASSETTE.y;
+// Plastique noir des ventilateurs, terni de poussière brune (photos ph24, ph25).
+const POUSSIERE = withFinish(new THREE.MeshStandardMaterial({ color: 0x4b433c, metalness: 0.1, roughness: 0.85 }), 'plastic');
+POUSSIERE.name = 'lp12-ventilateur';
+const PALES = withFinish(new THREE.MeshStandardMaterial({ color: 0x1c1c1e, metalness: 0.05, roughness: 0.6 }), 'plastic');
+PALES.name = 'lp12-pales';
 /** Refroidisseur : façade extérieure à z = 0,885, face des ventilateurs à z = 0,72. */
-export const REFR = { xa: 0.4, xb: 1.4, ya: 1.58, yb: 2.12, zo: 0.885, zi: 0.72 };
-/** Réservoir : caisson rouge (sans le couvercle), posé sur deux semelles grises. */
-export const RES = { xa: 1.47, xb: 1.85, za: 0.5, zb: 0.9, ya: 1.05, yb: 1.452 };
-const YCOUV = RES.yb + 0.008;                    // dessus du couvercle boulonné
-const TETES = [1.56, 1.755];                     // axes des deux têtes de filtre de retour (x)
+export const REFR = { xa: 0.58, xb: 1.9, ya: 1.55, yb: 2.19, zo: 0.885, zi: 0.72 };
+/** Tablette du garde-boue sous le réservoir (dessus), d'après P001 (y = 1,14, tôle de 14 mm). */
+const YTAB = 1.147;
+/** Réservoir : caisson rouge (sans le couvercle), posé sur deux semelles plates sur la tablette. */
+export const RES = { xa: 2.04, xb: 2.46, za: 0.5, zb: 0.9, ya: 1.16, yb: 1.592 };
+const YCOUV = RES.yb + 0.008;                    // dessus du couvercle boulonné (y = 1,60)
+const TETES = [2.16, 2.35];                      // axes des deux têtes de filtre de retour (x, ph07)
 const ZTETE = 0.79;                              // axe des têtes (z)
 const YENT = YCOUV + 0.145;                      // bout de l'orifice d'entrée sur le dessus des têtes
-const FILTRE = { x: 1.405, y: 1.47, z: 0.8 };    // tête du filtre noir à cartouche (côté arrière du réservoir)
-const ZFAN = [0.665, 1.135];                     // axes des deux ventilateurs (x)
-const YFAN = 1.845;
+const FILTRE = { x: 1.975, y: 1.57, z: 0.8 };    // tête du filtre noir à cartouche (face arrière du réservoir)
+const XFAN = [0.92, 1.56];                       // axes des deux ventilateurs (x)
+const YFAN = 1.87;
+const BUSE = 0.56, VIROLE = 0.25;                // buse carrée et rayon de la virole des ventilateurs
+const XP = [1.02, 1.8];                          // montants de la potence (ph07)
 
 /** Points de raccordement, coordonnées machine. */
 export const PORTS = {
   // Refroidisseur : orifices du collecteur avant (côté ventilateurs) vers les têtes de filtre, orifice bas
   // (entrée, vers le circuit de retour T7) et bout du boyau qui en part.
-  refroidisseurSortieHaut: [1.38, 2.02, REFR.zi],
-  refroidisseurSortieBas: [1.38, 1.94, REFR.zi],
-  refroidisseurEntree: [REFR.xb, 1.62, 0.8],
-  refroidisseurEntreeBoyau: [1.47, 1.52, 0.56],
+  refroidisseurSortieHaut: [1.88, 2.095, REFR.zi],
+  refroidisseurSortieBas: [1.88, 1.995, REFR.zi],
+  refroidisseurEntree: [REFR.xb, 1.59, 0.8],
+  refroidisseurEntreeBoyau: [1.95, 1.42, 0.58],
   // Têtes de filtre de retour (entrée sur le dessus ; orifices latéraux bouchés).
   teteFiltreArriereEntree: [TETES[0], YENT, ZTETE],
   teteFiltreAvantEntree: [TETES[1], YENT, ZTETE],
@@ -52,10 +64,10 @@ export const PORTS = {
   // Réservoir : aspirations sur la face arrière en bas, retour sur le dessus.
   aspiration1: [RES.xa - 0.035, RES.ya + 0.07, 0.6],
   aspiration2: [RES.xa - 0.035, RES.ya + 0.07, 0.72],
-  retour: [1.79, YCOUV + 0.05, 0.56],
+  retour: [2.4, YCOUV + 0.05, 0.56],
   // Filtre noir à cartouche : entrée (bout du boyau, vers les pompes) et sortie (bout du boyau).
-  filtreLateralEntree: [1.235, 1.12, 0.8],
-  filtreLateralSortie: [1.43, 1.2, 0.66],
+  filtreLateralEntree: [1.85, 1.2, 0.8],
+  filtreLateralSortie: [1.99, 1.3, 0.66],
 };
 
 // ------------------------------------------------------------------------------------------- outils locaux
@@ -130,12 +142,12 @@ function marqueCable(api, texte, w) {
  * face z = 0, le tout vers −z (côté intérieur de la machine). Buse carrée 0,45 m à coins arrondis et bord
  * tombé, virole Ø 0,41 m, hélice à cinq pales, moteur au centre, grille à anneaux et rayons courbes (ph24).
  */
-function ventilo(api) {
+function ventilo(api, C = BUSE, rv = VIROLE) {
   const { S } = api;
   const { at, group, cyl, ring, box, torus, merged } = S;
   const g = group();
-  const n = 'blackCast';
-  const C = 0.45, rv = 0.206;
+  const n = POUSSIERE;
+  const k = rv / 0.206;
   // Buse carrée : platine découpée, bord tombé, quatre vis.
   g.add(at(slab(api, rrect(-C / 2, -C / 2, C / 2, C / 2, 0.035), [[0, 0, rv]], 0.005, n), [0, 0, -0.0025]));
   for (const s of [-1, 1]) {
@@ -149,14 +161,27 @@ function ventilo(api) {
   g.add(at(ring(rv + 0.006, rv, 0.07, n, { axis: 'z', seg: 48 }), [0, 0, -0.04]));
   g.add(at(torus(rv + 0.006, 0.004, n, { axis: 'z' }), [0, 0, -0.075]));
   // Hélice : moyeu et cinq pales vrillées.
-  const pales = [];
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
-    const p = group(at(box(0.15, 0.085, 0.003, 'black', { r: 0.0012 }), [0.12, 0, 0], [0.55, 0, 0.12]));
-    p.rotation.z = a;
-    pales.push(p);
+  // Pales : transformation calculée et appliquée à la géométrie (une seule matrice par pale).
+  const geos = [];
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const m = new THREE.Matrix4().makeRotationZ(a)
+      .multiply(new THREE.Matrix4().makeTranslation(0.12 * k, 0, -0.03))
+      .multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.55, 0, 0.12)));
+    geos.push(new THREE.BoxGeometry(0.15 * k, 0.085 * k, 0.003).applyMatrix4(m));
   }
-  g.add(at(merged(pales, 'black'), [0, 0, -0.03]));
+  const pg = new THREE.BufferGeometry();
+  {
+    const pos = [], nor = [];
+    for (const q of geos) {
+      const ng = q.toNonIndexed();
+      pos.push(...ng.attributes.position.array);
+      nor.push(...ng.attributes.normal.array);
+    }
+    pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    pg.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  }
+  g.add(new THREE.Mesh(pg, PALES));
   g.add(at(cyl(0.045, 0.03, 'black', { axis: 'z', seg: 24 }), [0, 0, -0.025]));
   // Moteur électrique au centre (carcasse, flasque, plaque).
   g.add(at(cyl(0.062, 0.05, n, { axis: 'z', seg: 28 }), [0, 0, -0.06]));
@@ -165,10 +190,10 @@ function ventilo(api) {
   g.add(at(box(0.04, 0.025, 0.002, 'lightGrey'), [0.035, 0.02, -0.0915]));
   // Grille : anneaux concentriques, rayons courbes, quatre pattes vers la virole.
   const fils = [];
-  for (const r of [0.08, 0.105, 0.13, 0.155, 0.18, 0.203]) fils.push(at(torus(r, 0.0018, n, { axis: 'z' }), [0, 0, -0.085]));
+  for (const r of [0.08, 0.105, 0.13, 0.155, 0.18, 0.203, 0.226, 0.247].filter((r) => r < rv)) fils.push(at(torus(r, 0.0018, n, { axis: 'z' }), [0, 0, -0.085]));
   for (let k = 0; k < 16; k++) {
     const a0 = (k / 16) * Math.PI * 2;
-    const pts = [0.066, 0.1, 0.14, 0.18, 0.208].map((r, i) => {
+    const pts = [0.066, 0.066 + (rv - 0.064) * 0.25, 0.066 + (rv - 0.064) * 0.5, 0.066 + (rv - 0.064) * 0.75, rv + 0.002].map((r, i) => {
       const a = a0 + i * 0.09;
       return [Math.cos(a) * r, Math.sin(a) * r, -0.085 + (i === 4 ? 0.006 : 0)];
     });
@@ -192,12 +217,12 @@ export function refroidisseur(api) {
   g.add(box(W, 0.004, D, M.gris, { pos: [xm, ya + 0.002, zm] }));
   for (const x of [xa + 0.002, xb - 0.002]) g.add(box(0.004, H, D, M.gris, { pos: [x, ym, zm] }));
   for (const y of [yb - 0.012, ya + 0.012]) g.add(box(W - 0.01, 0.02, 0.004, M.gris, { pos: [xm, y, zi + 0.002] }));
-  g.add(at(slab(api, rect(W / 2, H / 2, W, H), ZFAN.map((x) => [x - xa, YFAN - ya, 0.208]), 0.004, M.gris), [xa, ya, zi + 0.002]));
+  g.add(at(slab(api, rect(W / 2, H / 2, W, H), XFAN.map((x) => [x - xa, YFAN - ya, VIROLE + 0.002]), 0.004, M.gris), [xa, ya, zi + 0.002]));
   // Façade boulonnée : tôle à fenêtre, six vis à rondelle, quatre vis de la grille aux coins de la fenêtre.
-  const f = [0.117, 0.06, W - 0.105, H - 0.07];
+  const f = [0.155, 0.073, W - 0.143, H - 0.087];
   g.add(at(slab(api, rrect(0, 0, W, H, 0.006), [rrect(f[0], f[1], f[2], f[3], 0.008)], 0.006, M.gris), [xa, ya, zo - 0.003]));
   const vis = [];
-  for (const dx of [0.036, W - 0.03]) for (const dy of [0.06, 0.26, H - 0.043]) vis.push([xa + dx, ya + dy, zo]);
+  for (const dx of [0.045, W - 0.04]) for (const dy of [0.075, 0.33, H - 0.055]) vis.push([xa + dx, ya + dy, zo]);
   g.add(S.boltSet(vis, 0.0095, 0.025, 'zinc', { axis: 'z', washer: true }));
   const vg = [[f[0] - 0.013, f[3] - 0.02], [f[2] + 0.013, f[3] - 0.02], [f[0] - 0.006, f[1] + 0.02], [f[2] + 0.006, f[1] + 0.02]];
   g.add(S.boltSet(vg.map(([x, y]) => [xa + x, ya + y, zo]), 0.006, 0.015, 'zinc', { axis: 'z', head: 'button', washer: false }));
@@ -214,8 +239,8 @@ export function refroidisseur(api) {
   // Grille de protection en fil : fils horizontaux devant, fils verticaux derrière, maille de 43 mm.
   const fils = [];
   const gx0 = xa + f[0] - 0.008, gx1 = xa + f[2] + 0.008, gy0 = ya + f[1] - 0.008, gy1 = ya + f[3] + 0.008;
-  for (let j = 1; j < 9; j++) fils.push(at(cyl(0.0024, gx1 - gx0, 'blackCast', { axis: 'x', seg: 6 }), [(gx0 + gx1) / 2, ya + f[1] + ((f[3] - f[1]) * j) / 9, 0.875]));
-  for (let i = 1; i < 18; i++) fils.push(at(cyl(0.002, gy1 - gy0, 'blackCast', { axis: 'y', seg: 6 }), [xa + f[0] + ((f[2] - f[0]) * i) / 18, (gy0 + gy1) / 2, 0.8705]));
+  for (let j = 1; j < 10; j++) fils.push(at(cyl(0.0024, gx1 - gx0, 'blackCast', { axis: 'x', seg: 6 }), [(gx0 + gx1) / 2, ya + f[1] + ((f[3] - f[1]) * j) / 10, 0.875]));
+  for (let i = 1; i < 20; i++) fils.push(at(cyl(0.002, gy1 - gy0, 'blackCast', { axis: 'y', seg: 6 }), [xa + f[0] + ((f[2] - f[0]) * i) / 20, (gy0 + gy1) / 2, 0.8705]));
   g.add(merged(fils, 'blackCast'));
   // Collecteurs latéraux (boîtes à eau) aux deux bouts du faisceau, bouchons de vidange.
   for (const x of [xa + 0.028, xb - 0.028]) {
@@ -223,15 +248,15 @@ export function refroidisseur(api) {
     g.add(at(S.nut(0.024, 0.012, 'zinc', { axis: '-y' }), [x, ya - 0.004, zm]));
   }
   // Deux ventilateurs côté intérieur.
-  for (const x of ZFAN) g.add(at(ventilo(api), [x, YFAN, zi]));
+  for (const x of XFAN) g.add(at(ventilo(api), [x, YFAN, zi]));
   // Câbles des moteurs : le long d'un rayon de grille, sur la buse, fiche, puis le long de la potence.
-  for (const x of ZFAN) {
+  for (const x of XFAN) {
     const zc = zi - 0.086;
-    g.add(S.tube([[x + 0.06, YFAN, zc], [x + 0.14, YFAN - 0.01, zc], [x + 0.205, YFAN - 0.03, zc + 0.004], [x + 0.215, YFAN - 0.12, zi - 0.02], [x + 0.212, ya + 0.06, zi - 0.012]], 0.0035, 'black', { seg: 20, radial: 6 }));
-    g.add(box(0.018, 0.045, 0.018, 'darkSteel', { r: 0.003, pos: [x + 0.212, ya + 0.035, zi - 0.012] }));
+    g.add(S.tube([[x + 0.06, YFAN, zc], [x + 0.14, YFAN - 0.01, zc], [x + BUSE / 2 - 0.02, YFAN - 0.03, zc + 0.004], [x + BUSE / 2 - 0.01, YFAN - 0.15, zi - 0.02], [x + BUSE / 2 - 0.013, ya + 0.06, zi - 0.012]], 0.0035, 'black', { seg: 20, radial: 6 }));
+    g.add(box(0.018, 0.045, 0.018, 'darkSteel', { r: 0.003, pos: [x + BUSE / 2 - 0.013, ya + 0.035, zi - 0.012] }));
   }
-  g.add(gaine(api, [[ZFAN[0] + 0.212, ya + 0.012, zi - 0.012], [ZFAN[0] + 0.25, ya - 0.035, zi - 0.03], [1.0, ya - 0.035, zi - 0.03], [ZFAN[1] + 0.212, ya - 0.035, zi - 0.03], [xb + 0.02, ya - 0.04, zi - 0.03], [xb + 0.05, ya - 0.1, zi - 0.03]], 0.008));
-  g.add(at(box(0.018, 0.03, 0.018, 'darkSteel', { r: 0.003 }), [ZFAN[1] + 0.212, ya + 0.01, zi - 0.012]));
+  g.add(gaine(api, [[XFAN[0] + BUSE / 2 - 0.013, ya + 0.012, zi - 0.012], [XFAN[0] + BUSE / 2 + 0.04, ya - 0.035, zi - 0.03], [1.24, ya - 0.035, zi - 0.03], [XFAN[1] + BUSE / 2 - 0.013, ya - 0.035, zi - 0.03], [xb + 0.02, ya - 0.04, zi - 0.03], [xb + 0.05, ya - 0.1, zi - 0.03]], 0.008));
+  g.add(at(box(0.018, 0.03, 0.018, 'darkSteel', { r: 0.003 }), [XFAN[1] + BUSE / 2 - 0.013, ya + 0.01, zi - 0.012]));
 
   // Orifices du collecteur avant vers les têtes de filtre : raccord, coude à 90°, boyau qui descend en courbe.
   const sorties = [[PORTS.refroidisseurSortieHaut, 1], [PORTS.refroidisseurSortieBas, 0]];
@@ -242,8 +267,8 @@ export function refroidisseur(api) {
     g.add(r1, c1, r2);
     const xt = TETES[k], z = ZTETE;
     const pts = k === 1
-      ? [b3, [1.56, 2.025, 0.69], [1.72, 1.97, 0.75], [1.8, 1.83, 0.785], [xt + 0.01, YENT + 0.11, z], [xt, YENT, z]]
-      : [b3, [1.5, 1.935, 0.69], [1.6, 1.87, 0.75], [1.6, 1.75, 0.785], [xt, YENT + 0.08, z], [xt, YENT, z]];
+      ? [b3, [2.14, 2.1, 0.69], [2.33, 2.05, 0.75], [2.42, 1.95, 0.78], [2.37, 1.84, z], [xt, YENT + 0.06, z], [xt, YENT, z]]
+      : [b3, [2.04, 1.995, 0.7], [2.17, 1.96, 0.75], [2.22, 1.88, 0.78], [xt + 0.01, YENT + 0.06, z], [xt, YENT, z]];
     g.add(S.hose(pts, 0.017));
   }
   // Orifice bas (entrée) : raccord, coude vers l'intérieur, boyau arrêté au-dessus du réservoir.
@@ -251,7 +276,7 @@ export function refroidisseur(api) {
     const [r1, b1] = raccord(api, PORTS.refroidisseurEntree, [1, 0, 0], 0.014, 0.04);
     const [c1, b2] = coude(api, b1, [1, 0, 0], [0, 0, -1], 0.03, 0.014);
     g.add(r1, c1);
-    g.add(S.hose([b2, [b2[0], 1.6, 0.68], [1.48, 1.56, 0.6], PORTS.refroidisseurEntreeBoyau], 0.014));
+    g.add(S.hose([b2, [b2[0], 1.57, 0.68], [1.96, 1.5, 0.61], PORTS.refroidisseurEntreeBoyau], 0.014));
   }
 
   // Potence en tube carré 50 mm gris foncé : deux longerons sous le caisson, traverses en bout et sur les
@@ -261,7 +286,7 @@ export function refroidisseur(api) {
   const zl = [0.735, 0.865];
   for (const z of zl) g.add(box(W, t, t, P, { r: 0.004, pos: [xm, yl, z] }));
   for (const x of [xa + 0.03, xb - 0.03]) g.add(box(t, t, 0.36, P, { r: 0.004, pos: [x, yl, 0.785] }));
-  const xp = [0.71, 1.3];
+  const xp = XP;
   for (const x of xp) {
     g.add(box(t, t, zl[1] - zl[0] - t, P, { r: 0.004, pos: [x, yl - t, 0.8] }));
     for (const z of zl) {
@@ -350,10 +375,8 @@ export function reservoir(api) {
 
   // Semelles grises boulonnées au plancher.
   for (const x of [xa + 0.05, xb - 0.05]) {
-    g.add(box(0.06, ya - YD, zb - za + 0.04, M.gris, { r: 0.004, pos: [x, (YD + ya) / 2, zm] }));
-    g.add(S.boltSet([[x, YD + 0.006, za - 0.008], [x, YD + 0.006, zb + 0.008]], 0.0127, 0.02, 'zinc', { axis: 'y' }));
-    g.add(box(0.06, 0.012, 0.03, M.gris, { pos: [x, YD + 0.006, za - 0.008] }));
-    g.add(box(0.06, 0.012, 0.03, M.gris, { pos: [x, YD + 0.006, zb + 0.008] }));
+    g.add(box(0.06, ya - YTAB, zb - za + 0.06, M.gris, { r: 0.002, pos: [x, (YTAB + ya) / 2, zm] }));
+    g.add(S.boltSet([[x, ya, za - 0.016], [x, ya, zb + 0.016]], 0.0127, 0.03, 'zinc', { axis: 'y' }));
   }
   // Caisson rouge en tôle pliée (arêtes avant arrondies, angles arrière soudés).
   const h = yb - ya;
@@ -407,15 +430,15 @@ export function reservoir(api) {
     const [r1, b1] = raccord(api, [F.x - 0.05, F.y, F.z], [-1, 0, 0], 0.016, 0.03);
     const [c1, b2] = coude(api, b1, [-1, 0, 0], [0, -1, 0], 0.04, 0.016);
     g.add(r1, c1);
-    g.add(S.hose([b2, [b2[0], b2[1] - 0.1, F.z], [1.3, 1.24, F.z], [1.26, 1.16, F.z], PORTS.filtreLateralEntree], 0.017));
+    g.add(S.hose([b2, [b2[0], b2[1] - 0.12, F.z], [1.86, 1.3, F.z], PORTS.filtreLateralEntree], 0.017));
     const [r2, b3] = raccord(api, [F.x, F.y, F.z - 0.055], [0, 0, -1], 0.013, 0.03);
     const [c2, b4] = coude(api, b3, [0, 0, -1], [0, -1, 0], 0.03, 0.013);
     g.add(r2, c2);
-    g.add(S.hose([b4, [b4[0], b4[1] - 0.1, b4[2]], [1.42, 1.28, 0.68], PORTS.filtreLateralSortie], 0.014));
+    g.add(S.hose([b4, [b4[0], b4[1] - 0.1, b4[2]], [1.985, 1.38, 0.68], PORTS.filtreLateralSortie], 0.014));
   }
 
   // Boîte du chargeur de la télécommande (Rittal EB 1552.500, 200 × 300 × 120) sur la face extérieure.
-  const bx0 = 1.645, bx1 = 1.845, by0 = 1.11, by1 = 1.41, bz0 = zb + 0.004;
+  const bx0 = 2.25, bx1 = 2.45, by0 = 1.26, by1 = 1.56, bz0 = zb + 0.004;
   const bxm = (bx0 + bx1) / 2, bym = (by0 + by1) / 2;
   g.add(box(0.2, 0.3, 0.108, 'lightGrey', { r: 0.005, pos: [bxm, bym, bz0 + 0.054] }));
   g.add(box(0.2, 0.3, 0.012, 'lightGrey', { r: 0.004, pos: [bxm, bym, bz0 + 0.114] }));
@@ -428,16 +451,16 @@ export function reservoir(api) {
   g.add(at(cyl(0.006, 0.004, 'darkSteel', { axis: 'z', seg: 12 }), [bx1 - 0.022, bym + 0.02, bz0 + 0.1275]));
   g.add(box(0.004, 0.006, 0.001, 'black', { pos: [bx1 - 0.022, bym + 0.02, bz0 + 0.1295] }));
   // Pieds gris et platine boulonnée au plancher.
-  for (const x of [bx0 + 0.045, bx1 - 0.045]) g.add(box(0.035, by0 - YD - 0.008, 0.07, M.gris, { pos: [x, (by0 + YD + 0.008) / 2, bz0 + 0.06] }));
-  g.add(box(0.2, 0.008, 0.08, M.gris, { pos: [bxm, YD + 0.004, bz0 + 0.06] }));
-  g.add(S.boltSet([[bx0 + 0.025, YD + 0.008, bz0 + 0.06], [bx1 - 0.025, YD + 0.008, bz0 + 0.06]], 0.01, 0.02, 'zinc', { axis: 'y' }));
+  for (const x of [bx0 + 0.045, bx1 - 0.045]) g.add(box(0.035, by0 - YTAB - 0.008, 0.07, M.gris, { pos: [x, (by0 + YTAB + 0.008) / 2, bz0 + 0.06] }));
+  g.add(box(0.2, 0.008, 0.08, M.gris, { pos: [bxm, YTAB + 0.004, bz0 + 0.06] }));
+  g.add(S.boltSet([[bx0 + 0.025, YTAB + 0.008, bz0 + 0.06], [bx1 - 0.025, YTAB + 0.008, bz0 + 0.06]], 0.01, 0.02, 'zinc', { axis: 'y' }));
   // Câble W16 : presse-étoupe sous la boîte, gaine annelée le long du plancher, repère jaune.
   const gl = [bxm, by0, bz0 + 0.06];
   g.add(at(S.nut(0.024, 0.008, 'darkSteel'), [gl[0], by0 - 0.004, gl[2]]));
   g.add(at(lathe([[0, 0], [0.01, 0], [0.009, 0.008], [0.007, 0.014], [0, 0.014]], 'black', { axis: '-y', seg: 16 }), [gl[0], by0 - 0.008, gl[2]]));
-  const cab = [[gl[0], by0 - 0.022, gl[2]], [gl[0], YD + 0.05, gl[2] + 0.005], [gl[0] - 0.06, YD + 0.012, bz0 + 0.075], [1.55, YD + 0.012, bz0 + 0.08], [xa - 0.01, YD + 0.012, bz0 + 0.07]];
+  const cab = [[gl[0], by0 - 0.022, gl[2]], [gl[0], YTAB + 0.05, gl[2] + 0.005], [gl[0] - 0.06, YTAB + 0.009, bz0 + 0.075], [2.15, YTAB + 0.009, bz0 + 0.08], [xa + 0.03, YTAB + 0.009, bz0 + 0.07]];
   g.add(gaine(api, cab, 0.008));
-  g.add(at(cyl(0.0105, 0.03, 'safety', { axis: 'x', seg: 14 }), [1.6, YD + 0.012, bz0 + 0.08]));
-  g.add(at(marqueCable(api, 'W16', 0.028), [1.6, YD + 0.0125, bz0 + 0.091]));
+  g.add(at(cyl(0.0105, 0.03, 'safety', { axis: 'x', seg: 14 }), [2.2, YTAB + 0.009, bz0 + 0.08]));
+  g.add(at(marqueCable(api, 'W16', 0.028), [2.2, YTAB + 0.0095, bz0 + 0.091]));
   return g;
 }

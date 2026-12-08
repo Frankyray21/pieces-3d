@@ -394,13 +394,14 @@ export function panneau(api) {
     p.add(at(S.lathe([[0, 0], [0.047, 0], [0.05, 0.02], [0.05, 0.11], [0.057, 0.115], [0.057, 0.15], [0.05, 0.155], [0.036, 0.155], [0.036, 0.12], [0, 0.12]], 'blackCast', { seg: 32 }), [0, 0.006, 0]));
     p.add(at(ring(0.06, 0.05, 0.02, 'blackCast', { seg: 32 }), [0, 0.13, 0]));
     p.add(box(0.03, 0.02, 0.02, 'blackCast', { pos: [0.06, 0.135, 0] }));
-    const cov = group(at(cyl(0.062, 0.016, 'blackCast', { seg: 32 }), [0, 0, -0.062]));
+    const cov = group(at(cyl(0.062, 0.016, 'rubber', { seg: 32 }), [0, 0, -0.062]));
     cov.add(at(rod([0, 0.01, -0.12], [0, 0.01, -0.05], 0.004, M.zincJaune)));
     p.add(at(cov, [0.06, 0.15, 0], [0, 0, 1.25]));
     // Étrier de verrouillage (rouillé sur la photo).
-    p.add(rod([-0.058, 0.09, 0.03], [-0.07, 0.17, 0.03], 0.0035, M.cuivre));
-    p.add(rod([-0.058, 0.09, -0.03], [-0.07, 0.17, -0.03], 0.0035, M.cuivre));
-    p.add(rod([-0.07, 0.17, 0.03], [-0.07, 0.17, -0.03], 0.0035, M.cuivre));
+    p.add(rod([0.05, 0.1, 0.035], [0.11, 0.19, 0.035], 0.0035, M.cuivre));
+    p.add(rod([0.05, 0.1, -0.035], [0.11, 0.19, -0.035], 0.0035, M.cuivre));
+    p.add(rod([0.11, 0.19, 0.035], [0.11, 0.19, -0.035], 0.0035, M.cuivre));
+    p.add(at(cyl(0.006, 0.08, 'steel', { axis: 'z', seg: 10 }), [0.05, 0.1, 0]));
     g.add(at(p, [PRISE_F[0], PRISE_F[1], PRISE_Z], [0, 0, -(PI / 2 + PRISE_A)]));
     // Prises PD1 / PD2 : boîtier inox et couvercle étanche à charnière en haut.
     for (const [z, lam] of [[ZF + 0.16, ['AUXILIARY', 'MAX. 16AMP.']], [ZF + 0.061, ['LIGHT', 'MAX. 10AMP.']]]) {

@@ -150,3 +150,24 @@ export function sousOu(api, id, secours) {
     return secours();
   }
 }
+
+/**
+ * Retire d'un sous-assemblage inséré ses pièces de situation (lignes « REF » : cadre, moteur… redessinés pour situer le
+ * montage sur sa propre page) quand le parent porte déjà la vraie pièce au même endroit.
+ */
+export function sansRefs(asm, refs) {
+  const parts = asm.userData.parts;
+  if (!parts) return asm;
+  for (const p of parts.filter((q) => refs.includes(q.userData.partRef))) {
+    p.parent?.remove(p);
+    parts.splice(parts.indexOf(p), 1);
+  }
+  return asm;
+}
+
+/** Retire d'un sous-assemblage inséré ses objets hors liste (ajoutés par api.add : silhouette de situation, etc.). */
+export function sansAjouts(asm) {
+  const parts = asm.userData.parts;
+  if (parts) for (const c of [...asm.children]) if (!parts.includes(c)) asm.remove(c);
+  return asm;
+}

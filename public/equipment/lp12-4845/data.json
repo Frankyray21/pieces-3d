@@ -448,9 +448,27 @@
      {
       "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Banc de distributeurs à leviers posé sur la dalle du bras, du côté droit, et bloc collecteur noir sur la cassette ; boyaux sous gaine spiralée vers la tête de rotation."
      }
+    ],
+    [
+     "12",
+     "",
+     2,
+     "VÉRIN STABILISATEUR ARRIÈRE (tube vertical au coin avant de la cabine)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Vérin gris foncé debout de chaque côté du porteur, bridé au cadre motorisé ; le distributeur des pattes du plan hydraulique a quatre sections (deux stabilisateurs avant, deux arrière)."
+     }
+    ],
+    [
+     "13",
+     "",
+     2,
+     "NUMÉRO D'UNITÉ « MRI4845 » (lettrage sur les flancs du cadre avant)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Lettrage noir sur les deux flancs en V du cadre avant, au-dessus de l'avertissement d'articulation."
+     }
     ]
    ],
-   "note": "Regroupement ajouté pour le site : la machine complète n'a pas de liste dans les documents reçus. Pages 1 et 2 : plan hydraulique DR600-MU-HYD-114 (DR Fab, S. Robitaille, 2022-10-27 ; page 2 : « traction and positionning »). Lignes 5 à 11 : équipement de la cassette de forage que les listes ne détaillent pas ; il figure au plan hydraulique et aux plans électriques PA-UNI, et sa forme est relevée sur les photos de la MRI 4845. Position de transport, comme sur les photos : mât couché du côté droit de la machine, incliné d'environ 7,5° vers l'avant, tête de rotation reculée sous le mandrin, stabilisateurs relevés."
+   "note": "Regroupement ajouté pour le site : la machine complète n'a pas de liste dans les documents reçus. Pages 1 et 2 : plan hydraulique DR600-MU-HYD-114 (DR Fab, S. Robitaille, 2022-10-27 ; page 2 : « traction and positionning »). Lignes 5 à 13 : équipement de la cassette de forage que les listes ne détaillent pas ; il figure au plan hydraulique et aux plans électriques PA-UNI, et sa forme est relevée sur les photos de la MRI 4845. Position de transport, comme sur les photos : mât couché du côté droit de la machine, incliné d'environ 7,5° vers l'avant, tête de rotation reculée sous le mandrin, stabilisateurs relevés."
   },
   "P028": {
    "title": "LP12 Base Carrier Total Equipment Services",
@@ -1008,7 +1026,9 @@
      "1801102",
      96,
      "Fuel Hose 3/4\" (inches)",
-     {}
+     {
+      "uom": "po"
+     }
     ],
     [
      "6",
@@ -3475,28 +3495,36 @@
      "1009900",
      7,
      "Flexible Conduit Size 23 (metres)",
-     {}
+     {
+      "uom": "m"
+     }
     ],
     [
      "2",
      "1009607",
      18,
      "Flexible Conduit Size 17 (metres)",
-     {}
+     {
+      "uom": "m"
+     }
     ],
     [
      "3",
      "1009608",
      19,
      "Flexible Conduit Size 12 (metres)",
-     {}
+     {
+      "uom": "m"
+     }
     ],
     [
      "4",
      "1009609",
      25,
      "Flexible Conduit Size 10 (metres)",
-     {}
+     {
+      "uom": "m"
+     }
     ],
     [
      "5",
@@ -3636,7 +3664,9 @@
      "1009635",
      10,
      "Communication Cable, 1 Pair Shielded (metres)",
-     {}
+     {
+      "uom": "m"
+     }
     ],
     [
      "33",
@@ -3704,7 +3734,9 @@
      "1004989",
      150,
      "Cable-Starter (inches)",
-     {}
+     {
+      "uom": "po"
+     }
     ],
     [
      "6",
@@ -3732,7 +3764,9 @@
      "1003911",
      150,
      "Tubing-Loom High Temp 1\" (inches)",
-     {}
+     {
+      "uom": "po"
+     }
     ],
     [
      "10",
@@ -3767,14 +3801,18 @@
      "1003910",
      12,
      "Tubing-Loom High Temp 1/2\" (inches)",
-     {}
+     {
+      "uom": "po"
+     }
     ],
     [
      "15",
      "1003436",
      12,
      "Tubing-Loom Non-Metallic 1/4\" (inches)",
-     {}
+     {
+      "uom": "po"
+     }
     ],
     [
      "16",
@@ -8620,7 +8658,9 @@
      "1013268",
      192,
      "Amber/Silver Stripe Decal (inches)",
-     {}
+     {
+      "uom": "po"
+     }
     ]
    ],
    "note": "Pages 160, 161 du manuel 2011076 (dessins et listes). Liste relevée du texte du PDF."
@@ -10115,7 +10155,8 @@
      "PATTE DE STIFF",
      {
       "link": "P011",
-      "note": "Patte de stiff (béquille télescopique)"
+      "note": "Patte de stiff (béquille télescopique) : jambe télescopique en tiges de forage posée sous la glissière en position de forage (dessin de la page 1) ; elle n'est pas montée en position de transport et n'apparaît pas sur les photos.",
+      "no3d": true
      }
     ],
     [
@@ -10124,7 +10165,8 @@
      2,
      "PIED PATTE DE STIFF",
      {
-      "note": "Pied de patte de stiff"
+      "note": "Pied de patte de stiff : jambe télescopique en tiges de forage posée sous la glissière en position de forage (dessin de la page 1) ; elle n'est pas montée en position de transport et n'apparaît pas sur les photos.",
+      "no3d": true
      }
     ],
     [
@@ -10153,9 +10195,36 @@
      {
       "note": "Distributeur sélecteur 6/2"
      }
+    ],
+    [
+     "16",
+     "",
+     2,
+     "STABILISATEUR HYDRAULIQUE (support, bras et vérin)",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Bras gris foncé articulé sous l'avant du cadre, relevé par un vérin, de chaque côté ; bande réfléchissante sur le bras."
+     }
+    ],
+    [
+     "17",
+     "",
+     2,
+     "PIED DENTÉ DE STABILISATEUR",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Semelle à dents au bout de chaque stabilisateur."
+     }
+    ],
+    [
+     "18",
+     "",
+     1,
+     "SOCLE COULISSANT ET DALLE DU BRAS",
+     {
+      "note": "Hors liste : relevé sur les photos de la MRI 4845 envoyées par le client. Socle gris foncé posé sur le cadre avant et dalle rouge boulonnée qui porte la base pivot du bras et le banc de distributeurs."
+     }
     ]
    ],
-   "note": "Pages 1 et 2 du manuel GA035. Les sous-ensembles (base pivot, bras, support IMO, structure en L, glissière, patte de stiff) ont leurs listes aux pages 3 à 8, ouvertes par les renvois des lignes. Pas d'article 5 dans la liste du manuel."
+   "note": "Pages 1 et 2 du manuel GA035. Les sous-ensembles (base pivot, bras, support IMO, structure en L, glissière, patte de stiff) ont leurs listes aux pages 3 à 8, ouvertes par les renvois des lignes. Pas d'article 5 dans la liste du manuel. Lignes 16 à 18 : ajoutées pour le site, hors liste, d'après les photos."
   },
   "P006": {
    "title": "GA036 - BASE PIVOT BRAS",

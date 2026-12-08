@@ -4,7 +4,7 @@
 // machine moins ZB. P004 le pose comme son bloc :
 //   api.part('7', at(group(tete(api.sub('P009'))), O), éclaté)
 // avec tete(g) = at(group(g), [Ra[0], Ra[1], GA.ZB], [0, 0, -GA.T]) et O = [-BRAS.x, -BRAS.y, 0] (voir P004).
-// Hors tout (repère local) : x −0,55 à +0,24 m, y −0,30 à +0,40 m, z −0,18 à +0,45 m.
+// Hors tout (repère local) : x −0,66 à +0,31 m, y −0,31 à +0,38 m, z −0,20 à +0,50 m.
 // Composition : base d'attache en L (1) : plaque avant à deux fenêtres et moyeu boulonné sur la sortie de la
 // première couronne par 24 vis 5/8 (11, 14, 15), dessus et dessous, cales d'extrémité ; plaque d'attache (3) en
 // flanc droit, tenue par 8 vis 1 po et écrous (17 à 20) ; seconde couronne IMO WD-H 0300 (4), axe transversal,

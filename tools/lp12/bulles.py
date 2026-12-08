@@ -73,6 +73,14 @@ def bulles_texte(sheet, rows):
     # Lignes du tableau : mots qui sont un numéro de pièce (ou une désignation d'un seul mot) de la liste,
     # puis cadre de tout ce qui est sur ces lignes, en-tête compris.
     lignes = [m for m in mots if norm(m['t']) in pns and len(norm(m['t'])) >= 3]
+    # colonne des numéros du tableau : la verticale qui en aligne le plus (les bulles à numéro de pièce, éparses
+    # sur le dessin, n'en font pas partie)
+    if lignes:
+        cx = lambda m: (m['x0'] + m['x1']) / 2
+        best = max(lignes, key=lambda a: sum(abs(cx(a) - cx(b)) < 15 for b in lignes))
+        col = [m for m in lignes if abs(cx(m) - cx(best)) < 15]
+        if len(col) >= 3:
+            lignes = col
     lignes += [m for m in mots if m['t'].upper() in ('ARTICLE', 'ITEM', 'QTE', 'QTY', 'QTY.', 'DESCRIPTION')]
     tab = None
     if lignes:
@@ -89,10 +97,19 @@ def bulles_texte(sheet, rows):
             if m['y0'] - tab[3] > 30:
                 break
             tab[3] = max(tab[3], m['y1'] + 4)
+    # bulles qui portent le numéro de pièce (treuil et vis d'enroulement X-Spec, pages 9 et 10 du GA035)
+    par_pn = {}
+    for r in rows:
+        if r[1] and len(norm(r[1])) >= 4:
+            par_pn.setdefault(norm(r[1]), str(r[0]))
     out = []
     for m in mots:
         t = m['t'].strip()
-        if not re.fullmatch(r'\d{1,3}', t) or t not in refs:
+        if t in refs and re.fullmatch(r'\d{1,3}', t):
+            pass
+        elif norm(t) in par_pn and not re.fullmatch(r'\d{1,3}', t):
+            t = par_pn[norm(t)]
+        else:
             continue
         cx, cy = (m['x0'] + m['x1']) / 2, (m['y0'] + m['y1']) / 2
         if tab and tab[0] <= cx <= tab[2] and tab[1] <= cy <= tab[3]:

@@ -2,7 +2,7 @@
 // Repère : celui de P004 (bras GA035) : cotes écrites dans le repère de la machine puis décalées de
 // O = [-BRAS.x, -BRAS.y, 0] ; x vers l'avant, y vers le haut, z vers la droite. P004 l'insère sans transformation :
 // api.part('2', api.sub('P007'), éclaté).
-// Hors tout (repère machine) : x 3,10 à 4,76 m, y 1,23 à 2,03 m, z −0,40 à −0,22 m (plan du bras ZB = −0,31 m).
+// Hors tout (repère machine) : x 3,10 à 4,76 m, y 1,22 à 2,03 m, z −0,45 à −0,17 m (plan du bras ZB = −0,31 m).
 // Composition : bras coudé mécano-soudé (ensemble GA038 lui-même, sans ligne) : deux flasques de 20 mm
 // prolongés à l'arrière par les oreilles du vérin d'inclinaison, semelles dessus et dessous, moyeux des axes
 // A (pivot sur la tour) et C (support IMO), trous d'allègement, butée avant, cales et patte ; bagues des axes

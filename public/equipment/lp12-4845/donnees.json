@@ -1,0 +1,1427 @@
+{
+ "equipement": "lp12-4845",
+ "note": "Valeurs relevées dans les documents de la MRI 4845 : manuel de pièces du porteur BTI 2011076, cadre 628-2450, manuels DR Fab GA035 (bras, treuil) et DR-0119 (glissière), unité de rotation X-Spec 96-200, plan hydraulique DR600-MU-HYD-114, schémas BTI 628-2440, 628-2441 et 628-3095, plans électriques PA-UNI et PA6371A. Chaque ligne cite sa page. Quand un document ne donne qu'une unité, l'autre est convertie (« conv. »). Absents des documents : intervalles d'entretien (sauf la minuterie du graissage et l'autocollant « graisser les axes chaque semaine »), qualités d'huile et de graisse, capacités des réservoirs hydrauliques et de carburant, dimensions des pneus.",
+ "cles": [
+  {
+   "l": "Moteur électrique de la foreuse",
+   "v": "125 HP",
+   "s": "1 800 tr/min · 575 V c.a.",
+   "p": "P001"
+  },
+  {
+   "l": "Pompe de rotation (plan hydraulique)",
+   "v": "39 gal/min",
+   "s": "à 4 500 lb/po²",
+   "p": "P001"
+  },
+  {
+   "l": "Moteur du porteur",
+   "v": "CAT C4.4",
+   "s": "carter SAE 3, volant SAE 10",
+   "p": "P051"
+  },
+  {
+   "l": "Cadre avant 628-2450",
+   "v": "3 727,6 lb",
+   "s": "1 690,8 kg",
+   "conv": "s",
+   "p": "P003"
+  },
+  {
+   "l": "Liquide de refroidissement",
+   "v": "28 L",
+   "s": "1005817",
+   "p": "P040"
+  },
+  {
+   "l": "Batteries du porteur",
+   "v": "2 × 12 V",
+   "s": "1008799",
+   "p": "P214"
+  }
+ ],
+ "groupes": [
+  {
+   "id": "identification",
+   "titre": "Identification des documents",
+   "icone": "page",
+   "tableaux": [
+    {
+     "titre": "Plans et manuels reçus",
+     "lignes": [
+      {
+       "l": "Plan hydraulique de la foreuse",
+       "v": "DR600-MU-HYD-114, projet DR600-MU-114, Uni-Draulik (Sainte-Foy) ; dessiné, vérifié et approuvé par S. Robitaille, ing., 27-10-2022 ; page 1/3",
+       "p": "P001"
+      },
+      {
+       "l": "Plan hydraulique, page 2",
+       "v": "« Traction and positionning », page 2/3 (la page 3/3 n'est pas dans les documents reçus)",
+       "p": "P002"
+      },
+      {
+       "l": "Cadre avant",
+       "v": "628-2450 « Weldment frame implement LP12 HDW MPV », Breaker Technology ; dessiné AF, diffusion 110408, échelle 1:24, feuille 1 de 2 ; rév. A, ECN 11284, 120116",
+       "p": "P003"
+      },
+      {
+       "l": "Bras de positionnement",
+       "v": "Manuel GA035, DR Fab, révision B, 2022-12-19 (10 pages)",
+       "p": "P004"
+      },
+      {
+       "l": "Glissière",
+       "v": "Manuel DR-0119-A-00001 « \"V\" guided feed frame », DR Fab, révision B, 2022-12-20 (10 pages)",
+       "p": "P014"
+      },
+      {
+       "l": "Unité de rotation",
+       "v": "96-100 « XHS Rotation Unit », Usinage X-Spec Inc., fichier C8164, 2023-01-13",
+       "p": "P024"
+      },
+      {
+       "l": "Faisceau du porteur",
+       "v": "628-3100 « Assembly harness LP12 C4.4 HWD », dessiné CWR, feuille 1 de 2, réf. 628-0624",
+       "p": "P026"
+      },
+      {
+       "l": "Manuel de pièces du porteur",
+       "v": "2011076 « LP12 Base Carrier », Total Equipment Services (Breaker Technology)",
+       "p": "P028"
+      },
+      {
+       "l": "Schéma hydraulique du porteur",
+       "v": "628-2440 « LP12 MPV open loop steering/implements », dessiné AJ, 110502, réf. 626-4717",
+       "p": "P231"
+      },
+      {
+       "l": "Schéma du circuit de translation",
+       "v": "628-2441 « LP12 MPV closed loop tram circuit », dessiné AJ, 110512 ; rév. A ECN 11148 (111130), rév. B ECN 11968 (121117)",
+       "p": "P232"
+      },
+      {
+       "l": "Schéma électrique du porteur",
+       "v": "628-3095 « Electrical LP12 C4.4 HWD », dessiné CWR, 110715, 5 feuilles ; rév. A ECN 12001 (121204), rév. B ECN 13147 (140618) ; réf. 628-0614",
+       "p": "P233"
+      },
+      {
+       "l": "Plans électriques du panneau UNI-DRILL",
+       "v": "PA-UNI, Pro Automation pour Uni-Draulik, projet « Drill DR-600-MU-121 », 17 feuilles, modification n° 9 du 2023-09-28 ; dessiné J.T., vérifié D.V.",
+       "p": "P240"
+      },
+      {
+       "l": "Plans électriques de la foreuse",
+       "v": "PA6371A, Pro Automation pour Uni-Draulik, projet « Drill DR600MU », 17 feuilles « as built » du 2021-05-31 ; révisions : 1 pour approbation 2021-03-08, 2 pour approbation 2021-03-15, 3 « as built » 2021-05-31, 4 après mise en service 2022-07-12, 5 modification 2022-10-27",
+       "p": "P256"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "moteur",
+   "titre": "Moteur diesel CAT C4.4 et ses organes",
+   "icone": "engrenage",
+   "asm": "P031",
+   "tableaux": [
+    {
+     "titre": "Moteur et entraînement de la pompe",
+     "lignes": [
+      {
+       "l": "Moteur",
+       "v": "CAT C4.4 (1013316) — pièces dans le livre du moteur",
+       "p": "P032",
+       "n": "P031, réf. 1 · CAT C4.4 Engine (See parts book at back)"
+      },
+      {
+       "l": "Moteur (note du dessin)",
+       "v": "CAT C4.4, carter de volant SAE 3 et volant SAE 10",
+       "p": "P051"
+      },
+      {
+       "l": "Prise de la pompe (note du dessin)",
+       "v": "Bride de pompe SAE « E », arbre cannelé 13 dents",
+       "p": "P051"
+      },
+      {
+       "l": "Carter de pompe",
+       "v": "1013337",
+       "p": "P052",
+       "n": "P051, réf. 16 · Pump Housing"
+      },
+      {
+       "l": "Accouplement flexible",
+       "v": "1013336",
+       "p": "P052",
+       "n": "P051, réf. 17 · Flex Coupling"
+      },
+      {
+       "l": "Note du dessin du circuit de carburant",
+       "v": "« CAT 3054 shown, CAT C4.4 very similar » : le dessin montre un CAT 3054",
+       "p": "P033"
+      }
+     ]
+    },
+    {
+     "titre": "Refroidissement",
+     "lignes": [
+      {
+       "l": "Liquide de refroidissement",
+       "v": "28 L (1005817)",
+       "p": "P040",
+       "n": "P039, réf. 29 · Engine Coolant (litres)"
+      },
+      {
+       "l": "Ventilateur",
+       "v": "22 po, aspirant (1010229)",
+       "p": "P040",
+       "n": "P039, réf. 24 · Fan-22\" Suction"
+      },
+      {
+       "l": "Radiateur",
+       "v": "1012310",
+       "p": "P040",
+       "n": "P039, réf. 21 · Radiator Assembly (page 18)"
+      },
+      {
+       "l": "Vase d'expansion",
+       "v": "1012311",
+       "p": "P040",
+       "n": "P039, réf. 20 · Surge Tank Assembly (page 16)"
+      },
+      {
+       "l": "Bouchon de radiateur (standard)",
+       "v": "1010958-1",
+       "p": "P042",
+       "n": "P041, réf. 3 · Radiator Cap (standard)"
+      },
+      {
+       "l": "Voyant de niveau du vase",
+       "v": "1 1/2 po NPT (1011124)",
+       "p": "P042",
+       "n": "P041, réf. 2 · Sight Glass 1 1/2\" NPT"
+      }
+     ]
+    },
+    {
+     "titre": "Carburant",
+     "lignes": [
+      {
+       "l": "Élément filtre à carburant",
+       "v": "1011010",
+       "p": "P034",
+       "n": "P033, réf. 12 · Element-Fuel Filter"
+      },
+      {
+       "l": "Élément séparateur d'eau",
+       "v": "1011011",
+       "p": "P034",
+       "n": "P033, réf. 11 · Element-Water Separator"
+      },
+      {
+       "l": "Réservoir de carburant (soudé)",
+       "v": "UCS-6 (626-0521)",
+       "p": "P038",
+       "n": "P037, réf. 1 · Fuel Tank Weldment UCS-6"
+      },
+      {
+       "l": "Voyants de niveau du réservoir",
+       "v": "2 × 1009055",
+       "p": "P038",
+       "n": "P037, réf. 4 · Sight Glass"
+      },
+      {
+       "l": "Bouchon de remplissage",
+       "v": "1001294",
+       "p": "P036",
+       "n": "P035, réf. 7 · Filler Cap"
+      },
+      {
+       "l": "Goulot avec crépine",
+       "v": "1001379",
+       "p": "P036",
+       "n": "P035, réf. 8 · Neck C/W Strainer"
+      },
+      {
+       "l": "Reniflard du réservoir",
+       "v": "3/8 po NPT (1010375)",
+       "p": "P036",
+       "n": "P035, réf. 10 · Breather-3/8\" NPT"
+      }
+     ]
+    },
+    {
+     "titre": "Admission d'air et échappement",
+     "lignes": [
+      {
+       "l": "Filtre à air (ensemble)",
+       "v": "1005667",
+       "p": "P226",
+       "n": "P225, réf. 1 · Air Cleaner Assembly"
+      },
+      {
+       "l": "Élément primaire du filtre à air",
+       "v": "1005668",
+       "p": "P226",
+       "n": "P225, réf. 18 · Air Intake Primary Element (Not Shown)"
+      },
+      {
+       "l": "Élément de sécurité du filtre à air",
+       "v": "1004835",
+       "p": "P226",
+       "n": "P225, réf. 17 · Air Intake Safety Element (Not Shown)"
+      },
+      {
+       "l": "Préfiltre",
+       "v": "1008040",
+       "p": "P226",
+       "n": "P225, réf. 2 · Pre-Cleaner-Air Intake"
+      },
+      {
+       "l": "Indicateur de colmatage",
+       "v": "1003197",
+       "p": "P226",
+       "n": "P225, réf. 8 · Indicator"
+      },
+      {
+       "l": "Couvertures isolantes de l'échappement",
+       "v": "Jeu Firwin 1013232",
+       "p": "P212",
+       "n": "P211, réf. 1 · Exhaust Wrap Elbow 90"
+      },
+      {
+       "l": "Autocollant de débit de ventilation",
+       "v": "11 800 pi³/min (500-1465)",
+       "p": "P028",
+       "n": "P028, réf. 28 · Ventilation Rate Decal, 11800 CFM"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hydraulique-porteur",
+   "titre": "Hydraulique du porteur",
+   "icone": "goutte",
+   "asm": "P081",
+   "tableaux": [
+    {
+     "titre": "Pompes, moteurs et distributeur (listes)",
+     "lignes": [
+      {
+       "l": "Pompe à cylindrée variable (équipements, direction)",
+       "v": "1013338",
+       "p": "P084",
+       "n": "P083, réf. 1 · Variable Displacement Pump (page 62)"
+      },
+      {
+       "l": "Pompe à pistons (translation)",
+       "v": "1012935",
+       "p": "P118",
+       "n": "P117, réf. 1 · Piston Pump"
+      },
+      {
+       "l": "Moteurs de roue hydrauliques (essieu oscillant)",
+       "v": "2 × 1012934",
+       "p": "P182",
+       "n": "P181, réf. 13 · Hydraulic Wheel Motor (page 98)"
+      },
+      {
+       "l": "Moteurs hydrauliques (roues du cadre avant)",
+       "v": "2 × 1012933",
+       "p": "P184",
+       "n": "P183, réf. 2 · Hydraulic Motor (page 108)"
+      },
+      {
+       "l": "Distributeur de commande",
+       "v": "1007088 (sections Danfoss PVG : entrée 157B5301, module PVB 157B6630, tiroir PVBS 157B7004, PVMD, PVAS)",
+       "p": "P084",
+       "n": "P083, réf. 5 · Valve Directional Control (page 76)"
+      },
+      {
+       "l": "Valve logique",
+       "v": "1012564",
+       "p": "P084",
+       "n": "P083, réf. 2 · Logic Valve (page 72)"
+      },
+      {
+       "l": "Valve de contrôle de traction",
+       "v": "1012950",
+       "p": "P118",
+       "n": "P117, réf. 5 · Traction Control Valve"
+      },
+      {
+       "l": "Valve de rinçage",
+       "v": "1012937",
+       "p": "P118",
+       "n": "P117, réf. 6 · Flushing Valve"
+      },
+      {
+       "l": "Vérins de direction",
+       "v": "2 × 815-0217",
+       "p": "P188",
+       "n": "P187, réf. 1 · Hydraulic Cylinder (page 164)"
+      },
+      {
+       "l": "Manomètre de pression hydraulique",
+       "v": "5 000 lb/po², avec amortisseur (1013254)",
+       "p": "P084",
+       "n": "P083, réf. 9 · Hydraulic Pressure Gauge 5000 PSI w/Snubber"
+      }
+     ]
+    },
+    {
+     "titre": "Filtres et réservoirs (listes)",
+     "lignes": [
+      {
+       "l": "Filtre de pression",
+       "v": "70 gal/min, 6 000 lb/po² (1010750)",
+       "p": "P084",
+       "n": "P083, réf. 3 · Pressure Filter 70 GPM 6000 PSI (page 74)"
+      },
+      {
+       "l": "Élément du filtre de pression 1010750",
+       "v": "1010751",
+       "p": "P086",
+       "n": "P083, réf. 72 · Pressure Filter Element"
+      },
+      {
+       "l": "Filtre de pression (translation)",
+       "v": "1013412",
+       "p": "P118",
+       "n": "P117, réf. 11 · Pressure Filter (page 112)"
+      },
+      {
+       "l": "Élément du filtre 1013412 (liste 628-2443)",
+       "v": "1013412-1",
+       "p": "P118",
+       "n": "P117, réf. 12 · Filter Element"
+      },
+      {
+       "l": "Élément du filtre 1013412 (liste du filtre)",
+       "v": "1013514",
+       "p": "P138",
+       "n": "P137, réf. 2 · Filter Element"
+      },
+      {
+       "l": "Filtration portative",
+       "v": "1013413, élément 1013413-1",
+       "p": "P118",
+       "n": "P117, réf. 16 · Portable Filtration Assembly"
+      },
+      {
+       "l": "Filtre de retour",
+       "v": "1006353, élément 1006355",
+       "p": "P160",
+       "n": "P159, réf. 1 · Hydraulic Filter"
+      },
+      {
+       "l": "Réservoir hydraulique (soudé)",
+       "v": "626-0526",
+       "p": "P158",
+       "n": "P157, réf. 1 · Hydraulic Tank Weldment"
+      },
+      {
+       "l": "Reniflard du réservoir 628-3848",
+       "v": "1002912",
+       "p": "P158",
+       "n": "P157, réf. 7 · Breather"
+      },
+      {
+       "l": "Réservoir hydraulique 628-2444 (soudé)",
+       "v": "628-2700",
+       "p": "P146",
+       "n": "P145, réf. 1 · Hydraulic Tank Weldment"
+      },
+      {
+       "l": "Filtre reniflard du réservoir 628-2444",
+       "v": "1013417",
+       "p": "P146",
+       "n": "P145, réf. 10 · Breather Filter"
+      },
+      {
+       "l": "Crépine d'aspiration",
+       "v": "1802863",
+       "p": "P146",
+       "n": "P145, réf. 9 · Suction Strainer"
+      }
+     ]
+    },
+    {
+     "titre": "Schéma 628-2440 : circuit ouvert, direction et équipements",
+     "lignes": [
+      {
+       "l": "Réglage du limiteur de cylindrée de la pompe",
+       "m": "113 L/min à 190 bar, 1 800 tr/min",
+       "i": "30 gal/min à 2 800 lb/po², 1 800 tr/min",
+       "p": "P231"
+      },
+      {
+       "l": "Coupure de pression de la pompe",
+       "m": "193 bar",
+       "i": "2 800 lb/po²",
+       "conv": "m",
+       "p": "P231"
+      },
+      {
+       "l": "Pression de veille",
+       "m": "30 bar",
+       "i": "435 lb/po²",
+       "conv": "m",
+       "p": "P231"
+      },
+      {
+       "l": "Cylindrée de la pompe",
+       "m": "75 cm³/tr",
+       "p": "P231"
+      },
+      {
+       "l": "Limiteurs de la valve de direction (A et B)",
+       "m": "265 bar",
+       "i": "3 840 lb/po²",
+       "p": "P231"
+      },
+      {
+       "l": "Débit de la valve de direction",
+       "m": "99,9 L/min",
+       "i": "26,4 gal/min",
+       "conv": "m",
+       "p": "P231"
+      },
+      {
+       "l": "Limiteur LS",
+       "m": "214 bar",
+       "i": "3 100 lb/po²",
+       "conv": "m",
+       "p": "P231"
+      }
+     ]
+    },
+    {
+     "titre": "Schéma 628-2441 : circuit fermé de translation",
+     "lignes": [
+      {
+       "l": "Limiteurs haute pression de la pompe hydrostatique (A et B)",
+       "m": "420 bar",
+       "i": "6 175 lb/po²",
+       "p": "P232"
+      },
+      {
+       "l": "Limiteur de gavage",
+       "m": "26 bar",
+       "i": "380 lb/po²",
+       "p": "P232"
+      },
+      {
+       "l": "Clapet CV2 du bloc V1",
+       "m": "1,7 bar",
+       "i": "25 lb/po²",
+       "conv": "m",
+       "p": "P232"
+      },
+      {
+       "l": "Organes du circuit",
+       "v": "Pompe hydrostatique, filtre de gavage, valve de rinçage, 2 valves de contrôle de traction, 4 moteurs de roue avec freins de stationnement SA/HR, valves de changement de cylindrée et de desserrage du frein, refroidisseur d'huile, filtre d'aspiration, groupe de remplissage avec lance rigide",
+       "p": "P232"
+      }
+     ]
+    },
+    {
+     "titre": "Vérin de direction 815-0217 (dessin)",
+     "lignes": [
+      {
+       "l": "Pression nominale",
+       "m": "207 bar",
+       "i": "3 000 lb/po²",
+       "conv": "m",
+       "p": "P189"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hydraulique-foreuse",
+   "titre": "Hydraulique de la foreuse (plan DR600-MU-HYD-114)",
+   "icone": "goutte",
+   "asm": "P001",
+   "tableaux": [
+    {
+     "titre": "Groupe de puissance",
+     "lignes": [
+      {
+       "l": "Moteur électrique (46)",
+       "v": "125 HP, 1 800 tr/min, 575 V c.a.",
+       "p": "P001"
+      },
+      {
+       "l": "Pompe de rotation (47)",
+       "m": "148 L/min à 310 bar",
+       "i": "39 gal/min à 4 500 lb/po²",
+       "conv": "m",
+       "p": "P001"
+      },
+      {
+       "l": "Pompe de la ligne P1 (44)",
+       "m": "144 L/min à 255 bar",
+       "i": "38 gal/min à 3 700 lb/po²",
+       "conv": "m",
+       "p": "P001"
+      },
+      {
+       "l": "Distributeur de forage (54)",
+       "m": "189 L/min à 255 bar",
+       "i": "50 gal/min à 3 700 lb/po²",
+       "conv": "m",
+       "p": "P001"
+      },
+      {
+       "l": "Moteur diesel (42) et pompe (20) de la ligne P2",
+       "v": "Diesel 50 HP ; pompe 22 gal/min max. à 2 200 tr/min, 3 400 lb/po² ; 600 lb/po² inscrit à la pompe",
+       "p": "P001"
+      },
+      {
+       "l": "Limiteur de rotation (S11)",
+       "m": "97 bar",
+       "i": "1 400 lb/po²",
+       "conv": "m",
+       "p": "P001"
+      },
+      {
+       "l": "Circuit du refroidisseur (39)",
+       "v": "1 000 lb/po² inscrit ; ventilateur 24 V c.c.",
+       "p": "P001"
+      },
+      {
+       "l": "Moteur de rotation (cadre « Rotation »)",
+       "v": "200 lb/po² inscrit dans le cadre ; électrovannes vissage S18 et dévissage S19, 24 V",
+       "p": "P001"
+      },
+      {
+       "l": "Lubrification de la transmission",
+       "v": "Pompe (74), filtre (75), transmission Fairfield (102), roulements du mandrin et de la broche",
+       "p": "P001"
+      }
+     ]
+    },
+    {
+     "titre": "Distributeur de forage (54), section par section",
+     "lignes": [
+      {
+       "l": "Avance rapide (S1/S2)",
+       "v": "200 L/min ; limiteur 3 700 lb/po²",
+       "p": "P001"
+      },
+      {
+       "l": "Treuil (S3/S4)",
+       "v": "200 L/min ; limiteur 2 000 lb/po²",
+       "p": "P001"
+      },
+      {
+       "l": "Avance lente (S6/S5, S14)",
+       "v": "7 L/min ; limiteur 2 500 lb/po² ; réducteur S14 4 200 lb/po²",
+       "p": "P001"
+      },
+      {
+       "l": "Mandrin (S7)",
+       "v": "100 L/min ; limiteur 1 600 lb/po²",
+       "p": "P001"
+      },
+      {
+       "l": "Serre-tiges (S8)",
+       "v": "100 L/min ; limiteur 1 600 lb/po²",
+       "p": "P001"
+      },
+      {
+       "l": "Vitesse de rotation (S10/S9)",
+       "v": "100 L/min ; limiteurs 500 lb/po²",
+       "p": "P001"
+      },
+      {
+       "l": "Transmetteurs de pression",
+       "v": "PT1 pression de rotation, PT3 retenue, PT4 avance, PT5 treuil (4-20 mA)",
+       "p": "P001"
+      }
+     ]
+    },
+    {
+     "titre": "Traction et positionnement (page 2)",
+     "lignes": [
+      {
+       "l": "Distributeur des pattes (6)",
+       "v": "4 sections (S24 à S31) ; limiteur 4 200 lb/po² ; orifices 0,040 vers les pattes AR-G, AR-DR, AV-G, AV-DR",
+       "p": "P002"
+      },
+      {
+       "l": "Distributeur des tractions (21)",
+       "v": "2 sections (S20 à S23), 10 gal/min chacune ; limiteurs 3 500 lb/po²",
+       "p": "P002"
+      },
+      {
+       "l": "Distributeur eau et mélangeur (32)",
+       "v": "130 L/min LS A-B (eau, 3 700 lb/po²), 130 L/min (mélangeur, 2 500 lb/po²), 100 L/min (1 600 lb/po²)",
+       "p": "P002"
+      },
+      {
+       "l": "Valve de pression (19)",
+       "v": "1 200 lb/po²",
+       "p": "P002"
+      },
+      {
+       "l": "Distributeur de positionnement (16)",
+       "v": "7 sections : longitudinal, dip, bras haut/bas, rotation de la table, inclinaison du mât, stinger et extension du mât, rotation du mât",
+       "p": "P002"
+      },
+      {
+       "l": "Entraînements d'orientation",
+       "v": "IMO WDH avec frein (dip 31A, rotation du mât 31B) ; table : IMO SPH avec boîte de vitesses",
+       "p": "P002"
+      },
+      {
+       "l": "Transmetteur de pression d'eau",
+       "v": "PT2, 4-20 mA",
+       "p": "P002"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "forage",
+   "titre": "Glissière, rotation et forage",
+   "icone": "foret",
+   "asm": "P014",
+   "tableaux": [
+    {
+     "titre": "Glissière DR-0119 (liste)",
+     "lignes": [
+      {
+       "l": "Mât",
+       "v": "110 po, tubulaire, guidage en V (DR-0119-A-00022)",
+       "p": "P015",
+       "n": "P014, réf. 7 · MAT 110PO TUB. SLIDE V"
+      },
+      {
+       "l": "Vérin d'avance",
+       "v": "3 po × 41 po (DR-FE3041-C)",
+       "p": "P015",
+       "n": "P014, réf. 9 · CYLINDRE DE FEED 3\"X41\""
+      },
+      {
+       "l": "Stingers",
+       "v": "2 × DR-ST2016",
+       "p": "P015",
+       "n": "P014, réf. 8 · STINGER"
+      },
+      {
+       "l": "Moteur de rotation",
+       "v": "80 cm³ (AA6VM80-R902214636)",
+       "p": "P015",
+       "n": "P014, réf. 22 · MOTOR 80CC"
+      },
+      {
+       "l": "Transmission",
+       "v": "Fairfield T2A5C43S",
+       "p": "P015",
+       "n": "P014, réf. 23 · FAIRFIELD TRANSMISSION"
+      },
+      {
+       "l": "Moteur",
+       "v": "MGG2-0016-BB1A3",
+       "p": "P015",
+       "n": "P014, réf. 18 · MOTEUR"
+      },
+      {
+       "l": "Filtre du boîtier",
+       "v": "20 µm (SMPF015E20NTUBO)",
+       "p": "P015",
+       "n": "P014, réf. 16 · FILTREUR BOITIER 20um"
+      },
+      {
+       "l": "Valve 3 voies",
+       "v": "1/2 po (BK3-12-SAE-1123)",
+       "p": "P015",
+       "n": "P014, réf. 17 · VALVE 3-WAY 1/2"
+      },
+      {
+       "l": "Pièces remplaçables de la base de serre-tiges MA053",
+       "v": "Axe de pivot 55-0083, bague 25-886414, boulon à œil 12-12-2750, écrou 400806, axe du boulon à œil 90-132",
+       "p": "P015"
+      }
+     ]
+    },
+    {
+     "titre": "Unité de rotation XHS 96-200 (liste)",
+     "lignes": [
+      {
+       "l": "Chaîne d'entraînement",
+       "v": "80-2, 44 pas (96-226)",
+       "p": "P024",
+       "n": "P024, réf. 39 · Drive Chain, XHS, 80-2, 44P"
+      },
+      {
+       "l": "Roulement à rotule sur rouleaux",
+       "v": "15-23024CDE4C3",
+       "p": "P024",
+       "n": "P024, réf. 6 · Spherical Roller Bearing"
+      },
+      {
+       "l": "Roulement à billes à contact oblique, double rangée",
+       "v": "15-3222M",
+       "p": "P024",
+       "n": "P024, réf. 3 · Angular Contact Ball Bearing, Double Row"
+      },
+      {
+       "l": "Mandrin",
+       "v": "Boyles 12HH",
+       "p": "P022",
+       "n": "P024, réf. p9 · BOYLES 12HH CHUCK (DR-0119, page 9)"
+      },
+      {
+       "l": "Serre-tiges",
+       "v": "Boyles A8287 (ensemble 12HH Clamp 55-1500)",
+       "p": "P023",
+       "n": "P023, réf. 1 · Oil Seal"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bras",
+   "titre": "Bras de positionnement GA035",
+   "icone": "structure",
+   "asm": "P004",
+   "tableaux": [
+    {
+     "titre": "Composants hydrauliques (listes)",
+     "lignes": [
+      {
+       "l": "Vérin hydraulique",
+       "v": "DR-HBU5010",
+       "p": "P005",
+       "n": "P004, réf. 13 · VÉRIN HYDRAULIQUE"
+      },
+      {
+       "l": "Vérin hydraulique",
+       "v": "DR-HBU4030",
+       "p": "P005",
+       "n": "P004, réf. 14 · VÉRIN HYDRAULIQUE"
+      },
+      {
+       "l": "Valve sélectrice 6/2",
+       "v": "DF10_6B12LSAE",
+       "p": "P005",
+       "n": "P004, réf. 15 · SELECTOR VALVE 6/2"
+      },
+      {
+       "l": "Raccord tournant hydraulique",
+       "v": "SAE06-4X (GA068)",
+       "p": "P005",
+       "n": "P004, réf. 6 · SWIVEL HYDRAULIQUE SAE06-4X"
+      },
+      {
+       "l": "Entraînement d'orientation (dip)",
+       "v": "WDH300_3-00057",
+       "p": "P009",
+       "n": "P009, réf. 4 · SLEW DRIVE DIP."
+      },
+      {
+       "l": "Accouplements",
+       "v": "2 × 1 po 6 dents × 1 1/4 po 14 dents (CP-1006T-12514T)",
+       "p": "P009",
+       "n": "P009, réf. 22 · COUPLING 1PO 6T X 1 1/4 14T"
+      },
+      {
+       "l": "Bloc de contre-pilotage",
+       "v": "YGI",
+       "p": "P009",
+       "n": "P009, réf. 25 · CROSS-PILOT BLOC"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "treuil",
+   "titre": "Treuil de câble XW-900 / XW-1300",
+   "icone": "cable",
+   "asm": "P012",
+   "tableaux": [
+    {
+     "titre": "Entraînement (liste X-Spec 206-100)",
+     "lignes": [
+      {
+       "l": "Moteur hydraulique",
+       "v": "1-1/4, arbre cannelé 14 dents (WL-1401-DR6)",
+       "p": "P012",
+       "n": "P012, réf. 39 · Hydraulic Motor, 1-1/4, 14T Spline Shaft"
+      },
+      {
+       "l": "Chaîne d'entraînement",
+       "v": "39 po hors tout (206-032)",
+       "p": "P012",
+       "n": "P012, réf. 20 · Drive Chain, Wireline Hoist, 39\" OAL"
+      },
+      {
+       "l": "Pignon",
+       "v": "40BS14, alésage 1,000 po",
+       "p": "P012",
+       "n": "P012, réf. 1 · 40BS14 Sprocket, Bore 1.000\""
+      },
+      {
+       "l": "Tendeur",
+       "v": "Rosta SE15",
+       "p": "P012",
+       "n": "P012, réf. 38 · Rosta Tensioner"
+      },
+      {
+       "l": "Paliers à bride",
+       "v": "2 × MFC-2, 2,000 po",
+       "p": "P012",
+       "n": "P012, réf. 36 · Cast Iron Flange Cartridge Bearing Unit, 2.000\""
+      },
+      {
+       "l": "Vis d'enroulement",
+       "v": "XW-900 / XW-1300 (206-003)",
+       "p": "P013",
+       "n": "P013, réf. 4 · Winding Screw, XW-900 / XW-1300"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "electricite",
+   "titre": "Électricité",
+   "icone": "eclair",
+   "tableaux": [
+    {
+     "titre": "Porteur (manuel 2011076 et schéma 628-3095)",
+     "lignes": [
+      {
+       "l": "Batteries",
+       "v": "2 × 12 V, bornes à goujons 3/8-16 (1008799)",
+       "p": "P214",
+       "n": "P213, réf. 1 · Battery 12V 3/8-16 Stud Posts"
+      },
+      {
+       "l": "Alternateur",
+       "v": "24 V, 85 A (1005705)",
+       "p": "P068",
+       "n": "P067, réf. 1 · Alternator 24V 85A"
+      },
+      {
+       "l": "Coupe-batterie",
+       "v": "1010377",
+       "p": "P080",
+       "n": "P079, réf. 6 · Battery Disconnect Switch"
+      },
+      {
+       "l": "Klaxon",
+       "v": "24 V haute fréquence (1007493)",
+       "p": "P080",
+       "n": "P079, réf. 7 · Horn-24V High Freq. Vibrator"
+      },
+      {
+       "l": "Phares à DEL",
+       "v": "4 × 24 V c.c., 1 600 lm (1012801)",
+       "p": "P080",
+       "n": "P079, réf. 13 · LED Lamp 24Vdc 1600L"
+      },
+      {
+       "l": "Calculateur de translation",
+       "v": "Smart Drive Easy (1012938)",
+       "p": "P072",
+       "n": "P069, réf. 60 · Computer-Smart Drive Easy"
+      },
+      {
+       "l": "Module CAN maître",
+       "v": "1012157",
+       "p": "P072",
+       "n": "P069, réf. 56 · Master Can Module"
+      },
+      {
+       "l": "Contrôleur du porteur",
+       "v": "IQAN-MD3",
+       "p": "P234"
+      },
+      {
+       "l": "Disjoncteurs du schéma 628-3095",
+       "v": "Feuille 1 : CB1 50 A, CB2 et CB3 32 A, CB15 10 A, CB16 20 A, CB4 10 A ; feuille 2 : CB5 et CB6 15 A",
+       "p": [
+        "P233",
+        "P234"
+       ]
+      }
+     ]
+    },
+    {
+     "titre": "Foreuse : puissance (plans PA-UNI et PA6371A)",
+     "lignes": [
+      {
+       "l": "Alimentation",
+       "v": "600 V, 3 phases, 60 Hz",
+       "p": "P241"
+      },
+      {
+       "l": "Sectionneur DISJ1",
+       "v": "Démarreur magnétique 250 A (Susol UTS250H-FTU-250)",
+       "p": "P240"
+      },
+      {
+       "l": "Démarreur progressif SS1",
+       "v": "WEG SSW07 « 150 HP, 600 V, 200 A » (SSW070200T5SZ) à la liste du matériel",
+       "p": "P240"
+      },
+      {
+       "l": "Moteur M01 (PA-UNI, 2023)",
+       "v": "600 V, 3 phases, 60 Hz, 150 HP, 144 A",
+       "p": "P241"
+      },
+      {
+       "l": "Moteur M01 (PA6371A, 2022)",
+       "v": "600 V, 3 phases, 60 Hz, 125 HP, 142 A ; démarreur SSW-070171T5SZ",
+       "p": "P258"
+      },
+      {
+       "l": "Transformateur TX2",
+       "v": "600/240 – 120/480 V, 5 000 VA (HPS C1F005PES)",
+       "p": "P240"
+      },
+      {
+       "l": "Alimentations 24 V c.c.",
+       "v": "PS1 Mean Well SP-480-24 (480 W, 20 A) ; PS2 SP-750-24 (750 W, 31,5 A)",
+       "p": "P240"
+      },
+      {
+       "l": "Convertisseur CONV-1 (PA6371A)",
+       "v": "12 V – 24 V, 360 W",
+       "p": "P256"
+      },
+      {
+       "l": "Détection de défaut à la terre",
+       "v": "Bender RCM420-D-2 (RDFT), transformateur de courant W1-S35",
+       "p": "P240"
+      },
+      {
+       "l": "Disjoncteurs de commande",
+       "v": "CB1 16 A, CB2 6 A, CB3 et CB4 10 A, CB5 0,5 A (Schneider)",
+       "p": "P240"
+      }
+     ]
+    },
+    {
+     "titre": "Foreuse : commande",
+     "lignes": [
+      {
+       "l": "Contrôleurs",
+       "v": "CTRL1 IFM CR0232 (panneau principal), CTRL2 IFM (panneau secondaire), afficheur IFM CR1201",
+       "p": "P245"
+      },
+      {
+       "l": "Télécommande",
+       "v": "G3 Scanreco (SCAN1)",
+       "p": "P244"
+      },
+      {
+       "l": "Capteur de course de l'avance",
+       "v": "Temposonic MTS (TC1)",
+       "p": "P245"
+      },
+      {
+       "l": "Transmetteurs de pression",
+       "v": "PT1 rotation, PT2 eau, PT3 retenue, PT4 avance (IFM PT5400/PT5401), PT5 pression du treuil",
+       "p": "P245"
+      },
+      {
+       "l": "Plaques du panneau (Lamicoid)",
+       "v": "L1 auxiliaire max. 16 A, L2 éclairage max. 10 A, L3 mélangeur de boue",
+       "p": "P238"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "masses",
+   "titre": "Masses imprimées",
+   "icone": "structure",
+   "tableaux": [
+    {
+     "titre": "Poids des dessins et des listes",
+     "lignes": [
+      {
+       "l": "Cadre avant 628-2450",
+       "m": "1 690,8 kg",
+       "i": "3 727,6 lb",
+       "conv": "m",
+       "p": "P003"
+      },
+      {
+       "l": "Boîtier soudé XHS-2 (96-201)",
+       "m": "70,8 kg",
+       "i": "156,085 lb",
+       "conv": "m",
+       "p": "P024"
+      },
+      {
+       "l": "Boîtier inférieur de roulement (96-115)",
+       "m": "18,6 kg",
+       "i": "41,114 lb",
+       "conv": "m",
+       "p": "P024"
+      },
+      {
+       "l": "Pignon (96-123)",
+       "m": "12,3 kg",
+       "i": "27,120 lb",
+       "conv": "m",
+       "p": "P024"
+      },
+      {
+       "l": "Broche principale (96-112)",
+       "m": "12,0 kg",
+       "i": "26,465 lb",
+       "conv": "m",
+       "p": "P024"
+      },
+      {
+       "l": "Chaîne 80-2, 44 pas (96-226)",
+       "m": "10,1 kg",
+       "i": "22,164 lb",
+       "conv": "m",
+       "p": "P024"
+      },
+      {
+       "l": "Tambour du treuil (206-017)",
+       "m": "38,4 kg",
+       "i": "84,608 lb",
+       "conv": "m",
+       "p": "P012"
+      },
+      {
+       "l": "Vis d'enroulement complète (206-019)",
+       "m": "25,7 kg",
+       "i": "56,603 lb",
+       "conv": "m",
+       "p": "P012"
+      },
+      {
+       "l": "Base du treuil (206-014)",
+       "m": "11,9 kg",
+       "i": "26,287 lb",
+       "conv": "m",
+       "p": "P012"
+      },
+      {
+       "l": "Extincteur ABC",
+       "m": "9,1 kg",
+       "i": "20 lb",
+       "conv": "m",
+       "p": "P176",
+       "n": "P175, réf. 1 · Fire Extinguisher 20Lb ABC (page 152)"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "couples",
+   "titre": "Couples de serrage (dessins)",
+   "icone": "cle",
+   "tableaux": [
+    {
+     "titre": "Couples imprimés sur les dessins",
+     "lignes": [
+      {
+       "l": "Écrous de roue",
+       "m": "695 N·m",
+       "i": "512 lbf·pi",
+       "n": "à sec : ni graisser ni dégraisser",
+       "p": "P179"
+      },
+      {
+       "l": "Boulons M20 des moteurs de roue (14)",
+       "m": "580 N·m",
+       "i": "428 lbf·pi",
+       "n": "ne pas lubrifier ni dégraisser",
+       "p": "P181"
+      },
+      {
+       "l": "Boulons des moteurs de roue avant",
+       "m": "580 N·m",
+       "i": "428 lbf·pi",
+       "n": "ne pas lubrifier ni dégraisser",
+       "p": "P183"
+      },
+      {
+       "l": "Barres d'écartement de l'essieu (5, 6)",
+       "m": "230 N·m",
+       "i": "170 lbf·pi",
+       "conv": "m",
+       "n": "avec Loctite",
+       "p": "P181"
+      },
+      {
+       "l": "Support de moteur de roue (10, 11, 12)",
+       "m": "624 N·m",
+       "i": "460 lbf·pi",
+       "conv": "m",
+       "n": "avec Loctite",
+       "p": "P181"
+      },
+      {
+       "l": "Axes d'articulation",
+       "m": "678 N·m",
+       "i": "500 lbf·pi",
+       "conv": "m",
+       "n": "2 endroits",
+       "p": "P197"
+      },
+      {
+       "l": "Boulons des vérins de direction",
+       "m": "149 N·m",
+       "i": "110 lbf·pi",
+       "conv": "m",
+       "n": "Loctite bleue (QAW10_04)",
+       "p": "P187"
+      },
+      {
+       "l": "Fixations du réservoir de carburant",
+       "m": "271 N·m",
+       "i": "200 lbf·pi",
+       "conv": "m",
+       "n": "filets lubrifiés",
+       "p": "P035"
+      },
+      {
+       "l": "Fixations du réservoir de carburant",
+       "m": "75 N·m",
+       "i": "55 lbf·pi",
+       "conv": "m",
+       "n": "filets lubrifiés",
+       "p": "P035"
+      },
+      {
+       "l": "Réservoir hydraulique",
+       "m": "122 N·m",
+       "i": "90 lbf·pi",
+       "conv": "m",
+       "n": "filets lubrifiés",
+       "p": "P155"
+      },
+      {
+       "l": "Filtre de pression 1013412",
+       "m": "108 N·m (lub.) / 149 N·m (à sec)",
+       "i": "80 lbf·pi (lub.) / 110 lbf·pi (à sec)",
+       "conv": "m",
+       "p": "P143"
+      },
+      {
+       "l": "Moteur, section B (24, 19)",
+       "m": "47 N·m",
+       "i": "35 lbf·pi",
+       "conv": "m",
+       "n": "Loctite bleue",
+       "p": "P051"
+      },
+      {
+       "l": "Moteur, section B (18)",
+       "m": "54 N·m",
+       "i": "40 lbf·pi",
+       "conv": "m",
+       "n": "Loctite bleue",
+       "p": "P051"
+      },
+      {
+       "l": "Moteur, section B (25, 26)",
+       "m": "380 N·m",
+       "i": "280 lbf·pi",
+       "conv": "m",
+       "n": "Loctite bleue",
+       "p": "P051"
+      },
+      {
+       "l": "Cabine (10, 11)",
+       "i": "2 650 lbf·pi (tel qu'imprimé)",
+       "n": "Loctite bleue",
+       "p": "P055"
+      },
+      {
+       "l": "Échappement (11, 12, 13)",
+       "m": "47 N·m",
+       "i": "35 lbf·pi",
+       "conv": "m",
+       "n": "filets lubrifiés",
+       "p": "P207"
+      },
+      {
+       "l": "Bouchons PVLP / PVLA du distributeur",
+       "m": "40 ± 3 N·m",
+       "i": "354 ± 27 lbf·po",
+       "n": "six pans 13 mm",
+       "p": "P105"
+      },
+      {
+       "l": "Section d'entrée PVG (clavette DIN 896-6×7)",
+       "m": "2,0 ± 0,3 daN·m",
+       "i": "180 ± 25 lbf·po",
+       "p": "P107"
+      },
+      {
+       "l": "Section d'entrée PVG (bouchons)",
+       "m": "3,5 ± 0,3 daN·m et 0,4 ± 0,1 daN·m",
+       "i": "310 ± 25 et 35 ± 9 lbf·po",
+       "p": "P107"
+      },
+      {
+       "l": "Tiroir PVBS",
+       "m": "0,8 ± 0,1 daN·m",
+       "i": "70 ± 9 lbf·po",
+       "p": "P111"
+      },
+      {
+       "l": "Module PVAS (six pans 13)",
+       "m": "2,2 +0,5/0 daN·m",
+       "i": "195 +45/0 lbf·po",
+       "p": "P115"
+      }
+     ]
+    },
+    {
+     "titre": "Tableau du vérin de direction 815-0217",
+     "lignes": [
+      {
+       "l": "Boulons 3/8-16 NC",
+       "i": "35 lbf·pi",
+       "m": "47 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Boulons 1/2-13 NC",
+       "i": "80 lbf·pi",
+       "m": "108 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Boulons 5/8-11 NC",
+       "i": "170 lbf·pi",
+       "m": "230 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Boulons 3/4-10 NC",
+       "i": "280 lbf·pi",
+       "m": "380 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Boulons 1-8 NC",
+       "i": "680 lbf·pi",
+       "m": "922 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Écrous 1 1/4 po-12",
+       "i": "700 lbf·pi",
+       "m": "949 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Écrous 1 3/4 po-12",
+       "i": "2 200 lbf·pi",
+       "m": "2 983 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Écrous 2 po-12",
+       "i": "3 100 lbf·pi",
+       "m": "4 203 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Écrous 2 1/2 po-12",
+       "i": "6 200 lbf·pi",
+       "m": "8 406 N·m",
+       "conv": "m",
+       "p": "P189"
+      },
+      {
+       "l": "Écrous 3 po-12",
+       "i": "10 500 lbf·pi",
+       "m": "14 236 N·m",
+       "conv": "m",
+       "p": "P189"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "graissage",
+   "titre": "Graissage",
+   "icone": "burette",
+   "asm": "P163",
+   "tableaux": [
+    {
+     "titre": "Graissage automatique du porteur 628-2192",
+     "lignes": [
+      {
+       "l": "Pompe à graisse",
+       "v": "24 V, 8 L (1011156-1)",
+       "p": "P168",
+       "n": "P167, réf. 1 · Pump 24V 8 Lt"
+      },
+      {
+       "l": "Manomètre de la pompe",
+       "v": "5 000 lb/po² (1008023-9)",
+       "p": "P168",
+       "n": "P167, réf. 5 · Pressure Gauge 5000 PSI"
+      },
+      {
+       "l": "Répartiteur 8 points",
+       "v": "1013234 : 2 doseurs 15T (1013394) et 2 doseurs 10T (1013392)",
+       "p": "P174",
+       "n": "P173, réf. 4 · Divider Valve 15T"
+      },
+      {
+       "l": "Sorties du répartiteur (dessin)",
+       "v": "Pivot d'essieu avant et arrière ; pied de vérin de direction droit et gauche ; tête de vérin de direction gauche et droite ; axe d'articulation haut et bas",
+       "p": "P163"
+      },
+      {
+       "l": "Minuterie de la pompe : réglage d'usine",
+       "v": "1 heure d'arrêt, 2 minutes de marche (« internal settings »)",
+       "p": "P237"
+      },
+      {
+       "l": "Minuterie : roue « Off-Time » (intervalle)",
+       "v": "0 = ne fonctionne pas ; 1 à 9 = 1 à 9 h ; A à F = 10 à 15 h",
+       "p": "P237"
+      },
+      {
+       "l": "Minuterie : roue « On-Time » (durée)",
+       "v": "0 = ne fonctionne pas ; 1 à 9 = 2 à 18 min ; A à F = 20 à 30 min (2 min par cran)",
+       "p": "P237"
+      },
+      {
+       "l": "Autocollant « Grease Pins Weekly »",
+       "v": "Graisser les axes chaque semaine (500-1186, ×2 ; 500-1187)",
+       "p": "P186",
+       "n": "P185, réf. 9 · Grease Pins Weekly Decal"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -4,7 +4,7 @@
 // Z = z de la machine moins ZB (plan du bras). P004 le pose comme son bloc :
 //   api.part('3', at(group(tete(api.sub('P008'))), O), éclaté)
 // avec tete(g) = at(group(g), [Ra[0], Ra[1], GA.ZB], [0, 0, -GA.T]) et O = [-BRAS.x, -BRAS.y, 0] (voir P004).
-// Hors tout (repère local) : x −0,85 à +0,05 m, y −0,73 à +0,40 m, z −0,47 à +0,30 m.
+// Hors tout (repère local) : x −0,84 à +0,10 m, y −0,56 à +0,41 m, z −0,38 à +0,30 m.
 // Composition : support mécano-soudé (ensemble GA051 lui-même, sans ligne) : platine de 35 mm boulonnée sur le
 // stator de la couronne par 22 vis M16 × 70 (19 à 21), deux joues découpées à fenêtres triangulaires, tablettes du
 // swivel ; moyeu de l'axe avant du bras C : axe de 3 po (2), bagues (3), plaques d'arrêt (5) à quatre vis 3/8 (12 à

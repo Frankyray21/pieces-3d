@@ -254,7 +254,7 @@
       "manufacturer": "Breaker Technology (porteur) ; DR Fabrication (bras, glissière) ; Usinage X-Spec (rotation)",
       "category": "Foreuse souterraine sur porteur articulé",
       "thumbnail": "equipment/lp12-4845/thumbnail.webp",
-      "status": "3D d'après les manuels reçus (porteur BTI 2011076, cadre avant 628-2450 coté, bras GA035, glissière DR-0119, rotation X-Spec 96-200) et les photos de la MRI 4845 : machine complète en position de transport, 6 assemblages en 3D (porteur 31 lignes, cadre 16, bras 14, glissière 23, rotation XHS 39 lignes), listes des sous-ensembles en tableaux avec leurs pages ; équipement de la cassette (moteur électrique et pompes, refroidisseur, panneau UNI-DRILL, réservoir, triplex, treuil) relevé sur les photos"
+      "status": "3D d'après les manuels reçus et les photos de la MRI 4845 : machine complète en position de transport, tout le manuel du porteur BTI 2011076 (203 pages, 101 assemblages), bras GA035, glissière DR-0119, rotation X-Spec 96-200, schémas hydrauliques et plans électriques ; sous-ensembles modélisés pièce par pièce au fur et à mesure (roues et moteurs de roue, essieu oscillant, cabine, capots, bras, mât, mandrin, serre-tiges…), équipement de la cassette de forage refait d'après les photos de détail"
     },
     {
       "id": "makita-djr183",

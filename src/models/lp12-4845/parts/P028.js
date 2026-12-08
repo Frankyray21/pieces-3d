@@ -7,7 +7,7 @@
 // côtés, moteur CAT jaune visible par les ouvertures du capot, filtre à air Donaldson et préfiltre Turbo II à
 // gauche, extincteur couché et remplissage de carburant à droite, roues à jante noire.
 import { ROUE, RAIL, ESSIEU_AV, ESSIEU_AR, PIONS, inch } from '../dim.js';
-import { verinAB, arc, rrect, rect, roue, tole, toleXZ, slab, treillis, bande, decal, M } from '../outils.js';
+import { verinAB, arc, rrect, rect, roue, tole, toleXZ, slab, treillis, bande, decal, M, sousOu, sansRefs, sansAjouts } from '../outils.js';
 
 // Cotes de la partie arrière (m), relevées sur le profil gauche (photo sur la remorque, ≈ 5,7 mm par pixel).
 export const AR = {
@@ -25,6 +25,9 @@ export default function P028(api) {
   const R = ROUE.r, Zr = ROUE.voie;
   const { ZE, cab, capot, aile, caisson } = AR;
   const XB = -4.52; // bout arrière de la plate-forme
+  // Sous-ensembles détaillés de la carrosserie (null tant qu'ils ne sont pas modélisés : blocs simplifiés ci-dessous).
+  const cabine = sousOu(api, 'P053', () => null);
+  const capots = sousOu(api, 'P047', () => null);
 
   // ---------------------------------------------------------------- 1 — cadre motorisé (628-2438)
   {
@@ -41,14 +44,14 @@ export default function P028(api) {
     const pf = [[-2.72, -1.03], [-4.3, -1.03], [XB, -0.8], [XB, 0.8], [-4.3, 1.03], [-2.72, 1.03]];
     g.add(toleXZ(api, pf, 0.12, 0.56, 'red', [[-4.36, -0.82, 0.03], [-4.36, 0.82, 0.03]]));
     // Plancher de la cabine (tôle larmée rouge) et jupe sous le plancher.
-    g.add(box(cab.x1 - cab.x0, 0.04, 2 * cab.z, 'red', { pos: [(cab.x0 + cab.x1) / 2, cab.sol - 0.02, 0] }));
+    if (!cabine) g.add(box(cab.x1 - cab.x0, 0.04, 2 * cab.z, 'red', { pos: [(cab.x0 + cab.x1) / 2, cab.sol - 0.02, 0] }));
     // Bandes blanches de la plate-forme (arrière et côtés) et anneau de remorquage noir.
     for (const z of [-0.55, 0.3]) g.add(at(bande(api, 0.2, 0.05, 'b'), [XB - 0.001, 0.56, z], [0, -Math.PI / 2, 0]));
     for (const s of [-1, 1]) for (const x of [-3.05, -4.05]) g.add(at(bande(api, 0.2, 0.05, 'b'), [x, 0.56, s * 1.031], s > 0 ? null : [0, Math.PI, 0]));
     g.add(at(ring(0.06, 0.032, 0.04, 'blackOxide', { axis: 'y' }), [XB - 0.07, 0.5, 0]));
     g.add(box(0.1, 0.07, 0.09, 'blackOxide', { pos: [XB - 0.02, 0.5, 0] }));
     // Marches vertes des deux entrées, encastrées dans la plate-forme.
-    for (const s of [-1, 1]) g.add(box(0.5, 0.012, 0.16, M.vertMarche, { pos: [-3.9, 0.626, s * 0.93] }));
+    if (!cabine) for (const s of [-1, 1]) g.add(box(0.5, 0.012, 0.16, M.vertMarche, { pos: [-3.9, 0.626, s * 0.93] }));
     api.part('1', g, [-0.4, 0, 0]);
   }
 
@@ -57,13 +60,16 @@ export default function P028(api) {
 
   // ---------------------------------------------------------------- 12 — roues (×4) et 14 / 13 — moteurs de roue
   for (const x of [ESSIEU_AV, ESSIEU_AR]) for (const s of [-1, 1]) {
-    api.part('12', at(roue(api, { cote: s }), [x, R, s * Zr]), [0, 0, s * 0.45]);
+    // Roue détaillée P179 (axe z, face extérieure vers +z : retournée du côté gauche) ; à défaut, la roue simplifiée.
+    const r = sousOu(api, 'P179', () => null);
+    api.part('12', r ? at(group(r), [x, R, s * Zr], s > 0 ? null : [0, Math.PI, 0]) : at(roue(api, { cote: s }), [x, R, s * Zr]), [0, 0, s * 0.45]);
   }
   // 14 — installation des roues avant : moteurs hydrauliques 1012933 (×2) boulonnés aux patins du cadre avant.
   {
     const g = group();
     for (const s of [-1, 1]) g.add(moteurRoue(api, [ESSIEU_AV, R, s * I(25.6)], s));
-    api.part('14', g, [0, -0.15, 0]);
+    // Sous-ensemble détaillé P183 (sans sa pièce de situation 1 : le cadre avant est déjà là, repère 16).
+    api.part('14', sansRefs(sousOu(api, 'P183', () => g), ['1']), [0, -0.15, 0]);
   }
   // 13 — essieu oscillant 628-2446 : caisson pivotant sur deux axes (avant et arrière), moteurs de roue 1012934.
   {
@@ -74,7 +80,7 @@ export default function P028(api) {
       g.add(at(cyl(0.04, 0.22, 'steel', { axis: 'x' }), [ESSIEU_AR + s * 0.33, R + 0.08, 0]));
       g.add(moteurRoue(api, [ESSIEU_AR, R, s * 0.56], s));
     }
-    api.part('13', g, [0, -0.3, 0]);
+    api.part('13', sousOu(api, 'P181', () => g), [0, -0.3, 0]);
   }
 
   // ---------------------------------------------------------------- 2 — moteur CAT C4.4 et capots (628-2439, 628-2646)
@@ -96,28 +102,31 @@ export default function P028(api) {
     g.add(box(0.1, 0.62, 0.7, 'blackCast', { pos: [capot.x0 + 0.2, 1.55, 0] }));
     g.add(box(0.7, 0.15, 0.56, 'blackCast', { r: 0.015, pos: [-1.9, capot.haut + 0.085, 0] }));
     g.add(at(cyl(0.035, 0.03, 'brass', { axis: 'y' }), [-2.05, capot.haut + 0.17, -0.12]));
-    // Flancs du capot : tôle à grande ouverture arrondie (les deux côtés), barre du haut à bandes blanches.
-    for (const s of [-1, 1]) {
-      const fl = slab(api, rect((capot.x0 + capot.x1) / 2, (capot.bas + capot.haut) / 2, capot.x1 - capot.x0, capot.haut - capot.bas),
-        [rrect(-2.2, 1.55, -1.33, 1.9, 0.06)], 0.012, 'red');
-      g.add(at(fl, [0, 0, s * (ZE - 0.01)]));
-      for (const x of [-1.5, -2.02]) g.add(at(bande(api, 0.2, 0.045, 'b'), [x, 1.943, s * (ZE - 0.003)], s > 0 ? null : [0, Math.PI, 0]));
+    if (capots) g.add(capots);
+    else {
+      // Flancs du capot : tôle à grande ouverture arrondie (les deux côtés), barre du haut à bandes blanches.
+      for (const s of [-1, 1]) {
+        const fl = slab(api, rect((capot.x0 + capot.x1) / 2, (capot.bas + capot.haut) / 2, capot.x1 - capot.x0, capot.haut - capot.bas),
+          [rrect(-2.2, 1.55, -1.33, 1.9, 0.06)], 0.012, 'red');
+        g.add(at(fl, [0, 0, s * (ZE - 0.01)]));
+        for (const x of [-1.5, -2.02]) g.add(at(bande(api, 0.2, 0.045, 'b'), [x, 1.943, s * (ZE - 0.003)], s > 0 ? null : [0, Math.PI, 0]));
+      }
+      // Dessus du capot (tôle rouge, découpe du vase) et face avant.
+      g.add(toleXZ(api, rect((capot.x0 + capot.x1) / 2, 0, capot.x1 - capot.x0, 2 * ZE), 0.012, capot.haut, 'red', [rect(-1.9, 0, 0.74, 0.6)]));
+      g.add(box(0.012, capot.haut - caisson.haut, 1.2, 'red', { pos: [capot.x1, (capot.haut + caisson.haut) / 2, 0] }));
+      // Garde-boue : tôle de flanc à arche de roue, tablette pliée vers l'intérieur, « LP12 » découpé (les deux côtés).
+      const cx = ESSIEU_AR, ra = 0.66, da = Math.sqrt(ra * ra - 0.06 * 0.06);
+      const flanc = [[aile.x1, 0.5], [aile.x1, aile.haut], [aile.x0, aile.haut], [aile.x0, 0.5], [cx - da, 0.5],
+        ...arc(cx, R, ra, Math.PI + 0.091, -0.091, 28), [cx + da, 0.5]];
+      for (const s of [-1, 1]) {
+        g.add(at(tole(api, flanc, 0.012, 'red'), [0, 0, s * (ZE - 0.006)]));
+        g.add(box(aile.x1 - aile.x0, 0.012, 0.4, 'red', { pos: [(aile.x0 + aile.x1) / 2, aile.haut, s * (ZE - 0.2)] }));
+        g.add(box(0.012, aile.haut - 0.5, 0.38, 'red', { pos: [aile.x1, (aile.haut + 0.5) / 2, s * (ZE - 0.19)] }));
+        g.add(box(0.012, aile.haut - 0.5, 0.38, 'red', { pos: [aile.x0, (aile.haut + 0.5) / 2, s * (ZE - 0.19)] }));
+        g.add(at(decal(api, 'lp12', 0.3), [-2.47, 1.3, s * (ZE + 0.001)], s > 0 ? null : [0, Math.PI, 0]));
+      }
     }
-    // Dessus du capot (tôle rouge, découpe du vase) et face avant.
-    g.add(toleXZ(api, rect((capot.x0 + capot.x1) / 2, 0, capot.x1 - capot.x0, 2 * ZE), 0.012, capot.haut, 'red', [rect(-1.9, 0, 0.74, 0.6)]));
-    g.add(box(0.012, capot.haut - caisson.haut, 1.2, 'red', { pos: [capot.x1, (capot.haut + caisson.haut) / 2, 0] }));
-    // Garde-boue : tôle de flanc à arche de roue, tablette pliée vers l'intérieur, « LP12 » découpé (les deux côtés).
-    const cx = ESSIEU_AR, ra = 0.66, da = Math.sqrt(ra * ra - 0.06 * 0.06);
-    const flanc = [[aile.x1, 0.5], [aile.x1, aile.haut], [aile.x0, aile.haut], [aile.x0, 0.5], [cx - da, 0.5],
-      ...arc(cx, R, ra, Math.PI + 0.091, -0.091, 28), [cx + da, 0.5]];
-    for (const s of [-1, 1]) {
-      g.add(at(tole(api, flanc, 0.012, 'red'), [0, 0, s * (ZE - 0.006)]));
-      g.add(box(aile.x1 - aile.x0, 0.012, 0.4, 'red', { pos: [(aile.x0 + aile.x1) / 2, aile.haut, s * (ZE - 0.2)] }));
-      g.add(box(0.012, aile.haut - 0.5, 0.38, 'red', { pos: [aile.x1, (aile.haut + 0.5) / 2, s * (ZE - 0.19)] }));
-      g.add(box(0.012, aile.haut - 0.5, 0.38, 'red', { pos: [aile.x0, (aile.haut + 0.5) / 2, s * (ZE - 0.19)] }));
-      g.add(at(decal(api, 'lp12', 0.3), [-2.47, 1.3, s * (ZE + 0.001)], s > 0 ? null : [0, Math.PI, 0]));
-    }
-    api.part('2', g, [0, 0.6, 0]);
+    api.part('2', sousOu(api, 'P029', () => g), [0, 0.6, 0]);
   }
 
   // ---------------------------------------------------------------- 3 — cabine ROPS/FOPS OPS-011-001 (628-0597)
@@ -181,17 +190,7 @@ export default function P028(api) {
     // Pédales au plancher (photo) : accélérateur noir et frein strié.
     g.add(at(box(0.26, 0.02, 0.09, 'blackCast', { r: 0.005 }), [x1 - 0.62, sol + 0.06, 0.2], [0, 0, 0.45]));
     g.add(at(box(0.2, 0.02, 0.12, M.alu, { r: 0.005 }), [x1 - 0.62, sol + 0.05, 0.02], [0, 0, 0.4]));
-    // Tubes gris foncé debout aux coins avant de la cabine (photos des deux côtés), brides boulonnées.
-    for (const s of [-1, 1]) {
-      const xt = -2.84, zt = s * 1.0;
-      g.add(at(cyl(0.075, 1.42, M.gris, { axis: 'y', seg: 32 }), [xt, 0.62 + 0.71, zt]));
-      g.add(at(cyl(0.082, 0.03, M.gris, { axis: 'y', seg: 32 }), [xt, 2.045, zt]));
-      g.add(at(cyl(0.085, 0.02, M.gris, { axis: 'y', seg: 32 }), [xt, 0.63, zt]));
-      g.add(box(0.15, 0.5, 0.02, M.gris, { pos: [xt - 0.12, 1.2, s * 0.955] }));
-      g.add(box(0.06, 0.4, 0.07, M.gris, { pos: [xt - 0.06, 1.2, s * 0.99] }));
-      for (const dy of [-0.2, -0.07, 0.07, 0.2]) g.add(at(S.bolt(0.016, 0.03, 'brass'), [xt - 0.15, 1.2 + dy, s * 0.966], [s * Math.PI / 2, 0, 0]));
-    }
-    api.part('3', g, [-0.3, 0.6, 0]);
+    api.part('3', cabine || g, [-0.3, 0.6, 0]);
   }
 
   // ---------------------------------------------------------------- 4 / 5 — sièges (opérateur assis de côté, à droite)
@@ -262,7 +261,7 @@ export default function P028(api) {
     g.add(S.hose([[-1.84, y, zz], [-1.95, y + 0.02, zz], [-2.0, y - 0.03, zz - 0.02]], 0.01));
     for (const x of [-1.4, -1.62]) g.add(at(ring(0.094, 0.088, 0.03, 'red', { axis: 'x' }), [x, y, zz]));
     g.add(box(0.1, 0.13, 0.002, 'bleuRoi', { pos: [-1.72, y - 0.04, zz + 0.093] }));
-    api.part('11', g, [0, 0.2, 0.4]);
+    api.part('11', sousOu(api, 'P175', () => g), [0, 0.2, 0.4]);
   }
 
   // ---------------------------------------------------------------- 15 — autocollants (628-2448)
@@ -276,7 +275,7 @@ export default function P028(api) {
       g.add(at(decal(api, 'mri4845', 0.46), [0.37, RAIL - 0.09, zf(0.37)], rot));
       g.add(at(decal(api, 'warning', 0.28), [0.4, RAIL - 0.23, zf(0.4)], rot));
     }
-    api.part('15', g, [0, 0, 0.5]);
+    api.part('15', sansAjouts(sousOu(api, 'P185', () => g)), [0, 0, 0.5]);
   }
 
   // ---------------------------------------------------------------- 17 — vérins de direction (815-0217 ×2)
@@ -379,14 +378,14 @@ export default function P028(api) {
       g.add(at(auge, [xf, 1.02, zc], [0, 0, -0.3]));
       for (const k of [-1, 1]) g.add(api.S.bolt(0.01, 0.012, 'zinc', { axis: '-x', pos: [xf - 0.006, 1.04, zc + k * 0.07] }));
     }
-    api.part('26', g, [-0.4, 0, 0]);
+    api.part('26', sousOu(api, 'P217', () => g), [-0.4, 0, 0]);
   }
 
   // ---------------------------------------------------------------- 27 — porte-bâton lumineux (tube 2 po, bouchons)
-  api.part('27', group(
+  api.part('27', sousOu(api, 'P221', () => group(
     at(cyl(I(1.19), 0.42, 'red', { axis: 'y' }), [cab.x1 - 0.1, cab.sol + 1.3, -cab.z + 0.12]),
     at(cyl(I(1.35), I(1.2), 'black', { axis: 'y' }), [cab.x1 - 0.1, cab.sol + 1.53, -cab.z + 0.12]),
-  ), [0, 0, -0.3]);
+  )), [0, 0, -0.3]);
 
   // ---------------------------------------------------------------- 28 — autocollant de ventilation 11 800 pi³/min
   api.part('28', at(decal(api, 'etiquette', 0.09), [-0.86, 0.98, -(ZE + 0.002)], [0, Math.PI, 0]), [0, 0, -0.3]);

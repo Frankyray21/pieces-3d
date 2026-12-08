@@ -102,7 +102,7 @@ export default function P179(api) {
   g.add(at(S.torus(0.259, 0.0045, 'black', { axis: 'z' }), [0, 0, 0.133]));
   // Voile : disque plein de 20 mm, alésage central, dix trous de goujons, encoche de valve en bas.
   {
-    const ro = 0.251, half = 0.017, dep = 0.03;
+    const ro = 0.251, half = 0.017, dep = 0.022;
     const d = Math.asin(half / ro);
     const c = [];
     const N = 96;
@@ -112,8 +112,8 @@ export default function P179(api) {
     }
     // Encoche en U ouverte vers la jante.
     const yb = -ro + dep;
-    c.push([-half, -Math.sqrt(ro * ro - half * half)], [-half, yb]);
-    for (let i = 1; i < 8; i++) { const a = Math.PI + (i / 8) * Math.PI; c.push([Math.cos(a) * half, yb + Math.sin(a) * half]); }
+    c.push([-half, yb]);
+    for (let i = 1; i < 8; i++) { const a = Math.PI - (i / 8) * Math.PI; c.push([Math.cos(a) * half, yb + Math.sin(a) * half]); }
     c.push([half, yb]);
     const holes = [[0, 0, JANTE.alesage]];
     for (let i = 0; i < JANTE.n; i++) {

@@ -1,0 +1,679 @@
+{
+ "titre": "Entretien et graissage — BTI LP12 MRI 4845",
+ "note": "Points tirés des listes et des dessins des documents de la machine (graisseurs, éléments filtrants, reniflards, voyants, bouchons, batteries, extincteurs), placés sur la pièce de leur repère quand elle est dessinée en 3D. Les documents ne donnent ni lubrifiant, ni qualité d'huile, ni intervalle de remplacement des filtres ; seuls figurent la minuterie du graissage automatique (réglage d'usine : 1 h d'arrêt, 2 min de marche, schéma 628-3095 feuille 5) et l'autocollant « Grease Pins Weekly » (graisser les axes chaque semaine).",
+ "renvoi": {
+  "texte": "Graissage automatique du porteur 628-2192 (pompe 24 V et répartiteur 8 points) ; graissage des axes 626-0536 ; réglage de la minuterie au schéma électrique 628-3095, feuille 5.",
+  "pages": [
+   "P163",
+   "P201",
+   "P237"
+  ]
+ },
+ "points": [
+  {
+   "id": "G-P163-1",
+   "type": "graisseur",
+   "titre": "Pompe de graissage automatique",
+   "lieu": "Pompe 24 V, réservoir 8 L (1011156), dans le cadre arrière côté passager près du palier ; minuterie réglée en usine à 1 h d'arrêt et 2 min de marche",
+   "assemblage": "P163",
+   "pages": [
+    "P163",
+    "P164",
+    "P168",
+    "P237"
+   ],
+   "source": "Liste P163 réf. 1",
+   "marqueurs": [
+    {
+     "assemblage": "P163",
+     "repere": "1"
+    }
+   ]
+  },
+  {
+   "id": "G-P169-24",
+   "type": "graisseur",
+   "titre": "Graisseur de remplissage de la pompe à graisse",
+   "lieu": "Graisseur 1011156-18 du carter de la pompe",
+   "assemblage": "P169",
+   "pages": [
+    "P169",
+    "P170"
+   ],
+   "source": "Liste P169 réf. 24",
+   "marqueurs": [
+    {
+     "assemblage": "P169",
+     "repere": "24"
+    }
+   ]
+  },
+  {
+   "id": "G-P173-7",
+   "type": "graisseur",
+   "titre": "Répartiteur de graisse 8 points",
+   "lieu": "8 graisseurs (1007759) : pivot d'essieu avant et arrière, pied de vérin de direction droit et gauche, tête de vérin de direction gauche et droite, axe d'articulation haut et bas ; dans le caisson latéral",
+   "assemblage": "P173",
+   "pages": [
+    "P173",
+    "P174",
+    "P163"
+   ],
+   "source": "Liste P173 réf. 7",
+   "marqueurs": [
+    {
+     "assemblage": "P173",
+     "repere": "7"
+    }
+   ]
+  },
+  {
+   "id": "G-P201-3",
+   "type": "graisseur",
+   "titre": "Graissage des axes (circuit manuel)",
+   "lieu": "4 graisseurs 1/8 po NPT (1801016) ; autocollants « Grease Pins Weekly » (graisser les axes chaque semaine)",
+   "assemblage": "P201",
+   "pages": [
+    "P201",
+    "P202",
+    "P186"
+   ],
+   "source": "Liste P201 réf. 3",
+   "marqueurs": [
+    {
+     "assemblage": "P201",
+     "repere": "3"
+    }
+   ]
+  },
+  {
+   "id": "G-P191-2",
+   "type": "graisseur",
+   "titre": "Vérins de direction : tube",
+   "lieu": "2 graisseurs 1/8 po NPT (1801016) par tube de vérin",
+   "assemblage": "P191",
+   "pages": [
+    "P191",
+    "P192"
+   ],
+   "source": "Liste P191 réf. 2",
+   "marqueurs": [
+    {
+     "assemblage": "P191",
+     "repere": "2"
+    }
+   ]
+  },
+  {
+   "id": "G-P193-2",
+   "type": "graisseur",
+   "titre": "Vérins de direction : tige",
+   "lieu": "Graisseur 1/8 po NPT (1801016) de la tige",
+   "assemblage": "P193",
+   "pages": [
+    "P193",
+    "P194"
+   ],
+   "source": "Liste P193 réf. 2",
+   "marqueurs": [
+    {
+     "assemblage": "P193",
+     "repere": "2"
+    }
+   ]
+  },
+  {
+   "id": "G-P195-2",
+   "type": "graisseur",
+   "titre": "Axe du vérin de direction",
+   "lieu": "Graisseurs à 90°, 1/8 po NPT (1801017)",
+   "assemblage": "P195",
+   "pages": [
+    "P195",
+    "P196"
+   ],
+   "source": "Liste P195 réf. 2, P195 réf. 8",
+   "marqueurs": [
+    {
+     "assemblage": "P195",
+     "repere": "2"
+    }
+   ]
+  },
+  {
+   "id": "G-P013-15",
+   "type": "graisseur",
+   "titre": "Vis d'enroulement du treuil",
+   "lieu": "2 graisseurs 1/4-28 (58834)",
+   "assemblage": "P013",
+   "pages": [
+    "P013"
+   ],
+   "source": "Liste P013 réf. 15",
+   "marqueurs": [
+    {
+     "assemblage": "P013",
+     "repere": "15"
+    }
+   ]
+  },
+  {
+   "id": "G-P022-29",
+   "type": "graisseur",
+   "titre": "Mandrin Boyles 12HH",
+   "lieu": "3 graisseurs 1/4-28 (58834) ; roulement à garnir de graisse avant montage (note du dessin)",
+   "assemblage": "P022",
+   "pages": [
+    "P022"
+   ],
+   "source": "Liste P022 réf. 29",
+   "marqueurs": [
+    {
+     "assemblage": "P022",
+     "repere": "29"
+    }
+   ]
+  },
+  {
+   "id": "G-P023-28",
+   "type": "graisseur",
+   "titre": "Serre-tiges Boyles",
+   "lieu": "Graisseur 1/4-28 (58834)",
+   "assemblage": "P023",
+   "pages": [
+    "P023"
+   ],
+   "source": "Liste P023 réf. 28",
+   "marqueurs": [
+    {
+     "assemblage": "P023",
+     "repere": "28"
+    }
+   ]
+  },
+  {
+   "id": "G-P024-34",
+   "type": "graisseur",
+   "titre": "Boîtier de rotation XHS",
+   "lieu": "Graisseurs 1/8-27 (58831) et 1/4-28 (58834)",
+   "assemblage": "P024",
+   "pages": [
+    "P024"
+   ],
+   "source": "Liste P024 réf. 34, P024 réf. 35",
+   "marqueurs": [
+    {
+     "assemblage": "P024",
+     "repere": "34"
+    },
+    {
+     "assemblage": "P024",
+     "repere": "35"
+    }
+   ]
+  },
+  {
+   "id": "F-P033-12",
+   "type": "filtre",
+   "titre": "Filtre à carburant",
+   "lieu": "Élément 1011010",
+   "assemblage": "P033",
+   "pages": [
+    "P033",
+    "P034"
+   ],
+   "source": "Liste P033 réf. 12",
+   "marqueurs": [
+    {
+     "assemblage": "P033",
+     "repere": "12"
+    }
+   ]
+  },
+  {
+   "id": "F-P033-11",
+   "type": "filtre",
+   "titre": "Séparateur d'eau du carburant",
+   "lieu": "Élément 1011011 ; autocollant 500-1441",
+   "assemblage": "P033",
+   "pages": [
+    "P033",
+    "P034"
+   ],
+   "source": "Liste P033 réf. 11",
+   "marqueurs": [
+    {
+     "assemblage": "P033",
+     "repere": "11"
+    }
+   ]
+  },
+  {
+   "id": "F-P225-18",
+   "type": "filtre",
+   "titre": "Filtre à air",
+   "lieu": "Élément primaire 1005668 et élément de sécurité 1004835 (non dessinés) ; indicateur de colmatage 1003197 ; préfiltre 1008040",
+   "assemblage": "P225",
+   "pages": [
+    "P225",
+    "P226"
+   ],
+   "source": "Liste P225 réf. 1, P225 réf. 8",
+   "marqueurs": [
+    {
+     "assemblage": "P225",
+     "repere": "1"
+    },
+    {
+     "assemblage": "P225",
+     "repere": "8"
+    }
+   ]
+  },
+  {
+   "id": "F-P083-72",
+   "type": "filtre",
+   "titre": "Filtre de pression 70 gal/min (équipements, direction)",
+   "lieu": "Filtre 1010750, élément 1010751 ; autocollant 500-1468",
+   "assemblage": "P083",
+   "pages": [
+    "P083",
+    "P084",
+    "P086"
+   ],
+   "source": "Liste P083 réf. 3, P083 réf. 72",
+   "marqueurs": [
+    {
+     "assemblage": "P083",
+     "repere": "3"
+    },
+    {
+     "assemblage": "P083",
+     "repere": "72"
+    }
+   ]
+  },
+  {
+   "id": "F-P117-11",
+   "type": "filtre",
+   "titre": "Filtre de pression du circuit de translation",
+   "lieu": "Filtre 1013412 ; élément 1013412-1 (liste 628-2443) ou 1013514 (liste du filtre)",
+   "assemblage": "P117",
+   "pages": [
+    "P117",
+    "P118",
+    "P138"
+   ],
+   "source": "Liste P117 réf. 11, P117 réf. 12",
+   "marqueurs": [
+    {
+     "assemblage": "P117",
+     "repere": "11"
+    },
+    {
+     "assemblage": "P117",
+     "repere": "12"
+    }
+   ]
+  },
+  {
+   "id": "F-P159-4",
+   "type": "filtre",
+   "titre": "Filtre de retour du réservoir hydraulique",
+   "lieu": "Filtre 1006353, élément 1006355, avec manomètre ; autocollant 500-1194",
+   "assemblage": "P159",
+   "pages": [
+    "P159",
+    "P160"
+   ],
+   "source": "Liste P159 réf. 1, P159 réf. 4",
+   "marqueurs": [
+    {
+     "assemblage": "P159",
+     "repere": "1"
+    },
+    {
+     "assemblage": "P159",
+     "repere": "4"
+    }
+   ]
+  },
+  {
+   "id": "F-P139-2",
+   "type": "filtre",
+   "titre": "Filtration portative",
+   "lieu": "Groupe 1013413, élément 1013413-1",
+   "assemblage": "P139",
+   "pages": [
+    "P139",
+    "P140",
+    "P118"
+   ],
+   "source": "Liste P139 réf. 2",
+   "marqueurs": [
+    {
+     "assemblage": "P139",
+     "repere": "2"
+    }
+   ]
+  },
+  {
+   "id": "F-P014-16",
+   "type": "filtre",
+   "titre": "Filtre du boîtier de rotation",
+   "lieu": "Filtre 20 µm (SMPF015E20NTUBO)",
+   "assemblage": "P014",
+   "pages": [
+    "P014",
+    "P015"
+   ],
+   "source": "Liste P014 réf. 16",
+   "marqueurs": [
+    {
+     "assemblage": "P014",
+     "repere": "16"
+    }
+   ]
+  },
+  {
+   "id": "F-P167-7",
+   "type": "filtre",
+   "titre": "Filtre en ligne de la pompe à graisse",
+   "lieu": "1011156-5",
+   "assemblage": "P167",
+   "pages": [
+    "P167",
+    "P168"
+   ],
+   "source": "Liste P167 réf. 7",
+   "marqueurs": [
+    {
+     "assemblage": "P167",
+     "repere": "7"
+    }
+   ]
+  },
+  {
+   "id": "R-P035-10",
+   "type": "reniflard",
+   "titre": "Reniflard du réservoir de carburant",
+   "lieu": "3/8 po NPT (1010375)",
+   "assemblage": "P035",
+   "pages": [
+    "P035",
+    "P036"
+   ],
+   "source": "Liste P035 réf. 10",
+   "marqueurs": [
+    {
+     "assemblage": "P035",
+     "repere": "10"
+    }
+   ]
+  },
+  {
+   "id": "R-P157-7",
+   "type": "reniflard",
+   "titre": "Reniflard du réservoir hydraulique",
+   "lieu": "1002912",
+   "assemblage": "P157",
+   "pages": [
+    "P157",
+    "P158"
+   ],
+   "source": "Liste P157 réf. 7",
+   "marqueurs": [
+    {
+     "assemblage": "P157",
+     "repere": "7"
+    }
+   ]
+  },
+  {
+   "id": "R-P145-10",
+   "type": "reniflard",
+   "titre": "Filtre reniflard du réservoir 628-2444",
+   "lieu": "1013417",
+   "assemblage": "P145",
+   "pages": [
+    "P145",
+    "P146"
+   ],
+   "source": "Liste P145 réf. 10",
+   "marqueurs": [
+    {
+     "assemblage": "P145",
+     "repere": "10"
+    }
+   ]
+  },
+  {
+   "id": "R-P023-32",
+   "type": "reniflard",
+   "titre": "Reniflard du serre-tiges",
+   "lieu": "1/8 NPT (300805)",
+   "assemblage": "P023",
+   "pages": [
+    "P023"
+   ],
+   "source": "Liste P023 réf. 32",
+   "marqueurs": [
+    {
+     "assemblage": "P023",
+     "repere": "32"
+    }
+   ]
+  },
+  {
+   "id": "N-P037-4",
+   "type": "niveau",
+   "titre": "Voyants du réservoir de carburant",
+   "lieu": "2 voyants 1009055",
+   "assemblage": "P037",
+   "pages": [
+    "P037",
+    "P038"
+   ],
+   "source": "Liste P037 réf. 4",
+   "marqueurs": [
+    {
+     "assemblage": "P037",
+     "repere": "4"
+    }
+   ]
+  },
+  {
+   "id": "N-P041-2",
+   "type": "niveau",
+   "titre": "Voyant du vase d'expansion",
+   "lieu": "1 1/2 po NPT (1011124) ; liquide de refroidissement 28 L (liste 628-0510)",
+   "assemblage": "P041",
+   "pages": [
+    "P041",
+    "P042",
+    "P040"
+   ],
+   "source": "Liste P041 réf. 2",
+   "marqueurs": [
+    {
+     "assemblage": "P041",
+     "repere": "2"
+    }
+   ]
+  },
+  {
+   "id": "N-P157-8",
+   "type": "niveau",
+   "titre": "Voyants du réservoir hydraulique",
+   "lieu": "2 voyants 1009055",
+   "assemblage": "P157",
+   "pages": [
+    "P157",
+    "P158"
+   ],
+   "source": "Liste P157 réf. 8",
+   "marqueurs": [
+    {
+     "assemblage": "P157",
+     "repere": "8"
+    }
+   ]
+  },
+  {
+   "id": "N-P145-2",
+   "type": "niveau",
+   "titre": "Indicateur de niveau du réservoir 628-2444",
+   "lieu": "1002955",
+   "assemblage": "P145",
+   "pages": [
+    "P145",
+    "P146"
+   ],
+   "source": "Liste P145 réf. 2",
+   "marqueurs": [
+    {
+     "assemblage": "P145",
+     "repere": "2"
+    }
+   ]
+  },
+  {
+   "id": "B-P035-7",
+   "type": "bouchon",
+   "titre": "Remplissage de carburant",
+   "lieu": "Bouchon 1001294 sur goulot à crépine 1001379 ; autocollant « Diesel Fuel » 500-1184",
+   "assemblage": "P035",
+   "pages": [
+    "P035",
+    "P036"
+   ],
+   "source": "Liste P035 réf. 7, P035 réf. 8",
+   "marqueurs": [
+    {
+     "assemblage": "P035",
+     "repere": "7"
+    },
+    {
+     "assemblage": "P035",
+     "repere": "8"
+    }
+   ]
+  },
+  {
+   "id": "B-P157-5",
+   "type": "bouchon",
+   "titre": "Remplissage d'huile hydraulique",
+   "lieu": "Bouchon 1001294 sur goulot à crépine 1001379 ; pompe de remplissage et lance rigide (schéma 628-2441)",
+   "assemblage": "P157",
+   "pages": [
+    "P157",
+    "P158",
+    "P232"
+   ],
+   "source": "Liste P157 réf. 5, P157 réf. 6",
+   "marqueurs": [
+    {
+     "assemblage": "P157",
+     "repere": "5"
+    },
+    {
+     "assemblage": "P157",
+     "repere": "6"
+    }
+   ]
+  },
+  {
+   "id": "B-P041-3",
+   "type": "bouchon",
+   "titre": "Bouchon du vase d'expansion",
+   "lieu": "Bouchon de radiateur standard 1010958-1 ; l'emplacement du remplissage peut varier selon le moteur (note du dessin des autocollants)",
+   "assemblage": "P041",
+   "pages": [
+    "P041",
+    "P042",
+    "P185"
+   ],
+   "source": "Liste P041 réf. 3",
+   "marqueurs": [
+    {
+     "assemblage": "P041",
+     "repere": "3"
+    }
+   ]
+  },
+  {
+   "id": "B-P169-36",
+   "type": "bouchon",
+   "titre": "Couvercle de la pompe à graisse",
+   "lieu": "Bouchon 1011156-21",
+   "assemblage": "P169",
+   "pages": [
+    "P169",
+    "P170"
+   ],
+   "source": "Liste P169 réf. 36",
+   "marqueurs": [
+    {
+     "assemblage": "P169",
+     "repere": "36"
+    }
+   ]
+  },
+  {
+   "id": "E-P213-1",
+   "type": "batterie",
+   "titre": "Batteries",
+   "lieu": "2 batteries 12 V (1008799) ; coupe-batterie 1010377",
+   "assemblage": "P213",
+   "pages": [
+    "P213",
+    "P214",
+    "P080"
+   ],
+   "source": "Liste P213 réf. 1",
+   "marqueurs": [
+    {
+     "assemblage": "P213",
+     "repere": "1"
+    }
+   ]
+  },
+  {
+   "id": "E-P177-2",
+   "type": "extincteur",
+   "titre": "Extincteur portatif",
+   "lieu": "Extincteur ABC 20 lb, 6 po de diamètre (1007693), sur support 1003920",
+   "assemblage": "P177",
+   "pages": [
+    "P177",
+    "P178"
+   ],
+   "source": "Liste P177 réf. 2",
+   "marqueurs": [
+    {
+     "assemblage": "P177",
+     "repere": "2"
+    }
+   ]
+  },
+  {
+   "id": "E-P153-1",
+   "type": "extincteur",
+   "titre": "Pressostat du système d'extinction",
+   "lieu": "Pressostat 1016996 ; extinction 6 buses (plan de tuyauterie annoncé « à la fin du manuel », absent du PDF)",
+   "assemblage": "P153",
+   "pages": [
+    "P153",
+    "P154",
+    "P149"
+   ],
+   "source": "Liste P153 réf. 1",
+   "marqueurs": [
+    {
+     "assemblage": "P153",
+     "repere": "1"
+    }
+   ]
+  }
+ ]
+}
