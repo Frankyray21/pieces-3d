@@ -152,7 +152,7 @@ export default function P069(api) {
   const lampeVerte = new THREE.MeshStandardMaterial({ color: 0x38d060, emissive: 0x12a83a, emissiveIntensity: 0.7, roughness: 0.2 });
   const lampeJaune = new THREE.MeshStandardMaterial({ color: 0xf2d020, emissive: 0xc89a00, emissiveIntensity: 0.6, roughness: 0.2 });
   const ecran = new THREE.MeshStandardMaterial({ color: 0x0b0d12, metalness: 0.2, roughness: 0.08 });
-  const OUT = nrm(0.14), IN = nrm(-0.12);
+  const OUT = nrm(0.3), IN = nrm(-0.1);
 
   // ------------------------------------------------------------ 1 — boîtier 628-3097 (inox) et sa façade vissée
   {
@@ -174,11 +174,11 @@ export default function P069(api) {
     for (const px of [175, 890]) vis.push(face(lathe([[0, 0], [0.0045, 0], [0.004, 0.0018], [0.0025, 0.0028], [0, 0.003]], 'steel', { seg: 12 }), px, 351, 0.0004));
     vis.forEach((v) => g.add(v));
     g.add(face(cyl(0.004, 0.0006, 'black', { axis: 'z', seg: 12 }), 545, 352, 0.0007));
-    api.part('1', g, [0, -0.05, -0.12]);
+    api.part('1', g, [0, -0.25, -0.5]);
   }
 
   // ------------------------------------------------------------ 17 — étiquette de façade 500-1463
-  api.part('17', face(etiquette(api, 'facade', 705 * PX, 355 * PX, [1410, 710], dessinFacade, 'black'), 537.5, 522.5, 0.0004), OUT.map((k) => k * 0.4));
+  api.part('17', face(etiquette(api, 'facade', 705 * PX, 355 * PX, [1410, 710], dessinFacade, 'black'), 537.5, 522.5, 0.0004), [0, -0.25 + NY * 0.03, -0.5 + NZ * 0.03]);
 
   // ------------------------------------------------------------ appareils de la façade
   // Collerette d'opérateur de 22 mm (bague chromée), corps derrière la façade.
@@ -406,34 +406,34 @@ export default function P069(api) {
     return g;
   };
   let x = -0.197;
-  const EXR = [0, 0.1, 0.12];
-  api.part('29', butee(x + 0.0045), [-0.06, 0.1, 0.12]); x += 0.009;
+  const EXR = [0, 0.04, 0.02];
+  api.part('29', butee(x + 0.0045), [-0.06, 0.04, 0.02]); x += 0.009;
   api.part('70', borne(x + 0.0031, 0.0062, 't', 'lightGrey'), EXR); x += 0.0062;
   // Groupe 64 : 13 bornes à trois étages, plaque d'extrémité 65, ponts 66 / 67 / 68, résistance 69.
   const x64 = x;
   for (let i = 0; i < 13; i++) { api.part('64', borne(x + 0.0031, 0.0062, 't'), EXR); x += 0.0062; }
   api.part('65', flasque(x + 0.0009, 't'), EXR); x += 0.002;
-  api.part('67', pont(x64, 4, 0.0062, 't', 0), [0, 0.16, 0.12]);
-  api.part('67', pont(x64 + 4 * 0.0062, 4, 0.0062, 't', 0), [0, 0.16, 0.12]);
-  api.part('66', pont(x64 + 8 * 0.0062, 2, 0.0062, 't', 0), [0, 0.16, 0.12]);
-  api.part('66', pont(x64 + 10 * 0.0062, 2, 0.0062, 't', 0), [0, 0.16, 0.12]);
-  api.part('68', pont(x64, 2, 0.0062, 't', 1), [0, 0.16, 0.12]);
-  api.part('68', pont(x64 + 2 * 0.0062, 2, 0.0062, 't', 1), [0, 0.16, 0.12]);
+  api.part('67', pont(x64, 4, 0.0062, 't', 0), [0, 0.08, 0.02]);
+  api.part('67', pont(x64 + 4 * 0.0062, 4, 0.0062, 't', 0), [0, 0.08, 0.02]);
+  api.part('66', pont(x64 + 8 * 0.0062, 2, 0.0062, 't', 0), [0, 0.08, 0.02]);
+  api.part('66', pont(x64 + 10 * 0.0062, 2, 0.0062, 't', 0), [0, 0.08, 0.02]);
+  api.part('68', pont(x64, 2, 0.0062, 't', 1), [0, 0.08, 0.02]);
+  api.part('68', pont(x64 + 2 * 0.0062, 2, 0.0062, 't', 1), [0, 0.08, 0.02]);
   {
     const xa = x64 + 11.5 * 0.0062, ya = yB0 + 0.05 + 0.004, za = zR + 0.018;
     api.part('69', group(at(cyl(0.0012, 0.006, 'lightGrey', { axis: 'x', seg: 12 }), [xa, ya + 0.004, za]),
       at(cyl(0.0013, 0.0045, 'blue', { axis: 'x', seg: 12 }), [xa, ya + 0.004, za]),
-      S.tube([[xa - 0.0062, ya - 0.002, za], [xa - 0.006, ya + 0.004, za], [xa + 0.006, ya + 0.004, za], [xa + 0.0062, ya - 0.002, za]], 0.0003, 'steel', { sharp: true, radial: 6 })), [0, 0.18, 0.14]);
+      S.tube([[xa - 0.0062, ya - 0.002, za], [xa - 0.006, ya + 0.004, za], [xa + 0.006, ya + 0.004, za], [xa + 0.0062, ya - 0.002, za]], 0.0003, 'steel', { sharp: true, radial: 6 })), [0, 0.09, 0.03]);
   }
   // Groupe 33 : 31 bornes à deux étages, plaques 34, ponts 35 / 36 / 37 ; diodes 63 entre les deux plaques.
   const x33 = x;
   for (let i = 0; i < 31; i++) { api.part('33', borne(x + 0.0026, 0.0052, 'd'), EXR); x += 0.0052; }
   api.part('34', flasque(x + 0.0009, 'd'), EXR); x += 0.002;
-  api.part('37', pont(x33, 10, 0.0052, 'd', 0), [0, 0.16, 0.12]);
-  api.part('37', pont(x33, 10, 0.0052, 'd', 1), [0, 0.16, 0.12]);
-  for (let k = 0; k < 8; k++) api.part('35', pont(x33 + (12 + 2 * (k % 4) + (k >= 4 ? 8 : 0)) * 0.0052, 2, 0.0052, 'd', k >= 4 ? 1 : 0), [0, 0.16, 0.12]);
-  api.part('36', pont(x33 + 28 * 0.0052, 3, 0.0052, 'd', 0), [0, 0.16, 0.12]);
-  api.part('36', pont(x33 + 28 * 0.0052, 3, 0.0052, 'd', 1), [0, 0.16, 0.12]);
+  api.part('37', pont(x33, 10, 0.0052, 'd', 0), [0, 0.08, 0.02]);
+  api.part('37', pont(x33, 10, 0.0052, 'd', 1), [0, 0.08, 0.02]);
+  for (let k = 0; k < 8; k++) api.part('35', pont(x33 + (12 + 2 * (k % 4) + (k >= 4 ? 8 : 0)) * 0.0052, 2, 0.0052, 'd', k >= 4 ? 1 : 0), [0, 0.08, 0.02]);
+  api.part('36', pont(x33 + 28 * 0.0052, 3, 0.0052, 'd', 0), [0, 0.08, 0.02]);
+  api.part('36', pont(x33 + 28 * 0.0052, 3, 0.0052, 'd', 1), [0, 0.08, 0.02]);
   for (let i = 0; i < 4; i++) {
     const b = borne(x + 0.0031, 0.0062, 'd', 'grey');
     b.add(box(0.0063, 0.008, 0.006, 'black', { pos: [x + 0.0031, yB0 + 0.03, zR - 0.006] }));
@@ -445,8 +445,8 @@ export default function P069(api) {
   const x19 = x;
   for (let i = 0; i < 17; i++) { api.part('19', borne(x + 0.0026, 0.0052, 'd'), EXR); x += 0.0052; }
   api.part('20', flasque(x + 0.0009, 'd', 'grey'), EXR); x += 0.002;
-  api.part('21', pont(x19, 4, 0.0052, 'd', 0), [0, 0.16, 0.12]);
-  api.part('21', pont(x19 + 4 * 0.0052, 4, 0.0052, 'd', 1), [0, 0.16, 0.12]);
+  api.part('21', pont(x19, 4, 0.0052, 'd', 0), [0, 0.08, 0.02]);
+  api.part('21', pont(x19 + 4 * 0.0052, 4, 0.0052, 'd', 1), [0, 0.08, 0.02]);
   // Disjoncteurs modulaires CB4 (53), CB6 (39), CB15 (53), CB16 (54, plus large).
   for (const [ref, w] of [['53', 0.0125], ['39', 0.0125], ['53', 0.0125], ['54', 0.018]]) {
     const pts = [[-0.035, 0], [0.035, 0], [0.035, 0.04], [0.022, 0.045], [0.022, 0.07], [-0.022, 0.07], [-0.022, 0.045], [-0.035, 0.04]];
@@ -454,14 +454,14 @@ export default function P069(api) {
     g.add(box(Math.min(w * 0.5, 0.007), 0.012, 0.006, 'black', { pos: [x + w / 2, yB0 + 0.076, zR + 0.004] }));
     g.add(box(w * 0.6, 0.006, 0.0005, 'white', { pos: [x + w / 2, yB0 + 0.055, zR + 0.0222] }));
     for (const z of [-0.03, 0.03]) g.add(at(cyl(0.0019, 0.002, 'steel', { seg: 8 }), [x + w / 2, yB0 + 0.0385, zR + z]));
-    api.part(ref, g, [0, 0.12, 0.12]); x += w;
+    api.part(ref, g, [0, 0.06, 0.02]); x += w;
   }
   // Groupe 40 : 4 bornes, plaque 41, pont noir 42 ; butée 29.
   const x40 = x;
   for (let i = 0; i < 4; i++) { api.part('40', borne(x + 0.0026, 0.0052, 's'), EXR); x += 0.0052; }
   api.part('41', flasque(x + 0.0009, 's'), EXR); x += 0.002;
-  api.part('42', pont(x40, 4, 0.0052, 's', 0, 'black'), [0, 0.16, 0.12]);
-  api.part('29', butee(x + 0.0045), [0.06, 0.1, 0.12]);
+  api.part('42', pont(x40, 4, 0.0052, 's', 0, 'black'), [0, 0.08, 0.02]);
+  api.part('29', butee(x + 0.0045), [0.06, 0.04, 0.02]);
 
   // 52 — embases de colliers adhésives (×15) : fond et paroi arrière.
   {

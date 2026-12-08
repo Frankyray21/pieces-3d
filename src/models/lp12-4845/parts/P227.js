@@ -60,7 +60,7 @@ export default function P227(api) {
     trou.push([I(2.05), -I(0.43)], [I(2.05), I(0.43)]);
     const holes = [trou.reverse(), ...POST.map(([x, z]) => [x, z, I(0.17)]), [0, I(3.1), I(0.2)], [0, -I(3.1), I(0.2)]];
     const pl = extrude(pts, t5, 'red', { holes, bevel: 0.0006 });
-    api.part('5', at(pl, [0, y5 + t5 / 2, 0], [Math.PI / 2, 0, 0]), [0, 0.1, 0]);
+    api.part('5', at(pl, [0, y5 + t5 / 2, 0], [Math.PI / 2, 0, 0]), [0, 0.17, 0]);
   }
 
   // 2 — mécano-soudé 628-3885 : plaque ronde excentrée (lumière en arc pour le câble, trou d'arbre, 4 trous #8),
@@ -88,7 +88,7 @@ export default function P227(api) {
       g.add(at(S.shell(I(0.375), I(0.205), L, 'red', { seg: 20 }), [x, y2 + L / 2, z]));
       g.add(at(S.weldRing(I(0.39), 0.004, 'red'), [x, y2 + 0.0015, z]));
     }
-    api.part('2', g, [0, -0.12, 0]);
+    api.part('2', g, [0, 0, 0]);
   }
 
   // 1 — capteur de position d'articulation 1013515 : embase à bride sur la plaque ronde, corps cylindrique, couvercle,
@@ -118,7 +118,7 @@ export default function P227(api) {
       at(cyl(I(0.25), I(0.3), 'black', { seg: 16 }), [0, I(0.8), 0]),
     );
     g.add(at(cn, [-I(3.3), yb - I(2.2), -I(0.2)]));
-    api.part('1', g, [0, -0.04, 0], { labelAt: [0.03, yb + I(1.5), 0.04] });
+    api.part('1', g, [0, 0.08, 0], { labelAt: [0.03, yb + I(1.5), 0.04] });
   }
 
   // 3 — capteur rotatif 628-3882 (P229) serré sur l'arbre sous la plaque ronde : retourné (encoche vers le bas),
@@ -126,7 +126,7 @@ export default function P227(api) {
   {
     const yc = y2 - t2 - I(0.1);
     const s = sousOu(api, 'P229', () => capteurRotatifSimple(api));
-    api.part('3', at(group(at(group(s), [0, 0, 0], [Math.PI, 0, 0])), [0, yc, 0], [0, PHI, 0]), [0.03, -0.1, -0.03]);
+    api.part('3', at(group(at(group(s), [0, 0, 0], [Math.PI, 0, 0])), [0, yc, 0], [0, PHI, 0]), [0, -0.05, 0]);
   }
 
   // 4 — drapeau 628-3881 : tôle 3/16 po pliée, aile verticale boulonnée sur l'âme du cadre avant, jambe inclinée, bras
@@ -148,20 +148,20 @@ export default function P227(api) {
     g.add(at(extrude(arm, tf, 'red', { bevel: 0.0005 }), [0, yF + tf / 2, 0], [Math.PI / 2, 0, 0]));
     // Languette relevée (plat engagé dans l'encoche, travers à la plaquette).
     g.add(at(box(I(0.14), I(0.42), I(0.5), 'red', { r: 0.0006 }), [N[0], yF + tf + I(0.21), N[1]], [0, PHI, 0]));
-    api.part('4', g, [0.08, -0.05, 0]);
+    api.part('4', g, [0.1, -0.07, 0]);
   }
 
   // 6 — HHCS 1/2-13 × 2 GR8 (×2) dans l'âme du cadre avant ; 7 — rondelles plates 1/2 (×2).
   for (const z of [-I(2.7), I(0.7)]) {
     const xw = XW - tf;
-    api.part('7', washer(I(0.53), I(0.27), I(0.1), 'zinc', { axis: 'x', pos: [xw - I(0.05), Y(-1.2), z] }), [-0.05, 0, 0]);
-    api.part('6', bolt(I(0.5), I(2.0), 'zinc', { axis: '-x', pos: [xw - I(0.1), Y(-1.2), z] }), [-0.1, 0, 0]);
+    api.part('7', washer(I(0.53), I(0.27), I(0.1), 'zinc', { axis: 'x', pos: [xw - I(0.05), Y(-1.2), z] }), [0.07, -0.07, 0]);
+    api.part('6', bolt(I(0.5), I(2.0), 'zinc', { axis: '-x', pos: [xw - I(0.1), Y(-1.2), z] }), [0.04, -0.07, 0]);
   }
 
   // 8 — CHC #8-32 × 1 (×4) : capteur sur la plaque ronde, par-dessous.
   for (let k = 0; k < 4; k++) {
     const q = 0.6 + (k * Math.PI) / 2;
-    api.part('8', at(chc(api, I(0.164), I(1.0)), [I(2.15) * Math.cos(q), y2 - t2, I(2.15) * Math.sin(q)]), [0, -0.05, 0]);
+    api.part('8', at(chc(api, I(0.164), I(1.0)), [I(2.15) * Math.cos(q), y2 - t2, I(2.15) * Math.sin(q)]), [0, -0.04, 0]);
   }
 
   // 9 — HHCS 3/8-16 × 5 GR8 (×4) ; 11 — rondelles Grower 3/8 (×4) ; 10 — rondelles plates trempées 3/8 (×4).
