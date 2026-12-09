@@ -734,8 +734,14 @@ export function boyauxTete(api) {
     const tilt = 4;
     B('banc 5A → vérin d\'inclinaison (fond)', [...departA(tilt), [3.47, 1.33, -0.03], [3.4, 1.6, -0.075], [3.37, 1.9, -0.08], [3.355, 2.05, -0.1],
       [f14a[0] + 0.001, f14a[1], -0.17], [f14a[0], f14a[1], f14a[2] + 0.04], f14a], 0.011, { raccords: [false, true] });
-    B('banc 5B → vérin d\'inclinaison (tige)', [...departB(tilt), [3.55, 1.31, -0.02], [3.75, 1.45, -0.1], [4.0, 1.65, -0.13], [4.22, 1.88, -0.15],
-      [f14b[0] - 0.01, f14b[1], -0.17], [f14b[0], f14b[1], f14b[2] + 0.04], f14b], 0.011, { raccords: [false, true] });
+    // (côté tige : il monte le long de la tour avec celui du fond, fait une boucle de débattement au-dessus de
+    // l'articulation du vérin puis file sous le bord droit de la garde, tenu par deux colliers, jusqu'au coude ; ph18)
+    const ax14 = (x) => 1.98 + ((x - 3.28) * (1.81 - 1.98)) / (4.71 - 3.28);
+    const lg = (x) => [x, ax14(x) + 0.1, -0.18];
+    const p5B = [...departB(tilt), [3.55, 1.31, -0.02], [3.47, 1.6, -0.07], [3.43, 1.9, -0.09], [3.45, 2.075, -0.13], [3.56, 2.1, -0.165],
+      lg(3.75), lg(4.0), lg(4.2), [f14b[0] - 0.012, f14b[1], -0.178], [f14b[0], f14b[1], f14b[2] + 0.04], f14b];
+    B('banc 5B → vérin d\'inclinaison (tige)', p5B, 0.011, { raccords: [false, true] });
+    for (const x of [3.85, 4.15]) g.add(collier(api, lg(x), unit(sub(lg(x + 0.01), lg(x - 0.01))), 0.011));
   }
 
   // ---- Swivel → structure en L : gaine spiralée sortant du passage central de la plaque avant (ph17), qui retombe
