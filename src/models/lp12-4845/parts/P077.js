@@ -275,7 +275,7 @@ export default function P077(api) {
     for (const s of [-1, 1]) R(12, y8, [3.7, 0.74, s * 0.14], [3.98, 0.8, s * 0.178], [4.03, 0.93, s * 0.178], [4.08, 0.955, s * 0.178], [4.11, 0.955, s * I(7)]);
   }
   // 2 → capteurs de vitesse des roues avant et capteur de direction (17 → 12, T, Y, 10, cordons M12).
-  const red2 = [-0.319, 0.69, -0.918], t2r = [-0.24, 0.64, -0.43], y2r = [1.62, 0.69, 0.1];
+  const red2 = [-0.319, 0.69, -0.918], t2r = [-0.24, 0.64, -0.43], y2r = [1.64, 0.665, 0.2]; // (Y à côté du trou de 4 po de la cloison de 62 po, où passe le boyau de frein de P117)
   const dirc = [-0.13, 0.7, -0.07];
   {
     const [p, q] = SG(2);

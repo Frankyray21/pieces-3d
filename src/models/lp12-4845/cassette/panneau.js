@@ -626,8 +626,30 @@ export function distributeurs(api) {
       tir.push(at(S.nut(0.014, 0.008, 'zinc', { axis: 'x' }), [x0 - 0.004, y, z]));
     }
     g.add(S.merged(tir, 'zinc'));
-    // Conduites bleues de pilotage qui longent le banc vers l'avant (photos ph13 / ph16).
-    for (let k = 0; k < 3; k++) g.add(S.tube([[3.64, YS + 0.05 + k * 0.012, 0.42], [3.9, YS + 0.03 + k * 0.02, 0.45], [4.12, YS + 0.06, 0.38 - k * 0.04]], 0.005, 'bleuRoi'));
+    // Conduites bleues de pilotage (photos ph13 / ph16) : elles sortent de la gaine spiralée qui arrive de la cassette
+    // derrière la tour du bras, se posent sur la dalle et longent le banc vers l'avant (juste derrière ses pattes),
+    // passent l'arête avant de la dalle et redescendent dans le paquet des boyaux du banc qui pend vers la tête, où un
+    // lien de serrage les tient (leur organe d'arrivée n'est lisible ni sur les photos ni sur le plan hydraulique).
+    const yb = YS + 0.0055;
+    for (let k = 0; k < 3; k++) {
+      const dz = k * 0.012;
+      // (à gauche de la semelle du support de transport du mât, P004 repère 8 : x 3,15 à 3,35, z 0,21 à 0,41)
+      g.add(S.tube([[3.03, YD + 0.3, 0.205 + k * 0.009], [3.1, YD + 0.27, 0.19 + dz], [3.16, yb + 0.003, 0.176 + dz], [3.36, yb, 0.176 + dz],
+        [3.5, yb, 0.33 + dz], [3.56, yb, 0.395 + dz], [3.85, yb, 0.395 + dz], [4.06, yb, 0.3 + dz], [4.15, yb, 0.22 + dz], [4.19, YS - 0.012, 0.205 + dz], [4.235, 1.18, 0.2 + dz],
+        [4.272, 1.14, 0.19 + dz], [4.29, 1.1, 0.178 + dz], [4.31, 1.067, 0.162 + dz], [4.338, 1.025, 0.138 + dz], [4.37, 0.983, 0.104 + dz], [4.402, 0.943, 0.068 + dz]], 0.005, 'bleuRoi', { seg: 90, radial: 8, ends: 'none' }));
+    }
+    // Lien de serrage noir autour des deux boyaux du tiroir 2 (boyaux.js) et des trois conduites bleues.
+    {
+      const d = new THREE.Vector3(0.07, -0.078, -0.073).normalize();
+      const e1 = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize();
+      const e2 = new THREE.Vector3().crossVectors(e1, d);
+      const anneau = S.ring(1.04, 1, 0.009, 'plastic', { seg: 28 });
+      anneau.scale.set(0.047, 1, 0.0135);
+      const lien = group(anneau, at(box(0.01, 0.009, 0.008, 'plastic'), [0.053, 0, 0]));
+      lien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e1, d, e2));
+      lien.position.set(4.402, 0.943, 0.052);
+      g.add(lien);
+    }
   }
 
   // Plaque noire au centre de la cassette (face équipée vers le moteur) sur deux poteaux gris.

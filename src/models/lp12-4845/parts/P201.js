@@ -92,7 +92,7 @@ export default function P201(api) {
   {
     const a = departs[0], b = arrivees[1].bout;
     api.part('10', hose([a, prolonge(a, [-1, 0, 0]), [-0.48, 0.9, -0.1], [C[0], C[1] - 0.004, C[2] - 0.06], [C[0], C[1], C[2]], [C[0], C[1] - 0.004, C[2] + 0.06],
-      [-0.62, 0.92, 0.18], [-0.8, 0.93, 0.3], prolonge(b, arrivees[1].sortie, 0.06), b], RF), [-0.1, 0.2, 0.15]);
+      [-0.62, 0.92, 0.18], [-0.8, 0.875, 0.27], prolonge(b, arrivees[1].sortie, 0.06), b], RF), [-0.1, 0.2, 0.15]);
   }
   // 8 (70 po) : graisseur → tourillon arrière ; 9 (70 po) : graisseur → tourillon avant (dans le caisson).
   // 8 : par-dessus le pont, à gauche du moteur, puis par le trou du pont derrière la traverse porte-axe arrière ;

@@ -27,7 +27,8 @@ export default function P003(api) {
   const prof = P([[XV, 0], [146, 0], [146, -9.2], [123, -9.2], [118, -14.4], [107.6625, -14.4], ...arche, [96.4625, -14.4], [83, -14.4], [XV, -17.93]]);
   // passages de boyaux ; fentes des verrous de cassette (P203 : goupille et câble de l'épingle) au droit des pions
   const fente = (x) => { const r = I(0.3), pts = []; for (const [cx, cy, a0] of [[x + 1.7 - 0.3, -5.4 + 0.3, -Math.PI / 2], [x + 1.7 - 0.3, -1.0 - 0.3, 0], [x - 1.7 + 0.3, -1.0 - 0.3, Math.PI / 2], [x - 1.7 + 0.3, -5.4 + 0.3, Math.PI]]) for (let k = 0; k <= 4; k++) { const q = a0 + (k / 4) * (Math.PI / 2); pts.push([I(cx) + r * Math.cos(q), I(cy) + r * Math.sin(q)]); } return pts; };
-  const trous = [[I(70), I(-7), I(2.2)], [I(132), I(-4.6), I(1.6)], fente(52.25), fente(142.25)];
+  // Trou de passage du câble du capteur de vitesse du moteur de roue (P123, repère 6), juste au-dessus de l'arche.
+  const trous = [[I(70), I(-7), I(2.2)], [I(132), I(-4.6), I(1.6)], [2.595, -0.12, 0.011], fente(52.25), fente(142.25)];
   const L = Math.hypot(XV - 5, ZF - ZN), a = Math.atan2(ZF - ZN, XV - 5);
   const profV = P([[0, 0], [L, 0], [L, -17.93], [0, -20.8]]);
   for (const [ref, s] of [['2', 1], ['3', -1]]) {
