@@ -140,7 +140,8 @@ export default function P185(api) {
 
   // Surfaces de pose.
   const ys = aile.haut + e; // tablette des garde-boue
-  const yc = caisson.haut + 0.02 + e; // couvercle des caissons
+  const yc = caisson.haut + e; // couvercle du caisson gauche (P145, dessus à 1,23)
+  const zD = 0.802 + e; // face extérieure du réservoir droit 628-3848 (P157)
   const xi = cab.x0 + CAB.tole + e; // paroi arrière, face intérieure
   const xcons = cab.x1 - CAB.tole - 0.084 - CONSOLE.L / 2, zNez = CAB.consoleZ + CONSOLE.nez + e;
   // Flancs en V du cadre avant (comme les marquages du repère 15 de P028).
@@ -156,7 +157,7 @@ export default function P185(api) {
     const g = group(
       box(cab.x1 - cab.x0, cab.haut - cab.sol, 2 * cab.z, fantome, { pos: [(cab.x0 + cab.x1) / 2, (cab.sol + cab.haut) / 2, 0] }),
       box(capot.x1 - capot.x0, capot.haut - aile.haut, 2 * CAPOT.ZB, fantome, { pos: [(capot.x0 + capot.x1) / 2, (capot.haut + aile.haut) / 2, 0] }),
-      box(4.52 - 2.72, 0.12, 2.06, fantome, { pos: [-3.62, 0.56, 0] }),
+      box(cab.x1 - (cab.x0 - 0.25), 0.12, 2.0, fantome, { pos: [(cab.x1 + cab.x0 - 0.25) / 2, 0.59, 0] }),
     );
     for (const s of [-1, 1]) {
       g.add(box(aile.x1 - aile.x0, aile.haut - 0.5, ZE - CAPOT.ZB, fantome, { pos: [(aile.x0 + aile.x1) / 2, (aile.haut + 0.5) / 2, s * (ZE + CAPOT.ZB) / 2] }));
@@ -173,22 +174,25 @@ export default function P185(api) {
   // 3 — manomètre principal (500-1458) : nez de la console, sous les manomètres.
   api.part('3', pose(etiquette(api, 'manometre', 0.08), [xcons - 0.27, cab.sol + 0.52, zNez], '+z'), [0, 0, 0.25]);
   // 4 — coupe-batterie (500-1181) : couvercle du caisson gauche, à l'arrière.
-  api.part('4', pose(etiquette(api, 'batterie', 0.1), [-1.04, yc, -0.62], '+y'), [0, 0.25, 0]);
+  //     → recalé sur la joue avant du garde-boue gauche, à côté du coupe-batterie (P079 ; étiquette de ph26).
+  api.part('4', pose(etiquette(api, 'batterie', 0.1), [aile.x1 + e, 1.2, -0.72], '+x'), [0.25, 0, 0]);
   // 6 — séparateur d'eau du gazole (500-1441) : tablette du garde-boue gauche, côté cabine.
   api.part('6', pose(etiquette(api, 'separateur', 0.11), [-2.53, ys, -0.79], '+y'), [0, 0.25, 0]);
   // 7 — gazole (500-1184) : goulotte de remplissage à droite, devant la cabine (photo).
-  api.part('7', pose(decal(api, 'diesel', 0.13), [-2.766, 1.42, ZE - 0.1], '+x'), [0.25, 0, 0]);
+  //     → bout droit de la cuve P037 (z = 0,884), au-dessus de la goulotte, face vers la droite (ph05).
+  api.part('7', pose(decal(api, 'diesel', 0.13), [-2.67, 1.28, 0.884 + e], '+z'), [0, 0, 0.25]);
   // 8 — huile hydraulique (500-1185) : face droite du caisson droit.
-  api.part('8', pose(etiquette(api, 'huile', 0.1), [-0.82, 1.0, ZE + e], '+z'), [0, 0, 0.25]);
+  api.part('8', pose(etiquette(api, 'huile', 0.1), [-0.76, 1.0, zD], '+z'), [0, 0, 0.25]);
   // 9 — graissage hebdomadaire des axes (500-1186, ×2) : flancs en V du cadre avant, sous l'avertissement.
   for (const s of [-1, 1]) api.part('9', flancV(s, 0.42, RAIL - 0.34, etiquette(api, 'graisse', 0.1)), [0, 0, s * 0.25]);
   // 10 — graissage hebdomadaire (500-1187) : couvercle du caisson gauche, près de l'articulation.
   api.part('10', pose(etiquette(api, 'graisse', 0.1), [-0.47, yc, -0.56], '+y'), [0, 0.25, 0]);
   // 11 — avertissement d'articulation (500-1188, ×4) : flancs en V du cadre avant et faces des deux caissons.
   for (const s of [-1, 1]) api.part('11', flancV(s, 0.4, RAIL - 0.23, decal(api, 'warning', 0.28)), [0, 0, s * 0.3]);
-  for (const s of [-1, 1]) api.part('11', pose(decal(api, 'warning', 0.15), [-0.62, s > 0 ? 0.85 : 1.08, s * (ZE + e)], s > 0 ? '+z' : '-z'), [0, 0, s * 0.3]);
+  api.part('11', pose(decal(api, 'warning', 0.15), [-0.62, 1.08, -(ZE + e)], '-z'), [0, 0, -0.3]);
+  api.part('11', pose(decal(api, 'warning', 0.15), [-0.88, 0.7, zD], '+z'), [0, 0, 0.3]);
   // 12 — réservoir hydraulique en boucle fermée (500-1469) : couvercle du caisson gauche, bord extérieur.
-  api.part('12', pose(etiquette(api, 'boucleFermee', 0.1), [-0.8, yc, -0.86], '+y'), [0, 0.25, 0]);
+  api.part('12', pose(etiquette(api, 'boucleFermee', 0.1), [-0.5, yc, -0.75], '+y'), [0, 0.25, 0]);
   // 13 — filtre de pression hydraulique (500-1468) : couvercle du caisson gauche, bord intérieur.
   api.part('13', pose(etiquette(api, 'filtrePression', 0.06), [-0.7, yc, -0.55], '+y'), [0, 0.25, 0]);
   // 14 — commande d'extinction (500-1225, ×2) : tablette gauche à l'avant du capot ; paroi arrière de la cabine.
@@ -203,7 +207,7 @@ export default function P185(api) {
     api.part('16', pose(etiquette(api, 'filtrePression', 0.075), [-1.23, y, z], [-psi, 0, 0]), [0, 0, 0.25]);
   }
   // 17 — filtre de retour (500-1194) : face droite du caisson droit (photo).
-  api.part('17', pose(etiquette(api, 'filtreRetour', 0.13), [-1.0, 1.0, ZE + e], '+z'), [0, 0, 0.25]);
+  api.part('17', pose(etiquette(api, 'filtreRetour', 0.13), [-0.9, 1.0, zD], '+z'), [0, 0, 0.25]);
   // 18 — liquide de refroidissement (500-1195) : dessus du capot moteur, devant le vase.
   api.part('18', pose(etiquette(api, 'refroidissement', 0.1), [-1.42, capot.haut + e, -0.33], '+y'), [0, 0.25, 0]);
   // 19 — plaque de numéro de série (500-0004) : cloison avant de la cabine, face intérieure.
@@ -232,13 +236,14 @@ export default function P185(api) {
     // Bas de la paroi arrière de la cabine (vue arrière) : deux bandes de 32 po.
     for (const y of [cab.sol + 0.06, cab.sol + 0.13]) troncon(32, (o) => pose(o, [cab.x0 - e, y, 0], '-x'), [-0.3, 0, 0]);
     // Flanc droit de la plate-forme sous la cabine (vue de côté) : deux bandes de 30 po.
-    for (const y of [0.535, 0.59]) troncon(30, (o) => pose(o, [-3.65, y, 1.03 + e], '+z'), [0, 0, 0.3]);
-    // Bas du caisson droit (vue de côté) : deux bandes de 26 po.
-    for (const y of [0.38, 0.44]) troncon(26, (o) => pose(o, [-0.75, y, ZE + e], '+z'), [0, 0, 0.3]);
-    // Coins coupés avant des deux caissons (vue de dessus) : bandes verticales de 8 po.
-    for (const s of [-1, 1]) {
-      const a = Math.atan2(0.16, 0.14);
-      troncon(8, (o) => at(group(at(o, [0, 0, 0], [0, 0, Math.PI / 2])), [caisson.x1 - 0.07, 0.9, s * (ZE - 0.08) + s * e], [0, s > 0 ? a : Math.PI - a, 0]), [0.3, 0, s * 0.2]);
+    for (const y of [0.565, 0.625]) troncon(30, (o) => pose(o, [-3.65, y, 1.0 + e], '+z'), [0, 0, 0.3]);
+    // Caisson droit (vue de côté) : deux bandes de 26 po, debout sur l'arrière de la face plate du réservoir
+    // (0,45 m de face plate seulement entre le bout arrière et le pan coupé avant).
+    for (const x of [-1.085, -1.03]) troncon(26, (o) => at(group(at(o, [0, 0, 0], [0, 0, Math.PI / 2])), [x, 0.8, zD]), [0, 0, 0.3]);
+    // Pans coupés avant des deux caissons (vue de dessus) : bandes verticales de 8 po.
+    for (const [c, n] of [[[-0.477, -0.775], [0.857, -0.514]], [[-0.562, 0.65], [0.8, 0.6]]]) {
+      const a = Math.atan2(n[0], n[1]);
+      troncon(8, (o) => at(group(at(o, [0, 0, 0], [0, 0, Math.PI / 2])), [c[0] + n[0] * e, 0.9, c[1] + n[1] * e], [0, a, 0]), [0.3, 0, Math.sign(n[1]) * 0.2]);
     }
   }
 
