@@ -246,8 +246,9 @@ export default function P004(api) {
       g.add(box(0.1, 0.07, 0.02, 'red', { pos: [dx, s * (zo - 0.005), 0.09] }));
       g.add(S.bolt(I(0.625), I(4), 'brass', { axis: s > 0 ? 'y' : '-y', pos: [dx, s * (zo + 0.05), 0.02] }));
     }
-    // Glissière centrée sur la seconde couronne (axe en x ≈ 4,84 : P009, xc = −0,1 dans le repère de la tête).
-    const xg = 4.84;
+    // Glissière centrée sur la seconde couronne (P009 : axe à xc = −0,1 dans le repère de la tête, soit 0,3 m
+    // derrière la plaque avant le long de l'axe de la première couronne).
+    const xg = P[0] - 0.3 * Math.cos(T);
     api.part('9', pose(sousOu(api, 'P010', () => g), [O], [[xg, yMat(xg), MAT.z], [0, 0, -MAT.pente]]), [0.2, 0, -0.25]);
   }
 
@@ -255,7 +256,7 @@ export default function P004(api) {
   {
     // Sous la membrure basse du mât, décalé vers le bras : les têtes de vis du caisson arrière du mât (côté table,
     // z ≥ 0,44) restent libres.
-    const xs = 3.32, ys = yMat(xs) - (MAST.zc + MAST.cw / 2), zs = MAT.z - 0.05;
+    const xs = 3.25, ys = yMat(xs) - (MAST.zc + MAST.cw / 2), zs = MAT.z - 0.05;
     part('8', group(
       box(0.1, ys - YD - 0.02, 0.1, 'red', { pos: [xs, (ys + YD - 0.02) / 2, zs] }),
       box(0.2, 0.02, 0.2, 'red', { pos: [xs, YD + 0.01, zs] }),

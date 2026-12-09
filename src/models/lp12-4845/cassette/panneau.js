@@ -65,6 +65,9 @@ const ySection = (k) => PAT.ys + (k + 0.5) * PAT.pas;
 // Bloc noir à trois sections, à droite de la plaque.
 const B3 = { z0: 0.0, z1: 0.2, x0: 1.51, x1: 1.6, y0: YD + 0.48, y1: YD + 0.64, n: 3 };
 const zB3 = (k) => B3.z0 + (k + 0.5) * ((B3.z1 - B3.z0) / B3.n);
+// Bouts des boyaux P et T du bloc à trois sections (au-dessus de l'aspiration de la pompe 47, qui finit en
+// (1,53 ; 1,20 ; 0,36)).
+const BOUT_B3P = [1.53, YD + 0.36, 0.31], BOUT_B3T = [1.5, YD + 0.32, 0.36];
 
 /** Points de raccordement, coordonnées machine. */
 export const PORTS = (() => {
@@ -92,6 +95,8 @@ export const PORTS = (() => {
   }
   P['bloc3.P'] = [1.555, B3.y0 + 0.12, B3.z1 + 0.035];
   P['bloc3.T'] = [1.555, B3.y0 + 0.04, B3.z1 + 0.035];
+  P['bloc3.boutP'] = BOUT_B3P;
+  P['bloc3.boutT'] = BOUT_B3T;
   // Armoire : prise de puissance, connecteurs multibroches et sorties de câbles sous les coffrets.
   P['armoire.CN1'] = [PRISE_F[0] + PRISE_D[0] * 0.17, PRISE_F[1] + PRISE_D[1] * 0.17, PRISE_Z];
   P['armoire.CMS1'] = [fx(1253), YA - 0.11, ZF + 0.06];
@@ -432,12 +437,13 @@ export function panneau(api) {
       g.add(at(S.nut(0.016, 0.006, 'zinc'), [1.833, YA - 0.003, z]));
       g.add(at(cyl(0.007, 0.02, 'blackCast', { seg: 12 }), [1.833, YA - 0.016, z]));
     }
-    // Conduit 2 po : manchon, coude galvanisé, câbles d'alimentation à bagues « 600 VAC ».
+    // Conduit 2 po : manchon, coude galvanisé, câbles d'alimentation à bagues « 600 VAC » (ils passent au-dessus de
+    // la tablette du garde-boue gauche et de sa joue intérieure avant de descendre dans la cassette).
     g.add(at(S.nut(0.07, 0.012, 'zinc'), [2.4, YA - 0.006, -0.88]));
     g.add(S.tube([[2.4, YA - 0.01, -0.88], [2.4, YA - 0.055, -0.88], [2.43, YA - 0.088, -0.88], [2.5, YA - 0.09, -0.88]], 0.031, 'zinc', { seg: 24, radial: 20 }));
     g.add(at(ring(0.036, 0.026, 0.02, 'zinc', { axis: 'x', seg: 20 }), [2.51, YA - 0.09, -0.88]));
     for (const [dz, dy] of [[-0.012, 0.008], [0.012, 0.008], [0, -0.012]]) {
-      g.add(S.tube([[2.5, YA - 0.09 + dy, -0.88 + dz], [2.58, YA - 0.12 + dy, -0.88 + dz], [2.6, YA - 0.25, -0.86 + dz], [2.52, YD + 0.1, -0.72 + dz], [2.36, YD + 0.03, -0.55 + dz]], 0.0095, 'rubber', { ends: 'none', seg: 40 }));
+      g.add(S.tube([[2.5, YA - 0.09 + dy, -0.88 + dz], [2.58, YA - 0.12 + dy, -0.88 + dz], [2.6, YA - 0.18, -0.86 + dz], [2.5, YD + 0.19, -0.72 + dz], [2.38, YD + 0.17, -0.6 + dz], [2.33, YD + 0.05, -0.52 + dz]], 0.0095, 'rubber', { ends: 'none', seg: 40 }));
     }
     g.add(bague600(api, [2.585, YA - 0.17, -0.89], [0, 0, 0.2]));
     g.add(bague600(api, [2.592, YA - 0.21, -0.862], [0, 0, 0.1]));
@@ -652,7 +658,9 @@ export function distributeurs(api) {
       g.add(S.tube([[xc - 0.01, y0 - 0.082, z], [xc - 0.012, YD + 0.25, z + 0.01], [xc + 0.02, YD + 0.06, z - 0.05]], 0.004, 'black', { seg: 12, radial: 8 }));
       acier.push(at(S.nut(0.024, 0.008, 'steel', { axis: '-x' }), [x0, y0 + 0.05, z]));
       g.add(raccord(0.02, 0.035, '-x', [x0, y0 + 0.11, z]));
-      g.add(S.hose([[x0 - 0.035, y0 + 0.11, z], [x0 - 0.07, y0 + 0.08, z], [x0 - 0.07, YD + 0.25, z - 0.02], [x0 - 0.03, YD + 0.04, z - 0.03], [1.74, YD + 0.04, 0.08 + k * 0.025]], 0.013));
+      // Orifices A des sections 1 et 2 : moteur hydraulique de la triplex (plan, ph24 ; boyaux.js) ; section 3 :
+      // vers le bras, dans la gaine.
+      if (k === 2) g.add(S.hose([[x0 - 0.035, y0 + 0.11, z], [x0 - 0.07, y0 + 0.08, z], [x0 - 0.07, YD + 0.25, z - 0.02], [x0 - 0.03, YD + 0.06, z - 0.03], [1.74, YD + 0.05, 0.13]], 0.013));
     }
     g.add(S.merged(corps, 'blackCast'), S.merged(acier, 'steel'));
     g.add(box(0.06, 0.07, 0.06, M.alu, { r: 0.003, pos: [xc, y1 + 0.035, z0 + 0.05] }));
@@ -664,16 +672,19 @@ export function distributeurs(api) {
       g.add(at(S.nut(0.022, 0.01, 'blackCast'), [xc, y1 + 0.005, z]));
       g.add(at(cyl(0.009, 0.035, 'blackCast', { seg: 14 }), [xc, y1 + 0.027, z]));
     }
-    for (const [y, r] of [[y0 + 0.12, 0.013], [y0 + 0.04, 0.016]]) {
+    // Entrée P (haut) et retour T (bas) : bouts arrêtés côte à côte au-dessus du plancher, repris par boyaux.js
+    // (PORTS bloc3.boutP / bloc3.boutT).
+    for (const [y, r, fin] of [[y0 + 0.12, 0.013, BOUT_B3P], [y0 + 0.04, 0.016, BOUT_B3T]]) {
       g.add(raccord(0.024, 0.04, 'z', [1.555, y, z1]));
-      g.add(S.hose([[1.555, y, z1 + 0.035], [1.555, y, z1 + 0.08], [1.53, y - 0.06, z1 + 0.13], [1.5, YD + 0.2, 0.36]], r));
+      g.add(S.hose([[1.555, y, z1 + 0.035], [1.555, y, z1 + 0.08], [fin[0] + 0.02, fin[1] + 0.06, fin[2] - 0.03], fin], r));
     }
     for (const [y, z] of [[y1 - 0.02, z0 + 0.01], [y0 + 0.02, z1 - 0.01]]) g.add(at(S.bolt(0.01, 0.03, 'zinc', { axis: '-x', washer: true }), [x0 - 0.001, y, z]));
   }
 
   // Gaines spiralées qui emportent les flexibles de la plaque vers l'avant, au ras du plancher.
-  g.add(gaine(api, [[1.74, YD + 0.04, -0.1], [1.95, YD + 0.03, -0.02], [2.4, YD + 0.0, 0.06], [3.0, YD + 0.02, 0.05]], 0.04));
-  g.add(gaine(api, [[1.74, YD + 0.04, 0.12], [1.95, YD + 0.06, 0.18], [2.5, YD + 0.2, 0.2], [3.05, YD + 0.3, 0.22]], 0.035));
+  // (posées sur le plancher, puis au-dessus de la dalle du bras : leur axe reste à un rayon au moins du dessus)
+  g.add(gaine(api, [[1.74, YD + 0.045, -0.1], [1.95, YD + 0.045, -0.02], [2.4, YD + 0.06, 0.06], [2.95, YD + 0.28, 0.05]], 0.04));
+  g.add(gaine(api, [[1.74, YD + 0.05, 0.12], [1.95, YD + 0.07, 0.18], [2.5, YD + 0.2, 0.2], [3.05, YD + 0.3, 0.22]], 0.035));
 
   return g;
 }

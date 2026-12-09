@@ -3,7 +3,7 @@
 // couché, au milieu de la glissière ; x le long du mât (vers l'avant), y perpendiculaire dans le plan vertical
 // (membrures du mât à y = ±0,2), z vers la droite (dessous du mât à z = −0,08, face d'appui sur la seconde
 // couronne à z = −0,22). P004 le pose comme son bloc :
-//   const xg = 4.84; api.part('9', at(group(at(api.sub('P010'), [xg, yMat(xg), MAT.z], [0, 0, -MAT.pente])), O), éclaté)
+//   const xg = GA.P[0] − 0,3·cos(GA.T) (≈ 5,34) ; api.part('9', at(group(at(api.sub('P010'), [xg, yMat(xg), MAT.z], [0, 0, -MAT.pente])), O), éclaté)
 // avec yMat(x) = MAT.y + (MAT.x − x)·tan(MAT.pente) et O = [-BRAS.x, -BRAS.y, 0] (voir P004).
 // Hors tout (repère local) : x −0,53 à +0,40 m, y −0,33 à +0,33 m, z −0,23 à +0,01 m.
 // Composition : base (1) : plaque d'appui sur la couronne, cadre à nervures, longerons d'appui des brides, deux

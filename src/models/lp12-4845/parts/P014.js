@@ -103,8 +103,8 @@ export default function P014(api, opts = {}) {
       box(0.17, 0.16, 0.15, 'blackCast', { r: 0.02, pos: [xm + 0.1, HS, zD] }),
       at(cyl(0.07, 0.1, 'blackCast', { axis: 'x' }), [xm + 0.23, HS, zD]),
       box(0.08, 0.06, 0.1, 'blackCast', { r: 0.01, pos: [xm + 0.1, HS + 0.1, zD] }),
-      S.hose([[xm + 0.08, HS + 0.13, zD], [xm - 0.02, HS + 0.3, zD + 0.02], [xH - 0.02, HS + XHS.y1 + 0.1, zD - 0.12], [xH - 0.04, HS + XHS.y1 + 0.02, zD - 0.2]], 0.014),
-      S.hose([[xm + 0.13, HS + 0.13, zD], [xm + 0.06, HS + 0.34, zD - 0.05], [xH + 0.02, HS + XHS.y1 + 0.14, zD - 0.26], [xH - 0.02, HS + XHS.y1 + 0.02, zD - 0.34]], 0.014),
+      S.hose([[xm + 0.08, HS + 0.13, zD], [xm - 0.02, HS + 0.3, zD + 0.02], [xH - 0.02, HS + XHS.y1 + 0.12, zD - 0.12], [xH - 0.04, HS + XHS.y1 + 0.04, zD - 0.2]], 0.014),
+      S.hose([[xm + 0.13, HS + 0.13, zD], [xm + 0.06, HS + 0.34, zD - 0.05], [xH + 0.02, HS + XHS.y1 + 0.16, zD - 0.26], [xH - 0.02, HS + XHS.y1 + 0.04, zD - 0.34]], 0.014),
     ), [0.55, 0, 0.1]);
   }
 
@@ -126,7 +126,7 @@ export default function P014(api, opts = {}) {
   // haute du mât couché (ph16, ph17, ph18 : le couvercle jaune dépasse au-dessus du mât, derrière la tête).
   {
     const g = group();
-    g.position.z = -0.5;
+    g.position.set(-0.05, 0, -0.5);
     g.add(at(cyl(0.085, 0.3, M.zincJaune, { axis: 'z', seg: 28 }), [TX + 0.02, -yT - 0.13, 0.04]));
     g.add(at(cyl(0.05, 0.02, M.zincJaune, { axis: 'z' }), [TX + 0.02, -yT - 0.13, -0.12]));
     g.add(at(perforee(api, rrect(0, 0, 0.3, 0.36, 0.01), [0.02, 0.02, 0.28, 0.34], 0.022, 0.012, 0.004, M.zincJaune), [TX - 0.31, -yT - 0.035, 0.18], [Math.PI / 2, 0, 0]));

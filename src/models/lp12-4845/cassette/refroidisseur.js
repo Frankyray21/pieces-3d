@@ -10,7 +10,7 @@
 //     n'y est nommé, les proportions viennent donc des photos ;
 //   - boîte du chargeur : Rittal EB 1552.500 (lu sur l'étiquette de la porte, photo ph11), cote du catalogue
 //     200 × 300 × 120 mm ; elle sert d'étalon pour le réservoir et les têtes de filtre (ph07, ph11) ;
-//   - refroidisseur : caisson x 0,58 à 1,90, y 1,55 à 2,19 (ph07 mesurée avec le plancher gris pour règle,
+//   - refroidisseur : caisson x 0,58 à 1,90, y 1,80 à 2,44 (rehaussé de 0,25 m, voir REFR ; ph07 mesurée avec le plancher gris pour règle,
 //     x = 0,50 à 2,03 ; la roue avant, centre x = 2,59, confirme l'échelle ; dessus vérifié sur ph33, dont le
 //     bout avant est caché par le toit de l'armoire inox) ; plan moyen z = 0,80 ; fenêtre, grille, vis et orifices
 //     du collecteur aux proportions de la façade sur ph07 ; ventilateurs et buses d'après ph24 et ph25, leur
@@ -33,7 +33,9 @@ POUSSIERE.name = 'lp12-ventilateur';
 const PALES = withFinish(new THREE.MeshStandardMaterial({ color: 0x1c1c1e, metalness: 0.05, roughness: 0.6 }), 'plastic');
 PALES.name = 'lp12-pales';
 /** Refroidisseur : façade extérieure à z = 0,885, face des ventilateurs à z = 0,72. */
-export const REFR = { xa: 0.58, xb: 1.9, ya: 1.55, yb: 2.19, zo: 0.885, zi: 0.72 };
+// Hauteur : +0,25 m par rapport au premier relevé (ph07 et ph33 relus avec la perspective : caméra reconstituée sur
+// le plancher gris et la roue avant, le caisson va de y ≈ 1,8 à 2,45 ; il ne repose plus sur le haut des pompes).
+export const REFR = { xa: 0.58, xb: 1.9, ya: 1.8, yb: 2.44, zo: 0.885, zi: 0.72 };
 /** Tablette du garde-boue sous le réservoir (dessus), d'après P001 (y = 1,14, tôle de 14 mm). */
 const YTAB = 1.147;
 /** Réservoir : caisson rouge (sans le couvercle), posé sur deux semelles plates sur la tablette. */
@@ -44,7 +46,7 @@ const ZTETE = 0.79;                              // axe des têtes (z)
 const YENT = YCOUV + 0.145;                      // bout de l'orifice d'entrée sur le dessus des têtes
 const FILTRE = { x: 1.975, y: 1.57, z: 0.8 };    // tête du filtre noir à cartouche (face arrière du réservoir)
 const XFAN = [0.92, 1.56];                       // axes des deux ventilateurs (x)
-const YFAN = 1.87;
+const YFAN = 2.12;
 const BUSE = 0.56, VIROLE = 0.25;                // buse carrée et rayon de la virole des ventilateurs
 const XP = [1.02, 1.8];                          // montants de la potence (ph07)
 
@@ -52,9 +54,9 @@ const XP = [1.02, 1.8];                          // montants de la potence (ph07
 export const PORTS = {
   // Refroidisseur : orifices du collecteur avant (côté ventilateurs) vers les têtes de filtre, orifice bas
   // (entrée, vers le circuit de retour T7) et bout du boyau qui en part.
-  refroidisseurSortieHaut: [1.88, 2.095, REFR.zi],
-  refroidisseurSortieBas: [1.88, 1.995, REFR.zi],
-  refroidisseurEntree: [REFR.xb, 1.59, 0.8],
+  refroidisseurSortieHaut: [1.88, REFR.yb - 0.095, REFR.zi],
+  refroidisseurSortieBas: [1.88, REFR.yb - 0.195, REFR.zi],
+  refroidisseurEntree: [REFR.xb, REFR.ya + 0.04, 0.8],
   refroidisseurEntreeBoyau: [1.95, 1.42, 0.58],
   // Têtes de filtre de retour (entrée sur le dessus ; orifices latéraux bouchés).
   teteFiltreArriereEntree: [TETES[0], YENT, ZTETE],
@@ -66,7 +68,8 @@ export const PORTS = {
   aspiration2: [RES.xa - 0.035, RES.ya + 0.07, 0.72],
   retour: [2.4, YCOUV + 0.05, 0.56],
   // Filtre noir à cartouche : entrée (bout du boyau, vers les pompes) et sortie (bout du boyau).
-  filtreLateralEntree: [1.85, 1.2, 0.8],
+  // (bout tourné vers le bas et l'intérieur, au-dessus de la platine du montant avant de la potence)
+  filtreLateralEntree: [1.88, 1.17, 0.7],
   filtreLateralSortie: [1.99, 1.3, 0.66],
 };
 
@@ -267,8 +270,8 @@ export function refroidisseur(api) {
     g.add(r1, c1, r2);
     const xt = TETES[k], z = ZTETE;
     const pts = k === 1
-      ? [b3, [2.14, 2.1, 0.69], [2.33, 2.05, 0.75], [2.42, 1.95, 0.78], [2.37, 1.84, z], [xt, YENT + 0.06, z], [xt, YENT, z]]
-      : [b3, [2.04, 1.995, 0.7], [2.17, 1.96, 0.75], [2.22, 1.88, 0.78], [xt + 0.01, YENT + 0.06, z], [xt, YENT, z]];
+      ? [b3, [2.14, 2.33, 0.69], [2.33, 2.26, 0.75], [2.43, 2.1, 0.78], [2.38, 1.9, z], [xt, YENT + 0.06, z], [xt, YENT, z]]
+      : [b3, [2.04, 2.23, 0.7], [2.17, 2.15, 0.75], [2.23, 1.98, 0.78], [xt + 0.01, YENT + 0.08, z], [xt, YENT, z]];
     g.add(S.hose(pts, 0.017));
   }
   // Orifice bas (entrée) : raccord, coude vers l'intérieur, boyau arrêté au-dessus du réservoir.
@@ -276,7 +279,7 @@ export function refroidisseur(api) {
     const [r1, b1] = raccord(api, PORTS.refroidisseurEntree, [1, 0, 0], 0.014, 0.04);
     const [c1, b2] = coude(api, b1, [1, 0, 0], [0, 0, -1], 0.03, 0.014);
     g.add(r1, c1);
-    g.add(S.hose([b2, [b2[0], 1.57, 0.68], [1.96, 1.5, 0.61], PORTS.refroidisseurEntreeBoyau], 0.014));
+    g.add(S.hose([b2, [b2[0], REFR.ya - 0.02, 0.68], [1.97, 1.6, 0.62], [1.96, 1.5, 0.6], PORTS.refroidisseurEntreeBoyau], 0.014));
   }
 
   // Potence en tube carré 50 mm gris foncé : deux longerons sous le caisson, traverses en bout et sur les
@@ -430,7 +433,7 @@ export function reservoir(api) {
     const [r1, b1] = raccord(api, [F.x - 0.05, F.y, F.z], [-1, 0, 0], 0.016, 0.03);
     const [c1, b2] = coude(api, b1, [-1, 0, 0], [0, -1, 0], 0.04, 0.016);
     g.add(r1, c1);
-    g.add(S.hose([b2, [b2[0], b2[1] - 0.12, F.z], [1.86, 1.3, F.z], PORTS.filtreLateralEntree], 0.017));
+    g.add(S.hose([b2, [b2[0], b2[1] - 0.12, F.z], [1.875, 1.28, 0.77], PORTS.filtreLateralEntree], 0.017));
     const [r2, b3] = raccord(api, [F.x, F.y, F.z - 0.055], [0, 0, -1], 0.013, 0.03);
     const [c2, b4] = coude(api, b3, [0, 0, -1], [0, -1, 0], 0.03, 0.013);
     g.add(r2, c2);

@@ -213,7 +213,7 @@ export const PORTS = {
   // Bouts des boyaux de la groupe moteur-pompes, au bord de l'encombrement (vers les organes des autres lots).
   bout_aspiration_p1: [XM + 0.78, YD + 0.2, 0.36],
   bout_aspiration_p2: [XM + 0.82, YD + 0.07, 0.25],
-  // (six bouts sortis du flanc en V du cadre avant, z de 0,52 à 0,755 ; voir FX de boyaux.js)
+  // (six bouts sortis du flanc en V du cadre avant, z de 0,52 à 0,735 ; voir FX de boyaux.js)
   bout_faisceau: [XM - 0.31, YD - 0.16, 0.565],
   // Câble d'alimentation W71 du moteur électrique (vers le panneau électrique, sous le plancher).
   bout_cable_W71: [XM - 0.3, YD - 0.14, 0.14],
@@ -415,12 +415,12 @@ export function moteurPompes(api) {
   // puis descente en faisceau au bord arrière du plancher.
   g.add(at(fitting(0.03, 0.05, 'zinc', { axis: 'y', elbow: true }), [X + 0.03, Y + 0.148, 0.595], [0, Math.PI / 2, 0]));
   g.add(protec(api, [[X + 0.03, Y + 0.2, 0.57], [X + 0.0, Y + 0.25, 0.5], [X - 0.15, Y + 0.24, 0.42], [X - 0.29, Y + 0.08, 0.5], [X - 0.31, YD + 0.05, 0.56], [X - 0.31, YD - 0.16, 0.565]], 0.029));
-  g.add(protec(api, [[X + 0.075, Y + 0.17, 0.67], [X + 0.06, Y + 0.28, 0.62], [X - 0.12, Y + 0.28, 0.5], [X - 0.26, Y + 0.1, 0.6], [X - 0.27, YD + 0.05, 0.665], [X - 0.27, YD - 0.16, 0.67]], 0.027));
+  g.add(protec(api, [[X + 0.075, Y + 0.17, 0.67], [X + 0.06, Y + 0.28, 0.62], [X - 0.12, Y + 0.28, 0.5], [X - 0.26, Y + 0.1, 0.62], [X - 0.27, YD + 0.05, 0.685], [X - 0.27, YD - 0.16, 0.69]], 0.027));
   // Drains (boyaux moyens) et lignes de pilotage (petits) vers le même faisceau.
-  g.add(protec(api, [[X - 0.125, Y + 0.06, 0.76], [X - 0.2, Y + 0.05, 0.72], [X - 0.33, Y - 0.05, 0.7], [X - 0.34, YD + 0.04, 0.72], [X - 0.34, YD - 0.16, 0.72]], 0.016));
-  g.add(protec(api, [[X - 0.14, Y + 0.06, 0.46], [X - 0.22, Y + 0.0, 0.5], [X - 0.34, YD + 0.06, 0.6], [X - 0.34, YD - 0.16, 0.62]], 0.016));
-  g.add(S.hose([[X + 0.14, Y + 0.16, 0.5], [X + 0.12, Y + 0.3, 0.45], [X - 0.1, Y + 0.3, 0.38], [X - 0.25, Y + 0.12, 0.48], [X - 0.28, YD - 0.16, 0.52]], 0.008));
-  g.add(S.hose([[X + 0.09, Y + 0.24, 0.73], [X + 0.05, Y + 0.32, 0.68], [X - 0.14, Y + 0.31, 0.55], [X - 0.3, Y + 0.1, 0.72], [X - 0.32, YD - 0.16, 0.755]], 0.008));
+  g.add(protec(api, [[X - 0.125, Y + 0.06, 0.76], [X - 0.2, Y + 0.05, 0.72], [X - 0.33, Y - 0.05, 0.68], [X - 0.34, YD + 0.04, 0.645], [X - 0.34, YD - 0.16, 0.64]], 0.016));
+  g.add(protec(api, [[X - 0.14, Y + 0.06, 0.46], [X - 0.22, Y + 0.0, 0.46], [X - 0.34, YD + 0.06, 0.51], [X - 0.34, YD - 0.16, 0.52]], 0.016));
+  g.add(S.hose([[X + 0.14, Y + 0.16, 0.5], [X + 0.12, Y + 0.3, 0.45], [X - 0.1, Y + 0.3, 0.38], [X - 0.3, Y + 0.12, 0.56], [X - 0.39, YD - 0.16, 0.605]], 0.008));
+  g.add(S.hose([[X + 0.09, Y + 0.24, 0.73], [X + 0.05, Y + 0.32, 0.68], [X - 0.14, Y + 0.31, 0.55], [X - 0.3, Y + 0.1, 0.72], [X - 0.32, YD - 0.16, 0.735]], 0.008));
   // Attaches du faisceau (colliers de serrage noirs).
   for (const [y, z] of [[YD + 0.2, 0.56], [YD + 0.06, 0.64]]) g.add(at(box(0.05, 0.012, 0.16, 'plastic', { r: 0.005 }), [X - 0.29, y, z]));
 
