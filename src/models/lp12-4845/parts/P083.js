@@ -553,9 +553,9 @@ export default function P083(api) {
   // Vérins croisés : A → fond du vérin gauche (31) et tige du vérin droit (40) ; B → fond du droit (31) et tige du gauche (32).
   // (40 et 32 descendent par la lumière avant de la tôle de dessus du caisson, x réel > −0,385)
   H('31', flex(teA.outs[2], cylPort(-1, true), [[xt, 1.0, -0.2]], 8), [0, 0.08, -0.1]);
-  H('40', flex(teA.outs[1], cylPort(1, false), [[-0.63, 1.03, 0.15], [-0.6, 0.99, 0.2], [-0.45, 0.96, 0.3]], 8), [0, 0.08, 0.1]);
+  H('40', flex(teA.outs[1], cylPort(1, false), [[-0.7, 1.035, 0.12], [-0.62, 1.022, 0.17], [-0.6, 0.975, 0.22], [-0.45, 0.96, 0.3]], 8), [0, 0.08, 0.1]);
   H('31', flex(teB.outs[1], cylPort(1, true), [[xt, 1.0, 0.2]], 8), [0, 0.08, 0.1]);
-  H('32', flex(teB.outs[2], cylPort(-1, false), [[-0.63, 1.03, -0.15], [-0.6, 0.99, -0.2], [-0.45, 0.96, -0.3]], 8), [0, 0.08, -0.1]);
+  H('32', flex(teB.outs[2], cylPort(-1, false), [[-0.7, 1.035, -0.12], [-0.62, 1.022, -0.17], [-0.6, 0.975, -0.22], [-0.45, 0.96, -0.3]], 8), [0, 0.08, -0.1]);
 
   // Page propre (ou parent affiché seul) : recalage du corps arrière sur l'essieu réel ; dans le porteur, c'est P028
   // qui recale (recalage.js).

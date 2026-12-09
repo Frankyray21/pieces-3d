@@ -601,7 +601,8 @@ function cadreMotorise(api) {
   // ±0,63 m sous les équerres du capot et le bord intérieur des garde-boue (coupe B-B de la feuille P047).
   const tp = I(0.5), yp = pont - tp / 2;
   const trappe = rrect(-2.25, -0.2, -1.7, 0.2, 0.03);
-  g.add(toleXZ(api, rect((xr + C.traverses[1][0]) / 2, 0, C.traverses[1][0] - xr, 2 * zi), tp, yp, 'red', [trappe]));
+  // (trou du flexible de graissage P201 vers l'axe d'oscillation arrière, x = −2,45, z = −0,10)
+  g.add(toleXZ(api, rect((xr + C.traverses[1][0]) / 2, 0, C.traverses[1][0] - xr, 2 * zi), tp, yp, 'red', [trappe, [-2.45, -0.1, 0.012]]));
   for (const s of [-1, 1]) {
     // (trou du boyau de la pompe de graissage P163 vers son répartiteur, posé sur le rebord gauche)
     g.add(toleXZ(api, rect((xr - 1.13) / 2, s * (ZF + 0.1), -1.13 - xr, 0.2), tp, yp, 'red', s < 0 ? [[-2.34, -0.5, 0.012]] : []));
