@@ -591,7 +591,9 @@ export default function P117(api) {
   const tFs = te(24, filS, [0, 0, -1], [0, -1, 0]);
   const fE = raccord(98, filE, [0, 0, 1], [0, 1, 0]);
   boyau(53, 12, pE, fE, [[-1.2, 1.58, -0.08], [-1.16, 1.6, -0.25], [-1.1, 1.62, -0.45]]);
-  boyau(57, 12, pG, tFs, [[-1.16, 1.55, -0.06], [-1.13, 1.55, -0.3], [-1.0, 1.55, -0.5], [-0.95, 1.55, -0.68], [-1.0, 1.56, -0.8]]);
+  // (57 : montée dans la fente entre la face avant du capot moteur et le bout du capot de transmission, à côté de 53,
+  //  puis par-dessus le capot de transmission, en avant de 53, et devant la tête du filtre, sans toucher le Y du faisceau P077)
+  boyau(57, 12, court(pG, 0.025), tFs, [[-1.17, 1.53, -0.05], [-1.17, 1.62, -0.07], [-1.12, 1.66, -0.15], [-0.98, 1.665, -0.25], [-0.962, 1.67, -0.45], [-0.962, 1.675, -0.75], [-1.0, 1.68, -0.87]]);
   boyau(54, 12, tFs.branch, e13.P, [[-1.0, 1.52, -0.84], [-0.93, 1.45, -0.815], [-0.85, 1.4, -0.82], [B13.c[0] + 0.045, 1.35, -0.84]]);
   // Bloc avant → moteurs avant : ouverture du capot de transmission, articulation, V du cadre avant, traverse 40 po,
   // cloison 62 po, trous des flancs à 70 po, logement des moteurs.

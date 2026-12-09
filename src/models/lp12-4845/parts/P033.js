@@ -97,7 +97,7 @@ export default function P033(api) {
   const r2 = I(0.45);
   const tuyau = (pts, r) => S.tube(pts, r, 'hose', { ends: 'none', radial: 12 });
   api.part('2', group(
-    tuyau([tankOut, [tankOut[0] + 0.05, tankOut[1], tankOut[2] - 0.03], [sepIn[0] - 0.05, sepIn[1], sepIn[2]], sepIn], r2),
+    tuyau([tankOut, [tankOut[0] + 0.04, tankOut[1], tankOut[2] - 0.035], [tankOut[0] + 0.065, tankOut[1] - 0.004, 0.5], [sepIn[0] - 0.1, sepIn[1], 0.49], [sepIn[0] - 0.04, sepIn[1], sepIn[2]], sepIn], r2), // (contourne le bout arrière du flanc du capot moteur)
     tuyau([sepOut, [sepOut[0] + 0.07, sepOut[1], sepOut[2]], [-1.95, 1.42, 0.42], [-1.89, 1.52, 0.36], [engIn[0], engIn[1], engIn[2] + 0.05], engIn], r2),
   ), [0, 0.1, 0.15]);
 

@@ -86,11 +86,11 @@ export default function P149(api) {
   api.add(box(0.05, 0.05, 0.05, 'zinc', { r: 0.004, pos: D }));
   // Six buses : corps laiton à six-pans, bouchon de protection caoutchouc ; position et direction du jet.
   const buses = [
-    { p: [-1.65, 1.92, -0.3], d: [0, -1, 0.2] }, // turbo et collecteur d'échappement (gauche)
+    { p: [-1.65, 1.925, -0.36], d: [0, -0.25, 1] }, // turbo et collecteur d'échappement (gauche) : sur le flanc de la gaine de sortie du turbo (P211), jet incliné vers elle, sous le dessus du capot
     { p: [-2.15, 1.72, 0.43], d: [0, -1, -0.2] }, // arrière du moteur, côté droit (devant le radiateur)
     { p: [-1.15, 1.76, 0.38], d: [0, -1, -0.3] }, // avant droit du moteur (démarreur, alternateur)
     { p: [-1.2, 1.62, -0.15], d: [0, -1, 0.1] }, // pompe hydraulique et carter de volant (sous l'échappement)
-    { p: [-0.95, 1.32, -0.62], d: [0, -1, 0] }, // réservoir 628-2444 (caisson gauche)
+    { p: [-0.86, 1.3, -0.585], d: [0, -1, 0] }, // réservoir 628-2444 (caisson gauche), devant les boyaux 103 et 105 de P117
     { p: [-0.95, 1.38, 0.55], d: [0, -1, 0.2] }, // réservoir 628-3848 et filtre de retour (caisson droit)
   ].map((b) => ({ ...b, d: unit(b.d) }));
   for (const b of buses) {
@@ -150,20 +150,22 @@ export default function P149(api) {
   // ================================================================ boyaux de décharge
   const lignes = {}; // points de chaque boyau (pour colliers et attaches)
   const boyau = (ref, pts, r, ecl, mat = 'hose') => { lignes[ref] = (lignes[ref] || []).concat([pts]); api.part(ref, hose(pts, r, { material: mat }), ecl); };
-  // 36 — H506-KKK-062 : bouteille → bloc (plancher, traversée de la cloison avant, sous le réservoir de carburant).
+  // 36 — H506-KKK-062 : bouteille → bloc (plancher, traversée de la cloison avant, sous le réservoir de carburant,
+  // à l'intérieur de la joue arrière du garde-boue droit, derrière l'équerre arrière du capot moteur).
   const eD2 = add(eD, [-1, 0, 0], 0.035);
-  boyau('36', [coudeFin, add(coudeFin, [0, -0.02, -0.04]), [-2.86, cab.sol + 0.08, 0.8], [-2.72, cab.sol + 0.08, 0.8], [-2.55, 0.8, 0.655], [-2.47, 1.0, 0.65], [-2.42, D[1], D[2]], eD2], rH.K, [0, -0.15, 0.2]);
+  boyau('36', [coudeFin, add(coudeFin, [0, -0.02, -0.04]), [-2.86, cab.sol + 0.08, 0.8], [-2.72, cab.sol + 0.08, 0.8], [-2.6, 0.78, 0.66], [-2.55, 0.82, 0.624], [-2.5, 0.96, 0.642], [-2.478, 0.99, 0.56], [-2.42, D[1], D[2]], eD2], rH.K, [0, -0.15, 0.2]);
   // 46 — H505-HHH-096 (×2) : bloc → tés du dessus du moteur ; 19 — H505-HHH-096 : bloc → té des caissons avant.
   boyau('46', [bD.y, add(bD.y, [0, 0.08, 0]), [-2.22, 1.42, 0.44], [-2.2, 1.75, 0.42], [-2.19, 1.93, 0.3], [-2.15, 1.9, 0.14], T1.bouts[0]], rH.H, [0, 0.3, 0.15]);
-  boyau('46', [bD.z, add(bD.z, [0, 0, 0.06]), [-2.0, 1.0, 0.6], [-1.5, 1.3, 0.5], [-1.35, 1.75, 0.35], [-1.4, 1.9, 0.14], T2.bouts[0]], rH.H, [0, 0.3, 0.25]);
+  boyau('46', [bD.z, add(bD.z, [0, 0, 0.06]), [-2.0, 1.0, 0.6], [-1.75, 1.05, 0.56], [-1.6, 1.15, 0.5], [-1.5, 1.3, 0.49], // (sous le pied du flanc du capot moteur)
+    [-1.35, 1.75, 0.35], [-1.4, 1.9, 0.14], T2.bouts[0]], rH.H, [0, 0.3, 0.25]);
   boyau('19', [bD.x, add(bD.x, [0.08, 0, 0]), [-1.5, 1.0, 0.47], [-1.15, 1.15, 0.38], [-0.95, 1.2, 0.36], [-0.8, 1.24, 0.22], [-0.71, 1.3, 0.07], T3.bouts[0]], rH.H, [0.2, 0.2, 0.1]);
   // Tés → buses : 18 (70 po) vers le turbo, 39 (24 po, ×2), 48 (24 po), 17 (60 po) et 32 (68 po) vers les caissons.
   const versBuse = (P, dP, k, mil) => [P, add(P, dP, 0.06), ...mil, add(arriveeBuse[k], buses[k].d, -0.07), arriveeBuse[k]];
-  boyau('18', versBuse(T1.bouts[1], [0, 0, -1], 0, [[-2.0, 1.93, -0.15], [-1.8, 1.95, -0.28]]), rH.H, [0, 0.35, -0.1]);
-  boyau('39', versBuse(T1.bouts[2], [-1, 0, 0], 1, [[-2.2, 1.9, 0.12], [-2.18, 1.86, 0.36]]), rH.H, [-0.1, 0.35, 0.1]);
+  boyau('18', versBuse(T1.bouts[1], [0, 0, -1], 0, [[-2.08, 1.94, -0.1], [-1.95, 1.946, -0.2], [-1.8, 1.95, -0.33]]), rH.H, [0, 0.35, -0.1]); // (au-dessus du cache-culbuteurs du moteur)
+  boyau('39', versBuse(T1.bouts[2], [-1, 0, 0], 1, [[-2.25, 1.905, 0.1], [-2.255, 1.91, 0.3], [-2.2, 1.895, 0.415]]), rH.H, [-0.1, 0.35, 0.1]); // (derrière la branche 46, par-dessus la durite haute du radiateur, P039)
   boyau('39', versBuse(T2.bouts[2], [1, 0, 0], 2, [[-1.22, 1.9, 0.2]]), rH.H, [0.1, 0.35, 0.1]);
   boyau('48', versBuse(T2.bouts[1], [0, 0, -1], 3, [[-1.3, 1.85, -0.1]]), rH.H, [0.1, 0.35, -0.1]);
-  boyau('17', versBuse(T3.bouts[1], [0, 0, -1], 4, [[-0.74, 1.3, -0.2], [-0.8, 1.29, -0.38], [-0.9, 1.4, -0.55]]), rH.H, [0, 0.3, -0.2]);
+  boyau('17', versBuse(T3.bouts[1], [0, 0, -1], 4, [[-0.74, 1.3, -0.2], [-0.8, 1.29, -0.38], [-0.85, 1.39, -0.52]]), rH.H, [0, 0.3, -0.2]);
   boyau('32', versBuse(T3.bouts[2], [0, 0, 1], 5, [[-0.72, 1.4, 0.1], [-0.82, 1.44, 0.25], [-0.9, 1.45, 0.38], [-0.92, 1.45, 0.43], [-0.94, 1.455, 0.49]]), rH.H, [0, 0.3, 0.2]);
 
   // ================================================================ circuit de déclenchement (-4)
@@ -199,8 +201,9 @@ export default function P149(api) {
   api.part('42', at(group(sousOu(api, 'P151', () => at(pressostat(api), [0, PRESSOSTAT.ySw, PRESSOSTAT.zTrou]))), posP, [0, Math.PI, 0]), [0, 0.1, -0.2]);
   const entP = [posP[0], posP[1] + PRESSOSTAT.yBras - 0.03, posP[2] - PRESSOSTAT.zTrou];
   // 15 — H505-EEE-030 (×2) : déclencheur de cabine → té ; té → traversée de la cloison avant.
-  boyau('15', [add(sortieCab, [0, 0.02, 0]), add(sortieCab, [0, 0.1, 0.05]), [xb - 0.2, cab.sol + 0.2, 0.62], [tA[0], tA[1] - 0.12, tA[2]], bTA[0]], rH.E, [-0.1, 0.1, -0.15], 'red');
-  boyau('15', [bTA[2], add(bTA[2], [0, 0.08, 0]), [xb - 0.05, tr1[1], 0.62], add(tr1, [-0.12, 0, 0]), add(tr1, [-0.045, 0, 0])], rH.E, [-0.1, 0.2, 0], 'red');
+  // (15 : au-dessus du bout de la tôle de pied du siège P059, z ≥ 0,63)
+  boyau('15', [add(sortieCab, [0, 0.02, 0]), add(sortieCab, [0, 0.1, 0.05]), [xb - 0.2, cab.sol + 0.2, 0.645], [tA[0], tA[1] - 0.12, tA[2]], bTA[0]], rH.E, [-0.1, 0.1, -0.15], 'red');
+  boyau('15', [bTA[2], add(bTA[2], [0, 0.08, 0]), [xb - 0.05, tr1[1], 0.645], [xb + 0.04, tr1[1], 0.64], add(tr1, [-0.12, 0, 0]), add(tr1, [-0.045, 0, 0])], rH.E, [-0.1, 0.2, 0], 'red');
   // 25 — H506-EEE-011 : té → pressostat.
   boyau('25', [bTA[1], add(bTA[1], [0, 0, 0.04]), [entP[0], entP[1] - 0.06, entP[2] - 0.01], entP], rH.E, [-0.1, 0, 0.1], 'red');
   // 26 — H505-EEE-147 : traversée de la cloison avant → traversée du garde-boue droit (le long du cadre).

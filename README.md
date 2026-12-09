@@ -506,7 +506,11 @@ pièces (numéro, quantité, page du manuel).
   reconstituant la caméra de chaque photo sur des repères connus puis en
   comparant le rendu du modèle ; l'essieu arrière est à `ESSIEU_AR = -1,62` m
   (`dim.js`) et le corps arrière du porteur est décalé d'un bloc dans P028
-  (`DXR`), les sous-ensembles gardant leurs cotes d'origine. Limites connues :
+  (`recalage.js` : `DXR`, `recaler`), les sous-ensembles gardant leurs cotes
+  d'origine ; ceux qui vont du corps arrière au nez (P117, P083, P163, P201) se
+  recalent eux-mêmes sur leur page propre (`recalerSiSeul`). Boyaux, faisceaux
+  et câbles sont contrôlés contre les traversées de pièces et les bouts libres ;
+  les câbles de l'armoire suivent la liste des câbles PA-UNI. Limites connues :
   les dessins grand format des tuyauteries 628-2442 et 628-2443, du faisceau
   628-3100 et de l'extinction d'incendie manquent dans le PDF du manuel
   (tracés d'après les schémas et les photos) ; la page des composants

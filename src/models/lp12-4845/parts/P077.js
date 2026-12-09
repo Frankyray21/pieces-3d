@@ -159,11 +159,12 @@ export default function P077(api) {
   R(10, y3c, [-1.09, 1.3, 0.285], [-1.17, 1.42, 0.285], [-1.2, 1.5, 0.23], m2);
   R(10, y3c, [-1.115, 1.32, 0.24], [-1.12, 1.47, 0.215], [-1.095, 1.515, 0.12], [-1.075, 1.522, 0.0], [-1.1, 1.515, -0.14], [-1.13, 1.512, -0.2], m1);
 
+  // (le long du flanc droit, à l'extérieur du flexible 31 de P083 qui descend au fond du vérin de direction droit)
   // Dash 2 → bloc des électrovalves de frein / vitesses (P117, bloc 9 sur le couvercle du caisson gauche) : allée
   // droite, montée dans le capot de transmission, traversée au-dessus des blocs, sortie par le flanc gauche du capot ;
   // capteurs de pression (frein de parc, gavage) sur la face avant du bloc, bobines PB1 PB2 MS1 MS2.
-  const y2 = [-0.8, 1.42, -0.62], t2 = [-0.8, 1.46, -0.78], y2a = [-0.95, 1.46, -0.87], y2b = [-0.86, 1.46, -0.96];
-  R(17, ...cab(2, -0.04), [-2.22, 0.99, 0.14], [-2.14, 0.985, 0.22], [-1.0, 0.985, 0.22], [-0.9, 0.97, 0.22], [-0.7, 0.97, 0.26], [-0.6, 0.972, 0.265], [-0.585, 1.05, 0.26], [-0.6, 1.2, 0.25],
+  const y2 = [-0.8, 1.42, -0.62], t2 = [-0.8, 1.46, -0.78], y2a = [-0.95, 1.46, -0.87], y2b = [-0.86, 1.46, -0.925]; // (y2b dans le coffre, à 2,5 cm de son flanc)
+  R(17, ...cab(2, -0.04), [-2.22, 0.99, 0.14], [-2.14, 0.985, 0.22], [-1.0, 0.985, 0.22], [-0.9, 0.972, 0.25], [-0.78, 0.975, 0.31], [-0.68, 0.975, 0.32], [-0.6, 0.975, 0.305], [-0.585, 1.05, 0.27], [-0.6, 1.2, 0.25],
     [-0.6, 1.4, 0.15], [-0.6, 1.4, -0.3], [-0.64, 1.38, -0.44], [-0.75, 1.38, -0.53], y2);
   R(12, y2, [-0.8, 1.45, -0.7], t2);
   const capt = [-0.65, 1.38, -0.94];
@@ -173,7 +174,7 @@ export default function P077(api) {
   R(12, t2, [-0.88, 1.47, -0.83], y2a);
   R(10, y2a, [-0.958, 1.42, -0.9], fin(COIL[0]));
   R(10, y2a, [-0.926, 1.42, -0.9], fin(COIL[1]));
-  R(12, y2, [-0.82, 1.44, -0.8], [-0.84, 1.47, -0.92], y2b);
+  R(12, y2, [-0.82, 1.44, -0.8], [-0.84, 1.47, -0.9], y2b);
   R(10, y2b, [-0.891, 1.42, -0.92], fin(COIL[2]));
   R(10, y2b, [-0.858, 1.42, -0.92], fin(COIL[3]));
 
@@ -225,15 +226,16 @@ export default function P077(api) {
     R(23, p, q, [-0.36, 0.6, -0.95], [-0.33, 0.505, -0.85], ...c1.slice(5).reverse().slice(0, -1), tb1, ...c1.slice(0, 5).reverse(), tb2, [-1.5, yN, ZN[1]], [-1.62, yN, ZN[1]], [-1.85, yH, ZH[1]], y5);
   }
   const coupe = [-1.14, 1.29, -0.68];
-  // (montée vers le coupe-batterie par la lumière de la tôle de dessus de l'avant du caisson, x réel −0,205 à −0,14)
-  R(23, tb1, [-0.445, 0.69, -0.3], [-0.445, 0.705, -0.385], [-0.445, 0.99, -0.388], [-0.445, 1.08, -0.4], [-0.432, 1.2, -0.42], [-0.47, 1.265, -0.5], [-0.62, 1.265, -0.58], [-1.0, 1.265, -0.6], [-1.12, 1.265, -0.68], coupe);
+  // (montée vers le coupe-batterie par la lumière de la tôle de dessus de l'avant du caisson, x réel −0,205 à −0,14, puis
+  //  par-dessus la tôle de rive de la cuve gauche, derrière le pied du reniflard, sous les allées des boyaux du coffre ; encoche du coin de la tôle avant du capot de transmission, P047)
+  R(23, tb1, [-0.445, 0.69, -0.3], [-0.445, 0.705, -0.385], [-0.445, 0.99, -0.388], [-0.445, 1.08, -0.4], [-0.445, 1.2, -0.412], [-0.45, 1.262, -0.415], [-0.5, 1.28, -0.455], [-0.56, 1.278, -0.51], [-0.63, 1.268, -0.58], [-1.0, 1.265, -0.6], [-1.12, 1.265, -0.68], coupe);
   const dem = [-1.6, 1.31, -0.25];
   R(10, tb2, [-1.52, 1.02, -0.34], [-1.57, 1.2, -0.28], dem);
   const bougie = [-1.8, 1.7, -0.22], alter = [-1.99, 1.6, 0.34];
   const redB = [-1.9, 1.3, -0.37];
   R(17, y5, [-1.98, 1.02, -0.37], redB);
   R(12, redB, [-1.86, 1.55, -0.34], bougie);
-  R(17, y5, [-1.93, 1.005, -0.25], [-1.9, 1.012, 0.1], [-1.9, 1.012, 0.42], [-1.93, 1.1, 0.46], [-1.96, 1.5, 0.46], [-1.98, 1.6, 0.4], alter);
+  R(17, y5, [-1.93, 1.005, -0.25], [-1.9, 1.012, 0.1], [-1.9, 1.012, 0.42], [-1.93, 1.1, 0.49], [-1.96, 1.5, 0.495], [-1.98, 1.6, 0.4], alter); // (contre le flanc du capot, à l'extérieur du boyau à gazole P033)
   // 4 → masse du cadre (taille 12, 56 po) : allée haute gauche, cosse sur le flanc du cadre.
   {
     const [p, q] = SG(4);
@@ -270,14 +272,16 @@ export default function P077(api) {
   }
   // 9 → valve de contrôle de traction 1012950 (P117, ligne 5 : deux bobines sur le flanc intérieur du bloc avant,
   // sous le capot de transmission) : 17 → 12 → Y → 10 ; trousses de connecteurs 29 non dessinées.
-  const y9 = [-0.86, 1.13, -0.04], red9 = [-0.319, 0.705, -0.461];
+  // (dans le capot de transmission, la gaine passe au-dessus de la nappe des boyaux des moteurs avant de P117 et du boyau
+  //  de drain 78, qui se croisent à y ≈ 1,10 ; Y au-dessus du bloc avant, branches descendant sur les bobines)
+  const y9 = [-0.84, 1.205, -0.06], red9 = [-0.319, 0.705, -0.461];
   {
     const [p, q] = SG(9);
     R(17, p, q, red9);
     R(12, red9, [-0.327, 0.7, -0.445], [-0.335, 0.7, -0.44], [-0.34, 0.74, -0.401], [-0.34, 0.98, -0.4], [-0.34, 1.06, -0.36], [-0.35, 1.085, -0.28], [-0.39, 1.09, -0.12],
-      [-0.45, 1.1, -0.09], [-0.55, 1.1, -0.07], [-0.75, 1.12, -0.05], y9);
-    R(10, y9, [-0.9, 1.12, -0.07], [-0.9135, 1.1, -0.108]);
-    R(10, y9, [-0.85, 1.12, -0.08], [-0.8575, 1.1, -0.108]);
+      [-0.45, 1.1, -0.085], [-0.5, 1.15, -0.085], [-0.54, 1.195, -0.083], [-0.62, 1.215, -0.075], [-0.74, 1.215, -0.065], y9);
+    R(10, y9, [-0.89, 1.18, -0.075], [-0.91, 1.13, -0.095], [-0.9135, 1.1, -0.108]);
+    R(10, y9, [-0.85, 1.17, -0.075], [-0.856, 1.13, -0.095], [-0.8575, 1.1, -0.108]);
   }
   // 8 → feux et phares de l'avant (taille 17, 21 pi) : vers l'intérieur sous le boîtier, le long du cadre avant à
   // l'extérieur du flanc en V, par-dessus le flanc, puis dans le cadre par les trous des tôles ; Y (6) vers les phares.

@@ -92,8 +92,8 @@ export default function P139(api) {
     const { x: xl, z: zl, y0: yl0, y1: yl1, r: rl } = LANCE;
     const T = ATTACHE_TABLETTE;
     const haut = [xl, yl1 + 0.05, zl]; // sortie du coude en haut de la lance
-    g.add(S.hose([[asp[0], asp[1] - 0.016, asp[2]], [asp[0], ys + 0.03, asp[2] - 0.02], [asp[0] - 0.12, ys + ra + 0.006, T.z], [-2.0, ys + ra + 0.006, T.z],
-      [T.x, T.y, T.z], [T.x - 0.14, ys + 0.05, T.z - 0.01], [xl + 0.06, yl1 + 0.04, zl + 0.012], [xl + 0.025, yl1 + 0.075, zl], [haut[0] + 0.004, haut[1] + 0.008, haut[2]]], ra));
+    g.add(S.hose([[asp[0], asp[1] - 0.016, asp[2]], [asp[0], ys + 0.045, asp[2] - 0.02], [asp[0] - 0.12, ys + ra + 0.006, T.z], [-2.0, ys + ra + 0.006, T.z],
+      [-2.25, ys + ra + 0.006, T.z], [T.x, Math.max(T.y, ys + ra + 0.004), T.z], [T.x - 0.14, ys + 0.05, T.z - 0.01], [xl + 0.06, yl1 + 0.04, zl + 0.012], [xl + 0.025, yl1 + 0.075, zl], [haut[0] + 0.004, haut[1] + 0.008, haut[2]]], ra));
     // Lance rigide : tube debout dans le godet, coude en haut, crépine en bas.
     g.add(S.rod([xl, yl0, zl], [xl, yl1, zl], rl, 'zinc', 20));
     g.add(at(lathe([[0, 0], [rl + 0.004, 0], [rl + 0.004, 0.03], [rl, 0.034], [0, 0.034]], 'zinc', { seg: 16 }), [xl, yl0 - 0.002, zl]));
@@ -102,7 +102,7 @@ export default function P139(api) {
     // Boyau de refoulement (-8) : du flanc du bloc vers l'avant, par-dessus le bout de la tablette, au coupleur.
     const C = COUPLEUR_REMPLISSAGE; // bout du coupleur mâle du boyau, enfiché dans le coupleur de la tôle
     const rr = 0.011;
-    g.add(S.hose([[ref[0], ref[1], ref[2] + 0.022], [ref[0] + 0.02, ys + rr + 0.006, ref[2] + 0.05], [-1.3, ys + rr + 0.006, -0.825], [-1.16, ys + rr + 0.006, -0.83],
+    g.add(S.hose([[ref[0], ref[1], ref[2] + 0.022], [ref[0] + 0.02, ys + 0.07, ref[2] + 0.05], [ref[0] + 0.08, ys + rr + 0.008, ref[2] + 0.035], [-1.3, ys + rr + 0.006, -0.825], [-1.16, ys + rr + 0.006, -0.83],
       [C[0] - 0.02, ys + 0.05, C[2]], [C[0], C[1] + 0.12, C[2]], [C[0], C[1] + 0.065, C[2]]], rr));
     // Coupleur mâle à face plane au bout du boyau (dans le coupleur de remplissage de P117).
     g.add(at(lathe([[0, 0], [0.011, 0], [0.011, 0.02], [0.016, 0.024], [0.016, 0.05], [0.013, 0.055], [0, 0.055]], 'steel', { seg: 18 }), [C[0], C[1] + 0.012, C[2]]));

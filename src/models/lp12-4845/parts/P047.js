@@ -34,6 +34,9 @@ export const CAPOT = { ZT: 0.52, ZB: 0.54, pied: 1.1, trans: { x0: AR.aile.x1, x
  * gaine qui y passent, côté gauche élargi pour la rangée basse des boyaux du coffre gauche).
  */
 export const OUV = { z0: -0.19, z1: 0.12, h: 0.2 };
+/** Encoche du coin bas gauche de la même tôle, au droit de la lumière du dessus de l'avant du caisson : passage de la
+ * gaine 23 du faisceau P077 (montée vers le coupe-batterie) ; cotes estimées (gaine Ø 28,5 mm et son jeu). */
+const ENC = { z0: -0.445, z1: -0.365, y1: 1.285 }; // (fente ouverte en bas, du pont du cadre à 1,285)
 
 /** Échancrure arrière du dessus du capot de transmission droit (au droit du distributeur de direction de P083). */
 const ECH = { x: -0.975, z0: 0.03, z1: 0.31 };
@@ -124,7 +127,8 @@ export default function P047(api) {
       g.add(box(T.x1 - T.x0, 0.06, 0.006, 'red', { pos: [(T.x0 + T.x1) / 2, T.bas + 0.03, s * (T.z - 0.003)] }));
       for (const x of [T.x0 + 0.05, T.x1 - 0.05]) g.add(box(0.07, 0.008, 0.08, 'red', { pos: [x, T.bas + 0.004, s * (T.z - 0.04)] }));
     }
-    g.add(at(slab(api, [[-T.z, T.bas], [T.z, T.bas], [T.z, T.haut - 0.08], [T.z - 0.08, T.haut], [-T.ZL + 0.08, T.haut], [-T.ZL, T.haut - 0.08], [-T.ZL, T.yL], [-T.z, T.yL]],
+    g.add(at(slab(api, [[ENC.z1, T.bas], [T.z, T.bas], [T.z, T.haut - 0.08], [T.z - 0.08, T.haut], [-T.ZL + 0.08, T.haut], [-T.ZL, T.haut - 0.08], [-T.ZL, T.yL],
+      [ENC.z0, T.yL], [ENC.z0, ENC.y1], [ENC.z1, ENC.y1]],
       [rrect(OUV.z0, T.bas, OUV.z1, T.bas + OUV.h, [0, 0, 0.05, 0.05])], tc, 'red'), [T.x1 - tc / 2, 0, 0], [0, -Math.PI / 2, 0]));
     api.part('17', g, [0.5, 0, 0]);
   }
