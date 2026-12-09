@@ -22,5 +22,9 @@ export const CASSETTE = { x0: 0.5, x1: 2.03, y: 1.0, z: 0.98 };
 export const BRAS = { x: 3.6, y: RAIL };
 
 // Mât en position de transport (photos) : couché le long du côté droit, face de la table tournée vers la droite,
-// avant penché vers le bas. Position de l'axe du mât à son bout avant ; pente en radians.
-export const MAT = { x: 4.97, y: 1.5, z: 0.36, pente: (7.5 * Math.PI) / 180 };
+// avant penché vers le bas. Position de l'axe du mât à son bout avant ; pente en radians. Recalé en tenant compte
+// de la perspective sur ph16 (caméra reconstituée sur la roue avant, le garde-boue, la chape du stabilisateur et la
+// dalle du bras), ph07 et ph06 (caméra sur le plancher gris et la roue) : bout arrière du mât à x ≈ 2,8 au-dessus
+// de l'arrière de la dalle, stingers au-dessus du réservoir et de ses têtes de filtre, boîtier de rotation au-dessus
+// des pieds des stabilisateurs ; axe aligné sur le centre de la seconde couronne de la tête (P009).
+export const MAT = { x: 5.62, y: 1.58, z: 0.36, pente: (8.5 * Math.PI) / 180 };

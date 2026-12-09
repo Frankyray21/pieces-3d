@@ -13,17 +13,34 @@ import { inch, RAIL, BRAS, MAT } from '../dim.js';
 import { MAST } from './P014.js';
 import { verinAB, tole, toleZY, arc, rect, bande, decal, M, sousOu } from '../outils.js';
 
-// Géométrie du bras dans le repère de la machine (m), relevée sur le profil gauche.
+// Géométrie du bras dans le repère de la machine (m), relevée sur le profil gauche (ph33). La tête (axe avant C,
+// œil TH, plaque P) est avancée de 0,5 m par rapport au premier relevé : celui-ci ramenait toutes les cotes au plan
+// des roues (z = −0,92) sans tenir compte de la perspective, alors que la tête est 0,6 m plus loin de l'objectif ;
+// ph18 (caméra reconstituée sur la roue avant gauche et le garde-boue) place l'axe C à x ≈ 5,1 et l'étiquette du
+// sélecteur à x ≈ 4,9 ; ph16 et ph17 (boîtier de rotation au-dessus des pieds des stabilisateurs, plaque d'ancrage du
+// mât à peine en avant de la plaque de la structure en L) le confirment. La branche horizontale du bras s'allonge
+// d'autant ; tour, axe A et vérin de levée sont inchangés.
 export const GA = {
   ZB: -0.31,            // plan médian du bras et de la tour
   A: [3.21, 1.76],      // axe du bras sur la tour
   B: [3.86, 1.39],      // coude du bras
-  C: [4.65, 1.39],      // axe avant du bras (support IMO)
+  C: [5.15, 1.39],      // axe avant du bras (support IMO)
   TL: [3.28, 1.98],     // œil du vérin d'inclinaison sur la tour
-  TH: [4.21, 1.81],     // œil du vérin d'inclinaison sur le support IMO
+  TH: [4.71, 1.81],     // œil du vérin d'inclinaison sur le support IMO
   T: (20 * Math.PI) / 180, // piqué de la tête
-  P: [5.125, 1.515],    // centre de la plaque avant de la structure en L
+  P: [5.625, 1.515],    // centre de la plaque avant de la structure en L
 };
+
+// Sélecteur 6/2 (repère 15) sur le flanc gauche du bras, 0,55 m derrière l'axe C (ph18) : centre du corps,
+// orifices du dessus (bout des raccords) et orifices arrière (bout des raccords, sortie vers −x).
+export const SEL = (() => {
+  const c = [GA.C[0] - 0.55, 1.43, GA.ZB - 0.1];
+  return {
+    c,
+    dessus: [-0.03, 0, 0.03].map((dx) => [c[0] + dx, c[1] + 0.125, c[2]]),
+    arriere: [[1.405, 0.012], [1.405, -0.014], [1.455, 0.012], [1.455, -0.014]].map(([y, dz]) => [c[0] - 0.074, y, c[2] + dz]),
+  };
+})();
 
 export default function P004(api) {
   const { S } = api;
@@ -93,14 +110,14 @@ export default function P004(api) {
   {
     const g = group();
     const d = 0.11;
-    const contour = [[3.264, 1.856], [3.889, 1.5], [4.65, 1.5], ...arc(C[0], C[1], d, Math.PI / 2, -Math.PI / 2, 12),
+    const contour = [[3.264, 1.856], [3.889, 1.5], [C[0], 1.5], ...arc(C[0], C[1], d, Math.PI / 2, -Math.PI / 2, 12),
       [3.831, 1.28], [3.156, 1.664], ...arc(A[0], A[1], d, (240.3 * Math.PI) / 180, (60.3 * Math.PI) / 180, 12)];
-    const jours = [[A[0], A[1], 0.036], [C[0], C[1], 0.036], [3.98, 1.39, 0.04], [4.28, 1.39, 0.04]];
+    const jours = [[A[0], A[1], 0.036], [C[0], C[1], 0.036], [3.98, 1.39, 0.04], [4.28, 1.39, 0.04], [4.42, 1.39, 0.04], [4.75, 1.39, 0.04]];
     for (const s of [-1, 1]) g.add(at(tole(api, contour, 0.02, 'red', jours), [0, 0, ZB + s * 0.05]));
     // Semelles entre les deux flasques (dessus et dessous).
     const semelle = (a, b) => g.add(at(box(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.014, 0.1, 'red'), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ZB], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]));
-    semelle([3.3, 1.835], [3.889, 1.5]); semelle([3.889, 1.5], [4.56, 1.5]);
-    semelle([3.2, 1.64], [3.831, 1.28]); semelle([3.831, 1.28], [4.56, 1.28]);
+    semelle([3.3, 1.835], [3.889, 1.5]); semelle([3.889, 1.5], [C[0] - 0.09, 1.5]);
+    semelle([3.2, 1.64], [3.831, 1.28]); semelle([3.831, 1.28], [C[0] - 0.09, 1.28]);
     for (const Q of [A, C]) g.add(at(ring(0.07, 0.036, 0.13, 'red', { axis: 'z' }), [Q[0], Q[1], ZB]));
     // Chapeau boulonné de l'axe avant, étiquette « STINGER CYLINDER / MAST EXTENSION » du sélecteur.
     g.add(at(cyl(0.035, 0.26, 'steel', { axis: 'z' }), [C[0], C[1], ZB]));
@@ -108,12 +125,15 @@ export default function P004(api) {
       g.add(at(cyl(0.07, 0.018, 'red', { axis: 'z' }), [C[0], C[1], ZB + s * 0.125]));
       g.add(at(S.boltCircle(4, 0.04, I(0.375), I(0.5), 'brass', { axis: s > 0 ? 'z' : '-z', washer: false }), [C[0], C[1], ZB + s * 0.134]));
     }
-    g.add(at(decal(api, 'stinger', 0.1), [4.44, 1.39, ZB - 0.0615], [0, Math.PI, 0]));
-    // Boyaux le long de la branche montante, bridés sur le flasque (hors liste).
+    g.add(at(decal(api, 'stinger', 0.1), [C[0] - 0.21, 1.39, ZB - 0.0615], [0, Math.PI, 0]));
+    // Boyaux le long de la branche montante, bridés sur le flasque (hors liste) : ils descendent de la tour le long
+    // du flasque gauche et arrivent sur les quatre orifices arrière du sélecteur (repère 15).
     const boyaux = group();
     for (let k = 0; k < 4; k++) {
-      const dz = ZB - 0.075 - (k % 2) * 0.02, dy = k * 0.022;
-      boyaux.add(S.hose([[3.38, 1.9 - dy, ZB - 0.2], [3.5, 1.76 - dy, dz - 0.1], [3.74, 1.6 - dy, dz], [4.02, 1.47 - dy * 0.5, dz], [4.12, 1.45, dz]], 0.012));
+      const dz = ZB - 0.08 - (k % 2) * 0.025, dy = k * 0.022;
+      const o = SEL.arriere[k];
+      boyaux.add(S.hose([[3.38, 1.9 - dy, ZB - 0.2], [3.5, 1.76 - dy, dz - 0.1], [3.74, 1.62 - dy * 0.5, dz], [4.1, 1.56 + (k >> 1) * 0.02, dz],
+        [o[0] - 0.2, o[1] + 0.03, o[2]], [o[0] - 0.07, o[1], o[2]], o], 0.012));
     }
     api.add(at(boyaux, O));
     api.part('2', sousOu(api, 'P007', () => at(group(g), O)), [0, 0.35, -0.1]);
@@ -123,28 +143,35 @@ export default function P004(api) {
   part('13', verinAB(api, [3.12, 1.3, ZB], [3.62, 1.47, ZB], I(5), { rodR: I(1.25), ext: 0.3, mat: 'black' }), [0, -0.2, 0.3]);
   part('14', verinAB(api, [TL[0], TL[1], ZB], [TH[0], TH[1], ZB], I(4.5), { rodR: I(1.25), ext: 0.24, mat: 'black' }), [0, 0.3, 0.2]);
   {
-    const a = Math.atan2(1.92 - 2.1, 4.24 - 3.21);
+    // Garde couvrant le vérin d'inclinaison de la tour jusqu'au-dessus de l'œil TH (longueur suivant la tête).
+    const G0 = [3.21, 2.1], G1 = [TH[0] + 0.03, 1.92];
+    const a = Math.atan2(G1[1] - G0[1], G1[0] - G0[0]), Lg = Math.hypot(G1[0] - G0[0], G1[1] - G0[1]);
     const g = group(
-      box(1.06, 0.012, 0.22, 'red', { pos: [0, 0, 0] }),
-      box(0.012, 0.04, 0.22, 'red', { pos: [0.53, -0.014, 0] }),
-      box(1.06, 0.03, 0.012, 'red', { pos: [0, -0.014, -0.11] }),
-      box(1.06, 0.03, 0.012, 'red', { pos: [0, -0.014, 0.11] }),
+      box(Lg, 0.012, 0.22, 'red', { pos: [0, 0, 0] }),
+      box(0.012, 0.04, 0.22, 'red', { pos: [Lg / 2, -0.014, 0] }),
+      box(Lg, 0.03, 0.012, 'red', { pos: [0, -0.014, -0.11] }),
+      box(Lg, 0.03, 0.012, 'red', { pos: [0, -0.014, 0.11] }),
     );
-    for (const dx of [-0.3, 0.32]) {
+    for (const dx of [-0.28 * Lg, 0.3 * Lg]) {
       for (const dz of [-0.07, 0.07]) g.add(at(cyl(0.006, 0.11, 'zinc', { axis: 'y' }), [dx, -0.055, dz]));
       for (const dz of [-0.07, 0.07]) g.add(S.bolt(I(0.375), I(0.5), 'brass', { pos: [dx, 0.006, dz] }));
     }
-    part('10', at(g, [3.725, 2.01, ZB], [0, 0, a]), [0, 0.35, 0]);
+    part('10', at(g, [(G0[0] + G1[0]) / 2, (G0[1] + G1[1]) / 2 - 0.09 * Math.cos(a), ZB], [0, 0, a]), [0, 0.35, 0]);
   }
 
   // ---------------------------------------------------------------- 15 — distributeur sélecteur 6/2 (DF10) sur le bras
-  part('15', group(
-    box(0.1, 0.09, 0.07, 'blackCast', { r: 0.008, pos: [4.16, 1.43, ZB - 0.1] }),
-    box(0.06, 0.05, 0.05, 'blackCast', { pos: [4.16, 1.5, ZB - 0.1] }),
-    rod([4.16, 1.39, ZB - 0.14], [4.19, 1.3, ZB - 0.17], 0.006, 'steel'),
-    at(cyl(0.014, 0.035, 'black', { axis: 'y' }), [4.195, 1.285, ZB - 0.175]),
-    ...[-0.03, 0, 0.03].map((dx) => at(cyl(0.011, 0.03, 'zinc', { axis: 'y' }), [4.16 + dx, 1.54, ZB - 0.1])),
-  ), [0, 0.1, -0.3]);
+  // Trois orifices sur le dessus (boyaux de cassette/boyaux.js), quatre à l'arrière (boyaux du bras ci-dessus).
+  {
+    const [xs, ys, zs] = SEL.c;
+    part('15', group(
+      box(0.1, 0.09, 0.07, 'blackCast', { r: 0.008, pos: [xs, ys, zs] }),
+      box(0.06, 0.05, 0.05, 'blackCast', { pos: [xs, ys + 0.07, zs] }),
+      rod([xs, ys - 0.04, zs - 0.04], [xs + 0.03, ys - 0.13, zs - 0.07], 0.006, 'steel'),
+      at(cyl(0.014, 0.035, 'black', { axis: 'y' }), [xs + 0.035, ys - 0.145, zs - 0.075]),
+      ...[-0.03, 0, 0.03].map((dx) => at(cyl(0.011, 0.03, 'zinc', { axis: 'y' }), [xs + dx, ys + 0.11, zs])),
+      ...SEL.arriere.map((o) => at(cyl(0.011, 0.024, 'zinc', { axis: 'x' }), [o[0] + 0.012, o[1], o[2]])),
+    ), [0, 0.1, -0.3]);
+  }
 
   // ---------------------------------------------------------------- 3 — support IMO horizontal (GA051) et première couronne
   {
@@ -219,18 +246,21 @@ export default function P004(api) {
       g.add(box(0.1, 0.07, 0.02, 'red', { pos: [dx, s * (zo - 0.005), 0.09] }));
       g.add(S.bolt(I(0.625), I(4), 'brass', { axis: s > 0 ? 'y' : '-y', pos: [dx, s * (zo + 0.05), 0.02] }));
     }
-    const xg = 4.62;
+    // Glissière centrée sur la seconde couronne (axe en x ≈ 4,84 : P009, xc = −0,1 dans le repère de la tête).
+    const xg = 4.84;
     api.part('9', pose(sousOu(api, 'P010', () => g), [O], [[xg, yMat(xg), MAT.z], [0, 0, -MAT.pente]]), [0.2, 0, -0.25]);
   }
 
   // ---------------------------------------------------------------- 8 — support du mode transport : potence sous le mât
   {
-    const xs = 3.32, ys = yMat(xs) - (MAST.zc + MAST.cw / 2);
+    // Sous la membrure basse du mât, décalé vers le bras : les têtes de vis du caisson arrière du mât (côté table,
+    // z ≥ 0,44) restent libres.
+    const xs = 3.32, ys = yMat(xs) - (MAST.zc + MAST.cw / 2), zs = MAT.z - 0.05;
     part('8', group(
-      box(0.1, ys - YD - 0.02, 0.1, 'red', { pos: [xs, (ys + YD - 0.02) / 2, MAT.z] }),
-      box(0.2, 0.02, 0.2, 'red', { pos: [xs, YD + 0.01, MAT.z] }),
-      at(box(0.16, 0.02, 0.24, 'red'), [xs, ys - 0.012, MAT.z], [0, 0, -MAT.pente]),
-      at(box(0.16, 0.012, 0.22, 'rubber'), [xs, ys - 0.001, MAT.z], [0, 0, -MAT.pente]),
+      box(0.1, ys - YD - 0.02, 0.1, 'red', { pos: [xs, (ys + YD - 0.02) / 2, zs] }),
+      box(0.2, 0.02, 0.2, 'red', { pos: [xs, YD + 0.01, zs] }),
+      at(box(0.16, 0.02, 0.17, 'red'), [xs, ys - 0.012, zs], [0, 0, -MAT.pente]),
+      at(box(0.16, 0.012, 0.16, 'rubber'), [xs, ys - 0.001, zs], [0, 0, -MAT.pente]),
     ), [0, -0.2, 0.3]);
   }
 

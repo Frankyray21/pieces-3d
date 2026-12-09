@@ -2,7 +2,7 @@
 // Repère : celui de P004 (bras GA035) : cotes écrites dans le repère de la machine puis décalées de
 // O = [-BRAS.x, -BRAS.y, 0] ; x vers l'avant, y vers le haut, z vers la droite. P004 l'insère sans transformation :
 // api.part('2', api.sub('P007'), éclaté).
-// Hors tout (repère machine) : x 3,10 à 4,76 m, y 1,22 à 2,03 m, z −0,45 à −0,17 m (plan du bras ZB = −0,31 m).
+// Hors tout (repère machine) : x 3,10 à 5,26 m, y 1,22 à 2,03 m, z −0,45 à −0,17 m (plan du bras ZB = −0,31 m).
 // Composition : bras coudé mécano-soudé (ensemble GA038 lui-même, sans ligne) : deux flasques de 20 mm
 // prolongés à l'arrière par les oreilles du vérin d'inclinaison, semelles dessus et dessous, moyeux des axes
 // A (pivot sur la tour) et C (support IMO), trous d'allègement, butée avant, cales et patte ; bagues des axes
@@ -13,7 +13,7 @@
 // (GP0342 = bague de l'axe GP0345 de 3 po), visserie d'après les désignations ; diamètres des autres axes, bagues,
 // oreilles et trous d'allègement estimés d'après l'échelle du dessin.
 import { inch, BRAS } from '../dim.js';
-import { GA } from './P004.js';
+import { GA, SEL } from './P004.js';
 import { tole, arc, decal } from '../outils.js';
 import { bague, axe, graisseur, pile, poser, RP, RF } from './P006.js';
 
@@ -35,11 +35,12 @@ export default function P007(api) {
     const contour = [
       ...arc(A[0], A[1], d, (240.3 * Math.PI) / 180, (150 * Math.PI) / 180, 8),
       [TL[0] - 0.05, TL[1] - 0.06], ...arc(TL[0], TL[1], 0.05, Math.PI, 0, 10), [TL[0] + 0.05, 1.9], [3.36, 1.801],
-      [3.889, 1.5], [4.65, 1.5], ...arc(C[0], C[1], d, Math.PI / 2, -Math.PI / 2, 12),
+      [3.889, 1.5], [C[0], 1.5], ...arc(C[0], C[1], d, Math.PI / 2, -Math.PI / 2, 12),
       [3.831, 1.28], [3.156, 1.664],
     ];
     const jours = [[A[0], A[1], 0.046], [C[0], C[1], 0.046], [TL[0], TL[1], 0.026], [M[0], M[1], inch(1.25)],
-      [3.45, 1.62, 0.035], [3.8, 1.42, 0.033], [3.98, 1.39, 0.04], [4.12, 1.39, 0.04], [4.26, 1.39, 0.04]];
+      [3.45, 1.62, 0.035], [3.8, 1.42, 0.033], [3.98, 1.39, 0.04], [4.12, 1.39, 0.04], [4.26, 1.39, 0.04],
+      [4.42, 1.39, 0.04], [4.75, 1.39, 0.04]];
     for (const s of [-1, 1]) {
       const z = ZB + s * zf;
       g.add(at(tole(api, contour, ef, 'red', jours), [0, 0, z]));
@@ -54,22 +55,22 @@ export default function P007(api) {
       g.add(at(box(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.014, 2 * zf - ef, 'red'), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, ZB], [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]));
       for (const s of [-1, 1]) g.add(S.weld([[a[0], a[1], ZB + s * (zf - ef / 2 - 0.003)], [b[0], b[1], ZB + s * (zf - ef / 2 - 0.003)]], 0.005, 'red'));
     };
-    semelle([3.3, 1.835 - 0.007], [3.889, 1.5 - 0.007]); semelle([3.889, 1.5 - 0.007], [4.56, 1.5 - 0.007]);
-    semelle([3.2, 1.64 + 0.007], [3.831, 1.28 + 0.007]); semelle([3.831, 1.28 + 0.007], [4.56, 1.28 + 0.007]);
+    semelle([3.3, 1.835 - 0.007], [3.889, 1.5 - 0.007]); semelle([3.889, 1.5 - 0.007], [C[0] - 0.09, 1.5 - 0.007]);
+    semelle([3.2, 1.64 + 0.007], [3.831, 1.28 + 0.007]); semelle([3.831, 1.28 + 0.007], [C[0] - 0.09, 1.28 + 0.007]);
     // Moyeux traversants des axes A et C, nervures du moyeu avant.
     for (const Q of [A, C]) g.add(at(ring(0.07, 0.046, 0.13, 'red', { axis: 'z', seg: 40 }), [Q[0], Q[1], ZB]));
     for (const a of [2.3, 2.9, 3.5, 4.1]) g.add(at(box(0.035, 0.012, 2 * zf - ef, 'red'), [C[0] + Math.cos(a) * 0.087, C[1] + Math.sin(a) * 0.087, ZB], [0, 0, a]));
     // Butée avant sur le dessus (traverse à deux montants), cales coniques sur les flancs, patte dessous.
-    g.add(box(0.05, 0.035, 2 * zo + 0.02, 'red', { r: 0.003, pos: [4.47, 1.525, ZB] }));
+    g.add(box(0.05, 0.035, 2 * zo + 0.02, 'red', { r: 0.003, pos: [C[0] - 0.18, 1.525, ZB] }));
     for (const s of [-1, 1]) {
-      g.add(box(0.05, 0.05, 0.012, 'red', { pos: [4.47, 1.53, ZB + s * (zo + 0.004)] }));
-      g.add(at(box(0.05, 0.06, 0.02, 'red', { r: 0.003 }), [4.43, 1.32, ZB + s * (zo + 0.01)], [0, 0, 0.12]));
+      g.add(box(0.05, 0.05, 0.012, 'red', { pos: [C[0] - 0.18, 1.53, ZB + s * (zo + 0.004)] }));
+      g.add(at(box(0.05, 0.06, 0.02, 'red', { r: 0.003 }), [C[0] - 0.22, 1.32, ZB + s * (zo + 0.01)], [0, 0, 0.12]));
     }
-    g.add(box(0.06, 0.05, 0.02, 'red', { pos: [4.2, 1.248, ZB] }));
+    g.add(box(0.06, 0.05, 0.02, 'red', { pos: [C[0] - 0.45, 1.248, ZB] }));
     // Platine du sélecteur (repère 15 de P004) contre le flasque gauche.
-    g.add(box(0.09, 0.09, 0.004, 'red', { pos: [4.16, 1.43, ZB - zo - 0.002] }));
+    g.add(box(0.09, 0.09, 0.004, 'red', { pos: [SEL.c[0], SEL.c[1], ZB - zo - 0.002] }));
     // Étiquette du sélecteur « STINGER CYLINDER / MAST EXTENSION » (photos).
-    g.add(at(decal(api, 'stinger', 0.1), [4.44, 1.39, ZB - zo - 0.0015], [0, Math.PI, 0]));
+    g.add(at(decal(api, 'stinger', 0.1), [C[0] - 0.21, 1.39, ZB - zo - 0.0015], [0, Math.PI, 0]));
     api.add(L(g));
   }
 

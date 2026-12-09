@@ -26,6 +26,7 @@ import { M } from '../outils.js';
 import { PORTS as PM } from './moteur-pompes.js';
 import { PORTS as PR } from './refroidisseur.js';
 import { PORTS as PP } from './panneau.js';
+import { SEL } from '../parts/P004.js';
 
 const YD = CASSETTE.y;               // dessus du plancher gris de la cassette
 const YS = RAIL + 0.385;             // dessus de la dalle du bras
@@ -35,6 +36,20 @@ const TABLE_X = -0.94;
 const cp = Math.cos(MAT.pente), sp = Math.sin(MAT.pente);
 const mat3 = (x, y, z) => [MAT.x + x * cp - z * sp, MAT.y - x * sp - z * cp, MAT.z + y];
 const matDir = (x, y, z) => [x * cp - z * sp, -x * sp - z * cp, y];
+// Les orifices du mât et de la tête ci-dessous ont été relevés quand le mât était posé en (4,97 ; 1,50 ; 0,36),
+// pente 7,5°, et la tête du bras 0,5 m plus en arrière : surMat ramène un point (ou une direction) de cette pose
+// dans le repère du mât puis le replace avec la pose actuelle ; tete décale un point de la tête ; w étire les
+// points de passage entre la dalle (x ≤ 4,3, fixe) et la tête (x ≥ 4,55, décalée).
+const MAT0 = { x: 4.97, y: 1.5, z: 0.36, pente: (7.5 * Math.PI) / 180 };
+const c0 = Math.cos(MAT0.pente), s0 = Math.sin(MAT0.pente);
+const surMat = (p) => {
+  const dX = p[0] - MAT0.x, dY = p[1] - MAT0.y;
+  return mat3(dX * c0 - dY * s0, p[2] - MAT0.z, -dX * s0 - dY * c0);
+};
+const surDir = (d) => matDir(d[0] * c0 - d[1] * s0, d[2], -d[0] * s0 - d[1] * c0);
+const DXT = 0.5;
+const tete = (p) => [p[0] + DXT, p[1], p[2]];
+const w = (p) => [p[0] + DXT * Math.min(1, Math.max(0, (p[0] - 4.3) / 0.25)), p[1], p[2]];
 
 // ------------------------------------------------------------------------------------------ petits calculs
 const add = (a, b) => a.map((v, i) => v + b[i]);
@@ -431,7 +446,7 @@ function orificesVerin(A, B, bore, ext) {
 // Vérin de levée du bras (P004, repère 13) et vérin d'inclinaison du mât (14) : plan médian du bras z = −0,31.
 const ZB = -0.31;
 const V13 = orificesVerin([3.12, 1.3, ZB], [3.62, 1.47, ZB], inch(5), 0.3);
-const V14 = orificesVerin([3.28, 1.98, ZB], [4.21, 1.81, ZB], inch(4.5), 0.24);
+const V14 = orificesVerin([3.28, 1.98, ZB], [4.71, 1.81, ZB], inch(4.5), 0.24);
 // Vérin d'avance 3 × 41 po (P014, repère 9) dans le mât : orifices vers la table (+y du mât = +z machine).
 const VFEED = (() => {
   const L = MAST.L, A = [-L + 0.5, -0.02, 0], B = [TABLE_X - 0.2, -0.02, 0], r = inch(1.5);
@@ -440,33 +455,34 @@ const VFEED = (() => {
 })();
 // Moteur de rotation Rexroth AA6VM80 (P014, repère 22) sous le boîtier : orifices de travail A / B et drain
 // sous le corps, régulation de cylindrée (headspeed) sur le flasque arrière.
-const MOT22 = {
+const MOT22 = Object.fromEntries(Object.entries({
   A: { p: [4.36, 1.155, 0.665], d: [0, -1, 0] },
   B: { p: [4.36, 1.155, 0.735], d: [0, -1, 0] },
   T3: { p: [4.46, 1.155, 0.7], d: [0, -1, 0] },
   HA: { p: [4.6, 1.2, 0.675], d: [1, 0, 0] },
   HB: { p: [4.6, 1.25, 0.725], d: [1, 0, 0] },
-};
+}).map(([k, o]) => [k, { p: surMat(o.p), d: surDir(o.d) }]));
 // Mandrin Boyles 12HH (P022, carter 8) et serre-tiges Boyles 12HH (P023) : orifices de manœuvre côté droit.
-const CHUCK = { p: [4.38, 1.6, 0.862], d: [0, 0, 1] };
-const CLAMP = { p: [4.75, 1.47, 0.905], d: [0, 0, 1] };
+const CHUCK = { p: surMat([4.38, 1.6, 0.862]), d: [0, 0, 1] };
+const CLAMP = { p: surMat([4.75, 1.47, 0.905]), d: [0, 0, 1] };
 // Broche principale (P024, repère 17) : bout arrière, injection d'eau.
-const BROCHE = { p: [3.68, 1.615, 0.7], d: [-1, 0, 0] };
+const BROCHE = { p: surMat([3.68, 1.615, 0.7]), d: surDir([-1, 0, 0]) };
 // Bloc de contre-pilotage YGI du support IMO horizontal (P008, repère 7) : orifices V1 / V2 sur la face +z,
 // C1 / C2 ajoutés sur la face avant ; moteur White (repère 10) : deux orifices.
-const YGI8 = { V: [[4.787, 1.229, -0.447], [4.799, 1.261, -0.447]], dV: [0, 0, 1] };
-const WHITE8 = [{ p: [4.89, 1.226, -0.58], d: [0.93, -0.36, 0] }, { p: [4.876, 1.187, -0.58], d: [0.93, -0.36, 0] }];
+const YGI8 = { V: [[4.787, 1.229, -0.447], [4.799, 1.261, -0.447]].map(tete), dV: [0, 0, 1] };
+const WHITE8 = [{ p: tete([4.89, 1.226, -0.58]), d: [0.93, -0.36, 0] }, { p: tete([4.876, 1.187, -0.58]), d: [0.93, -0.36, 0] }];
 // Swivel hydraulique SAE 06 à quatre voies (P004, repère 6) au centre de la première couronne.
-const SWIVEL = [[4.751, 1.715, ZB], [4.783, 1.703, ZB], [4.815, 1.692, ZB], [4.847, 1.68, ZB]].map((p) => add(p, mul(DIR_TETE_Y, 0.018)));
+const SWIVEL = [[4.751, 1.715, ZB], [4.783, 1.703, ZB], [4.815, 1.692, ZB], [4.847, 1.68, ZB]].map((p) => add(tete(p), mul(DIR_TETE_Y, 0.018)));
 // Sélecteur 6/2 (P004, repère 15) : trois orifices sur le dessus.
-const SELECT = [4.13, 4.16, 4.19].map((x) => [x, 1.555, -0.41]);
+const SELECT = SEL.dessus;
 // Bloc YGI de la structure en L (P009, repère 25) : orifices sous le bloc.
-const YGI9 = [[4.53, 1.862, 0.07], [4.562, 1.851, 0.07]];
+const YGI9 = [[4.53, 1.862, 0.07], [4.562, 1.851, 0.07]].map(tete);
 const DIR_YGI9 = [-DIR_TETE_Y[0], -DIR_TETE_Y[1], 0];
 // Passage des boyaux au centre de la plaque avant de la structure en L (couronne de 24 boulons).
-const PASSAGE = [5.16, 1.5, ZB];
+const PASSAGE = tete([5.16, 1.5, ZB]);
 // Boyaux des stingers (P014, repère 8) : bout avant de chacun, sur le mât.
-const STINGERS = [1, -1].map((s) => mat3(-MAST.L + 0.66, 0.06 + 0.045, s * (MAST.zc + MAST.cw / 2 + 0.085)));
+// (supports des stingers de P014 : YS = 0,165 sur la face côté table, ZS = flanc des membrures + 0,02)
+const STINGERS = [1, -1].map((s) => mat3(-MAST.L + 0.66, 0.165 + 0.045, s * (MAST.zc + MAST.cw / 2 + 0.02)));
 
 // Plaque de raccords rapides de la foreuse (plan P001) : verticale, face avant vers la tête, contre le flanc droit
 // de la dalle du bras. Repère [x0, y, z] du centre ; prises (nom, taille en seizièmes, mâle ou femelle).
@@ -536,8 +552,8 @@ export function boyauxTete(api) {
   // ---- Gros faisceau sous gaine spiralée (ph16, ph17) : de la face avant de la plaque, sous le boîtier et le
   // moteur de rotation, il boucle devant la tête près du sol et remonte sur le flanc droit, où les boyaux se
   // séparent vers le moteur de rotation, le mandrin et le serre-tiges.
-  const E = [4.66, 1.07, 1.0];
-  const faisceau = [[QPL.x + 0.09, QPL.y, QPL.z + 0.01], [4.45, 1.06, 0.82], [4.9, 1.02, 0.85], [5.25, 0.9, 0.82], [5.4, 0.7, 0.75], [5.32, 0.56, 0.86], [5.1, 0.66, 0.98], [4.92, 0.92, 1.02], E];
+  const E = w([4.66, 1.07, 1.0]);
+  const faisceau = [[QPL.x + 0.09, QPL.y, QPL.z + 0.01], ...[[4.45, 1.06, 0.82], [4.9, 1.02, 0.85], [5.25, 0.9, 0.82], [5.4, 0.7, 0.75], [5.32, 0.56, 0.86], [5.1, 0.66, 0.98], [4.92, 0.92, 1.02]].map(w), E];
   g.add(boyau(api, 'gros faisceau (gaine spiralée)', faisceau, 0.052, { gaine: 'spirale', raccords: [false, false] }));
   g.add(collier(api, faisceau[0], [1, 0, 0], 0.064));
   g.add(collier(api, E, unit(sub(E, faisceau[faisceau.length - 2])), 0.064));
@@ -549,9 +565,9 @@ export function boyauxTete(api) {
       ['DRAIN T3', 'drainF', MOT22.T3, 0.016, [[4.56, 1.09, 0.9], [4.48, 1.09, 0.74]]],
       ['HEADSPEED 1', 'hsF', MOT22.HA, 0.009, [[4.66, 1.12, 0.8], [4.66, 1.2, 0.68]]],
       ['HEADSPEED 2', 'hsM', MOT22.HB, 0.009, [[4.68, 1.14, 0.84], [4.66, 1.25, 0.74]]],
-      ['CHUCK', 'chuckF', CHUCK, 0.012, [[4.62, 1.2, 1.02], [4.45, 1.45, 0.98], [CHUCK.p[0], 1.58, 0.93]]],
+      ['CHUCK', 'chuckF', CHUCK, 0.012, [[4.62, 1.2, 1.02], [4.45, 1.45, 0.98], [4.38, 1.58, 0.93]]],
       ['CLAMP', 'clampM', CLAMP, 0.012, [[4.72, 1.2, 1.0], [4.75, 1.4, 0.97]]],
-    ];
+    ].map(([n, pr, port, r, mid]) => [n, pr, port, r, mid.map(surMat)]);
     lignes.forEach(([nom, pr, port, r, mid], i) => {
       const a = prise(pr, 1);
       const off = [0, (i % 3 - 1) * 0.02, (Math.floor(i / 3) - 1) * 0.02];
@@ -611,20 +627,20 @@ export function boyauxTete(api) {
       if (nom === 'YGI dip') {
         const zf = -0.433;
         // Nappe du côté gauche : les boyaux pendent sous la tête (ph18) avant de remonter.
-        suite = [[4.42, 0.7, -0.18 - i * 0.02], [4.58, 0.42 + i * 0.02, -0.3 - i * 0.02], [4.72, 0.62, zf + 0.02], [4.76 + i * 0.012, 0.98, zf], [4.77 + i * 0.012, 1.1, zf], [port[0], port[1] - 0.03, zf], add(port, [0, 0, 0.014]), port];
+        suite = [...[[4.42, 0.7, -0.18 - i * 0.02], [4.58, 0.42 + i * 0.02, -0.3 - i * 0.02], [4.72, 0.62, zf + 0.02], [4.76 + i * 0.012, 0.98, zf], [4.77 + i * 0.012, 1.1, zf]].map(w), [port[0], port[1] - 0.03, zf], add(port, [0, 0, 0.014]), port];
       } else {
         // Remontée entre le bras et le mât (z ≈ 0), passage devant la garde du vérin d'inclinaison.
         const zc = 0.02 - (i - 2) * 0.022;
-        const haut = [[4.33, 1.2, zc], [4.35, 1.6, zc], [4.36, 1.95 + (i - 2) * 0.015, zc - 0.05]];
+        const haut = [[4.33, 1.2, zc], [4.35, 1.6, zc], [4.36, 1.95 + (i - 2) * 0.015, zc - 0.05]].map(w);
         const zs = -0.475 - (i - 2) * 0.024;
         suite = nom === 'sélecteur'
-          ? [[4.4, 0.72, -0.16 - i * 0.02], [4.55, 0.45 + i * 0.02, -0.28 - i * 0.02], [4.5, 0.75, zs + 0.02], [4.32, 1.12, zs], [4.24, 1.45, zs], [4.2, 1.64, zs + 0.03], [port[0] + 0.01, port[1] + 0.07, port[2] - 0.02], add(port, mul(d, 0.03)), port]
-          : [...haut, [4.33, 1.92, -0.28 - (i - 4) * 0.025], [4.42, 1.81, -0.3 + (i - 4) * 0.03], [4.55, 1.8, -0.31 + (i - 4) * 0.03], ...dansSwivel(i - 4)];
+          ? [...[[4.4, 0.72, -0.16 - i * 0.02], [4.55, 0.45 + i * 0.02, -0.28 - i * 0.02], [4.5, 0.75, zs + 0.02], [4.32, 1.12, zs], [4.24, 1.45, zs]].map(w), [port[0] - 0.12, 1.64, zs + 0.03], [port[0] + 0.01, port[1] + 0.07, port[2] - 0.02], add(port, mul(d, 0.03)), port]
+          : [...haut, ...[[4.33, 1.92, -0.28 - (i - 4) * 0.025], [4.42, 1.81, -0.3 + (i - 4) * 0.03], [4.55, 1.8, -0.31 + (i - 4) * 0.03]].map(w), ...dansSwivel(i - 4)];
       }
       B(`banc ${k + 1}${c} → ${nom}`, [...debut, ...suite], 0.011, { raccords: [false, true] });
     });
     // Sélecteur, troisième orifice → swivel, troisième voie (sortie stinger / rallonge vers le mât).
-    const pts = [SELECT[2], add(SELECT[2], [0, 0.05, 0]), [4.24, 1.66, -0.45], [4.32, 1.8, -0.34], [4.42, 1.815, -0.3], [4.55, 1.805, -0.29], ...dansSwivel(2)];
+    const pts = [SELECT[2], add(SELECT[2], [0, 0.05, 0]), add(SELECT[2], [0.06, 0.12, -0.02]), [4.85, 1.8, -0.34], [4.95, 1.815, -0.3], [5.05, 1.805, -0.29], ...dansSwivel(2)];
     B('sélecteur → swivel', pts, 0.011);
     g.add(S.at(S.cyl(0.011, 0.012, 'red', { seg: 10 }), add(SWIVEL[3], mul(DIR_TETE_Y, 0.006))));
   }
@@ -633,7 +649,7 @@ export function boyauxTete(api) {
   // devant la tête et remonte vers le bloc YGI de la couronne de rotation du mât (P009) ; deux boyaux de 3/8 po.
   {
     const d0 = [Math.cos(T20), -Math.sin(T20), 0];
-    const pts = [PASSAGE, add(PASSAGE, mul(d0, 0.12)), [5.42, 1.2, -0.3], [5.42, 0.8, -0.22], [5.3, 0.62, -0.05], [5.0, 0.66, 0.06], [4.6, 0.85, 0.085], [4.46, 1.1, 0.085], [4.45, 1.45, 0.085], [4.45, 1.68, 0.085]];
+    const pts = [PASSAGE, add(PASSAGE, mul(d0, 0.12)), ...[[5.42, 1.2, -0.3], [5.42, 0.8, -0.22], [5.3, 0.62, -0.05], [5.0, 0.66, 0.06], [4.6, 0.85, 0.085], [4.46, 1.1, 0.085], [4.45, 1.45, 0.085], [4.45, 1.68, 0.085]].map(tete)];
     g.add(boyau(api, 'gaine du swivel (spiralée)', pts, 0.03, { gaine: 'spirale', raccords: [false, false] }));
     const fin = pts[pts.length - 1];
     YGI9.forEach((p, i) => {
@@ -643,8 +659,8 @@ export function boyauxTete(api) {
   }
 
   // ---- Chaînes de retenue des boucles (ph16, ph17, ph18).
-  g.add(chaine(api, [4.93, 1.16, 0.97], [5.1, 0.68, 0.98], 0.012));
-  g.add(chaine(api, [5.2, 1.22, -0.15], [5.32, 0.66, -0.06], 0.012));
+  g.add(chaine(api, w([4.93, 1.16, 0.97]), w([5.1, 0.68, 0.98]), 0.012));
+  g.add(chaine(api, w([5.2, 1.22, -0.15]), w([5.32, 0.66, -0.06]), 0.012));
   return g;
 }
 

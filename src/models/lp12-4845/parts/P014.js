@@ -122,9 +122,11 @@ export default function P014(api, opts = {}) {
     box(0.05, 0.07, 0.07, 'blackCast', { pos: [xH - XHS.e / 2 - 0.15, HS - 0.06, zD - 0.02] }),
   ), [-0.35, 0, 0]);
 
-  // 21 — garde de lubrification : réservoir zingué jaune et tôle perforée, sous la table (photos, côté bras).
+  // 21 — garde de lubrification : réservoir zingué jaune et tôle perforée, côté bras, au-dessus de la membrure
+  // haute du mât couché (ph16, ph17, ph18 : le couvercle jaune dépasse au-dessus du mât, derrière la tête).
   {
     const g = group();
+    g.position.z = -0.5;
     g.add(at(cyl(0.085, 0.3, M.zincJaune, { axis: 'z', seg: 28 }), [TX + 0.02, -yT - 0.13, 0.04]));
     g.add(at(cyl(0.05, 0.02, M.zincJaune, { axis: 'z' }), [TX + 0.02, -yT - 0.13, -0.12]));
     g.add(at(perforee(api, rrect(0, 0, 0.3, 0.36, 0.01), [0.02, 0.02, 0.28, 0.34], 0.022, 0.012, 0.004, M.zincJaune), [TX - 0.31, -yT - 0.035, 0.18], [Math.PI / 2, 0, 0]));
@@ -181,8 +183,10 @@ export default function P014(api, opts = {}) {
     api.part('3', g, [0.4, 0, 0]);
   }
 
-  // 6 — supports des stingers : profilés en U le long des flancs, à l'arrière, platines de bout.
-  const ZS = ZO + 0.085, YS = 0.06;
+  // 6 — supports des stingers : profilés en U le long des flancs, à l'arrière, platines de bout. Sur les photos
+  // (ph16, ph21), les deux stingers sont à la hauteur des membrures (mât couché) et en avant de leur face côté table :
+  // leurs profilés reposent sur cette face, au-dessus des têtes de vis du caisson arrière.
+  const ZS = ZO + 0.02, YS = 0.165;
   {
     const g = group();
     for (const s of [-1, 1]) {
@@ -198,8 +202,9 @@ export default function P014(api, opts = {}) {
   }
 
   // 8 — stingers (×2) : tubes noirs dans leurs supports, tige vers l'arrière ; 13 — rallonges 12 po ;
-  // 12 — assises ; 15 — goupilles à anneau (×4, avec chaînettes).
-  const xr = -L - 0.15, xe = xr - 0.27;
+  // 12 — assises ; 15 — goupilles à anneau (×4, avec chaînettes). Sur ph16, les assises sont à un peu plus d'un
+  // demi-mètre derrière le bout du mât, au-dessus de l'arrière du réservoir hydraulique.
+  const xr = -L - 0.18, xe = xr - 0.27;
   for (const s of [-1, 1]) {
     const z = s * ZS;
     api.part('8', group(
