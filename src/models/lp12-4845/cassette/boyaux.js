@@ -125,6 +125,15 @@ function matNu() {
   return MNU;
 }
 
+/** Boyau de caoutchouc rouge (refoulement de la pompe Fill-Rite, ph18). */
+let MROUGE = null;
+function matRouge() {
+  if (MROUGE) return MROUGE;
+  MROUGE = new THREE.MeshStandardMaterial({ color: 0x9b1c1c, roughness: 0.55, metalness: 0 });
+  MROUGE.name = 'lp12-boyau-rouge';
+  return MROUGE;
+}
+
 // ------------------------------------------------------------------------------------------ éléments de boyau
 
 const longueur = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getLength();
@@ -442,6 +451,18 @@ const desc = (f, [y, z]) => [f.p, [f.p[0], f.p[1] - 0.05, f.p[2]], [f.p[0] + 0.0
     const pts = [a, [a[0], a[1] - 0.012, a[2] - 0.06], [1.92, YD + 0.03, 0.53], [2.03, YD + 0.04, 0.51], [2.1, 1.05, 0.505], fin];
     B('eau triplex → tête', pts, 0.015, { raccords: [false, false] });
   }
+  // ---- 8. Refoulement de la pompe à main Fill-Rite (P001 repère 5, montant avant de l'armoire) : ph18 montre son
+  // boyau rouge qui monte le long du montant ; il traverse la cassette entre le bout de l'armoire et le poteau du
+  // châssis, au-dessus des faisceaux, et entre par l'orifice latéral libre de la tête de filtre de retour arrière du
+  // réservoir (remplissage filtré ; tracé estimé, le plan hydraulique ne montre pas la pompe de remplissage).
+  {
+    const b = add(PR.teteFiltreArriereCote, [-0.01, 0, 0]);   // (au bout de l'écrou de l'adaptateur)
+    const pts = [[2.66, YD + 0.56, -0.9], [2.64, YD + 0.66, -0.86], [2.565, 1.71, -0.76], [2.56, 1.715, -0.5], [2.56, 1.715, 0.15], [2.48, 1.69, 0.38],
+      [2.3, 1.655, 0.5], [2.1, 1.645, 0.66], [b[0] - 0.08, b[1], b[2] - 0.01], [b[0] - 0.035, b[1], b[2]], b];
+    const o = boyau(api, 'refoulement Fill-Rite → tête de filtre arrière', pts, 0.012, { raccords: [true, true] });
+    o.traverse((c) => { if (c.isMesh && c.userData.trace) c.material = matRouge(); });
+    g.add(o);
+  }
   return g;
 }
 
@@ -663,6 +684,58 @@ export function boyauxTete(api) {
     const pts = [SELECT[2], add(SELECT[2], [0, 0.05, 0]), add(SELECT[2], [0.01, 0.12, -0.035]), [4.75, 1.99, -0.45], [4.88, 1.99, -0.3], ...dansSwivel(2)];
     B('sélecteur → swivel', pts, 0.011);
     g.add(S.at(S.cyl(0.011, 0.012, 'red', { seg: 10 }), add(SWIVEL[3], mul(DIR_TETE_Y, 0.006))));
+  }
+
+  // ---- Tiroirs 1 (longitudinal, vérins 4A / 4B du plan P002) et 4 (rotation de table : IMO SPH 18, réducteur 22,
+  // moteur 24) : ces organes ne sont pas dessinés dans le modèle (ni dans le manuel GA035 ni sur les photos de la
+  // position de transport) ; leurs boyaux suivent la dalle sous le mât et entrent, côté glissière, dans les trous de
+  // la plaque perforée du support de boyaux de la glissière (P010 repère 4), vers l'avant où sont ces organes.
+  {
+    // Trous de la plaque perforée (relevés sur P010 posé par P004) : x, y sur l'axe du trou, z de la colonne ; normale.
+    const nP = [0.989, -0.148, 0];
+    const trou = (i, j) => [4.8138 + j * 0.00737, 1.6206 + j * 0.04945, i ? 0.177 : 0.217];
+    [[0, 'A', trou(0, 3), 'longitudinal 4A / 4B'], [0, 'B', trou(0, 2), 'longitudinal 4A / 4B'],
+      [3, 'A', trou(1, 1), 'rotation de table'], [3, 'B', trou(1, 0), 'rotation de table']].forEach(([k, c, h, nom]) => {
+      const a = boutBanc(k, c);
+      const t = unit(sub(a, avantBanc(k, c)));
+      const pts = [a, add(a, mul(t, 0.035)), [4.3, a[1] + 0.012, a[2]], [4.55, (a[1] + h[1]) / 2 + 0.02, (a[2] + h[2]) / 2],
+        add(h, mul(nP, -0.12)), add(h, mul(nP, -0.04)), h];
+      B(`banc ${k + 1}${c} → ${nom} (support de boyaux P010)`, pts, 0.011, { raccords: [false, false] });
+    });
+  }
+
+  // ---- Tiroirs 3 (bras, vérin de levée 78 du plan P002 = P004 repère 13) et 5 (inclinaison du mât, vérin 79 = P004
+  // repère 14) : boyaux entiers depuis les orifices A (dessus) et B (dos) du banc. Ils passent sous le mât au ras de la
+  // dalle, remontent le long du flanc droit de la tour (ph18 : boyaux bridés en haut de la tour), entrent dans la tour
+  // par-dessus le flasque pour le vérin de levée (orifices sous le bras) ; ceux du vérin d'inclinaison arrivent de
+  // côté, sous sa garde, sur des coudes à 90° vissés dans les orifices du dessus du fût.
+  {
+    const ZV = ZB;
+    const PA = (k) => PP[`banc.${k + 1}.A`], PBk = (k) => PP[`banc.${k + 1}.B`];
+    // Départs : A descend entre les raccords B de deux tiroirs voisins, B part droit vers la gauche ; sous le mât.
+    const departA = (k) => { const a = PA(k), x = a[0]; return [a, [x, 1.39, 0.497], [x + 0.022, 1.385, 0.458], [x + 0.025, 1.33, 0.445], [x + 0.025, 1.293, 0.38], [x + 0.025, 1.29, 0.3], [x + 0.022, 1.29, 0.12]]; };
+    const departB = (k) => { const b = PBk(k), x = b[0]; return [b, [x, 1.283, 0.36], [x, 1.284, 0.12]]; };
+    const R = 0.014;
+    // Vérin de levée : coudes vers l'arrière (−x) sur les deux orifices.
+    const [o13a, o13b] = V13;
+    const [c13a, f13a] = coude(api, o13a.p, o13a.d, [-1, 0, 0], R, 0.011);
+    const [c13b, f13b] = coude(api, o13b.p, o13b.d, [-1, 0, 0], R, 0.011);
+    g.add(c13a, c13b);
+    const arm = 2;
+    B('banc 3A → vérin de levée (fond)', [...departA(arm), [3.37, 1.33, -0.02], [3.27, 1.55, -0.065], [3.245, 1.85, -0.065], [3.14, 2.04, -0.07],
+      [3.075, 2.08, -0.17], [3.07, 2.06, -0.275], [3.066, 1.9, -0.29], [3.068, 1.55, -0.296], [3.08, 1.45, -0.305], [f13a[0] - 0.03, f13a[1] + 0.005, ZV], f13a], 0.011, { raccords: [false, true] });
+    B('banc 3B → vérin de levée (tige)', [...departB(arm), [3.35, 1.32, -0.03], [3.32, 1.55, -0.07], [3.30, 1.85, -0.075], [3.19, 2.05, -0.085],
+      [3.1, 2.085, -0.2], [3.095, 2.06, -0.33], [3.093, 1.9, -0.335], [3.096, 1.62, -0.332], [3.14, 1.515, -0.318], [3.25, 1.505, -0.31], [f13b[0] - 0.04, f13b[1], ZV], f13b], 0.011, { raccords: [false, true] });
+    // Vérin d'inclinaison : coudes vers la droite (+z) sous la garde.
+    const [o14a, o14b] = V14;
+    const [c14a, f14a] = coude(api, o14a.p, o14a.d, [0, 0, 1], R, 0.011);
+    const [c14b, f14b] = coude(api, o14b.p, o14b.d, [0, 0, 1], R, 0.011);
+    g.add(c14a, c14b);
+    const tilt = 4;
+    B('banc 5A → vérin d\'inclinaison (fond)', [...departA(tilt), [3.47, 1.33, -0.03], [3.4, 1.6, -0.075], [3.37, 1.9, -0.08], [3.355, 2.05, -0.1],
+      [f14a[0] + 0.001, f14a[1], -0.17], [f14a[0], f14a[1], f14a[2] + 0.04], f14a], 0.011, { raccords: [false, true] });
+    B('banc 5B → vérin d\'inclinaison (tige)', [...departB(tilt), [3.55, 1.31, -0.02], [3.75, 1.45, -0.1], [4.0, 1.65, -0.13], [4.22, 1.88, -0.15],
+      [f14b[0] - 0.01, f14b[1], -0.17], [f14b[0], f14b[1], f14b[2] + 0.04], f14b], 0.011, { raccords: [false, true] });
   }
 
   // ---- Swivel → structure en L : gaine spiralée sortant du passage central de la plaque avant (ph17), qui retombe

@@ -51,8 +51,9 @@ export default function P001(api) {
     for (const x of [0.7, 1.23, 1.95, 2.9]) g.add(box(0.08, 0.06, 2 * PIONS.z + 0.1, M.gris, { pos: [x, YD - 0.1, 0] }));
     // Plancher gris foncé (tôle épaisse, coins arrondis) et bandes rouges et blanches sur ses chants ; deux trous à
     // passe-tôle pour le refoulement de la pompe 44 et le pilotage LS qui remontent du dessous (cassette/boyaux.js) ;
-    // trou à passe-tôle du câble W71 du moteur (cassette/moteur-pompes.js) ; logements des pointes des pions de centrage arrière (P003 repère 7), qui dépassent des longerons.
-    g.add(toleXZ(api, rrect(x0, -ZE - 0.02, x1, ZE + 0.02, 0.05), 0.07, YD - 0.035, M.gris, [[1.7, 0.545, 0.04], [1.42, 0.55, 0.021], [1.45, -0.33, 0.03], ...PIONS.x.filter((x) => x < 3.07).flatMap((x) => [[x, PIONS.z, 0.044], [x, -PIONS.z, 0.044]])]));
+    // trous à passe-tôle du câble W71 du moteur (cassette/moteur-pompes.js) et du toron des câbles de l'armoire
+    // (cassette/panneau.js, TORON) ; logements des pointes des pions de centrage arrière (P003 repère 7), qui dépassent des longerons.
+    g.add(toleXZ(api, rrect(x0, -ZE - 0.02, x1, ZE + 0.02, 0.05), 0.07, YD - 0.035, M.gris, [[1.7, 0.545, 0.04], [1.42, 0.55, 0.021], [1.45, -0.33, 0.03], [1.8, -0.3, 0.062], ...PIONS.x.filter((x) => x < 3.07).flatMap((x) => [[x, PIONS.z, 0.044], [x, -PIONS.z, 0.044]])]));
     for (const s of [-1, 1]) {
       g.add(at(bande(api, 1.2, 0.05, 'rbrbrb'), [1.3, YD - 0.035, s * (ZE + 0.021)], s > 0 ? null : [0, Math.PI, 0]));
       // Caisson rouge : écusson Machines Roger, ouïes, bride de la tuyauterie.
@@ -85,8 +86,7 @@ export default function P001(api) {
     g.add(at(cyl(0.03, 0.05, 'red', { axis: 'y' }), [2.66, YD + 0.53, -0.9]));
     g.add(rod([2.66, YD + 0.42, -0.94], [2.7, YD + 0.72, -0.96], 0.008, 'zinc'));
     g.add(at(cyl(0.016, 0.1, 'orange', { axis: 'z' }), [2.7, YD + 0.72, -0.99]));
-    // (le boyau contourne le bout avant de l'armoire et passe au-dessus des câbles d'alimentation 600 V)
-    g.add(S.hose([[2.66, YD + 0.56, -0.9], [2.63, YD + 0.68, -0.84], [2.57, YD + 0.6, -0.7], [2.5, YD + 0.45, -0.63], [2.42, YD + 0.3, -0.58], [2.38, YD + 0.22, -0.52]], 0.012));
+    // (son boyau de refoulement vers la tête de filtre arrière du réservoir est tracé dans cassette/boyaux.js)
     api.part('5', g, [0, -0.25, 0]);
   }
 

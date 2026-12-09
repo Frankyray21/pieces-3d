@@ -43,6 +43,8 @@ const PRISE_A = (35 * PI) / 180;
 const PRISE_D = [Math.cos(PRISE_A), -Math.sin(PRISE_A)];
 const PRISE_F = [2.64, 1.86];     // centre de la face inclinée du capot
 const PRISE_Z = -0.81;
+// Passe-tôle du toron des câbles de l'armoire dans le plancher (P001 le perce).
+export const TORON = { x: 1.8, z: -0.3 };
 
 // Récepteur de la télécommande (Scanreco G3) : boîtier inox sur poteau, devant l'armoire.
 // (x : 1 cm derrière les flasques de la tour du bras, P006, qui commencent en x = 2,98)
@@ -60,7 +62,10 @@ const xTiroir = (k) => BANC.xe + (k + 0.5) * BANC.pas;
 // Boyaux A (dessus) et B (dos) de chaque tiroir, arrêtés devant le banc. Ceux que boyaux.js prolonge vers la tête
 // (tiroirs 2 = dip, 6 = stinger / rallonge, 7 = rotation du mât) descendent au ras de la dalle et s'arrêtent plus
 // en avant, chacun dans son couloir (z), sous les bouts des autres : leur suite ne traverse aucun autre bout.
-const COULOIR = { 1: [0.2, 0.175], 5: [0.15, 0.125], 6: [0.1, 0.075] };
+// (tiroirs 1 = longitudinal et 4 = rotation de table : prolongés vers le support de boyaux de la glissière du mât ;
+// les tiroirs 3 = bras et 5 = inclinaison du mât ont leurs boyaux entiers dans boyaux.js, directement vers les vérins)
+const COULOIR = { 0: [0.25, 0.225], 1: [0.2, 0.175], 3: [0.15, 0.125], 5: [0.1, 0.075], 6: [0.05, 0.025] };
+export const BANC_VERS_VERINS = [2, 4];
 const cheminBanc = (k, c) => {
   const x = xTiroir(k);
   if (c === 'A') {
@@ -333,6 +338,17 @@ export function panneau(api) {
   const g = group();
   const porte = (o, x, y, d = 0) => g.add(at(o, [x, y, ZF - d], [0, PI, 0]));      // +Z local → vers l'extérieur
   const bout = (o, y, z, d = 0) => g.add(at(o, [XB + d, y, z], [0, PI / 2, 0]));  // +Z local → vers l'avant
+  // Toron des câbles qui sortent sous les coffrets (et du câble du récepteur) : sur le plancher, ils convergent vers un
+  // passe-tôle du plancher (TORON) par lequel ils descendent sous la cassette ; une place par câble sur un cercle (11).
+  // (départs vers le moteur, les électrovannes, les capteurs et le refroidisseur d'après les plans PA-UNI : les câbles
+  // ne sont pas attribués un à un, leur passage sous le plancher est estimé)
+  let nToron = 0;
+  const toron = (r) => {
+    const k = nToron++;
+    const [dx, dz] = [Math.cos((k / 11) * 2 * PI) * 0.0375, Math.sin((k / 11) * 2 * PI) * 0.0375];
+    return [[TORON.x + dx * 1.6 - 0.05, YD + r + 0.002, TORON.z + dz * 1.6], [TORON.x + dx, YD + 0.03, TORON.z + dz], [TORON.x + dx, YD - 0.012, TORON.z + dz]];
+  };
+  g.add(at(S.lathe([[0.049, -0.012], [0.061, -0.012], [0.061, -0.004], [0.07, -0.004], [0.07, 0.004], [0.061, 0.004], [0.061, 0.012], [0.049, 0.012]], 'rubber', { seg: 28 }), [TORON.x, YD + 0.0045, TORON.z]));
 
   // Coffrets Hoffman inox brossé (caisson à bords arrondis, joint noir, porte à rebord), charnières aux bouts,
   // serrures quart de tour au joint des deux portes.
@@ -454,7 +470,7 @@ export function panneau(api) {
       g.add(rod([x - w / 2 - 0.004, YA - 0.02, ZF + 0.08], [x - w / 2 - 0.004, YA - 0.06, ZF + 0.08], 0.003, 'zinc'));
       g.add(rod([x - w / 2 - 0.004, YA - 0.06, ZF + 0.04], [x - w / 2 - 0.004, YA - 0.06, ZF + 0.08], 0.003, 'zinc'));
       g.add(at(cyl(0.014, 0.02, 'blackCast', { seg: 16 }), [x, YA - 0.1, ZF + 0.06]));
-      g.add(S.cable([[x, YA - 0.105, ZF + 0.06], [x - 0.01, YA - 0.2, ZF + 0.08], [x - 0.05, YD + 0.12, ZF + 0.25], [x - 0.12, YD + 0.03, ZF + 0.45]], 0.011, { material: K.gaineNoire }));
+      g.add(S.cable([[x, YA - 0.105, ZF + 0.06], [x - 0.01, YA - 0.2, ZF + 0.08], [x - 0.05, YD + 0.12, ZF + 0.25], [x - 0.08, YD + 0.03, ZF + 0.45], ...toron(0.011)], 0.011, { material: K.gaineNoire, seg: 48 }));
     };
     ilme(fx(1253), true); ilme(fx(1349), false); ilme(fx(1437), false);
     for (const z of [ZF + 0.03, ZF + 0.07]) {
@@ -477,7 +493,7 @@ export function panneau(api) {
       // (le premier, x = 1,55, descend jusqu'au passe-tôle du câble W71 du moteur, x = 1,45, z = −0,33)
       if (x === 1.55) { g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], [x - 0.04, YD + 0.14, z + 0.22], [x - 0.09, YD + 0.06, -0.37], [1.45, YD + 0.012, -0.33]], 0.0095, { material: K.gaineNoire })); continue; }
       const mi = x > 2.0 ? [[x - 0.02, 1.175, -0.65], [x - 0.03, 1.167, -0.607], [x - 0.06, 1.1, -0.57]] : [[x - 0.04, YD + 0.12, z + 0.2]];
-      g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], ...mi, [x - 0.1, YD + 0.03, z + 0.38]], 0.0095, { material: K.gaineNoire }));
+      g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], ...mi, [x - 0.08, YD + 0.03, z + 0.36], ...toron(0.0095)], 0.0095, { material: K.gaineNoire, seg: 48 }));
     }
   }
 
@@ -530,7 +546,7 @@ export function panneau(api) {
     g.add(box(0.05, 0.03, 0.045, K.ilme, { r: 0.004, pos: [x + 0.08, y + h / 2 + 0.015, z] }));
     g.add(box(0.045, 0.04, 0.04, K.ilme, { r: 0.008, pos: [x + 0.08, y + h / 2 + 0.05, z] }));
     // (le câble descend derrière le boîtier, devant les flasques de la tour du bras)
-    g.add(S.cable([[x + 0.105, y + h / 2 + 0.05, z], [x + 0.14, y + h / 2 + 0.035, z + 0.08], [x + 0.15, y + 0.08, z + 0.11], [x + 0.15, y - 0.1, z + 0.13], [x + 0.1, y - 0.4, z + 0.14]], 0.006));
+    g.add(S.cable([[x + 0.105, y + h / 2 + 0.05, z], [x + 0.14, y + h / 2 + 0.035, z + 0.08], [x + 0.15, y + 0.08, z + 0.11], [x + 0.15, y - 0.1, z + 0.13], [x + 0.1, y - 0.4, z + 0.14], [x + 0.08, 1.2, z + 0.13], [2.6, 1.15, -0.3], [2.1, YD + 0.03, -0.3], ...toron(0.006)], 0.006, { seg: 64 }));
     // Poteau gris et platine sous le boîtier.
     g.add(box(0.2, 0.008, 0.14, M.gris, { pos: [x, y - h / 2 - 0.004, z] }));
     g.add(box(0.05, y - h / 2 - 0.008 - (RAIL + 0.08), 0.05, M.gris, { pos: [x, (y - h / 2 - 0.008 + RAIL + 0.08) / 2, z + 0.02] }));
@@ -617,8 +633,10 @@ export function distributeurs(api) {
       g.add(S.tube([[x, y0 - 0.006, z1 + 0.014], [x + 0.008, YS + 0.006, z1 + 0.006], [x + 0.03, YS + 0.006, zm], [x + 0.05, YS + 0.01, z0 - 0.01]], 0.0045, 'black', { seg: 16, radial: 8 }));
       g.add(raccord(0.018, 0.04, 'y', [x, y1 + 0.004, 0.5]));
       g.add(raccord(0.016, 0.035, '-z', [x, y0 + 0.034, z0]));
-      g.add(S.hose(cheminBanc(k, 'A'), 0.011));
-      g.add(S.hose(cheminBanc(k, 'B'), 0.01));
+      if (!BANC_VERS_VERINS.includes(k)) {
+        g.add(S.hose(cheminBanc(k, 'A'), 0.011));
+        g.add(S.hose(cheminBanc(k, 'B'), 0.01));
+      }
     }
     g.add(S.merged(corps, 'zinc'), S.merged(bobines, 'plastic'), S.merged(ecrous, 'brass'), S.merged(connecteurs, 'plastic'));
     // Plaque d'extrémité, écrous des tirants aux deux bouts.
@@ -641,16 +659,16 @@ export function distributeurs(api) {
         [3.5, yb, 0.33 + dz], [3.56, yb, 0.395 + dz], [3.85, yb, 0.395 + dz], [4.06, yb, 0.3 + dz], [4.15, yb, 0.22 + dz], [4.19, YS - 0.012, 0.205 + dz], [4.235, 1.18, 0.2 + dz],
         [4.272, 1.14, 0.19 + dz], [4.29, 1.1, 0.178 + dz], [4.31, 1.067, 0.162 + dz], [4.338, 1.025, 0.138 + dz], [4.37, 0.983, 0.104 + dz], [4.402, 0.943, 0.068 + dz]], 0.005, 'bleuRoi', { seg: 90, radial: 8, ends: 'none' }));
     }
-    // Lien de serrage noir autour des quatre boyaux des tiroirs 2 et 6 (boyaux.js) et des trois conduites bleues.
+    // Lien de serrage noir autour des deux boyaux du tiroir 2 (boyaux.js) et des trois conduites bleues.
     {
       const d = new THREE.Vector3(0.07, -0.078, -0.073).normalize();
       const e1 = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize();
       const e2 = new THREE.Vector3().crossVectors(e1, d);
       const anneau = S.ring(1.04, 1, 0.009, 'plastic', { seg: 28 });
-      anneau.scale.set(0.063, 1, 0.025);
-      const lien = group(anneau, at(box(0.01, 0.009, 0.008, 'plastic'), [0.069, 0, 0]));
+      anneau.scale.set(0.045, 1, 0.017);
+      const lien = group(anneau, at(box(0.01, 0.009, 0.008, 'plastic'), [0.051, 0, 0]));
       lien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e1, d, e2));
-      lien.position.set(4.402, 0.943, 0.052).addScaledVector(e1, -0.021).addScaledVector(e2, -0.005);
+      lien.position.set(4.402, 0.943, 0.052);
       g.add(lien);
     }
   }

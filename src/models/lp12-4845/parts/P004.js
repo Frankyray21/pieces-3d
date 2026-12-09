@@ -157,7 +157,9 @@ export default function P004(api) {
       for (const dz of [-0.07, 0.07]) g.add(at(cyl(0.006, 0.11, 'zinc', { axis: 'y' }), [dx, -0.055, dz]));
       for (const dz of [-0.07, 0.07]) g.add(S.bolt(I(0.375), I(0.5), 'brass', { pos: [dx, 0.006, dz] }));
     }
-    part('10', at(g, [(G0[0] + G1[0]) / 2, (G0[1] + G1[1]) / 2 - 0.09 * Math.cos(a), ZB], [0, 0, a]), [0, 0.35, 0]);
+    // (garde à 0,145 m au-dessus de l'axe du vérin : elle passe au-dessus des coudes de ses orifices et des boyaux qui
+    // y arrivent de côté, comme sur ph18 où la tôle est nettement au-dessus du fût)
+    part('10', at(g, [(G0[0] + G1[0]) / 2, (G0[1] + G1[1]) / 2 + 0.037 * Math.cos(a), ZB], [0, 0, a]), [0, 0.35, 0]);
   }
 
   // ---------------------------------------------------------------- 15 — distributeur sélecteur 6/2 (DF10) sur le bras
