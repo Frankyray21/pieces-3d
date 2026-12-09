@@ -22,7 +22,7 @@
 // d'après leurs désignations (n° de taille en 1/16 po), flexibles aux diamètres extérieurs du commerce ; places,
 // longueurs et répartition des raccords le long des lignes ESTIMÉES (aucun dessin). Hors tout ≈ x −1,20 → −0,20,
 // y 0,45 → 1,90, z −0,40 → 0,98 m.
-import { corps } from './P028.js';
+import { corps, recalerSiSeul } from '../recalage.js';
 import * as THREE from 'three';
 import { inch } from '../dim.js';
 import { sousOu, sansAjouts } from '../outils.js';
@@ -542,7 +542,7 @@ export default function P083(api) {
   // 30 — LS du distributeur → entrée 1 de la valve navette.
   H('30', flex(r43a.outs[0], r43b.outs[0], [[-0.96, 1.66, 0.05], [-0.72, 1.6, 0.3], [-0.7, 1.45, 0.55]], 4), [0, 0.12, 0]);
   // 36 — sortie de la navette (té 42) → orifice X de la pompe.
-  H('36', flex(r42.outs[1], r37.outs[0], [[-0.76, 1.47, 0.45], [-0.8, 1.49, 0.3], [-0.82, 1.515, 0.15]], 4), [0, 0.15, 0]);
+  H('36', flex(r42.outs[1], r37.outs[0], [[-0.76, 1.44, 0.45], [-0.8, 1.49, 0.3], [-0.82, 1.515, 0.15]], 4), [0, 0.15, 0]);
   // 41 — trousse de flexible (REF) : pilotage de la valve logique (té 42 → orifice 3).
   H('41', flex(r42.outs[0], r35b.outs[0], [[-0.78, 1.45, 0.54], [-0.8, 1.35, 0.55]], 4, 0.025), [0, 0.08, -0.15]);
   // 59 — H05-EEE-036 : orifice de manomètre de la tête de bride → cloison du manomètre (69 / 60).
@@ -557,5 +557,8 @@ export default function P083(api) {
   H('31', flex(teB.outs[1], cylPort(1, true), [[xt, 1.0, 0.2]], 8), [0, 0.08, 0.1]);
   H('32', flex(teB.outs[2], cylPort(-1, false), [[-0.63, 1.03, -0.15], [-0.6, 0.99, -0.2], [-0.45, 0.96, -0.3]], 8), [0, 0.08, -0.1]);
 
+  // Page propre (ou parent affiché seul) : recalage du corps arrière sur l'essieu réel ; dans le porteur, c'est P028
+  // qui recale (recalage.js).
+  recalerSiSeul(api, api.add(new api.THREE.Group()));
   return { view: { dir: [1, 0.7, 0.9] } };
 }

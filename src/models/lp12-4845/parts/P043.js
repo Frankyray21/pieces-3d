@@ -158,7 +158,7 @@ export default function P043(api) {
       fils.push(S.tube(pts, 0.0022, 'black', { seg: 48, radial: 6, closed: !ouvert, ends: 'none' }));
     }
     for (let k = 0; k < 6; k++) {
-      const a = (k * Math.PI) / 3 + Math.PI / 6;
+      const a = (k * Math.PI) / 3; // (aucun rayon vertical en haut : passage de la durite du thermostat, P039)
       fils.push(S.rod([xg + 0.012, Math.sin(a) * 0.09, Math.cos(a) * 0.09], [xg, Math.sin(a) * rf, Math.cos(a) * rf], 0.0028, 'black', 6));
     }
     // Montants verticaux de la découpe en D.

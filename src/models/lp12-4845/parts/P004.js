@@ -85,7 +85,8 @@ export default function P004(api) {
       g.add(box(0.5, 0.08, 0.012, 'blackCast', { pos: [3.7, Y0 + 0.08, s * 0.526] }));
       for (const dx of [-0.2, -0.07, 0.07, 0.2]) g.add(S.bolt(I(0.5), I(0.75), 'brass', { axis: s > 0 ? 'z' : '-z', pos: [3.7 + dx, Y0 + 0.08, s * 0.532] }));
     }
-    g.add(box(1.2, 0.1, 1.2, 'red', { r: 0.006, pos: [3.6, Y0 + 0.2, 0] }));
+    // (épaisseur basse arrêtée à x = 4,188, juste derrière la bavette du support de phares du cadre, P003 repère 6)
+    g.add(box(1.188, 0.1, 1.2, 'red', { r: 0.006, pos: [3.594, Y0 + 0.2, 0] }));
     g.add(box(1.15, 0.135, 1.16, 'red', { r: 0.006, pos: [3.595, Y0 + 0.3175, 0] }));
     for (const s of [-1, 1]) for (let k = 0; k < 7; k++) g.add(S.bolt(I(0.375), I(0.6), 'brass', { axis: s > 0 ? 'z' : '-z', pos: [3.12 + k * 0.16, Y0 + 0.215, s * 0.602] }));
     for (const [x, z] of [[3.1, -0.5], [3.1, 0.5], [4.1, -0.5], [4.1, 0.5], [3.6, 0.5], [3.6, -0.5]]) g.add(S.bolt(I(0.625), I(1), 'brass', { pos: [x, YD, z] }));

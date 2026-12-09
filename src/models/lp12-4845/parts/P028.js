@@ -7,6 +7,7 @@
 // côtés, moteur CAT jaune visible par les ouvertures du capot, filtre à air Donaldson et préfiltre Turbo II à
 // gauche, extincteur couché et remplissage de carburant à droite, roues à jante noire.
 import { ROUE, RAIL, ESSIEU_AV, ESSIEU_AR, PIONS, inch } from '../dim.js';
+import { DXR, avecPorteur, recaler } from '../recalage.js';
 import { verinAB, arc, rrect, rect, roue, tole, toleXZ, toleZY, slab, treillis, bande, decal, M, sousOu, sansRefs, sansAjouts, sousAsm } from '../outils.js';
 
 // Cotes de la partie arrière (m), en cotes du corps (voir DXR plus bas : le porteur les pose décalées de DXR). Relevées sur le profil gauche ph33 en rétro-projetant les pixels sur le plan du
@@ -26,25 +27,8 @@ export const AR = {
   caisson: { x0: -1.12, x1: -0.38, bas: 0.32, haut: 1.23 },
 };
 
-/**
- * Recalage de l'essieu arrière (dim.js : ESSIEU_AR passé de −1,88 à −1,62 d'après ph33 et la feuille P047). Tout le
- * corps arrière (cadre, cabine, moteur et capots, garde-boue, caissons, réservoirs) a été modélisé et coté (AR, MOT,
- * cotes écrites en dur des sous-ensembles) quand l'essieu était à −1,88 : ces cotes « du corps » restent valables
- * entre elles et le porteur décale le corps de DXR vers l'avant en le posant. Le nez d'articulation, les vérins de
- * direction et le cadre avant ne bougent pas. Les sous-ensembles qui vont du corps au nez ou au cadre avant
- * (faisceau, boyaux) sont recalés point par point par glisse() : décalage entier derrière x = −0,37 (cotes du
- * corps), nul devant x = 0,08, linéaire entre les deux. corps() donne la cote du corps d'un point réel.
- */
-export const DXR = ESSIEU_AR + 1.88;
-export const glisse = (x) => (x <= -0.37 ? DXR : x >= 0.08 ? 0 : (DXR * (0.08 - x)) / 0.45);
-export function corps(X) {
-  if (X <= -0.37 + DXR) return X - DXR;
-  if (X >= 0.08) return X;
-  const k = DXR / 0.45;
-  return (X - 0.08 * k) / (1 - k);
-}
-/** Essieu arrière en cotes du corps (arches des garde-boue, traversées de P117). */
-export const ESSIEU_CORPS = ESSIEU_AR - DXR;
+// Recalage du corps arrière (DXR, glisse, corps, recaler) : module partagé recalage.js (réexporté ici).
+export { DXR, glisse, corps, ESSIEU_CORPS } from '../recalage.js';
 
 /**
  * Cadre motorisé 628-2438 (repère du porteur). Pas de feuille à lui dans le manuel : formes reprises des dessins où
@@ -71,7 +55,12 @@ export const CADRE = {
   verin: { x: -0.68, y: 0.79, z: 0.3 }, // œil de fond des vérins de direction (chape du cadre)
 };
 
+/** Porteur : construit en signalant aux sous-ensembles cotés dans le corps que le porteur les recale. */
 export default function P028(api) {
+  return avecPorteur(() => porteur(api));
+}
+
+function porteur(api) {
   // Pièces posées, par repère (pour le recalage du corps arrière à la fin).
   const poses = {};
   const P = (ref, obj, ex, o) => { const r = api.part(ref, obj, ex, o); (poses[ref] = poses[ref] || []).push(r); return r; };
@@ -716,48 +705,4 @@ function cadreMotorise(api) {
   }
   g.position.x = DXR;
   return group(g, gF);
-}
-
-/** Recalage point par point d'une pose (cotes du corps → cotes réelles) : voir glisse(). */
-function recaler(api, racine) {
-  const { THREE } = api;
-  racine.updateMatrixWorld(true);
-  const bb = new THREE.Box3(), a = new THREE.Vector3(), b = new THREE.Vector3();
-  const meshes = [];
-  racine.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  const bouges = new Set();
-  for (const m of meshes) {
-    // Un maillage dont un parent maillé a été déplacé en bloc a suivi son parent.
-    let suivi = false;
-    for (let q = m.parent; q && q !== racine.parent; q = q.parent) if (bouges.has(q)) suivi = true;
-    if (suivi) continue;
-    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-    bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
-    if (bb.isEmpty()) continue;
-    const traverse = bb.min.x < 0.08 && bb.max.x > -0.37;
-    const long = m.geometry.type === 'TubeGeometry' || bb.max.x - bb.min.x > 0.25;
-    if (traverse && long) {
-      // Boyau, câble ou gaine : chaque sommet glisse selon sa cote.
-      // (sommets ramenés dans le repère propre du maillage : sa pose, même en miroir, est conservée)
-      const g = m.geometry.clone();
-      const pos = g.attributes.position, inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
-      for (let i = 0; i < pos.count; i++) {
-        a.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
-        a.x += glisse(a.x);
-        a.applyMatrix4(inv);
-        pos.setXYZ(i, a.x, a.y, a.z);
-      }
-      pos.needsUpdate = true;
-      if (g.attributes.normal) g.computeVertexNormals();
-      g.computeBoundingBox(); g.computeBoundingSphere();
-      m.geometry = g;
-    } else {
-      const d = glisse(bb.min.x);
-      if (!d) continue;
-      const inv = new THREE.Matrix4().copy(m.parent.matrixWorld).invert();
-      a.set(0, 0, 0).applyMatrix4(inv); b.set(d, 0, 0).applyMatrix4(inv);
-      m.position.add(b.sub(a));
-      bouges.add(m);
-    }
-  }
 }

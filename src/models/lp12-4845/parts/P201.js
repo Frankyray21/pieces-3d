@@ -14,7 +14,7 @@
 // rondelle Grower 3/8 (désignations) ; collier « P » pour flexible 1/2 po (estimé).
 // Le jeu de flexibles HK-00597 (ligne 11, trousse de référence) n'est pas dessiné à part.
 // Hors tout ≈ 1,62 (x) × 0,27 (y, de 0,71 à 0,98 m) × 0,75 (z) m.
-import { corps } from './P028.js'; // cotes du corps (le porteur recale P201, voir DXR)
+import { corps, recalerSiSeul } from '../recalage.js'; // cotes du corps (recalage : voir recalage.js)
 import * as THREE from 'three';
 import { RAIL, ESSIEU_AR, inch } from '../dim.js';
 
@@ -119,5 +119,8 @@ export default function P201(api) {
     api.part('6', at(S.washer(I(0.34), I(0.195), tg, 'zinc'), [xb, yT + 0.016 + tg / 2, C[2]]), [0, 0.17, 0.12]);
     api.part('5', S.bolt(I(0.375), I(0.75), 'zinc', { pos: [xb, yT + 0.016 + tg, C[2]] }), [0, 0.24, 0.12]);
   }
+  // Page propre (ou parent affiché seul) : recalage du corps arrière sur l'essieu réel ; dans le porteur, c'est P028
+  // qui recale (recalage.js).
+  recalerSiSeul(api, api.add(new api.THREE.Group()));
   return { view: { dir: [1, 0.9, -1] } };
 }

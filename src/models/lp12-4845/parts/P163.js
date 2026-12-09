@@ -19,7 +19,7 @@
 // (VERINS de P187) et aux bossages d'articulation du nez du cadre ; boyaux passés par-dessus le flanc, le long du
 // pont, puis par la traverse avant et le nez ; cartouches EP1 de 14 oz (Ø 51 × 230 mm) rangées à plat sur le pont,
 // au-dessus de la pompe (aucune place n'est dessinée).
-import { corps } from './P028.js'; // cotes du corps (le porteur recale P163, voir DXR)
+import { corps, recalerSiSeul } from '../recalage.js'; // cotes du corps (recalage : voir recalage.js)
 import * as THREE from 'three';
 import { RAIL } from '../dim.js';
 import { sousOu } from '../outils.js';
@@ -187,5 +187,8 @@ export default function P163(api) {
     api.part('10', at(c, [-2.4, 0.95 + 0.0262, z]), [0, 0.12 + i * 0.03, -0.3]);
   }
 
+  // Page propre (ou parent affiché seul) : recalage du corps arrière sur l'essieu réel ; dans le porteur, c'est P028
+  // qui recale (recalage.js).
+  recalerSiSeul(api, api.add(new api.THREE.Group()));
   return { view: { dir: [-0.7, 0.6, -1] } };
 }

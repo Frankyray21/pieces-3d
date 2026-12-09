@@ -37,7 +37,8 @@
 // z −1,0 → 0,7 m (sans les moteurs).
 import * as THREE from 'three';
 import { inch, ROUE, RAIL, ESSIEU_AV } from '../dim.js';
-import { AR, ESSIEU_CORPS as ESSIEU_AR } from './P028.js'; // essieu arrière en cotes du corps (le porteur recale P117)
+import { AR } from './P028.js';
+import { ESSIEU_CORPS as ESSIEU_AR, recalerSiSeul } from '../recalage.js'; // essieu arrière en cotes du corps (recalage : voir recalage.js)
 import { sousOu, sansRefs, sansAjouts } from '../outils.js';
 import { MOT } from './P127.js';
 import { ZM, poseMoteur, moteurSecours } from './P181.js';
@@ -711,5 +712,8 @@ export default function P117(api) {
   // Coupleurs restants, bride FF595-16 (21, REF) et raccords de traversée : 21 sur le bloc 8 (entrée B, -16).
   api.part('21', poser(group(box(0.05, 0.012, 0.03, 'zinc', { r: 0.002 })), add(r8B.tip, r8B.dir, -0.03), [0, 1, 0]), [0, 0, -0.1]);
   P117.longueurs = longueurs;
+  // Page propre (ou parent affiché seul) : recalage du corps arrière sur l'essieu réel ; dans le porteur, c'est P028
+  // qui recale (recalage.js).
+  recalerSiSeul(api, api.add(new api.THREE.Group()));
   return { view: { dir: [0.6, 0.55, -1] } };
 }

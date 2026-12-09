@@ -43,12 +43,16 @@ export default function P001(api) {
     // Longerons posés sur les pions de centrage du cadre, traverses.
     for (const s of [-1, 1]) {
       // (percés à l'aplomb des pions de centrage du cadre avant, P003 repère 7, qui s'y logent)
-      g.add(toleXZ(api, rect(1.85, s * PIONS.z, 2.45, 0.1), YD - 0.07 - RAIL, (RAIL + YD - 0.07) / 2, M.gris, PIONS.x.filter((x) => x < 3.07).map((x) => [x, s * PIONS.z, 0.044])));
+      // (encoche sur le chant extérieur au droit de la butée du cadre avant, P003 repère 8 : x 1,197 à 1,216,
+      // z ±0,44 à ±0,516 ; la cassette vient en appui contre elle)
+      const zi = s * (PIONS.z - 0.05), ze = s * (PIONS.z + 0.05), zn = s * 0.435;
+      const lon = [[0.625, zi], [3.075, zi], [3.075, ze], [1.222, ze], [1.222, zn], [1.19, zn], [1.19, ze], [0.625, ze]];
+      g.add(toleXZ(api, s > 0 ? lon : lon.slice().reverse(), YD - 0.07 - RAIL, (RAIL + YD - 0.07) / 2, M.gris, PIONS.x.filter((x) => x < 3.07).map((x) => [x, s * PIONS.z, 0.044])));
       // (bagues des longerons aux pions arrière seulement : les pions avant sont sous le socle du bras, P004)
       for (const x of PIONS.x.filter((x) => x < 3.07)) g.add(at(ring(0.05, 0.034, 0.03, M.gris, { axis: 'y' }), [x, RAIL + 0.015, s * (PIONS.z + 0.085)]));
     }
-    // (traverse arrière-milieu à x = 1,23, à côté des pions de centrage arrière x = 1,327)
-    for (const x of [0.7, 1.23, 1.95, 2.9]) g.add(box(0.08, 0.06, 2 * PIONS.z + 0.1, M.gris, { pos: [x, YD - 0.1, 0] }));
+    // (la traverse arrière-milieu, 6 cm, se loge entre la butée du cadre, x ≤ 1,216, et les pions, x ≥ 1,29)
+    for (const [x, w] of [[0.7, 0.08], [1.252, 0.06], [1.95, 0.08], [2.9, 0.08]]) g.add(box(w, 0.06, 2 * PIONS.z + 0.1, M.gris, { pos: [x, YD - 0.1, 0] }));
     // Plancher gris foncé (tôle épaisse, coins arrondis) et bandes rouges et blanches sur ses chants ; deux trous à
     // passe-tôle pour le refoulement de la pompe 44 et le pilotage LS qui remontent du dessous (cassette/boyaux.js) ;
     // trous à passe-tôle du câble W71 du moteur (cassette/moteur-pompes.js) et du toron des câbles de l'armoire

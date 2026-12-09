@@ -50,9 +50,9 @@ export function entrainement(api, zw = 1) {
     g.add(S.lathe([[0.13, 0], [Rf - 0.003, 0], [Rf, 0.003], [Rf, 0.017], [Rf - 0.003, 0.02], [R, 0.02], [R, 0.09], [R - 0.004, 0.095],
       [0.2, 0.095], [0.2, 0.093], [0.13, 0.093], [0.13, 0]], 'red', { seg: 64 }));
     g.add(ring(0.215, 0.204, 0.006, 'chrome', { seg: 64, pos: [0, 0.097, 0] }));
-    g.add(ring(0.203, 0.13, 0.012, 'red', { seg: 64, pos: [0, 0.104, 0] }));
+    g.add(ring(0.203, 0.13, 0.011, 'red', { seg: 64, pos: [0, 0.1035, 0] }));   // (bague de sortie : face d'appui 1 mm sous h, jeu avec le moyeu de P009)
     const trous = [];
-    for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; trous.push(at(cyl(0.008, 0.002, 'blackOxide', { seg: 10 }), [Math.cos(a) * 0.168, h + 0.0005, Math.sin(a) * 0.168])); }
+    for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; trous.push(at(cyl(0.008, 0.002, 'blackOxide', { seg: 10 }), [Math.cos(a) * 0.168, h - 0.0012, Math.sin(a) * 0.168])); }   // (fonds des taraudages de la bague de sortie, affleurants : la bride du moyeu de P009 repose sur la face h)
     g.add(S.merged(trous, 'blackOxide'));
     g.add(at(cyl(rv, 2 * Lv, 'red', { axis: 'x', seg: 36 }), [0, yv, ze]));
     g.add(box(0.3, 0.07, 0.06, 'red', { r: 0.01, pos: [0, yv, ze - zw * 0.06] }));

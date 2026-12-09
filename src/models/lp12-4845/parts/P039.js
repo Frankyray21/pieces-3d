@@ -171,7 +171,8 @@ export default function P039(api) {
     api.part('11', g, [0.25, 0.3, 0]);
   }
   // 3 — durite 626-8135 : emmanchée sur l'embout du thermostat, tourne vers la gauche au té 11 ; 22 — colliers (×2).
-  const p3 = [[TH[0] + 0.035, TH[1], TH[2]], [TH[0] - 0.005, TH[1], TH[2]], [xT + 0.01, yT - 0.015, zT + 0.12], [xT, yT, zT + 0.075], [xT, yT, zT + 0.03]];
+  //     (point milieu relevé de 4,5 cm : la durite passe au ras du haut de la grille du ventilateur, P043)
+  const p3 = [[TH[0] + 0.035, TH[1], TH[2]], [TH[0] - 0.005, TH[1], TH[2]], [xT + 0.01, yT + 0.03, zT + 0.12], [xT, yT, zT + 0.075], [xT, yT, zT + 0.03]];
   api.part('3', durite(p3, RD, 40), [0.3, 0.3, 0.1]);
   api.part('22', coll(RD, [TH[0] + 0.025, TH[1], TH[2]], [1, 0, 0]), [0.4, 0.2, 0.1]);
   api.part('22', coll(RD, [TH[0] + 0.01, TH[1], TH[2]], [1, 0, 0]), [0.45, 0.25, 0.1]);

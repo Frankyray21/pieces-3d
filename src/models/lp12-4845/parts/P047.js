@@ -29,6 +29,8 @@ export const CAPOT = { ZT: 0.52, ZB: 0.54, pied: 1.1, trans: { x0: AR.aile.x1, x
 
 /** Échancrure arrière du dessus du capot de transmission droit (au droit du distributeur de direction de P083). */
 const ECH = { x: -0.975, z0: 0.03, z1: 0.31 };
+/** Passe-cloisons du flanc du capot de transmission droit [x, y, r] (cotes du corps), jeu de 4 mm autour des boyaux. */
+const PASSES = [[-0.493, 1.215, 0.035], [-0.716, 1.351, 0.017], [-0.938, 1.37, 0.04], [-0.765, 1.44, 0.014], [-0.851, 1.444, 0.014]];
 
 export default function P047(api) {
   const { S } = api;
@@ -132,9 +134,13 @@ export default function P047(api) {
     } else {
       // Moitié droite : flanc et pli arrondi d'une pièce, dessus plat échancré à l'arrière au droit du distributeur de
       // direction (P101 de P083, qui dépasse du dessus) et de ses raccords : échancrure à coins arrondis, jeu ≈ 15 mm.
-      const pr = profil(T.z, T.bas + 0.06).slice(0, -1);
+      // Flanc plat percé des passe-cloisons des boyaux du groupe hydraulique (P083 : 21, 22, 28, 36, 59) et de la
+      // ligne d'extinction (P149 : 32), qui vont du tunnel de transmission au-dessus du caisson droit ; pli arrondi.
+      const pr = profil(T.z, T.bas + 0.06).slice(1, -1);
       const pl = bent(api, pr, tc, T.x1 - T.x0 - 0.01, 'red');
       g.add(at(group(pl), [(T.x0 + T.x1) / 2, 0, 0], [0, -Math.PI / 2, 0]));
+      const yb = T.bas + 0.06, yh = T.haut - r;
+      g.add(at(slab(api, rect((T.x0 + T.x1 - 0.01) / 2, (yb + yh) / 2, T.x1 - T.x0 - 0.01, yh - yb), PASSES, tc, 'red'), [0, 0, T.z - tc / 2]));
       const xa = T.x0, xb = T.x1 - 0.01, zf = T.z - r, xe = ECH.x, z0 = ECH.z0, z1 = ECH.z1, rc = 0.02;
       const dessus = [[xa, 0.005], [xb, 0.005], [xb, zf], [xa, zf], [xa, z1],
         ...arc(xe - rc, z1 - rc, rc, Math.PI / 2, 0, 5), ...arc(xe - rc, z0 + rc, rc, 0, -Math.PI / 2, 5), [xa, z0]];

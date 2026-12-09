@@ -164,7 +164,7 @@ export default function P149(api) {
   boyau('39', versBuse(T2.bouts[2], [1, 0, 0], 2, [[-1.22, 1.9, 0.2]]), rH.H, [0.1, 0.35, 0.1]);
   boyau('48', versBuse(T2.bouts[1], [0, 0, -1], 3, [[-1.3, 1.85, -0.1]]), rH.H, [0.1, 0.35, -0.1]);
   boyau('17', versBuse(T3.bouts[1], [0, 0, -1], 4, [[-0.8, 1.36, -0.35], [-0.9, 1.42, -0.55]]), rH.H, [0, 0.3, -0.2]);
-  boyau('32', versBuse(T3.bouts[2], [0, 0, 1], 5, [[-0.74, 1.29, 0.14], [-0.86, 1.3, 0.36], [-0.92, 1.4, 0.5]]), rH.H, [0, 0.3, 0.2]);
+  boyau('32', versBuse(T3.bouts[2], [0, 0, 1], 5, [[-0.74, 1.29, 0.14], [-0.84, 1.32, 0.32], [-0.95, 1.39, 0.44], [-0.965, 1.425, 0.5]]), rH.H, [0, 0.3, 0.2]);
 
   // ================================================================ circuit de déclenchement (-4)
   // 21 — raccords 2021-4-4 (×3) : orifice haut de la bouteille, sortie du déclencheur de cabine, déclencheur extérieur.
