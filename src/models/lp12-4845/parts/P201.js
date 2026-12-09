@@ -85,7 +85,8 @@ export default function P201(api) {
   // 7 (36 po) : graisseur → pied du vérin gauche, boucle de dilatation sous la tôle.
   {
     const a = departs[2], b = arrivees[0].bout;
-    api.part('7', hose([a, prolonge(a, [-1, 0, 0]), [-0.5, 0.9, -0.17], [-0.7, 0.93, -0.24], [-0.82, 0.92, -0.3], prolonge(b, arrivees[0].sortie, 0.05), b], RF), [-0.1, 0.15, -0.1]);
+    api.part('7', hose([a, prolonge(a, [-1, 0, 0]), [-0.5, 0.9, -0.17], [-0.7, 0.875, -0.225], [-0.84, 0.862, -0.232], [-0.93, 0.84, -0.24], // (à l'intérieur du vérin, sous les raccords de P187)
+      prolonge(b, arrivees[0].sortie, 0.05), b], RF), [-0.1, 0.15, -0.1]);
   }
   // 10 (84 po) : graisseur → collier sur le dessus du caisson → pied du vérin droit.
   const C = [-0.55, 0.9725, 0.02]; // passage dans le collier, sous la tôle de dessus de l'avant du cadre (flexible selon z)

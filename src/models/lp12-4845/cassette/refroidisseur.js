@@ -461,9 +461,9 @@ export function reservoir(api) {
   const gl = [bxm, by0, bz0 + 0.06];
   g.add(at(S.nut(0.024, 0.008, 'darkSteel'), [gl[0], by0 - 0.004, gl[2]]));
   g.add(at(lathe([[0, 0], [0.01, 0], [0.009, 0.008], [0.007, 0.014], [0, 0.014]], 'black', { axis: '-y', seg: 16 }), [gl[0], by0 - 0.008, gl[2]]));
-  const cab = [[gl[0], by0 - 0.022, gl[2]], [gl[0], YTAB + 0.05, gl[2] + 0.005], [gl[0] - 0.06, YTAB + 0.009, bz0 + 0.075], [2.15, YTAB + 0.009, bz0 + 0.08], [xa + 0.03, YTAB + 0.009, bz0 + 0.07]];
-  g.add(gaine(api, cab, 0.008));
-  g.add(at(cyl(0.0105, 0.03, 'safety', { axis: 'x', seg: 14 }), [2.2, YTAB + 0.009, bz0 + 0.08]));
-  g.add(at(marqueCable(api, 'W16', 0.028), [2.2, YTAB + 0.0095, bz0 + 0.091]));
+  // (le câble W16 lui-même, du presse-étoupe à l'armoire, est tracé dans panneau.js ; manchon et repère jaune sur
+  // son passage le long de la tablette, z = 0,91)
+  g.add(at(cyl(0.0105, 0.03, 'safety', { axis: 'x', seg: 14 }), [2.45, 1.172, 0.91]));
+  g.add(at(marqueCable(api, 'W16', 0.028), [2.45, 1.1725, 0.921]));
   return g;
 }

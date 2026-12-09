@@ -57,7 +57,7 @@ export default function P001(api) {
     // passe-tôle pour le refoulement de la pompe 44 et le pilotage LS qui remontent du dessous (cassette/boyaux.js) ;
     // trous à passe-tôle du câble W71 du moteur (cassette/moteur-pompes.js) et du toron des câbles de l'armoire
     // (cassette/panneau.js, TORON) ; logements des pointes des pions de centrage arrière (P003 repère 7), qui dépassent des longerons.
-    g.add(toleXZ(api, rrect(x0, -ZE - 0.02, x1, ZE + 0.02, 0.05), 0.07, YD - 0.035, M.gris, [[1.7, 0.545, 0.04], [1.42, 0.55, 0.021], [1.45, -0.33, 0.03], [1.8, -0.3, 0.062], ...PIONS.x.filter((x) => x < 3.07).flatMap((x) => [[x, PIONS.z, 0.044], [x, -PIONS.z, 0.044]])]));
+    g.add(toleXZ(api, rrect(x0, -ZE - 0.02, x1, ZE + 0.02, 0.05), 0.07, YD - 0.035, M.gris, [[1.7, 0.545, 0.04], [1.42, 0.55, 0.021], [1.45, -0.33, 0.03], [1.8, -0.3, 0.054], ...PIONS.x.filter((x) => x < 3.07).flatMap((x) => [[x, PIONS.z, 0.044], [x, -PIONS.z, 0.044]])]));
     for (const s of [-1, 1]) {
       g.add(at(bande(api, 1.2, 0.05, 'rbrbrb'), [1.3, YD - 0.035, s * (ZE + 0.021)], s > 0 ? null : [0, Math.PI, 0]));
       // Caisson rouge : écusson Machines Roger, ouïes, bride de la tuyauterie.

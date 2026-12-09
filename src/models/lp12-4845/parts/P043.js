@@ -148,7 +148,7 @@ export default function P043(api) {
     const fils = [];
     const xg = xr + 0.004;
     for (let k = 0; k < 11; k++) {
-      const r = rf - 0.008 - k * 0.022;
+      const r = rf - 0.03 - k * 0.022; // (anneau extérieur à 30 mm de la virole : passage de la durite du thermostat, P039)
       if (r < 0.085) break;
       // Anneau ouvert du côté de la découpe du moyeu (bas) pour les petits rayons.
       const ouvert = r < 0.2;

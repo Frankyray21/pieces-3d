@@ -30,7 +30,7 @@ export const CAPOT = { ZT: 0.52, ZB: 0.54, pied: 1.1, trans: { x0: AR.aile.x1, x
 /** Échancrure arrière du dessus du capot de transmission droit (au droit du distributeur de direction de P083). */
 const ECH = { x: -0.975, z0: 0.03, z1: 0.31 };
 /** Passe-cloisons du flanc du capot de transmission droit [x, y, r] (cotes du corps), jeu de 4 mm autour des boyaux. */
-const PASSES = [[-0.493, 1.215, 0.035], [-0.716, 1.351, 0.017], [-0.938, 1.37, 0.04], [-0.765, 1.44, 0.014], [-0.851, 1.444, 0.014]];
+const PASSES = [[-0.493, 1.215, 0.035], [-0.716, 1.351, 0.017], [-0.935, 1.36, 0.021], [-0.92, 1.45, 0.0155], [-0.765, 1.44, 0.014], [-0.851, 1.444, 0.014]];
 
 export default function P047(api) {
   const { S } = api;

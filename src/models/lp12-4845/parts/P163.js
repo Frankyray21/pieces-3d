@@ -136,7 +136,7 @@ export default function P163(api) {
   const points = {
     tigeG: { p: [corps(0.03), RAIL + 0.01, -0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin gauche
     tigeD: { p: [corps(0.03), RAIL + 0.01, 0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin droit
-    artH: { p: [corps(-0.088), RAIL + 0.112, -0.03], ax: [-1, 0, 0], cote: [0, -1, 0] }, // bossage haut d'articulation
+    artH: { p: [corps(-0.088), RAIL + 0.112, -0.03], ax: [0, 0, -1], cote: [0, -1, 0] }, // bossage haut d'articulation (graisseur sur le flanc gauche du bossage, coude vers le bas)
     artB: { p: [corps(-0.088), RAIL - 0.368, -0.03], ax: [-1, 0, 0], cote: [0, 1, 0] }, // bossage bas d'articulation
   };
   const bouts8 = {};
@@ -158,8 +158,8 @@ export default function P163(api) {
     // (allée à y = 1,095, z = −0,357 : au-dessus des gaines du faisceau P077 et des boyaux des moteurs arrière de P117,
     // entre la descente des boyaux 74 / 103 / 105 de P117 le long du flanc et la console des blocs de P117 ; descente
     // devant le bloc de translation avant, par la grande lumière de la tôle de dessus de l'avant du caisson)
-    const tronc = (z0) => [[-2.0, 1.095, z0], [-1.9, 1.095, -0.357], [-1.4, 1.095, -0.357], [-0.9, 1.095, -0.357], [-0.83, 1.09, -0.35], [-0.83, 1.07, -0.25],
-      [-0.815, 1.0, -0.135], [-0.79, 0.93, -0.12], [-0.7, 0.85, -0.11], [-0.62, 0.78, -0.1], [-0.45, 0.62, -0.07], [-0.25, 0.62, -0.05]];
+    const tronc = (z0) => [[-2.0, 1.095, z0], [-1.9, 1.095, -0.357], [-1.4, 1.095, -0.357], [-0.9, 1.095, -0.357], [-0.81, 1.07, -0.357], [-0.797, 1.045, -0.28],
+      [-0.792, 1.0, -0.15], [-0.785, 0.93, -0.12], [-0.7, 0.85, -0.11], [-0.62, 0.78, -0.1], [-0.45, 0.62, -0.07], [-0.25, 0.62, -0.05]];
     const ligne = (de, vers, pts) => {
       const a = bouts7[de], b = bouts8[vers];
       const s = de.endsWith('-1') ? -1 : 1;
@@ -167,10 +167,10 @@ export default function P163(api) {
       g.add(S.hose([a, [a[0], a[1], zs], [a[0], 1.095, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r));
     };
     // Gauche du dessin (s = -1) : tige gauche (3e section), articulation haute (4e).
-    ligne('2-1', 'tigeG', [[corps(-0.04), 0.8, -0.1], [corps(-0.03), 0.84, -0.28]]);
-    ligne('3-1', 'artH', [[corps(-0.06), 0.78, -0.05]]);
+    ligne('2-1', 'tigeG', [[corps(-0.04), 0.76, -0.13], [corps(-0.03), 0.84, -0.28]]); // (sous et à côté de la platine du capteur P227)
+    ligne('3-1', 'artH', [[corps(-0.09), 0.62, -0.13], [corps(-0.08), 0.86, -0.13]]); // (montée devant la traverse avant, à côté de la platine du capteur P227)
     // Droite du dessin (s = +1) : tige droite (3e), articulation basse (4e, H06-EEE-108).
-    ligne('21', 'tigeD', [[corps(-0.04), 0.8, 0.1], [corps(-0.03), 0.84, 0.28]]);
+    ligne('21', 'tigeD', [[corps(-0.04), 0.76, 0.13], [corps(-0.03), 0.84, 0.28]]);
     ligne('31', 'artB', [[corps(-0.06), 0.56, -0.05]]);
     api.part('11', g, [0, 0.08, -0.2], { labelAt: [-1.4, 1.02, -0.36] });
   }

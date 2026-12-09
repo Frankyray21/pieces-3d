@@ -540,7 +540,7 @@ export default function P083(api) {
   // 26 — coupleur de drain (cloison 55) → orifice haut de la face extérieure du réservoir.
   H('26', flex(bDr.int, r8.outs[0], [[-0.62, 1.3, 0.62], [-0.75, 1.29, 0.86], [-0.86, 1.13, 0.885]], 8), [0, 0, 0.12]);
   // 30 — LS du distributeur → entrée 1 de la valve navette.
-  H('30', flex(r43a.outs[0], r43b.outs[0], [[-0.96, 1.66, 0.05], [-0.72, 1.6, 0.3], [-0.7, 1.45, 0.55]], 4), [0, 0.12, 0]);
+  H('30', flex(r43a.outs[0], r43b.outs[0], [[-0.96, 1.66, 0.05], [-0.72, 1.625, 0.36], [-0.71, 1.575, 0.48], [-0.7, 1.45, 0.56]], 4), [0, 0.12, 0]);
   // 36 — sortie de la navette (té 42) → orifice X de la pompe.
   H('36', flex(r42.outs[1], r37.outs[0], [[-0.76, 1.44, 0.45], [-0.8, 1.49, 0.3], [-0.82, 1.515, 0.15]], 4), [0, 0.15, 0]);
   // 41 — trousse de flexible (REF) : pilotage de la valve logique (té 42 → orifice 3).

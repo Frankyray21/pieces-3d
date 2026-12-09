@@ -102,7 +102,7 @@ export default function P187(api) {
   for (const [t, c] of liaisons) {
     const sz = Math.sign(t[2]);
     // (boucle basse, à 1,02 au plus : au-dessus de la tôle du caisson, sous les boyaux d'aspiration et de gavage de P117)
-    boyaux.add(S.hose([t, [t[0], t[1], t[2] + sz * 0.06], [(t[0] + c[0]) / 2, Math.min(Math.max(t[1], c[1]) + 0.05, 1.02), (t[2] + c[2]) / 2 + sz * 0.05], [c[0], c[1] + 0.09, c[2]], c], I(0.3)));
+    boyaux.add(S.hose([t, [t[0], t[1], t[2] + sz * 0.06], [(t[0] + c[0]) / 2, Math.min(Math.max(t[1], c[1]) + 0.05, 1.02), (t[2] + c[2]) / 2 + sz * 0.05], [c[0] + 0.035, c[1] + 0.065, c[2]], c], I(0.3))); // (départ vers l'avant : sortie de sous la console des blocs de P117)
   }
   api.part('8', boyaux, [0, 0.2, 0]);
 

@@ -633,7 +633,8 @@ export default function P117(api) {
     const z0 = s > 0 ? 0.47 : -0.47;
     const pre = (dy, zx) => s > 0
       ? [[-1.2, 1.03 + dy * 0.5, zx], [-1.25, 1.035 + dy * 0.5, 0.2], [-1.3, 1.0 + dy * 0.5, 0.465], [-1.34, 0.9 + dy, 0.475], [-1.42, 0.88 + dy, s * 0.585]]
-      : [[-1.2, 1.03 + dy * 0.5, zx], [-1.36, 1.03 + dy * 0.5, -0.44], [-1.43, 0.92 + dy, z0], [-1.47, 0.88 + dy, s * 0.585]];
+      // (à gauche : par-dessus le flanc, puis à l'extérieur du rebord du pont avant de passer dessous)
+      : [[-1.2, 1.03 + dy * 0.5, zx], [-1.36, 1.03 + dy * 0.5, -0.5], [-1.42, 1.0 + dy * 0.5, -0.655 - dy * 1.1], [-1.47, 0.9 + dy, -0.66 - dy * 1.1], [-1.52, 0.88 + dy, s * 0.585]];
     const xa = ESSIEU_AR + s * 0.175, xb = ESSIEU_AR - s * 0.175;
     boyau(rA, 12, court(sa, 0.02), trv[`${s}A`].haut, [...pre(0, s > 0 ? -0.2 : -0.32), [Math.max(xa, xb) + 0.04 + (xa > xb ? 0.06 : 0), 0.86, s * zTv], [xa + 0.03, 0.85, s * zTv]]);
     boyau(rB, 12, court(sb, 0.02), trv[`${s}B`].haut, [...pre(0.032, s > 0 ? -0.24 : -0.28), [Math.max(xa, xb) + 0.08, 0.9, s * zTv], [xb + 0.05, 0.89, s * zTv]]);
@@ -651,7 +652,7 @@ export default function P117(api) {
     const pre = [[-0.97, 1.32, -0.86], [-0.96, 1.32, -0.585], [-1.14, 1.3, -0.585], [-1.14, 1.08, -0.585]];
     const suite = s > 0
       ? [[-1.24, 1.075, -0.45], [-1.27, 1.075, 0.2], [-1.31, 1.03, 0.47], [-1.35, 0.915, 0.48], [-1.44, 0.912, zTf + 0.06], [xf + 0.12, 0.915, zTf]]
-      : [[-1.3, 1.03, -0.59], [-1.47, 0.915, -0.585], [xf + 0.05, 0.915, -zTf - 0.04], [xf + 0.03, 0.88, -zTf]];
+      : [[-1.3, 1.0, -0.71], [-1.45, 0.93, -0.71], [-1.52, 0.905, -0.6], [xf + 0.05, 0.905, -zTf - 0.04], [xf + 0.03, 0.88, -zTf]];
     boyau(75, 6, s > 0 ? e9.Far2 : e9.Far1, trv[`${s}F`].haut, [...pre, ...suite]);
     boyau(69, 6, court(rfr[s], 0.02), court(mot[`ar${s}F`], 0.004), [[ESSIEU_AR - s * 0.1, 0.66, s * 0.47]], [0, 0, s * 0.3]);
   }
@@ -659,7 +660,7 @@ export default function P117(api) {
   // entre la face avant du capot moteur et le caisson, ouverture de la face avant du capot moteur, descente dans le
   // compartiment moteur, entrée sous le capot de transmission (sous la face du capot moteur et sous le longeron gauche
   // du capot), remontée devant la console.
-  const PS = (z) => [[-0.97, 1.37, z], [-0.98, 1.36, -0.585], [-1.1, 1.33, -0.52]];
+  const PS = (z) => [[z < -0.9 ? -0.99 : -0.97, z < -0.9 ? 1.35 : 1.37, z < -0.9 ? -0.94 : z], [-0.98, 1.36, -0.585], [-1.1, 1.33, -0.52]]; // (derrière la rangée des bobines du bloc 9)
   const capotM = (zl, yl) => [[-1.135, 1.4, -0.49], [-1.135, 1.56, -0.45], [-1.13, 1.62, -0.31], [-1.2, 1.62, -0.3], [-1.225, 1.45, zl], [-1.225, 1.06, zl], [-1.18, yl, zl], [-0.84, yl, zl]];
   // Allées le long de la face intérieure du flanc gauche (z ≥ −0,414), sous la fourrure du capot de transmission et la
   // tôle de dessus de l'avant du caisson (P028 : dessous à 0,99 et 0,984) ; montée de chacun par la lumière de cette
@@ -682,9 +683,10 @@ export default function P117(api) {
   // 104, 110 — manomètre et retour de gavage (traversées de la tôle) ; 79 / 80 — coupleurs de remorquage ; 81, 95, 107.
   boyau(104, 6, e13.PGP, tvG.bas, [[-0.75, 1.31, -0.82], [-0.95, 1.33, -0.88], [COL[1], 1.32, RANG[1]]]);
   boyau(110, 10, e13.TGP, tvR.bas, [[-0.52, 1.29, -0.88], [-0.62, 1.32, -0.78], [-0.95, 1.33, -0.76], [COL[0], 1.32, RANG[4]]]);
-  boyau(79, 6, e13.A, km1, [[-0.7, 1.39, -0.91], [-0.95, 1.34, -0.91], [COL[0], 1.32, RANG[2]]]);
-  boyau(80, 6, e13.B, km2, [[-0.72, 1.41, -0.91], [-0.97, 1.36, -0.91], [COL[0], 1.32, RANG[3]]]);
-  boyau(81, 8, e13.H, k1, [[-0.5, 1.31, -0.91], [-0.6, 1.36, -0.91], [-0.95, 1.36, -0.91], [COL[0], 1.32, RANG[0]]]);
+  // (79, 80, 81 le long du bloc 9, côté intérieur de la rangée des bobines et de leurs fiches DIN du faisceau P077)
+  boyau(79, 6, e13.A, km1, [[-0.72, 1.36, -0.88], [-0.95, 1.345, -0.876], [COL[0], 1.32, RANG[2]]]);
+  boyau(80, 6, e13.B, km2, [[-0.74, 1.385, -0.862], [-0.97, 1.37, -0.86], [COL[0], 1.32, RANG[3]]]);
+  boyau(81, 8, e13.H, k1, [[-0.5, 1.31, -0.91], [-0.62, 1.37, -0.885], [-0.95, 1.37, -0.885], [COL[0], 1.32, RANG[0]]]);
   boyau(95, 8, k2, e13.B2.branch, [[COL[0], 1.32, RANG[1] + 0.01], [-0.9, 1.31, -0.84], [-0.7, 1.3, -0.8]]);
   boyau(107, 8, kf3, e13.B.branch, [[COL[1], 1.32, RANG[0]], [-0.88, 1.31, -0.91], [-0.7, 1.36, -0.91]]);
   // 106 — remplissage : coupleur de la tôle → par-dessus le caisson et l'armoire → passage avant → retour (té 40).
