@@ -93,5 +93,12 @@ export default function P141(api) {
     const a = attacheCapot(api, ya - ys, 0.016);
     api.part('3', at(group(a), [xa, ys, za]), [0, 0.25, 0]);
   }
+  // Situation (hors liste) : la lance du groupe de filtration 1013413 (P139) rangée dans le godet, et le coin du
+  // garde-boue et du montant de cabine qui portent les pièces.
+  api.add(S.rod([x, y0, z], [x, LANCE.y1, z], LANCE.r, 'zinc', 20));
+  api.add(box(0.012, 0.99, 0.33, 'red', { pos: [AR.aile.x0 + 0.006, 0.995, -AR.ZE + 0.165] }));
+  api.add(box(0.36, 0.99, 0.012, 'red', { pos: [AR.aile.x0 + 0.18, 0.995, -AR.ZE + 0.006] }));
+  api.add(box(0.36, 0.012, 0.33, 'red', { pos: [AR.aile.x0 + 0.18, AR.aile.haut - 0.006, -AR.ZE + 0.165] }));
+  api.add(box(0.08, 1.0, 0.08, 'red', { pos: [-2.72, 1.6, -0.91] }));
   return { view: { dir: [0.3, 0.35, -1] } };
 }

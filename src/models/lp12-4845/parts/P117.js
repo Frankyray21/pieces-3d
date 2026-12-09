@@ -1,2 +1,693 @@
-// P117 : Tuyauterie hydraulique 628-2443 (moteurs de roue, direction) (628-2443) — à modéliser (pages P117, P118, P119, P120, P121, P122).
-export default null;
+// P117 — Tuyauterie hydraulique 628-2443 « Hydraulic Plumbing » (manuel 2011076, pages 92 à 97 ; feuilles P117 à
+// P122) : circuit fermé de translation (« LP12 MPV closed loop tram circuit », schéma 628-2441, feuille P232).
+// Montage posé sur le porteur : REPÈRE DU PORTEUR (dim.js : origine au sol sous l'axe d'articulation, x vers l'avant,
+// y vers le haut, z vers la droite) ; posé à l'identité par P081 (et, par lui, par la ligne 7 de P028).
+//
+// SOURCES ET LIMITES. Les trois pages de dessin (92, 94, 96) ne portent que « Please see full size drawing at end of
+// section » : le dessin grand format N'EST PAS dans le PDF (les grandes feuilles de la fin sont les schémas 628-2440,
+// 628-2441 et le schéma électrique). Places des composants et tracés des boyaux sont donc ESTIMÉS, d'après le schéma
+// 628-2441 (qui relie quoi), les tailles et longueurs codées dans les numéros de boyaux (H606-MMM-033 : boyau -20 de
+// 33 po), les photos ph26 (côté gauche : filtre de gavage « HYDRAULIC CHARGE PRESSURE FILTER » devant le capot,
+// groupe de filtration et lance sur le garde-boue, coupleurs au-dessus du caisson du réservoir) et les passages
+// prévus dans les modèles voisins (ouverture basse de la tôle avant du capot de transmission P047, trous de boyaux du
+// cadre avant P003 : traverse à 40 po, cloison à 62 po, flancs à 70 po).
+//
+// Implantation retenue :
+// - pompe d'avancement à pistons 1012935 (1) sur la cloche de P051 (face x = −1,30), sa bride arrière SAE C à
+//   x = −1,00 (face de la pompe de P083, montée en tandem par les 4 vis 3/4 × 1-3/4 et rondelles 14 / 15) ;
+// - sous le capot de transmission, côté gauche, sur la console (4) : blocs de translation arrière (8) et avant (7)
+//   côte à côte, bloc de retournement (10) au-dessus, valve de balayage (6) sur lui, valve de contrôle de traction
+//   (5) sur le flanc intérieur du bloc avant ;
+// - sur le couvercle du caisson du réservoir gauche (628-2444, P143) : bloc des électrovalves (9 : desserrage des
+//   freins, changement de cylindrée) et bloc de remorquage (13) ; tôle de traversée (83) accrochée au bout avant du
+//   garde-boue gauche : manomètre de gavage (90), coupleurs de remorquage et de remplissage (91 à 94), deux
+//   traversées (84) ; filtre de gavage 1013412 (11, P137) pendu devant le capot moteur à gauche (photo) ;
+// - groupe de filtration portatif (111, P139) sur la tablette du garde-boue gauche, lance rangée (113, P141).
+// Boyaux (une ligne par boyau) : pompe ↔ bloc de retournement ↔ blocs de translation ; bloc avant → moteurs avant
+// par l'ouverture du capot de transmission, par-dessus l'articulation, dans le V du cadre avant, par les trous des
+// traverses et des flancs ; bloc arrière → moteurs arrière par-dessous le capot moteur, le long du flanc du cadre,
+// par des traversées (84) dans le dessus du caisson de l'essieu oscillant ; aspiration et retours au réservoir
+// gauche par l'avant du caisson ; drains des moteurs avant par-dessous l'articulation.
+// Pièces de situation (REF) : moteurs de roue arrière (2, P123, ×2 dans un objet, aux places de P181) et avant (3,
+// P133, ×2, places de P183), filtre (11, P137 sans son élément) et son élément (12), groupe de filtration (16, P139
+// ligne 2), blocs et valves (5 à 10, 13), raccords 23 et 32.
+// Cotes : tailles des raccords et des boyaux d'après les désignations (n° de taille en 1/16 po : -6, -8, -10, -12,
+// -16, -20), vis M10 × 40 et 3/4 × 1-3/4 (liste), brides 4 vis des orifices des moteurs (P131) ; dimensions des
+// blocs, de la pompe (Ø 0,20 × 0,30 m) et du manomètre estimées. Hors tout ≈ x −2,1 → 2,8, y 0,3 → 1,9,
+// z −1,0 → 0,7 m (sans les moteurs).
+import * as THREE from 'three';
+import { inch, ROUE, RAIL, ESSIEU_AV, ESSIEU_AR } from '../dim.js';
+import { AR } from './P028.js';
+import { sousOu, sansRefs, sansAjouts } from '../outils.js';
+import { MOT } from './P127.js';
+import { ZM, poseMoteur, moteurSecours } from './P181.js';
+import { POSE2444 } from './P143.js';
+import { RES2444 } from './P145.js';
+import { fitStraight, fitElbow, fitTee, fitReducer, fitPlug, placeFit, bolt as vis, washer as rondelle } from '../../du311-std/parts/_engine.js';
+
+const I = inch;
+/** Tôle de traversée 628-3807 : dessus horizontal (y), bord arrière contre le garde-boue, étendue en z. */
+export const PLAQUE = { x0: -1.114, x1: -1.0, y: 1.4, z0: -0.965, z1: -0.745, t: 0.006 };
+const COL = [-1.085, -1.035];
+const RANG = [-0.945, -0.9, -0.855, -0.81, -0.765];
+/** Bout du coupleur de remplissage de la tôle de traversée (repère du porteur). */
+export const COUPLEUR_REMPLISSAGE = [COL[1], PLAQUE.y + 0.045, RANG[4]];
+
+// Rayon extérieur des boyaux selon la taille (2 nappes ; 4 nappes pour -20).
+const RB = { 6: 0.0105, 8: 0.0125, 10: 0.0145, 12: 0.0165, 16: 0.0205, 20: 0.025 };
+
+export default function P117(api) {
+  const { S } = api;
+  const { at, group, box, cyl, lathe, merged } = S;
+  const V = (a) => new THREE.Vector3(...a);
+  const add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k);
+  const unit = (d) => { const n = Math.hypot(...d); return d.map((v) => v / n); };
+  /** Objet construit le long de +y local, amené sur dir, posé en p ; spin autour de dir. */
+  const poser = (obj, p, dir, spin = 0) => {
+    const inner = new THREE.Group();
+    inner.add(obj);
+    inner.rotation.y = spin;
+    const g = new THREE.Group();
+    g.add(inner);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(dir).normalize());
+    g.position.set(...p);
+    return g;
+  };
+
+  // ------------------------------------------------------------------ raccords
+  // Type de chaque ligne de raccord (d'après sa désignation) : [genre, taille orifice, taille de sortie].
+  const TYPE = {
+    18: ['coude', 8, 8], 19: ['droit', 12, 8], 24: ['te', 12], 25: ['coude', 10, 12], 26: ['droit', 20, 20], 27: ['coude', 12, 12],
+    28: ['droit', 6, 6], 29: ['coude45', 6, 6], 30: ['coude', 20, 16], 31: ['reduc', 16, 12], 33: ['coude', 16, 12], 35: ['coude', 6, 6],
+    36: ['te', 6], 37: ['coude45', 12, 12], 38: ['droit', 10, 10], 39: ['coude', 10, 6], 40: ['te', 12], 41: ['reduc', 12, 6],
+    43: ['droit', 32, 20], 44: ['reduc', 16, 12], 45: ['droit', 6, 6], 46: ['droit', 20, 16], 47: ['bouchon', 6], 48: ['bouchon', 12],
+    49: ['bouchon', 20], 82: ['te', 10], 85: ['droit', 12, 12], 86: ['te', 12], 87: ['droit', 8, 8], 89: ['droit', 12, 8],
+    96: ['droit', 4, 6], 97: ['droit', 8, 8], 98: ['droit', 12, 12], 99: ['droit', 8, 8], 109: ['droit', 12, 8], 114: ['droit', 6, 6],
+    23: ['long', 16, 16], 32: ['bouchon', 6],
+  };
+  const TAILLE = { 4: 7 / 16, 6: 9 / 16, 8: 0.75, 10: 0.875, 12: 1.0625, 16: 1.3125, 20: 1.625 };
+  void fitPlug;
+  const faire = (ref) => {
+    const [g, a, b] = TYPE[ref];
+    if (g === 'droit') return fitStraight(S, a, b);
+    if (g === 'coude') return fitElbow(S, a, b);
+    if (g === 'coude45') return fitElbow(S, a, b, { angle: 45 });
+    if (g === 'te') return fitTee(S, a);
+    if (g === 'reduc') return fitReducer(S, a, b);
+    if (g === 'bouchon') {
+      // Bouchon ORB : six-pans à collerette (joint torique non représenté).
+      const t = I(TAILLE[a] || 0.75) / 2;
+      const o = lathe([[0, -t * 1.2], [t, -t * 1.2], [t, 0], [t * 1.75, 0], [t * 1.75, t * 0.15], [t * 1.6, t * 0.25], [t * 1.6, t * 0.95], [t * 1.4, t * 1.05], [0, t * 1.05]], 'zinc', { seg: 6 });
+      return { obj: o, tip: [0, t * 1.05, 0], dir: [0, 1, 0] };
+    }
+    // Mamelon long 3 po (S4962-DS16-16-3.00) : six-pans et deux bouts mâles.
+    const f = fitStraight(S, a, b);
+    const L = I(3);
+    const obj = group(f.obj, at(cyl(I(0.5), L - 0.04, 'zinc', { seg: 12 }), [0, f.tip[1] + (L - 0.04) / 2 - 0.01, 0]));
+    return { obj, tip: [0, f.tip[1] + L - 0.04, 0], dir: [0, 1, 0] };
+  };
+  const ecl = (n, k = 0.12) => unit(n).map((v) => v * k);
+  /** Raccord de la ligne ref posé sur l'orifice (face p, normale n), sortie vers want ; renvoie le bout mâle. */
+  const raccord = (ref, p, n, want = null, e = null) => {
+    const r = placeFit(THREE, faire(ref), p, n, want);
+    api.part(String(ref), r.obj, e || ecl(n));
+    return { tip: r.tip, dir: r.dir, branch: null };
+  };
+  /** Té : renvoie la sortie droite et la branche (en repère porteur). */
+  const te = (ref, p, n, want) => {
+    const f = faire(ref);
+    const r = placeFit(THREE, f, p, n, want);
+    const m = new THREE.Matrix4();
+    r.obj.updateMatrixWorld(true);
+    const inner = r.obj.children[0];
+    inner.updateMatrixWorld(true);
+    m.copy(inner.matrixWorld);
+    const br = V(f.branch).applyMatrix4(m).toArray();
+    const bd = V([0, 0, 1]).transformDirection(m).toArray();
+    api.part(String(ref), r.obj, ecl(n));
+    return { tip: r.tip, dir: r.dir, branch: { tip: br, dir: bd } };
+  };
+  /** Bouchon JIC (FF2138) sur un bout mâle. */
+  const capuchon = (ref, B) => {
+    const o = group(lathe([[0, 0], [0.012, 0], [0.012, 0.012], [0.009, 0.016], [0, 0.016]], 'zinc', { seg: 6 }));
+    api.part(String(ref), poser(o, add(B.tip, B.dir, -0.012), B.dir), ecl(B.dir, 0.1));
+  };
+
+  // ------------------------------------------------------------------ boyaux
+  const longueurs = [];
+  /** Boyau ref de taille dash, du bout A au bout B (chacun { tip, dir } sortant de l'orifice), par les points via. */
+  const boyau = (ref, dash, A, B, via = [], e = [0, 0.15, 0]) => {
+    const r = RB[dash];
+    const k = r * 5.2;
+    const pts = [A.tip, add(A.tip, A.dir, k), ...via, add(B.tip, B.dir, k), B.tip];
+    const c = new THREE.CatmullRomCurve3(pts.map(V), false, 'centripetal');
+    const lg = c.getLength();
+    longueurs.push([ref, Math.round(lg / 0.0254)]);
+    // Flexible allégé (une soixantaine de boyaux) : tube à 10 pans, embouts sertis simplifiés (écrou six-pans, douille).
+    const h = S.tube([[0, 0, 0], [0, 0.1, 0]], r, 'hose', { ends: 'none', seg: 2, radial: 10 });
+    h.geometry.dispose();
+    h.geometry = new THREE.TubeGeometry(c, Math.max(10, Math.min(36, Math.round(lg / 0.05))), r, 9, false);
+    const emb = [];
+    for (const [t, sg] of [[0, 1], [1, -1]]) {
+      const d = c.getTangentAt(t).multiplyScalar(sg).toArray();
+      const R = r * 1.3;
+      emb.push(poser(lathe([[0, 0], [r * 1.25, 0], [r * 1.25, r * 1.1], [r * 0.9, r * 1.1], [r * 0.9, r * 1.4], [R, r * 1.5], [R, r * 4.6], [r * 1.02, r * 5.0], [0, r * 5.0]], 'steel', { seg: 10 }), c.getPointAt(t).toArray(), d));
+      emb.push(poser(S.nut(r * 2.4, r * 1.1, 'steel'), c.getPointAt(t).toArray(), d));
+    }
+    h.add(merged(emb, 'steel'));
+    api.part(String(ref), h, e);
+    return h;
+  };
+  const bout = (p, n) => ({ tip: p, dir: unit(n) });
+
+  // ------------------------------------------------------------------ composants : formes
+  /** Bloc foré (fonte d'aluminium ou acier zingué) à arêtes adoucies, lamages d'orifices sur les faces données. */
+  const bloc = (c, s, mat, lamages = []) => {
+    const g = group(box(s[0], s[1], s[2], mat, { r: 0.006, pos: c }));
+    for (const [p, n, rl] of lamages) g.add(poser(cyl(rl, 0.002, 'darkSteel', { seg: 18 }), add(p, n, 0.0005), n));
+    // Trous de fixation (dessus) et bouchons de perçage.
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(at(cyl(0.0055, 0.002, 'darkSteel', { seg: 10 }), [c[0] + sx * (s[0] / 2 - 0.012), c[1] + s[1] / 2 + 0.0005, c[2] + sz * (s[2] / 2 - 0.012)]));
+    return g;
+  };
+  /** Cartouche à visser (six-pans) et bobine noire à connecteur, le long de dir depuis la face p. */
+  const electrovalve = (p, dir, { bobine = true, r = 0.019 } = {}) => {
+    const o = group(
+      at(S.nut(0.03, 0.012, 'zinc'), [0, 0.006, 0]),
+      at(cyl(0.008, 0.02, 'steel', { seg: 14 }), [0, 0.022, 0]),
+    );
+    if (bobine) {
+      o.add(at(lathe([[0.008, 0], [r, 0], [r, 0.045], [0.008, 0.045]], 'black', { seg: 20 }), [0, 0.014, 0]));
+      o.add(box(0.022, 0.028, 0.02, 'black', { r: 0.003, pos: [r + 0.006, 0.037, 0] }));
+      o.add(at(S.nut(0.014, 0.008, 'zinc'), [0, 0.06, 0]));
+    } else {
+      o.add(at(S.nut(0.022, 0.016, 'zinc'), [0, 0.03, 0]));
+      o.add(at(cyl(0.005, 0.012, 'steel', { seg: 10 }), [0, 0.045, 0]));
+    }
+    return poser(o, p, dir);
+  };
+  /** Bride 4 vis d'un orifice (demi-brides et collet) le long de n ; vis selon t ; renvoie le bout du collet. */
+  const bride = (refKit, p, n, t, dash, { refVis = null, refFrein = null, a = 0.022, b = 0.019 } = {}) => {
+    const rb = I(dash / 32);
+    const T = 0.012 + rb * 0.25;
+    const tz = new THREE.Vector3().crossVectors(V(n), V(t)).normalize().toArray();
+    const g = group();
+    const kit = group();
+    for (const s of [-1, 1]) kit.add(poser(box(2 * a + 0.02, T, b + 0.01, 'zinc', { r: 0.002 }), add(add(p, n, 0.004 + T / 2 - T / 2), tz, s * (b + 0.01) / 2 + s * 0.0005), n));
+    kit.add(poser(lathe([[rb, 0], [rb + 0.008, 0], [rb + 0.008, 0.006], [rb + 0.004, 0.006], [rb + 0.004, T + 0.02], [rb, T + 0.02], [rb, 0]], 'steel', { seg: 20 }), p, n));
+    // L'orientation des demi-brides suit n ; on les tourne pour que leur long côté suive t.
+    g.add(kit);
+    api.part(refKit, g, ecl(n, 0.1));
+    if (refVis) {
+      for (const su of [-1, 1]) for (const sv of [-1, 1]) {
+        const q = add(add(p, t, su * a), tz, sv * b);
+        api.part(refFrein, poser(S.ring(0.0085, 0.0052, 0.0025, 'zinc', { seg: 12 }), add(q, n, T + 0.004), n), ecl(n, 0.16));
+        api.part(refVis, poser(group(vis(S, 0.394, 1.575)), add(q, n, T + 0.0065), n), ecl(n, 0.22));
+      }
+    }
+    return { tip: add(p, n, T + 0.02), dir: unit(n) };
+  };
+
+  // ================================================================== 1 — pompe d'avancement 1012935
+  const P = { x0: -1.3, x1: -1.0, y: 1.38 };
+  const pompe = {};
+  {
+    const g = group();
+    const { x0, x1, y } = P;
+    // Bride de montage SAE (carré à oreilles) contre la cloche.
+    g.add(box(0.022, 0.2, 0.2, 'blackCast', { r: 0.02, pos: [x0 + 0.011, y, 0] }));
+    // Corps (carter du barillet) et embase de la commande.
+    g.add(at(lathe([[0, 0], [0.085, 0], [0.098, 0.012], [0.098, 0.15], [0.092, 0.16], [0, 0.16]], 'blackCast', { axis: 'x', seg: 40 }), [x0 + 0.022, y, 0]));
+    // Couvercle arrière (pompe de gavage, orifices A et B sur les flancs), pilote SAE C et sa face.
+    g.add(box(0.095, 0.19, 0.2, 'blackCast', { r: 0.012, pos: [x1 - 0.025 - 0.0475, y - 0.01, 0] }));
+    g.add(at(cyl(0.0635, 0.025, 'blackCast', { axis: 'x', seg: 36 }), [x1 - 0.0125, y, 0]));
+    g.add(at(cyl(0.05, 0.002, 'darkSteel', { axis: 'x', seg: 32 }), [x1 - 0.001, y, 0]));
+    // Commande électrique de cylindrée (côté gauche) : boîtier, deux bobines, connecteurs.
+    g.add(box(0.11, 0.08, 0.05, 'blackCast', { r: 0.006, pos: [x0 + 0.1, y - 0.005, -0.12] }));
+    for (const dx of [-0.03, 0.03]) {
+      g.add(at(cyl(0.017, 0.035, 'black', { axis: 'z', seg: 18 }), [x0 + 0.1 + dx, y - 0.005, -0.162]));
+      g.add(box(0.02, 0.022, 0.016, 'black', { r: 0.002, pos: [x0 + 0.1 + dx, y + 0.022, -0.17] }));
+    }
+    // Plaque signalétique.
+    g.add(at(box(0.05, 0.03, 0.001, 'lightGrey'), [x0 + 0.11, y + 0.04, 0.099]));
+    api.part('1', g, [0, 0.35, 0], { labelAt: [x0 + 0.1, y + 0.1, 0] });
+    pompe.A = [-1.065, y, -0.1];
+    pompe.B = [-1.065, y, 0.1];
+    pompe.S = [-1.065, y - 0.105, 0.02];
+    pompe.L1 = [x0 + 0.17, y + 0.05, 0.088];
+    pompe.L2 = [x0 + 0.17, y + 0.05, -0.088];
+    pompe.E = [x0 + 0.05, y + 0.097, -0.03];
+    pompe.G = [x0 + 0.1, y + 0.097, -0.03];
+    pompe.M = [x1 - 0.04, y + 0.085, 0.05];
+    pompe.M2 = [x1 - 0.04, y + 0.085, -0.05];
+    pompe.X = [x0 + 0.1, y - 0.045, -0.12];
+  }
+  // 14 / 15 — vis 3/4 × 1-3/4 et rondelles trempées de la bride de la pompe en tandem (sur la face SAE C).
+  for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+    const q = [P.x1 + 0.018, P.y + u * I(2.25), v * I(2.25)];
+    api.part('15', at(rondelle(S, 0.75), q, [0, 0, -Math.PI / 2]), [0.25, 0, 0]);
+    api.part('14', at(vis(S, 0.75, 1.75), add(q, [1, 0, 0], I(0.1)), [0, 0, -Math.PI / 2]), [0.4, 0, 0]);
+  }
+
+  // ================================================================== 4 — console des blocs (628-2449) et support du filtre
+  const ST = { z0: -0.345, z1: -0.175, yb: 1.008 }; // console : dessus à yb
+  const B8 = { c: [-1.0625, ST.yb + 0.045, -0.26], s: [0.145, 0.09, 0.17] };
+  const B7 = { c: [-0.9075, ST.yb + 0.045, -0.26], s: [0.135, 0.09, 0.17] };
+  const yb2 = ST.yb + 0.1; // dessus de la tablette haute
+  const B10 = { c: [-0.995, yb2 + 0.045, -0.26], s: [0.21, 0.09, 0.17] };
+  const FIL = { pos: [-1.055, 1.735, -0.66] }; // dessus de la tête du filtre de gavage (P137), orifices selon z
+  {
+    const g = group();
+    // Tablette basse sur quatre pieds (sur le dessus du cadre motorisé), tablette haute sur quatre montants.
+    g.add(box(0.33, 0.008, 0.19, 'red', { r: 0.002, pos: [-0.985, ST.yb - 0.004, -0.26] }));
+    for (const x of [-1.135, -0.835]) for (const z of [-0.335, -0.185]) g.add(box(0.02, ST.yb - 0.008 - 0.95, 0.02, 'red', { pos: [x, (ST.yb - 0.008 + 0.95) / 2, z] }));
+    g.add(box(0.23, 0.008, 0.19, 'red', { r: 0.002, pos: [B10.c[0], yb2 - 0.004, -0.26] }));
+    for (const x of [-1.1, -0.89]) for (const z of [-0.352, -0.168]) g.add(box(0.012, yb2 - ST.yb, 0.012, 'red', { pos: [x, (yb2 + ST.yb) / 2 - 0.004, z] }));
+    // Équerre du filtre : patte verticale sur la face avant du capot moteur, bras horizontal au-dessus de la tête.
+    const xf = AR.capot.x1 + 0.004;
+    g.add(box(0.006, 0.17, 0.09, 'red', { r: 0.002, pos: [xf, 1.68, -0.49] }));
+    g.add(box(0.12, 0.008, 0.25, 'red', { r: 0.002, pos: [xf + 0.06, FIL.pos[1] + 0.016, -0.58] }));
+    g.add(S.weld([[xf + 0.003, FIL.pos[1] + 0.012, -0.535], [xf + 0.003, FIL.pos[1] + 0.012, -0.445]], 0.005, 'red'));
+    for (const z of [-0.52, -0.46]) g.add(at(S.bolt(0.008, 0.02, 'zinc', { axis: 'x' }), [xf + 0.004, 1.63, z]));
+    api.part('4', g, [0, -0.2, -0.2], { labelAt: [-1.13, 0.98, -0.34] });
+  }
+
+  // ================================================================== blocs et valves (REF)
+  const ports = {};
+  // 8 — bloc de translation arrière (sorties vers l'arrière, entrées par la face gauche).
+  api.part('8', bloc(B8.c, B8.s, 'castAlu', []), [-0.1, 0.12, -0.15], { labelAt: [B8.c[0], B8.c[1] + 0.05, B8.c[2] - 0.09] });
+  // 7 — bloc de translation avant (sorties vers l'avant, entrées par la face gauche).
+  api.part('7', bloc(B7.c, B7.s, 'castAlu', []), [0.1, 0.12, -0.15], { labelAt: [B7.c[0], B7.c[1] + 0.05, B7.c[2] - 0.09] });
+  // 10 — bloc de retournement (tablette haute) : entrées A / B de la pompe à droite, départs vers 7 et 8 à gauche.
+  api.part('10', bloc(B10.c, B10.s, 'castAlu', []), [0, 0.25, -0.12], { labelAt: [B10.c[0], B10.c[1] + 0.05, B10.c[2] - 0.09] });
+  // 6 — valve de balayage 1012937 sur le dessus du bloc de retournement : corps, tiroir navette, clapet de tarage.
+  {
+    const c = [B10.c[0] - 0.03, yb2 + 0.09 + 0.03, -0.26];
+    const g = group(box(0.09, 0.06, 0.08, 'steel', { r: 0.005, pos: c }));
+    for (const s of [-1, 1]) g.add(at(S.nut(0.026, 0.014, 'zinc', { axis: 'z' }), [c[0], c[1], c[2] + s * 0.047]));
+    g.add(electrovalve([c[0] + 0.045, c[1], c[2]], [1, 0, 0], { bobine: false }));
+    api.part('6', g, [0, 0.3, 0]);
+    ports.f6A = [c[0] - 0.025, c[1] + 0.03, c[2] + 0.02];
+    ports.f6B = [c[0] - 0.025, c[1] + 0.03, c[2] - 0.02];
+    ports.f6T = [c[0] + 0.02, c[1] + 0.03, c[2]];
+  }
+  // 5 — valve de contrôle de traction 1012950 sur le flanc intérieur du bloc avant : deux électrovalves.
+  {
+    const zf = B7.c[2] + B7.s[2] / 2;
+    const g = group(box(0.1, 0.07, 0.03, 'steel', { r: 0.004, pos: [B7.c[0], B7.c[1], zf + 0.015] }));
+    for (const dx of [-0.028, 0.028]) g.add(electrovalve([B7.c[0] + dx, B7.c[1], zf + 0.03], [0, 0, 1], { r: 0.016 }));
+    api.part('5', g, [0, 0, 0.25]);
+    ports.tcv = [B7.c[0], B7.c[1] + 0.035, zf + 0.02];
+  }
+
+  // 9 — bloc des électrovalves (freins, cylindrée) et 13 — bloc de remorquage, sur le couvercle du caisson gauche.
+  const yC = 1.24; // dessus du couvercle du caisson avant gauche (P028)
+  const B9 = { c: [-0.93, yC + 0.03, -0.91], s: [0.14, 0.06, 0.08] };
+  const B13 = { c: [-0.65, yC + 0.035, -0.905], s: [0.13, 0.07, 0.09] };
+  {
+    const g = group(bloc(B9.c, B9.s, 'castAlu', []));
+    for (let k = 0; k < 4; k++) g.add(electrovalve([B9.c[0] - 0.051 + k * 0.034, B9.c[1] + 0.03, B9.c[2]], [0, 1, 0], { r: 0.0155 }));
+    api.part('9', g, [0, 0.25, -0.1]);
+  }
+  {
+    const g = group(bloc(B13.c, B13.s, 'castAlu', []));
+    // Clapets et limiteur (cartouches sans bobine), étiquette.
+    for (const dx of [-0.035, 0, 0.035]) g.add(electrovalve([B13.c[0] + dx, B13.c[1] + 0.035, B13.c[2] + 0.015], [0, 1, 0], { bobine: false }));
+    api.part('13', g, [0, 0.25, -0.1]);
+  }
+
+  // ================================================================== 11 / 12 — filtre de gavage P137 et son élément
+  {
+    const f = group(sousOu(api, 'P137', () => group(
+      box(0.12, 0.11, 0.12, 'blackCast', { r: 0.012, pos: [0, -0.055, 0] }),
+      lathe([[0, -0.45], [0.06, -0.45], [0.064, -0.115], [0, -0.115]], 'blackCast', { seg: 32 }),
+    )));
+    sansRefs(f.children[0], ['2']);
+    api.part('11', at(f, FIL.pos, [0, Math.PI / 2, 0]), [0.3, 0, 0]);
+    const yT = -0.115, y0 = yT - 0.27, y1 = yT - 0.03;
+    const el = group(
+      at(S.gear(0.036, 0.045, 64, y1 - y0 - 0.02, 'lightGrey', { axis: 'y', hole: 0.03 }), [0, (y0 + y1) / 2, 0]),
+      at(S.ring(0.046, 0.018, 0.01, 'zinc'), [0, y0 + 0.005, 0]),
+      at(S.ring(0.046, 0.018, 0.01, 'zinc'), [0, y1 - 0.005, 0]),
+    );
+    api.part('12', at(el, FIL.pos), [0.45, -0.3, 0], { labelAt: [0.046, (y0 + y1) / 2, 0] });
+  }
+  // Orifices du filtre (P137 tourné d'un quart de tour : son x local → −z) : entrée côté intérieur, sortie dehors.
+  const filE = [FIL.pos[0], FIL.pos[1] - 0.055, FIL.pos[2] + 0.1125];
+  const filS = [FIL.pos[0], FIL.pos[1] - 0.055, FIL.pos[2] - 0.1125];
+
+  // ================================================================== 2 / 3 — moteurs de roue (situation)
+  api.part('2', group(...[-1, 1].map((s) => poseMoteur(api, 'P123', ESSIEU_AR, ROUE.r, s, moteurSecours(api)))), [0, -0.3, 0]);
+  api.part('3', group(...[-1, 1].map((s) => poseMoteur(api, 'P133', ESSIEU_AV, ROUE.r, s, moteurSecours(api)))), [0, -0.3, 0]);
+  /** Orifices d'un moteur posé (s = côté) : A (50°), B (130°), frein (dessus), drain (0°). */
+  const orif = (X, s) => {
+    const c = MOT.couvercle, zc = (c.z0 + c.z1 - 0.025) / 2, rf = c.r - 0.004 + 0.015;
+    const pt = (a, r) => [X + s * Math.cos(a) * r, ROUE.r + Math.sin(a) * r, s * (ZM + zc)];
+    const nd = (a) => [s * Math.cos(a), Math.sin(a), 0];
+    const tg = (a) => [-s * Math.sin(a), Math.cos(a), 0];
+    const f = MOT.frein;
+    return {
+      A: { p: pt((50 * Math.PI) / 180, rf), n: nd((50 * Math.PI) / 180), t: tg((50 * Math.PI) / 180) },
+      B: { p: pt((130 * Math.PI) / 180, rf), n: nd((130 * Math.PI) / 180), t: tg((130 * Math.PI) / 180) },
+      L: { p: pt(0, c.r + 0.031), n: [s, 0, 0] },
+      F: { p: [X, ROUE.r + 0.123, s * (ZM + (f.z0 + f.z1) / 2 - 0.01)], n: [0, 1, 0] },
+    };
+  };
+  const MAV = { 1: orif(ESSIEU_AV, 1), '-1': orif(ESSIEU_AV, -1) };
+  const MAR = { 1: orif(ESSIEU_AR, 1), '-1': orif(ESSIEU_AR, -1) };
+
+  // ================================================================== raccords des orifices
+  // Pompe.
+  const pA = bride('22', pompe.A, [0, 0, -1], [1, 0, 0], 20);
+  const pB = bride('22', pompe.B, [0, 0, 1], [1, 0, 0], 20);
+  const pS = raccord(26, pompe.S, [0, -1, 0]);
+  const pL1 = raccord(30, pompe.L1, [0, 0.35, 1], [0, -1, 0]);
+  raccord(49, pompe.L2, [0, 0.35, -1]);
+  const pE = raccord(33, pompe.E, [0, 1, 0], [1, 0, -0.3]);
+  const pG = raccord(33, pompe.G, [0, 1, 0], [1, 0, -0.3]);
+  raccord(47, pompe.M, [0, 1, 0]);
+  raccord(32, pompe.M2, [0, 1, 0]);
+  const pX = raccord(45, pompe.X, [0, -1, 0]);
+
+  // Bloc de retournement 10 : entrées A / B (face droite), départs vers 7 et 8 (face gauche), prises de balayage.
+  const zR = B10.c[2] + B10.s[2] / 2, zL = B10.c[2] - B10.s[2] / 2, y10 = B10.c[1];
+  const r10A = bride('22', [B10.c[0] - 0.06, y10, zR], [0, 0, 1], [1, 0, 0], 20);
+  const r10B = bride('22', [B10.c[0] + 0.06, y10, zR], [0, 0, 1], [1, 0, 0], 20);
+  const r10a = bride('22', [B10.c[0] + 0.07, y10, zL], [0, 0, -1], [1, 0, 0], 20);
+  const r10b = bride('22', [B10.c[0] + 0.0, y10, zL], [0, 0, -1], [1, 0, 0], 20);
+  const r10c = bride('22', [B10.c[0] - 0.07, y10, zL], [0, 0, -1], [1, 0, 0], 20);
+  const r10d = raccord(46, [B10.c[0] - 0.105, y10 + 0.015, B10.c[2] - 0.04], [-1, 0, 0], [0, -1, 0]);
+  const r10f1 = raccord(27, [B10.c[0] + 0.06, yb2 + 0.09, B10.c[2] + 0.05], [0, 1, 0], [-1, 0, 0]);
+  const r10f2 = raccord(27, [B10.c[0] + 0.07, yb2 + 0.09, B10.c[2] - 0.05], [0, 1, 0], [-1, 0, 0]);
+  const r10g = raccord(85, [B10.c[0] + 0.105, y10 + 0.02, B10.c[2] + 0.04], [1, 0, 0], [0, 1, 0]);
+  raccord(48, [B10.c[0] + 0.105, y10 + 0.02, B10.c[2] - 0.04], [1, 0, 0]);
+  const r10e = raccord(26, [B10.c[0] + 0.105, y10 - 0.02, B10.c[2]], [1, 0, 0]);
+  // Valve de balayage 6.
+  const f6A = raccord(85, ports.f6A, [0, 1, 0], [1, 0, 0]);
+  const f6B = raccord(85, ports.f6B, [0, 1, 0], [1, 0, 0]);
+  const f6T = raccord(30, ports.f6T, [0, 1, 0], [1, 0, -1]);
+  // Bloc avant 7 : entrées (face gauche), quatre sorties -12 (face avant), bouchons.
+  const zL7 = B7.c[2] - B7.s[2] / 2;
+  const r7A = bride('22', [B7.c[0] + 0.035, B7.c[1], zL7], [0, 0, -1], [1, 0, 0], 20);
+  const r7B = bride('22', [B7.c[0] - 0.035, B7.c[1], zL7], [0, 0, -1], [1, 0, 0], 20);
+  const xF7 = B7.c[0] + B7.s[0] / 2;
+  const s7 = [[-0.06, 0.02], [-0.02, -0.02], [0.02, 0.02], [0.06, -0.02]].map(([dz, dy]) => raccord(25, [xF7, B7.c[1] + dy, B7.c[2] + dz], [1, 0, 0], [0, 1, 0]));
+  raccord(48, [B7.c[0], B7.c[1] + 0.045, B7.c[2] - 0.05], [0, 1, 0]);
+  raccord(48, [B7.c[0] + 0.04, B7.c[1] + 0.045, B7.c[2] - 0.05], [0, 1, 0]);
+  const t7 = raccord(39, ports.tcv, [0, 1, 0], [0, 0, 1]);
+  const r7t = raccord(31, [B7.c[0] - 0.04, B7.c[1] + 0.045, B7.c[2] + 0.02], [0, 1, 0]);
+  // Bloc arrière 8 : entrées (face gauche), quatre sorties -12 (face arrière).
+  const zL8 = B8.c[2] - B8.s[2] / 2;
+  const r8A = bride('22', [B8.c[0] + 0.035, B8.c[1], zL8], [0, 0, -1], [1, 0, 0], 20);
+  const r8B = raccord(44, [B8.c[0] - 0.04, B8.c[1], zL8], [0, 0, -1], [-1, 0, 0]);
+  const xR8 = B8.c[0] - B8.s[0] / 2;
+  const s8 = [[-0.06, 0.02], [-0.02, -0.02], [0.02, 0.02], [0.06, -0.02]].map(([dz, dy], k) => raccord(k < 3 ? 25 : 27, [xR8, B8.c[1] + dy, B8.c[2] + dz], [-1, 0, 0], [0, 1, 0]));
+  raccord(48, [B8.c[0], B8.c[1] + 0.045, B8.c[2] - 0.05], [0, 1, 0]);
+  raccord(48, [B8.c[0] - 0.04, B8.c[1] + 0.045, B8.c[2] - 0.05], [0, 1, 0]);
+  const c8 = raccord(44, [B8.c[0] + 0.03, B8.c[1] + 0.045, B8.c[2] + 0.04], [0, 1, 0]);
+
+  // Bloc 9 (électrovalves) : arrivée, retour, freins avant et arrière, pilote de traction, commande de pompe.
+  const zO9 = B9.c[2] + B9.s[2] / 2, y9 = B9.c[1];
+  const e9 = {};
+  [['P', -0.055], ['T', -0.02], ['Fav1', 0.015], ['Fav2', 0.05]].forEach(([k, dx]) => { e9[k] = raccord(45, [B9.c[0] + dx, y9, zO9], [0, 0, 1], [1, 0, 0]); });
+  const xR9 = B9.c[0] - B9.s[0] / 2;
+  [['Far1', -0.02], ['Far2', 0.02]].forEach(([k, dz]) => { e9[k] = raccord(45, [xR9, y9, B9.c[2] + dz], [-1, 0, 0], [0, 1, 0]); });
+  e9.TCV = raccord(45, [B9.c[0] - 0.035, y9, B9.c[2] - B9.s[2] / 2], [0, 0, -1], [0, 1, 0]);
+  e9.X = raccord(45, [B9.c[0] + 0.035, y9, B9.c[2] - B9.s[2] / 2], [0, 0, -1], [0, 1, 0]);
+  e9.D = raccord(38, [B9.c[0] + B9.s[0] / 2, y9, B9.c[2] - 0.02], [1, 0, 0], [0, 1, 0]);
+  e9.D2 = raccord(45, [B9.c[0] + B9.s[0] / 2, y9, B9.c[2] + 0.02], [1, 0, 0], [0, 1, 0]);
+  // Bloc 13 (remorquage) : P (gavage), D1 / D2 vers 9, T, PGP (manomètre), A / B (coupleurs), H, TGP, B2.
+  const zO13 = B13.c[2] + B13.s[2] / 2, zI13 = B13.c[2] - B13.s[2] / 2, y13 = B13.c[1];
+  const e13 = {};
+  e13.P = raccord(37, [B13.c[0] + 0.045, y13, zO13], [0, 0, 1], [1, 0, 0]);
+  e13.D1 = raccord(45, [B13.c[0] - B13.s[0] / 2, y13 + 0.015, B13.c[2] - 0.02], [-1, 0, 0], [0, 1, 0]);
+  e13.D2 = raccord(45, [B13.c[0] - B13.s[0] / 2, y13 + 0.015, B13.c[2] + 0.025], [-1, 0, 0], [0, 1, 0]);
+  const t13 = te(82, [B13.c[0] - B13.s[0] / 2, y13 - 0.018, B13.c[2]], [-1, 0, 0], [0, 0, 1]);
+  e13.T = te(36, [B13.c[0] - 0.04, y13, zO13], [0, 0, 1], [1, 0, 0]);
+  e13.PGP = raccord(35, [B13.c[0] - 0.005, y13, zO13], [0, 0, 1], [-1, 0, 0]);
+  e13.A = raccord(85, [B13.c[0] + 0.03, y13 + 0.035, B13.c[2] - 0.03], [0, 1, 0], [-1, 0, 0]);
+  e13.B = te(36, [B13.c[0] - 0.045, y13 + 0.035, B13.c[2] - 0.03], [0, 1, 0], [-1, 0, 0]);
+  e13.H = raccord(18, [B13.c[0] + B13.s[0] / 2, y13, B13.c[2] - 0.02], [1, 0, 0], [0, 1, 0]);
+  e13.TGP = raccord(38, [B13.c[0] + B13.s[0] / 2, y13, B13.c[2] + 0.02], [1, 0, 0], [0, 1, 0]);
+  e13.B2 = te(86, [B13.c[0] + 0.01, y13, zI13], [0, 0, -1], [1, 0, 0]);
+  e13.Q = raccord(19, [B13.c[0] + 0.05, y13, zI13], [0, 0, -1], [-1, 0, 0]);
+  e13.R = raccord(114, [B13.c[0] - 0.05, y13, zI13], [0, 0, -1], [-1, 0, 0]);
+  raccord(48, [B13.c[0] + 0.05, y13 + 0.035, B13.c[2] + 0.03], [0, 1, 0]);
+  raccord(48, [B13.c[0] + 0.05, y13 + 0.035, B13.c[2] - 0.0], [0, 1, 0]);
+  capuchon(88, raccord(23, [B13.c[0] - 0.015, y13 + 0.035, B13.c[2] + 0.03], [0, 1, 0]));
+  capuchon(88, e13.R);
+
+  // ================================================================== 83 — tôle de traversée et ses appareils
+  {
+    const { x0, x1, y, z0, z1, t } = PLAQUE;
+    const g = group();
+    const trous = [];
+    for (const x of COL) for (const z of RANG) trous.push([x, z, 0.0115]);
+    g.add(at(S.plate(x1 - x0, z1 - z0, t, 'red', { holes: trous.map(([x, z, r]) => [x - (x0 + x1) / 2, z - (z0 + z1) / 2, r]), r: 0.004 }), [(x0 + x1) / 2, y - t / 2, (z0 + z1) / 2]));
+    // Rebord vertical contre la face avant du garde-boue (deux trous M10).
+    g.add(box(t, 0.1, z1 - z0, 'red', { r: 0.002, pos: [x0 - t / 2, y - 0.05, (z0 + z1) / 2] }));
+    g.add(S.weld([[x0, y - t, z0], [x0, y - t, z1]], 0.005, 'red'));
+    api.part('83', g, [0.25, 0.1, 0]);
+    // 42 / 34 — vis M10 × 40 et rondelles frein du rebord (2).
+    for (const z of [z0 + 0.04, z1 - 0.04]) {
+      api.part('34', poser(S.washer(0.0085, 0.0052, 0.0025, 'zinc'), [x0, y - 0.06, z], [1, 0, 0]), [0.15, 0, 0]);
+      api.part('42', poser(group(vis(S, 0.394, 1.575)), [x0 + 0.0025, y - 0.06, z], [1, 0, 0]), [0.22, 0, 0]);
+    }
+  }
+  /** Coupleur à face plane FD89 traversant la tôle : écrou de blocage, corps, manchon (femelle) ou nez (mâle). */
+  const coupleur = (ref, x, z, male) => {
+    const y = PLAQUE.y;
+    const g = group(
+      at(S.nut(0.032, 0.008, 'zinc'), [x, y + 0.004, z]),
+      at(S.nut(0.032, 0.008, 'zinc'), [x, y - PLAQUE.t - 0.004, z]),
+      at(lathe(male
+        ? [[0, -0.035], [0.011, -0.035], [0.011, 0.012], [0.0135, 0.014], [0.0135, 0.04], [0.009, 0.045], [0, 0.045]]
+        : [[0, -0.035], [0.011, -0.035], [0.011, 0.01], [0.017, 0.012], [0.017, 0.042], [0.0145, 0.045], [0.0085, 0.045], [0.0085, 0.04], [0, 0.04]], 'steel', { seg: 20 }), [x, y, z]),
+    );
+    api.part(String(ref), g, [0.2, 0.15, 0]);
+    return { tip: [x, y - 0.035, z], dir: [0, -1, 0] };
+  };
+  const capBouchon = (ref, x, z, male) => {
+    const y = PLAQUE.y + 0.045;
+    const o = male
+      ? lathe([[0, 0], [0.0155, 0], [0.0155, 0.024], [0.012, 0.03], [0, 0.03]], 'red', { seg: 18 })
+      : lathe([[0, -0.006], [0.008, -0.006], [0.008, 0], [0.0175, 0], [0.0175, 0.012], [0.014, 0.016], [0, 0.016]], 'red', { seg: 18 });
+    api.part(String(ref), at(group(o), [x, y - (male ? 0.028 : 0), z]), [0, 0.25, 0]);
+  };
+  const cpl = {};
+  cpl.f1 = coupleur(91, COL[0], RANG[0], false); capBouchon(92, COL[0], RANG[0], false);
+  cpl.f2 = coupleur(91, COL[0], RANG[1], false); capBouchon(92, COL[0], RANG[1], false);
+  cpl.m1 = coupleur(93, COL[0], RANG[2], true); capBouchon(94, COL[0], RANG[2], true);
+  cpl.m2 = coupleur(93, COL[0], RANG[3], true); capBouchon(94, COL[0], RANG[3], true);
+  cpl.f3 = coupleur(91, COL[1], RANG[0], false); capBouchon(92, COL[1], RANG[0], false);
+  cpl.fill = coupleur(91, COL[1], RANG[4], false);
+  // Bouchon du coupleur de remplissage pendu à sa chaînette (le groupe de filtration y est branché).
+  api.part('92', at(group(lathe([[0, -0.006], [0.008, -0.006], [0.008, 0], [0.0175, 0], [0.0175, 0.012], [0.014, 0.016], [0, 0.016]], 'red', { seg: 18 })), [COL[0] - 0.005, PLAQUE.y + 0.012, RANG[4] + 0.005], [Math.PI / 2, 0, 0.4]), [0, 0.25, 0]);
+  // 84 — traversées (×2) : manomètre et retour de gavage.
+  const traversee = (x, y, z, n) => {
+    const g = group(
+      at(fitStraight(S, 12, 12).obj, [0, 0.003, 0]),
+      at(S.nut(I(1.25), 0.008, 'zinc'), [0, -0.004, 0]),
+      at(group(fitStraight(S, 12, 12).obj), [0, -PLAQUE.t, 0], [Math.PI, 0, 0]),
+    );
+    const o = poser(g, [x, y, z], n);
+    api.part('84', o, ecl(n, 0.12));
+    const L = I(1.0625 / 2) * 2.5 + I(1.25) * 0.42;
+    return { haut: { tip: add([x, y, z], n, L), dir: unit(n) }, bas: { tip: add([x, y, z], n, -L - PLAQUE.t), dir: unit(n).map((v) => -v) } };
+  };
+  const tvG = traversee(COL[1], PLAQUE.y, RANG[1], [0, 1, 0]);
+  const tvR = traversee(COL[0], PLAQUE.y, RANG[4], [0, 1, 0]);
+  // 96 / 90 — adaptateur et manomètre de gavage sur la traversée, cadran vers l'extérieur gauche.
+  {
+    const r96 = raccord(96, tvG.haut.tip, [0, 1, 0]);
+    api.part('90', at(group(S.gauge(0.032, { axis: '-z' })), [COL[1], r96.tip[1] + 0.045, RANG[1]]), [0, 0.3, -0.1]);
+  }
+  capuchon(88, tvR.haut);
+  // Raccords sous la tôle (coupleurs) : 87, 97, 99, 109 et 89.
+  const k1 = raccord(87, cpl.f1.tip, [0, -1, 0]);
+  const k2 = raccord(109, cpl.f2.tip, [0, -1, 0]);
+  const km1 = raccord(97, cpl.m1.tip, [0, -1, 0]);
+  const km2 = raccord(99, cpl.m2.tip, [0, -1, 0]);
+  const kf3 = raccord(89, cpl.f3.tip, [0, -1, 0]);
+
+  // ================================================================== réservoir gauche (P143) : orifices de la face côté cadre
+  const zFac = POSE2444.pos[2] + RES2444.zMil; // face de la cuve côté cadre
+  const resPort = (xl, yl, rr) => ({ tip: [POSE2444.pos[0] + xl, POSE2444.pos[1] + yl, zFac + 0.02 + rr * 3 * 0.795], dir: [0, 0, 1] });
+  const tAsp = raccord(43, resPort(0.2, 0.13, 0.011).tip, [0, 0, 1]);
+  const tRet = te(40, resPort(0.24, 0.15, 0.011).tip, [0, 0, 1], [0, 1, 0]);
+  const tDr = te(86, resPort(0.24, 0.11, 0.011).tip, [0, 0, 1], [0, -1, 0]);
+  capuchon(88, resPort(0.15, 0.15, 0.016));
+
+  // ================================================================== moteurs : brides, freins, drains
+  // Brides 4 vis M10 des orifices A / B (kits 20, vis 42, rondelles frein 34).
+  const mot = {};
+  for (const [nom, O] of [['av', MAV], ['ar', MAR]]) for (const s of [-1, 1]) {
+    const o = O[s];
+    mot[`${nom}${s}A`] = bride('20', o.A.p, o.A.n, o.A.t, 12, { refVis: '42', refFrein: '34' });
+    mot[`${nom}${s}B`] = bride('20', o.B.p, o.B.n, o.B.t, 12, { refVis: '42', refFrein: '34' });
+    const f = raccord(28, o.F.p, [0, 1, 0], null, [0, 0.12, 0]);
+    mot[`${nom}${s}F`] = f;
+  }
+  // Coudes des freins avant (sortie vers l'arrière).
+  mot.av1Fc = raccord(39, mot.av1F.tip, [0, 1, 0], [-1, 0, 0]);
+  mot['av-1Fc'] = raccord(29, mot['av-1F'].tip, [0, 1, 0], [-1, 0, 0]);
+  // Drains des moteurs avant (raccords droits sur l'orifice de drain).
+  mot.av1L = raccord(38, MAV[1].L.p, MAV[1].L.n);
+  mot['av-1L'] = raccord(38, MAV[-1].L.p, MAV[-1].L.n);
+
+  // 84 — traversées (×6) dans le dessus du caisson de l'essieu oscillant (A, B, frein de chaque moteur).
+  const yCs = ROUE.r + 0.19; // dessus du caisson (P181)
+  const zTv = 0.585;
+  const trv = {};
+  for (const s of [-1, 1]) {
+    trv[`${s}A`] = traversee(ESSIEU_AR + s * 0.12, yCs, s * zTv, [0, 1, 0]);
+    trv[`${s}B`] = traversee(ESSIEU_AR - s * 0.12, yCs, s * zTv, [0, 1, 0]);
+    trv[`${s}F`] = traversee(ESSIEU_AR, yCs, s * zTv, [0, 1, 0]);
+  }
+  // Raccords des freins arrière sous les traversées : réduction -12 → -6 (41) et adaptateur (89 déjà pris : 31).
+  const rfr = { 1: raccord(41, trv['1F'].bas.tip, [0, -1, 0]), '-1': raccord(44, trv['-1F'].bas.tip, [0, -1, 0]) };
+
+  // ================================================================== boyaux
+  const yO = 1.165; // rangée de passage dans l'ouverture du capot de transmission (x = −0,45)
+  const xO = AR.capot.x1 + 0.7; // −0,45
+  // Pompe ↔ bloc de retournement.
+  boyau(50, 20, pA, r10A, [[-1.07, 1.33, -0.17]]);
+  boyau(51, 20, pB, r10B, [[-1.0, 1.32, 0.16], [-0.93, 1.22, 0.06], [-0.9, 1.2, -0.08]]);
+  // Bloc de retournement → blocs avant et arrière (boucles le long du flanc gauche du capot).
+  boyau(101, 20, r10a, r7A, [[-0.86, 1.13, -0.4], [-0.86, 1.07, -0.4]]);
+  boyau(102, 20, r10b, r7B, [[-0.96, 1.12, -0.405], [-0.95, 1.06, -0.41]]);
+  boyau(52, 20, r10c, r8A, [[-1.04, 1.12, -0.405], [-1.03, 1.06, -0.41]]);
+  boyau(108, 16, r10d, r8B, [[-1.16, 1.12, -0.33], [-1.12, 1.07, -0.4]]);
+  // Bloc de retournement ↔ valve de balayage ; retour de balayage au réservoir.
+  boyau(77, 12, r10f1, f6A, [[-0.92, 1.33, -0.2]]);
+  boyau(112, 12, r10f2, f6B, [[-0.9, 1.34, -0.32]]);
+  // Couloir gauche : de la tablette haute, devant la console, vers le bas à travers le dessous du capot.
+  const cg = (x, ya) => [[x, ya, -0.34], [x, 0.96, -0.345], [x, 0.89, -0.405], [x, 0.6, -0.405]];
+  boyau(56, 16, f6T, tRet, [[-0.85, 1.32, -0.33], [-0.6, 1.22, -0.34], ...cg(-0.52, 1.1), [-0.5, 0.53, -0.35]]);
+  boyau(78, 16, pL1, tDr.branch ? tDr : tDr, [[-1.1, 1.3, 0.14], [-1.05, 1.16, 0.13], [-0.8, 1.13, 0.06], [-0.6, 1.1, -0.2], ...cg(-0.478, 1.06), [-0.47, 0.5, -0.36]]);
+  // Aspiration : réservoir → pompe (par le même couloir, en remontant).
+  boyau(55, 20, tAsp, pS, [[-0.55, 0.53, -0.34], ...cg(-0.563, 1.07).reverse(), [-0.75, 1.12, -0.12], [-0.95, 1.14, -0.02]]);
+  // Gavage : pompe → filtre (entrée) ; filtre (sortie, té 24) → pompe et bloc de remorquage, par l'ouverture du capot moteur.
+  const tFs = te(24, filS, [0, 0, -1], [0, -1, 0]);
+  void tFs;
+  const fE = raccord(98, filE, [0, 0, 1], [0, 1, 0]);
+  boyau(53, 12, pE, fE, [[-1.2, 1.56, -0.08], [-1.16, 1.58, -0.25], [-1.1, 1.6, -0.45]]);
+  boyau(57, 12, pG, tFs, [[-1.16, 1.53, -0.06], [-1.13, 1.53, -0.3], [-1.0, 1.53, -0.5], [-0.95, 1.55, -0.68], [-1.0, 1.56, -0.8]]);
+  boyau(54, 12, tFs.branch, e13.P, [[-1.0, 1.52, -0.84], [-0.85, 1.42, -0.84], [B13.c[0] + 0.045, 1.33, -0.84]]);
+  // Bloc avant → moteurs avant : ouverture du capot de transmission, articulation, V du cadre avant, traverse 40 po,
+  // cloison 62 po, trous des flancs à 70 po, logement des moteurs.
+  const Xf = (v) => I(v);
+  const avant = (s, zo, zv, dy, A, B) => {
+    const pts = [
+      [xF7 + 0.08, 1.1, B7.c[2] + zo * 0.4], [-0.6, 1.15, zo], [xO, yO, zo], [-0.2, yO, zo], [0.05, yO, zv], [0.165, 1.07, zv], [0.18, 0.86, zv],
+      [0.4, 0.73, s * 0.2], [Xf(40), RAIL - Xf(8.75), s * Xf(8) + dy], [1.3, 0.67, s * 0.23 + dy], [Xf(62), RAIL - Xf(6), s * Xf(10) + dy],
+      [1.69, 0.672 + dy, s * 0.4], [Xf(70), RAIL - Xf(7) + dy, s * 0.478], [1.86, 0.69 + dy, s * 0.55], [2.15, 0.73, s * 0.575],
+    ];
+    return pts;
+  };
+  for (const s of [1, -1]) {
+    const o = MAV[s];
+    const [rA, rB] = s > 0 ? [59, 62] : [63, 64];
+    const [sa, sb] = s > 0 ? [s7[3], s7[2]] : [s7[0], s7[1]];
+    const zo = s > 0 ? [0.056, 0.09] : [-0.052, -0.018];
+    const zv = s > 0 ? [0.16, 0.21] : [-0.21, -0.16];
+    const dyA = s > 0 ? 0.018 : -0.018, dyB = -dyA;
+    // A (avant du moteur droit, arrière du moteur gauche) et B.
+    const fin = (port, avantMot) => avantMot
+      ? [[o.A.p[0] + s * 0.06, 0.745, s * 0.56], [o.A.p[0] - s * 0.04, 0.75, s * 0.6], [2.32, 0.745, s * 0.598]]
+      : [[2.32, 0.735, s * 0.55]];
+    boyau(rA, 12, sa, mot[`av${s}A`], [...avant(s, zo[0], zv[0], dyA), ...fin('A', s > 0)].filter(Boolean));
+    boyau(rB, 12, sb, mot[`av${s}B`], [...avant(s, zo[1], zv[1], dyB), ...fin('B', s < 0)]);
+  }
+  // Freins avant : bloc 9 → par-dessous le capot moteur, console, ouverture, V, traverse, cloison, le long du flanc.
+  const vers9 = (z) => [[-1.0, 1.36, z + 0.06], [-1.12, 1.3, -0.62], [-1.135, 1.1, -0.6], [-1.2, 1.04, -0.5], [-1.17, 1.04, -0.4]];
+  for (const s of [1, -1]) {
+    const zo = s > 0 ? 0.028 : 0.008;
+    const zv = s > 0 ? 0.26 : -0.26;
+    const F = mot[`av${s}Fc`];
+    boyau(75, 6, s > 0 ? e9.Fav2 : e9.Fav1, F, [
+      ...vers9(B9.c[2]), [-1.1, 1.035, -0.395 + (s > 0 ? 0.0 : 0.02)], [-0.8, 1.04, -0.39], [-0.75, 1.21, -0.25], [-0.6, 1.19, zo], [xO, yO, zo], [-0.2, yO, zo],
+      [0.05, yO, zv * 0.6], [0.16, 1.07, zv], [0.175, 0.86, zv], [0.6, 0.72, s * 0.24], [Xf(40), RAIL - Xf(8.75) + 0.04, s * Xf(8)], [Xf(62), RAIL - Xf(6), s * Xf(4)],
+      [1.9, 0.74, s * 0.3], [2.3, 0.735, s * 0.44],
+    ]);
+  }
+  // Bloc arrière → moteurs arrière : par-dessous le capot moteur, le long du flanc du cadre, traversées du caisson.
+  for (const s of [1, -1]) {
+    const [rA, rB] = s > 0 ? [66, 67] : [71, 68];
+    const [sa, sb] = s > 0 ? [s8[3], s8[2]] : [s8[0], s8[1]];
+    const z0 = s > 0 ? 0.47 : -0.47;
+    const pre = (dy, zx) => s > 0
+      ? [[-1.22, 1.045 + dy, zx], [-1.3, 1.05 + dy, 0.2], [-1.38, 1.03 + dy, 0.45], [-1.43, 0.9 + dy, z0], [-1.46, 0.86 + dy, s * 0.585]]
+      : [[-1.22, 1.045 + dy, zx], [-1.36, 1.03 + dy, -0.44], [-1.43, 0.9 + dy, z0], [-1.46, 0.86 + dy, s * 0.585]];
+    boyau(rA, 12, sa, trv[`${s}A`].haut, [...pre(0, -0.2), [ESSIEU_AR + s * 0.12 + 0.1, 0.87, s * zTv]]);
+    boyau(rB, 12, sb, trv[`${s}B`].haut, [...pre(0.032, -0.32), [ESSIEU_AR - s * 0.12 + 0.12, 0.9, s * zTv]]);
+  }
+  // Dans le caisson : traversées → orifices A / B (kits 20) des moteurs arrière.
+  for (const s of [1, -1]) {
+    const o = MAR[s];
+    const [rA, rB] = s > 0 ? [58, 65] : [58, 65];
+    boyau(rA, 12, trv[`${s}A`].bas, mot[`ar${s}A`], [[o.A.p[0] + s * 0.12, 0.62, s * 0.6], [o.A.p[0] + s * 0.13, 0.68, s * 0.5]], [0, 0, s * 0.3]);
+    boyau(rB, 12, trv[`${s}B`].bas, mot[`ar${s}B`], [[o.B.p[0] - s * 0.12, 0.62, s * 0.6], [o.B.p[0] - s * 0.13, 0.68, s * 0.5]], [0, 0, s * 0.3]);
+  }
+  // Freins arrière : bloc 9 → traversées (par-dessous le garde-boue gauche, puis sous le capot pour le droit).
+  for (const s of [1, -1]) {
+    const pre = s > 0
+      ? [[-1.0, 1.36, -0.86], [-1.12, 1.3, -0.62], [-1.135, 1.08, -0.6], [-1.25, 1.065, -0.45], [-1.3, 1.07, 0.2], [-1.38, 1.06, 0.45], [-1.43, 0.93, 0.47], [-1.46, 0.92, 0.585]]
+      : [[-1.0, 1.36, -0.96], [-1.12, 1.3, -0.64], [-1.135, 1.08, -0.62], [-1.3, 1.0, -0.6], [-1.46, 0.92, -0.585]];
+    boyau(75, 6, s > 0 ? e9.Far2 : e9.Far1, trv[`${s}F`].haut, [...pre, [ESSIEU_AR + 0.1, 0.93, s * zTv]]);
+    boyau(69, 6, rfr[s], mot[`ar${s}F`], [[ESSIEU_AR + 0.05, 0.7, s * 0.56], [ESSIEU_AR + 0.04, 0.735, s * 0.47]], [0, 0, s * 0.3]);
+  }
+  // Liaisons du couvercle du caisson vers la console sous le capot de transmission : passage devant la cuve du
+  // filtre, fente entre la face avant du capot moteur et le caisson, ouverture de la face avant du capot moteur,
+  // descente dans le compartiment moteur, entrée sous le capot de transmission (sous la face du capot moteur).
+  const PS = (z) => [[-0.97, 1.31, z], [-0.97, 1.3, -0.575], [-1.1, 1.31, -0.52]];
+  const capotM = (z, zl) => [[-1.135, 1.36, -0.49], [-1.135, 1.53, -0.45], [-1.2, 1.57, -0.3], [-1.215, 1.45, zl], [-1.215, 1.14, zl], [-1.19, 1.07, zl]];
+  // 74 — pilote de la valve de traction (bloc 9 → valve 5) ; 76 — commande de la pompe.
+  boyau(74, 6, e9.TCV, t7, [...PS(-0.95), ...capotM(-0.95, -0.335), [-1.1, 1.055, -0.39], [-0.83, 1.06, -0.38], [-0.8, 1.04, -0.15], [-0.86, 1.15, -0.13]]);
+  boyau(76, 6, e9.X, pX, [...PS(-0.95), [-1.135, 1.36, -0.49], [-1.135, 1.53, -0.45], [-1.2, 1.56, -0.25], [-1.22, 1.46, -0.2], [-1.21, 1.3, -0.12]]);
+  // 69 / 70 — liaisons courtes 13 ↔ 9.
+  boyau(69, 6, e13.D1, e9.P, [[-0.76, 1.33, -0.92], [-0.8, 1.35, -0.83], [-0.92, 1.33, -0.8]]);
+  boyau(69, 6, e13.D2, e9.T, [[-0.75, 1.37, -0.88], [-0.82, 1.39, -0.82], [-0.94, 1.36, -0.81]]);
+  boyau(70, 10, t13, e9.D, [[-0.76, 1.25, -0.905], [-0.82, 1.27, -0.9]]);
+  boyau(70, 10, t13.branch, e9.D2, [[-0.73, 1.3, -0.86], [-0.82, 1.31, -0.87]]);
+  // 105, 103, 73, 100 — bloc 13 → blocs de la console (gavage, remorquage, dérivation), par le même passage.
+  boyau(105, 6, e13.Q, r10g, [[-0.62, 1.3, -0.75], ...PS(-0.75).slice(1), ...capotM(0, -0.3), [-1.17, 1.21, -0.3], [-1.0, 1.23, -0.3], [-0.86, 1.2, -0.25]]);
+  boyau(103, 6, e13.T, c8, [[-0.7, 1.33, -0.78], ...PS(-0.78).slice(1), ...capotM(0, -0.31).slice(0, 4), [-1.21, 1.3, -0.2], [-1.12, 1.24, -0.18], [-1.04, 1.18, -0.2]]);
+  boyau(73, 6, e13.T.branch, r7t, [[-0.72, 1.3, -0.76], ...PS(-0.76).slice(1), ...capotM(0, -0.32).slice(0, 4), [-1.2, 1.22, -0.16], [-1.0, 1.1, -0.15], [-0.93, 1.13, -0.17]]);
+  boyau(100, 12, e13.B2, r10e, [[-0.6, 1.32, -0.75], ...PS(-0.75).slice(1), [-1.135, 1.36, -0.49], [-1.135, 1.53, -0.45], [-1.14, 1.56, -0.2], [-1.0, 1.52, -0.18], [-0.8, 1.3, -0.2]]);
+  // 104, 110 — manomètre et retour de gavage (traversées de la tôle) ; 79 / 80 — coupleurs de remorquage ; 81, 95, 107.
+  boyau(104, 6, e13.PGP, tvG.bas, [[-0.75, 1.3, -0.82], [-0.95, 1.33, -0.88], [COL[1], 1.32, RANG[1]]]);
+  boyau(110, 10, e13.TGP, tvR.bas, [[-0.52, 1.28, -0.88], [-0.62, 1.32, -0.78], [-0.95, 1.33, -0.76], [COL[0], 1.32, RANG[4]]]);
+  boyau(79, 6, e13.A, km1, [[-0.7, 1.39, -0.94], [-0.95, 1.34, -0.95], [COL[0], 1.32, RANG[2]]]);
+  boyau(80, 6, e13.B, km2, [[-0.72, 1.41, -0.95], [-0.97, 1.36, -0.93], [COL[0], 1.32, RANG[3]]]);
+  boyau(81, 8, e13.H, k1, [[-0.5, 1.3, -0.94], [-0.6, 1.36, -0.96], [-0.95, 1.36, -0.96], [COL[0], 1.32, RANG[0]]]);
+  boyau(95, 8, k2, e13.B2.branch, [[COL[0], 1.32, RANG[1] + 0.01], [-0.9, 1.3, -0.84], [-0.7, 1.29, -0.8]]);
+  boyau(107, 8, kf3, e13.B.branch, [[COL[1], 1.32, RANG[0]], [-0.88, 1.31, -0.95], [-0.7, 1.36, -0.96]]);
+  // 106 — remplissage : coupleur de la tôle → par-dessus le caisson → devant le réservoir → retour (té 40).
+  boyau(106, 12, { tip: cpl.fill.tip, dir: [0, -1, 0] }, tRet.branch, [[COL[1] + 0.03, 1.32, RANG[4]], [-0.6, 1.3, -0.7], [-0.36, 1.28, -0.62], [-0.33, 1.0, -0.47], [-0.33, 0.62, -0.46], [-0.42, 0.56, -0.36]]);
+  // Drains des moteurs avant : sous le moteur, sous le flanc, sous l'articulation → té 82 → retour (té 86).
+  const tD = te(82, [-0.25, 0.37, -0.1], [-1, 0, 0], [0, 0, -1]);
+  for (const s of [1, -1]) {
+    const L = mot[`av${s}L`];
+    boyau(s > 0 ? 60 : 61, s > 0 ? 10 : 8, L, s > 0 ? { tip: add(tD.tip, [0, 0, 0]), dir: [1, 0, 0] } : tD.branch, [
+      [ESSIEU_AV + s * 0.24, 0.47, s * 0.56], [ESSIEU_AV, 0.42, s * 0.58], [2.0, 0.4, s * 0.55], [1.9, 0.42, s * 0.3], [1.0, 0.42, s * 0.18], [0.3, 0.35, s * 0.1], [-0.05, 0.34, s * 0.06],
+    ]);
+  }
+  boyau(72, 10, { tip: add(tD.tip, [0, 0, 0]), dir: [-1, 0, 0] }, tDr.branch, [[-0.4, 0.4, -0.25]]);
+  // Filtration portative (16) et élément (17) : groupe 1013413 de P139 (sans le doublon) et élément de rechange dans la cuve.
+  {
+    const p139 = sousOu(api, 'P139', () => group());
+    const p2 = p139.userData.parts ? p139.userData.parts.find((q) => q.userData.partRef === '2') : null;
+    if (p2) {
+      sansRefs(p139, ['2']);
+      api.part('16', p2, [0, 0.3, 0]);
+    } else api.part('16', group(box(0.33, 0.1, 0.1, 'castAlu', { pos: [-1.5, 1.56, -0.89] })), [0, 0.3, 0]);
+    api.part('111', p139, [0, 0.25, -0.2]);
+    api.part('17', at(group(S.gear(0.03, 0.036, 40, 0.11, 'lightGrey', { axis: 'y', hole: 0.016 })), [-1.6, 1.561 + 0.045 + 0.075, -0.89]), [0, 0.4, 0]);
+  }
+  // Rangement de la lance (113).
+  api.part('113', sansAjouts(sousOu(api, 'P141', () => group())), [-0.2, 0, -0.2]);
+  // Coupleurs restants, bride FF595-16 (21, REF) et raccords de traversée : 21 sur le bloc 8 (entrée B, -16).
+  api.part('21', poser(group(box(0.05, 0.012, 0.03, 'zinc', { r: 0.002 })), add(r8B.tip, r8B.dir, -0.03), [0, 1, 0]), [0, 0, -0.1]);
+  P117.longueurs = longueurs;
+  return { view: { dir: [0.6, 0.55, -1] } };
+}

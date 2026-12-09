@@ -20,7 +20,11 @@ export default function P003(api) {
   const XV = 40; // fin du V, tôle transversale
 
   // 2 / 3 — flancs droit et gauche : partie droite (40 → 146 po) et retour en V vers l'articulation.
-  const prof = P([[XV, 0], [146, 0], [146, -9.2], [123, -9.2], [118, -14.4], [83, -14.4], [XV, -17.93]]);
+  // Échancrure en arche au droit des moteurs de roue : l'arrière du moteur (frein Ø 234 mm, 0,235 m derrière sa bride)
+  // traverse le plan des flancs (moteurs 1012933, pages 108 et 158 du manuel 2011076).
+  const arche = [];
+  for (let k = 0; k <= 12; k++) { const q = (k / 12) * Math.PI; arche.push([102.0625 + 5.6 * Math.cos(q), -11.4 + 5.6 * Math.sin(q)]); }
+  const prof = P([[XV, 0], [146, 0], [146, -9.2], [123, -9.2], [118, -14.4], [107.6625, -14.4], ...arche, [96.4625, -14.4], [83, -14.4], [XV, -17.93]]);
   const trous = [[I(70), I(-7), I(2.2)], [I(132), I(-4.6), I(1.6)]]; // passages de boyaux
   const L = Math.hypot(XV - 5, ZF - ZN), a = Math.atan2(ZF - ZN, XV - 5);
   const profV = P([[0, 0], [L, 0], [L, -17.93], [0, -20.8]]);
@@ -94,8 +98,9 @@ export default function P003(api) {
   api.part('10', box(I(X1 - X0), I(0.75), I(largeur), 'red', { pos: [I(XM + (X0 + X1) / 2 - XM), I(-2.4), 0] }), [0, 0.2, 0]);
   api.part('11', box(I(X1 - X0), I(0.75), I(largeur), 'red', { pos: [I((X0 + X1) / 2), I(-21.4), 0] }), [0, -0.25, 0]);
   for (const s of [-1, 1]) {
-    const holes = [[0, 0, I(4.6)]];
-    for (let k = 0; k < 8; k++) { const q = (k / 8) * Math.PI * 2 + Math.PI / 8; holes.push([I(6.1 * Math.cos(q)), I(6.1 * Math.sin(q)), I(0.43)]); }
+    // Alésage Ø 280 mm pour l'arrière du moteur et dix trous Ø 22 sur Ø 366 mm (bride du moteur 1012933, vis M20).
+    const holes = [[0, 0, 0.14]];
+    for (let k = 0; k < 10; k++) { const q = Math.PI / 2 + ((k + 0.5) / 10) * Math.PI * 2; holes.push([0.183 * Math.cos(q), 0.183 * Math.sin(q), 0.011]); }
     const pad = extrude(P([[-14, -9.8], [14, -9.8], [14, 9], [-14, 9]]), I(1), 'red', { holes });
     api.part('12', at(pad, [I(XM), I(YM), I(s * (51.1875 / 2 - 0.5))]), [0, 0, s * 0.3]);
   }

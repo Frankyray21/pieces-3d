@@ -1,7 +1,8 @@
 // P073 — Boîtier électrique arrière 628-3098 « Rear Assembly » (manuel 2011076, pages 48 à 51 ; feuilles P073 à
 // P076 : le même dessin sur les deux paires de pages, liste en deux parties).
-// Composant. Repère propre : origine au centre de la face de fixation du coffret (dos du coffret) ; x sortant de la
-// face de fixation vers la porte ; y vers le haut ; z le long de la largeur (droite du dessin = -z).
+// Composant. Repère propre : origine au centre de la face de fixation du coffret (dos du coffret) ; x vers la droite
+// du dessin (largeur) ; y vers le haut ; z sortant de la face de fixation vers la porte. Posé par P065 (POSE_ARRIERE :
+// rotation de +90° autour de y, porte vers l'avant de la machine, contre la face avant du caisson avant gauche).
 // Le dessin montre le coffret porte ouverte, rabattue vers le bas sur ses charnières du bas (ordinateur Smart Drive
 // vissé à l'intérieur de la porte) : c'est la pose par défaut ; option { ferme: true } pour la porte fermée (pose
 // sur la machine).
@@ -18,12 +19,11 @@
 // tous les appareils relevées à cette échelle. Dimensions du commerce : rail DIN 35 × 7,5, bornes à vis (pas de 6,2,
 // 8,2 et 5,2 mm), disjoncteurs modulaires 12,5 et 18 mm, relais de puissance à boîtier rond Ø 1,75 po, filetages 1/2 et
 // 3/4 NPT, gaine PMA tailles 12, 17, 23 (Ø ext. 15,8, 21,2, 28,5 mm). Profondeur de l'ordinateur (2,4 po), hauteur des
-// bornes et teinte grise du coffret estimées (aucune photo du coffret).
-// Hors tout, porte fermée : 0,203 (x) × 0,457 (+ 0,07 de presse-étoupes sous le fond) × 0,61 m ; porte ouverte :
-// 0,25 × 0,99 × 0,61 m.
-// Pose retenue par le faisceau P077 (estimée, voir POSE) : debout sur le caisson avant droit (batteries), dos contre le
-// flanc droit du capot de transmission, porte vers la droite de la machine.
+// bornes estimées.
+// Hors tout, porte fermée : 0,61 (x) × 0,457 (+ 0,07 de presse-étoupes sous le fond) × 0,203 m (z) ; porte ouverte :
+// 0,61 × 0,91 × 0,25 m. Coffret en inox brossé comme sur la photo ph26 (coffret inox devant le caisson avant gauche).
 import { inch } from '../dim.js';
+import { M } from '../outils.js';
 
 const I = inch;
 const PXI = 25.1; // px du dessin par pouce
@@ -32,11 +32,6 @@ const V = (py) => I((655.5 - py) / PXI); // ordonnée du dessin (haut +)
 const W_ = 24, H_ = 18, D_ = 7.25, TP = 0.7; // coffret (po)
 const T = I(0.075); // tôle 14 ga
 
-/**
- * Pose du coffret dans le repère du porteur (estimée) : centre de la face de fixation contre le flanc droit du capot
- * de transmission (z = 0,455), au-dessus du caisson des batteries ; porte vers +z.
- */
-export const POSE = { pos: [-0.605, 1.36 + I(9), 0.455], rot: [0, -Math.PI / 2, 0] };
 
 /**
  * Sorties des presse-étoupes (bout de l'embout, direction de la gaine), dans le repère du coffret :
@@ -50,9 +45,9 @@ export const SORTIES = (() => {
   for (const [n, px, w, a, taille] of rows) {
     const u = U(px), y0 = -I(H_ / 2);
     let p, d;
-    if (a === 0) { p = [I(w), y0 - I(1.6), -u]; d = [0, -1, 0]; }
-    else if (a === 90) { p = [I(w) - I(1.5), y0 - I(1.15), -u]; d = [-1, 0, 0]; }
-    else { p = [I(w) - I(0.75), y0 - I(1.46), -u]; d = [-Math.SQRT1_2, -Math.SQRT1_2, 0]; }
+    if (a === 0) { p = [u, y0 - I(1.6), I(w)]; d = [0, -1, 0]; }
+    else if (a === 90) { p = [u, y0 - I(1.15), I(w) - I(1.5)]; d = [0, 0, -1]; }
+    else { p = [u, y0 - I(1.46), I(w) - I(0.75)]; d = [0, -Math.SQRT1_2, -Math.SQRT1_2]; }
     out[n] = { p, d, taille };
   }
   return out;
@@ -66,9 +61,9 @@ export default function P073(api, opts = {}) {
   const { at, group, box, cyl, extrude, lathe, merged, ring } = S;
   const ferme = !!opts.ferme;
   const Wm = I(W_), Hm = I(H_), Dm = I(D_);
-  // Pièces construites dans le repère du dessin (x = droite du dessin, y = haut, z = vers la porte), tournées en fin.
-  const R = (o) => at(group(o), [0, 0, 0], [0, Math.PI / 2, 0]);
-  const E = (du, dv, dw) => [dw, dv, -du];
+  // Pièces construites dans le repère du dessin (x = droite du dessin, y = haut, z = vers la porte).
+  const R = (o) => o;
+  const E = (du, dv, dw) => [du, dv, dw];
   const part = (ref, o, ex, op) => api.part(ref, R(o), ex, op);
   // Porte : charnière horizontale au bas de la face avant ; ouverte (dessin) = rabattue de 180° vers le bas.
   const PIV = [0, -Hm / 2, Dm + I(0.35)];
@@ -83,7 +78,7 @@ export default function P073(api, opts = {}) {
   // ------------------------------------------------------------ 1 — coffret 628-3099 : caisse, porte, charnières
   {
     const g = group();
-    const mat = 'lightGrey';
+    const mat = M.inox;
     g.add(box(Wm, Hm, T, mat, { pos: [0, 0, T / 2] }));
     for (const s of [-1, 1]) g.add(box(T, Hm, Dm, mat, { pos: [s * (Wm / 2 - T / 2), 0, Dm / 2] }));
     g.add(box(Wm - 2 * T, T, Dm, mat, { pos: [0, Hm / 2 - T / 2, Dm / 2] }));
@@ -91,7 +86,7 @@ export default function P073(api, opts = {}) {
     const trous = [];
     for (const n of Object.keys(SORTIES)) {
       const s = SORTIES[n];
-      const u = -s.p[2];
+      const u = s.p[0];
       const w = [6, 5, 4].includes(Number(n)) ? I(4.5) : I(2.4);
       trous.push([u, w - Dm / 2, s.taille === 23 ? I(0.53) : I(0.43)]);
     }
@@ -132,7 +127,7 @@ export default function P073(api, opts = {}) {
     p.add(box(I(0.5), I(1.6), I(0.12), 'steel', { pos: [0, yl + I(0.5), Dm + I(TP) - T - I(0.5)] }));
     p.add(S.nut(I(0.7), I(0.3), 'steel', { axis: 'z', pos: [0, yl, Dm + I(TP) - T - I(0.2)] }));
     g.add(P(p));
-    part('1', g, E(0, 0, -0.05), { labelAt: [0.1, Hm / 2, Wm / 2 - 0.02] });
+    part('1', g, E(0, 0, -0.05), { labelAt: [-Wm / 2 + 0.02, Hm / 2, 0.1] });
   }
 
   // ------------------------------------------------------------ 2 — platine 1013531 sur les goujons
@@ -278,7 +273,7 @@ export default function P073(api, opts = {}) {
   // 33 / 35 — contre-écrous 1/2 / 3/4 (dedans) ; 34 / 36 — joints 1/2 / 3/4 (dehors, sous le corps).
   for (const n of Object.keys(SORTIES)) {
     const s = SORTIES[n];
-    const num = Number(n), u = -s.p[2];
+    const num = Number(n), u = s.p[0];
     const w = [6, 5, 4].includes(num) ? I(4.5) : I(2.4);
     const gros = s.taille === 23;
     const rf = gros ? I(0.52) : I(0.41); // filetage NPT
@@ -347,5 +342,5 @@ export default function P073(api, opts = {}) {
       S.cable([[u, v - I(0.45), zc], [u, v - I(1.2), zc - I(0.2)], [u - I(0.3), -Hm / 2 + I(1.2), zc - I(1.3)]], I(0.14)))), ED(0, -0.12, 0.32));
   }
 
-  return { view: { dir: [1, 0.35, -0.75] } };
+  return { view: { dir: [0.75, 0.35, 1] } };
 }

@@ -478,26 +478,37 @@ pièces (numéro, quantité, page du manuel).
   `node scripts/check-models.mjs --eq dr1500-u --qty --max-tris 150000`.
 
 - **Foreuse BTI LP12, unité MRI 4845** (`lp12-4845`, foreuse souterraine sur
-  porteur articulé) : machine complète en position de transport (P001), en
-  six assemblages 3D (`src/models/lp12-4845/`, un fichier par assemblage dans
-  `parts/`) : porteur BTI (P028, manuel de pièces 2011076, 31 lignes), cadre
-  avant 628-2450 (P003, 16 lignes, aux cotes du dessin), bras de
-  positionnement GA035 rév. B (P004, 14 lignes), glissière guidée en V
-  DR-0119 rév. B (P014, 23 lignes) et unité de rotation X-Spec XHS 96-200
-  (P024, 39 lignes). Les sous-ensembles du porteur, du bras et de la
-  glissière sont donnés en tableaux avec leurs pages (faisceau 628-3100,
-  treuil, mandrin, serre-tiges, groupes du manuel 2011076). Sans liste dans
-  les documents reçus, et signalé dans la note de la page : la cassette de
-  forage et son équipement (moteur électrique et pompes, refroidisseur,
-  panneau UNI-DRILL, réservoir, distributeurs, pompe triplex), qui figurent
-  au plan hydraulique DR600-MU-HYD-114 et aux plans électriques PA-UNI et
-  dont la forme et la place sont relevées sur les photos de la machine.
-  Cotes : celles du dessin 628-2450 pour le cadre ; pour le reste, relevées
-  sur la photo du profil gauche (échelle donnée par les roues) et estimées
-  d'après les vues des manuels. Écussons et étiquettes de la machine
-  (Machines Roger, MRI4845, LP12, UNI-DRILL, avertissements) dessinés en
-  textures dans `decals.js`. Contrôle :
-  `node scripts/check-models.mjs --eq lp12-4845 --qty`.
+  porteur articulé) : machine complète en position de transport (P001) et
+  115 assemblages, un fichier par assemblage dans
+  `src/models/lp12-4845/parts/` (identifiant = première page du dessin).
+  Documents : manuel de pièces du porteur BTI 2011076 (203 pages reprises :
+  101 assemblages, du moteur CAT C4.4 aux modules du distributeur), dessin
+  coté du cadre avant 628-2450 (P003), bras de positionnement GA035 rév. B
+  (P004 et ses sous-ensembles P006 à P011, treuil P012 et P013), glissière
+  guidée en V DR-0119 rév. B (P014 et P016 à P019, mandrin P022 et
+  serre-tiges P023 Boyles), unité de rotation X-Spec 96-200 (P024), plan
+  hydraulique Uni-Draulik DR600-MU-HYD-114, schémas 628-2440, 628-2441 et
+  628-3095, plans électriques PA-UNI et PA6371A (271 pages en tout). Chaque
+  liste est relevée de la couche texte des PDF (`gen` hors dépôt) ; les
+  renvois de page des listes font la hiérarchie. Un montage posé sur le
+  porteur est modélisé dans le repère du porteur (origine au sol sous l'axe
+  d'articulation, `dim.js`) et inséré par son parent avec `sousOu` (`outils.js`),
+  qui garde un bloc simplifié en secours ; `sansRefs` retire d'un
+  sous-ensemble inséré ses pièces de situation (lignes « REF »).
+  Hors liste, signalés dans les notes : l'équipement de la cassette de forage
+  (`cassette/` : moteur électrique 125 HP et pompes, pompe triplex,
+  refroidisseur, réservoir, armoire UNI-DRILL, distributeurs, boyaux),
+  les stabilisateurs hydrauliques et le numéro d'unité, modélisés d'après les
+  photos de la machine (profil gauche mesuré, échelle donnée par les roues ;
+  côté droit mesuré sur la photo de face de la cassette). Limites connues :
+  les dessins grand format des tuyauteries 628-2442 et 628-2443, du faisceau
+  628-3100 et de l'extinction d'incendie manquent dans le PDF du manuel
+  (tracés d'après les schémas et les photos) ; la page des composants
+  électriques 628-3101 porte « No drawing ». Écussons et étiquettes dessinés
+  en textures (`decals.js`). Données d'atelier : `tools/lp12/` (bulles lues
+  sur les dessins, données, entretien, consignes, schémas, systèmes).
+  Usure légère « machine neuve » des vues P001 et P028 (`src/main.js`).
+  Contrôle : `node scripts/check-models.mjs --eq lp12-4845 --qty`.
 
 - **Usinage Marcotte STM-1500** (`stm-1500`, foreuse souterraine
   s/n STM-1500-128, manuel de pièces de Machines Roger, 96 pages) : 42
