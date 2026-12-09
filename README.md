@@ -489,8 +489,9 @@ pièces (numéro, quantité, page du manuel).
   serre-tiges P023 Boyles), unité de rotation X-Spec 96-200 (P024), plan
   hydraulique Uni-Draulik DR600-MU-HYD-114, schémas 628-2440, 628-2441 et
   628-3095, plans électriques PA-UNI et PA6371A (271 pages en tout). Chaque
-  liste est relevée de la couche texte des PDF (`gen` hors dépôt) ; les
-  renvois de page des listes font la hiérarchie. Un montage posé sur le
+  liste est relevée de la couche texte des PDF (`tools/lp12/genere_data.py`,
+  sources dans `tools/lp12/sources/` ; pages rendues par `tools/lp12/pages.py`) ;
+  les renvois de page des listes font la hiérarchie. Un montage posé sur le
   porteur est modélisé dans le repère du porteur (origine au sol sous l'axe
   d'articulation, `dim.js`) et inséré par son parent avec `sousOu` (`outils.js`),
   qui garde un bloc simplifié en secours ; `sansRefs` retire d'un

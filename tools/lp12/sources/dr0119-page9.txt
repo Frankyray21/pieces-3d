@@ -1,0 +1,71 @@
+                                             DR-0119-A-00001 - "V" GUIDED FEED FRAME                                                                                                    2022-12-20
+                REVISION - B                                          CHUCK                                                                                                                         9/10
+                                                                           Item #           Part #                                     Description                                      Atlas Copco       Mirow
+                                                                     21                                                                                                                 Interchange     Interchange
+                                                                            1-31       55-1 00-XHS                               12HH Chuck Assembly                                     2920224        18120001
+                                        28
+                                                                      1    Item #           Part #                                 Description                                  Qty     Atlas Copco       Mirow
+                                                                                                                                                                                        Interchange     Interchange
+                                        6
+                * 13-VL220                                            8      1           13-7415                                    Oil Seal                                        9    5040192        18100156
+                                                                             2          13-VL220                                    V-Ring                                          1    5041022        18100065
+ * 55-0018                                                           29      3          15-51130                                 Thrust Bearing                                     1    5000199        18100157
+                                        24                                   4          55-0001                                Actuator Sleeve                                      1    3506928        18100123
+ * 55-0017                                                           13      5          55-0003                            Top Cap Holder (6 Holes)                                 1    3506906        18100122
+                                                                      4      6          55-0004                                 Top Cap Adapter                                     1    3506907        18100071
+ * 55-0019
+                                                                             7          55-0005                               Chuck Bowl, 12.5 Deg                                  1    2920390        18100067
+                                                         23           3
+ * 55-0020                                                                   8          55-0006                                  Chuck Housing                                      1    3506870        18100091
+                                        5
+                                                                     25      9          55-0007                                  Chuck Cylinder                                     1    3506909        18100024
+                                                                            10          55-0009                                  Back Up Ring                                       1    3506882        18100086
+                                        27                           18     11          55-0010                          Chuck Piston, c/w Spring Pins                              1    3506908        18100023
+** 15-51130
+                                                                     17     12          55-0011                                    Top Spacer                                       3    3506878        18100058
+
+                                                                      9     13          55-0012-S                             Bottom Spacer 2.125''                                 9    3506880
+                                        26
+                                                                            14          55-0013                                Key Locking Spring                                   1    3506879        18100158
+                                                                            15          55-0014                                  Retaining Ring                                     1    5054078        18100285
+                                                                     15     16          55-0015                                 Key,12HH Chuck                                      3    3506881        18100041
+                                                                            17          55-0017                                U Cup Seal,     8-1/4"                               1    5035016        18100062
+                                        12                           11     18          55-0018                                Wear Ring,      8-1/4"                               1    5035018        18100063
+                         DETAIL B                                           19          55-0019                                 U Cup Seal,      10"                                1    5035015        18100061
+                                                                     19
+                       SCALE 2 : 3.5                                        20          55-0020                                 Wear Ring,      10"                                 1    5035017        18100064
+                                        7                                   21          55-0023                                Compression Spring                                  18    5200517        18100155
+                                                                     20
+                                                                            22          2501-0604                           90° M-JIC #6 / M-NPT #4                                1     5290662
+                                                                            23            15209             1/2-13 x 1-1/2" Grade 8 Yellow Zinc Finish Hex Cap Screw               3     5115003      HHCS120131125
+                             *** JAWS
+                                                                            24            15212             1/2-13 x 2-1/4" Grade 8 Yellow Zinc Finish Hex Cap Screw               9     5115303      HHCS120132145
+                                                                            25            15221             1/2-13 x 4-1/2" Grade 8 Yellow Zinc Finish Hex Cap Screw               10    5125103      HHCS120134125
+      55-0004
+                                                                            26              15226           1/2-13 x 6-1/2" Grade 8 Yellow Zinc Finish Hex Cap Screw                6    5125503      HHCS120136125
+      55-0011                                                        14     27           15229                1/2-13 x 8" Grade 8 Yellow Zinc Finish Hex Cap Screw                 3     5125803      HHCS120138005
+      55-0003                                            55-0005            28           15359              3/4-10 x 1-1/2" Grade 8 Yellow Zinc Finish Hex Cap Screw               3     5119006      HHCS340101125
+                                                                     31     29           58834                 1/4-28 Straight Steel Zinc Self-Tapping Grease fitting              3     5200812        GF14028S
+                                                                     16     30           64313                   3/8" x 1-3/4" Plain Finish Steel Slotted Spring Pin               1
+                                                                            31          0124755                 1/2-13 Yellow Zinc Plated A194 2-H Heavy Hex Nut                   10    5173024      NUTHH12013
+      55-0012-S
+                                                          55-0006
+                                                         * 13-7415
+      55-0013                                                                                                       Jaw Set                                          Chuck Bushing
+                                                          55-0023                    SIZE
+                                                                                                     X-Spec P/N    Copco P/N      Mirow P/N             X-Spec P/N      Copco P/N       Mirow P/N
+                                                          55-0006           JKT/AW/AQ ROD             30-16-00      2920391          N/A                 55-0046         2920401          N/A
+                                                                                EW CSG
+                                                                            BW/BWL/BQ ROD             30-16-01      2920392        18100012              55-0047         2920402        18100068
+                                                          55-0010               AW CSG                                                                                   3506864
+                                                                                 NWL/NQ ROD           30-16-02      2920394        18100135              55-0048         2920404        18100153
+                                                                                                                                                                         3506867
+                                                                                    BW CSG            30-16-06      2920395        18100134              55-0049         2920405        18100206
+                                                          55-0007                                                                                                        3506868
+                                                                          HW/HWL/HQ ROD / NW          30-16-03      2920396        18100145                N/A            N/A             N/A
+                                                                                CSG
+      B                                                   55-0009
+                                                          55-0014         * SEAL KIT #55-0022 INCLUDES ITEMS MARKED *
+                                                                          ** PACK WITH GREASE BEFORE INSTALLING IN CHUCK ASSEMBLY
+                                               55-0015                    *** JAW SET INCLUDES 9 MATCHED JAWS SERVICED ONLY IN SETS OF 9
+
