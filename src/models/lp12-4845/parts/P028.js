@@ -635,7 +635,8 @@ function cadreMotorise(api) {
   // Fourrures d'appui du capot de transmission (vis 1/2 × 2 à ±0,385, feuille P047) le long du haut des flancs, sous
   // l'aile du longeron du cadre de transmission (z de 0,37 à 0,43) : plat de 10 mm, qui laisse libres en dessous les
   // allées des boyaux (P117) et du faisceau (P077) le long de la face intérieure des flancs.
-  for (const s of [-1, 1]) g.add(toleXZ(api, rect(-0.79, s * (0.37 + zi) / 2, 0.76, zi - 0.37), 0.01, haut - 0.005, 'red'));
+  // (arrêtées à x = −0,47 : passage des gaines du faisceau P077 qui montent par la lumière du dessus de l'avant du caisson)
+  for (const s of [-1, 1]) g.add(toleXZ(api, rect(-0.82, s * (0.37 + zi) / 2, 0.70, zi - 0.37), 0.01, haut - 0.005, 'red'));
 
   // Traverse avant : passages des vérins de direction et des boyaux vers le cadre avant.
   g.add(toleZY(api, rect(0, (bas + haut) / 2, 2 * zi, haut - bas), 0.016, xf - 0.008, 'red',
@@ -645,7 +646,8 @@ function cadreMotorise(api) {
   // vérins de direction, P083 et P187)
   gF.add(toleXZ(api, rect((-0.7 + xaT) / 2, 0, xaT + 0.7, 2 * zi), 0.016, haut - 0.008, 'red',
     [[-0.425, -0.04, 0.02], [-0.425, 0.04, 0.02], rrect(-0.6, -0.33, -0.465, 0.33, 0.03), rrect(-0.385, -0.33, xaT - 0.03, 0.33, 0.03),
-      rrect(-0.545, -0.412, -0.47, -0.36, 0.012)])); // (lumière des boyaux 74, 103, 105 de P117, le long du flanc gauche)
+      rrect(-0.545, -0.412, -0.47, -0.36, 0.012), // (lumière des boyaux 74, 103, 105 de P117, le long du flanc gauche)
+      rrect(-0.205, -0.41, -0.135, -0.345, 0.01)])); // (lumière des gaines du faisceau P077 : coupe-batterie et Y 7)
 
   // Chapes des vérins de direction (œil de fond, axes 626-1027 de 1-1/2 po, chapes de 3/4 po écartées de 1,6 po).
   {

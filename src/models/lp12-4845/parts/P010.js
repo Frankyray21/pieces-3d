@@ -28,14 +28,19 @@ export default function P010(api) {
   // ---------------------------------------------------------------- 1 — base de la glissière
   {
     const g = group();
-    g.add(at(tole(api, rrect(-0.4, -0.23, 0.4, 0.23, 0.02), 0.03, 'red', [[0, 0, 0.06]]), [0, 0, zb + 0.015]));
+    // (deux dégagements sur le bord haut de la plaque : carter de la vis et moteur HBJ de la seconde couronne côté
+    // avant, cartouches CBCALHN du bloc YGI côté arrière ; P009 repères 4, 5, 26)
+    const plaque = [[-0.4, -0.23], [0.4, -0.23], [0.4, 0.145], [0.28, 0.145], [0.28, 0.23], [-0.285, 0.23], [-0.285, 0.205], [-0.4, 0.205]];
+    g.add(at(tole(api, plaque, 0.03, 'red', [[0, 0, 0.06]]), [0, 0, zb + 0.015]));
     // Cadre : longerons et traverses, nervures en croix.
     for (const s of [-1, 1]) {
       g.add(box(0.74, 0.03, 0.06, 'red', { pos: [0, s * 0.155, -0.16] }));
       g.add(box(0.03, 0.28, 0.06, 'red', { pos: [s * 0.355, 0, -0.16] }));
       // Longerons d'appui des brides en V, de chaque côté du mât.
-      g.add(box(0.74, 0.14, 0.06, 'red', { pos: [0, s * 0.24, -0.16] }));
-      g.add(S.weld([[-0.37, s * 0.255, zb + 0.033], [0.37, s * 0.255, zb + 0.033]], 0.006, 'red'));
+      // (côté haut, le longeron s'arrête devant les cartouches du bloc YGI de P009)
+      const x0 = s > 0 ? -0.275 : -0.37;
+      g.add(box(0.37 - x0, 0.14, 0.06, 'red', { pos: [(0.37 + x0) / 2, s * 0.24, -0.16] }));
+      g.add(S.weld([[x0, s * 0.255, zb + 0.033], [0.37, s * 0.255, zb + 0.033]], 0.006, 'red'));
       // Pattes percées côté avant (dessin).
       g.add(at(tole(api, [[-0.04, 0], [0.04, 0], [0.04, -0.05], [0, -0.07], [-0.04, -0.05]], 0.016, 'red', [[0, -0.04, 0.011]]), [s * 0.25, -0.23, zb + 0.03], [0, 0, 0]));
     }

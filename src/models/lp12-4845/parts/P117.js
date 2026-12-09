@@ -270,7 +270,10 @@ export default function P117(api) {
     const g = group();
     // Tablette basse sur quatre pieds (sur le dessus du cadre motorisé), tablette haute sur quatre montants.
     g.add(box(0.33, 0.008, 0.17, 'red', { r: 0.002, pos: [-0.985, ST.yb - 0.004, -0.26] }));
-    for (const x of [-1.135, -0.95]) for (const z of [-0.325, -0.195]) g.add(box(0.02, ST.yb - 0.008 - 0.95, 0.02, 'red', { pos: [x, (ST.yb - 0.008 + 0.95) / 2, z] }));
+    // (pieds sur le dessus du cadre : à l'avant sur la tôle de dessus du caisson, à l'arrière sur une barre soudée à la
+    //  fourrure gauche du capot de transmission ; le dessous reste libre pour le couloir du faisceau P077)
+    for (const x of [-1.135, -0.95]) for (const z of [-0.325, -0.195]) g.add(box(0.02, ST.yb - 0.008 - 1.0, 0.02, 'red', { pos: [x, (ST.yb - 0.008 + 1.0) / 2, z] }));
+    g.add(box(0.04, 0.008, 0.19, 'red', { pos: [-1.135, 0.996, -0.275] }));
     g.add(box(0.23, 0.008, 0.17, 'red', { r: 0.002, pos: [B10.c[0], yb2 - 0.004, -0.26] }));
     for (const x of [-1.1, -0.89]) for (const z of [-0.339, -0.181]) g.add(box(0.012, yb2 - ST.yb, 0.012, 'red', { pos: [x, (yb2 + ST.yb) / 2 - 0.004, z] }));
     // Équerre du filtre : patte verticale sur la face avant du capot moteur, bras horizontal au-dessus de la tête.
@@ -685,7 +688,7 @@ export default function P117(api) {
   boyau(95, 8, k2, e13.B2.branch, [[COL[0], 1.32, RANG[1] + 0.01], [-0.9, 1.31, -0.84], [-0.7, 1.3, -0.8]]);
   boyau(107, 8, kf3, e13.B.branch, [[COL[1], 1.32, RANG[0]], [-0.88, 1.31, -0.91], [-0.7, 1.36, -0.91]]);
   // 106 — remplissage : coupleur de la tôle → par-dessus le caisson et l'armoire → passage avant → retour (té 40).
-  boyau(106, 12, { tip: cpl.fill.tip, dir: [0, -1, 0] }, court(tRet.branch, 0.03), [[COL[1] + 0.03, 1.33, RANG[4]], [-0.85, 1.31, -0.75], ...pav(0, 0.6), [-0.3, 0.6, -0.33], [-0.45, 0.58, -0.33]]);
+  boyau(106, 12, { tip: cpl.fill.tip, dir: [0, -1, 0] }, court(tRet.branch, 0.03), [[COL[1] + 0.03, 1.33, RANG[4]], [-0.85, 1.31, -0.75], ...pav(0, 0.6), [-0.2, 0.55, -0.3], [-0.3, 0.53, -0.1], [-0.45, 0.53, -0.12], [-0.47, 0.6, -0.3]]); // (par la lumière centrale de la traverse avant, sous l'allée basse du faisceau P077)
   // Drains des moteurs avant : sous le moteur, sous le flanc, sous la traverse, sous l'articulation → té 82 → retour (té 86).
   const pD = [-0.24, 0.34, -0.1];
   const tD = te(82, pD, [-1, 0, 0], [0, 0, -1]);

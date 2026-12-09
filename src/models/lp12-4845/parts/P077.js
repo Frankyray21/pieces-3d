@@ -107,6 +107,21 @@ export default function P077(api) {
   const R = (taille, ...pts) => { routes.push({ taille, pts }); return pts; };
   // Allées sur le pont du cadre motorisé, à ±0,33 (entre les cornières du capot de transmission, à ±0,35 et plus).
   const yA = 0.968, yB = 0.99;
+  // Couloir du flanc gauche du cadre motorisé (repris de bout en bout) : nappe arrière à plat (y = yN) sous la fourrure
+  // du capot de transmission et à côté des boyaux de P117 (z ≤ −0,3725), montée à x = xM derrière les chapes du vérin
+  // de direction gauche, allée basse (y = yL) sous le vérin et à l'intérieur des descentes des boyaux de réservoir de
+  // P117, passage par la lumière basse gauche de la traverse avant (x = −0,378, y = yT), éventail devant elle vers les
+  // presse-étoupes du boîtier arrière. Ordre des gaines de l'extérieur vers l'intérieur : 5, 4, 3, 1, puis 7.
+  // (le long des supports arrière du moteur, x ≈ −2,12 à −2,0, z ≈ −0,36 à −0,24, la nappe passe à l'intérieur, à yH,
+  //  au-dessus de la conduite de graissage P201 couchée sur la trappe du pont)
+  const yN = 0.976, yH = 1.0, yL = 0.655, yT = 0.63, xM = -1.09;
+  const ZH = { 5: -0.236, 4: -0.22, 3: -0.196, 1: -0.166, 7: -0.142 };
+  const ZN = { 5: -0.362, 4: -0.346, 3: -0.322, 1: -0.292, 7: -0.268 };
+  const ZL = { 5: -0.342, 4: -0.326, 3: -0.302, 1: -0.272, 7: -0.248 };
+  const ZT = { 5: -0.39, 4: -0.37, 3: -0.345, 1: -0.31 };
+  /** Couloir de l'arrière (x = x0, nappe) vers la traverse : nappe, montée, allée basse, traversée, éventail (y avant yf). */
+  const couloir = (n, x0, yf) => [...(x0 < -1.6 ? [[x0, yH, ZH[n]], [-1.85, yH, ZH[n]], [-1.62, yN, ZN[n]]] : [[x0, yN, ZN[n]]]), [xM - 0.03, yN, ZN[n]], [xM, 0.93, ZN[n] + 0.01], [xM, 0.7, ZL[n]], [xM + 0.03, yL, ZL[n]],
+    [-0.45, yL, ZL[n]], [-0.4, yT, ZT[n]], [-0.355, yT, ZT[n]], [-0.345, yf, ZT[n]], [-0.335, yf, -0.43], [-0.325, yf, -0.45]];
   const SG = (n) => sortieR(n); // presse-étoupe du boîtier arrière
   const DG = (n) => sortieD(n); // presse-étoupe du tableau de bord
   // Descente dans la console et passage de la cloison avant de la cabine (x = -2,68) côte à côte à y = 1,035, à gauche
@@ -118,8 +133,7 @@ export default function P077(api) {
   // caisson gauche (x = -0,40), passage sous le boîtier (y = 0,55), presse-étoupe à 45°.
   {
     const [p, q] = SG(3);
-    R(23, ...cab(1, -0.175), [-2.22, 0.985, -0.36], [-2.14, yA, -0.35], [-1.2, yA, -0.35], [-0.62, yA, -0.35], [-0.5, 0.955, -0.37], [-0.405, 0.9, -0.395],
-      [-0.4, 0.62, -0.395], [-0.36, 0.565, -0.37], [-0.325, 0.55, -0.45], [-0.325, 0.55, -0.78], [-0.35, 0.63, -0.85], q, p);
+    R(23, ...cab(1, -0.175), [-2.22, 1.01, -0.19], ...couloir(3, -2.14, 0.55), [-0.325, 0.55, -0.78], [-0.35, 0.63, -0.85], q, p);
   }
   // Dash 5 → connecteur J1 du calculateur moteur : taille 17, câble de communication (32) et résistance (33) au bout.
   const ecm = [-1.9, 1.36, 0.345];
@@ -138,9 +152,12 @@ export default function P077(api) {
   R(10, y3b, [-1.225, 1.48, -0.18], s1);
   R(10, y3b, [-1.175, 1.48, -0.18], s2);
   R(12, y3, [-1.1, 1.05, 0.25], y3c);
-  const m2 = [-1.08, 1.4, 0.205], m1 = [-1.08, 1.4, -0.205];
-  R(10, y3c, [-1.07, 1.3, 0.23], [-1.08, 1.38, 0.22], m2);
-  R(10, y3c, [-1.03, 1.2, 0.05], [-1.04, 1.24, -0.15], [-1.07, 1.32, -0.225], [-1.08, 1.38, -0.22], m1);
+  // Capteurs de pression M1 M2 de P079, vissés en haut des flancs du carter de la pompe (axe y = 1,38), inclinés de
+  // (0 ; 0,55 ; ±0,835) : fiche Deutsch sur le haut du capteur (CAPT), bout de gaine au dos de la fiche.
+  const CAPT = [[-1.14, -1], [-1.2, 1]].map(([x, s]) => ({ s, d: [0, 0.55, s * 0.835], p: [x, 1.38 + 0.094 * 0.55 + 0.08 * 0.55, s * (0.094 * 0.835 + 0.08 * 0.835)] }));
+  const m2 = add(CAPT[1].p, CAPT[1].d, 0.05), m1 = add(CAPT[0].p, CAPT[0].d, 0.05);
+  R(10, y3c, [-1.1, 1.3, 0.24], [-1.18, 1.42, 0.25], [-1.2, 1.5, 0.22], m2);
+  R(10, y3c, [-1.06, 1.32, 0.2], [-1.06, 1.49, 0.12], [-1.07, 1.522, 0.0], [-1.1, 1.515, -0.14], [-1.13, 1.512, -0.2], m1);
 
   // Dash 2 → bloc des électrovalves de frein / vitesses (P117, bloc 9 sur le couvercle du caisson gauche) : allée
   // droite, montée dans le capot de transmission, traversée au-dessus des blocs, sortie par le flanc gauche du capot ;
@@ -162,11 +179,12 @@ export default function P077(api) {
 
   // Dash 7 → réservoirs : T (10) vers la sonde d'huile de boucle, Y (7) vers le bypass du filtre de gavage (P137) et le
   // transducteur de température du réservoir hydraulique droit (P079, face extérieure de P155).
-  const t7 = [-1.3, yB, -0.33], y7 = [-0.4, 1.05, -0.366];
-  R(12, ...cab(7, -0.13), [-2.22, 1.0, -0.3], [-2.14, yB, -0.33], t7);
+  const t7 = [-1.3, yN, ZN[7]], y7 = [-0.405, 1.05, -0.362];
+  R(12, ...cab(7, -0.13), [-2.22, 1.01, -0.138], [-2.14, yH, ZH[7]], [-1.85, yH, ZH[7]], [-1.62, yN, ZN[7]], t7);
   const temp = [-1.31, 1.12, -0.24];
   R(12, t7, [-1.31, 1.02, -0.3], temp);
-  R(12, t7, [-1.12, yB, -0.33], [-0.5, yB, -0.33], [-0.42, 0.995, -0.366], y7);
+  // (vers le Y 7 par le couloir puis une montée à l'extérieur du vérin de direction, lumière de la tôle de dessus)
+  R(12, t7, ...couloir(7, -1.2, yT).slice(1, 6), [-0.425, yL, ZL[7]], [-0.41, 0.71, -0.3], [-0.405, 0.725, -0.365], [-0.405, 0.85, -0.368], [-0.405, 0.99, -0.365], y7);
   const filtre = [-0.99, 1.6, -0.62], reserv = [-0.62, 0.705, 1.045];
   R(10, y7, [-0.4, 1.2, -0.37], [-0.405, 1.4, -0.4], [-0.42, 1.47, -0.45], [-0.5, 1.47, -0.49], [-0.88, 1.47, -0.54], [-0.93, 1.56, -0.6], [-0.965, 1.6, -0.62], filtre);
   R(10, y7, [-0.38, 1.075, -0.34], [-0.375, 1.09, -0.26], [-0.37, 1.09, 0.25], [-0.365, 1.07, 0.36], [-0.36, 0.98, 0.45], [-0.36, 0.8, 0.6], [-0.4, 0.72, 0.85], [-0.5, 0.71, 1.03], [-0.6, 0.705, 1.06], reserv);
@@ -200,14 +218,15 @@ export default function P077(api) {
   // 1 → coupe-batterie (face avant du capot moteur, au-dessus du caisson gauche, photo ph26), démarreur, bougies de
   // préchauffage, alternateur (taille 23, deux T-23, Y 23-17-17).
   // (T-23 et descente le long de la face intérieure du flanc gauche, z ≈ −0,395 : hors du vérin de direction gauche)
-  const tb1 = [-0.435, 0.9, -0.395], tb2 = [-1.5, yA, -0.33], y5 = [-1.97, yA, -0.33];
+  const tb2 = [-1.45, yN, ZN[1]], y5 = [-1.95, yH, ZH[1]];
+  const c1 = couloir(1, -1.3, 0.5), tb1 = [-0.43, yL, ZL[1]];
   {
     const [p, q] = SG(1);
-    R(23, p, q, [-0.36, 0.6, -0.95], [-0.33, 0.505, -0.85], [-0.325, 0.5, -0.45], [-0.36, 0.51, -0.415], [-0.43, 0.53, -0.398], [-0.44, 0.7, -0.398], tb1, [-0.455, 0.955, -0.4],
-      [-0.55, yA, -0.33], [-1.3, yA, -0.33], tb2, [-1.75, yA, -0.33], y5);
+    R(23, p, q, [-0.36, 0.6, -0.95], [-0.33, 0.505, -0.85], ...c1.slice(5).reverse().slice(0, -1), tb1, ...c1.slice(0, 5).reverse(), tb2, [-1.5, yN, ZN[1]], [-1.62, yN, ZN[1]], [-1.85, yH, ZH[1]], y5);
   }
   const coupe = [-1.14, 1.29, -0.68];
-  R(23, tb1, [-0.432, 0.99, -0.398], [-0.432, 1.08, -0.413], [-0.432, 1.2, -0.42], [-0.47, 1.265, -0.5], [-0.62, 1.265, -0.58], [-1.0, 1.265, -0.6], [-1.12, 1.265, -0.68], coupe);
+  // (montée vers le coupe-batterie par la lumière de la tôle de dessus de l'avant du caisson, x réel −0,205 à −0,14)
+  R(23, tb1, [-0.445, 0.69, -0.3], [-0.445, 0.705, -0.392], [-0.445, 0.99, -0.392], [-0.445, 1.08, -0.405], [-0.432, 1.2, -0.42], [-0.47, 1.265, -0.5], [-0.62, 1.265, -0.58], [-1.0, 1.265, -0.6], [-1.12, 1.265, -0.68], coupe);
   const dem = [-1.6, 1.31, -0.25];
   R(10, tb2, [-1.52, 1.02, -0.34], [-1.57, 1.2, -0.28], dem);
   const bougie = [-1.8, 1.7, -0.22], alter = [-1.99, 1.6, 0.34];
@@ -218,15 +237,13 @@ export default function P077(api) {
   // 4 → masse du cadre (taille 12, 56 po) : allée haute gauche, cosse sur le flanc du cadre.
   {
     const [p, q] = SG(4);
-    R(12, p, q, [-0.34, 0.66, -0.93], [-0.325, 0.595, -0.8], [-0.325, 0.595, -0.45], [-0.36, 0.6, -0.42], [-0.46, 0.62, -0.35], [-0.47, 0.95, -0.35], [-0.53, yB, -0.35],
-      [-1.3, yB, -0.35], [-1.27, 0.92, -0.36], [-1.27, 0.9, -0.47], [-1.36, 0.88, -0.45], [-1.4, 0.86, -0.445]);
+    R(12, p, q, [-0.34, 0.66, -0.93], [-0.325, 0.595, -0.8], ...couloir(4, -1.24, 0.595).reverse(), [-1.27, 0.92, -0.36], [-1.27, 0.9, -0.47], [-1.36, 0.88, -0.45], [-1.4, 0.86, -0.445]);
   }
   // 5 → pompe de remplissage d'huile (taille 10, 72 po), protège-bornes 34 / 35 au moteur.
   const remp = [-1.18, 0.74, -0.49];
   {
     const [p, q] = SG(5);
-    R(10, p, q, [-0.34, 0.68, -0.87], [-0.325, 0.63, -0.75], [-0.325, 0.63, -0.45], [-0.36, 0.635, -0.42], [-0.49, 0.65, -0.42], [-0.5, 0.95, -0.35], [-0.56, yB, -0.33],
-      [-1.2, yB, -0.33], [-1.25, 0.92, -0.36], [-1.25, 0.9, -0.47], [-1.2, 0.84, -0.49], remp);
+    R(10, p, q, [-0.34, 0.68, -0.87], [-0.325, 0.63, -0.75], ...couloir(5, -1.22, 0.63).reverse(), [-1.25, 0.92, -0.36], [-1.25, 0.9, -0.47], [-1.2, 0.84, -0.49], remp);
   }
   // Montée commune du côté droit : contre la paroi intérieure du boîtier (x = -0,34, z = -0,40), traversée au-dessus
   // du bossage haut d'articulation (y = 1,012), descente vers les allées droites.
@@ -266,8 +283,8 @@ export default function P077(api) {
   // l'extérieur du flanc en V, par-dessus le flanc, puis dans le cadre par les trous des tôles ; Y (6) vers les phares.
   // (dans les trous des tôles de 40 et 62 po, la gaine passe à côté des boyaux des moteurs avant de P117 : côté
   //  extérieur dans le trou de 40 po, sous eux dans celui de 62 po)
-  const avD = [[0.43, 0.875, -0.43], [0.575, 0.88, -0.37], [0.572, 0.8, -0.3], [0.62, 0.72, -0.27], [1.016, 0.627, -0.238],
-    [1.3, 0.645, -0.25], [1.575, 0.662, -0.254], [2.0, 0.69, -0.25], [2.6, 0.71, -0.22], [3.07, 0.697, -0.203]];
+  const avD = [[0.43, 0.875, -0.43], [0.575, 0.88, -0.37], [0.572, 0.8, -0.3], [0.62, 0.72, -0.27], [1.016, 0.627, -0.255],
+    [1.3, 0.625, -0.255], [1.575, 0.662, -0.254], [2.0, 0.69, -0.25], [2.6, 0.71, -0.22], [3.07, 0.697, -0.203]];
   const y8 = [3.45, 0.72, -0.08];
   {
     const [p, q] = SG(8);
@@ -281,10 +298,11 @@ export default function P077(api) {
     const [p, q] = SG(2);
     R(17, p, q, red2);
     R(12, red2, [-0.3, 0.645, -0.88], [-0.29, 0.64, -0.6], t2r, [-0.18, 0.7, -0.41], [0.0, 0.76, -0.43], [0.2, 0.85, -0.38], [0.35, 0.895, -0.385],
-      [0.435, 0.89, -0.36], [0.437, 0.8, -0.3], [0.5, 0.7, -0.15], [0.8, 0.66, 0.1], [1.016, 0.627, 0.238], [1.3, 0.645, 0.25], [1.575, 0.662, 0.254], y2r);
+      [0.435, 0.89, -0.36], [0.437, 0.8, -0.3], [0.5, 0.68, -0.2], [0.65, 0.6, -0.05], [0.85, 0.6, 0.15], [1.016, 0.627, 0.255], [1.3, 0.625, 0.255], [1.575, 0.662, 0.254], y2r);
     R(10, t2r, [-0.2, 0.635, -0.33], [-0.17, 0.655, -0.2], [-0.15, 0.67, -0.12], dirc);
     for (const s of [-1, 1]) {
-      R(10, y2r, [1.68, 0.68, s * 0.3], [1.74, 0.672, s * 0.44], [1.778, 0.672, s * 0.478], [1.85, 0.672, s * 0.53], [2.3, 0.65, s * 0.545], [2.42, 0.62, s * 0.545]);
+      // (dans les trous de flanc de 70 po, à 35 mm en avant des deux boyaux du moteur de roue de P117)
+      R(10, y2r, [1.68, 0.68, s * 0.3], [1.8, 0.672, s * 0.44], [1.813, 0.672, s * 0.478], [1.86, 0.66, s * 0.52], [1.92, 0.65, s * 0.535], [2.3, 0.65, s * 0.545], [2.42, 0.62, s * 0.545]);
     }
   }
 
@@ -364,8 +382,7 @@ export default function P077(api) {
   // 27 — fiches Deutsch DT 4 voies (×5) ; 31 — fiche Deutsch DT 3 voies A (pédale de frein / approche lente).
   const deutsch = (p, d, l = 0.045, w = 0.022) => vers(group(box(w, l, w, 'grey', { r: 0.003, pos: [0, l / 2, 0] }),
     box(w * 0.5, 0.008, w * 1.1, 'orange', { pos: [0, l * 0.75, 0] }), box(w * 0.9, 0.006, w * 0.9, 'rubber', { pos: [0, 0.003, 0] })), p, d);
-  api.part('27', deutsch([-1.08, 1.4, 0.18], [0, 0, 1]), [0, 0.08, 0.06]);
-  api.part('27', deutsch([-1.08, 1.4, -0.18], [0, 0, -1]), [0, 0.08, -0.06]);
+  for (const c of [CAPT[1], CAPT[0]]) api.part('27', deutsch(c.p, c.d), [0, 0.08, c.s * 0.06]);
   api.part('27', deutsch(temp, [0.3, 1, 0.2]), [0, 0.08, 0]);
   api.part('27', deutsch([-0.67, 1.31, -0.94], [0, 1, 0]), [0, 0.08, 0]);
   api.part('27', deutsch([-0.63, 1.31, -0.94], [0, 1, 0]), [0, 0.08, 0]);
