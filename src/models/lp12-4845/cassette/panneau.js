@@ -474,6 +474,8 @@ export function panneau(api) {
     // (au-dessus du garde-boue gauche, x > 2,03, les câbles passent par-dessus sa tablette, y = 1,147, et sa joue
     // intérieure, z = −0,62, avant de descendre dans la cassette)
     for (const [x, z] of [[1.55, -0.8], [1.62, -0.78], [1.7, -0.8], [1.9, -0.8], [1.96, -0.78], [2.08, -0.8], [2.16, -0.78], [2.24, -0.8]]) {
+      // (le premier, x = 1,55, descend jusqu'au passe-tôle du câble W71 du moteur, x = 1,45, z = −0,33)
+      if (x === 1.55) { g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], [x - 0.04, YD + 0.14, z + 0.22], [x - 0.09, YD + 0.06, -0.37], [1.45, YD + 0.012, -0.33]], 0.0095, { material: K.gaineNoire })); continue; }
       const mi = x > 2.0 ? [[x - 0.02, 1.175, -0.65], [x - 0.03, 1.167, -0.607], [x - 0.06, 1.1, -0.57]] : [[x - 0.04, YD + 0.12, z + 0.2]];
       g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], ...mi, [x - 0.1, YD + 0.03, z + 0.38]], 0.0095, { material: K.gaineNoire }));
     }
@@ -638,16 +640,16 @@ export function distributeurs(api) {
         [3.5, yb, 0.33 + dz], [3.56, yb, 0.395 + dz], [3.85, yb, 0.395 + dz], [4.06, yb, 0.3 + dz], [4.15, yb, 0.22 + dz], [4.19, YS - 0.012, 0.205 + dz], [4.235, 1.18, 0.2 + dz],
         [4.272, 1.14, 0.19 + dz], [4.29, 1.1, 0.178 + dz], [4.31, 1.067, 0.162 + dz], [4.338, 1.025, 0.138 + dz], [4.37, 0.983, 0.104 + dz], [4.402, 0.943, 0.068 + dz]], 0.005, 'bleuRoi', { seg: 90, radial: 8, ends: 'none' }));
     }
-    // Lien de serrage noir autour des deux boyaux du tiroir 2 (boyaux.js) et des trois conduites bleues.
+    // Lien de serrage noir autour des quatre boyaux des tiroirs 2 et 6 (boyaux.js) et des trois conduites bleues.
     {
       const d = new THREE.Vector3(0.07, -0.078, -0.073).normalize();
       const e1 = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize();
       const e2 = new THREE.Vector3().crossVectors(e1, d);
       const anneau = S.ring(1.04, 1, 0.009, 'plastic', { seg: 28 });
-      anneau.scale.set(0.047, 1, 0.0135);
-      const lien = group(anneau, at(box(0.01, 0.009, 0.008, 'plastic'), [0.053, 0, 0]));
+      anneau.scale.set(0.063, 1, 0.025);
+      const lien = group(anneau, at(box(0.01, 0.009, 0.008, 'plastic'), [0.069, 0, 0]));
       lien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e1, d, e2));
-      lien.position.set(4.402, 0.943, 0.052);
+      lien.position.set(4.402, 0.943, 0.052).addScaledVector(e1, -0.021).addScaledVector(e2, -0.005);
       g.add(lien);
     }
   }
@@ -707,7 +709,10 @@ export function distributeurs(api) {
       corps.push(box(x1 - x0, y1 - y0, ws - 0.002, 'blackCast', { r: 0.003, pos: [xc, ym, z] }));
       acier.push(at(cyl(0.013, 0.06, 'steel', { seg: 16 }), [xc - 0.01, y0 - 0.03, z]));
       corps.push(box(0.024, 0.022, 0.024, 'plastic', { r: 0.003, pos: [xc - 0.01, y0 - 0.071, z] }));
-      g.add(S.tube([[xc - 0.01, y0 - 0.082, z], [xc - 0.012, YD + 0.25, z + 0.01], [xc + 0.02, YD + 0.06, z - 0.05]], 0.004, 'black', { seg: 12, radial: 8 }));
+      // (câble de bobine : descend sous le bloc et entre dans la gaine spiralée qui part vers l'avant, au-dessus du boyau de
+      // la section 3)
+      g.add(S.tube([[xc - 0.01, y0 - 0.082, z], [xc - 0.012, YD + 0.25, z + 0.01], [xc + 0.025, YD + 0.11, z + (0.105 + k * 0.01 - z) * 0.5],
+        [1.67, YD + 0.075, 0.105 + k * 0.01], [1.75, YD + 0.072, 0.105 + k * 0.01]], 0.004, 'black', { seg: 24, radial: 8 }));
       acier.push(at(S.nut(0.024, 0.008, 'steel', { axis: '-x' }), [x0, y0 + 0.05, z]));
       g.add(raccord(0.02, 0.035, '-x', [x0, y0 + 0.11, z]));
       // Orifices A des sections 1 et 2 : moteur hydraulique de la triplex (plan, ph24 ; boyaux.js) ; section 3 :

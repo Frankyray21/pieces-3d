@@ -142,6 +142,8 @@ export default function P043(api) {
   }
 
   // 4 — grille de protection : spirale de fil (anneaux), rayons, découpe en « D » pour le moyeu (dessin p. 18).
+  //     Grille peu bombée (1,5 cm) : les courroies de l'alternateur (P067, plan des gorges du vilebrequin) passent
+  //     entre elle et le moteur sans toucher les fils.
   {
     const fils = [];
     const xg = xr + 0.004;
@@ -152,16 +154,16 @@ export default function P043(api) {
       const ouvert = r < 0.2;
       const a0 = ouvert ? -Math.PI / 2 + 0.75 : 0, a1 = ouvert ? 1.5 * Math.PI - 0.75 : Math.PI * 2;
       const n = 48;
-      const pts = Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [xg + (rf - r) * 0.08, Math.sin(a) * r, Math.cos(a) * r]; });
+      const pts = Array.from({ length: n + 1 }, (_, i) => { const a = a0 + ((a1 - a0) * i) / n; return [xg + (rf - r) * 0.04, Math.sin(a) * r, Math.cos(a) * r]; });
       fils.push(S.tube(pts, 0.0022, 'black', { seg: 48, radial: 6, closed: !ouvert, ends: 'none' }));
     }
     for (let k = 0; k < 6; k++) {
       const a = (k * Math.PI) / 3 + Math.PI / 6;
-      fils.push(S.rod([xg + 0.025, Math.sin(a) * 0.09, Math.cos(a) * 0.09], [xg, Math.sin(a) * rf, Math.cos(a) * rf], 0.0028, 'black', 6));
+      fils.push(S.rod([xg + 0.012, Math.sin(a) * 0.09, Math.cos(a) * 0.09], [xg, Math.sin(a) * rf, Math.cos(a) * rf], 0.0028, 'black', 6));
     }
     // Montants verticaux de la découpe en D.
-    for (const s of [-1, 1]) fils.push(S.rod([xg + 0.02, -rf + 0.01, s * 0.09], [xg + 0.02, -0.02, s * 0.09], 0.003, 'black', 6));
-    fils.push(S.tube(Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (i / 16); return [xg + 0.02, -0.02 + Math.sin(a) * 0.09 * 0.6, Math.cos(a) * 0.09]; }), 0.003, 'black', { seg: 16, radial: 6, ends: 'none' }));
+    for (const s of [-1, 1]) fils.push(S.rod([xg + 0.01, -rf + 0.01, s * 0.09], [xg + 0.01, -0.02, s * 0.09], 0.003, 'black', 6));
+    fils.push(S.tube(Array.from({ length: 17 }, (_, i) => { const a = Math.PI * (i / 16); return [xg + 0.01, -0.02 + Math.sin(a) * 0.09 * 0.6, Math.cos(a) * 0.09]; }), 0.003, 'black', { seg: 16, radial: 6, ends: 'none' }));
     // Pattes de fixation sur la bride de la virole.
     for (let k = 0; k < 8; k++) {
       const a = Math.PI / 8 + (k * Math.PI) / 4;

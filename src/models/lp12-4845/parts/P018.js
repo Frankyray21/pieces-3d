@@ -91,7 +91,8 @@ export default function P018(api) {
     at(cyl(I(0.5), 0.006, 'zinc', { axis: 'z', seg: 16 }), [xPiv, yPin, zBo + 0.003]),
   ), [0, -0.05, 0.25]);
   const zg = zBo + 0.006 - I(2.5) + 0.006;
-  api.part('16', S.tube([[xPiv, yPin + 0.012, zg], [xPiv, yPin, zg], [xPiv, yPin - 0.012, zg], [xPiv - 0.03, yPin - 0.012, zg - 0.004], [xPiv - 0.045, yPin, zg - 0.006], [xPiv - 0.03, yPin + 0.01, zg - 0.004]], 0.0016, 'zinc', { seg: 24, ends: 'none' }), [0, -0.1, 0.15]);
+  // (goupille bêta : jambe droite dans le trou de l'axe, jambe bombée qui revient en appui sur l'axe)
+  api.part('16', S.tube([[xPiv, yPin + 0.012, zg], [xPiv, yPin, zg], [xPiv, yPin - 0.012, zg], [xPiv - 0.03, yPin - 0.012, zg - 0.004], [xPiv - 0.042, yPin, zg - 0.006], [xPiv - 0.022, yPin + 0.011, zg - 0.004], [xPiv - 0.0095, yPin + 0.005, zg - 0.003]], 0.0016, 'zinc', { seg: 24, ends: 'none' }), [0, -0.1, 0.15]);
 
   // 4 — rouleau diabolo (nylon noir) ; 3 — bagues à collerette B5436 (×2) ; 13 — vis 1/2-13 × 8 ; 11 — rondelles
   // 1/2 (×2) ; 12 — écrou frein 1/2-13.

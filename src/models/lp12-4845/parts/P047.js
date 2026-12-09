@@ -18,7 +18,7 @@
 // (≈ 2,9 mm/px en coupe B-B) ramenée aux cotes AR. Hors tout ≈ 2,31 × 1,48 × 1,94 m.
 import { inch, ROUE } from '../dim.js';
 import { AR, ESSIEU_CORPS } from './P028.js';
-import { arc, rrect, rect, slab, bent, decal } from '../outils.js';
+import { arc, rrect, rect, slab, bent, decal, toleXZ } from '../outils.js';
 
 // Capot de transmission : de la face avant du capot moteur (x = AR.capot.x1) à −0,45 ; dessus à 1,56 (au-dessus du
 // bloc de commande de la pompe P087, 1,53 ; photo ph33 : ≈ 1,51).
@@ -26,6 +26,9 @@ import { arc, rrect, rect, slab, bent, decal } from '../outils.js';
 // la face du garde-boue (ZL) : c'est le coffre rouge à porte et deux attaches de ph26, qui couvre les blocs de
 // translation et de frein posés sur le caisson (P117) ; sa partie large commence devant le filtre de gavage (XL).
 export const CAPOT = { ZT: 0.52, ZB: 0.54, pied: 1.1, trans: { x0: AR.aile.x1, x1: -0.45, z: 0.43, bas: 1.0, haut: 1.56, ZL: 0.95, XL: -0.985, yL: 1.245 } };
+
+/** Échancrure arrière du dessus du capot de transmission droit (au droit du distributeur de direction de P083). */
+const ECH = { x: -0.975, z0: 0.03, z1: 0.31 };
 
 export default function P047(api) {
   const { S } = api;
@@ -127,8 +130,15 @@ export default function P047(api) {
       g.add(at(group(bent(api, profil(T.ZL, T.yL), tc, T.x1 - T.XL - 0.01, 'red')), [(T.XL + T.x1 - 0.01) / 2, 0, 0], [0, -Math.PI / 2, 0]));
       g.add(at(slab(api, [[-T.z, T.yL], [-T.ZL, T.yL], [-T.ZL, T.haut - 0.08], [-T.ZL + 0.08, T.haut], [-T.z, T.haut]], [], tc, 'red'), [T.XL + tc / 2, 0, 0], [0, -Math.PI / 2, 0]));
     } else {
-      const pl = bent(api, profil(T.z, T.bas + 0.06), tc, T.x1 - T.x0 - 0.01, 'red');
+      // Moitié droite : flanc et pli arrondi d'une pièce, dessus plat échancré à l'arrière au droit du distributeur de
+      // direction (P101 de P083, qui dépasse du dessus) et de ses raccords : échancrure à coins arrondis, jeu ≈ 15 mm.
+      const pr = profil(T.z, T.bas + 0.06).slice(0, -1);
+      const pl = bent(api, pr, tc, T.x1 - T.x0 - 0.01, 'red');
       g.add(at(group(pl), [(T.x0 + T.x1) / 2, 0, 0], [0, -Math.PI / 2, 0]));
+      const xa = T.x0, xb = T.x1 - 0.01, zf = T.z - r, xe = ECH.x, z0 = ECH.z0, z1 = ECH.z1, rc = 0.02;
+      const dessus = [[xa, 0.005], [xb, 0.005], [xb, zf], [xa, zf], [xa, z1],
+        ...arc(xe - rc, z1 - rc, rc, Math.PI / 2, 0, 5), ...arc(xe - rc, z0 + rc, rc, 0, -Math.PI / 2, 5), [xa, z0]];
+      g.add(toleXZ(api, dessus, tc, T.haut - tc / 2, 'red'));
     }
     // Rebord du faîte (recouvrement des deux moitiés).
     g.add(box(T.x1 - T.x0 - 0.01, 0.03, tc, 'red', { pos: [(T.x0 + T.x1) / 2, T.haut - 0.015, s * 0.005] }));
@@ -138,7 +148,7 @@ export default function P047(api) {
       for (const [dx, dy] of [[-0.11, -0.065], [0.11, -0.065], [-0.11, 0.065], [0.11, 0.065]]) g.add(S.bolt(0.006, 0.01, 'zinc', { axis: s > 0 ? 'z' : '-z', pos: [-0.66 + dx, 1.4 + dy, s * (T.ZL + 0.004)] }));
     } else {
       // Rangées de trous oblongs sur le dessus (vue isométrique).
-      for (const x of [-1.05, -0.95, -0.65, -0.55]) g.add(box(0.05, 0.002, 0.012, 'blackCast', { r: 0.005, pos: [x, T.haut + 0.0005, 0.2] }));
+      for (const x of [-0.93, -0.65, -0.55]) g.add(box(0.05, 0.002, 0.012, 'blackCast', { r: 0.005, pos: [x, T.haut + 0.0005, 0.2] }));
     }
     return g;
   };

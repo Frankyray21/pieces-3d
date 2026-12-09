@@ -272,7 +272,7 @@ export default function P083(api) {
   // 34 (1/3) — raccord à gicleur 2216-2-5 et 37 — adaptateur 2022-4-4 sur l'orifice X.
   const r34a = pose(raccord('droit', FIL[2], FIL[2]), pX.p, pX.d, [0, 1, 0]);
   api.part('34', r34a.obj, [-0.05, 0.04, 0]);
-  const r37 = pose(raccord('coude', FIL[4]), r34a.outs[0].p, r34a.outs[0].d, [0, 1, 0]);
+  const r37 = pose(raccord('coude', FIL[4]), r34a.outs[0].p, r34a.outs[0].d, [0, 0, 1]); // (coude vers la droite, sous le dessus du capot de transmission)
   api.part('37', r37.obj, [-0.07, 0.08, 0]);
 
   // ------------------------------------------------------------ 3 — filtre de pression (P099) ; 72 — élément filtrant
@@ -542,11 +542,11 @@ export default function P083(api) {
   // 30 — LS du distributeur → entrée 1 de la valve navette.
   H('30', flex(r43a.outs[0], r43b.outs[0], [[-0.96, 1.66, 0.05], [-0.72, 1.6, 0.3], [-0.7, 1.45, 0.55]], 4), [0, 0.12, 0]);
   // 36 — sortie de la navette (té 42) → orifice X de la pompe.
-  H('36', flex(r42.outs[1], r37.outs[0], [[-0.76, 1.52, 0.45], [-0.82, 1.6, 0.1]], 4), [0, 0.15, 0]);
+  H('36', flex(r42.outs[1], r37.outs[0], [[-0.76, 1.47, 0.45], [-0.8, 1.49, 0.3], [-0.82, 1.515, 0.15]], 4), [0, 0.15, 0]);
   // 41 — trousse de flexible (REF) : pilotage de la valve logique (té 42 → orifice 3).
   H('41', flex(r42.outs[0], r35b.outs[0], [[-0.78, 1.45, 0.54], [-0.8, 1.35, 0.55]], 4, 0.025), [0, 0.08, -0.15]);
   // 59 — H05-EEE-036 : orifice de manomètre de la tête de bride → cloison du manomètre (69 / 60).
-  H('59', flex(r47.outs[0], gIn, [[-0.7, 1.52, -0.12], [-0.78, 1.56, 0.3], [-0.98, 1.36, 0.56]], 4), [0, 0.15, 0]);
+  H('59', flex(r47.outs[0], gIn, [[-0.7, 1.5, -0.12], [-0.76, 1.5, 0.2], [-0.8, 1.47, 0.36], [-0.98, 1.36, 0.56]], 4), [0, 0.15, 0]);
   // 38 / 39 — A et B du distributeur → tés de répartition (33) sur la tôle 6.
   H('38', flex(r19a.outs[0], teA.outs[0], [[-0.98, 1.45, 0.3], [-0.86, 1.15, 0.05], [xt, 1.06, -0.05]], 8), [0.1, 0.1, 0]);
   H('39', flex(r19b.outs[0], teB.outs[0], [[-0.99, 1.48, 0.06], [-0.84, 1.18, 0.1], [xt, 1.07, 0.05]], 8), [0.1, 0.1, 0]);

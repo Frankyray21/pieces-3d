@@ -606,7 +606,7 @@ export default function P117(api) {
     const dyA = s > 0 ? 0.018 : -0.018, dyB = -dyA;
     // Orifice avant du moteur (A à droite, B à gauche) : boucle au-dessus du couvercle, sous la tôle du caisson.
     const fin = (avantMot) => avantMot
-      ? [[2.32, 0.73, s * 0.598], [o.A.p[0] - s * 0.04, 0.735, s * 0.6], [o.A.p[0] + s * 0.06, 0.73, s * 0.56]]
+      ? [[2.32, 0.718, s * 0.598], [o.A.p[0] - s * 0.04, 0.708, s * 0.6], [o.A.p[0] + s * 0.06, 0.708, s * 0.565], ...(s < 0 ? [[2.655, 0.707, -0.545]] : [])] // (sous le câble du capteur de vitesse, y = 0,73)
       : [[2.32, 0.725, s * 0.55]];
     boyau(rA, 12, sa, court(mot[`av${s}A`], 0.04), [...avant(s, zo[0], zv[0], dyA), ...fin(s > 0)]);
     boyau(rB, 12, sb, court(mot[`av${s}B`], 0.04), [...avant(s, zo[1], zv[1], dyB), ...fin(s < 0)]);

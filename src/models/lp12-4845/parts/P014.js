@@ -240,7 +240,7 @@ export default function P014(api, opts = {}) {
     for (const x of [xr - 0.02, XB]) {
       const chaine = x === XB
         ? [[x + 0.006, YS + 0.058, z], [x + 0.025, YS + 0.068, z + 0.03], [x + 0.05, YS + 0.058, z + 0.055]]
-        : [[x - 0.006, YS + 0.058, z], [x - 0.025, YS + 0.068, z - s * 0.03], [x - 0.05, YS + 0.054, z - s * 0.06]];
+        : [[x - 0.006, YS + 0.058, z], [x - 0.03, YS + 0.06, z - s * 0.03], [x - 0.05, YS + 0.029, z - s * 0.065]];
       api.part('15', group(
         at(cyl(0.006, 0.105, 'zinc', { axis: 'y' }), [x, YS + 0.0075, z]),
         at(S.torus(0.03, 0.004, 'zinc', { axis: 'x' }), [x, YS + 0.085, z]),

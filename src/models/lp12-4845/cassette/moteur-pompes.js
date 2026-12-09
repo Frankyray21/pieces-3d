@@ -326,8 +326,13 @@ export function moteurPompes(api) {
   g.add(at(cyl(0.045, 0.012, 'blackCast', { axis: 'z' }), [X - 0.39, Y - 0.11, zg + 0.006]));
   g.add(at(nut(0.06, 0.03, 'zinc', { axis: 'z' }), [X - 0.39, Y - 0.11, zg + 0.027]));
   g.add(at(cyl(0.024, 0.03, 'zinc', { axis: 'z' }), [X - 0.39, Y - 0.11, zg + 0.055]));
-  const cab = [[X - 0.39, Y - 0.11, zg + 0.07], [X - 0.37, Y - 0.16, -0.25], [X - 0.33, Y - 0.22, -0.05], [X - 0.31, YD + 0.06, 0.1], [X - 0.3, YD - 0.14, 0.14]];
-  g.add(tube(cab, 0.017, 'black', { seg: 40, radial: 10, tension: 0.4 }));
+  // (le câble passe le chant arrière du plancher, file sous le plancher entre les traverses de la cassette et celles du
+  // cadre avant, P003, et remonte par un passe-tôle sous l'armoire, où il rejoint son câble qui descend du coffret)
+  const cab = [[X - 0.39, Y - 0.11, zg + 0.07], [X - 0.37, Y - 0.16, -0.25], [X - 0.33, Y - 0.22, -0.05], [X - 0.31, YD + 0.06, 0.1], [X - 0.3, YD - 0.1, 0.13],
+    [0.5, 0.866, 0.1], [0.62, 0.86, 0.04], [0.7, 0.853, 0.0], [0.82, 0.862, -0.06], [0.9, 0.868, -0.12], [1.05, 0.862, -0.2], [1.23, 0.852, -0.28],
+    [1.37, 0.858, -0.32], [1.44, 0.9, -0.33], [1.45, 0.96, -0.33], [1.45, YD + 0.004, -0.33]];
+  g.add(tube(cab, 0.017, 'black', { seg: 120, radial: 10, tension: 0.4 }));
+  g.add(lathe([[0.017, -0.012], [0.029, -0.012], [0.029, -0.004], [0.037, -0.004], [0.037, 0.004], [0.029, 0.004], [0.029, 0.012], [0.017, 0.012]], 'rubber', { axis: 'y', seg: 20, pos: [1.45, YD + 0.0045, -0.33] }));
   g.add(at(cyl(0.02, 0.05, 'safety', { axis: 'z' }), [X - 0.374, Y - 0.17, -0.22], [0.25, 0.08, 0]));
   g.add(at(repereW71(api, 0.04, 0.017), [X - 0.395, Y - 0.168, -0.22], [0, -Math.PI / 2, 0]));
 
