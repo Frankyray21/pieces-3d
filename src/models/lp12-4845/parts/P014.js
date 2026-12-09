@@ -109,7 +109,8 @@ export default function P014(api, opts = {}) {
       box(0.17, 0.16, 0.15, 'blackCast', { r: 0.02, pos: [xm + 0.1, HS, zD] }),
       at(cyl(0.07, 0.1, 'blackCast', { axis: 'x' }), [xm + 0.23, HS, zD]),
       box(0.08, 0.06, 0.1, 'blackCast', { r: 0.01, pos: [xm + 0.1, HS + 0.1, zD] }),
-      S.hose([[xm + 0.08, HS + 0.13, zD], [xm - 0.02, HS + 0.3, zD + 0.02], [xH - 0.02, HS + XHS.y1 + 0.12, zD - 0.12], [xH - 0.04, HS + XHS.y1 + 0.04, zD - 0.2]], 0.014),
+      // (boyaux du moteur vers le dessus du carter de l'unité de rotation)
+      S.hose([[xm + 0.08, HS + 0.13, zD], [xm - 0.02, HS + 0.3, zD + 0.02], [xH - 0.02, HS + XHS.y1 + 0.12, zD - 0.12], [xH - 0.04, HS + XHS.y1 + 0.011, zD - 0.2]], 0.014),
       S.hose([[xm + 0.13, HS + 0.13, zD], [xm + 0.06, HS + 0.34, zD - 0.05], [xH + 0.02, HS + XHS.y1 + 0.16, zD - 0.26], [xH - 0.02, HS + XHS.y1 + 0.04, zD - 0.34]], 0.014),
     ), [0.55, 0, 0.1]);
   }
@@ -228,7 +229,8 @@ export default function P014(api, opts = {}) {
       // engagée dans la rallonge et traversée par la goupille de la bague)
       at(cyl(0.046, 0.05, 'black', { axis: 'x', seg: 24 }), [XB, YS, z]),
       at(cyl(0.03, -xr - L + 0.08, 'black', { axis: 'x', seg: 20 }), [(xr - L) / 2 + 0.02, YS, z]),
-      S.hose([[-L + 0.66, YS + 0.045, z], [-L + 0.5, YS + 0.12, z], [-L + 0.3, YS + 0.13, z - s * 0.06], [-L + 0.25, YS + 0.02, z - s * 0.1]], 0.012),
+      // (boyau du stinger : de son orifice avant au raccord de cloison sur le bord du profilé intérieur du support)
+      S.hose([[-L + 0.66, YS + 0.045, z], [-L + 0.5, YS + 0.12, z], [-L + 0.3, YS + 0.13, z - s * 0.05], [-L + 0.25, YS + 0.068, z - s * 0.055]], 0.012),
     ), [0, 0.2, s * 0.25]);
     api.part('13', group(
       at(cyl(0.034, 0.27, 'black', { axis: 'x', seg: 20 }), [(xr + xe) / 2, YS, z]),

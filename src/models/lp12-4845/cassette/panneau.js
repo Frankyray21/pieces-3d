@@ -597,11 +597,12 @@ export function distributeurs(api) {
     g.add(at(cyl(0.006, 0.02, 'zinc', { axis: 'z', seg: 12 }), [x0 + 0.03, y1 + 0.03, zm + 0.04]));
     g.add(at(cyl(0.004, 0.003, 'blackCast', { axis: 'z', seg: 10 }), [x0 + 0.018, y1 + 0.015, zm + 0.026]));
     g.add(raccord(0.016, 0.035, 'y', [x0 + 0.03, y1 + 0.054, zm]));
-    g.add(S.hose([[x0 + 0.03, y1 + 0.085, zm], [x0 + 0.02, y1 + 0.2, zm - 0.02], [x0 - 0.05, YS + 0.35, 0.3]], 0.009));
+    // Pilotage LS, pression P et retour T du banc : vers la cassette dans la gaine spiralée qui arrive derrière la tour.
+    g.add(S.hose([[x0 + 0.03, y1 + 0.085, zm], [x0 + 0.02, y1 + 0.2, zm - 0.02], [3.12, YS + 0.19, 0.33], [3.07, YS + 0.085, 0.26], [3.035, YD + 0.3, 0.245]], 0.009));
     g.add(raccord(0.022, 0.04, '-x', [x0, y0 + 0.05, zm]));
     g.add(raccord(0.022, 0.04, '-x', [x0, y0 + 0.02, zm]));
-    g.add(S.hose([[x0 - 0.035, y0 + 0.05, zm], [x0 - 0.09, y0 + 0.05, zm], [x0 - 0.14, YS + 0.12, zm - 0.06]], 0.012));
-    g.add(S.hose([[x0 - 0.035, y0 + 0.02, zm], [x0 - 0.08, y0 + 0.015, zm], [x0 - 0.13, YS + 0.05, zm - 0.1]], 0.012));
+    g.add(S.hose([[x0 - 0.035, y0 + 0.05, zm], [x0 - 0.09, y0 + 0.05, zm], [3.08, YS + 0.055, 0.33], [3.06, YD + 0.283, 0.245], [3.035, YD + 0.282, 0.232]], 0.012));
+    g.add(S.hose([[x0 - 0.035, y0 + 0.02, zm], [x0 - 0.08, y0 + 0.015, zm], [3.09, YS + 0.04, 0.3], [3.06, YD + 0.283, 0.215], [3.035, YD + 0.282, 0.207]], 0.012));
     // Sections : corps zingué, bobine noire à écrou laiton vers la droite, connecteur et câble tressé dessous,
     // orifice A sur le dessus, B au dos.
     const corps = [], bobines = [], ecrous = [], connecteurs = [];
@@ -636,7 +637,7 @@ export function distributeurs(api) {
     for (let k = 0; k < 3; k++) {
       const dz = k * 0.012;
       // (à gauche de la semelle du support de transport du mât, P004 repère 8 : x 3,15 à 3,35, z 0,21 à 0,41)
-      g.add(S.tube([[3.03, YD + 0.3, 0.205 + k * 0.009], [3.1, YD + 0.27, 0.19 + dz], [3.16, yb + 0.003, 0.176 + dz], [3.36, yb, 0.176 + dz],
+      g.add(S.tube([[3.03, YD + 0.318, 0.21 + k * 0.009], [3.1, YD + 0.275, 0.19 + dz], [3.16, yb + 0.003, 0.176 + dz], [3.36, yb, 0.176 + dz],
         [3.5, yb, 0.33 + dz], [3.56, yb, 0.395 + dz], [3.85, yb, 0.395 + dz], [4.06, yb, 0.3 + dz], [4.15, yb, 0.22 + dz], [4.19, YS - 0.012, 0.205 + dz], [4.235, 1.18, 0.2 + dz],
         [4.272, 1.14, 0.19 + dz], [4.29, 1.1, 0.178 + dz], [4.31, 1.067, 0.162 + dz], [4.338, 1.025, 0.138 + dz], [4.37, 0.983, 0.104 + dz], [4.402, 0.943, 0.068 + dz]], 0.005, 'bleuRoi', { seg: 90, radial: 8, ends: 'none' }));
     }

@@ -40,7 +40,9 @@ export default function P149(api) {
   const rH = { E: 0.0065, H: 0.0115, K: 0.0155 }; // rayons extérieurs des boyaux -4, -8, -12
 
   const cab = AR.cab;
-  const xb = cab.x1 - 0.2, zb = 0.72, Rb = 0.085, yb0 = cab.sol + 0.01, Hb = 0.5;
+  // (bouteille décalée vers le flanc droit, zb = 0,82 au lieu de 0,72, et suspendue 6 cm plus haut sur sa plaque, au-dessus
+  //  de la lisse basse du flanc : elle dégage le siège de l'opérateur P059)
+  const xb = cab.x1 - 0.2, zb = 0.82, Rb = 0.085, yb0 = cab.sol + 0.07, Hb = 0.5;
 
   // ================================================================ matériel du fournisseur (contexte, non numéroté)
   // Bouteille d'agent : fût rouge, fond et dôme emboutis, tête de vanne noire, étiquette, orifices haut et bas vers -x.
@@ -150,11 +152,11 @@ export default function P149(api) {
   const boyau = (ref, pts, r, ecl, mat = 'hose') => { lignes[ref] = (lignes[ref] || []).concat([pts]); api.part(ref, hose(pts, r, { material: mat }), ecl); };
   // 36 — H506-KKK-062 : bouteille → bloc (plancher, traversée de la cloison avant, sous le réservoir de carburant).
   const eD2 = add(eD, [-1, 0, 0], 0.035);
-  boyau('36', [coudeFin, add(coudeFin, [0, -0.02, 0.08]), [-2.86, cab.sol + 0.08, 0.8], [-2.72, cab.sol + 0.08, 0.8], [-2.55, 0.8, 0.655], [-2.47, 1.0, 0.65], [-2.42, D[1], D[2]], eD2], rH.K, [0, -0.15, 0.2]);
+  boyau('36', [coudeFin, add(coudeFin, [0, -0.02, -0.04]), [-2.86, cab.sol + 0.08, 0.8], [-2.72, cab.sol + 0.08, 0.8], [-2.55, 0.8, 0.655], [-2.47, 1.0, 0.65], [-2.42, D[1], D[2]], eD2], rH.K, [0, -0.15, 0.2]);
   // 46 — H505-HHH-096 (×2) : bloc → tés du dessus du moteur ; 19 — H505-HHH-096 : bloc → té des caissons avant.
   boyau('46', [bD.y, add(bD.y, [0, 0.08, 0]), [-2.22, 1.42, 0.44], [-2.2, 1.75, 0.42], [-2.19, 1.93, 0.3], [-2.15, 1.9, 0.14], T1.bouts[0]], rH.H, [0, 0.3, 0.15]);
   boyau('46', [bD.z, add(bD.z, [0, 0, 0.06]), [-2.0, 1.0, 0.6], [-1.5, 1.3, 0.5], [-1.35, 1.75, 0.35], [-1.4, 1.9, 0.14], T2.bouts[0]], rH.H, [0, 0.3, 0.25]);
-  boyau('19', [bD.x, add(bD.x, [0.08, 0, 0]), [-1.5, 1.0, 0.47], [-1.15, 1.15, 0.4], [-1.0, 1.3, 0.3], [-0.86, 1.52, 0.2], [-0.72, 1.42, 0.06], T3.bouts[0]], rH.H, [0.2, 0.2, 0.1]);
+  boyau('19', [bD.x, add(bD.x, [0.08, 0, 0]), [-1.5, 1.0, 0.47], [-1.15, 1.15, 0.38], [-0.95, 1.2, 0.36], [-0.8, 1.24, 0.22], [-0.71, 1.3, 0.07], T3.bouts[0]], rH.H, [0.2, 0.2, 0.1]);
   // Tés → buses : 18 (70 po) vers le turbo, 39 (24 po, ×2), 48 (24 po), 17 (60 po) et 32 (68 po) vers les caissons.
   const versBuse = (P, dP, k, mil) => [P, add(P, dP, 0.06), ...mil, add(arriveeBuse[k], buses[k].d, -0.07), arriveeBuse[k]];
   boyau('18', versBuse(T1.bouts[1], [0, 0, -1], 0, [[-2.0, 1.93, -0.15], [-1.8, 1.95, -0.28]]), rH.H, [0, 0.35, -0.1]);
@@ -162,7 +164,7 @@ export default function P149(api) {
   boyau('39', versBuse(T2.bouts[2], [1, 0, 0], 2, [[-1.22, 1.9, 0.2]]), rH.H, [0.1, 0.35, 0.1]);
   boyau('48', versBuse(T2.bouts[1], [0, 0, -1], 3, [[-1.3, 1.85, -0.1]]), rH.H, [0.1, 0.35, -0.1]);
   boyau('17', versBuse(T3.bouts[1], [0, 0, -1], 4, [[-0.8, 1.36, -0.35], [-0.9, 1.42, -0.55]]), rH.H, [0, 0.3, -0.2]);
-  boyau('32', versBuse(T3.bouts[2], [0, 0, 1], 5, [[-0.8, 1.38, 0.3], [-0.9, 1.45, 0.5]]), rH.H, [0, 0.3, 0.2]);
+  boyau('32', versBuse(T3.bouts[2], [0, 0, 1], 5, [[-0.74, 1.29, 0.14], [-0.86, 1.3, 0.36], [-0.92, 1.4, 0.5]]), rH.H, [0, 0.3, 0.2]);
 
   // ================================================================ circuit de déclenchement (-4)
   // 21 — raccords 2021-4-4 (×3) : orifice haut de la bouteille, sortie du déclencheur de cabine, déclencheur extérieur.
@@ -256,7 +258,7 @@ export default function P149(api) {
     g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
     return g;
   };
-  const repart = [['36', 0, [0.4, 0.6, 0.75, 0.88], rH.K], ['46', 0, [0.25, 0.5, 0.7, 0.85], rH.H], ['46', 1, [0.25, 0.5, 0.7, 0.85], rH.H],
+  const repart = [['36', 0, [0.5, 0.62, 0.75, 0.88], rH.K], ['46', 0, [0.25, 0.5, 0.7, 0.85], rH.H], ['46', 1, [0.25, 0.5, 0.7, 0.85], rH.H],
     ['19', 0, [0.15, 0.35, 0.45, 0.55, 0.75, 0.85], rH.H], ['26', 0, [0.15, 0.3, 0.65, 0.8, 0.9], rH.E], ['15', 0, [0.4, 0.7], rH.E]];
   for (const [ref, k, ts, r] of repart) for (const t of ts) api.part('43', attache(lignes[ref][k], t, r), [0, 0.06, 0]);
 
