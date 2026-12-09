@@ -610,14 +610,15 @@ export function boyauxTete(api) {
       let suite;
       if (nom === 'YGI dip') {
         const zf = -0.433;
-        suite = [[4.5, 0.99, -0.15 - i * 0.02], [4.74, 0.96, zf], [4.77 + i * 0.012, 1.1, zf], [port[0], port[1] - 0.03, zf], add(port, [0, 0, 0.014]), port];
+        // Nappe du côté gauche : les boyaux pendent sous la tête (ph18) avant de remonter.
+        suite = [[4.42, 0.7, -0.18 - i * 0.02], [4.58, 0.42 + i * 0.02, -0.3 - i * 0.02], [4.72, 0.62, zf + 0.02], [4.76 + i * 0.012, 0.98, zf], [4.77 + i * 0.012, 1.1, zf], [port[0], port[1] - 0.03, zf], add(port, [0, 0, 0.014]), port];
       } else {
         // Remontée entre le bras et le mât (z ≈ 0), passage devant la garde du vérin d'inclinaison.
         const zc = 0.02 - (i - 2) * 0.022;
         const haut = [[4.33, 1.2, zc], [4.35, 1.6, zc], [4.36, 1.95 + (i - 2) * 0.015, zc - 0.05]];
         const zs = -0.475 - (i - 2) * 0.024;
         suite = nom === 'sélecteur'
-          ? [[4.36, 1.08, -0.2], [4.3, 1.15, zs], [4.24, 1.45, zs], [4.2, 1.64, zs + 0.03], [port[0] + 0.01, port[1] + 0.07, port[2] - 0.02], add(port, mul(d, 0.03)), port]
+          ? [[4.4, 0.72, -0.16 - i * 0.02], [4.55, 0.45 + i * 0.02, -0.28 - i * 0.02], [4.5, 0.75, zs + 0.02], [4.32, 1.12, zs], [4.24, 1.45, zs], [4.2, 1.64, zs + 0.03], [port[0] + 0.01, port[1] + 0.07, port[2] - 0.02], add(port, mul(d, 0.03)), port]
           : [...haut, [4.33, 1.92, -0.28 - (i - 4) * 0.025], [4.42, 1.81, -0.3 + (i - 4) * 0.03], [4.55, 1.8, -0.31 + (i - 4) * 0.03], ...dansSwivel(i - 4)];
       }
       B(`banc ${k + 1}${c} → ${nom}`, [...debut, ...suite], 0.011, { raccords: [false, true] });
