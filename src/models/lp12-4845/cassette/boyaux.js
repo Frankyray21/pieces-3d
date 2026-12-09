@@ -278,12 +278,12 @@ const avantBancB = (k) => [xTiroir(k) + 0.2 + k * 0.03, YS + 0.27, 0.28];
 // Bouts des boyaux du groupe moteur-pompes descendant au bord arrière du plancher (bout_faisceau) : un par boyau.
 const XM = 0.75;
 const FX = {
-  refP1: { p: [XM - 0.31, YD - 0.16, 0.44], r: 0.029 },
-  refP2: { p: [XM - 0.27, YD - 0.16, 0.5], r: 0.027 },
-  drainP2: { p: [XM - 0.34, YD - 0.16, 0.54], r: 0.016 },
-  drainP1: { p: [XM - 0.34, YD - 0.16, 0.38], r: 0.016 },
-  pilP1: { p: [XM - 0.28, YD - 0.16, 0.36], r: 0.008 },
-  pilP2: { p: [XM - 0.32, YD - 0.16, 0.57], r: 0.008 },
+  refP1: { p: [XM - 0.31, YD - 0.16, 0.565], r: 0.029 },
+  refP2: { p: [XM - 0.27, YD - 0.16, 0.67], r: 0.027 },
+  drainP2: { p: [XM - 0.34, YD - 0.16, 0.72], r: 0.016 },
+  drainP1: { p: [XM - 0.34, YD - 0.16, 0.62], r: 0.016 },
+  pilP1: { p: [XM - 0.28, YD - 0.16, 0.52], r: 0.008 },
+  pilP2: { p: [XM - 0.32, YD - 0.16, 0.755], r: 0.008 },
 };
 
 /** Bouts des lignes de la cassette que boyauxTete reprend (devant la cassette). */
