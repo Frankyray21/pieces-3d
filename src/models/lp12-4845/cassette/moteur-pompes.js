@@ -12,11 +12,12 @@
 // des roues de 1,12 m). Axe en travers à x = 0,75 m, y = 1,38 m (ph33 : 1,40 m au-dessus du sol, 1,83 m derrière
 // l'essieu avant ; ph07 : 0,20 m devant le coin arrière du plancher). Capot du ventilateur à z = -0,93 (à l'aplomb
 // du flanc gauche, ph23 / ph33), bride côté entraînement à z = 0,06, cloche d'accouplement en fonte d'aluminium
-// brute jusqu'à z = 0,30, puis deux pompes à pistons noires en tandem : la pompe de forage à détection de charge
-// 50 gal/min à 3700 lb/po² (repère 44, la plus grosse, contre la cloche) et la pompe de rotation 39 gal/min à
-// 4500 lb/po² (repère 47, au bout, z = 0,62 à 0,88). Coude d'aspiration en caoutchouc sous le bout de la seconde
-// pompe, boyau « Continental » à liseré rouge et colliers vers l'avant ; aspiration de la première pompe sous gaine
-// spiralée ; boyaux de refoulement, de drain et de pilotage sous gaine textile noire « PROTEC » qui passent
+// brute jusqu'à z = 0,30, puis deux pompes à pistons noires en tandem : la pompe de rotation 39 gal/min à
+// 4500 lb/po² (repère 47, contre la cloche, aspiration 1-1/2 po NPT) et la pompe de forage à détection de charge
+// 50 gal/min à 3700 lb/po² (repère 44, au bout, z = 0,62 à 0,88, aspiration 2-1/2 po NPT : plan hydraulique,
+// feuille P001 ; ph06, ph07 et ph08 montrent le gros coude d'aspiration sous la pompe du bout). Coude d'aspiration
+// en caoutchouc sous la pompe du bout, boyau « Continental » à liseré rouge et colliers vers l'avant ; aspiration
+// de la pompe contre la cloche sous gaine spiralée ; boyaux de refoulement, de drain et de pilotage sous gaine textile noire « PROTEC » qui passent
 // derrière le moteur et descendent au bord arrière du plancher (ph06, ph25).
 // Estimé (aucune cote, photos seulement) : formes des carters de pompe, des blocs de régulation, de la cloche et
 // de la boîte à bornes ; tracé des boyaux après leur sortie de l'encombrement ; face avant du moteur (aucune
@@ -199,12 +200,12 @@ function brideFendue(api, axis, pos, rt, mat0 = 'zinc') {
 
 /** Orifices et bouts de boyaux, en coordonnées machine. */
 export const PORTS = {
-  // Pompe de forage à détection de charge (repère 44, contre la cloche).
+  // Pompe de rotation (repère 47, contre la cloche ; aspiration 1-1/2 po).
   p1_aspiration: [XM, YM - 0.14, 0.58],
   p1_refoulement: [XM + 0.03, YM + 0.155, 0.595],
   p1_drain: [XM - 0.13, YM + 0.06, 0.46],
   p1_pilotage: [XM + 0.13, YM + 0.16, 0.53],
-  // Pompe de rotation (repère 47, au bout).
+  // Pompe de forage à détection de charge (repère 44, au bout ; aspiration 2-1/2 po).
   p2_aspiration: [XM, YM - 0.12, 0.80],
   p2_refoulement: [XM + 0.075, YM + 0.13, 0.67],
   p2_drain: [XM - 0.115, YM + 0.06, 0.76],
@@ -392,7 +393,7 @@ export function moteurPompes(api) {
   g.add(at(fitting(0.018, 0.04, 'zinc', { axis: '-x' }), [X - 0.105, Y + 0.06, 0.76]));
   g.add(at(fitting(0.018, 0.04, 'zinc', { axis: '-x' }), [X - 0.12, Y + 0.06, 0.46]));
 
-  // ---- Coude d'aspiration en caoutchouc noir sous le bout de la pompe 2, colliers, boyau Continental à liseré
+  // ---- Aspiration 2-1/2 po de la pompe 44 (au bout) : coude en caoutchouc noir, colliers, boyau Continental à liseré
   // rouge vers l'avant (le long du plancher, sous les pompes).
   const ya = YD + 0.075;
   g.add(brideFendue(api, '-y', [X, Y - 0.115, 0.8], 0.03, noir));
@@ -404,7 +405,7 @@ export function moteurPompes(api) {
   g.add(collier(api, 0.043, 'x', [X + 0.8, ya - 0.005, 0.25], 0));
   g.add(at(cyl(0.036, 0.05, 'zinc', { axis: 'x' }), [X + 0.84, ya - 0.005, 0.25]));
 
-  // ---- Aspiration de la pompe 1 : boyau sous gaine spiralée vers l'avant.
+  // ---- Aspiration 1-1/2 po de la pompe 47 (contre la cloche) : boyau sous gaine spiralée vers l'avant.
   g.add(at(fitting(0.05, 0.06, 'zinc', { axis: '-y' }), [X, Y - 0.15, 0.58]));
   g.add(gaine(api, [[X, Y - 0.17, 0.58], [X + 0.03, YD + 0.2, 0.56], [X + 0.3, YD + 0.17, 0.46], [X + 0.6, YD + 0.18, 0.38], [X + 0.78, YD + 0.2, 0.36]], 0.03));
 
