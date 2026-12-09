@@ -615,14 +615,33 @@ export default function P117(api) {
     boyau(rA, 12, sa, court(mot[`av${s}A`], 0.04), [...avant(s, zo[0], zv[0], dyA), ...fin(s > 0)]);
     boyau(rB, 12, sb, court(mot[`av${s}B`], 0.04), [...avant(s, zo[1], zv[1], dyB), ...fin(s < 0)]);
   }
-  // Passage avant gauche : par-dessus l'armoire électrique, entre elle et le cadre avant, jusque sous l'articulation.
-  const pav = (z, y1) => [[-0.6, 1.3, -0.8], [-0.3, 1.29, -0.7], [-0.15, 1.2, -0.5], [-0.15, 0.9, -0.45], [-0.15, y1, -0.44]];
-  // Freins avant : bloc 9 → passage avant gauche → sous l'articulation → V du cadre avant → traverse, cloison → flanc.
+  // Allées du coffre gauche du capot de transmission (P047, ligne 4) vers l'ouverture basse de sa tôle avant : les boyaux
+  // partis des blocs 9 et 13 (couvercle du caisson) et de la tôle de traversée montent sous le dessus du coffre, le
+  // traversent vers l'intérieur en allées parallèles (y = 1,40 pour 73 / 100, 1,445 pour 75 et 106, devant le
+  // faisceau P077 et derrière le reniflard de la cuve), descendent contre la face intérieure du flanc gauche du cadre
+  // (z = −0,405, x = AV[ref]) jusqu'à 1,30, passent au-dessus du boyau 56, puis : 73 et 100 rejoignent la console,
+  // 75 et 106 descendent dans l'ouverture basse (rangée basse y = 1,045, sous les boyaux des moteurs avant et le faisceau)
+  // et, devant la traverse avant du cadre, longent la joue gauche du nez d'articulation (z ≈ −0,27) vers le bas.
+  // (rien ne passe plus devant le coffre, où est le boîtier électrique arrière de P065)
+  const AV = { 106: -0.48, '75+': -0.51, '75-': -0.533, 100: -0.566, 73: -0.597 }; // descente le long du flanc
+  const AT = { 106: -0.515, '75+': -0.545, '75-': -0.568, 100: -0.598, 73: -0.635 }; // traversée du coffre
+  const AY = { 106: 1.445, '75+': 1.445, '75-': 1.445, 100: 1.4, 73: 1.4 };
+  /** Traversée du coffre (de z = −0,62 à −0,46), décalage vers l'avant et descente jusqu'à y = 1,30. */
+  const coffre = (k) => [[AT[k], AY[k], -0.62], [AT[k], AY[k], -0.47], [AV[k], AY[k] - 0.01, -0.418], [AV[k], 1.36, -0.405], [AV[k], 1.3, -0.38]];
+  /** Rangée basse de l'ouverture du capot de transmission (z de l'allée) et sortie vers la joue du nez. */
+  const ouvB = (k, zO) => [[AV[k], 1.3, -0.3], [AV[k], 1.25, zO - 0.03], [AV[k] + 0.005, 1.13, zO], [-0.45, 1.045, zO]];
+  // Freins avant : bloc 9 → coffre → ouverture basse → devant la traverse → sous l'articulation → V du cadre avant →
+  // traverse, cloison → flanc.
   for (const s of [1, -1]) {
     const zv = s > 0 ? 0.15 : -0.15;
     const F = mot[`av${s}Fc`];
-    boyau(75, 6, s > 0 ? e9.Fav2 : e9.Fav1, court(F, 0.025), [
-      [-0.9, 1.31, -0.83], ...pav(0, 0.45), [-0.15, 0.36, -0.3], ...(s > 0 ? [[-0.13, 0.285, -0.08], [-0.05, 0.285, 0.13]] : [[-0.12, 0.335, -0.17]]), [0.15, 0.335, zv], [0.3, 0.5, zv],
+    const A = s > 0 ? e9.Fav2 : e9.Fav1, k = s > 0 ? '75+' : '75-';
+    const xd = s > 0 ? -0.14 : -0.23; // descente devant la traverse avant
+    boyau(75, 6, court(A, 0.03), court(F, 0.025), [
+      [A.tip[0], 1.31, -0.8], ...(s > 0 ? [[-0.84, 1.36, -0.76], [-0.75, 1.39, -0.73], [-0.66, AY[k], -0.715], [AT[k], AY[k], -0.7]]
+        : [[-0.89, 1.4, -0.765], [-0.8, 1.42, -0.75], [-0.7, AY[k], -0.74], [AT[k], AY[k], -0.725]]), ...coffre(k), ...ouvB(k, s > 0 ? -0.11 : -0.135),
+      [-0.37, 1.045, s > 0 ? -0.19 : -0.215], [-0.3, 1.045, s > 0 ? -0.22 : -0.25], [xd, 1.04, -0.268], [xd, 0.95, -0.27], [xd, 0.6, -0.275], [-0.15, 0.42, -0.29],
+      [-0.15, 0.36, -0.3], ...(s > 0 ? [[-0.13, 0.285, -0.08], [-0.05, 0.285, 0.13]] : [[-0.12, 0.335, -0.17]]), [0.15, 0.335, zv], [0.3, 0.5, zv],
       [0.6, 0.66, s * 0.22], [Xf(40), RAIL - Xf(8.75) + 0.04, s * Xf(8)], [Xf(62), RAIL - Xf(6), s * Xf(4)], [1.9, 0.73, s * 0.3], [2.3, 0.72, s * 0.44],
     ]);
   }
@@ -670,10 +689,10 @@ export default function P117(api) {
   boyau(74, 6, e9.TCV, t7, [...PS(-0.95), ...capotM(...lane[74]), ...monte(-0.776, lane[74][0]), [-0.79, 1.16, -0.14], [-0.85, 1.19, -0.1]]);
   boyau(105, 6, e13.Q, r10g, [[-0.62, 1.31, -0.75], ...PS(-0.75).slice(1), ...capotM(...lane[105]), ...monte(-0.738, lane[105][0]), [-0.77, 1.2, -0.3]]);
   boyau(103, 6, e13.T, c8, [[-0.7, 1.33, -0.78], ...PS(-0.78).slice(1), ...capotM(...lane[103]), ...monte(-0.757, lane[103][0]), [-0.78, 1.24, -0.32]]);
-  // 73 et 100 : bloc 13 → par-dessus le caisson et l'armoire, passage avant, ouverture du capot de transmission.
-  const ouv = (z) => [[-0.6, 1.33, -0.75], [-0.3, 1.3, -0.68], [-0.15, 1.25, -0.5], [-0.25, 1.21, -0.25], [-0.4, 1.14, z], [-0.5, 1.12, z]];
-  boyau(73, 6, e13.T.branch, r7t, [[-0.72, 1.33, -0.8], ...ouv(-0.1), [-0.7, 1.22, -0.2], [-0.86, 1.22, -0.28]]);
-  boyau(100, 12, e13.B2, r10e, [...ouv(-0.1), [-0.7, 1.19, -0.17], [-0.79, 1.19, -0.24]]);
+  // 73 et 100 : bloc 13 → coffre du capot de transmission (allées ci-dessus) → console (bloc avant 7, bloc de
+  // retournement 10). (100 part du té 86 de la face extérieure du bloc 13 et remonte aussitôt dans le coffre.)
+  boyau(73, 6, e13.T.branch, r7t, [[-0.69, 1.38, -0.83], [-0.66, 1.4, -0.76], ...coffre(73), [AV[73], 1.3, -0.33], [-0.62, 1.25, -0.24], [-0.7, 1.22, -0.2], [-0.86, 1.22, -0.28]]);
+  boyau(100, 12, court(e13.B2, 0.02), r10e, [[-0.61, 1.3, -1.0], [-0.595, 1.33, -0.96], [-0.59, 1.38, -0.9], [AT[100], 1.4, -0.8], ...coffre(100), [AV[100], 1.3, -0.33], [-0.6, 1.22, -0.2], [-0.7, 1.19, -0.17], [-0.79, 1.19, -0.24]]);
   boyau(76, 6, e9.X, pX, [...PS(-0.95), ...capotM(-0.3, 1.0).slice(0, 4), [-1.22, 1.46, -0.2], [-1.21, 1.3, -0.12]]);
   // 69 / 70 — liaisons courtes 13 ↔ 9.
   boyau(69, 6, e13.D1, e9.P, [[-0.76, 1.33, -0.92], [-0.8, 1.35, -0.83], [-0.92, 1.33, -0.8]]);
@@ -689,8 +708,12 @@ export default function P117(api) {
   boyau(81, 8, e13.H, k1, [[-0.5, 1.31, -0.91], [-0.62, 1.37, -0.885], [-0.95, 1.37, -0.885], [COL[0], 1.32, RANG[0]]]);
   boyau(95, 8, k2, e13.B2.branch, [[COL[0], 1.32, RANG[1] + 0.01], [-0.9, 1.31, -0.84], [-0.7, 1.3, -0.8]]);
   boyau(107, 8, kf3, e13.B.branch, [[COL[1], 1.32, RANG[0]], [-0.88, 1.31, -0.91], [-0.7, 1.36, -0.91]]);
-  // 106 — remplissage : coupleur de la tôle → par-dessus le caisson et l'armoire → passage avant → retour (té 40).
-  boyau(106, 12, { tip: cpl.fill.tip, dir: [0, -1, 0] }, court(tRet.branch, 0.03), [[COL[1] + 0.03, 1.33, RANG[4]], [-0.85, 1.31, -0.75], ...pav(0, 0.6), [-0.2, 0.55, -0.3], [-0.3, 0.53, -0.1], [-0.45, 0.53, -0.12], [-0.47, 0.6, -0.3]]); // (par la lumière centrale de la traverse avant, sous l'allée basse du faisceau P077)
+  // 106 — remplissage : coupleur de la tôle → coffre (allée haute) → ouverture basse → devant la traverse avant, contre la
+  // joue gauche du nez → par la lumière centrale de la traverse avant, sous l'allée basse du faisceau P077 → retour (té 40).
+  boyau(106, 12, court({ tip: cpl.fill.tip, dir: [0, -1, 0] }, 0.012), court(tRet.branch, 0.03), [[-1.0, 1.39, -0.735], [-0.96, 1.45, -0.7], [-0.85, 1.48, -0.68],
+    [-0.6, 1.48, -0.68], [AT[106], 1.465, -0.66], // (au-dessus des allées de 75, 73 et 100)
+    ...coffre(106), ...ouvB(106, -0.165), [-0.37, 1.045, -0.25], [-0.31, 1.045, -0.29], [-0.3, 0.97, -0.288], [-0.3, 0.62, -0.285],
+    [-0.2, 0.55, -0.3], [-0.3, 0.53, -0.1], [-0.45, 0.53, -0.12], [-0.47, 0.6, -0.3]]);
   // Drains des moteurs avant : sous le moteur, sous le flanc, sous la traverse, sous l'articulation → té 82 → retour (té 86).
   const pD = [-0.24, 0.34, -0.1];
   const tD = te(82, pD, [-1, 0, 0], [0, 0, -1]);

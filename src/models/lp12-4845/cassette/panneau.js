@@ -342,6 +342,11 @@ export function panneau(api) {
   // passe-tôle du plancher (TORON) par lequel ils descendent sous la cassette ; une place par câble sur un cercle (sept câbles).
   // (W52 vers le coffret secondaire, W49B vers le pupitre HMI, W50 vers le banc L8 de la dalle : organes absents de la
   // cassette ; câble du récepteur de télécommande ; leur passage sous le plancher est estimé)
+  // Bride de câble : collier zingué autour du câble (rayon r, axe du câble), patte vissée sur la pièce porteuse côté d.
+  const bride = (p, axe, r, d) => {
+    g.add(at(ring(r + 0.003, r, 0.012, 'zinc', { axis: axe, seg: 16 }), p));
+    g.add(box(axe === 'x' ? 0.012 : 0.026, 0.003, axe === 'x' ? 0.026 : 0.012, 'zinc', { pos: [p[0] + d[0] * (r + 0.001), p[1] + d[1] * (r + 0.0015), p[2]] }));
+  };
   let nToron = 0;
   const toron = (r, ang) => {   // ang : place sur le cercle (degrés, 0 = +x, 90 = +z), du côté d'où vient le câble
     nToron++;
@@ -504,8 +509,12 @@ export function panneau(api) {
       if (x === 1.7) { cab([[x, 1.32, z + 0.005], [1.66, 1.275, -0.73], [1.555, 1.24, -0.58], [1.47, 1.195, -0.43], [1.415, 1.19, -0.405], [1.365, 1.198, -0.395], [1.358, 1.226, -0.39], [TX.x0 - 0.005, TX.y0 - 0.062, -0.39]], 0.012); continue; }
       // W3 + W4 (ventilateurs 1 et 2 du refroidisseur) : derrière le coffret, au-dessus des organes du milieu de la
       // cassette, jusqu'au bout de la gaine des deux câbles de moteur le long de la potence (refroidisseur.js).
+      // (il passe au-dessus du transformateur et court sur le chant haut de la plaque noire des distributeurs, x = 1,605,
+      // y = 1,80, tenu par trois brides, avant de rejoindre la potence)
       if (x === 1.96) {
-        cab([[x, 1.3, z + 0.005], [1.965, 1.29, -0.69], [1.97, 1.32, -0.65], [1.97, 1.6, -0.645], [1.97, 1.85, -0.6], [1.97, 1.86, 0.0], [1.935, 1.84, 0.5], [1.92, 1.765, 0.66], [1.95, 1.7, 0.69]], 0.008);
+        cab([[x, 1.3, z + 0.005], [1.965, 1.29, -0.69], [1.97, 1.32, -0.65], [1.97, 1.6, -0.645], [1.85, 1.83, -0.5], [1.66, 1.83, -0.34], [PL.x + 0.005, PL.y1 + 0.008, -0.27],
+          [PL.x + 0.005, PL.y1 + 0.008, 0.25], [1.66, 1.81, 0.36], [1.75, 1.79, 0.5], [1.88, 1.72, 0.65], [1.95, 1.7, 0.69]], 0.008);
+        for (const zb of [-0.2, 0.0, 0.2]) bride([PL.x + 0.005, PL.y1 + 0.008, zb], 'z', 0.008, [0, -1, 0]);
         continue;
       }
       // W9, W10, W11 (WATER PUMP, WATER RELEASE, MUD MIXER) : vers les bobines des trois cartouches du bloc 32, sur le
@@ -522,8 +531,14 @@ export function panneau(api) {
       // à travers la cassette au-dessus des faisceaux, puis sur la tablette du garde-boue droit jusqu'au presse-étoupe
       // sous la boîte du chargeur (refroidisseur.js) ; repère jaune « W16 » sur la tablette.
       if (x === 2.24) {
-        cab([[x, 1.33, z], [2.3, 1.29, -0.8], [2.5, 1.3, -0.79], [2.565, 1.395, -0.74], [2.565, 1.4, -0.6], [2.565, 1.4, -0.2], [2.58, 1.42, 0.3], [2.6, 1.45, 0.62],
-          [2.6, 1.2, 0.75], [2.6, 1.172, 0.88], [2.5, 1.172, 0.91], [2.35, 1.172, 0.91], [2.35, 1.2, 0.95], [2.35, 1.238, 0.964]], 0.008);
+        // (le long du bord extérieur de la tablette du garde-boue gauche, sur la traverse avant du châssis de la cassette,
+        // x = 2,90, puis sur la tablette droite ; brides sur la tablette et sur la traverse)
+        const yt = 1.147 + 0.009, yv = YD - 0.07 + 0.009;
+        cab([[x, 1.3, -0.82], [2.3, 1.2, -0.9], [2.4, yt, -0.955], [2.9, yt, -0.955], [2.95, yt + 0.002, -0.85], [2.935, yt + 0.004, -0.66], [2.915, 1.08, -0.6], [2.9, 0.98, -0.55],
+          [2.9, yv, -0.42], [2.9, yv, 0.42], [2.9, 0.98, 0.55], [2.915, 1.08, 0.6], [2.92, yt + 0.008, 0.66], [2.8, yt + 0.012, 0.78], [2.6, 1.172, 0.88],
+          [2.5, 1.172, 0.91], [2.35, 1.172, 0.91], [2.35, 1.2, 0.95], [2.35, 1.238, 0.964]], 0.008);
+        for (const xb of [2.55, 2.75]) bride([xb, yt, -0.955], 'x', 0.008, [0, -1, 0]);
+        for (const zb of [-0.3, 0.0, 0.3]) bride([2.9, yv, zb], 'z', 0.008, [0, -1, 0]);
         continue;
       }
     }
@@ -689,7 +704,7 @@ export function distributeurs(api) {
       // (à gauche de la semelle du support de transport du mât, P004 repère 8 : x 3,15 à 3,35, z 0,21 à 0,41)
       g.add(S.tube([[3.03, YD + 0.318, 0.21 + k * 0.009], [3.1, YD + 0.275, 0.19 + dz], [3.16, yb + 0.003, 0.176 + dz], [3.36, yb, 0.176 + dz],
         [3.5, yb, 0.33 + dz], [3.56, yb, 0.395 + dz], [3.85, yb, 0.395 + dz], [4.06, yb, 0.3 + dz], [4.15, yb, 0.22 + dz], [4.19, YS - 0.012, 0.205 + dz], [4.235, 1.18, 0.2 + dz],
-        [4.272, 1.14, 0.19 + dz], [4.29, 1.1, 0.178 + dz], [4.31, 1.067, 0.162 + dz], [4.338, 1.025, 0.138 + dz], [4.37, 0.983, 0.104 + dz], [4.402, 0.943, 0.068 + dz]], 0.005, 'bleuRoi', { seg: 90, radial: 8, ends: 'none' }));
+        [4.272, 1.14, 0.19 + dz], [4.29, 1.1, 0.178 + dz], [4.31, 1.067, 0.162 + dz], [4.338, 1.025, 0.142 + dz], [4.37, 0.983, 0.112 + dz], [4.402, 0.943, 0.077 + dz]], 0.005, 'bleuRoi', { seg: 90, radial: 8, ends: 'none' }));
     }
     // Lien de serrage noir autour des deux boyaux du tiroir 2 (boyaux.js) et des trois conduites bleues.
     {
@@ -700,7 +715,7 @@ export function distributeurs(api) {
       anneau.scale.set(0.045, 1, 0.017);
       const lien = group(anneau, at(box(0.01, 0.009, 0.008, 'plastic'), [0.051, 0, 0]));
       lien.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(e1, d, e2));
-      lien.position.set(4.402, 0.943, 0.052);
+      lien.position.set(4.402, 0.943, 0.062);
       g.add(lien);
     }
   }

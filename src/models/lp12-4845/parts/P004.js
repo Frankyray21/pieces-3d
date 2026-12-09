@@ -132,9 +132,10 @@ export default function P004(api) {
     // du flasque gauche et arrivent sur les quatre orifices arrière du sélecteur (repère 15).
     const boyaux = group();
     for (let k = 0; k < 4; k++) {
-      const dz = ZB - 0.08 - (k % 2) * 0.025, dy = k * 0.022;
+      // (nappe en allées fixes : rangée k >> 1 selon y, colonne k % 2 selon z, ordre constant jusqu'au sélecteur)
+      const dz = ZB - 0.08 - (k % 2) * 0.028, dr = (k >> 1) * 0.03, dy = (k % 2) * 0.012;
       const o = SEL.arriere[k];
-      boyaux.add(S.hose([[3.38, 1.9 - dy, ZB - 0.2], [3.5, 1.76 - dy, dz - 0.1], [3.74, 1.62 - dy * 0.5, dz], [4.1, 1.56 + (k >> 1) * 0.02, dz],
+      boyaux.add(S.hose([[3.38, 1.9 + dr - dy, ZB - 0.2 - (k % 2) * 0.028], [3.5, 1.76 + dr - dy, dz - 0.1], [3.74, 1.62 + dr, dz], [4.1, 1.56 + dr, dz],
         [o[0] - 0.2, o[1] + 0.03, o[2]], [o[0] - 0.07, o[1], o[2]], o], 0.012));
     }
     api.add(at(boyaux, O));

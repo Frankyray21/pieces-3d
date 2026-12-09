@@ -360,7 +360,7 @@ export function boyauxCassette(api) {
   // bas) : ligne de retour T7 du plan, 3/4 po sous PROTEC.
   {
     const a = PP['bloc3.boutT'], b = PR.refroidisseurEntreeBoyau;
-    const pts = [a, [a[0] + 0.035, a[1] + 0.004, a[2] + 0.008], [1.68, 1.25, 0.45], [1.86, 1.3, 0.54], [b[0] - 0.012, b[1] - 0.06, b[2] - 0.012], b];
+    const pts = [a, [a[0] + 0.035, a[1] + 0.004, a[2] + 0.008], [1.68, 1.31, 0.45], [1.86, 1.33, 0.54], [b[0] - 0.012, b[1] - 0.06, b[2] - 0.012], b];
     B('bloc 32 T → refroidisseur 39', pts, 0.014, { gaine: 'protec', raccords: [false, false] });
     g.add(lien(api, ...surCourbe(pts, 0.9), 0.017));
   }
@@ -375,8 +375,8 @@ export function boyauxCassette(api) {
       const z = zB3(k), zm = z + 0.033;
       const pA = [B3.x0 - 0.035, B3.y0 + 0.11, z];
       const pts = k === 0
-        ? [a, [a[0] - 0.012, a[1] + 0.035, a[2] - 0.045], [1.655, 1.6, 0.53], [1.68, 1.45, 0.4], [1.705, 1.34, 0.25], [1.69, 1.31, 0.1], [1.58, 1.3, -0.02], [1.44, 1.32, -0.02], [1.41, 1.45, z], [pA[0] - 0.07, pA[1], z], pA]
-        : [a, [a[0], a[1] - 0.018, a[2]], [1.85, 1.05, 0.795], [1.9, 1.04, 0.74], [1.92, 1.04, 0.6], [1.85, 1.13, 0.5], [1.74, 1.16, 0.36], [1.715, 1.28, 0.2], [1.7, 1.31, 0.13], [1.58, 1.3, z - 0.033], [1.4, 1.31, z - 0.033], [1.38, 1.45, z], [pA[0] - 0.07, pA[1], z], pA];
+        ? [a, [a[0] - 0.012, a[1] + 0.035, a[2] - 0.045], [1.655, 1.6, 0.53], [1.68, 1.45, 0.4], [1.705, 1.38, 0.25], [1.69, 1.36, 0.1], [1.6, 1.345, -0.02], [1.44, 1.35, -0.02], [1.41, 1.45, z], [pA[0] - 0.07, pA[1], z], pA]
+        : [a, [a[0], a[1] - 0.018, a[2]], [1.85, 1.05, 0.795], [1.845, 1.09, 0.69], [1.82, 1.135, 0.6], [1.8, 1.14, 0.52], [1.74, 1.16, 0.36], [1.715, 1.28, 0.2], [1.7, 1.31, 0.13], [1.58, 1.3, z - 0.033], [1.4, 1.31, z - 0.033], [1.38, 1.45, z], [pA[0] - 0.07, pA[1], z], pA];
       B(`moteur 28 ${k ? 'A' : 'B'} → bloc 32 section ${k + 1} A`, pts, 0.013, { gaine, raccords: [false, true] });
     }
     const a = PM.bout_mh_drain, b = add(PR.retour, [0, 0.003, 0]);
@@ -395,24 +395,33 @@ export function boyauxCassette(api) {
   //   - refoulement et pilotage de la pompe 47 (contre la cloche) : jusqu'au devant de la cassette, au ras du bas du
   //     cadre ; la suite
   //     (vers la plaque de raccords rapides de la foreuse) est dans boyauxTete.
-  const C = { refP1: [0.52, 0.525], refP2: [0.455, 0.555], drainP1: [0.58, 0.512], drainP2: [0.585, 0.55], pilP2: [0.59, 0.588], pilP1: [0.61, 0.55] };
-  // Descente : d'abord vers l'extérieur au-dessus du câble du porteur (flanc du cadre), puis vers le bas.
-  // (le boyau sort d'abord droit vers le bas, dans l'axe du raccord serti du bout laissé par moteur-pompes.js)
-const desc = (f, [y, z]) => [f.p, [f.p[0], f.p[1] - 0.05, f.p[2]], [f.p[0] + 0.012, 0.75, (f.p[2] + 2 * z) / 3], [f.p[0] + 0.035, 0.7, z], [f.p[0] + 0.07, Math.max(y, 0.62), z]];
+  // Allées fixes dans le couloir (ordre constant de bout en bout) : deux colonnes, intérieure z = 0,515 (refoulements
+  // et pilotage de la 47, de bas en haut) et extérieure z = 0,585 (drains et pilotage LS, de bas en haut) ; chaque
+  // boyau quitte son bout, se décale en z à sa hauteur h (décalages étagés), descend dans sa colonne en x jusqu'à son
+  // allée puis file vers l'avant. Les boyaux qui sortent les premiers vers le haut (LS, puis refoulement 44, puis
+  // drains) sont en haut de leur colonne.
+  const C = { pilP1: [0.44, 0.515], refP1: [0.5, 0.515], refP2: [0.58, 0.515], drainP1: [0.535, 0.585], drainP2: [0.575, 0.585], pilP2: [0.615, 0.585] };
+  const XC = { pilP1: [0.36, 0.8], refP1: [0.44, 0.8], refP2: [0.52, 0.78], drainP1: [0.39, 0.76], drainP2: [0.435, 0.74], pilP2: [0.47, 0.72] };
+  const NOM = new Map(Object.entries(FX).map(([k, f]) => [f, k]));
+  const desc = (f) => {
+    const k = NOM.get(f), [y, z] = C[k], [x, h] = XC[k], p = f.p;
+    return [p, [p[0], p[1] - 0.05, p[2]], [p[0], h + 0.015, p[2]], [(p[0] + x) / 2, h, (p[2] + z) / 2], [x, h - 0.015, z], [x, y + 0.04, z], [x + 0.04, y, z]];
+  };
   const cl = (k, x) => [x, C[k][0], C[k][1]];
   {
     // 6a — refoulement P44 → filtre 48 (1 po).
     const f = FX.refP2, b = PR.filtreLateralEntree;
-    const pts = [...desc(f, C.refP2), cl('refP2', 0.75), cl('refP2', 1.55), [1.67, 0.6, 0.54], [1.7, 0.85, 0.545], [1.7, 1.0, 0.545],
+    const pts = [...desc(f), cl('refP2', 0.75), cl('refP2', 1.55), [1.67, 0.6, 0.515], [1.7, 0.85, 0.52], [1.7, 1.0, 0.52],
       [1.74, 1.07, 0.56], [1.83, 1.07, 0.6], [1.87, 1.1, 0.66], b];
     B('refoulement P44 → filtre 48', pts, f.r, { gaine: 'protec', raccords: [false, false] });
-    g.add(passeTole(api, [1.7, YD + 0.0045, 0.545], f.r));   // (collerette sur le plancher, corps dans le trou)
+    g.add(passeTole(api, [1.7, YD + 0.0045, 0.52], f.r));   // (collerette sur le plancher, corps dans le trou)
   }
   {
     // 6b — drains P44 et P47 → té du bloc drain → tête de filtre avant (côté).
     const te = [2.53, 1.32, 0.57];
-    [[0, FX.drainP1, 'drainP1', 2.085], [1, FX.drainP2, 'drainP2', 2.135]].forEach(([k, f, nom, xr]) => {
-      const pts = [...desc(f, C[nom]), cl(nom, 0.8), cl(nom, 1.9), [xr - 0.03, 0.56, 0.51], [xr, 0.7, 0.51], [xr, 0.92, 0.512], [xr + 0.08, 0.975, 0.53 + k * 0.035],
+    // (le drain de l'allée la plus haute remonte le premier : drainP2 en x = 2,085, drainP1 en x = 2,135)
+    [[0, FX.drainP1, 'drainP1', 2.135], [1, FX.drainP2, 'drainP2', 2.085]].forEach(([k, f, nom, xr]) => {
+      const pts = [...desc(f), cl(nom, 0.8), cl(nom, 1.9), [xr - 0.035, C[nom][0] + 0.008, 0.585], [xr - 0.012, C[nom][0] + 0.018, 0.53], [xr, 0.62, 0.51], [xr, 0.72, 0.51], [xr, 0.92, 0.512], [xr + 0.08, 0.975, 0.55 + k * 0.035],
         [2.45, 0.985, 0.55 + k * 0.035], [2.52, 1.12, 0.556 + k * 0.03], add(te, [0, -0.045, k ? 0.018 : -0.018])];
       B(`drain P${k ? 44 : 47} → bloc drain`, pts, f.r, { gaine: 'protec', raccords: [false, true] });
     });
@@ -425,7 +434,7 @@ const desc = (f, [y, z]) => [f.p, [f.p[0], f.p[1] - 0.05, f.p[2]], [f.p[0] + 0.0
   {
     // 6c — pilotage LS de la pompe 44 → prise LS du bloc 32 (traversée du plancher, le long du plancher).
     const f = FX.pilP2, b = BOUT_BLOC3_PRISE;
-    const pts = [...desc(f, C.pilP2), cl('pilP2', 0.75), cl('pilP2', 1.36), [1.41, 0.75, 0.55], [1.42, 0.95, 0.55], [1.42, 1.008, 0.55], [1.425, 1.02, 0.52], [1.44, 1.012, 0.45], [1.46, 1.01, 0.25],
+    const pts = [...desc(f), cl('pilP2', 0.75), cl('pilP2', 1.36), [1.41, 0.75, 0.56], [1.42, 0.95, 0.55], [1.42, 1.008, 0.55], [1.425, 1.02, 0.52], [1.44, 1.012, 0.45], [1.46, 1.01, 0.25],
       [1.49, 1.01, 0.06], [b[0], 1.02, b[2] + 0.01], b];
     B('LS P44 → bloc 32', pts, f.r, { raccords: [false, false] });
     g.add(passeTole(api, [1.42, YD + 0.0045, 0.55], f.r));
@@ -434,21 +443,21 @@ const desc = (f, [y, z]) => [f.p, [f.p[0], f.p[1] - 0.05, f.p[2]], [f.p[0] + 0.0
     // 6d — refoulement P47 (1 po) et pilotage P47 : jusqu'au devant de la cassette (suite dans boyauxTete).
     for (const [nom, f, fin] of [['refP1', FX.refP1, BOUT_REFP2], ['pilP1', FX.pilP1, BOUT_PILP2]]) {
       const pts = nom === 'pilP1'
-        ? [...desc(f, C[nom]), cl(nom, 0.8), cl(nom, 1.92), [2.0, 0.48, 0.597], [2.06, 0.36, 0.606], fin]
-        : [...desc(f, C[nom]), cl(nom, 0.8), cl(nom, 1.95), [2.12, C[nom][0] - 0.02, C[nom][1]], fin];
+        ? [...desc(f), cl(nom, 0.8), cl(nom, 1.92), [1.98, 0.42, 0.56], [2.06, 0.36, 0.606], fin]
+        : [...desc(f), cl(nom, 0.8), cl(nom, 1.9), [2.02, 0.49, 0.515], [2.12, 0.44, 0.525], fin];
       B(`${nom === 'refP1' ? 'refoulement' : 'pilotage'} P47 → tête`, pts, f.r, { gaine: nom === 'refP1' ? 'protec' : 'nu', raccords: [false, false] });
     }
   }
   // Liens du faisceau dans le couloir.
   // (nappe aplatie entre le flanc du cadre, z ≈ 0,47, et le caisson rouge, z = 0,62)
-  for (const x of [0.9, 1.3]) g.add(lienNappe(api, [x, 0.523, 0.546], 0.1, 0.06));
+  for (const x of [0.9, 1.3]) g.add(lienNappe(api, [x, 0.528, 0.549], 0.11, 0.062));
 
   // ---- 7. Refoulement de la pompe triplex (eau, plan P002 : « TO HOLE ») : du bout du groupe moteur-pompes, sur le
   // plancher vers l'avant jusqu'au bord avant du plancher (suite dans boyauxTete, sous le réservoir).
   {
     const a = PM.bout_eau_refoulement;
     const fin = BOUT_EAU;
-    const pts = [a, [a[0], a[1] - 0.012, a[2] - 0.06], [1.92, YD + 0.03, 0.53], [2.03, YD + 0.04, 0.51], [2.1, 1.05, 0.505], fin];
+    const pts = [a, [a[0], a[1] - 0.012, a[2] - 0.06], [1.79, YD + 0.016, 0.575], [1.85, YD + 0.075, 0.55], [1.88, YD + 0.115, 0.54], [1.96, YD + 0.06, 0.52], [2.03, YD + 0.04, 0.51], [2.1, 1.05, 0.505], fin];
     B('eau triplex → tête', pts, 0.015, { raccords: [false, false] });
   }
   // ---- 8. Refoulement de la pompe à main Fill-Rite (P001 repère 5, montant avant de l'armoire) : ph18 montre son
@@ -559,7 +568,7 @@ export function boyauxTete(api) {
   // sous la chape du stabilisateur droit, remontée entre le bras du stabilisateur et son vérin, contre le flanc
   // droit de la dalle. Le retour ROTATION M revient vers le collecteur du bloc drain (té de boyauxCassette) le long
   // du flanc de la dalle et par-dessus la tablette du garde-boue.
-  const bas = (z, yx, xr, yp) => [[2.35, 0.37, z], [2.94, 0.37, z], [3.0, 0.325, z], [3.48, 0.325, z], [3.52, 0.36, 0.53], [xr - 0.02, 0.45, 0.535],
+  const bas = (z, yx, xr, yp) => [[2.35, 0.37, z], [2.94, 0.37, z], [3.0, 0.325, z], [3.48, 0.325, z], [3.52, 0.36, z], [xr - 0.02, 0.45, z + (0.535 - z) * 0.7],
     [xr, yx - 0.05, 0.535], [xr + 0.1, yx, 0.62], [xr + 0.2, yx + 0.01, yp], [xr + 0.26, 0.86, yp]];
   {
     const a = BOUT_REFP2;
@@ -582,7 +591,9 @@ export function boyauxTete(api) {
   {
     const te = [2.53, 1.32, 0.57];
     const a = prise('rotM', -1);
-    const pts = [a, [a[0] - 0.08, a[1], a[2]], [3.9, 1.07, 0.66], [3.3, 1.06, 0.655], [3.2, 1.19, 0.655], [3.05, 1.205, 0.63], [2.9, 1.24, 0.595], [2.7, 1.28, 0.58], add(te, [0.03, 0, 0])];
+    // (il monte d'abord au-dessus des boyaux d'avance et de la plaque, file vers l'arrière au-dessus de la tablette du
+    // garde-boue droit, en dehors de la remontée des boyaux d'avance et de l'eau, puis redescend vers le té)
+    const pts = [a, [a[0] - 0.05, a[1] + 0.02, a[2] + 0.01], [3.92, 1.18, 0.78], [3.5, 1.19, 0.785], [3.1, 1.19, 0.78], [2.95, 1.22, 0.7], [2.82, 1.26, 0.6], [2.7, 1.28, 0.58], add(te, [0.03, 0, 0])];
     B('retour ROTATION M → bloc drain', pts, 0.02, { gaine: 'protec' });
   }
   for (const x of [2.6, 3.2]) g.add(lienNappe(api, [x, x < 3 ? 0.37 : 0.325, 0.56], 0.038, 0.062));
@@ -592,25 +603,32 @@ export function boyauxTete(api) {
   // séparent vers le moteur de rotation, le mandrin et le serre-tiges.
   const E = w([4.66, 1.07, 1.0]);
   const faisceau = [[QPL.x + 0.09, QPL.y, QPL.z + 0.01], ...[[4.45, 1.06, 0.82], [4.9, 1.02, 0.85], [5.25, 0.9, 0.82], [5.4, 0.7, 0.75], [5.32, 0.56, 0.86], [5.1, 0.66, 0.98], [4.92, 0.92, 1.02]].map(w), E];
-  g.add(boyau(api, 'gros faisceau (gaine spiralée)', faisceau, 0.052, { gaine: 'spirale', raccords: [false, false] }));
-  g.add(collier(api, faisceau[0], [1, 0, 0], 0.064));
-  g.add(collier(api, E, unit(sub(E, faisceau[faisceau.length - 2])), 0.064));
+  g.add(boyau(api, 'gros faisceau (gaine spiralée)', faisceau, 0.066, { gaine: 'spirale', raccords: [false, false] }));
+  g.add(collier(api, faisceau[0], [1, 0, 0], 0.078));
+  g.add(collier(api, E, unit(sub(E, faisceau[faisceau.length - 2])), 0.078));
   {
     const dE = unit(sub(E, faisceau[faisceau.length - 2]));
     const lignes = [
-      ['ROTATION A', 'rotM', MOT22.A, 0.02, [[4.55, 1.08, 0.86], [4.4, 1.07, 0.7]]],
-      ['ROTATION B', 'rotF', MOT22.B, 0.02, [[4.53, 1.075, 0.9], [4.38, 1.075, 0.76]]],
-      ['DRAIN T3', 'drainF', MOT22.T3, 0.016, [[4.56, 1.09, 0.9], [4.48, 1.09, 0.74]]],
-      ['HEADSPEED 1', 'hsF', MOT22.HA, 0.009, [[4.66, 1.12, 0.8], [4.66, 1.2, 0.68]]],
-      ['HEADSPEED 2', 'hsM', MOT22.HB, 0.009, [[4.68, 1.14, 0.84], [4.66, 1.25, 0.74]]],
+      ['ROTATION A', 'rotM', MOT22.A, 0.02, [[4.6, 1.04, 0.86], [4.4, 1.07, 0.7]]],
+      ['ROTATION B', 'rotF', MOT22.B, 0.02, [[4.5, 1.035, 0.92], [4.38, 1.075, 0.76]]],
+      ['DRAIN T3', 'drainF', MOT22.T3, 0.016, [[4.62, 1.09, 0.96], [4.48, 1.09, 0.74]]],
+      ['HEADSPEED 1', 'hsF', MOT22.HA, 0.009, [[4.58, 1.19, 0.93], [4.66, 1.18, 0.8], [4.66, 1.2, 0.68]]],
+      ['HEADSPEED 2', 'hsM', MOT22.HB, 0.009, [[4.6, 1.21, 0.95], [4.68, 1.19, 0.84], [4.66, 1.25, 0.74]]],
       ['CHUCK', 'chuckF', CHUCK, 0.012, [[4.62, 1.2, 1.02], [4.45, 1.45, 0.98], [4.38, 1.58, 0.93]]],
       ['CLAMP', 'clampM', CLAMP, 0.012, [[4.72, 1.2, 1.0], [4.75, 1.4, 0.97]]],
     ].map(([n, pr, port, r, mid]) => [n, pr, port, r, mid.map(surMat)]);
     lignes.forEach(([nom, pr, port, r, mid], i) => {
       const a = prise(pr, 1);
-      const off = [0, (i % 3 - 1) * 0.02, (Math.floor(i / 3) - 1) * 0.02];
+      // Places à la sortie de la gaine (y, z), rangées comme les organes visés : les gros boyaux de rotation et le drain
+      // d'un côté, les petits du headspeed et ceux du mandrin / serre-tiges, qui montent, de l'autre ; dans la gaine,
+      // le même ordre resserré.
+      const [du, dv] = [[0.0, -0.05], [0.0, -0.008], [0.01, 0.034], [0.035, -0.03], [0.04, 0.005], [0.04, 0.04], [0.01, 0.07]][i];
+      // (décalages dans le plan perpendiculaire à l'axe de la gaine à sa sortie : u vers le haut, v vers la droite)
+      const ua = unit([dE[1], -dE[0], 0]), ub0 = [ua[1] * dE[2] - ua[2] * dE[1], ua[2] * dE[0] - ua[0] * dE[2], ua[0] * dE[1] - ua[1] * dE[0]];
+      const ub = ub0[2] < 0 ? mul(unit(ub0), -1) : unit(ub0), uu = ua[1] < 0 ? mul(ua, -1) : ua;
+      const off = add(mul(uu, du - 0.018), mul(ub, dv - 0.01));
       const dans = faisceau.slice(1).map((p) => add(p, off));
-      const sortie = add(E, add(mul(dE, 0.05), off));
+      const sortie = add(E, add(mul(dE, 0.012), off));   // (au ras du collier : la plupart des boyaux repartent vers l'arrière)
       const pts = [a, [a[0] + 0.05, a[1], a[2]], ...dans.slice(0, -1), sortie, ...mid, add(port.p, mul(port.d, 0.06)), port.p];
       // Dans la gaine, le boyau suit l'axe du faisceau ; dessiné entier pour garder un seul objet par ligne.
       B(`tête : ${nom}`, pts, r, { raccords: [true, true] });
@@ -629,7 +647,7 @@ export function boyauxTete(api) {
       const zz = 0.49 + i * 0.045;
       const zr = 0.665 + i * 0.045;
       const pts = [a, [a[0] + 0.06, a[1], a[2]], [a[0] + 0.07, a[1] - 0.05, a[2] - 0.04], [4.0, 1.075, zr], [3.7, 1.08, zr],
-        [3.665, 1.3, zr - 0.02], [3.66, 1.6, 0.62], [3.63, 1.8, zz], [port.p[0] + 0.1, port.p[1] - 0.01, zz], add(port.p, mul(port.d, 0.07)), port.p];
+        [3.665, 1.3, zr - 0.02], [3.66, 1.6, 0.5975 + i * 0.045], [3.63, 1.8, zz], i ? [3.75, 1.86, zz - 0.005] : [3.6, 1.86, zz], add(port.p, mul(port.d, 0.07)), port.p];
       B(`tête : ${nom}`, pts, 0.02, { gaine: 'protec' });
     });
   }
@@ -668,15 +686,15 @@ export function boyauxTete(api) {
       if (nom === 'YGI dip') {
         const zf = -0.433;
         // Nappe du côté gauche : les boyaux pendent sous la tête (ph18) avant de remonter.
-        suite = [...[[4.42, 0.7, -0.18 - i * 0.02], [4.58, 0.42 + i * 0.02, -0.3 - i * 0.02], [4.72, 0.62, zf + 0.02], [4.76 + i * 0.012, 0.98, zf], [4.77 + i * 0.012, 1.1, zf]].map(w), add(port, add(mul(d, 0.09), [0, -0.03, 0])), add(port, mul(d, 0.035)), port];
+        suite = [...[[4.42, 0.7, -0.15 - i * 0.03], [4.58, 0.42 + i * 0.03, -0.3 - i * 0.03], [4.72 + i * 0.012, 0.62, zf + 0.02 - i * 0.024], [4.76 + i * 0.035, 0.98, zf + i * 0.028], [4.77 + i * 0.035, 1.1, zf + i * 0.028]].map(w), add(port, add(mul(d, 0.09), [0, -0.03, i * 0.025])), add(port, mul(d, 0.035)), port];
       } else {
         // Remontée entre le bras et le mât (z ≈ 0), passage devant la garde du vérin d'inclinaison.
         const zc = 0.02 - (i - 2) * 0.022;
         const haut = [[4.33, 1.2, zc], [4.35, 1.6, zc], [4.36, 1.95 + (i - 2) * 0.015, zc - 0.05]].map(w);
         const zs = -0.475 - (i - 2) * 0.024;
         suite = nom === 'sélecteur'
-          ? [...[[4.4, 0.72, -0.16 - i * 0.02], [4.55, 0.45 + i * 0.02, -0.28 - i * 0.02], [4.5, 0.75, zs + 0.02], [4.32, 1.12, zs], [4.24, 1.45, zs]].map(w), [port[0] - 0.12, 1.64, zs + 0.03], [port[0] + 0.01, port[1] + 0.07, port[2] - 0.02], add(port, mul(d, 0.03)), port]
-          : [...haut, [4.8, 1.95, -0.14 - (i - 4) * 0.025], [4.9, 1.97, -0.26 + (i - 4) * 0.03], ...dansSwivel(i - 4)];
+          ? [...[[4.4, 0.72, -0.22 - (i - 2) * 0.03], [4.55, 0.51 - (i - 2) * 0.03, -0.34 - (i - 2) * 0.03], [4.5, 0.75, zs + 0.02], [4.32, 1.12, zs], [4.24, 1.45, zs]].map(w), [port[0] - 0.12, 1.64, zs + 0.03], [port[0] + 0.01, port[1] + 0.07, port[2] - 0.02], add(port, mul(d, 0.03)), port]
+          : [...haut, [4.8, 1.95 + (i - 4) * 0.03, -0.15 + (i - 4) * 0.004], [4.9, 1.97 + (i - 4) * 0.03, -0.26 + (i - 4) * 0.03], ...dansSwivel(i - 4)];
       }
       B(`banc ${k + 1}${c} → ${nom}`, [...debut, ...suite], 0.011, { raccords: [false, true] });
     });
@@ -722,9 +740,9 @@ export function boyauxTete(api) {
     const [c13b, f13b] = coude(api, o13b.p, o13b.d, [-1, 0, 0], R, 0.011);
     g.add(c13a, c13b);
     const arm = 2;
-    B('banc 3A → vérin de levée (fond)', [...departA(arm), [3.37, 1.33, -0.02], [3.27, 1.55, -0.065], [3.245, 1.85, -0.065], [3.14, 2.04, -0.07],
+    B('banc 3B → vérin de levée (fond)', [...departB(arm), [3.355, 1.32, -0.02], [3.27, 1.55, -0.065], [3.245, 1.85, -0.065], [3.14, 2.04, -0.07],
       [3.075, 2.08, -0.17], [3.07, 2.06, -0.275], [3.066, 1.9, -0.29], [3.068, 1.55, -0.296], [3.08, 1.45, -0.305], [f13a[0] - 0.03, f13a[1] + 0.005, ZV], f13a], 0.011, { raccords: [false, true] });
-    B('banc 3B → vérin de levée (tige)', [...departB(arm), [3.35, 1.32, -0.03], [3.32, 1.55, -0.07], [3.30, 1.85, -0.075], [3.19, 2.05, -0.085],
+    B('banc 3A → vérin de levée (tige)', [...departA(arm), [3.4, 1.31, -0.03], [3.32, 1.55, -0.07], [3.30, 1.85, -0.075], [3.19, 2.05, -0.085],
       [3.1, 2.085, -0.2], [3.095, 2.06, -0.33], [3.093, 1.9, -0.335], [3.096, 1.62, -0.332], [3.14, 1.515, -0.318], [3.25, 1.505, -0.31], [f13b[0] - 0.04, f13b[1], ZV], f13b], 0.011, { raccords: [false, true] });
     // Vérin d'inclinaison : coudes vers la droite (+z) sous la garde.
     const [o14a, o14b] = V14;
@@ -732,15 +750,15 @@ export function boyauxTete(api) {
     const [c14b, f14b] = coude(api, o14b.p, o14b.d, [0, 0, 1], R, 0.011);
     g.add(c14a, c14b);
     const tilt = 4;
-    B('banc 5A → vérin d\'inclinaison (fond)', [...departA(tilt), [3.47, 1.33, -0.03], [3.4, 1.6, -0.075], [3.37, 1.9, -0.08], [3.355, 2.05, -0.1],
+    B('banc 5B → vérin d\'inclinaison (fond)', [...departB(tilt), [3.47, 1.33, -0.03], [3.4, 1.6, -0.075], [3.37, 1.9, -0.08], [3.355, 2.05, -0.1],
       [f14a[0] + 0.001, f14a[1], -0.17], [f14a[0], f14a[1], f14a[2] + 0.04], f14a], 0.011, { raccords: [false, true] });
     // (côté tige : il monte le long de la tour avec celui du fond, fait une boucle de débattement au-dessus de
     // l'articulation du vérin puis file sous le bord droit de la garde, tenu par deux colliers, jusqu'au coude ; ph18)
     const ax14 = (x) => 1.98 + ((x - 3.28) * (1.81 - 1.98)) / (4.71 - 3.28);
     const lg = (x) => [x, ax14(x) + 0.1, -0.18];
-    const p5B = [...departB(tilt), [3.55, 1.31, -0.02], [3.47, 1.6, -0.07], [3.43, 1.9, -0.09], [3.45, 2.075, -0.13], [3.56, 2.1, -0.165],
+    const p5A = [...departA(tilt), [3.55, 1.31, -0.02], [3.47, 1.6, -0.07], [3.43, 1.9, -0.09], [3.45, 2.075, -0.13], [3.56, 2.1, -0.165],
       lg(3.75), lg(4.0), lg(4.2), [f14b[0] - 0.012, f14b[1], -0.178], [f14b[0], f14b[1], f14b[2] + 0.04], f14b];
-    B('banc 5B → vérin d\'inclinaison (tige)', p5B, 0.011, { raccords: [false, true] });
+    B('banc 5A → vérin d\'inclinaison (tige)', p5A, 0.011, { raccords: [false, true] });
     for (const x of [3.85, 4.15]) g.add(collier(api, lg(x), unit(sub(lg(x + 0.01), lg(x - 0.01))), 0.011));
   }
 

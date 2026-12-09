@@ -27,6 +27,14 @@ import { arc, rrect, rect, slab, bent, decal, toleXZ } from '../outils.js';
 // translation et de frein posés sur le caisson (P117) ; sa partie large commence devant le filtre de gavage (XL).
 export const CAPOT = { ZT: 0.52, ZB: 0.54, pied: 1.1, trans: { x0: AR.aile.x1, x1: -0.45, z: 0.43, bas: 1.0, haut: 1.56, ZL: 0.95, XL: -0.985, yL: 1.245 } };
 
+/**
+ * Ouverture basse de la tôle avant du cadre de transmission 628-3195 (passage de l'arbre, des boyaux des moteurs avant,
+ * des freins avant, du remplissage et de la branche du faisceau vers la valve de traction) : du pont du cadre motorisé
+ * (T.bas) à 0,2 m, de z = −0,19 à 0,12 (le dessin ne montre pas cette face ; largeur estimée d'après les boyaux et la
+ * gaine qui y passent, côté gauche élargi pour la rangée basse des boyaux du coffre gauche).
+ */
+export const OUV = { z0: -0.19, z1: 0.12, h: 0.2 };
+
 /** Échancrure arrière du dessus du capot de transmission droit (au droit du distributeur de direction de P083). */
 const ECH = { x: -0.975, z0: 0.03, z1: 0.31 };
 /** Passe-cloisons du flanc du capot de transmission droit [x, y, r] (cotes du corps), jeu de 4 mm autour des boyaux. */
@@ -117,7 +125,7 @@ export default function P047(api) {
       for (const x of [T.x0 + 0.05, T.x1 - 0.05]) g.add(box(0.07, 0.008, 0.08, 'red', { pos: [x, T.bas + 0.004, s * (T.z - 0.04)] }));
     }
     g.add(at(slab(api, [[-T.z, T.bas], [T.z, T.bas], [T.z, T.haut - 0.08], [T.z - 0.08, T.haut], [-T.ZL + 0.08, T.haut], [-T.ZL, T.haut - 0.08], [-T.ZL, T.yL], [-T.z, T.yL]],
-      [rrect(-0.12, T.bas, 0.12, T.bas + 0.2, [0, 0, 0.05, 0.05])], tc, 'red'), [T.x1 - tc / 2, 0, 0], [0, -Math.PI / 2, 0]));
+      [rrect(OUV.z0, T.bas, OUV.z1, T.bas + OUV.h, [0, 0, 0.05, 0.05])], tc, 'red'), [T.x1 - tc / 2, 0, 0], [0, -Math.PI / 2, 0]));
     api.part('17', g, [0.5, 0, 0]);
   }
   // Moitiés de capot : profil (z, y) tôle pliée à angle arrondi, extrudée selon x.
