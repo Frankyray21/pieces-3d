@@ -40,11 +40,27 @@ export default function P003(api) {
     const pts = [];
     for (let k = 0; k <= 16; k++) { const q = Math.PI / 2 + (k / 16) * Math.PI; pts.push([6.5 * Math.cos(q), 6.5 * Math.sin(q)]); }
     pts.push([5.4, -ZN - 0.4], [5.4, ZN + 0.4]);
-    const o = extrude(P(pts), I(t), 'red', { holes: [[0, 0, I(1.6)]] });
+    // Alésage de la rotule 1000508 de l'axe d'articulation (Ø ext. 4-3/4 po, P197) et trou de la goupille de
+    // verrouillage 626-1032 (P199) à côté de l'axe, en face de celui du nez du cadre motorisé.
+    const o = extrude(P(pts), I(t), 'red', { holes: [[0, 0, I(2.375)], [0, 0.13, 0.024]] });
     return at(o, [0, I(y0 + t / 2), 0], [Math.PI / 2, 0, 0]);
   };
+  // Chapes des œils de tige des vérins de direction (P187, œil à x = 0,03 m, z = ±0,34 m, 0,06 m sous le dessus) :
+  // deux plats de 3/4 po écartés de 1,6 po, soudés au dos de l'âme de l'embase (comptés avec l'embase, repère 1).
+  const chapes = group();
+  {
+    const xo = 0.03, zo = 0.34, ro = 0.045, xw = I(4.2 - 1.2);
+    for (const s of [-1, 1]) for (const yc of [-0.06 + I(0.8 + 0.375), -0.06 - I(0.8 + 0.375)]) {
+      const pts = [[xw, zo + ro], [xo, zo + ro]];
+      for (let k = 1; k < 10; k++) { const q = Math.PI / 2 + (k / 10) * Math.PI; pts.push([xo + ro * Math.cos(q), zo + ro * Math.sin(q)]); }
+      pts.push([xo, zo - ro], [xw, zo - ro]);
+      const pl = extrude(pts.map(([x, z]) => [x, -s * z]), I(0.75), 'red', { holes: [[xo, -s * zo, I(0.78)]] });
+      chapes.add(at(pl, [0, yc, 0], [-Math.PI / 2, 0, 0]));
+    }
+  }
+
   api.part('1', group(
-    oreille(6, 2.6), oreille(-19, 2.6),
+    chapes, oreille(6, 2.6), oreille(-19, 2.6),
     box(I(2.4), I(27.6), I(2 * ZN + 1.5), 'red', { pos: [I(4.2), I(-5.2), 0] }),
     // goussets entre oreilles et âme
     at(extrude(P([[0, 0], [3, 0], [3, 5], [0, 2]]), I(0.75), 'red'), [I(0.2), I(-16.4), I(-6)]),

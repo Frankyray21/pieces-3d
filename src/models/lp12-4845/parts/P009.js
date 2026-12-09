@@ -39,7 +39,13 @@ export default function P009(api) {
     g.add(at(ring(0.2, 0.1, xf - ef / 2 - 0.05, 'red', { axis: 'x', seg: 48 }), [(xf - ef / 2 + 0.05) / 2, 0, 0]));
     g.add(at(S.weldRing(0.2, 0.008, 'red', { axis: 'x' }), [xf - ef / 2 - 0.004, 0, 0]));
     for (const s of [-1, 1]) {
-      g.add(box(0.56, et, 0.48, 'red', { pos: [-0.08, s * (yt + et / 2), 0.09] }));
+      // Dessus pleine largeur ; dessous pleine largeur à l'avant seulement : à l'arrière (x < −0,05), il ne garde
+      // que le côté de la plaque d'attache 3 (z ≥ 0,18), pour laisser libre le moyeu de l'axe avant C du bras.
+      if (s > 0) g.add(box(0.56, et, 0.48, 'red', { pos: [-0.08, s * (yt + et / 2), 0.09] }));
+      else {
+        g.add(box(0.25, et, 0.48, 'red', { pos: [0.075, s * (yt + et / 2), 0.09] }));
+        g.add(box(0.31, et, 0.15, 'red', { pos: [-0.205, s * (yt + et / 2), 0.255] }));
+      }
       g.add(S.weld([[xf - ef / 2 - 0.003, s * (yt - 0.003), -0.15], [xf - ef / 2 - 0.003, s * (yt - 0.003), 0.33]], 0.006, 'red'));
       // Cales d'extrémité sous le dessus et le dessous, pour les vis de la plaque d'attache.
       for (const x of [-0.33, 0.16]) g.add(box(0.07, 0.03, 0.05, 'red', { pos: [x, s * (yt - 0.015), z3 - 0.025] }));
@@ -94,7 +100,7 @@ export default function P009(api) {
   }
 
   // ---------------------------------------------------------------- 2 — ensemble d'ajustement de bague, 27, 24, 23
-  const P2 = [-0.17, yt + et, 0.02];      // dessous de la platine
+  const P2 = [-0.17, yt + et, 0.0];      // dessous de la platine
   const hc = [-0.17, P2[1] + 0.012, 0.02]; // centre du moyeu (axe y)
   const D = inch(4.75), Bo = inch(2.625), d = inch(3);
   {
@@ -133,7 +139,8 @@ export default function P009(api) {
     }
   }
   // 7 à 10 — quatre vis 3/4 de la platine, écrous sous le dessus.
-  for (const [dx, dz] of [[-0.06, -0.085], [0.06, -0.085], [-0.06, 0.085], [0.06, 0.085]]) {
+  // (écartement en z réduit : les écrous sous le dessus restent entre les joues du support IMO, P008)
+  for (const [dx, dz] of [[-0.06, -0.05], [0.06, -0.05], [-0.06, 0.05], [0.06, 0.05]]) {
     const x = P2[0] + dx, z = P2[2] + dz;
     const t = pile(api, [x, P2[1] + 0.012, z], 'y', { fw: RP.w75, d: 0.75, len: 3, mat: 'brass' });
     poser(api, { fw: '10', tete: '7' }, t, 'y', 0.25);

@@ -1,8 +1,8 @@
 // P047 — Capots et garde-boue 628-2646 « Shrouding Installation » (manuel 2011076, pages 22 et 23).
 // Montage posé sur le porteur : repère du porteur (dim.js : origine au sol sous l'axe d'articulation, x vers
-// l'avant, z vers la droite), aux cotes AR de P028 (bloc du repère 2) : capot moteur de x = -2,65 à -1,15, dessus
-// à 1,98 ; garde-boue de x = -2,76 à -1,12, tablette à 1,49, face extérieure à z = ±0,97, arche de roue de rayon
-// 0,66 centrée sur l'essieu oscillant.
+// l'avant, z vers la droite), aux cotes AR de P028 (bloc du repère 2) : capot moteur de x = -2,55 à -1,20, dessus
+// à 1,98 ; garde-boue de x = -2,55 à -1,15, tablette à 1,36, face extérieure à z = ±0,97, arche de roue de rayon
+// 0,66 centrée sur l'essieu oscillant (cotes recalées sur ph33 : voir AR dans P028).
 // Forme d'après le dessin (vue isométrique, coupe B-B, vue de côté) et les photos des deux côtés de la MRI 4845 :
 // capot moteur 628-2647 en U renversé, plus étroit que la machine (coupe B-B : ±0,46 m en haut, ±0,54 m au
 // niveau des tablettes), flancs à grande fenêtre arrondie, oreilles en haut de la face avant, trappe à poignée et
@@ -19,7 +19,9 @@ import { inch, ROUE, ESSIEU_AR } from '../dim.js';
 import { AR } from './P028.js';
 import { arc, rrect, rect, slab, bent, decal } from '../outils.js';
 
-export const CAPOT = { ZT: 0.46, ZB: 0.54, pied: 1.1, trans: { x0: -1.15, x1: -0.45, z: 0.43, bas: 1.0, haut: 1.48 } };
+// Capot de transmission : de la face avant du capot moteur (x = AR.capot.x1) à −0,45 ; dessus à 1,56 (au-dessus du
+// bloc de commande de la pompe P087, 1,53 ; photo ph33 : ≈ 1,51).
+export const CAPOT = { ZT: 0.46, ZB: 0.54, pied: 1.1, trans: { x0: AR.capot.x1, x1: -0.45, z: 0.43, bas: 1.0, haut: 1.56 } };
 
 export default function P047(api) {
   const { S } = api;
@@ -62,7 +64,10 @@ export default function P047(api) {
     }
     // Face avant : tôle trapézoïdale à grande ouverture arrondie (passage de la transmission), au-dessus du
     // capot de transmission.
-    const fa = slab(api, [[-ZB, pied], [ZB, pied], [ZB, ys], [ZT, capot.haut], [-ZT, capot.haut], [-ZB, ys]], [rrect(-0.36, T.haut + 0.02, 0.36, capot.haut - 0.09, 0.08)], tc, 'red');
+    // Échancrure basse au profil du capot de transmission, qui s'emboîte dessous (pompe d'avancement et pompe P087
+    // passent du capot moteur au capot de transmission sans traverser la tôle).
+    const fa = slab(api, [[-ZB, pied], [-T.z - 0.005, pied], [-T.z - 0.005, T.haut + 0.005], [T.z + 0.005, T.haut + 0.005], [T.z + 0.005, pied],
+      [ZB, pied], [ZB, ys], [ZT, capot.haut], [-ZT, capot.haut], [-ZB, ys]], [rrect(-0.36, T.haut + 0.05, 0.36, capot.haut - 0.06, 0.06)], tc, 'red');
     g.add(at(fa, [capot.x1 - tc / 2, 0, 0], [0, -Math.PI / 2, 0]));
     // Cordons d'angle.
     for (const s of [-1, 1]) g.add(S.weld([[capot.x1, capot.haut - 0.01, s * ZT], [capot.x0, capot.haut - 0.01, s * ZT]], 0.006, 'red'));
@@ -87,7 +92,7 @@ export default function P047(api) {
     // Cordons de soudure tablette / flanc.
     g.add(S.weld([[aile.x0, ys - ta, s * (ZE - ta)], [aile.x1, ys - ta, s * (ZE - ta)]], 0.008, 'red'));
     // « LP12 » découpé au laser.
-    g.add(at(decal(api, 'lp12', 0.3), [-2.47, 1.3, s * (ZE + 0.001)], s > 0 ? null : [0, Math.PI, 0]));
+    g.add(at(decal(api, 'lp12', 0.3), [-2.37, 1.25, s * (ZE + 0.001)], s > 0 ? null : [0, Math.PI, 0]));
     api.part(ref, g, [0, 0.1, s * 0.6]);
   }
 
@@ -187,7 +192,7 @@ export default function P047(api) {
 
   // ------------------------------------------------------------ 18 — HHCS 1/2 × 1 (×2) et 7 (×2) : pied arrière des garde-boue.
   for (const s of [-1, 1]) {
-    const x = aile.x0 + 0.06, y = 0.56, z = s * ZE;
+    const x = aile.x0 + 0.012, y = 0.54, z = s * ZE; // jambe arrière étroite (arche à x = −2,537)
     api.part('7', at(S.washer(I(0.53), I(0.27), lw, 'zinc', { axis: 'z' }), [x, y, z + s * lw / 2]), [0, 0, s * 0.3]);
     api.part('18', S.bolt(w5, I(1), 'zinc', { axis: s > 0 ? 'z' : '-z', pos: [x, y, z + s * lw] }), [0, 0, s * 0.4]);
   }

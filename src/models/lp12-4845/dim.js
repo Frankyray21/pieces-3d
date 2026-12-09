@@ -27,4 +27,4 @@ export const BRAS = { x: 3.6, y: RAIL };
 // dalle du bras), ph07 et ph06 (caméra sur le plancher gris et la roue) : bout arrière du mât à x ≈ 2,8 au-dessus
 // de l'arrière de la dalle, stingers au-dessus du réservoir et de ses têtes de filtre, boîtier de rotation au-dessus
 // des pieds des stabilisateurs ; axe aligné sur le centre de la seconde couronne de la tête (P009).
-export const MAT = { x: 5.62, y: 1.58, z: 0.36, pente: (8.5 * Math.PI) / 180 };
+export const MAT = { x: 5.66, y: 1.57, z: 0.36, pente: (8.5 * Math.PI) / 180 };

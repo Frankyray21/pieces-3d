@@ -9,9 +9,9 @@
 // l'avant, penché de 20°), structure en « L » (7) à plaque avant fenêtrée portant la seconde couronne (axe
 // transversal) et la glissière (9) qui tient le mât couché à droite ; béquilles avant (11) et leurs pieds
 // dentés (12) de chaque côté du cadre, vérins gris.
-import { inch, RAIL, BRAS, MAT } from '../dim.js';
+import { inch, RAIL, BRAS, MAT, PIONS } from '../dim.js';
 import { MAST } from './P014.js';
-import { verinAB, tole, toleZY, arc, rect, bande, decal, M, sousOu } from '../outils.js';
+import { verinAB, tole, toleZY, toleXZ, arc, rect, bande, decal, M, sousOu } from '../outils.js';
 
 // Géométrie du bras dans le repère de la machine (m), relevée sur le profil gauche (ph33). La tête (axe avant C,
 // œil TH, plaque P) est avancée de 0,5 m par rapport au premier relevé : celui-ci ramenait toutes les cotes au plan
@@ -79,7 +79,8 @@ export default function P004(api) {
     const socle = group();
     let g = socle;
     // Socle coulissant gris foncé à joues boulonnées, dalle rouge en deux épaisseurs (hors liste : repère 18).
-    g.add(box(0.75, 0.15, 1.04, M.gris, { pos: [3.625, Y0 + 0.075, 0] }));
+    // (logements des deux pions de centrage avant du cadre, P003 repère 7, percés dans le socle)
+    g.add(toleXZ(api, rect(3.625, 0, 0.75, 1.04), 0.15, Y0 + 0.075, M.gris, [-1, 1].map((s) => [PIONS.x[1], s * PIONS.z, 0.044])));
     for (const s of [-1, 1]) {
       g.add(box(0.5, 0.08, 0.012, 'blackCast', { pos: [3.7, Y0 + 0.08, s * 0.526] }));
       for (const dx of [-0.2, -0.07, 0.07, 0.2]) g.add(S.bolt(I(0.5), I(0.75), 'brass', { axis: s > 0 ? 'z' : '-z', pos: [3.7 + dx, Y0 + 0.08, s * 0.532] }));

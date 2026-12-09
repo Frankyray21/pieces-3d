@@ -33,8 +33,12 @@ export const POSE_TABLEAU = [
   AR.cab.sol + CONSOLE.H + 0.005,
   CAB.consoleZ + (CONSOLE.dos + CONSOLE.zHaut) / 2,
 ];
-/** Pose du boîtier arrière P073 (s'il est construit dans un repère propre). */
-export const POSE_ARRIERE = { pos: [-0.38, 1.0, -0.72], rot: [0, Math.PI / 2, 0] };
+/**
+ * Pose du boîtier arrière P073 (s'il est construit dans un repère propre) : contre la face avant du caisson avant
+ * gauche, porte vers l'articulation, dans la largeur de la machine (z de −0,965 à −0,355) et le dessus du coffret à
+ * 1,50 m comme le coffret inox de ph33 et ph26 (au-dessus de la goupille d'articulation, rangée à droite).
+ */
+export const POSE_ARRIERE = { pos: [-0.376, 1.272, -0.66], rot: [0, Math.PI / 2, 0] };
 
 export default function P065(api) {
   const { S } = api;

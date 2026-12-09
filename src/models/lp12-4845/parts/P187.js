@@ -1,8 +1,9 @@
 // P187 — Vérins de direction 626-0514 « Steer Cylinders Installation LP12 » (manuel 2011076, pages 162 et 163).
 // Montage posé sur le porteur, dans le repère du porteur (dim.js : origine au sol sous l'axe d'articulation, x vers
 // l'avant, y vers le haut, z vers la droite) : il remplace le bloc du repère 17 de P028 sans rien déplacer.
-// Places (P028, coupe A-A de la page 162) : un vérin de chaque côté de l'articulation, œil de fond sur le cadre
-// motorisé en A = (-0,64 ; RAIL - 0,06 ; ±0,30), œil de tige sur le cadre avant en B = (0,07 ; RAIL - 0,06 ; ±0,34),
+// Places (P028, coupe A-A de la page 162) : un vérin de chaque côté de l'articulation, œil de fond dans la chape du
+// cadre motorisé en A = (-0,68 ; RAIL - 0,06 ; ±0,30), œil de tige dans la chape de l'âme de l'embase du cadre
+// avant (P003) en B = (0,03 ; RAIL - 0,06 ; ±0,34),
 // soit 0,711 m d'axe à axe (vérin P189 à mi-course) ; axes de vérin verticaux, orifices sur le dessus.
 // Axes P195 (bride dessus) : chapes de 3/4 po écartées de 1,6 po (estimé), deux vis 5/8-11 × 1 GR5 et rondelles
 // Grower par axe (8 vis pour 4 axes ; la bride a quatre trous). Raccords 202702-8-8 (droits JIC -8 / ORB -8) dans
@@ -19,7 +20,7 @@ import { VD } from './P191.js';
 const I = inch;
 const Y = RAIL - 0.06;
 /** Œils des vérins (côté s = -1 gauche, +1 droite) : A fond, B tige. */
-export const VERINS = [-1, 1].map((s) => ({ s, A: [-0.64, Y, s * 0.3], B: [0.07, Y, s * 0.34] }));
+export const VERINS = [-1, 1].map((s) => ({ s, A: [-0.68, Y, s * 0.3], B: [0.03, Y, s * 0.34] }));
 
 export default function P187(api) {
   const { S } = api;

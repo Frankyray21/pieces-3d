@@ -42,10 +42,12 @@ export default function P001(api) {
     const { x0, x1 } = CASSETTE;
     // Longerons posés sur les pions de centrage du cadre, traverses.
     for (const s of [-1, 1]) {
-      g.add(box(2.45, YD - 0.07 - RAIL, 0.1, M.gris, { pos: [1.85, (RAIL + YD - 0.07) / 2, s * PIONS.z] }));
+      // (percés à l'aplomb des pions de centrage du cadre avant, P003 repère 7, qui s'y logent)
+      g.add(toleXZ(api, rect(1.85, s * PIONS.z, 2.45, 0.1), YD - 0.07 - RAIL, (RAIL + YD - 0.07) / 2, M.gris, PIONS.x.filter((x) => x < 3.07).map((x) => [x, s * PIONS.z, 0.044])));
       for (const x of PIONS.x) g.add(at(ring(0.05, 0.034, 0.03, M.gris, { axis: 'y' }), [x, RAIL + 0.015, s * (PIONS.z + 0.085)]));
     }
-    for (const x of [0.7, 1.3, 1.95, 2.9]) g.add(box(0.08, 0.06, 2 * PIONS.z + 0.1, M.gris, { pos: [x, YD - 0.1, 0] }));
+    // (traverse arrière-milieu à x = 1,23, à côté des pions de centrage arrière x = 1,327)
+    for (const x of [0.7, 1.23, 1.95, 2.9]) g.add(box(0.08, 0.06, 2 * PIONS.z + 0.1, M.gris, { pos: [x, YD - 0.1, 0] }));
     // Plancher gris foncé (tôle épaisse, coins arrondis) et bandes rouges et blanches sur ses chants.
     g.add(toleXZ(api, rrect(x0, -ZE - 0.02, x1, ZE + 0.02, 0.05), 0.07, YD - 0.035, M.gris));
     for (const s of [-1, 1]) {

@@ -1,12 +1,13 @@
 // P199 — Goupille de verrouillage d'articulation LP12 626-0516 (manuel 2011076, pages 174 et 175).
 // Montage posé sur le porteur : repère du porteur (origine au sol sous l'axe d'articulation, x vers l'avant,
 // z vers la droite). Configuration de roulage (« TRAM CONFIGURATION », détail A) : la goupille est rangée
-// debout dans les pattes de rangement de la face avant du caisson avant gauche (réservoir), retenue par une
+// debout dans les pattes de rangement de la face avant du caisson avant droit (réservoir 628-3848), retenue par une
 // goupille d'arrêt (2) sous la patte basse ; la seconde goupille d'arrêt reste dans son trou de l'oreille
 // haute de l'embase du cadre avant, à côté du trou de verrouillage (détail A). En configuration verrouillée,
 // la goupille traverse l'embase du cadre avant et le cadre motorisé près de l'axe d'articulation.
-// Côté : les vues des pages 174 et 188 sont des vues de dessous (le réservoir, à gauche sur les photos, y est
-// en bas) : rangement côté gauche, z ≈ -0,56 m, devant le caisson (x ≈ -0,33 m).
+// Côté : les vues en plan des pages 174 et 188 sont des vues de dessus (x vers la droite, z vers le bas : le
+// caisson des batteries, à gauche sur ph26, y est en haut ; le réservoir hydraulique à bouchon de remplissage et
+// trappe ronde, à droite sur ph04, en bas) : rangement côté DROIT, z ≈ +0,56 m, devant le caisson (x ≈ -0,33 m).
 // Cotes estimées (aucune n'est imprimée) : goupille Ø 1-1/4 po × 28 po, poignée en T Ø 3/4 po × 6 po, trou
 // d'arrêt Ø 7/16 po ; goupilles d'arrêt à anneau Ø 3/8 po × 2-1/2 po.
 // Les pattes de rangement (cadre motorisé, repère 1 de P028) sont dessinées pour situer la goupille (sans repère).
@@ -16,7 +17,7 @@ import { RAIL, inch } from '../dim.js';
 import { AR } from './P028.js';
 
 const I = inch;
-export const RANGEMENT = { x: AR.caisson.x1 + 0.05, z: -0.56, y0: 0.62, L: I(28) };
+export const RANGEMENT = { x: AR.caisson.x1 + 0.05, z: 0.56, y0: 0.62, L: I(28) };
 
 /** Goupille d'arrêt à anneau (626-2197) le long de +x local : tige, tête, anneau de verrouillage ressort. */
 function arret(api) {
@@ -60,8 +61,8 @@ export default function P199(api) {
 
   // 2 — goupilles d'arrêt (×2) : sous la patte basse (au travers de la goupille), et dans l'oreille du cadre avant.
   {
-    const a1 = at(group(arret(api)), [X, Y0 + 0.07, Z - I(1.25)], [0, -Math.PI / 2, 0]);
-    api.part('2', a1, [0.15, -0.05, -0.15]);
+    const a1 = at(group(arret(api)), [X, Y0 + 0.07, Z + I(1.25)], [0, Math.PI / 2, 0]);
+    api.part('2', a1, [0.15, -0.05, 0.15]);
     const a2 = group(arret(api));
     a2.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0));
     a2.position.set(I(3), RAIL + I(8.6) - I(2.5) + I(0.12), -I(3.5));

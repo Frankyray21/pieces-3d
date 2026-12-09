@@ -48,11 +48,11 @@ export default function P201(api) {
   );
 
   // ---------------------------------------------------------------- 3 / 1 — graisseurs et raccords (×4)
-  const xP = -0.6, eP = I(1.2) / 2; // tôle verticale du cadre (P028, repère 1)
-  const banc = [[-0.245, 0.83], [-0.275, 0.83], [-0.26, 0.855], [-0.26, 0.805]].map(([z, y]) => [xP, y, z]);
+  const xP = -0.378, eP = 0.008; // traverse avant du cadre motorisé (CADRE.xf de P028, tôle de 16 mm)
+  const banc = [[-0.125, 0.83], [-0.155, 0.83], [-0.14, 0.855], [-0.14, 0.805]].map(([z, y]) => [xP, y, z]);
   const departs = [];
-  // Tôle verticale avant du cadre motorisé autour des graisseurs (situation, sans repère : repère 1 de P028).
-  api.add(box(2 * eP, 0.2, 0.2, 'red', { pos: [xP, 0.83, -0.26] }));
+  // Traverse avant du cadre motorisé autour des graisseurs (situation, sans repère : repère 1 de P028).
+  api.add(box(2 * eP, 0.2, 0.2, 'red', { pos: [xP, 0.83, -0.14] }));
   banc.forEach(([x, y, z]) => {
     api.part('3', at(oriente(graisseur(), [1, 0, 0]), [x + eP, y, z]), [0.15, 0, 0]);
     api.part('1', at(oriente(raccord(), [-1, 0, 0]), [x - eP, y, z]), [-0.12, 0, 0]);
@@ -61,12 +61,14 @@ export default function P201(api) {
 
   // ---------------------------------------------------------------- 2 — coudes aux points de graissage (×4)
   // [point, sens de sortie horizontal] : vérins gauche et droit (sur l'axe de pied), tourillons arrière et avant.
-  const YV = RAIL - 0.06 + 0.07, YE = 0.64 + 0.075;
+  // Pieds des vérins : œils de fond à x = −0,68 (chapes du cadre, VERINS de P187) ; tourillons : bouts extérieurs
+  // des axes d'oscillation de P181 (plaques à x = −2,39 et −1,37, axe à y = 0,80).
+  const YV = RAIL - 0.06 + 0.07, YE = 0.8 - I(0.68);
   const points = [
-    { p: [-0.64, YV, -0.3], sortie: [-1, 0, 0] },
-    { p: [-0.64, YV, 0.3], sortie: [-1, 0, 0] },
-    { p: [ESSIEU_AR - 0.3, YE, 0], sortie: [0, 0, -1] },
-    { p: [ESSIEU_AR + 0.3, YE, 0], sortie: [0, 0, -1] },
+    { p: [-0.68, YV, -0.3], sortie: [-1, 0, 0] },
+    { p: [-0.68, YV, 0.3], sortie: [-1, 0, 0] },
+    { p: [-2.398, YE, 0], sortie: [-1, 0, 0] },
+    { p: [-1.362, YE, 0], sortie: [1, 0, 0] },
   ];
   const arrivees = points.map(({ p, sortie }) => {
     const c = coude();
@@ -82,32 +84,39 @@ export default function P201(api) {
   // 7 (36 po) : graisseur → pied du vérin gauche, boucle de dilatation sous la tôle.
   {
     const a = departs[2], b = arrivees[0].bout;
-    api.part('7', hose([a, prolonge(a, [-1, 0, 0]), [-0.7, 0.84, -0.26], [-0.78, 0.72, -0.27], [-0.84, 0.76, -0.33], [-0.78, 0.88, -0.32], prolonge(b, arrivees[0].sortie, 0.05), b], RF), [-0.1, 0.15, -0.1]);
+    api.part('7', hose([a, prolonge(a, [-1, 0, 0]), [-0.5, 0.9, -0.17], [-0.7, 0.93, -0.24], [-0.82, 0.92, -0.3], prolonge(b, arrivees[0].sortie, 0.05), b], RF), [-0.1, 0.15, -0.1]);
   }
   // 10 (84 po) : graisseur → collier sur le dessus du caisson → pied du vérin droit.
-  const C = [-0.92, 0.9615, 0.02]; // passage dans le collier (flexible selon z)
+  const C = [-0.55, 0.9725, 0.02]; // passage dans le collier, sous la tôle de dessus de l'avant du cadre (flexible selon z)
   {
     const a = departs[0], b = arrivees[1].bout;
-    api.part('10', hose([a, prolonge(a, [-1, 0, 0]), [-0.74, 0.9, -0.28], [-0.92, 0.975, -0.2], [C[0], C[1], C[2] - 0.06], [C[0], C[1], C[2] + 0.06],
-      [-0.92, 0.975, 0.2], [-0.8, 0.9, 0.32], prolonge(b, arrivees[1].sortie, 0.06), b], RF), [-0.1, 0.2, 0.15]);
+    api.part('10', hose([a, prolonge(a, [-1, 0, 0]), [-0.48, 0.9, -0.1], [C[0], C[1] - 0.004, C[2] - 0.06], [C[0], C[1], C[2]], [C[0], C[1] - 0.004, C[2] + 0.06],
+      [-0.62, 0.92, 0.18], [-0.8, 0.93, 0.3], prolonge(b, arrivees[1].sortie, 0.06), b], RF), [-0.1, 0.2, 0.15]);
   }
   // 8 (70 po) : graisseur → tourillon arrière ; 9 (70 po) : graisseur → tourillon avant (dans le caisson).
-  for (const [ref, k, i] of [['8', 2, 1], ['9', 3, 3]]) {
-    const a = departs[i], b = arrivees[k].bout, zc = i === 1 ? -0.37 : -0.4;
-    api.part(ref, hose([a, prolonge(a, [-1, 0, 0]), [-0.75, 0.8, zc], [-1.1, 0.82, zc], [b[0] + 0.12, 0.8, zc], [b[0], 0.76, -0.2], prolonge(b, arrivees[k].sortie, 0.06), b], RF), [-0.1, 0.25, -0.2 - (i === 1 ? 0 : 0.1)]);
+  // 8 : par-dessus le pont, à gauche du moteur, puis par le trou du pont derrière la traverse porte-axe arrière ;
+  // 9 : sous les vérins, le long du fond du caisson, jusqu'au bout avant de l'axe d'oscillation avant.
+  {
+    const a = departs[1], b = arrivees[2].bout;
+    api.part('8', hose([a, prolonge(a, [-1, 0, 0]), [-0.6, 0.86, -0.16], [-0.8, 0.965, -0.2], [-1.5, 0.965, -0.2], [-2.3, 0.965, -0.16],
+      [-2.45, 0.96, -0.1], [-2.45, 0.9, -0.1], prolonge(b, arrivees[2].sortie, 0.06), b], RF), [-0.1, 0.25, -0.2]);
+  }
+  {
+    const a = departs[3], b = arrivees[3].bout;
+    api.part('9', hose([a, prolonge(a, [-1, 0, 0]), [-0.55, 0.66, -0.14], [-1.0, 0.62, -0.12], [-1.24, 0.7, -0.05], prolonge(b, arrivees[3].sortie, 0.08), b], RF), [-0.1, 0.25, -0.3]);
   }
 
   // ---------------------------------------------------------------- 4 / 5 / 6 — collier « P », vis 3/8 × 3/4, rondelle Grower
   {
-    const yT = 0.95; // dessus du caisson du cadre (P028)
-    const tab = box(0.03, 0.002, 0.014, 'zinc', { pos: [C[0] - 0.012, yT + 0.001, C[2]] });
+    const yT = 0.984; // dessous de la tôle de dessus de l'avant du cadre (P028) : collier suspendu
+    const tab = box(0.03, 0.002, 0.014, 'zinc', { pos: [C[0] - 0.012, yT - 0.001, C[2]] });
     const bande = at(ring(RF + 0.0035, RF + 0.0015, 0.014, 'zinc', { axis: 'z', seg: 24 }), C);
     const caoutchouc = at(ring(RF + 0.0015, RF, 0.016, 'rubber', { axis: 'z', seg: 24 }), C);
     api.part('4', group(tab, bande, caoutchouc), [0, 0.1, 0.12]);
     const xb = C[0] - 0.022;
     const tg = I(0.094);
-    api.part('6', at(S.washer(I(0.34), I(0.195), tg, 'zinc'), [xb, yT + 0.002 + tg / 2, C[2]]), [0, 0.17, 0.12]);
-    api.part('5', S.bolt(I(0.375), I(0.75), 'zinc', { pos: [xb, yT + 0.002 + tg, C[2]] }), [0, 0.24, 0.12]);
+    api.part('6', at(S.washer(I(0.34), I(0.195), tg, 'zinc'), [xb, yT + 0.016 + tg / 2, C[2]]), [0, 0.17, 0.12]);
+    api.part('5', S.bolt(I(0.375), I(0.75), 'zinc', { pos: [xb, yT + 0.016 + tg, C[2]] }), [0, 0.24, 0.12]);
   }
   return { view: { dir: [1, 0.9, -1] } };
 }

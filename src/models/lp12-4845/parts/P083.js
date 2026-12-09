@@ -485,7 +485,7 @@ export default function P083(api) {
   // 15 — coudes 202702-8-8 sur les orifices des vérins de direction (dessus des fûts, P028 ligne 17).
   const cylPorts = [];
   for (const s of [-1, 1]) {
-    const A = [-0.64, 0.79, s * 0.3], B = [0.07, 0.79, s * 0.34];
+    const A = [-0.68, 0.79, s * 0.3], B = [0.03, 0.79, s * 0.34]; // œils des vérins (VERINS de P187)
     const u = V(B).sub(V(A)).normalize(), len = V(B).distanceTo(V(A)), bl = len * 0.6, r = I(1.75);
     for (const xl of [r * 1.05, bl - r * 1.1]) {
       const p = V(A).addScaledVector(u, xl).toArray();

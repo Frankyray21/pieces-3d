@@ -269,9 +269,9 @@ const BOUT_BLOC3_PRISE = [B3xc - 0.05, YD + 0.05, B3.z0];         // prise de pr
 const zB3 = (k) => B3.z0 + (k + 0.5) * ((B3.z1 - B3.z0) / B3.n);
 const BANC = { x0: 3.2, xe: 3.26, pas: 0.05, y0: YS + 0.014, h: 0.067, z0: 0.46, z1: 0.54 };
 const xTiroir = (k) => BANC.xe + (k + 0.5) * BANC.pas;
-const boutBancA = (k) => [3.95 + k * 0.02, YS + 0.22, 0.22];
+const boutBancA = (k) => [3.9 + k * 0.03, YS + 0.22, 0.22];
 const avantBancA = (k) => [xTiroir(k) + 0.15 + k * 0.03, YS + 0.33 - k * 0.015, 0.32];
-const boutBancB = (k) => [3.97 + k * 0.02, YS + 0.17, 0.2];
+const boutBancB = (k) => [3.915 + k * 0.03, YS + 0.17, 0.2];
 const avantBancB = (k) => [xTiroir(k) + 0.2 + k * 0.03, YS + 0.27, 0.28];
 
 // Bouts des boyaux du groupe moteur-pompes descendant au bord arrière du plancher (bout_faisceau) : un par boyau.
@@ -354,7 +354,7 @@ export function boyauxCassette(api) {
       const pA = [B3.x0 - 0.035, B3.y0 + 0.11, z];
       const pts = k === 0
         ? [a, [a[0] - 0.012, a[1] + 0.035, a[2] - 0.045], [1.655, 1.6, 0.53], [1.68, 1.45, 0.4], [1.705, 1.34, 0.25], [1.69, 1.31, 0.1], [1.58, 1.3, -0.02], [1.44, 1.32, -0.02], [1.41, 1.45, z], [pA[0] - 0.07, pA[1], z], pA]
-        : [a, [a[0], a[1] - 0.025, a[2] - 0.01], [1.81, 1.09, 0.72], [1.845, 1.1, 0.62], [1.8, 1.15, 0.52], [1.74, 1.16, 0.36], [1.715, 1.28, 0.2], [1.7, 1.31, 0.13], [1.58, 1.3, z - 0.033], [1.4, 1.31, z - 0.033], [1.38, 1.45, z], [pA[0] - 0.07, pA[1], z], pA];
+        : [a, [a[0], a[1] - 0.025, a[2]], [1.85, 1.05, 0.795], [1.9, 1.04, 0.74], [1.92, 1.04, 0.6], [1.85, 1.13, 0.5], [1.74, 1.16, 0.36], [1.715, 1.28, 0.2], [1.7, 1.31, 0.13], [1.58, 1.3, z - 0.033], [1.4, 1.31, z - 0.033], [1.38, 1.45, z], [pA[0] - 0.07, pA[1], z], pA];
       B(`moteur 28 ${k ? 'A' : 'B'} → bloc 32 section ${k + 1} A`, pts, 0.013, { gaine, raccords: [false, true] });
     }
     const a = PM.bout_mh_drain, b = PR.retour;
@@ -446,11 +446,12 @@ function orificesVerin(A, B, bore, ext) {
 const ZB = -0.31;
 const V13 = orificesVerin([3.12, 1.3, ZB], [3.62, 1.47, ZB], inch(5), 0.3);
 const V14 = orificesVerin([3.28, 1.98, ZB], [4.71, 1.81, ZB], inch(4.5), 0.24);
-// Vérin d'avance 3 × 41 po (P014, repère 9) dans le mât : orifices vers la table (+y du mât = +z machine).
+// Vérin d'avance 3 × 41 po (P014, repère 9) dans le mât : fond vers l'arrière en TABLE_X − 1,15, tige ancrée à
+// l'avant ; ses deux orifices sont groupés près du fond (orifice du fond et bloc du tube rigide), tournés vers la
+// table (+y du mât = +z machine).
 const VFEED = (() => {
-  const L = MAST.L, A = [-L + 0.5, -0.02, 0], B = [TABLE_X - 0.2, -0.02, 0], r = inch(1.5);
-  const fut = (B[0] - A[0]) * (1 - 0.26);
-  return [A[0] + r * 1.05, A[0] + fut - r * 1.1].map((x) => ({ p: mat3(x, -0.02 + r * 1.48, 0), d: matDir(0, 1, 0) }));
+  const xf = TABLE_X - 1.15, r = inch(1.5), y = -0.015; // (FEED_Y de P014)
+  return [xf + r * 1.05, xf + 0.1].map((x, i) => ({ p: mat3(x, y + (i ? 0.075 : r * 1.48), 0), d: matDir(0, 1, 0) }));
 })();
 // Moteur de rotation Rexroth AA6VM80 (P014, repère 22) sous le boîtier : orifices de travail A / B et drain
 // sous le corps, régulation de cylindrée (headspeed) sur le flasque arrière.
@@ -468,7 +469,8 @@ const CLAMP = { p: surMat([4.75, 1.47, 0.905]), d: [0, 0, 1] };
 const BROCHE = { p: surMat([3.68, 1.615, 0.7]), d: surDir([-1, 0, 0]) };
 // Bloc de contre-pilotage YGI du support IMO horizontal (P008, repère 7) : orifices V1 / V2 sur la face +z,
 // C1 / C2 ajoutés sur la face avant ; moteur White (repère 10) : deux orifices.
-const YGI8 = { V: [[4.787, 1.229, -0.447], [4.799, 1.261, -0.447]].map(tete), dV: [0, 0, 1] };
+// (orifices sur la face du bloc tournée vers l'arrière de la tête, P008)
+const YGI8 = { V: [[4.787, 1.229, -0.447], [4.799, 1.261, -0.447]].map((p) => add(tete(p), [-0.0202, 0.0074, -0.026])), dV: [-Math.cos(T20), Math.sin(T20), 0] };
 const WHITE8 = [{ p: tete([4.89, 1.226, -0.58]), d: [0.93, -0.36, 0] }, { p: tete([4.876, 1.187, -0.58]), d: [0.93, -0.36, 0] }];
 // Swivel hydraulique SAE 06 à quatre voies (P004, repère 6) au centre de la première couronne.
 const SWIVEL = [[4.751, 1.715, ZB], [4.783, 1.703, ZB], [4.815, 1.692, ZB], [4.847, 1.68, ZB]].map((p) => add(tete(p), mul(DIR_TETE_Y, 0.018)));
@@ -597,13 +599,16 @@ export function boyauxTete(api) {
 
   // Coudes à 90° sur les orifices du swivel (sous la tôle du dessus du support IMO), boyaux arrivant de l'arrière.
   const versArriere = [-Math.cos(T20), Math.sin(T20), 0];
-  const boutsSwivel = SWIVEL.slice(0, 3).map((p) => {
-    const [ad, b1] = adaptateur(api, p, DIR_TETE_Y, 0.008, 0.055);
-    const [c, fin] = coude(api, b1, DIR_TETE_Y, versArriere, 0.016, 0.008);
+  // Raccords droits à travers la fenêtre de la tôle de dessus du support IMO (P008), coudes vers l'arrière en
+  // éventail (un boyau par plan), sous le dessus de la structure en L.
+  const dirSw = (k) => unit(add(versArriere, [0, 0, (k - 1) * 0.35]));
+  const boutsSwivel = SWIVEL.slice(0, 3).map((p, k) => {
+    const [ad, b1] = adaptateur(api, p, DIR_TETE_Y, 0.008, 0.13);
+    const [c, fin] = coude(api, b1, DIR_TETE_Y, dirSw(k), 0.016, 0.008);
     g.add(ad, c);
     return fin;
   });
-  const dansSwivel = (k) => [add(boutsSwivel[k], mul(versArriere, 0.06)), add(boutsSwivel[k], mul(versArriere, 0.025)), boutsSwivel[k]];
+  const dansSwivel = (k) => [add(boutsSwivel[k], mul(dirSw(k), 0.22)), add(boutsSwivel[k], mul(dirSw(k), 0.1)), add(boutsSwivel[k], mul(dirSw(k), 0.03)), boutsSwivel[k]];
 
   // ---- Banc de positionnement (panneau.js arrête ses boyaux devant le banc, sous la garde de lubrification du mât)
   // → fonctions de la tête : dip (section 2) → bloc YGI du support IMO horizontal (par la fente entre le bloc et la
@@ -626,7 +631,7 @@ export function boyauxTete(api) {
       if (nom === 'YGI dip') {
         const zf = -0.433;
         // Nappe du côté gauche : les boyaux pendent sous la tête (ph18) avant de remonter.
-        suite = [...[[4.42, 0.7, -0.18 - i * 0.02], [4.58, 0.42 + i * 0.02, -0.3 - i * 0.02], [4.72, 0.62, zf + 0.02], [4.76 + i * 0.012, 0.98, zf], [4.77 + i * 0.012, 1.1, zf]].map(w), [port[0], port[1] - 0.03, zf], add(port, [0, 0, 0.014]), port];
+        suite = [...[[4.42, 0.7, -0.18 - i * 0.02], [4.58, 0.42 + i * 0.02, -0.3 - i * 0.02], [4.72, 0.62, zf + 0.02], [4.76 + i * 0.012, 0.98, zf], [4.77 + i * 0.012, 1.1, zf]].map(w), add(port, add(mul(d, 0.09), [0, -0.03, 0])), add(port, mul(d, 0.035)), port];
       } else {
         // Remontée entre le bras et le mât (z ≈ 0), passage devant la garde du vérin d'inclinaison.
         const zc = 0.02 - (i - 2) * 0.022;
@@ -634,12 +639,12 @@ export function boyauxTete(api) {
         const zs = -0.475 - (i - 2) * 0.024;
         suite = nom === 'sélecteur'
           ? [...[[4.4, 0.72, -0.16 - i * 0.02], [4.55, 0.45 + i * 0.02, -0.28 - i * 0.02], [4.5, 0.75, zs + 0.02], [4.32, 1.12, zs], [4.24, 1.45, zs]].map(w), [port[0] - 0.12, 1.64, zs + 0.03], [port[0] + 0.01, port[1] + 0.07, port[2] - 0.02], add(port, mul(d, 0.03)), port]
-          : [...haut, [4.8, 1.95, -0.14 - (i - 4) * 0.025], [4.95, 1.9, -0.26 + (i - 4) * 0.02], [5.03, 1.83, -0.3 + (i - 4) * 0.02], ...dansSwivel(i - 4)];
+          : [...haut, [4.8, 1.95, -0.14 - (i - 4) * 0.025], [4.9, 1.97, -0.26 + (i - 4) * 0.03], ...dansSwivel(i - 4)];
       }
       B(`banc ${k + 1}${c} → ${nom}`, [...debut, ...suite], 0.011, { raccords: [false, true] });
     });
     // Sélecteur, troisième orifice → swivel, troisième voie (sortie stinger / rallonge vers le mât).
-    const pts = [SELECT[2], add(SELECT[2], [0, 0.05, 0]), add(SELECT[2], [0.01, 0.12, -0.035]), [4.75, 1.98, -0.45], [4.92, 1.95, -0.36], [5.0, 1.86, -0.3], ...dansSwivel(2)];
+    const pts = [SELECT[2], add(SELECT[2], [0, 0.05, 0]), add(SELECT[2], [0.01, 0.12, -0.035]), [4.75, 1.99, -0.45], [4.88, 1.99, -0.3], ...dansSwivel(2)];
     B('sélecteur → swivel', pts, 0.011);
     g.add(S.at(S.cyl(0.011, 0.012, 'red', { seg: 10 }), add(SWIVEL[3], mul(DIR_TETE_Y, 0.006))));
   }

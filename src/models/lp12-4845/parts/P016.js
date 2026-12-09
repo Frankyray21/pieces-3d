@@ -15,7 +15,7 @@
 // Plaque de table et ses deux butées d'appui du dessus : sans repère dans la liste (dessinées hors liste ; les butées
 // du dessus, cachées sous la semelle du XHS, ne sont pas dessinées).
 import { inch } from '../dim.js';
-import { MAST, TABLE_X } from './P014.js';
+import { MAST, TABLE_X, FEED_Y } from './P014.js';
 import { toleZY, tole, toleXZ, rect } from '../outils.js';
 
 export default function P016(api, opts = {}) {
@@ -100,15 +100,17 @@ export default function P016(api, opts = {}) {
     }
   }
 
-  // 6 — attaches du vérin d'avance (×2) : flasques en chape sous la plaque, percés pour l'axe Ø 1 po de l'œil de tige
-  // (P014, repère 19, en [TX − 0,2 ; −0,02 ; 0]).
-  const xa = TX - 0.2, ya = -0.02;
-  const flasque = [[xa - 0.07, yP0], [xa + 0.07, yP0], [xa + 0.07, ya - 0.045], [xa - 0.07, ya - 0.045]];
-  for (const s of [-1, 1]) api.part('6', at(tole(api, flasque, 0.025, 'red', [[xa, ya, I(0.52)]]), [0, 0, s * 0.035]), [0, -0.15, s * 0.12]);
-  // 5 — plaque support sous les flasques ; 7 — vis 1/2-13 × 1 1/2 (×4) et 8 — Grower, têtes en dessous.
-  const yS = ya - 0.045 - 0.006;
-  api.part('5', toleXZ(api, rect(xa, 0, 0.14, 0.12), 0.012, yS, 'red', [[xa - 0.045, -0.035, I(0.28)], [xa + 0.045, -0.035, I(0.28)], [xa - 0.045, 0.035, I(0.28)], [xa + 0.045, 0.035, I(0.28)]]), [0, -0.28, 0]);
-  for (const dx of [-0.045, 0.045]) for (const z of [-0.035, 0.035]) {
+  // 6 — attaches du vérin d'avance (×2) : flasques en chape sous la plaque, qui descendent par la fente du treillis
+  // du mât (P019) et serrent l'entretoise et le collier du corps du vérin (P014, repères 20 et 19 : deux axes
+  // Ø 1/2 po en TX − 0,2 ± 0,035, à y = FEED_Y + 0,05).
+  const xa = TX - 0.2, ya = FEED_Y + 0.05;
+  const flasque = [[xa - 0.07, yP0 - 0.012], [xa + 0.07, yP0 - 0.012], [xa + 0.07, ya - 0.012], [xa - 0.07, ya - 0.012]];
+  for (const s of [-1, 1]) api.part('6', at(tole(api, flasque, 0.025, 'red', [[xa - 0.035, ya, I(0.26)], [xa + 0.035, ya, I(0.26)]]), [0, 0, s * 0.035]), [0, -0.15, s * 0.12]);
+  // 5 — plaque support des flasques, vissée sous la plaque de table (au-dessus du treillis du mât) ; 7 — vis
+  // 1/2-13 × 1 1/2 (×4) et 8 — Grower, têtes en dessous, de part et d'autre des flasques et hors des traverses.
+  const yS = yP0 - 0.006;
+  api.part('5', toleXZ(api, rect(xa, 0, 0.14, 0.16), 0.012, yS, 'red', [[xa - 0.06, -0.065, I(0.28)], [xa - 0.025, -0.065, I(0.28)], [xa - 0.06, 0.065, I(0.28)], [xa - 0.025, 0.065, I(0.28)]]), [0, -0.28, 0]);
+  for (const dx of [-0.06, -0.025]) for (const z of [-0.065, 0.065]) {
     api.part('8', ring(I(0.45), I(0.26), I(0.12), 'zinc', { pos: [xa + dx, yS - 0.006 - I(0.06), z] }), [0, -0.36, 0]);
     api.part('7', bolt(I(0.5), I(1.5), 'zinc', { axis: '-y', pos: [xa + dx, yS - 0.006 - I(0.12), z] }), [0, -0.44, 0]);
   }

@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { inch } from '../dim.js';
 import { GA } from './P004.js';
-import { tole, toleZY, rrect } from '../outils.js';
+import { tole, toleZY, toleXZ, rect, rrect } from '../outils.js';
 import { bague, axe, graisseur, pile, poser, RP, RF, plus } from './P006.js';
 
 // Couronne d'orientation dans son repère propre : axe +y, face de fixation du stator à y = 0, face de sortie à
@@ -98,7 +98,8 @@ export function entrainement(api, zw = 1) {
   // Bloc de contre-pilotage Sun YGI contre le moteur White, deux cartouches CBCALHN vissées sur le dessus.
   const xb = xA - 0.075, zb = ze - zw * 0.105;
   out.bloc = group(box(0.075, 0.07, 0.05, 'castAlu', { r: 0.003, pos: [xb, yv, zb] }));
-  for (const dx of [-0.017, 0.017]) out.bloc.add(at(cyl(0.006, 0.003, 'blackOxide', { axis: 'z' }), [xb + dx, yv - 0.015, zb - zw * 0.026]));
+  // Orifices V1 / V2 sur la face tournée vers l'arrière de la tête (−y de la couronne), loin de la joue.
+  for (const dx of [-0.017, 0.017]) out.bloc.add(at(cyl(0.006, 0.003, 'blackOxide', { axis: 'y' }), [xb + dx, yv - 0.0365, zb]));
   out.cb = [-0.019, 0.019].map((dx) => group(
     S.nut(0.028, 0.016, 'zinc', { pos: [xb + dx, yv + 0.043, zb] }),
     cyl(0.011, 0.03, 'zinc', { pos: [xb + dx, yv + 0.066, zb] }),
@@ -141,7 +142,8 @@ export default function P008(api) {
     const iz = 2 * zj - ej;
     g.add(toleZY(api, rect4(iz, 0.2), 0.016, -0.27, 'red', [[0, 0, 0.055], [0.05, 0.065, 0.007], [-0.05, 0.065, 0.007], [0.05, -0.065, 0.007], [-0.05, -0.065, 0.007]]));
     g.add(box(0.3, 0.02, iz, 'red', { pos: [-0.5, -0.07, 0] }));
-    g.add(at(box(0.26, 0.02, iz, 'red'), [-0.2, 0.215, 0], [0, 0, 0.29]));
+    // Tôle de dessus inclinée, percée d'une fenêtre au-dessus des orifices du swivel (les raccords la traversent).
+    g.add(at(group(toleXZ(api, rect(0, 0, 0.26, iz), 0.02, 0, 'red', [rect(0.032, 0, 0.165, iz - 0.04)])), [-0.2, 0.175, 0], [0, 0, 0.29]));
     api.add(g);
   }
 

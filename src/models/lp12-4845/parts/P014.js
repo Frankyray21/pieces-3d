@@ -15,6 +15,11 @@ import { verinAB, perforee, rrect, toleZY, toleXZ, rect, M, sousOu } from '../ou
 export const MAST = { L: inch(110), zc: 0.2, cw: 0.09, ch: 0.16, broche: 0.34 };
 // Position de la table (centre) en transport : avancée, mandrin contre le serre-tiges.
 export const TABLE_X = -0.94;
+// Vérin d'avance (repère 9), d'après les feuilles P015 et P019 : œil de tige ancré à l'avant du mât sur l'axe 4 de
+// P019 (x = FEED_X), corps fixé sous la table par l'entretoise 20 et les axes 19 dans les flasques de la table (P016,
+// repère 6, en x = TABLE_X − 0,2), fond vers l'arrière ; les deux orifices sont groupés près du fond (le tube rigide
+// du dessin ramène l'orifice côté tige vers l'arrière). Axe à y = FEED_Y entre les membrures.
+export const FEED_X = -0.5, FEED_Y = -0.015;
 
 // Les repères 2, 4, 5, 7 et 11 insèrent leur sous-ensemble détaillé (P017, P016, P018, P019, P023) ; le bloc
 // simplifié écrit ici ne sert que de secours si le sous-ensemble manque.
@@ -134,12 +139,20 @@ export default function P014(api, opts = {}) {
     api.part('21', g, [0, -0.3, 0]);
   }
 
-  // 9 — vérin d'avance 3 × 41 po entre les membrures : fond ancré à l'arrière, tige à l'oreille de la table ;
-  // 20 — entretoise du vérin ; 19 — axes à chape (×2).
-  const A = [-L + 0.5, -0.02, 0], B = [TX - 0.2, -0.02, 0];
-  api.part('9', verinAB(api, A, B, I(3), { rodR: I(0.875), ext: 0.26, mat: 'black' }), [0, -0.3, 0]);
-  api.part('20', box(0.08, 0.05, 0.1, 'red', { pos: [A[0] - 0.02, -0.02, 0] }), [0, -0.2, 0]);
-  for (const P of [A, B]) api.part('19', at(cyl(I(0.5), 0.12, 'zinc', { axis: 'z' }), P), [0, -0.2, 0.25]);
+  // 9 — vérin d'avance 3 × 41 po entre les membrures (voir FEED_X) : corps de TX − 1,15 à TX + 0,1, collier d'attache
+  // en TX − 0,2, tube rigide de l'orifice côté tige vers le bloc d'orifices du fond ; 20 — entretoise entre le collier
+  // et les flasques de la table ; 19 — axes à chape (×2) traversant flasques, entretoise et collier. L'axe de l'œil de
+  // tige est l'axe 4 de P019 (un seul axe par articulation).
+  const A = [TX - 1.15, FEED_Y, 0], B = [FEED_X, FEED_Y, 0], xa = TX - 0.2;
+  const fut = TX + 0.1 - A[0], lv = B[0] - A[0];
+  api.part('9', group(
+    verinAB(api, A, B, I(3), { rodR: I(0.875), ext: 1 - fut / lv, mat: 'black' }),
+    box(0.1, 0.03, 0.044, 'black', { r: 0.004, pos: [xa, FEED_Y + 0.05, 0] }),
+    box(0.06, 0.04, 0.05, 'black', { r: 0.004, pos: [A[0] + 0.1, FEED_Y + 0.055, 0] }),
+    rod([TX + 0.06, FEED_Y + 0.05, -0.03], [A[0] + 0.1, FEED_Y + 0.05, -0.03], 0.007, 'steel'),
+  ), [0, -0.3, 0]);
+  api.part('20', box(0.1, 0.012, 0.044, 'red', { pos: [xa, FEED_Y + 0.071, 0] }), [0, -0.2, 0]);
+  for (const dx of [-0.035, 0.035]) api.part('19', at(cyl(I(0.25), 0.1, 'zinc', { axis: 'z' }), [xa + dx, FEED_Y + 0.05, 0]), [0, -0.2, 0.25]);
 
   // 10 — base du serre-tiges MA053 (tôle zinguée) avec barre de sécurité ; 11 — serre-tiges Boyles 12HH (A8287) :
   // corps noir, bride laiton côté mandrin, poignée.
@@ -147,7 +160,7 @@ export default function P014(api, opts = {}) {
   api.part('10', group(
     box(0.36, 0.016, 2 * ZO + 0.04, 'zinc', { pos: [xC, yT + 0.008, 0] }),
     box(0.3, HS - 0.16 - yT, 0.28, 'zinc', { pos: [xC, (yT + HS - 0.16) / 2 + 0.008, 0] }),
-    box(0.02, HS - yT + 0.14, 0.36, 'zinc', { pos: [xC - 0.19, (yT + HS + 0.14) / 2, 0] }),
+    box(0.02, HS - yT + 0.14, 0.36, 'zinc', { pos: [xC - 0.225, (yT + HS + 0.14) / 2, 0] }),
     rod([xC - 0.17, HS, -0.2], [xC + 0.17, HS, -0.2], 0.012, 'safety'),
     rod([xC - 0.17, yT + 0.02, -0.2], [xC - 0.17, HS, -0.2], 0.012, 'safety'),
     rod([xC + 0.17, yT + 0.02, -0.2], [xC + 0.17, HS, -0.2], 0.012, 'safety'),
@@ -194,7 +207,8 @@ export default function P014(api, opts = {}) {
       g.add(box(0.74, 0.012, 0.11, 'red', { pos: [x, YS - 0.055, s * ZS] }));
       for (const k of [-1, 1]) g.add(box(0.74, 0.11, 0.012, 'red', { pos: [x, YS, s * ZS + k * 0.055] }));
       for (const dx of [-0.36, 0.36]) {
-        g.add(box(0.02, 0.15, 0.15, 'red', { pos: [x + dx, YS, s * ZS] }));
+        // Platine de bout percée au passage du stinger.
+        g.add(toleZY(api, rect(s * ZS, YS, 0.15, 0.15), 0.02, x + dx, 'red', [[s * ZS, YS, 0.045]]));
         g.add(S.bolt(I(0.5), I(1), 'brass', { axis: dx > 0 ? 'x' : '-x', pos: [x + dx * 1.03, YS + 0.055, s * ZS] }));
       }
     }

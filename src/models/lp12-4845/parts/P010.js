@@ -47,7 +47,8 @@ export default function P010(api) {
   {
     const g = group();
     g.add(at(tole(api, rrect(-0.35, -0.15, 0.35, 0.15, 0.01), 0.05, 'red', [oblong(0.06, 0.018).map(([u, v]) => [u - 0.18, v + 0.07]),
-      oblong(0.06, 0.018).map(([u, v]) => [u + 0.18, v - 0.07]), rrect(-0.02, -0.02, 0.02, 0.02, 0.003)]), [0, 0, (z1 + z2) / 2]));
+      oblong(0.06, 0.018).map(([u, v]) => [u + 0.18, v - 0.07]), rrect(-0.08, -0.09, 0.12, 0.09, 0.01)]), [0, 0, (z1 + z2) / 2]));
+    // (fenêtre centrale : passage de l'attache MA094 du vérin d'avance du mât, P019 repère 2, sous le caisson avant)
     for (const s of [-1, 1]) g.add(box(0.7, 0.03, 0.05, 'red', { pos: [0, s * 0.125, z1 - 0.025] }));
     api.part('2', g, [0, 0, 0.12]);
   }
@@ -64,7 +65,8 @@ export default function P010(api) {
   }
 
   // ---------------------------------------------------------------- 3 — brides en V, 9 — vis 3/4 × 2 (5, 6)
-  for (const xc of [-0.24, 0.24]) for (const s of [-1, 1]) {
+  // (à ±0,20 : la bride avant reste sur le mât, la bride arrière devant les plaquettes de la bande d'usure)
+  for (const xc of [-0.2, 0.2]) for (const s of [-1, 1]) {
     const g = group();
     // Barre debout à trois trous, lèvre en V qui vient sur la glissière du flanc du mât.
     g.add(box(0.22, 0.025, 0.13, 'red', { r: 0.002, pos: [0, s * (ZO + 0.02), -0.065] }));

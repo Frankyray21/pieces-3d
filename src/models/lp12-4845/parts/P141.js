@@ -3,8 +3,8 @@
 // Montage posé sur le porteur : REPÈRE DU PORTEUR (dim.js : origine au sol sous l'axe d'articulation, x vers l'avant,
 // y vers le haut, z vers la droite) ; P117 l'insère à l'identité.
 // Place (dessin, détail : côté GAUCHE, coin entre le garde-boue « LP12 » et le montant avant de la cabine ; photo ph26) :
-// godet de la lance (1) soudé par sa patte sur la face extérieure du flanc du garde-boue gauche, à son bout arrière,
-// au tiers bas ; joint torique (2) dans le godet ; deux attaches de capot à sangle caoutchouc (3) : l'une sur la face
+// godet de la lance (1) soudé par sa patte sur la face extérieure du montant avant gauche de la cabine, au bas (le
+// garde-boue recalé sur ph33 s'arrête à x = −2,55, devant la lance) ; joint torique (2) dans le godet ; deux attaches de capot à sangle caoutchouc (3) : l'une sur la face
 // extérieure du montant avant gauche de la cabine (tient la lance debout), l'autre sur la tablette du garde-boue
 // (tient le boyau d'aspiration de la lance). La lance et son boyau font partie du groupe de filtration portatif
 // 1013413 (P139, ligne 2), posé ici debout dans le godet.
@@ -64,7 +64,7 @@ export default function P141(api) {
   const { S } = api;
   const { at, group, box, cyl, lathe, extrude } = S;
   const { x, z, y0 } = LANCE;
-  const zf = -AR.ZE; // face extérieure du flanc du garde-boue gauche
+  const zf = -AR.cab.z; // face extérieure du montant avant gauche de la cabine (le garde-boue s'arrête à x = −2,55)
 
   // 1 — godet soudé 628-4088 : patte plate sur le flanc, godet tubulaire à fond, cordons.
   {

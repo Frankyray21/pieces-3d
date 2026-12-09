@@ -167,8 +167,9 @@ export default function P079(api) {
 
   // ------------------------------------------------------------ 6 — coupe-batterie (côté gauche, derrière le caisson avant)
   // Construit face vers +z puis tourné vers l'avant (+x) : platine sur la joue avant du garde-boue gauche (P047,
-  // x = -1,12), au-dessus du caisson des batteries ; corps et bornes dans le garde-boue.
-  const SW = { x: -1.118, y: 1.36, z: -0.68 };
+  // x = AR.aile.x1), sous la tablette et du côté extérieur (étiquette « BATTERY DISCONNECT » de ph26, à gauche et
+  // au-dessous du filtre de gavage P137 pendu devant le capot) ; corps et bornes dans le garde-boue.
+  const SW = { x: AR.aile.x1, y: 1.2, z: -0.84 };
   {
     const g = group(
       box(0.11, 0.13, 0.006, 'red', { pos: [0, 0, 0.003] }),

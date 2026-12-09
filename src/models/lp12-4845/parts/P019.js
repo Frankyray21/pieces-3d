@@ -13,7 +13,7 @@
 // Cotes hors tout : 2,79 × 0,24 × 0,55 m (avec les rails). Cotes cotées : longueur 110 po, visserie ; estimées :
 // sections (photos), attache MA094 (échelle du dessin).
 import { inch } from '../dim.js';
-import { MAST } from './P014.js';
+import { MAST, FEED_X, FEED_Y } from './P014.js';
 import { M, toleZY, rect } from '../outils.js';
 
 export default function P019(api) {
@@ -31,20 +31,29 @@ export default function P019(api) {
       g.add(box(L - 0.5, 0.075, 0.008, M.alu, { pos: [-L / 2 + 0.12, 0, s * (ZO + 0.004)] }));
       g.add(at(box(L - 0.5, 0.03, 0.03, 'steel'), [-L / 2 + 0.12, 0, s * (ZO + 0.008)], [Math.PI / 4, 0, 0]));
       // Plaquettes de retenue de la bande d'usure (dessin : quatre par flanc, deux vis chacune).
-      for (const x of [-0.62, -1.15, -1.68, -2.21]) {
+      for (const x of [-0.76, -1.21, -1.66, -2.11]) {
         g.add(box(0.07, 0.03, 0.008, 'red', { r: 0.002, pos: [x, -0.055, s * (ZO + 0.004)] }));
         for (const dx of [-0.022, 0.022]) g.add(bolt(I(0.25), I(0.5), 'zinc', { axis: s > 0 ? 'z' : '-z', pos: [x + dx, -0.055, s * (ZO + 0.008)] }));
       }
     }
     const x0 = -0.46, x1 = -L + 0.46, n = 6, pas = (x0 - x1) / n;
     const diag = Math.hypot(pas, gap), a = Math.atan2(gap, pas);
+    // Le treillis du dessus (côté table) laisse une fente axiale de 2 × FENTE où passent les flasques de la table
+    // (P016, repère 6) qui tiennent le vérin d'avance : diagonales et traverses du dessus en deux demi-barres.
+    const FENTE = 0.05;
     const barres = [];
     for (let k = 0; k < n; k++) {
       const xm = x0 - pas * (k + 0.5);
-      for (const s of [-1, 1]) barres.push(at(box(diag, 0.012, 0.04, 'red'), [xm, yT - 0.012, 0], [0, s * a, 0]));
+      for (const s of [-1, 1]) for (const c of [-1, 1]) {
+        // demi-diagonale du flanc c jusqu'au bord de la fente (z = c·FENTE)
+        const zA = c * (gap / 2), zB = c * FENTE;
+        const xA = xm - s * c * (pas / 2), xB = xm - s * c * (pas / 2) * (FENTE / (gap / 2));
+        const lg = Math.hypot(xB - xA, zB - zA);
+        barres.push(at(box(lg, 0.012, 0.04, 'red'), [(xA + xB) / 2, yT - 0.012, (zA + zB) / 2], [0, -Math.atan2(zB - zA, xB - xA), 0]));
+      }
     }
     for (let k = 0; k <= n; k++) {
-      barres.push(box(0.045, 0.012, gap, 'red', { pos: [x0 - pas * k, yT - 0.012, 0] }));
+      for (const c of [-1, 1]) barres.push(box(0.045, 0.012, gap / 2 - FENTE, 'red', { pos: [x0 - pas * k, yT - 0.012, c * (gap / 4 + FENTE / 2)] }));
       barres.push(box(0.05, 0.012, gap, 'red', { pos: [x0 - pas * k, -yT + 0.012, 0] }));
     }
     g.add(S.merged(barres, 'red'));
@@ -69,9 +78,10 @@ export default function P019(api) {
     api.add(g);
   }
 
-  // 1 — bagues 1 3/4 po (×2) soudées sur les faces intérieures des membrures ; 4 — axe du fond du vérin d'avance de
-  // la table (Ø 1 1/4 po, tête côté droit), au point A du vérin de P014.
-  const xA = -L + 0.5, yA = -0.02, zi = zc - cw / 2;
+  // 1 — bagues 1 3/4 po (×2) soudées sur les faces intérieures des membrures ; 4 — axe de l'œil de tige du vérin
+  // d'avance (Ø 1 1/4 po, tête côté droit). Le dessin (page 6) met les bagues à l'avant du mât, juste derrière le
+  // caisson avant : la tige est ancrée à l'avant et le corps du vérin suit la table (P014, repère 9).
+  const xA = FEED_X, yA = FEED_Y, zi = zc - cw / 2;
   for (const s of [-1, 1]) api.part('1', at(ring(I(0.875), I(0.64), 0.025, 'steel', { axis: 'z', seg: 24 }), [xA, yA, s * (zi - 0.0125)]), [0, 0, s * 0.12]);
   api.part('4', group(
     at(cyl(I(0.625), 2 * zi + 0.01, 'steel', { axis: 'z', seg: 20 }), [xA, yA, 0]),

@@ -1,7 +1,8 @@
 // P055 — Installation de la cabine 628-0596 (manuel 2011076, pages 30 et 31).
 // Montage posé sur le porteur : repère du porteur (dim.js : origine au sol sous l'axe d'articulation, x vers
-// l'avant, z vers la droite), aux cotes AR.cab de P028 (bloc du repère 3) : face arrière à x = -4,25, cloison
-// avant à x = -2,68, flancs à z = ±0,95, plancher à y = 0,66, dessous du toit à 2,42, dessus à 2,50.
+// l'avant, z vers la droite), aux cotes AR.cab de P028 (bloc du repère 3) : face arrière à x = -4,08, cloison
+// avant à x = -2,79, flancs à z = ±0,95, plancher à y = 0,66, dessous du toit à 2,29, dessus à 2,37 (cotes
+// recalées sur ph33 et sur les proportions des coupes A-A et B-B : cabine de 1,29 m de long).
 // Forme d'après le dessin (vue isométrique, vue arrière, coupes A-A et B-B) et les photos de la MRI 4845 :
 // cabine ouverte à poteaux en tube carré de 3 po, toit FOPS à coins arrière coupés, paroi arrière pleine
 // (fenêtre grillagée, quatre ouvertures de feux), entrées en biais aux deux coins arrière (coupe A-A : paroi
@@ -13,13 +14,15 @@
 // Feux à l'intérieur de la paroi arrière dans le caisson 626-5186 (coupe A-A).
 // Cotes : vis HHCS 1/4-20 × 1, 5/16-18 × 3/4, 1-1/2-12 × 5 (fixation avant au cadre, serrage 2650 lb·pi) et
 // rondelles (désignations) ; le reste à l'échelle des vues (≈ 2,6 mm/px en coupe A-A, 4,3 mm/px en vue arrière)
-// ramenée aux cotes AR. Hors tout ≈ 1,60 × 2,10 × 1,98 m.
+// ramenée aux cotes AR. Hors tout ≈ 1,36 × 1,97 × 1,98 m.
 import { inch } from '../dim.js';
 import { AR } from './P028.js';
 import { CONSOLE } from './P057.js';
 import { treillis, rrect, rect, slab, M, sousOu } from '../outils.js';
 
-export const CAB = { zr: 0.66, tube: 0.076, tole: 0.0064, panneau: 0.96, barreau: -3.33, consoleZ: 0.057 };
+/** Vis de la platine avant (hauteurs au-dessus du plancher). */
+export const PLATINE = { vis: [0.26, 0.14, 0.02] };
+export const CAB = { zr: 0.66, tube: 0.076, tole: 0.0064, panneau: 0.86, barreau: -3.29, consoleZ: 0.057 };
 
 export default function P055(api) {
   const { S } = api;
@@ -104,8 +107,11 @@ export default function P055(api) {
     g.add(box(0.05, 0.05, 2 * Z - 2 * c, 'red', { r: 0.004, pos: [x1 - c / 2, yp, 0] }));
     g.add(at(treillis(api, 2 * Z - 2 * c, toit - 0.07 - yp - 0.025, { pas: 0.05, d: 0.006 }), [x1 - c / 2, yp + 0.025, -Z + c], [0, -Math.PI / 2, 0]));
     // Platine de fixation avant au cadre motorisé (six vis de 1-1/2 po), goussets.
-    g.add(box(0.032, 0.5, 1.5, 'red', { pos: [x1 + 0.016, sol - 0.04, 0] }));
-    for (const z of [-0.45, 0, 0.45]) g.add(at(extrude([[0, 0], [0.12, 0], [0, 0.2]], 0.016, 'red'), [x1 - 0.12, sol - 0.25, z], [0, 0, 0]));
+    // Platine de 0,42 m de haut (sous le plancher jusqu'au pont du cadre), percée des six vis, contre la tôle arrière
+    // du cadre motorisé (CADRE.xr de P028).
+    const trous = [];
+    for (const z of [-0.65, 0.65]) for (const dy of PLATINE.vis) trous.push([z, sol + dy, I(0.8)]);
+    g.add(at(slab(api, rect(0, sol + 0.08, 1.5, 0.42), trous, 0.032, 'red'), [x1 + 0.016, 0, 0], [0, -Math.PI / 2, 0]));
     api.part('1', g, [0, 0.7, 0]);
   }
 
@@ -122,12 +128,7 @@ export default function P055(api) {
       // Rebords vissés sur la paroi (haut et bas).
       g.add(box(0.004, 0.03, 0.1, 'red', { pos: [xi + 0.002, yc + s * (h / 2 + 0.015), 0.35] }));
       g.add(box(0.004, 0.03, 0.1, 'red', { pos: [xi + 0.002, yc + s * (h / 2 + 0.015), -0.35] }));
-      // Feux : phares de travail à DEL carrés (extérieurs) et feux rouges oblongs (intérieurs), lentilles dans
-      // les ouvertures de la paroi.
-      g.add(box(0.06, 0.1, 0.09, 'blackCast', { r: 0.008, pos: [xi + 0.03, yc, s * 0.42] }));
-      g.add(box(0.004, 0.07, 0.065, 'lamp', { pos: [x0 + 0.001, yc, s * 0.42] }));
-      g.add(box(0.05, 0.075, 0.11, 'blackCast', { r: 0.008, pos: [xi + 0.025, yc, s * 0.24] }));
-      g.add(box(0.004, 0.05, 0.085, 'lampRed', { r: 0.01, pos: [x0 + 0.001, yc, s * 0.24] }));
+      // Les feux eux-mêmes (phares à DEL et feux rouges, lignes 13 et 18 de P079) se logent dans les ouvertures.
     }
     api.part('2', g, [0.4, 0, 0]);
     // 3 — vis HHCS-0.250NC × 1.000 (×4), 4 — rondelles Grower 1/4 (×4), 5 — rondelles plates 1/4 (×4), têtes
@@ -173,7 +174,7 @@ export default function P055(api) {
 
   // ------------------------------------------------------------ 10 — vis HHCS-1.500NF × 5.000 (×6) et 11 — rondelles étroites
   //     1-1/2 po (×6) : platine avant de la cabine sur le cadre motorisé, têtes vers l'avant.
-  for (const z of [-0.65, 0.65]) for (const dy of [0.2, 0.02, -0.18]) {
+  for (const z of [-0.65, 0.65]) for (const dy of PLATINE.vis) {
     const xp = x1 + 0.032;
     api.part('11', at(S.washer(I(1.25), I(0.78), I(0.16), 'zinc', { axis: 'x' }), [xp + I(0.08), sol + dy, z]), [0.3, 0, 0]);
     api.part('10', S.bolt(I(1.5), I(5), 'zinc', { axis: 'x', pos: [xp + I(0.16), sol + dy, z] }), [0.45, 0, 0]);

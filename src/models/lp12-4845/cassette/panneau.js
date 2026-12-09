@@ -445,8 +445,8 @@ export function panneau(api) {
     for (const [dz, dy] of [[-0.012, 0.008], [0.012, 0.008], [0, -0.012]]) {
       g.add(S.tube([[2.5, YA - 0.09 + dy, -0.88 + dz], [2.58, YA - 0.12 + dy, -0.88 + dz], [2.6, YA - 0.18, -0.86 + dz], [2.5, YD + 0.19, -0.72 + dz], [2.38, YD + 0.17, -0.6 + dz], [2.33, YD + 0.05, -0.52 + dz]], 0.0095, 'rubber', { ends: 'none', seg: 40 }));
     }
-    g.add(bague600(api, [2.585, YA - 0.17, -0.89], [0, 0, 0.2]));
-    g.add(bague600(api, [2.592, YA - 0.21, -0.862], [0, 0, 0.1]));
+    g.add(bague600(api, [2.585, YA - 0.13, -0.89], [0, 0, 0.2]));
+    g.add(bague600(api, [2.592, YA - 0.165, -0.862], [0, 0, 0.1]));
     for (const [x, z] of [[1.55, -0.8], [1.62, -0.78], [1.7, -0.8], [1.9, -0.8], [1.96, -0.78], [2.08, -0.8], [2.16, -0.78], [2.24, -0.8]]) {
       g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], [x - 0.04, YD + 0.12, z + 0.2], [x - 0.1, YD + 0.03, z + 0.38]], 0.0095, { material: K.gaineNoire }));
     }
@@ -456,9 +456,11 @@ export function panneau(api) {
   // bras sous les coffrets, traverses du toit.
   {
     const T = 0.04, yT = YB + 0.055;
+    // (le poteau avant, au-dessus de la roue avant gauche, repose sur la tablette du garde-boue, dessus y = 1,154)
     for (const x of [XA - 0.045, XB + 0.1]) {
-      g.add(box(T, yT - YD, T, M.gris, { pos: [x, (yT + YD) / 2, ZC] }));
-      g.add(box(0.1, 0.008, 0.1, M.gris, { pos: [x, YD + 0.004, ZC] }));
+      const y0 = x > 2.03 ? 1.154 : YD;
+      g.add(box(T, yT - y0, T, M.gris, { pos: [x, (yT + y0) / 2, ZC] }));
+      g.add(box(0.1, 0.008, 0.1, M.gris, { pos: [x, y0 + 0.004, ZC] }));
       g.add(box(T, T, ZC - ZF + 0.06, M.gris, { pos: [x, yT - 0.02, (ZC + ZF - 0.06) / 2] }));
     }
     g.add(box(XB + 0.1 - XA + 0.045 + T, T, T, M.gris, { pos: [(XA + XB + 0.055) / 2, yT - 0.02, ZC] }));
@@ -467,7 +469,7 @@ export function panneau(api) {
       g.add(box(T * 0.8, T, ZC - ZF + 0.01, M.gris, { pos: [x, YA - 0.02, (ZC + ZF) / 2 - 0.005] }));
     }
     // Jambes de force sous les bras, jusqu'au plancher.
-    for (const x of [XA + 0.2, XB - 0.2]) g.add(box(T, YA - 0.04 - YD, T, M.gris, { pos: [x, (YA - 0.04 + YD) / 2, ZC] }));
+    for (const x of [XA + 0.2, XB - 0.2]) { const y0 = x > 2.03 ? 1.154 : YD; g.add(box(T, YA - 0.04 - y0, T, M.gris, { pos: [x, (YA - 0.04 + y0) / 2, ZC] })); }
   }
 
   // Toit gris foncé débordant, légèrement incliné vers l'extérieur, bord avant roulé.
@@ -584,8 +586,8 @@ export function distributeurs(api) {
       g.add(S.tube([[x, y0 - 0.006, z1 + 0.014], [x + 0.008, YS + 0.006, z1 + 0.006], [x + 0.03, YS + 0.006, zm], [x + 0.05, YS + 0.01, z0 - 0.01]], 0.0045, 'black', { seg: 16, radial: 8 }));
       g.add(raccord(0.018, 0.04, 'y', [x, y1 + 0.004, 0.5]));
       g.add(raccord(0.016, 0.035, '-z', [x, y0 + 0.034, z0]));
-      g.add(S.hose([[x, y1 + 0.04, 0.5], [x + 0.008, YS + 0.26, 0.49], [x + 0.15 + k * 0.03, YS + 0.33 - k * 0.015, 0.32], [3.95 + k * 0.02, YS + 0.22, 0.22]], 0.011));
-      g.add(S.hose([[x, y0 + 0.034, z0 - 0.035], [x, YS + 0.17, z0 - 0.08], [x + 0.2 + k * 0.03, YS + 0.27, 0.28], [3.97 + k * 0.02, YS + 0.17, 0.2]], 0.01));
+      g.add(S.hose([[x, y1 + 0.04, 0.5], [x + 0.008, YS + 0.26, 0.49], [x + 0.15 + k * 0.03, YS + 0.33 - k * 0.015, 0.32], [3.9 + k * 0.03, YS + 0.22, 0.22]], 0.011));
+      g.add(S.hose([[x, y0 + 0.034, z0 - 0.035], [x, YS + 0.17, z0 - 0.08], [x + 0.2 + k * 0.03, YS + 0.27, 0.28], [3.915 + k * 0.03, YS + 0.17, 0.2]], 0.01));
     }
     g.add(S.merged(corps, 'zinc'), S.merged(bobines, 'plastic'), S.merged(ecrous, 'brass'), S.merged(connecteurs, 'plastic'));
     // Plaque d'extrémité, écrous des tirants aux deux bouts.
