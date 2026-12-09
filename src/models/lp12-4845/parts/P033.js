@@ -109,10 +109,11 @@ export default function P033(api) {
   api.part('7', collier(D2, [sepOut[0] + 0.012, sepOut[1], sepOut[2]], [1, 0, 0]), [0.05, 0.12, 0]);
   api.part('7', collier(D2, [engIn[0], engIn[1], engIn[2] + 0.015], [0, 0, 1]), [0, 0.12, 0.06]);
 
-  // 5 — boyau de retour 3/4 po (96 po) : culasse → raccord cannelé du réservoir ; 6 — colliers (×2) aux deux bouts.
+  // 5 — boyau de retour 3/4 po (96 po) : culasse → raccord cannelé du réservoir (à l'extérieur de l'alternateur P067) ;
+  //     6 — colliers (×2) aux deux bouts.
   const r5 = I(0.5);
   const engRet = MOT.fuelRet, tankRet = [ret[0] + xb + I(1.3), yb, ret[2]];
-  api.part('5', tuyau([[engRet[0], engRet[1], engRet[2] + 0.02], [engRet[0], engRet[1] + 0.03, engRet[2] + 0.12], [-2.2, 1.7, 0.3],
+  api.part('5', tuyau([[engRet[0], engRet[1], engRet[2] + 0.02], [engRet[0], engRet[1] + 0.03, engRet[2] + 0.12], [-2.2, 1.7, 0.375],
     [-2.42, 1.53, 0.41], [tankRet[0] + 0.12, tankRet[1] + 0.04, tankRet[2]], tankRet], r5), [0, 0.15, 0.15]);
   // Embout de retour sur la culasse (fait partie du moteur) : le collier serre le boyau sur lui.
   const D5 = 2 * r5 + 0.003;

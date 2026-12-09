@@ -59,12 +59,15 @@ export default function P019(api) {
     g.add(S.merged(barres, 'red'));
     // Caisson avant et plaque de bout percée (fenêtre carrée et trous de la plaque d'ancrage).
     g.add(box(0.42, ch, gap, 'red', { pos: [-0.23, 0, 0] }));
-    const bout = (x) => toleZY(api, rect(0, 0, 2 * ZO, ch + 0.02), 0.02, x, 'red',
-      [rect(0, -0.01, 0.07, 0.07), [-0.2, 0.05, 0.009], [0.2, 0.05, 0.009], [-0.2, -0.05, 0.009], [0.2, -0.05, 0.009]]);
+    const bout = (x, autres = []) => toleZY(api, rect(0, 0, 2 * ZO, ch + 0.02), 0.02, x, 'red',
+      [rect(0, -0.01, 0.07, 0.07), [-0.2, 0.05, 0.009], [0.2, 0.05, 0.009], [-0.2, -0.05, 0.009], [0.2, -0.05, 0.009], ...autres]);
     g.add(bout(-0.01));
     // Caisson arrière : plaque boulonnée à fenêtre carrée (boulons jaunis), verrou à crochet et son axe.
     const xa = -L + 0.21;
-    g.add(box(0.42, ch, gap, 'red', { pos: [xa, 0, 0] }));
+    // (caisson creux : dessus, dessous et cloison de fond entre les membrures ; les écrous du support de tige P018 et
+    // de la poulie P017 se logent dedans)
+    for (const y of [yT - 0.006, -yT + 0.006]) g.add(box(0.42, 0.012, gap, 'red', { pos: [xa, y, 0] }));
+    g.add(box(0.012, ch, gap, 'red', { pos: [xa + 0.204, 0, 0] }));
     g.add(S.at(S.extrude(rect(0, 0, 0.4, 2 * ZO + 0.05), 0.014, 'red', { holes: [rect(0.03, 0, 0.1, 0.1)] }), [xa, yT + 0.007, 0], [Math.PI / 2, 0, 0]));
     for (const dx of [-0.17, 0, 0.17]) for (const z of [-ZO, -0.1, 0.1, ZO]) {
       if (dx === 0 && Math.abs(z) < 0.2) continue;
@@ -74,7 +77,8 @@ export default function P019(api) {
     g.add(box(0.1, 0.03, 0.1, 'red', { r: 0.005, pos: [xa - 0.08, yT + 0.03, 0.12] }));
     g.add(at(cyl(0.02, 0.05, 'steel', { axis: 'y' }), [xa + 0.01, yT + 0.04, 0.06]));
     g.add(bolt(I(0.5), I(1), 'brass', { pos: [xa - 0.07, yT + 0.045, 0.06] }));
-    g.add(bout(-L + 0.01));
+    // (plaque arrière percée pour les quatre vis 1/2 po des pattes du support de tige P018 : y −0,05 / 0,06, z 0,033 / 0,07)
+    g.add(bout(-L + 0.01, [-0.05, 0.06].flatMap((y) => [0.033, 0.07].map((z) => [z, y, I(0.3)]))));
     api.add(g);
   }
 

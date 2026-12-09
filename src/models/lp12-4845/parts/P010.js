@@ -69,9 +69,11 @@ export default function P010(api) {
   for (const xc of [-0.2, 0.2]) for (const s of [-1, 1]) {
     const g = group();
     // Barre debout à trois trous, lèvre en V qui vient sur la glissière du flanc du mât.
-    g.add(box(0.22, 0.025, 0.13, 'red', { r: 0.002, pos: [0, s * (ZO + 0.02), -0.065] }));
+    // (la barre s'arrête sous le rail en V du flanc du mât, P019 : carré de 30 mm à 45° centré en ZO + 0,008 ; la lèvre
+    // vient en appui sur la face inférieure extérieure du rail)
+    g.add(box(0.22, 0.025, 0.11, 'red', { r: 0.002, pos: [0, s * (ZO + 0.02), -0.077] }));
     g.add(box(0.22, 0.04, 0.02, 'red', { r: 0.002, pos: [0, s * (ZO + 0.052), -0.12] }));
-    g.add(at(box(0.22, 0.022, 0.022, 'red'), [0, s * (ZO + 0.012), -0.002], [Math.PI / 4, 0, 0]));
+    g.add(at(box(0.22, 0.022, 0.022, 'red'), [0, s * (ZO + 0.0264), -0.0184], [Math.PI / 4, 0, 0]));
     api.part('3', at(g, [xc, 0, 0]), [0, s * 0.2, 0.05]);
     for (const dx of [-0.075, 0, 0.075]) {
       const ax = 'z';

@@ -221,8 +221,9 @@ export const PORTS = {
   triplex_aspiration: [XT + 0.11, YT - 0.085, ZT - 0.04],
   triplex_refoulement: [XT + 0.185, YT + 0.06, ZT - 0.04],
   triplex_soupape: [XT - 0.2, YT + 0.235, ZT - 0.04],
-  bout_eau_aspiration: [XT + 0.45, YD + 0.035, 0.6],
-  bout_eau_refoulement: [XT + 0.52, YD + 0.06, 0.66],
+  bout_eau_aspiration: [XT + 0.44, YD + 0.035, 0.6],
+  // (en deçà des montants de la potence du refroidisseur, x = 1,775 à 1,825)
+  bout_eau_refoulement: [XT + 0.488, YD + 0.06, 0.66],
   // Moteur hydraulique de la triplex : orifices à brides fendues A (vers la droite) et B (dessus), drain.
   mh_A: [1.735, YT, ZV + 0.065],
   mh_B: [1.735, YT + 0.055, ZV],
@@ -415,7 +416,7 @@ export function moteurPompes(api) {
   // puis descente en faisceau au bord arrière du plancher.
   g.add(at(fitting(0.03, 0.05, 'zinc', { axis: 'y', elbow: true }), [X + 0.03, Y + 0.148, 0.595], [0, Math.PI / 2, 0]));
   g.add(protec(api, [[X + 0.03, Y + 0.2, 0.57], [X + 0.0, Y + 0.25, 0.5], [X - 0.15, Y + 0.24, 0.42], [X - 0.29, Y + 0.08, 0.5], [X - 0.31, YD + 0.05, 0.56], [X - 0.31, YD - 0.16, 0.565]], 0.029));
-  g.add(protec(api, [[X + 0.075, Y + 0.17, 0.67], [X + 0.06, Y + 0.28, 0.62], [X - 0.12, Y + 0.28, 0.5], [X - 0.26, Y + 0.1, 0.62], [X - 0.27, YD + 0.05, 0.685], [X - 0.27, YD - 0.16, 0.69]], 0.027));
+  g.add(protec(api, [[X + 0.075, Y + 0.17, 0.67], [X + 0.06, Y + 0.28, 0.62], [X - 0.12, Y + 0.28, 0.5], [X - 0.265, Y + 0.1, 0.62], [X - 0.29, YD + 0.05, 0.685], [X - 0.29, YD - 0.16, 0.69]], 0.027));   // (2 cm derrière le chant du plancher)
   // Drains (boyaux moyens) et lignes de pilotage (petits) vers le même faisceau.
   g.add(protec(api, [[X - 0.125, Y + 0.06, 0.76], [X - 0.2, Y + 0.05, 0.72], [X - 0.33, Y - 0.05, 0.68], [X - 0.34, YD + 0.04, 0.645], [X - 0.34, YD - 0.16, 0.64]], 0.016));
   g.add(protec(api, [[X - 0.14, Y + 0.06, 0.46], [X - 0.22, Y + 0.0, 0.46], [X - 0.34, YD + 0.06, 0.51], [X - 0.34, YD - 0.16, 0.52]], 0.016));
@@ -443,8 +444,9 @@ export function triplex(api) {
   g.add(at(face, [xs, YD + (hs - 0.012) / 2, zb - 0.004]));
   g.add(at(slab(api, rect(0, 0, xb - xa, hs - 0.012), [rrect(-0.16, -0.035, 0.16, -0.005, 0.015)], 0.008, M.gris), [xs, YD + (hs - 0.012) / 2, za + 0.004]));
   for (const x of [xa + 0.004, xb - 0.004]) g.add(box(0.008, hs - 0.012, zb - za, M.gris, { pos: [x, YD + (hs - 0.012) / 2, zs] }));
-  g.add(box(xb - xa + 0.04, 0.03, 0.012, M.gris, { r: 0.002, pos: [xs, YD + 0.015, zb + 0.006] }));
-  for (const x of [xa + 0.01, xb - 0.01]) g.add(bolt(0.012, 0.03, 'brass', { axis: 'z', pos: [x, YD + 0.015, zb + 0.012], washer: true }));
+  // (la semelle s'arrête devant la platine du montant arrière de la potence du refroidisseur, qui finit en x = 1,08)
+  g.add(box(xb - xa - 0.005, 0.03, 0.012, M.gris, { r: 0.002, pos: [xs + 0.0225, YD + 0.015, zb + 0.006] }));
+  for (const x of [xa + 0.04, xb - 0.01]) g.add(bolt(0.012, 0.03, 'brass', { axis: 'z', pos: [x, YD + 0.015, zb + 0.012], washer: true }));
 
   // ---- Carter gris foncé (vilebrequin selon x) : corps, paliers, pattes boulonnées, couvercle arrière.
   const zc0 = 0.6, zc1 = ZT - 0.09;
@@ -500,11 +502,11 @@ export function triplex(api) {
   // ---- Refoulement : mamelon et té inox à droite de la tête, boyau noir vers l'avant puis vers le plancher.
   g.add(at(cyl(0.012, 0.04, M.inox, { axis: 'x' }), [XT + 0.13, YT + 0.06, ZT - 0.045]));
   g.add(at(fitting(0.026, 0.06, M.inox, { axis: 'x', tee: true }), [XT + 0.165, YT + 0.06, ZT - 0.045]));
-  g.add(S.hose([[XT + 0.2, YT + 0.06, ZT - 0.045], [XT + 0.3, YT + 0.075, ZT - 0.02], [XT + 0.44, YT + 0.0, ZT - 0.01], [XT + 0.52, YD + 0.14, ZT - 0.04], [XT + 0.52, YD + 0.06, 0.66]], 0.015));
+  g.add(S.hose([[XT + 0.2, YT + 0.06, ZT - 0.045], [XT + 0.3, YT + 0.075, ZT - 0.02], [XT + 0.43, YT + 0.0, ZT - 0.01], [XT + 0.488, YD + 0.14, ZT - 0.04], [XT + 0.488, YD + 0.06, 0.66]], 0.015));
   // Alimentation en eau : douille cannelée en bas à droite, boyau à collier vers le plancher.
   g.add(at(cyl(0.016, 0.05, M.inox, { axis: 'x' }), [XT + 0.13, YT - 0.085, ZT - 0.04]));
   g.add(at(nut(0.034, 0.016, M.inox, { axis: 'x' }), [XT + 0.115, YT - 0.085, ZT - 0.04]));
-  const eau = [[XT + 0.14, YT - 0.085, ZT - 0.04], [XT + 0.28, YT - 0.09, ZT - 0.02], [XT + 0.41, YD + 0.12, ZT - 0.01], [XT + 0.45, YD + 0.035, 0.84], [XT + 0.45, YD + 0.035, 0.6]];
+  const eau = [[XT + 0.14, YT - 0.085, ZT - 0.04], [XT + 0.28, YT - 0.09, ZT - 0.02], [XT + 0.41, YD + 0.12, ZT - 0.01], [XT + 0.44, YD + 0.035, 0.84], [XT + 0.44, YD + 0.035, 0.6]];
   g.add(tube(eau, 0.021, 'hose', { ends: 'none', seg: 50, radial: 14, tension: 0.4 }));
   g.add(collier(api, 0.022, 'x', [XT + 0.16, YT - 0.085, ZT - 0.04], Math.PI / 2));
 

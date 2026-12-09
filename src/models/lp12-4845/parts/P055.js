@@ -98,7 +98,8 @@ export default function P055(api) {
     const wz = zr - c;
     const ar = slab(api, rect(0, (sol + toit) / 2, 2 * wz, H), [
       rrect(-0.55, 1.5, 0.55, toit - 0.12, 0.08),
-      ...[-1, 1].flatMap((s) => [rect(s * 0.42, 1.29, 0.075, 0.085), rrect(s * 0.24 - 0.045, 1.26, s * 0.24 + 0.045, 1.32, 0.025)]),
+      // (ouvertures à la taille des feux de P079 : phares Ø 0,104, boîtiers des feux rouges 0,11 × 0,075)
+      ...[-1, 1].flatMap((s) => [rect(s * 0.42, 1.29, 0.11, 0.11), rrect(s * 0.24 - 0.058, 1.251, s * 0.24 + 0.058, 1.329, 0.014)]),
     ], t, 'red');
     g.add(at(ar, [x0 + t / 2, 0, 0], [0, -Math.PI / 2, 0]));
     g.add(at(treillis(api, 1.1, toit - 0.12 - 1.5, { pas: 0.05, d: 0.006 }), [x0 + t + 0.004, 1.5, -0.55], [0, -Math.PI / 2, 0]));
@@ -106,7 +107,9 @@ export default function P055(api) {
     g.add(at(decal(api, 'roger', 0.24), [x0 - 0.0015, 1.41, 0], [0, -Math.PI / 2, 0]));
     // Cloison avant : panneau bas plein, grillage haut.
     // (trou bas à droite : flexible de l'extinction d'incendie, P149)
-    g.add(at(slab(api, rect(0, sol + hp / 2, 2 * Z - 2 * c, hp), [[0.8, sol + 0.08, 0.02]], t, 'red'), [x1 - t / 2, 0, 0], [0, -Math.PI / 2, 0]));
+    // (passe-câbles oblong à 1,035 m pour les gaines du faisceau P077 qui vont du tableau de bord au compartiment moteur,
+    //  et trou bas de la gaine de l'extinction, P077, à z = 0,45)
+    g.add(at(slab(api, rect(0, sol + hp / 2, 2 * Z - 2 * c, hp), [[0.8, sol + 0.08, 0.02], rrect(-0.2, 1.01, 0.08, 1.06, 0.02), [0.45, 0.8, 0.012]], t, 'red'), [x1 - t / 2, 0, 0], [0, -Math.PI / 2, 0]));
     g.add(box(0.05, 0.05, 2 * Z - 2 * c, 'red', { r: 0.004, pos: [x1 - c / 2, yp, 0] }));
     g.add(at(treillis(api, 2 * Z - 2 * c, toit - 0.07 - yp - 0.025, { pas: 0.05, d: 0.006 }), [x1 - c / 2, yp + 0.025, -Z + c], [0, -Math.PI / 2, 0]));
     // Platine de fixation avant au cadre motorisé (six vis de 1-1/2 po), goussets.
@@ -115,6 +118,7 @@ export default function P055(api) {
     const trous = [];
     for (const z of [-0.65, 0.65]) for (const dy of PLATINE.vis) trous.push([z, sol + dy, I(0.8)]);
     trous.push([0.55, 0.86, 0.016]); // traversée basse de l'extinction d'incendie (P149)
+    trous.push([0.45, 0.8, 0.012]); // traversée de la gaine de l'extinction (faisceau P077)
     g.add(at(slab(api, rect(0, sol + 0.08, 1.5, 0.42), trous, 0.032, 'red'), [x1 + 0.016, 0, 0], [0, -Math.PI / 2, 0]));
     api.part('1', g, [0, 0.7, 0]);
   }

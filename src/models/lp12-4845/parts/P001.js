@@ -44,12 +44,15 @@ export default function P001(api) {
     for (const s of [-1, 1]) {
       // (percés à l'aplomb des pions de centrage du cadre avant, P003 repère 7, qui s'y logent)
       g.add(toleXZ(api, rect(1.85, s * PIONS.z, 2.45, 0.1), YD - 0.07 - RAIL, (RAIL + YD - 0.07) / 2, M.gris, PIONS.x.filter((x) => x < 3.07).map((x) => [x, s * PIONS.z, 0.044])));
-      for (const x of PIONS.x) g.add(at(ring(0.05, 0.034, 0.03, M.gris, { axis: 'y' }), [x, RAIL + 0.015, s * (PIONS.z + 0.085)]));
+      // (bagues des longerons aux pions arrière seulement : les pions avant sont sous le socle du bras, P004)
+      for (const x of PIONS.x.filter((x) => x < 3.07)) g.add(at(ring(0.05, 0.034, 0.03, M.gris, { axis: 'y' }), [x, RAIL + 0.015, s * (PIONS.z + 0.085)]));
     }
     // (traverse arrière-milieu à x = 1,23, à côté des pions de centrage arrière x = 1,327)
     for (const x of [0.7, 1.23, 1.95, 2.9]) g.add(box(0.08, 0.06, 2 * PIONS.z + 0.1, M.gris, { pos: [x, YD - 0.1, 0] }));
-    // Plancher gris foncé (tôle épaisse, coins arrondis) et bandes rouges et blanches sur ses chants.
-    g.add(toleXZ(api, rrect(x0, -ZE - 0.02, x1, ZE + 0.02, 0.05), 0.07, YD - 0.035, M.gris));
+    // Plancher gris foncé (tôle épaisse, coins arrondis) et bandes rouges et blanches sur ses chants ; deux trous à
+    // passe-tôle pour le refoulement de la pompe 44 et le pilotage LS qui remontent du dessous (cassette/boyaux.js) ;
+    // logements des pointes des pions de centrage arrière (P003 repère 7), qui dépassent des longerons.
+    g.add(toleXZ(api, rrect(x0, -ZE - 0.02, x1, ZE + 0.02, 0.05), 0.07, YD - 0.035, M.gris, [[1.7, 0.545, 0.04], [1.42, 0.55, 0.021], ...PIONS.x.filter((x) => x < 3.07).flatMap((x) => [[x, PIONS.z, 0.044], [x, -PIONS.z, 0.044]])]));
     for (const s of [-1, 1]) {
       g.add(at(bande(api, 1.2, 0.05, 'rbrbrb'), [1.3, YD - 0.035, s * (ZE + 0.021)], s > 0 ? null : [0, Math.PI, 0]));
       // Caisson rouge : écusson Machines Roger, ouïes, bride de la tuyauterie.
@@ -70,7 +73,8 @@ export default function P001(api) {
       g.add(at(bande(api, 0.3, 0.05, 'rbr'), [xb + 0.001, yf - 0.12, s * (zo + zi) / 2], [0, Math.PI / 2, 0]));
     }
     // Seconde bouteille de l'extinction automatique (photos, entre le moteur et le panneau, côté gauche).
-    const xe = 1.14, ze = -0.78;
+    // (à 1 cm devant la plaque noire du socle du moteur, qui finit en x = 1,07)
+    const xe = 1.175, ze = -0.78;
     g.add(at(lathe([[0, 0], [0.085, 0], [0.09, 0.01], [0.09, 0.42], [0.06, 0.47], [0.03, 0.48], [0, 0.48]], 'red', { axis: 'y', seg: 28 }), [xe, YD, ze]));
     g.add(at(cyl(0.028, 0.07, 'brass', { axis: 'y' }), [xe, YD + 0.51, ze]));
     g.add(at(S.gauge(0.022, { axis: 'z' }), [xe, YD + 0.52, ze - 0.03], [0, Math.PI, 0]));
@@ -81,7 +85,8 @@ export default function P001(api) {
     g.add(at(cyl(0.03, 0.05, 'red', { axis: 'y' }), [2.66, YD + 0.53, -0.9]));
     g.add(rod([2.66, YD + 0.42, -0.94], [2.7, YD + 0.72, -0.96], 0.008, 'zinc'));
     g.add(at(cyl(0.016, 0.1, 'orange', { axis: 'z' }), [2.7, YD + 0.72, -0.99]));
-    g.add(S.hose([[2.66, YD + 0.56, -0.9], [2.6, YD + 0.7, -0.86], [2.5, YD + 0.5, -0.7], [2.4, YD + 0.12, -0.6]], 0.012));
+    // (le boyau contourne le bout avant de l'armoire et passe au-dessus des câbles d'alimentation 600 V)
+    g.add(S.hose([[2.66, YD + 0.56, -0.9], [2.63, YD + 0.68, -0.84], [2.57, YD + 0.6, -0.7], [2.5, YD + 0.45, -0.63], [2.42, YD + 0.3, -0.58], [2.38, YD + 0.22, -0.52]], 0.012));
     api.part('5', g, [0, -0.25, 0]);
   }
 

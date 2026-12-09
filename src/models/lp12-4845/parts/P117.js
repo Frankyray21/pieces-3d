@@ -581,7 +581,8 @@ export default function P117(api) {
   boyau(56, 16, f6T, court(tRet, 0.03), [[-0.85, 1.36, -0.33], [-0.6, 1.24, -0.34], ...cg(-0.52, 1.1), [-0.5, 0.53, -0.36]]);
   boyau(78, 16, pL1, court(tDr, 0.03), [[-1.08, 1.3, 0.15], [-1.05, 1.16, 0.13], [-0.8, 1.13, 0.06], [-0.6, 1.1, -0.2], ...cg(-0.478, 1.06), [-0.47, 0.5, -0.36]]);
   // Aspiration : réservoir → pompe (par le même couloir, en remontant).
-  boyau(55, 20, court(tAsp, 0.03), pS, [[-0.555, 0.58, -0.3], ...cg(-0.563, 1.07).reverse(), [-0.75, 1.12, -0.12], [-0.95, 1.14, -0.02]]);
+  // (passage bas devant la console, sous le Y du faisceau P077 qui dessert la valve de contrôle de traction)
+  boyau(55, 20, court(tAsp, 0.03), pS, [[-0.555, 0.58, -0.3], ...cg(-0.563, 1.07).reverse(), [-0.62, 1.12, -0.24], [-0.76, 1.07, -0.11], [-0.92, 1.07, -0.03]]);
   // Gavage : pompe → filtre (entrée) ; filtre (sortie, té 24) → pompe et bloc de remorquage, par l'ouverture du capot moteur.
   const tFs = te(24, filS, [0, 0, -1], [0, -1, 0]);
   const fE = raccord(98, filE, [0, 0, 1], [0, 1, 0]);
@@ -656,11 +657,14 @@ export default function P117(api) {
   // du capot), remontée devant la console.
   const PS = (z) => [[-0.97, 1.37, z], [-0.98, 1.36, -0.585], [-1.1, 1.33, -0.52]];
   const capotM = (zl, yl) => [[-1.135, 1.4, -0.49], [-1.135, 1.56, -0.45], [-1.13, 1.62, -0.31], [-1.2, 1.62, -0.3], [-1.225, 1.45, zl], [-1.225, 1.06, zl], [-1.18, yl, zl], [-0.84, yl, zl]];
-  const lane = { 74: [-0.386, 0.975], 105: [-0.398, 0.9875], 103: [-0.41, 0.975] };
-  const monte = [[-0.8, 0.982, -0.38], [-0.765, 0.99, -0.36], [-0.765, 1.07, -0.355]];
-  boyau(74, 6, e9.TCV, t7, [...PS(-0.95), ...capotM(...lane[74]), ...monte, [-0.79, 1.16, -0.14], [-0.85, 1.19, -0.1]]);
-  boyau(105, 6, e13.Q, r10g, [[-0.62, 1.31, -0.75], ...PS(-0.75).slice(1), ...capotM(...lane[105]), ...monte, [-0.77, 1.2, -0.3]]);
-  boyau(103, 6, e13.T, c8, [[-0.7, 1.33, -0.78], ...PS(-0.78).slice(1), ...capotM(...lane[103]), ...monte, [-0.78, 1.24, -0.32]]);
+  // Allées le long de la face intérieure du flanc gauche (z ≥ −0,414), sous la fourrure du capot de transmission et la
+  // tôle de dessus de l'avant du caisson (P028 : dessous à 0,99 et 0,984) ; montée de chacun par la lumière de cette
+  // tôle réservée aux boyaux (x réel −0,545 à −0,47, z −0,412 à −0,36).
+  const lane = { 74: [-0.383, 0.966], 105: [-0.404, 0.966], 103: [-0.393, 0.944] };
+  const monte = (x, z) => [[x - 0.02, 0.962, z], [x, 0.975, z], [x, 1.07, z + 0.01]];
+  boyau(74, 6, e9.TCV, t7, [...PS(-0.95), ...capotM(...lane[74]), ...monte(-0.776, lane[74][0]), [-0.79, 1.16, -0.14], [-0.85, 1.19, -0.1]]);
+  boyau(105, 6, e13.Q, r10g, [[-0.62, 1.31, -0.75], ...PS(-0.75).slice(1), ...capotM(...lane[105]), ...monte(-0.738, lane[105][0]), [-0.77, 1.2, -0.3]]);
+  boyau(103, 6, e13.T, c8, [[-0.7, 1.33, -0.78], ...PS(-0.78).slice(1), ...capotM(...lane[103]), ...monte(-0.757, lane[103][0]), [-0.78, 1.24, -0.32]]);
   // 73 et 100 : bloc 13 → par-dessus le caisson et l'armoire, passage avant, ouverture du capot de transmission.
   const ouv = (z) => [[-0.6, 1.33, -0.75], [-0.3, 1.3, -0.68], [-0.15, 1.25, -0.5], [-0.25, 1.21, -0.25], [-0.4, 1.14, z], [-0.5, 1.12, z]];
   boyau(73, 6, e13.T.branch, r7t, [[-0.72, 1.33, -0.8], ...ouv(-0.1), [-0.7, 1.22, -0.2], [-0.86, 1.22, -0.28]]);

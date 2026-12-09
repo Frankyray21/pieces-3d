@@ -78,7 +78,8 @@ export default function P163(api) {
   // ---------------------------------------------------------------- 1 — pompe 1011156 (P165)
   // Bride contre la face intérieure du flanc gauche du cadre (z = -0,414), réservoir vers l'intérieur, sortie vers
   // l'avant ; dessus du réservoir sous le pont (0,938).
-  const PP = [-2.6, 0.53, -0.414];
+  // (x = −2,56 : la fiche du cordon d'alimentation, sur la face arrière du carter, dégage la tôle arrière du cadre, x = −2,733)
+  const PP = [-2.56, 0.53, -0.414];
   const pompe = (c) => [PP[0] + c[0], PP[1] + c[1], PP[2] + c[2]];
   api.part('1', at(group(sousOu(api, 'P165', () => group(
     S.box(0.22, 0.144, 0.235, 'blackCast', { r: 0.01, pos: [0, 0, 0.13] }),
@@ -154,12 +155,16 @@ export default function P163(api) {
     g.add(S.hose([bout9, prol(bout9, d9, 0.04), [-2.36, 0.37, -0.35], [-2.34, 0.37, -0.5], [-2.34, 0.9, -0.5], [-2.34, 0.97, -0.515], bout3.map((v, i) => v - [0.04, 0, 0][i]), bout3], r));
     // Sorties de la 3e et de la 4e section → points : par-dessus le flanc gauche, le long du pont sous le moteur,
     // descente devant les chapes des vérins, passage de la traverse avant, nez d'articulation (lumières des âmes).
-    const tronc = (z0) => [[-2.0, 1.03, z0], [-1.9, 1.02, -0.36], [-0.86, 1.02, -0.36], [-0.8, 0.94, -0.15], [-0.62, 0.78, -0.1], [-0.45, 0.62, -0.07], [-0.25, 0.62, -0.05]];
+    // (allée à y = 1,095, z = −0,357 : au-dessus des gaines du faisceau P077 et des boyaux des moteurs arrière de P117,
+    // entre la descente des boyaux 74 / 103 / 105 de P117 le long du flanc et la console des blocs de P117 ; descente
+    // devant le bloc de translation avant, par la grande lumière de la tôle de dessus de l'avant du caisson)
+    const tronc = (z0) => [[-2.0, 1.095, z0], [-1.9, 1.095, -0.357], [-1.4, 1.095, -0.357], [-0.9, 1.095, -0.357], [-0.83, 1.09, -0.35], [-0.83, 1.07, -0.25],
+      [-0.815, 1.0, -0.135], [-0.79, 0.93, -0.12], [-0.7, 0.85, -0.11], [-0.62, 0.78, -0.1], [-0.45, 0.62, -0.07], [-0.25, 0.62, -0.05]];
     const ligne = (de, vers, pts) => {
       const a = bouts7[de], b = bouts8[vers];
       const s = de.endsWith('-1') ? -1 : 1;
       const zs = a[2] - s * 0.025;
-      g.add(S.hose([a, [a[0], a[1], zs], [a[0], 1.03, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r));
+      g.add(S.hose([a, [a[0], a[1], zs], [a[0], 1.095, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r));
     };
     // Gauche du dessin (s = -1) : tige gauche (3e section), articulation haute (4e).
     ligne('2-1', 'tigeG', [[corps(-0.04), 0.8, -0.1], [corps(-0.03), 0.84, -0.28]]);
@@ -178,7 +183,8 @@ export default function P163(api) {
       at(cyl(0.0258, 0.07, 'red', { axis: 'x', seg: 28 }), [0, 0, 0]),
       at(cyl(0.0258, 0.006, 'steel', { axis: 'x', seg: 28 }), [-0.112, 0, 0]),
     );
-    api.part('10', at(c, [-2.36, 0.95 + 0.0262, z]), [0, 0.12 + i * 0.03, -0.3]);
+    // (reculées à x = −2,40 : les gaines du faisceau P077 descendent devant elles, à x = −2,28)
+    api.part('10', at(c, [-2.4, 0.95 + 0.0262, z]), [0, 0.12 + i * 0.03, -0.3]);
   }
 
   return { view: { dir: [-0.7, 0.6, -1] } };

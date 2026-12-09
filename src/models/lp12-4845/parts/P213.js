@@ -20,6 +20,22 @@ import { BRIDE } from './P215.js';
 // Bac reculé de 0,16 m (x de -1,08 à -0,62) : il tombe ainsi dans le puits sec du caisson 628-2444 (P145), derrière le
 // compartiment d'huile du pan coupé, comme sur la vue en plan (batteries dans la moitié arrière du caisson).
 export const BATT = { x: -0.85, z: -0.76, fond: 0.93 };
+/**
+ * Câbles de sortie des batteries (− de la batterie arrière, + de la batterie avant), de la borne au-dessus du bord
+ * intérieur du puits du caisson 628-2444 (P145 : paroi du puits à z = −0,552, dessus à 1,235) : départ horizontal
+ * par une encoche du rabat du capot isolant (P079, ligne 4, rabat à z = −0,58), montée dans l'intervalle entre ce
+ * rabat et la paroi, passage par-dessus le bord ; le câble de démarreur et le câble de masse (P079, ligne 5)
+ * partent du bout. Le − longe l'intervalle vers l'avant jusque sous le coffre du capot de transmission (P047,
+ * paroi arrière à x = −0,985) avant de monter.
+ */
+export const SORTIES = (() => {
+  const W = 0.173, jeu = inch(1.45), yB = BATT.fond + 0.01 + 0.225 + 0.016;
+  const xm = BATT.x - (W + jeu) / 2 - 0.05, xp = BATT.x + (W + jeu) / 2 + 0.05, zb = BATT.z + 0.13;
+  return {
+    '-': [[xm, yB + 0.004, zb + 0.045], [xm + 0.005, yB + 0.009, zb + 0.063], [xm + 0.03, yB + 0.031, zb + 0.064], [-0.95, 1.245, -0.563], [-0.945, 1.262, -0.535], [-0.94, 1.264, -0.49]],
+    '+': [[xp, yB + 0.004, zb + 0.045], [xp, yB + 0.014, zb + 0.063], [xp - 0.001, 1.225, zb + 0.065], [xp - 0.002, 1.252, -0.55], [xp - 0.003, 1.264, -0.49]],
+  };
+})();
 const SZ = -1; // côté extérieur de la machine (gauche) : liaison entre batteries de ce côté, sorties vers le cadre
 
 export default function P213(api) {
@@ -105,8 +121,10 @@ export default function P213(api) {
     const a = B(0, '-'), b = B(1, '+');
     cables[0].push(cosse(a, [0, 0, -SZ]));
     cables[1].push(cosse(b, [0, 0, -SZ]));
-    cables[0].push(S.tube([[a[0], a[1] + 0.004, a[2] - SZ * 0.045], [a[0], a[1] + 0.02, a[2] - SZ * 0.09], [a[0] - 0.03, YT + 0.12, ZB - SZ * 0.3]], 0.008, 'black', { seg: 24, radial: 12 }));
-    cables[1].push(S.tube([[b[0], b[1] + 0.004, b[2] - SZ * 0.045], [b[0], b[1] + 0.02, b[2] - SZ * 0.09], [b[0] + 0.03, YT + 0.12, ZB - SZ * 0.3]], 0.008, 'lampRed', { seg: 24, radial: 12 }));
+    // (tracés : SORTIES, par-dessus la paroi du puits ; a et b sont les bornes de SORTIES)
+    void a; void b;
+    cables[0].push(S.tube(SORTIES['-'], 0.008, 'black', { seg: 32, radial: 12 }));
+    cables[1].push(S.tube(SORTIES['+'], 0.008, 'lampRed', { seg: 32, radial: 12 }));
   }
   // Chaque batterie avec ses cosses et ses câbles (la liaison suit la batterie arrière).
   batteries.forEach((bt, i) => api.part('1', group(bt, ...cables[i]), [(i ? 1 : -1) * 0.25, 0.3, 0]));

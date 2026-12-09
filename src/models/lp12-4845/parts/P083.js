@@ -551,10 +551,11 @@ export default function P083(api) {
   H('38', flex(r19a.outs[0], teA.outs[0], [[-0.98, 1.45, 0.3], [-0.86, 1.15, 0.05], [xt, 1.06, -0.05]], 8), [0.1, 0.1, 0]);
   H('39', flex(r19b.outs[0], teB.outs[0], [[-0.99, 1.48, 0.06], [-0.84, 1.18, 0.1], [xt, 1.07, 0.05]], 8), [0.1, 0.1, 0]);
   // Vérins croisés : A → fond du vérin gauche (31) et tige du vérin droit (40) ; B → fond du droit (31) et tige du gauche (32).
+  // (40 et 32 descendent par la lumière avant de la tôle de dessus du caisson, x réel > −0,385)
   H('31', flex(teA.outs[2], cylPort(-1, true), [[xt, 1.0, -0.2]], 8), [0, 0.08, -0.1]);
-  H('40', flex(teA.outs[1], cylPort(1, false), [[xt + 0.05, 1.0, 0.18], [-0.4, 0.95, 0.3]], 8), [0, 0.08, 0.1]);
+  H('40', flex(teA.outs[1], cylPort(1, false), [[-0.63, 1.03, 0.15], [-0.6, 0.99, 0.2], [-0.45, 0.96, 0.3]], 8), [0, 0.08, 0.1]);
   H('31', flex(teB.outs[1], cylPort(1, true), [[xt, 1.0, 0.2]], 8), [0, 0.08, 0.1]);
-  H('32', flex(teB.outs[2], cylPort(-1, false), [[xt + 0.05, 1.0, -0.18], [-0.4, 0.95, -0.3]], 8), [0, 0.08, -0.1]);
+  H('32', flex(teB.outs[2], cylPort(-1, false), [[-0.63, 1.03, -0.15], [-0.6, 0.99, -0.2], [-0.45, 0.96, -0.3]], 8), [0, 0.08, -0.1]);
 
   return { view: { dir: [1, 0.7, 0.9] } };
 }

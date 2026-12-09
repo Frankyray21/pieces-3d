@@ -278,7 +278,7 @@ export default function P004(api) {
     // Chape rouge soudée au cadre : deux joues, entretoise, axes.
     const joue = [[3.22, 0.95], [3.44, 0.95], [3.44, 0.74], [3.41, 0.44], [3.34, 0.355], [3.27, 0.4], [3.22, 0.62]];
     for (const k of [-1, 1]) g.add(at(tole(api, joue, 0.02, 'red', [[P0[0], P0[1], 0.026], [E0[0], E0[1], 0.02]]), [0, 0, z + k * 0.07]));
-    g.add(box(0.2, 0.3, 0.08, 'red', { pos: [3.33, 0.8, s * 0.525] }));
+    g.add(box(0.2, 0.2, 0.08, 'red', { pos: [3.33, 0.75, s * 0.525] }));   // (sous le socle coulissant, dessus y = RAIL)
     g.add(box(0.02, 0.3, 0.14, 'red', { pos: [3.23, 0.78, z] }));
     for (const Q of [P0, E0]) {
       g.add(at(cyl(0.024, 0.19, 'steel', { axis: 'z' }), [Q[0], Q[1], z]));
@@ -293,8 +293,10 @@ export default function P004(api) {
     g.add(at(bras, [P0[0], P0[1], z], [0, 0, ang]));
     // Vérin gris (corps vers le cadre, tige vers le pied) et ses boyaux.
     g.add(verinAB(api, [E0[0], E0[1], z], [E1[0], E1[1], z], 0.115, { rodR: 0.026, ext: 0.42, mat: M.grisVerin }));
-    g.add(S.hose([[3.5, 0.88, z], [3.42, 0.97, z - s * 0.05], [3.3, 0.98, z - s * 0.1]], 0.009));
-    g.add(S.hose([[3.9, 0.92, z], [3.6, 0.99, z - s * 0.04], [3.32, 1.0, z - s * 0.12]], 0.009));
+    // (les deux boyaux remontent au-dessus des joues de la chape et s'arrêtent sur le flanc de la dalle, z = ±0,60,
+    // au lieu d'entrer dans le socle coulissant)
+    g.add(S.hose([[3.5, 0.88, z], [3.42, 0.985, z], [3.3, 1.04, s * 0.612]], 0.009));
+    g.add(S.hose([[3.9, 0.92, z], [3.6, 1.0, z], [3.37, 1.065, s * 0.612]], 0.009));
     part('16', g, [0, -0.25, s * 0.35]);
 
     // Pied : deux joues, semelle inclinée à dents, axes du bras et de la tige.

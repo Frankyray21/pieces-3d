@@ -48,7 +48,7 @@ export default function P167(api) {
       g.add(at(S.bolt(0.004, 0.012, 'zinc', { axis: 'x' }), C(bx, 0.14 + dy, bz + 0.006), [0, a, 0]));
     }
     const [cx, cz] = rad(0.163), [dx, dz] = rad(0.2);
-    g.add(S.cable([C(cx, 0.152, cz), C(cx + 0.01, 0.17, cz - 0.01), C(dx, 0.175, dz), C(dx + 0.05, 0.168, dz - 0.03)], 0.003));
+    g.add(S.cable([C(cx, 0.152, cz), C(cx + 0.01, 0.17, cz - 0.01), C(dx, 0.175, dz), C(dx + 0.05, 0.168, dz + 0.01)], 0.003)); // (le long de la face intérieure du flanc)
     api.part('3', g, [0.18, 0.06, -0.18]);
   }
 

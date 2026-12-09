@@ -599,6 +599,7 @@ function cadreMotorise(api) {
   const trousAr = [];
   for (const z of [-0.65, 0.65]) for (const y of [0.92, 0.8, 0.68]) trousAr.push([z, y, I(0.8)]);
   trousAr.push([0.55, 0.86, 0.016]); // traversée du flexible de déclenchement de l'extinction (P149)
+  trousAr.push([0.45, 0.8, 0.012]); // traversée de la gaine de l'extinction (faisceau P077)
   g.add(toleZY(api, rect(0, (bas + pont) / 2, 1.5, pont - bas), I(1), xr - I(0.5), 'red', trousAr));
   for (const s of [-1, 1]) {
     g.add(toleXZ(api, [[xr, s * ZF], [xr, s * 0.75], [xr + 0.3, s * ZF]], tf, bas + tf / 2, 'red'));
@@ -642,8 +643,10 @@ function cadreMotorise(api) {
     g.add(toleZY(api, [[s * zi, 1.168], [s * 0.3, 1.168], [s * zi, 1.04]], 0.012, -1.48, 'red'));
   }
 
-  // Cornières d'appui du capot de transmission (vis 1/2 × 2 à ±0,385, feuille P047) le long du haut des flancs.
-  for (const s of [-1, 1]) g.add(toleXZ(api, rect(-0.79, s * (0.35 + zi) / 2, 0.76, zi - 0.35), 0.03, haut - 0.015, 'red'));
+  // Fourrures d'appui du capot de transmission (vis 1/2 × 2 à ±0,385, feuille P047) le long du haut des flancs, sous
+  // l'aile du longeron du cadre de transmission (z de 0,37 à 0,43) : plat de 10 mm, qui laisse libres en dessous les
+  // allées des boyaux (P117) et du faisceau (P077) le long de la face intérieure des flancs.
+  for (const s of [-1, 1]) g.add(toleXZ(api, rect(-0.79, s * (0.37 + zi) / 2, 0.76, zi - 0.37), 0.01, haut - 0.005, 'red'));
 
   // Traverse avant : passages des vérins de direction et des boyaux vers le cadre avant.
   g.add(toleZY(api, rect(0, (bas + haut) / 2, 2 * zi, haut - bas), 0.016, xf - 0.008, 'red',
@@ -652,7 +655,8 @@ function cadreMotorise(api) {
   // (deux grandes lumières de part et d'autre de la bande qui porte la plaque de traversée : passage des boyaux des
   // vérins de direction, P083 et P187)
   gF.add(toleXZ(api, rect((-0.7 + xaT) / 2, 0, xaT + 0.7, 2 * zi), 0.016, haut - 0.008, 'red',
-    [[-0.425, -0.04, 0.02], [-0.425, 0.04, 0.02], rrect(-0.6, -0.33, -0.465, 0.33, 0.03), rrect(-0.385, -0.33, xaT - 0.03, 0.33, 0.03)]));
+    [[-0.425, -0.04, 0.02], [-0.425, 0.04, 0.02], rrect(-0.6, -0.33, -0.465, 0.33, 0.03), rrect(-0.385, -0.33, xaT - 0.03, 0.33, 0.03),
+      rrect(-0.545, -0.412, -0.47, -0.36, 0.012)])); // (lumière des boyaux 74, 103, 105 de P117, le long du flanc gauche)
 
   // Chapes des vérins de direction (œil de fond, axes 626-1027 de 1-1/2 po, chapes de 3/4 po écartées de 1,6 po).
   {

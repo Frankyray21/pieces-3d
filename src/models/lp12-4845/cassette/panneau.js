@@ -45,7 +45,8 @@ const PRISE_F = [2.64, 1.86];     // centre de la face inclinée du capot
 const PRISE_Z = -0.81;
 
 // Récepteur de la télécommande (Scanreco G3) : boîtier inox sur poteau, devant l'armoire.
-const REC = { x: 2.835, y: 1.82, z: -0.42, w: 0.31, h: 0.34, d: 0.18 };
+// (x : 1 cm derrière les flasques de la tour du bras, P006, qui commencent en x = 2,98)
+const REC = { x: 2.8, y: 1.82, z: -0.42, w: 0.31, h: 0.34, d: 0.18 };
 
 // Transformateur HPS 5 kVA (boîte grise) derrière l'armoire, face vers l'arrière.
 const TX = { x0: 1.4, x1: 1.64, z0: -0.6, z1: -0.32, y0: YD + 0.3, y1: YD + 0.78 };
@@ -56,6 +57,23 @@ const BANC = { x0: 3.2, xe: 3.26, pas: 0.05, n: 7, y0: YS + 0.014, h: 0.067, z0:
 BANC.x1 = BANC.xe + BANC.n * BANC.pas;
 BANC.y1 = BANC.y0 + BANC.h;
 const xTiroir = (k) => BANC.xe + (k + 0.5) * BANC.pas;
+// Boyaux A (dessus) et B (dos) de chaque tiroir, arrêtés devant le banc. Ceux que boyaux.js prolonge vers la tête
+// (tiroirs 2 = dip, 6 = stinger / rallonge, 7 = rotation du mât) descendent au ras de la dalle et s'arrêtent plus
+// en avant, chacun dans son couloir (z), sous les bouts des autres : leur suite ne traverse aucun autre bout.
+const COULOIR = { 1: [0.2, 0.175], 5: [0.15, 0.125], 6: [0.1, 0.075] };
+const cheminBanc = (k, c) => {
+  const x = xTiroir(k);
+  if (c === 'A') {
+    const deb = [[x, BANC.y1 + 0.04, 0.5], [x + 0.008, YS + 0.26, 0.49], [x + 0.15 + k * 0.03, YS + 0.33 - k * 0.015, 0.32]];
+    if (!COULOIR[k]) return [...deb, [3.9 + k * 0.03, YS + 0.22, 0.22]];
+    const z = COULOIR[k][0];
+    return [...deb, [3.84, YS + 0.13, z + 0.03], [3.98, YS + 0.11, z], [4.1, YS + 0.11, z]];
+  }
+  const deb = [[x, BANC.y0 + 0.034, BANC.z0 - 0.035], [x, YS + 0.17, BANC.z0 - 0.08], [x + 0.2 + k * 0.03, YS + 0.27, 0.28]];
+  if (!COULOIR[k]) return [...deb, [3.915 + k * 0.03, YS + 0.17, 0.2]];
+  const z = COULOIR[k][1];
+  return [...deb, [3.85, YS + 0.13, z + 0.02], [3.98, YS + 0.11, z], [4.1, YS + 0.11, z]];
+};
 
 // Plaque des distributeurs au centre de la cassette (face équipée vers l'arrière, vers le moteur).
 const PL = { x: 1.6, t: 0.01, z0: -0.3, z1: 0.28, y0: YD + 0.36, y1: YD + 0.8 };
@@ -78,6 +96,12 @@ export const PORTS = (() => {
     P[`banc.${k + 1}.A`] = [xTiroir(k), BANC.y1 + 0.04, 0.5];
     P[`banc.${k + 1}.B`] = [xTiroir(k), BANC.y0 + 0.034, BANC.z0 - 0.035];
     P[`banc.${k + 1}.fonction`] = f;
+    // Bout de chaque boyau arrêté devant le banc et point précédent (direction du boyau), repris par boyaux.js.
+    for (const c of ['A', 'B']) {
+      const ch = cheminBanc(k, c);
+      P[`banc.${k + 1}.bout${c}`] = ch[ch.length - 1];
+      P[`banc.${k + 1}.avant${c}`] = ch[ch.length - 2];
+    }
   });
   P['banc.P'] = [BANC.x0 - 0.035, BANC.y0 + 0.05, 0.5];
   P['banc.T'] = [BANC.x0 - 0.035, BANC.y0 + 0.02, 0.5];
@@ -447,8 +471,11 @@ export function panneau(api) {
     }
     g.add(bague600(api, [2.585, YA - 0.13, -0.89], [0, 0, 0.2]));
     g.add(bague600(api, [2.592, YA - 0.165, -0.862], [0, 0, 0.1]));
+    // (au-dessus du garde-boue gauche, x > 2,03, les câbles passent par-dessus sa tablette, y = 1,147, et sa joue
+    // intérieure, z = −0,62, avant de descendre dans la cassette)
     for (const [x, z] of [[1.55, -0.8], [1.62, -0.78], [1.7, -0.8], [1.9, -0.8], [1.96, -0.78], [2.08, -0.8], [2.16, -0.78], [2.24, -0.8]]) {
-      g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], [x - 0.04, YD + 0.12, z + 0.2], [x - 0.1, YD + 0.03, z + 0.38]], 0.0095, { material: K.gaineNoire }));
+      const mi = x > 2.0 ? [[x - 0.02, 1.175, -0.65], [x - 0.03, 1.167, -0.607], [x - 0.06, 1.1, -0.57]] : [[x - 0.04, YD + 0.12, z + 0.2]];
+      g.add(S.cable([[x, YA - 0.002, z], [x, YA - 0.12, z + 0.01], ...mi, [x - 0.1, YD + 0.03, z + 0.38]], 0.0095, { material: K.gaineNoire }));
     }
   }
 
@@ -500,7 +527,8 @@ export function panneau(api) {
     g.add(at(S.ball(0.008, 'plastic'), [x - 0.09, y + h / 2 + 0.128, z]));
     g.add(box(0.05, 0.03, 0.045, K.ilme, { r: 0.004, pos: [x + 0.08, y + h / 2 + 0.015, z] }));
     g.add(box(0.045, 0.04, 0.04, K.ilme, { r: 0.008, pos: [x + 0.08, y + h / 2 + 0.05, z] }));
-    g.add(S.cable([[x + 0.105, y + h / 2 + 0.05, z], [x + 0.17, y + h / 2 + 0.03, z + 0.03], [x + 0.18, y - 0.1, z + 0.12], [x + 0.1, y - 0.4, z + 0.14]], 0.006));
+    // (le câble descend derrière le boîtier, devant les flasques de la tour du bras)
+    g.add(S.cable([[x + 0.105, y + h / 2 + 0.05, z], [x + 0.14, y + h / 2 + 0.035, z + 0.08], [x + 0.15, y + 0.08, z + 0.11], [x + 0.15, y - 0.1, z + 0.13], [x + 0.1, y - 0.4, z + 0.14]], 0.006));
     // Poteau gris et platine sous le boîtier.
     g.add(box(0.2, 0.008, 0.14, M.gris, { pos: [x, y - h / 2 - 0.004, z] }));
     g.add(box(0.05, y - h / 2 - 0.008 - (RAIL + 0.08), 0.05, M.gris, { pos: [x, (y - h / 2 - 0.008 + RAIL + 0.08) / 2, z + 0.02] }));
@@ -586,8 +614,8 @@ export function distributeurs(api) {
       g.add(S.tube([[x, y0 - 0.006, z1 + 0.014], [x + 0.008, YS + 0.006, z1 + 0.006], [x + 0.03, YS + 0.006, zm], [x + 0.05, YS + 0.01, z0 - 0.01]], 0.0045, 'black', { seg: 16, radial: 8 }));
       g.add(raccord(0.018, 0.04, 'y', [x, y1 + 0.004, 0.5]));
       g.add(raccord(0.016, 0.035, '-z', [x, y0 + 0.034, z0]));
-      g.add(S.hose([[x, y1 + 0.04, 0.5], [x + 0.008, YS + 0.26, 0.49], [x + 0.15 + k * 0.03, YS + 0.33 - k * 0.015, 0.32], [3.9 + k * 0.03, YS + 0.22, 0.22]], 0.011));
-      g.add(S.hose([[x, y0 + 0.034, z0 - 0.035], [x, YS + 0.17, z0 - 0.08], [x + 0.2 + k * 0.03, YS + 0.27, 0.28], [3.915 + k * 0.03, YS + 0.17, 0.2]], 0.01));
+      g.add(S.hose(cheminBanc(k, 'A'), 0.011));
+      g.add(S.hose(cheminBanc(k, 'B'), 0.01));
     }
     g.add(S.merged(corps, 'zinc'), S.merged(bobines, 'plastic'), S.merged(ecrous, 'brass'), S.merged(connecteurs, 'plastic'));
     // Plaque d'extrémité, écrous des tirants aux deux bouts.
@@ -669,16 +697,21 @@ export function distributeurs(api) {
     g.add(raccord(0.012, 0.03, 'y', [xc, y1 + 0.07, z0 + 0.05]));
     g.add(at(cyl(0.009, 0.014, 'plastic', { seg: 14 }), [xc, y1 + 0.1, z0 + 0.05]));
     g.add(raccord(0.014, 0.03, '-x', [xc - 0.03, y1 + 0.03, z0 + 0.05]));
-    g.add(S.hose([[xc - 0.06, y1 + 0.03, z0 + 0.05], [xc - 0.09, y1 + 0.0, z0 + 0.04], [xc - 0.09, YD + 0.3, z0 + 0.02], [xc - 0.05, YD + 0.05, z0 + 0.0]], 0.008));
+    // (descend devant le bloc, à gauche des raccords de la section 1 et entre les deux boyaux du moteur de la triplex
+    // qui passent sous le bloc, boyaux.js)
+    g.add(S.hose([[xc - 0.06, y1 + 0.03, z0 + 0.05], [xc - 0.085, y1 + 0.025, z0 + 0.03], [xc - 0.097, y1 - 0.01, z0 - 0.004], [xc - 0.1, YD + 0.5, z0 - 0.006],
+      [xc - 0.095, YD + 0.38, z0 + 0.018], [xc - 0.085, YD + 0.22, z0 + 0.02], [xc - 0.05, YD + 0.05, z0 + 0.0]], 0.008));
     for (const z of [z0 + 0.13, z0 + 0.17]) {
       g.add(at(S.nut(0.022, 0.01, 'blackCast'), [xc, y1 + 0.005, z]));
       g.add(at(cyl(0.009, 0.035, 'blackCast', { seg: 14 }), [xc, y1 + 0.027, z]));
     }
     // Entrée P (haut) et retour T (bas) : bouts arrêtés côte à côte au-dessus du plancher, repris par boyaux.js
     // (PORTS bloc3.boutP / bloc3.boutT).
+    // (ils descendent devant le flanc puis se retournent vers l'avant : leur bout est dirigé selon +x, dans l'axe de la
+    // suite dessinée par boyaux.js ; le boyau P passe à l'avant de celui du retour T)
     for (const [y, r, fin] of [[y0 + 0.12, 0.013, BOUT_B3P], [y0 + 0.04, 0.016, BOUT_B3T]]) {
       g.add(raccord(0.024, 0.04, 'z', [1.555, y, z1]));
-      g.add(S.hose([[1.555, y, z1 + 0.035], [1.555, y, z1 + 0.08], [fin[0] + 0.02, fin[1] + 0.06, fin[2] - 0.03], fin], r));
+      g.add(S.hose([[1.555, y, z1 + 0.035], [1.555, y, z1 + 0.08], [fin[0] - 0.025, fin[1] + 0.09, fin[2] - 0.01], [fin[0] - 0.04, fin[1], fin[2]], fin], r));
     }
     for (const [y, z] of [[y1 - 0.02, z0 + 0.01], [y0 + 0.02, z1 - 0.01]]) g.add(at(S.bolt(0.01, 0.03, 'zinc', { axis: '-x', washer: true }), [x0 - 0.001, y, z]));
   }

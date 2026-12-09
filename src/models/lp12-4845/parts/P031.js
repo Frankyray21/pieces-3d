@@ -191,7 +191,8 @@ export function moteurC44(api) {
   // Démarreur (côté gauche, au carter de volant) : nez, moteur, solénoïde, bornes, câble rouge.
   blk.push(cyl(0.05, 0.19, 'black', { axis: 'x', seg: 24, pos: [0.165, -0.1, 0.2] }));
   blk.push(cyl(0.028, 0.12, 'black', { axis: 'x', seg: 18, pos: [0.16, -0.035, 0.2] }));
-  for (const x of [0.12, 0.2]) stl.push(at(cyl(0.005, 0.02, 'copper', { axis: 'z', seg: 8 }), [x, -0.035, 0.232]));
+  // (bornes écartées du support moteur avant, plaque à x = 0,11 du repère moteur)
+  for (const x of [0.15, 0.2]) stl.push(at(cyl(0.005, 0.02, 'copper', { axis: 'z', seg: 8 }), [x, -0.035, 0.232]));
   const cableDem = S.cable([[0.2, -0.035, 0.24], [0.26, 0.0, 0.25], [0.34, -0.02, 0.2]], 0.008, { material: 'red' });
   // Jauge d'huile (tube, poignée jaune), anneaux de levage, reniflard, plaque signalétique.
   stl.push(tube([[0.545, -0.12, -0.165], [0.548, 0.15, -0.2], [0.55, 0.36, -0.235]], 0.005, 'steel', { seg: 24, radial: 8 }));

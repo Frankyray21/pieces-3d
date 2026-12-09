@@ -7,7 +7,7 @@
 // z = +0,12 ; bras horizontal vers l'avant et l'extérieur jusqu'au capteur (x = -0,02 ; z = +0,26), capteur suspendu
 // sous le bras, arbre vers le haut ; levier plat 1 × 3/16 po à RAIL + 4 po, fendu et serré sur l'arbre (HHCS 1/4 ×
 // 1-1/2), boutonnière à l'autre bout sur la vis à épaulement 3/8 × 5/8 vissée sous la barre-goujon Ø 1-1/4 po
-// (x = 0,10 ; z = 0,15), elle-même soudée sous l'oreille haute (RAIL + 6 po, P003).
+// (x = 0,05 ; z = 0,19), elle-même soudée sous l'oreille haute (RAIL + 6 po, P003).
 // Visserie aux cotes des désignations. Hors tout : x -0,12 → 0,12 ; y RAIL + 0,02 → RAIL + 0,15 ; z 0,08 → 0,31.
 import { RAIL, inch } from '../dim.js';
 
@@ -20,7 +20,7 @@ export default function P223(api) {
   const yP = RAIL + I(3.55); // dessus de la semelle de la potence
   const C = [-0.02, 0, 0.26]; // axe du capteur (x, z)
   const F = [-0.11, 0, 0.12]; // face d'appui de la platine sur le caisson
-  const G = [0.1, 0, 0.15]; // axe de la barre-goujon
+  const G = [0.05, 0, 0.19]; // axe de la barre-goujon (sous l'oreille haute de P003, entre son âme verticale, x ≥ 0,076, et son gousset, z ≤ 0,162)
   const ang = (a, b) => -Math.atan2(b[2] - a[2], b[0] - a[0]);
   const tp = I(0.25);
 

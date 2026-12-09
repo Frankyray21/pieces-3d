@@ -96,7 +96,8 @@ export default function P014(api, opts = {}) {
   // d'entraînement, vers l'avant : sous le mandrin quand le mât est couché (photos).
   const xf = xH + XHS.e / 2 + 0.02, zD = XHS.zD;
   api.part('23', group(
-    at(cyl(0.115, 0.03, 'red', { axis: 'x' }), [xf + 0.015, HS, zD]),
+    // (bride d'entrée en appui sur les têtes des vis 27 du couvercle de pompe de P024, 6 mm devant lui)
+    at(cyl(0.115, 0.023, 'red', { axis: 'x' }), [xf + 0.0185, HS, zD]),
     at(cyl(0.1, 0.16, 'red', { axis: 'x' }), [xf + 0.11, HS, zD]),
     at(ring(0.108, 0.098, 0.02, 'red', { axis: 'x' }), [xf + 0.1, HS, zD]),
     at(S.boltCircle(10, 0.1, I(0.5), I(0.5), 'zinc', { axis: 'x' }), [xf + 0.03, HS, zD]),
@@ -218,13 +219,15 @@ export default function P014(api, opts = {}) {
   // 8 — stingers (×2) : tubes noirs dans leurs supports, tige vers l'arrière ; 13 — rallonges 12 po ;
   // 12 — assises ; 15 — goupilles à anneau (×4, avec chaînettes). Sur ph16, les assises sont à un peu plus d'un
   // demi-mètre derrière le bout du mât, au-dessus de l'arrière du réservoir hydraulique.
-  const xr = -L - 0.18, xe = xr - 0.27;
+  const xr = -L - 0.18, xe = xr - 0.27, XB = -L + 0.037;
   for (const s of [-1, 1]) {
     const z = s * ZS;
     api.part('8', group(
       at(cyl(0.04, 0.72, 'black', { axis: 'x', seg: 24 }), [-L + 0.36, YS, z]),
-      at(cyl(0.046, 0.05, 'black', { axis: 'x', seg: 24 }), [-L + 0.02, YS, z]),
-      at(cyl(0.03, -xr - L + 0.04, 'black', { axis: 'x', seg: 20 }), [(xr - L) / 2, YS, z]),
+      // (bague de la goupille juste derrière la platine de bout du support, percée à Ø 90 mm ; tige intérieure
+      // engagée dans la rallonge et traversée par la goupille de la bague)
+      at(cyl(0.046, 0.05, 'black', { axis: 'x', seg: 24 }), [XB, YS, z]),
+      at(cyl(0.03, -xr - L + 0.08, 'black', { axis: 'x', seg: 20 }), [(xr - L) / 2 + 0.02, YS, z]),
       S.hose([[-L + 0.66, YS + 0.045, z], [-L + 0.5, YS + 0.12, z], [-L + 0.3, YS + 0.13, z - s * 0.06], [-L + 0.25, YS + 0.02, z - s * 0.1]], 0.012),
     ), [0, 0.2, s * 0.25]);
     api.part('13', group(
@@ -232,20 +235,26 @@ export default function P014(api, opts = {}) {
       at(cyl(0.045, 0.07, 'black', { axis: 'x', seg: 20 }), [xr - 0.02, YS, z]),
     ), [-0.2, 0.2, s * 0.25]);
     api.part('12', at(lathe([[0, 0], [0.034, 0], [0.034, 0.03], [0.05, 0.05], [0.055, 0.09], [0.04, 0.1], [0, 0.1]], 'black', { axis: 'x', seg: 24 }), [xe + 0.02, YS, z], [0, Math.PI, 0]), [-0.4, 0.2, s * 0.25]);
-    for (const x of [xr - 0.02, -L + 0.02]) {
+    // Goupilles : tige à travers la bague et la tige du stinger (dessous au ras de la bague), anneau au-dessus, chaînette
+    // posée sur le bord du profilé du support (goupille du stinger) ou sur la plaque du guide (goupille de la rallonge).
+    for (const x of [xr - 0.02, XB]) {
+      const chaine = x === XB
+        ? [[x + 0.006, YS + 0.058, z], [x + 0.025, YS + 0.068, z + 0.03], [x + 0.05, YS + 0.058, z + 0.055]]
+        : [[x - 0.006, YS + 0.058, z], [x - 0.025, YS + 0.068, z - s * 0.03], [x - 0.05, YS + 0.054, z - s * 0.06]];
       api.part('15', group(
-        at(cyl(0.006, 0.12, 'zinc', { axis: 'y' }), [x, YS, z]),
-        at(S.torus(0.03, 0.004, 'zinc', { axis: 'x' }), [x, YS + 0.07, z]),
-        tube([[x, YS + 0.05, z + 0.02], [x + 0.03, YS - 0.02, z + 0.06], [x + 0.07, YS + 0.0, z + 0.05]], 0.003, 'brass'),
+        at(cyl(0.006, 0.105, 'zinc', { axis: 'y' }), [x, YS + 0.0075, z]),
+        at(S.torus(0.03, 0.004, 'zinc', { axis: 'x' }), [x, YS + 0.085, z]),
+        tube(chaine, 0.003, 'brass'),
       ), [0, 0.3, s * 0.25]);
     }
   }
   // 14 — guide des stingers : plaque rouge reliant les deux rallonges, percée, avec bride noire.
   {
     const xg = xr - 0.14;
-    const g = group(toleXZ(api, rect(xg, 0, 0.2, 2 * ZS - 0.1), 0.012, YS + 0.045, 'red', [[xg + 0.02, 0.1, 0.03], rect(xg - 0.04, -0.2, 0.03, 0.14)]));
+    // (plaque 2,5 cm sous le fond du berceau du support de tige P018, qui passe au-dessus d'elle)
+    const g = group(toleXZ(api, rect(xg, 0, 0.2, 2 * ZS - 0.1), 0.012, YS + 0.02, 'red', [[xg + 0.02, 0.1, 0.03], rect(xg - 0.04, -0.165, 0.03, 0.08)]));
     for (const s of [-1, 1]) g.add(box(0.05, 0.1, 0.012, 'red', { pos: [xg, YS, s * (ZS - 0.045)] }));
-    g.add(box(0.03, 0.03, 2 * ZS, 'blackCast', { pos: [xg - 0.115, YS + 0.03, 0] }));
+    g.add(box(0.03, 0.03, 2 * ZS - 0.08, 'blackCast', { pos: [xg - 0.115, YS + 0.03, 0] }));   // (entre les deux rallonges)
     api.part('14', g, [-0.3, 0.3, 0]);
   }
 

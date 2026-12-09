@@ -14,7 +14,7 @@ export const CUVE = {
   L: 0.74, H: 0.34, W: 0.23,
   enc: { l: 0.055, h: 0.07 }, // encoches d'appui aux deux bouts du fond
   ch: 0.08, // chanfrein du coin haut, bout du remplissage
-  xR: -0.07, // décalage en travers du remplissage et des voyants
+  xR: -0.055, // décalage en travers du remplissage et des voyants (collerette dans la largeur de la cuve, côté cabine)
   zPV: [-0.1, 0.1], // centres des plaques de visite
 };
 // Collerette du remplissage : centre et normale (sur le chanfrein).

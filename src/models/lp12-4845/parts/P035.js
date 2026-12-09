@@ -114,7 +114,7 @@ export default function P035(api) {
       at(S.weldRing(0.038, 0.004, 'red'), [0, 0.01, 0]),
       at(cyl(0.008, 0.016, 'red', { seg: 12 }), [0.04, Lg * 0.6, 0], [0, 0, -Math.PI / 2]),
     );
-    api.part('3', poser(g, along(0.012), n), [0, 0.15, 0.25]);
+    api.part('3', poser(g, along(0.0125), n), [0, 0.15, 0.25]); // (bride posée sur la collerette, dessus à 0,012)
   }
   // 18 — vis 5/16 × 0,75 (×4), 19 — rondelles Grower (×4) : bride de la goulotte.
   for (let k = 0; k < 4; k++) {

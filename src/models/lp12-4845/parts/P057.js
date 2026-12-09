@@ -35,7 +35,10 @@ export default function P057(api) {
   {
     const g = group();
     const prof = [[dos, 0], [-0.084, 0], [-0.084, 0.077], [0, 0.077], [0, yMarche], [nez, yMarche], [nez, yNez], [zHaut, H], [dos, H]];
-    for (const s of [-1, 1]) g.add(at(extrude(prof, t, 'red'), [s * (L / 2 - t / 2), 0, 0], [0, -Math.PI / 2, 0]));
+    // (flanc avant percé de deux passe-câbles : sorties des gaines du faisceau P077 vers la cloison avant)
+    const passe = [[-0.255, 0.36], [-0.045, 0.36], [-0.045, 0.47], [-0.255, 0.47]];
+    const passeBas = [[-0.075, 0.085], [-0.005, 0.085], [-0.005, 0.125], [-0.075, 0.125]];
+    for (const s of [-1, 1]) g.add(at(extrude(prof, t, 'red', s > 0 ? { holes: [passe, passeBas] } : {}), [s * (L / 2 - t / 2), 0, 0], [0, -Math.PI / 2, 0]));
     // Dos : tôle à grande ouverture (fermée par la trappe 4).
     g.add(at(extrude([[-L / 2, 0], [L / 2, 0], [L / 2, H], [-L / 2, H]], t, 'red', { holes: [[[-0.28, 0.5], [0.28, 0.5], [0.28, 0.85], [-0.28, 0.85]]] }), [0, 0, dos + t / 2]));
     g.add(box(L, t, zHaut - dos, 'red', { pos: [0, H - t / 2, (dos + zHaut) / 2] }));
@@ -66,8 +69,10 @@ export default function P057(api) {
     g.add(at(extrude([[-L / 2, 0], [L / 2, 0], [L / 2, 0.077], [-L / 2, 0.077]], t, 'red'), [0, 0, -0.084 + t / 2]));
     // Patte de levage percée sur le dessus, côté arrière.
     g.add(at(extrude([[-0.018, 0], [0.018, 0], [0.018, 0.12], [0, 0.145], [-0.018, 0.12]], 0.01, 'red', { holes: [[0, 0.115, 0.011]] }), [-0.215, H, -0.084]));
-    // Cale de fixation à la cloison avant de la cabine (bout +x), boulons à la cloison.
-    g.add(box(0.084, 0.23, 0.2, 'red', { pos: [L / 2 + 0.042, 0.485, -0.15] }));
+    // Cale de fixation à la cloison avant de la cabine (bout +x), boulons à la cloison : profil en U ouvert vers le bas
+    // (les gaines du faisceau P077 passent dessous, du passe-câbles du flanc à celui de la cloison).
+    g.add(box(0.084, 0.008, 0.24, 'red', { pos: [L / 2 + 0.042, 0.596, -0.15] }));
+    for (const z of [-0.266, -0.034]) g.add(box(0.084, 0.23, 0.008, 'red', { pos: [L / 2 + 0.042, 0.485, z] }));
     api.part('1', g, [0, -0.15, 0]);
   }
 
