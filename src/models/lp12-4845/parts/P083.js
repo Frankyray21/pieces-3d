@@ -22,6 +22,7 @@
 // d'après leurs désignations (n° de taille en 1/16 po), flexibles aux diamètres extérieurs du commerce ; places,
 // longueurs et répartition des raccords le long des lignes ESTIMÉES (aucun dessin). Hors tout ≈ x −1,20 → −0,20,
 // y 0,45 → 1,90, z −0,40 → 0,98 m.
+import { corps } from './P028.js';
 import * as THREE from 'three';
 import { inch } from '../dim.js';
 import { sousOu, sansAjouts } from '../outils.js';
@@ -485,7 +486,7 @@ export default function P083(api) {
   // 15 — coudes 202702-8-8 sur les orifices des vérins de direction (dessus des fûts, P028 ligne 17).
   const cylPorts = [];
   for (const s of [-1, 1]) {
-    const A = [-0.68, 0.79, s * 0.3], B = [0.03, 0.79, s * 0.34]; // œils des vérins (VERINS de P187)
+    const A = [corps(-0.68), 0.79, s * 0.3], B = [corps(0.03), 0.79, s * 0.34]; // œils des vérins (VERINS de P187), en cotes du corps
     const u = V(B).sub(V(A)).normalize(), len = V(B).distanceTo(V(A)), bl = len * 0.6, r = I(1.75);
     for (const xl of [r * 1.05, bl - r * 1.1]) {
       const p = V(A).addScaledVector(u, xl).toArray();
@@ -537,7 +538,7 @@ export default function P083(api) {
   // 28 — T du distributeur → filtre de retour.
   H('28', flex(r11.outs[0], r62.outs[0], [[-0.96, 1.5, 0.2], [-0.92, 1.3, 0.55], [-0.88, 1.2, 0.86]], 12), [0.1, 0.1, 0]);
   // 26 — coupleur de drain (cloison 55) → orifice haut de la face extérieure du réservoir.
-  H('26', flex(bDr.int, r8.outs[0], [[-0.6, 1.22, 0.62], [-0.72, 1.1, 0.88]], 8), [0, 0, 0.12]);
+  H('26', flex(bDr.int, r8.outs[0], [[-0.62, 1.3, 0.62], [-0.75, 1.29, 0.86], [-0.86, 1.13, 0.885]], 8), [0, 0, 0.12]);
   // 30 — LS du distributeur → entrée 1 de la valve navette.
   H('30', flex(r43a.outs[0], r43b.outs[0], [[-0.96, 1.66, 0.05], [-0.72, 1.6, 0.3], [-0.7, 1.45, 0.55]], 4), [0, 0.12, 0]);
   // 36 — sortie de la navette (té 42) → orifice X de la pompe.

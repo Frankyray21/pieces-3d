@@ -19,6 +19,7 @@
 // (VERINS de P187) et aux bossages d'articulation du nez du cadre ; boyaux passés par-dessus le flanc, le long du
 // pont, puis par la traverse avant et le nez ; cartouches EP1 de 14 oz (Ø 51 × 230 mm) rangées à plat sur le pont,
 // au-dessus de la pompe (aucune place n'est dessinée).
+import { corps } from './P028.js'; // cotes du corps (le porteur recale P163, voir DXR)
 import * as THREE from 'three';
 import { RAIL } from '../dim.js';
 import { sousOu } from '../outils.js';
@@ -132,10 +133,10 @@ export default function P163(api) {
   }
   // 8 — coudes 2024-2-4 sur les quatre points graissés par la trousse, embouts tournés vers le répartiteur.
   const points = {
-    tigeG: { p: [0.03, RAIL + 0.01, -0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin gauche
-    tigeD: { p: [0.03, RAIL + 0.01, 0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin droit
-    artH: { p: [-0.088, RAIL + 0.112, -0.03], ax: [-1, 0, 0], cote: [0, 1, 0] }, // bossage haut d'articulation
-    artB: { p: [-0.088, RAIL - 0.368, -0.03], ax: [-1, 0, 0], cote: [0, 1, 0] }, // bossage bas d'articulation
+    tigeG: { p: [corps(0.03), RAIL + 0.01, -0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin gauche
+    tigeD: { p: [corps(0.03), RAIL + 0.01, 0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin droit
+    artH: { p: [corps(-0.088), RAIL + 0.112, -0.03], ax: [-1, 0, 0], cote: [0, -1, 0] }, // bossage haut d'articulation
+    artB: { p: [corps(-0.088), RAIL - 0.368, -0.03], ax: [-1, 0, 0], cote: [0, 1, 0] }, // bossage bas d'articulation
   };
   const bouts8 = {};
   for (const [k, { p, ax, cote }] of Object.entries(points)) {
@@ -161,11 +162,11 @@ export default function P163(api) {
       g.add(S.hose([a, [a[0], a[1], zs], [a[0], 1.03, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r));
     };
     // Gauche du dessin (s = -1) : tige gauche (3e section), articulation haute (4e).
-    ligne('2-1', 'tigeG', [[-0.25, 0.72, -0.3], [-0.05, 0.76, -0.36]]);
-    ligne('3-1', 'artH', [[-0.2, 0.9, -0.05]]);
+    ligne('2-1', 'tigeG', [[corps(-0.04), 0.8, -0.1], [corps(-0.03), 0.84, -0.28]]);
+    ligne('3-1', 'artH', [[corps(-0.06), 0.78, -0.05]]);
     // Droite du dessin (s = +1) : tige droite (3e), articulation basse (4e, H06-EEE-108).
-    ligne('21', 'tigeD', [[-0.25, 0.72, 0.3], [-0.05, 0.76, 0.36]]);
-    ligne('31', 'artB', [[-0.2, 0.53, -0.05]]);
+    ligne('21', 'tigeD', [[corps(-0.04), 0.8, 0.1], [corps(-0.03), 0.84, 0.28]]);
+    ligne('31', 'artB', [[corps(-0.06), 0.56, -0.05]]);
     api.part('11', g, [0, 0.08, -0.2], { labelAt: [-1.4, 1.02, -0.36] });
   }
 

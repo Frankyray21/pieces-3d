@@ -346,7 +346,7 @@ function capotsSecours(api) {
   }
   g.add(toleXZ(api, rect((capot.x0 + capot.x1) / 2, 0, capot.x1 - capot.x0, 2 * ZE), 0.012, capot.haut, 'red', [rect(-1.9, 0, 0.74, 0.6)]));
   g.add(S.box(0.012, capot.haut - caisson.haut, 1.2, 'red', { pos: [capot.x1, (capot.haut + caisson.haut) / 2, 0] }));
-  const R = ROUE.r, cx = ESSIEU_AR, ra = 0.66, da = Math.sqrt(ra * ra - 0.06 * 0.06);
+  const R = ROUE.r, cx = ESSIEU_AR - (ESSIEU_AR + 1.88), ra = 0.66, da = Math.sqrt(ra * ra - 0.06 * 0.06);
   const flanc = [[aile.x1, 0.5], [aile.x1, aile.haut], [aile.x0, aile.haut], [aile.x0, 0.5], [cx - da, 0.5],
     ...arc(cx, R, ra, Math.PI + 0.091, -0.091, 28), [cx + da, 0.5]];
   for (const s of [-1, 1]) {

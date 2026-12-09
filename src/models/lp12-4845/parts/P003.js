@@ -25,7 +25,9 @@ export default function P003(api) {
   const arche = [];
   for (let k = 0; k <= 12; k++) { const q = (k / 12) * Math.PI; arche.push([102.0625 + 5.6 * Math.cos(q), -11.4 + 5.6 * Math.sin(q)]); }
   const prof = P([[XV, 0], [146, 0], [146, -9.2], [123, -9.2], [118, -14.4], [107.6625, -14.4], ...arche, [96.4625, -14.4], [83, -14.4], [XV, -17.93]]);
-  const trous = [[I(70), I(-7), I(2.2)], [I(132), I(-4.6), I(1.6)]]; // passages de boyaux
+  // passages de boyaux ; fentes des verrous de cassette (P203 : goupille et câble de l'épingle) au droit des pions
+  const fente = (x) => { const r = I(0.3), pts = []; for (const [cx, cy, a0] of [[x + 1.7 - 0.3, -5.4 + 0.3, -Math.PI / 2], [x + 1.7 - 0.3, -1.0 - 0.3, 0], [x - 1.7 + 0.3, -1.0 - 0.3, Math.PI / 2], [x - 1.7 + 0.3, -5.4 + 0.3, Math.PI]]) for (let k = 0; k <= 4; k++) { const q = a0 + (k / 4) * (Math.PI / 2); pts.push([I(cx) + r * Math.cos(q), I(cy) + r * Math.sin(q)]); } return pts; };
+  const trous = [[I(70), I(-7), I(2.2)], [I(132), I(-4.6), I(1.6)], fente(52.25), fente(142.25)];
   const L = Math.hypot(XV - 5, ZF - ZN), a = Math.atan2(ZF - ZN, XV - 5);
   const profV = P([[0, 0], [L, 0], [L, -17.93], [0, -20.8]]);
   for (const [ref, s] of [['2', 1], ['3', -1]]) {
@@ -42,7 +44,7 @@ export default function P003(api) {
     pts.push([5.4, -ZN - 0.4], [5.4, ZN + 0.4]);
     // Alésage de la rotule 1000508 de l'axe d'articulation (Ø ext. 4-3/4 po, P197) et trou de la goupille de
     // verrouillage 626-1032 (P199) à côté de l'axe, en face de celui du nez du cadre motorisé.
-    const o = extrude(P(pts), I(t), 'red', { holes: [[0, 0, I(2.375)], [0, 0.13, 0.024]] });
+    const o = extrude(P(pts), I(t), 'red', { holes: [[0, 0, I(2.375)], [-0.03, 0.13, 0.024]] });
     return at(o, [0, I(y0 + t / 2), 0], [Math.PI / 2, 0, 0]);
   };
   // Chapes des œils de tige des vérins de direction (P187, œil à x = 0,03 m, z = ±0,34 m, 0,06 m sous le dessus) :
@@ -93,8 +95,9 @@ export default function P003(api) {
     const z = s * 16.75;
     const pion = S.lathe(P([[0, 3.6], [0.5, 3.6], [1.25, 2.2], [1.25, 0.6], [1.6, 0.6], [1.6, 0], [0, 0]]), 'steel', { axis: 'y', seg: 24 });
     api.part('7', group(
-      // console percée en travers pour le verrou de cassette 625-8217 (P203, axe à 1,6 po sous le dessus)
-      at(extrude(P([[-2, -3], [2, -3], [2, 0], [-2, 0]]), I(3.44), 'red', { holes: [[0, I(-1.6), I(0.56)]] }), [I(x), 0, I(s * 16.72)]),
+      // console percée en travers pour le verrou de cassette 625-8217 (P203, axe à 1,6 po sous le dessus), fendue
+      // par-dessous sur toute sa profondeur pour l'épingle et le câble
+      at(extrude(P([[-2, -3], [-1.4, -3], [-1.4, -0.9], [1.4, -0.9], [1.4, -3], [2, -3], [2, 0], [-2, 0]]), I(3.44), 'red'), [I(x), 0, I(s * 16.72)]),
       at(pion, [I(x), 0, I(z)]),
     ), [0, 0.3, 0]);
   }

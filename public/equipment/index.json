@@ -255,7 +255,7 @@
       "category": "Foreuse souterraine sur porteur articulé",
       "thumbnail": "equipment/lp12-4845/thumbnail.webp",
       "extras": ["bulles", "donnees", "entretien", "consignes", "schemas", "systemes"],
-      "status": "3D d'après les manuels reçus et les photos de la MRI 4845 : machine complète en position de transport, tout le manuel du porteur BTI 2011076 (203 pages, 101 assemblages), bras GA035, glissière DR-0119, rotation X-Spec 96-200, schémas hydrauliques et plans électriques ; sous-ensembles modélisés pièce par pièce au fur et à mesure (roues et moteurs de roue, essieu oscillant, cabine, capots, bras, mât, mandrin, serre-tiges…), équipement de la cassette de forage refait d'après les photos de détail"
+      "status": "3D d'après les manuels reçus et les photos de la MRI 4845 : machine complète en position de transport, 271 pages de documents reprises, 115 assemblages tous modélisés pièce par pièce (porteur BTI 2011076, bras GA035, glissière DR-0119, rotation X-Spec 96-200, mandrin et serre-tiges), cassette de forage et boyaux d'après les photos, positions recalées sur les photos par reconstitution de la caméra ; systèmes, données, entretien, consignes, schémas hydrauliques et plans électriques"
     },
     {
       "id": "makita-djr183",

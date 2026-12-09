@@ -9,7 +9,7 @@
 //   - à droite : pompe triplex en aluminium, réservoir hydraulique rouge à deux têtes de filtre, boîte du
 //     chargeur ; distributeurs sur la dalle du bras ; faisceaux de boyaux sous gaine spiralée vers la tête.
 // Le treuil de câble (ligne 4) est absent de la machine photographiée : il reste en document, sans 3D.
-import { inch, RAIL, ROUE, ESSIEU_AV, PIONS, CASSETTE, BRAS, MAT } from '../dim.js';
+import { inch, RAIL, ROUE, ESSIEU_AV, PIONS, CASSETTE, BRAS, MAT, ESSIEU_AR } from '../dim.js';
 import { MAST, TABLE_X } from './P014.js';
 // Équipement de la cassette détaillé d'après les photos : un module par groupe ; tant qu'une fonction n'existe pas,
 // le bloc simplifié écrit plus bas la remplace.
@@ -300,7 +300,8 @@ export default function P001(api) {
     // Vérin noir debout devant le montant avant de la cabine (photos des trois-quarts arrière et du profil gauche) :
     // corps du haut du capot jusqu'au pied posé près du sol, bride à la hauteur de la plate-forme de la cabine.
     const g = group();
-    const xt = -2.70, zt = s * 1.02, y0 = 0.12, y1 = 1.80;
+    // (x suit le corps arrière du porteur, calé sur l'essieu arrière : cotes relevées avec l'essieu à -1,88)
+    const xt = -2.70 + (ESSIEU_AR + 1.88), zt = s * 1.02, y0 = 0.12, y1 = 1.80;
     g.add(at(cyl(0.085, y1 - y0, 'black', { axis: 'y', seg: 36 }), [xt, (y0 + y1) / 2, zt]));
     g.add(at(cyl(0.092, 0.03, 'black', { axis: 'y', seg: 36 }), [xt, y1 + 0.015, zt]));
     g.add(at(cyl(0.11, 0.025, 'black', { axis: 'y', seg: 36 }), [xt, y0 - 0.0125, zt]));

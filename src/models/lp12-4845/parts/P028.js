@@ -9,7 +9,7 @@
 import { ROUE, RAIL, ESSIEU_AV, ESSIEU_AR, PIONS, inch } from '../dim.js';
 import { verinAB, arc, rrect, rect, roue, tole, toleXZ, toleZY, slab, treillis, bande, decal, M, sousOu, sansRefs, sansAjouts, sousAsm } from '../outils.js';
 
-// Cotes de la partie arrière (m). Relevées sur le profil gauche ph33 en rétro-projetant les pixels sur le plan du
+// Cotes de la partie arrière (m), en cotes du corps (voir DXR plus bas : le porteur les pose décalées de DXR). Relevées sur le profil gauche ph33 en rétro-projetant les pixels sur le plan du
 // flanc gauche (z = −0,97) avec la caméra de la photo reconstituée sur les deux roues (focale 1500 px, caméra à
 // (−1,57 ; 0,76 ; −9,09)), puis recoupées avec les dessins : cabine de 1,29 m (coupe A-A de la feuille P055 :
 // longueur ≈ 0,72 × largeur ; photo : poteau avant à −2,75, coin arrière à −3,95 / −4,04), dessus du toit à 2,37
@@ -25,6 +25,26 @@ export const AR = {
   aile: { x0: -2.55, x1: -1.15, haut: 1.36 },
   caisson: { x0: -1.12, x1: -0.38, bas: 0.32, haut: 1.23 },
 };
+
+/**
+ * Recalage de l'essieu arrière (dim.js : ESSIEU_AR passé de −1,88 à −1,62 d'après ph33 et la feuille P047). Tout le
+ * corps arrière (cadre, cabine, moteur et capots, garde-boue, caissons, réservoirs) a été modélisé et coté (AR, MOT,
+ * cotes écrites en dur des sous-ensembles) quand l'essieu était à −1,88 : ces cotes « du corps » restent valables
+ * entre elles et le porteur décale le corps de DXR vers l'avant en le posant. Le nez d'articulation, les vérins de
+ * direction et le cadre avant ne bougent pas. Les sous-ensembles qui vont du corps au nez ou au cadre avant
+ * (faisceau, boyaux) sont recalés point par point par glisse() : décalage entier derrière x = −0,37 (cotes du
+ * corps), nul devant x = 0,08, linéaire entre les deux. corps() donne la cote du corps d'un point réel.
+ */
+export const DXR = ESSIEU_AR + 1.88;
+export const glisse = (x) => (x <= -0.37 ? DXR : x >= 0.08 ? 0 : (DXR * (0.08 - x)) / 0.45);
+export function corps(X) {
+  if (X <= -0.37 + DXR) return X - DXR;
+  if (X >= 0.08) return X;
+  const k = DXR / 0.45;
+  return (X - 0.08 * k) / (1 - k);
+}
+/** Essieu arrière en cotes du corps (arches des garde-boue, traversées de P117). */
+export const ESSIEU_CORPS = ESSIEU_AR - DXR;
 
 /**
  * Cadre motorisé 628-2438 (repère du porteur). Pas de feuille à lui dans le manuel : formes reprises des dessins où
@@ -52,6 +72,9 @@ export const CADRE = {
 };
 
 export default function P028(api) {
+  // Pièces posées, par repère (pour le recalage du corps arrière à la fin).
+  const poses = {};
+  const P = (ref, obj, ex, o) => { const r = api.part(ref, obj, ex, o); (poses[ref] = poses[ref] || []).push(r); return r; };
   const { S } = api;
   const { at, group, box, cyl, ring, rod, tube, lathe } = S;
   const I = inch;
@@ -67,24 +90,24 @@ export default function P028(api) {
     const g = cadreMotorise(api);
     // Plancher de la cabine (tôle larmée rouge) quand la cabine détaillée manque.
     if (!cabine) g.add(box(cab.x1 - cab.x0, 0.04, 2 * cab.z, 'red', { pos: [(cab.x0 + cab.x1) / 2, cab.sol - 0.02, 0] }));
-    api.part('1', g, [-0.4, 0, 0]);
+    P('1', g, [-0.4, 0, 0]);
   }
 
   // ---------------------------------------------------------------- 16 — cadre avant 628-2450 (P003)
-  api.part('16', at(api.sub('P003'), [0, RAIL, 0]), [0.5, 0, 0]);
+  P('16', at(api.sub('P003'), [0, RAIL, 0]), [0.5, 0, 0]);
 
   // ---------------------------------------------------------------- 12 — roues (×4) et 14 / 13 — moteurs de roue
   for (const x of [ESSIEU_AV, ESSIEU_AR]) for (const s of [-1, 1]) {
     // Roue détaillée P179 (axe z, face extérieure vers +z : retournée du côté gauche) ; à défaut, la roue simplifiée.
     const r = sousOu(api, 'P179', () => null);
-    api.part('12', r ? at(group(r), [x, R, s * Zr], s > 0 ? null : [0, Math.PI, 0]) : at(roue(api, { cote: s }), [x, R, s * Zr]), [0, 0, s * 0.45]);
+    P('12', r ? at(group(r), [x, R, s * Zr], s > 0 ? null : [0, Math.PI, 0]) : at(roue(api, { cote: s }), [x, R, s * Zr]), [0, 0, s * 0.45]);
   }
   // 14 — installation des roues avant : moteurs hydrauliques 1012933 (×2) boulonnés aux patins du cadre avant.
   {
     const g = group();
     for (const s of [-1, 1]) g.add(moteurRoue(api, [ESSIEU_AV, R, s * I(25.6)], s));
     // Sous-ensemble détaillé P183 (sans sa pièce de situation 1 : le cadre avant est déjà là, repère 16).
-    api.part('14', sansRefs(sousOu(api, 'P183', () => g), ['1']), [0, -0.15, 0]);
+    P('14', sansRefs(sousOu(api, 'P183', () => g), ['1']), [0, -0.15, 0]);
   }
   // 13 — essieu oscillant 628-2446 : caisson pivotant sur deux axes (avant et arrière), moteurs de roue 1012934.
   {
@@ -95,7 +118,7 @@ export default function P028(api) {
       g.add(at(cyl(0.04, 0.22, 'steel', { axis: 'x' }), [ESSIEU_AR + s * 0.33, R + 0.08, 0]));
       g.add(moteurRoue(api, [ESSIEU_AR, R, s * 0.56], s));
     }
-    api.part('13', sousOu(api, 'P181', () => g), [0, -0.3, 0]);
+    P('13', sousOu(api, 'P181', () => g), [0, -0.3, 0]);
   }
 
   // ---------------------------------------------------------------- 2 — moteur CAT C4.4 et capots (628-2439, 628-2646)
@@ -146,7 +169,7 @@ export default function P028(api) {
     const mot = sousOu(api, 'P029', () => g);
     const carb = sousAsm(mot, 'P033');
     if (carb) sansRefs(carb, ['1']);
-    api.part('2', mot, [0, 0.6, 0]);
+    P('2', mot, [0, 0.6, 0]);
   }
 
   // ---------------------------------------------------------------- 3 — cabine ROPS/FOPS OPS-011-001 (628-0597)
@@ -210,12 +233,12 @@ export default function P028(api) {
     // Pédales au plancher (photo) : accélérateur noir et frein strié.
     g.add(at(box(0.26, 0.02, 0.09, 'blackCast', { r: 0.005 }), [x1 - 0.62, sol + 0.06, 0.2], [0, 0, 0.45]));
     g.add(at(box(0.2, 0.02, 0.12, M.alu, { r: 0.005 }), [x1 - 0.62, sol + 0.05, 0.02], [0, 0, 0.4]));
-    api.part('3', cabine || g, [-0.3, 0.6, 0]);
+    P('3', cabine || g, [-0.3, 0.6, 0]);
   }
 
   // ---------------------------------------------------------------- 4 / 5 — sièges (opérateur assis de côté, à droite)
-  api.part('4', sousOu(api, 'P059', () => at(siege(api, 1), [-3.18, cab.sol, 0.42], [0, Math.PI / 2, 0])), [0, 0.5, 0.2]);
-  api.part('5', sousOu(api, 'P063', () => at(siege(api, 0.8), [-3.2, cab.sol, -0.62], [0, -Math.PI / 2, 0])), [0, 0.5, -0.2]);
+  P('4', sousOu(api, 'P059', () => at(siege(api, 1), [-3.18, cab.sol, 0.42], [0, Math.PI / 2, 0])), [0, 0.5, 0.2]);
+  P('5', sousOu(api, 'P063', () => at(siege(api, 0.8), [-3.2, cab.sol, -0.62], [0, -Math.PI / 2, 0])), [0, 0.5, -0.2]);
 
   // ---------------------------------------------------------------- 6 — groupe électrique
   {
@@ -241,7 +264,7 @@ export default function P028(api) {
       const alt = sousAsm(elec, 'P067');
       if (alt) sansRefs(alt, ['3']);
     }
-    api.part('6', elec || g, [0, 0.3, 0.3]);
+    P('6', elec || g, [0, 0.3, 0.3]);
   }
 
   // ---------------------------------------------------------------- 7 — groupe hydraulique
@@ -271,7 +294,7 @@ export default function P028(api) {
     // groupe de filtration P139, le garde-boue et la cabine par les repères 2 et 3.
     const lance = sousAsm(hyd, 'P141');
     if (lance) sansAjouts(lance);
-    api.part('7', hyd, [0, 0.2, 0]);
+    P('7', hyd, [0, 0.2, 0]);
   }
 
   // ---------------------------------------------------------------- 8 — extinction d'incendie 6 buses (réservoir en cabine)
@@ -282,13 +305,13 @@ export default function P028(api) {
     g.add(at(cyl(0.035, 0.06, 'steel', { axis: 'y' }), [xa, cab.sol + 0.55, za]));
     for (const y of [0.12, 0.4]) g.add(at(ring(0.09, 0.083, 0.025, 'red', { axis: 'y' }), [xa, cab.sol + y, za]));
     g.add(S.hose([[xa, cab.sol + 0.58, za], [xa + 0.1, cab.sol + 0.75, za + 0.1], [xa + 0.22, cab.sol + 0.9, za + 0.05]], 0.007, { material: 'red' }));
-    api.part('8', sousOu(api, 'P147', () => g), [0, 0.4, 0.3]);
+    P('8', sousOu(api, 'P147', () => g), [0, 0.4, 0.3]);
   }
 
   // ---------------------------------------------------------------- 9 — réservoir hydraulique (628-3847 / 628-3848), avant gauche
   // Réservoir 628-3848 : caisson avant DROIT (vue de côté de la page 130, filtre de retour rouge de la photo du côté
   // droit). Sous-ensemble détaillé P155, sans sa pièce de situation 5 (le cadre motorisé est le repère 1).
-  api.part('9', sansRefs(sousOu(api, 'P155', () => caissonAvant(api, 1, false)), ['5']), [0, 0, 0.4]);
+  P('9', sansRefs(sousOu(api, 'P155', () => caissonAvant(api, 1, false)), ['5']), [0, 0, 0.4]);
 
   // ---------------------------------------------------------------- 10 — graissage automatique (CGS-001-LP12)
   {
@@ -296,7 +319,7 @@ export default function P028(api) {
     g.add(box(0.2, 0.16, 0.16, 'blackCast', { r: 0.01, pos: [-2.4, 1.3, -0.5] }));
     g.add(at(cyl(0.07, 0.18, 'plastic', { axis: 'y' }), [-2.4, 1.47, -0.5]));
     g.add(tube([[-2.4, 1.24, -0.45], [-1.5, 0.98, -0.45], [-0.4, RAIL - 0.02, -0.2], [0, RAIL + I(4), -0.08]], 0.004, 'black'));
-    api.part('10', sousOu(api, 'P161', () => g), [0, 0.2, -0.3]);
+    P('10', sousOu(api, 'P161', () => g), [0, 0.2, -0.3]);
   }
 
   // ---------------------------------------------------------------- 11 — extincteur 20 lb couché sur la tablette droite (photo)
@@ -308,7 +331,7 @@ export default function P028(api) {
     g.add(S.hose([[-1.84, y, zz], [-1.95, y + 0.02, zz], [-2.0, y - 0.03, zz - 0.02]], 0.01));
     for (const x of [-1.4, -1.62]) g.add(at(ring(0.094, 0.088, 0.03, 'red', { axis: 'x' }), [x, y, zz]));
     g.add(box(0.1, 0.13, 0.002, 'bleuRoi', { pos: [-1.72, y - 0.04, zz + 0.093] }));
-    api.part('11', sousOu(api, 'P175', () => g), [0, 0.2, 0.4]);
+    P('11', sousOu(api, 'P175', () => g), [0, 0.2, 0.4]);
   }
 
   // ---------------------------------------------------------------- 15 — autocollants (628-2448)
@@ -322,7 +345,7 @@ export default function P028(api) {
       g.add(at(decal(api, 'mri4845', 0.46), [0.37, RAIL - 0.09, zf(0.37)], rot));
       g.add(at(decal(api, 'warning', 0.28), [0.4, RAIL - 0.23, zf(0.4)], rot));
     }
-    api.part('15', sansAjouts(sousOu(api, 'P185', () => g)), [0, 0, 0.5]);
+    P('15', sansAjouts(sousOu(api, 'P185', () => g)), [0, 0, 0.5]);
   }
 
   // ---------------------------------------------------------------- 17 — vérins de direction (815-0217 ×2)
@@ -338,7 +361,7 @@ export default function P028(api) {
       }
     }
     // Sous-ensemble détaillé P187, sans sa ligne 9 (les axes d'articulation sont le repère 18 du porteur).
-    api.part('17', sansRefs(sousOu(api, 'P187', () => g), ['9']), [0, 0.35, 0]);
+    P('17', sansRefs(sousOu(api, 'P187', () => g), ['9']), [0, 0.35, 0]);
   }
 
   // ---------------------------------------------------------------- 18 — axes d'articulation (700-0539 ×2)
@@ -349,7 +372,7 @@ export default function P028(api) {
       g.add(S.nut(I(3.1), I(1.6), 'zinc', { pos: [0, y1 + 0.03, 0] }));
       g.add(at(cyl(0.006, 0.02, 'brass', { axis: 'x' }), [I(1.6), y0 + 0.02, 0]));
     }
-    api.part('18', sousOu(api, 'P197', () => g), [0, 0.6, 0]);
+    P('18', sousOu(api, 'P197', () => g), [0, 0.6, 0]);
   }
 
   // ---------------------------------------------------------------- 19 — goupille de verrouillage d'articulation (rangée)
@@ -357,7 +380,7 @@ export default function P028(api) {
     const g = group(box(0.62, 0.05, 0.025, 'red', { r: 0.008 }));
     for (const x of [-0.27, 0.27]) g.add(at(ring(0.04, 0.02, 0.03, 'red', { axis: 'z' }), [x, 0, 0]));
     // Goupille rangée du côté gauche, devant le caisson du réservoir (dessin de la page 174) : sous-ensemble P199.
-    api.part('19', sousOu(api, 'P199', () => at(g, [-0.3, RAIL - I(21), 0.2])), [0, -0.3, 0]);
+    P('19', sousOu(api, 'P199', () => at(g, [-0.3, RAIL - I(21), 0.2])), [0, -0.3, 0]);
   }
 
   // ---------------------------------------------------------------- 20 — graissage des axes (blocs et conduites)
@@ -367,7 +390,7 @@ export default function P028(api) {
     g.add(tube([[-0.5, RAIL + 0.03, -0.26], [-0.2, RAIL + I(4.5), -0.1], [0, RAIL + I(4.5), -I(2)]], 0.004, 'black'));
     g.add(tube([[-0.5, RAIL - 0.08, -0.26], [-0.2, RAIL - I(14), -0.1], [0, RAIL - I(14.5), -I(2)]], 0.004, 'black'));
     // Sans la tôle de situation ajoutée par P201 : les graisseurs sont sur la traverse avant du cadre (repère 1).
-    api.part('20', sansAjouts(sousOu(api, 'P201', () => g)), [0, 0.2, -0.3]);
+    P('20', sansAjouts(sousOu(api, 'P201', () => g)), [0, 0.2, -0.3]);
   }
 
   // ---------------------------------------------------------------- 21 — réservoir de carburant (626-1525), remplissage à droite
@@ -379,10 +402,11 @@ export default function P028(api) {
     g.add(at(cyl(0.045, 0.14, 'red', { axis: 'z' }), [-2.74, 1.22, ZE - 0.06], [0.5, 0, 0]));
     g.add(at(cyl(0.055, 0.035, 'blackCast', { axis: 'z' }), [-2.74, 1.255, ZE + 0.005], [0.5, 0, 0]));
     g.add(at(decal(api, 'diesel', 0.13), [-2.775 + 0.007, 1.42, ZE - 0.1], [0, Math.PI / 2, 0]));
-    api.part('21', sousOu(api, 'P035', () => g), [0, 0, 0.45]);
+    P('21', sousOu(api, 'P035', () => g), [0, 0, 0.45]);
   }
 
   // ---------------------------------------------------------------- 22 — verrous de cassette (625-8217 ×4)
+  // Verrous : goupille au travers du flanc et de la console du pion (fendue par-dessous pour l'épingle).
   for (const x of PIONS.x) for (const s of [-1, 1]) {
     const g = group(
       at(cyl(I(0.5), I(5.5), 'zinc', { axis: 'z' }), [0, 0, 0]),
@@ -390,14 +414,14 @@ export default function P028(api) {
       at(S.torus(I(0.6), I(0.08), 'steel', { axis: 'x' }), [0, 0, -s * I(2.9)]),
     );
     const v = sousOu(api, 'P203', () => null);
-    api.part('22', v ? at(group(v), [x, RAIL - I(1.6), s * I(19.2 + 0.5)], s > 0 ? null : [0, Math.PI, 0]) : at(g, [x, RAIL - I(1.6), s * I(19.2 + 0.5)]), [0, 0, s * 0.3]);
+    P('22', v ? at(group(v), [x, RAIL - I(1.6), s * I(19.2 + 0.5)], s > 0 ? null : [0, Math.PI, 0]) : at(g, [x, RAIL - I(1.6), s * I(19.2 + 0.5)]), [0, 0, s * 0.3]);
   }
 
   // ---------------------------------------------------------------- 23 / 24 — échappement et couverture Firwin
   {
     // Silencieux couché vers l'avant au-dessus du caisson gauche, coude de sortie relevé (photos côté gauche).
     const ye = 1.76, ze = -0.42;
-    api.part('23', sousOu(api, 'P205', () => group(
+    P('23', sousOu(api, 'P205', () => group(
       tube([[-1.5, 1.72, -0.2], [-1.25, ye, ze], [-1.12, ye, ze]], 0.045, 'darkSteel'),
       tube([[-0.5, ye, ze], [-0.42, ye + 0.03, ze], [-0.38, ye + 0.12, ze]], 0.045, 'darkSteel'),
     )), [0, 0.4, 0]);
@@ -406,13 +430,13 @@ export default function P028(api) {
     for (const dx of [-0.22, 0, 0.22]) fw.add(at(ring(0.118, 0.11, 0.02, 'darkSteel', { axis: 'x' }), [-0.82 + dx, ye, ze]));
     fw.add(tube([[-1.5, 1.72, -0.2], [-1.25, ye, ze], [-1.1, ye, ze]], 0.062, M.toile));
     fw.add(tube([[-0.52, ye, ze], [-0.43, ye + 0.02, ze], [-0.39, ye + 0.09, ze]], 0.062, M.toile));
-    api.part('24', sousOu(api, 'P209', () => fw), [0, 0.55, -0.2]);
+    P('24', sousOu(api, 'P209', () => fw), [0, 0.55, -0.2]);
   }
 
   // ---------------------------------------------------------------- 25 — batteries (628-2747) : caisson avant droit
   // Batteries dans le haut du caisson avant gauche, sous le couvercle plat (vue en plan de la page 188, photo du côté
   // gauche) ; le caisson lui-même est le réservoir 628-2444 du groupe hydraulique (repère 7).
-  api.part('25', sousOu(api, 'P213', () => box(0.5, 0.24, 0.36, 'blackCast', { r: 0.01, pos: [-0.69, 1.08, -0.76] })), [0, 0.5, -0.2]);
+  P('25', sousOu(api, 'P213', () => box(0.5, 0.24, 0.36, 'blackCast', { r: 0.01, pos: [-0.69, 1.08, -0.76] })), [0, 0.5, -0.2]);
 
   // ---------------------------------------------------------------- 26 — cales de roue (WC-001-MPV) et porte-cales inox à l'arrière
   {
@@ -431,20 +455,20 @@ export default function P028(api) {
       g.add(at(auge, [xf, 1.02, zc], [0, 0, -0.3]));
       for (const k of [-1, 1]) g.add(api.S.bolt(0.01, 0.012, 'zinc', { axis: '-x', pos: [xf - 0.006, 1.04, zc + k * 0.07] }));
     }
-    api.part('26', sousOu(api, 'P217', () => g), [-0.4, 0, 0]);
+    P('26', sousOu(api, 'P217', () => g), [-0.4, 0, 0]);
   }
 
   // ---------------------------------------------------------------- 27 — porte-bâton lumineux (tube 2 po, bouchons)
-  api.part('27', sousOu(api, 'P221', () => group(
+  P('27', sousOu(api, 'P221', () => group(
     at(cyl(I(1.19), 0.42, 'red', { axis: 'y' }), [cab.x1 - 0.1, cab.sol + 1.3, -cab.z + 0.12]),
     at(cyl(I(1.35), I(1.2), 'black', { axis: 'y' }), [cab.x1 - 0.1, cab.sol + 1.53, -cab.z + 0.12]),
   )), [0, 0, -0.3]);
 
   // ---------------------------------------------------------------- 28 — autocollant de ventilation 11 800 pi³/min
-  api.part('28', at(decal(api, 'etiquette', 0.09), [-0.86, 0.98, -(ZE + 0.002)], [0, Math.PI, 0]), [0, 0, -0.3]);
+  P('28', at(decal(api, 'etiquette', 0.09), [-0.86, 0.98, -(ZE + 0.002)], [0, Math.PI, 0]), [0, 0, -0.3]);
 
   // ---------------------------------------------------------------- 29 — direction (628-3500 : capteur, potence, barre)
-  api.part('29', sousOu(api, 'P223', () => group(
+  P('29', sousOu(api, 'P223', () => group(
     box(0.14, 0.02, 0.1, 'red', { pos: [-0.2, RAIL + I(6.5), 0.1] }),
     at(cyl(0.03, 0.06, 'black', { axis: 'y' }), [-0.2, RAIL + I(6.5) + 0.04, 0.1]),
     rod([-0.2, RAIL + I(6.5) + 0.02, 0.1], [0.05, RAIL + I(9), 0.08], 0.008, 'steel'),
@@ -465,16 +489,22 @@ export default function P028(api) {
     g.add(at(ring(0.12, 0.1, 0.012, 'blackCast', { axis: 'y' }), [-1.72, y + 0.33, zz]));
     g.add(at(decal(api, 'turbo', 0.16), [-1.72, y + 0.385, zz - 0.117], [0, Math.PI, 0]));
     g.add(at(cyl(0.035, 0.09, M.alu, { axis: 'y' }), [-1.42, aile.haut + 0.05, zz + 0.02]));
-    api.part('30', sousOu(api, 'P225', () => g), [0, 0.5, -0.2]);
+    P('30', sousOu(api, 'P225', () => g), [0, 0.5, -0.2]);
   }
 
   // ---------------------------------------------------------------- 31 — capteur de direction (628-3878 : capteur rotatif, drapeau)
-  api.part('31', sousOu(api, 'P227', () => group(
+  P('31', sousOu(api, 'P227', () => group(
     box(0.12, 0.015, 0.1, 'red', { pos: [-0.08, RAIL - I(19.9), 0] }),
     at(cyl(0.025, 0.05, 'black', { axis: 'y' }), [0, RAIL - I(20.6), 0]),
     box(0.08, 0.006, 0.03, 'steel', { pos: [0.05, RAIL - I(19.3), 0.02] }),
   )), [0, -0.3, 0]);
 
+  // ---------------------------------------------------------------- recalage du corps arrière (voir DXR)
+  // Lignes entièrement dans le corps : décalées en bloc. Lignes qui vont du corps au nez ou au cadre avant (groupe
+  // électrique, groupe hydraulique, graissages, autocollants) : chaque pièce rigide suit son bout arrière
+  // (glisse(xmin)), chaque boyau ou câble qui traverse la zone du nez est recalé point par point.
+  for (const ref of ['2', '3', '4', '5', '8', '9', '11', '19', '21', '23', '24', '25', '26', '27', '28', '30']) for (const o of poses[ref] || []) o.position.x += DXR;
+  for (const ref of ['6', '7', '10', '15', '20']) for (const o of poses[ref] || []) recaler(api, o);
   return { view: { dir: [-0.9, 0.5, -1.0] } };
 }
 
@@ -549,22 +579,26 @@ function cadreMotorise(api) {
   const I = inch;
   const C = CADRE, { ZF, tf, xr, xf, bas, haut, pont, poche: P } = C;
   const zi = ZF - tf; // face intérieure des flancs
-  const g = group();
+  // g : tout ce qui suit le corps arrière (cotes du corps, décalées de DXR à la fin) ; gF : le nez d'articulation,
+  // les chapes des vérins et la tôle de dessus de l'avant, qui restent liés à l'articulation (cotes réelles).
+  const g = group(), gF = group();
   const xa = xf - 0.016; // face arrière de la traverse avant
+  const xfT = xf + DXR, xaT = xa + DXR; // traverse avant en cotes réelles
 
   // Flancs : de la tôle arrière à la traverse avant, dessus abaissé au pont sous la cuve de carburant (x < −2,53),
   // logement de l'essieu oscillant ouvert par le bas (poutres oscillantes de ±0,56 m qui passent sous le pont),
-  // trou oblong et deux trous ronds à l'arrière (vue de côté de la feuille P155), passage rond à l'avant.
+  // trou oblong et deux trous ronds à l'arrière (vue de côté de la feuille P155), lumière du faisceau électrique à l'avant (P077).
   const r = 0.05;
   const prof = [[xr, bas], [xr, pont], [-2.53, pont], [-2.45, haut], [xa, haut], [xa, bas], [P.x1, bas],
     ...arc(P.x1 - r, P.haut - r, r, 0, Math.PI / 2, 5), ...arc(P.x0 + r, P.haut - r, r, Math.PI / 2, Math.PI, 5), [P.x0, bas]];
-  const trousF = [rrect(-2.68, 0.52, -2.58, 0.82, 0.05), [-2.47, 0.6, 0.035], [-2.47, 0.76, 0.035], [-1.27, 0.66, 0.06]];
+  const trousF = [rrect(-2.68, 0.52, -2.58, 0.82, 0.05), [-2.47, 0.6, 0.035], [-2.47, 0.76, 0.035], rrect(-1.33, 0.83, -1.19, 0.97, 0.04)];
   for (const s of [-1, 1]) g.add(at(tole(api, prof, tf, 'red', trousF), [0, 0, s * (ZF - tf / 2)]));
 
   // Tôle arrière (1 po) : platine de la cabine boulonnée contre sa face arrière (six vis 1-1/2 po, feuille P055),
   // goussets évasés vers les flancs (vues en plan des feuilles P199 et P213).
   const trousAr = [];
   for (const z of [-0.65, 0.65]) for (const y of [0.92, 0.8, 0.68]) trousAr.push([z, y, I(0.8)]);
+  trousAr.push([0.55, 0.86, 0.016]); // traversée du flexible de déclenchement de l'extinction (P149)
   g.add(toleZY(api, rect(0, (bas + pont) / 2, 1.5, pont - bas), I(1), xr - I(0.5), 'red', trousAr));
   for (const s of [-1, 1]) {
     g.add(toleXZ(api, [[xr, s * ZF], [xr, s * 0.75], [xr + 0.3, s * ZF]], tf, bas + tf / 2, 'red'));
@@ -613,30 +647,35 @@ function cadreMotorise(api) {
 
   // Traverse avant : passages des vérins de direction et des boyaux vers le cadre avant.
   g.add(toleZY(api, rect(0, (bas + haut) / 2, 2 * zi, haut - bas), 0.016, xf - 0.008, 'red',
-    [[-0.315, 0.79, 0.085], [0.315, 0.79, 0.085], rrect(-0.13, 0.48, 0.13, 0.68, 0.04)]));
+    [[-0.315, 0.79, 0.085], [0.315, 0.79, 0.085], rrect(-0.13, 0.48, 0.13, 0.68, 0.04), rrect(-0.405, 0.5, -0.29, 0.68, 0.03)]));
   // Tôle de dessus de l'avant du caisson (plaque de traversée des vérins posée dessus, feuille P162).
-  g.add(toleXZ(api, rect((-0.7 + xa) / 2, 0, xa + 0.7, 2 * zi), 0.016, haut - 0.008, 'red', [[-0.425, -0.04, 0.02], [-0.425, 0.04, 0.02]]));
+  // (deux grandes lumières de part et d'autre de la bande qui porte la plaque de traversée : passage des boyaux des
+  // vérins de direction, P083 et P187)
+  gF.add(toleXZ(api, rect((-0.7 + xaT) / 2, 0, xaT + 0.7, 2 * zi), 0.016, haut - 0.008, 'red',
+    [[-0.425, -0.04, 0.02], [-0.425, 0.04, 0.02], rrect(-0.6, -0.33, -0.465, 0.33, 0.03), rrect(-0.385, -0.33, xaT - 0.03, 0.33, 0.03)]));
 
   // Chapes des vérins de direction (œil de fond, axes 626-1027 de 1-1/2 po, chapes de 3/4 po écartées de 1,6 po).
   {
     const { x: xv, y: yv, z: zv } = C.verin;
     for (const s of [-1, 1]) for (const yc of [yv + I(0.8 + 0.375), yv - I(0.8 + 0.375)]) {
       const pts = [[-0.8, zv - 0.045], ...arc(xv, zv, 0.045, -Math.PI / 2, Math.PI / 2, 10), [-0.72, zi], [-0.8, zi]];
-      g.add(toleXZ(api, pts.map(([x, z]) => [x, s * z]), I(0.75), yc, 'red', [[xv, s * zv, I(0.78)]]));
+      gF.add(toleXZ(api, pts.map(([x, z]) => [x, s * z]), I(0.75), yc, 'red', [[xv, s * zv, I(0.78)]]));
     }
   }
 
   // Nez d'articulation : oreilles haute et basse (bossages des axes P197 entre les oreilles de l'embase du cadre
   // avant), âmes verticales à lumières ; trou de la goupille de verrouillage (feuille P199) à côté de l'axe.
-  const nez = [[xf, -0.3], [-0.15, -0.26], [-0.02, -0.17], [0.055, -0.11], [0.068, -0.05], [0.068, 0.05], [0.055, 0.11], [-0.02, 0.17], [-0.15, 0.26], [xf, 0.3]];
+  // (nez court : la traverse avant est à x = −0,11 depuis le recalage de l'essieu arrière)
+  const nez = [[xfT, -0.3], [-0.06, -0.2], [0.055, -0.11], [0.068, -0.05], [0.068, 0.05], [0.055, 0.11], [-0.06, 0.2], [xfT, 0.3]];
   const RB = I(2.9), rb = I(1.75), eo = I(1.25);
   for (const [y0, y1, haute] of [[RAIL + I(2.8), RAIL + I(5.9), true], [RAIL - I(16.3), RAIL - I(12.6), false]]) {
     const yo = haute ? y1 - eo / 2 : y0 + eo / 2;
-    g.add(toleXZ(api, nez, eo, yo, 'red', [[0, 0, rb], [0, 0.13, 0.024]]));
-    g.add(at(ring(RB, rb, y1 - y0, 'red', { axis: 'y', seg: 36 }), [0, (y0 + y1) / 2, 0]));
+    gF.add(toleXZ(api, nez, eo, yo, 'red', [[0, 0, rb], [-0.03, 0.13, 0.024]]));
+    gF.add(at(ring(RB, rb, y1 - y0, 'red', { axis: 'y', seg: 36 }), [0, (y0 + y1) / 2, 0]));
   }
+  // Goussets verticaux entre les oreilles, contre la traverse avant.
   const yb = RAIL - I(12.6) - I(3.7) + eo, yh = RAIL + I(5.9) - eo;
-  for (const s of [-1, 1]) g.add(at(tole(api, [[xf, yb], [-0.13, yb], [-0.13, yh], [xf, yh]], tf, 'red', [rrect(-0.31, 0.6, -0.19, 0.84, 0.05)]), [0, 0, s * 0.22]));
+  for (const s of [-1, 1]) gF.add(at(tole(api, [[xfT, yb], [xfT + 0.04, yb], [xfT + 0.04, yh], [xfT, yh]], tf, 'red'), [0, 0, s * 0.24]));
 
   // Pied arrière des garde-boue : bras sous le pont et patte verticale derrière la joue arrière (vis 18 de P047).
   for (const s of [-1, 1]) {
@@ -671,5 +710,50 @@ function cadreMotorise(api) {
     g.add(at(ring(0.06, 0.032, 0.04, 'blackOxide', { axis: 'y' }), [xb - 0.07, y0 - 0.03, 0]));
     g.add(box(0.1, 0.07, 0.09, 'blackOxide', { pos: [xb - 0.02, y0 - 0.03, 0] }));
   }
-  return g;
+  g.position.x = DXR;
+  return group(g, gF);
+}
+
+/** Recalage point par point d'une pose (cotes du corps → cotes réelles) : voir glisse(). */
+function recaler(api, racine) {
+  const { THREE } = api;
+  racine.updateMatrixWorld(true);
+  const bb = new THREE.Box3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const meshes = [];
+  racine.traverse((o) => { if (o.isMesh) meshes.push(o); });
+  const bouges = new Set();
+  for (const m of meshes) {
+    // Un maillage dont un parent maillé a été déplacé en bloc a suivi son parent.
+    let suivi = false;
+    for (let q = m.parent; q && q !== racine.parent; q = q.parent) if (bouges.has(q)) suivi = true;
+    if (suivi) continue;
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    bb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
+    if (bb.isEmpty()) continue;
+    const traverse = bb.min.x < 0.08 && bb.max.x > -0.37;
+    const long = m.geometry.type === 'TubeGeometry' || bb.max.x - bb.min.x > 0.25;
+    if (traverse && long) {
+      // Boyau, câble ou gaine : chaque sommet glisse selon sa cote.
+      // (sommets ramenés dans le repère propre du maillage : sa pose, même en miroir, est conservée)
+      const g = m.geometry.clone();
+      const pos = g.attributes.position, inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+      for (let i = 0; i < pos.count; i++) {
+        a.fromBufferAttribute(pos, i).applyMatrix4(m.matrixWorld);
+        a.x += glisse(a.x);
+        a.applyMatrix4(inv);
+        pos.setXYZ(i, a.x, a.y, a.z);
+      }
+      pos.needsUpdate = true;
+      if (g.attributes.normal) g.computeVertexNormals();
+      g.computeBoundingBox(); g.computeBoundingSphere();
+      m.geometry = g;
+    } else {
+      const d = glisse(bb.min.x);
+      if (!d) continue;
+      const inv = new THREE.Matrix4().copy(m.parent.matrixWorld).invert();
+      a.set(0, 0, 0).applyMatrix4(inv); b.set(d, 0, 0).applyMatrix4(inv);
+      m.position.add(b.sub(a));
+      bouges.add(m);
+    }
+  }
 }

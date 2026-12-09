@@ -18,7 +18,7 @@
 import { inch } from '../dim.js';
 import { AR } from './P028.js';
 import { CONSOLE } from './P057.js';
-import { treillis, rrect, rect, slab, M, sousOu } from '../outils.js';
+import { treillis, rrect, rect, slab, M, sousOu, decal } from '../outils.js';
 
 /** Vis de la platine avant (hauteurs au-dessus du plancher). */
 export const PLATINE = { vis: [0.26, 0.14, 0.02] };
@@ -102,8 +102,11 @@ export default function P055(api) {
     ], t, 'red');
     g.add(at(ar, [x0 + t / 2, 0, 0], [0, -Math.PI / 2, 0]));
     g.add(at(treillis(api, 1.1, toit - 0.12 - 1.5, { pas: 0.05, d: 0.006 }), [x0 + t + 0.004, 1.5, -0.55], [0, -Math.PI / 2, 0]));
+    // Écusson Machines Roger du propriétaire (hors liste) au milieu de la paroi arrière, au-dessus des feux (ph27).
+    g.add(at(decal(api, 'roger', 0.24), [x0 - 0.0015, 1.41, 0], [0, -Math.PI / 2, 0]));
     // Cloison avant : panneau bas plein, grillage haut.
-    g.add(box(t, hp, 2 * Z - 2 * c, 'red', { pos: [x1 - t / 2, sol + hp / 2, 0] }));
+    // (trou bas à droite : flexible de l'extinction d'incendie, P149)
+    g.add(at(slab(api, rect(0, sol + hp / 2, 2 * Z - 2 * c, hp), [[0.8, sol + 0.08, 0.02]], t, 'red'), [x1 - t / 2, 0, 0], [0, -Math.PI / 2, 0]));
     g.add(box(0.05, 0.05, 2 * Z - 2 * c, 'red', { r: 0.004, pos: [x1 - c / 2, yp, 0] }));
     g.add(at(treillis(api, 2 * Z - 2 * c, toit - 0.07 - yp - 0.025, { pas: 0.05, d: 0.006 }), [x1 - c / 2, yp + 0.025, -Z + c], [0, -Math.PI / 2, 0]));
     // Platine de fixation avant au cadre motorisé (six vis de 1-1/2 po), goussets.
@@ -111,6 +114,7 @@ export default function P055(api) {
     // du cadre motorisé (CADRE.xr de P028).
     const trous = [];
     for (const z of [-0.65, 0.65]) for (const dy of PLATINE.vis) trous.push([z, sol + dy, I(0.8)]);
+    trous.push([0.55, 0.86, 0.016]); // traversée basse de l'extinction d'incendie (P149)
     g.add(at(slab(api, rect(0, sol + 0.08, 1.5, 0.42), trous, 0.032, 'red'), [x1 + 0.016, 0, 0], [0, -Math.PI / 2, 0]));
     api.part('1', g, [0, 0.7, 0]);
   }

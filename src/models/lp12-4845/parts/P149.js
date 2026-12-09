@@ -80,14 +80,14 @@ export default function P149(api) {
     api.add(g);
   }
   // Bloc de distribution à 4 voies (illustration FS-005-001), sur la plaque 628-0898 au flanc droit du cadre.
-  const D = [-2.3, 0.9, 0.47];
+  const D = [-2.3, 0.978, 0.5]; // bloc de distribution posé sur le rebord droit du pont du cadre (dessus à 0,95)
   api.add(box(0.05, 0.05, 0.05, 'zinc', { r: 0.004, pos: D }));
   // Six buses : corps laiton à six-pans, bouchon de protection caoutchouc ; position et direction du jet.
   const buses = [
     { p: [-1.65, 1.92, -0.3], d: [0, -1, 0.2] }, // turbo et collecteur d'échappement (gauche)
-    { p: [-2.4, 1.88, 0.35], d: [0.3, -1, 0] }, // arrière du moteur, côté droit
+    { p: [-2.15, 1.72, 0.43], d: [0, -1, -0.2] }, // arrière du moteur, côté droit (devant le radiateur)
     { p: [-1.15, 1.76, 0.38], d: [0, -1, -0.3] }, // avant droit du moteur (démarreur, alternateur)
-    { p: [-1.2, 1.7, -0.35], d: [0, -1, 0.3] }, // pompe hydraulique et carter de volant
+    { p: [-1.2, 1.62, -0.15], d: [0, -1, 0.1] }, // pompe hydraulique et carter de volant (sous l'échappement)
     { p: [-0.95, 1.32, -0.62], d: [0, -1, 0] }, // réservoir 628-2444 (caisson gauche)
     { p: [-0.95, 1.38, 0.55], d: [0, -1, 0.2] }, // réservoir 628-3848 et filtre de retour (caisson droit)
   ].map((b) => ({ ...b, d: unit(b.d) }));
@@ -134,7 +134,8 @@ export default function P149(api) {
   // 38 — tés 203002-8-8 (×3) en bout de branche.
   const T1 = corps([-2.15, 1.9, 0.05], [[0, 0, 1], [0, 0, -1], [-1, 0, 0]], I(0.5));
   const T2 = corps([-1.4, 1.9, 0.05], [[0, 0, 1], [0, 0, -1], [1, 0, 0]], I(0.5));
-  const T3 = corps([-0.75, 1.32, 0.0], [[-1, 0, 0], [0, 0, -1], [0, 0, 1]], I(0.5));
+  const T3 = corps([-0.66, 1.34, 0.0], // devant le nez de la pompe P087 (dans le capot de transmission)
+    [[-1, 0, 0], [0, 0, -1], [0, 0, 1]], I(0.5));
   api.part('38', T1.g, [0, 0.25, 0]);
   api.part('38', T2.g, [0, 0.25, 0]);
   api.part('38', T3.g, [0.15, 0.2, 0]);
@@ -149,17 +150,17 @@ export default function P149(api) {
   const boyau = (ref, pts, r, ecl, mat = 'hose') => { lignes[ref] = (lignes[ref] || []).concat([pts]); api.part(ref, hose(pts, r, { material: mat }), ecl); };
   // 36 — H506-KKK-062 : bouteille → bloc (plancher, traversée de la cloison avant, sous le réservoir de carburant).
   const eD2 = add(eD, [-1, 0, 0], 0.035);
-  boyau('36', [coudeFin, add(coudeFin, [0, -0.02, 0.08]), [-2.85, cab.sol + 0.03, 0.9], [-2.68, 0.74, 0.9], [-2.5, 0.85, 0.7], [-2.42, D[1], D[2]], eD2], rH.K, [0, -0.15, 0.2]);
+  boyau('36', [coudeFin, add(coudeFin, [0, -0.02, 0.08]), [-2.86, cab.sol + 0.05, 0.8], [-2.72, cab.sol + 0.08, 0.8], [-2.55, 0.8, 0.69], [-2.47, 1.0, 0.66], [-2.42, D[1], D[2]], eD2], rH.K, [0, -0.15, 0.2]);
   // 46 — H505-HHH-096 (×2) : bloc → tés du dessus du moteur ; 19 — H505-HHH-096 : bloc → té des caissons avant.
   boyau('46', [bD.y, add(bD.y, [0, 0.08, 0]), [-2.15, 1.4, 0.42], [-2.1, 1.75, 0.3], [-2.15, 1.9, 0.14], T1.bouts[0]], rH.H, [0, 0.3, 0.15]);
   boyau('46', [bD.z, add(bD.z, [0, 0, 0.06]), [-2.0, 1.0, 0.6], [-1.5, 1.3, 0.55], [-1.35, 1.75, 0.35], [-1.4, 1.9, 0.14], T2.bouts[0]], rH.H, [0, 0.3, 0.25]);
-  boyau('19', [bD.x, add(bD.x, [0.08, 0, 0]), [-1.5, 1.0, 0.47], [-1.15, 1.15, 0.4], [-1.0, 1.3, 0.3], [-0.86, 1.33, 0.06], T3.bouts[0]], rH.H, [0.2, 0.2, 0.1]);
+  boyau('19', [bD.x, add(bD.x, [0.08, 0, 0]), [-1.5, 1.0, 0.47], [-1.15, 1.15, 0.4], [-1.0, 1.3, 0.3], [-0.86, 1.52, 0.2], [-0.72, 1.42, 0.06], T3.bouts[0]], rH.H, [0.2, 0.2, 0.1]);
   // Tés → buses : 18 (70 po) vers le turbo, 39 (24 po, ×2), 48 (24 po), 17 (60 po) et 32 (68 po) vers les caissons.
   const versBuse = (P, dP, k, mil) => [P, add(P, dP, 0.06), ...mil, add(arriveeBuse[k], buses[k].d, -0.07), arriveeBuse[k]];
   boyau('18', versBuse(T1.bouts[1], [0, 0, -1], 0, [[-2.0, 1.93, -0.15], [-1.8, 1.95, -0.28]]), rH.H, [0, 0.35, -0.1]);
-  boyau('39', versBuse(T1.bouts[2], [-1, 0, 0], 1, [[-2.3, 1.92, 0.15]]), rH.H, [-0.1, 0.35, 0.1]);
+  boyau('39', versBuse(T1.bouts[2], [-1, 0, 0], 1, [[-2.2, 1.9, 0.12], [-2.18, 1.86, 0.36]]), rH.H, [-0.1, 0.35, 0.1]);
   boyau('39', versBuse(T2.bouts[2], [1, 0, 0], 2, [[-1.22, 1.9, 0.2]]), rH.H, [0.1, 0.35, 0.1]);
-  boyau('48', versBuse(T2.bouts[1], [0, 0, -1], 3, [[-1.32, 1.88, -0.2]]), rH.H, [0.1, 0.35, -0.1]);
+  boyau('48', versBuse(T2.bouts[1], [0, 0, -1], 3, [[-1.3, 1.85, -0.1]]), rH.H, [0.1, 0.35, -0.1]);
   boyau('17', versBuse(T3.bouts[1], [0, 0, -1], 4, [[-0.8, 1.36, -0.35], [-0.9, 1.42, -0.55]]), rH.H, [0, 0.3, -0.2]);
   boyau('32', versBuse(T3.bouts[2], [0, 0, 1], 5, [[-0.8, 1.38, 0.3], [-0.9, 1.45, 0.5]]), rH.H, [0, 0.3, 0.2]);
 
@@ -176,7 +177,9 @@ export default function P149(api) {
   TA.bouts.forEach((b, k) => api.part('24', raccord(b, [[0, -1, 0], [0, 0, 1], [0, 1, 0]][k], I(0.25)), [-0.12, 0, 0]));
   const bTA = TA.bouts.map((b, k) => add(b, [[0, -1, 0], [0, 0, 1], [0, 1, 0]][k], 0.014));
   // 34 — traversées de cloison 2083-4-4S (×2) : cloison avant de la cabine, tôle avant du garde-boue droit.
-  const tr1 = [cab.x1 - 0.006, 1.3, 0.55], tr2 = [AR.aile.x1, 1.17, 0.86];
+  // Traversée de la cloison avant basse (y = 0,86 : la cuve de carburant P035 occupe l'avant de la cabine de 1,0 à
+  // 1,52) au travers de la platine de la cabine et de la tôle arrière du cadre, puis sous le rebord du pont.
+  const tr1 = [cab.x1 - 0.006, 0.86, 0.55], tr2 = [AR.aile.x1, 1.17, 0.86];
   for (const t of [tr1, tr2]) {
     api.part('34', group(
       at(cyl(0.007, 0.05, 'zinc', { axis: 'x' }), t),
@@ -199,7 +202,7 @@ export default function P149(api) {
   // 25 — H506-EEE-011 : té → pressostat.
   boyau('25', [bTA[1], add(bTA[1], [0, 0, 0.04]), [entP[0], entP[1] - 0.06, entP[2] - 0.01], entP], rH.E, [-0.1, 0, 0.1], 'red');
   // 26 — H505-EEE-147 : traversée de la cloison avant → traversée du garde-boue droit (le long du cadre).
-  boyau('26', [add(tr1, [0.045, 0, 0]), add(tr1, [0.15, 0, 0]), [-2.4, 1.25, 0.5], [-1.8, 1.1, 0.5], [-1.4, 1.1, 0.62], [-1.25, 1.17, 0.84], add(tr2, [-0.045, 0, 0])], rH.E, [0, 0.25, 0.25], 'red');
+  boyau('26', [add(tr1, [0.045, 0, 0]), add(tr1, [0.12, 0, 0]), [-2.45, 0.88, 0.55], [-1.8, 0.88, 0.55], [-1.32, 0.9, 0.57], [-1.24, 1.08, 0.72], [-1.23, 1.17, 0.84], add(tr2, [-0.045, 0, 0])], rH.E, [0, 0.25, 0.25], 'red');
   // 20 — H505-EEE-016 : traversée du garde-boue → déclencheur extérieur.
   boyau('20', [add(tr2, [0.015, 0, 0]), add(tr2, [0.03, 0, 0]), add(entDecl2, [-0.02, -0.06, 0]), add(entDecl2, [0, -0.015, 0])], rH.E, [0.15, 0, 0.15], 'red');
 

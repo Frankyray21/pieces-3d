@@ -501,7 +501,12 @@ pièces (numéro, quantité, page du manuel).
   refroidisseur, réservoir, armoire UNI-DRILL, distributeurs, boyaux),
   les stabilisateurs hydrauliques et le numéro d'unité, modélisés d'après les
   photos de la machine (profil gauche mesuré, échelle donnée par les roues ;
-  côté droit mesuré sur la photo de face de la cassette). Limites connues :
+  côté droit mesuré sur la photo de face de la cassette). Les positions
+  (mât, tête du bras, refroidisseur, cabine, essieu arrière) sont recalées en
+  reconstituant la caméra de chaque photo sur des repères connus puis en
+  comparant le rendu du modèle ; l'essieu arrière est à `ESSIEU_AR = -1,62` m
+  (`dim.js`) et le corps arrière du porteur est décalé d'un bloc dans P028
+  (`DXR`), les sous-ensembles gardant leurs cotes d'origine. Limites connues :
   les dessins grand format des tuyauteries 628-2442 et 628-2443, du faisceau
   628-3100 et de l'extinction d'incendie manquent dans le PDF du manuel
   (tracés d'après les schémas et les photos) ; la page des composants

@@ -8,7 +8,9 @@
 //  - phares à DEL (13) : deux à l'avant dans le support double 626-9423 du cadre avant (P003, trous à ±7 po,
 //    4,2 po au-dessus des longerons, place du bloc 6 de P028), deux dans la paroi arrière de la cabine
 //    (ouvertures extérieures du caisson 626-5186 de P055, photo ph27) ; feux de position rouges (18) : deux à
-//    l'arrière (ouvertures intérieures de P055), deux à l'avant sur les ailes du support de phares (estimé) ;
+//    l'arrière (ouvertures intérieures de P055), deux à l'avant sur les ailes du support de phares : aucune photo
+//    ne les montre (bras en place sur ph17, ph19, ph20), mais le faisceau 628-3100 (feuille P027) a deux branches
+//    « implement end headlights & marker lights » (phare et feu de gabarit ensemble, une par côté) ;
 //  - gyrophare ambre (19) sur son support (20) au coin avant droit de la cabine, à la place du bloc 6 de P028 ;
 //  - batteries (3, mêmes pièces que la ligne 1 de P213) à la place de P213 (BATT), protège-bornes (16, 17),
 //    capot isolant des bornes (4), coupe-batterie (6) sur la joue avant du garde-boue gauche, juste derrière le
@@ -185,11 +187,11 @@ export default function P079(api) {
   // ------------------------------------------------------------ 5 — câble de démarreur 3/0 (150 po) et 9 — gaine 1 po (150 po)
   const dem = e2m([0.2, -0.035, 0.25]); // borne + du solénoïde du démarreur (P031)
   const bP = bornes['1+'], bM = bornes['0-'];
-  const plus1 = [[bP[0], bP[1] + 0.004, bP[2] - SZ * 0.045], [bP[0], bP[1] + 0.02, bP[2] - SZ * 0.09], [bP[0] + 0.03, YT + 0.12, ZB - SZ * 0.3],
-    [XB - 0.05, YT + 0.1, ZB - SZ * 0.36], [-0.95, 1.26, -0.6], [SW.x + 0.017, SW.y - 0.05, SW.z + 0.14], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.1], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.087]];
+  const plus1 = [[bP[0], bP[1] + 0.004, bP[2] - SZ * 0.045], [bP[0], bP[1] + 0.02, bP[2] - SZ * 0.09], [bP[0] + 0.03, YT + 0.33, ZB - SZ * 0.3],
+    [XB - 0.05, YT + 0.34, ZB - SZ * 0.36], [-0.95, 1.26, -0.6], [SW.x + 0.017, SW.y - 0.05, SW.z + 0.14], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.1], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.087]];
   const plus2 = [[SW.x - 0.017, SW.y - 0.01, SW.z + 0.087], [SW.x - 0.017, SW.y - 0.03, SW.z + 0.13], [-1.05, 1.3, -0.5], [-1.4, 1.3, -0.45], [-1.56, 1.3, -0.32], [dem[0], dem[1] + 0.005, dem[2] - 0.015]];
-  const masse = [[bM[0], bM[1] + 0.004, bM[2] - SZ * 0.045], [bM[0], bM[1] + 0.02, bM[2] - SZ * 0.09], [bM[0] - 0.03, YT + 0.12, ZB - SZ * 0.3],
-    [-1.12, 0.98, -0.33], [-1.3, 1.0, -0.18], [-1.5, 1.07, -0.08]];
+  const masse = [[bM[0], bM[1] + 0.004, bM[2] - SZ * 0.045], [bM[0], bM[1] + 0.02, bM[2] - SZ * 0.09], [bM[0] - 0.03, YT + 0.33, ZB - SZ * 0.3],
+    [-1.12, 1.27, -0.42], [-1.15, 1.04, -0.36], [-1.3, 1.0, -0.18], [-1.5, 1.07, -0.08]];
   const Rc = 0.0085;
   const cosse = (p, d) => group(at(S.washer(0.014, I(0.2), 0.003, 'copper'), p), S.rod(p, [p[0] + d[0] * 0.035, p[1] + d[1] * 0.035, p[2] + d[2] * 0.035], 0.009, 'copper'));
   api.part('5', group(

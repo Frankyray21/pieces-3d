@@ -4,7 +4,8 @@
 // à 1,98 ; garde-boue de x = -2,55 à -1,15, tablette à 1,36, face extérieure à z = ±0,97, arche de roue de rayon
 // 0,66 centrée sur l'essieu oscillant (cotes recalées sur ph33 : voir AR dans P028).
 // Forme d'après le dessin (vue isométrique, coupe B-B, vue de côté) et les photos des deux côtés de la MRI 4845 :
-// capot moteur 628-2647 en U renversé, plus étroit que la machine (coupe B-B : ±0,46 m en haut, ±0,54 m au
+// capot moteur 628-2647 en U renversé, plus étroit que la machine (coupe B-B : ±0,52 m en haut — flancs presque
+// droits comme sur ph26 et ph04, place des tuyaux du radiateur —, ±0,54 m au
 // niveau des tablettes), flancs à grande fenêtre arrondie, oreilles en haut de la face avant, trappe à poignée et
 // charnières sur le dessus (à l'arrière de la découpe du vase du radiateur, photos), face avant ouverte ;
 // garde-boue en caisson (flanc à arche, tablette large où se posent l'extincteur à droite et le filtre à air à
@@ -15,8 +16,8 @@
 // Cotes : visserie (désignations) : HHCS 3/8-16 × 1-1/4, 1/2-13 × 1, × 1-1/2, × 2, rondelles, rondelles Grower,
 // écrous Nylstop ; tôles de 3/16 po (capots) et 1/4 po (garde-boue) estimées ; le reste à l'échelle des vues
 // (≈ 2,9 mm/px en coupe B-B) ramenée aux cotes AR. Hors tout ≈ 2,31 × 1,48 × 1,94 m.
-import { inch, ROUE, ESSIEU_AR } from '../dim.js';
-import { AR } from './P028.js';
+import { inch, ROUE } from '../dim.js';
+import { AR, ESSIEU_CORPS } from './P028.js';
 import { arc, rrect, rect, slab, bent, decal } from '../outils.js';
 
 // Capot de transmission : de la face avant du capot moteur (x = AR.capot.x1) à −0,45 ; dessus à 1,56 (au-dessus du
@@ -24,7 +25,7 @@ import { arc, rrect, rect, slab, bent, decal } from '../outils.js';
 // Le capot gauche 628-3889 (pièce différente du droit 626-9324) déborde au-dessus du caisson avant gauche jusqu'à
 // la face du garde-boue (ZL) : c'est le coffre rouge à porte et deux attaches de ph26, qui couvre les blocs de
 // translation et de frein posés sur le caisson (P117) ; sa partie large commence devant le filtre de gavage (XL).
-export const CAPOT = { ZT: 0.46, ZB: 0.54, pied: 1.1, trans: { x0: AR.aile.x1, x1: -0.45, z: 0.43, bas: 1.0, haut: 1.56, ZL: 0.95, XL: -0.985, yL: 1.245 } };
+export const CAPOT = { ZT: 0.52, ZB: 0.54, pied: 1.1, trans: { x0: AR.aile.x1, x1: -0.45, z: 0.43, bas: 1.0, haut: 1.56, ZL: 0.95, XL: -0.985, yL: 1.245 } };
 
 export default function P047(api) {
   const { S } = api;
@@ -80,7 +81,7 @@ export default function P047(api) {
   }
 
   // ------------------------------------------------------------ 1 (droit) / 2 (gauche) — garde-boue soudés
-  const cx = ESSIEU_AR, R = ROUE.r, ra = 0.66, da = Math.sqrt(ra * ra - 0.06 * 0.06);
+  const cx = ESSIEU_CORPS, R = ROUE.r, ra = 0.66, da = Math.sqrt(ra * ra - 0.06 * 0.06);
   for (const [ref, s] of [['1', 1], ['2', -1]]) {
     const g = group();
     const zi = ZB + tc; // bord intérieur, contre le flanc du capot

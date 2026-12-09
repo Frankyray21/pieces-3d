@@ -14,7 +14,7 @@
 // Hors tout ≈ 0,51 (x) × 0,73 (y, de 0,62 à 1,35 m) × 0,51 (z) m.
 import * as THREE from 'three';
 import { RAIL, inch } from '../dim.js';
-import { AR } from './P028.js';
+import { AR, DXR } from './P028.js';
 
 const I = inch;
 export const RANGEMENT = { x: AR.caisson.x1 + 0.05, z: 0.56, y0: 0.62, L: I(28) };
@@ -65,7 +65,7 @@ export default function P199(api) {
     api.part('2', a1, [0.15, -0.05, 0.15]);
     const a2 = group(arret(api));
     a2.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0));
-    a2.position.set(I(3), RAIL + I(8.6) - I(2.5) + I(0.12), -I(3.5));
+    a2.position.set(I(3) - DXR, RAIL + I(8.6) - I(2.5) + I(0.12), -I(3.5)); // oreille du cadre avant : annule le décalage du corps
     api.part('2', a2, [0, 0.3, 0]);
   }
   return { view: { dir: [1, 0.6, -1.2] } };

@@ -36,8 +36,8 @@
 // blocs, de la pompe (Ø 0,20 × 0,30 m) et du manomètre estimées. Hors tout ≈ x −2,1 → 2,8, y 0,3 → 1,9,
 // z −1,0 → 0,7 m (sans les moteurs).
 import * as THREE from 'three';
-import { inch, ROUE, RAIL, ESSIEU_AV, ESSIEU_AR } from '../dim.js';
-import { AR } from './P028.js';
+import { inch, ROUE, RAIL, ESSIEU_AV } from '../dim.js';
+import { AR, ESSIEU_CORPS as ESSIEU_AR } from './P028.js'; // essieu arrière en cotes du corps (le porteur recale P117)
 import { sousOu, sansRefs, sansAjouts } from '../outils.js';
 import { MOT } from './P127.js';
 import { ZM, poseMoteur, moteurSecours } from './P181.js';
@@ -577,7 +577,7 @@ export default function P117(api) {
   boyau(112, 12, r10f2, f6B, [[-0.9, 1.37, -0.32]]);
   // Couloir avant gauche : sous le bord du capot de transmission, entre la tôle d'articulation du cadre motorisé et
   // la tôle avant du capot, à côté du vérin de direction, jusqu'aux orifices de la face de la cuve côté cadre.
-  const cg = (x, ya) => [[x, ya, -0.34], [x, 0.96, -0.345], [x, 0.89, -0.405], [x, 0.6, -0.405]];
+  const cg = (x, ya) => [[x, ya, -0.32], [x, 0.96, -0.325], [x, 0.89, -0.38], [x, 0.6, -0.38]]; // couloir le long du flanc gauche (face intérieure à −0,414)
   boyau(56, 16, f6T, court(tRet, 0.03), [[-0.85, 1.36, -0.33], [-0.6, 1.24, -0.34], ...cg(-0.52, 1.1), [-0.5, 0.53, -0.36]]);
   boyau(78, 16, pL1, court(tDr, 0.03), [[-1.08, 1.3, 0.15], [-1.05, 1.16, 0.13], [-0.8, 1.13, 0.06], [-0.6, 1.1, -0.2], ...cg(-0.478, 1.06), [-0.47, 0.5, -0.36]]);
   // Aspiration : réservoir → pompe (par le même couloir, en remontant).
@@ -674,11 +674,11 @@ export default function P117(api) {
   // 104, 110 — manomètre et retour de gavage (traversées de la tôle) ; 79 / 80 — coupleurs de remorquage ; 81, 95, 107.
   boyau(104, 6, e13.PGP, tvG.bas, [[-0.75, 1.31, -0.82], [-0.95, 1.33, -0.88], [COL[1], 1.32, RANG[1]]]);
   boyau(110, 10, e13.TGP, tvR.bas, [[-0.52, 1.29, -0.88], [-0.62, 1.32, -0.78], [-0.95, 1.33, -0.76], [COL[0], 1.32, RANG[4]]]);
-  boyau(79, 6, e13.A, km1, [[-0.7, 1.39, -0.94], [-0.95, 1.34, -0.95], [COL[0], 1.32, RANG[2]]]);
-  boyau(80, 6, e13.B, km2, [[-0.72, 1.41, -0.95], [-0.97, 1.36, -0.93], [COL[0], 1.32, RANG[3]]]);
-  boyau(81, 8, e13.H, k1, [[-0.5, 1.31, -0.94], [-0.6, 1.36, -0.96], [-0.95, 1.36, -0.96], [COL[0], 1.32, RANG[0]]]);
+  boyau(79, 6, e13.A, km1, [[-0.7, 1.39, -0.91], [-0.95, 1.34, -0.91], [COL[0], 1.32, RANG[2]]]);
+  boyau(80, 6, e13.B, km2, [[-0.72, 1.41, -0.91], [-0.97, 1.36, -0.91], [COL[0], 1.32, RANG[3]]]);
+  boyau(81, 8, e13.H, k1, [[-0.5, 1.31, -0.91], [-0.6, 1.36, -0.91], [-0.95, 1.36, -0.91], [COL[0], 1.32, RANG[0]]]);
   boyau(95, 8, k2, e13.B2.branch, [[COL[0], 1.32, RANG[1] + 0.01], [-0.9, 1.31, -0.84], [-0.7, 1.3, -0.8]]);
-  boyau(107, 8, kf3, e13.B.branch, [[COL[1], 1.32, RANG[0]], [-0.88, 1.31, -0.95], [-0.7, 1.36, -0.96]]);
+  boyau(107, 8, kf3, e13.B.branch, [[COL[1], 1.32, RANG[0]], [-0.88, 1.31, -0.91], [-0.7, 1.36, -0.91]]);
   // 106 — remplissage : coupleur de la tôle → par-dessus le caisson et l'armoire → passage avant → retour (té 40).
   boyau(106, 12, { tip: cpl.fill.tip, dir: [0, -1, 0] }, court(tRet.branch, 0.03), [[COL[1] + 0.03, 1.33, RANG[4]], [-0.85, 1.31, -0.75], ...pav(0, 0.6), [-0.3, 0.6, -0.33], [-0.45, 0.58, -0.33]]);
   // Drains des moteurs avant : sous le moteur, sous le flanc, sous la traverse, sous l'articulation → té 82 → retour (té 86).
