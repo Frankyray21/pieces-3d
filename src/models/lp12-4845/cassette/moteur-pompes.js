@@ -226,7 +226,8 @@ export const PORTS = {
   mh_A: [1.735, YT, ZV + 0.065],
   mh_B: [1.735, YT + 0.055, ZV],
   mh_drain: [1.62, YT + 0.07, ZV - 0.03],
-  bout_mh_A: [1.8, YD + 0.1, 0.86],
+  // (descend entre les deux montants de la potence du refroidisseur, x = 1,80, z = 0,735 et 0,865)
+  bout_mh_A: [1.8, YD + 0.1, 0.8],
   bout_mh_B: [1.66, YD + 0.62, 0.62],
   bout_mh_drain: [1.56, YD + 0.62, 0.66],
 };
@@ -537,9 +538,9 @@ export function triplex(api) {
   g.add(at(S.nameplate(0.06, 0.035, { material: 'brass' }), [1.63, YT + 0.059, ZV], [-Math.PI / 2, 0, 0]));
   // Orifice A (bride fendue vers la droite) : tube d'acier qui descend vers le plancher.
   g.add(brideFendue(api, 'z', [1.71, YT, ZV + 0.065], 0.012));
-  g.add(tube([[1.71, YT, ZV + 0.085], [1.71, YT, ZV + 0.11], [1.73, YT - 0.03, ZV + 0.125], [1.77, YT - 0.1, 0.86], [1.8, YD + 0.16, 0.86]], 0.011, 'zinc', { ends: 'none', seg: 30, tension: 0.3 }));
-  g.add(at(nut(0.03, 0.025, 'zinc', { axis: 'y' }), [1.8, YD + 0.15, 0.86]));
-  g.add(at(fitting(0.022, 0.05, 'zinc', { axis: '-y' }), [1.8, YD + 0.13, 0.86]));
+  g.add(tube([[1.71, YT, ZV + 0.085], [1.71, YT, ZV + 0.11], [1.74, YT - 0.03, ZV + 0.085], [1.785, YT - 0.1, 0.8], [1.8, YD + 0.16, 0.8]], 0.011, 'zinc', { ends: 'none', seg: 30, tension: 0.3 }));
+  g.add(at(nut(0.03, 0.025, 'zinc', { axis: 'y' }), [1.8, YD + 0.15, 0.8]));
+  g.add(at(fitting(0.022, 0.05, 'zinc', { axis: '-y' }), [1.8, YD + 0.13, 0.8]));
   // Orifice B (bride fendue sur le dessus) et drain : boyaux vers les distributeurs au-dessus.
   g.add(brideFendue(api, 'y', [1.71, YT + 0.055, ZV], 0.012));
   g.add(protec(api, [[1.71, YT + 0.1, ZV], [1.71, YT + 0.2, ZV - 0.02], [1.68, YD + 0.5, 0.66], [1.66, YD + 0.62, 0.62]], 0.02));
