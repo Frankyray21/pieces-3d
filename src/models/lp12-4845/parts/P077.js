@@ -377,8 +377,8 @@ export default function P077(api) {
     g.add(vers(group(box(0.016, 0.024, 0.016, 'black', { r: 0.003, pos: [0, -0.01, 0] }), at(cyl(0.009, 0.014, 'steel', { seg: 16 }), [0, 0.008, 0])), e, axe));
     return g;
   };
-  for (const s of [-1, 1]) api.part('28', cordon([[-1.85, 0.79, s * 0.47], [-1.87, 0.77, s * 0.5], [-1.88, 0.74, s * 0.52]], [0, -1, 0]), [0, 0.08, s * 0.05]);
-  for (const s of [-1, 1]) api.part('28', cordon([[2.42, 0.62, s * 0.545], [2.5, 0.6, s * 0.55], [2.55, 0.58, s * 0.56]], [1, 0, 0]), [0.08, 0, 0]);
+  for (const s of [-1, 1]) api.part('28', cordon([[-1.85, 0.81, s * 0.47], [-1.87, 0.79, s * 0.5], [-1.88, 0.766, s * 0.52]], [0, -1, 0]), [0, 0.08, s * 0.05]);
+  for (const s of [-1, 1]) api.part('28', cordon([[2.32, 0.62, s * 0.545], [2.39, 0.6, s * 0.55], [2.425, 0.58, s * 0.56]], [1, 0, 0]), [0.08, 0, 0]);
   api.part('28', cordon([dirc, [-0.11, 0.69, -0.04], [-0.09, 0.69, -0.01], [-0.084, 0.705, -0.005]], [0, 1, 0]), [0, -0.06, 0]);
   // 32 — câble de communication blindé (paire torsadée) : sortie de gaine au calculateur moteur ; 33 — résistance
   // 120 Ω de fin de ligne ; connecteur J1 (du moteur, non listé) simplifié en fiche noire.

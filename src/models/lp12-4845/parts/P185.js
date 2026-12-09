@@ -174,8 +174,8 @@ export default function P185(api) {
   // 3 — manomètre principal (500-1458) : nez de la console, sous les manomètres.
   api.part('3', pose(etiquette(api, 'manometre', 0.08), [xcons - 0.27, cab.sol + 0.52, zNez], '+z'), [0, 0, 0.25]);
   // 4 — coupe-batterie (500-1181) : couvercle du caisson gauche, à l'arrière.
-  //     → recalé sur la joue avant du garde-boue gauche, à côté du coupe-batterie (P079 ; étiquette de ph26).
-  api.part('4', pose(etiquette(api, 'batterie', 0.1), [aile.x1 + e, 1.2, -0.72], '+x'), [0.25, 0, 0]);
+  //     → recalé sur la face du coffre du capot de transmission gauche, au-dessus du coupe-batterie (ph26).
+  api.part('4', pose(etiquette(api, 'batterie', 0.1), [-0.92, 1.47, -(CAPOT.trans.ZL + e)], '-z'), [0, 0, -0.25]);
   // 6 — séparateur d'eau du gazole (500-1441) : tablette du garde-boue gauche, côté cabine.
   api.part('6', pose(etiquette(api, 'separateur', 0.11), [-2.53, ys, -0.79], '+y'), [0, 0.25, 0]);
   // 7 — gazole (500-1184) : goulotte de remplissage à droite, devant la cabine (photo).

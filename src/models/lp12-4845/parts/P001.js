@@ -297,15 +297,17 @@ export default function P001(api) {
 
   // ---------------------------------------------------------------- 12 — vérins stabilisateurs arrière (×2), 13 — numéro d'unité (×2)
   for (const s of [-1, 1]) {
-    // Tube gris foncé debout au coin avant de la cabine (photos des deux côtés), bride boulonnée au cadre motorisé.
+    // Vérin noir debout devant le montant avant de la cabine (photos des trois-quarts arrière et du profil gauche) :
+    // corps du haut du capot jusqu'au pied posé près du sol, bride à la hauteur de la plate-forme de la cabine.
     const g = group();
-    const xt = -2.84, zt = s * 1.0;
-    g.add(at(cyl(0.075, 1.42, M.gris, { axis: 'y', seg: 32 }), [xt, 0.62 + 0.71, zt]));
-    g.add(at(cyl(0.082, 0.03, M.gris, { axis: 'y', seg: 32 }), [xt, 2.045, zt]));
-    g.add(at(cyl(0.085, 0.02, M.gris, { axis: 'y', seg: 32 }), [xt, 0.63, zt]));
-    g.add(box(0.15, 0.5, 0.02, M.gris, { pos: [xt - 0.12, 1.2, s * 0.955] }));
-    g.add(box(0.06, 0.4, 0.07, M.gris, { pos: [xt - 0.06, 1.2, s * 0.99] }));
-    for (const dy of [-0.2, -0.07, 0.07, 0.2]) g.add(at(S.bolt(0.016, 0.03, 'brass'), [xt - 0.15, 1.2 + dy, s * 0.966], [s * Math.PI / 2, 0, 0]));
+    const xt = -2.70, zt = s * 1.02, y0 = 0.12, y1 = 1.80;
+    g.add(at(cyl(0.085, y1 - y0, 'black', { axis: 'y', seg: 36 }), [xt, (y0 + y1) / 2, zt]));
+    g.add(at(cyl(0.092, 0.03, 'black', { axis: 'y', seg: 36 }), [xt, y1 + 0.015, zt]));
+    g.add(at(cyl(0.11, 0.025, 'black', { axis: 'y', seg: 36 }), [xt, y0 - 0.0125, zt]));
+    g.add(at(S.ring(0.1, 0.085, 0.06, 'black', { axis: 'y', seg: 36 }), [xt, 0.6, zt]));
+    g.add(box(0.2, 0.012, 0.16, M.gris, { pos: [xt - 0.02, 0.655, s * 0.94] }));
+    g.add(box(0.014, 0.22, 0.16, M.gris, { pos: [xt - 0.11, 0.55, s * 0.94] }));
+    for (const dz of [-0.05, 0.05]) g.add(S.bolt(0.016, 0.03, 'zinc', { pos: [xt - 0.06, 0.661, s * 0.94 + dz] }));
     api.part('12', g, [0, 0.3, s * 0.4]);
     // « MRI4845 » sur le flanc en V du cadre avant (628-2450 : flancs de 3/4 po convergeant vers l'articulation).
     const av = Math.atan2(I(19.19 - 0.375 - 12.5), I(35));

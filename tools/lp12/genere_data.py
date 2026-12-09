@@ -330,7 +330,7 @@ for r in P1['parts']:
     if r[0] in N1: r[4]['note']=N1[r[0]]
     if r[0]=='7': r[3]=r[3].replace('TRIPLEX INOX','TRIPLEX')
 P1['note']="Regroupement ajouté pour le site : la machine complète n'a pas de liste dans les documents reçus. Pages 1 et 2 : plan hydraulique DR600-MU-HYD-114 (Uni-Draulik, S. Robitaille, 2022-10-27 ; page 2 : « traction and positionning »). Lignes 5 à 11 : équipement de la cassette de forage que les listes ne détaillent pas ; il figure au plan hydraulique et aux plans électriques PA-UNI, et sa forme est relevée sur les photos de la MRI 4845. Position de transport, comme sur les photos : mât couché du côté droit de la machine, incliné d'environ 7,5° vers l'avant, tête de rotation reculée sous le mandrin, stabilisateurs relevés."
-P1['parts']+=[['12','',2,'VÉRIN STABILISATEUR ARRIÈRE (tube vertical au coin avant de la cabine)',{'note':PHOTO+" Vérin gris foncé debout de chaque côté du porteur, bridé au cadre motorisé ; le distributeur des pattes du plan hydraulique a quatre sections (deux stabilisateurs avant, deux arrière)."}],
+P1['parts']+=[['12','',2,'VÉRIN STABILISATEUR ARRIÈRE (tube vertical au coin avant de la cabine)',{'note':PHOTO+" Vérin noir debout de chaque côté du porteur, devant le montant avant de la cabine, pied près du sol ; le distributeur des pattes du plan hydraulique a quatre sections (deux stabilisateurs avant, deux arrière)."}],
  ['13','',2,"NUMÉRO D'UNITÉ « MRI4845 » (lettrage sur les flancs du cadre avant)",{'note':PHOTO+" Lettrage noir sur les deux flancs en V du cadre avant, au-dessus de l'avertissement d'articulation."}]]
 P1['note']=P1['note'].replace('Lignes 5 à 11','Lignes 5 à 13')
 # le treuil et sa vis d'enroulement : la vis est une ligne du treuil

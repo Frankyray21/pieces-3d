@@ -31,7 +31,8 @@
 import * as THREE from 'three';
 import { mat as matiere } from '../../../viewer/materials.js';
 import { inch, RAIL } from '../dim.js';
-import { AR } from './P028.js';
+import { AR, CADRE } from './P028.js';
+import { CAPOT } from './P047.js';
 import { BATT } from './P213.js';
 import { MOT, e2m } from './P031.js';
 import { POSE3848 } from './P155.js';
@@ -166,10 +167,9 @@ export default function P079(api) {
   }
 
   // ------------------------------------------------------------ 6 — coupe-batterie (côté gauche, derrière le caisson avant)
-  // Construit face vers +z puis tourné vers l'avant (+x) : platine sur la joue avant du garde-boue gauche (P047,
-  // x = AR.aile.x1), sous la tablette et du côté extérieur (étiquette « BATTERY DISCONNECT » de ph26, à gauche et
-  // au-dessous du filtre de gavage P137 pendu devant le capot) ; corps et bornes dans le garde-boue.
-  const SW = { x: AR.aile.x1, y: 1.2, z: -0.84 };
+  // Construit face vers +z puis tourné vers la gauche (−z) : platine sur la face extérieure du coffre du capot de transmission gauche (P047, z = −0,95), près de son bout
+  // arrière, sous l'étiquette « BATTERY DISCONNECT » de ph26 ; corps et bornes dans le coffre.
+  const SW = { x: -0.92, y: 1.33, z: -CAPOT.trans.ZL };
   {
     const g = group(
       box(0.11, 0.13, 0.006, 'red', { pos: [0, 0, 0.003] }),
@@ -179,15 +179,15 @@ export default function P079(api) {
       at(box(0.018, 0.07, 0.022, 'red', { r: 0.006 }), [0, 0, 0.03]),
       ...[-1, 1].map((s) => at(cyl(I(0.19), 0.03, 'copper', { axis: 'z', seg: 10 }), [s * 0.017, -0.01, -0.072])),
     );
-    api.part('6', at(g, [SW.x, SW.y, SW.z], [0, Math.PI / 2, 0]), [0.3, 0, 0]);
+    api.part('6', at(g, [SW.x, SW.y, SW.z], [0, Math.PI, 0]), [0, 0, -0.3]);
   }
 
   // ------------------------------------------------------------ 5 — câble de démarreur 3/0 (150 po) et 9 — gaine 1 po (150 po)
   const dem = e2m([0.2, -0.035, 0.25]); // borne + du solénoïde du démarreur (P031)
   const bP = bornes['1+'], bM = bornes['0-'];
   const plus1 = [[bP[0], bP[1] + 0.004, bP[2] - SZ * 0.045], [bP[0], bP[1] + 0.02, bP[2] - SZ * 0.09], [bP[0] + 0.03, YT + 0.12, ZB - SZ * 0.3],
-    [XB - 0.05, YT + 0.1, ZB - SZ * 0.36], [-1.08, 1.15, -0.5], [-1.25, 1.3, -0.6], [SW.x - 0.1, SW.y - 0.03, SW.z - 0.017], [SW.x - 0.087, SW.y - 0.01, SW.z - 0.017]];
-  const plus2 = [[SW.x - 0.087, SW.y - 0.01, SW.z + 0.017], [SW.x - 0.12, SW.y - 0.04, SW.z + 0.03], [-1.4, 1.3, -0.45], [-1.56, 1.3, -0.32], [dem[0], dem[1] + 0.005, dem[2] - 0.015]];
+    [XB - 0.05, YT + 0.1, ZB - SZ * 0.36], [-0.95, 1.26, -0.6], [SW.x + 0.017, SW.y - 0.05, SW.z + 0.14], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.1], [SW.x + 0.017, SW.y - 0.01, SW.z + 0.087]];
+  const plus2 = [[SW.x - 0.017, SW.y - 0.01, SW.z + 0.087], [SW.x - 0.017, SW.y - 0.03, SW.z + 0.13], [-1.05, 1.3, -0.5], [-1.4, 1.3, -0.45], [-1.56, 1.3, -0.32], [dem[0], dem[1] + 0.005, dem[2] - 0.015]];
   const masse = [[bM[0], bM[1] + 0.004, bM[2] - SZ * 0.045], [bM[0], bM[1] + 0.02, bM[2] - SZ * 0.09], [bM[0] - 0.03, YT + 0.12, ZB - SZ * 0.3],
     [-1.12, 0.98, -0.33], [-1.3, 1.0, -0.18], [-1.5, 1.07, -0.08]];
   const Rc = 0.0085;
@@ -218,7 +218,7 @@ export default function P079(api) {
 
   // ------------------------------------------------------------ 8 — alarme de recul (sous l'arrière de la plate-forme de la cabine)
   {
-    const x = -4.43, y = 0.43, z = 0.42;
+    const x = CADRE.pf.xb + 0.1, y = CADRE.pf.y0 - 0.063, z = 0.42; // semelle sous la plate-forme (CADRE de P028)
     const grille = [];
     for (let k = 0; k < 6; k++) grille.push(box(0.003, 0.05, 0.004, 'black', { pos: [x - 0.04, y, z - 0.05 + k * 0.02] }));
     api.part('8', group(

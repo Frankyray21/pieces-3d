@@ -322,7 +322,13 @@ export default function P031(api) {
   api.part('15', group(sousOu(api, 'P047', () => capotsSecours(api))), [0, 1.3, 0]);
 
   // 28 — pédales (628-2713, P049), au plancher de la cabine (repère du porteur).
-  api.part('28', group(sousOu(api, 'P049', () => box(0.4, 0.02, 0.3, 'red', { pos: [-3.3, 0.67, 0.12] }))), [-0.3, 0.3, 0]);
+  // Pédales tournées d'un quart de tour (bouts vers −z) : l'opérateur, assis à droite, regarde vers la console
+  // (−z) ; ph02 montre les patins pointés vers la console, au pied de son bout arrière. P049 est construit pédales
+  // vers +x autour de (−3,30 ; 0,11) : on le pivote autour de ce point et on le pose à (−3,32 ; 0,02).
+  {
+    // Rotation de +90° autour de y (x → −z) : translation = (−3,32 ; 0,02) − R·(−3,30 ; 0,11) = (−3,43 ; −3,28).
+    api.part('28', at(group(sousOu(api, 'P049', () => box(0.4, 0.02, 0.3, 'red', { pos: [-3.3, 0.67, 0.12] }))), [-3.43, 0, -3.28], [0, Math.PI / 2, 0]), [-0.3, 0.3, 0]);
+  }
 
   return { view: { dir: [0.9, 0.55, 1.0] } };
 }

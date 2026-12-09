@@ -47,7 +47,7 @@ export const CADRE = {
   pont: 0.95, // dessus du pont (berceau de la cuve, équerres du capot, plots arrière du moteur)
   poche: { x0: -2.338, x1: -1.423, haut: 0.935 }, // logement de l'essieu oscillant
   traverses: [[-2.34, -2.312], [-1.448, -1.421]], // traverses porte-axes d'oscillation
-  pf: { y0: 0.53, y1: 0.652, xb: -4.33 }, // plate-forme de la cabine (dessous du plancher à 0,652)
+  pf: { y0: 0.53, y1: 0.652, xb: -4.22 }, // plate-forme de la cabine (dessous du plancher à 0,652 ; bout à −4,16 sur ph33)
   verin: { x: -0.68, y: 0.79, z: 0.3 }, // œil de fond des vérins de direction (chape du cadre)
 };
 
@@ -577,7 +577,8 @@ function cadreMotorise(api) {
   const trappe = rrect(-2.25, -0.2, -1.7, 0.2, 0.03);
   g.add(toleXZ(api, rect((xr + C.traverses[1][0]) / 2, 0, C.traverses[1][0] - xr, 2 * zi), tp, yp, 'red', [trappe]));
   for (const s of [-1, 1]) {
-    g.add(toleXZ(api, rect((xr - 1.13) / 2, s * (ZF + 0.1), -1.13 - xr, 0.2), tp, yp, 'red'));
+    // (trou du boyau de la pompe de graissage P163 vers son répartiteur, posé sur le rebord gauche)
+    g.add(toleXZ(api, rect((xr - 1.13) / 2, s * (ZF + 0.1), -1.13 - xr, 0.2), tp, yp, 'red', s < 0 ? [[-2.34, -0.5, 0.012]] : []));
     // Goussets sous les rebords (hors des roues).
     for (const x of [-2.62, -1.22]) g.add(toleZY(api, [[s * ZF, pont - tp], [s * 0.62, pont - tp], [s * ZF, 0.78]], 0.012, x, 'red'));
     // Plots des supports arrière du moteur (côté ventilateur) posés sur le pont.
@@ -651,7 +652,7 @@ function cadreMotorise(api) {
     const { y0, y1, xb } = C.pf;
     const xc = x1 - 0.002;
     const pts = [[xc, -1.0], [x0 - 0.05, -1.0], [xb, -0.8], [xb, 0.8], [x0 - 0.05, 1.0], [xc, 1.0]];
-    const trous = [[-4.2, -0.82, 0.03], [-4.2, 0.82, 0.03]];
+    const trous = [[x0 - 0.02, -0.88, 0.03], [x0 - 0.02, 0.88, 0.03]];
     for (const s of [-1, 1]) {
       // Empreinte du bac de marchepied (P055) le long de l'entrée en biais.
       const zr = 0.66, Z = AR.cab.z, a = Math.atan2(s * (Z - zr), xs - x0);

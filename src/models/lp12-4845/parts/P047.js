@@ -21,7 +21,10 @@ import { arc, rrect, rect, slab, bent, decal } from '../outils.js';
 
 // Capot de transmission : de la face avant du capot moteur (x = AR.capot.x1) à −0,45 ; dessus à 1,56 (au-dessus du
 // bloc de commande de la pompe P087, 1,53 ; photo ph33 : ≈ 1,51).
-export const CAPOT = { ZT: 0.46, ZB: 0.54, pied: 1.1, trans: { x0: AR.capot.x1, x1: -0.45, z: 0.43, bas: 1.0, haut: 1.56 } };
+// Le capot gauche 628-3889 (pièce différente du droit 626-9324) déborde au-dessus du caisson avant gauche jusqu'à
+// la face du garde-boue (ZL) : c'est le coffre rouge à porte et deux attaches de ph26, qui couvre les blocs de
+// translation et de frein posés sur le caisson (P117) ; sa partie large commence devant le filtre de gavage (XL).
+export const CAPOT = { ZT: 0.46, ZB: 0.54, pied: 1.1, trans: { x0: AR.aile.x1, x1: -0.45, z: 0.43, bas: 1.0, haut: 1.56, ZL: 0.95, XL: -0.985, yL: 1.245 } };
 
 export default function P047(api) {
   const { S } = api;
@@ -48,19 +51,19 @@ export default function P047(api) {
     }
     // Dessus : tôle à bords tombés, découpe du vase du radiateur (bloc moteur de P028), ouverture de la trappe.
     const dessus = slab(api, rect((capot.x0 + capot.x1) / 2, 0, capot.x1 - capot.x0 + 0.02, 2 * ZT + 0.03),
-      [rect(-1.9, 0, 0.74, 0.6), rect(-2.42, 0, 0.32, 0.46)], tc, 'red');
+      [rect(-1.9, 0, 0.74, 0.6), rect(-2.405, 0, 0.2, 0.42)], tc, 'red');
     g.add(at(dessus, [0, capot.haut - tc / 2, 0], [Math.PI / 2, 0, 0]));
     for (const s of [-1, 1]) g.add(box(capot.x1 - capot.x0 + 0.02, 0.035, tc, 'red', { pos: [(capot.x0 + capot.x1) / 2, capot.haut - 0.0175, s * (ZT + 0.015)] }));
     // Trappe du dessus : couvercle à rebord, deux charnières à l'arrière, poignée en U, deux loquets.
     {
-      const tr = group(box(0.36, 0.006, 0.5, 'red', { r: 0.004, pos: [0, 0.003, 0] }));
+      const tr = group(box(0.27, 0.006, 0.5, 'red', { r: 0.004, pos: [0, 0.003, 0] }));
       for (const z of [-0.16, 0.16]) {
-        tr.add(at(cyl(0.008, 0.07, 'steel', { axis: 'z', seg: 12 }), [-0.185, 0.008, z]));
-        tr.add(box(0.05, 0.003, 0.06, 'steel', { pos: [-0.16, 0.0075, z] }));
-        tr.add(box(0.04, 0.012, 0.025, 'blackCast', { pos: [0.16, 0.012, z] }));
+        tr.add(at(cyl(0.008, 0.07, 'steel', { axis: 'z', seg: 12 }), [-0.14, 0.008, z]));
+        tr.add(box(0.05, 0.003, 0.06, 'steel', { pos: [-0.115, 0.0075, z] }));
+        tr.add(box(0.04, 0.012, 0.025, 'blackCast', { pos: [0.115, 0.012, z] }));
       }
-      tr.add(tube([[0.12, 0.006, -0.07], [0.12, 0.04, -0.06], [0.12, 0.04, 0.06], [0.12, 0.006, 0.07]], 0.006, 'steel', { seg: 24 }));
-      g.add(at(tr, [-2.42, capot.haut, 0]));
+      tr.add(tube([[0.08, 0.006, -0.07], [0.08, 0.04, -0.06], [0.08, 0.04, 0.06], [0.08, 0.006, 0.07]], 0.006, 'steel', { seg: 24 }));
+      g.add(at(tr, [-2.405, capot.haut, 0]));
     }
     // Face avant : tôle trapézoïdale à grande ouverture arrondie (passage de la transmission), au-dessus du
     // capot de transmission.
@@ -68,6 +71,8 @@ export default function P047(api) {
     // passent du capot moteur au capot de transmission sans traverser la tôle).
     const fa = slab(api, [[-ZB, pied], [-T.z - 0.005, pied], [-T.z - 0.005, T.haut + 0.005], [T.z + 0.005, T.haut + 0.005], [T.z + 0.005, pied],
       [ZB, pied], [ZB, ys], [ZT, capot.haut], [-ZT, capot.haut], [-ZB, ys]], [rrect(-0.36, T.haut + 0.05, 0.36, capot.haut - 0.06, 0.06)], tc, 'red');
+    // (le coffre large du capot de transmission gauche commence à x = T.XL, devant le filtre de gavage : la face
+    // avant du capot moteur reste pleine à gauche de l'échancrure)
     g.add(at(fa, [capot.x1 - tc / 2, 0, 0], [0, -Math.PI / 2, 0]));
     // Cordons d'angle.
     for (const s of [-1, 1]) g.add(S.weld([[capot.x1, capot.haut - 0.01, s * ZT], [capot.x0, capot.haut - 0.01, s * ZT]], 0.006, 'red'));
@@ -105,7 +110,7 @@ export default function P047(api) {
       g.add(box(T.x1 - T.x0, 0.06, 0.006, 'red', { pos: [(T.x0 + T.x1) / 2, T.bas + 0.03, s * (T.z - 0.003)] }));
       for (const x of [T.x0 + 0.05, T.x1 - 0.05]) g.add(box(0.07, 0.008, 0.08, 'red', { pos: [x, T.bas + 0.004, s * (T.z - 0.04)] }));
     }
-    g.add(at(slab(api, [[-T.z, T.bas], [T.z, T.bas], [T.z, T.haut - 0.08], [T.z - 0.08, T.haut], [-T.z + 0.08, T.haut], [-T.z, T.haut - 0.08]],
+    g.add(at(slab(api, [[-T.z, T.bas], [T.z, T.bas], [T.z, T.haut - 0.08], [T.z - 0.08, T.haut], [-T.ZL + 0.08, T.haut], [-T.ZL, T.haut - 0.08], [-T.ZL, T.yL], [-T.z, T.yL]],
       [rrect(-0.12, T.bas, 0.12, T.bas + 0.2, [0, 0, 0.05, 0.05])], tc, 'red'), [T.x1 - tc / 2, 0, 0], [0, -Math.PI / 2, 0]));
     api.part('17', g, [0.5, 0, 0]);
   }
@@ -113,16 +118,23 @@ export default function P047(api) {
   const moitie = (s, trappe) => {
     const g = group();
     const r = 0.08;
-    const ligne = [[s * (T.z - tc / 2), T.bas + 0.06], [s * (T.z - tc / 2), T.haut - r],
-      ...arc(s * (T.z - r), T.haut - r, r - tc / 2, s > 0 ? 0 : Math.PI, Math.PI / 2, 8).slice(1), [s * 0.005, T.haut - tc / 2]];
-    const pl = bent(api, ligne, tc, T.x1 - T.x0 - 0.01, 'red');
-    g.add(at(group(pl), [(T.x0 + T.x1) / 2, 0, 0], [0, -Math.PI / 2, 0]));
+    const profil = (zl, y0) => [[s * (zl - tc / 2), y0], [s * (zl - tc / 2), T.haut - r],
+      ...arc(s * (zl - r), T.haut - r, r - tc / 2, s > 0 ? 0 : Math.PI, Math.PI / 2, 8).slice(1), [s * 0.005, T.haut - tc / 2]];
+    if (trappe) {
+      // Partie étroite (devant le capot moteur, derrière le filtre de gavage), puis coffre large au-dessus du caisson.
+      g.add(at(group(bent(api, profil(T.z, T.bas + 0.06), tc, T.XL - T.x0, 'red')), [(T.x0 + T.XL) / 2, 0, 0], [0, -Math.PI / 2, 0]));
+      g.add(at(group(bent(api, profil(T.ZL, T.yL), tc, T.x1 - T.XL - 0.01, 'red')), [(T.XL + T.x1 - 0.01) / 2, 0, 0], [0, -Math.PI / 2, 0]));
+      g.add(at(slab(api, [[-T.z, T.yL], [-T.ZL, T.yL], [-T.ZL, T.haut - 0.08], [-T.ZL + 0.08, T.haut], [-T.z, T.haut]], [], tc, 'red'), [T.XL + tc / 2, 0, 0], [0, -Math.PI / 2, 0]));
+    } else {
+      const pl = bent(api, profil(T.z, T.bas + 0.06), tc, T.x1 - T.x0 - 0.01, 'red');
+      g.add(at(group(pl), [(T.x0 + T.x1) / 2, 0, 0], [0, -Math.PI / 2, 0]));
+    }
     // Rebord du faîte (recouvrement des deux moitiés).
     g.add(box(T.x1 - T.x0 - 0.01, 0.03, tc, 'red', { pos: [(T.x0 + T.x1) / 2, T.haut - 0.015, s * 0.005] }));
     if (trappe) {
-      // Trappe de visite rectangulaire vissée sur le flanc gauche.
-      g.add(box(0.3, 0.2, 0.004, 'red', { r: 0.004, pos: [-0.8, 1.24, s * (T.z + 0.002)] }));
-      for (const [dx, dy] of [[-0.13, -0.08], [0.13, -0.08], [-0.13, 0.08], [0.13, 0.08]]) g.add(S.bolt(0.006, 0.01, 'zinc', { axis: s > 0 ? 'z' : '-z', pos: [-0.8 + dx, 1.24 + dy, s * (T.z + 0.004)] }));
+      // Trappe de visite rectangulaire vissée sur la face du coffre (entre les deux attaches, ph26).
+      g.add(box(0.26, 0.17, 0.004, 'red', { r: 0.004, pos: [-0.66, 1.4, s * (T.ZL + 0.002)] }));
+      for (const [dx, dy] of [[-0.11, -0.065], [0.11, -0.065], [-0.11, 0.065], [0.11, 0.065]]) g.add(S.bolt(0.006, 0.01, 'zinc', { axis: s > 0 ? 'z' : '-z', pos: [-0.66 + dx, 1.4 + dy, s * (T.ZL + 0.004)] }));
     } else {
       // Rangées de trous oblongs sur le dessus (vue isométrique).
       for (const x of [-1.05, -0.95, -0.65, -0.55]) g.add(box(0.05, 0.002, 0.012, 'blackCast', { r: 0.005, pos: [x, T.haut + 0.0005, 0.2] }));
@@ -133,14 +145,14 @@ export default function P047(api) {
   api.part('3', moitie(1, false), [0, 0.3, 0.4]);
 
   // ------------------------------------------------------------ 15 — attaches de capot (×4) : sangle caoutchouc à poignée en T
-  for (const s of [-1, 1]) for (const x of [-1.0, -0.6]) {
+  for (const s of [-1, 1]) for (const x of s < 0 ? [-0.82, -0.49] : [-1.0, -0.6]) {
     const g = group(
       box(0.03, 0.13, 0.008, 'rubber', { r: 0.003, pos: [0, -0.065, 0] }),
       at(cyl(0.006, 0.05, 'blackCast', { axis: 'x', seg: 12 }), [0, -0.132, 0.004]),
       box(0.04, 0.03, 0.012, 'zinc', { pos: [0, 0.01, -0.002] }),
       box(0.05, 0.025, 0.02, 'zinc', { pos: [0, -0.15, -0.006] }),
     );
-    api.part('15', at(g, [x, T.haut - 0.12, s * (T.z + 0.008)], s > 0 ? null : [0, Math.PI, 0]), [0, 0, s * 0.25]);
+    api.part('15', at(g, [x, T.haut - 0.12, s * ((s < 0 ? T.ZL : T.z) + 0.008)], s > 0 ? null : [0, Math.PI, 0]), [0, 0, s * 0.25]);
   }
 
   // ------------------------------------------------------------ 5 — équerres pliées (×4) au pied du capot moteur, et leur visserie

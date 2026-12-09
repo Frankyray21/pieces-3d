@@ -1,7 +1,10 @@
 // P163 — Installation du graissage automatique du porteur 628-2192 (manuel 2011076, pages 138 et 139).
 // Montage posé sur le porteur : repère du porteur (dim.js), origine au sol sous l'axe d'articulation, x vers
-// l'avant, y vers le haut, z vers la droite ; à la place du bloc du repère 10 de P028 (pompe sur le cadre
-// motorisé, côté gauche, x = -2,4 m, base du carter à 1,3 m).
+// l'avant, y vers le haut, z vers la droite. Places d'après les notes du dessin : pompe « inside LP12-MPV rear
+// frame, passenger side, by pillow block » : dans le cadre motorisé, contre la face intérieure du flanc gauche
+// (côté du siège passager P063), derrière la traverse porte-axe arrière de l'essieu oscillant ; répartiteur
+// « inside side pod, bolt to side pod floor » : dans le caisson du garde-boue gauche, boulonné sur le rebord du
+// pont du cadre qui lui sert de plancher (y = 0,95).
 // Disposition (schéma de la page 138) : pompe 1011156 (1, P165) avec ses cartouches de graisse EP1 (10) ;
 // raccord 9 sous le filtre en ligne de la pompe, boyau H06-EEE-096 jusqu'au raccord d'entrée 3 du répartiteur
 // 8 points 1013234 (2, P173) boulonné à plat (4, 5, 6) ; raccords 7 sur les huit sorties ; boyaux de la trousse
@@ -11,10 +14,11 @@
 // non dessinés ici.
 // Cotes hors tout : 2,8 × 0,75 × 0,9 m (x × y × z).
 // Coté : visserie 1/4 NC × 1-3/4 (liste), raccords -4 (1/4 po), boyaux de 96 et 108 po (longueurs du schéma,
-// tracé estimé). Estimé : pompe orientée face vers l'extérieur gauche, bride à z = -0,353 ; répartiteur à plat
-// sur le dessus du cadre motorisé (y = 0,95 m) à x = -0,85, z = -0,3, entrée vers la pompe ; points graissés aux
-// places des vérins de direction (repère 17 de P028) et des bossages d'articulation (repère 1 de P028) ;
-// cartouches EP1 de 14 oz (Ø 51 × 230 mm) couchées sur le cadre, derrière la bride de la pompe.
+// tracé estimé). Estimé : bride de la pompe contre le flanc (z = -0,414), réservoir vers l'intérieur ; répartiteur
+// à plat à x = -2,17, z = -0,53, entrée vers la pompe ; points graissés aux œils de tige des vérins de direction
+// (VERINS de P187) et aux bossages d'articulation du nez du cadre ; boyaux passés par-dessus le flanc, le long du
+// pont, puis par la traverse avant et le nez ; cartouches EP1 de 14 oz (Ø 51 × 230 mm) rangées à plat sur le pont,
+// au-dessus de la pompe (aucune place n'est dessinée).
 import * as THREE from 'three';
 import { RAIL } from '../dim.js';
 import { sousOu } from '../outils.js';
@@ -71,18 +75,19 @@ export default function P163(api) {
   const { at, group, cyl, lathe } = S;
 
   // ---------------------------------------------------------------- 1 — pompe 1011156 (P165)
-  // Bride à x = -2,4, base du carter à 1,3 m ; face avant de la pompe vers l'extérieur gauche (rotation de π).
-  const PP = [-2.4, 1.3, -0.353];
-  const pompe = (c) => [PP[0] - c[0], PP[1] + c[1], PP[2] - c[2]];
+  // Bride contre la face intérieure du flanc gauche du cadre (z = -0,414), réservoir vers l'intérieur, sortie vers
+  // l'avant ; dessus du réservoir sous le pont (0,938).
+  const PP = [-2.6, 0.53, -0.414];
+  const pompe = (c) => [PP[0] + c[0], PP[1] + c[1], PP[2] + c[2]];
   api.part('1', at(group(sousOu(api, 'P165', () => group(
     S.box(0.22, 0.144, 0.235, 'blackCast', { r: 0.01, pos: [0, 0, 0.13] }),
     at(cyl(0.115, 0.24, 'lightGrey', { seg: 40 }), [0, 0.236, POMPE.Zc]),
     at(cyl(0.104, 0.034, 'plastic', { seg: 40 }), [0, 0.373, POMPE.Zc]),
-  ))), PP, [0, Math.PI, 0]), [0, 0.35, -0.25]);
+  ))), PP), [0, -0.35, 0.25]);
 
   // ---------------------------------------------------------------- 2 — répartiteur 8 points (P173), à plat
   // Repère du répartiteur → porteur : x (sorties) vers -z, y (pile, entrée) vers -x, z (faces) vers +y.
-  const O = [-0.85, 0.95, -0.3];
+  const O = [-2.17, 0.95, -0.55];
   const rep = (c) => [O[0] - c[1], O[1] + c[2], O[2] - c[0]];
   {
     const g = group(sousOu(api, 'P173', () => S.box(0.05, 0.21, 0.05, 'zinc', { pos: [0, 0, 0.025] })));
@@ -127,8 +132,8 @@ export default function P163(api) {
   }
   // 8 — coudes 2024-2-4 sur les quatre points graissés par la trousse, embouts tournés vers le répartiteur.
   const points = {
-    tigeG: { p: [0.07, RAIL + 0.01, -0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin gauche
-    tigeD: { p: [0.07, RAIL + 0.01, 0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin droit
+    tigeG: { p: [0.03, RAIL + 0.01, -0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin gauche
+    tigeD: { p: [0.03, RAIL + 0.01, 0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin droit
     artH: { p: [-0.088, RAIL + 0.112, -0.03], ax: [-1, 0, 0], cote: [0, 1, 0] }, // bossage haut d'articulation
     artB: { p: [-0.088, RAIL - 0.368, -0.03], ax: [-1, 0, 0], cote: [0, 1, 0] }, // bossage bas d'articulation
   };
@@ -143,33 +148,36 @@ export default function P163(api) {
     const r = 0.0062;
     const g = group();
     const prol = (p, d, l) => [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l];
-    // Pompe → répartiteur (H06-EEE-096) : descente sous la pompe, le long du dessus du cadre vers l'avant.
+    // Pompe → répartiteur (H06-EEE-096) : sous la pompe, sous le bas du flanc, remontée dehors par le trou du rebord.
     const d9 = [Math.SQRT1_2, -Math.SQRT1_2, 0];
-    g.add(S.hose([bout9, prol(bout9, d9, 0.04), [-2.45, 1.02, -0.47], [-2.0, 0.985, -0.4], [-1.4, 0.985, -0.33], [-1.1, 0.98, -0.3], bout3.map((v, i) => v - [0.05, 0, 0][i]), bout3], r));
-    // Sorties de la 3e et de la 4e section → points (côté gauche du dessin : z intérieur ; côté droit : extérieur).
+    g.add(S.hose([bout9, prol(bout9, d9, 0.04), [-2.36, 0.37, -0.35], [-2.34, 0.37, -0.5], [-2.34, 0.9, -0.5], [-2.34, 0.97, -0.515], bout3.map((v, i) => v - [0.04, 0, 0][i]), bout3], r));
+    // Sorties de la 3e et de la 4e section → points : par-dessus le flanc gauche, le long du pont sous le moteur,
+    // descente devant les chapes des vérins, passage de la traverse avant, nez d'articulation (lumières des âmes).
+    const tronc = (z0) => [[-2.0, 1.03, z0], [-1.9, 1.02, -0.36], [-0.86, 1.02, -0.36], [-0.8, 0.94, -0.15], [-0.62, 0.78, -0.1], [-0.45, 0.62, -0.07], [-0.25, 0.62, -0.05]];
     const ligne = (de, vers, pts) => {
       const a = bouts7[de], b = bouts8[vers];
       const s = de.endsWith('-1') ? -1 : 1;
-      g.add(S.hose([a, [a[0], a[1], a[2] - s * 0.04], ...pts, prol(b.p, b.d, 0.05), b.p], r));
+      const zs = a[2] - s * 0.025;
+      g.add(S.hose([a, [a[0], a[1], zs], [a[0], 1.03, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r));
     };
     // Gauche du dessin (s = -1) : tige gauche (3e section), articulation haute (4e).
-    ligne('2-1', 'tigeG', [[-0.75, 0.975, -0.17], [-0.45, 0.97, -0.2], [-0.15, 0.93, -0.32]]);
-    ligne('3-1', 'artH', [[-0.7, 0.975, -0.15], [-0.4, 0.985, -0.07]]);
+    ligne('2-1', 'tigeG', [[-0.25, 0.72, -0.3], [-0.05, 0.76, -0.36]]);
+    ligne('3-1', 'artH', [[-0.2, 0.9, -0.05]]);
     // Droite du dessin (s = +1) : tige droite (3e), articulation basse (4e, H06-EEE-108).
-    ligne('21', 'tigeD', [[-0.75, 0.99, -0.44], [-0.55, 1.0, -0.25], [-0.35, 0.98, 0.05], [-0.1, 0.92, 0.3]]);
-    ligne('31', 'artB', [[-0.76, 0.97, -0.44], [-0.62, 0.82, -0.42], [-0.45, 0.63, -0.28], [-0.25, 0.53, -0.1]]);
-    api.part('11', g, [0, 0.08, -0.2], { labelAt: [-1.7, 0.985, -0.37] });
+    ligne('21', 'tigeD', [[-0.25, 0.72, 0.3], [-0.05, 0.76, 0.36]]);
+    ligne('31', 'artB', [[-0.2, 0.53, -0.05]]);
+    api.part('11', g, [0, 0.08, -0.2], { labelAt: [-1.4, 1.02, -0.36] });
   }
 
   // ---------------------------------------------------------------- 10 — cartouches de graisse EP1 (×4)
   for (let i = 0; i < 4; i++) {
-    const z = -0.2 + i * 0.058;
+    const z = -0.385 + i * 0.055;
     const c = group(
       lathe([[0, -0.115], [0.0245, -0.115], [0.0255, -0.112], [0.0255, 0.112], [0.0245, 0.115], [0.008, 0.115], [0.008, 0.122], [0, 0.122]], 'white', { axis: 'x', seg: 28 }),
       at(cyl(0.0258, 0.07, 'red', { axis: 'x', seg: 28 }), [0, 0, 0]),
       at(cyl(0.0258, 0.006, 'steel', { axis: 'x', seg: 28 }), [-0.112, 0, 0]),
     );
-    api.part('10', at(c, [-2.42, 0.95 + 0.026, z]), [0, 0.12 + i * 0.03, -0.3]);
+    api.part('10', at(c, [-2.36, 0.95 + 0.0262, z]), [0, 0.12 + i * 0.03, -0.3]);
   }
 
   return { view: { dir: [-0.7, 0.6, -1] } };

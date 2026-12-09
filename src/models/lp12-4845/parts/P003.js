@@ -93,7 +93,8 @@ export default function P003(api) {
     const z = s * 16.75;
     const pion = S.lathe(P([[0, 3.6], [0.5, 3.6], [1.25, 2.2], [1.25, 0.6], [1.6, 0.6], [1.6, 0], [0, 0]]), 'steel', { axis: 'y', seg: 24 });
     api.part('7', group(
-      box(I(4), I(3), I(3.44), 'red', { pos: [I(x), I(-1.5), I(s * 16.72)] }),
+      // console percée en travers pour le verrou de cassette 625-8217 (P203, axe à 1,6 po sous le dessus)
+      at(extrude(P([[-2, -3], [2, -3], [2, 0], [-2, 0]]), I(3.44), 'red', { holes: [[0, I(-1.6), I(0.56)]] }), [I(x), 0, I(s * 16.72)]),
       at(pion, [I(x), 0, I(z)]),
     ), [0, 0.3, 0]);
   }
