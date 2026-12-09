@@ -349,8 +349,10 @@ function porteur(api) {
         g.add(at(cyl(I(0.75), 0.13, 'steel', { axis: 'y' }), P));
       }
     }
-    // Sous-ensemble détaillé P187, sans sa ligne 9 (les axes d'articulation sont le repère 18 du porteur).
-    P('17', sansRefs(sousOu(api, 'P187', () => g), ['9']), [0, 0.35, 0]);
+    // Sous-ensemble détaillé P187, sans sa ligne 9 (les axes d'articulation sont le repère 18 du porteur) ni sa ligne 8
+    // (boyaux H06-HHH-032 « REF » des vérins : les mêmes boyaux sont les pièces 31, 32 et 40 de la tuyauterie P083,
+    // tracées des tés aux vérins ; la page propre de P187 les garde).
+    P('17', sansRefs(sousOu(api, 'P187', () => g), ['9', '8']), [0, 0.35, 0]);
   }
 
   // ---------------------------------------------------------------- 18 — axes d'articulation (700-0539 ×2)
