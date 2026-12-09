@@ -82,7 +82,9 @@ export default function P065(api) {
   // 5 — boîtier arrière (P073).
   {
     const [x, y, z] = POSE_ARRIERE.pos;
-    let b = sousOu(api, 'P073', () => null);
+    // Boîtier inséré porte fermée (option du builder P073 ; sur sa propre page la porte est ouverte comme au dessin).
+    let b = null;
+    try { b = api.sub('P073', { ferme: true }); } catch (e) { if (!/introuvable/.test(e.message)) throw e; }
     if (b) {
       const c = new THREE.Box3().setFromObject(b).getCenter(new THREE.Vector3());
       if (c.length() < 0.7) b = at(group(b), POSE_ARRIERE.pos, POSE_ARRIERE.rot);

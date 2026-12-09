@@ -439,11 +439,11 @@ export default function P028(api) {
   }
 
   // ---------------------------------------------------------------- 31 — capteur de direction (628-3878 : capteur rotatif, drapeau)
-  api.part('31', group(
+  api.part('31', sousOu(api, 'P227', () => group(
     box(0.12, 0.015, 0.1, 'red', { pos: [-0.08, RAIL - I(19.9), 0] }),
     at(cyl(0.025, 0.05, 'black', { axis: 'y' }), [0, RAIL - I(20.6), 0]),
     box(0.08, 0.006, 0.03, 'steel', { pos: [0.05, RAIL - I(19.3), 0.02] }),
-  ), [0, -0.3, 0]);
+  )), [0, -0.3, 0]);
 
   return { view: { dir: [-0.9, 0.5, -1.0] } };
 }
