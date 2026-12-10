@@ -1,4 +1,4 @@
-// Prépare le contenu de l'APK Android « Pièces 3D » (workflow .github/workflows/apk.yml) : le catalogue des
+// Prépare le contenu de l'APK Android « Catalogue équipement 3D » (workflow .github/workflows/apk.yml) : le catalogue des
 // équipements (foreuses DD et ITH, dont la BTI LP12, et compresseurs) et le Simulateur DU, tous deux sans réseau.
 // Copie dans apk/www/ exactement ce que chaque page charge, d'après la liste de son service worker (dist/sw.js pour
 // le catalogue, dist/simulateur-du/sw.js pour le simulateur, écrites au build) : l'APK n'emporte pas tout le site

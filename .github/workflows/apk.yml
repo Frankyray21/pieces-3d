@@ -1,13 +1,15 @@
-# APK Android « Pièces 3D » : emballe le catalogue des équipements (foreuses DD et ITH, compresseurs) et le Simulateur
-# DU (seulement leurs fichiers, hors ligne, scripts/apk-www.mjs) dans une app Android (Capacitor) et la publie dans la publication « apk » des Releases, toujours sous le même nom :
-#   https://github.com/Frankyray21/pieces-3d/releases/download/apk/simulateur-du.apk
+# APK Android « Catalogue équipement 3D » : emballe le catalogue des équipements (foreuses DD et ITH, compresseurs) et le
+# Simulateur DU (seulement leurs fichiers, hors ligne, scripts/apk-www.mjs) dans une app Android (Capacitor) et la publie
+# dans la publication « apk » des Releases, toujours sous le même nom :
+#   https://github.com/Frankyray21/pieces-3d/releases/download/apk/catalogue-equipement-3d.apk
+# L'identifiant Android (appId) reste celui de la première version, pour que l'app se mette à jour par-dessus.
 # (lien de l'accueil du site, src/main.js). Numéro de version de l'app : celui du site (nombre de commits).
 #
 # Signature : pour qu'une nouvelle version s'installe par-dessus l'ancienne, l'APK doit toujours être signé avec la
 # même clé. Mettre la clé dans les secrets du dépôt (Settings > Secrets and variables > Actions) :
 #   APK_KEYSTORE_B64 : le fichier .jks encodé en base64 ; APK_KEYSTORE_MDP : son mot de passe (alias « simulateur »).
 # Sans ces secrets, chaque build est signé avec une clé jetable : il faut alors désinstaller l'app avant de mettre à jour.
-name: APK Android Pièces 3D (catalogue et Simulateur DU)
+name: APK Android Catalogue équipement 3D
 
 on:
   push:
@@ -56,12 +58,12 @@ jobs:
         working-directory: apk
         run: |
           cat > package.json <<'EOF'
-          { "name": "simulateur-du-apk", "private": true }
+          { "name": "catalogue-equipement-3d-apk", "private": true }
           EOF
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "io.github.frankyray21.simulateurdu",
-            "appName": "Pièces 3D",
+            "appName": "Catalogue équipement 3D",
             "webDir": "www",
             "backgroundColor": "#0e1013"
           }
@@ -94,7 +96,7 @@ jobs:
           else
             KS_PASS=$(openssl rand -hex 16)
             keytool -genkeypair -keystore cle.jks -storepass "$KS_PASS" -keypass "$KS_PASS" -alias simulateur \
-              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Simulateur DU, O=Pieces 3D, C=CA"
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Catalogue equipement 3D, O=Pieces 3D, C=CA"
             echo "SIGNATURE=cle jetable" >> "$GITHUB_ENV"
             echo "::warning::Secrets APK_KEYSTORE_B64 / APK_KEYSTORE_MDP absents : APK signe avec une cle jetable."
           fi
@@ -102,22 +104,26 @@ jobs:
           ./gradlew assembleRelease --no-daemon
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
           "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk aligne.apk
-          "$BT/apksigner" sign --ks cle.jks --ks-pass env:KS_PASS --ks-key-alias simulateur --out ../simulateur-du.apk aligne.apk
-          "$BT/apksigner" verify ../simulateur-du.apk
+          "$BT/apksigner" sign --ks cle.jks --ks-pass env:KS_PASS --ks-key-alias simulateur --out ../catalogue-equipement-3d.apk aligne.apk
+          "$BT/apksigner" verify ../catalogue-equipement-3d.apk
           rm -f cle.jks
-          ls -l ../simulateur-du.apk
+          ls -l ../catalogue-equipement-3d.apk
 
       - name: Publication « apk » des Releases
         working-directory: apk
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Pièces 3D pour Android : catalogue des équipements (foreuses DD et ITH, dont la BTI LP12, compresseur et surcompresseur R-55) et Simulateur d'opérateur des foreuses Sandvik DU, version $VERSION (commit ${GITHUB_SHA::7}, signature : $SIGNATURE).
-          Télécharger simulateur-du.apk, l'ouvrir sur la tablette ou le téléphone et autoriser l'installation d'apps de cette source.
-          L'app s'ouvre sans réseau, sur le catalogue ; le simulateur est à un bouton de l'accueil. Version web : https://frankyray21.github.io/pieces-3d/"
+          NOTES="Catalogue équipement 3D pour Android, version $VERSION (commit ${GITHUB_SHA::7}, signature : $SIGNATURE).
+          Section DD : foreuses de forage au diamant, dont la BTI LP12 (unité MRI 4845). Section ITH : foreuses ITH et leurs compresseurs. Le Simulateur d'opérateur DU est aussi inclus (bouton de l'accueil).
+          Télécharger catalogue-equipement-3d.apk, l'ouvrir sur la tablette ou le téléphone et autoriser l'installation d'apps de cette source.
+          L'app s'ouvre sans réseau, sur le catalogue. Version web : https://frankyray21.github.io/pieces-3d/#equipements"
+          T="Catalogue équipement 3D : APK Android"
           if gh release view apk >/dev/null 2>&1; then
-            gh release edit apk --title "Pièces 3D et Simulateur DU : APK Android" --notes "$NOTES"
+            gh release edit apk --title "$T" --notes "$NOTES"
           else
-            gh release create apk --title "Pièces 3D et Simulateur DU : APK Android" --notes "$NOTES" --target "$GITHUB_SHA"
+            gh release create apk --title "$T" --notes "$NOTES" --target "$GITHUB_SHA"
           fi
-          gh release upload apk simulateur-du.apk --clobber
+          gh release upload apk catalogue-equipement-3d.apk --clobber
+          # Ancien nom de fichier (avant la v789) : retiré pour ne pas installer une vieille version par erreur.
+          gh release delete-asset apk simulateur-du.apk --yes || true
