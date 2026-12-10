@@ -9,6 +9,7 @@
 // la main). La pièce de la machine qui porte la commande de l'étape s'allume sur le modèle 3D.
 // Logique des machines : simulation/machines.js, copie de js/equipements/machines.js du jeu (à garder identique).
 // La simulation est continue : les machines gardent leur état quand on ferme le panneau ou change d'équipement.
+// Vue « équipement seul » (vitrine.js, adresse « #<équipement>.equipement ») : le panneau de commande s'y ouvre d'office.
 import './simulation.css';
 import { MACHINES, majEnv } from './simulation/machines.js';
 
@@ -16,6 +17,7 @@ const ID = 'simulation';
 const JEU_CUBEX = 'https://frankyray21.github.io/Chantier-Cubex-ITH/';
 const SIM_DU = 'https://frankyray21.github.io/pieces-3d/simulateur-du/';
 const CLE_SCORES = 'pieces3d.scoresEquipements.v1';
+const SEUL = 'equipement'; // adresse de la vue « équipement seul » (vitrine.js)
 
 // Repères de la liste de pièces (P01) qui portent chaque commande ; « attente » : là où on lit les cadrans.
 const PIECES_R55 = { v_huile: ['9'], v_courroie: ['11'], v_boyaux: ['13'], cadenas: ['14'], sect: ['14'], demarrer: ['14'], arret: ['14'],
@@ -26,7 +28,7 @@ const PIECES_BOOSTER = { v_huile: ['8'], v_boyaux: ['11'], cadenas: ['5'], sect:
 const ACCES_CUBEX = 'Dans le jeu : bouton « Simuler les équipements » de l\'accueil, bouton « Simuler » de la visite libre, ou toucher un compresseur dans la scène.';
 
 // Fiches « Simulation interactive » : une par équipement simulé.
-const FICHES = {
+export const FICHES = {
   'compresseur-r55': {
     machine: 'r55', equipementDe: { surcompresseur: 'surcompresseur-r55' },
     jeu: JEU_CUBEX, nomJeu: 'Chantier Cubex ITH', version: 'v60', pieces: PIECES_R55,
@@ -130,7 +132,8 @@ export default {
             <h3>${icon('panneau', { size: 18 })}${esc(f.nomJeu)}${f.version ? ` · ${esc(f.version)}` : ''}</h3>
           </div>
           <div class="simulation-card-btns">
-            ${f.machine ? `<button type="button" class="btn primary" data-simulation-ouvrir>Simuler sur le modèle 3D ${icon('droite', { size: 16 })}</button>` : ''}
+            <button type="button" class="btn primary" data-go="${SEUL}">Voir l'équipement ${icon('droite', { size: 16 })}</button>
+            ${f.machine ? `<button type="button" class="btn" data-simulation-ouvrir>Simuler sur le modèle 3D</button>` : ''}
             <button type="button" class="btn" data-go="${ID}">Fiche de la simulation</button>
             <a class="btn" href="${esc(lienJeu(f))}" target="_blank" rel="noopener">${f.machine ? 'Ouvrir le jeu' : 'Ouvrir la simulation'} ↗</a>
           </div>
@@ -150,8 +153,9 @@ export default {
         <h2>${esc(eq.name)}</h2>
         <p class="simulation-resume">${esc(fr(f.resume))}</p>
         <div class="simulation-actions">
-          ${M ? `<button type="button" class="btn primary" data-simulation-ouvrir>Simuler sur le modèle 3D ${icon('droite', { size: 16 })}</button>` : ''}
-          <a class="btn${M ? '' : ' primary'}" href="${esc(lienJeu(f))}" target="_blank" rel="noopener">Ouvrir ${esc(f.nomJeu)}${f.version ? ` (${esc(f.version)})` : ''} ↗</a>
+          <button type="button" class="btn primary" data-go="${SEUL}">Voir l'équipement ${icon('droite', { size: 16 })}</button>
+          ${M ? `<button type="button" class="btn" data-simulation-ouvrir>Simuler sur le modèle 3D</button>` : ''}
+          <a class="btn" href="${esc(lienJeu(f))}" target="_blank" rel="noopener">Ouvrir ${esc(f.nomJeu)}${f.version ? ` (${esc(f.version)})` : ''} ↗</a>
         </div>
         <h3>Ce qui est simulé</h3>
         <ul>${f.points.map((p) => `<li>${esc(fr(p))}</li>`).join('')}</ul>
@@ -172,6 +176,9 @@ export default {
       if (ctx.view?.type === 'assembly' && ctx.view.id === root && ctx.viewer.is3d && !document.querySelector('.wp-body')) { ouvrirApres = false; ouvre(); return; }
       ctx.go(ctx.hashFor(root));
     });
+
+    // Vue « équipement seul » (vitrine.js) : le panneau de commande s'ouvre avec la machine.
+    ctx.on('vitrine:seul', ({ on }) => { if (on && fiche()?.machine) setTimeout(ouvre, 0); });
 
     // ---------------------------------------------------------------- outil du dock et panneau latéral
     const tool = ctx.ui.addTool({
