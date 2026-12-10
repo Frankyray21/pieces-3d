@@ -12,21 +12,20 @@
 // commande du R-55 et du surcompresseur.
 import './vitrine.css';
 import { FICHES as SIMULES } from './simulation.js';
+import { SECTEURS } from '../../data/vitrine.js';
 
 const ID = 'vitrine';
 const PAGE = 'equipements';
 const SEUL = 'equipement';
 
 // Familles, dans l'ordre de la page. Les équipements absents de l'index sont ignorés.
-const FAMILLES = [
-  { id: 'foreuses', titre: 'Foreuses', texte: 'Foreuses souterraines long-trou ITH et au diamant : la machine complète, porteur, mât et tête.',
-    ids: ['cubex-mri-5200', 'cubex-mri-6200', 'du311-std', 'du311', 'lp12-4845', 'stm-1500', 'dr1500-u', 'cubex-5200-cao'] },
-  { id: 'air', titre: 'Air comprimé', texte: 'Le compresseur R-55 alimente le surcompresseur R-55 Booster, qui alimente le marteau ITH de la Cubex.',
-    ids: ['compresseur-r55', 'surcompresseur-r55'] },
-  { id: 'eau', titre: 'Eau de forage', texte: 'Pompe à pistons et bac à eau de la foreuse.', ids: ['pompe-bean-420', 'tube-eau'] },
-  { id: 'place', titre: 'Place de travail', texte: 'Services, plancher, sécurité et premiers soins autour de la foreuse.',
-    ids: ['air-eau-electricite', 'plancher-dd', 'securite-chantier', 'poste-secours', 'porte-1801020'] },
+// Mêmes secteurs que l'accueil (src/data/vitrine.js) : seulement les
+// équipements de forage, DD puis ITH.
+const TEXTES = [
+  'Foreuses au diamant et leur pompe à eau : la machine complète, porteur, glissière et tête.',
+  'Foreuses long-trou Cubex et DU311, avec le compresseur R-55 et le surcompresseur qui alimentent le marteau ITH.',
 ];
+const FAMILLES = SECTEURS.map((s, i) => ({ id: i ? 'ith' : 'dd', titre: s.titre, texte: TEXTES[i] || '', ids: s.ids }));
 
 // Vue 3D de la machine entière, quand ce n'est pas l'assemblage racine.
 const VUES = {};
@@ -87,7 +86,7 @@ export default {
       const b = document.createElement('a');
       b.className = 'card-box vitrine-bandeau';
       b.href = `#${PAGE}`;
-      b.innerHTML = `<span><strong>Catalogue des équipements</strong><small>Les machines entières en 3D, par famille : foreuses, air comprimé, eau, place de travail. Sans les pièces.</small></span>${icon('droite', { size: 20 })}`;
+      b.innerHTML = `<span><strong>Catalogue des équipements</strong><small>Les machines entières en 3D, forage DD et ITH, sans la liste des pièces.</small></span>${icon('droite', { size: 20 })}`;
       inner.children[1] ? inner.insertBefore(b, inner.children[1].nextSibling) : inner.appendChild(b);
     });
 
@@ -122,8 +121,8 @@ export default {
         <header class="vitrine-tete">
           <p class="vitrine-kicker">Catalogue des équipements</p>
           <h2>Les machines entières</h2>
-          <p>${n} équipements en 3D, par famille. « Voir l'équipement » montre la machine seule, sans liste de pièces ; les pièces restent à un clic.</p>
-          <nav class="vitrine-nav" aria-label="Familles">${familles.map((f) => `<a class="chip" href="#vitrine-${f.id}" data-vitrine-fam="${f.id}">${esc(f.titre)} <b>${f.eqs.length}</b></a>`).join('')}</nav>
+          <p>${n} équipements en 3D, par secteur. « Voir l'équipement » montre la machine seule, sans liste de pièces ; les pièces restent à un clic.</p>
+          <nav class="vitrine-nav" aria-label="Secteurs">${familles.map((f) => `<a class="chip" href="#vitrine-${f.id}" data-vitrine-fam="${f.id}">${esc(f.titre)} <b>${f.eqs.length}</b></a>`).join('')}</nav>
         </header>
         ${familles.map((f) => `<section class="vitrine-famille" id="vitrine-${f.id}">
           <h3 class="vitrine-titre">${esc(f.titre)}</h3><p class="vitrine-texte">${esc(f.texte)}</p>
