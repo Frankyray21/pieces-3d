@@ -1,0 +1,239 @@
+{
+ "id": "surcompresseur-r55",
+ "name": "Surcompresseur R-55 Booster (Cubex/MRI)",
+ "manufacturer": "Machines Roger International / ForceTech",
+ "category": "Surcompresseur d'air alternatif (équipement simulé du jeu Chantier Cubex)",
+ "serial": "7582-07-98",
+ "document": {
+  "title": "Parts Manual CUBEX/MRI R-55 Booster Reciprocating, section 2 (F03 à F05)",
+  "reference": "P15125-MRI",
+  "preparedBy": "ForceTech Consultants",
+  "date": "",
+  "sheets": 1,
+  "pagePattern": "pages/{sheet}.webp"
+ },
+ "specs": [
+  [
+   "Usage",
+   "Reçoit l'air du compresseur R-55 (environ 90 psi) et le monte jusqu'à 350 psi pour le marteau ITH de la foreuse Cubex"
+  ],
+  [
+   "Hors tout",
+   "3 928 × 1 541 (2 056 aux manivelles) × 2 018 mm (F03)"
+  ],
+  [
+   "Poids à vide",
+   "4 600 lb (F03)"
+  ],
+  [
+   "Moteur",
+   "Électrique 1 000 V, 50 Hz, 75 HP (F03)"
+  ],
+  [
+   "Débit",
+   "700 pi³/min à 90 psi en entrée (F03)"
+  ],
+  [
+   "Pression",
+   "350 psi au plus (F03)"
+  ],
+  [
+   "Remorque",
+   "Cadre 5000084, plancher 5000082, essieu 5000205, moyeux 35270204-2, pneus 5002608, œil d'attelage 0100100, cales 5000189 (F04)"
+  ],
+  [
+   "Rendu",
+   "Machine neuve et un peu sale : peinture intacte, voile de poussière, un peu de boue en bas (textures PBR dessinées)"
+  ],
+  [
+   "Simulation (choix à confirmer)",
+   "Régulation 300–350 psi, soupape à 380 psi, arrêt sous 45 psi d'entrée ; ces valeurs ne sont pas dans le manuel (jeu Chantier Cubex v60)"
+  ]
+ ],
+ "weights": [],
+ "sheetTitles": {
+  "P01": "Rendu du modèle 3D (pages F03 à F05 du manuel non publiées ici)"
+ },
+ "root": "P01",
+ "assemblies": {
+  "P01": {
+   "title": "R-55 BOOSTER RECIPROCATING",
+   "titleFr": "Surcompresseur R-55 Booster — vue d'ensemble",
+   "pn": "",
+   "sheets": [
+    "P01"
+   ],
+   "note": "Ensemble moteur 75 HP, bloc alternatif et réservoir monté dans sa remorque R-55, d'après les pages F03 à F05 du manuel ; les pièces sans cote sont en formes simplifiées. Équipement simulé du jeu Chantier Cubex ITH (v60) : panneau de commande, scénarios notés et démonstration dans la fiche « Simulation interactive ».",
+   "parts": [
+    [
+     "1",
+     "5000082",
+     1,
+     "PLANCHER (SKID) DU BOOSTER",
+     {
+      "note": "Plancher rouge qui porte le moteur, le bloc, le garde et le réservoir (F05). Le caisson bas est plus étroit pour laisser passer les roues (vue de bout F03). Matière : Acier soudé, peint rouge. Source : F04 rep. 2 · F05. D'après les plans."
+     }
+    ],
+    [
+     "2",
+     "5000084",
+     1,
+     "CADRE (CAGE)",
+     {
+      "note": "Cage tubulaire de 1541 mm de large avec une lisse à mi-hauteur (≈ 640 mm du plancher) et un capot incliné au bout du timon (F03, F04). Position des montants intermédiaires mesurée sur la vue de côté F03 ; le détail des tubes est à la page F07 (pas encore copiée). Matière : Tube carré 3 po, peint rouge. Source : F04 rep. 1 · F07 (frame assembly). Forme simplifiée (position et volume relevés, sans plan de détail)."
+     }
+    ],
+    [
+     "3",
+     "",
+     1,
+     "TOIT ET CAPOT INCLINÉ",
+     {
+      "note": "Toit plat avec un capot incliné au-dessus du boîtier de commande, au bout du timon (F04). Épaisseur estimée. Matière : Tôle d'acier peinte rouge. Source : F03 · F04. Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "5000084 (partie)"
+     }
+    ],
+    [
+     "4",
+     "3112815",
+     4,
+     "VÉRINS ET MANIVELLES",
+     {
+      "note": "Un vérin à chaque coin, manivelle vers l'extérieur : 2056 mm de large aux manivelles (F03). Pieds descendus au sol, remorque calée. Matière : Vérins à manivelle. Source : F04 rep. 3 et 4. D'après les plans.",
+      "pnText": "3112815 (x4) + 3110908 (x4)",
+      "qty3d": 1
+     }
+    ],
+    [
+     "5",
+     "0300030",
+     1,
+     "BOÎTIER DE COMMANDE DU COMPRESSEUR",
+     {
+      "note": "Grand boîtier gris au bout du timon, porte tournée vers l'extérieur (F03, F04). Moteur 1000 V 50 Hz. Dimensions mesurées à l'échelle sur les vues. Matière : Boîtier en tôle grise. Source : F04 rep. 11. Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "0300030-ASS"
+     }
+    ],
+    [
+     "6",
+     "2000100",
+     1,
+     "MOTEUR ÉLECTRIQUE 75 HP",
+     {
+      "note": "Moteur bleu fixé sur des rails du plancher, poulie côté garde-courroie (F05). Visible devant le garde sur la vue de côté F03. Carcasse 365T estimée (Ø 19 po). Matière : Moteur 1000 V 50 Hz, 75 HP, bleu. Source : F05 rep. 14 (+ 15 poulie, 16 clavette). D'après les plans."
+     }
+    ],
+    [
+     "7",
+     "5000087",
+     1,
+     "SUPPORT DU COMPRESSEUR",
+     {
+      "note": "Base boulonnée au plancher sous le bloc (F05). Dimensions estimées. Matière : Acier. Source : F05 rep. 8. Forme simplifiée (position et volume relevés, sans plan de détail)."
+     }
+    ],
+    [
+     "8",
+     "3110805",
+     1,
+     "BLOC SURCOMPRESSEUR ALTERNATIF",
+     {
+      "note": "Compresseur alternatif à deux cylindres en V, noir (F05). Reçoit l'air du réseau (700 pi³/min à 90 psi) et le monte jusqu'à 350 psi max. Volant à rayons côté garde. Formes d'après la vue éclatée, cotes estimées. Matière : Fonte, noir. Source : F05 rep. 4 (+ 6 volant 3110805). Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "3110805-ASS"
+     }
+    ],
+    [
+     "9",
+     "5000079",
+     1,
+     "GARDE-COURROIE MOTEUR / COMPRESSEUR",
+     {
+      "note": "Garde noir allongé à bouts arrondis avec le disque gris devant le volant (F03, F05). Longueur et hauteur mesurées sur la vue de côté F03 (≈ 1090 x 650 mm). Matière : Tôle peinte noire, disque gris devant le volant. Source : F05 rep. 7. D'après les plans."
+     }
+    ],
+    [
+     "10",
+     "3141029",
+     1,
+     "RÉSERVOIR D'AIR (RECEIVER)",
+     {
+      "note": "Réservoir horizontal rouge à fonds bombés, à l'arrière du bloc (F03, F05), avec soupape de sûreté en laiton, purge et manomètre. Diamètre ≈ 420 mm mesuré sur la vue de bout F03. Matière : Réservoir sous pression, peint rouge. Source : F05 rep. 9 et 10. Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "3141029 + soupape 3118885"
+     }
+    ],
+    [
+     "11",
+     "3110813-1",
+     1,
+     "VANNES HAUTE PRESSION 1 PO ET 2 PO",
+     {
+      "note": "Vanne de 2 po à la sortie d'air vers la foreuse (bout arrière) et vanne de 1 po sur le réservoir. Raccord à griffes au bout de la sortie. Emplacement d'après F03/F05, à confirmer. Matière : Vannes à bille haute pression, poignée rouge. Source : F05 rep. 11 et 20. Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "3110813-1 (1 po) · 3302310 (2 po)"
+     }
+    ],
+    [
+     "12",
+     "5000020",
+     1,
+     "ADMISSION DU BOOSTER ET FILTRES",
+     {
+      "note": "Long cylindre noir à bout conique au-dessus du bloc (F05 rep. 1) qui reçoit l'air du réseau à 90 psi, et deux filtres verticaux à tête rouge sur la lisse du haut (vue de côté F03). Diamètres et emplacements mesurés à l'échelle. Matière : Cylindre noir à bout conique, filtres à tête rouge. Source : F05 rep. 1 · F03 (filtres). Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "5000020 (admission)"
+     }
+    ],
+    [
+     "13",
+     "3113075",
+     1,
+     "BLOC DE DISTRIBUTION ET RÉGULATEUR D'EAU",
+     {
+      "note": "Bloc rouge percé d'orifices en haut à l'arrière (vue de côté F03) et régulateur de pression d'eau. Rôle et raccordement exacts au schéma d'air F08 (pas encore copié). Matière : Bloc rouge à orifices, régulateur en laiton. Source : F05 rep. 18 et 19 · F03. Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "3113075 · 3110860"
+     }
+    ],
+    [
+     "14",
+     "2001207",
+     1,
+     "EXTINCTEUR",
+     {
+      "note": "Fixé debout sur le plancher près du moteur (F05). Matière : Extincteur à poudre ABC. Source : F05 rep. 21. D'après les plans."
+     }
+    ],
+    [
+     "15",
+     "5000205",
+     2,
+     "ESSIEU, MOYEUX ET PNEUS",
+     {
+      "note": "Un seul essieu à 2653 mm du bout du timon et 1275 mm du bout arrière ; voie 1463 mm (F03). Roues sous le plancher, de chaque côté du caisson bas. Diamètre ≈ 600 mm mesuré à l'échelle. Matière : Essieu simple, jantes rouges, pneus pleins. Source : F04 rep. 5, 6 et 7. D'après les plans.",
+      "pnText": "5000205 · 35270204-2 · 5002608 (x2)",
+      "qty3d": 1
+     }
+    ],
+    [
+     "16",
+     "",
+     1,
+     "TIMON ET ŒIL D'ATTELAGE",
+     {
+      "note": "Timon droit glissé dans le fourreau sous le caisson, œil boulonné au bout : 3928 mm hors-tout (F03). Matière : Tube carré, peint rouge. Source : F04 rep. 8 et 9. D'après les plans.",
+      "pnText": "Tong 5000087 · œil 0100100"
+     }
+    ],
+    [
+     "17",
+     "5000189",
+     2,
+     "CALES DE ROUE EN CAOUTCHOUC",
+     {
+      "note": "Deux cales en caoutchouc (F04), placées devant et derrière une roue : remorque stationnée. Matière : Caoutchouc. Source : F04 rep. 10. D'après les plans.",
+      "pnText": "5000189 (x2)",
+      "qty3d": 1
+     }
+    ]
+   ]
+  }
+ },
+ "documents": []
+}

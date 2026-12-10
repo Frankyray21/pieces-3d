@@ -9,6 +9,22 @@
       "status": "3D d'après les photos de places de travail du client, sans plan : boyaux d'air de 2 po basse et haute pression, boyau tressé inox 800 °F, boyau d'eau de 1 po, raccords à joint sphérique (tiges, écrous à oreilles « stem nut », embouts mâles), whip checks ; câble 600 V sur crochets au mur, boîte de défaut à la terre, console électrique 600 V de la photo (porte vitrée, CB1, DANGER 600 VOLTS, transformateur), arrêt d'urgence, crochets de plastique ; trépieds, bidons et banderole DANGER ; rendu usé et sale (textures de boue, coulures, éclats) ; export GLB pour Unreal Engine"
     },
     {
+      "id": "compresseur-r55",
+      "name": "Compresseur simple R-55 (MRI)",
+      "manufacturer": "Machines Roger International",
+      "category": "Compresseur d'air électrique (équipement simulé du jeu Chantier Cubex)",
+      "thumbnail": "equipment/compresseur-r55/thumbnail.webp",
+      "status": "3D d'après les plans du dossier « 35 COMPRESSEUR SIMPLE R-55 » (assemblage 35290000) et la photo de terrain : frame, structure, poutres, toit, jacks, boîte à cadrans d'après les plans ; bloc, moteur, garde-courroie, réservoir, ligne d'air et boîte électrique en formes simplifiées ; rendu ultraréaliste, machine neuve et un peu sale. Simulation interactive du jeu Chantier Cubex v60 : panneau de commande (cadrans, voyants, cadenas, sectionneur, démarrage, arrêt d'urgence, vannes), scénarios notés et démonstration"
+    },
+    {
+      "id": "surcompresseur-r55",
+      "name": "Surcompresseur R-55 Booster (Cubex/MRI)",
+      "manufacturer": "Machines Roger International / ForceTech",
+      "category": "Surcompresseur d'air alternatif (équipement simulé du jeu Chantier Cubex)",
+      "thumbnail": "equipment/surcompresseur-r55/thumbnail.webp",
+      "status": "3D d'après le manuel P15125-MRI section 2 (F03 à F05) : moteur 75 HP 1000 V, bloc alternatif, garde-courroie, réservoir, vannes HP, admission, extincteur, dans sa remorque R-55 ; rendu ultraréaliste, machine neuve et un peu sale. Simulation interactive du jeu Chantier Cubex v60 : panneau de commande (cadrans entrée BP, sortie HP et température, voyants, cadenas, sectionneur 1000 V, vannes), scénarios notés et démonstration, couplé au compresseur R-55"
+    },
+    {
       "id": "bac-retention-100l",
       "name": "Mini bac de rétention 100 L en PEHD jaune, avec caillebotis",
       "manufacturer": "neatfx (distributeur)",

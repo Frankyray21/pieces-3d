@@ -20,6 +20,13 @@ pièces (numéro, quantité, page du manuel).
   `node scripts/export-air-eau-elec-unreal.mjs` (un `.glb` par lot dans
   `public/equipment/air-eau-electricite/unreal/`), voir
   `docs/air-eau-elec-unreal.md`.
+- **Équipements simulés du jeu Chantier Cubex ITH v60** (`compresseur-r55`, `surcompresseur-r55`) : le
+  compresseur simple R-55 et le surcompresseur R-55 Booster en 3D (une pièce par ligne de la liste, rendu
+  ultraréaliste, machine neuve et un peu sale), avec le panneau de commande du jeu (outil « Simuler » :
+  cadrans, voyants, cadenas, sectionneur, démarrage, arrêt d'urgence, vannes, ligne d'air couplée),
+  scénarios notés et démonstration. Fiche « Simulation interactive » avec lien vers le jeu ou le simulateur
+  pour ces deux équipements et pour la Cubex MRI 5200, la DU311 et la DU311-T. Voir
+  `docs/equipements-simules.md`.
 - **Surcompresseur R-55 Booster des Cubex** : page autonome `surcompresseur/`,
   version 2 d'après le manuel CUBEX/MRI R-55 Booster Reciprocating (F03 à F05) :
   l'ensemble moteur 75 HP + bloc alternatif + réservoir monté dans sa remorque

@@ -1,0 +1,233 @@
+{
+ "id": "compresseur-r55",
+ "name": "Compresseur simple R-55 (MRI)",
+ "manufacturer": "Machines Roger International",
+ "category": "Compresseur d'air électrique (équipement simulé du jeu Chantier Cubex)",
+ "serial": "",
+ "document": {
+  "title": "Plans du dossier « 35 COMPRESSEUR SIMPLE R-55 » (assemblage 35290000, 75 plans) et photo de terrain",
+  "reference": "35290000",
+  "preparedBy": "Machines Roger International",
+  "date": "",
+  "sheets": 1,
+  "pagePattern": "pages/{sheet}.webp"
+ },
+ "specs": [
+  [
+   "Usage",
+   "Compresseur à piston électrique de la place de travail ITH : il alimente le surcompresseur R-55 Booster (air basse pression), qui alimente la foreuse Cubex"
+  ],
+  [
+   "Hors tout",
+   "113 3/8 × 57 × 67 1/4 po (assemblage 35290000)"
+  ],
+  [
+   "Poids",
+   "7 301,7 lb (cartouche de l'assemblage)"
+  ],
+  [
+   "Châssis",
+   "Frame 351233100 soudé de 94 7/8 po, structure 35283110 de 95 × 56 3/4 po et 54 1/8 po de haut, toit de quatre plaques 35283132, quatre jacks 35060501"
+  ],
+  [
+   "Instruments",
+   "Boîte à 4 cadrans 3110010 au bout arrière"
+  ],
+  [
+   "Air",
+   "Réservoir avec soupape de sûreté et purge ; ligne d'air : filtre Parker, vanne à bille à actionneur, boyaux à tresse inox (photo de terrain)"
+  ],
+  [
+   "Rendu",
+   "Machine neuve et un peu sale : peinture intacte, voile de poussière, un peu de boue en bas (textures PBR dessinées)"
+  ],
+  [
+   "Simulation (choix à confirmer)",
+   "Régulation 100–125 psi, soupape à 150 psi, arrêt à 105 °C de refoulement, démarrage étoile-triangle ; ces valeurs ne sont pas dans les plans (jeu Chantier Cubex v60)"
+  ]
+ ],
+ "weights": [],
+ "sheetTitles": {
+  "P01": "Rendu du modèle 3D (aucune page de plan publiée ici)"
+ },
+ "root": "P01",
+ "assemblies": {
+  "P01": {
+   "title": "R-55 SINGLE COMPRESSOR",
+   "titleFr": "Compresseur simple R-55 — vue d'ensemble",
+   "pn": "35290000",
+   "sheets": [
+    "P01"
+   ],
+   "note": "Modèle 3D bâti d'après les plans du dossier 35 (pastille « d'après les plans ») ; le bloc, le moteur, le garde-courroie, le réservoir, la ligne d'air et la boîte électrique sont en formes simplifiées. Équipement simulé du jeu Chantier Cubex ITH (v60) : panneau de commande, scénarios notés et démonstration dans la fiche « Simulation interactive ».",
+   "parts": [
+    [
+     "1",
+     "351233100",
+     1,
+     "FRAME R-55 (BASE)",
+     {
+      "note": "Base soudée de 94 7/8 po. Le ventre descend vers le centre (vue de côté du plan 35290000). Matière : Acier 44W, plaques 1/4 à 1 po. Poids : 2314,9 lb. Source : FRAME/351233100.pdf. D'après les plans."
+     }
+    ],
+    [
+     "2",
+     "35283110",
+     1,
+     "STRUCTURE",
+     {
+      "note": "Cage soudée : 95 x 56 3/4 po, 54 1/8 po de haut. Bout avant chanfreiné (compartiment de 18 po). Matière : Acier 44W. Poids : 3160,3 lb. Source : FRAME/35283110.pdf. D'après les plans."
+     }
+    ],
+    [
+     "3",
+     "35283130",
+     2,
+     "POUTRES (BEAMS)",
+     {
+      "note": "77 3/8 po de long, 6 1/2 po de haut. Les deux poutres de côté sont à 24 1/2 po ; la 35283131 supporte le joint du toit. Matière : Acier 44W. Poids : 56 lb ch.. Source : FRAME/35283130.pdf. D'après les plans.",
+      "pnText": "35283130 (x2) et 35283131",
+      "qty3d": 1
+     }
+    ],
+    [
+     "4",
+     "35283132",
+     4,
+     "PLAQUES DE TOIT",
+     {
+      "note": "Quatre plaques de 39 11/16 x 28 1/4 po boulonnées sur la structure, plus les pièces du chanfrein avant. Matière : Acier 44W 1/8 po. Poids : 39,7 lb ch.. Source : FRAME/35283132.pdf. D'après les plans.",
+      "pnText": "35283132 (x4) + 16 boulons 60030601",
+      "qty3d": 1
+     }
+    ],
+    [
+     "5",
+     "0106037",
+     4,
+     "ANNEAUX DE LEVAGE 3/8",
+     {
+      "note": "Aux quatre coins du haut. Points de levage du compresseur. Matière : Acier 44W. Source : FRAME/35283110.pdf (item 20). D'après les plans.",
+      "pnText": "0106037 (x4)",
+      "qty3d": 1
+     }
+    ],
+    [
+     "6",
+     "35060501",
+     4,
+     "JACKS ASSEMBLÉS",
+     {
+      "note": "Un jack à chaque coin, fixé sur la structure par une plaque boulonnée. Manivelle sur le dessus. Matière : Jack 3112815, plaque 3112650, cornière 35060502. Poids : 189,3 lb ch.. Source : PLATE JACK/35060501.pdf. D'après les plans.",
+      "pnText": "35060501 (x4)",
+      "qty3d": 1
+     }
+    ],
+    [
+     "7",
+     "3110010",
+     1,
+     "BOÎTE À CADRANS",
+     {
+      "note": "Boîte de 19 x 18 1/2 x 8 po en haut du bout arrière, avec 4 manomètres (vue 35290000). Matière : Acier 44W 1/4 po (35280801 à 35280803). Poids : 53,2 lb. Source : BOITE CADRAN/3110010.pdf. D'après les plans."
+     }
+    ],
+    [
+     "8",
+     "352100300",
+     1,
+     "SUPPORT COMPRESSEUR",
+     {
+      "note": "Base de 17 1/8 x 10 3/4 po soudée sur le frame, sous le compresseur. Matière : Acier 44W + barres rondes 352100301. Poids : 24,0 lb. Source : FRAME/SUPPORT COMPRESSEUR PROT/352100300.pdf. D'après les plans."
+     }
+    ],
+    [
+     "9",
+     "",
+     1,
+     "COMPRESSEUR (BLOC)",
+     {
+      "note": "Le bloc n'a pas de plan dans le dossier R-55. Position et volume pris sur la vue générale 35290000 ; aspect d'après la photo de terrain (bloc rouge huileux, cylindres à ailettes serrées). Matière : Fonte. Source : FRAME/35290000.pdf (vue générale). Forme simplifiée (position et volume relevés, sans plan de détail)."
+     }
+    ],
+    [
+     "10",
+     "",
+     1,
+     "MOTEUR ÉLECTRIQUE",
+     {
+      "note": "Aspect d'après la photo de terrain (carcasse gris-vert à ailettes profondes, rouillée et poussiéreuse, anneau de levage). Entraîne le compresseur par courroies sous le garde. Position déduite du bout arrondi du garde-courroie. Matière : Moteur TEFC à ailettes, gris-vert. Source : FRAME/35290000.pdf (vue générale). Forme simplifiée (position et volume relevés, sans plan de détail)."
+     }
+    ],
+    [
+     "11",
+     "",
+     1,
+     "GARDE-COURROIE",
+     {
+      "note": "Jaune et sale comme sur la photo de terrain. Contour pris sur la vue générale : 50 po de long, 24 po de haut, grille ronde devant le volant. Les plans du garde sont dans 65 COMPRESSEUR/GARDE COMPRESEUR. Matière : Tôle. Source : FRAME/35290000.pdf (vue générale). Forme simplifiée (position et volume relevés, sans plan de détail)."
+     }
+    ],
+    [
+     "12",
+     "",
+     1,
+     "RÉSERVOIR D'AIR ET SUPPORT",
+     {
+      "note": "Le support est sur le plan du frame. Le réservoir est simplifié : position et diamètre pris sur la vue générale (bout arrière, 16 po de diamètre). Matière : Support acier 44W 1/4 po. Source : FRAME/351233100.pdf (item 19). Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "Support MR000020-90"
+     }
+    ],
+    [
+     "13",
+     "",
+     1,
+     "LIGNE D'AIR (FILTRE, VANNE, BOYAUX)",
+     {
+      "note": "D'après la photo de terrain : filtre Parker (tête jaune, cuve grise) fixé au châssis, tuyauterie filetée galvanisée avec té et coudes, vanne à bille à actionneur bleu, boyaux à tresse d'acier inoxydable vers le bloc et le réservoir. Emplacements et cotes approximatifs. Matière : Filtre Parker, tuyau fileté galvanisé, vanne à bille à actionneur, boyaux à tresse inox. Source : Photo de terrain (2026-09-15). Forme simplifiée (position et volume relevés, sans plan de détail)."
+     }
+    ],
+    [
+     "14",
+     "",
+     1,
+     "BOÎTE ÉLECTRIQUE",
+     {
+      "note": "Numéro tiré du détail A. Dimensions approximatives (18 x 14 x 8 po), dans le compartiment avant. Matière : Boîtier NEMA 4 inox. Source : FRAME/35290000.pdf (détail A). Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "1418N4SSM8"
+     }
+    ],
+    [
+     "15",
+     "8346-202",
+     1,
+     "ADMISSION D'AIR (DÉTAIL A)",
+     {
+      "note": "Filtre et réducteur fixés sur la plaque de 14 5/16 po (4 trous Ø 0,3437). Boyau vers le compresseur ajouté pour la lecture du modèle. Source : FRAME/35290000.pdf (détail A). Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "Adapteur 45° 4546S, connecteur 8346-202"
+     }
+    ],
+    [
+     "16",
+     "3110110",
+     1,
+     "ESSIEU ASSEMBLÉ",
+     {
+      "note": "Arbre soudé de 56 1/8 po. Le diamètre des roues (27 po) est estimé : le plan de la roue 3115010 n'est pas dans le dossier. Matière : Shaft 3110110-10, roues 3115010 (x2), hubs 35270204-2 (x2). Poids : 1155,8 lb. Source : ESSIEUX ASSEMBLER/3110110-ASS.pdf. Forme simplifiée (position et volume relevés, sans plan de détail).",
+      "pnText": "3110110-ASS"
+     }
+    ],
+    [
+     "17",
+     "",
+     1,
+     "TIMON",
+     {
+      "note": "Ajouté d'après la vue isométrique de Forcetech (projet CUBEX / MRI R-55). Longueur et angle approximatifs. Matière : Tube carré (approx.). Source : FRAME/P015125-C002-F01@F31-01.pdf (vue iso). Forme simplifiée (position et volume relevés, sans plan de détail)."
+     }
+    ]
+   ]
+  }
+ },
+ "documents": []
+}

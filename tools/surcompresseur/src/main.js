@@ -11,6 +11,12 @@ import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { setUse } from './salissure.js';
 
+// Variante « machine neuve et un peu sale » (adresse ?neuve, GLB du catalogue pieces-3d) : peinture intacte, ni éclats
+// ni rouille, voile de poussière, un peu de boue en bas, huile discrète. Sans ?neuve : rendu chantier usé d'origine.
+const NEUVE = typeof location !== 'undefined' && new URLSearchParams(location.search).has('neuve');
+const neuf = (o) => (!NEUVE ? o : { ...o, fade: (o.fade ?? 0.4) * 0.08, wear: (o.wear ?? 0.4) * 0.06, rust: (o.rust ?? 0.3) * 0.04,
+  oil: (o.oil ?? 0.2) * 0.3, dust: (o.dust ?? 0.3) * 0.45, mud: (o.mud ?? 0.2) * 0.35, crust: (o.crust ?? 0) * 0.15, streaks: (o.streaks ?? 0.4) * 0.3 });
+
 // ---------- Scène (galerie de mine : sombre, éclairage DEL) ----------
 const app = document.getElementById('viewport');
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -109,10 +115,10 @@ function M(key) {
   const [fam, tier] = key.split('.');
   if (FAM[fam]) {
     const t = TIERS[tier || 'haut'];
-    const s = SETS[key] ??= setUse({ ...FAM[fam], ...t, N: fam === 'rouge' ? 1024 : 512, seed: FAM[fam].seed + (tier ? tier.length * 13 : 0) });
+    const s = SETS[key] ??= setUse(neuf({ ...FAM[fam], ...t, N: fam === 'rouge' ? 1024 : 512, seed: FAM[fam].seed + (tier ? tier.length * 13 : 0) }));
     m = new THREE.MeshStandardMaterial({ name: `M_${fam}_${tier || 'haut'}`, ...s });
   } else if (SINGLE[key]) {
-    const s = SETS[key] ??= setUse(SINGLE[key]);
+    const s = SETS[key] ??= setUse(neuf(SINGLE[key]));
     m = new THREE.MeshStandardMaterial({ name: `M_${key}`, ...s });
   } else if (key === 'cadran') {
     m = new THREE.MeshStandardMaterial({ name: 'M_Cadran', map: dialTex(), roughness: 0.55, metalness: 0 });
