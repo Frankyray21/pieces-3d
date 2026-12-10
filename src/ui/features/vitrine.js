@@ -1,5 +1,5 @@
-// Catalogue des équipements (adresse « #equipements ») : les machines entières, par famille (foreuses, air comprimé,
-// eau de forage, place de travail), plutôt que leurs pièces. Demande de François (2026-12-10) : « Je veux juste voir les
+// Catalogue des équipements (adresse « #equipements ») : les machines entières, par secteur de forage (DD puis ITH),
+// plutôt que leurs pièces. Demande de François (2026-12-10) : « Je veux juste voir les
 // équipements pas les pièces » puis « Réalise l'idée du catalogue d'équipement ».
 //
 // Chaque fiche : vignette, fabricant, caractéristiques clés (tirées de la fiche technique de data.json), marques
