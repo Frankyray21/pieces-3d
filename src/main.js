@@ -1246,6 +1246,8 @@ function closePage({ fromHistory = false } = {}) {
 // installable, hors ligne) et l'APK Android construit par .github/workflows/apk.yml (publication « apk » des Releases).
 const APP_PWA = 'simulateur-du/';
 const APP_APK = 'https://github.com/Frankyray21/pieces-3d/releases/download/apk/simulateur-du.apk';
+// Dans l'APK Android (Capacitor), le simulateur est inclus : un seul bouton, sans lien de téléchargement.
+const DANS_APK = !!window.Capacitor;
 
 function renderCatalogue() {
   const c = $('#catalogue');
@@ -1254,8 +1256,8 @@ function renderCatalogue() {
     <section class="applis" aria-label="Application Simulateur DU">
       <div class="applis-texte"><strong>Simulateur d'opérateur DU</strong><span>Foreuses Sandvik DU, utilisable sans réseau sous terre.</span></div>
       <div class="applis-liens">
-        <a class="btn primary" href="${APP_PWA}">Ouvrir l'app (PWA)</a>
-        <a class="btn" href="${APP_APK}" download>Télécharger l'APK Android</a>
+        ${DANS_APK ? `<a class="btn primary" href="${APP_PWA}index.html">Ouvrir le simulateur</a>` : `<a class="btn primary" href="${APP_PWA}">Ouvrir l'app (PWA)</a>
+        <a class="btn" href="${APP_APK}" download>Télécharger l'APK Android</a>`}
       </div>
     </section>
     ${SECTEURS.map((sec) => {

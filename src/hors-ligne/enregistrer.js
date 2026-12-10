@@ -16,6 +16,7 @@ export function horsLigne({ toast }) {
   reseau();
 
   if (!import.meta.env.PROD) return; // serveur de développement : rien n'est gardé
+  if (window.Capacitor) return; // APK Android : les fichiers sont déjà dans l'app
   const sw = navigator.serviceWorker;
   if (!sw) return; // navigation privée, adresse http…
   const pret = (silencieux) => {
