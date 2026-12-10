@@ -1,0 +1,122 @@
+# APK Android du Simulateur DU : emballe la page du simulateur (seulement ses fichiers, hors ligne) dans une app
+# Android (Capacitor) et la publie dans la publication « apk » des Releases, toujours sous le même nom :
+#   https://github.com/Frankyray21/pieces-3d/releases/download/apk/simulateur-du.apk
+# (lien de l'accueil du site, src/main.js). Numéro de version de l'app : celui du site (nombre de commits).
+#
+# Signature : pour qu'une nouvelle version s'installe par-dessus l'ancienne, l'APK doit toujours être signé avec la
+# même clé. Mettre la clé dans les secrets du dépôt (Settings > Secrets and variables > Actions) :
+#   APK_KEYSTORE_B64 : le fichier .jks encodé en base64 ; APK_KEYSTORE_MDP : son mot de passe (alias « simulateur »).
+# Sans ces secrets, chaque build est signé avec une clé jetable : il faut alors désinstaller l'app avant de mettre à jour.
+name: APK Android du Simulateur DU
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'simulateur-du/**'
+      - 'public/simulateur-du/**'
+      - 'public/equipment/du311-std/**'
+      - 'vite.config.js'
+      - 'vite.simulateur-du.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/apk-www.mjs'
+      - '.github/workflows/apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/apk-www.mjs
+
+      - name: Projet Android (Capacitor)
+        working-directory: apk
+        run: |
+          cat > package.json <<'EOF'
+          { "name": "simulateur-du-apk", "private": true }
+          EOF
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "io.github.frankyray21.simulateurdu",
+            "appName": "Simulateur DU",
+            "webDir": "www",
+            "backgroundColor": "#0e1013"
+          }
+          EOF
+          npm install --no-audit --no-fund @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npx cap add android
+          npx cap sync android
+          # Icône de l'app : celle de la PWA (public/simulateur-du/icone-512.png) à toutes les densités.
+          RES=android/app/src/main/res
+          rm -rf "$RES/mipmap-anydpi-v26"
+          for d in "$RES"/mipmap-*; do
+            for f in ic_launcher.png ic_launcher_round.png ic_launcher_foreground.png; do
+              cp ../public/simulateur-du/icone-512.png "$d/$f"
+            done
+          done
+          # Numéro de version : celui du site.
+          N=$(git rev-list --count HEAD)
+          echo "VERSION=$N" >> "$GITHUB_ENV"
+          sed -i -E "s/versionCode [0-9]+/versionCode $N/; s/versionName \"[^\"]*\"/versionName \"$N\"/" android/app/build.gradle
+
+      - name: Compilation et signature
+        working-directory: apk/android
+        env:
+          KS_B64: ${{ secrets.APK_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.APK_KEYSTORE_MDP }}
+        run: |
+          if [ -n "$KS_B64" ] && [ -n "$KS_PASS" ]; then
+            echo "$KS_B64" | base64 -d > cle.jks
+            echo "SIGNATURE=cle du depot" >> "$GITHUB_ENV"
+          else
+            KS_PASS=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore cle.jks -storepass "$KS_PASS" -keypass "$KS_PASS" -alias simulateur \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Simulateur DU, O=Pieces 3D, C=CA"
+            echo "SIGNATURE=cle jetable" >> "$GITHUB_ENV"
+            echo "::warning::Secrets APK_KEYSTORE_B64 / APK_KEYSTORE_MDP absents : APK signe avec une cle jetable."
+          fi
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/zipalign" -p -f 4 app/build/outputs/apk/release/app-release-unsigned.apk aligne.apk
+          "$BT/apksigner" sign --ks cle.jks --ks-pass env:KS_PASS --ks-key-alias simulateur --out ../simulateur-du.apk aligne.apk
+          "$BT/apksigner" verify ../simulateur-du.apk
+          rm -f cle.jks
+          ls -l ../simulateur-du.apk
+
+      - name: Publication « apk » des Releases
+        working-directory: apk
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NOTES="Simulateur d'opérateur des foreuses Sandvik DU pour Android, version $VERSION (commit ${GITHUB_SHA::7}, signature : $SIGNATURE).
+          Télécharger simulateur-du.apk, l'ouvrir sur la tablette ou le téléphone et autoriser l'installation d'apps de cette source.
+          L'app s'ouvre sans réseau. Version web (PWA) : https://frankyray21.github.io/pieces-3d/simulateur-du/"
+          if gh release view apk >/dev/null 2>&1; then
+            gh release edit apk --notes "$NOTES"
+          else
+            gh release create apk --title "Simulateur DU : APK Android" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release upload apk simulateur-du.apk --clobber

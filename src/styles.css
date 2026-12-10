@@ -331,6 +331,13 @@ table.parts { width: 100%; border-collapse: collapse; font-size: 13px; }
 .cat-inner { max-width: 1100px; margin: 0 auto; display: grid; gap: 22px; }
 .cat-inner h1 { margin: 0; font: 700 clamp(30px, 5vw, 46px)/1 var(--f-display); text-transform: uppercase; letter-spacing: 0.01em; }
 .cat-inner > p { margin: 0; max-width: 65ch; color: var(--muted); }
+.applis { display: flex; align-items: center; gap: 12px 18px; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.applis-texte { display: grid; gap: 2px; flex: 1 1 240px; }
+.applis-texte strong { font: 700 20px/1.1 var(--f-display); text-transform: uppercase; }
+.applis-texte span { color: var(--muted); font-size: 13px; }
+.applis-liens { display: flex; gap: 10px; flex-wrap: wrap; }
+.applis-liens .btn { height: 38px; text-decoration: none; color: var(--ink); font-size: 14px; }
+.applis-liens .btn.primary { color: var(--accent-ink); }
 .secteur { display: grid; gap: 14px; }
 .secteur h2 { margin: 0; font: 700 clamp(22px, 3vw, 30px)/1.1 var(--f-display); text-transform: uppercase; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }

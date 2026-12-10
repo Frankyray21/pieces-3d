@@ -1239,10 +1239,22 @@ function closePage({ fromHistory = false } = {}) {
 
 // ------------------------------------------------------------------ catalogue
 
+// Liens de l'accueil vers l'application du Simulateur DU (demande de François, 2026-12-10) : la PWA (page publiée,
+// installable, hors ligne) et l'APK Android construit par .github/workflows/apk.yml (publication « apk » des Releases).
+const APP_PWA = 'simulateur-du/';
+const APP_APK = 'https://github.com/Frankyray21/pieces-3d/releases/download/apk/simulateur-du.apk';
+
 function renderCatalogue() {
   const c = $('#catalogue');
   c.innerHTML = `<div class="cat-inner">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>Équipements</h1>${S.view ? `<button type="button" class="btn" data-go="${S.eq.root}" style="margin-left:auto">Retour à ${esc(S.eq.name)}</button>` : ''}</div>
+    <section class="applis" aria-label="Application Simulateur DU">
+      <div class="applis-texte"><strong>Simulateur d'opérateur DU</strong><span>Foreuses Sandvik DU, utilisable sans réseau sous terre.</span></div>
+      <div class="applis-liens">
+        <a class="btn primary" href="${APP_PWA}">Ouvrir l'app (PWA)</a>
+        <a class="btn" href="${APP_APK}" download>Télécharger l'APK Android</a>
+      </div>
+    </section>
     ${SECTEURS.map((sec) => {
       const eqs = sec.ids.map((id) => S.index.find((e) => e.id === id)).filter(Boolean);
       return `<section class="secteur"><h2>${esc(sec.titre)}</h2><div class="cards">
