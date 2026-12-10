@@ -2,9 +2,8 @@
 // plutôt que leurs pièces. Demande de François (2026-12-10) : « Je veux juste voir les
 // équipements pas les pièces » puis « Réalise l'idée du catalogue d'équipement ».
 //
-// Chaque fiche : vignette, fabricant, caractéristiques clés (tirées de la fiche technique de data.json), marques
-// « 3D », « Simulation interactive » et « Manuel d'opération », et trois accès : « Voir l'équipement » (vue
-// « équipement seul »), la simulation s'il y en a une, et les pièces (le catalogue de pièces habituel).
+// Présentation épurée (demande du 2026-12-10) : chaque fiche n'a que l'image, le nom, le fabricant et ses accès,
+// « Voir l'équipement » (vue « équipement seul ») et la simulation s'il y en a une.
 //
 // Vue « équipement seul » (adresse « #<équipement>.equipement ») : la machine entière en 3D sur toute la fenêtre, sans
 // arbre des assemblages, sans liste de pièces, sans repères ni outils d'éclatement ; barre du haut : retour au catalogue
@@ -18,46 +17,11 @@ const ID = 'vitrine';
 const PAGE = 'equipements';
 const SEUL = 'equipement';
 
-// Familles, dans l'ordre de la page. Les équipements absents de l'index sont ignorés.
-// Mêmes secteurs que l'accueil (src/data/vitrine.js) : seulement les
-// équipements de forage, DD puis ITH.
-const TEXTES = [
-  'Foreuses au diamant, chacune avec son power pack (groupe hydraulique) intégré au modèle.',
-  'Foreuses long-trou Cubex et DU311, puis le compresseur R-55 et le surcompresseur qui alimentent le marteau ITH.',
-];
-const FAMILLES = SECTEURS.map((s, i) => ({ id: i ? 'ith' : 'dd', titre: s.titre, texte: TEXTES[i] || '', ids: s.ids }));
+// Mêmes secteurs que l'accueil (src/data/vitrine.js) : foreuses et power packs ou compresseurs, DD puis ITH.
+const FAMILLES = SECTEURS.map((s, i) => ({ id: i ? 'ith' : 'dd', titre: s.titre, ids: s.ids }));
 
 // Vue 3D de la machine entière, quand ce n'est pas l'assemblage racine.
 const VUES = {};
-// Caractéristiques clés montrées sur la fiche (libellés de la fiche technique, dans cet ordre).
-const CLES = {
-  'cubex-mri-5200': ['Moteur électrique', 'Débit d\'air requis', 'Pression d\'air max. de travail', 'Longueur hors-tout'],
-  'cubex-mri-6200': ['Dimensions (modèle SolidWorks, sans chenilles ni mât)', 'Ce qui distingue la 6200 de la 5200'],
-  'cubex-5200-cao': ['Dimensions (mesurées sur le modèle)', 'Contenu'],
-  'du311-std': ['Porteur', 'Groupe de pompage électrique', 'Tête de rotation', 'Surpresseur d\'air'],
-  du311: ['Groupe de pompage électrique', 'Moteur diesel', 'Tête de rotation', 'Surpresseur d\'air'],
-  'lp12-4845': ['Porteur', 'Moteur du porteur', 'Glissière', 'Groupe de forage'],
-  'stm-1500': ['Moteur électrique', 'Tête de forage', 'Treuil de câble', 'Groupe hydraulique'],
-  'dr1500-u': ['Tête de forage', 'Moteur de rotation', 'Treuil de câble', 'Groupe hydraulique'],
-  'compresseur-r55': ['Usage', 'Hors tout', 'Poids'],
-  'surcompresseur-r55': ['Moteur', 'Débit', 'Pression', 'Poids à vide'],
-  'pompe-bean-420': ['Type', 'Débit', 'Pression maximale', 'Puissance'],
-  'tube-eau': ['Usage', 'Contenance', 'Longueur hors tout'],
-  'air-eau-electricite': ['Boyau d\'air basse pression', 'Boyau d\'air haute pression', 'Câble 600 V'],
-  'plancher-dd': ['Plancher complet', 'Hauteur du plancher', 'Garde-corps'],
-  'securite-chantier': ['Barricade', 'Cadenassage', 'Antichute'],
-  'poste-secours': ['Cadre', 'Armoire', 'Extincteur'],
-  'porte-1801020': ['Largeur hors tout', 'Hauteur hors tout', 'Ouverture'],
-};
-
-/** Texte coupé au mot, environ n caractères. */
-const court = (t, n = 110) => {
-  const s = String(t ?? '').replace(/\s+/g, ' ').trim();
-  if (s.length <= n) return s;
-  const c = s.slice(0, n);
-  return `${c.slice(0, Math.max(c.lastIndexOf(' '), n - 20)).replace(/[ ,;:(]+$/, '')}…`;
-};
-
 export default {
   id: ID,
   order: 80,
@@ -65,11 +29,6 @@ export default {
   init(ctx) {
     const { esc } = ctx;
     const { icon } = ctx.icons;
-    const donnees = new Map(); // id → Promise<data.json>
-    const charge = (id) => {
-      if (!donnees.has(id)) donnees.set(id, fetch(`equipment/${id}/data.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null));
-      return donnees.get(id);
-    };
 
     // ---------------------------------------------------------------- accès : en-tête et page d'accueil
     const lien = document.createElement('a');
@@ -78,34 +37,17 @@ export default {
     lien.title = 'Catalogue des équipements : les machines entières';
     lien.innerHTML = `${icon('cube', { size: 16 })}<span>Équipements</span>`;
     ctx.ui.searchSlot.appendChild(lien);
-    // Bandeau en tête de la liste de l'accueil (rendue par main.js à chaque passage).
-    ctx.on('route', ({ token }) => {
-      if (token !== 'catalogue') return;
-      const inner = document.querySelector('#catalogue .cat-inner');
-      if (!inner || inner.querySelector('.vitrine-bandeau')) return;
-      const b = document.createElement('a');
-      b.className = 'card-box vitrine-bandeau';
-      b.href = `#${PAGE}`;
-      b.innerHTML = `<span><strong>Catalogue des équipements</strong><small>Les machines entières en 3D, forage DD et ITH, sans la liste des pièces.</small></span>${icon('droite', { size: 20 })}`;
-      inner.children[1] ? inner.insertBefore(b, inner.children[1].nextSibling) : inner.appendChild(b);
-    });
-
     // ---------------------------------------------------------------- page « Catalogue des équipements »
-    const fiche = (e, fam) => {
+    const fiche = (e) => {
       const sim = !!SIMULES[e.id];
-      const man = (e.extras || []).includes('utilisation');
       return `<article class="vitrine-fiche" data-id="${esc(e.id)}">
         <a class="vitrine-img" href="${esc(ctx.hashFor(SEUL, e.id))}" aria-label="Voir l'équipement : ${esc(e.name)}"><img src="equipment/${esc(e.id)}/vitrine.webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(e.thumbnail)}'"></a>
         <div class="vitrine-corps">
-          <span class="vitrine-fam">${esc(fam.titre)}</span>
           <h3>${esc(e.name)}</h3>
-          <p class="vitrine-fab">${esc(e.manufacturer)}${e.category ? ` · ${esc(e.category)}` : ''}</p>
-          <dl class="vitrine-specs" aria-busy="true"></dl>
-          <p class="vitrine-marques"><span class="chip">3D</span>${sim ? '<span class="chip vitrine-sim">Simulation interactive</span>' : ''}${man ? '<span class="chip">Manuel d\'opération</span>' : ''}</p>
+          <p class="vitrine-fab">${esc(e.manufacturer)}</p>
           <div class="vitrine-acces">
             <a class="btn primary" href="${esc(ctx.hashFor(SEUL, e.id))}">${icon('cube', { size: 16 })} Voir l'équipement</a>
             ${sim ? `<a class="btn" href="${esc(ctx.hashFor('simulation', e.id))}">Simulation</a>` : ''}
-            <a class="btn" href="${esc(ctx.hashFor('apercu', e.id))}">Pièces</a>
           </div>
         </div>
       </article>`;
@@ -121,12 +63,12 @@ export default {
         <header class="vitrine-tete">
           <p class="vitrine-kicker">Catalogue des équipements</p>
           <h2>Les machines entières</h2>
-          <p>${n} équipements en 3D, par secteur. « Voir l'équipement » montre la machine seule, sans liste de pièces ; les pièces restent à un clic.</p>
+          <p>${n} équipements, par secteur.</p>
           <nav class="vitrine-nav" aria-label="Secteurs">${familles.map((f) => `<a class="chip" href="#vitrine-${f.id}" data-vitrine-fam="${f.id}">${esc(f.titre)} <b>${f.eqs.length}</b></a>`).join('')}</nav>
         </header>
         ${familles.map((f) => `<section class="vitrine-famille" id="vitrine-${f.id}">
-          <h3 class="vitrine-titre">${esc(f.titre)}</h3><p class="vitrine-texte">${esc(f.texte)}</p>
-          <div class="vitrine-grille">${f.eqs.map((e) => fiche(e, f)).join('')}</div>
+          <h3 class="vitrine-titre">${esc(f.titre)}</h3>
+          <div class="vitrine-grille">${f.eqs.map((e) => fiche(e)).join('')}</div>
         </section>`).join('')}`;
       // Ancres des familles : défilement dans la page, sans changer l'adresse.
       page.addEventListener('click', (ev) => {
@@ -135,19 +77,6 @@ export default {
         ev.preventDefault();
         page.querySelector(`#vitrine-${a.dataset.vitrineFam}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       });
-      for (const f of familles) {
-        for (const e of f.eqs) {
-          charge(e.id).then((d) => {
-            const dl = page.querySelector(`.vitrine-fiche[data-id="${CSS.escape(e.id)}"] .vitrine-specs`);
-            if (!dl) return;
-            dl.removeAttribute('aria-busy');
-            const specs = new Map(d?.specs || []);
-            const cles = (CLES[e.id] || []).filter((k) => specs.has(k));
-            const choix = cles.length ? cles : [...specs.keys()].filter((k) => !/^(source|sources|rendu|usure|unités|état)$/i.test(k)).slice(0, 3);
-            dl.innerHTML = choix.map((k) => `<div><dt>${esc(k)}</dt><dd>${esc(court(specs.get(k)))}</dd></div>`).join('');
-          });
-        }
-      }
       document.title = 'Catalogue des équipements · Pièces 3D';
       ctx.ui.showPage('Catalogue des équipements', page, { icon: 'cube' });
     });

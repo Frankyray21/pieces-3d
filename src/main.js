@@ -1243,20 +1243,15 @@ function renderCatalogue() {
   const c = $('#catalogue');
   c.innerHTML = `<div class="cat-inner">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>Équipements</h1>${S.view ? `<button type="button" class="btn" data-go="${S.eq.root}" style="margin-left:auto">Retour à ${esc(S.eq.name)}</button>` : ''}</div>
-    <p>Les équipements de forage, par secteur. Chacun provient d'un manuel de pièces : listes extraites page par page, assemblages en 3D éclatée jusqu'au plus petit ensemble, vues en coupe, schémas et contrôle des listes.</p>
     ${SECTEURS.map((sec) => {
       const eqs = sec.ids.map((id) => S.index.find((e) => e.id === id)).filter(Boolean);
       return `<section class="secteur"><h2>${esc(sec.titre)}</h2><div class="cards">
-      ${eqs.map((e) => `<button type="button" class="card" data-hash="#${esc(e.id)}.">
-        <img src="${esc(e.thumbnail)}" alt="${esc(e.name)}">
-        <span class="cb"><strong>${esc(e.name)}</strong><span>${esc(e.manufacturer)} · ${esc(e.category)}</span><span>${esc(e.status)}</span></span></button>`).join('')}
+      ${eqs.map((e) => `<a class="card" href="#${esc(e.id)}.equipement">
+        <img src="equipment/${esc(e.id)}/vitrine.webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(e.thumbnail)}'">
+        <span class="cb"><strong>${esc(e.name)}</strong><span>${esc(e.manufacturer)}</span></span></a>`).join('')}
       </div></section>`;
     }).join('')}
-    <div class="cards">
-      <div class="card add"><strong>Ajouter un équipement</strong>
-        <ol><li>Déposer le PDF du manuel de pièces.</li><li>Extraire les listes (outil <span class="mono">tools/extract_parts.py</span>, <span class="mono">tools/extract_sandvik.py</span> pour un manuel Sandvik, <span class="mono">tools/extract_epiroc.py</span> pour le catalogue Epiroc) et relire.</li><li>Modéliser chaque assemblage (formes paramétriques) ou importer un modèle CAO (.glb).</li></ol>
-      </div>
-    </div></div>`;
+  </div>`;
 }
 
 // ------------------------------------------------------------------ chrome
