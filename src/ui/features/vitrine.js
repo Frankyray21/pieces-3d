@@ -22,8 +22,8 @@ const SEUL = 'equipement';
 // Mêmes secteurs que l'accueil (src/data/vitrine.js) : seulement les
 // équipements de forage, DD puis ITH.
 const TEXTES = [
-  'Foreuses au diamant et leur pompe à eau : la machine complète, porteur, glissière et tête.',
-  'Foreuses long-trou Cubex et DU311, avec le compresseur R-55 et le surcompresseur qui alimentent le marteau ITH.',
+  'Foreuses au diamant, chacune avec son power pack (groupe hydraulique) intégré au modèle.',
+  'Foreuses long-trou Cubex et DU311, puis le compresseur R-55 et le surcompresseur qui alimentent le marteau ITH.',
 ];
 const FAMILLES = SECTEURS.map((s, i) => ({ id: i ? 'ith' : 'dd', titre: s.titre, texte: TEXTES[i] || '', ids: s.ids }));
 

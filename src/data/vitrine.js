@@ -1,11 +1,11 @@
-// La vitrine de l'accueil : seulement les équipements de forage, rangés par
+// La vitrine de l'accueil : seulement les foreuses et leurs power packs ou compresseurs, rangés par
 // secteur. Les outils à main, les formulaires et le matériel de la place de
 // travail restent modélisés et joignables par leur adresse (#id.page) —
 // d'autres applications y renvoient —, mais ne sont plus affichés ici.
 export const SECTEURS = [
   {
     titre: 'Forage au diamant (DD)',
-    ids: ['lp12-4845', 'dr1500-u', 'stm-1500', 'pompe-bean-420'],
+    ids: ['lp12-4845', 'dr1500-u', 'stm-1500'],
   },
   {
     titre: 'Forage ITH',
