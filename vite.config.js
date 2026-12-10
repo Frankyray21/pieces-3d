@@ -1,5 +1,9 @@
 import { defineConfig } from 'vite';
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { SECTEURS } from './src/data/vitrine.js';
 
 // Numéro de version du site : nombre de commits de la branche construite. Il augmente de lui-même
 // à chaque déploiement sur main (le workflow récupère tout l'historique).
@@ -10,6 +14,53 @@ function dateVersion() {
   try { return execSync('git log -1 --format=%cs', { encoding: 'utf8' }).trim(); } catch { return ''; }
 }
 
+// Hors ligne : écrit dist/sw.js (source src/hors-ligne/service-worker.js) avec la liste des fichiers gardés sur
+// l'appareil : la page, son code et ses styles, la liste des équipements et, pour chaque équipement de la vitrine
+// (foreuses DD et ITH, compresseurs), son image, ses données (.json) et son modèle 3D (.glb, .bin).
+function horsLigne(numero) {
+  const RACINE = import.meta.dirname;
+  const empreinte = (contenu) => createHash('sha256').update(contenu).digest('hex').slice(0, 12);
+  const remplacer = (texte, jeton, valeur) => {
+    if (!texte.includes(jeton)) throw new Error(`service-worker.js : ${jeton} introuvable`);
+    return texte.replace(jeton, () => valeur);
+  };
+  const dossier = (d, filtre) => (existsSync(resolve(RACINE, 'public', d))
+    ? readdirSync(resolve(RACINE, 'public', d), { withFileTypes: true }).filter((f) => f.isFile() && filtre.test(f.name)).map((f) => `${d}/${f.name}`)
+    : []);
+  let noms = [];
+  return {
+    name: 'catalogue-hors-ligne',
+    apply: 'build',
+    enforce: 'post', // après l'écriture de la page (vite:build-html)
+    generateBundle(_, bundle) {
+      noms = Object.values(bundle).map((f) => f.fileName).filter((n) => /\.(js|css)$/.test(n) || n === 'index.html');
+    },
+    // Empreintes lues sur les fichiers écrits (d'autres greffons retouchent le code après generateBundle).
+    writeBundle({ dir }) {
+      const liste = noms.map((n) => [n, empreinte(readFileSync(resolve(dir, n)))]);
+      const ids = SECTEURS.flatMap((s) => s.ids);
+      const index = JSON.parse(readFileSync(resolve(RACINE, 'public/equipment/index.json'), 'utf8'));
+      const publics = ['equipment/index.json', `equipment/${(index.equipment || index)[0].id}/data.json`];
+      for (const id of ids) {
+        publics.push(
+          ...dossier(`equipment/${id}`, /(\.json|\.glb|^vitrine\.webp|^thumbnail\.webp)$/),
+          ...dossier(`equipment/${id}/cao`, /\.bin$/),
+          ...dossier(`equipment/${id}/stl`, /\.bin$/),
+        );
+      }
+      for (const p of new Set(publics)) liste.push([p, empreinte(readFileSync(resolve(RACINE, 'public', p)))]);
+      const manquants = liste.filter(([p]) => !existsSync(resolve(dir, p))).map(([p]) => p);
+      if (manquants.length) throw new Error(`hors ligne : fichiers absents de dist/ : ${manquants.join(', ')}`);
+      liste.sort((a, b) => a[0].localeCompare(b[0]));
+      let source = readFileSync(resolve(RACINE, 'src/hors-ligne/service-worker.js'), 'utf8');
+      source = remplacer(source, '__VERSION_SW__', JSON.stringify(numero));
+      source = remplacer(source, '__EMPREINTE_SW__', JSON.stringify(empreinte(JSON.stringify(liste))));
+      source = remplacer(source, '__FICHIERS_SW__', `[\n${liste.map((x) => `  ${JSON.stringify(x)},`).join('\n')}\n]`);
+      writeFileSync(resolve(dir, 'sw.js'), source);
+    },
+  };
+}
+
 export default defineConfig({
   base: './',
   define: {
@@ -17,6 +68,7 @@ export default defineConfig({
     __VERSION_DATE__: JSON.stringify(dateVersion()),
   },
   server: { host: true, port: 5173 },
+  plugins: [horsLigne(version())],
   build: {
     chunkSizeWarningLimit: 1500,
     modulePreload: false,

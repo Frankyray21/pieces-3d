@@ -1,0 +1,129 @@
+// Service worker du site Pièces 3D : le catalogue des équipements s'ouvre sans réseau (sous terre, au chantier).
+// Ce fichier est la source : le build (greffon horsLigne de vite.config.js) l'écrit dans dist/sw.js en y mettant la
+// version du site, l'empreinte de la liste et la liste des fichiers gardés (chemin relatif à sw.js, empreinte).
+// Seule la version publiée l'enregistre (src/hors-ligne/enregistrer.js).
+//
+// - Installation : la page, le code, les styles, la liste des équipements et, pour chaque équipement de la vitrine
+//   (src/data/vitrine.js : foreuses DD et ITH, compresseurs), son image, ses données et son modèle 3D. Un fichier dont
+//   l'empreinte n'a pas changé est repris de la version déjà installée, sans nouveau téléchargement. Le service worker
+//   ne devient actif qu'avec un cache complet.
+// - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, polices) est
+//   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau.
+// - Mise à jour : le navigateur relit sw.js à chaque ouverture avec du réseau ; une nouvelle version s'installe en
+//   arrière-plan et sert la page au chargement suivant. Le simulateur DU (simulateur-du/) a son propre service worker.
+
+// Les trois valeurs suivantes sont écrites par le build (une seule occurrence de chaque jeton dans ce fichier).
+const VERSION = __VERSION_SW__;
+const EMPREINTE = __EMPREINTE_SW__;
+const FICHIERS = __FICHIERS_SW__;
+
+// Préfixe propre au catalogue : l'origine est partagée avec d'autres sites, dont les caches ne sont jamais touchés.
+const PREFIXE = 'pieces-3d-catalogue-';
+const CACHE = `${PREFIXE}v${VERSION}-${EMPREINTE}`;
+const PASSAGE = `${PREFIXE}consultes`; // fichiers gardés au passage (hors liste), conservés d'une version à l'autre
+const adresse = (chemin) => new URL(chemin, self.location.href).href;
+const LISTE = new Map(FICHIERS.map(([chemin, empreinte]) => [adresse(chemin), empreinte]));
+const PAGE = adresse('index.html');
+const PORTEE = adresse('./');
+const SIMULATEUR = adresse('simulateur-du/');
+const INVENTAIRE = adresse('inventaire-du-cache.json');
+const SIMULTANES = 6;
+
+/** Empreinte d'un contenu, calculée comme au build : 12 premiers chiffres hexadécimaux de son SHA-256. */
+async function empreinteDe(reponse) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', await reponse.clone().arrayBuffer()));
+  return [...h.slice(0, 6)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+/** Fichiers encore bons des versions précédentes complètes : adresse → nom du cache qui les garde. */
+async function reprenables() {
+  const surs = new Map();
+  for (const nom of await caches.keys()) {
+    if (!nom.startsWith(PREFIXE) || nom === CACHE || nom === PASSAGE) continue;
+    try {
+      const inv = await (await caches.open(nom)).match(INVENTAIRE);
+      if (!inv) continue;
+      for (const [url, e] of Object.entries(await inv.json())) if (LISTE.get(url) === e) surs.set(url, nom);
+    } catch (e) { /* inventaire illisible : ces fichiers seront retéléchargés */ }
+  }
+  return surs;
+}
+
+async function garder(cache, url, surs) {
+  if (await cache.match(url)) return; // installation interrompue puis reprise
+  let r = surs.has(url) ? await (await caches.open(surs.get(url))).match(url) : null;
+  if (!r) {
+    r = await fetch(new Request(url, { cache: 'no-cache' }));
+    if (!r.ok) throw new Error(`${url} : ${r.status}`);
+    // Juste après une publication, le réseau de diffusion peut rendre l'ancienne version d'un fichier : on le
+    // redemande à une adresse marquée de la version, jusqu'à trois fois, sinon l'installation échoue et reprend plus tard.
+    for (let essai = 1; await empreinteDe(r) !== LISTE.get(url); essai++) {
+      if (essai > 3) throw new Error(`${url} : contenu différent de la version ${VERSION}`);
+      r = await fetch(new Request(`${url}?sw=${VERSION}-${essai}`, { cache: 'no-store' }));
+      if (!r.ok) throw new Error(`${url} : ${r.status}`);
+    }
+  }
+  await cache.put(url, r);
+}
+
+self.addEventListener('install', (ev) => {
+  ev.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const surs = await reprenables();
+    const urls = [...LISTE.keys()];
+    let i = 0;
+    const ouvrier = async () => { while (i < urls.length) await garder(cache, urls[i++], surs); };
+    await Promise.all(Array.from({ length: SIMULTANES }, ouvrier));
+    await cache.put(INVENTAIRE, new Response(JSON.stringify(Object.fromEntries(LISTE)), { headers: { 'Content-Type': 'application/json' } }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', (ev) => {
+  ev.waitUntil((async () => {
+    for (const nom of await caches.keys()) {
+      if (nom.startsWith(PREFIXE) && nom !== CACHE && nom !== PASSAGE) await caches.delete(nom);
+    }
+    await self.clients.claim();
+    for (const c of await self.clients.matchAll({ type: 'window' })) {
+      c.postMessage({ type: 'catalogue-pret', version: VERSION, fichiers: LISTE.size });
+    }
+  })());
+});
+
+/** Cache de la version d'abord, puis fichiers gardés au passage, puis le réseau (gardé au passage s'il répond). */
+async function repondre(req) {
+  const cache = await caches.open(CACHE);
+  const url = req.url.split('#')[0];
+  const sansRecherche = url.split('?')[0];
+  const r = (await cache.match(url)) || (LISTE.has(sansRecherche) ? await cache.match(sansRecherche) : null)
+    || (await (await caches.open(PASSAGE)).match(req));
+  if (r) return r;
+  const reseau = await fetch(req);
+  if (reseau.ok || reseau.type === 'opaque') {
+    const copie = reseau.clone();
+    caches.open(PASSAGE).then((c) => c.put(req, copie)).catch(() => {});
+  }
+  return reseau;
+}
+
+self.addEventListener('fetch', (ev) => {
+  const req = ev.request;
+  if (req.method !== 'GET' || req.headers.has('range')) return;
+  const url = req.url;
+  if (url.startsWith(SIMULATEUR)) return;
+  if (req.mode === 'navigate' && url.startsWith(PORTEE)) {
+    // Page du site : la copie gardée, sans attendre le réseau.
+    ev.respondWith(caches.open(CACHE).then((c) => c.match(PAGE)).then((r) => r || fetch(req)));
+    return;
+  }
+  const memeSite = url.startsWith(PORTEE);
+  const polices = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(url);
+  if (!memeSite && !polices) return;
+  ev.respondWith(repondre(req));
+});
+
+// La page demande où en est l'appareil.
+self.addEventListener('message', (ev) => {
+  if (ev.data?.type === 'catalogue-etat') ev.source?.postMessage({ type: 'catalogue-pret', version: VERSION, fichiers: LISTE.size, silencieux: true });
+});

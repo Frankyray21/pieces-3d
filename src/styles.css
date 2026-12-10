@@ -410,3 +410,6 @@ a.card { color: inherit; text-decoration: none; }
 /* Montage par étapes : le dock « Atelier » ne recouvre pas le texte de l'étape (la page de la procédure reste accessible par le lien de l'étape). */
 body:has(.stage.stepping) #dock { display: none; }
 @media (max-width: 700px) { .stage.stepping .st-num { flex: 1 0 auto; } }
+/* Pastille « Hors ligne » à côté du numéro de version (src/hors-ligne/enregistrer.js) */
+.hors-ligne-pastille { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: #b45309; color: #fff; font-size: 11px; font-weight: 600; letter-spacing: .02em; }
+.hors-ligne-pastille[hidden] { display: none; }

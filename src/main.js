@@ -67,6 +67,7 @@ import { renderEquipmentHome } from './ui/eqhome.js';
 import { systemOf } from './ui/systems.js';
 import { icon } from './ui/icons.js';
 import { keyRows } from './ui/rows.js';
+import { horsLigne } from './hors-ligne/enregistrer.js';
 
 // Numéro de version du site (nombre de commits de main, fixé à la construction), affiché à côté du nom.
 {
@@ -75,6 +76,8 @@ import { keyRows } from './ui/rows.js';
     v.textContent = `v${__VERSION__}`;
     v.title = `Version ${__VERSION__}${__VERSION_DATE__ ? ` du ${__VERSION_DATE__}` : ''}`;
   }
+  // hors ligne : service worker de la version publiée (src/hors-ligne/)
+  horsLigne({ toast: (m) => toast(m, 5000) });
 }
 
 // Fonctions de l'interface : chaque fichier src/ui/features/<nom>.js est chargé
