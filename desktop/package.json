@@ -1,0 +1,27 @@
+{
+  "name": "catalogue-equipement-3d",
+  "productName": "Catalogue équipement 3D",
+  "version": "1.0.0",
+  "description": "Catalogue des équipements de forage en 3D (foreuses DD et ITH, compresseurs) et Simulateur DU, hors ligne",
+  "author": "Frankyray21",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "^45.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "io.github.frankyray21.catalogueequipement3d",
+    "productName": "Catalogue équipement 3D",
+    "files": ["main.cjs", "preload.cjs", "www/**/*"],
+    "directories": { "output": "sortie", "buildResources": "build" },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "catalogue-equipement-3d-windows.${ext}" },
+    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "Catalogue équipement 3D" },
+    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.reference", "artifactName": "catalogue-equipement-3d-mac.${ext}", "identity": "-" },
+    "linux": { "target": [{ "target": "AppImage", "arch": ["x64"] }], "category": "Education", "artifactName": "catalogue-equipement-3d-linux.${ext}" }
+  }
+}

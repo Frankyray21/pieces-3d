@@ -1246,16 +1246,20 @@ function closePage({ fromHistory = false } = {}) {
 // .github/workflows/apk.yml (publication « apk » des Releases). La simulation (Simulateur DU, équipements simulés)
 // est séparée du catalogue (demande de François, 2026-12-11) : sa page est simulation/index.html (code : src/simulation/, simulations 3D animées des foreuses et des compresseurs).
 const APP_APK = 'https://github.com/Frankyray21/pieces-3d/releases/download/apk/catalogue-equipement-3d.apk';
-// Dans l'APK Android (Capacitor), pas de lien de téléchargement ; les pages s'ouvrent par leur index.html.
-const DANS_APK = !!window.Capacitor;
+// App pour ordinateur (demande de François, 2026-12-11) : .github/workflows/desktop.yml, publication « desktop ».
+const APP_PC = 'https://github.com/Frankyray21/pieces-3d/releases/download/desktop/catalogue-equipement-3d-windows.exe';
+const APP_PC_TOUS = 'https://github.com/Frankyray21/pieces-3d/releases/tag/desktop';
+// Dans l'APK Android (Capacitor) ou l'app pour ordinateur (desktop/preload.cjs), pas de lien de téléchargement ;
+// les pages s'ouvrent par leur index.html.
+const DANS_APK = !!window.Capacitor || !!window.catalogueDesktop;
 
 function renderCatalogue() {
   const c = $('#catalogue');
   c.innerHTML = `<div class="cat-inner">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>Équipements</h1>${S.view ? `<button type="button" class="btn" data-go="${S.eq.root}" style="margin-left:auto">Retour à ${esc(S.eq.name)}</button>` : ''}</div>
     ${DANS_APK ? '' : `<section class="applis" aria-label="Application Catalogue équipement 3D">
-      <div class="applis-texte"><strong>Catalogue équipement 3D</strong><span>L'app Android du catalogue des équipements, utilisable sans réseau sous terre.</span></div>
-      <div class="applis-liens"><a class="btn primary" href="${APP_APK}" download>Télécharger l'APK Android</a></div>
+      <div class="applis-texte"><strong>Catalogue équipement 3D</strong><span>L'app du catalogue des équipements, utilisable sans réseau : Android, ou ordinateur (Windows, Mac, Linux).</span></div>
+      <div class="applis-liens"><a class="btn primary" href="${APP_APK}" download>Télécharger l'APK Android</a><a class="btn primary" href="${APP_PC}" download>Télécharger pour Windows</a><a class="btn" href="${APP_PC_TOUS}" target="_blank" rel="noopener">Mac et Linux</a></div>
     </section>`}
     <section class="applis" aria-label="Simulation">
       <div class="applis-texte"><strong>Simulation</strong><span>Le simulateur d'opérateur DU et les équipements simulés ont leur propre page, à part du catalogue.</span></div>
