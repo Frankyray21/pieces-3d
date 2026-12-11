@@ -262,6 +262,8 @@ button.chip:hover { border-color: var(--accent); }
   font-weight: 500; display: inline-flex; align-items: center; gap: 6px;
 }
 .btn:hover { border-color: var(--ink); }
+/* Lien en forme de bouton : même texte que les boutons (pas le bleu ni le violet « déjà visité » du navigateur). */
+a.btn { color: var(--ink); text-decoration: none; }
 .btn.primary { background: var(--accent-text); border-color: var(--accent-text); color: var(--accent-ink); }
 .btn.primary:hover { filter: brightness(1.06); }
 .tablewrap { overflow: auto; flex: 1; min-height: 0; }

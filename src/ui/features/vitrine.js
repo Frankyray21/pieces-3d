@@ -88,6 +88,11 @@ export default {
     barre.className = 'vitrine-barre';
     barre.hidden = true;
     ctx.ui.stage.appendChild(barre);
+    // Bas de la barre (--vitrine-bas) : le dock (bouton Simuler) et le panneau latéral se placent dessous
+    // (vitrine.css), sinon le bouton « Équipements » cachait le haut du bouton Simuler.
+    new ResizeObserver(() => {
+      if (!barre.hidden) ctx.ui.stage.style.setProperty('--vitrine-bas', `${barre.offsetTop + barre.offsetHeight + 8}px`);
+    }).observe(barre);
     const majBarre = () => {
       const eq = ctx.equipment;
       const sim = eq && SIMULES[eq.id];
