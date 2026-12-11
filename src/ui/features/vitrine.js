@@ -84,6 +84,7 @@ export default {
     // ---------------------------------------------------------------- vue « équipement seul »
     let seul = false;
     let seulApres = null; // assemblage attendu après l'adresse « .equipement »
+    let titreVue = ''; // titre de la fenêtre de la vue 3D (assemblage), rendu en sortant
     const barre = document.createElement('div');
     barre.className = 'vitrine-barre';
     barre.hidden = true;
@@ -110,6 +111,9 @@ export default {
       ctx.ui.setPane('stage');
       majBarre();
       barre.hidden = false;
+      // Fenêtre ou onglet : le nom de la machine (plutôt que celui de l'assemblage d'ensemble).
+      titreVue = document.title;
+      if (ctx.equipment) document.title = `${ctx.equipment.name} · Catalogue équipement 3D`;
       ctx.viewer.select(null);
       ctx.ui.sidePanel.closeAll();
       ctx.emit('vitrine:seul', { on: true });
@@ -120,6 +124,7 @@ export default {
       seul = false;
       document.body.classList.remove('vitrine-seul');
       barre.hidden = true;
+      if (titreVue && document.title === `${ctx.equipment?.name} · Catalogue équipement 3D`) document.title = titreVue;
       ctx.emit('vitrine:seul', { on: false });
       setTimeout(() => { window.dispatchEvent(new Event('resize')); ctx.viewer.frame(); }, 80);
     }
