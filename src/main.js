@@ -107,6 +107,12 @@ const FEATURES = import.meta.glob(['./ui/features/*.js', '!./ui/features/_*.js']
 
 // Modèles 3D disponibles par équipement (builders procéduraux).
 const MODELS = { 'air-eau-electricite': airEauElecModels, 'bac-retention-100l': bacRetentionModels, 'blocs-de-bois': blocsDeBoisModels, 'boite-lunch-mineur': boiteLunchModels, 'bosch-gll50-20': boschGll5020Models, 'boulon-ancrage-time': boulonAncrageModels, 'carte-forage-dd': carteForageModels, 'chaudieres-5-gal': chaudieresModels, 'cle-a-molette': cleMoletteModels, 'cle-a-tube': cleATubeModels, 'cles-a-tuyau': clesModels, 'cles-mixtes': clesMixtesModels, 'coffre-dd': coffreModels, 'compresseur-r55': compresseurR55Models, 'core-knocker': coreKnockerModels, 'coupleur-quik-loc': coupleurQuikLocModels, 'cubex-mri-5200': cubexModels, 'cubex-mri-6200': cubex6200Models, 'cubex-5200-cao': cubex5200CaoModels, 'dead-man': deadManModels, 'dr1500-u': dr1500uModels, du311: du311Models, 'du311-std': du311StdModels, 'epiroc-ith': epirocModels, 'etui-cle-molette': etuiCleMoletteModels, 'fiche-inspection-dd': ficheInspectionModels, 'graisse-a-filets': graisseFiletsModels, 'grillage-cage': grillageModels, 'lp12-4845': lp12Models, 'makita-djr183': makitaDjr183Models, 'milwaukee-2656': milwaukee2656Models, 'niveau-4-pi': niveau4PiModels, 'niveau-a-degres': niveauADegresModels,'pince-a-sertir': pinceSertirModels, 'pince-monseigneur': pinceMonseigneurModels, 'pince-tube-interieur': pinceTubeInterieurModels, 'pistolet-graisse-1142': pistoletGraisseModels, 'pompe-bean-420': pompeBeanModels, 'plancher-dd': plancherModels, 'porte-1801020': porteModels, 'poste-secours': posteSecoursModels, 'poubelle-dd': poubelleModels, 'rack-core-box': rackCoreBoxModels, 'rack-outil': rackOutilModels, 'rack-transport-bois': rackTransportBoisModels, 'rack-tiges-dd': rackModels, 'securite-chantier': securiteChantierModels, 'ruban-cerclage-s5736': rubanCerclageModels, 'stm-1500': stmModels, 'support-pipewrench': supportPipewrenchModels, 'surcompresseur-r55': surcompresseurR55Models, 'table-a-core': tableCoreModels, 'train-forage-ith': trainForageIthModels, 'trousse-deversement-zenith': trousseDeversementModels, 'tube-eau': tubeEauModels };
+// Unités réelles du registre (machines modélisées d'après leurs photos ; fiche tools/unites/<id>.json, champ « unite »
+// de leur data.json) : leur dossier src/models/<id>/ s'inscrit de lui-même, sans ligne à ajouter plus haut.
+for (const [fichier, module] of Object.entries(import.meta.glob('./models/*/index.js', { eager: true }))) {
+  const id = fichier.split('/')[2];
+  if (!MODELS[id] && module.default) MODELS[id] = module.default;
+}
 // Vue d'ensemble légère : sous-assemblages simplifiés affichés d'abord, remplacés
 // un à un par leur version détaillée (facettes allégées) une fois la vue montrée.
 const OVERVIEW = { 'du311-std': du311StdOverview };
@@ -640,6 +646,16 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       });
       if (!neuve.sauf) usureCubex(model.root, { neuve: true });
       else for (const c of model.root.children) if (!neuve.sauf.includes(c.userData.partRef)) usureCubex(c, { neuve: true, reference: model.root });
+    }
+    // Unité réelle du registre (data.json : champ « unite », écrit par tools/unites/genere.mjs) : sa vue d'ensemble est
+    // usée comme la machine photographiée — « service » : en service sous terre (peinture écaillée, graisse, boue,
+    // poussière) ; « neuve » : neuve et un peu sale. Un maillage peut fixer sa hauteur d'usure (userData.hautUsure).
+    const unite = model && id === eq.root ? eq.unite : null;
+    if (unite?.usure) {
+      model.root.traverse((o) => {
+        if (o.userData.circuit) o.traverse((m) => { if (m.isMesh && m.userData.hautUsure == null) m.userData.hautUsure = 0.16; });
+      });
+      usureCubex(model.root, { ...(unite.usure === 'neuve' ? { neuve: true } : {}), ...(unite.solY != null ? { solY: unite.solY } : {}) });
     }
     if (model) {
       S.view.home = !!model.view.home;

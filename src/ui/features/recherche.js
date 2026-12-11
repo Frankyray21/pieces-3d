@@ -10,9 +10,19 @@
 // la frappe ou par Entrée, pas à la simple prise du focus par Tab) ; le reste
 // du site sort alors de la tabulation, et Retour du navigateur la ferme.
 // L'index du catalogue n'est chargé qu'à la première ouverture.
+// Noms des équipements (nom, fabricant, catégorie : « foreuse », « R-55 », « DU311 ») : en tête des résultats, ils
+// ouvrent la machine entière (vue « équipement seul », vitrine.js), celles du catalogue des équipements d'abord.
 
 import './recherche.css';
 import { systemOf } from '../systems.js';
+import { SECTEURS } from '../../data/vitrine.js';
+
+/** Machines du catalogue des équipements (foreuses, power packs et compresseurs), dans son ordre. */
+const VITRINE = SECTEURS.flatMap((s) => s.ids);
+/** Application Android (Capacitor) ou pour ordinateur (Electron) : seules les machines du catalogue y sont. */
+const APPLI = typeof window !== 'undefined' && (!!window.Capacitor || !!window.catalogueDesktop);
+/** Équipements où chercher : tout l'index sur le site, les machines du catalogue dans l'application. */
+const cherchables = (index) => (APPLI ? (index || []).filter((e) => VITRINE.includes(e.id)) : index || []);
 
 // Modèles 3D par équipement (mêmes modules que main.js : rien de plus au paquet).
 const MODS = import.meta.glob('../../models/*/index.js', { eager: true });
@@ -122,6 +132,9 @@ function parse(q) {
 const matchAll = (hay, words) => words.length > 0 && words.every((w) => w.alts.some((a) => hay.includes(a)));
 /** Tous les mots trouvés sous leur forme saisie (« pompe » dans « Pompe à eau »), pas seulement par une traduction. */
 const matchLit = (hay, words) => words.length > 0 && words.every((w) => w.lit.some((a) => hay.includes(a)));
+/** Comme matchAll, mais un mot de 5 lettres ou plus peut aussi être au milieu d'un mot (« compresseur » trouve
+ * « Surcompresseur ») : pour les noms d'équipements, peu nombreux. */
+const matchIn = (hay, words) => words.length > 0 && words.every((w) => w.alts.some((a) => hay.includes(a) || (a.trim().length >= 5 && hay.includes(a.trim()))));
 /** Bonus d'une correspondance par la forme saisie : à score égal, elle passe devant une traduction (« pompe » → PUMP). */
 const LIT = 60;
 
@@ -247,7 +260,7 @@ export default {
     if (!input || !box) return; // en-tête absent : rien à faire
 
     // ---------------------------------------------------------------- champ de l'en-tête
-    input.placeholder = 'Pièce, description, assemblage…';
+    input.placeholder = 'Équipement, pièce, assemblage…';
     input.title = 'Rechercher dans tout le catalogue (raccourci : « / » ou Ctrl+K)';
     input.setAttribute('role', 'combobox');
     input.setAttribute('aria-autocomplete', 'list');
@@ -269,7 +282,7 @@ export default {
       <div class="rch-head">
         <button type="button" class="rch-back" aria-label="Fermer la recherche">${icon('gauche', { size: 20 })}</button>
         <div class="rch-field">${icon('recherche', { size: 16 })}<input type="search" class="rch-input" autocomplete="off" enterkeyhint="search"
-          placeholder="N° de pièce, description, assemblage…" aria-label="Rechercher" role="combobox" aria-controls="rch-list" aria-expanded="true"></div>
+          placeholder="Équipement, n° de pièce, description…" aria-label="Rechercher" role="combobox" aria-controls="rch-list" aria-expanded="true"></div>
       </div>
       <div class="rch-list" id="rch-list" role="listbox" aria-label="Résultats de la recherche"></div>
       <div class="rch-foot"><span class="rch-status"></span><span class="rch-keys"><kbd>↑</kbd><kbd>↓</kbd> choisir · <kbd>Entrée</kbd> ouvrir · <kbd>Échap</kbd> fermer</span></div>`;
@@ -291,7 +304,7 @@ export default {
     const loadAll = () => {
       if (loadingAll) return loadingAll;
       loadingAll = (async () => {
-        for (const e of ctx.index || []) {
+        for (const e of cherchables(ctx.index)) {
           if (state.has(e.id)) continue;
           state.set(e.id, 'loading');
           try {
@@ -313,12 +326,12 @@ export default {
     ctx.on('equipment', () => { ensureCurrent(); if (!pop.hidden) render(); });
 
     // ---------------------------------------------------------------- recherche
-    const LIMITS = { part: 30, asm: 12, page: 10 };
+    const LIMITS = { eq: 8, part: 30, asm: 12, page: 10 }; // eq : les 8 foreuses du catalogue pour « foreuse »
     // Places gardées à chaque autre équipement avant la coupe (tour à tour) : à score égal, l'ordre de l'index ne doit
     // pas évincer un équipement entier (« pompe » depuis l'accueil). L'équipement affiché passe d'abord.
-    const PER_EQ = { part: 4, asm: 3, page: 2 };
+    const PER_EQ = { eq: 1, part: 4, asm: 3, page: 2 };
     // « Afficher plus » : résultats ajoutés à chaque groupe (remis à zéro à chaque nouvelle requête).
-    const more = { part: 0, asm: 0, page: 0 };
+    const more = { eq: 0, part: 0, asm: 0, page: 0 };
     /** Résultats gardés d'un groupe : l'équipement affiché d'abord, puis les autres tour à tour, puis par score. */
     function keep(list, k, cur) {
       list.sort((a, b) => b.s - a.s);
@@ -344,7 +357,7 @@ export default {
       const P = parse(q);
       const cur = ctx.equipment?.id;
       const view = ctx.view;
-      const out = { part: [], asm: [], page: [] };
+      const out = { eq: [], part: [], asm: [], page: [] };
       const n = P.qn.length;
       // « 2.4 », « page 8.3 » : pages dont le titre porte ce numéro (« … (2.4) ») ; aucune : recherche ordinaire.
       let pageHits = null;
@@ -352,6 +365,20 @@ export default {
         const re = new RegExp(`\\(${P.pageNum.replace(/\./g, '\\.')}(?:\\)|\\s|[,;])`);
         const hits = [...indexes.values()].flatMap((ix) => ix.pages.filter((p) => re.test(p.title)));
         if (hits.length) pageHits = new Set(hits);
+      }
+      // Équipements (machines entières) : nom, fabricant ou numéro d'abord, catégorie ensuite ; ceux du catalogue
+      // des équipements avant le reste (outils, formulaires, matériel de la place de travail). Toujours en tête.
+      if (!P.ref && !pageHits) {
+        for (const e of cherchables(ctx.index)) {
+          // Hors ligne, un équipement dont les données manquent (chargement en erreur) n'est pas proposé.
+          if (state.get(e.id) === 'error') continue;
+          const nom = hayOf(e.name, e.id, e.manufacturer);
+          let s = 0;
+          if (matchAll(nom, P.words)) s = 2000 + (matchLit(nom, P.words) ? LIT : 0);
+          else if (matchIn(hayOf(e.name, e.id, e.manufacturer, e.category), P.words)) s = 1800;
+          const rang = VITRINE.indexOf(e.id);
+          if (s) out.eq.push({ e: { kind: 'eq', eq: e }, s: s + (rang >= 0 ? 300 - rang : 0) });
+        }
       }
       for (const ix of indexes.values()) {
         const here = ix.eq.id === cur ? 200 : 0; // l'équipement affiché d'abord
@@ -437,8 +464,9 @@ export default {
       active = -1;
       if (q.trim().length < 2) {
         list.innerHTML = `<div class="rch-help">
-          <p><strong>Cherchez dans ${ctx.index?.length > 1 ? `les ${ctx.index.length} équipements du catalogue` : 'le catalogue'}</strong>, l'équipement affiché en premier :</p>
-          <ul><li>un <b>numéro de pièce</b>, entier ou partiel — tirets, espaces et majuscules facultatifs ;</li>
+          <p><strong>Cherchez dans ${cherchables(ctx.index).length > 1 ? `les ${cherchables(ctx.index).length} équipements du catalogue` : 'le catalogue'}</strong>, l'équipement affiché en premier :</p>
+          <ul><li>le <b>nom d'un équipement</b> (foreuse, compresseur, DU311…) : la machine entière s'ouvre ;</li>
+          <li>un <b>numéro de pièce</b>, entier ou partiel — tirets, espaces et majuscules facultatifs ;</li>
           <li>des <b>mots de la description</b>, en anglais comme au manuel ou en français (vérin, pompe, flexible…) ;</li>
           <li>un <b>repère de schéma</b> : « réf 12 » ou « #12 », suivi au besoin d'un mot du titre (« réf 12 hydraulique ») ;</li>
           <li>un <b>titre d'assemblage</b>, de schéma ou de page, ou son numéro (P042).</li></ul></div>`;
@@ -450,7 +478,7 @@ export default {
       if (q !== lastQ) Object.keys(more).forEach((k) => { more[k] = 0; });
       const { P, out, total } = find(q);
       pop.dataset.find = (performance.now() - t0).toFixed(1);
-      const html = { part: [], asm: [], page: [] };
+      const html = { eq: [], part: [], asm: [], page: [] };
       /** Nombre affiché dans l'en-tête d'un groupe : « 12 sur 40 » quand la liste est coupée. */
       const count = (k) => `${out[k].length}${total[k] > out[k].length ? ` sur ${total[k]}` : ''}`;
       /** Dernière option d'un groupe coupé : « Afficher plus ». */
@@ -462,7 +490,23 @@ export default {
             <span class="rch-ico">${icon('droite', { size: 16 })}</span>
             <div class="rch-main"><div class="rch-l1"><span class="rch-title">Afficher ${Math.min(left, LIMITS[k])} de plus</span><span class="rch-qty">${left} autre${left > 1 ? 's' : ''}</span></div></div></div>`);
       };
-      let groups = html.part;
+      let groups = html.eq;
+      if (out.eq.length) {
+        groups.push(`<div class="rch-group" role="presentation">Équipements <span>${count('eq')}</span></div>`);
+        for (const r of out.eq) {
+          const e = r.e.eq;
+          const i = flat.push(r) - 1;
+          const img = VITRINE.includes(e.id) ? `equipment/${e.id}/vitrine.webp` : e.thumbnail;
+          groups.push(`<div class="rch-opt rch-machine" role="option" id="rch-o${i}" data-i="${i}" aria-selected="false">
+            ${img ? `<img class="rch-img" src="${esc(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="rch-ico">${icon('cube', { size: 16 })}</span>`}
+            <div class="rch-main">
+              <div class="rch-l1"><span class="rch-title">${hl(e.name, P)}</span></div>
+              <div class="rch-uses">${esc([e.manufacturer, e.category].filter(Boolean).join(' · '))}</div>
+            </div></div>`);
+        }
+        moreOpt('eq');
+      }
+      groups = html.part;
       if (out.part.length) {
         groups.push(`<div class="rch-group" role="presentation">${P.ref ? `Repère ${esc(P.ref)}` : 'Pièces'} <span>${count('part')}</span></div>`);
         for (const r of out.part) {
@@ -511,7 +555,7 @@ export default {
         moreOpt('page');
       }
       // Groupes dans l'ordre de leur meilleur résultat (à égalité : pièces, assemblages, pages).
-      const order = ['part', 'asm', 'page'].filter((k) => out[k].length).sort((a, b) => (out[b][0].s - out[a][0].s) || 0);
+      const order = ['eq', 'part', 'asm', 'page'].filter((k) => out[k].length).sort((a, b) => (out[b][0].s - out[a][0].s) || 0);
       const all = order.flatMap((k) => html[k]).join('');
       // Navigation au clavier dans l'ordre affiché.
       list.innerHTML = all
@@ -534,11 +578,13 @@ export default {
       setExpanded(true);
     }
     function updateStatus(ms) {
-      const total = ctx.index?.length || 0;
+      const total = cherchables(ctx.index).length;
       const ready = [...state.values()].filter((s) => s === 'ready').length;
       const loading = [...state.values()].some((s) => s === 'loading');
       const err = [...state.values()].filter((s) => s === 'error').length;
-      status.textContent = `${loading ? `Chargement du catalogue : ${ready}/${total}…` : `${ready} équipement${ready > 1 ? 's' : ''} indexé${ready > 1 ? 's' : ''}`}${err ? ` · ${err} indisponible${err > 1 ? 's' : ''}` : ''}`;
+      // Hors ligne, les équipements non gardés par le service worker manquent : c'est normal, on le dit ainsi.
+      const manque = navigator.onLine === false ? `${err} non gardé${err > 1 ? 's' : ''} hors ligne` : `${err} indisponible${err > 1 ? 's' : ''}`;
+      status.textContent = `${loading ? `Chargement du catalogue : ${ready}/${total}…` : `${ready} équipement${ready > 1 ? 's' : ''} indexé${ready > 1 ? 's' : ''}`}${err ? ` · ${manque}` : ''}`;
       pop.dataset.ms = ms.toFixed(1);
     }
     function setExpanded(on) {
@@ -758,6 +804,11 @@ export default {
       } else if (e.kind === 'page') {
         if (e.eq.id === ctx.equipment?.id) ctx.openPage(e.sheet);
         else openView(e.eq.id, e.owner || e.eq.root, () => ctx.openPage(e.sheet));
+      } else if (e.kind === 'eq') {
+        // Machine entière : vue « équipement seul » (vitrine.js), ou l'aperçu de l'équipement sans 3D.
+        pending?.();
+        pending = null;
+        ctx.go(ctx.hashFor('equipement', e.eq.id));
       }
     }
 

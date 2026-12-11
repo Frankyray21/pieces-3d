@@ -84,6 +84,7 @@ export default {
     // ---------------------------------------------------------------- vue « équipement seul »
     let seul = false;
     let seulApres = null; // assemblage attendu après l'adresse « .equipement »
+    let titreVue = ''; // titre de la fenêtre de la vue 3D (assemblage), rendu en sortant
     const barre = document.createElement('div');
     barre.className = 'vitrine-barre';
     barre.hidden = true;
@@ -93,6 +94,8 @@ export default {
     new ResizeObserver(() => {
       if (!barre.hidden) ctx.ui.stage.style.setProperty('--vitrine-bas', `${barre.offsetTop + barre.offsetHeight + 8}px`);
     }).observe(barre);
+    // Cadrage de la machine sous la barre (le haut d'un mât n'y passe plus dessous) ; barre cachée : aucune marge.
+    ctx.ui.setInsets?.('vitrine', barre);
     const majBarre = () => {
       const eq = ctx.equipment;
       const sim = eq && SIMULES[eq.id];
@@ -110,6 +113,9 @@ export default {
       ctx.ui.setPane('stage');
       majBarre();
       barre.hidden = false;
+      // Fenêtre ou onglet : le nom de la machine (plutôt que celui de l'assemblage d'ensemble).
+      titreVue = document.title;
+      if (ctx.equipment) document.title = `${ctx.equipment.name} · Catalogue équipement 3D`;
       ctx.viewer.select(null);
       ctx.ui.sidePanel.closeAll();
       ctx.emit('vitrine:seul', { on: true });
@@ -120,10 +126,24 @@ export default {
       seul = false;
       document.body.classList.remove('vitrine-seul');
       barre.hidden = true;
+      if (titreVue && document.title === `${ctx.equipment?.name} · Catalogue équipement 3D`) document.title = titreVue;
       ctx.emit('vitrine:seul', { on: false });
       setTimeout(() => { window.dispatchEvent(new Event('resize')); ctx.viewer.frame(); }, 80);
     }
     barre.addEventListener('click', (e) => { if (e.target.closest('[data-vitrine-pieces]')) sort(); });
+
+    // Retour à la machine entière depuis les pièces (après « Voir les pièces ») : bouton du dock sur les vues 3D des
+    // machines du catalogue des équipements.
+    const MACHINES = FAMILLES.flatMap((f) => f.ids);
+    const outil = ctx.ui.addTool({
+      id: 'vitrine-tool', rank: 95, label: 'Machine entière', icon: 'cube',
+      title: 'Voir la machine entière, sans les pièces',
+      onClick: () => { if (ctx.equipment) ctx.go(ctx.hashFor(SEUL, ctx.equipment.id)); },
+    });
+    outil.hidden = true;
+    const majOutil = () => { outil.hidden = seul || !MACHINES.includes(ctx.equipment?.id) || !ctx.viewer.is3d; };
+    ctx.on('view', majOutil);
+    ctx.on('vitrine:seul', majOutil);
     ctx.registerRoute(SEUL, () => {
       const eq = ctx.equipment;
       if (!eq) return;

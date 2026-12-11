@@ -1,0 +1,101 @@
+// Fiche d'une UNITÉ RÉELLE du registre (machine modélisée d'après les photos de la machine elle-même).
+//
+// Une unité reprend les listes de pièces et les pages du manuel de son modèle de base (ex. stm-1500), sans les
+// recopier à la main : ce script lit public/equipment/<base>/data.json, y applique la fiche de l'unité
+// (tools/unites/<id>.json) et écrit public/equipment/<id>/data.json. À relancer quand le manuel de base ou la fiche
+// de l'unité change. Les pages du manuel restent celles du modèle de base (pagePattern « ../<base>/pages/… »).
+//
+// Usage : node tools/unites/genere.mjs <id> [<id> ...]      (sans argument : toutes les fiches de tools/unites/)
+//
+// Fiche tools/unites/<id>.json :
+//   { "id": "stm1500-2877", "base": "stm-1500", "numero": "2877",
+//     "name": "STM-1500 — unité MRI 2877", "serial": "Unité MRI 2877",
+//     "usure": "service",                 // rendu de la vue d'ensemble : « service » (machine en service sous terre),
+//                                         // « neuve » (neuve et un peu sale) ou null (aucune usure) ; src/main.js
+//     "solY": 0,                          // facultatif : hauteur du sol pour l'usure (boue en bas)
+//     "photos": 5,                        // nombre de photos de la machine qui ont servi
+//     "specs": [["Unité", "MRI 2877"]],   // facultatif : lignes ajoutées en tête de la fiche technique
+//     "racine": {                         // facultatif : retouches de l'assemblage racine (vue d'ensemble)
+//       "title": "...", "titleFr": "...", "note": "...",
+//       "lignes": [["4", "", 2, "LEG (jambe)", { "note": "…" }]] },   // lignes ajoutées à la liste de la racine
+//     "assemblages": { "P010": { "note": "…" } } }   // facultatif : retouches d'autres assemblages (fusion à plat)
+//
+//     "status": "…"                       // facultatif : texte d'état de l'entrée de l'index (une phrase)
+//
+// Le champ « unite » écrit dans data.json ({ numero, base, type, usure, solY, photos }) est lu par le site
+// (src/main.js : usure de la vue d'ensemble). Le script inscrit aussi l'unité dans public/equipment/index.json
+// (entrée placée après celle du modèle de base, champ « unite » : { numero, base, type }) : c'est cette entrée qui
+// la fait paraître au registre (src/ui/features/registre.js) ; l'image est public/equipment/<id>/vitrine.webp.
+import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+const RACINE = resolve(import.meta.dirname, '../..');
+const lire = (p) => JSON.parse(readFileSync(resolve(RACINE, p), 'utf8'));
+let ids = process.argv.slice(2);
+if (!ids.length) ids = readdirSync(resolve(RACINE, 'tools/unites')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
+
+for (const id of ids) {
+  const fiche = lire(`tools/unites/${id}.json`);
+  if (fiche.id !== id) throw new Error(`${id} : le champ « id » de la fiche vaut « ${fiche.id} »`);
+  for (const k of ['base', 'numero', 'name']) if (!fiche[k]) throw new Error(`${id} : champ « ${k} » manquant`);
+  const base = lire(`public/equipment/${fiche.base}/data.json`);
+  if (base.unite) throw new Error(`${id} : la base « ${fiche.base} » est elle-même une unité`);
+  const data = structuredClone(base);
+  data.id = id;
+  data.name = fiche.name;
+  data.serial = fiche.serial || `Unité MRI ${fiche.numero}`;
+  data.unite = { numero: String(fiche.numero), base: fiche.base, type: base.name, usure: fiche.usure ?? 'service', photos: fiche.photos ?? 0 };
+  if (fiche.solY != null) data.unite.solY = fiche.solY;
+  // Pages du manuel : celles du modèle de base, sans copie.
+  data.document = { ...data.document, pagePattern: `../${fiche.base}/${base.document.pagePattern}` };
+  if (fiche.specs) data.specs = [...fiche.specs, ...(data.specs || [])];
+  const racine = data.assemblies[data.root];
+  if (fiche.racine) {
+    const { lignes, ...reste } = fiche.racine;
+    Object.assign(racine, reste);
+    if (lignes) {
+      const pris = new Set(racine.parts.map((r) => String(r[0])));
+      for (const l of lignes) {
+        if (pris.has(String(l[0]))) throw new Error(`${id} : repère ${l[0]} déjà pris dans ${data.root}`);
+        racine.parts.push(l);
+      }
+    }
+  }
+  for (const [asm, retouche] of Object.entries(fiche.assemblages || {})) {
+    if (!data.assemblies[asm]) throw new Error(`${id} : assemblage ${asm} absent de ${fiche.base}`);
+    Object.assign(data.assemblies[asm], retouche);
+  }
+  mkdirSync(resolve(RACINE, `public/equipment/${id}`), { recursive: true });
+  writeFileSync(resolve(RACINE, `public/equipment/${id}/data.json`), `${JSON.stringify(data, null, 1)}\n`);
+  console.log(`${id} : public/equipment/${id}/data.json écrit (base ${fiche.base}, ${Object.keys(data.assemblies).length} assemblages, racine ${data.root})`);
+
+  // Entrée de l'index : texte inséré ou remplacé sur place, sans réécrire le reste du fichier.
+  const entree = {
+    id, name: fiche.name, manufacturer: base.manufacturer, category: `${base.category} — unité réelle`,
+    thumbnail: `equipment/${id}/vitrine.webp`,
+    unite: { numero: String(fiche.numero), base: fiche.base, type: base.name },
+    status: fiche.status || `Unité réelle MRI ${fiche.numero} : machine modélisée d'après ${fiche.photos || 'les'} photos de la machine elle-même ; listes de pièces et pages du manuel du modèle ${base.name}`,
+  };
+  const bloc = JSON.stringify(entree, null, 2)
+    .replace(/"unite": \{\s+"numero": ("[^"]*"),\s+"base": ("[^"]*"),\s+"type": ("[^"]*")\s+\}/, '"unite": { "numero": $1, "base": $2, "type": $3 }')
+    .split('\n').map((l) => `    ${l}`).join('\n');
+  const chemin = resolve(RACINE, 'public/equipment/index.json');
+  let index = readFileSync(chemin, 'utf8');
+  const debutDe = (x) => index.indexOf(`    {\n      "id": "${x}"`);
+  const finDe = (i) => { const m = /^ {4}\}(,?)$/m.exec(index.slice(i)); return { debut: i + m.index, fin: i + m.index + m[0].length, virgule: m[1] === ',' }; };
+  let i = debutDe(id);
+  if (i >= 0) {
+    const f = finDe(i);
+    index = index.slice(0, i) + bloc + (f.virgule ? ',' : '') + index.slice(f.fin);
+  } else {
+    i = debutDe(fiche.base);
+    if (i < 0) throw new Error(`${id} : « ${fiche.base} » absent de public/equipment/index.json`);
+    const f = finDe(i);
+    index = f.virgule
+      ? `${index.slice(0, f.fin)}\n${bloc},${index.slice(f.fin)}`
+      : `${index.slice(0, f.debut)}    },\n${bloc}${index.slice(f.fin)}`;
+  }
+  JSON.parse(index); // garde-fou : l'index reste un JSON valide
+  writeFileSync(chemin, index);
+  console.log(`${id} : entrée de public/equipment/index.json à jour`);
+}
