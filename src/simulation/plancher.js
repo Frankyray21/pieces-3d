@@ -1,6 +1,8 @@
-// Décor des foreuses au diamant : la galerie et le plancher de forage de la Visite Plancher MRI (dépôt
-// Visite-Plancher-MRI, version 247), mêmes fichiers que la visite (galerie.txt et plancher.txt décodés en GLB,
-// public/simulation/plancher/). Le plancher est l'export de src/models/plancher-dd (P02, procédure PRO-DD-ST-003).
+// Décor des foreuses au diamant : la « place de travail prête » de la Visite Plancher MRI (dépôt
+// Visite-Plancher-MRI, version 247, projet 3D place de travail DD) : galerie et sa suite, soutènement, plancher
+// de forage et plancher secondaire, table à carottes, racks, coffre, tuyauterie, câble 600 V, outils… La scène
+// de la visite a été exportée telle quelle (sans la foreuse ni le travailleur) dans place-travail.glb ; la console
+// et le groupe hydraulique de chaque foreuse, aux places de la visite, dans equipement-stm.glb et equipement-dr.glb.
 //
 // Repère de la visite : X le long de la galerie, front de taille vers X négatif (x ≈ −0,29), plancher de x = 0 à
 // 9,9 m, dessus du plancher à 9 po (0,229 m). Repère de la simulation : front vers +X (comme les autres
@@ -19,31 +21,38 @@ async function glb(url) {
   return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).scene;
 }
 
-/** Galerie et plancher, tournés dans le repère de la simulation. Rend { groupe, limites, front }. */
-export async function chargerPlancher({ qualite, progres = () => {} }) {
+// Galerie de la visite (repère de la visite) : du front (x −0,29) à la fin de la suite (x 36,6), ±2,7 m, toit à 4,9 m.
+const GALERIE = { x0: -0.29, x1: 36.6, demi: 2.7, toit: 4.9 };
+
+/** Place de travail et équipement de la foreuse (« stm » ou « dr »), tournés dans le repère de la simulation.
+ *  Rend { groupe, limites, front }. */
+export async function chargerPlancher({ qualite, foreuse = 'stm', progres = () => {} }) {
   const base = new URL('plancher/', document.baseURI);
-  progres(0.05, 'Galerie de la visite');
-  const gal = await glb(new URL('galerie.glb', base).href);
-  progres(0.15, 'Plancher de forage (PRO-DD-ST-003)');
-  const pl = await glb(new URL('plancher.glb', base).href);
-  // la galerie du plancher est remplacée par celle de la visite (comme dans la visite)
-  pl.traverse((o) => { if (/^Galerie_/.test(o.name)) o.visible = false; });
+  progres(0.05, 'Place de travail de la visite');
+  const [pdt, eq] = await Promise.all([
+    glb(new URL('place-travail.glb', base).href),
+    glb(new URL(`equipement-${foreuse}.glb`, base).href),
+  ]);
+  progres(0.2, 'Console et groupe hydraulique');
   const groupe = new THREE.Group();
   groupe.name = 'plancher';
-  groupe.add(gal, pl);
+  groupe.add(pdt, eq);
   groupe.rotation.y = Math.PI;
   groupe.position.x = X_VISITE;
+  const lumieres = [];
   groupe.traverse((o) => {
+    if (o.isLight) { lumieres.push(o); return; }
     if (!o.isMesh) return;
     o.receiveShadow = true;
     // grillage et petites pièces : pas d'ombres portées (lignes parasites sur les machines)
-    o.castShadow = qualite.ombres && !/Grillage|Treillis/i.test(o.name + (o.material?.name || ''));
+    o.castShadow = qualite.ombres && !/Grillage|Treillis|Soutenement/i.test(o.name + (o.parent?.name || '') + (o.material?.name || ''));
   });
+  // l'éclairage est celui de la simulation
+  for (const l of lumieres) l.parent.remove(l);
   groupe.updateMatrixWorld(true);
-  const b = new THREE.Box3().setFromObject(gal);
   return {
     groupe,
-    limites: { x0: b.min.x + 0.4, x1: b.max.x - 0.2, demi: (b.max.z - b.min.z) / 2 - 0.25, hauteur: b.max.y - 0.3 },
-    front: X_VISITE + 0.29,
+    limites: { x0: X_VISITE - GALERIE.x1 + 0.4, x1: X_VISITE - GALERIE.x0 - 0.2, demi: GALERIE.demi - 0.25, hauteur: GALERIE.toit - 0.3 },
+    front: X_VISITE - GALERIE.x0,
   };
 }

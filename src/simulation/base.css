@@ -1,0 +1,6 @@
+/* Page Simulation : couleurs, polices et règles communes à l'accueil (accueil.css) et à l'écran de simulation
+   (ecran.css). Mêmes couleurs que le catalogue. */
+:root { --bg:#10151b; --surface:#171e27; --ink:#e5eaf0; --muted:#94a2b1; --line:#2a3542; --accent:#ff7c24; --accent-ink:#1a0d03; --verre: rgba(13,17,22,.72); }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

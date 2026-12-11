@@ -70,7 +70,7 @@ export const INFO = {
 const dans = (o, id) => { for (let p = o; p; p = p.parent) if (p.userData.assemblyId === id) return true; return false; };
 
 export async function charger({ qualite, pause, progres }) {
-  const decor = await chargerPlancher({ qualite, progres });
+  const decor = await chargerPlancher({ qualite, foreuse: 'dr', progres });
   progres(0.3, 'Construction de la DR1500-U (manuel de pièces)');
   await pause();
   const modele = buildProcedural(builders, 'P002', { quality: qualite.facettes });

@@ -69,7 +69,7 @@ export const INFO = {
 };
 
 export async function charger({ qualite, pause, progres }) {
-  const decor = await chargerPlancher({ qualite, progres });
+  const decor = await chargerPlancher({ qualite, foreuse: 'stm', progres });
   progres(0.1, 'Construction de la foreuse (manuel de pièces)');
   await pause();
   const modele = buildProcedural(builders, 'P010', { quality: qualite.facettes });
