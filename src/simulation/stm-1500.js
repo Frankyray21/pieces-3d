@@ -410,7 +410,8 @@ export async function charger({ qualite, pause, progres }) {
       ensemble: { nom: 'Ensemble', pos: [-2.2, 2.7, -1.9], cible: [1.0, 1.0, 0.8] },
       tete: { nom: 'Tête', pos: [-0.6, 2.2, -0.9], cible: [0.7, 1.4, 1.07] },
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [2.2, 0.7, 1.07] },
-      arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0] },
+      // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
+      arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, 1.07], cible: [1.2, 0.6, 1.07] } },
     },
     vueDepart: 'ensemble',
     suivre() {

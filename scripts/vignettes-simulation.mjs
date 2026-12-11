@@ -1,6 +1,6 @@
 // Vignettes de l'accueil de la page Simulation, tirées des simulations elles-mêmes (navigateur Chromium via Playwright).
 // Pour chaque machine : ouvre la simulation de l'aperçu (?qualite=haute#<id>), attend la fin du chargement, avance le
-// cycle jusqu'au forage, pose la caméra sur un cadrage choisi, masque l'interface (barre, mesures, étape, commandes),
+// cycle jusqu'au forage, pose la caméra sur un cadrage choisi, masque l'interface (tout sauf la vue 3D),
 // puis enregistre <sortie>/<id>.webp en 3:2 (1200 × 800, 150 Ko au plus). Le WebP est encodé par Chromium lui-même
 // (canvas.toDataURL('image/webp')) : aucune dépendance à ajouter.
 //
@@ -43,8 +43,9 @@ const CADRAGES = {
 };
 const ids = args.length ? args : Object.keys(CADRAGES);
 
-// interface de l'écran de simulation masquée pour la photo
-const MASQUE = '.sm-barre, .sm-mesures, .sm-etape, .sm-commandes, .sm-chargement { display: none !important; }';
+// interface de l'écran de simulation masquée pour la photo : tout ce qui n'est pas la vue 3D (barre, mesures, cycle,
+// commandes, panneaux, étiquettes, chargement), quel que soit le détail de l'écran
+const MASQUE = '.sm-sim > :not(.sm-vue) { display: none !important; }';
 
 mkdirSync(sortie, { recursive: true });
 const navigateur = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -58,7 +59,8 @@ try {
     const page = await ctx.newPage();
     page.on('pageerror', (e) => console.error(`${id} : erreur de la page : ${e.message}`));
     try {
-      await page.goto(`${url}?qualite=${qualite}#${id}`);
+      // aide=non : pas d'aide de première ouverture par-dessus la vue
+      await page.goto(`${url}?qualite=${qualite}&aide=non#${id}`);
       await page.waitForSelector('#chargement.fini', { state: 'attached', timeout: 300000 });
       // forage en cours : le cycle avance jusqu'à une étape de forage, puis encore un peu (tige engagée)
       const ok = await page.evaluate(() => {
@@ -80,7 +82,7 @@ try {
       await page.addStyleTag({ content: MASQUE });
       await page.waitForTimeout(2500);
       // arrêt sur image : la scène ne bouge plus pendant la capture
-      await page.evaluate(() => { const b = document.querySelector('#lecture'); if (b && b.textContent === 'Pause') b.click(); });
+      await page.evaluate(() => { const b = document.querySelector('#lecture'); if (b && (b.getAttribute('aria-label') || b.textContent).trim() === 'Pause') b.click(); });
       await page.waitForTimeout(1500);
       const png = await page.screenshot({ type: 'png', timeout: 180000 });
       // encodage WebP par Chromium : qualité abaissée par paliers jusqu'à passer sous le plafond

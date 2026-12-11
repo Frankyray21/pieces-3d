@@ -330,10 +330,11 @@ export async function charger({ qualite, pause, progres }) {
     etapes: ETAPES,
     vues: {
       // caméras entre le front et la cage (x > −2,4), dégagées de la clôture, du garde-corps du plancher secondaire et des racks
-      ensemble: { nom: 'Ensemble', pos: [-2.2, 2.7, -1.9], cible: [1.0, 1.0, 0.8] },
+      ensemble: { nom: 'Ensemble', pos: [-2.2, 2.7, -1.9], cible: [0.7, 1.25, 0.9] },
       tete: { nom: 'Tête', pos: [-1.0, 2.5, -0.6], cible: [0.4, 1.6, Z_AXE] },
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [FACE - 0.1, machine.position.y + COLLET.y, Z_AXE] },
-      arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0] },
+      // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
+      arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, Z_AXE], cible: [1.2, 0.6, Z_AXE] } },
     },
     vueDepart: 'ensemble',
     suivre() {

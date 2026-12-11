@@ -4,3 +4,6 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 a:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+/* Message plein écran quand l'écran de simulation ne peut pas être chargé (réseau coupé). */
+.sm-panne { position: fixed; inset: 0; display: grid; place-content: center; gap: 4px; padding: 24px; text-align: center; color: var(--muted); }
+.sm-panne button, .sm-panne a { min-height: 44px; display: inline-flex; align-items: center; margin: 6px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: 600 15px/1 'IBM Plex Sans', system-ui, sans-serif; text-decoration: none; cursor: pointer; }

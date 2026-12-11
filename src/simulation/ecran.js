@@ -7,7 +7,8 @@
 // allerEtape(i), progression(), poser(t), effets(dt, fx), son(), tremblement(), mesures(accel), etape, estForage() }.
 //   - allerEtape(i) : met le cycle au début de l'étape i de la tige en cours, dans un état cohérent (avance, tige,
 //     mandrin, serre-tiges, tables, rotation, eau, air, compteurs) ; ensuite etape === i et le cycle enchaîne normalement ;
-//   - progression() : avancement de l'étape en cours, de 0 à 1, jamais décroissant dans une étape.
+//   - progression() : avancement de l'étape en cours, de 0 à 1, jamais décroissant dans une étape ;
+//   - vues : { clé: { nom, pos, cible, etroit?: { pos, cible } } } ; « etroit » est la vue des écrans en hauteur.
 // (cycle.js fournit les deux aux trois machines ; compresseurs.js les recopie avec la foreuse.)
 import './ecran.css';
 import { MACHINES } from './machines.js';
@@ -16,6 +17,7 @@ import { appareil, creerScene, creerGalerie, qualiteChoisie, CLE_QUALITE } from 
 import { creerParticules } from './particules.js';
 import { creerSons } from './sons.js';
 import { creerVoix } from './voix.js';
+import { installerEtiquettes } from './etiquettes.js';
 
 const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const CLE_AIDE = 'pieces3d.simulation.aide-vue';
@@ -197,12 +199,11 @@ function monter(app, id, options, relancer) {
   let ferme = false;
   const defaire = []; // écouteurs et minuteries à retirer à la fermeture
   const ecouter = (cible, type, f, o) => { cible.addEventListener(type, f, o); defaire.push(() => cible.removeEventListener(type, f, o)); };
-  let etiquettes = null; // ASSEMBLAGE : étiquettes 3D (objet rendu par installerEtiquettes, à détruire à la fermeture)
+  let etiquettes = null; // étiquettes 3D des organes (etiquettes.js), détruites à la fermeture
   const courante = {
     fermer(garderPleinEcran) {
       ferme = true;
       defaire.forEach((f) => f());
-      // ASSEMBLAGE : étiquettes 3D — etiquettes?.detruire();
       etiquettes?.detruire?.();
       voix.detruire();
       sc.detruire();
@@ -263,8 +264,13 @@ function monter(app, id, options, relancer) {
   sc.projecteur.target.position.set(0, 0.8, 0);
   // un décor peut placer lui-même l'éclairage de la scène (place de travail de la visite : plancher.js)
   gal.eclairer?.(sc);
-  const v0 = m.vues[m.vueDepart];
-  sc.allerA(v0.pos, v0.cible, true);
+  // Vue d'une machine. Sur un écran en hauteur (téléphone), une vue peut donner sa variante « etroit », réglée à la
+  // main et prise telle quelle ; sinon la caméra recule d'elle-même (scene.js).
+  const allerVue = (v, instant = false) => {
+    const e = v.etroit && sc.camera.aspect < 0.8 ? v.etroit : null;
+    sc.allerA((e || v).pos, (e || v).cible, instant, e ? 1 : undefined);
+  };
+  allerVue(m.vues[m.vueDepart], true);
 
   // ---------------------------------------------------------------- état de la lecture
 
@@ -346,7 +352,7 @@ function monter(app, id, options, relancer) {
     const v = m.vues[k];
     if (!v) return;
     majSuivi(false);
-    sc.allerA(v.pos, v.cible);
+    allerVue(v);
   }
   $('#vues').addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (b) vue(b.dataset.vue); });
   if (!m.suivre) bSuivre.hidden = true;
@@ -551,7 +557,8 @@ function monter(app, id, options, relancer) {
   majDefile();
   // accès pour les essais automatisés (scripts de capture)
   window.__sim = { sc, m, gal, fx };
-  // ASSEMBLAGE : étiquettes 3D — etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
+  // étiquettes 3D des organes (bouton « Étiquettes », touche E) : la machine donne ses repères par m.reperes()
+  if (m.reperes) etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
   $('#chargement').classList.add('fini');
   const tFin = setTimeout(() => $('#chargement')?.remove(), 600);
   defaire.push(() => clearTimeout(tFin));

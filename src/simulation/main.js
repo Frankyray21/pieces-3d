@@ -13,18 +13,29 @@ import '@fontsource/ibm-plex-mono/500.css';
 import './base.css';
 import { MACHINES } from './machines.js';
 import { accueil } from './accueil.js';
-import { ouvrirSimulation } from './ecran.js';
 
 const app = document.getElementById('app');
 let courante = null; // simulation ouverte : { fermer() }
+let tour = 0; // numéro de la navigation en cours : une navigation plus récente annule une ouverture en attente
 
-function router() {
+async function router() {
+  const moi = ++tour;
   if (courante) { courante.fermer(); courante = null; }
   let [id, ...options] = decodeURIComponent(location.hash.slice(1)).split('+');
   // ancienne simulation des compresseurs : maintenant une option de la Cubex
   if (id === 'compresseurs') { id = 'cubex-mri-5200'; options = ['compresseurs']; }
-  if (MACHINES[id]) courante = ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o]));
-  else accueil(app);
+  if (!MACHINES[id]) { accueil(app); return; }
+  // L'écran de simulation (three.js, scène, effets) n'est chargé qu'au lancement d'une simulation : l'accueil reste léger.
+  let ecran;
+  try {
+    ecran = await import('./ecran.js');
+  } catch (err) {
+    console.error(err);
+    if (moi === tour) app.innerHTML = '<div class="sm-panne"><p>La simulation n\'a pas pu se charger. Vérifiez le réseau.</p><p><button type="button" onclick="location.reload()">Recharger la page</button> <a href="#">Retour aux simulations</a></p></div>';
+    return;
+  }
+  if (moi !== tour) return;
+  courante = ecran.ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o]));
 }
 window.addEventListener('hashchange', router);
 router();

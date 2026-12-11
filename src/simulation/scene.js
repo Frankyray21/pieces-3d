@@ -440,13 +440,35 @@ export function creerScene(conteneur, qualite) {
   // Mouvements réduits (réglage de l'appareil) : pas de tremblement, vues rejointes d'un coup.
   const calme = matchMedia('(prefers-reduced-motion: reduce)');
 
-  /** Rejoint une vue (position de la caméra, point visé) en douceur. */
-  function allerA(pos, cible, instant = false) {
+  /** Ramène un point dans la galerie (jamais derrière le roc). */
+  function borner(c) {
+    const L = limites;
+    if (!L) return c;
+    c.x = Math.min(L.x1 - 0.15, Math.max(L.x0 + 0.3, c.x));
+    if (L.forme === 'boite') {
+      // galerie à parois droites et toit plat (place de travail de la visite) : limites déjà prises à l'intérieur
+      // du soutènement (treillis)
+      c.y = Math.min(L.hauteur, Math.max(0.5, c.y));
+      c.z = Math.min(L.demi, Math.max(-L.demi, c.z));
+    } else {
+      c.y = Math.min(L.hauteur - 0.35, Math.max(0.25, c.y));
+      const a = Math.asin(Math.min(1, Math.pow(Math.max(0, c.y) / L.hauteur, 1 / PROFIL)));
+      const zMax = Math.max(0.2, L.demi * 0.9 * Math.cos(a) - 0.3);
+      c.z = Math.min(zMax, Math.max(-zMax, c.z));
+    }
+    return c;
+  }
+
+  /** Rejoint une vue (position de la caméra, point visé) en douceur.
+   *  recul : recul maximal de la caméra sur un écran en hauteur (1 : vue prise telle quelle). */
+  function allerA(pos, cible, instant = false, recul = 1.8) {
     instant = instant || calme.matches;
     vise.cible = new THREE.Vector3(...cible);
     vise.pos = new THREE.Vector3(...pos);
     // écran en hauteur (téléphone) : la caméra recule pour garder la même largeur de scène
-    if (camera.aspect < 0.8) vise.pos.sub(vise.cible).multiplyScalar(Math.min(1.8, 0.95 / camera.aspect)).add(vise.cible);
+    if (camera.aspect < 0.8 && recul > 1) vise.pos.sub(vise.cible).multiplyScalar(Math.min(recul, 0.95 / camera.aspect)).add(vise.cible);
+    // la vue visée reste dans la galerie : sinon elle ne serait jamais atteinte et retiendrait la caméra
+    borner(vise.pos);
     if (instant) { camera.position.copy(vise.pos); controls.target.copy(vise.cible); vise.pos = vise.cible = null; }
   }
 
@@ -497,21 +519,7 @@ export function creerScene(conteneur, qualite) {
     }
     controls.update();
     // La caméra reste dans la galerie (jamais derrière le roc).
-    if (limites) {
-      const c = camera.position, L = limites;
-      c.x = Math.min(L.x1 - 0.15, Math.max(L.x0 + 0.3, c.x));
-      if (L.forme === 'boite') {
-        // galerie à parois droites et toit plat (place de travail de la visite) : limites déjà prises à l'intérieur
-        // du soutènement (treillis)
-        c.y = Math.min(L.hauteur, Math.max(0.5, c.y));
-        c.z = Math.min(L.demi, Math.max(-L.demi, c.z));
-      } else {
-        c.y = Math.min(L.hauteur - 0.35, Math.max(0.25, c.y));
-        const a = Math.asin(Math.min(1, Math.pow(Math.max(0, c.y) / L.hauteur, 1 / PROFIL)));
-        const zMax = Math.max(0.2, L.demi * 0.9 * Math.cos(a) - 0.3);
-        c.z = Math.min(zMax, Math.max(-zMax, c.z));
-      }
-    }
+    borner(camera.position);
     // Tremblement (marteau, moteur) : petit décalage aléatoire de la caméra, retiré après le rendu.
     if (tremble > 0) {
       decalage.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(tremble);
