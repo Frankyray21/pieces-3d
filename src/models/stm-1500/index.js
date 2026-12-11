@@ -30,6 +30,39 @@ const CONSOLE = { pos: [1.75, 0, -0.9], yaw: Math.PI / 2 }; // commandes vers +X
 const PACK = { pos: [4.85, 0, -1.1], yaw: 0 }; // bout des raccords (−X) vers la console
 const FLOOR = 0.025; // boyaux posés au sol (garde sous la courbe)
 
+/** Ondulation au sol (m), champ lent commun à tous les boyaux : [dx, dz] au point (x, z). */
+const onde = (x, z) => [
+  0.045 * Math.sin(1.3 * x + 0.6) * Math.cos(0.8 * z + 0.3),
+  0.045 * Math.sin(1.1 * z + 1.1) * Math.cos(0.9 * x - 0.4),
+];
+const lisse = (t) => t * t * (3 - 2 * t);
+/**
+ * Coudes au sol arrondis : chaque angle d'un tracé posé au sol (tracés imposés des raccords compris) devient un congé
+ * (courbe de Bézier entre deux points de tangence à au plus 0,2 m du coin et 40 % des tronçons voisins), au lieu
+ * d'un angle vif de tuyau rigide. Les boyaux parallèles d'un même faisceau gardent leur écart (même congé pour tous).
+ */
+function arrondir(pts, r) {
+  const low = (q) => q.y < FLOOR + r + 0.005;
+  const out = [pts[0]];
+  for (let k = 1; k < pts.length - 1; k++) {
+    const p0 = pts[k - 1], p = pts[k], p1 = pts[k + 1];
+    if (!low(p0) || !low(p) || !low(p1)) { out.push(p); continue; }
+    const a = p.clone().sub(p0), b = p1.clone().sub(p);
+    const la = a.length(), lb = b.length();
+    if (la < 1e-4 || lb < 1e-4) { out.push(p); continue; }
+    a.divideScalar(la); b.divideScalar(lb);
+    if (a.dot(b) > 0.94) { out.push(p); continue; } // moins de 20° : rien à arrondir
+    const t = Math.min(0.2, 0.4 * Math.min(la, lb));
+    const t1 = p.clone().addScaledVector(a, -t), t2 = p.clone().addScaledVector(b, t);
+    for (let j = 0; j <= 6; j++) {
+      const s = j / 6, m = 1 - s;
+      out.push(t1.clone().multiplyScalar(m * m).addScaledVector(p, 2 * m * s).addScaledVector(t2, s * s));
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+
 function P002(api) {
   const { at, tube, group } = api.S;
   const V = (a) => new api.THREE.Vector3(...a);
@@ -98,7 +131,17 @@ function P002(api) {
     const u = gb.clone().sub(ga).setY(0);
     const len = u.length();
     u.normalize().multiplyScalar(Math.min(0.3, len * 0.3));
-    let pts = [...a, ga.clone().add(u), gb.clone().sub(u), ...b];
+    // Portée libre au sol : légère ondulation (champ lent commun à tous les boyaux, nul à 0,6 m des bouts) — un boyau
+    // couché n'est jamais tout à fait droit ; les boyaux voisins ondulent ensemble sans se croiser.
+    const pa = ga.clone().add(u), pb = gb.clone().sub(u), Lm = pa.distanceTo(pb);
+    const nm = Math.max(1, Math.ceil(Lm / 0.15)), mid = [];
+    for (let j = 1; j < nm; j++) {
+      const q = pa.clone().lerp(pb, j / nm), sm = (Lm * j) / nm;
+      const w = lisse(Math.min(1, sm / 0.6)) * lisse(Math.min(1, (Lm - sm) / 0.6));
+      const [dx, dz] = onde(q.x, q.z);
+      mid.push(q.add(V([w * dx, 0, w * dz])));
+    }
+    let pts = arrondir([...a, pa, ...mid, pb, ...b], r);
     // Tronçons au sol redécoupés tous les 0,15 m au plus : la courbe (Catmull-Rom uniforme) reste alors sur son tracé
     // aux coudes au lieu de déborder dans la voie voisine (ex. pression et retour au coin du groupe).
     const low = (q) => q.y < FLOOR + r + 0.005;
