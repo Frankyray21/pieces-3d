@@ -480,10 +480,17 @@ export function creerScene(conteneur, qualite) {
     if (limites) {
       const c = camera.position, L = limites;
       c.x = Math.min(L.x1 - 0.15, Math.max(L.x0 + 0.3, c.x));
-      c.y = Math.min(L.hauteur - 0.35, Math.max(0.25, c.y));
-      const a = Math.asin(Math.min(1, Math.pow(Math.max(0, c.y) / L.hauteur, 1 / PROFIL)));
-      const zMax = Math.max(0.2, L.demi * 0.9 * Math.cos(a) - 0.3);
-      c.z = Math.min(zMax, Math.max(-zMax, c.z));
+      if (L.forme === 'boite') {
+        // galerie à parois droites et toit plat (place de travail de la visite) : limites déjà prises à l'intérieur
+        // du soutènement (treillis)
+        c.y = Math.min(L.hauteur, Math.max(0.5, c.y));
+        c.z = Math.min(L.demi, Math.max(-L.demi, c.z));
+      } else {
+        c.y = Math.min(L.hauteur - 0.35, Math.max(0.25, c.y));
+        const a = Math.asin(Math.min(1, Math.pow(Math.max(0, c.y) / L.hauteur, 1 / PROFIL)));
+        const zMax = Math.max(0.2, L.demi * 0.9 * Math.cos(a) - 0.3);
+        c.z = Math.min(zMax, Math.max(-zMax, c.z));
+      }
     }
     // Tremblement (marteau, moteur) : petit décalage aléatoire de la caméra, retiré après le rendu.
     if (tremble > 0) {

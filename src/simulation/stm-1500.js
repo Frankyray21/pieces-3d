@@ -350,11 +350,12 @@ export async function charger({ qualite, pause, progres }) {
     objet: tout,
     etapes: ETAPES,
     vues: {
-      // repère de la simulation (front vers +X ; foreuse en z ≈ 1,07, plancher secondaire de l'opérateur en z < 0)
-      ensemble: { nom: 'Ensemble', pos: [-3.4, 3.0, -1.6], cible: [0.6, 1.3, 0.9] },
-      tete: { nom: 'Tête', pos: [-0.9, 2.4, -0.3], cible: [0.4, 1.6, 1.07] },
-      collet: { nom: 'Collet', pos: [1.0, 1.5, -0.4], cible: [2.2, 0.8, 1.07] },
-      arriere: { nom: 'Arrière', pos: [-4.5, 2.4, 2.0], cible: [0, 0.9, 0.6] },
+      // repère de la simulation (front vers +X ; foreuse en z ≈ 1,07, plancher secondaire de l'opérateur en z < 0) ;
+      // caméras entre le front et la cage (x > −2,4), dégagées de la clôture, du dead-man et des racks
+      ensemble: { nom: 'Ensemble', pos: [-2.2, 2.7, -1.9], cible: [1.0, 1.0, 0.8] },
+      tete: { nom: 'Tête', pos: [-0.6, 2.2, -0.9], cible: [0.7, 1.4, 1.07] },
+      collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [2.2, 0.7, 1.07] },
+      arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0] },
     },
     vueDepart: 'ensemble',
     suivre() {
