@@ -451,6 +451,15 @@
       "status": "Manuel de pièces s/n STM-1500-128 (96 pages) : 42 assemblages et 7 documents ; 3D réaliste de la foreuse (traîneau, avance à 0°, tête Boyles, serre-tiges, vérins, treuil), du groupe hydraulique 125 HP et de la console ; rendus Blender"
     },
     {
+      "id": "stm1500-2877",
+      "name": "STM-1500 — unité MRI 2877",
+      "manufacturer": "Usinage Marcotte",
+      "category": "Foreuse souterraine — unité réelle",
+      "thumbnail": "equipment/stm1500-2877/vitrine.webp",
+      "unite": { "numero": "2877", "base": "stm-1500", "type": "Usinage Marcotte STM-1500" },
+      "status": "Unité réelle MRI 2877 : machine modélisée d'après 5 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle Usinage Marcotte STM-1500"
+    },
+    {
       "id": "support-pipewrench",
       "name": "Support à pipewrench 0102806",
       "manufacturer": "Machines Roger International",

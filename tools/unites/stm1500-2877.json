@@ -1,0 +1,14 @@
+{
+  "id": "stm1500-2877",
+  "base": "stm-1500",
+  "numero": "2877",
+  "name": "STM-1500 — unité MRI 2877",
+  "serial": "Unité MRI 2877",
+  "usure": "service",
+  "photos": 5,
+  "specs": [["Unité", "MRI 2877 (machine réelle, modélisée d'après ses photos)"]],
+  "racine": {
+    "titleFr": "STM-1500, unité MRI 2877 : la machine telle que photographiée",
+    "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel."
+  }
+}
