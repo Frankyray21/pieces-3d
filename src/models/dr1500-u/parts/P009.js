@@ -7,6 +7,7 @@
 // compartiment du haut [mesure, ±10 %] ; même famille que le waterpack du STM-1500 [STM, ordre de grandeur].
 // Cadre peint au rouge Machines Roger (demande du client ; le manuel est en noir et blanc) ; réservoir d'eau en acier gris.
 import { slab, bent, arc, rect, poignee } from './_groupes.js';
+import { SORTIE_EAU } from './P010.js';
 
 // Cadre PA701 [mesure p. 9].
 const WP = { x1: 0.65, z1: 0.4, H: 1.05, base: 0.12, t: 0.005, rail: 0.63 };
@@ -14,6 +15,8 @@ const WP = { x1: 0.65, z1: 0.4, H: 1.05, base: 0.12, t: 0.005, rail: 0.63 };
 const TK = { x0: -0.58, x1: 0.58, z0: -0.33, z1: 0.27, y0: WP.base + 0.005, y1: 0.6, f: 0.04 };
 // Support de la pompe (P010) posé sur les longerons intérieurs à z = ±0,22 [mesure ; voir SUP dans P010.js].
 const PUMP = [-0.08, WP.rail + 0.02, 0];
+// Sortie d'eau de la pompe (SORTIE_EAU de P010) dans le repère du waterpack, lue par parts/_boyaux.js.
+export const WATER_SORTIE = { p: SORTIE_EAU.p.map((c, i) => c + PUMP[i]), n: SORTIE_EAU.n };
 
 export default function P009(api) {
   const S = api.S, { box, cyl, lathe, at, group, merged, tube, ring, fitting, rod } = S;

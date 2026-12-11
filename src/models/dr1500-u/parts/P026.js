@@ -68,6 +68,9 @@ export const TELEC = {
   pas: 0.039, n: 8, zLev: -0.05, // leviers à palette
   pos: [0.05, 0.56, 0.46], pente: 30 * deg, lacet: -15 * deg, // pose dans le repère de la console (pente : avant plus bas)
 };
+// Gros câble noir (rep. 14) : tronçon vu sur la photo, du presse-étoupe du dessus de la tête jusqu'au haut du cadre
+// (repère local). Dans la racine P001, parts/_boyaux.js le prolonge depuis son dernier point jusqu'au groupe.
+export const GROS_CABLE = { pts: [[-0.15, 0.94, -0.08], [-0.155, 1.05, -0.15], [-0.18, 1.25, -0.25], [-0.22, 1.5, -0.31]], r: 0.018 };
 // Appareil de droite (vu en partie) : boîtier noir, face vers l'avant droit.
 export const APPAREIL = { w: 0.17, h: 0.25, e: 0.05, pos: [0.31, 0.705, 0.11], lacet: 32 * deg, recul: 12 * deg };
 
@@ -278,9 +281,9 @@ export default function P026(api) {
   // 14 — Gros câble noir : entre par le dessus fuyant de la tête, à gauche, et monte vers l'arrière (seul le tronçon
   // de la photo est modélisé : il sort du cadre en haut).
   {
-    const e = [-0.15, 0.94, -0.08];
+    const e = GROS_CABLE.pts[0];
     const pe = lathe([[0, 0], [0.03, 0], [0.03, 0.008], [0.024, 0.012], [0.024, 0.03], [0, 0.03]], 'plastic', { seg: 6 });
-    const c = S.tube([e, [-0.155, 1.05, -0.15], [-0.18, 1.25, -0.25], [-0.22, 1.5, -0.31]], 0.018, 'hose', { ends: 'none', radial: 14 });
+    const c = S.tube(GROS_CABLE.pts, GROS_CABLE.r, 'hose', { ends: 'none', radial: 14 });
     api.part('14', group(at(pe, [e[0], e[1] - 0.012, e[2]], [-0.75, 0, 0]), c), add3(ET, [0, 0.12, -0.1]));
   }
 

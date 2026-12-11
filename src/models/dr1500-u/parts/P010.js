@@ -21,6 +21,12 @@ const XP = SUP.x1; // face −X de la plaque du moteur
 const P50 = 0.625 * IN; // pas de la chaîne série 50
 const pd = (n) => P50 / Math.sin(Math.PI / n) / 2; // rayon primitif d'un pignon à n dents
 
+// Culasse de la KF40 (bloc en laiton nickelé, vers +Z) et sortie d'eau : bout du collecteur de refoulement du côté
+// +X (hypothèse du modèle : la page 10 montre deux collecteurs bouchonnés sans dire lequel sert), sens de sortie.
+// Lue par parts/P009.js et parts/_boyaux.js (boyau d'eau de la racine P001).
+const CUL = { x0: -0.2, x1: 0.09, z0: ZS + 0.17, z1: ZS + 0.3 };
+export const SORTIE_EAU = { p: [CUL.x1 + 0.03, AY - 0.02, (CUL.z0 + CUL.z1) / 2], n: [1, 0, 0] };
+
 export default function P010(api) {
   const S = api.S, { box, cyl, lathe, at, group, merged, ring, bolt, nut, gear } = S;
   const ox = (x) => [x, AY, ZS];
@@ -44,7 +50,7 @@ export default function P010(api) {
   // Ø 40 à clavette vers +X ; corps de plongeurs et culasse en laiton nickelé (gris clair) vers +Z : trois têtes de
   // clapets en bulbe sur la face avant (refoulement) et trois dessus (aspiration), collecteurs bouchonnés.
   const cc = { x0: -0.21, x1: 0.1, y0: h, y1: h + 0.26, z0: ZS - 0.11, z1: ZS + 0.11 };
-  const hc = { x0: -0.2, x1: 0.09, y0: h + 0.025, y1: h + 0.235, z0: ZS + 0.17, z1: ZS + 0.3 };
+  const hc = { ...CUL, y0: h + 0.025, y1: h + 0.235 };
   const xs = [-0.155, -0.055, 0.045]; // axes des trois plongeurs
   const bulbe = (r, l) => lathe([[0, 0], [r, 0], [r * 1.05, l * 0.35], [r * 0.85, l * 0.8], [r * 0.4, l], [0, l]], 'zinc', { seg: 20 });
   api.part('2', group(

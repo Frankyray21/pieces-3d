@@ -269,20 +269,35 @@ export const ANCRAGE = { pos: [MAST.xFoot + 0.1, 0, 0], len: 0.8, w: 0.2, t: 0.0
 export const BLOC_IO = { pos: [0.4, ASSISE.top - 0.12, -(ASSISE.w / 2 + 0.06)] };
 
 // ---------------------------------------------------------------------------------------------------------
-// Racine P001 : foreuse, groupe hydraulique et waterpack posés au sol (intégration).
+// Racine P001 : place de travail de forage au diamant souterrain (foreuse, groupe hydraulique, waterpack, console)
+// et boyaux et câble qui les relient (parts/_boyaux.js).
 // Repère local du groupe hydraulique P007 (et P008, posé à l'identité par P007) et du waterpack P009 (et P010,
 // posé par P009 sur son support PA037) : origine au sol, sous le centre du cadre ; X le long du cadre ; Y vers
 // le haut. Groupe : moteur 444TC (axe à 11,0 po au-dessus de ses pattes [norme NEMA]) vers −X, pompes vers +X,
 // +Z vers la boîte électrique PA706. Waterpack : +Z vers sa face avant (couvercle à charnières, débitmètre).
+// Lacet (yaw) : rotation autour de Y, positive de +X vers −Z (convention three.js).
+//
+// DISPOSITION (hypothèse demandée par le client le 2026-12-11 : « comme une vraie place de travail » ; le manuel ne
+// montre pas l'installation) :
+//   - la foreuse pointe vers la paroi (+X) ; derrière elle, dans l'axe (−X, |z| < 1 m environ, jusqu'à 4 m
+//     derrière le mât), la zone des tiges reste libre : on y ajoute et retire les tiges, le câble du treuil y passe ;
+//   - groupe hydraulique et waterpack reculés du côté −Z (côté des raccords du bloc I/O), le long de la galerie,
+//     loin de l'eau et des pièces en rotation ; groupe légèrement de biais, bout des pompes (+X) tourné vers la
+//     foreuse, boîte électrique (flanc +Z) du côté de l'allée ; waterpack derrière lui, d'un lacet différent (pas
+//     d'alignement de dessin), avec un passage de 0,6 m au moins entre les deux ;
+//   - console de l'autre côté (+Z), en retrait : l'opérateur, du côté +Z local de la console, regarde la tête et le
+//     serre-tiges (vers x ≈ +0,3, z = 0) par-dessus sa console.
+// Contrôlé sur les maillages (intégration) : 1,2 m au moins entre la foreuse et le groupe, 0,6 m entre le groupe et
+// le waterpack, ni groupe ni waterpack dans la zone des tiges. Lacet du groupe −0,12 (et non +0,12) : c'est ce signe
+// qui tourne le bout des pompes vers la foreuse dans la convention ci-dessus.
 export const ROOT = {
   DRILL: { pos: [0, 0, 0], yaw: 0 },
-  PACK: { pos: [0.2, 0, -2.6], yaw: 0 }, // [estimé, disposition libre]
-  WATER: { pos: [-2.4, 0, -2.6], yaw: 0 }, // [estimé, disposition libre]
+  PACK: { pos: [-3.4, 0, -2.5], yaw: -0.12 }, // [choix de disposition]
+  WATER: { pos: [-6.1, 0, -2.4], yaw: 0.07 }, // (x −5,9 → −6,1 : passage de 0,6 m entre les deux groupes) [choix de disposition]
   // Console de commande P026 (hors manuel, d'après une photo du client ; repère local : origine au sol sous son
-  // montant, commandes vers +Z) : du côté +Z de la foreuse, à l'opposé du groupe et du waterpack, à hauteur de la
-  // table ; l'opérateur, du côté +Z de la console, regarde la foreuse par-dessus [choix de disposition : la photo ne
-  // montre pas où elle se place].
-  CONSOLE: { pos: [0.3, 0, 2.2], yaw: 0 },
+  // montant, commandes vers +Z) : lacet tel que son −Z local vise la tête (x ≈ +0,3 ; z = 0), soit
+  // atan2(−(0,3 + 1,5), 2,3) ≈ −0,66 rad [choix de disposition : la photo ne montre pas où elle se place].
+  CONSOLE: { pos: [-1.5, 0, 2.3], yaw: Math.atan2(-(0.3 + 1.5), 2.3) },
 };
 
 /** Pose un objet : position [x, y, z] et rotation autour de Y (lacet) ; renvoie l'objet. */
