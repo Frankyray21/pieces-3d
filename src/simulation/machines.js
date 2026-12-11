@@ -1,36 +1,58 @@
 // Registre de la page Simulation : les simulations 3D animées (un module par machine, chargé à la demande) et les
 // simulateurs et jeux déjà publiés ailleurs. Lu par l'accueil (accueil.js) et par l'écran de simulation (ecran.js).
 //   id → { charger, titre, image, resume, options? } ; options : { clé: libellé } (ex. compresseurs de la Cubex).
+//   image : vignette tirée de la simulation elle-même (vignettes/<id>.webp, chemin relatif à la page ; refaite par
+//   scripts/vignettes-simulation.mjs), aussi montrée par l'écran de chargement.
+//   Champs de l'accueil : famille et modele (titre en deux lignes), lieu (décor de la simulation), accroche (une phrase),
+//   reperes ([libellé, valeur], tirés du module de la machine : ETAPES, constantes, commentaires d'en-tête),
+//   optionsAide ({ clé: précision sous l'interrupteur }).
 export const MACHINES = {
   'stm-1500': {
     charger: () => import('./stm-1500.js'),
     titre: 'Foreuse au diamant STM-1500',
-    image: '../equipment/stm-1500/vitrine.webp',
+    image: 'vignettes/stm-1500.webp',
+    famille: 'Foreuse au diamant', modele: 'STM-1500', lieu: 'Plancher de forage',
+    accroche: 'Mât basculé à −30° : deux courses de l\'avance par tige, puis ajout de tige par l\'arrière de la broche.',
+    // stm-1500.js : ETAPES (5), ROD_L (tige de 10 pi), TR_MIN (900)
+    reperes: [['Cycle', '5 étapes'], ['Tige', '10 pi'], ['Broche', '900 tr/min']],
     resume: 'Forage au diamant (DD) sur le plancher de forage : mât basculé à −30°, broche à 900 tr/min, deux courses de l\'avance par tige de 10 pi, reprise de course, ajout de tige par l\'arrière de la broche, eau boueuse au collet.',
   },
   'dr1500-u': {
     charger: () => import('./dr1500.js'),
     titre: 'Foreuse au diamant DR1500-U',
-    image: '../equipment/dr1500-u/vitrine.webp',
+    image: 'vignettes/dr1500-u.webp',
+    famille: 'Foreuse au diamant', modele: 'DR1500-U', lieu: 'Plancher de forage',
+    accroche: 'Tête XBH à 900 tr/min sur un mât basculé à −30° : deux courses de 60 po par tige, ajout par l\'arrière.',
+    // dr1500.js : ETAPES (5), TABLE.travel (course de 60 po), ROD_L (tige de 10 pi)
+    reperes: [['Cycle', '5 étapes'], ['Course', '60 po'], ['Tige', '10 pi']],
     resume: 'Forage au diamant (DD) sur le plancher de forage : DR Fabrication DR1500-U, mât basculé à −30°, tête XBH à 900 tr/min, deux courses de 60 po par tige de 10 pi, reprise de course, ajout de tige par l\'arrière, eau boueuse au collet.',
   },
   'cubex-mri-5200': {
     charger: () => import('./cubex-5200.js'),
     titre: 'Cubex MRI 5200 : forage ITH',
-    image: '../equipment/cubex-mri-5200/vitrine.webp',
+    image: 'vignettes/cubex-mri-5200.webp',
+    famille: 'Foreuse fond-de-trou (ITH)', modele: 'Cubex MRI 5200', lieu: 'Galerie de mine',
+    accroche: 'Forage vers le bas : le marteau frappe au fond du trou, la poussière sort au collet, puis une tige s\'ajoute.',
+    // cubex-5200.js : ETAPES (8), L (tige de 5 pi), TR_MIN (40)
+    reperes: [['Cycle', '8 étapes'], ['Tige', '5 pi'], ['Rotation', '40 tr/min']],
     resume: 'Forage fond-de-trou vers le bas : rotation à 40 tr/min, frappe du marteau, poussière et éclats au collet, soufflage, tables, dévissage du saver sub et ajout des tiges de 5 pi.',
     // option : compresseur R-55 et surcompresseur derrière la foreuse, la demande d'air suivant le forage
     options: { compresseurs: 'Avec les compresseurs (R-55 et surcompresseur)' },
+    optionsAide: { compresseurs: 'Compresseur R-55 et surcompresseur derrière la foreuse' },
   },
 };
 
 export const AUTRES = [
   {
     titre: 'Simulateur d\'opérateur DU', image: '../equipment/du311-std/vitrine.webp', lien: '../simulateur-du/', bouton: 'Ouvrir le simulateur',
+    sorte: 'Simulateur', vignette: '../simulateur-du/icone-512.png',
+    accroche: 'Sandvik DU311 : console ERIS, déplacement, mise en place du mât et forage. Fonctionne sans réseau sous terre.',
     resume: 'Sandvik DU311 sur roues : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration. Utilisable sans réseau sous terre.',
   },
   {
     titre: 'Jeu Chantier Cubex ITH', image: '../equipment/cubex-mri-5200/vitrine.webp', lien: 'https://frankyray21.github.io/Chantier-Cubex-ITH/', bouton: 'Ouvrir le jeu', externe: true,
+    sorte: 'Jeu', vignette: '../equipment/cubex-mri-5200/vitrine.webp',
+    accroche: 'Jeu de formation SST : forage long-trou ITH avec la Cubex MRI 5200, d\'après la procédure PRO-OP-ITH-004.',
     resume: 'Jeu de formation SST : forage long-trou ITH avec la Cubex MRI 5200 (PRO-OP-ITH-004). Piloter la Cubex par ses commandes, ajouter et remonter les tiges.',
   },
 ];
