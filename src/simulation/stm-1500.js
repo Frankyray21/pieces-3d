@@ -171,12 +171,44 @@ export async function charger({ qualite, pause, progres }) {
   machine.add(train, neuve);
 
   // Flaque d'eau boueuse au pied du front : grandit pendant le forage.
-  const flaque = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: 0x2c2925, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.85 }));
+  // bord irrégulier et fondu (texture d'opacité dessinée)
+  const cf = document.createElement('canvas');
+  cf.width = cf.height = 256;
+  const xf = cf.getContext('2d');
+  for (let k = 0; k < 14; k++) {
+    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 50, cx = 128 + Math.cos(a) * r * 0.6, cy = 128 + Math.sin(a) * r * 0.6;
+    const gr = xf.createRadialGradient(cx, cy, 0, cx, cy, 40 + Math.random() * 40);
+    gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    xf.fillStyle = gr; xf.fillRect(0, 0, 256, 256);
+  }
+  const alphaFlaque = new THREE.CanvasTexture(cf);
+  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: 0.04, metalness: 0, transparent: true, alphaMap: alphaFlaque, depthWrite: false, envMapIntensity: 1.6 }));
   flaque.rotation.x = -Math.PI / 2;
   flaque.position.set(FRONT - 0.5, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
   flaque.receiveShadow = true;
   machine.add(flaque);
+  // Coulée d'eau boueuse sur le front, du collet au sol : traînée sombre et brillante qui s'élargit en descendant.
+  const cc = document.createElement('canvas');
+  cc.width = 128; cc.height = 512;
+  const xc = cc.getContext('2d');
+  for (let k = 0; k < 9; k++) {
+    const x0 = 64 + (Math.random() - 0.5) * 20, x1 = 64 + (Math.random() - 0.5) * 90, l = 2 + Math.random() * 7;
+    const gr = xc.createLinearGradient(0, 0, 0, 512);
+    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0.15)');
+    xc.strokeStyle = gr; xc.lineWidth = l; xc.lineCap = 'round';
+    xc.beginPath(); xc.moveTo(x0, 0);
+    xc.bezierCurveTo(x0 + (Math.random() - 0.5) * 30, 170, x1 + (Math.random() - 0.5) * 30, 340, x1, 512);
+    xc.stroke();
+  }
+  const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, MECA.axisY), new THREE.MeshStandardMaterial({
+    color: 0x1e1b18, roughness: 0.06, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
+    polygonOffset: true, polygonOffsetFactor: -2,
+  }));
+  coulee.rotation.y = -Math.PI / 2;
+  coulee.position.set(FRONT - 0.006, MECA.axisY / 2, 0);
+  coulee.material.opacity = 0;
+  machine.add(coulee);
   // Trou au front de taille (collet).
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;
@@ -291,6 +323,7 @@ export async function charger({ qualite, pause, progres }) {
       neuve.matrixWorldNeedsUpdate = true;
     }
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
+    coulee.material.opacity = Math.min(1, e.flaque * 3);
   }
 
   const tete = new THREE.Vector3();
@@ -317,8 +350,9 @@ export async function charger({ qualite, pause, progres }) {
       const k = e.eau * (e.etape === 1 || e.etape === 3 ? 1 : 0.4);
       if (k > 0.05) {
         const p = machine.localToWorld(sortie.clone());
-        fx.emettre('boue', Math.round(k * 3 * Math.random() + k), p, new THREE.Vector3(-0.35, -0.2, 0), 0.25);
-        if (Math.random() < k * 0.6) fx.emettre('eau', 2, p, new THREE.Vector3(-0.6, 0.15, 0), 0.4);
+        // l'eau sort autour de la tige (espace annulaire), coule le long du front et éclabousse un peu
+        fx.emettre('boue', Math.round(k * 4 * Math.random() + k), p, new THREE.Vector3(-0.12, -0.35, 0), 0.12);
+        if (Math.random() < k * 0.7) fx.emettre('eau', 3, p, new THREE.Vector3(-0.45, 0.05, 0), 0.35);
       }
     },
     son() {

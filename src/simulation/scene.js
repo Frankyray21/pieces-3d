@@ -9,6 +9,12 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 /** Appareil : téléphone ou tablette (écran tactile) ; petit écran ; nombre de cœurs. */
 export function appareil() {
@@ -19,9 +25,9 @@ export function appareil() {
   let niveau = tactile ? (petit || coeurs <= 4 ? 'basse' : 'moyenne') : 'haute';
   if (['basse', 'moyenne', 'haute'].includes(q)) niveau = q;
   const R = {
-    haute: { dpr: 1.75, ombres: true, carte: 2048, facettes: 1, particules: 900, aa: true },
-    moyenne: { dpr: 1.5, ombres: true, carte: 1024, facettes: 0.5, particules: 500, aa: true },
-    basse: { dpr: 1.25, ombres: false, carte: 512, facettes: 0.5, particules: 300, aa: false },
+    haute: { dpr: 1.75, ombres: true, carte: 2048, facettes: 1, particules: 1400, aa: true, post: true, texture: 1024 },
+    moyenne: { dpr: 1.5, ombres: true, carte: 1024, facettes: 0.5, particules: 500, aa: true, post: false, texture: 512 },
+    basse: { dpr: 1.25, ombres: false, carte: 512, facettes: 0.5, particules: 300, aa: false, post: false, texture: 256 },
   }[niveau];
   return { niveau, tactile, ...R };
 }
@@ -60,65 +66,110 @@ function champ(w, h, octaves = 5, graine = 1) {
   return out;
 }
 
-/** Couleur, relief (carte de normales) et rugosité d'une surface : roc ou sol de boue. */
-function texturesSurface(type, taille = 256) {
-  const f = champ(taille, taille, 6, type === 'roc' ? 3 : 7);
-  const g = champ(taille, taille, 3, type === 'roc' ? 11 : 5);
-  const couleur = bruitCanvas(taille, taille, (x, w, h) => {
-    const img = x.createImageData(w, h);
-    for (let i = 0; i < w * h; i++) {
-      const v = f[i], u = g[i];
-      let r, gg, b;
-      if (type === 'roc') {
-        // roc gris foncé, veines plus claires, taches de rouille
-        const veine = Math.max(0, 1 - Math.abs(v - 0.52) * 18) * 0.35;
-        r = 38 + v * 46 + veine * 60 + u * 12; gg = 37 + v * 43 + veine * 58; b = 36 + v * 40 + veine * 55 - u * 5;
-      } else {
-        // boue grise humide et gravier : flaques plus sombres là où u est bas
-        const flaque = u < 0.42 ? (0.42 - u) * 2.2 : 0;
-        const gravier = v > 0.62 ? (v - 0.62) * 140 : 0;
-        r = 62 + v * 30 + gravier * 0.8 - flaque * 34; gg = 59 + v * 28 + gravier * 0.8 - flaque * 32; b = 54 + v * 26 + gravier * 0.8 - flaque * 28;
+/** Champ de bruit lissé périodique (taille w × w) : octaves à partir d'une grille de `depart` cases. */
+function fbm(w, octaves, graine, depart = 4) {
+  let s = graine * 9301 + 49297;
+  const alea = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const out = new Float32Array(w * w);
+  let amp = 1, tot = 0;
+  for (let o = 0; o < octaves; o++) {
+    const n = depart << o;
+    if (n > w) break;
+    const g = new Float32Array(n * n).map(alea);
+    for (let y = 0; y < w; y++) {
+      const fy = (y / w) * n, iy = Math.floor(fy), ty0 = fy - iy, ty = ty0 * ty0 * (3 - 2 * ty0);
+      const r0 = (iy % n) * n, r1 = ((iy + 1) % n) * n;
+      for (let x = 0; x < w; x++) {
+        const fx = (x / w) * n, ix = Math.floor(fx), tx0 = fx - ix, tx = tx0 * tx0 * (3 - 2 * tx0);
+        const ix1 = (ix + 1) % n;
+        const a = g[r0 + ix] + (g[r0 + ix1] - g[r0 + ix]) * tx, c = g[r1 + ix] + (g[r1 + ix1] - g[r1 + ix]) * tx;
+        out[y * w + x] += (a + (c - a) * ty) * amp;
       }
-      img.data[i * 4] = r; img.data[i * 4 + 1] = gg; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = 255;
     }
-    x.putImageData(img, 0, 0);
-  });
-  const normales = bruitCanvas(taille, taille, (x, w, h) => {
-    const img = x.createImageData(w, h);
-    const H = (i, j) => f[((j + h) % h) * w + ((i + w) % w)];
-    const k = type === 'roc' ? 7 : 3;
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-      const dx = (H(i + 1, j) - H(i - 1, j)) * k, dy = (H(i, j + 1) - H(i, j - 1)) * k;
-      const n = new THREE.Vector3(-dx, -dy, 1).normalize();
-      const o = (j * w + i) * 4;
-      img.data[o] = (n.x * 0.5 + 0.5) * 255; img.data[o + 1] = (n.y * 0.5 + 0.5) * 255; img.data[o + 2] = (n.z * 0.5 + 0.5) * 255; img.data[o + 3] = 255;
+    tot += amp; amp *= 0.52;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= tot;
+  return out;
+}
+
+/**
+ * Couleur, relief (carte de normales), rugosité et occlusion d'une surface : roc de galerie (gris foncé, fissures,
+ * grain, suintements humides, quelques taches de rouille) ou sol de boue (gravier, ornières douces, flaques).
+ * Rien n'est chargé : tout est dessiné au démarrage.
+ */
+function texturesSurface(type, taille = 512) {
+  const w = taille, N = w * w;
+  const roc = type === 'roc';
+  const grand = fbm(w, 7, roc ? 3 : 7, 2);    // formes
+  const moyen = fbm(w, 5, roc ? 17 : 23, 8);  // bosses
+  const fin = fbm(w, 3, roc ? 29 : 31, Math.max(8, w / 8)); // grain
+  const fiss = fbm(w, 5, roc ? 41 : 43, 4);   // fissures (crêtes du bruit)
+  const tache = fbm(w, 4, roc ? 53 : 59, 2);  // humidité, rouille, flaques
+  const H = new Float32Array(N), couleur = new Uint8ClampedArray(N * 4), rug = new Uint8ClampedArray(N * 4), haut = new Float32Array(N);
+  for (let i = 0; i < N; i++) {
+    const crete = 1 - Math.abs(fiss[i] * 2 - 1);
+    const fissure = Math.pow(Math.max(0, crete - 0.86) / 0.14, 2); // 0 à 1 sur les lignes de fissure
+    let h, r, g, b, ro;
+    if (roc) {
+      h = grand[i] * 0.58 + moyen[i] * 0.36 + fin[i] * 0.04 - fissure * 0.35;
+      const l = 30 + h * 70 - fissure * 22 + (fin[i] - 0.5) * 30;
+      const brun = (tache[i] - 0.5) * 18, rouille = Math.max(0, tache[i] - 0.68) * 160 * Math.max(0, moyen[i] - 0.45);
+      const humide = Math.max(0, 0.38 - tache[i]) * 2.2; // suintements : plus sombre et brillant
+      r = (l + brun + rouille) * (1 - humide * 0.35); g = (l + brun * 0.6 + rouille * 0.45) * (1 - humide * 0.33); b = (l * 1.02 - brun * 0.3) * (1 - humide * 0.3);
+      ro = 0.9 - humide * 0.45 - fin[i] * 0.05;
+    } else {
+      const flaque = Math.max(0, 0.4 - tache[i]) / 0.4; // 0 à 1 au fond des flaques
+      // gravier : en plaques (là où le bruit moyen est haut), pas partout
+      const gravier = Math.max(0, fin[i] - 0.62) * 5 * Math.max(0, moyen[i] - 0.45) * 3 * (1 - flaque);
+      h = grand[i] * 0.5 + moyen[i] * 0.35 + fin[i] * 0.15 * (0.3 + moyen[i]) - flaque * 0.6 + gravier * 0.2;
+      const l = 36 + moyen[i] * 26 + grand[i] * 20 + gravier * 44 - flaque * 22;
+      r = l + (tache[i] - 0.5) * 10; g = l * 0.97; b = l * 0.9;
+      ro = flaque > 0.05 ? 0.05 + (1 - flaque) * 0.4 : 0.72 + fin[i] * 0.2 - Math.max(0, 0.5 - tache[i]) * 0.5;
+      if (flaque > 0.05) h = (grand[i] * 0.4 + moyen[i] * 0.35) * (1 - flaque) + 0.15 * flaque; // eau : surface plane
     }
-    x.putImageData(img, 0, 0);
-  });
-  const rugosite = bruitCanvas(taille, taille, (x, w, h) => {
-    const img = x.createImageData(w, h);
-    for (let i = 0; i < w * h; i++) {
-      // la boue humide (flaques) brille, le roc sec est mat
-      const v = type === 'roc' ? 0.82 + f[i] * 0.18 : (g[i] < 0.42 ? 0.18 + g[i] * 0.6 : 0.85 + f[i] * 0.15);
-      img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = Math.min(255, v * 255); img.data[i * 4 + 3] = 255;
-    }
-    x.putImageData(img, 0, 0);
-  });
+    H[i] = h;
+    couleur[i * 4] = r; couleur[i * 4 + 1] = g; couleur[i * 4 + 2] = b; couleur[i * 4 + 3] = 255;
+    rug[i * 4] = 255; rug[i * 4 + 1] = Math.max(0, Math.min(1, ro)) * 255; rug[i * 4 + 2] = 0; rug[i * 4 + 3] = 255; // vert : rugosité
+    haut[i] = h;
+  }
+  // Normales (relief) et occlusion : creux plus sombres.
+  const nor = new Uint8ClampedArray(N * 4);
+  const k = roc ? 6.5 : 3.6;
+  const Hx = (x, y) => H[((y + w) % w) * w + ((x + w) % w)];
+  for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+    const dx = (Hx(x + 1, y) - Hx(x - 1, y)) * k * (w / 512), dy = (Hx(x, y + 1) - Hx(x, y - 1)) * k * (w / 512);
+    const l = Math.hypot(dx, dy, 1), o = (y * w + x) * 4;
+    nor[o] = (-dx / l * 0.5 + 0.5) * 255; nor[o + 1] = (-dy / l * 0.5 + 0.5) * 255; nor[o + 2] = (1 / l * 0.5 + 0.5) * 255; nor[o + 3] = 255;
+    // occlusion : différence avec la moyenne locale
+    const moy = (Hx(x - 3, y) + Hx(x + 3, y) + Hx(x, y - 3) + Hx(x, y + 3)) / 4;
+    rug[o] = Math.max(0, Math.min(1, 1 - Math.max(0, moy - H[y * w + x]) * 6)) * 255; // rouge : occlusion
+  }
+  const toile = (data) => {
+    const c = document.createElement('canvas');
+    c.width = c.height = w;
+    c.getContext('2d').putImageData(new ImageData(data, w, w), 0, 0);
+    return c;
+  };
   const tex = (c, srgb) => {
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = 4;
+    t.anisotropy = 8;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     return t;
   };
-  return { map: tex(couleur, true), normalMap: tex(normales), roughnessMap: tex(rugosite) };
+  const orm = tex(toile(rug));
+  return { map: tex(toile(couleur), true), normalMap: tex(toile(nor)), roughnessMap: orm, aoMap: orm };
 }
 
-/** Matériau de roc ou de boue ; repeat : répétitions de la texture. */
-export function materiauSurface(type, repeat = [4, 4]) {
-  const t = texturesSurface(type);
-  for (const x of Object.values(t)) x.repeat.set(...repeat);
-  return new THREE.MeshStandardMaterial({ ...t, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.2, 1.2) });
+const cacheSurfaces = new Map();
+/** Matériau de roc ou de boue ; repeat : répétitions de la texture ; taille : définition des textures (px). */
+export function materiauSurface(type, repeat = [4, 4], taille = 512) {
+  const cle = `${type}-${taille}`;
+  if (!cacheSurfaces.has(cle)) cacheSurfaces.set(cle, texturesSurface(type, taille));
+  const t = Object.fromEntries(Object.entries(cacheSurfaces.get(cle)).map(([k, x]) => [k, x]));
+  const clones = {};
+  for (const [k, x] of Object.entries(t)) { if (!clones[x.uuid]) { clones[x.uuid] = x.clone(); clones[x.uuid].repeat.set(...repeat); clones[x.uuid].needsUpdate = true; } t[k] = clones[x.uuid]; }
+  return new THREE.MeshStandardMaterial({ ...t, roughness: 1, metalness: 0, aoMapIntensity: 0.8, normalScale: new THREE.Vector2(1.3, 1.3), envMapIntensity: type === 'roc' ? 0.6 : 1 });
 }
 
 /**
@@ -129,40 +180,137 @@ export function materiauSurface(type, repeat = [4, 4]) {
 export function creerGalerie({ largeur = 6, hauteur = 4.2, longueur = 16, x0 = -8, front = null, collet = null, qualite }) {
   const g = new THREE.Group();
   g.name = 'galerie';
-  const boue = materiauSurface('boue', [longueur / 3, largeur / 3]);
+  const T = qualite.texture || 512;
+  const boue = materiauSurface('boue', [longueur / 3.5, largeur / 3.5], T);
   const sol = new THREE.Mesh(new THREE.PlaneGeometry(longueur, largeur, 1, 1), boue);
   sol.rotation.x = -Math.PI / 2;
   sol.position.set(x0 + longueur / 2, 0, 0);
   sol.receiveShadow = true;
   g.add(sol);
-
-  // Voûte : demi-ellipse extrudée le long de X, parois verticales jusqu'au sol, relief aléatoire.
-  const roc = materiauSurface('roc', [longueur / 2.5, 3]);
-  roc.side = THREE.DoubleSide;
-  const segL = qualite.niveau === 'basse' ? 24 : 48, segA = qualite.niveau === 'basse' ? 18 : 36;
-  const voute = new THREE.CylinderGeometry(1, 1, longueur, segA, segL, true, 0, Math.PI * 2);
-  const p = voute.attributes.position;
-  const f = champ(64, 64, 4, 21);
-  const v = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    v.fromBufferAttribute(p, i);
-    const a = Math.atan2(v.z, v.x); // angle autour de l'axe (Y de la géométrie = X de la galerie)
-    const ui = Math.min(63, Math.max(0, Math.round((((a / (Math.PI * 2)) + 1) % 1) * 63))), vi = Math.min(63, Math.max(0, Math.round((v.y / longueur + 0.5) * 63)));
-    const rel = (f[vi * 64 + ui] - 0.5) * 0.5;
-    // profil : parois presque droites, toit voûté ; la moitié basse est écrasée sous le sol
-    // parois presque verticales en bas, voûte en haut (puissance < 1 sur le sinus)
-    const y = Math.sin(a) >= 0 ? Math.pow(Math.sin(a), PROFIL) * hauteur : Math.sin(a) * 0.4;
-    const z = Math.cos(a) * (largeur / 2);
-    p.setXYZ(i, v.y, y * (1 + rel * 0.12) + rel * 0.15, z * (1 + rel * 0.18)); // X : le long de la galerie
+  // Bourrelet de roc abattu et de boue au pied des parois (le sol ne rejoint jamais la paroi à angle vif).
+  if (qualite.niveau !== 'basse') {
+    const bf = fbm(64, 4, 71, 4);
+    for (const cote of [-1, 1]) {
+      const geo = new THREE.PlaneGeometry(longueur, 1.0, Math.round(longueur * 6), 8).rotateX(-Math.PI / 2);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), t = p.getZ(i) / 1.0 + 0.5; // t : 0 côté galerie, 1 contre la paroi
+        const n = bf[Math.min(63, Math.round((t * 0.25) * 63)) * 64 + Math.min(63, Math.round((x / longueur + 0.5) * 63))];
+        const h = Math.pow(t, 1.6) * (0.28 + n * 0.5) + (t > 0.05 ? (n - 0.5) * 0.04 : 0);
+        p.setY(i, Math.max(0, h));
+      }
+      geo.computeVertexNormals();
+      const bourrelet = new THREE.Mesh(geo, boue);
+      if (cote < 0) bourrelet.scale.z = -1;
+      bourrelet.position.set(x0 + longueur / 2, 0.003, cote * (largeur / 2 - 0.55));
+      bourrelet.receiveShadow = true;
+      g.add(bourrelet);
+    }
   }
-  voute.computeVertexNormals();
+
+  // Voûte : parois presque verticales, toit voûté, extrudée le long de X ; relief à deux échelles (gros blocs
+  // dynamités, aspérités). Même déplacement pour la voûte et pour le grillage posé dessus.
+  const roc = materiauSurface('roc', [1 / 3.2, 1 / 3.2], T); // coordonnées en mètres (deplacer)
+  roc.side = THREE.DoubleSide;
+  const fin = qualite.niveau === 'haute';
+  const segL = qualite.niveau === 'basse' ? 24 : fin ? 120 : 48, segA = qualite.niveau === 'basse' ? 18 : fin ? 96 : 36;
+  const R = 128, gros = champ(R, R, 3, 21), petit = fbm(R, 4, 33, 8);
+  const lire = (c, u, w) => {
+    // lecture bilinéaire, périodique en u
+    const x = (((u % 1) + 1) % 1) * R, y = Math.min(R - 1.001, Math.max(0, w * (R - 1)));
+    const x0 = Math.floor(x) % R, x1 = (x0 + 1) % R, y0 = Math.floor(y), y1 = Math.min(R - 1, y0 + 1), tx = x - Math.floor(x), ty = y - y0;
+    const A = c[y0 * R + x0] + (c[y0 * R + x1] - c[y0 * R + x0]) * tx, B = c[y1 * R + x0] + (c[y1 * R + x1] - c[y1 * R + x0]) * tx;
+    return A + (B - A) * ty;
+  };
+  const surface = (a, l, retrait = 0) => {
+    // a : angle autour de l'axe ; l : position le long de la galerie (-L/2 à L/2) ; retrait : vers l'axe (m)
+    const u = a / (Math.PI * 2), w = l / longueur + 0.5;
+    const rel = (lire(gros, u, w) - 0.5) * 0.5 + (fin ? (lire(petit, u * 3, w * 3 % 1) - 0.5) * 0.18 : 0);
+    const sa = Math.sin(a);
+    const y = sa >= 0 ? Math.pow(sa, PROFIL) * hauteur : sa * 0.4;
+    const z = Math.cos(a) * (largeur / 2);
+    const k = 1 - retrait / Math.max(0.5, Math.hypot(y, z));
+    return [l, (y * (1 + rel * 0.12) + rel * 0.15) * k, z * (1 + rel * 0.18) * k];
+  };
+  const deplacer = (geo, retrait = 0) => {
+    const p = geo.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      p.setXYZ(i, ...surface(Math.atan2(v.z, v.x), v.y, retrait));
+    }
+    // Coordonnées de texture en mètres : u le long du profil (longueur d'arc réelle, sinon la texture s'étire sur les
+    // parois presque verticales), v le long de la galerie.
+    const uv = geo.attributes.uv, nc = geo.parameters.radialSegments + 1;
+    for (let r = 0; r < p.count / nc; r++) {
+      let d = 0;
+      for (let c = 0; c < nc; c++) {
+        const i = r * nc + c;
+        if (c > 0) d += Math.hypot(p.getY(i) - p.getY(i - 1), p.getZ(i) - p.getZ(i - 1));
+        uv.setXY(i, d, p.getX(i));
+      }
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+  const voute = deplacer(new THREE.CylinderGeometry(1, 1, longueur, segA, segL, true, 0, Math.PI * 2));
   const coque = new THREE.Mesh(voute, roc);
   coque.position.set(x0 + longueur / 2, 0, 0);
   coque.receiveShadow = true;
   g.add(coque);
 
+  // Grillage soudé (mailles de 10 cm, fil galvanisé un peu rouillé) boulonné au roc, à partir de 1,2 m du sol :
+  // ce qu'on voit dans toutes les galeries des vidéos de chantier. Plaques de boulons d'ancrage tous les 1,2 m.
+  if (qualite.niveau !== 'basse') {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const x = c.getContext('2d');
+    x.clearRect(0, 0, 256, 256);
+    for (let k = 0; k < 4; k++) {
+      x.fillStyle = 'rgba(150,152,150,1)';
+      x.fillRect(k * 64, 0, 3, 256);
+      x.fillRect(0, k * 64, 256, 3);
+    }
+    // rouille et boue sur le fil
+    const img = x.getImageData(0, 0, 256, 256);
+    for (let i = 0; i < img.data.length; i += 4) if (img.data[i + 3] > 0) { const r = Math.random(); img.data[i] -= r * 40; img.data[i + 1] -= r * 55; img.data[i + 2] -= r * 70; }
+    x.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 8;
+    const debut = Math.asin(Math.pow(1.2 / hauteur, 1 / PROFIL)); // angle où la paroi atteint 1,2 m
+    const geo = new THREE.CylinderGeometry(1, 1, longueur, segA, segL, true, debut - Math.PI / 2, Math.PI - 2 * debut);
+    // (CylinderGeometry : angle mesuré depuis +Z ; on passe par atan2(z, x) dans surface())
+    deplacer(geo, 0.035);
+    t.repeat.set(1 / 0.4, 1 / 0.4); // coordonnées en mètres : 4 mailles de 10 cm par tuile
+    const grillage = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.35, side: THREE.DoubleSide, metalness: 0.55, roughness: 0.55, alphaToCoverage: true }));
+    grillage.position.copy(coque.position);
+    grillage.castShadow = false; // fil de 4 mm : trop fin pour la carte d'ombre (lignes parasites)
+    grillage.name = 'grillage';
+    g.add(grillage);
+    // plaques de boulons d'ancrage (dômes d'acier) sur le grillage
+    const pas = 1.2, plaques = [];
+    for (let l = -longueur / 2 + 0.6; l < longueur / 2; l += pas) {
+      for (let a = debut + 0.12; a < Math.PI - debut; a += 0.3) {
+        plaques.push([a, l + ((Math.round(a / 0.3) % 2) * pas) / 2]);
+      }
+    }
+    const pl = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.075, 0.09, 0.025, 4).rotateY(Math.PI / 4), new THREE.MeshStandardMaterial({ color: 0x6d6a64, metalness: 0.6, roughness: 0.6 }), plaques.length);
+    const m = new THREE.Matrix4(), q = new THREE.Quaternion(), P = new THREE.Vector3(), Pn = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+    plaques.forEach(([a, l], i) => {
+      P.set(...surface(a, l, 0.05));
+      Pn.set(...surface(a, l, 0.3)).sub(P).normalize(); // vers l'axe
+      q.setFromUnitVectors(up, Pn);
+      m.compose(P, q, new THREE.Vector3(1, 1, 1));
+      pl.setMatrixAt(i, m);
+    });
+    pl.position.copy(coque.position);
+    pl.castShadow = false;
+    g.add(pl);
+  }
+
   if (front != null) {
-    const face = new THREE.Mesh(new THREE.PlaneGeometry(largeur * 1.1, hauteur * 1.1, 24, 24), materiauSurface('roc', [2, 1.6]));
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(largeur * 1.1, hauteur * 1.1, 24, 24), materiauSurface('roc', [1.6, 1.3], T));
     const fp = face.geometry.attributes.position;
     const ff = champ(32, 32, 3, 5);
     for (let i = 0; i < fp.count; i++) {
@@ -186,11 +334,11 @@ export function creerGalerie({ largeur = 6, hauteur = 4.2, longueur = 16, x0 = -
 // ---------------------------------------------------------------- scène, caméra, boucle
 
 export function creerScene(conteneur, qualite) {
-  const renderer = new THREE.WebGLRenderer({ antialias: qualite.aa, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ antialias: qualite.aa && !qualite.post, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualite.dpr));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = qualite.post ? 0.92 : 1.05;
   renderer.shadowMap.enabled = qualite.ombres;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   conteneur.appendChild(renderer.domElement);
@@ -215,11 +363,44 @@ export function creerScene(conteneur, qualite) {
   controls.zoomSpeed = 0.9;
   controls.screenSpacePanning = true;
 
+  // Post-traitement (ordinateur) : anticrénelage multiéchantillon, occlusion ambiante (GTAO : contact des pièces
+  // entre elles et avec le sol), halo léger des surfaces très éclairées, puis tons ACES, vignettage et grain de capteur.
+  let composer = null, gtao = null;
+  if (qualite.post) {
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    gtao = new GTAOPass(scene, camera, 1, 1);
+    gtao.updateGtaoMaterial({ radius: 0.45, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 16 });
+    gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
+    gtao.blendIntensity = 1;
+    composer.addPass(gtao);
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.55, 0.9));
+    composer.addPass(new OutputPass());
+    const finition = new ShaderPass({
+      uniforms: { tDiffuse: { value: null }, temps: { value: 0 }, grain: { value: 0.035 }, vignette: { value: 0.32 } },
+      vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `
+        uniform sampler2D tDiffuse; uniform float temps, grain, vignette; varying vec2 vUv;
+        float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main() {
+          vec4 c = texture2D(tDiffuse, vUv);
+          vec2 d = vUv - 0.5;
+          c.rgb *= 1.0 - vignette * smoothstep(0.25, 0.85, length(d * vec2(1.15, 1.0)));
+          c.rgb += (h(vUv * 1000.0 + temps) - 0.5) * grain;
+          gl_FragColor = c;
+        }`,
+    });
+    composer.addPass(finition);
+    composer.finition = finition;
+  }
+
   // Éclairage de galerie : ambiance froide très basse, projecteur de travail (ombres), lumière d'appoint chaude.
-  const hemi = new THREE.HemisphereLight(0x9fb0c4, 0x2a2622, 0.55);
+  // Contraste de galerie : peu de lumière ambiante, un projecteur fort et rasant (il fait ressortir le relief du roc).
+  const hemi = new THREE.HemisphereLight(0x9fb0c4, 0x2a2622, qualite.post ? 0.3 : 0.55);
   scene.add(hemi);
-  const projecteur = new THREE.SpotLight(0xfff1dc, 60, 22, Math.PI / 4.2, 0.55, 1.6);
-  projecteur.position.set(3.5, 3.6, 3.2);
+  const projecteur = new THREE.SpotLight(0xffecd2, qualite.post ? 80 : 60, 24, Math.PI / 4, 0.75, 1.6);
+  projecteur.position.set(3.0, 3.5, 2.8);
   projecteur.castShadow = qualite.ombres;
   projecteur.shadow.mapSize.set(qualite.carte, qualite.carte);
   projecteur.shadow.bias = -0.0004;
@@ -227,10 +408,10 @@ export function creerScene(conteneur, qualite) {
   projecteur.shadow.camera.near = 0.5;
   projecteur.shadow.camera.far = 18;
   scene.add(projecteur, projecteur.target);
-  const appoint = new THREE.PointLight(0xffc98a, 8, 9, 1.8);
+  const appoint = new THREE.PointLight(0xffc98a, qualite.post ? 11 : 8, 9, 1.8);
   appoint.position.set(-2.5, 2.6, -1.8);
   scene.add(appoint);
-  const contre = new THREE.DirectionalLight(0x8fa6c8, 0.5);
+  const contre = new THREE.DirectionalLight(0x8fa6c8, qualite.post ? 0.75 : 0.5);
   contre.position.set(-4, 3, 5);
   scene.add(contre);
 
@@ -255,6 +436,11 @@ export function creerScene(conteneur, qualite) {
   function redimensionner() {
     const w = conteneur.clientWidth || 1, h = conteneur.clientHeight || 1;
     renderer.setSize(w, h, false);
+    if (composer) {
+      const r = renderer.getPixelRatio();
+      composer.setPixelRatio(r);
+      composer.setSize(w, h);
+    }
     camera.aspect = w / h;
     // téléphone en hauteur : champ plus large pour garder la machine entière
     camera.fov = w / h < 0.8 ? 58 : 45;
@@ -304,7 +490,7 @@ export function creerScene(conteneur, qualite) {
       decalage.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(tremble);
       camera.position.add(decalage);
     }
-    renderer.render(scene, camera);
+    if (composer) { composer.finition.uniforms.temps.value = horloge.t % 100; composer.render(dt); } else renderer.render(scene, camera);
     if (tremble > 0) camera.position.sub(decalage);
     // Images lentes pendant 3 s : rapport de pixels ramené à 1 (une seule fois).
     if (!dprBaisse && horloge.t > 3) {
@@ -329,6 +515,7 @@ export function creerScene(conteneur, qualite) {
         o.geometry?.dispose?.();
         for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose?.(); }
       });
+      composer?.dispose?.();
       renderer.dispose();
       renderer.domElement.remove();
     },

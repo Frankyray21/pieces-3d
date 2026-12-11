@@ -5,11 +5,11 @@ import * as THREE from 'three';
 
 const SORTES = {
   // couleur [r, g, b], opacité, taille (m), vie (s), gravité, traînée, croissance (taille par seconde), rebond
-  poussiere: { c: [0.62, 0.6, 0.56], a: 0.38, t: 0.09, vie: [1.6, 3.2], g: -0.15, tr: 1.6, cr: 0.32, rebond: 0 },
+  poussiere: { c: [0.36, 0.34, 0.31], a: 0.16, t: 0.07, vie: [2.2, 4.2], g: -0.08, tr: 1.3, cr: 0.42, rebond: 0 },
   eclat: { c: [0.32, 0.31, 0.3], a: 1, t: 0.014, vie: [0.8, 1.6], g: 9.8, tr: 0.3, cr: 0, rebond: 0.25 },
-  boue: { c: [0.36, 0.33, 0.29], a: 0.85, t: 0.022, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.02, rebond: 0 },
-  eau: { c: [0.55, 0.57, 0.58], a: 0.55, t: 0.012, vie: [0.4, 0.9], g: 9.8, tr: 0.2, cr: 0, rebond: 0 },
-  air: { c: [0.8, 0.82, 0.85], a: 0.22, t: 0.12, vie: [0.8, 1.6], g: -0.05, tr: 2.2, cr: 0.6, rebond: 0 },
+  boue: { c: [0.22, 0.2, 0.18], a: 0.9, t: 0.02, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.02, rebond: 0 },
+  eau: { c: [0.42, 0.43, 0.44], a: 0.6, t: 0.012, vie: [0.4, 0.9], g: 9.8, tr: 0.2, cr: 0, rebond: 0 },
+  air: { c: [0.55, 0.57, 0.6], a: 0.16, t: 0.12, vie: [0.8, 1.6], g: -0.05, tr: 2.2, cr: 0.6, rebond: 0 },
 };
 
 function texturePoint() {

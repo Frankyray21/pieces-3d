@@ -91,7 +91,7 @@ export async function charger({ qualite, pause, progres }) {
     const k = Math.max(0, 1 - r / bord);
     cp.setXYZ(i, x * bord, y * bord, k * k * 0.09);
     const l = 0.75 + 0.25 * k;
-    teintes.push(0.36 * l, 0.35 * l, 0.33 * l);
+    teintes.push(0.2 * l, 0.195 * l, 0.185 * l);
   }
   coneGeo.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 3));
   coneGeo.computeVertexNormals();
@@ -240,7 +240,7 @@ export async function charger({ qualite, pause, progres }) {
       if (k > 0.05) {
         const p = new THREE.Vector3(pCollet.x, 0.03, pCollet.z);
         const n = Math.random() < k ? Math.ceil(k * 2) : 0;
-        fx.emettre('poussiere', n, p, new THREE.Vector3(0, 1.6 * k, 0), 0.6);
+        fx.emettre('poussiere', n, p, new THREE.Vector3(0, 1.1 * k, 0), 0.7);
         if (e.frappe > 0.3 && Math.random() < 0.7) fx.emettre('eclat', 2, p, new THREE.Vector3(0, 2.2, 0), 1.1);
       }
     },
