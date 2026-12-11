@@ -5,7 +5,7 @@
 //   node scripts/vitrine-capture.mjs <id> [<id> ...]
 // Pour chaque équipement : capture de la scène (1800 x 1200), boîte écran du modèle lue sur l'alpha du canevas
 // (rendu sans la grille), recul de la caméra si la machine touche un bord, puis recadrage 3:2 avec marge et
-// réduction à 780 x 520 (scripts/vitrine-recadre.py, Python + Pillow).
+// réduction à 1170 x 780 (scripts/vitrine-recadre.py, Python + Pillow).
 // Playwright n'est pas une dépendance du projet : variable PW = chemin du paquet installé
 // (ex. PW=$(npm root -g)/playwright).
 import { createRequire } from 'node:module';
@@ -50,6 +50,7 @@ for (const id of ids) {
   const nextFrames = () => p.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(res, 200)))));
   // Boîte écran du modèle : rendu sans la grille, lecture de l'alpha du canevas.
   const bbox = async () => {
+    await p.waitForSelector('#viewport canvas', { timeout: 60000 });
     await p.evaluate(() => { viewer.grid.visible = false; viewer.invalidate(); });
     await nextFrames(); await p.waitForTimeout(1500);
     const r = await p.evaluate(() => {
