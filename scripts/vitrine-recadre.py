@@ -1,5 +1,5 @@
 # Recadre une capture de scripts/vitrine-capture.mjs autour de la boîte écran du modèle (marge de 7 % par côté),
-# au format 3:2, puis 780 x 520 en webp (image du catalogue des équipements).
+# au format 3:2, puis 1170 x 780 en webp (image du catalogue des équipements, nette sur téléphone).
 # Usage : python3 scripts/vitrine-recadre.py <capture.png> '<boîte JSON>' <sortie.webp> [marge]
 import sys, json
 from PIL import Image
@@ -17,6 +17,6 @@ w = min(w, im.width); h = min(h, im.height)
 if w / h > 1.5: w = h * 1.5
 else: h = w / 1.5
 l = min(max(cx - w / 2, 0), im.width - w); t = min(max(cy - h / 2, 0), im.height - h)
-out = im.crop((round(l), round(t), round(l + w), round(t + h))).resize((780, 520), Image.LANCZOS)
+out = im.crop((round(l), round(t), round(l + w), round(t + h))).resize((1170, 780), Image.LANCZOS)
 out.save(dst, quality=84, method=6)
 print('crop', round(l), round(t), round(w), round(h))

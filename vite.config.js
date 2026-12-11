@@ -15,7 +15,7 @@ function dateVersion() {
 }
 
 // Hors ligne : écrit dist/sw.js (source src/hors-ligne/service-worker.js) avec la liste des fichiers gardés sur
-// l'appareil : la page, son code et ses styles, la liste des équipements et, pour chaque équipement de la vitrine
+// l'appareil : la page, son code, ses styles et ses polices, la liste des équipements et, pour chaque équipement de la vitrine
 // (foreuses DD et ITH, compresseurs), son image, ses données (.json) et son modèle 3D (.glb, .bin).
 function horsLigne(numero) {
   const RACINE = import.meta.dirname;
@@ -33,7 +33,10 @@ function horsLigne(numero) {
     apply: 'build',
     enforce: 'post', // après l'écriture de la page (vite:build-html)
     generateBundle(_, bundle) {
-      noms = Object.values(bundle).map((f) => f.fileName).filter((n) => /\.(js|css)$/.test(n) || n === 'index.html');
+      // polices : woff2 des plages latines seulement (texte français) ; .woff = repli des navigateurs sans woff2,
+      // qui n'ont pas non plus de service worker
+      noms = Object.values(bundle).map((f) => f.fileName)
+        .filter((n) => /\.(js|css)$/.test(n) || n === 'index.html' || /-latin-.*\.woff2$/.test(n));
     },
     // Empreintes lues sur les fichiers écrits (d'autres greffons retouchent le code après generateBundle).
     writeBundle({ dir }) {

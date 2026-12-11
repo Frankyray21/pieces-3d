@@ -1,3 +1,14 @@
+// Polices embarquées (avant : Google Fonts, absentes hors ligne — APK, app pour ordinateur, sous terre — où les titres
+// retombaient sur une police système). Mêmes familles et graisses qu'avant.
+import '@fontsource/barlow-condensed/500.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
 import './styles.css';
 import { Viewer } from './viewer/Viewer.js';
 import { buildProcedural } from './viewer/assembly.js';
