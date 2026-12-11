@@ -1,5 +1,5 @@
 // Page Simulation (simulation/) : séparée du catalogue des équipements.
-//   - accueil : les simulations 3D animées (foreuses au diamant STM-1500 et BTI LP12, forage ITH Cubex MRI 5200, avec
+//   - accueil : les simulations 3D animées (foreuses au diamant STM-1500 et DR1500-U sur le plancher de forage, forage ITH Cubex MRI 5200, avec
 //     en option le compresseur R-55 et le surcompresseur), puis les simulateurs et jeux déjà publiés (simulateur DU, jeu
 //     Chantier Cubex ITH ; les panneaux des compresseurs restent dans le catalogue) ;
 //   - #<machine>[+option] : la simulation plein écran (ex. #cubex-mri-5200+compresseurs) (scène, cycle de travail en boucle, mesures, vues, son).
@@ -19,13 +19,13 @@ const MACHINES = {
     charger: () => import('./stm-1500.js'),
     titre: 'Foreuse au diamant STM-1500',
     image: '../equipment/stm-1500/vitrine.webp',
-    resume: 'Forage au diamant (DD) dans le front de taille : broche à 900 tr/min, deux courses de l\'avance par tige de 10 pi, reprise de course, ajout de tige par l\'arrière de la broche, eau boueuse au collet.',
+    resume: 'Forage au diamant (DD) sur le plancher de forage : mât basculé à −30°, broche à 900 tr/min, deux courses de l\'avance par tige de 10 pi, reprise de course, ajout de tige par l\'arrière de la broche, eau boueuse au collet.',
   },
-  'lp12-4845': {
-    charger: () => import('./lp12.js'),
-    titre: 'Foreuse au diamant BTI LP12',
-    image: '../equipment/lp12-4845/vitrine.webp',
-    resume: 'Forage au diamant (DD) avec le porteur BTI LP12 MRI 4845 : glissière DR Fab mise à l\'horizontale sur le bras, unité de rotation XHS à 900 tr/min, courses de 41 po, reprise de course, ajout de tiges de 5 pi, eau boueuse au collet.',
+  'dr1500-u': {
+    charger: () => import('./dr1500.js'),
+    titre: 'Foreuse au diamant DR1500-U',
+    image: '../equipment/dr1500-u/vitrine.webp',
+    resume: 'Forage au diamant (DD) sur le plancher de forage : DR Fabrication DR1500-U, mât basculé à −30°, tête XBH à 900 tr/min, deux courses de 60 po par tige de 10 pi, reprise de course, ajout de tige par l\'arrière, eau boueuse au collet.',
   },
   'cubex-mri-5200': {
     charger: () => import('./cubex-5200.js'),
@@ -140,10 +140,18 @@ async function simulation(id, options = []) {
   const { INFO } = mod;
   $('#sous').textContent = INFO.sous;
   sc.scene.add(m.objet);
-  const gal = creerGalerie({ ...m.galerie, qualite });
-  sc.scene.add(gal.groupe);
-  const G = { largeur: 6, hauteur: 4.2, longueur: 16, x0: -8, ...m.galerie };
-  sc.limiter({ x0: G.x0, x1: G.front ?? G.x0 + G.longueur, demi: G.largeur / 2, hauteur: G.hauteur });
+  // décor : galerie et plancher de la visite (foreuses au diamant) ou galerie procédurale
+  let gal;
+  if (m.decor) {
+    gal = m.decor;
+    sc.scene.add(gal.groupe);
+    sc.limiter(gal.limites);
+  } else {
+    gal = creerGalerie({ ...m.galerie, qualite });
+    sc.scene.add(gal.groupe);
+    const G = { largeur: 6, hauteur: 4.2, longueur: 16, x0: -8, ...m.galerie };
+    sc.limiter({ x0: G.x0, x1: G.front ?? G.x0 + G.longueur, demi: G.largeur / 2, hauteur: G.hauteur });
+  }
   const fx = creerParticules(sc.scene, qualite.particules);
   // projecteur de travail tourné vers la machine
   sc.projecteur.target.position.set(0, 0.8, 0);

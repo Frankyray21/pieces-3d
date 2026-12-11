@@ -1,6 +1,6 @@
 // Simulation de la foreuse au diamant (DD) Usinage Marcotte STM-1500 : modèle P010 du catalogue (src/models/stm-1500),
-// rendu mobile par son squelette (rig.js : avance, broche, tête, émerillon, mât), dans une galerie, l'avance à 0°
-// pointée sur le front de taille.
+// rendu mobile par son squelette (rig.js : avance, broche, tête, émerillon, mât), posée sur le plancher de forage de la
+// Visite Plancher MRI (plancher.js), mât basculé de 30° vers le bas, plaque de pied au front de taille.
 //
 // Cycle de forage d'une tige de 10 pi (3,048 m) avec une avance de 1 808 mm (manuel : pages 1.01, 1.8, 2.2 à 2.5) :
 //   1. mise en marche : rotation de la broche jusqu'à 900 tr/min, eau de forage ouverte ;
@@ -20,12 +20,18 @@ import builders from '../models/stm-1500/index.js';
 import { resolve, pose, REST, ROD } from '../models/stm-1500/rig.js';
 import { MECA } from '../models/stm-1500/drill.js';
 import { fondre } from './fusion.js';
+import { chargerPlancher, versSim } from './plancher.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
 const S2 = ROD_L - S; // 1,240 m
-const FRONT = 1.7; // front de taille (x du repère de la foreuse) : la plaque de pied y est appuyée
-const RELEVAGE = FRONT - MECA.footX; // le vérin de relevage pousse la poutre jusqu'au roc
+// Pose sur le plancher de la visite (dépôt Visite-Plancher-MRI, version validée : « foreuse fixe à −30 ») : traîneau
+// en K.POS = (1,85 ; 0,23 ; −1,07) du repère de la visite, mât basculé sur le tube avant de 30° (trou descendant),
+// poutre avancée par le vérin de relevage jusqu'au front de taille.
+const POSE = versSim(1.85, 0.23, -1.07);
+const BASCULE = (30 * Math.PI) / 180;
+const RELEVAGE = 0.45; // plaque de pied au front (x = 2,14 m du traîneau)
+const FRONT = 2.29 - POSE.x; // front de taille, repère de la foreuse
 const TR_MIN = 900;
 const PENETRATION = 0.1; // m/min
 const VISU_MAX = 6; // tours/s affichés au plus (au-delà, l'œil ne suit plus : effet stroboscopique)
@@ -63,6 +69,7 @@ export const INFO = {
 };
 
 export async function charger({ qualite, pause, progres }) {
+  const decor = await chargerPlancher({ qualite, progres });
   progres(0.1, 'Construction de la foreuse (manuel de pièces)');
   await pause();
   const modele = buildProcedural(builders, 'P010', { quality: qualite.facettes });
@@ -90,6 +97,7 @@ export async function charger({ qualite, pause, progres }) {
   });
   const machine = new THREE.Group();
   machine.name = 'STM-1500';
+  machine.position.copy(POSE); // place de la foreuse sur le plancher (visite, K.POS)
   const groupes = new Map();
   for (const [k, liste] of parCorps) {
     const g = new THREE.Group();
@@ -170,6 +178,12 @@ export async function charger({ qualite, pause, progres }) {
   neuve.visible = false;
   machine.add(train, neuve);
 
+  // Collet : l'axe des tiges (mât basculé) rencontre le front de taille.
+  const J0 = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE });
+  const a0 = new THREE.Vector3(ROD.x0, ROD.y, 0).applyMatrix4(J0.get('Mat'));
+  const d0 = new THREE.Vector3(1, 0, 0).transformDirection(J0.get('Mat'));
+  const COLLET = a0.clone().addScaledVector(d0, (FRONT - a0.x) / d0.x);
+
   // Flaque d'eau boueuse au pied du front : grandit pendant le forage.
   // bord irrégulier et fondu (texture d'opacité dessinée)
   const cf = document.createElement('canvas');
@@ -184,7 +198,7 @@ export async function charger({ qualite, pause, progres }) {
   const alphaFlaque = new THREE.CanvasTexture(cf);
   const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: 0.04, metalness: 0, transparent: true, alphaMap: alphaFlaque, depthWrite: false, envMapIntensity: 1.6 }));
   flaque.rotation.x = -Math.PI / 2;
-  flaque.position.set(FRONT - 0.5, 0.004, 0);
+  flaque.position.set(FRONT - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
   flaque.receiveShadow = true;
   machine.add(flaque);
@@ -201,18 +215,19 @@ export async function charger({ qualite, pause, progres }) {
     xc.bezierCurveTo(x0 + (Math.random() - 0.5) * 30, 170, x1 + (Math.random() - 0.5) * 30, 340, x1, 512);
     xc.stroke();
   }
-  const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, MECA.axisY), new THREE.MeshStandardMaterial({
+  const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, COLLET.y), new THREE.MeshStandardMaterial({
     color: 0x1e1b18, roughness: 0.06, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
     polygonOffset: true, polygonOffsetFactor: -2,
   }));
   coulee.rotation.y = -Math.PI / 2;
-  coulee.position.set(FRONT - 0.006, MECA.axisY / 2, 0);
+  coulee.position.set(FRONT - 0.006, COLLET.y / 2, 0);
   coulee.material.opacity = 0;
   machine.add(coulee);
   // Trou au front de taille (collet).
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;
-  collet.position.set(FRONT - 0.003, MECA.axisY, 0);
+  collet.position.set(FRONT - 0.003, COLLET.y, 0);
+  collet.scale.set(1, 1 / Math.abs(d0.x), 1); // trou incliné : ellipse sur le front
   machine.add(collet);
 
   progres(1, 'Prête');
@@ -297,7 +312,7 @@ export async function charger({ qualite, pause, progres }) {
   const vibre = new THREE.Matrix4();
   const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
   function poser(temps) {
-    const J = pose(bones, { ...REST, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1 });
+    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1 });
     // Petite vibration de la tête et de la table pendant le forage (broche à 900 tr/min, couronne sur le roc).
     const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
     vibre.makeTranslation(a * Math.sin(temps * 97), a * Math.sin(temps * 131 + 1), a * Math.sin(temps * 113 + 2));
@@ -327,20 +342,26 @@ export async function charger({ qualite, pause, progres }) {
   }
 
   const tete = new THREE.Vector3();
-  const sortie = new THREE.Vector3(FRONT - 0.02, MECA.axisY, 0);
+  const sortie = new THREE.Vector3(FRONT - 0.02, COLLET.y, 0);
+  const tout = new THREE.Group();
+  tout.add(machine);
   return {
-    objet: machine,
-    galerie: { largeur: 6.6, hauteur: 3.8, longueur: 13, x0: FRONT - 13 + 0.3, front: FRONT, collet: [MECA.axisY, 0] },
+    decor,
+    objet: tout,
     etapes: ETAPES,
     vues: {
-      ensemble: { nom: 'Ensemble', pos: [-2.6, 2.5, 2.8], cible: [-0.2, 0.85, 0] },
-      tete: { nom: 'Tête', pos: [-0.4, 1.8, 1.5], cible: [-1.3, 1.2, 0] },
-      collet: { nom: 'Collet', pos: [0.6, 1.55, 1.3], cible: [1.6, 1.15, 0] },
-      arriere: { nom: 'Arrière', pos: [-4.6, 2.1, -1.9], cible: [-1.2, 1.0, 0] },
+      // repère de la simulation (front vers +X ; foreuse en z ≈ 1,07, plancher secondaire de l'opérateur en z < 0)
+      ensemble: { nom: 'Ensemble', pos: [-3.4, 3.0, -1.6], cible: [0.6, 1.3, 0.9] },
+      tete: { nom: 'Tête', pos: [-0.9, 2.4, -0.3], cible: [0.4, 1.6, 1.07] },
+      collet: { nom: 'Collet', pos: [1.0, 1.5, -0.4], cible: [2.2, 0.8, 1.07] },
+      arriere: { nom: 'Arrière', pos: [-4.5, 2.4, 2.0], cible: [0, 0.9, 0.6] },
     },
     vueDepart: 'ensemble',
     suivre() {
-      tete.set(MECA.headX - e.avance + RELEVAGE, MECA.axisY, 0);
+      const g = groupes.get('Tete');
+      // point de la tête sur l'axe, au repos, porté par la pose du corps « Tete » (avance et bascule comprises)
+      tete.set(MECA.headX, MECA.axisY, 0);
+      if (g) tete.applyMatrix4(g.matrix);
       return machine.localToWorld(tete.clone());
     },
     avancer,
