@@ -1,20 +1,106 @@
-/* Accueil de la page Simulation : en-tête, cartes des simulations, options. */
-/* ------------------------------------------------------------ accueil */
+/* Accueil de la page Simulation : en-tête, cartes des simulations (vignette, repères, interrupteur d'option),
+   liste des simulateurs et jeux, pied de page. Couleurs et polices : base.css. */
+.sm-entete, .sm-accueil, .sm-pied { --titre: 700 1em/1 'Barlow Condensed', 'Arial Narrow', sans-serif; --rayon: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ------------------------------------------------------------ en-tête */
 .sm-entete { background: #0b0f14; border-bottom: 1px solid var(--line); }
-.sm-entete .in, .sm-accueil { max-width: 1100px; margin: 0 auto; padding: 14px 20px; }
-.sm-entete .in { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-.sm-entete strong { font: 700 22px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
-.sm-entete a { color: var(--ink); margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 3px; }
-.sm-accueil h1 { font: 700 clamp(32px, 6vw, 48px)/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; margin: 18px 0 8px; }
-.sm-accueil .lede { color: var(--muted); max-width: 65ch; margin: 0 0 18px; }
-.sm-section { font: 700 22px/1.1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin: 26px 0 12px; }
-.sm-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 16px; padding: 0; margin: 0 0 12px; list-style: none; }
-.sm-carte { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
-.sm-carte img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: #fff; display: block; }
-.sm-carte .cb { padding: 14px 16px 16px; display: grid; gap: 8px; align-content: start; }
-.sm-carte h3 { margin: 0; font: 700 23px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; }
-.sm-carte p { margin: 0; color: var(--muted); font-size: 14.5px; }
-.sm-carte a.ouvrir { justify-self: start; margin-top: 4px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; }
-.sm-carte a.ouvrir.secondaire { background: transparent; color: var(--ink); border: 1px solid var(--line); }
-.sm-option { display: flex; gap: 8px; align-items: center; font-size: 14.5px; cursor: pointer; }
-.sm-option input { width: 18px; height: 18px; accent-color: var(--accent); }
+.sm-entete .in, .sm-accueil, .sm-pied .in { max-width: 1200px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.sm-entete .in { display: flex; align-items: center; gap: 12px; min-height: 60px; }
+.sm-entete a { color: var(--ink); min-height: 44px; display: inline-flex; align-items: center; }
+.sm-entete .marque { gap: 10px; text-decoration: none; font: var(--titre); font-size: 22px; text-transform: uppercase; letter-spacing: .02em; }
+.sm-entete .marque svg { width: 26px; height: 26px; fill: var(--accent); flex: none; }
+.sm-entete .marque b { font-weight: 600; color: var(--muted); margin-left: 6px; padding-left: 9px; border-left: 1px solid var(--line); }
+.sm-entete .marque span { white-space: nowrap; }
+.sm-entete .catalogue { margin-left: auto; font-size: 15px; text-underline-offset: 3px; white-space: nowrap; }
+@media (max-width: 479px) { .sm-entete .catalogue .long { display: none; } .sm-entete .marque { font-size: 20px; } }
+
+/* ------------------------------------------------------------ introduction */
+.sm-accueil { padding-top: 8px; padding-bottom: 32px; }
+.sm-accueil .intro { padding: clamp(20px, 4vw, 40px) 0 clamp(12px, 2vw, 20px); }
+.sm-accueil h1 { font: var(--titre); font-size: clamp(42px, 8vw, 72px); text-transform: uppercase; letter-spacing: .01em; margin: 0 0 10px; }
+.sm-accueil .lede { color: var(--muted); font-size: clamp(16px, 2.2vw, 18px); max-width: 52ch; margin: 0; }
+.sm-section { display: flex; align-items: center; gap: 14px; font: var(--titre); font-size: 22px; text-transform: uppercase; letter-spacing: .03em; color: var(--ink); margin: 28px 0 14px; }
+.sm-section::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+/* ------------------------------------------------------------ cartes des simulations */
+.sm-cartes { display: grid; gap: 16px; padding: 0; margin: 0; list-style: none; }
+.sm-carte { position: relative; display: grid; background: var(--surface); border: 1px solid var(--line); border-radius: var(--rayon); overflow: hidden; }
+.sm-carte:hover { border-color: #3d4b5c; }
+.sm-carte:has(.ouvrir:focus-visible) { outline: 3px solid #fff; outline-offset: 2px; }
+.sm-carte .photo { position: relative; background: #0b0f14; }
+.sm-carte .photo img { display: block; width: 100%; height: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.sm-carte .lieu { position: absolute; left: 12px; bottom: 12px; padding: 5px 10px 5px 9px; border-left: 3px solid var(--accent); border-radius: 4px; background: rgba(11, 15, 20, .82); font-size: 13.5px; font-weight: 600; line-height: 1.3; }
+.sm-carte .cb { display: flex; flex-direction: column; gap: 14px; padding: 16px 16px 18px; }
+.sm-carte h3 { margin: 0; display: grid; gap: 2px; }
+.sm-carte h3 .famille { color: var(--muted); font-size: 15px; font-weight: 600; line-height: 1.2; }
+.sm-carte h3 .modele { font: var(--titre); font-size: clamp(32px, 5vw, 38px); text-transform: uppercase; letter-spacing: .01em; }
+.sm-carte .accroche { margin: 0; color: var(--ink); font-size: 15.5px; line-height: 1.45; }
+/* repères : trois cases côte à côte, valeurs en chiffres de tableau */
+.sm-carte .reperes { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sm-carte .reperes div { padding: 9px 0 9px 12px; border-left: 1px solid var(--line); min-width: 0; }
+.sm-carte .reperes div:first-child { padding-left: 0; border-left: 0; }
+.sm-carte .reperes dt { color: var(--muted); font-size: 13px; line-height: 1.2; }
+.sm-carte .reperes dd { margin: 3px 0 0; font: 500 15px/1.2 'IBM Plex Mono', ui-monospace, monospace; white-space: nowrap; }
+/* bouton : la carte entière mène à la simulation (zone du lien étendue à toute la carte) */
+.sm-carte .ouvrir { margin-top: auto; min-height: 50px; display: flex; align-items: center; justify-content: center; padding: 8px 18px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: 16.5px; text-align: center; text-decoration: none; }
+.sm-carte .ouvrir::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.sm-carte .ouvrir:focus-visible { outline-offset: 3px; }
+.sm-carte:hover .ouvrir { background: #ff8f45; }
+
+/* interrupteur d'une option (compresseurs de la Cubex) : au-dessus du lien de la carte */
+.sm-interrupteur { position: relative; z-index: 2; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; background: #111820; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.sm-interrupteur .txt { display: grid; gap: 2px; flex: 1; }
+.sm-interrupteur .nom { font-weight: 600; font-size: 15.5px; line-height: 1.25; }
+.sm-interrupteur .aide { color: var(--muted); font-size: 13.5px; line-height: 1.3; }
+.sm-interrupteur .piste { flex: none; position: relative; width: 50px; height: 30px; border-radius: 15px; background: #2f3b49; box-shadow: inset 0 0 0 1px #46566a; }
+.sm-interrupteur .piste i { position: absolute; top: 4px; left: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); }
+.sm-interrupteur[aria-checked="true"] { border-color: var(--accent); background: rgba(255, 124, 36, .09); }
+.sm-interrupteur[aria-checked="true"] .piste { background: var(--accent); box-shadow: none; }
+.sm-interrupteur[aria-checked="true"] .piste i { left: 24px; background: var(--accent-ink); }
+.sm-interrupteur:hover .piste { box-shadow: inset 0 0 0 1px var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .sm-interrupteur .piste i { transition: left .16s ease; }
+  .sm-interrupteur, .sm-interrupteur .piste { transition: background-color .16s, border-color .16s; }
+}
+
+/* tablette : cartes en largeur, vignette à gauche */
+@media (min-width: 700px) {
+  .sm-carte { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); }
+  .sm-carte .photo img { aspect-ratio: auto; min-height: 100%; position: absolute; inset: 0; }
+  .sm-carte .photo { min-height: 260px; }
+  .sm-carte .cb { padding: 18px 20px 20px; }
+}
+/* ordinateur : trois cartes côte à côte, introduction sur une ligne (les cartes montent dans l'écran) */
+@media (min-width: 1080px) {
+  .sm-accueil .intro { display: flex; align-items: flex-end; gap: 48px; padding: 22px 0 0; }
+  .sm-accueil h1 { font-size: 64px; }
+  .sm-carte .cb { gap: 12px; padding: 14px 18px 18px; }
+  .sm-accueil .intro h1 { margin: 0; }
+  .sm-accueil .lede { padding-bottom: 8px; }
+  .sm-accueil .intro + section .sm-section { margin-top: 16px; }
+  .sm-cartes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .sm-carte { grid-template-columns: none; grid-template-rows: auto 1fr; }
+  .sm-carte .photo { min-height: 0; }
+  .sm-carte .photo img { position: static; aspect-ratio: 3 / 2; min-height: 0; }
+}
+
+/* ------------------------------------------------------------ simulateurs et jeux : liste compacte */
+.sm-autres ul { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
+.sm-autre { position: relative; display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 10px 14px 10px 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); text-decoration: none; }
+.sm-autre:hover { border-color: #3d4b5c; background: rgba(23, 30, 39, .6); }
+.sm-autre img { flex: none; width: 72px; height: 72px; border-radius: 8px; object-fit: cover; background: var(--surface); }
+.sm-autre .txt { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.sm-autre .sorte { color: var(--accent); font-size: 13.5px; font-weight: 600; line-height: 1.2; }
+.sm-autre strong { font: var(--titre); font-size: 21px; text-transform: uppercase; letter-spacing: .01em; }
+.sm-autre .resume { color: var(--muted); font-size: 14px; line-height: 1.4; }
+.sm-autre .ico { flex: none; width: 22px; height: 22px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sm-autre:hover .ico { stroke: var(--ink); }
+@media (min-width: 900px) { .sm-autres ul { grid-template-columns: 1fr 1fr; } }
+
+/* ------------------------------------------------------------ pied de page */
+.sm-pied { border-top: 1px solid var(--line); margin-top: 16px; }
+.sm-pied .in { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; padding-top: 14px; padding-bottom: max(18px, env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; }
+.sm-pied p { margin: 0; }
+.sm-pied a { color: var(--muted); min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 3px; }
+.sm-pied a:hover { color: var(--ink); }
