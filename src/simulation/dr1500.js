@@ -263,10 +263,11 @@ export async function charger({ qualite, pause, progres }) {
     objet: machine,
     etapes: ETAPES,
     vues: {
-      ensemble: { nom: 'Ensemble', pos: [-3.6, 3.1, -1.6], cible: [0.4, 1.5, 0.9] },
-      tete: { nom: 'Tête', pos: [-1.2, 2.8, -0.3], cible: [0.0, 1.9, Z_AXE] },
-      collet: { nom: 'Collet', pos: [1.0, 1.5, -0.4], cible: [FACE - 0.1, machine.position.y + COLLET.y, Z_AXE] },
-      arriere: { nom: 'Arrière', pos: [-4.5, 2.6, 2.0], cible: [0, 1.2, 0.6] },
+      // caméras entre le front et la cage (x > −2,4), dégagées de la clôture, du garde-corps du plancher secondaire et des racks
+      ensemble: { nom: 'Ensemble', pos: [-2.2, 2.7, -1.9], cible: [1.0, 1.0, 0.8] },
+      tete: { nom: 'Tête', pos: [-1.0, 2.5, -0.6], cible: [0.4, 1.6, Z_AXE] },
+      collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [FACE - 0.1, machine.position.y + COLLET.y, Z_AXE] },
+      arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0] },
     },
     vueDepart: 'ensemble',
     suivre() {
