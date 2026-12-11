@@ -271,6 +271,57 @@ export async function charger({ qualite, pause, progres }) {
     coulee.material.opacity = Math.min(1, e.flaque * 3);
   }
 
+  // ---------------------------------------------------------------- repères des étiquettes (etiquettes.js)
+  // Boîte de chaque organe au repos (repère de la foreuse, mât à 0°), relevée sur les pièces du modèle (P002), puis
+  // portée par le groupe qui la déplace : gT (table, tête, mandrin), gB (mât basculé), machine (frame skud). Côté −Z :
+  // face tournée vers le plancher de l'opérateur. Noms : manuel de pièces DR1500-U (data.json), en-tête de ce module.
+  const B = { tete: new THREE.Box3(), mandrin: new THREE.Box3(), table: new THREE.Box3(), mat: new THREE.Box3(), verin: new THREE.Box3(), serre: new THREE.Box3(), treuil: new THREE.Box3() };
+  for (const p of racine.children) {
+    const ref = p.userData.partRef;
+    p.traverse((o) => {
+      if (!o.isMesh || Array.isArray(o.material)) return;
+      for (let q = o; q; q = q.parent) if (!q.visible) return;
+      let k = null;
+      if (ref === '2') k = dans(o, 'P018') ? 'mandrin' : 'tete';
+      else if (ref === '3') k = 'table';
+      else if (ref === '5') { k = 'mat'; for (let q = o; q && q !== p; q = q.parent) if (q.userData.partRef === '8') k = 'verin'; }
+      else if (ref === '10') k = 'serre';
+      else if (ref === '14') k = 'treuil';
+      if (k) B[k].expandByObject(o);
+    });
+  }
+  const sur = (g, pt) => (c) => c.copy(pt).applyMatrix4(g.matrixWorld);
+  const face = (b, k = 0.5) => new THREE.Vector3((b.min.x + b.max.x) / 2, b.min.y + (b.max.y - b.min.y) * k, b.min.z + 0.01);
+  const REPERES = [
+    { id: 'tete', nom: 'Tête XBH', b: B.tete, g: gT, pt: face(B.tete, 0.65), etapes: [0, 1, 3],
+      texte: 'Fait tourner la tige : le moteur de rotation Rexroth et la chaîne triple entraînent la broche creuse à manchon NQ. Elle avance et recule le long du mât avec la table.',
+      source: 'Tête XBH 91-100 (Usinage X-Spec), manuel p. 12 et 13' },
+    { id: 'mandrin', nom: 'Mandrin', b: B.mandrin, g: gT, pt: face(B.mandrin), etapes: [1, 2, 3, 4],
+      texte: 'Derrière la tête, il serre la tige et l\'entraîne avec la broche ; il s\'ouvre pour la reprise de course et l\'ajout de tige.',
+      source: 'Mandrin Boyles 12HH (055A, 12,5°), manuel p. 18 à 20' },
+    { id: 'serre-tiges', nom: 'Serre-tiges', b: B.serre, g: gB, pt: B.serre.getCenter(new THREE.Vector3()).setY(B.serre.max.y - 0.01), etapes: [2, 4],
+      texte: 'Fixe au bout avant du mât : il retient la tige quand le mandrin s\'ouvre (reprise de course, ajout de tige).',
+      source: 'Serre-tiges Boyles 12HH (055B, 12,5°), manuel p. 21 à 24, sur sa base 55-4000 (p. 25)' },
+    { id: 'table', nom: 'Table', b: B.table, g: gT, pt: face(B.table, 0.3), etapes: [1, 3],
+      texte: 'Porte la tête ; elle coulisse sur le mât, poussée par le vérin d\'avance.',
+      source: 'Table de forage 1500M MA609, manuel p. 5' },
+    { id: 'verin', nom: 'Vérin d\'avance', b: B.verin, g: gB, pt: face(B.verin), etapes: [1, 3],
+      texte: 'Pousse la table et la tête le long du mât : course de 60 po (1 524 mm), deux courses par tige de 10 pi.',
+      source: 'Cylindre de feed 61 po DR-FE3560H, manuel p. 4 (réf. 8)' },
+    { id: 'mat', nom: 'Mât', b: B.mat, g: gB, pt: new THREE.Vector3(B.mat.min.x + (B.mat.max.x - B.mat.min.x) * 0.2, (B.mat.min.y + B.mat.max.y) / 2, B.mat.min.z + 0.01),
+      texte: 'Guide la table et la tête. Ici, l\'assise et le mât sont basculés de 30° sur les tourillons avant : trou descendant.',
+      source: 'Mât 1500M MA601, manuel p. 4 ; assise 1500 GA601, p. 3' },
+    { id: 'treuil', nom: 'Treuil', b: B.treuil, g: gB, pt: B.treuil.getCenter(new THREE.Vector3()).setY(B.treuil.max.y - 0.02),
+      texte: 'Treuil de câble : sa vis d\'enroulement (1 700/2 100 m) range le câble sur le tambour ; chaîne RS40.',
+      source: 'Hoist XW-2100 206-400, manuel p. 14 à 17' },
+  ].filter((r) => !r.b.isEmpty()).map(({ b, g, pt, ...r }) => ({ ...r, point: sur(g, pt) }));
+  // tige : entre l'avant de la tête (table en avant) et le serre-tiges, sur l'axe de forage
+  if (!B.tete.isEmpty() && !B.serre.isEmpty()) {
+    REPERES.push({ id: 'tige', nom: 'Tige de forage', etapes: [1, 4], point: sur(gB, new THREE.Vector3((B.tete.max.x + B.serre.min.x) / 2, AXIS_Y, -ROD_R)),
+      texte: 'Tige NQ de 10 pi : le mandrin l\'entraîne et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
+      source: 'Tige NQ (Ø 69,9 mm), hors manuel' });
+  }
+
   const tete = new THREE.Vector3();
   const sortie = new THREE.Vector3(fx0 - 0.02, COLLET.y, 0);
   return {
@@ -321,5 +372,6 @@ export async function charger({ qualite, pause, progres }) {
     },
     get etape() { return e.etape; },
     estForage() { return e.etape === 1 || e.etape === 3; },
+    reperes() { return REPERES; },
   };
 }

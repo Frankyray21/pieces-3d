@@ -1,0 +1,294 @@
+// Étiquettes 3D des organes d'une machine (lot « étiquettes ») : le nom de chaque organe nommé par le texte des étapes
+// (mandrin, serre-tiges, émerillon, tables, saver sub…) est posé sur la machine et suit la pièce qui bouge. Toucher une
+// étiquette ouvre une courte fiche (nom, rôle en une phrase, source au manuel) et son bouton « Voir » tourne la caméra
+// vers l'organe.
+//
+// Les repères viennent de la machine : m.reperes() → [{ id, nom, texte, point(cible), vue?, etapes?, source? }]
+// (stm-1500.js, dr1500.js, cubex-5200.js, compresseurs.js). point(cible) écrit la position monde du point d'ancrage à
+// l'instant présent ; vue : { pos, cible } facultative ; etapes : indices des étapes où l'organe compte le plus.
+//
+// Coût : rien tant que le bouton est éteint (aucune fonction par image). Allumées, les étiquettes sont projetées une
+// fois par image, juste avant le rendu (caméra à jour), et placées par transform ; pas de lancer de rayon.
+import * as THREE from 'three';
+import './etiquettes.css';
+
+// Places essayées pour la pastille autour du point (px, centre de la pastille) : au-dessus, en biais, dessous, côtés.
+const PLACES = [[0, -46], [54, -40], [-54, -40], [0, -84], [0, 42], [70, 0], [-70, 0], [60, 40], [-60, 40]];
+const MARGE = 6; // espace gardé entre deux pastilles (px)
+
+/** Installe les étiquettes 3D d'une machine. bouton : bascule « Étiquettes » de l'écran (aria-pressed). */
+export function installerEtiquettes({ racine, sc, m, bouton }) {
+  const reps = (typeof m?.reperes === 'function' ? m.reperes() : []).filter((r) => r && typeof r.point === 'function');
+  if (bouton) { bouton.hidden = !reps.length; bouton.setAttribute('aria-pressed', 'false'); }
+  if (!reps.length) return { detruire() {} };
+
+  const ac = new AbortController();
+  const ecoute = { signal: ac.signal };
+  const reduit = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // ---------------------------------------------------------------- calque et étiquettes
+
+  const calque = document.createElement('div');
+  calque.className = 'et-calque';
+  calque.hidden = true;
+  // juste après la vue 3D : au-dessus du canevas, sous les panneaux de l'écran
+  const vue = racine.querySelector('#vue');
+  if (vue?.parentNode === racine) vue.after(calque); else racine.prepend(calque);
+
+  const ets = reps.map((r, i) => {
+    const point = document.createElement('i');
+    point.className = 'et-point';
+    const trait = document.createElement('i');
+    trait.className = 'et-trait';
+    const nom = document.createElement('button');
+    nom.type = 'button';
+    nom.className = 'et-nom';
+    nom.textContent = r.nom;
+    nom.dataset.i = i;
+    nom.setAttribute('aria-expanded', 'false');
+    nom.setAttribute('aria-controls', 'et-fiche');
+    calque.append(trait, point, nom);
+    return { r, point, trait, nom, w: 80, h: 30, vu: null, place: 0, x: 0, y: 0, px: 0, py: 0, p: new THREE.Vector3() };
+  });
+
+  const fiche = document.createElement('div');
+  fiche.className = 'et-fiche';
+  fiche.id = 'et-fiche';
+  fiche.hidden = true;
+  fiche.setAttribute('role', 'dialog');
+  fiche.setAttribute('aria-labelledby', 'et-fiche-nom');
+  fiche.innerHTML = `<h3 id="et-fiche-nom" tabindex="-1"></h3><p class="et-texte"></p><p class="et-source"></p>
+    <div class="et-actions"><button type="button" class="et-btn primaire" data-voir>Voir</button><button type="button" class="et-btn" data-fermer>Fermer</button></div>`;
+  calque.append(fiche);
+
+  // ---------------------------------------------------------------- état
+
+  let allume = false, choisi = -1, ordre = ets, etapeOrdre = null, aFaire = false;
+  let annulerImage = null, avantRendu = null;
+  const v = new THREE.Vector3();
+  let W = 1, H = 1, petit = false;
+
+  function mesurer() {
+    W = calque.clientWidth || 1; H = calque.clientHeight || 1;
+    petit = W < 720;
+    // une pastille cachée n'a pas de taille : on la montre un instant, invisible, le temps de la mesurer
+    for (const e of ets) {
+      const cache = e.nom.hidden;
+      e.nom.style.visibility = 'hidden';
+      e.nom.hidden = false;
+      const b = e.nom.getBoundingClientRect();
+      if (b.width) { e.w = b.width; e.h = b.height; }
+      e.nom.hidden = cache;
+      e.nom.style.visibility = '';
+    }
+  }
+  /** Ordre de placement : l'étiquette choisie, puis celles de l'étape en cours, puis les autres dans l'ordre. */
+  function ordonner() {
+    const et = m.etape;
+    etapeOrdre = et;
+    const utile = (e) => (e.r.etapes || []).includes(et);
+    ordre = [...ets].sort((a, b) => (b.r === ets[choisi]?.r) - (a.r === ets[choisi]?.r) || utile(b) - utile(a));
+  }
+  const montrer = (e, oui) => {
+    if (e.vu === oui) return;
+    e.vu = oui;
+    e.point.hidden = e.trait.hidden = e.nom.hidden = !oui;
+  };
+
+  // ---------------------------------------------------------------- une image : projection et placement
+
+  function maj() {
+    if (m.etape !== etapeOrdre) ordonner();
+    const cam = sc.camera;
+    const max = petit ? (W < 480 ? 4 : 6) : 99;
+    // 1. projection de tous les points ; 2. pastilles placées dans l'ordre de priorité, sans chevaucher une pastille déjà
+    // placée ni cacher un point retenu
+    const retenus = [];
+    let n = 0;
+    for (const e of ordre) {
+      e.r.point(e.p);
+      v.copy(e.p).project(cam);
+      const devant = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
+      if (!devant || (n >= max && e !== ets[choisi])) { montrer(e, false); continue; }
+      e.px = (v.x + 1) * 0.5 * W; e.py = (1 - v.y) * 0.5 * H;
+      retenus.push(e);
+      n++;
+    }
+    const poses = retenus.map((e) => [e.px - 7, e.py - 7, e.px + 7, e.py + 7]); // points, puis pastilles
+    for (const e of retenus) {
+      const x = e.px, y = e.py;
+      let ok = null;
+      // au-dessus du point si c'est libre, sinon la place de l'image précédente (la pastille ne saute pas sans raison)
+      for (const k of [0, e.place, ...PLACES.keys()]) {
+        const [dx, dy] = PLACES[k];
+        const cx = Math.min(W - e.w / 2 - 4, Math.max(e.w / 2 + 4, x + dx)), cy = Math.min(H - e.h / 2 - 4, Math.max(e.h / 2 + 4, y + dy));
+        const r = [cx - e.w / 2 - MARGE, cy - e.h / 2 - MARGE, cx + e.w / 2 + MARGE, cy + e.h / 2 + MARGE];
+        if (poses.some((q) => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1])) continue;
+        ok = [cx, cy, r];
+        e.place = k;
+        break;
+      }
+      if (!ok) { montrer(e, false); continue; }
+      const [cx, cy, r] = ok;
+      poses.push(r);
+      montrer(e, true);
+      e.x = cx; e.y = cy;
+      e.point.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+      e.nom.style.transform = `translate3d(${(cx - e.w / 2).toFixed(1)}px,${(cy - e.h / 2).toFixed(1)}px,0)`;
+      // trait du point au bord de la pastille
+      const dx = cx - x, dy = cy - y, L = Math.hypot(dx, dy) || 1;
+      const bord = Math.min(Math.abs(dx) > 1e-3 ? e.w / 2 / Math.abs(dx / L) : 1e9, Math.abs(dy) > 1e-3 ? e.h / 2 / Math.abs(dy / L) : 1e9);
+      const l = Math.max(0, L - bord);
+      e.trait.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${Math.atan2(dy, dx).toFixed(4)}rad) scaleX(${l.toFixed(1)})`;
+    }
+    if (choisi >= 0) placerFiche();
+  }
+
+  function placerFiche() {
+    const e = ets[choisi];
+    const fw = fiche.offsetWidth, fh = fiche.offsetHeight;
+    const st = getComputedStyle(calque);
+    const haut = parseFloat(st.getPropertyValue('--et-haut')) || 70, bas = parseFloat(st.getPropertyValue('--et-bas')) || 150;
+    // à côté de l'organe, du côté où il y a le plus de place, sans cacher le point ni sa pastille ; sur un écran
+    // étroit, en haut ou en bas, loin du point. Toujours hors des bandes réservées aux panneaux.
+    const px = e.vu ? e.px : W / 2, py = e.vu ? e.py : H / 2;
+    let x, y;
+    if (W - fw - 16 > 2 * 140) {
+      // du côté où il y a le moins d'autres étiquettes (la fiche cache le moins possible la machine), s'il y a la place
+      let k = 0;
+      for (const o of ets) if (o.vu && o !== e) k += o.px < px ? 1 : -1;
+      let gauche = k === 0 ? px > W / 2 : k < 0;
+      if (gauche && px - 24 - fw < 8) gauche = false;
+      else if (!gauche && px + 24 + fw > W - 8) gauche = true;
+      x = gauche ? Math.min(px, e.vu ? e.x - e.w / 2 : px) - 24 - fw : Math.max(px, e.vu ? e.x + e.w / 2 : px) + 24;
+      y = py - fh / 2;
+    } else {
+      x = (W - fw) / 2;
+      y = py > (haut + H - bas) / 2 ? haut : H - bas - fh;
+    }
+    x = Math.min(W - fw - 8, Math.max(8, x));
+    y = Math.min(H - bas - fh, Math.max(haut, y));
+    fiche.style.transform = `translate3d(${x.toFixed(1)}px,${Math.max(8, y).toFixed(1)}px,0)`;
+  }
+
+  // ---------------------------------------------------------------- allumer, éteindre
+
+  function demarrer() {
+    // projection juste avant le rendu (caméra et pièces à jour) ; une seule fois par image même si le rendu passe
+    // plusieurs fois par la scène (post-traitement)
+    annulerImage = sc.surImage(() => { aFaire = true; });
+    const scene = sc.scene;
+    if (scene) {
+      avantRendu = scene.onBeforeRender;
+      const prec = avantRendu;
+      scene.onBeforeRender = function (...a) {
+        prec.apply(this, a);
+        if (aFaire) { aFaire = false; maj(); }
+      };
+      scene.onBeforeRender.etiquettes = true;
+    } else {
+      annulerImage();
+      annulerImage = sc.surImage(() => maj());
+    }
+  }
+  function arreter() {
+    annulerImage?.();
+    annulerImage = null;
+    const scene = sc.scene;
+    if (scene?.onBeforeRender?.etiquettes) scene.onBeforeRender = avantRendu;
+    avantRendu = null;
+    aFaire = false;
+  }
+  function basculer(oui = !allume) {
+    allume = oui;
+    calque.hidden = !oui;
+    bouton?.setAttribute('aria-pressed', String(oui));
+    if (oui) {
+      for (const e of ets) { e.vu = null; montrer(e, false); }
+      mesurer();
+      ordonner();
+      demarrer();
+    } else {
+      fermer(false);
+      arreter();
+    }
+  }
+
+  // ---------------------------------------------------------------- fiche
+
+  function ouvrir(i) {
+    if (choisi >= 0) { ets[choisi].nom.classList.remove('choisie'); ets[choisi].point.classList.remove('choisie'); ets[choisi].nom.setAttribute('aria-expanded', 'false'); }
+    choisi = i;
+    const e = ets[i];
+    e.nom.classList.add('choisie');
+    e.point.classList.add('choisie');
+    e.nom.setAttribute('aria-expanded', 'true');
+    fiche.querySelector('h3').textContent = e.r.nom;
+    fiche.querySelector('.et-texte').textContent = e.r.texte || '';
+    const src = fiche.querySelector('.et-source');
+    src.textContent = e.r.source ? `Source : ${e.r.source}` : '';
+    src.hidden = !e.r.source;
+    fiche.hidden = false;
+    ordonner();
+    placerFiche();
+    fiche.querySelector('[data-voir]').focus({ preventScroll: true });
+  }
+  function fermer(rendreFocus = true) {
+    if (choisi < 0) return;
+    const e = ets[choisi];
+    e.nom.classList.remove('choisie');
+    e.point.classList.remove('choisie');
+    e.nom.setAttribute('aria-expanded', 'false');
+    choisi = -1;
+    fiche.hidden = true;
+    ordonner();
+    if (rendreFocus && e.vu) e.nom.focus({ preventScroll: true });
+  }
+
+  let centre = null;
+  const centreMachine = () => centre || (centre = new THREE.Box3().setFromObject(m.objet).getCenter(new THREE.Vector3()));
+  /** Caméra vers l'organe : vue du repère, sinon à environ 2 m du point, du côté d'où l'on regarde déjà (dégagé). */
+  function voir(r) {
+    const p = r.point(new THREE.Vector3());
+    let pos, cible;
+    if (r.vue) ({ pos, cible } = r.vue);
+    else {
+      const c = sc.camera.position;
+      const d = new THREE.Vector3(c.x - p.x, 0, c.z - p.z);
+      if (d.lengthSq() < 1e-6) d.set(1, 0, 0);
+      d.normalize();
+      const ce = centreMachine(), dehors = new THREE.Vector3(p.x - ce.x, 0, p.z - ce.z);
+      if (dehors.lengthSq() > 1e-4) d.addScaledVector(dehors.normalize(), 0.5).normalize();
+      pos = [p.x + d.x * 1.75, p.y + 0.85, p.z + d.z * 1.75];
+      cible = p.toArray();
+    }
+    // le mode « Suivre la tête » ramènerait la caméra sur la tête : on l'éteint par son propre bouton
+    racine.querySelector('#suivre[aria-pressed="true"]')?.click();
+    sc.allerA(pos, cible, reduit.matches);
+  }
+
+  // ---------------------------------------------------------------- événements
+
+  bouton?.addEventListener('click', () => basculer(), ecoute);
+  calque.addEventListener('click', (ev) => {
+    const b = ev.target.closest('.et-nom');
+    if (b) { const i = Number(b.dataset.i); if (i === choisi) fermer(); else ouvrir(i); return; }
+    if (ev.target.closest('[data-fermer]')) fermer();
+    else if (ev.target.closest('[data-voir]') && choisi >= 0) voir(ets[choisi].r);
+  }, ecoute);
+  racine.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && choisi >= 0) { ev.stopPropagation(); fermer(); }
+  }, ecoute);
+  // le canevas reçoit les gestes : un toucher dans la vue ne ferme pas la fiche (on peut tourner autour de l'organe)
+  window.addEventListener('resize', () => { if (allume) mesurer(); }, ecoute);
+  document.fonts?.ready.then(() => { if (allume) mesurer(); });
+
+  return {
+    detruire() {
+      ac.abort();
+      arreter();
+      calque.remove();
+      if (bouton) { bouton.setAttribute('aria-pressed', 'false'); }
+    },
+  };
+}

@@ -357,6 +357,45 @@ export async function charger({ qualite, pause, progres }) {
     coulee.material.opacity = Math.min(1, e.flaque * 3);
   }
 
+  // ---------------------------------------------------------------- repères des étiquettes (etiquettes.js)
+  // Point au repos (repère de la foreuse) porté par le corps du squelette qui le déplace : il suit l'avance, la bascule
+  // et l'émerillon mis de côté. Côté −Z : face tournée vers le plancher de l'opérateur. Noms et rôles : livre de pièces
+  // FBRA-002 (data.json, procedures.json), squelette rig.js, texte des étapes.
+  const boiteCorps = (k) => {
+    const b = new THREE.Box3();
+    for (const c of groupes.get(k)?.children || []) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); b.union(c.geometry.boundingBox); }
+    return b;
+  };
+  const surCorps = (k, p) => groupes.has(k) && ((c) => c.copy(p).applyMatrix4(groupes.get(k).matrix).applyMatrix4(machine.matrixWorld));
+  const { headX: HX0, footX: FX, axisY: AY } = MECA;
+  const bTete = boiteCorps('Tete'), bEm = boiteCorps('Emerillon'), bTr = boiteCorps('Treuil');
+  const REPERES = [
+    { id: 'tete', nom: 'Tête de forage', point: surCorps('Tete', bTete.getCenter(new THREE.Vector3()).setZ(bTete.min.z + 0.02)), etapes: [0, 1, 3],
+      texte: 'Fait tourner la tige : moteur hydraulique A6VM160, transmission Funk 4 vitesses et chaîne triple entraînent la broche creuse (1 200 tr/min au plus). Elle avance et recule sur la poutre avec sa table.',
+      source: 'Tête de forage Boyles UM-012-100UG, livre de pièces p. 2.1 à 2.4' },
+    { id: 'mandrin', nom: 'Mandrin', point: surCorps('Tete', new THREE.Vector3(HX0 - 0.31, AY + 0.02, -0.15)), etapes: [1, 2, 3],
+      texte: 'À l\'arrière de la tête, il serre la tige et la fait tourner avec la broche. Fermé par ses ressorts, ouvert par la pression d\'huile.',
+      source: 'Mandrin Boyles H, livre de pièces p. 2.5 à 2.7' },
+    { id: 'serre-tiges', nom: 'Serre-tiges', point: surCorps('Mat', new THREE.Vector3(FX - 0.3985, AY + 0.03, -0.15)), etapes: [2, 3, 4],
+      texte: 'Retient la tige pendant que le mandrin s\'ouvre et que la tête recule (reprise de course, ajout de tige). Fermé par ses ressorts, ouvert par la pression d\'huile.',
+      source: 'Serre-tiges de pied Boyles 12HH UM-079-100A-12, livre de pièces p. 1.20 à 1.22, sur sa base p. 1.4' },
+    { id: 'emerillon', nom: 'Émerillon d\'eau', point: surCorps('Emerillon', bEm.getCenter(new THREE.Vector3()).setZ(bEm.min.z + 0.01)), etapes: [0, 4],
+      texte: 'Au bout arrière de la broche : l\'eau de forage y entre et passe par la tige jusqu\'à la couronne diamantée. On le dévisse pour ajouter une tige.',
+      source: 'Émerillon d\'eau UM-106-10011-UG, livre de pièces p. 1.16' },
+    { id: 'poutre', nom: 'Poutre d\'avance', point: surCorps('Mat', new THREE.Vector3(-0.6, 0.84, -0.277)), etapes: [1, 3],
+      texte: 'La table et la tête coulissent dessus, poussées par le vérin d\'avance logé dans la poutre : course de 1 808 mm.',
+      source: 'Poutre d\'avance FBRA-002-300BB, p. 1.3 ; vérin d\'avance UM-064-100Z, p. 1.11' },
+    { id: 'pied', nom: 'Plaque de pied', point: surCorps('Mat', new THREE.Vector3(FX - 0.03, 1.4, -0.15)),
+      texte: 'Au bout avant de la poutre : le vérin de relevage la pousse contre le rocher du front de taille.',
+      source: 'Plaque de pied FBRA-002-305BB, p. 1.3 ; vérin de relevage UM-064-300Z, p. 1.9' },
+    { id: 'treuil', nom: 'Treuil', point: surCorps('Treuil', bTr.getCenter(new THREE.Vector3()).setY(bTr.max.y - 0.02)),
+      texte: 'Treuil de câble de 10 000 pi (3 048 m) sur l\'arrière du traîneau : moteur White, chaîne 80 vers le tambour ; le câble passe par la poulie de la rallonge du mât.',
+      source: 'Treuil de câble UM-032-100A (FBRA-002-400HH), livre de pièces section 8 (p. 8.0 à 8.4)' },
+    { id: 'tige', nom: 'Tige de forage', point: surCorps('Mat', new THREE.Vector3(HX0 + 0.42, ROD.y, -ROD.r)), etapes: [1, 4],
+      texte: 'Tiges de 10 pi vissées en train : la tête les fait tourner et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
+      source: 'Taille B (Ø 55,6 mm), hors manuel (comme l\'export animé)' },
+  ].filter((r) => r.point);
+
   const tete = new THREE.Vector3();
   const sortie = new THREE.Vector3(FRONT - 0.02, COLLET.y, 0);
   const tout = new THREE.Group();
@@ -415,5 +454,6 @@ export async function charger({ qualite, pause, progres }) {
     },
     get etape() { return e.etape; },
     estForage() { return e.etape === 1 || e.etape === 3; },
+    reperes() { return REPERES; },
   };
 }
