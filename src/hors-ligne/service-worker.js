@@ -9,6 +9,8 @@
 //   ne devient actif qu'avec un cache complet.
 // - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, polices) est
 //   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau.
+// - Autres pages du site (simulation/, anciens visualiseurs des compresseurs) : chacune a son propre fichier. Elles
+//   sont demandées au réseau, pour avoir la version publiée ; sans réseau, la copie gardée à la dernière visite.
 // - Mise à jour : le navigateur relit sw.js à chaque ouverture avec du réseau ; une nouvelle version s'installe en
 //   arrière-plan et sert la page au chargement suivant. Le simulateur DU (simulateur-du/) a son propre service worker.
 
@@ -27,6 +29,9 @@ const PAGE = adresse('index.html');
 const PORTEE = adresse('./');
 const SIMULATEUR = adresse('simulateur-du/');
 const INVENTAIRE = adresse('inventaire-du-cache.json');
+const PAGES_A_PART = adresse('pages-a-part-du-catalogue'); // témoin gardé au passage : voir « activate »
+/** L'adresse est-elle celle de la page du catalogue (racine du site ou index.html, sans recherche ni ancre) ? */
+const estCatalogue = (url) => { const u = url.split(/[?#]/)[0]; return u === PORTEE || u === PAGE; };
 const SIMULTANES = 6;
 
 /** Empreinte d'un contenu, calculée comme au build : 12 premiers chiffres hexadécimaux de son SHA-256. */
@@ -81,11 +86,22 @@ self.addEventListener('install', (ev) => {
 
 self.addEventListener('activate', (ev) => {
   ev.waitUntil((async () => {
+    let ancienne = false; // une version précédente était installée sur l'appareil
     for (const nom of await caches.keys()) {
-      if (nom.startsWith(PREFIXE) && nom !== CACHE && nom !== PASSAGE) await caches.delete(nom);
+      if (nom.startsWith(PREFIXE) && nom !== CACHE && nom !== PASSAGE) { ancienne = true; await caches.delete(nom); }
     }
     await self.clients.claim();
+    // Les premières versions rendaient la page du catalogue à la place des autres pages du site (Simulation…). Au
+    // premier passage à une version qui les sert, un onglet resté sur une de ces adresses est rechargé, une seule
+    // fois par appareil (témoin PAGES_A_PART), pour montrer enfin la bonne page.
+    let recharger = false;
+    try {
+      const passage = await caches.open(PASSAGE);
+      recharger = ancienne && !(await passage.match(PAGES_A_PART));
+      await passage.put(PAGES_A_PART, new Response('1'));
+    } catch (e) { recharger = false; /* témoin impossible à garder (stockage plein) : pas de rechargement */ }
     for (const c of await self.clients.matchAll({ type: 'window' })) {
+      if (recharger && c.url.startsWith(PORTEE) && !estCatalogue(c.url)) { c.navigate(c.url.split('#')[0]).catch(() => {}); continue; }
       c.postMessage({ type: 'catalogue-pret', version: VERSION, fichiers: LISTE.size });
     }
   })());
@@ -107,14 +123,31 @@ async function repondre(req) {
   return reseau;
 }
 
+/** Page du site autre que le catalogue (Simulation…) : le réseau d'abord, pour la version publiée ; sans réseau,
+ *  la copie gardée à la dernière visite. */
+async function autrePage(req) {
+  const passage = await caches.open(PASSAGE);
+  const cle = req.url.split(/[?#]/)[0];
+  try {
+    const r = await fetch(req);
+    if (r.ok) passage.put(cle, r.clone()).catch(() => {});
+    return r;
+  } catch (err) {
+    const r = await passage.match(cle);
+    if (r) return r;
+    throw err;
+  }
+}
+
 self.addEventListener('fetch', (ev) => {
   const req = ev.request;
   if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = req.url;
   if (url.startsWith(SIMULATEUR)) return;
   if (req.mode === 'navigate' && url.startsWith(PORTEE)) {
-    // Page du site : la copie gardée, sans attendre le réseau.
-    ev.respondWith(caches.open(CACHE).then((c) => c.match(PAGE)).then((r) => r || fetch(req)));
+    // Page du catalogue : la copie gardée, sans attendre le réseau. Les autres pages du site ont leur propre fichier.
+    if (estCatalogue(url)) ev.respondWith(caches.open(CACHE).then((c) => c.match(PAGE)).then((r) => r || fetch(req)));
+    else ev.respondWith(autrePage(req));
     return;
   }
   const memeSite = url.startsWith(PORTEE);
