@@ -260,6 +260,7 @@ export async function charger({ qualite, pause, progres }) {
       ];
     },
     get etape() { return e.etape; },
+    estForage() { return e.etape <= 2; }, // air du marteau ouvert (mise en marche, forage, soufflage)
     sol: yColletMat,
   };
 }

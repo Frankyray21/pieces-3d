@@ -1,8 +1,8 @@
 // Page Simulation (simulation/) : séparée du catalogue des équipements.
-//   - accueil : les simulations 3D animées (foreuse au diamant STM-1500, forage ITH Cubex MRI 5200, compresseur R-55
-//     et surcompresseur), puis les simulateurs et jeux déjà publiés (simulateur DU, panneaux des compresseurs, jeu
-//     Chantier Cubex ITH) ;
-//   - #<machine> : la simulation plein écran (scène, cycle de travail en boucle, mesures, vues, son).
+//   - accueil : les simulations 3D animées (foreuses au diamant STM-1500 et BTI LP12, forage ITH Cubex MRI 5200, avec
+//     en option le compresseur R-55 et le surcompresseur), puis les simulateurs et jeux déjà publiés (simulateur DU, jeu
+//     Chantier Cubex ITH ; les panneaux des compresseurs restent dans le catalogue) ;
+//   - #<machine>[+option] : la simulation plein écran (ex. #cubex-mri-5200+compresseurs) (scène, cycle de travail en boucle, mesures, vues, son).
 // Chaque machine est un module chargé à la demande : seul le modèle choisi est construit.
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
@@ -21,17 +21,19 @@ const MACHINES = {
     image: '../equipment/stm-1500/vitrine.webp',
     resume: 'Forage au diamant (DD) dans le front de taille : broche à 900 tr/min, deux courses de l\'avance par tige de 10 pi, reprise de course, ajout de tige par l\'arrière de la broche, eau boueuse au collet.',
   },
+  'lp12-4845': {
+    charger: () => import('./lp12.js'),
+    titre: 'Foreuse au diamant BTI LP12',
+    image: '../equipment/lp12-4845/vitrine.webp',
+    resume: 'Forage au diamant (DD) avec le porteur BTI LP12 MRI 4845 : glissière DR Fab mise à l\'horizontale sur le bras, unité de rotation XHS à 900 tr/min, courses de 41 po, reprise de course, ajout de tiges de 5 pi, eau boueuse au collet.',
+  },
   'cubex-mri-5200': {
     charger: () => import('./cubex-5200.js'),
     titre: 'Cubex MRI 5200 : forage ITH',
     image: '../equipment/cubex-mri-5200/vitrine.webp',
     resume: 'Forage fond-de-trou vers le bas : rotation à 40 tr/min, frappe du marteau, poussière et éclats au collet, soufflage, tables, dévissage du saver sub et ajout des tiges de 5 pi.',
-  },
-  compresseurs: {
-    charger: () => import('./compresseurs.js'),
-    titre: 'Compresseur R-55 et surcompresseur',
-    image: '../equipment/surcompresseur-r55/vitrine.webp',
-    resume: 'L\'air du marteau ITH : démarrage, mise en pression à 125 psi puis 350 psi, marche en charge et à vide, purges, vibrations des moteurs et du bloc alternatif.',
+    // option : compresseur R-55 et surcompresseur derrière la foreuse, la demande d'air suivant le forage
+    options: { compresseurs: 'Avec les compresseurs (R-55 et surcompresseur)' },
   },
 };
 
@@ -39,14 +41,6 @@ const AUTRES = [
   {
     titre: 'Simulateur d\'opérateur DU', image: '../equipment/du311-std/vitrine.webp', lien: '../simulateur-du/', bouton: 'Ouvrir le simulateur',
     resume: 'Sandvik DU311 sur roues : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration. Utilisable sans réseau sous terre.',
-  },
-  {
-    titre: 'Panneau du compresseur R-55', image: '../equipment/compresseur-r55/vitrine.webp', lien: '../#compresseur-r55.simulation', bouton: 'Ouvrir le panneau',
-    resume: 'Cadrans et voyants vivants, cadenas, sectionneur, démarrage étoile-triangle, arrêt d\'urgence, scénarios notés et démonstration.',
-  },
-  {
-    titre: 'Panneau du surcompresseur', image: '../equipment/surcompresseur-r55/vitrine.webp', lien: '../#surcompresseur-r55.simulation', bouton: 'Ouvrir le panneau',
-    resume: 'Il reçoit l\'air du R-55 et le monte à 350 psi pour le marteau ITH de la Cubex : entrée BP, sortie HP, purge, ligne d\'air couplée au R-55.',
   },
   {
     titre: 'Jeu Chantier Cubex ITH', image: '../equipment/cubex-mri-5200/vitrine.webp', lien: 'https://frankyray21.github.io/Chantier-Cubex-ITH/', bouton: 'Ouvrir le jeu', externe: true,
@@ -70,7 +64,8 @@ function accueil() {
       ${Object.entries(MACHINES).map(([id, m]) => `<li class="sm-carte">
         <img src="${m.image}" alt="" loading="lazy">
         <div class="cb"><h3>${esc(m.titre)}</h3><p>${esc(m.resume)}</p>
-        <a class="ouvrir" href="#${id}">Lancer la simulation</a></div></li>`).join('')}
+        ${Object.entries(m.options || {}).map(([k, t]) => `<label class="sm-option"><input type="checkbox" data-option="${k}" data-machine="${id}"> ${esc(t)}</label>`).join('')}
+        <a class="ouvrir" href="#${id}" data-lien="${id}">Lancer la simulation</a></div></li>`).join('')}
     </ul>
     <h2 class="sm-section">Simulateurs et jeux</h2>
     <ul class="sm-cartes">
@@ -80,12 +75,18 @@ function accueil() {
         <a class="ouvrir secondaire" href="${m.lien}"${m.externe ? ' target="_blank" rel="noopener noreferrer"' : ''}>${esc(m.bouton)}</a></div></li>`).join('')}
     </ul>
   </main>`;
+  // options cochées : ajoutées au lien de la carte (#cubex-mri-5200+compresseurs)
+  app.querySelectorAll('[data-option]').forEach((c) => c.addEventListener('change', () => {
+    const id = c.dataset.machine;
+    const opts = [...app.querySelectorAll(`[data-machine="${id}"]:checked`)].map((x) => x.dataset.option);
+    app.querySelector(`[data-lien="${id}"]`).href = `#${[id, ...opts].join('+')}`;
+  }));
   window.scrollTo(0, 0);
 }
 
 const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
-async function simulation(id) {
+async function simulation(id, options = []) {
   const M = MACHINES[id];
   document.title = `${M.titre} · Simulation`;
   app.innerHTML = `
@@ -107,6 +108,7 @@ async function simulation(id) {
       <label class="sm-vitesse">Forage <select id="accel"></select></label>
       <span class="sm-vues" id="vues"></span>
       <button type="button" class="sm-btn" id="suivre" aria-pressed="false">Suivre la tête</button>
+      ${Object.entries(M.options || {}).map(([k]) => `<button type="button" class="sm-btn" data-bascule="${k}" aria-pressed="${options.includes(k)}">${options.includes(k) ? '✓ ' : '+ '}${k === 'compresseurs' ? 'Option compresseurs' : esc(k)}</button>`).join('')}
     </nav>
     <div class="sm-chargement" id="chargement"><div><p id="chTexte">Chargement…</p><div class="sm-jauge"><i id="chJauge"></i></div></div></div>
   </div>`;
@@ -123,6 +125,12 @@ async function simulation(id) {
     mod = await M.charger();
     if (ferme) return;
     m = await mod.charger({ qualite, pause: attendre, progres });
+    if (options.includes('compresseurs')) {
+      const C = await import('./compresseurs.js');
+      if (ferme) return;
+      const c = await C.charger({ qualite, pause: attendre, progres: (k, t) => progres(k, `Compresseurs : ${t}`) });
+      m = C.joindre(m, c);
+    }
   } catch (err) {
     console.error(err);
     if (!ferme) $('#chTexte').textContent = `La simulation n'a pas pu se charger : ${err.message}`;
@@ -149,7 +157,11 @@ async function simulation(id) {
   selA.innerHTML = INFO.accel.map((a) => `<option value="${a}"${a === accel ? ' selected' : ''}>${a === 1 ? 'temps réel' : `accéléré ×${a}`}</option>`).join('');
   selA.addEventListener('change', () => { accel = Number(selA.value); });
   if (INFO.accel.length < 2) selA.parentElement.hidden = true;
-  if (id === 'compresseurs') selA.parentElement.firstChild.textContent = 'Temps ';
+  app.querySelectorAll('[data-bascule]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.bascule;
+    const opts = options.includes(k) ? options.filter((x) => x !== k) : [...options, k];
+    location.hash = [id, ...opts].join('+');
+  }));
   $('#lecture').addEventListener('click', () => {
     pause = !pause;
     $('#lecture').textContent = pause ? 'Lecture' : 'Pause';
@@ -209,8 +221,10 @@ async function simulation(id) {
 
 function router() {
   if (courante) { courante.fermer(); courante = null; }
-  const id = decodeURIComponent(location.hash.slice(1));
-  if (MACHINES[id]) simulation(id);
+  let [id, ...options] = decodeURIComponent(location.hash.slice(1)).split('+');
+  // ancienne simulation des compresseurs : maintenant une option de la Cubex
+  if (id === 'compresseurs') { id = 'cubex-mri-5200'; options = ['compresseurs']; }
+  if (MACHINES[id]) simulation(id, options.filter((o) => MACHINES[id].options?.[o]));
   else accueil();
 }
 window.addEventListener('hashchange', router);

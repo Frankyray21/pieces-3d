@@ -7,6 +7,8 @@
 //   - surcompresseur : il reçoit l'air du R-55 (environ 90 psi à l'entrée, arrêt sous 45 psi) et le monte à 350 psi
 //     pour le marteau ITH ; bloc alternatif entraîné par courroies (le bloc et le moteur vibrent à chaque tour).
 // La demande d'air du marteau (forage en cours ou arrêté) fait varier la consommation.
+// Ce module n'est plus une simulation à part : c'est l'option « compresseurs » de la Cubex (joindre, plus bas),
+// placés derrière la foreuse dans la galerie, la demande d'air suivant le forage de la Cubex.
 // Les valeurs de régulation sont celles des fiches (à confirmer : absentes des plans et du manuel).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -76,6 +78,7 @@ export async function charger({ progres, pause }) {
     v1: 0, v2: 0, // vitesse des moteurs (0-1)
     p1: 0, p2: 0, // pressions (psi)
     charge1: false, charge2: false, demande: 0, purge1: 0, purge2: 0, tempsTotal: 0,
+    lien: null, // fonction : vrai quand la foreuse consomme de l'air (forage)
   };
 
   function avancer(dt, accel) {
@@ -86,6 +89,7 @@ export async function charger({ progres, pause }) {
     if (e.etape === 0 && T > 4) { e.etape = 1; e.t = 0; }
     else if (e.etape === 1 && e.p1 > 90) { e.etape = 2; e.t = 0; }
     else if (e.etape === 2 && T > 5) { e.etape = 3; e.t = 0; }
+    else if (e.lien && e.etape >= 3) { const f = e.lien(); e.etape = f ? 4 : 3; }
     else if (e.etape === 3 && T > 14) { e.etape = 4; e.t = 0; }
     else if (e.etape === 4 && T > 16) { e.etape = 5; e.t = 0; }
     else if (e.etape === 5 && T > 14) { e.etape = 3; e.t = 0; }
@@ -164,6 +168,40 @@ export async function charger({ progres, pause }) {
       ];
     },
     get etape() { return e.etape; },
+    lier(f) { e.lien = f; },
     lisse,
+  };
+}
+
+/**
+ * Option « compresseurs » d'une foreuse ITH : les deux compresseurs posés derrière la foreuse, dans la même galerie ;
+ * leur demande d'air suit le forage (foreuse.estForage). Rend une simulation combinée de même forme.
+ */
+export function joindre(f, c) {
+  const bf = new THREE.Box3().setFromObject(f.objet), bc = new THREE.Box3().setFromObject(c.objet);
+  c.objet.position.x = bf.min.x - 1.2 - bc.max.x;
+  const xc = c.objet.position.x, zc = (bc.min.z + bc.max.z) / 2;
+  const x0 = Math.min(f.galerie.x0, xc + bc.min.x - 2);
+  const objet = new THREE.Group();
+  objet.add(f.objet, c.objet);
+  c.lier(() => (f.estForage ? f.estForage() : false));
+  return {
+    ...f,
+    objet,
+    galerie: { ...f.galerie, x0, longueur: f.galerie.longueur + (f.galerie.x0 - x0), largeur: Math.max(f.galerie.largeur, c.galerie.largeur) },
+    vues: {
+      ...f.vues,
+      compresseurs: { nom: 'Compresseurs', pos: [xc + 4.6, 2.6, zc + 3.2], cible: [xc, 0.8, zc] },
+    },
+    get etape() { return f.etape; },
+    avancer(dt, accel) { f.avancer(dt, accel); c.avancer(dt, 1); },
+    poser(t) { f.poser(t); c.poser(t); },
+    effets(dt, fx) { f.effets(dt, fx); c.effets(dt, fx); },
+    son() {
+      const a = f.son(), b = c.son();
+      return { ...a, moteur: Math.max(a.moteur, b.moteur * 0.8), air: Math.max(a.air, b.air) };
+    },
+    // la pression d'air vient des compresseurs : la ligne « Air » de la foreuse est remplacée par les leurs
+    mesures(accel) { return [...f.mesures(accel).filter(([k]) => k !== 'Air'), ...c.mesures().slice(0, 2)]; },
   };
 }
