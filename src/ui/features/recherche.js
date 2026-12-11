@@ -132,6 +132,9 @@ function parse(q) {
 const matchAll = (hay, words) => words.length > 0 && words.every((w) => w.alts.some((a) => hay.includes(a)));
 /** Tous les mots trouvés sous leur forme saisie (« pompe » dans « Pompe à eau »), pas seulement par une traduction. */
 const matchLit = (hay, words) => words.length > 0 && words.every((w) => w.lit.some((a) => hay.includes(a)));
+/** Comme matchAll, mais un mot de 5 lettres ou plus peut aussi être au milieu d'un mot (« compresseur » trouve
+ * « Surcompresseur ») : pour les noms d'équipements, peu nombreux. */
+const matchIn = (hay, words) => words.length > 0 && words.every((w) => w.alts.some((a) => hay.includes(a) || (a.trim().length >= 5 && hay.includes(a.trim()))));
 /** Bonus d'une correspondance par la forme saisie : à score égal, elle passe devant une traduction (« pompe » → PUMP). */
 const LIT = 60;
 
@@ -372,7 +375,7 @@ export default {
           const nom = hayOf(e.name, e.id, e.manufacturer);
           let s = 0;
           if (matchAll(nom, P.words)) s = 2000 + (matchLit(nom, P.words) ? LIT : 0);
-          else if (matchAll(hayOf(e.name, e.id, e.manufacturer, e.category), P.words)) s = 1800;
+          else if (matchIn(hayOf(e.name, e.id, e.manufacturer, e.category), P.words)) s = 1800;
           const rang = VITRINE.indexOf(e.id);
           if (s) out.eq.push({ e: { kind: 'eq', eq: e }, s: s + (rang >= 0 ? 300 - rang : 0) });
         }
