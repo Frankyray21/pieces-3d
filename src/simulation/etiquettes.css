@@ -1,0 +1,33 @@
+/* Étiquettes 3D des organes (etiquettes.js) : calque au-dessus du canevas, sous les panneaux de l'écran (z-index 3 et
+   plus). Seules les pastilles et la fiche reçoivent les clics : la vue se tourne partout ailleurs.
+   --et-haut, --et-bas : bandes gardées libres pour la fiche (barre du haut, étape et commandes du bas). */
+.et-calque { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; --et-haut: 70px; --et-bas: 150px; }
+.et-calque[hidden] { display: none; }
+.et-point, .et-trait, .et-nom, .et-fiche { position: absolute; left: 0; top: 0; will-change: transform; }
+.et-point { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px rgba(13,17,22,.85), 0 0 6px rgba(0,0,0,.6); }
+.et-trait { width: 1px; height: 1.5px; margin-top: -0.75px; background: rgba(229,234,240,.75); transform-origin: 0 50%; box-shadow: 0 0 2px rgba(0,0,0,.7); }
+.et-nom { z-index: 1; pointer-events: auto; margin: 0; padding: 6px 11px; min-height: 30px; border-radius: 999px; border: 1px solid var(--line); background: rgba(13,17,22,.84); color: var(--ink); font: 600 13px/1.1 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.45); }
+/* cible tactile d'au moins 44 px sans grossir la pastille */
+.et-nom::after { content: ''; position: absolute; inset: -7px -4px; }
+.et-nom:hover { border-color: #4a5a6c; }
+.et-nom.choisie { border-color: var(--accent); color: #ffd2b0; background: rgba(40,22,8,.9); }
+.et-point.choisie { background: var(--accent); }
+.et-point[hidden], .et-trait[hidden], .et-nom[hidden], .et-fiche[hidden] { display: none; }
+
+.et-fiche { z-index: 2; pointer-events: auto; width: min(280px, calc(100vw - 16px)); padding: 12px 14px; border-radius: 12px; background: var(--verre); border: 1px solid var(--accent); color: var(--ink); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 22px rgba(0,0,0,.5); }
+.et-fiche h3 { margin: 0 0 4px; font: 700 20px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; color: #ffd2b0; outline: none; }
+.et-fiche .et-texte { margin: 0; font-size: 14px; line-height: 1.45; color: #c3ccd6; }
+.et-fiche .et-source { margin: 6px 0 0; font-size: 12px; line-height: 1.35; color: var(--muted); }
+.et-actions { display: flex; gap: 8px; margin-top: 10px; }
+.et-btn { min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line); background: rgba(13,17,22,.6); color: var(--ink); font: 600 14px/1 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+.et-btn.primaire { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); min-width: 72px; }
+
+@media (max-width: 720px) {
+  .et-calque { --et-haut: 112px; --et-bas: 190px; }
+  .et-nom { font-size: 12px; padding: 5px 9px; min-height: 26px; }
+  .et-nom::after { inset: -9px -4px; }
+  .et-btn { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .et-point, .et-trait, .et-nom, .et-fiche { transition: none; }
+}

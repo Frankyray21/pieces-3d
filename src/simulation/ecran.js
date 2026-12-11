@@ -1,0 +1,570 @@
+// Écran de simulation (plein écran) : scène 3D, cycle de travail, frise des étapes, lecture (pause, pas à pas,
+// répétition d'une étape, vitesse du forage), mesures, vues, réglages (son, voix, qualité, plein écran, capture, aide),
+// raccourcis clavier et écran de chargement.
+//
+// Contrat d'un module de machine (stm-1500.js, dr1500.js, cubex-5200.js) : INFO { id, titre, sous, accel, accelDefaut }
+// et charger({ qualite, pause, progres }) → { decor?, galerie?, objet, etapes, vues, vueDepart, suivre?, avancer(dt, accel),
+// allerEtape(i), progression(), poser(t), effets(dt, fx), son(), tremblement(), mesures(accel), etape, estForage() }.
+//   - allerEtape(i) : met le cycle au début de l'étape i de la tige en cours, dans un état cohérent (avance, tige,
+//     mandrin, serre-tiges, tables, rotation, eau, air, compteurs) ; ensuite etape === i et le cycle enchaîne normalement ;
+//   - progression() : avancement de l'étape en cours, de 0 à 1, jamais décroissant dans une étape ;
+//   - vues : { clé: { nom, pos, cible, etroit?: { pos, cible } } } ; « etroit » est la vue des écrans en hauteur.
+// (cycle.js fournit les deux aux trois machines ; compresseurs.js les recopie avec la foreuse.)
+import './ecran.css';
+import { MACHINES } from './machines.js';
+import { esc } from './outils.js';
+import { appareil, creerScene, creerGalerie, qualiteChoisie, CLE_QUALITE } from './scene.js';
+import { creerParticules } from './particules.js';
+import { creerSons } from './sons.js';
+import { creerVoix } from './voix.js';
+import { installerEtiquettes } from './etiquettes.js';
+
+const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+const CLE_AIDE = 'pieces3d.simulation.aide-vue';
+const lire = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const ecrire = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* stockage bloqué */ } };
+/** Nom de fichier sans accents ni espaces. */
+const nomFichier = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// Plein écran (API Fullscreen, préfixe webkit pour Safari sur iPad ; absent sur iPhone : bouton masqué).
+const D = document;
+const pleinEcranPossible = () => !!(D.fullscreenEnabled || D.webkitFullscreenEnabled);
+const enPleinEcran = () => !!(D.fullscreenElement || D.webkitFullscreenElement);
+function basculerPleinEcran() {
+  if (enPleinEcran()) return (D.exitFullscreen || D.webkitExitFullscreen).call(D)?.catch?.(() => {});
+  const el = D.documentElement;
+  return (el.requestFullscreen || el.webkitRequestFullscreen).call(el)?.catch?.(() => {});
+}
+
+// Icônes (traits simples, couleur du texte).
+const I = (d, extra = '') => `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${d}</svg>`;
+const ICONES = {
+  lecture: I('<path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/>'),
+  pause: I('<path d="M7 5v14M17 5v14" stroke-width="3.2"/>'),
+  prec: I('<path d="M15 5l-7 7 7 7"/>'),
+  suiv: I('<path d="M9 5l7 7-7 7"/>'),
+  pas: I('<path d="M5 5v14l8-7zM17 5v14" />'),
+  repeter: I('<path d="M4 12a8 8 0 0 1 13.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 0 1-13.7 5.6L4 15.5M4 20v-4.5h4.5"/>'),
+  reglages: I('<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'),
+  plein: I('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  fermer: I('<path d="M6 6l12 12M18 6L6 18"/>'),
+  deplier: I('<path d="M6 9l6 6 6-6"/>'),
+  capture: I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  aide: I('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.3"/>'),
+};
+
+const RACCOURCIS = [
+  ['Espace', 'Lecture ou pause'],
+  ['← →', 'Étape précédente ou suivante'],
+  ['1 à 9', 'Vues'],
+  ['S', 'Suivre la tête'],
+  ['E', 'Étiquettes des organes'],
+  ['F', 'Plein écran'],
+  ['M', 'Son'],
+  ['?', 'Aide'],
+  ['Échap', 'Fermer un panneau'],
+];
+
+/** Ouvre la simulation d'une machine dans `app`. Rend tout de suite { fermer() } ; le chargement se poursuit en arrière-plan.
+ *  Un changement de qualité graphique remonte la simulation sur place ; « Réessayer » (échec) recharge la page. */
+export function ouvrirSimulation(app, id, options = []) {
+  let courante = null;
+  const relancer = () => { courante?.fermer(true); courante = monter(app, id, options, relancer); };
+  relancer();
+  return { fermer() { courante?.fermer(false); courante = null; } };
+}
+
+function monter(app, id, options, relancer) {
+  const M = MACHINES[id];
+  document.title = `${M.titre} · Simulation`;
+  const tactile = matchMedia('(pointer: coarse)').matches;
+  app.innerHTML = `
+  <div class="sm-sim">
+    <div class="sm-vue" id="vue"></div>
+    <header class="sm-barre">
+      <a class="sm-retour" href="#" aria-label="Retour aux simulations">${ICONES.prec}<span>Simulations</span></a>
+      <div class="sm-titre"><strong>${esc(M.titre)}</strong><span id="sous"></span></div>
+      <div class="sm-barre-outils">
+        <button type="button" class="sm-btn sm-icone" id="plein" aria-pressed="false" aria-label="Plein écran" title="Plein écran (F)" hidden>${ICONES.plein}</button>
+        <button type="button" class="sm-btn sm-icone" id="reglages" aria-expanded="false" aria-controls="panReglages" aria-haspopup="dialog" title="Réglages">${ICONES.reglages}<span>Réglages</span></button>
+      </div>
+    </header>
+
+    <section class="sm-mesures" id="mesures" aria-label="Mesures" hidden>
+      <button type="button" class="sm-mesures-tete" id="mesTete" aria-expanded="true" aria-controls="mesListe">
+        <span class="sm-mesures-nom">Mesures</span><span class="sm-mesures-resume" id="mesResume" aria-hidden="true"></span>${ICONES.deplier}
+      </button>
+      <dl class="sm-mesures-liste" id="mesListe"></dl>
+    </section>
+
+    <section class="sm-cycle" id="cycle" aria-label="Cycle de travail" hidden>
+      <div class="sm-etape" id="etape">
+        <div class="sm-etape-tete">
+          <button type="button" class="sm-btn sm-icone sm-compact" data-nav="prec" aria-label="Étape précédente">${ICONES.prec}</button>
+          <button type="button" class="sm-etape-titre" id="etDeplier" aria-expanded="false" aria-controls="etTexte">
+            <span class="sm-etape-num" id="etNum"></span><h2 id="etTitre"></h2>${ICONES.deplier}
+          </button>
+          <button type="button" class="sm-btn sm-icone sm-compact" data-nav="suiv" aria-label="Étape suivante">${ICONES.suiv}</button>
+        </div>
+        <p id="etTexte"></p>
+        <p class="sm-attente" id="attente" hidden>Fin de l'étape : <strong>Suivant</strong> pour continuer.</p>
+        <i class="sm-etape-jauge" aria-hidden="true"><b id="etJauge"></b></i>
+      </div>
+      <ol class="sm-frise" id="frise" aria-label="Étapes du cycle"></ol>
+      <div class="sm-commandes">
+        <div class="sm-lecture" role="group" aria-label="Lecture">
+          <button type="button" class="sm-btn sm-icone sm-large" data-nav="prec" aria-label="Étape précédente" title="Étape précédente (←)">${ICONES.prec}</button>
+          <button type="button" class="sm-btn primaire" id="lecture" title="Lecture ou pause (Espace)"><span id="lectureIco">${ICONES.pause}</span><span id="lectureTxt">Pause</span></button>
+          <button type="button" class="sm-btn sm-icone sm-large" data-nav="suiv" aria-label="Étape suivante" title="Étape suivante (→)">${ICONES.suiv}</button>
+          <button type="button" class="sm-btn" id="pasapas" aria-pressed="false" title="Pause à la fin de chaque étape">${ICONES.pas}<span>Pas à pas</span></button>
+          <button type="button" class="sm-btn" id="repeter" aria-pressed="false" title="L'étape en cours rejoue en boucle">${ICONES.repeter}<span>Répéter l'étape</span></button>
+        </div>
+        <div class="sm-defile" id="defile">
+          <div class="sm-vitesse" id="vitesse" role="group" aria-labelledby="vitNom" aria-describedby="vitNote">
+            <span class="sm-vitesse-nom"><span id="vitNom">Vitesse du forage</span><small id="vitNote">manœuvres en temps réel</small></span>
+            <span class="sm-segments" id="accel"></span>
+          </div>
+          <div class="sm-vues" role="group" aria-label="Vues">
+            <span id="vues" class="sm-segments"></span>
+            <button type="button" class="sm-btn" id="suivre" aria-pressed="false" title="Suivre la tête (S)">Suivre la tête</button>
+            <button type="button" class="sm-btn" id="etiquettes" aria-pressed="false" title="Étiquettes (E)" hidden>Étiquettes</button>
+            ${Object.entries(M.options || {}).map(([k]) => `<button type="button" class="sm-btn" data-bascule="${k}" aria-pressed="${options.includes(k)}">${k === 'compresseurs' ? 'Compresseurs' : esc(k)}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+    </section>
+    <p class="sm-cache" id="annonce" aria-live="polite" aria-atomic="true"></p>
+
+    <div class="sm-voile" id="voile" hidden></div>
+    <div class="sm-panneau" id="panReglages" role="dialog" aria-modal="false" aria-labelledby="regTitre" hidden>
+      <div class="sm-panneau-tete"><h2 id="regTitre">Réglages</h2><button type="button" class="sm-btn sm-icone" data-fermer aria-label="Fermer les réglages">${ICONES.fermer}</button></div>
+      <div class="sm-reglage">
+        <span id="sonNom">Son de la machine</span>
+        <button type="button" class="sm-bascule" id="son" role="switch" aria-checked="false" aria-labelledby="sonNom"><i></i></button>
+      </div>
+      <div class="sm-reglage" id="voixLigne" hidden>
+        <span id="voixNom">Lire les étapes à voix haute</span>
+        <button type="button" class="sm-bascule" id="voix" role="switch" aria-checked="false" aria-labelledby="voixNom"><i></i></button>
+      </div>
+      <div class="sm-reglage sm-reglage-bloc">
+        <span id="qualNom">Qualité graphique</span>
+        <span class="sm-segments" role="radiogroup" aria-labelledby="qualNom" id="qualite">
+          ${[['auto', 'Automatique'], ['basse', 'Basse'], ['moyenne', 'Moyenne'], ['haute', 'Haute']].map(([k, t]) => `<button type="button" class="sm-btn" role="radio" data-qualite="${k}" aria-checked="false">${t}</button>`).join('')}
+        </span>
+        <small id="qualNote"></small>
+      </div>
+      <div class="sm-panneau-actions">
+        <button type="button" class="sm-btn" id="regPlein" hidden>${ICONES.plein}<span>Plein écran</span></button>
+        <button type="button" class="sm-btn" id="capture">${ICONES.capture}<span>Capture d'écran</span></button>
+        <button type="button" class="sm-btn" id="regAide">${ICONES.aide}<span>Aide</span></button>
+      </div>
+    </div>
+
+    <div class="sm-aide" id="aide" role="dialog" aria-modal="true" aria-labelledby="aideTitre" hidden>
+      <div class="sm-aide-carte">
+        <h2 id="aideTitre">Regarder la machine</h2>
+        <ul class="sm-gestes">
+          <li><b>Tourner</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec la souris'}</span></li>
+          <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris'}</span></li>
+          <li><b>Déplacer</b><span>${tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'}</span></li>
+          <li><b>Étapes</b><span>${tactile ? 'Toucher' : 'Cliquer'} une étape pour y revenir ; Pas à pas s'arrête à la fin de chaque étape</span></li>
+        </ul>
+        <h3>Raccourcis clavier</h3>
+        <dl class="sm-touches">${RACCOURCIS.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
+        <button type="button" class="sm-btn primaire" data-fermer>Compris</button>
+      </div>
+    </div>
+
+    <div class="sm-chargement" id="chargement" style="--image: url('${esc(M.image)}')">
+      <div class="sm-chargement-carte">
+        <strong class="sm-chargement-titre">${esc(M.titre)}</strong>
+        <div class="sm-jauge" role="progressbar" aria-label="Chargement de la simulation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chJaugeBarre"><i id="chJauge"></i></div>
+        <p id="chTexte" aria-live="polite">Chargement…</p>
+        <div class="sm-erreur" id="chErreur" hidden>
+          <p><strong>La simulation n'a pas pu se charger.</strong> Vérifiez la connexion, puis réessayez.</p>
+          <p class="sm-erreur-detail" id="chDetail"></p>
+          <div class="sm-erreur-actions">
+            <button type="button" class="sm-btn primaire" id="reessayer">Réessayer</button>
+            <a class="sm-btn" href="#">Retour aux simulations</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  const $ = (s) => app.querySelector(s);
+  const $$ = (s) => app.querySelectorAll(s);
+  const qualite = appareil();
+  const sc = creerScene($('#vue'), qualite);
+  const sons = creerSons();
+  const voix = creerVoix();
+  let ferme = false;
+  const defaire = []; // écouteurs et minuteries à retirer à la fermeture
+  const ecouter = (cible, type, f, o) => { cible.addEventListener(type, f, o); defaire.push(() => cible.removeEventListener(type, f, o)); };
+  let etiquettes = null; // étiquettes 3D des organes (etiquettes.js), détruites à la fermeture
+  const courante = {
+    fermer(garderPleinEcran) {
+      ferme = true;
+      defaire.forEach((f) => f());
+      etiquettes?.detruire?.();
+      voix.detruire();
+      sc.detruire();
+      sons.detruire();
+      if (!garderPleinEcran && enPleinEcran()) basculerPleinEcran();
+      if (window.__sim?.sc === sc) delete window.__sim;
+    },
+  };
+  const progres = (k, txt) => {
+    $('#chJauge').style.width = `${Math.round(k * 100)}%`;
+    $('#chJaugeBarre').setAttribute('aria-valuenow', String(Math.round(k * 100)));
+    $('#chTexte').textContent = txt;
+  };
+  // un module qui n'a pas pu se charger reste en échec dans la page (cache des modules) : on recharge la page
+  $('#reessayer').addEventListener('click', () => location.reload());
+
+  (async () => {
+  let mod, m;
+  try {
+    mod = await M.charger();
+    if (ferme) return;
+    m = await mod.charger({ qualite, pause: attendre, progres });
+    if (options.includes('compresseurs')) {
+      const C = await import('./compresseurs.js');
+      if (ferme) return;
+      const c = await C.charger({ qualite, pause: attendre, progres: (k, t) => progres(k, `Compresseurs : ${t}`) });
+      m = C.joindre(m, c);
+    }
+  } catch (err) {
+    console.error(err);
+    if (ferme) return;
+    $('#chargement').classList.add('erreur');
+    $('#chTexte').hidden = true;
+    $('#chJaugeBarre').hidden = true;
+    $('#chErreur').hidden = false;
+    $('#chDetail').textContent = err?.message || String(err);
+    $('#reessayer').focus();
+    return;
+  }
+  if (ferme) return;
+  const { INFO } = mod;
+  $('#sous').textContent = INFO.sous;
+  sc.scene.add(m.objet);
+  // décor : galerie et plancher de la visite (foreuses au diamant) ou galerie procédurale
+  let gal;
+  if (m.decor) {
+    gal = m.decor;
+    sc.scene.add(gal.groupe);
+    sc.limiter(gal.limites);
+  } else {
+    gal = creerGalerie({ ...m.galerie, qualite });
+    sc.scene.add(gal.groupe);
+    const G = { largeur: 6, hauteur: 4.2, longueur: 16, x0: -8, ...m.galerie };
+    sc.limiter({ x0: G.x0, x1: G.front ?? G.x0 + G.longueur, demi: G.largeur / 2, hauteur: G.hauteur });
+  }
+  const fx = creerParticules(sc.scene, qualite.particules);
+  // projecteur de travail tourné vers la machine
+  sc.projecteur.target.position.set(0, 0.8, 0);
+  // un décor peut placer lui-même l'éclairage de la scène (place de travail de la visite : plancher.js)
+  gal.eclairer?.(sc);
+  // Vue d'une machine. Sur un écran en hauteur (téléphone), une vue peut donner sa variante « etroit », réglée à la
+  // main et prise telle quelle ; sinon la caméra recule d'elle-même (scene.js).
+  const allerVue = (v, instant = false) => {
+    const e = v.etroit && sc.camera.aspect < 0.8 ? v.etroit : null;
+    sc.allerA((e || v).pos, (e || v).cible, instant, e ? 1 : undefined);
+  };
+  allerVue(m.vues[m.vueDepart], true);
+
+  // ---------------------------------------------------------------- état de la lecture
+
+  const N = m.etapes.length;
+  const reprise = typeof m.allerEtape === 'function';
+  let pause = false, accel = INFO.accelDefaut, suivi = false;
+  let pasAPas = false, repete = null, enAttente = false; // enAttente : pas à pas arrêté en fin d'étape
+
+  // ---------------------------------------------------------------- frise des étapes
+
+  $('#frise').innerHTML = m.etapes.map((x, i) => `<li><button type="button" class="sm-frise-etape" data-i="${i}" title="${esc(x.titre)}">
+    <span class="n">${i + 1}</span><span class="t">${esc(x.titre)}</span><i aria-hidden="true"><b></b></i></button></li>`).join('');
+  const boutonsEtape = [...$$('#frise button')];
+  if (!reprise) { boutonsEtape.forEach((b) => { b.disabled = true; }); $$('[data-nav]').forEach((b) => { b.hidden = true; }); $('#pasapas').hidden = true; $('#repeter').hidden = true; }
+
+  function aller(i) {
+    if (!reprise) return;
+    m.allerEtape(i);
+    if (repete !== null) repete = m.etape;
+    enAttente = false;
+    majLecture();
+  }
+  function precedente() { aller(Math.max(0, m.etape - 1)); }
+  function suivante() {
+    if (!reprise) return;
+    if (enAttente) { pause = false; enAttente = false; majLecture(); return; } // pas à pas : Suivant continue
+    if (m.etape < N - 1) return aller(m.etape + 1);
+    // dernière étape : on termine la manœuvre d'un coup pour passer à la tige suivante
+    const avant = m.etape, rapide = Math.max(...INFO.accel);
+    for (let k = 0; k < 6000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
+    if (repete !== null) repete = m.etape;
+    enAttente = false;
+    majLecture();
+  }
+  boutonsEtape.forEach((b) => b.addEventListener('click', () => aller(Number(b.dataset.i))));
+  $$('[data-nav]').forEach((b) => b.addEventListener('click', () => (b.dataset.nav === 'prec' ? precedente() : suivante())));
+  // téléphone en paysage : peu de hauteur, le texte de l'étape et les mesures ne s'ouvrent pas en même temps
+  const basEcran = matchMedia('(max-height: 500px)');
+  const deplierEtape = (ouvert) => {
+    $('#etDeplier').setAttribute('aria-expanded', String(ouvert));
+    $('#etape').classList.toggle('deplie', ouvert);
+    if (ouvert && basEcran.matches) deplierMesures(false);
+  };
+  $('#etDeplier').addEventListener('click', () => deplierEtape($('#etDeplier').getAttribute('aria-expanded') !== 'true'));
+
+  // ---------------------------------------------------------------- lecture, pas à pas, répétition, vitesse
+
+  function majLecture() {
+    $('#lectureIco').innerHTML = pause ? ICONES.lecture : ICONES.pause;
+    $('#lectureTxt').textContent = pause ? (enAttente ? 'Continuer' : 'Lecture') : 'Pause';
+    $('#lecture').setAttribute('aria-label', pause ? (enAttente ? 'Continuer' : 'Lecture') : 'Pause');
+    $('#attente').hidden = !enAttente;
+    $('#etape').classList.toggle('attente', enAttente);
+    $('#pasapas').setAttribute('aria-pressed', String(pasAPas));
+    $('#repeter').setAttribute('aria-pressed', String(repete !== null));
+  }
+  const basculerLecture = () => { pause = !pause; enAttente = false; majLecture(); };
+  $('#lecture').addEventListener('click', basculerLecture);
+  $('#pasapas').addEventListener('click', () => { pasAPas = !pasAPas; if (!pasAPas && enAttente) { pause = false; enAttente = false; } majLecture(); });
+  $('#repeter').addEventListener('click', () => { repete = repete === null ? m.etape : null; majLecture(); });
+
+  const accels = INFO.accel;
+  $('#accel').innerHTML = accels.map((a) => `<button type="button" class="sm-btn" data-accel="${a}" aria-pressed="${a === accel}" title="${a === 1 ? 'Forage en temps réel' : `Forage accéléré ${a} fois`}">×${a}</button>`).join('');
+  $('#accel').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-accel]');
+    if (!b) return;
+    accel = Number(b.dataset.accel);
+    $$('#accel [data-accel]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  });
+  if (accels.length < 2) $('#vitesse').hidden = true;
+
+  // ---------------------------------------------------------------- vues, suivi, options
+
+  const cles = Object.keys(m.vues);
+  $('#vues').innerHTML = cles.map((k, i) => `<button type="button" class="sm-btn" data-vue="${k}" title="Vue ${esc(m.vues[k].nom)}${i < 9 ? ` (${i + 1})` : ''}">${esc(m.vues[k].nom)}</button>`).join('');
+  const bSuivre = $('#suivre');
+  const majSuivi = (on) => { suivi = on; bSuivre.setAttribute('aria-pressed', String(on)); sc.suivre(on ? m.suivre : null); };
+  function vue(k) {
+    const v = m.vues[k];
+    if (!v) return;
+    majSuivi(false);
+    allerVue(v);
+  }
+  $('#vues').addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (b) vue(b.dataset.vue); });
+  if (!m.suivre) bSuivre.hidden = true;
+  bSuivre.addEventListener('click', () => majSuivi(!suivi));
+  $$('[data-bascule]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.bascule;
+    const opts = options.includes(k) ? options.filter((x) => x !== k) : [...options, k];
+    location.hash = [id, ...opts].join('+');
+  }));
+
+  // ---------------------------------------------------------------- panneaux : réglages, aide
+
+  const panneau = $('#panReglages'), aide = $('#aide'), voile = $('#voile');
+  let retourFocus = null;
+  function ouvrirReglages(on = panneau.hidden) {
+    panneau.hidden = !on;
+    voile.hidden = !on;
+    $('#reglages').setAttribute('aria-expanded', String(on));
+    if (on) { retourFocus = document.activeElement; panneau.querySelector('[data-fermer]').focus(); } else retourFocus?.focus?.();
+  }
+  function ouvrirAide(on = aide.hidden) {
+    if (on) ouvrirReglages(false);
+    aide.hidden = !on;
+    if (on) { retourFocus = document.activeElement; aide.querySelector('[data-fermer]').focus(); } else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
+  }
+  $('#reglages').addEventListener('click', () => ouvrirReglages());
+  panneau.querySelector('[data-fermer]').addEventListener('click', () => ouvrirReglages(false));
+  voile.addEventListener('click', () => ouvrirReglages(false));
+  // l'aide se ferme d'un geste : toucher n'importe où
+  aide.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('.sm-aide-carte') || ev.target.closest('[data-fermer]')) { ev.preventDefault(); ouvrirAide(false); } });
+  aide.querySelector('[data-fermer]').addEventListener('click', () => ouvrirAide(false));
+  $('#regAide').addEventListener('click', () => ouvrirAide(true));
+
+  // son
+  const bSon = $('#son');
+  const basculerSon = () => { bSon.setAttribute('aria-checked', String(sons.basculer())); };
+  bSon.addEventListener('click', basculerSon);
+  // voix (option masquée sans API ni voix française)
+  voix.surDisponible((ok) => { $('#voixLigne').hidden = !ok; if (!ok && voix.actif) voix.basculer(false); });
+  $('#voix').addEventListener('click', () => {
+    const on = voix.basculer();
+    $('#voix').setAttribute('aria-checked', String(on));
+    if (on) direEtape();
+  });
+  // qualité graphique (préférence gardée ; l'adresse ?qualite= reste prioritaire) : la simulation se recharge
+  const { choix, adresse } = qualiteChoisie();
+  $$('[data-qualite]').forEach((b) => {
+    b.setAttribute('aria-checked', String(b.dataset.qualite === choix));
+    b.disabled = adresse;
+    b.addEventListener('click', () => {
+      if (b.dataset.qualite === choix) return;
+      ecrire(CLE_QUALITE, b.dataset.qualite === 'auto' ? null : b.dataset.qualite);
+      relancer();
+    });
+  });
+  $('#qualNote').textContent = adresse
+    ? `Imposée par l'adresse de la page (${choix}).`
+    : `Actuelle : ${qualite.niveau}. Changer de qualité recharge la simulation.`;
+  // plein écran
+  const bPlein = $('#plein'), rPlein = $('#regPlein');
+  if (pleinEcranPossible()) {
+    bPlein.hidden = false; rPlein.hidden = false;
+    bPlein.addEventListener('click', basculerPleinEcran);
+    rPlein.addEventListener('click', basculerPleinEcran);
+    const majPlein = () => {
+      const on = enPleinEcran();
+      bPlein.setAttribute('aria-pressed', String(on));
+      bPlein.setAttribute('aria-label', on ? 'Quitter le plein écran' : 'Plein écran');
+      rPlein.querySelector('span').textContent = on ? 'Quitter le plein écran' : 'Plein écran';
+    };
+    ecouter(document, 'fullscreenchange', majPlein);
+    ecouter(document, 'webkitfullscreenchange', majPlein);
+    majPlein();
+  }
+  // capture d'écran : la vue 3D seule, en PNG
+  $('#capture').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.href = sc.capturer();
+    a.download = `${nomFichier(INFO.id || id)}-etape-${m.etape + 1}-${nomFichier(m.etapes[m.etape].titre)}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  });
+
+  // ---------------------------------------------------------------- mesures
+
+  const mes = $('#mesures');
+  const mesTete = $('#mesTete');
+  // petit écran (téléphone) : bandeau replié au départ
+  const petit = matchMedia('(max-width: 720px), (max-height: 500px)').matches;
+  function deplierMesures(on) {
+    mesTete.setAttribute('aria-expanded', String(on));
+    mes.classList.toggle('replie', !on);
+    if (on && basEcran.matches) deplierEtape(false);
+  }
+  deplierMesures(!petit);
+  mesTete.addEventListener('click', () => deplierMesures(mesTete.getAttribute('aria-expanded') !== 'true'));
+  const ETATS = { ouvert: 'ouvert', ouverte: 'ouvert', ouverts: 'ouvert', ouvertes: 'ouvert', 'fermé': 'ferme', 'fermée': 'ferme', 'fermés': 'ferme', 'fermées': 'ferme', 'en mouvement': 'mouvement' };
+  let lignes = [];
+  function majMesures() {
+    const L = m.mesures(accel);
+    if (lignes.length !== L.length) {
+      $('#mesListe').innerHTML = L.map(() => '<div><dt></dt><dd><b></b></dd></div>').join('');
+      lignes = [...$$('#mesListe > div')].map((d) => ({ k: d.querySelector('dt'), v: d.querySelector('b'), dd: d.querySelector('dd') }));
+    }
+    L.forEach(([k, v], i) => {
+      const l = lignes[i];
+      if (l.k.textContent !== k) l.k.textContent = k;
+      if (l.v.textContent !== v) {
+        l.v.textContent = v;
+        const etat = ETATS[v] || '';
+        l.dd.className = etat ? `sm-etat ${etat}` : '';
+      }
+    });
+    $('#mesResume').textContent = L.slice(0, 2).map(([k, v]) => `${k} ${v}`).join('   ');
+  }
+
+  // ---------------------------------------------------------------- affichage de l'étape
+
+  let etapeAff = -1;
+  function direEtape() {
+    const E = m.etapes[m.etape];
+    voix.dire(`${E.titre}. ${E.texte}`);
+  }
+  function majEtape() {
+    etapeAff = m.etape;
+    const E = m.etapes[etapeAff];
+    $('#etNum').textContent = `${etapeAff + 1} / ${N}`;
+    $('#etTitre').textContent = E.titre;
+    $('#etTexte').textContent = E.texte;
+    boutonsEtape.forEach((b, i) => {
+      if (i === etapeAff) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      b.classList.toggle('fait', i < etapeAff);
+      b.querySelector('b').style.transform = i < etapeAff ? 'scaleX(1)' : 'scaleX(0)';
+    });
+    $('#annonce').textContent = `Étape ${etapeAff + 1} sur ${N} : ${E.titre}`;
+    direEtape();
+  }
+
+  // ---------------------------------------------------------------- clavier
+
+  ecouter(window, 'keydown', (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+    const t = ev.target;
+    if (t?.closest?.('input, select, textarea, [contenteditable=""], [contenteditable="true"]')) return;
+    const k = ev.key;
+    if (k === 'Escape') {
+      if (!aide.hidden) ouvrirAide(false);
+      else if (!panneau.hidden) ouvrirReglages(false);
+      else return;
+      ev.preventDefault();
+      return;
+    }
+    if (k === '?') { ev.preventDefault(); ouvrirAide(); return; }
+    if (!aide.hidden) return;
+    const fait = () => ev.preventDefault();
+    if (k === ' ' || k === 'Spacebar') { fait(); basculerLecture(); }
+    else if (k === 'ArrowLeft') { fait(); precedente(); }
+    else if (k === 'ArrowRight') { fait(); suivante(); }
+    else if (/^[1-9]$/.test(k)) { if (cles[Number(k) - 1]) { fait(); vue(cles[Number(k) - 1]); } }
+    else if (k === 's' || k === 'S') { if (!bSuivre.hidden) { fait(); bSuivre.click(); } }
+    else if (k === 'e' || k === 'E') { const b = $('#etiquettes'); if (b && !b.hidden) { fait(); b.click(); } }
+    else if (k === 'f' || k === 'F') { if (pleinEcranPossible()) { fait(); basculerPleinEcran(); } }
+    else if (k === 'm' || k === 'M') { fait(); basculerSon(); }
+  });
+
+  // ---------------------------------------------------------------- boucle
+
+  let tHud = 0;
+  const silence = { moteur: 0, rotation: 0, eau: 0, air: 0, frappe: 0 };
+  sc.surImage((dt, t) => {
+    const avant = m.etape;
+    if (!pause) m.avancer(dt, accel);
+    if (m.etape !== avant) {
+      // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
+      if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
+      if (pasAPas) { pause = true; enAttente = true; majLecture(); }
+    }
+    m.poser(t);
+    if (!pause) m.effets(dt, fx);
+    fx.maj(pause ? 0 : dt, 0);
+    fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
+    sons.maj(pause ? silence : m.son(), dt);
+    sc.trembler(pause ? 0 : m.tremblement());
+    if (m.etape !== etapeAff) majEtape();
+    const p = reprise && m.progression ? m.progression() : 0;
+    boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
+    $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;
+    tHud -= dt;
+    if (tHud <= 0) { tHud = 0.25; majMesures(); }
+  });
+  // rangée qui défile (téléphone) : bord estompé tant qu'il reste des commandes à droite
+  const defile = $('#defile');
+  const majDefile = () => defile.classList.toggle('au-bout', defile.scrollLeft + defile.clientWidth >= defile.scrollWidth - 4);
+  defile.addEventListener('scroll', majDefile, { passive: true });
+  ecouter(window, 'resize', majDefile);
+
+  majLecture();
+  majMesures();
+  mes.hidden = false;
+  $('#cycle').hidden = false;
+  majDefile();
+  // accès pour les essais automatisés (scripts de capture)
+  window.__sim = { sc, m, gal, fx };
+  // étiquettes 3D des organes (bouton « Étiquettes », touche E) : la machine donne ses repères par m.reperes()
+  if (m.reperes) etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
+  $('#chargement').classList.add('fini');
+  const tFin = setTimeout(() => $('#chargement')?.remove(), 600);
+  defaire.push(() => clearTimeout(tFin));
+  // aide à la première ouverture (ne revient pas ; rouvrable par « ? » ou les réglages)
+  if (!lire(CLE_AIDE) && !/[?&]aide=non\b/.test(location.search)) ouvrirAide(true);
+  })();
+  return courante;
+}

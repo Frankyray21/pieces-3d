@@ -1,6 +1,6 @@
 // Simulation de la foreuse au diamant (DD) Usinage Marcotte STM-1500 : modèle P010 du catalogue (src/models/stm-1500),
-// rendu mobile par son squelette (rig.js : avance, broche, tête, émerillon, mât), dans une galerie, l'avance à 0°
-// pointée sur le front de taille.
+// rendu mobile par son squelette (rig.js : avance, broche, tête, émerillon, mât), posée sur le plancher de forage de la
+// Visite Plancher MRI (plancher.js), mât basculé de 30° vers le bas, plaque de pied au front de taille.
 //
 // Cycle de forage d'une tige de 10 pi (3,048 m) avec une avance de 1 808 mm (manuel : pages 1.01, 1.8, 2.2 à 2.5) :
 //   1. mise en marche : rotation de la broche jusqu'à 900 tr/min, eau de forage ouverte ;
@@ -20,12 +20,19 @@ import builders from '../models/stm-1500/index.js';
 import { resolve, pose, REST, ROD } from '../models/stm-1500/rig.js';
 import { MECA } from '../models/stm-1500/drill.js';
 import { fondre } from './fusion.js';
+import { chargerPlancher, versSim } from './plancher.js';
+import { repriseCycle } from './cycle.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
 const S2 = ROD_L - S; // 1,240 m
-const FRONT = 1.7; // front de taille (x du repère de la foreuse) : la plaque de pied y est appuyée
-const RELEVAGE = FRONT - MECA.footX; // le vérin de relevage pousse la poutre jusqu'au roc
+// Pose sur le plancher de la visite (dépôt Visite-Plancher-MRI, version validée : « foreuse fixe à −30 ») : traîneau
+// en K.POS = (1,85 ; 0,23 ; −1,07) du repère de la visite, mât basculé sur le tube avant de 30° (trou descendant),
+// poutre avancée par le vérin de relevage jusqu'au front de taille.
+const POSE = versSim(1.85, 0.23, -1.07);
+const BASCULE = (30 * Math.PI) / 180;
+const RELEVAGE = 0.45; // plaque de pied au front (x = 2,14 m du traîneau)
+const FRONT = 2.29 - POSE.x; // front de taille, repère de la foreuse
 const TR_MIN = 900;
 const PENETRATION = 0.1; // m/min
 const VISU_MAX = 6; // tours/s affichés au plus (au-delà, l'œil ne suit plus : effet stroboscopique)
@@ -63,6 +70,7 @@ export const INFO = {
 };
 
 export async function charger({ qualite, pause, progres }) {
+  const decor = await chargerPlancher({ qualite, foreuse: 'stm', progres });
   progres(0.1, 'Construction de la foreuse (manuel de pièces)');
   await pause();
   const modele = buildProcedural(builders, 'P010', { quality: qualite.facettes });
@@ -90,6 +98,7 @@ export async function charger({ qualite, pause, progres }) {
   });
   const machine = new THREE.Group();
   machine.name = 'STM-1500';
+  machine.position.copy(POSE); // place de la foreuse sur le plancher (visite, K.POS)
   const groupes = new Map();
   for (const [k, liste] of parCorps) {
     const g = new THREE.Group();
@@ -170,6 +179,12 @@ export async function charger({ qualite, pause, progres }) {
   neuve.visible = false;
   machine.add(train, neuve);
 
+  // Collet : l'axe des tiges (mât basculé) rencontre le front de taille.
+  const J0 = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE });
+  const a0 = new THREE.Vector3(ROD.x0, ROD.y, 0).applyMatrix4(J0.get('Mat'));
+  const d0 = new THREE.Vector3(1, 0, 0).transformDirection(J0.get('Mat'));
+  const COLLET = a0.clone().addScaledVector(d0, (FRONT - a0.x) / d0.x);
+
   // Flaque d'eau boueuse au pied du front : grandit pendant le forage.
   // bord irrégulier et fondu (texture d'opacité dessinée)
   const cf = document.createElement('canvas');
@@ -184,7 +199,7 @@ export async function charger({ qualite, pause, progres }) {
   const alphaFlaque = new THREE.CanvasTexture(cf);
   const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: 0.04, metalness: 0, transparent: true, alphaMap: alphaFlaque, depthWrite: false, envMapIntensity: 1.6 }));
   flaque.rotation.x = -Math.PI / 2;
-  flaque.position.set(FRONT - 0.5, 0.004, 0);
+  flaque.position.set(FRONT - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
   flaque.receiveShadow = true;
   machine.add(flaque);
@@ -201,18 +216,19 @@ export async function charger({ qualite, pause, progres }) {
     xc.bezierCurveTo(x0 + (Math.random() - 0.5) * 30, 170, x1 + (Math.random() - 0.5) * 30, 340, x1, 512);
     xc.stroke();
   }
-  const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, MECA.axisY), new THREE.MeshStandardMaterial({
+  const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, COLLET.y), new THREE.MeshStandardMaterial({
     color: 0x1e1b18, roughness: 0.06, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
     polygonOffset: true, polygonOffsetFactor: -2,
   }));
   coulee.rotation.y = -Math.PI / 2;
-  coulee.position.set(FRONT - 0.006, MECA.axisY / 2, 0);
+  coulee.position.set(FRONT - 0.006, COLLET.y / 2, 0);
   coulee.material.opacity = 0;
   machine.add(coulee);
   // Trou au front de taille (collet).
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;
-  collet.position.set(FRONT - 0.003, MECA.axisY, 0);
+  collet.position.set(FRONT - 0.003, COLLET.y, 0);
+  collet.scale.set(1, 1 / Math.abs(d0.x), 1); // trou incliné : ellipse sur le front
   machine.add(collet);
 
   progres(1, 'Prête');
@@ -237,7 +253,7 @@ export async function charger({ qualite, pause, progres }) {
   // Durées des manœuvres (s, temps réel).
   const D = { marche: 3, arret: 2.5, reprise: 7, ajout: 26 };
 
-  function avancer(dt, accel) {
+  function avancerCycle(dt, accel) {
     e.t += dt;
     const vitesseForage = (PENETRATION / 60) * accel; // m/s affichés
     let rpmCible = 0, eauCible = 0;
@@ -292,12 +308,27 @@ export async function charger({ qualite, pause, progres }) {
     if (e.etape === 1 || e.etape === 3) e.flaque = Math.min(1, e.flaque + dt * 0.02 * Math.sqrt(accel));
   }
 
+  // Reprise d'étape (écran de simulation) : allerEtape(i) remet le début de l'étape i de la tige en cours,
+  // progression() donne l'avancement de l'étape (forage : course faite ; manœuvres : temps écoulé). La mise en
+  // marche ne revient pas dans le cycle d'une tige : elle se reconstruit d'après le début de la 1re course
+  // (broche arrêtée, eau coupée).
+  const DUREES = [D.marche, 0, D.reprise, 0, D.ajout];
+  const copierEtat = (s) => ({ ...s, emerillon: s.emerillon.clone(), neuve: s.neuve && { ...s.neuve }, depart: s.depart && { ...s.depart } });
+  const cycle = repriseCycle({
+    e, avancer: avancerCycle, nombre: ETAPES.length, rapide: 600,
+    copier: copierEtat,
+    remettre: (x, s) => { const em = x.emerillon; Object.assign(x, s, { emerillon: em }); em.copy(s.emerillon); },
+    brute: () => (e.etape === 1 ? 1 - e.avance / S : e.etape === 3 ? 1 - e.avance / S2 : e.t / DUREES[e.etape]),
+    synthese: { 0: { depuis: 1, faire: (s) => ({ ...s, etape: 0, t: 0, rpm: 0, eau: 0, mandrin: true, serre: false, neuve: null }) } },
+  });
+  const avancer = cycle.avancer;
+
   // ---------------------------------------------------------------- pose
 
   const vibre = new THREE.Matrix4();
   const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
   function poser(temps) {
-    const J = pose(bones, { ...REST, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1 });
+    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1 });
     // Petite vibration de la tête et de la table pendant le forage (broche à 900 tr/min, couronne sur le roc).
     const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
     vibre.makeTranslation(a * Math.sin(temps * 97), a * Math.sin(temps * 131 + 1), a * Math.sin(temps * 113 + 2));
@@ -326,24 +357,73 @@ export async function charger({ qualite, pause, progres }) {
     coulee.material.opacity = Math.min(1, e.flaque * 3);
   }
 
+  // ---------------------------------------------------------------- repères des étiquettes (etiquettes.js)
+  // Point au repos (repère de la foreuse) porté par le corps du squelette qui le déplace : il suit l'avance, la bascule
+  // et l'émerillon mis de côté. Côté −Z : face tournée vers le plancher de l'opérateur. Noms et rôles : livre de pièces
+  // FBRA-002 (data.json, procedures.json), squelette rig.js, texte des étapes.
+  const boiteCorps = (k) => {
+    const b = new THREE.Box3();
+    for (const c of groupes.get(k)?.children || []) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); b.union(c.geometry.boundingBox); }
+    return b;
+  };
+  const surCorps = (k, p) => groupes.has(k) && ((c) => c.copy(p).applyMatrix4(groupes.get(k).matrix).applyMatrix4(machine.matrixWorld));
+  const { headX: HX0, footX: FX, axisY: AY } = MECA;
+  const bTete = boiteCorps('Tete'), bEm = boiteCorps('Emerillon'), bTr = boiteCorps('Treuil');
+  const REPERES = [
+    { id: 'tete', nom: 'Tête de forage', point: surCorps('Tete', bTete.getCenter(new THREE.Vector3()).setZ(bTete.min.z + 0.02)), etapes: [0, 1, 3],
+      texte: 'Fait tourner la tige : moteur hydraulique A6VM160, transmission Funk 4 vitesses et chaîne triple entraînent la broche creuse (1 200 tr/min au plus). Elle avance et recule sur la poutre avec sa table.',
+      source: 'Tête de forage Boyles UM-012-100UG, livre de pièces p. 2.1 à 2.4' },
+    { id: 'mandrin', nom: 'Mandrin', point: surCorps('Tete', new THREE.Vector3(HX0 - 0.31, AY + 0.02, -0.15)), etapes: [1, 2, 3],
+      texte: 'À l\'arrière de la tête, il serre la tige et la fait tourner avec la broche. Fermé par ses ressorts, ouvert par la pression d\'huile.',
+      source: 'Mandrin Boyles H, livre de pièces p. 2.5 à 2.7' },
+    { id: 'serre-tiges', nom: 'Serre-tiges', point: surCorps('Mat', new THREE.Vector3(FX - 0.3985, AY + 0.03, -0.15)), etapes: [2, 3, 4],
+      texte: 'Retient la tige pendant que le mandrin s\'ouvre et que la tête recule (reprise de course, ajout de tige). Fermé par ses ressorts, ouvert par la pression d\'huile.',
+      source: 'Serre-tiges de pied Boyles 12HH UM-079-100A-12, livre de pièces p. 1.20 à 1.22, sur sa base p. 1.4' },
+    { id: 'emerillon', nom: 'Émerillon d\'eau', point: surCorps('Emerillon', bEm.getCenter(new THREE.Vector3()).setZ(bEm.min.z + 0.01)), etapes: [0, 4],
+      texte: 'Au bout arrière de la broche : l\'eau de forage y entre et passe par la tige jusqu\'à la couronne diamantée. On le dévisse pour ajouter une tige.',
+      source: 'Émerillon d\'eau UM-106-10011-UG, livre de pièces p. 1.16' },
+    { id: 'poutre', nom: 'Poutre d\'avance', point: surCorps('Mat', new THREE.Vector3(-0.6, 0.84, -0.277)), etapes: [1, 3],
+      texte: 'La table et la tête coulissent dessus, poussées par le vérin d\'avance logé dans la poutre : course de 1 808 mm.',
+      source: 'Poutre d\'avance FBRA-002-300BB, p. 1.3 ; vérin d\'avance UM-064-100Z, p. 1.11' },
+    { id: 'pied', nom: 'Plaque de pied', point: surCorps('Mat', new THREE.Vector3(FX - 0.03, 1.4, -0.15)),
+      texte: 'Au bout avant de la poutre : le vérin de relevage la pousse contre le rocher du front de taille.',
+      source: 'Plaque de pied FBRA-002-305BB, p. 1.3 ; vérin de relevage UM-064-300Z, p. 1.9' },
+    { id: 'treuil', nom: 'Treuil', point: surCorps('Treuil', bTr.getCenter(new THREE.Vector3()).setY(bTr.max.y - 0.02)),
+      texte: 'Treuil de câble de 10 000 pi (3 048 m) sur l\'arrière du traîneau : moteur White, chaîne 80 vers le tambour ; le câble passe par la poulie de la rallonge du mât.',
+      source: 'Treuil de câble UM-032-100A (FBRA-002-400HH), livre de pièces section 8 (p. 8.0 à 8.4)' },
+    { id: 'tige', nom: 'Tige de forage', point: surCorps('Mat', new THREE.Vector3(HX0 + 0.42, ROD.y, -ROD.r)), etapes: [1, 4],
+      texte: 'Tiges de 10 pi vissées en train : la tête les fait tourner et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
+      source: 'Taille B (Ø 55,6 mm), hors manuel (comme l\'export animé)' },
+  ].filter((r) => r.point);
+
   const tete = new THREE.Vector3();
-  const sortie = new THREE.Vector3(FRONT - 0.02, MECA.axisY, 0);
+  const sortie = new THREE.Vector3(FRONT - 0.02, COLLET.y, 0);
+  const tout = new THREE.Group();
+  tout.add(machine);
   return {
-    objet: machine,
-    galerie: { largeur: 6.6, hauteur: 3.8, longueur: 13, x0: FRONT - 13 + 0.3, front: FRONT, collet: [MECA.axisY, 0] },
+    decor,
+    objet: tout,
     etapes: ETAPES,
     vues: {
-      ensemble: { nom: 'Ensemble', pos: [-2.6, 2.5, 2.8], cible: [-0.2, 0.85, 0] },
-      tete: { nom: 'Tête', pos: [-0.4, 1.8, 1.5], cible: [-1.3, 1.2, 0] },
-      collet: { nom: 'Collet', pos: [0.6, 1.55, 1.3], cible: [1.6, 1.15, 0] },
-      arriere: { nom: 'Arrière', pos: [-4.6, 2.1, -1.9], cible: [-1.2, 1.0, 0] },
+      // repère de la simulation (front vers +X ; foreuse en z ≈ 1,07, plancher secondaire de l'opérateur en z < 0) ;
+      // caméras entre le front et la cage (x > −2,4), dégagées de la clôture, du dead-man et des racks
+      ensemble: { nom: 'Ensemble', pos: [-2.2, 2.7, -1.9], cible: [1.0, 1.0, 0.8] },
+      tete: { nom: 'Tête', pos: [-0.6, 2.2, -0.9], cible: [0.7, 1.4, 1.07] },
+      collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [2.2, 0.7, 1.07] },
+      // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
+      arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, 1.07], cible: [1.2, 0.6, 1.07] } },
     },
     vueDepart: 'ensemble',
     suivre() {
-      tete.set(MECA.headX - e.avance + RELEVAGE, MECA.axisY, 0);
+      const g = groupes.get('Tete');
+      // point de la tête sur l'axe, au repos, porté par la pose du corps « Tete » (avance et bascule comprises)
+      tete.set(MECA.headX, MECA.axisY, 0);
+      if (g) tete.applyMatrix4(g.matrix);
       return machine.localToWorld(tete.clone());
     },
     avancer,
+    allerEtape: cycle.allerEtape,
+    progression: cycle.progression,
     poser,
     effets(dt, fx) {
       // eau boueuse au collet : jet vers l'arrière et vers le bas, gouttes qui tombent le long du front
@@ -375,5 +455,6 @@ export async function charger({ qualite, pause, progres }) {
     },
     get etape() { return e.etape; },
     estForage() { return e.etape === 1 || e.etape === 3; },
+    reperes() { return REPERES; },
   };
 }

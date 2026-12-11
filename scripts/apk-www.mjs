@@ -3,7 +3,8 @@
 // réseau. Copie dans apk/www/ exactement ce que chaque page charge, d'après la liste de son service worker (dist/sw.js
 // pour le catalogue, dist/simulateur-du/sw.js pour le simulateur, écrites au build) et, pour la page Simulation
 // (simulation/index.html, ouverte par le bouton « Ouvrir la simulation » de l'accueil), en suivant ses références de
-// proche en proche (son code, ses polices, les modèles d'équipements qu'elle nomme) : l'APK n'emporte pas tout le site
+// proche en proche (son code, ses polices, les modèles d'équipements qu'elle nomme, et tout son dossier simulation/ :
+// place de travail des foreuses au diamant, vignettes) : l'APK n'emporte pas tout le site
 // (près de 900 Mo). L'app pour ordinateur (scripts/desktop-www.mjs) reprend ce contenu tel quel. L'app s'ouvre sur le catalogue (index.html du site) ; le simulateur est à un bouton de l'accueil. Les chemins gardent leur place par rapport à dist/
 // (simulateur-du/, assets/, equipment/du311-std/...), donc les liens relatifs de la page restent bons.
 //
@@ -42,6 +43,15 @@ function pageSimulation() {
       if (existsSync(resolve(DIST, m)) && statSync(resolve(DIST, m)).isFile()) aVoir.push(m);
     }
   }
+  // Dossier de la page (public/simulation/ : place de travail des foreuses au diamant, vignettes de l'accueil) : ses
+  // fichiers sont chargés par des adresses bâties dans le code, que la recherche ci-dessus ne peut pas suivre.
+  const dossier = (d) => {
+    for (const f of readdirSync(resolve(DIST, d), { withFileTypes: true })) {
+      if (f.isDirectory()) dossier(`${d}/${f.name}`);
+      else vus.add(`${d}/${f.name}`);
+    }
+  };
+  dossier('simulation');
   if (vus.size < 5) throw new Error(`page Simulation : trop peu de fichiers (${vus.size})`);
   return [...vus];
 }
