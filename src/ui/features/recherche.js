@@ -326,7 +326,7 @@ export default {
     ctx.on('equipment', () => { ensureCurrent(); if (!pop.hidden) render(); });
 
     // ---------------------------------------------------------------- recherche
-    const LIMITS = { eq: 6, part: 30, asm: 12, page: 10 };
+    const LIMITS = { eq: 8, part: 30, asm: 12, page: 10 }; // eq : les 8 foreuses du catalogue pour « foreuse »
     // Places gardées à chaque autre équipement avant la coupe (tour à tour) : à score égal, l'ordre de l'index ne doit
     // pas évincer un équipement entier (« pompe » depuis l'accueil). L'équipement affiché passe d'abord.
     const PER_EQ = { eq: 1, part: 4, asm: 3, page: 2 };
