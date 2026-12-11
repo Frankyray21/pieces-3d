@@ -17,11 +17,59 @@
   "build": {
     "appId": "io.github.frankyray21.catalogueequipement3d",
     "productName": "Catalogue équipement 3D",
-    "files": ["main.cjs", "preload.cjs", "www/**/*"],
-    "directories": { "output": "sortie", "buildResources": "build" },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }], "artifactName": "catalogue-equipement-3d-windows.${ext}" },
-    "nsis": { "oneClick": false, "perMachine": false, "allowToChangeInstallationDirectory": true, "createDesktopShortcut": true, "shortcutName": "Catalogue équipement 3D" },
-    "mac": { "target": [{ "target": "dmg", "arch": ["universal"] }], "category": "public.app-category.reference", "artifactName": "catalogue-equipement-3d-mac.${ext}", "identity": "-" },
-    "linux": { "target": [{ "target": "AppImage", "arch": ["x64"] }], "category": "Education", "artifactName": "catalogue-equipement-3d-linux.${ext}" }
-  }
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "www/**/*"
+    ],
+    "directories": {
+      "output": "sortie",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "catalogue-equipement-3d-windows.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Catalogue équipement 3D"
+    },
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
+      "category": "public.app-category.reference",
+      "artifactName": "catalogue-equipement-3d-mac.${ext}",
+      "identity": "-"
+    },
+    "linux": {
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "category": "Education",
+      "artifactName": "catalogue-equipement-3d-linux.${ext}"
+    },
+    "publish": null
+  },
+  "repository": "github:Frankyray21/pieces-3d"
 }
