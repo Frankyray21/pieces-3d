@@ -116,7 +116,7 @@ export default {
       el.className = 'dn';
       el.innerHTML = render(eq, don);
       const filtrer = wire(el, eq);
-      document.title = `Données techniques · ${eq.name} · Pièces 3D`;
+      document.title = `Données techniques · ${eq.name} · Catalogue équipement 3D`;
       const page = ctx.ui.showPage(`Données techniques — ${eq.name}`, el, { icon: 'liste' });
       restore(el, page.element, filtrer);
       // Section demandée par le lien qui vient d'ouvrir la page (une nouvelle entrée d'historique : rien à rétablir).

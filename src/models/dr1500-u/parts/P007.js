@@ -7,7 +7,8 @@
 // l'arceau du bout moteur (prise sur sa face −X) ; transformateur sur une tablette au milieu ; double cooler à
 // deux ventilateurs dans le flanc −Z, drain cooler au coin −X/−Z ; filtre de pression sous le dessus.
 // Aucune cote au manuel : voir GP (mesures sur les dessins, échelle du moteur NEMA) ; chaque cote ci-dessous dit
-// sa source. Ni boyaux ni câbles (non dessinés).
+// sa source. Ni boyaux ni câbles ici (non dessinés) : ceux de la place de travail sont dans la racine P001
+// (parts/_boyaux.js), branchés sur les orifices de GROUPE_ORIFICES.
 import { GP, slab, arc, rect, faisceau, ventilateur, poignee, charniere } from './_groupes.js';
 import { IN } from '../layout.js';
 
@@ -32,6 +33,28 @@ const RES = { x0: 0.5, x1: 1.15, y0: GP.mid + t / 2, y1: 1.0, z: 0.55 };
 const BOX = { x0: -1.08, x1: -0.32, y0: 0.22, y1: 1.08, z0: 0.4, z1: 0.6 };
 // Double cooler SBV6 (deux ventilateurs 24 V) dans le flanc −Z entre le poteau x −0,75 et l'arceau du milieu.
 const COOL = { x0: -0.725, x1: GP.xMid - tr, y0: 0.22, y1: 1.07, z: -0.52, e: 0.08 };
+
+// Valve directionnelle M4-12-3 (rep. 5) : trois sections, posée sur le réservoir, tournée de 180° [mesure p. 8].
+const VALVE = { pos: [0.75, RES.y1 + 0.06, -0.33], n: 3, sw: 0.05, h: 0.12, d: 0.11 };
+
+// Orifices du groupe raccordés par les boyaux de la racine P001 (parts/_boyaux.js) : point de raccordement dans le
+// repère local et sens de sortie. Aucun n'est désigné au manuel pour la foreuse : affectations = hypothèses du modèle.
+//   valve  : six orifices de travail A / B des trois sections (dessus de la valve ; bouchons six-pans au dessin),
+//            par section (x décroissant) : côté −Z (« ext ») puis côté +Z (« int », sous le levier) ;
+//   rotA, rotB : brides des orifices haute pression de la pompe hydrostatique AA4VG125 (flanc +Z) ;
+//   refroidisseur : orifice bas du double cooler SBV6 (vers +X), arrivée du drain ;
+//   prise : face de la prise (plug) de la boîte électrique PA706 (vers −X, derrière la fenêtre du panneau PP7169).
+const plugV = Math.min(VALVE.sw * 0.42, VALVE.d * 0.22, 0.03); // six-pans des orifices (shapes.js, valveBank)
+export const GROUPE_ORIFICES = {
+  valve: [-1, 0, 1].flatMap((i) => [1, -1].map((s) => ({
+    p: [VALVE.pos[0] - i * VALVE.sw, VALVE.pos[1] + VALVE.h / 2 + plugV * 0.4, VALVE.pos[2] - s * VALVE.d * 0.22],
+    n: [0, 1, 0], cote: s > 0 ? 'ext' : 'int',
+  }))),
+  rotA: { p: [(PG.x0 + PG.x1) / 2 + 0.04, AY - 0.06, PG.w / 2 + 0.025], n: [0, 0, 1] },
+  rotB: { p: [(PG.x0 + PG.x1) / 2 + 0.04, AY + 0.06, PG.w / 2 + 0.025], n: [0, 0, 1] },
+  refroidisseur: { p: [COOL.x1 + 0.025, COOL.y0 + 0.025, COOL.z], n: [1, 0, 0] },
+  prise: { p: [BOX.x0 - 0.062, 0.88, 0.5], n: [-1, 0, 0] },
+};
 
 export default function P007(api) {
   const S = api.S, { box, cyl, lathe, at, group, merged, tube, ring, torus, bolt, nut, fitting } = S;
@@ -192,7 +215,7 @@ export default function P007(api) {
   // ------------------------------------------------------------------ 5 — Valve directionnelle M4-12-3
   // Distributeur monobloc à trois sections et leviers, sur le dessus du réservoir côté −Z (page 8) ; les leviers
   // sortent par l'ouverture entre le hood filtreur et le hood diesel (P008).
-  api.part('5', at(S.valveBank(3, { sw: 0.05, h: 0.12, d: 0.11 }), [0.75, rt + 0.06, -0.33], [0, Math.PI, 0]), [0.6, 0.7, 0]);
+  api.part('5', at(S.valveBank(VALVE.n, { sw: VALVE.sw, h: VALVE.h, d: VALVE.d }), VALVE.pos, [0, Math.PI, 0]), [0.6, 0.7, 0]);
 
   // ------------------------------------------------------------------ 6 — Pompe de transfert FR-152 (Fill-Rite)
   // Pompe 12 V à engrenages : moteur rond, corps de pompe, interrupteur à levier, sortie coudée et pistolet

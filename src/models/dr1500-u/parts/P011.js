@@ -13,6 +13,16 @@
 // restent à l'écart du mandrin (entraxe broche–arbre menant de layout.js).
 import { DRV, CAR, SD, tour, plaqueX } from './_tete.js';
 
+// Bloc de raccordement arrière du moteur AA6VM160 (le long de X, repère de P012) et ses orifices, lus par
+// parts/_boyaux.js : A et B (faces des brides SAE, du côté +Z et −Z du bloc ; lequel est A n'est pas au manuel :
+// hypothèse du modèle) et bout du raccord de drain (vers le haut), avec leur sens de sortie.
+const MB = { b1: -0.72, p1: -0.82 };
+export const MOTEUR_ORIFICES = {
+  A: { p: [(MB.b1 + MB.p1) / 2, DRV.y - 0.03, DRV.z + 0.097], n: [0, 0, 1] },
+  B: { p: [(MB.b1 + MB.p1) / 2, DRV.y - 0.03, DRV.z - 0.097], n: [0, 0, -1] },
+  drain: { p: [MB.b1 - 0.02, DRV.y + 0.112 + 0.0318, DRV.z - SD * 0.06], n: [0, 1, 0] },
+};
+
 export default function P011(api) {
   const { S } = api;
   const { at, group, box, cyl, nut, rod } = S;
@@ -67,7 +77,7 @@ export default function P011(api) {
   // 1 — Moteur hydraulique Rexroth AA6VM160HD1/63W : arbre cannelé, bride carrée 200 à 4 trous, corps de pistons,
   // bloc de raccordement arrière avec orifices A et B à bride SAE sur les côtés, régulateur hydraulique HD sur le
   // dessus, orifice de drain.
-  const M = { f0: Tr.r1, f1: Tr.r1 - 0.025, b1: -0.72, p1: -0.82 };
+  const M = { f0: Tr.r1, f1: Tr.r1 - 0.025, ...MB };
   const sOut = -SD; // orifice de drain du côté de la broche
   api.part('1', group(
     T([[0, M.f0], [0.0235, M.f0], [0.0235, M.f0 + 0.043], [0.022, M.f0 + 0.045], [0, M.f0 + 0.045]], 'steel', 24),

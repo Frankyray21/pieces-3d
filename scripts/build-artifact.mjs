@@ -82,7 +82,7 @@ const extrasJson = JSON.stringify(extras).replace(/</g, '\\u003c');
 // Déclaration d'encodage en tête : servie sans « charset » (aperçu local, serveur statique), la page reste lue en
 // UTF-8 (sinon les textes et les expressions régulières du module seraient mal décodés).
 const page = `<meta charset="utf-8">
-<title>Pièces 3D</title>
+<title>Catalogue équipement 3D</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 ${fonts}

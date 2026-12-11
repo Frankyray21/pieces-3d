@@ -1,0 +1,134 @@
+# App pour ordinateur « Catalogue équipement 3D » (demande de François, 2026-12-11) : le même contenu hors ligne que
+# l'APK Android (catalogue des équipements DD et ITH, dont la BTI LP12, R-55 et surcompresseur, Simulateur DU), plus
+# la page Simulation, emballé avec Electron (dossier desktop/) en installeurs Windows, Mac et Linux. Publiés dans la
+# publication « desktop » des Releases, toujours sous les mêmes noms :
+#   https://github.com/Frankyray21/pieces-3d/releases/download/desktop/catalogue-equipement-3d-windows.exe
+#   https://github.com/Frankyray21/pieces-3d/releases/download/desktop/catalogue-equipement-3d-mac.dmg
+#   https://github.com/Frankyray21/pieces-3d/releases/download/desktop/catalogue-equipement-3d-linux.AppImage
+# Numéro de version de l'app : celui du site (nombre de commits). Les installeurs ne sont pas signés : Windows
+# (SmartScreen) et Mac (Gatekeeper) demandent une confirmation à la première ouverture.
+name: App pour ordinateur Catalogue équipement 3D
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'simulateur-du/**'
+      - 'simulation/**'
+      - 'public/simulateur-du/**'
+      - 'public/equipment/**'
+      - 'vite.config.js'
+      - 'vite.simulateur-du.config.js'
+      - 'vite.simulation.config.js'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/apk-www.mjs'
+      - 'scripts/desktop-www.mjs'
+      - 'desktop/**'
+      - '.github/workflows/desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: desktop
+  cancel-in-progress: true
+
+jobs:
+  contenu:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/apk-www.mjs
+      - run: node scripts/desktop-www.mjs
+      - id: v
+        run: echo "version=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: www
+          path: desktop/www
+          retention-days: 1
+
+  installeur:
+    needs: contenu
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: www
+          path: desktop/www
+      - name: Icône de l'app
+        shell: bash
+        run: mkdir -p desktop/build && cp public/simulateur-du/icone-512.png desktop/build/icon.png
+      - name: Installeur
+        working-directory: desktop
+        shell: bash
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --publish never -c.extraMetadata.version=1.${{ needs.contenu.outputs.version }}.0
+          ls -l sortie
+      - uses: actions/upload-artifact@v4
+        with:
+          name: installeur-${{ matrix.os }}
+          path: |
+            desktop/sortie/catalogue-equipement-3d-*.exe
+            desktop/sortie/catalogue-equipement-3d-*.dmg
+            desktop/sortie/catalogue-equipement-3d-*.AppImage
+          if-no-files-found: error
+          retention-days: 1
+
+  publication:
+    needs: [contenu, installeur]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: installeur-*
+          merge-multiple: true
+          path: sortie
+      - name: Publication « desktop » des Releases
+        working-directory: sortie
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.contenu.outputs.version }}
+        run: |
+          ls -l
+          NOTES="Catalogue équipement 3D pour ordinateur, version $VERSION (commit ${GITHUB_SHA::7}).
+          Catalogue des équipements (forage au diamant DD, dont la BTI LP12 ; forage ITH avec la Cubex, le R-55 et le surcompresseur), Simulateur d'opérateur DU et page Simulation, utilisables sans réseau.
+
+          - Windows : catalogue-equipement-3d-windows.exe, puis suivre l'installation. Si Windows affiche « Windows a protégé votre ordinateur », cliquer « Informations complémentaires » puis « Exécuter quand même ».
+          - Mac : catalogue-equipement-3d-mac.dmg, glisser l'app dans Applications. À la première ouverture, clic droit sur l'app > Ouvrir (ou Réglages Système > Confidentialité et sécurité > Ouvrir quand même).
+          - Linux : catalogue-equipement-3d-linux.AppImage, le rendre exécutable puis l'ouvrir.
+
+          Version web : https://frankyray21.github.io/pieces-3d/#equipements"
+          T="Catalogue équipement 3D : app pour ordinateur (Windows, Mac, Linux)"
+          if gh release view desktop >/dev/null 2>&1; then
+            gh release edit desktop --title "$T" --notes "$NOTES"
+          else
+            gh release create desktop --title "$T" --notes "$NOTES" --target "$GITHUB_SHA"
+          fi
+          gh release upload desktop catalogue-equipement-3d-* --clobber

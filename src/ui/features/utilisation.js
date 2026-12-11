@@ -261,7 +261,7 @@ export default {
       input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(chercher, 160); });
       input.addEventListener('focus', () => { texteDe(eq.id).catch(() => {}); }, { once: true });
 
-      document.title = `Manuel d'opération · ${eq.name} · Pièces 3D`;
+      document.title = `Manuel d'opération · ${eq.name} · Catalogue équipement 3D`;
       ctx.ui.showPage(`${man.titre} — ${eq.name}`, el, { icon: 'page', repli: 'apercu' });
       show(page, { focus: true });
     });

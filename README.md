@@ -1,4 +1,4 @@
-# Pièces 3D
+# Catalogue équipement 3D
 
 Plateforme qui transforme les manuels de pièces (PDF) en modèles 3D
 interactifs avec vue éclatée, pour visualiser l'équipement et identifier les

@@ -6,7 +6,7 @@ import './accueil.css';
 import { MACHINES, AUTRES } from './machines.js';
 import { esc } from './outils.js';
 
-// cube du catalogue (même dessin que la marque de l'en-tête de Pièces 3D)
+// cube du catalogue (même dessin que la marque de l'en-tête de Catalogue équipement 3D)
 const CUBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3 6.6 3.7L12 11.7 5.4 8 12 4.3ZM5 9.7l6 3.4v6.6l-6-3.3V9.7Zm8 10v-6.6l6-3.4v6.7l-6 3.3Z"/></svg>';
 const FLECHE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>';
 // espace insécable devant les deux-points, comme en typographie française (pas de « : » seul en début de ligne)
@@ -51,11 +51,11 @@ function autre(m) {
 }
 
 export function accueil(app) {
-  document.title = 'Simulation · Pièces 3D';
+  document.title = 'Simulation · Catalogue équipement 3D';
   app.innerHTML = `
   <header class="sm-entete"><div class="in">
-    <a class="marque" href="./">${CUBE}<span>Pièces 3D <b>Simulation</b></span></a>
-    <a class="catalogue" href="../">Catalogue<span class="long">&nbsp;des équipements</span></a>
+    <a class="marque" href="./">${CUBE}<span>Simulation</span></a>
+    <a class="catalogue" href="../">Catalogue<span class="long">&nbsp;équipement 3D</span></a>
   </div></header>
   <main class="sm-accueil">
     <div class="intro">
@@ -73,7 +73,7 @@ export function accueil(app) {
   </main>
   <footer class="sm-pied"><div class="in">
     <p>Modèles 3D construits d'après les manuels des équipements.</p>
-    <a href="../">Catalogue des équipements</a>
+    <a href="../">Catalogue équipement 3D</a>
   </div></footer>`;
   // interrupteur d'une option : ajoutée au lien de la carte (#cubex-mri-5200+compresseurs)
   app.querySelectorAll('.sm-interrupteur').forEach((b) => b.addEventListener('click', () => {

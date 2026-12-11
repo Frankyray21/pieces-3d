@@ -38,6 +38,14 @@ const CIRCUITS = [
   { id: 'lubrification', color: '#b4dfbf', name: 'Lubrification', desc: 'Tête : UM-012-139 (« HYDRAULIC MOTOR » à la liste, pompe d\'aspiration de la page 2.3) → filtre → refroidisseur → régulateur NDV-10-N → transmission et roulements inférieur et supérieur (page 2.3).', branches: ['lubrification-retour'] },
   { id: 'lubrification-retour', color: '#81b474', name: 'Lubrification — aspiration', desc: 'Tête : carter, transmission et boîte → vanne 3 voies → UM-012-139 (page 2.3).' },
   { id: 'event', color: '#5a6472', name: 'Couvercle et reniflard', desc: 'Tête : transmission → couvercle (H23C, « TRANSMISSION/COVER ») et transmission → reniflard (H08C, « FOR BREATHER »), page 2.3.' },
+  // DR1500-U (racine P001, src/models/dr1500-u/parts/_boyaux.js) : place de travail demandée par le client ; le manuel
+  // ne dessine aucun boyau, toutes les affectations de raccords sont des hypothèses du modèle.
+  { id: 'dr-bloc-io', color: '#e8c20c', name: 'Groupe → bloc I/O', desc: 'DR1500-U : six boyaux 1/2 po, des orifices de travail de la valve directionnelle M4-12-3 du groupe aux six raccords du bloc I/O MA618 de la foreuse (affectation : hypothèse du modèle).' },
+  { id: 'dr-rotation-a', color: '#c026d3', name: 'Rotation A', desc: 'DR1500-U : pompe hydrostatique AA4VG125 du groupe ↔ orifice A du moteur AA6VM160 de la tête (hypothèse du modèle).' },
+  { id: 'dr-rotation-b', color: '#532f6f', name: 'Rotation B', desc: 'DR1500-U : pompe hydrostatique AA4VG125 du groupe ↔ orifice B du moteur AA6VM160 de la tête (hypothèse du modèle).' },
+  { id: 'dr-drain', color: '#14923f', name: 'Drain', desc: 'DR1500-U : drain du moteur de la tête → orifice bas du double cooler du groupe (hypothèse du modèle).' },
+  { id: 'dr-eau', color: '#3cb4f0', name: 'Eau', desc: 'DR1500-U : pompe KF40 du waterpack → foreuse ; boyau arrêté au sol, la foreuse n\'ayant aucun raccord d\'eau modélisé (émerillon absent du manuel).' },
+  { id: 'dr-commande', color: '#8c6d3f', name: 'Câble de commande', desc: 'DR1500-U : gros câble noir de la console → prise de la boîte électrique PA706 du groupe (hypothèse du modèle).' },
 ];
 const BY_ID = new Map(CIRCUITS.map((c) => [c.id, c]));
 const info = (id) => BY_ID.get(id) || { id, color: '#8c9aab', name: id, desc: '' };

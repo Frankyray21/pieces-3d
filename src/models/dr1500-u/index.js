@@ -7,7 +7,9 @@ import parts from './parts/index.js';
 // LES 20 ASSEMBLAGES SONT EN 3D, un fichier par assemblage dans parts/ (export par défaut `function Pxxx(api, opts)`,
 // Pxxx = identifiant de l'assemblage dans data.json = première page de son dessin ; `node scripts/parts-index.mjs
 // dr1500-u` régénère parts/index.js) :
-//   P001 racine (foreuse, groupe hydraulique et waterpack posés au sol, ROOT) ; P002 foreuse assemblée comme sur la
+//   P001 racine : place de travail (foreuse, groupe hydraulique, waterpack et console posés au sol, ROOT de layout.js)
+//   et boyaux et câble qui les relient (parts/_boyaux.js ; disposition et tracés : hypothèse demandée par le client
+//   le 2026-12-11) ; P002 foreuse assemblée comme sur la
 //   couverture (p. 1), éclatée comme la p. 2, sous-assemblages à facettes allégées ;
 //   structure : P003 assise, P004 mât et vérin d'avance, P005 table, P006 kit de poulie bascule, P025 base du
 //   serre-tiges, et parts/ensemble-pieces.js (frame skud, bloc I/O, pattes d'extension, plaque d'ancrage, vérins de
@@ -19,7 +21,8 @@ import parts from './parts/index.js';
 //   HORS MANUEL : P026 console de commande, d'après une photo du client (pages/P026.webp), sans cote ni numéro :
 //   échelle, caméra du photographe et parties non vues décrites en tête de parts/P026.js ; posée dans P001
 //   (ROOT.CONSOLE, choix de disposition). Ses couleurs sont celles de la photo.
-// Assistants communs à plusieurs fichiers : parts/_structure.js, _tete.js, _boyles.js, _treuil.js, _groupes.js.
+// Assistants communs à plusieurs fichiers : parts/_structure.js, _tete.js, _boyles.js, _treuil.js, _groupes.js,
+// _boyaux.js (boyaux de P001).
 // Règles : chaque ligne de la liste a son objet 3D (api.part(repère, objet, éclaté)), autant d'objets que la
 // quantité ; une ligne « same » désigne l'objet d'une autre ligne ; une ligne « no3d » n'en a pas ; une ligne
 // « link » se pose avec api.sub('Pyyy') ; lignes « p. 8 », « p. 11 », « p. 18 », « p. 24 » (pseudo) : renvoi à un

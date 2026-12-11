@@ -69,6 +69,15 @@ import { icon } from './ui/icons.js';
 import { keyRows } from './ui/rows.js';
 import { horsLigne } from './hors-ligne/enregistrer.js';
 
+// Foreuses rendues « neuves et un peu sales » dans leur vue d'ensemble (vue : assemblage racine posé au sol ;
+// sauf : repères des objets livrés à part et posés au sol à côté, laissés propres — roue de secours, télécommande).
+const NEUVES = {
+  'dr1500-u': { vue: 'P001' },
+  'stm-1500': { vue: 'P002' },
+  du311: { vue: 'P010' },
+  'du311-std': { vue: 'P010', sauf: ['3', '4', '5'] },
+};
+
 // Numéro de version du site (nombre de commits de main, fixé à la construction), affiché à côté du nom.
 {
   const v = document.getElementById('version');
@@ -291,7 +300,7 @@ async function route() {
   $('#catalogue').hidden = !home;
   const featureRoute = !home && host.routes.has(token);
   if (!featureRoute) host.hidePage();
-  if (home) { document.title = 'Équipements · Pièces 3D'; renderCatalogue(); host.bus.emit('route', { ...info, token: 'catalogue', view: null }); return; }
+  if (home) { document.title = 'Catalogue équipement 3D'; renderCatalogue(); host.bus.emit('route', { ...info, token: 'catalogue', view: null }); return; }
   if (featureRoute) {
     // Page d'une fonction (ou page de l'équipement) : affichée tout de suite. Sans vue en
     // place (lien direct), la vue d'ensemble n'est construite qu'à la fermeture de la page.
@@ -306,7 +315,7 @@ async function route() {
 /** Page de l'équipement (#<équipement>.apercu) : machine → systèmes → fiches. */
 function showEquipmentHome(ctx) {
   const eq = S.eq;
-  document.title = `${eq.name} · Pièces 3D`;
+  document.title = `${eq.name} · Catalogue équipement 3D`;
   ctx.ui.showPage(eq.name, renderEquipmentHome(eq, { has3d: ctx.has3d, badge, slot: ctx.ui.equipmentHome, top: ctx.ui.equipmentHomeTop }), { icon: 'accueil' });
 }
 
@@ -581,7 +590,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   $('#tools').hidden = !has3d;
   $('#titleblock').hidden = !has3d;
   $('#hint').hidden = !has3d;
-  document.title = `${asm.titleFr} · ${eq.name} · Pièces 3D`;
+  document.title = `${asm.titleFr} · ${eq.name} · Catalogue équipement 3D`;
   if (!has3d) {
     if (!same) { S.selected = null; S.expanded.clear(); showSheets(asm.sheets || [id]); }
     S.stepsList = null;
@@ -606,6 +615,17 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     // LP12 MRI 4845 : machine neuve et un peu sale, comme sur les photos de livraison (peinture intacte, voile de
     // poussière, un peu de boue en bas, graisse aux pièces mobiles) ; vues de la machine posée au sol seulement.
     if (model && eq.id === 'lp12-4845' && (id === 'P001' || id === 'P028')) usureCubex(model.root, { neuve: true, solY: 0 });
+    // Même rendu « neuve et un peu sale » pour la vue d'ensemble des autres foreuses (machine posée au sol).
+    // Boyaux et câbles posés au sol (étiquetés userData.circuit) : hauteur d'usure fixe, quelques plaques de boue
+    // au lieu d'une gaine uniformément terreuse.
+    const neuve = model && NEUVES[eq.id];
+    if (neuve?.vue === id) {
+      model.root.traverse((o) => {
+        if (o.userData.circuit) o.traverse((m) => { if (m.isMesh && m.userData.hautUsure == null) m.userData.hautUsure = 0.16; });
+      });
+      if (!neuve.sauf) usureCubex(model.root, { neuve: true });
+      else for (const c of model.root.children) if (!neuve.sauf.includes(c.userData.partRef)) usureCubex(c, { neuve: true, reference: model.root });
+    }
     if (model) {
       S.view.home = !!model.view.home;
       v.insets = S.view.home ? homeInsets : viewInsets;
@@ -864,7 +884,7 @@ function openDocument(id) {
   S.view = { type: 'document', id };
   if (!same) S.selected = null;
   S.filter = '';
-  document.title = `${doc.titleFr} · ${eq.name} · Pièces 3D`;
+  document.title = `${doc.titleFr} · ${eq.name} · Catalogue équipement 3D`;
   $('#viewport').hidden = true;
   $('#tools').hidden = true;
   $('#sectionbar').hidden = true;
@@ -1246,16 +1266,20 @@ function closePage({ fromHistory = false } = {}) {
 // .github/workflows/apk.yml (publication « apk » des Releases). La simulation (Simulateur DU, équipements simulés)
 // est séparée du catalogue (demande de François, 2026-12-11) : sa page est simulation/index.html (code : src/simulation/, simulations 3D animées des foreuses et des compresseurs).
 const APP_APK = 'https://github.com/Frankyray21/pieces-3d/releases/download/apk/catalogue-equipement-3d.apk';
-// Dans l'APK Android (Capacitor), pas de lien de téléchargement ; les pages s'ouvrent par leur index.html.
-const DANS_APK = !!window.Capacitor;
+// App pour ordinateur (demande de François, 2026-12-11) : .github/workflows/desktop.yml, publication « desktop ».
+const APP_PC = 'https://github.com/Frankyray21/pieces-3d/releases/download/desktop/catalogue-equipement-3d-windows.exe';
+const APP_PC_TOUS = 'https://github.com/Frankyray21/pieces-3d/releases/tag/desktop';
+// Dans l'APK Android (Capacitor) ou l'app pour ordinateur (desktop/preload.cjs), pas de lien de téléchargement ;
+// les pages s'ouvrent par leur index.html.
+const DANS_APK = !!window.Capacitor || !!window.catalogueDesktop;
 
 function renderCatalogue() {
   const c = $('#catalogue');
   c.innerHTML = `<div class="cat-inner">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>Équipements</h1>${S.view ? `<button type="button" class="btn" data-go="${S.eq.root}" style="margin-left:auto">Retour à ${esc(S.eq.name)}</button>` : ''}</div>
     ${DANS_APK ? '' : `<section class="applis" aria-label="Application Catalogue équipement 3D">
-      <div class="applis-texte"><strong>Catalogue équipement 3D</strong><span>L'app Android du catalogue des équipements, utilisable sans réseau sous terre.</span></div>
-      <div class="applis-liens"><a class="btn primary" href="${APP_APK}" download>Télécharger l'APK Android</a></div>
+      <div class="applis-texte"><strong>Catalogue équipement 3D</strong><span>L'app du catalogue des équipements, utilisable sans réseau : Android, ou ordinateur (Windows, Mac, Linux).</span></div>
+      <div class="applis-liens"><a class="btn primary" href="${APP_APK}" download>Télécharger l'APK Android</a><a class="btn primary" href="${APP_PC}" download>Télécharger pour Windows</a><a class="btn" href="${APP_PC_TOUS}" target="_blank" rel="noopener">Mac et Linux</a></div>
     </section>`}
     <section class="applis" aria-label="Simulation">
       <div class="applis-texte"><strong>Simulation</strong><span>Le simulateur d'opérateur DU et les équipements simulés ont leur propre page, à part du catalogue.</span></div>

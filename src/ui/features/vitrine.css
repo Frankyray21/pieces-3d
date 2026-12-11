@@ -50,6 +50,9 @@
 .vitrine-acces .btn { height: 34px; display: inline-flex; align-items: center; gap: 6px; text-decoration: none; font-size: 13px; }
 @media (prefers-reduced-motion: reduce) { .vitrine-img img { transition: none; } }
 
+/* Téléphone : les onglets Assemblages / Vue / Pièces n'ont pas de sens sur le catalogue des machines entières. */
+body.page-open:has(.vitrine) .mtabs { display: none !important; }
+
 /* ---------------------------------------------------------------- vue « équipement seul » (sans les pièces) */
 body.vitrine-seul .workspace { grid-template-columns: minmax(0, 1fr) !important; }
 body.vitrine-seul .workspace > .rail,
@@ -61,7 +64,9 @@ body.vitrine-seul #titleblock,
 body.vitrine-seul #hint,
 body.vitrine-seul .sysx-crumbs,
 body.vitrine-seul .label-layer,
-body.vitrine-seul .dock .ftool:not(#simulation-tool) { display: none !important; }
+body.vitrine-seul .dock .ftool:not(#simulation-tool),
+/* dock « Atelier » sans bouton Simuler (machine non simulée) : il ne resterait qu'une pastille vide */
+body.vitrine-seul .dock:not(:has(#simulation-tool:not([hidden]))) { display: none !important; }
 body.vitrine-seul .workspace > .stage { display: block !important; }
 .vitrine-barre {
   position: absolute; top: 12px; left: 12px; right: 12px; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -74,7 +79,10 @@ body.vitrine-seul .workspace > .stage { display: block !important; }
   background: var(--surface); color: var(--ink); box-shadow: 0 2px 10px #0003;
 }
 .vitrine-barre-fin { display: flex; gap: 8px; margin-left: auto; }
+.vitrine-court { display: none; }
 @media (max-width: 700px) {
+  /* téléphone : boutons courts (flèche seule, « Pièces ») pour laisser au nom de la machine toute la place */
   .vitrine-nom { font-size: 14px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .vitrine-barre-fin a { display: none; }
+  .vitrine-barre .vitrine-barre-fin a.btn, .vitrine-long { display: none; }
+  .vitrine-court { display: inline; }
 }

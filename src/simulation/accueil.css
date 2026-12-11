@@ -10,7 +10,6 @@
 .sm-entete a { color: var(--ink); min-height: 44px; display: inline-flex; align-items: center; }
 .sm-entete .marque { gap: 10px; text-decoration: none; font: var(--titre); font-size: 22px; text-transform: uppercase; letter-spacing: .02em; }
 .sm-entete .marque svg { width: 26px; height: 26px; fill: var(--accent); flex: none; }
-.sm-entete .marque b { font-weight: 600; color: var(--muted); margin-left: 6px; padding-left: 9px; border-left: 1px solid var(--line); }
 .sm-entete .marque span { white-space: nowrap; }
 .sm-entete .catalogue { margin-left: auto; font-size: 15px; text-underline-offset: 3px; white-space: nowrap; }
 @media (max-width: 479px) { .sm-entete .catalogue .long { display: none; } .sm-entete .marque { font-size: 20px; } }

@@ -9,6 +9,7 @@
 # même clé. Mettre la clé dans les secrets du dépôt (Settings > Secrets and variables > Actions) :
 #   APK_KEYSTORE_B64 : le fichier .jks encodé en base64 ; APK_KEYSTORE_MDP : son mot de passe (alias « simulateur »).
 # Sans ces secrets, chaque build est signé avec une clé jetable : il faut alors désinstaller l'app avant de mettre à jour.
+# Secrets enregistrés le 2026-12-11 (clé fixe « Catalogue equipement 3D ») : les versions suivantes s'installent par-dessus.
 name: APK Android Catalogue équipement 3D
 
 on:

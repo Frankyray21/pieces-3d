@@ -1,4 +1,4 @@
-// Service worker du site Pièces 3D : le catalogue des équipements s'ouvre sans réseau (sous terre, au chantier).
+// Service worker du site Catalogue équipement 3D : le catalogue des équipements s'ouvre sans réseau (sous terre, au chantier).
 // Ce fichier est la source : le build (greffon horsLigne de vite.config.js) l'écrit dans dist/sw.js en y mettant la
 // version du site, l'empreinte de la liste et la liste des fichiers gardés (chemin relatif à sw.js, empreinte).
 // Seule la version publiée l'enregistre (src/hors-ligne/enregistrer.js).

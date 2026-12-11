@@ -95,6 +95,13 @@ export function frameSkud(api) {
   return [S.group(...f)];
 }
 
+// Six raccords du bloc I/O (mamelons vers −Z) : trois colonnes le long de X, deux rangées ; bout du mamelon (repère
+// foreuse) et sens de sortie. Lus par parts/_boyaux.js (boyaux de la racine P001).
+const IO_DX = [-0.035, 0, 0.035], IO_DY = [-0.012, 0.025];
+export const BLOC_IO_RACCORDS = IO_DX.flatMap((dx) => IO_DY.map((dy) => ({
+  p: [BLOC_IO.pos[0] + dx, BLOC_IO.pos[1] + dy, BLOC_IO.pos[2] - 0.06], n: [0, 0, -1],
+})));
+
 /** 1 — Bloc I/O MA618 : bloc de raccordement sur console, six raccords vers −Z, plaque d'identification. */
 export function blocIO(api) {
   const S = api.S;
@@ -105,7 +112,7 @@ export function blocIO(api) {
     boxAt(api, [x - 0.06, y - 0.045, z - 0.03], [x + 0.06, y - 0.035, zs - 0.006], 'red'),
     boxAt(api, [x - 0.055, y - 0.035, z - 0.03], [x + 0.055, y + 0.045, zs - 0.006], 'castAlu', 0.003),
   ];
-  for (const dx of [-0.035, 0, 0.035]) for (const dy of [-0.012, 0.025]) {
+  for (const dx of IO_DX) for (const dy of IO_DY) {
     g.push(S.at(S.nut(0.022, 0.01, 'steel', { axis: 'z' }), [x + dx, y + dy, z - 0.035]));
     g.push(S.at(S.cyl(0.0075, 0.02, 'steel', { axis: 'z', seg: 12 }), [x + dx, y + dy, z - 0.05]));
   }
