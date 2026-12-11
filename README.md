@@ -1347,6 +1347,11 @@ scratch/shots/ref P074 P080`, puis la même commande avec `--out
 scratch/shots/new --ref scratch/shots/ref` après une modification : chaque
 vue (assemblée, éclatée, coupe) est comparée à sa référence.
 
+Images du catalogue des équipements (`public/equipment/<id>/vitrine.webp`, 1170 × 780, reprises par la page
+Simulation) : `PW=$(npm root -g)/playwright node scripts/vitrine-capture.mjs dr1500-u stm-1500` (serveur lancé).
+Vue « équipement seul » sans interface, machine entière cadrée serré (rien de coupé sur les bords) ; à relancer
+après tout changement visible d'un modèle de la vitrine.
+
 ## Structure
 
 ```

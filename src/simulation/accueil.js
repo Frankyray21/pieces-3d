@@ -54,7 +54,7 @@ export function accueil(app) {
   document.title = 'Simulation · Catalogue équipement 3D';
   app.innerHTML = `
   <header class="sm-entete"><div class="in">
-    <a class="marque" href="./">${CUBE}<span>Simulation</span></a>
+    <a class="marque" href="#">${CUBE}<span>Simulation</span></a>
     <a class="catalogue" href="../">Catalogue<span class="long">&nbsp;équipement 3D</span></a>
   </div></header>
   <main class="sm-accueil">

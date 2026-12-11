@@ -46,7 +46,8 @@ export const MACHINES = {
 
 export const AUTRES = [
   {
-    titre: 'Simulateur d\'opérateur DU', image: '../equipment/du311-std/vitrine.webp', lien: '../simulateur-du/', bouton: 'Ouvrir le simulateur',
+    // APK (Capacitor) : une adresse de dossier y ouvrirait l'accueil du catalogue, d'où le fichier explicite
+    titre: 'Simulateur d\'opérateur DU', image: '../equipment/du311-std/vitrine.webp', lien: window.Capacitor ? '../simulateur-du/index.html' : '../simulateur-du/', bouton: 'Ouvrir le simulateur',
     sorte: 'Simulateur', vignette: '../simulateur-du/icone-512.png',
     accroche: 'Sandvik DU311 : console ERIS, déplacement, mise en place du mât et forage. Fonctionne sans réseau sous terre.',
     resume: 'Sandvik DU311 sur roues : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration. Utilisable sans réseau sous terre.',

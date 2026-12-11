@@ -68,6 +68,10 @@ body.vitrine-seul .dock .ftool:not(#simulation-tool),
 /* dock « Atelier » sans bouton Simuler (machine non simulée) : il ne resterait qu'une pastille vide */
 body.vitrine-seul .dock:not(:has(#simulation-tool:not([hidden]))) { display: none !important; }
 body.vitrine-seul .workspace > .stage { display: block !important; }
+/* La barre d'outils de la vue est masquée : dock et panneau latéral commencent sous la barre de la vue
+   « équipement seul » (--vitrine-bas, mesuré par vitrine.js) plutôt que sous elle. !important : host.js écrit
+   --tools-bottom dans le style de la scène. */
+body.vitrine-seul #stage { --tools-bottom: var(--vitrine-bas, 56px) !important; }
 .vitrine-barre {
   position: absolute; top: 12px; left: 12px; right: 12px; z-index: 7; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
   pointer-events: none;
