@@ -69,8 +69,14 @@ import { icon } from './ui/icons.js';
 import { keyRows } from './ui/rows.js';
 import { horsLigne } from './hors-ligne/enregistrer.js';
 
-// Foreuses rendues « neuves et un peu sales » dans leur vue d'ensemble (équipement → assemblage racine posé au sol).
-const NEUVES = { 'dr1500-u': 'P001', 'stm-1500': 'P002' };
+// Foreuses rendues « neuves et un peu sales » dans leur vue d'ensemble (vue : assemblage racine posé au sol ;
+// sauf : repères des objets livrés à part et posés au sol à côté, laissés propres — roue de secours, télécommande).
+const NEUVES = {
+  'dr1500-u': { vue: 'P001' },
+  'stm-1500': { vue: 'P002' },
+  du311: { vue: 'P010' },
+  'du311-std': { vue: 'P010', sauf: ['3', '4', '5'] },
+};
 
 // Numéro de version du site (nombre de commits de main, fixé à la construction), affiché à côté du nom.
 {
@@ -612,11 +618,13 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     // Même rendu « neuve et un peu sale » pour la vue d'ensemble des autres foreuses (machine posée au sol).
     // Boyaux et câbles posés au sol (étiquetés userData.circuit) : hauteur d'usure fixe, quelques plaques de boue
     // au lieu d'une gaine uniformément terreuse.
-    if (model && NEUVES[eq.id] === id) {
+    const neuve = model && NEUVES[eq.id];
+    if (neuve?.vue === id) {
       model.root.traverse((o) => {
         if (o.userData.circuit) o.traverse((m) => { if (m.isMesh && m.userData.hautUsure == null) m.userData.hautUsure = 0.16; });
       });
-      usureCubex(model.root, { neuve: true });
+      if (!neuve.sauf) usureCubex(model.root, { neuve: true });
+      else for (const c of model.root.children) if (!neuve.sauf.includes(c.userData.partRef)) usureCubex(c, { neuve: true, reference: model.root });
     }
     if (model) {
       S.view.home = !!model.view.home;
