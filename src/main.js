@@ -272,6 +272,10 @@ function stampHistory() {
 }
 
 async function route() {
+  // Adresse d'un équipement sans vue (#cubex-mri-5200, lien partagé) : la machine entière (vue « équipement seul »),
+  // au lieu de la vue d'ensemble du premier équipement de la liste.
+  const nu = decodeURIComponent(location.hash.replace(/^#/, ''));
+  if (nu && S.index.some((e) => e.id === nu)) { location.replace(`#${nu}.equipement`); return; }
   stampHistory();
   // Visionneuse des pages ouverte : l'adresse change (Retour, lien) ; elle se ferme.
   if (!$('#modal').hidden) closePage();
