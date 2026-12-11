@@ -120,7 +120,7 @@ export default {
 
       const el = document.createElement('div');
       el.className = 'pem';
-      document.title = `Prise en main · ${eq.name} · Pièces 3D`;
+      document.title = `Prise en main · ${eq.name} · Catalogue équipement 3D`;
       ctx.ui.showPage(`Prise en main — ${eq.name}`, el, { icon: 'cle', repli: 'apercu' });
 
       const rendre = () => {

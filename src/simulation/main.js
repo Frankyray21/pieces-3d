@@ -53,9 +53,9 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 let courante = null; // simulation ouverte : { fermer() }
 
 function accueil() {
-  document.title = 'Simulation · Pièces 3D';
+  document.title = 'Simulation · Catalogue équipement 3D';
   app.innerHTML = `
-  <header class="sm-entete"><div class="in"><strong>Pièces 3D · Simulation</strong><a href="../">Catalogue des équipements</a></div></header>
+  <header class="sm-entete"><div class="in"><strong>Simulation</strong><a href="../">Catalogue équipement 3D</a></div></header>
   <main class="sm-accueil">
     <h1>Simulation</h1>
     <p class="lede">Les grands équipements de forage en action, d'après les modèles 3D du catalogue : mouvements mécaniques du manuel, vitesses réelles, galerie de mine. Touchez et glissez pour tourner autour de la machine.</p>

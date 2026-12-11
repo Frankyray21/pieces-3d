@@ -291,7 +291,7 @@ async function route() {
   $('#catalogue').hidden = !home;
   const featureRoute = !home && host.routes.has(token);
   if (!featureRoute) host.hidePage();
-  if (home) { document.title = 'Équipements · Pièces 3D'; renderCatalogue(); host.bus.emit('route', { ...info, token: 'catalogue', view: null }); return; }
+  if (home) { document.title = 'Catalogue équipement 3D'; renderCatalogue(); host.bus.emit('route', { ...info, token: 'catalogue', view: null }); return; }
   if (featureRoute) {
     // Page d'une fonction (ou page de l'équipement) : affichée tout de suite. Sans vue en
     // place (lien direct), la vue d'ensemble n'est construite qu'à la fermeture de la page.
@@ -306,7 +306,7 @@ async function route() {
 /** Page de l'équipement (#<équipement>.apercu) : machine → systèmes → fiches. */
 function showEquipmentHome(ctx) {
   const eq = S.eq;
-  document.title = `${eq.name} · Pièces 3D`;
+  document.title = `${eq.name} · Catalogue équipement 3D`;
   ctx.ui.showPage(eq.name, renderEquipmentHome(eq, { has3d: ctx.has3d, badge, slot: ctx.ui.equipmentHome, top: ctx.ui.equipmentHomeTop }), { icon: 'accueil' });
 }
 
@@ -581,7 +581,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   $('#tools').hidden = !has3d;
   $('#titleblock').hidden = !has3d;
   $('#hint').hidden = !has3d;
-  document.title = `${asm.titleFr} · ${eq.name} · Pièces 3D`;
+  document.title = `${asm.titleFr} · ${eq.name} · Catalogue équipement 3D`;
   if (!has3d) {
     if (!same) { S.selected = null; S.expanded.clear(); showSheets(asm.sheets || [id]); }
     S.stepsList = null;
@@ -864,7 +864,7 @@ function openDocument(id) {
   S.view = { type: 'document', id };
   if (!same) S.selected = null;
   S.filter = '';
-  document.title = `${doc.titleFr} · ${eq.name} · Pièces 3D`;
+  document.title = `${doc.titleFr} · ${eq.name} · Catalogue équipement 3D`;
   $('#viewport').hidden = true;
   $('#tools').hidden = true;
   $('#sectionbar').hidden = true;

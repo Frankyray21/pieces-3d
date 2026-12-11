@@ -122,7 +122,7 @@ export default {
         const r = e.target.closest('[data-csg-row]');
         if (r) ctx.openRow(r.dataset.csgRow);
       });
-      document.title = `Consignes des dessins · ${eq().name} · Pièces 3D`;
+      document.title = `Consignes des dessins · ${eq().name} · Catalogue équipement 3D`;
       ctx.ui.showPage(`Consignes des dessins — ${eq().name}`, el, { icon: 'page' });
     });
 

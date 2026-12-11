@@ -145,7 +145,7 @@ const TEXTES = {
   hl_dev: ['Version de développement : pas d’usage hors ligne.', 'Development build: no offline use.'],
   hl_pret_toast: ['Prêt hors ligne : le simulateur s’ouvrira aussi sans réseau.', 'Ready offline: the simulator will also open without a network.'],
   hl_nouvelle: [(v) => `Version v${v} prête hors ligne : elle s’ouvrira au prochain chargement.`, (v) => `Version v${v} ready offline: it will open on the next load.`],
-  aide_reseau: ['Ces liens ouvrent le site Pièces 3D : ils demandent le réseau.', 'These links open the Pièces 3D site: they need a network.'],
+  aide_reseau: ['Ces liens ouvrent le site Catalogue équipement 3D : ils demandent le réseau.', 'These links open the Catalogue équipement 3D site: they need a network.'],
   estop: ['ARRÊT\nD’URGENCE', 'EMERGENCY\nSTOP'],
   estop_rel: ['Relâcher :\ntenir 1 s', 'Release:\nhold 1 s'],
   marche: ['Marche/arrêt', 'On/off'],

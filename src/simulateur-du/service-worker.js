@@ -2,7 +2,7 @@
 // Ce fichier est la source : le build (greffon horsLigne de vite.simulateur-du.config.js) l'écrit dans
 // dist/simulateur-du/sw.js en y mettant la version du site, l'empreinte de la liste et la liste de tout ce que la page
 // charge (chemin relatif à sw.js, empreinte du contenu). Seule la version publiée l'enregistre (hors-ligne.js). Sa
-// portée est simulateur-du/ : les autres pages du site Pièces 3D ne passent jamais par lui.
+// portée est simulateur-du/ : les autres pages du site Catalogue équipement 3D ne passent jamais par lui.
 //
 // - Installation : tout est mis en cache (page, code, styles, polices, travailleurs et gaine de ventilation, alarmes et
 //   voyants de la console ERIS, manifeste, icônes). Un fichier dont l'empreinte n'a pas changé depuis la version déjà

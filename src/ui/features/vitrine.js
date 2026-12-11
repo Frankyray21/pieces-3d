@@ -77,7 +77,7 @@ export default {
         ev.preventDefault();
         page.querySelector(`#vitrine-${a.dataset.vitrineFam}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       });
-      document.title = 'Catalogue des équipements · Pièces 3D';
+      document.title = 'Catalogue équipement 3D';
       ctx.ui.showPage('Catalogue des équipements', page, { icon: 'cube' });
     });
 
