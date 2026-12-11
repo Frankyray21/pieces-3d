@@ -203,5 +203,36 @@ export function joindre(f, c) {
     },
     // la pression d'air vient des compresseurs : la ligne « Air » de la foreuse est remplacée par les leurs
     mesures(accel) { return [...f.mesures(accel).filter(([k]) => k !== 'Air'), ...c.mesures().slice(0, 2)]; },
+    // étiquettes 3D (etiquettes.js) : celles de la foreuse, puis le R-55 et le surcompresseur (dessus de chaque machine,
+    // relevé une fois dans le repère des compresseurs ; noms et rôles : data.json des deux machines, en-tête du module)
+    reperes: (() => {
+      let etiquettes = null;
+      return () => {
+        if (!etiquettes) {
+          const point = (g) => {
+            let p = null;
+            return (cible) => {
+              if (!p) {
+                c.objet.updateWorldMatrix(true, true);
+                const b = new THREE.Box3().setFromObject(g);
+                p = c.objet.worldToLocal(b.getCenter(new THREE.Vector3()).setY(b.max.y - 0.03));
+              }
+              return cible.copy(p).applyMatrix4(c.objet.matrixWorld);
+            };
+          };
+          const [gR55, gBo] = c.objet.children;
+          etiquettes = [
+            ...(f.reperes ? f.reperes() : []),
+            { id: 'r55', nom: 'Compresseur R-55', point: point(gR55), vue: { pos: c.vues.r55.pos.map((v, i) => v + (i === 0 ? xc : 0)), cible: c.vues.r55.cible.map((v, i) => v + (i === 0 ? xc : 0)) },
+              texte: 'Compresseur à piston électrique de la place de travail ITH : il alimente le surcompresseur en air basse pression.',
+              source: 'Compresseur simple R-55, assemblage 35290000 (plans MRI)' },
+            { id: 'surcompresseur', nom: 'Surcompresseur', point: point(gBo), vue: { pos: c.vues.booster.pos.map((v, i) => v + (i === 0 ? xc : 0)), cible: c.vues.booster.cible.map((v, i) => v + (i === 0 ? xc : 0)) },
+              texte: 'Reçoit l\'air du R-55 (environ 90 psi) et le monte jusqu\'à 350 psi pour le marteau ITH de la Cubex. Bloc alternatif entraîné par courroies.',
+              source: 'Surcompresseur R-55 Booster, manuel P15125-MRI section 2 (F03 : 350 psi, 75 HP)' },
+          ];
+        }
+        return etiquettes;
+      };
+    })(),
   };
 }

@@ -217,6 +217,57 @@ export async function charger({ qualite, pause, progres }) {
     deblais.scale.set(0.22 + e.deblais * 0.5, 0.22 + e.deblais * 0.5, 0.4 + e.deblais);
   }
 
+  // ---------------------------------------------------------------- repères des étiquettes (etiquettes.js)
+  // Point d'ancrage dans le repère de la pièce qui le porte : il suit la pièce (chariot, tables, saver sub). Noms et
+  // rôles : manuel P15125-MRI (F04, F14, F15, F18), texte des étapes, train de forage ITH (PRO-OP-ITH-004).
+  const local = (o, monde) => { o.updateWorldMatrix(true, false); return o.worldToLocal(monde.clone()); };
+  const centreDe = (o) => new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3());
+  const porte = (o, p) => (c) => c.copy(p).applyMatrix4(o.matrixWorld);
+  const surPiece = (o) => (o ? porte(o, local(o, centreDe(o))) : null);
+  const tete1 = C.chariot.find((x) => x.p.userData.partRef === '1')?.p;
+  const tableD = (C.bascule.find((x) => x.p.userData.partRef === '26') || C.bascule[0])?.p;
+  const verinT = C.verins.find((x) => x.s < 0) || C.verins[0];
+  const consoleIP67 = racine.children.find((p) => p.userData.partRef === '7');
+  // dessus des tables dans le repère du mât : la partie visible de la tige va de là au saver sub
+  const bt = new THREE.Box3();
+  for (const { p } of C.bascule) { const b = new THREE.Box3().setFromObject(p); for (const k of [b.min, b.max]) bt.expandByPoint(local(mat, k)); }
+  const xTables = bt.max.x;
+  const pMat = new THREE.Vector3(MAST.length * 0.72, -0.01, -0.18); // flanc du mât côté +Z du monde (F15), haut du mât
+  const pTige = new THREE.Vector3(), pSaver = new THREE.Vector3();
+  const REPERES = [
+    { id: 'tete', nom: 'Tête de rotation', point: surPiece(tete1), etapes: [0, 1, 4, 6],
+      texte: 'Fait tourner le train de tiges : deux moteurs de rotation, à droite pour forer (40 tr/min), à gauche pour dévisser. Elle monte et descend avec le chariot le long du mât.',
+      source: 'Top drive 2210001-REB, manuel F18 (réf. 3, moteurs de rotation réf. 4) et F14 (réf. 1)' },
+    { id: 'saver', nom: 'Saver sub', etapes: [4, 6],
+      // bas du saver sub, sur le flanc côté +Z du monde (la rotation autour de l'axe ne le déplace pas)
+      point: (c) => c.copy(pSaver.set(e.saver + 0.02, rodY, -0.05)).applyMatrix4(mat.matrixWorld),
+      texte: 'Raccord vissé sous la tête : c\'est lui qu\'on dévisse de la tige retenue par les tables, puis qu\'on revisse dans la nouvelle tige.',
+      source: 'Saver sub 2216208, manuel F18 (réf. 1)' },
+    { id: 'tables', nom: 'Tables (slip plates)', point: surPiece(tableD), etapes: [3, 7],
+      texte: 'Les deux tables se referment sur la tige sous le joint : leurs slip plates prennent les méplats et la retiennent pendant le dévissage et le vissage.',
+      source: 'Tables et slip plates 2807501 « for 3 1/2" rod », manuel F15 (réf. 26, 1)' },
+    { id: 'verins-tables', nom: 'Vérins des tables', point: verinT && porte(verinT.p, new THREE.Vector3(0, verinT.l0 * 0.3, 0)), etapes: [3, 7],
+      texte: 'Ouvrent et referment les tables.',
+      source: 'Tab cylinder CYL-0019, manuel F15 (réf. 20)' },
+    { id: 'verin-avance', nom: 'Vérin d\'avance', point: surPiece(C.fut), etapes: [1, 2, 4],
+      texte: 'Vérin à double tige : son fût, solidaire du chariot, monte et descend la tête le long du mât.',
+      source: 'Feed cylinder CYL-0027, manuel F14 (réf. 3)' },
+    { id: 'mat', nom: 'Mât', point: porte(mat, pMat),
+      texte: 'Guide le chariot et la tête ; il porte les tables à son pied. Ici debout, pied au sol, pour forer vers le bas.',
+      source: 'Mast frame 5000210, manuel F14 (réf. 4) et F15' },
+    { id: 'tige', nom: 'Tige de 5 pi', etapes: [5, 6],
+      point(c) {
+        // milieu de la partie visible de la tige sous la tête (entre les tables et son bout du haut)
+        const haut = e.xA, bas = Math.min(haut, Math.max(xTables, haut - L));
+        return c.copy(pTige.set((haut + bas) / 2, rodY, e.A.g.position.z)).applyMatrix4(mat.matrixWorld);
+      },
+      texte: 'Tige de 3 1/2 po, 5 pi d\'épaulement à épaulement, filets 2 3/8 API REG ; l\'air passe dedans jusqu\'au marteau. Ce n\'est pas une pièce du manuel de la foreuse : elle fait partie du train de forage ITH.',
+      source: 'Train de forage ITH (PRO-OP-ITH-004, PRO-OP-ITH-016) ; slip plate « for 3 1/2" rod » du manuel F15' },
+    { id: 'console', nom: 'Console électrique', point: consoleIP67 && porte(consoleIP67, new THREE.Vector3(0, 0.12, 0)),
+      texte: 'Console de commande IP67 posée sur son support, à côté de la foreuse.',
+      source: 'Electrical console IP67 0300316, manuel F04 (réf. 7)' },
+  ].filter((r) => r.point);
+
   const vise = new THREE.Vector3();
   return {
     objet: machine,
@@ -261,6 +312,7 @@ export async function charger({ qualite, pause, progres }) {
     },
     get etape() { return e.etape; },
     estForage() { return e.etape <= 2; }, // air du marteau ouvert (mise en marche, forage, soufflage)
+    reperes() { return REPERES; },
     sol: yColletMat,
   };
 }
