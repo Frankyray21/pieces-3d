@@ -1,0 +1,14 @@
+{
+  "id": "dr1500-2912",
+  "base": "dr1500-u",
+  "numero": "2912",
+  "name": "DR1500-U — unité MRI 2912",
+  "serial": "Unité MRI 2912",
+  "usure": "service",
+  "photos": 3,
+  "specs": [["Unité", "MRI 2912 (machine réelle, modélisée d'après ses photos)"]],
+  "racine": {
+    "titleFr": "DR1500-U, unité MRI 2912 : la machine telle que photographiée",
+    "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel."
+  }
+}

@@ -184,6 +184,15 @@
       "status": "Manuel de pièces MRI (25 pages) : 20 assemblages et 3 tableaux, tous en 3D ; foreuse assemblée comme sur la couverture (frame skud, assise et vérins de tilt, mât et vérin d'avance, table, tête XBH avec transmission et moteur, mandrin et serre-tiges Boyles 12HH, base, kit de poulie, treuil XW-2100 et sa vis d'enroulement), groupe hydraulique 125 HP et waterpack ; cotes du manuel et des normes, le reste estimé sur la couverture et les éclatés ; console de commande ajoutée hors manuel d'après une photo du client (P026)"
     },
     {
+      "id": "dr1500-2912",
+      "name": "DR1500-U — unité MRI 2912",
+      "manufacturer": "DR Fabrication",
+      "category": "Foreuse souterraine — unité réelle",
+      "thumbnail": "equipment/dr1500-2912/vitrine.webp",
+      "unite": { "numero": "2912", "base": "dr1500-u", "type": "DR Fabrication DR1500-U" },
+      "status": "Unité réelle MRI 2912 : machine modélisée d'après 3 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle DR Fabrication DR1500-U"
+    },
+    {
       "id": "du311",
       "name": "Sandvik DU311-TVK",
       "manufacturer": "Sandvik",
