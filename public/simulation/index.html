@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulation · Pièces 3D</title>
+<meta name="description" content="Les simulations des équipements de forage : simulateur d'opérateur des foreuses Sandvik DU, compresseur R-55 et surcompresseur R-55 Booster, jeu Chantier Cubex ITH.">
+<link rel="icon" href="data:,">
+<!-- Page Simulation : séparée du catalogue des équipements (accueil de Pièces 3D).
+     Le catalogue montre et identifie les pièces ; cette page rassemble ce qui se pilote.
+     Les résumés reprennent les fiches « Simulation interactive » (src/ui/features/simulation.js).
+     Page statique : copiée telle quelle depuis public/, elle s'ouvre sans JavaScript. -->
+<style>
+  :root { --bg:#10151b; --surface:#171e27; --ink:#e5eaf0; --muted:#94a2b1; --line:#2a3542; --accent:#ff7c24; --accent-ink:#1a0d03; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+  header { background: #0b0f14; border-bottom: 1px solid var(--line); }
+  header .in, main { max-width: 1100px; margin: 0 auto; padding: 14px 20px; }
+  header .in { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  header strong { font: 700 22px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+  header a { color: var(--ink); margin-left: auto; min-height: 44px; display: inline-flex; align-items: center; text-underline-offset: 3px; }
+  h1 { font: 700 clamp(32px, 6vw, 48px)/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; margin: 18px 0 8px; }
+  .lede { color: var(--muted); max-width: 65ch; margin: 0 0 22px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; padding: 0; margin: 0 0 32px; list-style: none; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
+  .card img { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: #fff; display: block; }
+  .card .cb { padding: 14px 16px 16px; display: grid; gap: 8px; align-content: start; }
+  .card h2 { margin: 0; font: 700 23px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; }
+  .card p { margin: 0; color: var(--muted); font-size: 14.5px; }
+  .card a.ouvrir { justify-self: start; margin-top: 4px; min-height: 44px; display: inline-flex; align-items: center; padding: 0 18px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; text-decoration: none; }
+  .card a.ouvrir:focus-visible, header a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .note { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<header><div class="in"><strong>Pièces 3D · Simulation</strong><a href="../">Catalogue des équipements</a></div></header>
+<main>
+  <h1>Simulation</h1>
+  <p class="lede">Ce qui se pilote, séparé du catalogue : simulateur d'opérateur, panneaux de commande des compresseurs, jeu de chantier. Le catalogue, lui, reste fait pour voir et identifier les pièces.</p>
+  <ul class="cards">
+    <li class="card">
+      <img src="../equipment/du311-std/vitrine.webp" alt="" loading="lazy">
+      <div class="cb">
+        <h2>Simulateur d'opérateur DU</h2>
+        <p>Sandvik DU311 sur roues : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration. Utilisable sans réseau sous terre.</p>
+        <a class="ouvrir" href="../simulateur-du/">Ouvrir le simulateur</a>
+      </div>
+    </li>
+    <li class="card">
+      <img src="../equipment/compresseur-r55/vitrine.webp" alt="" loading="lazy">
+      <div class="cb">
+        <h2>Compresseur R-55</h2>
+        <p>Le compresseur de la place de travail ITH, avec son panneau de commande : cadrans et voyants vivants, cadenas, sectionneur, démarrage étoile-triangle, arrêt d'urgence, scénarios notés et démonstration.</p>
+        <a class="ouvrir" href="../#compresseur-r55.simulation">Ouvrir la simulation</a>
+      </div>
+    </li>
+    <li class="card">
+      <img src="../equipment/surcompresseur-r55/vitrine.webp" alt="" loading="lazy">
+      <div class="cb">
+        <h2>Surcompresseur R-55 Booster</h2>
+        <p>Il reçoit l'air du R-55 et le monte à 350 psi pour le marteau ITH de la Cubex : entrée BP, sortie HP, purge, ligne d'air couplée au R-55.</p>
+        <a class="ouvrir" href="../#surcompresseur-r55.simulation">Ouvrir la simulation</a>
+      </div>
+    </li>
+    <li class="card">
+      <img src="../equipment/cubex-mri-5200/vitrine.webp" alt="" loading="lazy">
+      <div class="cb">
+        <h2>Cubex MRI 5200 : Chantier Cubex ITH</h2>
+        <p>Jeu de formation SST : forage long-trou ITH avec la Cubex MRI 5200 (PRO-OP-ITH-004). Piloter la Cubex par ses commandes, ajouter et remonter les tiges, compresseurs simulés.</p>
+        <a class="ouvrir" href="https://frankyray21.github.io/Chantier-Cubex-ITH/" target="_blank" rel="noopener noreferrer">Ouvrir le jeu</a>
+      </div>
+    </li>
+  </ul>
+  <p class="note">Prochaine étape du projet Simulation : des animations ultraréalistes des équipements.</p>
+</main>
+</body>
+</html>

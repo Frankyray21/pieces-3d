@@ -1243,10 +1243,10 @@ function closePage({ fromHistory = false } = {}) {
 // ------------------------------------------------------------------ catalogue
 
 // Liens de l'accueil (demande de François, 2026-12-10) : l'APK Android « Catalogue équipement 3D » construit par
-// .github/workflows/apk.yml (publication « apk » des Releases), et l'app du Simulateur DU (PWA installable, hors ligne).
-const APP_PWA = 'simulateur-du/';
+// .github/workflows/apk.yml (publication « apk » des Releases). La simulation (Simulateur DU, équipements simulés)
+// est séparée du catalogue (demande de François, 2026-12-11) : sa page est public/simulation/index.html.
 const APP_APK = 'https://github.com/Frankyray21/pieces-3d/releases/download/apk/catalogue-equipement-3d.apk';
-// Dans l'APK Android (Capacitor), le simulateur est inclus : un seul bouton, sans lien de téléchargement.
+// Dans l'APK Android (Capacitor), pas de lien de téléchargement ; les pages s'ouvrent par leur index.html.
 const DANS_APK = !!window.Capacitor;
 
 function renderCatalogue() {
@@ -1257,11 +1257,9 @@ function renderCatalogue() {
       <div class="applis-texte"><strong>Catalogue équipement 3D</strong><span>L'app Android du catalogue des équipements, utilisable sans réseau sous terre.</span></div>
       <div class="applis-liens"><a class="btn primary" href="${APP_APK}" download>Télécharger l'APK Android</a></div>
     </section>`}
-    <section class="applis" aria-label="Application Simulateur DU">
-      <div class="applis-texte"><strong>Simulateur d'opérateur DU</strong><span>Foreuses Sandvik DU, utilisable sans réseau sous terre.</span></div>
-      <div class="applis-liens">
-        ${DANS_APK ? `<a class="btn primary" href="${APP_PWA}index.html">Ouvrir le simulateur</a>` : `<a class="btn primary" href="${APP_PWA}">Ouvrir l'app (PWA)</a>`}
-      </div>
+    <section class="applis" aria-label="Simulation">
+      <div class="applis-texte"><strong>Simulation</strong><span>Le simulateur d'opérateur DU et les équipements simulés ont leur propre page, à part du catalogue.</span></div>
+      <div class="applis-liens"><a class="btn primary" href="${DANS_APK ? 'simulation/index.html' : 'simulation/'}">Ouvrir la simulation</a></div>
     </section>
     ${SECTEURS.map((sec) => {
       const eqs = sec.ids.map((id) => S.index.find((e) => e.id === id)).filter(Boolean);
