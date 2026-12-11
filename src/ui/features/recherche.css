@@ -100,3 +100,7 @@ body.rch-full { overflow: hidden; }
 @media (max-width: 900px) {
   .rch-box .rch-kbd { display: none; }
 }
+
+/* Équipements (machines entières) : vignette de la machine à la place de la pastille du système. */
+.rch-opt.rch-machine { grid-template-columns: 60px minmax(0, 1fr); align-items: center; }
+.rch-img { width: 60px; height: 40px; object-fit: cover; border-radius: 6px; background: #fff; border: 1px solid var(--line); display: block; }
