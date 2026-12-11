@@ -56,9 +56,13 @@ Le dossier `src/models/unites/` ne contient que des assistants communs aux unit�
    l'entrée de l'unité dans `public/equipment/index.json` (champ `unite`). C'est cette entrée qui fait paraître la
    machine au registre : ne la publier qu'une fois la vue d'ensemble faite d'après les photos.
 3. Créer `src/models/<id>/index.js` : `export default { ...base, <racine>: vueDeLUnite }`.
-4. Retrouver la caméra de chaque photo et comparer :
+4. Retrouver la caméra de chaque photo : repérer 6 à 12 points à la fois sur le modèle (mètres) et sur la photo
+   (pixels), sur des pièces dont la place ne dépend pas de la pose (traîneau, poteaux, treuil), puis
+   `node scripts/photo-calage.mjs points.json --marques scratch/photo/<id>-marques.png` donne la position du
+   photographe, le champ et l'inclinaison de l'appareil. Comparer ensuite :
    `PW=$(npm root -g)/playwright node scripts/photo-vue.mjs --eq <id> --cam x,y,z --cible x,y,z --fov 65 --photo photo.png`
-   (sorties `-cote.png` et `-fondu.png` dans `scratch/photo/`). Noter caméras et écarts dans `docs/unites/<id>.md`.
+   (sorties `-cote.png` et `-fondu.png` dans `scratch/photo/`), et corriger la pose jusqu'à ce que le rendu et la
+   photo se superposent. Noter caméras et écarts dans `docs/unites/<id>.md`.
 5. Contrôles : `node scripts/check-models.mjs --eq <id> --qty`, `npm run build`.
 6. Image du catalogue : `PW=… node scripts/vitrine-capture.mjs <id>`.
 7. Dans Airtable, mettre le lien `https://frankyray21.github.io/pieces-3d/#<id>.equipement` dans le champ « 3D » de la
