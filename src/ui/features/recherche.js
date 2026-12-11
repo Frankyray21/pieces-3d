@@ -582,7 +582,9 @@ export default {
       const ready = [...state.values()].filter((s) => s === 'ready').length;
       const loading = [...state.values()].some((s) => s === 'loading');
       const err = [...state.values()].filter((s) => s === 'error').length;
-      status.textContent = `${loading ? `Chargement du catalogue : ${ready}/${total}…` : `${ready} équipement${ready > 1 ? 's' : ''} indexé${ready > 1 ? 's' : ''}`}${err ? ` · ${err} indisponible${err > 1 ? 's' : ''}` : ''}`;
+      // Hors ligne, les équipements non gardés par le service worker manquent : c'est normal, on le dit ainsi.
+      const manque = navigator.onLine === false ? `${err} non gardé${err > 1 ? 's' : ''} hors ligne` : `${err} indisponible${err > 1 ? 's' : ''}`;
+      status.textContent = `${loading ? `Chargement du catalogue : ${ready}/${total}…` : `${ready} équipement${ready > 1 ? 's' : ''} indexé${ready > 1 ? 's' : ''}`}${err ? ` · ${manque}` : ''}`;
       pop.dataset.ms = ms.toFixed(1);
     }
     function setExpanded(on) {
