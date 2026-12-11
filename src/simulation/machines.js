@@ -6,11 +6,13 @@
 //   Champs de l'accueil : famille et modele (titre en deux lignes), lieu (décor de la simulation), accroche (une phrase),
 //   reperes ([libellé, valeur], tirés du module de la machine : ETAPES, constantes, commentaires d'en-tête),
 //   optionsAide ({ clé: précision sous l'interrupteur }).
+import { fichier } from './outils.js';
+
 export const MACHINES = {
   'stm-1500': {
     charger: () => import('./stm-1500.js'),
     titre: 'Foreuse au diamant STM-1500',
-    image: 'vignettes/stm-1500.webp',
+    image: fichier('vignettes/stm-1500.webp'),
     famille: 'Foreuse au diamant', modele: 'STM-1500', lieu: 'Plancher de forage',
     accroche: 'Mât basculé à −30° : deux courses de l\'avance par tige, puis ajout de tige par l\'arrière de la broche.',
     // stm-1500.js : ETAPES (5), ROD_L (tige de 10 pi), TR_MIN (900)
@@ -20,7 +22,7 @@ export const MACHINES = {
   'dr1500-u': {
     charger: () => import('./dr1500.js'),
     titre: 'Foreuse au diamant DR1500-U',
-    image: 'vignettes/dr1500-u.webp',
+    image: fichier('vignettes/dr1500-u.webp'),
     famille: 'Foreuse au diamant', modele: 'DR1500-U', lieu: 'Plancher de forage',
     accroche: 'Tête XBH à 900 tr/min sur un mât basculé à −30° : deux courses de 60 po par tige, ajout par l\'arrière.',
     // dr1500.js : ETAPES (5), TABLE.travel (course de 60 po), ROD_L (tige de 10 pi)
@@ -30,7 +32,7 @@ export const MACHINES = {
   'cubex-mri-5200': {
     charger: () => import('./cubex-5200.js'),
     titre: 'Cubex MRI 5200 : forage ITH',
-    image: 'vignettes/cubex-mri-5200.webp',
+    image: fichier('vignettes/cubex-mri-5200.webp'),
     famille: 'Foreuse fond-de-trou (ITH)', modele: 'Cubex MRI 5200', lieu: 'Galerie de mine',
     accroche: 'Forage vers le bas : le marteau frappe au fond du trou, la poussière sort au collet, puis une tige s\'ajoute.',
     // cubex-5200.js : ETAPES (8), L (tige de 5 pi), TR_MIN (40)

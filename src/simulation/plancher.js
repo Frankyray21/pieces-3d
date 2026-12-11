@@ -17,6 +17,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { fichier } from './outils.js';
 
 export const X_VISITE = 2.0;
 export const PONT = 9 * 0.0254; // dessus du plancher
@@ -261,7 +262,7 @@ const GALERIE = { x0: -0.29, x1: 17.0, demi: 2.2, toit: 4.2 };
  *  Rend { groupe, limites, front, eclairer(sc) }. */
 export async function chargerPlancher({ qualite, foreuse = 'stm', progres = () => {} }) {
   const base = new URL('plancher/', document.baseURI);
-  const u = (f) => new URL(f, base).href;
+  const u = (f) => new URL(fichier(f), base).href;
   const k = qualite.niveau === 'haute' ? '2k' : '1k';
   progres(0.05, 'Place de travail de la visite');
   const [pdt, eq, rc, rn, ro, sa, sb] = await Promise.all([
