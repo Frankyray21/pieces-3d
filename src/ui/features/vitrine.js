@@ -94,6 +94,8 @@ export default {
     new ResizeObserver(() => {
       if (!barre.hidden) ctx.ui.stage.style.setProperty('--vitrine-bas', `${barre.offsetTop + barre.offsetHeight + 8}px`);
     }).observe(barre);
+    // Cadrage de la machine sous la barre (le haut d'un mât n'y passe plus dessous) ; barre cachée : aucune marge.
+    ctx.ui.setInsets?.('vitrine', barre);
     const majBarre = () => {
       const eq = ctx.equipment;
       const sim = eq && SIMULES[eq.id];
