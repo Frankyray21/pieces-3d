@@ -20,6 +20,7 @@ import { MAST } from '../models/cubex-mri-5200/mast.js';
 import { TIGE } from '../models/train-forage-ith/forme.js';
 import { animerMat } from '../anim/cubex-mat.js';
 import { fondreAutour } from './fusion.js';
+import { repriseCycle } from './cycle.js';
 
 const L = TIGE.longueurs[5] / 1000; // tige de 5 pi
 const OPEN = 0.7; // ouverture des tables (rad)
@@ -125,7 +126,7 @@ export async function charger({ qualite, pause, progres }) {
     profondeur: 0, tiges: 1, deblais: 0.2, decal: 0, visse: false,
   };
 
-  function avancer(dt, accel) {
+  function avancerCycle(dt, accel) {
     e.t += dt;
     const T = e.t;
     let rpmCible = 0, frappe = 0, air = 0;
@@ -191,6 +192,17 @@ export async function charger({ qualite, pause, progres }) {
     e.air += (air - e.air) * (1 - Math.exp(-dt * 3));
   }
 
+  // Reprise d'étape (écran de simulation) : allerEtape(i) remet le début de l'étape i de la tige en cours,
+  // progression() donne l'avancement de l'étape (forage : longueur forée ; manœuvres : temps écoulé).
+  const DUREES = [D.marche, 0, D.souffle, D.tables, D.devisse, D.pose, D.visse, D.ouvre];
+  const cycle = repriseCycle({
+    e, avancer: avancerCycle, nombre: ETAPES.length, rapide: 200,
+    copier: (s) => ({ ...s }),
+    remettre: (x, s) => Object.assign(x, s),
+    brute: () => (e.etape === 1 ? 1 - (e.saver - X_JOINT) / L : e.t / DUREES[e.etape]),
+  });
+  const avancer = cycle.avancer;
+
   // ---------------------------------------------------------------- pose
 
   const { rodY, carriageX: cx } = MAST;
@@ -233,6 +245,8 @@ export async function charger({ qualite, pause, progres }) {
       return mat.localToWorld(vise.set(e.saver + SAVER_BAS * 0.5, rodY, 0)).clone();
     },
     avancer,
+    allerEtape: cycle.allerEtape,
+    progression: cycle.progression,
     poser,
     effets(dt, fx) {
       // air d'échappement du marteau : jet de poussière et d'éclats au collet

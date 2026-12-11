@@ -21,6 +21,7 @@ import { resolve, pose, REST, ROD } from '../models/stm-1500/rig.js';
 import { MECA } from '../models/stm-1500/drill.js';
 import { fondre } from './fusion.js';
 import { chargerPlancher, versSim } from './plancher.js';
+import { repriseCycle } from './cycle.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
@@ -252,7 +253,7 @@ export async function charger({ qualite, pause, progres }) {
   // Durées des manœuvres (s, temps réel).
   const D = { marche: 3, arret: 2.5, reprise: 7, ajout: 26 };
 
-  function avancer(dt, accel) {
+  function avancerCycle(dt, accel) {
     e.t += dt;
     const vitesseForage = (PENETRATION / 60) * accel; // m/s affichés
     let rpmCible = 0, eauCible = 0;
@@ -306,6 +307,21 @@ export async function charger({ qualite, pause, progres }) {
     e.eau += (eauCible - e.eau) * (1 - Math.exp(-dt * 2));
     if (e.etape === 1 || e.etape === 3) e.flaque = Math.min(1, e.flaque + dt * 0.02 * Math.sqrt(accel));
   }
+
+  // Reprise d'étape (écran de simulation) : allerEtape(i) remet le début de l'étape i de la tige en cours,
+  // progression() donne l'avancement de l'étape (forage : course faite ; manœuvres : temps écoulé). La mise en
+  // marche ne revient pas dans le cycle d'une tige : elle se reconstruit d'après le début de la 1re course
+  // (broche arrêtée, eau coupée).
+  const DUREES = [D.marche, 0, D.reprise, 0, D.ajout];
+  const copierEtat = (s) => ({ ...s, emerillon: s.emerillon.clone(), neuve: s.neuve && { ...s.neuve }, depart: s.depart && { ...s.depart } });
+  const cycle = repriseCycle({
+    e, avancer: avancerCycle, nombre: ETAPES.length, rapide: 600,
+    copier: copierEtat,
+    remettre: (x, s) => { const em = x.emerillon; Object.assign(x, s, { emerillon: em }); em.copy(s.emerillon); },
+    brute: () => (e.etape === 1 ? 1 - e.avance / S : e.etape === 3 ? 1 - e.avance / S2 : e.t / DUREES[e.etape]),
+    synthese: { 0: { depuis: 1, faire: (s) => ({ ...s, etape: 0, t: 0, rpm: 0, eau: 0, mandrin: true, serre: false, neuve: null }) } },
+  });
+  const avancer = cycle.avancer;
 
   // ---------------------------------------------------------------- pose
 
@@ -366,6 +382,8 @@ export async function charger({ qualite, pause, progres }) {
       return machine.localToWorld(tete.clone());
     },
     avancer,
+    allerEtape: cycle.allerEtape,
+    progression: cycle.progression,
     poser,
     effets(dt, fx) {
       // eau boueuse au collet : jet vers l'arrière et vers le bas, gouttes qui tombent le long du front
