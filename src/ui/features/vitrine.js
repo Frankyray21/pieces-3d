@@ -131,6 +131,19 @@ export default {
       setTimeout(() => { window.dispatchEvent(new Event('resize')); ctx.viewer.frame(); }, 80);
     }
     barre.addEventListener('click', (e) => { if (e.target.closest('[data-vitrine-pieces]')) sort(); });
+
+    // Retour à la machine entière depuis les pièces (après « Voir les pièces ») : bouton du dock sur les vues 3D des
+    // machines du catalogue des équipements.
+    const MACHINES = FAMILLES.flatMap((f) => f.ids);
+    const outil = ctx.ui.addTool({
+      id: 'vitrine-tool', rank: 95, label: 'Machine entière', icon: 'cube',
+      title: 'Voir la machine entière, sans les pièces',
+      onClick: () => { if (ctx.equipment) ctx.go(ctx.hashFor(SEUL, ctx.equipment.id)); },
+    });
+    outil.hidden = true;
+    const majOutil = () => { outil.hidden = seul || !MACHINES.includes(ctx.equipment?.id) || !ctx.viewer.is3d; };
+    ctx.on('view', majOutil);
+    ctx.on('vitrine:seul', majOutil);
     ctx.registerRoute(SEUL, () => {
       const eq = ctx.equipment;
       if (!eq) return;
