@@ -58,6 +58,7 @@ const RACCOURCIS = [
   ['← →', 'Étape précédente ou suivante'],
   ['1 à 9', 'Vues'],
   ['S', 'Suivre la tête'],
+  ['E', 'Étiquettes des organes'],
   ['F', 'Plein écran'],
   ['M', 'Son'],
   ['?', 'Aide'],
