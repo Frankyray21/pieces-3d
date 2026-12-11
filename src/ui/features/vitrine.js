@@ -92,11 +92,11 @@ export default {
       const eq = ctx.equipment;
       const sim = eq && SIMULES[eq.id];
       barre.innerHTML = `
-        <a class="btn" href="#${PAGE}">${icon('gauche', { size: 16 })} Équipements</a>
+        <a class="btn" href="#${PAGE}" aria-label="Retour au catalogue des équipements">${icon('gauche', { size: 16 })}<span class="vitrine-long"> Équipements</span></a>
         <span class="vitrine-nom">${esc(eq?.name || '')}</span>
         <span class="vitrine-barre-fin">
           ${sim ? `<a class="btn" href="${esc(ctx.hashFor('simulation', eq.id))}">Fiche de simulation</a>` : ''}
-          <button type="button" class="btn" data-vitrine-pieces>${icon('liste', { size: 16 })} Voir les pièces</button>
+          <button type="button" class="btn" data-vitrine-pieces>${icon('liste', { size: 16 })}<span class="vitrine-long"> Voir les pièces</span><span class="vitrine-court"> Pièces</span></button>
         </span>`;
     };
     function entre() {
