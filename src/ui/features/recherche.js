@@ -19,6 +19,10 @@ import { SECTEURS } from '../../data/vitrine.js';
 
 /** Machines du catalogue des équipements (foreuses, power packs et compresseurs), dans son ordre. */
 const VITRINE = SECTEURS.flatMap((s) => s.ids);
+/** Application Android (Capacitor) ou pour ordinateur (Electron) : seules les machines du catalogue y sont. */
+const APPLI = typeof window !== 'undefined' && (!!window.Capacitor || !!window.catalogueDesktop);
+/** Équipements où chercher : tout l'index sur le site, les machines du catalogue dans l'application. */
+const cherchables = (index) => (APPLI ? (index || []).filter((e) => VITRINE.includes(e.id)) : index || []);
 
 // Modèles 3D par équipement (mêmes modules que main.js : rien de plus au paquet).
 const MODS = import.meta.glob('../../models/*/index.js', { eager: true });
@@ -297,7 +301,7 @@ export default {
     const loadAll = () => {
       if (loadingAll) return loadingAll;
       loadingAll = (async () => {
-        for (const e of ctx.index || []) {
+        for (const e of cherchables(ctx.index)) {
           if (state.has(e.id)) continue;
           state.set(e.id, 'loading');
           try {
@@ -362,7 +366,9 @@ export default {
       // Équipements (machines entières) : nom, fabricant ou numéro d'abord, catégorie ensuite ; ceux du catalogue
       // des équipements avant le reste (outils, formulaires, matériel de la place de travail). Toujours en tête.
       if (!P.ref && !pageHits) {
-        for (const e of ctx.index || []) {
+        for (const e of cherchables(ctx.index)) {
+          // Hors ligne, un équipement dont les données manquent (chargement en erreur) n'est pas proposé.
+          if (state.get(e.id) === 'error') continue;
           const nom = hayOf(e.name, e.id, e.manufacturer);
           let s = 0;
           if (matchAll(nom, P.words)) s = 2000 + (matchLit(nom, P.words) ? LIT : 0);
@@ -455,7 +461,7 @@ export default {
       active = -1;
       if (q.trim().length < 2) {
         list.innerHTML = `<div class="rch-help">
-          <p><strong>Cherchez dans ${ctx.index?.length > 1 ? `les ${ctx.index.length} équipements du catalogue` : 'le catalogue'}</strong>, l'équipement affiché en premier :</p>
+          <p><strong>Cherchez dans ${cherchables(ctx.index).length > 1 ? `les ${cherchables(ctx.index).length} équipements du catalogue` : 'le catalogue'}</strong>, l'équipement affiché en premier :</p>
           <ul><li>le <b>nom d'un équipement</b> (foreuse, compresseur, DU311…) : la machine entière s'ouvre ;</li>
           <li>un <b>numéro de pièce</b>, entier ou partiel — tirets, espaces et majuscules facultatifs ;</li>
           <li>des <b>mots de la description</b>, en anglais comme au manuel ou en français (vérin, pompe, flexible…) ;</li>
@@ -569,7 +575,7 @@ export default {
       setExpanded(true);
     }
     function updateStatus(ms) {
-      const total = ctx.index?.length || 0;
+      const total = cherchables(ctx.index).length;
       const ready = [...state.values()].filter((s) => s === 'ready').length;
       const loading = [...state.values()].some((s) => s === 'loading');
       const err = [...state.values()].filter((s) => s === 'error').length;
