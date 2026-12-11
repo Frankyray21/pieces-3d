@@ -1,0 +1,169 @@
+// Simulation de l'air de forage ITH : compresseur simple R-55 et surcompresseur R-55 Booster (modèles 3D du catalogue,
+// GLB des pages autonomes compresseur-r55/ et surcompresseur/), côte à côte dans la galerie.
+//
+// Fonctionnement (fiches « Simulation interactive » du catalogue, src/ui/features/simulation.js) :
+//   - R-55 : démarrage étoile-triangle du moteur électrique, régulation de 100 à 125 psi (marche en charge, puis à vide
+//     avec purge quand la pression est atteinte) ;
+//   - surcompresseur : il reçoit l'air du R-55 (environ 90 psi à l'entrée, arrêt sous 45 psi) et le monte à 350 psi
+//     pour le marteau ITH ; bloc alternatif entraîné par courroies (le bloc et le moteur vibrent à chaque tour).
+// La demande d'air du marteau (forage en cours ou arrêté) fait varier la consommation.
+// Les valeurs de régulation sont celles des fiches (à confirmer : absentes des plans et du manuel).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { fondreAutour } from './fusion.js';
+
+export const INFO = {
+  id: 'compresseurs',
+  titre: 'Compresseur R-55 et surcompresseur',
+  sous: 'Air de forage ITH · 125 psi puis 350 psi',
+  accel: [1, 2, 4],
+  accelDefaut: 1,
+};
+
+const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+
+// GLB des pages autonomes (le même que le catalogue lit par src/models/glb-pieces.js), chargé directement ici.
+async function chargeGlb(url) {
+  await MeshoptDecoder.ready;
+  return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).scene;
+}
+
+async function machineGlb(url, vibrants) {
+  const scene = await chargeGlb(url);
+  scene.updateMatrixWorld(true);
+  const racine = scene.children.length === 1 && scene.children[0].children.length > 1 ? scene.children[0] : scene;
+  const noeuds = Object.fromEntries(racine.children.map((c) => [c.name, c]));
+  const mobiles = vibrants.map((n) => noeuds[n]).filter(Boolean);
+  fondreAutour(scene, mobiles);
+  scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  for (const m of mobiles) m.userData.base = m.position.clone();
+  // posée au sol, centrée
+  const b = new THREE.Box3().setFromObject(scene);
+  const g = new THREE.Group();
+  g.add(scene);
+  scene.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2);
+  return { g, noeuds, mobiles, taille: b.getSize(new THREE.Vector3()) };
+}
+
+export async function charger({ progres, pause }) {
+  progres(0.1, 'Compresseur R-55');
+  await pause();
+  const r55 = await machineGlb('../equipment/compresseur-r55/modele.glb', ['moteur', 'compresseur', 'garde']);
+  progres(0.5, 'Surcompresseur R-55 Booster');
+  await pause();
+  const bo = await machineGlb('../equipment/surcompresseur-r55/modele.glb', ['moteur', 'booster', 'garde']);
+  progres(0.9, 'Ligne d\'air');
+  const machine = new THREE.Group();
+  machine.name = 'Compresseurs';
+  // côte à côte, le long de la galerie, timons vers l'avant
+  const ecart = Math.max(r55.taille.z, bo.taille.z) / 2 + 0.6;
+  r55.g.position.set(0, 0, -ecart);
+  bo.g.position.set(0, 0, ecart);
+  machine.add(r55.g, bo.g);
+  progres(1, 'Prêts');
+
+  const ETAPES = [
+    { titre: 'Démarrage du R-55', texte: 'Démarrage étoile-triangle du moteur électrique : le compresseur monte en vitesse, à vide.' },
+    { titre: 'R-55 en charge', texte: 'Le compresseur remplit son réservoir : la pression monte vers 125 psi.' },
+    { titre: 'Démarrage du surcompresseur', texte: 'Plus de 45 psi à l\'entrée : le surcompresseur démarre ; son bloc alternatif, entraîné par courroies, vibre à chaque tour.' },
+    { titre: 'Air de forage', texte: 'Le surcompresseur monte l\'air à 350 psi pour le marteau ITH. Le R-55 alterne marche en charge et à vide (purge) entre 100 et 125 psi.' },
+    { titre: 'Forage : forte demande', texte: 'Le marteau consomme beaucoup d\'air : les deux machines restent en charge, la pression fléchit un peu.' },
+    { titre: 'Arrêt du forage', texte: 'Demande coupée : les pressions remontent, le surcompresseur passe à vide (purge), puis le R-55.' },
+  ];
+  const e = {
+    etape: 0, t: 0,
+    v1: 0, v2: 0, // vitesse des moteurs (0-1)
+    p1: 0, p2: 0, // pressions (psi)
+    charge1: false, charge2: false, demande: 0, purge1: 0, purge2: 0, tempsTotal: 0,
+  };
+
+  function avancer(dt, accel) {
+    dt *= accel;
+    e.t += dt; e.tempsTotal += dt;
+    const T = e.t;
+    // séquence de démonstration en boucle
+    if (e.etape === 0 && T > 4) { e.etape = 1; e.t = 0; }
+    else if (e.etape === 1 && e.p1 > 90) { e.etape = 2; e.t = 0; }
+    else if (e.etape === 2 && T > 5) { e.etape = 3; e.t = 0; }
+    else if (e.etape === 3 && T > 14) { e.etape = 4; e.t = 0; }
+    else if (e.etape === 4 && T > 16) { e.etape = 5; e.t = 0; }
+    else if (e.etape === 5 && T > 14) { e.etape = 3; e.t = 0; }
+    const marche1 = true, marche2 = e.etape >= 2 && e.p1 > 45;
+    e.v1 += ((marche1 ? 1 : 0) - e.v1) * (1 - Math.exp(-dt * (e.etape === 0 && T < 2 ? 0.6 : 1.8)));
+    e.v2 += ((marche2 ? 1 : 0) - e.v2) * (1 - Math.exp(-dt * 1.5));
+    e.demande += ((e.etape === 4 ? 1 : e.etape === 3 ? 0.25 : 0) - e.demande) * (1 - Math.exp(-dt * 1.2));
+    // R-55 : régulation 100-125 psi ; débit tiré par le surcompresseur
+    if (e.etape >= 1) {
+      if (e.p1 >= 125) e.charge1 = false;
+      if (e.p1 <= 100) e.charge1 = true;
+    }
+    const tire = e.v2 * (e.charge2 ? 0.9 : 0.15);
+    e.p1 += ((e.charge1 && e.etape >= 1 ? 22 * e.v1 : 0) - tire * 14 - 0.4) * dt;
+    if (!e.charge1 && e.p1 > 118) e.purge1 = Math.max(e.purge1, e.charge1 ? 0 : 1);
+    e.p1 = Math.max(0, Math.min(128, e.p1));
+    // surcompresseur : régulation 300-350 psi
+    if (e.p2 >= 350) e.charge2 = false;
+    if (e.p2 <= 300) e.charge2 = true;
+    if (e.p1 < 45) e.charge2 = false;
+    e.p2 += ((e.charge2 ? 48 * e.v2 * Math.min(1, e.p1 / 90) : 0) - e.demande * 55 - 0.8) * dt;
+    if (!e.charge2 && e.p2 > 340) e.purge2 = 1;
+    e.p2 = Math.max(e.p1 * (e.v2 > 0.2 ? 1 : 0.95), Math.min(355, e.p2));
+    e.purge1 = Math.max(0, e.purge1 - dt * 0.8);
+    e.purge2 = Math.max(0, e.purge2 - dt * 0.8);
+  }
+
+  const vib = (liste, amp, f, temps) => {
+    for (const m of liste) {
+      const b = m.userData.base;
+      if (!b) continue;
+      m.position.set(b.x + amp * Math.sin(temps * f * 6.283), b.y + amp * 0.7 * Math.sin(temps * f * 6.283 + 1.3), b.z + amp * 0.5 * Math.sin(temps * f * 5.1));
+    }
+  };
+  function poser(temps) {
+    // amplitudes en unités du GLB (pouces) : vibrations visibles mais petites
+    vib(r55.mobiles, 0.05 * e.v1 * (e.charge1 ? 1 : 0.6), 29.5, temps);
+    vib(bo.mobiles, 0.12 * e.v2 * (e.charge2 ? 1 : 0.5), 13.3, temps);
+  }
+
+  const p1 = new THREE.Vector3(), p2 = new THREE.Vector3();
+  return {
+    objet: machine,
+    galerie: { largeur: Math.max(6, ecart * 2 + 3), hauteur: 4.2, longueur: 14, x0: -7, front: null },
+    etapes: ETAPES,
+    vues: {
+      ensemble: { nom: 'Ensemble', pos: [5.2, 2.8, 3.4], cible: [0, 0.9, 0] },
+      r55: { nom: 'R-55', pos: [3.4, 1.8, -ecart - 1.6], cible: [0, 0.9, -ecart] },
+      booster: { nom: 'Surcompresseur', pos: [3.4, 1.8, ecart + 1.6], cible: [0, 0.9, ecart] },
+    },
+    vueDepart: 'ensemble',
+    suivre: null,
+    avancer,
+    poser,
+    effets(dt, fx) {
+      // purges : bouffée d'air au-dessus de chaque machine
+      if (e.purge1 > 0.3 && Math.random() < e.purge1) {
+        p1.set(0, r55.taille.y * 0.75, -ecart);
+        fx.emettre('air', 1, machine.localToWorld(p1.clone()), new THREE.Vector3(0, 1.2, 0), 0.5);
+      }
+      if (e.purge2 > 0.3 && Math.random() < e.purge2) {
+        p2.set(0, bo.taille.y * 0.75, ecart);
+        fx.emettre('air', 1, machine.localToWorld(p2.clone()), new THREE.Vector3(0, 1.2, 0), 0.5);
+      }
+    },
+    son() {
+      return { moteur: Math.max(e.v1, e.v2), hz: 30 * Math.max(0.3, e.v1), rotation: 0, trMin: 0, eau: 0, air: Math.max(e.purge1, e.purge2) * 0.8, frappe: e.v2 > 0.5 && e.charge2 ? 13.3 : 0 };
+    },
+    tremblement() { return 0.0003 * e.v2; },
+    mesures() {
+      return [
+        ['R-55', `${Math.round(e.p1)} psi · ${e.v1 < 0.95 ? 'démarrage' : e.charge1 ? 'en charge' : 'à vide'}`],
+        ['Surcompresseur', e.v2 < 0.05 ? 'arrêté' : `${Math.round(e.p1)} → ${Math.round(e.p2)} psi · ${e.charge2 ? 'en charge' : 'à vide'}`],
+        ['Demande du marteau', e.demande > 0.6 ? 'forte (forage)' : e.demande > 0.1 ? 'faible' : 'aucune'],
+        ['Moteurs', `${Math.round(e.v1 * 1780)} / ${Math.round(e.v2 * 1780)} tr/min`],
+      ];
+    },
+    get etape() { return e.etape; },
+    lisse,
+  };
+}

@@ -1,0 +1,345 @@
+// Simulation de la foreuse au diamant (DD) Usinage Marcotte STM-1500 : modèle P010 du catalogue (src/models/stm-1500),
+// rendu mobile par son squelette (rig.js : avance, broche, tête, émerillon, mât), dans une galerie, l'avance à 0°
+// pointée sur le front de taille.
+//
+// Cycle de forage d'une tige de 10 pi (3,048 m) avec une avance de 1 808 mm (manuel : pages 1.01, 1.8, 2.2 à 2.5) :
+//   1. mise en marche : rotation de la broche jusqu'à 900 tr/min, eau de forage ouverte ;
+//   2. 1re course : la tête avance de 1 808 mm, le mandrin fermé entraîne la tige ;
+//   3. reprise de course : rotation arrêtée, serre-tiges fermé, mandrin ouvert, la tête recule le long de la tige ;
+//   4. 2e course : 1 240 mm, jusqu'au bout de la tige ;
+//   5. ajout d'une tige : émerillon dévissé et mis de côté, tête reculée, nouvelle tige enfilée par l'arrière de la
+//      broche creuse et vissée sur le train, émerillon revissé ; puis le cycle reprend.
+// Vitesses réelles : rotation 900 tr/min (au plus 1 200), pénétration d'environ 10 cm/min dans le roc dur, eau
+// environ 40 L/min. Le forage est accéléré (réglable) ; les manœuvres restent en temps réel.
+// La tige de forage (taille B, Ø 55,6 mm) n'est pas une pièce du manuel : comme pour l'export animé
+// (scripts/export-anim.mjs), elle est ajoutée ici seulement pour montrer le forage.
+import * as THREE from 'three';
+import { buildProcedural } from '../viewer/assembly.js';
+import { usureCubex } from '../viewer/usure.js';
+import builders from '../models/stm-1500/index.js';
+import { resolve, pose, REST, ROD } from '../models/stm-1500/rig.js';
+import { MECA } from '../models/stm-1500/drill.js';
+import { fondre } from './fusion.js';
+
+const S = MECA.feed.stroke; // 1,808 m
+const ROD_L = 3.048; // tige de 10 pi
+const S2 = ROD_L - S; // 1,240 m
+const FRONT = 1.7; // front de taille (x du repère de la foreuse) : la plaque de pied y est appuyée
+const RELEVAGE = FRONT - MECA.footX; // le vérin de relevage pousse la poutre jusqu'au roc
+const TR_MIN = 900;
+const PENETRATION = 0.1; // m/min
+const VISU_MAX = 6; // tours/s affichés au plus (au-delà, l'œil ne suit plus : effet stroboscopique)
+
+/** Tige : cylindre long (le train), texture répétée à chaque tige pour que le passage d'une tige à l'autre ne se voie pas. */
+function materiauTige() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 64;
+  const x = c.getContext('2d');
+  x.fillStyle = '#8b8e90';
+  x.fillRect(0, 0, 256, 64);
+  // traînées de boue et usure circonférentielles
+  for (let i = 0; i < 160; i++) {
+    x.fillStyle = `rgba(${70 + Math.random() * 30},${64 + Math.random() * 26},${56 + Math.random() * 20},${Math.random() * 0.35})`;
+    x.fillRect(Math.random() * 256, Math.random() * 64, 2 + Math.random() * 30, 1 + Math.random() * 3);
+  }
+  // raccord de la tige (filet affleurant) : liseré plus clair
+  x.fillStyle = 'rgba(200,200,195,0.55)';
+  x.fillRect(250, 0, 6, 64);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return new THREE.MeshStandardMaterial({ map: t, metalness: 0.75, roughness: 0.38, envMapIntensity: 1.2 });
+}
+
+const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const mix = (a, b, k) => a + (b - a) * k;
+
+export const INFO = {
+  id: 'stm-1500',
+  titre: 'Foreuse au diamant STM-1500',
+  sous: 'Forage au diamant (DD) · Usinage Marcotte',
+  accel: [1, 20, 60, 120],
+  accelDefaut: 60,
+};
+
+export async function charger({ qualite, pause, progres }) {
+  progres(0.1, 'Construction de la foreuse (manuel de pièces)');
+  await pause();
+  const modele = buildProcedural(builders, 'P010', { quality: qualite.facettes });
+  const racine = modele.root;
+  const bones = resolve(racine, builders);
+  progres(0.45, 'Usure, boue et graisse');
+  await pause();
+  usureCubex(racine, { solY: 0 });
+  progres(0.7, 'Préparation des pièces mobiles');
+  await pause();
+
+  // Corps rigides : un groupe par corps du squelette, maillages fondus par matériau (repère de la foreuse).
+  const up = (o, k) => { for (let p = o; p; p = p.parent) if (p.userData[k] !== undefined) return [p.userData[k], p]; return [undefined, null]; };
+  const parCorps = new Map(), peaux = [];
+  racine.updateMatrixWorld(true);
+  racine.traverse((o) => {
+    if (!o.isMesh || !o.visible) return;
+    for (let p = o; p; p = p.parent) if (!p.visible) return;
+    const [peau, porteur] = up(o, 'skin');
+    if (peau) { peaux.push({ o, peau, porteur }); return; }
+    const [corps] = up(o, 'body');
+    const k = corps || 'Traineau';
+    if (!parCorps.has(k)) parCorps.set(k, []);
+    parCorps.get(k).push(o);
+  });
+  const machine = new THREE.Group();
+  machine.name = 'STM-1500';
+  const groupes = new Map();
+  for (const [k, liste] of parCorps) {
+    const g = new THREE.Group();
+    g.name = k;
+    g.matrixAutoUpdate = false;
+    for (const m of fondre(liste, racine)) g.add(m);
+    machine.add(g);
+    groupes.set(k, g);
+  }
+
+  // Boyaux et câble souples (deux corps) : maillage à squelette, chaque sommet pondéré entre ses deux corps.
+  const nomsOs = bones.map((b) => b.name);
+  const os = nomsOs.map((n) => Object.assign(new THREE.Bone(), { name: n, matrixAutoUpdate: false }));
+  os.forEach((b) => machine.add(b));
+  const idx = (n) => Math.max(0, nomsOs.indexOf(n));
+  if (peaux.length) {
+    const parMat = new Map();
+    const v = new THREE.Vector3();
+    for (const { o, peau, porteur } of peaux) {
+      const a = idx(peau.a), b = idx(peau.b), [u0, u1] = peau.u;
+      let g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      g = g.applyMatrix4(o.matrixWorld);
+      const n = g.attributes.position.count;
+      const si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
+      if (o === porteur && g.attributes.uv) {
+        const uv = g.attributes.uv;
+        for (let i = 0; i < n; i++) { const w = lisse((uv.getX(i) - u0) / (u1 - u0)); si[i * 4] = a; si[i * 4 + 1] = b; sw[i * 4] = 1 - w; sw[i * 4 + 1] = w; }
+      } else {
+        // embouts : chacun suit le corps du bout le plus proche
+        const pa = new THREE.Vector3(), pb = new THREE.Vector3();
+        const pg = porteur.geometry, pu = pg.attributes.uv, pp = pg.attributes.position;
+        let ca = 0, cb = 0;
+        for (let i = 0; i < pp.count; i++) {
+          if (!pu) break;
+          v.fromBufferAttribute(pp, i).applyMatrix4(porteur.matrixWorld);
+          if (pu.getX(i) < 1e-6) { pa.add(v); ca++; } else if (pu.getX(i) > 1 - 1e-6) { pb.add(v); cb++; }
+        }
+        pa.divideScalar(ca || 1); pb.divideScalar(cb || 1);
+        for (let i = 0; i < n; i++) { v.fromBufferAttribute(g.attributes.position, i); si[i * 4] = v.distanceToSquared(pa) < v.distanceToSquared(pb) ? a : b; sw[i * 4] = 1; }
+      }
+      for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
+      g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4));
+      g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(sw, 4));
+      const mt = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (!parMat.has(mt)) parMat.set(mt, []);
+      parMat.get(mt).push(g);
+    }
+    const { mergeGeometries } = await import('three/examples/jsm/utils/BufferGeometryUtils.js');
+    const squelette = new THREE.Skeleton(os, os.map(() => new THREE.Matrix4()));
+    for (const [mt, geos] of parMat) {
+      const g = mergeGeometries(geos, false);
+      const sm = new THREE.SkinnedMesh(g, mt);
+      sm.frustumCulled = false;
+      sm.castShadow = true;
+      sm.bind(squelette, new THREE.Matrix4());
+      machine.add(sm);
+    }
+  }
+  // Libère le modèle d'origine (ses géométries sont recopiées).
+  racine.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+
+  // ---------------------------------------------------------------- tige, nouvelle tige, collet
+
+  const matTige = materiauTige();
+  const LT = 4 * ROD_L;
+  const geoTige = new THREE.CylinderGeometry(ROD.r, ROD.r, LT, 28, 1, true).rotateZ(-Math.PI / 2).translate(LT / 2, 0, 0);
+  // UV le long du cylindre : u autour, v le long ; texture répétée une fois par tige
+  matTige.map.repeat.set(1, 1);
+  const uvT = geoTige.attributes.uv;
+  for (let i = 0; i < uvT.count; i++) uvT.setXY(i, uvT.getY(i) * 4, uvT.getX(i));
+  const train = new THREE.Mesh(geoTige, matTige);
+  train.castShadow = true;
+  const geoNeuve = new THREE.CylinderGeometry(ROD.r, ROD.r, ROD_L, 28, 1, false).rotateZ(-Math.PI / 2).translate(ROD_L / 2, 0, 0);
+  const uvN = geoNeuve.attributes.uv;
+  for (let i = 0; i < uvN.count; i++) uvN.setXY(i, uvN.getY(i), uvN.getX(i));
+  const neuve = new THREE.Mesh(geoNeuve, matTige);
+  neuve.castShadow = true;
+  neuve.visible = false;
+  machine.add(train, neuve);
+
+  // Flaque d'eau boueuse au pied du front : grandit pendant le forage.
+  const flaque = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: 0x2c2925, roughness: 0.08, metalness: 0, transparent: true, opacity: 0.85 }));
+  flaque.rotation.x = -Math.PI / 2;
+  flaque.position.set(FRONT - 0.5, 0.004, 0);
+  flaque.scale.set(0.01, 0.01, 1);
+  flaque.receiveShadow = true;
+  machine.add(flaque);
+  // Trou au front de taille (collet).
+  const collet = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
+  collet.rotation.y = -Math.PI / 2;
+  collet.position.set(FRONT - 0.003, MECA.axisY, 0);
+  machine.add(collet);
+
+  progres(1, 'Prête');
+
+  // ---------------------------------------------------------------- cycle
+
+  const ETAPES = [
+    { titre: 'Mise en marche', texte: 'Groupe hydraulique en marche : la broche monte à 900 tr/min, l\'eau de forage passe par l\'émerillon et la tige jusqu\'à la couronne diamantée.' },
+    { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles serre la tige ; la tête avance sur la poutre (course de 1 808 mm). L\'eau ressort au collet, chargée de boue de roc.' },
+    { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
+    { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance de 1 240 mm, jusqu\'au bout de la tige.' },
+    { titre: 'Ajout d\'une tige', texte: 'Eau coupée, émerillon dévissé et mis de côté, tête reculée ; la nouvelle tige est enfilée par l\'arrière de la broche creuse et vissée sur le train, puis l\'émerillon est revissé.' },
+  ];
+
+  const e = {
+    etape: 0, t: 0, // étape et temps passé dans l'étape (s)
+    avance: S, tige: -ROD_L, rotation: 0, angleTige: 0, rpm: 0,
+    emerillon: new THREE.Vector3(), // déplacement de l'émerillon mis de côté
+    neuve: null, // { x, y, a } : nouvelle tige (repère du mât)
+    eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01,
+  };
+  // Durées des manœuvres (s, temps réel).
+  const D = { marche: 3, arret: 2.5, reprise: 7, ajout: 26 };
+
+  function avancer(dt, accel) {
+    e.t += dt;
+    const vitesseForage = (PENETRATION / 60) * accel; // m/s affichés
+    let rpmCible = 0, eauCible = 0;
+    if (e.etape === 0) {
+      rpmCible = TR_MIN; eauCible = 1; e.mandrin = true; e.serre = false;
+      if (e.t > D.marche) { e.etape = 1; e.t = 0; }
+    } else if (e.etape === 1 || e.etape === 3) {
+      rpmCible = TR_MIN; eauCible = 1; e.mandrin = true; e.serre = false;
+      const d = vitesseForage * dt * (e.rpm / TR_MIN);
+      const fin = e.etape === 1 ? 0 : 0;
+      const pas = Math.min(d, e.avance - fin);
+      e.avance -= pas; e.tige += pas; e.profondeur += pas;
+      if (e.avance <= fin + 1e-6) { e.etape = e.etape === 1 ? 2 : 4; e.t = 0; e.depart = { avance: e.avance }; }
+    } else if (e.etape === 2) {
+      // arrêt, serre-tiges fermé, mandrin ouvert, tête reculée de S2, mandrin refermé
+      eauCible = 1;
+      const T = e.t;
+      e.serre = T > 2;
+      e.mandrin = !(T > 2.8 && T < D.reprise - 0.6);
+      e.avance = mix(0, S2, lisse((T - 3) / (D.reprise - 4)));
+      if (T > D.reprise) { e.etape = 3; e.t = 0; e.serre = false; }
+    } else if (e.etape === 4) {
+      const T = e.t;
+      eauCible = T < 1.5 ? 1 : 0;
+      e.serre = true;
+      e.mandrin = T < 2.5;
+      // émerillon : dévissé (petit recul), levé, porté derrière la tête, puis posé sur le bout de la nouvelle tige
+      // (position voulue par rapport au bout du train avant l'ajout ; après l'ajout, le train a reculé d'une tige)
+      const leve = lisse((T - 2) / 2), porte = lisse((T - 4) / 4), pose2 = lisse((T - 19) / 2.5);
+      const devisse = 0.04 * (lisse((T - 1.5) / 0.5) - lisse((T - 21.5) / 0.8));
+      e.emerillon.set(-devisse - ROD_L * porte - e.tige, 0.62 * leve * (1 - pose2), 0);
+      // tête reculée jusqu'au bout de la course pendant que l'émerillon est de côté
+      e.avance = mix(0, S, lisse((T - 5) / 6));
+      // nouvelle tige : descendue derrière la tête, enfilée dans la broche, vissée (4 tours)
+      if (T > 10 && T < 22.5) {
+        const desc = lisse((T - 10) / 3), enfile = lisse((T - 13) / 3.5), visse = lisse((T - 16.5) / 2.5);
+        e.neuve = { x: ROD.x0 - ROD_L - 0.9 * (1 - enfile) - 0.03 * (1 - visse), y: 0.45 * (1 - desc), a: visse * 8 * Math.PI };
+      } else e.neuve = null;
+      if (T >= 22.5 && e.tiges === Math.round(e.profondeur / ROD_L)) {
+        // la nouvelle tige fait partie du train : le train recule d'une tige (même aspect), l'émerillon y est fixé
+        e.tiges++; e.tige -= ROD_L;
+      }
+      if (T > D.ajout) { e.etape = 1; e.t = 0; e.emerillon.set(0, 0, 0); e.serre = false; e.mandrin = true; }
+    }
+    // Rotation : montée et descente amorties (inertie de la broche et du moteur).
+    e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * (rpmCible > e.rpm ? 1.4 : 2.2)));
+    if (e.rpm < 0.5 && rpmCible === 0) e.rpm = 0;
+    const tours = Math.min(e.rpm / 60, VISU_MAX + (e.rpm / 60 - VISU_MAX) * 0.02);
+    e.rotation += tours * 2 * Math.PI * dt;
+    if (e.mandrin && !e.serre) e.angleTige = e.rotation;
+    e.eau += (eauCible - e.eau) * (1 - Math.exp(-dt * 2));
+    if (e.etape === 1 || e.etape === 3) e.flaque = Math.min(1, e.flaque + dt * 0.02 * Math.sqrt(accel));
+  }
+
+  // ---------------------------------------------------------------- pose
+
+  const vibre = new THREE.Matrix4();
+  const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
+  function poser(temps) {
+    const J = pose(bones, { ...REST, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1 });
+    // Petite vibration de la tête et de la table pendant le forage (broche à 900 tr/min, couronne sur le roc).
+    const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
+    vibre.makeTranslation(a * Math.sin(temps * 97), a * Math.sin(temps * 131 + 1), a * Math.sin(temps * 113 + 2));
+    for (const [k, g] of groupes) {
+      const m = J.get(k);
+      if (!m) continue;
+      g.matrix.copy(m);
+      if (k === 'Tete' || k === 'Broche' || k === 'Table' || k === 'PignonMoteur' || k === 'Emerillon' || k === 'Emerillon_Rotor') g.matrix.premultiply(vibre);
+      if (k === 'Emerillon' || k === 'Emerillon_Rotor') g.matrix.premultiply(_m.makeTranslation(e.emerillon.x, e.emerillon.y, e.emerillon.z));
+      g.matrixWorldNeedsUpdate = true;
+    }
+    os.forEach((b) => { const m = J.get(b.name); if (m) b.matrix.copy(m); b.matrixWorldNeedsUpdate = true; });
+    // Train de tiges : bout arrière à l'émerillon (repère du mât), le reste dans le roc.
+    const mat = J.get('Mat');
+    _p.set(ROD.x0 + e.tige, ROD.y, 0);
+    train.matrix.copy(mat).multiply(_m.makeTranslation(_p.x, _p.y, _p.z)).multiply(new THREE.Matrix4().makeRotationX(e.angleTige));
+    train.matrixAutoUpdate = false;
+    train.matrixWorldNeedsUpdate = true;
+    neuve.visible = !!e.neuve;
+    if (e.neuve) {
+      neuve.matrix.copy(mat).multiply(_m.makeTranslation(e.neuve.x, ROD.y + e.neuve.y, 0)).multiply(new THREE.Matrix4().makeRotationX(e.neuve.a));
+      neuve.matrixAutoUpdate = false;
+      neuve.matrixWorldNeedsUpdate = true;
+    }
+    flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
+  }
+
+  const tete = new THREE.Vector3();
+  const sortie = new THREE.Vector3(FRONT - 0.02, MECA.axisY, 0);
+  return {
+    objet: machine,
+    galerie: { largeur: 6.6, hauteur: 3.8, longueur: 13, x0: FRONT - 13 + 0.3, front: FRONT, collet: [MECA.axisY, 0] },
+    etapes: ETAPES,
+    vues: {
+      ensemble: { nom: 'Ensemble', pos: [-2.6, 2.5, 2.8], cible: [-0.2, 0.85, 0] },
+      tete: { nom: 'Tête', pos: [-0.4, 1.8, 1.5], cible: [-1.3, 1.2, 0] },
+      collet: { nom: 'Collet', pos: [0.6, 1.55, 1.3], cible: [1.6, 1.15, 0] },
+      arriere: { nom: 'Arrière', pos: [-4.6, 2.1, -1.9], cible: [-1.2, 1.0, 0] },
+    },
+    vueDepart: 'ensemble',
+    suivre() {
+      tete.set(MECA.headX - e.avance + RELEVAGE, MECA.axisY, 0);
+      return machine.localToWorld(tete.clone());
+    },
+    avancer,
+    poser,
+    effets(dt, fx) {
+      // eau boueuse au collet : jet vers l'arrière et vers le bas, gouttes qui tombent le long du front
+      const k = e.eau * (e.etape === 1 || e.etape === 3 ? 1 : 0.4);
+      if (k > 0.05) {
+        const p = machine.localToWorld(sortie.clone());
+        fx.emettre('boue', Math.round(k * 3 * Math.random() + k), p, new THREE.Vector3(-0.35, -0.2, 0), 0.25);
+        if (Math.random() < k * 0.6) fx.emettre('eau', 2, p, new THREE.Vector3(-0.6, 0.15, 0), 0.4);
+      }
+    },
+    son() {
+      const fore = e.etape === 1 || e.etape === 3;
+      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0 };
+    },
+    tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
+    mesures(accel) {
+      const fore = e.etape === 1 || e.etape === 3;
+      return [
+        ['Profondeur', `${e.profondeur.toFixed(2)} m`],
+        ['Tiges', `${e.tiges}`],
+        ['Rotation', `${Math.round(e.rpm)} tr/min`],
+        ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—'],
+        ['Eau', `${Math.round(e.eau * 40)} L/min`],
+        ['Mandrin', e.mandrin ? 'fermé' : 'ouvert'],
+        ['Serre-tiges', e.serre ? 'fermé' : 'ouvert'],
+        ['Course', `${Math.round((S - e.avance) * 1000)} / ${Math.round(S * 1000)} mm`],
+      ];
+    },
+    get etape() { return e.etape; },
+    estForage() { return e.etape === 1 || e.etape === 3; },
+  };
+}

@@ -1,0 +1,115 @@
+// Particules : poussière de roc (forage à l'air, marteau fond-de-trou), éclats (déblais), gouttes et jets de boue
+// (forage au diamant à l'eau), bouffées d'air (purge des compresseurs). Un seul nuage de points pour tout, tailles et
+// teintes par particule, mises à jour sur le processeur : quelques centaines de points suffisent.
+import * as THREE from 'three';
+
+const SORTES = {
+  // couleur [r, g, b], opacité, taille (m), vie (s), gravité, traînée, croissance (taille par seconde), rebond
+  poussiere: { c: [0.62, 0.6, 0.56], a: 0.38, t: 0.09, vie: [1.6, 3.2], g: -0.15, tr: 1.6, cr: 0.32, rebond: 0 },
+  eclat: { c: [0.32, 0.31, 0.3], a: 1, t: 0.014, vie: [0.8, 1.6], g: 9.8, tr: 0.3, cr: 0, rebond: 0.25 },
+  boue: { c: [0.36, 0.33, 0.29], a: 0.85, t: 0.022, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.02, rebond: 0 },
+  eau: { c: [0.55, 0.57, 0.58], a: 0.55, t: 0.012, vie: [0.4, 0.9], g: 9.8, tr: 0.2, cr: 0, rebond: 0 },
+  air: { c: [0.8, 0.82, 0.85], a: 0.22, t: 0.12, vie: [0.8, 1.6], g: -0.05, tr: 2.2, cr: 0.6, rebond: 0 },
+};
+
+function texturePoint() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const x = c.getContext('2d');
+  const d = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  d.addColorStop(0, 'rgba(255,255,255,1)');
+  d.addColorStop(0.45, 'rgba(255,255,255,0.55)');
+  d.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = d;
+  x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+export function creerParticules(scene, n = 600) {
+  const pos = new Float32Array(n * 3), taille = new Float32Array(n), teinte = new Float32Array(n * 4);
+  const vit = new Float32Array(n * 3), age = new Float32Array(n), vie = new Float32Array(n);
+  const sorte = new Array(n).fill(null);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('taille', new THREE.BufferAttribute(taille, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('teinte', new THREE.BufferAttribute(teinte, 4).setUsage(THREE.DynamicDrawUsage));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { carte: { value: texturePoint() }, echelle: { value: 600 }, ...THREE.UniformsLib.fog },
+    vertexShader: `
+      attribute float taille; attribute vec4 teinte; varying vec4 vT;
+      uniform float echelle;
+      #include <fog_pars_vertex>
+      void main() {
+        vT = teinte;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = taille > 0.0 ? min(160.0, taille * echelle / max(0.05, -mvPosition.z)) : 0.0;
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `
+      uniform sampler2D carte; varying vec4 vT;
+      #include <fog_pars_fragment>
+      void main() {
+        float a = texture2D(carte, gl_PointCoord).a * vT.a;
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(vT.rgb, a);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }`,
+    transparent: true, depthWrite: false, fog: true,
+  });
+  const points = new THREE.Points(geo, mat);
+  points.frustumCulled = false;
+  points.renderOrder = 3;
+  scene.add(points);
+  let libre = 0;
+  const alea = (a, b) => a + Math.random() * (b - a);
+
+  /** Émet k particules de la sorte s au point p, vitesse v (m/s) ± dispersion d (m/s). */
+  function emettre(s, k, p, v, d = 0.3) {
+    const S = SORTES[s];
+    for (let j = 0; j < k; j++) {
+      let i = -1;
+      for (let e = 0; e < n; e++) { const c = (libre + e) % n; if (!sorte[c]) { i = c; break; } }
+      if (i < 0) i = libre; // plus de place : la plus ancienne est reprise
+      libre = (i + 1) % n;
+      sorte[i] = S;
+      pos[i * 3] = p.x + alea(-0.01, 0.01); pos[i * 3 + 1] = p.y + alea(-0.01, 0.01); pos[i * 3 + 2] = p.z + alea(-0.01, 0.01);
+      vit[i * 3] = v.x + alea(-d, d); vit[i * 3 + 1] = v.y + alea(-d, d); vit[i * 3 + 2] = v.z + alea(-d, d);
+      age[i] = 0; vie[i] = alea(...S.vie);
+      taille[i] = S.t * alea(0.7, 1.3);
+      const l = alea(0.85, 1.1);
+      teinte[i * 4] = S.c[0] * l; teinte[i * 4 + 1] = S.c[1] * l; teinte[i * 4 + 2] = S.c[2] * l; teinte[i * 4 + 3] = S.a;
+    }
+  }
+
+  /** dt : pas (s) ; sol : hauteur du sol (m). */
+  function maj(dt, sol = 0) {
+    for (let i = 0; i < n; i++) {
+      const S = sorte[i];
+      if (!S) continue;
+      age[i] += dt;
+      if (age[i] >= vie[i]) { sorte[i] = null; taille[i] = 0; continue; }
+      const k = Math.exp(-S.tr * dt);
+      vit[i * 3] *= k; vit[i * 3 + 2] *= k;
+      vit[i * 3 + 1] = vit[i * 3 + 1] * k - S.g * dt;
+      pos[i * 3] += vit[i * 3] * dt; pos[i * 3 + 1] += vit[i * 3 + 1] * dt; pos[i * 3 + 2] += vit[i * 3 + 2] * dt;
+      if (pos[i * 3 + 1] < sol + 0.005) {
+        pos[i * 3 + 1] = sol + 0.005;
+        if (S.rebond) { vit[i * 3 + 1] *= -S.rebond; vit[i * 3] *= 0.5; vit[i * 3 + 2] *= 0.5; } else { vit[i * 3 + 1] = 0; vit[i * 3] *= 0.2; vit[i * 3 + 2] *= 0.2; }
+      }
+      taille[i] += S.cr * dt;
+      const f = age[i] / vie[i];
+      teinte[i * 4 + 3] = S.a * (f < 0.1 ? f / 0.1 : 1 - Math.max(0, (f - 0.6) / 0.4));
+    }
+    geo.attributes.position.needsUpdate = true;
+    geo.attributes.taille.needsUpdate = true;
+    geo.attributes.teinte.needsUpdate = true;
+  }
+
+  return {
+    emettre, maj,
+    echelle(h) { mat.uniforms.echelle.value = h; },
+    vider() { sorte.fill(null); taille.fill(0); },
+  };
+}

@@ -1244,7 +1244,7 @@ function closePage({ fromHistory = false } = {}) {
 
 // Liens de l'accueil (demande de François, 2026-12-10) : l'APK Android « Catalogue équipement 3D » construit par
 // .github/workflows/apk.yml (publication « apk » des Releases). La simulation (Simulateur DU, équipements simulés)
-// est séparée du catalogue (demande de François, 2026-12-11) : sa page est public/simulation/index.html.
+// est séparée du catalogue (demande de François, 2026-12-11) : sa page est simulation/index.html (code : src/simulation/, simulations 3D animées des foreuses et des compresseurs).
 const APP_APK = 'https://github.com/Frankyray21/pieces-3d/releases/download/apk/catalogue-equipement-3d.apk';
 // Dans l'APK Android (Capacitor), pas de lien de téléchargement ; les pages s'ouvrent par leur index.html.
 const DANS_APK = !!window.Capacitor;
