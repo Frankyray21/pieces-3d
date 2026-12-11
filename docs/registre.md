@@ -45,8 +45,9 @@ La vue d'ensemble d'une unité montre **la machine telle qu'elle est sur ses pho
 
 Limites voulues (consignes du projet) : rien d'inventé. Ce qu'aucune photo ne montre reste comme au manuel. Le
 chantier (parois, clôtures, râtelier de tiges, outils, personnes) n'est pas modélisé avec la machine ; seul ce qui
-la porte quand la pose l'exige (plancher de bois sous le traîneau) peut l'être, repris des modèles existants du
-catalogue (`plancher-dd`…).
+la porte sur ses photos peut l'être : le plancher de planches de la place de travail (planches 3 × 8 sur madriers
+6 × 6, comme le modèle `plancher-dd`), posé par `plancherUnite` de `src/models/unites/plancher.js`, dessus à y = 0.
+Le dossier `src/models/unites/` ne contient que des assistants communs aux unités (ce n'est pas un équipement).
 
 ## Ajouter une unité
 
