@@ -24,6 +24,7 @@ import builders from '../models/dr1500-u/index.js';
 import { TILT, TABLE, AXIS_Y, RODS, CHUCK, HEAD } from '../models/dr1500-u/layout.js';
 import { fondre } from './fusion.js';
 import { chargerPlancher, PONT } from './plancher.js';
+import { repriseCycle } from './cycle.js';
 
 const IN = 0.0254;
 const C = TABLE.travel; // course de 60 po
@@ -203,7 +204,7 @@ export async function charger({ qualite, pause, progres }) {
   const e = { etape: 0, t: 0, p: C, tige: TIGE0, rotation: 0, angleTige: 0, rpm: 0, neuve: null, eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01 };
   const D = { marche: 3, reprise: 8, ajout: 24 };
 
-  function avancer(dt, accel) {
+  function avancerCycle(dt, accel) {
     e.t += dt;
     const v = (PENETRATION / 60) * accel;
     let rpmCible = 0, eauCible = 0;
@@ -244,6 +245,20 @@ export async function charger({ qualite, pause, progres }) {
     if (e.etape === 1 || e.etape === 3) e.flaque = Math.min(1, e.flaque + dt * 0.02 * Math.sqrt(accel));
   }
 
+  // Reprise d'étape (écran de simulation) : allerEtape(i) remet le début de l'étape i de la tige en cours,
+  // progression() donne l'avancement de l'étape (forage : course faite ; manœuvres : temps écoulé). La mise en
+  // marche ne revient pas dans le cycle d'une tige : elle se reconstruit d'après le début de la 1re course
+  // (tête arrêtée, eau coupée).
+  const DUREES = [D.marche, 0, D.reprise, 0, D.ajout];
+  const cycle = repriseCycle({
+    e, avancer: avancerCycle, nombre: ETAPES.length, rapide: 600,
+    copier: (s) => ({ ...s, neuve: s.neuve && { ...s.neuve } }),
+    remettre: (x, s) => Object.assign(x, s),
+    brute: () => (e.etape === 1 || e.etape === 3 ? 1 - e.p / C : e.t / DUREES[e.etape]),
+    synthese: { 0: { depuis: 1, faire: (s) => ({ ...s, etape: 0, t: 0, rpm: 0, eau: 0, mandrin: true, serre: false, neuve: null }) } },
+  });
+  const avancer = cycle.avancer;
+
   const _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
   function poser(temps) {
     const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
@@ -274,6 +289,8 @@ export async function charger({ qualite, pause, progres }) {
       return machine.localToWorld(tete.clone());
     },
     avancer,
+    allerEtape: cycle.allerEtape,
+    progression: cycle.progression,
     poser,
     effets(dt, fx) {
       const k = e.eau * (e.etape === 1 || e.etape === 3 ? 1 : 0.4);

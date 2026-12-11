@@ -16,14 +16,27 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-/** Appareil : téléphone ou tablette (écran tactile) ; petit écran ; nombre de cœurs. */
+/** Préférence de qualité graphique gardée sur l'appareil (menu Réglages de l'écran de simulation). */
+export const CLE_QUALITE = 'pieces3d.simulation.qualite';
+export const NIVEAUX = ['basse', 'moyenne', 'haute'];
+/** Qualité choisie : 'auto' ou un niveau ; `adresse` vrai si l'adresse (?qualite=) l'impose. */
+export function qualiteChoisie() {
+  const q = new URLSearchParams(location.search).get('qualite');
+  if (NIVEAUX.includes(q)) return { choix: q, adresse: true };
+  let p = null;
+  try { p = localStorage.getItem(CLE_QUALITE); } catch { /* stockage bloqué */ }
+  return { choix: NIVEAUX.includes(p) ? p : 'auto', adresse: false };
+}
+
+/** Appareil : téléphone ou tablette (écran tactile) ; petit écran ; nombre de cœurs. L'adresse (?qualite=) l'emporte
+ *  sur la préférence gardée (Réglages), qui l'emporte sur le choix automatique. */
 export function appareil() {
   const tactile = matchMedia('(pointer: coarse)').matches;
   const petit = Math.min(screen.width, screen.height) < 700;
   const coeurs = navigator.hardwareConcurrency || 4;
-  const q = new URLSearchParams(location.search).get('qualite');
   let niveau = tactile ? (petit || coeurs <= 4 ? 'basse' : 'moyenne') : 'haute';
-  if (['basse', 'moyenne', 'haute'].includes(q)) niveau = q;
+  const { choix } = qualiteChoisie();
+  if (choix !== 'auto') niveau = choix;
   const R = {
     haute: { dpr: 1.75, ombres: true, carte: 2048, facettes: 1, particules: 1400, aa: true, post: true, texture: 1024 },
     moyenne: { dpr: 1.5, ombres: true, carte: 1024, facettes: 0.5, particules: 500, aa: true, post: false, texture: 512 },
@@ -424,8 +437,12 @@ export function creerScene(conteneur, qualite) {
   const decalage = new THREE.Vector3();
   controls.addEventListener('start', () => { vise.pos = null; vise.cible = null; });
 
+  // Mouvements réduits (réglage de l'appareil) : pas de tremblement, vues rejointes d'un coup.
+  const calme = matchMedia('(prefers-reduced-motion: reduce)');
+
   /** Rejoint une vue (position de la caméra, point visé) en douceur. */
   function allerA(pos, cible, instant = false) {
+    instant = instant || calme.matches;
     vise.cible = new THREE.Vector3(...cible);
     vise.pos = new THREE.Vector3(...pos);
     // écran en hauteur (téléphone) : la caméra recule pour garder la même largeur de scène
@@ -452,6 +469,9 @@ export function creerScene(conteneur, qualite) {
 
   // ---------------------------------------------------------------- boucle
 
+  function rendre(dt) {
+    if (composer) { composer.finition.uniforms.temps.value = horloge.t % 100; composer.render(dt); } else renderer.render(scene, camera);
+  }
   const majs = new Set();
   let enCours = true, dernier = performance.now(), lentes = 0, dprBaisse = false;
   const horloge = { t: 0 };
@@ -490,7 +510,7 @@ export function creerScene(conteneur, qualite) {
       decalage.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(tremble);
       camera.position.add(decalage);
     }
-    if (composer) { composer.finition.uniforms.temps.value = horloge.t % 100; composer.render(dt); } else renderer.render(scene, camera);
+    rendre(dt);
     if (tremble > 0) camera.position.sub(decalage);
     // Images lentes pendant 3 s : rapport de pixels ramené à 1 (une seule fois).
     if (!dprBaisse && horloge.t > 3) {
@@ -504,7 +524,12 @@ export function creerScene(conteneur, qualite) {
     renderer, scene, camera, controls, projecteur, appoint, hemi,
     allerA,
     suivre(f) { suivre = f; },
-    trembler(a) { tremble = a; },
+    trembler(a) { tremble = calme.matches ? 0 : a; },
+    /** Image PNG de la vue 3D seule (sans l'interface) : rendue puis lue dans la même tâche (tampon WebGL). */
+    capturer() {
+      rendre(0);
+      return renderer.domElement.toDataURL('image/png');
+    },
     limiter(L) { limites = L; },
     surImage(f) { majs.add(f); return () => majs.delete(f); },
     detruire() {
