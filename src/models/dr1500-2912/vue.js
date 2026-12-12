@@ -4,7 +4,7 @@
 // l'œil) ; boyaux et câble du modèle de type (parts/_boyaux.js) menés aux raccords dans la nouvelle pose, avec les
 // tracés propres à l'unité (boyaux de la tête qui pendent, couloirs au sol de la nouvelle disposition) ; plancher de
 // planches (hors manuel) sous toute la place.
-import { Vector3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { ROOT, TABLE, MAST } from '../dr1500-u/layout.js';
 import { MOTEUR_ORIFICES } from '../dr1500-u/parts/P011.js';
 import { matricesPose } from '../dr1500-u/pose.js';
@@ -58,14 +58,15 @@ function recolore(drill) {
  * Pose de la foreuse relevée sur la photo vue-ensemble (caméra et méthode : docs/unites/dr1500-2912.md) :
  *   bascule 25° autour des tourillons avant (arrière levé, bout côté trou vers le bas) ;
  *   table et tête reculées de 0,5 m sur le mât (la tête est vers le tiers bas du mât) ;
- *   kit de poulie basculé de 25° sur son boulon (plaque presque verticale sur la photo) ;
+ *   kit de poulie basculé de 35° sur son boulon : sur la photo, la plaque penche d'environ 6° vers l'arrière ;
  *   pattes d'extension dans les chapes libres de l'assise (x = −0,32, z = ±0,46), pieds vers l'arrière sur la plaque
- *   d'ancrage MA617 (chapes à ±0,31) : écartées ainsi, elles passent au-dessus des vérins de tilt et des oreilles du skid ;
+ *   d'ancrage MA617 (chapes à ±0,31) à x = −1,2 (pied relevé sur vue-ensemble, ± 0,15 m) : écartées ainsi, elles passent
+ *   au-dessus des vérins de tilt et des oreilles du skid ;
  *   câble du treuil passé dans les deux poulies et mené dans l'axe jusque derrière le mandrin.
  */
 export const POSE = {
-  bascule: 25, pivot: 'avant', course: 0.5, poulie: 25, cable: true,
-  pattes: { haut: [-0.32, 0.66], pied: [-1.35, 0.065], z: 0.46, zPied: 0.31 },
+  bascule: 25, pivot: 'avant', course: 0.5, poulie: 35, cable: true,
+  pattes: { haut: [-0.32, 0.66], pied: [-1.2, 0.065], z: 0.46, zPied: 0.31 },
 };
 
 // Boyaux de la tête (rotation A et B, drain) tels que sur la photo vue-ensemble : ils sortent des raccords du moteur,
@@ -133,12 +134,37 @@ function tracesTete(M) {
   return { A, B, drain: D };
 }
 
+/**
+ * État de la machine photographiée (usure « service » de src/viewer/usure.js, appliquée à la vue d'ensemble) :
+ * graisse et crasse abondantes sur le mât, la table et la tête (pièces mobiles, vue-ensemble), assise et frame ternes ;
+ * profil par maillage (userData.usureProfil). Groupe et waterpack : au lieu d'une bande de boue à bord net en bas des
+ * panneaux, hauteur d'usure fixée par maillage (userData.hautUsure) d'après la hauteur de son milieu : les pièces du
+ * bas (patins, cadre) restent boueuses, les grands panneaux reçoivent des éclaboussures et des plaques réparties.
+ */
+const GRAISSE = { '5': 1, '3': 1, '2': 0.7, '7': 0.5, '13': 0.4, '10': 0.8 }; // repère de P002 → graisse (0 à 1)
+function salir(drill, autres) {
+  for (const piece of drill.children) {
+    const g = GRAISSE[piece.userData.partRef];
+    if (g != null) piece.traverse((o) => { if (o.isMesh) o.userData.usureProfil = { graisse: g, frotte: 0 }; });
+  }
+  const b = new Box3(), c = new Vector3();
+  for (const obj of autres) {
+    obj.updateMatrixWorld(true);
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      b.setFromObject(o).getCenter(c);
+      o.userData.hautUsure = Math.max(0.08, 0.15 + 0.75 * c.y);
+    });
+  }
+}
+
 export default function P001(api) {
   const { at } = api.S;
   const place = (id, { pos, yaw }, opts = {}) => at(api.sub(id, { quality: QUALITY, ...opts }), pos, yaw ? [0, yaw, 0] : null);
   const drill = place('P002', ROOT.DRILL, { pose: POSE });
   recolore(drill);
   const pack = place('P007', PLACE.PACK), water = place('P009', PLACE.WATER), cons = place('P026', PLACE.CONSOLE);
+  salir(drill, [pack, water]);
   const M = matricesPose(POSE);
   const liens = boyaux(api, { drill, pack, water, cons }, { tete: M.table, assise: M.bascule, rot: { couloir: COULOIR, off1: [VOIES.B, VOIES.drain, VOIES.A], traces: tracesTete(M) }, io: COULOIR_IO, eau: COULOIR_EAU, cable: CABLE });
   // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; le groupe, le
