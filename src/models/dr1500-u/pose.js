@@ -12,7 +12,8 @@
 //   course   recul de la table et de la tête le long du mât depuis la position avant, en mètres (0 à TABLE.travel) ;
 //            le fût du vérin d'avance suit la table (option `course` de P004) ;
 //   pattes   { haut: [x, y], pied: [x, y], z } : œil haut dans le repère de l'assise et du mât en pose de référence
-//            (il suit la bascule), œil bas dans le repère foreuse (fixe, sol à y = 0), axe des pattes à ±z.
+//            (il suit la bascule), œil bas dans le repère foreuse (fixe, sol à y = 0), axe des pattes à ±z à l'œil
+//            haut et à ±zPied à l'œil bas (défaut : z ; PATTE.z pour garder les chapes de la plaque d'ancrage).
 //            Défaut : oreilles de la plaque de pied du mât et chapes de la plaque d'ancrage (PATTE, layout.js). La
 //            plaque d'ancrage MA617 suit l'œil bas (ses chapes restent sous les pattes) ;
 //   poulie   angle en degrés du kit de poulie P006 autour de son boulon de bascule (rep. 14, PF.pivot), par rapport
@@ -35,11 +36,13 @@ export const CABLE_R = 0.008; // câble du treuil Ø 5/8 po environ [estimé : l
 /** Pose complétée par ses valeurs par défaut. */
 export function poseComplete(pose = {}) {
   const bascule = pose.bascule || 0;
+  const pattes = { haut: PATTE_EYES.top, pied: PATTE_EYES.foot, z: PATTE.z, ...(pose.pattes || {}) };
+  pattes.zPied ??= pattes.z;
   return {
     bascule,
     pivot: pose.pivot || (bascule > 0 ? 'avant' : 'arriere'),
     course: Math.min(Math.max(pose.course || 0, 0), TABLE.travel),
-    pattes: { haut: PATTE_EYES.top, pied: PATTE_EYES.foot, z: PATTE.z, ...(pose.pattes || {}) },
+    pattes,
     poulie: pose.poulie || 0,
     cable: !!pose.cable,
   };
@@ -94,8 +97,8 @@ export function foreusePosee(api, pose, { quality }) {
   const E = ensemblePieces(api);
   const haut = transforme(MB, [...P.pattes.haut, 0]);
   E['1'] = E['1'].map((o) => pose3(o, MB));
-  E['8'] = pattesExtension(api, { top: [haut[0], haut[1]], foot: P.pattes.pied, z: P.pattes.z });
-  E['9'] = plaqueAncrage(api, { foot: P.pattes.pied, z: P.pattes.z });
+  E['8'] = pattesExtension(api, { top: [haut[0], haut[1]], foot: P.pattes.pied, z: P.pattes.z, zPied: P.pattes.zPied });
+  E['9'] = plaqueAncrage(api, { foot: P.pattes.pied, z: P.pattes.zPied });
   E['12'] = verinsTiltPoses(api, MB);
   for (const [ref, objs] of Object.entries(E)) objs.forEach((o, i) => api.part(ref, o, eclate(ref, i)));
 

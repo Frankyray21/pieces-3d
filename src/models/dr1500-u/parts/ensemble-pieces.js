@@ -124,21 +124,23 @@ export function blocIO(api) {
 export const PATTE_EYES = { top: PATTE.top, foot: [PATTE.foot[0], ANCRAGE.t + 0.04] };
 
 /** 8 — Pattes d'extension (×2, côtés −Z puis +Z) : tube extérieur, tube intérieur percé de réglage, broche, yeux.
- * Options (pose autre que celle de la couverture, ../pose.js) : yeux haut et bas [x, y] et axe ±z des pattes. */
-export function pattesExtension(api, { top: T = PATTE_EYES.top, foot: F = PATTE_EYES.foot, z: PZ = PATTE.z } = {}) {
+ * Options (pose autre que celle de la couverture, ../pose.js) : yeux haut et bas [x, y], axe ±z des pattes à l'œil haut
+ * et à l'œil bas (zPied, défaut : z). */
+export function pattesExtension(api, { top: T = PATTE_EYES.top, foot: F = PATTE_EYES.foot, z: PZ = PATTE.z, zPied: PZF = PZ } = {}) {
   const S = api.S;
   const L = Math.hypot(F[0] - T[0], F[1] - T[1]), d = [(F[0] - T[0]) / L, (F[1] - T[1]) / L];
   const p = (s) => [T[0] + d[0] * s, T[1] + d[1] * s];
   return [-1, 1].map((sz) => {
-    const z = sz * PZ, g = [];
-    const seg = (a, b, r, mat) => { const A = p(a), B = p(b); return S.rod([A[0], A[1], z], [B[0], B[1], z], r, mat, 20); };
+    const z = sz * PZ, dz = sz * (PZF - PZ), g = [];
+    const zs = (s) => z + (dz * s) / L; // axe de la patte, de l'œil haut (z) à l'œil bas (pattes écartées ou rapprochées)
+    const seg = (a, b, r, mat) => { const A = p(a), B = p(b); return S.rod([A[0], A[1], zs(a)], [B[0], B[1], zs(b)], r, mat, 20); };
     g.push(seg(0.03, 0.5, 0.03, 'red'), seg(0.45, L - 0.03, 0.024, 'red'));
     g.push(S.at(S.ring(0.034, 0.0165, 0.04, 'red', { axis: 'z', seg: 24 }), [T[0], T[1], z]));
-    g.push(S.at(S.ring(0.034, 0.0165, 0.04, 'red', { axis: 'z', seg: 24 }), [F[0], F[1], z]));
+    g.push(S.at(S.ring(0.034, 0.0165, 0.04, 'red', { axis: 'z', seg: 24 }), [F[0], F[1], z + dz]));
     g.push(seg(0.49, 0.53, 0.036, 'red')); // collet du tube extérieur
     const [bx, by] = p(0.515);
-    g.push(S.at(S.cyl(0.008, 0.1, 'zinc', { axis: 'z', seg: 12 }), [bx, by, z])); // broche de réglage
-    for (const s of [0.6, 0.66, 0.72]) { const [hx, hy] = p(s); g.push(S.at(S.cyl(0.0085, 0.0485, 'black', { axis: 'z', seg: 10 }), [hx, hy, z])); }
+    g.push(S.at(S.cyl(0.008, 0.1, 'zinc', { axis: 'z', seg: 12 }), [bx, by, zs(0.515)])); // broche de réglage
+    for (const s of [0.6, 0.66, 0.72]) { const [hx, hy] = p(s); g.push(S.at(S.cyl(0.0085, 0.0485, 'black', { axis: 'z', seg: 10 }), [hx, hy, zs(s)])); }
     return S.group(...g);
   });
 }

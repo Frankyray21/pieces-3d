@@ -88,11 +88,11 @@ function coudeSol(q, d, R, r, n = 5) {
 }
 
 /**
- * Option `pose` (unités réelles, ../pose.js) : { tete, assise } matrices (repère foreuse) de la table et de la partie
+ * Option `posee` (unités réelles, ../pose.js) : { tete, assise } matrices (repère foreuse) de la table et de la partie
  * basculée, et `chute` : points [x, y] (repère du monde, y décroissant jusqu'au sol) de la boucle pendante des boyaux
  * de la tête, à la place de celle de la pose de référence. Sans option : tracés de la pose de référence, inchangés.
  */
-export function boyaux(api, { drill, pack, water, cons }, pose = null) {
+export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   const { S } = api;
   const V = (a) => new THREE.Vector3(...a);
   [drill, pack, water, cons].forEach((o) => o.updateMatrixWorld(true));
@@ -102,7 +102,7 @@ export function boyaux(api, { drill, pack, water, cons }, pose = null) {
   const PK2 = ([x, z]) => { const w = PK([x, 0, z]); return [w[0], w[2]]; };
   const head = (p) => {
     const q = [p[0] + TABLE.pos[0], p[1] + TABLE.pos[1], p[2] + TABLE.pos[2]];
-    return W(drill, pose ? V(q).applyMatrix4(pose.tete).toArray() : q);
+    return W(drill, posee ? V(q).applyMatrix4(posee.tete).toArray() : q);
   }; // repère de P012 → monde
 
   /** Tube d'un boyau ou du câble : tronçons au sol redécoupés (≤ 0,12 m), un segment tous les 3 cm. */
@@ -142,7 +142,7 @@ export function boyaux(api, { drill, pack, water, cons }, pose = null) {
   // Côté foreuse : colonnes du bloc (x croissant) ; dans chaque colonne, rangée basse puis haute. Montées verticales
   // dans le plan x de la colonne, coudes concentriques (rayons 0,135 et 0,172, même centre) vers les mamelons ;
   // la colonne la plus proche (x le plus petit) prend les voies intérieures.
-  const ports = BLOC_IO_RACCORDS.map((o) => (pose ? { p: V(o.p).applyMatrix4(pose.assise).toArray(), n: V(o.n).transformDirection(pose.assise).toArray() } : o))
+  const ports = BLOC_IO_RACCORDS.map((o) => (posee ? { p: V(o.p).applyMatrix4(posee.assise).toArray(), n: V(o.n).transformDirection(posee.assise).toArray() } : o))
     .map((o) => ({ p: W(drill, o.p), n: D(drill, o.n) }))
     .sort((a, b) => a.p[0] - b.p[0] || a.p[1] - b.p[1]);
   const xs = [...new Set(ports.map((q) => q.p[0].toFixed(4)))].map(Number);
@@ -186,8 +186,8 @@ export function boyaux(api, { drill, pack, water, cons }, pose = null) {
   // (B dessous, drain, A dessus) vers le côté −Z, puis boucle pendante le long du mât jusqu'au sol (point de pose à
   // x −1,37 : la boucle donne le mou de la course de la table vers −X).
   const MO = MOTEUR_ORIFICES;
-  const loop = (z, dx = 0, r = R_HP) => (pose?.chute
-    ? [...pose.chute.map(([x, y]) => [x + dx, y, z]), [-1.37, sol(r), z]]
+  const loop = (z, dx = 0, r = R_HP) => (posee?.chute
+    ? [...posee.chute.map(([x, y]) => [x + dx, y, z]), [-1.37, sol(r), z]]
     : [[-0.70 + dx, 0.95, z], [-0.79 + dx, 0.72, z], [-0.91 + dx, 0.45, z], [-1.06 + dx, 0.2, z], [-1.21 + dx, 0.055, z], [-1.37, sol(r), z]]);
   const nud = (o, e = 0.003) => o.p.map((c, i) => c + o.n[i] * e); // bout posé contre la face du raccord
   const aP = head(nud(MO.A)), bP = head(nud(MO.B)), dP = head(nud(MO.drain));
