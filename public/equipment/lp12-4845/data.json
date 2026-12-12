@@ -624,7 +624,7 @@
      "PINE D'ANCRAGE (patte de stiff montée en pine, dans la fente du bas de la plaque d'ancrage)",
      {
       "link": "P011",
-      "note": "La barre inclinée sous la tige, qui tient le bout du mât contre la paroi. C'est l'une des deux pattes de stiff du manuel, montée à l'envers : son bout mince s'engage dans la fente du bas de la plaque d'ancrage et la traverse de quelques centimètres ; son gros bout s'appuie dans le roc au pied de la paroi, sans semelle. Forme et place d'après la photo de la tête de forage ; sa longueur exacte n'est pas mesurée."
+      "note": "La barre inclinée sous la tige, qui tient le bout du mât contre la paroi. C'est l'une des deux pattes de stiff du manuel, montée à l'envers : son bout mince est glissé à travers la fente du bas de la plaque d'ancrage et ressort d'une dizaine de centimètres derrière elle ; son gros bout s'appuie dans le roc au pied de la paroi, sans semelle. Forme et place d'après la photo de la tête de forage ; sa longueur exacte n'est pas mesurée."
      }
     ]
    ],
@@ -11800,7 +11800,7 @@
      1,
      "KIT PL ANCRAGE",
      {
-      "note": "Plaque d'ancrage : une seule plaque épaisse, d'un seul tenant, posée au bout avant du mât. Elle a quatre oreilles percées, une ouverture au centre pour les tiges, une fente courbe sous cette ouverture, une fenêtre dans son bas, et une fente sur chacun de ses deux bords, bordée de deux nervures. Sur la machine en position de forage (vue F001), ces deux fentes sont en haut et en bas de la plaque, et la pine d'ancrage s'engage dans celle du bas. Formes d'après le dessin du manuel et la photo de la MRI 4845 ; les cotes sont approchées (à quelques centimètres près)."
+      "note": "Plaque d'ancrage : une seule plaque épaisse, d'un seul tenant, posée au bout avant du mât. Elle a quatre oreilles percées, une ouverture au centre pour les tiges, une fente courbe sous cette ouverture, une fenêtre dans son bas, et une longue fente sur chacun de ses deux bords, bordée de deux nervures, par laquelle la pine d'ancrage est glissée pour s'ancrer. Sur la machine en position de forage (vue F001), ces deux fentes sont en haut et en bas de la plaque, et la pine d'ancrage s'engage dans celle du bas. Formes d'après le dessin du manuel et la photo de la MRI 4845 ; les cotes sont approchées (à quelques centimètres près)."
      }
     ],
     [

@@ -31,7 +31,7 @@ const arcUV = (cu, cv, r, a0, a1, n = 8) => [...Array(n + 1).keys()].map((k) => 
 const DEG = Math.PI / 180;
 export const PLAQUE_ANCRAGE = {
   ep: 0.045, x0: 0.002,
-  fente: { v0: -0.08, v1: 0.04, fond: 0.2, bord: 0.42 },
+  fente: { v0: -0.08, v1: 0.04, fond: 0.16, bord: 0.42 },
   nerv: { t: 0.02, h: 0.06 },
   nervures: [[-0.415, -0.13, 0.05], [-0.415, -0.13, -0.09], [0.11, 0.39, 0.05], [0.11, 0.39, -0.09]],
   boulons: [[-0.158, -0.186], [0.156, -0.185], [-0.2, -0.36], [0.24, -0.36]],

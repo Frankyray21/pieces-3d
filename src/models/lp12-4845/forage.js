@@ -70,12 +70,12 @@ export const PATTES = [
 // deux tiers (tube frein), partie mince (coulisse BQ) côté plaque ; son bout passe dans la fente ouverte du bas de la
 // plaque, entre les deux nervures, et dépasse derrière elle ; l'autre bout s'appuie dans le roc à 0,3 m du sol, sans
 // semelle. pointe : bout BQ dans le repère du mât (y au milieu de la fente, z sous le bord du mât et au-dessus du
-// fond de la fente, x à 3,5 cm derrière la face arrière de la plaque) ; bas : bout NQ contre le front, où s'appuyait le
+// fond de la fente, x à 12 cm derrière la face arrière de la plaque : la pine est glissée à travers la fente, retour du client du 12 décembre) ; bas : bout NQ contre le front, où s'appuyait le
 // pied de la patte avant (x = 8,76 dans le repère de la machine, 0,3 m du sol) ; la coulisse BQ sort de ce qu'il faut
 // pour l'atteindre (dehors, calculé : 0,8 m environ).
 const F = PLAQUE_ANCRAGE.fente;
 export const PINE = {
-  pointe: [PLAQUE_ANCRAGE.x0 - 0.035, MAST.broche + (F.v0 + F.v1) / 2, -0.31],
+  pointe: [PLAQUE_ANCRAGE.x0 - 0.12, MAST.broche + (F.v0 + F.v1) / 2, -0.31],
   nq: 1, bq: [24, 16], bas: { y: 0.3, x: 8.76 },
 };
 
