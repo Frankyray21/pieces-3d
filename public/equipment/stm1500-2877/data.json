@@ -214,6 +214,24 @@
       "link": "P078",
       "pseudo": true
      }
+    ],
+    [
+     "4",
+     "",
+     1,
+     "PLANCHER (planches 3 × 8 sur madriers 6 × 6)",
+     {
+      "note": "Hors manuel, d'après les photos photo-1, photo-2, photo-3 et photo-5 : plancher de la place de travail qui porte la machine."
+     }
+    ],
+    [
+     "5",
+     "",
+     1,
+     "TIGE DE FORAGE (taille B)",
+     {
+      "note": "Hors manuel, d'après la photo-5 : tige dans le mandrin et le serre-tiges, qui dépasse vers l'arrière jusqu'au guide de tiges, rubans bleus."
+     }
     ]
    ],
    "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel."
@@ -359,8 +377,7 @@
      "LEGS",
      {
       "link": "P020",
-      "note": "Non montées en 3D : à 0° (page 1.01) les jambes ne sont pas posées ; aux inclinaisons de 45° et 90°, elles se posent entre l'oreille d'un poteau du traîneau (à 455 mm du sol) et une patte sous la poutre (voir 1.01 et 1.10).",
-      "no3d": true
+      "note": "Posées sur l'unité 2877 (photo-1 à photo-4) : du traîneau, devant le treuil, au flanc de la poutre près de son bout arrière. Ancrages relevés sur les photos, approximatifs."
      }
     ],
     [
@@ -414,7 +431,9 @@
      "WATER SWIVEL ASSEMBLY (page 1.16)",
      {
       "link": "P029",
-      "pseudo": true
+      "pseudo": true,
+      "no3d": true,
+      "note": "Non montré sur l'unité 2877 : une tige est dans le mandrin et dépasse à l'arrière de la tête (photo-5), l'émerillon n'est pas en place."
      }
     ],
     [
@@ -6486,6 +6505,7 @@
   "base": "stm-1500",
   "type": "Usinage Marcotte STM-1500",
   "usure": "service",
-  "photos": 5
+  "photos": 5,
+  "solY": 0
  }
 }
