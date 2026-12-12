@@ -234,7 +234,7 @@
      }
     ]
    ],
-   "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel."
+   "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon retiré et tige de forage en place, traîneau et treuil noirs, jambes brun rouille, le tout sur un plancher de planches dont le pied du mât dépasse. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles ou non mesurables sur les photos)."
   },
   "P010": {
    "title": "Drill parts",
@@ -6505,7 +6505,7 @@
   "base": "stm-1500",
   "type": "Usinage Marcotte STM-1500",
   "usure": "service",
-  "photos": 5,
+  "photos": 4,
   "solY": 0
  }
 }

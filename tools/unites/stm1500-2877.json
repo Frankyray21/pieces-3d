@@ -5,7 +5,7 @@
   "name": "STM-1500 — unité MRI 2877",
   "serial": "Unité MRI 2877",
   "usure": "service",
-  "photos": 5,
+  "photos": 4,
   "specs": [
     [
       "Unité",
@@ -14,7 +14,7 @@
   ],
   "racine": {
     "titleFr": "STM-1500, unité MRI 2877 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel.",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon retiré et tige de forage en place, traîneau et treuil noirs, jambes brun rouille, le tout sur un plancher de planches dont le pied du mât dépasse. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles ou non mesurables sur les photos).",
     "lignes": [
       [
         "4",
@@ -240,5 +240,6 @@
         ]
       ]
     }
-  }
+  },
+  "status": "Unité réelle MRI 2877 : STM-1500 en place de travail, mât basculé, rallonge sortie, modélisée d'après 4 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
 }

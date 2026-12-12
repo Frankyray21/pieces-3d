@@ -457,7 +457,7 @@
       "category": "Foreuse souterraine — unité réelle",
       "thumbnail": "equipment/stm1500-2877/vitrine.webp",
       "unite": { "numero": "2877", "base": "stm-1500", "type": "Usinage Marcotte STM-1500" },
-      "status": "Unité réelle MRI 2877 : machine modélisée d'après 5 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle Usinage Marcotte STM-1500"
+      "status": "Unité réelle MRI 2877 : STM-1500 en place de travail, mât basculé, rallonge sortie, modélisée d'après 4 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
     },
     {
       "id": "support-pipewrench",
