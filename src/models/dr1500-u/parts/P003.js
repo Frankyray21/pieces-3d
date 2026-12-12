@@ -29,7 +29,8 @@ export default function P003(api, opts = {}) {
   const S = api.S;
   // Option `chapeVerin` [x, y] (unité réelle, ../pose.js : option `verins`) : chapes des vérins de tilt ailleurs que
   // TILT.cylAssise ; joues plus étroites (0,07 m) pour laisser la place au bloc I/O. Option `flanc` (unité réelle) :
-  // { cote: −1 ou 1, contour, trous, mat } remplace la tôle de côté extérieure de ce côté (le trou à bague aussi).
+  // { cote: −1 ou 1, contour, trous, mat, fond } remplace la tôle de côté extérieure de ce côté (le trou à bague
+  // aussi) ; `fond` : matière de la tôle intérieure du même côté (vue par les jours).
   const LX = opts.chapeVerin ? [opts.chapeVerin[0], LUG_X[1]] : LUG_X;
   const LY = opts.chapeVerin ? [opts.chapeVerin[1], LUG.y] : [LUG.y, LUG.y];
   const LW = opts.chapeVerin ? [[0.04, 0.03], [0.05, 0.05]] : [[0.05, 0.05], [0.05, 0.05]];
@@ -53,7 +54,7 @@ export default function P003(api, opts = {}) {
     const F = opts.flanc?.cote === s ? opts.flanc : null;
     if (F) a.push(profilZ(api, F.contour, F.trous, TS, s * (ZO - TS / 2), F.mat || 'red'));
     else a.push(profilZ(api, side, [[-0.68, 0.73, 0.03]], TS, s * (ZO - TS / 2)));
-    a.push(profilZ(api, side, [[-0.68, 0.73, 0.03]], TS, s * (ZI + TS / 2)));
+    a.push(profilZ(api, side, [[-0.68, 0.73, 0.03]], TS, s * (ZI + TS / 2), F?.fond || 'red'));
     if (!F) a.push(at(ring(0.045, 0.03, 0.008, 'red', { axis: 'z', seg: 24 }), [-0.68, 0.73, s * (ZO + 0.004)]));
     // Fonds des caissons (de part et d'autre de la voûte).
     for (const [xa, xb] of [[x0 + 0.05, -0.48], [0.3, x1 - 0.05]]) a.push(boxAt(api, [xa, Y_BOT, s * (ZI + TS)], [xb, Y_BOT + 0.012, s * (ZO - TS)]));

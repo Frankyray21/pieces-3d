@@ -18,6 +18,8 @@
 //            plaque d'ancrage MA617 suit l'œil bas (ses chapes restent sous les pattes) ;
 //   poulie   angle en degrés du kit de poulie P006 autour de son boulon de bascule (rep. 14, PF.pivot), par rapport
 //            au mât ; positif quand le haut du kit part vers l'arrière (−X). Défaut 0 (pose de la couverture) ;
+//   poulieRetournee  true : kit de poulie monté retourné (demi-tour autour de la droite des deux arbres) : poulies
+//            aux mêmes places, flasque MA616 du côté −Z au lieu de +Z (face lisse et écrous d'arbre vers −Z) ;
 //   cable    true : câble du treuil, du tambour à la poulie arrière #2, à la poulie avant, puis dans l'axe de forage
 //            jusqu'au mandrin (pas de tige dans la machine : il s'arrête derrière le mandrin) ; rayon CABLE_R.
 //   verins  { frame: [x, y], assise: [x, y], fut } : chapes des vérins de tilt relevées sur l'unité, quand elles ne
@@ -50,6 +52,7 @@ export function poseComplete(pose = {}) {
     course: Math.min(Math.max(pose.course || 0, 0), TABLE.travel),
     pattes,
     poulie: pose.poulie || 0,
+    poulieRetournee: !!pose.poulieRetournee,
     cable: !!pose.cable,
     verins: pose.verins || null,
     assise: pose.assise || null,
@@ -71,6 +74,12 @@ export function matricesPose(pose = {}) {
   const [kx, ky] = PF.pivotAbs;
   const poulie = bascule.clone().multiply(new THREE.Matrix4().makeTranslation(kx, ky, 0))
     .multiply(new THREE.Matrix4().makeRotationZ(P.poulie * DEG)).multiply(new THREE.Matrix4().makeTranslation(-kx, -ky, 0));
+  if (P.poulieRetournee) {
+    // Kit retourné d'un demi-tour autour de la droite des deux arbres : poulies aux mêmes places, flasque de l'autre côté.
+    const [ax, ay] = POULIE.pos, axe = new THREE.Vector3(PF.lower[0], PF.lower[1], 0).normalize();
+    poulie.multiply(new THREE.Matrix4().makeTranslation(ax, ay, 0)).multiply(new THREE.Matrix4().makeRotationAxis(axe, Math.PI))
+      .multiply(new THREE.Matrix4().makeTranslation(-ax, -ay, 0));
+  }
   return { bascule, table, poulie, pivot: [px, py], pose: P };
 }
 

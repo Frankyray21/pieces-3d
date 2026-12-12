@@ -5,7 +5,8 @@
 // tracés propres à l'unité (boyaux de la tête qui pendent, couloirs au sol de la nouvelle disposition) ; plancher de
 // planches (hors manuel) sous toute la place.
 import { Box3, Vector3 } from 'three';
-import { ROOT, TABLE, MAST } from '../dr1500-u/layout.js';
+import { ROOT, TABLE, MAST, ASSISE } from '../dr1500-u/layout.js';
+import { lettres } from '../dr1500-u/parts/ensemble-pieces.js';
 import { MOTEUR_ORIFICES } from '../dr1500-u/parts/P011.js';
 import { GROS_CABLE } from '../dr1500-u/parts/P026.js';
 import { matricesPose } from '../dr1500-u/pose.js';
@@ -34,8 +35,9 @@ export const PLACE = {
  * blanc) : repère de P002 → { matériau du modèle de type : matériau de l'unité } ; `sauf` : repères des
  * sous-assemblages laissés tels quels. Les matériaux partagés ne sont pas modifiés : on change d'instance.
  */
+const GRIS_ASSISE = (() => { const m = mat('black').clone(); m.name = 'gris-2912-assise'; m.color.setHex(0x565c64); return withFinish(m, 'paintDark'); })();
 const COULEURS = {
-  '7': { red: 'black' }, // assise GA601 : noire (vue-ensemble, dessous-glissiere)
+  '7': { red: GRIS_ASSISE }, // assise GA601 : gris foncé (tôle « DR » de vue-ensemble ; noire au tour 1)
   '13': { red: 'black' }, // frame skud : noir sous l'assise (vue-ensemble)
   '12': { black: 'grey' }, // vérins de tilt : fût gris (vue-ensemble, dessous-glissiere)
   '10': { red: 'black' }, // serre-tiges : corps noir encrassé au pied du mât (vue-ensemble)
@@ -49,8 +51,9 @@ function recolore(drill) {
     if (c.sauf) piece.traverse((o) => { if (c.sauf.includes(o.userData.partRef) && o !== piece) o.traverse((x) => garde.add(x)); });
     piece.traverse((o) => {
       if (!o.isMesh || garde.has(o)) return;
-      if (Array.isArray(o.material)) o.material = o.material.map((m) => (c[m.name] ? mat(c[m.name]) : m));
-      else if (c[o.material?.name]) o.material = mat(c[o.material.name]);
+      const nouv = (n) => (typeof c[n] === 'string' ? mat(c[n]) : c[n]); // nom de matière, ou matière propre à l'unité
+      if (Array.isArray(o.material)) o.material = o.material.map((m) => (c[m.name] ? nouv(m.name) : m));
+      else if (c[o.material?.name]) o.material = nouv(o.material.name);
     });
   }
 }
@@ -101,6 +104,30 @@ function ternir(sorte, ...objets) {
 const VERINS = { frame: [0.0, 0.23], assise: [0.27, 0.54], fut: 0.33 };
 
 /**
+ * Tôle de côté −Z de l'assise telle que sur la photo vue-ensemble (option `flanc` de P003, par la pose) : au lieu du
+ * flanc plein échancré en voûte du manuel (p. 3), une bande droite sous le mât, ajourée en treillis : sous l'avant,
+ * deux évidements en triangle qui se suivent en zigzag (le bas vers l'avant, le haut vers l'arrière), puis les
+ * lettres « DR » découpées au pochoir (lisibles du côté −Z), puis un grand triangle haut. Repère de l'assise en pose
+ * de référence (x vers l'avant, y vers le haut). Places et tailles lues sur la photo (lettres d'environ 8 cm, bande
+ * de 0,2 m ; ± 3 cm) ; le reste de la tôle (avant et arrière, que la photo montre pleins) est plein. Le flanc +Z,
+ * qu'aucune photo ne montre et que le manuel ne dessine pas (caché par le bac), reste comme au manuel.
+ */
+function flancDR() {
+  const [x0, x1] = [ASSISE.x0, ASSISE.x1], yT = ASSISE.top - 0.75 * 0.0254, yB = 0.62;
+  const contour = [[x0, yT], [x1, yT], [x1, 0.66], [x1 - 0.05, yB], [x0 + 0.05, yB], [x0, 0.66]];
+  const L = lettres(0.085), xD = 0.075; // lettres D puis R vers l'arrière (−X), lues depuis −Z
+  const lettresDR = [...L.D(0), ...L.R(L.w + 0.02)].map((poly) => poly.map(([u, v]) => [xD - u, 0.685 + v]));
+  const trous = [
+    [[0.31, 0.74], [0.31, 0.64], [0.13, 0.64]], // triangle bas, sous l'avant
+    [[0.27, 0.80], [0.09, 0.80], [0.09, 0.70]].reverse(), // triangle haut, juste devant les lettres
+    ...lettresDR,
+    [[-0.07, 0.80], [-0.23, 0.80], [-0.07, 0.66]].reverse(), // grand triangle derrière les lettres
+  ];
+  // Tôle intérieure du même côté en noir : par les jours, la photo montre l'intérieur du caisson dans l'ombre.
+  return { cote: -1, contour, trous, fond: 'black' };
+}
+
+/**
  * Pose de la foreuse relevée sur la photo vue-ensemble (caméra et méthode : docs/unites/dr1500-2912.md) :
  *   bascule 25° autour des tourillons avant (arrière levé, bout côté trou vers le bas) ;
  *   table et tête reculées de 0,5 m sur le mât (la tête est vers le tiers bas du mât) ;
@@ -111,9 +138,10 @@ const VERINS = { frame: [0.0, 0.23], assise: [0.27, 0.54], fut: 0.33 };
  *   câble du treuil passé dans les deux poulies et mené dans l'axe jusque derrière le mandrin.
  */
 export const POSE = {
-  bascule: 25, pivot: 'avant', course: 0.5, poulie: 35, cable: true,
+  bascule: 25, pivot: 'avant', course: 0.5, poulie: 35, poulieRetournee: true, cable: true,
   pattes: { haut: [-0.32, 0.66], pied: [-1.2, 0.065], z: 0.46, zPied: 0.31 },
   verins: VERINS,
+  assise: { flanc: flancDR() },
 };
 
 // Boyaux de la tête (rotation A et B, drain) tels que sur la photo vue-ensemble : ils sortent des raccords du moteur,
