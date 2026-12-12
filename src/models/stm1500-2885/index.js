@@ -1,6 +1,7 @@
 import base from '../stm-1500/index.js';
 import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
+import { mat, withFinish } from '../../viewer/materials.js';
 
 // STM-1500, unité MRI 2885 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
 // (docs/unites/stm1500-2885.md : caméras, pose, écarts). Deuxième STM-1500 du registre, après la 2877 : même
@@ -11,17 +12,40 @@ import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
 // Pose (calage conjoint caméra + pose sur vue-ensemble, vérifié sur vue-cote) : mât basculé de 40° (pied vers le
 // bas, ± 3°), relevage de 0,31 m, rallonge du kit de poulie sortie (5608 − 4202 mm, page 1.01 « with extension »),
 // jambes UM-064-400D posées entre le traîneau, devant le treuil, et le dessous de la poutre près de son bout arrière.
-// Couleurs, comme sur les photos : traîneau (1) et treuil (4) noirs, poutre d'avance (2) noircie (les plats d'usure
-// et la table gardent leurs bords rouges), tête, rallonge et poulie rouges, jambes rouge sombre.
+// Couleurs et état, comme sur les photos (vue-ensemble, tete-glissiere surtout) : poutre d'avance (2) noircie, flanc
+// noir de crasse et de graisse, bords rouges ; table (11) usée jusqu'au métal par endroits ; tête, rallonge et poulie
+// rouges, un peu ternies ; jambes rouge sombre ; traîneau (1) et treuil (4) noirs, ternes. Peintures propres à
+// l'unité (clones : les matières communes ne changent pas), comme pour la 2877.
+const PEINTURES = new Map();
+function peinture(nom, base, couleur, reglages) {
+  if (!PEINTURES.has(nom)) {
+    const m = mat(base).clone();
+    m.name = nom;
+    if (couleur != null) m.color.setHex(couleur);
+    PEINTURES.set(nom, withFinish(m, 'paintRust', reglages));
+  }
+  return PEINTURES.get(nom);
+}
+
 export const POSE = {
   valeurs: { basculeBas: 40 * DEG, relevage: 0.31 },
   rallonge: 1.406,
   jambes: { bas: [-0.6, 0.15, 0.44], haut: [-1.5, 0.80, 0.31], matiere: 'redDark' },
-  couleurs: { 1: 'blackCast', 2: 'blackCast', 4: 'blackCast' },
 };
+function reglagesPose() {
+  const poutre = peinture('noir-2885-poutre', 'blackCast', 0x2e1d1a, { rust: 0.3, rs: 5 }); // flanc noirci, reflets bruns
+  const table = peinture('rouge-2885-table', 'rougeMine', 0x6e3a2e, { rust: 0.55, rs: 4 }); // table usée, rouillée
+  const rouge = peinture('rouge-2885', 'rougeMine', 0x98221d, { rust: 0.18, rs: 6 }); // tête, rallonge, vérins
+  const noir = peinture('noir-2885', 'blackCast', 0x2a2724, { rust: 0.3, rs: 4 }); // traîneau, treuil
+  return {
+    ...POSE,
+    couleurs: { 1: noir, 4: noir, 2: poutre, 11: table, 9: rouge, 10: rouge, 3: rouge, 5: rouge, 12: rouge, 15: rouge, 16: rouge, 17: rouge, 18: rouge },
+    usure: { 2: { graisse: 0.9 }, 11: { graisse: 1 }, 9: { graisse: 0.6 }, 1: { graisse: 0.4 }, 4: { graisse: 0.4 } },
+  };
+}
 
 function P010(api) {
-  return foreusePosee(api, base, POSE);
+  return foreusePosee(api, base, reglagesPose());
 }
 
 function P002(api) {
