@@ -4,6 +4,7 @@ import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { polirGlissieres, apiQuiNote } from '../stm1500-2877/glissieres.js';
 import { viaRotationFaisceau, boyauxHorsManuel } from '../stm1500-2877/faisceau.js';
+import { TREUIL_RETOURNE, boyauxMoteurRetourne } from './treuil.js';
 
 // STM-1500, unité MRI 2885 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
 // (docs/unites/stm1500-2885.md : caméras, pose, écarts). Deuxième STM-1500 du registre, après la 2877 : même
@@ -46,10 +47,15 @@ function reglagesPose() {
   };
 }
 
+// Treuil retourné (version UM-032-100A_L « reversed mechanic » de la page 8.0 ; vue-arriere : carter de chaîne et
+// volant du côté +Z) : builders du treuil propres à l'unité (treuil.js), pris par la foreuse P010 (api.sub).
+const BUILDERS = { ...base, ...TREUIL_RETOURNE };
+
 function P010(api) {
   // Glissières de la poutre polies à nu par le passage de la table (photos) : peau d'acier propre à l'unité.
+  // Boyaux du moteur du treuil refaits depuis ses raccords, passés du côté +Z avec la transmission.
   const objets = [];
-  const vue = foreusePosee(apiQuiNote(api, objets), base, reglagesPose());
+  const vue = foreusePosee(boyauxMoteurRetourne(apiQuiNote(api, objets)), BUILDERS, reglagesPose());
   polirGlissieres(api, objets, 'glissiere-2885');
   return vue;
 }
@@ -72,7 +78,7 @@ function P002(api) {
 }
 
 export default {
-  ...base,
+  ...BUILDERS,
   P002,
   P010,
 };

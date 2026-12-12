@@ -14,7 +14,7 @@
   ],
   "racine": {
     "titleFr": "STM-1500, unité MRI 2885 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 40° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouge sombre posées entre le traîneau et le bout arrière de la poutre, traîneau et treuil noirs, poutre d'avance noircie, faisceau de boyaux de la tête (rotation sous gaines grises, drain du moteur, ouverture du mandrin) le long du mât puis pendu en vrac jusqu'au plancher, le tout sur un plancher de planches dont le pied du mât dépasse. Les glissières de la poutre sont polies à nu par le passage de la table. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles sur les photos).",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 40° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouge sombre posées entre le traîneau et le bout arrière de la poutre, traîneau et treuil noirs, treuil dans sa version « mécanique inversée » du manuel (moteur, chaînes et volant du côté droit), poutre d'avance noircie, faisceau de boyaux de la tête (rotation sous gaines grises, drain du moteur, ouverture du mandrin) le long du mât puis pendu en vrac jusqu'au plancher, le tout sur un plancher de planches dont le pied du mât dépasse. Les glissières de la poutre sont polies à nu par le passage de la table. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles sur les photos).",
     "lignes": [
       [
         "4",
@@ -71,7 +71,8 @@
           1,
           "WIRE LINE",
           {
-            "link": "P042"
+            "link": "P042",
+            "note": "Sur l'unité 2885, le treuil est la version « mécanique inversée » du manuel (UM-032-100A_L, page 8.0) : sur la photo prise de l'arrière, le carter de chaîne et le volant sont du côté droit. Le moteur, les chaînes, leurs carters et le volant sont donc de ce côté, et les boyaux du moteur passent au-dessus du devant du treuil pour rejoindre leur tracé habituel (aucune photo ne les montre). Le capot, ses lettres UM, les bras, le guide-câble et le bâti ne changent pas."
           }
         ],
         [
@@ -239,6 +240,9 @@
           }
         ]
       ]
+    },
+    "P042": {
+      "note": "Treuil de l'unité MRI 2885 : version « mécanique inversée » du manuel (UM-032-100A_L, page 8.0), comme sur la photo prise de l'arrière. Le moteur, la chaîne du tambour et son carter, la chaîne de la vis-mère, son carter et le volant sont du côté droit (vu de l'arrière) ; le tambour, décalé à l'opposé de la transmission, suit. Le bâti, les paliers, les capots (lettres UM lisibles à l'endroit), les bras de réglage et le guide-câble sont les mêmes que sur la version du modèle de type. Treuil en position haute (642 mm hors tout), câble enroulé sur le tambour ; le cadre « option underground » de la page 8.0 n'est monté que sur la foreuse."
     }
   },
   "status": "Unité réelle MRI 2885 : STM-1500 en place de travail, mât basculé, rallonge sortie, jambes posées, modélisée d'après 4 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
