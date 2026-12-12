@@ -4,6 +4,7 @@ import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { polirGlissieres, apiQuiNote } from './glissieres.js';
 import REFS from '../stm-1500/refs.js';
+import { viaTraineauBascule } from './traineau.js';
 import { viaRotationFaisceau, boyauxHorsManuel } from './faisceau.js';
 
 // STM-1500, unité MRI 2877 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
@@ -104,6 +105,8 @@ function P002(api) {
     // Faisceau de la tête (photo-1, photo-3, photo-4, photo-5) : rotation A et B, drain du moteur et ouverture du
     // mandrin le long du flanc +Z de la poutre, puis pendus en vrac jusqu'au plancher (faisceau.js).
     rotation: { via: viaRotationFaisceau(FAISCEAU) },
+    // Boyau extérieur du sélecteur droit : traverse sous le boyau d'avance qui descend du pied du mât basculé.
+    traineau: { via: viaTraineauBascule },
     ajouts: (api, o) => { tolePerforee(api, o); boyauxHorsManuel('7', FAISCEAU)(api, o); },
     // Plancher sous toute la place : la foreuse, la console et le groupe hydraulique (boîtes : x de −4,68 à 2,13 m,
     // z de −8,45 à 0,57 m) reposent tous sur les planches. Deux pans jointifs (planches de longueur courante), bord

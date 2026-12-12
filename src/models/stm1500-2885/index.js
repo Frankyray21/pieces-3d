@@ -3,6 +3,7 @@ import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { polirGlissieres, apiQuiNote } from '../stm1500-2877/glissieres.js';
+import { viaTraineauBascule } from '../stm1500-2877/traineau.js';
 import { viaRotationFaisceau, boyauxHorsManuel } from '../stm1500-2877/faisceau.js';
 import { TREUIL_RETOURNE, boyauxMoteurRetourne } from './treuil.js';
 
@@ -67,6 +68,8 @@ function P002(api) {
     // Faisceau de la tête (vue-arriere, vue-ensemble, tete-glissiere) : rotation A et B, drain du moteur et ouverture
     // du mandrin le long du flanc +Z de la poutre, puis pendus en vrac jusqu'au plancher (même tracé que la 2877).
     rotation: { via: viaRotationFaisceau(FAISCEAU) },
+    // Boyau extérieur du sélecteur droit : traverse sous le boyau d'avance qui descend du pied du mât basculé.
+    traineau: { via: viaTraineauBascule },
     ajouts: boyauxHorsManuel('5', FAISCEAU, { gaines: true }), // boyaux de rotation sous gaines grises annelées
     // Plancher sous toute la place : la foreuse, la console et le groupe hydraulique (disposition du modèle de type)
     // reposent sur les planches. Deux pans jointifs, bord avant à x = 1,45 m, devant lequel descend le pied du mât.
