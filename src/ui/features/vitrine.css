@@ -100,7 +100,8 @@ body.vitrine-seul #stage { --tools-bottom: var(--vitrine-bas, 56px) !important; 
 @media (max-width: 700px) {
   .vitrine-nom-unite > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* les accès du registre restent au téléphone (le lien de la fiche de simulation, lui, s'y cache) */
-  .vitrine-barre .vitrine-barre-fin a.btn.vitrine-modele, .vitrine-barre .vitrine-barre-fin a.btn.vitrine-reelles { display: inline-flex; }
+  .vitrine-barre .vitrine-barre-fin a.btn.vitrine-modele, .vitrine-barre .vitrine-barre-fin a.btn.vitrine-reelles,
+  .vitrine-barre .vitrine-barre-fin a.btn.vitrine-vue { display: inline-flex; }
   /* avec un accès du registre en plus, le nom garde toute la première ligne et les boutons passent dessous */
-  .vitrine-barre:has(.vitrine-modele, .vitrine-reelles) .vitrine-nom { flex-basis: calc(100% - 52px); }
+  .vitrine-barre:has(.vitrine-modele, .vitrine-reelles, .vitrine-vue) .vitrine-nom { flex-basis: calc(100% - 52px); }
 }

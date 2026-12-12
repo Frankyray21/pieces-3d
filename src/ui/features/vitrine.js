@@ -12,10 +12,13 @@
 // modèle de base, et le retour ramène au registre ; modèle du manuel qui a des unités au registre : accès à ses unités
 // réelles (« MRI 2877 », ou « Unités réelles » vers le registre s'il y en a plusieurs). Émet « vitrine:seul » ({ on }) : simulation.js y ouvre le panneau de
 // commande du R-55 et du surcompresseur.
+// Unité qui a d'autres vues (« unite.vues », vuesDe de src/data/registre.js ; BTI LP12 MRI 4845 : position de forage) :
+// la barre nomme la vue affichée et donne accès aux autres sans quitter la vue « équipement seul » ; chaque vue a son
+// adresse (« #lp12-4845.forage »).
 import './vitrine.css';
 import { FICHES as SIMULES } from './simulation.js';
 import { SECTEURS } from '../../data/vitrine.js';
-import { estUnite, unitesDe, numeroDe, typeDe } from '../../data/registre.js';
+import { estUnite, unitesDe, numeroDe, typeDe, vuesDe } from '../../data/registre.js';
 
 const ID = 'vitrine';
 const PAGE = 'equipements';
@@ -89,6 +92,7 @@ export default {
     // ---------------------------------------------------------------- vue « équipement seul »
     let seul = false;
     let seulApres = null; // assemblage attendu après l'adresse « .equipement »
+    let vueSeule = null; // assemblage montré dans la vue « équipement seul » : la vue d'ensemble ou une autre vue de l'unité
     let titreVue = ''; // titre de la fenêtre de la vue 3D (assemblage), rendu en sortant
     let titrePose = ''; // titre posé en entrant (rendu seulement si personne ne l'a changé depuis)
     const barre = document.createElement('div');
@@ -115,14 +119,25 @@ export default {
         : reelles.length > 1
           ? `<a class="btn vitrine-reelles" href="#registre" title="Unités réelles de ce modèle, au registre">${icon('etiquette', { size: 16 })} Unités réelles <b>${reelles.length}</b></a>`
           : '';
+      // Unité qui a d'autres vues (MRI 4845 : position de forage) : nom de la vue affichée, accès aux autres.
+      const racine = eq ? VUES[eq.id] || eq.root : null;
+      const vues = unite && vuesDe(unite).length
+        ? [{ id: racine, nom: unite.unite.vueRacine?.nom || 'Vue d\'ensemble', court: unite.unite.vueRacine?.court }, ...vuesDe(unite)].filter((v) => ctx.has3d(v.id))
+        : [];
+      const ici = vueSeule || racine;
+      const nomVue = vues.find((v) => v.id === ici)?.nom || '';
+      const versVues = vues.filter((v) => v.id !== ici)
+        .map((v) => `<a class="btn vitrine-vue" href="${esc(ctx.hashFor(v.id, eq.id))}" data-vitrine-vue="${esc(v.id)}" title="La même machine : ${esc(v.nom.toLowerCase())}">${icon('cube', { size: 16 })}<span class="vitrine-long"> ${esc(v.nom)}</span><span class="vitrine-court"> ${esc(v.court || v.nom)}</span></a>`)
+        .join('');
       barre.innerHTML = `
         ${unite
     ? `<a class="btn" href="#registre" aria-label="Retour au registre">${icon('gauche', { size: 16 })}<span class="vitrine-long"> Registre</span></a>`
     : `<a class="btn" href="#${PAGE}" aria-label="Retour au catalogue des équipements">${icon('gauche', { size: 16 })}<span class="vitrine-long"> Équipements</span></a>`}
         ${unite
-    ? `<span class="vitrine-nom vitrine-nom-unite"><small>Unité réelle</small><span>${esc(numeroDe(unite))} <em>${esc(typeDe(unite))}</em></span></span>`
+    ? `<span class="vitrine-nom vitrine-nom-unite"><small>Unité réelle${nomVue ? ` · ${esc(nomVue)}` : ''}</small><span>${esc(numeroDe(unite))} <em>${esc(typeDe(unite))}</em></span></span>`
     : `<span class="vitrine-nom">${esc(eq?.name || '')}</span>`}
         <span class="vitrine-barre-fin">
+          ${versVues}
           ${base ? `<a class="btn vitrine-modele" href="${esc(ctx.hashFor(SEUL, base))}" title="Le modèle du manuel de pièces dont cette unité reprend les listes">${icon('page', { size: 16 })}<span class="vitrine-long"> Modèle du manuel</span><span class="vitrine-court"> Modèle</span></a>` : ''}
           ${versUnites}
           ${sim ? `<a class="btn" href="${esc(ctx.hashFor('simulation', eq.id))}">Fiche de simulation</a>` : ''}
@@ -135,7 +150,8 @@ export default {
       const eq = ctx.equipment;
       if (!eq) return '';
       const entree = ctx.index.find((e) => e.id === eq.id);
-      const nom = estUnite(entree) ? [numeroDe(entree), typeDe(entree)].filter(Boolean).join(' · ') : eq.name;
+      const autre = vuesDe(entree).find((v) => v.id === vueSeule)?.nom;
+      const nom = estUnite(entree) ? [numeroDe(entree), typeDe(entree), autre].filter(Boolean).join(' · ') : eq.name;
       return `${nom} · Catalogue équipement 3D`;
     };
     function entre() {
@@ -155,13 +171,19 @@ export default {
     function sort() {
       if (!seul) return;
       seul = false;
+      vueSeule = null;
       document.body.classList.remove('vitrine-seul');
       barre.hidden = true;
       if (titreVue && document.title === titrePose) document.title = titreVue;
       ctx.emit('vitrine:seul', { on: false });
       setTimeout(() => { window.dispatchEvent(new Event('resize')); ctx.viewer.frame(); }, 80);
     }
-    barre.addEventListener('click', (e) => { if (e.target.closest('[data-vitrine-pieces]')) sort(); });
+    barre.addEventListener('click', (e) => {
+      // Autre vue de l'unité (position de forage, position de transport) : on reste dans la vue « équipement seul ».
+      const a = e.target.closest('[data-vitrine-vue]');
+      if (a) { e.preventDefault(); seulApres = a.dataset.vitrineVue; ctx.go(ctx.hashFor(seulApres)); return; }
+      if (e.target.closest('[data-vitrine-pieces]')) sort();
+    });
 
     // Retour à la machine entière depuis les pièces (après « Voir les pièces ») : bouton du dock sur les vues 3D des
     // machines du catalogue des équipements.
@@ -169,7 +191,14 @@ export default {
     const outil = ctx.ui.addTool({
       id: 'vitrine-tool', rank: 95, label: 'Machine entière', icon: 'cube',
       title: 'Voir la machine entière, sans les pièces',
-      onClick: () => { if (ctx.equipment) ctx.go(ctx.hashFor(SEUL, ctx.equipment.id)); },
+      onClick: () => {
+        const eq = ctx.equipment;
+        if (!eq) return;
+        // Sur une autre vue de l'unité (position de forage) : la machine seule dans cette vue, pas la vue d'ensemble.
+        const ici = ctx.view?.id;
+        if (vuesDe(ctx.index.find((e) => e.id === eq.id)).some((v) => v.id === ici)) { vueSeule = ici; entre(); return; }
+        ctx.go(ctx.hashFor(SEUL, eq.id));
+      },
     });
     outil.hidden = true;
     const machine = (id) => MACHINES.includes(id) || estUnite(ctx.index.find((e) => e.id === id));
@@ -185,13 +214,26 @@ export default {
       // L'adresse « .equipement » cède la place à celle de la vue (le bouton Retour ne revient pas ici).
       location.replace(ctx.hashFor(vue));
     });
+    // Adresses des autres vues des unités (« #lp12-4845.forage », vuesDe) : la machine seule, dans cette vue ; sur un
+    // équipement qui n'a pas cette vue, sa vue d'ensemble.
+    for (const adresse of new Set(ctx.index.flatMap((e) => vuesDe(e).map((v) => v.adresse)).filter(Boolean))) {
+      ctx.registerRoute(adresse, () => {
+        const eq = ctx.equipment;
+        if (!eq) return;
+        const v = vuesDe(ctx.index.find((e) => e.id === eq.id)).find((x) => x.adresse === adresse);
+        const vue = v && ctx.has3d(v.id) ? v.id : VUES[eq.id] || eq.root;
+        if (!ctx.has3d(vue)) { location.replace(ctx.hashFor('apercu')); return; }
+        seulApres = vue;
+        location.replace(ctx.hashFor(vue));
+      });
+    }
     ctx.on('assembly', ({ is3d, id }) => {
       if (seulApres) {
         const attendu = seulApres;
         seulApres = null;
-        if (is3d && id === attendu) { setTimeout(entre, 0); return; }
+        if (is3d && id === attendu) { vueSeule = id; setTimeout(entre, 0); return; }
       }
-      if (seul && (!is3d || id !== (VUES[ctx.equipment?.id] || ctx.equipment?.root))) sort();
+      if (seul && (!is3d || id !== (vueSeule || VUES[ctx.equipment?.id] || ctx.equipment?.root))) sort();
     });
     ctx.on('page', ({ open }) => { if (open && seul) sort(); });
     // Autre équipement (lien, recherche, adresse tapée) : la barre de la machine précédente ne doit pas rester sur

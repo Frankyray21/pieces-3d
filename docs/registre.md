@@ -27,7 +27,9 @@ Identifiant : `<modèle>-<numéro d'unité>` (`stm1500-2877`, `dr1500-2912`, `lp
 `src/models/<id>/` s'inscrit de lui-même (`src/main.js`), sans autre ligne à ajouter.
 
 La BTI LP12 MRI 4845 (`lp12-4845`) est à la fois le modèle et l'unité : sa 3D a été faite d'emblée d'après les
-manuels et les photos de la machine. Elle porte le champ `unite` dans l'index, sans modèle de base.
+manuels et les photos de la machine. Elle porte le champ `unite` dans l'index, sans modèle de base. Elle a deux
+vues : la position de transport (vue d'ensemble P001) et la position de forage (vue F001, d'après ses photos au
+front ; `docs/unites/lp12-4845.md`).
 
 ## Où le registre paraît dans le site
 
@@ -58,6 +60,15 @@ Champ `unite` de l'entrée d'index, écrit par `tools/unites/genere.mjs` : `{ nu
 le nom du modèle de base sans son fabricant (« STM-1500 », « DR1500-U ») ; `photos` le nombre de photos de la machine
 qui ont servi. L'image `public/equipment/<id>/vitrine.webp` est attendue : sans elle (ni vignette), la place de
 l'image reste vide sur l'accueil et au registre.
+
+**Autres vues d'une unité.** Une machine photographiée dans une autre position que celle de sa vue d'ensemble peut
+avoir d'autres vues : champs `vues` et `vueRacine` de `unite` (`vuesDe`, `src/data/registre.js`). La BTI LP12 MRI 4845
+a ainsi `"vueRacine": { "nom": "Position de transport", "court": "Transport" }` et
+`"vues": [{ "id": "F001", "nom": "Position de forage", "court": "Forage", "adresse": "forage" }]` : `id` est
+l'assemblage de la vue dans `data.json`, `adresse` le jeton de son adresse en vue « équipement seul »
+(`#lp12-4845.forage`). La fiche du registre gagne un bouton « Position de forage » ; la barre de la vue « équipement
+seul » nomme la position affichée et donne accès à l'autre sans quitter cette vue (`vitrine.js`). La vue elle-même est
+un assemblage ordinaire (`#lp12-4845.F001`), décrit dans `docs/unites/lp12-4845.md`.
 
 Lien à mettre dans Airtable pour chaque machine du registre : `https://frankyray21.github.io/pieces-3d/#<id>.equipement`.
 

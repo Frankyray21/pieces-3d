@@ -26,6 +26,14 @@ export function unites(index) {
 /** Unités réelles d'un modèle du manuel (« stm-1500 » → la 2877, la 2885…). */
 export const unitesDe = (index, baseId) => unites(index).filter((e) => e.unite.base === baseId);
 
+/**
+ * Autres vues d'une unité (« unite.vues » de l'index : [{ id, nom, court, adresse }]) : la même machine dans une autre
+ * position, d'après d'autres photos (BTI LP12 MRI 4845 : position de forage, vue F001). « adresse » : jeton de
+ * l'adresse de la vue « machine seule » de cette position (#lp12-4845.forage) ; « unite.vueRacine » ({ nom, court })
+ * nomme alors la vue d'ensemble (« Position de transport »). Lu par le registre et par la vue « équipement seul ».
+ */
+export const vuesDe = (e) => (e?.unite?.vues || []).filter((v) => v && v.id && v.nom);
+
 /** Numéro d'unité tel que François le dit : « MRI 2877 ». */
 export const numeroDe = (e) => `MRI ${e.unite.numero}`;
 
