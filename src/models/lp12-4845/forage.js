@@ -16,8 +16,8 @@
 import * as THREE from 'three';
 import { MAT } from './dim.js';
 import { GA } from './parts/P004.js';
-import { MAST, TABLE_X } from './parts/P014.js';
-import { longueurPatte } from './parts/P011.js';
+import { MAST, TABLE_X, PLAQUE_ANCRAGE } from './parts/P014.js';
+import { longueurPatte, longueurPine } from './parts/P011.js';
 
 const deg = Math.PI / 180;
 
@@ -51,26 +51,37 @@ export const POSE_FORAGE = {
   stabilisateurs: -18.75,
 };
 
-// Pattes de stiff SA616 (P004 ligne 11) et leurs pieds GA063 (ligne 12), posées sous le mât comme sur les photos.
+// Patte de stiff SA616 arrière (P004 ligne 11) et son pied GA063 (ligne 12), posée sous le mât comme sur les photos.
 // haut : axe de la goupille du haut dans le repère du mât (P014 : x vers l'avant, y côté table, z vers la droite ;
 // le dessous du mât en forage est z = −0,245) ; montage de la jambe (P011 : nq, bq, dehors) ; bas : où le pied se
-// pose. Le manuel ne cote pas la position de service : relevée sur les photos.
-//   - avant : de sous le bout avant du mât (photo de la tête : jambe partant du bas de la plaque d'ancrage) vers le
-//     bas du front, pied appuyé à 0,3 m du sol ; manchon (tube frein) au milieu de la jambe sur la photo : une
-//     rallonge NQ au-dessus, coulisse BQ (24 + 16 po) sortie de 0,5 m dessous ;
-//   - arrière : sous le mât derrière la tête de rotation, presque verticale, pied au sol, penchée vers l'arrière
-//     (les deux photos) ; jambe courte : sans rallonge NQ, coulisse BQ de 24 po seulement, engagée de 0,12 m dans le tube frein.
+// pose. Le manuel ne cote pas la position de service : relevée sur les photos. Sous le mât derrière la tête de
+// rotation, presque verticale, pied au sol, penchée vers l'arrière (les deux photos) ; jambe courte : sans rallonge
+// NQ, coulisse BQ de 24 po seulement, engagée de 0,12 m dans le tube frein.
 // Pied GA063 : semelle carrée et oreille percée ; axe de la goupille à GA063.y de la semelle (cotes estimées d'après la
 // page 1 du manuel GA035).
+// La patte avant n'est plus accrochée sous le mât : elle sert de pine d'ancrage (PINE, ci-dessous).
 export const GA063 = { y: 0.076, cote: 0.16, ep: 0.016 };
 export const PATTES = [
-  { haut: [0.1, 0, -0.285], nq: 1, bq: [24, 16], dehors: 0.5, bas: { y: 0.3, vers: [1, 0, 0] } },
   { haut: [TABLE_X - 0.35, 0, -0.285], nq: 0, bq: [24], dehors: 0.49, bas: { y: GA063.y, vers: [-1, 0, 0] } },
 ];
 
+// Pine d'ancrage (vue F001, ligne 15) : la seconde patte de stiff SA616, retournée (P011, option pine), d'après la
+// photo de la tête de forage : barre inclinée du pied de la paroi jusqu'au bas de la plaque d'ancrage, ressaut aux
+// deux tiers (tube frein), partie mince (coulisse BQ) côté plaque ; son bout passe dans la fente ouverte du bas de la
+// plaque, entre les deux nervures, et dépasse derrière elle ; l'autre bout s'appuie dans le roc à 0,3 m du sol, sans
+// semelle. pointe : bout BQ dans le repère du mât (y au milieu de la fente, z sous le bord du mât et au-dessus du
+// fond de la fente, x à 3,5 cm derrière la face arrière de la plaque) ; bas : bout NQ contre le front, où s'appuyait le
+// pied de la patte avant (x = 8,76 dans le repère de la machine, 0,3 m du sol) ; la coulisse BQ sort de ce qu'il faut
+// pour l'atteindre (dehors, calculé : 0,8 m environ).
+const F = PLAQUE_ANCRAGE.fente;
+export const PINE = {
+  pointe: [PLAQUE_ANCRAGE.x0 - 0.035, MAST.broche + (F.v0 + F.v1) / 2, -0.31],
+  nq: 1, bq: [24, 16], bas: { y: 0.3, x: 8.76 },
+};
+
 // Tige de forage NQ en place (ligne 14 de F001, hors manuel) : Ø ext. 69,9 mm, Ø int. 60,3 mm ; bout avant à
-// TIGE.sortie dans le repère du mât (devant la plaque d'ancrage, x = 0,2) : elle entre dans le front là où la patte
-// de stiff avant s'y appuie (photo de la tête : tige et patte arrivent au front à la même distance de la plaque).
+// TIGE.sortie dans le repère du mât (devant la plaque d'ancrage) : elle entre dans le front là où la pine d'ancrage
+// s'y appuie (photo de la tête : tige et patte arrivent au front à la même distance de la plaque).
 export const TIGE = { r: 0.06985 / 2, ri: 0.0603 / 2, sortie: 1.6 };
 
 const rotAutour = (p, u, a) => {
@@ -128,7 +139,13 @@ export function chaine(pose = POSE_FORAGE) {
     const v = new THREE.Vector3(...pt.bas.vers).normalize();
     return { ...pt, haut: h.toArray(), bas: [h.x + v.x * dh, pt.bas.y, h.z + v.z * dh], L, pied: GA063 };
   });
-  return { bras, support, lcouronne, glissiere, mat, verin14, pattes, stabilisateurs: (pose.stabilisateurs || 0) * deg, pose: { ...pose, couronne2: b2 } };
+  // Pine d'ancrage : même construction, de la pointe (dans la fente de la plaque) au bout bas.
+  const pine = (() => {
+    const h = new THREE.Vector3(...PINE.pointe).applyMatrix4(RM);
+    const bas = [PINE.bas.x, PINE.bas.y, h.z], L = Math.hypot(bas[0] - h.x, bas[1] - h.y);
+    return { ...PINE, haut: h.toArray(), bas, L, dehors: L - longueurPine({ nq: PINE.nq, dehors: 0 }) };
+  })();
+  return { bras, support, lcouronne, glissiere, mat, verin14, pattes, pine, stabilisateurs: (pose.stabilisateurs || 0) * deg, pose: { ...pose, couronne2: b2 } };
 }
 
 /** Point (repère machine, transport) transformé par une matrice de la chaîne. */

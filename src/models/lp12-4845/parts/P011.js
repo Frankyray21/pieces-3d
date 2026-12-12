@@ -20,6 +20,13 @@ import { graisseur } from './P006.js';
 // 0,464 + 0,6096 · nq + dehors (2,39 m par défaut). Exporté : longueurPatte().
 export const longueurPatte = ({ nq = 2, dehors = 0.3 + inch(16) } = {}) => 0.464 + inch(24) * nq + dehors;
 
+// Option additive opts.pine (vue F001 : la patte avant montée en pine d'ancrage, d'après la photo de la tête de
+// forage) : la jambe est retournée, coulisse BQ en haut, et ses deux bouts sont nus (ni attaches 6, 7, 11, 12, ni
+// goupilles 13, 14) : le bout BQ s'engage dans la fente du bas de la plaque d'ancrage, le bout NQ, fermé par son
+// attache (5), s'appuie dans le roc au pied de la paroi. Origine au bout BQ, la jambe descend selon −y.
+// Longueur hors tout : dehors + tube frein (0,26) + 0,6096 · nq + attache NQ (0,06). Exporté : longueurPine().
+export const longueurPine = ({ nq = 1, dehors = 0.5 } = {}) => dehors + 0.26 + inch(24) * nq + 0.06;
+
 export default function P011(api, opts = {}) {
   const { S } = api;
   const { at, group, box, cyl, ring } = S;
@@ -40,6 +47,8 @@ export default function P011(api, opts = {}) {
     pts.push([-0.035, -h], [0.035, -h]);
     return S.extrude(pts, t, 'red', { holes: [[0, 0, 0.0145]], bevel: 0.0015 });
   };
+
+  if (opts.pine) return pine(api, opts.pine, { tige, rNQ, iNQ, rBQ, iBQ, L24, ex });
 
   // ---------------------------------------------------------------- haut : 7, 6, 5
   api.part('7', group(at(joue(0.06, 0.05), [0, 0, 0])), ex(0.35));
@@ -111,5 +120,30 @@ export default function P011(api, opts = {}) {
   api.part('14', at(epingle(), [-0.015, yp, -0.045], [Math.PI / 2, 0, 0]), [0, 0, -0.2]);
 
   void ring; void graisseur;
+  return { view: { dir: [1, 0.3, 0.8] } };
+}
+
+// Pine d'ancrage (option opts.pine) : coulisse BQ sortie de `dehors` au-dessus du tube frein, rallonges NQ dessous,
+// attache NQ au bout bas. Les rallonges BQ rentrées restent dans le tube frein et les NQ (cachées).
+function pine(api, { nq = 1, bq = [24, 16], dehors = 0.5 } = {}, { tige, rNQ, iNQ, rBQ, iBQ, L24, ex }) {
+  const { S } = api;
+  const { group, box, cyl, at } = S;
+  // 9, 8 — coulisse BQ : du bout (y = 0) vers le bas, la partie sortie puis la partie engagée.
+  let yb = 0;
+  for (const p of bq) { const L = inch(p); api.part(L > inch(20) ? '9' : '8', tige(rBQ, iBQ, L, yb), ex(L > inch(20) ? 0.12 : 0.2)); yb -= L; }
+  // 1 — tube frein, 2 — mâchoire, 3 — vis (au ressaut, à `dehors` du bout).
+  const yf = -dehors, Lf = 0.26;
+  api.part('1', group(tige(rNQ, iNQ, Lf, yf), box(0.03, 0.09, 0.05, 'red', { r: 0.003, pos: [rNQ + 0.012, yf - Lf / 2, 0] })), ex(0));
+  api.part('2', group(box(0.016, 0.05, 0.03, 'steel', { r: 0.002, pos: [rNQ + 0.03, yf - Lf / 2, 0] })), [0.12, 0, 0]);
+  api.part('3', at(group(cyl(inch(0.31), 0.05, 'zinc', { seg: 12 }), S.nut(0.024, 0.012, 'zinc', { pos: [0, 0.03, 0] })), [rNQ + 0.045, yf - Lf / 2, 0], [0, 0, -Math.PI / 2]), [0.25, 0, 0]);
+  // 4 — rallonges NQ.
+  let y = yf - Lf;
+  for (let k = 0; k < nq; k++) { api.part('4', tige(rNQ, iNQ, L24, y), ex(-0.1 - 0.08 * k)); y -= L24; }
+  // 5 — attache NQ : bout fermé, appuyé dans le roc.
+  api.part('5', group(
+    at(cyl(rNQ - 0.003, 0.03, 'black', { seg: 32 }), [0, y - 0.015, 0]),
+    at(cyl(rNQ + 0.004, 0.03, 'red', { seg: 32 }), [0, y - 0.045, 0]),
+  ), ex(-0.3));
+  void iNQ; void iBQ;
   return { view: { dir: [1, 0.3, 0.8] } };
 }

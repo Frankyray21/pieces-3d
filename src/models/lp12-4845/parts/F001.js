@@ -1,7 +1,8 @@
 // F001 — Foreuse BTI LP12 MRI 4845 en position de forage, d'après les trois photos de la machine au front
 // (vue propre à l'unité, sans page du manuel). Même machine que P001 (mêmes lignes, mêmes sous-ensembles) ; la pose
 // s'obtient en faisant jouer les articulations du bras GA035 (forage.js : POSE_FORAGE et chaîne des matrices).
-// Ligne 14 (hors manuel) : tige de forage en place.
+// Ligne 14 (hors manuel) : tige de forage en place. Ligne 15 : pine d'ancrage (patte de stiff SA616 retournée, dans
+// la fente du bas de la plaque d'ancrage).
 import P001 from './P001.js';
 import { MAST, TABLE_X } from './P014.js';
 import { chaine, repereMat, POSE_FORAGE, TIGE } from '../forage.js';
@@ -15,15 +16,17 @@ import { mat, withFinish } from '../../../viewer/materials.js';
 //    le boîtier de rotation), noir dans le modèle relevé à l'atelier : ses pièces noires reçoivent le rouge.
 //  - Kit de plaque d'ancrage (P014 ligne 3) : acier brut rouillé, brun gris, sur les deux photos (rouge en transport).
 //  - Tige NQ (ligne 14) : tige usée, brun rouille (photo de la tête : reflet clair sur le dessus).
-//  - Pattes de stiff SA616 (P004 ligne 11) : tubes d'acier brut rouillés, sans collier rouge (photo de la tête : patte
-//    avant, manchon plus sombre au milieu ; vue d'ensemble : patte arrière, brun gris) ; goupilles zinguées gardées.
-//  - Pieds GA063 (P004 ligne 12) : même acier, rouille plus orangée (bout de la patte avant contre le front).
+//  - Pattes de stiff SA616 (P004 ligne 11) : tubes d'acier brut rouillés, sans collier rouge (vue d'ensemble : patte
+//    arrière, brun gris) ; goupilles zinguées gardées.
+//  - Pine d'ancrage (ligne 15) : même acier, plus sombre et plus lisse (elle luit sur la photo de la tête).
+//  - Pieds GA063 (P004 ligne 12) : même acier, rouille plus orangée (pied de la patte arrière).
 //  - Serre-tiges (P023) : noir sur les photos, comme dans le modèle : inchangé (la poussière le ternit).
 const MATIERES = {
   mandrin: () => { const m = mat('red').clone(); m.name = 'rouge-4845-mandrin'; return m; },
   plaque: () => rouille('acier-4845-plaque', 0x60574d, { rust: 0.16, rs: 6, rz: 0.8, re: 0.3, rh: 0.9, rc: 0.25 }),
   tige: () => rouille('acier-4845-tige', 0x6d604f, { rust: 0.08, rs: 6, rz: 0.8, re: 0.2, rh: 0.9, rc: 0.2 }, 0.5, 0.45),
   patte: () => rouille('acier-4845-patte', 0x5c4f44, { rust: 0.14, rs: 7, rz: 0.8, re: 0.3, rh: 0.9, rc: 0.25 }),
+  pine: () => rouille('acier-4845-pine', 0x4a3e33, { rust: 0.07, rs: 7, rz: 0.8, re: 0.2, rh: 0.9, rc: 0.2 }, 0.55, 0.38),
   pied: () => rouille('acier-4845-pied', 0x6a4430, { rust: 0.45, rs: 9, rz: 0.5, re: 0.4, rh: 0.8, rc: 0.6 }),
 };
 const CACHE = new Map();
@@ -44,6 +47,8 @@ const REGLES = [
   { asm: 'P011', sauf: ['zinc'], cle: 'patte' },
   { dans: 'P004', ligne: '12', cle: 'pied' },
 ];
+// Pine d'ancrage (ligne 15) : acier plus sombre et plus lisse que la plaque (elle luit sur la photo) ; zinc gardé.
+const REGLE_PINE = { sauf: ['zinc'], cle: 'pine' };
 function repeindre(objets) {
   const poser = (o, regle) => o.traverse((m) => {
     if (!m.isMesh) return;
@@ -53,7 +58,7 @@ function repeindre(objets) {
   });
   const visiter = (o, parent) => {
     const asm = o.userData.assemblyId;
-    const regle = REGLES.find((r) => (r.asm && r.asm === asm) || (r.dans && r.dans === parent && o.userData.partRef === r.ligne && !asm));
+    const regle = o.userData.pine ? REGLE_PINE : REGLES.find((r) => (r.asm && r.asm === asm) || (r.dans && r.dans === parent && o.userData.partRef === r.ligne && !asm));
     if (regle) { poser(o, regle); return; }
     for (const c of o.children) visiter(c, asm || parent);
   };
@@ -88,6 +93,15 @@ export default function F001(api) {
         S.at(S.shell(TIGE.r, TIGE.ri, x1 - x0, matiere('tige'), { axis: 'x', seg: 32 }), [(x0 + x1) / 2, MAST.broche, 0]),
       );
       api.part('14', dansMat(g), [0.6, 0, 0]);
+      // 15 — pine d'ancrage : patte de stiff SA616 retournée (P011, option pine), de sa pointe, passée dans la fente
+      // du bas de la plaque d'ancrage, à son bout appuyé au pied de la paroi (forage.js : PINE).
+      const V = (a) => new api.THREE.Vector3(...a);
+      const h = V(K.pine.haut), b = V(K.pine.bas);
+      const ey = h.clone().sub(b).normalize(), ez = V([0, 0, 1]), ex = ey.clone().cross(ez).normalize();
+      const pine = S.group(api.sub('P011', { pine: { nq: K.pine.nq, bq: K.pine.bq, dehors: K.pine.dehors } }));
+      new api.THREE.Matrix4().makeBasis(ex, ey, ez).setPosition(h).decompose(pine.position, pine.quaternion, pine.scale);
+      pine.userData.pine = true;
+      api.part('15', pine, [0.5, -0.3, -0.3]);
     },
     // Vue du côté gauche (côté de la tête de rotation), cadrée sur la machine et la tige.
     view: {

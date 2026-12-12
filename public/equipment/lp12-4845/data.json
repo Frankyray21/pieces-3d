@@ -616,6 +616,16 @@
       "pnText": "Hors manuel",
       "note": "Hors manuel, d'après les photos de la machine au front : tige de forage dans le mandrin, le serre-tiges et la plaque d'ancrage, qui dépasse vers l'avant dans le trou."
      }
+    ],
+    [
+     "15",
+     "SA616",
+     1,
+     "PINE D'ANCRAGE (patte de stiff montée en pine, dans la fente du bas de la plaque d'ancrage)",
+     {
+      "link": "P011",
+      "note": "La barre inclinée sous la tige, qui tient le bout du mât contre la paroi. C'est l'une des deux pattes de stiff du manuel, montée à l'envers : son bout mince s'engage dans la fente du bas de la plaque d'ancrage et la traverse de quelques centimètres ; son gros bout s'appuie dans le roc au pied de la paroi, sans semelle. Forme et place d'après la photo de la tête de forage ; sa longueur exacte n'est pas mesurée."
+     }
     ]
    ],
    "note": "Vue propre à l'unité, sans page du manuel : la même machine que la vue de transport P001 (mêmes lignes, mêmes sous-ensembles), en position de forage d'après les photos de la MRI 4845 au front. Le bras est abaissé jusqu'à sa butée, la première couronne a fait un demi-tour (mât couché du côté gauche, tête de rotation vers l'extérieur), le mât est à l'horizontale et avancé de 1,4 m dans sa glissière. Stabilisateurs avant au sol, deux pattes de stiff posées sous le mât, tige de forage en place (ligne 14, hors manuel), boyaux vers la tête et boyaux du bras (vérins de levée et d'inclinaison, sélecteur, swivel, glissière) retracés pour cette position, en courbes douces. Couleurs et état d'après les photos : mandrin rouge ; plaque d'ancrage, tige et pattes de stiff en acier brut rouillé ; serre-tiges noir ; peinture rouge en bon état mais salie par le chantier, avec de la boue et de la poussière grise sur le bas de la machine et des pneus gris de poussière. Ce qui reste approximatif : l'axe du mât est à 1,26 m du sol alors que les photos le montrent vers 1 m (le sol monte peut-être vers le front) ; le passage exact des boyaux du bras n'est pas visible sur les photos ; la saleté est rendue surtout sur le bas, alors que les photos montrent aussi un voile de poussière sur le haut de la machine."
@@ -10316,7 +10326,7 @@
      "PATTE DE STIFF",
      {
       "link": "P011",
-      "note": "Patte de stiff (béquille télescopique) : jambe télescopique en tiges de forage posée sous la glissière en position de forage (dessin de la page 1) ; elle n'est pas montée en position de transport. En position de forage (vue F001, d'après les photos de la machine au front), les deux pattes sont posées sous le mât : l'avant vers le bas du front, l'arrière au sol.",
+      "note": "Patte de stiff (béquille télescopique) : jambe télescopique en tiges de forage posée sous la glissière en position de forage (dessin de la page 1) ; elle n'est pas montée en position de transport. En position de forage (vue F001, d'après les photos de la machine au front) : une patte est posée sous le mât, derrière la tête de rotation, pied au sol ; l'autre sert de pine d'ancrage (ligne 15 de la vue F001).",
       "no3d": true
      }
     ],
@@ -10326,7 +10336,7 @@
      2,
      "PIED PATTE DE STIFF",
      {
-      "note": "Pied de patte de stiff : semelle au bas de la jambe télescopique (dessin de la page 1) ; pas monté en position de transport. En position de forage (vue F001), un pied au bas de chaque patte : contre le bas du front pour la patte avant, au sol pour la patte arrière.",
+      "note": "Pied de patte de stiff : semelle au bas de la jambe télescopique (dessin de la page 1) ; pas monté en position de transport. En position de forage (vue F001), un seul pied, au sol, au bas de la patte arrière : la pine d'ancrage n'en a pas, son bout s'appuie dans le roc (photo de la tête de forage).",
       "no3d": true
      }
     ],
