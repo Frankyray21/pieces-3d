@@ -2,7 +2,9 @@ import base from '../stm-1500/index.js';
 import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { polirGlissieres, apiQuiNote } from './glissieres.js';
 import REFS from '../stm-1500/refs.js';
+import { viaRotationFaisceau, boyauxHorsManuel } from './faisceau.js';
 
 // STM-1500, unité MRI 2877 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
 // (docs/unites/stm1500-2877.md : caméras, pose, écarts).
@@ -48,32 +50,11 @@ function reglagesPose() {
 }
 
 function P010(api) {
-  return foreusePosee(api, base, reglagesPose());
-}
-
-/**
- * Faisceau des boyaux de rotation (photo-4 de l'arrière, photo-3 et photo-5) : les deux boyaux quittent ensemble
- * l'arrière de la tête, descendent contre le flanc +Z de la poutre et la longent, serrés l'un contre l'autre, jusque
- * devant le haut des jambes ; de là ils pendent par leur poids, à l'extérieur des jambes et du traîneau, jusqu'au
- * plancher, puis contournent l'arrière du traîneau vers la console. Points du plancher vers le raccord i de la tête
- * (repère de la vue). Tracé sur le flanc : repère du mât au repos (x vers le pied), porté par la pose.
- */
-function viaFaisceau(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) {
-  const p = HEAD_PORTS[i], [nx, ny] = HEAD_PORT_N;
-  const P = (q) => pointPose(J, 'Mat', q).toArray();
-  // Raccord 1 (côté intérieur, z 0,19) contre la poutre, raccord 0 (z 0,51) à l'extérieur : les boyaux ne se croisent pas.
-  const z = i === 1 ? 0.335 : 0.381, y = 0.83;
-  const long = [-0.8, -1.05, -1.3].map((x) => P([x, y, z]));
-  const T = long[2];
-  const fl = 0.047, dz = 0.05 * i;
-  const sol = [T[0] - 0.22, fl, 0.84 + dz];
-  return [
-    [-2.25 - 0.06 * i, fl, -0.75 - dz], [-2.25 - 0.06 * i, fl, 0.62 + dz], [sol[0] - 0.55, fl, sol[2] + 0.04],
-    sol, [T[0] - 0.13, 0.3, 0.76 + dz], [T[0] - 0.07, 0.95, 0.68 + dz], [T[0] - 0.02, T[1] - 0.3, z + 0.2 + dz],
-    ...long.reverse(),
-    P([p[0] - 0.22, 1.12, z + 0.03]),
-    P([p[0] + nx * 0.14, p[1] + ny * 0.14 - 0.02, p[2] - 0.02 * (p[2] - z)]), P([p[0] + nx * 0.06, p[1] + ny * 0.06, p[2]]), P(p),
-  ];
+  // Glissières de la poutre polies à nu par le passage de la table (photos) : peau d'acier propre à l'unité.
+  const objets = [];
+  const vue = foreusePosee(apiQuiNote(api, objets), base, reglagesPose());
+  polirGlissieres(api, objets, 'glissiere-2877');
+  return vue;
 }
 
 /**
@@ -115,10 +96,15 @@ function tolePerforee(api, { drill }) {
   api.part('6', g, [0, 0.4, 0]);
 }
 
+// Réglages du faisceau de la tête : départs du flanc (abscisse du mât au repos ; les jambes sont accrochées à −1,45).
+const FAISCEAU = {};
+
 function P002(api) {
   return vueEnsembleUnite(api, {
-    rotation: { via: viaFaisceau },
-    ajouts: tolePerforee,
+    // Faisceau de la tête (photo-1, photo-3, photo-4, photo-5) : rotation A et B, drain du moteur et ouverture du
+    // mandrin le long du flanc +Z de la poutre, puis pendus en vrac jusqu'au plancher (faisceau.js).
+    rotation: { via: viaRotationFaisceau(FAISCEAU) },
+    ajouts: (api, o) => { tolePerforee(api, o); boyauxHorsManuel('7', FAISCEAU)(api, o); },
     // Plancher sous toute la place : la foreuse, la console et le groupe hydraulique (boîtes : x de −4,68 à 2,13 m,
     // z de −8,45 à 0,57 m) reposent tous sur les planches. Deux pans jointifs (planches de longueur courante), bord
     // avant gardé à x = 1,45 m, devant lequel descend le pied du mât (photos 1, 3 et 5).

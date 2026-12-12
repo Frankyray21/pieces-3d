@@ -244,9 +244,19 @@
       "pnText": "Hors manuel",
       "note": "Hors manuel, d'après la photo-3 et la photo-4 : le manuel (pages 8.0 à 8.3) laisse à jour l'ouverture de contrôle du câble du capot avant UM-032-108A ; sur l'unité, une tôle perforée rouillée la couvre. Dimensions de l'ouverture du manuel, débord de 10 mm estimé."
      }
+    ],
+    [
+     "7",
+     "",
+     2,
+     "BOYAUX DE LA TÊTE : DRAIN DU MOTEUR ET OUVERTURE DU MANDRIN",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après les photos photo-1, photo-3, photo-4 et photo-5 : le faisceau de la tête compte six à huit boyaux qui longent le flanc droit de la poutre puis pendent en vrac jusqu'au plancher. En plus des deux boyaux de rotation du manuel, deux boyaux dont le raccord de la tête est connu sont montrés : le drain du moteur de rotation et l'ouverture du mandrin. Leur autre bout n'est visible sur aucune photo : ils s'arrêtent au sol près de la console. Les autres boyaux du faisceau ne sont pas montrés, faute de savoir où ils se branchent."
+     }
     ]
    ],
-   "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, tête en bout de course côté pied, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon retiré et tige de forage en place, boyaux de rotation en faisceau le long du mât puis pendus, tôle perforée sur l'ouverture du capot du treuil ; machine très usée : peinture rouge ternie et écaillée, rouille et graisse sur le mât et la table, traîneau et treuil noirs rouillés, jambes brun rouille. Le tout sur un plancher de planches étendu sous toute la place, dont le pied du mât dépasse. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles ou non mesurables sur les photos)."
+   "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, tête en bout de course côté pied, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon retiré et tige de forage en place, faisceau de boyaux de la tête (rotation, drain du moteur, ouverture du mandrin) le long du mât puis pendu en vrac jusqu'au plancher, tôle perforée sur l'ouverture du capot du treuil ; machine très usée : peinture rouge ternie et écaillée, rouille et graisse sur le mât et la table, traîneau et treuil noirs rouillés, jambes brun rouille. Le tout sur un plancher de planches étendu sous toute la place, dont le pied du mât dépasse. Les glissières de la poutre sont polies à nu par le passage de la table. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles ou non mesurables sur les photos)."
   },
   "P010": {
    "title": "Drill parts",
@@ -460,7 +470,7 @@
      }
     ]
    ],
-   "note": "Foreuse de l'unité MRI 2877, posée comme sur ses photos : mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon d'eau retiré (une tige est dans le mandrin) ; peinture ternie, rouille et graisse relevées sur les photos. Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc −Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel."
+   "note": "Foreuse de l'unité MRI 2877, posée comme sur ses photos : mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon d'eau retiré (une tige est dans le mandrin) ; peinture ternie, rouille et graisse relevées sur les photos. Glissières de la poutre polies à nu par le passage de la table (acier brillant à droite, gras à gauche). Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc −Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel."
   },
   "P011": {
    "title": "Frame",

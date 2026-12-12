@@ -2,6 +2,8 @@ import base from '../stm-1500/index.js';
 import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { polirGlissieres, apiQuiNote } from '../stm1500-2877/glissieres.js';
+import { viaRotationFaisceau, boyauxHorsManuel } from '../stm1500-2877/faisceau.js';
 
 // STM-1500, unité MRI 2885 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
 // (docs/unites/stm1500-2885.md : caméras, pose, écarts). Deuxième STM-1500 du registre, après la 2877 : même
@@ -45,11 +47,21 @@ function reglagesPose() {
 }
 
 function P010(api) {
-  return foreusePosee(api, base, reglagesPose());
+  // Glissières de la poutre polies à nu par le passage de la table (photos) : peau d'acier propre à l'unité.
+  const objets = [];
+  const vue = foreusePosee(apiQuiNote(api, objets), base, reglagesPose());
+  polirGlissieres(api, objets, 'glissiere-2885');
+  return vue;
 }
+
+const FAISCEAU = {};
 
 function P002(api) {
   return vueEnsembleUnite(api, {
+    // Faisceau de la tête (vue-arriere, vue-ensemble, tete-glissiere) : rotation A et B, drain du moteur et ouverture
+    // du mandrin le long du flanc +Z de la poutre, puis pendus en vrac jusqu'au plancher (même tracé que la 2877).
+    rotation: { via: viaRotationFaisceau(FAISCEAU) },
+    ajouts: boyauxHorsManuel('5', FAISCEAU, { gaines: true }), // boyaux de rotation sous gaines grises annelées
     // Plancher sous toute la place : la foreuse, la console et le groupe hydraulique (disposition du modèle de type)
     // reposent sur les planches. Deux pans jointifs, bord avant à x = 1,45 m, devant lequel descend le pied du mât.
     plancher: [
