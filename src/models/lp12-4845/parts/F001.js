@@ -5,6 +5,7 @@
 import P001 from './P001.js';
 import { MAST, TABLE_X } from './P014.js';
 import { chaine, repereMat, POSE_FORAGE, TIGE } from '../forage.js';
+import { boyauxTeteForage } from '../cassette/boyaux-forage.js';
 
 export default function F001(api) {
   const K = chaine(POSE_FORAGE);
@@ -12,6 +13,8 @@ export default function F001(api) {
   const dansMat = (o) => { const g = api.S.group(o); RM.decompose(g.position, g.quaternion, g.scale); return g; };
   return P001(api, {
     chaine: K,
+    // Boyaux vers la tête refaits pour la pose (cassette/boyaux-forage.js).
+    boyauxTete: (api) => boyauxTeteForage(api, K),
     ajouts(api) {
       const { S } = api;
       // 14 — tige NQ sur l'axe de la broche : de l'intérieur du boîtier de rotation à travers le mandrin, le

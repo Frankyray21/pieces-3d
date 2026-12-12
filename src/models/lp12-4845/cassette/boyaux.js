@@ -541,7 +541,9 @@ const PRISES = {
 };
 const prise = (k, face = 1) => { const [dz, dy] = PRISES[k]; return [QPL.x + face * 0.03, QPL.y + dy, QPL.z + dz]; };
 
-export function boyauxTete(api) {
+export function boyauxTete(api, opts = {}) {
+  // opts.suite (vue F001, position de forage) : la plaque et les lignes de la cassette jusqu'à la plaque sont
+  // dessinées comme en transport, puis opts.suite(g, B) trace le reste pour la pose ; sans option : transport.
   const { S } = api;
   const g = S.group();
   g.name = 'boyaux-tete';
@@ -568,21 +570,24 @@ export function boyauxTete(api) {
   // sous la chape du stabilisateur droit, remontée entre le bras du stabilisateur et son vérin, contre le flanc
   // droit de la dalle. Le retour ROTATION M revient vers le collecteur du bloc drain (té de boyauxCassette) le long
   // du flanc de la dalle et par-dessus la tablette du garde-boue.
+  // (opts.remontee, vue F001 : [yx, xr] de la ligne de rotation, points du pilotage sous le cadre (pilBas), pour
+  // passer entre le bras du stabilisateur droit abaissé et son vérin)
+  const RM = opts.remontee || { rot: [0.71, 3.58], pil: [0.765, 3.69] };
   const bas = (z, yx, xr, yp) => [[2.35, 0.37, z], [2.94, 0.37, z], [3.0, 0.325, z], [3.48, 0.325, z], [3.52, 0.36, z], [xr - 0.02, 0.45, z + (0.535 - z) * 0.7],
     [xr, yx - 0.05, 0.535], [xr + 0.1, yx, 0.62], [xr + 0.2, yx + 0.01, yp], [xr + 0.26, 0.86, yp]];
   {
     const a = BOUT_REFP2;
     const b = prise('rotF', -1);
-    const pts = [a, ...bas(0.53, 0.71, 3.58, 0.73), [3.9, 1.0, b[2]], [b[0] - 0.1, b[1], b[2]], [b[0] - 0.03, b[1], b[2]], b];
+    const pts = [a, ...bas(0.53, ...RM.rot, 0.73), [3.9, 1.0, b[2]], [b[0] - 0.1, b[1], b[2]], [b[0] - 0.03, b[1], b[2]], b];
     B('rotation P47 → prise ROTATION F', pts, 0.027, { gaine: 'protec', raccords: [false, true] });
   }
   {
     const a = BOUT_PILP2;
     const b = prise('hsF', -1);
-    const pts = [a, [2.32, 0.36, 0.606], [2.94, 0.36, 0.606], ...bas(0.592, 0.765, 3.69, 0.78).slice(2), [3.98, 0.99, b[2]], [b[0] - 0.08, b[1], b[2]], b];
+    const pts = [a, [2.32, 0.36, 0.606], [2.94, 0.36, 0.606], ...(RM.pilBas || bas(0.592, ...RM.pil, 0.78).slice(2)), [3.98, 0.99, b[2]], [b[0] - 0.08, b[1], b[2]], b];
     B('pilotage P47 → prise HEADSPEED F', pts, 0.008, { raccords: [false, true] });
   }
-  {
+  if (!opts.suite) {
     const a = BOUT_EAU;
     const b = BROCHE.p;
     const pts = [a, [2.3, 1.06, 0.505], [2.88, 1.065, 0.505], [2.95, 1.17, 0.6], [3.08, 1.215, 0.7], [3.24, 1.13, 0.705], [3.45, 1.1, 0.71], [3.56, 1.2, 0.72], [3.58, 1.45, 0.73], [3.6, 1.58, 0.71], [b[0] - 0.08, b[1], b[2]], b];
@@ -597,6 +602,7 @@ export function boyauxTete(api) {
     B('retour ROTATION M → bloc drain', pts, 0.02, { gaine: 'protec' });
   }
   for (const x of [2.6, 3.2]) g.add(lienNappe(api, [x, x < 3 ? 0.37 : 0.325, 0.56], 0.038, 0.062));
+  if (opts.suite) { opts.suite(g, B); return g; }
 
   // ---- Gros faisceau sous gaine spiralée (ph16, ph17) : de la face avant de la plaque, sous le boîtier et le
   // moteur de rotation, il boucle devant la tête près du sol et remonte sur le flanc droit, où les boyaux se
@@ -800,3 +806,7 @@ function chaine(api, a, b, d) {
   }
   return api.S.merged(geos, 'darkSteel');
 }
+
+// Orifices, bouts et outils de tracé, pour les boyaux de la position de forage (boyaux-forage.js, vue F001).
+export const ORIFICES = { MOT22, CHUCK, CLAMP, BROCHE, VFEED, QPL, BOUT_EAU, T20 };
+export const OUTILS = { boyau, collier, lien, oriente, adaptateur, coude, chaine, sertis, prise, surCourbe };
