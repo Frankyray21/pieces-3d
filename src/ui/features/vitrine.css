@@ -90,3 +90,17 @@ body.vitrine-seul #stage { --tools-bottom: var(--vitrine-bas, 56px) !important; 
   .vitrine-barre .vitrine-barre-fin a.btn, .vitrine-long { display: none; }
   .vitrine-court { display: inline; }
 }
+
+/* ---------------------------------------------------------------- unités réelles du registre (registre.js) */
+.vitrine-nav .vitrine-vers-registre { display: inline-flex; align-items: center; gap: 5px; }
+.vitrine-nom-unite { display: grid; gap: 1px; padding: 5px 12px 6px; }
+.vitrine-nom-unite small { font: 600 10.5px/1.1 var(--f-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.vitrine-nom-unite em { font-style: normal; color: var(--muted); }
+.vitrine-reelles b { font-weight: 700; }
+@media (max-width: 700px) {
+  .vitrine-nom-unite > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* les accès du registre restent au téléphone (le lien de la fiche de simulation, lui, s'y cache) */
+  .vitrine-barre .vitrine-barre-fin a.btn.vitrine-modele, .vitrine-barre .vitrine-barre-fin a.btn.vitrine-reelles { display: inline-flex; }
+  /* avec un accès du registre en plus, le nom garde toute la première ligne et les boutons passent dessous */
+  .vitrine-barre:has(.vitrine-modele, .vitrine-reelles) .vitrine-nom { flex-basis: calc(100% - 52px); }
+}

@@ -1,0 +1,12 @@
+/* Registre des équipements réels (src/ui/features/registre.js). La page reprend les classes du catalogue des
+   équipements (vitrine.css) : seuls le numéro d'unité et le type ont leur style. */
+
+/* Numéro d'unité (« MRI 2877 ») : ce par quoi François désigne ses machines, donc le plus lisible. */
+.vitrine-corps h3.registre-numero { font-size: 28px; letter-spacing: 0.01em; }
+.registre-type { margin: 0; font-weight: 600; font-size: 14px; color: var(--ink); }
+.registre-vers { display: inline-flex; align-items: center; gap: 5px; }
+.registre-vide { margin: 0; color: var(--muted); }
+
+/* Accueil (renderCatalogue, src/main.js) : section « Registre : machines réelles », mêmes cartes que les secteurs. */
+.secteur-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.secteur-tete .btn { height: 34px; display: inline-flex; align-items: center; text-decoration: none; font-size: 13px; }

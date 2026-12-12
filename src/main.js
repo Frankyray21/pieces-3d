@@ -15,6 +15,7 @@ import { buildProcedural } from './viewer/assembly.js';
 import { loadIndex, loadEquipment, sourceLabel, sheetLabel, sizeGroups, isPnText } from './data/equipment.js';
 import { loadExtras } from './data/extras.js';
 import { SECTEURS } from './data/vitrine.js';
+import { unites } from './data/registre.js';
 import cleMoletteModels from './models/cle-a-molette/index.js';
 import cleATubeModels from './models/cle-a-tube/index.js';
 import clesModels from './models/cles-a-tuyau/index.js';
@@ -1304,8 +1305,17 @@ const APP_PC_TOUS = 'https://github.com/Frankyray21/pieces-3d/releases/tag/deskt
 // les pages s'ouvrent par leur index.html.
 const DANS_APK = !!window.Capacitor || !!window.catalogueDesktop;
 
+/** Carte d'une machine de l'accueil (secteurs et registre) : image du catalogue, nom, fabricant ; sans image ni
+ * vignette (unité dont vitrine.webp manque), la place de l'image reste vide plutôt qu'une image cassée. */
+const carteMachine = (e) => `<a class="card" href="#${esc(e.id)}.equipement">
+        <img src="equipment/${esc(e.id)}/vitrine.webp" alt="" loading="lazy" onerror="if(this.dataset.repli){this.onerror=null;this.style.visibility='hidden'}else{this.dataset.repli=1;this.src='${esc(e.thumbnail)}'}">
+        <span class="cb"><strong>${esc(e.name)}</strong><span>${esc(e.manufacturer)}</span></span></a>`;
+
 function renderCatalogue() {
   const c = $('#catalogue');
+  // Registre (src/ui/features/registre.js) : les machines réelles, modélisées d'après leurs propres photos (entrées
+  // de l'index qui portent « unite »), après les secteurs.
+  const reelles = unites(S.index);
   c.innerHTML = `<div class="cat-inner">
     <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1>Équipements</h1>${S.view ? `<button type="button" class="btn" data-go="${S.eq.root}" style="margin-left:auto">Retour à ${esc(S.eq.name)}</button>` : ''}</div>
     ${DANS_APK ? '' : `<section class="applis" aria-label="Application Catalogue équipement 3D">
@@ -1319,11 +1329,12 @@ function renderCatalogue() {
     ${SECTEURS.map((sec) => {
       const eqs = sec.ids.map((id) => S.index.find((e) => e.id === id)).filter(Boolean);
       return `<section class="secteur"><h2>${esc(sec.titre)}</h2><div class="cards">
-      ${eqs.map((e) => `<a class="card" href="#${esc(e.id)}.equipement">
-        <img src="equipment/${esc(e.id)}/vitrine.webp" alt="" loading="lazy" onerror="this.onerror=null;this.src='${esc(e.thumbnail)}'">
-        <span class="cb"><strong>${esc(e.name)}</strong><span>${esc(e.manufacturer)}</span></span></a>`).join('')}
+      ${eqs.map(carteMachine).join('')}
       </div></section>`;
     }).join('')}
+    ${reelles.length ? `<section class="secteur secteur-registre" aria-label="Registre : machines réelles">
+      <div class="secteur-tete"><h2>Registre : machines réelles</h2><a class="btn" href="#registre">Voir le registre</a></div>
+      <div class="cards">${reelles.map(carteMachine).join('')}</div></section>` : ''}
   </div>`;
 }
 

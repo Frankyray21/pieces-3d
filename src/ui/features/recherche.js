@@ -12,17 +12,27 @@
 // L'index du catalogue n'est chargé qu'à la première ouverture.
 // Noms des équipements (nom, fabricant, catégorie : « foreuse », « R-55 », « DU311 ») : en tête des résultats, ils
 // ouvrent la machine entière (vue « équipement seul », vitrine.js), celles du catalogue des équipements d'abord.
+// Unités réelles du registre (champ « unite » de l'index, src/data/registre.js) : trouvées comme machines par leur
+// numéro (« 2877 », « MRI 2877 »), leur type ou « registre ». Une unité qui a un modèle de base reprend toutes ses
+// listes : ses pièces, assemblages et pages ne sont donc pas indexés (ils doubleraient ceux du modèle), sauf quand
+// l'unité est l'équipement affiché, et alors c'est son modèle de base qui cède la place.
 
 import './recherche.css';
 import { systemOf } from '../systems.js';
 import { SECTEURS } from '../../data/vitrine.js';
+import { estUnite, numeroDe, typeDe } from '../../data/registre.js';
 
 /** Machines du catalogue des équipements (foreuses, power packs et compresseurs), dans son ordre. */
 const VITRINE = SECTEURS.flatMap((s) => s.ids);
-/** Application Android (Capacitor) ou pour ordinateur (Electron) : seules les machines du catalogue y sont. */
+/** Application Android (Capacitor) ou pour ordinateur (Electron) : seules les machines du catalogue et les unités
+ * du registre y sont (vite.config.js, greffon hors ligne). */
 const APPLI = typeof window !== 'undefined' && (!!window.Capacitor || !!window.catalogueDesktop);
-/** Équipements où chercher : tout l'index sur le site, les machines du catalogue dans l'application. */
-const cherchables = (index) => (APPLI ? (index || []).filter((e) => VITRINE.includes(e.id)) : index || []);
+/** Équipements où chercher : tout l'index sur le site, les machines du catalogue et du registre dans l'application. */
+const cherchables = (index) => (APPLI ? (index || []).filter((e) => VITRINE.includes(e.id) || estUnite(e)) : index || []);
+/** Modèle de base d'une unité du registre (ses listes sont celles de ce modèle), ou null. */
+const baseDe = (e) => (estUnite(e) && e.unite.base) || null;
+/** Mots qui trouvent une unité du registre comme machine : « MRI 2877 », son type, « registre », « unité réelle ». */
+const motsUnite = (e) => (estUnite(e) ? [numeroDe(e), typeDe(e), 'registre unite reelle machine reelle'] : []);
 
 // Modèles 3D par équipement (mêmes modules que main.js : rien de plus au paquet).
 const MODS = import.meta.glob('../../models/*/index.js', { eager: true });
@@ -306,6 +316,7 @@ export default {
       loadingAll = (async () => {
         for (const e of cherchables(ctx.index)) {
           if (state.has(e.id)) continue;
+          if (baseDe(e)) continue; // listes du modèle de base : déjà indexées avec lui
           state.set(e.id, 'loading');
           try {
             const res = await fetch(`equipment/${e.id}/data.json`);
@@ -372,15 +383,21 @@ export default {
         for (const e of cherchables(ctx.index)) {
           // Hors ligne, un équipement dont les données manquent (chargement en erreur) n'est pas proposé.
           if (state.get(e.id) === 'error') continue;
-          const nom = hayOf(e.name, e.id, e.manufacturer);
+          const nom = hayOf(e.name, e.id, e.manufacturer, ...motsUnite(e));
           let s = 0;
           if (matchAll(nom, P.words)) s = 2000 + (matchLit(nom, P.words) ? LIT : 0);
-          else if (matchIn(hayOf(e.name, e.id, e.manufacturer, e.category), P.words)) s = 1800;
-          const rang = VITRINE.indexOf(e.id);
-          if (s) out.eq.push({ e: { kind: 'eq', eq: e }, s: s + (rang >= 0 ? 300 - rang : 0) });
+          else if (matchIn(hayOf(e.name, e.id, e.manufacturer, e.category, ...motsUnite(e)), P.words)) s = 1800;
+          // Rang : celui de la machine au catalogue ; une unité du registre suit de près son modèle de base.
+          const rang = VITRINE.indexOf(e.id) >= 0 ? VITRINE.indexOf(e.id) : VITRINE.indexOf(baseDe(e) || '');
+          if (s) out.eq.push({ e: { kind: 'eq', eq: e }, s: s + (rang >= 0 ? 300 - rang - (baseDe(e) ? 0.5 : 0) : 0) });
         }
       }
+      // Unité du registre affichée : ses listes remplacent celles de son modèle de base (pas de pièce en double) ;
+      // une autre unité qui a une base n'est jamais fouillée pièce par pièce.
+      const parId = new Map((ctx.index || []).map((e) => [e.id, e]));
+      const cede = baseDe(parId.get(cur));
       for (const ix of indexes.values()) {
+        if (ix.eq.id === cede || (ix.eq.id !== cur && baseDe(parId.get(ix.eq.id)))) continue;
         const here = ix.eq.id === cur ? 200 : 0; // l'équipement affiché d'abord
         if (P.ref) {
           // Repère : lignes des schémas et listes (et de la vue affichée), filtrées par les mots restants.
@@ -496,12 +513,12 @@ export default {
         for (const r of out.eq) {
           const e = r.e.eq;
           const i = flat.push(r) - 1;
-          const img = VITRINE.includes(e.id) ? `equipment/${e.id}/vitrine.webp` : e.thumbnail;
+          const img = VITRINE.includes(e.id) || estUnite(e) ? `equipment/${e.id}/vitrine.webp` : e.thumbnail;
           groups.push(`<div class="rch-opt rch-machine" role="option" id="rch-o${i}" data-i="${i}" aria-selected="false">
             ${img ? `<img class="rch-img" src="${esc(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="rch-ico">${icon('cube', { size: 16 })}</span>`}
             <div class="rch-main">
               <div class="rch-l1"><span class="rch-title">${hl(e.name, P)}</span></div>
-              <div class="rch-uses">${esc([e.manufacturer, e.category].filter(Boolean).join(' · '))}</div>
+              <div class="rch-uses">${esc((estUnite(e) ? [`Registre · unité réelle ${numeroDe(e)}`, e.manufacturer] : [e.manufacturer, e.category]).filter(Boolean).join(' · '))}</div>
             </div></div>`);
         }
         moreOpt('eq');

@@ -7,11 +7,15 @@
 //
 // Vue « équipement seul » (adresse « #<équipement>.equipement ») : la machine entière en 3D sur toute la fenêtre, sans
 // arbre des assemblages, sans liste de pièces, sans repères ni outils d'éclatement ; barre du haut : retour au catalogue
-// des équipements, nom, « Voir les pièces ». Émet « vitrine:seul » ({ on }) : simulation.js y ouvre le panneau de
+// des équipements, nom, « Voir les pièces ». Unité réelle du registre (entrée de l'index avec « unite », registre.js) :
+// la barre dit « Unité réelle » avec son numéro, offre « Modèle du manuel » (#<base>.equipement) quand l'unité a un
+// modèle de base, et le retour ramène au registre ; modèle du manuel qui a des unités au registre : accès à ses unités
+// réelles (« MRI 2877 », ou « Unités réelles » vers le registre s'il y en a plusieurs). Émet « vitrine:seul » ({ on }) : simulation.js y ouvre le panneau de
 // commande du R-55 et du surcompresseur.
 import './vitrine.css';
 import { FICHES as SIMULES } from './simulation.js';
 import { SECTEURS } from '../../data/vitrine.js';
+import { estUnite, unitesDe, numeroDe, typeDe } from '../../data/registre.js';
 
 const ID = 'vitrine';
 const PAGE = 'equipements';
@@ -57,6 +61,7 @@ export default {
       const parId = new Map(ctx.index.map((e) => [e.id, e]));
       const familles = FAMILLES.map((f) => ({ ...f, eqs: f.ids.map((id) => parId.get(id)).filter(Boolean) })).filter((f) => f.eqs.length);
       const n = familles.reduce((s, f) => s + f.eqs.length, 0);
+      const nReg = ctx.index.filter(estUnite).length;
       const page = document.createElement('div');
       page.className = 'vitrine';
       page.innerHTML = `
@@ -64,7 +69,7 @@ export default {
           <p class="vitrine-kicker">Catalogue des équipements</p>
           <h2>Les machines entières</h2>
           <p>${n} équipements, par secteur.</p>
-          <nav class="vitrine-nav" aria-label="Secteurs">${familles.map((f) => `<a class="chip" href="#vitrine-${f.id}" data-vitrine-fam="${f.id}">${esc(f.titre)} <b>${f.eqs.length}</b></a>`).join('')}</nav>
+          <nav class="vitrine-nav" aria-label="Secteurs">${familles.map((f) => `<a class="chip" href="#vitrine-${f.id}" data-vitrine-fam="${f.id}">${esc(f.titre)} <b>${f.eqs.length}</b></a>`).join('')}${nReg ? `<a class="chip vitrine-vers-registre" href="#registre">${icon('etiquette', { size: 14 })} Registre : machines réelles <b>${nReg}</b></a>` : ''}</nav>
         </header>
         ${familles.map((f) => `<section class="vitrine-famille" id="vitrine-${f.id}">
           <h3 class="vitrine-titre">${esc(f.titre)}</h3>
@@ -99,10 +104,26 @@ export default {
     const majBarre = () => {
       const eq = ctx.equipment;
       const sim = eq && SIMULES[eq.id];
+      const entree = eq && ctx.index.find((e) => e.id === eq.id);
+      const unite = estUnite(entree) ? entree : null;
+      const base = unite?.unite.base && ctx.index.some((e) => e.id === unite.unite.base) ? unite.unite.base : null;
+      const reelles = !unite && eq ? unitesDe(ctx.index, eq.id) : [];
+      // Modèle du manuel qui a des unités au registre : une seule, on y va ; plusieurs, le registre les montre.
+      const versUnites = reelles.length === 1
+        ? `<a class="btn vitrine-reelles" href="${esc(ctx.hashFor(SEUL, reelles[0].id))}" title="Unité réelle de ce modèle, modélisée d'après ses photos">${icon('etiquette', { size: 16 })}<span class="vitrine-long"> Unité réelle</span> ${esc(numeroDe(reelles[0]))}</a>`
+        : reelles.length > 1
+          ? `<a class="btn vitrine-reelles" href="#registre" title="Unités réelles de ce modèle, au registre">${icon('etiquette', { size: 16 })} Unités réelles <b>${reelles.length}</b></a>`
+          : '';
       barre.innerHTML = `
-        <a class="btn" href="#${PAGE}" aria-label="Retour au catalogue des équipements">${icon('gauche', { size: 16 })}<span class="vitrine-long"> Équipements</span></a>
-        <span class="vitrine-nom">${esc(eq?.name || '')}</span>
+        ${unite
+    ? `<a class="btn" href="#registre" aria-label="Retour au registre">${icon('gauche', { size: 16 })}<span class="vitrine-long"> Registre</span></a>`
+    : `<a class="btn" href="#${PAGE}" aria-label="Retour au catalogue des équipements">${icon('gauche', { size: 16 })}<span class="vitrine-long"> Équipements</span></a>`}
+        ${unite
+    ? `<span class="vitrine-nom vitrine-nom-unite"><small>Unité réelle</small><span>${esc(numeroDe(unite))} <em>${esc(typeDe(unite))}</em></span></span>`
+    : `<span class="vitrine-nom">${esc(eq?.name || '')}</span>`}
         <span class="vitrine-barre-fin">
+          ${base ? `<a class="btn vitrine-modele" href="${esc(ctx.hashFor(SEUL, base))}" title="Le modèle du manuel de pièces dont cette unité reprend les listes">${icon('page', { size: 16 })}<span class="vitrine-long"> Modèle du manuel</span><span class="vitrine-court"> Modèle</span></a>` : ''}
+          ${versUnites}
           ${sim ? `<a class="btn" href="${esc(ctx.hashFor('simulation', eq.id))}">Fiche de simulation</a>` : ''}
           <button type="button" class="btn" data-vitrine-pieces>${icon('liste', { size: 16 })}<span class="vitrine-long"> Voir les pièces</span><span class="vitrine-court"> Pièces</span></button>
         </span>`;
@@ -141,7 +162,8 @@ export default {
       onClick: () => { if (ctx.equipment) ctx.go(ctx.hashFor(SEUL, ctx.equipment.id)); },
     });
     outil.hidden = true;
-    const majOutil = () => { outil.hidden = seul || !MACHINES.includes(ctx.equipment?.id) || !ctx.viewer.is3d; };
+    const machine = (id) => MACHINES.includes(id) || estUnite(ctx.index.find((e) => e.id === id));
+    const majOutil = () => { outil.hidden = seul || !machine(ctx.equipment?.id) || !ctx.viewer.is3d; };
     ctx.on('view', majOutil);
     ctx.on('vitrine:seul', majOutil);
     ctx.registerRoute(SEUL, () => {

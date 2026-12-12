@@ -24,12 +24,20 @@
 //
 // Le champ « unite » écrit dans data.json ({ numero, base, type, usure, solY, photos }) est lu par le site
 // (src/main.js : usure de la vue d'ensemble). Le script inscrit aussi l'unité dans public/equipment/index.json
-// (entrée placée après celle du modèle de base, champ « unite » : { numero, base, type }) : c'est cette entrée qui
-// la fait paraître au registre (src/ui/features/registre.js) ; l'image est public/equipment/<id>/vitrine.webp.
+// (entrée placée après celle du modèle de base, champ « unite » : { numero, base, type, photos }, type court
+// « STM-1500 ») : c'est cette entrée qui la fait paraître au registre (src/ui/features/registre.js, recherche, hors
+// ligne et applis : vite.config.js) ; l'image est public/equipment/<id>/vitrine.webp.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const RACINE = resolve(import.meta.dirname, '../..');
+// Type de la machine tel que François le dit (« STM-1500 », « DR1500-U ») : le nom du modèle de base sans le fabricant
+// qui le précède (« Usinage Marcotte STM-1500 » → « STM-1500 »). Sert au registre (src/ui/features/registre.js).
+const typeCourt = (base) => {
+  const nom = String(base.name || '').trim();
+  const fab = String(base.manufacturer || '').trim();
+  return fab && nom.toLowerCase().startsWith(`${fab.toLowerCase()} `) ? nom.slice(fab.length).trim() : nom;
+};
 const lire = (p) => JSON.parse(readFileSync(resolve(RACINE, p), 'utf8'));
 let ids = process.argv.slice(2);
 if (!ids.length) ids = readdirSync(resolve(RACINE, 'tools/unites')).filter((f) => f.endsWith('.json')).map((f) => f.slice(0, -5));
@@ -73,11 +81,11 @@ for (const id of ids) {
   const entree = {
     id, name: fiche.name, manufacturer: base.manufacturer, category: `${base.category} — unité réelle`,
     thumbnail: `equipment/${id}/vitrine.webp`,
-    unite: { numero: String(fiche.numero), base: fiche.base, type: base.name },
+    unite: { numero: String(fiche.numero), base: fiche.base, type: typeCourt(base), photos: fiche.photos ?? 0 },
     status: fiche.status || `Unité réelle MRI ${fiche.numero} : machine modélisée d'après ${fiche.photos || 'les'} photos de la machine elle-même ; listes de pièces et pages du manuel du modèle ${base.name}`,
   };
   const bloc = JSON.stringify(entree, null, 2)
-    .replace(/"unite": \{\s+"numero": ("[^"]*"),\s+"base": ("[^"]*"),\s+"type": ("[^"]*")\s+\}/, '"unite": { "numero": $1, "base": $2, "type": $3 }')
+    .replace(/"unite": \{\s+"numero": ("[^"]*"),\s+"base": ("[^"]*"),\s+"type": ("[^"]*"),\s+"photos": (\d+)\s+\}/, '"unite": { "numero": $1, "base": $2, "type": $3, "photos": $4 }')
     .split('\n').map((l) => `    ${l}`).join('\n');
   const chemin = resolve(RACINE, 'public/equipment/index.json');
   let index = readFileSync(chemin, 'utf8');
