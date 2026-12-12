@@ -68,7 +68,19 @@ for (const id of ids) {
     return r;
   };
   let r = await bbox();
-  for (let k = 0; k < 4; k++) {
+  // Vue cadrée sur une partie du modèle (view.cadre : unité réelle du registre, cadrée sur la foreuse photographiée) :
+  // l'image garde ce cadrage, refait sans les marges de l'interface, au lieu de reculer jusqu'à tout montrer.
+  const cadre = await p.evaluate(() => {
+    if (!viewer.model?.view?.cadre) return false;
+    viewer.insets = null;
+    viewer.frame({ instant: true });
+    return true;
+  });
+  if (cadre) {
+    await nextFrames(); await p.waitForTimeout(1500);
+    r = { x0: 0, y0: 0, x1: r.w, y1: r.h, w: r.w, h: r.h, cw: r.cw };
+  }
+  for (let k = 0; k < 4 && !cadre; k++) {
     const m = 8; // px du bord
     const touche = r.x0 < m || r.y0 < m || r.x1 > r.w - m || r.y1 > r.h - m;
     if (!touche) break;
@@ -82,7 +94,7 @@ for (const id of ids) {
   await nextFrames(); await p.waitForTimeout(1500);
   const cv = await p.$('#viewport canvas');
   await cv.screenshot({ path: out });
-  execFileSync('python3', [`${racine}scripts/vitrine-recadre.py`, out, JSON.stringify(r), `${racine}public/equipment/${id}/vitrine.webp`], { stdio: 'inherit' });
+  execFileSync('python3', [`${racine}scripts/vitrine-recadre.py`, out, JSON.stringify(r), `${racine}public/equipment/${id}/vitrine.webp`, ...(cadre ? ['0'] : [])], { stdio: 'inherit' });
   console.log(`${id} : ${JSON.stringify(r)}`);
   await p.close();
 }

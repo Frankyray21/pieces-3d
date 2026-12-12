@@ -63,6 +63,10 @@ export default function P001(api) {
   const pack = place('P007', ROOT.PACK), water = place('P009', ROOT.WATER), cons = place('P026', ROOT.CONSOLE);
   const M = matricesPose(POSE);
   const liens = boyaux(api, { drill, pack, water, cons }, { tete: M.table, assise: M.bascule, chute: CHUTE });
+  // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; le groupe, le
+  // waterpack, la console et le reste du plancher se retrouvent en reculant.
+  drill.updateMatrixWorld(true);
+  const boite = new api.THREE.Box3().setFromObject(drill).expandByScalar(0.12);
   api.part('1', drill, [0, 0, 1.2]);
   api.part('2', pack, [0.6, 0, -1.2]);
   api.part('3', water, [-1.0, 0, -1.2]);
@@ -72,5 +76,5 @@ export default function P001(api) {
   api.part('5', plancherUnite(api.S, { x0: -7.0, x1: 2.2, z0: -3.6, z1: 3.3, planches: 'x' }), [0, -0.6, 0]);
   // Vue par défaut : du côté −Z comme la photo vue-ensemble (pied du mât à gauche), un peu de l'avant pour que le
   // groupe hydraulique (en retrait du côté −Z) ne cache pas la foreuse.
-  return { view: { dir: [0.3, 0.42, -1.0] } };
+  return { view: { dir: [0.3, 0.42, -1.0], cadre: { min: boite.min.toArray(), max: boite.max.toArray() } } };
 }

@@ -831,6 +831,11 @@ export class Viewer {
       ? new THREE.Vector3(...dir).normalize()
       : (box ? this.camera.position.clone().sub(this.controls.target).normalize()
         : new THREE.Vector3(...(this.model.view.dir || [1, 0.65, 1.1])).normalize());
+    // Cadrage par défaut restreint à une boîte du modèle (view.cadre : { min: [x, y, z], max: [x, y, z] }, en mètres) :
+    // vue d'ensemble d'une unité réelle du registre, où la foreuse photographiée passe avant le reste de la place de
+    // travail (console, groupe hydraulique, plancher), qu'on retrouve en reculant.
+    const cadre = !box && this.model.view.cadre ? this.model.view.cadre : null;
+    if (cadre) box = new THREE.Box3(new THREE.Vector3(...cadre.min), new THREE.Vector3(...cadre.max));
     let points;
     if (box) {
       points = [];
@@ -862,7 +867,7 @@ export class Viewer {
     const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
     let dist = 0.1;
     proj.forEach(([x, y, z]) => { dist = Math.max(dist, z + Math.abs(x - cx) / tanH, z + Math.abs(y - cy) / tanV); });
-    dist *= box ? 1.35 : 1.06;
+    dist *= box && !cadre ? 1.35 : 1.06;
     // Centre de la partie libre : le modèle descend de (haut − bas) / 2 px et
     // se décale de (gauche − droite) / 2 px.
     const shift = hPx ? ((top - bottom) / hPx) * dist * tanFull : 0;

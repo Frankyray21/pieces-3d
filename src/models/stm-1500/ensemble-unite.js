@@ -159,7 +159,8 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
  *   tige        : { x0, x1 } bouts de la tige de forage le long de l'avance (repère du mât au repos), ou null
  *   rotation    : { montee, pied } tracé du faisceau de rotation (voir viaRotation)
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
- *   vue         : view renvoyée (direction par défaut)
+ *   vue         : retouches de la view renvoyée (dir : direction par défaut ; cadre : boîte cadrée par défaut, la
+ *                 foreuse posée si rien n'est donné ; cadre: null pour cadrer toute la place)
  */
 export function vueEnsembleUnite(api, o = {}) {
   const { at, group, cyl } = api.S;
@@ -187,6 +188,9 @@ export function vueEnsembleUnite(api, o = {}) {
   SLED_VIA.forEach((via, i) => hoses.push(circ(run({ p: W(cons, CON_SLED[i]), n: cBack }, { via: via.map((q) => W(drill, q)) }, 0.016),
     i < 2 ? 'avance-treuil' : 'mat', `Console → sélecteur mât / treuil ${i < 2 ? 'gauche' : 'droit'}`)));
 
+  // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; la console, le
+  // groupe et le reste du plancher se retrouvent en reculant.
+  const boite = new api.THREE.Box3().setFromObject(drill).expandByScalar(0.12);
   api.part('1', drill, [0, 0.4, 0.8]);
   api.part('3', cons, [0, 0.6, 0]);
   api.part('2', pack, [1.2, 0, -0.6]);
@@ -205,5 +209,5 @@ export function vueEnsembleUnite(api, o = {}) {
     void a; void b;
     api.part(o.lignes?.tige || '5', g, [0, 0.3, 0.4]);
   }
-  return { view: o.vue || { dir: [0.35, 0.45, -1.0] } };
+  return { view: { dir: [0.35, 0.45, -1.0], cadre: { min: boite.min.toArray(), max: boite.max.toArray() }, ...o.vue } };
 }
