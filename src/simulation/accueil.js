@@ -29,13 +29,13 @@ function carte(id, m) {
   }).join('');
   return `<li class="sm-carte" data-cat="${m.cat}">
     <div class="photo">
-      <img src="${esc(m.image)}" alt="Simulation de la ${esc(m.modele || m.titre)} en cours de forage" width="1200" height="800" loading="lazy" decoding="async">
+      <img src="${esc(m.image)}" alt="${m.carte ? esc(m.titre) : `Simulation de la ${esc(m.modele || m.titre)} en cours de forage`}" width="1200" height="800" loading="lazy" decoding="async">
       ${m.lieu ? `<span class="lieu">${esc(m.lieu)}</span>` : ''}
     </div>
     <div class="cb">
       <h3>${titre}</h3>
       ${options}
-      <a class="ouvrir" href="#${id}" data-lien="${id}"><span>Lancer la simulation${options ? '<span class="avec" hidden> avec les compresseurs</span>' : ''}</span></a>
+      <a class="ouvrir" href="${m.carte ? esc(m.lien) : `#${id}`}" data-lien="${id}"><span>${esc(m.bouton || 'Lancer la simulation')}${options ? '<span class="avec" hidden> avec les compresseurs</span>' : ''}</span></a>
     </div></li>`;
 }
 
@@ -68,11 +68,11 @@ export function accueil(app) {
       <span class="txt"><strong>${esc(c.sigle)}</strong><span>${esc(c.nom)}</span></span></button>`).join('')}</nav>
     <section class="sm-sims" aria-labelledby="t-sim">
       <h2 class="sm-section" id="t-sim">Simulations 3D</h2>
-      <ul class="sm-cartes">${Object.entries(MACHINES).map(([id, m]) => carte(id, m)).join('')}</ul>
+      <ul class="sm-cartes">${Object.entries(MACHINES).map(([id, m]) => carte(id, m)).join('')}${AUTRES.filter((m) => m.carte).map((m, i) => carte(`autre-${i}`, m)).join('')}</ul>
     </section>
     <section class="sm-autres" aria-labelledby="t-autres">
       <h2 class="sm-section" id="t-autres">Simulateurs et jeux</h2>
-      <ul>${AUTRES.map(autre).join('')}</ul>
+      <ul>${AUTRES.filter((m) => !m.carte).map(autre).join('')}</ul>
     </section>
   </main>
   <footer class="sm-pied"><div class="in">

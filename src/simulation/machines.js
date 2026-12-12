@@ -48,9 +48,11 @@ export const MACHINES = {
 export const AUTRES = [
   {
     // APK (Capacitor) : une adresse de dossier y ouvrirait l'accueil du catalogue, d'où le fichier explicite
-    titre: 'Simulateur d\'opérateur DU', image: '../equipment/du311-std/vitrine.webp', lien: window.Capacitor ? '../simulateur-du/index.html' : '../simulateur-du/', bouton: 'Ouvrir le simulateur',
-    cat: 'ith', sorte: 'Simulateur', vignette: '../simulateur-du/icone-512.png',
-    accroche: 'Sandvik DU311 : console ERIS, déplacement, mise en place du mât et forage. Fonctionne sans réseau sous terre.',
+    // carte : montré en grande carte comme les simulations 3D (François, 2026-12-12) ; vignette tirée du simulateur
+    // (scénario « forer », vue Ensemble, interface masquée)
+    titre: 'Simulateur d\'opérateur DU', image: fichier('vignettes/simulateur-du.webp'), lien: window.Capacitor ? '../simulateur-du/index.html' : '../simulateur-du/', bouton: 'Ouvrir le simulateur',
+    carte: true, cat: 'ith', famille: 'Simulateur d\'opérateur', modele: 'Sandvik DU311', lieu: 'Galerie de mine',
+    sorte: 'Simulateur', vignette: '../simulateur-du/icone-512.png',
     resume: 'Sandvik DU311 sur roues : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration. Utilisable sans réseau sous terre.',
   },
   {
