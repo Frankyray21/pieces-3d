@@ -93,7 +93,10 @@ function coudeSol(q, d, R, r, n = 5) {
  *   rot.couloir  ligne médiane [[x, z], …] (repère du monde) du faisceau au sol, après sa sortie du groupe ;
  *   rot.off1     décalages des trois voies [B, drain, A] à l'arrivée (normale à gauche du sens groupe → foreuse) ;
  *   rot.traces   { B, drain, A } : points [x, y, z] (monde) de chaque boyau, du raccord du moteur jusqu'au sol, le
- *                dernier point étant le bout de sa voie (bout du couloir décalé de off1).
+ *                dernier point étant le bout de sa voie (bout du couloir décalé de off1) ;
+ *   io, eau      points [x, z] (monde) du milieu des couloirs du bloc I/O et de l'eau (bouts inchangés) ;
+ *   cable        { dir, couloir } : sens du câble de commande au pied de la console (repère de la console) et points
+ *                [x, z] (monde) de son couloir entre la console et le flanc +Z du groupe.
  * Sans option : tracés de la pose de référence, inchangés.
  */
 export function boyaux(api, { drill, pack, water, cons }, posee = null) {
@@ -157,8 +160,8 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   });
   const IO_X1 = 0.2, ioMid1 = -0.6725;
   const ioOff1 = ioEnd.map((e) => e.zr - ioMid1);
-  const ioLanes = couloir([PK2([IO_START, IO_Z]), PK2([IO_START + 0.45, IO_Z]), [-1.4, -2.97], [-0.95, -2.62], [-0.64, -1.98],
-    [-0.47, -1.38], [-0.3, -0.98], [-0.06, -0.73], [IO_X1 - 0.08, ioMid1], [IO_X1, ioMid1]], ioOff0, ioOff1);
+  const ioLanes = couloir([PK2([IO_START, IO_Z]), PK2([IO_START + 0.45, IO_Z]), ...(posee?.io ?? [[-1.4, -2.97], [-0.95, -2.62], [-0.64, -1.98],
+    [-0.47, -1.38], [-0.3, -0.98]]), [-0.06, -0.73], [IO_X1 - 0.08, ioMid1], [IO_X1, ioMid1]], ioOff0, ioOff1);
   const ioDir = D(pack, [1, 0, 0]);
   desc.forEach((d, k) => {
     const e = ioEnd[k], lane = ioLanes[k];
@@ -237,8 +240,8 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
     [0.79, 0.45, WS[2] - 0.2]].map((p) => W(water, p));
   const wq = W(water, [0.8, 0, WS[2] - 0.2 - 0.13]), wd = D(water, [0, 0, -1]);
   const wArc = coudeSol([wq[0], wq[2]], [wd[0], wd[2]], 0.13, R_EAU);
-  const wLane = couloir([[wq[0], wq[2]], [wq[0] + wd[0] * 0.25, wq[2] + wd[2] * 0.25], [-5.15, -3.15], [-4.8, -3.55], PK2([-1.0, -1.0]),
-    PK2([0.3, -1.02]), PK2([1.6, -0.99]), [-1.3, -3.28], [-0.75, -2.98], [-0.32, -2.3], [-0.14, -1.72], [-0.08, -1.36]], [0])[0];
+  const wLane = couloir([[wq[0], wq[2]], [wq[0] + wd[0] * 0.25, wq[2] + wd[2] * 0.25], ...(posee?.eau ?? [[-5.15, -3.15], [-4.8, -3.55], PK2([-1.0, -1.0]),
+    PK2([0.3, -1.02]), PK2([1.6, -0.99]), [-1.3, -3.28], [-0.75, -2.98], [-0.32, -2.3], [-0.14, -1.72]]), [-0.08, -1.36]], [0])[0];
   out.push(circ(pose([...wUp, ...wArc.slice(0, -1), ...flat(wLane, R_EAU)], R_EAU), 'dr-eau', 'Eau : waterpack → foreuse',
     'Waterpack : pompe Pratissoli KF40, collecteur de refoulement côté +X (hypothèse du modèle)',
     'Foreuse : aucun raccord d\'eau modélisé (émerillon absent du manuel) — boyau arrêté au sol près du flanc −Z'));
@@ -252,10 +255,11 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   const gt = V(ge).sub(V(gp)).normalize();
   const cUp = [ge, V(ge).addScaledVector(gt, 0.06).toArray(), [-0.26, 1.63, -0.37], [-0.33, 1.68, -0.43], [-0.45, 1.61, -0.48], [-0.56, 1.32, -0.52],
     [-0.62, 0.86, -0.55], [-0.65, 0.42, -0.57]].map((p) => W(cons, p));
-  const cq = W(cons, [-0.65 - 0.16, 0, -0.57]), cd = D(cons, [-1, 0, 0]);
+  const cdl = posee?.cable?.dir ?? [-1, 0, 0]; // sens du câble au sol, au pied de sa descente (repère de la console)
+  const cq = W(cons, [-0.65 + 0.16 * cdl[0], 0, -0.57 + 0.16 * cdl[2]]), cd = D(cons, cdl);
   const cArc = coudeSol([cq[0], cq[2]], [cd[0], cd[2]], 0.16, R_CABLE);
-  const cLane = couloir([[cq[0], cq[2]], [cq[0] + cd[0] * 0.3, cq[2] + cd[2] * 0.3], [-2.13, 0.8], [-2.14, 0.3], [-2.12, -0.3], [-2.15, -0.8],
-    [-2.22, -1.2], PK2([1.3, 0.84]), PK2([0.4, 0.83]), PK2([-0.5, 0.82]), PK2([-1.15, 0.8]), PK2([-1.47, 0.72]), PK2([-1.56, 0.6])], [0])[0];
+  const cLane = couloir([[cq[0], cq[2]], [cq[0] + cd[0] * 0.3, cq[2] + cd[2] * 0.3], ...(posee?.cable?.couloir ?? [[-2.13, 0.8], [-2.14, 0.3], [-2.12, -0.3], [-2.15, -0.8],
+    [-2.22, -1.2]]), PK2([1.3, 0.84]), PK2([0.4, 0.83]), PK2([-0.5, 0.82]), PK2([-1.15, 0.8]), PK2([-1.47, 0.72]), PK2([-1.56, 0.6])], [0])[0];
   const pr = GROUPE_ORIFICES.prise.p, FX = pr[0] - 0.105; // bout de la fiche (hors du panneau, x −1,2015)
   const cIn = [[-1.6, 0.1, pr[2] + 0.06], [-1.56, 0.4, pr[2] + 0.025], [-1.46, 0.7, pr[2] + 0.005], [-1.37, 0.84, pr[2]], [FX - 0.04, pr[1], pr[2]], [FX, pr[1], pr[2]]].map(PK);
   const cable = pose([...cUp, ...cArc.slice(0, -1), ...flat(cLane, R_CABLE), ...cIn], R_CABLE, { radial: 10, ends: 'none' });

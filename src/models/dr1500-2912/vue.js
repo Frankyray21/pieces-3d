@@ -1,8 +1,9 @@
 // Vue d'ensemble de la DR1500-U MRI 2912 (racine P001) : la machine telle que sur ses photos (docs/unites/dr1500-2912.md).
 // Foreuse P002 dans la pose relevée sur la photo vue-ensemble (option `pose` de P002, src/models/dr1500-u/pose.js) ;
-// groupe hydraulique P007, waterpack P009 et console P026 aux places du modèle de type (ROOT de layout.js : la photo
-// place-de-travail ne permet pas de les mesurer) ; boyaux et câble du modèle de type (parts/_boyaux.js) menés aux
-// raccords de la tête et du bloc I/O dans la nouvelle pose ; plancher de planches (hors manuel) sous toute la place.
+// groupe hydraulique P007, waterpack P009 et console P026 placés d'après la photo place-de-travail (PLACE, relevé à
+// l'œil) ; boyaux et câble du modèle de type (parts/_boyaux.js) menés aux raccords dans la nouvelle pose, avec les
+// tracés propres à l'unité (boyaux de la tête qui pendent, couloirs au sol de la nouvelle disposition) ; plancher de
+// planches (hors manuel) sous toute la place.
 import { Vector3 } from 'three';
 import { ROOT, TABLE, MAST } from '../dr1500-u/layout.js';
 import { MOTEUR_ORIFICES } from '../dr1500-u/parts/P011.js';
@@ -12,6 +13,20 @@ import { plancherUnite } from '../unites/plancher.js';
 import { mat } from '../../viewer/materials.js';
 
 const QUALITY = 0.35;
+
+/**
+ * Disposition de la place relevée à l'œil sur la seule photo place-de-travail (prise du côté −Z, en arrière de la
+ * foreuse) : groupe hydraulique, waterpack et console tous du côté −Z de la foreuse ; la console (dans sa cage sur la
+ * photo) devant le bout +X du groupe, le groupe plus en arrière (−X), grand côté tourné vers l'appareil ; le waterpack
+ * au premier plan, à gauche. Précision visée : 0,5 m et 15° (docs/unites/dr1500-2912.md).
+ */
+const VISE = [0.3, 0]; // [x, z] de la tête, que regarde la console (−Z local, comme au modèle de type)
+const console_ = (x, z) => ({ pos: [x, 0, z], yaw: Math.atan2(x - VISE[0], z - VISE[1]) });
+export const PLACE = {
+  PACK: { pos: [-5.34, 0, -5.2], yaw: -0.6 },
+  WATER: { pos: [-2.1, 0, -6.0], yaw: Math.PI / 2 },
+  CONSOLE: console_(-3.88, -4.0),
+};
 
 /**
  * Couleurs relevées sur les photos là où l'unité diffère du modèle de type (tout rouge par choix, manuel en noir et
@@ -62,7 +77,13 @@ export const POSE = {
 const R_HP = 0.022, R_IO = 0.011, SOL = 0.004; // rayons des boyaux (parts/_boyaux.js) et garde au sol
 const ARRIVEE = { x: -1.2, z: 0.78 }; // bout du couloir au sol (vers +X), côté +Z du traîneau
 const VOIES = { B: 0.10, drain: 0, A: -0.10 }; // décalage de chaque voie à l'arrivée (+Z)
-const COULOIR = [[-1.3, -2.4], [-1.45, -1.85], [-1.65, -1.3], [-1.8, -0.7], [-1.86, 0.0], [-1.74, 0.5], [-1.5, 0.76], ARRIVEE].map((p) => (Array.isArray(p) ? p : [p.x, p.z]));
+const COULOIR = [[-2.8, -4.5], [-2.0, -3.5], [-1.95, -2.4], [-1.9, -1.4], [-1.88, -0.6], [-1.86, 0.0], [-1.74, 0.5], [-1.5, 0.76], [ARRIVEE.x, ARRIVEE.z]];
+// Autres couloirs au sol (monde), menés d'après la disposition ci-dessus sans se croiser : bloc I/O (à droite du
+// faisceau de la tête), eau (plus à droite encore), câble de commande (au pied de la console, vers sa face −Z, puis
+// autour de la console jusqu'au flanc +Z du groupe).
+const COULOIR_IO = [[-2.9, -4.95], [-2.0, -4.0], [-1.1, -2.6], [-0.6, -1.6], [-0.35, -1.05]];
+const COULOIR_EAU = [[-1.3, -4.6], [-0.9, -3.6], [-0.5, -2.5], [-0.2, -1.8]];
+const CABLE = { dir: [0, 0, -1], couloir: [[-2.45, -3.45], [-2.75, -3.05], [-3.6, -2.9], [-4.45, -3.3]] };
 
 /** Points d'une courbe de Bézier cubique (n segments, sans le premier point). */
 const bezier = (a, b, c, d, n) => Array.from({ length: n }, (_, i) => {
@@ -117,9 +138,9 @@ export default function P001(api) {
   const place = (id, { pos, yaw }, opts = {}) => at(api.sub(id, { quality: QUALITY, ...opts }), pos, yaw ? [0, yaw, 0] : null);
   const drill = place('P002', ROOT.DRILL, { pose: POSE });
   recolore(drill);
-  const pack = place('P007', ROOT.PACK), water = place('P009', ROOT.WATER), cons = place('P026', ROOT.CONSOLE);
+  const pack = place('P007', PLACE.PACK), water = place('P009', PLACE.WATER), cons = place('P026', PLACE.CONSOLE);
   const M = matricesPose(POSE);
-  const liens = boyaux(api, { drill, pack, water, cons }, { tete: M.table, assise: M.bascule, rot: { couloir: COULOIR, off1: [VOIES.B, VOIES.drain, VOIES.A], traces: tracesTete(M) } });
+  const liens = boyaux(api, { drill, pack, water, cons }, { tete: M.table, assise: M.bascule, rot: { couloir: COULOIR, off1: [VOIES.B, VOIES.drain, VOIES.A], traces: tracesTete(M) }, io: COULOIR_IO, eau: COULOIR_EAU, cable: CABLE });
   // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; le groupe, le
   // waterpack, la console et le reste du plancher se retrouvent en reculant.
   drill.updateMatrixWorld(true);
@@ -130,7 +151,7 @@ export default function P001(api) {
   api.part('4', cons, [0, 0, 1.2]);
   api.add(api.S.group(liens));
   // 5 — Plancher de planches de la place de travail (hors manuel, d'après les photos : tout y repose).
-  api.part('5', plancherUnite(api.S, { x0: -7.0, x1: 2.2, z0: -3.6, z1: 3.3, planches: 'x' }), [0, -0.6, 0]);
+  api.part('5', plancherUnite(api.S, { x0: -7.0, x1: 2.2, z0: -8.0, z1: 3.3, planches: 'x' }), [0, -0.6, 0]);
   // Vue par défaut : du côté −Z comme la photo vue-ensemble (pied du mât à gauche), un peu de l'avant pour que le
   // groupe hydraulique (en retrait du côté −Z) ne cache pas la foreuse.
   return { view: { dir: [0.3, 0.42, -1.0], cadre: { min: boite.min.toArray(), max: boite.max.toArray() } } };
