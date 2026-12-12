@@ -161,6 +161,15 @@
       "link": "P026",
       "pseudo": true
      }
+    ],
+    [
+     "5",
+     "",
+     1,
+     "PLANCHER DE PLANCHES 3 × 8 SUR MADRIERS 6 × 6",
+     {
+      "note": "Hors manuel, d'après les photos vue-ensemble et place-de-travail : la machine et toute la place reposent sur ce plancher."
+     }
     ]
    ],
    "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel."
@@ -3542,6 +3551,7 @@
   "base": "dr1500-u",
   "type": "DR Fabrication DR1500-U",
   "usure": "service",
-  "photos": 3
+  "photos": 3,
+  "solY": 0
  }
 }

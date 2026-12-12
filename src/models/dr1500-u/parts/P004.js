@@ -16,7 +16,9 @@ import { MS, FEED, HCL, PF, END_TOP, rect, arc, hull, circle, slot, profilX, pro
 
 const ASSISE_PIN_R = 0.625 * IN + 0.0005; // trou de la pin MA621 Ø 1 1/4 po [manuel]
 
-export default function P004(api) {
+export default function P004(api, opts = {}) {
+  // Option `course` (m, ../pose.js) : table reculée d'autant ; le fût du vérin d'avance la suit, la tige sort.
+  const course = opts.course || 0;
   const S = api.S;
   const { at, group, box, cyl, ring, shell, nut, bolt } = S;
   const xF = MAST.xFoot, xR = MAST.xRear, yb = MAST.bottom, yt = MAST.top;
@@ -116,18 +118,18 @@ export default function P004(api) {
   // carrée et quatre vis, fût noir, selle d'accrochage sous la table (plaque MP6018, P005 rep. 5), bossage à deux
   // orifices, fond et coude d'alimentation.
   {
-    const y = FEED.y, r = FEED.r, eyeX = pinX, glandX = pinX - 0.11, capX = pinX - FEED.closed;
+    const y = FEED.y, r = FEED.r, eyeX = pinX, glandX = pinX - 0.11 - course, capX = pinX - FEED.closed - course;
     const v = [
       at(ring(0.05, pinR + 0.0005, 0.075, 'black', { axis: 'z', seg: 28 }), [eyeX, y, 0]),
       at(box(0.05, 0.055, 0.06, 'black', { r: 0.004 }), [eyeX - 0.05, y, 0]),
-      at(cyl(FEED.rodR, glandX - eyeX + 0.075, 'chrome', { axis: 'x', seg: 24 }), [(glandX + eyeX - 0.075) / 2 + 0.0, y, 0]),
+      at(cyl(FEED.rodR, course ? Math.abs(glandX - eyeX + 0.075) : glandX - eyeX + 0.075, 'chrome', { axis: 'x', seg: 24 }), [(glandX + eyeX - 0.075) / 2 + 0.0, y, 0]),
       at(box(0.035, 0.125, 0.125, 'black', { r: 0.005 }), [glandX - 0.0175, y, 0]),
       S.boltSet([[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([a, b]) => [glandX, y + a * 0.047, b * 0.047]), 0.5 * IN, 0.03, 'zinc', { axis: 'x', washer: false }),
       at(shell(r, r - 0.008, glandX - 0.035 - capX - 0.04, 'black', { axis: 'x', seg: 32 }), [(glandX - 0.035 + capX + 0.04) / 2, y, 0]),
       at(cyl(r * 1.06, 0.04, 'black', { axis: 'x', seg: 32 }), [capX + 0.02, y, 0]),
       at(S.fitting(0.019, 0.05, 'steel', { axis: 'y', elbow: true }), [capX + 0.02, y + r * 1.06 + 0.012, 0]),
       // Selle d'accrochage sous la table : bloc en U sur le fût, deux trous taraudés.
-      at(box(0.14, FEED.saddleTop - y, 0.09, 'black', { r: 0.004 }), [TABLE.x, (FEED.saddleTop + y) / 2, 0]),
+      at(box(0.14, FEED.saddleTop - y, 0.09, 'black', { r: 0.004 }), [TABLE.x - course, (FEED.saddleTop + y) / 2, 0]),
       // Bossage à deux orifices vers l'arrière (p. 4).
       at(box(0.09, 0.022, 0.05, 'black', { r: 0.004 }), [capX + 0.42, y + r + 0.006, 0]),
       ...[-0.02, 0.02].map((dx) => at(nut(0.022, 0.01, 'steel'), [capX + 0.42 + dx, y + r + 0.022, 0])),

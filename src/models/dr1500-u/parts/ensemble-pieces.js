@@ -123,14 +123,14 @@ export function blocIO(api) {
 /** Bouts des pattes (repère foreuse, plan XY) : œil haut (oreilles du mât) et œil bas (chape de la plaque d'ancrage). */
 export const PATTE_EYES = { top: PATTE.top, foot: [PATTE.foot[0], ANCRAGE.t + 0.04] };
 
-/** 8 — Pattes d'extension (×2, côtés −Z puis +Z) : tube extérieur, tube intérieur percé de réglage, broche, yeux. */
-export function pattesExtension(api) {
+/** 8 — Pattes d'extension (×2, côtés −Z puis +Z) : tube extérieur, tube intérieur percé de réglage, broche, yeux.
+ * Options (pose autre que celle de la couverture, ../pose.js) : yeux haut et bas [x, y] et axe ±z des pattes. */
+export function pattesExtension(api, { top: T = PATTE_EYES.top, foot: F = PATTE_EYES.foot, z: PZ = PATTE.z } = {}) {
   const S = api.S;
-  const { top: T, foot: F } = PATTE_EYES;
   const L = Math.hypot(F[0] - T[0], F[1] - T[1]), d = [(F[0] - T[0]) / L, (F[1] - T[1]) / L];
   const p = (s) => [T[0] + d[0] * s, T[1] + d[1] * s];
   return [-1, 1].map((sz) => {
-    const z = sz * PATTE.z, g = [];
+    const z = sz * PZ, g = [];
     const seg = (a, b, r, mat) => { const A = p(a), B = p(b); return S.rod([A[0], A[1], z], [B[0], B[1], z], r, mat, 20); };
     g.push(seg(0.03, 0.5, 0.03, 'red'), seg(0.45, L - 0.03, 0.024, 'red'));
     g.push(S.at(S.ring(0.034, 0.0165, 0.04, 'red', { axis: 'z', seg: 24 }), [T[0], T[1], z]));
@@ -143,13 +143,14 @@ export function pattesExtension(api) {
   });
 }
 
-/** 9 — Plaque d'ancrage MA617 : plaque au sol en travers, quatre trous d'ancrage, chapes des pattes. */
-export function plaqueAncrage(api) {
+/** 9 — Plaque d'ancrage MA617 : plaque au sol en travers, quatre trous d'ancrage, chapes des pattes.
+ * Options (../pose.js) : œil bas des pattes [x, y] (la plaque le suit) et axe ±z des pattes (chapes). */
+export function plaqueAncrage(api, { foot = null, z: PZ = PATTE.z } = {}) {
   const S = api.S;
-  const [x, , ] = ANCRAGE.pos, t = ANCRAGE.t, F = PATTE_EYES.foot;
+  const F = foot || PATTE_EYES.foot, x = foot ? foot[0] : ANCRAGE.pos[0], t = ANCRAGE.t;
   const g = [S.at(S.plate(ANCRAGE.w, ANCRAGE.len, t, 'red', { r: 0.01, holes: [-0.38, -0.1, 0.1, 0.38].map((z) => [0, z, 0.014]) }), [x, t / 2, 0])];
   for (const s of [-1, 1]) for (const d of [-1, 1]) {
-    g.push(profilZ(api, hull([[F[0] - 0.06, t], [F[0] + 0.06, t], ...circle(F, 0.034, 18)]), [[F[0], F[1], 0.0165]], EAR, s * (PATTE.z + d * 0.0255)));
+    g.push(profilZ(api, hull([[F[0] - 0.06, t], [F[0] + 0.06, t], ...circle(F, 0.034, 18)]), [[F[0], F[1], 0.0165]], EAR, s * (PZ + d * 0.0255)));
   }
   return [S.group(...g)];
 }

@@ -9,12 +9,15 @@
 // en bas à gauche.
 import { TABLE, RCB, RC, POULIE, HOIST } from '../layout.js';
 import { ensemblePieces, eclate } from './ensemble-pieces.js';
+import { foreusePosee } from '../pose.js';
 
 // Facettes allégées des sous-assemblages (vue d'ensemble : ≈ 0,6 million de triangles au lieu de 1,1) ; chaque
 // sous-assemblage ouvert seul reste détaillé.
 const QUALITY = 0.35;
 
-export default function P002(api) {
+export default function P002(api, opts = {}) {
+  // Option `pose` (unités réelles : mât basculé, table reculée, pattes posées ailleurs, câble du treuil) : ../pose.js.
+  if (opts.pose) return foreusePosee(api, opts.pose, { quality: QUALITY });
   const { at } = api.S;
   const q = { quality: QUALITY };
   const sub = (id, pos) => (pos ? at(api.sub(id, q), pos) : api.sub(id, q));

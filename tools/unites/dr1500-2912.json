@@ -6,9 +6,26 @@
   "serial": "Unité MRI 2912",
   "usure": "service",
   "photos": 3,
-  "specs": [["Unité", "MRI 2912 (machine réelle, modélisée d'après ses photos)"]],
+  "specs": [
+    [
+      "Unité",
+      "MRI 2912 (machine réelle, modélisée d'après ses photos)"
+    ]
+  ],
   "racine": {
     "titleFr": "DR1500-U, unité MRI 2912 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel."
-  }
+    "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel.",
+    "lignes": [
+      [
+        "5",
+        "",
+        1,
+        "PLANCHER DE PLANCHES 3 × 8 SUR MADRIERS 6 × 6",
+        {
+          "note": "Hors manuel, d'après les photos vue-ensemble et place-de-travail : la machine et toute la place reposent sur ce plancher."
+        }
+      ]
+    ]
+  },
+  "solY": 0
 }
