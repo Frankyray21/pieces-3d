@@ -9,11 +9,15 @@
 //   - les deux boyaux d'avance sous PROTEC (FEED F / M de la plaque) le long du faisceau, puis vers les orifices du
 //     vérin d'avance dans le mât ;
 //   - l'eau de la triplex vers le bout arrière de la broche, le long du faisceau.
-// Les boyaux internes du bras (banc de positionnement → vérins 13 et 14, blocs YGI, sélecteur, swivel, support de
-// boyaux P010 ; swivel → structure en « L ») ne sont pas retracés pour cette pose : ils ne sont pas dans F001.
+//   - les boyaux internes du bras (boyauxBras ci-dessous) : banc de positionnement → vérins de levée et
+//     d'inclinaison, bloc YGI du support IMO, sélecteur, swivel, support de boyaux de la glissière ; sélecteur →
+//     swivel ; swivel → structure en « L ». Mêmes orifices qu'en transport, déplacés avec leur pièce par la matrice
+//     de son maillon (bras, support, structure en « L », glissière ; fût du vérin d'inclinaison).
 import * as THREE from 'three';
-import { boyauxTete, ORIFICES as O, OUTILS as U } from './boyaux.js';
+import { boyauxTete, ORIFICES as O, OUTILS as U, ORIFICES_BRAS as OB } from './boyaux.js';
 import { repereMat } from '../forage.js';
+import { GA } from '../parts/P004.js';
+import { inch } from '../dim.js';
 
 const add = (a, b) => a.map((v, i) => v + b[i]);
 const sub = (a, b) => a.map((v, i) => v - b[i]);
@@ -111,6 +115,161 @@ export function boyauxTeteForage(api, K) {
         B('eau triplex → broche (injection)', [...debut, ...le_long, ...fin], 0.015, { raccords: [false, true] });
       }
       for (const t of [0.3, 0.5]) { const c = cadre(t); g.add(U.lien(api, c.p, c.d, 0.13)); }
+      boyauxBras(api, g, B, K);
     },
   });
+}
+
+/**
+ * Boyaux internes du bras en position de forage. Les bouts au banc de positionnement (sur la cassette) ne bougent
+ * pas ; les orifices suivent leur pièce. Règles : les boyaux pendent entre leurs appuis ; ceux qui franchissent une
+ * articulation y gardent une boucle du côté où elle s'ouvre (axe avant du bras : le support pique de 62° vers le
+ * bas, l'angle s'ouvre au-dessus ; première couronne : boucle pendante de la gaine du swivel).
+ */
+function boyauxBras(api, g, B, K) {
+  const P = (nom, p) => new THREE.Vector3(...p).applyMatrix4(K[nom]).toArray();
+  const Dn = (nom, d) => new THREE.Vector3(...d).transformDirection(K[nom]).toArray();
+  const ZB = OB.ZB;
+
+  // ---- Banc → fonctions de la tête : début commun (comme en transport) : du bout arrêté devant le banc, les
+  // boyaux tombent devant la dalle, puis pendent sous le bras (le mât n'est plus au-dessus de la dalle).
+  // (dz : décalage de la chute en z ; les boyaux du tiroir 1, les plus à droite, restent au-dessus des conduites
+  // bleues de pilotage qui descendent du banc vers le lien du tiroir 2)
+  const chute = (k, c, dz = -0.05) => {
+    const a = OB.boutBanc(k, c), t = unit(sub(a, OB.avantBanc(k, c))), zi = a[2];
+    return [a, add(a, mul(t, 0.035)), [4.2, a[1] - 0.04, zi], [4.27, 1.21, zi + dz * 0.4], [4.3, 1.08, zi + dz]];
+  };
+  // Bloc YGI du support IMO (repère 7 de P008) : orifices tournés vers le haut dans la pose ; les boyaux pendent sous
+  // le bras, remontent derrière le moteur White et le HBJ, contre le flanc gauche, et plongent dans l'orifice.
+  {
+    const dV = Dn('support', OB.YGI8.dV);
+    OB.YGI8.V.forEach((v, i) => {
+      const port = P('support', v);
+      // (ils passent dans le lien de serrage qui les tient avec les conduites bleues, comme en transport : panneau.js)
+      const pts = [...chute(1, i ? 'B' : 'A', -0.09), [4.402, 0.943, 0.045 - i * 0.023], [4.47, 0.86, -0.0 - i * 0.03], [4.6, 0.83 - i * 0.02, -0.3 - i * 0.03],
+        [4.79 + i * 0.03, 0.97, -0.545 - i * 0.025], [4.81 + i * 0.03, 1.24, -0.55 - i * 0.02], [4.91 + i * 0.03, 1.35 + i * 0.02, -0.51 - i * 0.01],
+        add(port, mul(dV, 0.09)), add(port, mul(dV, 0.035)), port];
+      B(`banc 2${i ? 'B' : 'A'} → YGI dip`, pts, 0.011, { raccords: [false, true] });
+    });
+  }
+  // Sélecteur 6/2 (sur le bras) : remontée devant le sélecteur, contre le flanc gauche du bras, puis descente sur
+  // les orifices du dessus.
+  const SELp = OB.SELECT.map((p) => P('bras', p));
+  const haut = Dn('bras', [0, 1, 0]);
+  [0, 1].forEach((j) => {
+    const port = SELp[j];
+    const pts = [...chute(5, j ? 'B' : 'A', -0.1), [4.44, 0.87 - j * 0.02, -0.04 - j * 0.03], [4.56, 0.88 - j * 0.02, -0.24 - j * 0.03],
+      [4.7 + j * 0.025, 1.0, -0.445 - j * 0.02], [4.71 + j * 0.025, 1.36, -0.45 - j * 0.02], [4.735 + j * 0.02, 1.6 + j * 0.02, -0.44 - j * 0.01], [4.69 + j * 0.015, 1.76 + j * 0.03, -0.43 - j * 0.005],
+      [4.6 + j * 0.01, 1.765 + j * 0.03, -0.42], [port[0] + 0.002, port[1] + 0.13 + j * 0.02, port[2] - 0.003], add(port, mul(haut, 0.06)), add(port, mul(haut, 0.03)), port];
+    B(`banc 6${j ? 'B' : 'A'} → sélecteur`, pts, 0.011, { raccords: [false, true] });
+  });
+
+  // ---- Swivel (repère 6, au centre de la première couronne, sur le support) : raccords droits et coudes comme en
+  // transport, posés avec le support ; dans la pose, les coudes sortent vers le haut.
+  const T20 = (20 * Math.PI) / 180;
+  const versArriere = [-Math.cos(T20), Math.sin(T20), 0];
+  const dirSw = (k) => Dn('support', unit(add(versArriere, [0, 0, (k - 1) * 0.35])));
+  const dSw = Dn('support', OB.DIR_TETE_Y);
+  const boutsSwivel = OB.SWIVEL.slice(0, 3).map((p0, k) => {
+    const p = P('support', p0);
+    const [ad, b1] = U.adaptateur(api, p, dSw, 0.008, 0.13);
+    const [c, fin] = U.coude(api, b1, dSw, dirSw(k), 0.016, 0.008);
+    g.add(ad, c);
+    return fin;
+  });
+  g.add(api.S.at(api.S.cyl(0.011, 0.012, 'red', { seg: 10 }), add(P('support', OB.SWIVEL[3]), mul(dSw, 0.006))));
+  const versSwivel = (k) => [add(boutsSwivel[k], mul(dirSw(k), 0.22)), add(boutsSwivel[k], mul(dirSw(k), 0.1)), add(boutsSwivel[k], mul(dirSw(k), 0.03)), boutsSwivel[k]];
+  // Les coudes du swivel sortent vers le haut entre les deux joues du support ; au-dessus, les boyaux sortent par le
+  // bord avant des joues, tournent vers la droite et reviennent vers l'arrière par-dessus l'axe avant du bras, en
+  // boucle (côté où l'articulation s'ouvre). Nappe : la voie 0, qui va le plus à gauche, passe au-dessus des autres.
+  const nappe = (k) => 0.03 * (2 - k);
+  const zk = (k) => boutsSwivel[k][2] + dirSw(k)[2] * 0.3;
+  // (demi-tour en demi-ellipse devant le bord avant des joues, du flanc droit z = −0,08 jusqu'au plan de la voie)
+  const sortie = (k) => {
+    const zin = -0.08, zout = zk(k) * 0.5 - 0.1, cz = (zin + zout) / 2, rz = (zin - zout) / 2;
+    const u = [-90, -45, 0, 45, 90].map((a) => (a * Math.PI) / 180)
+      .map((a) => [5.76 + 0.075 * Math.cos(a), 1.77 + nappe(k) - 0.01 * (Math.sin(a) + 1), cz - rz * Math.sin(a)]);
+    return [...u, [5.66, 1.71 + nappe(k) * 0.5, zk(k)]];
+  };
+  const parDessusC = (k) => [[5.55, 1.76 + nappe(k), -0.1], [5.25, 1.64 + nappe(k), -0.1], [4.95, 1.5 + nappe(k), -0.09]];
+  const finSwivel = (k) => [...parDessusC(k).reverse(), ...sortie(k), ...versSwivel(k)];
+  // Banc 7 (rotation du mât) → swivel : du banc vers l'avant le long du flanc droit du bras, en léger creux.
+  [0, 1].forEach((k) => {
+    const a = OB.boutBanc(6, k ? 'B' : 'A'), t = unit(sub(a, OB.avantBanc(6, k ? 'B' : 'A')));
+    const pts = [a, add(a, mul(t, 0.035)), [4.25, 1.33, a[2] - 0.01], [4.6, 1.32 + nappe(k), -0.06], ...finSwivel(k)];
+    B(`banc 7${k ? 'B' : 'A'} → swivel`, pts, 0.011, { raccords: [false, true] });
+  });
+  // Sélecteur, troisième orifice → swivel, troisième voie : il passe par-dessus le bras, entre la semelle du dessus
+  // et le vérin d'inclinaison, et rejoint les deux précédents sur le flanc droit.
+  {
+    const s2 = SELp[2];
+    const pts = [s2, add(s2, mul(haut, 0.05)), add(s2, [0.03, 0.11, 0.03]), [4.7, 1.62, -0.25], [4.8, 1.56, -0.12], ...finSwivel(2).slice(1)];
+    B('sélecteur → swivel', pts, 0.011);
+  }
+
+  // ---- Banc 1 et 4 (longitudinal, rotation de table) → plaque perforée du support de boyaux de la glissière
+  // (P010 repère 4), posée avec la glissière : sous le bras, puis remontée derrière la glissière.
+  {
+    const nP = [0.989, -0.148, 0];
+    const trou = (i, j) => [4.8138 + j * 0.00737, 1.6206 + j * 0.04945, i ? 0.177 : 0.217];
+    const n = Dn('glissiere', nP);
+    [[0, 'A', trou(0, 3)], [0, 'B', trou(0, 2)], [3, 'A', trou(1, 1)], [3, 'B', trou(1, 0)]].forEach(([k, c, h0], i) => {
+      const h = P('glissiere', h0);
+      const debut = k ? [...chute(k, c, -0.1), [4.43, 0.84 - i * 0.012, 0.0 - i * 0.025]] : [...chute(k, c, 0), [4.45, 0.95, 0.2 - i * 0.025], [4.5, 0.84 - i * 0.012, 0.0 - i * 0.025]];
+      const pts = [...debut, [4.62, 0.83 - i * 0.012, -0.36 - i * 0.025],
+        [h[0] - 0.24, 0.95 + i * 0.02, h[2] + 0.06], add(h, add(mul(n, -0.12), [0, -0.03, 0])), add(h, mul(n, -0.04)), h];
+      B(`banc ${k + 1}${c} → ${k ? 'rotation de table' : 'longitudinal 4A / 4B'} (support de boyaux P010)`, pts, 0.011, { raccords: [false, false] });
+    });
+  }
+
+  // ---- Banc 3 → vérin de levée, banc 5 → vérin d'inclinaison : tracés du transport (le long de la tour, qui ne bouge
+  // pas) ; orifices recalculés sur les vérins posés œil sur œil (fût de longueur constante).
+  {
+    const L = (a, b) => Math.hypot(...sub(a, b));
+    const A13 = [3.12, 1.3, ZB], B13 = P('bras', [3.62, 1.47, ZB]);
+    const f13 = 0.7 * L([3.12, 1.3, ZB], [3.62, 1.47, ZB]);
+    const [o13a, o13b] = OB.orificesVerin(A13, B13, inch(5), 1 - f13 / L(A13, B13));
+    const TL = P('bras', [...GA.TL, ZB]), TH = P('support', [...GA.TH, ZB]);
+    const f14 = 0.76 * L([...GA.TL, ZB], [...GA.TH, ZB]);
+    const [o14a, o14b] = OB.orificesVerin(TL, TH, inch(4.5), 1 - f14 / L(TL, TH));
+    const PA = (k) => OB.banc(k, 'A'), PBk = (k) => OB.banc(k, 'B');
+    const departA = (k) => { const a = PA(k), x = a[0]; return [a, [x, 1.39, 0.497], [x + 0.022, 1.385, 0.458], [x + 0.025, 1.33, 0.445], [x + 0.025, 1.293, 0.38], [x + 0.025, 1.29, 0.3], [x + 0.022, 1.29, 0.12]]; };
+    const departB = (k) => { const b = PBk(k), x = b[0]; return [b, [x, 1.283, 0.36], [x, 1.284, 0.12]]; };
+    const R = 0.014;
+    const [c13a, f13a] = U.coude(api, o13a.p, o13a.d, [-1, 0, 0], R, 0.011);
+    const [c13b, f13b] = U.coude(api, o13b.p, o13b.d, [-1, 0, 0], R, 0.011);
+    g.add(c13a, c13b);
+    B('banc 3B → vérin de levée (fond)', [...departB(2), [3.355, 1.32, -0.02], [3.27, 1.55, -0.065], [3.245, 1.85, -0.065], [3.14, 2.04, -0.07],
+      [3.075, 2.08, -0.17], [3.07, 2.06, -0.275], [3.066, 1.9, -0.29], [3.068, 1.55, -0.296], [3.08, 1.45, -0.305], [f13a[0] - 0.03, f13a[1] + 0.005, ZB], f13a], 0.011, { raccords: [false, true] });
+    B('banc 3A → vérin de levée (tige)', [...departA(2), [3.4, 1.31, -0.03], [3.32, 1.55, -0.07], [3.30, 1.85, -0.075], [3.19, 2.05, -0.085],
+      [3.1, 2.085, -0.2], [3.095, 2.06, -0.33], [3.093, 1.9, -0.335], [3.096, 1.62, -0.332], [3.14, 1.515, -0.318], [3.25, 1.505, -0.31], [f13b[0] - 0.04, f13b[1], ZB], f13b], 0.011, { raccords: [false, true] });
+    const [c14a, f14a] = U.coude(api, o14a.p, o14a.d, [0, 0, 1], R, 0.011);
+    const [c14b, f14b] = U.coude(api, o14b.p, o14b.d, [0, 0, 1], R, 0.011);
+    g.add(c14a, c14b);
+    B('banc 5B → vérin d\'inclinaison (fond)', [...departB(4), [3.47, 1.33, -0.03], [3.4, 1.6, -0.075], [3.37, 1.9, -0.08], [3.355, 2.05, -0.1],
+      [f14a[0] + 0.001, f14a[1], -0.17], [f14a[0], f14a[1], f14a[2] + 0.04], f14a], 0.011, { raccords: [false, true] });
+    // (côté tige : boucle de débattement au-dessus de l'articulation du vérin, puis sous le bord droit de la garde, qui
+    // tourne avec le fût ; colliers sur la garde)
+    const ax14 = (x) => 1.98 + ((x - 3.28) * (1.81 - 1.98)) / (4.71 - 3.28);
+    const lg = (x) => P('verin14', [x, ax14(x) + 0.1, -0.18]);
+    const p5A = [...departA(4), [3.55, 1.31, -0.02], [3.47, 1.6, -0.07], [3.43, 1.9, -0.09], [3.45, 2.075, -0.13], [3.56, 2.1, -0.165],
+      lg(3.75), lg(4.0), lg(4.2), [f14b[0] - 0.012, f14b[1], -0.178], [f14b[0], f14b[1], f14b[2] + 0.04], f14b];
+    B('banc 5A → vérin d\'inclinaison (tige)', p5A, 0.011, { raccords: [false, true] });
+    for (const x of [3.85, 4.15]) g.add(U.collier(api, lg(x), unit(sub(lg(x + 0.01), lg(x - 0.01))), 0.011));
+  }
+
+  // ---- Swivel → structure en « L » : la gaine spiralée et les deux boyaux vers le bloc YGI de la seconde couronne
+  // tournent avec la structure en « L » (leurs deux bouts y sont) ; la gaine sort du passage central de la plaque
+  // avant, tournée vers le bas dans la pose, pend en boucle devant la tête et remonte vers le bloc.
+  {
+    const d0 = [Math.cos(T20), -Math.sin(T20), 0];
+    const pts0 = [OB.PASSAGE, add(OB.PASSAGE, mul(d0, 0.12)), ...[[5.42, 1.2, -0.3], [5.42, 0.8, -0.22], [5.3, 0.62, -0.05], [5.0, 0.66, 0.06], [4.6, 0.85, 0.085], [4.46, 1.1, 0.085], [4.45, 1.45, 0.085], [4.45, 1.68, 0.085]].map(OB.tete)];
+    const pts = pts0.map((p) => P('lcouronne', p));
+    g.add(U.boyau(api, 'gaine du swivel (spiralée)', pts, 0.03, { gaine: 'spirale', raccords: [false, false] }));
+    const fin0 = pts0[pts0.length - 1];
+    OB.YGI9.forEach((p, i) => {
+      const q = [fin0, add(fin0, [0.0, 0.04, i * 0.02 - 0.01]), add(p, mul(OB.DIR_YGI9, 0.09)), add(p, mul(OB.DIR_YGI9, 0.035)), p].map((x) => P('lcouronne', x));
+      B(`swivel → YGI rotation du mât ${i + 1}`, q, 0.009, { raccords: [false, true] });
+    });
+  }
 }

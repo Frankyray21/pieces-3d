@@ -809,4 +809,6 @@ function chaine(api, a, b, d) {
 
 // Orifices, bouts et outils de tracé, pour les boyaux de la position de forage (boyaux-forage.js, vue F001).
 export const ORIFICES = { MOT22, CHUCK, CLAMP, BROCHE, VFEED, QPL, BOUT_EAU, T20 };
-export const OUTILS = { boyau, collier, lien, oriente, adaptateur, coude, chaine, sertis, prise, surCourbe };
+export const OUTILS = { boyau, collier, lien, lienNappe, oriente, adaptateur, coude, chaine, sertis, prise, surCourbe };
+// Orifices du bras en transport (boyaux internes du bras, retracés pour la position de forage dans boyaux-forage.js).
+export const ORIFICES_BRAS = { YGI8, SWIVEL, SELECT, YGI9, DIR_YGI9, PASSAGE, DIR_TETE_Y, ZB, orificesVerin, boutBanc, avantBanc, banc: (k, c) => PP[`banc.${k + 1}.${c}`], tete, w };
