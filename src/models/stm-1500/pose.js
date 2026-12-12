@@ -189,7 +189,7 @@ function rallongeReglable(api, s) {
 }
 
 /** Jambe UM-064-400D de A à B : section du bas à œil, centrale, réglable filetée à œil, axes 01503 (comme scripts/export-anim.mjs). */
-function jambe(api, A, B, m = 'black') {
+export function jambe(api, A, B, m = 'black') {
   const S = api.S, L = A.distanceTo(B);
   const g = S.group(
     S.at(S.ring(0.03, 0.0105, 0.03, m, { axis: 'z', seg: 20 }), [0, 0, 0]),

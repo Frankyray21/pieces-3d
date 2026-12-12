@@ -22,6 +22,8 @@ import { buildProcedural } from '../viewer/assembly.js';
 import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/dr1500-u/index.js';
 import { TILT, TABLE, AXIS_Y, RODS, CHUCK, HEAD } from '../models/dr1500-u/layout.js';
+import { pattesExtension, plaqueAncrage } from '../models/dr1500-u/parts/ensemble-pieces.js';
+import * as shapes from '../viewer/shapes.js';
 import { fondre } from './fusion.js';
 import { chargerPlancher, PONT } from './plancher.js';
 import { repriseCycle } from './cycle.js';
@@ -31,6 +33,9 @@ const C = TABLE.travel; // course de 60 po
 const ROD_L = 120 * IN; // tige de 10 pi = deux courses
 const ROD_R = RODS.NQ / 2;
 const BASCULE = (-30 * Math.PI) / 180; // assise basculée sur les tourillons avant : avant du mât vers le bas
+// Pattes d'extension dans la bascule de la simulation (unité réelle 2912 : œil haut dans le repère de l'assise au
+// repos, pied [x, y] dans le repère foreuse, axes ±z en haut et au pied).
+const PATTES = { haut: [-0.32, 0.66], pied: [-1.2, 0.065], z: 0.46, zPied: 0.31 };
 const Z_AXE = 1.07; // axe de forage en travers de la galerie (visite : z = −1,07)
 const FACE = 2.29; // front de taille (repère de la simulation)
 const TR_MIN = 900;
@@ -76,13 +81,29 @@ export async function charger({ qualite, pause, progres }) {
   await pause();
   const modele = buildProcedural(builders, 'P002', { quality: qualite.facettes });
   const racine = modele.root;
+  // Pattes d'extension (rep. 8) et plaque d'ancrage MA617 (rep. 9) : le mât basculé est tenu par ses deux pattes,
+  // de l'assise (chapes libres à x = −0,32, z = ±0,46) vers l'arrière jusqu'à la plaque d'ancrage posée sur le
+  // plancher, comme sur la photo de l'unité réelle 2912 (src/models/dr1500-2912/vue.js, POSE.pattes). Celles du
+  // modèle (posées pour le forage horizontal, du pied du mât au sol) sont remplacées par celles-ci, refaites dans la
+  // bascule de la simulation ; fixes pendant le forage.
+  {
+    const MB = new THREE.Matrix4().makeTranslation(TILT.x[0], TILT.y, 0).multiply(new THREE.Matrix4().makeRotationZ(BASCULE)).multiply(new THREE.Matrix4().makeTranslation(-TILT.x[0], -TILT.y, 0));
+    const haut = new THREE.Vector3(PATTES.haut[0], PATTES.haut[1], 0).applyMatrix4(MB);
+    const api = { S: shapes };
+    const g = new THREE.Group();
+    g.userData.partRef = 'pattes-sim';
+    for (const o of pattesExtension(api, { top: [haut.x, haut.y], foot: PATTES.pied, z: PATTES.z, zPied: PATTES.zPied })) g.add(o);
+    for (const o of plaqueAncrage(api, { foot: PATTES.pied, z: PATTES.zPied })) g.add(o);
+    racine.add(g);
+  }
   progres(0.55, 'Usure, boue et graisse');
   await pause();
   usureCubex(racine, { solY: 0 });
   progres(0.7, 'Préparation des pièces mobiles');
   await pause();
 
-  // Tri : frame skud fixe ; pattes d'extension et plaque d'ancrage (posées au sol en forage horizontal) retirées ;
+  // Tri : frame skud fixe ; pattes d'extension et plaque d'ancrage du modèle (posées pour le forage horizontal)
+  // retirées, remplacées par celles de la bascule (pattes-sim, fixes) ;
   // le reste bascule ; table et tête suivent l'avance ; le mandrin tourne.
   const fixe = [], bascule = [], table = [], mandrin = [];
   racine.updateMatrixWorld(true);
@@ -92,7 +113,7 @@ export async function charger({ qualite, pause, progres }) {
     p.traverse((o) => {
       if (!o.isMesh || Array.isArray(o.material)) return;
       for (let q = o; q; q = q.parent) if (!q.visible) return;
-      if (ref === '13' || ref === '15') fixe.push(o);
+      if (ref === '13' || ref === '15' || ref === 'pattes-sim') fixe.push(o);
       else if (ref === '2' || ref === '3') (dans(o, 'P018') ? mandrin : table).push(o);
       else bascule.push(o);
     });

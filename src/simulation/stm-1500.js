@@ -19,6 +19,8 @@ import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/stm-1500/index.js';
 import { resolve, pose, REST, ROD } from '../models/stm-1500/rig.js';
 import { MECA } from '../models/stm-1500/drill.js';
+import { jambe } from '../models/stm-1500/pose.js';
+import * as shapes from '../viewer/shapes.js';
 import { fondre } from './fusion.js';
 import { chargerPlancher, versSim } from './plancher.js';
 import { repriseCycle } from './cycle.js';
@@ -32,6 +34,9 @@ const S2 = ROD_L - S; // 1,240 m
 const POSE = versSim(1.85, 0.23, -1.07);
 const BASCULE = (30 * Math.PI) / 180;
 const RELEVAGE = 0.45; // plaque de pied au front (x = 2,14 m du traîneau)
+// Jambes UM-064-400D : ancrage bas sur le traîneau [x, y, |z|] et ancrage haut sur la poutre, au repos (il suit le mât)
+// (unité réelle 2885 : bas devant le treuil, haut sous la poutre près de son bout arrière).
+const JAMBES = { bas: [-0.6, 0.15, 0.44], haut: [-1.5, 0.8, 0.31] };
 const FRONT = 2.29 - POSE.x; // front de taille, repère de la foreuse
 const TR_MIN = 900;
 const PENETRATION = 0.1; // m/min
@@ -76,6 +81,22 @@ export async function charger({ qualite, pause, progres }) {
   const modele = buildProcedural(builders, 'P010', { quality: qualite.facettes });
   const racine = modele.root;
   const bones = resolve(racine, builders);
+  // Jambes de support UM-064-400D (P020, page 1.10) : sur le plancher, le mât basculé est tenu par ses deux jambes,
+  // d'un ancrage du traîneau (devant le treuil) à un ancrage sous la poutre près de son bout arrière, comme sur les
+  // photos des unités réelles (src/models/stm1500-2885 : jambes posées pour le trou descendant). Fixes pendant le
+  // forage (bascule et relevage ne changent pas) : rangées avec le traîneau. Rouges comme la machine (neuve).
+  {
+    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE });
+    const api = { S: shapes };
+    for (const s of [1, -1]) {
+      const A = new THREE.Vector3(JAMBES.bas[0], JAMBES.bas[1], s * JAMBES.bas[2]);
+      const B = new THREE.Vector3(JAMBES.haut[0], JAMBES.haut[1], s * JAMBES.haut[2]).applyMatrix4(J.get('Mat'));
+      const j = jambe(api, A, B, 'red');
+      j.name = s > 0 ? 'Jambe_D' : 'Jambe_G';
+      j.userData.body = 'Traineau';
+      racine.add(j);
+    }
+  }
   progres(0.45, 'Usure, boue et graisse');
   await pause();
   usureCubex(racine, { solY: 0 });
