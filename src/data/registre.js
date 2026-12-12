@@ -30,6 +30,15 @@ export const unitesDe = (index, baseId) => unites(index).filter((e) => e.unite.b
 export const numeroDe = (e) => `MRI ${e.unite.numero}`;
 
 /**
+ * Identification d'un équipement dans ses en-têtes (« n° de série STM-1500-128 ») : une unité réelle montre son numéro
+ * d'unité tel quel (son champ « serial » vaut « Unité MRI 2877 » : son vrai numéro de série n'est pas publié).
+ */
+export const identifiant = (eq, majuscule = false) => {
+  const s = String(eq?.serial || '');
+  return !s || /^unit[ée](\s|$)/i.test(s) ? s : `${majuscule ? 'N' : 'n'}° de série ${s}`;
+};
+
+/**
  * Type court de la machine (« STM-1500 ») : le champ « type », sans le fabricant qui le précéderait ; à défaut, le nom
  * de l'entrée sans sa fin « — unité MRI 2877 » (le numéro est déjà affiché à côté).
  */

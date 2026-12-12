@@ -15,7 +15,7 @@ import { buildProcedural } from './viewer/assembly.js';
 import { loadIndex, loadEquipment, sourceLabel, sheetLabel, sizeGroups, isPnText } from './data/equipment.js';
 import { loadExtras } from './data/extras.js';
 import { SECTEURS } from './data/vitrine.js';
-import { unites } from './data/registre.js';
+import { unites, identifiant } from './data/registre.js';
 import cleMoletteModels from './models/cle-a-molette/index.js';
 import cleATubeModels from './models/cle-a-tube/index.js';
 import clesModels from './models/cles-a-tuyau/index.js';
@@ -996,7 +996,7 @@ function renderRail() {
     ? ` Ouvrir : ${tops.map((a) => `<button type="button" class="lnk" data-go="${a.id}">${badge(a.sheet)} ${esc(a.titleFr)}</button>`).join('')}`
     : ' Leur numéro de page est encadré dans la liste.';
   $('#rail').innerHTML = `
-    <div class="equip"><strong>${esc(eq.name)}</strong><span>${esc(eq.category)} · ${eq.serial ? `n° de série ${esc(eq.serial)}` : esc(eq.document.title)}</span>
+    <div class="equip"><strong>${esc(eq.name)}</strong><span>${esc(eq.category)} · ${eq.serial ? esc(identifiant(eq)) : esc(eq.document.title)}</span>
       <button type="button" class="btn eq-over" data-go="apercu">${icon('accueil', { size: 16 })}Vue d'ensemble et systèmes</button></div>
     <div><h2>Assemblages${n3d && !partial ? ' 3D' : ''}</h2>${partial ? `<p class="legend"><span class="sheet m3d">3D</span><span>${n3d} assemblages en 3D, les autres avec les dessins du ${eq.docWord}.${open3d}</span></p>` : ''}<ul class="tree">${node(eq.root)}</ul></div>
     <div><h2>${esc(eq.labels?.documents || 'Schémas et listes')}</h2><ul class="tree">${docs}</ul></div>

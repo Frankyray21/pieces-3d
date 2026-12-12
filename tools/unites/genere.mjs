@@ -16,7 +16,7 @@
 //     "photos": 5,                        // nombre de photos de la machine qui ont servi
 //     "specs": [["Unité", "MRI 2877"]],   // facultatif : lignes ajoutées en tête de la fiche technique
 //     "racine": {                         // facultatif : retouches de l'assemblage racine (vue d'ensemble)
-//       "title": "...", "titleFr": "...", "note": "...",
+//       "title": "...", "titleFr": "...", "note": "...",   // « pn » : numéro affiché (par défaut « MRI <numero> »)
 //       "lignes": [["4", "", 2, "LEG (jambe)", { "note": "…" }]] },   // lignes ajoutées à la liste de la racine
 //     "assemblages": { "P010": { "note": "…" } } }   // facultatif : retouches d'autres assemblages (fusion à plat)
 //
@@ -69,6 +69,9 @@ for (const id of ids) {
       }
     }
   }
+  // Numéro affiché avec la vue d'ensemble (« N° … », cartouche) : celui de l'unité. Celui du modèle de base est le
+  // numéro de la machine du manuel (« STM-1500-128 »), qui n'est pas cette unité.
+  if (!fiche.racine?.pn) { racine.pn = `MRI ${fiche.numero}`; delete racine.rev; }
   for (const [asm, retouche] of Object.entries(fiche.assemblages || {})) {
     if (!data.assemblies[asm]) throw new Error(`${id} : assemblage ${asm} absent de ${fiche.base}`);
     Object.assign(data.assemblies[asm], retouche);
