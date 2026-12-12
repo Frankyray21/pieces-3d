@@ -232,9 +232,18 @@
      {
       "note": "Hors manuel, d'après la photo-5 : tige dans le mandrin et le serre-tiges, qui dépasse vers l'arrière jusqu'au guide de tiges, rubans bleus."
      }
+    ],
+    [
+     "6",
+     "",
+     1,
+     "TÔLE PERFORÉE SUR L'OUVERTURE DU CAPOT AVANT DU TREUIL",
+     {
+      "note": "Hors manuel, d'après la photo-3 et la photo-4 : le manuel (pages 8.0 à 8.3) laisse à jour l'ouverture de contrôle du câble du capot avant UM-032-108A ; sur l'unité, une tôle perforée rouillée la couvre. Dimensions de l'ouverture du manuel, débord de 10 mm estimé."
+     }
     ]
    ],
-   "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon retiré et tige de forage en place, traîneau et treuil noirs, jambes brun rouille, le tout sur un plancher de planches dont le pied du mât dépasse. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles ou non mesurables sur les photos)."
+   "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, tête en bout de course côté pied, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon retiré et tige de forage en place, boyaux de rotation en faisceau le long du mât puis pendus, tôle perforée sur l'ouverture du capot du treuil ; machine très usée : peinture rouge ternie et écaillée, rouille et graisse sur le mât et la table, traîneau et treuil noirs rouillés, jambes brun rouille. Le tout sur un plancher de planches étendu sous toute la place, dont le pied du mât dépasse. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles ou non mesurables sur les photos)."
   },
   "P010": {
    "title": "Drill parts",
@@ -6505,7 +6514,7 @@
   "base": "stm-1500",
   "type": "Usinage Marcotte STM-1500",
   "usure": "service",
-  "photos": 4,
+  "photos": 5,
   "solY": 0
  }
 }

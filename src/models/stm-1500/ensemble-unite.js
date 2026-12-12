@@ -157,8 +157,10 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
  *   disposition : { console, groupe } (place dans le repère de la foreuse ; DISPOSITION_TYPE par défaut)
  *   plancher    : { x0, x1, z0, z1, planches } (plancherUnite), ou liste de tels pans (un seul repère de liste), ou null
  *   tige        : { x0, x1 } bouts de la tige de forage le long de l'avance (repère du mât au repos), ou null
- *   rotation    : { montee, pied } tracé du faisceau de rotation (voir viaRotation)
+ *   rotation    : { montee, pied } tracé du faisceau de rotation (voir viaRotation), ou { via(J, i, outils) } : tracé
+ *                 propre à l'unité (points du sol vers le raccord i de la tête ; outils : HEAD_PORTS, HEAD_PORT_N, pointPose)
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
+ *   ajouts      : (api, { drill, J }) => void, pour poser d'autres lignes hors manuel de l'unité (drill : foreuse posée)
  *   vue         : retouches de la view renvoyée (dir : direction par défaut ; cadre : boîte cadrée par défaut, la
  *                 foreuse posée si rien n'est donné ; cadre: null pour cadrer toute la place)
  */
@@ -181,7 +183,9 @@ export function vueEnsembleUnite(api, o = {}) {
   ];
   PP_VIA.forEach((via, i) => hoses.push(circ(run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017), ...PACK_CIRC[i])));
   // Rotation A et B : console → moteur de la tête, faisceau pendu le long du mât.
-  const rot = [0, 1].map((i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: viaRotation(J, i, o.rotation).map((q) => V(q)) }, 0.022));
+  // Tracé propre à une unité (o.rotation.via(J, i, outils) → points du sol vers le raccord), sinon viaRotation.
+  const viaRot = (i) => (o.rotation?.via ? o.rotation.via(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) : viaRotation(J, i, o.rotation));
+  const rot = [0, 1].map((i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: viaRot(i).map((q) => V(q)) }, 0.022));
   rot.forEach((t, i) => circ(t, i ? 'rotation-b' : 'rotation-a', `Rotation ${'AB'[i]} : console → moteur de la tête`));
   hoses.push(...rot);
   // Console → sélecteurs du traîneau (le traîneau ne bouge pas : tracés du modèle de type).
@@ -213,5 +217,7 @@ export function vueEnsembleUnite(api, o = {}) {
     void a; void b;
     api.part(o.lignes?.tige || '5', g, [0, 0.3, 0.4]);
   }
+  // Ajouts propres à l'unité (o.ajouts(api, { drill, J }) : lignes hors manuel posées sur la foreuse).
+  if (o.ajouts) o.ajouts(api, { drill, J });
   return { view: { dir: [0.35, 0.45, -1.0], cadre: { min: boite.min.toArray(), max: boite.max.toArray() }, ...o.vue } };
 }

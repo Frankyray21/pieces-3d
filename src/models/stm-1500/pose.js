@@ -42,7 +42,11 @@ const RR = 0.0375; // centre du câble posé sur le col du rouleau du guide de t
  * @property {object} jambes { bas: [x, y, |z|] ancrage sur le traîneau, haut: [x, y, |z|] ancrage sur la poutre au
  *   repos (repère de la foreuse à 0°, il suit le mât), matiere: matériau des tubes (noir au manuel) } ; absent : non posées.
  * @property {string[]} sans repères de P010 non montés sur l'unité (ex. ['20'] : émerillon retiré).
- * @property {object} couleurs { repère: matériau } : matériau des pièces d'un repère (couleur relevée sur les photos).
+ * @property {object} couleurs { repère: matériau } : matériau des pièces d'un repère (couleur relevée sur les photos) ;
+ *   nom de la bibliothèque ou matériau THREE déjà fait (ex. peinture plus terne et rouillée, voir withFinish).
+ * @property {object} usure { repère: { graisse, frotte } } : profil d'usure des maillages d'un repère
+ *   (userData.usureProfil, src/viewer/usure.js), pour une unité plus grasse ou plus usée par endroits ; absent : profil
+ *   par défaut de l'usure de l'unité.
  */
 
 /** Matrices d'une racine posée (userData.pose) → Map nom de corps → Matrix4. */
@@ -142,6 +146,11 @@ export function foreusePosee(api, builders, reglages = {}) {
   // Couleurs relevées sur les photos (matériau des pièces d'un repère, sans toucher aux matériaux partagés).
   for (const [ref, matiere] of Object.entries(reglages.couleurs || {})) {
     for (const o of objets) if (o.userData.partRef === ref) repeindre(api, o, matiere);
+  }
+
+  // Profil d'usure par repère (graisse, frottement), lu par usureCubex sur chaque maillage.
+  for (const [ref, profil] of Object.entries(reglages.usure || {})) {
+    for (const o of objets) if (o.userData.partRef === ref) o.traverse((m) => { if (m.isMesh) m.userData.usureProfil = { ...profil }; });
   }
 
   racine.userData.pose = Object.fromEntries([...J].map(([k, m]) => [k, m.toArray()]));
