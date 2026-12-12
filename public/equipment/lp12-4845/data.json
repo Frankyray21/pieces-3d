@@ -476,11 +476,11 @@
       "link": "F001",
       "no3d": true,
       "pnText": "Vue F001",
-      "note": "Vue de la machine en position de forage, d'après les trois photos de la MRI 4845 au front : elle s'ouvre par ce renvoi."
+      "note": "Vue de la machine en position de forage, d'après les photos de la MRI 4845 au front : elle s'ouvre par ce renvoi."
      }
     ]
    ],
-   "note": "Regroupement ajouté pour le site : la machine complète n'a pas de liste dans les documents reçus. Pages 1 et 2 : plan hydraulique DR600-MU-HYD-114 (Uni-Draulik, S. Robitaille, 2022-10-27 ; page 2 : « traction and positionning »). Lignes 5 à 13 : équipement de la cassette de forage que les listes ne détaillent pas ; il figure au plan hydraulique et aux plans électriques PA-UNI, et sa forme est relevée sur les photos de la MRI 4845. Position de transport, comme sur les photos : mât couché du côté droit de la machine, incliné d'environ 7,5° vers l'avant, tête de rotation reculée sous le mandrin, stabilisateurs relevés."
+   "note": "Regroupement ajouté pour le site : la machine complète n'a pas de liste dans les documents reçus. Pages 1 et 2 : plan hydraulique DR600-MU-HYD-114 (Uni-Draulik, S. Robitaille, 2022-10-27 ; page 2 : « traction and positionning »). Lignes 5 à 13 : équipement de la cassette de forage que les listes ne détaillent pas ; il figure au plan hydraulique et aux plans électriques PA-UNI, et sa forme est relevée sur les photos de la MRI 4845. Position de transport, comme sur les photos : mât couché du côté droit de la machine, incliné d'environ 7,5° vers l'avant, tête de rotation reculée sous le mandrin, stabilisateurs relevés. Position de forage : vue F001 (ligne 14)."
   },
   "F001": {
    "title": "LP12 drill rig MRI 4845 - drilling position",
@@ -618,7 +618,7 @@
      }
     ]
    ],
-   "note": "Vue propre à l'unité (provisoire)."
+   "note": "Vue propre à l'unité, sans page du manuel : la même machine que P001 (mêmes lignes, mêmes sous-ensembles), en position de forage d'après les photos de la MRI 4845 au front. La pose s'obtient en faisant jouer les articulations du bras GA035 (src/models/lp12-4845/forage.js, POSE_FORAGE) : bras abaissé de 2° (sa butée sur la dalle), support IMO incliné de 60° (vérin d'inclinaison presque sorti), première couronne tournée d'un demi-tour (mât couché du côté gauche, table vers la gauche, tête du côté de l'appareil), seconde couronne réglée pour mettre le mât à l'horizontale, mât avancé de 1,42 m dans la glissière (table en bout de course avant). Stabilisateurs avant abaissés jusqu'au sol, deux pattes de stiff et leurs pieds posés sous le mât, tige de forage en place (ligne 14, hors manuel). Boyaux vers la tête refaits pour la pose : gros faisceau sous gaine spiralée en arche de la plaque de raccords à la tête, avance et eau le long du faisceau. Écarts connus : le mât est à 1,26 m du sol (axe) quand les photos le montrent vers 1 m, plus bas que ne le permettent les articulations du modèle ; la tôle du dessus de la structure en « L » (P009) entre dans le moyeu de l'axe avant du bras une fois la première couronne tournée (cotes estimées) ; les boyaux internes du bras (banc de positionnement vers les vérins de levée et d'inclinaison, blocs YGI, sélecteur, swivel) ne sont pas retracés pour cette pose. Détails : docs/unites/lp12-4845.md."
   },
   "P028": {
    "title": "LP12 Base Carrier Total Equipment Services",
