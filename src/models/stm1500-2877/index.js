@@ -36,10 +36,10 @@ export const POSE = {
 };
 function reglagesPose() {
   // Rouge brique terni (photo-5 : la peinture tire sur le brun), rouille en grandes plaques sur le mât et la table.
-  const rougeMat = peinture('rouge-2877-mat', 'rougeMine', 0x83291f, { rust: 0.4, rs: 4.5 }); // mât, rallonge
-  const rougeTable = peinture('rouge-2877-table', 'rougeMine', 0x7a2a1f, { rust: 0.55, rs: 4 }); // table : plus rouillée
-  const rougeTete = peinture('rouge-2877-tete', 'rougeMine', 0x8c2a22, { rust: 0.22, rs: 6 }); // tête, vérins, support
-  const noir = peinture('noir-2877', 'blackCast', 0x2b2622, { rust: 0.36, rs: 4 }); // traîneau, treuil
+  const rougeMat = peinture('rouge-2877-mat', 'rougeMine', 0x83291f, { rust: 0.34, rs: 4.5, rz: 0.9, re: 0.6, rh: 0.8, rc: 0.5 }); // mât, rallonge
+  const rougeTable = peinture('rouge-2877-table', 'rougeMine', 0x7a2a1f, { rust: 0.48, rs: 4, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // table : plus rouillée
+  const rougeTete = peinture('rouge-2877-tete', 'rougeMine', 0x8c2a22, { rust: 0.2, rs: 6, rz: 0.9, re: 0.6, rh: 0.7, rc: 0.5 }); // tête, vérins, support
+  const noir = peinture('noir-2877', 'blackCast', 0x2b2622, { rust: 0.32, rs: 4, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.25 }); // traîneau, treuil
   return {
     ...POSE,
     couleurs: { 1: noir, 4: noir, 2: rougeMat, 10: rougeMat, 11: rougeTable, 3: rougeTete, 5: rougeTete, 9: rougeTete, 12: rougeTete, 15: rougeTete, 16: rougeTete, 17: rougeTete, 18: rougeTete },

@@ -74,6 +74,10 @@ La vue d'ensemble d'une unité montre **la machine telle qu'elle est sur ses pho
    « hors manuel, d'après la photo … » dans sa note.
 3. **État** : couleurs relevées sur les photos, usure d'une machine en service (`usure: "service"` dans la fiche :
    peinture écaillée, graisse, boue, poussière).
+   Peinture rouillée d'une unité : une peinture propre à l'unité (clone d'une matière de la bibliothèque, finition
+   `paintRust` de `src/viewer/materials.js`), avec les réglages `rz` (rouille rassemblée en grandes plages), `re`
+   (bords déchiquetés), `rh` (peinture ternie autour) et `rc` (rouille plus claire) : sans eux, la rouille fait des
+   taches réparties également, qui se lisent comme un motif. Exemple : `src/models/stm1500-2877/index.js`.
 
 Limites voulues (consignes du projet) : rien d'inventé. Ce qu'aucune photo ne montre reste comme au manuel. Le
 chantier (parois, clôtures, râtelier de tiges, outils, personnes) n'est pas modélisé avec la machine ; seul ce qui

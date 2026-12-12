@@ -21,7 +21,12 @@ const FIN = {
   // reste lisse en photo ; un relief marqué ferait « peinture martelée »).
   paint: { fine: 0.018, wave: 0.005, rough: 0.16, tint: 0.07, fs: 14, cs: 0.9, env: 1 },
   // Peinture écaillée : taches de rouille où la peinture a sauté. rust = part de la surface
-  // touchée (0 à 1, à peu près), rs = fréquence des taches (1/m).
+  // touchée (0 à 1, à peu près), rs = fréquence des taches (1/m). Réglages facultatifs (0 par défaut : rendu
+  // inchangé) : rz = zones (0 à 1) : la rouille se rassemble en grandes plages et laisse des plages presque nettes,
+  // au lieu de taches réparties également (« léopard ») ; re = éclats (0 à 1) : bords déchiquetés et petits éclats
+  // autour des plages ; rh = auréole (0 à 1) : peinture ternie et brunie sur une large marge autour de la rouille
+  // (machine qui a vieilli sous terre), au lieu d'un liseré ; rc = rouille plus claire, orangée (0 à 1), moins
+  // tranchée sur la peinture.
   paintRust: { fine: 0.018, wave: 0.005, rough: 0.16, tint: 0.07, fs: 14, cs: 0.9, env: 1, rust: 0.28, rs: 13 },
   // Usure (réglage wear de withFinish, 0 à 1) : peinture partie par frottement, acier à nu, par
   // plaques et surtout là où l'attribut aWear du maillage (0 à 1 par sommet : arêtes, bouts) est élevé.
@@ -291,10 +296,23 @@ float qB = dot( sW, vec3( qX.b, qY.b, qZ.b ) );
 float rA = dot( sW, vec3( rX.a, rY.a, rZ.a ) );
 float rField = 0.5 + ( rB + qB - 1.0 ) * 0.8 + ( rA - 0.5 ) * 0.14 + sGrain * 0.06;
 float rSeuil = 1.0 - uSurfRust.x;
+if ( uSurfRust.z > 0.0 ) {
+  // Zones : relevé très large qui déplace le seuil (plages très touchées, plages presque nettes).
+  vec2 zG = vec2( 0.11, 0.13 ) * uSurfRust.y;
+  float zB = dot( sW, vec3( texture2D( uSurfTex, sP.yz * zG + 0.35 ).b, texture2D( uSurfTex, sP.zx * zG + 0.83 ).b, texture2D( uSurfTex, sP.yx * zG + 0.59 ).b ) );
+  rSeuil += uSurfRust.z * ( 0.5 - zB ) * 1.1;
+}
+if ( uSurfRust.w > 0.0 ) {
+  // Éclats : relevé fin ajouté au champ (bords déchiquetés, petits éclats près des plages).
+  vec2 eG = vec2( 3.7, 4.3 ) * uSurfRust.y;
+  float eB = dot( sW, vec3( texture2D( uSurfTex, sP.zy * eG + 0.19 ).a, texture2D( uSurfTex, sP.xz * eG + 0.67 ).a, texture2D( uSurfTex, sP.xy * eG + 0.41 ).a ) );
+  rField += uSurfRust.w * ( eB - 0.5 ) * 0.3;
+}
 float rFace = gl_FrontFacing ? 1.0 : 0.0;
 float sRust = smoothstep( rSeuil, rSeuil + 0.035, rField ) * rFace;
-float rHalo = smoothstep( rSeuil - 0.08, rSeuil, rField ) * rFace - sRust;
+float rHalo = smoothstep( rSeuil - 0.08 - 0.45 * uSurfRust2.x, rSeuil, rField ) * rFace - sRust;
 vec3 rCol = mix( vec3( 0.032, 0.014, 0.008 ), vec3( 0.125, 0.043, 0.016 ), clamp( rA * 1.4 - 0.2 + sGrain, 0.0, 1.0 ) );
+rCol = mix( rCol, rCol * 1.6 + vec3( 0.05, 0.022, 0.008 ), uSurfRust2.y );
 diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.55 + vec3( 0.03, 0.01, 0.0 ), rHalo * 0.8 );
 diffuseColor.rgb = mix( diffuseColor.rgb, rCol, sRust );
 roughnessFactor = mix( roughnessFactor, 0.94, sRust );
@@ -331,7 +349,8 @@ function injectSurface(shader, fin) {
   const G = !!fin.grain;
   const R = !!fin.rust;
   const W = !!fin.wear;
-  if (R) shader.uniforms.uSurfRust = { value: new THREE.Vector2(fin.rust, fin.rs || 9) };
+  if (R) shader.uniforms.uSurfRust = { value: new THREE.Vector4(fin.rust, fin.rs || 9, fin.rz || 0, fin.re || 0) };
+  if (R) shader.uniforms.uSurfRust2 = { value: new THREE.Vector2(fin.rh || 0, fin.rc || 0) };
   if (W) shader.uniforms.uSurfWear = { value: fin.wear };
   // Usure de chantier (usure.js) : l'uniforme est partagé avec fin.usure (réglable après coup).
   const U = !!fin.usure;
@@ -342,7 +361,7 @@ function injectSurface(shader, fin) {
     .replace('#include <common>', SURF_VERT_PARS + (G ? GRAIN_VERT : '') + (W ? '\nattribute float aWear;\nvarying float vWear;' : '') + (U ? USURE_VERT_PARS : ''))
     .replace('#include <begin_vertex>', SURF_VERT + (G ? '\nvGrain = aGrain;' : '') + (W ? '\nvWear = aWear;' : '') + (U ? USURE_VERT : ''));
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R ? '\nuniform vec2 uSurfRust;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
+    .replace('#include <common>', SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
     .replace('#include <roughnessmap_fragment>', SURF_FRAG + (G ? GRAIN_FRAG : '') + (W ? WEAR_FRAG : '') + (R ? RUST_FRAG : '') + (U ? USURE_FRAG : ''))
     // Acier à nu sous la peinture usée : métallique ; la rouille, elle, ne l'est jamais.
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>${W ? '\nmetalnessFactor = mix( metalnessFactor, 0.85, sWear );' : ''}${R ? '\nmetalnessFactor *= 1.0 - sRust;' : ''}${U ? USURE_METAL : ''}`)

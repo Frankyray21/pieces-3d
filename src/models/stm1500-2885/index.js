@@ -33,10 +33,10 @@ export const POSE = {
   jambes: { bas: [-0.6, 0.15, 0.44], haut: [-1.5, 0.80, 0.31], matiere: 'redDark' },
 };
 function reglagesPose() {
-  const poutre = peinture('noir-2885-poutre', 'blackCast', 0x2e1d1a, { rust: 0.3, rs: 5 }); // flanc noirci, reflets bruns
-  const table = peinture('rouge-2885-table', 'rougeMine', 0x6e3a2e, { rust: 0.55, rs: 4 }); // table usée, rouillée
-  const rouge = peinture('rouge-2885', 'rougeMine', 0x98221d, { rust: 0.18, rs: 6 }); // tête, rallonge, vérins
-  const noir = peinture('noir-2885', 'blackCast', 0x2a2724, { rust: 0.3, rs: 4 }); // traîneau, treuil
+  const poutre = peinture('noir-2885-poutre', 'blackCast', 0x2e1d1a, { rust: 0.26, rs: 5, rz: 0.8, re: 0.5 }); // flanc noirci, reflets bruns
+  const table = peinture('rouge-2885-table', 'rougeMine', 0x6e3a2e, { rust: 0.48, rs: 4, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // table usée, rouillée
+  const rouge = peinture('rouge-2885', 'rougeMine', 0x98221d, { rust: 0.18, rs: 6, rz: 0.9, re: 0.6, rh: 0.7, rc: 0.5 }); // tête, rallonge, vérins
+  const noir = peinture('noir-2885', 'blackCast', 0x2a2724, { rust: 0.28, rs: 4, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.2 }); // traîneau, treuil
   return {
     ...POSE,
     couleurs: { 1: noir, 4: noir, 2: poutre, 11: table, 9: rouge, 10: rouge, 3: rouge, 5: rouge, 12: rouge, 15: rouge, 16: rouge, 17: rouge, 18: rouge },
