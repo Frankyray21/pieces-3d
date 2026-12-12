@@ -89,8 +89,12 @@ function coudeSol(q, d, R, r, n = 5) {
 
 /**
  * Option `posee` (unités réelles, ../pose.js) : { tete, assise } matrices (repère foreuse) de la table et de la partie
- * basculée, et `chute` : points [x, y] (repère du monde, y décroissant jusqu'au sol) de la boucle pendante des boyaux
- * de la tête, à la place de celle de la pose de référence. Sans option : tracés de la pose de référence, inchangés.
+ * basculée, et `rot` : tracés des boyaux de la tête propres à l'unité, à la place de ceux de la pose de référence :
+ *   rot.couloir  ligne médiane [[x, z], …] (repère du monde) du faisceau au sol, après sa sortie du groupe ;
+ *   rot.off1     décalages des trois voies [B, drain, A] à l'arrivée (normale à gauche du sens groupe → foreuse) ;
+ *   rot.traces   { B, drain, A } : points [x, y, z] (monde) de chaque boyau, du raccord du moteur jusqu'au sol, le
+ *                dernier point étant le bout de sa voie (bout du couloir décalé de off1).
+ * Sans option : tracés de la pose de référence, inchangés.
  */
 export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   const { S } = api;
@@ -186,9 +190,7 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   // (B dessous, drain, A dessus) vers le côté −Z, puis boucle pendante le long du mât jusqu'au sol (point de pose à
   // x −1,37 : la boucle donne le mou de la course de la table vers −X).
   const MO = MOTEUR_ORIFICES;
-  const loop = (z, dx = 0, r = R_HP) => (posee?.chute
-    ? [...posee.chute.map(([x, y]) => [x + dx, y, z]), [-1.37, sol(r), z]]
-    : [[-0.70 + dx, 0.95, z], [-0.79 + dx, 0.72, z], [-0.91 + dx, 0.45, z], [-1.06 + dx, 0.2, z], [-1.21 + dx, 0.055, z], [-1.37, sol(r), z]]);
+  const loop = (z, dx = 0, r = R_HP) => [[-0.70 + dx, 0.95, z], [-0.79 + dx, 0.72, z], [-0.91 + dx, 0.45, z], [-1.06 + dx, 0.2, z], [-1.21 + dx, 0.055, z], [-1.37, sol(r), z]];
   const nud = (o, e = 0.003) => o.p.map((c, i) => c + o.n[i] * e); // bout posé contre la face du raccord
   const aP = head(nud(MO.A)), bP = head(nud(MO.B)), dP = head(nud(MO.drain));
   const headB = [bP, [bP[0], bP[1] + 0.003, bP[2] - 0.05], [bP[0] - 0.01, bP[1] + 0.04, bP[2] - 0.15], [bP[0] - 0.025, bP[1] + 0.07, bP[2] - 0.29],
@@ -211,12 +213,13 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   const packB = [...inPack(rb, 0.46, -0.36), [1.31, 0.44, -0.36], [1.43, 0.35, -0.36], [1.52, 0.2, -0.36], [1.59, 0.07, -0.36], [1.66, sol(R_HP), -0.36]].map(PK);
   const packD = [rc, [rc[0] + 0.05, rc[1], rc[2]], [-0.03, 0.242, -0.51], [0.4, 0.236, -0.495], [0.85, 0.236, -0.48], [1.05, 0.238, -0.44],
     [1.2, 0.24, -0.41], [1.31, 0.232, -0.41], [1.42, 0.15, -0.41], [1.52, 0.05, -0.41], [1.6, 0.017, -0.41], [1.66, sol(R_IO), -0.41]].map(PK);
-  const rotLanes = couloir([PK2([1.66, -0.41]), PK2([1.95, -0.39]), [-1.3, -2.4], [-1.42, -1.85], [-1.62, -1.3],
-    [-1.74, -0.95], [-1.68, -0.76], [-1.5, -0.70], [-1.37, -0.70]], [0.05, 0, -0.05], [0.04, 0, -0.04]);
+  const RT = posee?.rot;
+  const rotLanes = couloir([PK2([1.66, -0.41]), PK2([1.95, -0.39]), ...(RT?.couloir ?? [[-1.3, -2.4], [-1.42, -1.85], [-1.62, -1.3],
+    [-1.74, -0.95], [-1.68, -0.76], [-1.5, -0.70], [-1.37, -0.70]])], [0.05, 0, -0.05], RT?.off1 ?? [0.04, 0, -0.04]);
   const rot = [
-    [packB, headB, R_HP, 'dr-rotation-b', 'Rotation B : groupe ↔ moteur de la tête', 'Groupe : pompe hydrostatique AA4VG125, orifice haute pression supérieur (hypothèse du modèle)', 'Tête : moteur AA6VM160, orifice à bride du côté −Z (B : hypothèse du modèle)'],
-    [packD, headD, R_IO, 'dr-drain', 'Drain du moteur de la tête → groupe', 'Tête : raccord de drain du moteur AA6VM160', 'Groupe : orifice bas du double cooler SBV6 (hypothèse du modèle)'],
-    [packA, headA, R_HP, 'dr-rotation-a', 'Rotation A : groupe ↔ moteur de la tête', 'Groupe : pompe hydrostatique AA4VG125, orifice haute pression inférieur (hypothèse du modèle)', 'Tête : moteur AA6VM160, orifice à bride du côté +Z (A : hypothèse du modèle)'],
+    [packB, RT?.traces.B ?? headB, R_HP, 'dr-rotation-b', 'Rotation B : groupe ↔ moteur de la tête', 'Groupe : pompe hydrostatique AA4VG125, orifice haute pression supérieur (hypothèse du modèle)', 'Tête : moteur AA6VM160, orifice à bride du côté −Z (B : hypothèse du modèle)'],
+    [packD, RT?.traces.drain ?? headD, R_IO, 'dr-drain', 'Drain du moteur de la tête → groupe', 'Tête : raccord de drain du moteur AA6VM160', 'Groupe : orifice bas du double cooler SBV6 (hypothèse du modèle)'],
+    [packA, RT?.traces.A ?? headA, R_HP, 'dr-rotation-a', 'Rotation A : groupe ↔ moteur de la tête', 'Groupe : pompe hydrostatique AA4VG125, orifice haute pression inférieur (hypothèse du modèle)', 'Tête : moteur AA6VM160, orifice à bride du côté +Z (A : hypothèse du modèle)'],
   ];
   rot.forEach(([pk, hd, r, ...lab], k) => {
     const pts = [...pk, ...flat(rotLanes[k], r).slice(1, -1), ...hd.slice().reverse()];
