@@ -11,13 +11,13 @@ import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
 // Pose (calage conjoint caméra + pose sur vue-ensemble, vérifié sur vue-cote) : mât basculé de 40° (pied vers le
 // bas, ± 3°), relevage de 0,31 m, rallonge du kit de poulie sortie (5608 − 4202 mm, page 1.01 « with extension »),
 // jambes UM-064-400D posées entre le traîneau, devant le treuil, et le dessous de la poutre près de son bout arrière.
-// Couleurs : traîneau (1) et treuil (4) noirs, poutre d'avance (2) rouge sombre ; tête, rallonge, poulie et jambes
-// rouges, comme sur les photos.
+// Couleurs, comme sur les photos : traîneau (1) et treuil (4) noirs, poutre d'avance (2) noircie (les plats d'usure
+// et la table gardent leurs bords rouges), tête, rallonge et poulie rouges, jambes rouge sombre.
 export const POSE = {
   valeurs: { basculeBas: 40 * DEG, relevage: 0.31 },
   rallonge: 1.406,
-  jambes: { bas: [-0.6, 0.15, 0.44], haut: [-1.5, 0.80, 0.31], matiere: 'red' },
-  couleurs: { 1: 'blackCast', 2: 'redDark', 4: 'blackCast' },
+  jambes: { bas: [-0.6, 0.15, 0.44], haut: [-1.5, 0.80, 0.31], matiere: 'redDark' },
+  couleurs: { 1: 'blackCast', 2: 'blackCast', 4: 'blackCast' },
 };
 
 function P010(api) {
