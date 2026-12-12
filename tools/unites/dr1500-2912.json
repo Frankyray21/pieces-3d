@@ -14,7 +14,7 @@
   ],
   "racine": {
     "titleFr": "DR1500-U, unité MRI 2912 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. À compléter : ce qui vient des photos de la machine et ce qui reste du manuel.",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 25° (bout côté trou vers le bas), table et tête reculées d'environ 0,5 m sur le mât, kit de poulie basculé, câble du treuil, pattes d'extension posées à l'arrière, assise, frame et serre-tiges noirs, vérins de tilt gris, le tout sur un plancher de planches. Le groupe hydraulique, le waterpack, la console et les tracés des boyaux restent ceux du modèle de type (non mesurables sur les photos).",
     "lignes": [
       [
         "5",
@@ -27,5 +27,6 @@
       ]
     ]
   },
-  "solY": 0
+  "solY": 0,
+  "status": "Unité réelle MRI 2912 : DR1500-U en place de travail, mât basculé, modélisée d'après 3 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle DR1500-U"
 }
