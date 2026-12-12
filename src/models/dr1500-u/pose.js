@@ -30,6 +30,7 @@
 // l'option `verins`) : leur longueur suit la bascule, le fût garde sa longueur (de référence, ou `verins.fut`) et la
 // tige sort.
 //   assise  options passées telles quelles à l'assise P003 (ex. `flanc` : tôle de côté propre à l'unité).
+//   kitPoulie  options passées telles quelles au kit de poulie P006 (ex. `plaque` : flasque oblong de l'unité).
 //
 // matricesPose(pose) donne les matrices (repère foreuse) de la partie basculée et de la table : un appelant s'en sert
 // pour mener ses boyaux aux raccords de la tête ou du bloc I/O dans la nouvelle pose.
@@ -56,6 +57,7 @@ export function poseComplete(pose = {}) {
     cable: !!pose.cable,
     verins: pose.verins || null,
     assise: pose.assise || null,
+    kitPoulie: pose.kitPoulie || null,
   };
 }
 
@@ -106,7 +108,7 @@ export function foreusePosee(api, pose, { quality }) {
   api.part('5', sub('P004', null, MB, P.course ? { course: P.course } : {}), [0, 0.8, 0]);
   api.part('3', sub('P005', TABLE.pos, MT), [0.2, 1.25, 0]);
   api.part('2', sub('P012', TABLE.pos, MT), [0.2, 1.8, 0]);
-  api.part('6', sub('P006', POULIE.pos, MK), [-0.7, 1.2, 0]);
+  api.part('6', sub('P006', POULIE.pos, MK, P.kitPoulie || {}), [-0.7, 1.2, 0]);
   api.part('16', sub('P025', RCB.pos, MB), [0.75, 0.45, 0.35]);
   api.part('10', sub('P021', RC.pos, MB), [1.15, 0.55, 0.75]);
   api.part('14', sub('P014', HOIST.pos, new THREE.Matrix4()), [-0.55, 0.6, -1.75]);

@@ -39,8 +39,12 @@ function pulleyProfile({ w, rf, rg, bore }, n) {
   return p;
 }
 
-export default function P006(api) {
+export default function P006(api, opts = {}) {
   const S = api.S;
+  // Option `plaque` (unité réelle, par l'option `kitPoulie` de ../pose.js) : { r, echancre } : flasque oblong, arrondi
+  // de rayon r autour de chacun des deux arbres : il couvre les deux poulies et le carter de la poulie arrière ; sans
+  // lumières ni retour plié ; `echancre` : voir plus bas.
+  const PL = opts.plaque || null;
   const { at, group, cyl, ring, lathe, nut, bolt, bearing } = S;
   const toZ = [Math.PI / 2, 0, 0]; // axe Y local → +Z
   const [lx, ly] = PF.lower, [px, py] = PF.pivot;
@@ -55,9 +59,27 @@ export default function P006(api) {
       ...arc([-0.05, 0.14], 0.07, Math.PI, 1.1, 8).slice(1),
     ];
     const holes = [[0, 0, 0.0127], [lx, ly, 0.0105], [px, py, 0.0068], slot([-0.06, -0.2], 0.05, 0.016, -1.45), slot([-0.1, -0.82], 0.07, 0.016, -1.38)];
-    f.push(profilZ(api, out, holes, ZP1 - ZP0, (ZP0 + ZP1) / 2));
+    if (PL) {
+      // Oblong : demi-cercles autour des deux arbres, côtés droits tangents (sens direct).
+      const a = Math.atan2(ly, lx);
+      // Échancrure du côté du mât (`echancre` : { y: [y0, y1], x }) : bord ramené à x entre y0 et y1, là où
+      // l'oblong entrerait dans le bout du mât (sur la photo, un gousset le porte plus loin : non modélisé).
+      const E = PL.echancre;
+      let ob = [...arc([0, 0], PL.r, a + Math.PI / 2, a + 1.5 * Math.PI, 24), ...arc([lx, ly], PL.r, a - Math.PI / 2, a + Math.PI / 2, 24)];
+      if (E) {
+        const dedans = ([x, y]) => !(y <= E.y[1] && y >= E.y[0] && x < E.x);
+        const res = [];
+        ob.forEach((p, i) => {
+          const q = ob[(i + 1) % ob.length];
+          if (dedans(p)) res.push(p);
+          if (dedans(p) !== dedans(q)) res.push(dedans(p) ? [E.x, p[1] + ((q[1] - p[1]) * (E.x - p[0])) / (q[0] - p[0] || 1e-9)] : [E.x, q[1]]);
+        });
+        ob = res;
+      }
+      f.push(profilZ(api, ob, holes.slice(0, 3), ZP1 - ZP0, (ZP0 + ZP1) / 2));
+    } else f.push(profilZ(api, out, holes, ZP1 - ZP0, (ZP0 + ZP1) / 2));
     // Retour plié le long du bord arrière (vers −Z), qui raidit le flasque (couverture).
-    const back = [[-0.12, 0.1], [-0.12, -0.3], [-0.17, -0.72], [-0.19, -0.98]];
+    const back = PL ? [] : [[-0.12, 0.1], [-0.12, -0.3], [-0.17, -0.72], [-0.19, -0.98]];
     for (let k = 1; k < back.length; k++) {
       const [p0, p1] = [back[k - 1], back[k]], L = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
       const n = [(p1[1] - p0[1]) / L, -(p1[0] - p0[0]) / L]; // normale vers l'intérieur du flasque

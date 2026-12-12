@@ -55,7 +55,7 @@ const lisse = (t) => t * t * (3 - 2 * t);
  * des bouts), voies décalées de off0[k] au départ à off1[k] à l'arrivée (normale à gauche du sens de parcours,
  * passage progressif). Renvoie, par voie, ses points [x, z] tous les 0,1 m.
  */
-function couloir(mid, off0, off1 = off0) {
+function couloir(mid, off0, off1 = off0, lache = null) {
   const c = new THREE.CatmullRomCurve3(mid.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
   const L = c.getLength(), n = Math.max(2, Math.ceil(L / 0.1));
   const P = [];
@@ -71,8 +71,19 @@ function couloir(mid, off0, off1 = off0) {
     const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
     return [-dz / l, dx / l];
   });
+  // Option `lache` (unité réelle) : { ecart, amp, pas } : loin des bouts, les voies s'écartent jusqu'à `ecart` (m)
+  // l'une de l'autre et ondulent chacune à sa façon (amplitude `amp`, longueur d'onde voisine de `pas`) : boyaux
+  // posés en vrac plutôt qu'en nappe. ecart > 2 amp + diamètre : les voies ne se croisent pas.
+  const n0 = (off0.length - 1) / 2, sens = Math.sign(off0[off0.length - 1] - off0[0]) || 1;
+  const moy = off0.reduce((a, b) => a + b, 0) / off0.length;
   return off0.map((o0, k) => P.map((p, i) => {
-    const o = o0 + (off1[k] - o0) * lisse(i / (P.length - 1));
+    let o = o0 + (off1[k] - o0) * lisse(i / (P.length - 1));
+    if (lache) {
+      const s = (i / (P.length - 1)) * L;
+      const w = lisse(Math.min(1, s / 1.2)) * lisse(Math.min(1, (L - s) / 1.2));
+      const f = (2 * Math.PI) / (lache.pas * (1 + 0.06 * ((k * 3) % 5))), ph = 1.7 * k + 0.4;
+      o = (1 - w) * o + w * (moy + sens * (k - n0) * lache.ecart + lache.amp * Math.sin(f * s + ph));
+    }
     return [p[0] + N[i][0] * o, p[1] + N[i][1] * o];
   }));
 }
@@ -95,6 +106,8 @@ function coudeSol(q, d, R, r, n = 5) {
  *   rot.traces   { B, drain, A } : points [x, y, z] (monde) de chaque boyau, du raccord du moteur jusqu'au sol, le
  *                dernier point étant le bout de sa voie (bout du couloir décalé de off1) ;
  *   io, eau      points [x, z] (monde) du milieu des couloirs du bloc I/O et de l'eau (bouts inchangés) ;
+ *   ioDessus     surélévation (m) des boyaux du bloc I/O au passage du longeron haut du groupe ;
+ *   lache        { io, rot, eau } : réglages { ecart, amp, pas } des boyaux posés en vrac au sol (voir couloir()) ;
  *   cable        { dir, couloir } : sens du câble de commande au pied de la console (repère de la console) et points
  *                [x, z] (monde) de son couloir entre la console et le flanc +Z du groupe ; et, si le câble de l'unité
  *                ne monte pas comme sur la photo de la console (P026) : { troncon, haut, pied } (repère de la console) =
@@ -140,11 +153,14 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   // par-dessus le longeron haut du flanc −Z (dessus à 1,18 m) et descendent le long des panneaux (z −0,645) en ruban
   // (x 0,70 à 0,825, pas de 25 mm), puis prennent leur voie au sol vers +X (z −0,665 à −0,80, pas de 27 mm).
   const GV = GROUPE_ORIFICES.valve;
+  // Option `ioDessus` (unité réelle) : surélévation (m) du passage des boyaux « ext » par-dessus le longeron haut
+  // (0 par défaut : tracé du modèle de type, où ils effleurent le longeron).
+  const hx = posee?.ioDessus ?? 0;
   const desc = GV.map((o) => {
     const [x, y, z] = o.p, xd = o.cote === 'int' ? x + 0.025 : x;
     const up = o.cote === 'int'
       ? [[x, y, z], [x + 0.006, y + 0.012, z], [x + 0.018, y + 0.032, z - 0.006], [xd, y + 0.065, z - 0.025], [xd, y + 0.11, z - 0.075], [xd, y + 0.125, z - 0.17], [xd, y + 0.11, z - 0.26], [xd, y + 0.07, z - 0.315], [xd, y + 0.0, z - 0.338]]
-      : [[x, y, z], [x, y + 0.02, z], [x, y + 0.055, z - 0.015], [xd, y + 0.083, z - 0.075], [xd, y + 0.088, z - 0.17], [xd, y + 0.07, z - 0.24], [xd, y + 0.02, z - 0.285], [xd, y - 0.05, z - 0.291]];
+      : [[x, y, z], [x, y + 0.02, z], [x, y + 0.055, z - 0.015], [xd, y + 0.083 + hx, z - 0.075], [xd, y + 0.088 + hx, z - 0.17], [xd, y + 0.07 + hx, z - 0.24], [xd, y + 0.02, z - 0.285], [xd, y - 0.05, z - 0.291]];
     return { o, xd, up };
   }).sort((a, b) => b.xd - a.xd); // de la voie intérieure (x le plus grand) à la voie extérieure
   const IO_START = 0.96, IO_Z = -0.7325, IO_R = 0.135;
@@ -152,19 +168,21 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   // Côté foreuse : colonnes du bloc (x croissant) ; dans chaque colonne, rangée basse puis haute. Montées verticales
   // dans le plan x de la colonne, coudes concentriques (rayons 0,135 et 0,172, même centre) vers les mamelons ;
   // la colonne la plus proche (x le plus petit) prend les voies intérieures.
-  const ports = BLOC_IO_RACCORDS.map((o) => (posee ? { p: V(o.p).applyMatrix4(posee.assise).toArray(), n: V(o.n).transformDirection(posee.assise).toArray() } : o))
-    .map((o) => ({ p: W(drill, o.p), n: D(drill, o.n) }))
-    .sort((a, b) => a.p[0] - b.p[0] || a.p[1] - b.p[1]);
-  const xs = [...new Set(ports.map((q) => q.p[0].toFixed(4)))].map(Number);
+  // Colonnes et rangées lues dans le repère du bloc (`loc`) : la bascule de l'unité décale en x les deux raccords
+  // d'une même colonne, qui ne doivent pas pour autant devenir deux colonnes (boyaux voisins qui se coupaient).
+  const ports = BLOC_IO_RACCORDS.map((o) => (posee ? { p: V(o.p).applyMatrix4(posee.assise).toArray(), n: V(o.n).transformDirection(posee.assise).toArray(), loc: o.p } : { ...o, loc: null }))
+    .map((o) => ({ p: W(drill, o.p), n: D(drill, o.n), loc: o.loc ?? W(drill, o.p) }))
+    .sort((a, b) => a.loc[0] - b.loc[0] || a.loc[1] - b.loc[1]);
+  const xs = [...new Set(ports.map((q) => q.loc[0].toFixed(4)))].map(Number);
   const ioEnd = ports.map((q, k) => {
-    const col = xs.indexOf(Number(q.p[0].toFixed(4))), row = k % 2;
+    const col = xs.indexOf(Number(q.loc[0].toFixed(4))), row = k % 2;
     const Rt = row ? 0.172 : 0.135, zs = q.p[2] - 0.02 - col * 0.074; // début du coude du haut
     return { q, col, row, Rt, zs, zr: zs - Rt };
   });
   const IO_X1 = 0.2, ioMid1 = -0.6725;
   const ioOff1 = ioEnd.map((e) => e.zr - ioMid1);
   const ioLanes = couloir([PK2([IO_START, IO_Z]), PK2([IO_START + 0.45, IO_Z]), ...(posee?.io ?? [[-1.4, -2.97], [-0.95, -2.62], [-0.64, -1.98],
-    [-0.47, -1.38], [-0.3, -0.98]]), [-0.06, -0.73], [IO_X1 - 0.08, ioMid1], [IO_X1, ioMid1]], ioOff0, ioOff1);
+    [-0.47, -1.38], [-0.3, -0.98]]), [-0.06, -0.73], [IO_X1 - 0.08, ioMid1], [IO_X1, ioMid1]], ioOff0, ioOff1, posee?.lache?.io);
   const ioDir = D(pack, [1, 0, 0]);
   desc.forEach((d, k) => {
     const e = ioEnd[k], lane = ioLanes[k];
@@ -177,11 +195,15 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
     const pre = [[q0[0] + (lane[0][0] - q0[0]) * 0.5, sol(R_IO), q0[2] + (lane[0][1] - q0[2]) * 0.5]];
     // Arrivée : de la fin du couloir, droit le long de +X jusqu'au pied de la montée, coude, montée, coude du haut.
     const [px, py, pz] = e.q.p, zr = e.zr, Rb = 0.135;
+    // Unité posée : les deux boyaux d'une colonne montent dans le plan x du raccord bas de la colonne (coudes
+    // concentriques comme au modèle de type) ; celui du raccord haut, que la bascule décale en x, rejoint son raccord
+    // dans le coude du haut.
+    const xp = posee ? ioEnd.find((f) => f.col === e.col && f.row === 0).q.p[0] : px;
     const rise = [];
-    for (let i = 0; i <= 5; i++) { const a = (i / 5) * (Math.PI / 2); rise.push([px - Rb + Rb * Math.sin(a), sol(R_IO) + Rb - Rb * Math.cos(a), zr]); }
+    for (let i = 0; i <= 5; i++) { const a = (i / 5) * (Math.PI / 2); rise.push([xp - Rb + Rb * Math.sin(a), sol(R_IO) + Rb - Rb * Math.cos(a), zr]); }
     const yTop = py - e.Rt;
-    rise.push([px, (rise[rise.length - 1][1] + yTop) / 2, zr]);
-    for (let i = 0; i <= 6; i++) { const a = (i / 6) * (Math.PI / 2); rise.push([px, yTop + e.Rt * Math.sin(a), e.zs - e.Rt * Math.cos(a)]); }
+    rise.push([xp, (rise[rise.length - 1][1] + yTop) / 2, zr]);
+    for (let i = 0; i <= 6; i++) { const a = (i / 6) * (Math.PI / 2); rise.push([xp + (px - xp) * lisse(i / 6), yTop + e.Rt * Math.sin(a), e.zs - e.Rt * Math.cos(a)]); }
     rise.push([px, py, pz]);
     const pts = [...down, ...arc0, ...pre, ...flat(lane, R_IO), ...rise];
     const sec = ['avant', 'milieu', 'arrière'][Math.round((0.8 - d.o.p[0]) / 0.05)] ?? '?';
@@ -221,7 +243,7 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
     [1.2, 0.24, -0.41], [1.31, 0.232, -0.41], [1.42, 0.15, -0.41], [1.52, 0.05, -0.41], [1.6, 0.017, -0.41], [1.66, sol(R_IO), -0.41]].map(PK);
   const RT = posee?.rot;
   const rotLanes = couloir([PK2([1.66, -0.41]), PK2([1.95, -0.39]), ...(RT?.couloir ?? [[-1.3, -2.4], [-1.42, -1.85], [-1.62, -1.3],
-    [-1.74, -0.95], [-1.68, -0.76], [-1.5, -0.70], [-1.37, -0.70]])], [0.05, 0, -0.05], RT?.off1 ?? [0.04, 0, -0.04]);
+    [-1.74, -0.95], [-1.68, -0.76], [-1.5, -0.70], [-1.37, -0.70]])], [0.05, 0, -0.05], RT?.off1 ?? [0.04, 0, -0.04], posee?.lache?.rot);
   const rot = [
     [packB, RT?.traces.B ?? headB, R_HP, 'dr-rotation-b', 'Rotation B : groupe ↔ moteur de la tête', 'Groupe : pompe hydrostatique AA4VG125, orifice haute pression supérieur (hypothèse du modèle)', 'Tête : moteur AA6VM160, orifice à bride du côté −Z (B : hypothèse du modèle)'],
     [packD, RT?.traces.drain ?? headD, R_IO, 'dr-drain', 'Drain du moteur de la tête → groupe', 'Tête : raccord de drain du moteur AA6VM160', 'Groupe : orifice bas du double cooler SBV6 (hypothèse du modèle)'],
@@ -244,7 +266,7 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   const wq = W(water, [0.8, 0, WS[2] - 0.2 - 0.13]), wd = D(water, [0, 0, -1]);
   const wArc = coudeSol([wq[0], wq[2]], [wd[0], wd[2]], 0.13, R_EAU);
   const wLane = couloir([[wq[0], wq[2]], [wq[0] + wd[0] * 0.25, wq[2] + wd[2] * 0.25], ...(posee?.eau ?? [[-5.15, -3.15], [-4.8, -3.55], PK2([-1.0, -1.0]),
-    PK2([0.3, -1.02]), PK2([1.6, -0.99]), [-1.3, -3.28], [-0.75, -2.98], [-0.32, -2.3], [-0.14, -1.72]]), [-0.08, -1.36]], [0])[0];
+    PK2([0.3, -1.02]), PK2([1.6, -0.99]), [-1.3, -3.28], [-0.75, -2.98], [-0.32, -2.3], [-0.14, -1.72]]), [-0.08, -1.36]], [0], [0], posee?.lache?.eau)[0];
   out.push(circ(pose([...wUp, ...wArc.slice(0, -1), ...flat(wLane, R_EAU)], R_EAU), 'dr-eau', 'Eau : waterpack → foreuse',
     'Waterpack : pompe Pratissoli KF40, collecteur de refoulement côté +X (hypothèse du modèle)',
     'Foreuse : aucun raccord d\'eau modélisé (émerillon absent du manuel) — boyau arrêté au sol près du flanc −Z'));
