@@ -21,6 +21,53 @@ export const TABLE_X = -0.94;
 // du dessin ramène l'orifice côté tige vers l'arrière). Axe à y = FEED_Y entre les membrures.
 export const FEED_X = -0.5, FEED_Y = -0.015;
 
+// Plaque d'ancrage (repère 3), dans le repère du dessin : u vers la droite de la face avant (u = −z), v vers le haut
+// (v = y − broche), origine sur l'axe des tiges. Exportée pour placer la pine d'ancrage de la vue F001 dans la fente
+// du bas (forage.js). ep : épaisseur ; x0 : face arrière (2 mm devant la plaque de bout du mât) ; fente : fentes
+// ouvertes aux deux bords (v0 à v1, fond arrondi à |u| = fond) ; nervures : [u0, u1, v] (plat de nerv.t × nerv.h
+// debout sur la face avant). Le bas du lobe est à v = −0,41 (au ras du dessous du mât) : plus bas, il entrerait en
+// transport dans la bride avant de la glissière (P010), qui dépasse de 3 cm le bout du mât.
+const arcUV = (cu, cv, r, a0, a1, n = 8) => [...Array(n + 1).keys()].map((k) => { const a = a0 + ((a1 - a0) * k) / n; return [cu + r * Math.cos(a), cv + r * Math.sin(a)]; });
+const DEG = Math.PI / 180;
+export const PLAQUE_ANCRAGE = {
+  ep: 0.045, x0: 0.002,
+  fente: { v0: -0.08, v1: 0.04, fond: 0.2, bord: 0.42 },
+  nerv: { t: 0.02, h: 0.06 },
+  nervures: [[-0.415, -0.13, 0.05], [-0.415, -0.13, -0.09], [0.11, 0.39, 0.05], [0.11, 0.39, -0.09]],
+  boulons: [[-0.158, -0.186], [0.156, -0.185], [-0.2, -0.36], [0.24, -0.36]],
+  contour() {
+    const { v0, v1, fond, bord } = this.fente, rf = (v1 - v0) / 2, vf = (v0 + v1) / 2;
+    return [
+      [-0.23, -0.41], [0.3, -0.41], [0.335, -0.38], [0.335, -0.25],
+      ...arcUV(0.36, -0.2, 0.05, -90 * DEG, 90 * DEG),             // oreille droite en bas
+      [bord, -0.12], [bord, v0],
+      ...arcUV(fond, vf, rf, -90 * DEG, -270 * DEG),               // fente ouverte du bord droit
+      [bord, v1], [bord, 0.04], [0.25, 0.17],
+      ...arcUV(0.192, 0.2, 0.05, 0, 180 * DEG),                     // oreille du haut à droite
+      [0.1, 0.19], [-0.17, 0.19],
+      ...arcUV(-0.222, 0.2, 0.05, 0, 180 * DEG),                    // oreille du haut
+      [-0.3, 0.15], [-bord + 0.02, 0.12], [-bord + 0.02, v1],
+      ...arcUV(-fond, vf, rf, 90 * DEG, -90 * DEG),                 // fente ouverte du bord gauche
+      [-bord + 0.02, v0], [-bord + 0.02, -0.12],
+      ...arcUV(-0.35, -0.18, 0.05, 90 * DEG, 270 * DEG),            // oreille gauche en bas
+      [-0.26, -0.3], [-0.26, -0.38],
+    ];
+  },
+  trous() {
+    // Fente courbe sous l'ouverture centrale : bande de 2,4 cm le long d'un arc de rayon 0,3 m.
+    const R = 0.3, cu = -0.27, a0 = -18 * DEG, a1 = -40 * DEG, w = 0.012, n = 8;
+    const ext = [], int = [];
+    for (let k = 0; k <= n; k++) { const a = a0 + ((a1 - a0) * k) / n; ext.push([cu + (R + w) * Math.cos(a), (R + w) * Math.sin(a)]); int.push([cu + (R - w) * Math.cos(a), (R - w) * Math.sin(a)]); }
+    const courbe = [...ext, ...int.reverse()];
+    return [
+      [0, 0, 0.07],                                                  // ouverture centrale (tiges)
+      courbe,
+      [[-0.09, -0.38], [0.11, -0.38], [0.11, -0.28], [-0.09, -0.28]], // fenêtre du lobe du bas
+      [-0.222, 0.2, 0.022], [0.192, 0.2, 0.022], [0.36, -0.2, 0.022], [-0.35, -0.18, 0.022],
+    ];
+  },
+};
+
 // Les repères 2, 4, 5, 7 et 11 insèrent leur sous-ensemble détaillé (P017, P016, P018, P019, P023) ; le bloc
 // simplifié écrit ici ne sert que de secours si le sous-ensemble manque.
 export default function P014(api, opts = {}) {
@@ -179,22 +226,31 @@ export default function P014(api, opts = {}) {
     api.part('11', at(group(sousOu(api, 'P023', () => g)), [xC, HS, 0]), [0.25, 0.45, 0]);
   }
 
-  // 3 — kit de plaque d'ancrage : plaque rouge à pans coupés percée sur l'axe des tiges, nervures, fenêtre,
-  // montants vers le bout du mât.
+  // 3 — kit de plaque d'ancrage : une seule plaque épaisse (4,5 cm), d'un seul tenant, boulonnée à plat contre la
+  // plaque de bout du mât (P019), relevée sur le dessin de la page 1 (agrandi) et sur la photo de la tête de forage
+  // de la MRI 4845. Repère du dessin : u vers la droite de la face avant (u = −z), v vers le haut (v = y − HS),
+  // origine sur l'axe des tiges ; cotes lues sur le dessin à l'échelle du serre-tiges (± 2 cm).
+  //  - contour : quatre oreilles arrondies percées (haut, haut droite, droite en bas, gauche en bas), lobe du bas
+  //    devant le bout du mât ;
+  //  - découpes à travers la plaque : ouverture centrale des tiges, fente courbe sous elle, fenêtre rectangulaire
+  //    du lobe du bas (en face de la fenêtre de la plaque de bout du mât, P019), et deux fentes ouvertes, une à
+  //    chaque bord (gauche et droite du dessin), à la hauteur de l'axe des tiges ;
+  //  - de chaque côté de ces fentes, une nervure plate soudée debout sur la face avant (les quatre longues formes
+  //    du dessin : elles cachent les traits qui passent derrière elles et montrent leur bout, ce sont des pièces
+  //    pleines, pas des fentes) ; sur la machine en forage, ces fentes sont en haut et en bas de la plaque, et la
+  //    pine d'ancrage s'engage dans celle du bas (vue F001) ;
+  //  - quatre boulons à tête hexagonale sur la face (fixation au bout du mât).
+  // Plaque, nervures et soudures ne font qu'un seul maillage : une pièce mécano-soudée.
   {
+    const { nervures, boulons, ep, x0, nerv } = PLAQUE_ANCRAGE;
+    const z = ([u, v]) => [-u, HS + v];
     const g = group();
-    const pts = [[-0.12, 0.3], [0.12, 0.3], [0.3, 0.12], [0.3, -0.12], [0.17, -0.28], [0.17, -0.46], [-0.17, -0.46], [-0.17, -0.28], [-0.3, -0.12], [-0.3, 0.12]];
-    const trous = [[0, 0, 0.075], [0.22, 0.17, 0.02], [-0.22, 0.17, 0.02], [0.22, -0.14, 0.02], [-0.22, -0.14, 0.02], rect(0, -0.37, 0.14, 0.1)];
-    g.add(at(toleZY(api, pts, 0.03, 0.2, 'red', trous), [0, HS, 0]));
-    const xn = 0.225;
-    for (const z of [-0.11, 0.11]) g.add(box(0.022, 0.5, 0.025, 'red', { pos: [xn, HS - 0.02, z] }));
-    for (const y of [-0.15, 0.15]) g.add(box(0.022, 0.025, 0.42, 'red', { pos: [xn, HS + y, 0] }));
-    for (const [z, y] of [[-0.21, 0.21], [0.21, 0.21]]) g.add(at(box(0.022, 0.025, 0.2, 'red'), [xn, HS + y, z], [Math.sign(z) * 0.78, 0, 0]));
-    for (const [z, y] of [[0.14, 0.11], [-0.14, 0.11], [0.14, -0.11], [-0.14, -0.11]]) g.add(S.bolt(I(0.625), I(1.5), 'brass', { axis: 'x', pos: [0.215, HS + y, z] }));
-    g.add(at(ring(0.075, 0.05, 0.05, 'brass', { axis: 'x' }), [0.18, HS, 0]));
-    // Montants entre la plaque et le bout du mât.
-    for (const s of [-1, 1]) g.add(box(0.19, 0.12, 0.05, 'red', { pos: [0.095, 0, s * (ZO - 0.03)] }));
-    g.add(box(0.19, 0.03, 2 * ZO - 0.06, 'red', { pos: [0.095, -0.06, 0] }));
+    const trous = PLAQUE_ANCRAGE.trous().map((h) => (typeof h[0] === 'number' ? [-h[0], HS + h[1], h[2]] : h.map(z)));
+    const pieces = [toleZY(api, PLAQUE_ANCRAGE.contour().map(z), ep, x0 + ep / 2, 'red', trous)];
+    // (nervures enfoncées de 2 mm dans la face : soudées, sans jour)
+    for (const [u0, u1, v] of nervures) pieces.push(box(nerv.h, nerv.t, u1 - u0, 'red', { pos: [x0 + ep + nerv.h / 2 - 0.002, HS + v, -(u0 + u1) / 2] }));
+    g.add(S.merged(pieces, 'red'));
+    for (const [u, v] of boulons) g.add(S.bolt(I(0.75), I(1.75), 'steel', { axis: 'x', pos: [x0 + ep, HS + v, -u], washer: true }));
     api.part('3', g, [0.4, 0, 0]);
   }
 
