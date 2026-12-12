@@ -145,7 +145,7 @@ function chemin(pts, n) {
   });
 }
 
-export default function P026(api) {
+export default function P026(api, opts = {}) {
   const S = api.S, { box, cyl, lathe, at, group, extrude, plate, weld, cable, bolt } = S;
   const P = PIED, B = BOITIER, T = TELEC, A = APPAREIL;
 
@@ -279,11 +279,12 @@ export default function P026(api) {
     api.part('13', group(at(pe, GLAND, [0, 0, -Math.PI / 2]), c), add3(EB, [0.08, 0, 0]));
   }
   // 14 — Gros câble noir : entre par le dessus fuyant de la tête, à gauche, et monte vers l'arrière (seul le tronçon
-  // de la photo est modélisé : il sort du cadre en haut).
+  // de la photo est modélisé : il sort du cadre en haut). Option `grosCable` (unités réelles du registre) : points du
+  // tronçon tel que sur l'unité (câble souple : même départ au presse-étoupe, autre tracé), à la place de ceux-ci.
   {
     const e = GROS_CABLE.pts[0];
     const pe = lathe([[0, 0], [0.03, 0], [0.03, 0.008], [0.024, 0.012], [0.024, 0.03], [0, 0.03]], 'plastic', { seg: 6 });
-    const c = S.tube(GROS_CABLE.pts, GROS_CABLE.r, 'hose', { ends: 'none', radial: 14 });
+    const c = S.tube(opts.grosCable ?? GROS_CABLE.pts, GROS_CABLE.r, 'hose', { ends: 'none', radial: 14 });
     api.part('14', group(at(pe, [e[0], e[1] - 0.012, e[2]], [-0.75, 0, 0]), c), add3(ET, [0, 0.12, -0.1]));
   }
 

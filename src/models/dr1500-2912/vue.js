@@ -7,6 +7,7 @@
 import { Box3, Vector3 } from 'three';
 import { ROOT, TABLE, MAST } from '../dr1500-u/layout.js';
 import { MOTEUR_ORIFICES } from '../dr1500-u/parts/P011.js';
+import { GROS_CABLE } from '../dr1500-u/parts/P026.js';
 import { matricesPose } from '../dr1500-u/pose.js';
 import { boyaux } from '../dr1500-u/parts/_boyaux.js';
 import { plancherUnite } from '../unites/plancher.js';
@@ -86,6 +87,28 @@ const COULOIR_IO = [[-2.9, -4.95], [-2.0, -4.0], [-1.1, -2.6], [-0.6, -1.6], [-0
 const COULOIR_EAU = [[-1.3, -4.6], [-0.9, -3.6], [-0.5, -2.5], [-0.2, -1.8]];
 const CABLE = { dir: [0, 0, -1], couloir: [[-2.45, -3.45], [-2.75, -3.05], [-3.6, -2.9], [-4.45, -3.3]] };
 
+/**
+ * Gros câble de la console tel que sur la photo place-de-travail : rien ne monte au-dessus de la console, les câbles
+ * pendent derrière elle jusqu'au plancher, où leur mou est lové. (Sur la photo de la console du modèle de type,
+ * P026, le câble monte hors du cadre : son tronçon n'est pas repris tel quel, et le câble ne fait plus d'arche à
+ * 1,7 m.) Repère de la console : il sort du presse-étoupe du dessus fuyant (incliné de 0,75 rad vers l'arrière), se
+ * couche vers l'arrière (rayon 0,12 m, sommet à 3 cm au-dessus du boîtier), pend à 0,17 m du dos du boîtier et
+ * descend au plancher derrière l'embase. `troncon` : rep. 14 de la console (option grosCable de P026) ; `haut` et
+ * `pied` : descente qui le prolonge (option cable de parts/_boyaux.js).
+ */
+const CABLE_CONSOLE = (() => {
+  const e = GROS_CABLE.pts[0], a0 = 0.75, R = 0.12;
+  const p1 = [e[0], e[1] + 0.05 * Math.cos(a0), e[2] - 0.05 * Math.sin(a0)]; // 5 cm dans l'axe du presse-étoupe
+  const c = [p1[0], p1[1] - R * Math.sin(a0), p1[2] - R * Math.cos(a0)]; // centre du coude
+  const coude = Array.from({ length: 8 }, (_, i) => { const a = a0 + ((i + 1) / 8) * (Math.PI - a0); return [c[0], c[1] + R * Math.sin(a), c[2] + R * Math.cos(a)]; });
+  const zb = c[2] - R; // abscisse où il pend
+  return {
+    troncon: [e, p1, ...coude, [e[0], 0.74, zb - 0.004]],
+    haut: [[e[0], 0.5, zb - 0.01], [e[0], 0.3, zb - 0.014]],
+    pied: [e[0], zb - 0.016],
+  };
+})();
+
 /** Points d'une courbe de Bézier cubique (n segments, sans le premier point). */
 const bezier = (a, b, c, d, n) => Array.from({ length: n }, (_, i) => {
   const t = (i + 1) / n, u = 1 - t;
@@ -163,10 +186,10 @@ export default function P001(api) {
   const place = (id, { pos, yaw }, opts = {}) => at(api.sub(id, { quality: QUALITY, ...opts }), pos, yaw ? [0, yaw, 0] : null);
   const drill = place('P002', ROOT.DRILL, { pose: POSE });
   recolore(drill);
-  const pack = place('P007', PLACE.PACK), water = place('P009', PLACE.WATER), cons = place('P026', PLACE.CONSOLE);
+  const pack = place('P007', PLACE.PACK), water = place('P009', PLACE.WATER), cons = place('P026', PLACE.CONSOLE, { grosCable: CABLE_CONSOLE.troncon });
   salir(drill, [pack, water]);
   const M = matricesPose(POSE);
-  const liens = boyaux(api, { drill, pack, water, cons }, { tete: M.table, assise: M.bascule, rot: { couloir: COULOIR, off1: [VOIES.B, VOIES.drain, VOIES.A], traces: tracesTete(M) }, io: COULOIR_IO, eau: COULOIR_EAU, cable: CABLE });
+  const liens = boyaux(api, { drill, pack, water, cons }, { tete: M.table, assise: M.bascule, rot: { couloir: COULOIR, off1: [VOIES.B, VOIES.drain, VOIES.A], traces: tracesTete(M) }, io: COULOIR_IO, eau: COULOIR_EAU, cable: { ...CABLE, ...CABLE_CONSOLE } });
   // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; le groupe, le
   // waterpack, la console et le reste du plancher se retrouvent en reculant.
   drill.updateMatrixWorld(true);

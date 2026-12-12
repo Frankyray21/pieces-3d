@@ -96,7 +96,10 @@ function coudeSol(q, d, R, r, n = 5) {
  *                dernier point étant le bout de sa voie (bout du couloir décalé de off1) ;
  *   io, eau      points [x, z] (monde) du milieu des couloirs du bloc I/O et de l'eau (bouts inchangés) ;
  *   cable        { dir, couloir } : sens du câble de commande au pied de la console (repère de la console) et points
- *                [x, z] (monde) de son couloir entre la console et le flanc +Z du groupe.
+ *                [x, z] (monde) de son couloir entre la console et le flanc +Z du groupe ; et, si le câble de l'unité
+ *                ne monte pas comme sur la photo de la console (P026) : { troncon, haut, pied } (repère de la console) =
+ *                points du tronçon donné à P026 (option `grosCable`), points de la descente qui le prolonge, et
+ *                [x, z] du pied de cette descente (son dernier point est à sa verticale).
  * Sans option : tracés de la pose de référence, inchangés.
  */
 export function boyaux(api, { drill, pack, water, cons }, posee = null) {
@@ -251,12 +254,13 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   // prolongement de sa tangente ; arc vers la gauche de l'opérateur (hors de sa vue sur la tête), descente derrière
   // la console, au sol derrière le traîneau, le long du flanc +Z du groupe, montée à la prise de la boîte électrique
   // (fiche à travers la fenêtre du panneau PP7169).
-  const G = GROS_CABLE.pts, ge = G[G.length - 1], gp = G[G.length - 2];
+  const G = posee?.cable?.troncon ?? GROS_CABLE.pts, ge = G[G.length - 1], gp = G[G.length - 2];
   const gt = V(ge).sub(V(gp)).normalize();
-  const cUp = [ge, V(ge).addScaledVector(gt, 0.06).toArray(), [-0.26, 1.63, -0.37], [-0.33, 1.68, -0.43], [-0.45, 1.61, -0.48], [-0.56, 1.32, -0.52],
-    [-0.62, 0.86, -0.55], [-0.65, 0.42, -0.57]].map((p) => W(cons, p));
+  const cUp = [ge, V(ge).addScaledVector(gt, 0.06).toArray(), ...(posee?.cable?.haut ?? [[-0.26, 1.63, -0.37], [-0.33, 1.68, -0.43],
+    [-0.45, 1.61, -0.48], [-0.56, 1.32, -0.52], [-0.62, 0.86, -0.55], [-0.65, 0.42, -0.57]])].map((p) => W(cons, p));
   const cdl = posee?.cable?.dir ?? [-1, 0, 0]; // sens du câble au sol, au pied de sa descente (repère de la console)
-  const cq = W(cons, [-0.65 + 0.16 * cdl[0], 0, -0.57 + 0.16 * cdl[2]]), cd = D(cons, cdl);
+  const cpi = posee?.cable?.pied ?? [-0.65, -0.57]; // pied de la descente [x, z] (repère de la console)
+  const cq = W(cons, [cpi[0] + 0.16 * cdl[0], 0, cpi[1] + 0.16 * cdl[2]]), cd = D(cons, cdl);
   const cArc = coudeSol([cq[0], cq[2]], [cd[0], cd[2]], 0.16, R_CABLE);
   const cLane = couloir([[cq[0], cq[2]], [cq[0] + cd[0] * 0.3, cq[2] + cd[2] * 0.3], ...(posee?.cable?.couloir ?? [[-2.13, 0.8], [-2.14, 0.3], [-2.12, -0.3], [-2.15, -0.8],
     [-2.22, -1.2]]), PK2([1.3, 0.84]), PK2([0.4, 0.83]), PK2([-0.5, 0.82]), PK2([-1.15, 0.8]), PK2([-1.47, 0.72]), PK2([-1.56, 0.6])], [0])[0];
