@@ -89,6 +89,18 @@ function ternir(sorte, ...objets) {
 }
 
 /**
+ * Vérins de tilt tels que sur la photo vue-ensemble (côté −Z ; option `verins` de la pose, src/models/dr1500-u/pose.js) :
+ * vérin gris court et raide, tige chromée en haut. Son œil haut est dans une chape qui descend sous l'avant de l'assise
+ * (sous le coin avant de la tôle « DR »), à 0,28 m derrière les tourillons avant et 0,08 m sous le dessous de
+ * l'assise ; il descend vers l'arrière à environ 63° et son œil bas est sur une chape du patin, juste devant le
+ * tambour du treuil (flasque rouge du moteur derrière lui sur la photo). Fût d'environ 0,33 m, tige sortie d'environ
+ * 0,12 m à 25° (fût et tige mesurés sur la photo à ± 0,05 m ; œil bas caché par une planche, placé au bout visible du
+ * fût). Le modèle de type met ces chapes à x −1,0 (frame) et 0,06 (assise) : vérin long et couché, que la photo
+ * dément (docs/unites/dr1500-2912.md, « Cotes du modèle de type à revoir »).
+ */
+const VERINS = { frame: [0.0, 0.23], assise: [0.27, 0.54], fut: 0.33 };
+
+/**
  * Pose de la foreuse relevée sur la photo vue-ensemble (caméra et méthode : docs/unites/dr1500-2912.md) :
  *   bascule 25° autour des tourillons avant (arrière levé, bout côté trou vers le bas) ;
  *   table et tête reculées de 0,5 m sur le mât (la tête est vers le tiers bas du mât) ;
@@ -101,6 +113,7 @@ function ternir(sorte, ...objets) {
 export const POSE = {
   bascule: 25, pivot: 'avant', course: 0.5, poulie: 35, cable: true,
   pattes: { haut: [-0.32, 0.66], pied: [-1.2, 0.065], z: 0.46, zPied: 0.31 },
+  verins: VERINS,
 };
 
 // Boyaux de la tête (rotation A et B, drain) tels que sur la photo vue-ensemble : ils sortent des raccords du moteur,

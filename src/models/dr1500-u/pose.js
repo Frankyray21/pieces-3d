@@ -20,8 +20,14 @@
 //            au mât ; positif quand le haut du kit part vers l'arrière (−X). Défaut 0 (pose de la couverture) ;
 //   cable    true : câble du treuil, du tambour à la poulie arrière #2, à la poulie avant, puis dans l'axe de forage
 //            jusqu'au mandrin (pas de tige dans la machine : il s'arrête derrière le mandrin) ; rayon CABLE_R.
-// Les vérins de tilt restent sur leurs chapes (TILT.cylFrame sur le frame, TILT.cylAssise sur l'assise) : leur
-// longueur suit la bascule, le fût garde sa longueur de référence et la tige sort.
+//   verins  { frame: [x, y], assise: [x, y], fut } : chapes des vérins de tilt relevées sur l'unité, quand elles ne
+//            sont pas aux cotes estimées du modèle de type : chape du frame (repère foreuse, fixe ; le frame et les pins
+//            GA608 la suivent), chape de l'assise (repère de l'assise en pose de référence ; P003 la dessine là),
+//            longueur du fût (m, de l'œil de fond au presse-étoupe). Défaut : TILT.cylFrame, TILT.cylAssise.
+// Les vérins de tilt restent sur leurs chapes (TILT.cylFrame sur le frame, TILT.cylAssise sur l'assise, ou celles de
+// l'option `verins`) : leur longueur suit la bascule, le fût garde sa longueur (de référence, ou `verins.fut`) et la
+// tige sort.
+//   assise  options passées telles quelles à l'assise P003 (ex. `flanc` : tôle de côté propre à l'unité).
 //
 // matricesPose(pose) donne les matrices (repère foreuse) de la partie basculée et de la table : un appelant s'en sert
 // pour mener ses boyaux aux raccords de la tête ou du bloc I/O dans la nouvelle pose.
@@ -45,6 +51,8 @@ export function poseComplete(pose = {}) {
     pattes,
     poulie: pose.poulie || 0,
     cable: !!pose.cable,
+    verins: pose.verins || null,
+    assise: pose.assise || null,
   };
 }
 
@@ -83,7 +91,9 @@ export function foreusePosee(api, pose, { quality }) {
     if (pos) S.at(o, pos);
     return pose3(S.group(o), M);
   };
-  api.part('7', sub('P003', null, MB), [0, 0.35, 0]);
+  const V = P.verins;
+  const optsAssise = { ...(P.assise || {}), ...(V?.assise ? { chapeVerin: V.assise } : {}) };
+  api.part('7', sub('P003', null, MB, optsAssise), [0, 0.35, 0]);
   api.part('5', sub('P004', null, MB, P.course ? { course: P.course } : {}), [0, 0.8, 0]);
   api.part('3', sub('P005', TABLE.pos, MT), [0.2, 1.25, 0]);
   api.part('2', sub('P012', TABLE.pos, MT), [0.2, 1.8, 0]);
@@ -94,24 +104,25 @@ export function foreusePosee(api, pose, { quality }) {
 
   // Pièces sans page : frame et pins fixes ; bloc I/O sur l'assise (bascule) ; pattes, plaque d'ancrage et vérins
   // de tilt refaits entre leurs points d'attache dans la pose.
-  const E = ensemblePieces(api);
+  const E = ensemblePieces(api, { cylFrame: V?.frame });
   const haut = transforme(MB, [...P.pattes.haut, 0]);
   E['1'] = E['1'].map((o) => pose3(o, MB));
   E['8'] = pattesExtension(api, { top: [haut[0], haut[1]], foot: P.pattes.pied, z: P.pattes.z, zPied: P.pattes.zPied });
   E['9'] = plaqueAncrage(api, { foot: P.pattes.pied, z: P.pattes.zPied });
-  E['12'] = verinsTiltPoses(api, MB);
+  E['12'] = verinsTiltPoses(api, MB, V);
   for (const [ref, objs] of Object.entries(E)) objs.forEach((o, i) => api.part(ref, o, eclate(ref, i)));
 
   if (P.cable) api.add(cableTreuil(api, MB, MT, MK));
   return { view: { dir: [0.75, 0.45, -0.9] } };
 }
 
-/** Vérins de tilt HBU3532 entre la chape du frame (fixe) et celle de l'assise (basculée) ; fût de longueur fixe. */
-function verinsTiltPoses(api, MB) {
-  const a = TILT.cylFrame, b0 = TILT.cylAssise;
+/** Vérins de tilt HBU3532 entre la chape du frame (fixe) et celle de l'assise (basculée) ; fût de longueur fixe
+ * (option `verins` : chapes et fût relevés sur l'unité). */
+function verinsTiltPoses(api, MB, V = null) {
+  const a = V?.frame || TILT.cylFrame, b0 = V?.assise || TILT.cylAssise;
   const b = transforme(MB, [...b0, 0]);
   const bore = 3.5 * IN, rodR = 0.875 * IN, r = bore / 2;
-  const L0 = Math.hypot(b0[0] - a[0], b0[1] - a[1]), len0 = L0 - 0.6 * r - 0.9 * rodR, fut = len0 * (1 - 0.35);
+  const L0 = Math.hypot(b0[0] - a[0], b0[1] - a[1]), len0 = L0 - 0.6 * r - 0.9 * rodR, fut = V?.fut ?? len0 * (1 - 0.35);
   const L = Math.hypot(b[0] - a[0], b[1] - a[1]), len = L - 0.6 * r - 0.9 * rodR;
   const rod = Math.min(0.75, Math.max(0.05, 1 - fut / len));
   return [-1, 1].map((s) => verin(api, a, [b[0], b[1]], s * TILT.cylZ, bore, { rodR, rod }));

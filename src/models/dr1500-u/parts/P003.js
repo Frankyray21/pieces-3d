@@ -25,8 +25,14 @@ const LUG_X = [TILT.cylAssise[0], TILT.x[0] - (TILT.cylAssise[0] - TILT.x[1])]; 
 const LUG = { y: TILT.cylAssise[1], gap: 0.04, tIn: 0.04, tOut: 1.0 * IN }; // [estimé]
 const STUB_END = 0.38; // bout des tourillons [estimé]
 
-export default function P003(api) {
+export default function P003(api, opts = {}) {
   const S = api.S;
+  // Option `chapeVerin` [x, y] (unité réelle, ../pose.js : option `verins`) : chapes des vérins de tilt ailleurs que
+  // TILT.cylAssise ; joues plus étroites (0,07 m) pour laisser la place au bloc I/O. Option `flanc` (unité réelle) :
+  // { cote: −1 ou 1, contour, trous, mat } remplace la tôle de côté extérieure de ce côté (le trou à bague aussi).
+  const LX = opts.chapeVerin ? [opts.chapeVerin[0], LUG_X[1]] : LUG_X;
+  const LY = opts.chapeVerin ? [opts.chapeVerin[1], LUG.y] : [LUG.y, LUG.y];
+  const LW = opts.chapeVerin ? [[0.04, 0.03], [0.05, 0.05]] : [[0.05, 0.05], [0.05, 0.05]];
   const { at, group, box, cyl, ring } = S;
   const [x0, x1] = [ASSISE.x0, ASSISE.x1];
 
@@ -44,9 +50,11 @@ export default function P003(api) {
     // Tôles de côté (extérieure et intérieure) : voûte au milieu, coins inférieurs chanfreinés.
     const side = [[x0, Y_TOP], [x1, Y_TOP], [x1, 0.66], [x1 - 0.05, Y_BOT], ...arc([0.22, Y_BOT], 0.08, 0, Math.PI / 2, 6),
       ...arc([-0.4, Y_BOT], 0.08, Math.PI / 2, Math.PI, 6), [x0 + 0.05, Y_BOT], [x0, 0.66]];
-    a.push(profilZ(api, side, [[-0.68, 0.73, 0.03]], TS, s * (ZO - TS / 2)));
+    const F = opts.flanc?.cote === s ? opts.flanc : null;
+    if (F) a.push(profilZ(api, F.contour, F.trous, TS, s * (ZO - TS / 2), F.mat || 'red'));
+    else a.push(profilZ(api, side, [[-0.68, 0.73, 0.03]], TS, s * (ZO - TS / 2)));
     a.push(profilZ(api, side, [[-0.68, 0.73, 0.03]], TS, s * (ZI + TS / 2)));
-    a.push(at(ring(0.045, 0.03, 0.008, 'red', { axis: 'z', seg: 24 }), [-0.68, 0.73, s * (ZO + 0.004)]));
+    if (!F) a.push(at(ring(0.045, 0.03, 0.008, 'red', { axis: 'z', seg: 24 }), [-0.68, 0.73, s * (ZO + 0.004)]));
     // Fonds des caissons (de part et d'autre de la voûte).
     for (const [xa, xb] of [[x0 + 0.05, -0.48], [0.3, x1 - 0.05]]) a.push(boxAt(api, [xa, Y_BOT, s * (ZI + TS)], [xb, Y_BOT + 0.012, s * (ZO - TS)]));
     // Tourillons Ø 2 po (gorge de l'anneau élastique) et cordon de soudure.
@@ -56,14 +64,14 @@ export default function P003(api) {
       a.push(S.weldRing(TILT.pin / 2 + 0.003, 0.006, 'red', { axis: 'z', pos: [tx, TILT.y, s * (ZO + 0.003)] }));
     }
     // Chapes des vérins de tilt : joue intérieure épaisse, joue extérieure de 1 po, pont du côté opposé au vérin.
-    LUG_X.forEach((lx, k) => {
-      const used = k === 0, rh = used ? 0.019 : 0.0165;
-      const prof = hull([[lx - 0.05, Y_TOP + 0.014], [lx + 0.05, Y_TOP + 0.014], ...circle([lx, LUG.y], 0.036, 20)]);
+    LX.forEach((lx, k) => {
+      const used = k === 0, rh = used ? 0.019 : 0.0165, ly = LY[k], [w0, w1] = LW[k];
+      const prof = hull([[lx - w0, Y_TOP + 0.014], [lx + w1, Y_TOP + 0.014], ...circle([lx, ly], 0.036, 20)]);
       const zc = TILT.cylZ, zIn = zc - LUG.gap / 2, zOut = zc + LUG.gap / 2;
-      a.push(profilZ(api, prof, [[lx, LUG.y, rh]], zIn - ZO, s * (ZO + zIn) / 2));
-      a.push(profilZ(api, prof, [[lx, LUG.y, rh]], LUG.tOut, s * (zOut + LUG.tOut / 2)));
-      const bx = k === 0 ? lx + 0.0425 : lx - 0.0425; // pont à l'opposé du vérin (le vérin vient de l'arrière en pose)
-      a.push(boxAt(api, [bx - 0.0075, LUG.y - 0.01, s * zIn], [bx + 0.0075, Y_TOP + 0.014, s * zOut]));
+      a.push(profilZ(api, prof, [[lx, ly, rh]], zIn - ZO, s * (ZO + zIn) / 2));
+      a.push(profilZ(api, prof, [[lx, ly, rh]], LUG.tOut, s * (zOut + LUG.tOut / 2)));
+      const bx = k === 0 ? lx + w1 - 0.0075 : lx - 0.0425; // pont à l'opposé du vérin (le vérin vient de l'arrière en pose)
+      a.push(boxAt(api, [bx - 0.0075, ly - 0.01, s * zIn], [bx + 0.0075, Y_TOP + 0.014, s * zOut]));
     });
   }
   // Tôles d'about : lumière ouverte à l'avant (languette du mât), trou rond à l'arrière.
@@ -117,18 +125,18 @@ export default function P003(api) {
 
   // 5 — Paliers lisses 6391K295 (×4, Ø 1 1/4 × 1 1/2 × 1 po) dans les deux joues des chapes arrière ; 7 — pins
   // GA610 Ø 1 1/4 po (×2) à plaquette d'arrêt, enfilées de l'extérieur.
-  const lx = LUG_X[0], zc = TILT.cylZ, zIn = zc - LUG.gap / 2, zOut = zc + LUG.gap / 2;
+  const lx = LX[0], ly = LY[0], zc = TILT.cylZ, zIn = zc - LUG.gap / 2, zOut = zc + LUG.gap / 2;
   for (const s of [-1, 1]) {
     const rot = [Math.PI / 2, 0, 0];
-    api.part('5', at(sleeve(api, 0.75 * IN, 0.625 * IN, 1.0 * IN, 'brass'), [lx, LUG.y, s * (zIn - 0.5 * IN)], rot), [0, -0.12, s * 0.18]);
-    api.part('5', at(sleeve(api, 0.75 * IN, 0.625 * IN, 1.0 * IN, 'brass'), [lx, LUG.y, s * (zOut + 0.5 * IN)], rot), [0, -0.12, s * 0.26]);
+    api.part('5', at(sleeve(api, 0.75 * IN, 0.625 * IN, 1.0 * IN, 'brass'), [lx, ly, s * (zIn - 0.5 * IN)], rot), [0, -0.12, s * 0.18]);
+    api.part('5', at(sleeve(api, 0.75 * IN, 0.625 * IN, 1.0 * IN, 'brass'), [lx, ly, s * (zOut + 0.5 * IN)], rot), [0, -0.12, s * 0.26]);
     const head = s * (zOut + LUG.tOut);
     const pin = group(
       headPin(api, 0.625 * IN, zOut + LUG.tOut - ZO - 0.004, 'steel', { headR: 0.021, headT: 0.004, hole: false }),
       box(0.034, 0.005, 0.07, 'steel', { r: 0.003, pos: [0, 0.0045, 0.022] }),
       cyl(0.0055, 0.006, 'black', { seg: 10, pos: [0, 0.0045, 0.045] }),
     );
-    api.part('7', at(pin, [lx, LUG.y, head], [s * Math.PI / 2, 0, 0]), [0, 0, s * 0.42]);
+    api.part('7', at(pin, [lx, ly, head], [s * Math.PI / 2, 0, 0]), [0, 0, s * 0.42]);
   }
 
   // 8 — Vérin d'avance du mât (fermé) : chape du fond, fond, fût, presse-étoupe, tige chromée, chape de tige ;

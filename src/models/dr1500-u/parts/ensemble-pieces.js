@@ -25,7 +25,7 @@ const BLOCK = { z: [0.312, 0.36], y0: 0.6, cap: 0.775, hw: [0.06, 0.035] }; // s
 const EAR = 0.5 * IN; // tôles des chapes [estimé]
 
 /** Lettres pochoir « DR » et « FAB » (polygones de découpe) dans le plan (u vers la droite, v vers le haut). */
-function lettres(h) {
+export function lettres(h) {
   const e = h * 0.2, g = h * 0.06; // épaisseur du trait, pont du pochoir
   const R = (u0, v0, u1, v1) => rect(u0, v0, u1, v1);
   const bowl = (u0, v0, v1) => { const r = (v1 - v0) / 2; return band(arc([u0, v0 + r], r - e / 2, -Math.PI / 2, Math.PI / 2, 10), e); };
@@ -41,8 +41,9 @@ function lettres(h) {
   };
 }
 
-/** 13 — Frame skud FA601 (un objet). */
-export function frameSkud(api) {
+/** 13 — Frame skud FA601 (un objet). Option `cylFrame` [x, y] : chape du fond des vérins de tilt ailleurs que
+ * TILT.cylFrame (unité réelle, ../pose.js : option `verins`). */
+export function frameSkud(api, { cylFrame = TILT.cylFrame } = {}) {
   const S = api.S;
   const { at, cyl } = S;
   const f = [];
@@ -84,7 +85,7 @@ export function frameSkud(api) {
       f.push(S.boltSet([-1, 1].flatMap((u) => [z0 + 0.012, z1 - 0.012].map((z) => [tx + u * (hw - 0.016), BLOCK.cap, s * z])), 0.5 * IN, 0.1, 'zinc'));
     });
     // Chape du fond du vérin de tilt sur le patin (deux tôles, pin GA608), à l'extérieur du treuil.
-    const [cx, cy] = TILT.cylFrame;
+    const [cx, cy] = cylFrame;
     for (const d of [-1, 1]) {
       f.push(profilZ(api, hull([[cx - 0.06, SKID.top], [cx + 0.06, SKID.top], ...circle([cx, cy], 0.035, 18)]), [[cx, cy, 0.625 * IN + 0.0005]], EAR, s * (TILT.cylZ + d * 0.0255)));
     }
@@ -163,20 +164,21 @@ export function verinsTilt(api) {
 }
 
 /** 15 — Pins GA608 (×2, côtés −Z puis +Z) : Ø 1 1/4 po dans la chape du frame, tête à l'extérieur, trou de goupille. */
-export function pinsTilt(api) {
-  const [cx, cy] = TILT.cylFrame, zo = TILT.cylZ + 0.0255 + EAR / 2;
+export function pinsTilt(api, { cylFrame = TILT.cylFrame } = {}) {
+  const [cx, cy] = cylFrame, zo = TILT.cylZ + 0.0255 + EAR / 2;
   return [-1, 1].map((s) => api.S.at(headPin(api, TILT.cylPin / 2, 2 * (0.0255 + EAR / 2) + 0.008, 'steel', { headR: 0.022, headT: 0.008 }), [cx, cy, s * zo], [s * Math.PI / 2, 0, 0]));
 }
 
-/** Objets des repères de P002 sans page : { '1': [...], '8': [...], '9': [...], '12': [...], '13': [...], '15': [...] }. */
-export function ensemblePieces(api) {
+/** Objets des repères de P002 sans page : { '1': [...], '8': [...], '9': [...], '12': [...], '13': [...], '15': [...] }.
+ * Option `cylFrame` : chape du frame des vérins de tilt (frame et pins ; ../pose.js). */
+export function ensemblePieces(api, { cylFrame } = {}) {
   return {
     '1': blocIO(api),
     '8': pattesExtension(api),
     '9': plaqueAncrage(api),
     '12': verinsTilt(api),
-    '13': frameSkud(api),
-    '15': pinsTilt(api),
+    '13': frameSkud(api, { cylFrame }),
+    '15': pinsTilt(api, { cylFrame }),
   };
 }
 
