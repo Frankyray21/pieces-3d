@@ -40,10 +40,19 @@ Une entrée de `public/equipment/index.json` qui porte `unite` suffit : rien d'a
 | En-tête | bouton « Registre » à droite de « Équipements » (icône seule au téléphone) | `registre.js` |
 | Accueil | section « Registre : machines réelles », après les secteurs, mêmes cartes | `renderCatalogue`, `src/main.js` |
 | Page `#equipements` | puce « Registre : machines réelles » avec le nombre d'unités | `src/ui/features/vitrine.js` |
-| Vue « équipement seul » d'une unité | barre : « Unité réelle », « MRI 2877 » et le type, bouton « Modèle du manuel », retour au registre | `vitrine.js` |
+| Vue « équipement seul » d'une unité | barre : « Unité réelle », « MRI 2877 » et le type, bouton « Modèle du manuel », retour au registre ; titre de la fenêtre « MRI 2877 · STM-1500 · Catalogue équipement 3D » | `vitrine.js` |
+| Outils de la vue 3D d'une unité | les mêmes que son modèle de base : Systèmes, Données, Entretien, Procédures, bulles des pages, schémas… ; fichiers lus dans le dossier du modèle (voir plus bas) ; leurs liens (assemblage, page du manuel) ouvrent l'assemblage ou la page **de l'unité** ; la page Données dit en tête que ses valeurs, identification comprise, sont celles de la machine du manuel | `src/data/extras.js`, `donnees.js` |
 | Vue « équipement seul » d'un modèle qui a des unités | bouton « MRI 2877 » (une unité) ou « Unités réelles » (plusieurs, vers le registre) | `vitrine.js` |
 | Recherche | l'unité se trouve comme machine par « 2877 », « MRI 2877 », son type, « registre » ; ses pièces ne sont pas fouillées à part (elles doubleraient celles du modèle de base), sauf quand l'unité est affichée : c'est alors son modèle de base qui cède la place | `src/ui/features/recherche.js` |
 | Hors ligne et applis | `data.json` et `vitrine.webp` de chaque unité gardés d'avance par le service worker, donc copiés dans les applis Android et ordinateur | `vite.config.js` (greffon `horsLigne`), `scripts/apk-www.mjs` |
+
+Champ `extras` de l'entrée d'index d'une unité, écrit par le même script : les fichiers des outils de son modèle de
+base, par leur chemin dans le dossier du modèle (`["stm-1500/bulles", "stm-1500/donnees", …]`, recopié du champ
+`extras` du modèle). `src/data/extras.js` les lit dans `public/equipment/stm-1500/` et les range sous leur nom court
+pour l'unité : aucun fichier n'est copié dans le dossier de l'unité, et le service worker les garde déjà avec le
+modèle de base (il est dans `SECTEURS`). Quand le modèle de base gagne un outil, relancer
+`node tools/unites/genere.mjs` pour ses unités. Limite connue : le manuel de l'utilisateur (`utilisation`) cherche
+ses images dans le dossier de l'équipement affiché ; aucun modèle de base d'une unité n'en a aujourd'hui.
 
 Champ `unite` de l'entrée d'index, écrit par `tools/unites/genere.mjs` : `{ numero, base, type, photos }`. `type` est
 le nom du modèle de base sans son fabricant (« STM-1500 », « DR1500-U ») ; `photos` le nombre de photos de la machine

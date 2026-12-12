@@ -9,6 +9,8 @@
 // - Tableau « Visserie par assemblage » calculé depuis les listes de pièces
 //   (boulons, vis, écrous, rondelles, goupilles) : quantité par taille.
 // Rien n'est inventé : une donnée absente du manuel n'apparaît pas.
+// Unité réelle du registre (eq.unite.base) : donnees.json est celui du modèle de base (src/data/extras.js) ; une
+// phrase en tête le dit, pour que l'identification de la machine du manuel ne passe pas pour celle de l'unité.
 
 import './donnees.css';
 // Visserie : calcul commun avec le contrôle scripts/check-visserie.mjs.
@@ -141,6 +143,7 @@ export default {
       return `
         <header class="dn-head">
           <p class="dn-intro">${esc(eq.manufacturer)} · ${esc(eq.document?.title || '')}${eq.document?.reference ? ` (${esc(eq.document.reference)}${eq.document.client ? `, client ${esc(eq.document.client)}` : ''})` : ''}</p>
+          ${don && eq.unite?.base ? `<p class="dn-note dn-unite"><b>Unité réelle MRI ${esc(eq.unite.numero)}</b> : données du manuel de son modèle (${esc(eq.unite.type || eq.unite.base)}), reprises telles quelles ; l’identification (numéro de série, client) est celle de la machine du manuel, pas de l’unité.</p>` : ''}
           ${don?.note ? `<p class="dn-note">${esc(don.note)}</p>` : `<p class="dn-note">Fiche technique de l’équipement (sans renvoi de page) et visserie calculée d’après les listes du ${esc(eq.docWord)}.</p>`}
         </header>
         ${cles.length ? `<section class="dn-keys" aria-label="Chiffres clés">${cles.map((k) => `

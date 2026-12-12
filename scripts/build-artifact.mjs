@@ -71,11 +71,17 @@ for (const { id } of catalogue) {
   const [before, after] = data.document.pagePattern.split('{sheet}');
   pagesAbsentes[id] = missing.map((f) => f.slice(prefix.length + before.length, f.length - after.length)).sort();
 }
-for (const { id, extras: names = [] } of catalogue) if (names.includes('utilisation')) pagesAbsentes[`${id}/utilisation`] = '*';
+// Une unité du registre déclare les fichiers de son modèle de base par leur chemin (« stm-1500/bulles ») : la donnée
+// est inscrite une fois, sous ce chemin (src/data/extras.js).
+const court = (name) => name.slice(name.lastIndexOf('/') + 1);
+for (const { id, extras: names = [] } of catalogue) if (names.map(court).includes('utilisation')) pagesAbsentes[`${id}/utilisation`] = '*';
 const publication = JSON.stringify({ pagesAbsentes }).replace(/</g, '\\u003c');
 const extras = {};
 for (const { id, extras: names = [] } of catalogue) {
-  for (const name of names) extras[`${id}/${name}`] = JSON.parse(readFileSync(join(dist, 'equipment', id, `${name}.json`), 'utf8'));
+  for (const name of names) {
+    const source = name.includes('/') ? name : `${id}/${name}`;
+    extras[source] ??= JSON.parse(readFileSync(join(dist, 'equipment', `${source}.json`), 'utf8'));
+  }
 }
 const extrasJson = JSON.stringify(extras).replace(/</g, '\\u003c');
 

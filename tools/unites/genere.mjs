@@ -25,7 +25,7 @@
 // Le champ « unite » écrit dans data.json ({ numero, base, type, usure, solY, photos }) est lu par le site
 // (src/main.js : usure de la vue d'ensemble). Le script inscrit aussi l'unité dans public/equipment/index.json
 // (entrée placée après celle du modèle de base, champ « unite » : { numero, base, type, photos }, type court
-// « STM-1500 ») : c'est cette entrée qui la fait paraître au registre (src/ui/features/registre.js, recherche, hors
+// « STM-1500 » ; champ « extras » : les fichiers des outils du modèle de base, par leur chemin « stm-1500/bulles ») : c'est cette entrée qui la fait paraître au registre (src/ui/features/registre.js, recherche, hors
 // ligne et applis : vite.config.js) ; l'image est public/equipment/<id>/vitrine.webp.
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -78,17 +78,22 @@ for (const id of ids) {
   console.log(`${id} : public/equipment/${id}/data.json écrit (base ${fiche.base}, ${Object.keys(data.assemblies).length} assemblages, racine ${data.root})`);
 
   // Entrée de l'index : texte inséré ou remplacé sur place, sans réécrire le reste du fichier.
+  const chemin = resolve(RACINE, 'public/equipment/index.json');
+  let index = readFileSync(chemin, 'utf8');
+  // Outils du modèle de base (Données, Entretien, Systèmes, Procédures, Bulles…) : ses fichiers, déclarés par leur
+  // chemin dans le dossier du modèle (« stm-1500/bulles »), lus de là par src/data/extras.js, sans copie.
+  const extrasBase = (JSON.parse(index).equipment.find((e) => e.id === fiche.base)?.extras || []).filter((n) => !n.includes('/'));
   const entree = {
     id, name: fiche.name, manufacturer: base.manufacturer, category: `${base.category} — unité réelle`,
     thumbnail: `equipment/${id}/vitrine.webp`,
+    ...(extrasBase.length ? { extras: extrasBase.map((n) => `${fiche.base}/${n}`) } : {}),
     unite: { numero: String(fiche.numero), base: fiche.base, type: typeCourt(base), photos: fiche.photos ?? 0 },
     status: fiche.status || `Unité réelle MRI ${fiche.numero} : machine modélisée d'après ${fiche.photos || 'les'} photos de la machine elle-même ; listes de pièces et pages du manuel du modèle ${base.name}`,
   };
   const bloc = JSON.stringify(entree, null, 2)
     .replace(/"unite": \{\s+"numero": ("[^"]*"),\s+"base": ("[^"]*"),\s+"type": ("[^"]*"),\s+"photos": (\d+)\s+\}/, '"unite": { "numero": $1, "base": $2, "type": $3, "photos": $4 }')
+    .replace(/"extras": \[\s+([^\]]*?)\s+\]/, (_, l) => `"extras": [${l.split(/,\s+/).join(', ')}]`)
     .split('\n').map((l) => `    ${l}`).join('\n');
-  const chemin = resolve(RACINE, 'public/equipment/index.json');
-  let index = readFileSync(chemin, 'utf8');
   const debutDe = (x) => index.indexOf(`    {\n      "id": "${x}"`);
   const finDe = (i) => { const m = /^ {4}\}(,?)$/m.exec(index.slice(i)); return { debut: i + m.index, fin: i + m.index + m[0].length, virgule: m[1] === ',' }; };
   let i = debutDe(id);

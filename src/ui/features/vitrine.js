@@ -128,6 +128,15 @@ export default {
           <button type="button" class="btn" data-vitrine-pieces>${icon('liste', { size: 16 })}<span class="vitrine-long"> Voir les pièces</span><span class="vitrine-court"> Pièces</span></button>
         </span>`;
     };
+    // Titre de la fenêtre de la vue « équipement seul » : le nom de la machine ; pour une unité du registre, son
+    // numéro et son type, comme François les dit (« MRI 2877 · STM-1500 · Catalogue équipement 3D »).
+    const titreSeul = () => {
+      const eq = ctx.equipment;
+      if (!eq) return '';
+      const entree = ctx.index.find((e) => e.id === eq.id);
+      const nom = estUnite(entree) ? [numeroDe(entree), typeDe(entree)].filter(Boolean).join(' · ') : eq.name;
+      return `${nom} · Catalogue équipement 3D`;
+    };
     function entre() {
       seul = true;
       document.body.classList.add('vitrine-seul');
@@ -136,7 +145,7 @@ export default {
       barre.hidden = false;
       // Fenêtre ou onglet : le nom de la machine (plutôt que celui de l'assemblage d'ensemble).
       titreVue = document.title;
-      if (ctx.equipment) document.title = `${ctx.equipment.name} · Catalogue équipement 3D`;
+      if (ctx.equipment) document.title = titreSeul();
       ctx.viewer.select(null);
       ctx.ui.sidePanel.closeAll();
       ctx.emit('vitrine:seul', { on: true });
@@ -147,7 +156,7 @@ export default {
       seul = false;
       document.body.classList.remove('vitrine-seul');
       barre.hidden = true;
-      if (titreVue && document.title === `${ctx.equipment?.name} · Catalogue équipement 3D`) document.title = titreVue;
+      if (titreVue && document.title === titreSeul()) document.title = titreVue;
       ctx.emit('vitrine:seul', { on: false });
       setTimeout(() => { window.dispatchEvent(new Event('resize')); ctx.viewer.frame(); }, 80);
     }

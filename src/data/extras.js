@@ -11,6 +11,13 @@
 // inscrites dans la page (<script type="application/json" id="extras">,
 // scripts/build-artifact.mjs), sans fichier à publier ni requête.
 // Les fonctions les lisent ensuite sans attendre (ctx.equipmentData).
+//
+// Unité réelle du registre (docs/registre.md) : elle offre les outils de son modèle de base sans copie des fichiers.
+// Son entrée d'index (tools/unites/genere.mjs) les déclare par leur chemin dans le dossier du modèle :
+// « extras »: ["stm-1500/bulles", "stm-1500/donnees", …]. Un nom qui contient « / » est lu dans
+// public/equipment/<chemin>.json et rangé sous son nom court (« bulles ») pour l'unité : les fonctions le lisent
+// comme si le fichier était dans le dossier de l'unité. Les repères qu'il contient (assemblages « P019 », pages
+// « P008 ») sont ceux du modèle, que l'unité reprend : ils ouvrent l'assemblage ou la page de l'unité.
 
 const BY = new Map(); // « <id>/<nom> » → données
 
@@ -25,16 +32,18 @@ const INLINE = (() => {
  */
 export async function loadExtras(id, names = []) {
   await Promise.all(names.map(async (name) => {
-    const key = `${id}/${name}`;
+    // « stm-1500/bulles » : fichier du modèle de base, rangé sous « <unité>/bulles ».
+    const source = name.includes('/') ? name : `${id}/${name}`;
+    const key = `${id}/${source.slice(source.lastIndexOf('/') + 1)}`;
     if (BY.has(key)) return;
-    if (key in INLINE) { BY.set(key, INLINE[key]); return; }
+    if (source in INLINE) { BY.set(key, INLINE[source]); return; }
     try {
-      const res = await fetch(`equipment/${id}/${name}.json`);
+      const res = await fetch(`equipment/${source}.json`);
       if (!res.ok) throw new Error(String(res.status));
       BY.set(key, await res.json());
     } catch (err) {
       BY.set(key, null);
-      console.warn(`[données] ${key}.json non chargé`, err);
+      console.warn(`[données] ${source}.json non chargé`, err);
     }
   }));
 }
