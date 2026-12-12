@@ -65,7 +65,10 @@ for (const id of ids) {
       const pris = new Set(racine.parts.map((r) => String(r[0])));
       for (const l of lignes) {
         if (pris.has(String(l[0]))) throw new Error(`${id} : repère ${l[0]} déjà pris dans ${data.root}`);
-        racine.parts.push(l);
+        // Ligne ajoutée d'après les photos, sans numéro de pièce : la liste affiche « Hors manuel » au lieu de la
+        // signaler comme un numéro manquant du manuel.
+        const sansNumero = !l[1] && !(l[4] && (l[4].pnText || l[4].pseudo || l[4].supplier || l[4].nss));
+        racine.parts.push(sansNumero ? [l[0], l[1], l[2], l[3], { pnText: 'Hors manuel', ...(l[4] || {}) }] : l);
       }
     }
   }

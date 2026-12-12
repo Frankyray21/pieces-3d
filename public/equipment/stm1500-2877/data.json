@@ -221,6 +221,7 @@
      1,
      "PLANCHER (planches 3 × 8 sur madriers 6 × 6)",
      {
+      "pnText": "Hors manuel",
       "note": "Hors manuel, d'après les photos photo-1, photo-2, photo-3 et photo-5 : plancher de la place de travail qui porte la machine."
      }
     ],
@@ -230,6 +231,7 @@
      1,
      "TIGE DE FORAGE (taille B)",
      {
+      "pnText": "Hors manuel",
       "note": "Hors manuel, d'après la photo-5 : tige dans le mandrin et le serre-tiges, qui dépasse vers l'arrière jusqu'au guide de tiges, rubans bleus."
      }
     ],
@@ -239,6 +241,7 @@
      1,
      "TÔLE PERFORÉE SUR L'OUVERTURE DU CAPOT AVANT DU TREUIL",
      {
+      "pnText": "Hors manuel",
       "note": "Hors manuel, d'après la photo-3 et la photo-4 : le manuel (pages 8.0 à 8.3) laisse à jour l'ouverture de contrôle du câble du capot avant UM-032-108A ; sur l'unité, une tôle perforée rouillée la couvre. Dimensions de l'ouverture du manuel, débord de 10 mm estimé."
      }
     ]
