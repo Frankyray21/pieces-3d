@@ -9,7 +9,7 @@
 //   ne devient actif qu'avec un cache complet.
 // - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, polices) est
 //   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau.
-// - Autres pages du site (simulation/, anciens visualiseurs des compresseurs) : chacune a son propre fichier. Elles
+// - Autres pages du site (page Simulation bêta beta-k7r2q9/, anciens visualiseurs des compresseurs) : chacune a son propre fichier. Elles
 //   sont demandées au réseau, pour avoir la version publiée ; sans réseau, la copie gardée à la dernière visite.
 // - Mise à jour : le navigateur relit sw.js à chaque ouverture avec du réseau ; une nouvelle version s'installe en
 //   arrière-plan et sert la page au chargement suivant. Le simulateur DU (simulateur-du/) a son propre service worker.

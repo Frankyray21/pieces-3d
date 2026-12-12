@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import base from './vite.config.js';
 
-// Empreinte du dossier de la page (public/simulation/ : place de travail des foreuses au diamant, vignettes de
+// Empreinte du dossier de la page (public/beta-k7r2q9/ : place de travail des foreuses au diamant, vignettes de
 // l'accueil). Ces fichiers gardent leur nom d'une version à l'autre ; le code ajoute l'empreinte à leur adresse
 // (src/simulation/outils.js, fichier()) pour qu'un fichier modifié soit repris malgré les copies gardées par le
 // navigateur ou par le service worker du catalogue.
@@ -20,12 +20,12 @@ function empreinteDossier(dossier) {
   return h.digest('hex').slice(0, 10);
 }
 
-// Page Simulation (simulation/) : séparée du catalogue des équipements, compilée après le site dans le même dossier
+// Page Simulation, version bêta privée (adresse non publiée beta-k7r2q9/, demande de François 2026-12-12) : séparée du catalogue des équipements, compilée après le site dans le même dossier
 // dist (sans le vider ni recopier public/). Chaque machine est un morceau chargé à la demande (modèle construit
 // seulement quand on lance sa simulation).
 export default defineConfig({
   ...base,
-  define: { ...base.define, __EMPREINTE_SIM__: JSON.stringify(empreinteDossier(resolve(import.meta.dirname, 'public/simulation'))) },
+  define: { ...base.define, __EMPREINTE_SIM__: JSON.stringify(empreinteDossier(resolve(import.meta.dirname, 'public/beta-k7r2q9'))) },
   publicDir: false,
   plugins: [],
   build: {
@@ -33,7 +33,7 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: false,
     rollupOptions: {
-      input: resolve(import.meta.dirname, 'simulation/index.html'),
+      input: resolve(import.meta.dirname, 'beta-k7r2q9/index.html'),
       output: {
         inlineDynamicImports: false,
         entryFileNames: 'assets/simulation-[hash].js',

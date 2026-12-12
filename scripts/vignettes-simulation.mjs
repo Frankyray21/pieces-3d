@@ -7,11 +7,11 @@
 // Mode d'emploi (aperçu de la page compilée lancé à part) :
 //   npm run build
 //   npx vite preview --port 4182 --strictPort &
-//   node scripts/vignettes-simulation.mjs --url http://localhost:4182/simulation/ --out public/simulation/vignettes
-//   node scripts/vignettes-simulation.mjs --url http://localhost:4182/simulation/ --out public/simulation/vignettes stm-1500 dr1500-u
+//   node scripts/vignettes-simulation.mjs --url http://localhost:4182/beta-k7r2q9/ --out public/beta-k7r2q9/vignettes
+//   node scripts/vignettes-simulation.mjs --url http://localhost:4182/beta-k7r2q9/ --out public/beta-k7r2q9/vignettes stm-1500 dr1500-u
 // Sans nom de machine, toutes les machines du tableau CADRAGES sont refaites. Options : --url (défaut
-// http://localhost:4182/simulation/), --out (défaut public/simulation/vignettes), --max-ko 150, --qualite haute.
-// Les vignettes vont dans public/ : relancer `npm run build` (ou les recopier dans dist/simulation/vignettes/) pour
+// http://localhost:4182/beta-k7r2q9/), --out (défaut public/beta-k7r2q9/vignettes), --max-ko 150, --qualite haute.
+// Les vignettes vont dans public/ : relancer `npm run build` (ou les recopier dans dist/beta-k7r2q9/vignettes/) pour
 // les voir dans l'aperçu.
 // Playwright n'est pas une dépendance du projet : variable PW = chemin du paquet installé (ex. PW=$(npm root -g)/playwright).
 // Rendu logiciel (sans carte graphique) : compter une à trois minutes par machine.
@@ -27,8 +27,8 @@ const opt = (nom, def) => {
   const i = args.indexOf(`--${nom}`);
   return i >= 0 ? args.splice(i, 2)[1] : def;
 };
-const url = opt('url', 'http://localhost:4182/simulation/');
-const sortie = opt('out', 'public/simulation/vignettes');
+const url = opt('url', 'http://localhost:4182/beta-k7r2q9/');
+const sortie = opt('out', 'public/beta-k7r2q9/vignettes');
 const maxOctets = Number(opt('max-ko', '150')) * 1024;
 const qualite = opt('qualite', 'haute');
 const L = 1200, H = 800;

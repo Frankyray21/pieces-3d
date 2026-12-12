@@ -1322,10 +1322,7 @@ function renderCatalogue() {
       <div class="applis-texte"><strong>Catalogue équipement 3D</strong><span>L'app du catalogue des équipements, utilisable sans réseau : Android, ou ordinateur (Windows, Mac, Linux).</span></div>
       <div class="applis-liens"><a class="btn primary" href="${APP_APK}" download>Télécharger l'APK Android</a><a class="btn primary" href="${APP_PC}" download>Télécharger pour Windows</a><a class="btn" href="${APP_PC_TOUS}" target="_blank" rel="noopener">Mac et Linux</a></div>
     </section>`}
-    <section class="applis" aria-label="Simulation">
-      <div class="applis-texte"><strong>Simulation</strong><span>Le simulateur d'opérateur DU et les équipements simulés ont leur propre page, à part du catalogue.</span></div>
-      <div class="applis-liens"><a class="btn primary" href="${DANS_APK ? 'simulation/index.html' : 'simulation/'}">Ouvrir la simulation</a></div>
-    </section>
+    ${/* page Simulation : version bêta privée, plus liée depuis le catalogue (François, 2026-12-12) */ ''}
     ${SECTEURS.map((sec) => {
       const eqs = sec.ids.map((id) => S.index.find((e) => e.id === id)).filter(Boolean);
       return `<section class="secteur"><h2>${esc(sec.titre)}</h2><div class="cards">

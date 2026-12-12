@@ -15,7 +15,7 @@ on:
     paths:
       - 'src/**'
       - 'simulateur-du/**'
-      - 'simulation/**'
+      - 'beta-k7r2q9/**'
       - 'public/simulateur-du/**'
       - 'public/equipment/**'
       - 'vite.config.js'

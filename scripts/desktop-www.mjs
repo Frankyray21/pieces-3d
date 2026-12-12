@@ -11,8 +11,7 @@ const APK = resolve(RACINE, 'apk/www');
 const WWW = resolve(RACINE, 'desktop/www');
 
 if (!existsSync(resolve(APK, 'index.html'))) throw new Error('apk/www absent : lancer node scripts/apk-www.mjs');
-if (!existsSync(resolve(APK, 'simulation/index.html'))) throw new Error('apk/www sans la page Simulation : relancer node scripts/apk-www.mjs');
 rmSync(WWW, { recursive: true, force: true });
 cpSync(APK, WWW, { recursive: true });
 const compte = (d) => readdirSync(d, { withFileTypes: true }).reduce((n, f) => n + (f.isDirectory() ? compte(resolve(d, f.name)) : 1), 0);
-console.log(`desktop/www : contenu de l'APK (${compte(WWW)} fichiers, dont la page Simulation)`);
+console.log(`desktop/www : contenu de l'APK (${compte(WWW)} fichiers)`);
