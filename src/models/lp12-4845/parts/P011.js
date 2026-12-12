@@ -14,7 +14,13 @@
 import { inch } from '../dim.js';
 import { graisseur } from './P006.js';
 
-export default function P011(api) {
+// Option additive (montage de la jambe, position de forage de F001) : opts.nq = nombre de rallonges NQ 24 po montées
+// (2 par défaut), opts.bq = rallonges BQ de la coulisse, du haut vers le bas, en pouces ([24, 16] par défaut),
+// opts.dehors = longueur de coulisse BQ sortie sous le tube frein (0,3 + 16 po par défaut). Longueur entre axes :
+// 0,464 + 0,6096 · nq + dehors (2,39 m par défaut). Exporté : longueurPatte().
+export const longueurPatte = ({ nq = 2, dehors = 0.3 + inch(16) } = {}) => 0.464 + inch(24) * nq + dehors;
+
+export default function P011(api, opts = {}) {
   const { S } = api;
   const { at, group, box, cyl, ring } = S;
   const rNQ = 0.06985 / 2, iNQ = 0.0603 / 2, rBQ = 0.0556 / 2, iBQ = 0.046 / 2;
@@ -47,10 +53,9 @@ export default function P011(api) {
   y -= 0.03;
 
   // ---------------------------------------------------------------- 4 — deux rallonges NQ 24 po
-  api.part('4', tige(rNQ, iNQ, L24, y), ex(0.14));
-  y -= L24;
-  api.part('4', tige(rNQ, iNQ, L24, y), ex(0.06));
-  y -= L24;
+  const nq = opts.nq ?? 2;
+  if (nq > 0) { api.part('4', tige(rNQ, iNQ, L24, y), ex(0.14)); y -= L24; }
+  if (nq > 1) { api.part('4', tige(rNQ, iNQ, L24, y), ex(0.06)); y -= L24; }
 
   // ---------------------------------------------------------------- 1 — tube frein NQ, 2 — mâchoire, 3 — vis
   const yf = y, Lf = 0.26;
@@ -68,11 +73,21 @@ export default function P011(api) {
 
   // ---------------------------------------------------------------- 9, 8 — coulisse BQ (sortie de 0,3 m), 10, 11, 12
   const sortie = 0.3;
-  let yb = y + L24 + L16 - sortie - L16; // haut de la rallonge BQ 24 po, engagée dans les NQ
-  api.part('9', tige(rBQ, iBQ, L24, yb), ex(-0.12));
-  yb -= L24;
-  api.part('8', tige(rBQ, iBQ, L16, yb), ex(-0.2));
-  yb -= L16;
+  let yb;
+  if (!opts.bq && opts.dehors == null) {
+    yb = y + L24 + L16 - sortie - L16; // haut de la rallonge BQ 24 po, engagée dans les NQ
+    api.part('9', tige(rBQ, iBQ, L24, yb), ex(-0.12));
+    yb -= L24;
+    api.part('8', tige(rBQ, iBQ, L16, yb), ex(-0.2));
+    yb -= L16;
+  } else {
+    // (coulisse BQ : rallonges empilées, le bas sorti de opts.dehors sous le tube frein ; le haut reste engagé dans
+    // le tube frein et les rallonges NQ montées)
+    const bq = (opts.bq ?? [24, 16]).map((p) => inch(p));
+    const dehors = opts.dehors ?? sortie + L16;
+    yb = y - dehors + bq.reduce((a, b) => a + b, 0);
+    for (const L of bq) { api.part(L > inch(20) ? '9' : '8', tige(rBQ, iBQ, L, yb), ex(L > inch(20) ? -0.12 : -0.2)); yb -= L; }
+  }
   api.part('10', group(
     at(cyl(rBQ - 0.003, 0.03, 'black', { seg: 32 }), [0, yb + 0.015, 0]),
     at(cyl(rBQ + 0.004, 0.03, 'red', { seg: 32 }), [0, yb - 0.015, 0]),

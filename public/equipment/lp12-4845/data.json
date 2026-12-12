@@ -10316,7 +10316,7 @@
      "PATTE DE STIFF",
      {
       "link": "P011",
-      "note": "Patte de stiff (béquille télescopique) : jambe télescopique en tiges de forage posée sous la glissière en position de forage (dessin de la page 1) ; elle n'est pas montée en position de transport et n'apparaît pas sur les photos.",
+      "note": "Patte de stiff (béquille télescopique) : jambe télescopique en tiges de forage posée sous la glissière en position de forage (dessin de la page 1) ; elle n'est pas montée en position de transport. En position de forage (vue F001, d'après les photos de la machine au front), les deux pattes sont posées sous le mât : l'avant vers le bas du front, l'arrière au sol.",
       "no3d": true
      }
     ],
@@ -10326,7 +10326,7 @@
      2,
      "PIED PATTE DE STIFF",
      {
-      "note": "Pied de patte de stiff : jambe télescopique en tiges de forage posée sous la glissière en position de forage (dessin de la page 1) ; elle n'est pas montée en position de transport et n'apparaît pas sur les photos.",
+      "note": "Pied de patte de stiff : semelle au bas de la jambe télescopique (dessin de la page 1) ; pas monté en position de transport. En position de forage (vue F001), un pied au bas de chaque patte : contre le bas du front pour la patte avant, au sol pour la patte arrière.",
       "no3d": true
      }
     ],

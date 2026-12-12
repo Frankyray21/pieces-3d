@@ -364,5 +364,29 @@ export default function P004(api, opts = {}) {
     part('17', autourP0(p), [0.35, -0.25, s * 0.35]);
   }
 
+  // ---------------------------------------------------------------- 11 — pattes de stiff (×2), 12 — pieds (×2)
+  // Seulement en position de forage (K.pattes, forage.js) : jambe P011 montée selon sa place (rallonges), de la
+  // goupille du haut sous le mât à celle du pied ; pied GA063 : semelle carrée posée sur la surface d'appui (sol, ou
+  // bas du front pour la jambe avant) et oreille percée entre les deux joues du bas de la jambe.
+  for (const [k, pt] of (K?.pattes || []).entries()) {
+    const V = (a) => new api.THREE.Vector3(...a);
+    const h = V(pt.haut), b = V(pt.bas);
+    const ey = h.clone().sub(b).normalize(), ez = V([0, 0, 1]), ex = ey.clone().cross(ez).normalize();
+    const jambe = group(api.sub('P011', { nq: pt.nq, bq: pt.bq, dehors: pt.dehors }));
+    new api.THREE.Matrix4().makeBasis(ex, ey, ez).setPosition(h).decompose(jambe.position, jambe.quaternion, jambe.scale);
+    part('11', jambe, [0.3 * (k ? -1 : 1), -0.2, -0.3]);
+    // Pied : y local = normale de la surface d'appui (vers la jambe), axe de la goupille selon z.
+    const n = V(pt.bas.y > 0.2 ? [-1, 0, 0] : [0, 1, 0]);
+    const nx = n.clone().cross(ez).normalize();
+    const { y: yp, cote, ep } = pt.pied;
+    const pied = group(
+      box(cote, ep, cote, M.gris, { r: 0.003, pos: [0, ep / 2, 0] }),
+      S.extrude([[-0.035, ep], [0.035, ep], [0.035, yp], ...[...Array(9).keys()].map((i) => [Math.cos((i / 8) * Math.PI) * 0.035, yp + Math.sin((i / 8) * Math.PI) * 0.035])], 0.03, M.gris, { holes: [[0, yp, 0.0127]], bevel: 0.001 }),
+    );
+    const o = b.clone().sub(n.clone().multiplyScalar(yp));
+    new api.THREE.Matrix4().makeBasis(nx, n, ez).setPosition(o).decompose(pied.position, pied.quaternion, pied.scale);
+    part('12', pied, [0.3 * (k ? -1 : 1), -0.3, -0.3]);
+  }
+
   return { view: { dir: [0.5, 0.45, -1.0] } };
 }

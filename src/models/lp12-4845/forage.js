@@ -16,6 +16,8 @@
 import * as THREE from 'three';
 import { MAT } from './dim.js';
 import { GA } from './parts/P004.js';
+import { MAST, TABLE_X } from './parts/P014.js';
+import { longueurPatte } from './parts/P011.js';
 
 const deg = Math.PI / 180;
 
@@ -46,12 +48,30 @@ export const POSE_FORAGE = {
   coulisse: 1.42,
   // Stabilisateurs avant abaissés autour de l'axe de leur bras sur la chape (négatif : le pied descend) jusqu'à
   // poser les dents au sol (photos : pied denté au sol de chaque côté).
-  stabilisateurs: -19,
+  stabilisateurs: -18.75,
 };
 
+// Pattes de stiff SA616 (P004 ligne 11) et leurs pieds GA063 (ligne 12), posées sous le mât comme sur les photos.
+// haut : axe de la goupille du haut dans le repère du mât (P014 : x vers l'avant, y côté table, z vers la droite ;
+// le dessous du mât en forage est z = −0,245) ; montage de la jambe (P011 : nq, bq, dehors) ; bas : où le pied se
+// pose. Le manuel ne cote pas la position de service : relevée sur les photos.
+//   - avant : de sous le bout avant du mât (photo de la tête : jambe partant du bas de la plaque d'ancrage) vers le
+//     bas du front, pied appuyé à 0,3 m du sol ; manchon (tube frein) au milieu de la jambe sur la photo : une
+//     rallonge NQ au-dessus, coulisse BQ (24 + 16 po) sortie de 0,5 m dessous ;
+//   - arrière : sous le mât derrière la tête de rotation, presque verticale, pied au sol, penchée vers l'arrière
+//     (les deux photos) ; jambe courte : sans rallonge NQ, coulisse BQ de 24 po seulement, engagée de 0,12 m dans le tube frein.
+// Pied GA063 : semelle carrée et oreille percée ; axe de la goupille à GA063.y de la semelle (cotes estimées d'après la
+// page 1 du manuel GA035).
+export const GA063 = { y: 0.076, cote: 0.16, ep: 0.016 };
+export const PATTES = [
+  { haut: [0.1, 0, -0.285], nq: 1, bq: [24, 16], dehors: 0.5, bas: { y: 0.3, vers: [1, 0, 0] } },
+  { haut: [TABLE_X - 0.35, 0, -0.285], nq: 0, bq: [24], dehors: 0.49, bas: { y: GA063.y, vers: [-1, 0, 0] } },
+];
+
 // Tige de forage NQ en place (ligne 14 de F001, hors manuel) : Ø ext. 69,9 mm, Ø int. 60,3 mm ; bout avant à
-// TIGE.sortie dans le repère du mât (devant la plaque d'ancrage, x = 0,2), là où la photo la voit entrer dans le front.
-export const TIGE = { r: 0.06985 / 2, ri: 0.0603 / 2, sortie: 1.4 };
+// TIGE.sortie dans le repère du mât (devant la plaque d'ancrage, x = 0,2) : elle entre dans le front là où la patte
+// de stiff avant s'y appuie (photo de la tête : tige et patte arrivent au front à la même distance de la plaque).
+export const TIGE = { r: 0.06985 / 2, ri: 0.0603 / 2, sortie: 1.6 };
 
 const rotAutour = (p, u, a) => {
   const t = new THREE.Matrix4().makeTranslation(p[0], p[1], p[2]);
@@ -99,7 +119,16 @@ export function chaine(pose = POSE_FORAGE) {
   const th = new THREE.Vector3(...TH).applyMatrix4(rotAutour(C, [0, 0, 1], (pose.inclinaison || 0) * deg));
   const dA = Math.atan2(th.y - TL[1], th.x - TL[0]) - Math.atan2(TH[1] - TL[1], TH[0] - TL[0]);
   const verin14 = bras.clone().multiply(rotAutour(TL, [0, 0, 1], dA));
-  return { bras, support, lcouronne, glissiere, mat, verin14, stabilisateurs: (pose.stabilisateurs || 0) * deg, pose: { ...pose, couronne2: b2 } };
+  // Pattes de stiff : goupille du haut sous le mât (repère du mât → machine), goupille du bas à la hauteur voulue,
+  // dans le plan vertical qui contient la direction « vers », à la longueur de la jambe montée.
+  const RM = repereMat({ mat });
+  const pattes = PATTES.map((pt) => {
+    const h = new THREE.Vector3(...pt.haut).applyMatrix4(RM);
+    const L = longueurPatte(pt), dy = h.y - pt.bas.y, dh = Math.sqrt(Math.max(0, L * L - dy * dy));
+    const v = new THREE.Vector3(...pt.bas.vers).normalize();
+    return { ...pt, haut: h.toArray(), bas: [h.x + v.x * dh, pt.bas.y, h.z + v.z * dh], L, pied: GA063 };
+  });
+  return { bras, support, lcouronne, glissiere, mat, verin14, pattes, stabilisateurs: (pose.stabilisateurs || 0) * deg, pose: { ...pose, couronne2: b2 } };
 }
 
 /** Point (repère machine, transport) transformé par une matrice de la chaîne. */
