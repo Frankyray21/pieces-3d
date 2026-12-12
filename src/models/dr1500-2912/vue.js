@@ -11,9 +11,9 @@ import { GROS_CABLE } from '../dr1500-u/parts/P026.js';
 import { matricesPose } from '../dr1500-u/pose.js';
 import { boyaux } from '../dr1500-u/parts/_boyaux.js';
 import { plancherUnite } from '../unites/plancher.js';
-import { mat } from '../../viewer/materials.js';
+import { mat, withFinish } from '../../viewer/materials.js';
 
-const QUALITY = 0.35;
+const QUALITY = 0.35; // facettes allégées, comme la vue d'ensemble du modèle de type
 
 /**
  * Disposition de la place relevée à l'œil sur la seule photo place-de-travail (prise du côté −Z, en arrière de la
@@ -53,7 +53,40 @@ function recolore(drill) {
       else if (c[o.material?.name]) o.material = mat(c[o.material.name]);
     });
   }
-} // facettes allégées, comme la vue d'ensemble du modèle de type
+}
+
+/**
+ * Rouge de l'unité : sur les photos (vue-ensemble, place-de-travail), la peinture rouge est passée et ternie par
+ * plaques, avec peu de rouille franche. Peintures propres à l'unité (clones de la matière « red » du modèle de type,
+ * finition paintRust : larges plages ternies, rouille rare et claire) ; la matière commune n'est pas modifiée.
+ * Appliquées à tout ce qui reste rouge après recolore() : la foreuse (mât, table, tête : un peu de rouille), le groupe
+ * hydraulique et le waterpack (grands panneaux ternis, presque sans rouille).
+ */
+const ROUGES = {
+  foreuse: ['rouge-2912', 0xa3262a, { rust: 0.12, rs: 5, rz: 0.9, re: 0.5, rh: 1, rc: 0.6 }],
+  carter: ['rouge-2912-carter', 0xa3262a, { rust: 0.035, rs: 4, rz: 0.5, re: 0.4, rh: 1, rc: 0.5 }],
+};
+const PEINTURES = new Map();
+function rougeTerni(sorte) {
+  const [nom, couleur, reglages] = ROUGES[sorte];
+  if (!PEINTURES.has(nom)) {
+    const m = mat('red').clone();
+    m.name = nom;
+    m.color.setHex(couleur);
+    PEINTURES.set(nom, withFinish(m, 'paintRust', reglages));
+  }
+  return PEINTURES.get(nom);
+}
+function ternir(sorte, ...objets) {
+  const rouge = rougeTerni(sorte);
+  for (const obj of objets) {
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      if (Array.isArray(o.material)) o.material = o.material.map((m) => (m.name === 'red' ? rouge : m));
+      else if (o.material?.name === 'red') o.material = rouge;
+    });
+  }
+}
 
 /**
  * Pose de la foreuse relevée sur la photo vue-ensemble (caméra et méthode : docs/unites/dr1500-2912.md) :
@@ -187,6 +220,8 @@ export default function P001(api) {
   const drill = place('P002', ROOT.DRILL, { pose: POSE });
   recolore(drill);
   const pack = place('P007', PLACE.PACK), water = place('P009', PLACE.WATER), cons = place('P026', PLACE.CONSOLE, { grosCable: CABLE_CONSOLE.troncon });
+  ternir('foreuse', drill);
+  ternir('carter', pack, water);
   salir(drill, [pack, water]);
   const M = matricesPose(POSE);
   const liens = boyaux(api, { drill, pack, water, cons }, { tete: M.table, assise: M.bascule, rot: { couloir: COULOIR, off1: [VOIES.B, VOIES.drain, VOIES.A], traces: tracesTete(M) }, io: COULOIR_IO, eau: COULOIR_EAU, cable: { ...CABLE, ...CABLE_CONSOLE } });
