@@ -451,6 +451,16 @@
       "status": "Manuel de pièces s/n STM-1500-128 (96 pages) : 42 assemblages et 7 documents ; 3D réaliste de la foreuse (traîneau, avance à 0°, tête Boyles, serre-tiges, vérins, treuil), du groupe hydraulique 125 HP et de la console ; rendus Blender"
     },
     {
+      "id": "stm1500-2885",
+      "name": "STM-1500 — unité MRI 2885",
+      "manufacturer": "Usinage Marcotte",
+      "category": "Foreuse souterraine — unité réelle",
+      "thumbnail": "equipment/stm1500-2885/vitrine.webp",
+      "extras": ["stm-1500/bulles", "stm-1500/donnees", "stm-1500/entretien", "stm-1500/procedures", "stm-1500/systemes"],
+      "unite": { "numero": "2885", "base": "stm-1500", "type": "STM-1500", "photos": 4 },
+      "status": "Unité réelle MRI 2885 : STM-1500 en place de travail, mât basculé, rallonge sortie, jambes posées, modélisée d'après 4 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
+    },
+    {
       "id": "stm1500-2877",
       "name": "STM-1500 — unité MRI 2877",
       "manufacturer": "Usinage Marcotte",

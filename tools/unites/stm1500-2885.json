@@ -1,0 +1,235 @@
+{
+  "id": "stm1500-2885",
+  "base": "stm-1500",
+  "numero": "2885",
+  "name": "STM-1500 — unité MRI 2885",
+  "serial": "Unité MRI 2885",
+  "usure": "service",
+  "photos": 4,
+  "specs": [
+    [
+      "Unité",
+      "MRI 2885 (machine réelle, modélisée d'après ses photos)"
+    ]
+  ],
+  "racine": {
+    "titleFr": "STM-1500, unité MRI 2885 : la machine telle que photographiée",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 40° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouges posées entre le traîneau et le bout arrière de la poutre, traîneau et treuil noirs, poutre d'avance rouge sombre, le tout sur un plancher de planches dont le pied du mât dépasse. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles sur les photos).",
+    "lignes": [
+      [
+        "4",
+        "",
+        1,
+        "PLANCHER (planches 3 × 8 sur madriers 6 × 6)",
+        {
+          "note": "Hors manuel, d'après les photos vue-ensemble, vue-cote et vue-arriere : plancher de la place de travail qui porte la machine."
+        }
+      ]
+    ]
+  },
+  "solY": 0,
+  "assemblages": {
+    "P010": {
+      "parts": [
+        [
+          "1",
+          "FBRA-002-150BM",
+          1,
+          "DRILL FRAME",
+          {
+            "link": "P011"
+          }
+        ],
+        [
+          "2",
+          "FBRA-002-300BB",
+          1,
+          "FEED FRAME",
+          {
+            "link": "P013"
+          }
+        ],
+        [
+          "3",
+          "FBRA-002-305BB",
+          1,
+          "FOOT PLATE"
+        ],
+        [
+          "4",
+          "FBRA-002-400HH",
+          1,
+          "WIRE LINE",
+          {
+            "link": "P042"
+          }
+        ],
+        [
+          "5",
+          "FBRA-002-600BB",
+          1,
+          "FEED FRAME SUPPORT",
+          {
+            "link": "P012"
+          }
+        ],
+        [
+          "6",
+          "FTD-030-100ZZ",
+          1,
+          "TOP FEED CYLINDER",
+          {
+            "link": "P022",
+            "note": "Non monté en 3D : retiré du modèle à la demande de l'utilisateur (voir les pages 1.12 et 1.15).",
+            "no3d": true
+          }
+        ],
+        [
+          "7",
+          "FTD-148-300TF",
+          1,
+          "FOOT CLAMP HOUSING (BOYLE)",
+          {
+            "note": "Non monté en 3D : retiré du modèle à la demande de l'utilisateur (sur la machine, le serre-tiges n'a pas de boîtier ; voir la page 1.3).",
+            "no3d": true
+          }
+        ],
+        [
+          "8",
+          "FTD-148-800K",
+          1,
+          "TOP FEED CYLINDER BRAKET",
+          {
+            "link": "P028",
+            "note": "Non monté en 3D : retiré du modèle à la demande de l'utilisateur (voir les pages 1.12 et 1.15).",
+            "no3d": true
+          }
+        ],
+        [
+          "9",
+          "UM-012-100UG",
+          1,
+          "DRILL HEAD ASSEMBLY UM-012",
+          {
+            "link": "P048"
+          }
+        ],
+        [
+          "10",
+          "UM-064-200C",
+          1,
+          "EXTENSION ASSEMBLY",
+          {
+            "link": "P013"
+          }
+        ],
+        [
+          "11",
+          "UM-064-200DS",
+          1,
+          "DRILL TABLE",
+          {
+            "link": "P018"
+          }
+        ],
+        [
+          "12",
+          "UM-064-300Z",
+          1,
+          "DUMP CYLINDER",
+          {
+            "link": "P019"
+          }
+        ],
+        [
+          "13",
+          "UM-064-351D",
+          1,
+          "REMOVABLE HITCH",
+          {
+            "link": "P020",
+            "note": "Non monté en 3D : la page 1.01 ne le montre posé dans aucune vue (voir 1.10).",
+            "no3d": true
+          }
+        ],
+        [
+          "14",
+          "UM-064-400D",
+          2,
+          "LEGS",
+          {
+            "link": "P020",
+            "note": "Posées sur l'unité 2885 (vue-ensemble, vue-cote, vue-arriere) : jambes rouges, du traîneau, devant le treuil, au dessous de la poutre près de son bout arrière. Ancrages relevés sur les photos, approximatifs."
+          }
+        ],
+        [
+          "15",
+          "UM-064-800B",
+          1,
+          "SWIVEL",
+          {
+            "link": "P014"
+          }
+        ],
+        [
+          "16",
+          "UM-079-100A-12",
+          1,
+          "HH FOOT CLAMP BOYLES",
+          {
+            "link": "P032"
+          }
+        ],
+        [
+          "17",
+          "UM-064-100Z",
+          1,
+          "FEED CYLINDER",
+          {
+            "link": "P021"
+          }
+        ],
+        [
+          "18",
+          "FBRA-002-515ZZ",
+          2,
+          "TILT CYLINDER"
+        ],
+        [
+          "19",
+          "UM-064-1200GG",
+          null,
+          "UNDERGROUND GUARD COMPLETE ASSEMBLY (page 1.13)",
+          {
+            "link": "P023",
+            "pseudo": true,
+            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+          }
+        ],
+        [
+          "20",
+          "UM-106-10011-UG",
+          1,
+          "WATER SWIVEL ASSEMBLY (page 1.16)",
+          {
+            "link": "P029",
+            "pseudo": true,
+            "note": "Gardé comme au manuel : aucune photo de l'unité 2885 ne montre l'arrière de la tête de près."
+          }
+        ],
+        [
+          "21",
+          "UM-064-1601RM",
+          null,
+          "WHEEL & HUB — OPTION (page 1.02)",
+          {
+            "link": "P030",
+            "pseudo": true,
+            "no3d": true
+          }
+        ]
+      ]
+    }
+  },
+  "status": "Unité réelle MRI 2885 : STM-1500 en place de travail, mât basculé, rallonge sortie, jambes posées, modélisée d'après 4 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
+}
