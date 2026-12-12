@@ -6,24 +6,65 @@ import P001 from './P001.js';
 import { MAST, TABLE_X } from './P014.js';
 import { chaine, repereMat, POSE_FORAGE, TIGE } from '../forage.js';
 import { boyauxTeteForage } from '../cassette/boyaux-forage.js';
-import { mat } from '../../../viewer/materials.js';
+import { mat, withFinish } from '../../../viewer/materials.js';
 
-// Mandrin Boyles 12HH (P022) : rouge sur les photos de la machine au front (le tambour à couronne de boulons entre le
-// serre-tiges noir et le boîtier de rotation), noir dans le modèle relevé à l'atelier. Peinture propre à la vue :
-// clone du rouge de la machine posé sur les pièces noires du mandrin seulement ; les matières communes ne changent pas.
-let ROUGE_MANDRIN = null;
-const rougeMandrin = () => {
-  if (!ROUGE_MANDRIN) { ROUGE_MANDRIN = mat('red').clone(); ROUGE_MANDRIN.name = 'rouge-4845-mandrin'; }
-  return ROUGE_MANDRIN;
+// Couleurs et état de la machine au front (photos tete-de-forage et vue-ensemble), propres à cette vue : clones des
+// matières de la bibliothèque, posés sur les seuls maillages de F001 ; les matières communes et la vue de transport ne
+// changent pas.
+//  - Mandrin Boyles 12HH (P022) : rouge sur les photos (le tambour à couronne de boulons entre le serre-tiges noir et
+//    le boîtier de rotation), noir dans le modèle relevé à l'atelier : ses pièces noires reçoivent le rouge.
+//  - Kit de plaque d'ancrage (P014 ligne 3) : acier brut rouillé, brun gris, sur les deux photos (rouge en transport).
+//  - Tige NQ (ligne 14) : tige usée, brun rouille (photo de la tête : reflet clair sur le dessus).
+//  - Pattes de stiff SA616 (P004 ligne 11) : tubes d'acier brut rouillés, sans collier rouge (photo de la tête : patte
+//    avant, manchon plus sombre au milieu ; vue d'ensemble : patte arrière, brun gris) ; goupilles zinguées gardées.
+//  - Pieds GA063 (P004 ligne 12) : même acier, rouille plus orangée (bout de la patte avant contre le front).
+//  - Serre-tiges (P023) : noir sur les photos, comme dans le modèle : inchangé (la poussière le ternit).
+const MATIERES = {
+  mandrin: () => { const m = mat('red').clone(); m.name = 'rouge-4845-mandrin'; return m; },
+  plaque: () => rouille('acier-4845-plaque', 0x60574d, { rust: 0.16, rs: 6, rz: 0.8, re: 0.3, rh: 0.9, rc: 0.25 }),
+  tige: () => rouille('acier-4845-tige', 0x6d604f, { rust: 0.08, rs: 6, rz: 0.8, re: 0.2, rh: 0.9, rc: 0.2 }, 0.5, 0.45),
+  patte: () => rouille('acier-4845-patte', 0x5c4f44, { rust: 0.14, rs: 7, rz: 0.8, re: 0.3, rh: 0.9, rc: 0.25 }),
+  pied: () => rouille('acier-4845-pied', 0x6a4430, { rust: 0.45, rs: 9, rz: 0.5, re: 0.4, rh: 0.8, rc: 0.6 }),
 };
-function repeindreMandrin(objets) {
-  for (const o of objets) o.traverse((q) => {
-    if (q.userData.assemblyId !== 'P022') return;
-    q.traverse((m) => {
-      if (!m.isMesh) return;
-      if (Array.isArray(m.material)) m.material = m.material.map((x) => (x.name === 'black' ? rougeMandrin() : x));
-      else if (m.material?.name === 'black') m.material = rougeMandrin();
-    });
+const CACHE = new Map();
+const matiere = (cle) => { if (!CACHE.has(cle)) CACHE.set(cle, MATIERES[cle]()); return CACHE.get(cle); };
+/** Acier brut rouillé : clone de l'acier bruni, terni et mat, taches de rouille (finition paintRust). */
+function rouille(nom, couleur, reglages, metal = 0.35, rugo = 0.72) {
+  const m = mat('darkSteel').clone();
+  m.name = nom;
+  m.color.setHex(couleur);
+  m.metalness = metal;
+  m.roughness = rugo;
+  return withFinish(m, 'paintRust', { tint: 0.18, rough: 0.24, ...reglages });
+}
+// Ce qui change de matière : par sous-ensemble (repère dans sa liste), quelles matières d'origine.
+const REGLES = [
+  { asm: 'P022', noms: ['black'], cle: 'mandrin' },
+  { dans: 'P014', ligne: '3', cle: 'plaque' },
+  { asm: 'P011', sauf: ['zinc'], cle: 'patte' },
+  { dans: 'P004', ligne: '12', cle: 'pied' },
+];
+function repeindre(objets) {
+  const poser = (o, regle) => o.traverse((m) => {
+    if (!m.isMesh) return;
+    const ok = (x) => x && (regle.noms ? regle.noms.includes(x.name) : !(regle.sauf || []).includes(x.name));
+    if (Array.isArray(m.material)) m.material = m.material.map((x) => (ok(x) ? matiere(regle.cle) : x));
+    else if (ok(m.material)) m.material = matiere(regle.cle);
+  });
+  const visiter = (o, parent) => {
+    const asm = o.userData.assemblyId;
+    const regle = REGLES.find((r) => (r.asm && r.asm === asm) || (r.dans && r.dans === parent && o.userData.partRef === r.ligne && !asm));
+    if (regle) { poser(o, regle); return; }
+    for (const c of o.children) visiter(c, asm || parent);
+  };
+  for (const o of objets) visiter(o, null);
+}
+
+// Saleté du front (photos) : pneus gris de poussière et de boue sur tout leur tour (hauteur d'usure fixe, comme au
+// ras du sol).
+function salir(objets) {
+  for (const o of objets) o.traverse((m) => {
+    if (m.isMesh && [].concat(m.material).some((x) => x?.name === 'pneu')) m.userData.hautUsure = 0.09;
   });
 }
 
@@ -44,13 +85,20 @@ export default function F001(api) {
       // serre-tiges et la plaque d'ancrage, jusque dans le trou (bout arrêté là où la photo la voit entrer).
       const x0 = TABLE_X - 0.25, x1 = TIGE.sortie;
       const g = S.group(
-        S.at(S.shell(TIGE.r, TIGE.ri, x1 - x0, 'blackOxide', { axis: 'x', seg: 32 }), [(x0 + x1) / 2, MAST.broche, 0]),
+        S.at(S.shell(TIGE.r, TIGE.ri, x1 - x0, matiere('tige'), { axis: 'x', seg: 32 }), [(x0 + x1) / 2, MAST.broche, 0]),
       );
       api.part('14', dansMat(g), [0.6, 0, 0]);
     },
     // Vue du côté gauche (côté de la tête de rotation), cadrée sur la machine et la tige.
-    view: { dir: [0.75, 0.4, -1.0], cadre: { min: [-4.2, 0, -1.8], max: [8.6, 2.5, 1.2] } },
+    view: {
+      dir: [0.75, 0.4, -1.0], cadre: { min: [-4.2, 0, -1.8], max: [8.6, 2.5, 1.2] },
+      // Usure propre à cette vue (ajoutée à celle de la vue de transport : machine neuve et un peu sale) : sol de
+      // référence relevé de 0,45 m, pour que la boue et les éclaboussures montent plus haut sur le bas de la machine
+      // (stabilisateurs, pattes, roues, dessous du mât) ; dépôts un peu plus clairs (poussière grise des photos).
+      usure: { solY: 0.45, ton: 1.4 },
+    },
   });
-  repeindreMandrin(poses);
+  repeindre(poses);
+  salir(poses);
   return vue;
 }
