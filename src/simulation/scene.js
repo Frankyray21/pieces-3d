@@ -344,6 +344,45 @@ export function creerGalerie({ largeur = 6, hauteur = 4.2, longueur = 16, x0 = -
   return { groupe: g, sol };
 }
 
+// ---------------------------------------------------------------- garde des effets d'image
+
+/** Valeur la plus haute gardée avant le halo (les reflets ordinaires de la scène restent sous 50). */
+const PLAFOND = 64;
+
+/**
+ * Passe de garde, placée avant le halo. L'image de la scène est en demi-flottants : un point peut y valoir « non
+ * numérique » (normale nulle d'un triangle aplati, voir sansAplatis dans fusion.js) ou l'infini (reflet au-delà de
+ * 65 504). Le flou du halo étale une telle valeur sur des centaines de points, et les tons ACES la rendent noire :
+ * un grand carré noir, ou toute l'image, le temps d'une image. Ici, un point invalide reprend la moyenne de ses
+ * voisins valides, et les valeurs sont plafonnées.
+ */
+const GARDE = {
+  name: 'GardeNombres',
+  uniforms: { tDiffuse: { value: null }, plafond: { value: PLAFOND } },
+  vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `
+    uniform highp sampler2D tDiffuse; uniform float plafond;
+    // Vrai si une composante n'est pas un nombre fini. Le test porte sur les bits (exposant tout à 1) : un
+    // compilateur de shaders peut retirer une comparaison comme x != x, pas celle-ci.
+    bool invalide(vec4 c) {
+      ivec4 e = floatBitsToInt(c) & 0x7f800000;
+      return e.r == 0x7f800000 || e.g == 0x7f800000 || e.b == 0x7f800000 || e.a == 0x7f800000;
+    }
+    void main() {
+      ivec2 p = ivec2(gl_FragCoord.xy), fin = textureSize(tDiffuse, 0) - 1;
+      vec4 c = texelFetch(tDiffuse, p, 0);
+      if (invalide(c)) {
+        vec4 s = vec4(0.0); float n = 0.0;
+        for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+          vec4 v = texelFetch(tDiffuse, clamp(p + ivec2(i, j), ivec2(0), fin), 0);
+          if (!invalide(v)) { s += v; n += 1.0; }
+        }
+        c = n > 0.0 ? s / n : vec4(0.0, 0.0, 0.0, 1.0);
+      }
+      gl_FragColor = vec4(clamp(c.rgb, 0.0, plafond), c.a);
+    }`,
+};
+
 // ---------------------------------------------------------------- scène, caméra, boucle
 
 export function creerScene(conteneur, qualite) {
@@ -377,7 +416,8 @@ export function creerScene(conteneur, qualite) {
   controls.screenSpacePanning = true;
 
   // Post-traitement (ordinateur) : anticrénelage multiéchantillon, occlusion ambiante (GTAO : contact des pièces
-  // entre elles et avec le sol), halo léger des surfaces très éclairées, puis tons ACES, vignettage et grain de capteur.
+  // entre elles et avec le sol), garde contre les valeurs invalides, halo léger des surfaces très éclairées, puis
+  // tons ACES, vignettage et grain de capteur.
   let composer = null, gtao = null;
   if (qualite.post) {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
@@ -388,6 +428,7 @@ export function creerScene(conteneur, qualite) {
     gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 6, rings: 2, samples: 16 });
     gtao.blendIntensity = 1;
     composer.addPass(gtao);
+    composer.addPass(new ShaderPass(GARDE)); // avant le halo : aucune valeur invalide ne doit atteindre son flou
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.55, 0.9));
     composer.addPass(new OutputPass());
     const finition = new ShaderPass({
