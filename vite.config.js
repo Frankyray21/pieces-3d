@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { SECTEURS } from './src/data/vitrine.js';
+import { unites } from './src/data/registre.js';
 
 // Numéro de version du site : nombre de commits de la branche construite. Il augmente de lui-même
 // à chaque déploiement sur main (le workflow récupère tout l'historique).
@@ -16,7 +17,8 @@ function dateVersion() {
 
 // Hors ligne : écrit dist/sw.js (source src/hors-ligne/service-worker.js) avec la liste des fichiers gardés sur
 // l'appareil : la page, son code, ses styles et ses polices, la liste des équipements et, pour chaque équipement de la vitrine
-// (foreuses DD et ITH, compresseurs), son image, ses données (.json) et son modèle 3D (.glb, .bin).
+// (foreuses DD et ITH, compresseurs) et chaque unité réelle du registre, son image, ses données (.json) et son modèle
+// 3D (.glb, .bin).
 function horsLigne(numero) {
   const RACINE = import.meta.dirname;
   const empreinte = (contenu) => createHash('sha256').update(contenu).digest('hex').slice(0, 12);
@@ -41,8 +43,11 @@ function horsLigne(numero) {
     // Empreintes lues sur les fichiers écrits (d'autres greffons retouchent le code après generateBundle).
     writeBundle({ dir }) {
       const liste = noms.map((n) => [n, empreinte(readFileSync(resolve(dir, n)))]);
-      const ids = SECTEURS.flatMap((s) => s.ids);
       const index = JSON.parse(readFileSync(resolve(RACINE, 'public/equipment/index.json'), 'utf8'));
+      // Machines de la vitrine (SECTEURS) et unités réelles du registre (entrées de l'index qui portent « unite »,
+      // src/data/registre.js) : leurs données et leur image sont gardées d'avance, donc dans les applis aussi
+      // (scripts/apk-www.mjs et desktop-www.mjs lisent cette liste).
+      const ids = [...new Set([...SECTEURS.flatMap((s) => s.ids), ...unites(index.equipment || index).map((e) => e.id)])];
       const publics = ['equipment/index.json', `equipment/${(index.equipment || index)[0].id}/data.json`];
       for (const id of ids) {
         publics.push(

@@ -7,7 +7,10 @@ chargé automatiquement par `src/main.js` :
 const FEATURES = import.meta.glob(['./ui/features/*.js', '!./ui/features/_*.js'], { eager: true });
 ```
 
-Aucun fichier partagé à modifier : ajouter le fichier suffit. Les fichiers dont
+Aucun fichier partagé à modifier : ajouter le fichier suffit.
+
+Exemples : `vitrine.js` (catalogue des équipements `#equipements` et vue « équipement seul »
+`#<id>.equipement`), `registre.js` (registre des équipements réels `#registre`). Les fichiers dont
 le nom commence par `_` (exemples, brouillons) sont ignorés ; voir
 [`_exemple.js`](./_exemple.js).
 
@@ -70,7 +73,7 @@ horizontal). Classes prêtes à l'emploi : `btn`, `btn primary`, `tbtn`, `chip`,
 | Signature | Rôle |
 |---|---|
 | `ctx.equipment` | équipement chargé (voir ci-dessous) ou `null` |
-| `ctx.index` | catalogue : `[{ id, name, manufacturer, category, thumbnail, status }]` |
+| `ctx.index` | catalogue : `[{ id, name, manufacturer, category, thumbnail, status, extras?, unite? }]` ; `unite` (`{ numero, base?, type, photos? }`) marque une **unité réelle du registre** (machine modélisée d'après ses propres photos, `docs/registre.md`) : `base` = modèle du manuel dont elle reprend les listes (absent quand la machine est à la fois le modèle et l'unité). Fonctions communes : `src/data/registre.js` (`unites`, `unitesDe`, `numeroDe`, `typeDe`, `secteurDe`) |
 | `ctx.view` | copie de la vue : `{ type: 'assembly' \| 'document' \| 'issues', id, is3d?, home? }` ou `null` |
 | `ctx.assembly` | assemblage affiché (objet de `equipment.assemblies`) ou `null` |
 | `ctx.document` | schéma / liste affiché ou `null` |

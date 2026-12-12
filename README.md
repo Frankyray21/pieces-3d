@@ -1347,6 +1347,10 @@ scratch/shots/ref P074 P080`, puis la même commande avec `--out
 scratch/shots/new --ref scratch/shots/ref` après une modification : chaque
 vue (assemblée, éclatée, coupe) est comparée à sa référence.
 
+Registre des équipements réels (`#registre`) : les machines de la flotte modélisées d'après leurs propres photos
+(entrées de `public/equipment/index.json` qui portent `unite`), avec leur accès dans l'en-tête, l'accueil, la page
+`#equipements`, la vue « équipement seul » et la recherche ; voir `docs/registre.md`.
+
 Images du catalogue des équipements (`public/equipment/<id>/vitrine.webp`, 1170 × 780, reprises par la page
 Simulation) : `PW=$(npm root -g)/playwright node scripts/vitrine-capture.mjs dr1500-u stm-1500` (serveur lancé).
 Vue « équipement seul » sans interface, machine entière cadrée serré (rien de coupé sur les bords) ; à relancer
@@ -1364,6 +1368,7 @@ src/viewer/                                 moteur 3D (Three.js)
   shapes.js      formes paramétriques (vérins, vannes, filtres, pignons…)
 src/models/<id>/                            un « builder » 3D par feuille du manuel
 src/data/equipment.js                       chargement + contrôle qualité
+src/data/vitrine.js, src/data/registre.js    secteurs de l'accueil ; unités réelles du registre
 src/main.js, src/ui/                        interface
 tools/extract_parts.py                      extraction des listes depuis le PDF
 tools/extract_sandvik.py                    extraction complète d'un manuel Sandvik

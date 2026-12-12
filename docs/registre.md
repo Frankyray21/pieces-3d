@@ -21,13 +21,36 @@ le chantier et parfois des personnes) : les photos servent à modéliser, elles 
 | `src/models/<id>/index.js` | builders : ceux du modèle de base, plus la **vue d'ensemble propre à l'unité** (la machine telle que photographiée) |
 | `public/equipment/<id>/vitrine.webp` | image du catalogue (`scripts/vitrine-capture.mjs <id>`) |
 | `docs/unites/<id>.md` | photos utilisées, caméras retrouvées, ce qui vient des photos, écarts avec le manuel, limites |
-| `public/equipment/index.json` | une entrée avec le champ `unite` (`numero`, `base`, `type`), écrite par le même script : c'est elle qui inscrit la machine au registre |
+| `public/equipment/index.json` | une entrée avec le champ `unite` (`numero`, `base`, `type`, `photos`), écrite par le même script : c'est elle qui inscrit la machine au registre (voir « Où le registre paraît dans le site ») |
 
 Identifiant : `<modèle>-<numéro d'unité>` (`stm1500-2877`, `dr1500-2912`, `lp12-4845`). Le dossier
 `src/models/<id>/` s'inscrit de lui-même (`src/main.js`), sans autre ligne à ajouter.
 
 La BTI LP12 MRI 4845 (`lp12-4845`) est à la fois le modèle et l'unité : sa 3D a été faite d'emblée d'après les
 manuels et les photos de la machine. Elle porte le champ `unite` dans l'index, sans modèle de base.
+
+## Où le registre paraît dans le site
+
+Une entrée de `public/equipment/index.json` qui porte `unite` suffit : rien d'autre à inscrire. Les fonctions communes
+(liste des unités, type court, numéro, secteur) sont dans `src/data/registre.js`.
+
+| Endroit | Ce qu'on y voit | Code |
+| --- | --- | --- |
+| Page « Registre » (`#registre`) | une fiche par unité : image du catalogue (`vitrine.webp`, repli sur la vignette), numéro (« MRI 2877 »), type, fabricant, « Voir la machine » (`#<id>.equipement`) et, quand l'unité a un modèle de base, « Modèle du manuel » (`#<base>.equipement`) ; rangement par secteur (celui du modèle de base dans `SECTEURS`, `src/data/vitrine.js`) dès qu'il y en a plus d'un | `src/ui/features/registre.js`, `registre.css` |
+| En-tête | bouton « Registre » à droite de « Équipements » (icône seule au téléphone) | `registre.js` |
+| Accueil | section « Registre : machines réelles », après les secteurs, mêmes cartes | `renderCatalogue`, `src/main.js` |
+| Page `#equipements` | puce « Registre : machines réelles » avec le nombre d'unités | `src/ui/features/vitrine.js` |
+| Vue « équipement seul » d'une unité | barre : « Unité réelle », « MRI 2877 » et le type, bouton « Modèle du manuel », retour au registre | `vitrine.js` |
+| Vue « équipement seul » d'un modèle qui a des unités | bouton « MRI 2877 » (une unité) ou « Unités réelles » (plusieurs, vers le registre) | `vitrine.js` |
+| Recherche | l'unité se trouve comme machine par « 2877 », « MRI 2877 », son type, « registre » ; ses pièces ne sont pas fouillées à part (elles doubleraient celles du modèle de base), sauf quand l'unité est affichée : c'est alors son modèle de base qui cède la place | `src/ui/features/recherche.js` |
+| Hors ligne et applis | `data.json` et `vitrine.webp` de chaque unité gardés d'avance par le service worker, donc copiés dans les applis Android et ordinateur | `vite.config.js` (greffon `horsLigne`), `scripts/apk-www.mjs` |
+
+Champ `unite` de l'entrée d'index, écrit par `tools/unites/genere.mjs` : `{ numero, base, type, photos }`. `type` est
+le nom du modèle de base sans son fabricant (« STM-1500 », « DR1500-U ») ; `photos` le nombre de photos de la machine
+qui ont servi. L'image `public/equipment/<id>/vitrine.webp` est attendue : sans elle (ni vignette), la place de
+l'image reste vide sur l'accueil et au registre.
+
+Lien à mettre dans Airtable pour chaque machine du registre : `https://frankyray21.github.io/pieces-3d/#<id>.equipement`.
 
 ## Ce qu'on modélise d'après les photos
 
