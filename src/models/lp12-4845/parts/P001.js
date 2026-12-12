@@ -21,7 +21,11 @@ import { ventilateur, faisceau, perforee, rrect, rect, slab, treillis, cadreFene
 
 const QUALITY = 0.5;
 
-export default function P001(api) {
+// Option additive opts.chaine (vue F001, position de forage : forage.js) : le bras est inséré avec la chaîne de ses
+// articulations, le mât est posé par la matrice du dernier maillon, les faisceaux de transport vers la tête ne sont
+// pas posés (ils sont refaits pour la pose dans forage.js). Sans elle, la vue de transport est inchangée.
+export default function P001(api, opts = {}) {
+  const K = opts.chaine || null;
   const { S } = api;
   const { at, group, box, cyl, ring, rod, tube, lathe } = S;
   const I = inch;
@@ -33,8 +37,18 @@ export default function P001(api) {
   const mat3 = (x, y, z) => [MAT.x + x * cp - z * sp, MAT.y - x * sp - z * cp, MAT.z + y];
 
   api.part('1', sub('P028'), [0, -0.6, 0]);
-  api.part('2', at(sub('P004'), [BRAS.x, BRAS.y, 0]), [0.6, 0.3, -0.4]);
-  api.part('3', at(group(at(sub('P014'), [0, 0, 0], [Math.PI / 2, 0, 0])), [MAT.x, MAT.y, MAT.z], [0, 0, -MAT.pente]), [0.3, 0.6, 0.9]);
+  if (!K) {
+    api.part('2', at(sub('P004'), [BRAS.x, BRAS.y, 0]), [0.6, 0.3, -0.4]);
+    api.part('3', at(group(at(sub('P014'), [0, 0, 0], [Math.PI / 2, 0, 0])), [MAT.x, MAT.y, MAT.z], [0, 0, -MAT.pente]), [0.3, 0.6, 0.9]);
+  } else {
+    api.part('2', at(api.sub('P004', { quality: QUALITY, chaine: K }), [BRAS.x, BRAS.y, 0]), [0.6, 0.3, -0.4]);
+    // (repère du mât couché en transport, puis matrice du dernier maillon de la chaîne : forage.js, repereMat)
+    const m = group(sub('P014'));
+    new api.THREE.Matrix4().makeTranslation(MAT.x, MAT.y, MAT.z).premultiply(K.mat)
+      .multiply(new api.THREE.Matrix4().makeRotationZ(-MAT.pente)).multiply(new api.THREE.Matrix4().makeRotationX(Math.PI / 2))
+      .decompose(m.position, m.quaternion, m.scale);
+    api.part('3', m, [0.3, 0.6, -0.9]);
+  }
 
   // ---------------------------------------------------------------- 5 — cassette de forage
   {
@@ -351,11 +365,15 @@ export default function P001(api) {
     // Chaînes de retenue des faisceaux.
     b.add(tube([[5.02, 1.22, 0.3], [5.04, 1.0, 0.32], [5.06, 0.76, 0.3]], 0.006, 'darkSteel'));
     b.add(tube([[5.08, 1.2, -0.5], [5.1, 1.0, -0.48], [5.14, 0.88, -0.4]], 0.006, 'darkSteel'));
-    // Faisceaux détaillés (cassette/boyaux.js) s'ils existent, sinon les faisceaux simplifiés ci-dessus.
-    api.add(CB.boyauxTete?.(api) || b);
+    // Faisceaux détaillés (cassette/boyaux.js) s'ils existent, sinon les faisceaux simplifiés ci-dessus ; en position
+    // de forage, ceux que la vue fournit (opts.boyauxTete), sinon aucun.
+    if (!K) api.add(CB.boyauxTete?.(api) || b);
+    else if (opts.boyauxTete) api.add(opts.boyauxTete(api));
     const entre = CB.boyauxCassette?.(api);
     if (entre) api.add(entre);
   }
 
-  return { view: { dir: [0.75, 0.4, -1.0] } };
+  // Position de forage : lignes propres à la vue (tige en place…) et son cadrage.
+  if (K && opts.ajouts) opts.ajouts(api);
+  return { view: K && opts.view ? opts.view : { dir: [0.75, 0.4, -1.0] } };
 }

@@ -25,7 +25,7 @@ export const GA = {
   A: [3.21, 1.76],      // axe du bras sur la tour
   B: [3.86, 1.39],      // coude du bras
   C: [5.15, 1.39],      // axe avant du bras (support IMO)
-  TL: [3.28, 1.98],     // œil du vérin d'inclinaison sur la tour
+  TL: [3.28, 1.98],     // œil du vérin d'inclinaison sur les oreilles arrière du bras (P007 repères 1 et 6)
   TH: [4.71, 1.81],     // œil du vérin d'inclinaison sur le support IMO
   T: (20 * Math.PI) / 180, // piqué de la tête
   P: [5.625, 1.515],    // centre de la plaque avant de la structure en L
@@ -42,17 +42,33 @@ export const SEL = (() => {
   };
 })();
 
-export default function P004(api) {
+// Option additive opts.chaine (position de forage, vue F001 : voir forage.js) : matrices de la chaîne des
+// articulations (repère machine) ; chaque pièce reçoit celle de son maillon, les vérins sont redessinés œil sur œil
+// à fût constant, les stabilisateurs tournent autour de l'axe de leur bras et les pattes de stiff sont posées.
+// Sans elle, la pose de transport est inchangée.
+export default function P004(api, opts = {}) {
   const { S } = api;
   const { at, group, box, cyl, ring, rod } = S;
   const I = inch;
   const { ZB, A, B, C, TL, TH, T, P } = GA;
   const O = [-BRAS.x, -BRAS.y, 0];
-  const part = (ref, g, ex, o) => api.part(ref, at(group(g), O), ex, o);
+  const K = opts.chaine || null;
+  // Matrice d'un maillon ramenée dans le repère de P004 (T(O)·M·T(−O)) ; objet posé dans ce repère et enveloppé.
+  const enP004 = (nom) => new api.THREE.Matrix4().makeTranslation(...O).multiply(K[nom]).multiply(new api.THREE.Matrix4().makeTranslation(...O.map((v) => -v)));
+  const suit = (obj, nom) => {
+    if (!K || !nom) return obj;
+    const w = group(obj);
+    enP004(nom).decompose(w.position, w.quaternion, w.scale);
+    return w;
+  };
+  const pt = (nom, p) => (K && nom ? new api.THREE.Vector3(...p).applyMatrix4(K[nom]).toArray() : p);
+  const part = (ref, g, ex, o, nom) => api.part(ref, suit(at(group(g), O), nom), ex, o);
   // Pose composée en un seul groupe (suite de [position, rotation]) : le sous-assemblage inséré reste éclatable sur place.
   const pose = (obj, ...suite) => {
     const m = new api.THREE.Matrix4();
-    for (const [pos, rot] of suite) {
+    for (const el of suite) {
+      if (el.isMatrix4) { m.multiply(el); continue; }
+      const [pos, rot] = el;
       const o = new api.THREE.Object3D();
       o.position.set(...pos);
       if (rot) o.rotation.set(...rot);
@@ -135,16 +151,28 @@ export default function P004(api) {
       // (nappe en allées fixes : rangée k >> 1 selon y, colonne k % 2 selon z, ordre constant jusqu'au sélecteur)
       const dz = ZB - 0.08 - (k % 2) * 0.028, dr = (k >> 1) * 0.03, dy = (k % 2) * 0.012;
       const o = SEL.arriere[k];
-      boyaux.add(S.hose([[3.38, 1.9 + dr - dy, ZB - 0.2 - (k % 2) * 0.028], [3.5, 1.76 + dr - dy, dz - 0.1], [3.74, 1.62 + dr, dz], [4.1, 1.56 + dr, dz],
-        [o[0] - 0.2, o[1] + 0.03, o[2]], [o[0] - 0.07, o[1], o[2]], o], 0.012));
+      const pts = [[3.38, 1.9 + dr - dy, ZB - 0.2 - (k % 2) * 0.028], [3.5, 1.76 + dr - dy, dz - 0.1], [3.74, 1.62 + dr, dz], [4.1, 1.56 + dr, dz],
+        [o[0] - 0.2, o[1] + 0.03, o[2]], [o[0] - 0.07, o[1], o[2]], o];
+      // (pose de forage : les deux premiers points restent sur la tour, les suivants suivent le bras)
+      boyaux.add(S.hose(K ? pts.map((q, i) => (i < 2 ? q : pt('bras', q))) : pts, 0.012));
     }
     api.add(at(boyaux, O));
-    api.part('2', sousOu(api, 'P007', () => at(group(g), O)), [0, 0.35, -0.1]);
+    api.part('2', suit(sousOu(api, 'P007', () => at(group(g), O)), 'bras'), [0, 0.35, -0.1]);
   }
 
   // ---------------------------------------------------------------- 13 / 14 — vérins, 10 — garde du vérin
-  part('13', verinAB(api, [3.12, 1.3, ZB], [3.62, 1.47, ZB], I(5), { rodR: I(1.25), ext: 0.3, mat: 'black' }), [0, -0.2, 0.3]);
-  part('14', verinAB(api, [TL[0], TL[1], ZB], [TH[0], TH[1], ZB], I(4.5), { rodR: I(1.25), ext: 0.24, mat: 'black' }), [0, 0.3, 0.2]);
+  if (!K) {
+    part('13', verinAB(api, [3.12, 1.3, ZB], [3.62, 1.47, ZB], I(5), { rodR: I(1.25), ext: 0.3, mat: 'black' }), [0, -0.2, 0.3]);
+    part('14', verinAB(api, [TL[0], TL[1], ZB], [TH[0], TH[1], ZB], I(4.5), { rodR: I(1.25), ext: 0.24, mat: 'black' }), [0, 0.3, 0.2]);
+  } else {
+    // Œil sur œil : fond du 13 sur la tour (fixe), tige sur le bras ; fond du 14 sur les oreilles du bras, tige sur le
+    // support IMO. Le fût garde sa longueur de transport, la tige sort de la différence.
+    const L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const verin = (a, b, fut, bore) => verinAB(api, a, b, bore, { rodR: I(1.25), ext: 1 - fut / L(a, b), mat: 'black' });
+    const f13 = 0.7 * L([3.12, 1.3, ZB], [3.62, 1.47, ZB]), f14 = 0.76 * L([TL[0], TL[1], ZB], [TH[0], TH[1], ZB]);
+    part('13', verin([3.12, 1.3, ZB], pt('bras', [3.62, 1.47, ZB]), f13, I(5)), [0, -0.2, 0.3]);
+    part('14', verin(pt('bras', [TL[0], TL[1], ZB]), pt('support', [TH[0], TH[1], ZB]), f14, I(4.5)), [0, 0.3, 0.2]);
+  }
   {
     // Garde couvrant le vérin d'inclinaison de la tour jusqu'au-dessus de l'œil TH (longueur suivant la tête).
     const G0 = [3.21, 2.1], G1 = [TH[0] + 0.03, 1.92];
@@ -161,7 +189,8 @@ export default function P004(api) {
     }
     // (garde à 0,145 m au-dessus de l'axe du vérin : elle passe au-dessus des coudes de ses orifices et des boyaux qui
     // y arrivent de côté, comme sur ph18 où la tôle est nettement au-dessus du fût)
-    part('10', at(g, [(G0[0] + G1[0]) / 2, (G0[1] + G1[1]) / 2 + 0.037 * Math.cos(a), ZB], [0, 0, a]), [0, 0.35, 0]);
+    // (pose de forage : la garde suit le fût du vérin, qui tourne autour de l'œil TL)
+    part('10', at(g, [(G0[0] + G1[0]) / 2, (G0[1] + G1[1]) / 2 + 0.037 * Math.cos(a), ZB], [0, 0, a]), [0, 0.35, 0], undefined, 'verin14');
   }
 
   // ---------------------------------------------------------------- 15 — distributeur sélecteur 6/2 (DF10) sur le bras
@@ -175,7 +204,7 @@ export default function P004(api) {
       at(cyl(0.014, 0.035, 'black', { axis: 'y' }), [xs + 0.035, ys - 0.145, zs - 0.075]),
       ...[-0.03, 0, 0.03].map((dx) => at(cyl(0.011, 0.03, 'zinc', { axis: 'y' }), [xs + dx, ys + 0.11, zs])),
       ...SEL.arriere.map((o) => at(cyl(0.011, 0.024, 'zinc', { axis: 'x' }), [o[0] + 0.012, o[1], o[2]])),
-    ), [0, 0.1, -0.3]);
+    ), [0, 0.1, -0.3], undefined, 'bras');
   }
 
   // ---------------------------------------------------------------- 3 — support IMO horizontal (GA051) et première couronne
@@ -197,7 +226,7 @@ export default function P004(api) {
     g.add(at(cyl(0.06, 0.03, 'red', { axis: 'y' }), [0, 0.295, -0.325]));
     g.add(at(cyl(0.058, 0.17, 'blackCast', { axis: 'y', seg: 24 }), [0, -0.365, -0.325]));
     g.add(box(0.07, 0.06, 0.09, 'blackCast', { r: 0.008, pos: [0.0, -0.42, -0.325] }));
-    api.part('3', pose(sousOu(api, 'P008', () => g), [O], TETE), [0, 0.2, -0.4]);
+    api.part('3', K ? pose(sousOu(api, 'P008', () => g), [O], K.support, TETE) : pose(sousOu(api, 'P008', () => g), [O], TETE), [0, 0.2, -0.4]);
   }
 
   // 4 — axe d'attache IMO haut (GA060) : axe de l'œil du vérin d'inclinaison ; 6 — swivel hydraulique SAE 06
@@ -205,11 +234,11 @@ export default function P004(api) {
   part('4', group(
     at(cyl(I(0.8), 0.26, 'steel', { axis: 'z' }), [TH[0], TH[1], ZB]),
     at(cyl(0.03, 0.012, 'zinc', { axis: 'z' }), [TH[0], TH[1], ZB - 0.13]),
-  ), [0, 0.25, -0.3]);
-  api.part('6', at(group(tete(group(
+  ), [0, 0.25, -0.3], undefined, 'support');
+  api.part('6', suit(at(group(tete(group(
     at(cyl(0.05, 0.16, 'zinc', { axis: 'x' }), [-0.17, 0, 0]),
     ...[0, 1, 2, 3].map((k) => at(cyl(0.009, 0.035, 'steel', { axis: 'y' }), [-0.22 + k * 0.034, 0.06, 0])),
-  ))), O), [-0.3, 0.3, 0]);
+  ))), O), 'support'), [-0.3, 0.3, 0]);
 
   // ---------------------------------------------------------------- 7 — structure en « L » (GA058) et seconde couronne
   {
@@ -233,7 +262,7 @@ export default function P004(api) {
     g.add(at(ring(0.219, 0.2, 0.014, 'chrome', { axis: 'z', seg: 44 }), [xb, 0, 0.435]));
     g.add(at(cyl(0.07, 0.44, 'red', { axis: 'x', seg: 24 }), [xb, 0.245, 0.405]));
     g.add(at(cyl(0.05, 0.14, 'blackCast', { axis: 'x', seg: 20 }), [xb - 0.29, 0.245, 0.405]));
-    api.part('7', pose(sousOu(api, 'P009', () => g), [O], TETE), [0.35, 0.1, -0.2]);
+    api.part('7', K ? pose(sousOu(api, 'P009', () => g), [O], K.lcouronne, TETE) : pose(sousOu(api, 'P009', () => g), [O], TETE), [0.35, 0.1, -0.2]);
   }
 
   // ---------------------------------------------------------------- 9 — glissière (GA046), alignée sur le mât
@@ -254,7 +283,8 @@ export default function P004(api) {
     // Glissière centrée sur la seconde couronne (P009 : axe à xc = −0,1 dans le repère de la tête, soit 0,3 m
     // derrière la plaque avant le long de l'axe de la première couronne).
     const xg = P[0] - 0.3 * Math.cos(T);
-    api.part('9', pose(sousOu(api, 'P010', () => g), [O], [[xg, yMat(xg), MAT.z], [0, 0, -MAT.pente]]), [0.2, 0, -0.25]);
+    const placeG = [[xg, yMat(xg), MAT.z], [0, 0, -MAT.pente]];
+    api.part('9', K ? pose(sousOu(api, 'P010', () => g), [O], K.glissiere, placeG) : pose(sousOu(api, 'P010', () => g), [O], placeG), [0.2, 0, -0.25]);
   }
 
   // ---------------------------------------------------------------- 8 — support du mode transport : potence sous le mât
@@ -278,6 +308,11 @@ export default function P004(api) {
     const z = s * 0.62;
     const P0 = [3.34, 0.43], P1 = [4.32, 0.72], E0 = [3.33, 0.8], E1 = [4.5, 0.91];
     const ang = Math.atan2(P1[1] - P0[1], P1[0] - P0[0]), Lb = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]);
+    // Pose de forage : bras et pied (soudés au bout du bras) tournent ensemble de K.stabilisateurs (radians) autour
+    // de l'axe P0 de la chape ; le vérin va de E0 (chape) à E1 tourné, fût constant.
+    const gs = K?.stabilisateurs || 0;
+    const tourne = (q) => [P0[0] + (q[0] - P0[0]) * Math.cos(gs) - (q[1] - P0[1]) * Math.sin(gs), P0[1] + (q[0] - P0[0]) * Math.sin(gs) + (q[1] - P0[1]) * Math.cos(gs)];
+    const autourP0 = (o) => (gs ? at(group(at(group(o), [-P0[0], -P0[1], 0])), [P0[0], P0[1], 0], [0, 0, gs]) : o);
     const g = group();
     // Chape rouge soudée au cadre : deux joues, entretoise, axes.
     const joue = [[3.22, 0.95], [3.44, 0.95], [3.44, 0.74], [3.41, 0.44], [3.34, 0.355], [3.27, 0.4], [3.22, 0.62]];
@@ -294,13 +329,23 @@ export default function P004(api) {
       at(cyl(0.06, 0.1, M.gris, { axis: 'z' }), [0, 0, 0]),
       at(bande(api, 0.46, 0.055, 'brb'), [0.36, 0, s * 0.0515], s > 0 ? null : [0, Math.PI, 0]),
     );
-    g.add(at(bras, [P0[0], P0[1], z], [0, 0, ang]));
+    g.add(at(bras, [P0[0], P0[1], z], [0, 0, ang + gs]));
     // Vérin gris (corps vers le cadre, tige vers le pied) et ses boyaux.
-    g.add(verinAB(api, [E0[0], E0[1], z], [E1[0], E1[1], z], 0.115, { rodR: 0.026, ext: 0.42, mat: M.grisVerin }));
-    // (les deux boyaux remontent au-dessus des joues de la chape et s'arrêtent sur le flanc de la dalle, z = ±0,60,
-    // au lieu d'entrer dans le socle coulissant)
-    g.add(S.hose([[3.5, 0.88, z], [3.42, 0.985, z], [3.3, 1.04, s * 0.612]], 0.009));
-    g.add(S.hose([[3.9, 0.92, z], [3.6, 1.0, z], [3.37, 1.065, s * 0.612]], 0.009));
+    if (!gs) {
+      g.add(verinAB(api, [E0[0], E0[1], z], [E1[0], E1[1], z], 0.115, { rodR: 0.026, ext: 0.42, mat: M.grisVerin }));
+      // (les deux boyaux remontent au-dessus des joues de la chape et s'arrêtent sur le flanc de la dalle, z = ±0,60,
+      // au lieu d'entrer dans le socle coulissant)
+      g.add(S.hose([[3.5, 0.88, z], [3.42, 0.985, z], [3.3, 1.04, s * 0.612]], 0.009));
+      g.add(S.hose([[3.9, 0.92, z], [3.6, 1.0, z], [3.37, 1.065, s * 0.612]], 0.009));
+    } else {
+      const E1t = tourne(E1), L0 = Math.hypot(E1[0] - E0[0], E1[1] - E0[1]), L1 = Math.hypot(E1t[0] - E0[0], E1t[1] - E0[1]);
+      g.add(verinAB(api, [E0[0], E0[1], z], [E1t[0], E1t[1], z], 0.115, { rodR: 0.026, ext: 1 - (0.58 * L0) / L1, mat: M.grisVerin }));
+      // (orifices du fût : ils suivent la rotation du vérin autour de son œil E0)
+      const dv = Math.atan2(E1t[1] - E0[1], E1t[0] - E0[0]) - Math.atan2(E1[1] - E0[1], E1[0] - E0[0]);
+      const surFut = (q) => [E0[0] + (q[0] - E0[0]) * Math.cos(dv) - (q[1] - E0[1]) * Math.sin(dv), E0[1] + (q[0] - E0[0]) * Math.sin(dv) + (q[1] - E0[1]) * Math.cos(dv), q[2]];
+      g.add(S.hose([surFut([3.5, 0.88, z]), [3.42, 0.985, z], [3.3, 1.04, s * 0.612]], 0.009));
+      g.add(S.hose([surFut([3.9, 0.92, z]), [3.6, 1.0, z], [3.37, 1.065, s * 0.612]], 0.009));
+    }
     part('16', g, [0, -0.25, s * 0.35]);
 
     // Pied : deux joues, semelle inclinée à dents, axes du bras et de la tige.
@@ -316,7 +361,7 @@ export default function P004(api) {
       p.add(at(cyl(0.022, 0.2, 'steel', { axis: 'z' }), [Q[0], Q[1], z]));
       p.add(at(cyl(0.04, 0.012, 'steel', { axis: 'z' }), [Q[0], Q[1], z + s * 0.09]));
     }
-    part('17', p, [0.35, -0.25, s * 0.35]);
+    part('17', autourP0(p), [0.35, -0.25, s * 0.35]);
   }
 
   return { view: { dir: [0.5, 0.45, -1.0] } };

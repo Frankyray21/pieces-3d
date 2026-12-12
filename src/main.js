@@ -636,7 +636,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     if (model && eq.id === 'cubex-5200-cao') usureCubex(model.root, { solY: -0.01, feuilles: USURE_CAO });
     // LP12 MRI 4845 : machine neuve et un peu sale, comme sur les photos de livraison (peinture intacte, voile de
     // poussière, un peu de boue en bas, graisse aux pièces mobiles) ; vues de la machine posée au sol seulement.
-    if (model && eq.id === 'lp12-4845' && (id === 'P001' || id === 'P028')) usureCubex(model.root, { neuve: true, solY: 0 });
+    if (model && eq.id === 'lp12-4845' && (id === 'P001' || id === 'P028' || id === 'F001')) usureCubex(model.root, { neuve: true, solY: 0 });
     // Même rendu « neuve et un peu sale » pour la vue d'ensemble des autres foreuses (machine posée au sol).
     // Boyaux et câbles posés au sol (étiquetés userData.circuit) : hauteur d'usure fixe, quelques plaques de boue
     // au lieu d'une gaine uniformément terreuse.
