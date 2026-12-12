@@ -14,7 +14,7 @@
   ],
   "racine": {
     "titleFr": "STM-1500, unité MRI 2885 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 40° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouge sombre posées entre le traîneau et le bout arrière de la poutre, traîneau et treuil noirs, treuil dans sa version « mécanique inversée » du manuel (moteur, chaînes et volant du côté droit), poutre d'avance noircie, faisceau de boyaux de la tête (rotation sous gaines grises, drain du moteur, ouverture du mandrin) le long du mât puis pendu en vrac jusqu'au plancher, le tout sur un plancher de planches dont le pied du mât dépasse. Les glissières de la poutre sont polies à nu par le passage de la table. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles sur les photos).",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail, mât basculé d'environ 40° (pied vers le bas) et relevé de 0,31 m, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D rouge sombre posées entre le traîneau et le bout arrière de la poutre, traîneau et treuil noirs, treuil dans sa version « mécanique inversée » du manuel (moteur, chaînes et volant du côté droit), poutre d'avance noircie, faisceau de boyaux de la tête (rotation sous gaines grises, drain du moteur, ouverture du mandrin) couché sur le dessus du mât puis pendu en vrac jusqu'au plancher, le tout sur un plancher de planches dont le pied du mât dépasse. Les glissières de la poutre sont polies à nu par le passage de la table. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (non visibles sur les photos).",
     "lignes": [
       [
         "4",
@@ -31,7 +31,7 @@
         2,
         "BOYAUX DE LA TÊTE : DRAIN DU MOTEUR ET OUVERTURE DU MANDRIN",
         {
-          "note": "Hors manuel, d'après les photos vue-ensemble, vue-arriere et tete-glissiere : le faisceau de la tête compte six à huit boyaux qui longent le flanc droit de la poutre puis pendent en vrac jusqu'au plancher. En plus des deux boyaux de rotation du manuel, deux boyaux dont le raccord de la tête est connu sont montrés : le drain du moteur de rotation et l'ouverture du mandrin. Leur autre bout n'est visible sur aucune photo : ils s'arrêtent au sol près de la console. Les autres boyaux du faisceau ne sont pas montrés, faute de savoir où ils se branchent. Les deux boyaux de rotation sont sous des gaines grises annelées près de la tête, comme sur les photos."
+          "note": "Hors manuel, d'après les photos vue-ensemble, vue-arriere et tete-glissiere : le faisceau de la tête compte six à huit boyaux couchés sur le dessus de la poutre, du côté droit, qui les porte ; vers le bout arrière de la poutre, ils passent par-dessus son bord droit et pendent en vrac jusqu'au plancher, en courbes inégales, avant de filer au sol. En plus des deux boyaux de rotation du manuel, deux boyaux dont le raccord de la tête est connu sont montrés : le drain du moteur de rotation et l'ouverture du mandrin. Leur autre bout n'est visible sur aucune photo : ils s'arrêtent au sol près de la console. Les autres boyaux du faisceau ne sont pas montrés, faute de savoir où ils se branchent. Les deux boyaux de rotation sont sous des gaines grises annelées près de la tête, comme sur les photos."
         }
       ]
     ]

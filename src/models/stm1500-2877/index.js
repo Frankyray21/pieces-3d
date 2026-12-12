@@ -98,7 +98,8 @@ function tolePerforee(api, { drill }) {
 }
 
 // Réglages du faisceau de la tête : départs du flanc (abscisse du mât au repos ; les jambes sont accrochées à −1,45).
-const FAISCEAU = {};
+// photo-1 : le faisceau passe en boucle au-dessus de la poutre avant de pendre du côté +Z (hauteurs de boucle, m).
+const FAISCEAU = { boucles: [0.16, 0.12, 0.2, 0.14] };
 
 function P002(api) {
   return vueEnsembleUnite(api, {

@@ -61,7 +61,7 @@ function P010(api) {
   return vue;
 }
 
-const FAISCEAU = {};
+const FAISCEAU = { couche: 0.01 }; // petits boyaux couchés sur les gaines des boyaux de rotation
 
 function P002(api) {
   return vueEnsembleUnite(api, {
