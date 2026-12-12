@@ -130,26 +130,25 @@ function routeur(api) {
 }
 
 /**
- * Boyaux de rotation dans la pose : sortie du coude du moteur (comme au modèle de type), passage par-dessus la poutre
- * côté −Z, puis le long du flanc −Z du mât vers le haut jusqu'à `montee` (abscisse du mât au repos, m) où le faisceau
- * quitte le mât et pend jusqu'au sol, côté console (photo : faisceau de boyaux pendu le long du mât).
- * Points du sol vers le raccord.
+ * Boyaux de rotation dans la pose : sortie du coude du moteur (côté +Z de la tête), le long du flanc +Z du mât vers le
+ * haut jusqu'à `montee` (abscisse du mât au repos, m), où le faisceau quitte le mât et pend jusqu'au plancher, côté +Z
+ * (photo-4 : faisceau pendu à droite du mât vu de l'arrière ; photo-3 et photo-5 : derrière le mât) ; au sol, il
+ * contourne l'arrière du traîneau (`contour`, x du passage) vers la console. Points du sol vers le raccord.
  */
-function viaRotation(J, i, { montee = -0.9, pied = [-1.0, -1.05] } = {}) {
+function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.25 } = {}) {
   const p = HEAD_PORTS[i], [nx, ny] = HEAD_PORT_N;
-  const xc = p[0] - (i ? 0.3 : 0.38), yc = p[1] + (i ? 0.1 : 0.01);
   const P = (q) => pointPose(J, 'Mat', q).toArray();
-  const zf = -0.36 - 0.05 * i; // le long du flanc −Z de la poutre (longeron à |z| 0,277)
+  const zf = 0.42 + 0.05 * i; // à l'extérieur du flanc +Z de la poutre (longeron à |z| 0,277, moteur de la tête)
   const xm = montee - 0.08 * i;
-  const haut = P([xm, 0.86, zf - 0.05]);
-  const fl = 0.047;
-  // Pente du faisceau : du point où il quitte le mât, il pend en s'écartant du traîneau vers −Z.
-  const sol = [haut[0] + pied[0] * 0.2, fl, pied[1] - 0.08 * i];
-  const mi = [(haut[0] + sol[0]) / 2, haut[1] * 0.45, (haut[2] + sol[2]) / 2 - 0.12];
+  const haut = P([xm, 0.88, zf + 0.04]);
+  const fl = 0.047, dz = 0.06 * i;
+  const sol = [pied[0] - 0.06 * i, fl, pied[1] + dz];
+  const mi = [haut[0] * 0.55 + sol[0] * 0.45, haut[1] * 0.45, (haut[2] + sol[2]) / 2 + 0.1];
   return [
-    sol, [sol[0], 0.3, sol[2] + 0.05], mi, haut,
-    P([(xm + xc) / 2, 0.92, zf]), P([xc, yc - 0.1, -0.42]), P([xc, yc, -0.3]),
-    P([xc, yc, p[2] - 0.12]), P([xc + 0.07, p[1] + 0.03, p[2]]), P([p[0] + nx * 0.06, p[1] + ny * 0.06, p[2]]), P(p),
+    [contour - 0.06 * i, fl, -0.75 - dz], [contour - 0.06 * i, fl, 0.6 + dz], [sol[0] - 0.35, fl, sol[2]],
+    sol, [sol[0] + 0.03, 0.3, sol[2] - 0.03], mi, haut,
+    P([(xm + p[0]) / 2, 0.95, zf]), P([p[0] - 0.25, p[1] + 0.02, zf - 0.02]),
+    P([p[0] + nx * 0.12, p[1] + ny * 0.12, p[2] + 0.03]), P([p[0] + nx * 0.06, p[1] + ny * 0.06, p[2]]), P(p),
   ];
 }
 

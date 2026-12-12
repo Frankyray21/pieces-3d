@@ -40,7 +40,7 @@ const RR = 0.0375; // centre du câble posé sur le col du rouleau du guide de t
  * @property {number} rallonge sortie de la rallonge réglable (m) : 0 = rentrée (page 1.02), 1,406 = cote « with
  *   extension » de la page 1.01.
  * @property {object} jambes { bas: [x, y, |z|] ancrage sur le traîneau, haut: [x, y, |z|] ancrage sur la poutre au
- *   repos (repère de la foreuse à 0°, il suit le mât) } ; absent : jambes non posées.
+ *   repos (repère de la foreuse à 0°, il suit le mât), matiere: matériau des tubes (noir au manuel) } ; absent : non posées.
  * @property {string[]} sans repères de P010 non montés sur l'unité (ex. ['20'] : émerillon retiré).
  * @property {object} couleurs { repère: matériau } : matériau des pièces d'un repère (couleur relevée sur les photos).
  */
@@ -135,7 +135,7 @@ export function foreusePosee(api, builders, reglages = {}) {
       const { bas, haut } = reglages.jambes;
       const A = new THREE.Vector3(bas[0], bas[1], s * bas[2]);
       const B = pointPose(J, 'Mat', [haut[0], haut[1], s * haut[2]]);
-      P('UM-064-400D', jambe(api, A, B));
+      P('UM-064-400D', jambe(api, A, B, reglages.jambes.matiere));
     }
   }
 
@@ -180,15 +180,15 @@ function rallongeReglable(api, s) {
 }
 
 /** Jambe UM-064-400D de A à B : section du bas à œil, centrale, réglable filetée à œil, axes 01503 (comme scripts/export-anim.mjs). */
-function jambe(api, A, B) {
+function jambe(api, A, B, m = 'black') {
   const S = api.S, L = A.distanceTo(B);
   const g = S.group(
-    S.at(S.ring(0.03, 0.0105, 0.03, 'black', { axis: 'z', seg: 20 }), [0, 0, 0]),
-    S.at(S.cyl(0.0215, 0.62, 'black', { axis: 'x', seg: 20 }), [0.335, 0, 0]),
-    S.at(S.cyl(0.03, L - 0.78, 'black', { axis: 'x', seg: 24 }), [0.5 + (L - 0.78) / 2, 0, 0]),
+    S.at(S.ring(0.03, 0.0105, 0.03, m, { axis: 'z', seg: 20 }), [0, 0, 0]),
+    S.at(S.cyl(0.0215, 0.62, m, { axis: 'x', seg: 20 }), [0.335, 0, 0]),
+    S.at(S.cyl(0.03, L - 0.78, m, { axis: 'x', seg: 24 }), [0.5 + (L - 0.78) / 2, 0, 0]),
     S.at(S.cyl(0.016, 0.3, 'steel', { axis: 'x', seg: 16 }), [L - 0.18, 0, 0]),
-    S.at(S.nut(0.05, 0.03, 'black', { axis: 'x' }), [L - 0.265, 0, 0]),
-    S.at(S.ring(0.03, 0.0105, 0.03, 'black', { axis: 'z', seg: 20 }), [L, 0, 0]),
+    S.at(S.nut(0.05, 0.03, m, { axis: 'x' }), [L - 0.265, 0, 0]),
+    S.at(S.ring(0.03, 0.0105, 0.03, m, { axis: 'z', seg: 20 }), [L, 0, 0]),
     ...[0, L].map((x) => S.at(S.cyl(0.0095, 0.11, 'steel', { axis: 'z', seg: 12 }), [x, 0, 0])),
   );
   // Axe X de la jambe vers B, axe Z (axes des œils) gardé le plus près possible de Z.
