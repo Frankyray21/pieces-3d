@@ -78,7 +78,9 @@ Le dossier `src/models/unites/` ne contient que des assistants communs aux unit�
 2. Écrire `tools/unites/<id>.json`, lancer `node tools/unites/genere.mjs <id>` : le script écrit `data.json` et
    l'entrée de l'unité dans `public/equipment/index.json` (champ `unite`). C'est cette entrée qui fait paraître la
    machine au registre : ne la publier qu'une fois la vue d'ensemble faite d'après les photos.
-3. Créer `src/models/<id>/index.js` : `export default { ...base, <racine>: vueDeLUnite }`.
+3. Créer `src/models/<id>/index.js` : `export default { ...base, <racine>: vueDeLUnite }`. La vue renvoie
+   `view: { dir, cadre: { min, max } }` : `cadre` est la boîte cadrée par défaut (la foreuse photographiée), pour que
+   la vue et l'image du registre montrent la machine de près ; le reste de la place se retrouve en reculant.
 4. Retrouver la caméra de chaque photo : repérer 6 à 12 points à la fois sur le modèle (mètres) et sur la photo
    (pixels), sur des pièces dont la place ne dépend pas de la pose (traîneau, poteaux, treuil), puis
    `node scripts/photo-calage.mjs points.json --marques scratch/photo/<id>-marques.png` donne la position du
