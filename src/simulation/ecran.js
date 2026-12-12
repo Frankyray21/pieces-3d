@@ -175,7 +175,7 @@ function monter(app, id, options, relancer) {
       </div>
     </div>
 
-    <div class="sm-chargement" id="chargement" style="--image: url('${esc(M.image)}')">
+    <div class="sm-chargement" id="chargement" style="--image: url('${esc(new URL(M.image, document.baseURI).href)}')">
       <div class="sm-chargement-carte">
         <strong class="sm-chargement-titre">${esc(M.titre)}</strong>
         <div class="sm-jauge" role="progressbar" aria-label="Chargement de la simulation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chJaugeBarre"><i id="chJauge"></i></div>
