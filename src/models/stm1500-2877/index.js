@@ -25,7 +25,13 @@ function P010(api) {
 
 function P002(api) {
   return vueEnsembleUnite(api, {
-    plancher: { x0: -2.8, x1: 1.45, z0: -3.2, z1: 2.0 },
+    // Plancher sous toute la place : la foreuse, la console et le groupe hydraulique (boîtes : x de −4,68 à 2,13 m,
+    // z de −8,45 à 0,57 m) reposent tous sur les planches. Deux pans jointifs (planches de longueur courante), bord
+    // avant gardé à x = 1,45 m, devant lequel descend le pied du mât (photos 1, 3 et 5).
+    plancher: [
+      { x0: -4.95, x1: 1.45, z0: -3.2, z1: 2.0 },
+      { x0: -4.95, x1: 1.45, z0: -8.75, z1: -3.2 },
+    ],
     tige: { x0: -1.85, x1: 1.53, bandes: [-0.6, -1.2] },
   });
 }

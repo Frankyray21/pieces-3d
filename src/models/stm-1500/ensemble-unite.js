@@ -155,7 +155,7 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
 /**
  * Vue d'ensemble d'une unité. options :
  *   disposition : { console, groupe } (place dans le repère de la foreuse ; DISPOSITION_TYPE par défaut)
- *   plancher    : { x0, x1, z0, z1, planches } (plancherUnite) ou null
+ *   plancher    : { x0, x1, z0, z1, planches } (plancherUnite), ou liste de tels pans (un seul repère de liste), ou null
  *   tige        : { x0, x1 } bouts de la tige de forage le long de l'avance (repère du mât au repos), ou null
  *   rotation    : { montee, pied } tracé du faisceau de rotation (voir viaRotation)
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
@@ -197,7 +197,11 @@ export function vueEnsembleUnite(api, o = {}) {
   api.add(group(hoses));
 
   // Hors manuel, d'après les photos de l'unité.
-  if (o.plancher) api.part(o.lignes?.plancher || '4', plancherUnite(api.S, o.plancher), [0, -0.5, 0]);
+  if (o.plancher) {
+    // Un pan, ou plusieurs pans jointifs (planches de longueur courante) réunis sous le même repère.
+    const pans = [].concat(o.plancher).map((p) => plancherUnite(api.S, p));
+    api.part(o.lignes?.plancher || '4', pans.length === 1 ? pans[0] : group(...pans), [0, -0.5, 0]);
+  }
   if (o.tige) {
     // Tige de forage (taille B, Ø 55,6 mm, comme l'export animé) dans le mandrin et le serre-tiges, le long de l'avance.
     const r = 0.0278, y = MECA.axisY, { x0, x1 } = o.tige;
