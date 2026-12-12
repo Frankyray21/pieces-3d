@@ -90,6 +90,7 @@ export default {
     let seul = false;
     let seulApres = null; // assemblage attendu après l'adresse « .equipement »
     let titreVue = ''; // titre de la fenêtre de la vue 3D (assemblage), rendu en sortant
+    let titrePose = ''; // titre posé en entrant (rendu seulement si personne ne l'a changé depuis)
     const barre = document.createElement('div');
     barre.className = 'vitrine-barre';
     barre.hidden = true;
@@ -110,7 +111,7 @@ export default {
       const reelles = !unite && eq ? unitesDe(ctx.index, eq.id) : [];
       // Modèle du manuel qui a des unités au registre : une seule, on y va ; plusieurs, le registre les montre.
       const versUnites = reelles.length === 1
-        ? `<a class="btn vitrine-reelles" href="${esc(ctx.hashFor(SEUL, reelles[0].id))}" title="Unité réelle de ce modèle, modélisée d'après ses photos">${icon('etiquette', { size: 16 })}<span class="vitrine-long"> Unité réelle</span> ${esc(numeroDe(reelles[0]))}</a>`
+        ? `<a class="btn vitrine-reelles" href="${esc(ctx.hashFor(SEUL, reelles[0].id))}" title="Unité réelle de ce modèle, modélisée d'après ses photos">${icon('etiquette', { size: 16 })}<span><span class="vitrine-long">Unité réelle </span>${esc(numeroDe(reelles[0]))}</span></a>`
         : reelles.length > 1
           ? `<a class="btn vitrine-reelles" href="#registre" title="Unités réelles de ce modèle, au registre">${icon('etiquette', { size: 16 })} Unités réelles <b>${reelles.length}</b></a>`
           : '';
@@ -145,7 +146,7 @@ export default {
       barre.hidden = false;
       // Fenêtre ou onglet : le nom de la machine (plutôt que celui de l'assemblage d'ensemble).
       titreVue = document.title;
-      if (ctx.equipment) document.title = titreSeul();
+      if (ctx.equipment) document.title = titrePose = titreSeul();
       ctx.viewer.select(null);
       ctx.ui.sidePanel.closeAll();
       ctx.emit('vitrine:seul', { on: true });
@@ -156,7 +157,7 @@ export default {
       seul = false;
       document.body.classList.remove('vitrine-seul');
       barre.hidden = true;
-      if (titreVue && document.title === titreSeul()) document.title = titreVue;
+      if (titreVue && document.title === titrePose) document.title = titreVue;
       ctx.emit('vitrine:seul', { on: false });
       setTimeout(() => { window.dispatchEvent(new Event('resize')); ctx.viewer.frame(); }, 80);
     }
@@ -193,6 +194,9 @@ export default {
       if (seul && (!is3d || id !== (VUES[ctx.equipment?.id] || ctx.equipment?.root))) sort();
     });
     ctx.on('page', ({ open }) => { if (open && seul) sort(); });
+    // Autre équipement (lien, recherche, adresse tapée) : la barre de la machine précédente ne doit pas rester sur
+    // lui ; sa propre adresse « .equipement » la remet en place (route SEUL, après cet événement).
+    ctx.on('equipment', () => { if (seul) sort(); });
     // Pièce cliquée dans la vue « équipement seul » : on passe au catalogue des pièces, sa fiche ouverte.
     ctx.on('select', ({ ref, source }) => { if (seul && ref && source === '3d') sort(); });
     ctx.ui.onEscape(() => { if (!seul) return false; sort(); return true; }, 25);

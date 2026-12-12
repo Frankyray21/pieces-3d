@@ -29,9 +29,12 @@ export const unitesDe = (index, baseId) => unites(index).filter((e) => e.unite.b
 /** Numéro d'unité tel que François le dit : « MRI 2877 ». */
 export const numeroDe = (e) => `MRI ${e.unite.numero}`;
 
-/** Type court de la machine (« STM-1500 ») : le champ « type », sans le fabricant qui le précéderait. */
+/**
+ * Type court de la machine (« STM-1500 ») : le champ « type », sans le fabricant qui le précéderait ; à défaut, le nom
+ * de l'entrée sans sa fin « — unité MRI 2877 » (le numéro est déjà affiché à côté).
+ */
 export function typeDe(e) {
-  const t = String(e.unite?.type || e.name || '').trim();
+  const t = String(e.unite?.type || String(e.name || '').replace(/\s*[—–-]\s*unit[ée].*$/i, '') || '').trim();
   const fab = String(e.manufacturer || '').trim();
   return fab && t.toLowerCase().startsWith(`${fab.toLowerCase()} `) ? t.slice(fab.length).trim() : t;
 }

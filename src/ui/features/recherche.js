@@ -515,7 +515,7 @@ export default {
           const i = flat.push(r) - 1;
           const img = VITRINE.includes(e.id) || estUnite(e) ? `equipment/${e.id}/vitrine.webp` : e.thumbnail;
           groups.push(`<div class="rch-opt rch-machine" role="option" id="rch-o${i}" data-i="${i}" aria-selected="false">
-            ${img ? `<img class="rch-img" src="${esc(img)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : `<span class="rch-ico">${icon('cube', { size: 16 })}</span>`}
+            ${img ? `<img class="rch-img" src="${esc(img)}" alt="" loading="lazy" onerror="${img !== e.thumbnail && e.thumbnail ? `if(this.dataset.repli){this.onerror=null;this.style.visibility='hidden'}else{this.dataset.repli=1;this.src='${esc(e.thumbnail)}'}` : `this.onerror=null;this.style.visibility='hidden'`}">` : `<span class="rch-ico">${icon('cube', { size: 16 })}</span>`}
             <div class="rch-main">
               <div class="rch-l1"><span class="rch-title">${hl(e.name, P)}</span></div>
               <div class="rch-uses">${esc((estUnite(e) ? [`Registre · unité réelle ${numeroDe(e)}`, e.manufacturer] : [e.manufacturer, e.category]).filter(Boolean).join(' · '))}</div>
