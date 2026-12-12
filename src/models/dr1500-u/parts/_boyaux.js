@@ -153,9 +153,9 @@ export function boyaux(api, { drill, pack, water, cons }, posee = null) {
   // par-dessus le longeron haut du flanc −Z (dessus à 1,18 m) et descendent le long des panneaux (z −0,645) en ruban
   // (x 0,70 à 0,825, pas de 25 mm), puis prennent leur voie au sol vers +X (z −0,665 à −0,80, pas de 27 mm).
   const GV = GROUPE_ORIFICES.valve;
-  // Option `ioDessus` (unité réelle) : surélévation (m) du passage des boyaux « ext » par-dessus le longeron haut
-  // (0 par défaut : tracé du modèle de type, où ils effleurent le longeron).
-  const hx = posee?.ioDessus ?? 0;
+  // Surélévation (m) du passage des boyaux « ext » par-dessus le longeron haut : 22 mm (ils entraient de 4 mm dans le
+  // longeron à 0) ; option `ioDessus` pour une unité réelle.
+  const hx = posee?.ioDessus ?? 0.022;
   const desc = GV.map((o) => {
     const [x, y, z] = o.p, xd = o.cote === 'int' ? x + 0.025 : x;
     const up = o.cote === 'int'
