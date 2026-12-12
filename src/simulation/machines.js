@@ -5,7 +5,8 @@
 //   scripts/vignettes-simulation.mjs), aussi montrée par l'écran de chargement.
 //   Champs de l'accueil : famille et modele (titre en deux lignes), lieu (décor de la simulation), accroche (une phrase),
 //   reperes ([libellé, valeur], tirés du module de la machine : ETAPES, constantes, commentaires d'en-tête),
-//   optionsAide ({ clé: précision sous l'interrupteur }).
+//   optionsAide ({ clé: précision sous l'interrupteur }), cat (catégorie choisie en tête de l'accueil : 'dd' ou 'ith').
+//   accroche et reperes ne sont plus montrés par l'accueil (allégé à la demande de François, 2026-12-12).
 import { fichier } from './outils.js';
 
 export const MACHINES = {
@@ -13,7 +14,7 @@ export const MACHINES = {
     charger: () => import('./stm-1500.js'),
     titre: 'Foreuse au diamant STM-1500',
     image: fichier('vignettes/stm-1500.webp'),
-    famille: 'Foreuse au diamant', modele: 'STM-1500', lieu: 'Plancher de forage',
+    cat: 'dd', famille: 'Foreuse au diamant', modele: 'STM-1500', lieu: 'Plancher de forage',
     accroche: 'Mât basculé à −30° : deux courses de l\'avance par tige, puis ajout de tige par l\'arrière de la broche.',
     // stm-1500.js : ETAPES (5), ROD_L (tige de 10 pi), TR_MIN (900)
     reperes: [['Cycle', '5 étapes'], ['Tige', '10 pi'], ['Broche', '900 tr/min']],
@@ -23,7 +24,7 @@ export const MACHINES = {
     charger: () => import('./dr1500.js'),
     titre: 'Foreuse au diamant DR1500-U',
     image: fichier('vignettes/dr1500-u.webp'),
-    famille: 'Foreuse au diamant', modele: 'DR1500-U', lieu: 'Plancher de forage',
+    cat: 'dd', famille: 'Foreuse au diamant', modele: 'DR1500-U', lieu: 'Plancher de forage',
     accroche: 'Tête XBH à 900 tr/min sur un mât basculé à −30° : deux courses de 60 po par tige, ajout par l\'arrière.',
     // dr1500.js : ETAPES (5), TABLE.travel (course de 60 po), ROD_L (tige de 10 pi)
     reperes: [['Cycle', '5 étapes'], ['Course', '60 po'], ['Tige', '10 pi']],
@@ -33,7 +34,7 @@ export const MACHINES = {
     charger: () => import('./cubex-5200.js'),
     titre: 'Cubex MRI 5200 : forage ITH',
     image: fichier('vignettes/cubex-mri-5200.webp'),
-    famille: 'Foreuse fond-de-trou (ITH)', modele: 'Cubex MRI 5200', lieu: 'Galerie de mine',
+    cat: 'ith', famille: 'Foreuse fond-de-trou (ITH)', modele: 'Cubex MRI 5200', lieu: 'Galerie de mine',
     accroche: 'Forage vers le bas : le marteau frappe au fond du trou, la poussière sort au collet, puis une tige s\'ajoute.',
     // cubex-5200.js : ETAPES (8), L (tige de 5 pi), TR_MIN (40)
     reperes: [['Cycle', '8 étapes'], ['Tige', '5 pi'], ['Rotation', '40 tr/min']],
@@ -48,14 +49,20 @@ export const AUTRES = [
   {
     // APK (Capacitor) : une adresse de dossier y ouvrirait l'accueil du catalogue, d'où le fichier explicite
     titre: 'Simulateur d\'opérateur DU', image: '../equipment/du311-std/vitrine.webp', lien: window.Capacitor ? '../simulateur-du/index.html' : '../simulateur-du/', bouton: 'Ouvrir le simulateur',
-    sorte: 'Simulateur', vignette: '../simulateur-du/icone-512.png',
+    cat: 'ith', sorte: 'Simulateur', vignette: '../simulateur-du/icone-512.png',
     accroche: 'Sandvik DU311 : console ERIS, déplacement, mise en place du mât et forage. Fonctionne sans réseau sous terre.',
     resume: 'Sandvik DU311 sur roues : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration. Utilisable sans réseau sous terre.',
   },
   {
     titre: 'Jeu Chantier Cubex ITH', image: '../equipment/cubex-mri-5200/vitrine.webp', lien: 'https://frankyray21.github.io/Chantier-Cubex-ITH/', bouton: 'Ouvrir le jeu', externe: true,
-    sorte: 'Jeu', vignette: '../equipment/cubex-mri-5200/vitrine.webp',
+    cat: 'ith', sorte: 'Jeu', vignette: '../equipment/cubex-mri-5200/vitrine.webp',
     accroche: 'Jeu de formation SST : forage long-trou ITH avec la Cubex MRI 5200, d\'après la procédure PRO-OP-ITH-004.',
     resume: 'Jeu de formation SST : forage long-trou ITH avec la Cubex MRI 5200 (PRO-OP-ITH-004). Piloter la Cubex par ses commandes, ajouter et remonter les tiges.',
   },
 ];
+
+// Catégories choisies en tête de l'accueil (forage au diamant ou fond-de-trou).
+export const CATEGORIES = {
+  dd: { sigle: 'DD', nom: 'Forage au diamant', image: fichier('vignettes/stm-1500.webp') },
+  ith: { sigle: 'ITH', nom: 'Forage fond\u2011de\u2011trou', image: fichier('vignettes/cubex-mri-5200.webp') },
+};
