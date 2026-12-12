@@ -2,13 +2,13 @@
 // La plaque de raccords rapides et les lignes de la cassette jusqu'à son arrière restent celles du transport
 // (boyaux.js, boyauxTete avec l'option suite) : elles sont sur le porteur, qui ne bouge pas. Ce fichier trace le
 // reste pour la pose, vers les mêmes orifices que le transport, déplacés avec le mât :
-//   - le gros faisceau sous gaine spiralée (rotation A / B, drain, headspeed, mandrin, serre-tiges) : de la face
-//     avant de la plaque, il monte sur le flanc droit, passe en arche au-dessus du support IMO et de la structure
-//     en « L » et redescend sur la tête de rotation, couchée du côté gauche (photos : faisceau noir en arche de la
-//     tour à la tête, boyaux en boucles au-dessus du moteur) ; les boyaux se séparent à la sortie de la gaine ;
-//   - les deux boyaux d'avance sous PROTEC (FEED F / M de la plaque) le long du faisceau, puis vers les orifices du
-//     vérin d'avance dans le mât ;
-//   - l'eau de la triplex vers le bout arrière de la broche, le long du faisceau.
+//   - le gros faisceau sous gaine spiralée (rotation A / B, drain, headspeed, mandrin, serre-tiges), la « couette » :
+//     de la face avant de la plaque, il pend, remonte jusqu'au dessus du support IMO où il repose, et retombe par son
+//     poids sur la tête de rotation (voir FAISCEAU) ; les boyaux se séparent à la sortie de la gaine, couchée sur la
+//     tête, et rejoignent leurs orifices sans hautes arches ;
+//   - les deux boyaux d'avance sous PROTEC (FEED F / M de la plaque) sur le flanc de la gaine, puis vers les orifices
+//     du vérin d'avance dans le mât ;
+//   - l'eau de la triplex vers le bout arrière de la broche, sur le dos de la gaine.
 //   - les boyaux internes du bras (boyauxBras ci-dessous) : banc de positionnement → vérins de levée et
 //     d'inclinaison, bloc YGI du support IMO, sélecteur, swivel, support de boyaux de la glissière ; sélecteur →
 //     swivel ; swivel → structure en « L ». Mêmes orifices qu'en transport, déplacés avec leur pièce par la matrice
@@ -89,12 +89,27 @@ export function adoucir(pts, r, { garde = [], pas = 0.01 } = {}) {
   return P.map((p) => p.toArray());
 }
 
-// Axe du gros faisceau (repère machine, pose de forage) : face avant de la plaque, montée sur le flanc droit devant
-// le stabilisateur, arche au-dessus du support IMO (dessus à 2,02 m) et de la structure en « L », descente sur la
-// tête de rotation ; E : sortie de la gaine, au-dessus du moteur de rotation.
-const FAISCEAU = [[4.21, 1.055, 0.755], [4.42, 1.09, 0.79], [4.7, 1.38, 0.83], [4.95, 1.85, 0.68], [5.22, 2.25, 0.27],
-  [5.5, 2.42, -0.3], [5.82, 2.38, -0.82], [6.08, 2.2, -1.15]];
-const E = [6.3, 2.02, -1.31];
+// Axe du gros faisceau (repère machine, pose de forage). Retour du client du 12 décembre : la couette n'est faite que
+// de boyaux, d'une gaine et d'une spirale de plastique ; rien ne la tient en l'air, elle retombe par son poids. Le
+// tracé est celui que prend une corde lourde et souple (rayon de courbure d'au moins 0,3 m) de 3,5 m tenue à ses deux
+// bouts, posée sur les pièces (dynamique par positions sur la carte des hauteurs de la vue, avec frottement là où elle
+// repose) : de la face avant de la plaque de raccords, elle pend devant la plaque, remonte en se tendant jusqu'au
+// dessus du support IMO, où elle repose (son point le plus haut, 2,07 m, est sur le support), pend entre le support et
+// la tête (creux à 1,78 m, sous la ligne qui joint les appuis) et retombe sur le boîtier de rotation. Au-dessus du
+// support, l'axe a été abaissé de 1,7 cm pour que la gaine y repose (la carte des hauteurs arrondit les arêtes).
+// E : sortie de la gaine, couchée sur le dessus de la tête, derrière le moteur de rotation, dirigée vers l'avant.
+const FAISCEAU = [[4.21, 1.055, 0.755], [4.27, 1.055, 0.755], [4.359, 1.056, 0.741], [4.445, 1.06, 0.712],
+  [4.524, 1.07, 0.668], [4.594, 1.088, 0.614], [4.655, 1.119, 0.554], [4.707, 1.163, 0.494], [4.753, 1.218, 0.437],
+  [4.796, 1.279, 0.385], [4.837, 1.345, 0.336], [4.874, 1.415, 0.291], [4.908, 1.489, 0.249], [4.94, 1.566, 0.21],
+  [4.97, 1.645, 0.174], [4.999, 1.725, 0.139], [5.026, 1.806, 0.106], [5.056, 1.882, 0.068], [5.093, 1.944, 0.018],
+  [5.135, 1.993, -0.04], [5.181, 2.03, -0.106], [5.231, 2.055, -0.177], [5.281, 2.065, -0.252],
+  [5.331, 2.058, -0.327], [5.38, 2.049, -0.403], [5.426, 2.034, -0.479], [5.468, 2.005, -0.553],
+  [5.506, 1.965, -0.623], [5.541, 1.917, -0.689], [5.577, 1.871, -0.756], [5.615, 1.83, -0.827],
+  [5.654, 1.797, -0.902], [5.696, 1.775, -0.98], [5.74, 1.768, -1.059], [5.793, 1.772, -1.133],
+  [5.857, 1.783, -1.196], [5.932, 1.794, -1.246], [6.014, 1.8, -1.282], [6.101, 1.801, -1.303],
+  [6.161, 1.797, -1.31]];
+const E = [6.22, 1.79, -1.31];
+export const COUETTE = { axe: [...FAISCEAU, E] };
 
 export function boyauxTeteForage(api, K) {
   // Point et direction du transport (sur le mât) → pose de forage.
@@ -112,9 +127,12 @@ export function boyauxTeteForage(api, K) {
       rot: [0.6, 3.54],
       pilBas: [[3.0, 0.325, 0.592], [3.25, 0.32, 0.569], [3.48, 0.32, 0.567], [3.62, 0.33, 0.562], [3.7, 0.5, 0.555], [3.78, 0.595, 0.64], [3.86, 0.6, 0.78], [3.92, 0.86, 0.78]],
     },
-    suite(g, B) {
+    suite(g, B0) {
       const { S } = api;
-      const axe = [...FAISCEAU, E];
+      // (boyaux de la tête : rayon de courbure d'au moins quatre fois le diamètre, voir adoucir)
+      const B = (nom, pts, r, o = {}) => B0(nom, adoucir(pts, r, { garde: o.garde }), r, o);
+      // (lissage final : rayon de courbure de l'axe d'au moins 0,32 m partout)
+      const axe = adoucir(COUETTE.axe, 0.032);
       const courbe = new THREE.CatmullRomCurve3(axe.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
       // Points de l'axe décalés dans le plan perpendiculaire (u : « haut » local, v : côté) ; t le long de l'axe.
       const cadre = (t) => {
@@ -123,28 +141,34 @@ export function boyauxTeteForage(api, K) {
         const u = unit(croix(v, d));
         return { p: courbe.getPointAt(t).toArray(), d, u, v };
       };
-      const ts = Array.from({ length: 15 }, (_, i) => i / 14);
+      const ts = Array.from({ length: 41 }, (_, i) => i / 40);
       const decale = (du, dv, t0 = 0, t1 = 1) => ts.filter((t) => t >= t0 && t <= t1).map((t) => {
         const c = cadre(t);
         return add(c.p, add(mul(c.u, du), mul(c.v, dv)));
       });
+      // t du premier point de l'axe au-delà de x (en avançant le long de la couette)
+      const tX = (x) => { for (let k = 0; k <= 400; k++) if (courbe.getPointAt(k / 400).x >= x) return k / 400; return 1; };
 
-      B('gros faisceau (gaine spiralée)', axe, 0.066, { gaine: 'spirale', raccords: [false, false] });
+      B0('gros faisceau (gaine spiralée)', axe, 0.066, { gaine: 'spirale', raccords: [false, false] });
       g.add(U.collier(api, axe[0], [1, 0, 0], 0.078));
       const dE = courbe.getTangentAt(1).toArray();
       g.add(U.collier(api, E, dE, 0.078));
 
       // ---- Lignes dans la gaine : même ordre qu'en transport (gros boyaux de rotation et drain d'un côté, petits du
-      // headspeed, du mandrin et du serre-tiges de l'autre), resserrées dans la gaine ; après la sortie, elles
-      // tombent en boucles vers leurs orifices (rayons de courbure ≥ 8 fois le rayon du boyau).
+      // headspeed, du mandrin et du serre-tiges de l'autre), resserrées dans la gaine. À la sortie, couchée sur la
+      // tête, elles rejoignent leurs orifices par le plus court : rotation et drain se relèvent juste ce qu'il faut
+      // pour plonger dans leurs orifices tournés vers le haut, le headspeed passe par-dessus le moteur et revient sur
+      // ses orifices tournés vers l'avant ; le mandrin et le serre-tiges, dont les orifices sont sur le flanc gauche à
+      // hauteur de l'axe, descendent le long du flanc et pendent en boucle sous leur orifice avant d'y entrer (le mou
+      // de la tête, comme la boucle que montre la photo sous la tête).
       const lignes = [
-        ['ROTATION A', 'rotM', MOT.A, 0.02, [-0.03, 0.02], (p, d) => [[6.42, 1.93, -1.26], add(p, mul(d, 0.16)), add(p, mul(d, 0.07))]],
-        ['ROTATION B', 'rotF', MOT.B, 0.02, [-0.03, -0.022], (p, d) => [[6.4, 1.92, -1.39], add(p, mul(d, 0.16)), add(p, mul(d, 0.07))]],
-        ['DRAIN T3', 'drainF', MOT.T3, 0.016, [0.0, 0.0], (p, d) => [[6.5, 1.95, -1.33], add(p, mul(d, 0.15)), add(p, mul(d, 0.06))]],
-        ['HEADSPEED 1', 'hsF', MOT.HA, 0.009, [0.03, 0.02], (p, d) => [[6.6, 1.98, -1.28], [6.92, 1.86, -1.29], add(p, mul(d, 0.12)), add(p, mul(d, 0.05))]],
-        ['HEADSPEED 2', 'hsM', MOT.HB, 0.009, [0.03, -0.005], (p, d) => [[6.62, 1.97, -1.34], [6.95, 1.8, -1.35], add(p, mul(d, 0.12)), add(p, mul(d, 0.05))]],
-        ['CHUCK', 'chuckF', CHUCK, 0.012, [0.02, -0.035], (p, d) => [[6.36, 1.9, -1.55], [6.42, 1.62, -1.8], add(p, mul(d, 0.16)), add(p, mul(d, 0.06))]],
-        ['CLAMP', 'clampM', CLAMP, 0.012, [0.04, -0.03], (p, d) => [[6.55, 1.95, -1.5], [6.92, 1.72, -1.78], add(p, mul(d, 0.16)), add(p, mul(d, 0.06))]],
+        ['ROTATION A', 'rotM', MOT.A, 0.02, [0.025, 0.022], (p, d) => [[6.4, 1.86, -1.285], add(p, mul(d, 0.2)), add(p, mul(d, 0.08))]],
+        ['ROTATION B', 'rotF', MOT.B, 0.02, [0.025, -0.022], (p, d) => [[6.4, 1.86, -1.355], add(p, mul(d, 0.2)), add(p, mul(d, 0.08))]],
+        ['DRAIN T3', 'drainF', MOT.T3, 0.016, [-0.005, 0.0], (p, d) => [[6.42, 1.84, -1.32], [6.56, 1.87, -1.32], add(p, mul(d, 0.15)), add(p, mul(d, 0.06))]],
+        ['HEADSPEED 1', 'hsF', MOT.HA, 0.009, [-0.03, 0.025], (p, d) => [[6.45, 1.8, -1.23], [6.82, 1.78, -1.23], [7.0, 1.7, -1.28], add(p, mul(d, 0.1)), add(p, mul(d, 0.04))]],
+        ['HEADSPEED 2', 'hsM', MOT.HB, 0.009, [-0.035, -0.005], (p, d) => [[6.45, 1.79, -1.41], [6.82, 1.77, -1.41], [7.02, 1.65, -1.37], add(p, mul(d, 0.1)), add(p, mul(d, 0.04))]],
+        ['CHUCK', 'chuckF', CHUCK, 0.012, [-0.02, -0.04], (p, d) => [[6.3, 1.78, -1.5], [6.36, 1.66, -1.82], [6.42, 1.3, -1.86], [6.5, 1.0, -1.8], add(p, add(mul(d, 0.18), [0, -0.08, 0])), add(p, mul(d, 0.07))]],
+        ['CLAMP', 'clampM', CLAMP, 0.012, [-0.045, -0.025], (p, d) => [[6.36, 1.77, -1.48], [6.6, 1.72, -1.83], [6.8, 1.35, -1.9], [6.9, 1.08, -1.84], add(p, add(mul(d, 0.18), [0, -0.08, 0])), add(p, mul(d, 0.07))]],
       ];
       lignes.forEach(([nom, pr, port, r, [du, dv], apres]) => {
         const a = U.prise(pr, 1);
@@ -155,31 +179,33 @@ export function boyauxTeteForage(api, K) {
       });
       g.add(U.lien(api, add(E, mul(dE, 0.06)), dE, 0.06));
 
-      // ---- Avance (FEED F / M, 1 po sous PROTEC) et eau : à côté du faisceau, à l'extérieur de l'arche (côté avant),
-      // tenus contre la gaine par des liens ; l'eau à l'intérieur de l'arche.
-      const t0 = 0.12;
+      // ---- Avance (FEED F / M, 1 po sous PROTEC) et eau : contre la gaine (avance sur son flanc, eau sur son dos), tenus
+      // par des liens, jusqu'au dessus du support ; là, ils la quittent et descendent devant la glissière, côté table du mât, vers leurs orifices.
+      const tF = tX(5.42);
       const vers = (i) => {
         const port = VFEED[i];
         // Descente devant le support et la glissière, côté table du mât, entre les stingers et la table.
-        return [[5.55 + i * 0.04, 2.15, -1.32], [5.3 + i * 0.03, 1.7, -1.33], add(port.p, add(mul(port.d, 0.2), [0, 0.12, 0])), add(port.p, mul(port.d, 0.07)), port.p];
+        return [[5.4 + i * 0.065, 1.96, -0.84], [5.4 + i * 0.05, 1.82, -1.2], [5.28 + i * 0.06, 1.6, -1.33], add(port.p, add(mul(port.d, 0.2), [0, 0.12, 0])), add(port.p, mul(port.d, 0.07)), port.p];
       };
       [['FEED A (fond)', 'feedM', 0], ['FEED B (tige)', 'feedF', 1]].forEach(([nom, pr, i]) => {
         const a = U.prise(pr, 1);
-        const le_long = decale(-0.01 + i * 0.045, 0.1 + i * 0.01, t0, 0.62);
-        const pts = [a, [a[0] + 0.05, a[1], a[2]], [a[0] + 0.12, a[1] - 0.01, a[2] + 0.1 + i * 0.03], ...le_long, ...vers(i)];
+        // (côté gauche de la gaine en partant de la plaque, l'un sous l'autre)
+        const le_long = decale(i ? 0.05 : -0.03, i ? -0.09 : -0.1, 0.07, tF);
+        const pts = [a, [a[0] + 0.05, a[1], a[2]], ...le_long, ...vers(i)];
         B(`tête : ${nom}`, pts, 0.02, { gaine: 'protec' });
       });
       {
         // Eau : les premiers points du transport (de la sortie de la cassette au flanc droit de la dalle), puis le long
-        // du faisceau côté intérieur, jusqu'au bout arrière de la broche.
+        // du faisceau, sur son dos, jusqu'au-delà du support, et la descente vers le bout arrière de la broche, entre la
+        // glissière et la tête.
         const a = O.BOUT_EAU;
         const debut = [a, [2.3, 1.06, 0.505], [2.88, 1.065, 0.505], [2.95, 1.17, 0.6], [3.08, 1.215, 0.7], [3.24, 1.13, 0.705], [3.45, 1.1, 0.71], [3.7, 1.16, 0.685], [3.95, 1.2, 0.68], [4.1, 1.225, 0.7]];
-        const le_long = decale(0.02, -0.1, 0.12, 0.84);
-        const fin = [[5.75, 1.75, -1.34], [5.66, 1.42, -1.33], add(BROCHE.p, mul(BROCHE.d, 0.08)), BROCHE.p];
+        const le_long = decale(0.1, 0, 0.08, tX(5.58));
+        const fin = [[5.65, 1.93, -1.0], [5.7, 1.75, -1.28], [5.66, 1.45, -1.33], add(BROCHE.p, mul(BROCHE.d, 0.08)), BROCHE.p];
         B('eau triplex → broche (injection)', [...debut, ...le_long, ...fin], 0.015, { raccords: [false, true] });
       }
-      for (const t of [0.3, 0.5]) { const c = cadre(t); g.add(U.lien(api, c.p, c.d, 0.13)); }
-      boyauxBras(api, g, B, K);
+      for (const t of [tF * 0.45, tF * 0.8]) { const c = cadre(t); g.add(U.lien(api, c.p, c.d, 0.13)); }
+      boyauxBras(api, g, B0, K);
     },
   });
 }
