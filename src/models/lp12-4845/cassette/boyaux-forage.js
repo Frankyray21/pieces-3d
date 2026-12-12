@@ -25,6 +25,70 @@ const mul = (a, k) => a.map((v) => v * k);
 const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 const croix = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
+// Rayon de courbure minimal d'un boyau : quatre fois son diamètre (huit fois son rayon) ; en dessous, le tracé paraît
+// cassé. adoucir(pts, r) : le tracé (courbe centripète par les points donnés) est rééchantillonné tous les 1 cm, puis
+// lissé là seulement où il tourne trop court (chaque point trop courbé glisse vers le milieu de ses voisins), jusqu'à
+// ce que le rayon dépasse partout 8 r (avec 25 % de marge). Restent fixes : le premier centimètre à chaque bout, dans
+// l'axe du raccord (du premier point vers le deuxième, du dernier vers l'avant-dernier), et les points de passage
+// d'indice donné (garde : un lien de serrage).
+const R3 = (a, b, d) => {
+  const ab = a.distanceTo(b), bd = b.distanceTo(d), ad = a.distanceTo(d), s = (ab + bd + ad) / 2;
+  const A = Math.sqrt(Math.max(0, s * (s - ab) * (s - bd) * (s - ad)));
+  return A > 1e-12 ? (ab * bd * ad) / (4 * A) : 1e9;
+};
+function reechantillonne(P, n) {
+  const l = [0];
+  for (let i = 1; i < P.length; i++) l.push(l[i - 1] + P[i].distanceTo(P[i - 1]));
+  const L = l[l.length - 1], out = [];
+  let k = 0;
+  for (let j = 0; j <= n; j++) {
+    const s = (L * j) / n;
+    while (k < P.length - 2 && l[k + 1] < s) k++;
+    out.push(P[k].clone().lerp(P[k + 1], (s - l[k]) / (l[k + 1] - l[k] || 1)));
+  }
+  return out;
+}
+export function adoucir(pts, r, { garde = [], pas = 0.01 } = {}) {
+  const V = pts.map((p) => new THREE.Vector3(...p)), N = V.length;
+  const c = new THREE.CatmullRomCurve3(V, false, 'centripetal');
+  const n = Math.max(8, Math.ceil(c.getLength() / pas));
+  let P = c.getSpacedPoints(n);
+  const cibles = garde.map((k) => V[k]);
+  const proche = (q) => { let best = 0, d = 1e9; P.forEach((x, i) => { const e = x.distanceTo(q); if (e < d) { d = e; best = i; } }); return best; };
+  let i0, i1, fixes;
+  const reperer = () => {
+    const ix = cibles.map(proche);
+    // bouts : les deux premiers et les deux derniers points (1 cm dans l'axe du raccord) ne bougent pas
+    i0 = 1; i1 = P.length - 2;
+    P[0].copy(V[0]); P[P.length - 1].copy(V[N - 1]);
+    P[1].copy(V[0]).lerp(V[1], Math.min(1, pas / V[0].distanceTo(V[1])));
+    P[P.length - 2].copy(V[N - 1]).lerp(V[N - 2], Math.min(1, pas / V[N - 1].distanceTo(V[N - 2])));
+    fixes = new Set(ix);
+    ix.forEach((i, k) => P[i].copy(cibles[k]));
+  };
+  reperer();
+  const m = new THREE.Vector3(), cible = 8 * r * 1.25, nP = P.length - 1;
+  for (let it = 0; it < 8000; it++) {
+    let trop = 0;
+    const Q = P.map((p) => p.clone());
+    for (let i = i0; i <= i1; i++) {
+      let R = 1e9;
+      for (const k of [1, 2, 4]) if (i - k >= 0 && i + k < P.length) R = Math.min(R, R3(P[i - k], P[i], P[i + k]));
+      if (R >= cible) continue;
+      trop++;
+      for (let j = i - 2; j <= i + 2; j++) {
+        if (j <= i0 || j >= i1 || fixes.has(j)) continue;
+        m.copy(P[j - 1]).add(P[j + 1]).multiplyScalar(0.5);
+        Q[j].lerp(m, j === i ? 0.5 : 0.2);
+      }
+    }
+    P = Q;
+    if (!trop) break;
+    if (it % 40 === 39) { P = reechantillonne(P, nP); reperer(); }
+  }
+  return P.map((p) => p.toArray());
+}
+
 // Axe du gros faisceau (repère machine, pose de forage) : face avant de la plaque, montée sur le flanc droit devant
 // le stabilisateur, arche au-dessus du support IMO (dessus à 2,02 m) et de la structure en « L », descente sur la
 // tête de rotation ; E : sortie de la gaine, au-dessus du moteur de rotation.
@@ -126,7 +190,9 @@ export function boyauxTeteForage(api, K) {
  * articulation y gardent une boucle du côté où elle s'ouvre (axe avant du bras : le support pique de 62° vers le
  * bas, l'angle s'ouvre au-dessus ; première couronne : boucle pendante de la gaine du swivel).
  */
-function boyauxBras(api, g, B, K) {
+function boyauxBras(api, g, B0, K) {
+  // (tous les boyaux du bras : rayon de courbure d'au moins quatre fois le diamètre, voir adoucir)
+  const B = (nom, pts, r, o = {}) => B0(nom, adoucir(pts, r, { garde: o.garde }), r, o);
   const P = (nom, p) => new THREE.Vector3(...p).applyMatrix4(K[nom]).toArray();
   const Dn = (nom, d) => new THREE.Vector3(...d).transformDirection(K[nom]).toArray();
   const ZB = OB.ZB;
@@ -149,7 +215,7 @@ function boyauxBras(api, g, B, K) {
       const pts = [...chute(1, i ? 'B' : 'A', -0.09), [4.402, 0.943, 0.045 - i * 0.023], [4.47, 0.86, -0.0 - i * 0.03], [4.6, 0.83 - i * 0.02, -0.3 - i * 0.03],
         [4.79 + i * 0.03, 0.97, -0.545 - i * 0.025], [4.81 + i * 0.03, 1.24, -0.55 - i * 0.02], [4.91 + i * 0.03, 1.35 + i * 0.02, -0.51 - i * 0.01],
         add(port, mul(dV, 0.09)), add(port, mul(dV, 0.035)), port];
-      B(`banc 2${i ? 'B' : 'A'} → YGI dip`, pts, 0.011, { raccords: [false, true] });
+      B(`banc 2${i ? 'B' : 'A'} → YGI dip`, pts, 0.011, { raccords: [false, true], garde: [5] });
     });
   }
   // Sélecteur 6/2 (sur le bras) : remontée devant le sélecteur, contre le flanc gauche du bras, puis descente sur
@@ -259,16 +325,24 @@ function boyauxBras(api, g, B, K) {
   }
 
   // ---- Swivel → structure en « L » : la gaine spiralée et les deux boyaux vers le bloc YGI de la seconde couronne
-  // tournent avec la structure en « L » (leurs deux bouts y sont) ; la gaine sort du passage central de la plaque
-  // avant, tournée vers le bas dans la pose, pend en boucle devant la tête et remonte vers le bloc.
+  // (leurs deux bouts sont sur la structure en « L »). La gaine sort du passage central de la plaque avant, tournée
+  // vers le bas dans la pose, pend en une large boucle (deux quarts de cercle de 0,36 m de rayon : bas de la boucle à
+  // 0,45 m du sol) et remonte jusqu'au-dessus du bloc, où les deux boyaux en sortent vers ses orifices.
   {
     const d0 = [Math.cos(T20), -Math.sin(T20), 0];
-    const pts0 = [OB.PASSAGE, add(OB.PASSAGE, mul(d0, 0.12)), ...[[5.42, 1.2, -0.3], [5.42, 0.8, -0.22], [5.3, 0.62, -0.05], [5.0, 0.66, 0.06], [4.6, 0.85, 0.085], [4.46, 1.1, 0.085], [4.45, 1.45, 0.085], [4.45, 1.68, 0.085]].map(OB.tete)];
-    const pts = pts0.map((p) => P('lcouronne', p));
-    g.add(U.boyau(api, 'gaine du swivel (spiralée)', pts, 0.03, { gaine: 'spirale', raccords: [false, false] }));
-    const fin0 = pts0[pts0.length - 1];
-    OB.YGI9.forEach((p, i) => {
-      const q = [fin0, add(fin0, [0.0, 0.04, i * 0.02 - 0.01]), add(p, mul(OB.DIR_YGI9, 0.09)), add(p, mul(OB.DIR_YGI9, 0.035)), p].map((x) => P('lcouronne', x));
+    const s0 = P('lcouronne', OB.PASSAGE), s1 = P('lcouronne', add(OB.PASSAGE, mul(d0, 0.12)));
+    const ports = OB.YGI9.map((p) => P('lcouronne', p));
+    const dY = Dn('lcouronne', OB.DIR_YGI9);
+    const F = [ports[0][0] + 0.2, (ports[0][1] + ports[1][1]) / 2, ports[0][2] - 0.01];   // bout de la gaine
+    const Rb = 0.36, c1 = [s1[0] + Rb, s1[1]], c2 = [c1[0], F[1] - Rb];
+    const arc = (c, a0, a1) => Array.from({ length: 5 }, (_, k) => { const a = ((a0 + ((a1 - a0) * k) / 4) * Math.PI) / 180; return [c[0] + Rb * Math.cos(a), c[1] + Rb * Math.sin(a)]; });
+    const boucle = [...arc(c1, 180, 360).slice(1), ...arc(c2, 0, 90)];
+    // (de la plaque vers le bloc, la boucle passe de z = −0,31 à z = −0,70, comme en transport, surtout dans le bas)
+    const zt = (t) => s1[2] + (F[2] - s1[2]) * THREE.MathUtils.smoothstep(t, 0.1, 0.6);
+    const pts = [s0, s1, ...boucle.map(([x, y], k) => [x, y, zt((k + 1) / (boucle.length + 1))]), [F[0] + 0.1, F[1], F[2]], F];
+    g.add(U.boyau(api, 'gaine du swivel (spiralée)', adoucir(pts, 0.036), 0.03, { gaine: 'spirale', raccords: [false, false] }));
+    ports.forEach((p, i) => {
+      const q = [F, add(F, [-0.03, 0, i * 0.012 - 0.006]), add(p, mul(dY, 0.09)), add(p, mul(dY, 0.035)), p];
       B(`swivel → YGI rotation du mât ${i + 1}`, q, 0.009, { raccords: [false, true] });
     });
   }
