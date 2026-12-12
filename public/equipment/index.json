@@ -467,8 +467,8 @@
       "category": "Foreuse souterraine — unité réelle",
       "thumbnail": "equipment/stm1500-2877/vitrine.webp",
       "extras": ["stm-1500/bulles", "stm-1500/donnees", "stm-1500/entretien", "stm-1500/procedures", "stm-1500/systemes"],
-      "unite": { "numero": "2877", "base": "stm-1500", "type": "STM-1500", "photos": 4 },
-      "status": "Unité réelle MRI 2877 : STM-1500 en place de travail, mât basculé, rallonge sortie, modélisée d'après 4 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
+      "unite": { "numero": "2877", "base": "stm-1500", "type": "STM-1500", "photos": 5 },
+      "status": "Unité réelle MRI 2877 : STM-1500 en place de travail, mât basculé, rallonge sortie, machine usée, modélisée d'après 5 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
     },
     {
       "id": "support-pipewrench",
