@@ -33,7 +33,7 @@
         "note": "Mât Orion (« le mât plus gros et robuste », François). Sans dessin du mât Orion, le mât de la 5200 est allongé à 4,40 m (hauteur du mât de la fiche Orion du fabricant, tiges de 6 pi) et sa section grossie de 15 % ; la tête de rotation et les tables gardent leur forme. Bâti du mât, vérins d'avance et tables rouge terni et rouillé, tête de rotation rouge (photos 1 et 13)."
       },
       "F10": {
-        "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819, moteur gris pâle (photos 9 à 12). Il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse."
+        "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819 : moteur gris pâle, axe le long de la machine, grille du ventilateur vers l'arrière tout près du réservoir, pompes vers le mât, sur la moitié gauche du plateau (photo 10, prise de l'arrière le long du flanc gauche ; photos 7, 9 et 11). Il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse."
       },
       "10": {
         "note": "Rouges sur l'unité 2819 (photos 11 et 12) ; dimensions estimées sur photo."
@@ -59,6 +59,10 @@
       "F09.14": {
         "no3d": true,
         "note": "Sur l'unité 2819, la banque de valves de forage (F09.16) est tenue par un montant noir dessiné avec elle, d'après les photos 4 à 6."
+      },
+      "16": {
+        "no3d": true,
+        "note": "Non montés sur l'unité 2819 : les trajets de la 5200 suivent le moteur posé en travers ; sur cette machine le moteur est posé en long et la banque de valves est autre (photos 4 à 6 et 10). Les boyaux visibles sont ceux de la banque de valves (F09.16)."
       }
     },
     "lignes": [

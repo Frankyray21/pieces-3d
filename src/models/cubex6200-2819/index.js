@@ -51,7 +51,7 @@ function P01(api) {
     part(ref, obj, ...reste) {
       // Pas de toit ; tige refaite plus bas ; plateforme arrière refaite (cage à grandes fentes, photo 2) ;
       // banque de valves de forage refaite en grand (photos 4 à 6) ; boîte de jonction du flanc droit non vue.
-      if (['3', '13', '7', 'F09.9', 'F09.14', 'F09.16'].includes(ref)) return obj;
+      if (['3', '13', '7', 'F09.9', 'F09.14', 'F09.16', '16'].includes(ref)) return obj;
       if (ref === 'F09.10') obj = boiteAGauche(obj); // boîte « J » devant le moteur, flanc gauche (photos 9 à 11)
       if (ref === 'F14') {
         // Mât Orion : local X = long du mât (vertical), Y et Z = section. Tête, joint et tables gardent leur forme.
@@ -67,7 +67,10 @@ function P01(api) {
           if (['3', '4', '5', '6', 'F16'].includes(c.userData.partRef)) repeindre(c, rouille2(), (mt) => /chrome|steel|zinc|rubber|hose|glass|lamp/i.test(mt.name || ''));
         }
       }
-      if (ref === 'F10') repeindre(obj, gris(), (mt) => !/blue|bleu/i.test(mt.name || ''));
+      if (ref === 'F10') {
+        repeindre(obj, gris(), (mt) => !/blue|bleu/i.test(mt.name || ''));
+        obj = moteurEnLong(obj);
+      }
       if (ref === 'F09.10') repeindre(obj, beige(), (mt) => !/grey|gris/i.test(mt.name || ''));
       if (ref === '10') repeindre(obj, rouge(), (mt) => !/orange/i.test(mt.name || ''));
       const o = api.part(ref, obj, ...reste);
@@ -146,6 +149,19 @@ function P01(api) {
   return { ...vue, view: { dir: vue.view.dir, cadre: { min: [-0.9, 0, -1.2], max: [4.6, bm.max.y + 0.2, 1.2] } } };
 }
 
+
+/** Moteur F10 tourné d'un quart de tour : axe le long de la machine, capot du ventilateur vers l'arrière, tout près
+ *  de l'avant du réservoir, pompes vers le mât, sur la moitié gauche du plateau (photo 10, prise de l'arrière le long
+ *  du flanc gauche : la grille du ventilateur fait face au photographe ; photos 7, 9 et 11). */
+function moteurEnLong(obj) {
+  const c = boite(obj).getCenter(new THREE.Vector3());
+  obj.position.sub(c);
+  const g = new THREE.Group();
+  g.add(obj);
+  g.rotation.y = Math.PI / 2;
+  g.position.set(1.5, c.y, -0.3);
+  return g;
+}
 
 /** Boîte de jonction « J » : posée devant le moteur, flanc gauche, couvercle vers l'extérieur (−Z). */
 function boiteAGauche(obj) {

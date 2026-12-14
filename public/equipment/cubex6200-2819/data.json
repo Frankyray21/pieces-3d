@@ -168,7 +168,7 @@
      1,
      "MOTEUR ÉLECTRIQUE PRINCIPAL ET POMPES (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819, moteur gris pâle (photos 9 à 12). Il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse."
+      "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819 : moteur gris pâle, axe le long de la machine, grille du ventilateur vers l'arrière tout près du réservoir, pompes vers le mât, sur la moitié gauche du plateau (photo 10, prise de l'arrière le long du flanc gauche ; photos 7, 9 et 11). Il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse."
      }
     ],
     [
@@ -341,7 +341,8 @@
      1,
      "BOYAUX DE RACCORDEMENT ET CÂBLE DE CONSOLE (repris de la 5200)",
      {
-      "note": "Trajets de la 5200 (v670, sans collision) décalés sur la 6200 : refoulements des pompes F10 vers les banques de valves, banque 16 vers le mât, tête de rotation vers la platine du mât ; câble de la console arrière jusqu'à la prise de la boîte de jonction. Les aspirations des pompes ne sont pas reprises : le réservoir de la 6200 diffère et ses piquages ne sont pas connus."
+      "note": "Non montés sur l'unité 2819 : les trajets de la 5200 suivent le moteur posé en travers ; sur cette machine le moteur est posé en long et la banque de valves est autre (photos 4 à 6 et 10). Les boyaux visibles sont ceux de la banque de valves (F09.16).",
+      "no3d": true
      }
     ],
     [
