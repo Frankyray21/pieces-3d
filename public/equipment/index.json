@@ -152,6 +152,16 @@
       "status": "3D procédurale — 14 assemblages, 7 schémas"
     },
     {
+      "id": "cubex5200-2500",
+      "name": "Cubex MRI 5200 — unité MRI 2500",
+      "manufacturer": "Machines Roger International",
+      "category": "Foreuse sur chenilles — unité réelle",
+      "thumbnail": "equipment/cubex5200-2500/vitrine.webp",
+      "extras": ["cubex-mri-5200/bulles", "cubex-mri-5200/donnees", "cubex-mri-5200/entretien", "cubex-mri-5200/schemas", "cubex-mri-5200/systemes"],
+      "unite": { "numero": "2500", "base": "cubex-mri-5200", "type": "Cubex / MRI 5200", "photos": 12 },
+      "status": "Unité réelle MRI 2500 : Cubex MRI 5200 en forage au front, mât basculé, tête près du pied, modélisée d'après 12 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle Cubex MRI 5200"
+    },
+    {
       "id": "cubex-mri-6200",
       "name": "Cubex / MRI 6200",
       "manufacturer": "Machines Roger International",

@@ -122,7 +122,7 @@ export function boyaux() {
 }
 
 /** Prise de câble à bride carrée (4 vis) sur une face de normale n, au point p. */
-function prise(B, p, n) {
+export function prise(B, p, n) {
   const N = V3(n).normalize(), P = V3(p);
   const U = Math.abs(N.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
   const R = new THREE.Vector3().crossVectors(U, N).normalize(), W = new THREE.Vector3().crossVectors(N, R);

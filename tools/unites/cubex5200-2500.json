@@ -1,0 +1,41 @@
+{
+  "id": "cubex5200-2500",
+  "base": "cubex-mri-5200",
+  "numero": "2500",
+  "name": "Cubex MRI 5200 — unité MRI 2500",
+  "serial": "Unité MRI 2500",
+  "usure": "service",
+  "solY": 0,
+  "photos": 12,
+  "specs": [
+    [
+      "Unité",
+      "MRI 2500 (machine réelle, modélisée d'après ses photos)"
+    ],
+    [
+      "Version",
+      "5200 : compresseur (surpresseur) dans la foreuse, mât standard"
+    ]
+  ],
+  "racine": {
+    "titleFr": "Cubex MRI 5200, unité MRI 2500 : la machine telle que photographiée",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en forage au front, mât basculé vers l'arrière sur ses tourillons (le haut vers la machine, le pied vers le front), tête de rotation descendue près du pied du mât, pied du mât posé sur deux madriers, boyaux de la tête en boucle le long du flanc gauche du mât, peinture rouge ternie, poussière et boue d'une machine en service. Version 5200 : compresseur (surpresseur) dans la foreuse et mât standard (pas le mât lourd « Orion »). Le reste de la machine (chenilles, plancher, groupe électrique et pompes, réservoir, toit, panier, console sur son tabouret) est celui du modèle de type. Le tapis de caoutchouc posé au pied du mât pour retenir les projections n'est pas montré.",
+    "lignes": [
+      [
+        "10",
+        "",
+        2,
+        "MADRIERS SOUS LE PIED DU MÂT",
+        {
+          "note": "Hors manuel, d'après les photos : deux pièces de bois posées au sol sous le pied du mât basculé."
+        }
+      ]
+    ]
+  },
+  "assemblages": {
+    "F14": {
+      "note": "Mât de l'unité MRI 2500 : mât standard de la 5200. Dans la vue d'ensemble de l'unité, la tête de rotation et le chariot sont descendus près du pied du mât, comme sur les photos ; cette page montre le mât comme au manuel."
+    }
+  },
+  "status": "Unité réelle MRI 2500 : Cubex MRI 5200 en forage au front, mât basculé, tête près du pied, modélisée d'après 12 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle Cubex MRI 5200"
+}
