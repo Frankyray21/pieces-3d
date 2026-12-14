@@ -122,6 +122,15 @@ export function coupleur(api, r, { bague = null, ouvert = false, long = 1 } = {}
   return group(...g);
 }
 
+// Raccords du dos sans boyau au manuel : rayons des boyaux, places, longueur d'un coupleur fermé (écrou de cloison,
+// corps, écrou et embout serti) : le boyau part du bout de l'embout.
+const Z0 = -30.625 * 0.0254 / 2; // face arrière du corps (CON.d / 2, console.js)
+const R_HAUT = 0.016, R_SETUP = 0.008;
+const BAGUES_HAUT = ['blue', 'green', 'orange', 'red']; // couleurs des pastilles de la plaque
+const longCoupleur = (k) => 0.012 + 0.07 * k + 0.046;
+const SETUP = [[-0.255, 0.83], [-0.3, 0.765]];
+const SETUP_N = [0, -0.5, -Math.sqrt(0.75)];
+
 /** Objet construit selon +Y posé au point p, son axe tourné selon la direction n (unitaire). */
 function poser(obj, p, n) {
   const g = new THREE.Group();
@@ -139,6 +148,64 @@ const coupleursHaut = () => {
   const dy = 0.022;
   return [[x + w / 4, y + h / 4 + dy], [x - w / 4, y + h / 4 + dy], [x + w / 4, y - h / 4 + dy], [x - w / 4, y - h / 4 + dy]];
 };
+
+/**
+ * Bouts des boyaux des raccords du dos (repère de la console) : { p, n, r, nom }. Les 4 du haut (plaque
+ * d'étiquettes) puis les 2 « SETUP ».
+ */
+export function raccordsDos() {
+  const haut = coupleursHaut().map(([x, y], i) => ({ p: [x, y, Z0 - 0.0015 - longCoupleur(1.2)], n: [0, 0, -1], r: R_HAUT,
+    nom: ['WATER PUMP OUT', 'MUD MIX OUT', 'WIRE LINE', 'PRESSION 3'][i] }));
+  const L = longCoupleur(1);
+  const setup = SETUP.map(([x, y], i) => ({ p: [x + SETUP_N[0] * L, y + SETUP_N[1] * L, Z0 - 0.001 + SETUP_N[2] * L], n: SETUP_N, r: R_SETUP, nom: `SETUP ${i + 1}` }));
+  return [...haut, ...setup];
+}
+
+/**
+ * Boyaux des raccords du dos (photos de François : un boyau sous gaine sur chaque gros coupleur du haut, un petit
+ * boyau sur chaque coupleur « SETUP »). Ce qu'ils alimentent (pompe à eau, malaxeur à boue, treuil de câble…) n'est
+ * pas dans le manuel ni sur les photos : chaque boyau tombe derrière la console, se couche au sol et file vers la
+ * foreuse, puis s'arrête sur un bouchon. outils : { run(A, B, r, over), W, D, cons, cible (point du sol, monde,
+ * vers lequel ils filent), over (boyaux déjà posés à enjamber), long (longueur au sol, m) }.
+ */
+export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4 }) {
+  const { at, cyl, group } = api.S;
+  const THREE = api.THREE;
+  const pied = W(cons, [0, 0, Z0 - 0.45]).setY(0);
+  const dir = cible.clone().setY(0).sub(pied).normalize();
+  const lat = new THREE.Vector3(-dir.z, 0, dir.x);
+  const tubes = [];
+  raccordsDos().forEach((c, i) => {
+    const p = W(cons, c.p), n = D(cons, c.n);
+    const k = i - 2.5;
+    const fin = pied.clone().addScaledVector(lat, k * 0.07).addScaledVector(dir, long + (i % 3) * 0.12).setY(0.025 + c.r);
+    // Tombée du coupleur : sortie dans l'axe, coude vers le bas (rayon ≥ 4 diamètres), chute presque verticale
+    // derrière la console, puis couché au sol.
+    const nh = n.clone().setY(0);
+    if (nh.lengthSq() < 1e-6) nh.copy(dir); else nh.normalize();
+    const dn = new THREE.Vector3(0, -1, 0), y0 = 0.025 + c.r, R = Math.max(0.13, 8 * c.r);
+    const a1 = p.clone().addScaledVector(n, 0.05);
+    const a2 = a1.clone().addScaledVector(nh, R * 0.7).addScaledVector(dn, R * 0.3);
+    const a3 = a1.clone().addScaledVector(nh, R).addScaledVector(dn, R);
+    const sol = a3.clone().addScaledVector(nh, 0.06 + (i % 3) * 0.04).setY(y0 + 0.12);
+    const pose = sol.clone().addScaledVector(nh, 0.12).addScaledVector(dir, 0.08).setY(y0);
+    const via = (a3.y > sol.y + 0.05 ? [pose, sol, a3, a2, a1, p] : [pose, a2, a1, p]);
+    const t = run({ via }, { via: [fin] }, c.r, over);
+    t.userData.circuit = 'console-dos';
+    t.userData.circuitLabel = `Raccord ${c.nom} → bouchon au sol`;
+    t.userData.circuitFrom = `Console : coupleur ${c.nom} du dos`;
+    t.userData.circuitTo = 'Autre bout inconnu : bouchon';
+    // Bouchon au bout, dans l'axe du dernier tronçon.
+    const pts = t.userData.hose.pts, a = pts[pts.length - 2], b = pts[pts.length - 1];
+    const u = b.clone().sub(a).normalize();
+    const cap = group(at(cyl(c.r + 0.005, 0.045, 'steel', { seg: 16 }), [0, 0.0225, 0]), at(cyl(c.r + 0.007, 0.012, 'red', { seg: 16 }), [0, 0.05, 0]));
+    cap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), u);
+    cap.position.copy(b);
+    tubes.push(t, cap);
+    (over || []).push?.(t.userData.hose);
+  });
+  return tubes;
+}
 
 /**
  * Boîte de jonction UM-CE-BDJ telle que sur les photos, avec son câble et son autocollant (z0 : face arrière).
@@ -180,17 +247,13 @@ export function arriereConsole(api, z0) {
   const R = RACCORDS_HAUT;
   out.raccords = group(
     at(box(R.w, R.h, 0.0015, 'cream', { r: 0.004 }), [R.x, R.y, z0 - 0.00075]),
-    ...coupleursHaut().map(([x, y]) => poser(coupleur(api, 0.016, { ouvert: true, long: 1.2 }), [x, y, z0 - 0.0015], [0, 0, -1])),
+    ...coupleursHaut().map(([x, y], i) => poser(coupleur(api, R_HAUT, { bague: BAGUES_HAUT[i], long: 1.2 }), [x, y, z0 - 0.0015], [0, 0, -1])),
     ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sx, sy]) => at(cyl(0.004, 0.003, 'zinc', { axis: 'z', seg: 10 }), [R.x + sx * (R.w / 2 - 0.012), R.y + sy * (R.h / 2 - 0.012), z0 - 0.003])),
   );
   marques.push(at(marquage(api, 'raccords', R.w - 0.004), [R.x, R.y, z0 - 0.0017], [0, PI, 0]));
 
   // Deux coupleurs de réglage « SETUP » sur le bord -X du panneau bas, inclinés vers le bas, étiquette à côté.
-  const dn = [0, -0.5, -Math.sqrt(0.75)];
-  out.setup = group(
-    poser(coupleur(api, 0.008, { bague: 'red' }), [-0.255, 0.83, z0 - 0.001], dn),
-    poser(coupleur(api, 0.008, { bague: 'safety' }), [-0.3, 0.765, z0 - 0.001], dn),
-  );
+  out.setup = group(...SETUP.map(([x, y], i) => poser(coupleur(api, R_SETUP, { bague: ['red', 'safety'][i] }), [x, y, z0 - 0.001], SETUP_N)));
   marques.push(at(marquage(api, 'setup', 0.075), [-0.29, 0.86, z0 - 0.002], [0, PI, 0]));
   out.marquages = group(...marques);
   return out;

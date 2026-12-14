@@ -12,6 +12,7 @@ import { HEAD_PORTS, SLED_VIA, MECA } from './drill.js';
 import { HEAD_PORT_N } from './head.js';
 import { PP_VIA } from './powerpack.js';
 import { CON_PACK_VIA, CON_ROT, CON_SLED, CON_BACK_N } from './console.js';
+import { boyauxDos } from './console-arriere.js';
 import { poseDe, pointPose } from './pose.js';
 import { plancherUnite } from '../unites/plancher.js';
 
@@ -195,6 +196,9 @@ export function vueEnsembleUnite(api, o = {}) {
   const viaSled = (via, i) => (o.traineau?.via ? o.traineau.via(i, via) : via);
   SLED_VIA.forEach((via, i) => hoses.push(circ(run({ p: W(cons, CON_SLED[i]), n: cBack }, { via: viaSled(via, i).map((q) => W(drill, q)) }, 0.016),
     i < 2 ? 'avance-treuil' : 'mat', `Console → sélecteur mât / treuil ${i < 2 ? 'gauche' : 'droit'}`)));
+
+  // Raccords du dos de la console vus sur les photos : boyaux couchés vers la foreuse, bouchés au bout.
+  hoses.push(...boyauxDos(api, { run, W, D, cons, cible: W(drill, [0, 0, 0]), over: hoses.map((t) => t.userData.hose) }));
 
   // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; la console, le
   // groupe et le reste du plancher se retrouvent en reculant.

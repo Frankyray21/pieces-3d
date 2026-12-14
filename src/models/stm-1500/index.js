@@ -2,6 +2,7 @@ import { P010, P015, P016, P017, SLED_VIA, HEAD_VIA, SWIVEL_PORT } from './drill
 import { P048, P049 } from './head.js';
 import { P042, P039, P040, P041 } from './winch.js';
 import { P068, P069, PP_VIA } from './powerpack.js';
+import { boyauxDos } from './console-arriere.js';
 import { P078, P079, CON_PACK_VIA, CON_ROT, CON_WATER_VIA, CON_SLED, CON_BACK_N } from './console.js';
 import { P023, P025 } from './estop.js';
 
@@ -204,6 +205,11 @@ function P002(api) {
   const wpt = fa.clone().addScaledVector(dir, 0.35).addScaledVector(side, off).setY(FLOOR + wr);
   hoses.push(circ(run({ via: [wpt, ...CON_WATER_VIA.map((q) => W(cons, q))] }, { via: swivel.map((q) => W(drill, q)) }, wr, 'hose', rot.map((t) => t.userData.hose)),
     'eau', 'Eau : console → émerillon', 'Console : vanne haute du bloc d\'eau 3 voies UM-020-643P (2404-16-16)', 'Foreuse : entrée axiale de l\'émerillon d\'eau UM-106-10011-UG'));
+
+  // Raccords du dos de la console vus sur les photos (4 gros coupleurs du haut, 2 « SETUP ») : boyaux couchés vers la
+  // foreuse, bouchés au bout (autre bout inconnu).
+  hoses.push(...boyauxDos(api, { run: (A, B, r, over) => run(A, B, r, 'hose', over), W, D, cons, cible: W(drill, [0, 0, 0]),
+    over: hoses.filter((t) => t.userData.hose).map((t) => t.userData.hose) }));
 
   api.part('1', drill, [-1.2, 0, 0]);
   api.part('3', cons, [0, 0.6, 0]);
