@@ -196,6 +196,26 @@ function F04(api) {
       gris.clearcoat = 0.1;
       p.traverse((o) => { if (o.isMesh && o.material?.name === 'black') o.material = gris; });
     }
+    if (ref === 'F05') {
+      // Chenilles : patins (peints en jaune au modèle de type) et maillons rouillés, brun foncé sous la boue (photos).
+      const rouilles = new Map();
+      p.traverse((o) => {
+        if (!o.isMesh) return;
+        const remplace = (m) => {
+          if (!m || !['yellow', 'steel', 'darkSteel'].includes(m.name)) return m;
+          if (!rouilles.has(m)) {
+            const r = m.clone();
+            r.name = m.name;
+            r.color.setHex(m.name === 'yellow' ? 0x5e4130 : m.name === 'steel' ? 0x5a4233 : 0x3d2f26);
+            r.metalness = 0.35;
+            r.roughness = 0.85;
+            rouilles.set(m, r);
+          }
+          return rouilles.get(m);
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(remplace) : remplace(o.material);
+      });
+    }
     if (ref === '9') {
       p.clear();
       p.add(boyauxUnite());
