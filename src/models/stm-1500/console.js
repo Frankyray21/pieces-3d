@@ -640,7 +640,14 @@ export function P079(api, opts = {}) {
   {
     const c = [0.22, 0.41, -0.27], top = 0.475;
     const g = [at(box(0.18, 0.13, 0.15, 'grey', { r: 0.003 }), c)];
+    // Dans la console (dansP078), d'après les photos de François : à la place des deux bobines, deux gros bouchons
+    // six-pans d'acier (frappés D et G) ; ailleurs, les électro-cartouches du manuel.
     for (const x of [0.17, 0.235]) {
+      if (opts.dansP078) {
+        g.push(at(nut(0.04, 0.016, 'steel'), [x, top + 0.008, -0.3]));
+        g.push(at(cyl(0.017, 0.012, 'steel', { seg: 22 }), [x, top + 0.022, -0.3]));
+        continue;
+      }
       g.push(at(cyl(0.009, 0.012, 'steel', { seg: 14 }), [x, top + 0.006, -0.3]));
       g.push(at(cyl(0.0175, 0.05, 'black', { seg: 20 }), [x, top + 0.037, -0.3]));
       g.push(at(box(0.03, 0.034, 0.03, 'castIron', { r: 0.003 }), [x, top + 0.04, -0.27]));

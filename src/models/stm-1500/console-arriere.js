@@ -161,7 +161,7 @@ export function coupleur(api, r, { bague = null, ouvert = false, long = 1 } = {}
   } else {
     g.push(at(nut(2 * rc * 0.92, 0.016, 'steel'), [0, y1 + 0.008, 0]));
     g.push(at(cyl(r + 0.0035, 0.03, 'zinc', { seg: 18 }), [0, y1 + 0.031, 0])); // embout serti
-    if (bague) g.push(at(ring(r + 0.0055, r + 0.003, 0.006, bague, { seg: 18 }), [0, y1 + 0.036, 0]));
+    [].concat(bague || []).forEach((b, j) => g.push(at(ring(r + 0.0055, r + 0.003, 0.006, b, { seg: 18 }), [0, y1 + 0.036 - j * 0.009, 0])));
   }
   return group(...g);
 }
@@ -170,7 +170,10 @@ export function coupleur(api, r, { bague = null, ouvert = false, long = 1 } = {}
 // corps, écrou et embout serti) : le boyau part du bout de l'embout.
 const Z0 = -30.625 * 0.0254 / 2; // face arrière du corps (CON.d / 2, console.js)
 const R_HAUT = 0.016, R_SETUP = 0.008;
-const BAGUES_HAUT = ['blue', 'green', 'orange', 'red']; // couleurs des pastilles de la plaque
+// Attaches de couleur sur les embouts (photo) : WATER PUMP rouge et verte, WIRE LINE aucune, PRESSION 3 jaune.
+// MUD MIX OUT est ouvert sur la photo (face plate visible, aucun boyau).
+const BAGUES_HAUT = [['red', 'green'], null, null, ['safety']];
+const OUVERT_HAUT = 1;
 const longCoupleur = (k) => 0.012 + 0.07 * k + 0.046;
 const SETUP = [[-0.255, 0.83], [-0.3, 0.765]];
 const SETUP_N = [0, -0.5, -Math.sqrt(0.75)];
@@ -202,7 +205,7 @@ export function raccordsDos() {
     nom: ['WATER PUMP OUT', 'MUD MIX OUT', 'WIRE LINE', 'PRESSION 3'][i] }));
   const L = longCoupleur(1);
   const setup = SETUP.map(([x, y], i) => ({ p: [x + SETUP_N[0] * L, y + SETUP_N[1] * L, Z0 - 0.001 + SETUP_N[2] * L], n: SETUP_N, r: R_SETUP, nom: `SETUP ${i + 1}` }));
-  return [...haut, ...setup];
+  return [...haut.filter((_, i) => i !== OUVERT_HAUT), ...setup];
 }
 
 /**
@@ -221,7 +224,7 @@ export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4 }) {
   const tubes = [];
   raccordsDos().forEach((c, i) => {
     const p = W(cons, c.p), n = D(cons, c.n);
-    const k = i - 2.5;
+    const k = i - 2;
     const fin = pied.clone().addScaledVector(lat, k * 0.07).addScaledVector(dir, long + (i % 3) * 0.12).setY(0.025 + c.r);
     // Tombée du coupleur : sortie dans l'axe, coude vers le bas (rayon ≥ 4 diamètres), chute presque verticale
     // derrière la console, puis couché au sol.
@@ -312,7 +315,7 @@ export function arriereConsole(api, z0) {
   const R = RACCORDS_HAUT;
   out.raccords = group(
     at(box(R.w, R.h, 0.0015, 'cream', { r: 0.004 }), [R.x, R.y, z0 - 0.00075]),
-    ...coupleursHaut().map(([x, y], i) => poser(coupleur(api, R_HAUT, { bague: BAGUES_HAUT[i], long: 1.2 }), [x, y, z0 - 0.0015], [0, 0, -1])),
+    ...coupleursHaut().map(([x, y], i) => poser(coupleur(api, R_HAUT, { bague: BAGUES_HAUT[i], ouvert: i === OUVERT_HAUT, long: 1.2 }), [x, y, z0 - 0.0015], [0, 0, -1])),
     ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sx, sy]) => at(cyl(0.004, 0.003, 'zinc', { axis: 'z', seg: 10 }), [R.x + sx * (R.w / 2 - 0.012), R.y + sy * (R.h / 2 - 0.012), z0 - 0.003])),
   );
   marques.push(at(marquage(api, 'raccords', R.w - 0.004), [R.x, R.y, z0 - 0.0017], [0, PI, 0]));
