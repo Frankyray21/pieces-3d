@@ -184,9 +184,9 @@
      "7",
      "",
      1,
-     "PLATEFORME ARRIÈRE, GRILLES PERFORÉES ET MAIN COURANTE",
+     "PLATEFORME ARRIÈRE, PORTILLONS À GRANDES FENTES ET MAIN COURANTE",
      {
-      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+      "note": "D'après la photo 2 de l'unité 2819 : portillons en tôle rouge à fentes oblongues verticales, le gauche avec une poignée découpée et son montant arrière usé jusqu'au métal, crochet du rouleau de boyau ; main courante arrière bleu-vert. Dimensions estimées."
      }
     ],
     [
@@ -222,7 +222,8 @@
      1,
      "DRILLING ELECTRICAL JUNCTION BOX (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 9). Présence confirmée sur les photos de la 6200 : boîtes grises Machines Roger sur le flanc (photo de côté)."
+      "note": "Non vue sur les photos de l'unité 2819 : la grosse banque de valves à leviers occupe sa place sur le flanc droit.",
+      "no3d": true
      }
     ],
     [
@@ -231,7 +232,7 @@
      1,
      "SETUP ELECTRICAL JUNCTION BOX (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 10). Présence confirmée sur les photos de la 6200 : « SETUP JUNCTION BOX » (photo du moteur)."
+      "note": "Sur l'unité 2819, boîte beige marquée « J », posée devant le moteur sur le flanc gauche, faisceau de câbles en dessous (photos 9 à 11)."
      }
     ],
     [
@@ -267,7 +268,8 @@
      1,
      "DRILLING VALVE BANK SUPPORT (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 14). Présence confirmée sur les photos de la 6200 : banque à leviers derrière le moteur."
+      "note": "Sur l'unité 2819, la banque de valves de forage (F09.16) est tenue par un montant noir dessiné avec elle, d'après les photos 4 à 6.",
+      "no3d": true
      }
     ],
     [
@@ -276,7 +278,7 @@
      1,
      "DRILLING VALVE BANK (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 16). Présence confirmée sur les photos de la 6200 : banque à leviers derrière le moteur."
+      "note": "Sur l'unité 2819 (photos 4 à 6) : colonne de neuf sections noires à leviers vers l'extérieur sur le flanc droit, deux prises en haut, gros faisceau de boyaux noirs vers le réservoir. Dessinée d'après les photos, dimensions estimées."
      }
     ],
     [
@@ -390,6 +392,46 @@
      {
       "pnText": "Hors manuel",
       "note": "Hors manuel, d'après la photo 11 : câble noir qui descend du flanc gauche jusqu'au sol."
+     }
+    ],
+    [
+     "26",
+     "",
+     1,
+     "FILTRE À CARTOUCHE ET TUBES D'ACIER (AVANT DU RÉSERVOIR)",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après la photo 6 : cartouche crème sous un bloc noir et rangée de tubes d'acier verticaux à l'avant du réservoir, côté droit. Dimensions estimées."
+     }
+    ],
+    [
+     "27",
+     "",
+     1,
+     "RÂTELIER NOIR À CLOISONS",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après les photos 2 et 12 : bac noir à cloisons sur le haut du réservoir, à l'arrière."
+     }
+    ],
+    [
+     "28",
+     "",
+     1,
+     "BOYAUX DE LA TÊTE DE ROTATION (SIX BOYAUX NOIRS)",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après la photo 1 : boyaux noirs qui partent du dessus de la tête, font une anse à gauche du mât et pendent jusqu'au cadre avant."
+     }
+    ],
+    [
+     "29",
+     "",
+     1,
+     "CONDUITE GRISE DU FLANC GAUCHE, VANNE ET BOYAU BLANC",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après les photos 9 à 11 : tuyau gris le long du plateau, côté gauche, vanne sous la boîte « J », boyau blanc qui descend au sol. Dimensions estimées."
      }
     ]
    ]

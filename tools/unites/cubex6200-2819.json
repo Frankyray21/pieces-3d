@@ -7,26 +7,142 @@
   "usure": "service",
   "photos": 13,
   "specs": [
-    ["Unité", "MRI 2819 (machine réelle, modélisée d'après ses photos)"],
-    ["Mât", "Orion (mât lourd) : hauteur du mât 4 402 mm avec tiges de 6 pi (fiche du fabricant)"],
-    ["Compresseur", "Aucun dans la foreuse (6200)"]
+    [
+      "Unité",
+      "MRI 2819 (machine réelle, modélisée d'après ses photos)"
+    ],
+    [
+      "Mât",
+      "Orion (mât lourd) : hauteur du mât 4 402 mm avec tiges de 6 pi (fiche du fabricant)"
+    ],
+    [
+      "Compresseur",
+      "Aucun dans la foreuse (6200)"
+    ]
   ],
   "racine": {
     "titleFr": "Cubex 6200, unité MRI 2819 : la machine telle que photographiée",
     "note": "Unité réelle du registre, d'après les 13 photos de la visite du 14 décembre 2026 : Cubex 6200 (pas de compresseur dans la foreuse) à mât Orion, mât vertical en forage vers le bas, tige de forage rouillée dans le trou sous la tête de rotation, pas de toit au-dessus du moteur, moteur électrique gris pâle, boîte de jonction « J » beige, banque de valves à leviers et faisceau de boyaux sur le flanc, réservoir rouge avec le réservoir d'huile du marteau, cage arrière à grilles rouges avec extincteur et rouleau de boyau pendu au flanc gauche, vérins stabilisateurs rouges, madrier sous le vérin arrière gauche. Il n'existe pas de dessin du mât Orion : celui du modèle (mât de la 5200) est allongé à la hauteur de mât de la fiche du fabricant et grossi ; ses détails restent ceux de la 5200. Ce qu'aucune photo ne montre reste comme au modèle de type.",
     "retouches": {
-      "3": { "no3d": true, "note": "Non monté sur l'unité 2819 : aucun toit au-dessus du moteur sur les photos (la paroi se voit au-dessus du moteur et de la boîte de jonction)." },
-      "F14": { "titre": "MÂT ORION ET TABLES (mât de la 5200 allongé à la hauteur Orion et grossi ; bâti rouge rouillé)", "note": "Mât Orion (« le mât plus gros et robuste », François). Sans dessin du mât Orion, le mât de la 5200 est allongé à 4,40 m (hauteur du mât de la fiche Orion du fabricant, tiges de 6 pi) et sa section grossie de 15 % ; la tête de rotation et les tables gardent leur forme. Bâti du mât, vérins d'avance et tables rouge terni et rouillé, tête de rotation rouge (photos 1 et 13)." },
-      "F10": { "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819, moteur gris pâle (photos 9 à 12). Il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse." },
-      "10": { "note": "Rouges sur l'unité 2819 (photos 11 et 12) ; dimensions estimées sur photo." },
-      "13": { "titre": "TIGE DE FORAGE (ROUILLÉE)", "note": "D'après les photos 1 et 13 de l'unité 2819 : tige brune et rouillée, de la tête de rotation jusque dans le trou." }
+      "3": {
+        "no3d": true,
+        "note": "Non monté sur l'unité 2819 : aucun toit au-dessus du moteur sur les photos (la paroi se voit au-dessus du moteur et de la boîte de jonction)."
+      },
+      "F14": {
+        "titre": "MÂT ORION ET TABLES (mât de la 5200 allongé à la hauteur Orion et grossi ; bâti rouge rouillé)",
+        "note": "Mât Orion (« le mât plus gros et robuste », François). Sans dessin du mât Orion, le mât de la 5200 est allongé à 4,40 m (hauteur du mât de la fiche Orion du fabricant, tiges de 6 pi) et sa section grossie de 15 % ; la tête de rotation et les tables gardent leur forme. Bâti du mât, vérins d'avance et tables rouge terni et rouillé, tête de rotation rouge (photos 1 et 13)."
+      },
+      "F10": {
+        "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819, moteur gris pâle (photos 9 à 12). Il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse."
+      },
+      "10": {
+        "note": "Rouges sur l'unité 2819 (photos 11 et 12) ; dimensions estimées sur photo."
+      },
+      "13": {
+        "titre": "TIGE DE FORAGE (ROUILLÉE)",
+        "note": "D'après les photos 1 et 13 de l'unité 2819 : tige brune et rouillée, de la tête de rotation jusque dans le trou."
+      },
+      "7": {
+        "titre": "PLATEFORME ARRIÈRE, PORTILLONS À GRANDES FENTES ET MAIN COURANTE",
+        "note": "D'après la photo 2 de l'unité 2819 : portillons en tôle rouge à fentes oblongues verticales, le gauche avec une poignée découpée et son montant arrière usé jusqu'au métal, crochet du rouleau de boyau ; main courante arrière bleu-vert. Dimensions estimées."
+      },
+      "F09.9": {
+        "no3d": true,
+        "note": "Non vue sur les photos de l'unité 2819 : la grosse banque de valves à leviers occupe sa place sur le flanc droit."
+      },
+      "F09.10": {
+        "note": "Sur l'unité 2819, boîte beige marquée « J », posée devant le moteur sur le flanc gauche, faisceau de câbles en dessous (photos 9 à 11)."
+      },
+      "F09.16": {
+        "note": "Sur l'unité 2819 (photos 4 à 6) : colonne de neuf sections noires à leviers vers l'extérieur sur le flanc droit, deux prises en haut, gros faisceau de boyaux noirs vers le réservoir. Dessinée d'après les photos, dimensions estimées."
+      },
+      "F09.14": {
+        "no3d": true,
+        "note": "Sur l'unité 2819, la banque de valves de forage (F09.16) est tenue par un montant noir dessiné avec elle, d'après les photos 4 à 6."
+      }
     },
     "lignes": [
-      ["21", "", 1, "RÉSERVOIR D'HUILE DU MARTEAU (ROCK DRILL OIL)", { "note": "Hors manuel, d'après la photo 3 : bidon rouge à bouchon noir marqué « ROCK DRILL OIL » sur le réservoir, côté droit. Dimensions estimées." }],
-      ["22", "", 1, "EXTINCTEUR", { "note": "Hors manuel, d'après la photo 2 : extincteur rouge dans la cage arrière, côté droit." }],
-      ["23", "", 1, "ROULEAU DE BOYAU BLANC ET DE CÂBLE GRIS", { "note": "Hors manuel, d'après les photos 2, 11 et 12 : boyau blanc et câble gris enroulés, pendus au flanc gauche de la cage arrière." }],
-      ["24", "", 1, "MADRIER SOUS LE VÉRIN STABILISATEUR ARRIÈRE GAUCHE", { "note": "Hors manuel, d'après les photos 11 et 12 : planche posée au sol sous le patin du vérin." }],
-      ["25", "", 1, "CÂBLE D'ALIMENTATION (TRONÇON VISIBLE)", { "note": "Hors manuel, d'après la photo 11 : câble noir qui descend du flanc gauche jusqu'au sol." }]
+      [
+        "21",
+        "",
+        1,
+        "RÉSERVOIR D'HUILE DU MARTEAU (ROCK DRILL OIL)",
+        {
+          "note": "Hors manuel, d'après la photo 3 : bidon rouge à bouchon noir marqué « ROCK DRILL OIL » sur le réservoir, côté droit. Dimensions estimées."
+        }
+      ],
+      [
+        "22",
+        "",
+        1,
+        "EXTINCTEUR",
+        {
+          "note": "Hors manuel, d'après la photo 2 : extincteur rouge dans la cage arrière, côté droit."
+        }
+      ],
+      [
+        "23",
+        "",
+        1,
+        "ROULEAU DE BOYAU BLANC ET DE CÂBLE GRIS",
+        {
+          "note": "Hors manuel, d'après les photos 2, 11 et 12 : boyau blanc et câble gris enroulés, pendus au flanc gauche de la cage arrière."
+        }
+      ],
+      [
+        "24",
+        "",
+        1,
+        "MADRIER SOUS LE VÉRIN STABILISATEUR ARRIÈRE GAUCHE",
+        {
+          "note": "Hors manuel, d'après les photos 11 et 12 : planche posée au sol sous le patin du vérin."
+        }
+      ],
+      [
+        "25",
+        "",
+        1,
+        "CÂBLE D'ALIMENTATION (TRONÇON VISIBLE)",
+        {
+          "note": "Hors manuel, d'après la photo 11 : câble noir qui descend du flanc gauche jusqu'au sol."
+        }
+      ],
+      [
+        "26",
+        "",
+        1,
+        "FILTRE À CARTOUCHE ET TUBES D'ACIER (AVANT DU RÉSERVOIR)",
+        {
+          "note": "Hors manuel, d'après la photo 6 : cartouche crème sous un bloc noir et rangée de tubes d'acier verticaux à l'avant du réservoir, côté droit. Dimensions estimées."
+        }
+      ],
+      [
+        "27",
+        "",
+        1,
+        "RÂTELIER NOIR À CLOISONS",
+        {
+          "note": "Hors manuel, d'après les photos 2 et 12 : bac noir à cloisons sur le haut du réservoir, à l'arrière."
+        }
+      ],
+      [
+        "28",
+        "",
+        1,
+        "BOYAUX DE LA TÊTE DE ROTATION (SIX BOYAUX NOIRS)",
+        {
+          "note": "Hors manuel, d'après la photo 1 : boyaux noirs qui partent du dessus de la tête, font une anse à gauche du mât et pendent jusqu'au cadre avant."
+        }
+      ],
+      [
+        "29",
+        "",
+        1,
+        "CONDUITE GRISE DU FLANC GAUCHE, VANNE ET BOYAU BLANC",
+        {
+          "note": "Hors manuel, d'après les photos 9 à 11 : tuyau gris le long du plateau, côté gauche, vanne sous la boîte « J », boyau blanc qui descend au sol. Dimensions estimées."
+        }
+      ]
     ]
   },
   "solY": 0,
