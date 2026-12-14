@@ -22,7 +22,6 @@
       "13": { "titre": "TIGE DE FORAGE (ROUILLÉE)", "note": "D'après les photos 1 et 13 de l'unité 2819 : tige brune et rouillée, de la tête de rotation jusque dans le trou." }
     },
     "lignes": [
-      ["20", "", 1, "CADRE VITRÉ EN TÊTE DU MÂT", { "note": "Hors manuel, d'après les photos 6, 8, 11 et 12 : cadre noir avec une vitre au-dessus du mât. Dimensions estimées ; fonction non confirmée." }],
       ["21", "", 1, "RÉSERVOIR D'HUILE DU MARTEAU (ROCK DRILL OIL)", { "note": "Hors manuel, d'après la photo 3 : bidon rouge à bouchon noir marqué « ROCK DRILL OIL » sur le réservoir, côté droit. Dimensions estimées." }],
       ["22", "", 1, "EXTINCTEUR", { "note": "Hors manuel, d'après la photo 2 : extincteur rouge dans la cage arrière, côté droit." }],
       ["23", "", 1, "ROULEAU DE BOYAU BLANC ET DE CÂBLE GRIS", { "note": "Hors manuel, d'après les photos 2, 11 et 12 : boyau blanc et câble gris enroulés, pendus au flanc gauche de la cage arrière." }],

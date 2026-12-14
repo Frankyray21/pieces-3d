@@ -11,13 +11,13 @@
 //   - tige de forage brune et rouillée dans le trou, sous la tête de rotation (photos 1 et 13) ;
 //   - hors du modèle de base : réservoir d'huile du marteau (« ROCK DRILL OIL ») sur le réservoir, côté droit,
 //     extincteur dans la cage arrière, rouleau de boyau blanc et de câble gris pendu au flanc gauche de la cage,
-//     cadre vitré en tête du mât, madrier sous le vérin stabilisateur arrière gauche.
+//     madrier sous le vérin stabilisateur arrière gauche.
 // Le chantier (grillage, tiges posées au sol, caillebotis autour du trou, boyaux au sol) n'est pas modélisé.
 import * as THREE from 'three';
 import base from '../cubex-mri-6200/index.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
 
-const { V3, xf, aim, box, cyl, revolve, bag, hose, cable } = KIT;
+const { xf, box, cyl, revolve, bag, hose, cable } = KIT;
 
 // Mât Orion : hauteur de la fiche du fabricant (4,402 m) sur celle du mât de la 5200 dans le modèle (3,37 m).
 export const ORION = { long: 4.402 / 3.37, gros: 1.15, recul: 0.04 };
@@ -38,7 +38,6 @@ const rouille2 = () => m('mat-2819', 0x6e3428, { metalness: 0.3, roughness: 0.78
 const rouille = () => m('tige-2819', 0x6b4630, { metalness: 0.35, roughness: 0.8 });
 const blanc = () => m('boyau-blanc-2819', 0xd9d6cc, { metalness: 0, roughness: 0.85 });
 const cableGris = () => m('cable-gris-2819', 0x7d8389, { metalness: 0, roughness: 0.8 });
-const vitre = () => m('vitre-2819', 0xb9c8cc, { metalness: 0.1, roughness: 0.15, transparent: true, opacity: 0.35 });
 
 const repeindre = (obj, cible, garder = () => false) => obj.traverse((o) => {
   if (o.isMesh && !garder(o.material)) o.material = cible;
@@ -86,20 +85,7 @@ function P01(api) {
   for (const y of [0.1, yH - 0.08]) T.add('darkSteel', xf(cyl(0.062, 0.12, { seg: 28 }), [xt, y, 0]));
   api.part('13', T.group(), [0.6, 0, 0]);
 
-  // ---- 20 : cadre vitré en tête du mât (photos 6, 8, 11 et 12) ----
   const bm = boite(mat);
-  const C = bag();
-  const xc = bm.min.x + 0.05, yc = bm.max.y + 0.32, L = 0.55, H = 0.55, e = 0.04;
-  for (const [a, b] of [
-    [[xc, yc - H / 2, -L / 2], [xc, yc - H / 2, L / 2]], [[xc, yc + H / 2, -L / 2], [xc, yc + H / 2, L / 2]],
-    [[xc, yc - H / 2, -L / 2], [xc, yc + H / 2, -L / 2]], [[xc, yc - H / 2, L / 2], [xc, yc + H / 2, L / 2]],
-    [[xc, bm.max.y - 0.02, -L / 2], [xc, yc - H / 2, -L / 2]], [[xc, bm.max.y - 0.02, L / 2], [xc, yc - H / 2, L / 2]],
-  ]) {
-    const A = V3(a), B2 = V3(b);
-    C.add('black', aim(box(e, A.distanceTo(B2) + e, e, 0.004), A.clone().add(B2).multiplyScalar(0.5), B2.clone().sub(A)));
-  }
-  C.add(vitre(), xf(box(0.008, H - e, L - e), [xc, yc, 0]));
-  api.part('20', C.group(), [0, 0.6, 0]);
 
   // ---- Arrière (plateforme : x −0,82 à 0,10 ; dessus du caillebotis 0,36 ; grilles à z = ±0,72) ----
   // 21 : réservoir d'huile du marteau sur le haut du réservoir, côté droit (photo 3 : bidon rouge, bouchon noir).
@@ -154,7 +140,7 @@ function P01(api) {
   cable(K, [[0.9, 0.8, -0.86], [1.0, 0.55, -1.0], [1.2, 0.03, -1.15], [2.2, 0.02, -1.3]], 0.014);
   api.part('25', K.group(), [0, 0, -0.3]);
 
-  return { ...vue, view: { dir: vue.view.dir, cadre: { min: [-0.9, 0, -1.2], max: [4.6, bm.max.y + 0.7, 1.2] } } };
+  return { ...vue, view: { dir: vue.view.dir, cadre: { min: [-0.9, 0, -1.2], max: [4.6, bm.max.y + 0.2, 1.2] } } };
 }
 
 export default { ...base, P01 };
