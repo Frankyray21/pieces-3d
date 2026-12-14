@@ -13,6 +13,7 @@
 // Couleurs d'après la photo de couverture : tôles blanches et grises, blocs bleus.
 // Repère : origine au sol au centre, face des commandes vers +Z, Y vers le haut.
 import { lister, each, IN } from './layout.js';
+import { arriereConsole, boiteJonction, coupleur, logoTraversees } from './console-arriere.js';
 
 // w : largeur du corps (flancs) ; h : hauteur hors tout (haut du panneau UM-051-703P du contrôleur) ; H : dessus du corps.
 export const CON = { w: 0.712, d: 30.625 * IN, h: 58.906 * IN, H: 48 * IN };
@@ -116,7 +117,7 @@ function outils(api) {
   const slot = (cx, cy, L, ht) => [...arc(cx + L / 2 - ht / 2, cy, ht / 2, -PI / 2, PI / 2, 10), ...arc(cx - L / 2 + ht / 2, cy, ht / 2, PI / 2, 1.5 * PI, 10)];
   const circle = (cx, cy, r, n = 20) => arc(cx, cy, r, 0, (2 * PI * (n - 1)) / n, n - 1);
   // Plaque d'identification UM-064-CA… de forme quelconque (alu blanc, rivets), posée sur le plan z = 0 local.
-  const caPlate = (outline, holes, rivets) => group(sheet(outline, holes, 0.0012, 'white'),
+  const caPlate = (outline, holes, rivets, mat = 'white') => group(sheet(outline, holes, 0.0012, mat),
     ...rivets.map(([x, y]) => at(cyl(0.0024, 0.0012, 'steel', { axis: 'z', seg: 8 }), [x, y, 0.0012])));
   // Pièce dans le repère du pupitre : X → X, Y local → pente (up), Z local → normale (nrm), origine à l'arête basse.
   const onDesk = (obj, pos = [0, 0, 0]) => place(obj, [1, 0, 0], up, add(add([pos[0], slope.y0, z1], up, pos[1]), nrm, pos[2]));
@@ -291,14 +292,18 @@ export function P078(api) {
   P('UM-051-397P', sidePanel(-1, false), [-0.35, 0, 0]);
   P('UM-051-702P', sidePanel(1, true), [0.35, 0, 0]);
   // Panneaux arrière (page 4.2) : UM-051-327P en haut, en gradins (partie +X de 0,79 m au dessus, grand trou
-  // Ø 0,20 ; partie -X plus courte, de 0,94 à 1,10 m) ; UM-051-714P en bas, plus haut côté -X, grand trou Ø 0,20,
-  // percé au droit des 9 traversées des boyaux.
+  // Ø 0,20 ; partie -X de 0,94 m au dessus) ; UM-051-714P en bas, plus haut côté -X, percé au droit des 9 traversées
+  // des boyaux. D'après les photos de François (dos d'une console en service) : la partie -X de 327P monte jusqu'au
+  // dessus et porte la plaque d'étiquettes des 4 raccords du haut (le manuel l'arrête à 1,10 m) ; 714P est une tôle
+  // d'acier percée d'une grande fenêtre à coins ronds (on y voit les blocs hydrauliques) et d'une rangée de trous
+  // Ø 32 côté -X, au lieu du grand trou rond du manuel.
   const ports = [...CON_PACK, ...CON_ROT, ...CON_SLED];
   const portR = (i) => (i === 2 || i === 3 || i === 4 ? 0.028 : 0.023); // passages des boyaux de 1 po (pression, rotation)
-  P('UM-051-327P', place(sheet([[-0.34, 0.94], [-0.06, 0.94], [-0.06, 0.79], [0.34, 0.79], [0.34, 1.214], [-0.06, 1.214], [-0.06, 1.1], [-0.34, 1.1]],
+  const TROUS_714 = [[-0.2, 0.42], [-0.2, 0.5], [-0.205, 0.58], [-0.21, 0.66], [-0.215, 0.74], [-0.09, 0.72], [0.02, 0.72], [0.14, 0.725]];
+  P('UM-051-327P', place(sheet([[-0.34, 0.94], [-0.06, 0.94], [-0.06, 0.79], [0.34, 0.79], [0.34, 1.214], [-0.34, 1.214]],
     [circle(0.12, 0.96, 0.1, 32)], 0.004, 'lightGrey'), [1, 0, 0], [0, 1, 0], [0, 0, z0 + 0.002]), [0, 0, -0.35]);
   P('UM-051-714P', place(sheet([[-0.34, 0.06], [0.34, 0.06], [0.34, 0.786], [-0.064, 0.786], [-0.064, 0.91], [-0.34, 0.91]],
-    [circle(-0.19, 0.6, 0.1, 32), ...ports.map(([x, y], i) => circle(x, y, portR(i), 20))], 0.004, 'lightGrey'), [1, 0, 0], [0, 1, 0], [0, 0, z0 + 0.002]), [0, 0.1, -0.4]);
+    [rrect(-0.13, 0.345, 0.27, 0.665, 0.03), ...TROUS_714.map(([x, y]) => circle(x, y, 0.016, 20)), ...ports.map(([x, y], i) => circle(x, y, portR(i), 20))], 0.004, 'grey'), [1, 0, 0], [0, 1, 0], [0, 0, z0 + 0.002]), [0, 0.1, -0.4]);
   // Dessus (page 4.1, vue de dessus) : bord avant à 0,515 m de la face arrière, découpe R 90 qui dégage le gros
   // manomètre ; devant, bandeau ouvert de 6 cm au-dessus des manomètres.
   const zt = 0.126, xn = Math.sqrt(0.09 ** 2 - (0.165 - zt) ** 2);
@@ -348,13 +353,22 @@ export function P078(api) {
   deco.push(at(nameplate(0.234, 0.09, { material: 'white' }), [-0.186, 0.545, z1]));
   deco.push(at(nameplate(0.188, 0.08, { material: 'white' }), [0.243, 0.545, z1]));
   deco.push(at(caPlate(rrect(0.025, 0.198, 0.31, 0.337, 0.006), [oval], [[0.033, 0.206], [0.302, 0.206], [0.033, 0.329], [0.302, 0.329]]), [0, 0, z1 + 0.0046]));
-  // Plaque CA9 au dos (vue de dos : x local = -x), percée au droit des traversées.
+  // Plaque CA9 au dos (vue de dos : x local = -x), percée au droit des traversées : crème, logo « UM STM-1500 »
+  // entre les coupleurs de rotation et ceux du traîneau (photos de François). Les petites plaques que le manuel met
+  // sur 714P ne sont pas sur la machine (la fenêtre est à leur place).
   deco.push(at(caPlate(rect(-0.33, 0.1, 0.31, 0.33), ports.map(([x, y], i) => circle(-x, y, portR(i), 20)),
-    [[-0.322, 0.108], [0.302, 0.108], [-0.322, 0.322], [0.302, 0.322]]), [0, 0, z0], [0, PI, 0]));
-  for (const [x, y, pw, ph] of [[-0.2, 0.39, 0.14, 0.06], [0.25, 0.39, 0.12, 0.06], [0.05, 0.39, 0.12, 0.06], [0.2, 0.62, 0.16, 0.08]]) {
-    deco.push(at(nameplate(pw, ph, { material: 'white' }), [x, y, z0], [0, PI, 0]));
-  }
+    [[-0.322, 0.108], [0.302, 0.108], [-0.322, 0.322], [0.302, 0.322]], 'cream'), [0, 0, z0], [0, PI, 0]));
+  deco.push(logoTraversees(api, -0.035, 0.27, z0));
   api.add(group(deco));
+
+  // Vu sur les photos de François, absent du dessin de dos du manuel (sans repère) : plaque d'étiquettes et 4 gros
+  // coupleurs du haut, deux coupleurs « SETUP », et un coupleur rapide bagué de couleur au bout de chaque traversée
+  // (les boyaux de l'ensemble P002 s'y branchent).
+  const arr = arriereConsole(api, z0);
+  const BAGUES = ['red', 'green', 'safety', 'red', 'safety', 'green', 'blue', 'safety', 'red'];
+  const rBoyau = (i) => (i < 3 ? [0.017, 0.017, 0.022][i] : i < 5 ? 0.022 : 0.016);
+  api.add(group(arr.raccords, arr.setup, arr.marquages,
+    ...ports.map(([x, y], i) => at(coupleur(api, rBoyau(i), { bague: BAGUES[i], long: 0.55 }), [x, y, z0 - 0.0012], [-PI / 2, 0, 0]))));
 
   // 2 — Bloc 3 voies 3/4 NPT (eau) sur le flanc droit (page 4.1 ; page 4.3, détail C).
   P('UM-020-643P', blocEau(api), [0.3, 0, 0]);
@@ -586,13 +600,18 @@ export function P079(api, opts = {}) {
       strap([c[0] + (R + 0.006) * s2, c[1], c[2] - (R + 0.006) * s2], [0.331, c[1], -0.358], 0.025, 0.006),
     ), [0.15, 0.2, -0.2]);
   }
-  // Boîte de jonction UM-CE-BDJ (page 4.3) : boîte grise à couvercle vissé, contre la membrure arrière du flanc +X,
-  // à côté de l'AM-45-250.
-  P('UM-CE-BDJ', group(
-    at(box(0.046, 0.06, 0.13, 'grey', { r: 0.004 }), [0.3, 0.84, -0.25]),
-    at(box(0.004, 0.054, 0.124, 'lightGrey', { r: 0.002 }), [0.275, 0.84, -0.25]),
-    at(box(0.01, 0.06, 0.15, 'grey'), [0.328, 0.84, -0.27]), // patte sur la flasque
-  ), [0.2, 0.15, -0.15]);
+  // Boîte de jonction UM-CE-BDJ (page 4.3, où elle est dessinée petite, à l'intérieur contre la membrure arrière du
+  // flanc +X) : sur la machine (photos de François), coffret « CONSOLE JUNCTION BOX » vissé dehors sur le panneau
+  // arrière du haut, côté +X (console-arriere.js). Dans la console seule (P079 hors de P078), elle reste à sa place
+  // du manuel.
+  if (opts.dansP078) P('UM-CE-BDJ', boiteJonction(api, z0), [0, 0, -0.25]);
+  else {
+    P('UM-CE-BDJ', group(
+      at(box(0.046, 0.06, 0.13, 'grey', { r: 0.004 }), [0.3, 0.84, -0.25]),
+      at(box(0.004, 0.054, 0.124, 'lightGrey', { r: 0.002 }), [0.275, 0.84, -0.25]),
+      at(box(0.01, 0.06, 0.15, 'grey'), [0.328, 0.84, -0.27]), // patte sur la flasque
+    ), [0.2, 0.15, -0.15]);
+  }
 
   // Bloc de sécurité n° 2 UMV-10VS-2009F03 (pages 4.3 et 4.4) : bloc acier de 180 × 130 × 150 mm sur son étagère du
   // flanc +X ; dessus : 2 électro-cartouches DMDA / DTDA (bobines noires 770-214, connecteurs DIN) et 6 cartouches
