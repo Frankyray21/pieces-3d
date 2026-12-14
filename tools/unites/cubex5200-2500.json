@@ -19,7 +19,7 @@
   ],
   "racine": {
     "titleFr": "Cubex MRI 5200, unité MRI 2500 : la machine telle que photographiée",
-    "note": "Unité réelle du registre. D'après ses photos : foreuse en forage au front, mât basculé vers l'arrière sur ses tourillons (le haut vers la machine, le pied vers le front), tête de rotation descendue près du pied du mât, pied du mât posé sur deux madriers, boyaux de la tête en boucle le long du flanc gauche du mât, peinture rouge ternie, poussière et boue d'une machine en service. Version 5200 : compresseur (surpresseur) dans la foreuse et mât standard (pas le mât lourd « Orion »). Le reste de la machine (chenilles, plancher, groupe électrique et pompes, réservoir, toit, panier, console sur son tabouret) est celui du modèle de type. Le tapis de caoutchouc posé au pied du mât pour retenir les projections n'est pas montré.",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en forage au front, mât basculé vers l'arrière sur ses tourillons (le haut vers la machine, le pied vers le front), tête de rotation descendue près du pied du mât, pied du mât posé sur deux madriers, boyaux de la tête en boucle le long du flanc gauche du mât, peinture rouge ternie, poussière et boue d'une machine en service. Version 5200 : compresseur (surpresseur) dans la foreuse et mât standard (pas le mât lourd « Orion »). Ajoutés d'après les photos : cage arrière en tôle perforée avec coffret électrique et boyaux enroulés, silencieux d'air sur son tuyau, banc de sept leviers manuels, tôle du toit grise de poussière. Le reste de la machine (chenilles, plancher, groupe électrique et pompes, réservoir) est celui du modèle de type. Le tapis de caoutchouc posé au pied du mât pour retenir les projections n'est pas montré.",
     "lignes": [
       [
         "10",
@@ -28,6 +28,33 @@
         "MADRIERS SOUS LE PIED DU MÂT",
         {
           "note": "Hors manuel, d'après les photos : deux pièces de bois posées au sol sous le pied du mât basculé."
+        }
+      ],
+      [
+        "11",
+        "",
+        1,
+        "CAGE ARRIÈRE EN TÔLE PERFORÉE, COFFRET ÉLECTRIQUE ET BOYAUX ENROULÉS",
+        {
+          "note": "Hors manuel, d'après les photos de l'arrière droit et de l'arrière gauche : le panier arrière est fermé de tôle perforée à trous oblongs (au lieu du treillis soudé du manuel), un coffret électrique à voyants verts est dedans, un boyau bleu enroulé pend à un crochet du flanc droit et un boyau crème du flanc gauche."
+        }
+      ],
+      [
+        "12",
+        "",
+        1,
+        "SILENCIEUX D'AIR SUR TUYAU VERTICAL",
+        {
+          "note": "Hors manuel, d'après les photos du côté gauche : silencieux cylindrique au bout d'un tuyau vertical, té, boyau tressé en col de cygne et coude à manomètre."
+        }
+      ],
+      [
+        "13",
+        "",
+        1,
+        "BANC DE LEVIERS MANUELS (ROTATION, FAST FEED, WATER PUMP, CENTRALIZER, AIR, SLIP PLATE, FEED)",
+        {
+          "note": "Hors manuel, d'après la photo du banc : plaque rouge sous le toit, côté droit, entre les boîtes électriques et le groupe ; sept leviers à poignée noire, plaquette de nom au-dessus de chaque fente."
         }
       ]
     ]

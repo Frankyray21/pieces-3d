@@ -7,6 +7,7 @@ import { flex, prise } from '../cubex-mri-5200/raccords.js';
 import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
 import { lumber } from '../plancher-dd/lumber.js';
 import { mat as matiere } from '../../viewer/materials.js';
+import { cageArriere, silencieux, bancLeviers } from './details.js';
 
 // Cubex MRI 5200, unité 2500 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
 // (docs/unites/cubex5200-2500.md). Type 5200 : compresseur (surpresseur) dans la foreuse, mât standard (pas le mât
@@ -173,6 +174,18 @@ function F04(api) {
       p.position.z = POSE.console.z;
       p.rotation.y = POSE.console.rot;
     }
+    if (ref === '2') {
+      // Panier : le treillis soudé des ridelles laisse la place à la tôle perforée de la cage (ligne 11).
+      p.traverse((o) => { if (o.isMesh && o.material?.name === 'zinc') o.visible = false; });
+    }
+    if (ref === 'F13') {
+      // Toit : tôle du dessus grise de poussière (photos), au lieu du noir du modèle de type.
+      const gris = matiere('black').clone();
+      gris.color.setHex(0x77736c);
+      gris.roughness = 0.8;
+      gris.clearcoat = 0.1;
+      p.traverse((o) => { if (o.isMesh && o.material?.name === 'black') o.material = gris; });
+    }
     if (ref === '9') {
       p.clear();
       p.add(boyauxUnite());
@@ -187,6 +200,10 @@ function F04(api) {
   const S = api.S;
   api.part('10', lumber(S, [1.2, h / 2, 0.2], [xp - 0.15, h * 0.25, 0.12]), [0.5, -0.3, 0.3]);
   api.part('10', lumber(S, [0.2, h / 2, 1.1], [xp + 0.05, h * 0.75, 0.05]), [0.8, -0.2, 0]);
+  // Détails vus sur les photos, absents du modèle de type (details.js).
+  pieces.push(api.part('11', cageArriere(), [-0.6, 0, 0]));
+  pieces.push(api.part('12', silencieux(), [0, 0.3, -0.4]));
+  pieces.push(api.part('13', bancLeviers(), [0, 0, 0.5]));
   // Peinture de l'unité (photos) : rouge terni, tirant sur le rose sous la poussière, comme toute la machine. Clone
   // propre à l'unité : la matière commune « red » ne change pas pour les autres modèles.
   const ternie = matiere('red').clone();
