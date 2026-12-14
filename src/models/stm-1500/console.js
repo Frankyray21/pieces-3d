@@ -37,11 +37,23 @@ const add = (pt, v, k) => pt.map((c, i) => c + v[i] * k);
 //   contrôleur SECFOR, sortie vers +X (CON_SIDE_N).
 const BACK = z0 - 0.0005;
 const PORT_Y = 0.17;
-export const CON_PACK = [0.165, 0.225, 0.29].map((x) => [x, PORT_Y, BACK]);
-export const CON_ROT = [[0.095, PORT_Y, BACK], [0.03, PORT_Y, BACK]];
-export const CON_SLED = [-0.1, -0.16, -0.22, -0.28].map((x) => [x, PORT_Y, BACK]);
+// Traversées de la plaque CA9 (manuel) : drain, retour, pression du groupe, rotation A et B, 4 du traîneau.
+const TRAV = [[0.165, PORT_Y, BACK], [0.225, PORT_Y, BACK], [0.29, PORT_Y, BACK], [0.095, PORT_Y, BACK], [0.03, PORT_Y, BACK],
+  ...[-0.1, -0.16, -0.22, -0.28].map((x) => [x, PORT_Y, BACK])];
+// Photos de François : chaque traversée finit par un coupleur rapide incliné de 25° vers le bas ; le boyau part du bout
+// de son embout (COUPLEUR_L du nu de la plaque). La pression et le retour du groupe ne passent pas par la plaque : leurs
+// deux gros boyaux (bagues rouge-vert et jaune) sortent de l'arrière du bloc de sécurité n° 2, vu par la fenêtre de
+// 714P, inclinés de 15°, et descendent devant la plaque ; leurs traversées restent bouchées.
+const unit = (v) => { const l = Math.hypot(...v); return v.map((c) => c / l); };
+export const CON_BACK_N = unit([0, -Math.tan((25 * Math.PI) / 180), -1]);
+export const CON_BLOC_N = unit([0, -Math.tan((15 * Math.PI) / 180), -1]);
+export const COUPLEUR_L = 0.012 + 0.07 * 0.55 + 0.046;
+const BOUT = (p, n) => add(p, n, COUPLEUR_L);
+export const CON_BLOC = [[0.19, 0.425, -0.346], [0.26, 0.425, -0.346]]; // retour, pression : face arrière du bloc
+export const CON_PACK = [BOUT(TRAV[0], CON_BACK_N), BOUT(CON_BLOC[0], CON_BLOC_N), BOUT(CON_BLOC[1], CON_BLOC_N)];
+export const CON_ROT = [BOUT(TRAV[3], CON_BACK_N), BOUT(TRAV[4], CON_BACK_N)];
+export const CON_SLED = TRAV.slice(5).map((p) => BOUT(p, CON_BACK_N));
 export const CON_WATER = [0.3785, 0.54, 0.205];
-export const CON_BACK_N = [0, 0, -1];
 export const CON_CABLE = [0.312, 1.3945, 0.1705];
 // Tracés imposés pour P002 (du sol jusqu'au raccord, sol à 0,025 m sous l'axe du boyau) :
 // - groupe (CON_PACK) : chaque boyau sort droit vers l'arrière, tourne vers +X (la pression la première, le
@@ -51,8 +63,11 @@ export const CON_CABLE = [0.312, 1.3945, 0.1705];
 const PACK_R = [0.017, 0.017, 0.022];
 export const CON_PACK_VIA = CON_PACK.map((p, j) => {
   const k = 2 - j, fy = 0.025 + PACK_R[j], zt = BACK - 0.12 - k * 0.08;
-  return [[0.6 + k * 0.1, fy, zt - 0.08], [0.45 + k * 0.1, fy + 0.03, zt - 0.06], [p[0] + 0.1, 0.13, zt - 0.02], [p[0], PORT_Y, zt + 0.04],
-    [p[0], PORT_Y, BACK - 0.05], [p[0], PORT_Y, BACK - 0.015], p];
+  const n = j ? CON_BLOC_N : CON_BACK_N, q = add(p, n, 0.05);
+  // drain : du coupleur de la plaque, sortie dans l'axe puis au sol ; pression et retour : du bloc, par la fenêtre,
+  // puis chute verticale devant les coupleurs de la plaque (à 13 cm du dos) jusqu'au sol.
+  const tail = j ? [[p[0], 0.13, BACK - 0.135 - k * 0.02], [p[0], 0.28, BACK - 0.12], add(p, n, 0.09), q, p] : [[p[0], 0.1, zt + 0.02], q, p];
+  return [[0.6 + k * 0.1, fy, zt - 0.08], [0.45 + k * 0.1, fy + 0.03, zt - 0.06], [p[0] + 0.1, fy + 0.04, zt - 0.02], ...tail];
 });
 export const CON_WATER_VIA = [[-0.035, 0.045, -0.79], [-0.035, 0.12, -0.76], [0, 0.3, -0.68], [0.3, 0.46, -0.54], [0.41, 0.5, -0.34],
   [0.4, 0.53, -0.02], [0.3785, 0.54, 0.13], [0.3785, 0.54, 0.17], CON_WATER];
@@ -211,7 +226,7 @@ function secfor(api) {
 }
 
 export function P078(api) {
-  const { box, cyl, group, at, washer, bolt, nameplate } = api.S;
+  const { box, cyl, group, at, washer, bolt, nameplate, nut } = api.S;
   const { sheet, place, arc, rect, rrect, slot, circle, caPlate, onDesk } = outils(api);
   const P = lister(api, 'P078');
   const { w, d, h, H } = CON;
@@ -297,12 +312,12 @@ export function P078(api) {
   // dessus et porte la plaque d'étiquettes des 4 raccords du haut (le manuel l'arrête à 1,10 m) ; 714P est une tôle
   // d'acier percée d'une grande fenêtre à coins ronds (on y voit les blocs hydrauliques) et d'une rangée de trous
   // Ø 32 côté -X, au lieu du grand trou rond du manuel.
-  const ports = [...CON_PACK, ...CON_ROT, ...CON_SLED];
+  const ports = TRAV;
   const portR = (i) => (i === 2 || i === 3 || i === 4 ? 0.028 : 0.023); // passages des boyaux de 1 po (pression, rotation)
   const TROUS_714 = [[-0.2, 0.42], [-0.2, 0.5], [-0.205, 0.58], [-0.21, 0.66], [-0.215, 0.74], [-0.09, 0.72], [0.02, 0.72], [0.14, 0.725]];
   P('UM-051-327P', place(sheet([[-0.34, 0.94], [-0.06, 0.94], [-0.06, 0.79], [0.34, 0.79], [0.34, 1.214], [-0.34, 1.214]],
     [circle(0.12, 0.96, 0.1, 32)], 0.004, 'lightGrey'), [1, 0, 0], [0, 1, 0], [0, 0, z0 + 0.002]), [0, 0, -0.35]);
-  P('UM-051-714P', place(sheet([[-0.34, 0.06], [0.34, 0.06], [0.34, 0.786], [-0.064, 0.786], [-0.064, 0.91], [-0.34, 0.91]],
+  P('UM-051-714P', place(sheet([[-0.34, 0.06], [0.34, 0.06], [0.34, 0.786], [-0.064, 0.786], [-0.064, 0.9395], [-0.34, 0.9395]],
     [rrect(-0.13, 0.345, 0.27, 0.665, 0.03), ...TROUS_714.map(([x, y]) => circle(x, y, 0.016, 20)), ...ports.map(([x, y], i) => circle(x, y, portR(i), 20))], 0.004, 'grey'), [1, 0, 0], [0, 1, 0], [0, 0, z0 + 0.002]), [0, 0.1, -0.4]);
   // Dessus (page 4.1, vue de dessus) : bord avant à 0,515 m de la face arrière, découpe R 90 qui dégage le gros
   // manomètre ; devant, bandeau ouvert de 6 cm au-dessus des manomètres.
@@ -365,10 +380,16 @@ export function P078(api) {
   // coupleurs du haut, deux coupleurs « SETUP », et un coupleur rapide bagué de couleur au bout de chaque traversée
   // (les boyaux de l'ensemble P002 s'y branchent).
   const arr = arriereConsole(api, z0);
-  const BAGUES = ['red', 'green', 'safety', 'red', 'safety', 'green', 'blue', 'safety', 'red'];
+  const BAGUES = ['red', null, null, 'red', 'safety', 'green', 'blue', 'safety', 'red'];
   const rBoyau = (i) => (i < 3 ? [0.017, 0.017, 0.022][i] : i < 5 ? 0.022 : 0.016);
+  const incline = (o, p, n) => { const g = group(o); g.quaternion.setFromUnitVectors(new api.THREE.Vector3(0, 1, 0), new api.THREE.Vector3(...n)); g.position.set(...p); return g; };
   api.add(group(arr.raccords, arr.setup, arr.marquages,
-    ...ports.map(([x, y], i) => at(coupleur(api, rBoyau(i), { bague: BAGUES[i], long: 0.55 }), [x, y, z0 - 0.0012], [-PI / 2, 0, 0]))));
+    ...ports.map(([x, y], i) => (BAGUES[i]
+      ? incline(coupleur(api, rBoyau(i), { bague: BAGUES[i], long: 0.55 }), [x, y, z0 - 0.0012], CON_BACK_N)
+      : at(group(at(nut(2 * rBoyau(i) + 0.02, 0.012, 'zinc', { axis: 'z' }), [0, 0, -0.006]), at(cyl(rBoyau(i) + 0.004, 0.012, 'steel', { axis: 'z', seg: 18 }), [0, 0, -0.018])), [x, y, z0 - 0.0012]))),
+    // pression (bague rouge et verte) et retour (jaune) à l'arrière du bloc de sécurité n° 2
+    ...CON_BLOC.map((p, i) => incline(coupleur(api, PACK_R[i + 1], { bague: ['safety', 'red'][i], long: 0.55 }), p, CON_BLOC_N)),
+    at(api.S.ring(PACK_R[2] + 0.0055, PACK_R[2] + 0.003, 0.006, 'green', { seg: 18 }), add(CON_PACK[2], CON_BLOC_N, -0.002), [-(PI / 2 + 0.2618), 0, 0])));
 
   // 2 — Bloc 3 voies 3/4 NPT (eau) sur le flanc droit (page 4.1 ; page 4.3, détail C).
   P('UM-020-643P', blocEau(api), [0.3, 0, 0]);

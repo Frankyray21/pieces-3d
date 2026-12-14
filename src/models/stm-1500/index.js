@@ -2,7 +2,7 @@ import { P010, P015, P016, P017, SLED_VIA, HEAD_VIA, SWIVEL_PORT } from './drill
 import { P048, P049 } from './head.js';
 import { P042, P039, P040, P041 } from './winch.js';
 import { P068, P069, PP_VIA } from './powerpack.js';
-import { boyauxDos } from './console-arriere.js';
+import { boyauxDos, gainer } from './console-arriere.js';
 import { P078, P079, CON_PACK_VIA, CON_ROT, CON_WATER_VIA, CON_SLED, CON_BACK_N } from './console.js';
 import { P023, P025 } from './estop.js';
 
@@ -164,8 +164,8 @@ function P002(api) {
   // Étiquette de circuit hydraulique d'un boyau (outil « Circuits » de l'interface ; sans effet sur la géométrie).
   const circ = (t, circuit, circuitLabel, circuitFrom, circuitTo) => Object.assign(t.userData, { circuit, circuitLabel, circuitFrom, circuitTo }) && t;
   const PACK_CIRC = [
-    ['pression', 'Pression : groupe → console', 'Groupe : refoulement d\'une pompe (A11VO130 : hypothèse du modèle)', 'Console : traversée arrière de la pression (plaque CA12 « PRESSION #1 »)'],
-    ['retour', 'Retour : console → groupe', 'Console : traversée arrière du retour (bloc de retour HA250, repère 43 du schéma)', 'Groupe : filtre de retour RTF-47 côté console (raccordement : hypothèse du modèle)'],
+    ['pression', 'Pression : groupe → console', 'Groupe : refoulement d\'une pompe (A11VO130 : hypothèse du modèle)', 'Console : coupleur à l\'arrière du bloc de sécurité n° 2, vu par la fenêtre du dos (photos)'],
+    ['retour', 'Retour : console → groupe', 'Console : coupleur à l\'arrière du bloc de sécurité n° 2, vu par la fenêtre du dos (photos)', 'Groupe : filtre de retour RTF-47 côté console (raccordement : hypothèse du modèle)'],
     ['drain', 'Drain : console → groupe', 'Console : traversée arrière du drain', 'Groupe : collecteur de retour UM-064-600PP (611P, embout coudé)'],
   ];
   const SLED_CIRC = [
@@ -178,11 +178,12 @@ function P002(api) {
   const cBack = D(cons, CON_BACK_N);
   // Groupe → console : pression (1 po), retour, drain, chacun sur son raccord, par les tracés imposés des deux
   // appareils (voies imbriquées, sans croisement). Pas de câble de commande : le manuel n'en montre aucun.
-  PP_VIA.forEach((via, i) => hoses.push(circ(run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017), ...PACK_CIRC[i])));
+  PP_VIA.forEach((via, i) => { const t = run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
   // Console → tête : rotation A et B (1 po), par-dessus le bout arrière de la poutre jusqu'aux coudes du moteur.
   const rot = HEAD_VIA.map((via, i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: via.map((q) => W(drill, q)) }, 0.022));
   rot.forEach((t, i) => circ(t, i ? 'rotation-b' : 'rotation-a', `Rotation ${'AB'[i]} : console → moteur de la tête`,
     `Console : traversée arrière de la rotation ${'AB'[i]} (plaque CA11 « ROTATION A & B »)`, `Tête : coude 290T de l'orifice ${'AB'[i]} du moteur de rotation`));
+  rot.forEach(gainer); // gros boyaux sous gaine tressée (photos)
   hoses.push(...rot);
   // Console → raccords avant des deux sélecteurs mât / treuil du traîneau (tracés imposés : par-dessus le longeron
   // gauche, devant les poteaux avant).

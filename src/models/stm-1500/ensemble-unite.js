@@ -12,7 +12,7 @@ import { HEAD_PORTS, SLED_VIA, MECA } from './drill.js';
 import { HEAD_PORT_N } from './head.js';
 import { PP_VIA } from './powerpack.js';
 import { CON_PACK_VIA, CON_ROT, CON_SLED, CON_BACK_N } from './console.js';
-import { boyauxDos } from './console-arriere.js';
+import { boyauxDos, gainer, consoleAcier } from './console-arriere.js';
 import { poseDe, pointPose } from './pose.js';
 import { plancherUnite } from '../unites/plancher.js';
 
@@ -171,7 +171,7 @@ export function vueEnsembleUnite(api, o = {}) {
   const { at, group, cyl } = api.S;
   const disp = o.disposition || DISPOSITION_TYPE;
   const drill = api.sub('P010');
-  const cons = at(api.sub('P078'), disp.console.pos, [0, disp.console.yaw, 0]);
+  const cons = consoleAcier(at(api.sub('P078'), disp.console.pos, [0, disp.console.yaw, 0]));
   const pack = at(api.sub('P068'), disp.groupe.pos, [0, disp.groupe.yaw, 0]);
   [drill, cons, pack].forEach((x) => x.updateMatrixWorld(true));
   const J = poseDe(drill);
@@ -184,12 +184,13 @@ export function vueEnsembleUnite(api, o = {}) {
   const PACK_CIRC = [
     ['pression', 'Pression : groupe → console'], ['retour', 'Retour : console → groupe'], ['drain', 'Drain : console → groupe'],
   ];
-  PP_VIA.forEach((via, i) => hoses.push(circ(run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017), ...PACK_CIRC[i])));
+  PP_VIA.forEach((via, i) => { const t = run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
   // Rotation A et B : console → moteur de la tête, faisceau pendu le long du mât.
   // Tracé propre à une unité (o.rotation.via(J, i, outils) → points du sol vers le raccord), sinon viaRotation.
   const viaRot = (i) => (o.rotation?.via ? o.rotation.via(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) : viaRotation(J, i, o.rotation));
   const rot = [0, 1].map((i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: viaRot(i).map((q) => V(q)) }, 0.022));
   rot.forEach((t, i) => circ(t, i ? 'rotation-b' : 'rotation-a', `Rotation ${'AB'[i]} : console → moteur de la tête`));
+  rot.forEach(gainer); // gros boyaux sous gaine tressée (photos)
   hoses.push(...rot);
   // Console → sélecteurs du traîneau (le traîneau ne bouge pas : tracés du modèle de type).
   // Tracé propre à une unité (o.traineau.via(i, via) → points du sol vers le raccord i), sinon celui du modèle de type.

@@ -7,6 +7,7 @@
 // une plaque de la couleur de fond les remplace.
 // Repère de la console : origine au sol au centre, commandes vers +Z (le dos est en z0 = -CON.d / 2), Y vers le haut.
 import * as THREE from 'three';
+import { mat, withFinish } from '../../viewer/materials.js';
 
 const POLICE = "'Arial Narrow', 'Helvetica Neue', Arial, sans-serif";
 const cache = new Map();
@@ -84,6 +85,49 @@ function matiere(nom) {
   m.name = `marquage-console-${nom}`;
   cache.set(nom, m);
   return m;
+}
+
+// Gaine de nylon tressée des gros boyaux (photos : tissu noir mat à chevrons, usé gris aux frottements). Texture
+// répétée tous les 4 cm le long du boyau ; hors navigateur, simple matière mate.
+let tresse = null;
+function texTresse() {
+  if (tresse) return tresse;
+  const W = 64, H = 64, cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#26282a'; c.fillRect(0, 0, W, H);
+  c.lineWidth = 3;
+  for (let k = -H; k < W + H; k += 8) {
+    c.strokeStyle = '#3a3d40'; c.beginPath(); c.moveTo(k, 0); c.lineTo(k + H, H); c.stroke();
+    c.strokeStyle = '#1a1b1c'; c.beginPath(); c.moveTo(k + 4, H); c.lineTo(k + 4 + H, 0); c.stroke();
+  }
+  tresse = new THREE.CanvasTexture(cv);
+  tresse.colorSpace = THREE.SRGBColorSpace;
+  tresse.wrapS = tresse.wrapT = THREE.RepeatWrapping;
+  tresse.anisotropy = 4;
+  return tresse;
+}
+const GAINES = new Map();
+/** Habille un boyau (objet rendu par tube(), userData.hose = { pts, r }) de la gaine tressée. */
+export function gainer(t) {
+  const h = t.userData.hose;
+  let L = 0;
+  if (h) for (let k = 1; k < h.pts.length; k++) L += h.pts[k].distanceTo(h.pts[k - 1]);
+  const rep = Math.max(1, Math.round(L / 0.04));
+  if (!GAINES.has(rep)) {
+    const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    if (typeof document !== 'undefined') {
+      m.map = texTresse().clone();
+      m.map.needsUpdate = true;
+      m.map.repeat.set(rep, 3);
+    } else m.color.setHex(0x2a2c2e);
+    m.name = 'gaine-tressee';
+    GAINES.set(rep, m);
+  }
+  const m = GAINES.get(rep);
+  t.traverse((o) => { if (o.isMesh && !o.userData.isTubeEnds) o.material = m; });
+  t.userData.gaine = true;
+  return t;
 }
 
 /** Marquage plan de largeur w (la hauteur suit le dessin), face vers +Z, centré à l'origine. */
@@ -191,6 +235,7 @@ export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4 }) {
     const pose = sol.clone().addScaledVector(nh, 0.12).addScaledVector(dir, 0.08).setY(y0);
     const via = (a3.y > sol.y + 0.05 ? [pose, sol, a3, a2, a1, p] : [pose, a2, a1, p]);
     const t = run({ via }, { via: [fin] }, c.r, over);
+    if (c.r === R_HAUT) gainer(t);
     t.userData.circuit = 'console-dos';
     t.userData.circuitLabel = `Raccord ${c.nom} → bouchon au sol`;
     t.userData.circuitFrom = `Console : coupleur ${c.nom} du dos`;
@@ -223,13 +268,33 @@ export function boiteJonction(api, z0) {
     at(box(0.012, bh - 0.06, 0.03, 'grey'), [bx - bw / 2 - 0.006, by, z0 - bd + 0.02]), // charnière
     ...[[-1, -1], [-1, 1], [1, -1], [1, 1]].map(([sx, sy]) => at(bolt(0.006, 0.01, 'zinc', { axis: '-z' }), [bx + sx * (bw / 2 - 0.02), by + sy * (bh / 2 - 0.02), z0 - bd - 0.002])),
     at(cyl(0.022, 0.03, 'black', { axis: 'y', seg: 16 }), [bx - bw / 2 + 0.05, by - bh / 2 - 0.012, bz]), // presse-étoupe
+    // presse-étoupe gris du flanc +X (photo : en haut à gauche de la boîte vue de dos) et son câble, qui rentre dans
+    // le flanc de la console
+    at(cyl(0.02, 0.028, 'lightGrey', { axis: 'x', seg: 16 }), [bx + bw / 2 + 0.014, by + 0.14, bz]),
+    at(api.S.nut(0.044, 0.01, 'lightGrey', { axis: 'x' }), [bx + bw / 2 + 0.005, by + 0.14, bz]),
   ];
-  const cbl = cable([[bx - bw / 2 + 0.05, by - bh / 2 - 0.02, bz], [bx - bw / 2 + 0.05, 0.735, bz + 0.01],
-    [0.05, 0.705, z0 - 0.06], [0.125, 0.712, z0 - 0.03], [0.14, 0.725, z0 - 0.005], [0.14, 0.725, z0 + 0.03]], 0.012, { material: 'black' });
+  const cote = cable([[bx + bw / 2 + 0.028, by + 0.14, bz], [bx + bw / 2 + 0.07, by + 0.13, bz + 0.01], [0.37, by + 0.05, z0 + 0.05], [0.37, by - 0.05, z0 + 0.12]], 0.009, { material: 'black' });
+  const ptsC = [[bx - bw / 2 + 0.05, by - bh / 2 - 0.02, bz], [bx - bw / 2 + 0.05, 0.735, bz + 0.01],
+    [0.05, 0.705, z0 - 0.06], [0.125, 0.712, z0 - 0.03], [0.14, 0.725, z0 - 0.005], [0.14, 0.725, z0 + 0.03]];
+  const cbl = cable(ptsC, 0.012, { material: 'black' });
+  cbl.userData.pts = ptsC.map((q) => new THREE.Vector3(...q));
   // Autocollant jaune sur le couvercle (lisible de dos : face vers -Z).
   const marques = [at(marquage(api, 'junction', 0.22), [bx, by + 0.11, z0 - bd - 0.0008], [0, PI, 0])];
 
-  return group(...jb, cbl, ...marques);
+  // Gaine spirale noire à rubans jaunes du câble du dessous (photo) : bagues jaunes tous les 5 cm.
+  const spir = [];
+  const crb = new THREE.CatmullRomCurve3(cbl.userData.pts || [], false, 'catmullrom', 0.4);
+  if (crb.points.length > 1) {
+    const L = crb.getLength(), n = Math.floor(L / 0.05);
+    for (let k = 1; k < n; k++) {
+      const u = k / n, q = crb.getPointAt(u), tg = crb.getTangentAt(u);
+      const b = api.S.ring(0.0145, 0.0115, 0.01, 'safety', { seg: 14 });
+      b.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tg);
+      b.position.copy(q);
+      spir.push(b);
+    }
+  }
+  return group(...jb, cbl, cote, ...spir, ...marques);
 }
 
 /**
@@ -262,4 +327,26 @@ export function arriereConsole(api, z0) {
 /** Logo « UM STM-1500 » imprimé sur la plaque des traversées (face vers -Z), centré en (x, y). */
 export function logoTraversees(api, x, y, z0) {
   return api.S.at(marquage(api, 'stm', 0.1), [x, y, z0 - 0.0016], [0, Math.PI, 0]);
+}
+
+/**
+ * Console des unités (photos : tôles d'acier gris nu, tachées d'huile et de boue, sans peinture blanche) : les tôles
+ * peintes en gris et gris clair de la console posée prennent un acier gris mat (clone propre à cette vue).
+ */
+let ACIER = null;
+export function consoleAcier(cons) {
+  if (!ACIER) {
+    ACIER = mat('steel').clone();
+    ACIER.name = 'acier-console-unite';
+    ACIER.color.setHex(0xa4a6a2);
+    ACIER.metalness = 0.6;
+    ACIER.roughness = 0.62;
+    withFinish(ACIER, 'cast');
+  }
+  const cibles = new Set(['grey', 'lightGrey']);
+  cons.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material)) return;
+    if (cibles.has(o.material?.name)) o.material = ACIER;
+  });
+  return cons;
 }
