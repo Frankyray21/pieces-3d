@@ -8,6 +8,7 @@ import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
 import { lumber } from '../plancher-dd/lumber.js';
 import { mat as matiere } from '../../viewer/materials.js';
 import { cageArriere, silencieux, bancLeviers } from './details.js';
+import { boyauxPhotos, gris } from './boyaux-photos.js';
 
 // Cubex MRI 5200, unité 2500 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
 // (docs/unites/cubex5200-2500.md). Type 5200 : compresseur (surpresseur) dans la foreuse, mât standard (pas le mât
@@ -145,12 +146,20 @@ function boyauxUnite() {
         [t.b[0] + 0.05, t.b[1] - 0.32 - i * 0.03, -0.56 + e],
         [t.b[0] + 0.01, t.b[1] - 0.06, -0.36 + e],
       ];
-      flex(B, tourne(A), tourneDir(t.da), tourne(t.b), tourneDir(t.db), mid.map(tourne), t.r, { ends: t.ends || [true, true], k: t.k });
+      flex(B, tourne(A), tourneDir(t.da), tourne(t.b), tourneDir(t.db), mid.map(tourne), t.r, { ends: t.ends || [true, true], k: t.k, cover: gris() });
     } else {
       flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { ends: t.ends || [true, true], k: t.k });
     }
   }
   return B.group();
+}
+
+/** 14 — Boyaux vus sur les photos, en plus de ceux du modèle de type (boyaux-photos.js). */
+function boyauxEnPlus() {
+  const { bascule: a, chariot: dx } = POSE;
+  const tourne = (p) => autourDuTourillon(p, a).add(new THREE.Vector3(0, 0, POSE.cote)).toArray();
+  const tourneDir = (d) => new THREE.Vector3(...d).applyQuaternion(RZ(a)).toArray();
+  return boyauxPhotos(KIT.bag(), tourne, tourneDir, dx).group();
 }
 
 function F04(api) {
@@ -204,6 +213,7 @@ function F04(api) {
   pieces.push(api.part('11', cageArriere(), [-0.6, 0, 0]));
   pieces.push(api.part('12', silencieux(), [0, 0.3, -0.4]));
   pieces.push(api.part('13', bancLeviers(), [0, 0, 0.5]));
+  pieces.push(api.part('14', boyauxEnPlus(), [0.3, 0.2, 0.4]));
   // Peinture de l'unité (photos) : rouge terni, tirant sur le rose sous la poussière, comme toute la machine. Clone
   // propre à l'unité : la matière commune « red » ne change pas pour les autres modèles.
   const ternie = matiere('red').clone();
