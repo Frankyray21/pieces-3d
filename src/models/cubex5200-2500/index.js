@@ -25,7 +25,7 @@ import { boyauxBras, boyauxCommande } from './boyaux-bras.js';
 const DEG = Math.PI / 180;
 export const POSE = {
   bascule: 20 * DEG, // mât basculé vers l'arrière (rad), autour du tourillon du support (FRAME.actuator)
-  chariot: -0.5, // déplacement du chariot et de la tête le long du mât (m, négatif : vers le pied)
+  chariot: -0.57, // déplacement du chariot et de la tête le long du mât (m, négatif : vers le pied)
   // Support coulissant du mât poussé vers la droite (+Z) sur sa glissière latérale (vérin de glissière F08 1) : sur
   // les photos, le mât se dresse devant la chenille droite.
   cote: 0.2,

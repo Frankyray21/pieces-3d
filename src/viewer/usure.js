@@ -8,7 +8,8 @@
 //   reference : objet dont le repère sert à mesurer les hauteurs (par défaut racine) ;
 //   ton    : assombrit les dépôts (boue, poussière) pour un éclairage de mine baissé (jeu : 0,6) ;
 //   feuilles : profils par assemblage d'un autre modèle, { P05: { graisse: 0.8, frotte: 1 } } ;
-//   neuve  : machine neuve et un peu sale (peinture intacte, ni éclats ni rouille ; simulateur DU).
+//   neuve  : machine neuve et un peu sale (peinture intacte, ni éclats ni rouille ; simulateur DU) ;
+//   poussiere : voile de poussière de roc pâle en plus, 0 à 1 (unités du registre très poussiéreuses).
 // Un objet peut fixer sa hauteur d'usure (userData.hautUsure, m) : pièces instanciées en hauteur.
 import * as THREE from 'three';
 import { withFinish } from './materials.js';
@@ -126,8 +127,8 @@ function typeDe(m) {
 
 const variantes = new Map();
 /** Variante usée (mise en cache) d'un matériau, pour un profil donné. */
-function variante(base, type, graisse, frot, ton, neuve = false) {
-  const cle = `${base.uuid}|${type}|${graisse}|${frot}|${ton}|${neuve ? 'n' : ''}`;
+function variante(base, type, graisse, frot, ton, neuve = false, poudre = 0) {
+  const cle = `${base.uuid}|${type}|${graisse}|${frot}|${ton}|${neuve ? 'n' : ''}|${poudre}`;
   let v = variantes.get(cle);
   if (v) return v;
   v = base.clone();
@@ -135,7 +136,7 @@ function variante(base, type, graisse, frot, ton, neuve = false) {
   const f = base.userData.fin;
   const preset = typeof f === 'string' ? f : type === 1 ? 'machined' : type >= 2 ? 'rubber' : 'paint';
   const reglages = typeof f === 'object' && f ? { ...f } : {};
-  reglages.usure = { v: [type + (neuve ? 4 : 0), graisse, frot, ton] };
+  reglages.usure = { v: [type + (neuve ? 4 : 0) + 8 * poudre, graisse, frot, ton] };
   withFinish(v, preset, reglages);
   v.userData.usee = true;
   variantes.set(cle, v);
@@ -167,6 +168,8 @@ export function usureCubex(racine, opts = {}) {
     // boîte monde → repère ref : le bas de la boîte suffit (ref non tourné en pratique)
   }
   const ton = opts.ton ?? 1;
+  // Voile de poussière de roc en plus (0 à 1, par quarts) : unité photographiée très poussiéreuse.
+  const poudre = Math.round(Math.min(1, Math.max(0, opts.poussiere ?? 0)) * 4);
   let nb = 0;
   const m4 = new THREE.Matrix4();
   racine.traverse((o) => {
@@ -189,7 +192,7 @@ export function usureCubex(racine, opts = {}) {
     const frot = prof?.frotte ?? (fe && FROTTE[fe] ? 1 : 0);
     // profil d'un pneu : gomme en service (type 3) et propre réglage neuf / en service, même sur une machine neuve
     const neuve = !!(prof?.neuve ?? opts.neuve);
-    const nouveaux = mats.map((m, i) => (types[i] == null || types[i] === -1 ? m : variante(m, types[i] === 2 && prof?.pneu ? 3 : types[i], graisse, frot, ton, neuve)));
+    const nouveaux = mats.map((m, i) => (types[i] == null || types[i] === -1 ? m : variante(m, types[i] === 2 && prof?.pneu ? 3 : types[i], graisse, frot, ton, neuve, poudre)));
     o.material = Array.isArray(o.material) ? nouveaux : nouveaux[0];
     if (o.userData.baseMaterial) o.userData.baseMaterial = o.material;
     nb++;

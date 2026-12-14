@@ -6,6 +6,7 @@
   "serial": "Unité MRI 2500",
   "usure": "service",
   "solY": 0,
+  "poussiere": 0.75,
   "photos": 12,
   "specs": [
     [

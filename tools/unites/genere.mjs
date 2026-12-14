@@ -13,6 +13,7 @@
 //     "usure": "service",                 // rendu de la vue d'ensemble : « service » (machine en service sous terre),
 //                                         // « neuve » (neuve et un peu sale) ou null (aucune usure) ; src/main.js
 //     "solY": 0,                          // facultatif : hauteur du sol pour l'usure (boue en bas)
+//     "poussiere": 0.75,                  // facultatif : voile de poussière de roc en plus, 0 à 1 (src/viewer/usure.js)
 //     "photos": 5,                        // nombre de photos de la machine qui ont servi
 //     "specs": [["Unité", "MRI 2877"]],   // facultatif : lignes ajoutées en tête de la fiche technique
 //     "racine": {                         // facultatif : retouches de l'assemblage racine (vue d'ensemble)
@@ -55,6 +56,7 @@ for (const id of ids) {
   data.serial = fiche.serial || `Unité MRI ${fiche.numero}`;
   data.unite = { numero: String(fiche.numero), base: fiche.base, type: base.name, usure: fiche.usure ?? 'service', photos: fiche.photos ?? 0 };
   if (fiche.solY != null) data.unite.solY = fiche.solY;
+  if (fiche.poussiere) data.unite.poussiere = fiche.poussiere;
   // Pages du manuel : celles du modèle de base, sans copie.
   data.document = { ...data.document, pagePattern: `../${fiche.base}/${base.document.pagePattern}` };
   if (fiche.specs) data.specs = [...fiche.specs, ...(data.specs || [])];

@@ -656,7 +656,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       model.root.traverse((o) => {
         if (o.userData.circuit) o.traverse((m) => { if (m.isMesh && m.userData.hautUsure == null) m.userData.hautUsure = 0.16; });
       });
-      usureCubex(model.root, { ...(unite.usure === 'neuve' ? { neuve: true } : {}), ...(unite.solY != null ? { solY: unite.solY } : {}) });
+      usureCubex(model.root, { ...(unite.usure === 'neuve' ? { neuve: true } : {}), ...(unite.solY != null ? { solY: unite.solY } : {}), ...(unite.poussiere ? { poussiere: unite.poussiere } : {}) });
     }
     if (model) {
       S.view.home = !!model.view.home;

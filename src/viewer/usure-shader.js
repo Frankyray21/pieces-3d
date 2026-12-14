@@ -134,9 +134,13 @@ float salPerles( vec2 c ) {
 
 // Après le relief de surface (SURF_FRAG) : sP, sN, sW, sGrain, sDelta, diffuseColor, roughnessFactor.
 export const USURE_FRAG = /* glsl */`
-float usNeuf = step( 3.5, uUsure.x );
+// x = type + 4 (neuve) + 8 k : k (0 à 4) = voile de poussière de roc en plus, par quarts (unités du registre très
+// poussiéreuses ; 0 partout ailleurs, rendu inchangé).
+float usPoudre = floor( uUsure.x / 8.0 ) * 0.25;
+float usX = uUsure.x - 8.0 * floor( uUsure.x / 8.0 );
+float usNeuf = step( 3.5, usX );
 float usV = 1.0 - usNeuf;                 // 1 : machine en service (usure complète), 0 : machine neuve
-float usType = uUsure.x - 4.0 * usNeuf;
+float usType = usX - 4.0 * usNeuf;
 float usPeint = 1.0 - step( 0.5, usType );
 float usNu = step( 0.5, usType ) * ( 1.0 - step( 1.5, usType ) );
 float usCaou = step( 1.5, usType );
@@ -284,6 +288,13 @@ float pous = clamp( mix( 0.04, 0.02, usNeuf ) + mix( 0.3, 0.14, usNeuf ) * dessu
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.13, 0.128, 0.124 ) * usTon, pous );
 usRug = mix( usRug, 0.9, pous );
 usCC *= 1.0 - pous;
+// 8 b. Voile épais de poussière de roc pâle (usPoudre) : sur tout, bien plus épais sur les dessus, mince sur l'huile.
+float poudre = clamp( usPoudre * ( 0.3 + 0.6 * dessus ) * smoothstep( 0.2, 0.6, nL + ( nT - 0.5 ) * 0.4 + 0.25 * dessus ), 0.0, 0.85 )
+  * ( 1.0 - 0.7 * huile ) * usFace * salFond;
+diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.21, 0.205, 0.195 ) * usTon, poudre );
+usRug = mix( usRug, 0.92, poudre );
+usCC *= 1.0 - poudre;
+if ( usMet >= 0.0 ) usMet *= 1.0 - poudre; else if ( poudre > 0.01 ) usMet = metalness * ( 1.0 - poudre );
 
 #ifdef USURE_SALETE
 // 9. Cuttings frais (forage) : boue grise et gravier fin soufflés du collet. Des éclaboussures éparses d'abord, qui

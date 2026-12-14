@@ -109,5 +109,37 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
     const fin = [2.78, -0.02, 0.2 + 0.02 * k];
     flex(B, duMat(...p), dirMat(1, 0, 0), duMat(...fin), dirMat(-1, 0, 0), [[1.6, -0.09, 0.24 + 0.02 * k], [2.2, -0.09, 0.24 + 0.02 * k]].map((q) => duMat(...q)), 0.01, { cover: blanc(), k: 0.8 });
   }
+
+  // 5 — Boyaux des vérins des tables au pied du mât (mâchoires 6, centreurs 8 et vérins de tables 20, F15) : ils pendent
+  // en boucles sous le pied, presque au sol, puis remontent derrière le mât jusqu'à la platine de jonction (photo du
+  // pied du mât : faisceau de boyaux qui pendent sous les tables). Tables ouvertes de 0,7 rad autour de leur charnière.
+  const OUVERT = 0.7;
+  const surTable = (s, [x, y, z]) => {
+    const v = new THREE.Vector3(x, y, z).sub(new THREE.Vector3(0, 0.13, s * 0.2)).applyAxisAngle(new THREE.Vector3(1, 0, 0), s * OUVERT)
+      .add(new THREE.Vector3(0, 0.13, s * 0.2));
+    return v.toArray();
+  };
+  const auSol = (p) => [p[0], Math.max(p[1], 0.035), p[2]];
+  let k = 0;
+  for (const s of [1, -1]) {
+    const orifices = [];
+    for (const xc of [-0.3, -0.07]) for (const zz of [0.25, 0.13]) orifices.push([surTable(s, [xc, 0.8, s * zz]), surTable(s, [0, 1, 0]).map((v, i) => v - [0, 0.13, s * 0.2][i])]);
+    // Vérin de table 20 : orifices sur son fût (bas du vérin, entre la patte du bloc de pied et la table).
+    for (const y of [-0.02, 0.1]) orifices.push([[-0.16 + 0.05, y, s * 0.33], [1, 0, 0]]);
+    orifices.forEach(([a, d], j) => {
+      const e = 0.018 * j;
+      const b = [0.98 + 0.018 * (k % 6), -0.1, 0.2 - 0.03 * Math.floor(k / 6)];
+      const pts = [
+        [a[0] - 0.12, a[1] + 0.05, a[2] + s * 0.06],
+        [-0.5 - e, 0.25 - e, s * (0.4 - e)],
+        [-0.62 - e * 0.5, -0.05, s * (0.22 - e)],
+        [-0.45, -0.24 - e * 0.3, s * 0.1],
+        [0.3, -0.27 - e * 0.2, 0.1 + 0.01 * j],
+        [0.85, -0.16, 0.2 - 0.03 * Math.floor(k / 6)],
+      ];
+      flex(B, duMat(...a), dirMat(...d), duMat(...b), dirMat(0, -1, 0), pts.map((q) => auSol(duMat(...q))), 0.0095, { k: 0.8, cover: j % 3 ? 'hose' : gris() });
+      k++;
+    });
+  }
   return B;
 }

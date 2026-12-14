@@ -3962,6 +3962,7 @@
   "type": "Cubex / MRI 5200",
   "usure": "service",
   "photos": 12,
-  "solY": 0
+  "solY": 0,
+  "poussiere": 0.75
  }
 }
