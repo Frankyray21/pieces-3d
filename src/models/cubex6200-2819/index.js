@@ -20,6 +20,9 @@ import { KIT } from '../cubex-mri-5200/tank.js';
 const { V3, xf, aim, box, cyl, ring, revolve, bag, hose, cable, shapeGeo, roundPoly } = KIT;
 
 // Mât Orion : hauteur de la fiche du fabricant (4,402 m) sur celle du mât de la 5200 dans le modèle (3,37 m).
+// Hauteur du dessous de la table du bas du mât, posée sur deux madriers empilés (photo 1).
+const HAUT_MADRIERS = 0.25;
+
 export const ORION = { long: 4.402 / 3.37, gros: 1.15, recul: 0.04 };
 
 /** Peintures propres à l'unité (clones : les matières communes ne changent pas). */
@@ -38,6 +41,20 @@ const rouille2 = () => m('mat-2819', 0x6e3428, { metalness: 0.3, roughness: 0.78
 const rouille = () => m('tige-2819', 0x6b4630, { metalness: 0.35, roughness: 0.8 });
 const blanc = () => m('boyau-blanc-2819', 0xd9d6cc, { metalness: 0, roughness: 0.85 });
 const cableGris = () => m('cable-gris-2819', 0x7d8389, { metalness: 0, roughness: 0.8 });
+
+/** Peinture de l'unité : le rouge vif du modèle de base devient le rouge terni et poussiéreux des photos ; jaunes
+ *  des chenilles salis. */
+const TERNI = { red: () => m('rouge-terni-2819', 0x8c2a24, { metalness: 0.2, roughness: 0.82 }),
+  redDark: () => m('rouge-sombre-2819', 0x5e1a17, { metalness: 0.2, roughness: 0.85 }),
+  yellow: () => m('jaune-sale-2819', 0x8f8240, { metalness: 0.1, roughness: 0.9 }),
+  lightGrey: () => m('gris-sale-2819', 0x9a9c98, { metalness: 0.2, roughness: 0.8 }) };
+function salir(obj) {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    const f = TERNI[o.material?.name];
+    if (f) o.material = f();
+  });
+}
 
 const repeindre = (obj, cible, garder = () => false) => obj.traverse((o) => {
   if (o.isMesh && !garder(o.material)) o.material = cible;
@@ -59,7 +76,8 @@ function P01(api) {
         obj.position.x += ORION.recul;
         // Pied du mât remis au sol (l'allongement se fait autour de l'origine du mât, 0,42 m au-dessus du sol).
         obj.updateMatrixWorld(true);
-        obj.position.y -= boite(obj).min.y;
+        // Pied du mât posé sur des madriers (photo 1) : tables du bas à HAUT_MADRIERS du sol.
+        obj.position.y += HAUT_MADRIERS - boite(obj).min.y;
         for (const c of obj.children) {
           if (['1', '2', 'F16'].includes(c.userData.partRef)) c.scale.x *= ORION.gros / ORION.long;
           // Bâti du mât, avance d'extension, vérins d'avance et tables : rouge terni et rouillé (photos 1 et 13) ;
@@ -73,12 +91,14 @@ function P01(api) {
       }
       if (ref === 'F09.10') repeindre(obj, beige(), (mt) => !/grey|gris/i.test(mt.name || ''));
       if (ref === '10') repeindre(obj, rouge(), (mt) => !/orange/i.test(mt.name || ''));
+      salir(obj);
       const o = api.part(ref, obj, ...reste);
       (pris[ref] ||= []).push(obj);
       return o;
     },
   };
   const vue = base.P01(unite);
+  const poser = (ref, obj, ...reste) => { salir(obj); return api.part(ref, obj, ...reste); };
 
   // ---- Tige de forage : de la broche de la tête de rotation jusqu'au fond du trou (photos 1 et 13) ----
   const mat = pris.F14[0];
@@ -89,7 +109,7 @@ function P01(api) {
   const T = bag();
   T.add(rouille(), xf(cyl(0.057, yH + 0.4, { seg: 28 }), [xt, (yH - 0.4) / 2 + 0.02, 0]));
   for (const y of [0.1, yH - 0.08]) T.add('darkSteel', xf(cyl(0.062, 0.12, { seg: 28 }), [xt, y, 0]));
-  api.part('13', T.group(), [0.6, 0, 0]);
+  poser('13', T.group(), [0.6, 0, 0]);
 
   const bm = boite(mat);
 
@@ -101,7 +121,7 @@ function P01(api) {
   H2.add('black', xf(cyl(0.055, 0.06, { seg: 20 }), [ph[0] - 0.02, ph[1] + 0.45, ph[2]]));
   H2.add('chrome', xf(cyl(0.045, 0.32, { seg: 20 }), [ph[0] + 0.08, ph[1] + 0.58, ph[2] + 0.08]));
   H2.add('white', xf(box(0.004, 0.09, 0.09), [ph[0] - 0.112, ph[1] + 0.32, ph[2] + 0.05]));
-  api.part('21', H2.group(), [0, 0.5, 0.3]);
+  poser('21', H2.group(), [0, 0.5, 0.3]);
 
   // 22 : extincteur dans la cage arrière, côté droit (photo 2).
   const X = bag();
@@ -110,7 +130,7 @@ function P01(api) {
   X.add('black', xf(cyl(0.02, 0.06), [pe[0], pe[1] + 0.56, pe[2]]));
   X.add('white', xf(revolve([[0.0855, 0], [0.086, 0], [0.086, 0.16], [0.0855, 0.16]], 24, true), [pe[0], pe[1] + 0.2, pe[2]]));
   hose(X, [pe[0], pe[1] + 0.57, pe[2]], [0, 1, 0], [pe[0] + 0.06, pe[1] + 0.25, pe[2] - 0.07], [0, -1, 0], [[pe[0] + 0.1, pe[1] + 0.55, pe[2] - 0.06]], 0.01);
-  api.part('22', X.group(), [-0.3, 0, 0.3]);
+  poser('22', X.group(), [-0.3, 0, 0.3]);
 
   // 23 : rouleau de boyau blanc et de câble gris pendus au crochet du flanc gauche de la cage (photos 2, 11, 12 ; repère : X vers l'avant, +Z à droite).
   const R = bag();
@@ -127,24 +147,61 @@ function P01(api) {
   };
   for (let i = 0; i < 7; i++) boucle(xr + (i % 3 - 1) * 0.03, yr - 0.02, 0.32 + (i % 4) * 0.05, 0.2 + i * 0.012, zr - 0.03 - i * 0.022, 0.024, blanc());
   for (let i = 0; i < 6; i++) boucle(xr + 0.04 + (i % 2) * 0.02, yr - 0.01, 0.78 + (i % 3) * 0.05, 0.13 + i * 0.01, zr - 0.2 - i * 0.012, 0.011, cableGris());
-  api.part('23', R.group(), [0, 0, -0.5]);
+  poser('23', R.group(), [0, 0, -0.5]);
 
   // 24 : madrier sous le patin du vérin stabilisateur arrière gauche (photos 11 et 12).
   const W = bag();
   W.add('woodGrey', xf(box(1.2, 0.04, 0.2, 0.004), [0.39, -0.02, -0.64]));
-  api.part('24', W.group(), [0, -0.2, -0.3]);
+  poser('24', W.group(), [0, -0.2, -0.3]);
 
   // 25 : câble d'alimentation du moteur jusqu'au sol, le long du flanc gauche (photo 11 : câble noir qui pend).
   const K = bag();
   cable(K, [[0.9, 0.8, -0.86], [1.0, 0.55, -1.0], [1.2, 0.03, -1.15], [2.2, 0.02, -1.3]], 0.014);
-  api.part('25', K.group(), [0, 0, -0.3]);
+  poser('25', K.group(), [0, 0, -0.3]);
 
-  api.part('7', plateformeArriere(), [-1.3, 0, 0]);
-  api.part('F09.16', banqueForage(), [0, 0.9, 0.5]);
-  api.part('26', filtreEtTubes(), [0.3, 0.4, 0.4]);
-  api.part('27', ratelier(), [-0.3, 0.6, 0]);
-  api.part('28', boyauxTete(bt), [0.5, 0.5, -0.5]);
-  api.part('29', conduiteGauche(), [0, 0, -0.5]);
+  poser('7', plateformeArriere(), [-1.3, 0, 0]);
+  poser('F09.16', banqueForage(), [0, 0.9, 0.5]);
+  poser('26', filtreEtTubes(), [0.3, 0.4, 0.4]);
+  poser('27', ratelier(), [-0.3, 0.6, 0]);
+  poser('28', boyauxTete(bt), [0.5, 0.5, -0.5]);
+  poser('29', conduiteGauche(), [0, 0, -0.5]);
+
+  // 32 : boyaux de la banque de valves vers le mât (photo 6 : faisceau noir qui file du haut de la banque vers le
+  // cadre avant) et boyaux pendus du flanc gauche du mât jusqu'au sol (photos 8 et 11).
+  const Bx = bag();
+  for (let i = 0; i < 8; i++) {
+    const zz = 0.4 + (i % 4) * 0.035, yy = 1.0 + Math.floor(i / 4) * 0.1;
+    hose(Bx, [1.27, 0.98 + i * 0.065, 0.5], [1, 0, 0], [bm.min.x - 0.02, yy + 0.2, zz - 0.15], [-1, 0, 0],
+      [[1.6, 1.25 + i * 0.03, zz + 0.05], [2.4, 1.2 + i * 0.02, zz], [3.0, yy + 0.25, zz - 0.1]], 0.012);
+  }
+  for (let i = 0; i < 6; i++) {
+    const z0 = -0.3 - i * 0.03, ya = 1.6 + i * 0.12;
+    hose(Bx, [bm.min.x + 0.05, ya, z0], [0, 0, -1], [2.75, 0.95, -0.55 - i * 0.03], [0, 1, 0],
+      [[bm.min.x - 0.05, ya - 0.2, -0.75 - i * 0.02], [3.1 - i * 0.05, 0.1, -1.0 - i * 0.04], [2.8, 0.5, -0.8]], 0.013);
+  }
+  poser('32', Bx.group(), [0.3, 0.3, 0]);
+
+  // 30 : madriers sous le pied du mât (photo 1 : trois blocs de bois sous la table du bas, de part et d'autre du trou).
+  const Md = bag();
+  const xm = (bm.min.x + bm.max.x) / 2;
+  for (const [dz, dx] of [[-0.32, 0], [0.32, 0.02], [0, -0.33]]) {
+    Md.add('woodGrey', xf(box(dz ? 0.62 : 0.2, 0.15, 0.2, 0.006), [xm + dx, 0.075, dz]));
+    Md.add('woodGrey', xf(box(dz ? 0.62 : 0.2, 0.1, 0.2, 0.006), [xm + dx, 0.2, dz]));
+  }
+  poser('30', Md.group(), [0.6, -0.3, 0]);
+
+  // 31 : plaques du fabricant (ovale crème, anneau rouge, bandeau noir) sur le réservoir, flanc gauche et dos (photos 2 et 11).
+  const L2 = bag();
+  const plaque = (pos, n) => {
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), V3(n));
+    const add = (m2, geo, dz) => { const g = geo.clone(); g.applyQuaternion(q); const o = V3(n).multiplyScalar(dz).add(V3(pos)); g.translate(o.x, o.y, o.z); L2.add(m2, g); };
+    add('cream', shapeGeo(roundPoly([[-0.16, -0.09], [0.16, -0.09], [0.16, 0.09], [-0.16, 0.09]], 0.04, 3), 0.004), 0);
+    add('black', shapeGeo([[-0.14, -0.025], [0.14, -0.025], [0.14, 0.025], [-0.14, 0.025]], 0.002), 0.004);
+    add(rouge(), shapeGeo(roundPoly([[-0.03, -0.03], [0.03, -0.03], [0.03, 0.03], [-0.03, 0.03]], 0.028, 4), 0.002), 0.006);
+  };
+  plaque([0.2, 1.3, -0.762], [0, 0, -1]);
+  plaque([-0.338, 1.3, -0.5], [-1, 0, 0]);
+  poser('31', L2.group(), [0, 0.3, -0.3]);
 
   return { ...vue, view: { dir: vue.view.dir, cadre: { min: [-0.9, 0, -1.2], max: [4.6, bm.max.y + 0.2, 1.2] } } };
 }
@@ -282,9 +339,15 @@ function ratelier() {
   const B = bag();
   const xa = -0.3, xb = 0.0, z0 = -0.5, z1 = 0.1, y0 = 1.55, y1 = 1.9;
   B.add('black', xf(box(xb - xa, 0.01, z1 - z0), [(xa + xb) / 2, y0 + 0.005, (z0 + z1) / 2]));
+  // Bac ouvert : flancs pleins, avant et arrière bas, cloisons inclinées qui dépassent (clés et barres rangées).
   for (const z of [z0, z1]) B.add('black', xf(box(xb - xa, y1 - y0, 0.008), [(xa + xb) / 2, (y0 + y1) / 2, z]));
-  for (const x of [xa, xb]) B.add('black', xf(box(0.008, y1 - y0, z1 - z0), [x, (y0 + y1) / 2, (z0 + z1) / 2]));
-  for (let z = z0 + 0.04; z < z1 - 0.02; z += 0.04) B.add('black', xf(box(xb - xa - 0.01, y1 - y0 - 0.05, 0.004), [(xa + xb) / 2, (y0 + y1) / 2 - 0.02, z]));
+  for (const x of [xa, xb]) B.add('black', xf(box(0.008, 0.12, z1 - z0), [x, y0 + 0.06, (z0 + z1) / 2]));
+  for (let z = z0 + 0.045; z < z1 - 0.02; z += 0.045) {
+    B.add('black', xf(box(xb - xa - 0.01, y1 - y0 - 0.02, 0.005), [(xa + xb) / 2, (y0 + y1) / 2, z], [0.25, 0, 0]));
+    B.add('darkSteel', xf(box(0.03, 0.32, 0.025), [(xa + xb) / 2 + 0.06, y1 - 0.05, z + 0.02], [0.2, 0, 0.1]));
+  }
+  // Étiquette jaune sur le flanc (photo 2)
+  B.add('safety', xf(box(0.08, 0.12, 0.004), [xb - 0.06, y1 - 0.1, z1 + 0.006]));
   return B.group();
 }
 
