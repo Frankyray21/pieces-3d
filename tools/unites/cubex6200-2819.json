@@ -1,0 +1,35 @@
+{
+  "id": "cubex6200-2819",
+  "base": "cubex-mri-6200",
+  "numero": "2819",
+  "name": "Cubex 6200 — unité MRI 2819",
+  "serial": "Unité MRI 2819",
+  "usure": "service",
+  "photos": 13,
+  "specs": [
+    ["Unité", "MRI 2819 (machine réelle, modélisée d'après ses photos)"],
+    ["Mât", "Orion (mât lourd) : hauteur du mât 4 402 mm avec tiges de 6 pi (fiche du fabricant)"],
+    ["Compresseur", "Aucun dans la foreuse (6200)"]
+  ],
+  "racine": {
+    "titleFr": "Cubex 6200, unité MRI 2819 : la machine telle que photographiée",
+    "note": "Unité réelle du registre, d'après les 13 photos de la visite du 14 décembre 2026 : Cubex 6200 (pas de compresseur dans la foreuse) à mât Orion, mât vertical en forage vers le bas, tige de forage rouillée dans le trou sous la tête de rotation, pas de toit au-dessus du moteur, moteur électrique gris pâle, boîte de jonction « J » beige, banque de valves à leviers et faisceau de boyaux sur le flanc, réservoir rouge avec le réservoir d'huile du marteau, cage arrière à grilles rouges avec extincteur et rouleau de boyau pendu au flanc gauche, vérins stabilisateurs rouges, madrier sous le vérin arrière gauche. Il n'existe pas de dessin du mât Orion : celui du modèle (mât de la 5200) est allongé à la hauteur de mât de la fiche du fabricant et grossi ; ses détails restent ceux de la 5200. Ce qu'aucune photo ne montre reste comme au modèle de type.",
+    "retouches": {
+      "3": { "no3d": true, "note": "Non monté sur l'unité 2819 : aucun toit au-dessus du moteur sur les photos (la paroi se voit au-dessus du moteur et de la boîte de jonction)." },
+      "F14": { "titre": "MÂT ORION ET TABLES (mât de la 5200 allongé à la hauteur Orion et grossi ; bâti rouge rouillé)", "note": "Mât Orion (« le mât plus gros et robuste », François). Sans dessin du mât Orion, le mât de la 5200 est allongé à 4,40 m (hauteur du mât de la fiche Orion du fabricant, tiges de 6 pi) et sa section grossie de 15 % ; la tête de rotation et les tables gardent leur forme. Bâti du mât, vérins d'avance et tables rouge terni et rouillé, tête de rotation rouge (photos 1 et 13)." },
+      "F10": { "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819, moteur gris pâle (photos 9 à 12). Il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse." },
+      "10": { "note": "Rouges sur l'unité 2819 (photos 11 et 12) ; dimensions estimées sur photo." },
+      "13": { "titre": "TIGE DE FORAGE (ROUILLÉE)", "note": "D'après les photos 1 et 13 de l'unité 2819 : tige brune et rouillée, de la tête de rotation jusque dans le trou." }
+    },
+    "lignes": [
+      ["20", "", 1, "CADRE VITRÉ EN TÊTE DU MÂT", { "note": "Hors manuel, d'après les photos 6, 8, 11 et 12 : cadre noir avec une vitre au-dessus du mât. Dimensions estimées ; fonction non confirmée." }],
+      ["21", "", 1, "RÉSERVOIR D'HUILE DU MARTEAU (ROCK DRILL OIL)", { "note": "Hors manuel, d'après la photo 3 : bidon rouge à bouchon noir marqué « ROCK DRILL OIL » sur le réservoir, côté droit. Dimensions estimées." }],
+      ["22", "", 1, "EXTINCTEUR", { "note": "Hors manuel, d'après la photo 2 : extincteur rouge dans la cage arrière, côté droit." }],
+      ["23", "", 1, "ROULEAU DE BOYAU BLANC ET DE CÂBLE GRIS", { "note": "Hors manuel, d'après les photos 2, 11 et 12 : boyau blanc et câble gris enroulés, pendus au flanc gauche de la cage arrière." }],
+      ["24", "", 1, "MADRIER SOUS LE VÉRIN STABILISATEUR ARRIÈRE GAUCHE", { "note": "Hors manuel, d'après les photos 11 et 12 : planche posée au sol sous le patin du vérin." }],
+      ["25", "", 1, "CÂBLE D'ALIMENTATION (TRONÇON VISIBLE)", { "note": "Hors manuel, d'après la photo 11 : câble noir qui descend du flanc gauche jusqu'au sol." }]
+    ]
+  },
+  "solY": 0,
+  "status": "Unité réelle MRI 2819 : Cubex 6200 à mât Orion en forage vers le bas, modélisée d'après 13 photos de la machine elle-même (visite du 14 décembre 2026) ; listes et dessins du modèle Cubex 6200"
+}

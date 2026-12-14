@@ -17,7 +17,8 @@
 //     "specs": [["Unité", "MRI 2877"]],   // facultatif : lignes ajoutées en tête de la fiche technique
 //     "racine": {                         // facultatif : retouches de l'assemblage racine (vue d'ensemble)
 //       "title": "...", "titleFr": "...", "note": "...",   // « pn » : numéro affiché (par défaut « MRI <numero> »)
-//       "lignes": [["4", "", 2, "LEG (jambe)", { "note": "…" }]] },   // lignes ajoutées à la liste de la racine
+//       "lignes": [["4", "", 2, "LEG (jambe)", { "note": "…" }]],    // lignes ajoutées à la liste de la racine
+//       "retouches": { "3": { "titre": "…", "note": "…", "no3d": true } } },  // lignes existantes retouchées
 //     "assemblages": { "P010": { "note": "…" } } }   // facultatif : retouches d'autres assemblages (fusion à plat)
 //
 //     "status": "…"                       // facultatif : texte d'état de l'entrée de l'index (une phrase)
@@ -59,8 +60,16 @@ for (const id of ids) {
   if (fiche.specs) data.specs = [...fiche.specs, ...(data.specs || [])];
   const racine = data.assemblies[data.root];
   if (fiche.racine) {
-    const { lignes, ...reste } = fiche.racine;
+    const { lignes, retouches, ...reste } = fiche.racine;
     Object.assign(racine, reste);
+    // Retouches de lignes existantes de la racine : { "<repère>": { "titre": "…", "note": "…", "no3d": true } }.
+    for (const [ref, r] of Object.entries(retouches || {})) {
+      const l = racine.parts.find((x) => String(x[0]) === ref);
+      if (!l) throw new Error(`${id} : repère ${ref} absent de ${data.root}`);
+      const { titre, ...opts } = r;
+      if (titre) l[3] = titre;
+      if (Object.keys(opts).length) l[4] = { ...(l[4] || {}), ...opts };
+    }
     if (lignes) {
       const pris = new Set(racine.parts.map((r) => String(r[0])));
       for (const l of lignes) {

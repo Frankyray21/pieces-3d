@@ -160,6 +160,15 @@
       "status": "3D d'après les dessins de fabrication MRI 2021 : ce qui distingue la 6200 de la 5200 — toit plat 93 9/16 × 44 1/8 po (10071900), plaque principale 72 3/8 × 66 po (10071400), réservoir hydraulique à face inclinée (10102600). Pas de manuel de pièces ; implantation générale (SolidWorks) pas encore récupérée"
     },
     {
+      "id": "cubex6200-2819",
+      "name": "Cubex 6200 — unité MRI 2819",
+      "manufacturer": "Machines Roger International",
+      "category": "Foreuse sur chenilles — unité réelle",
+      "thumbnail": "equipment/cubex6200-2819/vitrine.webp",
+      "unite": { "numero": "2819", "base": "cubex-mri-6200", "type": "Cubex / MRI 6200", "photos": 13 },
+      "status": "Unité réelle MRI 2819 : Cubex 6200 à mât Orion en forage vers le bas, modélisée d'après 13 photos de la machine elle-même (visite du 14 décembre 2026) ; listes et dessins du modèle Cubex 6200"
+    },
+    {
       "id": "cubex-5200-cao",
       "name": "Cubex 5200 — modèle CAO ForceTech (Pack and Go)",
       "manufacturer": "Machines Roger International (modèle 3D ForceTech, projet P015125)",

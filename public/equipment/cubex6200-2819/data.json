@@ -1,0 +1,645 @@
+{
+ "id": "cubex6200-2819",
+ "name": "Cubex 6200 — unité MRI 2819",
+ "manufacturer": "Machines Roger International",
+ "category": "Foreuse sur chenilles",
+ "serial": "Unité MRI 2819",
+ "document": {
+  "title": "Dessins de fabrication Cubex 6200 (toit, plaque principale, réservoir hydraulique, plexiglass)",
+  "reference": "MRI 10071900, 10071400, 10102600, 0306200",
+  "preparedBy": "Machines Roger International (V. Chyhrynau ; approuvé G. Arcand, G. Gélineau)",
+  "date": "2021",
+  "sheets": 12,
+  "pagePattern": "../cubex-mri-6200/pages/{sheet}.webp"
+ },
+ "specs": [
+  [
+   "Unité",
+   "MRI 2819 (machine réelle, modélisée d'après ses photos)"
+  ],
+  [
+   "Mât",
+   "Orion (mât lourd) : hauteur du mât 4 402 mm avec tiges de 6 pi (fiche du fabricant)"
+  ],
+  [
+   "Compresseur",
+   "Aucun dans la foreuse (6200)"
+  ],
+  [
+   "Sources",
+   "Dessins de fabrication MRI de 2021 tirés de G:\\DOCUMENTATION TECHNIQUE\\10 FOREUSES ITH(CUBEX) (TOIT CUBEX 6200, PLATE CUBEX 6200, RESERVOIR HYDRAULIQUE 6200, PLEXIGLASS CUBEX 5200-6200). Il n'existe pas de manuel de pièces de la 6200 comme celui de la 5200 (P15125-MRI). Modèle SolidWorks CUBEX6200 REF.SLDASM converti en STL par le client (2026-11-30)."
+  ],
+  [
+   "Dimensions (modèle SolidWorks, sans chenilles ni mât)",
+   "3,67 m de long × 1,71 m de large × 1,72 m de haut (du bas du châssis au toit)."
+  ],
+  [
+   "Ce qui distingue la 6200 de la 5200",
+   "Pas de compresseur dans la foreuse : la 5200 porte un surcompresseur (booster) entraîné par son moteur électrique sur la plaque principale (F09, rep. 21 à 29), la 6200 n'en a pas. Toit plat rectangulaire de 93 9/16 × 44 1/8 po (deux tôles à bords tombés, support de boom, trappe ronde) sur un cadre en tube carré de 2 po de 87 × 43 po à 27 po de haut, au lieu de la canopée tubulaire à quatre pattes et panneau de manomètres de la 5200 (F13). Plaque principale de 72 3/8 × 66 po et 7/8 po (1234 lb avec bossages), contre 2,3 × 1,5 m pour la 5200 (F09). Réservoir hydraulique de 830 lb à face avant inclinée, 49 7/8 × 33 1/4 × 45 3/8 po hors-tout, avec réservoir de lubrification sur le flanc."
+  ],
+  [
+   "Pièces communes",
+   "Cornière de plexiglass 0306200 (3/16 po, 28 3/8 po, ailes de 7 et 6 3/4 po) : même pièce sur la 5200 et la 6200."
+  ],
+  [
+   "Non modélisé",
+   "Chenilles, mât, tête de rotation, moteur et pompes, console, panier et boyaux : absents du modèle SolidWorks CUBEX6200 REF et d'aucun dessin récupéré."
+  ]
+ ],
+ "weights": [
+  [
+   "Toit 6200 assemblé (10071900)",
+   "207,5 lb"
+  ],
+  [
+   "Cadre de toit (10071901)",
+   "36,1 lb"
+  ],
+  [
+   "Plaque principale assemblée (10071400)",
+   "1234,2 lb"
+  ],
+  [
+   "Plaque seule (10071401)",
+   "1166 lb"
+  ],
+  [
+   "Réservoir 6200 assemblé (10102600)",
+   "830,6 lb"
+  ],
+  [
+   "Boîte du réservoir (10102610)",
+   "442,2 lb"
+  ],
+  [
+   "Cornière de plexiglass (0306200)",
+   "3 lb"
+  ]
+ ],
+ "sheetTitles": {
+  "F01": "10071900 — Toit 6200 assemblé",
+  "F02": "10071901 — Frame de toit",
+  "F03": "10071902 — Tube carré 2 po",
+  "F04": "10071903 — Plaque 14 5/8 × 7 1/8 po",
+  "F05": "10071904 — Plaque de toit",
+  "F06": "10071905 — Plaque de toit",
+  "F07": "10071400 — Plate Cubex 6200 (assemblage)",
+  "F08": "10071401 — Plaque",
+  "F09": "2843019 — Barre ronde",
+  "F10": "10102600 — Réservoir 6200 assemblé",
+  "F11": "10102610 — Réservoir (boîte)",
+  "F12": "0306200 — Plexiglass Cubex 5200/6200"
+ },
+ "root": "P01",
+ "assemblies": {
+  "P01": {
+   "title": "CUBEX 6200 — MODÈLE CUBEX6200 REF",
+   "titleFr": "Cubex 6200, unité MRI 2819 : la machine telle que photographiée",
+   "pn": "MRI 2819",
+   "sheets": [
+    "F01",
+    "F07",
+    "F10"
+   ],
+   "note": "Unité réelle du registre, d'après les 13 photos de la visite du 14 décembre 2026 : Cubex 6200 (pas de compresseur dans la foreuse) à mât Orion, mât vertical en forage vers le bas, tige de forage rouillée dans le trou sous la tête de rotation, pas de toit au-dessus du moteur, moteur électrique gris pâle, boîte de jonction « J » beige, banque de valves à leviers et faisceau de boyaux sur le flanc, réservoir rouge avec le réservoir d'huile du marteau, cage arrière à grilles rouges avec extincteur et rouleau de boyau pendu au flanc gauche, vérins stabilisateurs rouges, madrier sous le vérin arrière gauche. Il n'existe pas de dessin du mât Orion : celui du modèle (mât de la 5200) est allongé à la hauteur de mât de la fiche du fabricant et grossi ; ses détails restent ceux de la 5200. Ce qu'aucune photo ne montre reste comme au modèle de type.",
+   "parts": [
+    [
+     "1",
+     "",
+     1,
+     "CHÂSSIS (flancs, traverses, contreventement en X)"
+    ],
+    [
+     "2",
+     "10071400",
+     1,
+     "PLATE CUBEX 6200",
+     {
+      "link": "P03"
+     }
+    ],
+    [
+     "3",
+     "10071900",
+     1,
+     "TOIT 6200 ASSEMBLÉ",
+     {
+      "link": "P02",
+      "no3d": true,
+      "note": "Non monté sur l'unité 2819 : aucun toit au-dessus du moteur sur les photos (la paroi se voit au-dessus du moteur et de la boîte de jonction)."
+     }
+    ],
+    [
+     "4",
+     "10102600",
+     1,
+     "RÉSERVOIR 6200 ET ÉQUIPEMENTS ARRIÈRE",
+     {
+      "link": "P04"
+     }
+    ],
+    [
+     "5",
+     "",
+     1,
+     "CADRE AVANT INCLINÉ (BASE DU MÂT)"
+    ],
+    [
+     "F05",
+     "",
+     2,
+     "CHENILLE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+     }
+    ],
+    [
+     "F14",
+     "",
+     1,
+     "MÂT ORION ET TABLES (mât de la 5200 allongé à la hauteur Orion et grossi ; bâti rouge rouillé)",
+     {
+      "note": "Mât Orion (« le mât plus gros et robuste », François). Sans dessin du mât Orion, le mât de la 5200 est allongé à 4,40 m (hauteur du mât de la fiche Orion du fabricant, tiges de 6 pi) et sa section grossie de 15 % ; la tête de rotation et les tables gardent leur forme. Bâti du mât, vérins d'avance et tables rouge terni et rouillé, tête de rotation rouge (photos 1 et 13)."
+     }
+    ],
+    [
+     "F10",
+     "",
+     1,
+     "MOTEUR ÉLECTRIQUE PRINCIPAL ET POMPES (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F10). Sur l'unité 2819, moteur gris pâle (photos 9 à 12). Il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse."
+     }
+    ],
+    [
+     "6",
+     "",
+     1,
+     "CONSOLE ÉLECTRIQUE ARRIÈRE 600 V (VOYANTS VERTS)",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "7",
+     "",
+     1,
+     "PLATEFORME ARRIÈRE, GRILLES PERFORÉES ET MAIN COURANTE",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "10",
+     "",
+     4,
+     "VÉRIN STABILISATEUR",
+     {
+      "note": "Rouges sur l'unité 2819 (photos 11 et 12) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "11",
+     "",
+     1,
+     "GYROPHARE JAUNE",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "12",
+     "",
+     1,
+     "BOYAUX DU MÂT (BOUCLE GRISE, FAISCEAU EN GAINE SPIRALE)",
+     {
+      "note": "D'après les photos de terrain de la Cubex 6200 (2026-11-30) ; dimensions estimées sur photo."
+     }
+    ],
+    [
+     "F09.9",
+     "0300017-ASS",
+     1,
+     "DRILLING ELECTRICAL JUNCTION BOX (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 9). Présence confirmée sur les photos de la 6200 : boîtes grises Machines Roger sur le flanc (photo de côté)."
+     }
+    ],
+    [
+     "F09.10",
+     "0300018-ASS",
+     1,
+     "SETUP ELECTRICAL JUNCTION BOX (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 10). Présence confirmée sur les photos de la 6200 : « SETUP JUNCTION BOX » (photo du moteur)."
+     }
+    ],
+    [
+     "F09.11",
+     "0303000",
+     2,
+     "HOLD BACK/PULL DOWN CARTRIDGE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 11). Présence confirmée sur les photos de la 6200 : électrovalves noires (photo LOAD/UNLOAD)."
+     }
+    ],
+    [
+     "F09.12",
+     "0302410",
+     2,
+     "HOLD BACK/PULL DOWN VALVE COIL (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 12). Présence confirmée sur les photos de la 6200 : électrovalves noires (photo LOAD/UNLOAD)."
+     }
+    ],
+    [
+     "F09.13",
+     "0303035",
+     2,
+     "HOLD BACK/PULL DOWN MANIFOLD (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 13). Présence confirmée sur les photos de la 6200 : électrovalves noires (photo LOAD/UNLOAD)."
+     }
+    ],
+    [
+     "F09.14",
+     "5000079",
+     1,
+     "DRILLING VALVE BANK SUPPORT (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 14). Présence confirmée sur les photos de la 6200 : banque à leviers derrière le moteur."
+     }
+    ],
+    [
+     "F09.16",
+     "2574200",
+     1,
+     "DRILLING VALVE BANK (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 16). Présence confirmée sur les photos de la 6200 : banque à leviers derrière le moteur."
+     }
+    ],
+    [
+     "F09.19",
+     "5000088",
+     1,
+     "SETUP VALVE BANK SUPPORT (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 19). Présence confirmée sur les photos de la 6200 : banque de valves latérale."
+     }
+    ],
+    [
+     "F09.20",
+     "2572213",
+     1,
+     "SETUP VALVE BANK (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 20). Présence confirmée sur les photos de la 6200 : banque de valves latérale."
+     }
+    ],
+    [
+     "F09.18",
+     "3117350",
+     2,
+     "LOAD-UNLOAD / SPLINE PISTON REXROTH VALVE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F09, rep. 18). Présence confirmée sur les photos de la 6200 : étiquettes LOAD/UNLOAD et SPLINED PISTON."
+     }
+    ],
+    [
+     "F11.15",
+     "0300002",
+     2,
+     "LED LIGHT (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 15). Deux phares allumés visibles sur la photo de côté."
+     }
+    ],
+    [
+     "13",
+     "",
+     1,
+     "TIGE DE FORAGE (ROUILLÉE)",
+     {
+      "note": "D'après les photos 1 et 13 de l'unité 2819 : tige brune et rouillée, de la tête de rotation jusque dans le trou."
+     }
+    ],
+    [
+     "15",
+     "",
+     1,
+     "GLISSIÈRE DU MÂT (RAILS CHROMÉS ET PATINS)",
+     {
+      "note": "D'après les photos de face et de côté de la 6200 (deux rails chromés horizontaux dans un cadre rouge) ; dimensions estimées. Le mât repose sur ses patins, pied au sol."
+     }
+    ],
+    [
+     "16",
+     "",
+     1,
+     "BOYAUX DE RACCORDEMENT ET CÂBLE DE CONSOLE (repris de la 5200)",
+     {
+      "note": "Trajets de la 5200 (v670, sans collision) décalés sur la 6200 : refoulements des pompes F10 vers les banques de valves, banque 16 vers le mât, tête de rotation vers la platine du mât ; câble de la console arrière jusqu'à la prise de la boîte de jonction. Les aspirations des pompes ne sont pas reprises : le réservoir de la 6200 diffère et ses piquages ne sont pas connus."
+     }
+    ],
+    [
+     "20",
+     "",
+     1,
+     "CADRE VITRÉ EN TÊTE DU MÂT",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après les photos 6, 8, 11 et 12 : cadre noir avec une vitre au-dessus du mât. Dimensions estimées ; fonction non confirmée."
+     }
+    ],
+    [
+     "21",
+     "",
+     1,
+     "RÉSERVOIR D'HUILE DU MARTEAU (ROCK DRILL OIL)",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après la photo 3 : bidon rouge à bouchon noir marqué « ROCK DRILL OIL » sur le réservoir, côté droit. Dimensions estimées."
+     }
+    ],
+    [
+     "22",
+     "",
+     1,
+     "EXTINCTEUR",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après la photo 2 : extincteur rouge dans la cage arrière, côté droit."
+     }
+    ],
+    [
+     "23",
+     "",
+     1,
+     "ROULEAU DE BOYAU BLANC ET DE CÂBLE GRIS",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après les photos 2, 11 et 12 : boyau blanc et câble gris enroulés, pendus au flanc gauche de la cage arrière."
+     }
+    ],
+    [
+     "24",
+     "",
+     1,
+     "MADRIER SOUS LE VÉRIN STABILISATEUR ARRIÈRE GAUCHE",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après les photos 11 et 12 : planche posée au sol sous le patin du vérin."
+     }
+    ],
+    [
+     "25",
+     "",
+     1,
+     "CÂBLE D'ALIMENTATION (TRONÇON VISIBLE)",
+     {
+      "pnText": "Hors manuel",
+      "note": "Hors manuel, d'après la photo 11 : câble noir qui descend du flanc gauche jusqu'au sol."
+     }
+    ]
+   ]
+  },
+  "P02": {
+   "title": "TOIT 6200 ASSEMBLÉ",
+   "titleFr": "Toit 6200",
+   "pn": "10071900",
+   "sheets": [
+    "F01",
+    "F02",
+    "F03",
+    "F04",
+    "F05",
+    "F06"
+   ],
+   "note": "Toit plat de 93 9/16 × 44 1/8 po, 207,5 lb. Cadre en tube carré 2 × 2 × 1/4 po de 87 × 43 po, dessus à 27 po : pattes inclinées à 99° et poteaux à plaque de boulonnage d'un bout, pattes en saillie de 3/4 po de l'autre, poteau central sous la traverse. Tôles à bords tombés à 45°. Position des poteaux et de la trappe relevée à l'échelle du dessin.",
+   "parts": [
+    [
+     "1",
+     "10071901",
+     1,
+     "FRAME DE TOIT"
+    ],
+    [
+     "2",
+     "10071904",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "3",
+     "10071905",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "4",
+     "60030601",
+     10,
+     "BOLT DE TOIT"
+    ],
+    [
+     "5",
+     "24022004",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "6",
+     "10062119",
+     1,
+     "SUPPORT DE BOOM"
+    ],
+    [
+     "7",
+     "Regular LW 0.5",
+     2,
+     "LOCK WASHER"
+    ],
+    [
+     "8",
+     "HNUT 0.5000-13-D-N",
+     2,
+     "ÉCROU"
+    ],
+    [
+     "9",
+     "HBOLT 0.5000-13x3.5x1.25-N",
+     2,
+     "BOLT"
+    ]
+   ]
+  },
+  "P03": {
+   "title": "PLATE CUBEX 6200",
+   "titleFr": "Plaque principale 6200",
+   "pn": "10071400",
+   "sheets": [
+    "F07",
+    "F08",
+    "F09"
+   ],
+   "note": "Plaque de 72 3/8 × 66 po, 1234,2 lb avec ses barres rondes soudées (4 1/4 po hors-tout). Épaisseur de 7/8 po déduite du poids de la plaque seule (1166 lb). Découpes et bossages placés à l'échelle du dessin (1:10) ; hauteurs des bossages estimées sur la vue de côté.",
+   "parts": [
+    [
+     "1",
+     "10071401",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "2",
+     "2843013",
+     8,
+     "BARRE RONDE"
+    ],
+    [
+     "3",
+     "2843014",
+     3,
+     "BARRE RONDE"
+    ],
+    [
+     "4",
+     "2843015",
+     2,
+     "BARRE RONDE"
+    ],
+    [
+     "5",
+     "2843016",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "6",
+     "2843017",
+     4,
+     "BARRE RONDE"
+    ],
+    [
+     "7",
+     "2843018",
+     6,
+     "BARRE RONDE"
+    ],
+    [
+     "8",
+     "2843019",
+     6,
+     "BARRE RONDE"
+    ]
+   ]
+  },
+  "P04": {
+   "title": "RÉSERVOIR 6200 ASSEMBLÉ",
+   "titleFr": "Réservoir hydraulique 6200",
+   "pn": "10102600",
+   "sheets": [
+    "F10",
+    "F11"
+   ],
+   "note": "Réservoir de 830,6 lb, 49 7/8 × 33 1/4 × 45 3/8 po hors-tout. Boîte soudée (442 lb) à face arrière droite et face avant inclinée, 39 po de large ; réservoir de lubrification et indicateurs de niveau sur le flanc, chevalet sur le dessus.",
+   "parts": [
+    [
+     "1",
+     "10061629",
+     1,
+     "COUVERCLE AVANT"
+    ],
+    [
+     "2",
+     "10061630",
+     1,
+     "COUVERCLE ARRIÈRE"
+    ],
+    [
+     "3",
+     "10102610",
+     1,
+     "RÉSERVOIR"
+    ],
+    [
+     "4",
+     "2517018",
+     1,
+     "OIL LEVEL GAUGE"
+    ],
+    [
+     "5",
+     "10280401",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "6",
+     "26042150",
+     1,
+     "PLAQUE"
+    ],
+    [
+     "7",
+     "10062320",
+     1,
+     "RÉSERVOIR DE LUBRIFICATION"
+    ],
+    [
+     "8",
+     "2510012",
+     1,
+     "LEVEL GAUGE"
+    ],
+    [
+     "9",
+     "HBOLT 0.3750-16x1x1-N",
+     29,
+     "BOLT",
+     {
+      "no3d": true,
+      "note": "Boulonnerie des couvercles, montrée sans compte exact."
+     }
+    ],
+    [
+     "10",
+     "HBOLT 0.3750-16x0.625x0.625-N",
+     2,
+     "BOLT",
+     {
+      "no3d": true
+     }
+    ],
+    [
+     "11",
+     "HBOLT 0.3750-16x0.75x0.75-N",
+     4,
+     "BOLT",
+     {
+      "no3d": true
+     }
+    ],
+    [
+     "12",
+     "Regular LW 0.375",
+     35,
+     "LOCK WASHER",
+     {
+      "no3d": true
+     }
+    ]
+   ]
+  }
+ },
+ "documents": [],
+ "unite": {
+  "numero": "2819",
+  "base": "cubex-mri-6200",
+  "type": "Cubex / MRI 6200",
+  "usure": "service",
+  "photos": 13,
+  "solY": 0
+ }
+}
