@@ -77,6 +77,8 @@ export function P01(api) {
 
   // Équipement de la plaque principale F09 de la 5200 (sans sa plaque), réduit aux pièces
   // confirmées sur les photos de la 6200. Le moteur électrique F10 est gris sur la 6200.
+  // Pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse, contrairement
+  // à la 5200 (F09, rep. 17, 21 à 29) — c'est ce qui distingue les deux (François, 2026-12-14).
   const F09 = api.sub('F09');
   // Dessus de la plaque principale du STL : y = 0,78 (sondé) ; le dessus de la plaque F09 est à y local 0.
   const O9 = new THREE.Vector3(1.66, PLAQUE_Y, 0);
@@ -85,8 +87,6 @@ export function P01(api) {
     const ref = c.userData.partRef;
     if (!F09_VUS.has(ref)) continue;
     c.position.add(O9);
-    // Surcompresseur (booster) rouge sur les photos
-    if (ref === '21' || ref === '22') c.traverse((o) => { if (o.isMesh && o.material === noir) o.material = rouge; });
     api.part(ref === 'F10' ? 'F10' : `F09.${ref}`, c, ref === 'F10' ? [0, 1.3, 0] : [0, 0.9, c.position.z > 0 ? 0.4 : -0.4]);
   }
 
@@ -120,7 +120,6 @@ export function P01(api) {
   api.part('6', consoleArriere(), [-0.9, 0.2, 0]);
   api.part('7', plateformeArriere(), [-1.3, 0, 0]);
   for (const [x, z, zA, yBr] of VERINS) api.part('10', verinStab(x, z, zA, yBr), [0, -0.25, Math.sign(z) * 0.5]);
-  api.part('14', reservoirAir(), [-0.3, 0.6, -0.4]);
   api.part('15', glissiere(), [0.8, 0, 0]);
   api.part('16', raccords5200(), [0, 0.35, 0.3]);
   api.part('11', gyrophare(), [0, 0.6, 0]);
@@ -258,7 +257,8 @@ function plateformeArriere() {
 
 // Vérins stabilisateurs : arrière derrière les chenilles, avant à l'extérieur des chenilles.
 // Pièces de la plaque F09 de la 5200 confirmées sur les photos de la 6200 (voir data.json).
-const F09_VUS = new Set(['F10', '9', '10', '11', '12', '13', '14', '16', '17', '18', '19', '20', '21', '22', '24', '29']);
+// Sans le surcompresseur de la 5200 (rep. 17, 21, 22, 24, 29) : la 6200 n'a pas de compresseur.
+const F09_VUS = new Set(['F10', '9', '10', '11', '12', '13', '14', '16', '18', '19', '20']);
 
 /** 15 — Glissière du mât (« slide over ») : deux rails chromés horizontaux tenus par des flasques rouges
  *  sur la face avant du cadre, patins du mât serrés sur les rails (photos de face et de côté). */
@@ -277,29 +277,6 @@ function glissiere() {
     for (const y of [0.66, 0.98]) B.add('darkSteel', aim(ring(0.045, 0.03, 0.13, 24), [xr, y, zp], [0, 0, 1]));
     for (const y of [0.72, 0.92]) for (const dz of [-0.04, 0.04]) B.add('steel', bolt([xr + 0.04, y, zp + dz], [1, 0, 0], 0.014));
   }
-  return B.group();
-}
-
-/** 14 — Réservoir d'air rouge du surcompresseur (photo) : horizontal sur deux berceaux, purge, soupape, manomètre, boyau tressé. */
-function reservoirAir() {
-  const B = bag(), T = mats();
-  const c = [0.835, PLAQUE_Y + 0.135, -0.57], R = 0.085, L = 0.44;
-  B.add('red', aim(revolve([[0, 0], [R * 0.6, 0], [R, R * 0.45, true], [R, L - R * 0.45], [R * 0.6, L, true], [0, L]], 28), [c[0], c[1], c[2] - L / 2], [0, 0, 1]));
-  for (const dz of [-0.13, 0.13]) {
-    B.add('red', xf(box(0.15, 0.06, 0.03, 0.003), [c[0], PLAQUE_Y + 0.03, c[2] + dz]));
-    B.add('red', xf(box(0.1, 0.012, 0.06), [c[0], PLAQUE_Y + 0.006, c[2] + dz]));
-    for (const dx of [-0.035, 0.035]) B.add('steel', bolt([c[0] + dx, PLAQUE_Y + 0.012, c[2] + dz], [0, 1, 0], 0.01));
-  }
-  // Purge au bas, soupape de sûreté et manomètre au dessus
-  B.add('brass', aim(cyl(0.012, 0.05), [c[0], c[1] - R - 0.02, c[2] + 0.1], [0, -1, 0]));
-  B.add('brass', xf(cyl(0.016, 0.06), [c[0] - 0.03, c[1] + R + 0.03, c[2] - 0.1]));
-  B.add('steel', xf(cyl(0.012, 0.025), [c[0] - 0.03, c[1] + R + 0.075, c[2] - 0.1]));
-  B.add('steel', xf(cyl(0.01, 0.04), [c[0] + 0.03, c[1] + R + 0.02, c[2] - 0.1]));
-  B.add('black', aim(cyl(0.035, 0.025), [c[0] + 0.03, c[1] + R + 0.075, c[2] - 0.1], [-1, 0, 0]));
-  B.add('glass', aim(cyl(0.031, 0.004), [c[0] + 0.016, c[1] + R + 0.075, c[2] - 0.1], [-1, 0, 0]));
-  // Boyau tressé inox : du dôme du réservoir au surcompresseur
-  B.add('steel', aim(hex(0.04, 0.025), [c[0], c[1] + R, c[2] + 0.12], [0, 1, 0]));
-  hose(B, [c[0], c[1] + R + 0.02, c[2] + 0.12], [0, 1, 0], [0.985, 1.3, c[2] + 0.12], [-1, 0, 0], [[c[0] + 0.03, 1.27, c[2] + 0.12]], 0.014, { cover: T.tresse });
   return B.group();
 }
 

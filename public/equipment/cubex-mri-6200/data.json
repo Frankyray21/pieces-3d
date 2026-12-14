@@ -23,7 +23,7 @@
   ],
   [
    "Ce qui distingue la 6200 de la 5200",
-   "Toit plat rectangulaire de 93 9/16 × 44 1/8 po (deux tôles à bords tombés, support de boom, trappe ronde) sur un cadre en tube carré de 2 po de 87 × 43 po à 27 po de haut, au lieu de la canopée tubulaire à quatre pattes et panneau de manomètres de la 5200 (F13). Plaque principale de 72 3/8 × 66 po et 7/8 po (1234 lb avec bossages), contre 2,3 × 1,5 m pour la 5200 (F09). Réservoir hydraulique de 830 lb à face avant inclinée, 49 7/8 × 33 1/4 × 45 3/8 po hors-tout, avec réservoir de lubrification sur le flanc."
+   "Pas de compresseur dans la foreuse : la 5200 porte un surcompresseur (booster) entraîné par son moteur électrique sur la plaque principale (F09, rep. 21 à 29), la 6200 n'en a pas. Toit plat rectangulaire de 93 9/16 × 44 1/8 po (deux tôles à bords tombés, support de boom, trappe ronde) sur un cadre en tube carré de 2 po de 87 × 43 po à 27 po de haut, au lieu de la canopée tubulaire à quatre pattes et panneau de manomètres de la 5200 (F13). Plaque principale de 72 3/8 × 66 po et 7/8 po (1234 lb avec bossages), contre 2,3 × 1,5 m pour la 5200 (F09). Réservoir hydraulique de 830 lb à face avant inclinée, 49 7/8 × 33 1/4 × 45 3/8 po hors-tout, avec réservoir de lubrification sur le flanc."
   ],
   [
    "Pièces communes",
@@ -154,7 +154,7 @@
      1,
      "MOTEUR ÉLECTRIQUE PRINCIPAL ET POMPES (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F10), à sa place sur la plaque F09. Bleu comme sur les photos du surcompresseur : c'est lui qui entraîne le surcompresseur par courroie sous la garde F09.29."
+      "note": "Repris de la 5200 (P15125-MRI F10), à sa place sur la plaque F09. Sur la 6200, il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse."
      }
     ],
     [
@@ -284,57 +284,12 @@
      }
     ],
     [
-     "F09.17",
-     "3110070",
-     1,
-     "1 1/2\" X 34\" BRAIDED HOSE JIC (repris de la 5200)",
-     {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 17). Présence confirmée sur les photos de la 6200 : boyaux tressés inox (photo du compresseur)."
-     }
-    ],
-    [
      "F09.18",
      "3117350",
      2,
      "LOAD-UNLOAD / SPLINE PISTON REXROTH VALVE (repris de la 5200)",
      {
       "note": "Repris de la 5200 (P15125-MRI F09, rep. 18). Présence confirmée sur les photos de la 6200 : étiquettes LOAD/UNLOAD et SPLINED PISTON."
-     }
-    ],
-    [
-     "F09.21",
-     "3110001-REB",
-     1,
-     "BOOSTER (repris de la 5200)",
-     {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 21). Présence confirmée sur les photos de la 6200 : compresseur rouge à 2 cylindres en V. Peint rouge comme sur la photo."
-     }
-    ],
-    [
-     "F09.22",
-     "5000083",
-     1,
-     "BOOSTER BASE PLATE (repris de la 5200)",
-     {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 22). Présence confirmée sur les photos de la 6200 : compresseur rouge à 2 cylindres en V. Peint rouge comme sur la photo."
-     }
-    ],
-    [
-     "F09.24",
-     "3110801",
-     1,
-     "BOOSTER FLYWHEEL (repris de la 5200)",
-     {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 24). Présence confirmée sur les photos de la 6200 : sous la garde grillagée du compresseur."
-     }
-    ],
-    [
-     "F09.29",
-     "5000077",
-     1,
-     "BOOSTER GUARD (repris de la 5200)",
-     {
-      "note": "Repris de la 5200 (P15125-MRI F09, rep. 29). Présence confirmée sur les photos de la 6200 : garde grillagée du compresseur."
      }
     ],
     [
@@ -353,15 +308,6 @@
      "TIGE DE FORAGE JAUNE",
      {
       "note": "D'après les photos de terrain de la 6200 (tige jaune sous la tête de rotation)."
-     }
-    ],
-    [
-     "14",
-     "",
-     1,
-     "RÉSERVOIR D'AIR DU SURCOMPRESSEUR",
-     {
-      "note": "D'après la photo du surcompresseur de la 6200 (réservoir rouge horizontal, boyau tressé inox) ; dimensions estimées."
      }
     ],
     [

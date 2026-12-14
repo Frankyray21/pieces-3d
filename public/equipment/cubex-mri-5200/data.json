@@ -14,6 +14,7 @@
   },
   "specs": [
     ["Moteur électrique", "MRI 1000 V, 50 Hz, 115 HP"],
+    ["Compresseur", "Surcompresseur (booster) dans la foreuse, entraîné par le moteur électrique (plaque principale F09, rep. 21 à 29). C'est ce qui distingue la 5200 de la 6200, qui n'a pas de compresseur."],
     ["Débit d'air requis", "700 CFM à 90 PSI"],
     ["Pression d'air max. de travail", "350 PSI"],
     ["Longueur hors-tout", "5 760 mm"],
