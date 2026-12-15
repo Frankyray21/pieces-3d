@@ -40,6 +40,7 @@ import lp12Models from './models/lp12-4845/index.js';
 import du311Models from './models/du311/index.js';
 import du311StdModels, { overview as du311StdOverview } from './models/du311-std/index.js';
 import epirocModels from './models/epiroc-ith/index.js';
+import diamecU6Models from './models/epiroc-diamec-u6/index.js';
 import etuiCleMoletteModels from './models/etui-cle-molette/index.js';
 import graisseFiletsModels from './models/graisse-a-filets/index.js';
 import grillageModels from './models/grillage-cage/index.js';
@@ -57,6 +58,7 @@ import coffreModels from './models/coffre-dd/index.js';
 import coreKnockerModels from './models/core-knocker/index.js';
 import coupleurQuikLocModels from './models/coupleur-quik-loc/index.js';
 import pompeBeanModels from './models/pompe-bean-420/index.js';
+import da201Models from './models/da201/index.js';
 import porteModels from './models/porte-1801020/index.js';
 import posteSecoursModels from './models/poste-secours/index.js';
 import securiteChantierModels from './models/securite-chantier/index.js';
@@ -90,6 +92,7 @@ const NEUVES = {
   'stm-1500': { vue: 'P002' },
   du311: { vue: 'P010' },
   'du311-std': { vue: 'P010', sauf: ['3', '4', '5'] },
+  da201: { vue: 'P01', poussiere: 0.75 },
 };
 
 // Numéro de version du site (nombre de commits de main, fixé à la construction), affiché à côté du nom.
@@ -109,7 +112,7 @@ const NEUVES = {
 const FEATURES = import.meta.glob(['./ui/features/*.js', '!./ui/features/_*.js'], { eager: true });
 
 // Modèles 3D disponibles par équipement (builders procéduraux).
-const MODELS = { 'air-eau-electricite': airEauElecModels, 'bac-retention-100l': bacRetentionModels, 'blocs-de-bois': blocsDeBoisModels, 'boite-lunch-mineur': boiteLunchModels, 'bosch-gll50-20': boschGll5020Models, 'boulon-ancrage-time': boulonAncrageModels, 'carte-forage-dd': carteForageModels, 'chaudieres-5-gal': chaudieresModels, 'cle-a-molette': cleMoletteModels, 'cle-a-tube': cleATubeModels, 'cles-a-tuyau': clesModels, 'cles-mixtes': clesMixtesModels, 'coffre-dd': coffreModels, 'compresseur-r55': compresseurR55Models, 'core-knocker': coreKnockerModels, 'coupleur-quik-loc': coupleurQuikLocModels, 'cubex-mri-5200': cubexModels, 'cubex-mri-6200': cubex6200Models, 'cubex-5200-cao': cubex5200CaoModels, 'dead-man': deadManModels, 'dr1500-u': dr1500uModels, 'dr600-mu': dr600muModels, du311: du311Models, 'du311-std': du311StdModels, 'epiroc-ith': epirocModels, 'etui-cle-molette': etuiCleMoletteModels, 'fiche-inspection-dd': ficheInspectionModels, 'graisse-a-filets': graisseFiletsModels, 'grillage-cage': grillageModels, 'lp12-4845': lp12Models, 'makita-djr183': makitaDjr183Models, 'milwaukee-2656': milwaukee2656Models, 'niveau-4-pi': niveau4PiModels, 'niveau-a-degres': niveauADegresModels,'pince-a-sertir': pinceSertirModels, 'pince-monseigneur': pinceMonseigneurModels, 'pince-tube-interieur': pinceTubeInterieurModels, 'pistolet-graisse-1142': pistoletGraisseModels, 'pompe-bean-420': pompeBeanModels, 'plancher-dd': plancherModels, 'porte-1801020': porteModels, 'poste-secours': posteSecoursModels, 'poubelle-dd': poubelleModels, 'rack-core-box': rackCoreBoxModels, 'rack-outil': rackOutilModels, 'rack-transport-bois': rackTransportBoisModels, 'rack-tiges-dd': rackModels, 'securite-chantier': securiteChantierModels, 'ruban-cerclage-s5736': rubanCerclageModels, 'stm-1500': stmModels, 'support-pipewrench': supportPipewrenchModels, 'surcompresseur-r55': surcompresseurR55Models, 'table-a-core': tableCoreModels, 'train-forage-ith': trainForageIthModels, 'trousse-deversement-zenith': trousseDeversementModels, 'tube-eau': tubeEauModels };
+const MODELS = { 'air-eau-electricite': airEauElecModels, 'bac-retention-100l': bacRetentionModels, 'blocs-de-bois': blocsDeBoisModels, 'boite-lunch-mineur': boiteLunchModels, 'bosch-gll50-20': boschGll5020Models, 'boulon-ancrage-time': boulonAncrageModels, 'carte-forage-dd': carteForageModels, 'chaudieres-5-gal': chaudieresModels, 'cle-a-molette': cleMoletteModels, 'cle-a-tube': cleATubeModels, 'cles-a-tuyau': clesModels, 'cles-mixtes': clesMixtesModels, 'coffre-dd': coffreModels, 'compresseur-r55': compresseurR55Models, 'core-knocker': coreKnockerModels, 'coupleur-quik-loc': coupleurQuikLocModels, 'cubex-mri-5200': cubexModels, 'cubex-mri-6200': cubex6200Models, 'cubex-5200-cao': cubex5200CaoModels, da201: da201Models, 'dead-man': deadManModels, 'dr1500-u': dr1500uModels, 'dr600-mu': dr600muModels, du311: du311Models, 'du311-std': du311StdModels, 'epiroc-diamec-u6': diamecU6Models, 'epiroc-ith': epirocModels, 'etui-cle-molette': etuiCleMoletteModels, 'fiche-inspection-dd': ficheInspectionModels, 'graisse-a-filets': graisseFiletsModels, 'grillage-cage': grillageModels, 'lp12-4845': lp12Models, 'makita-djr183': makitaDjr183Models, 'milwaukee-2656': milwaukee2656Models, 'niveau-4-pi': niveau4PiModels, 'niveau-a-degres': niveauADegresModels,'pince-a-sertir': pinceSertirModels, 'pince-monseigneur': pinceMonseigneurModels, 'pince-tube-interieur': pinceTubeInterieurModels, 'pistolet-graisse-1142': pistoletGraisseModels, 'pompe-bean-420': pompeBeanModels, 'plancher-dd': plancherModels, 'porte-1801020': porteModels, 'poste-secours': posteSecoursModels, 'poubelle-dd': poubelleModels, 'rack-core-box': rackCoreBoxModels, 'rack-outil': rackOutilModels, 'rack-transport-bois': rackTransportBoisModels, 'rack-tiges-dd': rackModels, 'securite-chantier': securiteChantierModels, 'ruban-cerclage-s5736': rubanCerclageModels, 'stm-1500': stmModels, 'support-pipewrench': supportPipewrenchModels, 'surcompresseur-r55': surcompresseurR55Models, 'table-a-core': tableCoreModels, 'train-forage-ith': trainForageIthModels, 'trousse-deversement-zenith': trousseDeversementModels, 'tube-eau': tubeEauModels };
 // Unités réelles du registre (machines modélisées d'après leurs photos ; fiche tools/unites/<id>.json, champ « unite »
 // de leur data.json) : leur dossier src/models/<id>/ s'inscrit de lui-même, sans ligne à ajouter plus haut.
 for (const [fichier, module] of Object.entries(import.meta.glob('./models/*/index.js', { eager: true }))) {
@@ -647,7 +650,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       model.root.traverse((o) => {
         if (o.userData.circuit) o.traverse((m) => { if (m.isMesh && m.userData.hautUsure == null) m.userData.hautUsure = 0.16; });
       });
-      if (!neuve.sauf) usureCubex(model.root, { neuve: true });
+      if (!neuve.sauf) usureCubex(model.root, { neuve: true, ...(neuve.poussiere ? { poussiere: neuve.poussiere } : {}) });
       else for (const c of model.root.children) if (!neuve.sauf.includes(c.userData.partRef)) usureCubex(c, { neuve: true, reference: model.root });
     }
     // Unité réelle du registre (data.json : champ « unite », écrit par tools/unites/genere.mjs) : sa vue d'ensemble est

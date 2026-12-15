@@ -1,0 +1,640 @@
+{
+ "id": "epiroc-diamec-u6",
+ "name": "Epiroc Diamec Smart 6 (U6) avec manipulateur de tiges RHS",
+ "manufacturer": "Epiroc (auparavant Atlas Copco)",
+ "category": "Foreuse au diamant souterraine",
+ "serial": "",
+ "document": {
+  "title": "Diamec Smart 6 — Manipulation (4745771915.1.4745866123 fr), Sécurité (3756492299.1.3756506891 fr), Entretien (5379187979.1.5379259787 fr) ; RHS - Rod Handling System — Instructions de sécurité et d'utilisation (TIS0001490.005 fr-FR ; édition anglaise 6991 5327 01c)",
+  "reference": "Diamec Smart 6 / RHS",
+  "preparedBy": "Atlas Copco Rock Drills AB, puis Epiroc",
+  "date": "2023-09-20",
+  "sheets": 16,
+  "pagePattern": "pages/{sheet}.webp"
+ },
+ "specs": [
+  [
+   "Sources",
+   "Quatre manuels d'opération fournis par le client : Diamec Smart 6 (Manipulation, Sécurité, Entretien, 2018) et manipulateur de tiges RHS (2023, et son édition anglaise de 2016). Aucune liste de pièces, aucun plan coté de détail : les formes sont relevées sur les figures des manuels et sur les photos de la machine du client (couleurs, côté du capot et du manipulateur). Les photos ne sont pas publiées ici"
+  ],
+  [
+   "Réserves",
+   "Modèle en formes simplifiées aux cotes estimées, sauf les cotes publiées ci-dessous. La cage grillagée de la foreuse n'est pas modélisée, à la demande du client. Boyaux hydrauliques et câbles non modélisés"
+  ],
+  [
+   "Machine",
+   "Foreuse hydraulique au diamant pour le forage souterrain, en trois parties : unité de forage, groupe de puissance, tableau de bord. Avance par vérin direct, sans chaîne. Trous de 46 à 96 mm (calibres A à H), tiges conventionnelles et à câble"
+  ],
+  [
+   "Châssis de glissière (modélisé : 1800)",
+   "Longueur de glissière 1 800 mm ; force d'avance et de traction 65 kN (14 613 lbf) ; vitesse 1,0 m/s. Aussi offerts : 850 mm, et 1800 « profondeur de trou » de 89 kN à 0,8 m/s"
+  ],
+  [
+   "Dimensions de transport (9.1, châssis 1800)",
+   "A 3 800 mm (150 po) de long, B 2 100 mm (83 po) de haut, C 2 700 mm (106 po) de patin, D 1 100 mm (43 po) de large — avec la cage"
+  ],
+  [
+   "Dimensions de travail (9.4, châssis 1800)",
+   "A 3 598 mm, B 3 598 mm, C 4 488 mm, D 3 588 mm, E 4 478 mm"
+  ],
+  [
+   "Hauteur de l'axe de la tige",
+   "1 422 mm (56 po) du plancher, glissière à plat au plus bas — mesuré par le client sur la machine ; c'est la pose de la vue d'ensemble"
+  ],
+  [
+   "Dispositif de rotation",
+   "80CC A-N : 1 640 tr/min, 1 080 N·m, broche de 78 mm, 162 kg (modélisé). 110CC B-H : 1 380 tr/min, 1 590 N·m, broche de 101 mm, 254 kg. 160CC B-H : 1 190 tr/min, 2 300 N·m, 280 kg"
+  ],
+  [
+   "Porte-tige",
+   "Ouverture hydraulique, fermeture par pression de gaz. Tige de 89 mm au plus ; alésage de 102 mm sans mâchoires, 170 mm sans couvercles ; maintien axial 45 kN (90 kN avec inserts au carbure)"
+  ],
+  [
+   "Palan de travail au câble",
+   "1 300 m de câble de 4,75 mm ; traction de 4 kN (tambour plein) à 10 kN (tambour vide) ; 102 à 256 m/min ; 120 kg sans câble"
+  ],
+  [
+   "Rallonge de mât",
+   "Tubes télescopiques : glissière et rallonge de 3,5 à 4,5 m en tout (7,5 m avec les tubes de 5 m en option) ; étais en tubes de 3 m, Ø 49 à 50 mm. Modélisé : tubes de 50 mm"
+  ],
+  [
+   "Capacité de forage (à la verticale, vers le bas)",
+   "A : 1 300 m ; B : 1 000 m ; N : 750 m ; H : 450 m (indicatif)"
+  ],
+  [
+   "Poids (engin complet, flexibles compris)",
+   "1800 Smart 6 : 1 950 kg (rotation A-N), 2 050 kg (rotation B-H). 850 Smart 6 : 1 850 et 1 950 kg"
+  ],
+  [
+   "Groupe de puissance PU6E",
+   "Électrique, 90 kW (121 cv) à 1 450 tr/min ; pompe principale 200 L/min à 315 bar, pompe de service 65 L/min à 240 bar ; 1 845 mm × 790 mm × 1 250 mm ; 1 150 kg"
+  ],
+  [
+   "Manipulateur de tiges RHS",
+   "Pour les tiges de la série O d'Epiroc, calibres A, B, N et H ; charge de levage maximale du bras : 100 kg (220 lb) ; masse d'environ 600 kg (1 323 lb) ; fixé à la glissière par 10 vis M16 ; plateau tournant : ± 15° à l'horizontale par rapport au patin"
+  ],
+  [
+   "Zone de danger du RHS (5.1)",
+   "A = 2 m (6,6 pi), B = 5 m (16,4 pi), C = 1 m (3,3 pi) ; prévoir un dégagement de 6 m derrière la machine"
+  ],
+  [
+   "Arrêts d'urgence",
+   "Bouton sur le tableau de bord, bouton sur la commande bimanuelle, câble d'arrêt d'urgence le long du bras du manipulateur (en plus de ceux de la machine et du groupe de puissance)"
+  ],
+  [
+   "Conditions d'utilisation",
+   "Sol horizontal, écart de 3° au plus ; −20 à +50 °C ; niveau sonore de la machine : 106 dB ; machine ancrée au sol avant tout positionnement ou forage"
+  ],
+  [
+   "Couples de serrage de la console murale (4.2.6)",
+   "197 N·m et 150 N·m"
+  ],
+  [
+   "Couleurs",
+   "Jaune Epiroc ; patin et capot des vannes gris anthracite ; coffrets du manipulateur en acier inoxydable — d'après les photos de la machine du client"
+  ]
+ ],
+ "weights": [
+  [
+   "Foreuse 1800 Smart 6, rotation A-N",
+   "1 950 kg (4 299 lb)"
+  ],
+  [
+   "Manipulateur de tiges RHS",
+   "environ 600 kg (1 323 lb)"
+  ],
+  [
+   "Groupe de puissance PU6E",
+   "1 150 kg"
+  ],
+  [
+   "Dispositif de rotation 80CC A-N",
+   "162 kg (357 lb)"
+  ],
+  [
+   "Palan de travail au câble, sans câble",
+   "120 kg (265 lb)"
+  ]
+ ],
+ "sheetTitles": {
+  "P01": "Manuel RHS, 4.3 : composants principaux — la Diamec U6 avec son manipulateur de tiges (page 19)",
+  "P02": "Manipulation, 2.4 : composants principaux de l'unité de forage, repères 1 à 10 (page 9)",
+  "P03": "Manuel RHS, 4.3 : système de gestion de tiges, repères A à H (page 20)",
+  "P04": "Manipulation, 2.4.1 : unité d'alimentation électrique PU6E (page 10)",
+  "P05": "Manipulation, 3.1 : tableau de bord (page 11)",
+  "P06": "Manuel RHS, 7 : panneau de commande à deux mains, tableau de commande RCS, pédale (pages 27 et 28)",
+  "P07": "Manipulation, 9.1 : dimensions de transport (page 49)",
+  "P08": "Manipulation, 9.4 : dimensions de travail (page 51)",
+  "P09": "Manipulation, 4.1.1 : disposition des unités sur le site de forage (page 13)",
+  "P10": "Manipulation, 4.2.1 : configuration avec la console murale et les jambes arrière (page 14)",
+  "P11": "Manuel RHS, 3.2 : panneaux sur le RHS (page 18)",
+  "P12": "Manuel RHS, 5.1 : zone de danger (page 21)",
+  "P13": "Manuel RHS, 10.1 et 10.2 : levage du manipulateur et centre de gravité (page 52)",
+  "P14": "Manipulation, 9.14 : unité moteur PU6E, dimensions et poids (page 55)",
+  "P15": "Manipulation, 10.3 : tuyaux d'extension de glissière, poulies et jambes arrière (page 59)",
+  "P16": "Manipulation, 3.2 : tableau de démarreur (page 12)"
+ },
+ "root": "P01",
+ "assemblies": {
+  "P01": {
+   "title": "Diamec U6 with RHS",
+   "titleFr": "Foreuse Diamec Smart 6 (U6) avec manipulateur de tiges : la place de forage",
+   "pn": "",
+   "sheets": [
+    "P01",
+    "P09",
+    "P12",
+    "P07",
+    "P08"
+   ],
+   "note": "Vue d'ensemble : la foreuse à plat, au plus bas (axe de la tige à 1 422 mm, soit 56 po du plancher, mesure du client), le manipulateur de tiges RHS monté à gauche de la glissière et tenant une tige de 3 m dans l'axe du forage, derrière le dispositif de rotation ; le support des poulies est rabattu sous l'axe pour laisser passer la tige. Le groupe de puissance PU6E est d'un côté, le tableau de bord et la commande bimanuelle de l'autre, hors de la zone de danger (disposition de la figure 4.1.1). Sans la cage grillagée (demande du client), sans les jambes arrière (glissière à plat), sans boyaux ni câbles. Formes simplifiées, cotes estimées sur les figures des manuels, sauf les cotes publiées (voir les caractéristiques).",
+   "parts": [
+    [
+     "1",
+     "",
+     1,
+     "UNITÉ DE FORAGE Diamec Smart 6 (drilling unit)",
+     {
+      "note": "Patin, pont tournant, positionneur, châssis de glissière 1800, dispositif de rotation, porte-tige, palan, capot des vannes.",
+      "link": "P02",
+      "pseudo": true
+     }
+    ],
+    [
+     "2",
+     "",
+     1,
+     "MANIPULATEUR DE TIGES RHS (rod handling system)",
+     {
+      "note": "Environ 600 kg ; 100 kg au plus au bras. Montré avec une tige de calibre N de 3 m.",
+      "link": "P03",
+      "pseudo": true
+     }
+    ],
+    [
+     "3",
+     "",
+     1,
+     "GROUPE DE PUISSANCE ÉLECTRIQUE PU6E (power unit)",
+     {
+      "note": "90 kW ; 1 150 kg. Place et orientation indicatives (zone A de la figure 4.1.1).",
+      "link": "P04",
+      "pseudo": true
+     }
+    ],
+    [
+     "4",
+     "",
+     1,
+     "TABLEAU DE BORD RCS sur pied (operator panel)",
+     {
+      "note": "Place indicative (zone B de la figure 4.1.1).",
+      "link": "P05",
+      "pseudo": true
+     }
+    ],
+    [
+     "5",
+     "",
+     1,
+     "PANNEAU DE COMMANDE À DEUX MAINS et pédale (two-hand control, pedal)",
+     {
+      "note": "À placer hors de la zone de danger, la pédale à portée du pied.",
+      "link": "P06",
+      "pseudo": true
+     }
+    ]
+   ]
+  },
+  "P02": {
+   "title": "Drilling unit",
+   "titleFr": "Unité de forage : glissière inclinée, console murale au sol, jambes arrière posées",
+   "pn": "",
+   "sheets": [
+    "P02",
+    "P10",
+    "P15",
+    "P07",
+    "P08"
+   ],
+   "note": "Repères 1 à 10 de la figure 2.4 du manuel de manipulation ; les pièces visibles sur les figures mais non repérées portent les repères 12 à 14 (le 11 était réservé à la cage grillagée, non modélisée à la demande du client). Pose de la figure 4.2.1 : glissière inclinée de 55° vers le bas, console murale au sol, jambes arrière entre le patin et le haut du mât. Patin de 2 700 mm (publié) sur 900 mm ; largeur hors tout avec le capot : 1 100 mm (publié : 1 100 mm). Poutre de la glissière de 2 920 mm, bras du positionneur de 1 310 mm, axe du forage à 300 mm au-dessus de l'axe de la poutre : relevés sur la vue de côté 9.1, à l'échelle du patin. Le capot est à droite de la machine (en regardant vers le trou), comme sur les photos du client.",
+   "parts": [
+    [
+     "1",
+     "",
+     1,
+     "CHÂSSIS DE GLISSIÈRE 1800 (feed frame)",
+     {
+      "pnText": "non publié",
+      "note": "Poutre, rails, vérin d'avance direct (sans chaîne), berceau et flasques de bout. Course de 1 800 mm, 65 kN. Forme simplifiée, cotes estimées sur les figures."
+     }
+    ],
+    [
+     "2",
+     "",
+     1,
+     "DISPOSITIF DE ROTATION 80CC A-N (rotation unit)",
+     {
+      "pnText": "non publié",
+      "note": "Broche creuse de 78 mm, mandrin, moteur hydraulique. 1 640 tr/min, 1 080 N·m, 162 kg. Forme simplifiée, cotes estimées sur les figures."
+     }
+    ],
+    [
+     "3",
+     "",
+     1,
+     "PORTE-TIGE (rod holder)",
+     {
+      "pnText": "non publié",
+      "note": "Alésage de 102 mm sans mâchoires. Ouverture hydraulique, fermeture au gaz : il se ferme dès que la pression hydraulique tombe. Forme simplifiée, cotes estimées sur les figures."
+     }
+    ],
+    [
+     "4",
+     "",
+     1,
+     "CONSOLE MURALE (wall bracket)",
+     {
+      "pnText": "non publié",
+      "note": "Au bout avant des tubes de rallonge ; à appuyer étroitement contre la roche, puis serrer ses vis (197 et 150 N·m, section 4.2.6)."
+     }
+    ],
+    [
+     "5",
+     "",
+     1,
+     "VANNES DE RÉGLAGE sous capot (control valves)",
+     {
+      "pnText": "non publié",
+      "note": "Les vannes de commande du positionneur (et des crics de soutien, en option) s'atteignent par la découpe du capot. Capot gris anthracite, à droite du patin."
+     }
+    ],
+    [
+     "6",
+     "",
+     1,
+     "PATIN (skid)",
+     {
+      "pnText": "non publié",
+      "note": "2 700 mm de long (publié). À ancrer au sol ou à la plateforme par des boulons d'ancrage avant tout positionnement. Lisses percées, deux traverses, tôle du pont tournant, platines d'ancrage : relevés sur les figures et les photos."
+     }
+    ],
+    [
+     "7",
+     "",
+     2,
+     "JAMBE ARRIÈRE (rear leg)",
+     {
+      "pnText": "non publié",
+      "note": "Étai télescopique du patin au haut du mât ; à poser une fois la glissière ancrée par la console murale. Tubes de 3 m, Ø 49 à 50 mm."
+     }
+    ],
+    [
+     "8",
+     "",
+     1,
+     "PALAN DE TRAVAIL AU CÂBLE (wireline hoist)",
+     {
+      "pnText": "non publié",
+      "note": "1 300 m de câble de 4,75 mm, 4 à 10 kN. Réservé au forage : tout levage de charge ou de personne est interdit. Suspendu sous l'arrière de la glissière ; place relevée sur la vue de côté."
+     }
+    ],
+    [
+     "9",
+     "",
+     1,
+     "POULIE SUPÉRIEURE (top sheave)",
+     {
+      "pnText": "non publié",
+      "note": "Sur le bout arrière des tubes de rallonge, avec sa traverse. Se rabat pour le transport et pour la manipulation des tiges."
+     }
+    ],
+    [
+     "10",
+     "",
+     1,
+     "POULIE DE TIGE (rod sheave)",
+     {
+      "pnText": "non publié",
+      "note": "Fixée aux tubes de rallonge."
+     }
+    ],
+    [
+     "12",
+     "",
+     1,
+     "POSITIONNEUR : bras, vérins de relevage et vérin de bascule",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Bras de 1 310 mm portant la bande « DIAMEC SMART 6 » (texte non reproduit) ; deux vérins de relevage, un vérin de bascule. Forme simplifiée, cotes estimées sur les figures."
+     }
+    ],
+    [
+     "13",
+     "",
+     1,
+     "PONT TOURNANT (turntable)",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Section 4.2.7 : l'unité de forage pivote sur 360° à l'horizontale ; avec le manipulateur de tiges, ± 15°. Le centre de gravité se déplace avec la rotation. À bloquer parallèle au patin pour le levage et le transport."
+     }
+    ],
+    [
+     "14",
+     "",
+     2,
+     "TUBE DE RALLONGE DE GLISSIÈRE (mast extension tube)",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Ø 50 mm ; portent la console murale à l'avant, les poulies à l'arrière."
+     }
+    ]
+   ]
+  },
+  "P03": {
+   "title": "RHS - Rod Handling System",
+   "titleFr": "Manipulateur de tiges RHS",
+   "pn": "",
+   "sheets": [
+    "P03",
+    "P11",
+    "P13",
+    "P12"
+   ],
+   "note": "Repères A à H de la figure 4.3 du manuel RHS (« Système de gestion de tiges »). Le bras est montré en position « centre du forage » (M1) : la tige dans l'axe du forage, tenue par les deux préhenseurs, son bout arrière sur le support de tige. Le bras coulisse sur la poutrelle de guidage, pivote autour d'elle et se replie pour prendre ou rendre la tige à un magasin horizontal ou à un râtelier debout. Charge maximale : 100 kg. Poutrelle de 2 900 mm, course de la glissière de tige et place du support de tige : relevées sur les figures et les photos. Forme simplifiée, cotes estimées sur les figures.",
+   "parts": [
+    [
+     "A",
+     "",
+     1,
+     "POUTRELLE DE GUIDAGE (guide beam)",
+     {
+      "pnText": "non publié",
+      "note": "Fixée aux deux bouts de la poutre de guidage de la machine par 10 vis M16, rondelles et écrous ; anneaux de levage aux bouts (repère B de la section 10.1)."
+     }
+    ],
+    [
+     "B",
+     "",
+     1,
+     "BRAS PRINCIPAL (main arm)",
+     {
+      "pnText": "non publié",
+      "note": "Chariot sur la poutrelle, actionneur de pivotement, deux flasques et glissière de tige ; câble d'arrêt d'urgence le long du bras (section 6.1.3)."
+     }
+    ],
+    [
+     "C",
+     "",
+     1,
+     "PINCE À CORDON (string gripper)",
+     {
+      "pnText": "non publié",
+      "note": "À l'avant du bras, du côté du dispositif de rotation."
+     }
+    ],
+    [
+     "D",
+     "",
+     1,
+     "REVÊTEMENT EXTÉRIEUR (outer casing)",
+     {
+      "pnText": "non publié",
+      "note": "Fourreau entre les deux préhenseurs."
+     }
+    ],
+    [
+     "E",
+     "",
+     2,
+     "PRÉHENSEUR DE TIGE (rod gripper)",
+     {
+      "pnText": "non publié",
+      "note": "À régler au calibre de la tige (A, B, N ou H) : écart de 5 mm entre la tige et la griffe quand le préhenseur est ouvert (sections 11.2.2 et 11.3)."
+     }
+    ],
+    [
+     "F",
+     "",
+     1,
+     "SUPPORT DE TIGE (rod support)",
+     {
+      "pnText": "non publié",
+      "note": "Porte le bout de la tige et le capteur d'extrémité de tige ; à régler au calibre (section 11.2.3)."
+     }
+    ],
+    [
+     "G",
+     "",
+     1,
+     "BLOC DE VALVES (valve block)",
+     {
+      "pnText": "non publié"
+     }
+    ],
+    [
+     "H",
+     "",
+     1,
+     "COMMUTATEUR (switch box)",
+     {
+      "pnText": "non publié",
+      "note": "Coffret de raccordement en acier inoxydable (photos du client)."
+     }
+    ],
+    [
+     "T",
+     "",
+     1,
+     "TIGE DE FORAGE, calibre N, 3 m",
+     {
+      "note": "Ne fait pas partie du manipulateur : montrée pour situer la prise. Ø 70 mm.",
+      "pseudo": true
+     }
+    ]
+   ]
+  },
+  "P04": {
+   "title": "Power unit PU6E",
+   "titleFr": "Groupe de puissance électrique PU6E",
+   "pn": "",
+   "sheets": [
+    "P04",
+    "P14",
+    "P16"
+   ],
+   "note": "Repères A et B de la figure 2.4.1 ; châssis et carrosserie sans repère. Encombrement publié : 1 845 mm × 790 mm × 1 250 mm, 1 150 kg. Les pompes (principale et de service, figure 9.14), le réservoir et le refroidisseur, cachés par la carrosserie, ne sont pas modélisés. Forme simplifiée, cotes estimées sur les figures.",
+   "parts": [
+    [
+     "A",
+     "",
+     1,
+     "TABLEAU DE DÉMARREUR (starter panel)",
+     {
+      "pnText": "non publié",
+      "note": "Six voyants (alimentation, température du moteur, ordre des phases, niveau d'huile bas, température d'huile, réarmement de l'arrêt d'urgence) et quatre commandes (démarrage et arrêt du moteur, interrupteur principal, démarrage à distance, RCS) : section 3.2. Symboles non reproduits."
+     }
+    ],
+    [
+     "B",
+     "",
+     1,
+     "MOTEUR ÉLECTRIQUE (electric motor)",
+     {
+      "pnText": "non publié",
+      "note": "90 kW (121 cv) à 1 450 tr/min. La figure dit « moteurs électriques » ; un seul est montré. Doit tourner en sens horaire vu du côté du ventilateur."
+     }
+    ],
+    [
+     "C",
+     "",
+     1,
+     "CARROSSERIE",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté."
+     }
+    ],
+    [
+     "D",
+     "",
+     1,
+     "CHÂSSIS à passages de fourches",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté."
+     }
+    ]
+   ]
+  },
+  "P05": {
+   "title": "Operator panel",
+   "titleFr": "Tableau de bord (système de commande RCS)",
+   "pn": "",
+   "sheets": [
+    "P05"
+   ],
+   "note": "Repères A à E de la figure 3.1 ; pupitre et extincteur sans repère. Forme simplifiée, cotes estimées sur les figures.",
+   "parts": [
+    [
+     "A",
+     "",
+     1,
+     "ÉCRAN TACTILE (touch screen)",
+     {
+      "pnText": "non publié",
+      "note": "Affichage non reproduit."
+     }
+    ],
+    [
+     "B",
+     "",
+     1,
+     "BOUTON DE RÉGLAGE (adjusting knob)",
+     {
+      "pnText": "non publié"
+     }
+    ],
+    [
+     "C",
+     "",
+     1,
+     "LEVIER DE COMMANDE (joystick)",
+     {
+      "pnText": "non publié"
+     }
+    ],
+    [
+     "D",
+     "",
+     1,
+     "ARRÊT D'URGENCE (emergency stop)",
+     {
+      "pnText": "non publié",
+      "note": "Réarmement : tourner le bouton en sens horaire et le tirer."
+     }
+    ],
+    [
+     "E",
+     "",
+     1,
+     "PIED RÉGLABLE EN HAUTEUR (stand)",
+     {
+      "pnText": "non publié"
+     }
+    ],
+    [
+     "F",
+     "",
+     1,
+     "EXTINCTEUR",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Sur le support du tableau de commande (manuel RHS, section 6.2.1) ; un extincteur utilisé doit être remplacé immédiatement."
+     }
+    ],
+    [
+     "G",
+     "",
+     1,
+     "PUPITRE",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté."
+     }
+    ]
+   ]
+  },
+  "P06": {
+   "title": "Two-hand control and pedal",
+   "titleFr": "Panneau de commande à deux mains et pédale",
+   "pn": "",
+   "sheets": [
+    "P06"
+   ],
+   "note": "Repères A et B de la figure 7.1 du manuel RHS ; boîtier et pédale sans repère. Les deux boutons, à actionner ensemble des deux mains, lancent les mouvements du manipulateur ; la pédale (section 7.3) arrête les fonctions automatiques du RHS. Boîtier noir comme sur la machine du client (jaune sur la figure du manuel) ; pédale d'après la photo du client. Forme simplifiée, cotes estimées sur les figures.",
+   "parts": [
+    [
+     "A",
+     "",
+     1,
+     "BOUTON D'ARRÊT D'URGENCE (emergency stop)",
+     {
+      "pnText": "non publié"
+     }
+    ],
+    [
+     "B",
+     "",
+     2,
+     "BOUTON OPÉRATEUR (operator button)",
+     {
+      "pnText": "non publié",
+      "note": "Un pour chaque main, sous sa visière."
+     }
+    ],
+    [
+     "C",
+     "",
+     1,
+     "BOÎTIER SUR PIED",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté."
+     }
+    ],
+    [
+     "P",
+     "",
+     1,
+     "PÉDALE (pedal)",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. À placer de façon à ce qu'elle soit facile d'accès."
+     }
+    ]
+   ]
+  }
+ },
+ "documents": []
+}
