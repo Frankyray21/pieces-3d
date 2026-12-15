@@ -18,6 +18,7 @@ import { creerParticules } from './particules.js';
 import { creerSons } from './sons.js';
 import { creerVoix } from './voix.js';
 import { installerEtiquettes } from './etiquettes.js';
+import { creerCoupe } from './coupe.js';
 
 const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const CLE_AIDE = 'pieces3d.simulation.aide-vue';
@@ -59,6 +60,7 @@ const RACCOURCIS = [
   ['1 à 9', 'Vues'],
   ['S', 'Suivre la tête'],
   ['E', 'Étiquettes des organes'],
+  ['C', 'Coupe du trou'],
   ['F', 'Plein écran'],
   ['M', 'Son'],
   ['?', 'Aide'],
@@ -128,6 +130,7 @@ function monter(app, id, options, relancer) {
             <span id="vues" class="sm-segments"></span>
             <button type="button" class="sm-btn" id="suivre" aria-pressed="false" title="Suivre la tête (S)">Suivre la tête</button>
             <button type="button" class="sm-btn" id="etiquettes" aria-pressed="false" title="Étiquettes (E)" hidden>Étiquettes</button>
+            <button type="button" class="sm-btn" id="coupe" aria-pressed="false" title="Coupe du trou : le carottier au fond du trou (C)" hidden>Coupe du trou</button>
             ${Object.entries(M.options || {}).map(([k]) => `<button type="button" class="sm-btn" data-bascule="${k}" aria-pressed="${options.includes(k)}">${k === 'compresseurs' ? 'Compresseurs' : esc(k)}</button>`).join('')}
           </div>
         </div>
@@ -201,11 +204,13 @@ function monter(app, id, options, relancer) {
   const defaire = []; // écouteurs et minuteries à retirer à la fermeture
   const ecouter = (cible, type, f, o) => { cible.addEventListener(type, f, o); defaire.push(() => cible.removeEventListener(type, f, o)); };
   let etiquettes = null; // étiquettes 3D des organes (etiquettes.js), détruites à la fermeture
+  let coupe = null; // coupe du trou (coupe.js), foreuses au diamant
   const courante = {
     fermer(garderPleinEcran) {
       ferme = true;
       defaire.forEach((f) => f());
       etiquettes?.detruire?.();
+      coupe?.detruire();
       voix.detruire();
       sc.detruire();
       sons.detruire();
@@ -518,6 +523,7 @@ function monter(app, id, options, relancer) {
     else if (k === 'e' || k === 'E') { const b = $('#etiquettes'); if (b && !b.hidden) { fait(); b.click(); } }
     else if (k === 'f' || k === 'F') { if (pleinEcranPossible()) { fait(); basculerPleinEcran(); } }
     else if (k === 'm' || k === 'M') { fait(); basculerSon(); }
+    else if (k === 'c' || k === 'C') { if (coupe) { fait(); $('#coupe').click(); } }
   });
 
   // ---------------------------------------------------------------- boucle
@@ -534,6 +540,7 @@ function monter(app, id, options, relancer) {
     }
     m.poser(t);
     if (!pause) m.effets(dt, fx);
+    if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
     fx.maj(pause ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
     sons.maj(pause ? silence : m.son(), dt);
@@ -560,6 +567,17 @@ function monter(app, id, options, relancer) {
   window.__sim = { sc, m, gal, fx };
   // étiquettes 3D des organes (bouton « Étiquettes », touche E) : la machine donne ses repères par m.reperes()
   if (m.reperes) etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
+  // coupe du trou (foreuses au diamant) : bouton « Coupe du trou », touche C, ou adresse …#stm-1500+coupe
+  if (m.fond) {
+    coupe = creerCoupe(app.querySelector('.sm-sim'), { serie: m.carottier });
+    const bCoupe = $('#coupe');
+    bCoupe.hidden = false;
+    const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); app.querySelector('.sm-sim').classList.toggle('avec-coupe', on); };
+    bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert));
+    coupe.panneau.addEventListener('fermee', () => majCoupe(false));
+    if (options.includes('coupe')) majCoupe(true);
+    majDefile();
+  }
   $('#chargement').classList.add('fini');
   const tFin = setTimeout(() => $('#chargement')?.remove(), 600);
   defaire.push(() => clearTimeout(tFin));

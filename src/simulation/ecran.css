@@ -289,3 +289,44 @@
 @media (prefers-reduced-motion: reduce) {
   .sm-sim *, .sm-chargement { transition: none !important; animation: none !important; }
 }
+
+/* ---------------------------------------------------------------- coupe du trou (coupe.js) */
+.sm-coupe {
+  position: absolute; z-index: 3; top: calc(72px + var(--sh)); left: calc(12px + var(--sg)); width: min(600px, 46vw);
+  border: 1px solid var(--line); border-radius: var(--rayon); overflow: hidden;
+  background: linear-gradient(180deg, #56636f, #3c4651); box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.sm-coupe-tete { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; background: rgba(13, 17, 22, .55); }
+.sm-coupe-tete strong { font: 700 16px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
+.sm-coupe-tete span { flex: 1; min-width: 0; color: #c3ccd5; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-coupe-vue { position: relative; aspect-ratio: 2.3; }
+.sm-coupe-vue canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sm-coupe-noms { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.sm-coupe-noms.visibles { opacity: 1; }
+.sm-coupe-noms span {
+  position: absolute; left: 0; top: 0; margin: -26px 0 0 -10px; padding: 1px 7px; border-radius: 6px; white-space: nowrap;
+  font: 600 12px/1.5 'IBM Plex Sans', system-ui, sans-serif; color: #fff; background: rgba(13, 17, 22, .7);
+  border-left: 3px solid var(--c); opacity: .25; transition: opacity .3s;
+}
+.sm-coupe-noms span.allume { opacity: 1; }
+.sm-coupe-pied { padding: 6px 12px 9px; background: rgba(13, 17, 22, .6); }
+.sm-coupe-texte { margin: 0 0 6px; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
+.sm-coupe-jauges { display: flex; gap: 14px; font-size: 12px; color: #c3ccd5; }
+.sm-coupe-jauges span { flex: 1; display: grid; gap: 3px; }
+.sm-coupe-jauges i { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.sm-coupe-jauges b { display: block; height: 100%; background: #c9b9a3; transform-origin: left; transform: scaleX(0); transition: transform .25s linear; }
+.sm-coupe-jauges b[data-j="pression"] { background: #7cc4ff; }
+.sm-coupe-jauges b[data-j="pression"].haute { background: #ff7c24; }
+@media (max-width: 720px), (max-height: 500px) {
+  .sm-coupe { top: calc(112px + var(--sh)); left: calc(8px + var(--sg)); right: calc(8px + var(--sd)); width: auto; }
+  .sm-coupe-texte { font-size: 12.5px; min-height: 0; }
+  .sm-coupe-tete span { display: none; }
+}
+@media (max-height: 500px) and (min-width: 560px) {
+  .sm-coupe { top: calc(56px + var(--sh)); right: auto; width: min(420px, 48vw); }
+  .sm-coupe-pied { padding: 4px 10px 6px; }
+  .sm-coupe-jauges { display: none; }
+}
+.sm-coupe-btn { min-height: 36px; padding: 0 12px; }
+.sm-coupe-btn.sm-icone { width: 36px; padding: 0; }
+@media (pointer: coarse) { .sm-coupe-btn { min-height: var(--pouce); } .sm-coupe-btn.sm-icone { width: var(--pouce); } }

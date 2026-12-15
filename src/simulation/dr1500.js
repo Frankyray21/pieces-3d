@@ -394,6 +394,16 @@ export async function charger({ qualite, pause, progres }) {
     },
     get etape() { return e.etape; },
     estForage() { return e.etape === 1 || e.etape === 3; },
+    // coupe du trou (coupe.js) : passe = longueur forée depuis la dernière tige / tube intérieur de 10 pi ; pendant
+    // l'ajout de tige, retrait = avancement de la fin de passe et de la remontée du tube intérieur
+    carottier: 'NQ', // série du carottier à câble montré en coupe (même taille que les tiges)
+    fond() {
+      return {
+        fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur,
+        passe: e.etape === 4 ? 1 : Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1))),
+        retrait: e.etape === 4 ? Math.min(1, e.t / D.ajout) : null,
+      };
+    },
     reperes() { return REPERES; },
   };
 }
