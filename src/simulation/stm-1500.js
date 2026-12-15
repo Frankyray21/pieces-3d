@@ -458,7 +458,7 @@ export async function charger({ qualite, pause, progres }) {
     },
     son() {
       const fore = e.etape === 1 || e.etape === 3;
-      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0 };
+      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4 };
     },
     tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
     mesures(accel) {

@@ -49,6 +49,16 @@ export function creerSons() {
     const gF = ctx.createGain(); gF.gain.value = 0;
     bruit().connect(fF).connect(gF).connect(maitre);
     v.frappe = { g: gF };
+    // couronne diamantée dans le roc (forage au diamant) : grondement grave et rugueux, modulé lentement
+    const gC = gain(), fC = filtre('bandpass', 260, 1.6);
+    bruit().connect(fC).connect(gC);
+    const lfo = osc('sine', 0.7), gL = ctx.createGain(); gL.gain.value = 60;
+    lfo.connect(gL).connect(fC.frequency);
+    v.roc = { g: gC, f: fC };
+    // pompe hydraulique (groupe des foreuses au diamant) : sifflement aigu et régulier
+    const gP = gain(), oP = osc('sine', 1180), fP = filtre('bandpass', 1180, 12);
+    oP.connect(fP).connect(gP);
+    v.pompe = { g: gP, o: oP };
   }
 
   const vers = (p, x, tau = 0.08) => p.setTargetAtTime(x, ctx.currentTime, tau);
@@ -64,7 +74,8 @@ export function creerSons() {
       return actif;
     },
     /**
-     * e : { moteur (0-1), hz (fréquence du moteur), rotation (0-1), trMin, eau (0-1), air (0-1), frappe (Hz, 0 : arrêt) }.
+     * e : { moteur (0-1), hz (fréquence du moteur), rotation (0-1), trMin, eau (0-1), air (0-1), frappe (Hz, 0 : arrêt),
+     *       roc (0-1 : couronne qui coupe le roc), pompe (0-1 : pompe hydraulique en charge) }.
      */
     maj(e, dt) {
       if (!ctx || !actif) return;
@@ -79,6 +90,9 @@ export function creerSons() {
       v.rotation.o.frequency.setTargetAtTime(f / 4, ctx.currentTime, 0.2);
       vers(v.eau.g.gain, 0.1 * (e.eau || 0));
       vers(v.air.g.gain, 0.16 * (e.air || 0));
+      vers(v.roc.g.gain, 0.3 * (e.roc || 0), 0.25);
+      vers(v.pompe.g.gain, 0.025 * (e.pompe || 0), 0.3);
+      v.pompe.o.frequency.setTargetAtTime(1100 + 160 * (e.pompe || 0), ctx.currentTime, 0.4);
       if (e.frappe > 0) {
         tFrappe -= dt;
         if (tFrappe <= 0) {

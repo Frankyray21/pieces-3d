@@ -554,7 +554,7 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- boucle
 
   let tHud = 0;
-  const silence = { moteur: 0, rotation: 0, eau: 0, air: 0, frappe: 0 };
+  const silence = { moteur: 0, rotation: 0, eau: 0, air: 0, frappe: 0, roc: 0, pompe: 0 };
   sc.surImage((dt, t) => {
     const avant = m.etape;
     if (!pause) m.avancer(dt, accel);
