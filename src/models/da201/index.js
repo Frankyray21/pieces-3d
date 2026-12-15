@@ -1,0 +1,1098 @@
+// Manipulateur de tiges Sandvik DA201 (« Pipe tube »), s/n 10577 : manuel de pièces « Parts Manual 10577 »
+// (Sandvik, 2018-03-14, 137 pages). Porteur sur chenilles PT50 avec moteur Deutz TD 2011 L04i, cassette de
+// tiges amovible, colonne télescopique (« boom », vérin de 2,50 × 60 po), grue télescopique Hiab sur couronne
+// d'orientation SE9B et pince à tiges (rotateur 360°, deux actionneurs 180°, mâchoire à vérin).
+//
+// Seul le texte du manuel a été reçu (listes de pièces, sans les dessins) : la disposition et les
+// proportions sont relevées sur les photos de l'unité MRI 1078 (côtés, avant, arrière, pupitre, panneau
+// électrique), à l'échelle des chenilles ; les pièces cachées sont estimées. Cotes tirées des
+// désignations du manuel et reprises telles quelles :
+// vérin de flèche 2,50 po × tige 1,50 po × course 60 po, vérin de mâchoire 1,75 po × course 2,5 po,
+// axes Ø 1,00 × 2,63 / 4,13 / 5,47 po et Ø 1,25 × 5,47 po, coffre de 18 × 18 × 24 po, garnitures de
+// tiges de 3,5 et 5 po, réservoir hydraulique de 8 gal, 35 patins et 6 galets par chenille.
+//
+// Repère (mètres) : X vers l'avant (côté colonne et grue), Y vers le haut, 0 au sol ; Z en travers,
+// +Z à droite quand on regarde vers l'avant. Machine en position de transport : colonne baissée,
+// grue repliée vers l'arrière au-dessus de la cassette. La « flèche » du manuel est la colonne verticale
+// de l'avant (patins d'usure, vérin de 60 po) qui lève la grue.
+
+const IN = 0.0254;
+const OR = 'orangeSandvik', ROUGE = 'redRust', VERT = 'vertMenthe', NOIR = 'black', ACIER = 'steel', SOMBRE = 'darkSteel', VIS = 'zinc', CAOUT = 'rubber';
+const JAUNE = OR; // peinture de la machine (orange rouge Sandvik des photos)
+const BRAS = 'charcoal', BLEU = 'umBlue'; // grue Hiab : bras gris foncé, vérins bleus
+
+// ------------------------------------------------------------------ disposition (relevée sur les photos de l'unité MRI 1078)
+
+/** Chenilles : axe du barbotin (arrière) et de la roue folle (avant), voie, largeur des patins. */
+const CHEN = { xB: -0.5, xF: 0.9, y: 0.27, r: 0.27, z: 0.45, larg: 0.28, patins: 35, galets: 6 };
+/** Châssis : plateau au-dessus des chenilles ; baie de la cassette (caisson ouvert) entre le module arrière et l'avant. */
+const CH = { x0: -1.4, x1: 1.5, y0: 0.57, y1: 0.66, z: 0.62 };
+const BAIE = { x0: -0.12, x1: 1.45, y1: 1.25, montants: [-0.1, 0.27, 1.17, 1.43] };
+/** Module arrière (structure de commande) : compartiment moteur, plateforme de l'opérateur à l'arrière gauche. */
+const CF = { x0: -1.4, x1: -0.15, y0: CH.y1, y1: 1.39, z: 0.62 };
+const PLAT = { x0: -1.4, x1: -0.95, z0: -0.62, z1: 0.02, y: 0.38 };
+/** Cassette de tiges (amovible), posée dans la baie. */
+const CAS = { x0: -0.08, x1: 0.7, y0: CH.y1, y1: 0.95, z0: -0.52, z1: 0.12 };
+/** Flèche : colonne verticale télescopique à l'avant de la baie, vérin de 60 po à côté. */
+const FL = { x: 1.31, z: 0, cote: 0.14, y0: 0.3, y1: 1.47, supports: [0.86, 1.2] };
+/** Grue : axe d'orientation au sommet de la colonne, bras vers l'arrière au-dessus de la cassette. */
+const GR = { x: FL.x, z: FL.z, yBase: FL.y1, bout: [0.35, 0] };
+/** Pince : hauteur du haut du rotateur. */
+const PI_ = { y: 1.6 };
+/** Support du pupitre de télécommande, dans la baie, côté droit. */
+const PUP = { x: 0.95, z: 0.3 };
+
+// ------------------------------------------------------------------ outils
+
+/** Boîte d'un coin à l'autre. */
+function bx(S, x0, x1, y0, y1, z0, z1, mat, r = 0.004) {
+  return S.box(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0), mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
+}
+/** Place un objet. */
+const at = (S, o, pos, rot) => S.at(o, pos, rot);
+/** n positions réparties de a à b. */
+const reparti = (a, b, n) => Array.from({ length: n }, (_, i) => (n === 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1)));
+/** Boulon à tête hexagonale, tête à pos, tige le long de -axis. */
+const boulon = (S, d, len, pos, axis = 'y', mat = VIS) => S.bolt(d * IN, len * IN, mat, { axis, pos });
+const ecrou = (S, d, pos, axis = 'y', mat = VIS) => S.nut(d * 1.5 * IN, d * 0.85 * IN, mat, { axis, pos });
+const rondelle = (S, d, pos, axis = 'y', mat = VIS) => S.washer(d * 1.05 * IN, d * 0.53 * IN, Math.max(d * 0.12, 0.06) * IN, mat, { axis, pos });
+/** Tube rond d'un point à un autre. */
+const barre = (S, a, b, r, mat) => S.rod(a, b, r, mat);
+
+/** Fabrique de pièces : api.part avec éclaté par défaut. */
+function poseur(api) {
+  return (ref, obj, e = [0, 0, 0], o) => api.part(ref, obj, e, o);
+}
+
+// ------------------------------------------------------------------ chenilles (P03)
+
+/** Points du trajet des patins (stade) : n positions, angle de la tangente. */
+function trajetChenille(n, rr) {
+  const L = CHEN.xF - CHEN.xB;
+  const per = 2 * L + 2 * Math.PI * rr;
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    let s = (i / n) * per;
+    if (s < L) { out.push({ x: CHEN.xB + s, y: CHEN.y - rr, a: 0, b: -1 }); continue; } // dessous, vers l'avant
+    s -= L;
+    if (s < Math.PI * rr) { const t = -Math.PI / 2 + s / rr; out.push({ x: CHEN.xF + Math.cos(t) * rr, y: CHEN.y + Math.sin(t) * rr, a: t + Math.PI / 2, b: 0 }); continue; }
+    s -= Math.PI * rr;
+    if (s < L) { out.push({ x: CHEN.xF - s, y: CHEN.y + rr, a: Math.PI, b: 1 }); continue; }
+    s -= L;
+    const t = Math.PI / 2 + s / rr;
+    out.push({ x: CHEN.xB + Math.cos(t) * rr, y: CHEN.y + Math.sin(t) * rr, a: t + Math.PI / 2, b: 0 });
+  }
+  return out;
+}
+
+/**
+ * Chenilles, un jeu (CP004810). Les quantités de la liste sont celles d'une chenille, sauf les
+ * cadres (droit et gauche) et le guide (un par côté) : les deux chenilles sont en 3D.
+ */
+export function P03(api) {
+  const { S } = api;
+  const put = poseur(api);
+  for (const s of [-1, 1]) {
+    const z = s * CHEN.z;
+    const e = (k) => [0, 0, s * k];
+    // Cadre de chenille : poutre caisson entre barbotin et roue folle.
+    put(s > 0 ? '1' : '2', S.group(
+      bx(S, CHEN.xB + 0.12, CHEN.xF - 0.1, 0.1, 0.33, z - 0.07, z + 0.07, 'castIron', 0.01),
+      S.cyl(0.07, 0.75, 'castIron', { axis: 'x', pos: [0.15, 0.38, z] }),
+      bx(S, CHEN.xB + 0.05, CHEN.xB + 0.2, 0.1, 0.36, z - 0.09, z + 0.09, NOIR, 0.01),
+      bx(S, CHEN.xF - 0.25, CHEN.xF - 0.08, 0.12, 0.3, z - 0.08, z + 0.08, NOIR, 0.01),
+    ), e(0.15));
+    // Guide de chenille sous le cadre, un par côté ; boulons de fixation (5 par guide), un boulon et écrou d'un seul côté.
+    put('3', bx(S, CHEN.xB + 0.3, CHEN.xF - 0.3, 0.075, 0.1, z - 0.03, z + 0.03, SOMBRE, 0.003), [0, -0.12, s * 0.15]);
+    for (const x of reparti(CHEN.xB + 0.35, CHEN.xF - 0.35, 5)) {
+      put('4', boulon(S, 0.5, 1.5, [x, 0.1, z + s * 0.072], s > 0 ? 'z' : '-z'), [0, -0.12, s * 0.25]);
+      put('5', rondelle(S, 0.5, [x, 0.1, z + s * 0.071], 'z'), [0, -0.12, s * 0.22]);
+    }
+    if (s > 0) {
+      put('6', boulon(S, 0.625, 3, [CHEN.xF - 0.32, 0.2, z + 0.075], 'z'), [0, 0, 0.25]);
+      put('7', ecrou(S, 0.625, [CHEN.xF - 0.32, 0.2, z - 0.075], 'z'), [0, 0, -0.25]);
+    }
+    // Couvercle d'accès au tendeur et ses deux vis.
+    put('8', bx(S, CHEN.xF - 0.42, CHEN.xF - 0.26, 0.17, 0.27, z + s * 0.07, z + s * 0.076, NOIR, 0.003), e(0.2));
+    for (const x of [CHEN.xF - 0.4, CHEN.xF - 0.28]) put('9', boulon(S, 0.375, 0.75, [x, 0.22, z + s * 0.077], s > 0 ? 'z' : '-z'), e(0.25));
+    // Réducteur et moteur hydraulique au barbotin (côté intérieur), 20 vis et rondelles.
+    const zi = z - s * 0.09;
+    put('10', S.group(
+      S.cyl(0.11, 0.1, SOMBRE, { axis: 'z', pos: [CHEN.xB, CHEN.y, zi - s * 0.05] }),
+      S.cyl(0.075, 0.12, SOMBRE, { axis: 'z', pos: [CHEN.xB, CHEN.y, zi - s * 0.16] }),
+      S.cyl(0.05, 0.08, NOIR, { axis: 'z', pos: [CHEN.xB, CHEN.y, zi - s * 0.26] }),
+    ), e(-0.3));
+    for (let i = 0; i < 20; i++) {
+      const a = (i / 20) * Math.PI * 2;
+      put('11', boulon(S, 0.375, 1, [CHEN.xB + Math.cos(a) * 0.095, CHEN.y + Math.sin(a) * 0.095, zi - s * 0.1], s > 0 ? '-z' : 'z'), e(-0.4));
+      put('12', rondelle(S, 0.375, [CHEN.xB + Math.cos(a) * 0.095, CHEN.y + Math.sin(a) * 0.095, zi - s * 0.1], 'z'), e(-0.36));
+    }
+    // Barbotin et ses 18 vis.
+    put('13', S.gear(0.15, 0.175, 18, 0.05, SOMBRE, { axis: 'z', hole: 0.04, pos: [CHEN.xB, CHEN.y, z] }), e(0.45));
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const p = [CHEN.xB + Math.cos(a) * 0.07, CHEN.y + Math.sin(a) * 0.07, z + s * 0.027];
+      put('14', boulon(S, 0.375, 1, p, s > 0 ? 'z' : '-z'), e(0.55));
+      put('15', rondelle(S, 0.375, p, 'z'), e(0.5));
+    }
+    // Maillons (chaîne) : deux rails le long du trajet, sous les patins.
+    const rails = [];
+    for (const dz of [-0.055, 0.055]) {
+      const pts = trajetChenille(70, CHEN.r - 0.035).map((p) => [p.x, p.y, z + dz]);
+      rails.push(S.tube(pts, 0.018, SOMBRE, { closed: true, radial: 8, seg: 140 }));
+    }
+    put('16', S.group(...rails), e(0.6));
+    // 35 patins à crampon, huit boulons par patin (réunis en un objet par patin).
+    const pas = trajetChenille(CHEN.patins, CHEN.r - 0.012);
+    for (const p of pas) {
+      const g = S.group(
+        S.box(0.105, 0.016, CHEN.larg, NOIR),
+        S.box(0.022, 0.024, CHEN.larg, NOIR, { pos: [0, -0.018, 0] }),
+      );
+      at(S, g, [p.x, p.y, z], [0, 0, p.a]);
+      put('17', g, [0, 0, s * 0.8]);
+      const pts = [];
+      for (const dx of [-0.025, 0.025]) for (const dz of [-0.1, -0.07, 0.07, 0.1]) pts.push([dx, 0.008, dz]);
+      const tetes = S.group(S.merged(pts.map((q) => S.box(0.017, 0.008, 0.017, SOMBRE, { pos: q })), SOMBRE));
+      at(S, tetes, [p.x, p.y, z], [0, 0, p.a]);
+      put('18', tetes, [0, 0, s * 0.9]);
+    }
+    // Patin de raccord (maître-patin) : épaisseur de plus au bas de la chenille.
+    put('19', bx(S, -0.06, 0.06, 0.012, 0.03, z - CHEN.larg / 2, z + CHEN.larg / 2, SOMBRE, 0.002), e(0.95));
+    // Roue folle, vérin et tendeur.
+    put('20', S.group(
+      S.cyl(0.165, 0.11, SOMBRE, { axis: 'z', pos: [CHEN.xF, CHEN.y, z] }),
+      S.cyl(0.05, 0.16, ACIER, { axis: 'z', pos: [CHEN.xF, CHEN.y, z] }),
+    ), [0.25, 0, s * 0.45]);
+    put('21', S.group(at(S, S.hydCylinder(0.26, 0.06, { material: SOMBRE, ext: 0.3 }), [CHEN.xF - 0.42, CHEN.y, z])), [0, 0.25, s * 0.2]);
+    for (const dy of [-0.04, 0.04]) {
+      put('22', boulon(S, 0.5, 1.25, [CHEN.xF - 0.45, CHEN.y + dy, z + s * 0.072], s > 0 ? 'z' : '-z'), [0, 0.25, s * 0.35]);
+      put('23', rondelle(S, 0.5, [CHEN.xF - 0.45, CHEN.y + dy, z + s * 0.071], 'z'), [0, 0.25, s * 0.32]);
+    }
+    put('24', S.group(S.cyl(0.03, 0.14, ACIER, { axis: 'x', pos: [CHEN.xF - 0.1, CHEN.y, z] }), S.spring(0.04, 0.008, 0.12, 6, 'black', { axis: 'x', pos: [CHEN.xF - 0.2, CHEN.y, z] })), [0, 0.35, s * 0.2]);
+    // Six galets de roulement et leurs quatre vis.
+    for (const x of reparti(CHEN.xB + 0.28, CHEN.xF - 0.28, CHEN.galets)) {
+      put('25', S.group(S.cyl(0.055, 0.07, SOMBRE, { axis: 'z', pos: [x, 0.085, z] }), S.cyl(0.062, 0.015, SOMBRE, { axis: 'z', pos: [x, 0.085, z - 0.035] }), S.cyl(0.062, 0.015, SOMBRE, { axis: 'z', pos: [x, 0.085, z + 0.035] })), [0, -0.25, s * 0.3]);
+      for (const dx of [-0.035, 0.035]) for (const sz of [-1, 1]) {
+        put('26', boulon(S, 0.5, 1.5, [x + dx, 0.12, z + sz * 0.065], 'y'), [0, -0.1, s * 0.3]);
+        put('27', rondelle(S, 0.5, [x + dx, 0.118, z + sz * 0.065]), [0, -0.1, s * 0.28]);
+      }
+    }
+  }
+  return { view: { dir: [0.6, 0.45, 1] } };
+}
+
+// ------------------------------------------------------------------ châssis et accessoires (repères de P01)
+
+/**
+ * Châssis DA201 : longerons, traverses et plateau au-dessus des chenilles, puis la baie de la cassette,
+ * caisson ouvert à flancs ajourés (photos de côté), entre le module arrière et l'avant.
+ */
+function chassis(S) {
+  const g = S.group();
+  for (const s of [-1, 1]) g.add(bx(S, CH.x0, CH.x1, CH.y0, CH.y1, s > 0 ? CH.z - 0.1 : -CH.z, s > 0 ? CH.z : -CH.z + 0.1, JAUNE, 0.006));
+  for (const x of [-1.2, -0.5, 0.2, 0.9]) g.add(bx(S, x - 0.05, x + 0.05, CH.y0 + 0.01, CH.y1 - 0.01, -CH.z + 0.1, CH.z - 0.1, JAUNE, 0.004));
+  g.add(bx(S, CH.x0, CH.x1, CH.y1 - 0.012, CH.y1, -CH.z, CH.z, JAUNE, 0.003));
+  for (const x of [CH.x0, CH.x1]) g.add(bx(S, x - 0.012, x + 0.012, CH.y0 - 0.05, CH.y1, -CH.z, CH.z, JAUNE, 0.004));
+  // Baie : longerons bas et hauts des flancs, montants, traverses hautes aux deux bouts.
+  const { x0, x1, y1, montants } = BAIE;
+  for (const s of [-1, 1]) {
+    const z0 = s > 0 ? CH.z - 0.02 : -CH.z, z1 = s > 0 ? CH.z : -CH.z + 0.02;
+    g.add(bx(S, x0, x1, CH.y1, CH.y1 + 0.12, z0, z1, JAUNE, 0.003), bx(S, x0, x1, y1 - 0.1, y1, z0, z1, JAUNE, 0.003));
+    for (const x of montants) g.add(bx(S, x - 0.04, x + 0.04, CH.y1, y1, z0, z1, JAUNE, 0.003));
+    // Retours pliés vers l'intérieur au haut et au bas du flanc.
+    g.add(bx(S, x0, x1, y1 - 0.006, y1, s > 0 ? CH.z - 0.08 : -CH.z + 0.02, s > 0 ? CH.z - 0.02 : -CH.z + 0.08, JAUNE, 0.002));
+    // Encoches carrées du longeron bas (guides de fourche).
+    for (const x of [0.5, 0.85]) g.add(bx(S, x - 0.06, x + 0.06, CH.y1 + 0.04, CH.y1 + 0.1, s * CH.z - 0.004, s * CH.z + 0.004, NOIR, 0.001));
+  }
+  for (const x of [x0 + 0.02, x1 - 0.02]) g.add(bx(S, x - 0.02, x + 0.02, y1 - 0.08, y1, -CH.z, CH.z, JAUNE, 0.003));
+  // Oreilles d'arrimage aux quatre coins.
+  for (const x of [CH.x0 + 0.12, CH.x1 - 0.12]) for (const s of [-1, 1]) g.add(S.ring(0.035, 0.018, 0.02, JAUNE, { axis: 'z', pos: [x, CH.y0 - 0.01, s * (CH.z + 0.01)] }));
+  return g;
+}
+
+/** Vérin stabilisateur vertical (coin du châssis) : puits, vérin, sabot. */
+function stabilisateur(S, x, z) {
+  const g = S.group(
+    S.cyl(0.055, 0.46, JAUNE, { pos: [0, 0.4, 0] }),
+    S.cyl(0.06, 0.05, JAUNE, { pos: [0, 0.65, 0] }),
+    S.cyl(0.035, 0.18, 'chrome', { pos: [0, 0.12, 0] }),
+    S.cyl(0.07, 0.025, SOMBRE, { pos: [0, 0.03, 0] }),
+    S.box(0.09, 0.06, 0.07, SOMBRE, { r: 0.004, pos: [0, 0.55, 0.065 * Math.sign(z)] }),
+    bx(S, -0.07, 0.07, 0.56, CH.y1, -Math.sign(z) * 0.06, 0, JAUNE, 0.003),
+  );
+  return at(S, g, [x, 0, z]);
+}
+
+/**
+ * Stabilisateur (CM31106), vérin vertical à clapet piloté intégré, montré à l'avant droit. Les pièces
+ * internes (piston, tête, clapets) sont dans le fût : l'éclaté les sort par le bas et sur le côté.
+ */
+export function P02(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const x = 1.36, z = CH.z + 0.07, sz = 1;
+  const P = (dx, y, dz = 0) => [x + dx, y, z + dz];
+  put('38', S.group(S.shell(0.055, 0.045, 0.46, JAUNE, { pos: P(0, 0.4) }), S.cyl(0.06, 0.05, JAUNE, { pos: P(0, 0.65) })), [0, 0, 0]);
+  put('32', S.group(S.shell(0.045, 0.04, 0.4, SOMBRE, { pos: P(0, 0.42) })), [0, 0, 0.15]);
+  put('31', S.group(S.ring(0.044, 0.018, 0.04, SOMBRE, { pos: P(0, 0.19) })), [0, -0.25, 0]);
+  put('27', S.group(S.ring(0.058, 0.02, 0.012, SOMBRE, { pos: P(0, 0.165) })), [0, -0.3, 0]);
+  put('16', S.group(S.cyl(0.035, 0.42, 'chrome', { pos: P(0, 0.2) }), S.cyl(0.07, 0.025, SOMBRE, { pos: P(0, 0.03) })), [0, -0.45, 0]);
+  put('21', S.group(S.cyl(0.04, 0.05, SOMBRE, { pos: P(0, 0.4) })), [0, -0.15, 0.25]);
+  put('20', S.group(S.torus(0.036, 0.002, ACIER, { pos: P(0, 0.375) })), [0, -0.12, 0.3]);
+  put('25', boulon(S, 0.375, 1, P(0, 0.43)), [0, -0.1, 0.35]);
+  put('26', S.washer(0.012, 0.006, 0.002, VIS, { pos: P(0, 0.428) }), [0, -0.1, 0.32]);
+  // Corps de valve sur le côté du fût, bouchons, clapets anti-retour, vis.
+  const vx = 0, vz = sz * 0.075;
+  put('6', S.box(0.09, 0.06, 0.05, SOMBRE, { r: 0.004, pos: P(vx, 0.55, vz) }), [0, 0, 0.2]);
+  for (const dy of [-0.015, 0.015]) put('2', S.group(S.cyl(0.008, 0.03, 'brass', { axis: 'x', pos: P(0.06, 0.55 + dy, vz) })), [0.15, 0, 0.2]);
+  put('1', S.group(S.nut(0.016, 0.01, ACIER, { axis: 'x', pos: P(-0.05, 0.55, vz) })), [-0.15, 0, 0.2]);
+  [[-0.03, 0.585], [0, 0.585], [0.03, 0.585], [-0.03, 0.515], [0.03, 0.515]].forEach(([dx, y]) => put('5', S.group(S.cyl(0.006, 0.006, ACIER, { pos: P(dx, y + (y > 0.55 ? 0.003 : -0.003), vz) })), [0, y > 0.55 ? 0.12 : -0.12, 0.2]));
+  put('9', S.group(S.cyl(0.006, 0.006, ACIER, { axis: 'z', pos: P(0, 0.55, vz + 0.028) })), [0, 0, 0.35]);
+  for (const [dx, dy] of [[-0.035, -0.02], [-0.035, 0.02], [0.035, -0.02], [0.035, 0.02]]) put('13', boulon(S, 0.25, 1, P(dx, 0.55 + dy, vz + 0.025), 'z'), [0, 0, 0.3]);
+  put('33', S.fitting(0.004, 0.014, 'brass', { pos: P(0, 0.678, -0.03) }), [0, 0.15, 0]);
+  return { view: { dir: [1, 0.4, 0.8] } };
+}
+
+/** Coffre de 18 × 18 × 24 po (CP11003), posé dans la baie devant la cassette. */
+function coffre(S) {
+  const g = S.group(
+    bx(S, -9 * IN, 9 * IN, 0, 18 * IN, -12 * IN, 12 * IN, NOIR, 0.006),
+    bx(S, -9.2 * IN, 9.2 * IN, 17.2 * IN, 18.4 * IN, -12.2 * IN, 12.2 * IN, NOIR, 0.004),
+    S.box(0.1, 0.02, 0.03, ACIER, { r: 0.004, pos: [0, 15 * IN, -12.3 * IN] }),
+  );
+  return at(S, g, [0.95, CH.y1 + 0.02, -0.3]);
+}
+
+/** Marche escamotable sous la plateforme arrière (CX005352). */
+export function P08(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const X0 = -1.72, X1 = -1.42, Y = 0.12, Z0 = -0.5, Z1 = -0.1, ZM = (Z0 + Z1) / 2;
+  put('1', S.group(
+    bx(S, X0, X1, Y - 0.03, Y, Z0, Z1, VERT, 0.002),
+    ...reparti(Z0 + 0.03, Z1 - 0.03, 9).map((z) => bx(S, X0 + 0.01, X1 - 0.01, Y - 0.03, Y + 0.004, z - 0.002, z + 0.002, VERT, 0)),
+  ), [-0.15, 0, 0]);
+  for (const z of [Z0, Z1]) put('2', bx(S, X0, X1, Y - 0.05, Y + 0.1, z - 0.006, z + 0.006, CAOUT, 0.002), [0, 0, (z - ZM) * 1.5]);
+  // Quatre supports : du bas de la plateforme jusqu'à la marche.
+  for (const z of [Z0 + 0.015, Z1 - 0.015]) for (const x of [X1 - 0.02, X1 + 0.02]) put('3', bx(S, x - 0.012, x + 0.012, Y, PLAT.y - 0.02, z - 0.012, z + 0.012, VERT, 0.002), [0.1, 0.1, 0]);
+  put('4', bx(S, X0, X0 + 0.03, Y - 0.06, Y - 0.03, Z0, Z1, VERT, 0.002), [-0.2, -0.05, 0]);
+  put('5', bx(S, X1 - 0.03, X1, Y - 0.06, Y - 0.03, Z0, Z1, VERT, 0.002), [0.1, -0.08, 0]);
+  // 16 boulons 3/8 et écrous : huit par plaque de caoutchouc.
+  for (const z of [Z0, Z1]) {
+    const s = z > ZM ? 1 : -1;
+    for (const x of reparti(X0 + 0.04, X1 - 0.04, 4)) for (const dy of [-0.03, 0.06]) {
+      put('6', boulon(S, 0.375, 2.25, [x, Y + dy, z + s * 0.007], s > 0 ? 'z' : '-z'), [0, 0, s * 0.3]);
+      put('7', ecrou(S, 0.375, [x, Y + dy, z - s * 0.05], 'z'), [0, 0, -s * 0.1]);
+    }
+  }
+  // Plaques d'attache sous la plateforme, quatre boulons 1/2 (axes d'articulation de la marche).
+  for (const z of [Z0, Z1]) put('8', bx(S, X1 - 0.06, X1 + 0.06, PLAT.y - 0.03, PLAT.y - 0.02, z - 0.04, z + 0.04, VERT, 0.002), [0, 0.15, 0]);
+  for (const z of [Z0, Z1]) for (const dx of [-0.03, 0.03]) {
+    const p = [X1 + dx, PLAT.y - 0.06, z + (z > ZM ? 0.03 : -0.03)];
+    const ax = z > ZM ? 'z' : '-z';
+    put('9', boulon(S, 0.5, 4, p, ax), [0, 0.1, (z - ZM) * 1.2]);
+    put('10', ecrou(S, 0.5, [p[0], p[1], z - (z > ZM ? 0.07 : -0.07)], 'z'), [0, 0.1, -(z - ZM) * 0.6]);
+    put('11', S.washer(0.6 * IN, 0.27 * IN, 0.12 * IN, VIS, { axis: 'z', pos: [p[0], p[1], z - (z > ZM ? 0.065 : -0.065)] }), [0, 0.1, -(z - ZM) * 0.5]);
+    put('12', rondelle(S, 0.5, [p[0], p[1], p[2] - (z > ZM ? 0.002 : -0.002)], 'z'), [0, 0.1, (z - ZM) * 1.1]);
+  }
+  return { view: { dir: [-1, 0.5, -0.6] } };
+}
+
+// ------------------------------------------------------------------ structure de commande (P10)
+
+/**
+ * Structure de commande (CX024310) : module arrière. Plateforme de l'opérateur à l'arrière gauche (plancher en
+ * grille), compartiment moteur à droite et devant, panneaux, main courante verte autour de la plateforme.
+ */
+export function P10(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const { x0, x1, y0, y1, z } = CF;
+  const t = 0.006;
+  // Ossature : cornières aux arêtes du module, plancher en grille de la plateforme et son bac.
+  const os = S.group();
+  for (const [x, zz] of [[x0, z], [x1, z], [x1, -z], [PLAT.x1, -z], [PLAT.x1, PLAT.z1], [x0, PLAT.z1]]) os.add(bx(S, x - 0.02, x + 0.02, y0 - (x === x0 || x === PLAT.x1 ? 0.3 : 0), y1, zz - 0.02, zz + 0.02, JAUNE, 0.003));
+  os.add(bx(S, PLAT.x0, PLAT.x1, PLAT.y - 0.03, PLAT.y, PLAT.z0, PLAT.z1, NOIR, 0.002));
+  for (const zz of reparti(PLAT.z0 + 0.03, PLAT.z1 - 0.03, 12)) os.add(bx(S, PLAT.x0, PLAT.x1, PLAT.y, PLAT.y + 0.004, zz - 0.002, zz + 0.002, 'zinc', 0));
+  os.add(bx(S, PLAT.x0, PLAT.x1, PLAT.y - 0.15, PLAT.y - 0.03, PLAT.z0, PLAT.z0 + 0.01, NOIR, 0.002));
+  for (const x of [x0 + 0.02, x1 - 0.02]) os.add(bx(S, x - 0.02, x + 0.02, y1 - 0.04, y1, x === x0 + 0.02 ? PLAT.z1 : -z, z, JAUNE, 0.003));
+  put('5', os, [0, 0.1, 0]);
+  // Panneau avant (côté baie), panneau arrière (au-dessus du refroidisseur), mur avant de la plateforme.
+  put('2', bx(S, x1 - t, x1, y0, y1, -z, z, JAUNE, 0.002), [0.35, 0, 0]);
+  put('6', bx(S, PLAT.x1 - t, PLAT.x1, PLAT.y, y1 - 0.12, PLAT.z0, PLAT.z1, JAUNE, 0.002), [-0.3, 0, -0.1]);
+  // Flanc gauche (grande tôle ajourée, de la plateforme à la baie) et flanc droit.
+  // Flanc gauche (photo de côté : grande tôle « SANDVIK DA201 » avec une grille), fermant la plateforme.
+  put('12', S.group(bx(S, x0, PLAT.x1, PLAT.y - 0.15, y0, -z, -z + t, JAUNE, 0.002), bx(S, x0, x1, y0, y1, -z, -z + t, JAUNE, 0.002),
+    bx(S, -0.75, -0.4, y0 + 0.25, y0 + 0.55, -z - 0.003, -z, NOIR, 0.001)), [0, 0, -0.35]);
+  // Flanc droit : caisson rouge du moteur à l'arrière (grille de fentes), tôle orange à grilles devant (photo de côté).
+  put('13', S.group(bx(S, x0, -0.6, y0, y1, z - t, z, ROUGE, 0.002),
+    ...reparti(y0 + 0.3, y0 + 0.52, 5).map((yy) => bx(S, -1.3, -0.72, yy - 0.012, yy + 0.012, z, z + 0.003, NOIR, 0.001)),
+    bx(S, -0.6, x1, y0, y1, z - t, z, JAUNE, 0.002),
+    bx(S, -0.5, -0.4, y0 + 0.3, y1 - 0.1, z, z + 0.003, NOIR, 0.001), bx(S, -0.3, -0.2, y0 + 0.05, y0 + 0.4, z, z + 0.003, NOIR, 0.001)), [0, 0, 0.35]);
+  // Dessus en deux tôles : gauche (devant la plateforme) et droite (au-dessus du moteur).
+  put('17', bx(S, PLAT.x1, x1, y1, y1 + t, -z, 0, JAUNE, 0.002), [0, 0.3, -0.1]);
+  put('1', S.group(bx(S, x0, -0.6, y1, y1 + t, 0, z, ROUGE, 0.002), bx(S, -0.6, x1, y1, y1 + t, 0, z, JAUNE, 0.002)), [0, 0.3, 0.1]);
+  // Main courante verte : rail du flanc gauche de la plateforme et poteau du coin droit.
+  const hr = [[x0 + 0.02, PLAT.y + 0.02, -z - 0.03], [x0 + 0.02, y1 - 0.12, -z - 0.03], [PLAT.x1 - 0.05, y1 - 0.12, -z - 0.03], [PLAT.x1 - 0.05, y1 + 0.05, -z + 0.1], [PLAT.x1 - 0.05, y1 + 0.05, -0.15]];
+  put('7', S.group(S.tube(hr, 0.016, VERT, { sharp: true, radial: 10 }),
+    S.tube([[x0 + 0.02, PLAT.y + 0.02, PLAT.z1 + 0.03], [x0 + 0.02, y1 - 0.2, PLAT.z1 + 0.03], [PLAT.x1 - 0.1, y1 - 0.12, PLAT.z1 + 0.03], [PLAT.x1 - 0.05, y1 + 0.05, PLAT.z1 + 0.03]], 0.016, VERT, { radial: 10 })), [-0.3, 0.2, 0]);
+  // Supports sur le mur avant de la plateforme : support et monture pivotante du panneau principal (flanc gauche), biellette.
+  put('3', bx(S, x0 + 0.05, x0 + 0.1, y0 + 0.1, y0 + 0.14, -z - 0.06, -z, JAUNE, 0.002), [0, 0, -0.3]);
+  put('8', bx(S, x0 + 0.1, x0 + 0.14, y0 + 0.05, y1 - 0.2, -z - 0.04, -z, JAUNE, 0.002), [0, 0, -0.45]);
+  put('9', bx(S, x0 + 0.1, x0 + 0.14, y0 + 0.1, y1 - 0.3, -z - 0.08, -z - 0.04, SOMBRE, 0.002), [0, 0, -0.55]);
+  put('4', barre(S, [x0 + 0.12, y1 - 0.32, -z - 0.06], [x0 + 0.25, y1 - 0.32, -z - 0.03], 0.008, ACIER), [0, 0, -0.6]);
+  // Deux montures du poste de translation (flanc gauche de la plateforme), support d'arrêt d'urgence (dessus).
+  for (const dx of [-0.05, 0.05]) put('10', bx(S, -1.2 + dx - 0.015, -1.2 + dx + 0.015, y1 - 0.42, y1 - 0.38, -z + 0.01, -z + 0.05, JAUNE, 0.002), [0, 0, 0.2]);
+  put('11', bx(S, PLAT.x1 - 0.08, PLAT.x1, y1 - 0.06, y1, -0.6, -0.5, JAUNE, 0.002), [-0.2, 0.2, 0]);
+  // Plaque du distributeur de translation à 6 sections, en haut du mur avant de la plateforme.
+  put('18', bx(S, PLAT.x1 - 0.12, PLAT.x1 - t, y1 - 0.12, y1 - 0.1, -0.5, -0.12, JAUNE, 0.002), [-0.3, 0.15, 0]);
+  // Support du reniflard, de la goulotte de remplissage, fer plat.
+  put('14', bx(S, -0.55, -0.47, y1 + t, y1 + 0.02, 0.4, 0.45, JAUNE, 0.002), [0, 0.35, 0]);
+  put('16', bx(S, -0.9, -0.78, y1 + t, y1 + 0.02, -0.52, -0.42, JAUNE, 0.002), [0, 0.35, -0.1]);
+  put('15', bx(S, x0, x1, y0 + 0.01, y0 + 0.04, z, z + 0.008, JAUNE, 0.001), [0, -0.05, 0.4]);
+  // Chaîne de sécurité en travers de l'ouverture arrière de la plateforme.
+  const ch = [];
+  for (let i = 0; i <= 16; i++) {
+    const u = i / 16, zz = PLAT.z0 + 0.04 + (PLAT.z1 - PLAT.z0 - 0.08) * u, yy = 0.95 - 0.1 * Math.sin(Math.PI * u);
+    ch.push(S.torus(0.012, 0.003, 'chaineOr', { axis: i % 2 ? 'x' : 'y', pos: [x0 + 0.02, yy, zz] }));
+  }
+  put('19', S.group(...ch), [-0.25, 0, 0]);
+  return { view: { dir: [-1, 0.6, -0.5] } };
+}
+
+// ------------------------------------------------------------------ moteur (P04), réservoir à carburant (P05)
+
+/** Bloc moteur Deutz TD 2011 L04i (4 cylindres en ligne), axe le long de X, ventilateur vers le refroidisseur arrière. */
+function blocMoteur(S) {
+  return S.group(
+    bx(S, -1.1, -0.72, 0.7, 1.04, 0.13, 0.47, 'blue', 0.02),
+    bx(S, -1.08, -0.74, 1.04, 1.14, 0.16, 0.44, 'blue', 0.015),
+    bx(S, -1.06, -0.76, 1.14, 1.18, 0.18, 0.42, NOIR, 0.01),
+    S.cyl(0.17, 0.06, NOIR, { axis: 'x', pos: [-0.69, 0.88, 0.3] }), // carter de volant
+    bx(S, -1.16, -1.1, 0.74, 1.08, 0.11, 0.49, NOIR, 0.01), // boîtier de distribution
+    S.cyl(0.15, 0.04, 'grey', { axis: 'x', pos: [-1.19, 0.95, 0.32] }), // ventilateur
+  );
+}
+
+export function P04(api) {
+  const { S } = api;
+  const put = poseur(api);
+  api.add(blocMoteur(S));
+  put('1', S.filterCanister(0.05, 0.14, 'white', { head: 'darkSteel' }), [0, 0, 0.3]).position.set(-0.95, 0.78, 0.51);
+  put('2', S.filterCanister(0.04, 0.12, 'white', { head: 'darkSteel' }), [0, 0, 0.3]).position.set(-0.82, 0.9, 0.5);
+  put('3', S.group(S.torus(0.1, 0.006, NOIR, { axis: 'x', pos: [-1.175, 0.88, 0.3] })), [-0.25, 0, 0]);
+  put('4', S.group(bx(S, -1.175, -1.165, 0.74, 1.08, 0.12, 0.48, NOIR, 0.004)), [-0.4, 0, 0]);
+  // Filtre à air sur le dessus du module (photos de côté) : élément extérieur et élément intérieur de sécurité.
+  put('5', S.group(S.shell(0.11, 0.08, 0.32, 'charcoal', { axis: 'x', pos: [-0.95, CF.y1 + 0.14, 0.38] })), [0, 0.2, 0.2]);
+  put('6', S.group(S.shell(0.078, 0.055, 0.3, 'cream', { axis: 'x', pos: [-0.95, CF.y1 + 0.14, 0.38] })), [0, 0.35, 0.45]);
+  put('7', bx(S, -0.85, -0.81, 1.04, 1.12, 0.47, 0.51, SOMBRE, 0.003), [0, 0.1, 0.25]);
+  put('8', S.group(S.cyl(0.01, 0.05, ACIER, { axis: 'z', pos: [-0.83, 1.1, 0.52] })), [0, 0.15, 0.35]);
+  put('9', S.cable([[-0.83, 1.1, 0.53], [-0.85, 1.2, 0.2], [-0.95, 1.3, -0.2]], 0.004), [0, 0.2, 0.3]);
+  return { view: { dir: [0.6, 0.5, 1] } };
+}
+
+/** Réservoir à carburant (CX002417), compartiment avant gauche du module arrière. */
+export function P05(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const T = { x0: -0.92, x1: -0.62, y0: 0.68, y1: 1.0, z0: -0.58, z1: -0.22 };
+  put('8', bx(S, T.x0, T.x1, T.y0, T.y1, T.z0, T.z1, JAUNE, 0.012), [0, -0.15, 0]);
+  const cx = -0.7, cz = -0.32;
+  put('10', S.ring(0.045, 0.025, 0.003, NOIR, { pos: [cx, T.y1 + 0.0015, cz] }), [0, 0.15, 0]);
+  put('9', S.group(S.cyl(0.045, 0.006, JAUNE, { pos: [cx, T.y1 + 0.006, cz] })), [0, 0.22, 0]);
+  put('7', S.group(S.cyl(0.012, 0.25, ACIER, { pos: [cx, T.y1 - 0.12, cz] }), S.cyl(0.02, 0.03, NOIR, { pos: [cx, T.y1 + 0.025, cz] })), [0, 0.32, 0]);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2, p = [cx + Math.cos(a) * 0.036, T.y1 + 0.009, cz + Math.sin(a) * 0.036];
+    put('1', boulon(S, 0.25, 0.5, [p[0], p[1] + 0.001, p[2]]), [0, 0.3, 0]);
+    put('16', rondelle(S, 0.25, p), [0, 0.27, 0]);
+  }
+  // Goulotte de remplissage (boyau de 2 po) jusqu'au dessus du module, bouchon, colliers.
+  const fz = -0.47, fx = -0.84;
+  put('4', S.group(S.cyl(1.25 * IN, CF.y1 - T.y1, NOIR, { pos: [fx, (T.y1 + CF.y1) / 2, fz] })), [0, 0.2, -0.1]);
+  put('5', S.group(S.cyl(1.2 * IN, 0.08, ACIER, { pos: [fx, CF.y1 + 0.02, fz] })), [0, 0.35, -0.1]);
+  put('6', S.group(S.cyl(1.5 * IN, 0.03, NOIR, { pos: [fx, CF.y1 + 0.075, fz] })), [0, 0.45, -0.1]);
+  put('12', S.group(S.nut(2.5 * IN, 0.6 * IN, ACIER, { pos: [-0.8, T.y1 + 0.007, -0.45] })), [0, 0.15, 0.05]);
+  put('13', S.fitting(0.4 * IN, 1.2 * IN, 'brass', { pos: [-0.8, T.y1 + 0.03, -0.45] }), [0, 0.22, 0.05]);
+  put('14', S.fitting(0.4 * IN, 1 * IN, 'brass', { elbow: true, pos: [-0.66, T.y0 + 0.05, T.z1 + 0.012] }), [0, 0, 0.15]);
+  put('15', S.fitting(0.4 * IN, 1 * IN, 'brass', { elbow: true, pos: [-0.66, T.y0 + 0.1, T.z1 + 0.012] }), [0, 0, 0.15]);
+  put('11', S.group(S.tube([[-0.8, T.y1 + 0.05, -0.45], [-0.78, T.y1 + 0.1, -0.15], [-0.75, 0.95, 0.12]], 0.005, ACIER, { radial: 8 })), [0, 0.25, 0.1]);
+  // Boyau de carburant de 145 po (alimentation et retour vers le moteur), quatre colliers.
+  const bpts = [[-0.66, T.y0 + 0.05, T.z1 + 0.03], [-0.66, 0.7, -0.05], [-0.75, 0.74, 0.12], [-0.82, 0.82, 0.48]];
+  put('3', S.hose(bpts, 0.008), [0, 0, 0.25]);
+  for (const p of [bpts[0], bpts[3], [-0.66, T.y0 + 0.1, T.z1 + 0.03], [fx, T.y1 + 0.18, fz]]) {
+    put('2', S.group(S.torus(0.012, 0.0025, VIS, { axis: 'x', pos: p })), [0, 0.05, 0.28]);
+  }
+  return { view: { dir: [0.6, 0.6, -1] } };
+}
+
+/** Porte d'accès aux batteries (CX004418) : coffre bas sous le refroidisseur, à l'arrière droit (décalques 24 V). */
+export function P06(api) {
+  const { S } = api;
+  const put = poseur(api);
+  put('1', S.group(bx(S, CF.x0 - 0.012, CF.x0, 0.24, 0.62, 0.06, 0.56, ROUGE, 0.004),
+    ...[0.32, 0.54].map((y) => S.cyl(0.012, 0.06, ACIER, { pos: [CF.x0 - 0.012, y, 0.57] }))), [-0.25, 0, 0]);
+  put('2', S.group(bx(S, CF.x0 - 0.022, CF.x0 - 0.012, 0.5, 0.56, 0.25, 0.33, ACIER, 0.003), S.box(0.012, 0.015, 0.05, NOIR, { pos: [CF.x0 - 0.03, 0.53, 0.29] })), [-0.4, 0, 0]);
+  return { view: { dir: [-1, 0.3, 0.3] } };
+}
+
+/** Tour d'éclairage (CX004690) : poteau au coin arrière droit, phare sous capot orange. */
+export function P07(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const x = -1.0, z = CF.z - 0.05, yh = 2.0;
+  put('3', S.group(bx(S, x - 0.06, x + 0.06, CF.y1 + 0.006, CF.y1 + 0.03, z - 0.06, z + 0.06, JAUNE, 0.004), S.cyl(0.012, 0.1, ACIER, { axis: 'x', pos: [x, CF.y1 + 0.06, z] })), [0, 0.1, 0.15]);
+  put('2', S.group(S.cyl(0.035, yh - CF.y1 - 0.15, JAUNE, { pos: [x, (CF.y1 + yh - 0.15) / 2 + 0.02, z] })), [0, 0.15, 0.25]);
+  put('4', S.group(bx(S, x - 0.04, x + 0.04, yh - 0.17, yh - 0.11, z - 0.06, z + 0.06, JAUNE, 0.004)), [0, 0.35, 0.25]);
+  put('1', S.group(bx(S, x - 0.17, x + 0.06, yh - 0.11, yh, z - 0.14, z + 0.14, JAUNE, 0.004), bx(S, x - 0.17, x - 0.16, yh - 0.2, yh - 0.11, z - 0.14, z + 0.14, JAUNE, 0.003)), [0, 0.5, 0.25]);
+  return { view: { dir: [-0.5, 0.4, 1] } };
+}
+
+/** Support du pupitre de télécommande (CX020887), dans la baie : tube, pied arrière, cadre entre deux joues. */
+export function P09(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const { x, z } = PUP;
+  const yC = 0.86;
+  put('1', S.group(S.cyl(0.025, yC - CH.y1, JAUNE, { pos: [x, (yC + CH.y1) / 2, z] }), S.box(0.2, 0.012, 0.2, JAUNE, { r: 0.004, pos: [x, CH.y1 + 0.006, z] })), [0, 0, 0]);
+  put('5', barre(S, [x, yC - 0.08, z], [x - 0.22, CH.y1 + 0.01, z], 0.016, JAUNE), [-0.15, 0, 0]);
+  put('2', S.group(S.cyl(0.006, 0.08, ACIER, { axis: 'z', pos: [x, yC - 0.08, z] })), [0, 0, 0.12]);
+  put('4', bx(S, x - 0.06, x + 0.06, yC, yC + 0.03, z - 0.08, z + 0.08, JAUNE, 0.003), [0, 0.12, 0]);
+  // Cadre : fond et deux joues galvanisées, arceau de protection.
+  put('6', S.group(bx(S, x - 0.24, x + 0.24, yC + 0.03, yC + 0.045, z - 0.13, z + 0.13, 'zinc', 0.003),
+    bx(S, x - 0.26, x - 0.24, yC + 0.03, yC + 0.25, z - 0.13, z + 0.13, 'zinc', 0.003), bx(S, x + 0.24, x + 0.26, yC + 0.03, yC + 0.25, z - 0.13, z + 0.13, 'zinc', 0.003),
+    S.tube([[x - 0.22, yC + 0.1, z - 0.12], [x - 0.22, yC + 0.3, z - 0.12], [x + 0.22, yC + 0.3, z - 0.12], [x + 0.22, yC + 0.1, z - 0.12]], 0.01, 'zinc', { sharp: true, radial: 8 })), [0, 0.25, 0]);
+  for (const [dx, dz] of [[-0.25, -0.08], [-0.25, 0.08], [0.25, -0.08], [0.25, 0.08]]) {
+    put('3', S.group(S.torus(0.01, 0.0014, ACIER, { axis: 'z', pos: [x + dx, yC + 0.2, z + dz] })), [dx * 0.6, 0.3, 0]);
+  }
+  for (const dz of [-0.05, 0, 0.05]) {
+    put('7', boulon(S, 0.375, 2.25, [x - 0.06, yC + 0.015, z + dz], 'x'), [-0.15, 0.12, 0]);
+    put('8', ecrou(S, 0.375, [x + 0.065, yC + 0.015, z + dz], 'x'), [0.15, 0.12, 0]);
+    put('9', rondelle(S, 0.375, [x - 0.062, yC + 0.015, z + dz], 'x'), [-0.12, 0.12, 0]);
+    put('9', rondelle(S, 0.375, [x + 0.062, yC + 0.015, z + dz], 'x'), [0.12, 0.12, 0]);
+    put('10', S.washer(0.3 * IN, 0.2 * IN, 0.09 * IN, VIS, { axis: 'x', pos: [x + 0.064, yC + 0.015, z + dz] }), [0.13, 0.12, 0]);
+  }
+  for (const [dx, dz] of [[-0.1, -0.1], [-0.1, 0.1], [0.1, -0.1], [0.1, 0.1]]) {
+    put('11', boulon(S, 0.3125, 2, [x + dx, yC + 0.05, z + dz]), [0, 0.4, 0]);
+    put('12', S.washer(0.26 * IN, 0.17 * IN, 0.08 * IN, VIS, { pos: [x + dx, yC + 0.047, z + dz] }), [0, 0.36, 0]);
+  }
+  return { view: { dir: [0.6, 0.6, 1] } };
+}
+
+// ------------------------------------------------------------------ cassette (P11), support de valves (P12)
+
+/** Cassette de tiges (CX026246) : berceau soudé à cinq rangées, sangle d'arrimage et visserie. */
+export function P11(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const { x0, x1, y0, y1, z0, z1 } = CAS;
+  const w = S.group();
+  for (const z of [z0, z1]) w.add(bx(S, x0, x1, y0 + 0.02, y0 + 0.08, z - 0.03, z + 0.03, JAUNE, 0.003));
+  for (const x of [x0 + 0.03, x1 - 0.03]) for (const z of [z0, z1]) w.add(bx(S, x - 0.03, x + 0.03, y0 + 0.02, y1, z - 0.03, z + 0.03, JAUNE, 0.003));
+  for (const x of [x0 + 0.03, (x0 + x1) / 2, x1 - 0.03]) {
+    const pts = [[z0, y0 + 0.1]];
+    for (let k = 0; k < 5; k++) { const zc = z0 + 0.064 + k * ((z1 - z0 - 0.128) / 4); pts.push([zc - 0.05, y0 + 0.1], [zc, y0 + 0.06], [zc + 0.05, y0 + 0.1]); }
+    pts.push([z1, y0 + 0.1], [z1, y0 + 0.14], [z0, y0 + 0.14]);
+    const prof = S.extrude(pts, 0.012, JAUNE, { center: false });
+    prof.rotation.y = -Math.PI / 2;
+    prof.position.set(x + 0.006, 0, 0);
+    w.add(prof);
+  }
+  for (const z of [z0, z1]) w.add(bx(S, x0, x1, y1 - 0.04, y1, z - 0.03, z + 0.03, JAUNE, 0.003));
+  for (const x of [x0 + 0.03, x1 - 0.03]) w.add(S.ring(0.04, 0.02, 0.015, JAUNE, { axis: 'x', pos: [x, y1 + 0.04, (z0 + z1) / 2] }), bx(S, x - 0.03, x + 0.03, y1 - 0.04, y1, z0, z1, JAUNE, 0.003));
+  put('2', w, [0, 0.35, 0]);
+  const xs = (x0 + x1) / 2 + 0.15;
+  put('1', S.group(S.tube([[xs, y0 + 0.05, z0 - 0.04], [xs, y1 + 0.012, z0 - 0.04], [xs, y1 + 0.012, z1 + 0.04], [xs, y0 + 0.05, z1 + 0.04]], 0.006, 'orange', { sharp: true, radial: 6 })), [0, 0.6, 0]);
+  for (const x of [x0 + 0.03, x1 - 0.03]) for (const dz of [-0.2, -0.07, 0.07, 0.2]) {
+    const p = [x, y1 + 0.004, (z0 + z1) / 2 + dz];
+    put('3', boulon(S, 0.375, 1.25, [p[0], p[1] + 0.002, p[2]]), [0, 0.6, 0]);
+    put('5', rondelle(S, 0.375, p), [0, 0.55, 0]);
+    put('7', ecrou(S, 0.375, [p[0], y1 - 0.045, p[2]]), [0, 0.2, 0]);
+  }
+  for (const x of reparti(x0 + 0.08, x1 - 0.08, 5)) for (const z of [z0, z1]) {
+    put('4', boulon(S, 0.75, 1.75, [x, y0 + 0.085, z]), [0, 0.5, 0]);
+    put('6', S.washer(0.8 * IN, 0.4 * IN, 0.19 * IN, VIS, { pos: [x, y0 + 0.081, z] }), [0, 0.45, 0]);
+  }
+  return { view: { dir: [0.7, 0.8, 1] } };
+}
+
+/**
+ * Support de valves (CX029044), à l'avant : plaque en T (logo et étiquettes des leviers sur les photos), garde à
+ * deux phares, distributeur de la grue derrière la plaque, arrêt d'urgence.
+ */
+export function P12(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const x = CH.x1 + 0.05, yT = 0.92;
+  put('1', S.group(
+    bx(S, x - 0.012, x, 0.48, yT, -0.33, 0.33, JAUNE, 0.004),
+    bx(S, x - 0.012, x, 0.06, 0.48, -0.1, 0.1, JAUNE, 0.004),
+    bx(S, x - 0.1, x - 0.012, 0.06, 0.08, -0.1, 0.1, JAUNE, 0.003),
+    bx(S, CH.x1, x - 0.012, 0.5, 0.56, -0.3, 0.3, JAUNE, 0.003),
+    S.tube([[x - 0.02, yT - 0.1, -0.45], [x - 0.02, 1.12, -0.45], [x - 0.02, 1.12, 0.45], [x - 0.02, yT - 0.1, 0.45]], 0.012, SOMBRE, { sharp: true, radial: 8 }),
+  ), [0.25, 0, 0]);
+  put('2', bx(S, CH.x1, x - 0.012, yT - 0.06, yT - 0.02, -0.3, 0.3, JAUNE, 0.003), [0.15, 0.1, 0]);
+  put('3', bx(S, x - 0.05, x - 0.012, 0.3, 0.36, 0.1, 0.18, JAUNE, 0.003), [0.2, 0, 0.1]);
+  put('4', bx(S, x, x + 0.002, yT - 0.06, yT - 0.015, -0.24, 0.24, 'inox', 0.001), [0.35, 0, 0]);
+  // Visserie : 5/16 (étiquette et plaque, 6 + 2 + 4), 3/8 (2 + 2), 1/2 (2), 3/4 (2, au châssis).
+  const xa = x + 0.003;
+  for (const dz of [-0.2, -0.12, -0.04, 0.04, 0.12, 0.2]) {
+    put('5', boulon(S, 0.3125, 1, [xa, yT - 0.0375, dz], 'x'), [0.3, 0, 0]);
+    put('19', ecrou(S, 0.3125, [x - 0.03, yT - 0.0375, dz], 'x'), [0.05, 0, 0]);
+    put('20', S.washer(0.26 * IN, 0.17 * IN, 0.08 * IN, VIS, { axis: 'x', pos: [x - 0.015, yT - 0.0375, dz] }), [0.1, 0, 0]);
+  }
+  for (const dz of [-0.28, 0.28]) {
+    put('18', boulon(S, 0.3125, 2.25, [xa, 0.52, dz], 'x'), [0.35, 0, 0]);
+    put('10', S.washer(0.34 * IN, 0.17 * IN, 0.06 * IN, VIS, { axis: 'x', pos: [x + 0.002, 0.52, dz] }), [0.32, 0, 0]);
+    put('20', S.washer(0.26 * IN, 0.17 * IN, 0.08 * IN, VIS, { axis: 'x', pos: [x - 0.015, 0.52, dz] }), [0.1, 0, 0]);
+  }
+  for (const [y, dz] of [[0.7, -0.28], [0.7, 0.28], [0.85, -0.28], [0.85, 0.28]]) put('21', boulon(S, 0.3125, 0.75, [xa, y, dz], 'x'), [0.25, 0, 0]);
+  for (const dz of [-0.28, 0.28]) put('20', S.washer(0.26 * IN, 0.17 * IN, 0.08 * IN, VIS, { axis: 'x', pos: [x - 0.015, 0.7, dz] }), [0.1, 0, 0]);
+  for (const y of [0.31, 0.35]) {
+    put('6', boulon(S, 0.375, 1.25, [xa, y, 0.12], 'x'), [0.3, 0, 0]);
+    put('7', boulon(S, 0.375, 1.5, [xa, y, 0.16], 'x'), [0.3, 0, 0]);
+  }
+  for (const dz of [0.12, 0.16]) for (const y of [0.31, 0.35]) {
+    put('11', rondelle(S, 0.375, [x + 0.002, y, dz], 'x'), [0.27, 0, 0]);
+    put('11', rondelle(S, 0.375, [x - 0.052, y, dz], 'x'), [0.12, 0, 0]);
+  }
+  for (const dz of [0.12, 0.16]) for (const y of [0.31, 0.35]) put('17', ecrou(S, 0.375, [x - 0.06, y, dz], 'x'), [0.1, 0, 0]);
+  for (const dz of [-0.05, 0.05]) {
+    put('8', boulon(S, 0.5, 1.75, [xa, 0.2, dz], 'x'), [0.3, 0, 0]);
+    put('12', rondelle(S, 0.5, [x + 0.002, 0.2, dz], 'x'), [0.27, 0, 0]);
+    put('14', S.washer(0.45 * IN, 0.26 * IN, 0.12 * IN, VIS, { axis: 'x', pos: [x - 0.04, 0.2, dz] }), [0.1, 0, 0]);
+    put('15', ecrou(S, 0.5, [x - 0.05, 0.2, dz], 'x'), [0.08, 0, 0]);
+  }
+  for (const dz of [-0.2, 0.2]) {
+    put('9', boulon(S, 0.75, 2.75, [CH.x1 + 0.02, 0.57, dz]), [0, 0.3, 0]);
+    put('13', S.washer(0.8 * IN, 0.4 * IN, 0.15 * IN, VIS, { pos: [CH.x1 + 0.02, 0.565, dz] }), [0, 0.27, 0]);
+    put('13', S.washer(0.8 * IN, 0.4 * IN, 0.15 * IN, VIS, { pos: [CH.x1 + 0.02, 0.49, dz] }), [0, -0.2, 0]);
+    put('16', ecrou(S, 0.75, [CH.x1 + 0.02, 0.475, dz]), [0, -0.25, 0]);
+  }
+  return { view: { dir: [1, 0.4, 0.5] } };
+}
+
+// ------------------------------------------------------------------ flèche (P13)
+
+/**
+ * Flèche (CX029315) : colonne verticale coulissant dans deux supports à patins d'usure (montants avant de la baie),
+ * levée par le vérin de 2,50 × 1,50 × 60 po, dont le fût descend sous le plateau entre les chenilles.
+ */
+export function P13(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const { x, z, cote: c, y0, y1, supports } = FL;
+  put('2', S.group(bx(S, x - c / 2, x + c / 2, y0, y1, z - c / 2, z + c / 2, JAUNE, 0.006),
+    bx(S, x - c / 2 - 0.02, x + c / 2 + 0.02, y1 - 0.02, y1, z - c / 2 - 0.02, z + c / 2 + 0.02, JAUNE, 0.004),
+    bx(S, x - 0.03, x + 0.03, y0 - 0.06, y0, z - c / 2 - 0.07, z - c / 2 + 0.01, JAUNE, 0.003)), [0.3, 0, 0]);
+  put('7', bx(S, x + c / 2, x + c / 2 + 0.06, y1 - 0.25, y1 - 0.19, z - 0.05, z + 0.05, JAUNE, 0.003), [0.45, 0, 0]);
+  const e = 0.03;
+  supports.forEach((ys) => {
+    put('4', S.group(
+      bx(S, x - c / 2 - e - 0.02, x - c / 2 - e, ys - 0.13, ys + 0.13, z - c / 2 - e - 0.02, z + c / 2 + e + 0.02, JAUNE, 0.003),
+      bx(S, x + c / 2 + e, x + c / 2 + e + 0.02, ys - 0.13, ys + 0.13, z - c / 2 - e - 0.02, z + c / 2 + e + 0.02, JAUNE, 0.003),
+      bx(S, x - c / 2 - e, x + c / 2 + e, ys - 0.13, ys + 0.13, z - c / 2 - e - 0.02, z - c / 2 - e, JAUNE, 0.003),
+      bx(S, x - c / 2 - e, x + c / 2 + e, ys - 0.13, ys + 0.13, z + c / 2 + e, z + c / 2 + e + 0.02, JAUNE, 0.003),
+      bx(S, BAIE.montants[2] + 0.04, x - c / 2 - e - 0.02, ys - 0.1, ys + 0.1, -0.05, 0.05, JAUNE, 0.004),
+    ), [0, 0, 0.3]);
+    for (const sx of [-1, 1]) for (const dy of [-0.06, 0.06]) {
+      const xx = x + sx * (c / 2 + e / 2);
+      put('6', bx(S, xx - e / 2, xx + e / 2, ys + dy - 0.05, ys + dy + 0.05, z - c / 2 + 0.01, z + c / 2 - 0.01, 'cream', 0.002), [sx * 0.15, 0, 0.15]);
+    }
+    for (const sx of [-1, 1]) {
+      const xx = x + sx * (c / 2 + e + 0.02);
+      put('5', bx(S, xx - 0.004, xx + 0.004, ys - 0.11, ys + 0.11, z - 0.06, z + 0.06, SOMBRE, 0.002), [sx * 0.25, 0, 0.15]);
+      put('3', bx(S, xx + sx * 0.004 - 0.006, xx + sx * 0.004 + 0.006, ys - 0.09, ys + 0.09, z - 0.05, z + 0.05, JAUNE, 0.002), [sx * 0.32, 0, 0.15]);
+      for (const dy of [-0.05, 0.05]) put('13', boulon(S, 0.5, 0.75, [xx + sx * 0.012, ys + dy, z], sx > 0 ? 'x' : '-x'), [sx * 0.4, 0, 0.15]);
+    }
+    for (const dy of [-0.08, -0.03, 0.03, 0.08]) for (const dz of [-0.035, 0.035]) {
+      put('14', boulon(S, 0.75, 2, [BAIE.montants[2] + 0.042, ys + dy, dz], 'x'), [0, 0, 0.3]);
+      put('15', ecrou(S, 0.75, [BAIE.montants[2] - 0.05, ys + dy, dz], 'x'), [-0.1, 0, 0.3]);
+    }
+  });
+  // Vérin vertical à côté de la colonne : fût ancré sous le plateau, tige à la tête de colonne.
+  const xc = x, zc = z - c / 2 - 0.06, ya = 0.12, yb = y1 - 0.05;
+  const cyl = S.hydCylinder(yb - ya, 2.5 * IN, { material: JAUNE, rodR: 0.75 * IN, ext: 0.12 });
+  cyl.rotation.z = Math.PI / 2;
+  put('1', at(S, S.group(cyl), [xc, ya, zc]), [0, 0, -0.3]);
+  put('8', S.group(S.cyl(0.5 * IN, 2.63 * IN, ACIER, { axis: 'x', pos: [xc, ya, zc] })), [0.2, 0, -0.3]);
+  put('8', S.group(S.cyl(0.5 * IN, 2.63 * IN, ACIER, { axis: 'x', pos: [xc, yb, zc] })), [0.2, 0, -0.3]);
+  for (const yp of [ya, yb]) {
+    put('9', boulon(S, 0.75, 2.75, [xc + 0.045, yp + 0.03, zc], 'x'), [0.3, 0, -0.3]);
+    put('11', ecrou(S, 0.75, [xc - 0.045, yp + 0.03, zc], 'x'), [-0.1, 0, -0.3]);
+    put('10', rondelle(S, 0.75, [xc + 0.043, yp + 0.03, zc], 'x'), [0.27, 0, -0.3]);
+    put('10', rondelle(S, 0.75, [xc - 0.043, yp + 0.03, zc], 'x'), [-0.08, 0, -0.3]);
+  }
+  for (const dz of [-0.03, 0.03]) {
+    put('12', boulon(S, 0.375, 0.75, [x + c / 2 + 0.061, y1 - 0.22, z + dz], 'x'), [0.55, 0, 0]);
+    put('16', rondelle(S, 0.375, [x + c / 2 + 0.06, y1 - 0.22, z + dz], 'x'), [0.52, 0, 0]);
+  }
+  return { view: { dir: [1, 0.5, 0.8] } };
+}
+
+// ------------------------------------------------------------------ manipulateur : grue (P15 à P18) et pince (P19 à P24)
+
+/** Repère de la grue : origine sur l'axe d'orientation, X local vers le bout de grue. */
+function repereGrue(S, ...objets) {
+  const g = S.group(...objets);
+  const dx = GR.bout[0] - GR.x, dz = GR.bout[1] - FL.z;
+  g.position.set(GR.x, 0, FL.z);
+  g.rotation.y = -Math.atan2(dz, dx);
+  return g;
+}
+/** Longueur de la grue repliée, de l'axe d'orientation au bout. */
+const LG = Math.hypot(GR.bout[0] - GR.x, GR.bout[1] - FL.z);
+const YB = GR.yBase + 0.23; // hauteur de l'axe des bras de grue (photos : bras à 1,7 m du sol)
+
+/** Couronne d'orientation (CX027308) : plaque sur la flèche, couronne SE9B, plaque d'ancrage, visserie. */
+export function P18(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const y0 = GR.yBase;
+  put('3', bx(S, GR.x - 0.14, GR.x + 0.14, y0, y0 + 0.02, FL.z - 0.14, FL.z + 0.14, JAUNE, 0.003), [0, -0.1, 0]);
+  put('2', S.group(S.cyl(0.155, 0.07, SOMBRE, { pos: [GR.x, y0 + 0.055, FL.z] }), S.cyl(0.13, 0.05, NOIR, { pos: [GR.x, y0 + 0.115, FL.z] }),
+    bx(S, GR.x + 0.1, GR.x + 0.2, y0 + 0.03, y0 + 0.1, FL.z - 0.05, FL.z + 0.05, SOMBRE, 0.006), S.cyl(0.035, 0.09, NOIR, { axis: 'x', pos: [GR.x + 0.24, y0 + 0.065, FL.z] })), [0, 0.1, 0]);
+  put('4', bx(S, GR.x - 0.13, GR.x + 0.13, y0 + 0.14, y0 + 0.165, FL.z - 0.13, FL.z + 0.13, JAUNE, 0.003), [0, 0.3, 0]);
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    put('1', S.bolt(0.012, 0.04, VIS, { pos: [GR.x + Math.cos(a) * 0.118, y0 + 0.166, FL.z + Math.sin(a) * 0.118] }), [0, 0.45, 0]);
+  }
+  for (let i = 0; i < 15; i++) {
+    const a = ((i + 0.5) / 15) * Math.PI * 2;
+    put('5', S.bolt(0.625 * IN, 3 * IN, 'blackOxide', { head: 'socket', pos: [GR.x + Math.cos(a) * 0.14, y0 + 0.021, FL.z + Math.sin(a) * 0.14] }), [0, -0.3, 0]);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    put('6', S.washer(0.45 * IN, 0.26 * IN, 0.1 * IN, VIS, { pos: [GR.x + Math.cos(a) * 0.118, y0 + 0.166, FL.z + Math.sin(a) * 0.118] }), [0, 0.4, 0]);
+    put('7', S.washer(0.55 * IN, 0.33 * IN, 0.1 * IN, VIS, { pos: [GR.x + Math.cos(a + 0.2) * 0.14, y0 + 0.022, FL.z + Math.sin(a + 0.2) * 0.14] }), [0, -0.25, 0]);
+  }
+  return { view: { dir: [0.8, 0.8, 1] } };
+}
+
+/** Grue Hiab (CP000150) : bras intérieur sur colonne, rallonges I et II, axes, attaches, patins. */
+export function P16(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const yc = GR.yBase + 0.165;
+  // Bras intérieur avec sa colonne (le bras inclut l'axe CX021881).
+  put('1', repereGrue(S,
+    bx(S, -0.1, 0.1, yc, YB, -0.08, 0.08, BRAS, 0.008),
+    at(S, S.hydCylinder(0.5, 0.07, { material: BLEU, ext: 0.25 }), [-0.08, YB + 0.11, 0]),
+    bx(S, -0.12, LG - 0.55, YB - 0.065, YB + 0.065, -0.065, 0.065, BRAS, 0.008),
+    bx(S, -0.16, -0.08, YB - 0.09, YB + 0.03, -0.085, 0.085, BRAS, 0.006)), [0, 0.3, 0]);
+  put('2', repereGrue(S, bx(S, LG - 0.75, LG - 0.25, YB - 0.05, YB + 0.05, -0.05, 0.05, BRAS, 0.006)), [0, 0.5, 0]);
+  put('3', repereGrue(S, bx(S, LG - 0.5, LG - 0.02, YB - 0.037, YB + 0.037, -0.037, 0.037, BRAS, 0.005),
+    bx(S, LG - 0.05, LG + 0.02, YB - 0.06, YB + 0.04, -0.045, 0.045, BRAS, 0.004)), [0, 0.7, 0]);
+  // Axes : CX021881 (pied du bras, à la colonne) et CP000543 (bout de grue).
+  put('5', repereGrue(S, S.cyl(0.02, 0.2, ACIER, { axis: 'z', pos: [-0.12, YB - 0.03, 0] })), [0, 0.3, 0.3]);
+  put('6', repereGrue(S, S.cyl(0.016, 0.12, ACIER, { axis: 'z', pos: [LG, YB - 0.04, 0] })), [0, 0.7, 0.3]);
+  for (const s of [-1, 1]) {
+    put('7', repereGrue(S, bx(S, -0.14, -0.1, YB - 0.05, YB - 0.01, s * 0.1 - 0.008, s * 0.1 + 0.008, SOMBRE, 0.002)), [0, 0.3, s * 0.35]);
+    put('9', repereGrue(S, bx(S, LG - 0.02, LG + 0.02, YB - 0.06, YB - 0.02, s * 0.06 - 0.006, s * 0.06 + 0.006, SOMBRE, 0.002)), [0, 0.7, s * 0.35]);
+    for (const dy of [-0.045, -0.015]) put('8', repereGrue(S, S.bolt(0.008, 0.012, VIS, { axis: s > 0 ? 'z' : '-z', pos: [-0.12, YB + dy, s * 0.108] })), [0, 0.3, s * 0.45]);
+    for (const dx of [-0.01, 0.01]) put('10', repereGrue(S, S.bolt(0.006, 0.012, VIS, { axis: s > 0 ? 'z' : '-z', pos: [LG + dx, YB - 0.025, s * 0.066] })), [0, 0.7, s * 0.45]);
+    for (const dx of [-0.01, 0.01]) put('11', repereGrue(S, S.washer(0.007, 0.0035, 0.0015, VIS, { axis: 'z', pos: [LG + dx, YB - 0.025, s * 0.067] })), [0, 0.7, s * 0.42]);
+    put('12', repereGrue(S, bx(S, -0.11, -0.09, YB - 0.05, YB - 0.01, s * 0.092 - 0.00025, s * 0.092 + 0.00025, 'brass', 0)), [0, 0.3, s * 0.3]);
+    put('12', repereGrue(S, bx(S, -0.13, -0.11, YB - 0.05, YB - 0.01, s * 0.092 - 0.0005, s * 0.092 + 0.0005, 'brass', 0)), [0, 0.3, s * 0.3]);
+  }
+  // Butées de rallonge (deux), patins de glissement (quatre) et cales.
+  put('13', repereGrue(S, bx(S, LG - 0.73, LG - 0.71, YB + 0.05, YB + 0.065, -0.02, 0.02, SOMBRE, 0.002)), [0, 0.6, 0]);
+  put('13', repereGrue(S, bx(S, LG - 0.48, LG - 0.46, YB + 0.037, YB + 0.05, -0.02, 0.02, SOMBRE, 0.002)), [0, 0.8, 0]);
+  const patins = [[LG - 0.57, 0.065], [LG - 0.57, -0.065], [LG - 0.27, 0.05], [LG - 0.27, -0.05]];
+  patins.forEach(([px, py]) => {
+    put('18', repereGrue(S, bx(S, px - 0.03, px + 0.03, YB + py - 0.006, YB + py + 0.006, -0.03, 0.03, 'cream', 0.002)), [0, 0.5 + 0.3 * Math.sign(py) * 0, 0.2]);
+    put('19', repereGrue(S, bx(S, px - 0.025, px + 0.025, YB + py + Math.sign(py) * 0.007, YB + py + Math.sign(py) * 0.008, -0.025, 0.025, 'brass', 0)), [0, 0.55, 0.25]);
+    put('19', repereGrue(S, bx(S, px - 0.025, px + 0.025, YB + py + Math.sign(py) * 0.009, YB + py + Math.sign(py) * 0.011, -0.025, 0.025, 'brass', 0)), [0, 0.6, 0.25]);
+  });
+  for (const s of [-1, 1]) {
+    put('20', repereGrue(S, S.bolt(0.008, 0.022, VIS, { axis: s > 0 ? 'z' : '-z', pos: [LG - 0.72, YB + 0.058, s * 0.051] })), [0, 0.6, s * 0.2]);
+    put('21', repereGrue(S, S.bolt(0.008, 0.016, VIS, { axis: s > 0 ? 'z' : '-z', pos: [LG - 0.47, YB + 0.043, s * 0.038] })), [0, 0.8, s * 0.2]);
+  }
+  return { view: { dir: [0.4, 0.7, 1] } };
+}
+
+/** Patins d'usure de remplacement de la grue (CX007146) : glissières, retenues, vis M16 et écrous à embase. */
+export function P17(api) {
+  const { S } = api;
+  const put = poseur(api);
+  [[LG - 0.25, 0.05], [LG - 0.25, -0.05], [LG - 0.55, 0.065], [LG - 0.55, -0.065]].forEach(([px, py], i) => {
+    const sy = Math.sign(py);
+    put('3', repereGrue(S, bx(S, px - 0.035, px + 0.035, YB + py - 0.004 * sy, YB + py + 0.004 * sy, -0.035, 0.035, 'cream', 0.002)), [0, sy * 0.15, 0.2]);
+    put('4', repereGrue(S, bx(S, px - 0.045, px + 0.045, YB + py + sy * 0.005, YB + py + sy * 0.011, -0.045, 0.045, SOMBRE, 0.002)), [0, sy * 0.22, 0.2]);
+    put('1', repereGrue(S, S.bolt(0.016, 0.035, VIS, { axis: 'z', pos: [px, YB + py + sy * 0.008, 0.06 + (i % 2) * 0.001] })), [0, sy * 0.25, 0.35]);
+    put('2', repereGrue(S, S.nut(0.024, 0.014, VIS, { axis: 'z', pos: [px, YB + py + sy * 0.008, -0.055] })), [0, sy * 0.25, -0.3]);
+  });
+  return { view: { dir: [0.4, 0.6, 1] } };
+}
+
+/** Grue montée (CX027307) : grue, couronne, plaques, axe, porte-boyaux, phare de travail, chaîne, visserie. */
+export function P15(api) {
+  const { S } = api;
+  const put = poseur(api);
+  put('10', api.sub('P18'), [0, -0.2, 0]);
+  put('2', api.sub('P16'), [0, 0.3, 0]);
+  put('6', api.sub('P17'), [0, 0.55, 0.3]);
+  // Plaque de fixation de la pince sous le bout de grue, plaque pliée (capot de la colonne).
+  put('5', repereGrue(S, bx(S, LG - 0.06, LG + 0.06, YB - 0.075, YB - 0.06, -0.05, 0.05, JAUNE, 0.003)), [0, 0.5, 0]);
+  put('7', repereGrue(S, bx(S, -0.16, 0.12, YB + 0.065, YB + 0.075, -0.09, 0.09, JAUNE, 0.003), bx(S, 0.11, 0.12, YB - 0.06, YB + 0.075, -0.09, 0.09, JAUNE, 0.003)), [0, 0.45, 0]);
+  // Axe CX021881 (déjà au bras intérieur : repère 5 de la grue) et deux plaques d'axe.
+  put('8', repereGrue(S, S.cyl(0.02, 0.025, ACIER, { axis: 'z', pos: [-0.12, YB - 0.03, 0.115] })), [0, 0.35, 0.4]);
+  for (const s of [-1, 1]) put('9', repereGrue(S, bx(S, -0.15, -0.09, YB - 0.06, YB, s * 0.112 - 0.003, s * 0.112 + 0.003, JAUNE, 0.002)), [0, 0.3, s * 0.5]);
+  // Deux porte-boyaux, dix colliers 3/4 et deux colliers de 2 1/2 po le long des bras.
+  for (const xg of [0.2, LG - 0.65]) put('11', repereGrue(S, bx(S, xg - 0.015, xg + 0.015, YB + 0.065, YB + 0.13, 0.03, 0.09, JAUNE, 0.002), S.ring(0.03, 0.024, 0.02, JAUNE, { axis: 'x', pos: [xg, YB + 0.14, 0.06] })), [0, 0.35, 0.2]);
+  const boyaux = [];
+  for (const dz of [-0.02, 0.02]) boyaux.push([[-0.05, YB + 0.14, 0.06 + dz], [LG - 0.6, YB + 0.14, 0.06 + dz]]);
+  reparti(0.05, LG - 0.7, 5).forEach((xg) => {
+    for (const dz of [-0.02, 0.02]) put('4', repereGrue(S, S.torus(0.012, 0.0025, VIS, { axis: 'x', pos: [xg, YB + 0.14, 0.06 + dz] })), [0, 0.4, 0.25]);
+  });
+  for (const xg of [0.35, LG - 0.8]) put('3', repereGrue(S, S.torus(0.033, 0.003, VIS, { axis: 'x', pos: [xg, YB + 0.14, 0.06] })), [0, 0.45, 0.3]);
+  // Phare de travail : support soudé et monture.
+  put('12', repereGrue(S, bx(S, 0.12, 0.2, YB + 0.065, YB + 0.08, -0.09, -0.03, JAUNE, 0.002)), [0, 0.4, -0.25]);
+  put('13', repereGrue(S, bx(S, 0.15, 0.17, YB + 0.08, YB + 0.13, -0.07, -0.05, JAUNE, 0.002)), [0, 0.5, -0.25]);
+  put('1', repereGrue(S, S.bolt(0.008, 0.016, VIS, { pos: [0.16, YB + 0.132, -0.06] })), [0, 0.6, -0.25]);
+  // Deux maillons droits 4/0 (chaîne de retenue de la pince), deux vis 5/16 et rondelles.
+  for (const k of [0, 1]) put('14', repereGrue(S, S.torus(0.016, 0.004, 'zinc', { axis: k ? 'x' : 'z', pos: [LG + 0.03, YB - 0.09 - k * 0.025, 0] })), [0.1, 0.3, 0.2]);
+  for (const s of [-1, 1]) {
+    put('15', repereGrue(S, S.bolt(0.3125 * IN, 1.375 * IN, VIS, { axis: s > 0 ? 'z' : '-z', pos: [LG, YB - 0.068, s * 0.052] })), [0, 0.5, s * 0.25]);
+    put('16', repereGrue(S, S.washer(0.007, 0.004, 0.002, VIS, { axis: 'z', pos: [LG, YB - 0.068, s * 0.051] })), [0, 0.5, s * 0.22]);
+  }
+  return { view: { dir: [0.4, 0.7, 1] } };
+}
+
+/** Pince : repère local, origine sur l'axe du rotateur au bout de grue, mâchoire le long de X machine. */
+function reperePince(S, ...objets) {
+  const g = S.group(...objets);
+  g.position.set(GR.bout[0], 0, GR.bout[1]);
+  return g;
+}
+const YR = PI_.y; // haut du rotateur
+const YA = YR - 0.19; // axe des actionneurs 180°
+const YM = YA - 0.16; // axe de la mâchoire
+
+/** Mâchoire fixe (CX031061) : mâchoire usinée et ses deux bagues. */
+export function P23(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const prof = [[0.02, 0.05], [0.02, -0.04], [-0.02, -0.11], [-0.1, -0.13], [-0.13, -0.1], [-0.1, -0.09], [-0.04, -0.07], [-0.02, -0.02], [-0.02, 0.05]];
+  const j = S.extrude(prof, 0.08, SOMBRE, { center: true });
+  j.rotation.y = Math.PI / 2;
+  put('1', reperePince(S, at(S, j, [0, YM, 0])), [0, 0, -0.1]);
+  for (const dx of [-0.025, 0.025]) put('2', reperePince(S, S.ring(0.75 * IN, 0.625 * IN, 1.5 * IN * 0.5, 'brass', { axis: 'x', pos: [dx, YM + 0.03, 0] })), [dx * 6, 0.1, 0]);
+  return { view: { dir: [1, 0.4, 0.3] } };
+}
+
+/** Mâchoire mobile (CX031806) : mécano-soudure. */
+export function P24(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const prof = [[-0.02, 0.05], [-0.02, -0.04], [0.02, -0.11], [0.1, -0.13], [0.13, -0.1], [0.1, -0.09], [0.04, -0.07], [0.02, -0.02], [0.02, 0.05]];
+  const j = S.extrude(prof, 0.07, JAUNE, { center: true });
+  j.rotation.y = Math.PI / 2;
+  put('1', reperePince(S, at(S, j, [0, YM, 0.0])), [0, 0, 0.1]);
+  return { view: { dir: [1, 0.4, -0.3] } };
+}
+
+/** Mâchoire de pince (CX031060) : mâchoires fixe et mobile, vérin 1,75 × 2,5 po, axes, garnitures, graisseurs. */
+export function P22(api) {
+  const { S } = api;
+  const put = poseur(api);
+  put('12', api.sub('P23'), [0, 0, -0.12]);
+  put('13', api.sub('P24'), [0, 0, 0.12]);
+  // Garnitures de serrage haute et basse (côté mâchoire fixe).
+  put('11', reperePince(S, bx(S, -0.035, 0.035, YM - 0.07, YM - 0.06, -0.06, -0.025, 'cream', 0.002)), [0, 0.1, -0.2]);
+  put('10', reperePince(S, bx(S, -0.035, 0.035, YM - 0.125, YM - 0.115, -0.1, -0.06, 'cream', 0.002)), [0, -0.1, -0.2]);
+  // Vérin de mâchoire au-dessus, entre l'oreille fixe et la mâchoire mobile.
+  const v = S.hydCylinder(0.13, 1.75 * IN, { material: SOMBRE, ext: 0.3 });
+  v.rotation.y = Math.PI / 2;
+  put('1', reperePince(S, at(S, S.group(v), [0, YM + 0.08, 0.07])), [0, 0.15, 0]);
+  // Axes : pied du vérin, tête du vérin (Ø 1,00) et articulation de la mâchoire (Ø 1,25).
+  put('7', reperePince(S, S.cyl(0.5 * IN, 4.13 * IN, ACIER, { axis: 'x', pos: [0, YM + 0.08, 0.07] })), [0.15, 0.15, 0]);
+  put('8', reperePince(S, S.cyl(0.5 * IN, 5.47 * IN, ACIER, { axis: 'x', pos: [0, YM + 0.08, -0.06] })), [0.2, 0.15, 0]);
+  put('9', reperePince(S, S.cyl(0.625 * IN, 5.47 * IN, ACIER, { axis: 'x', pos: [0, YM + 0.03, 0] })), [0.25, 0, 0]);
+  // Rondelles de butée : quatre de 1 1/4 × 1/16, deux de 1 1/4 × 1/8, quatre de 1 × 1/16.
+  for (const dx of [-0.045, -0.042, 0.042, 0.045]) put('4', reperePince(S, S.washer(0.9 * IN, 0.64 * IN, IN / 16, 'brass', { axis: 'x', pos: [dx, YM + 0.03, 0] })), [dx * 5, 0, 0]);
+  for (const dx of [-0.048, 0.048]) put('5', reperePince(S, S.washer(0.9 * IN, 0.64 * IN, IN / 8, 'brass', { axis: 'x', pos: [dx, YM + 0.03, 0] })), [dx * 6, 0, 0]);
+  for (const [dx, z] of [[-0.03, 0.07], [0.03, 0.07], [-0.03, -0.06], [0.03, -0.06]]) put('6', reperePince(S, S.washer(0.75 * IN, 0.52 * IN, IN / 16, 'brass', { axis: 'x', pos: [dx, YM + 0.08, z] })), [dx * 5, 0.15, 0]);
+  // Graisseurs : deux coudés à 90° (axes de vérin), un droit (articulation).
+  for (const z of [0.07, -0.06]) put('2', reperePince(S, S.fitting(0.004, 0.012, 'brass', { elbow: true, pos: [0.06, YM + 0.08, z] })), [0.2, 0.2, 0]);
+  put('3', reperePince(S, S.fitting(0.004, 0.014, 'brass', { axis: 'x', pos: [0.075, YM + 0.03, 0] })), [0.25, 0, 0]);
+  // Vis 3/8 (garnitures) et 1/2 (mâchoire fixe sur ses supports), rondelles.
+  for (const dx of [-0.02, 0, 0.02]) {
+    put('14', reperePince(S, S.bolt(0.375 * IN, 0.75 * IN, VIS, { axis: '-z', pos: [dx, YM - 0.065, -0.068] })), [0, 0.1, -0.3]);
+    put('16', reperePince(S, S.washer(0.4 * IN, 0.2 * IN, 0.08 * IN, VIS, { axis: 'z', pos: [dx, YM - 0.065, -0.066] })), [0, 0.1, -0.27]);
+  }
+  for (const dx of [-0.03, -0.01, 0.01, 0.03]) for (const s of [-1, 1]) {
+    put('15', reperePince(S, S.bolt(0.5 * IN, 1.25 * IN, VIS, { pos: [dx, YM + 0.052, s * 0.015] })), [0, 0.3, 0]);
+    put('17', reperePince(S, S.washer(0.5 * IN, 0.26 * IN, 0.1 * IN, VIS, { pos: [dx, YM + 0.05, s * 0.015] })), [0, 0.27, 0]);
+  }
+  return { view: { dir: [1, 0.5, 0.6] } };
+}
+
+/** Pince à tiges (CX030974) : rotateur 360°, deux actionneurs 180° sur leurs supports, mâchoire, tubes, garde. */
+export function P19(api) {
+  const { S } = api;
+  const put = poseur(api);
+  // Rotateur 360° à axe vertical, sous la plaque de fixation de la grue.
+  put('2', reperePince(S, S.cyl(0.055, 0.14, SOMBRE, { pos: [0, YR - 0.07, 0] }), S.cyl(0.07, 0.02, SOMBRE, { pos: [0, YR - 0.01, 0] }), S.cyl(0.07, 0.02, SOMBRE, { pos: [0, YR - 0.13, 0] })), [0, 0.3, 0]);
+  // Deux supports d'actionneur soudés et deux actionneurs 180° à axe horizontal (le long de X).
+  for (const s of [-1, 1]) {
+    put('6', reperePince(S, bx(S, s * 0.05 - 0.008, s * 0.05 + 0.008, YA - 0.06, YR - 0.14, -0.08, 0.08, JAUNE, 0.002)), [s * 0.2, 0.15, 0]);
+    put('1', reperePince(S, S.cyl(0.045, 0.1, SOMBRE, { axis: 'x', pos: [s * 0.11, YA, 0] }), S.cyl(0.05, 0.015, SOMBRE, { axis: 'x', pos: [s * 0.165, YA, 0] })), [s * 0.3, 0.1, 0]);
+    put('3', reperePince(S, S.group(S.nut(1.1 * IN, 0.6 * IN, VIS, { axis: 'x', pos: [s * 0.18, YA, 0] }), S.ball(0.4 * IN, VIS, { pos: [s * 0.19, YA, 0] }))), [s * 0.45, 0.1, 0]);
+    put('4', reperePince(S, S.cyl(0.02, 0.12, JAUNE, { pos: [s * 0.05, YA - 0.09, 0.06] })), [s * 0.25, 0, 0.15]);
+  }
+  put('5', api.sub('P22'), [0, -0.3, 0]);
+  // Garde au-dessus de la mâchoire.
+  put('7', reperePince(S, bx(S, -0.09, 0.09, YA - 0.06, YA - 0.05, -0.1, 0.1, JAUNE, 0.002)), [0, -0.05, 0.25]);
+  // Visserie : 2 vis 1/4 (garde), 32 vis 3/8 (actionneurs sur supports), 8 vis 3/8 (rotateur), 2 vis 3/4 × 10,50 (traversantes), 8 vis 3/4 × 3,25 et écrous.
+  for (const s of [-1, 1]) {
+    put('8', reperePince(S, S.bolt(0.25 * IN, 2 * IN, VIS, { pos: [s * 0.08, YA - 0.049, 0.09] })), [0, 0.1, 0.3]);
+    put('13', reperePince(S, S.washer(0.27 * IN, 0.14 * IN, 0.06 * IN, VIS, { pos: [s * 0.08, YA - 0.05, 0.09] })), [0, 0.08, 0.3]);
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const p = [s * 0.06, YA + Math.cos(a) * 0.038, Math.sin(a) * 0.038];
+    put('9', reperePince(S, S.bolt(0.375 * IN, 1 * IN, VIS, { axis: s > 0 ? '-x' : 'x', pos: p })), [s * 0.35, 0.1, 0]);
+    put('14', reperePince(S, S.washer(0.4 * IN, 0.2 * IN, 0.08 * IN, VIS, { axis: 'x', pos: [p[0] - s * 0.001, p[1], p[2]] })), [s * 0.33, 0.1, 0]);
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const p = [Math.cos(a) * 0.055, YR + 0.002, Math.sin(a) * 0.055];
+    put('10', reperePince(S, S.bolt(0.375 * IN, 1.25 * IN, VIS, { pos: p })), [0, 0.45, 0]);
+    put('14', reperePince(S, S.washer(0.4 * IN, 0.2 * IN, 0.08 * IN, VIS, { pos: [p[0], YR + 0.001, p[2]] })), [0, 0.42, 0]);
+  }
+  for (const z of [-0.06, 0.06]) {
+    put('11', reperePince(S, S.bolt(0.75 * IN, 10.5 * IN, VIS, { axis: 'x', pos: [-0.14, YA - 0.08, z] })), [-0.3, 0, 0]);
+    put('15', reperePince(S, S.washer(0.8 * IN, 0.4 * IN, 0.15 * IN, VIS, { axis: 'x', pos: [-0.142, YA - 0.08, z] })), [-0.28, 0, 0]);
+    put('15', reperePince(S, S.washer(0.8 * IN, 0.4 * IN, 0.15 * IN, VIS, { axis: 'x', pos: [0.124, YA - 0.08, z] })), [0.28, 0, 0]);
+  }
+  for (const s of [-1, 1]) for (const z of [-0.06, -0.02, 0.02, 0.06]) {
+    put('12', reperePince(S, S.bolt(0.75 * IN, 3.25 * IN, VIS, { pos: [s * 0.05, YR - 0.139, z] })), [s * 0.1, 0.3, 0]);
+    put('15', reperePince(S, S.washer(0.8 * IN, 0.4 * IN, 0.15 * IN, VIS, { pos: [s * 0.05, YR - 0.14, z] })), [s * 0.1, 0.27, 0]);
+    put('16', reperePince(S, S.nut(1.1 * IN, 0.65 * IN, VIS, { pos: [s * 0.05, YR - 0.22, z] })), [s * 0.1, 0.05, 0]);
+    put('15', reperePince(S, S.washer(0.8 * IN, 0.4 * IN, 0.15 * IN, VIS, { pos: [s * 0.05, YR - 0.205, z] })), [s * 0.1, 0.08, 0]);
+  }
+  return { view: { dir: [1, 0.5, 0.8] } };
+}
+
+/** Manipulateur de tiges (CX031808) : grue montée et pince. */
+export function P14(api) {
+  api.part('1', api.sub('P15'), [0, 0.25, 0]);
+  api.part('2', api.sub('P19'), [0, -0.25, 0]);
+  return { view: { dir: [0.6, 0.6, 1] } };
+}
+
+// ------------------------------------------------------------------ hydraulique (P25 à P27)
+
+/** Réservoir hydraulique de 8 gal (CP000166), à l'avant gauche du module arrière. */
+const RES = { x0: -0.47, x1: -0.19, y0: 0.68, y1: 1.02, z0: -0.55, z1: -0.2 };
+export function P26(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const R = RES;
+  put('1', bx(S, R.x0, R.x1, R.y0, R.y1, R.z0, R.z1, JAUNE, 0.008), [0, -0.1, 0]);
+  put('2', bx(S, R.x0, R.x1, R.y1, R.y1 + 0.003, R.z0, R.z1, NOIR, 0.001), [0, 0.12, 0]);
+  put('5', bx(S, R.x0 - 0.01, R.x1 + 0.01, R.y1 + 0.003, R.y1 + 0.013, R.z0 - 0.01, R.z1 + 0.01, JAUNE, 0.003), [0, 0.22, 0]);
+  put('3', S.group(S.cyl(0.5 * IN, 0.15, ACIER, { axis: 'x', pos: [R.x1 + 0.07, 0.72, -0.38] })), [0.2, 0, 0]);
+  put('4', S.group(S.cyl(0.03, 0.02, 'glass', { axis: 'z', pos: [-0.33, 0.85, R.z0 - 0.01] }), S.ring(0.035, 0.025, 0.012, ACIER, { axis: 'z', pos: [-0.33, 0.85, R.z0 - 0.012] })), [0, 0, -0.2]);
+  const pts = [];
+  for (const x of [R.x0 + 0.02, (R.x0 + R.x1) / 2 - 0.05, (R.x0 + R.x1) / 2 + 0.05, R.x1 - 0.02]) for (const z of [R.z0 + 0.02, R.z1 - 0.02]) pts.push([x, R.y1 + 0.014, z]);
+  pts.forEach((p) => {
+    put('7', boulon(S, 0.375, 2.25, [p[0], p[1] + 0.002, p[2]]), [0, 0.35, 0]);
+    put('6', rondelle(S, 0.375, p), [0, 0.3, 0]);
+  });
+  return { view: { dir: [0.6, 0.7, -1] } };
+}
+
+/** Filtre haute pression Argo (CX001670). */
+const FHP = [-0.26, 0.85, 0.5];
+export function P27(api) {
+  const { S } = api;
+  const put = poseur(api);
+  const p = FHP;
+  put('1', S.group(S.cyl(0.04, 0.18, 'grey', { pos: [p[0], p[1] - 0.04, p[2]] }), bx(S, p[0] - 0.05, p[0] + 0.05, p[1] + 0.05, p[1] + 0.1, p[2] - 0.05, p[2] + 0.05, 'castAlu', 0.004)), [0, -0.1, 0]);
+  put('2', S.ring(0.034, 0.03, 0.003, 'cream', { pos: [p[0], p[1] + 0.04, p[2]] }), [0, 0.1, 0.1]);
+  put('3', S.torus(0.034, 0.002, NOIR, { pos: [p[0], p[1] + 0.045, p[2]] }), [0, 0.15, 0.1]);
+  put('4', S.group(S.shell(0.028, 0.012, 0.15, 'cream', { pos: [p[0], p[1] - 0.04, p[2]] })), [0, -0.3, 0.2]);
+  put('5', S.group(S.cyl(0.012, 0.03, 'lampRed', { pos: [p[0], p[1] + 0.115, p[2]] })), [0, 0.25, 0]);
+  put('6', S.torus(0.012, 0.0015, NOIR, { pos: [p[0], p[1] + 0.1, p[2]] }), [0, 0.2, 0]);
+  return { view: { dir: [0.6, 0.5, 1] } };
+}
+
+/** Composants du schéma hydraulique (CX026268) à leur place sur la machine. */
+export function P25(api) {
+  const { S } = api;
+  const put = poseur(api);
+  // Pompe 74 cm³ au volant du moteur, accumulateur à côté.
+  put('1', S.group(S.cyl(0.07, 0.16, SOMBRE, { axis: 'x', pos: [-0.56, 0.88, 0.3] }), bx(S, -0.66, -0.63, 0.8, 0.96, 0.22, 0.38, SOMBRE, 0.004)), [0.3, 0, 0]);
+  put('3', S.group(S.cyl(0.05, 0.26, 'blue', { pos: [-0.25, 0.82, 0.33] }), S.ball(0.05, 'blue', { pos: [-0.25, 0.95, 0.33] })), [0, 0.2, 0.3]);
+  // Distributeur de translation à 6 leviers, sur le haut du mur avant de la plateforme (leviers vers l'opérateur).
+  const vt = S.valveBank(6, { sw: 0.05, h: 0.13, d: 0.11 });
+  vt.rotation.y = Math.PI / 2;
+  put('4', at(S, S.group(vt), [PLAT.x1 - 0.06, CF.y1 - 0.02, -0.31]), [-0.3, 0.2, 0]);
+  // Distributeur Hiab à 7 sections, derrière la plaque du support de valves à l'avant.
+  const vg = S.valveBank(7, { sw: 0.045, h: 0.12, d: 0.1 });
+  vg.rotation.y = Math.PI / 2;
+  put('5', at(S, S.group(vg), [CH.x1 - 0.06, 0.78, 0]), [0.3, 0.1, 0]);
+  // Clapets à cartouche sur la face intérieure du panneau avant du module.
+  const bloc = (x, y, z, w = 0.05) => bx(S, x - 0.025, x + 0.025, y - 0.025, y + 0.025, z - w / 2, z + w / 2, 'castAlu', 0.003);
+  const cart = (z) => S.group(bloc(-0.2, 1.18, z, 0.045), S.cyl(0.012, 0.05, ACIER, { axis: 'x', pos: [-0.25, 1.18, z] }));
+  const zc = reparti(0.04, 0.5, 7);
+  put('6', cart(zc[0]), [-0.3, 0.2, 0]);
+  put('7', S.group(S.cyl(0.012, 0.03, 'brass', { axis: 'x', pos: [-0.46, 0.88, 0.3] })), [0.1, 0.15, 0]);
+  put('8', S.group(S.cyl(0.012, 0.08, ACIER, { pos: [-0.25, RES.y1 + 0.05, -0.25] }), S.cyl(0.02, 0.025, NOIR, { pos: [-0.25, RES.y1 + 0.03, -0.25] })), [0, 0.3, 0]);
+  for (const z of [0.25, 0.42]) put('9', bx(S, -0.19, -0.17, 1.05, 1.1, z - 0.025, z + 0.025, JAUNE, 0.002), [0.1, 0.1, 0]);
+  put('11', cart(zc[1]), [-0.3, 0.2, 0]);
+  put('12', api.sub('P26'), [0, 0.1, -0.35]);
+  put('13', S.group(bx(S, -0.38, -0.3, RES.y1 + 0.013, RES.y1 + 0.05, -0.42, -0.34, 'castAlu', 0.004)), [0, 0.4, 0]);
+  put('14', S.filterCanister(0.035, 0.12, 'blue', { head: 'castAlu' }), [0, 0.5, 0]).position.set(-0.34, RES.y1 + 0.11, -0.38);
+  // Refroidisseur d'huile : grand caisson rouge à l'arrière droit, grille ronde du ventilateur (photo arrière).
+  const ref = S.group(bx(S, CF.x0 - 0.02, -1.2, CH.y1, CF.y1 - 0.05, 0.03, CF.z, ROUGE, 0.006),
+    S.ring(0.21, 0.19, 0.01, NOIR, { axis: 'x', pos: [CF.x0 - 0.025, 0.98, 0.32] }));
+  for (const y of reparti(0.8, 1.16, 13)) ref.add(bx(S, CF.x0 - 0.026, CF.x0 - 0.02, y - 0.005, y + 0.005, 0.32 - Math.sqrt(Math.max(0, 0.19 ** 2 - (y - 0.98) ** 2)), 0.32 + Math.sqrt(Math.max(0, 0.19 ** 2 - (y - 0.98) ** 2)), NOIR, 0));
+  for (const [y, z] of [[1.06, 0.24], [0.93, 0.4], [0.9, 0.22]]) ref.add(S.cyl(0.07, 0.006, ROUGE, { axis: 'x', pos: [CF.x0 - 0.03, y, z] }));
+  put('15', ref, [-0.35, 0, 0]);
+  // Raccords rapides de l'ombilical sur la cloison de raccordement (flanc droit, à l'avant).
+  const yr = 0.6, zr = CH.z + 0.03;
+  const rr = (x, d, male) => S.group(S.cyl(d * 0.62 * IN, (male ? 1.6 : 2.2) * IN, male ? ACIER : 'brass', { axis: 'z', pos: [x, yr, zr + 0.02] }), S.ring(d * 0.8 * IN, d * 0.5 * IN, 0.4 * IN, ACIER, { axis: 'z', pos: [x, yr, zr + 0.04] }));
+  const xr = 1.05;
+  put('16', rr(xr, 0.75, false), [0, 0, 0.3]);
+  put('16', rr(xr + 0.07, 0.75, false), [0, 0, 0.3]);
+  put('18', rr(xr + 0.14, 0.75, true), [0, 0, 0.3]);
+  put('18', rr(xr + 0.21, 0.75, true), [0, 0, 0.3]);
+  put('17', S.group(S.cyl(0.6 * IN, 0.8 * IN, NOIR, { axis: 'z', pos: [xr - 0.06, yr - 0.04, zr + 0.03] })), [0, 0, 0.45]);
+  put('19', S.group(S.cyl(0.45 * IN, 0.8 * IN, NOIR, { axis: 'z', pos: [xr + 0.28, yr - 0.04, zr + 0.03] })), [0, 0, 0.45]);
+  put('21', rr(xr + 0.28, 0.375, false), [0, 0, 0.3]);
+  put('22', S.group(S.cyl(0.35 * IN, 0.6 * IN, NOIR, { axis: 'z', pos: [xr + 0.34, yr - 0.04, zr + 0.03] })), [0, 0, 0.45]);
+  put('26', rr(xr + 0.32, 0.375, true), [0, 0, 0.3]);
+  put('20', S.fitting(1 * IN, 2.5 * IN, ACIER, { elbow: true, pos: [-0.3, 0.72, -0.15] }), [0.15, -0.1, 0]);
+  put('23', S.group(cart(zc[2]), S.cyl(0.006, 0.06, ACIER, { axis: 'x', pos: [-0.29, 1.18, zc[2]] })), [-0.3, 0.2, 0]);
+  put('24', cart(zc[3]), [-0.3, 0.2, 0]);
+  put('25', S.group(S.cyl(0.012, 0.06, ACIER, { pos: [-0.22, 1.24, zc[4]] }), S.cyl(0.015, 0.02, NOIR, { pos: [-0.22, 1.28, zc[4]] })), [-0.3, 0.3, 0]);
+  put('27', S.group(bloc(-0.2, 1.18, zc[5]), S.cyl(0.006, 0.08, ACIER, { axis: 'x', pos: [-0.26, 1.18, zc[5]] }), S.ball(0.012, NOIR, { pos: [-0.3, 1.18, zc[5]] })), [-0.3, 0.2, 0]);
+  put('28', api.sub('P27'), [0.2, 0, 0.2]);
+  put('30', S.group(S.cyl(0.03, 0.04, NOIR, { pos: [-0.25, RES.y1 + 0.035, -0.47] })), [0, 0.3, 0]);
+  for (const z of [0.2, 0.3, 0.4]) put('31', S.group(S.cyl(0.012, 0.04, 'brass', { axis: 'x', pos: [-0.2, 1.05, z] })), [-0.2, 0, 0]);
+  put('32', cart(zc[6]), [-0.3, 0.2, 0]);
+  put('33', S.group(S.cyl(0.018, 0.08, ACIER, { pos: [FL.x, FL.y1 - 0.12, -FL.cote / 2 - 0.12] })), [0.1, 0.2, -0.2]);
+  put('33', S.group(S.cyl(0.018, 0.08, ACIER, { axis: 'x', pos: [CHEN.xB + 0.2, 0.45, 0] })), [0, 0.2, 0]);
+  put('35', S.group(bx(S, 1.05, 1.15, CH.y1, CH.y1 + 0.06, 0.15, 0.45, 'castAlu', 0.004)), [0, 0.2, 0.2]);
+  // Boyaux ombilicaux (alimentation par la foreuse) : des raccords rapides jusqu'au sol, devant à droite.
+  const pts = [[xr + 0.07, yr, zr + 0.06], [xr + 0.15, 0.4, zr + 0.18], [xr + 0.35, 0.08, zr + 0.25], [xr + 0.8, 0.03, zr + 0.1]];
+  put('36', S.group(S.hose(pts, 0.016), S.hose(pts.map(([a, b, c]) => [a + 0.14, b, c + 0.03]), 0.016)), [0, 0, 0.3]);
+  put('37', S.fitting(0.8 * IN, 2 * IN, ACIER, { pos: [-0.25, RES.y1 + 0.08, -0.47] }), [0, 0.4, 0]);
+  return { view: { dir: [0.6, 0.7, 1] } };
+}
+
+// ------------------------------------------------------------------ commandes électriques (P28)
+
+/** Boîtier d'arrêt d'urgence (CX028952) : boîte à un trou, champignon rouge sous soufflet jaune. */
+function arretUrgence(S, pos, axis = 'x') {
+  const g = S.group(S.box(0.09, 0.09, 0.08, 'yellow', { r: 0.006 }),
+    S.cyl(0.022, 0.03, 'yellow', { axis: 'z', pos: [0, 0, 0.055] }), S.cyl(0.02, 0.02, 'fluoRed', { axis: 'z', pos: [0, 0, 0.075] }));
+  const rot = { x: [0, Math.PI / 2, 0], '-x': [0, -Math.PI / 2, 0], z: null, '-z': [0, Math.PI, 0] }[axis];
+  return at(S, g, pos, rot);
+}
+
+/** Commandes électriques de la vue d'ensemble (GA DA201) : panneaux, arrêts d'urgence, phares. */
+export function P28(api) {
+  const { S } = api;
+  const put = poseur(api);
+  // Six phares DEL 24 V : deux sur la tête de grue, deux sur la garde du support de valves, deux à l'arrière.
+  const phare = (pos, rotY) => at(S, S.group(S.box(0.1, 0.1, 0.05, NOIR, { r: 0.006 }), S.box(0.085, 0.085, 0.004, 'lamp', { r: 0.004, pos: [0, 0, 0.026] })), pos, [0, rotY, 0]);
+  for (const s of [-1, 1]) put('10', repereGrue(S, phare([-0.12, YB + 0.22, s * 0.12], -Math.PI / 2), S.cyl(0.008, 0.14, SOMBRE, { pos: [-0.1, YB + 0.12, s * 0.12] })), [0, 0.3, s * 0.1]);
+  for (const s of [-1, 1]) put('10', phare([CH.x1 + 0.06, 1.0, s * 0.38], Math.PI / 2), [0.25, 0, 0]);
+  for (const s of [-1, 1]) put('10', phare([CF.x0 + 0.03, CF.y1 + 0.06, 0.1 + s * 0.12], -Math.PI / 2), [-0.25, 0.1, 0]);
+  // Trois arrêts d'urgence : haut de la plateforme, support de valves, avant droit.
+  put('31', arretUrgence(S, [PLAT.x1 - 0.05, CF.y1 + 0.05, -0.55], '-x'), [-0.25, 0.1, 0]);
+  put('31', arretUrgence(S, [CH.x1 + 0.1, 0.33, 0.14], 'x'), [0.25, 0, 0]);
+  put('31', arretUrgence(S, [CH.x1 + 0.05, CH.y1 + 0.1, 0.5], 'x'), [0.25, 0, 0]);
+  // Boîte du pupitre de télécommande (deux manettes, arrêt, voyant ambre, sélecteur), sur son support dans la baie.
+  const yb = 0.905, { x: px, z: pz } = PUP;
+  const pup = S.group(bx(S, px - 0.22, px + 0.22, yb, yb + 0.1, pz - 0.12, pz + 0.12, JAUNE, 0.008),
+    bx(S, px - 0.215, px + 0.215, yb + 0.1, yb + 0.104, pz - 0.115, pz + 0.115, NOIR, 0.002));
+  for (const dx of [-0.14, 0.14]) pup.add(S.cyl(0.035, 0.02, NOIR, { pos: [px + dx, yb + 0.114, pz] }), S.cyl(0.014, 0.06, NOIR, { pos: [px + dx, yb + 0.15, pz] }), S.ball(0.018, NOIR, { pos: [px + dx, yb + 0.185, pz] }));
+  pup.add(S.cyl(0.014, 0.025, 'fluoRed', { pos: [px, yb + 0.117, pz - 0.06] }), S.cyl(0.013, 0.02, 'lampAmber', { pos: [px, yb + 0.114, pz - 0.01] }), S.cyl(0.012, 0.02, ACIER, { pos: [px - 0.03, yb + 0.114, pz + 0.06] }));
+  put('32', pup, [0, 0.35, 0]);
+  // Panneau de commande du moteur (cadrans) sur le mur avant de la plateforme, son couvercle au-dessus.
+  const pm = S.group(S.box(0.06, 0.2, 0.26, 'grey', { r: 0.006 }));
+  for (const [y, z] of [[0.05, -0.08], [0.05, 0], [0.05, 0.08], [-0.04, -0.08], [-0.04, 0]]) pm.add(at(S, S.gauge(0.025, { axis: 'x' }), [-0.032, y, z]));
+  put('33', at(S, pm, [PLAT.x1 - 0.03, CF.y1 - 0.2, -0.08]), [-0.3, 0, 0]);
+  put('39', bx(S, PLAT.x1 - 0.1, PLAT.x1, CF.y1 - 0.09, CF.y1 - 0.08, -0.22, 0.02, JAUNE, 0.003), [-0.35, 0.15, 0]);
+  // Panneau d'alimentation principal en inox (boîte de 20 × 16 × 6 po) au coin arrière gauche, et son auvent.
+  const mpp = S.enclosure(20 * IN, 16 * IN, 6 * IN, 'inox');
+  put('34', at(S, S.group(mpp), [CF.x0 + 3 * IN, 1.0, -CF.z - 0.06], [0, -Math.PI / 2, 0]), [-0.3, 0, -0.1]);
+  put('43', bx(S, CF.x0 - 0.02, CF.x0 + 0.17, 1.0 + 8.2 * IN, 1.0 + 8.6 * IN, -CF.z - 0.33, -CF.z + 0.21, 'inox', 0.002), [-0.3, 0.2, -0.1]);
+  // Boîte de jonction du distributeur de grue, derrière la plaque avant.
+  put('35', at(S, S.enclosure(0.16, 0.12, 0.08, 'grey'), [CH.x1 - 0.1, 0.4, -0.2], [0, Math.PI / 2, 0]), [0.3, 0, 0]);
+  // Poste de translation (boîte à 4 boutons) sur le flanc gauche de la plateforme, tourné vers l'opérateur, et son couvercle.
+  const pt = S.group(S.box(0.16, 0.2, 0.08, 'grey', { r: 0.006 }));
+  for (const x of [-0.04, 0.03]) pt.add(S.cyl(0.012, 0.02, 'lampRed', { axis: 'z', pos: [x, 0.05, 0.045] }));
+  pt.add(S.cyl(0.014, 0.02, NOIR, { axis: 'z', pos: [-0.04, -0.03, 0.045] }), S.cyl(0.016, 0.02, 'fluoRed', { axis: 'z', pos: [0.03, -0.03, 0.045] }));
+  put('37', at(S, pt, [-1.2, CF.y1 - 0.3, -CF.z + 0.095]), [0, 0, 0.3]);
+  put('44', bx(S, -1.3, -1.1, CF.y1 - 0.19, CF.y1 - 0.18, -CF.z + 0.05, -CF.z + 0.16, JAUNE, 0.002), [0, 0.2, 0.3]);
+  return { view: { dir: [-0.8, 0.6, -0.8] } };
+}
+
+// ------------------------------------------------------------------ machine complète (P01)
+
+/**
+ * DA201 complète : nomenclature mécanique (CX028808), plus les composants du schéma hydraulique (H)
+ * et les commandes électriques de la vue d'ensemble (E).
+ */
+export function P01(api) {
+  const { S } = api;
+  const put = poseur(api);
+  // Quatre stabilisateurs : derrière les chenilles et à l'avant, sur les flancs.
+  for (const x of [-1.0, 1.36]) for (const s of [-1, 1]) put('1', stabilisateur(S, x, s * (CH.z + 0.07)), [Math.sign(x) * 0.3, 0, s * 0.3]);
+  put('2', barre(S, [-0.4, CH.y0 + 0.03, -CH.z - 0.03], [0.8, CH.y0 + 0.03, -CH.z - 0.03], 0.016, 'zinc'), [0, -0.1, -0.4]);
+  // Sangles : six de 8 po sur le faisceau de la grue, six de 20 po sur le faisceau de la colonne.
+  for (const k of [0, 1, 2]) for (const s of [-1, 1]) put('3', repereGrue(S, S.torus(0.026, 0.004, NOIR, { axis: 'x', pos: [0.15 + k * 0.12, YB + 0.14, 0.06 + s * 0.02] })), [0, 0.3, 0.1]);
+  reparti(0.78, 1.45, 6).forEach((y) => put('4', S.group(S.torus(0.06, 0.004, NOIR, { pos: [FL.x - 0.12, y, 0.14] })), [-0.2, 0, 0.2]));
+  put('5', api.sub('P03'), [0, -0.35, 0]);
+  api.add(blocMoteur(S));
+  put('6', api.sub('P04'), [0, 0.45, 0.2]);
+  put('7', coffre(S), [0, 0.5, -0.2]);
+  put('8', S.group(S.cyl(0.03, 0.12, CAOUT, { pos: [FL.x, FL.y1 - 0.12, -FL.cote / 2 - 0.06] })), [0.2, 0.2, -0.3]);
+  put('9', api.sub('P05'), [0, 0.3, -0.4]);
+  put('10', api.sub('P06'), [-0.4, 0, 0]);
+  put('11', bx(S, -1.08, -0.92, CF.y1 + 0.006, CF.y1 + 0.05, CF.z - 0.12, CF.z - 0.08, JAUNE, 0.003), [0, 0.2, 0.3]);
+  put('12', api.sub('P07'), [-0.1, 0.4, 0.4]);
+  put('13', S.group(S.tube([[FL.x - 0.15, FL.y1 + 0.05, 0.2], [FL.x - 0.25, FL.y1 + 0.18, 0.18], [FL.x - 0.15, YB + 0.14, 0.08]], 0.012, JAUNE, { radial: 8 })), [0, 0.3, 0.2]);
+  put('14', api.sub('P08'), [-0.4, -0.1, 0]);
+  put('15', S.group(S.tube([[CF.x0 - 0.005, 0.5, -0.08], [CF.x0 - 0.06, 0.52, -0.08], [CF.x0 - 0.06, 0.9, -0.08], [CF.x0 - 0.005, 0.92, -0.08]], 0.014, VERT, { sharp: true, radial: 10 })), [-0.25, 0, 0]);
+  put('16', bx(S, -1.35, -1.25, 0.5, 0.52, 0.12, 0.5, SOMBRE, 0.002), [-0.3, 0.2, 0]);
+  put('17', api.sub('P09'), [0, 0.3, 0.3]);
+  put('18', bx(S, 0.75, 1.15, CH.y1, CH.y1 + 0.02, -0.5, -0.1, JAUNE, 0.003), [0, 0.25, -0.2]);
+  put('19', bx(S, 1.0, 1.42, CH.y0 - 0.08, CH.y1 + 0.02, CH.z, CH.z + 0.012, JAUNE, 0.003), [0, 0, 0.3]);
+  put('20', S.group(bx(S, -0.92, -0.78, 0.92, 1.06, -CF.z - 0.012, -CF.z, 'yellow', 0.003), S.box(0.02, 0.07, 0.02, NOIR, { pos: [-0.85, 0.99, -CF.z - 0.02] })), [0, 0, -0.45]);
+  put('21', api.sub('P10'), [0, 0.2, 0]);
+  put('22', bx(S, CH.x1, CH.x1 + 0.01, CH.y1 + 0.04, CH.y1 + 0.16, 0.44, 0.56, JAUNE, 0.002), [0.25, 0, 0]);
+  // Guides de cassette : quatre de chaque type, aux coins de la cassette.
+  for (const x of [CAS.x0 - 0.02, CAS.x1 + 0.02]) for (const z of [CAS.z0, CAS.z1]) {
+    const sz = z > -0.2 ? 1 : -1;
+    put('23', bx(S, x - 0.01, x + 0.01, CH.y1, CH.y1 + 0.16, z - 0.05, z + 0.05, JAUNE, 0.002), [(x > 0.3 ? 1 : -1) * 0.15, 0.1, 0]);
+    put('24', bx(S, x - 0.06, x + 0.06, CH.y1, CH.y1 + 0.01, z + sz * 0.05 - 0.01, z + sz * 0.05 + 0.01, JAUNE, 0.002), [0, 0.1, sz * 0.15]);
+  }
+  // Manchon de nylon : faisceau gainé de la cloison de raccordement jusqu'à la grue, le long de la colonne.
+  put('25', S.group(S.tube([[1.2, CH.y1 + 0.05, CH.z - 0.05], [1.2, 0.9, 0.25], [FL.x - 0.12, 1.3, 0.14], [FL.x - 0.12, 1.6, 0.12], [FL.x - 0.25, YB + 0.14, 0.06]], 0.03, NOIR, { radial: 10, ends: 'none' })), [0, 0.3, 0.2]);
+  put('26', api.sub('P11'), [0, 0.6, -0.3]);
+  // Garde d'échappement sur le dessus du module, autour de la sortie.
+  put('27', S.group(bx(S, -0.7, -0.5, CF.y1 + 0.006, CF.y1 + 0.1, 0.42, 0.56, NOIR, 0.004), ...reparti(-0.68, -0.52, 6).map((x) => bx(S, x - 0.006, x + 0.006, CF.y1 + 0.03, CF.y1 + 0.09, 0.56, 0.563, 'charcoal', 0))), [0, 0.5, 0]);
+  // Chaîne porte-boyaux le long de la colonne (côté droit).
+  const maillons = reparti(0.7, 1.3, 12).map((y) => bx(S, FL.x - 0.05, FL.x + 0.05, y - 0.022, y + 0.022, FL.cote / 2 + 0.05, FL.cote / 2 + 0.11, NOIR, 0.003));
+  put('28', S.group(...maillons), [0, 0, 0.3]);
+  put('29', api.sub('P12'), [0.35, 0, 0]);
+  put('30', api.sub('P13'), [0.3, 0.3, 0]);
+  put('31', chassis(S), [0, -0.15, 0]);
+  // Tôles pliées : fond de baie gauche et droit, tablier avant.
+  put('32', bx(S, BAIE.x0, 1.17, CH.y1, CH.y1 + 0.006, -CH.z + 0.02, -0.0, JAUNE, 0.002), [0, 0.1, -0.2]);
+  put('33', bx(S, BAIE.x0, 1.17, CH.y1, CH.y1 + 0.006, 0.0, CH.z - 0.02, JAUNE, 0.002), [0, 0.1, 0.2]);
+  put('34', bx(S, 1.17, CH.x1, CH.y1, CH.y1 + 0.006, -CH.z, CH.z, JAUNE, 0.002), [0.25, 0.1, 0]);
+  put('35', api.sub('P14'), [0, 0.8, 0]);
+  put('H', api.sub('P25'), [0, 0.6, 0.6]);
+  put('E', api.sub('P28'), [-0.4, 0.5, -0.6]);
+  return { view: { dir: [1, 0.5, 1.1] } };
+}
+
+export default { P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P22, P23, P24, P25, P26, P27, P28 };

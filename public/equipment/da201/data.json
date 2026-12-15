@@ -1,0 +1,2559 @@
+{
+ "id": "da201",
+ "name": "Pipe tube Sandvik DA201",
+ "manufacturer": "Sandvik Mining and Rock Technology",
+ "category": "Manipulateur de tiges ITH sur chenilles",
+ "serial": "s/n 10577",
+ "document": {
+  "title": "Sandvik — Parts Manual DA201, s/n 10577 (137 pages)",
+  "reference": "GEN10577, nomenclature mécanique CX028808",
+  "preparedBy": "Sandvik Mining and Rock Technology",
+  "date": "2018-03-14",
+  "sheets": 0,
+  "pagePattern": "pages/{sheet}.webp"
+ },
+ "specs": [
+  [
+   "Source",
+   "Texte du manuel de pièces Sandvik DA201 s/n 10577 (2018-03-14) : listes de pièces seulement, sans les dessins. Disposition et proportions relevées sur les photos de l'unité MRI 1078."
+  ],
+  [
+   "Usage",
+   "Transporte une cassette de tiges et les passe au bras de tiges d'une foreuse ITH, avec une grue Hiab et une pince ; commandé au pupitre de télécommande"
+  ],
+  [
+   "Porteur",
+   "Chenilles PT50 d'acier : 35 patins et 6 galets par chenille, réducteur et moteur hydraulique au barbotin ; quatre stabilisateurs"
+  ],
+  [
+   "Moteur",
+   "Deutz TD 2011 L04i (pour les déplacements) ; en forage, alimentation hydraulique par la foreuse (boyaux ombilicaux, raccords rapides de 3/4 et 3/8 po)"
+  ],
+  [
+   "Hydraulique",
+   "Pompe de 74 cm³, réservoir de 8 gal, refroidisseur d'huile, distributeur de translation à 6 sections, distributeur Hiab à 7 leviers"
+  ],
+  [
+   "Colonne (« boom »)",
+   "Vérin de 2,50 po × tige 1,50 po × course 60 po, patins d'usure"
+  ],
+  [
+   "Grue",
+   "Hiab (bras intérieur, rallonges I et II) sur couronne d'orientation SE9B"
+  ],
+  [
+   "Pince",
+   "Rotateur 360°, deux actionneurs rotatifs 180°, mâchoire à vérin de 1,75 po × course 2,5 po ; garnitures de tiges de 3,5 et 5 po"
+  ],
+  [
+   "Électricité",
+   "24 V, six phares DEL de 35 W, trois arrêts d'urgence, système d'extinction automatique Checkfire 210"
+  ],
+  [
+   "Dimensions du modèle",
+   "Environ 3,1 m de long, 1,4 m de large, 2,1 m de haut (relevées sur les photos, à l'échelle des chenilles)"
+  ]
+ ],
+ "weights": [],
+ "sheetTitles": {},
+ "root": "P01",
+ "assemblies": {
+  "P01": {
+   "title": "DA201, MECHANICAL BOM",
+   "titleFr": "Pipe tube DA201 complet",
+   "pn": "CX028808",
+   "sheets": [],
+   "note": "Manipulateur de tiges Sandvik DA201 sur porteur à chenilles PT50 : il transporte une cassette de tiges et les passe une à une au bras de tiges d'une foreuse ITH avec sa grue Hiab et sa pince. En forage, il est alimenté par le groupe hydraulique de la foreuse (boyaux ombilicaux) ; le moteur Deutz ne sert qu'aux déplacements. Liste : nomenclature mécanique CX028808 du manuel s/n 10577 (repères 1 à 35). Les lignes H et E regroupent les composants du schéma hydraulique et les commandes électriques de la vue d'ensemble, pour voir la machine entière. Seul le texte du manuel a été reçu, sans les dessins : la disposition et les proportions sont relevées sur les photos de l'unité MRI 1078 (colonne verticale à l'avant, grue repliée au-dessus de la baie, plateforme de l'opérateur à l'arrière gauche, refroidisseur à l'arrière droit), le reste est estimé. Non modélisés : système d'extinction automatique (schéma CX033280), garnitures de tiges de 3,5 et 5 po et plaques de 53 × 5 po de la vue d'ensemble, faisceaux électriques.",
+   "parts": [
+    [
+     "1",
+     "CM31106",
+     4,
+     "OUTRIGGERS",
+     {
+      "link": "P02"
+     }
+    ],
+    [
+     "2",
+     "CP000478",
+     1,
+     "WINCH BAR, PLATED"
+    ],
+    [
+     "3",
+     "CP003278",
+     6,
+     "CINCH STRAP, 8\" LG."
+    ],
+    [
+     "4",
+     "CP003287",
+     6,
+     "CINCH STRAP, 20\" LG."
+    ],
+    [
+     "5",
+     "CP004810",
+     1,
+     "TRACK ARRANGEMENT, 1 SET",
+     {
+      "link": "P03"
+     }
+    ],
+    [
+     "6",
+     "CP005468",
+     1,
+     "ENGINE, DEUTZ",
+     {
+      "link": "P04"
+     }
+    ],
+    [
+     "7",
+     "CP11003",
+     1,
+     "18\" X 18\" X 24\"",
+     {
+      "note": "Coffre de 18 × 18 × 24 po, posé sur son support (repère 18) dans la baie ; place estimée."
+     }
+    ],
+    [
+     "8",
+     "CP19515",
+     1,
+     "RUBBER BOOT"
+    ],
+    [
+     "9",
+     "CX002417",
+     1,
+     "FUEL TANK ASSEMBLY",
+     {
+      "link": "P05"
+     }
+    ],
+    [
+     "10",
+     "CX004418",
+     1,
+     "BATTERY ACCESS DOOR ASSEMBLY",
+     {
+      "link": "P06"
+     }
+    ],
+    [
+     "11",
+     "CX004687",
+     1,
+     "FLOOD LIGHT JACK BRACKET, RH"
+    ],
+    [
+     "12",
+     "CX004690",
+     1,
+     "FLOOD LIGHT TOWER ASSEMBLY",
+     {
+      "link": "P07"
+     }
+    ],
+    [
+     "13",
+     "CX005180",
+     1,
+     "HOSE SUPPORT ASSY"
+    ],
+    [
+     "14",
+     "CX005352",
+     1,
+     "STEP ASSEMBLY - PT50",
+     {
+      "link": "P08"
+     }
+    ],
+    [
+     "15",
+     "CX005357",
+     1,
+     "HANDLE ASSY"
+    ],
+    [
+     "16",
+     "CX005496",
+     1,
+     "CLAMP, BATTERY"
+    ],
+    [
+     "17",
+     "CX020887",
+     1,
+     "STAND, REMOTE CONTROL PANEL",
+     {
+      "link": "P09"
+     }
+    ],
+    [
+     "18",
+     "CX021636",
+     1,
+     "MOUNT, TOOLBOX, PS80"
+    ],
+    [
+     "19",
+     "CX023029",
+     1,
+     "WELDMENT, CONNECTION BULKHEAD"
+    ],
+    [
+     "20",
+     "CX024309",
+     1,
+     "PANEL, BATTERY DISCONNECT, PT50"
+    ],
+    [
+     "21",
+     "CX024310",
+     1,
+     "CONTROL FRAME ASSEMBLY",
+     {
+      "link": "P10"
+     }
+    ],
+    [
+     "22",
+     "CX024847",
+     1,
+     "BRACKET, EMERGENCY STOP"
+    ],
+    [
+     "23",
+     "CX025453",
+     4,
+     "CASSETTE GUIDE ON PT50"
+    ],
+    [
+     "24",
+     "CX025456",
+     4,
+     "CASSETTE GUIDE ON PT50"
+    ],
+    [
+     "25",
+     "CX025622",
+     1,
+     "SLEEVE, NYLON VELCRO (37.5')"
+    ],
+    [
+     "26",
+     "CX026246",
+     1,
+     "ASSEMBLY, CASSETTE. DA201",
+     {
+      "link": "P11"
+     }
+    ],
+    [
+     "27",
+     "CX026611",
+     1,
+     "PLATE, EXHAUST GUARD, PT50"
+    ],
+    [
+     "28",
+     "CX027205",
+     1,
+     "ASSEMBLY, BOOM HOSE TRACK, PT50"
+    ],
+    [
+     "29",
+     "CX029044",
+     1,
+     "VALVE SUPPORT ASSEMBLY",
+     {
+      "link": "P12"
+     }
+    ],
+    [
+     "30",
+     "CX029315",
+     1,
+     "BOOM ASSEMBLY",
+     {
+      "link": "P13"
+     }
+    ],
+    [
+     "31",
+     "CX029363",
+     1,
+     "FRAME, DA201",
+     {
+      "note": "Plateau sur les chenilles et baie de la cassette (caisson ouvert à flancs ajourés), d'après les photos."
+     }
+    ],
+    [
+     "32",
+     "CX029386",
+     1,
+     "PLATE, FORMED"
+    ],
+    [
+     "33",
+     "CX029515",
+     1,
+     "PLATE, FORMED"
+    ],
+    [
+     "34",
+     "CX030083",
+     1,
+     "PLATE, FORMED"
+    ],
+    [
+     "35",
+     "CX031808",
+     1,
+     "ASSEMBLY, PIPE MANIPULATOR",
+     {
+      "link": "P14"
+     }
+    ],
+    [
+     "H",
+     "CX026268",
+     1,
+     "COMPOSANTS DU SCHÉMA HYDRAULIQUE (HYD. SCHEMATIC, DA201 (PT50))",
+     {
+      "link": "P25",
+      "pnText": "Schéma hydraulique",
+      "note": "Ligne ajoutée : composants du schéma hydraulique placés sur la machine."
+     }
+    ],
+    [
+     "E",
+     "",
+     1,
+     "COMMANDES ÉLECTRIQUES (GENERAL ARRANGEMENT DA201, repères 10 et 31 à 45)",
+     {
+      "link": "P28",
+      "pnText": "Vue d'ensemble",
+      "note": "Ligne ajoutée : panneaux, arrêts d'urgence et phares de la vue d'ensemble."
+     }
+    ]
+   ]
+  },
+  "P02": {
+   "title": "OUTRIGGERS",
+   "titleFr": "Stabilisateur",
+   "pn": "CM31106",
+   "sheets": [],
+   "note": "Vérin stabilisateur vertical à clapet piloté intégré ; quatre par machine, aux coins (photos). Celui de l'avant droit est montré ; pièces internes estimées.",
+   "parts": [
+    [
+     "1",
+     "CP31106-001",
+     1,
+     "RETAINING PLUG"
+    ],
+    [
+     "2",
+     "CP31106-002",
+     2,
+     "CHECK VALVE"
+    ],
+    [
+     "5",
+     "CP31106-005",
+     5,
+     "HOLLOW HEX PLUG"
+    ],
+    [
+     "6",
+     "CP31106-006",
+     1,
+     "VALVE BODY"
+    ],
+    [
+     "9",
+     "CP31106-009",
+     1,
+     "HOLLOW HEX PLUG"
+    ],
+    [
+     "13",
+     "CP31106-013",
+     4,
+     "HEX HEAD CAP SCREW"
+    ],
+    [
+     "16",
+     "CP31106-016",
+     1,
+     "PISTON ROD"
+    ],
+    [
+     "20",
+     "CP31106-020",
+     1,
+     "SNAP RING"
+    ],
+    [
+     "21",
+     "CP31106-021",
+     1,
+     "PISTON"
+    ],
+    [
+     "25",
+     "CP31106-025",
+     1,
+     "HEX HEAD CAP SCREW"
+    ],
+    [
+     "26",
+     "CP31106-026",
+     1,
+     "3/8\" DIA LOCK WASHER"
+    ],
+    [
+     "27",
+     "CP31106-027",
+     1,
+     "CYLINDER HEAD RETAINER"
+    ],
+    [
+     "31",
+     "CP31106-031",
+     1,
+     "CYLINDER HEAD"
+    ],
+    [
+     "32",
+     "CP31106-032",
+     1,
+     "WELL TUBE"
+    ],
+    [
+     "33",
+     "CP31106-033",
+     1,
+     "GREASE FITTING"
+    ],
+    [
+     "38",
+     "CM31106-038",
+     1,
+     "CYLINDER TUBE"
+    ],
+    [
+     "39",
+     "CP31106-1SK",
+     1,
+     "REPAIR KIT, CYLINDER VALVE"
+    ],
+    [
+     "40",
+     "CP31106-2SK",
+     1,
+     "REPAIR KIT, CYLINDER"
+    ]
+   ]
+  },
+  "P03": {
+   "title": "TRACK ARRANGEMENT, 1 SET",
+   "titleFr": "Chenilles",
+   "pn": "CP004810",
+   "sheets": [],
+   "note": "Deux chenilles d'acier à patins boulonnés, barbotin à l'arrière (réducteur et moteur hydraulique), roue folle à l'avant avec vérin et tendeur, six galets. Les quantités de la liste sont celles d'une chenille (sauf les deux cadres et les guides) : les deux sont en 3D. Proportions relevées sur les photos (cadre moulé portant le numéro d'unité).",
+   "parts": [
+    [
+     "1",
+     "CP005495",
+     1,
+     "TRACK FRAME RH"
+    ],
+    [
+     "2",
+     "CP005496",
+     1,
+     "TRACK FRAME LH"
+    ],
+    [
+     "3",
+     "CP005497",
+     2,
+     "TRACK GUIDE"
+    ],
+    [
+     "4",
+     "CP005498",
+     10,
+     "TRACK GUIDE MOUNTING BOLTS"
+    ],
+    [
+     "5",
+     "CP005499",
+     10,
+     "TRACK GUIDE MOUNTING WASHERS"
+    ],
+    [
+     "6",
+     "CP005500",
+     1,
+     "TRACK GUIDE MOUNTING BOLT"
+    ],
+    [
+     "7",
+     "CP005501",
+     1,
+     "TRACK GUIDE MOUNTING NUT"
+    ],
+    [
+     "8",
+     "CP005502",
+     1,
+     "ACCESS COVER PLATE",
+     {
+      "qty3d": 2,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "9",
+     "CP005503",
+     2,
+     "ACCESS COVER MOUNTING BOLT",
+     {
+      "qty3d": 4,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "10",
+     "CP005504",
+     1,
+     "GEARBOX AND MOTOR",
+     {
+      "qty3d": 2,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "11",
+     "CP005505",
+     20,
+     "GEARBOX MOUNTING BOLTS",
+     {
+      "qty3d": 40,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "12",
+     "CP005506",
+     20,
+     "GEARBOX MOUNTING WASHERS",
+     {
+      "qty3d": 40,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "13",
+     "CP005507",
+     1,
+     "SPROCKET",
+     {
+      "qty3d": 2,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "14",
+     "CP005508",
+     18,
+     "SPROCKET MOUNTING BOLTS",
+     {
+      "qty3d": 36,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "15",
+     "CP005509",
+     18,
+     "SPROCKET MOUNTING WASHERS",
+     {
+      "qty3d": 36,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "16",
+     "CP005510",
+     1,
+     "LINK ASSEMBLY",
+     {
+      "qty3d": 2,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "17",
+     "CP005511",
+     35,
+     "TRACK SHOES",
+     {
+      "qty3d": 70,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "18",
+     "CP005512",
+     280,
+     "TRACK SHOE BOLTS",
+     {
+      "qty3d": 70,
+      "note": "Huit boulons par patin, réunis en un objet par patin (35 patins par chenille, deux chenilles)."
+     }
+    ],
+    [
+     "19",
+     "CP005513",
+     1,
+     "TRACK SHOES",
+     {
+      "qty3d": 2,
+      "note": "Patin de raccord (maître-patin), un par chenille."
+     }
+    ],
+    [
+     "20",
+     "CP005514",
+     1,
+     "IDLER GROUP",
+     {
+      "qty3d": 2,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "21",
+     "CP005515",
+     1,
+     "CYLINDER",
+     {
+      "qty3d": 2,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "22",
+     "CP005516",
+     2,
+     "CYLINDER MOUNTING BOLTS",
+     {
+      "qty3d": 4,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "23",
+     "CP005517",
+     2,
+     "CYLINDER MOUNTING WASHERS",
+     {
+      "qty3d": 4,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "24",
+     "CP005518",
+     1,
+     "TRACK ADJUSTER",
+     {
+      "qty3d": 2,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "25",
+     "CP005519",
+     6,
+     "TRACK ROLLERS",
+     {
+      "qty3d": 12,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "26",
+     "CP005520",
+     24,
+     "TRACK ROLLER MOUNTING BOLTS",
+     {
+      "qty3d": 48,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ],
+    [
+     "27",
+     "CP005521",
+     24,
+     "TRACK ROLLER MOUNTING WASHERS",
+     {
+      "qty3d": 48,
+      "note": "Quantité par chenille : les deux chenilles sont en 3D."
+     }
+    ]
+   ]
+  },
+  "P04": {
+   "title": "ENGINE, DEUTZ TD 2011 L04I",
+   "titleFr": "Moteur Deutz TD 2011 L04i",
+   "pn": "CP005468",
+   "sheets": [],
+   "note": "Pièces d'entretien du moteur Deutz TD 2011 L04i (quatre cylindres refroidis à l'huile) ; le bloc est montré en gris sans repère. Moteur dans le module arrière, à droite, ventilateur vers le refroidisseur ; filtre à air sur le dessus du module (photos de côté).",
+   "parts": [
+    [
+     "1",
+     "1174416",
+     1,
+     "OIL FILTER"
+    ],
+    [
+     "2",
+     "1174696",
+     1,
+     "FUEL FILTER"
+    ],
+    [
+     "3",
+     "CP004443",
+     1,
+     "BLOWER BELT"
+    ],
+    [
+     "4",
+     "CP004444",
+     1,
+     "TIMING BELT KIT"
+    ],
+    [
+     "5",
+     "CP004445",
+     1,
+     "OUTER AIR FILTER"
+    ],
+    [
+     "6",
+     "CP004446",
+     1,
+     "INNER AIR FILTER"
+    ],
+    [
+     "7",
+     "CP005381",
+     1,
+     "BRACKET, THROTTLE ARM"
+    ],
+    [
+     "8",
+     "CP005382",
+     1,
+     "PIVOT KIT"
+    ],
+    [
+     "9",
+     "CP005383",
+     1,
+     "THROTTLE CABLE"
+    ]
+   ]
+  },
+  "P05": {
+   "title": "FUEL TANK ASSEMBLY",
+   "titleFr": "Réservoir à carburant",
+   "pn": "CX002417",
+   "sheets": [],
+   "note": "Réservoir soudé dans le module arrière, à gauche devant la plateforme ; goulotte jusqu'au dessus du module. Place et dimensions estimées.",
+   "parts": [
+    [
+     "1",
+     "BHC0250",
+     8,
+     "1/4-20UNC HEX HD. BOLT, 1/2\" LG."
+    ],
+    [
+     "2",
+     "CP006211",
+     4,
+     "HOSE CLAMP, #6 HOSE"
+    ],
+    [
+     "3",
+     "CP006212",
+     1,
+     "FUEL HOSE, 3/8\" ID, 5/8\" OD, 145\" LG"
+    ],
+    [
+     "4",
+     "CP41010-104",
+     1,
+     "FUEL HOSE, 2\"ID"
+    ],
+    [
+     "5",
+     "CP41010-105",
+     1,
+     "FUEL FILLER"
+    ],
+    [
+     "6",
+     "CP41010-106",
+     1,
+     "GAS CAP"
+    ],
+    [
+     "7",
+     "CP41014-103",
+     1,
+     "VDO FUEL LEVEL SENDER 0-99 OHM"
+    ],
+    [
+     "8",
+     "CX002418",
+     1,
+     "FUEL TANK WELDMENT"
+    ],
+    [
+     "9",
+     "CX002419",
+     1,
+     "COVER PLATE, FUEL-LEVEL SENDER"
+    ],
+    [
+     "10",
+     "CX012857",
+     1,
+     "GASKET, FUEL"
+    ],
+    [
+     "11",
+     "CX012858",
+     1,
+     "TUBE ASSY 3/8\", FUEL INLET"
+    ],
+    [
+     "12",
+     "FA06002-32-06",
+     1,
+     "HEX BUSHING - 2\" X 3/8\" NPT"
+    ],
+    [
+     "13",
+     "FA60015-06",
+     1,
+     "ADAPTER, STR.(MNPT-BARB)"
+    ],
+    [
+     "14",
+     "FA60039-04-06",
+     1,
+     "ADAPTER, 90° ELBOW (MNPT-BARB)"
+    ],
+    [
+     "15",
+     "FA60039-06",
+     1,
+     "ADAPTER, 90° ELBOW (MNPT-BARB)"
+    ],
+    [
+     "16",
+     "WPR0250",
+     8,
+     "1/4\" REGULAR WASHER"
+    ]
+   ]
+  },
+  "P06": {
+   "title": "BATTERY ACCESS DOOR ASSEMBLY",
+   "titleFr": "Porte d'accès aux batteries",
+   "pn": "CX004418",
+   "sheets": [],
+   "note": "Porte du coffre à batteries, à l'arrière droit sous le refroidisseur (photo arrière : décalques 24 V).",
+   "parts": [
+    [
+     "1",
+     "CX004419",
+     1,
+     "BATTERY ACCESS DOOR WELDMENT"
+    ],
+    [
+     "2",
+     "CP000250",
+     1,
+     "T-HANDLE LATCH"
+    ]
+   ]
+  },
+  "P07": {
+   "title": "FLOOD LIGHT TOWER ASSEMBLY",
+   "titleFr": "Tour d'éclairage",
+   "pn": "CX004690",
+   "sheets": [],
+   "note": "Poteau orange au coin arrière droit du module, phare sous capot (photos arrière et de côté).",
+   "parts": [
+    [
+     "1",
+     "CX004680",
+     1,
+     "LIGHT COVER"
+    ],
+    [
+     "2",
+     "CX004685",
+     1,
+     "LIGHT POST ASSEMBLY"
+    ],
+    [
+     "3",
+     "CX004686",
+     1,
+     "LIGHT POST PIVOT"
+    ],
+    [
+     "4",
+     "CX004684",
+     1,
+     "LIGHT PIVOT"
+    ]
+   ]
+  },
+  "P08": {
+   "title": "STEP ASSEMBLY",
+   "titleFr": "Marche arrière",
+   "pn": "CX005352",
+   "sheets": [],
+   "note": "Marche en grille verte sous la plateforme arrière, entre deux plaques de caoutchouc (photo arrière).",
+   "parts": [
+    [
+     "1",
+     "CQ41352-17",
+     1,
+     "GRATING, STEP"
+    ],
+    [
+     "2",
+     "CQ41369",
+     2,
+     "PLATE, RUBBER, SIDE"
+    ],
+    [
+     "3",
+     "CQ41364-002",
+     4,
+     "BRACKET, SUPPORT"
+    ],
+    [
+     "4",
+     "CQ41364-004",
+     1,
+     "ANGLE"
+    ],
+    [
+     "5",
+     "CQ41364-005",
+     1,
+     "ANGLE"
+    ],
+    [
+     "6",
+     "BHC0375",
+     16,
+     "3/8-16UNC HEX HD. BOLT, 2.25 LG."
+    ],
+    [
+     "7",
+     "NHC0375",
+     16,
+     "3/8-16UNC HEX NUT"
+    ],
+    [
+     "8",
+     "CX005353",
+     2,
+     "PLATE"
+    ],
+    [
+     "9",
+     "BHC0500",
+     4,
+     "1/2-13UNC HEX HD BOLT, 4 LG., GR. 8+"
+    ],
+    [
+     "10",
+     "NHC0500",
+     4,
+     "1/2-13 UNC HEX NUT"
+    ],
+    [
+     "11",
+     "WLC0500",
+     4,
+     "1/2\" HIGH-COLLAR LOCKWASHER"
+    ],
+    [
+     "12",
+     "WPR0500",
+     4,
+     "1/2 PLAIN WASHER"
+    ]
+   ]
+  },
+  "P09": {
+   "title": "STAND, REMOTE CONTROL PANEL",
+   "titleFr": "Support du pupitre de télécommande",
+   "pn": "CX020887",
+   "sheets": [],
+   "note": "Support dans la baie, côté droit : le pupitre de télécommande s'y range entre deux joues galvanisées, sous un arceau (photo du pupitre).",
+   "parts": [
+    [
+     "1",
+     "CM11215-3",
+     1,
+     "SUPPORT TUBE"
+    ],
+    [
+     "2",
+     "CP001637",
+     1,
+     "PIN - SPAENAUR NO. B-378"
+    ],
+    [
+     "3",
+     "CX002594",
+     4,
+     "HITCH PIN, 2.8MM WIRE, 48MM LGTH"
+    ],
+    [
+     "4",
+     "CX004698",
+     1,
+     "CONTROL PANEL MOUNT"
+    ],
+    [
+     "5",
+     "CX007614",
+     1,
+     "REAR LEG"
+    ],
+    [
+     "6",
+     "CX008227",
+     1,
+     "CONTROL PANEL FRAME"
+    ],
+    [
+     "7",
+     "BHC0375",
+     3,
+     "3/8-16UNC HEX HD. BOLT, 2.25 LG."
+    ],
+    [
+     "8",
+     "NHC0375",
+     3,
+     "3/8-16UNC HEX NUT"
+    ],
+    [
+     "9",
+     "WPR0375",
+     6,
+     "3/8\" PLAIN WASHER"
+    ],
+    [
+     "10",
+     "WLR0375",
+     3,
+     "3/8\" LOCKWASHER"
+    ],
+    [
+     "11",
+     "BHC0313",
+     4,
+     "5/16-18UNC HEX HD. BOLT, 2 LG."
+    ],
+    [
+     "12",
+     "WLR0313",
+     4,
+     "5/16\" LOCKWASHER"
+    ]
+   ]
+  },
+  "P10": {
+   "title": "CONTROL FRAME ASSEMBLY",
+   "titleFr": "Structure de commande (module arrière)",
+   "pn": "CX024310",
+   "sheets": [],
+   "note": "Module arrière : plateforme de l'opérateur à l'arrière gauche (plancher en grille, chaîne de sécurité, main courante verte), distributeur de translation à six leviers et cadrans en haut du mur avant de la plateforme, compartiment moteur à droite et devant (photos arrière et de côté). Tôles et supports placés d'après les photos ; ce qui est caché est estimé.",
+   "parts": [
+    [
+     "1",
+     "CX004711",
+     1,
+     "PANEL - TOP RIGHT"
+    ],
+    [
+     "2",
+     "CX004718",
+     1,
+     "PANEL FRONT"
+    ],
+    [
+     "3",
+     "CX005351",
+     1,
+     "BRACKET"
+    ],
+    [
+     "4",
+     "CX007531",
+     1,
+     "LINK"
+    ],
+    [
+     "5",
+     "CX008515",
+     1,
+     "CONTROL FRAME"
+    ],
+    [
+     "6",
+     "CX021347",
+     1,
+     "PANEL - REAR"
+    ],
+    [
+     "7",
+     "CX024316",
+     1,
+     "HAND RAIL"
+    ],
+    [
+     "8",
+     "CX024318",
+     1,
+     "BRACKET, MAIN POWER PANEL, PT50"
+    ],
+    [
+     "9",
+     "CX024320",
+     1,
+     "MOUNT, SWING OUT, MPP, PT50"
+    ],
+    [
+     "10",
+     "CX024321",
+     2,
+     "MOUNT, TRAM STEP CONTROL STATION 2"
+    ],
+    [
+     "11",
+     "CX024847",
+     1,
+     "BRACKET, EMERGENCY STOP"
+    ],
+    [
+     "12",
+     "CX024849",
+     1,
+     "PANEL - SIDE LEFT"
+    ],
+    [
+     "13",
+     "CX024851",
+     1,
+     "PANEL - SIDE RIGHT"
+    ],
+    [
+     "14",
+     "CX025159",
+     1,
+     "MOUNT, HYDRAULIC BREATHER"
+    ],
+    [
+     "15",
+     "CX026047",
+     1,
+     "FLAT BAR"
+    ],
+    [
+     "16",
+     "CX026048",
+     1,
+     "MOUNT, FUEL FILL"
+    ],
+    [
+     "17",
+     "CX026308",
+     1,
+     "PANEL - TOP LEFT"
+    ],
+    [
+     "18",
+     "CX029397",
+     1,
+     "MOUNTING PLATE, 6 SECTIONS"
+    ],
+    [
+     "19",
+     "CX030538",
+     1,
+     "SAFETY CHAIN, TRAM STEP"
+    ]
+   ]
+  },
+  "P11": {
+   "title": "ASSEMBLY, CASSETTE, DA201",
+   "titleFr": "Cassette de tiges",
+   "pn": "CX026246",
+   "sheets": [],
+   "note": "Cassette amovible posée dans la baie : berceau soudé à rangées en V, sangle d'arrimage. Les tiges ne font pas partie de la liste et ne sont pas montrées. Dimensions estimées.",
+   "parts": [
+    [
+     "1",
+     "CP005547",
+     1,
+     "STRAP TIE DOWN 3\" X 12'"
+    ],
+    [
+     "2",
+     "CX026247",
+     1,
+     "WELDMENT, CASSETTE, DA201"
+    ],
+    [
+     "3",
+     "SH00012-1.250",
+     8,
+     "HHCS,0.375UNC-1.250 GR8 ZNC"
+    ],
+    [
+     "4",
+     "SH00017-1.750F",
+     10,
+     "HHCS,0.750UNC-1.750 GR8 ZNC"
+    ],
+    [
+     "5",
+     "SH10000-0.375",
+     8,
+     "WSHR,FLT SAE-0.375 GR8 ZNC"
+    ],
+    [
+     "6",
+     "SH10031-0.750",
+     10,
+     "WSHR,NL SP-0.750 GR8 ZN"
+    ],
+    [
+     "7",
+     "SH20010-0.375",
+     8,
+     "NUT,LK NYL-0.375UNC GR8 ZNC"
+    ]
+   ]
+  },
+  "P12": {
+   "title": "ASSEMBLY, VALVE SUPPORT",
+   "titleFr": "Support de valves (avant)",
+   "pn": "CX029044",
+   "sheets": [],
+   "note": "À l'avant : plaque en T portant le logo et l'étiquette des leviers de la grue (positionnement, extension, monter/descendre du bras, rotation et pince du poignet), garde à deux phares ; le distributeur de la grue est derrière (photo de face).",
+   "parts": [
+    [
+     "1",
+     "CX026810",
+     1,
+     "WELDMENT, VALVE SUPPORT"
+    ],
+    [
+     "2",
+     "CX027290",
+     1,
+     "BRACKET"
+    ],
+    [
+     "3",
+     "CX027499",
+     1,
+     "BRACKET, EMERGENCY STOP"
+    ],
+    [
+     "4",
+     "CX029042",
+     1,
+     "PLATE"
+    ],
+    [
+     "5",
+     "SH00011-1.000F",
+     6,
+     "HHCS,0.312UNC-1.000 GR8 ZNC"
+    ],
+    [
+     "6",
+     "SH00012-1.250",
+     2,
+     "HHCS,0.375UNC-1.250 GR8 ZNC"
+    ],
+    [
+     "7",
+     "SH00012-1.500",
+     2,
+     "HHCS, 0.375UNC-1.500 GR8 ZNC"
+    ],
+    [
+     "8",
+     "SH00014-1.750",
+     2,
+     "HHCS,0.500UNC-1.750 GR8 ZNC"
+    ],
+    [
+     "9",
+     "SH00017-2.750",
+     2,
+     "HHCS,0.750UNC-2.750 GR8 ZNC"
+    ],
+    [
+     "10",
+     "SH10000-0.312",
+     2,
+     "WSHR,FLT SAE-0.312 GR8 ZNC"
+    ],
+    [
+     "11",
+     "SH10000-0.375",
+     8,
+     "WSHR,FLT SAE-0.375 GR8 ZNC"
+    ],
+    [
+     "12",
+     "SH10000-0.500",
+     2,
+     "WSHR,FLT SAE-0.500 GR8 ZNC"
+    ],
+    [
+     "13",
+     "SH10000-0.750",
+     4,
+     "WSHR,FLT SAE-0.750 GR8 ZNC"
+    ],
+    [
+     "14",
+     "SH10020-0.500",
+     2,
+     "WSHR,SL-0.500 GR8 ZNC"
+    ],
+    [
+     "15",
+     "SH20000-0.500",
+     2,
+     "NUT,HX-0.500UNC GR8 ZNC"
+    ],
+    [
+     "16",
+     "SH20001-0.750",
+     2,
+     "NUT, HX JAM-0.750UNC GR8 ZNC"
+    ],
+    [
+     "17",
+     "SH20010-0.375",
+     4,
+     "NUT,LK NYL-0.375UNC GR8 ZNC"
+    ],
+    [
+     "18",
+     "SH00011-2.250",
+     2,
+     "HHCS,0.312UNC-2.250 GR8 ZNC"
+    ],
+    [
+     "19",
+     "SH20000-0.312",
+     6,
+     "NUT,HX-0.312UNC GR8 ZNC"
+    ],
+    [
+     "20",
+     "SH10020-0.312",
+     10,
+     "WSHR,SL-0.312 GR8 ZNC"
+    ],
+    [
+     "21",
+     "SH00011-0.750F",
+     4,
+     "HHCS,0.312UNC-0.750 GR8 ZNC"
+    ]
+   ]
+  },
+  "P13": {
+   "title": "ASSEMBLY, BOOM, DA201",
+   "titleFr": "Colonne (« boom »)",
+   "pn": "CX029315",
+   "sheets": [],
+   "note": "Colonne verticale à l'avant de la baie, coulissant dans deux supports garnis de patins d'usure ; le vérin de 2,50 po × tige 1,50 po × course 60 po la lève avec la grue (photos de face et de côté). Le fût du vérin descend sous le plateau.",
+   "parts": [
+    [
+     "1",
+     "CP000148",
+     1,
+     "CYLINDER,2.50\"X1.50X60.00\""
+    ],
+    [
+     "2",
+     "CX029320",
+     1,
+     "WELDMENT, BOOM, DA201"
+    ],
+    [
+     "3",
+     "CX004639",
+     4,
+     "CAP, WEAR INSERT"
+    ],
+    [
+     "4",
+     "CX026811",
+     2,
+     "WELDMENT, BOOM MOUNT"
+    ],
+    [
+     "5",
+     "CX004647",
+     4,
+     "BACKING PLATE"
+    ],
+    [
+     "6",
+     "CX004649",
+     8,
+     "WEAR INSERT"
+    ],
+    [
+     "7",
+     "CX029325",
+     1,
+     "WELDMENT, CRANE STOP"
+    ],
+    [
+     "8",
+     "CX004804",
+     2,
+     "PIN - Ø1.00 X 2.63LG"
+    ],
+    [
+     "9",
+     "SH00017-2.750",
+     2,
+     "HHCS,0.750UNC-2.750 GR8 ZNC"
+    ],
+    [
+     "10",
+     "SH10000-0.750",
+     4,
+     "WSHR,FLT SAE-0.750 GR8 ZNC"
+    ],
+    [
+     "11",
+     "SH20010-0.750",
+     2,
+     "NUT,LK NYL-0.750 UNC GR8 ZNC"
+    ],
+    [
+     "12",
+     "SH00012-0.750F",
+     2,
+     "HHCS,0.375UNC-0.750 GR8 ZNC"
+    ],
+    [
+     "13",
+     "SH00014-0.750F",
+     8,
+     "HHCS,0.500UNC-0.750 GR8 ZNC"
+    ],
+    [
+     "14",
+     "SH00017-2.000F",
+     16,
+     "HHCS,0.750UNC-2.000 GR8 ZNC"
+    ],
+    [
+     "15",
+     "SH20001-0.750",
+     16,
+     "NUT, HX JAM-0.750UNC GR8 ZNC"
+    ],
+    [
+     "16",
+     "SH10031-0.375",
+     2,
+     "WSHR,NL SP-0.375 GR8 ZN"
+    ]
+   ]
+  },
+  "P14": {
+   "title": "ASSEMBLY, PIPE MANIPULATOR",
+   "titleFr": "Manipulateur de tiges",
+   "pn": "CX031808",
+   "sheets": [],
+   "note": "Grue montée au sommet de la colonne et pince à tiges.",
+   "parts": [
+    [
+     "1",
+     "CX027307",
+     1,
+     "ASSEMBLY, CRANE",
+     {
+      "link": "P15"
+     }
+    ],
+    [
+     "2",
+     "CX030974",
+     1,
+     "ASSEMBLY, GRAPPLE",
+     {
+      "link": "P19"
+     }
+    ]
+   ]
+  },
+  "P15": {
+   "title": "ASSEMBLY, CRANE",
+   "titleFr": "Grue montée",
+   "pn": "CX027307",
+   "sheets": [],
+   "note": "Grue Hiab (plaque « T-CLX 018 » sur les photos), couronne d'orientation, plaques, porte-boyaux, phare de travail. Bras repliés vers l'arrière au-dessus de la baie, comme sur les photos.",
+   "parts": [
+    [
+     "1",
+     "BHCM8X125",
+     1,
+     "M8X1.25 X 16 HEX HD. BOLT, GR 8.8+"
+    ],
+    [
+     "2",
+     "CP000150",
+     1,
+     "CRANE",
+     {
+      "link": "P16"
+     }
+    ],
+    [
+     "3",
+     "CP001216",
+     2,
+     "HOSE CLAMP KIT, 2 1/2\" DIA",
+     {
+      "qty3d": 2
+     }
+    ],
+    [
+     "4",
+     "CP002528",
+     10,
+     "CLAMP, PIPE 3/4\""
+    ],
+    [
+     "5",
+     "CX004448",
+     1,
+     "PLATE, MOUNT - JAWS"
+    ],
+    [
+     "6",
+     "CX007146",
+     1,
+     "HIAB WEAR INSERT UPGRADE KIT",
+     {
+      "link": "P17"
+     }
+    ],
+    [
+     "7",
+     "CX007611",
+     1,
+     "PLATE, FORMED"
+    ],
+    [
+     "8",
+     "CX021881",
+     1,
+     "SPINDLE"
+    ],
+    [
+     "9",
+     "CX021882",
+     2,
+     "PLATE"
+    ],
+    [
+     "10",
+     "CX027308",
+     1,
+     "ASSEMBLY, SLEWING ACTUATOR",
+     {
+      "link": "P18"
+     }
+    ],
+    [
+     "11",
+     "CX030759",
+     2,
+     "ASSY, HOSE HANGER"
+    ],
+    [
+     "12",
+     "CX030823",
+     1,
+     "WELDMENT, WORK LAMP BRACKET"
+    ],
+    [
+     "13",
+     "CX030826",
+     1,
+     "WELDMENT, WORK LAMP MOUNT"
+    ],
+    [
+     "14",
+     "MACHINE CHAINSTR.LINK",
+     2,
+     "4/0 MACHINE CHAIN-STRAIGHT LINK"
+    ],
+    [
+     "15",
+     "SH00011-1.375",
+     2,
+     "HHCS,0.312UNC-1.375 GR8 ZNC"
+    ],
+    [
+     "16",
+     "SH10031-0.312",
+     2,
+     "WSHR,NL SP-0.312(M8) GR8 ZN"
+    ]
+   ]
+  },
+  "P16": {
+   "title": "CRANE",
+   "titleFr": "Grue Hiab",
+   "pn": "CP000150",
+   "sheets": [],
+   "note": "Bras intérieur sur sa colonne (vérin bleu), rallonges I et II emboîtées, axes, attaches, cales et patins de glissement. Bras gris foncé et vérins bleus comme sur les photos ; longueurs estimées.",
+   "parts": [
+    [
+     "1",
+     "CX031679",
+     1,
+     "INNER BOOM(INCLUDES CX021881)"
+    ],
+    [
+     "2",
+     "CX031680",
+     1,
+     "EXTENSION I"
+    ],
+    [
+     "3",
+     "CX031681",
+     1,
+     "EXTENSION II"
+    ],
+    [
+     "5",
+     "CX021881",
+     1,
+     "SPINDLE"
+    ],
+    [
+     "6",
+     "CP000543",
+     1,
+     "SPINDLE"
+    ],
+    [
+     "7",
+     "CP000544",
+     2,
+     "ATTACHMENT"
+    ],
+    [
+     "8",
+     "CP000545",
+     4,
+     "SCREW, M8 X 12"
+    ],
+    [
+     "9",
+     "CP000546",
+     2,
+     "ATTACHMENT"
+    ],
+    [
+     "10",
+     "CP000547",
+     4,
+     "SCREW, M6 X 12"
+    ],
+    [
+     "11",
+     "CP000548",
+     4,
+     "WASHER"
+    ],
+    [
+     "12",
+     "CP000549",
+     2,
+     "SHIM (0.5MM)",
+     {
+      "qty3d": 4,
+      "note": "Le repère 12 désigne aussi la cale de 1 mm (ligne suivante) : deux cales de chaque épaisseur, quatre en 3D."
+     }
+    ],
+    [
+     "12",
+     "CP000550",
+     2,
+     "SHIM (1MM)",
+     {
+      "note": "Même repère que la cale de 0,5 mm dans le manuel."
+     }
+    ],
+    [
+     "13",
+     "CP000551",
+     2,
+     "EXTENSION STOP"
+    ],
+    [
+     "18",
+     "CP000557",
+     4,
+     "SLIDE PAD"
+    ],
+    [
+     "19",
+     "CP000558",
+     4,
+     "SHIM (1MM)",
+     {
+      "qty3d": 8,
+      "note": "Le repère 19 désigne aussi la cale de 2 mm (ligne suivante) : quatre cales de chaque épaisseur, huit en 3D."
+     }
+    ],
+    [
+     "19",
+     "CP000559",
+     4,
+     "SHIM (2MM)",
+     {
+      "note": "Même repère que la cale de 1 mm dans le manuel."
+     }
+    ],
+    [
+     "20",
+     "AF00100379",
+     2,
+     "SCREW, M8 X 22"
+    ],
+    [
+     "21",
+     "AF00100376",
+     2,
+     "SCREW, M8X16"
+    ]
+   ]
+  },
+  "P17": {
+   "title": "CRANE WEAR INSERT UPGRADE KIT",
+   "titleFr": "Patins d'usure de la grue",
+   "pn": "CX007146",
+   "sheets": [],
+   "note": "Glissières de remplacement aux sorties des rallonges.",
+   "parts": [
+    [
+     "1",
+     "CP006294",
+     4,
+     "M16X2 HHCS, 35MM LG"
+    ],
+    [
+     "2",
+     "CP006295",
+     4,
+     "M16X2, FLANGE LOCK NUT"
+    ],
+    [
+     "3",
+     "CX006904",
+     4,
+     "SLIDER"
+    ],
+    [
+     "4",
+     "CX006905",
+     4,
+     "SLIDER RETAINER"
+    ]
+   ]
+  },
+  "P18": {
+   "title": "ASSEMBLY, SLEWING ACTUATOR",
+   "titleFr": "Couronne d'orientation",
+   "pn": "CX027308",
+   "sheets": [],
+   "note": "Couronne SE9B entre la plaque du haut de la colonne et la plaque d'ancrage de la grue.",
+   "parts": [
+    [
+     "1",
+     "AF00100790",
+     16,
+     "HHCS M12X1.75X40-10.9 ZN"
+    ],
+    [
+     "2",
+     "CP001107",
+     1,
+     "SE9B SLEWING DRIVE, RH"
+    ],
+    [
+     "3",
+     "CX021873",
+     1,
+     "PLATE, MOUNTING CRANE TO BOOM"
+    ],
+    [
+     "4",
+     "CX027313",
+     1,
+     "WELDMENT, CRANE ANCHOR PLATE"
+    ],
+    [
+     "5",
+     "SH00116-3.000",
+     15,
+     "SHCS,0.625UNC-3.000 A574 BLK"
+    ],
+    [
+     "6",
+     "SH10030-0.500",
+     8,
+     "WSHR,NL-0.500 GR8 ZN"
+    ],
+    [
+     "7",
+     "SH10030-0.625",
+     8,
+     "WSHR,NL-0.625(M16) GR8 ZN"
+    ]
+   ]
+  },
+  "P19": {
+   "title": "ASSEMBLY, GRAPPLE",
+   "titleFr": "Pince à tiges",
+   "pn": "CX030974",
+   "sheets": [],
+   "note": "Rotateur 360° sous le bout de grue, deux actionneurs rotatifs 180° sur leurs supports, mâchoire à vérin. Formes estimées.",
+   "parts": [
+    [
+     "1",
+     "CP000151",
+     2,
+     "ROTARY ACTUATOR, 180 DEG"
+    ],
+    [
+     "2",
+     "CP000152",
+     1,
+     "ROTARY ACTUATOR, 360DEG"
+    ],
+    [
+     "3",
+     "CP006450",
+     2,
+     "NUT, ACORN 3/4-10 UNC, GR 8"
+    ],
+    [
+     "4",
+     "CX004635",
+     2,
+     "TUBE"
+    ],
+    [
+     "5",
+     "CX031060",
+     1,
+     "ASSY, GRAPPLE JAW",
+     {
+      "link": "P22"
+     }
+    ],
+    [
+     "6",
+     "CX031172",
+     2,
+     "WELDMENT, ACTUATOR BRACKET"
+    ],
+    [
+     "7",
+     "CX031804",
+     1,
+     "PLATE, GUARD"
+    ],
+    [
+     "8",
+     "SH00010-2.000",
+     2,
+     "HHCS,0.250UNC-2.000 GR8 ZNC"
+    ],
+    [
+     "9",
+     "SH00012-1.000F",
+     32,
+     "HHCS,0.375UNC-1.000 GR8 ZNC"
+    ],
+    [
+     "10",
+     "SH00012-1.250",
+     8,
+     "HHCS,0.375UNC-1.250 GR8 ZNC"
+    ],
+    [
+     "11",
+     "SH00017-10.50",
+     2,
+     "HHCS,0.750UNC-10.50 GR8 ZNC"
+    ],
+    [
+     "12",
+     "SH00017-3.250",
+     8,
+     "HHCS, 0.750UNC-3.250 GR8 ZNC"
+    ],
+    [
+     "13",
+     "SH10030-0.250",
+     2,
+     "WSHR,NL-0.250 GR8 ZN"
+    ],
+    [
+     "14",
+     "SH10030-0.375",
+     40,
+     "WSHR,NL-0.375 GR8 ZN"
+    ],
+    [
+     "15",
+     "SH10030-0.750",
+     20,
+     "WSHR,NL-0.750 GR8 ZN"
+    ],
+    [
+     "16",
+     "SH20000-0.750",
+     8,
+     "NUT,HX-0.750UNC GR8 ZNC"
+    ]
+   ]
+  },
+  "P22": {
+   "title": "ASSY, GRAPPLE JAW",
+   "titleFr": "Mâchoire de pince",
+   "pn": "CX031060",
+   "sheets": [],
+   "note": "Mâchoire fixe et mâchoire mobile articulées sur l'axe de Ø 1,25 po, vérin de 1,75 po × course 2,5 po.",
+   "parts": [
+    [
+     "1",
+     "CP000154",
+     1,
+     "CYLINDER 1.75\"DIA X 2.5\" STROKE"
+    ],
+    [
+     "2",
+     "CP006383",
+     2,
+     "GREASE FITTING, 90 DEG., 1/4\"-28"
+    ],
+    [
+     "3",
+     "CP006384",
+     1,
+     "GREASE FITTING, STRIGHT, 1/4\"-28"
+    ],
+    [
+     "4",
+     "CP006428",
+     4,
+     "WASHER, 1-1/4\" X 1/16\" THRUST"
+    ],
+    [
+     "5",
+     "CP006429",
+     2,
+     "WASHER, 1-1/4\" X 1/8\" THRUST"
+    ],
+    [
+     "6",
+     "CP006437",
+     4,
+     "WASHER, 1\" X 1/16\" THRUST"
+    ],
+    [
+     "7",
+     "CX004614",
+     1,
+     "PIN - Ø1.00 X 4.13LG"
+    ],
+    [
+     "8",
+     "CX004615",
+     1,
+     "PIN - Ø1.00 X 5.47LG"
+    ],
+    [
+     "9",
+     "CX004616",
+     1,
+     "PIN - Ø1.25 X 5.47LG"
+    ],
+    [
+     "10",
+     "CX005152",
+     1,
+     "LOWER INSERT, GRAPPLE JAW"
+    ],
+    [
+     "11",
+     "CX005162",
+     1,
+     "UPPER INSERT. GRAPPLE JAW"
+    ],
+    [
+     "12",
+     "CX031061",
+     1,
+     "ASSY, GRAPPLE JAW FIXED",
+     {
+      "link": "P23"
+     }
+    ],
+    [
+     "13",
+     "CX031806",
+     1,
+     "MOVEABLE GRAPPLE JAW(MACHINED)",
+     {
+      "link": "P24"
+     }
+    ],
+    [
+     "14",
+     "SH00012-0.750F",
+     3,
+     "HHCS,0.375UNC-0.750 GR8 ZNC"
+    ],
+    [
+     "15",
+     "SH00014-1.250F",
+     8,
+     "HHCS,0.500UNC-1.250 GR8 ZNC"
+    ],
+    [
+     "16",
+     "SH10031-0.375",
+     3,
+     "WSHR,NL SP-0.375 GR8 ZN"
+    ],
+    [
+     "17",
+     "SH10031-0.500",
+     8,
+     "WSHR,NL SP-0.500 GR8 ZN"
+    ]
+   ]
+  },
+  "P23": {
+   "title": "ASSY, GRAPPLE JAW FIXED",
+   "titleFr": "Mâchoire fixe",
+   "pn": "CX031061",
+   "sheets": [],
+   "note": "Mâchoire usinée et ses deux bagues de 1,25 × 1,50 × 1,50 po.",
+   "parts": [
+    [
+     "1",
+     "CX031062",
+     1,
+     "FIXED GRAPPLE JAW (MACHINED)"
+    ],
+    [
+     "2",
+     "CP000241",
+     2,
+     "BUSHING 1.25ID X 1.50OD X 1.50LG"
+    ]
+   ]
+  },
+  "P24": {
+   "title": "MOVEABLE GRAPPLE JAW",
+   "titleFr": "Mâchoire mobile",
+   "pn": "CX031806",
+   "sheets": [],
+   "note": "Mécano-soudure de la mâchoire mobile.",
+   "parts": [
+    [
+     "1",
+     "CX031166",
+     1,
+     "WELDMENT, MOVEABLE JAW"
+    ]
+   ]
+  },
+  "P25": {
+   "title": "HYD.SCHEMATIC, DA201 (PT50)",
+   "titleFr": "Composants hydrauliques",
+   "pn": "CX026268",
+   "sheets": [],
+   "note": "Composants de la liste du schéma hydraulique, placés là où ils se trouvent sur la machine : pompe au volant du moteur, distributeur de translation à six leviers à la plateforme, distributeur Hiab derrière la plaque avant, refroidisseur d'huile (grand caisson rouge à ventilateur, à l'arrière droit), raccords rapides des boyaux ombilicaux sur le flanc droit. Places des petits clapets estimées.",
+   "parts": [
+    [
+     "1",
+     "CP001049",
+     1,
+     "HYDRAULIC PUMP 74CC, RH, SAE C"
+    ],
+    [
+     "2",
+     "CP005504",
+     2,
+     "GEARBOX AND MOTOR",
+     {
+      "no3d": true,
+      "note": "Réducteurs et moteurs des chenilles : voir les chenilles, repère 10."
+     }
+    ],
+    [
+     "3",
+     "CP004253",
+     1,
+     "ACCUMULATOR"
+    ],
+    [
+     "4",
+     "CP006372",
+     1,
+     "VALVE, TRAM, 6 SECTION"
+    ],
+    [
+     "5",
+     "CP005729",
+     1,
+     "HIAB CONTROL VALVE"
+    ],
+    [
+     "6",
+     "CP47248-2",
+     1,
+     "VALVE, COUNTERBALANCE"
+    ],
+    [
+     "7",
+     "CX000250",
+     1,
+     "ORIFICE, 0.62\""
+    ],
+    [
+     "8",
+     "CP000825",
+     1,
+     "LIQUID LEVEL AND TEMP SENSOR"
+    ],
+    [
+     "9",
+     "CX025156",
+     2,
+     "MOUNT, SHUTTLE VALVE 1/4\" NPT"
+    ],
+    [
+     "10",
+     "CX025159",
+     1,
+     "MOUNT, HYDRAULIC BREATHER",
+     {
+      "no3d": true,
+      "note": "Même pièce que le repère 14 de la structure de commande."
+     }
+    ],
+    [
+     "11",
+     "CP17152",
+     1,
+     "VALVE, PRESSURE REDUCING"
+    ],
+    [
+     "12",
+     "CP000166",
+     1,
+     "RESERVOIR, HYDRAULIC, 8 GAL",
+     {
+      "link": "P26"
+     }
+    ],
+    [
+     "13",
+     "CP000167",
+     1,
+     "RETURN FILTER HEAD"
+    ],
+    [
+     "14",
+     "CP000168",
+     1,
+     "HYDRAULIC RETURN FILTER ELEMENT"
+    ],
+    [
+     "15",
+     "CX002062",
+     1,
+     "OIL COOLER"
+    ],
+    [
+     "16",
+     "CP000170-1",
+     2,
+     "FEMALE QUICK COUPLER, 3/4\", CONNECT UNDER PRESSURE"
+    ],
+    [
+     "17",
+     "CP000171-1",
+     1,
+     "DUST CAP, 3/4\""
+    ],
+    [
+     "18",
+     "CP000172-1",
+     2,
+     "MALE QUICK COUPLER, 3/4\""
+    ],
+    [
+     "19",
+     "CP000173-1",
+     1,
+     "DUST PLUG, 3/4\""
+    ],
+    [
+     "20",
+     "CP005237",
+     1,
+     "SUCTION ADAPTER, 2\" 45° ELBOW"
+    ],
+    [
+     "21",
+     "CP000178-1",
+     1,
+     "FEMALE QUICK COUPLER, 3/8\""
+    ],
+    [
+     "22",
+     "CP000179-1",
+     1,
+     "DUST CAP, 3/8\""
+    ],
+    [
+     "23",
+     "CP48001-AR1",
+     1,
+     "MANUAL UNLOADER VALVE"
+    ],
+    [
+     "24",
+     "CP17157",
+     1,
+     "VALVE, PRESSURE REDUCING"
+    ],
+    [
+     "25",
+     "CP19024",
+     1,
+     "SWITCH, PRESSURE - N.O., 5-180 BAR"
+    ],
+    [
+     "26",
+     "CP000180-1",
+     1,
+     "MALE QUICK COUPLER, 3/8\""
+    ],
+    [
+     "27",
+     "CP17148",
+     1,
+     "VALVE, SELECTOR - 3 WAY, 2 POSITION"
+    ],
+    [
+     "28",
+     "CX001670",
+     1,
+     "HYDRAULIC HIGH PRESSURE FILTER",
+     {
+      "link": "P27"
+     }
+    ],
+    [
+     "29",
+     "CX001666",
+     "A/R",
+     "PRESSURE FILTER ELEMENT, ARGO",
+     {
+      "no3d": true,
+      "note": "Élément du filtre haute pression : voir son repère 4."
+     }
+    ],
+    [
+     "30",
+     "CP002918",
+     1,
+     "BREATHER CAP"
+    ],
+    [
+     "31",
+     "CP17024",
+     3,
+     "VALVE, SHUTTLE"
+    ],
+    [
+     "32",
+     "CP47573-1",
+     1,
+     "CHECK, LOAD"
+    ],
+    [
+     "33",
+     "CP000305",
+     2,
+     "VALVE, COUNTERBALANCE, 10:1 PILOT RATIO"
+    ],
+    [
+     "34",
+     "CX027484",
+     1,
+     "PIPE ARM HOSE KIT"
+    ],
+    [
+     "35",
+     "CP000407",
+     1,
+     "DISTRIBUTION MANIFOLD"
+    ],
+    [
+     "36",
+     "CX030337",
+     1,
+     "ASS'Y, DA201 HYD. TETHER HOSE"
+    ],
+    [
+     "37",
+     "FA24015-32",
+     1,
+     "NIPPLE,BARBED AND THREAD"
+    ]
+   ]
+  },
+  "P26": {
+   "title": "RESERVOIR, HYDRAULIC, 8 GAL",
+   "titleFr": "Réservoir hydraulique de 8 gal",
+   "pn": "CP000166",
+   "sheets": [],
+   "note": "Réservoir à couvercle boulonné, voyant de niveau sur le côté ; place estimée (module arrière, à gauche devant).",
+   "parts": [
+    [
+     "1",
+     "CP000473",
+     1,
+     "RESERVOIR"
+    ],
+    [
+     "2",
+     "CP000470",
+     1,
+     "GASKET"
+    ],
+    [
+     "3",
+     "CP000471",
+     1,
+     "3/4\" PIPE"
+    ],
+    [
+     "4",
+     "CP000472",
+     1,
+     "SIGHT GLASS"
+    ],
+    [
+     "5",
+     "CP000474",
+     1,
+     "RESERVOIR LID"
+    ],
+    [
+     "6",
+     "WPR0375",
+     8,
+     "3/8\" PLAIN WASHER"
+    ],
+    [
+     "7",
+     "BHC0375",
+     8,
+     "3/8-16UNC HEX HD. BOLT, 2.25 LG."
+    ]
+   ]
+  },
+  "P27": {
+   "title": "HIGH PRESSURE FILTER, ARGO",
+   "titleFr": "Filtre haute pression Argo",
+   "pn": "CX001670",
+   "sheets": [],
+   "note": "Bol, élément, joints et indicateur de colmatage.",
+   "parts": [
+    [
+     "1",
+     "CX003760",
+     1,
+     "BOWL ASSEMBLY, FILTER"
+    ],
+    [
+     "2",
+     "CX003761",
+     1,
+     "RING, BACKUP"
+    ],
+    [
+     "3",
+     "CX003762",
+     1,
+     "O-RING"
+    ],
+    [
+     "4",
+     "CX001666",
+     1,
+     "ELEMENT, FILTER"
+    ],
+    [
+     "5",
+     "CX003763",
+     1,
+     "INDICATOR"
+    ],
+    [
+     "6",
+     "CX003764",
+     1,
+     "O-RING"
+    ]
+   ]
+  },
+  "P28": {
+   "title": "GENERAL ARRANGEMENT DA201 (électrique)",
+   "titleFr": "Commandes électriques",
+   "pn": "GEN10577",
+   "sheets": [],
+   "note": "Repères électriques de la vue d'ensemble GEN10577 : six phares DEL (deux sur la tête de grue, deux sur la garde avant, deux à l'arrière), trois arrêts d'urgence, pupitre de télécommande (deux manettes, arrêt, voyant ambre, sélecteur, comme sur la photo), panneau de commande du moteur, panneau d'alimentation principal en inox (photos : boîte de 20 × 16 × 6 po au coin arrière gauche), boîte de jonction de la grue, poste de translation et couvercles.",
+   "parts": [
+    [
+     "10",
+     "530350038",
+     6,
+     "HEADLIGHT LED N4401 24V 35W"
+    ],
+    [
+     "31",
+     "CX028952",
+     3,
+     "EMERGENCY STOP ASSEMBLY IP69"
+    ],
+    [
+     "32",
+     "CX020603",
+     1,
+     "REMOTE CONTROL PANEL BOX"
+    ],
+    [
+     "33",
+     "CX020607",
+     1,
+     "ENGINE CONTROL PANEL"
+    ],
+    [
+     "34",
+     "CX030385",
+     1,
+     "MAIN POWER PANEL"
+    ],
+    [
+     "35",
+     "CX026530",
+     1,
+     "CRANE CONTROL JUNCTION BOX"
+    ],
+    [
+     "37",
+     "CX029006",
+     1,
+     "TRAM STEP CONTROL STATION"
+    ],
+    [
+     "39",
+     "CX030092",
+     1,
+     "COVER, ENG CTRL PANEL, DA201"
+    ],
+    [
+     "43",
+     "CX030095",
+     1,
+     "COVER, MAIN POWER PANEL. DA201"
+    ],
+    [
+     "44",
+     "CX030096",
+     1,
+     "COVER, TRAM CTRL PANEL, DA201"
+    ],
+    [
+     "45",
+     "CX030094",
+     2,
+     "MOUNT, TRAM STEP CONTROL PANEL",
+     {
+      "no3d": true,
+      "note": "Les deux montures sont celles de la structure de commande, repère 10."
+     }
+    ]
+   ]
+  }
+ },
+ "documents": []
+}
