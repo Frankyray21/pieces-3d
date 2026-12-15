@@ -15,6 +15,7 @@ export const SECTEURS = [
       'cubex-mri-6200',
       'du311-std',
       'du311',
+      'da201',
       'compresseur-r55',
       'surcompresseur-r55',
     ],

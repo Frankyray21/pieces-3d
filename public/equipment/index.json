@@ -228,6 +228,14 @@
       "status": "3D détaillée : 157 assemblages sur 172 (machine complète, châssis, porteur et chenilles, avance V30, mât, tête de rotation, moteur Deutz, surpresseur Le Roi, glissière, options), le reste en cours — 15 schémas"
     },
     {
+      "id": "da201",
+      "name": "Pipe tube Sandvik DA201",
+      "manufacturer": "Sandvik Mining and Rock Technology",
+      "category": "Manipulateur de tiges ITH sur chenilles",
+      "thumbnail": "equipment/da201/thumbnail.webp",
+      "status": "3D d'après le manuel de pièces s/n 10577 (texte seul : 26 listes, de la nomenclature mécanique CX028808 aux mâchoires de la pince) et les photos de l'unité MRI 1078 : chenilles, module arrière avec plateforme, baie de cassette, colonne télescopique, grue Hiab, pince, composants hydrauliques et commandes ; formes cachées estimées"
+    },
+    {
       "id": "du311-std",
       "name": "Sandvik DU311",
       "manufacturer": "Sandvik",

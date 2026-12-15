@@ -84,6 +84,10 @@ const defs = {
   grey: { ...PAINT, color: 0x9da2a8, roughness: 0.5, clearcoat: 0.5, fin: 'paintSatin' },
   lightGrey: { ...PAINT, color: 0xcfd2d5, roughness: 0.5, clearcoat: 0.45, fin: 'paintSatin' },
   orange: { ...PAINT, color: 0xd8701c },
+  // Manipulateur de tiges Sandvik DA201 (MRI 1078) : orange rouge Sandvik, rails vert menthe, inox.
+  orangeSandvik: { ...PAINT, color: 0xc9471d },
+  vertMenthe: { ...PAINT, color: 0x6fb38c },
+  inox: { color: 0xb9bcbe, metalness: 1, roughness: 0.32, fin: 'machined' },
   cream: { color: 0xe2d9a4, metalness: 0, roughness: 0.82, fin: 'rubber' },
   green: { ...PAINT, color: 0x258c45 },
   white: { ...PAINT, color: 0xeeeeea, roughness: 0.38 },
