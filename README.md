@@ -483,6 +483,22 @@ pièces (numéro, quantité, page du manuel).
   le bâti, les plaques, le tambour et les gardes du treuil comme sur le
   STM-1500, vérins noirs, coffret électrique gris. Contrôle :
   `node scripts/check-models.mjs --eq dr1500-u --qty --max-tris 150000`.
+- **DR Fabrication DR600-MU** (`dr600-mu`, foreuse souterraine mobile sur
+  roues, manuel de pièces DR-MU-108-20 de 27 pages) : 20 assemblages, tous en
+  3D (`src/models/dr600-mu/`, un fichier par assemblage dans `parts/`, repère
+  et cotes d'interface dans `layout.js`). Vue d'ensemble `P002` : la foreuse
+  en position de transport, comme sur la couverture (compartiment moteur,
+  châssis à quatre roues jumelées et boîtes de roue Brevini, jacks de coin,
+  capots, tables de rotation, système de tilt, mât de 102 po, unité de
+  rotation XHS et transmission Fairfield, mandrin, serre-tiges, treuil
+  wireline 900M, écran tactile sur pied, timon). Mandrin, serre-tiges, treuil
+  et base du serre-tiges reprennent les modèles de la DR1500-U et de la LP12
+  (mêmes numéros de pièce) par l'adaptateur `parts/_tete600.js`. Peinte en
+  jaune comme sur les photos du manuel d'opération ; le manuel n'a aucun plan
+  d'encombrement : cotes d'ensemble estimées sur les dessins. Listes et pages
+  régénérées par `tools/dr600/genere_data.py` et `tools/dr600/pages.py`.
+  Contrôle :
+  `node scripts/check-models.mjs --eq dr600-mu --qty --max-tris 150000`.
 
 - **Foreuse BTI LP12, unité MRI 4845** (`lp12-4845`, foreuse souterraine sur
   porteur articulé) : machine complète en position de transport (P001) et

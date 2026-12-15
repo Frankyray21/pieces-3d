@@ -116,7 +116,8 @@
      1,
      "18\" X 18\" X 24\"",
      {
-      "note": "Coffre de 18 × 18 × 24 po, posé sur son support (repère 18) dans la baie ; place estimée."
+      "no3d": true,
+      "note": "Coffre retiré du modèle : la baie ne reçoit que les tiges (demande du client)."
      }
     ],
     [
@@ -191,14 +192,20 @@
      1,
      "STAND, REMOTE CONTROL PANEL",
      {
-      "link": "P09"
+      "link": "P09",
+      "no3d": true,
+      "note": "Pas posé dans la baie, réservée aux tiges (demande du client) : support et pupitre sur leur feuille."
      }
     ],
     [
      "18",
      "CX021636",
      1,
-     "MOUNT, TOOLBOX, PS80"
+     "MOUNT, TOOLBOX, PS80",
+     {
+      "no3d": true,
+      "note": "Retiré avec le coffre (baie réservée aux tiges)."
+     }
     ],
     [
      "19",
@@ -321,6 +328,16 @@
      }
     ],
     [
+     "T",
+     "",
+     8,
+     "TIGES DE FORAGE 3 1/2 PO × 5 PI (CHARGE DE LA CASSETTE)",
+     {
+      "pnText": "Train de forage ITH",
+      "note": "Ligne ajoutée : tiges de 5 pi (1,5 m, 1,6 m avec le filet) du train de forage ITH du catalogue, couchées dans la cassette sur deux rangs de quatre. La cassette est faite à leur longueur ; elles passent par l'ouverture du mur avant, à gauche de la colonne."
+     }
+    ],
+    [
      "H",
      "CX026268",
      1,
@@ -335,7 +352,7 @@
      "E",
      "",
      1,
-     "COMMANDES ÉLECTRIQUES (GENERAL ARRANGEMENT DA201, repères 10 et 31 à 45)",
+     "COMMANDES ÉLECTRIQUES (GENERAL ARRANGEMENT DA201, repères 10 et 31 à 47)",
      {
       "link": "P28",
       "pnText": "Vue d'ensemble",
@@ -1020,7 +1037,7 @@
    "titleFr": "Support du pupitre de télécommande",
    "pn": "CX020887",
    "sheets": [],
-   "note": "Support dans la baie, côté droit : le pupitre de télécommande s'y range entre deux joues galvanisées, sous un arceau (photo du pupitre).",
+   "note": "Support du pupitre de télécommande : le pupitre (deux manettes, arrêt d’urgence, voyant, clé) se range entre deux joues galvanisées, sous un arceau (photo du pupitre). Montré seul : il n’est pas posé dans la baie, réservée aux tiges (demande du client).",
    "parts": [
     [
      "1",
@@ -2498,7 +2515,11 @@
      "32",
      "CX020603",
      1,
-     "REMOTE CONTROL PANEL BOX"
+     "REMOTE CONTROL PANEL BOX",
+     {
+      "no3d": true,
+      "note": "Pupitre détaillé sur la feuille de son support (P09), pas posé dans la baie."
+     }
     ],
     [
      "33",
@@ -2550,6 +2571,24 @@
      {
       "no3d": true,
       "note": "Les deux montures sont celles de la structure de commande, repère 10."
+     }
+    ],
+    [
+     "46",
+     "CX006274B-ISO",
+     1,
+     "ISO DECAL KIT, DA201",
+     {
+      "note": "Autocollants « DA201 » et « SANDVIK » du flanc gauche, d'après la photo."
+     }
+    ],
+    [
+     "47",
+     "CX024322-ISO",
+     1,
+     "ISO LABEL KIT, DA201",
+     {
+      "note": "Quatre étiquettes représentatives ; leur texte n'est pas au manuel."
      }
     ]
    ]
