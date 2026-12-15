@@ -38,7 +38,8 @@ const PLAT = { x0: -1.4, x1: -0.95, z0: -0.62, z1: 0.02, y: 0.38 };
 /** Cassette de tiges (amovible), posée dans la baie. */
 // Cassette : assez longue pour les tiges de 5 pi (1,6 m avec le filet mâle), à gauche de la colonne et de son vérin ;
 // les tiges passent par l'ouverture du mur avant (photo sous terre : tige qui dépasse à l'avant, à gauche).
-const CAS = { x0: -0.11, x1: 1.44, y0: CH.y1, y1: 1.0, z0: -0.6, z1: -0.19 };
+// Deux bancs de berceaux, de part et d'autre du passage de la colonne : la baie est pleine de tiges (photo du client).
+const CAS = { x0: -0.11, x1: 1.44, y0: CH.y1, y1: 1.0, z0: -0.6, z1: 0.6, bancs: [[-0.6, -0.19], [0.19, 0.6]] };
 /** Flèche : colonne verticale télescopique à l'avant de la baie, vérin de 60 po à côté. */
 const FL = { x: 1.31, z: 0, cote: 0.14, y0: 0.3, y1: 1.47, supports: [0.86, 1.2] };
 /** Grue : axe d'orientation au sommet de la colonne, bras vers l'arrière au-dessus de la cassette. */
@@ -215,7 +216,7 @@ function chassis(S) {
   // Mur avant plein derrière la colonne (photo de face) : tôle sur toute la largeur, épaulements entaillés en haut.
   const xm = montants[3];
   g.add(bx(S, xm - 0.006, xm + 0.006, 1.02, y1 - 0.08, -CH.z + 0.02, CH.z - 0.02, JAUNE, 0.002),
-    bx(S, xm - 0.006, xm + 0.006, CH.y1, 1.02, -0.15, CH.z - 0.02, JAUNE, 0.002)); // ouverture des tiges à gauche
+    bx(S, xm - 0.006, xm + 0.006, CH.y1, 1.02, -0.15, 0.15, JAUNE, 0.002)); // ouvertures des tiges, de chaque côté de la colonne
   for (const s of [-1, 1]) g.add(bx(S, xm - 0.006, xm + 0.006, y1 - 0.08, y1 + 0.04, s > 0 ? 0.2 : -CH.z + 0.02, s > 0 ? CH.z - 0.02 : -0.2, JAUNE, 0.002));
   // Oreilles d'arrimage aux quatre coins.
   for (const x of [CH.x0 + 0.12, CH.x1 - 0.12]) for (const s of [-1, 1]) g.add(S.ring(0.035, 0.018, 0.02, JAUNE, { axis: 'z', pos: [x, CH.y0 - 0.01, s * (CH.z + 0.01)] }));
@@ -527,18 +528,23 @@ export function P09(api) {
 
 /** Cassette de tiges (CX026246) : berceau soudé à cinq rangées, sangle d'arrimage et visserie. */
 const NV = 4; // berceaux en V (tiges de 3 1/2 po)
-const vCas = (k) => CAS.z0 + 0.075 + k * ((CAS.z1 - CAS.z0 - 0.15) / (NV - 1));
+const vCas = (k, [a, b] = CAS.bancs[0]) => a + 0.075 + k * ((b - a - 0.15) / (NV - 1));
 
-/** Tiges de forage de 3 1/2 po × 5 pi (train de forage ITH du catalogue) couchées dans la cassette : deux rangs de quatre. */
+/**
+ * Tiges de forage de 3 1/2 po × 5 pi (train de forage ITH du catalogue) couchées dans la cassette : deux rangs de
+ * quatre sur chaque banc, 16 tiges. Deux tiges modèles (jaune, noire), copiées : la géométrie est partagée.
+ */
 function tigesCassette() {
   const g = [];
   const R = 3.5 * IN / 2;
-  for (let rang = 0; rang < 2; rang++) for (let k = 0; k < NV; k++) {
-    const t = piecesITH.tige(5, (k + rang) % 3 === 0 ? 'noire' : 'jaune', '3-1-2');
+  const modele = { jaune: piecesITH.tige(5, 'jaune', '3-1-2'), noire: piecesITH.tige(5, 'noire', '3-1-2') };
+  CAS.bancs.forEach((banc, nb) => for0(banc, nb));
+  function for0(banc, nb) { for (let rang = 0; rang < 2; rang++) for (let k = 0; k < NV; k++) {
+    const t = modele[(k + rang + nb) % 3 === 0 ? 'noire' : 'jaune'].clone();
     t.rotation.z = -Math.PI / 2; // filet mâle vers l'avant
-    t.position.set(CAS.x0 - 0.02, CAS.y0 + 0.06 + R * Math.SQRT2 + rang * 2 * R * 1.01, vCas(k) + (rang ? 0.004 : 0));
+    t.position.set(CAS.x0 - 0.02, CAS.y0 + 0.06 + R * Math.SQRT2 + rang * 2 * R * 1.01, vCas(k, banc) + (rang ? 0.004 : 0));
     g.push(t);
-  }
+  } }
   return g;
 }
 
@@ -547,24 +553,28 @@ export function P11(api) {
   const put = poseur(api);
   const { x0, x1, y0, y1, z0, z1 } = CAS;
   const w = S.group();
-  for (const z of [z0, z1]) w.add(bx(S, x0, x1, y0 + 0.02, y0 + 0.08, z - 0.03, z + 0.03, JAUNE, 0.003));
-  for (const x of [x0 + 0.03, x1 - 0.03]) for (const z of [z0, z1]) w.add(bx(S, x - 0.03, x + 0.03, y0 + 0.02, y1, z - 0.03, z + 0.03, JAUNE, 0.003));
-  for (const x of reparti(x0 + 0.03, x1 - 0.03, 4)) {
-    const pts = [[z0, y0 + 0.1]];
-    for (let k = 0; k < NV; k++) { const zc = vCas(k); pts.push([zc - 0.044, y0 + 0.1], [zc, y0 + 0.06], [zc + 0.044, y0 + 0.1]); }
-    pts.push([z1, y0 + 0.1], [z1, y0 + 0.14], [z0, y0 + 0.14]);
-    const prof = S.extrude(pts, 0.012, JAUNE, { center: false });
-    prof.rotation.y = -Math.PI / 2;
-    prof.position.set(x + 0.006, 0, 0);
-    w.add(prof);
+  // Un cadre par banc (le milieu reste libre pour la colonne et son vérin, à l'avant).
+  for (const banc of CAS.bancs) {
+    const [a, b] = banc;
+    for (const z of [a, b]) w.add(bx(S, x0, x1, y0 + 0.02, y0 + 0.08, z - 0.03, z + 0.03, JAUNE, 0.003));
+    for (const x of [x0 + 0.03, x1 - 0.03]) for (const z of [a, b]) w.add(bx(S, x - 0.03, x + 0.03, y0 + 0.02, y1, z - 0.03, z + 0.03, JAUNE, 0.003));
+    for (const x of reparti(x0 + 0.03, x1 - 0.03, 4)) {
+      const pts = [[a, y0 + 0.1]];
+      for (let k = 0; k < NV; k++) { const zc = vCas(k, banc); pts.push([zc - 0.044, y0 + 0.1], [zc, y0 + 0.06], [zc + 0.044, y0 + 0.1]); }
+      pts.push([b, y0 + 0.1], [b, y0 + 0.14], [a, y0 + 0.14]);
+      const prof = S.extrude(pts, 0.012, JAUNE, { center: false });
+      prof.rotation.y = -Math.PI / 2;
+      prof.position.set(x + 0.006, 0, 0);
+      w.add(prof);
+    }
+    for (const z of [a, b]) w.add(bx(S, x0, x1, y1 - 0.04, y1, z - 0.03, z + 0.03, JAUNE, 0.003));
+    for (const x of [x0 + 0.03, x1 - 0.03]) w.add(S.ring(0.04, 0.02, 0.015, JAUNE, { axis: 'x', pos: [x, y1 + 0.04, (a + b) / 2] }), bx(S, x - 0.03, x + 0.03, y1 - 0.04, y1, a, b, JAUNE, 0.003));
   }
-  for (const z of [z0, z1]) w.add(bx(S, x0, x1, y1 - 0.04, y1, z - 0.03, z + 0.03, JAUNE, 0.003));
-  for (const x of [x0 + 0.03, x1 - 0.03]) w.add(S.ring(0.04, 0.02, 0.015, JAUNE, { axis: 'x', pos: [x, y1 + 0.04, (z0 + z1) / 2] }), bx(S, x - 0.03, x + 0.03, y1 - 0.04, y1, z0, z1, JAUNE, 0.003));
   put('2', w, [0, 0.35, 0]);
   const xs = (x0 + x1) / 2 + 0.15;
   put('1', S.group(S.tube([[xs, y0 + 0.05, z0 - 0.04], [xs, y1 + 0.012, z0 - 0.04], [xs, y1 + 0.012, z1 + 0.04], [xs, y0 + 0.05, z1 + 0.04]], 0.006, 'orange', { sharp: true, radial: 6 })), [0, 0.6, 0]);
-  for (const x of [x0 + 0.03, x1 - 0.03]) for (const dz of [-0.2, -0.07, 0.07, 0.2]) {
-    const p = [x, y1 + 0.004, (z0 + z1) / 2 + dz];
+  for (const x of [x0 + 0.03, x1 - 0.03]) for (const [a, b] of CAS.bancs) for (const dz of [-0.07, 0.07]) {
+    const p = [x, y1 + 0.004, (a + b) / 2 + dz];
     put('3', boulon(S, 0.375, 1.25, [p[0], p[1] + 0.002, p[2]]), [0, 0.6, 0]);
     put('5', rondelle(S, 0.375, p), [0, 0.55, 0]);
     put('7', ecrou(S, 0.375, [p[0], y1 - 0.045, p[2]]), [0, 0.2, 0]);
@@ -1036,7 +1046,7 @@ export function P25(api) {
   put('32', cart(zc[6]), [-0.3, 0.2, 0]);
   put('33', S.group(S.cyl(0.018, 0.08, ACIER, { pos: [FL.x, FL.y1 - 0.12, -FL.cote / 2 - 0.12] })), [0.1, 0.2, -0.2]);
   put('33', S.group(S.cyl(0.018, 0.08, ACIER, { axis: 'x', pos: [CHEN.xB + 0.2, 0.45, 0] })), [0, 0.2, 0]);
-  put('35', S.group(bx(S, 1.05, 1.15, CH.y1, CH.y1 + 0.06, 0.15, 0.45, 'castAlu', 0.004)), [0, 0.2, 0.2]);
+  put('35', S.group(bx(S, 1.05, 1.15, CH.y1 - 0.075, CH.y1 - 0.015, 0.15, 0.45, 'castAlu', 0.004)), [0, 0.2, 0.2]); // sous le plateau
   // Boyaux ombilicaux (alimentation par la foreuse) : des raccords rapides jusqu'au sol, devant à droite.
   const pts = [[xr + 0.07, yr, zr + 0.06], [xr + 0.15, 0.4, zr + 0.18], [xr + 0.35, 0.08, zr + 0.25], [xr + 0.8, 0.03, zr + 0.1]];
   // Le reste de l'ombilical est enroulé et accroché au flanc gauche de la baie.
