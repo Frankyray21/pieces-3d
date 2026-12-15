@@ -95,7 +95,7 @@ export default function P016(api, opts = {}) {
     }
   }
   // 4 — Unité de rotation ; 5 — serre-tiges.
-  api.part('4', at((() => { try { return api.sub('P018', { quality: q }); } catch { return S.box(0.4, 0.4, 0.4, 'grey'); } })() /*TMP*/, TETE.pos), [0, 0, 0.75]);
+  api.part('4', at(api.sub('P018', { quality: q }), TETE.pos), [0, 0, 0.75]);
   api.part('5', at(api.sub('P020', { quality: q }), SERRE.pos), [0.25, 0, 0.75]);
   // 6 — Base du serre-tiges 55-4000 et 17 — son pin 55-0083 : forme de la base de la DR1500-U (son dessous contre la
   // face +Z du mât, berceau autour de l'axe de forage), repeinte en jaune.

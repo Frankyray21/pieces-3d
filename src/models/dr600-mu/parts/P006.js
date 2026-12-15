@@ -15,8 +15,21 @@
 // Éclaté : le long de l'axe, dans l'ordre de la vue éclatée.
 import { BOITE } from './_chassis.js';
 
-export default function P006(api) {
-  const S = api.S;
+export default function P006(api, opts = {}) {
+  // Option `leger` (vue d'ensemble, P005) : dentures, roulements et ressorts, cachés dans le carter, en formes simples.
+  const L = !!opts.leger;
+  const S = L ? { ...api.S,
+    gear: (rRoot, rTip, teeth, thick, mat, o = {}) => api.S.ring(rTip, o.hole || rTip * 0.3, thick, mat, { pos: o.pos, seg: 12 }),
+    bearing: (ro, ri, w, mat, o = {}) => api.S.ring(ro, ri, w, mat, { pos: o.pos, seg: 16 }),
+    spring: (r, wire, len, turns, mat, o = {}) => api.S.cyl(r, len, mat, { pos: o.pos, seg: 6 }),
+    torus: (R, r, mat, o = {}) => api.S.ring(R + r, R - r, 2 * r, mat, { pos: o.pos, seg: 16 }),
+    boltCircle: () => null,
+    ring: (ro, ri, t, mat, o = {}) => api.S.ring(ro, ri, t, mat, { ...o, seg: 12 }),
+    lathe: (p, mat, o = {}) => api.S.lathe(p, mat, { ...o, seg: 20 }),
+    cyl: (r, len, mat, o = {}) => api.S.cyl(r, len, mat, { ...o, seg: 8 }),
+    extrude: (pts, d, mat) => api.S.extrude(pts.filter((_, k) => k % 3 === 0), d, mat),
+    bolt: (d, len, mat, o = {}) => api.S.cyl(d * 0.8, d * 0.7, mat, { pos: o.pos, seg: 6 }),
+  } : api.S;
   const R = (ro, ri, y0, y1, mat = 'steel') => S.ring(ro, ri, y1 - y0, mat, { pos: [0, (y0 + y1) / 2, 0] });
   const O = (Rm, y, r = 0.0022) => S.torus(Rm, r, 'rubber', { pos: [0, y, 0] });
   const P = (ref, obj, ey, opts) => api.part(ref, obj, [0, ey, 0], opts);
@@ -59,8 +72,11 @@ export default function P006(api) {
   // 5 — Entretoise en deux demi-bagues appariées ; 9 — frette M135 × 2 à encoches.
   P('5', S.group(...[0, 1].map((k) => S.at(S.extrude([...arcP(0.085, 0.05, Math.PI - 0.05), ...arcP(0.0705, Math.PI - 0.05, 0.05)], 0.008, 'steel'),
     [0, 0.183, 0], [Math.PI / 2, 0, k * Math.PI]))), 0.82);
-  P('9', S.group(R(0.088, 0.0675, 0.187, 0.207, 'blackOxide'), ...[0, 1, 2, 3].map((k) =>
-    S.at(S.box(0.012, 0.008, 0.012, 'blackOxide', { pos: [0.088, 0.203, 0] }), [0, 0, 0], null)).map((b, k) => { const g = S.group(b); g.rotation.y = (k * Math.PI) / 2; return g; })), 0.9);
+  P('9', S.group(R(0.088, 0.0675, 0.187, 0.207, 'blackOxide'), ...[0, 1, 2, 3].map((k) => {
+    const g = S.group(S.box(0.012, 0.008, 0.012, 'blackOxide', { pos: [0.088, 0.203, 0] }));
+    g.rotation.y = (k * Math.PI) / 2;
+    return g;
+  })), 0.9);
   // B1, B, A — étages planétaires : porte-satellites, satellites et solaire.
   const etage = (y0, y1, n, rOrb, rSat, rPorte, rSol) => {
     const g = [R(rPorte, rSol + 0.004, y0, y0 + 0.007, 'darkSteel'), R(rPorte, rSol + 0.004, y1 - 0.007, y1, 'darkSteel')];

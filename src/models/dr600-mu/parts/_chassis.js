@@ -37,7 +37,7 @@ export function pneu(api, yc = 0) {
   for (let c = 0; c < 2; c++) {
     for (let k = 0; k < n; k++) {
       const a = ((k + c * 0.5) / n) * 2 * Math.PI, s = c ? 1 : -1;
-      const p = S.box(0.03, 0.075, 0.052, 'pneu');
+      const p = new api.THREE.Mesh(new api.THREE.BoxGeometry(0.03, 0.075, 0.052));
       // Boîte : épaisseur radiale le long de X local, largeur le long de Y, longueur tangentielle le long de Z.
       p.position.set(R - 0.015, s * (h - 0.0375), 0);
       const g = S.group(p);

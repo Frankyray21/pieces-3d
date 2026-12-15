@@ -86,7 +86,7 @@ export default function P005(api) {
   // Par roue : boîte (9), moteur (10), roues (12-A, 12-B), garde-boue (5 à gauche, 6 à droite).
   for (const x of ROUE.x) for (const s of [1, -1]) {
     const rot = [(s * Math.PI) / 2, 0, 0];
-    api.part('9', S.at(api.sub('P006', sub), [x, ROUE.y, s * zf], rot), [0, 0, s * 0.45]);
+    api.part('9', S.at(api.sub('P006', { ...sub, leger: true }), [x, ROUE.y, s * zf], rot), [0, 0, s * 0.45]);
     // Moteur hydraulique HT C 250 : bride, corps, bloc des orifices, vers l'intérieur du châssis.
     const zm = zf + BOITE.yMoteur; // face d'appui (|z|)
     api.part('10', S.group(
@@ -99,9 +99,7 @@ export default function P005(api) {
     api.part('12-A', S.at(roue(api, true), [x, ROUE.y, s * Z_BRIDE], rot), [0, 0, s * 1.05]);
     // Garde-boue : tôle cintrée autour des roues jumelées, du coffre (10°) jusqu'au-dessus du jack (25°), bord
     // intérieur rabattu contre le flanc du châssis.
-    const versJack = x > 0 ? 0 : Math.PI; // côté du jack : vers l'avant pour les roues avant
     const a0 = x > 0 ? (25 * Math.PI) / 180 : (10 * Math.PI) / 180, a1 = x > 0 ? (170 * Math.PI) / 180 : (155 * Math.PI) / 180;
-    void versJack;
     const ligne = arc([x, ROUE.y], R_GB, a0, a1, 20);
     const zi = zf + 0.012, ze = ROUE.zExt + ROUE.larg / 2 + 0.01;
     const gb = S.group(
