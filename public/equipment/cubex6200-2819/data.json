@@ -442,7 +442,7 @@
      "MADRIERS SOUS LE PIED DU MÂT",
      {
       "pnText": "Hors manuel",
-      "note": "Hors manuel, d'après la photo 1 : blocs de bois empilés sous la table du bas du mât, autour du trou ; ils portent le pied du mât (0,25 m)."
+      "note": "Hors manuel, d'après la photo 1 : madriers sous la table du bas du mât, deux en long de part et d'autre du trou et deux en travers par-dessus ; ils portent le pied du mât (0,25 m)."
      }
     ],
     [
@@ -703,6 +703,7 @@
   "type": "Cubex / MRI 6200",
   "usure": "service",
   "photos": 13,
-  "solY": 0
+  "solY": 0,
+  "poussiere": 0.75
  }
 }

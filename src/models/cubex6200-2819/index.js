@@ -184,10 +184,9 @@ function P01(api) {
   // 30 : madriers sous le pied du mât (photo 1 : trois blocs de bois sous la table du bas, de part et d'autre du trou).
   const Md = bag();
   const xm = (bm.min.x + bm.max.x) / 2;
-  for (const [dz, dx] of [[-0.32, 0], [0.32, 0.02], [0, -0.33]]) {
-    Md.add('woodGrey', xf(box(dz ? 0.62 : 0.2, 0.15, 0.2, 0.006), [xm + dx, 0.075, dz]));
-    Md.add('woodGrey', xf(box(dz ? 0.62 : 0.2, 0.1, 0.2, 0.006), [xm + dx, 0.2, dz]));
-  }
+  // Deux madriers en long de part et d'autre du trou, deux en travers par-dessus, larges sous la table (photo 1).
+  for (const dz of [-0.3, 0.3]) Md.add('woodGrey', xf(box(0.9, 0.15, 0.22, 0.006), [xm - 0.05, 0.075, dz]));
+  for (const dx of [-0.32, 0.3]) Md.add('woodGrey', xf(box(0.22, 0.1, 1.3, 0.006), [xm + dx, 0.2, 0]));
   poser('30', Md.group(), [0.6, -0.3, 0]);
 
   // 31 : plaques du fabricant (ovale crème, anneau rouge, bandeau noir) sur le réservoir, flanc gauche et dos (photos 2 et 11).
@@ -359,7 +358,7 @@ function boyauxTete(bt) {
   for (let i = 0; i < 6; i++) {
     const dz = -0.06 - i * 0.025, dx = (i % 3 - 1) * 0.05;
     hose(B, [xc + dx, yt - 0.02, dz], [0, 1, 0], [2.8 + i * 0.03, 0.95, -0.45 - i * 0.04], [0, 1, 0],
-      [[xc + dx, yt + 0.25 + i * 0.02, dz - 0.25], [xc + 0.15 + dx, yt - 0.3, -0.7 - i * 0.03], [xc - 0.1, 1.2, -0.75 - i * 0.03]], 0.014);
+      [[xc + dx, yt + 0.3 + i * 0.02, dz - 0.15], [xc - 0.2 + dx, yt + 0.1, -0.5 - i * 0.03], [xc - 0.35, 1.3, -0.6 - i * 0.03]], 0.014);
   }
   return B.group();
 }

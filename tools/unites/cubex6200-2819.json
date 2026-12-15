@@ -5,6 +5,7 @@
   "name": "Cubex 6200 — unité MRI 2819",
   "serial": "Unité MRI 2819",
   "usure": "service",
+  "poussiere": 0.75,
   "photos": 13,
   "specs": [
     [
@@ -153,7 +154,7 @@
         1,
         "MADRIERS SOUS LE PIED DU MÂT",
         {
-          "note": "Hors manuel, d'après la photo 1 : blocs de bois empilés sous la table du bas du mât, autour du trou ; ils portent le pied du mât (0,25 m)."
+          "note": "Hors manuel, d'après la photo 1 : madriers sous la table du bas du mât, deux en long de part et d'autre du trou et deux en travers par-dessus ; ils portent le pied du mât (0,25 m)."
         }
       ],
       [
