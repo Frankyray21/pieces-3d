@@ -103,10 +103,10 @@ export function P03(api) {
     const e = (k) => [0, 0, s * k];
     // Cadre de chenille : poutre caisson entre barbotin et roue folle.
     put(s > 0 ? '1' : '2', S.group(
-      bx(S, CHEN.xB + 0.12, CHEN.xF - 0.1, 0.1, 0.33, z - 0.07, z + 0.07, 'castIron', 0.01),
-      S.cyl(0.07, 0.75, 'castIron', { axis: 'x', pos: [0.15, 0.38, z] }),
-      bx(S, CHEN.xB + 0.05, CHEN.xB + 0.2, 0.1, 0.36, z - 0.09, z + 0.09, NOIR, 0.01),
-      bx(S, CHEN.xF - 0.25, CHEN.xF - 0.08, 0.12, 0.3, z - 0.08, z + 0.08, NOIR, 0.01),
+      bx(S, CHEN.xB + 0.12, CHEN.xF - 0.1, 0.1, 0.33, z - 0.07, z + 0.07, 'grey', 0.01),
+      S.cyl(0.07, 0.75, 'grey', { axis: 'x', pos: [0.15, 0.38, z] }),
+      bx(S, CHEN.xB + 0.05, CHEN.xB + 0.2, 0.1, 0.36, z - 0.09, z + 0.09, 'grey', 0.01),
+      bx(S, CHEN.xF - 0.25, CHEN.xF - 0.08, 0.12, 0.3, z - 0.08, z + 0.08, 'grey', 0.01),
     ), e(0.15));
     // Guide de chenille sous le cadre, un par côté ; boulons de fixation (5 par guide), un boulon et écrou d'un seul côté.
     put('3', bx(S, CHEN.xB + 0.3, CHEN.xF - 0.3, 0.075, 0.1, z - 0.03, z + 0.03, SOMBRE, 0.003), [0, -0.12, s * 0.15]);
@@ -152,8 +152,8 @@ export function P03(api) {
     const pas = trajetChenille(CHEN.patins, CHEN.r - 0.012);
     for (const p of pas) {
       const g = S.group(
-        S.box(0.105, 0.016, CHEN.larg, NOIR),
-        S.box(0.022, 0.024, CHEN.larg, NOIR, { pos: [0, -0.018, 0] }),
+        S.box(0.105, 0.016, CHEN.larg, SOMBRE),
+        S.box(0.022, 0.024, CHEN.larg, SOMBRE, { pos: [0, -0.018, 0] }),
       );
       at(S, g, [p.x, p.y, z], [0, 0, p.a]);
       put('17', g, [0, 0, s * 0.8]);
@@ -709,10 +709,10 @@ export function P16(api) {
   put('1', repereGrue(S,
     bx(S, -0.1, 0.1, yc, YB, -0.08, 0.08, BRAS, 0.008),
     at(S, S.hydCylinder(0.5, 0.07, { material: BLEU, ext: 0.25 }), [-0.08, YB + 0.11, 0]),
-    bx(S, -0.12, LG - 0.55, YB - 0.065, YB + 0.065, -0.065, 0.065, BRAS, 0.008),
+    bx(S, -0.12, LG - 0.55, YB - 0.08, YB + 0.08, -0.075, 0.075, BRAS, 0.01),
     bx(S, -0.16, -0.08, YB - 0.09, YB + 0.03, -0.085, 0.085, BRAS, 0.006)), [0, 0.3, 0]);
-  put('2', repereGrue(S, bx(S, LG - 0.75, LG - 0.25, YB - 0.05, YB + 0.05, -0.05, 0.05, BRAS, 0.006)), [0, 0.5, 0]);
-  put('3', repereGrue(S, bx(S, LG - 0.5, LG - 0.02, YB - 0.037, YB + 0.037, -0.037, 0.037, BRAS, 0.005),
+  put('2', repereGrue(S, bx(S, LG - 0.75, LG - 0.25, YB - 0.064, YB + 0.064, -0.062, 0.062, BRAS, 0.008)), [0, 0.5, 0]);
+  put('3', repereGrue(S, bx(S, LG - 0.5, LG - 0.02, YB - 0.05, YB + 0.05, -0.048, 0.048, BRAS, 0.006),
     bx(S, LG - 0.05, LG + 0.02, YB - 0.06, YB + 0.04, -0.045, 0.045, BRAS, 0.004)), [0, 0.7, 0]);
   // Axes : CX021881 (pied du bras, à la colonne) et CP000543 (bout de grue).
   put('5', repereGrue(S, S.cyl(0.02, 0.2, ACIER, { axis: 'z', pos: [-0.12, YB - 0.03, 0] })), [0, 0.3, 0.3]);

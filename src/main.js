@@ -90,7 +90,7 @@ const NEUVES = {
   'stm-1500': { vue: 'P002' },
   du311: { vue: 'P010' },
   'du311-std': { vue: 'P010', sauf: ['3', '4', '5'] },
-  da201: { vue: 'P01', poussiere: 0.5 },
+  da201: { vue: 'P01', poussiere: 0.75 },
 };
 
 // Numéro de version du site (nombre de commits de main, fixé à la construction), affiché à côté du nom.
