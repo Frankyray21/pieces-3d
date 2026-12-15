@@ -1,0 +1,27 @@
+// P002 — Foreuse DR600-MU : composants principaux (page 2), vue d'ensemble de la couverture (page 1).
+// Repère foreuse de layout.js : origine au sol au milieu de l'empattement, X vers l'avant (tête et serre-tiges),
+// Y vers le haut, Z vers la droite. Pose de transport de la couverture : mât couché vers l'avant sur l'unité de
+// retenue, plaque de tilt à plat, tête avancée près du serre-tiges.
+// Chaque composant principal est un sous-assemblage posé à facettes allégées (ouvert seul, il est détaillé) :
+// A compartiment moteur (P003), B châssis (P005), C et D tables (P014, P015), F mât (P016), G capots (P013 ; H, le
+// capot de la table coulissante, est dans le même assemblage), I écran tactile sur pied (P027, posé au sol à côté),
+// J système de tilt (P026). T, le timon de remorquage FA006, n'a pas de page : dessiné d'après la vue de la page 2,
+// accroché aux crochets arrière du compartiment (figure de la section 3.2 du manuel d'opération) [estimé].
+// Éclaté comme la page 2 : le compartiment vers l'arrière, le mât vers le haut et l'avant, les capots vers le haut.
+import { COMPART, ECRAN } from '../layout.js';
+import { timon } from './_chassis.js';
+
+export default function P002(api) {
+  const { at, group } = api.S;
+  const q = { quality: 0.35 };
+  api.part('B', api.sub('P005', q), [0, 0, 0]);
+  api.part('A', api.sub('P003', q), [-1.6, 0, 0]);
+  api.part('D', api.sub('P015', q), [0, 0.45, 0]);
+  api.part('C', api.sub('P014', q), [0, 0.9, 0]);
+  api.part('J', api.sub('P026', q), [0.6, 1.5, 0]);
+  api.part('F', api.sub('P016', q), [1.0, 2.5, 0]);
+  api.part('G', api.sub('P013', q), [-0.6, 1.8, 0]);
+  api.part('I', at(group(api.sub('P027', q)), ECRAN.pos, ECRAN.rot), [0, 0, 1.2]);
+  api.part('T', at(timon(api), [COMPART.crochet.x, COMPART.crochet.y, 0]), [-2.6, 0, 0]);
+  return { view: { dir: [0.75, 0.4, 1] } };
+}

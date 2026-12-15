@@ -5,7 +5,7 @@
 export const SECTEURS = [
   {
     titre: 'Forage au diamant (DD)',
-    ids: ['lp12-4845', 'dr1500-u', 'stm-1500'],
+    ids: ['lp12-4845', 'dr1500-u', 'dr600-mu', 'stm-1500'],
   },
   {
     titre: 'Forage ITH',
