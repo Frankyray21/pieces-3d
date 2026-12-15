@@ -196,6 +196,16 @@ function F04(api) {
       gris.clearcoat = 0.1;
       p.traverse((o) => { if (o.isMesh && o.material?.name === 'black') o.material = gris; });
     }
+    if (ref === '4') {
+      // Plancher F09 : boîtes de jonction 9 et 10 blanches sur les photos (gris du modèle de type).
+      const blanc = matiere('grey').clone();
+      blanc.color.setHex(0xd9d6cc);
+      blanc.name = 'grey';
+      p.traverse((o) => {
+        if (o.userData.partRef !== '9' && o.userData.partRef !== '10') return;
+        o.traverse((m) => { if (m.isMesh && m.material?.name === 'grey') m.material = blanc; });
+      });
+    }
     if (ref === 'F05') {
       // Chenilles : patins (peints en jaune au modèle de type) et maillons rouillés, brun foncé sous la boue (photos).
       const rouilles = new Map();
