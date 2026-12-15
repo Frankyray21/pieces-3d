@@ -321,6 +321,16 @@
      }
     ],
     [
+     "T",
+     "",
+     8,
+     "TIGES DE FORAGE 3 1/2 PO × 5 PI (CHARGE DE LA CASSETTE)",
+     {
+      "pnText": "Train de forage ITH",
+      "note": "Ligne ajoutée : tiges de 5 pi (1,5 m, 1,6 m avec le filet) du train de forage ITH du catalogue, couchées dans la cassette sur deux rangs de quatre. La cassette est faite à leur longueur ; elles passent par l'ouverture du mur avant, à gauche de la colonne."
+     }
+    ],
+    [
      "H",
      "CX026268",
      1,
@@ -335,7 +345,7 @@
      "E",
      "",
      1,
-     "COMMANDES ÉLECTRIQUES (GENERAL ARRANGEMENT DA201, repères 10 et 31 à 45)",
+     "COMMANDES ÉLECTRIQUES (GENERAL ARRANGEMENT DA201, repères 10 et 31 à 47)",
      {
       "link": "P28",
       "pnText": "Vue d'ensemble",
@@ -2550,6 +2560,24 @@
      {
       "no3d": true,
       "note": "Les deux montures sont celles de la structure de commande, repère 10."
+     }
+    ],
+    [
+     "46",
+     "CX006274B-ISO",
+     1,
+     "ISO DECAL KIT, DA201",
+     {
+      "note": "Autocollants « DA201 » et « SANDVIK » du flanc gauche, d'après la photo."
+     }
+    ],
+    [
+     "47",
+     "CX024322-ISO",
+     1,
+     "ISO LABEL KIT, DA201",
+     {
+      "note": "Quatre étiquettes représentatives ; leur texte n'est pas au manuel."
      }
     ]
    ]
