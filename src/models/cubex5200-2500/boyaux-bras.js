@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { FRAME } from '../cubex-mri-5200/frame.js';
-import { flex } from '../cubex-mri-5200/raccords.js';
+import { flexReel as flex } from './boyau-reel.js';
 import { mat } from '../../viewer/materials.js';
 
 const { xf, box, cyl, aim, V3, bag } = KIT;

@@ -8,7 +8,7 @@
 // pièces ou pend entre ses deux bouts.
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
-import { flex } from '../cubex-mri-5200/raccords.js';
+import { flexReel as flex } from './boyau-reel.js';
 import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
 import { MAST } from '../cubex-mri-5200/mast.js';
 
