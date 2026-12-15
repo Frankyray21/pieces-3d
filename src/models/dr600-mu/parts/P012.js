@@ -20,7 +20,7 @@ export default function P012(api) {
     S.cyl(rTige, yb - yBas, 'steel', { pos: [0, (yb + yBas) / 2, 0] }),
     S.cyl(0.011, 2 * rTige + 0.004, 'darkSteel', { axis: 'z', pos: [0, yBas + 0.035, 0] }),
   );
-  api.part('07-01', jack, [0, 0.25, 0]);
+  api.part('07-01', jack, [0, 0.1, 0]);
 
   // 07-02 — Sabot FA010 : semelle ronde, douille qui coiffe le bout du jack, quatre goussets.
   const sabot = [
@@ -39,7 +39,7 @@ export default function P012(api) {
   const d = 0.75 * IN;
   for (const i of [-1, 1]) for (const k of [-1, 1]) {
     const p = [i * e / 2, 0, k * e / 2];
-    api.part('07-03', S.bolt(d, 2.25 * IN, 'zinc', { pos: [p[0], yb + eb, p[2]] }), [0, 0.12, 0], { noLabel: i + k !== 2 });
+    api.part('07-03', S.bolt(d, 2.25 * IN, 'zinc', { pos: [p[0], yb + eb, p[2]] }), [0, 0.24, 0], { noLabel: i + k !== 2 });
     api.part('07-04', S.washer(0.019, 0.0103, 0.0035, 'zinc', { pos: [p[0], yb - es - 0.00175, p[2]] }), [0, -0.05, 0], { noLabel: i + k !== 2 });
     api.part('07-05', S.nut(1.125 * IN, 0.0165, 'zinc', { pos: [p[0], yb - es - 0.0035 - 0.00825, p[2]] }), [0, -0.09, 0], { noLabel: i + k !== 2 });
   }

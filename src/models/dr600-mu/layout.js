@@ -113,5 +113,5 @@ export const TREUIL = { pos: [1.15, 1.48, MAT.retenue.bride.z - 0.012], rot: [-M
 
 // ---------------------------------------------------------------------------------------------------------
 // Objets posés à part dans P002.
-export const ECRAN = { pos: [-0.3, 0, 1.75], rot: [0, -Math.PI / 2, 0] }; // P027 : pied de l'écran, au sol, à droite
+export const ECRAN = { pos: [-2.1, 0, 1.9], rot: [0, -Math.PI / 2, 0] }; // P027 : pied de l'écran, au sol, à droite
 // P027 REPÈRE LOCAL : origine au sol au centre du pied, Y vers le haut, écran tourné vers +X local.
