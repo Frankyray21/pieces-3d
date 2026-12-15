@@ -144,6 +144,8 @@ self.addEventListener('fetch', (ev) => {
   if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = req.url;
   if (url.startsWith(SIMULATEUR)) return;
+  // liste des fichiers de la page Simulation (src/simulation/hors-ligne.js) : toujours le réseau, jamais gardée
+  if (url.split(/[?#]/)[0].endsWith('/hors-ligne.json')) return;
   if (req.mode === 'navigate' && url.startsWith(PORTEE)) {
     // Page du catalogue : la copie gardée, sans attendre le réseau. Les autres pages du site ont leur propre fichier.
     if (estCatalogue(url)) ev.respondWith(caches.open(CACHE).then((c) => c.match(PAGE)).then((r) => r || fetch(req)));
