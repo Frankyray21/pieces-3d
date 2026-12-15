@@ -136,3 +136,48 @@ export function bancLeviers(p = [-0.2, 1.0, 0.43]) {
 }
 
 export const NOMS_LEVIERS = LEVIERS;
+
+/**
+ * Bloc de distribution (photo du banc de distributeurs) : barre d'acier rouillée posée en travers derrière le banc 20,
+ * six boyaux qui descendent de sa face du dessous en faisceau serré, ceinturés d'un ruban noir, jusqu'au plancher ;
+ * un gros boyau à côté.
+ */
+export function blocDistribution(p = [-1.24, 1.36, 0.36], flex) {
+  const B = bag();
+  const [x, y, z] = p;
+  const L = 0.25, h = 0.075, e = 0.08;
+  B.add('darkSteel', xf(box(L, h, e, 0.004), [x, y, z]));
+  for (const dx of [-L / 2 + 0.03, L / 2 - 0.03]) B.add('steel', xf(hex(0.02, 0.01), [x + dx, y + h / 2 + 0.005, z]));
+  const sol = 0.985;
+  for (let i = 0; i < 6; i++) {
+    const xa = x - 0.09 + i * 0.034;
+    const a = [xa, y - h / 2, z + (i % 2 ? 0.012 : -0.012)];
+    // Faisceau : les boyaux se resserrent vers le ruban (y ≈ 1,13) puis s'écartent un peu au plancher.
+    const xr = x + 0.005 + (i - 2.5) * 0.011;
+    const b = [xr + (i - 2.5) * 0.01, sol, z + 0.03];
+    flex(B, a, [0, -1, 0], b, [0, 1, 0], [[xa, y - 0.1, a[2]], [xr, 1.13, z + 0.02 + (i % 2 ? 0.008 : -0.008)]], 0.0095, { k: 0.8, ends: [true, false] });
+  }
+  // Ruban noir autour du faisceau.
+  B.add('black', xf(cyl(0.036, 0.04, { seg: 16 }), [x + 0.005, 1.13, z + 0.02]));
+  // Gros boyau voisin (Ø 1 po) qui descend du dessous du bloc, côté arrière.
+  flex(B, [x - L / 2 + 0.02, y - h / 2, z], [0, -1, 0], [x - L / 2 + 0.05, sol, z + 0.07], [0, 1, 0], [[x - L / 2 + 0.02, 1.15, z + 0.05]], 0.019, { k: 0.8, ends: [true, false] });
+  return B.group();
+}
+
+/**
+ * Étiquettes du fabricant sur la porte des deux boîtes de jonction du côté droit (photo de l'avant droit : plaque
+ * blanche, logo rouge et lignes de texte noires). Texte non reproduit : bandes noires à sa place.
+ * Boîtes 9 et 10 de F09 (floor.js, junctionBox) : centres en x = -0,59 et -0,93, porte à z = 0,67 ; une par boîte.
+ */
+export function etiquette(x) {
+  const B = bag();
+  {
+    const y = 1.3, z = 0.6805; // porte : 0,6 + 0,07 + 0,008
+    B.add('white', xf(box(0.17, 0.1, 0.002, 0.001), [x, y, z]));
+    B.add('red', xf(box(0.05, 0.05, 0.002), [x - 0.05, y + 0.012, z + 0.0012]));
+    B.add('white', xf(box(0.03, 0.012, 0.002), [x - 0.05, y + 0.012, z + 0.0022]));
+    for (const [k, w] of [[0, 0.07], [1, 0.06], [2, 0.075]]) B.add('black', xf(box(w, 0.009, 0.002), [x + 0.035 - (0.075 - w) / 2, y + 0.025 - k * 0.02, z + 0.0012]));
+    B.add('red', xf(box(0.15, 0.006, 0.002), [x, y - 0.038, z + 0.0012]));
+  }
+  return B.group();
+}

@@ -7,7 +7,7 @@ import { flex, prise } from '../cubex-mri-5200/raccords.js';
 import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
 import { lumber } from '../plancher-dd/lumber.js';
 import { mat as matiere } from '../../viewer/materials.js';
-import { cageArriere, silencieux, bancLeviers } from './details.js';
+import { cageArriere, silencieux, bancLeviers, blocDistribution, etiquette } from './details.js';
 import { boyauxPhotos, gris } from './boyaux-photos.js';
 import { boyauxBras, boyauxCommande } from './boyaux-bras.js';
 
@@ -238,7 +238,9 @@ function F04(api) {
   // 15 — Boyaux du bras (vérins du support coulissant) et du banc de commande manuel (boyaux-bras.js).
   const b15 = boyauxBras(KIT.bag(), POSE.cote).group();
   b15.add(boyauxCommande().group());
+  b15.add(blocDistribution(undefined, flex));
   pieces.push(api.part('15', b15, [0.4, 0.1, -0.4]));
+  for (const x of [-0.59, -0.93]) pieces.push(api.part('16', etiquette(x), [0, 0, 0.3]));
   // Peinture de l'unité (photos) : rouge terni, tirant sur le rose sous la poussière, comme toute la machine. Clone
   // propre à l'unité : la matière commune « red » ne change pas pour les autres modèles.
   const ternie = matiere('red').clone();
