@@ -1256,6 +1256,32 @@ pièces (numéro, quantité, page du manuel).
   la fixation sur le tube à l'eau ; la fiche est écrite par
   `tools/pompe_bean_420_fiche.mjs` à partir des cotes du modèle.
 
+- **Epiroc Diamec Smart 6 (U6) avec manipulateur de tiges RHS**
+  (`epiroc-diamec-u6`) : foreuse de carottage souterraine électro-hydraulique
+  à châssis de glissière de 1800 mm, dispositif de rotation, porte-tige,
+  positionneur sur pont tournant et patin, avec le manipulateur de tiges RHS
+  monté sur le côté du châssis, le groupe de puissance PU6E (90 kW,
+  1845 × 1250 × 790 mm), le tableau de bord sur pied et la commande
+  bimanuelle à pédale. Sources : les manuels Epiroc « Manipulation »
+  (opération), « Sécurité » et « Entretien » de la Diamec Smart 6 et les
+  « Prescriptions de sécurité et instructions pour l'opérateur » du Diamec
+  RHS (6991 5327). Ces manuels ne contiennent ni liste de pièces ni vue
+  éclatée : les repères sont ceux des figures de description (composants
+  principaux), les lignes n'ont pas de numéro de pièce (« non publié ») et la
+  géométrie est une reconstitution simplifiée, à l'échelle des cotes de
+  transport et de travail des manuels (3800 × 2100 mm, patin de 2700 mm) et
+  de la hauteur d'axe de tige relevée sur la machine (56 po du plancher,
+  glissière à plat). Six assemblages : vue d'ensemble (P01), unité de forage
+  inclinée, console murale au sol et jambes arrière (P02), manipulateur de
+  tiges (P03 : poutrelle de guidage, bras principal, préhenseurs, support de
+  tige, bloc de valves), groupe de puissance (P04), tableau de bord (P05) et
+  commande bimanuelle (P06) ; seize pages des manuels sont publiées. La cage
+  de protection autour de la foreuse (repère 11) n'est volontairement pas
+  modélisée, ni les flexibles et les câbles. Les photos de la machine en
+  atelier n'ont servi que de référence (côtés, couleurs, hauteurs) et ne sont
+  pas publiées. La fiche est écrite par `tools/epiroc_diamec_u6_fiche.mjs` à
+  partir des cotes du modèle (`src/models/epiroc-diamec-u6/index.js`).
+
 La page d'accueil (adresse sans « # », ou le logo en haut à gauche) liste
 les équipements et permet de passer de l'un à l'autre. Les adresses du premier équipement restent `#F05` ; celles des autres
 sont préfixées : `#du311.P032`, `#du311-std.P050`, `#epiroc-ith.P019`.
