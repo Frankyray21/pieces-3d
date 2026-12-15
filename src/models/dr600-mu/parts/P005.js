@@ -86,7 +86,7 @@ export default function P005(api) {
   // Par roue : boîte (9), moteur (10), roues (12-A, 12-B), garde-boue (5 à gauche, 6 à droite).
   for (const x of ROUE.x) for (const s of [1, -1]) {
     const rot = [(s * Math.PI) / 2, 0, 0];
-    api.part('9', S.at(api.sub('P006', { ...sub, leger: true }), [x, ROUE.y, s * zf], rot), [0, 0, s * 0.45]);
+    api.part('9', S.at(api.sub('P006', { ...sub, leger: true }), [x, ROUE.y, s * zf], s > 0 ? null : [Math.PI, 0, 0]), [0, 0, s * 0.45]);
     // Moteur hydraulique HT C 250 : bride, corps, bloc des orifices, vers l'intérieur du châssis.
     const zm = zf + BOITE.yMoteur; // face d'appui (|z|)
     api.part('10', S.group(

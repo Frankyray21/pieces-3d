@@ -4,9 +4,9 @@
 // deux jantes ; les trois étages planétaires (A, B, B1) sont dans le moyeu, sous le couvercle (rep. 6) ; le frein
 // (disques rep. 49 et 50, piston 15, ressorts 17, support 16) est dans la fusée, du côté du moteur hydraulique.
 //
-// REPÈRE LOCAL : axe de la roue = Y, origine sur la face d'appui de la bride de la fusée contre le châssis ;
-// +Y vers l'extérieur (moyeu, couvercle), −Y vers l'intérieur du châssis (frein, moteur). Interfaces : BOITE de
-// _chassis.js (bride du moyeu, face du moteur).
+// REPÈRE LOCAL : axe de la roue = Z, origine sur la face d'appui de la bride de la fusée contre le châssis ;
+// +Z vers l'extérieur (moyeu, couvercle), −Z vers l'intérieur du châssis (frein, moteur). Interfaces : BOITE de
+// _chassis.js (bride du moyeu, face du moteur ; cotes le long de l'axe, notées y dans le tracé).
 // Cotes : roulements 21 (140 × 195 × 29) et 103 (16012 : 60 × 95 × 11), frette M135 × 2, circlips Ø 127, Ø 95, Ø 90
 // et Ø 32, joints toriques (2-363, 2-246, 2-240, 2-170, 2-158, 2-241, 2-126, 2-011) [manuel, norme] ; longueurs et
 // formes des pièces [mesure sur la vue éclatée p. 6] ou [estimé] (le manuel n'a pas la coupe).
@@ -32,7 +32,12 @@ export default function P006(api, opts = {}) {
   } : api.S;
   const R = (ro, ri, y0, y1, mat = 'steel') => S.ring(ro, ri, y1 - y0, mat, { pos: [0, (y0 + y1) / 2, 0] });
   const O = (Rm, y, r = 0.0022) => S.torus(Rm, r, 'rubber', { pos: [0, y, 0] });
-  const P = (ref, obj, ey, opts) => api.part(ref, obj, [0, ey, 0], opts);
+  // Les pièces sont tracées autour de l'axe Y (cotes y ci-dessous), puis couchées : y tracé → Z local.
+  const P = (ref, obj, ey, opts) => {
+    const g = S.group(obj);
+    g.rotation.x = Math.PI / 2;
+    return api.part(ref, g, [0, 0, ey * 0.42], opts);
+  };
   const yb = BOITE.yBride, rc = BOITE.rCorps;
 
   // ---- Fusée et ses bouchons ---------------------------------------------------------------------------------
@@ -155,7 +160,7 @@ export default function P006(api, opts = {}) {
   P('69', O(0.0615, -0.088, 0.0018), -1.28);
   P('70', O(0.0505, -0.0855, 0.0018), -1.34);
 
-  return { view: { dir: [0.75, 0.45, 0.55] } };
+  return { view: { dir: [0.8, 0.45, 0.45] } };
 
   /** Arc de cercle (points du plan) de rayon r, de a0 à a1. */
   function arcP(r, a0, a1, n = 16) {

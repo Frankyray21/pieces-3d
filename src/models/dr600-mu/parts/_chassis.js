@@ -5,8 +5,9 @@ import { arc, band, profilZ } from '../../dr1500-u/parts/_structure.js';
 
 // ---------------------------------------------------------------------------------------------------------
 // Boîte de roue Brevini CTD2100.1 (P006) : cotes d'interface avec le châssis et les jantes.
-// Repère local de P006 : axe de la roue = Y local, origine sur la face d'appui de la bride de la fusée contre le
-// flanc du châssis, +Y vers l'extérieur (moyeu, couvercle), −Y vers l'intérieur du châssis (frein, moteur).
+// Repère local de P006 : axe de la roue = Z local, origine sur la face d'appui de la bride de la fusée contre le
+// flanc du châssis, +Z vers l'extérieur (moyeu, couvercle), −Z vers l'intérieur du châssis (frein, moteur).
+// Les cotes ci-dessous sont mesurées le long de cet axe.
 export const BOITE = {
   yBride: 0.21, // face extérieure de la bride du moyeu : plan d'appui des deux jantes [estimé]
   rBride: 0.16, rCorps: 0.128, // bride et corps du moyeu [mesure p. 6, calé sur le roulement 140 × 195 du manuel]
