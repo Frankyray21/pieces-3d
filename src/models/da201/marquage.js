@@ -69,13 +69,13 @@ export function autocollantsFlancGauche(xDA, xSV, y, z) {
 export function grilleLosanges(w, h, pos, ry) {
   const m = materiau('losanges', 512, 512, (g, W, H) => {
     g.fillStyle = '#121314'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#7d4a36'; g.lineWidth = 5;
+    g.strokeStyle = '#5a2a2a'; g.lineWidth = 5;
     const p = 22;
     for (let k = -H; k < W + H; k += p) {
       g.beginPath(); g.moveTo(k, 0); g.lineTo(k + H * 0.6, H); g.stroke();
       g.beginPath(); g.moveTo(k, H); g.lineTo(k + H * 0.6, 0); g.stroke();
     }
-    g.strokeStyle = '#b8582f'; g.lineWidth = 14; g.strokeRect(0, 0, W, H);
+    g.strokeStyle = '#9a1a1e'; g.lineWidth = 14; g.strokeRect(0, 0, W, H);
   }, { metalness: 0.3, roughness: 0.7 });
   return plan(w, h, m, pos, ry);
 }

@@ -21,8 +21,8 @@ import { pieces as piecesITH } from '../train-forage-ith/index.js';
 import { autocollantsFlancGauche, grilleLosanges, grilleMRI, tableauChargeHiab } from './marquage.js';
 
 const IN = 0.0254;
-const OR = 'orangeSandvik', ROUGE = 'red', VERT = 'vertMenthe', NOIR = 'black', ACIER = 'steel', SOMBRE = 'darkSteel', VIS = 'zinc', CAOUT = 'rubber';
-const JAUNE = OR; // peinture de la machine (orange rouge Sandvik des photos)
+const OR = 'red', ROUGE = 'red', VERT = 'vertMenthe', NOIR = 'black', ACIER = 'steel', SOMBRE = 'darkSteel', VIS = 'zinc', CAOUT = 'rubber';
+const JAUNE = OR; // peinture de la machine : rouge Machines Roger (demande du client, photos sous terre)
 const BRAS = 'charcoal', BLEU = 'umBlue'; // grue Hiab : bras gris foncé, vérins bleus
 
 // ------------------------------------------------------------------ disposition (relevée sur les photos de l'unité MRI 1078)
@@ -464,6 +464,34 @@ export function P07(api) {
 }
 
 /** Support du pupitre de télécommande (CX020887), dans la baie : tube, pied arrière, cadre entre deux joues. */
+/** Pupitre de télécommande, posé sur son support (feuille P09). */
+function pupitre(S) {
+  // Pupitre de télécommande (photo) : coffret rouge, dessus noir ; deux manettes à soufflet sur platine carrée aux
+  // deux bouts, arrêt d'urgence (champignon rouge) au milieu, voyant ambre dessous, commutateur à clé, étiquettes.
+  const yb = 0.905, { x: px, z: pz } = PUP;
+  const yt = yb + 0.104;
+  const pup = S.group(bx(S, px - 0.22, px + 0.22, yb, yb + 0.1, pz - 0.12, pz + 0.12, ROUGE, 0.008),
+    bx(S, px - 0.215, px + 0.215, yb + 0.1, yt, pz - 0.115, pz + 0.115, NOIR, 0.002),
+    bx(S, px - 0.2, px + 0.2, yb + 0.012, yb + 0.03, pz + 0.12, pz + 0.123, 'inox', 0.001));
+  for (const dx of [-0.155, 0.155]) {
+    pup.add(bx(S, px + dx - 0.04, px + dx + 0.04, yt, yt + 0.006, pz - 0.04, pz + 0.04, 'gunmetal', 0.003));
+    for (const [ax, az] of [[-0.032, -0.032], [-0.032, 0.032], [0.032, -0.032], [0.032, 0.032]]) pup.add(S.cyl(0.004, 0.003, VIS, { pos: [px + dx + ax, yt + 0.0075, pz + az] }));
+    // Soufflet de caoutchouc, tige, poignée ergonomique légèrement penchée vers l'opérateur.
+    pup.add(at(S, S.group(S.shell(0.026, 0.012, 0.035, CAOUT, { pos: [0, 0.0175, 0] })), [px + dx, yt + 0.006, pz]));
+    pup.add(S.cyl(0.006, 0.03, ACIER, { pos: [px + dx, yt + 0.05, pz] }));
+    const poignee = at(S, S.group(S.cyl(0.016, 0.07, NOIR, { pos: [0, 0.035, 0] }), S.ball(0.017, NOIR, { pos: [0, 0.07, 0] }),
+      S.cyl(0.005, 0.006, 'fluoRed', { axis: 'x', pos: [0.016, 0.06, 0] })), [px + dx, yt + 0.062, pz], [0.12, 0, 0]);
+    pup.add(poignee);
+    pup.add(at(S, S.nameplate(0.05, 0.018, { material: 'white' }), [px + dx, yt + 0.0015, pz + 0.07], [-Math.PI / 2, 0, 0]));
+  }
+  pup.add(S.cyl(0.024, 0.012, 'yellow', { pos: [px, yt + 0.006, pz - 0.05] }), S.cyl(0.011, 0.02, ACIER, { pos: [px, yt + 0.02, pz - 0.05] }),
+    S.cyl(0.02, 0.014, 'fluoRed', { pos: [px, yt + 0.034, pz - 0.05] }));
+  pup.add(S.cyl(0.015, 0.008, 'chrome', { pos: [px, yt + 0.004, pz + 0.005] }), S.ball(0.012, 'lampAmber', { pos: [px, yt + 0.008, pz + 0.005] }));
+  pup.add(S.cyl(0.016, 0.006, 'chrome', { pos: [px, yt + 0.003, pz + 0.065] }), S.box(0.004, 0.004, 0.016, NOIR, { pos: [px, yt + 0.007, pz + 0.065] }));
+  for (const dz of [-0.08, 0.08]) pup.add(at(S, S.nameplate(0.04, 0.014, { material: 'white' }), [px + 0.06, yt + 0.0015, pz + dz], [-Math.PI / 2, 0, 0]));
+  return pup;
+}
+
 export function P09(api) {
   const { S } = api;
   const put = poseur(api);
@@ -491,6 +519,7 @@ export function P09(api) {
     put('11', boulon(S, 0.3125, 2, [x + dx, yC + 0.05, z + dz]), [0, 0.4, 0]);
     put('12', S.washer(0.26 * IN, 0.17 * IN, 0.08 * IN, VIS, { pos: [x + dx, yC + 0.047, z + dz] }), [0, 0.36, 0]);
   }
+  api.add(pupitre(S)); // boîte du pupitre (repère 32 de la vue d'ensemble électrique), sur son support
   return { view: { dir: [0.6, 0.6, 1] } };
 }
 
@@ -1097,30 +1126,7 @@ export function P28(api) {
   put('31', arretUrgence(S, [PLAT.x1 - 0.05, CF.y1 + 0.05, -0.55], '-x'), [-0.25, 0.1, 0]);
   put('31', arretUrgence(S, [CH.x1 + 0.1, 0.33, 0.14], 'x'), [0.25, 0, 0]);
   put('31', arretUrgence(S, [CH.x1 + 0.05, CH.y1 + 0.1, 0.5], 'x'), [0.25, 0, 0]);
-  // Pupitre de télécommande (photo) : coffret rouge, dessus noir ; deux manettes à soufflet sur platine carrée aux
-  // deux bouts, arrêt d'urgence (champignon rouge) au milieu, voyant ambre dessous, commutateur à clé, étiquettes.
-  const yb = 0.905, { x: px, z: pz } = PUP;
-  const yt = yb + 0.104;
-  const pup = S.group(bx(S, px - 0.22, px + 0.22, yb, yb + 0.1, pz - 0.12, pz + 0.12, ROUGE, 0.008),
-    bx(S, px - 0.215, px + 0.215, yb + 0.1, yt, pz - 0.115, pz + 0.115, NOIR, 0.002),
-    bx(S, px - 0.2, px + 0.2, yb + 0.012, yb + 0.03, pz + 0.12, pz + 0.123, 'inox', 0.001));
-  for (const dx of [-0.155, 0.155]) {
-    pup.add(bx(S, px + dx - 0.04, px + dx + 0.04, yt, yt + 0.006, pz - 0.04, pz + 0.04, 'gunmetal', 0.003));
-    for (const [ax, az] of [[-0.032, -0.032], [-0.032, 0.032], [0.032, -0.032], [0.032, 0.032]]) pup.add(S.cyl(0.004, 0.003, VIS, { pos: [px + dx + ax, yt + 0.0075, pz + az] }));
-    // Soufflet de caoutchouc, tige, poignée ergonomique légèrement penchée vers l'opérateur.
-    pup.add(at(S, S.group(S.shell(0.026, 0.012, 0.035, CAOUT, { pos: [0, 0.0175, 0] })), [px + dx, yt + 0.006, pz]));
-    pup.add(S.cyl(0.006, 0.03, ACIER, { pos: [px + dx, yt + 0.05, pz] }));
-    const poignee = at(S, S.group(S.cyl(0.016, 0.07, NOIR, { pos: [0, 0.035, 0] }), S.ball(0.017, NOIR, { pos: [0, 0.07, 0] }),
-      S.cyl(0.005, 0.006, 'fluoRed', { axis: 'x', pos: [0.016, 0.06, 0] })), [px + dx, yt + 0.062, pz], [0.12, 0, 0]);
-    pup.add(poignee);
-    pup.add(at(S, S.nameplate(0.05, 0.018, { material: 'white' }), [px + dx, yt + 0.0015, pz + 0.07], [-Math.PI / 2, 0, 0]));
-  }
-  pup.add(S.cyl(0.024, 0.012, 'yellow', { pos: [px, yt + 0.006, pz - 0.05] }), S.cyl(0.011, 0.02, ACIER, { pos: [px, yt + 0.02, pz - 0.05] }),
-    S.cyl(0.02, 0.014, 'fluoRed', { pos: [px, yt + 0.034, pz - 0.05] }));
-  pup.add(S.cyl(0.015, 0.008, 'chrome', { pos: [px, yt + 0.004, pz + 0.005] }), S.ball(0.012, 'lampAmber', { pos: [px, yt + 0.008, pz + 0.005] }));
-  pup.add(S.cyl(0.016, 0.006, 'chrome', { pos: [px, yt + 0.003, pz + 0.065] }), S.box(0.004, 0.004, 0.016, NOIR, { pos: [px, yt + 0.007, pz + 0.065] }));
-  for (const dz of [-0.08, 0.08]) pup.add(at(S, S.nameplate(0.04, 0.014, { material: 'white' }), [px + 0.06, yt + 0.0015, pz + dz], [-Math.PI / 2, 0, 0]));
-  put('32', pup, [0, 0.35, 0]);
+  // Pupitre de télécommande (32) : sur la feuille de son support (P09) ; pas posé dans la baie, réservée aux tiges.
   // Panneau de commande du moteur (cadrans) sur le mur avant de la plateforme, son couvercle au-dessus.
   const pm = S.group(S.box(0.06, 0.2, 0.26, 'grey', { r: 0.006 }));
   for (const [y, z] of [[0.05, -0.08], [0.05, 0], [0.05, 0.08], [-0.04, -0.08], [-0.04, 0]]) pm.add(at(S, S.gauge(0.025, { axis: 'x' }), [-0.032, y, z]));
@@ -1171,7 +1177,7 @@ export function P01(api) {
   put('5', api.sub('P03'), [0, -0.35, 0]);
   api.add(blocMoteur(S));
   put('6', api.sub('P04'), [0, 0.45, 0.2]);
-  put('7', coffre(S), [0, 0.5, -0.2]);
+  // Baie réservée aux tiges (demande du client) : coffre (7), support du pupitre (17) et support du coffre (18) retirés.
   put('8', S.group(S.cyl(0.03, 0.12, CAOUT, { pos: [FL.x, FL.y1 - 0.12, -FL.cote / 2 - 0.06] })), [0.2, 0.2, -0.3]);
   put('9', api.sub('P05'), [0, 0.3, -0.4]);
   put('10', api.sub('P06'), [-0.4, 0, 0]);
@@ -1181,8 +1187,6 @@ export function P01(api) {
   put('14', api.sub('P08'), [-0.4, -0.1, 0]);
   put('15', S.group(S.tube([[CF.x0 - 0.005, 0.5, -0.08], [CF.x0 - 0.06, 0.52, -0.08], [CF.x0 - 0.06, 0.9, -0.08], [CF.x0 - 0.005, 0.92, -0.08]], 0.014, VERT, { sharp: true, radial: 10 })), [-0.25, 0, 0]);
   put('16', bx(S, -1.35, -1.25, 0.5, 0.52, 0.12, 0.5, SOMBRE, 0.002), [-0.3, 0.2, 0]);
-  put('17', api.sub('P09'), [0, 0.3, 0.3]);
-  put('18', bx(S, 0.08, 0.72, CH.y1, CH.y1 + 0.02, 0.07, 0.53, JAUNE, 0.003), [0, 0.25, 0.2]);
   put('19', bx(S, 1.0, 1.42, CH.y0 - 0.08, CH.y1 + 0.02, CH.z, CH.z + 0.012, JAUNE, 0.003), [0, 0, 0.3]);
   put('20', S.group(bx(S, -0.79, -0.65, 0.86, 1.0, -CF.z - 0.012, -CF.z, NOIR, 0.003), bx(S, -0.76, -0.68, 0.89, 0.97, -CF.z - 0.014, -CF.z - 0.012, 'yellow', 0.002), S.box(0.02, 0.06, 0.02, 'fluoRed', { pos: [-0.72, 0.93, -CF.z - 0.022] })), [0, 0, -0.45]);
   put('21', api.sub('P10'), [0, 0.2, 0]);
