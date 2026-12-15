@@ -90,7 +90,7 @@ const NEUVES = {
   'stm-1500': { vue: 'P002' },
   du311: { vue: 'P010' },
   'du311-std': { vue: 'P010', sauf: ['3', '4', '5'] },
-  da201: { vue: 'P01' },
+  da201: { vue: 'P01', poussiere: 0.5 },
 };
 
 // Numéro de version du site (nombre de commits de main, fixé à la construction), affiché à côté du nom.
@@ -648,7 +648,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       model.root.traverse((o) => {
         if (o.userData.circuit) o.traverse((m) => { if (m.isMesh && m.userData.hautUsure == null) m.userData.hautUsure = 0.16; });
       });
-      if (!neuve.sauf) usureCubex(model.root, { neuve: true });
+      if (!neuve.sauf) usureCubex(model.root, { neuve: true, ...(neuve.poussiere ? { poussiere: neuve.poussiere } : {}) });
       else for (const c of model.root.children) if (!neuve.sauf.includes(c.userData.partRef)) usureCubex(c, { neuve: true, reference: model.root });
     }
     // Unité réelle du registre (data.json : champ « unite », écrit par tools/unites/genere.mjs) : sa vue d'ensemble est
