@@ -19,9 +19,11 @@ import { creerSons } from './sons.js';
 import { creerVoix } from './voix.js';
 import { installerEtiquettes } from './etiquettes.js';
 import { creerCoupe } from './coupe.js';
+import { QUIZ } from './quiz.js';
 
 const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const CLE_AIDE = 'pieces3d.simulation.aide-vue';
+const CLE_QUIZ = 'pieces3d.simulation.quiz';
 const lire = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const ecrire = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* stockage bloqué */ } };
 /** Nom de fichier sans accents ni espaces. */
@@ -51,6 +53,8 @@ const ICONES = {
   fermer: I('<path d="M6 6l12 12M18 6L6 18"/>'),
   deplier: I('<path d="M6 9l6 6 6-6"/>'),
   capture: I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
+  lien: I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  demo: I('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M10 8.5v5l4.5-2.5z" fill="currentColor" stroke="none"/><path d="M8 21h8"/>'),
   aide: I('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.3"/>'),
 };
 
@@ -149,6 +153,10 @@ function monter(app, id, options, relancer) {
         <span id="voixNom">Lire les étapes à voix haute</span>
         <button type="button" class="sm-bascule" id="voix" role="switch" aria-checked="false" aria-labelledby="voixNom"><i></i></button>
       </div>
+      <div class="sm-reglage" id="quizLigne" hidden>
+        <span id="quizNom">Quiz à la fin de chaque étape</span>
+        <button type="button" class="sm-bascule" id="quiz" role="switch" aria-checked="false" aria-labelledby="quizNom"><i></i></button>
+      </div>
       <div class="sm-reglage sm-reglage-bloc">
         <span id="qualNom">Qualité graphique</span>
         <span class="sm-segments" role="radiogroup" aria-labelledby="qualNom" id="qualite">
@@ -156,11 +164,26 @@ function monter(app, id, options, relancer) {
         </span>
         <small id="qualNote"></small>
       </div>
+      <p class="sm-lien-note" id="lienNote" aria-live="polite" hidden></p>
       <div class="sm-panneau-actions">
         <button type="button" class="sm-btn" id="regPlein" hidden>${ICONES.plein}<span>Plein écran</span></button>
         <button type="button" class="sm-btn" id="capture">${ICONES.capture}<span>Capture d'écran</span></button>
+        <button type="button" class="sm-btn" id="demo">${ICONES.demo}<span>Mode démo</span></button>
+        <button type="button" class="sm-btn" id="lien" title="Copier l'adresse qui ouvre directement l'étape en cours">${ICONES.lien}<span>Lien de cette étape</span></button>
         <button type="button" class="sm-btn" id="regAide">${ICONES.aide}<span>Aide</span></button>
       </div>
+    </div>
+
+    <div class="sm-quiz" id="quizCarte" role="dialog" aria-modal="false" aria-labelledby="quizQ" hidden>
+      <span class="sm-quiz-tete">Quiz · <span id="quizEtape"></span></span>
+      <h2 id="quizQ"></h2>
+      <div class="sm-quiz-choix" id="quizChoix"></div>
+      <p class="sm-quiz-pourquoi" id="quizPourquoi" aria-live="polite" hidden></p>
+      <div class="sm-quiz-actions"><button type="button" class="sm-btn primaire" id="quizSuite" hidden>Continuer</button><button type="button" class="sm-btn" id="quizPasser">Passer</button></div>
+    </div>
+    <div class="sm-demo" id="demoBandeau" hidden>
+      <span class="sm-demo-pastille">Démo</span><strong id="demoTitre"></strong>
+      <button type="button" class="sm-btn" id="demoStop">Arrêter la démo</button>
     </div>
 
     <div class="sm-aide" id="aide" role="dialog" aria-modal="true" aria-labelledby="aideTitre" hidden>
@@ -284,6 +307,7 @@ function monter(app, id, options, relancer) {
   const reprise = typeof m.allerEtape === 'function';
   let pause = false, accel = INFO.accelDefaut, suivi = false;
   let pasAPas = false, repete = null, enAttente = false; // enAttente : pas à pas arrêté en fin d'étape
+  let quizOn = lire(CLE_QUIZ) === '1', demo = false, demoT = 0, demoVue = 0; // quiz de fin d'étape, mode démo
 
   // ---------------------------------------------------------------- frise des étapes
 
@@ -507,6 +531,7 @@ function monter(app, id, options, relancer) {
     const k = ev.key;
     if (k === 'Escape') {
       if (!aide.hidden) ouvrirAide(false);
+      else if (demo) basculerDemo(false);
       else if (!panneau.hidden) ouvrirReglages(false);
       else return;
       ev.preventDefault();
@@ -537,10 +562,13 @@ function monter(app, id, options, relancer) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
       if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
       if (pasAPas) { pause = true; enAttente = true; majLecture(); }
+      if (quizOn && !demo && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
+      if (demo) etapeDemo();
     }
     m.poser(t);
     if (!pause) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
+    if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
     fx.maj(pause ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
     sons.maj(pause ? silence : m.son(), dt);
@@ -567,6 +595,91 @@ function monter(app, id, options, relancer) {
   window.__sim = { sc, m, gal, fx };
   // étiquettes 3D des organes (bouton « Étiquettes », touche E) : la machine donne ses repères par m.reperes()
   if (m.reperes) etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
+  // ---------------------------------------------------------------- quiz de fin d'étape (quiz.js)
+
+  const carteQuiz = $('#quizCarte');
+  if (QUIZ[id]) {
+    $('#quizLigne').hidden = false;
+    $('#quiz').setAttribute('aria-checked', String(quizOn));
+    $('#quiz').addEventListener('click', () => { quizOn = !quizOn; ecrire(CLE_QUIZ, quizOn ? '1' : null); $('#quiz').setAttribute('aria-checked', String(quizOn)); });
+  }
+  let quizPause = false, Qc = null; // lecture qui tournait avant la question (elle reprend après), question posée
+  function poserQuestion(i) {
+    const Q = (Qc = QUIZ[id][i]);
+    quizPause = !pause;
+    pause = true; majLecture();
+    $('#quizEtape').textContent = `fin de l'étape ${i + 1} : ${m.etapes[i].titre}`;
+    $('#quizQ').textContent = Q.q;
+    $('#quizChoix').innerHTML = Q.choix.map((c, k) => `<button type="button" class="sm-btn" data-k="${k}">${esc(c)}</button>`).join('');
+    $('#quizPourquoi').hidden = true;
+    $('#quizSuite').hidden = true;
+    $('#quizPasser').hidden = false;
+    carteQuiz.hidden = false;
+    $('#quizChoix button').focus();
+  }
+  $('#quizChoix').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-k]');
+    if (!b || !$('#quizSuite').hidden) return;
+    const Q = Qc;
+    const k = Number(b.dataset.k);
+    $$('#quizChoix button').forEach((x, j) => { x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
+    const p = $('#quizPourquoi');
+    p.innerHTML = `<strong>${k === Q.bonne ? 'Bonne réponse.' : 'Pas tout à fait.'}</strong> ${esc(Q.pourquoi)}`;
+    p.hidden = false;
+    $('#quizSuite').hidden = false;
+    $('#quizPasser').hidden = true;
+    $('#quizSuite').focus();
+  });
+  const fermerQuiz = () => { carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; };
+  $('#quizSuite').addEventListener('click', fermerQuiz);
+  $('#quizPasser').addEventListener('click', fermerQuiz);
+
+  // ---------------------------------------------------------------- lien vers l'étape en cours
+
+  $('#lien').addEventListener('click', async () => {
+    const opts = [...options.filter((o) => !/^(etape\d+|demo)$/.test(o)), `etape${m.etape + 1}`];
+    if (coupe?.ouvert && !opts.includes('coupe')) opts.push('coupe');
+    const url = new URL(location.href);
+    url.hash = [id, ...opts].join('+');
+    let ok = false;
+    try { await navigator.clipboard.writeText(url.href); ok = true; } catch { /* presse-papiers refusé */ }
+    const n = $('#lienNote');
+    n.hidden = false;
+    n.innerHTML = ok ? `Lien copié : il ouvre l'étape ${m.etape + 1} (${esc(m.etapes[m.etape].titre)}).` : `Copiez ce lien : <input readonly value="${esc(url.href)}">`;
+    n.querySelector('input')?.select();
+  });
+
+  // ---------------------------------------------------------------- mode démo : le cycle tourne seul, caméra qui change de vue
+
+  const ordreVues = cles.filter((k) => k !== 'ensemble');
+  function vueDemoSuivante() {
+    demoVue = (demoVue + 1) % (ordreVues.length + 1);
+    const k = demoVue === 0 ? m.vueDepart : ordreVues[demoVue - 1];
+    if (m.vues[k]) allerVue(m.vues[k]);
+  }
+  function etapeDemo() {
+    $('#demoTitre').textContent = `${m.etape + 1}. ${m.etapes[m.etape].titre}`;
+  }
+  function basculerDemo(on = !demo) {
+    demo = on;
+    app.querySelector('.sm-sim').classList.toggle('en-demo', on);
+    $('#demoBandeau').hidden = !on;
+    if (on) {
+      ouvrirReglages(false);
+      carteQuiz.hidden = true;
+      pasAPas = false; repete = null; enAttente = false; pause = false;
+      majSuivi(false);
+      demoT = 0; demoVue = 0;
+      allerVue(m.vues[m.vueDepart]);
+      if (coupe && !coupe.ouvert) $('#coupe').click();
+      etapeDemo();
+      $('#demoStop').focus();
+    }
+    majLecture();
+  }
+  $('#demo').addEventListener('click', () => basculerDemo(true));
+  $('#demoStop').addEventListener('click', () => basculerDemo(false));
+
   // coupe du trou (foreuses au diamant) : bouton « Coupe du trou », touche C, ou adresse …#stm-1500+coupe
   if (m.fond) {
     coupe = creerCoupe(app.querySelector('.sm-sim'), { serie: m.carottier });
@@ -578,6 +691,10 @@ function monter(app, id, options, relancer) {
     if (options.includes('coupe')) majCoupe(true);
     majDefile();
   }
+  // adresse …#stm-1500+etape3 : ouvre directement l'étape 3 ; …+demo : lance le mode démo
+  const oEtape = options.map((o) => /^etape(\d+)$/.exec(o)).find(Boolean);
+  if (oEtape && reprise) { m.allerEtape(Number(oEtape[1]) - 1); majEtape(); }
+  if (options.includes('demo')) basculerDemo(true);
   $('#chargement').classList.add('fini');
   const tFin = setTimeout(() => $('#chargement')?.remove(), 600);
   defaire.push(() => clearTimeout(tFin));
