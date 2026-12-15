@@ -1277,9 +1277,17 @@ pièces (numéro, quantité, page du manuel).
   tige, bloc de valves), groupe de puissance (P04), tableau de bord (P05) et
   commande bimanuelle (P06) ; seize pages des manuels sont publiées. La cage
   de protection autour de la foreuse (repère 11) n'est volontairement pas
-  modélisée, ni les flexibles et les câbles. Les photos de la machine en
-  atelier n'ont servi que de référence (côtés, couleurs, hauteurs) et ne sont
-  pas publiées. La fiche est écrite par `tools/epiroc_diamec_u6_fiche.mjs` à
+  modélisée. Flexibles et câbles : chaîne porte-câbles au flanc de la
+  glissière (figure 2.4), faisceau sous gaine spiralée noire du capot des
+  vannes au berceau, flexibles de la rotation, du vérin d'avance, du
+  porte-tige, du palan, des vérins du positionneur et du manipulateur
+  (RHP1, RHT1), faisceau sous gaine spiralée jaune jusqu'au raccordement de
+  cloison du groupe de puissance, câbles du tableau de bord, de la commande
+  bimanuelle et de la pédale ; leur nombre et leur parcours, relevés sur les
+  photos, sont indicatifs. Le manipulateur est aussi monté sur la vue de
+  l'unité de forage (P02). Les photos de la machine (essai en atelier et
+  unité no 2929 au chantier) n'ont servi que de référence (côtés, couleurs,
+  hauteurs, parcours des flexibles) et ne sont pas publiées. La fiche est écrite par `tools/epiroc_diamec_u6_fiche.mjs` à
   partir des cotes du modèle (`src/models/epiroc-diamec-u6/index.js`).
 
 La page d'accueil (adresse sans « # », ou le logo en haut à gauche) liste

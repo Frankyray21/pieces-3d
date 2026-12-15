@@ -19,7 +19,7 @@
   ],
   [
    "Réserves",
-   "Modèle en formes simplifiées aux cotes estimées, sauf les cotes publiées ci-dessous. La cage grillagée de la foreuse n'est pas modélisée, à la demande du client. Boyaux hydrauliques et câbles non modélisés"
+   "Modèle en formes simplifiées aux cotes estimées, sauf les cotes publiées ci-dessous. La cage grillagée de la foreuse n'est pas modélisée, à la demande du client. Flexibles, gaines et câbles tracés d'après les photos de la machine (essai en atelier et unité no 2929 au chantier) : nombre et parcours indicatifs"
   ],
   [
    "Machine",
@@ -203,6 +203,16 @@
       "link": "P06",
       "pseudo": true
      }
+    ],
+    [
+     "6",
+     "",
+     1,
+     "FLEXIBLES ET CÂBLES DE LIAISON entre les unités",
+     {
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Faisceau sous gaine spiralée jaune de la foreuse à la cloison du groupe de puissance (pression P1, retour T, LS, eau, câble), câble du tableau de bord (lové au sol), câble de la commande bimanuelle jusqu'au coffret du manipulateur, flexibles RHP1 et RHT1 et câble du manipulateur. Parcours d'après les photos de la machine ; longueurs indicatives. Toujours raccorder la tresse de mise à la terre avant les flexibles hydrauliques (Sécurité).",
+      "pseudo": true
+     }
     ]
    ]
   },
@@ -348,6 +358,37 @@
       "pnText": "non publié",
       "note": "Sans repère sur la figure du manuel : repère ajouté. Ø 50 mm ; portent la console murale à l'avant, les poulies à l'arrière."
      }
+    ],
+    [
+     "15",
+     "",
+     1,
+     "CHAÎNE PORTE-CÂBLES ET FLEXIBLES HYDRAULIQUES de l'unité de forage",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Chaîne porte-câbles au flanc de la glissière (visible sur la figure 2.4) qui suit le dispositif de rotation ; faisceau sous gaine spiralée noire du capot des vannes au berceau, le long du bras ; flexibles du moteur de rotation, du mandrin, du vérin d'avance, du porte-tige, du palan et des vérins du positionneur. Nombre et parcours d'après les photos de la machine : ne jamais remplacer un flexible à haute pression par un flexible de moindre qualité que celui d'origine."
+     }
+    ],
+    [
+     "16",
+     "",
+     1,
+     "MANIPULATEUR DE TIGES RHS (rod handling system)",
+     {
+      "note": "Monté à gauche de la glissière, par 10 vis M16 ; il s'incline avec elle.",
+      "link": "P03",
+      "pseudo": true
+     }
+    ],
+    [
+     "17",
+     "",
+     1,
+     "FLEXIBLES RHP1 ET RHT1 ET CÂBLE du manipulateur",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Pression et retour du manipulateur, du capot des vannes au bloc de valves, et câble du coffret de raccordement (manuel RHS, section 9 : à débrancher et obturer pour séparer le manipulateur de la foreuse)."
+     }
     ]
    ]
   },
@@ -443,6 +484,16 @@
      }
     ],
     [
+     "J",
+     "",
+     1,
+     "FLEXIBLES HYDRAULIQUES du manipulateur",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Du bloc de valves à l'actionneur de pivotement, aux deux préhenseurs, à la pince à cordon et au vérin de la glissière de tige. Parcours d'après les photos."
+     }
+    ],
+    [
      "T",
      "",
      1,
@@ -504,6 +555,16 @@
       "pnText": "non publié",
       "note": "Sans repère sur la figure du manuel : repère ajouté."
      }
+    ],
+    [
+     "E",
+     "",
+     1,
+     "RACCORDEMENT DE CLOISON (bulkhead)",
+     {
+      "pnText": "non publié",
+      "note": "Sans repère sur la figure du manuel : repère ajouté. Flexible de pression (P1, à joint torique frontal), de retour (T) et LS vers la foreuse ; WD ; entrée et sortie du refroidisseur (CI, CO) ; entrée et sortie d'eau. Repères relevés sur la photo du client, non gravés sur le modèle ; place sur le groupe estimée."
+     }
     ]
    ]
   },
@@ -523,7 +584,7 @@
      "ÉCRAN TACTILE (touch screen)",
      {
       "pnText": "non publié",
-      "note": "Affichage non reproduit."
+      "note": "Dans sa coque jaune ; affichage suggéré par des tuiles, non reproduit."
      }
     ],
     [
@@ -610,7 +671,7 @@
      "BOUTON OPÉRATEUR (operator button)",
      {
       "pnText": "non publié",
-      "note": "Un pour chaque main, sous sa visière."
+      "note": "Un pour chaque main, sous sa coupole de protection."
      }
     ],
     [

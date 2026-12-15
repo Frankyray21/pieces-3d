@@ -28,7 +28,7 @@ const data = {
   },
   specs: [
     ['Sources', 'Quatre manuels d\'opération fournis par le client : Diamec Smart 6 (Manipulation, Sécurité, Entretien, 2018) et manipulateur de tiges RHS (2023, et son édition anglaise de 2016). Aucune liste de pièces, aucun plan coté de détail : les formes sont relevées sur les figures des manuels et sur les photos de la machine du client (couleurs, côté du capot et du manipulateur). Les photos ne sont pas publiées ici'],
-    ['Réserves', 'Modèle en formes simplifiées aux cotes estimées, sauf les cotes publiées ci-dessous. La cage grillagée de la foreuse n\'est pas modélisée, à la demande du client. Boyaux hydrauliques et câbles non modélisés'],
+    ['Réserves', 'Modèle en formes simplifiées aux cotes estimées, sauf les cotes publiées ci-dessous. La cage grillagée de la foreuse n\'est pas modélisée, à la demande du client. Flexibles, gaines et câbles tracés d\'après les photos de la machine (essai en atelier et unité no 2929 au chantier) : nombre et parcours indicatifs'],
     ['Machine', 'Foreuse hydraulique au diamant pour le forage souterrain, en trois parties : unité de forage, groupe de puissance, tableau de bord. Avance par vérin direct, sans chaîne. Trous de 46 à 96 mm (calibres A à H), tiges conventionnelles et à câble'],
     ['Châssis de glissière (modélisé : 1800)', 'Longueur de glissière 1 800 mm ; force d\'avance et de traction 65 kN (14 613 lbf) ; vitesse 1,0 m/s. Aussi offerts : 850 mm, et 1800 « profondeur de trou » de 89 kN à 0,8 m/s'],
     ['Dimensions de transport (9.1, châssis 1800)', `A ${mm(COTE.transport.A)} (150 po) de long, B ${mm(COTE.transport.B)} (83 po) de haut, C ${mm(COTE.transport.C)} (106 po) de patin, D ${mm(COTE.transport.D)} (43 po) de large — avec la cage`],
@@ -87,6 +87,7 @@ const data = {
         L(3, 1, 'GROUPE DE PUISSANCE ÉLECTRIQUE PU6E (power unit)', '90 kW ; 1 150 kg. Place et orientation indicatives (zone A de la figure 4.1.1).', { link: 'P04', pseudo: true }),
         L(4, 1, 'TABLEAU DE BORD RCS sur pied (operator panel)', 'Place indicative (zone B de la figure 4.1.1).', { link: 'P05', pseudo: true }),
         L(5, 1, 'PANNEAU DE COMMANDE À DEUX MAINS et pédale (two-hand control, pedal)', 'À placer hors de la zone de danger, la pédale à portée du pied.', { link: 'P06', pseudo: true }),
+        L(6, 1, 'FLEXIBLES ET CÂBLES DE LIAISON entre les unités', `${SANS} Faisceau sous gaine spiralée jaune de la foreuse à la cloison du groupe de puissance (pression P1, retour T, LS, eau, câble), câble du tableau de bord (lové au sol), câble de la commande bimanuelle jusqu'au coffret du manipulateur, flexibles RHP1 et RHT1 et câble du manipulateur. Parcours d'après les photos de la machine ; longueurs indicatives. Toujours raccorder la tresse de mise à la terre avant les flexibles hydrauliques (Sécurité).`, { pseudo: true }),
       ],
     },
     P02: {
@@ -109,6 +110,9 @@ const data = {
         L(12, 1, 'POSITIONNEUR : bras, vérins de relevage et vérin de bascule', `${SANS} Bras de ${mm(COTE.bras.long)} portant la bande « DIAMEC SMART 6 » (texte non reproduit) ; deux vérins de relevage, un vérin de bascule. ${EST}`),
         L(13, 1, 'PONT TOURNANT (turntable)', `${SANS} Section 4.2.7 : l'unité de forage pivote sur 360° à l'horizontale ; avec le manipulateur de tiges, ± 15°. Le centre de gravité se déplace avec la rotation. À bloquer parallèle au patin pour le levage et le transport.`),
         L(14, 2, 'TUBE DE RALLONGE DE GLISSIÈRE (mast extension tube)', `${SANS} Ø ${mm(COTE.tubeEtai)} ; portent la console murale à l'avant, les poulies à l'arrière.`),
+        L(15, 1, 'CHAÎNE PORTE-CÂBLES ET FLEXIBLES HYDRAULIQUES de l\'unité de forage', `${SANS} Chaîne porte-câbles au flanc de la glissière (visible sur la figure 2.4) qui suit le dispositif de rotation ; faisceau sous gaine spiralée noire du capot des vannes au berceau, le long du bras ; flexibles du moteur de rotation, du mandrin, du vérin d'avance, du porte-tige, du palan et des vérins du positionneur. Nombre et parcours d'après les photos de la machine : ne jamais remplacer un flexible à haute pression par un flexible de moindre qualité que celui d'origine.`),
+        L(16, 1, 'MANIPULATEUR DE TIGES RHS (rod handling system)', 'Monté à gauche de la glissière, par 10 vis M16 ; il s\'incline avec elle.', { link: 'P03', pseudo: true }),
+        L(17, 1, 'FLEXIBLES RHP1 ET RHT1 ET CÂBLE du manipulateur', `${SANS} Pression et retour du manipulateur, du capot des vannes au bloc de valves, et câble du coffret de raccordement (manuel RHS, section 9 : à débrancher et obturer pour séparer le manipulateur de la foreuse).`),
       ],
     },
     P03: {
@@ -126,6 +130,7 @@ const data = {
         L('F', 1, 'SUPPORT DE TIGE (rod support)', 'Porte le bout de la tige et le capteur d\'extrémité de tige ; à régler au calibre (section 11.2.3).'),
         L('G', 1, 'BLOC DE VALVES (valve block)'),
         L('H', 1, 'COMMUTATEUR (switch box)', 'Coffret de raccordement en acier inoxydable (photos du client).'),
+        L('J', 1, 'FLEXIBLES HYDRAULIQUES du manipulateur', `${SANS} Du bloc de valves à l'actionneur de pivotement, aux deux préhenseurs, à la pince à cordon et au vérin de la glissière de tige. Parcours d'après les photos.`),
         L('T', 1, 'TIGE DE FORAGE, calibre N, 3 m', `Ne fait pas partie du manipulateur : montrée pour situer la prise. Ø ${mm(COTE.tige.d)}.`, { pseudo: true }),
       ],
     },
@@ -140,6 +145,7 @@ const data = {
         L('B', 1, 'MOTEUR ÉLECTRIQUE (electric motor)', '90 kW (121 cv) à 1 450 tr/min. La figure dit « moteurs électriques » ; un seul est montré. Doit tourner en sens horaire vu du côté du ventilateur.'),
         L('C', 1, 'CARROSSERIE', SANS),
         L('D', 1, 'CHÂSSIS à passages de fourches', SANS),
+        L('E', 1, 'RACCORDEMENT DE CLOISON (bulkhead)', `${SANS} Flexible de pression (P1, à joint torique frontal), de retour (T) et LS vers la foreuse ; WD ; entrée et sortie du refroidisseur (CI, CO) ; entrée et sortie d'eau. Repères relevés sur la photo du client, non gravés sur le modèle ; place sur le groupe estimée.`),
       ],
     },
     P05: {
@@ -149,7 +155,7 @@ const data = {
       sheets: ['P05'],
       note: `Repères A à E de la figure 3.1 ; pupitre et extincteur sans repère. ${EST}`,
       parts: [
-        L('A', 1, 'ÉCRAN TACTILE (touch screen)', 'Affichage non reproduit.'),
+        L('A', 1, 'ÉCRAN TACTILE (touch screen)', 'Dans sa coque jaune ; affichage suggéré par des tuiles, non reproduit.'),
         L('B', 1, 'BOUTON DE RÉGLAGE (adjusting knob)'),
         L('C', 1, 'LEVIER DE COMMANDE (joystick)'),
         L('D', 1, 'ARRÊT D\'URGENCE (emergency stop)', 'Réarmement : tourner le bouton en sens horaire et le tirer.'),
@@ -166,7 +172,7 @@ const data = {
       note: `Repères A et B de la figure 7.1 du manuel RHS ; boîtier et pédale sans repère. Les deux boutons, à actionner ensemble des deux mains, lancent les mouvements du manipulateur ; la pédale (section 7.3) arrête les fonctions automatiques du RHS. Boîtier noir comme sur la machine du client (jaune sur la figure du manuel) ; pédale d'après la photo du client. ${EST}`,
       parts: [
         L('A', 1, 'BOUTON D\'ARRÊT D\'URGENCE (emergency stop)'),
-        L('B', 2, 'BOUTON OPÉRATEUR (operator button)', 'Un pour chaque main, sous sa visière.'),
+        L('B', 2, 'BOUTON OPÉRATEUR (operator button)', 'Un pour chaque main, sous sa coupole de protection.'),
         L('C', 1, 'BOÎTIER SUR PIED', SANS),
         L('P', 1, 'PÉDALE (pedal)', `${SANS} À placer de façon à ce qu'elle soit facile d'accès.`),
       ],
