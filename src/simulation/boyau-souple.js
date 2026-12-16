@@ -72,11 +72,18 @@ export class BoyauSouple {
     }
   }
 
-  // point s de la courbe de départ pour la flèche h (bouts : A, B ; poignées : A1, B1)
+  // point s de la courbe de départ pour la flèche h (bouts : A, B ; poignées : A1, B1). Avec un passage imposé (via) :
+  // ligne droite de B au passage, puis courbe pendante du passage à A.
   _point(s, h, out) {
+    let B = this.B, B1 = this.B1;
+    if (this._via) {
+      const f = 0.8;
+      if (s > f) return out.lerpVectors(this._via, this.B, (s - f) / (1 - f));
+      s /= f; B = this._via; B1 = this._V1;
+    }
     const u = 1 - s;
     out.copy(this.A).multiplyScalar(u * u * u)
-      .addScaledVector(this.A1, 3 * u * u * s).addScaledVector(this.B1, 3 * u * s * s).addScaledVector(this.B, s * s * s);
+      .addScaledVector(this.A1, 3 * u * u * s).addScaledVector(B1, 3 * u * s * s).addScaledVector(B, s * s * s);
     const w = 16 * s * s * u * u; // nul et plat aux deux bouts
     out.y -= h * w;
     if (this.cote) out.addScaledVector(this.cote, 0.25 * h * w);
@@ -92,12 +99,15 @@ export class BoyauSouple {
   }
 
   /** Longueur du boyau tendu (sans mou) entre ces bouts : pour fixer la longueur d'après la pose la plus éloignée. */
-  tendu(A, tA, B, tB) { this._prep(A, tA, B, tB); return this._longueur(0); }
+  tendu(A, tA, B, tB) { this._prep(A, tA, B, tB); this._via = null; return this._longueur(0); }
 
   /** A, tA : bout fixe et direction dans laquelle le boyau en sort ; B, tB : bout mobile (raccord) et direction de
-   *  sortie ; dt : temps écoulé depuis le tracé précédent (s ; 0 en pause : le boyau ne bouge pas). */
-  maj(A, tA, B, tB, dt = 0) {
+   *  sortie ; dt : temps écoulé depuis le tracé précédent (s ; 0 en pause : le boyau ne bouge pas) ; via : passage de la
+   *  forme de départ (le boyau va droit de B à via, puis pend jusqu'à A), par exemple par-dessus un guide. */
+  maj(A, tA, B, tB, dt = 0, via = null) {
     this._prep(A, tA, B, tB);
+    this._via = via;
+    if (via) (this._V1 ||= new THREE.Vector3()).subVectors(via, this.B).normalize().multiplyScalar(0.3).add(via);
     if (this.L === null) this.L = this._longueur(0) * this.mou;
     if (!this.physique) { this._courbe(); this._tube(); return; }
     const saut = !this.pret || this._A0.distanceTo(this.A) > 0.3 || this._B0.distanceTo(this.B) > 0.3;
@@ -211,24 +221,53 @@ export class BoyauSouple {
 
 /** Obstacle en boîte orientée pour les boyaux : matrice (monde) de la boîte, demi-tailles dans son repère. Un point du
  *  boyau entré dans la boîte (agrandie du rayon du boyau) en ressort par la face la plus proche. La matrice peut être
- *  changée à chaque image (boîte qui suit la poutre ou la table). */
-export function obstacleBoite(matrice, demi) {
-  const inv = new THREE.Matrix4(), p = new THREE.Vector3();
+ *  changée à chaque image (boîte qui suit la poutre ou la table). faces : sorties permises, par exemple
+ *  [['y', 1], ['x', -1]] = dessus et arrière seulement (un boyau couché dessus ne glisse jamais par le côté). */
+export function obstacleBoite(matrice, demi, faces = null) {
+  const inv = new THREE.Matrix4(), p = new THREE.Vector3(), h = new THREE.Vector3();
   let version = -1;
   const f = (pt, r) => {
     if (f.version !== version) { inv.copy(f.matrice).invert(); version = f.version; }
     p.copy(pt).applyMatrix4(inv);
-    const hx = demi.x + r, hy = demi.y + r, hz = demi.z + r;
-    const ex = hx - Math.abs(p.x), ey = hy - Math.abs(p.y), ez = hz - Math.abs(p.z);
-    if (ex <= 0 || ey <= 0 || ez <= 0) return;
-    if (ex < ey && ex < ez) p.x = Math.sign(p.x || 1) * hx;
-    else if (ey < ez) p.y = Math.sign(p.y || 1) * hy;
-    else p.z = Math.sign(p.z || 1) * hz;
+    h.set(demi.x + r, demi.y + r, demi.z + r);
+    if (Math.abs(p.x) >= h.x || Math.abs(p.y) >= h.y || Math.abs(p.z) >= h.z) return;
+    if (faces) {
+      let best = Infinity, axe = 'y', signe = 1;
+      for (const [a, sg] of faces) { const d = h[a] - sg * p[a]; if (d < best) { best = d; axe = a; signe = sg; } }
+      p[axe] = signe * h[axe];
+    } else {
+      const ex = h.x - Math.abs(p.x), ey = h.y - Math.abs(p.y), ez = h.z - Math.abs(p.z);
+      if (ex < ey && ex < ez) p.x = Math.sign(p.x || 1) * h.x;
+      else if (ey < ez) p.y = Math.sign(p.y || 1) * h.y;
+      else p.z = Math.sign(p.z || 1) * h.z;
+    }
     pt.copy(p.applyMatrix4(f.matrice));
   };
   f.matrice = matrice;
   f.version = 0;
   /** À appeler quand la matrice a changé. */
+  f.changer = () => { f.version++; };
+  return f;
+}
+
+/** Canal pour les boyaux : dans la boîte (matrice du monde, demi-tailles dans son repère), un point du boyau est ramené
+ *  entre les deux parois z = ±demi.z (montants d'un guide, flasques d'une poulie) : le boyau ne peut pas en sortir par
+ *  le côté, seulement par les bouts ou par le dessus. portee : au-delà de cette distance des parois (|z|), le point est
+ *  laissé libre (boyau qui passe loin à côté). */
+export function obstacleCanal(matrice, demi, portee = Infinity) {
+  const inv = new THREE.Matrix4(), p = new THREE.Vector3();
+  let version = -1;
+  const f = (pt, r) => {
+    if (f.version !== version) { inv.copy(f.matrice).invert(); version = f.version; }
+    p.copy(pt).applyMatrix4(inv);
+    if (Math.abs(p.x) > demi.x || Math.abs(p.y) > demi.y) return;
+    const hz = Math.max(0, demi.z - r);
+    if (Math.abs(p.z) <= hz || Math.abs(p.z) > portee) return;
+    p.z = Math.sign(p.z) * hz;
+    pt.copy(p.applyMatrix4(f.matrice));
+  };
+  f.matrice = matrice;
+  f.version = 0;
   f.changer = () => { f.version++; };
   return f;
 }

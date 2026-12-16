@@ -26,7 +26,8 @@ import { fondre } from './fusion.js';
 import { chargerPlancher, versSim } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { consoleSTM } from './console-stm.js';
-import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
+import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal } from './boyau-souple.js';
+import { PSI_EAU, PSI_PLEIN } from './coupe.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
@@ -285,18 +286,38 @@ export async function charger({ qualite, pause, progres }) {
     { A: pied(-0.86, 0.264, 2.044), tA: new THREE.Vector3(1, 0.55, -0.1), port: HEAD_PORTS[0], r: 0.022 },
     { A: pied(-0.861, 0.258, 2.097), tA: new THREE.Vector3(1, 0.5, -0.15), port: HEAD_PORTS[1], r: 0.022 },
   ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: b.r, materiau: matBoyau, sol: SOL, cote, courbure: 0.25, raccord: { longueur: 0.06, materiau: matRaccord } }) }));
-  // Boyau d'eau (visite, tracé « eau ») : de la vanne d'eau de la console, au sol le long de la paroi, puis souple
-  // jusqu'à l'entrée d'eau de l'émerillon (bout du chapeau, raccord tourné vers l'arrière) : il suit l'émerillon quand la
-  // tête avance et quand on le dévisse et le met de côté pour ajouter une tige.
+  // Boyau d'eau (visite, tracé « eau ») : de la vanne d'eau de la console, au sol le long de la paroi jusque derrière la
+  // foreuse, puis souple. Il monte au guide de tiges du bout du mât, passe sur le diabolo entre les deux montants (il
+  // reste dans le bracket de la tour, comme les tiges et le câble) et revient le long de l'axe jusqu'à l'entrée d'eau de
+  // l'émerillon. Quand l'émerillon est derrière le guide (tige neuve qui dépasse du mât), ou quand on l'a enlevé pour
+  // ajouter une tige, le boyau va droit à l'émerillon : on le soulève du diabolo pour passer la tige neuve.
+  // Deux cordes : du sol au guide (eauAr) et du guide à l'émerillon (eauAv) ; la longueur glisse de l'une à l'autre sur
+  // le diabolo (la somme reste celle du boyau).
   const EAU_SOL = [[-3.795, 0.769, 1.978], [-3.677, 0.767, 1.986], [-3.566, 0.759, 2], [-3.439, 0.748, 2.011], [-3.319, 0.737, 2.016],
     [-3.201, 0.723, 1.998], [-3.097, 0.709, 1.947], [-3.023, 0.67, 1.859], [-2.978, 0.624, 1.759], [-2.935, 0.566, 1.65], [-2.891, 0.495, 1.577],
-    [-2.843, 0.381, 1.565], [-2.782, 0.303, 1.571], [-2.672, 0.323, 1.609], [-2.445, 0.323, 1.686], [-2.219, 0.323, 1.764], [-1.992, 0.323, 1.841],
-    [-1.765, 0.323, 1.919], [-1.652, 0.323, 1.957], [-1.543, 0.294, 1.995], [-1.432, 0.274, 2.032], [-1.206, 0.274, 2.11], [-1.003, 0.269, 2.181]]
+    [-2.843, 0.381, 1.565], [-2.782, 0.303, 1.571], [-2.672, 0.323, 1.609], [-2.445, 0.323, 1.686], [-2.219, 0.323, 1.764], [-1.992, 0.323, 1.841]]
     .map((p) => new THREE.Vector3(...p));
   vivant.add(tubeFixe(EAU_SOL, 0.02, matBoyau));
-  const eauBoyau = { A: EAU_SOL[EAU_SOL.length - 1], tA: new THREE.Vector3(0.6, 1, -0.05), port: SWIVEL_PORT, r: 0.02 };
-  eauBoyau.boyau = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, courbure: 0.15, raccord: { longueur: 0.07, materiau: matRaccord } });
-  for (const b of [...boyaux, eauBoyau]) vivant.add(b.boyau.objet);
+  const finEau = EAU_SOL[EAU_SOL.length - 1];
+  const eauAr = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, courbure: 0.15, segments: 56 });
+  const eauAv = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote: null, courbure: 0.15, segments: 16, raccord: { longueur: 0.07, materiau: matRaccord } });
+  const eauBoyau = { A: finEau, tA: finEau.clone().sub(EAU_SOL[EAU_SOL.length - 2]).setY(0).normalize(), port: SWIVEL_PORT, ar: eauAr, av: eauAv, L: 0 };
+  const GUIDE_EAU = new THREE.Vector3(MECA.roller[0], MECA.roller[1] + 0.033 + 0.02, 0); // boyau posé au col du diabolo (repère de la foreuse)
+  // Obstacle : le bout du mât derrière le diabolo (coulisses et plaque arrière du connecteur, pivot et poulie double du
+  // câble), du dessous du rouleau jusqu'au-dessus du réa haut : le boyau qui sort du diabolo vers l'arrière se couche
+  // dessus, entre les montants, puis pend derrière la poulie, comme le câble du treuil.
+  // Le boyau ne ressort de ce bloc que par le dessus ou par l'arrière (jamais par le côté), et un canal entre les
+  // montants du guide et les flasques de la poulie, sur toute la hauteur du bout du mât, le garde dans le bracket.
+  const [, rh] = MECA.sheaves;
+  const xAv = MECA.roller[0] + 0.19, xAr = rh[0] - MECA.sheaveR - 0.03, yHaut = rh[1] + MECA.sheaveR + 0.015;
+  const xP = MECA.roller[0] + 0.03, yBas = 0.45; // le canal part du diabolo
+  const bracket = [
+    { c: [(xAv + xAr) / 2, (yHaut + yBas) / 2, 0], d: [(xAv - xAr) / 2, (yHaut - yBas) / 2, 0.15], type: (m, d) => obstacleBoite(m, d, [['y', 1], ['x', -1]]) },
+    { c: [(xP + xAr) / 2, (yBas + 1.6) / 2, 0], d: [(xP - xAr) / 2, (1.6 - yBas) / 2, 0.13], type: (m, d) => obstacleCanal(m, d, 0.4) },
+  ].map((b) => { const m = new THREE.Matrix4(); return { ...b, m, f: b.type(m, new THREE.Vector3(...b.d)) }; });
+  const obsBracket = bracket.map((b) => b.f);
+  for (const b of boyaux) vivant.add(b.boyau.objet);
+  vivant.add(eauAr.objet, eauAv.objet);
   // Raccord (repère de la foreuse) → monde, avec la pose du corps porteur ; direction de sortie du boyau.
   const _q = new THREE.Vector3(), _t = new THREE.Vector3();
   const NT = new THREE.Vector3(...HEAD_PORT_N), NE = new THREE.Vector3(-1, 0, 0);
@@ -306,14 +327,36 @@ export async function charger({ qualite, pause, progres }) {
     return out;
   }
   const _mE = new THREE.Matrix4();
-  function majBoyaux(mTete, mEm, dt) {
+  const _g = new THREE.Vector3(), _gi = new THREE.Vector3(), _ax = new THREE.Vector3(), _pe = new THREE.Vector3(), _dr = new THREE.Vector3(), _via = new THREE.Vector3(), _mT = new THREE.Matrix4();
+  /** Boyau d'eau : point de passage (sur le diabolo, ou au raccord de l'émerillon) et partage de la longueur.
+   *  enleve : 0 à 1, boyau soulevé du diabolo avec l'émerillon qu'on enlève (ajout de tige). */
+  function eauPassage(mMat, mEm, enleve) {
+    bout(mEm, eauBoyau.port, NE, _q, _t);
+    _pe.copy(_q).addScaledVector(_t, 0.07); // bout de l'embout serti : départ du boyau
+    _g.copy(GUIDE_EAU).applyMatrix4(mMat).applyMatrix4(machine.matrix);
+    _ax.set(1, 0, 0).transformDirection(mMat).transformDirection(machine.matrix); // vers l'avant, le long du mât
+    const derriere = _dr.subVectors(_pe, _g).dot(_ax) < 0 ? 1 : 0; // émerillon derrière le guide : boyau droit
+    const w = Math.max(enleve, derriere);
+    _gi.lerpVectors(_g, _pe, w);
+    _dr.copy(_ax).negate().lerp(_t, w).normalize(); // le boyau arrive au passage par l'arrière du diabolo
+    return _pe.distanceTo(_gi) * 1.03;
+  }
+  function majBoyaux(mTete, mEm, mMat, dt, enleve = 0) {
     for (const b of boyaux) {
       bout(mTete, b.port, NT, _q, _t);
       _t.addScaledVector(cote, 0.6).normalize(); // sortie du coude, puis le boyau tourne vers la console
       b.boyau.maj(b.A, b.tA, _q, _t, dt);
     }
-    bout(mEm, eauBoyau.port, NE, _q, _t);
-    eauBoyau.boyau.maj(eauBoyau.A, eauBoyau.tA, _q, _t, dt);
+    for (const b of bracket) { b.m.copy(machine.matrix).multiply(mMat).multiply(_mT.makeTranslation(...b.c)); b.f.changer(); }
+    eauAr.obstacles = enleve > 0.01 ? [] : obsBracket; // boyau soulevé hors du bracket avec l'émerillon qu'on enlève
+    const lav = eauPassage(mMat, mEm, enleve);
+    eauAr.L = eauBoyau.L - lav;
+    // forme de départ (reprise d'étape) : par-dessus le bracket, derrière le diabolo, avant de pendre
+    eauAr.maj(eauBoyau.A, eauBoyau.tA, _gi, _dr, dt, _gi.distanceTo(_g) < 0.01 ? _via.copy(_g).addScaledVector(_ax, -0.5) : null);
+    const voit = lav > 0.04;
+    eauAv.mesh.visible = voit;
+    if (voit) { eauAv.L = lav; eauAv.maj(_gi, _ax, _q, _t, dt); }
+    else { eauAv.pret = false; eauAv._prep(_gi, _ax, _q, _t); } // seul l'embout serti reste, au raccord
   }
   // Longueurs : boyaux tendus dans la pose la plus éloignée (tête au bout arrière de sa course ; émerillon au bout
   // d'une tige neuve, tout en haut), plus un peu de mou.
@@ -324,13 +367,14 @@ export async function charger({ qualite, pause, progres }) {
       _t.addScaledVector(cote, 0.6).normalize();
       b.boyau.L = b.boyau.tendu(b.A, b.tA, _q, _t) * 1.1;
     }
-    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: S, tige: -ROD_L });
-    bout(J.get('Emerillon'), eauBoyau.port, NE, _q, _t);
-    eauBoyau.boyau.L = eauBoyau.boyau.tendu(eauBoyau.A, eauBoyau.tA, _q, _t) * 1.1;
+    // boyau d'eau : du sol au diabolo, puis du diabolo à l'émerillon au bout de la tige forée (le plus loin du guide)
+    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: 0, tige: 0 });
+    const lav = eauPassage(J.get('Mat'), J.get('Emerillon'), 0);
+    eauBoyau.L = (eauAr.tendu(eauBoyau.A, eauBoyau.tA, _gi, _dr) + lav) * 1.1;
   }
 
-  // Pressions lues aux manomètres (psi) et réglages de la console, selon l'étape (valeurs d'ordre de grandeur pour une
-  // foreuse au diamant de cette taille ; les échelles sont celles des cadrans de la console).
+  // Pressions lues aux manomètres (psi) et réglages de la console, selon l'étape : valeurs non validées (ordres de
+  // grandeur sans référence) ; les échelles sont celles des cadrans de la console.
   let tPrec = null, avPrec = S;
   function etatConsole(temps, dt) {
     const fore = e.etape === 1 || e.etape === 3, k = e.rpm / TR_MIN;
@@ -342,7 +386,9 @@ export async function charger({ qualite, pause, progres }) {
     const rot = fore ? 1350 + 160 * k + 70 * bruit(3.1, 0) : e.etape === 0 ? 250 + 1300 * k * (1 - k) * 2 + 500 * k : vissage ? 950 : 120 + 300 * k;
     const avance = fore ? 190 + 12 * bruit(1.7, 1) : rapide ? 330 : 40;
     const retenue = fore ? Math.min(1800, 300 + 60 * e.tiges) + 40 * bruit(0.9, 2) : e.serre ? 60 : 150;
-    const eau = 950 * e.eau + (e.eau > 0.1 ? 30 * bruit(5.3, 3) : 0);
+    // eau : monte quand le tube intérieur est plein (fin de passe), comme le cadran de la coupe du trou
+    const passe = Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1)));
+    const eau = PSI_EAU * e.eau + (e.eau > 0.1 ? 30 * bruit(5.3, 3) : 0) + (fore ? PSI_PLEIN * lisse((passe - 0.96) / 0.04) : 0);
     // sélecteur du gros manomètre : rotation en forage, avance pendant les manœuvres de la tête
     const choix = rapide ? 1 : 0;
     const gros = 300 + (choix ? avance * 6 : rot);
@@ -539,7 +585,8 @@ export async function charger({ qualite, pause, progres }) {
     }
     const dt = tPrec === null ? 0 : Math.min(0.1, Math.max(0, temps - tPrec));
     tPrec = temps;
-    majBoyaux(groupes.get('Tete')?.matrix || J.get('Tete'), _mE.copy(groupes.get('Emerillon')?.matrix || J.get('Emerillon')), dt);
+    const enleve = e.etape === 4 ? lisse((e.t - 2.3) / 2.2) : 0; // ajout de tige : boyau soulevé du diabolo avec l'émerillon
+    majBoyaux(groupes.get('Tete')?.matrix || J.get('Tete'), _mE.copy(groupes.get('Emerillon')?.matrix || J.get('Emerillon')), mat, dt, enleve);
     consoleV?.maj(dt, etatConsole(temps, dt));
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     coulee.material.opacity = Math.min(1, e.flaque * 3);

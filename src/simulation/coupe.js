@@ -37,6 +37,44 @@ const PIECES = [
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 
+// Pression d'eau montrée au cadran (psi) : même règle que le manomètre WATER PUMP de la console de la STM, plus la
+// montée quand le tube intérieur est plein. Valeurs non validées (pas de référence).
+export const PSI_EAU = 950, PSI_PLEIN = 800;
+
+/** Cadran rond en SVG (face claire comme les manomètres de la console) : graduations de 0 à max sur 270°, aiguille à
+ *  tourner (élément .sm-aig, rotate(135° + 270° × valeur / max)). o = { id, max, n (grandes divisions), pas (chiffre
+ *  toutes les pas divisions), chiffre(k), unite, zone: [de, à] en rouge }. */
+function cadranSVG(o) {
+  const pol = (a, r) => [50 + Math.cos((a * Math.PI) / 180) * r, 50 + Math.sin((a * Math.PI) / 180) * r];
+  const f = (v) => v.toFixed(2);
+  const ang = (v) => 135 + (270 * v) / o.max;
+  let traits = '', chiffres = '', zone = '';
+  for (let k = 0; k <= o.n * 5; k++) {
+    const a = 135 + (270 * k) / (o.n * 5), maj = k % 5 === 0;
+    const [x0, y0] = pol(a, maj ? 32 : 36.5), [x1, y1] = pol(a, 41);
+    traits += `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" stroke-width="${maj ? 2 : 0.9}"/>`;
+  }
+  for (let k = 0; k <= o.n; k += o.pas) {
+    const [x, y] = pol(135 + (270 * k) / o.n, 25.5);
+    chiffres += `<text x="${f(x)}" y="${f(y)}">${o.chiffre(k)}</text>`;
+  }
+  if (o.zone) {
+    const [xa, ya] = pol(ang(o.zone[0]), 38.5), [xb, yb] = pol(ang(o.zone[1]), 38.5);
+    zone = `<path d="M${f(xa)} ${f(ya)}A38.5 38.5 0 0 1 ${f(xb)} ${f(yb)}" fill="none" stroke="#d8302a" stroke-width="5"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs><radialGradient id="${o.id}-f" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#f6f5ef"/><stop offset="1" stop-color="#d3d2ca"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="49" fill="#1a1b1d"/><circle cx="50" cy="50" r="45.5" fill="url(#${o.id}-f)"/>
+    ${zone}<g stroke="#16140d">${traits}</g>
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13.5" fill="#16140d" text-anchor="middle" dominant-baseline="central">${chiffres}</g>
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="#16140d" text-anchor="middle">${o.unite.split('\n').map((u, i) => `<text x="50" y="${75 + i * 9.5}" font-size="${i ? 9 : 11}">${u}</text>`).join('')}</g>
+    <g class="sm-aig" style="transform: rotate(135deg)"><path d="M-9 -2.6L37 -0.9L39.5 0L37 0.9L-9 2.6Z" fill="#141414" transform="translate(50 50)"/></g>
+    <circle cx="50" cy="50" r="5" fill="#2b2c2e"/><circle cx="50" cy="50" r="2" fill="#8a8f94"/>
+    <ellipse cx="38" cy="24" rx="15" ry="6" transform="rotate(-28 38 24)" fill="#fff" opacity="0.28"/>
+    <circle cx="50" cy="50" r="45.5" fill="none" stroke="#0d0d0e" stroke-width="2.5"/>
+  </svg>`;
+}
+
 function toile(l, h, f) {
   const c = document.createElement('canvas');
   c.width = l; c.height = h;
@@ -100,9 +138,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-noms" aria-hidden="true"></div></div>
     <div class="sm-coupe-pied">
       <p class="sm-coupe-texte" aria-live="polite"></p>
-      <div class="sm-coupe-jauges">
-        <span title="Carotte dans le tube intérieur">Tube intérieur <i><b data-j="passe"></b></i></span>
-        <span title="Pression de l'eau de forage">Pression d'eau <i><b data-j="pression"></b></i></span>
+      <div class="sm-coupe-cadrans">
+        <figure class="sm-cadran" data-c="passe" title="Carotte dans le tube intérieur (10 pi)">${cadranSVG({ id: `cc-passe-${serie}`, max: 3, n: 6, pas: 2, chiffre: (k) => k / 2, unite: 'm', zone: [2.9, 3] })}<figcaption>Tube intérieur<b>0,00 m</b></figcaption></figure>
+        <figure class="sm-cadran" data-c="pression" title="Pression de l'eau de forage (valeur non validée)">${cadranSVG({ id: `cc-eau-${serie}`, max: 3000, n: 6, pas: 2, chiffre: (k) => k / 2, unite: 'psi\n×1000' })}<figcaption>Pression d'eau<b>0 psi*</b></figcaption></figure>
+        <small>* valeur non validée</small>
       </div>
     </div>`;
   racine.appendChild(panneau);
@@ -110,7 +149,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   const vue = panneau.querySelector('.sm-coupe-vue');
   const noms = panneau.querySelector('.sm-coupe-noms');
   const texte = panneau.querySelector('.sm-coupe-texte');
-  const jPasse = panneau.querySelector('[data-j="passe"]'), jPression = panneau.querySelector('[data-j="pression"]');
+  const cadrans = Object.fromEntries([...panneau.querySelectorAll('.sm-cadran')].map((c) => [c.dataset.c, { el: c, aig: c.querySelector('.sm-aig'), val: c.querySelector('figcaption b'), txt: '', deg: NaN }]));
+  /** Aiguille et valeur écrite d'un cadran (on ne touche au document que si ça change). */
+  function cadranA(id, v, max, texte, haute = false) {
+    const c = cadrans[id], deg = Math.round((135 + 270 * Math.max(0, Math.min(1, v / max))) * 10) / 10;
+    if (deg !== c.deg) { c.deg = deg; c.aig.style.transform = `rotate(${deg}deg)`; }
+    if (texte !== c.txt) { c.txt = texte; c.val.textContent = texte; }
+    c.el.classList.toggle('haute', haute);
+  }
   const bEclatee = panneau.querySelector('[data-eclatee]');
 
   // ---------------------------------------------------------------- scène
@@ -417,11 +463,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       geoEau.attributes.color.needsUpdate = true;
     }
 
-    // ----- jauges : remplissage du tube intérieur, pression d'eau (monte quand le tube est plein)
-    const pression = debit < 0.05 ? 0 : 0.45 + (k == null && passe > 0.96 ? 0.5 * entre(passe, 0.96, 1) : 0);
-    jPasse.style.transform = `scaleX(${(k != null && k >= 0.42 ? 0 : passe).toFixed(3)})`;
-    jPression.style.transform = `scaleX(${pression.toFixed(3)})`;
-    jPression.classList.toggle('haute', pression > 0.7);
+    // ----- cadrans : carotte dans le tube intérieur (m), pression d'eau (psi, monte quand le tube est plein)
+    const carotteM = (k != null && k >= 0.42 ? 0 : passe) * L_TUBE;
+    cadranA('passe', carotteM, 3, `${carotteM.toFixed(2).replace('.', ',')} m`, carotteM > 2.9);
+    const psi = debit < 0.02 ? 0 : PSI_EAU * debit + (k == null && passe > 0.96 ? PSI_PLEIN * entre(passe, 0.96, 1) : 0);
+    const haute = psi > PSI_EAU * 1.25;
+    cadranA('pression', psi, 3000, `${Math.round(psi / 10) * 10} psi*${haute ? ' ↑' : ''}`, haute);
 
     // vue éclatée : caméra reculée et remontée vers les pièces écartées
     camera.position.copy(cam0).lerp(camLoin, e);
