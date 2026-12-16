@@ -1,0 +1,248 @@
+{
+  "id": "stm1500-2873",
+  "base": "stm-1500",
+  "numero": "2873",
+  "name": "STM-1500 — unité MRI 2873",
+  "serial": "Unité MRI 2873",
+  "usure": "neuve",
+  "photos": 5,
+  "specs": [
+    [
+      "Unité",
+      "MRI 2873 (machine réelle, modélisée d'après ses photos)"
+    ]
+  ],
+  "racine": {
+    "titleFr": "STM-1500, unité MRI 2873 : la machine telle que photographiée",
+    "note": "Unité réelle du registre. D'après ses photos : foreuse en place de travail pour un trou horizontal, mât à l'horizontale (non basculé), avancé de 0,6 m dans son support jusqu'à la paroi, treuil glissé vers l'avant sous le support (l'arrière du traîneau est vide), tête de rotation au milieu de sa course, tige dans le mandrin jusqu'au serre-tiges du pied, émerillon d'eau absent. Peinture rouge vive, propre (machine bien moins usée que les deux autres STM-1500 du registre) ; traîneau noir et gras. Le tout sur un plancher de planches. La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type : leurs photos montrent leurs panneaux de commande, pas leur place autour de la foreuse.",
+    "lignes": [
+      [
+        "4",
+        "",
+        1,
+        "PLANCHER (planches 3 × 8 sur madriers 6 × 6)",
+        {
+          "note": "Hors manuel, d'après les photos : plancher de la place de travail qui porte la machine."
+        }
+      ],
+      [
+        "5",
+        "",
+        1,
+        "TIGE DE FORAGE (taille B)",
+        {
+          "note": "Hors manuel, d'après les photos de côté : tige dans le mandrin, qui file le long de l'avance jusqu'au serre-tiges du pied du mât."
+        }
+      ]
+    ]
+  },
+  "solY": 0,
+  "assemblages": {
+    "P010": {
+      "note": "Foreuse de l'unité MRI 2873, posée comme sur ses photos : mât à l'horizontale, avancé de 0,6 m dans son support, treuil glissé vers l'avant sous le support, tête de rotation au milieu de sa course, émerillon d'eau retiré (tige en place). Jambes non posées. Peinture rouge vive peu usée, traîneau et treuil noirs. Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel).",
+      "parts": [
+        [
+          "1",
+          "FBRA-002-150BM",
+          1,
+          "DRILL FRAME",
+          {
+            "link": "P011"
+          }
+        ],
+        [
+          "2",
+          "FBRA-002-300BB",
+          1,
+          "FEED FRAME",
+          {
+            "link": "P013"
+          }
+        ],
+        [
+          "3",
+          "FBRA-002-305BB",
+          1,
+          "FOOT PLATE"
+        ],
+        [
+          "4",
+          "FBRA-002-400HH",
+          1,
+          "WIRE LINE",
+          {
+            "link": "P042",
+            "note": "Sur l'unité 2873, le treuil est glissé vers l'avant sous le support d'avance, comme pour la position de trou ascendant du manuel : sur les photos prises de l'arrière, le tambour est sous le mât et l'arrière du traîneau est vide. Capot gardé en position haute (sa position n'est pas visible)."
+          }
+        ],
+        [
+          "5",
+          "FBRA-002-600BB",
+          1,
+          "FEED FRAME SUPPORT",
+          {
+            "link": "P012"
+          }
+        ],
+        [
+          "6",
+          "FTD-030-100ZZ",
+          1,
+          "TOP FEED CYLINDER",
+          {
+            "link": "P022",
+            "note": "Non monté en 3D : retiré du modèle à la demande de l'utilisateur (voir les pages 1.12 et 1.15).",
+            "no3d": true
+          }
+        ],
+        [
+          "7",
+          "FTD-148-300TF",
+          1,
+          "FOOT CLAMP HOUSING (BOYLE)",
+          {
+            "note": "Non monté en 3D : retiré du modèle à la demande de l'utilisateur (sur la machine, le serre-tiges n'a pas de boîtier ; voir la page 1.3).",
+            "no3d": true
+          }
+        ],
+        [
+          "8",
+          "FTD-148-800K",
+          1,
+          "TOP FEED CYLINDER BRAKET",
+          {
+            "link": "P028",
+            "note": "Non monté en 3D : retiré du modèle à la demande de l'utilisateur (voir les pages 1.12 et 1.15).",
+            "no3d": true
+          }
+        ],
+        [
+          "9",
+          "UM-012-100UG",
+          1,
+          "DRILL HEAD ASSEMBLY UM-012",
+          {
+            "link": "P048"
+          }
+        ],
+        [
+          "10",
+          "UM-064-200C",
+          1,
+          "EXTENSION ASSEMBLY",
+          {
+            "link": "P013"
+          }
+        ],
+        [
+          "11",
+          "UM-064-200DS",
+          1,
+          "DRILL TABLE",
+          {
+            "link": "P018"
+          }
+        ],
+        [
+          "12",
+          "UM-064-300Z",
+          1,
+          "DUMP CYLINDER",
+          {
+            "link": "P019"
+          }
+        ],
+        [
+          "13",
+          "UM-064-351D",
+          1,
+          "REMOVABLE HITCH",
+          {
+            "link": "P020",
+            "note": "Non monté en 3D : la page 1.01 ne le montre posé dans aucune vue (voir 1.10).",
+            "no3d": true
+          }
+        ],
+        [
+          "14",
+          "UM-064-400D",
+          2,
+          "LEGS",
+          {
+            "link": "P020",
+            "note": "Non posées sur l'unité 2873 : mât à l'horizontale, aucune jambe sur les photos.",
+            "no3d": true
+          }
+        ],
+        [
+          "15",
+          "UM-064-800B",
+          1,
+          "SWIVEL",
+          {
+            "link": "P014"
+          }
+        ],
+        [
+          "16",
+          "UM-079-100A-12",
+          1,
+          "HH FOOT CLAMP BOYLES",
+          {
+            "link": "P032"
+          }
+        ],
+        [
+          "17",
+          "UM-064-100Z",
+          1,
+          "FEED CYLINDER",
+          {
+            "link": "P021"
+          }
+        ],
+        [
+          "18",
+          "FBRA-002-515ZZ",
+          2,
+          "TILT CYLINDER"
+        ],
+        [
+          "19",
+          "UM-064-1200GG",
+          null,
+          "UNDERGROUND GUARD COMPLETE ASSEMBLY (page 1.13)",
+          {
+            "link": "P023",
+            "pseudo": true,
+            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+          }
+        ],
+        [
+          "20",
+          "UM-106-10011-UG",
+          1,
+          "WATER SWIVEL ASSEMBLY (page 1.16)",
+          {
+            "link": "P029",
+            "pseudo": true,
+            "no3d": true,
+            "note": "Non monté en 3D : sur les photos de l'unité 2873, la tige est en place dans le mandrin."
+          }
+        ],
+        [
+          "21",
+          "UM-064-1601RM",
+          null,
+          "WHEEL & HUB — OPTION (page 1.02)",
+          {
+            "link": "P030",
+            "pseudo": true,
+            "no3d": true
+          }
+        ]
+      ]
+    }
+  },
+  "status": "Unité réelle MRI 2873 : STM-1500 en place de travail pour un trou horizontal, mât à l'horizontale, treuil sous le support, modélisée d'après 5 photos de la machine elle-même ; listes de pièces et pages du manuel du modèle STM-1500"
+}
