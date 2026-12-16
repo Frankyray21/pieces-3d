@@ -530,6 +530,9 @@ export async function charger({ qualite, pause, progres }) {
     { id: 'tige', nom: 'Tige de forage', point: surCorps('Mat', new THREE.Vector3(HX0 + 0.42, ROD.y, -ROD.r)), etapes: [1, 4],
       texte: 'Tiges de 10 pi vissées en train : la tête les fait tourner et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
       source: 'Taille B (Ø 55,6 mm), hors manuel (comme l\'export animé)' },
+    { id: 'console', nom: 'Manomètres de la console', point: (c) => c.set(-3.80, 1.47, 1.72),
+      texte: 'Gros cadran : pression choisie au sélecteur PRESSURE GAUGE (rotation en forage, avance pendant les manœuvres). Petits cadrans : retenue (HOLD BACK), pompe à eau, pompe d\'avance, pompe de rotation. Les aiguilles suivent chaque étape ; les boutons de réglage tournent quand l\'opérateur change un réglage.',
+      source: 'Console de la place de travail (Visite Plancher MRI) ; pressions : ordres de grandeur, pas au manuel' },
   ].filter((r) => r.point);
 
   const tete = new THREE.Vector3();
@@ -548,6 +551,8 @@ export async function charger({ qualite, pause, progres }) {
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [2.2, 0.7, 1.07] },
       // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, 1.07], cible: [1.2, 0.6, 1.07] } },
+      // console de l'opérateur, derrière la clôture : face aux cadrans
+      console: { nom: 'Console', pos: [-4.45, 1.6, 1.66], cible: [-3.78, 1.33, 1.72], etroit: { pos: [-4.8, 1.7, 1.68], cible: [-3.78, 1.33, 1.72] } },
     },
     vueDepart: 'ensemble',
     suivre() {
