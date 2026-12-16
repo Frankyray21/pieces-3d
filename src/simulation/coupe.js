@@ -37,13 +37,23 @@ const PIECES = [
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 
-// Pression d'eau montrée au cadran (psi) : même règle que le manomètre WATER PUMP de la console de la STM, plus la
-// montée quand le tube intérieur est plein. Valeurs non validées (pas de référence).
+// Pression d'eau (psi) : même règle que le manomètre WATER PUMP de la console de la STM, plus la montée quand le tube
+// intérieur est plein. Valeurs non validées (pas de référence) : le cadran de la coupe n'a pas de chiffres, son
+// aiguille montre seulement quand la pression monte (demande de François, 2026-12-16).
 export const PSI_EAU = 950, PSI_PLEIN = 800;
+const PSI_CADRAN = 2200; // pleine échelle du cadran sans chiffres : pompage normal vers 40 %, tube plein dans le rouge
+
+// Icônes des boutons Agrandir / Réduire et Vue de départ.
+const ICONE = {
+  agrandir: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg>',
+  reduire: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 11h-6V5M5 13h6v6M13 11l7-7M11 13l-7 7"/></svg>',
+  depart: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg>',
+};
 
 /** Cadran rond en SVG (face claire comme les manomètres de la console) : graduations de 0 à max sur 270°, aiguille à
  *  tourner (élément .sm-aig, rotate(135° + 270° × valeur / max)). o = { id, max, n (grandes divisions), pas (chiffre
- *  toutes les pas divisions), chiffre(k), unite, zone: [de, à] en rouge }. */
+ *  toutes les pas divisions), chiffre(k), unite, zone: [de, à] en rouge }. Sans chiffre ni unite : face sans chiffres
+ *  (valeurs pas encore validées). */
 function cadranSVG(o) {
   const pol = (a, r) => [50 + Math.cos((a * Math.PI) / 180) * r, 50 + Math.sin((a * Math.PI) / 180) * r];
   const f = (v) => v.toFixed(2);
@@ -54,7 +64,7 @@ function cadranSVG(o) {
     const [x0, y0] = pol(a, maj ? 32 : 36.5), [x1, y1] = pol(a, 41);
     traits += `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" stroke-width="${maj ? 2 : 0.9}"/>`;
   }
-  for (let k = 0; k <= o.n; k += o.pas) {
+  if (o.chiffre) for (let k = 0; k <= o.n; k += o.pas) {
     const [x, y] = pol(135 + (270 * k) / o.n, 25.5);
     chiffres += `<text x="${f(x)}" y="${f(y)}">${o.chiffre(k)}</text>`;
   }
@@ -67,7 +77,7 @@ function cadranSVG(o) {
     <circle cx="50" cy="50" r="49" fill="#1a1b1d"/><circle cx="50" cy="50" r="45.5" fill="url(#${o.id}-f)"/>
     ${zone}<g stroke="#16140d">${traits}</g>
     <g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13.5" fill="#16140d" text-anchor="middle" dominant-baseline="central">${chiffres}</g>
-    <g font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="#16140d" text-anchor="middle">${o.unite.split('\n').map((u, i) => `<text x="50" y="${75 + i * 9.5}" font-size="${i ? 9 : 11}">${u}</text>`).join('')}</g>
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="#16140d" text-anchor="middle">${(o.unite || '').split('\n').filter(Boolean).map((u, i) => `<text x="50" y="${75 + i * 9.5}" font-size="${i ? 9 : 11}">${u}</text>`).join('')}</g>
     <g class="sm-aig" style="transform: rotate(135deg)"><path d="M-9 -2.6L37 -0.9L39.5 0L37 0.9L-9 2.6Z" fill="#141414" transform="translate(50 50)"/></g>
     <circle cx="50" cy="50" r="5" fill="#2b2c2e"/><circle cx="50" cy="50" r="2" fill="#8a8f94"/>
     <ellipse cx="38" cy="24" rx="15" ry="6" transform="rotate(-28 38 24)" fill="#fff" opacity="0.28"/>
@@ -84,13 +94,13 @@ function toile(l, h, f) {
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
-/** Roc grenu (granite gris-rose de la mine), pour la paroi coupée et la carotte. */
-const grain = (base) => toile(256, 256, (x, l, h) => {
+/** Roc grenu (granite gris-rose de la mine), pour la paroi coupée et la carotte. 512 px : net quand on zoome. */
+const grain = (base) => toile(512, 512, (x, l, h) => {
   x.fillStyle = base; x.fillRect(0, 0, l, h);
   for (let i = 0; i < 2600; i++) {
     const v = Math.random();
     x.fillStyle = v < 0.15 ? 'rgba(30,26,24,.55)' : v < 0.3 ? 'rgba(220,205,190,.45)' : v < 0.38 ? 'rgba(150,90,80,.45)' : 'rgba(90,84,80,.3)';
-    x.fillRect(Math.random() * l, Math.random() * h, 1 + Math.random() * 3, 1 + Math.random() * 3);
+    x.fillRect(Math.random() * l, Math.random() * h, 2 + Math.random() * 6, 2 + Math.random() * 6);
   }
 });
 /** Acier avec rayures longitudinales : la rotation du tube se voit au défilement des rayures. */
@@ -134,15 +144,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       <strong>Coupe du trou</strong><span>Carottier ${esc(serie)} · diamètres agrandis ×${AGRANDI}</span>
       <button type="button" class="sm-btn sm-coupe-btn" data-descente aria-pressed="false" title="Descendre la caméra du collet jusqu'au fond du trou, à la profondeur forée">Descendre</button>
       <button type="button" class="sm-btn sm-coupe-btn" data-eclatee aria-pressed="false" title="Séparer et nommer les pièces du carottier">Pièces</button>
+      <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-agrandir aria-pressed="false" aria-label="Agrandir la coupe du trou" title="Agrandir la fenêtre">${ICONE.agrandir}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-fermer aria-label="Fermer la coupe du trou"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-prof" aria-hidden="true"></div><div class="sm-coupe-noms" aria-hidden="true"></div></div>
+    <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-prof" aria-hidden="true"></div><div class="sm-coupe-noms" aria-hidden="true"></div>
+      <p class="sm-coupe-geste" aria-hidden="true"></p>
+      <button type="button" class="sm-btn sm-icone sm-coupe-btn sm-coupe-depart" data-depart hidden aria-label="Revenir à la vue de départ" title="Vue de départ">${ICONE.depart}</button>
+    </div>
     <div class="sm-coupe-pied">
       <p class="sm-coupe-texte" aria-live="polite"></p>
       <div class="sm-coupe-cadrans">
-        <figure class="sm-cadran" data-c="passe" title="Carotte dans le tube intérieur (10 pi)">${cadranSVG({ id: `cc-passe-${serie}`, max: 3, n: 6, pas: 2, chiffre: (k) => k / 2, unite: 'm', zone: [2.9, 3] })}<figcaption>Tube intérieur<b>0,00 m</b></figcaption></figure>
-        <figure class="sm-cadran" data-c="pression" title="Pression de l'eau de forage (valeur non validée)">${cadranSVG({ id: `cc-eau-${serie}`, max: 3000, n: 6, pas: 2, chiffre: (k) => k / 2, unite: 'psi\n×1000' })}<figcaption>Pression d'eau<b>0 psi*</b></figcaption></figure>
-        <small>* valeur non validée</small>
+        <figure class="sm-cadran" data-c="pression" title="Pression de l'eau de forage : l'aiguille monte quand la pression monte (pas de chiffres tant qu'ils ne sont pas validés)">${cadranSVG({ id: `cc-eau-${serie}`, max: 1, n: 5, zone: [0.78, 1] })}<figcaption>Pression d'eau<b>Pompe arrêtée</b></figcaption></figure>
       </div>
     </div>`;
   racine.appendChild(panneau);
@@ -160,7 +172,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   }
   const bEclatee = panneau.querySelector('[data-eclatee]');
   const bDescente = panneau.querySelector('[data-descente]');
+  const bAgrandir = panneau.querySelector('[data-agrandir]');
+  const bDepart = panneau.querySelector('[data-depart]');
   const calqueProf = panneau.querySelector('.sm-coupe-prof');
+  const aideGeste = panneau.querySelector('.sm-coupe-geste');
+  const tactile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  aideGeste.textContent = tactile
+    ? 'Un doigt : tourner · Deux doigts : zoom et déplacer'
+    : 'Glisser : tourner · Molette : zoom · Clic droit : déplacer · Double-clic : vue de départ';
 
   // ---------------------------------------------------------------- scène
   let renderer = null;
@@ -194,10 +213,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   const matFront = new THREE.MeshStandardMaterial({ color: 0x4a4440, roughness: 1, transparent: true });
   const front = new THREE.Group(); // face du front de la galerie, au collet
   {
-    const P = 0.55, H = 1.6;
+    // blocs hauts : ils remplissent aussi la fenêtre agrandie d'un téléphone en hauteur (texture gardée à l'échelle)
+    const P = 0.55, H = 3.2;
     const L = L_ROC;
     // blocs au-dessus et au-dessous du trou, coupés au plan z = 0 ; bout du trou (roc pas encore foré) à droite
-    const haut = new THREE.Mesh(new THREE.BoxGeometry(L, H, P), matRoc);
+    const geoBloc = new THREE.BoxGeometry(L, H, P);
+    const uv = geoBloc.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * (H / 1.6));
+    const haut = new THREE.Mesh(geoBloc, matRoc);
     haut.position.set(X_FIN + L / 2 - 0.4, R.trou + H / 2, -P / 2);
     const bas = haut.clone();
     bas.position.y = -R.trou - H / 2;
@@ -316,14 +339,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   const geoEau = new THREE.BufferGeometry();
   geoEau.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geoEau.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const eau = new THREE.Points(geoEau, new THREE.PointsMaterial({ size: 0.075, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }));
+  // gouttes rondes (pas des carrés, qui se voient quand on zoome)
+  const rond = toile(32, 32, (x, l, h) => {
+    const g = x.createRadialGradient(l / 2, h / 2, 0, l / 2, h / 2, l / 2);
+    g.addColorStop(0, '#fff'); g.addColorStop(0.6, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, l, h);
+  });
+  rond.wrapS = rond.wrapT = THREE.ClampToEdgeWrapping;
+  const T_GOUTTE = 0.085;
+  const eau = new THREE.Points(geoEau, new THREE.PointsMaterial({ size: T_GOUTTE, map: rond, alphaTest: 0.05, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }));
   tout.add(eau);
   const cEau = new THREE.Color(0x4fb3ff), cBoue = new THREE.Color(0xb07a45);
 
   // ---------------------------------------------------------------- noms des pièces (vue éclatée)
   noms.innerHTML = PIECES.map((p) => `<span data-p="${p.id}" style="--c:#${p.couleur.toString(16).padStart(6, '0')}">${esc(p.nom)}</span>`).join('');
   const etiquettes = Object.fromEntries([...noms.children].map((s) => [s.dataset.p, s]));
-  const _v = new THREE.Vector3(), cam0 = new THREE.Vector3(), camLoin = new THREE.Vector3(), vise0 = new THREE.Vector3();
+  const _v = new THREE.Vector3(), _c = new THREE.Vector3(), cam0 = new THREE.Vector3(), camLoin = new THREE.Vector3(), vise0 = new THREE.Vector3();
 
   // ---------------------------------------------------------------- état
   let ouvert = false, eclatee = false, kEclat = 0, tEclat = 0, angle = 0;
@@ -338,8 +369,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     camera.aspect = l / h;
     // cadrer tout le carottier (de la lance à la couronne) : distance selon la largeur visible
     const largeur = -X_FIN + 0.35;
-    const fovH = 2 * Math.atan(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect);
-    const d = (largeur / 2) / Math.tan(fovH / 2) * 1.02;
+    // fenêtre très large (agrandie) : champ horizontal limité à ±30°, sinon la perspective déforme le carottier
+    const tanH = Math.min(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect, Math.tan(0.52));
+    const d = (largeur / 2) / tanH * 1.02;
     const cx = X_FIN / 2 + 0.12;
     camera.position.set(cx + 0.25, 0.55 + d * 0.12, d);
     vise0.set(cx, -0.05, 0);
@@ -349,6 +381,128 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     camera.updateProjectionMatrix();
   }
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(taille) : null;
+
+  // ---------------------------------------------------------------- exploration 3D (souris, doigts)
+  // Glisser : tourner autour du point visé ; molette ou pincer : zoom vers le pointeur ; clic droit, Maj + glisser ou
+  // deux doigts : déplacer ; double-clic ou bouton : vue de départ. Ces réglages s'ajoutent au cadrage de base (fond du
+  // trou, pièces écartées, descente), qui continue de bouger dessous. Amortis pour que le geste reste doux.
+  const voulu = { lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() };
+  const montre = { lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() };
+  const LACET_MAX = 1.0, TANGAGE_MAX = 0.8, ZOOM_MIN = 0.06, ZOOM_MAX = 1.8; // au-delà, la coupe ne se lit plus
+  const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pivot = new THREE.Vector3(); // point visé montré (centre de rotation et de zoom)
+  const _sph = new THREE.Spherical(), _o = new THREE.Vector3(), _ndc = new THREE.Vector2(), _x = new THREE.Vector3(), _y = new THREE.Vector3();
+  const rayon = new THREE.Raycaster(), planVise = new THREE.Plane();
+  const explore = () => Math.abs(voulu.lacet) > 0.005 || Math.abs(voulu.tangage) > 0.005 || Math.abs(voulu.zoom - 1) > 0.005 || voulu.decal.lengthSq() > 1e-6;
+  /** Pose la caméra : cadrage de base (pos, vise) puis rotation, zoom et déplacement voulus par l'utilisateur. */
+  function poserCamera(pos, vise, dtR) {
+    const a = 1 - Math.exp(-dtR * 14);
+    montre.lacet += (voulu.lacet - montre.lacet) * a;
+    montre.tangage += (voulu.tangage - montre.tangage) * a;
+    montre.zoom = Math.exp(Math.log(montre.zoom) + (Math.log(voulu.zoom) - Math.log(montre.zoom)) * a);
+    montre.decal.lerp(voulu.decal, a);
+    _sph.setFromVector3(_o.copy(pos).sub(vise));
+    _sph.theta += montre.lacet;
+    _sph.phi = borne(_sph.phi - montre.tangage, 0.12, Math.PI - 0.12);
+    _sph.radius *= montre.zoom;
+    pivot.copy(vise).add(montre.decal);
+    camera.position.copy(pivot).add(_o.setFromSpherical(_sph));
+    camera.lookAt(pivot);
+    const proche = borne(_sph.radius * 0.02, 0.005, 0.1); // de très près : plan de coupe avant rapproché
+    if (Math.abs(proche - camera.near) > 1e-4) { camera.near = proche; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld(); // repères projetés avec la pose de cette image (lookAt garde l'ancienne inverse)
+    const v = explore();
+    if (bDepart.hidden === v) bDepart.hidden = !v;
+  }
+  /** Revenir au cadrage de base (en douceur). */
+  function vueDepart() { voulu.lacet = 0; voulu.tangage = 0; voulu.zoom = 1; voulu.decal.set(0, 0, 0); }
+  /** Zoom de facteur s (< 1 : plus près) vers le point sous le pointeur (cx, cy en px de la fenêtre). */
+  function zoomVers(cx, cy, s) {
+    const avant = voulu.zoom;
+    voulu.zoom = borne(avant * s, ZOOM_MIN, ZOOM_MAX);
+    const k = voulu.zoom / avant;
+    if (Math.abs(k - 1) < 1e-6) return;
+    const b = vue.getBoundingClientRect();
+    _ndc.set(((cx - b.left) / b.width) * 2 - 1, -((cy - b.top) / b.height) * 2 + 1);
+    rayon.setFromCamera(_ndc, camera);
+    planVise.setFromNormalAndCoplanarPoint(camera.getWorldDirection(_o), pivot);
+    if (rayon.ray.intersectPlane(planVise, _x)) voulu.decal.addScaledVector(_x.sub(pivot), 1 - k);
+  }
+  /** Déplacer la vue de (dx, dy) px : la scène suit le pointeur. */
+  function deplacer(dx, dy) {
+    const parPx = (2 * camera.position.distanceTo(pivot) * Math.tan((camera.fov * Math.PI) / 360)) / Math.max(1, vue.clientHeight);
+    _x.setFromMatrixColumn(camera.matrixWorld, 0);
+    _y.setFromMatrixColumn(camera.matrixWorld, 1);
+    voulu.decal.addScaledVector(_x, -dx * parPx).addScaledVector(_y, dy * parPx);
+  }
+  function tourner(dx, dy) {
+    const k = (1.2 * Math.PI) / Math.max(300, vue.clientWidth); // toute la largeur : un peu plus d'un demi-tour
+    voulu.lacet = borne(voulu.lacet - dx * k, -LACET_MAX, LACET_MAX);
+    voulu.tangage = borne(voulu.tangage + dy * k, -TANGAGE_MAX, TANGAGE_MAX);
+  }
+  const doigts = new Map(); // pointeurs posés : id → { x, y }
+  let geste = null; // 'tourner' | 'deplacer' | 'deux'
+  let ecart0 = 0; // deux doigts : écart précédent
+  const milieu = () => { const p = [...doigts.values()]; return { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2, d: Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) }; };
+  function debutGeste(ev) {
+    if (doigts.size >= 2) { geste = 'deux'; ecart0 = milieu().d; }
+    else geste = ev.button === 1 || ev.button === 2 || ev.shiftKey || ev.ctrlKey || ev.metaKey ? 'deplacer' : 'tourner';
+  }
+  vue.addEventListener('pointerdown', (ev) => {
+    if (ev.target.closest('button') || doigts.size >= 2) return;
+    ev.preventDefault();
+    vue.setPointerCapture?.(ev.pointerId);
+    doigts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    debutGeste(ev);
+    panneau.classList.add('explore'); // l'aide des gestes s'efface après le premier geste
+  });
+  vue.addEventListener('pointermove', (ev) => {
+    const p = doigts.get(ev.pointerId);
+    if (!p) return;
+    ev.preventDefault();
+    if (geste === 'deux') {
+      const avant = milieu();
+      p.x = ev.clientX; p.y = ev.clientY;
+      const apres = milieu();
+      if (avant.d > 8 && apres.d > 8) zoomVers(apres.x, apres.y, avant.d / apres.d);
+      deplacer(apres.x - avant.x, apres.y - avant.y);
+      return;
+    }
+    const dx = ev.clientX - p.x, dy = ev.clientY - p.y;
+    p.x = ev.clientX; p.y = ev.clientY;
+    if (geste === 'deplacer') deplacer(dx, dy); else tourner(dx, dy);
+  });
+  const finGeste = (ev) => {
+    if (!doigts.delete(ev.pointerId)) return;
+    if (doigts.size === 1) geste = 'tourner'; // un doigt levé sur deux : on continue à tourner avec l'autre
+    else if (!doigts.size) geste = null;
+  };
+  vue.addEventListener('pointerup', finGeste);
+  vue.addEventListener('pointercancel', finGeste);
+  vue.addEventListener('wheel', (ev) => {
+    ev.preventDefault();
+    const pas = ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? 400 : 1;
+    zoomVers(ev.clientX, ev.clientY, Math.exp(borne(ev.deltaY * pas, -300, 300) * 0.0016));
+    panneau.classList.add('explore');
+  }, { passive: false });
+  vue.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  vue.addEventListener('dblclick', (ev) => { if (!ev.target.closest('button')) vueDepart(); });
+  bDepart.addEventListener('click', vueDepart);
+
+  // ---------------------------------------------------------------- agrandir la fenêtre
+  let grande = false;
+  function agrandir(on = !grande) {
+    grande = on;
+    panneau.classList.toggle('grande', on);
+    bAgrandir.setAttribute('aria-pressed', String(on));
+    bAgrandir.setAttribute('aria-label', on ? 'Réduire la coupe du trou' : 'Agrandir la coupe du trou');
+    bAgrandir.title = on ? 'Réduire la fenêtre' : 'Agrandir la fenêtre';
+    bAgrandir.innerHTML = on ? ICONE.reduire : ICONE.agrandir;
+    taille();
+    panneau.dispatchEvent(new CustomEvent('agrandie', { bubbles: true, detail: { on } }));
+    return on;
+  }
+  bAgrandir.addEventListener('click', () => agrandir());
 
   function ouvrir(on = !ouvert) {
     ouvert = on;
@@ -366,10 +520,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     return on;
   }
   panneau.querySelector('[data-fermer]').addEventListener('click', () => { ouvrir(false); panneau.dispatchEvent(new CustomEvent('fermee', { bubbles: true })); });
-  bEclatee.addEventListener('click', () => { eclatee = !eclatee; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(eclatee)); if (eclatee) descendre(false); });
+  bEclatee.addEventListener('click', () => { eclatee = !eclatee; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(eclatee)); vueDepart(); if (eclatee) descendre(false); });
   /** Descente de la caméra du collet au fond du trou (on = false : l'arrêter, la caméra revient au fond). */
   function descendre(on = !descente) {
     descente = on ? { t: 0, T: 0 } : null;
+    if (on) vueDepart();
     bDescente.setAttribute('aria-pressed', String(!!descente));
     if (on && eclatee) { eclatee = false; bEclatee.setAttribute('aria-pressed', 'false'); }
     if (!on) calqueProf.replaceChildren();
@@ -507,6 +662,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     // ----- eau : descend entre les tubes (bleue), remonte le long de la paroi (boueuse)
     const debit = k != null ? (k < 0.68 ? 0 : entre(k, 0.68, 0.72) * 0.8) : (f.eau || 0);
     eau.visible = debit > 0.02 && e < 0.99;
+    eau.material.size = T_GOUTTE * borne(montre.zoom, 0.35, 1); // de près : gouttes un peu plus grosses, pas énormes
     if (eau.visible) {
       const v = 0.16 * debit * dt;
       const xHaut = X_FIN;
@@ -526,28 +682,28 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       geoEau.attributes.color.needsUpdate = true;
     }
 
-    // ----- cadrans : carotte dans le tube intérieur (m), pression d'eau (psi, monte quand le tube est plein)
-    const carotteM = (k != null && k >= 0.42 ? 0 : passe) * L_TUBE;
-    cadranA('passe', carotteM, 3, `${carotteM.toFixed(2).replace('.', ',')} m`, carotteM > 2.9);
-    // tube intérieur vide qui se pose et se verrouille au fond (k ≈ 0,86) : la pression monte d'un coup, puis retombe
+    // ----- cadran de pression d'eau, sans chiffres : l'aiguille monte quand le tube intérieur est plein (la carotte
+    // ferme la soupape) et quand le tube vide se pose et se verrouille au fond (k ≈ 0,86 : monte d'un coup, retombe)
     const verrou = k != null ? Math.sin(Math.PI * entre(k, 0.85, 0.94)) : 0;
     const psi = debit < 0.02 ? 0 : PSI_EAU * debit + (k == null && passe > 0.96 ? PSI_PLEIN * entre(passe, 0.96, 1) : 0) + PSI_PLEIN * 0.6 * verrou;
     const haute = psi > PSI_EAU * 1.25;
-    cadranA('pression', psi, 3000, `${Math.round(psi / 10) * 10} psi*${haute ? ' ↑' : ''}`, haute);
+    const etatEau = psi < 1 ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute ↑' : haute ? 'Monte ↑' : 'Normale';
+    cadranA('pression', psi / PSI_CADRAN, 1, etatEau, haute);
 
-    // vue éclatée : caméra reculée et remontée vers les pièces écartées
-    camera.position.copy(cam0).lerp(camLoin, e);
-    camera.position.y += dy * 0.55 * e;
+    // cadrage de base : le fond du trou ; vue éclatée : caméra reculée et remontée vers les pièces écartées ;
+    // descente : de près le long du trou, puis on rejoint le cadrage du fond. L'exploration s'ajoute par-dessus.
+    _c.copy(cam0).lerp(camLoin, e);
+    _c.y += dy * 0.55 * e;
     _v.copy(vise0); _v.y += dy * 0.55 * e;
-    camera.lookAt(_v);
     if (descente) {
-      // de près le long du trou, puis on rejoint le cadrage du fond
       _p.set(xD + 0.4, 0.25, 2.8).applyMatrix4(tout.matrixWorld);
       _q.set(xD, 0, 0).applyMatrix4(tout.matrixWorld);
       const w = lisse((uD - 0.7) / 0.3);
-      camera.position.copy(_p).lerp(cam0, w);
-      camera.lookAt(_q.lerp(vise0, w));
-      camera.updateMatrixWorld(); // repères projetés avec la pose de cette image (lookAt garde l'ancienne inverse)
+      _c.copy(_p).lerp(cam0, w);
+      _v.copy(_q).lerp(vise0, w);
+    }
+    poserCamera(_c, _v, dtReel);
+    if (descente) {
       const sous = Math.max(0, Math.min(prof, xD + prof));
       const t = `Descente dans le trou : ${fmt(sous, 1)} m sous le collet (collar). La couronne (bit) est au fond, à ${fmt(prof)} m.`;
       if (texte.textContent !== t) texte.textContent = t;
@@ -604,6 +760,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     eclater(on = !eclatee) { eclatee = on; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(on)); if (on) descendre(false); },
     descendre,
     get descente() { return !!descente; },
+    agrandir,
+    get grande() { return grande; },
+    vueDepart,
+    /** Exploration 3D réglée d'un coup (essais) : { lacet, tangage, zoom, decal: [x, y, z] }. */
+    explorer(o = {}) {
+      for (const c of ['lacet', 'tangage', 'zoom']) if (o[c] !== undefined) { voulu[c] = o[c]; montre[c] = o[c]; }
+      if (o.decal) { voulu.decal.fromArray(o.decal); montre.decal.fromArray(o.decal); }
+    },
     maj,
     nomTige,
     detruire() {

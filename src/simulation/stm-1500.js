@@ -100,7 +100,7 @@ export const INFO = {
   accelDefaut: 60,
 };
 
-export async function charger({ qualite, pause, progres }) {
+export async function charger({ qualite, pause, progres, compiler }) {
   const decor = await chargerPlancher({ qualite, foreuse: 'stm', progres });
   progres(0.1, 'Construction de la foreuse (manuel de pièces)');
   await pause();
@@ -599,7 +599,7 @@ export async function charger({ qualite, pause, progres }) {
   // la porte de la clôture jusqu'à la table à carottes et l'y pose ; il rapporte le tube vide sur l'épaule gauche, le
   // remet dans l'axe et le laisse glisser dans les tiges. L'émerillon posé au plancher (de l'autre côté de la
   // foreuse) et la tige neuve bougent encore seuls. Sa pose ne dépend que de l'étape et du temps de l'étape.
-  const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse' });
+  const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(aide.objet);
   const PLATEFORME = { x0: -0.4, x1: 1.47, z0: -0.16, z1: 0.6, y: 0.459 };
   const SOL_PL = 0.227; // dessus du plancher de bois
@@ -885,7 +885,7 @@ export async function charger({ qualite, pause, progres }) {
   // sur la manette du haut, main droite sur le panneau du bas, qui va au bouton de réglage qu'il tourne. Il regarde
   // les manomètres et, de temps en temps, la tête de la foreuse ; pendant la récupération au câble, le mât (overshot,
   // treuil), puis l'aide-foreur qui porte les tubes.
-  const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse' });
+  const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(foreur.objet);
   const POSTE_F = new THREE.Vector3(-4.38, 0, 1.62), CAP_F = Math.PI / 2; // face à la console (vers +x)
   const MANETTE = new THREE.Vector3(-3.81, 1.66, 1.45); // poignet derrière la boule de la manette du haut de la console

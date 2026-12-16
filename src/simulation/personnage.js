@@ -124,11 +124,18 @@ export function allure(p, cap, d, v, sol, out, dir = null) {
 
 /**
  * Personnage détaillé. t2 : l'aide (barbe, casque orange) ; lampe : faisceau de la lampe de casque ; mobile : appareil
- * modeste (dents cachées). Renvoie { objet, poser(e), articulations (repère du parent), mesures, pret (promesse) }.
+ * modeste (dents cachées) ; compiler(o) : promesse qui compile d'avance les matériaux du modèle (scene.js preparer),
+ * pour qu'il apparaisse sans arrêter l'image. Renvoie { objet, poser(e), articulations (repère du parent), mesures,
+ * pret (promesse) }.
  */
-export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false, mobile = false } = {}) {
+export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false, mobile = false, compiler = null } = {}) {
   const objet = new THREE.Group();
   objet.name = nom;
+  // Lampe de casque : sa lumière est réservée dès le départ (éteinte), puis remplacée par celle du modèle quand il
+  // arrive. Le nombre de lumières de la scène ne change donc pas ; sinon tous les matériaux de la scène se
+  // recompilent à l'arrivée des personnages (arrêt de l'image de plusieurs secondes, surtout sous Windows).
+  const reserve = lampe ? new THREE.SpotLight(0xfff0d2, 0) : null;
+  if (reserve) { reserve.name = `${nom} (lampe réservée)`; objet.add(reserve); }
   const S = new THREE.Vector3(TAILLE * (t2 ? CARRURE_T2 : 1), TAILLE, TAILLE * (t2 ? CARRURE_T2 : 1)); // échelle du modèle
   const SI = new THREE.Vector3(1 / S.x, 1 / S.y, 1 / S.z);
   const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
@@ -195,7 +202,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   // ---- modèle détaillé
   let av = null; // { modele, os, RQ, parents, doigts, torsions }
   if (!atelier) atelier = creerAtelier(URL_MODELE);
-  const pret = atelier.travailleur(`${nom} (modèle)`, { t2, lampe, mobile }).then((o) => {
+  const pret = atelier.travailleur(`${nom} (modèle)`, { t2, lampe, mobile }).then(async (o) => {
     const { modele, os, repos } = o.userData;
     for (const [b, q] of repos) b.quaternion.copy(q); // pose d'exportation
     modele.position.set(0, 0, 0); modele.quaternion.identity(); modele.scale.copy(S);
@@ -261,7 +268,15 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       if (/Face_Skin/.test(nm)) rentrerSousCol(m.geometry);
     });
     av = { modele, os, RQ, parents, doigts, torsions, correcteurs };
+    if (compiler) {
+      // compilé avec la lampe du modèle à la place de la réserve (mêmes lumières qu'une fois ajouté)
+      if (reserve) reserve.visible = false;
+      const compile = compiler(o);
+      if (reserve) reserve.visible = true;
+      await compile;
+    }
     objet.add(o);
+    if (reserve) objet.remove(reserve);
     if (derniere) poser(derniere);
     return objet;
   }).catch((err) => { console.warn(`Personnage ${nom} : modèle non chargé`, err); });

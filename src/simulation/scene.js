@@ -3,7 +3,8 @@
 //
 // Rendu : tons ACES, environnement de studio très atténué (reflets de l'acier sans « ciel »), une lumière principale
 // qui porte les ombres (ordinateur et tablette), un projecteur de travail, une lumière d'ambiance froide et du
-// brouillard (poussière de la galerie). Le rapport de pixels descend tout seul si les images deviennent lentes.
+// brouillard (poussière de la galerie). Si les images deviennent lentes, l'affichage s'allège tout seul par paliers
+// (rapport de pixels, occlusion ambiante, ombres).
 // Caméra : orbite amortie (doigt ou souris), vues prédéfinies rejointes en douceur, mode « suivre » qui garde la tête
 // de rotation au centre, léger tremblement quand le marteau frappe.
 import * as THREE from 'three';
@@ -536,13 +537,41 @@ export function creerScene(conteneur, qualite) {
     if (composer) { composer.finition.uniforms.temps.value = horloge.t % 100; composer.render(dt); } else renderer.render(scene, camera);
   }
   const majs = new Set();
-  let enCours = true, dernier = performance.now(), lentes = 0, dprBaisse = false;
+  let enCours = true, dernier = performance.now(), prepare = false;
   const horloge = { t: 0 };
+
+  // Allègement automatique : si les images restent lentes (plus de 40 ms en moyenne sur 1,5 s, moins de 25 images
+  // par seconde), on allège par paliers, un à la fois : rapport de pixels 1,25, puis 1, puis sans occlusion ambiante
+  // (GTAO, le plus lourd du post-traitement), puis ombres plus grossières. Dans la moyenne, une image compte au plus
+  // 0,25 s (un arrêt isolé, comme l'arrivée d'un objet, ne fait pas baisser la qualité) ; on attend 2,5 s après
+  // l'apparition de la scène et 1 s après chaque palier.
+  const paliers = [
+    () => renderer.getPixelRatio() > 1.26 && (renderer.setPixelRatio(1.25), redimensionner(), true),
+    () => renderer.getPixelRatio() > 1.01 && (renderer.setPixelRatio(1), redimensionner(), true),
+    () => !!gtao?.enabled && ((gtao.enabled = false), true),
+    () => projecteur.castShadow && projecteur.shadow.mapSize.x > 1024
+      && (projecteur.shadow.mapSize.set(1024, 1024), projecteur.shadow.map?.dispose(), (projecteur.shadow.map = null), true),
+  ];
+  const allege = { palier: 0, attente: 2.5, duree: 0, somme: 0, n: 0 };
+  function adapter(brut) {
+    if (allege.palier >= paliers.length) return;
+    if (allege.attente > 0) { allege.attente -= brut; return; }
+    allege.duree += brut; allege.somme += Math.min(brut, 0.25); allege.n++;
+    if (allege.duree < 1.5) return;
+    const moyenne = allege.somme / allege.n;
+    allege.duree = 0; allege.somme = 0; allege.n = 0;
+    if (moyenne <= 0.04) return;
+    while (allege.palier < paliers.length && !paliers[allege.palier++]()) { /* palier sans effet ici : le suivant */ }
+    allege.attente = 1;
+  }
+
   function image(now) {
     if (!enCours) return;
     requestAnimationFrame(image);
-    if (document.hidden) { dernier = now; return; }
-    const dt = Math.min(0.1, (now - dernier) / 1000);
+    // page cachée, ou préparation de l'affichage (compilation sous l'écran de chargement) : rien n'est dessiné
+    if (document.hidden || prepare) { dernier = now; return; }
+    const brut = (now - dernier) / 1000;
+    const dt = Math.min(0.1, brut);
     dernier = now;
     horloge.t += dt;
     for (const f of majs) f(dt, horloge.t);
@@ -568,11 +597,7 @@ export function creerScene(conteneur, qualite) {
     }
     rendre(dt);
     if (tremble > 0) camera.position.sub(decalage);
-    // Images lentes pendant 3 s : rapport de pixels ramené à 1 (une seule fois).
-    if (!dprBaisse && horloge.t > 3) {
-      lentes = dt > 0.045 ? lentes + dt : Math.max(0, lentes - dt);
-      if (lentes > 3) { dprBaisse = true; renderer.setPixelRatio(1); redimensionner(); }
-    }
+    adapter(brut);
   }
   requestAnimationFrame(image);
 
@@ -588,6 +613,23 @@ export function creerScene(conteneur, qualite) {
     },
     limiter(L) { limites = L; },
     surImage(f) { majs.add(f); return () => majs.delete(f); },
+    /** Prépare l'affichage. Sans objet : toute la scène, avant de la montrer (sous l'écran de chargement) : les
+     *  matériaux se compilent en parallèle quand le navigateur le permet, rien n'est dessiné pendant ce temps, puis
+     *  une image est rendue (textures envoyées à la carte graphique, ombres et post-traitement prêts). Avec un objet
+     *  (o) pas encore dans la scène : ses matériaux, avec les lumières de la scène, pour qu'il apparaisse sans arrêter
+     *  l'image. Sans effet visible si le navigateur ne compile pas en parallèle (compilé au premier rendu). */
+    async preparer(o = null) {
+      if (o) { try { await renderer.compileAsync(o, camera, scene); } catch { /* compilé au premier rendu */ } return; }
+      prepare = true;
+      try { await renderer.compileAsync(scene, camera); } catch { /* compilé au premier rendu */ }
+      if (!enCours) return;
+      try { rendre(0); } catch { /* l'image suivante réessaie */ }
+      prepare = false;
+      dernier = performance.now();
+      allege.attente = 2.5; allege.duree = 0; allege.somme = 0; allege.n = 0;
+    },
+    /** État de l'allègement automatique (essais). */
+    get allegement() { return { palier: allege.palier, dpr: renderer.getPixelRatio(), gtao: gtao ? gtao.enabled : null, ombre: projecteur.shadow.mapSize.x }; },
     detruire() {
       enCours = false;
       ro.disconnect();

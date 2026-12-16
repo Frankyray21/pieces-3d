@@ -303,8 +303,25 @@
 .sm-coupe-tete { display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; background: rgba(13, 17, 22, .55); }
 .sm-coupe-tete strong { font: 700 16px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
 .sm-coupe-tete span { flex: 1; min-width: 0; color: #c3ccd5; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sm-coupe-vue { position: relative; aspect-ratio: 2.3; }
+.sm-coupe-vue { position: relative; aspect-ratio: 2.3; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.sm-coupe-vue:active { cursor: grabbing; }
 .sm-coupe-vue canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* exploration 3D : aide des gestes (s'efface au premier geste) et bouton « vue de départ » */
+.sm-coupe-geste {
+  position: absolute; left: 8px; bottom: 6px; max-width: calc(100% - 64px); margin: 0; padding: 2px 8px; border-radius: 6px;
+  font-size: 11.5px; line-height: 1.35; color: #dfe6ee; background: rgba(13, 17, 22, .6); pointer-events: none; transition: opacity .6s;
+}
+.sm-coupe.explore .sm-coupe-geste { opacity: 0; }
+.sm-coupe-depart { position: absolute; right: 6px; bottom: 6px; background: rgba(13, 17, 22, .72); }
+/* coupe agrandie (bouton Agrandir) : de la barre du haut jusqu'au-dessus des commandes du cycle (--h-cycle, posé par
+   ecran.js) ; elle couvre la carte de l'étape */
+.sm-coupe.grande {
+  display: flex; flex-direction: column; width: auto; right: calc(12px + var(--sd));
+  bottom: calc(var(--h-cycle, 0px) + 20px + var(--sb));
+}
+.sm-coupe.grande .sm-coupe-vue { flex: 1; min-height: 140px; aspect-ratio: auto; }
+.sm-coupe.grande .sm-cadran svg { width: 100px; height: 100px; }
+.sm-coupe.grande .sm-coupe-texte { font-size: 15px; }
 .sm-coupe-prof { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 /* repère de profondeur : trait vertical qui touche le bord bas du trou, texte en dessous */
 .sm-coupe-prof span {
@@ -325,8 +342,8 @@
 .sm-coupe-noms span.allume { opacity: 1; }
 .sm-coupe-pied { display: flex; align-items: center; gap: 12px; padding: 6px 10px 7px 12px; background: rgba(13, 17, 22, .6); }
 .sm-coupe-texte { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
-/* cadrans ronds (carotte dans le tube intérieur, pression d'eau), dessinés en SVG par coupe.js */
-.sm-coupe-cadrans { display: grid; grid-template-columns: auto auto; gap: 0 10px; justify-items: center; flex: none; }
+/* cadran rond de pression d'eau (sans chiffres), dessiné en SVG par coupe.js */
+.sm-coupe-cadrans { display: grid; grid-template-columns: auto; gap: 0 10px; justify-items: center; flex: none; }
 .sm-cadran { margin: 0; display: grid; justify-items: center; gap: 2px; }
 .sm-cadran svg { width: 84px; height: 84px; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
 .sm-cadran .sm-aig { transform-origin: 50px 50px; transition: transform .25s linear; }
@@ -342,6 +359,10 @@
   .sm-cadran svg { width: 62px; height: 62px; }
   .sm-cadran figcaption { font-size: 10px; }
   .sm-coupe-tete span { display: none; }
+  .sm-coupe.grande { right: calc(8px + var(--sd)); bottom: calc(var(--h-cycle, 0px) + 14px + var(--sb)); }
+  .sm-coupe.grande .sm-cadran svg { width: 70px; height: 70px; }
+  .sm-coupe.grande .sm-coupe-texte { font-size: 13px; }
+  .sm-coupe-geste { font-size: 10.5px; }
 }
 @media (max-height: 500px) and (min-width: 560px) {
   /* téléphone couché : petite coupe sans texte, pour laisser voir les commandes */
