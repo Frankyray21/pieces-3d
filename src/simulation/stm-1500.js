@@ -855,6 +855,44 @@ export async function charger({ qualite, pause, progres }) {
     poseAide.regard = regard;
   }
 
+  // ---------------------------------------------------------------- foreur à la console (personnage.js)
+  // Le foreur (driller), en combinaison orange, se tient devant la console, de l'autre côté de la clôture : main gauche
+  // sur la manette du haut, main droite sur le panneau du bas, qui va au bouton de réglage qu'il tourne. Il regarde
+  // les manomètres et, de temps en temps, la tête de la foreuse ; pendant la récupération au câble, le mât (overshot,
+  // treuil), puis l'aide-foreur qui porte les tubes.
+  const foreur = creerPersonnage({ nom: 'foreur', couleurs: { combinaison: 0xc4561d, bandes: 0xdfe3e6 } });
+  vivant.add(foreur.objet);
+  const POSTE_F = new THREE.Vector3(-4.38, 0, 1.62), CAP_F = Math.PI / 2; // face à la console (vers +x)
+  const MANETTE = new THREE.Vector3(-3.81, 1.66, 1.45); // poignet derrière la boule de la manette du haut de la console
+  const MANOS = new THREE.Vector3(-3.78, 1.4, 1.7); // les cinq manomètres
+  const DEVANT_BOUTON = new THREE.Vector3(-0.08, 0.03, 0); // poignet devant le bouton (le gant le prend)
+  const pasF = { pieds: [new THREE.Vector3(), new THREE.Vector3()], bob: 0, phase: 0, ampleur: 0 };
+  allure(POSTE_F, CAP_F, 0, 0, () => SOL_PL, pasF);
+  const mainF = new THREE.Vector3(), cibleF = new THREE.Vector3(), regardF = new THREE.Vector3(), visF = new THREE.Vector3();
+  let foreurPose = false;
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [MANETTE, mainF], poids: [1, 1], regard: regardF, balance: null, souffle: 0, penche: 0.16 };
+  /** Pose du foreur ; dt : temps depuis l'image précédente (la main et le regard le suivent en douceur). */
+  function poserForeur(temps, dt) {
+    // main droite : sur le bouton qu'il tourne (jusqu'à 0,8 s après), sinon au repos près du bouton du couple
+    const b = consoleV?.dernierBouton();
+    const pos = b && b.age < 0.8 ? b.position : consoleV?.positionBouton('couple');
+    if (pos) cibleF.copy(pos).add(DEVANT_BOUTON); else cibleF.set(-3.92, 1.25, 1.81);
+    // regard : manomètres, tête de la foreuse un quart du temps ; mât pendant le câble ; aide-foreur ensuite
+    const coup = Math.sin(temps * 0.7) > 0.75; // un coup d'œil d'environ 2 s toutes les 9 s
+    const tete = (out) => bTete.getCenter(out).applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix);
+    if (e.etape === 4 && e.t > RC.ov0 && e.t < RC.decr) { if (coup) visF.copy(MANOS); else tete(visF); }
+    else if (e.etape === 4 && e.t >= RC.decr && e.t < RC.enfile) { if (coup) visF.copy(MANOS); else visF.copy(aide.articulations.tete); }
+    else if (coup || (e.etape === 4 && tA(e.t) > 5 && tA(e.t) < 22.5)) tete(visF);
+    else visF.copy(MANOS);
+    const k = foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 5) : 1;
+    mainF.lerp(cibleF, k);
+    regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
+    foreurPose = true;
+    poseF.souffle = temps;
+    poseF.bob = -0.006 * (1 + Math.sin(temps * 0.45)); // le poids passe d'une jambe à l'autre
+    foreur.poser(poseF);
+  }
+
   // Pressions lues aux manomètres (psi) et réglages de la console, selon l'étape : valeurs non validées (ordres de
   // grandeur sans référence) ; les échelles sont celles des cadrans de la console.
   let tPrec = null, avPrec = S;
@@ -1093,6 +1131,7 @@ export async function charger({ qualite, pause, progres }) {
     consoleV?.maj(dt, etatConsole(temps, dt));
     poserRecup(mat, e.t, rc);
     poserAide(mat, temps, rc);
+    poserForeur(temps, dt);
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     coulee.material.opacity = Math.min(1, e.flaque * 3);
   }
@@ -1178,6 +1217,7 @@ export async function charger({ qualite, pause, progres }) {
   const tete = new THREE.Vector3();
   const sortie = new THREE.Vector3(FRONT - 0.02, COLLET.y, 0);
   const _pB = new THREE.Vector3(), _vB = new THREE.Vector3(), _mI = new THREE.Matrix4();
+  const _pG = new THREE.Vector3(), _vG = new THREE.Vector3();
   const tout = new THREE.Group();
   tout.add(machine, vivant);
   return {
@@ -1223,6 +1263,33 @@ export async function charger({ qualite, pause, progres }) {
         if (fore && Math.random() < dt * 3 * k * (e.rpm / TR_MIN)) {
           _pB.set(MECA.footX - 0.4 - Math.random() * 0.8, ROD.y, 0).applyMatrix4(groupes.get('Mat')?.matrix || _mI);
           fx.emettre('brume', 1, machine.localToWorld(_pB), _vB.set(0, 0.05, 0), 0.12);
+        }
+      }
+      if (e.etape !== 4) return;
+      // gouttes d'eau à l'étape 5 : l'émerillon dévissé lâche l'eau restée dans le joint ; le tube intérieur plein sort
+      // mouillé des tiges et s'égoutte, surtout par le bas (arrache-carotte, core lifter), jusqu'à la table
+      const T = e.t, mat = groupes.get('Mat')?.matrix || _mI;
+      if (T > 1.6 && T < 2.7 && Math.random() < 14 * dt) {
+        _pG.set(ROD.x0 + e.tige, ROD.y - 0.03, 0).applyMatrix4(mat);
+        fx.emettre('goutte', 1, machine.localToWorld(_pG), _vG.set(0, -0.2, 0), 0.12);
+      }
+      // trou descendant plein d'eau : le tube intérieur qui remonte pousse l'eau des tiges, qui déborde par
+      // l'arrière de la broche pendant la remontée au treuil
+      if (T > RC.acc + 0.5 && T < RC.sort && Math.random() < 30 * dt * Math.min(1, (T - RC.acc - 0.5) / 1.5)) {
+        _pG.set(ROD.x0 + e.tige - 0.36, ROD.y - 0.02, 0).applyMatrix4(mat);
+        _vG.set(-0.5, 0.1, 0).transformDirection(mat).multiplyScalar(0.35); // vers l'arrière, le long du mât
+        fx.emettre('goutte', 1, machine.localToWorld(_pG), machine.localToWorld(_vB.copy(_vG)).sub(machine.localToWorld(_pB.set(0, 0, 0))), 0.1);
+      }
+      if (tubePlein.visible && T > RC.decr && T < RC.pose + 6) {
+        const el = tubePlein.matrix.elements; // bout avant (arrache-carotte) à l'origine, l'axe x va vers lui
+        // partie sortie de la tête (le tube est encore dans la broche avant RC.main)
+        const r = etatRecup(T), bout = ROD.x0 + e.tige;
+        const s0 = T < RC.main && r.tube !== null ? Math.max(0, r.tube - (bout - 0.36)) : 0;
+        const taux = T < RC.pose ? mix(9, 3, Math.max(0, Math.min(1, (T - RC.main) / (RC.pose - RC.main)))) : 1.5 * (1 - (T - RC.pose) / 6);
+        if (s0 < TUBE_L && Math.random() < taux * dt) {
+          const sg = s0 === 0 && Math.random() < 0.6 ? 0.03 : s0 + Math.random() * (TUBE_L - s0);
+          _pG.set(el[12] - el[0] * sg, el[13] - el[1] * sg - 0.03, el[14] - el[2] * sg);
+          fx.emettre('goutte', 1, _pG, _vG.set(0, -0.3, 0), 0.05);
         }
       }
     },

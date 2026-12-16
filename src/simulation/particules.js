@@ -10,6 +10,8 @@ const SORTES = {
   // boue de forage au diamant : roc broyé dans l'eau, gris beige
   boue: { c: [0.4, 0.38, 0.35], a: 0.9, t: 0.026, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.02, rebond: 0 },
   eau: { c: [0.42, 0.43, 0.44], a: 0.6, t: 0.012, vie: [0.4, 0.9], g: 9.8, tr: 0.2, cr: 0, rebond: 0 },
+  // goutte qui tombe d'un tube ou d'un joint mouillé : plus grosse et plus claire (reflet), pour qu'on la voie
+  goutte: { c: [0.72, 0.76, 0.8], a: 0.85, t: 0.022, vie: [0.5, 0.9], g: 9.8, tr: 0.1, cr: 0, rebond: 0 },
   air: { c: [0.55, 0.57, 0.6], a: 0.16, t: 0.12, vie: [0.8, 1.6], g: -0.05, tr: 2.2, cr: 0.6, rebond: 0 },
   // brume : eau de forage pulvérisée au collet et par les tiges qui tournent
   brume: { c: [0.62, 0.64, 0.66], a: 0.07, t: 0.2, vie: [2.5, 4.5], g: -0.03, tr: 0.9, cr: 0.16, rebond: 0 },

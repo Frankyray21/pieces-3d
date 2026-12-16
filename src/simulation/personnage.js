@@ -202,7 +202,8 @@ export function creerPersonnage({ nom = 'personnage', couleurs = {} } = {}) {
    * Pose : e = { pieds: [gauche, droit] (chevilles), cap (rad, direction du bassin et des pieds), bob (m),
    *   mains: [gauche|null, droite|null] (poignets visés), poids: [g, d] (0 → 1, facultatif : part de la cible dans la
    *   pose de chaque main, le reste étant le bras au repos ; pour prendre ou lâcher sans saut), regard: Vector3|null,
-   *   balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration }.
+   *   balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration, penche: rad (facultatif : le tronc
+   *   penché de cet angle au lieu de se pencher de lui-même vers les mains) }.
    */
   function poser(e) {
     f.set(Math.sin(e.cap), 0, Math.cos(e.cap));
@@ -234,6 +235,7 @@ export function creerPersonnage({ nom = 'personnage', couleurs = {} } = {}) {
       }
       penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.35 - milieu.y) * 0.7)) * force;
     }
+    if (e.penche !== undefined && e.penche !== null) penche = e.penche;
     const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
     const ct = e.cap + tourne;
     fT.set(Math.sin(ct), 0, Math.cos(ct));

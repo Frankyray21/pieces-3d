@@ -230,18 +230,29 @@ export function consoleSTM(groupe) {
         me.castShadow = noir.castShadow; me.receiveShadow = true;
         pivot.add(me);
         objet.add(pivot);
-        boutons[B.id] = { pivot, angle: 0, cible: 0 };
+        boutons[B.id] = { pivot, angle: 0, cible: 0, vu: -1e9 };
       });
     }
   }
 
   // ---- mise à jour : pressions (psi) visées, aiguilles amorties (montée vive, descente plus lente, comme un manomètre
   // à bain de glycérine) ; boutons tournés vers leur angle de réglage (un quart de tour en une seconde au plus)
+  let horloge = 0;
   return {
     objet,
     boutons: Object.keys(boutons),
+    /** Bouton tourné le plus récemment (pour la main du foreur) : { id, position (monde), age : s depuis son dernier
+     *  mouvement } ou null. */
+    dernierBouton() {
+      let d = null;
+      for (const [id, B] of Object.entries(boutons)) if (!d || B.vu > d.B.vu) d = { id, B };
+      return d && { id: d.id, position: d.B.pivot.position, age: horloge - d.B.vu };
+    },
+    /** Position (monde) d'un bouton de réglage, ou null. */
+    positionBouton: (id) => boutons[id]?.pivot.position ?? null,
     maj(dt, etat) {
       if (!etat) return;
+      horloge += dt;
       aiguilles.forEach((a, k) => {
         if (!a) return;
         const cible = Math.max(0, Math.min(1.02, (etat.psi[k] || 0) / CADRANS[k].max));
@@ -255,6 +266,7 @@ export function consoleSTM(groupe) {
         if (Math.abs(cible - B.angle) < 1e-4) continue;
         const pas = Math.min(Math.abs(cible - B.angle), dt * (PI / 2));
         B.angle += Math.sign(cible - B.angle) * pas;
+        B.vu = horloge;
         B.pivot.rotation.x = -B.angle; // vu de face (vers +X), sens horaire = vers la droite
       }
     },
