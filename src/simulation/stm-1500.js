@@ -9,8 +9,8 @@
 //   4. 2e course : 1 240 mm, jusqu'au bout de la tige ;
 //   5. ajout d'une tige : émerillon dévissé et mis de côté, tête reculée, nouvelle tige enfilée par l'arrière de la
 //      broche creuse et vissée sur le train, émerillon revissé ; puis le cycle reprend.
-// Vitesses réelles : rotation 900 tr/min (au plus 1 200), pénétration d'environ 10 cm/min dans le roc dur, eau
-// environ 40 L/min. Le forage est accéléré (réglable) ; les manœuvres restent en temps réel.
+// Vitesses : rotation 900 tr/min (au plus 1 200), pénétration d'environ 10 cm/min dans le roc dur (valeur non validée),
+// eau 30 L/min (guide Epiroc, taille B : 23 à 36 L/min). Le forage est accéléré (réglable) ; les manœuvres restent en temps réel.
 // La tige de forage (taille B, Ø 55,6 mm) n'est pas une pièce du manuel : comme pour l'export animé
 // (scripts/export-anim.mjs), elle est ajoutée ici seulement pour montrer le forage.
 import * as THREE from 'three';
@@ -42,8 +42,9 @@ const RELEVAGE = 0.45; // plaque de pied au front (x = 2,14 m du traîneau)
 // (unité réelle 2885 : bas devant le treuil, haut sous la poutre près de son bout arrière).
 const JAMBES = { bas: [-0.6, 0.15, 0.44], haut: [-1.5, 0.8, 0.31] };
 const FRONT = 2.29 - POSE.x; // front de taille, repère de la foreuse
-const TR_MIN = 900;
-const PENETRATION = 0.1; // m/min
+const TR_MIN = 900; // dans la plage du guide Epiroc pour la taille B (650 à 1 600 tr/min), sous le maximum du manuel (1 200)
+const PENETRATION = 0.1; // m/min, valeur non validée (pas de référence)
+const EAU_L_MIN = 30; // débit d'eau, guide Epiroc pour la taille B : 23 à 36 L/min
 const VISU_MAX = 6; // tours/s affichés au plus (au-delà, l'œil ne suit plus : effet stroboscopique)
 
 /** Tige : cylindre long (le train), texture répétée à chaque tige pour que le passage d'une tige à l'autre ne se voie pas. */
@@ -631,7 +632,7 @@ export async function charger({ qualite, pause, progres }) {
       source: 'Taille B (Ø 55,6 mm), hors manuel (comme l\'export animé)' },
     { id: 'console', nom: 'Manomètres de la console', point: (c) => c.set(-3.80, 1.47, 1.72),
       texte: 'Gros cadran : pression choisie au sélecteur PRESSURE GAUGE (rotation en forage, avance pendant les manœuvres). Petits cadrans : retenue (HOLD BACK), pompe à eau, pompe d\'avance, pompe de rotation. Les aiguilles suivent chaque étape ; les boutons de réglage tournent quand l\'opérateur change un réglage.',
-      source: 'Console de la place de travail (Visite Plancher MRI) ; pressions : ordres de grandeur, pas au manuel' },
+      source: 'Console de la place de travail (Visite Plancher MRI) ; pressions : valeurs non validées (pas de référence, pas au manuel)' },
   ].filter((r) => r.point);
 
   const tete = new THREE.Vector3();
@@ -686,8 +687,8 @@ export async function charger({ qualite, pause, progres }) {
         ['Profondeur', `${e.profondeur.toFixed(2)} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(e.rpm)} tr/min`],
-        ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—'],
-        ['Eau', `${Math.round(e.eau * 40)} L/min`],
+        ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—', fore],
+        ['Eau', `${Math.round(e.eau * EAU_L_MIN)} L/min`],
         ['Mandrin', e.mandrin ? 'fermé' : 'ouvert'],
         ['Serre-tiges', e.serre ? 'fermé' : 'ouvert'],
         ['Course', `${Math.round((S - e.avance) * 1000)} / ${Math.round(S * 1000)} mm`],

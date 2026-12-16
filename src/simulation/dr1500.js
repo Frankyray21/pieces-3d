@@ -14,7 +14,7 @@
 //   4. 2e course : 1 524 mm, jusqu'au bout de la tige ;
 //   5. ajout d'une tige : tête reculée, nouvelle tige enfilée par l'arrière du mandrin et de la broche creuse,
 //      vissée sur le train ; puis le cycle reprend.
-// Vitesses typiques du forage au diamant : rotation 900 tr/min, pénétration d'environ 10 cm/min dans le roc dur,
+// Vitesses typiques du forage au diamant : rotation 900 tr/min, pénétration d'environ 10 cm/min dans le roc dur (non validée),
 // eau environ 40 L/min (forage accéléré, réglable ; manœuvres en temps réel). Tige NQ (Ø 69,9 mm, layout.js RODS) :
 // ajoutée seulement pour montrer le forage, comme pour la STM-1500.
 import * as THREE from 'three';
@@ -40,8 +40,8 @@ const BASCULE = (-30 * Math.PI) / 180; // assise basculée sur les tourillons av
 const PATTES = { haut: [-0.32, 0.66], pied: [-1.2, 0.065], z: 0.46, zPied: 0.31 };
 const Z_AXE = 1.07; // axe de forage en travers de la galerie (visite : z = −1,07)
 const FACE = 2.29; // front de taille (repère de la simulation)
-const TR_MIN = 900;
-const PENETRATION = 0.1;
+const TR_MIN = 900; // dans la plage du guide Epiroc pour la taille NQ (500 à 1 250 tr/min)
+const PENETRATION = 0.1; // m/min, valeur non validée (pas de référence)
 const VISU_MAX = 6;
 // bout arrière du train : derrière le mandrin (le mandrin, derrière la tête, s'étend de x0 à x0 − len)
 const X_ARRIERE = TABLE.x + CHUCK.x0 - CHUCK.len - 0.12;
@@ -452,8 +452,8 @@ export async function charger({ qualite, pause, progres }) {
         ['Profondeur', `${e.profondeur.toFixed(2)} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(e.rpm)} tr/min`],
-        ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—'],
-        ['Eau', `${Math.round(e.eau * 40)} L/min`],
+        ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—', fore],
+        ['Eau', `${Math.round(e.eau * 40)} L/min`], // guide Epiroc pour la taille NQ : 36 à 50 L/min
         ['Mandrin', e.mandrin ? 'fermé' : 'ouvert'],
         ['Serre-tiges', e.serre ? 'fermé' : 'ouvert'],
         ['Course', `${Math.round((C - e.p) * 1000)} / ${Math.round(C * 1000)} mm`],

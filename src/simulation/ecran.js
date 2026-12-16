@@ -101,6 +101,7 @@ function monter(app, id, options, relancer) {
         <span class="sm-mesures-nom">Mesures</span><span class="sm-mesures-resume" id="mesResume" aria-hidden="true"></span>${ICONES.deplier}
       </button>
       <dl class="sm-mesures-liste" id="mesListe"></dl>
+      <p class="sm-mesures-note" id="mesNote" hidden>* valeur non validée (pas de référence)</p>
     </section>
 
     <section class="sm-cycle" id="cycle" aria-label="Cycle de travail" hidden>
@@ -482,8 +483,10 @@ function monter(app, id, options, relancer) {
   mesTete.addEventListener('click', () => deplierMesures(mesTete.getAttribute('aria-expanded') !== 'true'));
   const ETATS = { ouvert: 'ouvert', ouverte: 'ouvert', ouverts: 'ouvert', ouvertes: 'ouvert', 'fermé': 'ferme', 'fermée': 'ferme', 'fermés': 'ferme', 'fermées': 'ferme', 'en mouvement': 'mouvement' };
   let lignes = [];
+  // m.mesures() → [[nom, valeur, nonValidee?]] : une valeur sans référence porte un astérisque et la note sous la liste
+  // ('note' : l'astérisque est déjà dans la valeur, à côté du seul chiffre non validé)
   function majMesures() {
-    const L = m.mesures(accel);
+    const L = m.mesures(accel).map(([k, v, nv]) => [k, nv && nv !== 'note' ? `${v}*` : v, nv]);
     if (lignes.length !== L.length) {
       $('#mesListe').innerHTML = L.map(() => '<div><dt></dt><dd><b></b></dd></div>').join('');
       lignes = [...$$('#mesListe > div')].map((d) => ({ k: d.querySelector('dt'), v: d.querySelector('b'), dd: d.querySelector('dd') }));
@@ -498,6 +501,8 @@ function monter(app, id, options, relancer) {
       }
     });
     $('#mesResume').textContent = L.slice(0, 2).map(([k, v]) => `${k} ${v}`).join('   ');
+    const nv = L.some((r) => r[2]);
+    if ($('#mesNote').hidden === nv) $('#mesNote').hidden = !nv;
   }
 
   // ---------------------------------------------------------------- affichage de l'étape

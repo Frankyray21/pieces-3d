@@ -45,7 +45,10 @@ function cadran(g, q, o) {
   for (let k = 0; k <= o.n; k += o.pas) { const p = pol(A0 + (270 * k) / o.n, r * 0.55); txt(g, String(k * o.unite), p[0], p[1], Math.max(7, Math.round(d * 0.088))); }
   txt(g, 'psi', cx, cy + r * 0.34, Math.max(7, Math.round(d * 0.09)));
   g.fillStyle = '#2a55a8'; g.fillRect(cx - r * 0.3, cy + r * 0.54, r * 0.6, Math.max(2, r * 0.07)); g.fillRect(cx - r * 0.18, cy + r * 0.66, r * 0.36, Math.max(1.5, r * 0.04));
-  g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.arc(cx, cy, r * 0.97, PI * 1.22, PI * 1.78); g.arc(cx, cy - r * 0.62, r * 0.78, PI * 1.86, PI * 1.14, true); g.closePath(); g.fill();
+  // reflet : petite tache douce sur la vitre (un grand croissant à bord net ressemblait à un cadran à moitié rempli d'eau)
+  g.save(); g.translate(cx - r * 0.36, cy - r * 0.52); g.rotate(-0.55); g.scale(1, 0.5);
+  const gl = g.createRadialGradient(0, 0, 0, 0, 0, r * 0.3); gl.addColorStop(0, 'rgba(255,255,255,0.3)'); gl.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gl; g.beginPath(); g.arc(0, 0, r * 0.3, 0, 2 * PI); g.fill(); g.restore();
   const gv = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gv.addColorStop(0, 'rgba(255,255,255,0.14)'); gv.addColorStop(0.45, 'rgba(255,255,255,0)'); gv.addColorStop(1, 'rgba(60,50,30,0.16)');
   g.fillStyle = gv; g.beginPath(); g.arc(cx, cy, r * 0.985, 0, 2 * PI); g.fill();
   g.strokeStyle = 'rgba(20,20,20,0.85)'; g.lineWidth = d * 0.03; g.beginPath(); g.arc(cx, cy, r * 0.985, 0, 2 * PI); g.stroke();
