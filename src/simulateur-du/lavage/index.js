@@ -40,6 +40,8 @@ const DT = 1 / 60;
 const DEBIT = 0.001;           // m³/s au pistolet (1 L/s ; estimé : le manuel ne donne pas le débit de la prise de lavage)
 const R_JET = 0.08;            // m : demi-largeur de la nappe du jet à l'impact
 const PORTEE = 8;              // m : au-delà, le jet retombe
+const PORTEE_DIFFUS = 2.8;     // m : portée du jet diffus (cône ouvert de la buse ; estimé)
+const T_REGLAGE = 0.6;         // s : un demi-tour du manchon de la buse
 const SEUIL_OBSTACLE = 0.075;  // m : un objet à moins de 7,5 cm du sol barre le passage de l'eau et du gravier
 const PRES = 3.2;              // m : distance d'où l'on peut prendre le pistolet
 const PRES_CROCHET = 3;        // m : distance du crochet d'où l'on peut relover le boyau
@@ -303,6 +305,8 @@ export async function creerLavage({ aller = null,
   let fondPrec = 0, attente = 0, foreV = 0, departV = 0, nFore = 0, litres = 0;
   let tPris = -9, tTendu = -9, ditOu = false, ditPourquoi = false, marchait = false;
   let dernierOK = null, ouvert = false, surObjet = false, aPortee = true;
+  // réglage de la buse : on tourne son manchon, jet concentré (0) ou diffus (1) ; kJet suit la cible en T_REGLAGE
+  let diffus = false, kJet = 0;
   const impact = new THREE.Vector3(), buse = new THREE.Vector3(), main = new THREE.Vector3(), bout = new THREE.Vector3(), sortie = new THREE.Vector3();
   const boutPrec = new THREE.Vector3(), boutPas = new THREE.Vector3(); let mainSuivie = false;   // bout du boyau à l'image d'avant, et pas à pas
   const depPos = new THREE.Vector3(), depQuat = new THREE.Quaternion();
@@ -416,6 +420,11 @@ export async function creerLavage({ aller = null,
     P.gachette.rotation.x = eau ? -0.04 : -0.3;
     majInterface(); rendu?.demander();
   }
+  // tourner le manchon de la buse : le jet passe de concentré à diffus, ou l'inverse (animé dans avance())
+  function reglerJet(d = !diffus) {
+    if (etat !== 'tenu') return;
+    diffus = !!d; majInterface(); rendu?.demander();
+  }
   function prend() {
     if (etat === 'tenu' || etat === 'retour') return false;
     if (perimeBoyau) lisBoyau();
@@ -456,17 +465,19 @@ export async function creerLavage({ aller = null,
   const panneau = document.createElement('div'); panneau.id = 'lavage'; panneau.hidden = true;
   panneau.innerHTML = `<div class="lv-titre"></div>
     <button type="button" class="lv-gachette" aria-pressed="false"><span class="lv-lib"></span><small></small></button>
+    <button type="button" class="lv-gachette lv-jet" aria-pressed="false"><span class="lv-lib"></span><small></small></button>
     <div class="lv-rang"><button type="button" data-lv="poser"></button><button type="button" data-lv="ranger"></button></div>`;
   const btnPrendre = document.createElement('button'); btnPrendre.type = 'button'; btnPrendre.id = 'lv-prendre'; btnPrendre.hidden = true;
   btnPrendre.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.6c-3.3 4.4-6 7.7-6 11.1a6 6 0 0 0 12 0c0-3.4-2.7-6.7-6-11.1z"/></svg>';
   const viseur = document.createElement('div'); viseur.id = 'lv-viseur'; viseur.hidden = true;
   hote.append(viseur, btnPrendre, panneau);
-  const btnG = panneau.querySelector('.lv-gachette'), btnPoser = panneau.querySelector('[data-lv="poser"]'), btnRanger = panneau.querySelector('[data-lv="ranger"]');
+  const btnG = panneau.querySelector('.lv-gachette:not(.lv-jet)'), btnJet = panneau.querySelector('.lv-jet'), btnPoser = panneau.querySelector('[data-lv="poser"]'), btnRanger = panneau.querySelector('[data-lv="ranger"]');
   let langue = null;
   function majTextes() {
     langue = en();
     panneau.querySelector('.lv-titre').textContent = tx('titre');
     btnG.querySelector('.lv-lib').textContent = tx('arroser'); btnG.querySelector('small').textContent = tx('touche');
+    btnJet.querySelector('.lv-lib').textContent = tx(diffus ? 'jetDiffus' : 'jetConcentre'); btnJet.querySelector('small').textContent = tx('toucheB');
     btnPoser.textContent = tx('poser'); btnRanger.textContent = tx('ranger');
     btnPrendre.title = tx('prendre'); btnPrendre.setAttribute('aria-label', tx('prendre'));
   }
@@ -484,6 +495,7 @@ export async function creerLavage({ aller = null,
     const tenu = etat === 'tenu';
     if (panneau.hidden === tenu) { panneau.hidden = !tenu; viseur.hidden = !tenu; document.body.classList.toggle('lv-en-main', tenu); }
     btnG.classList.toggle('on', eau); btnG.setAttribute('aria-pressed', String(eau));
+    btnJet.setAttribute('aria-pressed', String(diffus)); btnJet.querySelector('.lv-lib').textContent = tx(diffus ? 'jetDiffus' : 'jetConcentre');
     if (tenu) placePanneau();
   }
   // pastille « prendre le pistolet », au-dessus de lui, quand on marche
@@ -527,6 +539,12 @@ export async function creerLavage({ aller = null,
     if (eau) { gIgnore = true; gachette(false); return; }
     gIgnore = false; tG = performance.now(); verrou = false; gachette(true);
   });
+  btnJet.addEventListener('click', () => reglerJet());
+  // touche B : tourner la buse (jet concentré ↔ diffus)
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'KeyB' || e.repeat || !clavierLibre(e) || etat !== 'tenu') return;
+    e.preventDefault(); reglerJet();
+  });
   window.addEventListener('keyup', (e) => {
     if (e.code !== 'KeyG') return;
     if (gIgnore || !eau) { gIgnore = false; return; }
@@ -560,15 +578,19 @@ export async function creerLavage({ aller = null,
 
     const J = sim.jet; J.actif = false; ouvert = false;
     if (etat !== 'tenu') mainSuivie = false;
+    // manchon de la buse : un demi-tour en T_REGLAGE vers le réglage voulu
+    const cible = diffus ? 1 : 0;
+    if (kJet !== cible) { kJet = cible > kJet ? Math.min(1, kJet + dt / T_REGLAGE) : Math.max(0, kJet - dt / T_REGLAGE); P.reglage(kJet); jet.diffus = kJet; dessine = true; }
+    const portee = PORTEE + (PORTEE_DIFFUS - PORTEE) * kJet;
     if (etat === 'tenu') {
       camera.updateMatrixWorld();
       const o = camera.getWorldPosition(_o), d = camera.getWorldDirection(_d);
       // premier obstacle sur le rayon du centre de la vue : le sol (calcul) ou un objet (profondeur lue un instant plus tôt)
       if (eau && (sondeT += dt) > (leger ? 0.25 : 0.12)) { sondeT = 0; sonde.mesure(synchrone); }
-      const tS = touchSol(o, d, PORTEE), tO = eau ? sonde.distance : Infinity, t = Math.min(tS, tO, PORTEE);
-      surObjet = tO < tS && tO < PORTEE; aPortee = t < PORTEE;
+      const tS = touchSol(o, d, portee), tO = eau ? sonde.distance : Infinity, t = Math.min(tS, tO, portee);
+      surObjet = tO < tS && tO < portee; aPortee = t < portee;
       impact.copy(o).addScaledVector(d, t);
-      if (t >= PORTEE) impact.y = Math.max(hauteur(impact.x, impact.z), impact.y - 2.2);   // trop loin : le jet retombe
+      if (t >= portee) impact.y = Math.max(hauteur(impact.x, impact.z), impact.y - 2.2);   // trop loin : le jet retombe
       // la main : en bas à droite du regard, quelle que soit la forme de la vue ; le pistolet pointe vers l'impact
       const droite = _r.set(1, 0, 0).applyQuaternion(camera.quaternion), haut = _u.set(0, 1, 0).applyQuaternion(camera.quaternion);
       const tanV = Math.tan(camera.fov * Math.PI / 360), av = 0.42;
@@ -624,7 +646,7 @@ export async function creerLavage({ aller = null,
         // attend dans salRince de tomber au sol avec l'eau
         if (salete && C.portee) { const q = _s.set(C.x, C.y, C.z).applyMatrix4(salInv); salRince += salete.lave(q.x, q.y, q.z, dt, C.objet ? 1 : 0.6, C.objet); }
         if (!C.objet && dansZone && C.portee) {
-          J.actif = true; J.x = C.x; J.z = C.z; J.dx = C.dx; J.dz = C.dz; J.pousse = C.pousse; J.debit = DEBIT; J.rayon = R_JET;
+          J.actif = true; J.x = C.x; J.z = C.z; J.dx = C.dx; J.dz = C.dz; J.pousse = C.pousse * (1 - 0.6 * kJet); J.debit = DEBIT; J.rayon = R_JET * (1 + 2 * kJet);   // diffus : plus large, pousse moins
           if (salRince > 0 && sim.ajoute(J.x, J.z, 0, salRince, R_JET, 0.6)) salRince = 0;
         } else if (dansZone && sim.ajoute(C.x, C.z, DEBIT * dt, salRince, 0.06, 1.2)) { salRince = 0; apport = true; }   // l'eau ruisselle de l'objet jusqu'au sol, au plus près, avec la saleté
       }

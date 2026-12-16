@@ -1,4 +1,4 @@
-// boyau.js — boyau de lavage de la foreuse (1 po, 15 m) et pistolet de lavage.
+// boyau.js — boyau de lavage de la foreuse (1 po, 15 m) et buse de lavage.
 //
 // Le manuel de la DU311 parle du lavage de la machine au pistolet (« bouton marche/arrêt du pistolet de lavage »,
 // « entrée d'eau / sortie d'eau de lavage », repère 17 de la vue d'ensemble) ; le livre de pièces donne la prise
@@ -18,6 +18,8 @@
 // le pistolet s'il insiste (lavage/index.js : TENDU, TENDU_LACHE).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as shapes from '../../viewer/shapes.js';
+import { buse as buseEau, EMBOUT } from '../../models/bout-boyau-eau/index.js';
 
 export const L_BOYAU = 15, PAS = 0.1, R_BOYAU = 0.0165;
 const MOU = 1.04;        // mou que le crochet laisse toujours au boyau : 4 % de plus que la ligne droite jusqu'à la main
@@ -127,30 +129,20 @@ export function creerRaccord() {
 }
 
 /**
- * Pistolet de lavage : corps droit gainé de caoutchouc, gâchette à levier dessous, buse fixe. Axe −z (la buse), origine
- * dans la main ; le boyau se visse à l'arrière (+z).
+ * Buse de lavage (équipement « bout-boyau-eau » du catalogue, d'après la photo du client) : buse réglable en laiton au
+ * bout du boyau. Axe −z (le nez), origine dans la main, sur le col de la buse ; le boyau entre sur l'embout cannelé, à
+ * l'arrière (+z). Pas de gâchette : gachette est un repère vide, gardé pour lavage/index.js. reglage(k) tourne le
+ * manchon, de 0 (jet concentré) à 1 (jet diffus).
  */
 export function creerPistolet() {
-  const g = new THREE.Group(); g.name = 'Pistolet_Lavage';
-  const gaine = new THREE.MeshStandardMaterial({ color: 0x1c1d1f, roughness: 0.82 });
-  const laiton = new THREE.MeshStandardMaterial({ color: 0xa8873e, metalness: 0.85, roughness: 0.35 });
-  const inox = new THREE.MeshStandardMaterial({ color: 0xb4b8bb, metalness: 0.9, roughness: 0.32 });
-  const cyl = (r1, r2, l, m, z, seg = 16) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r2, r1, l, seg), m); c.rotation.x = Math.PI / 2; c.position.z = z; g.add(c); return c; };
-  cyl(0.0225, 0.0225, 0.13, gaine, 0);                    // corps gainé
-  for (const z of [-0.045, -0.015, 0.015, 0.045]) cyl(0.0238, 0.0238, 0.008, gaine, z);   // bourrelets de la gaine
-  cyl(0.019, 0.019, 0.022, laiton, 0.076, 6);             // écrou tournant du boyau
-  cyl(0.0205, 0.0205, 0.04, inox, 0.107, 14);             // jupe sertie du boyau
-  cyl(0.02, 0.016, 0.03, laiton, -0.08);                  // nez
-  cyl(0.016, 0.011, 0.05, laiton, -0.12);                 // buse
-  cyl(0.011, 0.012, 0.012, laiton, -0.151);               // lèvre de la buse
-  // gâchette : levier articulé à l'avant, sous le corps ; serrée, elle remonte contre lui
-  const gachette = new THREE.Group(); gachette.position.set(0, -0.024, -0.055);
-  const levier = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.004, 0.125), inox); levier.position.set(0, -0.003, 0.0625); gachette.add(levier);
-  const bout = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.016, 10), inox); bout.rotation.z = Math.PI / 2; bout.position.set(0, -0.003, 0.125); gachette.add(bout);
-  const axe = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.03, 8), inox); axe.rotation.z = Math.PI / 2; gachette.add(axe);
-  gachette.rotation.x = -0.3;                             // relâchée : écartée du corps
-  fondre(g); g.add(fondre(gachette));
-  return { groupe: g, gachette, buse: 0.157, arriere: 0.127 };
+  const g = new THREE.Group(); g.name = 'Buse_Lavage';
+  const b = buseEau(shapes);
+  const MAIN = 0.088;                                     // la main tient la buse au col (88 mm du nez)
+  b.groupe.rotation.x = Math.PI / 2;                      // axe de la buse (+y, du nez vers le boyau) selon +z
+  b.groupe.position.z = -MAIN;
+  g.add(b.groupe);
+  const gachette = new THREE.Object3D(); g.add(gachette);
+  return { groupe: g, gachette, buse: MAIN + 0.002, arriere: (EMBOUT.y0 + 6) / 1000 - MAIN, reglage: b.reglage };
 }
 
 export class Boyau {

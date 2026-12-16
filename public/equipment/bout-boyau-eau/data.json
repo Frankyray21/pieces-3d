@@ -1,0 +1,149 @@
+{
+ "id": "bout-boyau-eau",
+ "name": "Buse à eau réglable 1 po en laiton, au bout du boyau",
+ "manufacturer": "",
+ "category": "Lavage (buse de boyau d'eau)",
+ "serial": "",
+ "document": {
+  "title": "Photo de la buse fournie par le client",
+  "reference": "",
+  "preparedBy": "",
+  "date": "",
+  "sheets": 1,
+  "pagePattern": "pages/{sheet}.webp"
+ },
+ "specs": [
+  [
+   "Source",
+   "Photo fournie par le client (buse posée debout sur son pare-chocs) et sa précision : quand on tourne la buse, le jet passe de concentré à diffus. Aucun plan ni manuel : formes et cotes relevées sur la photo, par proportion"
+  ],
+  [
+   "Identification",
+   "Buse de lavage réglable en laiton, du bout vers le boyau : pare-chocs en caoutchouc, manchon réglable (deux bandes de prise moletées), corps, écrou tournant femelle moleté et sa bague d'appui, contre-écrou six-pans en acier, raccord du boyau (filet mâle, six-pans, embout cannelé à 3 cannelures)"
+  ],
+  [
+   "Échelle",
+   "Prise sur l'embout cannelé, supposé pour un boyau de 1 po (Ø ext. des cannelures ≈ 31 mm). Cotes à ±15 % (photo en plongée, de près)"
+  ],
+  [
+   "Relevé sur la photo",
+   "Pare-chocs : Ø 51 mm × 12 mm. Manchon : Ø 36,8 mm × 68 mm, collet Ø 40 mm, bandes de prise Ø 38,8 mm. Écrou tournant : Ø 50 mm × 22 mm, deux bandes moletées. Contre-écrou : surplat 46 mm, 11 mm. Six-pans du raccord : surplat 36 mm, 13 mm. Embout cannelé : Ø 31 mm × 28 mm, passage Ø 20 mm. Longueur : 160 mm du pare-chocs au bout de l'embout"
+  ],
+  [
+   "Réglage (supposé)",
+   "Buse à manchon : le manchon tourne sur le corps et avance sur son filet ; vissé à fond, son nez serre le pointeau fixe et le jet est concentré (filet) ; dévissé d'un demi-tour (recul de 2,5 mm), le jet est diffus (cône d'environ 70°). Feuille P02 : animation du réglage"
+  ],
+  [
+   "Supposé",
+   "Pointeau et intérieur du corps (non visibles), course du manchon, filet du raccord au pas de 1 po NPT (11 1/2 filets au pouce), ouverture du jet diffus"
+  ],
+  [
+   "Ailleurs",
+   "Remplace le pistolet de lavage du simulateur DU (lavage au jet) : on y règle le jet, concentré ou diffus"
+  ],
+  [
+   "À confirmer",
+   "Diamètre du boyau, course réelle du manchon, marque de la buse"
+  ]
+ ],
+ "weights": [],
+ "sheetTitles": {
+  "P01": "Photo fournie par le client : buse à eau réglable en laiton, posée sur son pare-chocs"
+ },
+ "root": "P01",
+ "assemblies": {
+  "P01": {
+   "title": "ADJUSTABLE BRASS WATER NOZZLE, 1 IN HOSE",
+   "titleFr": "Buse à eau réglable 1 po en laiton, au bout du boyau",
+   "pn": "",
+   "sheets": [
+    "P01"
+   ],
+   "note": "Reconstitution 3D d'après la photo fournie par le client : raccord du boyau à embout cannelé, contre-écrou, écrou tournant moleté, corps, manchon réglable à deux bandes de prise et pare-chocs en caoutchouc. Cotes relevées sur la photo (échelle prise sur l'embout cannelé, boyau de 1 po supposé). La coupe par l'axe montre le pointeau dans le nez du manchon. Réglage du jet animé sur la feuille suivante.",
+   "parts": [
+    [
+     "1",
+     "",
+     1,
+     "RACCORD DU BOYAU : filet mâle, six-pans, embout cannelé",
+     {
+      "pseudo": true,
+      "note": "Filet mâle (1 po NPT supposé) visible entre les deux six-pans, six-pans de 36 mm en acier noirci, embout à 3 cannelures Ø 31 mm qui entre dans le boyau, lèvre du haut noircie."
+     }
+    ],
+    [
+     "2",
+     "",
+     1,
+     "CONTRE-ÉCROU SIX-PANS EN ACIER",
+     {
+      "pseudo": true,
+      "note": "Surplat 46 mm, 11 mm d'épaisseur, acier noirci."
+     }
+    ],
+    [
+     "3",
+     "",
+     1,
+     "ÉCROU TOURNANT FEMELLE MOLETÉ EN LAITON, avec bague d'appui",
+     {
+      "pseudo": true,
+      "note": "Ø 50 mm × 22 mm : deux bandes moletées de part et d'autre d'une bande lisse ; bague d'appui en laiton bruni. Visse la buse sur le raccord du boyau."
+     }
+    ],
+    [
+     "4",
+     "",
+     1,
+     "CORPS DE LA BUSE avec pointeau",
+     {
+      "pseudo": true,
+      "note": "Col Ø 31 mm visible entre le manchon et l'écrou tournant ; noyau et pointeau au fond du nez du manchon (supposés, non visibles)."
+     }
+    ],
+    [
+     "5",
+     "",
+     1,
+     "MANCHON RÉGLABLE EN LAITON, 2 bandes de prise moletées",
+     {
+      "pseudo": true,
+      "note": "Ø 36,8 mm × 68 mm, collet Ø 40 mm au-dessus du pare-chocs, nez percé Ø 16 mm. On le tourne pour régler le jet : concentré vissé, diffus dévissé d'un demi-tour (supposé). Taches sombres de la photo."
+     }
+    ],
+    [
+     "6",
+     "",
+     1,
+     "PARE-CHOCS EN CAOUTCHOUC",
+     {
+      "pseudo": true,
+      "note": "Ø 51 mm × 12 mm, noir, sur le nez du manchon."
+     }
+    ]
+   ]
+  },
+  "P02": {
+   "title": "HOW IT WORKS: JET ADJUSTMENT",
+   "titleFr": "Réglage du jet : concentré, diffus",
+   "pn": "",
+   "sheets": [
+    "P01"
+   ],
+   "note": "La buse au bout de son boyau, à l'horizontale, animée (boutons Lecture et étape suivante) : en tournant le manchon d'un demi-tour, le jet passe d'un filet concentré à un cône diffus, puis revient. Course et ouverture supposées.",
+   "parts": [
+    [
+     "1",
+     "",
+     1,
+     "BUSE À EAU RÉGLABLE AU BOUT DU BOYAU 1 PO, avec son jet",
+     {
+      "pseudo": true,
+      "note": "Mêmes pièces que la feuille P01 ; le manchon et le pare-chocs tournent ensemble. Jet : filet de Ø 9 mm (concentré) ou cône d'environ 70° (diffus), supposés."
+     }
+    ]
+   ]
+  }
+ },
+ "documents": []
+}
