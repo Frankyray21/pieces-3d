@@ -11,9 +11,8 @@
 import { HEAD_PORTS, SLED_VIA, MECA } from './drill.js';
 import { HEAD_PORT_N } from './head.js';
 import { PP_VIA } from './powerpack.js';
-import { CON, CON_PACK_VIA, CON_ROT, CON_SLED, CON_BACK_N } from './console.js';
-import { boyauxDos, gainer, consoleAcier } from './console-arriere.js';
-import { pompeEau, POMPE } from './pompe-eau.js';
+import { CON_PACK_VIA, CON_ROT, CON_SLED, CON_BACK_N } from './console.js';
+import { boyauxDos, gainer, consoleAcier, coupleur, raccordsDos } from './console-arriere.js';
 import { poseDe, pointPose } from './pose.js';
 import { plancherUnite } from '../unites/plancher.js';
 
@@ -165,7 +164,6 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
  *                 du modèle de type, du sol vers le raccord i de SLED_PORTS ; renvoie les points à suivre)
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
  *   console     : (cons) => void, retouches de la console posée (ex. plaques d'une autre couleur que sur le modèle de type)
- *   pompe       : { ligne, place: { pos, yaw } } : pompe à eau FMC 435 posée (repère de la console) et branchée, ou absent
  *   groupe      : (pack) => void, retouches du groupe hydraulique posé (ex. porte de la boîte électrique d'après photos)
  *   ajouts      : (api, { drill, J }) => void, pour poser d'autres lignes hors manuel de l'unité (drill : foreuse posée)
  *   vue         : retouches de la view renvoyée (dir : direction par défaut ; cadre : boîte cadrée par défaut, la
@@ -205,22 +203,26 @@ export function vueEnsembleUnite(api, o = {}) {
     i < 2 ? 'avance-treuil' : 'mat', `Console → sélecteur mât / treuil ${i < 2 ? 'gauche' : 'droit'}`)));
 
   // Raccords du dos de la console vus sur les photos : boyaux couchés vers la foreuse, bouchés au bout.
-  // Pompe à eau FMC 435 (option o.pompe, page de l'ensemble UM-058-800PP) posée derrière la console : son moteur
-  // hydraulique est branché sur la sortie WATER PUMP OUT, son refoulement sur le bloc d'eau du flanc de la console.
+  // Raccords du dos de la console sans destination au manuel (WATER PUMP OUT, WIRE LINE, PRESSION 3, SETUP 1 et 2) :
+  // François veut ces boyaux branchés. Le schéma hydraulique (page 4.15) manque à notre copie du manuel : hypothèse
+  // du modèle, ils vont au traîneau, comme les boyaux console → sélecteurs, sur un bloc de raccords posé sur le caisson
+  // entre les deux sélecteurs mât / treuil (zone libre du modèle, x 0,80 à 0,86, |z| < 0,16).
   const branchements = {};
-  let pompe = null;
-  if (o.pompe) {
-    pompe = pompeEau(api);
-    const pl = o.pompe.place || { pos: [1.5, 0, -0.4], yaw: -Math.PI / 2 };
-    pompe.position.set(...pl.pos);
-    pompe.rotation.y = pl.yaw;
-    pompe.updateMatrix();
-    pompe.applyMatrix4(cons.matrixWorld);
-    pompe.updateMatrixWorld(true);
-    branchements['WATER PUMP OUT'] = { p: W(pompe, POMPE.moteur.p), n: D(pompe, POMPE.moteur.n), vers: 'moteur hydraulique de la pompe à eau FMC 435' };
-    const eau = run({ p: W(pompe, POMPE.eau.p), n: D(pompe, POMPE.eau.n), out: 0.3 }, { p: W(cons, [CON.w / 2 + 0.05, 0.43, 0.3075]), n: D(cons, [1, 0, 0]), out: 0.3 }, 0.016, hoses.map((t) => t.userData.hose));
-    hoses.push(circ(eau, 'eau', 'Eau : pompe à eau FMC 435 → bloc d\'eau de la console', 'Pompe à eau : refoulement de la tête de pompe', 'Console : bloc d\'eau UM-020-643P (flanc)'));
-  }
+  const bloc = { x0: 0.8, x1: 0.86, y0: 0.135, y1: 0.215, z: 0.155 };
+  const blocG = [api.S.at(api.S.box(bloc.x1 - bloc.x0, bloc.y1 - bloc.y0, 2 * bloc.z, 'darkSteel', { r: 0.004 }), [(bloc.x0 + bloc.x1) / 2, (bloc.y0 + bloc.y1) / 2, 0])];
+  const yb = (bloc.y0 + bloc.y1) / 2;
+  const VERS = { 'WATER PUMP OUT': 'eau', 'WIRE LINE': 'treuil', 'PRESSION 3': 'pression 3', 'SETUP 1': 'mise en place 1', 'SETUP 2': 'mise en place 2' };
+  raccordsDos().forEach((c, i, tous) => {
+    const z = (i - (tous.length - 1) / 2) * 0.062;
+    const cp = coupleur(api, c.r);
+    cp.rotation.z = -Math.PI / 2; // construit selon +Y, tourné vers +X (vers la console)
+    cp.position.set(bloc.x1, yb, z);
+    blocG.push(cp);
+    const tip = [bloc.x1 + 0.012 + 0.07 + 0.046, yb, z];
+    branchements[c.nom] = { p: W(drill, tip), n: D(drill, [1, 0, 0]), vers: `Foreuse : bloc de raccords du traîneau, voie ${VERS[c.nom] || c.nom} (hypothèse, schéma absent)` };
+  });
+  const blocRaccords = api.S.group(...blocG);
+  blocRaccords.applyMatrix4(drill.matrixWorld);
   hoses.push(...boyauxDos(api, { run, W, D, cons, cible: W(drill, [0, 0, 0]), over: hoses.map((t) => t.userData.hose), branchements }));
 
   // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; la console, le
@@ -229,7 +231,7 @@ export function vueEnsembleUnite(api, o = {}) {
   api.part('1', drill, [0, 0.4, 0.8]);
   api.part('3', cons, [0, 0.6, 0]);
   api.part('2', pack, [1.2, 0, -0.6]);
-  if (pompe) api.part(o.pompe.ligne, pompe, [0, 0.4, -0.4]);
+  api.add(blocRaccords);
   api.add(group(hoses));
 
   // Hors manuel, d'après les photos de l'unité.

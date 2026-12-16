@@ -73,8 +73,6 @@ function viaRotationTete(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) {
 
 function P002(api) {
   return vueEnsembleUnite(api, {
-    // Pompe à eau FMC 435 du manuel, branchée sur la sortie WATER PUMP OUT de la console (demande de François).
-    pompe: { ligne: '6' },
     // Faisceau de rotation (photos de l'arrière gauche) : quitte la tête vers l'arrière et pend du côté de la poutre.
     rotation: { via: viaRotationTete },
     // Contrôleur de sécurité « CONSOLE SYSTEM » de Machines Roger sur le dessus des commandes (photo 60920).
