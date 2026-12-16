@@ -132,10 +132,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   panneau.innerHTML = `
     <div class="sm-coupe-tete">
       <strong>Coupe du trou</strong><span>Carottier ${esc(serie)} · diamètres agrandis ×${AGRANDI}</span>
+      <button type="button" class="sm-btn sm-coupe-btn" data-descente aria-pressed="false" title="Descendre la caméra du collet jusqu'au fond du trou, à la profondeur forée">Descendre</button>
       <button type="button" class="sm-btn sm-coupe-btn" data-eclatee aria-pressed="false" title="Séparer et nommer les pièces du carottier">Pièces</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-fermer aria-label="Fermer la coupe du trou"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-noms" aria-hidden="true"></div></div>
+    <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-prof" aria-hidden="true"></div><div class="sm-coupe-noms" aria-hidden="true"></div></div>
     <div class="sm-coupe-pied">
       <p class="sm-coupe-texte" aria-live="polite"></p>
       <div class="sm-coupe-cadrans">
@@ -158,6 +159,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     c.el.classList.toggle('haute', haute);
   }
   const bEclatee = panneau.querySelector('[data-eclatee]');
+  const bDescente = panneau.querySelector('[data-descente]');
+  const calqueProf = panneau.querySelector('.sm-coupe-prof');
 
   // ---------------------------------------------------------------- scène
   let renderer = null;
@@ -182,9 +185,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   const matRoc = new THREE.MeshStandardMaterial({ map: texRoc, roughness: 0.95, transparent: true });
   const matParoi = new THREE.MeshStandardMaterial({ map: texRoc, roughness: 0.9, color: 0x9a918a, side: THREE.BackSide, transparent: true });
   const roc = new THREE.Group();
+  // Le roc s'arrête au collet (front de la galerie) : plan de coupe à x = −profondeur, refait à chaque image.
+  const planCollet = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  matRoc.clippingPlanes = [planCollet];
+  matParoi.clippingPlanes = [planCollet];
+  const L_ROC = -X_FIN + 1.2; // longueur des blocs au-dessus et au-dessous du trou (texture : 3 carreaux)
+  const blocs = []; // [mesh, x de départ] : ils suivent la caméra pendant la descente
+  const matFront = new THREE.MeshStandardMaterial({ color: 0x4a4440, roughness: 1, transparent: true });
+  const front = new THREE.Group(); // face du front de la galerie, au collet
   {
     const P = 0.55, H = 1.6;
-    const L = -X_FIN + 1.2;
+    const L = L_ROC;
     // blocs au-dessus et au-dessous du trou, coupés au plan z = 0 ; bout du trou (roc pas encore foré) à droite
     const haut = new THREE.Mesh(new THREE.BoxGeometry(L, H, P), matRoc);
     haut.position.set(X_FIN + L / 2 - 0.4, R.trou + H / 2, -P / 2);
@@ -195,8 +206,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     const paroi = demiTube(R.trou, X_FIN - 0.4, 0, matParoi, 40);
     paroi.material = matParoi;
     roc.add(haut, bas, fond, paroi);
+    for (const b of [haut, bas, paroi]) blocs.push([b, b.position.x]);
+    const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, H, P), matFront);
+    f1.position.set(0.015, R.trou + H / 2, -P / 2 + 0.004);
+    const f2 = f1.clone(); f2.position.y = -R.trou - H / 2;
+    front.add(f1, f2);
   }
-  tout.add(roc);
+  tout.add(roc, front);
 
   // Carottier fixe dans le trou (tube extérieur, couronne, bague d'appui) : tourne avec les tiges.
   const texExt = acier('#8f9396', 'rgba(40,40,40,.35)');
@@ -221,6 +237,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   const bague = demiAnneau(R.intD * 0.92, R.extI, -L_TUBE - 0.08, -L_TUBE - 0.04, matJaune); // bague d'appui
   carottier.add(ext, tiges, alesoir, couronne, bague);
   tout.add(carottier);
+  // Descente : train de tiges du carottier jusqu'au collet (longueur 1, étiré), joints des tiges de 10 pi.
+  const train = demiAnneau(R.extI * 1.02, R.extD, -1, 0, matExt);
+  train.visible = false;
+  carottier.add(train);
+  const matJoint = new THREE.MeshStandardMaterial({ color: 0x34373a, metalness: 0.6, roughness: 0.5, transparent: true });
+  const joints = Array.from({ length: 24 }, () => { const j = demiAnneau(R.extD * 0.99, R.extD * 1.06, -0.02, 0.02, matJoint); j.visible = false; carottier.add(j); return j; });
 
   // Tube intérieur et sa tête (ne tourne pas), arrache-carotte, carotte dedans.
   function tubeInterieur() {
@@ -305,6 +327,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
 
   // ---------------------------------------------------------------- état
   let ouvert = false, eclatee = false, kEclat = 0, tEclat = 0, angle = 0;
+  let descente = null; // { t, T } : caméra qui descend du collet au fond du trou
+  let tReel = 0; // horloge de la descente (temps réel : elle marche aussi en pause)
   let passeRetrait = 1; // longueur de carotte remontée (passe au début du retrait)
 
   function taille() {
@@ -329,32 +353,69 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   function ouvrir(on = !ouvert) {
     ouvert = on;
     panneau.hidden = !on;
+    if (!on && descente) descendre(false);
     if (on && !renderer) {
       renderer = new THREE.WebGLRenderer({ canvas: toileRendu, antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.localClippingEnabled = true;
       ro?.observe(vue);
     }
     if (on) taille();
     return on;
   }
   panneau.querySelector('[data-fermer]').addEventListener('click', () => { ouvrir(false); panneau.dispatchEvent(new CustomEvent('fermee', { bubbles: true })); });
-  bEclatee.addEventListener('click', () => { eclatee = !eclatee; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(eclatee)); });
+  bEclatee.addEventListener('click', () => { eclatee = !eclatee; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(eclatee)); if (eclatee) descendre(false); });
+  /** Descente de la caméra du collet au fond du trou (on = false : l'arrêter, la caméra revient au fond). */
+  function descendre(on = !descente) {
+    descente = on ? { t: 0, T: 0 } : null;
+    bDescente.setAttribute('aria-pressed', String(!!descente));
+    if (on && eclatee) { eclatee = false; bEclatee.setAttribute('aria-pressed', 'false'); }
+    if (!on) calqueProf.replaceChildren();
+    panneau.dispatchEvent(new CustomEvent('descente', { bubbles: true, detail: { on: !!on } }));
+  }
+  bDescente.addEventListener('click', () => descendre());
+  const fmt = (v, n = 2) => v.toFixed(n).replace('.', ',');
+  const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _n = new THREE.Vector3();
 
   // Opacité de toutes les pièces du roc (vue éclatée : le roc s'efface).
   const opacite = (o, a) => o.traverse((c) => { if (c.material) { c.material.opacity = a; c.visible = a > 0.01 || c.isGroup; } });
 
   function maj(dt, f) {
     if (!ouvert || !renderer) return;
+    const now = performance.now() / 1000, dtReel = tReel ? Math.min(0.1, now - tReel) : 0;
+    tReel = now;
     const fore = !!f.fore;
+    const prof = Math.max(0, f.profondeur || 0);
     const k = f.retrait; // null pendant le forage
     // rotation du tube extérieur et de la couronne : défilement des rayures (limité, sinon l'œil ne suit plus)
     const tours = Math.min((f.rpm || 0) / 60, 2.2);
     angle += tours * dt;
     texExt.offset.x = -angle;
     matCouronne.map.offset.x = -angle;
-    texRoc.offset.x = ((f.profondeur || 0) / 1.6) % 1; // le roc défile avec l'avance
+    // ----- descente : la caméra suit l'axe du trou du collet (x = −profondeur) jusqu'au cadrage du fond
+    tout.updateMatrixWorld(true);
+    let uD = 1, xD = 0, decal = 0;
+    if (descente) {
+      if (!descente.T) descente.T = Math.max(3, Math.min(10, 2.5 + 0.35 * prof));
+      descente.t += dtReel;
+      uD = Math.min(1, descente.t / descente.T);
+      const xFin = tout.worldToLocal(_q.copy(vise0)).x;
+      xD = mixage(-prof - 0.7, xFin, lisse(uD));
+      decal = Math.max(0, xFin - xD); // les blocs de roc suivent la caméra (la texture reste fixe sur le roc)
+    }
+    for (const [b, x0] of blocs) b.position.x = x0 - decal;
+    texRoc.offset.x = ((prof / 1.6) % 1) - (3 * decal) / L_ROC; // le roc défile avec l'avance
+    // roc coupé au collet, face du front de la galerie
+    _n.set(1, 0, 0).transformDirection(tout.matrixWorld);
+    planCollet.setFromNormalAndCoplanarPoint(_n, _p.set(-prof, 0, 0).applyMatrix4(tout.matrixWorld));
+    front.position.x = -prof;
+    // tiges jusqu'au collet (un peu au-delà, dans la galerie) et joints des tiges de 10 pi
+    const xCollet = -prof - 0.9, xTiges = X_FIN - 1.5;
+    train.visible = !!descente && xTiges - xCollet > 0.01;
+    if (train.visible) { train.position.x = xTiges; train.scale.x = xTiges - xCollet; }
+    joints.forEach((j, n) => { const x = -L_EXT - n * 3.048; j.visible = x > xCollet && (!!descente || x > X_FIN - 1); j.position.x = x; });
 
     // ----- fin de passe et remontée du tube intérieur (pendant l'ajout de tige)
     let xTI = 0, xTV = 0, xOv = null, tvVisible = false, recul = 0, casse = 0, txt = '', chiensDedans = 0;
@@ -456,6 +517,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
         else if (s < 0.53) { const u = (s - 0.47) / 0.06; x = -0.02 + 0.03 * Math.sin(u * Math.PI); rr = R.intD + (R.trou - R.intD) * u; }
         else { x = -0.03 - ((s - 0.53) / 0.47) * (-xHaut - 0.03); rr = R.extD + (R.trou - R.extD) * (0.25 + 0.5 * rP[i]); }
         pos[i * 3] = x + carottier.position.x; pos[i * 3 + 1] = (a < Math.PI ? 1 : -1) * rr; pos[i * 3 + 2] = 0.012; // dans le plan de coupe, devant les tubes
+        if (x < -prof) pos[i * 3 + 1] = 99; // au-dessus du collet : dans la galerie, pas montrée
         const c = s < 0.5 ? cEau : cBoue;
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
@@ -475,6 +537,20 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     camera.position.y += dy * 0.55 * e;
     _v.copy(vise0); _v.y += dy * 0.55 * e;
     camera.lookAt(_v);
+    if (descente) {
+      // de près le long du trou, puis on rejoint le cadrage du fond
+      _p.set(xD + 0.4, 0.25, 2.8).applyMatrix4(tout.matrixWorld);
+      _q.set(xD, 0, 0).applyMatrix4(tout.matrixWorld);
+      const w = lisse((uD - 0.7) / 0.3);
+      camera.position.copy(_p).lerp(cam0, w);
+      camera.lookAt(_q.lerp(vise0, w));
+      camera.updateMatrixWorld(); // repères projetés avec la pose de cette image (lookAt garde l'ancienne inverse)
+      const sous = Math.max(0, Math.min(prof, xD + prof));
+      const t = `Descente dans le trou : ${fmt(sous, 1)} m sous le collet. La couronne est au fond, à ${fmt(prof)} m.`;
+      if (texte.textContent !== t) texte.textContent = t;
+      reperesProf(prof);
+      if (uD >= 1) descendre(false);
+    }
     renderer.render(scene, camera);
 
     // noms des pièces (vue éclatée)
@@ -500,12 +576,31 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     }
   }
   function mixage(a, b, k) { return a + (b - a) * k; }
+  /** Repères de profondeur sur la paroi coupée pendant la descente : collet, chaque mètre, fond du trou. */
+  function reperesProf(prof) {
+    const l = vue.clientWidth, h = vue.clientHeight, vus = [];
+    for (let mtr = 0; mtr <= Math.floor(prof); mtr++) vus.push([-prof + mtr, mtr === 0 ? 'Collet' : `${mtr} m`, '']);
+    vus.push([0, `Fond ${fmt(prof)} m`, 'fond']);
+    let k = 0;
+    for (const [x, txt, cl] of vus) {
+      _p.set(x, -R.trou - 0.02, 0).applyMatrix4(tout.matrixWorld).project(camera); // bord bas du trou, sur la tranche
+      if (_p.z > 1 || _p.x < -1.05 || _p.x > 1.05) continue;
+      const s = calqueProf.children[k] || calqueProf.appendChild(document.createElement('span'));
+      k++;
+      if (s.textContent !== txt) s.textContent = txt;
+      s.className = cl;
+      s.style.transform = `translate(${((_p.x + 1) / 2) * l}px, ${((1 - _p.y) / 2) * h}px)`;
+    }
+    while (calqueProf.children.length > k) calqueProf.lastChild.remove();
+  }
 
   return {
     panneau,
     get ouvert() { return ouvert; },
     ouvrir,
-    eclater(on = !eclatee) { eclatee = on; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(on)); },
+    eclater(on = !eclatee) { eclatee = on; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(on)); if (on) descendre(false); },
+    descendre,
+    get descente() { return !!descente; },
     maj,
     nomTige,
     detruire() {

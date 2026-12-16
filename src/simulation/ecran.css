@@ -302,6 +302,16 @@
 .sm-coupe-tete span { flex: 1; min-width: 0; color: #c3ccd5; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sm-coupe-vue { position: relative; aspect-ratio: 2.3; }
 .sm-coupe-vue canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sm-coupe-prof { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* repère de profondeur : trait vertical qui touche le bord bas du trou, texte en dessous */
+.sm-coupe-prof span {
+  position: absolute; left: 0; top: 0; margin: 16px 0 0 -1px; padding: 1px 6px 1px 7px; white-space: nowrap;
+  font: 600 12px/1.5 'IBM Plex Mono', ui-monospace, monospace; color: #fff; background: rgba(13, 17, 22, .72);
+  border-left: 2px solid #ffd166; border-radius: 0 6px 6px 0;
+}
+.sm-coupe-prof span::after { content: ''; position: absolute; left: -2px; bottom: 100%; width: 2px; height: 16px; background: #ffd166; }
+.sm-coupe-prof span.fond { border-left-color: #7fd18b; }
+.sm-coupe-prof span.fond::after { background: #7fd18b; }
 .sm-coupe-noms { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .sm-coupe-noms.visibles { opacity: 1; }
 .sm-coupe-noms span {
