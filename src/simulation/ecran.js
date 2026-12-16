@@ -3,13 +3,15 @@
 // raccourcis clavier et écran de chargement.
 //
 // Contrat d'un module de machine (stm-1500.js, dr1500.js, cubex-5200.js) : INFO { id, titre, sous, accel, accelDefaut }
-// et charger({ qualite, pause, progres }) → { decor?, galerie?, objet, etapes, vues, vueDepart, suivre?, avancer(dt, accel),
+// et charger({ qualite, pause, progres, compiler }) → { decor?, galerie?, objet, etapes, vues, vueDepart, suivre?, avancer(dt, accel),
 // allerEtape(i), progression(), poser(t), effets(dt, fx), son(), tremblement(), mesures(accel), etape, estForage() }.
 //   - allerEtape(i) : met le cycle au début de l'étape i de la tige en cours, dans un état cohérent (avance, tige,
 //     mandrin, serre-tiges, tables, rotation, eau, air, compteurs) ; ensuite etape === i et le cycle enchaîne normalement ;
 //   - progression() : avancement de l'étape en cours, de 0 à 1, jamais décroissant dans une étape ;
 //   - vues : { clé: { nom, pos, cible, etroit?: { pos, cible } } } ; « etroit » est la vue des écrans en hauteur.
 // (cycle.js fournit les deux aux trois machines ; compresseurs.js les recopie avec la foreuse.)
+//   - compiler(o) : promesse qui compile d'avance les matériaux d'un objet qui arrivera plus tard dans la scène
+//     (personnages de la STM), pour qu'il apparaisse sans arrêter l'image.
 import './ecran.css';
 import { MACHINES } from './machines.js';
 import { esc } from './outils.js';
@@ -256,7 +258,8 @@ function monter(app, id, options, relancer) {
   try {
     mod = await M.charger();
     if (ferme) return;
-    m = await mod.charger({ qualite, pause: attendre, progres });
+    // compiler : les personnages (stm-1500) compilent leurs matériaux avant d'apparaître (scene.js preparer)
+    m = await mod.charger({ qualite, pause: attendre, progres, compiler: (o) => sc.preparer(o) });
     if (options.includes('compresseurs')) {
       const C = await import('./compresseurs.js');
       if (ferme) return;
@@ -549,6 +552,7 @@ function monter(app, id, options, relancer) {
       if (!aide.hidden) ouvrirAide(false);
       else if (demo) basculerDemo(false);
       else if (!panneau.hidden) ouvrirReglages(false);
+      else if (coupe?.ouvert && coupe.grande) coupe.agrandir(false);
       else return;
       ev.preventDefault();
       return;
@@ -656,6 +660,7 @@ function monter(app, id, options, relancer) {
   $('#lien').addEventListener('click', async () => {
     const opts = [...options.filter((o) => !/^(etape\d+|demo)$/.test(o)), `etape${m.etape + 1}`];
     if (coupe?.ouvert && !opts.includes('coupe')) opts.push('coupe');
+    if (coupe?.ouvert && coupe.grande && !opts.includes('grande')) opts.push('grande');
     const url = new URL(location.href);
     url.hash = [id, ...opts].join('+');
     let ok = false;
@@ -705,13 +710,25 @@ function monter(app, id, options, relancer) {
     const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); app.querySelector('.sm-sim').classList.toggle('avec-coupe', on); };
     bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert));
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
+    // coupe agrandie : elle couvre la carte de l'étape et s'arrête au-dessus des commandes (lecture, vitesse, vues),
+    // dont la hauteur est suivie
+    const sim = app.querySelector('.sm-sim'), elCmd = $('#cycle .sm-commandes');
+    const hCycle = () => sim.style.setProperty('--h-cycle', `${elCmd.offsetHeight}px`);
+    if (typeof ResizeObserver !== 'undefined') { const roCycle = new ResizeObserver(hCycle); roCycle.observe(elCmd); defaire.push(() => roCycle.disconnect()); }
+    hCycle();
     if (options.includes('coupe')) majCoupe(true);
+    if (options.includes('grande')) coupe.agrandir(true);
     majDefile();
   }
   // adresse …#stm-1500+etape3 : ouvre directement l'étape 3 ; …+demo : lance le mode démo
   const oEtape = options.map((o) => /^etape(\d+)$/.exec(o)).find(Boolean);
   if (oEtape && reprise) { m.allerEtape(Number(oEtape[1]) - 1); majEtape(); }
   if (options.includes('demo')) basculerDemo(true);
+  // Préparation de l'affichage sous l'écran de chargement (matériaux compilés, textures envoyées, première image) :
+  // la scène apparaît sans les secondes d'image figée du premier rendu.
+  progres(1, 'Préparation de l\'affichage…');
+  await sc.preparer();
+  if (ferme) return;
   $('#chargement').classList.add('fini');
   const tFin = setTimeout(() => $('#chargement')?.remove(), 600);
   defaire.push(() => clearTimeout(tFin));
