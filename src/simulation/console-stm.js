@@ -111,8 +111,8 @@ function geoAiguille(r) {
 export function consoleSTM(groupe) {
   groupe.updateMatrixWorld(true);
   let boitier = null, noir = null;
-  let rouge = null;
-  groupe.traverse((o) => { if (o.name === 'Console63_boitier') boitier = o; else if (o.name === 'Console_5') noir = o; else if (o.name === 'Console_8') rouge = o; });
+  let rouge = null, chrome = null;
+  groupe.traverse((o) => { if (o.name === 'Console63_boitier') boitier = o; else if (o.name === 'Console_5') noir = o; else if (o.name === 'Console_8') rouge = o; else if (o.name === 'Console_12') chrome = o; });
   if (!boitier?.material?.map?.image) return null;
 
   // ---- cadrans redessinés sans aiguille
@@ -148,11 +148,34 @@ export function consoleSTM(groupe) {
     m.matrixAutoUpdate = false;
     pivot.add(m);
     objet.add(pivot);
-    return { m, val: 0, centre: t.p, r };
+    return { m, val: 0, centre: t.p, r, Z, pivot };
   });
   // les aiguilles fixes du modèle de la console (maillages noir et rouge) sont retirées : triangles au ras du cadran
   const surCadran = (c) => aiguilles.some((a) => a && c.distanceTo(a.centre) < a.r * 0.9);
   for (const o of [noir, rouge]) if (o) retirerTriangles(o, surCadran);
+  // Boîtiers chromés des cadrans : prismes à 8 à 12 pans dans le modèle de la console (côtés droits visibles) ;
+  // remplacés par des boîtiers tournés, ronds et lisses (lunette arrondie à l'avant, corps cylindrique, fond), de même
+  // diamètre et de même profondeur (relevés sur le maillage : lunette à 1,07 r, corps jusqu'à 0,68 r derrière le cadran).
+  if (chrome) {
+    const _d = new THREE.Vector3();
+    retirerTriangles(chrome, (c) => aiguilles.some((a) => {
+      if (!a) return false;
+      _d.subVectors(c, a.centre);
+      const ax = _d.dot(a.Z), rad = Math.sqrt(Math.max(0, _d.lengthSq() - ax * ax));
+      return rad < a.r * 1.3 && ax > -0.012 && ax < a.r * 0.8;
+    }));
+    // profil (rayon, profondeur) en fractions du rayon du cadran ; profondeur négative = devant le cadran
+    const PROFIL = [[0.95, 0.01], [0.965, -0.045], [1.0, -0.075], [1.05, -0.08], [1.095, -0.06], [1.115, -0.02], [1.11, 0.03],
+      [1.075, 0.08], [1.07, 0.6], [1.04, 0.67], [0.6, 0.69], [0.05, 0.69]];
+    for (const a of aiguilles) {
+      if (!a) continue;
+      const g = new THREE.LatheGeometry(PROFIL.map(([r, z]) => new THREE.Vector2(r * a.r, z * a.r)), 72).rotateX(Math.PI / 2);
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, chrome.material);
+      m.castShadow = true; m.receiveShadow = true;
+      a.pivot.add(m);
+    }
+  }
   // … et celles que la visite avait posées (groupe arrêté, à zéro), fondues dans le boîtier : texture de la pastille noire
   const UVb = boitier.geometry.attributes.uv;
   retirerTriangles(boitier, surCadran, (i) => { const u = UVb.getX(i) * 512, y = (1 - UVb.getY(i)) * 512; return u > 478 && u < 508 && y > 318 && y < 344; });
