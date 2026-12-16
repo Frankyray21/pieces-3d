@@ -38,6 +38,8 @@ const DOIGTS = ['index', 'middle', 'ring', 'pinky'];
 const PLI = [0.95, 1.15, 0.65]; // doigts refermés sur un tube (rad) : jointures 01, 02, 03
 const PLI_POUCE = [0.2, 0.4, 0.5];
 const PHI = 0.65; // angle entre la main et la ligne poignet → axe tenu (le gant entoure le tube)
+// Haut du col du couvre-tout autour du cou (repère du modèle) : [angle autour du cou (degrés, 0 = devant), hauteur]
+const COL = [[0, 1.484], [30, 1.504], [60, 1.538], [90, 1.56], [120, 1.568], [150, 1.57], [180, 1.566]];
 // Hauteur du dessus de l'épaule (couvre-tout, à 0,15 m du milieu du corps) au-dessus de l'articulation de l'épaule (m)
 const DESSUS_EPAULE = 0.086 * TAILLE;
 
@@ -72,6 +74,26 @@ function repere(a, h, out) {
   _rh.copy(h).addScaledVector(_ra, -h.dot(_ra)).normalize();
   _rc.crossVectors(_ra, _rh);
   return out.setFromRotationMatrix(_rm.makeBasis(_ra, _rh, _rc));
+}
+
+/** Peau du visage MetaHuman (elle descend sur le cou et les épaules) : les sommets sous le haut du col du
+ *  couvre-tout sont rentrés vers le cou et vers le bas, pour qu'ils restent sous le tissu quand le bras bouge. */
+function rentrerSousCol(geo) {
+  const P = geo.attributes.position;
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
+    if (y > 1.58) continue;
+    const zc = z + 0.01, r = Math.hypot(x, zc);
+    const a = Math.abs(Math.atan2(x, zc)) * 180 / Math.PI;
+    let k = 0;
+    while (k < COL.length - 2 && a > COL[k + 1][0]) k++;
+    const [a0, y0] = COL[k], [a1, y1] = COL[k + 1];
+    const col = y0 + (y1 - y0) * borne((a - a0) / (a1 - a0));
+    const w = borne((col - 0.01 - y) / 0.02);
+    if (w <= 0 || r < 1e-4) continue;
+    P.setXYZ(i, x - (x / r) * 0.025 * w, y - 0.02 * w, z - (zc / r) * 0.025 * w);
+  }
+  P.needsUpdate = true;
 }
 
 /** Pas de marche : pieds (chevilles) pour un centre au sol p, un cap (rad : 0 = vers +z, π/2 = vers +x), une
@@ -227,7 +249,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         torsions.push({ b, repos: repos.get(b).clone(), axe: axeL, part, i });
       }
     }
-    av = { modele, os, RQ, parents, doigts, torsions };
+    // os correcteurs de l'épaule (dessus de l'épaule, aisselle) : à mi-chemin entre la clavicule et le bras, comme
+    // le ferait le rig d'Unreal ; sans eux, le couvre-tout suit trop le bras et la peau du cou ressort au-dessus
+    const correcteurs = C.filter((c) => os['upperarm_correctiveRoot' + c]).map((c) => ({ b: os['upperarm_correctiveRoot' + c], c }));
+    modele.traverse((m) => {
+      if (!m.isSkinnedMesh) return;
+      const nm = m.material?.name || '';
+      // couvre-tout vu des deux côtés : un pli très tiré sous le bras ne laisse pas de trou
+      if (/Couvre/.test(nm)) m.material.side = THREE.DoubleSide;
+      // peau du cou et des épaules cachée sous le col : rentrée de 2 à 3 cm, pour qu'elle reste sous le tissu
+      if (/Face_Skin/.test(nm)) rentrerSousCol(m.geometry);
+    });
+    av = { modele, os, RQ, parents, doigts, torsions, correcteurs };
     objet.add(o);
     if (derniere) poser(derniere);
     return objet;
@@ -246,6 +279,10 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     }
     for (const c of C) os['foot' + c].quaternion.copy(QP[parents['foot' + c]]).invert().multiply(RQ['foot' + c]); // pieds à plat
     for (const t of av.torsions) t.b.quaternion.copy(_q.setFromAxisAngle(t.axe, torsion[t.i] * t.part)).multiply(t.repos);
+    for (const { b, c } of av.correcteurs) { // orientation : D à mi-chemin entre clavicule et bras, × repos (parent : le bras)
+      _q.slerpQuaternions(D['clavicle' + c], D['upperarm' + c], 0.5).multiply(RQ[b.name]);
+      b.quaternion.copy(QP['upperarm' + c]).invert().multiply(_q);
+    }
     for (const d of av.doigts) d.b.quaternion.copy(_q.setFromAxisAngle(d.axe, d.angle * serre[d.i])).multiply(d.repos);
   }
 
