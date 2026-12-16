@@ -18,12 +18,15 @@ import { buildProcedural } from '../viewer/assembly.js';
 import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/stm-1500/index.js';
 import { resolve, pose, REST, ROD } from '../models/stm-1500/rig.js';
-import { MECA } from '../models/stm-1500/drill.js';
+import { MECA, HEAD_PORTS, SWIVEL_PORT } from '../models/stm-1500/drill.js';
+import { HEAD_PORT_N } from '../models/stm-1500/head.js';
 import { jambe } from '../models/stm-1500/pose.js';
 import * as shapes from '../viewer/shapes.js';
 import { fondre } from './fusion.js';
 import { chargerPlancher, versSim } from './plancher.js';
 import { repriseCycle } from './cycle.js';
+import { consoleSTM } from './console-stm.js';
+import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
@@ -252,6 +255,114 @@ export async function charger({ qualite, pause, progres }) {
   collet.scale.set(1, 1 / Math.abs(d0.x), 1); // trou incliné : ellipse sur le front
   machine.add(collet);
 
+
+  // ---------------------------------------------------------------- console vivante, boyaux qui suivent la tête
+
+  // Repère commun : celui de « tout » (= monde) ; le décor de la visite y est déjà placé.
+  const vivant = new THREE.Group();
+  vivant.name = 'console-boyaux';
+  const consoleV = consoleSTM(decor.groupe);
+  if (consoleV) vivant.add(consoleV.objet);
+  // Boyaux de rotation (console → coudes A et B du moteur de la tête) : dans la visite, la foreuse ne bougeait pas et
+  // leur montée vers la tête était figée. Elle est retirée du décor (au-dessus du plancher, entre le pied de la montée
+  // et la tête) et refaite en boyaux souples : pied fixe sur le plancher (tracé de la visite), bout serti sur le coude
+  // du moteur, qui suit l'avance de la tête.
+  let matBoyau = null, matRaccord = null;
+  decor.groupe.traverse((o) => {
+    if (o.name === 'mesh_0_2') matBoyau = o.material;
+    else if (o.name === 'mesh_78') matRaccord = o.material;
+  });
+  const boiteMontee = new THREE.Box3(new THREE.Vector3(-1.05, 0.36, 0.95), new THREE.Vector3(0.8, 4, 2.3));
+  decor.groupe.updateMatrixWorld(true);
+  decor.groupe.traverse((o) => { if (o.name === 'mesh_0_2' || o.name === 'mesh_78') retirerDans(o, boiteMontee); });
+  matBoyau ||= new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 });
+  matRaccord ||= new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.8, roughness: 0.35 });
+  const SOL = versSim(0, 0.229, 0).y; // dessus du plancher de forage (visite : 9 po)
+  const cote = new THREE.Vector3(0, 0, 1); // le mou s'écarte vers la console, loin de la poutre
+  const pied = (x, y, z) => new THREE.Vector3(x, y, z);
+  const boyaux = [
+    // [pied (visite rotation-a / rotation-b), direction de départ, raccord de la tête]
+    { A: pied(-0.86, 0.264, 2.044), tA: new THREE.Vector3(1, 0.55, -0.1), port: HEAD_PORTS[0], r: 0.022 },
+    { A: pied(-0.861, 0.258, 2.097), tA: new THREE.Vector3(1, 0.5, -0.15), port: HEAD_PORTS[1], r: 0.022 },
+  ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: b.r, materiau: matBoyau, sol: SOL, cote, raccord: { longueur: 0.06, materiau: matRaccord } }) }));
+  // Boyau d'eau (visite, tracé « eau ») : de la vanne d'eau de la console, au sol le long de la paroi, puis souple
+  // jusqu'à l'entrée d'eau de l'émerillon (bout du chapeau, raccord tourné vers l'arrière) : il suit l'émerillon quand la
+  // tête avance et quand on le dévisse et le met de côté pour ajouter une tige.
+  const EAU_SOL = [[-3.795, 0.769, 1.978], [-3.677, 0.767, 1.986], [-3.566, 0.759, 2], [-3.439, 0.748, 2.011], [-3.319, 0.737, 2.016],
+    [-3.201, 0.723, 1.998], [-3.097, 0.709, 1.947], [-3.023, 0.67, 1.859], [-2.978, 0.624, 1.759], [-2.935, 0.566, 1.65], [-2.891, 0.495, 1.577],
+    [-2.843, 0.381, 1.565], [-2.782, 0.303, 1.571], [-2.672, 0.323, 1.609], [-2.445, 0.323, 1.686], [-2.219, 0.323, 1.764], [-1.992, 0.323, 1.841],
+    [-1.765, 0.323, 1.919], [-1.652, 0.323, 1.957], [-1.543, 0.294, 1.995], [-1.432, 0.274, 2.032], [-1.206, 0.274, 2.11], [-1.003, 0.269, 2.181]]
+    .map((p) => new THREE.Vector3(...p));
+  vivant.add(tubeFixe(EAU_SOL, 0.02, matBoyau));
+  const eauBoyau = { A: EAU_SOL[EAU_SOL.length - 1], tA: new THREE.Vector3(0.6, 1, -0.05), port: SWIVEL_PORT, r: 0.02 };
+  eauBoyau.boyau = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, raccord: { longueur: 0.07, materiau: matRaccord } });
+  for (const b of [...boyaux, eauBoyau]) vivant.add(b.boyau.objet);
+  // Raccord (repère de la foreuse) → monde, avec la pose du corps porteur ; direction de sortie du boyau.
+  const _q = new THREE.Vector3(), _t = new THREE.Vector3();
+  const NT = new THREE.Vector3(...HEAD_PORT_N), NE = new THREE.Vector3(-1, 0, 0);
+  function bout(mCorps, port, n, out, dir) {
+    out.set(...port).applyMatrix4(mCorps).applyMatrix4(machine.matrix);
+    dir.copy(n).transformDirection(mCorps).transformDirection(machine.matrix);
+    return out;
+  }
+  const _mE = new THREE.Matrix4();
+  function majBoyaux(mTete, mEm) {
+    for (const b of boyaux) {
+      bout(mTete, b.port, NT, _q, _t);
+      _t.addScaledVector(cote, 0.6).normalize(); // sortie du coude, puis le boyau tourne vers la console
+      b.boyau.maj(b.A, b.tA, _q, _t);
+    }
+    bout(mEm, eauBoyau.port, NE, _q, _t);
+    eauBoyau.boyau.maj(eauBoyau.A, eauBoyau.tA, _q, _t);
+  }
+  // Longueurs : boyaux tendus dans la pose la plus éloignée (tête au bout arrière de sa course ; émerillon sur une tige
+  // neuve ou porté derrière la tête pendant l'ajout), plus un peu de mou.
+  {
+    const pTete = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: S });
+    for (const b of boyaux) {
+      bout(pTete.get('Tete'), b.port, NT, _q, _t);
+      _t.addScaledVector(cote, 0.6).normalize();
+      b.boyau.L = b.boyau.tendu(b.A, b.tA, _q, _t) * 1.1;
+    }
+    let lmax = 0;
+    for (const [tige, dx, dy] of [[-ROD_L, 0, 0], [0, -ROD_L, 0.62]]) {
+      const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: S, tige });
+      _mE.makeTranslation(dx, dy, 0).multiply(J.get('Emerillon'));
+      bout(_mE, eauBoyau.port, NE, _q, _t);
+      lmax = Math.max(lmax, eauBoyau.boyau.tendu(eauBoyau.A, eauBoyau.tA, _q, _t));
+    }
+    eauBoyau.boyau.L = lmax * 1.1;
+  }
+
+  // Pressions lues aux manomètres (psi) et réglages de la console, selon l'étape (valeurs d'ordre de grandeur pour une
+  // foreuse au diamant de cette taille ; les échelles sont celles des cadrans de la console).
+  let tPrec = null, avPrec = S;
+  function etatConsole(temps, dt) {
+    const fore = e.etape === 1 || e.etape === 3, k = e.rpm / TR_MIN;
+    const bruit = (f, ph) => Math.sin(temps * f + ph) * 0.6 + Math.sin(temps * f * 2.7 + ph * 3) * 0.4;
+    const vAv = dt > 0 ? Math.abs(e.avance - avPrec) / dt : 0; // tête qui se déplace en manœuvre (m/s)
+    avPrec = e.avance;
+    const rapide = !fore && vAv > 0.02;
+    const T = e.t, vissage = e.etape === 4 && T > 16.5 && T < 19;
+    const rot = fore ? 1350 + 160 * k + 70 * bruit(3.1, 0) : e.etape === 0 ? 250 + 1300 * k * (1 - k) * 2 + 500 * k : vissage ? 950 : 120 + 300 * k;
+    const avance = fore ? 190 + 12 * bruit(1.7, 1) : rapide ? 330 : 40;
+    const retenue = fore ? Math.min(1800, 300 + 60 * e.tiges) + 40 * bruit(0.9, 2) : e.serre ? 60 : 150;
+    const eau = 950 * e.eau + (e.eau > 0.1 ? 30 * bruit(5.3, 3) : 0);
+    // sélecteur du gros manomètre : rotation en forage, avance pendant les manœuvres de la tête
+    const choix = rapide ? 1 : 0;
+    const gros = 300 + (choix ? avance * 6 : rot);
+    return {
+      psi: [gros, retenue, eau, avance, rot],
+      boutons: {
+        manometre: choix ? Math.PI / 4 : 0,
+        couple: e.etape === 0 && T < 1 ? 0 : 0.6,
+        avanceLente: fore ? 0.8 : 0,
+        avanceRapide: rapide ? 0.7 : 0,
+        vissage: e.etape === 4 && T > 15 && T < 20 ? 0.9 : 0,
+      },
+    };
+  }
+
   progres(1, 'Prête');
 
   // ---------------------------------------------------------------- cycle
@@ -374,6 +485,10 @@ export async function charger({ qualite, pause, progres }) {
       neuve.matrixAutoUpdate = false;
       neuve.matrixWorldNeedsUpdate = true;
     }
+    majBoyaux(groupes.get('Tete')?.matrix || J.get('Tete'), _mE.copy(groupes.get('Emerillon')?.matrix || J.get('Emerillon')));
+    const dt = tPrec === null ? 0 : Math.min(0.1, Math.max(0, temps - tPrec));
+    tPrec = temps;
+    consoleV?.maj(dt, etatConsole(temps, dt));
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     coulee.material.opacity = Math.min(1, e.flaque * 3);
   }
@@ -415,12 +530,15 @@ export async function charger({ qualite, pause, progres }) {
     { id: 'tige', nom: 'Tige de forage', point: surCorps('Mat', new THREE.Vector3(HX0 + 0.42, ROD.y, -ROD.r)), etapes: [1, 4],
       texte: 'Tiges de 10 pi vissées en train : la tête les fait tourner et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
       source: 'Taille B (Ø 55,6 mm), hors manuel (comme l\'export animé)' },
+    { id: 'console', nom: 'Manomètres de la console', point: (c) => c.set(-3.80, 1.47, 1.72),
+      texte: 'Gros cadran : pression choisie au sélecteur PRESSURE GAUGE (rotation en forage, avance pendant les manœuvres). Petits cadrans : retenue (HOLD BACK), pompe à eau, pompe d\'avance, pompe de rotation. Les aiguilles suivent chaque étape ; les boutons de réglage tournent quand l\'opérateur change un réglage.',
+      source: 'Console de la place de travail (Visite Plancher MRI) ; pressions : ordres de grandeur, pas au manuel' },
   ].filter((r) => r.point);
 
   const tete = new THREE.Vector3();
   const sortie = new THREE.Vector3(FRONT - 0.02, COLLET.y, 0);
   const tout = new THREE.Group();
-  tout.add(machine);
+  tout.add(machine, vivant);
   return {
     decor,
     objet: tout,
@@ -433,6 +551,8 @@ export async function charger({ qualite, pause, progres }) {
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [2.2, 0.7, 1.07] },
       // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, 1.07], cible: [1.2, 0.6, 1.07] } },
+      // console de l'opérateur, derrière la clôture : face aux cadrans
+      console: { nom: 'Console', pos: [-4.45, 1.6, 1.66], cible: [-3.78, 1.33, 1.72], etroit: { pos: [-4.8, 1.7, 1.68], cible: [-3.78, 1.33, 1.72] } },
     },
     vueDepart: 'ensemble',
     suivre() {

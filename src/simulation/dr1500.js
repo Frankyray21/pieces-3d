@@ -27,6 +27,8 @@ import * as shapes from '../viewer/shapes.js';
 import { fondre } from './fusion.js';
 import { chargerPlancher, PONT } from './plancher.js';
 import { repriseCycle } from './cycle.js';
+import { MOTEUR_ORIFICES } from '../models/dr1500-u/parts/P011.js';
+import { BoyauSouple, tubeFixe } from './boyau-souple.js';
 
 const IN = 0.0254;
 const C = TABLE.travel; // course de 60 po
@@ -210,6 +212,67 @@ export async function charger({ qualite, pause, progres }) {
   collet.position.set(fx0 - 0.003, COLLET.y, 0);
   machine.add(collet);
 
+  machine.updateMatrix();
+
+  // ---------------------------------------------------------------- boyaux de rotation qui suivent la tête
+  // Dans la visite, les boyaux de rotation montaient de la place de travail à la tête, foreuse immobile ; le décor
+  // exporté s'arrête au pied de la montée (plancher, côté console). Ils sont refaits jusqu'aux orifices A et B du moteur
+  // AA6VM160 de la tête (P011, MOTEUR_ORIFICES) : B sort côté −Z et passe par-dessus le moteur vers le côté console
+  // (arc fixé à la tête, tracé du modèle du catalogue, P001, retourné vers +Z), A sort côté +Z ; de là, boyaux souples
+  // de longueur fixe jusqu'au pied de la montée, recalculés à chaque image avec l'avance de la table.
+  const vivant = new THREE.Group();
+  vivant.name = 'boyaux-tete';
+  let matBoyau = null, matRaccord = null;
+  decor.groupe.traverse((o) => {
+    if (o.name === 'mesh_0_2') matBoyau = o.material;
+    else if (o.name === 'mesh_95') matRaccord = o.material;
+  });
+  matBoyau ||= new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 });
+  matRaccord ||= new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.8, roughness: 0.35 });
+  const TP = new THREE.Vector3(...TABLE.pos);
+  const orif = (o) => new THREE.Vector3(...o.p).addScaledVector(new THREE.Vector3(...o.n), 0.003).add(TP); // repère de la foreuse, table en avant
+  const pA = orif(MOTEUR_ORIFICES.A), pB = orif(MOTEUR_ORIFICES.B);
+  // arc de B : de l'orifice (vers −Z), par-dessus le moteur, jusqu'au côté +Z (décalages du tracé du catalogue)
+  const ARC_B = [[0, 0, 0], [0, 0.003, -0.05], [-0.005, 0.06, -0.15], [-0.015, 0.22, -0.2], [-0.025, 0.4, -0.14], [-0.035, 0.52, 0.03],
+    [-0.05, 0.55, 0.22], [-0.065, 0.5, 0.42], [-0.08, 0.38, 0.55]].map(([x, y, z]) => pB.clone().add(new THREE.Vector3(x, y, z)));
+  const arcB = tubeFixe(ARC_B, 0.022, matBoyau);
+  gT.add(arcB);
+  const finB = ARC_B[ARC_B.length - 1], dirB = finB.clone().sub(ARC_B[ARC_B.length - 2]).normalize();
+  const SOL = PONT;
+  const cote = new THREE.Vector3(0, 0, 1);
+  const boyauxT = [
+    // pied de la montée (bout du décor) et sa direction ; bout sur la tête (repère de la foreuse) et sa direction
+    { A: new THREE.Vector3(-0.70, 0.395, 2.03), tA: new THREE.Vector3(0.7, 0.7, -0.15), p: pA, n: new THREE.Vector3(0, 0, 1), raccord: true },
+    { A: new THREE.Vector3(-0.705, 0.38, 2.096), tA: new THREE.Vector3(0.7, 0.7, -0.1), p: finB, n: dirB, raccord: false },
+  ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: 0.022, materiau: matBoyau, sol: SOL, cote, raccord: b.raccord ? { longueur: 0.06, materiau: matRaccord } : null }) }));
+  {
+    // embout serti de B sur son orifice (avec l'arc, sur la tête)
+    const e = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 14).rotateX(-Math.PI / 2).translate(0, 0, -0.03), matRaccord);
+    e.position.copy(pB);
+    gT.add(e);
+  }
+  for (const b of boyauxT) vivant.add(b.boyau.objet);
+  const _mT = new THREE.Matrix4(), _w = new THREE.Vector3(), _d = new THREE.Vector3();
+  function majBoyauxT(p, maj = true) {
+    _mT.copy(machine.matrix).multiply(gB.matrix).multiply(_mt.makeTranslation(-p, 0, 0));
+    const L = [];
+    for (const b of boyauxT) {
+      _w.copy(b.p).applyMatrix4(_mT);
+      _d.copy(b.n).transformDirection(_mT);
+      if (maj) b.boyau.maj(b.A, b.tA, _w, _d); else L.push(b.boyau.tendu(b.A, b.tA, _w, _d));
+    }
+    return L;
+  }
+  const _mt = new THREE.Matrix4();
+  {
+    // longueur : boyaux tendus quand la table est au bout de sa course (avant ou arrière), plus un peu de mou
+    const a = majBoyauxT(0, false), b = majBoyauxT(C, false);
+    boyauxT.forEach((x, k) => { x.boyau.L = Math.max(a[k], b[k]) * 1.1; });
+  }
+
+  const tout = new THREE.Group();
+  tout.add(machine, vivant);
+
   progres(1, 'Prête');
 
   const ETAPES = [
@@ -285,6 +348,7 @@ export async function charger({ qualite, pause, progres }) {
     const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
     gT.position.set(-e.p + a * Math.sin(temps * 97), a * Math.sin(temps * 131 + 1), a * Math.sin(temps * 113 + 2));
     gM.rotation.x = e.rotation;
+    majBoyauxT(e.p);
     train.matrix.copy(_m.makeTranslation(e.tige, AXIS_Y, 0)).multiply(_r.makeRotationX(e.angleTige));
     neuve.visible = !!e.neuve;
     if (e.neuve) neuve.matrix.copy(_m.makeTranslation(e.neuve.x, AXIS_Y + e.neuve.y, 0)).multiply(_r.makeRotationX(e.neuve.a));
@@ -347,7 +411,7 @@ export async function charger({ qualite, pause, progres }) {
   const sortie = new THREE.Vector3(fx0 - 0.02, COLLET.y, 0);
   return {
     decor,
-    objet: machine,
+    objet: tout,
     etapes: ETAPES,
     vues: {
       // caméras entre le front et la cage (x > −2,4), dégagées de la clôture, du garde-corps du plancher secondaire et des racks

@@ -1,0 +1,259 @@
+// Console de la STM-1500 (place de travail de la Visite Plancher MRI, equipement-stm.glb) rendue vivante :
+//   - cinq manomètres (PRESSURE GAUGE 0–5000 psi ; HOLD BACK, WATER PUMP, ROTATION PUMP 0–3000 psi ; FEED PUMP 0–400 psi) :
+//     le boîtier « CONSOLE SYSTEM » porte les cadrans peints dans sa texture (atlas de la visite, A1). Les cadrans y sont
+//     redessinés sans aiguille (même dessin que la visite, cadran(… sansAiguille)), et cinq aiguilles en mailles à part
+//     tournent dessus selon les pressions que donne la foreuse à chaque étape ;
+//   - quatre boutons de réglage du panneau du bas (PRESSURE GAUGE, SCREW ROD, TORQUE ROTATION, FAST FEED PRESS.) et LOW
+//     FEED PRESSURE : sortis du maillage noir de la console et tournés quand l'opérateur change un réglage.
+// La texture du boîtier est retournée verticalement à l'export (ligne d'image = 512 − y de l'atlas de la visite) : le
+// dessin se fait dans le repère de la visite, sous une symétrie.
+import * as THREE from 'three';
+
+const PI = Math.PI;
+const ENCRE = '#16140d';
+// atlas 1 de la visite (px d'une image de 512) : gros cadran, puis les quatre petits de gauche à droite
+const A1 = { gros: [384, 0, 128, 128], petits: [[384, 128, 88, 88], [384, 216, 88, 88], [384, 304, 88, 88], [384, 392, 88, 88]] };
+// échelles (visite, CADRANS_OPT) : n graduations majeures de « unite » psi
+export const CADRANS = [
+  { nom: 'PRESSURE GAUGE', fond0: '#f1e7c2', fond1: '#d6c99c', n: 10, pas: 2, unite: 500 },
+  { nom: 'HOLD BACK', n: 6, pas: 2, unite: 500 },
+  { nom: 'WATER PUMP', n: 6, pas: 2, unite: 500 },
+  { nom: 'FEED PUMP', n: 4, pas: 2, unite: 100 },
+  { nom: 'ROTATION PUMP', n: 6, pas: 2, unite: 500 },
+].map((o) => ({ fond0: '#f4f4ee', fond1: '#d6d6cf', ...o, max: o.n * o.unite }));
+
+function txt(g, s, x, y, px) {
+  g.font = `bold ${px}px Arial, Helvetica, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = ENCRE;
+  g.fillText(s, x, y);
+}
+
+/** Cadran sans aiguille (visite, cadran() avec sansAiguille), carré q = [x, y, côté] de l'atlas. */
+function cadran(g, q, o) {
+  const d = q[2], cx = q[0] + d / 2, cy = q[1] + d / 2, r = d / 2, A0 = 135;
+  const pol = (a, rr) => [cx + Math.cos((a * PI) / 180) * rr, cy + Math.sin((a * PI) / 180) * rr];
+  g.save(); g.beginPath(); g.rect(q[0], q[1], d, d); g.clip();
+  g.fillStyle = '#151617'; g.fillRect(q[0], q[1], d, d);
+  const gr = g.createRadialGradient(cx - r * 0.2, cy - r * 0.3, r * 0.1, cx, cy, r); gr.addColorStop(0, o.fond0); gr.addColorStop(1, o.fond1);
+  g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, r * 0.985, 0, 2 * PI); g.fill();
+  g.strokeStyle = '#131313'; g.lineCap = 'butt'; g.lineWidth = d * 0.012;
+  g.beginPath(); g.arc(cx, cy, r * 0.88, (A0 * PI) / 180, ((A0 + 270) * PI) / 180); g.stroke();
+  for (let k = 0; k <= o.n * 5; k++) {
+    const maj = k % 5 === 0, p0 = pol(A0 + (270 * k) / (o.n * 5), r * (maj ? 0.72 : 0.79)), p1 = pol(A0 + (270 * k) / (o.n * 5), r * 0.88);
+    g.lineWidth = maj ? d * 0.02 : d * 0.009; g.beginPath(); g.moveTo(p0[0], p0[1]); g.lineTo(p1[0], p1[1]); g.stroke();
+  }
+  for (let k = 0; k <= o.n; k += o.pas) { const p = pol(A0 + (270 * k) / o.n, r * 0.55); txt(g, String(k * o.unite), p[0], p[1], Math.max(7, Math.round(d * 0.088))); }
+  txt(g, 'psi', cx, cy + r * 0.34, Math.max(7, Math.round(d * 0.09)));
+  g.fillStyle = '#2a55a8'; g.fillRect(cx - r * 0.3, cy + r * 0.54, r * 0.6, Math.max(2, r * 0.07)); g.fillRect(cx - r * 0.18, cy + r * 0.66, r * 0.36, Math.max(1.5, r * 0.04));
+  g.fillStyle = 'rgba(255,255,255,0.2)'; g.beginPath(); g.arc(cx, cy, r * 0.97, PI * 1.22, PI * 1.78); g.arc(cx, cy - r * 0.62, r * 0.78, PI * 1.86, PI * 1.14, true); g.closePath(); g.fill();
+  const gv = g.createLinearGradient(cx - r, cy - r, cx + r, cy + r); gv.addColorStop(0, 'rgba(255,255,255,0.14)'); gv.addColorStop(0.45, 'rgba(255,255,255,0)'); gv.addColorStop(1, 'rgba(60,50,30,0.16)');
+  g.fillStyle = gv; g.beginPath(); g.arc(cx, cy, r * 0.985, 0, 2 * PI); g.fill();
+  g.strokeStyle = 'rgba(20,20,20,0.85)'; g.lineWidth = d * 0.03; g.beginPath(); g.arc(cx, cy, r * 0.985, 0, 2 * PI); g.stroke();
+  g.restore();
+}
+
+/** Point du maillage (monde) et directions monde des axes u et v de la texture, au point (u, v) de la texture. */
+function pointUV(mesh, u, v) {
+  const g = mesh.geometry, P = g.attributes.position, U = g.attributes.uv, I = g.index;
+  const n = I ? I.count : P.count, id = (k) => (I ? I.getX(k) : k);
+  const a = new THREE.Vector2(), b = new THREE.Vector2(), c = new THREE.Vector2();
+  for (let k = 0; k < n; k += 3) {
+    const ia = id(k), ib = id(k + 1), ic = id(k + 2);
+    a.fromBufferAttribute(U, ia); b.fromBufferAttribute(U, ib); c.fromBufferAttribute(U, ic);
+    const d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y);
+    if (Math.abs(d) < 1e-12) continue;
+    const l1 = ((b.y - c.y) * (u - c.x) + (c.x - b.x) * (v - c.y)) / d, l2 = ((c.y - a.y) * (u - c.x) + (a.x - c.x) * (v - c.y)) / d, l3 = 1 - l1 - l2;
+    if (l1 < -1e-4 || l2 < -1e-4 || l3 < -1e-4) continue;
+    const pa = new THREE.Vector3().fromBufferAttribute(P, ia).applyMatrix4(mesh.matrixWorld);
+    const pb = new THREE.Vector3().fromBufferAttribute(P, ib).applyMatrix4(mesh.matrixWorld);
+    const pc = new THREE.Vector3().fromBufferAttribute(P, ic).applyMatrix4(mesh.matrixWorld);
+    const p = pa.clone().multiplyScalar(l1).addScaledVector(pb, l2).addScaledVector(pc, l3);
+    // jacobien : dP = du·Pu + dv·Pv
+    const e1 = pb.clone().sub(pa), e2 = pc.clone().sub(pa), du1 = b.x - a.x, dv1 = b.y - a.y, du2 = c.x - a.x, dv2 = c.y - a.y;
+    const det = du1 * dv2 - du2 * dv1;
+    const Pu = e1.clone().multiplyScalar(dv2).addScaledVector(e2, -dv1).divideScalar(det);
+    const Pv = e2.clone().multiplyScalar(du1).addScaledVector(e1, -du2).divideScalar(det);
+    return { p, Pu, Pv };
+  }
+  return null;
+}
+
+/** Retire d'un maillage indexé les triangles dont le centre (monde) répond à « dedans ». */
+function retirerTriangles(mesh, dedans, filtre = () => true) {
+  const g = mesh.geometry, P = g.attributes.position, I = g.index;
+  if (!I) return;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), garde = [];
+  for (let k = 0; k < I.count; k += 3) {
+    a.fromBufferAttribute(P, I.getX(k)).applyMatrix4(mesh.matrixWorld);
+    b.fromBufferAttribute(P, I.getX(k + 1)).applyMatrix4(mesh.matrixWorld);
+    c.fromBufferAttribute(P, I.getX(k + 2)).applyMatrix4(mesh.matrixWorld);
+    if (!(filtre(I.getX(k)) && dedans(a.add(b).add(c).multiplyScalar(1 / 3)))) garde.push(I.getX(k), I.getX(k + 1), I.getX(k + 2));
+  }
+  if (garde.length < I.count) g.setIndex(garde);
+}
+
+/** Aiguille effilée et moyeu, dans le plan XY (pointe vers +X), à poser sur le cadran. */
+function geoAiguille(r) {
+  const l0 = 0.03 * r, l1 = 0.012 * r, z1 = -0.0012, z2 = -0.0016, nS = 14; // −Z : hors du boîtier (Z = x × y de l'atlas entre dans la face)
+  const p = [-0.2 * r, -l0, z1, 0.7 * r, -l1, z1, 0.74 * r, 0, z1, 0.7 * r, l1, z1, -0.2 * r, l0, z1];
+  const ix = [0, 1, 3, 1, 2, 3, 0, 3, 4];
+  p.push(0, 0, z2);
+  for (let s = 0; s < nS; s++) { p.push(Math.cos((s / nS) * 2 * PI) * 0.1 * r, Math.sin((s / nS) * 2 * PI) * 0.1 * r, z2); ix.push(5, 6 + s, 6 + ((s + 1) % nS)); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  g.setIndex(ix);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Console animée. groupe : décor (plancher) déjà placé, pas encore dans la scène (son repère est celui du monde).
+ *  Rend { objet (aiguilles et boutons, repère du monde), maj(dt, { psi: [5 valeurs], boutons: { id: angle } }) } ou null. */
+export function consoleSTM(groupe) {
+  groupe.updateMatrixWorld(true);
+  let boitier = null, noir = null;
+  let rouge = null, chrome = null;
+  groupe.traverse((o) => { if (o.name === 'Console63_boitier') boitier = o; else if (o.name === 'Console_5') noir = o; else if (o.name === 'Console_8') rouge = o; else if (o.name === 'Console_12') chrome = o; });
+  if (!boitier?.material?.map?.image) return null;
+
+  // ---- cadrans redessinés sans aiguille
+  const img = boitier.material.map.image, W = img.width;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = img.height;
+  const g = cv.getContext('2d');
+  g.drawImage(img, 0, 0);
+  g.save();
+  g.scale(W / 512, W / 512);
+  g.translate(0, 512); g.scale(1, -1); // texture retournée à l'export
+  CADRANS.forEach((o, k) => cadran(g, k ? A1.petits[k - 1] : A1.gros, o));
+  g.restore();
+  boitier.material.map.image = cv; // texture partagée : tous les maillages qui la portent sont redessinés
+  boitier.material.map.needsUpdate = true;
+  const objet = new THREE.Group();
+  objet.name = 'console-vivante';
+
+  // ---- aiguilles : centre de chaque cadran retrouvé par la texture (u = x / 512, v = 1 − y / 512)
+  const matAig = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.5, metalness: 0.2, side: THREE.DoubleSide });
+  const aiguilles = CADRANS.map((o, k) => {
+    const q = k ? A1.petits[k - 1] : A1.gros, d = q[2];
+    const t = pointUV(boitier, (q[0] + d / 2) / 512, 1 - (q[1] + d / 2) / 512);
+    if (!t) return null;
+    // axes du cadran dans le monde : x de l'atlas = +u, y de l'atlas (vers le bas) = −v
+    const ex = t.Pu.clone().divideScalar(512), ey = t.Pv.clone().divideScalar(-512);
+    const r = (d / 2) * ex.length();
+    const X = ex.clone().normalize(), Y = ey.clone().normalize(), Z = new THREE.Vector3().crossVectors(X, Y).normalize();
+    const pivot = new THREE.Group();
+    pivot.matrixAutoUpdate = false;
+    pivot.matrix.makeBasis(X, Y, Z).setPosition(t.p);
+    const m = new THREE.Mesh(geoAiguille(r), matAig);
+    m.matrixAutoUpdate = false;
+    pivot.add(m);
+    objet.add(pivot);
+    return { m, val: 0, centre: t.p, r, Z, pivot };
+  });
+  // les aiguilles fixes du modèle de la console (maillages noir et rouge) sont retirées : triangles au ras du cadran
+  const surCadran = (c) => aiguilles.some((a) => a && c.distanceTo(a.centre) < a.r * 0.9);
+  for (const o of [noir, rouge]) if (o) retirerTriangles(o, surCadran);
+  // Boîtiers chromés des cadrans : prismes à 8 à 12 pans dans le modèle de la console (côtés droits visibles) ;
+  // remplacés par des boîtiers tournés, ronds et lisses (lunette arrondie à l'avant, corps cylindrique, fond), de même
+  // diamètre et de même profondeur (relevés sur le maillage : lunette à 1,07 r, corps jusqu'à 0,68 r derrière le cadran).
+  if (chrome) {
+    const _d = new THREE.Vector3();
+    retirerTriangles(chrome, (c) => aiguilles.some((a) => {
+      if (!a) return false;
+      _d.subVectors(c, a.centre);
+      const ax = _d.dot(a.Z), rad = Math.sqrt(Math.max(0, _d.lengthSq() - ax * ax));
+      return rad < a.r * 1.3 && ax > -0.012 && ax < a.r * 0.8;
+    }));
+    // profil (rayon, profondeur) en fractions du rayon du cadran ; profondeur négative = devant le cadran
+    const PROFIL = [[0.95, 0.01], [0.965, -0.045], [1.0, -0.075], [1.05, -0.08], [1.095, -0.06], [1.115, -0.02], [1.11, 0.03],
+      [1.075, 0.08], [1.07, 0.6], [1.04, 0.67], [0.6, 0.69], [0.05, 0.69]];
+    for (const a of aiguilles) {
+      if (!a) continue;
+      const g = new THREE.LatheGeometry(PROFIL.map(([r, z]) => new THREE.Vector2(r * a.r, z * a.r)), 72).rotateX(Math.PI / 2);
+      g.computeVertexNormals();
+      const m = new THREE.Mesh(g, chrome.material);
+      m.castShadow = true; m.receiveShadow = true;
+      a.pivot.add(m);
+    }
+  }
+  // … et celles que la visite avait posées (groupe arrêté, à zéro), fondues dans le boîtier : texture de la pastille noire
+  const UVb = boitier.geometry.attributes.uv;
+  retirerTriangles(boitier, surCadran, (i) => { const u = UVb.getX(i) * 512, y = (1 - UVb.getY(i)) * 512; return u > 478 && u < 508 && y > 318 && y < 344; });
+  // dans le repère du cadran, y vers le bas : l'aiguille à la fraction f fait l'angle 135° + 270° f (sens horaire à l'écran)
+  const poserAiguille = (a) => { a.m.matrix.makeRotationZ(((135 + 270 * a.val) * PI) / 180); a.m.matrixWorldNeedsUpdate = true; };
+  aiguilles.forEach((a) => a && poserAiguille(a));
+
+  // ---- boutons de réglage : triangles du maillage noir en saillie du panneau du bas, autour de chaque axe
+  // (centres relevés sur le maillage : panneau vertical en x ≈ −3,80, face vers −X)
+  const BOUTONS = [
+    { id: 'manometre', y: 1.222, z: 1.580 }, { id: 'vissage', y: 1.224, z: 1.700 },
+    { id: 'couple', y: 1.224, z: 1.812 }, { id: 'avanceRapide', y: 1.224, z: 1.930 }, { id: 'avanceLente', y: 1.138, z: 1.900 },
+  ];
+  const boutons = {};
+  if (noir) {
+    const G = noir.geometry, P = G.attributes.position, Nn = G.attributes.normal, I = G.index;
+    const n = I ? I.count : P.count, id = (k) => (I ? I.getX(k) : k);
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const garde = [], pris = BOUTONS.map(() => []);
+    for (let k = 0; k < n; k += 3) {
+      a.fromBufferAttribute(P, id(k)).applyMatrix4(noir.matrixWorld);
+      b.fromBufferAttribute(P, id(k + 1)).applyMatrix4(noir.matrixWorld);
+      c.fromBufferAttribute(P, id(k + 2)).applyMatrix4(noir.matrixWorld);
+      a.add(b).add(c).multiplyScalar(1 / 3);
+      let j = -1;
+      if (a.x < -3.80 && a.x > -3.88) j = BOUTONS.findIndex((B) => Math.hypot(a.y - B.y, a.z - B.z) < 0.028);
+      (j < 0 ? garde : pris[j]).push(id(k), id(k + 1), id(k + 2));
+    }
+    if (I && garde.length < n) {
+      G.setIndex(garde);
+      const N3 = new THREE.Matrix3().getNormalMatrix(noir.matrixWorld), v = new THREE.Vector3();
+      BOUTONS.forEach((B, j) => {
+        const t = pris[j];
+        if (!t.length) return;
+        const bb = new THREE.Box3();
+        for (const i of t) bb.expandByPoint(v.fromBufferAttribute(P, i).applyMatrix4(noir.matrixWorld));
+        const centre = bb.getCenter(new THREE.Vector3());
+        const p = [], nn = [];
+        for (const i of t) {
+          v.fromBufferAttribute(P, i).applyMatrix4(noir.matrixWorld).sub(centre); p.push(v.x, v.y, v.z);
+          v.fromBufferAttribute(Nn, i).applyMatrix3(N3).normalize(); nn.push(v.x, v.y, v.z);
+        }
+        const gg = new THREE.BufferGeometry();
+        gg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+        gg.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3));
+        const pivot = new THREE.Group();
+        pivot.position.copy(centre);
+        const me = new THREE.Mesh(gg, noir.material);
+        me.castShadow = noir.castShadow; me.receiveShadow = true;
+        pivot.add(me);
+        objet.add(pivot);
+        boutons[B.id] = { pivot, angle: 0, cible: 0 };
+      });
+    }
+  }
+
+  // ---- mise à jour : pressions (psi) visées, aiguilles amorties (montée vive, descente plus lente, comme un manomètre
+  // à bain de glycérine) ; boutons tournés vers leur angle de réglage (un quart de tour en une seconde au plus)
+  return {
+    objet,
+    boutons: Object.keys(boutons),
+    maj(dt, etat) {
+      if (!etat) return;
+      aiguilles.forEach((a, k) => {
+        if (!a) return;
+        const cible = Math.max(0, Math.min(1.02, (etat.psi[k] || 0) / CADRANS[k].max));
+        const e = cible - a.val;
+        if (Math.abs(e) < 1e-4) return;
+        a.val += e * (1 - Math.exp(-dt / (e > 0 ? 0.25 : 0.6)));
+        poserAiguille(a);
+      });
+      for (const [k, B] of Object.entries(boutons)) {
+        const cible = etat.boutons?.[k] ?? 0;
+        if (Math.abs(cible - B.angle) < 1e-4) continue;
+        const pas = Math.min(Math.abs(cible - B.angle), dt * (PI / 2));
+        B.angle += Math.sign(cible - B.angle) * pas;
+        B.pivot.rotation.x = -B.angle; // vu de face (vers +X), sens horaire = vers la droite
+      }
+    },
+  };
+}
