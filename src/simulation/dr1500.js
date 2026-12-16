@@ -244,7 +244,7 @@ export async function charger({ qualite, pause, progres }) {
     // pied de la montée (bout du décor) et sa direction ; bout sur la tête (repère de la foreuse) et sa direction
     { A: new THREE.Vector3(-0.70, 0.395, 2.03), tA: new THREE.Vector3(0.7, 0.7, -0.15), p: pA, n: new THREE.Vector3(0, 0, 1), raccord: true },
     { A: new THREE.Vector3(-0.705, 0.38, 2.096), tA: new THREE.Vector3(0.7, 0.7, -0.1), p: finB, n: dirB, raccord: false },
-  ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: 0.022, materiau: matBoyau, sol: SOL, cote, raccord: b.raccord ? { longueur: 0.06, materiau: matRaccord } : null }) }));
+  ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: 0.022, materiau: matBoyau, sol: SOL, cote, courbure: 0.25, raccord: b.raccord ? { longueur: 0.06, materiau: matRaccord } : null }) }));
   {
     // embout serti de B sur son orifice (avec l'arc, sur la tête)
     const e = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 14).rotateX(-Math.PI / 2).translate(0, 0, -0.03), matRaccord);
@@ -253,13 +253,13 @@ export async function charger({ qualite, pause, progres }) {
   }
   for (const b of boyauxT) vivant.add(b.boyau.objet);
   const _mT = new THREE.Matrix4(), _w = new THREE.Vector3(), _d = new THREE.Vector3();
-  function majBoyauxT(p, maj = true) {
+  function majBoyauxT(p, maj = true, dt = 0) {
     _mT.copy(machine.matrix).multiply(gB.matrix).multiply(_mt.makeTranslation(-p, 0, 0));
     const L = [];
     for (const b of boyauxT) {
       _w.copy(b.p).applyMatrix4(_mT);
       _d.copy(b.n).transformDirection(_mT);
-      if (maj) b.boyau.maj(b.A, b.tA, _w, _d); else L.push(b.boyau.tendu(b.A, b.tA, _w, _d));
+      if (maj) b.boyau.maj(b.A, b.tA, _w, _d, dt); else L.push(b.boyau.tendu(b.A, b.tA, _w, _d));
     }
     return L;
   }
@@ -344,11 +344,14 @@ export async function charger({ qualite, pause, progres }) {
   const avancer = cycle.avancer;
 
   const _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
+  let tPrec = null;
   function poser(temps) {
     const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
     gT.position.set(-e.p + a * Math.sin(temps * 97), a * Math.sin(temps * 131 + 1), a * Math.sin(temps * 113 + 2));
     gM.rotation.x = e.rotation;
-    majBoyauxT(e.p);
+    const dt = tPrec === null ? 0 : Math.min(0.1, Math.max(0, temps - tPrec));
+    tPrec = temps;
+    majBoyauxT(e.p, true, dt);
     train.matrix.copy(_m.makeTranslation(e.tige, AXIS_Y, 0)).multiply(_r.makeRotationX(e.angleTige));
     neuve.visible = !!e.neuve;
     if (e.neuve) neuve.matrix.copy(_m.makeTranslation(e.neuve.x, AXIS_Y + e.neuve.y, 0)).multiply(_r.makeRotationX(e.neuve.a));

@@ -284,7 +284,7 @@ export async function charger({ qualite, pause, progres }) {
     // [pied (visite rotation-a / rotation-b), direction de départ, raccord de la tête]
     { A: pied(-0.86, 0.264, 2.044), tA: new THREE.Vector3(1, 0.55, -0.1), port: HEAD_PORTS[0], r: 0.022 },
     { A: pied(-0.861, 0.258, 2.097), tA: new THREE.Vector3(1, 0.5, -0.15), port: HEAD_PORTS[1], r: 0.022 },
-  ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: b.r, materiau: matBoyau, sol: SOL, cote, raccord: { longueur: 0.06, materiau: matRaccord } }) }));
+  ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: b.r, materiau: matBoyau, sol: SOL, cote, courbure: 0.25, raccord: { longueur: 0.06, materiau: matRaccord } }) }));
   // Boyau d'eau (visite, tracé « eau ») : de la vanne d'eau de la console, au sol le long de la paroi, puis souple
   // jusqu'à l'entrée d'eau de l'émerillon (bout du chapeau, raccord tourné vers l'arrière) : il suit l'émerillon quand la
   // tête avance et quand on le dévisse et le met de côté pour ajouter une tige.
@@ -295,7 +295,7 @@ export async function charger({ qualite, pause, progres }) {
     .map((p) => new THREE.Vector3(...p));
   vivant.add(tubeFixe(EAU_SOL, 0.02, matBoyau));
   const eauBoyau = { A: EAU_SOL[EAU_SOL.length - 1], tA: new THREE.Vector3(0.6, 1, -0.05), port: SWIVEL_PORT, r: 0.02 };
-  eauBoyau.boyau = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, raccord: { longueur: 0.07, materiau: matRaccord } });
+  eauBoyau.boyau = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, courbure: 0.15, raccord: { longueur: 0.07, materiau: matRaccord } });
   for (const b of [...boyaux, eauBoyau]) vivant.add(b.boyau.objet);
   // Raccord (repère de la foreuse) → monde, avec la pose du corps porteur ; direction de sortie du boyau.
   const _q = new THREE.Vector3(), _t = new THREE.Vector3();
@@ -306,17 +306,17 @@ export async function charger({ qualite, pause, progres }) {
     return out;
   }
   const _mE = new THREE.Matrix4();
-  function majBoyaux(mTete, mEm) {
+  function majBoyaux(mTete, mEm, dt) {
     for (const b of boyaux) {
       bout(mTete, b.port, NT, _q, _t);
       _t.addScaledVector(cote, 0.6).normalize(); // sortie du coude, puis le boyau tourne vers la console
-      b.boyau.maj(b.A, b.tA, _q, _t);
+      b.boyau.maj(b.A, b.tA, _q, _t, dt);
     }
     bout(mEm, eauBoyau.port, NE, _q, _t);
-    eauBoyau.boyau.maj(eauBoyau.A, eauBoyau.tA, _q, _t);
+    eauBoyau.boyau.maj(eauBoyau.A, eauBoyau.tA, _q, _t, dt);
   }
-  // Longueurs : boyaux tendus dans la pose la plus éloignée (tête au bout arrière de sa course ; émerillon sur une tige
-  // neuve ou porté derrière la tête pendant l'ajout), plus un peu de mou.
+  // Longueurs : boyaux tendus dans la pose la plus éloignée (tête au bout arrière de sa course ; émerillon au bout
+  // d'une tige neuve, tout en haut), plus un peu de mou.
   {
     const pTete = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: S });
     for (const b of boyaux) {
@@ -324,14 +324,9 @@ export async function charger({ qualite, pause, progres }) {
       _t.addScaledVector(cote, 0.6).normalize();
       b.boyau.L = b.boyau.tendu(b.A, b.tA, _q, _t) * 1.1;
     }
-    let lmax = 0;
-    for (const [tige, dx, dy] of [[-ROD_L, 0, 0], [0, -ROD_L, 0.62]]) {
-      const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: S, tige });
-      _mE.makeTranslation(dx, dy, 0).multiply(J.get('Emerillon'));
-      bout(_mE, eauBoyau.port, NE, _q, _t);
-      lmax = Math.max(lmax, eauBoyau.boyau.tendu(eauBoyau.A, eauBoyau.tA, _q, _t));
-    }
-    eauBoyau.boyau.L = lmax * 1.1;
+    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: S, tige: -ROD_L });
+    bout(J.get('Emerillon'), eauBoyau.port, NE, _q, _t);
+    eauBoyau.boyau.L = eauBoyau.boyau.tendu(eauBoyau.A, eauBoyau.tA, _q, _t) * 1.1;
   }
 
   // Pressions lues aux manomètres (psi) et réglages de la console, selon l'étape (valeurs d'ordre de grandeur pour une
@@ -372,13 +367,12 @@ export async function charger({ qualite, pause, progres }) {
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles serre la tige ; la tête avance sur la poutre (course de 1 808 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance de 1 240 mm, jusqu\'au bout de la tige.' },
-    { titre: 'Ajout d\'une tige', texte: 'Eau coupée, émerillon dévissé et mis de côté, tête reculée ; la nouvelle tige est enfilée par l\'arrière de la broche creuse et vissée sur le train, puis l\'émerillon est revissé.' },
+    { titre: 'Ajout d\'une tige', texte: 'Eau coupée, émerillon dévissé et posé sur le plancher, tête reculée ; la nouvelle tige est enfilée par l\'arrière de la broche creuse et vissée sur le train, puis l\'émerillon est vissé sur son bout : c\'est la « rod swivel », la tige qui fore les 3 m suivants.' },
   ];
 
   const e = {
     etape: 0, t: 0, // étape et temps passé dans l'étape (s)
     avance: S, tige: -ROD_L, rotation: 0, angleTige: 0, rpm: 0,
-    emerillon: new THREE.Vector3(), // déplacement de l'émerillon mis de côté
     neuve: null, // { x, y, a } : nouvelle tige (repère du mât)
     eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01,
   };
@@ -412,12 +406,8 @@ export async function charger({ qualite, pause, progres }) {
       eauCible = T < 1.5 ? 1 : 0;
       e.serre = true;
       e.mandrin = T < 2.5;
-      // émerillon : dévissé (petit recul), levé, porté derrière la tête, puis posé sur le bout de la nouvelle tige
-      // (position voulue par rapport au bout du train avant l'ajout ; après l'ajout, le train a reculé d'une tige)
-      const leve = lisse((T - 2) / 2), porte = lisse((T - 4) / 4), pose2 = lisse((T - 19) / 2.5);
-      const devisse = 0.04 * (lisse((T - 1.5) / 0.5) - lisse((T - 21.5) / 0.8));
-      e.emerillon.set(-devisse - ROD_L * porte - e.tige, 0.62 * leve * (1 - pose2), 0);
-      // tête reculée jusqu'au bout de la course pendant que l'émerillon est de côté
+      // émerillon : dévissé, posé sur le plancher, puis vissé sur le bout de la nouvelle tige (voir emerillonAjout)
+      // tête reculée jusqu'au bout de la course pendant que l'émerillon est posé
       e.avance = mix(0, S, lisse((T - 5) / 6));
       // nouvelle tige : descendue derrière la tête, enfilée dans la broche, vissée (4 tours)
       if (T > 10 && T < 22.5) {
@@ -428,7 +418,7 @@ export async function charger({ qualite, pause, progres }) {
         // la nouvelle tige fait partie du train : le train recule d'une tige (même aspect), l'émerillon y est fixé
         e.tiges++; e.tige -= ROD_L;
       }
-      if (T > D.ajout) { e.etape = 1; e.t = 0; e.emerillon.set(0, 0, 0); e.serre = false; e.mandrin = true; }
+      if (T > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; }
     }
     // Rotation : montée et descente amorties (inertie de la broche et du moteur).
     e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * (rpmCible > e.rpm ? 1.4 : 2.2)));
@@ -445,11 +435,11 @@ export async function charger({ qualite, pause, progres }) {
   // marche ne revient pas dans le cycle d'une tige : elle se reconstruit d'après le début de la 1re course
   // (broche arrêtée, eau coupée).
   const DUREES = [D.marche, 0, D.reprise, 0, D.ajout];
-  const copierEtat = (s) => ({ ...s, emerillon: s.emerillon.clone(), neuve: s.neuve && { ...s.neuve }, depart: s.depart && { ...s.depart } });
+  const copierEtat = (s) => ({ ...s, neuve: s.neuve && { ...s.neuve }, depart: s.depart && { ...s.depart } });
   const cycle = repriseCycle({
     e, avancer: avancerCycle, nombre: ETAPES.length, rapide: 600,
     copier: copierEtat,
-    remettre: (x, s) => { const em = x.emerillon; Object.assign(x, s, { emerillon: em }); em.copy(s.emerillon); },
+    remettre: (x, s) => { Object.assign(x, s); },
     brute: () => (e.etape === 1 ? 1 - e.avance / S : e.etape === 3 ? 1 - e.avance / S2 : e.t / DUREES[e.etape]),
     synthese: { 0: { depuis: 1, faire: (s) => ({ ...s, etape: 0, t: 0, rpm: 0, eau: 0, mandrin: true, serre: false, neuve: null }) } },
   });
@@ -459,6 +449,63 @@ export async function charger({ qualite, pause, progres }) {
 
   const vibre = new THREE.Matrix4();
   const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
+
+  // Émerillon pendant l'ajout de tige (étape 5) : dévissé du bout de la tige forée, posé à plat sur le plancher à côté
+  // de la tête (sa hose se couche au sol), puis remonté et vissé sur le bout arrière de la nouvelle tige, qui devient la
+  // « rod swivel » : la tige qui fore les 3 m suivants, avec son bout pivotant où arrive l'eau.
+  // Matrices dans le repère de la machine ; « axe(tau) » : émerillon dans l'axe des tiges, reculé de tau le long du mât.
+  const bEm0 = new THREE.Box3();
+  for (const c of groupes.get('Emerillon')?.children || []) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); bEm0.union(c.geometry.boundingBox); }
+  const cEm = bEm0.getCenter(new THREE.Vector3()); // centre de l'émerillon au repos
+  const rEm = Math.max(0.03, Math.min(bEm0.max.y - bEm0.min.y, bEm0.max.z - bEm0.min.z) / 2);
+  const POSE_SOL = new THREE.Vector3(0.75, 0, 2.25); // place libre sur le plancher (monde), côté de la console, entre les boyaux et la paroi
+  const _e = { jm: new THREE.Matrix4(), ji: new THREE.Matrix4(), t: new THREE.Matrix4(), m: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(),
+    p0: new THREE.Vector3(), p1: new THREE.Vector3(), w: new THREE.Vector3(), p: new THREE.Vector3(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(),
+    q: new THREE.Quaternion(), s: new THREE.Vector3(), ax: new THREE.Vector3(), h: new THREE.Vector3() };
+  function emerillonAxe(J, tau, out) {
+    _e.jm.copy(J.get('Mat')); _e.ji.copy(_e.jm).invert();
+    return out.copy(_e.jm).multiply(_e.t.makeTranslation(tau, 0, 0)).multiply(_e.ji).multiply(J.get('Emerillon'));
+  }
+  function emerillonSol(J, out) {
+    // à plat : l'axe de l'émerillon (le long du mât basculé) ramené à l'horizontale, centre posé sur le plancher
+    const B0 = J.get('Emerillon');
+    B0.decompose(_e.p, _e.q, _e.s);
+    _e.ax.set(1, 0, 0).applyQuaternion(_e.q);
+    _e.h.set(_e.ax.x, 0, _e.ax.z).normalize();
+    _e.q1.setFromUnitVectors(_e.ax, _e.h).multiply(_e.q);
+    _e.p.copy(POSE_SOL).setY(SOL + rEm).applyMatrix4(_e.m.copy(machine.matrix).invert());
+    return out.compose(_e.p, _e.q1, _e.s.set(1, 1, 1)).multiply(_e.t.makeTranslation(-cEm.x, -cEm.y, -cEm.z));
+  }
+  /** Mélange de deux poses de l'émerillon (centre sur une courbe passant près de w, rotation interpolée). */
+  function emerillonEntre(A, B, u, w, out) {
+    _e.p0.copy(cEm).applyMatrix4(A); _e.p1.copy(cEm).applyMatrix4(B);
+    A.decompose(_e.p, _e.q0, _e.s); B.decompose(_e.p, _e.q1, _e.s);
+    const v = 1 - u;
+    _e.p.copy(_e.p0).multiplyScalar(v * v).addScaledVector(w, 2 * u * v).addScaledVector(_e.p1, u * u);
+    _e.q.slerpQuaternions(_e.q0, _e.q1, u);
+    out.compose(_e.p, _e.q, _e.s.set(1, 1, 1));
+    return out.multiply(_e.t.makeTranslation(-cEm.x, -cEm.y, -cEm.z));
+  }
+  function emerillonAjout(J, T, out) {
+    if (T < 2.3) return emerillonAxe(J, -0.04 * lisse((T - 1.5) / 0.8), out); // dévissé
+    if (T < 18.5) {
+      // descendu au plancher : d'abord écarté vers la console (hors de la poutre), puis posé
+      emerillonAxe(J, -0.04, _e.a); emerillonSol(J, _e.b);
+      _e.p0.copy(cEm).applyMatrix4(_e.a); _e.p1.copy(cEm).applyMatrix4(_e.b);
+      _e.w.set(_e.p0.x, _e.p0.y + 0.1, _e.p1.z);
+      return emerillonEntre(_e.a, _e.b, lisse((T - 2.3) / 2.2), _e.w, out);
+    }
+    if (T < 21.5) {
+      // remonté du côté de la console, puis amené dans l'axe sur le bout de la nouvelle tige
+      emerillonSol(J, _e.a); emerillonAxe(J, -ROD_L - 0.04, _e.b);
+      _e.p0.copy(cEm).applyMatrix4(_e.a); _e.p1.copy(cEm).applyMatrix4(_e.b);
+      _e.w.set(_e.p1.x + 0.3, _e.p1.y + 0.2, _e.p0.z);
+      return emerillonEntre(_e.a, _e.b, lisse((T - 18.5) / 3), _e.w, out);
+    }
+    return emerillonAxe(J, -ROD_L - 0.04 * (1 - lisse((T - 21.5) / 0.8)), out); // vissé sur la nouvelle tige
+  }
+  const _mEm = new THREE.Matrix4(), _mEi = new THREE.Matrix4();
+
   function poser(temps) {
     const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1 });
     // Petite vibration de la tête et de la table pendant le forage (broche à 900 tr/min, couronne sur le roc).
@@ -469,7 +516,12 @@ export async function charger({ qualite, pause, progres }) {
       if (!m) continue;
       g.matrix.copy(m);
       if (k === 'Tete' || k === 'Broche' || k === 'Table' || k === 'PignonMoteur' || k === 'Emerillon' || k === 'Emerillon_Rotor') g.matrix.premultiply(vibre);
-      if (k === 'Emerillon' || k === 'Emerillon_Rotor') g.matrix.premultiply(_m.makeTranslation(e.emerillon.x, e.emerillon.y, e.emerillon.z));
+      if ((k === 'Emerillon' || k === 'Emerillon_Rotor') && e.etape === 4 && e.t > 1.5 && e.t < 22.5) {
+        // l'émerillon quitte l'axe : sa pose remplace celle du squelette (le rotor garde sa place dans l'émerillon)
+        emerillonAjout(J, e.t, _mEm);
+        if (k === 'Emerillon_Rotor') _mEm.multiply(_mEi.copy(J.get('Emerillon')).invert()).multiply(m);
+        g.matrix.copy(_mEm);
+      }
       g.matrixWorldNeedsUpdate = true;
     }
     os.forEach((b) => { const m = J.get(b.name); if (m) b.matrix.copy(m); b.matrixWorldNeedsUpdate = true; });
@@ -485,9 +537,9 @@ export async function charger({ qualite, pause, progres }) {
       neuve.matrixAutoUpdate = false;
       neuve.matrixWorldNeedsUpdate = true;
     }
-    majBoyaux(groupes.get('Tete')?.matrix || J.get('Tete'), _mE.copy(groupes.get('Emerillon')?.matrix || J.get('Emerillon')));
     const dt = tPrec === null ? 0 : Math.min(0.1, Math.max(0, temps - tPrec));
     tPrec = temps;
+    majBoyaux(groupes.get('Tete')?.matrix || J.get('Tete'), _mE.copy(groupes.get('Emerillon')?.matrix || J.get('Emerillon')), dt);
     consoleV?.maj(dt, etatConsole(temps, dt));
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     coulee.material.opacity = Math.min(1, e.flaque * 3);

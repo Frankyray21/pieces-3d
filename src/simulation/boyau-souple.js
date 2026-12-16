@@ -1,20 +1,50 @@
-// Boyau souple entre un point fixe et une pièce qui bouge (tête de forage, émerillon) : tracé refait à chaque image.
-// Le boyau garde sa longueur : entre ses deux bouts (chacun avec sa direction de sortie du raccord), une courbe de Bézier
-// cubique, à laquelle on ajoute un mou qui pend (poids du boyau) ; la flèche du mou est cherchée (dichotomie) pour que
-// la longueur de la courbe soit celle du boyau. Quand la pièce s'approche, le mou grandit et l'excédent se couche sur
-// le plancher ; quand elle s'éloigne, le boyau se tend. Le tube est un maillage dont on réécrit les sommets.
+// Boyau souple entre un point fixe et une pièce qui bouge (tête de forage, émerillon), refait à chaque image.
+//
+// Le boyau est une corde pesante de longueur fixe, comme le « Cable Component » d'Unreal Engine : une chaîne de points
+// (intégration de Verlet) tenus à distance constante les uns des autres, tirés par leur poids, posés sur le plancher
+// (frottement), et raides en flexion (rayon de courbure minimal d'un boyau de 1 po). Les deux points de chaque bout sont
+// tenus par les raccords : le boyau sort dans l'axe du raccord. Quand la tête avance, le boyau suit avec un peu de
+// retard, se balance un peu puis se pose ; quand elle recule, il se tend.
+//
+// Au premier tracé, et quand un bout saute (reprise d'une étape, changement de vue de la simulation), la forme de
+// départ est une courbe de Bézier cubique entre les raccords, avec un mou qui pend, dont la flèche est cherchée pour que
+// la longueur soit celle du boyau ; la corde est ensuite laissée se poser un instant avant d'être montrée.
+// Le tube est un maillage dont on réécrit les sommets.
 import * as THREE from 'three';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
+const PAS = 1 / 120; // pas de la simulation (s)
+const ITERATIONS = 14; // passes de contraintes par pas
+const G = 9.81;
+
+/** Tient a et b à la distance l (poids inverses wa, wb : 0 = point tenu). min : seulement s'ils sont plus près. */
+function distance(a, b, l, wa, wb, min) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  const d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+  if (d < 1e-9 || (min && d >= l)) return;
+  const w = wa + wb;
+  if (!w) return;
+  const k = (d - l) / (d * w);
+  if (wa) { a.x += dx * k * wa; a.y += dy * k * wa; a.z += dz * k * wa; }
+  if (wb) { b.x -= dx * k * wb; b.y -= dy * k * wb; b.z -= dz * k * wb; }
+}
 
 export class BoyauSouple {
   /** rayon (m), materiau, longueur (m, sinon fixée au premier tracé : longueur sans mou × mou), sol (y du plancher),
-   *  cote : direction vers laquelle le mou s'écarte un peu (loin de la machine), raccord : embout serti au bout mobile. */
-  constructor({ rayon, materiau, longueur = null, mou = 1.08, sol = 0, cote = null, segments = 56, cotes = 10, raccord = null }) {
+   *  cote : direction vers laquelle le mou de départ s'écarte un peu (loin de la machine), raccord : embout serti au
+   *  bout mobile, courbure : rayon de courbure minimal (m), obstacles : fonctions qui repoussent un point hors d'un
+   *  volume (poutre, table…), physique : false pour garder la courbe calculée sans simulation. */
+  constructor({ rayon, materiau, longueur = null, mou = 1.08, sol = 0, cote = null, segments = 56, cotes = 10, raccord = null,
+    courbure = 0.2, amorti = 0.985, obstacles = null, physique = true }) {
     this.r = rayon; this.L = longueur; this.mou = mou; this.sol = sol + rayon;
     this.cote = cote ? cote.clone().normalize() : null;
     this.n = segments; this.m = cotes;
+    this.courbure = courbure; this.amorti = amorti; this.obstacles = obstacles || []; this.physique = physique;
     this.pts = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
+    this.prev = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
+    this.pret = false;
+    this._A0 = new THREE.Vector3(); this._B0 = new THREE.Vector3(); // bouts au tracé précédent
+    this._dA = new THREE.Vector3(); this._dB = new THREE.Vector3(); // directions de sortie des raccords
     const nv = (segments + 1) * (cotes + 1);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
@@ -42,7 +72,7 @@ export class BoyauSouple {
     }
   }
 
-  // point s de la courbe pour la flèche h (bouts : A, B ; poignées : A1, B1)
+  // point s de la courbe de départ pour la flèche h (bouts : A, B ; poignées : A1, B1)
   _point(s, h, out) {
     const u = 1 - s;
     out.copy(this.A).multiplyScalar(u * u * u)
@@ -64,11 +94,30 @@ export class BoyauSouple {
   /** Longueur du boyau tendu (sans mou) entre ces bouts : pour fixer la longueur d'après la pose la plus éloignée. */
   tendu(A, tA, B, tB) { this._prep(A, tA, B, tB); return this._longueur(0); }
 
-  /** A, tA : bout fixe et direction dans laquelle le boyau en sort ; B, tB : bout mobile (raccord) et direction de sortie. */
-  maj(A, tA, B, tB) {
+  /** A, tA : bout fixe et direction dans laquelle le boyau en sort ; B, tB : bout mobile (raccord) et direction de
+   *  sortie ; dt : temps écoulé depuis le tracé précédent (s ; 0 en pause : le boyau ne bouge pas). */
+  maj(A, tA, B, tB, dt = 0) {
     this._prep(A, tA, B, tB);
     if (this.L === null) this.L = this._longueur(0) * this.mou;
-    // flèche : dichotomie sur h (la longueur croît avec h)
+    if (!this.physique) { this._courbe(); this._tube(); return; }
+    const saut = !this.pret || this._A0.distanceTo(this.A) > 0.3 || this._B0.distanceTo(this.B) > 0.3;
+    if (saut) {
+      // forme de départ, puis la corde se pose (mouvement fortement amorti) avant d'être montrée
+      this._courbe();
+      for (let i = 0; i <= this.n; i++) this.prev[i].copy(this.pts[i]);
+      this._A0.copy(this.A); this._B0.copy(this.B);
+      this.pret = true;
+      this._simuler(1.2, 0.9);
+    } else if (dt > 0) this._simuler(Math.min(dt, 0.1), this.amorti);
+    else if (this._A0.distanceToSquared(this.A) > 1e-6 || this._B0.distanceToSquared(this.B) > 1e-6) {
+      this._simuler(0.15, 0.85); // en pause, un bout a bougé (reprise d'étape, réglage) : la corde se replace
+    }
+    this._A0.copy(this.A); this._B0.copy(this.B);
+    this._tube();
+  }
+
+  // courbe de départ : flèche cherchée par dichotomie (la longueur croît avec h)
+  _courbe() {
     let h = 0;
     if (this._longueur(0) < this.L) {
       let lo = 0, hi = 0.5;
@@ -77,24 +126,63 @@ export class BoyauSouple {
       h = (lo + hi) / 2;
     }
     for (let i = 0; i <= this.n; i++) this._point(i / this.n, h, this.pts[i]);
-    this._tube();
+  }
+
+  // corde pesante sur la durée T (s), en pas fixes ; les bouts glissent de leur place précédente à la nouvelle
+  _simuler(T, amorti) {
+    const n = this.n, P = this.pts, Q = this.prev, l0 = this.L / n;
+    const N = Math.max(1, Math.min(96, Math.ceil(T / PAS - 1e-6))), h = T / N, chute = G * h * h;
+    // distance minimale entre deux points séparés d'un point : rayon de courbure minimal
+    const th = Math.min(1.2, l0 / Math.max(this.courbure, 1e-3)), dmin = 2 * l0 * Math.cos(th / 2);
+    const w = (i) => (i <= 1 || i >= n - 1 ? 0 : 1);
+    const sol = this.sol, obs = this.obstacles, frot = 0.3;
+    for (let s = 1; s <= N; s++) {
+      for (let i = 2; i <= n - 2; i++) {
+        const p = P[i], q = Q[i];
+        const vx = (p.x - q.x) * amorti, vy = (p.y - q.y) * amorti, vz = (p.z - q.z) * amorti;
+        q.copy(p);
+        p.x += vx; p.y += vy - chute; p.z += vz;
+      }
+      // raccords : bout et point suivant tenus dans l'axe de sortie
+      const k = s / N;
+      _a.lerpVectors(this._A0, this.A, k); _b.lerpVectors(this._B0, this.B, k);
+      P[0].copy(_a); P[1].copy(_a).addScaledVector(this._dA, l0);
+      P[n].copy(_b); P[n - 1].copy(_b).addScaledVector(this._dB, l0);
+      for (const i of [0, 1, n - 1, n]) Q[i].copy(P[i]);
+      for (let it = 0; it < ITERATIONS; it++) {
+        // aller et retour : la longueur se répartit des deux côtés
+        if (it & 1) for (let i = n - 1; i >= 0; i--) distance(P[i], P[i + 1], l0, w(i), w(i + 1), false);
+        else for (let i = 0; i < n; i++) distance(P[i], P[i + 1], l0, w(i), w(i + 1), false);
+        for (let i = 0; i < n - 1; i++) distance(P[i], P[i + 2], dmin, w(i), w(i + 2), true);
+        for (let i = 2; i <= n - 2; i++) {
+          const p = P[i];
+          for (const f of obs) f(p, this.r);
+          if (p.y < sol) p.y = sol;
+        }
+      }
+      // frottement sur le plancher : la partie couchée glisse peu
+      for (let i = 2; i <= n - 2; i++) {
+        if (P[i].y <= sol + 1e-4) { Q[i].x += (P[i].x - Q[i].x) * frot; Q[i].z += (P[i].z - Q[i].z) * frot; }
+      }
+    }
   }
 
   _prep(A, tA, B, tB) {
     let Bb = B;
+    this._dB.copy(tB).normalize();
     if (this.embout) {
       // l'embout prolonge le raccord ; le boyau part du bout de l'embout
-      _c.copy(tB).normalize();
-      const q = new THREE.Quaternion().setFromUnitVectors(_d.set(0, 1, 0), _c);
+      const q = new THREE.Quaternion().setFromUnitVectors(_d.set(0, 1, 0), this._dB);
       this.embout.matrix.compose(B, q, _d.set(1, 1, 1));
       this.embout.matrixWorldNeedsUpdate = true;
-      Bb = (this._Bb ||= new THREE.Vector3()).copy(B).addScaledVector(_c, this.lEmbout);
+      Bb = (this._Bb ||= new THREE.Vector3()).copy(B).addScaledVector(this._dB, this.lEmbout);
     }
+    this._dA.copy(tA).normalize();
     const corde = A.distanceTo(Bb);
     const k = Math.min(0.45, 0.4 * corde);
     this.A = (this._A ||= new THREE.Vector3()).copy(A); this.B = (this._B ||= new THREE.Vector3()).copy(Bb);
-    this.A1 = (this._A1 ||= new THREE.Vector3()).copy(A).addScaledVector(_c.copy(tA).normalize(), k);
-    this.B1 = (this._B1 ||= new THREE.Vector3()).copy(Bb).addScaledVector(_c.copy(tB).normalize(), k);
+    this.A1 = (this._A1 ||= new THREE.Vector3()).copy(A).addScaledVector(this._dA, k);
+    this.B1 = (this._B1 ||= new THREE.Vector3()).copy(Bb).addScaledVector(this._dB, k);
   }
 
   // anneaux du tube : repère transporté le long de la courbe (pas de vrille)
@@ -119,6 +207,30 @@ export class BoyauSouple {
     }
     P.needsUpdate = true; N.needsUpdate = true;
   }
+}
+
+/** Obstacle en boîte orientée pour les boyaux : matrice (monde) de la boîte, demi-tailles dans son repère. Un point du
+ *  boyau entré dans la boîte (agrandie du rayon du boyau) en ressort par la face la plus proche. La matrice peut être
+ *  changée à chaque image (boîte qui suit la poutre ou la table). */
+export function obstacleBoite(matrice, demi) {
+  const inv = new THREE.Matrix4(), p = new THREE.Vector3();
+  let version = -1;
+  const f = (pt, r) => {
+    if (f.version !== version) { inv.copy(f.matrice).invert(); version = f.version; }
+    p.copy(pt).applyMatrix4(inv);
+    const hx = demi.x + r, hy = demi.y + r, hz = demi.z + r;
+    const ex = hx - Math.abs(p.x), ey = hy - Math.abs(p.y), ez = hz - Math.abs(p.z);
+    if (ex <= 0 || ey <= 0 || ez <= 0) return;
+    if (ex < ey && ex < ez) p.x = Math.sign(p.x || 1) * hx;
+    else if (ey < ez) p.y = Math.sign(p.y || 1) * hy;
+    else p.z = Math.sign(p.z || 1) * hz;
+    pt.copy(p.applyMatrix4(f.matrice));
+  };
+  f.matrice = matrice;
+  f.version = 0;
+  /** À appeler quand la matrice a changé. */
+  f.changer = () => { f.version++; };
+  return f;
 }
 
 /** Tube fixe le long d'une suite de points (même allure que les boyaux souples). */
