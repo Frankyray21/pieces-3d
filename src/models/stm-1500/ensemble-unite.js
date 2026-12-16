@@ -54,10 +54,10 @@ function arrondir(pts, r) {
 
 /**
  * Lissage d'un boyau : un vrai boyau ne fait ni coude vif ni marche d'escalier. Points rééchantillonnés tous les 2 cm,
- * puis lissage laplacien (rayon d'environ 12 cm) ; les 10 premiers et derniers centimètres (embouts sertis, sortie
+ * puis lissage laplacien (rayon d'environ 17 cm) ; les 10 premiers et derniers centimètres (embouts sertis, sortie
  * droite des raccords) ne bougent pas ; jamais sous le plancher.
  */
-function lisser(pts, r, { pas = 0.02, fixe = 0.1, tours = 36 } = {}) {
+function lisser(pts, r, { pas = 0.02, fixe = 0.1, tours = 70 } = {}) {
   if (pts.length < 3) return pts;
   const ech = [pts[0].clone()];
   for (let k = 1; k < pts.length; k++) {
