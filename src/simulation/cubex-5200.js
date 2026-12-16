@@ -311,7 +311,8 @@ export async function charger({ qualite, pause, progres }) {
       }
     },
     son() {
-      return { moteur: 0.8, hz: 50, rotation: Math.abs(e.rpm) / TR_MIN * 0.6, trMin: Math.abs(e.rpm) * 8, eau: 0, air: e.air, frappe: e.frappe > 0.5 ? FRAPPE : 0 };
+      return { moteur: 0.8, hz: 50, rotation: Math.abs(e.rpm) / TR_MIN * 0.6, trMin: Math.abs(e.rpm) * 8, eau: 0, air: e.air, frappe: e.frappe > 0.5 ? FRAPPE : 0,
+        ventilation: 1 };
     },
     tremblement() { return e.frappe * 0.0016; },
     mesures() {

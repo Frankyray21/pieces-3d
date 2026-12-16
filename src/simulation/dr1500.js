@@ -180,7 +180,7 @@ export async function charger({ qualite, pause, progres }) {
     gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     xf.fillStyle = gr; xf.fillRect(0, 0, 256, 256);
   }
-  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: 0.04, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cf), depthWrite: false, envMapIntensity: 1.6 }));
+  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x4b463f, roughness: 0.05, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cf), depthWrite: false, envMapIntensity: 1.6 }));
   flaque.rotation.x = -Math.PI / 2;
   flaque.position.set(fx0 - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
@@ -199,7 +199,7 @@ export async function charger({ qualite, pause, progres }) {
   }
   const hC = Math.max(0.1, COLLET.y);
   const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, hC), new THREE.MeshStandardMaterial({
-    color: 0x1e1b18, roughness: 0.06, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
+    color: 0x6a645b, roughness: 0.12, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
     polygonOffset: true, polygonOffsetFactor: -2,
   }));
   coulee.rotation.y = -Math.PI / 2;
@@ -443,7 +443,8 @@ export async function charger({ qualite, pause, progres }) {
     },
     son() {
       const fore = e.etape === 1 || e.etape === 3;
-      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4 };
+      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4,
+        ventilation: 1 };
     },
     tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
     mesures() {

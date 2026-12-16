@@ -5,7 +5,8 @@
 //
 // Les repères viennent de la machine : m.reperes() → [{ id, nom, texte, point(cible), vue?, etapes?, source? }]
 // (stm-1500.js, dr1500.js, cubex-5200.js, compresseurs.js). point(cible) écrit la position monde du point d'ancrage à
-// l'instant présent ; vue : { pos, cible } facultative ; etapes : indices des étapes où l'organe compte le plus.
+// l'instant présent, ou renvoie false quand l'organe n'est pas montré (son étiquette se cache) ; vue : { pos, cible }
+// facultative ; etapes : indices des étapes où l'organe compte le plus.
 //
 // Coût : rien tant que le bouton est éteint (aucune fonction par image). Allumées, les étiquettes sont projetées une
 // fois par image, juste avant le rendu (caméra à jour), et placées par transform ; pas de lancer de rayon.
@@ -106,9 +107,9 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
     const retenus = [];
     let n = 0;
     for (const e of ordre) {
-      e.r.point(e.p);
+      const present = e.r.point(e.p) !== false; // false : l'organe n'est pas montré en ce moment (tube, overshot)
       v.copy(e.p).project(cam);
-      const devant = v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
+      const devant = present && v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02;
       if (!devant || (n >= max && e !== ets[choisi])) { montrer(e, false); continue; }
       e.px = (v.x + 1) * 0.5 * W; e.py = (1 - v.y) * 0.5 * H;
       retenus.push(e);
@@ -250,6 +251,7 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
   /** Caméra vers l'organe : vue du repère, sinon à environ 2 m du point, du côté d'où l'on regarde déjà (dégagé). */
   function voir(r) {
     const p = r.point(new THREE.Vector3());
+    if (p === false) return; // organe plus montré (tube intérieur, overshot)
     let pos, cible;
     if (r.vue) ({ pos, cible } = r.vue);
     else {

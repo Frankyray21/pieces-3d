@@ -7,8 +7,11 @@
 //   2. 1re course : la tête avance de 1 808 mm, le mandrin fermé entraîne la tige ;
 //   3. reprise de course : rotation arrêtée, serre-tiges fermé, mandrin ouvert, la tête recule le long de la tige ;
 //   4. 2e course : 1 240 mm, jusqu'au bout de la tige ;
-//   5. ajout d'une tige : émerillon dévissé et mis de côté, tête reculée, nouvelle tige enfilée par l'arrière de la
-//      broche creuse et vissée sur le train, émerillon revissé ; puis le cycle reprend.
+//   5. carotte et ajout d'une tige : émerillon dévissé et posé au plancher ; le overshot descend au bout du câble du
+//      treuil, accroche le tube intérieur plein et le remonte ; le tube sort à l'arrière du train de tiges et va à la
+//      table à carottes, un tube vide est enfilé dans les tiges ; tête reculée, nouvelle tige enfilée par l'arrière de
+//      la broche creuse et vissée sur le train, émerillon revissé ; l'eau pousse le tube vide au fond, où il se
+//      verrouille ; puis le cycle reprend.
 // Vitesses : rotation 900 tr/min (au plus 1 200), pénétration d'environ 10 cm/min dans le roc dur (valeur non validée),
 // eau 30 L/min (guide Epiroc, taille B : 23 à 36 L/min). Le forage est accéléré (réglable) ; les manœuvres restent en temps réel.
 // La tige de forage (taille B, Ø 55,6 mm) n'est pas une pièce du manuel : comme pour l'export animé
@@ -66,6 +69,23 @@ function materiauTige() {
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return new THREE.MeshStandardMaterial({ map: t, metalness: 0.75, roughness: 0.38, envMapIntensity: 1.2 });
+}
+
+/** Tube intérieur du carottier à câble : acier sali par la boue de roc du trou (traînées le long du tube). */
+function materiauTube() {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 32;
+  const x = c.getContext('2d');
+  x.fillStyle = '#9aa0a5';
+  x.fillRect(0, 0, 256, 32);
+  for (let i = 0; i < 120; i++) {
+    x.fillStyle = `rgba(${84 + Math.random() * 30},${74 + Math.random() * 24},${62 + Math.random() * 18},${0.15 + Math.random() * 0.35})`;
+    x.fillRect(Math.random() * 256, Math.random() * 32, 6 + Math.random() * 60, 1 + Math.random() * 3);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return new THREE.MeshStandardMaterial({ map: t, metalness: 0.7, roughness: 0.4, envMapIntensity: 1.1 });
 }
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -223,7 +243,7 @@ export async function charger({ qualite, pause, progres }) {
     xf.fillStyle = gr; xf.fillRect(0, 0, 256, 256);
   }
   const alphaFlaque = new THREE.CanvasTexture(cf);
-  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: 0.04, metalness: 0, transparent: true, alphaMap: alphaFlaque, depthWrite: false, envMapIntensity: 1.6 }));
+  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x4b463f, roughness: 0.05, metalness: 0, transparent: true, alphaMap: alphaFlaque, depthWrite: false, envMapIntensity: 1.6 }));
   flaque.rotation.x = -Math.PI / 2;
   flaque.position.set(FRONT - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
@@ -243,7 +263,7 @@ export async function charger({ qualite, pause, progres }) {
     xc.stroke();
   }
   const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, COLLET.y), new THREE.MeshStandardMaterial({
-    color: 0x1e1b18, roughness: 0.06, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
+    color: 0x6a645b, roughness: 0.12, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
     polygonOffset: true, polygonOffsetFactor: -2,
   }));
   coulee.rotation.y = -Math.PI / 2;
@@ -374,6 +394,170 @@ export async function charger({ qualite, pause, progres }) {
     eauBoyau.L = (eauAr.tendu(eauBoyau.A, eauBoyau.tA, _gi, _dr) + lav) * 1.1;
   }
 
+  // ---------------------------------------------------------------- récupération de la carotte au câble (étape 5)
+  // Carottier à câble de série BQ, comme dans la coupe du trou (coupe.js) : le tube intérieur et le overshot ne sont pas
+  // des pièces du manuel de la foreuse (comme la tige, ils sont ajoutés pour montrer le forage). Après la dernière
+  // course, l'émerillon posé au plancher, le overshot descend au bout du câble du treuil dans le train de tiges (trou
+  // descendant : par son poids), accroche la lance de la tête du tube intérieur, et le treuil le remonte : le tube plein
+  // sort à l'arrière du train (derrière la tête) et glisse sur le diabolo du guide de tiges ; décroché, il est tiré à la
+  // main, puis porté par la porte de la clôture jusqu'à la table à carottes, près de la console. Le tube vide qui
+  // attendait sur la table est rapporté et enfilé dans les tiges ; une fois la tige ajoutée et l'émerillon vissé, l'eau
+  // de la pompe le pousse jusqu'au fond, où il se verrouille. Le tambour du treuil et les réas tournent avec le câble.
+  const TUBE_L = 3.448; // tube intérieur de 10 pi (3,028 m utiles) et sa tête de 0,42 m (coupe.js : L_TUBE, L_TETE)
+  const R_TUBE = 0.0429 / 2; // diamètre extérieur du tube intérieur BQ : 42,9 mm (coupe.js)
+  const OV_L = 0.42; // longueur du overshot, des crochets à l'attache du câble
+  const R_TAMBOUR = 0.2; // rayon d'enroulement du câble sur le tambour (rig.js, R_PACK)
+  const matTI = materiauTube();
+  const matTeteTI = new THREE.MeshStandardMaterial({ color: 0x9da3a8, metalness: 0.75, roughness: 0.35 });
+  const matJauneTI = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.6, roughness: 0.4 });
+  const matOv = new THREE.MeshStandardMaterial({ color: 0xc69a3a, metalness: 0.65, roughness: 0.4, transparent: true });
+  const matCable = new THREE.MeshStandardMaterial({ color: 0x2c2e31, metalness: 0.6, roughness: 0.45 });
+  const cylX = (r, x0, x1, m, seg = 20) => {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, x1 - x0, seg).rotateZ(-Math.PI / 2), m);
+    c.position.x = (x0 + x1) / 2;
+    c.castShadow = true;
+    return c;
+  };
+  /** Tube intérieur : bout avant (arrache-carotte) en x = 0, lance au bout arrière (x = −TUBE_L), comme la coupe. */
+  function tubeInterieur() {
+    const g = new THREE.Group();
+    const x0 = -(TUBE_L - 0.42); // bout arrière du tube, début de la tête
+    g.add(cylX(R_TUBE, x0, -0.05, matTI), cylX(R_TUBE, -0.05, 0, matJauneTI)); // tube, arrache-carotte
+    g.add(cylX(R_TUBE * 0.95, x0 - 0.12, x0, matTeteTI), cylX(R_TUBE * 1.04, x0 - 0.16, x0 - 0.12, matJauneTI), // roulements, épaulement d'appui
+      cylX(R_TUBE * 0.7, x0 - 0.34, x0 - 0.16, matTeteTI), cylX(R_TUBE * 0.22, x0 - 0.42, x0 - 0.34, matTeteTI, 10)); // verrous, tige de la lance
+    const lance = new THREE.Mesh(new THREE.ConeGeometry(R_TUBE * 0.45, 0.08, 16).rotateZ(Math.PI / 2), matTeteTI);
+    lance.position.x = x0 - 0.38;
+    g.add(lance);
+    g.matrixAutoUpdate = false;
+    g.visible = false;
+    return g;
+  }
+  const overshot = new THREE.Group();
+  overshot.add(cylX(0.0195, -OV_L + 0.03, -0.06, matOv, 16), cylX(0.016, -0.06, 0, matOv, 16), cylX(0.008, -OV_L, -OV_L + 0.03, matOv, 10)); // corps, crochets, attache du câble
+  overshot.matrixAutoUpdate = false;
+  overshot.visible = false;
+  // câble du treuil entre le col du diabolo et le overshot, le long de l'axe des tiges (longueur 1, étirée)
+  const cableRecup = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 6).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), matCable);
+  cableRecup.matrixAutoUpdate = false;
+  cableRecup.visible = false;
+  const tubePlein = tubeInterieur(), tubeVide = tubeInterieur();
+  const recup = new THREE.Group();
+  recup.name = 'recuperation-cable';
+  recup.add(overshot, cableRecup, tubePlein, tubeVide);
+  vivant.add(recup);
+  // Repères le long de l'axe des tiges (x du repère du mât) : collet, câble posé sur le col du diabolo, overshot pendu
+  // au bout du câble devant le diabolo, lance du tube quand le overshot arrive au diabolo.
+  const X_COLLET = ROD.x0 + COLLET.distanceTo(a0);
+  const C_X = MECA.roller[0], C_Y = MECA.roller[1] + 0.0375;
+  const OV_PARQUE = C_X + 0.04 + OV_L;
+  // Transport (repère monde) : derrière la foreuse côté opérateur, porte de la clôture, devant le groupe hydraulique,
+  // table à carottes ; deux places sur la caisse de la table : le tube vide attend sur l'une, le plein est posé sur
+  // l'autre (et sera le tube vide du prochain cycle).
+  const P_BAS = new THREE.Vector3(-1.6, 1.15, 0.2), P_PORTE = new THREE.Vector3(-3.0, 1.1, -0.3), P_GROUPE = new THREE.Vector3(-4.7, 1.12, -1.05);
+  const PLACES = [new THREE.Vector3(-6.2, 1.125, -1.86), new THREE.Vector3(-6.2, 1.125, -1.68)];
+  const haut = (p) => p.clone().setY(p.y + 0.18);
+  const courbe = (pts) => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const ALLERS = PLACES.map((p) => courbe([P_BAS, P_PORTE, P_GROUPE, haut(p), p]));
+  const RETOURS = PLACES.map((p) => courbe([p, haut(p), P_GROUPE, P_PORTE, P_BAS]));
+  const _rm = new THREE.Matrix4(), _rc = new THREE.Vector3(), _rq = new THREE.Quaternion(), _rs = new THREE.Vector3(1, 1, 1),
+    _r0 = new THREE.Vector3(), _rq0 = new THREE.Quaternion(), _rI = new THREE.Quaternion(), _rw = new THREE.Vector3(), _rt = new THREE.Vector3();
+  const recupVu = { ov: false, tube: null };
+  let treuilPrec = 0, vTreuil = 0; // angle du tambour à l'image précédente, vitesse (rad/s) : son du treuil
+  /** État de la récupération à l'instant T de l'étape 5 : x des crochets du overshot (null : pas montré), son opacité,
+   *  bout avant du tube plein le long de l'axe (null : dans le trou ou hors de l'axe), angle du tambour du treuil. */
+  function etatRecup(T) {
+    const r = { ov: null, a: 0, tube: null, treuil: 0 };
+    if (e.etape !== 4 || T <= RC.ov0 || T >= RC.main) return r;
+    const bout = ROD.x0 + e.tige; // bout arrière du train de tiges, derrière la tête
+    const lanceBas = Math.max(bout + 0.5, X_COLLET + e.profondeur - 0.07 - TUBE_L); // lance du tube posé au fond
+    const sorti = OV_PARQUE + 0.01; // lance quand le overshot touche le diabolo
+    const u = (a, b) => lisse((T - a) / (b - a));
+    if (T < RC.ov1) r.ov = mix(OV_PARQUE, bout, u(RC.ov0, RC.ov1));
+    else if (T < RC.desc) r.ov = mix(bout, lanceBas, u(RC.ov1, RC.desc));
+    else if (T < RC.acc) r.ov = lanceBas;
+    else if (T < RC.mont) r.ov = mix(lanceBas, bout, u(RC.acc, RC.mont));
+    else if (T < RC.sort) r.ov = mix(bout, sorti, u(RC.mont, RC.sort));
+    else if (T < RC.decr + 0.4) r.ov = sorti;
+    if (T >= RC.acc && T < RC.decr) r.tube = r.ov + TUBE_L; // accroché : le tube suit le overshot
+    else if (T >= RC.decr) r.tube = mix(sorti, bout - TUBE_L, u(RC.decr, RC.main)) + TUBE_L; // décroché, tiré à la main
+    r.a = Math.max(0, Math.min(1, (T - RC.ov0) / 0.3, (RC.decr + 0.4 - T) / 0.4));
+    if (r.ov !== null && T < RC.decr) r.treuil = -Math.max(0, r.ov - OV_PARQUE) / R_TAMBOUR; // câble déroulé
+    return r;
+  }
+  /** Objet dans l'axe des tiges, son bout avant en x (repère du mât). */
+  function surAxe(o, mMat, x) {
+    o.matrix.copy(machine.matrix).multiply(mMat).multiply(_rm.makeTranslation(x, ROD.y, 0));
+    o.matrixWorldNeedsUpdate = true;
+  }
+  /** Tube intérieur à son centre c (monde), orienté par q (axe du tube). */
+  function tubeEn(o, c, q) {
+    o.matrix.compose(c, q, _rs).multiply(_rm.makeTranslation(TUBE_L / 2, 0, 0));
+    o.matrixWorldNeedsUpdate = true;
+  }
+  /** Centre du tube sorti des tiges (bout avant au bout du train) et orientation du mât, repère monde. */
+  function horsTiges(mMat, bout) {
+    _rm.copy(machine.matrix).multiply(mMat);
+    _r0.set(bout - TUBE_L / 2, ROD.y, 0).applyMatrix4(_rm);
+    _rm.decompose(_rt, _rq0, _rw);
+  }
+  /** Du tube dans l'axe (k = 0) à la hauteur de transport derrière la foreuse (k = 1) : d'abord écarté vers le côté
+   *  de l'opérateur, hors du mât, puis descendu et mis à plat. */
+  function versBas(k, c, q) {
+    const v = 1 - k;
+    _rw.set(_r0.x - 0.15, _r0.y - 0.1, P_BAS.z);
+    c.copy(_r0).multiplyScalar(v * v).addScaledVector(_rw, 2 * k * v).addScaledVector(P_BAS, k * k);
+    q.slerpQuaternions(_rq0, _rI, k);
+  }
+  function poserRecup(mMat, T, r) {
+    const bout = ROD.x0 + e.tige;
+    const t0 = e.etape === 4 ? Math.round(e.profondeur / ROD_L) : e.tiges; // tiges du train avant l'ajout
+    recupVu.ov = false; recupVu.tube = null;
+    // overshot et câble
+    overshot.visible = r.ov !== null && r.a > 0.01 && r.ov - OV_L < bout + 0.01;
+    if (overshot.visible) {
+      surAxe(overshot, mMat, r.ov);
+      matOv.opacity = r.a;
+      recupVu.ov = true;
+    }
+    const xc = r.ov === null || T >= RC.decr ? null : Math.min(r.ov - OV_L, bout + 0.05);
+    cableRecup.visible = xc !== null && xc - C_X > 0.01;
+    if (cableRecup.visible) {
+      const dx = xc - C_X, dy = ROD.y - 0.006 - C_Y;
+      cableRecup.matrix.copy(machine.matrix).multiply(mMat).multiply(_rm.makeTranslation(C_X, C_Y, 0))
+        .multiply(_rm.makeRotationZ(Math.atan2(dy, dx))).multiply(_rm.makeScale(Math.hypot(dx, dy), 1, 1));
+      cableRecup.matrixWorldNeedsUpdate = true;
+    }
+    // tube plein : dans l'axe pendant qu'il sort, puis porté à la table ; hors de l'étape 5, c'est le tube vide qui
+    // attend sur la table (celui qui a été vidé au cycle précédent)
+    tubeVide.visible = false;
+    if (e.etape !== 4) {
+      tubePlein.visible = true;
+      tubeEn(tubePlein, PLACES[e.tiges % 2], _rI.identity());
+      recupVu.tube = tubePlein;
+      return;
+    }
+    tubePlein.visible = false;
+    if (r.tube !== null && r.tube - TUBE_L < bout + 0.02) {
+      tubePlein.visible = true;
+      surAxe(tubePlein, mMat, r.tube);
+    } else if (T >= RC.main) {
+      tubePlein.visible = true;
+      if (T < RC.bas) { horsTiges(mMat, bout); versBas(lisse((T - RC.main) / (RC.bas - RC.main)), _rc, _rq); }
+      else { ALLERS[(t0 + 1) % 2].getPointAt(lisse((T - RC.bas) / (RC.pose - RC.bas)), _rc); _rq.identity(); }
+      tubeEn(tubePlein, _rc, _rq);
+    }
+    if (tubePlein.visible) recupVu.tube = tubePlein;
+    // tube vide : sur la table, rapporté, levé dans l'axe, enfilé dans les tiges
+    if (T < RC.enfile) {
+      tubeVide.visible = true;
+      if (T < RC.pose) tubeEn(tubeVide, PLACES[t0 % 2], _rI.identity());
+      else if (T < RC.vide) { RETOURS[t0 % 2].getPointAt(lisse((T - RC.pose) / (RC.vide - RC.pose)), _rc); tubeEn(tubeVide, _rc, _rI.identity()); }
+      else if (T < RC.axe) { horsTiges(mMat, bout); versBas(1 - lisse((T - RC.vide) / (RC.axe - RC.vide)), _rc, _rq); tubeEn(tubeVide, _rc, _rq); }
+      else surAxe(tubeVide, mMat, bout + TUBE_L * lisse((T - RC.axe) / (RC.enfile - RC.axe)));
+      if (T >= RC.pose) recupVu.tube = tubeVide;
+    }
+  }
+
   // Pressions lues aux manomètres (psi) et réglages de la console, selon l'étape : valeurs non validées (ordres de
   // grandeur sans référence) ; les échelles sont celles des cadrans de la console.
   let tPrec = null, avPrec = S;
@@ -383,13 +567,15 @@ export async function charger({ qualite, pause, progres }) {
     const vAv = dt > 0 ? Math.abs(e.avance - avPrec) / dt : 0; // tête qui se déplace en manœuvre (m/s)
     avPrec = e.avance;
     const rapide = !fore && vAv > 0.02;
-    const T = e.t, vissage = e.etape === 4 && T > 16.5 && T < 19;
+    const T = e.etape === 4 ? tA(e.t) : e.t, vissage = e.etape === 4 && T > 16.5 && T < 19;
     const rot = fore ? 1350 + 160 * k + 70 * bruit(3.1, 0) : e.etape === 0 ? 250 + 1300 * k * (1 - k) * 2 + 500 * k : vissage ? 950 : 120 + 300 * k;
     const avance = fore ? 190 + 12 * bruit(1.7, 1) : rapide ? 330 : 40;
     const retenue = fore ? Math.min(1800, 300 + 60 * e.tiges) + 40 * bruit(0.9, 2) : e.serre ? 60 : 150;
     // eau : monte quand le tube intérieur est plein (fin de passe), comme le cadran de la coupe du trou
     const passe = Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1)));
-    const eau = PSI_EAU * e.eau + (e.eau > 0.1 ? 30 * bruit(5.3, 3) : 0) + (fore ? PSI_PLEIN * lisse((passe - 0.96) / 0.04) : 0);
+    // le tube vide poussé par l'eau se pose sur la bague d'appui et se verrouille : la pression monte d'un coup
+    const pose = e.etape === 4 ? Math.sin(Math.PI * Math.max(0, Math.min(1, (e.t - POMPE[1] + 0.3) / 1.6))) : 0;
+    const eau = PSI_EAU * e.eau + (e.eau > 0.1 ? 30 * bruit(5.3, 3) : 0) + (fore ? PSI_PLEIN * lisse((passe - 0.96) / 0.04) : 0) + PSI_PLEIN * 0.6 * pose;
     // sélecteur du gros manomètre : rotation en forage, avance pendant les manœuvres de la tête
     const choix = rapide ? 1 : 0;
     const gros = 300 + (choix ? avance * 6 : rot);
@@ -414,7 +600,7 @@ export async function charger({ qualite, pause, progres }) {
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles serre la tige ; la tête avance sur la poutre (course de 1 808 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance de 1 240 mm, jusqu\'au bout de la tige.' },
-    { titre: 'Ajout d\'une tige', texte: 'Eau coupée, émerillon dévissé et posé sur le plancher, tête reculée ; la nouvelle tige est enfilée par l\'arrière de la broche creuse et vissée sur le train, puis l\'émerillon est vissé sur son bout : c\'est la « rod swivel », la tige qui fore les 3 m suivants.' },
+    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée, émerillon posé au plancher. Le overshot descend au bout du câble, accroche le tube intérieur plein et le treuil le remonte ; il part à la table à carottes et un tube vide est enfilé. La tête recule, la nouvelle tige est enfilée par l\'arrière de la broche et vissée, puis l\'émerillon sur son bout : c\'est la « rod swivel », la tige qui fore les 3 m suivants. L\'eau pousse le tube vide au fond.' },
   ];
 
   const e = {
@@ -424,7 +610,19 @@ export async function charger({ qualite, pause, progres }) {
     eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01,
   };
   // Durées des manœuvres (s, temps réel).
-  const D = { marche: 3, arret: 2.5, reprise: 7, ajout: 26 };
+  const D = { marche: 3, arret: 2.5, reprise: 7, ajout: 65 };
+  // Étape 5, récupération de la carotte au câble (temps de l'étape, s) : overshot amené du diabolo au bout du train de
+  // tiges (ov0 → ov1), descendu dans les tiges (→ desc), accroché à la lance (→ acc), remonté au treuil (→ mont) ; le
+  // tube sort à l'arrière du train (→ sort), le overshot est décroché (→ decr), le tube est tiré à la main hors des
+  // tiges (→ main), descendu à hauteur de transport (→ bas), porté à la table à carottes et posé (→ pose) ; le tube
+  // vide est rapporté (→ vide), levé dans l'axe (→ axe) et enfilé dans les tiges (→ enfile).
+  const RC = { ov0: 4.5, ov1: 6.5, desc: 11, acc: 12.5, mont: 18, sort: 20, decr: 20.6, main: 22.6, bas: 24.4, pose: 31, vide: 37, axe: 38.5, enfile: 40.5 };
+  // Puis l'ajout de tige d'avant (de 5 s à 26 s de l'ancienne étape : tête reculée, tige neuve, émerillon vissé),
+  // décalé de DR ; temps de cette chronologie : tA(T). Après l'émerillon vissé, l'eau pousse le tube vide jusqu'au
+  // fond (POMPE[0] → POMPE[1]), où il se pose et se verrouille (la pression d'eau monte d'un coup).
+  const DR = RC.enfile + 0.5 - 5;
+  const tA = (T) => (T < 5 ? T : T < 5 + DR ? 5 : T - DR);
+  const POMPE = [22.5 + DR, 26.5 + DR];
 
   function avancerCycle(dt, accel) {
     e.t += dt;
@@ -449,8 +647,9 @@ export async function charger({ qualite, pause, progres }) {
       e.avance = mix(0, S2, lisse((T - 3) / (D.reprise - 4)));
       if (T > D.reprise) { e.etape = 3; e.t = 0; e.serre = false; }
     } else if (e.etape === 4) {
-      const T = e.t;
-      eauCible = T < 1.5 ? 1 : 0;
+      // récupération au câble (voir RC et poserRecup), puis ajout de tige (chronologie tA)
+      const T = tA(e.t);
+      eauCible = e.t < 1.5 || e.t > POMPE[0] ? 1 : 0; // eau coupée ; rouverte pour pousser le tube vide au fond
       e.serre = true;
       e.mandrin = T < 2.5;
       // émerillon : dévissé, posé sur le plancher, puis vissé sur le bout de la nouvelle tige (voir emerillonAjout)
@@ -554,7 +753,11 @@ export async function charger({ qualite, pause, progres }) {
   const _mEm = new THREE.Matrix4(), _mEi = new THREE.Matrix4();
 
   function poser(temps) {
-    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1 });
+    const rc = etatRecup(e.t); // récupération au câble : overshot, tube plein, tambour du treuil
+    if (tPrec !== null && temps > tPrec) vTreuil = (rc.treuil - treuilPrec) / Math.min(0.1, temps - tPrec);
+    treuilPrec = rc.treuil;
+    const tE = e.etape === 4 ? tA(e.t) : e.t; // chronologie de l'ajout de tige (émerillon)
+    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1, treuil: rc.treuil });
     // Petite vibration de la tête et de la table pendant le forage (broche à 900 tr/min, couronne sur le roc).
     const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
     vibre.makeTranslation(a * Math.sin(temps * 97), a * Math.sin(temps * 131 + 1), a * Math.sin(temps * 113 + 2));
@@ -563,9 +766,9 @@ export async function charger({ qualite, pause, progres }) {
       if (!m) continue;
       g.matrix.copy(m);
       if (k === 'Tete' || k === 'Broche' || k === 'Table' || k === 'PignonMoteur' || k === 'Emerillon' || k === 'Emerillon_Rotor') g.matrix.premultiply(vibre);
-      if ((k === 'Emerillon' || k === 'Emerillon_Rotor') && e.etape === 4 && e.t > 1.5 && e.t < 22.5) {
+      if ((k === 'Emerillon' || k === 'Emerillon_Rotor') && e.etape === 4 && tE > 1.5 && tE < 22.5) {
         // l'émerillon quitte l'axe : sa pose remplace celle du squelette (le rotor garde sa place dans l'émerillon)
-        emerillonAjout(J, e.t, _mEm);
+        emerillonAjout(J, tE, _mEm);
         if (k === 'Emerillon_Rotor') _mEm.multiply(_mEi.copy(J.get('Emerillon')).invert()).multiply(m);
         g.matrix.copy(_mEm);
       }
@@ -589,6 +792,7 @@ export async function charger({ qualite, pause, progres }) {
     const enleve = e.etape === 4 ? lisse((e.t - 2.3) / 2.2) : 0; // ajout de tige : boyau soulevé du diabolo avec l'émerillon
     majBoyaux(groupes.get('Tete')?.matrix || J.get('Tete'), _mE.copy(groupes.get('Emerillon')?.matrix || J.get('Emerillon')), mat, dt, enleve);
     consoleV?.maj(dt, etatConsole(temps, dt));
+    poserRecup(mat, e.t, rc);
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     coulee.material.opacity = Math.min(1, e.flaque * 3);
   }
@@ -630,13 +834,47 @@ export async function charger({ qualite, pause, progres }) {
     { id: 'tige', nom: 'Tige de forage', point: surCorps('Mat', new THREE.Vector3(HX0 + 0.42, ROD.y, -ROD.r)), etapes: [1, 4],
       texte: 'Tiges de 10 pi vissées en train : la tête les fait tourner et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
       source: 'Taille B (Ø 55,6 mm), hors manuel (comme l\'export animé)' },
+    { id: 'overshot', nom: 'Overshot', point: (c) => (recupVu.ov ? c.set(-OV_L / 2, 0, 0).applyMatrix4(overshot.matrixWorld) : false), etapes: [4],
+      texte: 'Au bout du câble du treuil : il descend dans les tiges, ses crochets saisissent la lance de la tête du tube intérieur, et le treuil le remonte avec la carotte.',
+      source: 'Carottier à câble série BQ (hors manuel de la foreuse, comme la tige)' },
+    { id: 'tube-interieur', nom: 'Tube intérieur', point: (c) => (recupVu.tube ? c.set(-TUBE_L / 2, 0, 0).applyMatrix4(recupVu.tube.matrixWorld) : false), etapes: [4],
+      texte: 'Tube de 10 pi qui reçoit la carotte pendant la passe ; il ne tourne pas (roulements de sa tête). Plein, il est remonté au câble et vidé à la table à carottes ; un tube vide prend sa place au fond du trou.',
+      source: 'Carottier à câble série BQ (hors manuel de la foreuse, comme la tige)' },
     { id: 'console', nom: 'Manomètres de la console', point: (c) => c.set(-3.80, 1.47, 1.72),
       texte: 'Gros cadran : pression choisie au sélecteur PRESSURE GAUGE (rotation en forage, avance pendant les manœuvres). Petits cadrans : retenue (HOLD BACK), pompe à eau, pompe d\'avance, pompe de rotation. Les aiguilles suivent chaque étape ; les boutons de réglage tournent quand l\'opérateur change un réglage.',
       source: 'Console de la place de travail (Visite Plancher MRI) ; pressions : valeurs non validées (pas de référence, pas au manuel)' },
   ].filter((r) => r.point);
 
+  // Coupe du trou : avancement k de la fin de passe et de la remontée (coupe.js), calé sur la scène.
+  const K_COUPE = [[0, 0], [RC.ov0, 0.1], [RC.ov1, 0.12], [RC.desc, 0.34], [RC.acc, 0.42], [RC.mont, 0.66], [POMPE[0], 0.68], [POMPE[1], 0.86], [D.ajout, 1]];
+  function kCoupe(T) {
+    for (let i = 1; i < K_COUPE.length; i++) {
+      const [t1, k1] = K_COUPE[i], [t0, k0] = K_COUPE[i - 1];
+      if (T <= t1) return k0 + ((k1 - k0) * (T - t0)) / (t1 - t0);
+    }
+    return 1;
+  }
+  // Ligne « en ce moment » de l'étape 5 : [fin (s), texte].
+  const PHASES = [
+    [1.5, 'Fin de passe : rotation arrêtée, la carotte casse au fond.'],
+    [RC.ov0, 'Eau coupée : on dévisse l\'émerillon et on le pose au plancher.'],
+    [RC.desc, 'Le overshot descend dans les tiges au bout du câble : le tambour du treuil déroule.'],
+    [RC.acc, 'Le overshot accroche la lance de la tête du tube intérieur.'],
+    [RC.mont, 'Le treuil remonte le tube intérieur plein.'],
+    [RC.main, 'Le tube sort à l\'arrière des tiges, sur le diabolo ; on décroche le overshot.'],
+    [RC.pose, 'Le tube plein va à la table à carottes, par la porte de la clôture.'],
+    [RC.enfile, 'Le tube vide est rapporté et enfilé dans les tiges.'],
+    [11 + DR, 'Mandrin ouvert, la tête recule au bout de sa course.'],
+    [16.5 + DR, 'La nouvelle tige est enfilée par l\'arrière de la broche creuse.'],
+    [19 + DR, 'Elle est vissée sur le train de tiges.'],
+    [POMPE[0], 'L\'émerillon est vissé sur son bout : c\'est la « rod swivel ».'],
+    [POMPE[1], 'Eau ouverte : elle pousse le tube vide jusqu\'au fond.'],
+    [D.ajout + 1, 'Le tube se pose et se verrouille : la pression d\'eau monte d\'un coup.'],
+  ];
+
   const tete = new THREE.Vector3();
   const sortie = new THREE.Vector3(FRONT - 0.02, COLLET.y, 0);
+  const _pB = new THREE.Vector3(), _vB = new THREE.Vector3(), _mI = new THREE.Matrix4();
   const tout = new THREE.Group();
   tout.add(machine, vivant);
   return {
@@ -653,6 +891,8 @@ export async function charger({ qualite, pause, progres }) {
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, 1.07], cible: [1.2, 0.6, 1.07] } },
       // console de l'opérateur, derrière la clôture : face aux cadrans
       console: { nom: 'Console', pos: [-4.45, 1.6, 1.66], cible: [-3.78, 1.33, 1.72], etroit: { pos: [-4.8, 1.7, 1.68], cible: [-3.78, 1.33, 1.72] } },
+      // table à carottes, derrière la clôture, près de la console : tube vide qui attend, tube plein qu'on y pose
+      table: { nom: 'Table à carottes', pos: [-4.9, 2.2, -0.2], cible: [-6.2, 1.05, -1.8], etroit: { pos: [-4.6, 2.6, -0.1], cible: [-6.2, 1.05, -1.8] } },
     },
     vueDepart: 'ensemble',
     suivre() {
@@ -674,11 +914,19 @@ export async function charger({ qualite, pause, progres }) {
         // l'eau sort autour de la tige (espace annulaire), coule le long du front et éclabousse un peu
         fx.emettre('boue', Math.round(k * 4 * Math.random() + k), p, new THREE.Vector3(-0.12, -0.35, 0), 0.12);
         if (Math.random() < k * 0.7) fx.emettre('eau', 3, p, new THREE.Vector3(-0.45, 0.05, 0), 0.35);
+        // brume : eau pulvérisée au collet et par les tiges qui tournent (entre la plaque de pied et la tête)
+        const fore = e.etape === 1 || e.etape === 3;
+        if (fore && Math.random() < dt * 5 * k) fx.emettre('brume', 1, p, _vB.set(-0.12, 0.06, 0), 0.05);
+        if (fore && Math.random() < dt * 3 * k * (e.rpm / TR_MIN)) {
+          _pB.set(MECA.footX - 0.4 - Math.random() * 0.8, ROD.y, 0).applyMatrix4(groupes.get('Mat')?.matrix || _mI);
+          fx.emettre('brume', 1, machine.localToWorld(_pB), _vB.set(0, 0.05, 0), 0.12);
+        }
       }
     },
     son() {
       const fore = e.etape === 1 || e.etape === 3;
-      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4 };
+      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4,
+        treuil: Math.min(1, Math.abs(vTreuil) / 10), ventilation: 1 };
     },
     tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
     mesures(accel) {
@@ -703,8 +951,14 @@ export async function charger({ qualite, pause, progres }) {
       return {
         fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur,
         passe: e.etape === 4 ? 1 : Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1))),
-        retrait: e.etape === 4 ? Math.min(1, e.t / D.ajout) : null,
+        retrait: e.etape === 4 ? kCoupe(e.t) : null,
       };
+    },
+    // ce qui se passe en ce moment dans l'étape (ligne sous le texte de l'étape)
+    phase() {
+      if (e.etape !== 4) return null;
+      const T = e.t;
+      return PHASES.find(([t]) => T < t)?.[1] ?? null;
     },
     reperes() { return REPERES; },
   };

@@ -422,7 +422,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     let passe = Math.max(0, Math.min(1, f.passe || 0));
     if (k == null) passeRetrait = Math.max(passe, 0.02);
     if (k != null) {
-      passe = passeRetrait;
+      passe = Math.max(passeRetrait, passe); // fin de passe : tube plein (aussi en arrivant directement à l'étape)
       recul = 0.04 * (entre(k, 0.02, 0.08) - entre(k, 0.86, 0.96)); // tiges levées : la carotte casse
       casse = entre(k, 0.04, 0.09);
       const descente = entre(k, 0.1, 0.34);
@@ -435,11 +435,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       tvVisible = k >= 0.68;
       xTV = -(1 - pompe) * (L_TUBE + 2.5);
       txt = k < 0.1 ? 'Fin de passe : rotation arrêtée, les tiges sont levées un peu ; l\'arrache-carotte serre la carotte et la casse au fond.'
-        : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (sous terre, on le pousse avec l\'eau de la pompe).'
+        : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (trou descendant : par son poids ; dans un trou montant, on le pousse avec l\'eau de la pompe).'
           : k < 0.42 ? 'Le overshot accroche la lance de la tête et dégage les verrous du tube intérieur.'
-            : k < 0.68 ? 'Le câble remonte le tube intérieur avec la carotte jusqu\'à la foreuse.'
-              : k < 0.86 ? 'Un tube intérieur vide est pompé jusqu\'au fond du trou.'
-                : 'Il se pose sur la bague d\'appui et se verrouille : prêt pour la passe suivante.';
+            : k < 0.66 ? 'Le câble remonte le tube intérieur avec la carotte jusqu\'à la foreuse.'
+              : k < 0.68 ? 'Le tube plein est sorti des tiges et part à la table à carottes ; un tube vide est enfilé, puis la nouvelle tige est ajoutée.'
+                : k < 0.86 ? 'L\'eau de la pompe pousse le tube intérieur vide jusqu\'au fond du trou.'
+                  : 'Il se pose sur la bague d\'appui et se verrouille : la pression d\'eau monte d\'un coup, signe qu\'il est en place.';
     } else if (fore) {
       txt = passe > 0.96 ? 'Tube intérieur plein : la carotte pousse sur la soupape, la pression d\'eau monte. Signal d\'arrêter la passe.'
         : `Forage : la couronne coupe le roc, la carotte monte dans le tube intérieur qui ne tourne pas (roulements de la tête). ${(passe * L_TUBE).toFixed(2).replace('.', ',')} m sur ${L_TUBE.toFixed(2).replace('.', ',')} m.`;
@@ -528,7 +529,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     // ----- cadrans : carotte dans le tube intérieur (m), pression d'eau (psi, monte quand le tube est plein)
     const carotteM = (k != null && k >= 0.42 ? 0 : passe) * L_TUBE;
     cadranA('passe', carotteM, 3, `${carotteM.toFixed(2).replace('.', ',')} m`, carotteM > 2.9);
-    const psi = debit < 0.02 ? 0 : PSI_EAU * debit + (k == null && passe > 0.96 ? PSI_PLEIN * entre(passe, 0.96, 1) : 0);
+    // tube intérieur vide qui se pose et se verrouille au fond (k ≈ 0,86) : la pression monte d'un coup, puis retombe
+    const verrou = k != null ? Math.sin(Math.PI * entre(k, 0.85, 0.94)) : 0;
+    const psi = debit < 0.02 ? 0 : PSI_EAU * debit + (k == null && passe > 0.96 ? PSI_PLEIN * entre(passe, 0.96, 1) : 0) + PSI_PLEIN * 0.6 * verrou;
     const haute = psi > PSI_EAU * 1.25;
     cadranA('pression', psi, 3000, `${Math.round(psi / 10) * 10} psi*${haute ? ' ↑' : ''}`, haute);
 

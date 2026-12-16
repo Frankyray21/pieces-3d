@@ -156,7 +156,8 @@ export async function charger({ progres, pause }) {
       }
     },
     son() {
-      return { moteur: Math.max(e.v1, e.v2), hz: 30 * Math.max(0.3, e.v1), rotation: 0, trMin: 0, eau: 0, air: Math.max(e.purge1, e.purge2) * 0.8, frappe: e.v2 > 0.5 && e.charge2 ? 13.3 : 0 };
+      return { moteur: Math.max(e.v1, e.v2), hz: 30 * Math.max(0.3, e.v1), rotation: 0, trMin: 0, eau: 0, air: Math.max(e.purge1, e.purge2) * 0.8, frappe: e.v2 > 0.5 && e.charge2 ? 13.3 : 0,
+        ventilation: 1 };
     },
     tremblement() { return 0.0003 * e.v2; },
     mesures() {

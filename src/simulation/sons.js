@@ -1,6 +1,7 @@
 // Sons synthétisés (Web Audio, aucun fichier) : moteur électrique ou groupe hydraulique, sifflement de la rotation,
-// frappe du marteau fond-de-trou, eau de forage, souffle de l'air comprimé. Le son démarre au premier geste
-// (règle des navigateurs) ; coupé par défaut, l'utilisateur l'active d'un bouton.
+// frappe du marteau fond-de-trou, eau de forage, souffle de l'air comprimé, treuil de câble, ventilation de la
+// galerie. Le son démarre au premier geste (règle des navigateurs) ; coupé par défaut, l'utilisateur l'active d'un
+// bouton.
 const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
 
 export function creerSons() {
@@ -59,6 +60,14 @@ export function creerSons() {
     const gP = gain(), oP = osc('sine', 1180), fP = filtre('bandpass', 1180, 12);
     oP.connect(fP).connect(gP);
     v.pompe = { g: gP, o: oP };
+    // ventilation de la galerie (conduit et ventilateur auxiliaire) : grondement grave et continu, ambiance de mine
+    const gV = gain(), fV = filtre('lowpass', 140, 0.7);
+    bruit().connect(fV).connect(gV);
+    v.ventilation = { g: gV };
+    // treuil de câble : moteur hydraulique qui chante avec la vitesse du câble
+    const gT = gain(), oT = osc('sawtooth', 70), fT = filtre('bandpass', 420, 3);
+    oT.connect(fT).connect(gT);
+    v.treuil = { g: gT, o: oT };
   }
 
   const vers = (p, x, tau = 0.08) => p.setTargetAtTime(x, ctx.currentTime, tau);
@@ -75,7 +84,8 @@ export function creerSons() {
     },
     /**
      * e : { moteur (0-1), hz (fréquence du moteur), rotation (0-1), trMin, eau (0-1), air (0-1), frappe (Hz, 0 : arrêt),
-     *       roc (0-1 : couronne qui coupe le roc), pompe (0-1 : pompe hydraulique en charge) }.
+     *       roc (0-1 : couronne qui coupe le roc), pompe (0-1 : pompe hydraulique en charge),
+     *       treuil (0-1 : vitesse du câble), ventilation (0-1 : bruit de fond de la galerie) }.
      */
     maj(e, dt) {
       if (!ctx || !actif) return;
@@ -93,6 +103,9 @@ export function creerSons() {
       vers(v.roc.g.gain, 0.3 * (e.roc || 0), 0.25);
       vers(v.pompe.g.gain, 0.025 * (e.pompe || 0), 0.3);
       v.pompe.o.frequency.setTargetAtTime(1100 + 160 * (e.pompe || 0), ctx.currentTime, 0.4);
+      vers(v.ventilation.g.gain, 0.07 * (e.ventilation || 0), 0.5);
+      vers(v.treuil.g.gain, 0.05 * (e.treuil || 0), 0.15);
+      v.treuil.o.frequency.setTargetAtTime(60 + 90 * (e.treuil || 0), ctx.currentTime, 0.15);
       if (e.frappe > 0) {
         tFrappe -= dt;
         if (tFrappe <= 0) {

@@ -114,6 +114,7 @@ function monter(app, id, options, relancer) {
           <button type="button" class="sm-btn sm-icone sm-compact" data-nav="suiv" aria-label="Étape suivante">${ICONES.suiv}</button>
         </div>
         <p id="etTexte"></p>
+        <p class="sm-phase" id="etPhase" aria-live="polite" hidden></p>
         <p class="sm-attente" id="attente" hidden>Fin de l'étape : <strong>Suivant</strong> pour continuer.</p>
         <i class="sm-etape-jauge" aria-hidden="true"><b id="etJauge"></b></i>
       </div>
@@ -526,6 +527,16 @@ function monter(app, id, options, relancer) {
     $('#annonce').textContent = `Étape ${etapeAff + 1} sur ${N} : ${E.titre}`;
     direEtape();
   }
+  // Ligne « en ce moment » : sous-étape en cours d'une longue manœuvre (machine.phase(), facultatif).
+  let phaseAff = null;
+  function majPhase() {
+    const ph = (typeof m.phase === 'function' && m.phase()) || null;
+    if (ph === phaseAff) return;
+    phaseAff = ph;
+    const el = $('#etPhase');
+    el.hidden = !ph;
+    el.textContent = ph || '';
+  }
 
   // ---------------------------------------------------------------- clavier
 
@@ -579,6 +590,7 @@ function monter(app, id, options, relancer) {
     sons.maj(pause ? silence : m.son(), dt);
     sc.trembler(pause ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
+    majPhase();
     const p = reprise && m.progression ? m.progression() : 0;
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
     $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;

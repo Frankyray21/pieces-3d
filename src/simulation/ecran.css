@@ -98,6 +98,8 @@
 .sm-etape h2 { margin: 0; min-width: 0; font: 700 23px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; }
 .sm-etape p { margin: 6px 0 0; color: #c3ccd6; font-size: 14px; line-height: 1.45; }
 .sm-etape .sm-attente { color: #ffd2b0; font-size: 13px; }
+.sm-etape .sm-phase { color: #ffd166; font-size: 13.5px; font-weight: 600; }
+.sm-etape .sm-phase::before { content: '▸ '; }
 .sm-etape.attente { border-color: var(--accent); }
 .sm-etape-jauge { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .06); display: none; }
 .sm-etape-jauge b, .sm-frise-etape i b { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
@@ -239,6 +241,7 @@
   .sm-etape #etTexte { display: none; padding: 0 8px; font-size: 13.5px; }
   .sm-etape.deplie #etTexte { display: block; }
   .sm-etape .sm-attente { padding: 0 8px; margin-top: 2px; }
+  .sm-etape .sm-phase { padding: 0 8px; margin-top: 0; font-size: 13px; }
   .sm-etape-jauge { display: block; }
 
   .sm-commandes { display: grid; gap: 6px; }
