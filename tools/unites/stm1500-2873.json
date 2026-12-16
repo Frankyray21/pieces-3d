@@ -33,6 +33,16 @@
         {
           "note": "Hors manuel, d'après les photos de côté : tige dans le mandrin, qui file le long de l'avance jusqu'au serre-tiges du pied du mât."
         }
+      ],
+      [
+        "6",
+        "UM-058-800PP",
+        1,
+        "POMPE À EAU FMC 435 (WATER PUMP ASSEMBLY)",
+        {
+          "link": "P036",
+          "note": "Pompe à eau du manuel (ensemble UM-058-800PP), posée derrière la console. Son moteur hydraulique est branché sur la sortie WATER PUMP OUT du dos de la console, et son refoulement sur le bloc d'eau de la console. Sa place n'est montrée sur aucune photo : elle est approximative. Le boyau d'aspiration d'eau n'est pas montré."
+        }
       ]
     ]
   },

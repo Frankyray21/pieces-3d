@@ -92,6 +92,8 @@ function viaRotationRecule(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) {
 
 function P002(api) {
   return vueEnsembleUnite(api, {
+    // Pompe à eau FMC 435 du manuel, branchée sur la sortie WATER PUMP OUT de la console (demande de François).
+    pompe: { ligne: '5' },
     // Boyaux de rotation de la tête reculée : par-dessus le côté droit, jusqu'au plancher (photos 60900 à 60902).
     rotation: { via: viaRotationRecule },
     console: plaquesJaunes,

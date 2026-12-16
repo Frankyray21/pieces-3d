@@ -215,7 +215,7 @@ export function raccordsDos() {
  * foreuse, puis s'arrête sur un bouchon. outils : { run(A, B, r, over), W, D, cons, cible (point du sol, monde,
  * vers lequel ils filent), over (boyaux déjà posés à enjamber), long (longueur au sol, m) }.
  */
-export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4 }) {
+export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4, branchements = {} }) {
   const { at, cyl, group } = api.S;
   const THREE = api.THREE;
   const pied = W(cons, [0, 0, Z0 - 0.45]).setY(0);
@@ -237,12 +237,15 @@ export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4 }) {
     const sol = a3.clone().addScaledVector(nh, 0.06 + (i % 3) * 0.04).setY(y0 + 0.12);
     const pose = sol.clone().addScaledVector(nh, 0.12).addScaledVector(dir, 0.08).setY(y0);
     const via = (a3.y > sol.y + 0.05 ? [pose, sol, a3, a2, a1, p] : [pose, a2, a1, p]);
-    const t = run({ via }, { via: [fin] }, c.r, over);
+    // Raccord dont l'autre bout est connu (branchements[nom] = { p, n, vers } : orifice, monde) : le boyau y va.
+    const br = branchements[c.nom];
+    const t = br ? run({ via }, { p: br.p, n: br.n, out: 0.35 }, c.r, over) : run({ via }, { via: [fin] }, c.r, over);
     if (c.r === R_HAUT) gainer(t);
     t.userData.circuit = 'console-dos';
-    t.userData.circuitLabel = `Raccord ${c.nom} → bouchon au sol`;
+    t.userData.circuitLabel = br ? `Raccord ${c.nom} → ${br.vers}` : `Raccord ${c.nom} → bouchon au sol`;
     t.userData.circuitFrom = `Console : coupleur ${c.nom} du dos`;
-    t.userData.circuitTo = 'Autre bout inconnu : bouchon';
+    t.userData.circuitTo = br ? br.vers : 'Autre bout inconnu : bouchon';
+    if (br) { tubes.push(t); (over || []).push?.(t.userData.hose); return; }
     // Bouchon au bout, dans l'axe du dernier tronçon.
     const pts = t.userData.hose.pts, a = pts[pts.length - 2], b = pts[pts.length - 1];
     const u = b.clone().sub(a).normalize();

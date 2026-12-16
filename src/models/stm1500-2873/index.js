@@ -2,6 +2,8 @@ import base from '../stm-1500/index.js';
 import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { UP } from '../stm-1500/rig.js';
 import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
+import { consoleSystem2873 } from './console-system.js';
+import { groupe2873 } from './groupe.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 
 // STM-1500, unité MRI 2873 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
@@ -71,8 +73,14 @@ function viaRotationTete(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) {
 
 function P002(api) {
   return vueEnsembleUnite(api, {
+    // Pompe à eau FMC 435 du manuel, branchée sur la sortie WATER PUMP OUT de la console (demande de François).
+    pompe: { ligne: '6' },
     // Faisceau de rotation (photos de l'arrière gauche) : quitte la tête vers l'arrière et pend du côté de la poutre.
     rotation: { via: viaRotationTete },
+    // Contrôleur de sécurité « CONSOLE SYSTEM » de Machines Roger sur le dessus des commandes (photo 60920).
+    console: consoleSystem2873(api),
+    // Porte de la boîte électrique du groupe : métal déployé rouge, panneau de commande et sectionneur (photos).
+    groupe: groupe2873(api),
     plancher: [
       { x0: -4.95, x1: 1.45, z0: -3.2, z1: 2.0 },
       { x0: -4.95, x1: 1.45, z0: -8.75, z1: -3.2 },

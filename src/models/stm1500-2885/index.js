@@ -65,6 +65,8 @@ const FAISCEAU = { couche: 0.01 }; // petits boyaux couchés sur les gaines des 
 
 function P002(api) {
   return vueEnsembleUnite(api, {
+    // Pompe à eau FMC 435 du manuel, branchée sur la sortie WATER PUMP OUT de la console (demande de François).
+    pompe: { ligne: '6' },
     // Faisceau de la tête (vue-arriere, vue-ensemble, tete-glissiere) : rotation A et B, drain du moteur et ouverture
     // du mandrin le long du flanc +Z de la poutre, puis pendus en vrac jusqu'au plancher (même tracé que la 2877).
     rotation: { via: viaRotationFaisceau(FAISCEAU) },
