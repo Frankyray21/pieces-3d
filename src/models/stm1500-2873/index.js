@@ -1,7 +1,7 @@
 import base from '../stm-1500/index.js';
 import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { UP } from '../stm-1500/rig.js';
-import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
+import { vueEnsembleUnite, DISPOSITION_TYPE } from '../stm-1500/ensemble-unite.js';
 import { consoleSystem2873 } from './console-system.js';
 import { groupe2873 } from './groupe.js';
 import { mat, withFinish } from '../../viewer/materials.js';
@@ -79,6 +79,11 @@ function P002(api) {
     console: consoleSystem2873(api),
     // Porte de la boîte électrique du groupe : métal déployé rouge, panneau de commande et sectionneur (photos).
     groupe: groupe2873(api),
+    // Groupe hydraulique tourné bout pour bout à sa place du modèle de type : la porte de la boîte électrique fait
+    // face à la console (François, 16 décembre : « le power pack n'est pas du bon bord »).
+    // Les boyaux du groupe longent son flanc +Z (côté opposé à la porte) jusqu'au bout −X, où ils rejoignent leur tracé.
+    groupeTour: (i) => [[1.45, 0.045, 0.85 + 0.07 * i], [-1.5, 0.045, 0.85 + 0.07 * i], [-2.05, 0.045, 0.3 - 0.05 * i]],
+    disposition: { ...DISPOSITION_TYPE, groupe: { ...DISPOSITION_TYPE.groupe, yaw: DISPOSITION_TYPE.groupe.yaw + Math.PI } },
     plancher: [
       { x0: -4.95, x1: 1.45, z0: -3.2, z1: 2.0 },
       { x0: -4.95, x1: 1.45, z0: -8.75, z1: -3.2 },

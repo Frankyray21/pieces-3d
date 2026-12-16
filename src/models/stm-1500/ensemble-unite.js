@@ -188,7 +188,10 @@ export function vueEnsembleUnite(api, o = {}) {
   const PACK_CIRC = [
     ['pression', 'Pression : groupe → console'], ['retour', 'Retour : console → groupe'], ['drain', 'Drain : console → groupe'],
   ];
-  PP_VIA.forEach((via, i) => { const t = run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
+  // o.groupeTour(i) : points au sol (repère du groupe) ajoutés avant le tracé du modèle de type, pour contourner le
+  // groupe quand il est tourné autrement que dans la disposition du modèle de type.
+  const tour = (i) => (o.groupeTour ? o.groupeTour(i) : []);
+  PP_VIA.forEach((via, i) => { const t = run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: [...tour(i), ...via].map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
   // Rotation A et B : console → moteur de la tête, faisceau pendu le long du mât.
   // Tracé propre à une unité (o.rotation.via(J, i, outils) → points du sol vers le raccord), sinon viaRotation.
   const viaRot = (i) => (o.rotation?.via ? o.rotation.via(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) : viaRotation(J, i, o.rotation));
