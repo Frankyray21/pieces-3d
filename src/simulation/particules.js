@@ -1,15 +1,18 @@
 // Particules : poussière de roc (forage à l'air, marteau fond-de-trou), éclats (déblais), gouttes et jets de boue
-// (forage au diamant à l'eau), bouffées d'air (purge des compresseurs). Un seul nuage de points pour tout, tailles et
-// teintes par particule, mises à jour sur le processeur : quelques centaines de points suffisent.
+// (forage au diamant à l'eau), bouffées d'air (purge des compresseurs) et brume d'eau. Un seul nuage de points pour
+// tout, tailles et teintes par particule, mises à jour sur le processeur : quelques centaines de points suffisent.
 import * as THREE from 'three';
 
 const SORTES = {
   // couleur [r, g, b], opacité, taille (m), vie (s), gravité, traînée, croissance (taille par seconde), rebond
   poussiere: { c: [0.36, 0.34, 0.31], a: 0.16, t: 0.07, vie: [2.2, 4.2], g: -0.08, tr: 1.3, cr: 0.42, rebond: 0 },
   eclat: { c: [0.32, 0.31, 0.3], a: 1, t: 0.014, vie: [0.8, 1.6], g: 9.8, tr: 0.3, cr: 0, rebond: 0.25 },
-  boue: { c: [0.22, 0.2, 0.18], a: 0.9, t: 0.02, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.02, rebond: 0 },
+  // boue de forage au diamant : roc broyé dans l'eau, gris beige
+  boue: { c: [0.4, 0.38, 0.35], a: 0.9, t: 0.026, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.02, rebond: 0 },
   eau: { c: [0.42, 0.43, 0.44], a: 0.6, t: 0.012, vie: [0.4, 0.9], g: 9.8, tr: 0.2, cr: 0, rebond: 0 },
   air: { c: [0.55, 0.57, 0.6], a: 0.16, t: 0.12, vie: [0.8, 1.6], g: -0.05, tr: 2.2, cr: 0.6, rebond: 0 },
+  // brume : eau de forage pulvérisée au collet et par les tiges qui tournent
+  brume: { c: [0.62, 0.64, 0.66], a: 0.07, t: 0.2, vie: [2.5, 4.5], g: -0.03, tr: 0.9, cr: 0.16, rebond: 0 },
 };
 
 function texturePoint() {

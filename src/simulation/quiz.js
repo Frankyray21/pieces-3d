@@ -47,7 +47,7 @@ export const QUIZ = {
       q: 'À quelle vitesse tourne la tête XBH pendant le forage dans cette simulation ?',
       choix: ['40 tr/min', '900 tr/min', '3 000 tr/min'],
       bonne: 1,
-      pourquoi: 'La tête monte à 900 tr/min. 40 tr/min, c\'est la rotation de la Cubex en forage fond-de-trou.',
+      pourquoi: 'La tête monte à 900 tr/min. 40 tr/min, c\'est la rotation de la Cubex en forage fond-de-trou (valeur non validée).',
     },
     {
       q: 'Quelle est la course de l\'avance de la DR1500-U ?',

@@ -27,6 +27,7 @@ const OPEN = 0.7; // ouverture des tables (rad)
 const SAVER_BAS = 0.304; // bout du saver sub sous l'axe de la tête (m)
 const X_JOINT = -0.205; // épaulement de la tige retenue par les tables (repère du mât)
 const PAS = 25.4 / 5 / 1000; // filet 2 3/8 API REG, 5 filets au pouce
+// valeurs non validées (pas de référence) : rotation, pénétration et frappe ; l'air à 350 psi vient du manuel du surcompresseur
 const TR_MIN = 40;
 const PENETRATION = 0.45; // m/min
 const FRAPPE = 28; // coups/s
@@ -108,7 +109,7 @@ export async function charger({ qualite, pause, progres }) {
 
   const ETAPES = [
     { titre: 'Mise en marche', texte: 'Air ouvert (350 psi du surcompresseur), rotation à droite : le marteau se pose au fond du trou et commence à frapper.' },
-    { titre: 'Forage', texte: 'Tables ouvertes, rotation à 40 tr/min, le marteau fond-de-trou frappe environ 28 coups par seconde. L\'air d\'échappement remonte les déblais : poussière et éclats sortent au collet.' },
+    { titre: 'Forage', texte: 'Tables ouvertes, rotation à 40 tr/min, le marteau fond-de-trou frappe environ 28 coups par seconde (valeurs non validées). L\'air d\'échappement remonte les déblais : poussière et éclats sortent au collet.' },
     { titre: 'Soufflage', texte: 'La tête remonte de quelques centimètres : la frappe cesse et l\'air nettoie le fond du trou avant l\'ajout de tige.' },
     { titre: 'Fermer les tables', texte: 'Rotation arrêtée ; les vérins referment les tables, les slip plates prennent les méplats de la tige sous le joint.' },
     { titre: 'Dévisser le saver sub', texte: 'La tête tourne à gauche : le saver sub se dévisse de la tige retenue, puis la tête remonte en haut de sa course.' },
@@ -248,7 +249,7 @@ export async function charger({ qualite, pause, progres }) {
   const pTige = new THREE.Vector3(), pSaver = new THREE.Vector3();
   const REPERES = [
     { id: 'tete', nom: 'Tête de rotation', point: surPiece(tete1), etapes: [0, 1, 4, 6],
-      texte: 'Fait tourner le train de tiges : deux moteurs de rotation, à droite pour forer (40 tr/min), à gauche pour dévisser. Elle monte et descend avec le chariot le long du mât.',
+      texte: 'Fait tourner le train de tiges : deux moteurs de rotation, à droite pour forer (40 tr/min, valeur non validée), à gauche pour dévisser. Elle monte et descend avec le chariot le long du mât.',
       source: 'Top drive 2210001-REB, manuel F18 (réf. 3, moteurs de rotation réf. 4) et F14 (réf. 1)' },
     { id: 'saver', nom: 'Saver sub', etapes: [4, 6],
       // bas du saver sub, sur le flanc côté +Z du monde (la rotation autour de l'axe ne le déplace pas)
@@ -310,17 +311,18 @@ export async function charger({ qualite, pause, progres }) {
       }
     },
     son() {
-      return { moteur: 0.8, hz: 50, rotation: Math.abs(e.rpm) / TR_MIN * 0.6, trMin: Math.abs(e.rpm) * 8, eau: 0, air: e.air, frappe: e.frappe > 0.5 ? FRAPPE : 0 };
+      return { moteur: 0.8, hz: 50, rotation: Math.abs(e.rpm) / TR_MIN * 0.6, trMin: Math.abs(e.rpm) * 8, eau: 0, air: e.air, frappe: e.frappe > 0.5 ? FRAPPE : 0,
+        ventilation: 1 };
     },
     tremblement() { return e.frappe * 0.0016; },
     mesures() {
       return [
         ['Profondeur', `${(e.profondeur).toFixed(2)} m`],
         ['Tiges', `${e.tiges}`],
-        ['Rotation', `${Math.round(Math.abs(e.rpm))} tr/min${e.rpm < -1 ? ' (gauche)' : ''}`],
-        ['Frappe', e.frappe > 0.5 ? `${FRAPPE} coups/s` : 'arrêt'],
-        ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2)} m/min` : '—'],
-        ['Air', e.air > 0.1 ? `${Math.round(350 * Math.min(1, e.air))} psi` : 'fermé'],
+        ['Rotation', `${Math.round(Math.abs(e.rpm))} tr/min${e.rpm < -1 ? ' (gauche)' : ''}`, Math.abs(e.rpm) > 0.5],
+        ['Frappe', e.frappe > 0.5 ? `${FRAPPE} coups/s` : 'arrêt', e.frappe > 0.5],
+        ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2)} m/min` : '—', e.etape === 1],
+        ['Air', e.air > 0.1 ? `${Math.round(350 * Math.min(1, e.air))} psi` : 'fermé'], // manuel du surcompresseur P15125-MRI (F03 : 350 psi)
         ['Tables', e.ouverture > 0.95 ? 'ouvertes' : e.ouverture < 0.05 ? 'fermées' : 'en mouvement'],
       ];
     },

@@ -25,17 +25,55 @@ const AGRANDI = 7; // agrandissement des diamètres
 const L_TUBE = 3.048; // tube intérieur de 10 pi
 const L_TETE = 0.42; // tête du tube intérieur (roulements, verrous, lance)
 const PIECES = [
-  { id: 'overshot', nom: 'Overshot (au bout du câble)', couleur: 0xe8b23a },
-  { id: 'tete', nom: 'Tête du tube intérieur (roulements, verrous)', couleur: 0xd8463a },
-  { id: 'interieur', nom: 'Tube intérieur', couleur: 0x3f9fd8 },
-  { id: 'exterieur', nom: 'Tube extérieur', couleur: 0xd8463a },
-  { id: 'arrache', nom: 'Arrache-carotte', couleur: 0xe8b23a },
-  { id: 'couronne', nom: 'Couronne diamantée', couleur: 0x58c27d },
-  { id: 'carotte', nom: 'Carotte', couleur: 0xc9b9a3 },
+  { id: 'overshot', nom: 'Overshot, au bout du câble (wireline)', couleur: 0xe8b23a },
+  { id: 'tete', nom: 'Tête du tube intérieur (head assembly)', couleur: 0xd8463a },
+  { id: 'interieur', nom: 'Tube intérieur (inner tube)', couleur: 0x3f9fd8 },
+  { id: 'exterieur', nom: 'Tube extérieur (outer tube)', couleur: 0xd8463a },
+  { id: 'arrache', nom: 'Arrache-carotte (core lifter)', couleur: 0xe8b23a },
+  { id: 'couronne', nom: 'Couronne diamantée (diamond bit)', couleur: 0x58c27d },
+  { id: 'carotte', nom: 'Carotte (core)', couleur: 0xc9b9a3 },
 ];
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
+
+// Pression d'eau montrée au cadran (psi) : même règle que le manomètre WATER PUMP de la console de la STM, plus la
+// montée quand le tube intérieur est plein. Valeurs non validées (pas de référence).
+export const PSI_EAU = 950, PSI_PLEIN = 800;
+
+/** Cadran rond en SVG (face claire comme les manomètres de la console) : graduations de 0 à max sur 270°, aiguille à
+ *  tourner (élément .sm-aig, rotate(135° + 270° × valeur / max)). o = { id, max, n (grandes divisions), pas (chiffre
+ *  toutes les pas divisions), chiffre(k), unite, zone: [de, à] en rouge }. */
+function cadranSVG(o) {
+  const pol = (a, r) => [50 + Math.cos((a * Math.PI) / 180) * r, 50 + Math.sin((a * Math.PI) / 180) * r];
+  const f = (v) => v.toFixed(2);
+  const ang = (v) => 135 + (270 * v) / o.max;
+  let traits = '', chiffres = '', zone = '';
+  for (let k = 0; k <= o.n * 5; k++) {
+    const a = 135 + (270 * k) / (o.n * 5), maj = k % 5 === 0;
+    const [x0, y0] = pol(a, maj ? 32 : 36.5), [x1, y1] = pol(a, 41);
+    traits += `<line x1="${f(x0)}" y1="${f(y0)}" x2="${f(x1)}" y2="${f(y1)}" stroke-width="${maj ? 2 : 0.9}"/>`;
+  }
+  for (let k = 0; k <= o.n; k += o.pas) {
+    const [x, y] = pol(135 + (270 * k) / o.n, 25.5);
+    chiffres += `<text x="${f(x)}" y="${f(y)}">${o.chiffre(k)}</text>`;
+  }
+  if (o.zone) {
+    const [xa, ya] = pol(ang(o.zone[0]), 38.5), [xb, yb] = pol(ang(o.zone[1]), 38.5);
+    zone = `<path d="M${f(xa)} ${f(ya)}A38.5 38.5 0 0 1 ${f(xb)} ${f(yb)}" fill="none" stroke="#d8302a" stroke-width="5"/>`;
+  }
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">
+    <defs><radialGradient id="${o.id}-f" cx="0.4" cy="0.35" r="0.7"><stop offset="0" stop-color="#f6f5ef"/><stop offset="1" stop-color="#d3d2ca"/></radialGradient></defs>
+    <circle cx="50" cy="50" r="49" fill="#1a1b1d"/><circle cx="50" cy="50" r="45.5" fill="url(#${o.id}-f)"/>
+    ${zone}<g stroke="#16140d">${traits}</g>
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="13.5" fill="#16140d" text-anchor="middle" dominant-baseline="central">${chiffres}</g>
+    <g font-family="Arial, Helvetica, sans-serif" font-weight="700" fill="#16140d" text-anchor="middle">${o.unite.split('\n').map((u, i) => `<text x="50" y="${75 + i * 9.5}" font-size="${i ? 9 : 11}">${u}</text>`).join('')}</g>
+    <g class="sm-aig" style="transform: rotate(135deg)"><path d="M-9 -2.6L37 -0.9L39.5 0L37 0.9L-9 2.6Z" fill="#141414" transform="translate(50 50)"/></g>
+    <circle cx="50" cy="50" r="5" fill="#2b2c2e"/><circle cx="50" cy="50" r="2" fill="#8a8f94"/>
+    <ellipse cx="38" cy="24" rx="15" ry="6" transform="rotate(-28 38 24)" fill="#fff" opacity="0.28"/>
+    <circle cx="50" cy="50" r="45.5" fill="none" stroke="#0d0d0e" stroke-width="2.5"/>
+  </svg>`;
+}
 
 function toile(l, h, f) {
   const c = document.createElement('canvas');
@@ -94,15 +132,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   panneau.innerHTML = `
     <div class="sm-coupe-tete">
       <strong>Coupe du trou</strong><span>Carottier ${esc(serie)} · diamètres agrandis ×${AGRANDI}</span>
+      <button type="button" class="sm-btn sm-coupe-btn" data-descente aria-pressed="false" title="Descendre la caméra du collet jusqu'au fond du trou, à la profondeur forée">Descendre</button>
       <button type="button" class="sm-btn sm-coupe-btn" data-eclatee aria-pressed="false" title="Séparer et nommer les pièces du carottier">Pièces</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-fermer aria-label="Fermer la coupe du trou"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-noms" aria-hidden="true"></div></div>
+    <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-prof" aria-hidden="true"></div><div class="sm-coupe-noms" aria-hidden="true"></div></div>
     <div class="sm-coupe-pied">
       <p class="sm-coupe-texte" aria-live="polite"></p>
-      <div class="sm-coupe-jauges">
-        <span title="Carotte dans le tube intérieur">Tube intérieur <i><b data-j="passe"></b></i></span>
-        <span title="Pression de l'eau de forage">Pression d'eau <i><b data-j="pression"></b></i></span>
+      <div class="sm-coupe-cadrans">
+        <figure class="sm-cadran" data-c="passe" title="Carotte dans le tube intérieur (10 pi)">${cadranSVG({ id: `cc-passe-${serie}`, max: 3, n: 6, pas: 2, chiffre: (k) => k / 2, unite: 'm', zone: [2.9, 3] })}<figcaption>Tube intérieur<b>0,00 m</b></figcaption></figure>
+        <figure class="sm-cadran" data-c="pression" title="Pression de l'eau de forage (valeur non validée)">${cadranSVG({ id: `cc-eau-${serie}`, max: 3000, n: 6, pas: 2, chiffre: (k) => k / 2, unite: 'psi\n×1000' })}<figcaption>Pression d'eau<b>0 psi*</b></figcaption></figure>
+        <small>* valeur non validée</small>
       </div>
     </div>`;
   racine.appendChild(panneau);
@@ -110,8 +150,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   const vue = panneau.querySelector('.sm-coupe-vue');
   const noms = panneau.querySelector('.sm-coupe-noms');
   const texte = panneau.querySelector('.sm-coupe-texte');
-  const jPasse = panneau.querySelector('[data-j="passe"]'), jPression = panneau.querySelector('[data-j="pression"]');
+  const cadrans = Object.fromEntries([...panneau.querySelectorAll('.sm-cadran')].map((c) => [c.dataset.c, { el: c, aig: c.querySelector('.sm-aig'), val: c.querySelector('figcaption b'), txt: '', deg: NaN }]));
+  /** Aiguille et valeur écrite d'un cadran (on ne touche au document que si ça change). */
+  function cadranA(id, v, max, texte, haute = false) {
+    const c = cadrans[id], deg = Math.round((135 + 270 * Math.max(0, Math.min(1, v / max))) * 10) / 10;
+    if (deg !== c.deg) { c.deg = deg; c.aig.style.transform = `rotate(${deg}deg)`; }
+    if (texte !== c.txt) { c.txt = texte; c.val.textContent = texte; }
+    c.el.classList.toggle('haute', haute);
+  }
   const bEclatee = panneau.querySelector('[data-eclatee]');
+  const bDescente = panneau.querySelector('[data-descente]');
+  const calqueProf = panneau.querySelector('.sm-coupe-prof');
 
   // ---------------------------------------------------------------- scène
   let renderer = null;
@@ -136,9 +185,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   const matRoc = new THREE.MeshStandardMaterial({ map: texRoc, roughness: 0.95, transparent: true });
   const matParoi = new THREE.MeshStandardMaterial({ map: texRoc, roughness: 0.9, color: 0x9a918a, side: THREE.BackSide, transparent: true });
   const roc = new THREE.Group();
+  // Le roc s'arrête au collet (front de la galerie) : plan de coupe à x = −profondeur, refait à chaque image.
+  const planCollet = new THREE.Plane(new THREE.Vector3(1, 0, 0), 0);
+  matRoc.clippingPlanes = [planCollet];
+  matParoi.clippingPlanes = [planCollet];
+  const L_ROC = -X_FIN + 1.2; // longueur des blocs au-dessus et au-dessous du trou (texture : 3 carreaux)
+  const blocs = []; // [mesh, x de départ] : ils suivent la caméra pendant la descente
+  const matFront = new THREE.MeshStandardMaterial({ color: 0x4a4440, roughness: 1, transparent: true });
+  const front = new THREE.Group(); // face du front de la galerie, au collet
   {
     const P = 0.55, H = 1.6;
-    const L = -X_FIN + 1.2;
+    const L = L_ROC;
     // blocs au-dessus et au-dessous du trou, coupés au plan z = 0 ; bout du trou (roc pas encore foré) à droite
     const haut = new THREE.Mesh(new THREE.BoxGeometry(L, H, P), matRoc);
     haut.position.set(X_FIN + L / 2 - 0.4, R.trou + H / 2, -P / 2);
@@ -149,8 +206,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     const paroi = demiTube(R.trou, X_FIN - 0.4, 0, matParoi, 40);
     paroi.material = matParoi;
     roc.add(haut, bas, fond, paroi);
+    for (const b of [haut, bas, paroi]) blocs.push([b, b.position.x]);
+    const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, H, P), matFront);
+    f1.position.set(0.015, R.trou + H / 2, -P / 2 + 0.004);
+    const f2 = f1.clone(); f2.position.y = -R.trou - H / 2;
+    front.add(f1, f2);
   }
-  tout.add(roc);
+  tout.add(roc, front);
 
   // Carottier fixe dans le trou (tube extérieur, couronne, bague d'appui) : tourne avec les tiges.
   const texExt = acier('#8f9396', 'rgba(40,40,40,.35)');
@@ -175,6 +237,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   const bague = demiAnneau(R.intD * 0.92, R.extI, -L_TUBE - 0.08, -L_TUBE - 0.04, matJaune); // bague d'appui
   carottier.add(ext, tiges, alesoir, couronne, bague);
   tout.add(carottier);
+  // Descente : train de tiges du carottier jusqu'au collet (longueur 1, étiré), joints des tiges de 10 pi.
+  const train = demiAnneau(R.extI * 1.02, R.extD, -1, 0, matExt);
+  train.visible = false;
+  carottier.add(train);
+  const matJoint = new THREE.MeshStandardMaterial({ color: 0x34373a, metalness: 0.6, roughness: 0.5, transparent: true });
+  const joints = Array.from({ length: 24 }, () => { const j = demiAnneau(R.extD * 0.99, R.extD * 1.06, -0.02, 0.02, matJoint); j.visible = false; carottier.add(j); return j; });
 
   // Tube intérieur et sa tête (ne tourne pas), arrache-carotte, carotte dedans.
   function tubeInterieur() {
@@ -259,6 +327,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
 
   // ---------------------------------------------------------------- état
   let ouvert = false, eclatee = false, kEclat = 0, tEclat = 0, angle = 0;
+  let descente = null; // { t, T } : caméra qui descend du collet au fond du trou
+  let tReel = 0; // horloge de la descente (temps réel : elle marche aussi en pause)
   let passeRetrait = 1; // longueur de carotte remontée (passe au début du retrait)
 
   function taille() {
@@ -283,39 +353,76 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
   function ouvrir(on = !ouvert) {
     ouvert = on;
     panneau.hidden = !on;
+    if (!on && descente) descendre(false);
     if (on && !renderer) {
       renderer = new THREE.WebGLRenderer({ canvas: toileRendu, antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.localClippingEnabled = true;
       ro?.observe(vue);
     }
     if (on) taille();
     return on;
   }
   panneau.querySelector('[data-fermer]').addEventListener('click', () => { ouvrir(false); panneau.dispatchEvent(new CustomEvent('fermee', { bubbles: true })); });
-  bEclatee.addEventListener('click', () => { eclatee = !eclatee; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(eclatee)); });
+  bEclatee.addEventListener('click', () => { eclatee = !eclatee; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(eclatee)); if (eclatee) descendre(false); });
+  /** Descente de la caméra du collet au fond du trou (on = false : l'arrêter, la caméra revient au fond). */
+  function descendre(on = !descente) {
+    descente = on ? { t: 0, T: 0 } : null;
+    bDescente.setAttribute('aria-pressed', String(!!descente));
+    if (on && eclatee) { eclatee = false; bEclatee.setAttribute('aria-pressed', 'false'); }
+    if (!on) calqueProf.replaceChildren();
+    panneau.dispatchEvent(new CustomEvent('descente', { bubbles: true, detail: { on: !!on } }));
+  }
+  bDescente.addEventListener('click', () => descendre());
+  const fmt = (v, n = 2) => v.toFixed(n).replace('.', ',');
+  const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _n = new THREE.Vector3();
 
   // Opacité de toutes les pièces du roc (vue éclatée : le roc s'efface).
   const opacite = (o, a) => o.traverse((c) => { if (c.material) { c.material.opacity = a; c.visible = a > 0.01 || c.isGroup; } });
 
   function maj(dt, f) {
     if (!ouvert || !renderer) return;
+    const now = performance.now() / 1000, dtReel = tReel ? Math.min(0.1, now - tReel) : 0;
+    tReel = now;
     const fore = !!f.fore;
+    const prof = Math.max(0, f.profondeur || 0);
     const k = f.retrait; // null pendant le forage
     // rotation du tube extérieur et de la couronne : défilement des rayures (limité, sinon l'œil ne suit plus)
     const tours = Math.min((f.rpm || 0) / 60, 2.2);
     angle += tours * dt;
     texExt.offset.x = -angle;
     matCouronne.map.offset.x = -angle;
-    texRoc.offset.x = ((f.profondeur || 0) / 1.6) % 1; // le roc défile avec l'avance
+    // ----- descente : la caméra suit l'axe du trou du collet (x = −profondeur) jusqu'au cadrage du fond
+    tout.updateMatrixWorld(true);
+    let uD = 1, xD = 0, decal = 0;
+    if (descente) {
+      if (!descente.T) descente.T = Math.max(3, Math.min(10, 2.5 + 0.35 * prof));
+      descente.t += dtReel;
+      uD = Math.min(1, descente.t / descente.T);
+      const xFin = tout.worldToLocal(_q.copy(vise0)).x;
+      xD = mixage(-prof - 0.7, xFin, lisse(uD));
+      decal = Math.max(0, xFin - xD); // les blocs de roc suivent la caméra (la texture reste fixe sur le roc)
+    }
+    for (const [b, x0] of blocs) b.position.x = x0 - decal;
+    texRoc.offset.x = ((prof / 1.6) % 1) - (3 * decal) / L_ROC; // le roc défile avec l'avance
+    // roc coupé au collet, face du front de la galerie
+    _n.set(1, 0, 0).transformDirection(tout.matrixWorld);
+    planCollet.setFromNormalAndCoplanarPoint(_n, _p.set(-prof, 0, 0).applyMatrix4(tout.matrixWorld));
+    front.position.x = -prof;
+    // tiges jusqu'au collet (un peu au-delà, dans la galerie) et joints des tiges de 10 pi
+    const xCollet = -prof - 0.9, xTiges = X_FIN - 1.5;
+    train.visible = !!descente && xTiges - xCollet > 0.01;
+    if (train.visible) { train.position.x = xTiges; train.scale.x = xTiges - xCollet; }
+    joints.forEach((j, n) => { const x = -L_EXT - n * 3.048; j.visible = x > xCollet && (!!descente || x > X_FIN - 1); j.position.x = x; });
 
     // ----- fin de passe et remontée du tube intérieur (pendant l'ajout de tige)
     let xTI = 0, xTV = 0, xOv = null, tvVisible = false, recul = 0, casse = 0, txt = '', chiensDedans = 0;
     let passe = Math.max(0, Math.min(1, f.passe || 0));
     if (k == null) passeRetrait = Math.max(passe, 0.02);
     if (k != null) {
-      passe = passeRetrait;
+      passe = Math.max(passeRetrait, passe); // fin de passe : tube plein (aussi en arrivant directement à l'étape)
       recul = 0.04 * (entre(k, 0.02, 0.08) - entre(k, 0.86, 0.96)); // tiges levées : la carotte casse
       casse = entre(k, 0.04, 0.09);
       const descente = entre(k, 0.1, 0.34);
@@ -327,21 +434,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       if (k >= 0.42) xOv = X_LANCE + xTI;
       tvVisible = k >= 0.68;
       xTV = -(1 - pompe) * (L_TUBE + 2.5);
-      txt = k < 0.1 ? 'Fin de passe : rotation arrêtée, les tiges sont levées un peu ; l\'arrache-carotte serre la carotte et la casse au fond.'
-        : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (sous terre, on le pousse avec l\'eau de la pompe).'
-          : k < 0.42 ? 'Le overshot accroche la lance de la tête et dégage les verrous du tube intérieur.'
-            : k < 0.68 ? 'Le câble remonte le tube intérieur avec la carotte jusqu\'à la foreuse.'
-              : k < 0.86 ? 'Un tube intérieur vide est pompé jusqu\'au fond du trou.'
-                : 'Il se pose sur la bague d\'appui et se verrouille : prêt pour la passe suivante.';
+      txt = k < 0.1 ? 'Fin de passe (end of run) : rotation arrêtée, les tiges (rods) sont levées un peu ; l\'arrache-carotte (core lifter) serre la carotte (core) et la casse au fond.'
+        : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (wireline). Trou descendant (down hole) : il descend par son poids ; trou montant (up hole) : on le pousse avec l\'eau de la pompe.'
+          : k < 0.42 ? 'Le overshot accroche la lance (spearhead) de la tête et dégage les verrous (latches) du tube intérieur (inner tube).'
+            : k < 0.66 ? 'Le câble (wireline) remonte le tube intérieur (inner tube) avec la carotte (core) jusqu\'à la foreuse.'
+              : k < 0.68 ? 'Le tube plein est sorti des tiges et part à la table à carottes (core table) ; un tube vide est enfilé, puis la nouvelle tige (rod) est ajoutée.'
+                : k < 0.86 ? 'L\'eau de la pompe (pump) pousse le tube intérieur vide jusqu\'au fond du trou (pumping in).'
+                  : 'Il se pose sur la bague d\'appui (landing ring) et se verrouille (latches) : la pression d\'eau monte d\'un coup, signe qu\'il est en place.';
     } else if (fore) {
-      txt = passe > 0.96 ? 'Tube intérieur plein : la carotte pousse sur la soupape, la pression d\'eau monte. Signal d\'arrêter la passe.'
-        : `Forage : la couronne coupe le roc, la carotte monte dans le tube intérieur qui ne tourne pas (roulements de la tête). ${(passe * L_TUBE).toFixed(2).replace('.', ',')} m sur ${L_TUBE.toFixed(2).replace('.', ',')} m.`;
+      txt = passe > 0.96 ? 'Tube intérieur plein : la carotte pousse sur la soupape (shut-off valve), la pression d\'eau monte. Signal d\'arrêter la passe (run).'
+        : `Forage : la couronne (diamond bit) coupe le roc, la carotte (core) monte dans le tube intérieur (inner tube) qui ne tourne pas, grâce aux roulements (bearings) de la tête. ${(passe * L_TUBE).toFixed(2).replace('.', ',')} m sur ${L_TUBE.toFixed(2).replace('.', ',')} m.`;
     } else if ((f.eau || 0) > 0.3) {
-      txt = 'L\'eau descend entre le tube intérieur et le tube extérieur, refroidit la couronne et remonte la boue de roc le long de la paroi.';
+      txt = 'L\'eau descend entre le tube intérieur (inner tube) et le tube extérieur (outer tube), refroidit la couronne (bit) et remonte la boue de roc (sludge) le long de la paroi.';
     } else {
-      txt = 'Rotation arrêtée : le carottier reste au fond du trou, la carotte dans le tube intérieur.';
+      txt = 'Rotation arrêtée : le carottier (core barrel) reste au fond du trou, la carotte (core) dans le tube intérieur (inner tube).';
     }
-    if (eclatee) txt = 'Les pièces du carottier à câble : le overshot, le tube intérieur avec sa tête, le tube extérieur et la couronne diamantée.';
+    if (eclatee) txt = 'Les pièces du carottier à câble (wireline core barrel) : le overshot, le tube intérieur (inner tube) avec sa tête (head assembly), le tube extérieur (outer tube) et la couronne diamantée (diamond bit).';
     if (texte.textContent !== txt) texte.textContent = txt;
 
     carottier.position.x = -recul;
@@ -410,6 +518,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
         else if (s < 0.53) { const u = (s - 0.47) / 0.06; x = -0.02 + 0.03 * Math.sin(u * Math.PI); rr = R.intD + (R.trou - R.intD) * u; }
         else { x = -0.03 - ((s - 0.53) / 0.47) * (-xHaut - 0.03); rr = R.extD + (R.trou - R.extD) * (0.25 + 0.5 * rP[i]); }
         pos[i * 3] = x + carottier.position.x; pos[i * 3 + 1] = (a < Math.PI ? 1 : -1) * rr; pos[i * 3 + 2] = 0.012; // dans le plan de coupe, devant les tubes
+        if (x < -prof) pos[i * 3 + 1] = 99; // au-dessus du collet : dans la galerie, pas montrée
         const c = s < 0.5 ? cEau : cBoue;
         col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
       }
@@ -417,17 +526,34 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       geoEau.attributes.color.needsUpdate = true;
     }
 
-    // ----- jauges : remplissage du tube intérieur, pression d'eau (monte quand le tube est plein)
-    const pression = debit < 0.05 ? 0 : 0.45 + (k == null && passe > 0.96 ? 0.5 * entre(passe, 0.96, 1) : 0);
-    jPasse.style.transform = `scaleX(${(k != null && k >= 0.42 ? 0 : passe).toFixed(3)})`;
-    jPression.style.transform = `scaleX(${pression.toFixed(3)})`;
-    jPression.classList.toggle('haute', pression > 0.7);
+    // ----- cadrans : carotte dans le tube intérieur (m), pression d'eau (psi, monte quand le tube est plein)
+    const carotteM = (k != null && k >= 0.42 ? 0 : passe) * L_TUBE;
+    cadranA('passe', carotteM, 3, `${carotteM.toFixed(2).replace('.', ',')} m`, carotteM > 2.9);
+    // tube intérieur vide qui se pose et se verrouille au fond (k ≈ 0,86) : la pression monte d'un coup, puis retombe
+    const verrou = k != null ? Math.sin(Math.PI * entre(k, 0.85, 0.94)) : 0;
+    const psi = debit < 0.02 ? 0 : PSI_EAU * debit + (k == null && passe > 0.96 ? PSI_PLEIN * entre(passe, 0.96, 1) : 0) + PSI_PLEIN * 0.6 * verrou;
+    const haute = psi > PSI_EAU * 1.25;
+    cadranA('pression', psi, 3000, `${Math.round(psi / 10) * 10} psi*${haute ? ' ↑' : ''}`, haute);
 
     // vue éclatée : caméra reculée et remontée vers les pièces écartées
     camera.position.copy(cam0).lerp(camLoin, e);
     camera.position.y += dy * 0.55 * e;
     _v.copy(vise0); _v.y += dy * 0.55 * e;
     camera.lookAt(_v);
+    if (descente) {
+      // de près le long du trou, puis on rejoint le cadrage du fond
+      _p.set(xD + 0.4, 0.25, 2.8).applyMatrix4(tout.matrixWorld);
+      _q.set(xD, 0, 0).applyMatrix4(tout.matrixWorld);
+      const w = lisse((uD - 0.7) / 0.3);
+      camera.position.copy(_p).lerp(cam0, w);
+      camera.lookAt(_q.lerp(vise0, w));
+      camera.updateMatrixWorld(); // repères projetés avec la pose de cette image (lookAt garde l'ancienne inverse)
+      const sous = Math.max(0, Math.min(prof, xD + prof));
+      const t = `Descente dans le trou : ${fmt(sous, 1)} m sous le collet (collar). La couronne (bit) est au fond, à ${fmt(prof)} m.`;
+      if (texte.textContent !== t) texte.textContent = t;
+      reperesProf(prof);
+      if (uD >= 1) descendre(false);
+    }
     renderer.render(scene, camera);
 
     // noms des pièces (vue éclatée)
@@ -453,12 +579,31 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     }
   }
   function mixage(a, b, k) { return a + (b - a) * k; }
+  /** Repères de profondeur sur la paroi coupée pendant la descente : collet, chaque mètre, fond du trou. */
+  function reperesProf(prof) {
+    const l = vue.clientWidth, h = vue.clientHeight, vus = [];
+    for (let mtr = 0; mtr <= Math.floor(prof); mtr++) vus.push([-prof + mtr, mtr === 0 ? 'Collet' : `${mtr} m`, '']);
+    vus.push([0, `Fond ${fmt(prof)} m`, 'fond']);
+    let k = 0;
+    for (const [x, txt, cl] of vus) {
+      _p.set(x, -R.trou - 0.02, 0).applyMatrix4(tout.matrixWorld).project(camera); // bord bas du trou, sur la tranche
+      if (_p.z > 1 || _p.x < -1.05 || _p.x > 1.05) continue;
+      const s = calqueProf.children[k] || calqueProf.appendChild(document.createElement('span'));
+      k++;
+      if (s.textContent !== txt) s.textContent = txt;
+      s.className = cl;
+      s.style.transform = `translate(${((_p.x + 1) / 2) * l}px, ${((1 - _p.y) / 2) * h}px)`;
+    }
+    while (calqueProf.children.length > k) calqueProf.lastChild.remove();
+  }
 
   return {
     panneau,
     get ouvert() { return ouvert; },
     ouvrir,
-    eclater(on = !eclatee) { eclatee = on; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(on)); },
+    eclater(on = !eclatee) { eclatee = on; tEclat = 0; bEclatee.setAttribute('aria-pressed', String(on)); if (on) descendre(false); },
+    descendre,
+    get descente() { return !!descente; },
     maj,
     nomTige,
     detruire() {

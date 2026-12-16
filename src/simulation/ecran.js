@@ -101,6 +101,7 @@ function monter(app, id, options, relancer) {
         <span class="sm-mesures-nom">Mesures</span><span class="sm-mesures-resume" id="mesResume" aria-hidden="true"></span>${ICONES.deplier}
       </button>
       <dl class="sm-mesures-liste" id="mesListe"></dl>
+      <p class="sm-mesures-note" id="mesNote" hidden>* valeur non validée (pas de référence)</p>
     </section>
 
     <section class="sm-cycle" id="cycle" aria-label="Cycle de travail" hidden>
@@ -113,6 +114,7 @@ function monter(app, id, options, relancer) {
           <button type="button" class="sm-btn sm-icone sm-compact" data-nav="suiv" aria-label="Étape suivante">${ICONES.suiv}</button>
         </div>
         <p id="etTexte"></p>
+        <p class="sm-phase" id="etPhase" aria-live="polite" hidden></p>
         <p class="sm-attente" id="attente" hidden>Fin de l'étape : <strong>Suivant</strong> pour continuer.</p>
         <i class="sm-etape-jauge" aria-hidden="true"><b id="etJauge"></b></i>
       </div>
@@ -482,8 +484,10 @@ function monter(app, id, options, relancer) {
   mesTete.addEventListener('click', () => deplierMesures(mesTete.getAttribute('aria-expanded') !== 'true'));
   const ETATS = { ouvert: 'ouvert', ouverte: 'ouvert', ouverts: 'ouvert', ouvertes: 'ouvert', 'fermé': 'ferme', 'fermée': 'ferme', 'fermés': 'ferme', 'fermées': 'ferme', 'en mouvement': 'mouvement' };
   let lignes = [];
+  // m.mesures() → [[nom, valeur, nonValidee?]] : une valeur sans référence porte un astérisque et la note sous la liste
+  // ('note' : l'astérisque est déjà dans la valeur, à côté du seul chiffre non validé)
   function majMesures() {
-    const L = m.mesures(accel);
+    const L = m.mesures(accel).map(([k, v, nv]) => [k, nv && nv !== 'note' ? `${v}*` : v, nv]);
     if (lignes.length !== L.length) {
       $('#mesListe').innerHTML = L.map(() => '<div><dt></dt><dd><b></b></dd></div>').join('');
       lignes = [...$$('#mesListe > div')].map((d) => ({ k: d.querySelector('dt'), v: d.querySelector('b'), dd: d.querySelector('dd') }));
@@ -498,6 +502,8 @@ function monter(app, id, options, relancer) {
       }
     });
     $('#mesResume').textContent = L.slice(0, 2).map(([k, v]) => `${k} ${v}`).join('   ');
+    const nv = L.some((r) => r[2]);
+    if ($('#mesNote').hidden === nv) $('#mesNote').hidden = !nv;
   }
 
   // ---------------------------------------------------------------- affichage de l'étape
@@ -520,6 +526,16 @@ function monter(app, id, options, relancer) {
     });
     $('#annonce').textContent = `Étape ${etapeAff + 1} sur ${N} : ${E.titre}`;
     direEtape();
+  }
+  // Ligne « en ce moment » : sous-étape en cours d'une longue manœuvre (machine.phase(), facultatif).
+  let phaseAff = null;
+  function majPhase() {
+    const ph = (typeof m.phase === 'function' && m.phase()) || null;
+    if (ph === phaseAff) return;
+    phaseAff = ph;
+    const el = $('#etPhase');
+    el.hidden = !ph;
+    el.textContent = ph || '';
   }
 
   // ---------------------------------------------------------------- clavier
@@ -574,6 +590,7 @@ function monter(app, id, options, relancer) {
     sons.maj(pause ? silence : m.son(), dt);
     sc.trembler(pause ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
+    majPhase();
     const p = reprise && m.progression ? m.progression() : 0;
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
     $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;

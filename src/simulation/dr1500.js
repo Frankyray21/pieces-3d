@@ -14,7 +14,7 @@
 //   4. 2e course : 1 524 mm, jusqu'au bout de la tige ;
 //   5. ajout d'une tige : tête reculée, nouvelle tige enfilée par l'arrière du mandrin et de la broche creuse,
 //      vissée sur le train ; puis le cycle reprend.
-// Vitesses typiques du forage au diamant : rotation 900 tr/min, pénétration d'environ 10 cm/min dans le roc dur,
+// Vitesses typiques du forage au diamant : rotation 900 tr/min, pénétration d'environ 10 cm/min dans le roc dur (non validée),
 // eau environ 40 L/min (forage accéléré, réglable ; manœuvres en temps réel). Tige NQ (Ø 69,9 mm, layout.js RODS) :
 // ajoutée seulement pour montrer le forage, comme pour la STM-1500.
 import * as THREE from 'three';
@@ -40,8 +40,8 @@ const BASCULE = (-30 * Math.PI) / 180; // assise basculée sur les tourillons av
 const PATTES = { haut: [-0.32, 0.66], pied: [-1.2, 0.065], z: 0.46, zPied: 0.31 };
 const Z_AXE = 1.07; // axe de forage en travers de la galerie (visite : z = −1,07)
 const FACE = 2.29; // front de taille (repère de la simulation)
-const TR_MIN = 900;
-const PENETRATION = 0.1;
+const TR_MIN = 900; // dans la plage du guide Epiroc pour la taille NQ (500 à 1 250 tr/min)
+const PENETRATION = 0.1; // m/min, valeur non validée (pas de référence)
 const VISU_MAX = 6;
 // bout arrière du train : derrière le mandrin (le mandrin, derrière la tête, s'étend de x0 à x0 − len)
 const X_ARRIERE = TABLE.x + CHUCK.x0 - CHUCK.len - 0.12;
@@ -180,7 +180,7 @@ export async function charger({ qualite, pause, progres }) {
     gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     xf.fillStyle = gr; xf.fillRect(0, 0, 256, 256);
   }
-  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x24211d, roughness: 0.04, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cf), depthWrite: false, envMapIntensity: 1.6 }));
+  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x4b463f, roughness: 0.05, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cf), depthWrite: false, envMapIntensity: 1.6 }));
   flaque.rotation.x = -Math.PI / 2;
   flaque.position.set(fx0 - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
@@ -199,7 +199,7 @@ export async function charger({ qualite, pause, progres }) {
   }
   const hC = Math.max(0.1, COLLET.y);
   const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, hC), new THREE.MeshStandardMaterial({
-    color: 0x1e1b18, roughness: 0.06, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
+    color: 0x6a645b, roughness: 0.12, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
     polygonOffset: true, polygonOffsetFactor: -2,
   }));
   coulee.rotation.y = -Math.PI / 2;
@@ -244,7 +244,7 @@ export async function charger({ qualite, pause, progres }) {
     // pied de la montée (bout du décor) et sa direction ; bout sur la tête (repère de la foreuse) et sa direction
     { A: new THREE.Vector3(-0.70, 0.395, 2.03), tA: new THREE.Vector3(0.7, 0.7, -0.15), p: pA, n: new THREE.Vector3(0, 0, 1), raccord: true },
     { A: new THREE.Vector3(-0.705, 0.38, 2.096), tA: new THREE.Vector3(0.7, 0.7, -0.1), p: finB, n: dirB, raccord: false },
-  ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: 0.022, materiau: matBoyau, sol: SOL, cote, raccord: b.raccord ? { longueur: 0.06, materiau: matRaccord } : null }) }));
+  ].map((b) => ({ ...b, boyau: new BoyauSouple({ rayon: 0.022, materiau: matBoyau, sol: SOL, cote, courbure: 0.25, raccord: b.raccord ? { longueur: 0.06, materiau: matRaccord } : null }) }));
   {
     // embout serti de B sur son orifice (avec l'arc, sur la tête)
     const e = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 14).rotateX(-Math.PI / 2).translate(0, 0, -0.03), matRaccord);
@@ -253,13 +253,13 @@ export async function charger({ qualite, pause, progres }) {
   }
   for (const b of boyauxT) vivant.add(b.boyau.objet);
   const _mT = new THREE.Matrix4(), _w = new THREE.Vector3(), _d = new THREE.Vector3();
-  function majBoyauxT(p, maj = true) {
+  function majBoyauxT(p, maj = true, dt = 0) {
     _mT.copy(machine.matrix).multiply(gB.matrix).multiply(_mt.makeTranslation(-p, 0, 0));
     const L = [];
     for (const b of boyauxT) {
       _w.copy(b.p).applyMatrix4(_mT);
       _d.copy(b.n).transformDirection(_mT);
-      if (maj) b.boyau.maj(b.A, b.tA, _w, _d); else L.push(b.boyau.tendu(b.A, b.tA, _w, _d));
+      if (maj) b.boyau.maj(b.A, b.tA, _w, _d, dt); else L.push(b.boyau.tendu(b.A, b.tA, _w, _d));
     }
     return L;
   }
@@ -344,11 +344,14 @@ export async function charger({ qualite, pause, progres }) {
   const avancer = cycle.avancer;
 
   const _m = new THREE.Matrix4(), _r = new THREE.Matrix4();
+  let tPrec = null;
   function poser(temps) {
     const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
     gT.position.set(-e.p + a * Math.sin(temps * 97), a * Math.sin(temps * 131 + 1), a * Math.sin(temps * 113 + 2));
     gM.rotation.x = e.rotation;
-    majBoyauxT(e.p);
+    const dt = tPrec === null ? 0 : Math.min(0.1, Math.max(0, temps - tPrec));
+    tPrec = temps;
+    majBoyauxT(e.p, true, dt);
     train.matrix.copy(_m.makeTranslation(e.tige, AXIS_Y, 0)).multiply(_r.makeRotationX(e.angleTige));
     neuve.visible = !!e.neuve;
     if (e.neuve) neuve.matrix.copy(_m.makeTranslation(e.neuve.x, AXIS_Y + e.neuve.y, 0)).multiply(_r.makeRotationX(e.neuve.a));
@@ -440,7 +443,8 @@ export async function charger({ qualite, pause, progres }) {
     },
     son() {
       const fore = e.etape === 1 || e.etape === 3;
-      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4 };
+      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4,
+        ventilation: 1 };
     },
     tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
     mesures() {
@@ -449,8 +453,8 @@ export async function charger({ qualite, pause, progres }) {
         ['Profondeur', `${e.profondeur.toFixed(2)} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(e.rpm)} tr/min`],
-        ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—'],
-        ['Eau', `${Math.round(e.eau * 40)} L/min`],
+        ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—', fore],
+        ['Eau', `${Math.round(e.eau * 40)} L/min`], // guide Epiroc pour la taille NQ : 36 à 50 L/min
         ['Mandrin', e.mandrin ? 'fermé' : 'ouvert'],
         ['Serre-tiges', e.serre ? 'fermé' : 'ouvert'],
         ['Course', `${Math.round((C - e.p) * 1000)} / ${Math.round(C * 1000)} mm`],

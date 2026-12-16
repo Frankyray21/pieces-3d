@@ -66,7 +66,8 @@
 .sm-mesures-tete svg { margin-left: auto; transition: transform .2s; color: var(--muted); }
 .sm-mesures.replie .sm-mesures-tete svg { transform: rotate(-90deg); }
 .sm-mesures.replie .sm-mesures-resume { visibility: visible; }
-.sm-mesures.replie .sm-mesures-liste { display: none; }
+.sm-mesures.replie .sm-mesures-liste, .sm-mesures.replie .sm-mesures-note { display: none; }
+.sm-mesures-note { margin: 0; padding: 5px 12px 7px; border-top: 1px solid var(--trait); color: var(--muted); font-size: 11.5px; }
 .sm-mesures-liste { margin: 0; border-top: 1px solid var(--trait); }
 .sm-mesures-liste > div { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 31px; padding: 4px 12px; }
 .sm-mesures-liste > div + div { border-top: 1px solid var(--trait); }
@@ -97,6 +98,8 @@
 .sm-etape h2 { margin: 0; min-width: 0; font: 700 23px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; }
 .sm-etape p { margin: 6px 0 0; color: #c3ccd6; font-size: 14px; line-height: 1.45; }
 .sm-etape .sm-attente { color: #ffd2b0; font-size: 13px; }
+.sm-etape .sm-phase { color: #ffd166; font-size: 13.5px; font-weight: 600; }
+.sm-etape .sm-phase::before { content: '▸ '; }
 .sm-etape.attente { border-color: var(--accent); }
 .sm-etape-jauge { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .06); display: none; }
 .sm-etape-jauge b, .sm-frise-etape i b { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
@@ -238,6 +241,7 @@
   .sm-etape #etTexte { display: none; padding: 0 8px; font-size: 13.5px; }
   .sm-etape.deplie #etTexte { display: block; }
   .sm-etape .sm-attente { padding: 0 8px; margin-top: 2px; }
+  .sm-etape .sm-phase { padding: 0 8px; margin-top: 0; font-size: 13px; }
   .sm-etape-jauge { display: block; }
 
   .sm-commandes { display: grid; gap: 6px; }
@@ -301,6 +305,16 @@
 .sm-coupe-tete span { flex: 1; min-width: 0; color: #c3ccd5; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sm-coupe-vue { position: relative; aspect-ratio: 2.3; }
 .sm-coupe-vue canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sm-coupe-prof { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+/* repère de profondeur : trait vertical qui touche le bord bas du trou, texte en dessous */
+.sm-coupe-prof span {
+  position: absolute; left: 0; top: 0; margin: 16px 0 0 -1px; padding: 1px 6px 1px 7px; white-space: nowrap;
+  font: 600 12px/1.5 'IBM Plex Mono', ui-monospace, monospace; color: #fff; background: rgba(13, 17, 22, .72);
+  border-left: 2px solid #ffd166; border-radius: 0 6px 6px 0;
+}
+.sm-coupe-prof span::after { content: ''; position: absolute; left: -2px; bottom: 100%; width: 2px; height: 16px; background: #ffd166; }
+.sm-coupe-prof span.fond { border-left-color: #7fd18b; }
+.sm-coupe-prof span.fond::after { background: #7fd18b; }
 .sm-coupe-noms { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .sm-coupe-noms.visibles { opacity: 1; }
 .sm-coupe-noms span {
@@ -309,17 +323,24 @@
   border-left: 3px solid var(--c); opacity: .25; transition: opacity .3s;
 }
 .sm-coupe-noms span.allume { opacity: 1; }
-.sm-coupe-pied { padding: 6px 12px 9px; background: rgba(13, 17, 22, .6); }
-.sm-coupe-texte { margin: 0 0 6px; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
-.sm-coupe-jauges { display: flex; gap: 14px; font-size: 12px; color: #c3ccd5; }
-.sm-coupe-jauges span { flex: 1; display: grid; gap: 3px; }
-.sm-coupe-jauges i { display: block; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .15); overflow: hidden; }
-.sm-coupe-jauges b { display: block; height: 100%; background: #c9b9a3; transform-origin: left; transform: scaleX(0); transition: transform .25s linear; }
-.sm-coupe-jauges b[data-j="pression"] { background: #7cc4ff; }
-.sm-coupe-jauges b[data-j="pression"].haute { background: #ff7c24; }
+.sm-coupe-pied { display: flex; align-items: center; gap: 12px; padding: 6px 10px 7px 12px; background: rgba(13, 17, 22, .6); }
+.sm-coupe-texte { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
+/* cadrans ronds (carotte dans le tube intérieur, pression d'eau), dessinés en SVG par coupe.js */
+.sm-coupe-cadrans { display: grid; grid-template-columns: auto auto; gap: 0 10px; justify-items: center; flex: none; }
+.sm-cadran { margin: 0; display: grid; justify-items: center; gap: 2px; }
+.sm-cadran svg { width: 84px; height: 84px; display: block; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .45)); }
+.sm-cadran .sm-aig { transform-origin: 50px 50px; transition: transform .25s linear; }
+.sm-cadran figcaption { font-size: 11px; line-height: 1.2; color: #c3ccd5; text-align: center; white-space: nowrap; }
+.sm-cadran figcaption b { display: block; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sm-cadran.haute figcaption b { color: #ff9a4d; }
+.sm-coupe-cadrans small { grid-column: 1 / -1; margin-top: 1px; font-size: 10px; color: #9aa6b2; }
 @media (max-width: 720px), (max-height: 500px) {
   .sm-coupe { top: calc(112px + var(--sh)); left: calc(8px + var(--sg)); right: calc(8px + var(--sd)); width: auto; }
   .sm-coupe-texte { font-size: 12.5px; min-height: 0; }
+  .sm-coupe-pied { gap: 8px; padding: 5px 8px 6px 10px; }
+  .sm-coupe-cadrans { gap: 0 6px; }
+  .sm-cadran svg { width: 62px; height: 62px; }
+  .sm-cadran figcaption { font-size: 10px; }
   .sm-coupe-tete span { display: none; }
 }
 @media (max-height: 500px) and (min-width: 560px) {

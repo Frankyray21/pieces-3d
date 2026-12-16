@@ -67,9 +67,9 @@ export async function charger({ progres, pause }) {
 
   const ETAPES = [
     { titre: 'Démarrage du R-55', texte: 'Démarrage étoile-triangle du moteur électrique : le compresseur monte en vitesse, à vide.' },
-    { titre: 'R-55 en charge', texte: 'Le compresseur remplit son réservoir : la pression monte vers 125 psi.' },
-    { titre: 'Démarrage du surcompresseur', texte: 'Plus de 45 psi à l\'entrée : le surcompresseur démarre ; son bloc alternatif, entraîné par courroies, vibre à chaque tour.' },
-    { titre: 'Air de forage', texte: 'Le surcompresseur monte l\'air à 350 psi pour le marteau ITH. Le R-55 alterne marche en charge et à vide (purge) entre 100 et 125 psi.' },
+    { titre: 'R-55 en charge', texte: 'Le compresseur remplit son réservoir : la pression monte vers 125 psi (valeur non validée).' },
+    { titre: 'Démarrage du surcompresseur', texte: 'Plus de 45 psi à l\'entrée (valeur non validée) : le surcompresseur démarre ; son bloc alternatif, entraîné par courroies, vibre à chaque tour.' },
+    { titre: 'Air de forage', texte: 'Le surcompresseur monte l\'air à 350 psi pour le marteau ITH. Le R-55 alterne marche en charge et à vide (purge) entre 100 et 125 psi (valeurs non validées).' },
     { titre: 'Forage : forte demande', texte: 'Le marteau consomme beaucoup d\'air : les deux machines restent en charge, la pression fléchit un peu.' },
     { titre: 'Arrêt du forage', texte: 'Demande coupée : les pressions remontent, le surcompresseur passe à vide (purge), puis le R-55.' },
   ];
@@ -156,13 +156,15 @@ export async function charger({ progres, pause }) {
       }
     },
     son() {
-      return { moteur: Math.max(e.v1, e.v2), hz: 30 * Math.max(0.3, e.v1), rotation: 0, trMin: 0, eau: 0, air: Math.max(e.purge1, e.purge2) * 0.8, frappe: e.v2 > 0.5 && e.charge2 ? 13.3 : 0 };
+      return { moteur: Math.max(e.v1, e.v2), hz: 30 * Math.max(0.3, e.v1), rotation: 0, trMin: 0, eau: 0, air: Math.max(e.purge1, e.purge2) * 0.8, frappe: e.v2 > 0.5 && e.charge2 ? 13.3 : 0,
+        ventilation: 1 };
     },
     tremblement() { return 0.0003 * e.v2; },
     mesures() {
       return [
-        ['R-55', `${Math.round(e.p1)} psi · ${e.v1 < 0.95 ? 'démarrage' : e.charge1 ? 'en charge' : 'à vide'}`],
-        ['Surcompresseur', e.v2 < 0.05 ? 'arrêté' : `${Math.round(e.p1)} → ${Math.round(e.p2)} psi · ${e.charge2 ? 'en charge' : 'à vide'}`],
+        // régulation du R-55 et entrée du surcompresseur : valeurs des fiches, non validées ; 350 psi : manuel du surcompresseur
+        ['R-55', `${Math.round(e.p1)} psi* · ${e.v1 < 0.95 ? 'démarrage' : e.charge1 ? 'en charge' : 'à vide'}`, 'note'],
+        ['Surcompresseur', e.v2 < 0.05 ? 'arrêté' : `${Math.round(e.p1)}* → ${Math.round(e.p2)} psi · ${e.charge2 ? 'en charge' : 'à vide'}`, e.v2 < 0.05 ? false : 'note'],
         ['Demande du marteau', e.demande > 0.6 ? 'forte (forage)' : e.demande > 0.1 ? 'faible' : 'aucune'],
         ['Moteurs', `${Math.round(e.v1 * 1780)} / ${Math.round(e.v2 * 1780)} tr/min`],
       ];
@@ -227,7 +229,7 @@ export function joindre(f, c) {
               texte: 'Compresseur à piston électrique de la place de travail ITH : il alimente le surcompresseur en air basse pression.',
               source: 'Compresseur simple R-55, assemblage 35290000 (plans MRI)' },
             { id: 'surcompresseur', nom: 'Surcompresseur', point: point(gBo), vue: { pos: c.vues.booster.pos.map((v, i) => v + (i === 0 ? xc : 0)), cible: c.vues.booster.cible.map((v, i) => v + (i === 0 ? xc : 0)) },
-              texte: 'Reçoit l\'air du R-55 (environ 90 psi) et le monte jusqu\'à 350 psi pour le marteau ITH de la Cubex. Bloc alternatif entraîné par courroies.',
+              texte: 'Reçoit l\'air du R-55 (environ 90 psi, valeur non validée) et le monte jusqu\'à 350 psi pour le marteau ITH de la Cubex. Bloc alternatif entraîné par courroies.',
               source: 'Surcompresseur R-55 Booster, manuel P15125-MRI section 2 (F03 : 350 psi, 75 HP)' },
           ];
         }
