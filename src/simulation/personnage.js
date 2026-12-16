@@ -1,32 +1,57 @@
-// Personnage (aide-foreur) : mannequin simple en équipement de protection individuelle — casque jaune avec lampe
-// frontale et coquilles antibruit, lunettes de sécurité, combinaison bleu marine à bandes réfléchissantes, gants,
-// bottes de caoutchouc. Les membres sont des capsules placées entre des articulations recalculées à chaque image :
-// bras et jambes à deux segments par cinématique inverse (les mains et les pieds visent des cibles), tronc qui se
-// penche et se tourne vers les mains, tête qui regarde un point, pas de marche réglés sur la distance parcourue.
-// Aucun fichier : géométries three.js. Positions dans le repère du groupe parent (y vers le haut).
+// Personnages (aide-foreur, foreur) : l'avatar détaillé des simulateurs (src/simulateur-du/decor/travailleurs.js, le
+// même que la visite du plancher DD et le jeu du chantier Cubex : visage MetaHuman, couvre-tout haute visibilité,
+// casque à lampe, lunettes, gants, bottes ; T2 = l'aide, barbe et casque orange, un peu plus large). Jamais de
+// silhouette simplifiée : rien n'est montré avant que le modèle soit chargé (les articulations sont calculées quand
+// même, sur les mesures du modèle).
+// À chaque image, les os sont posés par calcul : bassin au-dessus des pieds, tronc penché et tourné vers les mains (le
+// mouvement réparti sur les cinq vertèbres, surtout dans le bas du dos), clavicules qui montent et avancent quand la
+// main monte ou va loin devant, bras et jambes à deux segments par cinématique inverse (mains et chevilles visent des
+// cibles, coudes et genoux pliés du bon côté), main tournée sur ce qu'elle tient (paume vers l'axe du tube, doigts
+// refermés, avant-bras qui tourne en partie avec elle), tête qui regarde un point, pas de marche réglés sur la distance
+// parcourue. Repère du modèle : face à +z, gauche +x, haut +y, en mètres sans l'échelle du modèle.
 import * as THREE from 'three';
+import { creerAtelier } from '../simulateur-du/decor/travailleurs.js';
 
-// Mesures d'un adulte d'environ 1,75 m (m).
-const M = {
-  cheville: 0.085, // sol → cheville
-  jambe: 0.43, cuisse: 0.44,
-  hanche: 0.095, // demi-écart des hanches
-  bassin: 0.05, // centre du bassin → hanches (vers le bas)
-  dos: 0.47, // haut du bassin → base du cou
-  epaule: 0.185, // demi-largeur des épaules
-  bras: 0.29, avantBras: 0.265, main: 0.09,
-  cou: 0.09, tete: 0.105,
+const URL_MODELE = '../simulateur-du/modeles/T1_Travailleur.glb';
+const TAILLE = 0.966, CARRURE_T2 = 1.04; // comme travailleurs.js : 1,72 m ; l'aide un peu plus large
+let atelier = null; // le fichier est lu une fois pour les deux personnages
+
+// Articulations du modèle au repos (repère du modèle, m), relevées sur T1_Travailleur.glb ; remplacées au chargement
+// par celles du fichier. Côté droit : symétrique du gauche.
+const REPOS = {
+  pelvis: [0, 0.9225, 0.0242], spine_01: [0, 0.9627, 0.0247], spine_02: [0, 1.0294, 0.0401], spine_03: [0, 1.1006, 0.0472],
+  spine_04: [0, 1.1896, 0.0412], spine_05: [0, 1.3231, 0.012], neck_01: [0, 1.4897, -0.013], neck_02: [0, 1.533, -0.0035],
+  head: [0, 1.5784, 0.0056], clavicle_l: [0.0137, 1.4283, -0.0196], upperarm_l: [0.1843, 1.4044, -0.0234],
+  lowerarm_l: [0.3521, 1.1846, -0.016], hand_l: [0.4848, 1.0256, 0.1466], middle_01_l: [0.5292, 0.9787, 0.2023],
+  thigh_l: [0.0986, 0.9189, 0.0261], calf_l: [0.1187, 0.4883, 0.0172], foot_l: [0.1367, 0.0813, 0.0015],
 };
-const JAMBE = M.cuisse + M.jambe;
+const SEMELLE = -0.026; // dessous des bottes (repère du modèle)
+const YEUX = [0, 1.6575, 0.096]; // entre les yeux (repère du modèle)
+/** Hauteur de la cheville (os du pied) au-dessus du sol (m). */
+export const CHEVILLE = (REPOS.foot_l[1] - SEMELLE) * TAILLE;
+const ECART_PIEDS = REPOS.foot_l[0] * TAILLE * 0.9; // demi-écart des pieds debout (m)
 const LONG_PAS = 1.3; // un cycle de marche (deux pas), m
+const VERTEBRES = ['spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05'];
+// part de la torsion et de la flexion du tronc portée jusqu'à chaque vertèbre (cumulée) : le dos plie surtout en bas
+const PART_TOURNE = [0.15, 0.35, 0.6, 0.8, 1], PART_PENCHE = [0.45, 0.7, 0.85, 0.95, 1];
+const DOIGTS = ['index', 'middle', 'ring', 'pinky'];
+const PLI = [0.95, 1.15, 0.65]; // doigts refermés sur un tube (rad) : jointures 01, 02, 03
+const PLI_POUCE = [0.2, 0.4, 0.5];
+const PHI = 0.65; // angle entre la main et la ligne poignet → axe tenu (le gant entoure le tube)
+// Hauteur du dessus de l'épaule (couvre-tout, à 0,15 m du milieu du corps) au-dessus de l'articulation de l'épaule (m)
+const DESSUS_EPAULE = 0.086 * TAILLE;
 
-const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
-const _d = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _w = new THREE.Vector3();
-const HAUT = new THREE.Vector3(0, 1, 0);
+const _d = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3();
+const _ra = new THREE.Vector3(), _rh = new THREE.Vector3(), _rc = new THREE.Vector3(), _rm = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const HAUT = new THREE.Vector3(0, 1, 0), AXE_X = new THREE.Vector3(1, 0, 0), AXE_Z = new THREE.Vector3(0, 0, 1);
 const UN = [1, 1];
+const borne = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 
 /** Cinématique inverse à deux segments : racine a, cible c, longueurs l1 et l2, pli du côté de pole. Écrit
- *  l'articulation du milieu (coude, genou) dans m et le bout (la cible, ou le point atteignable le plus proche) dans b. */
+ *  l'articulation du milieu (coude, genou) dans m et le bout (la cible, ou le point atteignable le plus proche) dans b.
+ *  Laisse dans _d la direction racine → cible et dans _n le côté du pli (unitaires). */
 function ik2(a, c, l1, l2, pole, m, b) {
   _d.subVectors(c, a);
   let L = _d.length();
@@ -39,6 +64,14 @@ function ik2(a, c, l1, l2, pole, m, b) {
   if (_n.lengthSq() < 1e-8) _n.set(0, 0, 1).addScaledVector(_d, -_d.z);
   _n.normalize();
   m.copy(a).addScaledVector(_d, l1 * cosA).addScaledVector(_n, l1 * sinA);
+}
+
+/** Orientation du repère (a, h, a × h) : a direction de l'os, h vecteur de référence (rendu perpendiculaire à a). */
+function repere(a, h, out) {
+  _ra.copy(a).normalize();
+  _rh.copy(h).addScaledVector(_ra, -h.dot(_ra)).normalize();
+  _rc.crossVectors(_ra, _rh);
+  return out.setFromRotationMatrix(_rm.makeBasis(_ra, _rh, _rc));
 }
 
 /** Pas de marche : pieds (chevilles) pour un centre au sol p, un cap (rad : 0 = vers +z, π/2 = vers +x), une
@@ -57,9 +90,9 @@ export function allure(p, cap, d, v, sol, out, dir = null) {
   }
   for (let i = 0; i < 2; i++) {
     const s = phase + i * Math.PI;
-    const avant = 0.3 * a * Math.sin(s), cote = i === 0 ? 0.1 : -0.1; // gauche : +cote
+    const avant = 0.3 * a * Math.sin(s), cote = i === 0 ? ECART_PIEDS : -ECART_PIEDS; // gauche : +cote
     const x = p.x + mx * avant + fz * cote, z = p.z + mz * avant - fx * cote;
-    out.pieds[i].set(x, sol(x, z) + M.cheville + 0.075 * a * Math.max(0, Math.cos(s)), z);
+    out.pieds[i].set(x, sol(x, z) + CHEVILLE + 0.075 * a * Math.max(0, Math.cos(s)), z);
   }
   out.bob = -0.025 * a * Math.sin(phase) ** 2;
   out.phase = phase;
@@ -67,158 +100,186 @@ export function allure(p, cap, d, v, sol, out, dir = null) {
   return out;
 }
 
-export function creerPersonnage({ nom = 'personnage', couleurs = {} } = {}) {
-  const C = {
-    combinaison: 0x24314d, bandes: 0xd7db73, casque: 0xf1c21b, peau: 0xc99876, gants: 0xd2a03a,
-    bottes: 0x17191b, semelle: 0x3a3d40, coquilles: 0xc4302b, lunettes: 0x1d2a30, ...couleurs,
-  };
-  const mat = (c, r, m = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-  const mC = mat(C.combinaison, 0.9), mK = mat(C.casque, 0.38), mP = mat(C.peau, 0.62), mG = mat(C.gants, 0.75);
-  const mBo = mat(C.bottes, 0.5), mS = mat(C.semelle, 0.85), mCo = mat(C.coquilles, 0.5);
-  const mL = new THREE.MeshStandardMaterial({ color: C.lunettes, roughness: 0.12, metalness: 0.4, side: THREE.DoubleSide });
-  // bandes réfléchissantes : un peu d'émission pour qu'elles ressortent dans la pénombre de la galerie
-  const mB = new THREE.MeshStandardMaterial({ color: C.bandes, roughness: 0.3, metalness: 0.35, emissive: 0x3c3c1c });
-  const mLampe = new THREE.MeshStandardMaterial({ color: 0xfff6d8, emissive: 0xfff1c0, emissiveIntensity: 2.2 });
+/**
+ * Personnage détaillé. t2 : l'aide (barbe, casque orange) ; lampe : faisceau de la lampe de casque ; mobile : appareil
+ * modeste (dents cachées). Renvoie { objet, poser(e), articulations (repère du parent), mesures, pret (promesse) }.
+ */
+export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false, mobile = false } = {}) {
   const objet = new THREE.Group();
   objet.name = nom;
+  const S = new THREE.Vector3(TAILLE * (t2 ? CARRURE_T2 : 1), TAILLE, TAILLE * (t2 ? CARRURE_T2 : 1)); // échelle du modèle
+  const SI = new THREE.Vector3(1 / S.x, 1 / S.y, 1 / S.z);
+  const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+  const C = ['_l', '_r'];
 
-  const piece = (geo, m, ombre = true) => {
-    const o = new THREE.Mesh(geo, m);
-    o.castShadow = ombre;
-    return o;
-  };
-  const groupe = () => {
-    const g = new THREE.Group();
-    g.matrixAutoUpdate = false;
-    objet.add(g);
-    return g;
-  };
-  const bande = (r, y) => {
-    const b = piece(new THREE.CylinderGeometry(r, r, 0.035, 16, 1, true), mB, false);
-    b.position.y = y;
-    return b;
-  };
-  /** Segment : capsule de rayon r de y = 0 (articulation de départ) à y = L, bandes réfléchissantes aux fractions données. */
-  function segment(r, L, m, bandes = []) {
-    const g = groupe();
-    g.add(piece(new THREE.CapsuleGeometry(r, Math.max(0.001, L - 2 * r), 4, 12).translate(0, L / 2, 0), m));
-    for (const k of bandes) g.add(bande(r * 1.07, k * L));
-    return g;
+  // ---- repos : articulations (R), orientations des os (RQ, une fois le modèle chargé), repères des membres (F0)
+  const R = {};
+  for (const [n, v] of Object.entries(REPOS)) {
+    R[n] = new THREE.Vector3(...v);
+    if (n.endsWith('_l')) R[n.slice(0, -1) + 'r'] = new THREE.Vector3(-v[0], v[1], v[2]);
   }
-
-  // tronc (aplati), bassin, cou, tête
-  const torse = groupe();
-  const corps = piece(new THREE.CapsuleGeometry(0.14, M.dos - 0.28, 6, 16).translate(0, M.dos / 2, 0), mC);
-  corps.scale.set(1.3, 1, 0.78);
-  corps.add(bande(0.147, 0.2 * M.dos), bande(0.147, 0.7 * M.dos));
-  torse.add(corps);
-  const bassin = groupe();
-  bassin.add(piece(new THREE.SphereGeometry(0.15, 16, 10).scale(1.18, 0.8, 0.84), mC));
-  const cou = segment(0.05, M.cou + 0.02, mP);
-  const tete = groupe();
-  tete.add(piece(new THREE.SphereGeometry(M.tete, 18, 12).scale(0.95, 1.08, 1), mP));
-  // casque de sécurité : calotte, bord plus long à l'avant, nervure, lampe frontale, coquilles antibruit
-  const calotte = piece(new THREE.SphereGeometry(0.128, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), mK);
-  calotte.scale.set(1, 0.95, 1.12);
-  calotte.position.y = 0.035;
-  const bord = piece(new THREE.CylinderGeometry(0.14, 0.152, 0.014, 24), mK);
-  bord.scale.set(1, 1, 1.16);
-  bord.position.set(0, 0.035, 0.014);
-  const nervure = piece(new THREE.BoxGeometry(0.022, 0.014, 0.25), mK);
-  nervure.position.y = 0.152;
-  const boitier = piece(new THREE.CylinderGeometry(0.026, 0.03, 0.032, 14).rotateX(Math.PI / 2), mat(0x2a2c2f, 0.5));
-  boitier.position.set(0, 0.085, 0.142);
-  const verre = piece(new THREE.CircleGeometry(0.021, 14), mLampe, false);
-  verre.position.set(0, 0.085, 0.1585);
-  tete.add(calotte, bord, nervure, boitier, verre);
-  for (const s of [-1, 1]) {
-    const coquille = piece(new THREE.CylinderGeometry(0.047, 0.047, 0.036, 16).rotateZ(Math.PI / 2), mCo);
-    coquille.position.set(s * 0.118, -0.012, 0);
-    const branche = piece(new THREE.BoxGeometry(0.008, 0.075, 0.02), mat(0x2a2c2f, 0.5));
-    branche.position.set(s * 0.13, 0.03, 0);
-    tete.add(coquille, branche);
+  const yeux = new THREE.Vector3(...YEUX);
+  const L = { bras: [0, 0], avantBras: [0, 0], cuisse: [0, 0], jambe: [0, 0] };
+  const F0 = {}; // inverse du repère (os, charnière) au repos de chaque segment de membre
+  function preparer() {
+    for (let i = 0; i < 2; i++) {
+      const c = C[i];
+      const Sh = R['upperarm' + c], El = R['lowerarm' + c], Wr = R['hand' + c];
+      L.bras[i] = Sh.distanceTo(El); L.avantBras[i] = El.distanceTo(Wr);
+      // charnière du coude au repos (le bras est exporté plié) : normale au plan épaule, coude, poignet
+      _a.subVectors(Wr, Sh).normalize();
+      _b.subVectors(El, Sh); _b.addScaledVector(_a, -_b.dot(_a)).normalize();
+      _h.crossVectors(_b, _a).normalize();
+      F0['upperarm' + c] = repere(_e.subVectors(El, Sh), _h, Q()).invert();
+      F0['lowerarm' + c] = repere(_e.subVectors(Wr, El), _h, Q()).invert();
+      // jambe presque droite au repos : genou vers l'avant
+      const Th = R['thigh' + c], Kn = R['calf' + c], An = R['foot' + c];
+      L.cuisse[i] = Th.distanceTo(Kn); L.jambe[i] = Kn.distanceTo(An);
+      _a.subVectors(An, Th).normalize();
+      _b.set(0, 0, 1).addScaledVector(_a, -_a.z).normalize();
+      _h.crossVectors(_b, _a).normalize();
+      F0['thigh' + c] = repere(_e.subVectors(Kn, Th), _h, Q()).invert();
+      F0['calf' + c] = repere(_e.subVectors(An, Kn), _h, Q()).invert();
+    }
   }
-  // lunettes de sécurité : arc teinté devant les yeux
-  const lunettes = piece(new THREE.CylinderGeometry(0.104, 0.104, 0.04, 16, 1, true, -0.85, 1.7), mL, false);
-  lunettes.position.y = -0.002;
-  tete.add(lunettes);
+  preparer();
 
-  // bras, mains (gants), jambes, pieds (bottes)
-  const bras = [0, 1].map(() => segment(0.052, M.bras, mC));
-  const avantBras = [0, 1].map(() => segment(0.045, M.avantBras, mC, [0.62]));
-  const mains = [0, 1].map(() => {
-    const g = groupe();
-    g.add(piece(new THREE.CylinderGeometry(0.048, 0.044, 0.05, 12).translate(0, -0.005, 0), mG)); // manchette
-    g.add(piece(new THREE.CapsuleGeometry(0.036, M.main - 0.05, 4, 10).scale(1.2, 1, 0.75).translate(0, M.main / 2 + 0.01, 0), mG));
-    return g;
-  });
-  const cuisses = [0, 1].map(() => segment(0.08, M.cuisse, mC));
-  const jambes = [0, 1].map(() => {
-    const g = segment(0.062, M.jambe, mC, [0.3, 0.45]);
-    const tige = piece(new THREE.CylinderGeometry(0.069, 0.066, 0.2, 14), mBo); // tige de la botte
-    tige.position.y = M.jambe - 0.1;
-    g.add(tige);
-    return g;
-  });
-  const pieds = [0, 1].map(() => {
-    const g = groupe();
-    const botte = piece(new THREE.CapsuleGeometry(0.05, 0.16, 4, 10).rotateX(Math.PI / 2).scale(1.1, 0.85, 1), mBo);
-    botte.position.set(0, -0.04, 0.05);
-    const semelle = piece(new THREE.BoxGeometry(0.105, 0.02, 0.29), mS);
-    semelle.position.set(0, -0.075, 0.05);
-    g.add(botte, semelle);
-    return g;
-  });
+  // ---- pose : rotation de chaque os posé (D, repère du modèle : orientation = D × orientation au repos), positions (P)
+  const POSES = [...VERTEBRES, 'neck_01', 'neck_02', 'head',
+    ...['clavicle', 'upperarm', 'lowerarm', 'hand', 'thigh', 'calf'].flatMap((b) => [b + '_l', b + '_r'])];
+  const D = {};
+  for (const n of POSES) D[n] = Q();
+  const P = {};
+  for (const n of Object.keys(R)) P[n] = V();
+  const torsion = [0, 0], serre = [0, 0]; // rotation de l'avant-bras portée par ses os de torsion ; doigts refermés (0 → 1)
+  const origine = V(), qCap = Q(), qCapI = Q();
+  const versModele = (v, out) => out.copy(v).sub(origine).applyQuaternion(qCapI).multiply(SI);
+  const versParent = (v, out) => out.copy(v).multiply(S).applyQuaternion(qCap).add(origine);
 
   // articulations (repère du parent)
-  const V = () => new THREE.Vector3();
   const J = {
-    bassin: V(), base: V(), cou: V(), tete: V(),
+    bassin: V(), cou: V(), tete: V(),
     hanche: [V(), V()], genou: [V(), V()], cheville: [V(), V()],
     epaule: [V(), V()], coude: [V(), V()], poignet: [V(), V()], doigts: [V(), V()],
   };
-  const f = V(), g = V(), fT = V(), gT = V(), uT = V(), avT = V(), milieu = V(), pole = V(), regard = V();
+  objet.userData.articulations = J;
+  const f = V(), g = V(), uT = V(), avT = V(), gT = V(), fH = V(), gH = V(), milieu = V(), pole = V(), ep0 = V(), cible = V();
+  const gp = V(), ga = V(), fa = V(), a1 = V(), a2 = V(), p1 = V(), w2 = V(), qg = Q();
+  let derniere = null;
+  // état gardé d'une image à l'autre (lecture continue) : côté de la prise de chaque main, regard lissé
+  const cote = [0, 0];
+  const vue = { t: null, a0: 0, h0: 0, a: 0, h: 0, k: 1 };
 
-  /** Place un segment : son axe y de a vers b, son axe z le plus près possible de ref. */
-  function placer(s, a, b, ref) {
-    _y.subVectors(b, a).normalize();
-    _z.copy(ref).addScaledVector(_y, -ref.dot(_y));
-    if (_z.lengthSq() < 1e-6) _z.set(0, 0, 1).addScaledVector(_y, -_y.z);
-    _z.normalize();
-    _x.crossVectors(_y, _z);
-    s.matrix.makeBasis(_x, _y, _z).setPosition(a);
-    s.matrixWorldNeedsUpdate = true;
-  }
-  /** Place un groupe avec un repère (avant av, haut presque h) à la position p. */
-  function orienter(s, p, av, h) {
-    _z.copy(av).normalize();
-    _y.copy(h).addScaledVector(_z, -h.dot(_z)).normalize();
-    _x.crossVectors(_y, _z);
-    s.matrix.makeBasis(_x, _y, _z).setPosition(p);
-    s.matrixWorldNeedsUpdate = true;
+  // ---- modèle détaillé
+  let av = null; // { modele, os, RQ, parents, doigts, torsions }
+  if (!atelier) atelier = creerAtelier(URL_MODELE);
+  const pret = atelier.travailleur(`${nom} (modèle)`, { t2, lampe, mobile }).then((o) => {
+    const { modele, os, repos } = o.userData;
+    for (const [b, q] of repos) b.quaternion.copy(q); // pose d'exportation
+    modele.position.set(0, 0, 0); modele.quaternion.identity(); modele.scale.copy(S);
+    o.position.set(0, 0, 0); o.rotation.set(0, 0, 0);
+    o.updateMatrixWorld(true);
+    // orientations et positions au repos dans le repère du modèle
+    const Mi = new THREE.Matrix4().copy(modele.matrixWorld).invert();
+    const RQ = {}, pos = {}, sc = V();
+    for (const [n, b] of Object.entries(os)) {
+      RQ[n] = Q(); pos[n] = V();
+      _m.multiplyMatrices(Mi, b.matrixWorld).decompose(pos[n], RQ[n], sc);
+    }
+    for (const n of Object.keys(R)) if (pos[n]) R[n].copy(pos[n]);
+    preparer();
+    const parents = {};
+    for (const n of [...POSES, 'foot_l', 'foot_r']) parents[n] = os[n].parent.name;
+    // doigts : axe des jointures (repère de chaque os parent), sens qui referme la main
+    const doigts = [], torsions = [];
+    for (let i = 0; i < 2; i++) {
+      const c = C[i];
+      const ah = _a.subVectors(pos['middle_01' + c], pos['hand' + c]).normalize();
+      const k = _b.subVectors(pos['index_01' + c], pos['pinky_01' + c]); k.addScaledVector(ah, -k.dot(ah)).normalize();
+      const pli = _c.subVectors(pos['middle_03' + c], pos['middle_01' + c]); pli.addScaledVector(ah, -pli.dot(ah));
+      const paume = _e.crossVectors(ah, k).normalize();
+      if (paume.dot(pli) < 0) paume.negate(); // la paume est du côté où les doigts se plient
+      F0['hand' + c] = repere(ah, paume, Q()).invert();
+      const sens = _t.crossVectors(k, ah).dot(paume) > 0 ? 1 : -1;
+      for (const nd of DOIGTS) {
+        for (let j = 0; j < 3; j++) {
+          const n = `${nd}_0${j + 1}${c}`, b = os[n];
+          if (!b) continue;
+          const axe = k.clone().applyQuaternion(RQ[b.parent.name].clone().invert());
+          doigts.push({ b, repos: repos.get(b).clone(), axe, angle: sens * PLI[j], i });
+        }
+      }
+      const dp = V().subVectors(pos['thumb_03' + c], pos['thumb_01' + c]).normalize();
+      const kp = V().crossVectors(dp, paume).normalize();
+      for (let j = 0; j < 3; j++) {
+        const b = os[`thumb_0${j + 1}${c}`];
+        if (!b) continue;
+        doigts.push({ b, repos: repos.get(b).clone(), axe: kp.clone().applyQuaternion(RQ[b.parent.name].clone().invert()), angle: PLI_POUCE[j], i });
+      }
+      // os de torsion de l'avant-bras : part de la rotation de la main selon leur place le long de l'avant-bras
+      const af = V().subVectors(pos['hand' + c], pos['lowerarm' + c]);
+      const lf = af.length(); af.normalize();
+      const axeL = af.clone().applyQuaternion(RQ['lowerarm' + c].clone().invert());
+      for (const n of [`lowerarm_twist_01${c}`, `lowerarm_twist_02${c}`]) {
+        const b = os[n];
+        if (!b) continue;
+        const part = borne(_t.subVectors(pos[n], pos['lowerarm' + c]).dot(af) / lf);
+        torsions.push({ b, repos: repos.get(b).clone(), axe: axeL, part, i });
+      }
+    }
+    av = { modele, os, RQ, parents, doigts, torsions };
+    objet.add(o);
+    if (derniere) poser(derniere);
+    return objet;
+  }).catch((err) => { console.warn(`Personnage ${nom} : modèle non chargé`, err); });
+
+  /** Écrit la pose calculée dans les os du modèle. */
+  const QP = {};
+  function ecrire() {
+    const { modele, os, RQ, parents } = av;
+    modele.position.copy(origine); modele.quaternion.copy(qCap); modele.scale.copy(S);
+    QP.pelvis = RQ.pelvis; // bassin : orientation du repos (le modèle est tourné du cap)
+    for (const n of POSES) {
+      const q = QP[n] || (QP[n] = Q());
+      q.copy(D[n]).multiply(RQ[n]);
+      os[n].quaternion.copy(QP[parents[n]]).invert().multiply(q);
+    }
+    for (const c of C) os['foot' + c].quaternion.copy(QP[parents['foot' + c]]).invert().multiply(RQ['foot' + c]); // pieds à plat
+    for (const t of av.torsions) t.b.quaternion.copy(_q.setFromAxisAngle(t.axe, torsion[t.i] * t.part)).multiply(t.repos);
+    for (const d of av.doigts) d.b.quaternion.copy(_q.setFromAxisAngle(d.axe, d.angle * serre[d.i])).multiply(d.repos);
   }
 
   /**
    * Pose : e = { pieds: [gauche, droit] (chevilles), cap (rad, direction du bassin et des pieds), bob (m),
    *   mains: [gauche|null, droite|null] (poignets visés), poids: [g, d] (0 → 1, facultatif : part de la cible dans la
-   *   pose de chaque main, le reste étant le bras au repos ; pour prendre ou lâcher sans saut), regard: Vector3|null,
-   *   balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration, penche: rad (facultatif : le tronc
-   *   penché de cet angle au lieu de se pencher de lui-même vers les mains) }.
+   *   pose de chaque main, le reste étant le bras au repos ; pour prendre ou lâcher sans saut), prises: [g, d]
+   *   (facultatif, { point, axe } : point de l'axe de ce que la main tient et direction de cet axe ; la main s'y
+   *   referme), serre: [g, d] (facultatif, 0 → 1 : main fermée ; 1 par défaut), regard: Vector3|null, balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration,
+   *   penche: rad (facultatif : le tronc penché de cet angle au lieu de se pencher de lui-même vers les mains) }.
    */
   function poser(e) {
+    derniere = objet.userData.pose = e; // (la dernière pose demandée : sondes d'essai)
     f.set(Math.sin(e.cap), 0, Math.cos(e.cap));
     g.set(f.z, 0, -f.x); // gauche
     const [pg, pd] = e.pieds;
-    // bassin au-dessus du milieu des pieds, genoux presque tendus, sans étirer une jambe au-delà de sa longueur
+    // bassin au-dessus du milieu des chevilles (un peu devant, comme au repos), genoux presque tendus, sans étirer une
+    // jambe au-delà de sa longueur
     const B = J.bassin;
-    B.set((pg.x + pd.x) / 2, 0, (pg.z + pd.z) / 2).addScaledVector(f, 0.015);
-    let y = Math.min(pg.y, pd.y) + JAMBE * 0.975 + M.bassin;
+    B.set((pg.x + pd.x) / 2, 0, (pg.z + pd.z) / 2).addScaledVector(f, (R.pelvis.z - R.foot_l.z) * S.z);
+    const jambe = Math.min(L.cuisse[0] + L.jambe[0], L.cuisse[1] + L.jambe[1]) * S.y;
+    const dy = (R.pelvis.y - R.thigh_l.y) * S.y, hanche = R.thigh_l.x * S.x;
+    let y = Math.min(pg.y, pd.y) + jambe * 0.992 + dy;
     for (let i = 0; i < 2; i++) {
       const p = e.pieds[i], s = i === 0 ? 1 : -1;
-      const hx = B.x + g.x * s * M.hanche - p.x, hz = B.z + g.z * s * M.hanche - p.z;
-      y = Math.min(y, p.y + Math.sqrt(Math.max(0, (JAMBE * 0.99) ** 2 - hx * hx - hz * hz)) + M.bassin);
+      const hx = B.x + g.x * s * hanche - p.x, hz = B.z + g.z * s * hanche - p.z;
+      y = Math.min(y, p.y + Math.sqrt(Math.max(0, (jambe * 0.997) ** 2 - hx * hx - hz * hz)) + dy);
     }
     B.y = y + (e.bob || 0);
+    // le modèle est tourné du cap, son bassin sur B
+    qCap.setFromAxisAngle(HAUT, e.cap);
+    qCapI.copy(qCap).invert();
+    origine.copy(B).sub(_t.copy(R.pelvis).multiply(S).applyQuaternion(qCap));
+
     // tronc : tourné et penché vers les mains quand elles visent quelque chose
     const poids = e.poids || UN;
     let tourne = 0, penche = 0.04, somme = 0;
@@ -233,64 +294,133 @@ export function creerPersonnage({ nom = 'personnage', couleurs = {} } = {}) {
         const a = Math.atan2(_t.x, _t.z) - e.cap;
         tourne = Math.max(-0.75, Math.min(0.75, Math.atan2(Math.sin(a), Math.cos(a)))) * 0.6 * force;
       }
-      penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.35 - milieu.y) * 0.7)) * force;
+      penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.43 - milieu.y) * 0.7)) * force;
     }
     if (e.penche !== undefined && e.penche !== null) penche = e.penche;
     const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
-    const ct = e.cap + tourne;
-    fT.set(Math.sin(ct), 0, Math.cos(ct));
-    gT.set(fT.z, 0, -fT.x);
-    uT.copy(HAUT).multiplyScalar(Math.cos(penche + sf)).addScaledVector(fT, Math.sin(penche + sf));
-    avT.copy(fT).multiplyScalar(Math.cos(penche + sf)).addScaledVector(HAUT, -Math.sin(penche + sf));
-    J.base.copy(B).addScaledVector(HAUT, 0.035);
-    J.cou.copy(J.base).addScaledVector(uT, M.dos);
-    // jambes : genoux vers l'avant
-    for (let i = 0; i < 2; i++) {
-      const s = i === 0 ? 1 : -1;
-      J.hanche[i].copy(B).addScaledVector(g, s * M.hanche).addScaledVector(HAUT, -M.bassin);
-      pole.copy(f).addScaledVector(g, s * 0.12);
-      ik2(J.hanche[i], e.pieds[i], M.cuisse, M.jambe, pole, J.genou[i], J.cheville[i]);
+    for (let k = 0; k < VERTEBRES.length; k++) {
+      D[VERTEBRES[k]].setFromAxisAngle(HAUT, tourne * PART_TOURNE[k]).multiply(_q.setFromAxisAngle(AXE_X, (penche + sf) * PART_PENCHE[k]));
     }
-    // bras : coudes vers le bas, l'arrière et l'extérieur
+    P.spine_01.copy(R.spine_01);
+    for (let k = 1; k < VERTEBRES.length; k++) {
+      const n = VERTEBRES[k], m = VERTEBRES[k - 1];
+      P[n].subVectors(R[n], R[m]).applyQuaternion(D[m]).add(P[m]);
+    }
+    const D5 = D.spine_05;
+    P.neck_01.subVectors(R.neck_01, R.spine_05).applyQuaternion(D5).add(P.spine_05);
+    uT.set(0, 1, 0).applyQuaternion(D5); avT.set(0, 0, 1).applyQuaternion(D5); gT.set(1, 0, 0).applyQuaternion(D5);
+    fH.set(Math.sin(tourne), 0, Math.cos(tourne)); gH.set(fH.z, 0, -fH.x);
+
+    // bras : clavicule, puis épaule → poignet par cinématique inverse, coudes vers le bas, l'arrière et l'extérieur
     for (let i = 0; i < 2; i++) {
-      const s = i === 0 ? 1 : -1;
-      const ep = J.epaule[i].copy(J.cou).addScaledVector(uT, -0.06).addScaledVector(gT, s * M.epaule);
-      pole.copy(uT).multiplyScalar(-0.7).addScaledVector(avT, -0.3).addScaledVector(gT, s * 0.55);
-      let c = e.mains[i];
-      const k = c ? Math.max(0, Math.min(1, poids[i])) : 0;
+      const c = C[i], s = i === 0 ? 1 : -1, cl = 'clavicle' + c;
+      P[cl].subVectors(R[cl], R.spine_05).applyQuaternion(D5).add(P.spine_05);
+      ep0.subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D5).add(P[cl]);
+      const Lb = L.bras[i] + L.avantBras[i];
+      const k = e.mains[i] ? borne(poids[i]) : 0;
       if (k < 1) { // bras le long du corps, balancés en marchant (ou en chemin vers la cible)
         const b = e.balance ? -0.17 * e.balance.ampleur * Math.sin(e.balance.phase + i * Math.PI) : 0;
-        _w.copy(ep).addScaledVector(HAUT, -(M.bras + M.avantBras - 0.03)).addScaledVector(fT, 0.05 + b).addScaledVector(gT, s * 0.06);
-        c = k > 0 ? _w.lerp(c, k) : _w;
+        cible.copy(ep0).addScaledVector(HAUT, -(Lb - 0.03)).addScaledVector(fH, 0.05 + b).addScaledVector(gH, s * 0.06);
+        if (k > 0) cible.lerp(versModele(e.mains[i], _v), k);
+      } else versModele(e.mains[i], cible);
+      // clavicule : monte quand la main monte au-dessus de l'épaule, avance quand elle va loin devant
+      _v.subVectors(cible, ep0);
+      const monte = 0.34 * borne((_v.y / Lb + 0.2) / 1.2) ** 1.5;
+      const avance = 0.2 * borne((_v.dot(avT) / Lb - 0.45) / 0.45);
+      D[cl].copy(D5).multiply(_q.setFromAxisAngle(AXE_Z, s * monte)).multiply(_q2.setFromAxisAngle(HAUT, -s * avance));
+      const Sh = P['upperarm' + c].subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D[cl]).add(P[cl]);
+      pole.copy(uT).multiplyScalar(-0.7).addScaledVector(avT, -0.3).addScaledVector(gT, s * 0.55);
+      const El = P['lowerarm' + c], Wr = P['hand' + c];
+      ik2(Sh, cible, L.bras[i], L.avantBras[i], pole, El, Wr);
+      _h.crossVectors(_n, _d); // charnière du coude
+      repere(_e.subVectors(El, Sh), _h, D['upperarm' + c]).multiply(F0['upperarm' + c]);
+      repere(_e.subVectors(Wr, El), _h, D['lowerarm' + c]).multiply(F0['lowerarm' + c]);
+      // main : dans le prolongement de l'avant-bras, ou refermée sur ce qu'elle tient
+      const Dh = D['hand' + c].copy(D['lowerarm' + c]);
+      const pr = e.prises?.[i], kp = pr && e.mains[i] && av ? k : 0, ks = kp * (e.serre ? e.serre[i] : 1);
+      torsion[i] = 0;
+      serre[i] = ks;
+      if (kp <= 0) cote[i] = 0;
+      if (kp > 0) {
+        versModele(pr.point, gp);
+        ga.copy(pr.axe).applyQuaternion(qCapI).multiply(SI).normalize();
+        _v.subVectors(gp, Wr); _v.addScaledVector(ga, -_v.dot(ga));
+        if (_v.lengthSq() > 1e-8) {
+          _v.normalize();
+          w2.crossVectors(ga, _v);
+          fa.subVectors(Wr, El).normalize();
+          // deux façons de refermer la main autour de l'axe : celle qui plie le moins le poignet
+          const cs = Math.cos(PHI), sn = Math.sin(PHI);
+          a1.copy(_v).multiplyScalar(cs).addScaledVector(w2, sn);
+          a2.copy(_v).multiplyScalar(cs).addScaledVector(w2, -sn);
+          // préférence : pouce vers le milieu du corps, vers le haut, vers l'avant ; et poignet peu plié ; on ne
+          // change de côté que si l'autre est nettement meilleur (pas de main qui se retourne d'une image à l'autre)
+          const pref = ga.dot(_t.copy(gT).multiplyScalar(-s)) + 0.7 * ga.dot(uT) + 0.4 * ga.dot(avT);
+          const note1 = pref + 0.6 * a1.dot(fa), note2 = -pref + 0.6 * a2.dot(fa);
+          let sg = note1 >= note2 ? 1 : -1;
+          if (cote[i] && sg !== cote[i] && Math.abs(note1 - note2) < 0.35) sg = cote[i];
+          cote[i] = sg;
+          p1.copy(_v).multiplyScalar(sn).addScaledVector(w2, -sg * cs);
+          repere(sg > 0 ? a1 : a2, p1, qg).multiply(F0['hand' + c]);
+          Dh.slerp(qg, kp);
+          // rotation de la main autour de l'avant-bras : en partie portée par les os de torsion
+          _q.copy(Dh).multiply(_q2.copy(D['lowerarm' + c]).invert());
+          let tw = 2 * Math.atan2(_q.x * fa.x + _q.y * fa.y + _q.z * fa.z, _q.w);
+          tw = Math.atan2(Math.sin(tw), Math.cos(tw));
+          torsion[i] = borne(tw, -1.7, 1.7);
+        }
       }
-      ik2(ep, c, M.bras, M.avantBras, pole, J.coude[i], J.poignet[i]);
-      _t.subVectors(J.poignet[i], J.coude[i]).normalize();
-      J.doigts[i].copy(J.poignet[i]).addScaledVector(_t, M.main);
+      J.doigts[i].subVectors(R['middle_01' + c], R['hand' + c]).applyQuaternion(Dh).add(Wr);
+      versParent(J.doigts[i], J.doigts[i]);
+      versParent(Sh, J.epaule[i]); versParent(El, J.coude[i]); versParent(Wr, J.poignet[i]);
     }
-    // tête : regarde le point demandé (tourne au plus de 70°, lève ou baisse au plus de 40°)
-    J.tete.copy(J.cou).addScaledVector(uT, M.cou + 0.1);
-    if (e.regard) {
-      regard.subVectors(e.regard, J.tete);
-      const r = Math.hypot(regard.x, regard.z);
-      let a = Math.atan2(regard.x, regard.z) - ct;
-      a = Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(a), Math.cos(a))));
-      const h = Math.max(-0.7, Math.min(0.7, Math.atan2(regard.y, Math.max(1e-3, r))));
-      regard.set(Math.sin(ct + a) * Math.cos(h), Math.sin(h), Math.cos(ct + a) * Math.cos(h));
-    } else regard.copy(avT).setY(avT.y * 0.3);
 
-    placer(torse, J.base, J.cou, fT);
-    orienter(bassin, B, f, HAUT);
-    placer(cou, J.cou, _t.copy(J.cou).addScaledVector(uT, M.cou + 0.02), fT);
-    orienter(tete, J.tete, regard, uT);
+    // jambes : genoux vers l'avant, pieds à plat
     for (let i = 0; i < 2; i++) {
-      placer(cuisses[i], J.hanche[i], J.genou[i], f);
-      placer(jambes[i], J.genou[i], J.cheville[i], f);
-      orienter(pieds[i], J.cheville[i], f, HAUT);
-      placer(bras[i], J.epaule[i], J.coude[i], avT);
-      placer(avantBras[i], J.coude[i], J.poignet[i], avT);
-      placer(mains[i], J.poignet[i], J.doigts[i], avT);
+      const c = C[i], s = i === 0 ? 1 : -1;
+      const Th = P['thigh' + c].copy(R['thigh' + c]), Kn = P['calf' + c], An = P['foot' + c];
+      versModele(e.pieds[i], cible);
+      pole.set(s * 0.12, 0, 1);
+      ik2(Th, cible, L.cuisse[i], L.jambe[i], pole, Kn, An);
+      _h.crossVectors(_n, _d);
+      repere(_e.subVectors(Kn, Th), _h, D['thigh' + c]).multiply(F0['thigh' + c]);
+      repere(_e.subVectors(An, Kn), _h, D['calf' + c]).multiply(F0['calf' + c]);
+      versParent(Th, J.hanche[i]); versParent(Kn, J.genou[i]); versParent(An, J.cheville[i]);
     }
+
+    // tête : regarde le point demandé (tourne au plus de 70°, lève ou baisse au plus de 40°) ; le cou en prend une part
+    versParent(_t.subVectors(yeux, R.neck_01).applyQuaternion(D5).add(P.neck_01), J.tete);
+    let ta = 0, th = -0.3 * (penche + sf);
+    if (e.regard) {
+      _v.subVectors(e.regard, J.tete).applyQuaternion(qCapI).multiply(SI);
+      const r = Math.hypot(_v.x, _v.z);
+      const a = Math.atan2(_v.x, _v.z) - tourne;
+      ta = Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(a), Math.cos(a))));
+      th = Math.max(-0.7, Math.min(0.7, Math.atan2(_v.y, Math.max(1e-3, r))));
+    }
+    // la tête tourne en douceur vers un nouveau point (≈ 0,3 s) pendant la lecture ; d'un coup après un saut dans le temps
+    if (e.souffle !== undefined) {
+      const dt = vue.t === null ? -1 : e.souffle - vue.t;
+      if (dt !== 0) { vue.a0 = vue.a; vue.h0 = vue.h; vue.k = dt > 0 && dt < 0.25 ? 1 - Math.exp(-dt * 9) : 1; vue.t = e.souffle; }
+      ta = vue.a = vue.a0 + (ta - vue.a0) * vue.k;
+      th = vue.h = vue.h0 + (th - vue.h0) * vue.k;
+    }
+    D.head.setFromAxisAngle(HAUT, tourne + ta).multiply(_q.setFromAxisAngle(AXE_X, -th));
+    D.neck_01.slerpQuaternions(D5, D.head, 0.35);
+    D.neck_02.slerpQuaternions(D5, D.head, 0.7);
+    P.neck_02.subVectors(R.neck_02, R.neck_01).applyQuaternion(D.neck_01).add(P.neck_01);
+    P.head.subVectors(R.head, R.neck_02).applyQuaternion(D.neck_02).add(P.neck_02);
+    versParent(P.neck_01, J.cou);
+    versParent(_t.subVectors(yeux, R.head).applyQuaternion(D.head).add(P.head), J.tete);
+
+    if (av) ecrire();
   }
 
-  return { objet, poser, articulations: J, mesures: M };
+  // mesures (m) : dessus de l'épaule au-dessus de son articulation, hauteur des épaules debout, demi-écart des épaules
+  const mesures = {
+    dessusEpaule: DESSUS_EPAULE,
+    hauteurEpaule: (R.upperarm_l.y - SEMELLE) * S.y - 0.02,
+    demiEpaules: R.upperarm_l.x * S.x,
+  };
+  return { objet, poser, articulations: J, mesures, pret };
 }
