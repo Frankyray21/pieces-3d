@@ -21,8 +21,8 @@ function empreinteDossier(dossier) {
 }
 
 // Liste des fichiers de la page pour l'usage hors ligne (src/simulation/hors-ligne.js) : tout le code de la page (y
-// compris les machines chargées à la demande), le dossier de la page marqué de son empreinte (comme fichier()) et les
-// modèles des compresseurs (option de la Cubex). Écrite dans dist/beta-k7r2q9/hors-ligne.json, chemins relatifs à la page.
+// compris les machines chargées à la demande), le dossier de la page marqué de son empreinte (comme fichier()), les
+// modèles des compresseurs (option de la Cubex) et l'avatar détaillé des travailleurs (aide-foreur et foreur). Écrite dans dist/beta-k7r2q9/hors-ligne.json, chemins relatifs à la page.
 function listeHorsLigne() {
   return {
     name: 'liste-hors-ligne',
@@ -38,7 +38,8 @@ function listeHorsLigne() {
       };
       lire(dossier, '');
       const code = Object.keys(bundle).filter((f) => f.startsWith('assets/')).map((f) => `../${f}`);
-      const autres = ['../equipment/compresseur-r55/modele.glb', '../equipment/surcompresseur-r55/modele.glb', '../equipment/cubex-mri-5200/vitrine.webp'];
+      const autres = ['../equipment/compresseur-r55/modele.glb', '../equipment/surcompresseur-r55/modele.glb', '../equipment/cubex-mri-5200/vitrine.webp',
+        '../simulateur-du/modeles/T1_Travailleur.glb']; // aide-foreur et foreur (personnage.js)
       this.emitFile({ type: 'asset', fileName: 'beta-k7r2q9/hors-ligne.json', source: JSON.stringify({ empreinte: emp, fichiers: ['./', ...code, ...publics, ...autres] }) });
     },
   };
