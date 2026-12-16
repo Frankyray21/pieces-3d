@@ -237,9 +237,9 @@ export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4, branc
     const sol = a3.clone().addScaledVector(nh, 0.06 + (i % 3) * 0.04).setY(y0 + 0.12);
     const pose = sol.clone().addScaledVector(nh, 0.12).addScaledVector(dir, 0.08).setY(y0);
     const via = (a3.y > sol.y + 0.05 ? [pose, sol, a3, a2, a1, p] : [pose, a2, a1, p]);
-    // Raccord dont l'autre bout est connu (branchements[nom] = { p, n, vers } : orifice, monde) : le boyau y va.
+    // Raccord dont l'autre bout est connu (branchements[nom] = { p, n, vers } : orifice, monde ; ou { via, vers } : points du sol à l'orifice) : le boyau y va.
     const br = branchements[c.nom];
-    const t = br ? run({ via }, { p: br.p, n: br.n, out: 0.35 }, c.r, over) : run({ via }, { via: [fin] }, c.r, over);
+    const t = br ? run({ via }, br.via ? { via: br.via } : { p: br.p, n: br.n, out: 0.35 }, c.r, over) : run({ via }, { via: [fin] }, c.r, over);
     if (c.r === R_HAUT) gainer(t);
     t.userData.circuit = 'console-dos';
     t.userData.circuitLabel = br ? `Raccord ${c.nom} → ${br.vers}` : `Raccord ${c.nom} → bouchon au sol`;
