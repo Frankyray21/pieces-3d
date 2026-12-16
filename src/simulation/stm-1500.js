@@ -600,7 +600,7 @@ export async function charger({ qualite, pause, progres }) {
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles serre la tige ; la tête avance sur la poutre (course de 1 808 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance de 1 240 mm, jusqu\'au bout de la tige.' },
-    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée, émerillon posé au plancher. Le overshot descend au bout du câble, accroche le tube intérieur plein et le treuil le remonte ; il part à la table à carottes et un tube vide est enfilé. La tête recule, la nouvelle tige est enfilée par l\'arrière de la broche et vissée, puis l\'émerillon sur son bout : c\'est la « rod swivel », la tige qui fore les 3 m suivants. L\'eau pousse le tube vide au fond.' },
+    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée, émerillon (water swivel) posé au plancher. Le overshot descend au bout du câble (wireline), accroche le tube intérieur (inner tube) plein et le treuil (winch) le remonte ; il part à la table à carottes et un tube vide est enfilé. La tête recule, la nouvelle tige est enfilée par l\'arrière de la broche (spindle) et vissée, puis l\'émerillon sur son bout : c\'est la « rod swivel », la tige qui fore les 3 m suivants. L\'eau pousse le tube vide au fond.' },
   ];
 
   const e = {
@@ -856,20 +856,20 @@ export async function charger({ qualite, pause, progres }) {
   }
   // Ligne « en ce moment » de l'étape 5 : [fin (s), texte].
   const PHASES = [
-    [1.5, 'Fin de passe : rotation arrêtée, la carotte casse au fond.'],
-    [RC.ov0, 'Eau coupée : on dévisse l\'émerillon et on le pose au plancher.'],
-    [RC.desc, 'Le overshot descend dans les tiges au bout du câble : le tambour du treuil déroule.'],
-    [RC.acc, 'Le overshot accroche la lance de la tête du tube intérieur.'],
-    [RC.mont, 'Le treuil remonte le tube intérieur plein.'],
-    [RC.main, 'Le tube sort à l\'arrière des tiges, sur le diabolo ; on décroche le overshot.'],
-    [RC.pose, 'Le tube plein va à la table à carottes, par la porte de la clôture.'],
+    [1.5, 'Fin de passe (end of run) : rotation arrêtée, la carotte (core) casse au fond.'],
+    [RC.ov0, 'Eau coupée : on dévisse l\'émerillon (water swivel) et on le pose au plancher.'],
+    [RC.desc, 'Le overshot descend dans les tiges (rods) au bout du câble (wireline) : le tambour du treuil (winch drum) déroule.'],
+    [RC.acc, 'Le overshot accroche la lance (spearhead) de la tête du tube intérieur (inner tube).'],
+    [RC.mont, 'Le treuil (winch) remonte le tube intérieur plein.'],
+    [RC.main, 'Le tube sort à l\'arrière des tiges, sur le diabolo (roller) ; on décroche le overshot.'],
+    [RC.pose, 'Le tube plein va à la table à carottes (core table), par la porte de la clôture.'],
     [RC.enfile, 'Le tube vide est rapporté et enfilé dans les tiges.'],
-    [11 + DR, 'Mandrin ouvert, la tête recule au bout de sa course.'],
-    [16.5 + DR, 'La nouvelle tige est enfilée par l\'arrière de la broche creuse.'],
-    [19 + DR, 'Elle est vissée sur le train de tiges.'],
-    [POMPE[0], 'L\'émerillon est vissé sur son bout : c\'est la « rod swivel ».'],
-    [POMPE[1], 'Eau ouverte : elle pousse le tube vide jusqu\'au fond.'],
-    [D.ajout + 1, 'Le tube se pose et se verrouille : la pression d\'eau monte d\'un coup.'],
+    [11 + DR, 'Mandrin (chuck) ouvert, la tête recule au bout de sa course (stroke).'],
+    [16.5 + DR, 'La nouvelle tige (rod) est enfilée par l\'arrière de la broche creuse (hollow spindle).'],
+    [19 + DR, 'Elle est vissée sur le train de tiges (rod string).'],
+    [POMPE[0], 'L\'émerillon (water swivel) est vissé sur son bout : c\'est la « rod swivel ».'],
+    [POMPE[1], 'Eau ouverte : elle pousse le tube vide jusqu\'au fond (pumping in).'],
+    [D.ajout + 1, 'Le tube se pose et se verrouille (latches) : la pression d\'eau monte d\'un coup.'],
   ];
 
   const tete = new THREE.Vector3();

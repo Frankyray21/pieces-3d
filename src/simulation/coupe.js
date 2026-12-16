@@ -25,13 +25,13 @@ const AGRANDI = 7; // agrandissement des diamètres
 const L_TUBE = 3.048; // tube intérieur de 10 pi
 const L_TETE = 0.42; // tête du tube intérieur (roulements, verrous, lance)
 const PIECES = [
-  { id: 'overshot', nom: 'Overshot (au bout du câble)', couleur: 0xe8b23a },
-  { id: 'tete', nom: 'Tête du tube intérieur (roulements, verrous)', couleur: 0xd8463a },
-  { id: 'interieur', nom: 'Tube intérieur', couleur: 0x3f9fd8 },
-  { id: 'exterieur', nom: 'Tube extérieur', couleur: 0xd8463a },
-  { id: 'arrache', nom: 'Arrache-carotte', couleur: 0xe8b23a },
-  { id: 'couronne', nom: 'Couronne diamantée', couleur: 0x58c27d },
-  { id: 'carotte', nom: 'Carotte', couleur: 0xc9b9a3 },
+  { id: 'overshot', nom: 'Overshot, au bout du câble (wireline)', couleur: 0xe8b23a },
+  { id: 'tete', nom: 'Tête du tube intérieur (head assembly)', couleur: 0xd8463a },
+  { id: 'interieur', nom: 'Tube intérieur (inner tube)', couleur: 0x3f9fd8 },
+  { id: 'exterieur', nom: 'Tube extérieur (outer tube)', couleur: 0xd8463a },
+  { id: 'arrache', nom: 'Arrache-carotte (core lifter)', couleur: 0xe8b23a },
+  { id: 'couronne', nom: 'Couronne diamantée (diamond bit)', couleur: 0x58c27d },
+  { id: 'carotte', nom: 'Carotte (core)', couleur: 0xc9b9a3 },
 ];
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -434,22 +434,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       if (k >= 0.42) xOv = X_LANCE + xTI;
       tvVisible = k >= 0.68;
       xTV = -(1 - pompe) * (L_TUBE + 2.5);
-      txt = k < 0.1 ? 'Fin de passe : rotation arrêtée, les tiges sont levées un peu ; l\'arrache-carotte serre la carotte et la casse au fond.'
-        : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (trou descendant : par son poids ; dans un trou montant, on le pousse avec l\'eau de la pompe).'
-          : k < 0.42 ? 'Le overshot accroche la lance de la tête et dégage les verrous du tube intérieur.'
-            : k < 0.66 ? 'Le câble remonte le tube intérieur avec la carotte jusqu\'à la foreuse.'
-              : k < 0.68 ? 'Le tube plein est sorti des tiges et part à la table à carottes ; un tube vide est enfilé, puis la nouvelle tige est ajoutée.'
-                : k < 0.86 ? 'L\'eau de la pompe pousse le tube intérieur vide jusqu\'au fond du trou.'
-                  : 'Il se pose sur la bague d\'appui et se verrouille : la pression d\'eau monte d\'un coup, signe qu\'il est en place.';
+      txt = k < 0.1 ? 'Fin de passe (end of run) : rotation arrêtée, les tiges (rods) sont levées un peu ; l\'arrache-carotte (core lifter) serre la carotte (core) et la casse au fond.'
+        : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (wireline). Trou descendant (down hole) : il descend par son poids ; trou montant (up hole) : on le pousse avec l\'eau de la pompe.'
+          : k < 0.42 ? 'Le overshot accroche la lance (spearhead) de la tête et dégage les verrous (latches) du tube intérieur (inner tube).'
+            : k < 0.66 ? 'Le câble (wireline) remonte le tube intérieur (inner tube) avec la carotte (core) jusqu\'à la foreuse.'
+              : k < 0.68 ? 'Le tube plein est sorti des tiges et part à la table à carottes (core table) ; un tube vide est enfilé, puis la nouvelle tige (rod) est ajoutée.'
+                : k < 0.86 ? 'L\'eau de la pompe (pump) pousse le tube intérieur vide jusqu\'au fond du trou (pumping in).'
+                  : 'Il se pose sur la bague d\'appui (landing ring) et se verrouille (latches) : la pression d\'eau monte d\'un coup, signe qu\'il est en place.';
     } else if (fore) {
-      txt = passe > 0.96 ? 'Tube intérieur plein : la carotte pousse sur la soupape, la pression d\'eau monte. Signal d\'arrêter la passe.'
-        : `Forage : la couronne coupe le roc, la carotte monte dans le tube intérieur qui ne tourne pas (roulements de la tête). ${(passe * L_TUBE).toFixed(2).replace('.', ',')} m sur ${L_TUBE.toFixed(2).replace('.', ',')} m.`;
+      txt = passe > 0.96 ? 'Tube intérieur plein : la carotte pousse sur la soupape (shut-off valve), la pression d\'eau monte. Signal d\'arrêter la passe (run).'
+        : `Forage : la couronne (diamond bit) coupe le roc, la carotte (core) monte dans le tube intérieur (inner tube) qui ne tourne pas, grâce aux roulements (bearings) de la tête. ${(passe * L_TUBE).toFixed(2).replace('.', ',')} m sur ${L_TUBE.toFixed(2).replace('.', ',')} m.`;
     } else if ((f.eau || 0) > 0.3) {
-      txt = 'L\'eau descend entre le tube intérieur et le tube extérieur, refroidit la couronne et remonte la boue de roc le long de la paroi.';
+      txt = 'L\'eau descend entre le tube intérieur (inner tube) et le tube extérieur (outer tube), refroidit la couronne (bit) et remonte la boue de roc (sludge) le long de la paroi.';
     } else {
-      txt = 'Rotation arrêtée : le carottier reste au fond du trou, la carotte dans le tube intérieur.';
+      txt = 'Rotation arrêtée : le carottier (core barrel) reste au fond du trou, la carotte (core) dans le tube intérieur (inner tube).';
     }
-    if (eclatee) txt = 'Les pièces du carottier à câble : le overshot, le tube intérieur avec sa tête, le tube extérieur et la couronne diamantée.';
+    if (eclatee) txt = 'Les pièces du carottier à câble (wireline core barrel) : le overshot, le tube intérieur (inner tube) avec sa tête (head assembly), le tube extérieur (outer tube) et la couronne diamantée (diamond bit).';
     if (texte.textContent !== txt) texte.textContent = txt;
 
     carottier.position.x = -recul;
@@ -549,7 +549,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       camera.lookAt(_q.lerp(vise0, w));
       camera.updateMatrixWorld(); // repères projetés avec la pose de cette image (lookAt garde l'ancienne inverse)
       const sous = Math.max(0, Math.min(prof, xD + prof));
-      const t = `Descente dans le trou : ${fmt(sous, 1)} m sous le collet. La couronne est au fond, à ${fmt(prof)} m.`;
+      const t = `Descente dans le trou : ${fmt(sous, 1)} m sous le collet (collar). La couronne (bit) est au fond, à ${fmt(prof)} m.`;
       if (texte.textContent !== t) texte.textContent = t;
       reperesProf(prof);
       if (uD >= 1) descendre(false);
