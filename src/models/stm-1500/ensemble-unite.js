@@ -163,6 +163,7 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
  *   traineau    : { via(i, via) } : tracé propre à l'unité des boyaux console → sélecteurs du traîneau (via : points
  *                 du modèle de type, du sol vers le raccord i de SLED_PORTS ; renvoie les points à suivre)
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
+ *   console     : (cons) => void, retouches de la console posée (ex. plaques d'une autre couleur que sur le modèle de type)
  *   ajouts      : (api, { drill, J }) => void, pour poser d'autres lignes hors manuel de l'unité (drill : foreuse posée)
  *   vue         : retouches de la view renvoyée (dir : direction par défaut ; cadre : boîte cadrée par défaut, la
  *                 foreuse posée si rien n'est donné ; cadre: null pour cadrer toute la place)
@@ -173,6 +174,7 @@ export function vueEnsembleUnite(api, o = {}) {
   const drill = api.sub('P010');
   const cons = consoleAcier(at(api.sub('P078'), disp.console.pos, [0, disp.console.yaw, 0]));
   const pack = at(api.sub('P068'), disp.groupe.pos, [0, disp.groupe.yaw, 0]);
+  if (o.console) o.console(cons); // retouches de la console propres à l'unité (ex. couleur des plaques)
   [drill, cons, pack].forEach((x) => x.updateMatrixWorld(true));
   const J = poseDe(drill);
   const { run, V } = routeur(api);

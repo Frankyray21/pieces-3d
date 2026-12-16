@@ -130,7 +130,7 @@ export function foreusePosee(api, builders, reglages = {}) {
   // Boyaux entre deux corps : ligne centrale refaite, bouts rigides avec leur corps, partie libre interpolée.
   for (const t of peaux) refaireBoyau(t, J, repos.get(t));
   // Câble du treuil : recalculé dans la pose.
-  for (const c of cables) refaireCable(c, J, rallonge);
+  for (const c of cables) refaireCable(c, J, rallonge, v.treuilAvance || 0);
 
   // Jambes UM-064-400D (repère 14 de P010).
   if (reglages.jambes) {
@@ -259,14 +259,15 @@ function refaireBoyau(t, J, Mrepos) {
 }
 
 /**
- * Câble du treuil dans la pose : guide-câble du treuil (immobile sur le traîneau) → dessous du réa bas, par l'arrière
+ * Câble du treuil dans la pose : guide-câble du treuil (sur le traîneau, avancé de dx s'il est glissé) → dessous du réa bas, par l'arrière
  * des deux réas → par-dessus le réa haut → rouleau du guide de tiges, comme drill.js (wirePath) mais avec les centres
  * des réas et du rouleau posés (mât basculé, rallonge sortie).
  */
-function refaireCable(c, J, rallonge) {
+function refaireCable(c, J, rallonge, dx = 0) {
   const Jm = J.get('Mat'), Jb = J.get('RallongeBout');
   const p2 = (M, [x, y]) => { const v = new THREE.Vector3(x, y, 0).applyMatrix4(M); return [v.x, v.y]; };
-  const r = MECA.sheaveR, W = MECA.winch;
+  // Treuil glissé vers l'avant sous le support (treuilAvance, rig.js) : le guide-câble avance avec lui.
+  const r = MECA.sheaveR, W = { ...MECA.winch, x: MECA.winch.x + dx };
   const L = p2(Jb, MECA.sheaves[0]), H = p2(Jb, MECA.sheaves[1]), R = p2(Jm, MECA.roller);
   const g = cableGuide(W.capot, [L[0] - W.x, L[1] - W.y], r, -1);
   const off = ([x, y]) => [x + W.x, y + W.y];
