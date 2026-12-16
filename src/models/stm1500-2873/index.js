@@ -4,6 +4,7 @@ import { UP } from '../stm-1500/rig.js';
 import { vueEnsembleUnite, DISPOSITION_TYPE } from '../stm-1500/ensemble-unite.js';
 import { consoleSystem2873 } from './console-system.js';
 import { groupe2873 } from './groupe.js';
+import { avecPine } from './pine.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 
 // STM-1500, unité MRI 2873 — unité réelle du registre, modélisée d'après les photos de la machine elle-même
@@ -43,7 +44,8 @@ function reglagesPose() {
 }
 
 function P010(api) {
-  return foreusePosee(api, base, reglagesPose());
+  // Plaque de pied à fentes agrandies et pine d'ancrage glissée dans celle du bas (pine.js).
+  return foreusePosee(avecPine(api), base, reglagesPose());
 }
 
 /**

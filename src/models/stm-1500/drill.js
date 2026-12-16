@@ -258,6 +258,25 @@ const profilXa = (api, outline, holes, t, x, mat = 'red') => api.S.at(profil(api
 const profilYa = (api, outline, holes, t, y, mat = 'red') => api.S.at(profil(api, outline.map(([x, z]) => [x, -z]),
   holes.map((h) => (Array.isArray(h[0]) ? h.map(([x, z]) => [x, -z]) : [h[0], -h[1], h[2]])), t, mat), [0, y, 0], [-Math.PI / 2, 0, 0]);
 
+/** Épaisseur de la plaque de pied FBRA-002-305BB (sa face avant est à FOOT_X). */
+export const PIED_FT = 0.03;
+/** Centres (y) des deux fentes de la plaque de pied, du haut et du bas. */
+export const PIED_FENTES = [1.433, 0.7];
+/**
+ * Tôle de la plaque de pied FBRA-002-305BB (P013, page 1.01), repère de la foreuse : contour à coins chanfreinés,
+ * trou en serrure au passage des tiges, deux fentes (demi-longueur entre centres des bouts `fente.l`, rayon des bouts
+ * `fente.r` ; par défaut celles du manuel) et quatre trous. Une unité peut l'appeler avec des fentes plus grandes.
+ */
+export function toleDuPied(api, { fente: f = { l: 0.035, r: 0.015 } } = {}) {
+  const kr = 0.0835, kw = 0.02, a0 = Math.asin(kw / kr);
+  const out = [[-0.172, 0.595], [0.172, 0.595], [0.232, 0.659], [0.232, 1.33], [0.2675, 1.33], [0.2675, 1.44], [0.232, 1.469], [0.178, 1.524],
+    [-0.178, 1.524], [-0.232, 1.469], [-0.2675, 1.44], [-0.2675, 1.33], [-0.232, 1.33], [-0.232, 0.659]];
+  const key = [...arc([0, AXIS_Y], kr, -Math.PI / 2 + a0, 1.5 * Math.PI - a0, 40), ...arc([0, 1.07], kw, Math.PI, 2 * Math.PI, 8)];
+  const fente = (y) => [...arc([0, y + f.l], f.r, 0, Math.PI, 8), ...arc([0, y - f.l], f.r, Math.PI, 2 * Math.PI, 8)];
+  const trous = [-1, 1].flatMap((s) => [1.137, 1.333].map((y) => [s * 0.12, y, 0.01]));
+  return profilXa(api, out, [key, ...PIED_FENTES.map(fente), ...trous], PIED_FT, FOOT_X - PIED_FT / 2);
+}
+
 export function P010(api) {
   const { box, cyl, ring, shell, tube, hose, rod, plate, extrude, hydCylinder, bolt, boltSet, boltCircle, group, at, lathe, torus, nut, merged, washer } = api.S;
   // Corps mobiles pour l'animation (rig.js) : étiquettes sans effet sur la géométrie.
@@ -549,13 +568,8 @@ export function P010(api) {
   // tiges, deux fentes, quatre trous, oreilles des tirants sur les côtés hauts, six têtes B750-2500 ; deux flasques
   // de chant, boulonnés aux pattes avant de la poutre par les B750-5000 et NC750.
   {
-    const FT = 0.03, kr = 0.0835, kw = 0.02, a0 = Math.asin(kw / kr);
-    const out = [[-0.172, 0.595], [0.172, 0.595], [0.232, 0.659], [0.232, 1.33], [0.2675, 1.33], [0.2675, 1.44], [0.232, 1.469], [0.178, 1.524],
-      [-0.178, 1.524], [-0.232, 1.469], [-0.2675, 1.44], [-0.2675, 1.33], [-0.232, 1.33], [-0.232, 0.659]];
-    const key = [...arc([0, AXIS_Y], kr, -Math.PI / 2 + a0, 1.5 * Math.PI - a0, 40), ...arc([0, 1.07], kw, Math.PI, 2 * Math.PI, 8)];
-    const fente = (y) => [...arc([0, y + 0.035], 0.015, 0, Math.PI, 8), ...arc([0, y - 0.035], 0.015, Math.PI, 2 * Math.PI, 8)];
-    const trous = [-1, 1].flatMap((s) => [1.137, 1.333].map((y) => [s * 0.12, y, 0.01]));
-    const foot = [profilX(out, [key, fente(1.433), fente(0.7), ...trous], FT, FOOT_X - FT / 2)];
+    const FT = PIED_FT;
+    const foot = [toleDuPied(api)];
     const fl = [[FOOT_X, 0.61], [FOOT_X, 1.3], [FOOT_X - 0.06, 1.3], [FOOT_X - 0.06, 1.14], [FOOT_X - 0.165, 1.1], [FOOT_X - 0.165, 0.74], [FOOT_X - 0.1, 0.66], [FOOT_X - FT, 0.61]];
     for (const s of [-1, 1]) {
       foot.push(at(profil(api, fl, BF.map(([x, y]) => [x, y, 0.0105]), 0.02), [0, 0, s * 0.242]));
