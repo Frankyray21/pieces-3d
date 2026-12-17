@@ -340,6 +340,12 @@
   border-left: 3px solid var(--c); opacity: .25; transition: opacity .3s;
 }
 .sm-coupe-noms span.allume { opacity: 1; }
+/* vue « Tête » : seulement les pièces dont on parle, avec un trait jusqu'à la pièce (noms étagés s'ils se chevauchent) */
+.sm-tete-noms span { opacity: 0; }
+.sm-tete-noms span.allume { opacity: 1; }
+.sm-tete-noms span.bas { margin-top: 8px; }
+.sm-tete-noms span::after { content: ''; position: absolute; left: calc(6px + var(--dx, 0px)); top: 100%; width: 2px; height: var(--l, 7px); background: var(--c); }
+.sm-tete-noms span.bas::after { top: auto; bottom: 100%; }
 .sm-coupe-pied { display: flex; align-items: center; gap: 12px; padding: 6px 10px 7px 12px; background: rgba(13, 17, 22, .6); }
 .sm-coupe-texte { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
 /* cadran rond de pression d'eau (sans chiffres), dessiné en SVG par coupe.js */

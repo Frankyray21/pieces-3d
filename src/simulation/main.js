@@ -35,8 +35,8 @@ async function router() {
     return;
   }
   if (moi !== tour) return;
-  // options de l'adresse : celles de la machine (compresseurs) et celles de l'écran (coupe du trou, coupe agrandie, étape, démo)
-  courante = ecran.ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o] || /^(coupe|grande|demo|etape\d+)$/.test(o)));
+  // options de l'adresse : celles de la machine (compresseurs) et celles de l'écran (coupe du trou, coupe agrandie, vue de la tête, étape, démo)
+  courante = ecran.ouvrirSimulation(app, id, options.filter((o) => MACHINES[id].options?.[o] || /^(coupe|grande|tete|demo|etape\d+)$/.test(o)));
 }
 window.addEventListener('hashchange', router);
 router();
