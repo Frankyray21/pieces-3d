@@ -332,6 +332,9 @@
 .sm-coupe-prof span::after { content: ''; position: absolute; left: -2px; bottom: 100%; width: 2px; height: 16px; background: #ffd166; }
 .sm-coupe-prof span.fond { border-left-color: #7fd18b; }
 .sm-coupe-prof span.fond::after { background: #7fd18b; }
+/* numéro de tige : au-dessus du bord haut du trou, trait vers le bas jusqu'au bord */
+.sm-coupe-prof span.tige { margin: 0 0 0 -1px; transform-origin: 0 0; translate: 0 calc(-100% - 16px); border-left-color: #8ecae6; font-weight: 500; }
+.sm-coupe-prof span.tige::after { bottom: auto; top: 100%; background: #8ecae6; }
 .sm-coupe-noms { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .sm-coupe-noms.visibles { opacity: 1; }
 .sm-coupe-noms span {
