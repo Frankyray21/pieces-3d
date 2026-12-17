@@ -284,7 +284,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Repère commun : celui de « tout » (= monde) ; le décor de la visite y est déjà placé.
   const vivant = new THREE.Group();
   vivant.name = 'console-boyaux';
-  const consoleV = consoleSTM(decor.groupe);
+  const consoleV = consoleSTM(decor.groupe, { fin: qualite.texture >= 512 });
   if (consoleV) vivant.add(consoleV.objet);
   // Boyaux de rotation (console → coudes A et B du moteur de la tête) : dans la visite, la foreuse ne bougeait pas et
   // leur montée vers la tête était figée. Elle est retirée du décor (au-dessus du plancher, entre le pied de la montée

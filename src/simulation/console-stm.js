@@ -4,10 +4,15 @@
 //     redessinés sans aiguille (même dessin que la visite, cadran(… sansAiguille)), et cinq aiguilles en mailles à part
 //     tournent dessus selon les pressions que donne la foreuse à chaque étape ;
 //   - quatre boutons de réglage du panneau du bas (PRESSURE GAUGE, SCREW ROD, TORQUE ROTATION, FAST FEED PRESS.) et LOW
-//     FEED PRESSURE : sortis du maillage noir de la console et tournés quand l'opérateur change un réglage.
+//     FEED PRESSURE : sortis du maillage noir de la console (refaits moletés, ronds) et tournés quand l'opérateur change
+//     un réglage ;
+//   - boutons (arrêt d'urgence, START, STOP, RESET) et voyants du boîtier refaits ronds et lisses, face redessinée avec
+//     une usure fine (console-commandes.js).
 // La texture du boîtier est retournée verticalement à l'export (ligne d'image = 512 − y de l'atlas de la visite) : le
 // dessin se fait dans le repère de la visite, sous une symétrie.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { dessinerFace, commandesConsole, retirerTriangles } from './console-commandes.js';
 
 const PI = Math.PI;
 const ENCRE = '#16140d';
@@ -55,7 +60,8 @@ function cadran(g, q, o) {
   g.restore();
 }
 
-/** Point du maillage (monde) et directions monde des axes u et v de la texture, au point (u, v) de la texture. */
+/** Point du maillage (monde), directions monde des axes u et v de la texture et normale (monde, si le maillage en
+ *  porte), au point (u, v) de la texture. */
 function pointUV(mesh, u, v) {
   const g = mesh.geometry, P = g.attributes.position, U = g.attributes.uv, I = g.index;
   const n = I ? I.count : P.count, id = (k) => (I ? I.getX(k) : k);
@@ -76,23 +82,13 @@ function pointUV(mesh, u, v) {
     const det = du1 * dv2 - du2 * dv1;
     const Pu = e1.clone().multiplyScalar(dv2).addScaledVector(e2, -dv1).divideScalar(det);
     const Pv = e2.clone().multiplyScalar(du1).addScaledVector(e1, -du2).divideScalar(det);
-    return { p, Pu, Pv };
+    const N = g.attributes.normal;
+    const n = N ? new THREE.Vector3().fromBufferAttribute(N, ia).multiplyScalar(l1)
+      .addScaledVector(new THREE.Vector3().fromBufferAttribute(N, ib), l2).addScaledVector(new THREE.Vector3().fromBufferAttribute(N, ic), l3)
+      .applyMatrix3(new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld)).normalize() : null;
+    return { p, Pu, Pv, n };
   }
   return null;
-}
-
-/** Retire d'un maillage indexé les triangles dont le centre (monde) répond à « dedans ». */
-function retirerTriangles(mesh, dedans, filtre = () => true) {
-  const g = mesh.geometry, P = g.attributes.position, I = g.index;
-  if (!I) return;
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), garde = [];
-  for (let k = 0; k < I.count; k += 3) {
-    a.fromBufferAttribute(P, I.getX(k)).applyMatrix4(mesh.matrixWorld);
-    b.fromBufferAttribute(P, I.getX(k + 1)).applyMatrix4(mesh.matrixWorld);
-    c.fromBufferAttribute(P, I.getX(k + 2)).applyMatrix4(mesh.matrixWorld);
-    if (!(filtre(I.getX(k)) && dedans(a.add(b).add(c).multiplyScalar(1 / 3)))) garde.push(I.getX(k), I.getX(k + 1), I.getX(k + 2));
-  }
-  if (garde.length < I.count) g.setIndex(garde);
 }
 
 /** Aiguille effilée et moyeu, dans le plan XY (pointe vers +X), à poser sur le cadran. */
@@ -109,24 +105,46 @@ function geoAiguille(r) {
   return g;
 }
 
+/** Bouton moleté (visite, molete()) : prisme à n dents, puis chapeau bombé ; axe −X (sortant du panneau), centré
+ *  sur sa longueur h, rayon r (m). */
+function geoMolette(r, h, n = 22) {
+  const s = new THREE.Shape();
+  for (let k = 0; k < 2 * n; k++) {
+    const a = (k / (2 * n)) * 2 * PI, rr = k % 2 ? r * 0.93 : r;
+    if (k) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr);
+  }
+  const corps = new THREE.ExtrudeGeometry(s, { depth: h * 0.86, bevelEnabled: false, curveSegments: 1 });
+  const chapeau = new THREE.LatheGeometry([[r * 0.93, h * 0.86], [r * 0.915, h * 0.9], [r * 0.88, h * 0.94], [r * 0.8, h * 0.975], [r * 0.6, h * 0.995], [0, h]]
+    .map(([x, y]) => new THREE.Vector2(x, y)), 44).rotateX(PI / 2).toNonIndexed();
+  const g = mergeGeometries([corps, chapeau]);
+  corps.dispose(); chapeau.dispose();
+  return g.translate(0, 0, -h / 2).rotateY(-PI / 2); // +Z → −X
+}
+
 /** Console animée. groupe : décor (plancher) déjà placé, pas encore dans la scène (son repère est celui du monde).
- *  Rend { objet (aiguilles et boutons, repère du monde), maj(dt, { psi: [5 valeurs], boutons: { id: angle } }) } ou null. */
-export function consoleSTM(groupe) {
+ *  fin : texture du boîtier dessinée en double résolution (1024 px : libellés et rayures fines nets de près).
+ *  Rend { objet (aiguilles et boutons, repère du monde), maj(dt, { psi: [5 valeurs], boutons: { id: angle } }),
+ *  voyant(id, allume) } ou null. */
+export function consoleSTM(groupe, { fin = false } = {}) {
   groupe.updateMatrixWorld(true);
   let boitier = null, noir = null;
-  let rouge = null, chrome = null;
-  groupe.traverse((o) => { if (o.name === 'Console63_boitier') boitier = o; else if (o.name === 'Console_5') noir = o; else if (o.name === 'Console_8') rouge = o; else if (o.name === 'Console_12') chrome = o; });
+  let rouge = null, chrome = null, jaune = null, lampe = null;
+  groupe.traverse((o) => {
+    if (o.name === 'Console63_boitier') boitier = o; else if (o.name === 'Console_5') noir = o; else if (o.name === 'Console_8') rouge = o;
+    else if (o.name === 'Console_12') chrome = o; else if (o.name === 'Console_9') jaune = o; else if (o.name === 'Console_10') lampe = o;
+  });
   if (!boitier?.material?.map?.image) return null;
 
-  // ---- cadrans redessinés sans aiguille
-  const img = boitier.material.map.image, W = img.width;
+  // ---- face du boîtier redessinée (usure fine), cadrans redessinés sans aiguille
+  const img = boitier.material.map.image, ech = fin ? 2 : 1, W = img.width * ech;
   const cv = document.createElement('canvas');
-  cv.width = W; cv.height = img.height;
+  cv.width = W; cv.height = img.height * ech;
   const g = cv.getContext('2d');
-  g.drawImage(img, 0, 0);
+  g.drawImage(img, 0, 0, cv.width, cv.height);
   g.save();
   g.scale(W / 512, W / 512);
   g.translate(0, 512); g.scale(1, -1); // texture retournée à l'export
+  dessinerFace(g);
   CADRANS.forEach((o, k) => cadran(g, k ? A1.petits[k - 1] : A1.gros, o));
   g.restore();
   boitier.material.map.image = cv; // texture partagée : tous les maillages qui la portent sont redessinés
@@ -182,6 +200,12 @@ export function consoleSTM(groupe) {
   // … et celles que la visite avait posées (groupe arrêté, à zéro), fondues dans le boîtier : texture de la pastille noire
   const UVb = boitier.geometry.attributes.uv;
   retirerTriangles(boitier, surCadran, (i) => { const u = UVb.getX(i) * 512, y = (1 - UVb.getY(i)) * 512; return u > 478 && u < 508 && y > 318 && y < 344; });
+  // ---- boutons et voyants ronds à la place des pièces à facettes du modèle exporté (repère : centre de la face)
+  const commandes = commandesConsole({
+    repere: pointUV(boitier, 192 / 512, 1 - 248 / 512),
+    mailles: { boitier, noir, rouge, chrome, jaune, lampe },
+  });
+  if (commandes) objet.add(commandes.objet);
   // dans le repère du cadran, y vers le bas : l'aiguille à la fraction f fait l'angle 135° + 270° f (sens horaire à l'écran)
   const poserAiguille = (a) => { a.m.matrix.makeRotationZ(((135 + 270 * a.val) * PI) / 180); a.m.matrixWorldNeedsUpdate = true; };
   aiguilles.forEach((a) => a && poserAiguille(a));
@@ -221,9 +245,13 @@ export function consoleSTM(groupe) {
           v.fromBufferAttribute(P, i).applyMatrix4(noir.matrixWorld).sub(centre); p.push(v.x, v.y, v.z);
           v.fromBufferAttribute(Nn, i).applyMatrix3(N3).normalize(); nn.push(v.x, v.y, v.z);
         }
-        const gg = new THREE.BufferGeometry();
+        let gg = new THREE.BufferGeometry();
         gg.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
         gg.setAttribute('normal', new THREE.Float32BufferAttribute(nn, 3));
+        // le bouton moleté exporté n'a plus que quelques pans : refait à 22 dents et chapeau bombé (visite, molete()),
+        // au diamètre et à la longueur relevés (axe X, panneau vertical)
+        const sz = bb.getSize(new THREE.Vector3()), dia = Math.max(sz.y, sz.z);
+        if (sz.x > 0.015 && sz.x < 0.08 && dia > 0.02 && dia < 0.06 && Math.abs(sz.y - sz.z) < 0.25 * dia) { gg.dispose(); gg = geoMolette(dia / 2, sz.x); }
         const pivot = new THREE.Group();
         pivot.position.copy(centre);
         const me = new THREE.Mesh(gg, noir.material);
@@ -248,6 +276,8 @@ export function consoleSTM(groupe) {
       for (const [id, B] of Object.entries(boutons)) if (!d || B.vu > d.B.vu) d = { id, B };
       return d && { id: d.id, position: d.B.pivot.position, age: horloge - d.B.vu };
     },
+    /** Allume ou éteint un voyant du boîtier qui a sa lumière (« powerOn », « permissive »). */
+    voyant: (id, allume) => commandes?.voyant(id, allume),
     /** Position (monde) d'un bouton de réglage, ou null. */
     positionBouton: (id) => boutons[id]?.pivot.position ?? null,
     maj(dt, etat) {
