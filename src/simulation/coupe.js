@@ -372,7 +372,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       <div class="sm-seq-barre" aria-hidden="true"><i></i></div>
     </div>
     <div class="sm-coupe-pied">
-      <p class="sm-coupe-texte" aria-live="polite"></p>
+      <div class="sm-coupe-lire"><p class="sm-coupe-texte" aria-live="polite"></p><button type="button" class="sm-coupe-suite" aria-expanded="false" hidden>Lire la suite</button></div>
       <div class="sm-coupe-cadrans">
         <figure class="sm-cadran" data-c="pression" title="Pression de l'eau de forage : l'aiguille monte quand la pression monte (pas de chiffres tant qu'ils ne sont pas validés)">${cadranSVG({ id: `cc-eau-${serie}`, max: 1, n: 5, zone: [0.78, 1] })}<figcaption>Pression d'eau<b>Pompe arrêtée</b></figcaption></figure>
       </div>
@@ -382,6 +382,25 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const vue = panneau.querySelector('.sm-coupe-vue');
   const noms = panneau.querySelector('.sm-coupe-noms');
   const texte = panneau.querySelector('.sm-coupe-texte');
+  // téléphone : l'explication est repliée à 2 lignes, « Lire la suite » la déplie ; elle se replie quand une autre
+  // explication commence (pas quand seule la fin change, ex. la profondeur pendant un trajet)
+  const bSuite = panneau.querySelector('.sm-coupe-suite');
+  const etroit = typeof matchMedia === 'function' ? matchMedia('(max-width: 720px), (max-height: 500px)') : null;
+  let debutTexte = '';
+  function majSuite() {
+    const debut = texte.textContent.slice(0, 40);
+    if (debut !== debutTexte) { debutTexte = debut; deplier(false); }
+    const deplie = panneau.classList.contains('deplie');
+    bSuite.hidden = !etroit?.matches || (!deplie && texte.scrollHeight <= texte.clientHeight + 1);
+  }
+  function deplier(on) {
+    panneau.classList.toggle('deplie', on);
+    bSuite.textContent = on ? 'Réduire' : 'Lire la suite';
+    bSuite.setAttribute('aria-expanded', String(on));
+  }
+  bSuite.addEventListener('click', () => { deplier(!panneau.classList.contains('deplie')); majSuite(); });
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(majSuite).observe(texte, { childList: true, characterData: true, subtree: true });
+  etroit?.addEventListener?.('change', majSuite);
   const cadrans = Object.fromEntries([...panneau.querySelectorAll('.sm-cadran')].map((c) => [c.dataset.c, { el: c, aig: c.querySelector('.sm-aig'), val: c.querySelector('figcaption b'), txt: '', deg: NaN }]));
   /** Aiguille et valeur écrite d'un cadran (on ne touche au document que si ça change). */
   function cadranA(id, v, max, texte, haute = false) {
@@ -452,6 +471,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (texRoc.carte) return;
     Object.assign(texRoc, granite(qualite?.niveau === 'basse' ? 512 : 1024));
     for (const m of [matRoc, matParoi]) { m.map = texRoc.carte; m.bumpMap = texRoc.relief; m.needsUpdate = true; }
+    // fond de la galerie : même roc, motif fixe (pas de défilement avec l'avance)
+    matGalerie.map = texRoc.carte.clone(); matGalerie.bumpMap = texRoc.relief.clone(); matGalerie.needsUpdate = true;
   }
   const roc = new THREE.Group();
   // Le roc s'arrête au collet (front de la galerie) : plan de coupe à x = −profondeur, refait à chaque image.
@@ -460,6 +481,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   matParoi.clippingPlanes = [planCollet];
   const blocs = []; // [mesh, x de départ] : ils suivent la caméra pendant la descente
   const matFront = new THREE.MeshStandardMaterial({ color: 0x4a4440, roughness: 1, transparent: true });
+  const matGalerie = new THREE.MeshStandardMaterial({ color: 0x625f5e, roughness: 0.95, vertexColors: true, bumpScale: 1.5 });
   const front = new THREE.Group(); // face du front de la galerie, au collet
   {
     // blocs hauts : ils remplissent aussi la fenêtre agrandie d'un téléphone en hauteur ; longs : le roc remplit le
@@ -482,7 +504,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const f1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, H, P), matFront);
     f1.position.set(0.015, R.trou + H / 2, -P / 2 + 0.004);
     const f2 = f1.clone(); f2.position.y = -R.trou - H / 2;
-    front.add(f1, f2);
+    // au-delà du collet : le fond de la galerie (roc sombre, plus sombre loin du trou), pas le vide gris ; derrière
+    // les tiges qui sortent du trou
+    const LG = 9, HG = 2 * (H + R.trou), geoGal = uvMetres(new THREE.PlaneGeometry(LG, HG, 12, 1), -LG / 2, 0);
+    const pg = geoGal.attributes.position, teinte = new Float32Array(pg.count * 3);
+    for (let i = 0; i < pg.count; i++) teinte.fill(0.32 + 0.68 * Math.pow(1 - (-(pg.getX(i) - LG / 2) / LG), 1.6), i * 3, i * 3 + 3);
+    geoGal.setAttribute('color', new THREE.BufferAttribute(teinte, 3));
+    const fondGalerie = new THREE.Mesh(geoGal, matGalerie);
+    fondGalerie.position.set(-LG / 2 - 0.01, 0, -1.6);
+    front.add(f1, f2, fondGalerie);
   }
   tout.add(roc, front);
 
