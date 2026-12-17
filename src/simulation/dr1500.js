@@ -77,7 +77,7 @@ export const INFO = {
 
 const dans = (o, id) => { for (let p = o; p; p = p.parent) if (p.userData.assemblyId === id) return true; return false; };
 
-export async function charger({ qualite, pause, progres }) {
+export async function charger({ qualite, pause, progres, profondeur = 150 }) {
   const decor = await chargerPlancher({ qualite, foreuse: 'dr', progres });
   progres(0.3, 'Construction de la DR1500-U (manuel de pièces)');
   await pause();
@@ -286,6 +286,11 @@ export async function charger({ qualite, pause, progres }) {
   // p : recul de la table (0 = en avant, C = en arrière) ; tige : bout arrière du train (repère du mât)
   const TIGE0 = X_ARRIERE - C;
   const e = { etape: 0, t: 0, p: C, tige: TIGE0, rotation: 0, angleTige: 0, rpm: 0, neuve: null, eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01 };
+  // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
+  // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
+  // fond à 149,35 m).
+  e.tiges = Math.max(1, Math.round(Math.max(0, profondeur) / ROD_L) + 1);
+  e.profondeur = (e.tiges - 1) * ROD_L;
   const D = { marche: 3, reprise: 8, ajout: 24 };
 
   function avancerCycle(dt, accel) {
@@ -467,7 +472,7 @@ export async function charger({ qualite, pause, progres }) {
     carottier: 'NQ', // série du carottier à câble montré en coupe (même taille que les tiges)
     fond() {
       return {
-        fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur,
+        fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur, tiges: e.tiges,
         passe: e.etape === 4 ? 1 : Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1))),
         retrait: e.etape === 4 ? Math.min(1, e.t / D.ajout) : null,
       };

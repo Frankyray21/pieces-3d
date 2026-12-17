@@ -570,7 +570,9 @@ export function creerScene(conteneur, qualite) {
     requestAnimationFrame(image);
     // page cachée, ou préparation de l'affichage (compilation sous l'écran de chargement) : rien n'est dessiné
     if (document.hidden || prepare) { dernier = now; return; }
-    const brut = (now - dernier) / 1000;
+    // (jamais négatif : l'heure donnée à l'image peut précéder dernier, pris avec performance.now() après une longue
+    // préparation ; un pas négatif faisait tourner la broche et couler l'eau à l'envers au démarrage d'un ordi lent)
+    const brut = Math.max(0, (now - dernier) / 1000);
     const dt = Math.min(0.1, brut);
     dernier = now;
     horloge.t += dt;

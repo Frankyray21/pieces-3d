@@ -27,6 +27,10 @@ const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout
 const CLE_AIDE = 'pieces3d.simulation.aide-vue';
 const CLE_QUIZ = 'pieces3d.simulation.quiz';
 const lire = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+// Profondeur du trou au départ (foreuses au diamant) : préférence gardée ; l'adresse +prof150 reste prioritaire.
+const CLE_PROF = 'sm-profondeur-depart';
+const PROF_DEFAUT = 150;
+const PROFS = [[0, 'Collet (0 m)'], [150, '150 m'], [300, '300 m'], [600, '600 m']];
 const ecrire = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* stockage bloqué */ } };
 /** Nom de fichier sans accents ni espaces. */
 const nomFichier = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -161,6 +165,13 @@ function monter(app, id, options, relancer) {
         <span id="quizNom">Quiz à la fin de chaque étape</span>
         <button type="button" class="sm-bascule" id="quiz" role="switch" aria-checked="false" aria-labelledby="quizNom"><i></i></button>
       </div>
+      <div class="sm-reglage sm-reglage-bloc" id="profLigne" hidden>
+        <span id="profNom">Profondeur du trou au départ</span>
+        <span class="sm-segments" role="radiogroup" aria-labelledby="profNom" id="profDepart">
+          ${PROFS.map(([v, t]) => `<button type="button" class="sm-btn" role="radio" data-prof="${v}" aria-checked="false">${t}</button>`).join('')}
+        </span>
+        <small id="profNote"></small>
+      </div>
       <div class="sm-reglage sm-reglage-bloc">
         <span id="qualNom">Qualité graphique</span>
         <span class="sm-segments" role="radiogroup" aria-labelledby="qualNom" id="qualite">
@@ -253,13 +264,18 @@ function monter(app, id, options, relancer) {
   // un module qui n'a pas pu se charger reste en échec dans la page (cache des modules) : on recharge la page
   $('#reessayer').addEventListener('click', () => location.reload());
 
+  // profondeur du trou au départ : adresse (+prof150), sinon la préférence gardée, sinon 150 m
+  const oProf = options.map((o) => /^prof(\d+)$/.exec(o)).find(Boolean);
+  const profGardee = lire(CLE_PROF);
+  const profDepart = oProf ? Number(oProf[1]) : profGardee != null && Number.isFinite(Number(profGardee)) ? Number(profGardee) : PROF_DEFAUT;
+
   (async () => {
   let mod, m;
   try {
     mod = await M.charger();
     if (ferme) return;
     // compiler : les personnages (stm-1500) compilent leurs matériaux avant d'apparaître (scene.js preparer)
-    m = await mod.charger({ qualite, pause: attendre, progres, compiler: (o) => sc.preparer(o) });
+    m = await mod.charger({ qualite, pause: attendre, progres, compiler: (o) => sc.preparer(o), profondeur: profDepart });
     if (options.includes('compresseurs')) {
       const C = await import('./compresseurs.js');
       if (ferme) return;
@@ -662,6 +678,7 @@ function monter(app, id, options, relancer) {
     if (coupe?.ouvert && !opts.includes('coupe')) opts.push('coupe');
     if (coupe?.ouvert && coupe.grande && !opts.includes('grande')) opts.push('grande');
     if (coupe?.ouvert && coupe.vueTete && !opts.includes('tete')) opts.push('tete');
+    if (m.fond && profDepart !== PROF_DEFAUT && !opts.some((o) => /^prof\d+$/.test(o))) opts.push(`prof${profDepart}`);
     const url = new URL(location.href);
     url.hash = [id, ...opts].join('+');
     let ok = false;
@@ -706,10 +723,32 @@ function monter(app, id, options, relancer) {
   // coupe du trou (foreuses au diamant) : bouton « Coupe du trou », touche C, ou adresse …#stm-1500+coupe (+grande :
   // agrandie, +tete : vue de la tête du tube intérieur)
   if (m.fond) {
-    coupe = creerCoupe(app.querySelector('.sm-sim'), { serie: m.carottier });
+    // remontée le long des tiges jusqu'au collet : la vue principale montre la place de travail au collet et la coupe
+    // se ferme pour la laisser voir ; au départ d'une descente, la vue principale va aussi au collet
+    coupe = creerCoupe(app.querySelector('.sm-sim'), {
+      serie: m.carottier,
+      auCollet: (quand) => {
+        if (m.vues.collet) allerVue(m.vues.collet);
+        if (quand === 'arrivee') majCoupe(false);
+      },
+    });
     const bCoupe = $('#coupe');
     bCoupe.hidden = false;
     const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); app.querySelector('.sm-sim').classList.toggle('avec-coupe', on); };
+    // Réglages : profondeur du trou au départ (recharge la simulation)
+    $('#profLigne').hidden = false;
+    $$('[data-prof]').forEach((b) => {
+      b.setAttribute('aria-checked', String(Number(b.dataset.prof) === profDepart));
+      b.disabled = !!oProf;
+      b.addEventListener('click', () => {
+        if (Number(b.dataset.prof) === profDepart) return;
+        ecrire(CLE_PROF, Number(b.dataset.prof) === PROF_DEFAUT ? null : b.dataset.prof);
+        relancer();
+      });
+    });
+    $('#profNote').textContent = oProf
+      ? `Imposée par l'adresse de la page (${profDepart} m).`
+      : 'Tiges de 10 pi (3,048 m) déjà vissées jusqu\'au fond. Changer la profondeur recharge la simulation.';
     bCoupe.addEventListener('click', () => majCoupe(!coupe.ouvert));
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
     // coupe agrandie : elle couvre la carte de l'étape et s'arrête au-dessus des commandes (lecture, vitesse, vues),

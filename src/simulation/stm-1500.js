@@ -100,7 +100,7 @@ export const INFO = {
   accelDefaut: 60,
 };
 
-export async function charger({ qualite, pause, progres, compiler }) {
+export async function charger({ qualite, pause, progres, compiler, profondeur = 150 }) {
   const decor = await chargerPlancher({ qualite, foreuse: 'stm', progres });
   progres(0.1, 'Construction de la foreuse (manuel de pièces)');
   await pause();
@@ -972,6 +972,11 @@ export async function charger({ qualite, pause, progres, compiler }) {
     neuve: null, // { x, y, a } : nouvelle tige (repère du mât)
     eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01,
   };
+  // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
+  // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
+  // fond à 149,35 m).
+  e.tiges = Math.max(1, Math.round(Math.max(0, profondeur) / ROD_L) + 1);
+  e.profondeur = (e.tiges - 1) * ROD_L;
   // Durées des manœuvres (s, temps réel).
   const D = { marche: 3, arret: 2.5, reprise: 7, ajout: 65 };
   // Étape 5, récupération de la carotte au câble (temps de l'étape, s) : overshot amené du diabolo au bout du train de
@@ -1347,7 +1352,7 @@ export async function charger({ qualite, pause, progres, compiler }) {
     carottier: 'BQ', // série du carottier à câble montré en coupe (même taille que les tiges)
     fond() {
       return {
-        fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur,
+        fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur, tiges: e.tiges,
         passe: e.etape === 4 ? 1 : Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1))),
         retrait: e.etape === 4 ? kCoupe(e.t) : null,
       };

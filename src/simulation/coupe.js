@@ -25,6 +25,7 @@ const SERIES = {
 };
 const AGRANDI = 7; // agrandissement des diamètres
 const L_TUBE = 3.048; // tube intérieur de 10 pi
+const ROD_10 = 3.048; // tige de forage de 10 pi
 const L_TETE = 0.42; // tête du tube intérieur (roulements, verrous, lance)
 const PIECES = [
   { id: 'overshot', nom: 'Overshot, au bout du câble (wireline)', couleur: 0xe8b23a },
@@ -131,7 +132,11 @@ function demiAnneau(rI, rE, x0, x1, mat, seg = 32) {
   return new THREE.Mesh(g, mat);
 }
 
-export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
+/**
+ * auCollet(quand) : appelé quand la caméra part du collet pour descendre (quand = 'depart') et quand elle y arrive en
+ * remontant (quand = 'arrivee') : l'écran montre alors la place de travail au collet (vue principale).
+ */
+export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = null } = {}) {
   const S = SERIES[serie];
   const r = (mm) => (mm / 2000) * AGRANDI;
   const R = { trou: r(S.trou), extD: r(S.extD), extI: r(S.extI), intD: r(S.intD), intI: r(S.intI), carotte: r(S.carotte) };
@@ -587,17 +592,30 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     return on;
   }
   bTete.addEventListener('click', () => tete());
-  /** Descente de la caméra du collet au fond du trou (on = false : l'arrêter, la caméra revient au fond). */
-  function descendre(on = !descente) {
-    descente = on ? { t: 0, T: 0 } : null;
+  /** Trajet de la caméra le long des tiges : sens 1, du collet au fond du trou ; sens −1, du fond au collet, puis la
+   *  place de travail (on = false : l'arrêter, la caméra revient au fond). Le bouton propose le trajet suivant :
+   *  après une descente, remonter ; après une remontée, descendre. */
+  let prochainSens = 1;
+  function majTrajet() {
+    const s = descente ? descente.sens : prochainSens;
+    bDescente.textContent = s > 0 ? 'Descendre' : 'Remonter';
+    bDescente.title = s > 0
+      ? 'Descendre la caméra du collet jusqu\'au fond du trou, le long des tiges'
+      : 'Remonter la caméra le long des tiges jusqu\'au collet, puis voir la place de travail';
+  }
+  function descendre(on = !descente, sens = prochainSens) {
+    descente = on ? { t: 0, T: 0, sens } : null;
     if (on) vueDepart();
     bDescente.setAttribute('aria-pressed', String(!!descente));
     if (on && eclatee) { eclatee = false; bEclatee.setAttribute('aria-pressed', 'false'); }
     if (on) tete(false);
     if (!on) calqueProf.replaceChildren();
-    panneau.dispatchEvent(new CustomEvent('descente', { bubbles: true, detail: { on: !!on } }));
+    majTrajet();
+    if (on && sens > 0) auCollet?.('depart');
+    panneau.dispatchEvent(new CustomEvent('descente', { bubbles: true, detail: { on: !!on, sens } }));
   }
   bDescente.addEventListener('click', () => descendre());
+  majTrajet();
   const fmt = (v, n = 2) => v.toFixed(n).replace('.', ',');
   const _p = new THREE.Vector3(), _q = new THREE.Vector3(), _n = new THREE.Vector3();
 
@@ -610,6 +628,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     tReel = now;
     const fore = !!f.fore;
     const prof = Math.max(0, f.profondeur || 0);
+    // tiges de 10 pi dans le train (la dernière, vissée à l'émerillon, dépasse du collet dans la galerie)
+    const nTiges = Math.max(1, f.tiges || Math.ceil((prof - L_EXT) / ROD_10) + 1);
     const k = f.retrait; // null pendant le forage
     // rotation du tube extérieur et de la couronne : défilement des rayures (limité, sinon l'œil ne suit plus)
     const tours = Math.min((f.rpm || 0) / 60, 2.2);
@@ -620,11 +640,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     tout.updateMatrixWorld(true);
     let uD = 1, xD = 0, decal = 0;
     if (descente) {
-      if (!descente.T) descente.T = Math.max(3, Math.min(10, 2.5 + 0.35 * prof));
+      // durée : plus long pour un trou profond (150 m : 19 s), pour qu'on puisse lire les numéros des tiges
+      if (!descente.T) descente.T = Math.max(3, Math.min(20, 2.5 + 0.11 * prof));
       descente.t += dtReel;
       uD = Math.min(1, descente.t / descente.T);
       const xFin = tout.worldToLocal(_q.copy(vise0)).x;
-      xD = mixage(-prof - 0.7, xFin, lisse(uD));
+      xD = mixage(-prof - 0.7, xFin, descente.sens > 0 ? lisse(uD) : 1 - lisse(uD));
       decal = Math.max(0, xFin - xD); // les blocs de roc suivent la caméra (la texture reste fixe sur le roc)
     }
     for (const [b, x0] of blocs) b.position.x = x0 - decal;
@@ -637,7 +658,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     const xCollet = -prof - 0.9, xTiges = X_FIN - 1.5;
     train.visible = !!descente && xTiges - xCollet > 0.01;
     if (train.visible) { train.position.x = xTiges; train.scale.x = xTiges - xCollet; }
-    joints.forEach((j, n) => { const x = -L_EXT - n * 3.048; j.visible = x > xCollet && (!!descente || x > X_FIN - 1); j.position.x = x; });
+    // joints : les 24 anneaux se placent autour de la caméra (un trou de 150 m en compte une cinquantaine)
+    const nBase = descente ? Math.max(0, Math.floor((-L_EXT - xD) / ROD_10) - 8) : 0;
+    joints.forEach((j, i) => { const x = -L_EXT - (nBase + i) * ROD_10; j.visible = x > xCollet && (!!descente || x > X_FIN - 1); j.position.x = x; });
 
     // ----- fin de passe et remontée du tube intérieur (pendant l'ajout de tige)
     let xTI = 0, xTV = 0, xOv = null, tvVisible = false, recul = 0, casse = 0, txt = '', chiensDedans = 0;
@@ -779,7 +802,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     if (descente) {
       _p.set(xD + 0.4, 0.25, 2.8).applyMatrix4(tout.matrixWorld);
       _q.set(xD, 0, 0).applyMatrix4(tout.matrixWorld);
-      const w = lisse((uD - 0.7) / 0.3);
+      // descente : on rejoint le cadrage du fond à la fin ; remontée : on le quitte au début
+      const w = descente.sens > 0 ? lisse((uD - 0.7) / 0.3) : 1 - lisse(uD / 0.3);
       _c.copy(_p).lerp(cam0, w);
       _v.copy(_q).lerp(vise0, w);
     }
@@ -792,10 +816,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
     poserCamera(_c, _v, dtReel);
     if (descente) {
       const sous = Math.max(0, Math.min(prof, xD + prof));
-      const t = `Descente dans le trou : ${fmt(sous, 1)} m sous le collet (collar). La couronne (bit) est au fond, à ${fmt(prof)} m.`;
+      const n = Math.min(nTiges, Math.floor((-L_EXT - xD) / ROD_10) + 1);
+      const ici = n >= 1 ? `tige n° ${n} sur ${nTiges} (rods)` : 'carottier (core barrel)';
+      const t = descente.sens > 0
+        ? `Descente dans le trou : ${fmt(sous, 1)} m sous le collet (collar), ${ici}. La couronne (bit) est au fond, à ${fmt(prof)} m.`
+        : `Remontée le long du train de tiges (rod string) : ${fmt(sous, 1)} m sous le collet, ${ici}. Au collet : la place de travail.`;
       if (texte.textContent !== t) texte.textContent = t;
-      reperesProf(prof);
-      if (uD >= 1) descendre(false);
+      reperesProf(prof, nTiges, xD);
+      if (uD >= 1) {
+        const sens = descente.sens;
+        prochainSens = -sens;
+        descendre(false);
+        if (sens < 0) auCollet?.('arrivee'); // arrivé au collet : la vue principale montre la place de travail
+      }
     }
     renderer.render(vueT ? TT.scene : scene, camera);
 
@@ -861,14 +894,23 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B' } = {}) {
       v.t.el.style.transform = `translate(${px}px, ${ay}px)`;
     }
   }
-  /** Repères de profondeur sur la paroi coupée pendant la descente : collet, chaque mètre, fond du trou. */
-  function reperesProf(prof) {
+  /** Repères pendant la descente et la remontée, sur la paroi coupée : collet, profondeur (chaque mètre, ou tous les
+   *  10 m dans un trou de plus de 30 m), fond du trou ; au-dessus du trou, numéro de chaque tige près de la caméra (1 : la
+   *  première vissée sur le carottier). */
+  function reperesProf(prof, nTiges, xCam) {
     const l = vue.clientWidth, h = vue.clientHeight, vus = [];
-    for (let mtr = 0; mtr <= Math.floor(prof); mtr++) vus.push([-prof + mtr, mtr === 0 ? 'Collet' : `${mtr} m`, '']);
-    vus.push([0, `Fond ${fmt(prof)} m`, 'fond']);
+    const pas = prof > 30 ? 10 : 1;
+    vus.push([-prof, 'Collet', '', -1]);
+    for (let mtr = pas; mtr < prof - 0.4; mtr += pas) vus.push([-prof + mtr, `${mtr} m`, '', -1]);
+    vus.push([0, `Fond ${fmt(prof)} m`, 'fond', -1]);
+    const nA = Math.max(1, Math.floor((-L_EXT - xCam - 6) / ROD_10)), nB = Math.min(nTiges, Math.ceil((-L_EXT - xCam + 6) / ROD_10) + 1);
+    for (let n = nA; n <= nB; n++) {
+      const x = -L_EXT - (n - 0.5) * ROD_10;
+      if (x > -prof - 0.5) vus.push([x, `Tige ${n}`, 'tige', 1]);
+    }
     let k = 0;
-    for (const [x, txt, cl] of vus) {
-      _p.set(x, -R.trou - 0.02, 0).applyMatrix4(tout.matrixWorld).project(camera); // bord bas du trou, sur la tranche
+    for (const [x, txt, cl, cote] of vus) {
+      _p.set(x, cote * (R.trou + 0.02), 0).applyMatrix4(tout.matrixWorld).project(camera); // bord du trou, sur la tranche
       if (_p.z > 1 || _p.x < -1.05 || _p.x > 1.05) continue;
       const s = calqueProf.children[k] || calqueProf.appendChild(document.createElement('span'));
       k++;
