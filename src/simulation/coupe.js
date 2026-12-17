@@ -86,6 +86,21 @@ const CHAPITRES = [
   { titre: 'Verrouillé : le forage peut reprendre', fordia: '3:03', vue: 'tete', d: 9, k: [0.9, 1] },
   { titre: 'Le forage reprend avec le tube vide', fordia: '0:23', vue: 'fond', d: 8, fore: true, passe: [0, 0.18] },
 ];
+// Ralenti des moments clés : dans ces chapitres, le temps ralentit (×RALENTI) de u = a à u = b (u : avance du chapitre,
+// de 0 à 1), avec la marque « Ralenti » à l'écran et la caméra un peu plus près. Le chapitre dure plus longtemps (la barre
+// d'avancement en tient compte). Table à part, par titre (pour ne pas toucher aux lignes de CHAPITRES) ; intervalles
+// choisis sur le cœur du mouvement dans l'animation (k ou passe entre parenthèses), valeurs non validées (à l'œil).
+const RALENTI = 0.3; // vitesse pendant le ralenti (valeur non validée)
+const ICONE_RALENTI = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="9" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9V6.2M6.3 1.6h3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const RALENTIS = {
+  'Tube plein : la soupape ferme, la pression monte': [0.5, 0.88], // passe 0,965 à 0,992 : les soupapes gonflent
+  'L\'arrache-carotte casse la carotte': [0.3, 0.75], // k 0,051 à 0,083 : la carotte casse au fond
+  'Le overshot accroche la lance': [0.8, 1], // k 0,332 à 0,36 : les cliquets passent sur la lance et se referment
+  'Les verrous se replient : la tête est libérée': [0, 0.45], // k 0,36 à 0,392 : la douille monte, les verrous se replient
+  'Posé : le coup de pression de l\'indicateur': [0.6, 1], // k 0,884 à 0,9 : la bille force la bague indicatrice
+  'Verrouillé : le forage peut reprendre': [0, 0.25], // k 0,9 à 0,925 : la pression retombe, les tiges redescendent
+};
+for (const c of CHAPITRES) if (RALENTIS[c.titre]) c.ralenti = RALENTIS[c.titre];
 /** Trapèze de vitesse (accélère, vitesse constante, ralentit ; a : part du temps pour accélérer) : u (0 → 1) → position. */
 function trapeze(u, a = 0.2) {
   u = u <= 0 ? 0 : u >= 1 ? 1 : u;
@@ -351,6 +366,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     </div>
     <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-prof" aria-hidden="true"></div><div class="sm-coupe-noms" aria-hidden="true"></div><div class="sm-coupe-noms sm-tete-noms" aria-hidden="true"></div><div class="sm-coupe-noms sm-coupe-bouge visibles" aria-hidden="true"></div>
       <p class="sm-coupe-geste" aria-hidden="true"></p>
+      <p class="sm-coupe-ralenti" aria-hidden="true">${ICONE_RALENTI}Ralenti <small>×${String(RALENTI).replace('.', ',')}</small></p>
       <button type="button" class="sm-btn sm-coupe-btn sm-coupe-entiere" data-entiere aria-pressed="false" hidden title="Voir la tête entière, sans la couper : seuls les tiges et le tube extérieur autour restent ouverts">Tête entière</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn sm-coupe-depart" data-depart hidden aria-label="Revenir à la vue de départ" title="Vue de départ">${ICONE.depart}</button>
     </div>
@@ -396,6 +412,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const seqRef = barreSeq.querySelector('.sm-seq-info small'), seqAvance = barreSeq.querySelector('.sm-seq-barre i');
   const calqueBouge = panneau.querySelector('.sm-coupe-bouge');
   const calqueProf = panneau.querySelector('.sm-coupe-prof');
+  // fondu enchaîné entre la coupe et la vue « Tête » : calque où l'on copie l'image d'avant, posé sur le rendu
+  const voile = document.createElement('canvas');
+  voile.className = 'sm-coupe-voile';
+  voile.hidden = true;
+  voile.setAttribute('aria-hidden', 'true');
+  toileRendu.after(voile);
+  const marqueRalenti = panneau.querySelector('.sm-coupe-ralenti');
   const aideGeste = panneau.querySelector('.sm-coupe-geste');
   const tactile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   aideGeste.textContent = tactile
@@ -836,6 +859,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function ouvrir(on = !ouvert) {
     ouvert = on;
     panneau.hidden = !on;
+    fondu.de = null; voile.hidden = true; // pas de fondu depuis une image d'avant la fermeture
     if (!on && descente) descendre(false);
     if (!on && seq) sequence(false);
     if (on && !renderer) {
@@ -912,7 +936,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // simulation est en pause) : chaque chapitre pose sa vue (fond, pièces, tête, la couronne de près, trajet dans les
   // tiges, collet) et l'état à montrer, à la place de l'état de la machine. Barre : chapitre précédent, pause, suivant.
   const trajetT = () => borne(8 + 0.06 * profVue, 10, 26); // durée d'un trajet dans les tiges (s) : 150 m → 17 s
-  const dureeChap = (c) => (c.d === 'T' ? trajetT() + (c.objet === 'tv' ? 2 : 0) : c.d);
+  const dureeContenu = (c) => (c.d === 'T' ? trajetT() + (c.objet === 'tv' ? 2 : 0) : c.d);
+  /** Durée réelle d'un chapitre (s) : son ralenti (c.ralenti, de u = a à u = b) l'allonge. */
+  const dureeChap = (c) => dureeContenu(c) * (1 + (c.ralenti ? (c.ralenti[1] - c.ralenti[0]) * (1 / RALENTI - 1) : 0));
+  /** Ralenti : avance u du chapitre (0 à 1) au temps réel t (s) passé dans le chapitre, et l'inverse (tDe). */
+  function uDe(c, t) {
+    const D = dureeContenu(c);
+    if (!c.ralenti) return Math.min(1, t / D);
+    const [a, b] = c.ralenti, tA = a * D, tB = tA + ((b - a) * D) / RALENTI;
+    return Math.min(1, t <= tA ? t / D : t <= tB ? a + ((t - tA) * RALENTI) / D : b + (t - tB) / D);
+  }
+  function tDe(c, u) {
+    const D = dureeContenu(c);
+    if (!c.ralenti) return u * D;
+    const [a, b] = c.ralenti;
+    return u <= a ? u * D : u <= b ? a * D + ((u - a) * D) / RALENTI : a * D + ((b - a) * D) / RALENTI + (u - b) * D;
+  }
   /** Lance la séquence (on) au chapitre i, ou l'arrête (la vue reste où elle est). */
   function sequence(on = !seq, i = 0) {
     if (!on && !seq) return false;
@@ -937,7 +976,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const c = CHAPITRES[i];
     const autre = i !== seq.i;
     seq.i = i;
-    seq.t = Math.max(0, Math.min(1, u)) * dureeChap(c);
+    seq.t = tDe(c, Math.max(0, Math.min(1, u)));
     seq.fini = false;
     if (autre) {
       if ((c.vue === 'pieces') !== eclatee) poserEclatee(c.vue === 'pieces');
@@ -987,23 +1026,29 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function etatSequence(dtR) {
     let c = CHAPITRES[seq.i];
     const pret = c.vue !== 'tete' || !!TT; // vue « Tête » pas encore chargée : on l'attend
-    const dtS = seq.pause || seq.fini || !pret ? 0 : dtR;
-    seq.t += dtS;
+    const dtT = seq.pause || seq.fini || !pret ? 0 : dtR; // temps réel qui passe dans le chapitre
+    seq.t += dtT;
     if (seq.t >= dureeChap(c)) {
       if (seq.i < CHAPITRES.length - 1) { allerChapitre(seq.i + 1); c = CHAPITRES[seq.i]; } else { seq.t = dureeChap(c); seq.fini = true; seq.pause = true; }
       majBarre();
     }
-    const u = Math.min(1, seq.t / dureeChap(c));
+    const u = uDe(c, seq.t);
+    // ralenti du moment clé : le cycle montré avance moins vite (dtS) ; la caméra s'approche un peu (gros, 0 à 1, en
+    // douceur, en temps réel), dès 0,5 s avant le ralenti et jusqu'à 0,3 s après (valeurs non validées)
+    const rl = c.ralenti, lent = !!rl && !seq.fini && u >= rl[0] && u < rl[1];
+    const dtS = dtT * (lent ? RALENTI : 1);
+    const gVoulu = rl && seq.t >= tDe(c, rl[0]) - 0.5 && seq.t <= tDe(c, rl[1]) + 0.3 ? 1 : 0;
+    seq.gros = seq.gros == null ? gVoulu : seq.gros + (gVoulu - seq.gros) * (1 - Math.exp(-dtR * 2.5));
     // avance dans toute la séquence (barre orange sous le titre)
     let avant = 0, total = 0;
     CHAPITRES.forEach((ch, j) => { const d = dureeChap(ch); total += d; if (j < seq.i) avant += d; });
     const p = (avant + seq.t) / total;
     if (Math.abs(p - (seq.p ?? -1)) > 0.0005) { seq.p = p; seqAvance.style.transform = `scaleX(${p.toFixed(4)})`; }
-    const s = { dt: dtS, u, c, k: null, passe: 0.5, fore: false, rpm: 0, eau: 0, lecon: c.lecon ?? null, cam: null, pos: null, objX: null, eauTiges: null };
+    const s = { dt: dtS, u, c, lent, gros: seq.gros, k: null, passe: 0.5, fore: false, rpm: 0, eau: 0, lecon: c.lecon ?? null, cam: null, pos: null, objX: null, eauTiges: null };
     if (c.k) s.k = mixage(c.k[0], c.k[1], u);
     if (c.passe) s.passe = mixage(c.passe[0], c.passe[1], u);
     if (c.fore || c.lecon != null) { s.fore = true; s.rpm = 560; s.eau = 1; }
-    if (c.vue === 'pres') s.cam = { x: -0.32, d: 0.42 };
+    if (c.vue === 'pres') s.cam = { x: mixage(-0.32, -0.14, seq.gros), d: mixage(0.42, 0.34, seq.gros) }; // ralenti : plus près (valeurs non validées)
     if (c.vue === 'suivi' || c.vue === 'collet') {
       const w = trapeze(u), P = profVue;
       s.pos = {};
@@ -1108,6 +1153,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     vus.sort((a, b) => a.x - b.x);
     const rects = [];
+    if (ralentiVu) rects.push(rectRalenti()); // pas de nom sur la marque « Ralenti »
     let n = 0;
     for (const v of vus) {
       const s = calqueBouge.children[n] || calqueBouge.appendChild(nomBouge());
@@ -1403,6 +1449,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     if (vueT) { // cadrage de la tête : largeur voulue, glissé le long de son axe vers le centre voulu
       cadrerTete(largeurTete);
+      if (sq?.gros) camTete.sub(viseTete).multiplyScalar(1 - 0.25 * sq.gros).add(viseTete); // ralenti : 25 % plus près (valeur non validée)
       const d = (Number.isNaN(centreTete) ? 0 : centreTete) - (TT.cadre.x0 + TT.cadre.x1) / 2;
       _n.set(Math.cos(groupeTete.rotation.z) * d, Math.sin(groupeTete.rotation.z) * d, 0);
       _c.copy(camTete).add(_n); _v.copy(viseTete).add(_n);
@@ -1427,6 +1474,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       descendre(false);
       if (sens < 0) auCollet?.('arrivee'); // arrivé au collet : la vue principale montre la place de travail
     }
+    montrerRalenti(!!sq?.lent);
+    // fondu enchaîné : la coupe passe à la vue « Tête » (autre scène) ou l'inverse : l'image d'avant s'efface
+    const sceneVue = vueT ? 'tete' : 'trou';
+    if (fondu.de && fondu.de !== sceneVue) commencerFondu(); else avancerFondu(dtReel);
+    fondu.de = sceneVue;
     renderer.render(vueT ? TT.scene : scene, camera);
 
     // noms des pièces qui bougent (coupe du trou), et la rotation des tiges pendant le forage
@@ -1469,6 +1521,33 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
   }
   function mixage(a, b, k) { return a + (b - a) * k; }
+  /** Marque « Ralenti » (séquence, moment clé), en haut à gauche de la vue ; on ne touche au document que si ça change. */
+  let ralentiVu = false;
+  const rectRalenti = () => ({ x0: marqueRalenti.offsetLeft - 4, x1: marqueRalenti.offsetLeft + marqueRalenti.offsetWidth + 4, y0: marqueRalenti.offsetTop - 4, y1: marqueRalenti.offsetTop + marqueRalenti.offsetHeight + 4 });
+  function montrerRalenti(on) { if (on !== ralentiVu) { ralentiVu = on; marqueRalenti.classList.toggle('visible', on); } }
+  /** Fondu enchaîné (T_FONDU) quand la scène rendue change (coupe ↔ vue « Tête », séquence ou bouton « Tête ») : le
+   *  canevas garde sa dernière image (preserveDrawingBuffer) ; on la copie dans le voile posé dessus, en pixels CSS
+   *  (léger sur téléphone), puis le voile s'efface. fondu.fige : avance figée (essais, captures). */
+  const T_FONDU = 0.5; // s (valeur non validée)
+  const fondu = { de: null, t: 0, fige: null };
+  function commencerFondu() {
+    const l = vue.clientWidth, h = vue.clientHeight;
+    if (!l || !h || !toileRendu.width) return;
+    if (voile.width !== l || voile.height !== h) { voile.width = l; voile.height = h; }
+    const cx = voile.getContext('2d');
+    cx.clearRect(0, 0, l, h);
+    cx.drawImage(toileRendu, 0, 0, l, h);
+    fondu.t = 0;
+    voile.hidden = false;
+    avancerFondu(0);
+  }
+  function avancerFondu(dtR) {
+    if (voile.hidden) return;
+    fondu.t += dtR;
+    const p = fondu.fige ?? fondu.t / T_FONDU;
+    if (p >= 1) { voile.hidden = true; return; }
+    voile.style.opacity = (1 - lisse(p)).toFixed(3);
+  }
   const visibleDans = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
   /** Noms des pièces dont on parle, posés au bord du dessin (au-dessus des tiges ou au-dessous), avec un trait jusqu'à
    *  la pièce ; s'ils se chevauchent, ils s'étagent. */
@@ -1524,6 +1603,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const rv = vue.getBoundingClientRect(), rb = bEntiere.getBoundingClientRect();
       rects.push({ x0: rb.left - rv.left - 4, x1: rb.right - rv.left + 4, y0: rb.top - rv.top - 4, y1: rb.bottom - rv.top + 4 });
     }
+    if (ralentiVu) rects.push(rectRalenti()); // ni sur la marque « Ralenti »
     for (const v of vus) {
       const px = Math.max(10, Math.min(l - v.w + 2, v.x));
       // ancre du nom : au-dessus du bord haut (le nom finit 7 px au-dessus) ou au-dessous du bord bas (8 px dessous)
@@ -1594,10 +1674,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       allerChapitre(i, u);
       seq.pause = pause;
       seq.tr = null;
+      seq.gros = null; // caméra du ralenti posée d'un coup aussi
       centreTete = NaN; largeurTete = NaN; planTete = null;
       majBarre();
       return CHAPITRES[seq.i];
     },
+    /** Fondu enchaîné coupe ↔ vue « Tête » figé à p (0 à 1 ; null : il reprend) : essais, captures. */
+    figerFondu(p = null) { fondu.fige = p; },
     /** Séquence : pause (on) ou lecture (off), sans changer de chapitre. */
     pauserSequence(on = true) { if (seq) { seq.pause = !!on; majBarre(); } },
     get chapitres() { return CHAPITRES.map((c, i) => ({ n: i + 1, titre: c.titre, fordia: c.fordia, vue: c.vue, duree: dureeChap(c) })); },
