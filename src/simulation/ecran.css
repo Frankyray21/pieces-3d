@@ -342,7 +342,9 @@
 }
 .sm-coupe.grande .sm-coupe-vue { flex: 1; min-height: 140px; aspect-ratio: auto; }
 .sm-coupe.grande .sm-cadran svg { width: 100px; height: 100px; }
-.sm-coupe.grande .sm-coupe-texte { font-size: 15px; }
+.sm-coupe.grande .sm-coupe-cle { font-size: 15px; }
+.sm-coupe.grande .sm-coupe-titre strong { font-size: 18px; }
+.sm-coupe.grande .sm-coupe-texte { font-size: 14px; }
 .sm-coupe-prof { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
 /* repère de profondeur : trait vertical qui touche le bord bas du trou, texte en dessous ; --l : longueur du trait, --dx :
    place du trait dans la boîte (la boîte glisse à gauche au bord droit de la vue ou pour éviter un nom, coupe.js) */
@@ -386,11 +388,85 @@
 .sm-coupe-noms span.info em { display: inline; font-style: normal; color: #d9d5cc; margin-left: 6px; }
 .sm-coupe-bouge[hidden] { display: none; }
 .sm-coupe-pied { display: flex; align-items: center; gap: 12px; padding: 6px 10px 7px 12px; background: rgba(13, 17, 22, .6); }
-.sm-coupe-texte { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
-/* explication et bouton « Lire la suite » (téléphone : repliée à 2 lignes) */
-.sm-coupe-lire { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 2px; }
-.sm-coupe-suite { padding: 2px 0; border: 0; background: none; color: #ffb366; font: 600 12.5px/1.3 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
-.sm-coupe-suite[hidden] { display: none; }
+.sm-coupe-lire { flex: 1; min-width: 0; display: grid; gap: 4px; container: lire / inline-size; }
+/* ligne de la séquence complète (coupe.js) : les étapes en points, regroupées par phases (nom au-dessus) ; l'étape en
+   cours en orange, les étapes passées pleines, les suivantes creuses ; nom court au survol */
+.sm-ligne { display: flex; gap: 0 10px; margin: 0; padding: 0; list-style: none; }
+.sm-ligne-ph { flex: var(--n) 1 0; min-width: max-content; display: grid; }
+.sm-ligne-ph > span {
+  padding: 0 3px 1px; text-align: center; font: 600 11.5px/1.15 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase;
+  letter-spacing: .05em; color: #8d99a6; white-space: nowrap;
+}
+.sm-ligne-ph.passee > span { color: #c9b4a2; }
+.sm-ligne-ph.ici > span { color: #ffb366; }
+.sm-ligne-pts { position: relative; display: flex; height: 20px; border-radius: 10px; background: rgba(255, 255, 255, .05); }
+.sm-ligne-ph.ici .sm-ligne-pts { background: rgba(255, 138, 0, .14); }
+/* trait entre deux phases (par-dessus l'écart) */
+.sm-ligne-ph:not(:last-child) .sm-ligne-pts::after {
+  content: ''; position: absolute; left: 100%; top: 9px; width: 10px; height: 2px; background: rgba(255, 255, 255, .2);
+}
+.sm-ligne-ph.passee .sm-ligne-pts::after { background: rgba(255, 138, 0, .55); }
+/* chaque étape : tout son créneau est cliquable ; le point (::before) au milieu, le trait (fond : moitié gauche --g,
+   moitié droite --d) le relie aux voisins ; ::after : nom court au survol */
+.sm-ligne button {
+  --g: rgba(255, 255, 255, .2); --d: rgba(255, 255, 255, .2);
+  position: relative; flex: 1 1 0; min-width: 0; height: 20px; padding: 0; border: 0; cursor: pointer;
+  background: linear-gradient(var(--g), var(--g)) left 9px / 50% 2px no-repeat, linear-gradient(var(--d), var(--d)) right 9px / 50% 2px no-repeat;
+}
+.sm-ligne-ph:first-child button:first-child { --g: transparent; }
+.sm-ligne-ph:last-child button:last-child { --d: transparent; }
+.sm-ligne button.passee { --g: rgba(255, 138, 0, .55); --d: rgba(255, 138, 0, .55); }
+.sm-ligne button[aria-current="step"] { --g: rgba(255, 138, 0, .55); }
+.sm-ligne button::before {
+  content: ''; position: absolute; left: 50%; top: 10px; width: 9px; height: 9px; box-sizing: border-box; border-radius: 50%;
+  border: 1.5px solid #9aa6b2; background: #22282f; transform: translate(-50%, -50%); transition: transform .15s;
+}
+.sm-ligne button.passee::before { border-color: #ffb366; background: #ffb366; width: 8px; height: 8px; }
+.sm-ligne button[aria-current="step"]::before {
+  width: 14px; height: 14px; border: 2px solid #fff; background: #ff8a00; box-shadow: 0 0 0 3px rgba(255, 138, 0, .35);
+}
+.sm-ligne button:hover::before, .sm-ligne button:focus-visible::before { transform: translate(-50%, -50%) scale(1.35); }
+.sm-ligne button:focus-visible { outline: none; }
+.sm-ligne button::after {
+  content: attr(data-nom); position: absolute; z-index: 2; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%);
+  padding: 2px 8px; border-radius: 6px; border-left: 3px solid #ff8a00; background: rgba(13, 17, 22, .94); color: #fff;
+  font: 600 12px/1.45 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s;
+}
+.sm-ligne button[data-bord="g"]::after { left: 0; transform: none; }
+.sm-ligne button[data-bord="d"]::after { left: auto; right: 0; transform: none; }
+.sm-ligne button:hover::after, .sm-ligne button:focus-visible::after { opacity: 1; }
+/* l'étape en cours : (phase) numéro, titre court, étiquette du moment, bouton « Détails » ; une ligne, mots clés en gras */
+.sm-coupe-etape { display: grid; gap: 1px; min-width: 0; }
+.sm-coupe-titre { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; margin: 0; min-width: 0; }
+.sm-coupe-ph { display: none; color: #ffb366; font: 600 12px/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+.sm-coupe-num { color: #ffb366; font: 600 12.5px/1 'IBM Plex Mono', ui-monospace, monospace; }
+.sm-coupe-num:empty, .sm-coupe.en-sequence .sm-coupe-num { display: none; } /* séquence : le numéro est dans sa barre */
+.sm-coupe-titre strong { font-size: 16px; line-height: 1.25; font-weight: 700; color: #fff; }
+.sm-coupe-etq {
+  padding: 0 6px; border-radius: 5px; background: rgba(255, 255, 255, .1); color: #dfe6ee;
+  font: 500 11.5px/1.6 'IBM Plex Mono', ui-monospace, monospace; white-space: nowrap;
+}
+.sm-coupe-etq[hidden] { display: none; }
+.sm-coupe-suite {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 3px; padding: 2px 0 2px 6px; border: 0; background: none;
+  color: #ffb366; font: 600 12.5px/1.3 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; white-space: nowrap;
+}
+.sm-coupe-suite svg { transition: transform .2s; }
+.sm-coupe.deplie .sm-coupe-suite svg { transform: rotate(180deg); }
+.sm-coupe-cle { margin: 0; font-size: 13.5px; line-height: 1.35; color: #dfe6ee; }
+.sm-coupe-cle b { font-weight: 600; color: #fff; }
+.sm-coupe-cle[hidden] { display: none; }
+/* explication longue (« Détails ») : repliée par défaut */
+.sm-coupe-texte { margin: 1px 0 0; padding-left: 8px; border-left: 2px solid rgba(255, 255, 255, .22); font-size: 12.5px; line-height: 1.4; color: #c3ccd5; }
+.sm-coupe:not(.deplie) .sm-coupe-texte { display: none; }
+/* ligne étroite (petite fenêtre, téléphone) : les points seuls ; la phase en cours passe devant le titre */
+@container lire (max-width: 440px) {
+  .sm-ligne { gap: 0 6px; }
+  .sm-ligne-ph { min-width: 0; }
+  .sm-ligne-ph > span { display: none; }
+  .sm-ligne-ph:not(:last-child) .sm-ligne-pts::after { width: 6px; }
+  .sm-coupe-ph { display: inline; }
+}
 /* cadran rond de pression d'eau (sans chiffres), dessiné en SVG par coupe.js */
 .sm-coupe-cadrans { display: grid; grid-template-columns: auto; gap: 0 10px; justify-items: center; flex: none; }
 .sm-cadran { margin: 0; display: grid; justify-items: center; gap: 2px; }
@@ -402,18 +478,21 @@
 .sm-coupe-cadrans small { grid-column: 1 / -1; margin-top: 1px; font-size: 10px; color: #9aa6b2; }
 @media (max-width: 720px), (max-height: 500px) {
   .sm-coupe { top: calc(112px + var(--sh)); left: calc(8px + var(--sg)); right: calc(8px + var(--sd)); width: auto; }
-  .sm-coupe-texte { font-size: 12.5px; min-height: 0; }
+  .sm-coupe-texte { font-size: 12px; }
+  .sm-coupe-cle { font-size: 12.5px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  .sm-coupe-titre strong { font-size: 14.5px; }
   .sm-coupe-pied { gap: 8px; padding: 5px 8px 6px 10px; }
-  /* téléphone : titre du chapitre sur deux lignes au besoin ; explication repliée à 2 lignes (« Lire la suite ») */
+  /* téléphone : titre du chapitre sur deux lignes au besoin ; ligne aux mots clés repliée à 2 lignes */
   .sm-seq-info strong { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
-  .sm-coupe:not(.deplie) .sm-coupe-texte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .sm-coupe-cadrans { gap: 0 6px; }
   .sm-cadran svg { width: 62px; height: 62px; }
   .sm-cadran figcaption { font-size: 10px; }
   .sm-coupe-tete span { display: none; }
   .sm-coupe.grande { right: calc(8px + var(--sd)); bottom: calc(var(--h-cycle, 0px) + 14px + var(--sb)); }
   .sm-coupe.grande .sm-cadran svg { width: 70px; height: 70px; }
-  .sm-coupe.grande .sm-coupe-texte { font-size: 13px; }
+  .sm-coupe.grande .sm-coupe-cle { font-size: 13px; }
+  .sm-coupe.grande .sm-coupe-titre strong { font-size: 15px; }
+  .sm-coupe.grande .sm-coupe-texte { font-size: 12.5px; }
   .sm-coupe-geste { font-size: 10.5px; }
 }
 @media (max-height: 500px) and (min-width: 560px) {
