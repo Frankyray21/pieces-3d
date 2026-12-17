@@ -344,18 +344,20 @@
 .sm-coupe.grande .sm-cadran svg { width: 100px; height: 100px; }
 .sm-coupe.grande .sm-coupe-texte { font-size: 15px; }
 .sm-coupe-prof { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-/* repère de profondeur : trait vertical qui touche le bord bas du trou, texte en dessous */
+/* repère de profondeur : trait vertical qui touche le bord bas du trou, texte en dessous ; --l : longueur du trait, --dx :
+   place du trait dans la boîte (la boîte glisse à gauche au bord droit de la vue ou pour éviter un nom, coupe.js) */
 .sm-coupe-prof span {
-  position: absolute; left: 0; top: 0; margin: 16px 0 0 -1px; padding: 1px 6px 1px 7px; white-space: nowrap;
+  position: absolute; left: 0; top: 0; margin: var(--l, 16px) 0 0 calc(-1px - var(--dx, 0px)); padding: 1px 6px 1px 7px; white-space: nowrap;
   font: 600 12px/1.5 'IBM Plex Mono', ui-monospace, monospace; color: #fff; background: rgba(13, 17, 22, .72);
   border-left: 2px solid #ffd166; border-radius: 0 6px 6px 0;
 }
-.sm-coupe-prof span::after { content: ''; position: absolute; left: -2px; bottom: 100%; width: 2px; height: 16px; background: #ffd166; }
+.sm-coupe-prof span::after { content: ''; position: absolute; left: calc(-2px + var(--dx, 0px)); bottom: 100%; width: 2px; height: var(--l, 16px); background: #ffd166; }
 .sm-coupe-prof span.fond { border-left-color: #7fd18b; }
 .sm-coupe-prof span.fond::after { background: #7fd18b; }
 /* numéro de tige : au-dessus du bord haut du trou, trait vers le bas jusqu'au bord */
-.sm-coupe-prof span.tige { margin: 0 0 0 -1px; transform-origin: 0 0; translate: 0 calc(-100% - 16px); border-left-color: #8ecae6; font-weight: 500; }
+.sm-coupe-prof span.tige { margin: 0 0 0 calc(-1px - var(--dx, 0px)); transform-origin: 0 0; translate: 0 calc(-100% - var(--l, 16px)); border-left-color: #8ecae6; font-weight: 500; }
 .sm-coupe-prof span.tige::after { bottom: auto; top: 100%; background: #8ecae6; }
+.sm-coupe-prof span[data-decale] { border-left-color: transparent; border-radius: 6px; }
 .sm-coupe-noms { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .sm-coupe-noms.visibles { opacity: 1; }
 .sm-coupe-noms span {
@@ -385,6 +387,10 @@
 .sm-coupe-bouge[hidden] { display: none; }
 .sm-coupe-pied { display: flex; align-items: center; gap: 12px; padding: 6px 10px 7px 12px; background: rgba(13, 17, 22, .6); }
 .sm-coupe-texte { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
+/* explication et bouton « Lire la suite » (téléphone : repliée à 2 lignes) */
+.sm-coupe-lire { flex: 1; min-width: 0; display: grid; justify-items: start; gap: 2px; }
+.sm-coupe-suite { padding: 2px 0; border: 0; background: none; color: #ffb366; font: 600 12.5px/1.3 'IBM Plex Sans', system-ui, sans-serif; cursor: pointer; }
+.sm-coupe-suite[hidden] { display: none; }
 /* cadran rond de pression d'eau (sans chiffres), dessiné en SVG par coupe.js */
 .sm-coupe-cadrans { display: grid; grid-template-columns: auto; gap: 0 10px; justify-items: center; flex: none; }
 .sm-cadran { margin: 0; display: grid; justify-items: center; gap: 2px; }
@@ -398,6 +404,9 @@
   .sm-coupe { top: calc(112px + var(--sh)); left: calc(8px + var(--sg)); right: calc(8px + var(--sd)); width: auto; }
   .sm-coupe-texte { font-size: 12.5px; min-height: 0; }
   .sm-coupe-pied { gap: 8px; padding: 5px 8px 6px 10px; }
+  /* téléphone : titre du chapitre sur deux lignes au besoin ; explication repliée à 2 lignes (« Lire la suite ») */
+  .sm-seq-info strong { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .sm-coupe:not(.deplie) .sm-coupe-texte { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
   .sm-coupe-cadrans { gap: 0 6px; }
   .sm-cadran svg { width: 62px; height: 62px; }
   .sm-cadran figcaption { font-size: 10px; }
@@ -416,6 +425,20 @@
 .sm-coupe-btn { min-height: 36px; padding: 0 12px; }
 .sm-coupe-btn.sm-icone { width: 36px; padding: 0; }
 @media (pointer: coarse) { .sm-coupe-btn { min-height: var(--pouce); } .sm-coupe-btn.sm-icone { width: var(--pouce); } }
+/* séquence, moment clé au ralenti : marque « Ralenti » en haut à gauche de la vue (couleurs des noms orange) */
+.sm-coupe-ralenti {
+  position: absolute; left: 8px; top: 8px; margin: 0; display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 9px 2px 7px; border-radius: 6px; border-left: 3px solid #ff8a00; background: rgba(48, 26, 8, .86);
+  font: 700 12.5px/1.5 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #ffb366;
+  pointer-events: none; opacity: 0; transition: opacity .25s;
+}
+.sm-coupe-ralenti.visible { opacity: 1; }
+.sm-coupe-ralenti svg { flex: none; }
+.sm-coupe-ralenti small { font: 600 11.5px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0; color: #fff; }
+@media (pointer: coarse) { .sm-coupe-ralenti { font-size: 13.5px; } .sm-coupe-ralenti small { font-size: 12.5px; } }
+/* fondu enchaîné coupe ↔ vue « Tête » : l'image d'avant, posée sur le rendu, s'efface (coupe.js) */
+.sm-coupe-vue .sm-coupe-voile { pointer-events: none; }
+.sm-coupe-vue .sm-coupe-voile[hidden] { display: none; }
 
 /* ---------------------------------------------------------------- quiz, lien, mode démo */
 .sm-quiz {
