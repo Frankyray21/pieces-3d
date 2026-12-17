@@ -31,6 +31,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { buildProcedural } from '../viewer/assembly.js';
 import { applyState, sectionPlane } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
+import { lisereBouge, REMPLI_BOUGE_TETE, LISERE_BOUGE } from './lisere.js';
 import { SIZES } from '../models/epiroc-ith/common.js';
 import { P009, P021 } from '../models/epiroc-ith/barrels.js';
 import { P010, P022 } from '../models/epiroc-ith/heads.js';
@@ -268,10 +269,14 @@ export function creerTete({ serie = 'BQ' } = {}) {
   // de l'acier. Deux moitiés de cylindre (arrière et avant), plus la face plane du milieu, cachée dedans.
   const roc = texRoc(), rocFace = roc?.clone();
   if (roc) { roc.repeat.set(1, 200); rocFace.repeat.set(20, 1); rocFace.needsUpdate = true; }
-  const matRoc = (map, etat) => new THREE.MeshStandardMaterial({
-    color: etat === 'mark' ? 0xa8e6df : etat === 'select' ? 0xffc48a : map ? 0xffffff : 0x8a827b, map, roughness: 0.92, metalness: 0,
-    emissive: etat === 'mark' ? COULEUR : etat === 'select' ? BOUGE : 0x000000, emissiveIntensity: etat === 'base' ? 0 : etat === 'select' ? 0.45 : 0.3,
-  });
+  // carotte qui bouge : sa couleur de roc, un remplissage orange faible et un liseré orange au bord (lisere.js)
+  const matRoc = (map, etat) => {
+    const m = new THREE.MeshStandardMaterial({
+      color: etat === 'mark' ? 0xa8e6df : map ? 0xffffff : 0x8a827b, map, roughness: 0.92, metalness: 0,
+      emissive: etat === 'mark' ? COULEUR : etat === 'select' ? BOUGE : 0x000000, emissiveIntensity: etat === 'base' ? 0 : etat === 'select' ? REMPLI_BOUGE_TETE : 0.3,
+    });
+    return etat === 'select' ? lisereBouge(m, LISERE_BOUGE) : m;
+  };
   const carotte = new THREE.Group();
   for (const [geo, map] of [
     [new THREE.CylinderGeometry(rCarotte, rCarotte, 1, 24, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).translate(-0.5, 0, 0), roc],
@@ -392,7 +397,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
           c.emissiveIntensity = 0.45;
         } else if (etat === 'select') {
           c.emissive = new THREE.Color(BOUGE);
-          c.emissiveIntensity = 0.7;
+          c.emissiveIntensity = REMPLI_BOUGE_TETE;
+          lisereBouge(c, LISERE_BOUGE); // liseré orange au bord (composé avec le relief et le capuchon de coupe)
         }
         return c;
       };
@@ -572,8 +578,27 @@ export function creerTete({ serie = 'BQ' } = {}) {
     for (const o of u.objs) {
       if (u.special === 'carotte') o.traverse((m) => { if (m.userData.mats) m.material = m.userData.mats[etatV]; });
       else if (u.special === 'cliquet') o.traverse((m) => { if (m.userData.mats) m.material = m.userData.mats[cle] ||= m.userData.fait(etatV, coupe); });
-      else applyState(o, etatV, coupe);
+      else if (etatV === 'select') { // elle bouge : matière de base (coupée ou non), avec liseré et remplissage faible
+        applyState(o, 'base', coupe);
+        o.traverse((m) => { if (m.isMesh) m.material = enBouge(m.material); });
+      } else applyState(o, etatV, coupe);
     }
+  }
+  // Pièce qui bouge : liseré orange au bord et remplissage faible (lisere.js), comme dans la coupe du trou. La variante
+  // « select » du catalogue (orange plein, émissif 0,7) noyait les matières : quand tout bougeait, la vue était orange.
+  const variantesBouge = new Map(); // matière (de base ou coupée) → sa variante « bouge »
+  function enBouge(m) {
+    let v = variantesBouge.get(m);
+    if (!v) {
+      v = m.clone();
+      v.clippingPlanes = m.clippingPlanes; // mêmes plans de coupe (le clone en ferait des copies figées)
+      v.onBeforeCompile = m.onBeforeCompile; // relief et capuchon de coupe du catalogue (le clone ne les garde pas)
+      v.customProgramCacheKey = m.customProgramCacheKey;
+      if (v.emissive) { v.emissive.set(BOUGE); v.emissiveIntensity = REMPLI_BOUGE_TETE; }
+      lisereBouge(v, LISERE_BOUGE);
+      variantesBouge.set(m, v);
+    }
+    return v;
   }
   function surbrillance() {
     for (const u of unites) {
