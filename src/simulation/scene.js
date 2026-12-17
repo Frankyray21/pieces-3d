@@ -16,6 +16,7 @@ import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { detecterAppareil, noteAppareil, surveillerBatterie, noteEconomie } from './appareil.js';
 
 /** Préférence de qualité graphique gardée sur l'appareil (menu Réglages de l'écran de simulation). */
 export const CLE_QUALITE = 'pieces3d.simulation.qualite';
@@ -29,21 +30,25 @@ export function qualiteChoisie() {
   return { choix: NIVEAUX.includes(p) ? p : 'auto', adresse: false };
 }
 
-/** Appareil : téléphone ou tablette (écran tactile) ; petit écran ; nombre de cœurs. L'adresse (?qualite=) l'emporte
- *  sur la préférence gardée (Réglages), qui l'emporte sur le choix automatique. */
+/** Appareil et qualité graphique. Le genre d'appareil (téléphone, tablette, ordinateur) et sa force (carte graphique,
+ *  mémoire, cœurs, économie de données : appareil.js) donnent le niveau automatique ; l'adresse (?qualite=)
+ *  l'emporte sur la préférence gardée (Réglages), qui l'emporte sur le choix automatique.
+ *  → réglages du niveau + { niveau, tactile, auto, appareil ('telephone'|'tablette'|'ordinateur'), raison, carte,
+ *  note (phrase de Réglages) }. */
 export function appareil() {
-  const tactile = matchMedia('(pointer: coarse)').matches;
-  const petit = Math.min(screen.width, screen.height) < 700;
-  const coeurs = navigator.hardwareConcurrency || 4;
-  let niveau = tactile ? (petit || coeurs <= 4 ? 'basse' : 'moyenne') : 'haute';
+  const d = detecterAppareil();
   const { choix } = qualiteChoisie();
-  if (choix !== 'auto') niveau = choix;
+  const auto = choix === 'auto';
+  const niveau = auto ? d.niveau : choix;
   const R = {
     haute: { dpr: 1.75, ombres: true, carte: 2048, facettes: 1, particules: 1400, aa: true, post: true, texture: 1024 },
     moyenne: { dpr: 1.5, ombres: true, carte: 1024, facettes: 0.5, particules: 500, aa: true, post: false, texture: 512 },
     basse: { dpr: 1.25, ombres: false, carte: 512, facettes: 0.5, particules: 300, aa: false, post: false, texture: 256 },
   }[niveau];
-  return { niveau, tactile, ...R };
+  // (« carte » : taille de la carte d'ombre ; le nom de la carte graphique est dans carteGraphique)
+  const q = { niveau, tactile: d.tactile, auto, appareil: d.genre, raison: auto ? d.raison : '', carteGraphique: d.carte, ...R };
+  q.note = noteAppareil(q);
+  return q;
 }
 
 // ---------------------------------------------------------------- textures dessinées (aucun fichier à charger)
@@ -537,39 +542,102 @@ export function creerScene(conteneur, qualite) {
     if (composer) { composer.finition.uniforms.temps.value = horloge.t % 100; composer.render(dt); } else renderer.render(scene, camera);
   }
   const majs = new Set();
-  let enCours = true, dernier = performance.now(), prepare = false;
+  let enCours = true, dernier = performance.now(), prepare = false, tDessin = 0, tMesure = 0;
   const horloge = { t: 0 };
 
   // Allègement automatique : si les images restent lentes (plus de 40 ms en moyenne sur 1,5 s, moins de 25 images
   // par seconde), on allège par paliers, un à la fois : rapport de pixels 1,25, puis 1, puis sans occlusion ambiante
-  // (GTAO, le plus lourd du post-traitement), puis ombres plus grossières. Dans la moyenne, une image compte au plus
-  // 0,25 s (un arrêt isolé, comme l'arrivée d'un objet, ne fait pas baisser la qualité) ; on attend 2,5 s après
-  // l'apparition de la scène et 1 s après chaque palier.
+  // (GTAO, le plus lourd du post-traitement), puis ombres plus grossières. En mode Automatique seulement, deux paliers
+  // de plus : moitié moins de particules (poussière, boue, gouttes), puis, sur téléphone, 30 images par seconde au
+  // plus. Le nombre de lumières ne change jamais en cours de route (tous les matériaux seraient recompilés).
+  // Dans la moyenne, une image compte au plus 0,25 s (un arrêt isolé, comme l'arrivée d'un objet, ne fait pas baisser
+  // la qualité) ; on attend 2,5 s après l'apparition de la scène et 1 s après chaque palier.
+  // Remontée (mode Automatique seulement) : si les images restent rapides (moins de 20 ms en moyenne sur 8 s), le
+  // dernier palier est défait. Pour ne pas osciller, une rechute moins de 20 s après une remontée double l'attente
+  // de la remontée suivante ; après trois rechutes, on ne remonte plus. (Seuils : valeurs non validées.)
+  // Mesure : temps entre une image dessinée et l'appel suivant du navigateur. Sans plafond, c'est l'intervalle entre
+  // deux images ; avec le plafond de 30 images/s, c'est le vrai coût d'une image (la remontée reste possible).
+  let facteurParticules = 1; // part des particules émises (1 : toutes)
+  let plafondPalier = false, batterieFaible = false; // 30 images/s au plus
+  const dprDepart = renderer.getPixelRatio();
   const paliers = [
-    () => renderer.getPixelRatio() > 1.26 && (renderer.setPixelRatio(1.25), redimensionner(), true),
-    () => renderer.getPixelRatio() > 1.01 && (renderer.setPixelRatio(1), redimensionner(), true),
-    () => !!gtao?.enabled && ((gtao.enabled = false), true),
-    () => projecteur.castShadow && projecteur.shadow.mapSize.x > 1024
-      && (projecteur.shadow.mapSize.set(1024, 1024), projecteur.shadow.map?.dispose(), (projecteur.shadow.map = null), true),
+    { faire: () => renderer.getPixelRatio() > 1.26 && (renderer.setPixelRatio(1.25), redimensionner(), true),
+      defaire: () => (renderer.setPixelRatio(dprDepart), redimensionner()) },
+    { faire: () => renderer.getPixelRatio() > 1.01 && (renderer.setPixelRatio(1), redimensionner(), true),
+      defaire: () => (renderer.setPixelRatio(Math.min(dprDepart, 1.25)), redimensionner()) },
+    { faire: () => !!gtao?.enabled && ((gtao.enabled = false), true), defaire: () => { gtao.enabled = true; } },
+    { faire: () => projecteur.castShadow && projecteur.shadow.mapSize.x > 1024 && (ombre(1024), true),
+      defaire: () => ombre(qualite.carte) },
   ];
-  const allege = { palier: 0, attente: 2.5, duree: 0, somme: 0, n: 0 };
-  function adapter(brut) {
-    if (allege.palier >= paliers.length) return;
-    if (allege.attente > 0) { allege.attente -= brut; return; }
-    allege.duree += brut; allege.somme += Math.min(brut, 0.25); allege.n++;
-    if (allege.duree < 1.5) return;
-    const moyenne = allege.somme / allege.n;
-    allege.duree = 0; allege.somme = 0; allege.n = 0;
-    if (moyenne <= 0.04) return;
-    while (allege.palier < paliers.length && !paliers[allege.palier++]()) { /* palier sans effet ici : le suivant */ }
-    allege.attente = 1;
+  if (qualite.auto) {
+    paliers.push({ faire: () => facteurParticules > 0.5 && ((facteurParticules = 0.5), true), defaire: () => { facteurParticules = 1; } });
+    if (qualite.appareil === 'telephone') paliers.push({ faire: () => !plafondPalier && ((plafondPalier = true), true), defaire: () => { plafondPalier = false; } });
   }
+  function ombre(n) { projecteur.shadow.mapSize.set(n, n); projecteur.shadow.map?.dispose(); projecteur.shadow.map = null; }
+  const allege = {
+    palier: 0, faits: [], sens: null, attente: 2.5, duree: 0, somme: 0, n: 0,
+    haut: { duree: 0, somme: 0, n: 0 }, rechutes: 0, depuisRemontee: Infinity, ips: null,
+  };
+  const compte = { images: 0, duree: 0 }; // images réellement dessinées (images/s moyen, pour les essais)
+  // mesure : coût de la dernière image (s) ; ecoule : temps écoulé depuis la mesure précédente (s)
+  function adapter(mesure, ecoule) {
+    allege.depuisRemontee += ecoule;
+    if (allege.attente > 0) { allege.attente -= ecoule; return; }
+    const x = Math.min(mesure, 0.25);
+    // descente
+    if (allege.palier < paliers.length) {
+      allege.duree += ecoule; allege.somme += x; allege.n++;
+      if (allege.duree >= 1.5) {
+        const moyenne = allege.somme / allege.n;
+        allege.duree = 0; allege.somme = 0; allege.n = 0;
+        if (moyenne > 0.04) {
+          let i = allege.palier;
+          while (i < paliers.length && !paliers[i].faire()) i++; // palier sans effet ici : le suivant
+          allege.palier = Math.min(paliers.length, i + 1);
+          if (i < paliers.length) {
+            allege.faits.push(i);
+            allege.sens = 'baisse';
+            if (allege.depuisRemontee < 20) allege.rechutes++;
+          }
+          allege.attente = 1;
+          allege.haut.duree = 0; allege.haut.somme = 0; allege.haut.n = 0;
+          return;
+        }
+      }
+    }
+    // remontée (mode Automatique)
+    if (!qualite.auto || !allege.faits.length || allege.rechutes >= 3) return;
+    const H = allege.haut;
+    H.duree += ecoule; H.somme += x; H.n++;
+    if (H.duree < 8 * 2 ** allege.rechutes) return;
+    const moyenne = H.somme / H.n;
+    H.duree = 0; H.somme = 0; H.n = 0;
+    if (moyenne >= 0.02) return;
+    const i = allege.faits.pop();
+    paliers[i].defaire();
+    allege.palier = i;
+    allege.sens = 'hausse';
+    allege.depuisRemontee = 0;
+    allege.attente = 1;
+    allege.duree = 0; allege.somme = 0; allege.n = 0;
+  }
+
+  // Économie : batterie faible (moins de 20 %) et appareil non branché → 30 images par seconde au plus, avec une
+  // note dans Réglages. (Page cachée : rien n'est dessiné, voir image().)
+  const arreterBatterie = surveillerBatterie((faible) => { batterieFaible = faible; noteEconomie(faible); });
 
   function image(now) {
     if (!enCours) return;
     requestAnimationFrame(image);
     // page cachée, ou préparation de l'affichage (compilation sous l'écran de chargement) : rien n'est dessiné
-    if (document.hidden || prepare) { dernier = now; return; }
+    if (document.hidden || prepare) { dernier = now; tDessin = tMesure = 0; return; }
+    // mesure pour l'allègement : temps écoulé depuis la dernière image dessinée (voir adapter())
+    if (tDessin) {
+      adapter(Math.max(0, (now - tDessin) / 1000), tMesure ? Math.max(0, (now - tMesure) / 1000) : 0);
+      tDessin = 0; tMesure = now;
+    }
+    // plafond de 30 images/s (batterie faible, ou dernier palier d'allègement sur téléphone) : image sautée
+    if ((plafondPalier || batterieFaible) && now - dernier < 1000 / 30 - 4) return;
     // (jamais négatif : l'heure donnée à l'image peut précéder dernier, pris avec performance.now() après une longue
     // préparation ; un pas négatif faisait tourner la broche et couler l'eau à l'envers au démarrage d'un ordi lent)
     const brut = Math.max(0, (now - dernier) / 1000);
@@ -599,7 +667,9 @@ export function creerScene(conteneur, qualite) {
     }
     rendre(dt);
     if (tremble > 0) camera.position.sub(decalage);
-    adapter(brut);
+    tDessin = now;
+    compte.images++; compte.duree += brut;
+    if (compte.duree >= 2) { allege.ips = compte.images / compte.duree; compte.images = 0; compte.duree = 0; }
   }
   requestAnimationFrame(image);
 
@@ -629,11 +699,36 @@ export function creerScene(conteneur, qualite) {
       prepare = false;
       dernier = performance.now();
       allege.attente = 2.5; allege.duree = 0; allege.somme = 0; allege.n = 0;
+      allege.haut.duree = 0; allege.haut.somme = 0; allege.haut.n = 0;
+      tDessin = tMesure = 0; compte.images = 0; compte.duree = 0;
+    },
+    /** Branche l'allègement sur les particules (fx de particules.js) : au palier « particules », une émission sur
+     *  deux est gardée (le reste est reporté, rien ne s'arrête net). → fx. */
+    particules(fx) {
+      const emettre = fx.emettre;
+      let reste = 0;
+      fx.emettre = (s, k, ...a) => {
+        if (facteurParticules >= 1) return emettre(s, k, ...a);
+        reste += k * facteurParticules;
+        const n = Math.floor(reste);
+        reste -= n;
+        if (n > 0) emettre(s, n, ...a);
+      };
+      return fx;
     },
     /** État de l'allègement automatique (essais). */
-    get allegement() { return { palier: allege.palier, dpr: renderer.getPixelRatio(), gtao: gtao ? gtao.enabled : null, ombre: projecteur.shadow.mapSize.x }; },
+    get allegement() {
+      return {
+        palier: allege.palier, paliers: paliers.length, sens: allege.sens, faits: allege.faits.slice(),
+        ips: allege.ips === null ? null : Math.round(allege.ips * 10) / 10, rechutes: allege.rechutes, auto: qualite.auto,
+        dpr: renderer.getPixelRatio(), gtao: gtao ? gtao.enabled : null, ombre: projecteur.shadow.mapSize.x,
+        particules: facteurParticules, plafond: plafondPalier || batterieFaible ? 30 : null, batterieFaible,
+      };
+    },
     detruire() {
       enCours = false;
+      arreterBatterie();
+      noteEconomie(false);
       ro.disconnect();
       controls.dispose();
       scene.traverse((o) => {

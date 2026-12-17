@@ -316,7 +316,7 @@ function monter(app, id, options, relancer) {
     const G = { largeur: 6, hauteur: 4.2, longueur: 16, x0: -8, ...m.galerie };
     sc.limiter({ x0: G.x0, x1: G.front ?? G.x0 + G.longueur, demi: G.largeur / 2, hauteur: G.hauteur });
   }
-  const fx = creerParticules(sc.scene, qualite.particules);
+  const fx = sc.particules(creerParticules(sc.scene, qualite.particules)); // (moins de particules si l'image est lente)
   // projecteur de travail tourné vers la machine
   sc.projecteur.target.position.set(0, 0.8, 0);
   // un décor peut placer lui-même l'éclairage de la scène (place de travail de la visite : plancher.js)
@@ -469,7 +469,7 @@ function monter(app, id, options, relancer) {
   });
   $('#qualNote').textContent = adresse
     ? `Imposée par l'adresse de la page (${choix}).`
-    : `Actuelle : ${qualite.niveau}. Changer de qualité recharge la simulation.`;
+    : `${qualite.note} Changer de qualité recharge la simulation.`;
   // plein écran
   const bPlein = $('#plein'), rPlein = $('#regPlein');
   if (pleinEcranPossible()) {
