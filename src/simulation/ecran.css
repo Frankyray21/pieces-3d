@@ -377,6 +377,8 @@
 .sm-coupe-noms span.bouge .fl { display: inline-flex; vertical-align: -2px; margin: 0 3px 0 7px; color: #ffb366; }
 .sm-coupe-noms span.bouge em { display: inline; font-style: normal; color: #ffb366; }
 .sm-coupe-bouge span::after { content: ''; position: absolute; left: calc(6px + var(--dx, 0px)); top: 100%; width: 2px; height: var(--l, 7px); background: #ff8a00; }
+.sm-coupe-bouge span.info { --c: #4fd1c5; }
+.sm-coupe-bouge span.info::after { background: var(--c); }
 .sm-tete-noms span.bouge::after { background: #ff8a00; }
 /* vue « Tête » : mot ajouté à un nom sans mouvement (ex. « ne tourne pas ») */
 .sm-coupe-noms span.info em { display: inline; font-style: normal; color: #8fe3da; margin-left: 6px; }
