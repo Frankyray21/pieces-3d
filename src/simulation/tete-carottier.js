@@ -92,7 +92,9 @@ const NOMS = {
   overshot: 'Overshot Excore II, au bout du câble (wireline)',
   cliquets: 'Cliquets de levage du overshot (lifting dogs)',
 };
-const COULEUR = 0x3ecfc3; // noms et traits : même teinte que la surbrillance (« mark » du catalogue)
+// noms et traits : blanc cassé. La surbrillance « mark » du catalogue (bleu-vert) n'est plus posée sur les pièces dont on
+// parle : elles gardent leur vraie couleur, leur nom suffit (François, 2026-12-17 : « retire les couleurs non réalistes »).
+const COULEUR = 0xe9e6df;
 const BOUGE = 0xff8a00; // pièce qui bouge : orange (même teinte que la sélection du catalogue)
 
 /** Texture de roc pour la carotte (gris moucheté). */
@@ -159,6 +161,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
   };
   const refT = refsDe(tete), refO = refsDe(ov);
   const T = (role) => parRef(refT, P.T[role]); // pièces de la tête
+  tete.updateMatrixWorld(true);
+  enfoncerGraisseur(T('graisseur'), T('bouchon')[0]);
   const boite = (o) => new THREE.Box3().setFromObject(o); // repère du carottier (tant que train est à l'origine)
   const unir = (objs) => objs.reduce((b, o) => b.union(boite(o)), new THREE.Box3());
   const h0 = tete.position.x; // bas du bouchon (haut du tube intérieur)
@@ -508,11 +512,11 @@ export function creerTete({ serie = 'BQ' } = {}) {
   train.position.x = X0;
   groupe.add(train);
   const scene = new THREE.Scene();
-  scene.add(new THREE.HemisphereLight(0xe8eef5, 0x403a36, 0.7));
+  scene.add(new THREE.HemisphereLight(0xe8e6e2, 0x403a36, 0.7));
   const cle = new THREE.DirectionalLight(0xffffff, 1.7);
   cle.position.set(-0.6, 1.2, 1.6);
   scene.add(cle);
-  const contre = new THREE.DirectionalLight(0xbcd2ff, 0.5);
+  const contre = new THREE.DirectionalLight(0xf2efe9, 0.5); // neutre (il était bleuté)
   contre.position.set(0.8, -0.6, -1);
   scene.add(contre);
   const xVu = (x) => X0 - x; // repère du carottier → repère du groupe rendu (le long de l'axe)
@@ -600,7 +604,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   }
   function surbrillance() {
     for (const u of unites) {
-      const etatV = u.id && bouge.has(u.id) ? 'select' : u.id && allumes.has(u.id) ? 'mark' : 'base';
+      const etatV = u.id && bouge.has(u.id) ? 'select' : 'base'; // (on en parle : son nom, pas de teinte)
       poser(u, etatV, u.train || (!!u.coque && !entier && ouverts.has(u.coque)));
     }
   }
@@ -929,6 +933,33 @@ const PROFIL_LANCE = [[0.29, 0.02], [0.29, 0.12], [0.19, 0.18], [0.19, 0.4], [0.
 const ROLES_LANCE = ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance', 'douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase'];
 
 /** Pièces de premier niveau d'un assemblage du catalogue, par repère de la liste. */
+/**
+ * Graisseur (grease fitting) du bouchon : le catalogue le dessine en saillie (pièce seule). Monté dans le carottier, il
+ * ne doit pas dépasser du bouchon (il frotterait dans le tube extérieur ; demande de François : « cette pièce ne doit
+ * pas dépasser ») : on l'enfonce vers l'axe, tête au ras du bouchon, comme un graisseur logé dans un lamage.
+ * graisseurs, bouchon : pièces (axe du carottier = X, repère monde à jour).
+ */
+function enfoncerGraisseur(graisseurs, bouchon) {
+  if (!bouchon) return;
+  const bB = new THREE.Box3().setFromObject(bouchon);
+  const rB = Math.max(Math.abs(bB.min.y), Math.abs(bB.max.y), Math.abs(bB.min.z), Math.abs(bB.max.z));
+  for (const g of graisseurs) {
+    const b = new THREE.Box3().setFromObject(g);
+    const cy = (b.min.y + b.max.y) / 2, cz = (b.min.z + b.max.z) / 2, l = Math.hypot(cy, cz);
+    if (l < 1e-6) continue;
+    const uy = cy / l, uz = cz / l;
+    let rMax = 0; // plus grand rayon atteint (coins de la boîte, le long de sa direction)
+    for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) rMax = Math.max(rMax, y * uy + z * uz);
+    const trop = rMax - rB * 0.99;
+    if (trop <= 0) continue;
+    const p = g.getWorldPosition(new THREE.Vector3());
+    p.y -= uy * trop; p.z -= uz * trop;
+    g.parent.worldToLocal(p);
+    g.position.copy(p);
+    g.updateMatrixWorld(true);
+  }
+}
+
 function piecesParRepere(assemblage) {
   const m = new Map();
   for (const p of assemblage.userData.parts) {
@@ -1002,6 +1033,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6 } = {}) {
     assemblage.updateMatrixWorld(true);
     const refT = piecesParRepere(assemblage);
     const T = (role) => (P.T[role] ? parRef(refT, P.T[role]) : []);
+    enfoncerGraisseur(T('graisseur'), T('bouchon')[0]);
     const tLance = boite(T('lance')[0]).max.x;
     const bAxe = boite(T('axesVerrous')[0]);
     const xPivot = (bAxe.min.x + bAxe.max.x) / 2, yo = Math.abs((bAxe.min.y + bAxe.max.y) / 2) / D;

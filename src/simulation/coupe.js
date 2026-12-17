@@ -31,18 +31,21 @@ const L_TUBE = 3.048; // tube intérieur de 10 pi
 const ROD_10 = 3.048; // tige de forage de 10 pi
 const L_TETE = 0.42; // tête du tube intérieur (roulements, verrous, lance)
 const PIECES = [
-  { id: 'overshot', nom: 'Overshot, au bout du câble (wireline)', couleur: 0xe8b23a },
-  { id: 'tete', nom: 'Tête du tube intérieur (head assembly)', couleur: 0xd8463a },
-  { id: 'interieur', nom: 'Tube intérieur (inner tube)', couleur: 0x3f9fd8 },
-  { id: 'exterieur', nom: 'Tube extérieur (outer tube)', couleur: 0xd8463a },
-  { id: 'arrache', nom: 'Arrache-carotte (core lifter)', couleur: 0xe8b23a },
-  { id: 'couronne', nom: 'Couronne diamantée (diamond bit)', couleur: 0x58c27d },
-  { id: 'carotte', nom: 'Carotte (core)', couleur: 0xc9b9a3 },
+  { id: 'overshot', nom: 'Overshot, au bout du câble (wireline)' },
+  { id: 'tete', nom: 'Tête du tube intérieur (head assembly)' },
+  { id: 'interieur', nom: 'Tube intérieur (inner tube)' },
+  { id: 'exterieur', nom: 'Tube extérieur (outer tube)' },
+  { id: 'arrache', nom: 'Arrache-carotte (core lifter)' },
+  { id: 'couronne', nom: 'Couronne diamantée (diamond bit)' },
+  { id: 'carotte', nom: 'Carotte (core)' },
 ];
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 const BOUGE = 0xff8a00; // pièce qui bouge : orange (comme la vue « Tête » et la sélection du catalogue)
+// Pièce qu'on nomme (vue « Pièces ») : même orange, plus doux. Plus de couleurs de présentation (bleu, vert, rouge) :
+// François (2026-12-17) : « retire les couleurs non réalistes comme le bleu » ; chaque pièce garde sa vraie couleur.
+const NOMMEE = 0xff8a00;
 
 // Séquence (bouton « Séquence ») : tout le cycle du carottier à câble, chapitre par chapitre, dans l'ordre de la vidéo
 // Fordia « Core barrel » (youtube 6g5S1yaBsAY ; minutage de la vidéo dans fordia), pour la vidéo explicative. Vue de
@@ -505,12 +508,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const camera = new THREE.PerspectiveCamera(24, 2.3, 0.1, 40);
   // lumière : ciel doux, soleil en haut à gauche devant (il fait les ombres des tubes et de la carotte dans le trou),
   // contre-jour bleuté ; reflets de l'acier : pièce éclairée (RoomEnvironment), posée à l'ouverture
-  scene.add(new THREE.HemisphereLight(0xdfe8f2, 0x3a3430, 0.7));
+  scene.add(new THREE.HemisphereLight(0xe8e6e2, 0x3a3430, 0.7)); // lumière neutre (pas de ciel bleu sous terre)
   const DIR_SOLEIL = new THREE.Vector3(-2, 5, 3.5).normalize(); // assez haut : la carotte et les tubes ombrent l'intérieur des tubes
   const soleil = new THREE.DirectionalLight(0xffffff, 2.6);
   soleil.position.copy(DIR_SOLEIL).multiplyScalar(6);
   scene.add(soleil, soleil.target);
-  const contre = new THREE.DirectionalLight(0x9fc3ff, 0.8);
+  const contre = new THREE.DirectionalLight(0xf2efe9, 0.8); // contre-jour blanc neutre (il était bleuté)
   contre.position.set(2, -1, -4);
   scene.add(contre);
   // ombres (pas en qualité basse) : la carte suit ce que la caméra regarde (maj())
@@ -592,15 +595,16 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const matExt = faceCoupee(new THREE.MeshStandardMaterial({ map: texExt, color: 0xa8a8a8, metalness: 0.6, roughness: 0.48, side: THREE.DoubleSide, transparent: true }), 0xaeb1b3, 1);
   const texTige = acier('#6a7076', 'rgba(18,20,24,.4)');
   const matTige = faceCoupee(new THREE.MeshStandardMaterial({ map: texTige, color: 0xb0b0b0, metalness: 0.62, roughness: 0.5, side: THREE.DoubleSide, transparent: true }), 0x9da2a6, -1);
-  const texInt = acier('#b2b5b7', 'rgba(30,60,90,.35)');
+  const texInt = acier('#b2b5b7', 'rgba(40,40,40,.35)');
   const matInt = new THREE.MeshStandardMaterial({ map: texInt, color: 0xc4c4c4, metalness: 0.55, roughness: 0.45, side: THREE.DoubleSide, transparent: true });
-  const COUPE_INT = 0xc9cbcd, COUPE_JAUNE = 0xe3c868;
+  const COUPE_INT = 0xc9cbcd, COUPE_JAUNE = 0xb9bcbe, COUPE_SOMBRE = 0x8a8e92;
   const matCouronne = faceCoupee(new THREE.MeshStandardMaterial({ map: toile(128, 32, (x, l, h) => {
     x.fillStyle = '#2d2b2a'; x.fillRect(0, 0, l, h);
     for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(230,230,240,${0.3 + Math.random() * 0.6})`; x.fillRect(Math.random() * l, Math.random() * h, 1, 1); }
     x.fillStyle = '#121110'; for (let k = 0; k < 8; k++) x.fillRect(k * 16, 0, 4, h * 0.45); // passages d'eau
   }), metalness: 0.4, roughness: 0.6, side: THREE.DoubleSide, transparent: true }), 0x7a7470, -1);
-  const matJaune = faceCoupee(new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.6, roughness: 0.4, side: THREE.DoubleSide, transparent: true }), COUPE_JAUNE, 1);
+  // bague d'appui : acier usiné, comme au catalogue (landingRing 'steel') ; elle était jaune (couleur de présentation)
+  const matJaune = faceCoupee(new THREE.MeshStandardMaterial({ color: 0xaeb2b6, metalness: 0.7, roughness: 0.36, side: THREE.DoubleSide, transparent: true }), COUPE_JAUNE, 1);
 
   const carottier = new THREE.Group(); // tube extérieur, couronne, alésoir, bague d'appui
   const L_EXT = L_TUBE + L_TETE + 0.15;
@@ -623,7 +627,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function tubeInterieur() {
     const g = new THREE.Group();
     // matières propres à chaque tube (le tube plein et le tube vide s'allument chacun quand il bouge)
-    const mInt = faceCoupee(matInt.clone(), COUPE_INT, -1), mJaune = faceCoupee(matJaune.clone(), COUPE_JAUNE, 1);
+    // boîtier d'arrache-carotte (core lifter case) : acier sombre, comme au catalogue (lifterCase 'darkSteel')
+    const mInt = faceCoupee(matInt.clone(), COUPE_INT, -1), mJaune = faceCoupee(matJaune.clone(), COUPE_SOMBRE, 1);
+    mJaune.color.set(0x4f545a);
     const tube = demiAnneau(R.intI, R.intD, -L_TUBE + 0.02, -0.07, mInt);
     tube.userData.piece = 'interieur';
     const arrache = demiAnneau(R.carotte * 0.98, R.intD, -0.07, -0.02, mJaune);
@@ -846,7 +852,7 @@ void main() {
   const cEau = new THREE.Color(0x4fb3ff), cBoue = new THREE.Color(0xb07a45);
 
   // ---------------------------------------------------------------- noms des pièces (vue éclatée)
-  noms.innerHTML = PIECES.map((p) => `<span data-p="${p.id}" style="--c:#${p.couleur.toString(16).padStart(6, '0')}">${esc(p.nom)}</span>`).join('');
+  noms.innerHTML = PIECES.map((p) => `<span data-p="${p.id}" style="--c:#${NOMMEE.toString(16).padStart(6, '0')}">${esc(p.nom)}</span>`).join('');
   const etiquettes = Object.fromEntries([...noms.children].map((s) => [s.dataset.p, s]));
   /** Charge la vue de la tête (une fois) : pièces du catalogue, noms, cadrage. */
   function chargerTete() {
@@ -932,7 +938,10 @@ void main() {
   // trou, pièces écartées, descente), qui continue de bouger dessous. Amortis pour que le geste reste doux.
   const voulu = { lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() };
   const montre = { lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() };
-  const LACET_MAX = 1.0, TANGAGE_MAX = 0.8, ZOOM_MIN = 0.06, ZOOM_MAX = 1.8; // au-delà, la coupe ne se lit plus
+  // zoom : de très près (0,06) jusqu'à reculer assez pour voir tout le carottier (demande de François : « pas capable
+  // reculer plus ») ; vue « Tête » : cadrage de base serré (quelques centimètres), on peut donc reculer davantage
+  const LACET_MAX = 1.0, TANGAGE_MAX = 0.8, ZOOM_MIN = 0.06;
+  const zoomMax = () => (teteOn ? 14 : 5);
   const borne = (v, a, b) => Math.max(a, Math.min(b, v));
   const pivot = new THREE.Vector3(); // point visé montré (centre de rotation et de zoom)
   const _sph = new THREE.Spherical(), _o = new THREE.Vector3(), _ndc = new THREE.Vector2(), _x = new THREE.Vector3(), _y = new THREE.Vector3();
@@ -953,7 +962,8 @@ void main() {
     camera.position.copy(pivot).add(_o.setFromSpherical(_sph));
     camera.lookAt(pivot);
     const proche = borne(_sph.radius * 0.02, 0.005, 0.1); // de très près : plan de coupe avant rapproché
-    if (Math.abs(proche - camera.near) > 1e-4) { camera.near = proche; camera.updateProjectionMatrix(); }
+    const loin = Math.max(40, _sph.radius * 4); // de loin : tout reste dans le champ
+    if (Math.abs(proche - camera.near) > 1e-4 || loin !== camera.far) { camera.near = proche; camera.far = loin; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(); // repères projetés avec la pose de cette image (lookAt garde l'ancienne inverse)
     const v = explore();
     if (bDepart.hidden === v) bDepart.hidden = !v;
@@ -978,7 +988,7 @@ void main() {
   /** Zoom de facteur s (< 1 : plus près) vers le point sous le pointeur (cx, cy en px de la fenêtre). */
   function zoomVers(cx, cy, s) {
     const avant = voulu.zoom;
-    voulu.zoom = borne(avant * s, ZOOM_MIN, ZOOM_MAX);
+    voulu.zoom = borne(avant * s, ZOOM_MIN, zoomMax());
     const k = voulu.zoom / avant;
     if (Math.abs(k - 1) < 1e-6) return;
     const b = vue.getBoundingClientRect();
@@ -1096,6 +1106,7 @@ void main() {
   function tete(on = !teteOn) {
     if (on === teteOn) return on;
     teteOn = on;
+    voulu.zoom = Math.min(voulu.zoom, zoomMax()); // retour au trou : pas plus loin que sa limite
     bTete.setAttribute('aria-pressed', String(on));
     bEntiere.hidden = !on;
     TT?.oublier();
@@ -1558,21 +1569,21 @@ void main() {
     if (ovCat && overshot.visible) ovCat.poser(e > 0.001 ? 1 : TI.g.position.x + X_LANCE - glisse - overshot.position.x);
     // couleur des pièces, l'une après l'autre (comme une présentation)
     // (pièces du catalogue : leur vraie couleur, pas de teinte ; leur nom dit ce qu'elles sont)
-    const allume = (m, c, on) => { const v = on && !m.userData.catalogue; m.emissive?.set(v ? c : 0x000000); m.emissiveIntensity = v ? 0.55 : 0; };
+    const allume = (m, c, on) => { const v = on && !m.userData.catalogue; m.emissive?.set(v ? c : 0x000000); m.emissiveIntensity = v ? 0.3 : 0; };
     const ordre = ['overshot', 'tete', 'interieur', 'exterieur', 'arrache', 'couronne', 'carotte'];
     const nAllume = eclatee ? Math.min(ordre.length, Math.floor(tEclat / 0.9) + 1) : 0;
     const on = (id) => eclatee && ordre.indexOf(id) < nAllume && e > 0.6;
-    for (const m of matsOvershot) allume(m, 0xe8b23a, on('overshot'));
-    allume(cableOv.material, 0xe8b23a, on('overshot'));
-    for (const m of TI.matsTete) allume(m, 0xd8463a, on('tete'));
-    allume(TI.mInt, 0x3f9fd8, on('interieur'));
-    allume(matExt, 0xd8463a, on('exterieur'));
+    for (const m of matsOvershot) allume(m, NOMMEE, on('overshot'));
+    allume(cableOv.material, NOMMEE, on('overshot'));
+    for (const m of TI.matsTete) allume(m, NOMMEE, on('tete'));
+    allume(TI.mInt, NOMMEE, on('interieur'));
+    allume(matExt, NOMMEE, on('exterieur'));
     allume(matTige, 0, false);
     allume(matJoint, 0, false);
-    allume(matJaune, 0xd8463a, on('exterieur')); // bague d'appui : au haut du tube extérieur
-    allume(TI.mJaune, 0xe8b23a, on('arrache'));
-    allume(matCouronne, 0x58c27d, on('couronne'));
-    allume(TI.carotte.material, 0xc9b9a3, on('carotte'));
+    allume(matJaune, NOMMEE, on('exterieur')); // bague d'appui : au haut du tube extérieur
+    allume(TI.mJaune, NOMMEE, on('arrache'));
+    allume(matCouronne, NOMMEE, on('couronne'));
+    allume(TI.carotte.material, NOMMEE, on('carotte'));
     for (const m of [TV.mInt, TV.mJaune, ...TV.matsTete]) allume(m, 0, false);
     // vue éclatée : une carotte de 1,2 m sortie au-dessus du tube intérieur
     if (e > 0.001) {

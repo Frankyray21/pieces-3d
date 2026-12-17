@@ -352,11 +352,11 @@
   border-left: 2px solid #ffd166; border-radius: 0 6px 6px 0;
 }
 .sm-coupe-prof span::after { content: ''; position: absolute; left: calc(-2px + var(--dx, 0px)); bottom: 100%; width: 2px; height: var(--l, 16px); background: #ffd166; }
-.sm-coupe-prof span.fond { border-left-color: #7fd18b; }
-.sm-coupe-prof span.fond::after { background: #7fd18b; }
+.sm-coupe-prof span.fond { border-left-color: #e9e6df; }
+.sm-coupe-prof span.fond::after { background: #e9e6df; }
 /* numéro de tige : au-dessus du bord haut du trou, trait vers le bas jusqu'au bord */
-.sm-coupe-prof span.tige { margin: 0 0 0 calc(-1px - var(--dx, 0px)); transform-origin: 0 0; translate: 0 calc(-100% - var(--l, 16px)); border-left-color: #8ecae6; font-weight: 500; }
-.sm-coupe-prof span.tige::after { bottom: auto; top: 100%; background: #8ecae6; }
+.sm-coupe-prof span.tige { margin: 0 0 0 calc(-1px - var(--dx, 0px)); transform-origin: 0 0; translate: 0 calc(-100% - var(--l, 16px)); border-left-color: #b9bdc2; font-weight: 500; }
+.sm-coupe-prof span.tige::after { bottom: auto; top: 100%; background: #b9bdc2; }
 .sm-coupe-prof span[data-decale] { border-left-color: transparent; border-radius: 6px; }
 .sm-coupe-noms { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .sm-coupe-noms.visibles { opacity: 1; }
@@ -379,11 +379,11 @@
 .sm-coupe-noms span.bouge .fl { display: inline-flex; vertical-align: -2px; margin: 0 3px 0 7px; color: #ffb366; }
 .sm-coupe-noms span.bouge em { display: inline; font-style: normal; color: #ffb366; }
 .sm-coupe-bouge span::after { content: ''; position: absolute; left: calc(6px + var(--dx, 0px)); top: 100%; width: 2px; height: var(--l, 7px); background: #ff8a00; }
-.sm-coupe-bouge span.info { --c: #4fd1c5; }
+.sm-coupe-bouge span.info { --c: #e9e6df; }
 .sm-coupe-bouge span.info::after { background: var(--c); }
 .sm-tete-noms span.bouge::after { background: #ff8a00; }
 /* vue « Tête » : mot ajouté à un nom sans mouvement (ex. « ne tourne pas ») */
-.sm-coupe-noms span.info em { display: inline; font-style: normal; color: #8fe3da; margin-left: 6px; }
+.sm-coupe-noms span.info em { display: inline; font-style: normal; color: #d9d5cc; margin-left: 6px; }
 .sm-coupe-bouge[hidden] { display: none; }
 .sm-coupe-pied { display: flex; align-items: center; gap: 12px; padding: 6px 10px 7px 12px; background: rgba(13, 17, 22, .6); }
 .sm-coupe-texte { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; line-height: 1.35; min-height: 2.7em; }
