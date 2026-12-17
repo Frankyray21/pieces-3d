@@ -17,17 +17,17 @@ const { V3, aim, hex, revolve } = KIT;
 
 let LAYLINE = null, SPIRALE = null;
 // Encre verte de la bande imprimée (photo : « 448 BAR / 6500 PSI » en vert sur boyau noir).
-const encre = () => {
+export const encre = () => {
   if (!LAYLINE) { LAYLINE = mat('green').clone(); LAYLINE.color.setHex(0x2f8a52); LAYLINE.roughness = 0.6; LAYLINE.side = THREE.DoubleSide; LAYLINE.name = 'encreVerte'; }
   return LAYLINE;
 };
-const spiraleMat = () => {
+export const spiraleMat = () => {
   if (!SPIRALE) { SPIRALE = mat('plastic').clone(); SPIRALE.color.setHex(0x161718); SPIRALE.roughness = 0.45; SPIRALE.name = 'spirale'; }
   return SPIRALE;
 };
 
 /** Générateur pseudo-aléatoire (mulberry32) amorcé par les coordonnées des deux bouts. */
-function tirage(a, b) {
+export function tirage(a, b) {
   let h = 2166136261;
   for (const v of [...a, ...b]) { h ^= Math.round(v * 1000); h = Math.imul(h, 16777619); }
   return () => {
@@ -39,7 +39,7 @@ function tirage(a, b) {
 }
 
 /** Ruban posé sur le boyau, à l'angle phi autour de l'âme, de s0 à s1 (fractions de la longueur). */
-function ruban(curve, frames, n, s0, s1, r, phi, larg) {
+export function ruban(curve, frames, n, s0, s1, r, phi, larg) {
   const pos = [], idx = [];
   const m = Math.max(2, Math.round((s1 - s0) * n));
   for (let i = 0; i <= m; i++) {
@@ -62,7 +62,7 @@ function ruban(curve, frames, n, s0, s1, r, phi, larg) {
 }
 
 /** Spirale de protection autour du boyau, de s0 à s1 (fractions de la longueur). */
-function spirale(curve, frames, n, s0, s1, r) {
+export function spirale(curve, frames, n, s0, s1, r) {
   const L = curve.getLength() * (s1 - s0);
   const pas = r * 1.6, tours = L / pas, ri = r * 1.18;
   const pts = [];

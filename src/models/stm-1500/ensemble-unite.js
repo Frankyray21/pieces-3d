@@ -8,11 +8,13 @@
 // Repère de la vue : celui de la foreuse (origine au sol sous le centre du traîneau, X vers le pied du mât, Y vers le
 // haut, Z vers la droite), pour que les caméras retrouvées sur les photos (scripts/photo-calage.mjs) soient
 // directement celles de la vue. Console et groupe gardent, par défaut, leur place relative du modèle de type.
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { tirage, ruban, spirale, encre, spiraleMat } from '../cubex5200-2500/boyau-reel.js';
 import { HEAD_PORTS, SLED_VIA, MECA } from './drill.js';
 import { HEAD_PORT_N } from './head.js';
 import { PP_VIA } from './powerpack.js';
 import { CON_PACK_VIA, CON_ROT, CON_SLED, CON_BACK_N } from './console.js';
-import { boyauxDos, gainer, consoleAcier } from './console-arriere.js';
+import { boyauxDos, gainer, consoleAcier, coupleur, raccordsDos } from './console-arriere.js';
 import { poseDe, pointPose } from './pose.js';
 import { plancherUnite } from '../unites/plancher.js';
 
@@ -48,6 +50,65 @@ function arrondir(pts, r) {
   }
   out.push(pts[pts.length - 1]);
   return out;
+}
+
+/**
+ * Lissage d'un boyau : un vrai boyau ne fait ni coude vif ni marche d'escalier. Points rééchantillonnés tous les 2 cm,
+ * puis lissage laplacien (rayon d'environ 17 cm) ; les 10 premiers et derniers centimètres (embouts sertis, sortie
+ * droite des raccords) ne bougent pas ; jamais sous le plancher.
+ */
+function lisser(pts, r, { pas = 0.02, fixe = 0.1, tours = 70 } = {}) {
+  if (pts.length < 3) return pts;
+  const ech = [pts[0].clone()];
+  for (let k = 1; k < pts.length; k++) {
+    const a = pts[k - 1], b = pts[k], n = Math.max(1, Math.ceil(a.distanceTo(b) / pas));
+    for (let j = 1; j <= n; j++) ech.push(a.clone().lerp(b, j / n));
+  }
+  const s = [0];
+  for (let k = 1; k < ech.length; k++) s.push(s[k - 1] + ech[k].distanceTo(ech[k - 1]));
+  const L = s[s.length - 1];
+  const libre = ech.map((_, k) => s[k] > fixe && s[k] < L - fixe);
+  let cur = ech;
+  for (let t = 0; t < tours; t++) {
+    cur = cur.map((q, k) => {
+      if (!libre[k]) return q;
+      const m = cur[k - 1].clone().add(cur[k + 1]).multiplyScalar(0.25).addScaledVector(q, 0.5);
+      if (m.y < FLOOR + r) m.y = FLOOR + r;
+      return m;
+    });
+  }
+  return cur;
+}
+
+/**
+ * Habillage d'un boyau noir (comme boyau-reel.js de la Cubex 2500) : bande imprimée du fabricant en tirets verts le
+ * long du boyau et, sur environ un long boyau sur trois, spirale de protection en plastique près d'un bout.
+ * Tirage pseudo-aléatoire amorcé par les deux bouts : le même à chaque chargement.
+ */
+function habiller(api, t, pts, r) {
+  const T = api.THREE;
+  const curve = new T.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+  const L = curve.getLength();
+  if (L < 0.3) return;
+  const a = pts[0].toArray(), b = pts[pts.length - 1].toArray();
+  const rnd = tirage(a, b);
+  const n = Math.max(16, Math.min(400, Math.round(L / 0.01)));
+  const frames = curve.computeFrenetFrames(n, false);
+  const bout = 0.08 / L;
+  const phi = rnd() * Math.PI * 2;
+  const geos = [];
+  let u = bout;
+  while (u < 1 - bout) {
+    const u1 = Math.min(1 - bout, u + (0.03 + 0.02 * rnd()) / L);
+    if (u1 - u > 0.008 / L) geos.push(ruban(curve, frames, n, u, u1, r, phi, r * 0.55));
+    u = u1 + 0.012 / L;
+  }
+  if (geos.length) t.add(new T.Mesh(mergeGeometries(geos), encre()));
+  if (L > 1 && rnd() < 0.33) {
+    const len = Math.min(0.45, L * 0.25) / L, debut = rnd() < 0.5;
+    const s0 = debut ? bout + 0.01 : 1 - bout - len - 0.01;
+    t.add(new T.Mesh(spirale(curve, frames, n, s0, s0 + len, r), spiraleMat()));
+  }
 }
 
 /** Routeur de boyaux (mêmes règles que la vue P002 du modèle de type). */
@@ -121,9 +182,13 @@ function routeur(api) {
       return [...Array.from({ length: n - 1 }, (_, j) => prev.clone().lerp(q, (j + 1) / n)), q];
     });
     if (over) pts = bridge(pts, r, over);
+    pts = lisser(pts, r);
+    // Les rampes par-dessus les boyaux déjà posés, refaites sur le tracé lissé, puis adoucies.
+    if (over) pts = lisser(bridge(pts, r, over), r, { tours: 10 });
     let L = 0;
     for (let k = 1; k < pts.length; k++) L += pts[k].distanceTo(pts[k - 1]);
-    const t = tube(pts.map((q) => q.toArray()), r, 'hose', { seg: Math.ceil(L / 0.025) });
+    const t = tube(pts.map((q) => q.toArray()), r, 'hose', { seg: Math.ceil(L / 0.02), radial: 18 });
+    habiller(api, t, pts, r);
     t.userData.hose = { pts, r };
     return t;
   };
@@ -164,6 +229,7 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
  *                 du modèle de type, du sol vers le raccord i de SLED_PORTS ; renvoie les points à suivre)
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
  *   console     : (cons) => void, retouches de la console posée (ex. plaques d'une autre couleur que sur le modèle de type)
+ *   groupe      : (pack) => void, retouches du groupe hydraulique posé (ex. porte de la boîte électrique d'après photos)
  *   ajouts      : (api, { drill, J }) => void, pour poser d'autres lignes hors manuel de l'unité (drill : foreuse posée)
  *   vue         : retouches de la view renvoyée (dir : direction par défaut ; cadre : boîte cadrée par défaut, la
  *                 foreuse posée si rien n'est donné ; cadre: null pour cadrer toute la place)
@@ -175,6 +241,7 @@ export function vueEnsembleUnite(api, o = {}) {
   const cons = consoleAcier(at(api.sub('P078'), disp.console.pos, [0, disp.console.yaw, 0]));
   const pack = at(api.sub('P068'), disp.groupe.pos, [0, disp.groupe.yaw, 0]);
   if (o.console) o.console(cons); // retouches de la console propres à l'unité (ex. couleur des plaques)
+  if (o.groupe) o.groupe(pack); // retouches du groupe hydraulique propres à l'unité (ex. porte de la boîte électrique)
   [drill, cons, pack].forEach((x) => x.updateMatrixWorld(true));
   const J = poseDe(drill);
   const { run, V } = routeur(api);
@@ -186,7 +253,11 @@ export function vueEnsembleUnite(api, o = {}) {
   const PACK_CIRC = [
     ['pression', 'Pression : groupe → console'], ['retour', 'Retour : console → groupe'], ['drain', 'Drain : console → groupe'],
   ];
-  PP_VIA.forEach((via, i) => { const t = run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
+  // o.groupeTour(i) : points au sol (repère du groupe) ajoutés avant le tracé du modèle de type, pour contourner le
+  // groupe quand il est tourné autrement que dans la disposition du modèle de type.
+  const tour = (i) => (o.groupeTour ? o.groupeTour(i) : []);
+  // Groupe déplacé (groupeTour) : les boyaux ne font pas le détour vers +X de la console, ils partent droit vers lui.
+  PP_VIA.forEach((via, i) => { const t = run({ via: (o.groupeTour ? CON_PACK_VIA[2 - i].slice(2) : CON_PACK_VIA[2 - i]).map((q) => W(cons, q)) }, { via: [...tour(i), ...via].map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
   // Rotation A et B : console → moteur de la tête, faisceau pendu le long du mât.
   // Tracé propre à une unité (o.rotation.via(J, i, outils) → points du sol vers le raccord), sinon viaRotation.
   const viaRot = (i) => (o.rotation?.via ? o.rotation.via(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) : viaRotation(J, i, o.rotation));
@@ -201,7 +272,34 @@ export function vueEnsembleUnite(api, o = {}) {
     i < 2 ? 'avance-treuil' : 'mat', `Console → sélecteur mât / treuil ${i < 2 ? 'gauche' : 'droit'}`)));
 
   // Raccords du dos de la console vus sur les photos : boyaux couchés vers la foreuse, bouchés au bout.
-  hoses.push(...boyauxDos(api, { run, W, D, cons, cible: W(drill, [0, 0, 0]), over: hoses.map((t) => t.userData.hose) }));
+  // Raccords du dos de la console sans destination au manuel (WATER PUMP OUT, WIRE LINE, PRESSION 3, SETUP 1 et 2) :
+  // François veut ces boyaux branchés. Le schéma hydraulique (page 4.15) manque à notre copie du manuel : hypothèse
+  // du modèle, ils vont au traîneau, comme les boyaux console → sélecteurs, sur un bloc de raccords boulonné sur le
+  // longeron −Z du traîneau (côté console), coupleurs tournés vers l'extérieur : les boyaux en sortent dans l'axe et
+  // retombent au sol en une courbe douce (rayon de cintrage ≥ 8 diamètres), sans passer par-dessus le caisson.
+  const branchements = {};
+  const bloc = { x0: 0.6, x1: 0.92, y0: 0.14, y1: 0.205, z0: -0.53, z1: -0.47 };
+  const blocG = [api.S.at(api.S.box(bloc.x1 - bloc.x0, bloc.y1 - bloc.y0, bloc.z1 - bloc.z0, 'darkSteel', { r: 0.004 }), [(bloc.x0 + bloc.x1) / 2, (bloc.y0 + bloc.y1) / 2, (bloc.z0 + bloc.z1) / 2])];
+  const yb = (bloc.y0 + bloc.y1) / 2;
+  const VERS = { 'WATER PUMP OUT': 'eau', 'WIRE LINE': 'treuil', 'PRESSION 3': 'pression 3', 'SETUP 1': 'mise en place 1', 'SETUP 2': 'mise en place 2' };
+  raccordsDos().forEach((c, i, tous) => {
+    const k = i - (tous.length - 1) / 2;
+    const x = (bloc.x0 + bloc.x1) / 2 + k * 0.062;
+    const cp = coupleur(api, c.r);
+    cp.rotation.x = -Math.PI / 2; // construit selon +Y, tourné vers −Z (vers la console)
+    cp.position.set(x, yb, bloc.z0);
+    blocG.push(cp);
+    const zt = bloc.z0 - (0.012 + 0.07 + 0.046);
+    const tip = [x, yb, zt];
+    // Retombée : droite sur 6 cm, puis courbe jusqu'au sol, un peu en éventail.
+    const sol = (q) => W(drill, q).setY(FLOOR + c.r);
+    const via = [sol([x + k * 0.05, 0, zt - 0.5]), W(drill, [x + k * 0.03, 0.07, zt - 0.3]), W(drill, [x + k * 0.01, yb - 0.035, zt - 0.17]),
+      W(drill, [x, yb, zt - 0.06]), W(drill, tip)];
+    branchements[c.nom] = { via, vers: `Foreuse : bloc de raccords du traîneau, voie ${VERS[c.nom] || c.nom} (hypothèse, schéma absent)` };
+  });
+  const blocRaccords = api.S.group(...blocG);
+  blocRaccords.applyMatrix4(drill.matrixWorld);
+  hoses.push(...boyauxDos(api, { run, W, D, cons, cible: W(drill, [0, 0, 0]), over: hoses.map((t) => t.userData.hose), branchements }));
 
   // Cadrage par défaut (view.cadre, src/viewer/Viewer.js) : la foreuse posée, telle que photographiée ; la console, le
   // groupe et le reste du plancher se retrouvent en reculant.
@@ -209,6 +307,7 @@ export function vueEnsembleUnite(api, o = {}) {
   api.part('1', drill, [0, 0.4, 0.8]);
   api.part('3', cons, [0, 0.6, 0]);
   api.part('2', pack, [1.2, 0, -0.6]);
+  api.add(blocRaccords);
   api.add(group(hoses));
 
   // Hors manuel, d'après les photos de l'unité.

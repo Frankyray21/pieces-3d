@@ -24,6 +24,8 @@ export class JetLance {
     this.nG = o.gouttes ?? 1500; this.nB = o.brume ?? 70; this.nS = o.grains ?? 500; this.n = this.nG + this.nB + this.nS;
     this.debitGouttes = o.debitGouttes ?? 420; this.eclabousse = o.eclabousse ?? 950;
     this.temps = 0;
+    // réglage de la buse (lavage/boyau.js) : 0 jet concentré, 1 jet diffus (cône d'environ 70°, filet ouvert, plus de gouttes)
+    this.diffus = 0;
     // mémoire du geste : une entrée par image (buse, vitesse de départ, durée du vol, vanne)
     this.hT = new Float64Array(NH); this.hB = new Float32Array(NH * 3); this.hV = new Float32Array(NH * 3); this.hD = new Float32Array(NH); this.hE = new Uint8Array(NH);
     this.hi = -1; this.hn = 0;
@@ -69,7 +71,7 @@ export class JetLance {
   // l'eau claire renvoie ce qu'il y a derrière (réfraction) : claire sur un sol clair, jamais une tige grise ; un trait
   // lumineux court au milieu du filet (lentille cylindrique)
   diffuseColor.rgb = mix(vec3(0.55, 0.57, 0.6) + 0.9 * pow(ljFace, 8.0), vec3(1.9, 1.93, 1.95), ljBlanc);
-  diffuseColor.a = vJet.z * ljCorps * mix(0.3 + 0.6 * pow(1.0 - ljFace, 2.0), 0.7 + 0.3 * ljB1.b, ljMousse);`)
+  diffuseColor.a = opacity * vJet.z * ljCorps * mix(0.3 + 0.6 * pow(1.0 - ljFace, 2.0), 0.7 + 0.3 * ljB1.b, ljMousse);`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = mix(0.06, 0.5, ljBlanc);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n  normal = normalize(normal + vec3(ljB2.rg - 0.5, 0.0) * (0.3 + 1.1 * ljBlanc));')
         // les reflets ne sont pas atténués par la transparence (le verre brille même là où on voit au travers)
@@ -124,11 +126,13 @@ export class JetLance {
       const amp = 0.0016 * dist * Math.min(dist, 2.5), o1 = (Math.sin(te * 31) + 0.6 * Math.sin(te * 53 + 1.3)) * amp, o2 = (Math.sin(te * 37 + 2.1) + 0.6 * Math.sin(te * 61 + 0.4)) * amp;
       x += ux * o1 + wx * o2; y += uy * o1 + wy * o2; z += uz * o1 + wz * o2;
       const loin = Math.min(1, dist / 0.5), r = (0.0068 * (1 + 0.6 * loin * loin * (3 - 2 * loin)) + 0.012 * dist) * (1 + 0.14 * Math.sin(te * 87) * Math.min(1, dist));
+      const rJet = r + this.diffus * (0.003 + 0.62 * dist);
       if (on) this.longueur = dist;
       for (let k = 0; k <= COT; k++) { const an = k / COT * 6.283185307, c = Math.cos(an), sn = Math.sin(an), q = (s * (COT + 1) + k) * 3, nx = ux * c + wx * sn, ny = uy * c + wy * sn, nz = uz * c + wz * sn;
-        N[q] = nx; N[q + 1] = ny; N[q + 2] = nz; P[q] = x + nx * r; P[q + 1] = y + ny * r; P[q + 2] = z + nz * r;
+        N[q] = nx; N[q + 1] = ny; N[q + 2] = nz; P[q] = x + nx * rJet; P[q + 1] = y + ny * rJet; P[q + 2] = z + nz * rJet;
         J[q] = dist; J[q + 1] = te % 16; J[q + 2] = on ? 1 : 0; }
     }
+    this.filet.material.opacity = 1 - 0.78 * this.diffus;   // ouvert en cône, le filet n'est plus qu'un voile
     const A = this.filet.geometry.attributes; A.position.needsUpdate = true; A.normal.needsUpdate = true; A.aJet.needsUpdate = true;
   }
 
@@ -367,14 +371,14 @@ void main() {
     // 3) gouttes arrachées au filet, de plus en plus nombreuses en s'éloignant de la buse
     const tr = this._tr;
     if (this.filet.visible && this.longueur > 0.25) {
-      this.accG += this.debitGouttes * dt * Math.min(1, this.longueur / 1.5);
+      this.accG += this.debitGouttes * (1 + 3 * this.diffus) * dt * Math.min(1, this.longueur / 1.5);
       while (this.accG >= 1) { this.accG -= 1;
         const age = (0.12 + 0.88 * Math.sqrt(this.rnd())) * this.longueur / this.vitesse; this._tranche(age, tr); if (!tr.on || age > tr.D) continue;
-        const dist = this.vitesse * age, e = (0.25 + 0.5 * dist) * (0.4 + this.rnd()), a1 = this.rnd() * 6.283, c1 = Math.cos(a1), s1 = Math.sin(a1), k = 0.9 + 0.1 * this.rnd();
+        const dist = this.vitesse * age, e = (0.25 + 0.5 * dist) * (0.4 + this.rnd()) * (1 + 4 * this.diffus), a1 = this.rnd() * 6.283, c1 = Math.cos(a1), s1 = Math.sin(a1), k = 0.9 + 0.1 * this.rnd();
         const vx = tr.vx, vy = tr.vy + G * age, vz = tr.vz, lv = Math.hypot(vx, vy, vz) || 1, tx = vx / lv, ty = vy / lv, tz = vz / lv;
         // deux directions perpendiculaires au filet
         let ax = -tz, ay = 0, az = tx; const la = Math.hypot(ax, az) || 1; ax /= la; az /= la; const bx = ty * az - tz * ay, by = tz * ax - tx * az, bz = tx * ay - ty * ax;
-        const rx = ax * c1 + bx * s1, ry = ay * c1 + by * s1, rz = az * c1 + bz * s1, r0 = 0.006 + 0.004 * dist;
+        const rx = ax * c1 + bx * s1, ry = ay * c1 + by * s1, rz = az * c1 + bz * s1, r0 = 0.006 + 0.004 * dist + this.diffus * 0.62 * dist * Math.sqrt(this.rnd());
         this._nait(GOUTTE, tr.bx + tr.vx * age + rx * r0, tr.by + tr.vy * age + 0.5 * G * age * age + ry * r0, tr.bz + tr.vz * age + rz * r0, vx * k + rx * e, vy * k + ry * e, vz * k + rz * e, 0.1 + 0.22 * this.rnd(), 0.002 + 0.0036 * this.rnd(), 0.8);
       }
     } else this.accG = 0;
