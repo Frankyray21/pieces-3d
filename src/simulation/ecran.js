@@ -22,6 +22,7 @@ import { creerVoix } from './voix.js';
 import { installerEtiquettes } from './etiquettes.js';
 import { creerCoupe } from './coupe.js';
 import { QUIZ } from './quiz.js';
+import { installerCouches } from './couches.js';
 
 const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const CLE_AIDE = 'pieces3d.simulation.aide-vue';
@@ -235,6 +236,7 @@ function monter(app, id, options, relancer) {
   const $ = (s) => app.querySelector(s);
   const $$ = (s) => app.querySelectorAll(s);
   const qualite = appareil();
+  const retirerCouches = installerCouches(app.querySelector('.sm-sim')); // jeu, défi sécurité, interface tactile
   const sc = creerScene($('#vue'), qualite);
   const sons = creerSons();
   const voix = creerVoix();
@@ -243,9 +245,14 @@ function monter(app, id, options, relancer) {
   const ecouter = (cible, type, f, o) => { cible.addEventListener(type, f, o); defaire.push(() => cible.removeEventListener(type, f, o)); };
   let etiquettes = null; // étiquettes 3D des organes (etiquettes.js), détruites à la fermeture
   let coupe = null; // coupe du trou (coupe.js), foreuses au diamant
+  // Événements pour les couches ajoutées par-dessus l'écran (jeu.js : points, badges, défi sécurité ; tactile.js) :
+  // « sim:pret », « sim:etape », « sim:quiz », « sim:vue », « sim:coupe », « sim:fermer », émis sur la racine .sm-sim.
+  const emettre = (nom, detail = {}) => app.querySelector('.sm-sim')?.dispatchEvent(new CustomEvent(`sim:${nom}`, { detail }));
   const courante = {
     fermer(garderPleinEcran) {
+      emettre('fermer');
       ferme = true;
+      retirerCouches();
       defaire.forEach((f) => f());
       etiquettes?.detruire?.();
       coupe?.detruire();
@@ -404,6 +411,7 @@ function monter(app, id, options, relancer) {
     if (!v) return;
     majSuivi(false);
     allerVue(v);
+    emettre('vue', { cle: k });
   }
   $('#vues').addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (b) vue(b.dataset.vue); });
   if (!m.suivre) bSuivre.hidden = true;
@@ -600,6 +608,7 @@ function monter(app, id, options, relancer) {
       if (pasAPas) { pause = true; enAttente = true; majLecture(); }
       if (quizOn && !demo && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
       if (demo) etapeDemo();
+      emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
     }
     m.poser(t);
     if (!pause) m.effets(dt, fx);
@@ -662,6 +671,7 @@ function monter(app, id, options, relancer) {
     $$('#quizChoix button').forEach((x, j) => { x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
     const p = $('#quizPourquoi');
     p.innerHTML = `<strong>${k === Q.bonne ? 'Bonne réponse.' : 'Pas tout à fait.'}</strong> ${esc(Q.pourquoi)}`;
+    emettre('quiz', { bonne: k === Q.bonne, question: Q.q });
     p.hidden = false;
     $('#quizSuite').hidden = false;
     $('#quizPasser').hidden = true;
@@ -737,7 +747,7 @@ function monter(app, id, options, relancer) {
     });
     const bCoupe = $('#coupe');
     bCoupe.hidden = false;
-    const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); app.querySelector('.sm-sim').classList.toggle('avec-coupe', on); };
+    const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); app.querySelector('.sm-sim').classList.toggle('avec-coupe', on); emettre('coupe', { ouvert: on }); };
     // Réglages : profondeur du trou au départ (recharge la simulation)
     $('#profLigne').hidden = false;
     $$('[data-prof]').forEach((b) => {
@@ -782,6 +792,15 @@ function monter(app, id, options, relancer) {
   defaire.push(() => clearTimeout(tFin));
   // aide à la première ouverture (ne revient pas ; rouvrable par « ? » ou les réglages)
   if (!lire(CLE_AIDE) && !/[?&]aide=non\b/.test(location.search)) ouvrirAide(true);
+  // commandes offertes aux couches ajoutées (jeu.js, tactile.js) : elles ne touchent pas à l'état ci-dessus autrement
+  emettre('pret', {
+    id, M, INFO, m, sc, qualite, sons,
+    enPause: () => pause,
+    mettrePause(on) { pause = !!on; enAttente = false; majLecture(); },
+    aller, vue, allerVue,
+    get demo() { return demo; },
+    get coupe() { return coupe; },
+  });
   })();
   return courante;
 }
