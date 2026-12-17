@@ -613,7 +613,7 @@ function monter(app, id, options, relancer) {
   $('#cycle').hidden = false;
   majDefile();
   // accès pour les essais automatisés (scripts de capture)
-  window.__sim = { sc, m, gal, fx };
+  window.__sim = { sc, m, gal, fx, get coupe() { return coupe; } };
   // étiquettes 3D des organes (bouton « Étiquettes », touche E) : la machine donne ses repères par m.reperes()
   if (m.reperes) etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
   // ---------------------------------------------------------------- quiz de fin d'étape (quiz.js)
@@ -661,6 +661,7 @@ function monter(app, id, options, relancer) {
     const opts = [...options.filter((o) => !/^(etape\d+|demo)$/.test(o)), `etape${m.etape + 1}`];
     if (coupe?.ouvert && !opts.includes('coupe')) opts.push('coupe');
     if (coupe?.ouvert && coupe.grande && !opts.includes('grande')) opts.push('grande');
+    if (coupe?.ouvert && coupe.vueTete && !opts.includes('tete')) opts.push('tete');
     const url = new URL(location.href);
     url.hash = [id, ...opts].join('+');
     let ok = false;
@@ -702,7 +703,8 @@ function monter(app, id, options, relancer) {
   $('#demo').addEventListener('click', () => basculerDemo(true));
   $('#demoStop').addEventListener('click', () => basculerDemo(false));
 
-  // coupe du trou (foreuses au diamant) : bouton « Coupe du trou », touche C, ou adresse …#stm-1500+coupe
+  // coupe du trou (foreuses au diamant) : bouton « Coupe du trou », touche C, ou adresse …#stm-1500+coupe (+grande :
+  // agrandie, +tete : vue de la tête du tube intérieur)
   if (m.fond) {
     coupe = creerCoupe(app.querySelector('.sm-sim'), { serie: m.carottier });
     const bCoupe = $('#coupe');
@@ -716,8 +718,9 @@ function monter(app, id, options, relancer) {
     const hCycle = () => sim.style.setProperty('--h-cycle', `${elCmd.offsetHeight}px`);
     if (typeof ResizeObserver !== 'undefined') { const roCycle = new ResizeObserver(hCycle); roCycle.observe(elCmd); defaire.push(() => roCycle.disconnect()); }
     hCycle();
-    if (options.includes('coupe')) majCoupe(true);
+    if (options.includes('coupe') || options.includes('tete')) majCoupe(true);
     if (options.includes('grande')) coupe.agrandir(true);
+    if (options.includes('tete')) coupe.tete(true);
     majDefile();
   }
   // adresse …#stm-1500+etape3 : ouvre directement l'étape 3 ; …+demo : lance le mode démo
