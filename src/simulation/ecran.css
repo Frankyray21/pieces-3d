@@ -344,18 +344,20 @@
 .sm-coupe.grande .sm-cadran svg { width: 100px; height: 100px; }
 .sm-coupe.grande .sm-coupe-texte { font-size: 15px; }
 .sm-coupe-prof { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-/* repère de profondeur : trait vertical qui touche le bord bas du trou, texte en dessous */
+/* repère de profondeur : trait vertical qui touche le bord bas du trou, texte en dessous ; --l : longueur du trait, --dx :
+   place du trait dans la boîte (la boîte glisse à gauche au bord droit de la vue ou pour éviter un nom, coupe.js) */
 .sm-coupe-prof span {
-  position: absolute; left: 0; top: 0; margin: 16px 0 0 -1px; padding: 1px 6px 1px 7px; white-space: nowrap;
+  position: absolute; left: 0; top: 0; margin: var(--l, 16px) 0 0 calc(-1px - var(--dx, 0px)); padding: 1px 6px 1px 7px; white-space: nowrap;
   font: 600 12px/1.5 'IBM Plex Mono', ui-monospace, monospace; color: #fff; background: rgba(13, 17, 22, .72);
   border-left: 2px solid #ffd166; border-radius: 0 6px 6px 0;
 }
-.sm-coupe-prof span::after { content: ''; position: absolute; left: -2px; bottom: 100%; width: 2px; height: 16px; background: #ffd166; }
+.sm-coupe-prof span::after { content: ''; position: absolute; left: calc(-2px + var(--dx, 0px)); bottom: 100%; width: 2px; height: var(--l, 16px); background: #ffd166; }
 .sm-coupe-prof span.fond { border-left-color: #7fd18b; }
 .sm-coupe-prof span.fond::after { background: #7fd18b; }
 /* numéro de tige : au-dessus du bord haut du trou, trait vers le bas jusqu'au bord */
-.sm-coupe-prof span.tige { margin: 0 0 0 -1px; transform-origin: 0 0; translate: 0 calc(-100% - 16px); border-left-color: #8ecae6; font-weight: 500; }
+.sm-coupe-prof span.tige { margin: 0 0 0 calc(-1px - var(--dx, 0px)); transform-origin: 0 0; translate: 0 calc(-100% - var(--l, 16px)); border-left-color: #8ecae6; font-weight: 500; }
 .sm-coupe-prof span.tige::after { bottom: auto; top: 100%; background: #8ecae6; }
+.sm-coupe-prof span[data-decale] { border-left-color: transparent; border-radius: 6px; }
 .sm-coupe-noms { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .sm-coupe-noms.visibles { opacity: 1; }
 .sm-coupe-noms span {

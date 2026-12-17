@@ -18,6 +18,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { esc } from './outils.js';
+import { lisereBouge, REMPLI_BOUGE, LISERE_BOUGE } from './lisere.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
 const SERIES = {
@@ -655,25 +656,66 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const camTete = new THREE.Vector3(), viseTete = new THREE.Vector3();
   let largeurTete = NaN, tanH = 0.5, tanV = 0.2;
 
-  // Eau de forage : points qui descendent entre les tubes, passent sous la couronne et remontent le long de la paroi.
+  // Eau de forage : courts filets qui descendent entre les tubes, passent sous la couronne et remontent le long de la
+  // paroi. Chaque filet : une tête ronde et une traîne qui s'efface derrière elle, dans le sens de l'écoulement, d'autant
+  // plus longue que l'eau va vite. Un seul maillage léger (instances : 4 sommets par filet, téléphone compris) ; filets
+  // de largeur réelle (m), toujours tournés vers la caméra.
   const NB = 260;
-  const pos = new Float32Array(NB * 3), col = new Float32Array(NB * 3);
   const sP = new Float32Array(NB), aP = new Float32Array(NB), rP = new Float32Array(NB);
   for (let i = 0; i < NB; i++) { sP[i] = Math.random(); aP[i] = Math.PI / 2 + 0.25 + Math.random() * (Math.PI - 0.5); rP[i] = Math.random(); }
-  const geoEau = new THREE.BufferGeometry();
-  geoEau.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geoEau.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  // gouttes rondes (pas des carrés, qui se voient quand on zoome)
-  const rond = toile(32, 32, (x, l, h) => {
-    const g = x.createRadialGradient(l / 2, h / 2, 0, l / 2, h / 2, l / 2);
-    g.addColorStop(0, '#fff'); g.addColorStop(0.6, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(0, 0, l, h);
-  });
-  rond.wrapS = rond.wrapT = THREE.ClampToEdgeWrapping;
-  const T_GOUTTE = 0.085;
-  const eau = new THREE.Points(geoEau, new THREE.PointsMaterial({ size: T_GOUTTE, map: rond, alphaTest: 0.05, vertexColors: true, transparent: true, opacity: 0.9, depthWrite: false }));
-  // les gouttes vont loin de leur place de départ (eau qui pousse le tube vide dans les tiges) : la sphère englobante
-  // calculée au départ les ferait disparaître hors du champ de la caméra
+  const pos = new Float32Array(NB * 3), queue = new Float32Array(NB * 3), col = new Float32Array(NB * 4);
+  const geoEau = new THREE.InstancedBufferGeometry();
+  // coins d'un filet : x = 0 au bout de la traîne, 1 à la tête ; y = côté (−1, 1)
+  geoEau.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 0, 1, 0, 1, 1, 0], 3));
+  geoEau.setIndex([0, 1, 2, 2, 1, 3]);
+  geoEau.setAttribute('aTete', new THREE.InstancedBufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geoEau.setAttribute('aQueue', new THREE.InstancedBufferAttribute(queue, 3).setUsage(THREE.DynamicDrawUsage));
+  geoEau.setAttribute('aCouleur', new THREE.InstancedBufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage));
+  geoEau.instanceCount = NB;
+  const LARG_FILET = 0.018; // m : largeur d'un filet, celle des anciennes gouttes rondes à l'écran (valeur non validée)
+  const TRAINE = 0.07; // s : la traîne montre le chemin fait pendant ce temps (valeur non validée, réglée à l'œil)
+  const TRAINE_TIGES = 0.3; // s : même chose dans les tiges (tube vide pompé : eau plus lente) (valeur non validée)
+  const uEau = { uLarg: { value: LARG_FILET }, uOpacite: { value: 0.9 } };
+  const eau = new THREE.Mesh(geoEau, new THREE.ShaderMaterial({
+    uniforms: uEau,
+    vertexShader: `attribute vec3 aTete;
+attribute vec3 aQueue;
+attribute vec4 aCouleur;
+uniform float uLarg;
+varying vec4 vCouleur;
+varying vec3 vFilet; // le long (m, depuis le bout de la traîne), en travers (m), longueur de la traîne (m)
+void main() {
+  vec3 t = (modelViewMatrix * vec4(aTete, 1.0)).xyz, q = (modelViewMatrix * vec4(aQueue, 1.0)).xyz;
+  vec3 d = t - q;
+  float l = length(d);
+  vec3 dir = l > 1e-6 ? d / l : vec3(1.0, 0.0, 0.0);
+  vec3 cote = cross(dir, normalize(t));
+  cote = length(cote) > 1e-5 ? normalize(cote) : vec3(0.0, 1.0, 0.0);
+  float demi = 0.5 * uLarg, bout = position.x * 2.0 - 1.0;
+  vec3 p = mix(q, t, position.x) + dir * bout * demi + cote * position.y * demi;
+  vCouleur = aCouleur;
+  vFilet = vec3(position.x * l + bout * demi, position.y * demi, l);
+  gl_Position = projectionMatrix * vec4(p, 1.0);
+}`,
+    fragmentShader: `uniform float uLarg;
+uniform float uOpacite;
+varying vec4 vCouleur;
+varying vec3 vFilet;
+void main() {
+  float demi = 0.5 * uLarg;
+  float hors = vFilet.x < 0.0 ? -vFilet.x : max(vFilet.x - vFilet.z, 0.0);
+  float bord = 1.0 - smoothstep(0.6 * demi, demi, length(vec2(hors, vFilet.y))); // bouts ronds, bords doux
+  float traine = clamp((vFilet.x + demi) / (vFilet.z + 2.0 * demi), 0.0, 1.0); // 0 : bout de la traîne, 1 : tête
+  float a = bord * pow(traine, 1.5) * vCouleur.a * uOpacite;
+  if (a < 0.02) discard;
+  gl_FragColor = vec4(vCouleur.rgb * (0.75 + 0.25 * traine), a); // tête : la couleur de l'eau, traîne plus sombre
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, opacity: 0.9,
+  }));
+  // les filets vont loin de leur place de départ (eau qui pousse le tube vide dans les tiges) : pas de sphère englobante
+  // (elle les ferait disparaître hors du champ de la caméra)
   eau.frustumCulled = false;
   tout.add(eau);
   const cEau = new THREE.Color(0x4fb3ff), cBoue = new THREE.Color(0xb07a45);
@@ -1138,6 +1180,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     'carotte+ti': 'Tube intérieur et carotte', 'tiges+tv': 'Tiges et tubes (rods, tubes)',
   };
   const MATS_MOB = { overshot: [overshot.children[0].material], ti: TI.mats, tv: TV.mats, tiges: [matExt, matTige, matJoint, matCouronne, matJaune], carotte: [TI.carotte.material] };
+  // pièce qui bouge : liseré orange sur ses bords (lisere.js, composé avec les faces coupées des aciers) et remplissage
+  // faible ; avant, l'orange plein noyait les matières (tout l'écran orange quand tout bouge)
+  const LISERES = [...new Set(Object.values(MATS_MOB).flat())].map((m) => lisereBouge(m).userData.lisere);
   const precMob = new Map(), bougeMob = new Map(); // clé (ids joints par +) → { ids, nom, verbe, sens, a, b (étendue, repère du trou), t }
   let horlogeMob = 0;
   /** liste : [id, visible, x (place, repère du trou), a, b (étendue de la pièce)] ; actif : faux en vue éclatée ou « Tête » ;
@@ -1184,6 +1229,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  pas de flèche), info (pièce dont on parle, sans mouvement : bleu-vert) }]. */
   function nommerBouge(items, haut) {
     const l = vue.clientWidth, h = vue.clientHeight, vus = [];
+    rectsNoms.length = 0;
     for (const it of items) {
       _f1.set(it.x, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       if (_f1.z > 1 || Math.abs(_f1.x) > 1.02 || Math.abs(_f1.y) > 1.02) continue;
@@ -1212,9 +1258,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       s.style.setProperty('--l', `${Math.max(4, v.y - ay + 7)}px`);
       s.style.setProperty('--dx', `${Math.round(v.x - px)}px`);
       s.style.transform = `translate(${px}px, ${ay}px)`;
+      rectsNoms.push({ x0: v.x - 5, x1: v.x - 1, y0: ay - 6, y1: v.y + 1 }); // son trait jusqu'à la pièce
     }
     while (calqueBouge.children.length > n) calqueBouge.lastChild.remove();
+    rectsNoms.push(...rects);
   }
+  const rectsNoms = []; // boîtes des noms des pièces qui bougent et leurs traits (les repères de profondeur s'en écartent)
 
   /** Pose un nom (px : bord gauche du trait, w : largeur) sans chevaucher les noms déjà posés (rects) : d'abord à y, puis
    *  plus loin de la pièce (plus haut, ou plus bas pour un nom posé dessous) par pas de 25 px, puis de l'autre côté.
@@ -1414,34 +1463,48 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ['carotte', TI.g.visible && (k == null ? passe > 0.01 : k < 0.12), TI.g.position.x + TI.carotte.position.x, null,
         k != null ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
     ], k != null);
-    if (mob) for (const [, b] of bougeMob) for (const id of b.ids) for (const m of MATS_MOB[id]) { m.emissive.set(BOUGE); m.emissiveIntensity = id === 'carotte' ? 0.32 : 0.5; }
+    for (const l of LISERES) l.value = 0;
+    if (mob) for (const [, b] of bougeMob) for (const id of b.ids) for (const m of MATS_MOB[id]) { m.emissive.set(BOUGE); m.emissiveIntensity = REMPLI_BOUGE; m.userData.lisere.value = LISERE_BOUGE; }
 
-    // ----- eau : descend entre les tubes (bleue), remonte le long de la paroi (boueuse)
+    // ----- eau : descend entre les tubes (bleue), remonte le long de la paroi (boueuse) ; filets : tête et traîne
     const debit = k != null ? (k < 0.68 ? 0 : entre(k, 0.68, 0.72) * 0.8) : (f.eau || 0);
     eau.visible = debit > 0.02 && e < 0.99;
-    eau.material.size = T_GOUTTE * borne(montre.zoom, 0.35, 1); // de près : gouttes un peu plus grosses, pas énormes
+    uEau.uLarg.value = LARG_FILET * borne(montre.zoom, 0.35, 1); // de près : filets un peu plus larges, pas énormes
     if (eau.visible) {
+      uEau.uOpacite.value = eau.material.opacity;
       const v = 0.16 * debit * dt;
-      const xHaut = X_FIN;
-      for (let i = 0; i < NB; i++) {
-        sP[i] = (sP[i] + v * (0.8 + 0.4 * rP[i])) % 1;
-        const s = sP[i], a = aP[i];
+      const xHaut = X_FIN, dansTiges = sq?.eauTiges != null;
+      // place sur le chemin (s : 0 → 1) du filet i, écrite dans t (repère du trou) ; rend x avant le recul des tiges
+      const surChemin = (t, i, s) => {
         let x, rr;
+        if (dansTiges) { // séquence, tube vide pompé : l'eau remplit les tiges derrière sa tête et la pousse (elle va vers la tête)
+          x = sq.eauTiges - 0.03 - (1 - s) * 2.6;
+          t[i * 3] = x; t[i * 3 + 1] = (aP[i] < Math.PI ? 1 : -1) * R.extI * (0.08 + 0.85 * rP[i]); t[i * 3 + 2] = 0.012;
+          return x;
+        }
         if (s < 0.47) { x = xHaut + (s / 0.47) * (-xHaut - 0.03); rr = R.intD + (R.extI - R.intD) * (0.2 + 0.6 * rP[i]); }
         else if (s < 0.53) { const u = (s - 0.47) / 0.06; x = -0.02 + 0.03 * Math.sin(u * Math.PI); rr = R.intD + (R.trou - R.intD) * u; }
         else { x = -0.03 - ((s - 0.53) / 0.47) * (-xHaut - 0.03); rr = R.extD + (R.trou - R.extD) * (0.25 + 0.5 * rP[i]); }
-        pos[i * 3] = x + carottier.position.x; pos[i * 3 + 1] = (a < Math.PI ? 1 : -1) * rr; pos[i * 3 + 2] = 0.012; // dans le plan de coupe, devant les tubes
-        if (x < -prof) pos[i * 3 + 1] = 99; // au-dessus du collet : dans la galerie, pas montrée
-        let c = s < 0.5 ? cEau : cBoue;
-        if (sq?.eauTiges != null) { // séquence, tube vide pompé : l'eau remplit les tiges derrière sa tête et la pousse
-          pos[i * 3] = sq.eauTiges - 0.03 - s * 2.6;
-          pos[i * 3 + 1] = (a < Math.PI ? 1 : -1) * R.extI * (0.08 + 0.85 * rP[i]);
-          c = cEau;
-        }
-        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+        t[i * 3] = Math.max(x, -prof) + carottier.position.x; t[i * 3 + 1] = (aP[i] < Math.PI ? 1 : -1) * rr; t[i * 3 + 2] = 0.012; // dans le plan de coupe, devant les tubes
+        return x;
+      };
+      for (let i = 0; i < NB; i++) {
+        const vit = 0.16 * debit * (0.8 + 0.4 * rP[i]); // vitesse sur le chemin (par seconde)
+        sP[i] = (sP[i] + v * (0.8 + 0.4 * rP[i])) % 1;
+        const s = sP[i];
+        const x = surChemin(pos, i, s);
+        // traîne : chemin fait pendant TRAINE (longueur selon la vitesse ; en pause, elle reste), sans repasser par le début
+        surChemin(queue, i, Math.max(0, s - vit * (dansTiges ? TRAINE_TIGES : TRAINE)));
+        const c = dansTiges || s < 0.5 ? cEau : cBoue;
+        // au-dessus du collet : dans la galerie, pas montrée ; tiges : les filets naissent et se fondent en douceur ; entre
+        // les tubes (passage d'un centimètre), un filet sur deux : sinon ils se touchent et font un trait continu (fondus
+        // 0,08 et 0,04 du chemin : valeurs non validées)
+        const a = dansTiges ? Math.min(1, s / 0.08, (1 - s) / 0.04) : x < -prof || i % 2 ? 0 : 1;
+        col[i * 4] = c.r; col[i * 4 + 1] = c.g; col[i * 4 + 2] = c.b; col[i * 4 + 3] = a;
       }
-      geoEau.attributes.position.needsUpdate = true;
-      geoEau.attributes.color.needsUpdate = true;
+      geoEau.attributes.aTete.needsUpdate = true;
+      geoEau.attributes.aQueue.needsUpdate = true;
+      geoEau.attributes.aCouleur.needsUpdate = true;
     }
 
     // ----- vue « Tête » : la tête suit le même cycle (fin de passe, overshot, tube vide), son texte remplace celui du trou
@@ -1505,9 +1568,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     camPrec.c.copy(_c); camPrec.v.copy(_v); camPrec.tete = vueT;
     poserCamera(_c, _v, dtReel);
     if (ombres && !vueT) suivreOmbre();
-    // repères de profondeur et numéros des tiges pendant les trajets (descente, remontée, séquence)
-    if (trajet) reperesProf(prof, nTiges, xD);
-    else if (calqueProf.childElementCount) calqueProf.replaceChildren();
     if (descente && uD >= 1) {
       const sens = descente.sens;
       prochainSens = -sens;
@@ -1533,6 +1593,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (sq?.c.vue === 'pres') items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', x: TI.g.position.x - 0.045, y: (R.carotte + R.intD) / 2, info: true });
       nommerBouge(items, trajet ? 40 : 12);
     }
+    // repères de profondeur et numéros des tiges pendant les trajets (descente, remontée, séquence), posés après les noms
+    // des pièces qui bougent pour s'en écarter
+    if (trajet) reperesProf(prof, nTiges, xD, mob ? rectsNoms : []);
+    else if (calqueProf.childElementCount) calqueProf.replaceChildren();
 
     // noms des pièces de la tête dont on parle ; s'ils se chevauchent, on les étage (trait jusqu'à la pièce)
     nomsTete.classList.toggle('visibles', vueT);
@@ -1656,8 +1720,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   }
   /** Repères pendant la descente et la remontée, sur la paroi coupée : collet, profondeur (chaque mètre, ou tous les
    *  10 m dans un trou de plus de 30 m), fond du trou ; au-dessus du trou, numéro de chaque tige près de la caméra (1 : la
-   *  première vissée sur le carottier). */
-  function reperesProf(prof, nTiges, xCam) {
+   *  première vissée sur le carottier). Ils restent dans la vue et ne touchent ni les noms des pièces qui bougent, ni
+   *  leurs traits (noms : boîtes et traits de nommerBouge), ni un autre repère (placerRepere). */
+  function reperesProf(prof, nTiges, xCam, noms = []) {
     const l = vue.clientWidth, h = vue.clientHeight, vus = [];
     const pas = prof > 30 ? 10 : 1;
     vus.push([-prof, 'Collet', '', -1]);
@@ -1668,17 +1733,60 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const x = -L_EXT - (n - 0.5) * ROD_10;
       if (x > -prof - 0.5) vus.push([x, `Tige ${n}`, 'tige', 1]);
     }
+    const pris = [...noms];
     let k = 0;
     for (const [x, txt, cl, cote] of vus) {
-      _p.set(x, cote * (R.trou + 0.02), 0).applyMatrix4(tout.matrixWorld).project(camera); // bord du trou, sur la tranche
-      if (_p.z > 1 || _p.x < -1.05 || _p.x > 1.05) continue;
-      const s = calqueProf.children[k] || calqueProf.appendChild(document.createElement('span'));
+      // un numéro de tige peut se poser ailleurs que le milieu de sa tige : il glisse le long d'elle pour laisser passer un
+      // nom (ou pour entrer dans la vue) ; un repère de profondeur reste à sa place
+      let s = null, place = null, ax = 0, ay = 0;
+      for (const d of cl === 'tige' ? GLISSE_TIGE : [0]) {
+        _p.set(x + d, cote * (R.trou + 0.02), 0).applyMatrix4(tout.matrixWorld).project(camera); // bord du trou, sur la tranche
+        ax = ((_p.x + 1) / 2) * l; ay = ((1 - _p.y) / 2) * h;
+        if (_p.z > 1 || ax < 2 || ax > l - 2 || ay < 2 || ay > h - 2) continue; // ancre hors de la vue
+        s ||= calqueProf.children[k] || calqueProf.appendChild(document.createElement('span'));
+        if (s.textContent !== txt || s.className !== cl) { // taille mesurée seulement quand le texte change
+          s.textContent = txt;
+          s.className = cl;
+          s.dataset.w = s.offsetWidth; s.dataset.h = s.offsetHeight;
+        }
+        place = placerRepere(pris, ax, ay, +s.dataset.w, +s.dataset.h, cote > 0, l, h);
+        if (place) break;
+      }
+      if (!place) continue; // pas de place libre : pas montré (le span sert au repère suivant)
       k++;
-      if (s.textContent !== txt) s.textContent = txt;
-      s.className = cl;
-      s.style.transform = `translate(${((_p.x + 1) / 2) * l}px, ${((1 - _p.y) / 2) * h}px)`;
+      s.style.setProperty('--l', `${place.lg}px`);
+      s.style.setProperty('--dx', `${place.dx}px`);
+      s.toggleAttribute('data-decale', place.dx > 3); // trait au milieu de la boîte : pas de bord de couleur à gauche
+      s.style.transform = `translate(${ax}px, ${ay}px)`;
     }
     while (calqueProf.children.length > k) calqueProf.lastChild.remove();
+  }
+  /** Place d'un repère d'ancre (ax, ay) : trait vertical de longueur lg (16 px, puis plus long par pas de 22 px), boîte
+   *  w × hh au bout (au-dessus de l'ancre si haut, sinon dessous), trait au bord gauche de la boîte ou plus à droite (dx :
+   *  la boîte glisse à gauche, au bord droit de la vue ou pour laisser passer un nom). Hors des rectangles pris (marge
+   *  3 px), dans la vue. Ajoute la boîte et le trait à pris et rend { lg, dx }, ou null s'il n'y a pas de place.
+   *  (Pas de 22 px, 4 longueurs, marge 3 px : valeurs non validées, réglées à l'œil.) */
+  // décalages (m) essayés pour un numéro de tige, le long de sa tige de 3,05 m (valeurs non validées, réglées à l'œil)
+  const GLISSE_TIGE = [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2];
+  function placerRepere(pris, ax, ay, w, hh, haut, l, h) {
+    const libre = (r) => pris.every((q) => r.x1 + 3 <= q.x0 || r.x0 >= q.x1 + 3 || r.y1 + 3 <= q.y0 || r.y0 >= q.y1 + 3);
+    const dxMin = Math.max(0, Math.ceil(ax - 1 + w - (l - 2))), dxMax = Math.min(w - 4, Math.floor(ax - 3));
+    if (!(w > 0) || dxMin > dxMax) return null;
+    for (let n = 0; n < 4; n++) {
+      const lg = 16 + 22 * n;
+      const y0 = haut ? ay - lg - hh : ay + lg, y1 = y0 + hh;
+      if (y0 < 2 || y1 > h - 2) break;
+      const trait = { x0: ax - 2, x1: ax, y0: haut ? y1 : ay, y1: haut ? ay : y0 };
+      if (!libre(trait)) continue;
+      for (let i = 0; i <= 6; i++) {
+        const dx = Math.round(dxMin + ((dxMax - dxMin) * i) / 6);
+        const boite = { x0: ax - 1 - dx, x1: ax - 1 - dx + w, y0, y1 };
+        if (!libre(boite)) continue;
+        pris.push(boite, trait);
+        return { lg, dx };
+      }
+    }
+    return null;
   }
 
   return {
