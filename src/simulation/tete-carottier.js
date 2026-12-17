@@ -209,7 +209,6 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const bAxe = boite(axes[0]);
   const xPivot = (bAxe.min.x + bAxe.max.x) / 2;
   const yo = Math.abs((bAxe.min.y + bAxe.max.y) / 2) / D;
-  const PROFIL_VERROU = [[-0.12, -0.1], [0.1, -0.14], [1.2, 0.04], [1.36, 0.26], [1.36, 0.6], [1.18, 0.62], [1.04, 0.36], [0.25, 0.16], [-0.12, 0.12]];
   const rayonVerrou = (th, quel = 'max') => { // rayon extrême (m) du verrou tourné de th vers l'axe
     let r = quel === 'max' ? -Infinity : Infinity;
     for (const [u, v] of PROFIL_VERROU) {
@@ -361,7 +360,6 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const rayonPointe = (a) => 0.24 * dO + (-UT) * Math.sin(a) + VT * Math.cos(a);
   const angleCliquet = (r) => { let a = -0.2, b = 0.5; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (rayonPointe(m) < r) a = m; else b = m; } return (a + b) / 2; };
   // Rayon de la lance (heads.js, profil [rayon, x] en D au-dessus de b1) au droit de x (repère du carottier).
-  const PROFIL_LANCE = [[0.29, 0.02], [0.29, 0.12], [0.19, 0.18], [0.19, 0.4], [0.37, 0.48], [0.37, 0.54], [0.08, 0.91], [0, 0.95]];
   const rLance = (x) => {
     const u = (x - b1) / D;
     if (u >= 0.95 || u < 0.02) return 0;
@@ -920,4 +918,184 @@ export function creerTete({ serie = 'BQ' } = {}) {
       scene.environment?.dispose?.();
     },
   };
+}
+
+// ==================================================================== pièces de la coupe du trou
+// Profils de heads.js (unités D) : verrou Excore autour de son axe ([u, v]), lance ([rayon, x] au-dessus du haut de la
+// base de lance). Servent à la vue « Tête » (creerTete) et à la coupe du trou (piecesCoupe).
+const PROFIL_VERROU = [[-0.12, -0.1], [0.1, -0.14], [1.2, 0.04], [1.36, 0.26], [1.36, 0.6], [1.18, 0.62], [1.04, 0.36], [0.25, 0.16], [-0.12, 0.12]];
+const PROFIL_LANCE = [[0.29, 0.02], [0.29, 0.12], [0.19, 0.18], [0.19, 0.4], [0.37, 0.48], [0.37, 0.54], [0.08, 0.91], [0, 0.95]];
+// Pièces de la tête qui glissent avec la lance quand le overshot tire (lance, base, douille de rétraction, goupilles).
+const ROLES_LANCE = ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance', 'douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase'];
+
+/** Pièces de premier niveau d'un assemblage du catalogue, par repère de la liste. */
+function piecesParRepere(assemblage) {
+  const m = new Map();
+  for (const p of assemblage.userData.parts) {
+    const r = String(p.userData.partRef);
+    if (!m.has(r)) m.set(r, []);
+    m.get(r).push(p);
+  }
+  return m;
+}
+
+/** Angles des verrous (rad, tournés vers l'axe) : ouverts contre l'alésage des tiges (la coupe du trou n'a ni raccord de
+ *  verrouillage ni son logement), frottant dans les tiges (tube vide pompé), repliés par la douille de rétraction. yo :
+ *  écart de l'axe du verrou (en D). Même calcul que creerTete. */
+function anglesVerrous(yo, D, rAlesage) {
+  const rayon = (th, quel = 'max') => {
+    let r = quel === 'max' ? -Infinity : Infinity;
+    for (const [u, v] of PROFIL_VERROU) {
+      const y = (yo + v * Math.cos(th) - u * Math.sin(th)) * D;
+      r = quel === 'max' ? Math.max(r, y) : Math.min(r, y);
+    }
+    return r;
+  };
+  const quand = (rVoulu) => {
+    let a = 0, b = 0.6;
+    for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (rayon(m) > rVoulu) a = m; else b = m; }
+    return (a + b) / 2;
+  };
+  // jeux de 0,3 mm et alésage frotté à 98 % (comme creerTete) : valeurs non validées
+  const ouvert = quand(rAlesage - 0.0003), alesage = quand(rAlesage * 0.98 - 0.0003);
+  let replie = quand(0.5 * D);
+  for (let a = replie; a > ouvert; a -= 0.002) if (rayon(a, 'min') > 0.0004) { replie = a; break; } // les deux verrous ne se touchent pas
+  return { ouvert, alesage, replie };
+}
+
+/**
+ * Pièces du catalogue pour la coupe du trou (coupe.js) : les deux têtes de tube intérieur (tube plein, tube vide) et le
+ * overshot, mêmes modèles que la vue « Tête » (tête Excore B ou N, overshot Excore II, place de la tête sur la bague
+ * d'appui du carottier P009 ou P021), avec leurs mouvements : verrous (latches), lance (spearhead) et douille de
+ * rétraction, piston des verrous ; cliquets de levage (lifting dogs) du overshot. Proportions réelles : coupe.js agrandit
+ * les diamètres et coupe les pièces (moitié arrière).
+ * Repère de la coupe : axe X, collet vers −X. Tête : x = 0 au bas du bouchon (haut du tube intérieur). Overshot : x = 0
+ * au bout de la lance qu'il tient. qualite : finesse des facettes (buildProcedural).
+ * Renvoie { tetes: [tête, tête], overshot, bague: { haut, bas } (m au-dessus du bas du bouchon : épaulement posé) }.
+ */
+export function piecesCoupe({ serie = 'BQ', qualite = 0.6 } = {}) {
+  const P = PAGES[serie] || PAGES.BQ;
+  const Z = SIZES[P.taille];
+  const D = Z.D, dO = P.d, rodI = Z.rod[1] / 2;
+  const boite = (o) => new THREE.Box3().setFromObject(o);
+  const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
+  const builders = { P009, P021, P010, P022, P017, P032 };
+  // carottier complet : la tête posée sur la bague d'appui, et le overshot ; le reste n'est pas gardé
+  const modele = buildProcedural(builders, P.carottier, { quality: qualite });
+  modele.root.updateMatrixWorld(true);
+  const tete1 = parRef(modele.refs, TRAIN.tete)[0];
+  const ov = parRef(modele.refs, TRAIN.overshot)[0];
+  const bB = boite(parRef(modele.refs, TRAIN.bague)[0]);
+  const h0 = tete1.position.x;
+  const bague = { haut: bB.max.x - h0, bas: bB.min.x - h0 };
+  for (const p of [...modele.parts]) {
+    modele.root.remove(p);
+    if (p !== tete1 && p !== ov) p.traverse((o) => o.geometry?.dispose());
+  }
+  // tube vide : une deuxième tête, seule
+  const tete2 = buildProcedural(builders, tete1.name, { quality: qualite }).root;
+
+  let A = null; // angles des verrous (les mêmes pour les deux têtes)
+  function tete(assemblage) {
+    assemblage.position.set(0, 0, 0);
+    assemblage.rotation.set(0, 0, 0);
+    assemblage.updateMatrixWorld(true);
+    const refT = piecesParRepere(assemblage);
+    const T = (role) => (P.T[role] ? parRef(refT, P.T[role]) : []);
+    const tLance = boite(T('lance')[0]).max.x;
+    const bAxe = boite(T('axesVerrous')[0]);
+    const xPivot = (bAxe.min.x + bAxe.max.x) / 2, yo = Math.abs((bAxe.min.y + bAxe.max.y) / 2) / D;
+    A ||= anglesVerrous(yo, D, rodI);
+    const gLance = new THREE.Group();
+    assemblage.add(gLance);
+    for (const role of ROLES_LANCE) for (const o of T(role)) gLance.attach(o);
+    // verrous : chacun tourne autour de sa goupille
+    const verrous = T('verrous').map((v) => {
+      const b = boite(v);
+      const piv = new THREE.Group();
+      assemblage.add(piv);
+      piv.userData.s = Math.sign((b.min.y + b.max.y) / 2) || 1;
+      piv.position.set(xPivot, piv.userData.s * yo * D, 0);
+      piv.updateMatrixWorld(true);
+      piv.attach(v);
+      return piv;
+    });
+    const piston = T('piston')[0], ressortP = T('ressortPiston')[0];
+    const bRP = boite(ressortP), pPiston = piston.position.x, pRP = ressortP.position.x;
+    assemblage.rotation.z = Math.PI; // lance vers le collet (−X), comme la coupe
+    const groupe = new THREE.Group();
+    groupe.add(assemblage);
+    const course = 0.45 * D; // course de la douille de rétraction (valeur non validée, voir l'en-tête)
+    return {
+      groupe, longueur: tLance, course, parts: assemblage.userData.parts,
+      /** replie (0 → 1) : le overshot tire la lance, la douille replie les verrous ; alesage : tube pompé dans les tiges,
+       *  les verrous frottent dans l'alésage ; sinon ils sont ouverts (posé, verrouillé). */
+      poser({ replie = 0, alesage = false } = {}) {
+        const a0 = alesage ? A.alesage : A.ouvert;
+        const aV = mix(a0, A.replie, entre(replie, 0.2, 1));
+        for (const v of verrous) v.rotation.z = -v.userData.s * aV;
+        gLance.position.x = course * replie;
+        // piston repoussé par les verrous qui se replient (course 0,35 D, valeur non validée) ; son ressort s'écrase
+        const p = 0.35 * D * Math.max(0, Math.min(1, (aV - a0) / (A.replie - a0)));
+        piston.position.x = pPiston - p;
+        const s = (bRP.max.x - bRP.min.x - p) / (bRP.max.x - bRP.min.x);
+        ressortP.scale.x = s;
+        ressortP.position.x = bRP.min.x + (pRP - bRP.min.x) * s;
+      },
+    };
+  }
+
+  // Overshot : cliquets de levage autour de leur axe (overshots.js, unités d : axe à 3,35 d de la bouche et 0,24 d de
+  // l'axe, pointe intérieure du crochet à [−2,72 ; −0,28] de l'axe du cliquet), comme creerTete.
+  function overshot(assemblage) {
+    assemblage.position.set(0, 0, 0);
+    assemblage.rotation.set(0, 0, 0);
+    assemblage.updateMatrixWorld(true);
+    const refO = piecesParRepere(assemblage);
+    const cliquets = parRef(refO, P.O.cliquets).map((c) => {
+      const b = boite(c);
+      const piv = new THREE.Group();
+      assemblage.add(piv);
+      piv.userData.s = Math.sign((b.min.y + b.max.y) / 2) || 1;
+      piv.position.set(3.35 * dO, piv.userData.s * 0.24 * dO, 0);
+      piv.updateMatrixWorld(true);
+      piv.attach(c);
+      return piv;
+    });
+    const xPointe = (3.35 - 2.72) * dO;
+    const rayonPointe = (a) => 0.24 * dO + 2.72 * dO * Math.sin(a) - 0.28 * dO * Math.cos(a);
+    const angle = (r) => { let a = -0.2, b = 0.5; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (rayonPointe(m) < r) a = m; else b = m; } return (a + b) / 2; };
+    const A_FERME = angle(0.0003);
+    // rayon de la lance à xR du bout de la lance (vers le collet : +)
+    const rLance = (xR) => {
+      const u = xR / D + 0.95;
+      if (u >= 0.95 || u < 0.02) return 0;
+      for (let i = 1; i < PROFIL_LANCE.length; i++) {
+        const [r0, u0] = PROFIL_LANCE[i - 1], [r1, u1] = PROFIL_LANCE[i];
+        if (u <= u1) return (r0 + ((r1 - r0) * (u - u0)) / (u1 - u0 || 1)) * D;
+      }
+      return 0;
+    };
+    // la lance tenue : pointe des crochets juste sous la tête de la lance, dans le cou, à 1 mm (comme creerTete ; valeur
+    // non validée) ; la bouche dépasse alors le bout de la lance de « bouche » vers la couronne
+    const bouche = 0.55 * D + 0.001 + xPointe;
+    const haut = (assemblage.userData.view?.anchors?.top ?? boite(assemblage).max.x) - bouche;
+    assemblage.rotation.z = Math.PI; // câble vers le collet (−X)
+    assemblage.position.x = bouche;
+    const groupe = new THREE.Group();
+    groupe.add(assemblage);
+    return {
+      groupe, bouche, haut, parts: assemblage.userData.parts,
+      /** ecart : hauteur (m) du overshot au-dessus de la place où il tient la lance ; ses cliquets s'écartent sur la tête
+       *  de la lance, puis se referment dessous. */
+      poser(ecart = 0) {
+        const xP = Math.max(0, ecart) - bouche + xPointe;
+        const r = Math.max(rLance(xP), rLance(xP + 0.003));
+        const a = r > 0 ? Math.max(A_FERME, angle(r + 0.0004)) : A_FERME;
+        for (const c of cliquets) c.rotation.z = -c.userData.s * a;
+      },
+    };
+  }
+
+  return { tetes: [tete(tete1), tete(tete2)], overshot: overshot(ov), bague };
 }
