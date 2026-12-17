@@ -423,6 +423,20 @@
 .sm-coupe-btn { min-height: 36px; padding: 0 12px; }
 .sm-coupe-btn.sm-icone { width: 36px; padding: 0; }
 @media (pointer: coarse) { .sm-coupe-btn { min-height: var(--pouce); } .sm-coupe-btn.sm-icone { width: var(--pouce); } }
+/* séquence, moment clé au ralenti : marque « Ralenti » en haut à gauche de la vue (couleurs des noms orange) */
+.sm-coupe-ralenti {
+  position: absolute; left: 8px; top: 8px; margin: 0; display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 9px 2px 7px; border-radius: 6px; border-left: 3px solid #ff8a00; background: rgba(48, 26, 8, .86);
+  font: 700 12.5px/1.5 'IBM Plex Sans', system-ui, sans-serif; letter-spacing: .05em; text-transform: uppercase; color: #ffb366;
+  pointer-events: none; opacity: 0; transition: opacity .25s;
+}
+.sm-coupe-ralenti.visible { opacity: 1; }
+.sm-coupe-ralenti svg { flex: none; }
+.sm-coupe-ralenti small { font: 600 11.5px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0; color: #fff; }
+@media (pointer: coarse) { .sm-coupe-ralenti { font-size: 13.5px; } .sm-coupe-ralenti small { font-size: 12.5px; } }
+/* fondu enchaîné coupe ↔ vue « Tête » : l'image d'avant, posée sur le rendu, s'efface (coupe.js) */
+.sm-coupe-vue .sm-coupe-voile { pointer-events: none; }
+.sm-coupe-vue .sm-coupe-voile[hidden] { display: none; }
 
 /* ---------------------------------------------------------------- quiz, lien, mode démo */
 .sm-quiz {
