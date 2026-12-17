@@ -34,6 +34,14 @@ export function creerVoix() {
       u.voice = voix; u.lang = voix.lang; u.rate = 1;
       SY.speak(u);
     },
+    /** Dit une courte phrase d'un personnage (sans couper la lecture en cours : elle passe après) ; seulement si
+     *  l'appareil a une voix française. */
+    parler(texte) {
+      if (!SY || !(voix || choisir())) return;
+      const u = new SpeechSynthesisUtterance(texte);
+      u.voice = voix; u.lang = voix.lang; u.rate = 1.05;
+      SY.speak(u);
+    },
     taire,
     detruire() {
       taire();

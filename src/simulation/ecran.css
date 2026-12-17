@@ -78,6 +78,8 @@
 .sm-etat b { display: inline-block; min-width: 108px; padding: 3px 8px; border-radius: 999px; text-align: center; font: 600 12px/1.2 'IBM Plex Sans', system-ui, sans-serif; }
 .sm-etat.ferme b { background: #2c3a48; color: #dfe7ef; box-shadow: inset 0 0 0 1px #4a5b6d; }
 .sm-etat.ouvert b { background: transparent; color: #9fd8a8; box-shadow: inset 0 0 0 1px #4f8a5a; }
+.sm-etat.vert b { background: transparent; color: #8fe39a; box-shadow: inset 0 0 0 1px #3f9a4c; }
+.sm-etat.rouge b { background: rgba(200, 40, 30, 0.18); color: #ff9a8e; box-shadow: inset 0 0 0 1px #b8423a; }
 .sm-etat.mouvement b { background: var(--accent-doux); color: #ffc49b; box-shadow: inset 0 0 0 1px #9a5a2e; }
 
 /* ------------------------------------------------------------ cycle : étape en cours, frise, commandes */
@@ -100,6 +102,23 @@
 .sm-etape .sm-attente { color: #ffd2b0; font-size: 13px; }
 .sm-etape .sm-phase { color: #ffd166; font-size: 13.5px; font-weight: 600; }
 .sm-etape .sm-phase::before { content: '▸ '; }
+/* consigne de sécurité (porte de l'enceinte, interverrouillage) : bande jaune et noire à gauche, comme la
+   signalisation de chantier */
+.sm-etape .sm-consigne {
+  position: relative; margin-top: 8px; padding: 6px 10px 7px 16px; border-radius: 8px; overflow: hidden;
+  background: rgba(255, 209, 102, .1); color: #fbe9bd; font-size: 13.5px; line-height: 1.4;
+}
+.sm-etape .sm-consigne::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: repeating-linear-gradient(-45deg, #f2c200 0 5px, #16140d 5px 10px); }
+.sm-etape .sm-consigne strong { display: block; margin-bottom: 1px; color: #ffd166; font: 700 14px/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+/* ce que dit un personnage : bulle au-dessus de sa tête (placée par l'écran à chaque image) ; au-dessus des panneaux
+   (z-index 5) : la consigne dite reste lisible les quelques secondes où elle est affichée */
+.sm-parole {
+  position: absolute; z-index: 5; left: 0; top: -14px; max-width: 250px; padding: 6px 11px 8px; border-radius: 12px;
+  background: rgba(250, 248, 240, .96); color: #16140d; font: 600 15px/1.3 'IBM Plex Sans', system-ui, sans-serif;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .45); pointer-events: none; will-change: transform;
+}
+.sm-parole::after { content: ''; position: absolute; left: var(--pointe, 50%); bottom: -8px; margin-left: -8px; border: 8px solid transparent; border-bottom: 0; border-top-color: rgba(250, 248, 240, .96); }
+.sm-parole small { display: block; color: #6b6558; font: 700 11px/1.2 'IBM Plex Sans', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .sm-etape.attente { border-color: var(--accent); }
 .sm-etape-jauge { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .06); display: none; }
 .sm-etape-jauge b, .sm-frise-etape i b { display: block; height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
@@ -242,6 +261,8 @@
   .sm-etape.deplie #etTexte { display: block; }
   .sm-etape .sm-attente { padding: 0 8px; margin-top: 2px; }
   .sm-etape .sm-phase { padding: 0 8px; margin-top: 0; font-size: 13px; }
+  .sm-etape .sm-consigne { margin: 4px 8px 0; font-size: 12.5px; }
+  .sm-parole { max-width: 190px; font-size: 13.5px; }
   .sm-etape-jauge { display: block; }
 
   .sm-commandes { display: grid; gap: 6px; }

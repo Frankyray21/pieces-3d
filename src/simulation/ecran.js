@@ -93,6 +93,7 @@ function monter(app, id, options, relancer) {
   app.innerHTML = `
   <div class="sm-sim">
     <div class="sm-vue" id="vue"></div>
+    <div class="sm-parole" id="parole" aria-hidden="true" hidden><small id="paroleQui"></small><span id="paroleTxt"></span></div>
     <header class="sm-barre">
       <a class="sm-retour" href="#" aria-label="Retour aux simulations">${ICONES.prec}<span>Simulations</span></a>
       <div class="sm-titre"><strong>${esc(M.titre)}</strong><span id="sous"></span></div>
@@ -121,6 +122,7 @@ function monter(app, id, options, relancer) {
         </div>
         <p id="etTexte"></p>
         <p class="sm-phase" id="etPhase" aria-live="polite" hidden></p>
+        <p class="sm-consigne" id="etConsigne" role="status" hidden><strong>Consigne de sécurité</strong><span id="etConsigneTxt"></span></p>
         <p class="sm-attente" id="attente" hidden>Fin de l'étape : <strong>Suivant</strong> pour continuer.</p>
         <i class="sm-etape-jauge" aria-hidden="true"><b id="etJauge"></b></i>
       </div>
@@ -503,20 +505,21 @@ function monter(app, id, options, relancer) {
   mesTete.addEventListener('click', () => deplierMesures(mesTete.getAttribute('aria-expanded') !== 'true'));
   const ETATS = { ouvert: 'ouvert', ouverte: 'ouvert', ouverts: 'ouvert', ouvertes: 'ouvert', 'fermé': 'ferme', 'fermée': 'ferme', 'fermés': 'ferme', 'fermées': 'ferme', 'en mouvement': 'mouvement' };
   let lignes = [];
-  // m.mesures() → [[nom, valeur, nonValidee?]] : une valeur sans référence porte un astérisque et la note sous la liste
-  // ('note' : l'astérisque est déjà dans la valeur, à côté du seul chiffre non validé)
+  // m.mesures() → [[nom, valeur, nonValidee?, etat?]] : une valeur sans référence porte un astérisque et la note sous
+  // la liste ('note' : l'astérisque est déjà dans la valeur, à côté du seul chiffre non validé) ; etat ('vert', 'rouge')
+  // impose la couleur de la pastille (porte de l'enceinte : couleur du voyant de la barrure)
   function majMesures() {
-    const L = m.mesures(accel).map(([k, v, nv]) => [k, nv && nv !== 'note' ? `${v}*` : v, nv]);
+    const L = m.mesures(accel).map(([k, v, nv, et]) => [k, nv && nv !== 'note' ? `${v}*` : v, nv, et]);
     if (lignes.length !== L.length) {
       $('#mesListe').innerHTML = L.map(() => '<div><dt></dt><dd><b></b></dd></div>').join('');
       lignes = [...$$('#mesListe > div')].map((d) => ({ k: d.querySelector('dt'), v: d.querySelector('b'), dd: d.querySelector('dd') }));
     }
-    L.forEach(([k, v], i) => {
+    L.forEach(([k, v, , et], i) => {
       const l = lignes[i];
       if (l.k.textContent !== k) l.k.textContent = k;
       if (l.v.textContent !== v) {
         l.v.textContent = v;
-        const etat = ETATS[v] || '';
+        const etat = et || ETATS[v] || '';
         l.dd.className = etat ? `sm-etat ${etat}` : '';
       }
     });
@@ -555,6 +558,45 @@ function monter(app, id, options, relancer) {
     const el = $('#etPhase');
     el.hidden = !ph;
     el.textContent = ph || '';
+  }
+
+  // Consigne de sécurité en cours (machine.consigne(), facultatif) : bandeau dans l'étape.
+  let consigneAff = null;
+  function majConsigne() {
+    const c = (typeof m.consigne === 'function' && m.consigne()) || null;
+    if (c === consigneAff) return;
+    consigneAff = c;
+    $('#etConsigne').hidden = !c;
+    $('#etConsigneTxt').textContent = c || '';
+  }
+  // Ce que dit un personnage (machine.parole(), facultatif) : bulle au-dessus de sa tête, et dite à voix haute quand le
+  // son ou la lecture des étapes est en marche.
+  const bulle = $('#parole'), vueEl = $('#vue');
+  let paroleAff = null, _pv = null, paroleL = -1, paroleW = 0;
+  function majParole() {
+    const pa = (typeof m.parole === 'function' && m.parole()) || null;
+    const txt = pa?.texte || null;
+    if (txt !== paroleAff) {
+      paroleAff = txt;
+      bulle.hidden = !txt;
+      if (txt) {
+        $('#paroleQui').textContent = pa.qui || '';
+        $('#paroleTxt').textContent = `« ${txt} »`;
+        paroleL = -1;
+        if (!pause && (voix.actif || sons.actif)) voix.parler(txt);
+      }
+    }
+    if (!txt) return;
+    _pv = (_pv || pa.point.clone()).copy(pa.point).project(sc.camera);
+    const dehors = _pv.z > 1 || Math.abs(_pv.x) > 1.05 || Math.abs(_pv.y) > 1.05;
+    bulle.style.visibility = dehors ? 'hidden' : '';
+    if (dehors) return;
+    const L = vueEl.clientWidth, H = vueEl.clientHeight;
+    if (paroleL !== L) { paroleL = L; paroleW = bulle.offsetWidth; } // largeur relue au changement de texte ou d'écran
+    // la bulle reste dans l'écran (téléphone) ; sa pointe suit la tête de celui qui parle
+    const x = (_pv.x + 1) / 2 * L, g = Math.max(6, Math.min(L - paroleW - 6, x - paroleW / 2));
+    bulle.style.setProperty('--pointe', `${Math.max(14, Math.min(paroleW - 14, x - g)).toFixed(1)}px`);
+    bulle.style.transform = `translate3d(${g.toFixed(1)}px,${((1 - _pv.y) / 2 * H).toFixed(1)}px,0) translate(0,-100%)`;
   }
 
   // ---------------------------------------------------------------- clavier
@@ -611,6 +653,8 @@ function monter(app, id, options, relancer) {
     sc.trembler(pause ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
     majPhase();
+    majConsigne();
+    majParole();
     const p = reprise && m.progression ? m.progression() : 0;
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
     $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;
