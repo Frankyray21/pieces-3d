@@ -1411,7 +1411,8 @@ void main() {
         surChemin(queue, i, Math.max(0, s - vit * (dansTiges ? TRAINE_TIGES : TRAINE)));
         const c = dansTiges || s < 0.5 ? cEau : cBoue;
         // au-dessus du collet : dans la galerie, pas montrée ; tiges : les filets naissent et se fondent en douceur ; entre
-        // les tubes (passage d'un centimètre), un filet sur deux : sinon ils se touchent et font un trait continu
+        // les tubes (passage d'un centimètre), un filet sur deux : sinon ils se touchent et font un trait continu (fondus
+        // 0,08 et 0,04 du chemin : valeurs non validées)
         const a = dansTiges ? Math.min(1, s / 0.08, (1 - s) / 0.04) : x < -prof || i % 2 ? 0 : 1;
         col[i * 4] = c.r; col[i * 4 + 1] = c.g; col[i * 4 + 2] = c.b; col[i * 4 + 3] = a;
       }
@@ -1615,20 +1616,27 @@ void main() {
     const pris = [...noms];
     let k = 0;
     for (const [x, txt, cl, cote] of vus) {
-      _p.set(x, cote * (R.trou + 0.02), 0).applyMatrix4(tout.matrixWorld).project(camera); // bord du trou, sur la tranche
-      const ax = ((_p.x + 1) / 2) * l, ay = ((1 - _p.y) / 2) * h;
-      if (_p.z > 1 || ax < 2 || ax > l - 2 || ay < 2 || ay > h - 2) continue; // ancre hors de la vue
-      const s = calqueProf.children[k] || calqueProf.appendChild(document.createElement('span'));
-      if (s.textContent !== txt || s.className !== cl) { // taille mesurée seulement quand le texte change
-        s.textContent = txt;
-        s.className = cl;
-        s.dataset.w = s.offsetWidth; s.dataset.h = s.offsetHeight;
+      // un numéro de tige peut se poser ailleurs que le milieu de sa tige : il glisse le long d'elle pour laisser passer un
+      // nom (ou pour entrer dans la vue) ; un repère de profondeur reste à sa place
+      let s = null, place = null, ax = 0, ay = 0;
+      for (const d of cl === 'tige' ? GLISSE_TIGE : [0]) {
+        _p.set(x + d, cote * (R.trou + 0.02), 0).applyMatrix4(tout.matrixWorld).project(camera); // bord du trou, sur la tranche
+        ax = ((_p.x + 1) / 2) * l; ay = ((1 - _p.y) / 2) * h;
+        if (_p.z > 1 || ax < 2 || ax > l - 2 || ay < 2 || ay > h - 2) continue; // ancre hors de la vue
+        s ||= calqueProf.children[k] || calqueProf.appendChild(document.createElement('span'));
+        if (s.textContent !== txt || s.className !== cl) { // taille mesurée seulement quand le texte change
+          s.textContent = txt;
+          s.className = cl;
+          s.dataset.w = s.offsetWidth; s.dataset.h = s.offsetHeight;
+        }
+        place = placerRepere(pris, ax, ay, +s.dataset.w, +s.dataset.h, cote > 0, l, h);
+        if (place) break;
       }
-      const place = placerRepere(pris, ax, ay, +s.dataset.w, +s.dataset.h, cote > 0, l, h);
       if (!place) continue; // pas de place libre : pas montré (le span sert au repère suivant)
       k++;
       s.style.setProperty('--l', `${place.lg}px`);
       s.style.setProperty('--dx', `${place.dx}px`);
+      s.toggleAttribute('data-decale', place.dx > 3); // trait au milieu de la boîte : pas de bord de couleur à gauche
       s.style.transform = `translate(${ax}px, ${ay}px)`;
     }
     while (calqueProf.children.length > k) calqueProf.lastChild.remove();
@@ -1636,7 +1644,10 @@ void main() {
   /** Place d'un repère d'ancre (ax, ay) : trait vertical de longueur lg (16 px, puis plus long par pas de 22 px), boîte
    *  w × hh au bout (au-dessus de l'ancre si haut, sinon dessous), trait au bord gauche de la boîte ou plus à droite (dx :
    *  la boîte glisse à gauche, au bord droit de la vue ou pour laisser passer un nom). Hors des rectangles pris (marge
-   *  3 px), dans la vue. Ajoute la boîte et le trait à pris et rend { lg, dx }, ou null s'il n'y a pas de place. */
+   *  3 px), dans la vue. Ajoute la boîte et le trait à pris et rend { lg, dx }, ou null s'il n'y a pas de place.
+   *  (Pas de 22 px, 4 longueurs, marge 3 px : valeurs non validées, réglées à l'œil.) */
+  // décalages (m) essayés pour un numéro de tige, le long de sa tige de 3,05 m (valeurs non validées, réglées à l'œil)
+  const GLISSE_TIGE = [0, -0.4, 0.4, -0.8, 0.8, -1.2, 1.2];
   function placerRepere(pris, ax, ay, w, hh, haut, l, h) {
     const libre = (r) => pris.every((q) => r.x1 + 3 <= q.x0 || r.x0 >= q.x1 + 3 || r.y1 + 3 <= q.y0 || r.y0 >= q.y1 + 3);
     const dxMin = Math.max(0, Math.ceil(ax - 1 + w - (l - 2))), dxMax = Math.min(w - 4, Math.floor(ax - 3));
