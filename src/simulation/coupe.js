@@ -1230,7 +1230,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       _c.copy(_p).lerp(cam0, w);
       _v.copy(_q).lerp(vise0, w);
     } else if (sq?.cam) { // séquence : caméra le long du trou (d : distance relative ; 1 : comme la descente)
-      const d = sq.cam.d;
+      // vue étroite (téléphone debout) : un peu plus loin, pour garder presque la même longueur de trou à l'écran
+      const d = sq.cam.d * Math.max(1, Math.pow(Math.tan(0.52) / tanH, 0.8));
       _c.set(xD + 0.4 * d, 0.25 * d, 2.8 * d).applyMatrix4(tout.matrixWorld);
       _v.set(xD, 0, 0).applyMatrix4(tout.matrixWorld);
     }
