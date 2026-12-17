@@ -18,6 +18,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { fichier } from './outils.js';
+import { retoucherRack } from './rack-tiges.js';
 
 export const X_VISITE = 2.0;
 export const PONT = 9 * 0.0254; // dessus du plancher
@@ -304,6 +305,8 @@ export async function chargerPlancher({ qualite, foreuse = 'stm', progres = () =
   });
   for (const l of lumieres) l.parent.remove(l);
   groupe.updateMatrixWorld(true);
+  // rack à tiges : rallonges de la patte du bas retirées, bouts mâles filetés des tiges (rack-tiges.js)
+  groupe.userData.rack = retoucherRack(groupe, pdt);
 
   return {
     groupe,
