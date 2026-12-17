@@ -674,10 +674,11 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- lien vers l'étape en cours
 
   $('#lien').addEventListener('click', async () => {
-    const opts = [...options.filter((o) => !/^(etape\d+|demo)$/.test(o)), `etape${m.etape + 1}`];
+    const opts = [...options.filter((o) => !/^(etape\d+|demo|sequence|chap\d+)$/.test(o)), `etape${m.etape + 1}`];
     if (coupe?.ouvert && !opts.includes('coupe')) opts.push('coupe');
     if (coupe?.ouvert && coupe.grande && !opts.includes('grande')) opts.push('grande');
-    if (coupe?.ouvert && coupe.vueTete && !opts.includes('tete')) opts.push('tete');
+    if (coupe?.ouvert && coupe.vueTete && !coupe.enSequence && !opts.includes('tete')) opts.push('tete');
+    if (coupe?.ouvert && coupe.enSequence) opts.push(coupe.chapitreEnCours > 1 ? `chap${coupe.chapitreEnCours}` : 'sequence');
     if (m.fond && profDepart !== PROF_DEFAUT && !opts.some((o) => /^prof\d+$/.test(o))) opts.push(`prof${profDepart}`);
     const url = new URL(location.href);
     url.hash = [id, ...opts].join('+');
@@ -721,7 +722,8 @@ function monter(app, id, options, relancer) {
   $('#demoStop').addEventListener('click', () => basculerDemo(false));
 
   // coupe du trou (foreuses au diamant) : bouton « Coupe du trou », touche C, ou adresse …#stm-1500+coupe (+grande :
-  // agrandie, +tete : vue de la tête du tube intérieur)
+  // agrandie, +tete : vue de la tête du tube intérieur, +sequence : tout le cycle chapitre par chapitre, +chap5 : à partir
+  // du chapitre 5)
   if (m.fond) {
     // remontée le long des tiges jusqu'au collet : la vue principale montre la place de travail au collet et la coupe
     // se ferme pour la laisser voir ; au départ d'une descente, la vue principale va aussi au collet
@@ -757,9 +759,12 @@ function monter(app, id, options, relancer) {
     const hCycle = () => sim.style.setProperty('--h-cycle', `${elCmd.offsetHeight}px`);
     if (typeof ResizeObserver !== 'undefined') { const roCycle = new ResizeObserver(hCycle); roCycle.observe(elCmd); defaire.push(() => roCycle.disconnect()); }
     hCycle();
-    if (options.includes('coupe') || options.includes('tete')) majCoupe(true);
+    const oChap = options.map((o) => /^chap(\d+)$/.exec(o)).find(Boolean);
+    const oSeq = options.includes('sequence') || !!oChap;
+    if (options.includes('coupe') || options.includes('tete') || oSeq) majCoupe(true);
     if (options.includes('grande')) coupe.agrandir(true);
-    if (options.includes('tete')) coupe.tete(true);
+    if (options.includes('tete') && !oSeq) coupe.tete(true);
+    if (oSeq) coupe.sequence(true, oChap ? Number(oChap[1]) - 1 : 0);
     majDefile();
   }
   // adresse …#stm-1500+etape3 : ouvre directement l'étape 3 ; …+demo : lance le mode démo
