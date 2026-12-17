@@ -729,6 +729,7 @@ function monter(app, id, options, relancer) {
     // se ferme pour la laisser voir ; au départ d'une descente, la vue principale va aussi au collet
     coupe = creerCoupe(app.querySelector('.sm-sim'), {
       serie: m.carottier,
+      qualite,
       auCollet: (quand) => {
         if (m.vues.collet) allerVue(m.vues.collet);
         if (quand === 'arrivee') majCoupe(false);
