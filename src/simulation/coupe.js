@@ -19,6 +19,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { esc } from './outils.js';
 import { lisereBouge, REMPLI_BOUGE, LISERE_BOUGE } from './lisere.js';
+import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
 const SERIES = {
@@ -354,6 +355,7 @@ function demiAnneau(rI, rE, x0, x1, mat, seg = 32) {
  *  du groupe du trou (les hachures suivent son axe). */
 function matCatalogue(base, plan, sens = 1, angle = 0) {
   const m = base.clone();
+  m.userData.catalogue = true; // vraie couleur gardée : pas de teinte de présentation ni de remplissage orange
   m.side = THREE.DoubleSide;
   m.clippingPlanes = [plan];
   m.clipShadows = true;
@@ -377,7 +379,7 @@ function matCatalogue(base, plan, sens = 1, angle = 0) {
   float wH = fwidth(tH), fH = fract(tH), dH = min(fH, 1.0 - fH);
   float ligne = (1.0 - smoothstep(0.12 - wH, 0.12 + wH, dH)) * (1.0 - smoothstep(0.1, 0.22, wH));
   if (!gl_FrontFacing) {
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.25) * (1.0 - 0.5 * ligne); // teinte de la pièce gardée : les pièces se distinguent
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.12) * (1.0 - 0.5 * ligne); // vraie teinte de la pièce, à peine éclaircie : les pièces se distinguent
     normal = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
     metalnessFactor *= 0.3; roughnessFactor = max(roughnessFactor, 0.6);
     #ifdef USE_CLEARCOAT
@@ -716,7 +718,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           const faites = new Map();
           const coupee = (o, sens) => {
             const cle = `${o.material.uuid}:${sens}`;
-            if (!faites.has(cle)) { const m = lisereBouge(matCatalogue(o.material, planCoupe, sens, tout.rotation.z)); faites.set(cle, m); mats.push(m); }
+            if (!faites.has(cle)) {
+              const m = lisereBouge(matCatalogue(o.material, planCoupe, sens, tout.rotation.z));
+              // reflets du studio du catalogue (dôme sombre) : l'oxyde noir reste noir, comme dans le catalogue
+              if (renderer) { m.envMap = studioCatalogue(renderer); m.envMapIntensity = INTENSITE_STUDIO; }
+              faites.set(cle, m); mats.push(m);
+            }
             o.material = faites.get(cle);
             o.castShadow = o.receiveShadow = ombres;
           };
@@ -1550,7 +1557,8 @@ void main() {
     // (ou du tube plein qu'il remonte), puis la tiennent ; vue éclatée : fermés
     if (ovCat && overshot.visible) ovCat.poser(e > 0.001 ? 1 : TI.g.position.x + X_LANCE - glisse - overshot.position.x);
     // couleur des pièces, l'une après l'autre (comme une présentation)
-    const allume = (m, c, on) => { m.emissive?.set(on ? c : 0x000000); m.emissiveIntensity = on ? 0.55 : 0; };
+    // (pièces du catalogue : leur vraie couleur, pas de teinte ; leur nom dit ce qu'elles sont)
+    const allume = (m, c, on) => { const v = on && !m.userData.catalogue; m.emissive?.set(v ? c : 0x000000); m.emissiveIntensity = v ? 0.55 : 0; };
     const ordre = ['overshot', 'tete', 'interieur', 'exterieur', 'arrache', 'couronne', 'carotte'];
     const nAllume = eclatee ? Math.min(ordre.length, Math.floor(tEclat / 0.9) + 1) : 0;
     const on = (id) => eclatee && ordre.indexOf(id) < nAllume && e > 0.6;
@@ -1593,7 +1601,7 @@ void main() {
         k != null ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
     ], k != null);
     for (const ms of Object.values(MATS_MOB)) for (const m of ms) if (m.userData.lisere) m.userData.lisere.value = 0;
-    if (mob) for (const [, b] of bougeMob) for (const id of b.ids) for (const m of MATS_MOB[id]) { m.emissive.set(BOUGE); m.emissiveIntensity = REMPLI_BOUGE; if (m.userData.lisere) m.userData.lisere.value = LISERE_BOUGE; }
+    if (mob) for (const [, b] of bougeMob) for (const id of b.ids) for (const m of MATS_MOB[id]) { m.emissive.set(BOUGE); m.emissiveIntensity = m.userData.catalogue ? 0 : REMPLI_BOUGE; if (m.userData.lisere) m.userData.lisere.value = LISERE_BOUGE; }
 
     // ----- eau : descend entre les tubes (bleue), remonte le long de la paroi (boueuse) ; filets : tête et traîne
     const debit = k != null ? (k < 0.68 ? 0 : entre(k, 0.68, 0.72) * 0.8) : (f.eau || 0);

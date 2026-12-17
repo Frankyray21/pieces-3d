@@ -27,7 +27,7 @@
 // bague d'appui (appui de l'épaulement). On garde la moitié arrière (z ≤ 0, plan de coupe du catalogue) ; les tranches
 // coupées sont hachurées comme dans le catalogue.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { buildProcedural } from '../viewer/assembly.js';
 import { applyState, sectionPlane } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
@@ -889,12 +889,12 @@ export function creerTete({ serie = 'BQ' } = {}) {
     return { texte, allume: allumes, bouge, centre: xVu(centre + h), largeur, plan };
   }
 
+  // reflets : le studio sombre du catalogue (pas une pièce claire) : les pièces de la tête gardent leurs vraies couleurs,
+  // celles du catalogue (oxyde noir, acier foncé, ressorts verts, joints jaunes)
   function environnement(renderer) {
     if (scene.environment || !renderer) return;
-    const pm = new THREE.PMREMGenerator(renderer);
-    scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
-    pm.dispose();
-    scene.environmentIntensity = 0.6;
+    scene.environment = studioCatalogue(renderer);
+    scene.environmentIntensity = INTENSITE_STUDIO;
   }
 
   return {
