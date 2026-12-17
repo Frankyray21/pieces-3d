@@ -59,7 +59,7 @@ const CHAPITRES = [
   { titre: 'Tube plein : la soupape ferme, la pression monte', fordia: '1:03', vue: 'tete', d: 9, fore: true, passe: [0.93, 1] },
   { titre: 'Fin de passe : on lève les tiges', fordia: '1:31', vue: 'tete', d: 9, k: [0, 0.066] },
   {
-    titre: 'L\'arrache-carotte casse la carotte', fordia: '1:16 et 1:23', vue: 'pres', d: 8, k: [0.066, 0.11],
+    titre: 'L\'arrache-carotte casse la carotte', fordia: '1:16 et 1:23', vue: 'pres', d: 8, k: [0.03, 0.1],
     texte: 'Les tiges montent : l\'arrache-carotte (core lifter), une bague fendue dans son boîtier (core lifter case), serre la carotte (core) et la casse au fond. Elle reste dans le tube intérieur. Vidéo Fordia : il faut 2 à 3 tonnes pour casser une carotte B.',
   },
   {
@@ -885,12 +885,16 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     overshot: ['Overshot (wireline)', false], ti: ['Tube intérieur plein (inner tube)', false], tv: ['Tube intérieur vide (inner tube)', false],
     tiges: ['Tiges et tube extérieur (rods, outer tube)', true], carotte: ['Carotte (core)', false],
   };
-  const ENSEMBLES_MOB = { 'overshot+ti': 'Overshot et tube intérieur plein', 'ti+tiges': 'Tiges, tubes et carotte', 'tiges+tv': 'Tiges et tubes' };
+  const ENSEMBLES_MOB = {
+    'overshot+ti': 'Overshot et tube intérieur plein', 'ti+tiges': 'Tiges et tubes (rods, tubes)', 'carotte+ti+tiges': 'Tiges, tubes et carotte',
+    'carotte+ti': 'Tube intérieur et carotte', 'tiges+tv': 'Tiges et tubes (rods, tubes)',
+  };
   const MATS_MOB = { overshot: [overshot.children[0].material], ti: TI.mats, tv: TV.mats, tiges: [matExt, matCouronne, matJaune], carotte: [TI.carotte.material] };
   const precMob = new Map(), bougeMob = new Map(); // clé (ids joints par +) → { ids, nom, verbe, sens, a, b (étendue, repère du trou), t }
   let horlogeMob = 0;
-  /** liste : [id, visible, x (place, repère du trou), a, b (étendue de la pièce)] ; actif : faux en vue éclatée ou « Tête ». */
-  function mobiles(dt, actif, liste) {
+  /** liste : [id, visible, x (place, repère du trou), a, b (étendue de la pièce)] ; actif : faux en vue éclatée ou « Tête » ;
+   *  cassee : fin de passe (la carotte ne rentre plus dans le tube : cassée, elle monte avec lui). */
+  function mobiles(dt, actif, liste, cassee = false) {
     if (!actif) { bougeMob.clear(); precMob.clear(); return; }
     if (!(dt > 0)) return; // pause : les noms restent
     horlogeMob += dt;
@@ -912,7 +916,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const seul = ids.length === 1;
       const nom = ENSEMBLES_MOB[cle] || (seul ? MOB[cle][0] : ids.map((id) => MOB[id][0]).join(' et '));
       const pl = seul ? MOB[cle][1] : true, sens = Math.sign(bloc[0].v);
-      const verbe = cle === 'carotte' ? (sens < 0 ? 'entre dans le tube' : 'descend') : sens < 0 ? (pl ? 'montent' : 'monte') : (pl ? 'descendent' : 'descend');
+      const verbe = cle === 'carotte' ? (sens < 0 ? (cassee ? 'cassée, elle monte' : 'entre dans le tube') : 'descend')
+        : sens < 0 ? (pl ? 'montent' : 'monte') : (pl ? 'descendent' : 'descend');
       for (const [c, b] of bougeMob) if (c !== cle && b.ids.some((id) => ids.includes(id))) bougeMob.delete(c); // une pièce : un seul nom
       bougeMob.set(cle, { ids, nom, verbe, sens, a: Math.min(...bloc.map((m) => m.a)), b: Math.max(...bloc.map((m) => m.b)), t: horlogeMob });
       i = j;
@@ -927,13 +932,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   };
   /** Noms des pièces qui bougent dans la coupe, au-dessus du trou (plus haut pendant un trajet : les numéros des tiges
    *  sont juste au-dessus du trou), avec un trait jusqu'à la pièce et une flèche dans le sens du mouvement vu à
-   *  l'écran. items : [{ nom, verbe, x (ancre, repère du trou), sens (±1), rot (rotation : pas de flèche) }]. */
+   *  l'écran. items : [{ nom, verbe, x (ancre, repère du trou), y (hauteur de l'ancre, 0 : axe), sens (±1), rot (rotation :
+   *  pas de flèche), info (pièce dont on parle, sans mouvement : bleu-vert) }]. */
   function nommerBouge(items, haut) {
     const l = vue.clientWidth, h = vue.clientHeight, vus = [];
     for (const it of items) {
-      _f1.set(it.x, 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
+      _f1.set(it.x, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       if (_f1.z > 1 || Math.abs(_f1.x) > 1.02 || Math.abs(_f1.y) > 1.02) continue;
-      _f2.set(it.x + (it.sens || 1) * 0.05, 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
+      _f2.set(it.x + (it.sens || 1) * 0.05, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       _f3.set(it.x, R.trou, 0).applyMatrix4(tout.matrixWorld).project(camera);
       vus.push({ it, x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, yBord: ((1 - _f3.y) / 2) * h, ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI });
     }
@@ -945,6 +951,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       n++;
       if (s.dataset.nom !== v.it.nom) { s.dataset.nom = v.it.nom; s.firstChild.textContent = v.it.nom; }
       if (s.dataset.verbe !== v.it.verbe) { s.dataset.verbe = v.it.verbe; s.lastChild.textContent = v.it.verbe; }
+      s.classList.toggle('bouge', !v.it.info);
+      s.classList.toggle('info', !!v.it.info);
       const fl = s.children[1], icone = v.it.rot ? 'rot' : 'fl';
       if (fl.dataset.i !== icone) { fl.dataset.i = icone; fl.innerHTML = v.it.rot ? TOURNE : FLECHE; }
       const rot = v.it.rot ? '' : `rotate(${Math.round(v.ang)}deg)`;
@@ -1141,14 +1149,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // ----- pièces qui bougent : orange, avec leur nom, une flèche et un mot (pas en vue éclatée)
     const xVueC = trajet ? xD : xFin; // milieu de la vue, le long du trou (ancre des noms)
     const mob = !(eclatee || e > 0.001) && !(teteOn && TT); // (en vue éclatée, les pièces s'écartent : pas un mouvement)
+    // hors séquence, l'overshot attend dans les tiges avant sa descente et le tube plein y reste après sa remontée : ils
+    // suivent alors les tiges (fin de passe, pose du tube vide) sans être en jeu, pas de nom pour eux
+    const enJeu = (a, b) => k == null || !!sq?.pos || (k >= a && k < b);
     mobiles(mob ? dt : 0, mob, [
-      ['overshot', overshot.visible, overshot.position.x, overshot.position.x - 0.42, overshot.position.x + 0.02],
-      ['ti', TI.g.visible, TI.g.position.x, TI.g.position.x + X_LANCE, TI.g.position.x],
-      ['tv', TV.g.visible, TV.g.position.x, TV.g.position.x + X_LANCE, TV.g.position.x],
+      ['overshot', overshot.visible && enJeu(0.1, 0.66), overshot.position.x, overshot.position.x - 0.42, overshot.position.x + 0.02],
+      ['ti', TI.g.visible && enJeu(0, 0.66), TI.g.position.x, TI.g.position.x + X_LANCE, TI.g.position.x],
+      ['tv', TV.g.visible && enJeu(0.68, 2), TV.g.position.x, TV.g.position.x + X_LANCE, TV.g.position.x],
       ['tiges', true, carottier.position.x, X_FIN - 6, carottier.position.x],
-      // haut de la carotte : pendant le forage seulement (ensuite, elle suit son tube)
-      ['carotte', k == null && TI.g.visible && passe > 0.01, TI.g.position.x + TI.carotte.position.x, null, null],
-    ]);
+      // haut de la carotte : pendant le forage et quand elle casse (ensuite, elle suit son tube)
+      // (cassée : son nom peut se poser n'importe où sur elle, la vue de près ne montre pas son haut)
+      ['carotte', TI.g.visible && (k == null ? passe > 0.01 : k < 0.12), TI.g.position.x + TI.carotte.position.x, null,
+        k != null ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
+    ], k != null);
     if (mob) for (const [, b] of bougeMob) for (const id of b.ids) for (const m of MATS_MOB[id]) { m.emissive.set(BOUGE); m.emissiveIntensity = id === 'carotte' ? 0.32 : 0.5; }
 
     // ----- eau : descend entre les tubes (bleue), remonte le long de la paroi (boueuse)
@@ -1252,8 +1265,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     calqueBouge.hidden = !mob;
     if (!mob && calqueBouge.childElementCount) calqueBouge.replaceChildren();
     if (mob) {
-      const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.b), sens: b.sens }));
+      // trait jusqu'à la paroi du tube extérieur (tiges), du tube intérieur, ou jusqu'à l'axe (carotte, overshot)
+      const yMob = (ids) => (ids.includes('tiges') ? (R.extI + R.extD) / 2 : ids.includes('carotte') || ids.includes('overshot') ? 0 : (R.intI + R.intD) / 2);
+      const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.b), y: yMob(b.ids), sens: b.sens }));
       if ((f.rpm || 0) > 30 && k == null) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC, xCollet, -0.1), rot: true });
+      // séquence, vue de près du fond : la pièce dont on parle (sans mouvement propre)
+      if (sq?.c.vue === 'pres') items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', x: TI.g.position.x - 0.045, y: (R.carotte + R.intD) / 2, info: true });
       nommerBouge(items, trajet ? 40 : 12);
     }
 
