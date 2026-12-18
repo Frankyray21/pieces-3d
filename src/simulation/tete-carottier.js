@@ -57,7 +57,8 @@ const PAGES = {
   NQ: {
     taille: 'N', carottier: 'P021', tete: 'P022', overshot: 'P032', d: 0.05,
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', goupilleBase: '9', vis: '10', guide: '11', ressortPiston: '12', piston: '13', corpsHaut: '14', verrous: '15', axesVerrous: '16', indicatrice: '17', epaulement: '18', bille: '19', corpsBas: '20', ecrou: '21', broche: '22', soupapes: '23', rondelles: '24', butees: ['25', '27'], boitier: '26', ressort: '28', ecrouBas: '29', bouchon: '30', graisseur: '31' },
-    O: { cliquets: '17', axe: '16', coques: ['13', '9', '8', '14', '15'] },
+    // fines : pièces du overshot trop fines pour le trait orange (goupille de sûreté et son anneau, safety pin, repère 18)
+    O: { cliquets: '17', axe: '16', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '20', arretoir: '17', arrache: '18', boitier: '19' },
     pages: 'tête page 22, carottier page 21, overshot page 32',
   },
@@ -454,7 +455,10 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const ATTACHES = {
     lance: [T('lance')[0], b1 + 0.5 * D, -0.3 * D, false],
     baseLance: [T('baseLance')[0], b1 - 0.2 * D, 0.3 * D, true],
-    douille: [T('douille')[0], cx(T('douille'), 0.75), -0.5 * D, false],
+    // douille : en N, aux 3/4 de sa longueur, son point tombait à moins de 80 px de celui des verrous (chapitre 13) : le
+    // nom du bloc « Overshot, lance et douille » allait sur la base de lance, et la douille n'était pas soulignée (comme
+    // elle l'est en B) ; au milieu de sa longueur en N (0,5, à l'œil, valeur non validée)
+    douille: [T('douille')[0], cx(T('douille'), P.taille === 'N' ? 0.5 : 0.75), -0.5 * D, false],
     verrous: [verrouHaut, xPivot + 1.2 * D, -(yo + 0.45) * D, false],
     piston: [piston, cx([piston], 0.4), 0.2 * D, true],
     ressortPiston: [ressortP, cx([ressortP]), 0.18 * D, true],
@@ -555,7 +559,12 @@ export function creerTete({ serie = 'BQ' } = {}) {
   for (const [role, objs] of parRole) unite(objs, PIECES[role] ? role : null, coqueDe(role));
   unite([interieur], 'interieur', 'interieur');
   unite([carotte], 'carotte', null, false, 'carotte');
-  for (const p of PIECES.overshot) unite([p], 'overshot', (P.O.coques || []).includes(String(p.userData.partRef)) ? 'overshot' : null);
+  // pièces fines du overshot (P.O.fines : l'anneau de la goupille de sûreté de l'overshot N) : pas de nom de pièce, donc
+  // jamais soulignées ; leur trait orange en faisait un cercle orange bien visible quand le overshot bouge (lot 5, NQ)
+  for (const p of PIECES.overshot) {
+    const r = String(p.userData.partRef);
+    unite([p], (P.O.fines || []).includes(r) ? null : 'overshot', (P.O.coques || []).includes(r) ? 'overshot' : null);
+  }
   for (const piv of cliquets) unite([piv.userData.cliquet], 'cliquets', null, false, 'cliquet');
   // Arêtes vives (verrous, cliquets) : au premier soulignement, la pièce prend la copie de sa géométrie avec les arêtes
   // (geometrieAretes, faite une seule fois) et la garde ; la géométrie d'origine est libérée (carte graphique) dès
