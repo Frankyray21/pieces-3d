@@ -1,4 +1,4 @@
-# Vidéo explicative de la Simulation (STM-1500) : sécurité de l'enceinte et récupération de la carotte
+# Vidéo explicative de la Simulation (STM-1500 et DR1500-U) : sécurité de l'enceinte et récupération de la carotte
 
 Vidéo sans son, 1280×720, H.264, faite image par image à partir de la Simulation (version b53ac7a), sans filmer en
 temps réel : l'horloge de la page est pilotée (`performance.now` et `requestAnimationFrame` remplacés, voir
@@ -26,6 +26,19 @@ Variables de `rendu.cjs` : `PORT`, `OUT`, `W`/`H` (fenêtre, 960×540 par défau
 cadence de chaque plan est alors ajustée au temps qui reste, 3 images/s au moins ; la durée de chaque image est notée
 dans le journal et respectée au montage), `ESSAI=1` (images fixes de contrôle, puis attente du fichier `OUT/GO`).
 `fusion.py` réunit des segments faits par plusieurs rendus (ex. segment 1 refait à 12 images/s).
+
+`MACHINE=dr1500-u` (variable lue par `rendu.cjs`, `titres.py`, `montage.sh` et `planche.py`) fait la même vidéo pour
+la DR1500-U (carottier NQ) : page `#dr1500-u`, nom sur la carte de début, foreur à la télécommande, règle de la carte
+de fin avec l'exception du dead man (mettre `FIN=5.5` pour la lire). `rendu.cjs` lit la chronologie de l'étape 1 dans
+la page (`m.chrono` et changements de la ligne « en ce moment », fichier `OUT/chrono.json`) : la durée des plans et
+les titres de l'étape 1 s'y calent. `PLAN_SEQ` (JSON) choisit les chapitres de la Séquence et leur durée.
+
+```
+MACHINE=dr1500-u OUT=/tmp/videodr PLAN_SEQ='[[11,0.35,4],[12,0.2,6],[13,0.25,6],[14,0.15,4.5],[17,0.2,5],[18,0.3,5.5],[19,0.3,6]]' \
+  NODE_PATH=/opt/node-tools/node_modules node rendu.cjs
+MACHINE=dr1500-u FIN=5.5 ./montage.sh /tmp/videodr dr1500-u-securite-enceinte-et-carotte.mp4
+MACHINE=dr1500-u python3 planche.py dr1500-u-securite-enceinte-et-carotte.mp4 /tmp/videodr/titres.ass dossier/
+```
 
 Les titres (en bas de l'image, termes anglais entre parenthèses pour les pièces du trou) sont dans `titres.py`.
 Aucune image de la vidéo Fordia n'est utilisée.

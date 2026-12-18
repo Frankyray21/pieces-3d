@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Planche de 6 images-clés de la vidéo (au milieu de 6 titres choisis), images seules et planche 3 × 2.
 
-Usage : python3 planche.py video.mp4 titres.ass dossier_sortie
+Usage : [MACHINE=dr1500-u] python3 planche.py video.mp4 titres.ass dossier_sortie
+(DR1500-U : signe du foreur, porte verrouillée, coupe du forage, verrous repliés, tube plein qui remonte, tube vide
+verrouillé.)
 """
 import os
 import re
@@ -34,6 +36,15 @@ CHOIX = [
     ('Il tire', 0.6, 'cle-5-verrous-replies'),
     ('Ses verrous', 0.6, 'cle-6-tube-vide-verrouille'),
 ]
+if os.environ.get('MACHINE', '').startswith('dr1500'):
+    CHOIX = [
+        ('Avant de démarrer', 0.6, 'cle-1-signe-du-foreur'),
+        ('Il ferme la porte', 0.85, 'cle-2-porte-fermee-et-verrouillee'),
+        ('La couronne', 0.6, 'cle-3-carotte-entre-dans-le-tube'),
+        ('Il tire', 0.6, 'cle-4-verrous-replies'),
+        ('Le treuil', 0.5, 'cle-5-tube-plein-remonte'),
+        ('Ses verrous', 0.7, 'cle-6-tube-vide-verrouille'),
+    ]
 images = []
 for debut, part, nom in CHOIX:
     t = next(((a, b, x) for a, b, x in titres if x.startswith(debut)), None)
