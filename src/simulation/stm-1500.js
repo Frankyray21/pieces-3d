@@ -247,7 +247,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     xf.fillStyle = gr; xf.fillRect(0, 0, 256, 256);
   }
   const alphaFlaque = new THREE.CanvasTexture(cf);
-  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x4b463f, roughness: 0.05, metalness: 0, transparent: true, alphaMap: alphaFlaque, depthWrite: false, envMapIntensity: 1.6 }));
+  // eau boueuse : sombre (on y voit surtout le reflet des lampes du toit), comme les flaques de la galerie (plancher.js)
+  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.05, metalness: 0, transparent: true, alphaMap: alphaFlaque, depthWrite: false, envMapIntensity: 3 }));
   flaque.rotation.x = -Math.PI / 2;
   flaque.position.set(FRONT - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
@@ -1609,10 +1610,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         // l'eau sort autour de la tige (espace annulaire), coule le long du front et éclabousse un peu
         fx.emettre('boue', Math.round(k * 4 * Math.random() + k), p, new THREE.Vector3(-0.12, -0.35, 0), 0.12);
         if (Math.random() < k * 0.7) fx.emettre('eau', 3, p, new THREE.Vector3(-0.45, 0.05, 0), 0.35);
-        // brume : eau pulvérisée au collet et par les tiges qui tournent (entre la plaque de pied et la tête)
+        // brume : eau pulvérisée au collet et par les tiges qui tournent (entre la plaque de pied et la tête) ; taux
+        // d'émission : valeurs d'aspect, non validées
         const fore = e.etape === 1 || e.etape === 3;
-        if (fore && Math.random() < dt * 5 * k) fx.emettre('brume', 1, p, _vB.set(-0.12, 0.06, 0), 0.05);
-        if (fore && Math.random() < dt * 3 * k * (e.rpm / TR_MIN)) {
+        if (fore && Math.random() < dt * 8 * k) fx.emettre('brume', 1, p, _vB.set(-0.12, 0.06, 0), 0.05);
+        if (fore && Math.random() < dt * 4 * k * (e.rpm / TR_MIN)) {
           _pB.set(MECA.footX - 0.4 - Math.random() * 0.8, ROD.y, 0).applyMatrix4(groupes.get('Mat')?.matrix || _mI);
           fx.emettre('brume', 1, machine.localToWorld(_pB), _vB.set(0, 0.05, 0), 0.12);
         }

@@ -13,8 +13,9 @@ const SORTES = {
   // goutte qui tombe d'un tube ou d'un joint mouillé : plus grosse et plus claire (reflet), pour qu'on la voie
   goutte: { c: [0.72, 0.76, 0.8], a: 0.85, t: 0.022, vie: [0.5, 0.9], g: 9.8, tr: 0.1, cr: 0, rebond: 0 },
   air: { c: [0.55, 0.57, 0.6], a: 0.16, t: 0.12, vie: [0.8, 1.6], g: -0.05, tr: 2.2, cr: 0.6, rebond: 0 },
-  // brume : eau de forage pulvérisée au collet et par les tiges qui tournent
-  brume: { c: [0.62, 0.64, 0.66], a: 0.07, t: 0.2, vie: [2.5, 4.5], g: -0.03, tr: 0.9, cr: 0.16, rebond: 0 },
+  // brume : eau de forage pulvérisée au collet et par les tiges qui tournent ; elle s'étale et reste un moment dans
+  // l'air de la galerie (aspect : valeurs non validées)
+  brume: { c: [0.62, 0.64, 0.66], a: 0.085, t: 0.24, vie: [3, 5.5], g: -0.03, tr: 0.9, cr: 0.2, rebond: 0 },
 };
 
 function texturePoint() {
