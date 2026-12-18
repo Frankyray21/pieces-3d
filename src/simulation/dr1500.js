@@ -324,7 +324,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     if (etape !== 0) return enc.dehors(b);
     S_MARCHE.pose(Math.min(t, S_MARCHE.duree), b);
     if (t < S_MARCHE.duree) b.bloc = S_MARCHE;
-    if (t < S_MARCHE.signe[1] + 0.9) b.signe = t;
+    if (t < S_MARCHE.signe[1] + 1.3) b.signe = t; // (le foreur repose la main sur le levier en 1 s)
     return b;
   }
   /** Porte fermée et verrou engagé (voyant vert) : les fonctions hydrauliques sont permises. */
@@ -343,11 +343,11 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const _aDir = new THREE.Vector3(), _af = new THREE.Vector3(), _ag = new THREE.Vector3(), _ad = new THREE.Vector3(), _ap = new THREE.Vector3();
   const HAUT = new THREE.Vector3(0, 1, 0);
   const epA = [new THREE.Vector3(), new THREE.Vector3()]; // épaules (estimées)
-  const pasAide = { pieds: [new THREE.Vector3(), new THREE.Vector3()], bob: 0, phase: 0, ampleur: 0 };
+  const pasAide = { pieds: [new THREE.Vector3(), new THREE.Vector3()], centre: new THREE.Vector3(), bob: 0, phase: 0, ampleur: 0 };
   const mainsA = [new THREE.Vector3(), new THREE.Vector3()];
   const regardA = new THREE.Vector3();
   const prisesA = [0, 1].map(() => ({ point: new THREE.Vector3(), axe: new THREE.Vector3() }));
-  const poseAide = { pieds: pasAide.pieds, cap: 0, bob: 0, mains: [null, null], poids: [1, 1], prises: [null, null], serre: [1, 1], regard: regardA, balance: pasAide, souffle: 0 };
+  const poseAide = { pieds: pasAide.pieds, centre: pasAide.centre, cap: 0, bob: 0, mains: [null, null], poids: [1, 1], prises: [null, null], serre: [1, 1], regard: regardA, balance: pasAide, souffle: 0 };
   /** Trajet de l'aide-foreur à l'instant t de l'étape : position au sol, cap, pas faits ; out.b : porte, mains, regard. */
   function trajetAide(t, out) {
     const b = enceinteA(e.etape, t, out.b);
@@ -366,8 +366,12 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     _aDir.sub(_tb.p).setY(0);
     trajetAide(t, _ta);
     const dep = _aDir.length(), kd = Math.min(1, dep / 0.06);
+    // part des pas qui le fait avancer (le reste : il tourne sur place) : le pied posé reste fixe au sol (allure) ;
+    // petits pas quand il tourne sur place (ampleur réglée sur la vitesse d'avance, comme pour la STM-1500)
+    const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
+    const vPas = Math.min(v, dep / (t + 0.12 - Math.max(0, t - 0.12)) + 0.3);
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
-    allure(_ta.p, _ta.cap, _ta.d, v, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null);
+    allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     const f = _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), g = _ag.set(f.z, 0, -f.x); // devant, gauche
     for (let i = 0; i < 2; i++) epA[i].copy(_ta.p).addScaledVector(g, (i ? -1 : 1) * aide.mesures.demiEpaules).setY(SOL_PL + aide.mesures.hauteurEpaule);
     const poitrine = _ap.copy(epA[0]).add(epA[1]).multiplyScalar(0.5).addScaledVector(HAUT, -0.1);
@@ -405,7 +409,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // le voyant de la porte passer au vert ; alors seulement il démarre la rotation.
   const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(foreur.objet);
-  const POSTE_F = new THREE.Vector3(-4.55, 0, 1.61), CAP_F = Math.PI / 2; // derrière la télécommande, face à +x
+  // derrière la télécommande, face à +x : assez près (le ventre à une dizaine de centimètres du bord de la tablette) et
+  // le dos penché pour que les mains tiennent les palettes, bras presque tendus vers le bas (à −4,55 m et 0,16 rad, les
+  // poignets restaient à 8 cm des palettes ; valeurs non validées)
+  const POSTE_F = new THREE.Vector3(-4.44, 0, 1.61), CAP_F = Math.PI / 2;
   const LEVIERS = [new THREE.Vector3(-4.071, 1.095, 1.47), new THREE.Vector3(-4.071, 1.095, 1.75)]; // palettes tenues (gauche, droite)
   const POIGNETS = LEVIERS.map((l) => l.clone().add(new THREE.Vector3(-0.1, 0.0, 0))); // poignets derrière les palettes
   const COMMANDES = new THREE.Vector3(-4.1, 1.05, 1.61); // pont de la télécommande (voyants, leviers)
@@ -415,7 +422,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const prisesF = LEVIERS.map((l) => ({ point: l.clone(), axe: new THREE.Vector3(0, 1, 0) }));
   const serreF = [1, 1];
   let foreurPose = false;
-  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainD], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.16 };
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainD], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.33 };
   // Signe : épaule gauche du foreur (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur part)
   const EPAULE_F = new THREE.Vector3(POSTE_F.x, 1.6, POSTE_F.z - 0.18);
   const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
@@ -423,8 +430,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const _fA = new THREE.Vector3(), _fB = new THREE.Vector3(), _fd = new THREE.Vector3(), _fp = new THREE.Vector3(), _bF = enc.etat();
   /** Main gauche du foreur qui fait signe à l'aide-foreur, u s après le début du signe (geste de la STM-1500). */
   function geste(u) {
-    // (montée en 0,65 s : les leviers de la télécommande sont plus bas que la manette de la STM, la main monte de 1 m)
-    const k = Math.min(lisse(u / 0.65), 1 - lisse((u - FIN_SIGNE - 0.3) / 0.6));
+    // (montée en 0,9 s : les leviers de la télécommande sont plus bas que la manette de la STM, la main monte de 1 m)
+    const k = Math.min(lisse(u / 0.9), 1 - lisse((u - FIN_SIGNE - 0.3) / 1.0));
     // A : main levée vers l'aide-foreur, au-dessus de la télécommande ; B : bras tendu vers la porte
     _fd.subVectors(aide.articulations.tete, EPAULE_F).setY(0).normalize();
     _fA.copy(EPAULE_F).addScaledVector(_fd, 0.3).setY(EPAULE_F.y + 0.42);
@@ -432,7 +439,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     _fd.subVectors(OUVERTURE, EPAULE_F).setY(0).normalize();
     _fB.copy(EPAULE_F).addScaledVector(_fd, 0.56).setY(EPAULE_F.y + 0.02);
     // vers la porte, un peu en arrière, de nouveau vers la porte (deux fois)
-    const w = lisse((u - 0.95) / 0.4) - 0.45 * lisse((u - 1.4) / 0.25) + 0.45 * lisse((u - 1.7) / 0.3);
+    // (un peu plus posé que pour la STM-1500 : la main vient de plus bas)
+    const w = lisse((u - 0.95) / 0.5) - 0.45 * lisse((u - 1.45) / 0.3) + 0.45 * lisse((u - 1.8) / 0.35);
     _fp.lerpVectors(_fA, _fB, w);
     mainG.lerpVectors(POIGNETS[0], _fp, k);
     // main ouverte, à plat, dans le prolongement du bras
