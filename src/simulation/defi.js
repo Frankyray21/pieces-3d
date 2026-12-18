@@ -128,7 +128,7 @@ const CHOIX = [
   },
 ];
 
-// Questions de bon sens SST ajoutées (à valider par le formateur).
+// Questions de bon sens SST ajoutées (validées par le formateur le 18 déc. 2026).
 const BON_SENS = [
   {
     id: 'tige',
@@ -137,7 +137,6 @@ const BON_SENS = [
     choix: ['J\'attends l\'arrêt complet avant d\'aller le chercher.', 'Je le ramasse vite, la main loin de la tige.', 'Je le pousse du pied vers moi.'],
     explication: 'Ne jamais passer la main près d\'une tige qui tourne. Et personne près de la foreuse quand une fonction hydraulique marche.',
     consigne: 'deadman',
-    aValider: true,
   },
   {
     id: 'epi',
@@ -145,7 +144,6 @@ const BON_SENS = [
     question: 'Quels équipements de protection portes-tu ?',
     choix: ['Tous ceux exigés : casque, lunettes, protecteurs auditifs, bottes de sécurité…', 'Seulement le casque : le reste est au choix.', 'Aucun, si je reste derrière la console.'],
     explication: 'Les équipements de protection exigés se portent en tout temps sur la place de forage.',
-    aValider: true,
   },
 ];
 
@@ -611,7 +609,6 @@ export function installerDefi(racine) {
         </dl>
         ${taux >= 0.8 ? '<p class="df-badge">' + ICONES.bouclier + ' Badge « Consignes » gagné</p>' : ''}
         <div class="df-rappel"><p>Les consignes</p><ul>${Object.values(CONSIGNES).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>
-        <p class="df-avalider">★ Questions à valider par le formateur${aVal.length ? ` (${aVal.length} dans cette partie)` : ''} : les questions de bon sens ajoutées (équipements de protection, tige qui tourne) ne viennent pas des consignes.</p>
         <div class="df-actions">
           <button type="button" class="sm-btn primaire df-gros" data-rejouer data-focus>Rejouer</button>
           <button type="button" class="sm-btn df-gros" data-quitter>Retour à la simulation</button>
