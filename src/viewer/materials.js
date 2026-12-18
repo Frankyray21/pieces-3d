@@ -397,7 +397,7 @@ function finOf(m) {
 // couleur est calculée en linéaire puis passe par le même rendu de tons.
 const capShader = (dir) => `#include <dithering_fragment>
   if (!gl_FrontFacing) {
-    float hatch = step(0.72, fract((gl_FragCoord.x ${dir > 0 ? '+' : '-'} gl_FragCoord.y) * 0.12));
+    float hatch = step(0.72, fract((gl_FragCoord.x ${dir > 0 ? '+' : '-'} gl_FragCoord.y) * 0.12 / uPasHachures));
     vec3 cap = mix(diffuseColor.rgb, vec3(1.0), 0.45);
     vec4 capColor = vec4(mix(cap, cap * 0.4, hatch), 1.0);
     #if defined( TONE_MAPPING )
@@ -406,13 +406,25 @@ const capShader = (dir) => `#include <dithering_fragment>
     gl_FragColor = linearToOutputTexel(capColor);
   }`;
 
+/**
+ * Pas des hachures des coupes, en pixels du rendu par pixel CSS : 1 (défaut) comme avant. Une vue qui rend à plus d'un
+ * pixel par pixel CSS (téléphone, écran fin) y met son rapport de pixels : les hachures gardent le même pas à l'écran
+ * (sinon, deux fois plus serrées, elles se fondent en gris clair).
+ */
+export const PAS_HACHURES = { value: 1 };
+
 /** Programme du matériau : relief de surface (si finition) et capuchon de coupe (sens des hachures dir). */
 function setupProgram(m, cap, dir = 1) {
   const fin = finOf(m);
   if (!fin && !cap) return;
   m.onBeforeCompile = (shader) => {
     if (fin) injectSurface(shader, fin);
-    if (cap) shader.fragmentShader = shader.fragmentShader.replace('#include <dithering_fragment>', capShader(dir));
+    if (cap) {
+      shader.uniforms.uPasHachures = PAS_HACHURES;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uPasHachures;')
+        .replace('#include <dithering_fragment>', capShader(dir));
+    }
   };
   const key = `${fin ? `surf${fin.grain ? '-grain' : ''}${fin.rust ? '-rust' : ''}${fin.wear ? '-wear' : ''}${fin.usure ? '-usure' : ''}` : ''}${cap ? `-section-cap-${dir}` : ''}`;
   m.customProgramCacheKey = () => key;

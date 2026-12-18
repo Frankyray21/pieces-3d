@@ -44,6 +44,9 @@ const PIECES = [
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 const BOUGE = 0xff8a00; // pièce qui bouge : orange (comme la vue « Tête » et la sélection du catalogue)
+// vue « Tête » : pièces soulignées d'un trait orange à la fois, au plus (règle de François : seule la pièce qui bouge, ou
+// dont on parle, est soulignée ; quand tout bouge, la vue devenait orange)
+const MAX_SOULIGNES = 2;
 // Pièce qu'on nomme (vue « Pièces ») : même orange, plus doux. Plus de couleurs de présentation (bleu, vert, rouge) :
 // François (2026-12-17) : « retire les couleurs non réalistes comme le bleu » ; chaque pièce garde sa vraie couleur.
 const NOMMEE = 0xff8a00;
@@ -549,6 +552,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // ---------------------------------------------------------------- scène
   let renderer = null;
+  // Finesse du rendu (pixels du rendu par pixel CSS). Vue « Tête » : celle de la qualité choisie (scene.js appareil() :
+  // 1,25 en basse, 1,5 en moyenne, 1,75 en haute), pas plus que l'écran. À 2 (téléphone), les traits des arêtes du
+  // catalogue (1 pixel du rendu) devenaient deux fois plus minces à l'écran et les hachures des coupes deux fois plus
+  // serrées : sur le petit écran, elles se fondaient en gris clair et la tête paraissait pâle, délavée. Ordinateur
+  // (écran à 1 pixel par pixel CSS) : rien ne change. Et 2,5 fois moins de pixels à calculer en basse.
+  const PR_COUPE = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
+  const PR_TETE = Math.min(PR_COUPE, qualite?.dpr || 2);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 2.3, 0.1, 40);
   // lumière : ciel doux, soleil en haut à gauche devant (il fait les ombres des tubes et de la carotte dans le trou),
@@ -1177,7 +1187,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!on && seq) sequence(false);
     if (on && !renderer) {
       renderer = new THREE.WebGLRenderer({ canvas: toileRendu, antialias: true, alpha: true, preserveDrawingBuffer: true });
-      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+      renderer.setPixelRatio(PR_COUPE);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.localClippingEnabled = true;
@@ -1876,6 +1886,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const sceneVue = vueT ? 'tete' : 'trou';
     if (fondu.de && fondu.de !== sceneVue) commencerFondu(); else avancerFondu(dtReel);
     fondu.de = sceneVue;
+    // finesse du rendu (après la copie du fondu : changer la finesse efface le canevas)
+    const pr = vueT ? PR_TETE : PR_COUPE;
+    if (renderer.getPixelRatio() !== pr) renderer.setPixelRatio(pr);
     renderer.render(vueT ? TT.scene : scene, camera);
 
     // noms des pièces qui bougent (coupe du trou), et la rotation des tiges pendant le forage
@@ -1950,6 +1963,43 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     voile.style.opacity = (1 - lisse(p)).toFixed(3);
   }
   const visibleDans = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  let sensNomsTete = 1; // ordre de pose des noms de la vue « Tête » gardé d'une image à l'autre (1 : de gauche à droite)
+  /** Vue « Tête » : place un nom comme placerNom (y : ancre voulue, bas : sous le dessin), sans chevaucher les noms
+   *  posés (rects) ; de plus, si possible, sa boîte ne couvre aucun trait posé (traits : { x, y0, y1 }) et son trait
+   *  (de x = xT jusqu'à la pièce, en yP) ne traverse aucun nom posé (sur téléphone, les noms longs prennent presque toute
+   *  la largeur et s'étagent). On cherche d'abord en s'écartant du dessin (un nom posé sur le dessin cache les pièces).
+   *  Coût d'une place : sur le dessin, 10 + 6 par cran de plus ; trait qui traverse un nom ou boîte sur un trait : 4 ;
+   *  loin du dessin : 0,2 par cran. Rend { ay : ancre de la place la moins chère, cout } ; ajoute la boîte et le trait
+   *  aux listes. */
+  function placerNomTete(rects, traits, px, w, y, bas, h, xT, yP) {
+    const x0 = px - 10, x1 = px - 10 + w;
+    const boite = (yy) => (bas ? [yy + 8, yy + 28] : [yy - 26, yy - 6]);
+    const trait = (yy) => (bas ? [yP, yy + 8] : [yy - 6, yP]);
+    const dans = (yy) => { const [a, b] = boite(yy); return a >= 2 && b <= h - 2; };
+    const libre = (yy) => { const [a, b] = boite(yy); return rects.every((r) => x1 + 6 <= r.x0 || x0 >= r.x1 + 6 || a >= r.y1 + 4 || b + 4 <= r.y0); };
+    const net = (yy) => {
+      const [a, b] = boite(yy), [t0, t1] = trait(yy);
+      return traits.every((t) => t.x < x0 - 3 || t.x > x1 + 3 || t.y1 <= a || t.y0 >= b)
+        && rects.every((r) => xT < r.x0 - 3 || xT > r.x1 + 3 || r.y1 <= t0 || r.y0 >= t1);
+    };
+    const pas = bas ? 25 : -25;
+    // places : crans de 25 px de part et d'autre de l'ancre, et tout contre chaque nom posé (dessus, dessous : les noms
+    // s'empilent serrés même si leurs ancres diffèrent de quelques pixels)
+    const places = [...Array.from({ length: 9 }, (_, i) => y + i * pas), ...Array.from({ length: 8 }, (_, i) => y - (i + 1) * pas)];
+    for (const r of rects) places.push(bas ? r.y1 - 4 : r.y0 + 2, bas ? r.y0 - 32 : r.y1 + 30);
+    let pris = y, cout = 60;
+    for (const yy of places) {
+      const d = (yy - y) * Math.sign(pas); // > 0 : en s'écartant du dessin
+      const c = d >= 0 ? 0.2 * (d / 25) : 4 + 6 * (-d / 25);
+      if (c >= cout || !dans(yy) || !libre(yy)) continue;
+      const t = c + (net(yy) ? 0 : 4);
+      if (t < cout) { pris = yy; cout = t; }
+    }
+    const [a, b] = boite(pris), [t0, t1] = trait(pris);
+    rects.push({ x0, x1, y0: a, y1: b });
+    traits.push({ x: xT, y0: Math.min(t0, t1), y1: Math.max(t0, t1) });
+    return { ay: pris, cout };
+  }
   /** Noms des pièces dont on parle, posés au bord du dessin (au-dessus des tiges ou au-dessous), avec un trait jusqu'à
    *  la pièce ; s'ils se chevauchent, ils s'étagent. */
   function nommerTete() {
@@ -1976,11 +2026,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         groupes.get(b.groupe).push({ v, d });
       } else vus.push(v);
     }
-    // nom d'un ensemble : sur sa pièce la plus près du milieu de la vue, mais pas à moins de 80 px d'une pièce nommée
+    // nom d'un ensemble : sur la pièce dont parle d'abord l'explication s'il y en a (ex. les verrous, quand tiges, tête et
+    // tube redescendent), sinon sur sa pièce la plus près du milieu de la vue ; pas à moins de 80 px d'une pièce nommée
     // seule (sinon on croirait qu'il parle de celle-là)
-    const seuls = vus.map((v) => v.x);
+    const seuls = vus.map((v) => v.x), ordreAllume = [...allumesTete];
+    const priorite = (id) => { const i = ordreAllume.indexOf(id); return i < 0 ? 99 : i; };
     for (const cands of groupes.values()) {
-      cands.sort((a, b) => a.d - b.d);
+      cands.sort((a, b) => priorite(a.v.t.id) - priorite(b.v.t.id) || a.d - b.d);
       vus.push((cands.find((c) => seuls.every((x) => Math.abs(x - c.v.x) > 80)) || cands[0]).v);
     }
     const montres = new Set(vus.map((v) => v.t));
@@ -1997,20 +2049,50 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (t.icone !== icone) { t.icone = icone; t.elFl.innerHTML = info?.rot ? TOURNE : FLECHE; t.angle = NaN; t.elFl.style.transform = ''; }
       if (b && !(Math.abs(v.ang - t.angle) <= 1)) { t.angle = v.ang; t.elFl.style.transform = `rotate(${Math.round(v.ang)}deg)`; }
       v.w = t.el.offsetWidth;
+      // nom plus large que la vue (téléphone debout) : en plus petit, sinon il sort du cadre
+      const serre = v.w > l - 14 || (t.el.classList.contains('serre') && v.w > l * 0.8);
+      if (serre !== t.el.classList.contains('serre')) { t.el.classList.toggle('serre', serre); v.w = t.el.offsetWidth; }
     }
-    vus.sort((a, b) => a.x - b.x);
-    const rects = []; // noms déjà posés (aucun chevauchement), et le bouton « Tête entière » s'il est là
+    // pièces soulignées d'un trait orange : une ou deux au plus, parmi celles qui bougent et dont le nom est montré ;
+    // d'abord celles dont parle l'explication, puis celles qui bougent seules (pas d'un bloc), puis les plus près du
+    // milieu. Un bloc qui bouge (tiges, tête et tube) : seulement la pièce qui porte son nom, si l'explication en parle.
+    // Les autres gardent leur couleur.
+    const rang = (v) => (allumesTete.has(v.t.id) ? 2 : 0) + (v.b.groupe ? 0 : 1);
+    TT.souligner(vus.filter((v) => v.b && TT.soulignable(v.t.id) && (!v.b.groupe || allumesTete.has(v.t.id)))
+      .sort((a, b) => rang(b) - rang(a) || priorite(a.t.id) - priorite(b.t.id) || Math.abs(a.x - l / 2) - Math.abs(b.x - l / 2))
+      .slice(0, MAX_SOULIGNES).map((v) => v.t.id));
+    const fixes = []; // le bouton « Tête entière » s'il est là, la marque « Ralenti » : aucun nom dessus
     if (!bEntiere.hidden) {
       const rv = vue.getBoundingClientRect(), rb = bEntiere.getBoundingClientRect();
-      rects.push({ x0: rb.left - rv.left - 4, x1: rb.right - rv.left + 4, y0: rb.top - rv.top - 4, y1: rb.bottom - rv.top + 4 });
+      fixes.push({ x0: rb.left - rv.left - 4, x1: rb.right - rv.left + 4, y0: rb.top - rv.top - 4, y1: rb.bottom - rv.top + 4 });
     }
-    if (ralentiVu) rects.push(rectRalenti()); // ni sur la marque « Ralenti »
-    for (const v of vus) {
-      const px = Math.max(10, Math.min(l - v.w + 2, v.x));
-      // ancre du nom : au-dessus du bord haut (le nom finit 7 px au-dessus) ou au-dessous du bord bas (8 px dessous)
-      const ay = v.t.bas ? placerNom(rects, px, v.w, Math.min(h - 30, Math.max(v.y, v.yBord)), true, h)
-        : placerNom(rects, px, v.w, Math.max(28, Math.min(v.y, v.yBord)), false, h);
-      v.t.el.style.setProperty('--l', `${Math.max(4, v.t.bas ? ay + 8 - v.y : v.y - ay + 7)}px`);
+    if (ralentiVu) fixes.push(rectRalenti());
+    // Noms posés un à un, dans deux ordres : de gauche à droite (comme avant), et de droite à gauche (le nom posé plus
+    // loin du dessin a son trait à gauche des noms posés plus près, puisqu'un nom part de son trait vers la droite : son
+    // trait ne les traverse pas). On garde l'ordre qui pose le moins de noms sur le dessin, puis le moins de traits qui
+    // traversent un nom (coût de placerNomTete) ; l'ordre d'avant reste tant que l'autre n'est pas nettement meilleur
+    // (les noms ne sautent pas d'une image à l'autre).
+    const essais = [];
+    for (const sens of [sensNomsTete, -sensNomsTete]) {
+      const rects = [...fixes], traits = [], places = [];
+      let cout = 0;
+      for (const v of [...vus].sort((a, b) => sens * (a.x - b.x))) {
+        const px = Math.max(10, Math.min(l - v.w + 2, v.x));
+        // ancre du nom : au-dessus du bord haut (le nom finit 7 px au-dessus) ou au-dessous du bord bas (8 px dessous)
+        const r = v.t.bas ? placerNomTete(rects, traits, px, v.w, Math.min(h - 30, Math.max(v.y, v.yBord)), true, h, v.x, v.y)
+          : placerNomTete(rects, traits, px, v.w, Math.max(28, Math.min(v.y, v.yBord)), false, h, v.x, v.y);
+        cout += r.cout;
+        places.push({ v, px, ay: r.ay });
+      }
+      essais.push({ sens, cout, places });
+    }
+    const mieux = essais[1].cout < essais[0].cout - 1 ? essais[1] : essais[0];
+    sensNomsTete = mieux.sens;
+    for (const { v, px, ay } of mieux.places) {
+      const long = Math.max(4, v.t.bas ? ay + 8 - v.y : v.y - ay + 7);
+      v.t.el.style.setProperty('--l', `${long}px`);
+      // s'il faut quand même croiser : le trait le plus long passe sous les noms plus près du dessin
+      v.t.el.style.zIndex = String(Math.max(1, 999 - Math.round(long)));
       v.t.el.style.setProperty('--dx', `${Math.round(v.x - px)}px`);
       v.t.el.style.transform = `translate(${px}px, ${ay}px)`;
     }
@@ -2097,6 +2179,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     get grande() { return grande; },
     tete,
     get vueTete() { return teteOn; },
+    /** Vue « Tête » chargée (essais) : creerTete(), ou null. */
+    get teteVue() { return TT; },
+    /** Vue « Tête » : pièces soulignées d'un trait orange et noms montrés, avec leur place (essais). */
+    get teteNoms() {
+      return {
+        soulignes: TT ? TT.soulignes : [],
+        noms: etTete.filter((t) => t.el.classList.contains('allume')).map((t) => ({ id: t.id, nom: t.elNom.textContent, bouge: t.el.classList.contains('bouge'), place: t.el.style.transform, trait: t.el.style.getPropertyValue('--l') })),
+      };
+    },
     /** Tête du tube intérieur et overshot du catalogue chargés dans la coupe (essais : sinon, formes simples). */
     get piecesCatalogue() { return piecesPretes; },
     vueDepart,
