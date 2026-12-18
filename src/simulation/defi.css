@@ -152,6 +152,21 @@
 @media (pointer: coarse) {
   .df-choix-btn { min-height: 64px; font-size: 18px !important; }
   .df-gros { min-height: 58px; }
+  .df-hud { padding: 6px 8px 6px 18px; gap: 16px; }
+  .df-manche { font-size: 17px; }
+  .df-score { font-size: 22px; }
+  .df-quitter { width: var(--pouce); min-height: var(--pouce); }
+  .df-explication { font-size: 18px; }
+  .df-consigne { font-size: 16px; }
+}
+/* tablette : cartes plus larges, texte plus grand */
+@media (pointer: coarse) and (min-width: 721px) and (min-height: 501px) {
+  .df-carte, .df-reflexe { width: min(660px, 100%); }
+  .df-consigne-haut, .df-toucher .df-zone-retour { width: min(640px, calc(100% - 24px)); }
+  .df-consigne-haut h2 { font-size: 38px; }
+  .df-consigne-haut p:not(.df-type) { font-size: 17px; }
+  .df-situation { font-size: 21px; }
+  .df-verdict { font-size: 32px; }
 }
 @media (max-width: 720px) {
   .df { font-size: 17px; }
@@ -179,7 +194,15 @@
   .df-consigne-haut { top: calc(54px + var(--sh)); left: calc(12px + var(--sg)); transform: none; width: min(340px, 45%); }
   .df-consigne-haut h2 { font-size: 24px; }
   .df-consigne-haut p:not(.df-type):not(.df-clavier-aide) { display: none; }
-  .df-toucher .df-zone-retour { left: auto; right: calc(12px + var(--sd)); transform: none; bottom: calc(8px + var(--sb)); width: min(420px, 52%); max-height: calc(100% - 60px); overflow: auto; }
+  .df-toucher .df-zone-retour { left: auto; right: calc(12px + var(--sd)); transform: none; bottom: calc(8px + var(--sb)); width: min(400px, 46%); max-height: calc(100% - 58px); overflow: auto; }
+  .df-retour { padding: 10px 14px; gap: 6px; }
+  .df-verdict { font-size: 22px; }
+  .df-verdict span { font-size: 19px; }
+  .df-explication, .df-detail { font-size: 14.5px; line-height: 1.35; }
+  .df-consigne { font-size: 13px; padding: 6px 10px; }
+  .df-gros { min-height: 46px; }
+  .df-situation { font-size: 16px; }
+  .df-question h2 { font-size: 24px; }
   .df-reflexe { grid-template-columns: 1fr auto; text-align: left; justify-items: start; gap: 8px 16px; padding: 14px 18px; }
   .df-reflexe > :not(.df-arret) { grid-column: 1; }
   .df-reflexe .df-arret { grid-column: 2; grid-row: 1 / span 4; width: 140px; height: 140px; }

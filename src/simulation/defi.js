@@ -398,7 +398,9 @@ export function installerDefi(racine) {
     const tCree = performance.now();
     const suite = () => { if (performance.now() - tCree < 400) return; partie.i++; manche(); };
     couche.querySelector('[data-suite]').addEventListener('click', suite);
-    couche.querySelector('[data-suite]').focus({ preventScroll: true });
+    const bSuite = couche.querySelector('[data-suite]');
+    bSuite.focus({ preventScroll: true });
+    bSuite.scrollIntoView?.({ block: 'nearest' }); // petit écran : le bouton reste visible
     touches = (k) => { if (k === 'Enter' || k === ' ') { suite(); return true; } return false; };
   }
 
@@ -546,11 +548,11 @@ export function installerDefi(racine) {
     brancherQuitter();
     let t0 = performance.now();
     partie.relancerChrono = () => { t0 = performance.now(); }; // scripts d'essai (captures lentes)
-    const LIMITE = racine.__defi?.limiteReflexe || LIMITE_REFLEXE; // (les scripts d'essai peuvent l'allonger)
+    const limite = () => racine.__defi?.limiteReflexe || LIMITE_REFLEXE; // (les scripts d'essai peuvent l'allonger)
     const jauge = couche.querySelector('.df-temps b');
     let fini = false;
     const tic = () => {
-      const k = Math.min(1, (performance.now() - t0) / LIMITE);
+      const k = Math.min(1, (performance.now() - t0) / limite());
       jauge.style.transform = `scaleX(${1 - k})`;
       if (k >= 1 && !fini) {
         fini = true;
@@ -560,7 +562,7 @@ export function installerDefi(racine) {
     };
     finSurImage = D.sc.surImage(tic);
     // la boucle de rendu peut ralentir : une minuterie garantit la fin à 3 s
-    minuterie = setTimeout(tic, LIMITE + 30);
+    minuterie = setTimeout(tic, limite() + 30);
     function arreter() {
       if (fini) return;
       fini = true;
@@ -568,7 +570,7 @@ export function installerDefi(racine) {
       const b = couche.querySelector('[data-arret]');
       b.disabled = true; b.classList.add('appuye');
       repondre(true, {
-        bonusPts: bonus(t, 400, LIMITE),
+        bonusPts: bonus(t, 400, limite()),
         explication: R.explication, consigne: R.consigne, titre: R.situation,
         detail: `Temps de réaction : <b>${(t / 1000).toFixed(2).replace('.', ',')} s</b> <small>(indicatif, sans valeur réglementaire)</small>`,
       });
