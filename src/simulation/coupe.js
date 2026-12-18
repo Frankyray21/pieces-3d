@@ -1086,7 +1086,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         TT.entiere(entiere);
         if (renderer) {
           TT.environnement(renderer);
-          prechauffer(renderer, TT.scene, camera); // tous ses programmes, pièces cachées comprises (prechauffe.js)
+          // tous ses programmes, pièces cachées comprises (prechauffe.js), et toutes les variantes de matières de ses pièces
+          // (coque entière ou ouverte, soulignée d'un trait orange ou non : tete-carottier.js preparer)
+          TT.preparer(() => prechauffer(renderer, TT.scene, camera));
         }
         taille();
         return TT;
