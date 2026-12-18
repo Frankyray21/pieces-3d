@@ -22,6 +22,7 @@ import { lisereBouge, REMPLI_BOUGE, LISERE_BOUGE } from './lisere.js';
 import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
+import { prechauffer } from './prechauffe.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
 const SERIES = {
@@ -846,14 +847,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // haut du carottier : raccord d'adaptation et raccord de verrouillage, où les verrous de la tête s'ouvrent
         const H = C.haut;
         const hautEch = H && enCoupe(H, []);
-        // programmes des matières compilés avant de montrer les pièces (pas d'à-coup à l'image suivante)
-        if (renderer) {
-          const essai = new THREE.Scene();
-          essai.add(...tetes, echOv);
-          if (basEch) essai.add(basEch.couronne, basEch.alesoir, ...basEch.fixes);
-          if (hautEch) essai.add(hautEch);
-          await renderer.compileAsync?.(essai, camera, scene).catch(() => {});
-        }
         if (detruit) return;
         [TI, TV].forEach((T, i) => {
           const mats = [];
@@ -879,6 +872,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         if (hautEch) monterHaut(H, hautEch, B);
         if (basEch) monterBas(B, basEch);
         construireEau(C.tetes[0].chemin, B?.monte ?? null); // l'eau suit le chemin de la vraie tête (et du vrai bas)
+        // programmes des pièces du catalogue (et de leurs plans de coupe) compilés avant de les montrer, toutes à la fois,
+        // cachées comprises : pas d'à-coup à l'image suivante ni quand une pièce apparaît dans la séquence (prechauffe.js)
+        if (renderer) prechauffer(renderer, scene, camera);
         piecesPretes = true;
       }).catch((err) => console.error(err));
     }
@@ -1051,7 +1047,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         TT.entiere(entiere);
         if (renderer) {
           TT.environnement(renderer);
-          await renderer.compileAsync?.(TT.scene, camera).catch(() => {});
+          prechauffer(renderer, TT.scene, camera); // tous ses programmes, pièces cachées comprises (prechauffe.js)
         }
         taille();
         return TT;
@@ -1277,6 +1273,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     fondu.de = null; voile.hidden = true; // pas de fondu depuis une image d'avant la fermeture
     if (!on && descente) descendre(false);
     if (!on && seq) sequence(false);
+    let premiere = false;
     if (on && !renderer) {
       renderer = new THREE.WebGLRenderer({ canvas: toileRendu, antialias: true, alpha: true, preserveDrawingBuffer: true });
       renderer.setPixelRatio(PR_COUPE);
@@ -1288,12 +1285,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const pm = new THREE.PMREMGenerator(renderer), salle = new RoomEnvironment();
       scene.environment = pm.fromScene(salle, 0.04).texture;
       scene.environmentIntensity = 0.25;
+      // reflets du studio du catalogue (pièces du catalogue, vue « Tête ») préparés tout de suite, avant que pm ne
+      // libère ses programmes de flou : ils servent aux deux (rien à recompiler quand les pièces arrivent)
+      studioCatalogue(renderer);
       pm.dispose(); salle.dispose();
       dessinerRoc();
       chargerPieces(); // tête du tube intérieur et overshot du catalogue
       ro?.observe(vue);
+      premiere = true;
     }
     if (on) taille();
+    // première ouverture : tous les programmes de la coupe (pièces cachées et moitiés avant comprises) compilés d'un
+    // coup, avant la première image, plutôt qu'au fil de la séquence (prechauffe.js)
+    if (premiere) prechauffer(renderer, scene, camera);
     return on;
   }
   panneau.querySelector('[data-fermer]').addEventListener('click', () => { ouvrir(false); panneau.dispatchEvent(new CustomEvent('fermee', { bubbles: true })); });

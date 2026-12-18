@@ -688,10 +688,27 @@ export function creerScene(conteneur, qualite) {
     /** Prépare l'affichage. Sans objet : toute la scène, avant de la montrer (sous l'écran de chargement) : les
      *  matériaux se compilent en parallèle quand le navigateur le permet, rien n'est dessiné pendant ce temps, puis
      *  une image est rendue (textures envoyées à la carte graphique, ombres et post-traitement prêts). Avec un objet
-     *  (o) pas encore dans la scène : ses matériaux, avec les lumières de la scène, pour qu'il apparaisse sans arrêter
-     *  l'image. Sans effet visible si le navigateur ne compile pas en parallèle (compilé au premier rendu). */
+     *  (o) pas encore dans la scène : ses matériaux, avec les lumières de la scène, et ses textures, pour qu'il
+     *  apparaisse sans arrêter l'image. Sans effet visible si le navigateur ne compile pas en parallèle (compilé au
+     *  premier rendu). */
     async preparer(o = null) {
-      if (o) { try { await renderer.compileAsync(o, camera, scene); } catch { /* compilé au premier rendu */ } return; }
+      if (o) {
+        try { await renderer.compileAsync(o, camera, scene); } catch { /* compilé au premier rendu */ }
+        // ses textures (parties visibles) envoyées à la carte graphique avant son arrivée, par petits paquets (tâches
+        // de 8 ms au plus, valeur non validée) : l'image où il apparaît n'a plus à les envoyer toutes d'un coup
+        const tex = new Set();
+        o.traverseVisible((m) => { for (const mat of [].concat(m.material || [])) for (const v of Object.values(mat)) if (v?.isTexture) tex.add(v); });
+        let t0 = performance.now();
+        for (const t of tex) {
+          if (performance.now() - t0 > 8) {
+            await new Promise((r) => setTimeout(r, 0));
+            if (!enCours) return;
+            t0 = performance.now();
+          }
+          try { renderer.initTexture(t); } catch { /* envoyée au premier rendu */ }
+        }
+        return;
+      }
       prepare = true;
       try { await renderer.compileAsync(scene, camera); } catch { /* compilé au premier rendu */ }
       if (!enCours) return;

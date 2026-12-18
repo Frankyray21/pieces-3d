@@ -14,7 +14,9 @@ import { creerAtelier } from '../simulateur-du/decor/travailleurs.js';
 
 const URL_MODELE = '../simulateur-du/modeles/T1_Travailleur.glb';
 const TAILLE = 0.966, CARRURE_T2 = 1.04; // comme travailleurs.js : 1,72 m ; l'aide un peu plus large
-let atelier = null; // le fichier est lu une fois pour les deux personnages
+// le fichier est lu et décodé une seule fois pour les deux personnages (et pour la machine suivante) : chacun reçoit une
+// copie du modèle à son propre squelette, qui partage géométries, matières et textures (travailleurs.js, partage)
+let atelier = null;
 
 // Articulations du modèle au repos (repère du modèle, m), relevées sur T1_Travailleur.glb ; remplacées au chargement
 // par celles du fichier. Côté droit : symétrique du gauche.
@@ -219,7 +221,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
 
   // ---- modèle détaillé
   let av = null; // { modele, os, RQ, parents, doigts, torsions }
-  if (!atelier) atelier = creerAtelier(URL_MODELE);
+  if (!atelier) atelier = creerAtelier(URL_MODELE, { partage: true });
   const pret = atelier.travailleur(`${nom} (modèle)`, { t2, lampe, mobile }).then(async (o) => {
     const { modele, os, repos } = o.userData;
     for (const [b, q] of repos) b.quaternion.copy(q); // pose d'exportation
@@ -282,8 +284,9 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const nm = m.material?.name || '';
       // couvre-tout vu des deux côtés : un pli très tiré sous le bras ne laisse pas de trou
       if (/Couvre/.test(nm)) m.material.side = THREE.DoubleSide;
-      // peau du cou et des épaules cachée sous le col : rentrée de 2 à 3 cm, pour qu'elle reste sous le tissu
-      if (/Face_Skin/.test(nm)) rentrerSousCol(m.geometry);
+      // peau du cou et des épaules cachée sous le col : rentrée de 2 à 3 cm, pour qu'elle reste sous le tissu (sur une
+      // copie propre au personnage : la géométrie du modèle chargé, partagée et réutilisée ensuite, reste intacte)
+      if (/Face_Skin/.test(nm)) { m.geometry = m.geometry.clone(); rentrerSousCol(m.geometry); }
     });
     av = { modele, os, RQ, parents, doigts, torsions, correcteurs };
     if (compiler) {
