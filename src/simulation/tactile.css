@@ -1,0 +1,124 @@
+/* Interface adaptée à l'appareil (tactile.js) : surcouche d'ecran.css. Les sélecteurs commencent par .sm-sim.tc pour
+   passer devant ceux d'ecran.css sans le modifier. */
+
+/* ------------------------------------------------------------ partout */
+/* pas de zoom de la page par double toucher sur l'interface ; la vue 3D garde ses gestes (touch-action: none) */
+.sm-sim.tc { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.sm-sim.tc .sm-vue { touch-action: none; }
+.sm-sim.tc .sm-btn, .sm-sim.tc .sm-frise-etape, .sm-sim.tc .sm-etape-titre, .sm-sim.tc .sm-mesures-tete { -webkit-user-select: none; user-select: none; }
+.sm-sim.tc .sm-btn:active:not(:disabled) { transform: scale(.97); }
+
+/* ------------------------------------------------------------ écran tactile : cibles d'au moins 44 px, bien espacées */
+@media (pointer: coarse) {
+  .sm-sim.tc .sm-btn { min-height: var(--pouce); }
+  .sm-sim.tc .sm-icone { width: var(--pouce); }
+  .sm-sim.tc .sm-segments { gap: 8px; }
+  .sm-sim.tc .sm-lecture, .sm-sim.tc .sm-vues { gap: 8px; }
+  .sm-sim.tc .sm-quiz-choix .sm-btn { min-height: 48px; }
+}
+
+/* ------------------------------------------------------------ tablette (tactile, écran moyen) : un peu plus grand */
+@media (pointer: coarse) and (min-width: 721px) and (min-height: 501px) {
+  .sm-sim.tc { --pouce: 48px; }
+  .sm-sim.tc .sm-btn { font-size: 15px; padding: 0 16px; }
+  .sm-sim.tc .sm-vitesse .sm-btn { min-width: 54px; font-size: 15px; }
+  .sm-sim.tc .sm-vitesse-nom { font-size: 14px; }
+  .sm-sim.tc .sm-commandes { gap: 10px 16px; }
+  /* tout visible : les vues passent à la ligne plutôt que de sortir de l'écran */
+  .sm-sim.tc .sm-defile { gap: 10px 16px; }
+  .sm-sim.tc .sm-vues { flex-wrap: wrap; }
+  .sm-sim.tc .sm-cycle { left: calc(14px + var(--sg)); right: calc(14px + var(--sd)); bottom: calc(14px + var(--sb)); gap: 10px; }
+  .sm-sim.tc .sm-etape h2 { font-size: 25px; }
+  .sm-sim.tc .sm-etape p { font-size: 15px; }
+  .sm-sim.tc .sm-mesures-tete { min-height: 48px; }
+  .sm-sim.tc .sm-retour { min-height: 48px; }
+}
+
+/* ------------------------------------------------------------ ordinateur de moins de 1280 px : menu des vues */
+.sm-sim.tc.tc-menu-vues .sm-vues { position: relative; }
+.sm-sim.tc.tc-menu-vues .tc-menu-btn { gap: 8px; }
+.sm-sim.tc.tc-menu-vues .tc-menu-btn b { font-weight: 600; color: #ffd2b0; }
+.sm-sim.tc.tc-menu-vues .tc-menu-btn svg { transition: transform .15s; color: var(--muted); }
+.sm-sim.tc.tc-menu-vues.tc-menu-ouvert .tc-menu-btn svg { transform: rotate(180deg); }
+.sm-sim.tc.tc-menu-vues #vues {
+  display: none; position: absolute; z-index: 5; left: 0; bottom: calc(100% + 8px); min-width: 210px;
+  flex-direction: column; gap: 2px; padding: 6px; border-radius: 12px; border: 1px solid #3a4757;
+  background: rgba(16, 21, 27, .97); box-shadow: 0 14px 40px rgba(0, 0, 0, .5);
+}
+.sm-sim.tc.tc-menu-vues.tc-menu-ouvert #vues { display: flex; }
+.sm-sim.tc.tc-menu-vues #vues .sm-btn { justify-content: flex-start; border-color: transparent; background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.sm-sim.tc.tc-menu-vues #vues .sm-btn:hover { background: #1b2430; }
+.sm-sim.tc.tc-menu-vues #vues .sm-btn.tc-courante { color: #ffd2b0; background: rgba(62, 34, 15, .7); }
+
+/* ------------------------------------------------------------ téléphone : bouton « Vues et outils » et tiroir */
+.sm-sim.tc.tc-compact .sm-defile { display: none; }
+.sm-sim.tc .tc-outils { position: relative; gap: 8px; font-size: 14px; }
+.sm-sim.tc .tc-badge {
+  margin-left: 4px; padding: 3px 7px; border-radius: 999px; background: var(--accent-doux); color: #ffc49b;
+  font: 500 12.5px/1 'IBM Plex Mono', ui-monospace, monospace;
+}
+.sm-sim.tc .tc-outils[aria-expanded="true"] { border-color: var(--accent); }
+
+.sm-sim.tc .tc-voile { position: absolute; inset: 0; z-index: 5; background: rgba(5, 7, 10, .45); }
+.sm-sim.tc .tc-tiroir {
+  position: absolute; z-index: 6; left: 0; right: 0; bottom: 0; max-height: 82%; display: flex; flex-direction: column;
+  padding: 0 calc(14px + var(--sd)) calc(14px + var(--sb)) calc(14px + var(--sg));
+  border-radius: 20px 20px 0 0; border: 1px solid #3a4757; border-bottom: 0; background: rgba(16, 21, 27, .97);
+  box-shadow: 0 -18px 50px rgba(0, 0, 0, .5); touch-action: pan-y; overscroll-behavior: contain;
+  transform: translateY(105%); transition: transform .22s cubic-bezier(.2, .8, .2, 1);
+}
+.sm-sim.tc.tc-tiroir-ouvert .tc-tiroir { transform: none; }
+.sm-sim.tc .tc-poignee { display: grid; place-items: center; height: 22px; flex: none; }
+.sm-sim.tc .tc-poignee i { width: 42px; height: 5px; border-radius: 3px; background: #4a5b6d; }
+.sm-sim.tc .tc-tiroir-tete { display: flex; align-items: center; justify-content: space-between; flex: none; }
+.sm-sim.tc .tc-tiroir-tete h2 { margin: 0; font: 700 22px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; }
+.sm-sim.tc .tc-tiroir-corps { overflow: auto; overscroll-behavior: contain; padding-bottom: 2px; }
+.sm-sim.tc .tc-rubrique { margin: 14px 0 8px; font: 700 15px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.sm-sim.tc .tc-tuiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.sm-sim.tc .tc-tuiles #vues, .sm-sim.tc .tc-tuiles #accel { display: contents; }
+.sm-sim.tc .tc-tuiles .sm-btn {
+  min-height: 54px; width: auto; padding: 0 8px; white-space: normal; text-align: center; line-height: 1.15;
+  font-size: 15px; border-radius: 12px; background: #1b2430;
+}
+.sm-sim.tc .tc-tuiles .sm-btn[aria-pressed="true"] { background: rgba(62, 34, 15, .92); }
+.sm-sim.tc .tc-vues .sm-btn.tc-courante { border-color: #8a5530; }
+.sm-sim.tc .tc-boites { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sm-sim.tc .tc-vitesse { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sm-sim.tc .tc-vitesse .sm-btn { font: 500 16px/1 'IBM Plex Mono', ui-monospace, monospace; min-width: 0; }
+
+/* ------------------------------------------------------------ téléphone debout */
+@media (max-width: 720px) and (min-height: 501px) {
+  .sm-sim.tc .sm-commandes { gap: 8px; }
+  .sm-sim.tc .sm-lecture { gap: 8px; }
+  .sm-sim.tc .tc-outils { width: 100%; min-height: 48px; }
+}
+
+/* ------------------------------------------------------------ téléphone couché : commandes sur les côtés */
+@media (max-height: 500px) and (min-width: 560px) {
+  /* à gauche l'étape (compacte), à droite la lecture en colonne ; le centre reste à la vue 3D */
+  .sm-sim.tc.tc-compact .sm-cycle { grid-template-columns: minmax(0, min(340px, 40vw)) 1fr auto; grid-template-rows: auto auto; align-items: end; column-gap: 10px; }
+  .sm-sim.tc.tc-compact .sm-etape { grid-column: 1; grid-row: 1 / 3; align-self: end; padding: 2px 2px 6px; }
+  .sm-sim.tc.tc-compact .sm-etape h2 { font-size: 17px; }
+  .sm-sim.tc.tc-compact .sm-etape #etTexte { font-size: 13px; max-height: 34vh; overflow: auto; }
+  .sm-sim.tc.tc-compact .sm-lecture { grid-column: 3; grid-row: 1; display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 172px; }
+  .sm-sim.tc.tc-compact .sm-lecture .sm-btn { justify-content: flex-start; padding: 0 12px; }
+  .sm-sim.tc.tc-compact .tc-outils { grid-column: 3; grid-row: 2; width: 172px; justify-content: flex-start; padding: 0 10px; font-size: 13.5px; }
+  .sm-sim.tc.tc-compact .tc-outils .tc-badge { margin-left: auto; }
+  /* le tiroir s'ouvre sur le côté droit, sur toute la hauteur */
+  .sm-sim.tc .tc-tiroir {
+    left: auto; top: 0; width: min(440px, 56vw); max-height: none; border-radius: 20px 0 0 20px; border: 1px solid #3a4757; border-right: 0;
+    padding: calc(4px + var(--sh)) calc(14px + var(--sd)) calc(10px + var(--sb)) 14px; transform: translateX(105%); touch-action: pan-y;
+  }
+  .sm-sim.tc .tc-poignee { display: none; }
+  .sm-sim.tc .tc-rubrique { margin: 8px 0 6px; }
+  .sm-sim.tc .tc-tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .sm-sim.tc .tc-boites { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .sm-sim.tc .tc-vitesse { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sm-sim.tc .tc-tuiles .sm-btn { min-height: 46px; font-size: 14px; }
+}
+/* très petit téléphone couché (moins de 560 px de large) : comme debout */
+
+@media (prefers-reduced-motion: reduce) {
+  .sm-sim.tc .tc-tiroir { transition: none; }
+  .sm-sim.tc .sm-btn:active { transform: none; }
+}
