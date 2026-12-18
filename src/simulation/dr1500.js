@@ -29,6 +29,7 @@ import { chargerPlancher, PONT } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { MOTEUR_ORIFICES } from '../models/dr1500-u/parts/P011.js';
 import { BoyauSouple, tubeFixe } from './boyau-souple.js';
+import { telecommandeDR } from './console-commandes.js';
 
 const IN = 0.0254;
 const C = TABLE.travel; // course de 60 po
@@ -227,6 +228,9 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
     if (o.name === 'mesh_0_2') matBoyau = o.material;
     else if (o.name === 'mesh_95') matRaccord = o.material;
   });
+  // télécommande de la console : coup-de-poing, boutons et manettes ronds à la place des pièces à facettes du décor
+  const tele = telecommandeDR(decor.groupe);
+  if (tele) vivant.add(tele);
   matBoyau ||= new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 });
   matRaccord ||= new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.8, roughness: 0.35 });
   const TP = new THREE.Vector3(...TABLE.pos);

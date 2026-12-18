@@ -54,7 +54,8 @@ function separer(o, test) {
 
 /**
  * Prépare la porte dans le groupe du décor. Renvoie null si elle n'y est pas, sinon
- * { axe, poser(ouvre, verrou), poignee(ouvre, verrou, out), bouton(ouvre, verrou, out), verrouillee(ouvre, verrou) } :
+ * { axe, voyant, poser(ouvre, verrou), poignee(ouvre, verrou, out), bouton(ouvre, verrou, out), verrouillee(ouvre, verrou),
+ * direction(ouvre, out) } :
  * ouvre 0 (fermée) → 1 (ouverte à 90°, comme dans le décor) ; verrou 0 (engagé) → 1 (tiré).
  */
 export function porteCloture(groupe) {
@@ -109,10 +110,13 @@ export function porteCloture(groupe) {
   for (const o of affiches) ajouter(o, false);
 
   // Voyant du boîtier d'interverrouillage (sur le cadre) : sa propre matière, lumineuse
-  const voyants = (parMat.get('M_Porte_Barrure_Voyant') || []).map((o) => {
+  const voyant = new THREE.Vector3(); // centre du voyant (monde) : le foreur et l'aide-foreur le regardent
+  const voyants = (parMat.get('M_Porte_Barrure_Voyant') || []).map((o, i) => {
+    if (!i) new THREE.Box3().setFromObject(o).getCenter(voyant);
     o.material = o.material.clone();
     return o.material;
   });
+  if (!voyants.length) voyant.set(axe.x - 0.05, 1.46, axe.z - 1.05);
   const VERT = new THREE.Color(0x22e05a), ROUGE = new THREE.Color(0xff2a1a);
 
   // Poignée (rond de 1/2 po sur le montant du côté loquet) et bouton du verrou, porte ouverte (repère du décor)
@@ -152,6 +156,7 @@ export function porteCloture(groupe) {
   poser(1, 1); // comme dans le décor : ouverte, verrou tiré
   return {
     axe, // axe des pentures (x, z)
+    voyant, // centre du voyant du boîtier d'interverrouillage (sur le cadre : il ne bouge pas)
     rayonPoignee: Math.hypot(poigneeOuverte.x - axe.x, poigneeOuverte.z - axe.z),
     poser,
     poignee: point(poigneeOuverte, false),
