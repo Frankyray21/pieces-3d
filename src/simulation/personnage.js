@@ -46,7 +46,7 @@ const DESSUS_EPAULE = 0.086 * TAILLE;
 const _d = new THREE.Vector3(), _n = new THREE.Vector3(), _t = new THREE.Vector3(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _e = new THREE.Vector3(), _h = new THREE.Vector3();
 const _ra = new THREE.Vector3(), _rh = new THREE.Vector3(), _rc = new THREE.Vector3(), _rm = new THREE.Matrix4();
-const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion(), _q4 = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const HAUT = new THREE.Vector3(0, 1, 0), AXE_X = new THREE.Vector3(1, 0, 0), AXE_Z = new THREE.Vector3(0, 0, 1);
 const UN = [1, 1];
 const borne = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -204,6 +204,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     bassin: V(), cou: V(), tete: V(),
     hanche: [V(), V()], genou: [V(), V()], cheville: [V(), V()],
     epaule: [V(), V()], coude: [V(), V()], poignet: [V(), V()], doigts: [V(), V()],
+    vise: [V(), V()], // point visé par chaque poignet (main posée en partie : entre le bras au repos et la cible)
   };
   objet.userData.articulations = J;
   const f = V(), g = V(), uT = V(), avT = V(), gT = V(), fH = V(), gH = V(), milieu = V(), pole = V(), ep0 = V(), cible = V();
@@ -211,7 +212,10 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   let derniere = null;
   // état gardé d'une image à l'autre (lecture continue) : côté de la prise de chaque main, regard lissé
   const cote = [0, 0];
-  const vue = { t: null, a0: 0, h0: 0, a: 0, h: 0, k: 1 };
+  const vue = { t: null, a0: 0, h0: 0, a: 0, h: 0, k: 1, brut: null };
+  objet.userData.cote = cote; // (sondes d'essai : côté de la prise de chaque main)
+  const monte = { t: null, dt: -1, y: null, base: null }; // hauteur du bassin à l'image précédente
+  const qMain = [Q(), Q()], kpPrec = [0, 0], lache = [false, false]; // orientation et part de la prise de chaque main
 
   // ---- modèle détaillé
   let av = null; // { modele, os, RQ, parents, doigts, torsions }
@@ -325,6 +329,9 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    */
   function poser(e) {
     derniere = objet.userData.pose = e; // (la dernière pose demandée : sondes d'essai)
+    // lecture continue (temps qui avance de moins de 0,25 s, ou même instant) : la pose précédente sert de référence
+    const dtv = e.souffle === undefined || vue.t === null ? -1 : e.souffle - vue.t;
+    const suite = dtv >= 0 && dtv < 0.25;
     f.set(Math.sin(e.cap), 0, Math.cos(e.cap));
     g.set(f.z, 0, -f.x); // gauche
     const [pg, pd] = e.pieds;
@@ -340,6 +347,13 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const hx = B.x + g.x * s * hanche - p.x, hz = B.z + g.z * s * hanche - p.z;
       y = Math.min(y, p.y + Math.sqrt(Math.max(0, (jambe * 0.997) ** 2 - hx * hx - hz * hz)) + dy);
     }
+    // en lecture continue, le bassin ne monte pas plus vite que 0,6 m/s (marche de la plateforme montée : il ne
+    // remonte pas de 4 cm d'une image à l'autre ; valeur non validée)
+    if (e.souffle !== undefined) {
+      if (e.souffle !== monte.t) { monte.dt = monte.t === null ? -1 : e.souffle - monte.t; monte.t = e.souffle; monte.base = monte.y; }
+      if (monte.dt > 0 && monte.dt < 0.25 && monte.base !== null) y = Math.min(y, monte.base + 0.6 * monte.dt);
+    }
+    monte.y = y;
     B.y = y + (e.bob || 0);
     // le modèle est tourné du cap, son bassin sur B
     qCap.setFromAxisAngle(HAUT, e.cap);
@@ -424,11 +438,28 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
           const pref = ga.dot(_t.copy(gT).multiplyScalar(-s)) + 0.7 * ga.dot(uT) + 0.4 * ga.dot(avT);
           const note1 = pref + 0.6 * a1.dot(fa), note2 = -pref + 0.6 * a2.dot(fa);
           let sg = note1 >= note2 ? 1 : -1;
-          if (cote[i] && sg !== cote[i] && Math.abs(note1 - note2) < 0.35) sg = cote[i];
+          // (une main qui tient, qui lâche, ou qui approche ne tourne pas autour de ce qu'elle tient : elle garde son
+          // côté ; elle n'en change qu'au début du geste, quand elle est encore loin)
+          if (cote[i] && sg !== cote[i] && (kp > 0.2 || lache[i] || Math.abs(note1 - note2) < 0.35)) sg = cote[i];
           cote[i] = sg;
           p1.copy(_v).multiplyScalar(sn).addScaledVector(w2, -sg * cs);
           repere(sg > 0 ? a1 : a2, p1, qg).multiply(F0['hand' + c]);
-          Dh.slerp(qg, kp);
+          if (kp >= 1) Dh.copy(qg);
+          else {
+            // de la main dans le prolongement de l'avant-bras à la prise : rotation par le plus court chemin, ou par
+            // l'autre sens s'il reste plus près de la pose précédente. Une rotation proche du demi-tour ne fait ainsi
+            // pas passer la main d'un sens à l'autre d'une image à l'autre (doigts qui sautaient de 20 cm).
+            _q3.copy(qg).multiply(_q4.copy(Dh).invert());
+            if (_q3.w < 0) _q3.set(-_q3.x, -_q3.y, -_q3.z, -_q3.w);
+            const th = 2 * Math.acos(Math.min(1, _q3.w)), sh = Math.sqrt(Math.max(1e-12, 1 - _q3.w * _q3.w));
+            _w.set(_q3.x / sh, _q3.y / sh, _q3.z / sh);
+            _q3.setFromAxisAngle(_w, kp * th).multiply(Dh);
+            if (suite) {
+              _q4.setFromAxisAngle(_w, kp * (th - 2 * Math.PI)).multiply(Dh);
+              if (Math.abs(_q4.dot(qMain[i])) > Math.abs(_q3.dot(qMain[i]))) _q3.copy(_q4);
+            }
+            Dh.copy(_q3);
+          }
           // rotation de la main autour de l'avant-bras : en partie portée par les os de torsion
           _q.copy(Dh).multiply(_q2.copy(D['lowerarm' + c]).invert());
           let tw = 2 * Math.atan2(_q.x * fa.x + _q.y * fa.y + _q.z * fa.z, _q.w);
@@ -436,9 +467,11 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
           torsion[i] = borne(tw, -1.7, 1.7);
         }
       }
+      qMain[i].copy(Dh);
+      if (kp !== kpPrec[i]) { lache[i] = kp < kpPrec[i]; kpPrec[i] = kp; } // (la main lâche-t-elle ?)
       J.doigts[i].subVectors(R['middle_01' + c], R['hand' + c]).applyQuaternion(Dh).add(Wr);
       versParent(J.doigts[i], J.doigts[i]);
-      versParent(Sh, J.epaule[i]); versParent(El, J.coude[i]); versParent(Wr, J.poignet[i]);
+      versParent(Sh, J.epaule[i]); versParent(El, J.coude[i]); versParent(Wr, J.poignet[i]); versParent(cible, J.vise[i]);
     }
 
     // jambes : genoux vers l'avant, pieds à plat
@@ -460,10 +493,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (e.regard) {
       _v.subVectors(e.regard, J.tete).applyQuaternion(qCapI).multiply(SI);
       const r = Math.hypot(_v.x, _v.z);
-      const a = Math.atan2(_v.x, _v.z) - tourne;
-      ta = Math.max(-1.2, Math.min(1.2, Math.atan2(Math.sin(a), Math.cos(a))));
+      let a = Math.atan2(_v.x, _v.z) - tourne;
+      a = Math.atan2(Math.sin(a), Math.cos(a));
+      // point regardé qui passe derrière lui (pendant la lecture) : la tête reste tournée du côté où elle était, au lieu
+      // de passer d'un coup de l'autre côté ; elle n'y passe que quand le point est revenu de l'autre côté (à 90°)
+      if (suite && vue.brut !== null) {
+        a = vue.brut + Math.atan2(Math.sin(a - vue.brut), Math.cos(a - vue.brut));
+        if (Math.abs(a) > 1.5 * Math.PI) a -= Math.sign(a) * 2 * Math.PI;
+      }
+      vue.brut = a;
+      ta = Math.max(-1.2, Math.min(1.2, a));
       th = Math.max(-0.7, Math.min(0.7, Math.atan2(_v.y, Math.max(1e-3, r))));
-    }
+    } else vue.brut = null;
     // la tête tourne en douceur vers un nouveau point (≈ 0,3 s) pendant la lecture ; d'un coup après un saut dans le temps
     if (e.souffle !== undefined) {
       const dt = vue.t === null ? -1 : e.souffle - vue.t;
