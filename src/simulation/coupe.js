@@ -72,7 +72,8 @@ const CHAPITRES = [
   { titre: 'Fin de passe : on lève les tiges', fordia: '1:31', vue: 'tete', d: 9, k: [0, 0.066] },
   {
     titre: 'L\'arrache-carotte casse la carotte', fordia: '1:16 et 1:23', vue: 'pres', d: 8, k: [0.03, 0.1],
-    texte: 'Les tiges montent : l\'arrache-carotte (core lifter), une bague fendue dans son boîtier (core lifter case), serre la carotte (core) et la casse au fond. Elle reste dans le tube intérieur. Vidéo Fordia : il faut 2 à 3 tonnes pour casser une carotte B.',
+    // texte selon la taille de la carotte (B : STM-1500, N : DR1500-U) : le chiffre de la vidéo Fordia ne vaut que pour B
+    texte: (taille) => `Les tiges montent : l'arrache-carotte (core lifter), une bague fendue dans son boîtier (core lifter case), serre la carotte (core) et la casse au fond. Elle reste dans le tube intérieur. ${taille === 'B' ? 'Vidéo Fordia : il faut 2 à 3 tonnes pour casser une carotte B.' : `Vidéo Fordia : 2 à 3 tonnes pour casser une carotte B ; pas de chiffre pour une carotte ${taille}, plus grosse.`}`,
   },
   {
     titre: 'Le overshot descend dans les tiges', fordia: '1:47', vue: 'suivi', objet: 'ov', d: 'T', k: [0.12, 0.22],
@@ -469,8 +470,11 @@ function matCatalogue(base, plan, sens = 1, angle = 0) {
  */
 export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = null, qualite = null } = {}) {
   const S = SERIES[serie];
+  const TAILLE = serie[0]; // taille de la carotte et des tiges : B (BQ) ou N (NQ)
   const r = (mm) => (mm / 2000) * AGRANDI;
   const R = { trou: r(S.trou), extD: r(S.extD), extI: r(S.extI), intD: r(S.intD), intI: r(S.intI), carotte: r(S.carotte) };
+  // rapport du trou à celui de la BQ (cadrages réglés sur la STM-1500 : 1 en BQ, 1,26 en NQ)
+  const K_TROU = S.trou / SERIES.BQ.trou;
 
   // ---------------------------------------------------------------- panneau
   const panneau = document.createElement('section');
@@ -1095,7 +1099,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     vise0.set(cx, -0.05, 0);
     camera.lookAt(vise0);
     cam0.copy(camera.position);
-    camLoin.copy(cam0).sub(vise0).multiplyScalar(1.3).add(vise0);
+    // vue éclatée : caméra reculée. Les pièces s'écartent selon le rayon du trou (dy) : en NQ (trou 1,26 fois plus large
+    // qu'en BQ), l'écart et les diamètres grandissent, mais pas la pente du trou ni la longueur ; on recule un peu plus,
+    // sinon le overshot sortait du cadre en haut et la couronne frôlait le bas (0,65 : part de la hauteur des pièces
+    // écartées qui suit le rayon du trou, à l'œil, valeur non validée ; 1 en BQ, rien ne change)
+    camLoin.copy(cam0).sub(vise0).multiplyScalar(1.3 * (1 + 0.65 * (K_TROU - 1))).add(vise0);
     camera.updateProjectionMatrix();
     // vue « Tête » : de la lance au haut du tube intérieur, avec de la place au-dessus et au-dessous pour les noms
     // (point visé au centre du cadre ; maj() le déplace le long de la tête selon le moment du cycle)
@@ -1519,7 +1527,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (c.k) s.k = mixage(c.k[0], c.k[1], u);
     if (c.passe) s.passe = mixage(c.passe[0], c.passe[1], u);
     if (c.fore || c.lecon != null) { s.fore = true; s.rpm = 560; s.eau = 1; }
-    if (c.vue === 'pres') s.cam = { x: mixage(-0.32, -0.14, seq.gros), d: mixage(0.42, 0.34, seq.gros) }; // ralenti : plus près (valeurs non validées)
+    // (distance selon le rayon du trou : réglée en BQ ; en NQ, trou 1,26 fois plus large, la caméra recule d'autant,
+    // sinon la paroi du trou et la couronne sortaient du cadre en haut et en bas)
+    if (c.vue === 'pres') s.cam = { x: mixage(-0.32, -0.14, seq.gros), d: mixage(0.42, 0.34, seq.gros) * K_TROU }; // ralenti : plus près (valeurs non validées)
     if (c.vue === 'suivi' || c.vue === 'collet') {
       const w = trapeze(u), P = profVue;
       s.pos = {};
@@ -1767,7 +1777,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (P.tv !== undefined) { tvVisible = P.tv !== null; if (P.tv !== null) xTV = P.tv; }
     }
     if (eclatee) txt = `Les pièces du carottier à câble (wireline core barrel) : le overshot, le tube intérieur (inner tube) avec sa tête (head assembly), le tube extérieur (outer tube)${hautCat ? ', ses raccords (couplings), où se verrouille la tête,' : ''} et la couronne diamantée (diamond bit).`;
-    if (sq?.c.texte && !eclatee) txt = sq.c.texte;
+    if (sq?.c.texte && !eclatee) txt = typeof sq.c.texte === 'function' ? sq.c.texte(TAILLE) : sq.c.texte;
     // trajets : où on est dans le trou (profondeur, numéro de la tige)
     const ici = (x) => { const n = Math.min(nTiges, Math.floor((-L_EXT - x) / ROD_10) + 1); return n >= 1 ? `tige n° ${n} sur ${nTiges} (rods)` : 'dans le carottier (core barrel)'; };
     const sous = (x) => fmt(Math.max(0, Math.min(prof, x + prof)), 1);
