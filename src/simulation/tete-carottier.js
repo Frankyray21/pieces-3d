@@ -46,14 +46,14 @@ const PIN = 0.025; // longueur des filets mâles des raccords (barrels.js)
 // Pages du catalogue et repères de leurs listes (rôle → repère).
 const PAGES = {
   BQ: {
-    taille: 'B', carottier: 'P009', d: 0.04, // d : diamètre de la barre de charge du overshot (overshots.js)
+    taille: 'B', carottier: 'P009', tete: 'P010', overshot: 'P017', d: 0.04, // d : diamètre de la barre de charge du overshot (overshots.js)
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', vis: '9', guide: '10', ressortPiston: '11', piston: '12', corpsHaut: '13', verrous: '14', axesVerrous: '15', indicatrice: '16', epaulement: '17', bille: '18', corpsBas: '19', ecrou: '20', broche: '21', soupapes: '22', rondelles: '23', butees: ['24', '26'], boitier: '25', ressort: '27', ecrouBas: '28', bouchon: '29', graisseur: '30' },
     // coques : pièces du overshot qui en entourent d'autres (tête, manchons, tube du coulisseau)
     O: { cliquets: '19', axe: '16', coques: ['15', '13', '9', '8'] },
     pages: 'tête page 10, carottier page 9, overshot page 17',
   },
   NQ: {
-    taille: 'N', carottier: 'P021', d: 0.05,
+    taille: 'N', carottier: 'P021', tete: 'P022', overshot: 'P032', d: 0.05,
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', goupilleBase: '9', vis: '10', guide: '11', ressortPiston: '12', piston: '13', corpsHaut: '14', verrous: '15', axesVerrous: '16', indicatrice: '17', epaulement: '18', bille: '19', corpsBas: '20', ecrou: '21', broche: '22', soupapes: '23', rondelles: '24', butees: ['25', '27'], boitier: '26', ressort: '28', ecrouBas: '29', bouchon: '30', graisseur: '31' },
     O: { cliquets: '17', axe: '16', coques: ['13', '9', '8', '14', '15'] },
     pages: 'tête page 22, carottier page 21, overshot page 32',
@@ -1008,27 +1008,37 @@ function anglesVerrous(yo, D, rAlesage) {
  * les diamètres et coupe les pièces (moitié arrière).
  * Repère de la coupe : axe X, collet vers −X. Tête : x = 0 au bas du bouchon (haut du tube intérieur). Overshot : x = 0
  * au bout de la lance qu'il tient. qualite : finesse des facettes (buildProcedural).
+ * seules : la tête et le overshot sont construits seuls, sans le carottier (scène de la foreuse : stm-1500.js) ; bague
+ * vaut alors null.
  * Renvoie { tetes: [tête, tête], overshot, bague: { haut, bas } (m au-dessus du bas du bouchon : épaulement posé) } ;
  * chaque tête donne aussi chemin : le chemin de l'eau dans la tête posée (cheminTete, x au-dessus du bas du bouchon).
  */
-export function piecesCoupe({ serie = 'BQ', qualite = 0.6 } = {}) {
+export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
   const Z = SIZES[P.taille];
   const D = Z.D, dO = P.d, rodI = Z.rod[1] / 2;
   const boite = (o) => new THREE.Box3().setFromObject(o);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
   const builders = { P009, P021, P010, P022, P017, P032 };
-  // carottier complet : la tête posée sur la bague d'appui, et le overshot ; le reste n'est pas gardé
-  const modele = buildProcedural(builders, P.carottier, { quality: qualite });
-  modele.root.updateMatrixWorld(true);
-  const tete1 = parRef(modele.refs, TRAIN.tete)[0];
-  const ov = parRef(modele.refs, TRAIN.overshot)[0];
-  const bB = boite(parRef(modele.refs, TRAIN.bague)[0]);
-  const h0 = tete1.position.x;
-  const bague = { haut: bB.max.x - h0, bas: bB.min.x - h0 };
-  for (const p of [...modele.parts]) {
-    modele.root.remove(p);
-    if (p !== tete1 && p !== ov) p.traverse((o) => o.geometry?.dispose());
+  let tete1, ov, bague = null;
+  if (seules) {
+    tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
+    const mOv = buildProcedural(builders, P.overshot, { quality: qualite });
+    ov = mOv.root;
+    ov.userData.view = mOv.view; // repères (haut du overshot), comme api.sub dans le carottier
+  } else {
+    // carottier complet : la tête posée sur la bague d'appui, et le overshot ; le reste n'est pas gardé
+    const modele = buildProcedural(builders, P.carottier, { quality: qualite });
+    modele.root.updateMatrixWorld(true);
+    tete1 = parRef(modele.refs, TRAIN.tete)[0];
+    ov = parRef(modele.refs, TRAIN.overshot)[0];
+    const bB = boite(parRef(modele.refs, TRAIN.bague)[0]);
+    const h0 = tete1.position.x;
+    bague = { haut: bB.max.x - h0, bas: bB.min.x - h0 };
+    for (const p of [...modele.parts]) {
+      modele.root.remove(p);
+      if (p !== tete1 && p !== ov) p.traverse((o) => o.geometry?.dispose());
+    }
   }
   // tube vide : une deuxième tête, seule
   const tete2 = buildProcedural(builders, tete1.name, { quality: qualite }).root;
@@ -1068,6 +1078,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6 } = {}) {
     const course = 0.45 * D; // course de la douille de rétraction (valeur non validée, voir l'en-tête)
     return {
       groupe, longueur: tLance, course, parts: assemblage.userData.parts, chemin,
+      mobiles: [gLance, ...verrous], // groupes qui bougent (lance et douille, verrous) : la scène fond le reste
       /** replie (0 → 1) : le overshot tire la lance, la douille replie les verrous ; alesage : tube pompé dans les tiges,
        *  les verrous frottent dans l'alésage ; sinon ils sont ouverts (posé, verrouillé). */
       poser({ replie = 0, alesage = false } = {}) {
@@ -1125,7 +1136,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6 } = {}) {
     const groupe = new THREE.Group();
     groupe.add(assemblage);
     return {
-      groupe, bouche, haut, parts: assemblage.userData.parts,
+      groupe, bouche, haut, parts: assemblage.userData.parts, cliquets,
       /** ecart : hauteur (m) du overshot au-dessus de la place où il tient la lance ; ses cliquets s'écartent sur la tête
        *  de la lance, puis se referment dessous. */
       poser(ecart = 0) {

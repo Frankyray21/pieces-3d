@@ -25,7 +25,7 @@ import { MECA, HEAD_PORTS, SWIVEL_PORT } from '../models/stm-1500/drill.js';
 import { HEAD_PORT_N } from '../models/stm-1500/head.js';
 import { jambe } from '../models/stm-1500/pose.js';
 import * as shapes from '../viewer/shapes.js';
-import { fondre } from './fusion.js';
+import { fondre, fondreAutour } from './fusion.js';
 import { chargerPlancher, versSim } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { consoleSTM } from './console-stm.js';
@@ -35,6 +35,7 @@ import { creerPersonnage, allure } from './personnage.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
+const ROD_I = 0.046; // alésage des tiges B : 46 mm (catalogue Epiroc, src/models/epiroc-ith/common.js, SIZES.B.rod)
 const S2 = ROD_L - S; // 1,240 m
 // Pose sur le plancher de la visite (dépôt Visite-Plancher-MRI, version validée : « foreuse fixe à −30 ») : traîneau
 // en K.POS = (1,85 ; 0,23 ; −1,07) du repère de la visite, mât basculé sur le tube avant de 30° (trou descendant),
@@ -410,19 +411,26 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Carottier à câble de série BQ, comme dans la coupe du trou (coupe.js) : le tube intérieur et le overshot ne sont pas
   // des pièces du manuel de la foreuse (comme la tige, ils sont ajoutés pour montrer le forage). Après la dernière
   // course, l'émerillon posé au plancher, le overshot descend au bout du câble du treuil dans le train de tiges (trou
-  // descendant : par son poids), accroche la lance de la tête du tube intérieur, et le treuil le remonte : le tube plein
-  // sort à l'arrière du train (derrière la tête) et glisse sur le diabolo du guide de tiges ; décroché, il est tiré à la
-  // main, puis porté par la porte de la clôture jusqu'à la table à carottes, près de la console. Le tube vide qui
-  // attendait sur la table est rapporté et enfilé dans les tiges ; une fois la tige ajoutée et l'émerillon vissé, l'eau
-  // de la pompe le pousse jusqu'au fond, où il se verrouille. Le tambour du treuil et les réas tournent avec le câble.
-  const TUBE_L = 3.448; // tube intérieur de 10 pi (3,028 m utiles) et sa tête de 0,42 m (coupe.js : L_TUBE, L_TETE)
+  // descendant : par son poids), accroche la lance de la tête du tube intérieur, et le treuil le remonte jusqu'à ce que
+  // le overshot bute contre le diabolo du guide de tiges : la tête du tube sort alors à l'arrière du train (derrière la
+  // tête de la foreuse) ; décroché, le tube est tiré à la main (il glisse sur le diabolo), puis porté par la porte de la
+  // clôture jusqu'à la table à carottes, près de la console. Le tube vide qui attendait sur la table est rapporté et
+  // enfilé dans les tiges ; une fois la tige ajoutée et l'émerillon vissé, l'eau de la pompe le pousse jusqu'au fond, où
+  // il se verrouille. Le tambour du treuil et les réas tournent avec le câble.
+  // Tête du tube intérieur (head assembly, le « backend ») et overshot : les pièces du Catalogue équipement 3D, comme
+  // la vue « Tête » de la coupe du trou (tete-carottier.js : tête Excore B P010, overshot de sécurité Excore II P017),
+  // entières et de leurs vraies couleurs. Construites après l'apparition de la scène (chargerCatalogue) ; d'ici là, des
+  // formes simples de même longueur.
+  const L_TETE = 0.5316; // tête Excore B du catalogue, du bas du bouchon au bout de la lance (piecesCoupe : longueur)
+  const TUBE_L = 3.028 + L_TETE; // tube intérieur de 10 pi (3,028 m utiles, comme coupe.js) et sa tête
   const R_TUBE = 0.0429 / 2; // diamètre extérieur du tube intérieur BQ : 42,9 mm (coupe.js)
-  const OV_L = 0.42; // longueur du overshot, des crochets à l'attache du câble
+  const OV_L = 1.2606; // overshot Excore II B du catalogue, du bout de la lance qu'il tient à l'attache du câble (piecesCoupe : haut)
   const R_TAMBOUR = 0.2; // rayon d'enroulement du câble sur le tambour (rig.js, R_PACK)
   const matTI = materiauTube();
-  const matTeteTI = new THREE.MeshStandardMaterial({ color: 0x9da3a8, metalness: 0.75, roughness: 0.35 });
-  const matJauneTI = new THREE.MeshStandardMaterial({ color: 0xc9a227, metalness: 0.6, roughness: 0.4 });
-  const matOv = new THREE.MeshStandardMaterial({ color: 0xc69a3a, metalness: 0.65, roughness: 0.4, transparent: true });
+  // formes simples d'attente : acier foncé (darkSteel du catalogue) ; boîtier d'arrache-carotte en acier (coupe.js)
+  const matTeteTI = new THREE.MeshStandardMaterial({ color: 0x4f545a, metalness: 0.85, roughness: 0.42 });
+  const matArracheTI = new THREE.MeshStandardMaterial({ color: 0xaeb2b6, metalness: 0.7, roughness: 0.36 });
+  const matOv = new THREE.MeshStandardMaterial({ color: 0x4f545a, metalness: 0.85, roughness: 0.42, transparent: true });
   const matCable = new THREE.MeshStandardMaterial({ color: 0x2c2e31, metalness: 0.6, roughness: 0.45 });
   const cylX = (r, x0, x1, m, seg = 20) => {
     const c = new THREE.Mesh(new THREE.CylinderGeometry(r, r, x1 - x0, seg).rotateZ(-Math.PI / 2), m);
@@ -433,19 +441,22 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   /** Tube intérieur : bout avant (arrache-carotte) en x = 0, lance au bout arrière (x = −TUBE_L), comme la coupe. */
   function tubeInterieur() {
     const g = new THREE.Group();
-    const x0 = -(TUBE_L - 0.42); // bout arrière du tube, début de la tête
-    g.add(cylX(R_TUBE, x0, -0.05, matTI), cylX(R_TUBE, -0.05, 0, matJauneTI)); // tube, arrache-carotte
-    g.add(cylX(R_TUBE * 0.95, x0 - 0.12, x0, matTeteTI), cylX(R_TUBE * 1.04, x0 - 0.16, x0 - 0.12, matJauneTI), // roulements, épaulement d'appui
-      cylX(R_TUBE * 0.7, x0 - 0.34, x0 - 0.16, matTeteTI), cylX(R_TUBE * 0.22, x0 - 0.42, x0 - 0.34, matTeteTI, 10)); // verrous, tige de la lance
-    const lance = new THREE.Mesh(new THREE.ConeGeometry(R_TUBE * 0.45, 0.08, 16).rotateZ(Math.PI / 2), matTeteTI);
-    lance.position.x = x0 - 0.38;
-    g.add(lance);
+    const x0 = -(TUBE_L - L_TETE); // bout arrière du tube, bas du bouchon de la tête
+    g.add(cylX(R_TUBE, x0, -0.05, matTI), cylX(R_TUBE, -0.05, 0, matArracheTI)); // tube, boîtier d'arrache-carotte
+    // tête : formes simples (roulements et corps, tige de la lance, lance), remplacées par celle du catalogue
+    const tete = new THREE.Group();
+    tete.add(cylX(R_TUBE * 0.98, x0 - 0.36, x0, matTeteTI), cylX(R_TUBE * 0.4, x0 - L_TETE + 0.05, x0 - 0.36, matTeteTI, 12));
+    const lance = new THREE.Mesh(new THREE.ConeGeometry(R_TUBE * 0.45, 0.06, 16).rotateZ(Math.PI / 2), matTeteTI);
+    lance.position.x = x0 - L_TETE + 0.03;
+    tete.add(lance);
+    g.add(tete);
+    g.userData.tete = tete;
     g.matrixAutoUpdate = false;
     g.visible = false;
     return g;
   }
   const overshot = new THREE.Group();
-  overshot.add(cylX(0.0195, -OV_L + 0.03, -0.06, matOv, 16), cylX(0.016, -0.06, 0, matOv, 16), cylX(0.008, -OV_L, -OV_L + 0.03, matOv, 10)); // corps, crochets, attache du câble
+  overshot.add(cylX(0.0195, -OV_L + 0.03, -0.06, matOv, 16), cylX(0.016, -0.06, 0, matOv, 16), cylX(0.008, -OV_L, -OV_L + 0.03, matOv, 10)); // corps, crochets, attache du câble (formes d'attente)
   overshot.matrixAutoUpdate = false;
   overshot.visible = false;
   // câble du treuil entre le col du diabolo et le overshot, le long de l'axe des tiges (longueur 1, étirée)
@@ -457,13 +468,94 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   recup.name = 'recuperation-cable';
   recup.add(overshot, cableRecup, tubePlein, tubeVide);
   vivant.add(recup);
+
+  // Pièces du catalogue (tête des deux tubes, overshot) : module chargé à part (import dynamique, comme coupe.js), pièces
+  // construites quand le navigateur a le temps, après l'apparition de la scène (le démarrage n'attend pas), fondues par
+  // matériau autour des pièces qui bougent (lance et douille de rétraction, verrous) : une quinzaine d'appels de dessin
+  // par tête au lieu d'une cinquantaine. Leurs matériaux sont compilés d'avance (compiler : scene.js preparer), puis
+  // elles prennent la place des formes simples. Vraies couleurs du catalogue, éclairées par la scène (pas de lumière
+  // ajoutée). Cliquets du overshot rognés au diamètre de l'alésage des tiges (ils sont dessinés plus larges dans le
+  // catalogue, comme le note tete-carottier.js) : ils ne traversent pas la tige quand il y descend.
+  const catalogue = { tetes: null, ov: null, replie: [false, false] };
+  const tache = (f) => new Promise((ok) => {
+    const lancer = () => { try { ok(f()); } catch (err) { ok(null); console.warn('Pièces du catalogue (tube intérieur) :', err); } };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(lancer, { timeout: 3000 }); else setTimeout(lancer, 200);
+  });
+  /** Retire les objets vides laissés par la fusion (maillages cachés sans géométrie, groupes sans enfant). */
+  function elaguer(o, garder) {
+    for (const c of [...o.children]) elaguer(c, garder);
+    if (garder.has(o) || !o.parent) return;
+    const vide = o.isMesh ? !o.visible && !o.geometry.attributes.position : !o.isMesh && !o.children.length;
+    if (vide) o.parent.remove(o);
+  }
+  async function chargerCatalogue() {
+    const mod = await import('./tete-carottier.js');
+    const C = await tache(() => mod.piecesCoupe({ serie: 'BQ', qualite: qualite.niveau === 'basse' ? 0.45 : 0.6, seules: true }));
+    if (!C) return;
+    if (Math.abs(C.tetes[0].longueur - L_TETE) > 0.002 || Math.abs(C.overshot.haut - OV_L) > 0.002) {
+      console.warn(`Tube intérieur : longueurs du catalogue (tête ${C.tetes[0].longueur.toFixed(4)} m, overshot ${C.overshot.haut.toFixed(4)} m) différentes de L_TETE / OV_L`);
+    }
+    const fait = await tache(() => {
+      for (const T of C.tetes) {
+        T.poser();
+        fondreAutour(T.groupe, T.mobiles);
+        elaguer(T.groupe, new Set([T.groupe, ...T.mobiles]));
+        T.groupe.position.x = -(TUBE_L - L_TETE); // bas du bouchon sur le haut du tube intérieur
+      }
+      // overshot : cliquets fermés sur le cou de la lance, rognés au rayon de l'alésage des tiges (0,3 mm de jeu,
+      // valeur non validée), puis tout fondu (il ne bouge pas d'une pièce à l'autre dans la scène)
+      const O = C.overshot;
+      O.poser(0);
+      O.groupe.updateMatrixWorld(true);
+      const R_ALESAGE = ROD_I / 2 - 0.0003;
+      const inv = new THREE.Matrix4().copy(O.groupe.matrixWorld).invert(), M = new THREE.Matrix4(), Mi = new THREE.Matrix4(), v = new THREE.Vector3();
+      for (const piv of O.cliquets) piv.traverse((m) => {
+        if (!m.isMesh) return;
+        const g = m.geometry.clone(), p = g.attributes.position;
+        M.multiplyMatrices(inv, m.matrixWorld);
+        Mi.copy(M).invert();
+        for (let i = 0; i < p.count; i++) {
+          v.fromBufferAttribute(p, i).applyMatrix4(M);
+          const r = Math.hypot(v.y, v.z);
+          if (r <= R_ALESAGE) continue;
+          v.y *= R_ALESAGE / r; v.z *= R_ALESAGE / r;
+          v.applyMatrix4(Mi);
+          p.setXYZ(i, v.x, v.y, v.z);
+        }
+        m.geometry = g;
+      });
+      fondreAutour(O.groupe, []);
+      elaguer(O.groupe, new Set([O.groupe]));
+      return true;
+    });
+    if (!fait) return;
+    // programmes des matériaux compilés avant de montrer les pièces (pas d'à-coup à l'image suivante)
+    const essai = new THREE.Group();
+    essai.add(...C.tetes.map((T) => T.groupe), C.overshot.groupe);
+    await compiler?.(essai);
+    [tubePlein, tubeVide].forEach((tube, i) => {
+      tube.userData.tete.visible = false;
+      tube.add(C.tetes[i].groupe);
+    });
+    for (const c of overshot.children) c.visible = false;
+    overshot.add(C.overshot.groupe);
+    catalogue.tetes = C.tetes;
+    catalogue.ov = C.overshot;
+    catalogue.replie = [false, false];
+  }
+  /** Tête du catalogue du tube i : lance tirée et verrous repliés (tenue par le overshot), ou verrous ouverts. */
+  function poserTete(i, replie) {
+    if (!catalogue.tetes || catalogue.replie[i] === replie) return;
+    catalogue.replie[i] = replie;
+    catalogue.tetes[i].poser(replie ? { replie: 1 } : {});
+  }
   // Repères le long de l'axe des tiges (x du repère du mât) : collet, câble posé sur le col du diabolo, overshot pendu
   // au bout du câble devant le diabolo, lance du tube quand le overshot arrive au diabolo.
   const X_COLLET = ROD.x0 + COLLET.distanceTo(a0);
   const C_X = MECA.roller[0], C_Y = MECA.roller[1] + 0.0375;
   const OV_PARQUE = C_X + 0.04 + OV_L;
   // Transport (repère monde), le tube sur l'épaule de l'aide-foreur : à côté de la plateforme côté opérateur, bien
-  // droit par la porte de la clôture (le tube de 3,45 m ne doit toucher ni la clôture ni la porte ouverte), le long
+  // droit par la porte de la clôture (le tube de 3,56 m ne doit toucher ni la clôture ni la porte ouverte), le long
   // de la galerie, puis de biais jusqu'à la table à carottes ; deux places sur la caisse de la table : le tube vide
   // attend sur l'une, le plein est posé sur l'autre (et sera le tube vide du prochain cycle). La table ne fait que
   // 1,64 m et l'espace libre 2,8 m (entre la rampe de l'escalier et le coffre rouge) : le tube dépasse au bout de la
@@ -472,7 +564,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const EPAULE = 1.7; // hauteur du tube sur l'épaule (plancher à 0,227 m) ; posé sur l'épaule réelle (poserAide)
   const P_BAS = new THREE.Vector3(-0.75, EPAULE, 0.22);
   const PASSAGE = [[-1.7, -0.22], [-3.25, -0.38], [-5.0, -0.55], [-6.4, -0.98]].map(([x, z]) => new THREE.Vector3(x, EPAULE, z));
-  const PLACES = [new THREE.Vector3(-7.0, 1.125, -1.86), new THREE.Vector3(-7.0, 1.125, -1.68)];
+  // (bout avant du tube à x −5,28, devant le coffre rouge ; la lance dépasse au-dessus de l'escalier jusqu'à x −8,84,
+  // dégagée du boyau enroulé au mur)
+  const PLACES = [new THREE.Vector3(-5.28 - TUBE_L / 2, 1.125, -1.86), new THREE.Vector3(-5.28 - TUBE_L / 2, 1.125, -1.68)];
   const haut = (p) => p.clone().setY(p.y + 0.235); // au-dessus de la barre du haut de la rampe (1,30 m)
   const courbe = (pts) => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const ALLERS = PLACES.map((p) => courbe([P_BAS, ...PASSAGE, haut(p), p]));
@@ -485,7 +579,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Le tube est tiré à la main jusqu'à ce que son bout avant sorte de l'arrière de la tête (le bout des tiges est dans
   // la broche creuse) ; le tube vide repart de là et glisse dans les tiges par son poids (trou descendant).
   const X_TETE = 0.45; // m, le long de l'axe, derrière le bout des tiges (l'arrière de la tête est à 0,36 m)
-  const N_TIR = 10; // coups de tirage, une main après l'autre
+  const N_TIR = 14; // coups de tirage, une main après l'autre (environ 0,25 m chacun)
   /** Avancement du tirage à la main (0 → 1) : le tube avance pendant chaque coup. */
   function tirage(T) {
     const tau = Math.max(0, Math.min(1, (T - RC.decr) / (RC.main - RC.decr))) * N_TIR;
@@ -557,7 +651,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const t0 = e.etape === 4 ? Math.round(e.profondeur / ROD_L) : e.tiges; // tiges du train avant l'ajout
     recupVu.ov = false; recupVu.tube = null;
     // overshot et câble
-    overshot.visible = r.ov !== null && r.a > 0.01 && r.ov - OV_L < bout + 0.01;
+    // (overshot du catalogue : ses matériaux sont partagés, il ne s'estompe pas ; il paraît à mi-fondu)
+    overshot.visible = r.ov !== null && r.a > (catalogue.ov ? 0.5 : 0.01) && r.ov - OV_L < bout + 0.01;
     if (overshot.visible) {
       surAxe(overshot, mMat, r.ov);
       matOv.opacity = r.a;
@@ -574,6 +669,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // tube plein : dans l'axe pendant qu'il sort, puis porté à la table ; hors de l'étape 5, c'est le tube vide qui
     // attend sur la table (celui qui a été vidé au cycle précédent)
     tubeVide.visible = false;
+    // tête du tube plein tenue par le overshot : lance tirée, verrous repliés ; sinon (et tube vide) verrous ouverts
+    poserTete(0, e.etape === 4 && T >= RC.acc && T < RC.decr);
+    poserTete(1, false);
     if (e.etape !== 4) {
       tubePlein.visible = true;
       tubeEn(tubePlein, PLACES[e.tiges % 2], _rI.identity());
@@ -805,7 +903,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       poids[0] = poids[1] = fondu(t, 1.5, 2.8, 0.45, 0.5);
     } else if (t < RC.ov0 + 0.5) axe(bout - 0.6, regard);
     else if (t < RC.ov1 + 0.3) { // guide le overshot et le câble derrière la tête
-      const xm = Math.max(bout - 0.8, Math.min(bout - 0.45, (r.ov ?? bout) - OV_L / 2));
+      // mains sur le bas du overshot, à 0,21 m de sa bouche ; une fois qu'il est dans les tiges, elles restent où elles
+      // sont (il glisse dans les gants en descendant)
+      const xm = Math.max(bout - 0.8, Math.min(bout - 0.45, Math.min(r.ov ?? bout, bout) - 0.21));
       mains[0] = serrer(0, axe(xm + 0.08, mainsA[0]), _aAxe);
       mains[1] = serrer(1, axe(xm - 0.08, mainsA[1]), _aAxe);
       poids[0] = poids[1] = fondu(t, RC.ov0 + 0.5, RC.ov1 + 0.3, 0.6, 0.5);
@@ -991,12 +1091,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Durées des manœuvres (s, temps réel).
   const D = { marche: 3, arret: 2.5, reprise: 7, ajout: 65 };
   // Étape 5, récupération de la carotte au câble (temps de l'étape, s) : overshot amené du diabolo au bout du train de
-  // tiges (ov0 → ov1), descendu dans les tiges (→ desc), accroché à la lance (→ acc), remonté au treuil (→ mont) ; le
-  // tube sort des tiges et glisse sur le diabolo (→ sort), le overshot est décroché (→ decr), le tube est tiré à la
-  // main, une main après l'autre, jusqu'à ce qu'il sorte de la tête (→ main), passé au-dessus de la tête de
-  // l'aide-foreur sur son épaule (→ bas), porté à la table à carottes et posé (→ pose) ; le tube vide est pris
-  // (→ prise), rapporté (→ vide), remis dans l'axe (→ axe) et glisse dans les tiges par son poids (→ enfile).
-  const RC = { ov0: 4.5, ov1: 6.5, desc: 11, acc: 12.5, mont: 18, sort: 20, decr: 20.6, main: 26.2, bas: 30.2, pose: 37.8, prise: 39.4, vide: 46.4, axe: 50.2, enfile: 52.6 };
+  // tiges (ov0 → ov1), descendu dans les tiges (→ desc), accroché à la lance (→ acc), remonté au treuil (→ mont) ; la
+  // tête du tube sort des tiges, le overshot arrive au diabolo (→ sort) et il est décroché (→ decr) ; le tube est tiré
+  // à la main, une main après l'autre, jusqu'à ce qu'il sorte de la tête (→ main ; 14 coups de 0,56 s : le overshot
+  // du catalogue, long de 1,26 m, s'arrête plus près du bout des tiges), passé au-dessus de la tête de l'aide-foreur
+  // sur son épaule (→ bas), porté à la table à carottes et posé (→ pose) ; le tube vide est pris (→ prise), rapporté
+  // (→ vide), remis dans l'axe (→ axe) et glisse dans les tiges par son poids (→ enfile).
+  const RC = { ov0: 4.5, ov1: 6.5, desc: 11, acc: 12.5, mont: 18, sort: 20, decr: 20.6, main: 28.4, bas: 32.4, pose: 40, prise: 41.6, vide: 48.6, axe: 52.4, enfile: 54.8 };
   // Puis l'ajout de tige d'avant (de 5 s à 26 s de l'ancienne étape : tête reculée, tige neuve, émerillon vissé),
   // décalé de DR ; temps de cette chronologie : tA(T). Après l'émerillon vissé, l'eau pousse le tube vide jusqu'au
   // fond (POMPE[0] → POMPE[1]), où il se pose et se verrouille (la pression d'eau monte d'un coup).
@@ -1218,11 +1319,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       texte: 'Tiges de 10 pi vissées en train : la tête les fait tourner et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
       source: 'Taille B (Ø 55,6 mm), hors manuel (comme l\'export animé)' },
     { id: 'overshot', nom: 'Overshot', point: (c) => (recupVu.ov ? c.set(-OV_L / 2, 0, 0).applyMatrix4(overshot.matrixWorld) : false), etapes: [4],
-      texte: 'Au bout du câble du treuil : il descend dans les tiges, ses crochets saisissent la lance de la tête du tube intérieur, et le treuil le remonte avec la carotte.',
-      source: 'Carottier à câble série BQ (hors manuel de la foreuse, comme la tige)' },
+      texte: 'Au bout du câble du treuil : il descend dans les tiges, ses cliquets de levage (lifting dogs) saisissent la lance de la tête du tube intérieur, et le treuil le remonte avec la carotte.',
+      source: 'Overshot de sécurité Excore II, taille B (Catalogue équipement 3D, Epiroc, page 17) ; hors manuel de la foreuse, comme la tige' },
     { id: 'tube-interieur', nom: 'Tube intérieur', point: (c) => (recupVu.tube ? c.set(-TUBE_L / 2, 0, 0).applyMatrix4(recupVu.tube.matrixWorld) : false), etapes: [4],
       texte: 'Tube de 10 pi qui reçoit la carotte pendant la passe ; il ne tourne pas (roulements de sa tête). Plein, il est remonté au câble et vidé à la table à carottes ; un tube vide prend sa place au fond du trou.',
-      source: 'Carottier à câble série BQ (hors manuel de la foreuse, comme la tige)' },
+      source: 'Tube intérieur et tête Excore B (head assembly), taille B (Catalogue équipement 3D, Epiroc, pages 9 et 10) ; hors manuel de la foreuse, comme la tige' },
     { id: 'console', nom: 'Manomètres de la console', point: (c) => c.set(-3.80, 1.47, 1.72),
       texte: 'Gros cadran : pression choisie au sélecteur PRESSURE GAUGE (rotation en forage, avance pendant les manœuvres). Petits cadrans : retenue (HOLD BACK), pompe à eau, pompe d\'avance, pompe de rotation. Les aiguilles suivent chaque étape ; les boutons de réglage tournent quand l\'opérateur change un réglage.',
       source: 'Console de la place de travail (Visite Plancher MRI) ; pressions : valeurs non validées (pas de référence, pas au manuel)' },
@@ -1244,7 +1345,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.desc, 'Le overshot descend dans les tiges (rods) au bout du câble (wireline) : le tambour du treuil (winch drum) déroule.'],
     [RC.acc, 'Le overshot accroche la lance (spearhead) de la tête du tube intérieur (inner tube).'],
     [RC.mont, 'Le treuil (winch) remonte le tube intérieur plein.'],
-    [RC.decr + 0.4, 'Le tube sort des tiges et glisse sur le diabolo (roller) ; on décroche le overshot.'],
+    [RC.decr + 0.4, 'La tête du tube intérieur (head assembly) sort des tiges, le overshot bute au diabolo (roller) ; on décroche le overshot.'],
     [RC.main, 'L\'aide-foreur (helper) tire le tube à la main, une main après l\'autre, jusqu\'à ce qu\'il sorte de la tête.'],
     [RC.bas, 'Il passe le tube au-dessus de sa tête et le pose sur son épaule.'],
     [RC.pose, 'Il porte le tube plein à la table à carottes (core table), par la porte de la clôture.'],
@@ -1264,6 +1365,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const _pG = new THREE.Vector3(), _vG = new THREE.Vector3();
   const tout = new THREE.Group();
   tout.add(machine, vivant);
+  // pièces du catalogue du tube intérieur et du overshot : après l'apparition de la scène (voir chargerCatalogue)
+  chargerCatalogue().catch((err) => console.warn('Pièces du catalogue (tube intérieur) non chargées', err));
   return {
     decor,
     objet: tout,
