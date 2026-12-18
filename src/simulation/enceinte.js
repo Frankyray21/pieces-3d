@@ -40,11 +40,12 @@ const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // ramené entre −�
 
 /**
  * porte : porteCloture(…) (ou null : porte absente, seule l'ouverture de la clôture compte) ; lent(x, z) : part de la
- * vitesse de marche à cet endroit (0 → 1 ; plus lent pour descendre ou monter la marche d'une plateforme).
+ * vitesse de marche à cet endroit (0 → 1 ; plus lent pour descendre ou monter la marche d'une plateforme) ; chemin :
+ * points [x, z] entre la place devant le battant ouvert et le poste (par défaut CHEMIN, celui de la STM-1500).
  * Renvoie { Q0 (place de l'aide-foreur dehors, devant la porte fermée), CAP_DEHORS (face à l'enceinte), sortie(P, cap),
  * entree(P, cap), dehors(out), etat() }.
  */
-export function creerEnceinte(porte, { lent = () => 1 } = {}) {
+export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CHEMIN } = {}) {
   const H = porte ? new THREE.Vector3(porte.axe.x, 0, porte.axe.z) : new THREE.Vector3(-3.01, 0, 0.2);
   const _d = new THREE.Vector3(), _n = new THREE.Vector3();
   const a = (o) => (-Math.PI / 2) * (1 - o); // rotation du battant depuis la pose ouverte (o : 0 fermée → 1 ouverte)
@@ -61,7 +62,7 @@ export function creerEnceinte(porte, { lent = () => 1 } = {}) {
 
   /** Chemin de la place devant le battant ouvert (Q1) jusqu'au poste P dans l'enceinte. */
   function chemin(P) {
-    const pts = [Q1.clone(), ...CHEMIN.map(([x, z]) => new THREE.Vector3(x, 0, z)), new THREE.Vector3(P.x, 0, P.z)];
+    const pts = [Q1.clone(), ...CHEMIN_POSTE.map(([x, z]) => new THREE.Vector3(x, 0, z)), new THREE.Vector3(P.x, 0, P.z)];
     const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
     return { c, L: c.getLength() };
   }
