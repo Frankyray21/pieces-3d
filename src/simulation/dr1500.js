@@ -634,7 +634,18 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   };
   const PHRASE = 'Sors de l\'enceinte et ferme la porte.';
   const _bP = enc.etat();
+  // Ligne « en ce moment » de l'ajout de tige (étape 5) : [fin (s, temps de l'étape), texte], calée sur avancerCycle
+  const PHASES_AJOUT = [
+    [1.5, 'Fin de la course : rotation arrêtée, puis l\'eau est coupée.'],
+    [3, 'Le serre-tiges retient la tige ; le mandrin (chuck) s\'ouvre.'],
+    [8, 'La tête recule au bout de sa course (stroke), le long de la tige. L\'aide-foreur reste dehors : porte fermée et verrouillée.'],
+    [11, 'La nouvelle tige (rod) est amenée derrière la tête.'],
+    [16, 'Elle est enfilée par l\'arrière du mandrin et de la broche creuse (hollow spindle).'],
+    [20.5, 'Elle est vissée sur le train de tiges (rod string).'],
+    [D.ajout, 'Le mandrin se referme sur la nouvelle tige : la course suivante peut commencer.'],
+  ];
   function phaseEnCours() {
+    if (e.etape === 4) return PHASES_AJOUT.find(([t]) => e.t < t)?.[1] ?? null;
     if (e.etape !== 0) return null;
     if (e.t >= T_MARCHE) return 'Le foreur démarre à la télécommande : la tête monte à 900 tr/min, l\'eau de forage passe.';
     return TXT_PORTE[enceinteA(0, e.t, _bP).phase] ?? null;
@@ -659,7 +670,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     return e.t < S_MARCHE.duree + 2.5 ? C_VERT : null; // juste après le voyant vert, jusqu'au démarrage
   }
 
-  const tete = new THREE.Vector3(), _parole = new THREE.Vector3();
+  const tete = new THREE.Vector3(), _parole = new THREE.Vector3(), _vB = new THREE.Vector3();
   const sortie = new THREE.Vector3(fx0 - 0.02, COLLET.y, 0);
   return {
     decor,
@@ -692,6 +703,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
         const p = machine.localToWorld(sortie.clone());
         fx.emettre('boue', Math.round(k * 4 * Math.random() + k), p, new THREE.Vector3(-0.12, -0.35, 0), 0.12);
         if (Math.random() < k * 0.7) fx.emettre('eau', 3, p, new THREE.Vector3(-0.45, 0.05, 0), 0.35);
+        // brume : eau pulvérisée au collet pendant le forage (comme pour la STM-1500)
+        if ((e.etape === 1 || e.etape === 3) && Math.random() < dt * 5 * k) fx.emettre('brume', 1, p, _vB.set(-0.12, 0.06, 0), 0.05);
       }
     },
     son() {
