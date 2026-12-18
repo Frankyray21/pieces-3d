@@ -252,6 +252,7 @@ export function telecommandeVivante(groupe) {
   }
 
   const _q = new THREE.Quaternion();
+  let horloge = 1;
   return {
     objet,
     /** Point tenu de la palette du levier i (monde), levier basculé ; out inchangé si le levier n'est pas servi. */
@@ -274,7 +275,9 @@ export function telecommandeVivante(groupe) {
         ambre.poser(2 * i + 1, c < -0.5 ? AMBRE : null);
       }
       if (bandeau) { bandeau.poser(0, BLANC); bandeau.poser(1, etat.permise ? VERT : null); }
-      if (ec && etat.ecran) ec.maj(etat.ecran);
+      // écran redessiné au plus quatre fois par seconde (envoi de la texture : léger sur téléphone)
+      horloge += dt;
+      if (ec && etat.ecran && (saut || horloge >= 0.25)) { ec.maj(etat.ecran); horloge = 0; }
     },
   };
 }
