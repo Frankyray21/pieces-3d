@@ -245,7 +245,7 @@ export function creerRetourEau(parent, { front, collet, rTige, sol = 0, decor = 
     while (projetees >= 1) {
       projetees -= 1;
       const a = Math.random() * Math.PI * 2, r = rTige + 0.004 + Math.random() * 0.02;
-      _p.set(front - 0.02 - Math.random() * 0.03, collet.y + Math.sin(a) * r, collet.z + Math.cos(a) * r).applyMatrix4(M);
+      _p.set(xCollet - 0.01 - Math.random() * 0.03, collet.y + Math.sin(a) * r, collet.z + Math.cos(a) * r).applyMatrix4(M);
       // vers l'extérieur et dans le sens de rotation (valeurs non validées)
       const vr = 0.12 + 0.45 * rotation * Math.random(), vt = 0.5 * rotation;
       _v.set(-0.05 - Math.random() * 0.12, Math.sin(a) * vr + Math.cos(a) * vt, Math.cos(a) * vr - Math.sin(a) * vt);
@@ -257,7 +257,7 @@ export function creerRetourEau(parent, { front, collet, rTige, sol = 0, decor = 
     while (gouttes >= 1) {
       gouttes -= 1;
       const dz = (Math.random() - 0.5) * 0.08;
-      _p.set(front - 0.025, collet.y - rTige - 0.01, collet.z + dz).applyMatrix4(M);
+      _p.set(xCollet - 0.015, collet.y - rTige - 0.01, collet.z + dz).applyMatrix4(M);
       fx.emettre('goutte', 1, _p, vMonde(_v.set(-0.03, -0.15, 0), M), 0.04);
     }
     // éclaboussures au pied du front, où les filets arrivent sur le plancher (de part et d'autre de la plaque)
