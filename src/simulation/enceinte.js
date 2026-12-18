@@ -1,0 +1,253 @@
+// Sortie et entrée de l'enceinte de la foreuse par la porte de la clôture (porte-cloture.js) : trajet de l'aide-foreur,
+// battant et verrou d'interverrouillage, mains sur la poignée et sur le bouton du verrou.
+//
+// Consigne de la place de forage : « aucune fonction hydraulique n'est fonctionnelle lorsque la porte est ouverte ».
+// Pour qu'une fonction hydraulique marche (rotation, avance, treuil, mandrin, tête), tout le monde est sorti de
+// l'enceinte, la porte est fermée et son verrou engagé (voyant vert). Avant chaque fonction hydraulique, si
+// l'aide-foreur est encore dans l'enceinte, le foreur lui fait signe de sortir ; l'aide-foreur sort, ferme la porte et
+// pousse le verrou ; le voyant passe au vert, puis seulement la fonction démarre. Pour revenir dans l'enceinte (tout
+// est arrêté), il tire le verrou (voyant rouge : plus rien ne peut marcher) et ouvre la porte.
+//
+// Le battant s'ouvre vers l'extérieur ; ouvert, il est le long de la galerie (pentures vers x −3,0, côté loquet vers
+// −4,0), sa face extérieure (poignée, bouton du verrou) tournée vers la console. Pour le fermer de l'extérieur,
+// l'aide-foreur passe le bout du battant, se place devant sa face extérieure et le pousse en marchant avec lui, la
+// main gauche sur la poignée ; porte fermée, il est devant elle, face à l'enceinte, et pousse le verrou de la main
+// droite. Pour entrer, il fait l'inverse.
+//
+// Repère : celui du décor (= monde de la simulation), comme porte-cloture.js. Durées et vitesse de marche : valeurs
+// non validées (pas de référence).
+import * as THREE from 'three';
+
+const V_MARCHE = 0.9; // m/s, valeur non validée
+const ACCEL = 1.8; // m/s² pour prendre ou perdre la vitesse de marche, valeur non validée
+export const D_SIGNE = 3.0; // signe du foreur et réponse de l'aide-foreur (s), valeur non validée
+const D_BATTANT = 2.4; // fermer ou ouvrir le battant (s), valeur non validée
+const D_VERROU = 0.7; // pousser ou tirer le verrou (s), valeur non validée
+const D_TOUR = 0.8; // se tourner sur place (s), valeur non validée
+const D_MAINS = 0.6; // une main qui arrive sur la poignée ou le bouton, ou qui les lâche (s)
+const TOUR = 0.15; // pas sur place par radian tourné (m) : petits pas (il tourne sur la plateforme sans en sortir)
+// Place de l'aide-foreur qui pousse ou tire le battant : à R_ARC de l'axe des pentures le long du battant, à D_ARC
+// devant sa face extérieure (la poignée est à 0,96 m de l'axe : il la tient de la main gauche, bras plié).
+const R_ARC = 0.8, D_ARC = 0.5;
+// Chemin entre la place devant le battant ouvert et la plateforme de l'opérateur (monde, x et z) : autour du bout du
+// battant ouvert (à plus de 0,4 m du loquet), par le milieu de l'ouverture de la porte (z −0,85 à 0,13), puis le long
+// du trajet des tubes (stm-1500.js, PASSAGE) jusqu'à côté de la plateforme.
+const CHEMIN = [[-4.28, 0.62], [-4.5, 0.28], [-4.35, -0.12], [-3.7, -0.32], [-3.0, -0.31], [-1.7, -0.1], [-0.75, 0.37]];
+
+const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
+const borne = (k) => Math.max(0, Math.min(1, k));
+const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // ramené entre −π et π
+
+/**
+ * porte : porteCloture(…) (ou null : porte absente, seule l'ouverture de la clôture compte) ; lent(x, z) : part de la
+ * vitesse de marche à cet endroit (0 → 1 ; plus lent pour descendre ou monter la marche d'une plateforme).
+ * Renvoie { Q0 (place de l'aide-foreur dehors, devant la porte fermée), CAP_DEHORS (face à l'enceinte), sortie(P, cap),
+ * entree(P, cap), dehors(out), etat() }.
+ */
+export function creerEnceinte(porte, { lent = () => 1 } = {}) {
+  const H = porte ? new THREE.Vector3(porte.axe.x, 0, porte.axe.z) : new THREE.Vector3(-3.01, 0, 0.2);
+  const _d = new THREE.Vector3(), _n = new THREE.Vector3();
+  const a = (o) => (-Math.PI / 2) * (1 - o); // rotation du battant depuis la pose ouverte (o : 0 fermée → 1 ouverte)
+  const dir = (o, out) => out.set(-Math.cos(a(o)), 0, Math.sin(a(o))); // de l'axe vers le côté loquet
+  const ext = (o, out) => out.set(Math.sin(a(o)), 0, Math.cos(a(o))); // normale de la face extérieure
+  const place = (o, out) => out.copy(H).addScaledVector(dir(o, _d), R_ARC).addScaledVector(ext(o, _n), D_ARC);
+  const capFace = (o) => a(o) + Math.PI; // face au battant (vers sa face extérieure)
+  const Q0 = place(0, new THREE.Vector3()), Q1 = place(1, new THREE.Vector3());
+  const L_ARC = Math.hypot(R_ARC, D_ARC) * (Math.PI / 2);
+  const CAP_DEHORS = capFace(0); // devant la porte fermée, face à l'enceinte (+x)
+  const _t = new THREE.Vector3();
+  const capDe = (t) => Math.atan2(t.x, t.z);
+  const proche = (c, ref) => ref + angle(c - ref); // c ramené au plus près de ref (pas de tour complet)
+
+  /** Chemin de la place devant le battant ouvert (Q1) jusqu'au poste P dans l'enceinte. */
+  function chemin(P) {
+    const pts = [Q1.clone(), ...CHEMIN.map(([x, z]) => new THREE.Vector3(x, 0, z)), new THREE.Vector3(P.x, 0, P.z)];
+    const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    return { c, L: c.getLength() };
+  }
+  /** Cap le long du chemin parcouru dans un sens (sens 1 : de Q1 au poste ; −1 : du poste à Q1), en fonction de
+   *  l'avancement k (0 → 1) : table relevée d'avance, sans saut d'un tour (le chemin tourne de près de 180°) ;
+   *  ref : le cap de départ est ramené près de ref. */
+  function capsChemin(c, sens, ref) {
+    const N = 120, tab = new Float64Array(N + 1);
+    for (let i = 0; i <= N; i++) {
+      const s = Math.min(0.999, Math.max(0.001, sens > 0 ? i / N : 1 - i / N));
+      c.getTangentAt(s, _t).multiplyScalar(sens);
+      const v = capDe(_t);
+      tab[i] = i ? proche(v, tab[i - 1]) : proche(v, ref);
+    }
+    return (k) => { const x = borne(k) * N, i = Math.min(N - 1, Math.floor(x)); return tab[i] + (tab[i + 1] - tab[i]) * (x - i); };
+  }
+  /** Marche le long du chemin (sens 1 : de Q1 au poste ; −1 : du poste à Q1) : la vitesse monte et redescend (ACCEL)
+   *  et baisse là où lent() le demande. Renvoie { W (durée, s), k(u) : avancement (0 → 1) à u s du départ }. */
+  function marcheChemin(c, L, sens) {
+    const N = 240, ds = L / N, T = new Float64Array(N + 1), v0 = 0.08;
+    const P = new THREE.Vector3();
+    const vit = (i) => {
+      c.getPointAt(sens > 0 ? i / N : 1 - i / N, P);
+      const s = i * ds;
+      return Math.max(v0, Math.min(V_MARCHE * lent(P.x, P.z), Math.sqrt(2 * ACCEL * s + v0 * v0), Math.sqrt(2 * ACCEL * (L - s) + v0 * v0)));
+    };
+    let va = vit(0);
+    for (let i = 1; i <= N; i++) { const vb = vit(i); T[i] = T[i - 1] + (2 * ds) / (va + vb); va = vb; }
+    const W = T[N];
+    return {
+      W,
+      k(u) {
+        if (u <= 0) return 0;
+        if (u >= W) return 1;
+        let a = 0, b = N;
+        while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= u) a = m; else b = m; }
+        return (a + (u - T[a]) / (T[b] - T[a])) / N;
+      },
+    };
+  }
+
+  // Mains : { point, axe } que la main tient (poignée : rond vertical ; bouton du verrou : dans l'axe du verrou)
+  const prise = () => ({ point: new THREE.Vector3(), axe: new THREE.Vector3() });
+  function mains(o, verrou, out, wG, wD) {
+    out.wG = wG; out.wD = wD;
+    if (porte && wG > 0) { porte.poignee(o, verrou, out.gauche.point); out.gauche.axe.set(0, 1, 0); }
+    if (porte && wD > 0) { porte.bouton(o, verrou, out.droite.point); dir(o, out.droite.axe); }
+  }
+
+  /** Pose de départ d'un état (out) : rien dans les mains, porte telle quelle. */
+  function etat() {
+    return { p: new THREE.Vector3(), cap: 0, d: 0, ouvre: 0, verrou: 0, gauche: prise(), droite: prise(), wG: 0, wD: 0, salut: 0, regard: null, phase: '' };
+  }
+
+  /**
+   * Sortie : l'aide-foreur, au poste P (cap0), reçoit le signe du foreur, le salue de la main, sort, ferme la porte et
+   * pousse le verrou. pose(u, out) : u, temps depuis le début du signe (s). duree : fin du bloc ; vert : instant où le
+   * verrou s'engage (voyant vert) ; dTotal : pas faits (m).
+   */
+  function sortie(P, cap0) {
+    const { c, L } = chemin(P);
+    const capK = capsChemin(c, -1, cap0);
+    const capA = capK(0); // départ du poste, vers la porte
+    const capB = capK(1); // arrivée devant le battant ouvert
+    const capC = proche(capFace(1), capB);
+    const M = marcheChemin(c, L, -1), W = M.W;
+    // il voit le signe (0,5 s), se tourne vers le foreur (et la porte), lève la main (compris), part
+    const T = { tourne: 0.45, marche: Math.max(D_SIGNE, 0.45 + D_TOUR) };
+    T.face = T.marche + W; T.pousse = T.face + D_TOUR; T.verrou = T.pousse + D_BATTANT;
+    T.lache = T.verrou + D_VERROU; T.fin = T.lache + D_MAINS;
+    const d1 = TOUR * Math.abs(capA - cap0), d2 = d1 + L, d3 = d2 + TOUR * Math.abs(capC - capB), d4 = d3 + L_ARC;
+    // instant où le verrou entre dans la tête d'interverrouillage (verrou < 0,35, porte-cloture.js)
+    let k0 = 0, k1 = 1;
+    for (let i = 0; i < 30; i++) { const k = (k0 + k1) / 2; if (1 - lisse(k) < 0.35) k1 = k; else k0 = k; }
+    const vert = T.verrou + k1 * D_VERROU;
+    function pose(u, out) {
+      out.salut = 0; out.regard = null; out.wG = out.wD = 0;
+      if (u < T.marche) { // reçoit le signe, regarde le foreur, se tourne vers lui (et la porte), lève la main droite (compris)
+        const k = lisse((u - T.tourne) / D_TOUR);
+        out.p.copy(P); out.cap = cap0 + (capA - cap0) * k; out.d = d1 * k;
+        out.ouvre = 1; out.verrou = 1;
+        out.salut = Math.min(lisse((u - 1.05) / 0.85), 1 - lisse((u - 2.0) / 0.85)); // main baissée avant de partir
+        out.regard = u > 0.5 ? 'foreur' : null; out.phase = 'signe';
+        return out;
+      }
+      if (u < T.face) { // marche jusqu'au battant ouvert, en passant son bout
+        const k = M.k(u - T.marche);
+        c.getPointAt(1 - k, out.p); out.p.y = 0;
+        out.cap = capK(k);
+        out.d = d1 + L * k; out.ouvre = 1; out.verrou = 1; out.phase = 'sort';
+        if (u > T.face - 1.2) out.regard = 'poignee';
+        return out;
+      }
+      if (u < T.pousse) { // se tourne face au battant, la main gauche va à la poignée
+        const k = lisse((u - T.face) / D_TOUR);
+        out.p.copy(Q1); out.cap = capB + (capC - capB) * k; out.d = d2 + (d3 - d2) * k;
+        out.ouvre = 1; out.verrou = 1; out.phase = 'ferme';
+        mains(1, 1, out, lisse((u - T.face - 0.15) / D_MAINS), 0);
+        out.regard = 'poignee';
+        return out;
+      }
+      if (u < T.verrou) { // pousse le battant en marchant avec lui ; la main droite va au bouton du verrou
+        const k = lisse((u - T.pousse) / D_BATTANT), o = 1 - k;
+        place(o, out.p); out.cap = capC + (capFace(o) - capFace(1)); out.d = d3 + (d4 - d3) * k;
+        out.ouvre = o; out.verrou = 1; out.phase = 'ferme';
+        mains(o, 1, out, 1, lisse((u - T.verrou + D_MAINS) / D_MAINS));
+        out.regard = u > T.verrou - 0.5 ? 'bouton' : 'poignee';
+        return out;
+      }
+      const k = lisse((u - T.verrou) / D_VERROU), v = 1 - k; // pousse le verrou, regarde le voyant, lâche
+      place(0, out.p); out.cap = capC + (capFace(0) - capFace(1)); out.d = d4;
+      out.ouvre = 0; out.verrou = v; out.phase = u < vert ? 'verrou' : 'vert';
+      const w = 1 - lisse((u - T.lache) / D_MAINS);
+      mains(0, v, out, w, w);
+      out.regard = 'voyant';
+      return out;
+    }
+    return { duree: T.fin, vert, signe: [0, T.marche], dTotal: d4, capFin: capC + (capFace(0) - capFace(1)), pose };
+  }
+
+  /**
+   * Entrée : l'aide-foreur, dehors devant la porte fermée, tire le verrou (voyant rouge), ouvre la porte en reculant
+   * avec le battant, passe son bout et va au poste P (cap1). pose(u, out) : u, temps depuis le début du bloc (s) ;
+   * rouge : instant où le verrou sort de la tête d'interverrouillage.
+   */
+  function entree(P, cap1, cap0 = CAP_DEHORS) {
+    const { c, L } = chemin(P);
+    const capA = proche(capFace(0), cap0);
+    const capB = capA + (capFace(1) - capFace(0)); // face au battant ouvert
+    const capK = capsChemin(c, 1, capB);
+    const capC = capK(0); // départ vers le bout du battant
+    const capD = capK(1); // arrivée au poste
+    const capE = proche(cap1, capD);
+    const M = marcheChemin(c, L, 1), W = M.W;
+    const T = { verrou: D_MAINS };
+    T.tire = T.verrou + D_VERROU; T.tourne = T.tire + D_BATTANT; T.marche = T.tourne + D_TOUR; T.arrive = T.marche + W; T.fin = T.arrive + D_TOUR;
+    const d1 = L_ARC, d2 = d1 + TOUR * Math.abs(capC - capB), d3 = d2 + L, d4 = d3 + TOUR * Math.abs(capE - capD);
+    let k0 = 0, k1 = 1;
+    for (let i = 0; i < 30; i++) { const k = (k0 + k1) / 2; if (lisse(k) > 0.35) k1 = k; else k0 = k; }
+    const rouge = T.verrou + k1 * D_VERROU;
+    function pose(u, out) {
+      out.salut = 0; out.regard = null; out.wG = out.wD = 0;
+      if (u < T.tire) { // les mains vont à la poignée et au bouton ; tire le verrou
+        const v = lisse((u - T.verrou) / D_VERROU);
+        place(0, out.p); out.cap = capA; out.d = 0; out.ouvre = 0; out.verrou = v;
+        out.phase = u < rouge ? 'deverrouille' : 'rouge';
+        const w = lisse(u / D_MAINS);
+        mains(0, v, out, w, w);
+        out.regard = 'voyant';
+        return out;
+      }
+      if (u < T.tourne) { // tire le battant en reculant avec lui ; la main droite lâche le bouton
+        const k = lisse((u - T.tire) / D_BATTANT);
+        place(k, out.p); out.cap = capA + (capFace(k) - capFace(0)); out.d = d1 * k;
+        out.ouvre = k; out.verrou = 1; out.phase = 'ouvre';
+        mains(k, 1, out, 1 - lisse((u - T.tourne + D_MAINS) / D_MAINS), 1 - lisse((u - T.tire) / D_MAINS));
+        out.regard = 'poignee';
+        return out;
+      }
+      if (u < T.marche) { // lâche la poignée, se tourne vers le bout du battant
+        const k = lisse((u - T.tourne) / D_TOUR);
+        out.p.copy(Q1); out.cap = capB + (capC - capB) * k; out.d = d1 + (d2 - d1) * k;
+        out.ouvre = 1; out.verrou = 1; out.phase = 'entre';
+        return out;
+      }
+      if (u < T.arrive) { // marche jusqu'au poste
+        const k = M.k(u - T.marche);
+        c.getPointAt(k, out.p); out.p.y = 0;
+        out.cap = capK(k);
+        out.d = d2 + L * k; out.ouvre = 1; out.verrou = 1; out.phase = 'entre';
+        return out;
+      }
+      const k = lisse((u - T.arrive) / D_TOUR); // se tourne vers son travail
+      out.p.set(P.x, 0, P.z); out.cap = capD + (capE - capD) * k; out.d = d3 + (d4 - d3) * k;
+      out.ouvre = 1; out.verrou = 1; out.phase = 'entre';
+      return out;
+    }
+    return { duree: T.fin, rouge, dTotal: d4, capFin: capE, pose };
+  }
+
+  /** Dehors, devant la porte fermée et verrouillée, face à l'enceinte. */
+  function dehors(out, cap = CAP_DEHORS) {
+    out.p.copy(Q0); out.cap = cap; out.d = 0; out.ouvre = 0; out.verrou = 0;
+    out.wG = out.wD = 0; out.salut = 0; out.regard = null; out.phase = 'dehors';
+    return out;
+  }
+
+  return { Q0, CAP_DEHORS, sortie, entree, dehors, etat };
+}
