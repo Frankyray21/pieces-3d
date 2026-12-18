@@ -1272,7 +1272,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         // la nouvelle tige fait partie du train : le train recule d'une tige (même aspect), l'émerillon y est fixé
         e.tiges++; e.tige -= ROD_L;
       }
-      if (T > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; }
+      // D.ajout (comme POMPE) est en temps de l'étape (e.t), pas en temps de l'ancienne chronologie (T = tA(e.t)) : comparer
+      // T ajoutait DR (environ 110 s) d'attente sans rien après le tube verrouillé
+      if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; }
     }
     // Rotation : montée et descente amorties (inertie de la broche et du moteur).
     e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * (rpmCible > e.rpm ? 1.4 : 2.2)));

@@ -28,7 +28,7 @@ import { fondre } from './fusion.js';
 import { chargerPlancher, PONT } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { MOTEUR_ORIFICES } from '../models/dr1500-u/parts/P011.js';
-import { BoyauSouple, tubeFixe } from './boyau-souple.js';
+import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
 import { telecommandeDR } from './console-commandes.js';
 
 const IN = 0.0254;
@@ -227,6 +227,18 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
   decor.groupe.traverse((o) => {
     if (o.name === 'mesh_0_2') matBoyau = o.material;
     else if (o.name === 'mesh_95') matRaccord = o.material;
+  });
+  // Boyau d'eau de la visite (equipement-dr.glb) : de la vanne d'eau de la console, au sol, puis monté le long du
+  // grillage jusqu'à 3,5 m et recourbé vers l'émerillon d'une foreuse figée qui n'est pas dans la scène : son bout
+  // restait dans les airs (François, 2026-12-17 : « on voit encore la hose dans les airs »). Retiré, avec l'embout serti
+  // de son bout haut, comme pour la STM-1500. (Le boyau d'eau jusqu'à la tête de la DR n'est pas refait : la DR n'a pas
+  // d'émerillon dans la scène.)
+  decor.groupe.updateMatrixWorld(true);
+  const boiteEauVisite = new THREE.Box3(new THREE.Vector3(-3.9, 0.2, 0.95), new THREE.Vector3(-2.0, 3.7, 2.1));
+  const boiteEmboutHaut = new THREE.Box3(new THREE.Vector3(-2.3, 3.3, 0.95), new THREE.Vector3(-2.0, 3.6, 1.2));
+  decor.groupe.traverse((o) => {
+    if (o.isMesh && o.name === 'mesh_1_2' && !o.material.name) { retirerDans(o, boiteEauVisite); o.visible = o.geometry.index.count > 0; }
+    else if (o.isMesh && o.name === 'mesh_95') retirerDans(o, boiteEmboutHaut);
   });
   // télécommande de la console : coup-de-poing, boutons et manettes ronds à la place des pièces à facettes du décor
   const tele = telecommandeDR(decor.groupe);
