@@ -1,13 +1,14 @@
-// Rendu image par image de la vidéo explicative (Simulation STM-1500, version b53ac7a), horloge de la page pilotée :
+// Rendu image par image de la vidéo explicative (Simulation STM-1500 ou DR1500-U, versions b53ac7a et 2271c0f), horloge de la page pilotée :
 // chaque image avance l'heure de la page de 1/FPS s (performance.now et requestAnimationFrame remplacés), puis la page
 // est capturée en JPEG. Aucun temps réel : la machine chargée ne change rien au résultat.
 // Env : OUT (dossier des images), W, H (fenêtre), FPS, ESSAI=1 (images fixes de contrôle puis attente du fichier
-// OUT/GO pour continuer ; OUT/STOP pour arrêter), SEGS (ex. 1,2,3).
+// OUT/GO pour continuer ; OUT/STOP pour arrêter), SEGS (ex. 1,2,3), MACHINE (stm-1500 par défaut, ou dr1500-u).
 const fs = require('fs');
 const { ouvrir, horlogeVirtuelle, CSS_SANS_UI } = require('./commun.cjs');
 const OUT = process.env.OUT || '/tmp/video-simulation';
 const W = +(process.env.W || 960), H = +(process.env.H || 540), FPS = +(process.env.FPS || 12);
 const SEGS = (process.env.SEGS || '1,2,3').split(',').map(Number);
+const MACHINE = process.env.MACHINE || 'stm-1500'; // ancre de la page : stm-1500 ou dr1500-u
 const DT = 1000 / FPS;
 fs.mkdirSync(`${OUT}/img`, { recursive: true });
 fs.mkdirSync(`${OUT}/essai`, { recursive: true });
@@ -25,7 +26,7 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
 (async () => {
   const t0 = Date.now();
-  const { b, p, errs } = await ouvrir('stm-1500', { W, H });
+  const { b, p, errs } = await ouvrir(MACHINE, { W, H });
   log('chargé en', (Date.now() - t0) / 1000, 's');
   await p.addStyleTag({ content: CSS_SANS_UI + CSS_COUPE });
   await horlogeVirtuelle(p);
@@ -41,6 +42,27 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
       }
     };
   });
+  // Chronologie de l'étape 1 (sortie de l'aide-foreur) lue dans la page : instants du module (m.chrono : voyant vert,
+  // démarrage) et changements de la ligne « en ce moment » (m.phase), pour caler les plans et les titres
+  // (OUT/chrono.json, lu par titres.py). Pas de dessin : seul le cycle de la machine avance, puis l'étape est remise.
+  const chrono = await p.evaluate(() => {
+    const m = window.__sim.m;
+    const c = { ...(m.chrono || {}), phases: [] };
+    if (typeof m.phase !== 'function') return c;
+    m.allerEtape(0);
+    let avant = null;
+    const fin = (c.marche || 16.6) + 1;
+    for (let t = 0; t < fin; t += 0.05) {
+      const ph = m.phase();
+      if (ph !== avant) { c.phases.push([+t.toFixed(2), ph]); avant = ph; }
+      m.avancer(0.05, 1);
+    }
+    m.allerEtape(0);
+    return c;
+  });
+  fs.writeFileSync(`${OUT}/chrono.json`, JSON.stringify({ machine: MACHINE, ...chrono }, null, 1));
+  log('chronologie', JSON.stringify(chrono));
+  const T_VERT = chrono.vert || 15.1, T_MARCHE = chrono.marche || 16.6; // STM-1500 (lot 4) si la page ne les donne pas
   const pas = (k = 1) => p.evaluate(([k, DT]) => { for (let i = 0; i < k; i++) window.__pas(DT); }, [k, DT]);
   const capture = async (chemin) => {
     for (let essai = 0; essai < 3; essai++) {
@@ -87,9 +109,16 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 
   // ------------------------------------------------------------ images fixes de contrôle
   if (process.env.ESSAI) {
-    await p.evaluate(() => { const s = window.__sim; s.m.allerEtape(0); for (let i = 0; i < 30 * 17; i++) s.m.avancer(1 / 30, 60); });
+    // vue Porte : signe du foreur, aide-foreur qui sort ; vue Ensemble après le démarrage
+    await vue('porte');
+    for (const t of [1.5, 7, T_VERT + 0.3]) {
+      await p.evaluate((t) => { const s = window.__sim; s.m.allerEtape(0); for (let i = 0; i < Math.round(30 * t); i++) s.m.avancer(1 / 30, 60); }, t);
+      await pas(2);
+      await capture(`${OUT}/essai/s1-porte-t${t.toFixed(1)}.jpg`);
+    }
+    await p.evaluate((t) => { const s = window.__sim; s.m.allerEtape(0); for (let i = 0; i < Math.round(30 * t); i++) s.m.avancer(1 / 30, 60); }, T_MARCHE + 0.5);
     await vue('ensemble'); await pas(2);
-    await capture(`${OUT}/essai/s1-ensemble-t17.jpg`);
+    await capture(`${OUT}/essai/s1-ensemble-demarrage.jpg`);
     await p.evaluate(() => { const s = window.__sim; s.m.allerEtape(1); for (let i = 0; i < 30 * 3; i++) s.m.avancer(1 / 30, 120); });
     await ouvrirCoupe();
     await pas(3);
@@ -110,8 +139,8 @@ const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
   // ------------------------------------------------------------ plans, cadence ajustée à l'heure limite
   // [segment, quoi, durée montrée (s de simulation), préparation]
   const PLANS = [
-    [1, 'porte', 15.6, async () => { await accel(60); await p.evaluate(() => window.__sim.m.allerEtape(0)); await vue('porte'); await pas(3); }],
-    [1, 'ensemble', 3.0, () => vue('ensemble')],
+    [1, 'porte', T_VERT + 0.5, async () => { await accel(60); await p.evaluate(() => window.__sim.m.allerEtape(0)); await vue('porte'); await pas(3); }],
+    [1, 'ensemble', T_MARCHE - T_VERT + 1.5, () => vue('ensemble')],
     [2, 'forage', 5, async () => { await accel(120); await p.evaluate(() => { const s = window.__sim; s.m.allerEtape(1); for (let i = 0; i < 30 * 1.5; i++) s.m.avancer(1 / 30, 120); }); await ouvrirCoupe(); }],
     ...PLAN_SEQ.map(([c, u, d], k) => [3, `ch${c}`, d, async () => { if (!k) await ouvrirCoupe(); await p.evaluate(([c, u]) => window.__sim.coupe.chapitre(c - 1, u, false), [c, u]); }]),
   ];

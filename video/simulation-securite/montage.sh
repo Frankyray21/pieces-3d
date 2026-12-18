@@ -1,13 +1,13 @@
 #!/bin/bash
 # Montage de la vidéo explicative : images du rendu (durée de chaque image d'après le journal), agrandies à 1280×720,
 # carte de début (2,5 s) et de fin (3,5 s) sur la première et la dernière image assombries, titres ASS incrustés.
-# Usage : montage.sh DOSSIER_RENDU SORTIE.mp4
+# Usage : [MACHINE=dr1500-u] [FIN=5.5] montage.sh DOSSIER_RENDU SORTIE.mp4 (MACHINE : textes des titres, voir titres.py)
 set -euo pipefail
 R=${1:-/tmp/video-simulation}
 SORTIE=${2:-/mnt/project-files/videos-simulation/stm-1500-securite-carotte.mp4}
 ICI=$(cd "$(dirname "$0")" && pwd)
 J=$(ls "$R"/journal-*.json | head -1)
-INTRO=2.5; FIN=3.5
+INTRO=${INTRO:-2.5}; FIN=${FIN:-3.5}; export FIN  # FIN : durée de la carte de fin (s), lue aussi par titres.py
 python3 - "$J" "$R" "$INTRO" "$FIN" <<'EOF'
 import json, sys
 j = sorted(json.load(open(sys.argv[1])), key=lambda x: x['n'])
