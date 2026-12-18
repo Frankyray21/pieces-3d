@@ -949,17 +949,28 @@ function enfoncerGraisseur(graisseurs, bouchon) {
   if (!bouchon) return;
   const bB = new THREE.Box3().setFromObject(bouchon);
   const rB = Math.max(Math.abs(bB.min.y), Math.abs(bB.max.y), Math.abs(bB.min.z), Math.abs(bB.max.z));
+  const rayon = new THREE.Raycaster();
   for (const g of graisseurs) {
-    const b = new THREE.Box3().setFromObject(g);
+    let b = new THREE.Box3().setFromObject(g);
     const cy = (b.min.y + b.max.y) / 2, cz = (b.min.z + b.max.z) / 2, l = Math.hypot(cy, cz);
     if (l < 1e-6) continue;
-    const uy = cy / l, uz = cz / l;
-    let rMax = 0; // plus grand rayon atteint (coins de la boîte, le long de sa direction)
-    for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) rMax = Math.max(rMax, y * uy + z * uz);
-    const trop = rMax - rB * 0.99;
-    if (trop <= 0) continue;
-    const p = g.getWorldPosition(new THREE.Vector3());
-    p.y -= uy * trop; p.z -= uz * trop;
+    const u = new THREE.Vector3(0, cy / l, cz / l);
+    const etendue = (bx) => { // rayons mini et maxi atteints (coins de la boîte, le long de u)
+      let a = Infinity, z = -Infinity;
+      for (const y of [bx.min.y, bx.max.y]) for (const w of [bx.min.z, bx.max.z]) { const r = y * u.y + w * u.z; a = Math.min(a, r); z = Math.max(z, r); }
+      return [a, z];
+    };
+    // épaisseur de la paroi du bouchon à cet endroit : rayon partant de l'axe vers l'extérieur, jusqu'à l'alésage
+    rayon.set(new THREE.Vector3((b.min.x + b.max.x) / 2, 0, 0), u);
+    rayon.far = rB;
+    const touche = rayon.intersectObject(bouchon, true)[0];
+    const rIn = touche ? touche.distance : rB * 0.75;
+    // graisseur affleurant (flush) : plus court que la paroi, tête au ras du bouchon, rien dans l'alésage
+    const [r0, r1] = etendue(b);
+    const k = Math.min(1, (0.85 * (rB - rIn)) / Math.max(1e-6, r1 - r0));
+    if (k < 1) { g.scale.multiplyScalar(k); g.updateMatrixWorld(true); b = new THREE.Box3().setFromObject(g); }
+    const trop = etendue(b)[1] - rB * 0.995;
+    const p = g.getWorldPosition(new THREE.Vector3()).addScaledVector(u, -trop);
     g.parent.worldToLocal(p);
     g.position.copy(p);
     g.updateMatrixWorld(true);
