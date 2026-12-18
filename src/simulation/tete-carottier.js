@@ -29,9 +29,9 @@
 import * as THREE from 'three';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { buildProcedural } from '../viewer/assembly.js';
-import { applyState, sectionPlane } from '../viewer/materials.js';
+import { applyState, sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
-import { lisereBouge, REMPLI_BOUGE_TETE, LISERE_BOUGE } from './lisere.js';
+import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
 import { matiereEau, bandeEau, debitVu } from './eau-forage.js';
 import { SIZES } from '../models/epiroc-ith/common.js';
 import { P009, P021 } from '../models/epiroc-ith/barrels.js';
@@ -99,6 +99,9 @@ const NOMS = {
 // noms et traits : blanc cassé. La surbrillance « mark » du catalogue (bleu-vert) n'est plus posée sur les pièces dont on
 // parle : elles gardent leur vraie couleur, leur nom suffit (François, 2026-12-17 : « retire les couleurs non réalistes »).
 const COULEUR = 0xe9e6df;
+const FINES = new Set(['ressort', 'ressortPiston', 'butees']); // pièces trop fines pour un trait au bord (souligner)
+// pièces à faces planes (profils extrudés) : sans bord courbe, le trait se pose sur leurs arêtes vives (geometrieAretes)
+const ARETES = new Set(['verrous', 'cliquets']);
 const BOUGE = 0xff8a00; // pièce qui bouge : orange (même teinte que la sélection du catalogue)
 
 /** Texture de roc pour la carotte (gris moucheté). */
@@ -263,13 +266,13 @@ export function creerTete({ serie = 'BQ' } = {}) {
   // de l'acier. Deux moitiés de cylindre (arrière et avant), plus la face plane du milieu, cachée dedans.
   const roc = texRoc(), rocFace = roc?.clone();
   if (roc) { roc.repeat.set(1, 200); rocFace.repeat.set(20, 1); rocFace.needsUpdate = true; }
-  // carotte qui bouge : sa couleur de roc, un remplissage orange faible et un liseré orange au bord (lisere.js)
+  // carotte qui bouge : sa couleur de roc et un trait orange fin au bord (lisere.js)
   const matRoc = (map, etat) => {
     const m = new THREE.MeshStandardMaterial({
       color: etat === 'mark' ? 0xa8e6df : map ? 0xffffff : 0x8a827b, map, roughness: 0.92, metalness: 0,
       emissive: etat === 'mark' ? COULEUR : etat === 'select' ? BOUGE : 0x000000, emissiveIntensity: etat === 'base' ? 0 : etat === 'select' ? REMPLI_BOUGE_TETE : 0.3,
     });
-    return etat === 'select' ? lisereBouge(m, LISERE_BOUGE) : m;
+    return etat === 'select' ? lisereBouge(m, LISERE_TRAIT, { trait: true }) : m;
   };
   const carotte = new THREE.Group();
   for (const [geo, map] of [
@@ -391,7 +394,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         } else if (etat === 'select') {
           c.emissive = new THREE.Color(BOUGE);
           c.emissiveIntensity = REMPLI_BOUGE_TETE;
-          lisereBouge(c, LISERE_BOUGE); // liseré orange au bord (composé avec le relief et le capuchon de coupe)
+          lisereBouge(c, LISERE_TRAIT, { trait: true, aretes: true }); // trait orange au bord et aux arêtes vives (composé avec le relief et le capuchon de coupe)
         }
         return c;
       };
@@ -560,32 +563,47 @@ export function creerTete({ serie = 'BQ' } = {}) {
     u.cle = cle;
     for (const o of u.objs) {
       if (u.special === 'carotte') o.traverse((m) => { if (m.userData.mats) m.material = m.userData.mats[etatV]; });
-      else if (u.special === 'cliquet') o.traverse((m) => { if (m.userData.mats) m.material = m.userData.mats[cle] ||= m.userData.fait(etatV, coupe); });
-      else if (etatV === 'select') { // elle bouge : matière de base (coupée ou non), avec liseré et remplissage faible
+      else if (u.special === 'cliquet') o.traverse((m) => {
+        if (!m.userData.mats) return;
+        if (etatV === 'select') m.geometry = geometrieAretes(m.geometry);
+        m.material = m.userData.mats[cle] ||= m.userData.fait(etatV, coupe);
+      });
+      else if (etatV === 'select') { // soulignée : matière de base (coupée ou non), avec un trait orange au bord
         applyState(o, 'base', coupe);
-        o.traverse((m) => { if (m.isMesh) m.material = enBouge(m.material); });
+        const aretes = ARETES.has(u.id);
+        o.traverse((m) => {
+          if (!m.isMesh) return;
+          if (aretes) m.geometry = geometrieAretes(m.geometry); // (gardée ensuite : les autres matières l'ignorent)
+          m.material = enBouge(m.material, aretes);
+        });
       } else applyState(o, etatV, coupe);
     }
   }
-  // Pièce qui bouge : liseré orange au bord et remplissage faible (lisere.js), comme dans la coupe du trou. La variante
-  // « select » du catalogue (orange plein, émissif 0,7) noyait les matières : quand tout bougeait, la vue était orange.
-  const variantesBouge = new Map(); // matière (de base ou coupée) → sa variante « bouge »
-  function enBouge(m) {
-    let v = variantesBouge.get(m);
+  // Pièce soulignée : un trait orange fin au bord apparent (lisere.js), sans remplissage : elle garde sa vraie couleur. La
+  // variante « select » du catalogue (orange plein, émissif 0,7) noyait les matières : quand tout bougeait, la vue était
+  // orange ; le reflet rasant de la coupe du trou allumait encore les cônes, les chanfreins et les alésages des tubes.
+  const variantesBouge = [new Map(), new Map()]; // matière (de base ou coupée) → sa variante « bouge » (trait ; trait et arêtes)
+  function enBouge(m, aretes = false) {
+    const parMat = variantesBouge[aretes ? 1 : 0];
+    let v = parMat.get(m);
     if (!v) {
       v = m.clone();
       v.clippingPlanes = m.clippingPlanes; // mêmes plans de coupe (le clone en ferait des copies figées)
       v.onBeforeCompile = m.onBeforeCompile; // relief et capuchon de coupe du catalogue (le clone ne les garde pas)
       v.customProgramCacheKey = m.customProgramCacheKey;
       if (v.emissive) { v.emissive.set(BOUGE); v.emissiveIntensity = REMPLI_BOUGE_TETE; }
-      lisereBouge(v, LISERE_BOUGE);
-      variantesBouge.set(m, v);
+      lisereBouge(v, LISERE_TRAIT, { trait: true, aretes });
+      parMat.set(m, v);
     }
     return v;
   }
+  // Pièces soulignées : une ou deux au plus, choisies par la coupe parmi celles qui bougent et dont le nom est montré
+  // (souligner()) ; quand tout bouge d'un bloc (tiges, tête et tube), seule la pièce qui porte le nom du bloc. Règle de
+  // François : seule la pièce qui bouge (ou dont on parle) est soulignée, les autres gardent leur vraie couleur.
+  let soulignes = new Set();
   function surbrillance() {
     for (const u of unites) {
-      const etatV = u.id && bouge.has(u.id) ? 'select' : 'base'; // (on en parle : son nom, pas de teinte)
+      const etatV = u.id && soulignes.has(u.id) ? 'select' : 'base'; // (on en parle sans qu'elle bouge : son nom, pas de trait)
       poser(u, etatV, u.train || (!!u.coque && !entier && ouverts.has(u.coque)));
     }
   }
@@ -870,7 +888,10 @@ export function creerTete({ serie = 'BQ' } = {}) {
     for (const [piv, { local, monde }] of planesCliquet) monde.copy(local).applyMatrix4(ov.matrixWorld);
 
     mouvements(dt);
+    for (const id of soulignes) if (!bouge.has(id)) soulignes.delete(id); // arrêtée : plus soulignée
     surbrillance();
+    // trait orange et hachures des coupes : même largeur et même pas à l'écran, quelle que soit la finesse du rendu
+    if (rendu) { const pr = rendu.getPixelRatio(); LARGEUR_TRAIT.value = TRAIT_PX * pr; PAS_HACHURES.value = pr; }
     return { texte, allume: allumes, bouge, centre: xVu(centre + h), largeur, plan };
   }
 
@@ -894,6 +915,13 @@ export function creerTete({ serie = 'BQ' } = {}) {
     maj,
     /** Saut (nouveau chapitre, retour dans la vue) : les pièces déplacées d'un coup ne comptent pas comme « en mouvement ». */
     oublier,
+    /** Pièces soulignées d'un trait orange (ids des noms ; une ou deux au plus), posées à la prochaine image. */
+    souligner(ids) { soulignes = new Set(ids); },
+    /** Pièces soulignées à cette image (essais). */
+    get soulignes() { return [...soulignes]; },
+    /** La pièce id peut-elle être soulignée ? Pas les ressorts ni les roulements (spires et billes fines : le trait les
+     *  remplirait tout entières, ils paraîtraient orange) ; leur nom orange, la flèche et le mot suffisent. */
+    soulignable: (id) => !FINES.has(id),
     /** Bouton « Tête entière » : on = aucune coque ouverte (seul le train autour est coupé). */
     entiere(on = !entier) { entier = !!on; return entier; },
     get estEntiere() { return entier; },

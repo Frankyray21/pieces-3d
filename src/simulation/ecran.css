@@ -393,6 +393,8 @@
 .sm-tete-noms span { opacity: 0; }
 .sm-tete-noms span.allume { opacity: 1; }
 .sm-tete-noms span.bas { margin-top: 8px; }
+/* nom plus large que la vue (téléphone debout) : plus petit, pour qu'il reste dans le cadre */
+.sm-tete-noms span.serre { font-size: 10.5px; letter-spacing: -.01em; }
 .sm-tete-noms span::after { content: ''; position: absolute; left: calc(6px + var(--dx, 0px)); top: 100%; width: 2px; height: var(--l, 7px); background: var(--c); }
 .sm-tete-noms span.bas::after { top: auto; bottom: 100%; }
 .sm-coupe-noms b { font-weight: inherit; }
