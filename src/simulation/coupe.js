@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { esc } from './outils.js';
-import { lisereBouge, REMPLI_BOUGE, LISERE_BOUGE } from './lisere.js';
+import { lisereBouge, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
 import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
@@ -46,9 +46,8 @@ const PIECES = [
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
-const BOUGE = 0xff8a00; // pièce qui bouge : orange (comme la vue « Tête » et la sélection du catalogue)
-// vue « Tête » : pièces soulignées d'un trait orange à la fois, au plus (règle de François : seule la pièce qui bouge, ou
-// dont on parle, est soulignée ; quand tout bouge, la vue devenait orange)
+// coupe du trou et vue « Tête » : pièces (ou ensembles) soulignées d'un trait orange à la fois, au plus (règle de
+// François : seule la pièce qui bouge, ou dont on parle, est soulignée ; quand tout bouge, la vue devenait orange)
 const MAX_SOULIGNES = 2;
 // Pièce qu'on nomme (vue « Pièces ») : même orange, plus doux. Plus de couleurs de présentation (bleu, vert, rouge) :
 // François (2026-12-17) : « retire les couleurs non réalistes comme le bleu » ; chaque pièce garde sa vraie couleur.
@@ -361,11 +360,16 @@ function uvParoi(g, r, ox = 0) {
 // hachures à 45° comme sur un dessin technique, collées à la pièce (elles suivent ses mouvements) ; de loin, trop
 // serrées pour se lire, elles s'effacent et la coupe reste unie.
 const ESP_HACHURES = 0.012; // m entre deux hachures, le long d'un bord (la paroi d'un tube extérieur en compte 4)
+// Pixels du rendu par pixel CSS (posé à chaque image par la coupe) : le trait de contour et l'effacement des hachures se
+// règlent en pixels de l'écran, pas du rendu. Sinon, rendue plus finement (téléphone), la coupe avait des traits deux fois
+// plus minces et des hachures gardées deux fois plus serrées, qui se fondaient en gris clair (comme la vue « Tête »).
+const PX_CSS = { value: 1 };
 /** Prépare la matière m : teinte de sa face coupée (hex) et sens des hachures (1 ou −1, alterne d'une pièce à l'autre). */
 function faceCoupee(m, hex, sens = 1) {
   m.userData.coupe = new THREE.Color(hex);
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uCoupe = { value: m.userData.coupe };
+    sh.uniforms.uPxCss = PX_CSS;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying float vCoupe;\nvarying vec2 vPlan;\nattribute vec2 aBord;\nvarying vec2 vBord;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -373,18 +377,18 @@ function faceCoupee(m, hex, sens = 1) {
   vPlan = position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
   vBord = aBord;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uCoupe;\nvarying float vCoupe;\nvarying vec2 vPlan;\nvarying vec2 vBord;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uCoupe;\nuniform float uPxCss;\nvarying float vCoupe;\nvarying vec2 vPlan;\nvarying vec2 vBord;')
       .replace('#include <map_fragment>', `#include <map_fragment>
   // trait de contour de la face coupée (comme l'encre d'un dessin technique) : ses bords (en travers : paroi intérieure
-  // et extérieure ; en long : bouts de la pièce) s'assombrissent sur un pixel et demi ; il s'efface si la face est trop
-  // mince à l'écran (de très loin), pour qu'elle ne devienne pas toute sombre
-  vec2 wBord = max(fwidth(vBord), vec2(1e-6));
+  // et extérieure ; en long : bouts de la pièce) s'assombrissent sur un pixel et demi (pixels CSS) ; il s'efface si la face
+  // est trop mince à l'écran (de très loin), pour qu'elle ne devienne pas toute sombre
+  vec2 wBord = max(fwidth(vBord), vec2(1e-6)) * uPxCss; // (variation par pixel CSS)
   vec2 pxBord = min(vBord, 1.0 - vBord) / wBord;
   float trait = (1.0 - smoothstep(0.5, 1.5, min(pxBord.x, pxBord.y))) * smoothstep(3.0, 6.0, 1.0 / wBord.x);
   if (vCoupe > 0.5) {
     float tH = (vPlan.x ${sens > 0 ? '+' : '-'} vPlan.y) * ${(1 / ESP_HACHURES).toFixed(3)};
     float wH = length(vec2(dFdx(tH), dFdy(tH))), fH = fract(tH), dH = min(fH, 1.0 - fH); // wH : hachures par pixel
-    float ligne = (1.0 - smoothstep(0.16 - 0.7 * wH, 0.16 + 0.7 * wH, dH)) * (1.0 - smoothstep(0.17, 0.3, wH));
+    float ligne = (1.0 - smoothstep(0.16 - 0.7 * wH, 0.16 + 0.7 * wH, dH)) * (1.0 - smoothstep(0.17, 0.3, wH * uPxCss)); // (effacées : en hachures par pixel CSS)
     diffuseColor.rgb = uCoupe * (1.0 - 0.55 * ligne) * (1.0 - 0.55 * trait);
   }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
@@ -418,13 +422,28 @@ function demiAnneau(rI, rE, x0, x1, mat, seg = 32) {
     bord[2 * i + 1] = (p.getX(i) - x0) / (x1 - x0);
   }
   g.setAttribute('aBord', new THREE.BufferAttribute(bord, 2));
+  // parois courbes (alésage et dehors) : normales lisses, vers l'axe ou vers le dehors (l'extrusion les donne par facette).
+  // Le trait orange de la pièce qui bouge (lisere.js) se pose là où la surface fuit le regard, au bord de la coupe : sur
+  // des facettes de 11°, la dernière ne fuyait jamais assez et le tube n'avait pas de trait.
+  for (let i = 0; i < p.count; i++) {
+    const nx = nz.getX(i), ny = nz.getY(i), nzz = nz.getZ(i), y = p.getY(i), z = p.getZ(i), rr = Math.hypot(y, z);
+    if (Math.abs(nx) > 0.5 || rr < 1e-6 || (Math.abs(z) <= 1e-4 && nzz >= 0.9)) continue; // bouts et face coupée : à plat
+    if (Math.abs(rr - rI) > 1e-4 * rE && Math.abs(rr - rE) > 1e-4 * rE) continue;
+    const sg = ny * y + nzz * z >= 0 ? 1 : -1;
+    nz.setXYZ(i, 0, (sg * y) / rr, (sg * z) / rr);
+  }
+  nz.needsUpdate = true;
   return new THREE.Mesh(g, mat);
 }
+// Trait de contour de la tranche des pièces du catalogue (encre de dessin technique, comme les faces coupées des tubes) :
+// épaisseur de paroi de référence (m, diamètres agrandis) pour l'effacer de loin : sous 3 à 6 pixels CSS à l'écran, une
+// tranche de cette épaisseur deviendrait toute sombre (le tube intérieur simple a 17 mm ; valeur non validée, à l'œil)
+const E_TRANCHE = 0.02;
 /** Matière d'une pièce du catalogue (tête du tube intérieur, overshot) dans la coupe : copie propre à chaque pièce
- *  (elle s'allume seule en orange quand elle bouge), coupée par le plan (moitié arrière gardée). La tranche (faces
+ *  (elle reçoit seule le trait orange quand elle bouge), coupée par le plan (moitié arrière gardée). La tranche (faces
  *  intérieures vues par la coupe) est peinte comme les faces coupées des tubes (faceCoupee) : acier plus clair et moins
- *  brillant, éclairé comme le plan de coupe, hachures à 45° collées à la pièce, qui s'effacent de loin. angle : rotation
- *  du groupe du trou (les hachures suivent son axe). */
+ *  brillant, éclairé comme le plan de coupe, hachures à 45° collées à la pièce, qui s'effacent de loin, et trait de
+ *  contour à ses bords. angle : rotation du groupe du trou (les hachures suivent son axe). */
 function matCatalogue(base, plan, sens = 1, angle = 0) {
   const m = base.clone();
   m.userData.catalogue = true; // vraie couleur gardée : pas de teinte de présentation ni de remplissage orange
@@ -435,13 +454,14 @@ function matCatalogue(base, plan, sens = 1, angle = 0) {
   const ca = Math.cos(-angle).toFixed(5), sa = Math.sin(-angle).toFixed(5), cle = base.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     base.onBeforeCompile(sh, r); // relief de surface du catalogue
+    sh.uniforms.uPxCss = PX_CSS;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   vMondeCoupe = (modelMatrix * vec4(transformed, 1.0)).xyz;
   vOrigCoupe = modelMatrix[3].xy;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
+      .replace('#include <common>', '#include <common>\nuniform float uPxCss;\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   // tranche : point du plan de coupe (z = 0) vu à travers ce pixel, dans le repère du trou, depuis l'origine de la pièce
   vec3 rCoupe = vMondeCoupe - cameraPosition;
@@ -449,7 +469,21 @@ function matCatalogue(base, plan, sens = 1, angle = 0) {
   pCoupe = vec2(${ca} * pCoupe.x - ${sa} * pCoupe.y, ${sa} * pCoupe.x + ${ca} * pCoupe.y);
   float tH = (pCoupe.x ${sens > 0 ? '+' : '-'} pCoupe.y) * ${(1 / ESP_HACHURES).toFixed(3)};
   float wH = fwidth(tH), fH = fract(tH), dH = min(fH, 1.0 - fH);
-  float ligne = (1.0 - smoothstep(0.12 - wH, 0.12 + wH, dH)) * (1.0 - smoothstep(0.1, 0.22, wH));
+  float ligne = (1.0 - smoothstep(0.12 - wH, 0.12 + wH, dH)) * (1.0 - smoothstep(0.1, 0.22, wH * uPxCss)); // (effacées : en hachures par pixel CSS)
+  // trait de contour de la tranche (encre) : là où la surface de la pièce traverse un plan de coupe (bords de la tranche),
+  // sur un pixel et demi (CSS) de part et d'autre : la distance au plan, divisée par sa variation d'un pixel à l'autre,
+  // donne la distance au bord en pixels. Plans de coupe : celui du trou, et ceux qui rognent le overshot à l'alésage (vue
+  // éclatée : plan reculé à 100 m, plus de trait). Il s'efface de loin (tranche trop mince à l'écran), comme celui des tubes.
+  float encre = 0.0;
+  #if NUM_CLIPPING_PLANES > 0
+    float pxPlan = 1e4;
+    for (int i = 0; i < UNION_CLIPPING_PLANES; i++) {
+      float dPlan = clippingPlanes[i].w - dot(vClipPosition, clippingPlanes[i].xyz); // m, ≥ 0 du côté gardé
+      pxPlan = min(pxPlan, dPlan / max(fwidth(dPlan) * uPxCss, 1e-7));
+    }
+    float mPx = max(length(dFdx(pCoupe)), length(dFdy(pCoupe))) * uPxCss; // m du plan de coupe par pixel CSS
+    encre = (1.0 - smoothstep(0.5, 1.5, pxPlan)) * smoothstep(3.0, 6.0, ${E_TRANCHE.toFixed(4)} / max(mPx, 1e-7));
+  #endif
   if (!gl_FrontFacing) {
     diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.12) * (1.0 - 0.5 * ligne); // vraie teinte de la pièce, à peine éclaircie : les pièces se distinguent
     normal = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
@@ -457,10 +491,11 @@ function matCatalogue(base, plan, sens = 1, angle = 0) {
     #ifdef USE_CLEARCOAT
       clearcoatNormal = normal;
     #endif
-  }`)
+  }
+  diffuseColor.rgb *= 1.0 - 0.55 * encre;`)
       .replace('radiance *= uSurfEnv;', 'radiance *= gl_FrontFacing ? uSurfEnv : 1.0;'); // tranche : reflets du studio sans gain
   };
-  m.customProgramCacheKey = () => `${cle}-coupe-trou-${sens}`;
+  m.customProgramCacheKey = () => `${cle}-coupe-trou-${sens}-encre`;
   return m;
 }
 
@@ -575,13 +610,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // ---------------------------------------------------------------- scène
   let renderer = null;
-  // Finesse du rendu (pixels du rendu par pixel CSS). Vue « Tête » : celle de la qualité choisie (scene.js appareil() :
-  // 1,25 en basse, 1,5 en moyenne, 1,75 en haute), pas plus que l'écran. À 2 (téléphone), les traits des arêtes du
-  // catalogue (1 pixel du rendu) devenaient deux fois plus minces à l'écran et les hachures des coupes deux fois plus
-  // serrées : sur le petit écran, elles se fondaient en gris clair et la tête paraissait pâle, délavée. Ordinateur
-  // (écran à 1 pixel par pixel CSS) : rien ne change. Et 2,5 fois moins de pixels à calculer en basse.
-  const PR_COUPE = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, 2);
-  const PR_TETE = Math.min(PR_COUPE, qualite?.dpr || 2);
+  // Finesse du rendu (pixels du rendu par pixel CSS), coupe du trou et vue « Tête » : celle de la qualité choisie
+  // (scene.js appareil() : 1,25 en basse, 1,5 en moyenne, 1,75 en haute), pas plus que l'écran. À 2 (téléphone), les
+  // traits des arêtes du catalogue (1 pixel du rendu) devenaient deux fois plus minces à l'écran et les hachures des coupes
+  // deux fois plus serrées : sur le petit écran, elles se fondaient en gris clair et les pièces paraissaient pâles,
+  // délavées. Ordinateur (écran à 1 pixel par pixel CSS) : rien ne change. Et 2,5 fois moins de pixels à calculer en basse.
+  // Le trait orange, les traits de contour et les hachures se règlent en pixels CSS (PX_CSS, LARGEUR_TRAIT).
+  const PR_COUPE = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, qualite?.dpr || 2);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(24, 2.3, 0.1, 40);
   // lumière : ciel doux, soleil en haut à gauche devant (il fait les ombres des tubes et de la carotte dans le trou),
@@ -816,7 +851,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           const coupee = (o, sens) => {
             const cle = `${o.material.uuid}:${sens}`;
             if (!faites.has(cle)) {
-              const m = lisereBouge(matCatalogue(o.material, planCoupe, sens, tout.rotation.z));
+              const m = lisereBouge(matCatalogue(o.material, planCoupe, sens, tout.rotation.z), 0, { trait: true }); // trait orange quand elle bouge
               // reflets du studio du catalogue (dôme sombre) : l'oxyde noir reste noir, comme dans le catalogue
               if (renderer) { m.envMap = studioCatalogue(renderer); m.envMapIntensity = INTENSITE_STUDIO; }
               faites.set(cle, m); mats.push(m);
@@ -1583,10 +1618,31 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     'carotte+ti': 'Tube intérieur et carotte', 'tiges+tv': 'Tiges et tubes (rods, tubes)',
   };
   const MATS_MOB = { overshot: matsOvershot, ti: TI.mats, tv: TV.mats, tiges: [matExt, matTige, matJoint, matCouronne, matJaune], carotte: [TI.carotte.material] };
-  // pièce qui bouge : liseré orange sur ses bords (lisere.js, composé avec les faces coupées des aciers) et remplissage
-  // faible ; avant, l'orange plein noyait les matières (tout l'écran orange quand tout bouge). Les pièces du catalogue,
-  // chargées plus tard, reçoivent leur liseré à leur création (chargerPieces).
-  for (const m of new Set(Object.values(MATS_MOB).flat())) lisereBouge(m);
+  // Ensemble qui bouge : un trait orange fin au bord apparent de ses pièces (lisere.js, mode trait, comme la vue « Tête » ;
+  // composé avec les faces coupées des aciers et le relief), de largeur constante à l'écran, sans remplissage : toutes les
+  // pièces gardent leur vraie couleur. Avant : liseré au reflet rasant et remplissage orange faible ; quand tout bougeait,
+  // tout l'écran tournait à l'orange. Programme compilé avec le trait dès la création (force 0 : rien), allumé par sa
+  // force seule (pas de recompilation en route) ; les pièces du catalogue, chargées plus tard, le reçoivent à leur création
+  // (chargerPieces).
+  for (const m of new Set(Object.values(MATS_MOB).flat())) lisereBouge(m, 0, { trait: true });
+  // Ensembles soulignés : MAX_SOULIGNES au plus. Chaque bloc qui bouge souligne d'abord la pièce où mène le trait de son
+  // nom (yMob : les tiges, sinon le overshot ou la carotte, sur l'axe, sinon le tube intérieur), puis, s'il reste de la
+  // place, ses autres pièces : tiges, tube et carotte qui montent ensemble → tiges et carotte (le dehors et le dedans ;
+  // le nom dit le reste). Ordre des blocs et des pièces : celles du cycle du câble (wireline) d'abord, celles dont on
+  // parle ; les tiges (le décor qui tourne) en dernier.
+  const ORDRE_SOULIGNE = ['overshot', 'carotte', 'tv', 'ti', 'tiges'];
+  const porteNom = (ids) => ['tiges', 'overshot', 'carotte'].find((id) => ids.includes(id)) || ids[0];
+  let soulignesCoupe = [];
+  /** Ensembles à souligner parmi ceux qui bougent (bougeMob). */
+  function choisirSoulignes() {
+    const rang = (id) => ORDRE_SOULIGNE.indexOf(id);
+    const blocs = [...bougeMob.values()].map((b) => [...b.ids].sort((p, q) => rang(p) - rang(q))).sort((p, q) => rang(p[0]) - rang(q[0]));
+    const ids = [];
+    const prendre = (id) => { if (ids.length < MAX_SOULIGNES && !ids.includes(id)) ids.push(id); };
+    for (const bloc of blocs) prendre(porteNom(bloc));
+    for (const bloc of blocs) bloc.forEach(prendre);
+    return ids;
+  }
   const precMob = new Map(), bougeMob = new Map(); // clé (ids joints par +) → { ids, nom, verbe, sens, a, b (étendue, repère du trou), t }
   let horlogeMob = 0;
   /** liste : [id, visible, x (place, repère du trou), a, b (étendue de la pièce)] ; actif : faux en vue éclatée ou « Tête » ;
@@ -1903,8 +1959,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ['carotte', TI.g.visible && (k == null ? passe > 0.01 : k < 0.12), TI.g.position.x + TI.carotte.position.x, null,
         k != null ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
     ], k != null);
+    soulignesCoupe = mob ? choisirSoulignes() : [];
     for (const ms of Object.values(MATS_MOB)) for (const m of ms) if (m.userData.lisere) m.userData.lisere.value = 0;
-    if (mob) for (const [, b] of bougeMob) for (const id of b.ids) for (const m of MATS_MOB[id]) { m.emissive.set(BOUGE); m.emissiveIntensity = m.userData.catalogue ? 0 : REMPLI_BOUGE; if (m.userData.lisere) m.userData.lisere.value = LISERE_BOUGE; }
+    for (const id of soulignesCoupe) for (const m of MATS_MOB[id]) if (m.userData.lisere) m.userData.lisere.value = LISERE_TRAIT;
 
     // ----- eau : descend dans les tiges, traverse la tête, descend entre les tubes, passe sous la couronne et remonte le
     // long de la paroi, chargée de boue de roc ; tube vide pompé : elle remplit les tiges et pousse sa tête
@@ -2016,9 +2073,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const sceneVue = vueT ? 'tete' : 'trou';
     if (fondu.de && fondu.de !== sceneVue) commencerFondu(); else avancerFondu(dtReel);
     fondu.de = sceneVue;
-    // finesse du rendu (après la copie du fondu : changer la finesse efface le canevas)
-    const pr = vueT ? PR_TETE : PR_COUPE;
-    if (renderer.getPixelRatio() !== pr) renderer.setPixelRatio(pr);
+    // trait orange (coupe et vue « Tête »), traits de contour et hachures des coupes : même largeur et même pas à l'écran,
+    // quelle que soit la finesse du rendu
+    const pr = renderer.getPixelRatio();
+    PX_CSS.value = pr;
+    LARGEUR_TRAIT.value = TRAIT_PX * pr;
     renderer.render(vueT ? TT.scene : scene, camera);
 
     // noms des pièces qui bougent (coupe du trou), et la rotation des tiges pendant le forage
@@ -2319,6 +2378,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         noms: etTete.filter((t) => t.el.classList.contains('allume')).map((t) => ({ id: t.id, nom: t.elNom.textContent, bouge: t.el.classList.contains('bouge'), place: t.el.style.transform, trait: t.el.style.getPropertyValue('--l') })),
       };
     },
+    /** Coupe du trou : ensembles soulignés d'un trait orange à cette image (essais). */
+    get soulignesCoupe() { return [...soulignesCoupe]; },
     /** Tête du tube intérieur et overshot du catalogue chargés dans la coupe (essais : sinon, formes simples). */
     get piecesCatalogue() { return piecesPretes; },
     vueDepart,
