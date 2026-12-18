@@ -99,7 +99,7 @@ export function faisceauLampe(l, L = 2.4) {
   const s = tete.getWorldScale(new THREE.Vector3()).x || 1; // (échelle du modèle portée par l'os de la tête)
   const dir = cible.position.clone().sub(l.position).normalize();
   const geo = geoCone(0.025 / s, (Math.tan(l.angle * 0.62) * L) / s, L / s, 16, 3);
-  const mesh = new THREE.Mesh(geo, matFaisceau({ couleur: l.color.getHex(), force: 0.09, serre: 1.6, allonge: 1.5, pres: 0.25 }));
+  const mesh = new THREE.Mesh(geo, matFaisceau({ couleur: l.color.getHex(), force: 0.3, serre: 1.2, allonge: 1.4, pres: 0.25 }));
   mesh.name = 'faisceau-lampe-casque';
   mesh.position.copy(l.position);
   mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir);
