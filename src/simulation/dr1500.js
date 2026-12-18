@@ -38,6 +38,7 @@ import { repriseCycle } from './cycle.js';
 import { MOTEUR_ORIFICES } from '../models/dr1500-u/parts/P011.js';
 import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
 import { telecommandeDR } from './console-commandes.js';
+import { telecommandeVivante, LEVIERS_DR } from './telecommande-dr.js';
 import { creerPersonnage, allure } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
@@ -256,6 +257,9 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // télécommande de la console : coup-de-poing, boutons et manettes ronds à la place des pièces à facettes du décor
   const tele = telecommandeDR(decor.groupe);
   if (tele) vivant.add(tele);
+  // … et vivante : leviers servis qui basculent, voyants ambre et du bandeau, écran du boîtier (telecommande-dr.js)
+  const teleV = telecommandeVivante(decor.groupe);
+  if (teleV) vivant.add(teleV.objet);
   matBoyau ||= new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 });
   matRaccord ||= new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.8, roughness: 0.35 });
   const TP = new THREE.Vector3(...TABLE.pos);
@@ -449,11 +453,76 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     serreF[0] = 1 - 0.85 * k;
     return k;
   }
+  // Leviers de la télécommande à l'instant T de l'étape (−1 tiré … +1 poussé), d'après le cycle (avancerCycle) : rien ne
+  // bouge tant que la porte n'est pas fermée et verrouillée. Coups de levier d'environ 0,6 s juste avant que le mandrin
+  // ou le serre-tiges change d'état (durées non validées).
+  const coupLevier = (T, a, b) => lisse((T - a) / 0.15) * (1 - lisse((T - b + 0.15) / 0.15));
+  const _lev = { rotation: 0, serre: 0, mandrin: 0, avance: 0 };
+  function leviersA(et, T, hydro) {
+    const L = _lev;
+    L.rotation = L.serre = L.mandrin = L.avance = 0;
+    if (!hydro) return L;
+    const recul = (a, b) => -lisse((T - a) / 0.3) * (1 - lisse((T - b + 0.3) / 0.3));
+    if (et === 0) L.rotation = lisse((T - T_MARCHE + 0.3) / 0.3);
+    else if (et === 1 || et === 3) { L.rotation = 1; L.avance = 1; }
+    else if (et === 2) {
+      L.rotation = 1 - lisse(T / 0.4);
+      L.serre = coupLevier(T, 1.4, 2.1) - coupLevier(T, D.reprise - 0.5, D.reprise + 0.1);
+      L.mandrin = -coupLevier(T, 2.2, 2.9) + coupLevier(T, D.reprise - 1.2, D.reprise - 0.55);
+      L.avance = recul(2.9, D.reprise - 0.8);
+    } else if (et === 4) {
+      L.serre = coupLevier(T, -0.1, 0.6) - coupLevier(T, D.ajout - 0.6, D.ajout + 0.1);
+      L.mandrin = -coupLevier(T, 1.9, 2.6) + coupLevier(T, D.ajout - 1.6, D.ajout - 0.95);
+      L.avance = recul(2.9, 8.2);
+    }
+    return L;
+  }
+  /** Levier tenu par la main gauche : serre-tiges ou mandrin pendant leur coup de levier (et un peu avant), sinon
+   *  rotation. */
+  function choixGauche(et, T, hydro) {
+    if (!hydro || et === 0 || et === 1 || et === 3) return LEVIERS_DR.rotation;
+    const L = leviersA(et, T + 0.3, hydro);
+    if (Math.abs(L.serre) > 0.05) return LEVIERS_DR.serre;
+    if (Math.abs(L.mandrin) > 0.05) return LEVIERS_DR.mandrin;
+    return LEVIERS_DR.rotation;
+  }
+  let zG = LEVIERS_DR.rotation;
+  const _pA = new THREE.Vector3(), _pB = new THREE.Vector3();
+  /** Télécommande à l'instant de l'étape : leviers, voyants, écran. */
+  function poserTelecommande(dt) {
+    if (!teleV) return;
+    const hydro = hydrauliquePermise(e.etape, e.t);
+    teleV.maj(dt, {
+      leviers: leviersA(e.etape, e.t, hydro),
+      permise: hydro,
+      ecran: {
+        etape: `${e.etape + 1} / ${ETAPES.length} · ${ETAPES[e.etape].titre}`,
+        profondeur: `${e.profondeur.toFixed(2).replace('.', ',')} m`,
+        rpm: `${Math.round(e.rpm)} tr/min`,
+        course: `${Math.round((C - e.p) * 1000)} / ${Math.round(C * 1000)} mm`,
+        porte: hydro,
+        permise: hydro,
+      },
+    });
+  }
+
   /** Pose du foreur ; dt : temps depuis l'image précédente (le regard le suit en douceur). */
   function poserForeur(temps, dt) {
     const coup = Math.sin(temps * 0.7) > 0.75; // un coup d'œil d'environ 2 s toutes les 9 s à la télécommande
     const bF = enceinteA(e.etape, e.t, _bF);
     const u = bF.signe;
+    // mains sur les palettes des leviers actionnés (telecommande-dr.js) : la gauche passe du levier de rotation à
+    // ceux du serre-tiges et du mandrin le temps de les actionner ; la droite reste sur l'avance (affectation non validée)
+    if (teleV) {
+      const iG = choixGauche(e.etape, e.t, hydrauliquePermise(e.etape, e.t));
+      zG = dt > 0 && dt < 0.1 ? zG + (iG - zG) * (1 - Math.exp(-dt * 5)) : iG;
+      const a = Math.floor(zG), k = zG - a;
+      teleV.prise(a, _pA); teleV.prise(Math.min(7, a + 1), _pB);
+      LEVIERS[0].lerpVectors(_pA, _pB, Object.values(LEVIERS_DR).includes(a + 1) ? k : 0).y += 0.015 * Math.sin(Math.PI * k); // la main se lève un peu en passant
+      teleV.prise(LEVIERS_DR.avance, LEVIERS[1]);
+      POIGNETS[0].copy(LEVIERS[0]).x -= 0.1; POIGNETS[1].copy(LEVIERS[1]).x -= 0.1;
+      if (u === null) { mainD.copy(POIGNETS[1]); prisesF[1].point.copy(LEVIERS[1]); }
+    }
     if (u !== null) geste(u);
     else { mainG.copy(POIGNETS[0]); prisesF[0].point.copy(LEVIERS[0]); serreF[0] = 1; }
     if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 1.05 && u < 2.0) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); }
@@ -578,6 +647,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     coulee.material.opacity = Math.min(1, e.flaque * 3);
     poserAide(temps);
     porte?.poser(_ta.b.ouvre, _ta.b.verrou); // battant et verrou (aide-foreur qui sort), voyant
+    poserTelecommande(dt);
     poserForeur(temps, dt);
   }
 
@@ -704,8 +774,9 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [FACE - 0.1, machine.position.y + COLLET.y, Z_AXE] },
       // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, Z_AXE], cible: [1.2, 0.6, Z_AXE] } },
-      // télécommande de la console, hors de la clôture : par-dessus l'épaule droite du foreur (debout en x −4,55, z 1,61)
-      console: { nom: 'Console', pos: [-4.95, 1.95, 2.15], cible: [-4.05, 1.05, 1.55], etroit: { pos: [-5.05, 2.05, 2.25], cible: [-4.05, 1.0, 1.55] } },
+      // télécommande de la console, hors de la clôture : de la gauche du foreur (debout en x −4,44, z 1,61), en plongée,
+      // pour voir les leviers, les voyants et l'écran du boîtier (de derrière son épaule, son dos cachait la télécommande)
+      console: { nom: 'Console', pos: [-4.12, 1.8, 2.18], cible: [-3.93, 1.03, 1.6], etroit: { pos: [-4.18, 1.92, 2.28], cible: [-3.93, 1.0, 1.6] } },
       // porte de l'enceinte, de l'extérieur : le foreur à la télécommande, la porte, l'aide-foreur qui sort
       porte: { nom: 'Porte', pos: [-5.9, 2.4, -1.9], cible: [-3.4, 1.15, 0.35] },
     },
