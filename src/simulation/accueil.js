@@ -12,6 +12,7 @@ const CLE = 'sim-categorie';
 const lireCat = () => { try { const c = localStorage.getItem(CLE); return CATEGORIES[c] ? c : null; } catch { return null; } };
 import { esc } from './outils.js';
 import { blocHorsLigne } from './hors-ligne.js';
+import { progressionAccueil } from './jeu.js'; // points, badges et étoiles des cartes (jeu.js)
 
 // cube du catalogue (même dessin que la marque de l'en-tête de Catalogue équipement 3D)
 const CUBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5Zm0 2.3 6.6 3.7L12 11.7 5.4 8 12 4.3ZM5 9.7l6 3.4v6.6l-6-3.3V9.7Zm8 10v-6.6l6-3.4v6.7l-6 3.3Z"/></svg>';
@@ -97,6 +98,7 @@ export function accueil(app) {
   }));
   choisir(lireCat());
   blocHorsLigne(app.querySelector('#horsLigne'));
+  progressionAccueil(app);
   // interrupteur d'une option : ajoutée au lien de la carte (#cubex-mri-5200+compresseurs)
   app.querySelectorAll('.sm-interrupteur').forEach((b) => b.addEventListener('click', () => {
     b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
