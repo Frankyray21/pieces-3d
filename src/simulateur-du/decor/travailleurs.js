@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { clone as clonerSquelette } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const TAILLE_T1 = 0.966;   // 1,72 m, comme dans la visite DD
 const PIEDS = ['foot_l', 'foot_r', 'ball_l', 'ball_r'];
@@ -44,10 +45,16 @@ function t2Deforme(o) {
 
 const hauteurOs = (o, b) => { o.updateMatrixWorld(true); return o.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y; };
 
-/** Charge le fichier du travailleur une fois ; chaque travailleur en reçoit sa propre analyse (squelette propre). */
-export function creerAtelier(url, { onProgres } = {}) {
+/**
+ * Charge le fichier du travailleur une fois ; chaque travailleur en reçoit sa propre analyse (squelette propre).
+ * partage (facultatif) : le fichier n'est analysé (décodé) qu'une fois ; chaque travailleur reçoit une copie du modèle
+ * (SkeletonUtils.clone : squelette et os propres) qui partage géométries, matières et textures avec les autres (une
+ * seule analyse, un seul envoi des textures à la carte graphique). Ce qui change d'un travailleur à l'autre (variante
+ * T2 : matières et visage) est déjà copié avant d'être modifié.
+ */
+export function creerAtelier(url, { onProgres, partage = false } = {}) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  let octets = null;
+  let octets = null, source = null;
   const lire = () => {
     if (!octets) {
       octets = fetch(url).then(async (r) => {
@@ -65,9 +72,13 @@ export function creerAtelier(url, { onProgres } = {}) {
 
   /** Crée un travailleur (Group) posé à l'origine, debout. lampe : faisceau de la lampe de casque. */
   async function travailleur(nom, { t2 = false, lampe = true, mobile = false } = {}) {
-    const g = await loader.parseAsync(await lire(), '');
+    let modele;
+    if (partage) {
+      if (!source) source = lire().then((b) => loader.parseAsync(b, '')).catch((e) => { source = null; throw e; });
+      modele = clonerSquelette((await source).scene);
+    } else modele = (await loader.parseAsync(await lire(), '')).scene;
     const o = new THREE.Group(); o.name = nom;
-    const modele = g.scene; o.add(modele);
+    o.add(modele);
     const faits = {}, V = T2_VARIANTE;
     modele.traverse((m) => {
       if (!m.isMesh) return;
