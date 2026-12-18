@@ -1579,8 +1579,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [2.2, 0.7, 1.07] },
       // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, 1.07], cible: [1.2, 0.6, 1.07] } },
-      // console de l'opérateur, derrière la clôture : face aux cadrans
-      console: { nom: 'Console', pos: [-4.45, 1.6, 1.66], cible: [-3.78, 1.33, 1.72], etroit: { pos: [-4.8, 1.7, 1.68], cible: [-3.78, 1.33, 1.72] } },
+      // console de l'opérateur, derrière la clôture : face aux cadrans, par-dessus l'épaule droite du foreur (debout en
+      // x −4,38, z 1,62 ; la caméra était dans son corps)
+      console: { nom: 'Console', pos: [-4.62, 1.82, 2.12], cible: [-3.78, 1.33, 1.72], etroit: { pos: [-4.75, 1.95, 2.25], cible: [-3.78, 1.3, 1.72] } },
       // table à carottes, derrière la clôture, près de la console : tube vide qui attend, tube plein qu'on y pose
       table: { nom: 'Table à carottes', pos: [-4.9, 2.2, -0.2], cible: [-6.2, 1.05, -1.8], etroit: { pos: [-4.6, 2.6, -0.1], cible: [-6.2, 1.05, -1.8] } },
       // porte de l'enceinte, de l'extérieur : le foreur à la console, la porte, l'aide-foreur qui sort ou entre

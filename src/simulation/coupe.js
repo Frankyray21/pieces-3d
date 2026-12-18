@@ -987,8 +987,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const montre = { lacet: 0, tangage: 0, zoom: 1, decal: new THREE.Vector3() };
   // zoom : de très près (0,06) jusqu'à reculer assez pour voir tout le carottier (demande de François : « pas capable
   // reculer plus ») ; vue « Tête » : cadrage de base serré (quelques centimètres), on peut donc reculer davantage
-  const LACET_MAX = 1.0, TANGAGE_MAX = 0.8, ZOOM_MIN = 0.06;
-  const zoomMax = () => (teteOn ? 8 : 5); // au-delà de ×8, la tête n'est plus qu'un trait
+  // recul : jusqu'à ×5 (avant ×1,8 : « jai pas capable reculer plus ») ; à ×8, la tête n'était plus qu'un trait
+  const LACET_MAX = 1.0, TANGAGE_MAX = 0.8, ZOOM_MIN = 0.06, ZOOM_MAX = 5;
   const borne = (v, a, b) => Math.max(a, Math.min(b, v));
   const pivot = new THREE.Vector3(); // point visé montré (centre de rotation et de zoom)
   const _sph = new THREE.Spherical(), _o = new THREE.Vector3(), _ndc = new THREE.Vector2(), _x = new THREE.Vector3(), _y = new THREE.Vector3();
@@ -1035,7 +1035,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Zoom de facteur s (< 1 : plus près) vers le point sous le pointeur (cx, cy en px de la fenêtre). */
   function zoomVers(cx, cy, s) {
     const avant = voulu.zoom;
-    voulu.zoom = borne(avant * s, ZOOM_MIN, zoomMax());
+    voulu.zoom = borne(avant * s, ZOOM_MIN, ZOOM_MAX);
     const k = voulu.zoom / avant;
     if (Math.abs(k - 1) < 1e-6) return;
     const b = vue.getBoundingClientRect();
@@ -1153,7 +1153,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function tete(on = !teteOn) {
     if (on === teteOn) return on;
     teteOn = on;
-    voulu.zoom = Math.min(voulu.zoom, zoomMax()); // retour au trou : pas plus loin que sa limite
     bTete.setAttribute('aria-pressed', String(on));
     bEntiere.hidden = !on;
     TT?.oublier();
@@ -1675,6 +1674,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const nAllume = eclatee ? Math.min(ordre.length, Math.floor(tEclat / 0.9) + 1) : 0;
     // seule la pièce qu'on nomme en ce moment est soulignée, puis plus rien : toutes gardent leur vraie couleur
     const on = (id) => eclatee && ordre.indexOf(id) === nAllume - 1 && tEclat < ordre.length * 0.9 + 0.6 && e > 0.6;
+    const nomme = (id) => eclatee && ordre.indexOf(id) < nAllume && e > 0.6; // nom lisible une fois la pièce nommée
     for (const m of matsOvershot) allume(m, NOMMEE, on('overshot'));
     allume(cableOv.material, NOMMEE, on('overshot'));
     for (const m of TI.matsTete) allume(m, NOMMEE, on('tete'));
@@ -1859,7 +1859,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         const px = Math.max(10, Math.min(l - s.offsetWidth + 2, ((_v.x + 1) / 2) * l));
         const py = Math.max(28, Math.min(h - 2, ((1 - _v.y) / 2) * h));
         s.style.transform = `translate(${px}px, ${py}px)`;
-        s.classList.toggle('allume', on(id));
+        s.classList.toggle('allume', nomme(id));
       };
       tout.updateMatrixWorld(true);
       place('overshot', overshot, -0.6);

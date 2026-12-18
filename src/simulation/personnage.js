@@ -110,11 +110,25 @@ export function allure(p, cap, d, v, sol, out, dir = null) {
     const df = dir.x * fx + dir.z * fz, dg = dir.x * fz - dir.z * fx; // composantes devant et à gauche
     mx = df * fx + 0.5 * dg * fz; mz = df * fz - 0.5 * dg * fx;
   }
+  const lm = Math.hypot(mx, mz) || 1, ux = mx / lm, uz = mz / lm;
   for (let i = 0; i < 2; i++) {
     const s = phase + i * Math.PI;
     const avant = 0.3 * a * Math.sin(s), cote = i === 0 ? ECART_PIEDS : -ECART_PIEDS; // gauche : +cote
     const x = p.x + mx * avant + fz * cote, z = p.z + mz * avant - fx * cote;
-    out.pieds[i].set(x, sol(x, z) + CHEVILLE + 0.075 * a * Math.max(0, Math.cos(s)), z);
+    // Pied levé (cos s > 0) : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera,
+    // au lieu de suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas,
+    // et le bassin (posé sur le pied le plus bas) ne tombe plus de 15 cm d'une image à l'autre.
+    let h = sol(x, z);
+    const sm = (((s + Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); // 0 → π : pied levé
+    if (sm < Math.PI && a > 0.01) {
+      const q = sm / Math.PI;
+      const arriere = q * LONG_PAS / 2 + (avant + 0.3 * a) * lm; // du point de départ du pied au pied
+      const devant = (1 - q) * LONG_PAS / 2 + (0.3 * a - avant) * lm; // du pied au point où il se posera
+      const h0 = sol(x - ux * arriere, z - uz * arriere), h1 = sol(x + ux * devant, z + uz * devant);
+      const k = q * q * (3 - 2 * q);
+      h += (h0 + (h1 - h0) * k - h) * Math.min(1, a * 2);
+    }
+    out.pieds[i].set(x, h + CHEVILLE + 0.075 * a * Math.max(0, Math.cos(s)), z);
   }
   out.bob = -0.025 * a * Math.sin(phase) ** 2;
   out.phase = phase;
