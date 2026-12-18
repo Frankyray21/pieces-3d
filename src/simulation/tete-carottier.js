@@ -131,6 +131,9 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
   const Z = SIZES[P.taille];
   const D = Z.D;
+  // rapport de taille à la tête B (cadrages réglés sur la STM-1500, carottier BQ) : 1 en B, 1,31 en N. Les largeurs
+  // vues et les écarts du point visé (m) en sont multipliés : la tête N, plus grosse, garde le même cadrage relatif
+  const K_D = D / SIZES.B.D;
   const [rodO, rodI] = Z.rod.map((v) => v / 2);
   const [otO, otI] = Z.outer.map((v) => v / 2);
   const [itO, itI] = Z.inner.map((v) => v / 2);
@@ -486,8 +489,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
     { allume: ['butees', 'boitier', 'interieur'], ouvre: ['boitier'], centre: cx(T('boitier')), largeur: 0.26, texte: 'Le haut de la tête tourne avec les tiges ; les roulements de butée (thrust bearings) du boîtier (spindle bearing housing) laissent le tube intérieur (inner tube) immobile : la carotte (core) y entre sans être tordue.' },
     { allume: ['corpsBas', 'indicatrice', 'soupapes'], ouvre: ['douille', 'corpsHaut', 'epaulement', 'corpsBas'], centre: (tLance + h0) / 2, largeur: 0.58, eau: true, texte: 'L\'eau (drilling fluid) entre dans la tête par les fenêtres des verrous, descend dans le corps, passe la bague indicatrice (landing indicator bushing) et la bille (ball), sort par les 4 trous du corps inférieur sous la bague d\'appui, longe les soupapes (shut-off valves) ouvertes, puis descend entre les deux tubes jusqu\'à la couronne.' },
     { allume: ['broche', 'ecrou', 'rondelles'], ouvre: ['corpsBas', 'boitier', 'bouchon'], centre: (vBas + lb0) / 2, largeur: 0.24, texte: 'La broche (spindle), vissée dans le corps inférieur et bloquée par le contre-écrou (lock nut), porte le tube intérieur. Son vissage règle l\'écart du tube intérieur (inner tube gap) au fond, dans la couronne ; roc tendre ou friable : écart plus petit, sinon l\'eau lave la carotte.' },
-    { allume: ['verrous', 'piston', 'raccordV'], ouvre: ['douille', 'corpsHaut'], centre: (xPivot + lcBas) / 2 + 0.01, largeur: 0.24, texte: 'Les verrous (latches), poussés par le piston (latch piston) et son ressort, sont ouverts sous le bout du raccord de verrouillage (locking coupling) : le tube intérieur ne peut pas remonter dans les tiges pendant le forage.' },
-    { allume: ['epaulement', 'bague'], ouvre: [], centre: lr1 + 0.02, largeur: 0.24, texte: 'L\'épaulement d\'appui (landing shoulder) de la tête repose sur la bague d\'appui (landing ring), au haut du tube extérieur : c\'est lui qui porte le tube intérieur.' },
+    { allume: ['verrous', 'piston', 'raccordV'], ouvre: ['douille', 'corpsHaut'], centre: (xPivot + lcBas) / 2 + 0.01 * K_D, largeur: 0.24, texte: 'Les verrous (latches), poussés par le piston (latch piston) et son ressort, sont ouverts sous le bout du raccord de verrouillage (locking coupling) : le tube intérieur ne peut pas remonter dans les tiges pendant le forage.' },
+    { allume: ['epaulement', 'bague'], ouvre: [], centre: lr1 + 0.02 * K_D, largeur: 0.24, texte: 'L\'épaulement d\'appui (landing shoulder) de la tête repose sur la bague d\'appui (landing ring), au haut du tube extérieur : c\'est lui qui porte le tube intérieur.' },
   ];
 
   // ------------------------------------------------------------------ groupe rendu, scène, lumière
@@ -717,7 +720,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
       if (ferme > 0.02) {
         allume('soupapes', 'boitier', 'carotte');
         texte = 'Tube plein : la carotte (core) pousse le bouchon et le tube intérieur vers le haut. Le boîtier des roulements (spindle bearing housing) remonte et écrase les soupapes d\'arrêt (shut-off valves) contre le contre-écrou (lock nut) : elles gonflent et bouchent le passage de l\'eau. La pression monte : signal d\'arrêter la passe (run) et de changer le tube.';
-        centre = (vBas + vHaut) / 2 - 0.02; largeur = 0.22; plan = 'plein';
+        centre = (vBas + vHaut) / 2 - 0.02 * K_D; largeur = 0.22; plan = 'plein';
       } else if (e.fore) {
         tLecon += dtReel;
         // e.lecon : explication imposée (séquence de la coupe) ; sinon elles passent l'une après l'autre (7 s chacune)
@@ -740,7 +743,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
       allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur');
       ouvrir('boitier', 'bouchon'); // le ressort et l'écrou du bas sont dans le boîtier et le bouchon
       texte = casse
-        ? 'Le tube intérieur s\'appuie dans la couronne (bit) : la force des tiges passe par la couronne et casse la carotte (core). Il faut 2 à 3 tonnes pour casser une carotte B (vidéo Fordia).'
+        ? `Le tube intérieur s'appuie dans la couronne (bit) : la force des tiges passe par la couronne et casse la carotte (core). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser une carotte B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour une carotte B ; pas de chiffre pour une carotte ${P.taille}, plus grosse.`}`
         : 'Fin de passe : on lève les tiges. Le tube intérieur, retenu par la carotte (core), reste en place : les soupapes (shut-off valves) se rouvrent, puis le ressort de compression (compression spring) s\'écrase entre l\'écrou du bas et le roulement.';
       centre = X_RESSORT; largeur = 0.3; plan = 'retrait';
     } else if (k < 0.66) {
@@ -752,13 +755,13 @@ export function creerTete({ serie = 'BQ' } = {}) {
         texte = 'Le overshot (Excore II) descend dans les tiges au bout du câble (wireline). Trou descendant : il descend par son poids ; trou montant : on le pousse avec l\'eau de la pompe.';
         // vite dans les tiges, puis plus lentement à l'approche de la tête ; la caméra l'attend, puis le suit
         xBouche = xArrive + 2.6 * (1 - entre(k, 0.12, 0.34)) ** 2;
-        centre = Math.min(xArrive + 2.2, Math.max(tLance + 0.06, xBouche + 0.02)); largeur = 0.34; plan = 'overshot';
+        centre = Math.min(xArrive + 2.2, Math.max(tLance + 0.06 * K_D, xBouche + 0.02 * K_D)); largeur = 0.34; plan = 'overshot';
       } else if (k < 0.36) {
         allume('cliquets', 'lance');
         ouvrir('overshot'); // les cliquets sont dans la tête du overshot
         texte = 'Les cliquets de levage (lifting dogs) du overshot glissent sur le cône de la lance (spearhead), s\'écartent, puis se referment sous sa tête : le overshot tient la tête du tube intérieur.';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, 0.358));
-        centre = tLance - 0.02; largeur = 0.24; plan = 'cliquets';
+        centre = tLance - 0.02 * K_D; largeur = 0.24; plan = 'cliquets';
       } else {
         glisse = 0.45 * D * entre(k, 0.36, 0.395);
         // la tête et le tube plein remontent ; ils passent devant la bague d'appui et sortent du cadre
@@ -773,7 +776,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         } else {
           allume('bague', 'epaulement');
           texte = 'Le câble remonte la tête et le tube intérieur plein jusqu\'à la foreuse. La bague d\'appui (landing ring) reste au haut du tube extérieur, prête pour le tube vide.';
-          centre = lr1 + 0.07; largeur = 0.3; plan = 'remontee';
+          centre = lr1 + 0.07 * K_D; largeur = 0.3; plan = 'remontee';
           visibleTete = monte < 3.5;
         }
       }
@@ -790,7 +793,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
       if (k < 0.68) {
         allume('bague');
         texte = 'Pendant ce temps, à la surface : le tube plein sort des tiges et part à la table à carottes (core table) ; un tube vide (empty inner tube) est enfilé, puis la nouvelle tige (rod) est ajoutée. Au fond, la bague d\'appui (landing ring) attend le tube vide.';
-        centre = lr1 + 0.07; largeur = 0.3; plan = 'surface';
+        centre = lr1 + 0.07 * K_D; largeur = 0.3; plan = 'surface';
       } else if (k < 0.76) {
         allume('bille', 'indicatrice');
         ouvrir('corpsBas', 'epaulement');
@@ -799,17 +802,17 @@ export function creerTete({ serie = 'BQ' } = {}) {
       } else if (k < 0.86) {
         allume('verrous', 'raccordV');
         texte = 'Le tube vide arrive : ses verrous (latches) frottent contre l\'intérieur des tiges et du raccord de verrouillage (locking coupling) ; ils ne peuvent pas encore s\'ouvrir.';
-        centre = Math.max(lr1 + 0.09, xPivot + monte); largeur = 0.32; plan = 'arrive';
+        centre = Math.max(lr1 + 0.09 * K_D, xPivot + monte); largeur = 0.32; plan = 'arrive';
       } else if (k < 0.9) {
         allume('epaulement', 'bague', 'bille', 'indicatrice');
         ouvrir('corpsBas', 'epaulement');
         texte = 'Posé : l\'épaulement (landing shoulder) touche la bague d\'appui (landing ring) et ferme le passage autour de la tête. La pression monte jusqu\'à ce que la bille (ball) force la bague indicatrice de 600 psi (landing indicator bushing) et passe dessous : la pression retombe. Ce coup de pression dit au foreur que le tube est posé.';
-        centre = lr1 + 0.03; largeur = 0.24; plan = 'pose';
+        centre = lr1 + 0.03 * K_D; largeur = 0.24; plan = 'pose';
       } else {
         allume('verrous', 'raccordV', 'piston');
         ouvrir('douille', 'corpsHaut');
         texte = 'Les verrous (latches) se sont ouverts sous le raccord de verrouillage (locking coupling), poussés par le piston (latch piston) : le tube est verrouillé. Mal verrouillé, il remonterait dans les tiges en forant. Les tiges redescendent, le forage peut reprendre.';
-        centre = (xPivot + lcBas) / 2 + 0.01; largeur = 0.26; plan = 'verrouille';
+        centre = (xPivot + lcBas) / 2 + 0.01 * K_D; largeur = 0.26; plan = 'verrouille';
       }
     }
 
@@ -892,7 +895,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     surbrillance();
     // trait orange et hachures des coupes : même largeur et même pas à l'écran, quelle que soit la finesse du rendu
     if (rendu) { const pr = rendu.getPixelRatio(); LARGEUR_TRAIT.value = TRAIT_PX * pr; PAS_HACHURES.value = pr; }
-    return { texte, allume: allumes, bouge, centre: xVu(centre + h), largeur, plan };
+    return { texte, allume: allumes, bouge, centre: xVu(centre + h), largeur: largeur * K_D, plan };
   }
 
   // reflets : le studio sombre du catalogue (pas une pièce claire) : les pièces de la tête gardent leurs vraies couleurs,
