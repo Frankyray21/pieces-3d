@@ -703,7 +703,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     g.add(tube, arrache, tete, carotte);
     // tete : formes simples, remplacées par la tête du catalogue une fois chargée (cat : ses mouvements, matsTete : ses
     // matières, allumées avec celle des formes simples)
-    return { g, carotte, chiens, matTete, mInt, mJaune, mats: [mInt, mJaune, matTete, carotte.material], tete, matsTete: [matTete], cat: null };
+    return { g, carotte, chiens, matTete, mInt, mJaune, mats: [mInt, mJaune, matTete, carotte.material], tete, matsTete: [matTete], cat: null, tube, arrache };
   }
   const TI = tubeInterieur(); // tube en place (forage)
   tout.add(TI.g);
@@ -792,10 +792,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         const echOv = enCoupe(C.overshot, []);
         echOv.userData.piece = 'overshot';
         C.overshot.poser(1);
+        // bas du carottier du catalogue : couronne, alésoir (et stabilisateur), boîtier d'arrache-carotte avec
+        // l'arrache-carotte et l'arrêtoir (un par tube intérieur)
+        const B = C.bas;
+        const basEch = B && { couronne: enCoupe(B.couronne, []), alesoir: enCoupe(B.alesoir, []), fixes: B.fixes.map((inst) => enCoupe(inst, [])) };
         // programmes des matières compilés avant de montrer les pièces (pas d'à-coup à l'image suivante)
         if (renderer) {
           const essai = new THREE.Scene();
           essai.add(...tetes, echOv);
+          if (basEch) essai.add(basEch.couronne, basEch.alesoir, ...basEch.fixes);
           await renderer.compileAsync?.(essai, camera, scene).catch(() => {});
         }
         if (detruit) return;
@@ -818,11 +823,47 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         for (const [o, c] of avant) if (o === bague) c.geometry = gb;
         bague.geometry.dispose();
         bague.geometry = gb;
-        construireEau(C.tetes[0].chemin); // l'eau suit le chemin de la vraie tête
+        if (basEch) monterBas(B, basEch);
+        construireEau(C.tetes[0].chemin, B?.monte ?? null); // l'eau suit le chemin de la vraie tête (et du vrai bas)
         piecesPretes = true;
       }).catch((err) => console.error(err));
     }
     return chargementPieces;
+  }
+
+  /** Bas du carottier du catalogue (piecesCoupe : bas) à la place des formes simples : la couronne et l'alésoir
+   *  tournent avec les tiges (tourneCat) ; le boîtier d'arrache-carotte va au bas de chaque tube intérieur. Le tube
+   *  extérieur et le tube intérieur simples s'arrêtent où commencent ces pièces, leur filet mâle (pin) entre dedans. */
+  let tourneCat = [];
+  function monterBas(B, basEch) {
+    const ombre = (o) => { o.castShadow = o.receiveShadow = ombres; return o; };
+    const matsDe = (o) => { const ms = []; o.traverse((c) => { if (c.isMesh && !ms.includes(c.material)) ms.push(c.material); }); return ms; };
+    // une forme simple remplacée : nouvelle géométrie (et celle de sa moitié avant, vue éclatée) ; filet mâle ajouté aux deux
+    const refaire = (o, geo, filet) => {
+      const mi = avant.find(([a]) => a === o)?.[1];
+      o.geometry.dispose();
+      o.geometry = geo;
+      o.add(ombre(filet));
+      if (mi) { mi.geometry = geo; mi.add(filet.clone()); }
+    };
+    couronne.add(basEch.couronne);
+    alesoir.add(basEch.alesoir);
+    matCouronne.visible = false; // formes simples de la couronne et de l'alésoir (et leurs moitiés avant)
+    MATS_MOB.tiges.push(...matsDe(basEch.couronne), ...matsDe(basEch.alesoir));
+    tourneCat = [B.couronne.groupe, B.alesoir.groupe];
+    const E = B.exterieur, I = B.interieur;
+    refaire(ext, demiAnneau(R.extI, R.extD, -L_EXT, -E.plein, matExt).geometry,
+      demiAnneau(R.extI, E.rFilet * AGRANDI, -E.plein, -E.bas, matExt));
+    [TI, TV].forEach((T, i) => {
+      const f = basEch.fixes[i];
+      T.arrache.add(f);
+      T.mJaune.visible = false; // boîtier simple (et sa moitié avant)
+      const ms = matsDe(f);
+      T.mats.push(...ms);
+      T.matsArrache = ms;
+      refaire(T.tube, demiAnneau(R.intI, R.intD, -L_TUBE + 0.02, -I.plein, T.mInt).geometry,
+        demiAnneau(R.intI, I.rFilet * AGRANDI, -I.plein, -I.bas, T.mInt));
+    });
   }
 
   // Vue « Tête » : la tête du tube intérieur de près, en coupe, montrée à la place du trou. Ses pièces viennent du
@@ -863,7 +904,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   let sautEau = true; // saut (chapitre, étape) : l'eau prend d'un coup son débit
   /** Chemin de l'eau (repère du carottier) ; chemin : celui de la tête posée (piecesCoupe : x au-dessus du bas du bouchon,
    *  rayons réels, × AGRANDI ici), sinon celui des formes simples de la tête. */
-  function construireEau(chemin) {
+  function construireEau(chemin, monte = null) {
     const x0 = -L_TUBE + 0.02; // bas du bouchon : haut du tube intérieur
     const ch = chemin || [ // formes simples : autour de la lance et du corps des verrous, dans le corps, sous l'épaulement
       [L_TETE + 0.25, 0, R_TIGE, 0], [L_TETE + 0.005, 0.002 * AGRANDI, R_TIGE * 0.98, 0], [0.3, R.intD * 0.72, R_TIGE * 0.98, 0],
@@ -885,11 +926,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // entre les tubes, puis le bas : écart du tube intérieur sous le boîtier d'arrache-carotte, passages d'eau de la
     // couronne (la face), remontée le long de la paroi (ligne milieu et demi-largeur ; place réelle du dessin)
     const rm = (R.intD + R.extI) / 2, h = (R.extI - R.intD) / 2, rr = (R.extD + R.trou) / 2, hr = (R.trou - R.extD) / 2;
-    S.push(...sectionsMilieu([
+    // bas du carottier du catalogue (monte : remontée du boîtier d'arrache-carotte, piecesCoupe) : sous le boîtier
+    // (bas à 0,012 m + monte de la face), le long de l'alésage de la couronne, puis ses passages d'eau (0 à 9 mm de la face)
+    const xB = monte != null ? -(0.012 + monte) : null;
+    S.push(...sectionsMilieu(xB != null ? [
+      [-0.075, rm, h], [xB - 0.008, rm, h], [xB + 0.0015, (R.carotte * 1.02 + R.intD * 0.98) / 2, 0.004],
+      [-0.03, R.carotte + 0.005, 0.003], [-0.012, R.carotte + 0.005, 0.003],
+      [-0.0045, R.carotte + 0.03, 0.004], [-0.0045, R.trou - 0.024, 0.004], [-0.012, rr + 0.002, hr],
+      [-0.05, rr, hr], [-0.12, rr, hr],
+    ] : [
       [-0.075, rm, h], [-0.045, rm, h], [-0.024, R.intD - 0.004, 0.0045], [-0.011, R.carotte + 0.008, 0.0045],
       [-0.0045, R.carotte + 0.03, 0.004], [-0.0045, R.trou - 0.024, 0.004], [-0.012, rr + 0.002, hr],
       [-0.05, rr, hr], [-0.12, rr, hr],
-    ], (i) => ({ boue: [0, 0, 0, 0, 0.35, 0.85, 1, 1, 1][i] })));
+    ], (i) => ({ boue: (xB != null ? [0, 0, 0, 0, 0, 0.35, 0.85, 1, 1, 1] : [0, 0, 0, 0, 0.35, 0.85, 1, 1, 1])[i] })));
     // remontée jusqu'au collet (le long du tube extérieur, puis des tiges) : dehors (a) et dedans (b) comme au-dessus
     S.push({ a: [-1.12, R.trou], b: [-1.12, R.extD], boue: 1, loin: true });
     const avant = eau.geometry;
@@ -1548,6 +1597,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     texExt.offset.x = -angle;
     texTige.offset.x = -angle;
     matCouronne.map.offset.x = -angle;
+    for (const g of tourneCat) g.rotation.x = -angle * 2 * Math.PI; // couronne et alésoir du catalogue : ils tournent
     // ----- descente : la caméra suit l'axe du trou du collet (x = −profondeur) jusqu'au cadrage du fond
     tout.updateMatrixWorld(true);
     let uD = 1, xD = 0, decal = 0;

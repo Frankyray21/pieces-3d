@@ -50,12 +50,15 @@ const PAGES = {
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', vis: '9', guide: '10', ressortPiston: '11', piston: '12', corpsHaut: '13', verrous: '14', axesVerrous: '15', indicatrice: '16', epaulement: '17', bille: '18', corpsBas: '19', ecrou: '20', broche: '21', soupapes: '22', rondelles: '23', butees: ['24', '26'], boitier: '25', ressort: '27', ecrouBas: '28', bouchon: '29', graisseur: '30' },
     // coques : pièces du overshot qui en entourent d'autres (tête, manchons, tube du coulisseau)
     O: { cliquets: '19', axe: '16', coques: ['15', '13', '9', '8'] },
+    // bas du carottier (page 9) : couronne, alésoir, stabilisateur, arrêtoir, arrache-carotte et son boîtier
+    bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '13', arretoir: '14', arrache: '15', boitier: '16' },
     pages: 'tête page 10, carottier page 9, overshot page 17',
   },
   NQ: {
     taille: 'N', carottier: 'P021', tete: 'P022', overshot: 'P032', d: 0.05,
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', goupilleBase: '9', vis: '10', guide: '11', ressortPiston: '12', piston: '13', corpsHaut: '14', verrous: '15', axesVerrous: '16', indicatrice: '17', epaulement: '18', bille: '19', corpsBas: '20', ecrou: '21', broche: '22', soupapes: '23', rondelles: '24', butees: ['25', '27'], boitier: '26', ressort: '28', ecrouBas: '29', bouchon: '30', graisseur: '31' },
     O: { cliquets: '17', axe: '16', coques: ['13', '9', '8', '14', '15'] },
+    bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '20', arretoir: '17', arrache: '18', boitier: '19' },
     pages: 'tête page 22, carottier page 21, overshot page 32',
   },
 };
@@ -1011,6 +1014,67 @@ function anglesVerrous(yo, D, rAlesage) {
   return { ouvert, alesage, replie };
 }
 
+// Écart du tube intérieur (inner tube gap) dans la coupe : dans le dessin du catalogue, le boîtier d'arrache-carotte
+// entre dans l'alésage de la couronne (les deux pièces se chevauchent, ce qui ne se voit pas de l'extérieur) ; dans la
+// coupe, il est remonté juste au-dessus de l'épaulement intérieur de la couronne, avec cet écart (valeur non validée).
+const ECART_TUBE = 0.003;
+
+/**
+ * Bas du carottier du catalogue pour la coupe du trou : couronne (bit), alésoir (reaming shell) et stabilisateur, qui
+ * tournent avec les tiges ; boîtier d'arrache-carotte (core lifter case), arrache-carotte (core lifter) et arrêtoir
+ * (stop ring), au bas du tube intérieur (ne tournent pas), en deux exemplaires (tube plein, tube vide). Repère de la
+ * coupe : face de la couronne en x = 0, collet vers −X. Donne aussi où commencent les tubes (leur filet mâle, pin) pour
+ * que coupe.js y raccorde ses tubes simples. null si la page n'a pas ces pièces.
+ */
+function basCarottier(modele, parRef, boite, P, Z) {
+  if (!P.bas) return null;
+  const un = (role) => parRef(modele.refs, P.bas[role]);
+  const [couronne] = un('couronne'), [alesoir] = un('alesoir'), [boitier] = un('boitier');
+  const ext = parRef(modele.refs, TRAIN.exterieur)[0], int = parRef(modele.refs, TRAIN.interieur)[0];
+  if (!couronne || !alesoir || !boitier || !ext || !int) return null;
+  const xFace = boite(couronne).min.x;
+  const fixe = [boitier, ...un('arrache'), ...un('arretoir')];
+  const tourne = [couronne, alesoir, ...un('stabilisateur')];
+  // remontée du boîtier : son bas (rayon 0,98 × tube intérieur, barrels.js) passe au-dessus de l'épaulement intérieur
+  // de la couronne (alésage 1,02 × carotte jusqu'à 0,03 m de la face, puis cône jusqu'au tube extérieur à 0,045 m)
+  const bI = (Z.bit[1] / 2) * 1.02, oI = Z.outer[1] / 2, iO = Z.inner[0] / 2;
+  const xEpaule = (r) => 0.03 + 0.015 * Math.min(1, Math.max(0, (r - bI) / (oI - bI)));
+  const xBoitier = boite(boitier).min.x - xFace;
+  const monte = Math.max(0, xEpaule(iO * 0.98) - xBoitier, xEpaule(iO) - xBoitier - 0.006) + ECART_TUBE;
+  const bExt = boite(ext), bInt = boite(int), bAles = boite(alesoir), bBoit = boite(boitier);
+  const ensemble = (parts, decalage = 0) => {
+    const assemblage = new THREE.Group();
+    for (const p of parts) assemblage.attach(p); // garde sa place dans le carottier
+    assemblage.rotation.z = Math.PI; // collet vers −X, comme la coupe
+    assemblage.position.x = xFace - decalage; // face de la couronne en x = −decalage
+    const groupe = new THREE.Group();
+    groupe.add(assemblage);
+    return { groupe, parts, assemblage };
+  };
+  // deuxième exemplaire (tube vide) : mêmes formes et matières, coupe.js lui donne les siennes
+  const copie = (o) => {
+    const c = o.isMesh ? new THREE.Mesh(o.geometry, o.material) : new THREE.Group();
+    c.name = o.name;
+    c.position.copy(o.position); c.quaternion.copy(o.quaternion); c.scale.copy(o.scale);
+    for (const k of o.children) c.add(copie(k));
+    return c;
+  };
+  const f1 = ensemble(fixe, monte);
+  const a2 = copie(f1.assemblage), g2 = new THREE.Group();
+  g2.add(a2);
+  return {
+    gardees: [...tourne, ...fixe],
+    couronne: ensemble([couronne]),
+    alesoir: ensemble(tourne.slice(1)),
+    fixes: [f1, { groupe: g2, parts: [...a2.children], assemblage: a2 }],
+    // tubes simples de coupe.js : bas du filet mâle et début du tube plein (m au-dessus de la face de la couronne),
+    // rayon du filet (m, réel)
+    exterieur: { bas: bExt.min.x - xFace, plein: bAles.max.x - xFace, rFilet: (Z.outer[0] / 2) * 0.93 },
+    interieur: { bas: bInt.min.x - xFace + monte, plein: bBoit.max.x - xFace + monte, rFilet: (Z.inner[0] / 2) * 0.95 },
+    monte,
+  };
+}
+
 /**
  * Pièces du catalogue pour la coupe du trou (coupe.js) : les deux têtes de tube intérieur (tube plein, tube vide) et le
  * overshot, mêmes modèles que la vue « Tête » (tête Excore B ou N, overshot Excore II, place de la tête sur la bague
@@ -1021,7 +1085,8 @@ function anglesVerrous(yo, D, rAlesage) {
  * au bout de la lance qu'il tient. qualite : finesse des facettes (buildProcedural).
  * seules : la tête et le overshot sont construits seuls, sans le carottier (scène de la foreuse : stm-1500.js) ; bague
  * vaut alors null.
- * Renvoie { tetes: [tête, tête], overshot, bague: { haut, bas } (m au-dessus du bas du bouchon : épaulement posé) } ;
+ * Renvoie { tetes: [tête, tête], overshot, bague: { haut, bas } (m au-dessus du bas du bouchon : épaulement posé),
+ * bas (basCarottier : couronne, alésoir, arrache-carotte ; null si seules) } ;
  * chaque tête donne aussi chemin : le chemin de l'eau dans la tête posée (cheminTete, x au-dessus du bas du bouchon).
  */
 export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}) {
@@ -1031,7 +1096,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
   const boite = (o) => new THREE.Box3().setFromObject(o);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
   const builders = { P009, P021, P010, P022, P017, P032 };
-  let tete1, ov, bague = null;
+  let tete1, ov, bague = null, bas = null;
   if (seules) {
     tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
     const mOv = buildProcedural(builders, P.overshot, { quality: qualite });
@@ -1046,9 +1111,11 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     const bB = boite(parRef(modele.refs, TRAIN.bague)[0]);
     const h0 = tete1.position.x;
     bague = { haut: bB.max.x - h0, bas: bB.min.x - h0 };
+    bas = basCarottier(modele, parRef, boite, P, Z);
+    const gardees = new Set([tete1, ov, ...(bas?.gardees || [])]);
     for (const p of [...modele.parts]) {
       modele.root.remove(p);
-      if (p !== tete1 && p !== ov) p.traverse((o) => o.geometry?.dispose());
+      if (!gardees.has(p)) p.traverse((o) => o.geometry?.dispose());
     }
   }
   // tube vide : une deuxième tête, seule
@@ -1159,5 +1226,5 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     };
   }
 
-  return { tetes: [tete(tete1), tete(tete2)], overshot: overshot(ov), bague };
+  return { tetes: [tete(tete1), tete(tete2)], overshot: overshot(ov), bague, bas };
 }
