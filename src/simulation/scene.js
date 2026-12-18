@@ -541,6 +541,43 @@ export function creerScene(conteneur, qualite) {
   function rendre(dt) {
     if (composer) { composer.finition.uniforms.temps.value = horloge.t % 100; composer.render(dt); } else renderer.render(scene, camera);
   }
+  // Rendus de préparation (préparer) : programmes compilés d'avance, dans la bonne variante. Avec le post-traitement
+  // (qualité haute), la scène est toujours dessinée dans une cible de rendu (couleurs linéaires, sans rendu des tons :
+  // l'OutputPass les fait) : ses programmes ne sont pas ceux de la toile. compileAsync, appelé sans cible, compilait
+  // ceux de la toile (jamais servis), et les bons se compilaient pendant la première image où l'objet paraissait.
+  let cible1 = null, matPrep = null;
+  /** f() appelé avec, pour cible de rendu, une cible d'un pixel quand la scène est dessinée par le post-traitement. */
+  function surCible(f) {
+    if (!composer) return f();
+    const avant = renderer.getRenderTarget();
+    renderer.setRenderTarget(cible1 ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+    try { return f(); } finally { renderer.setRenderTarget(avant); }
+  }
+  /** Programmes qu'un objet o pas encore dans la scène demandera et que compile() ne couvre pas : profondeur des ombres
+   *  (peau animée des personnages : variante propre) et passe des normales de l'occlusion ambiante (GTAO). Rendu de
+   *  préparation sur une cible d'un pixel, o seul dessiné (les autres maillages mis hors calque le temps du rendu ; les
+   *  lumières gardées : mêmes programmes), avec la matière des normales du GTAO en remplacement (qualité haute ; en
+   *  moyenne, une matière simple : seules les ombres comptent). Rien ne change à l'écran ; la carte d'ombre, redessinée à
+   *  chaque image, est refaite à l'image suivante. Qualité basse (ni ombres ni GTAO) : rien à faire. */
+  function prechaufferObjet(o) {
+    if (o.parent || (!renderer.shadowMap.enabled && !gtao)) return;
+    const masques = [], fixes = [];
+    scene.traverse((c) => { if (c.isMesh || c.isLine || c.isPoints || c.isSprite) { masques.push([c, c.layers.mask]); c.layers.mask = 0; } });
+    o.traverse((c) => { fixes.push([c, c.frustumCulled]); c.frustumCulled = false; });
+    const avant = renderer.getRenderTarget(), remplace = scene.overrideMaterial;
+    scene.add(o);
+    scene.overrideMaterial = gtao ? gtao.normalMaterial : (matPrep ||= new THREE.MeshBasicMaterial());
+    renderer.setRenderTarget(cible1 ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+    try {
+      renderer.render(scene, camera);
+    } finally {
+      renderer.setRenderTarget(avant);
+      scene.overrideMaterial = remplace;
+      scene.remove(o);
+      for (const [c, m] of masques) c.layers.mask = m;
+      for (const [c, f] of fixes) c.frustumCulled = f;
+    }
+  }
   const majs = new Set();
   let enCours = true, dernier = performance.now(), prepare = false, tDessin = 0, tMesure = 0;
   const horloge = { t: 0 };
@@ -693,7 +730,13 @@ export function creerScene(conteneur, qualite) {
      *  premier rendu). */
     async preparer(o = null) {
       if (o) {
-        try { await renderer.compileAsync(o, camera, scene); } catch { /* compilé au premier rendu */ }
+        // (synchrone, avant toute attente : l'appelant change la scène juste après l'appel, voir personnage.js)
+        let compile = null;
+        try {
+          prechaufferObjet(o);
+          compile = surCible(() => renderer.compileAsync(o, camera, scene));
+        } catch { /* compilé au premier rendu */ }
+        try { await compile; } catch { /* compilé au premier rendu */ }
         // ses textures (parties visibles) envoyées à la carte graphique avant son arrivée, par petits paquets (tâches
         // de 8 ms au plus, valeur non validée) : l'image où il apparaît n'a plus à les envoyer toutes d'un coup
         const tex = new Set();
@@ -710,7 +753,7 @@ export function creerScene(conteneur, qualite) {
         return;
       }
       prepare = true;
-      try { await renderer.compileAsync(scene, camera); } catch { /* compilé au premier rendu */ }
+      try { await surCible(() => renderer.compileAsync(scene, camera)); } catch { /* compilé au premier rendu */ }
       if (!enCours) return;
       try { rendre(0); } catch { /* l'image suivante réessaie */ }
       prepare = false;

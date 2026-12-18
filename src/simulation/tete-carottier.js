@@ -571,7 +571,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   let entier = false; // bouton « Tête entière »
   const ouverts = new Set(); // coques ouvertes à cette image
   /** État d'une unité : surbrillance (base, mark : on en parle, select : elle bouge) et coupe. */
-  function poser(u, etatV, coupe) {
+  function poser(u, etatV, coupe, essai = false) {
     const cle = `${etatV}:${coupe ? 1 : 0}`;
     if (u.cle === cle) return;
     u.cle = cle;
@@ -579,7 +579,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
       if (u.special === 'carotte') o.traverse((m) => { if (m.userData.mats) m.material = m.userData.mats[etatV]; });
       else if (u.special === 'cliquet') o.traverse((m) => {
         if (!m.userData.mats) return;
-        if (etatV === 'select') versAretes(m);
+        if (etatV === 'select' && !essai) versAretes(m);
         m.material = m.userData.mats[cle] ||= m.userData.fait(etatV, coupe);
       });
       else if (etatV === 'select') { // soulignée : matière de base (coupée ou non), avec un trait orange au bord
@@ -587,7 +587,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         const aretes = ARETES.has(u.id);
         o.traverse((m) => {
           if (!m.isMesh) return;
-          if (aretes) versAretes(m); // (gardée ensuite : les autres matières l'ignorent)
+          if (aretes && !essai) versAretes(m); // (gardée ensuite : les autres matières l'ignorent)
           m.material = enBouge(m.material, aretes);
         });
       } else applyState(o, etatV, coupe);
@@ -615,6 +615,32 @@ export function creerTete({ serie = 'BQ' } = {}) {
   // (souligner()) ; quand tout bouge d'un bloc (tiges, tête et tube), seule la pièce qui porte le nom du bloc. Règle de
   // François : seule la pièce qui bouge (ou dont on parle) est soulignée, les autres gardent leur vraie couleur.
   let soulignes = new Set();
+  /** Rendu de préparation de toutes les variantes de matières (prechauffe.js, appelé par la coupe au chargement de la
+   *  vue) : chaque unité passe par chacun des états qu'elle peut prendre (coque entière ou ouverte, soulignée ou non :
+   *  leurs variantes de matières sont faites à la demande), rendre() dessine chaque passe, puis tout revient comme
+   *  avant. Sans cela, ces variantes compilaient leurs programmes pendant la première image où elles paraissaient
+   *  (premier affichage de la vue, premier trait orange : à-coup). (Essai : la géométrie des arêtes vives n'est pas
+   *  faite ici, le programme n'en dépend pas ; elle l'est au premier soulignement, comme avant.) */
+  function preparer(rendre) {
+    const etats = (u) => {
+      const coupes = u.train ? [true] : u.coque ? [false, true] : [false];
+      const vus = u.id && !FINES.has(u.id) ? ['base', 'select'] : ['base'];
+      return vus.flatMap((e) => coupes.map((c) => [e, c]));
+    };
+    const avant = new Map(); // maillage ou arêtes → [matière, géométrie]
+    for (const u of unites) for (const o of u.objs) o.traverse((m) => { if (m.isMesh || m.isLine) avant.set(m, [m.material, m.geometry]); });
+    const cles = unites.map((u) => u.cle), listes = unites.map(etats);
+    const n = Math.max(...listes.map((l) => l.length));
+    try {
+      for (let k = 0; k < n; k++) {
+        unites.forEach((u, i) => { const [e, c] = listes[i][k % listes[i].length]; u.cle = ''; poser(u, e, c, true); });
+        rendre();
+      }
+    } finally {
+      for (const [m, [mat, g]] of avant) { m.material = mat; m.geometry = g; }
+      unites.forEach((u, i) => { u.cle = cles[i]; });
+    }
+  }
   function surbrillance() {
     for (const u of unites) {
       const etatV = u.id && soulignes.has(u.id) ? 'select' : 'base'; // (on en parle sans qu'elle bouge : son nom, pas de trait)
@@ -926,6 +952,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     etiquettes,
     sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · proportions réelles`,
     environnement,
+    preparer,
     maj,
     /** Saut (nouveau chapitre, retour dans la vue) : les pièces déplacées d'un coup ne comptent pas comme « en mouvement ». */
     oublier,
