@@ -35,10 +35,10 @@ export const MACHINES = {
     titre: 'Cubex MRI 5200 : forage ITH',
     image: fichier('vignettes/cubex-mri-5200.webp'),
     cat: 'ith', famille: 'Foreuse fond-de-trou (ITH)', modele: 'Cubex MRI 5200', lieu: 'Galerie de mine',
-    accroche: 'Forage vers le bas : le marteau frappe au fond du trou, la poussière sort au collet, puis une tige s\'ajoute.',
+    accroche: 'Forage vers le bas : le marteau frappe au fond du trou, l\'air et l\'eau remontent les déblais au collet, puis une tige s\'ajoute.',
     // cubex-5200.js : ETAPES (8), L (tige de 5 pi), TR_MIN (40)
     reperes: [['Cycle', '8 étapes'], ['Tige', '5 pi'], ['Rotation', '40 tr/min*']],
-    resume: 'Forage fond-de-trou vers le bas : rotation à 40 tr/min (* valeur non validée), frappe du marteau, poussière et éclats au collet, soufflage, tables, dévissage du saver sub et ajout des tiges de 5 pi.',
+    resume: 'Forage fond-de-trou vers le bas : rotation à 40 tr/min (* valeur non validée), frappe du marteau, déblais mouillés par l\'eau d\'injection au collet, soufflage, tables, dévissage du raccord de tête (saver sub) et ajout des tiges de 5 pi.',
     // option : compresseur R-55 et surcompresseur derrière la foreuse, la demande d'air suivant le forage
     options: { compresseurs: 'Avec les compresseurs (R-55 et surcompresseur)' },
     optionsAide: { compresseurs: 'Compresseur R-55 et surcompresseur derrière la foreuse' },

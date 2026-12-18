@@ -241,26 +241,46 @@ export const QUIZ = {
       bonne: 1,
       pourquoi: 'L\'air comprimé (350 psi du surcompresseur) fait frapper le marteau au fond du trou.',
     },
-    {
+    [{
       q: 'Pendant le forage ITH, qu\'est-ce qui remonte les déblais jusqu\'au collet\u00a0?',
       choix: ['L\'air d\'échappement du marteau', 'La rotation des tiges', 'Rien : ils restent au fond'],
       bonne: 0,
       pourquoi: 'L\'air d\'échappement du marteau remonte la poussière et les éclats le long des tiges jusqu\'au collet.',
-    },
+    }, {
+      // source : manuel de la Cubex, F18 réf. 6 (water swivel) et F12 (pompe à eau) ; étiquette « Émerillon à eau » de l'app
+      q: 'Sur la Cubex, par où l\'eau entre-t-elle dans le train de tiges qui tourne\u00a0?',
+      choix: ['Par l\'émerillon à eau (water swivel) de la tête', 'Par les tables', 'Par le collet du trou'],
+      bonne: 0,
+      pourquoi: 'L\'émerillon à eau (water swivel), monté sur la tête de rotation, fait entrer l\'eau de la pompe dans les tiges qui tournent ; elle se mêle à l\'air du marteau.',
+    }, {
+      // source : texte de l'étape « Forage » et de l'étiquette « Émerillon à eau » ; rôle de l'eau (abattre la
+      // poussière) : non écrit au manuel, à valider
+      q: 'Pourquoi mêle-t-on de l\'eau à l\'air pendant le forage ITH\u00a0?',
+      choix: ['Pour refroidir le moteur électrique', 'Pour mouiller les déblais et abattre la poussière au collet', 'Pour faire tourner le marteau'],
+      bonne: 1,
+      pourquoi: 'L\'eau mouille les déblais qui sortent au collet : il y a beaucoup moins de poussière de roc dans l\'air de la galerie.',
+      aValider: true,
+    }],
     {
       q: 'Pourquoi souffle-t-on avant d\'ajouter une tige\u00a0?',
       choix: ['Pour refroidir le moteur', 'Pour nettoyer le fond du trou', 'Pour serrer les tables'],
       bonne: 1,
       pourquoi: 'La tête remonte un peu, la frappe cesse et l\'air nettoie le fond du trou avant l\'ajout de tige.',
     },
-    {
-      q: 'Quand on ferme les tables, que prennent les slip plates\u00a0?',
-      choix: ['Le saver sub', 'Les méplats de la tige sous le joint', 'Le marteau'],
+    [{
+      q: 'Quand on ferme les tables, que prennent les plaques de retenue (slip plates)\u00a0?',
+      choix: ['Le raccord de tête (saver sub)', 'Les méplats de la tige sous le joint', 'Le marteau'],
       bonne: 1,
-      pourquoi: 'Les slip plates prennent les méplats de la tige sous le joint, pour la retenir pendant le dévissage.',
-    },
+      pourquoi: 'Les plaques de retenue (slip plates) prennent les méplats de la tige sous le joint, pour la retenir pendant le dévissage.',
+    }, {
+      // source : étiquette « Vérins des tables » (manuel F15 réf. 20, CYL-0019)
+      q: 'Qu\'est-ce qui ouvre et referme les tables de la Cubex\u00a0?',
+      choix: ['La tête de rotation', 'Les vérins des tables', 'L\'air du marteau'],
+      bonne: 1,
+      pourquoi: 'Deux vérins hydrauliques (tab cylinders, manuel F15) ouvrent et referment les tables.',
+    }],
     {
-      q: 'Dans quel sens tourne la tête pour dévisser le saver sub\u00a0?',
+      q: 'Dans quel sens tourne la tête pour dévisser le raccord de tête (saver sub)\u00a0?',
       choix: ['À droite', 'À gauche', 'Elle ne tourne pas'],
       bonne: 1,
       pourquoi: 'La tête tourne à gauche pour dévisser ; elle tourne à droite pour visser et pour forer.',
@@ -273,13 +293,13 @@ export const QUIZ = {
     },
     {
       q: 'Quand la nouvelle tige est vissée, qu\'est-ce qui se visse en premier\u00a0?',
-      choix: ['La tige sur le train', 'Le saver sub dans la nouvelle tige', 'Le marteau sur la tige'],
+      choix: ['La tige sur le train', 'Le raccord de tête (saver sub) dans la nouvelle tige', 'Le marteau sur la tige'],
       bonne: 1,
-      pourquoi: 'Le saver sub se visse d\'abord dans la nouvelle tige, puis la nouvelle tige se visse sur le train.',
+      pourquoi: 'Le raccord de tête (saver sub) se visse d\'abord dans la nouvelle tige, puis la nouvelle tige se visse sur le train.',
     },
     {
       q: 'Avant de reprendre le forage, que faut-il faire\u00a0?',
-      choix: ['Ouvrir les tables', 'Fermer l\'air', 'Retirer le saver sub'],
+      choix: ['Ouvrir les tables', 'Fermer l\'air', 'Retirer le raccord de tête (saver sub)'],
       bonne: 0,
       pourquoi: 'Les tables s\'ouvrent pour libérer le train ; le forage peut alors reprendre.',
     },
