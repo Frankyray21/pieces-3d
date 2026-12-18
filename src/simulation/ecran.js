@@ -335,6 +335,9 @@ function monter(app, id, options, relancer) {
 
   const N = m.etapes.length;
   const reprise = typeof m.allerEtape === 'function';
+  // un saut d'étape (Précédent, Suivant, frise, répétition, adresse) remet la porte et le mandrin d'un coup : les sons de
+  // manœuvre (sons.js) ne doivent pas le prendre pour une manœuvre
+  if (reprise) { const allerEtape0 = m.allerEtape; m.allerEtape = (i) => { sons.recaler(); return allerEtape0(i); }; }
   let pause = false, accel = INFO.accelDefaut, suivi = false;
   let pasAPas = false, repete = null, enAttente = false; // enAttente : pas à pas arrêté en fin d'étape
   let quizOn = lire(CLE_QUIZ) === '1', demo = false, demoT = 0, demoVue = 0; // quiz de fin d'étape, mode démo
@@ -641,6 +644,8 @@ function monter(app, id, options, relancer) {
 
   let tHud = 0;
   const silence = { moteur: 0, rotation: 0, eau: 0, air: 0, frappe: 0, roc: 0, pompe: 0 };
+  // volume des sons selon la distance de la caméra à la machine (tête suivie, relue 4 fois par seconde) et à la porte
+  const oreille = { position: sc.camera.position, machine: null };
   sc.surImage((dt, t) => {
     const avant = m.etape;
     if (!pause) m.avancer(dt, accel);
@@ -658,7 +663,7 @@ function monter(app, id, options, relancer) {
     if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
     fx.maj(pause ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
-    sons.maj(pause ? silence : m.son(), dt);
+    sons.maj(pause ? silence : m.son(), dt, oreille);
     sc.trembler(pause ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
     majPhase();
@@ -668,7 +673,7 @@ function monter(app, id, options, relancer) {
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
     $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;
     tHud -= dt;
-    if (tHud <= 0) { tHud = 0.25; majMesures(); }
+    if (tHud <= 0) { tHud = 0.25; majMesures(); if (sons.actif && m.suivre) oreille.machine = m.suivre(); }
   });
   // rangée qui défile (téléphone) : bord estompé tant qu'il reste des commandes à droite
   const defile = $('#defile');
@@ -682,7 +687,7 @@ function monter(app, id, options, relancer) {
   $('#cycle').hidden = false;
   majDefile();
   // accès pour les essais automatisés (scripts de capture)
-  window.__sim = { sc, m, gal, fx, get coupe() { return coupe; } };
+  window.__sim = { sc, m, gal, fx, sons, creerSons, get coupe() { return coupe; } };
   // étiquettes 3D des organes (bouton « Étiquettes », touche E) : la machine donne ses repères par m.reperes()
   if (m.reperes) etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
   // ---------------------------------------------------------------- quiz de fin d'étape (quiz.js)

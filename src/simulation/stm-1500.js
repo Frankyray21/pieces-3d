@@ -564,6 +564,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     _r0 = new THREE.Vector3(), _rq0 = new THREE.Quaternion(), _rI = new THREE.Quaternion(), _rw = new THREE.Vector3(), _rt = new THREE.Vector3();
   const recupVu = { ov: false, tube: null };
   let treuilPrec = 0, vTreuil = 0; // angle du tambour à l'image précédente, vitesse (rad/s) : son du treuil
+  let etapeTreuil = -1, tTreuil = 0; // étape et temps d'étape à l'image précédente
   const X_SORTI = OV_PARQUE + 0.01; // lance du tube quand le overshot touche le diabolo
   // Le tube est tiré à la main jusqu'à ce que son bout avant sorte de l'arrière de la tête (le bout des tiges est dans
   // la broche creuse) ; le tube vide repart de là et glisse dans les tiges par son poids (trou descendant).
@@ -1413,6 +1414,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   function poser(temps) {
     const rc = etatRecup(e.t); // récupération au câble : overshot, tube plein, tambour du treuil
     if (tPrec !== null && temps > tPrec) vTreuil = (rc.treuil - treuilPrec) / Math.min(0.1, temps - tPrec);
+    // tambour remis d'un coup (changement d'étape, étape reprise au début) : pas de vitesse de câble, pas de son de treuil
+    if (e.etape !== etapeTreuil || e.t < tTreuil) vTreuil = 0;
+    etapeTreuil = e.etape; tTreuil = e.t;
     treuilPrec = rc.treuil;
     const tE = e.etape === 4 ? tA(e.t) : e.t; // chronologie de l'ajout de tige (émerillon)
     const J = jPose = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1, treuil: rc.treuil });
@@ -1564,6 +1568,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const ENTRE = { e1: 'Il entre dans l\'enceinte pour dévisser l\'émerillon (water swivel).', e2: 'Il entre dans l\'enceinte pour décrocher le overshot et sortir le tube plein.' };
   const PHRASE = 'Sors de l\'enceinte et ferme la porte.';
   const _bP = enc.etat();
+  const _bS = enc.etat(), sonPorte = { ouvre: 1, verrou: 1, point: porte?.voyant ?? null }; // son()
   /** Ligne « en ce moment » de l'étape 1 (mise en marche) et de l'étape 5. */
   function phaseEnCours() {
     const T = e.t;
@@ -1697,10 +1702,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         }
       }
     },
+    // sons (sons.js) : la pompe hydraulique monte en charge avec la rotation (seulement après le voyant vert) ou le treuil
+    // et redescend à l'arrêt (ralenti 0,35 : valeur non validée) ; porte, verrou, mandrin et serre-tiges donnent les sons
+    // de manœuvre
     son() {
-      const fore = e.etape === 1 || e.etape === 3;
-      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4,
-        treuil: Math.min(1, Math.abs(vTreuil) / 10), ventilation: 1 };
+      const fore = e.etape === 1 || e.etape === 3, treuil = Math.min(1, Math.abs(vTreuil) / 10);
+      const b = enceinteA(e.etape, e.t, _bS);
+      if (porte) { sonPorte.ouvre = b.ouvre; sonPorte.verrou = b.verrou; }
+      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0,
+        pompe: 0.35 + 0.65 * Math.max(e.rpm / TR_MIN, treuil), treuil, ventilation: 1,
+        etape: e.etape, t: e.t, mandrin: e.mandrin, serre: e.serre, porte: porte ? sonPorte : null };
     },
     tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
     mesures(accel) {
