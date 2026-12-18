@@ -106,6 +106,51 @@ const RALENTIS = {
   'Verrouillé : le forage peut reprendre': [0, 0.25], // k 0,9 à 0,925 : la pression retombe, les tiges redescendent
 };
 for (const c of CHAPITRES) if (RALENTIS[c.titre]) c.ralenti = RALENTIS[c.titre];
+// Ligne de la séquence et texte court (demande de François, 2026-12-17 : « au lieu de marquer plusieurs phrases, met en
+// évidence et concis les différentes étapes et situe dans une ligne qui montre la séquence complète ») : pour chaque
+// chapitre, sa phase du cycle (les points de la ligne se regroupent par phase), un titre court (2 à 4 mots) et UNE ligne
+// avec les mots clés en gras ; l'explication longue reste derrière « Détails ». Table à part, par titre (comme RALENTIS,
+// sans toucher aux lignes de CHAPITRES) ; tirée des textes longs (coupe.js, tete-carottier.js), rien d'ajouté.
+const COURTS = {
+  'Les trois ensembles du carottier': ['Carottier', 'Pièces du carottier', 'Le <b>overshot</b>, le <b>tube intérieur (inner tube)</b> et sa tête, le <b>tube extérieur (outer tube)</b> et la <b>couronne (bit)</b>.'],
+  'Forage : la carotte entre dans le tube intérieur': ['Forage', 'Forage de la passe', 'La <b>couronne (bit)</b> coupe le roc ; la <b>carotte (core)</b> monte dans le <b>tube intérieur (inner tube)</b>.'],
+  'Les roulements : le tube intérieur ne tourne pas': ['Forage', 'Les roulements', 'Grâce aux <b>roulements (thrust bearings)</b>, le <b>tube intérieur (inner tube)</b> ne tourne pas.'],
+  'Le chemin de l\'eau dans la tête': ['Forage', 'Chemin de l\'eau', 'L\'<b>eau (drilling fluid)</b> traverse la tête, puis descend <b>entre les deux tubes</b> jusqu\'à la couronne.'],
+  'L\'écart du tube intérieur (inner tube gap)': ['Forage', 'Écart du tube', 'La <b>broche (spindle)</b> règle l\'<b>écart du tube intérieur (inner tube gap)</b> dans la couronne.'],
+  'Les verrous tiennent le tube en place': ['Forage', 'Verrous ouverts', 'Les <b>verrous (latches)</b> ouverts : le <b>tube intérieur (inner tube)</b> ne peut pas remonter.'],
+  'L\'épaulement porte sur la bague d\'appui': ['Forage', 'Sur la bague d\'appui', 'L\'<b>épaulement (landing shoulder)</b> repose sur la <b>bague d\'appui (landing ring)</b> : il porte le tube.'],
+  'Tube plein : la soupape ferme, la pression monte': ['Fin de passe', 'Tube plein', 'La <b>carotte (core)</b> pousse : les <b>soupapes (shut-off valves)</b> ferment, la <b>pression d\'eau monte</b>.'],
+  'Fin de passe : on lève les tiges': ['Fin de passe', 'On lève les tiges', 'Rotation arrêtée, on <b>lève les tiges (rods)</b> ; le tube intérieur, retenu par la carotte, reste.'],
+  'L\'arrache-carotte casse la carotte': ['Fin de passe', 'Carotte cassée', 'L\'<b>arrache-carotte (core lifter)</b> serre la <b>carotte (core)</b> et la casse au fond.'],
+  'Le overshot descend dans les tiges': ['Remontée', 'Le overshot descend', 'Le <b>overshot</b> descend dans les tiges au bout du <b>câble (wireline)</b>.'],
+  'Le overshot accroche la lance': ['Remontée', 'Overshot accroché', 'Les <b>cliquets (lifting dogs)</b> du overshot se referment sous la <b>lance (spearhead)</b>.'],
+  'Les verrous se replient : la tête est libérée': ['Remontée', 'Verrous repliés', 'Le câble tire : les <b>verrous (latches)</b> se replient, la <b>tête (head assembly)</b> est libérée.'],
+  'Le tube plein remonte au bout du câble': ['Remontée', 'Le tube plein remonte', 'Le <b>câble (wireline)</b> remonte le <b>tube intérieur (inner tube)</b> et sa <b>carotte (core)</b> jusqu\'à la foreuse.'],
+  'À la surface : vider le tube, en renvoyer un vide': ['Surface', 'À la surface', 'On retire la <b>carotte (core)</b> du tube plein ; un <b>tube vide (inner tube)</b> repart dans les tiges.'],
+  'Le tube vide est pompé jusqu\'au fond': ['Tube vide', 'Tube vide pompé', 'L\'eau de la <b>pompe (pump)</b> pousse le <b>tube vide</b> jusqu\'au fond (<b>pumping in</b>).'],
+  'Le tube vide arrive à la bague d\'appui': ['Tube vide', 'Arrivée au fond', 'Ses <b>verrous (latches)</b> frottent dans les tiges : ils ne peuvent pas encore s\'ouvrir.'],
+  'Posé : le coup de pression de l\'indicateur': ['Tube vide', 'Coup de pression', 'Tube posé : la <b>pression monte</b>, puis retombe quand la <b>bille (ball)</b> passe la <b>bague indicatrice (landing indicator bushing)</b>.'],
+  'Verrouillé : le forage peut reprendre': ['Tube vide', 'Tube verrouillé', 'Les <b>verrous (latches)</b> s\'ouvrent : le tube est <b>verrouillé</b>, le forage peut reprendre.'],
+  'Le forage reprend avec le tube vide': ['Reprise', 'Le forage reprend', 'Nouvelle passe : la <b>carotte (core)</b> entre dans le <b>tube vide (inner tube)</b>.'],
+};
+// simulation en direct, moments hors des chapitres (la ligne montre alors où en est le cycle)
+const COURTS_DIRECT = {
+  descente: ['Descente dans le trou', 'Le long du <b>train de tiges (rod string)</b>, du <b>collet (collar)</b> jusqu\'à la <b>couronne (bit)</b>.'],
+  remontee: ['Remontée au collet', 'Le long du <b>train de tiges (rod string)</b> jusqu\'au <b>collet (collar)</b> : la place de travail.'],
+  eau: ['L\'eau circule', 'L\'<b>eau</b> descend entre les <b>deux tubes</b>, refroidit la <b>couronne (bit)</b> et remonte la <b>boue (sludge)</b>.'],
+  arret: ['Rotation arrêtée', 'Le <b>carottier (core barrel)</b> reste au fond, la <b>carotte (core)</b> dans le <b>tube intérieur (inner tube)</b>.'],
+};
+// phase, titre court et ligne de chaque chapitre (titre absent de la table : son titre, phase du chapitre d'avant)
+const ETAPES = CHAPITRES.map((c, i) => { const t = COURTS[c.titre]; return { phase: t?.[0], court: t?.[1] || c.titre, ligne: t?.[2] || '', i }; });
+ETAPES.forEach((e, i) => { e.phase ||= ETAPES[i - 1]?.phase || ''; });
+/** Phases de la ligne : chapitres qui se suivent avec la même phase. */
+const PHASES = ETAPES.reduce((l, e) => { if (l.at(-1)?.nom === e.phase) l.at(-1).etapes.push(e); else l.push({ nom: e.phase, etapes: [e] }); return l; }, []);
+// chapitres repères pour la simulation en direct (etapeDirecte)
+const I_FORAGE = Math.max(0, CHAPITRES.findIndex((c) => c.fore && c.vue === 'fond'));
+const I_PLEIN = CHAPITRES.findIndex((c) => c.passe && c.passe[0] > 0.9);
+const I_REPRISE = CHAPITRES.length - 1 - [...CHAPITRES].reverse().findIndex((c) => c.fore && c.passe?.[0] === 0);
+const I_DERNIER_K = CHAPITRES.length - 1 - [...CHAPITRES].reverse().findIndex((c) => c.k);
+const PASSE_PLEIN = 0.93, PASSE_REPRISE = 0.18; // comme les chapitres « Tube plein » (passe 0,93 → 1) et « reprend » (0 → 0,18)
 /** Trapèze de vitesse (accélère, vitesse constante, ralentit ; a : part du temps pour accélérer) : u (0 → 1) → position. */
 function trapeze(u, a = 0.2) {
   u = u <= 0 ? 0 : u >= 1 ? 1 : u;
@@ -436,7 +481,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       <div class="sm-seq-barre" aria-hidden="true"><i></i></div>
     </div>
     <div class="sm-coupe-pied">
-      <div class="sm-coupe-lire"><p class="sm-coupe-texte" aria-live="polite"></p><button type="button" class="sm-coupe-suite" aria-expanded="false" hidden>Lire la suite</button></div>
+      <div class="sm-coupe-lire">
+        <ol class="sm-ligne" aria-label="Séquence complète du carottier, ${CHAPITRES.length} étapes">${PHASES.map((ph) => `<li class="sm-ligne-ph" style="--n:${ph.etapes.length}"><span>${esc(ph.nom)}</span><div class="sm-ligne-pts">${ph.etapes.map((e) => `<button type="button" data-chap="${e.i}"${e.i < 2 ? ' data-bord="g"' : e.i > CHAPITRES.length - 3 ? ' data-bord="d"' : ''} data-nom="${e.i + 1}. ${esc(e.court)}" aria-label="Étape ${e.i + 1} : ${esc(e.court)}"></button>`).join('')}</div></li>`).join('')}</ol>
+        <div class="sm-coupe-etape" aria-live="polite"><p class="sm-coupe-titre"><span class="sm-coupe-ph"></span><b class="sm-coupe-num"></b><strong></strong><span class="sm-coupe-etq" aria-hidden="true"></span><button type="button" class="sm-coupe-suite" aria-expanded="false" title="Explication complète (pour la vidéo explicative)">Détails<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></p><p class="sm-coupe-cle"></p></div>
+        <p class="sm-coupe-texte"></p>
+      </div>
       <div class="sm-coupe-cadrans">
         <figure class="sm-cadran" data-c="pression" title="Pression de l'eau de forage : l'aiguille monte quand la pression monte (pas de chiffres tant qu'ils ne sont pas validés)">${cadranSVG({ id: `cc-eau-${serie}`, max: 1, n: 5, zone: [0.78, 1] })}<figcaption>Pression d'eau<b>Pompe arrêtée</b></figcaption></figure>
       </div>
@@ -446,25 +495,20 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const vue = panneau.querySelector('.sm-coupe-vue');
   const noms = panneau.querySelector('.sm-coupe-noms');
   const texte = panneau.querySelector('.sm-coupe-texte');
-  // téléphone : l'explication est repliée à 2 lignes, « Lire la suite » la déplie ; elle se replie quand une autre
-  // explication commence (pas quand seule la fin change, ex. la profondeur pendant un trajet)
+  // texte court de l'étape (titre, ligne aux mots clés en gras, étiquette du moment) ; l'explication longue (texte) est
+  // repliée derrière « Détails » ; dépliée, elle le reste d'une étape à l'autre (vidéo explicative)
+  const ligne = panneau.querySelector('.sm-ligne');
+  const ptsLigne = [...ligne.querySelectorAll('[data-chap]')], phLigne = [...ligne.querySelectorAll('.sm-ligne-ph')];
+  const elPh = panneau.querySelector('.sm-coupe-ph'), elNum = panneau.querySelector('.sm-coupe-num');
+  const elCourt = panneau.querySelector('.sm-coupe-titre strong'), elEtq = panneau.querySelector('.sm-coupe-etq');
+  const elCle = panneau.querySelector('.sm-coupe-cle');
   const bSuite = panneau.querySelector('.sm-coupe-suite');
-  const etroit = typeof matchMedia === 'function' ? matchMedia('(max-width: 720px), (max-height: 500px)') : null;
-  let debutTexte = '';
-  function majSuite() {
-    const debut = texte.textContent.slice(0, 40);
-    if (debut !== debutTexte) { debutTexte = debut; deplier(false); }
-    const deplie = panneau.classList.contains('deplie');
-    bSuite.hidden = !etroit?.matches || (!deplie && texte.scrollHeight <= texte.clientHeight + 1);
-  }
-  function deplier(on) {
+  function deplier(on = !panneau.classList.contains('deplie')) {
     panneau.classList.toggle('deplie', on);
-    bSuite.textContent = on ? 'Réduire' : 'Lire la suite';
     bSuite.setAttribute('aria-expanded', String(on));
+    return on;
   }
-  bSuite.addEventListener('click', () => { deplier(!panneau.classList.contains('deplie')); majSuite(); });
-  if (typeof MutationObserver !== 'undefined') new MutationObserver(majSuite).observe(texte, { childList: true, characterData: true, subtree: true });
-  etroit?.addEventListener?.('change', majSuite);
+  bSuite.addEventListener('click', () => deplier());
   const cadrans = Object.fromEntries([...panneau.querySelectorAll('.sm-cadran')].map((c) => [c.dataset.c, { el: c, aig: c.querySelector('.sm-aig'), val: c.querySelector('figcaption b'), txt: '', deg: NaN }]));
   /** Aiguille et valeur écrite d'un cadran (on ne touche au document que si ça change). */
   function cadranA(id, v, max, texte, haute = false) {
@@ -1239,6 +1283,59 @@ void main() {
   bSequence.addEventListener('click', () => {
     if (seq) { sequence(false); poserEclatee(false); tete(false); vueDepart(); } else sequence(true);
   });
+
+  // ---------------------------------------------------------------- ligne de la séquence complète et texte court
+  // Les 20 étapes (CHAPITRES) en points regroupés par phases : l'étape en cours en orange, les étapes passées marquées.
+  // Clic sur une étape : en séquence, aller à ce chapitre ; sinon, lancer la séquence à ce chapitre.
+  ligne.addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-chap]');
+    if (!b) return;
+    const i = Number(b.dataset.chap);
+    if (seq) { allerChapitre(i); majBarre(); } else sequence(true, i);
+  });
+  /** Simulation en direct : l'étape de la ligne d'après l'état du cycle (k : fin de passe et remontée, champ k des
+   *  chapitres ; passe ; leçon de la vue « Tête » pendant le forage : son plan, lecon0 à lecon4). Rend { i, cle } (cle :
+   *  moment hors des chapitres, texte court de COURTS_DIRECT). */
+  let vuRetrait = false; // une fin de passe vue : la passe suivante commence par « Le forage reprend »
+  function etapeDirecte(k, fore, passe, eau, plan) {
+    if (k != null) {
+      vuRetrait = true;
+      const i = CHAPITRES.findIndex((c) => c.k && k < c.k[1]);
+      return { i: i >= 0 ? i : I_DERNIER_K, cle: null };
+    }
+    if (passe >= PASSE_REPRISE) vuRetrait = false;
+    const lecon = /^lecon(\d+)$/.exec(plan || '');
+    if (lecon) { const i = CHAPITRES.findIndex((c) => c.lecon === Number(lecon[1])); if (i >= 0) return { i, cle: null }; }
+    if (plan === 'plein' || (fore && passe > PASSE_PLEIN)) return { i: I_PLEIN, cle: null };
+    if (fore) return { i: vuRetrait ? I_REPRISE : I_FORAGE, cle: null };
+    return { i: I_FORAGE, cle: (eau || 0) > 0.3 ? 'eau' : 'arret' };
+  }
+  /** Ligne et texte court : étape i (chapitre, compté de 0), cle (moment hors des chapitres) et étiquette du moment
+   *  (profondeur, numéro de tige, mètres forés). On ne touche au document que si ça change. */
+  const ligneVue = { i: -1, cle: undefined, etq: null };
+  function majEtape(i, cle, etq) {
+    if (i !== ligneVue.i) {
+      ptsLigne.forEach((b, j) => {
+        b.classList.toggle('passee', j < i);
+        if (j === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
+      phLigne.forEach((li, j) => {
+        const pts = PHASES[j].etapes;
+        li.classList.toggle('ici', pts.some((e) => e.i === i));
+        li.classList.toggle('passee', pts.at(-1).i < i);
+      });
+      elPh.textContent = ETAPES[i].phase;
+    }
+    if (i !== ligneVue.i || cle !== ligneVue.cle) {
+      const [court, cleLigne] = cle ? COURTS_DIRECT[cle] : [ETAPES[i].court, ETAPES[i].ligne];
+      elNum.textContent = cle ? '' : `${i + 1}/${CHAPITRES.length}`;
+      elCourt.textContent = court;
+      elCle.innerHTML = cleLigne; // textes de COURTS (constantes du fichier, gras des mots clés)
+      elCle.hidden = !cleLigne;
+    }
+    if (etq !== ligneVue.etq) { elEtq.textContent = etq; elEtq.hidden = !etq; }
+    ligneVue.i = i; ligneVue.cle = cle; ligneVue.etq = etq;
+  }
   /** Avance la séquence (temps réel) et rend ce qu'il faut montrer : l'état de la machine (k, passe, fore, rpm, eau),
    *  la caméra le long du trou (cam : { x, d } dans le repère du trou, d : distance relative), la place du overshot et
    *  des tubes pendant les trajets (pos), l'eau qui pousse le tube vide (eauTiges : bout de sa lance). */
@@ -1671,6 +1768,18 @@ void main() {
       largeurTete = Number.isNaN(largeurTete) ? r.largeur : largeurTete + (r.largeur - largeurTete) * doux;
       if (r.texte && texte.textContent !== r.texte) texte.textContent = r.texte;
     }
+
+    // ----- ligne de la séquence et texte court : l'étape en cours (séquence : son chapitre ; en direct : d'après l'état
+    // du cycle ; vue « Pièces » : la 1re) et l'étiquette du moment (où l'on est dans les tiges, mètres forés, fond)
+    const direct = sq ? null : eclatee ? { i: 0, cle: null } : etapeDirecte(k, fore, passe, f.eau, vueT ? planTete : null);
+    const cleEtape = !sq && descente ? (descente.sens > 0 ? 'descente' : 'remontee') : direct?.cle ?? null;
+    const xIci = descente ? xD : sq?.objX;
+    const nIci = xIci != null ? Math.min(nTiges, Math.floor((-L_EXT - xIci) / ROD_10) + 1) : 0;
+    const etq = xIci != null ? `${sous(xIci)} m · ${nIci >= 1 ? `tige ${nIci}/${nTiges}` : 'carottier'}`
+      : (sq ? sq.c.vue === 'pieces' : eclatee) ? ''
+        : (sq ? !!sq.c.passe : fore) ? `${fmt(passe * L_TUBE)} / ${fmt(L_TUBE)} m forés`
+          : sq?.c.vue === 'collet' ? 'Au collet' : `Fond : ${fmt(prof, 1)} m`;
+    majEtape(sq ? seq.i : direct.i, cleEtape, etq);
 
     // ----- cadran de pression d'eau, sans chiffres : l'aiguille monte quand le tube intérieur est plein (la carotte
     // ferme la soupape) et quand le tube vide se pose et se verrouille au fond (k ≈ 0,86 : monte d'un coup, retombe)
