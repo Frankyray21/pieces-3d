@@ -1223,13 +1223,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     etape: 0, t: 0, // étape et temps passé dans l'étape (s)
     avance: S, tige: -ROD_L, rotation: 0, angleTige: 0, rpm: 0,
     neuve: null, // { x, y, a } : nouvelle tige (repère du mât)
-    eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01,
+    eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01, humid: 0, brume: 0,
   };
   // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
   // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
   // fond à 149,35 m).
   e.tiges = Math.max(1, Math.round(Math.max(0, profondeur) / ROD_L) + 1);
   e.profondeur = (e.tiges - 1) * ROD_L;
+  // Humidité de la galerie (plancher.js humidite) : un trou déjà profond veut dire des heures de forage, la galerie est
+  // déjà mouillée loin du front (pleine à 90 m et plus, plafonnée à 0,8 : valeurs d'aspect, non validées).
+  e.humid = Math.min(0.8, e.profondeur / 90);
   // Durées des manœuvres (s, temps réel). Mise en marche : l'aide-foreur sort de l'enceinte (signe du foreur, porte
   // fermée et verrouillée), puis la rotation et l'eau démarrent (T_MARCHE : voyant vert + 0,6 s, valeur non validée).
   const T_MARCHE = S_MARCHE.duree + 0.6;
@@ -1324,6 +1327,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (e.mandrin && !e.serre) e.angleTige = e.rotation;
     e.eau += (eauCible - e.eau) * (1 - Math.exp(-dt * 2));
     if (e.etape === 1 || e.etape === 3) e.flaque = Math.min(1, e.flaque + dt * 0.02 * Math.sqrt(accel));
+    // La galerie se mouille avec le temps de forage (pleine après 10 min de forage en temps réel) ; la brume d'eau de
+    // forage monte quand l'eau coule et retombe lentement, eau coupée (environ 10 s). Valeurs d'aspect, non validées.
+    if (e.etape === 1 || e.etape === 3) e.humid = Math.min(1, e.humid + dt * Math.sqrt(accel) / 600);
+    e.brume += (e.eau - e.brume) * (1 - Math.exp(-dt * 0.1 * Math.sqrt(accel)));
   }
 
   // Reprise d'étape (écran de simulation) : allerEtape(i) remet le début de l'étape i de la tige en cours,
@@ -1447,6 +1454,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     porte?.poser(_ta.b.ouvre, _ta.b.verrou); // battant et verrou (aide-foreur qui sort ou entre), voyant
     poserForeur(temps, dt);
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
+    decor.humidite(e.humid, e.brume);
     coulee.material.opacity = Math.min(1, e.flaque * 3);
   }
 

@@ -11,6 +11,7 @@
 // parcourue. Repère du modèle : face à +z, gauche +x, haut +y, en mètres sans l'échelle du modèle.
 import * as THREE from 'three';
 import { creerAtelier } from '../simulateur-du/decor/travailleurs.js';
+import { faisceauLampe } from './faisceaux.js';
 
 const URL_MODELE = '../simulateur-du/modeles/T1_Travailleur.glb';
 const TAILLE = 0.966, CARRURE_T2 = 1.04; // comme travailleurs.js : 1,72 m ; l'aide un peu plus large
@@ -286,6 +287,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       if (/Face_Skin/.test(nm)) rentrerSousCol(m.geometry);
     });
     av = { modele, os, RQ, parents, doigts, torsions, correcteurs };
+    // faisceau de la lampe de casque dans l'air humide de la galerie (faisceaux.js), compilé avec le modèle
+    if (lampe && o.userData.lampe) faisceauLampe(o.userData.lampe);
     if (compiler) {
       // compilé avec la lampe du modèle à la place de la réserve (mêmes lumières qu'une fois ajouté)
       if (reserve) reserve.visible = false;
