@@ -655,6 +655,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   };
   const PHRASE = 'Sors de l\'enceinte et ferme la porte.';
   const _bP = enc.etat();
+  const _bS = enc.etat(), sonPorte = { ouvre: 1, verrou: 1, point: porte?.voyant ?? null }; // son()
   // Ligne « en ce moment » de l'ajout de tige (étape 5) : [fin (s, temps de l'étape), texte], calée sur avancerCycle
   const PHASES_AJOUT = [
     [1.5, 'Fin de la course : rotation arrêtée, puis l\'eau est coupée.'],
@@ -728,10 +729,16 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
         if ((e.etape === 1 || e.etape === 3) && Math.random() < dt * 5 * k) fx.emettre('brume', 1, p, _vB.set(-0.12, 0.06, 0), 0.05);
       }
     },
+    // sons (sons.js) : la pompe hydraulique monte en charge avec la rotation (seulement après le voyant vert) et
+    // redescend à l'arrêt (ralenti 0,35 : valeur non validée) ; porte, verrou, mandrin et serre-tiges donnent les sons
+    // de manœuvre (pas de treuil : la récupération au câble n'est pas animée sur la DR1500)
     son() {
       const fore = e.etape === 1 || e.etape === 3;
-      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4,
-        ventilation: 1 };
+      const b = enceinteA(e.etape, e.t, _bS);
+      if (porte) { sonPorte.ouvre = b.ouvre; sonPorte.verrou = b.verrou; }
+      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0,
+        pompe: 0.35 + 0.65 * e.rpm / TR_MIN, ventilation: 1,
+        etape: e.etape, t: e.t, mandrin: e.mandrin, serre: e.serre, porte: porte ? sonPorte : null };
     },
     tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
     mesures() {
