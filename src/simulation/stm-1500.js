@@ -298,6 +298,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const boiteMontee = new THREE.Box3(new THREE.Vector3(-1.05, 0.36, 0.95), new THREE.Vector3(0.8, 4, 2.3));
   decor.groupe.updateMatrixWorld(true);
   decor.groupe.traverse((o) => { if (o.name === 'mesh_0_2' || o.name === 'mesh_78') retirerDans(o, boiteMontee); });
+  // Boyau d'eau de la visite (equipement-stm.glb) : de la vanne d'eau de la console, au sol, puis monté le long du
+  // grillage de la paroi jusqu'à 3,5 m et recourbé vers l'émerillon de la foreuse figée de la visite. Il est refait
+  // plus bas (EAU_SOL, eauAr, eauAv : au sol, puis dans le bracket de la tour jusqu'à l'émerillon), mais l'original
+  // restait en double, son bout dans les airs (François, 2026-12-17 : « on voit encore la hose dans les airs ») :
+  // retiré, avec l'embout serti de son bout haut. La vanne de la console et le boyau refait restent.
+  const boiteEauVisite = new THREE.Box3(new THREE.Vector3(-3.9, 0.2, 0.95), new THREE.Vector3(-2.0, 3.7, 2.1));
+  const boiteEmboutHaut = new THREE.Box3(new THREE.Vector3(-2.3, 3.3, 0.95), new THREE.Vector3(-2.0, 3.6, 1.2));
+  decor.groupe.traverse((o) => {
+    if (o.isMesh && o.name === 'mesh_1_2' && !o.material.name) { retirerDans(o, boiteEauVisite); o.visible = o.geometry.index.count > 0; }
+    else if (o.name === 'mesh_78') retirerDans(o, boiteEmboutHaut);
+  });
   matBoyau ||= new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 });
   matRaccord ||= new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.8, roughness: 0.35 });
   const SOL = versSim(0, 0.229, 0).y; // dessus du plancher de forage (visite : 9 po)
