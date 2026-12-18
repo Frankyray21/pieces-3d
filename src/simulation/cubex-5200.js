@@ -89,7 +89,8 @@ export async function charger({ qualite, pause, progres }) {
     for (let i = 0; i < 8; i++) {
       bl.expandByPoint(mat.worldToLocal(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)));
     }
-    pCable = new THREE.Vector3(bl.max.x - 0.05, bl.max.y, (bl.min.z + bl.max.z) / 2);
+    // point sur le câble, aux deux tiers de la hauteur du mât (l'étiquette reste sous le bandeau du haut de l'écran)
+    pCable = new THREE.Vector3(bl.min.x + 0.65 * (bl.max.x - bl.min.x), bl.min.y + 0.02, (bl.min.z + bl.max.z) / 2);
   }
   const mobiles = [
     ...C.bascule.map((x) => x.p), ...C.verins.map((x) => x.p), ...C.chariot.map((x) => x.p),
@@ -175,7 +176,7 @@ export async function charger({ qualite, pause, progres }) {
       if (e.saver <= X_JOINT + 1e-6) { e.etape = 2; e.t = 0; }
     } else if (e.etape === 2) {
       // soufflage : remontée de 5 cm, plus de frappe, l'air souffle le trou ; puis le train redescend sur le joint
-      rpmCible = TR_MIN; air = 1;
+      rpmCible = TR_MIN; air = 1; eau = 1;
       e.saver = X_JOINT + 0.05 * (lisse(T / 0.8) - lisse((T - D.souffle + 1) / 0.8));
       lie();
       if (T > D.souffle) { e.etape = 3; e.t = 0; e.saver = X_JOINT; lie(); }
@@ -221,8 +222,8 @@ export async function charger({ qualite, pause, progres }) {
     e.angSaver -= (e.rpm / 60) * 2 * Math.PI * dt; // à droite vu du haut
     e.frappe += (frappe - e.frappe) * (1 - Math.exp(-dt * 8));
     e.air += (air - e.air) * (1 - Math.exp(-dt * 3));
-    // eau d'injection : ouverte avec l'air pendant la mise en marche et le forage, fermée au soufflage (moments non
-    // validés : le manuel ne dit pas quand on coupe l'eau)
+    // eau d'injection : ouverte avec l'air pendant la mise en marche, le forage et le soufflage, fermée avec l'air quand
+    // on ferme les tables (moments non validés : le manuel ne dit pas quand on coupe l'eau)
     e.eau += (eau - e.eau) * (1 - Math.exp(-dt * 3));
   }
 
@@ -315,7 +316,7 @@ export async function charger({ qualite, pause, progres }) {
       texte: 'Pièce sous la tête de rotation (dust deflector) : elle protège la tête des déblais et de la poussière qui remontent le long de la tige.',
       source: 'Dust deflector 2204560, manuel F18 (réf. 2)' },
     { id: 'cable', nom: 'Câble à tirer (pull cord)', point: pCable && porte(mat, pCable),
-      texte: 'Câble tendu le long du mât jusqu\'à un interrupteur à tirette (boîtier jaune en haut du mât), avec son garde et son ressort. Son rôle exact (arrêt de la foreuse ?) n\'est pas écrit au manuel : à valider par le formateur.',
+      texte: 'Câble tendu le long du mât jusqu\'à un interrupteur à tirette (boîtier jaune à bouton rouge, en haut du mât), avec son garde et son ressort. Son rôle exact (arrêt de la foreuse ?) n\'est pas écrit au manuel : à valider par le formateur.',
       source: 'Pull cord 2773250, manuel F15 (réf. 35) ; garde 5000236 (réf. 33), supports réf. 30 et 34, ressort réf. 32' },
     { id: 'console', nom: 'Console électrique', point: consoleIP67 && porte(consoleIP67, new THREE.Vector3(0, 0.12, 0)),
       texte: 'Console de commande IP67 posée sur son support, à côté de la foreuse.',
