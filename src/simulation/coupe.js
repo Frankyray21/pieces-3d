@@ -36,6 +36,7 @@ const PIECES = [
   { id: 'tete', nom: 'Tête du tube intérieur (head assembly)' },
   { id: 'interieur', nom: 'Tube intérieur (inner tube)' },
   { id: 'exterieur', nom: 'Tube extérieur (outer tube)' },
+  { id: 'raccords', nom: 'Raccords de verrouillage et d\'adaptation (locking, adapter couplings)' },
   { id: 'arrache', nom: 'Arrache-carotte (core lifter)' },
   { id: 'couronne', nom: 'Couronne diamantée (diamond bit)' },
   { id: 'carotte', nom: 'Carotte (core)' },
@@ -652,7 +653,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const matJaune = faceCoupee(new THREE.MeshStandardMaterial({ color: 0xaeb2b6, metalness: 0.7, roughness: 0.36, side: THREE.DoubleSide, transparent: true }), COUPE_JAUNE, 1);
 
   const carottier = new THREE.Group(); // tube extérieur, couronne, alésoir, bague d'appui
-  const L_EXT = L_TUBE + L_TETE + 0.15;
+  // haut du carottier (premier joint de tige) ; pièces du catalogue chargées : haut du raccord de verrouillage (monterHaut)
+  let L_EXT = L_TUBE + L_TETE + 0.15;
   const ext = demiAnneau(R.extI, R.extD, -L_EXT, -0.11, matExt);
   // tiges de forage vissées au tube extérieur (vers le collet)
   const tiges = demiAnneau(R.extI * 1.02, R.extD, X_FIN - 1.5, -L_EXT, matTige);
@@ -728,6 +730,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const overshot = new THREE.Group();
   const ovSimple = []; // formes simples : remplacées par le overshot du catalogue une fois chargé (chargerPieces)
   let cableOv = null, ovCat = null;
+  const plansOv = []; // plans qui rognent le overshot du catalogue à l'alésage ({ local : repère du overshot, monde })
   let ovHaut = 0.42, ovBouche = 0.02; // étendue du overshot (m) vers le collet et vers la couronne depuis le bout de la lance tenue
   {
     const m = new THREE.MeshStandardMaterial({ color: 0xc69a3a, metalness: 0.65, roughness: 0.4, transparent: true });
@@ -790,17 +793,27 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           return ech;
         });
         const echOv = enCoupe(C.overshot, []);
+        // overshot rogné à l'alésage du raccord de verrouillage (comme la vue « Tête ») : ses cliquets (lifting dogs) et la
+        // douille de dégagement sont dessinés plus larges dans le catalogue et traversaient la paroi des raccords et des tiges
+        // (plans posés avant la compilation des matières)
+        const rRogne = (C.haut?.cotes.rLc ?? (S.extI / 2000) * 0.98) - 0.0003;
+        for (const sy of [1, -1]) plansOv.push({ local: new THREE.Plane(new THREE.Vector3(0, -sy, 0), rRogne), monde: new THREE.Plane() });
+        echOv.traverse((o) => { if (o.isMesh && o.material.userData.catalogue) o.material.clippingPlanes = [planCoupe, ...plansOv.map((q) => q.monde)]; });
         echOv.userData.piece = 'overshot';
         C.overshot.poser(1);
         // bas du carottier du catalogue : couronne, alésoir (et stabilisateur), boîtier d'arrache-carotte avec
         // l'arrache-carotte et l'arrêtoir (un par tube intérieur)
         const B = C.bas;
         const basEch = B && { couronne: enCoupe(B.couronne, []), alesoir: enCoupe(B.alesoir, []), fixes: B.fixes.map((inst) => enCoupe(inst, [])) };
+        // haut du carottier : raccord d'adaptation et raccord de verrouillage, où les verrous de la tête s'ouvrent
+        const H = C.haut;
+        const hautEch = H && enCoupe(H, []);
         // programmes des matières compilés avant de montrer les pièces (pas d'à-coup à l'image suivante)
         if (renderer) {
           const essai = new THREE.Scene();
           essai.add(...tetes, echOv);
           if (basEch) essai.add(basEch.couronne, basEch.alesoir, ...basEch.fixes);
+          if (hautEch) essai.add(hautEch);
           await renderer.compileAsync?.(essai, camera, scene).catch(() => {});
         }
         if (detruit) return;
@@ -819,10 +832,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         ovCat = C.overshot; ovHaut = ovCat.haut; ovBouche = ovCat.bouche;
         cableOv.position.x = -ovHaut - 3; // câble accroché au haut du overshot
         X_LANCE = -L_TUBE + 0.02 - C.tetes[0].longueur;
-        const gb = demiAnneau(R.intD * 0.92, R.extI, -L_TUBE + 0.02 - C.bague.haut, -L_TUBE + 0.02 - C.bague.bas, matJaune).geometry;
+        // bague d'appui : au fond de la boîte du tube extérieur (rayons du catalogue), sinon dans le tube simple
+        const [rB0, rB1] = H ? H.cotes.rBague.map((v) => v * AGRANDI) : [R.intD * 0.92, R.extI];
+        const gb = demiAnneau(rB0, rB1, -L_TUBE + 0.02 - C.bague.haut, -L_TUBE + 0.02 - C.bague.bas, matJaune).geometry;
         for (const [o, c] of avant) if (o === bague) c.geometry = gb;
         bague.geometry.dispose();
         bague.geometry = gb;
+        if (hautEch) monterHaut(H, hautEch, B);
         if (basEch) monterBas(B, basEch);
         construireEau(C.tetes[0].chemin, B?.monte ?? null); // l'eau suit le chemin de la vraie tête (et du vrai bas)
         piecesPretes = true;
@@ -831,28 +847,59 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     return chargementPieces;
   }
 
+  // pièces du catalogue qui tournent avec les tiges (couronne, alésoir, raccords) ; haut du tube extérieur simple (bas de
+  // sa boîte, où se loge la bague d'appui, quand les raccords du catalogue sont là)
+  const tourneCat = [];
+  let xHautExt = -L_EXT, hautCat = false, xRaccords = 0; // (xRaccords : milieu des raccords, nom de la vue éclatée)
+  const ombre = (o) => { o.castShadow = o.receiveShadow = ombres; return o; };
+  const matsDe = (o) => { const ms = []; o.traverse((c) => { if (c.isMesh && !ms.includes(c.material)) ms.push(c.material); }); return ms; };
+  // une forme simple remplacée : nouvelle géométrie (et celle de sa moitié avant, vue éclatée) ; bout (filet mâle,
+  // boîte) ajouté aux deux
+  const refaire = (o, geo, filet) => {
+    const mi = avant.find(([a]) => a === o)?.[1];
+    o.geometry.dispose();
+    o.geometry = geo;
+    o.add(ombre(filet));
+    if (mi) { mi.geometry = geo; mi.add(filet.clone()); }
+  };
+
+  /** Haut du carottier du catalogue (piecesCoupe : haut) au-dessus de la bague d'appui (landing ring) : raccord
+   *  d'adaptation (adapter coupling) et raccord de verrouillage (locking coupling), à la place du haut du tube extérieur
+   *  simple et du bas des tiges ; ils tournent avec les tiges (tourneCat). Les verrous (latches) de la tête posée
+   *  s'ouvrent dans le logement sous le raccord de verrouillage et butent contre son bout. Le tube extérieur simple
+   *  s'arrête au bas de sa boîte (filet femelle : le filet mâle du raccord d'adaptation y entre, sur la bague d'appui) ;
+   *  les tiges simples, au haut du raccord de verrouillage (leur filet mâle entre dans sa boîte). */
+  function monterHaut(H, hautEch, B) {
+    const xc = (c) => -L_TUBE + 0.02 - c; // cote au-dessus du bas du bouchon → repère du trou
+    const K = H.cotes;
+    hautEch.position.x = xc(0);
+    hautEch.userData.piece = 'raccords';
+    carottier.add(hautEch);
+    MATS_MOB.tiges.push(...matsDe(hautEch));
+    tourneCat.push(H.groupe);
+    L_EXT = -xc(K.lc1); // premier joint de tige : haut du raccord de verrouillage
+    hautCat = true;
+    xRaccords = xc((K.lr1 + K.lc1) / 2);
+    xHautExt = xc(K.lr0);
+    // tube extérieur simple jusqu'au fond de sa boîte ; boîte : alésage au rayon du filet du raccord d'adaptation
+    refaire(ext, demiAnneau(R.extI, R.extD, xHautExt, B ? -B.exterieur.plein : -0.11, matExt).geometry,
+      demiAnneau(K.rFiletTube * AGRANDI, R.extD, xc(K.ot1), xHautExt, matExt));
+    // tiges simples jusqu'au haut du raccord de verrouillage ; leur filet mâle dans sa boîte
+    refaire(tiges, demiAnneau(R.extI * 1.02, R.extD, X_FIN - 1.5, -L_EXT, matTige).geometry,
+      demiAnneau(R.extI * 1.02, K.rFiletTige * AGRANDI, -L_EXT, xc(K.tige), matTige));
+  }
+
   /** Bas du carottier du catalogue (piecesCoupe : bas) à la place des formes simples : la couronne et l'alésoir
    *  tournent avec les tiges (tourneCat) ; le boîtier d'arrache-carotte va au bas de chaque tube intérieur. Le tube
    *  extérieur et le tube intérieur simples s'arrêtent où commencent ces pièces, leur filet mâle (pin) entre dedans. */
-  let tourneCat = [];
   function monterBas(B, basEch) {
-    const ombre = (o) => { o.castShadow = o.receiveShadow = ombres; return o; };
-    const matsDe = (o) => { const ms = []; o.traverse((c) => { if (c.isMesh && !ms.includes(c.material)) ms.push(c.material); }); return ms; };
-    // une forme simple remplacée : nouvelle géométrie (et celle de sa moitié avant, vue éclatée) ; filet mâle ajouté aux deux
-    const refaire = (o, geo, filet) => {
-      const mi = avant.find(([a]) => a === o)?.[1];
-      o.geometry.dispose();
-      o.geometry = geo;
-      o.add(ombre(filet));
-      if (mi) { mi.geometry = geo; mi.add(filet.clone()); }
-    };
     couronne.add(basEch.couronne);
     alesoir.add(basEch.alesoir);
     matCouronne.visible = false; // formes simples de la couronne et de l'alésoir (et leurs moitiés avant)
     MATS_MOB.tiges.push(...matsDe(basEch.couronne), ...matsDe(basEch.alesoir));
-    tourneCat = [B.couronne.groupe, B.alesoir.groupe];
+    tourneCat.push(B.couronne.groupe, B.alesoir.groupe);
     const E = B.exterieur, I = B.interieur;
-    refaire(ext, demiAnneau(R.extI, R.extD, -L_EXT, -E.plein, matExt).geometry,
+    refaire(ext, demiAnneau(R.extI, R.extD, xHautExt, -E.plein, matExt).geometry,
       demiAnneau(R.extI, E.rFilet * AGRANDI, -E.plein, -E.bas, matExt));
     [TI, TV].forEach((T, i) => {
       const f = basEch.fixes[i];
@@ -1623,7 +1670,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (train.visible) { train.position.x = xTiges; train.scale.x = xTiges - xCollet; }
     // joints : les 24 anneaux se placent autour de la caméra (un trou de 150 m en compte une cinquantaine)
     const nBase = trajet ? Math.max(0, Math.floor((-L_EXT - xD) / ROD_10) - 8) : 0;
-    joints.forEach((j, i) => { const x = -L_EXT - (nBase + i) * ROD_10; j.visible = x > xCollet && (trajet || x > X_FIN - 1); j.position.x = x; });
+    // (premier joint : le raccord de verrouillage du catalogue, quand il est là, montre déjà le raccord avec la tige)
+    joints.forEach((j, i) => { const x = -L_EXT - (nBase + i) * ROD_10; j.visible = x > xCollet && (trajet || x > X_FIN - 1) && !(hautCat && nBase + i === 0); j.position.x = x; });
 
     // ----- fin de passe et remontée du tube intérieur (pendant l'ajout de tige)
     let xTI = 0, xTV = 0, xOv = null, tvVisible = false, tiVisible = true, recul = 0, casse = 0, txt = '', chiensDedans = 0;
@@ -1644,11 +1692,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       xTV = -(1 - pompe) * (L_TUBE + 2.5);
       txt = k < 0.1 ? 'Fin de passe (end of run) : rotation arrêtée, les tiges (rods) sont levées un peu ; l\'arrache-carotte (core lifter) serre la carotte (core) et la casse au fond.'
         : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (wireline). Trou descendant (down hole) : il descend par son poids ; trou montant (up hole) : on le pousse avec l\'eau de la pompe.'
-          : k < 0.42 ? 'Le overshot accroche la lance (spearhead) de la tête et dégage les verrous (latches) du tube intérieur (inner tube).'
+          : k < 0.42 ? 'Le overshot accroche la lance (spearhead) de la tête et tire : les verrous (latches) se replient et lâchent le bout du raccord de verrouillage (locking coupling). Le tube intérieur (inner tube) est libéré.'
             : k < 0.66 ? 'Le câble (wireline) remonte le tube intérieur (inner tube) avec la carotte (core) jusqu\'à la foreuse.'
               : k < 0.68 ? 'Le tube plein est sorti des tiges et part à la table à carottes (core table) ; un tube vide est enfilé, puis la nouvelle tige (rod) est ajoutée.'
                 : k < 0.86 ? 'L\'eau de la pompe (pump) pousse le tube intérieur vide jusqu\'au fond du trou (pumping in).'
-                  : 'Il se pose sur la bague d\'appui (landing ring) et se verrouille (latches) : la pression d\'eau monte d\'un coup, signe qu\'il est en place.';
+                  : 'Il se pose sur la bague d\'appui (landing ring) ; ses verrous (latches) s\'ouvrent sous le raccord de verrouillage (locking coupling) et butent contre son bout : le tube ne peut plus remonter. La pression d\'eau monte d\'un coup, signe qu\'il est en place.';
     } else if (fore) {
       txt = passe > 0.96 ? 'Tube intérieur plein : la carotte pousse sur la soupape (shut-off valve), la pression d\'eau monte. Signal d\'arrêter la passe (run).'
         : `Forage : la couronne (diamond bit) coupe le roc, la carotte (core) monte dans le tube intérieur (inner tube) qui ne tourne pas, grâce aux roulements (bearings) de la tête. ${(passe * L_TUBE).toFixed(2).replace('.', ',')} m sur ${L_TUBE.toFixed(2).replace('.', ',')} m.`;
@@ -1663,7 +1711,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (P.ti !== undefined) { tiVisible = P.ti !== null; if (P.ti !== null) xTI = P.ti; }
       if (P.tv !== undefined) { tvVisible = P.tv !== null; if (P.tv !== null) xTV = P.tv; }
     }
-    if (eclatee) txt = 'Les pièces du carottier à câble (wireline core barrel) : le overshot, le tube intérieur (inner tube) avec sa tête (head assembly), le tube extérieur (outer tube) et la couronne diamantée (diamond bit).';
+    if (eclatee) txt = `Les pièces du carottier à câble (wireline core barrel) : le overshot, le tube intérieur (inner tube) avec sa tête (head assembly), le tube extérieur (outer tube)${hautCat ? ', ses raccords (couplings), où se verrouille la tête,' : ''} et la couronne diamantée (diamond bit).`;
     if (sq?.c.texte && !eclatee) txt = sq.c.texte;
     // trajets : où on est dans le trou (profondeur, numéro de la tige)
     const ici = (x) => { const n = Math.min(nTiges, Math.floor((-L_EXT - x) / ROD_10) + 1); return n >= 1 ? `tige n° ${n} sur ${nTiges} (rods)` : 'dans le carottier (core barrel)'; };
@@ -1716,11 +1764,16 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     // cliquets de levage (lifting dogs) du overshot du catalogue : ils s'écartent sur la tête de la lance du tube en place
     // (ou du tube plein qu'il remonte), puis la tiennent ; vue éclatée : fermés
-    if (ovCat && overshot.visible) ovCat.poser(e > 0.001 ? 1 : TI.g.position.x + X_LANCE - glisse - overshot.position.x);
+    if (ovCat && overshot.visible) {
+      ovCat.poser(e > 0.001 ? 1 : TI.g.position.x + X_LANCE - glisse - overshot.position.x);
+      const ovA = ovCat.groupe.children[0]; // repère du overshot du catalogue (vraie grandeur, avant l'agrandissement)
+      ovA.updateWorldMatrix(true, false);
+      for (const q of plansOv) q.monde.copy(q.local).applyMatrix4(ovA.matrixWorld);
+    }
     // couleur des pièces, l'une après l'autre (comme une présentation)
     // (pièces du catalogue : leur vraie couleur, pas de teinte ; leur nom dit ce qu'elles sont)
     const allume = (m, c, on) => { const v = on && !m.userData.catalogue; m.emissive?.set(v ? c : 0x000000); m.emissiveIntensity = v ? 0.3 : 0; };
-    const ordre = ['overshot', 'tete', 'interieur', 'exterieur', 'arrache', 'couronne', 'carotte'];
+    const ordre = ['overshot', 'tete', 'interieur', 'exterieur', ...(hautCat ? ['raccords'] : []), 'arrache', 'couronne', 'carotte'];
     const nAllume = eclatee ? Math.min(ordre.length, Math.floor(tEclat / 0.9) + 1) : 0;
     // seule la pièce qu'on nomme en ce moment est soulignée, puis plus rien : toutes gardent leur vraie couleur
     const on = (id) => eclatee && ordre.indexOf(id) === nAllume - 1 && tEclat < ordre.length * 0.9 + 0.6 && e > 0.6;
@@ -1916,6 +1969,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       place('tete', TI.g, -L_TUBE - 0.2);
       place('interieur', TI.g, -L_TUBE * 0.45);
       place('exterieur', carottier, -L_TUBE * 0.75);
+      if (hautCat) place('raccords', carottier, xRaccords); else etiquettes.raccords.classList.remove('allume');
       place('arrache', TI.g, -0.05);
       place('couronne', couronne, -0.02);
       place('carotte', TI.carotte, 0.5);
