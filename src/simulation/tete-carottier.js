@@ -57,7 +57,8 @@ const PAGES = {
   NQ: {
     taille: 'N', carottier: 'P021', tete: 'P022', overshot: 'P032', d: 0.05,
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', goupilleBase: '9', vis: '10', guide: '11', ressortPiston: '12', piston: '13', corpsHaut: '14', verrous: '15', axesVerrous: '16', indicatrice: '17', epaulement: '18', bille: '19', corpsBas: '20', ecrou: '21', broche: '22', soupapes: '23', rondelles: '24', butees: ['25', '27'], boitier: '26', ressort: '28', ecrouBas: '29', bouchon: '30', graisseur: '31' },
-    O: { cliquets: '17', axe: '16', coques: ['13', '9', '8', '14', '15'] },
+    // fines : pièces du overshot trop fines pour le trait orange (goupille de sûreté et son anneau, safety pin, repère 18)
+    O: { cliquets: '17', axe: '16', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '20', arretoir: '17', arrache: '18', boitier: '19' },
     pages: 'tête page 22, carottier page 21, overshot page 32',
   },
@@ -555,7 +556,12 @@ export function creerTete({ serie = 'BQ' } = {}) {
   for (const [role, objs] of parRole) unite(objs, PIECES[role] ? role : null, coqueDe(role));
   unite([interieur], 'interieur', 'interieur');
   unite([carotte], 'carotte', null, false, 'carotte');
-  for (const p of PIECES.overshot) unite([p], 'overshot', (P.O.coques || []).includes(String(p.userData.partRef)) ? 'overshot' : null);
+  // pièces fines du overshot (P.O.fines : l'anneau de la goupille de sûreté de l'overshot N) : pas de nom de pièce, donc
+  // jamais soulignées ; leur trait orange en faisait un cercle orange bien visible quand le overshot bouge (lot 5, NQ)
+  for (const p of PIECES.overshot) {
+    const r = String(p.userData.partRef);
+    unite([p], (P.O.fines || []).includes(r) ? null : 'overshot', (P.O.coques || []).includes(r) ? 'overshot' : null);
+  }
   for (const piv of cliquets) unite([piv.userData.cliquet], 'cliquets', null, false, 'cliquet');
   let entier = false; // bouton « Tête entière »
   const ouverts = new Set(); // coques ouvertes à cette image
