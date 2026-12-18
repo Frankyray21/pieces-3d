@@ -40,7 +40,10 @@ const ENDROITS = {
   deadman: { nom: 'Dead man', matiere: 'dead-man-jaune', defaut: [-0.39, 1.45, -2.38] },
   // porte : le battant (ouvert ou fermé), et l'ouverture de la clôture (porte fermée, dans le plan x ≈ −3,0)
   porte: { nom: 'Porte de l\'enceinte', matiere: 'M_Porte_Battant', defaut: [-3.5, 1.3, 0.2], aussi: [[-3.0, 1.3, -0.33]] },
-  console: { nom: 'Console du foreur', matiere: 'con63_boitier', defaut: [-3.78, 1.54, 1.70] },
+  // console : STM-1500, boîtier de la console 63 ; DR1500-U (clé par machine : ses valeurs remplacent les communes),
+  // boîtier gris de la console P026 et, devant lui, la télécommande à leviers (pont, dr1500.js)
+  console: { nom: 'Console du foreur', matiere: 'con63_boitier', defaut: [-3.78, 1.54, 1.70],
+    'dr1500-u': { matiere: 'console-gris', defaut: [-3.61, 0.98, 1.60], aussi: [[-4.1, 1.05, 1.61]] } },
   secours: { nom: 'Poste de premiers soins', matiere: 'croix-rouge', defaut: [-3.2, 1.4, -1.55] },
   rack: { nom: 'Rack à tiges', defaut: [0.95, 1.5, -1.9] },
 };
@@ -203,7 +206,7 @@ export function installerDefi(racine) {
 
   // ------------------------------------------------------------ endroits de la scène (repère du monde)
   function point(cle) {
-    const E = ENDROITS[cle];
+    const E = { ...ENDROITS[cle], ...ENDROITS[cle][D?.id] }; // valeurs propres à la machine (DR1500-U), s'il y en a
     const pts = [];
     let trouve = null;
     if (E.matiere && D) {

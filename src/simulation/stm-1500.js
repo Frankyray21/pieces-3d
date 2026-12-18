@@ -26,7 +26,7 @@ import { HEAD_PORT_N } from '../models/stm-1500/head.js';
 import { jambe } from '../models/stm-1500/pose.js';
 import * as shapes from '../viewer/shapes.js';
 import { fondre, fondreAutour } from './fusion.js';
-import { chargerPlancher, versSim } from './plancher.js';
+import { chargerPlancher, versSim, repereDeadMan } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { consoleSTM } from './console-stm.js';
 import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal } from './boyau-souple.js';
@@ -1494,8 +1494,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       texte: 'Tube de 10 pi qui reçoit la carotte pendant la passe ; il ne tourne pas (roulements de sa tête). Plein, il est remonté au câble et vidé à la table à carottes ; un tube vide prend sa place au fond du trou.',
       source: 'Tube intérieur et tête Excore B (head assembly), taille B (Catalogue équipement 3D, Epiroc, pages 9 et 10) ; hors manuel de la foreuse, comme la tige' },
     { id: 'porte', nom: 'Porte de l\'enceinte', point: (c) => (porte ? c.copy(porte.voyant).setY(porte.voyant.y + 0.12) : false), etapes: [0, 4],
-      texte: 'Porte de la clôture de la foreuse. Fermée, son verrou entre dans le boîtier d\'interverrouillage : voyant vert, les fonctions hydrauliques sont permises. Verrou tiré ou porte ouverte : voyant rouge, aucune ne marche. Personne dans l\'enceinte quand une fonction hydraulique marche.',
+      texte: 'Porte de la clôture de la foreuse. Fermée, son verrou entre dans le boîtier d\'interverrouillage : voyant vert, les fonctions hydrauliques sont permises. Verrou tiré ou porte ouverte : voyant rouge, aucune ne marche. Quand une fonction hydraulique marche, personne dans l\'enceinte, sauf le travailleur qui actionne le dead man (sur la paroi, à plus de 1,5 m de la foreuse).',
       source: 'Porte 1801020 (Machines Roger International) ; barrure à verrou 2210300 (Fortress Interlocks) ; consigne de la place de forage' },
+    // dead man : boîtier jaune suspendu au treillis de la paroi (décor), pas une pièce de la foreuse
+    repereDeadMan(decor.groupe, [0, 4]),
     { id: 'console', nom: 'Manomètres de la console', point: (c) => c.set(-3.80, 1.47, 1.72),
       texte: 'Gros cadran : pression choisie au sélecteur PRESSURE GAUGE (rotation en forage, avance pendant les manœuvres). Petits cadrans : retenue (HOLD BACK), pompe à eau, pompe d\'avance, pompe de rotation. Les aiguilles suivent chaque étape ; les boutons de réglage tournent quand l\'opérateur change un réglage.',
       source: 'Console de la place de travail (Visite Plancher MRI) ; pressions : valeurs non validées (pas de référence, pas au manuel)' },
@@ -1584,7 +1586,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const C_VERT = 'Voyant vert : porte fermée et verrouillée, tout le monde est dehors. Le foreur peut actionner la fonction.';
   const C_ROUGE = 'Porte ouverte, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, treuil, mandrin, tête).';
   const CONSIGNES = {
-    signe: 'Personne dans l\'enceinte quand une fonction hydraulique marche. Le foreur fait sortir l\'aide-foreur et attend que la porte soit fermée et verrouillée (voyant vert).',
+    signe: 'Personne dans l\'enceinte quand une fonction hydraulique marche, sauf le travailleur qui actionne le dead man. Le foreur fait sortir l\'aide-foreur et attend que la porte soit fermée et verrouillée (voyant vert).',
     sort: C_ROUGE, ferme: C_ROUGE, verrou: C_ROUGE, vert: C_VERT,
     deverrouille: 'Avant d\'entrer dans l\'enceinte, tout est arrêté. Verrou tiré, voyant rouge : plus aucune fonction hydraulique ne peut marcher.',
     rouge: C_ROUGE, ouvre: C_ROUGE, entre: C_ROUGE,

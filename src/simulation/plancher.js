@@ -510,3 +510,28 @@ function eclairer(sc, qualite) {
   }
   for (const l of autres) scene.add(l, l.target);
 }
+
+// ---------------------------------------------------------------- dead man (étiquette 3D)
+
+/** Centre du dead man du décor (repère de la simulation) : la poignée d'homme mort jaune (dead-man du catalogue,
+ *  Tormach 51213) suspendue au treillis de la paroi, avec son câble enroulé, à plus de 1,5 m de la foreuse (même place
+ *  pour la STM-1500 et la DR1500-U). Ce n'est pas une pièce de la foreuse. Repris du maillage de matière
+ *  « dead-man-jaune » ; à défaut, place relevée sur le décor. */
+export function centreDeadMan(groupe) {
+  let o = null;
+  groupe?.traverse((m) => { if (!o && m.isMesh && m.material?.name === 'dead-man-jaune') o = m; });
+  if (!o) return new THREE.Vector3(-0.39, 1.45, -2.38);
+  o.updateWorldMatrix(true, false);
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+  return o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld);
+}
+
+/** Repère « Dead man » des étiquettes 3D (etiquettes.js), pareil pour les deux foreuses. */
+export function repereDeadMan(groupe, etapes) {
+  const P = centreDeadMan(groupe);
+  return {
+    id: 'dead-man', nom: 'Dead man', etapes, point: (c) => c.copy(P),
+    texte: 'Boîtier jaune suspendu au treillis de la paroi, avec son câble enroulé, à plus de 1,5 m de la foreuse : ce n\'est pas une pièce de la foreuse. Pour qu\'une fonction hydraulique marche, soit tout le monde sort de l\'enceinte (porte fermée), soit le travailleur actionne le dead man.',
+    source: 'Consigne de la place de forage ; poignée d\'homme mort Tormach 51213 (catalogue, dead-man), décor de la Visite Plancher MRI',
+  };
+}

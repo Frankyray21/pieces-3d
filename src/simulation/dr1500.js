@@ -33,7 +33,7 @@ import { TILT, TABLE, AXIS_Y, RODS, CHUCK, HEAD } from '../models/dr1500-u/layou
 import { pattesExtension, plaqueAncrage } from '../models/dr1500-u/parts/ensemble-pieces.js';
 import * as shapes from '../viewer/shapes.js';
 import { fondre } from './fusion.js';
-import { chargerPlancher, PONT } from './plancher.js';
+import { chargerPlancher, PONT, repereDeadMan } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { MOTEUR_ORIFICES } from '../models/dr1500-u/parts/P011.js';
 import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
@@ -192,7 +192,9 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     xf.fillStyle = gr; xf.fillRect(0, 0, 256, 256);
   }
-  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x4b463f, roughness: 0.05, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cf), depthWrite: false, envMapIntensity: 1.6 }));
+  // eau boueuse : sombre (on y voit surtout le reflet des lampes du toit), comme la flaque du collet de la STM-1500 et
+  // les flaques de la galerie (plancher.js) ; valeurs d'aspect non validées
+  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.05, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cf), depthWrite: false, envMapIntensity: 3 }));
   flaque.rotation.x = -Math.PI / 2;
   flaque.position.set(fx0 - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
@@ -614,12 +616,14 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   }
   if (porte) {
     REPERES.push({ id: 'porte', nom: 'Porte de l\'enceinte', etapes: [0], point: (c) => c.copy(porte.voyant).setY(porte.voyant.y + 0.12),
-      texte: 'Porte de la clôture de la foreuse. Fermée, son verrou entre dans le boîtier d\'interverrouillage : voyant vert, les fonctions hydrauliques sont permises. Verrou tiré ou porte ouverte : voyant rouge, aucune ne marche. Personne dans l\'enceinte quand une fonction hydraulique marche.',
+      texte: 'Porte de la clôture de la foreuse. Fermée, son verrou entre dans le boîtier d\'interverrouillage : voyant vert, les fonctions hydrauliques sont permises. Verrou tiré ou porte ouverte : voyant rouge, aucune ne marche. Quand une fonction hydraulique marche, personne dans l\'enceinte, sauf le travailleur qui actionne le dead man (sur la paroi, à plus de 1,5 m de la foreuse).',
       source: 'Porte 1801020 (Machines Roger International) ; barrure à verrou 2210300 (Fortress Interlocks) ; consigne de la place de forage' });
   }
+  // dead man : boîtier jaune suspendu au treillis de la paroi (décor), pas une pièce de la foreuse
+  REPERES.push(repereDeadMan(decor.groupe, [0]));
   if (tele) {
     REPERES.push({ id: 'telecommande', nom: 'Télécommande', etapes: [0], point: (c) => c.copy(COMMANDES).setY(COMMANDES.y + 0.08),
-      texte: 'Télécommande à leviers de la console, hors de la clôture : arrêt d\'urgence coup-de-poing, leviers des fonctions de la foreuse. Le foreur s\'en sert seulement quand la porte est fermée et verrouillée et que personne n\'est dans l\'enceinte.',
+      texte: 'Télécommande à leviers de la console, hors de la clôture : arrêt d\'urgence coup-de-poing, leviers des fonctions de la foreuse. Le foreur s\'en sert seulement quand la porte est fermée et verrouillée et que personne n\'est dans l\'enceinte, sauf le travailleur qui actionne le dead man.',
       source: 'Console de commande P026 : ajout hors manuel, d\'après une photo du client ; consigne de la place de forage' });
   }
 
@@ -660,7 +664,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const C_VERT = 'Voyant vert : porte fermée et verrouillée, tout le monde est dehors. Le foreur peut actionner la fonction.';
   const C_ROUGE = 'Porte ouverte, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, mandrin, serre-tiges, tête).';
   const CONSIGNES = {
-    signe: 'Personne dans l\'enceinte quand une fonction hydraulique marche. Le foreur fait sortir l\'aide-foreur et attend que la porte soit fermée et verrouillée (voyant vert).',
+    signe: 'Personne dans l\'enceinte quand une fonction hydraulique marche, sauf le travailleur qui actionne le dead man. Le foreur fait sortir l\'aide-foreur et attend que la porte soit fermée et verrouillée (voyant vert).',
     sort: C_ROUGE, ferme: C_ROUGE, verrou: C_ROUGE, vert: C_VERT,
   };
   function consigneEnCours() {
