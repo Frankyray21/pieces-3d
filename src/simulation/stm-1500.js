@@ -1230,9 +1230,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // fond à 149,35 m).
   e.tiges = Math.max(1, Math.round(Math.max(0, profondeur) / ROD_L) + 1);
   e.profondeur = (e.tiges - 1) * ROD_L;
-  // Humidité de la galerie (plancher.js humidite) : un trou déjà profond veut dire des heures de forage, la galerie est
-  // déjà mouillée loin du front (pleine à 90 m et plus, plafonnée à 0,8 : valeurs d'aspect, non validées).
-  e.humid = Math.min(0.8, e.profondeur / 90);
+  // Humidité de la galerie (plancher.js humidite) : un trou déjà foré veut dire du forage avant l'arrivée du visiteur,
+  // la galerie est déjà un peu mouillée (1/3 à 150 m, la profondeur de départ par défaut, plafonnée à 0,35) ; elle se
+  // mouille ensuite pendant le forage (valeurs d'aspect, non validées).
+  e.humid = Math.min(0.35, e.profondeur / 450);
   // Durées des manœuvres (s, temps réel). Mise en marche : l'aide-foreur sort de l'enceinte (signe du foreur, porte
   // fermée et verrouillée), puis la rotation et l'eau démarrent (T_MARCHE : voyant vert + 0,6 s, valeur non validée).
   const T_MARCHE = S_MARCHE.duree + 0.6;
