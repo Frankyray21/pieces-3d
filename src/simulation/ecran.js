@@ -694,13 +694,23 @@ function monter(app, id, options, relancer) {
     $('#quiz').addEventListener('click', () => { quizOn = !quizOn; ecrire(CLE_QUIZ, quizOn ? '1' : null); $('#quiz').setAttribute('aria-checked', String(quizOn)); });
   }
   let quizPause = false, Qc = null; // lecture qui tournait avant la question (elle reprend après), question posée
-  function poserQuestion(i) {
-    const Q = (Qc = QUIZ[id][i]);
+  // Plusieurs questions par étape (quiz.js) : elles viennent dans un ordre mélangé, sans en répéter une avant d'avoir
+  // posé toutes celles de l'étape. Les choix sont aussi mélangés à l'affichage (data-k garde leur rang dans quiz.js).
+  const melanger = (l) => { for (let a = l.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [l[a], l[b]] = [l[b], l[a]]; } return l; };
+  const tirages = {};
+  function questionDe(i, k) {
+    const liste = [].concat(QUIZ[id][i]);
+    if (k != null) return liste[k % liste.length];
+    if (!tirages[i]?.length) tirages[i] = melanger(liste.map((_, j) => j));
+    return liste[tirages[i].shift()];
+  }
+  function poserQuestion(i, k) {
+    const Q = (Qc = questionDe(i, k));
     quizPause = !pause;
     pause = true; majLecture();
     $('#quizEtape').textContent = `fin de l'étape ${i + 1} : ${m.etapes[i].titre}`;
     $('#quizQ').textContent = Q.q;
-    $('#quizChoix').innerHTML = Q.choix.map((c, k) => `<button type="button" class="sm-btn" data-k="${k}">${esc(c)}</button>`).join('');
+    $('#quizChoix').innerHTML = melanger(Q.choix.map((c, j) => `<button type="button" class="sm-btn" data-k="${j}">${esc(c)}</button>`)).join('');
     $('#quizPourquoi').hidden = true;
     $('#quizSuite').hidden = true;
     $('#quizPasser').hidden = false;
@@ -712,9 +722,10 @@ function monter(app, id, options, relancer) {
     if (!b || !$('#quizSuite').hidden) return;
     const Q = Qc;
     const k = Number(b.dataset.k);
-    $$('#quizChoix button').forEach((x, j) => { x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
+    $$('#quizChoix button').forEach((x) => { const j = Number(x.dataset.k); x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
     const p = $('#quizPourquoi');
-    p.innerHTML = `<strong>${k === Q.bonne ? 'Bonne réponse.' : 'Pas tout à fait.'}</strong> ${esc(Q.pourquoi)}`;
+    p.innerHTML = `<strong>${k === Q.bonne ? 'Bonne réponse.' : 'Pas tout à fait.'}</strong> ${esc(Q.pourquoi)}`
+      + (Q.aValider ? '<small class="sm-quiz-avalider">Question ajoutée, à valider par le formateur.</small>' : '');
     emettre('quiz', { bonne: k === Q.bonne, question: Q.q });
     p.hidden = false;
     $('#quizSuite').hidden = false;
@@ -724,6 +735,11 @@ function monter(app, id, options, relancer) {
   const fermerQuiz = () => { carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; };
   $('#quizSuite').addEventListener('click', fermerQuiz);
   $('#quizPasser').addEventListener('click', fermerQuiz);
+  // essais automatisés : poser la question k de la fin de l'étape i ; rang affiché de la bonne réponse
+  if (QUIZ[id]) Object.assign(window.__sim, {
+    quiz: (i, k) => poserQuestion(i, k),
+    quizBonne: () => [...$$('#quizChoix button')].findIndex((x) => Number(x.dataset.k) === Qc?.bonne),
+  });
 
   // ---------------------------------------------------------------- lien vers l'étape en cours
 

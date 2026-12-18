@@ -556,6 +556,7 @@
 .sm-quiz-choix .sm-btn.bonne { opacity: 1; border-color: #3fbf6f; background: rgba(63, 191, 111, .18); }
 .sm-quiz-choix .sm-btn.mauvaise { opacity: 1; border-color: #e0533f; background: rgba(224, 83, 63, .18); }
 .sm-quiz-pourquoi { margin: 12px 0 0; font-size: 14.5px; line-height: 1.4; color: #d5dde5; }
+.sm-quiz-avalider { display: block; margin-top: 6px; font-size: 12.5px; font-style: italic; color: var(--muted); }
 .sm-quiz-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .sm-lien-note { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
 .sm-lien-note input { width: 100%; margin-top: 4px; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 12px; }
