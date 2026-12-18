@@ -34,6 +34,7 @@ import { PSI_EAU, PSI_PLEIN } from './coupe.js';
 import { creerPersonnage, allure } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
+import { creerRetourEau } from './retour-eau.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
@@ -254,27 +255,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   flaque.scale.set(0.01, 0.01, 1);
   flaque.receiveShadow = true;
   machine.add(flaque);
-  // Coulée d'eau boueuse sur le front, du collet au sol : traînée sombre et brillante qui s'élargit en descendant.
-  const cc = document.createElement('canvas');
-  cc.width = 128; cc.height = 512;
-  const xc = cc.getContext('2d');
-  for (let k = 0; k < 9; k++) {
-    const x0 = 64 + (Math.random() - 0.5) * 20, x1 = 64 + (Math.random() - 0.5) * 90, l = 2 + Math.random() * 7;
-    const gr = xc.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0.15)');
-    xc.strokeStyle = gr; xc.lineWidth = l; xc.lineCap = 'round';
-    xc.beginPath(); xc.moveTo(x0, 0);
-    xc.bezierCurveTo(x0 + (Math.random() - 0.5) * 30, 170, x1 + (Math.random() - 0.5) * 30, 340, x1, 512);
-    xc.stroke();
-  }
-  const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, COLLET.y), new THREE.MeshStandardMaterial({
-    color: 0x6a645b, roughness: 0.12, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
-    polygonOffset: true, polygonOffsetFactor: -2,
-  }));
-  coulee.rotation.y = -Math.PI / 2;
-  coulee.position.set(FRONT - 0.006, COLLET.y / 2, 0);
-  coulee.material.opacity = 0;
-  machine.add(coulee);
+  // Retour d'eau boueuse au collet (retour-eau.js) : collerette autour des tiges, filets sur le front et le plancher
+  // jusqu'à la flaque, boue projetée par les tiges, égouttage après l'arrêt de la pompe.
+  const retourEau = creerRetourEau(machine, { front: FRONT, collet: COLLET, rTige: ROD.r, sol: 0, decor: decor.groupe, bords: 0.6 });
   // Trou au front de taille (collet).
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;
@@ -1473,7 +1456,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     poserForeur(temps, dt);
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     decor.humidite(e.humid, e.brume);
-    coulee.material.opacity = Math.min(1, e.flaque * 3);
+    retourEau.poser(e.flaque);
   }
 
   // ---------------------------------------------------------------- repères des étiquettes (etiquettes.js)
@@ -1672,11 +1655,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     effets(dt, fx) {
       // eau boueuse au collet : jet vers l'arrière et vers le bas, gouttes qui tombent le long du front
       const k = e.eau * (e.etape === 1 || e.etape === 3 ? 1 : 0.4);
+      // l'eau sort autour des tiges (espace annulaire), coule sur le front et le plancher, s'égoutte à l'arrêt
+      retourEau.effets(dt, fx, k, e.rpm / TR_MIN);
       if (k > 0.05) {
         const p = machine.localToWorld(sortie.clone());
-        // l'eau sort autour de la tige (espace annulaire), coule le long du front et éclabousse un peu
-        fx.emettre('boue', Math.round(k * 4 * Math.random() + k), p, new THREE.Vector3(-0.12, -0.35, 0), 0.12);
-        if (Math.random() < k * 0.7) fx.emettre('eau', 3, p, new THREE.Vector3(-0.45, 0.05, 0), 0.35);
         // brume : eau pulvérisée au collet et par les tiges qui tournent (entre la plaque de pied et la tête) ; taux
         // d'émission : valeurs d'aspect, non validées
         const fore = e.etape === 1 || e.etape === 3;
