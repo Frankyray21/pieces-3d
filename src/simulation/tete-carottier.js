@@ -455,7 +455,10 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const ATTACHES = {
     lance: [T('lance')[0], b1 + 0.5 * D, -0.3 * D, false],
     baseLance: [T('baseLance')[0], b1 - 0.2 * D, 0.3 * D, true],
-    douille: [T('douille')[0], cx(T('douille'), 0.75), -0.5 * D, false],
+    // douille : en N, aux 3/4 de sa longueur, son point tombait à moins de 80 px de celui des verrous (chapitre 13) : le
+    // nom du bloc « Overshot, lance et douille » allait sur la base de lance, et la douille n'était pas soulignée (comme
+    // elle l'est en B) ; au milieu de sa longueur en N (0,5, à l'œil, valeur non validée)
+    douille: [T('douille')[0], cx(T('douille'), P.taille === 'N' ? 0.5 : 0.75), -0.5 * D, false],
     verrous: [verrouHaut, xPivot + 1.2 * D, -(yo + 0.45) * D, false],
     piston: [piston, cx([piston], 0.4), 0.2 * D, true],
     ressortPiston: [ressortP, cx([ressortP]), 0.18 * D, true],
