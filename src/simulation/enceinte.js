@@ -27,7 +27,11 @@ const D_TOUR = 0.8; // se tourner sur place (s), valeur non validée
 const D_MAINS = 0.6; // une main qui arrive sur la poignée ou le bouton, ou qui les lâche (s)
 // Gestes faits pendant un temps d'attente du bloc (sans changer sa durée) : demi-tour vers la porte après le signe,
 // main qui va à la poignée en fin de marche, main qui va au bouton du verrou, salut de la main (s), valeurs non validées
-const D_TOUR_SIGNE = 1.3, D_POIGNEE = 1.05, D_BOUTON = 1.0, D_SALUT = 1.0, D_LACHE = 1.3; // (lâcher la poignée en entrant)
+// (salut : la main monte en D_SALUT dès 0,5 s et redescend aussi lentement, en finissant pendant ses premiers pas ;
+// lâcher la poignée en entrant : en D_LACHE, à partir de L_LACHE s avant la porte grande ouverte, quand le battant
+// ne bouge presque plus : elle a lâché avant ses premiers pas, au lieu de traîner derrière lui)
+const D_TOUR_SIGNE = 1.3, D_POIGNEE = 1.05, D_BOUTON = 1.0, D_SALUT = 1.55, D_LACHE = 1.3, L_LACHE = 0.4;
+const T_SALUT = 0.5; // début du salut (s après le début du signe)
 const AVANT = 0.5; // avant d'entrer, dehors, il approche déjà les mains de la poignée et du bouton du verrou (s)
 const TOUR = 0.15; // pas sur place par radian tourné (m) : petits pas (il tourne sur la plateforme sans en sortir)
 // Place de l'aide-foreur qui pousse ou tire le battant : à R_ARC de l'axe des pentures le long du battant, à D_ARC
@@ -142,13 +146,15 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
     let k0 = 0, k1 = 1;
     for (let i = 0; i < 30; i++) { const k = (k0 + k1) / 2; if (1 - lisse(k) < 0.35) k1 = k; else k0 = k; }
     const vert = T.verrou + k1 * D_VERROU;
+    // main levée (0 → 1 → 0) : monte, puis redescend aussitôt, aussi lentement (elle finit de descendre en marchant)
+    const salut = (u) => Math.min(lisse((u - T_SALUT) / D_SALUT), 1 - lisse((u - T_SALUT - D_SALUT) / D_SALUT));
     function pose(u, out) {
       out.salut = 0; out.regard = null; out.wG = out.wD = 0;
       if (u < T.marche) { // reçoit le signe, regarde le foreur, se tourne vers lui (et la porte), lève la main droite (compris)
         const k = lisse((u - T.tourne) / D_TOUR_SIGNE);
         out.p.copy(P); out.cap = cap0 + (capA - cap0) * k; out.d = d1 * k;
         out.ouvre = 1; out.verrou = 1;
-        out.salut = Math.min(lisse((u - 0.9) / D_SALUT), 1 - lisse((u - 0.9 - D_SALUT) / (T.marche - 0.95 - D_SALUT))); // main baissée avant de partir
+        out.salut = salut(u);
         out.regard = u > 0.5 ? 'foreur' : null; out.phase = 'signe';
         return out;
       }
@@ -157,6 +163,7 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
         c.getPointAt(1 - k, out.p); out.p.y = 0;
         out.cap = capK(k);
         out.d = d1 + L * k; out.ouvre = 1; out.verrou = 1; out.phase = 'sort';
+        out.salut = salut(u); // (la main finit de redescendre pendant les premiers pas)
         if (u > T.face - 1.2) out.regard = 'poignee';
         // en arrivant au battant, la main gauche va déjà vers la poignée
         if (u > T.face + D_MAINS - D_POIGNEE) mains(1, 1, out, lisse((u - T.face - D_MAINS + D_POIGNEE) / D_POIGNEE), 0);
@@ -181,8 +188,9 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
       const k = lisse((u - T.verrou) / D_VERROU), v = 1 - k; // pousse le verrou, regarde le voyant, lâche
       place(0, out.p); out.cap = capC + (capFace(0) - capFace(1)); out.d = d4;
       out.ouvre = 0; out.verrou = v; out.phase = u < vert ? 'verrou' : 'vert';
-      // la main gauche quitte la poignée pendant qu'il pousse le verrou, la droite lâche le bouton ensuite
-      mains(0, v, out, 1 - lisse((u - T.verrou) / (D_VERROU + D_MAINS)), 1 - lisse((u - T.lache) / D_MAINS));
+      // la main gauche quitte la poignée pendant qu'il pousse le verrou, la droite lâche le bouton quand le verrou est
+      // presque poussé (en 0,88 s au lieu de 0,6 : pas de doigts qui sautent ; le bloc finit au même instant)
+      mains(0, v, out, 1 - lisse((u - T.verrou) / (D_VERROU + D_MAINS)), 1 - lisse((u - T.verrou - 0.6 * D_VERROU) / (0.4 * D_VERROU + D_MAINS)));
       out.regard = 'voyant';
       return out;
     }
@@ -224,8 +232,9 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
         const k = lisse((u - T.tire) / D_BATTANT);
         place(k, out.p); out.cap = capA + (capFace(k) - capFace(0)); out.d = d1 * k;
         out.ouvre = k; out.verrou = 1; out.phase = 'ouvre';
-        // la main gauche reste sur la poignée tant que le battant bouge ; la droite lâche le bouton
-        mains(k, 1, out, 1, 1 - lisse((u - T.tire) / D_BOUTON));
+        // la main gauche reste sur la poignée tant que le battant bouge (elle commence à lâcher quand il ne bouge
+        // presque plus) ; la droite lâche le bouton
+        mains(k, 1, out, 1 - lisse((u - T.tourne + L_LACHE) / D_LACHE), 1 - lisse((u - T.tire) / D_BOUTON));
         out.regard = 'poignee';
         return out;
       }
@@ -233,7 +242,7 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
         const k = lisse((u - T.tourne) / D_TOUR);
         out.p.copy(Q1); out.cap = capB + (capC - capB) * k; out.d = d1 + (d2 - d1) * k;
         out.ouvre = 1; out.verrou = 1; out.phase = 'entre';
-        mains(1, 1, out, 1 - lisse((u - T.tourne) / D_LACHE), 0);
+        mains(1, 1, out, 1 - lisse((u - T.tourne + L_LACHE) / D_LACHE), 0);
         return out;
       }
       if (u < T.arrive) { // marche jusqu'au poste
@@ -241,7 +250,7 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
         c.getPointAt(k, out.p); out.p.y = 0;
         out.cap = capK(k);
         out.d = d2 + L * k; out.ouvre = 1; out.verrou = 1; out.phase = 'entre';
-        if (u < T.tourne + D_LACHE) mains(1, 1, out, 1 - lisse((u - T.tourne) / D_LACHE), 0); // (finit de lâcher la poignée)
+        if (u < T.tourne - L_LACHE + D_LACHE) mains(1, 1, out, 1 - lisse((u - T.tourne + L_LACHE) / D_LACHE), 0); // (finit de lâcher la poignée)
         return out;
       }
       const k = lisse((u - T.arrive) / D_TOUR); // se tourne vers son travail

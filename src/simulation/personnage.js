@@ -31,6 +31,9 @@ const YEUX = [0, 1.6575, 0.096]; // entre les yeux (repère du modèle)
 export const CHEVILLE = (REPOS.foot_l[1] - SEMELLE) * TAILLE;
 const ECART_PIEDS = REPOS.foot_l[0] * TAILLE * 0.9; // demi-écart des pieds debout (m)
 const LONG_PAS = 1.3; // un cycle de marche (deux pas), m
+// avec le pied posé fixe (allure, rho donné) : pas un peu plus courts et plus nombreux (125 pas/min à 1,2 m/s, en
+// portant un tube) ; le bassin descend moins quand les pieds sont écartés (valeur non validée)
+const LONG_PAS_FIXE = 1.15;
 const VERTEBRES = ['spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05'];
 // part de la torsion et de la flexion du tronc portée jusqu'à chaque vertèbre (cumulée) : le dos plie surtout en bas
 const PART_TOURNE = [0.15, 0.35, 0.6, 0.8, 1], PART_PENCHE = [0.45, 0.7, 0.85, 0.95, 1];
@@ -99,40 +102,63 @@ function rentrerSousCol(geo) {
 /** Pas de marche : pieds (chevilles) pour un centre au sol p, un cap (rad : 0 = vers +z, π/2 = vers +x), une
  *  distance parcourue d (m) et une vitesse v (m/s) ; sol(x, z) donne la hauteur du sol sous chaque pied ; dir
  *  (facultatif, vecteur unitaire horizontal) : sens du déplacement, pour les pas de côté (plus courts, sans croiser
- *  les pieds) ou en arrière. Écrit aussi le balancement (bob, m) du bassin, la phase et l'ampleur du pas (balancement
- *  des bras libres). */
-export function allure(p, cap, d, v, sol, out, dir = null) {
+ *  les pieds) ou en arrière. rho (facultatif, 0 → 1) : part de d qui fait vraiment avancer le centre (1 : il marche ;
+ *  0 : il tourne sur place, d compte alors les petits pas). Donné, le pied posé reste fixe au sol pendant tout son
+ *  appui (pas de pied qui glisse) et le pied levé passe devant ; sans rho, ancien pas (pied qui oscille autour du
+ *  centre). Écrit aussi le balancement (bob, m) du bassin, la phase et l'ampleur du pas (balancement des bras libres). */
+export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
   const fx = Math.sin(cap), fz = Math.cos(cap);
   const a = Math.min(1, Math.abs(v) / 1.0);
-  const phase = (d / LONG_PAS) * 2 * Math.PI;
+  const fixe = rho !== null, LP = fixe ? LONG_PAS_FIXE : LONG_PAS;
+  const phase = (d / LP) * 2 * Math.PI;
   let mx = fx, mz = fz; // sens des pas
   if (dir) {
     const df = dir.x * fx + dir.z * fz, dg = dir.x * fz - dir.z * fx; // composantes devant et à gauche
     mx = df * fx + 0.5 * dg * fz; mz = df * fz - 0.5 * dg * fx;
   }
   const lm = Math.hypot(mx, mz) || 1, ux = mx / lm, uz = mz / lm;
+  // Pied posé fixe (rho donné) : pendant l'appui (une moitié du cycle), le pied recule par rapport au centre
+  // exactement de ce que le centre avance le long du sens des pas, de +A à −A (A : un quart du cycle, en proportion de
+  // rho) ; pendant le pas, il revient de −A à +A, vite au milieu, en douceur au départ et à l'arrivée (vitesse au sol
+  // presque nulle quand il quitte le sol et quand il s'y pose). Le pied le plus rapide va ainsi à 2,75 fois la vitesse
+  // de marche environ (2,45 fois avec l'ancien pas, mais le pied posé y glissait jusqu'à la vitesse de marche).
+  const proj = dir ? Math.max(0, dir.x * ux + dir.z * uz) : 1;
+  // (pas de côté : moitié moins longs, comme l'ancien pas, pour ne pas croiser les pieds ; le pied y glisse un peu.
+  // Sous 0,5 m/s, pas raccourcis en proportion : les pieds se rejoignent quand il s'arrête ; le pied posé glisse alors
+  // de 0,5 cm par image au plus. Pied levé plus haut sous 1 m/s qu'avec l'ancien pas : il ne traîne pas.)
+  const kv = fixe ? Math.min(1, Math.abs(v) / 0.5) : a;
+  const A = fixe ? (LP / 4) * borne(rho) * proj * lm * kv : 0.3 * a;
+  const lev = fixe ? 0.075 * Math.min(1, Math.abs(v) / 0.6) : 0.075 * a; // hauteur du pied levé (m)
+  const av = fixe ? 1 : lm; // (ancien pas : déplacement le long de m, non unitaire)
   for (let i = 0; i < 2; i++) {
     const s = phase + i * Math.PI;
-    const avant = 0.3 * a * Math.sin(s), cote = i === 0 ? ECART_PIEDS : -ECART_PIEDS; // gauche : +cote
-    const x = p.x + mx * avant + fz * cote, z = p.z + mz * avant - fx * cote;
+    const sm = (((s + Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); // 0 → π : pied levé
+    let avant;
+    if (!fixe) avant = 0.3 * a * Math.sin(s);
+    else if (sm < Math.PI) { const q = sm / Math.PI; avant = A * (2 * (4.5 * q * q - 3 * q * q * q - 0.5 * q) - 1); } // pas
+    else avant = A * (1 - 2 * (sm - Math.PI) / Math.PI); // appui : pied fixe au sol
+    const cote = i === 0 ? ECART_PIEDS : -ECART_PIEDS; // gauche : +cote
+    const x = p.x + ux * av * avant + fz * cote, z = p.z + uz * av * avant - fx * cote;
     // Pied levé (cos s > 0) : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera,
     // au lieu de suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas,
     // et le bassin (posé sur le pied le plus bas) ne tombe plus de 15 cm d'une image à l'autre.
     let h = sol(x, z);
-    const sm = (((s + Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); // 0 → π : pied levé
     if (sm < Math.PI && a > 0.01) {
-      const q = sm / Math.PI;
-      const arriere = q * LONG_PAS / 2 + (avant + 0.3 * a) * lm; // du point de départ du pied au pied
-      const devant = (1 - q) * LONG_PAS / 2 + (0.3 * a - avant) * lm; // du pied au point où il se posera
+      const q = sm / Math.PI, r = fixe ? borne(rho) * proj : 1;
+      const arriere = r * q * LP / 2 + (avant + A) * av; // du point de départ du pied au pied
+      const devant = r * (1 - q) * LP / 2 + (A - avant) * av; // du pied au point où il se posera
       const h0 = sol(x - ux * arriere, z - uz * arriere), h1 = sol(x + ux * devant, z + uz * devant);
       const k = q * q * (3 - 2 * q);
       h += (h0 + (h1 - h0) * k - h) * Math.min(1, a * 2);
     }
-    out.pieds[i].set(x, h + CHEVILLE + 0.075 * a * Math.max(0, Math.cos(s)), z);
+    out.pieds[i].set(x, h + CHEVILLE + lev * Math.max(0, Math.cos(s)), z);
   }
+  // centre du bassin : sur p (il avance à vitesse régulière), pas au milieu des pieds (avec le pied posé fixe, le milieu
+  // des pieds avance par à-coups : le bassin, les mains et la tête allaient de 0,25 à 1,4 fois la vitesse de marche)
+  if (out.centre) out.centre.set(p.x, 0, p.z);
   out.bob = -0.025 * a * Math.sin(phase) ** 2;
   out.phase = phase;
-  out.ampleur = a;
+  out.ampleur = fixe ? a * LP / LONG_PAS : a; // (pas plus courts : bras balancés d'autant moins, à la même vitesse)
   return out;
 }
 
@@ -212,7 +238,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   let derniere = null;
   // état gardé d'une image à l'autre (lecture continue) : côté de la prise de chaque main, regard lissé
   const cote = [0, 0];
-  const vue = { t: null, a0: 0, h0: 0, a: 0, h: 0, k: 1, brut: null };
+  const vue = { t: null, a0: 0, h0: 0, a: 0, h: 0, k: 1, max: Infinity, brut: null };
   objet.userData.cote = cote; // (sondes d'essai : côté de la prise de chaque main)
   const monte = { t: null, dt: -1, y: null, base: null }; // hauteur du bassin à l'image précédente
   const qMain = [Q(), Q()], kpPrec = [0, 0], lache = [false, false]; // orientation et part de la prise de chaque main
@@ -325,7 +351,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   pose de chaque main, le reste étant le bras au repos ; pour prendre ou lâcher sans saut), prises: [g, d]
    *   (facultatif, { point, axe } : point de l'axe de ce que la main tient et direction de cet axe ; la main s'y
    *   referme), serre: [g, d] (facultatif, 0 → 1 : main fermée ; 1 par défaut), regard: Vector3|null, balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration,
-   *   penche: rad (facultatif : le tronc penché de cet angle au lieu de se pencher de lui-même vers les mains) }.
+   *   penche: rad (facultatif : le tronc penché de cet angle au lieu de se pencher de lui-même vers les mains),
+   *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit) }.
    */
   function poser(e) {
     derniere = objet.userData.pose = e; // (la dernière pose demandée : sondes d'essai)
@@ -338,7 +365,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     // bassin au-dessus du milieu des chevilles (un peu devant, comme au repos), genoux presque tendus, sans étirer une
     // jambe au-delà de sa longueur
     const B = J.bassin;
-    B.set((pg.x + pd.x) / 2, 0, (pg.z + pd.z) / 2).addScaledVector(f, (R.pelvis.z - R.foot_l.z) * S.z);
+    if (e.centre) B.set(e.centre.x, 0, e.centre.z); else B.set((pg.x + pd.x) / 2, 0, (pg.z + pd.z) / 2);
+    B.addScaledVector(f, (R.pelvis.z - R.foot_l.z) * S.z);
     const jambe = Math.min(L.cuisse[0] + L.jambe[0], L.cuisse[1] + L.jambe[1]) * S.y;
     const dy = (R.pelvis.y - R.thigh_l.y) * S.y, hanche = R.thigh_l.x * S.x;
     let y = Math.min(pg.y, pd.y) + jambe * 0.992 + dy;
@@ -505,12 +533,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       ta = Math.max(-1.2, Math.min(1.2, a));
       th = Math.max(-0.7, Math.min(0.7, Math.atan2(_v.y, Math.max(1e-3, r))));
     } else vue.brut = null;
-    // la tête tourne en douceur vers un nouveau point (≈ 0,3 s) pendant la lecture ; d'un coup après un saut dans le temps
+    // la tête tourne en douceur vers un nouveau point (≈ 0,3 s) pendant la lecture, sans dépasser 3,5 rad/s (le regard
+    // qui passe d'un coup à un point loin derrière ne fait plus sauter la tête de 8 cm d'une image à l'autre ; valeur
+    // non validée) ; d'un coup après un saut dans le temps
     if (e.souffle !== undefined) {
       const dt = vue.t === null ? -1 : e.souffle - vue.t;
-      if (dt !== 0) { vue.a0 = vue.a; vue.h0 = vue.h; vue.k = dt > 0 && dt < 0.25 ? 1 - Math.exp(-dt * 9) : 1; vue.t = e.souffle; }
-      ta = vue.a = vue.a0 + (ta - vue.a0) * vue.k;
-      th = vue.h = vue.h0 + (th - vue.h0) * vue.k;
+      if (dt !== 0) {
+        vue.a0 = vue.a; vue.h0 = vue.h; vue.t = e.souffle;
+        vue.k = dt > 0 && dt < 0.25 ? 1 - Math.exp(-dt * 9) : 1;
+        vue.max = vue.k < 1 ? 3.5 * dt : Infinity;
+      }
+      ta = vue.a = vue.a0 + borne((ta - vue.a0) * vue.k, -vue.max, vue.max);
+      th = vue.h = vue.h0 + borne((th - vue.h0) * vue.k, -vue.max, vue.max);
     }
     D.head.setFromAxisAngle(HAUT, tourne + ta).multiply(_q.setFromAxisAngle(AXE_X, -th));
     D.neck_01.slerpQuaternions(D5, D.head, 0.35);
