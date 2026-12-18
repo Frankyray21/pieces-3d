@@ -842,8 +842,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!chargementPieces) {
       chargementPieces = import('./tete-carottier.js').then(async (mod) => {
         const C = mod.piecesCoupe({ serie, qualite: qualite?.niveau === 'basse' ? 0.45 : 0.6 });
-        // une pièce : agrandie (diamètres), matières propres (sens des hachures alterné d'une pièce à l'autre), coupée
-        const enCoupe = (inst, mats) => {
+        // une pièce : agrandie (diamètres), matières propres (sens des hachures alterné d'une pièce à l'autre), coupée ;
+        // creux : relief du creux (relief-coupe.js) des pièces creuses autour de l'axe du trou (raccords, couronne,
+        // alésoir, boîtier d'arrache-carotte), comme les tubes simples qu'elles remplacent : occlusion du ciel, et ombre
+        // du soleil calculée en qualité basse (sans carte d'ombre). Posé ici, avant la compilation d'essai (prechauffer) :
+        // pas de recompilation en route.
+        const enCoupe = (inst, mats, creux = null) => {
           const ech = new THREE.Group();
           ech.scale.set(1, AGRANDI, AGRANDI);
           ech.add(inst.groupe);
@@ -851,7 +855,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           const coupee = (o, sens) => {
             const cle = `${o.material.uuid}:${sens}`;
             if (!faites.has(cle)) {
-              const m = lisereBouge(matCatalogue(o.material, planCoupe, sens, tout.rotation.z), 0, { trait: true }); // trait orange quand elle bouge
+              const mc = matCatalogue(o.material, planCoupe, sens, tout.rotation.z);
+              if (creux && mc.isMeshStandardMaterial) relief.preparer(mc, creux);
+              const m = lisereBouge(mc, 0, { trait: true }); // trait orange quand elle bouge
               // reflets du studio du catalogue (dôme sombre) : l'oxyde noir reste noir, comme dans le catalogue
               if (renderer) { m.envMap = studioCatalogue(renderer); m.envMapIntensity = INTENSITE_STUDIO; }
               faites.set(cle, m); mats.push(m);
@@ -882,10 +888,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // bas du carottier du catalogue : couronne, alésoir (et stabilisateur), boîtier d'arrache-carotte avec
         // l'arrache-carotte et l'arrêtoir (un par tube intérieur)
         const B = C.bas;
-        const basEch = B && { couronne: enCoupe(B.couronne, []), alesoir: enCoupe(B.alesoir, []), fixes: B.fixes.map((inst) => enCoupe(inst, [])) };
+        const basEch = B && { couronne: enCoupe(B.couronne, [], creuxExt), alesoir: enCoupe(B.alesoir, [], creuxExt), fixes: B.fixes.map((inst, i) => enCoupe(inst, [], [TI, TV][i].creux)) };
         // haut du carottier : raccord d'adaptation et raccord de verrouillage, où les verrous de la tête s'ouvrent
         const H = C.haut;
-        const hautEch = H && enCoupe(H, []);
+        const hautEch = H && enCoupe(H, [], creuxExt);
         if (detruit) return;
         [TI, TV].forEach((T, i) => {
           const mats = [];
@@ -1893,7 +1899,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ovCat.poser(e > 0.001 ? 1 : TI.g.position.x + X_LANCE - glisse - overshot.position.x);
       const ovA = ovCat.groupe.children[0]; // repère du overshot du catalogue (vraie grandeur, avant l'agrandissement)
       ovA.updateWorldMatrix(true, false);
-      for (const q of plansOv) q.monde.copy(q.local).applyMatrix4(ovA.matrixWorld);
+      for (const q of plansOv) {
+        q.monde.copy(q.local).applyMatrix4(ovA.matrixWorld);
+        if (e > 0.02) q.monde.constant = 100; // vue éclatée : overshot sorti du trou, entier (comme planCoupe)
+      }
     }
     // couleur des pièces, l'une après l'autre (comme une présentation)
     // (pièces du catalogue : leur vraie couleur, pas de teinte ; leur nom dit ce qu'elles sont)

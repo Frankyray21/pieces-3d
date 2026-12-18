@@ -1666,7 +1666,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       return machine.localToWorld(tete.clone());
     },
     avancer,
-    allerEtape: cycle.allerEtape,
+    // saut d'étape : les personnages ne se calent plus sur leur pose d'avant le saut (personnage.js oublier)
+    allerEtape(i) { cycle.allerEtape(i); aide.oublier(); foreur.oublier(); },
     progression: cycle.progression,
     poser,
     effets(dt, fx) {

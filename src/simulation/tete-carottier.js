@@ -557,6 +557,17 @@ export function creerTete({ serie = 'BQ' } = {}) {
   unite([carotte], 'carotte', null, false, 'carotte');
   for (const p of PIECES.overshot) unite([p], 'overshot', (P.O.coques || []).includes(String(p.userData.partRef)) ? 'overshot' : null);
   for (const piv of cliquets) unite([piv.userData.cliquet], 'cliquets', null, false, 'cliquet');
+  // Arêtes vives (verrous, cliquets) : au premier soulignement, la pièce prend la copie de sa géométrie avec les arêtes
+  // (geometrieAretes, faite une seule fois) et la garde ; la géométrie d'origine est libérée (carte graphique) dès
+  // qu'aucune pièce de la vue ne s'en sert plus. Les soulignements suivants ne refont rien.
+  function versAretes(m) {
+    const g = m.geometry, a = geometrieAretes(g);
+    if (a === g) return;
+    m.geometry = a;
+    let servie = false;
+    scene.traverse((o) => { if (o.geometry === g) servie = true; });
+    if (!servie) g.dispose();
+  }
   let entier = false; // bouton « Tête entière »
   const ouverts = new Set(); // coques ouvertes à cette image
   /** État d'une unité : surbrillance (base, mark : on en parle, select : elle bouge) et coupe. */
@@ -568,7 +579,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
       if (u.special === 'carotte') o.traverse((m) => { if (m.userData.mats) m.material = m.userData.mats[etatV]; });
       else if (u.special === 'cliquet') o.traverse((m) => {
         if (!m.userData.mats) return;
-        if (etatV === 'select') m.geometry = geometrieAretes(m.geometry);
+        if (etatV === 'select') versAretes(m);
         m.material = m.userData.mats[cle] ||= m.userData.fait(etatV, coupe);
       });
       else if (etatV === 'select') { // soulignée : matière de base (coupée ou non), avec un trait orange au bord
@@ -576,7 +587,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         const aretes = ARETES.has(u.id);
         o.traverse((m) => {
           if (!m.isMesh) return;
-          if (aretes) m.geometry = geometrieAretes(m.geometry); // (gardée ensuite : les autres matières l'ignorent)
+          if (aretes) versAretes(m); // (gardée ensuite : les autres matières l'ignorent)
           m.material = enBouge(m.material, aretes);
         });
       } else applyState(o, etatV, coupe);

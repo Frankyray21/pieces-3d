@@ -36,9 +36,10 @@ export const TRAIT_PX = 3;
  * coin 0, 1, 2 ; 1 : entre deux faces à plus de 35°, ou au bord d'une surface ouverte). Faite une fois par géométrie ;
  * les autres matières l'ignorent.
  */
-const geoAretes = new WeakMap();
+const geoAretes = new WeakMap(); // géométrie d'origine → sa copie ; copie → elle-même (pas recopiée au soulignement suivant)
 export function geometrieAretes(g) {
   if (geoAretes.has(g)) return geoAretes.get(g);
+  if (g.attributes.aCoin) { geoAretes.set(g, g); return g; } // déjà une copie avec les arêtes
   const out = g.index ? g.toNonIndexed() : g.clone();
   const p = out.attributes.position, nT = Math.floor(p.count / 3);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -76,6 +77,7 @@ export function geometrieAretes(g) {
   out.setAttribute('aCoin', new THREE.BufferAttribute(coin, 3));
   out.setAttribute('aVive', new THREE.BufferAttribute(viveV, 3));
   geoAretes.set(g, out);
+  geoAretes.set(out, out);
   return out;
 }
 

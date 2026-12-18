@@ -569,5 +569,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     hauteurEpaule: (R.upperarm_l.y - SEMELLE) * S.y - 0.02,
     demiEpaules: R.upperarm_l.x * S.x,
   };
-  return { objet, poser, articulations: J, mesures, pret };
+  /**
+   * Saut dans le cycle (étape choisie : Précédent, Suivant, Répéter ; allerEtape de stm-1500.js et dr1500.js) : la
+   * pose suivante ne se cale plus sur celle d'avant le saut. La « lecture continue » se juge sur souffle (l'horloge de
+   * l'écran, qui continue pendant le saut) : sans cela, le bassin remontait à 0,6 m/s vers sa nouvelle place, la tête
+   * tournait en douceur depuis l'ancien regard, et le côté de la prise des mains venait de la pose d'avant.
+   */
+  function oublier() {
+    monte.t = null; monte.dt = -1; monte.base = null;
+    vue.t = null; vue.brut = null;
+    cote[0] = cote[1] = 0;
+    kpPrec[0] = kpPrec[1] = 0; lache[0] = lache[1] = false;
+  }
+
+  return { objet, poser, oublier, articulations: J, mesures, pret };
 }
