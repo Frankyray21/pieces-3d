@@ -53,7 +53,9 @@ const ENDROITS = {
 const VUES = {
   deadman: { pos: [-1.9, 2.0, 0.6], cible: [-0.2, 1.3, -2.3] },
   porte: { pos: [-1.6, 1.9, -1.6], cible: [-3.2, 1.2, -0.1] },
-  console: { pos: [-1.4, 2.1, -0.6], cible: [-3.8, 1.4, 1.6] },
+  console: { pos: [-1.4, 2.1, -0.6], cible: [-3.8, 1.4, 1.6],
+    // DR1500-U : console P026 plus basse (boîtier de 0,7 à 1,2 m) : visée plus bas, la console reste au-dessus du retour
+    'dr1500-u': { cible: [-3.7, 0.85, 1.6] } },
 };
 
 // ---------------------------------------------------------------- manches
@@ -410,7 +412,7 @@ export function installerDefi(racine) {
   // (a) Touche le bon endroit
   function mancheToucher(M) {
     const T = TOUCHER[M.cle];
-    const V = VUES[M.cle];
+    const V = { ...VUES[M.cle], ...VUES[M.cle][D.id] }; // vue propre à la machine (DR1500-U), s'il y en a
     D.sc.allerA(V.pos, V.cible, false, 1);
     const cibles = point(M.cle);
     // leurres pour le clavier : deux autres endroits de la scène visibles depuis la vue
