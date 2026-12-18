@@ -42,6 +42,7 @@ import { telecommandeVivante, LEVIERS_DR } from './telecommande-dr.js';
 import { creerPersonnage, allure } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
+import { creerRetourEau } from './retour-eau.js';
 
 const IN = 0.0254;
 const C = TABLE.travel; // course de 60 po
@@ -200,27 +201,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   flaque.position.set(fx0 - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
   machine.add(flaque);
-  const cc = document.createElement('canvas');
-  cc.width = 128; cc.height = 512;
-  const xc = cc.getContext('2d');
-  for (let k = 0; k < 9; k++) {
-    const x0 = 64 + (Math.random() - 0.5) * 20, x1 = 64 + (Math.random() - 0.5) * 90, l = 2 + Math.random() * 7;
-    const gr = xc.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0.15)');
-    xc.strokeStyle = gr; xc.lineWidth = l; xc.lineCap = 'round';
-    xc.beginPath(); xc.moveTo(x0, 0);
-    xc.bezierCurveTo(x0 + (Math.random() - 0.5) * 30, 170, x1 + (Math.random() - 0.5) * 30, 340, x1, 512);
-    xc.stroke();
-  }
-  const hC = Math.max(0.1, COLLET.y);
-  const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, hC), new THREE.MeshStandardMaterial({
-    color: 0x6a645b, roughness: 0.12, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
-    polygonOffset: true, polygonOffsetFactor: -2,
-  }));
-  coulee.rotation.y = -Math.PI / 2;
-  coulee.position.set(fx0 - 0.006, hC / 2, 0);
-  coulee.material.opacity = 0;
-  machine.add(coulee);
+  // Retour d'eau boueuse au collet (retour-eau.js), comme pour la STM-1500
+  const retourEau = creerRetourEau(machine, { front: fx0, collet: COLLET, rTige: ROD_R, sol: 0, decor: decor.groupe });
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;
   collet.scale.set(1, 1 / Math.abs(d0.x), 1);
@@ -644,7 +626,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     if (e.neuve) neuve.matrix.copy(_m.makeTranslation(e.neuve.x, AXIS_Y + e.neuve.y, 0)).multiply(_r.makeRotationX(e.neuve.a));
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     decor.humidite(e.humid, e.brume);
-    coulee.material.opacity = Math.min(1, e.flaque * 3);
+    retourEau.poser(e.flaque);
     poserAide(temps);
     porte?.poser(_ta.b.ouvre, _ta.b.verrou); // battant et verrou (aide-foreur qui sort), voyant
     poserTelecommande(dt);
@@ -792,10 +774,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     poser,
     effets(dt, fx) {
       const k = e.eau * (e.etape === 1 || e.etape === 3 ? 1 : 0.4);
+      // l'eau sort autour des tiges (espace annulaire), coule sur le front et le plancher, s'égoutte à l'arrêt
+      retourEau.effets(dt, fx, k, e.rpm / TR_MIN);
       if (k > 0.05) {
         const p = machine.localToWorld(sortie.clone());
-        fx.emettre('boue', Math.round(k * 4 * Math.random() + k), p, new THREE.Vector3(-0.12, -0.35, 0), 0.12);
-        if (Math.random() < k * 0.7) fx.emettre('eau', 3, p, new THREE.Vector3(-0.45, 0.05, 0), 0.35);
         // brume : eau pulvérisée au collet pendant le forage (comme pour la STM-1500)
         if ((e.etape === 1 || e.etape === 3) && Math.random() < dt * 5 * k) fx.emettre('brume', 1, p, _vB.set(-0.12, 0.06, 0), 0.05);
       }
