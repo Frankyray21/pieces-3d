@@ -1,0 +1,254 @@
+// Eau de forage (drilling fluid) dessinée dans le plan de coupe : coupe du trou (coupe.js) et vue « Tête »
+// (tete-carottier.js). Demande de François (2026-12-17) : « améliore le visuel de l'eau, on doit bien voir par où il
+// coule » et « retire les couleurs non réalistes comme le bleu ».
+//
+// Chaque passage (alésage des tiges, tête, espace entre les tubes, couronne, remontée le long de la paroi) reçoit une
+// nappe translucide continue : on voit tout de suite par où l'eau passe. Dans la nappe, des traînées avancent dans le
+// sens de l'écoulement : tête claire, traîne qui s'efface derrière elle ; le sens se lit même sur une image fixe. Elles
+// vont plus vite là où le passage est étroit (même débit, moins de place). Eau propre : translucide, gris neutre (l'eau
+// dans l'ombre du passage), reflets et traînées blancs (un liseré sombre autour les détache de l'acier clair) ; boue
+// de forage (sludge) : gris roc, chargée de poudre de roc. Pompe arrêtée : les traînées ralentissent, s'arrêtent, puis
+// l'eau s'efface.
+//
+// Un seul maillage par chemin (bande de chaque côté de l'axe), tout le dessin dans le programme de la carte graphique :
+// rien à recalculer à chaque image (téléphone compris), seulement quelques valeurs (temps, débit, collet).
+import * as THREE from 'three';
+
+// Vraies couleurs (linéaires, avant le rendu) : eau claire (gris neutre translucide, reflets blancs) ; boue grise comme
+// la poudre du roc.
+export const COULEURS_EAU = {
+  // nappe d'eau propre : gris neutre translucide, l'eau claire vue en coupe dans l'ombre d'un passage d'acier ; elle
+  // assombrit le passage, ses traînées blanches s'y détachent (valeur non validée, réglée à l'œil)
+  eau: new THREE.Color(0x4a4f53),
+  eauVive: new THREE.Color(1.6, 1.6, 1.6), // tête des traînées, reflets : plus clair que l'acier éclairé (avant le rendu)
+  boue: new THREE.Color(0x8d8984), // boue de forage (sludge) : gris roc (valeur non validée, réglée à l'œil)
+  boueVive: new THREE.Color(0xc9c6c1).multiplyScalar(1.25),
+  bord: new THREE.Color(0x2e3134), // liseré des passages minces et ombre autour des traînées (bord de l'eau)
+};
+
+/**
+ * Matière de l'eau. Réglages (valeurs non validées, réglées à l'œil) : periode (s entre deux traînées d'une même file),
+ * longueur (part de la période occupée par une traînée), largeur (facteur sur la largeur des traînées), nappe (opacité
+ * de la nappe).
+ * Rend la matière ; ses réglages vivent dans material.uniforms (uT : temps de l'écoulement, ramené dans [0, 2000 uPeriode[,
+ * uTrainees : 0 → 1,
+ * uOpacite, uCollet : x sous lequel rien n'est montré, uLoin : x du bout « loin » du chemin, uCoupure / uCoupureA :
+ * au-delà de ce temps de parcours, opacité multipliée par uCoupureA ; uEcran : taille du dessin en pixels, uMinPx :
+ * largeur minimale d'un passage à l'écran, en pixels, 0 : sa vraie largeur).
+ */
+export function matiereEau({ periode = 0.32, longueur = 0.4, largeur = 1, nappe = 0.45, pale = 0.45 } = {}) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uT: { value: 0 }, uPeriode: { value: periode }, uLong: { value: longueur }, uLarge: { value: largeur }, uNappe: { value: nappe },
+      uTrainees: { value: 1 }, uOpacite: { value: 1 }, uPale: { value: pale },
+      uCollet: { value: -1e9 }, uLoin: { value: 0 }, uCoupure: { value: 1e9 }, uCoupureA: { value: 1 },
+      uEcran: { value: new THREE.Vector2(1, 1) }, uMinPx: { value: 0 },
+      uEau: { value: COULEURS_EAU.eau }, uEauVive: { value: COULEURS_EAU.eauVive },
+      uBoue: { value: COULEURS_EAU.boue }, uBoueVive: { value: COULEURS_EAU.boueVive }, uBord: { value: COULEURS_EAU.bord },
+    },
+    vertexShader: `attribute float aV;
+attribute float aTau;
+attribute float aBoue;
+attribute float aDans;
+attribute float aLoin;
+attribute float aPente;
+attribute vec3 aAutre;
+uniform float uLoin;
+uniform vec2 uEcran;
+uniform float uMinPx;
+varying float vV;
+varying float vTau;
+varying float vBoue;
+varying float vDans;
+varying float vX;
+void main() {
+  vec3 p = position, o = aAutre;
+  // bout « loin » du chemin (collet, bout des tiges) : posé à chaque image ; temps de parcours prolongé en ligne droite
+  float x = mix(p.x, uLoin, aLoin);
+  vTau = aTau + aLoin * (x - p.x) * aPente;
+  p.x = x;
+  o.x = mix(o.x, uLoin, aLoin);
+  vX = x; vV = aV; vBoue = aBoue; vDans = aDans;
+  vec4 cp = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  // passage plus mince que uMinPx à l'écran (vue de loin : quelques pixels) : la bande s'élargit jusqu'à uMinPx, de
+  // part et d'autre de son milieu, pour qu'on la voie (o : l'autre bord de la même section)
+  vec4 co = projectionMatrix * modelViewMatrix * vec4(o, 1.0);
+  if (uMinPx > 0.0 && cp.w > 0.0 && co.w > 0.0) {
+    vec2 sp = cp.xy / cp.w * 0.5 * uEcran, so = co.xy / co.w * 0.5 * uEcran;
+    vec2 d = sp - so;
+    float l = length(d);
+    if (l < uMinPx && l > 1e-4) cp.xy += d / l * (uMinPx - l) * 0.5 / (0.5 * uEcran) * cp.w;
+  }
+  gl_Position = cp;
+}`,
+    fragmentShader: `uniform float uT;
+uniform float uPeriode;
+uniform float uLong;
+uniform float uLarge;
+uniform float uNappe;
+uniform float uTrainees;
+uniform float uOpacite;
+uniform float uPale;
+uniform float uCollet;
+uniform float uCoupure;
+uniform float uCoupureA;
+uniform vec3 uEau;
+uniform vec3 uEauVive;
+uniform vec3 uBoue;
+uniform vec3 uBoueVive;
+uniform vec3 uBord;
+varying float vV;
+varying float vTau;
+varying float vBoue;
+varying float vDans;
+varying float vX;
+float hache(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+void main() {
+  if (vX < uCollet) discard; // au-dessus du collet : rien
+  float dv = fwidth(vV); // largeur d'un pixel, en part du passage
+  float bord = smoothstep(0.0, dv, vV) * (1.0 - smoothstep(1.0 - dv, 1.0, vV));
+  // passage étroit à l'écran (quelques pixels) : les files se rejoignent au milieu (une seule traînée, au centre)
+  float etroit = smoothstep(0.03, 0.15, dv);
+  float dq = fwidth(vTau) / uPeriode;
+  float net = 1.0 - smoothstep(0.12, 0.45, dq); // traînées trop serrées à l'écran (vue de loin) : seule la nappe reste
+  float tr = 0.0, to = 0.0; // traînées, et leur ombre (un liseré sombre autour : lisibles sur l'acier clair comme sombre)
+  for (int j = 0; j < 4; j++) {
+    float fj = float(j);
+    float poids = (j == 0 || j == 2) ? 1.0 : 1.0 - etroit;
+    // période propre à chaque file (pas de quadrillage ; rapports simples : uT revient à 0 tous les 2000 uPeriode sans
+    // saut) ; q : numéro de la traînée (partie entière) et place dans la traînée (g : 0 à la tête, croît vers la traîne)
+    float pj = uPeriode * (j == 0 ? 1.0 : j == 1 ? 1.25 : j == 2 ? 0.8 : 1.6);
+    float q = (uT - vTau) / pj + hache(fj + 0.37);
+    float n = floor(q), g = q - n;
+    float nm = mod(n, 50.0); // (uT revient à 0 tous les 2000 uPeriode : chaque file saute d'un multiple de 50)
+    float h1 = hache(nm * 1.731 + fj * 17.17), h2 = hache(nm * 3.119 + fj * 7.41 + 0.5);
+    float c = mix((fj + 0.5) / 4.0 + (h2 - 0.5) * 0.22, 0.5, etroit); // file : place en travers du passage
+    float L = uLong * (0.7 + 0.6 * h2);
+    float k = 1.0 - g / L; // 1 à la tête, 0 au bout de la traîne
+    float le = g < L && h1 < 0.85 ? pow(k, 1.2) : 0.0; // traîne qui s'efface (une traînée sur 7 manque : pas de grille)
+    le *= smoothstep(0.0, 1.5 * dq + 0.01, g); // tête adoucie (un pixel)
+    // (au moins 1,5 pixel de part et d'autre de la file : sinon un fil trop fin pour être vu)
+    float w = max(mix(uLarge * (0.055 + 0.035 * h2) * (0.3 + 0.7 * k), 0.28 * (0.5 + 0.5 * k), etroit), 1.5 * dv * (0.5 + 0.5 * k)) + 0.5 * dv; // traîne plus mince que la tête
+    float dd = abs(vV - c);
+    float travers = 1.0 - smoothstep(w * 0.45, w, dd);
+    tr = max(tr, le * travers * poids);
+    to = max(to, le * (1.0 - smoothstep(w + 1.2 * dv, w + 2.6 * dv, dd)) * poids); // ombre : 2 pixels autour
+  }
+  tr *= net * uTrainees;
+  float ombre = max(to * net * uTrainees - tr, 0.0);
+  // reflet : une ligne claire le long du passage, comme sur un filet d'eau
+  float reflet = exp(-pow((vV - 0.3) / 0.08, 2.0)) * (1.0 - etroit);
+  // nappe : plus marquée dans un passage étroit à l'écran (il ne fait que quelques pixels)
+  float nappe = uNappe * (0.75 + 0.25 * sin(3.14159 * vV) + 0.35 * reflet) * (1.0 + 0.6 * etroit);
+  float a = (nappe + (1.0 - nappe) * tr) * bord * (1.0 - uPale * vDans) * (vTau > uCoupure ? uCoupureA : 1.0) * uOpacite;
+  vec3 base = mix(uEau, uBoue, vBoue), vive = mix(uEauVive, uBoueVive, vBoue);
+  vec3 col = mix(base, vive, clamp(tr + 0.5 * reflet, 0.0, 1.0));
+  // passage mince à l'écran : un liseré sombre d'un pixel de chaque côté le détache de l'acier clair qui le borde
+  float liser = (1.0 - smoothstep(0.6 * dv, 1.3 * dv, min(vV, 1.0 - vV))) * smoothstep(0.01, 0.06, dv) * bord;
+  col = mix(col, uBord, max(0.75 * liser, ombre));
+  a = max(a, max(0.6 * liser, 0.7 * ombre) * (1.0 - uPale * vDans) * (vTau > uCoupure ? uCoupureA : 1.0) * uOpacite);
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, // (côté miroir : sens inverse des triangles)
+  });
+}
+
+/**
+ * Maillage d'une bande d'eau le long d'un chemin, de chaque côté de l'axe (plan de coupe z).
+ * sections : dans le sens de l'écoulement, [{ a: [x, r], b: [x, r], v?, boue?, dans?, loin? }] : a et b, bords du passage
+ * (x le long de l'axe, r : distance à l'axe, avec son signe si cotes = [1]) ; v : vitesse imposée (m/s, débit plein),
+ * sinon tirée de la place (même débit partout : plus vite dans un passage étroit) ; boue (0 → 1) ; dans (0 → 1) : passage
+ * dans l'acier (dessiné plus pâle) ; loin : bout du chemin posé à chaque image (uniforme uLoin, une seule section, au début
+ * ou à la fin).
+ * vRef, aRef : vitesse (m/s) dans un passage de place aRef ; la vitesse suit la racine du rapport des places (adoucie :
+ * l'écart réel, 7 fois, ferait des traînées trop rapides) entre 0,25 et 1,6 fois vRef (valeurs non validées).
+ * origine : section où le temps de parcours vaut 0. Rend { geometrie, tau (temps de parcours de chaque section) }.
+ */
+export function bandeEau(sections, { cotes = [1, -1], z = 0, vRef = 1, aRef = 1, origine = 0 } = {}) {
+  const n = sections.length;
+  const ctr = sections.map((s) => [(s.a[0] + s.b[0]) / 2, (s.a[1] + s.b[1]) / 2]);
+  const vit = sections.map((s) => {
+    if (s.v) return s.v;
+    const place = Math.abs(s.a[1] + s.b[1]) * Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]); // 2 r × largeur (∝ section)
+    return vRef * Math.min(1.6, Math.max(0.25, Math.sqrt(aRef / Math.max(place, 1e-12))));
+  });
+  const tau = [0];
+  for (let i = 1; i < n; i++) {
+    const d = Math.hypot(ctr[i][0] - ctr[i - 1][0], ctr[i][1] - ctr[i - 1][1]);
+    tau.push(tau[i - 1] + d / ((vit[i] + vit[i - 1]) / 2));
+  }
+  const t0 = tau[origine];
+  for (let i = 0; i < n; i++) tau[i] -= t0;
+  // bout loin : temps de parcours par mètre le long de l'axe, pris sur la section voisine
+  const pente = sections.map((s, i) => {
+    if (!s.loin) return 0;
+    const j = i === 0 ? 1 : i - 1;
+    const dx = ctr[j][0] - ctr[i][0];
+    return Math.abs(dx) > 1e-9 ? (tau[j] - tau[i]) / dx : 0;
+  });
+  const P = [], A = [], V = [], T = [], B = [], Dn = [], L = [], Pe = [], idx = [];
+  for (const cote of cotes) {
+    const base = P.length / 3;
+    sections.forEach((s, i) => {
+      for (const [bout, autre, v] of [[s.a, s.b, 0], [s.b, s.a, 1]]) {
+        P.push(bout[0], cote * bout[1], z);
+        A.push(autre[0], cote * autre[1], z);
+        V.push(v); T.push(tau[i]); B.push(s.boue || 0); Dn.push(s.dans || 0); L.push(s.loin ? 1 : 0); Pe.push(pente[i]);
+      }
+    });
+    for (let i = 0; i < n - 1; i++) {
+      const a = base + 2 * i, b = a + 2;
+      idx.push(a, a + 1, b, b, a + 1, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('aAutre', new THREE.Float32BufferAttribute(A, 3));
+  g.setAttribute('aV', new THREE.Float32BufferAttribute(V, 1));
+  g.setAttribute('aTau', new THREE.Float32BufferAttribute(T, 1));
+  g.setAttribute('aBoue', new THREE.Float32BufferAttribute(B, 1));
+  g.setAttribute('aDans', new THREE.Float32BufferAttribute(Dn, 1));
+  g.setAttribute('aLoin', new THREE.Float32BufferAttribute(L, 1));
+  g.setAttribute('aPente', new THREE.Float32BufferAttribute(Pe, 1));
+  g.setIndex(idx);
+  return { geometrie: g, tau };
+}
+
+/**
+ * Sections d'un chemin défini par sa ligne milieu : [[x, r, demi-largeur], …] ; chaque section est perpendiculaire à la
+ * ligne (virages : bas du carottier, couronne). extra (objet) : copié dans chaque section (boue, dans…), ou fonction (i).
+ */
+export function sectionsMilieu(points, extra = {}) {
+  return points.map(([x, r, h], i) => {
+    const p = points[Math.max(0, i - 1)], s = points[Math.min(points.length - 1, i + 1)];
+    let dx = s[0] - p[0], dr = s[1] - p[1];
+    const l = Math.hypot(dx, dr) || 1;
+    dx /= l; dr /= l;
+    // normale vers l'extérieur du virage pour un écoulement le long de +x : (−dr, dx)
+    const nx = -dr, nr = dx;
+    return { a: [x - nx * h, r - nr * h], b: [x + nx * h, r + nr * h], ...(typeof extra === 'function' ? extra(i) : extra) };
+  });
+}
+
+/**
+ * Débit vu : suit le débit de la pompe avec un peu d'inertie (l'eau ralentit puis s'arrête quand la pompe s'arrête), et
+ * l'opacité qui en découle (l'eau s'efface une fois arrêtée). Temps de réponse : 0,5 s (valeur non validée).
+ */
+export function debitVu() {
+  let vu = NaN;
+  return {
+    /** dt : temps de l'image (0 en pause : rien ne bouge) ; saut : on arrive d'un coup (chapitre, étape). */
+    maj(debit, dt, saut = false) {
+      if (saut || Number.isNaN(vu)) vu = debit;
+      else vu += (debit - vu) * (1 - Math.exp(-dt / 0.5));
+      if (vu < 1e-4 && debit === 0) vu = 0;
+      return vu;
+    },
+    get valeur() { return vu; },
+    /** opacité : pleine tant que l'eau coule encore un peu, nulle une fois arrêtée */
+    get opacite() { const k = Math.min(1, Math.max(0, (vu - 0.01) / 0.24)); return k * k * (3 - 2 * k); },
+  };
+}

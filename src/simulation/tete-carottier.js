@@ -32,6 +32,7 @@ import { buildProcedural } from '../viewer/assembly.js';
 import { applyState, sectionPlane } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, REMPLI_BOUGE_TETE, LISERE_BOUGE } from './lisere.js';
+import { matiereEau, bandeEau, debitVu } from './eau-forage.js';
 import { SIZES } from '../models/epiroc-ith/common.js';
 import { P009, P021 } from '../models/epiroc-ith/barrels.js';
 import { P010, P022 } from '../models/epiroc-ith/heads.js';
@@ -116,21 +117,9 @@ function texRoc() {
   return t;
 }
 
-/** Goutte ronde des particules d'eau. */
-function texGoutte() {
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const x = c.getContext('2d');
-  const g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
-  g.addColorStop(0, '#fff'); g.addColorStop(0.6, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-  x.fillStyle = g; x.fillRect(0, 0, 32, 32);
-  return new THREE.CanvasTexture(c);
-}
-
 /**
  * Construit la vue. serie : 'BQ' ou 'NQ'. Renvoie { scene, groupe, cadre, etiquettes, sousTitre, environnement(renderer),
- * maj(e, dt, dtReel) → { texte, allume, bouge, centre, largeur, plan }, oublier(), entiere(on), lecon(n), detruire() }.
+ * maj(e, dt, dtReel) → { texte, allume, bouge, centre, largeur, plan }, oublier(eauAussi), entiere(on), lecon(n), detruire() }.
  */
 export function creerTete({ serie = 'BQ' } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
@@ -188,21 +177,14 @@ export function creerTete({ serie = 'BQ' } = {}) {
   // ------------------------------------------------------------------ cotes de la tête (repère du carottier)
   const bLance = boite(T('lance')[0]);
   const tLance = bLance.max.x, b1 = tLance - 0.95 * D; // bout de la lance ; haut de la base de lance (heads.js)
-  const bDouille = boite(T('douille')[0]);
-  const bPiston = boite(T('piston')[0]);
   const bCorpsBas = boite(T('corpsBas')[0]);
-  const bEpaul = boite(T('epaulement')[0]);
   const bIndic = boite(T('indicatrice')[0]);
   const bBille = boite(T('bille')[0]);
-  const bBoitier = boite(T('boitier')[0]);
-  const bBouchon = boite(T('bouchon')[0]);
   const bEcrou = boite(T('ecrou')[0]);
   const bEcrouBas = boite(T('ecrouBas')[0]);
   const bRessort = boite(T('ressort')[0]);
   const bRessortP = boite(T('ressortPiston')[0]);
-  const lb1 = bEpaul.min.x + 0.02 * D, lb0 = bCorpsBas.min.x;
-  const lw0 = bPiston.min.x + 0.1 * D, lw1 = bPiston.max.x + 0.1 * D; // fenêtres des verrous
-  const rc0 = bDouille.min.x, rc1 = bDouille.max.x;
+  const lb0 = bCorpsBas.min.x;
   const rBille = (bBille.max.y - bBille.min.y) / 2;
   const xBille0 = (bBille.min.x + bBille.max.x) / 2; // sous la bague indicatrice (posé, catalogue)
   const rTrouBague = 0.13 * D; // trou de la bague indicatrice (heads.js)
@@ -417,38 +399,28 @@ export function creerTete({ serie = 'BQ' } = {}) {
 
   // ------------------------------------------------------------------ eau : par la tête, puis entre les tubes
   const vBas = pile[0].a0, vHaut = pile[pile.length - 1].a1;
-  const CHEMIN = [ // [x (repère du carottier), r0, r1] : bande où passent les gouttes
-    [tLance + 0.25, 0.002, rodI - 0.0015], [tLance + 0.005, 0.002, rLc - 0.0015], [b1 + 0.5 * D, 0.4 * D, rLc - 0.001],
-    [rc1 + 0.05 * D, 0.525 * D, rLc - 0.0005], [rc0 + 0.8 * D, 0.525 * D, rLc - 0.0005], [rc0 + 0.45 * D, 0.3 * D, 0.46 * D],
-    [lw1 - 0.35 * D, 0.29 * D, 0.35 * D], [bEpaul.max.x + 0.5 * D, 0.22 * D, 0.34 * D], [lb1 + 0.25 * D, 0.05 * D, 0.3 * D],
-    [bIndic.max.x, 0.01 * D, 0.12 * D], [bIndic.min.x, 0.01 * D, 0.12 * D], [bBille.max.x - 0.2 * D, rBille, 0.278 * D],
-    [lb0 + 0.65 * D, 0.2 * D, 0.275 * D], [lb0 + 0.55 * D, 0.3 * D, 0.44 * D], [lb0 + 0.42 * D, 0.47 * D, otI - 0.0008],
-    [vHaut, 0.475 * D, otI - 0.0008], [vBas, 0.475 * D, otI - 0.0008], [bBoitier.max.x, 0.505 * D, otI - 0.0006],
-    [bBouchon.max.x, 0.53 * D, otI - 0.0004], [h0, itO + 0.0003, otI - 0.0003], [h0 - 0.7, itO + 0.0003, otI - 0.0003],
-  ];
-  const I_SOUPAPE = 16; // point du chemin juste après les soupapes
-  const lCh = [0];
-  for (let i = 1; i < CHEMIN.length; i++) lCh.push(lCh[i - 1] + Math.hypot(CHEMIN[i][0] - CHEMIN[i - 1][0], (CHEMIN[i][1] + CHEMIN[i][2] - CHEMIN[i - 1][1] - CHEMIN[i - 1][2]) / 2));
-  const L_CH = lCh[lCh.length - 1], S_SOUPAPE = lCh[I_SOUPAPE] / L_CH;
-  const NB = 260;
-  const pos = new Float32Array(NB * 3), sP = new Float32Array(NB), uP = new Float32Array(NB), cP = new Int8Array(NB), vP = new Float32Array(NB);
-  for (let i = 0; i < NB; i++) { sP[i] = Math.random(); uP[i] = Math.random(); cP[i] = Math.random() < 0.5 ? 1 : -1; vP[i] = 0.8 + 0.4 * Math.random(); }
-  const geoEau = new THREE.BufferGeometry();
-  geoEau.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  // gouttes de taille fixe à l'écran (4,5 px) : à l'échelle réelle, elles seraient plus petites qu'un pixel
-  const eau = new THREE.Points(geoEau, new THREE.PointsMaterial({ size: 4.5, sizeAttenuation: false, map: texGoutte(), alphaTest: 0.05, color: 0x2f9dff, transparent: true, depthWrite: false }));
+  // chemin de l'eau (cheminTete, le même que la coupe du trou), puis 0,7 m entre les tubes
+  const CHEMIN = [...cheminTete(T, Z, boite, h0), [h0 - 0.7, itO + 0.0003, otI - 0.0003, 0]];
+  // Nappe et traînées (eau-forage.js) dans le plan de coupe, de chaque côté de l'axe, repère de la tête (loc). Vitesses
+  // réelles de la vue (échelle 1) : 0,14 m/s entre les tubes, débit plein (valeur non validée, réglée à l'œil, comme les
+  // 0,12 m/s des anciennes gouttes) ; période des traînées 0,45 s (valeur non validée).
+  const { geometrie: geoEau, tau: tauEau } = bandeEau(
+    CHEMIN.map(([x, r0, r1, dans]) => ({ a: [loc(x), r0], b: [loc(x), r1], dans })),
+    { z: 0.0004, vRef: 0.14, aRef: (otI + itO) * (otI - itO), origine: 1 },
+  );
+  const eau = new THREE.Mesh(geoEau, matiereEau({ periode: 0.45, longueur: 0.35, largeur: 1.8, pale: 0 }));
   eau.frustumCulled = false;
+  eau.renderOrder = 5; // après les pièces (transparentes ou non)
+  // l'eau suit les passages du plan de coupe, entre les pièces ; celles qui ne sont pas coupées (lance, piston, ressort,
+  // bille…) dépassent devant ce plan et la cacheraient : dessinée par-dessus (la caméra reste devant le plan de coupe).
+  // Tête entière (rien d'ouvert) : le passage dans la tête, plus pâle (il est dans l'acier).
+  eau.material.depthTest = false;
+  eau.visible = false;
   tete.add(eau);
-  const _a = [0, 0];
-  function surChemin(s, u, out) {
-    const d = s * L_CH;
-    let i = 1;
-    while (i < lCh.length - 1 && lCh[i] < d) i++;
-    const k = (d - lCh[i - 1]) / (lCh[i] - lCh[i - 1] || 1);
-    const a = CHEMIN[i - 1], b = CHEMIN[i];
-    out[0] = mix(a[0], b[0], k); out[1] = mix(mix(a[1], b[1], k), mix(a[2], b[2], k), u);
-    return out;
-  }
+  const uEau = eau.material.uniforms, TAU_SOUPAPE = tauEau[I_SOUPAPE];
+  const pompeVu = debitVu(), coulantVu = debitVu(); // pompe (eau montrée) ; débit après les soupapes (traînées)
+  let sautEau = true; // saut (chapitre, étape) : l'eau prend d'un coup son débit
+  let rendu = null; // moteur de rendu (posé par environnement) : taille du dessin à l'écran
 
   // ------------------------------------------------------------------ noms des pièces
   const PIECES = {
@@ -688,7 +660,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     for (const [id, b] of bouge) if (horloge - b.t > 0.4) bouge.delete(id);
   }
   /** Oublie les positions précédentes (saut d'un chapitre à l'autre : ce n'est pas un mouvement). */
-  function oublier() { precPos.clear(); precRessort.clear(); bouge.clear(); }
+  function oublier(eauAussi = true) { precPos.clear(); precRessort.clear(); bouge.clear(); if (eauAussi) sautEau = true; }
 
   // ------------------------------------------------------------------ mise à jour
   let tLecon = 0, leconPrec = -1;
@@ -866,22 +838,22 @@ export function creerTete({ serie = 'BQ' } = {}) {
     }
 
     // ---------------- eau : par la tête quand le tube est posé et que la pompe tourne ; arrêtée par les soupapes
+    // (soupapes fermées : les traînées s'arrêtent, l'eau au-delà des soupapes ne coule plus et s'efface)
     const soupape = Math.min(1, Math.max(0, dz) / DV);
-    const debit = (e.debit ?? 0) * (1 - soupape);
-    const montrer = (e.debit ?? 0) > 0.02 && (k == null || k > 0.9) && visibleTete;
-    eau.visible = montrer;
-    if (montrer) {
-      const v = (0.12 / L_CH) * Math.max(0.15, debit) * dt;
-      for (let i = 0; i < NB; i++) {
-        if (debit > 0.02 || sP[i] < S_SOUPAPE) sP[i] += v * vP[i];
-        if (sP[i] >= 1) sP[i] -= 1;
-        surChemin(sP[i], uP[i], _a);
-        const cache = soupape > 0.5 && sP[i] > S_SOUPAPE;
-        pos[i * 3] = loc(_a[0]);
-        pos[i * 3 + 1] = cache ? 99 : cP[i] * _a[1];
-        pos[i * 3 + 2] = 0.0004;
-      }
-      geoEau.attributes.position.needsUpdate = true;
+    const pose = k == null || k > 0.9 || k < 0.36; // tube en place (jusqu'à ce que les verrous se replient)
+    const pompe = pompeVu.maj(pose ? (e.debit ?? 0) : 0, dt, sautEau);
+    const coulant = coulantVu.maj((e.debit ?? 0) * (1 - soupape), dt, sautEau);
+    sautEau = false;
+    eau.visible = pose && visibleTete && pompeVu.opacite > 0.004;
+    if (eau.visible) {
+      uEau.uT.value = (uEau.uT.value + dt * coulant) % (2000 * uEau.uPeriode.value);
+      uEau.uOpacite.value = pompeVu.opacite;
+      uEau.uPale.value = entier ? 0.6 : 0;
+      uEau.uTrainees.value = pompe > 0 ? 0.35 + 0.65 * Math.min(1, coulant / 0.15) : 0; // arrêtées : plus pâles
+      uEau.uCoupure.value = TAU_SOUPAPE;
+      uEau.uCoupureA.value = 1 - entre(soupape, 0.3, 0.8);
+      // passages minces à l'écran (entre les tubes) : au moins 3 px de large (valeur non validée, à l'œil)
+      if (rendu) { rendu.getDrawingBufferSize(uEau.uEcran.value); uEau.uMinPx.value = 3 * rendu.getPixelRatio(); }
     }
 
     // ---------------- cliquets coupés à l'alésage (plans dans le repère du monde)
@@ -896,6 +868,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   // reflets : le studio sombre du catalogue (pas une pièce claire) : les pièces de la tête gardent leurs vraies couleurs,
   // celles du catalogue (oxyde noir, acier foncé, ressorts verts, joints jaunes)
   function environnement(renderer) {
+    if (renderer) rendu = renderer; // (aussi pour la largeur minimale de l'eau à l'écran)
     if (scene.environment || !renderer) return;
     scene.environment = studioCatalogue(renderer);
     scene.environmentIntensity = INTENSITE_STUDIO;
@@ -931,6 +904,39 @@ const PROFIL_VERROU = [[-0.12, -0.1], [0.1, -0.14], [1.2, 0.04], [1.36, 0.26], [
 const PROFIL_LANCE = [[0.29, 0.02], [0.29, 0.12], [0.19, 0.18], [0.19, 0.4], [0.37, 0.48], [0.37, 0.54], [0.08, 0.91], [0, 0.95]];
 // Pièces de la tête qui glissent avec la lance quand le overshot tire (lance, base, douille de rétraction, goupilles).
 const ROLES_LANCE = ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance', 'douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase'];
+
+/**
+ * Chemin de l'eau dans la tête posée (vue « Tête », leçon « Le chemin de l'eau dans la tête », et eau de la coupe du
+ * trou) : [x, r0, r1, dans] le long de l'axe (lance vers +x, repère des boîtes), r0 → r1 : bande où l'eau passe (rayons
+ * réels) ; dans : 1 dans le corps de la tête (l'eau y passe dans l'acier), 0 dans l'alésage des tiges ou du tube
+ * extérieur. De l'alésage des tiges au-dessus de la lance jusqu'au haut du tube intérieur (h0, bas du bouchon) : entre
+ * la lance et l'alésage, par les fenêtres des verrous, dans le corps, la bague indicatrice et la bille, les 4 trous du
+ * corps inférieur sous la bague d'appui, le long des soupapes, entre le boîtier et le tube extérieur. T : pièces de la
+ * tête par rôle ; Z : dimensions de la série (SIZES) ; boite : boîte d'une pièce dans le repère voulu.
+ */
+function cheminTete(T, Z, boite, h0) {
+  const D = Z.D, rodI = Z.rod[1] / 2, otI = Z.outer[1] / 2, itO = Z.inner[0] / 2;
+  const rLc = rodI * 0.98; // alésage du raccord de verrouillage
+  const tLance = boite(T('lance')[0]).max.x, b1 = tLance - 0.95 * D; // bout de la lance ; haut de la base de lance
+  const bDouille = boite(T('douille')[0]), rc0 = bDouille.min.x, rc1 = bDouille.max.x;
+  const lw1 = boite(T('piston')[0]).max.x + 0.1 * D; // fenêtres des verrous
+  const bEpaul = boite(T('epaulement')[0]), lb1 = bEpaul.min.x + 0.02 * D, lb0 = boite(T('corpsBas')[0]).min.x;
+  const bIndic = boite(T('indicatrice')[0]), bBille = boite(T('bille')[0]);
+  const rBille = (bBille.max.y - bBille.min.y) / 2;
+  const pile = [...T('rondelles'), ...T('soupapes')].map((o) => boite(o)).sort((a, b) => a.min.x - b.min.x);
+  const vBas = pile[0].min.x, vHaut = pile[pile.length - 1].max.x; // pile des soupapes
+  const bBoitier = boite(T('boitier')[0]), bBouchon = boite(T('bouchon')[0]);
+  return [
+    [tLance + 0.25, 0.002, rodI - 0.0015, 0], [tLance + 0.005, 0.002, rLc - 0.0015, 0], [b1 + 0.5 * D, 0.4 * D, rLc - 0.001, 0],
+    [rc1 + 0.05 * D, 0.525 * D, rLc - 0.0005, 0], [rc0 + 0.8 * D, 0.525 * D, rLc - 0.0005, 0], [rc0 + 0.45 * D, 0.3 * D, 0.46 * D, 0.5],
+    [lw1 - 0.35 * D, 0.29 * D, 0.35 * D, 1], [bEpaul.max.x + 0.5 * D, 0.22 * D, 0.34 * D, 1], [lb1 + 0.25 * D, 0.05 * D, 0.3 * D, 1],
+    [bIndic.max.x, 0.01 * D, 0.12 * D, 1], [bIndic.min.x, 0.01 * D, 0.12 * D, 1], [bBille.max.x - 0.2 * D, rBille, 0.278 * D, 1],
+    [lb0 + 0.65 * D, 0.2 * D, 0.275 * D, 1], [lb0 + 0.55 * D, 0.3 * D, 0.44 * D, 1], [lb0 + 0.42 * D, 0.47 * D, otI - 0.0008, 0.5],
+    [vHaut, 0.475 * D, otI - 0.0008, 0], [vBas, 0.475 * D, otI - 0.0008, 0], [bBoitier.max.x, 0.505 * D, otI - 0.0006, 0],
+    [bBouchon.max.x, 0.53 * D, otI - 0.0004, 0], [h0, itO + 0.0003, otI - 0.0003, 0],
+  ];
+}
+const I_SOUPAPE = 16; // point du chemin juste après les soupapes
 
 /** Pièces de premier niveau d'un assemblage du catalogue, par repère de la liste. */
 /**
@@ -1002,7 +1008,8 @@ function anglesVerrous(yo, D, rAlesage) {
  * les diamètres et coupe les pièces (moitié arrière).
  * Repère de la coupe : axe X, collet vers −X. Tête : x = 0 au bas du bouchon (haut du tube intérieur). Overshot : x = 0
  * au bout de la lance qu'il tient. qualite : finesse des facettes (buildProcedural).
- * Renvoie { tetes: [tête, tête], overshot, bague: { haut, bas } (m au-dessus du bas du bouchon : épaulement posé) }.
+ * Renvoie { tetes: [tête, tête], overshot, bague: { haut, bas } (m au-dessus du bas du bouchon : épaulement posé) } ;
+ * chaque tête donne aussi chemin : le chemin de l'eau dans la tête posée (cheminTete, x au-dessus du bas du bouchon).
  */
 export function piecesCoupe({ serie = 'BQ', qualite = 0.6 } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
@@ -1034,6 +1041,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6 } = {}) {
     const refT = piecesParRepere(assemblage);
     const T = (role) => (P.T[role] ? parRef(refT, P.T[role]) : []);
     enfoncerGraisseur(T('graisseur'), T('bouchon')[0]);
+    const chemin = cheminTete(T, Z, boite, 0); // eau dans la tête posée (repère de la tête, avant le demi-tour)
     const tLance = boite(T('lance')[0]).max.x;
     const bAxe = boite(T('axesVerrous')[0]);
     const xPivot = (bAxe.min.x + bAxe.max.x) / 2, yo = Math.abs((bAxe.min.y + bAxe.max.y) / 2) / D;
@@ -1059,7 +1067,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6 } = {}) {
     groupe.add(assemblage);
     const course = 0.45 * D; // course de la douille de rétraction (valeur non validée, voir l'en-tête)
     return {
-      groupe, longueur: tLance, course, parts: assemblage.userData.parts,
+      groupe, longueur: tLance, course, parts: assemblage.userData.parts, chemin,
       /** replie (0 → 1) : le overshot tire la lance, la douille replie les verrous ; alesage : tube pompé dans les tiges,
        *  les verrous frottent dans l'alésage ; sinon ils sont ouverts (posé, verrouillé). */
       poser({ replie = 0, alesage = false } = {}) {
