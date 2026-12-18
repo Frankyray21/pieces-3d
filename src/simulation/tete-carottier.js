@@ -213,10 +213,16 @@ export function creerTete({ serie = 'BQ' } = {}) {
   };
   // Logement des verrous : sous le raccord de verrouillage, au rayon du filet femelle du raccord adaptateur.
   const rLogement = pinR;
-  const A_OUVERT = angleQuand(rLogement - 0.0006); // forage : bec ouvert dans le logement, sous le raccord
+  // forage : bec ouvert dans le logement, sous le raccord (jeu de 0,1 mm, valeur non validée ; comme la coupe du trou :
+  // le coin du bec dépasse l'alésage du raccord de verrouillage, la face du haut du bec porte sous son bout)
+  const A_OUVERT = angleQuand(rLogement - 0.0001);
   const A_ALESAGE = angleQuand(rLc - 0.0003); // tube qui descend : bec qui frotte dans l'alésage
-  let A_REPLIE = angleQuand(0.5 * D); // replié par la douille
-  for (let a = A_REPLIE; a > A_OUVERT; a -= 0.002) if (rayonVerrou(a, 'min') > 0.0004) { A_REPLIE = a; break; } // les deux verrous ne se touchent pas
+  // replié par la douille : bec à 0,8 mm de l'alésage du raccord de verrouillage (valeur non validée), au moins à 0,5 D
+  // de l'axe ; moins si les deux verrous ne se touchent plus, mais toujours plus repliés qu'en frottant dans l'alésage
+  // (avant, la recherche allait jusqu'aux verrous ouverts : ils ne se repliaient presque plus et traversaient le raccord
+  // de verrouillage en remontant)
+  let A_REPLIE = angleQuand(Math.max(0.5 * D, rLc - 0.0008));
+  for (let a = A_REPLIE; a > A_ALESAGE; a -= 0.002) if (rayonVerrou(a, 'min') > 0.0004) { A_REPLIE = a; break; } // les deux verrous ne se touchent pas
   // haut du bec (face qui porte sous le raccord de verrouillage), verrou ouvert
   const hautBec = xPivot + Math.max(...PROFIL_VERROU.map(([u, v]) => (u * Math.cos(A_OUVERT) + v * Math.sin(A_OUVERT)) * D));
 
@@ -990,10 +996,10 @@ function piecesParRepere(assemblage) {
   return m;
 }
 
-/** Angles des verrous (rad, tournés vers l'axe) : ouverts contre l'alésage des tiges (la coupe du trou n'a ni raccord de
- *  verrouillage ni son logement), frottant dans les tiges (tube vide pompé), repliés par la douille de rétraction. yo :
- *  écart de l'axe du verrou (en D). Même calcul que creerTete. */
-function anglesVerrous(yo, D, rAlesage) {
+/** Angles des verrous (rad, tournés vers l'axe) : ouverts (bec au rayon rOuvert : dans le logement sous le raccord de
+ *  verrouillage, ou contre l'alésage des tiges pour la tête seule de la foreuse), frottant dans les tiges (tube vide
+ *  pompé), repliés par la douille de rétraction. yo : écart de l'axe du verrou (en D). Même calcul que creerTete. */
+function anglesVerrous(yo, D, rAlesage, rOuvert = rAlesage - 0.0003) {
   const rayon = (th, quel = 'max') => {
     let r = quel === 'max' ? -Infinity : Infinity;
     for (const [u, v] of PROFIL_VERROU) {
@@ -1008,16 +1014,106 @@ function anglesVerrous(yo, D, rAlesage) {
     return (a + b) / 2;
   };
   // jeux de 0,3 mm et alésage frotté à 98 % (comme creerTete) : valeurs non validées
-  const ouvert = quand(rAlesage - 0.0003), alesage = quand(rAlesage * 0.98 - 0.0003);
-  let replie = quand(0.5 * D);
-  for (let a = replie; a > ouvert; a -= 0.002) if (rayon(a, 'min') > 0.0004) { replie = a; break; } // les deux verrous ne se touchent pas
-  return { ouvert, alesage, replie };
+  const ouvert = quand(rOuvert), alesage = quand(rAlesage * 0.98 - 0.0003);
+  // repliés : bec à 0,8 mm de l'alésage frotté (valeur non validée), au moins à 0,5 D de l'axe ; moins si les deux verrous
+  // ne se touchent plus, mais toujours plus repliés qu'en frottant dans l'alésage (sinon, avec les verrous ouverts dans le
+  // logement, ils ne se repliaient presque plus et ne passaient pas dans le raccord de verrouillage)
+  let replie = quand(Math.max(0.5 * D, rAlesage * 0.98 - 0.0008));
+  for (let a = replie; a > alesage; a -= 0.002) if (rayon(a, 'min') > 0.0004) { replie = a; break; } // les deux verrous ne se touchent pas
+  // haut du bec (face qui porte sous le raccord de verrouillage), verrou ouvert : au-dessus de l'axe du verrou (en m)
+  const hautBec = Math.max(...PROFIL_VERROU.map(([u, v]) => (u * Math.cos(ouvert) + v * Math.sin(ouvert)) * D));
+  return { ouvert, alesage, replie, hautBec };
+}
+
+/** Profil fermé (alésage compris) : le catalogue dessine les pièces tournées par leur contour, ouvert le long de
+ *  l'alésage ; la coupe du trou a besoin de solides fermés (sa tranche est peinte d'après les faces intérieures vues par
+ *  la coupe : sans l'alésage, on voyait l'intérieur de la paroi extérieure comme une tranche pleine, mal dessinée).
+ *  Seulement quand le profil part et finit au même rayon (un alésage), pas sur l'axe. */
+const fermerProfil = (pts) => {
+  const [r0, y0] = pts[0], [r1, y1] = pts[pts.length - 1];
+  return r0 > 1e-6 && Math.abs(r0 - r1) < 1e-9 && Math.abs(y0 - y1) > 1e-9 ? [...pts, pts[0]] : pts;
+};
+/** Carottier du catalogue (P009, P021) construit avec des profils fermés (fermerProfil), pour la coupe du trou. Le
+ *  catalogue lui-même n'est pas changé : seule la fonction lathe de ce carottier est enveloppée. */
+const carottierFerme = (builder) => (api, o) => builder({ ...api, S: { ...api.S, lathe: (pts, mat, opt) => api.S.lathe(fermerProfil(pts), mat, opt) } }, o);
+
+/**
+ * Haut du carottier pour la coupe du trou, au-dessus de la bague d'appui (landing ring) : raccord d'adaptation (adapter
+ * coupling) et raccord de verrouillage (locking coupling) du carottier P009 ou P021, mêmes profils que barrels.js et que
+ * la vue « Tête » (creerTete), fermés et d'un seul tenant. Le raccord de verrouillage est placé juste au-dessus du bec
+ * des verrous ouverts (le bout de son filet mâle est l'épaulement contre lequel les becs butent : le tube intérieur ne
+ * peut pas remonter pendant le forage) ; le raccord d'adaptation a un logement (recess) sous lui, où les verrous
+ * s'ouvrent (valeurs non validées : pas de plan du fabricant ; le catalogue dessine les verrous ouverts à travers le
+ * raccord). Repère des têtes de piecesCoupe : x = 0 au bas du bouchon de la tête posée, collet vers +X avant le
+ * demi-tour. Z : dimensions de la série ; bague : { haut, bas } de la bague d'appui ; xPivot : axe des verrous ;
+ * hautBec : haut du bec au-dessus de cet axe (verrous ouverts) ; lgLc : longueur du raccord de verrouillage du
+ * catalogue hors filet mâle.
+ * Renvoie { groupe, parts, cotes } ; cotes (m au-dessus du bas du bouchon, rayons réels) : où coupe.js raccorde ses
+ * formes simples (boîte du tube extérieur et bague d'appui, filet mâle de la tige dans la boîte du raccord de
+ * verrouillage).
+ */
+function hautCarottier(Z, bague, xPivot, hautBec, lgLc) {
+  const D = Z.D;
+  const [rodO, rodI] = Z.rod.map((v) => v / 2);
+  const [otO] = Z.outer.map((v) => v / 2);
+  const pinR = rodO * 0.9, pinO = otO * 0.93, rLc = rodI * 0.98; // filets mâles des raccords et des tubes, alésage du raccord de verrouillage (barrels.js)
+  const lat = (pts, mat) => S.lathe(fermerProfil(pts), mat, { axis: 'x', seg: 64 });
+  const th = (r, a, b, o = {}) => S.thread(r, a, b, { pitch: 0.004, maxTurns: 10, ...o });
+  const boxTh = (r, a, b) => th(r, a, b, { chamferBottom: false }).map(([rr, y]) => [2 * r - rr, y]).reverse();
+  const lr1 = bague.haut, lr0 = bague.bas, ot1 = lr1 + PIN; // bague d'appui au fond de la boîte du tube extérieur
+  const lcBas = xPivot + hautBec + 0.0005; // bout du filet mâle du raccord de verrouillage : 0,5 mm au-dessus des becs
+  const lc0 = lcBas + PIN, lc1 = lc0 + lgLc;
+  const logement = xPivot + 0.85 * D; // bas du logement des verrous (comme creerTete ; valeur non validée)
+  // Raccord d'adaptation : filet mâle dans le tube extérieur (sur la bague d'appui), boîte en haut (raccord de
+  // verrouillage), logement des verrous au rayon du fond de la boîte, sous le bout du raccord de verrouillage.
+  const raccordA = lat([[rodI, lr1], ...th(pinO, lr1, ot1), [otO, ot1], [otO, lc0 - 0.003], [otO * 0.97, lc0], ...boxTh(pinR, lcBas, lc0), [pinR, lcBas], [pinR, logement], [rodI, logement - 0.003]], 'gunmetal');
+  // Raccord de verrouillage : filet mâle en bas (son bout : l'appui des verrous), boîte en haut (tige). Fenêtres de
+  // lavage (surface) : bague percée posée sur le raccord (dans barrels.js, elle entre dans sa paroi : les deux tranches se
+  // chevauchaient dans la coupe).
+  const raccordV = S.group(lat([[rLc, lcBas], ...th(pinR, lcBas, lc0), [rodO * 1.02, lc0], [rodO * 1.02, lc1 - 0.003], [rodO, lc1], ...boxTh(pinR, lc1 - PIN, lc1), [rLc, lc1 - PIN]], 'blackOxide'));
+  raccordV.add(S.slotted(rodO * 1.03, rodO * 1.02, lc0 + 0.03, lc1 - 0.06, [0, 1, 2, 3].map((k) => ({ a: (k * Math.PI) / 2 + Math.PI / 4, w: 0.35, y0: lc0 + 0.06, y1: lc1 - 0.09 })), 'steel', { axis: 'x', seg: 48 }));
+  const assemblage = new THREE.Group();
+  assemblage.add(raccordA, raccordV);
+  assemblage.rotation.z = Math.PI; // collet vers −X, comme la coupe
+  const groupe = new THREE.Group();
+  groupe.add(assemblage);
+  return {
+    groupe, parts: [raccordA, raccordV], raccordA, raccordV,
+    cotes: { lr0, lr1, ot1, logement, lcBas, lc0, lc1, tige: lc1 - PIN, rFiletTube: pinO, rFiletTige: pinR, rBague: [(Z.shoulder / 2) * 0.9, pinO * 0.98], rLogement: pinR, rLc },
+  };
 }
 
 // Écart du tube intérieur (inner tube gap) dans la coupe : dans le dessin du catalogue, le boîtier d'arrache-carotte
 // entre dans l'alésage de la couronne (les deux pièces se chevauchent, ce qui ne se voit pas de l'extérieur) ; dans la
 // coupe, il est remonté juste au-dessus de l'épaulement intérieur de la couronne, avec cet écart (valeur non validée).
 const ECART_TUBE = 0.003;
+
+/**
+ * Arrache-carotte (core lifter) du bas du carottier, pour la coupe du trou : barrels.js dessine ses trois gradins du plus
+ * large (en bas, côté couronne) au plus étroit, à l'envers du cône de son boîtier, qui rétrécit vers le bas : le gradin
+ * du bas entrait de 1,4 mm dans la paroi du boîtier (les deux tranches se chevauchaient dans la coupe). Refaits du plus
+ * étroit en bas au plus large en haut (cône de serrage : la bague descend dans le boîtier et serre la carotte), chacun
+ * sous l'alésage du boîtier avec 0,1 mm de jeu (valeur non validée). Mêmes cotes que barrels.js (repère du carottier :
+ * face de la couronne en x = 0, collet vers +X) ; arrache : la pièce (trois gradins), Z : dimensions de la série.
+ */
+function redresserArrache(arrache, Z) {
+  const gradins = arrache?.children || [];
+  if (gradins.length !== 3) return;
+  const bitI = Z.bit[1] / 2, itI = Z.inner[1] / 2;
+  const tipX = 0.012, l0 = tipX + 0.016, lh = 0.5 * Z.D; // barrels.js
+  // alésage du boîtier (barrels.js) : 1,02 bitI à tipX + 0,012, 1,12 bitI à tipX + 0,03, puis itI au bas du filet
+  const xa = tipX + 0.012, xb = tipX + 0.03, xc = tipX + 0.085 - 0.02;
+  const rBoitier = (x) => (x <= xb ? bitI * (1.02 + (0.1 * Math.max(0, x - xa)) / (xb - xa)) : bitI * 1.12 + ((itI - bitI * 1.12) * Math.min(1, (x - xb) / (xc - xb))));
+  [1.03, 1.075, 1.12].forEach((k, j) => {
+    const y0 = l0 + (j * lh) / 3, y1 = l0 + ((j + 1) * lh) / 3;
+    const rO = Math.min(bitI * k, Math.min(rBoitier(y0), rBoitier(y1)) - 0.0001);
+    const neuf = S.slotted(rO, bitI * 0.98, y0, y1, [{ a: 0, w: 0.28, y0: 0, y1: 1 }], 'black', { axis: 'x', seg: 40 }).children[0];
+    const m = gradins[j].children.find((c) => c.isMesh);
+    if (!m) return;
+    m.geometry.dispose();
+    m.geometry = neuf.geometry;
+  });
+}
 
 /**
  * Bas du carottier du catalogue pour la coupe du trou : couronne (bit), alésoir (reaming shell) et stabilisateur, qui
@@ -1033,6 +1129,7 @@ function basCarottier(modele, parRef, boite, P, Z) {
   const ext = parRef(modele.refs, TRAIN.exterieur)[0], int = parRef(modele.refs, TRAIN.interieur)[0];
   if (!couronne || !alesoir || !boitier || !ext || !int) return null;
   const xFace = boite(couronne).min.x;
+  redresserArrache(un('arrache')[0], Z);
   const fixe = [boitier, ...un('arrache'), ...un('arretoir')];
   const tourne = [couronne, alesoir, ...un('stabilisateur')];
   // remontée du boîtier : son bas (rayon 0,98 × tube intérieur, barrels.js) passe au-dessus de l'épaulement intérieur
@@ -1086,7 +1183,8 @@ function basCarottier(modele, parRef, boite, P, Z) {
  * seules : la tête et le overshot sont construits seuls, sans le carottier (scène de la foreuse : stm-1500.js) ; bague
  * vaut alors null.
  * Renvoie { tetes: [tête, tête], overshot, bague: { haut, bas } (m au-dessus du bas du bouchon : épaulement posé),
- * bas (basCarottier : couronne, alésoir, arrache-carotte ; null si seules) } ;
+ * bas (basCarottier : couronne, alésoir, arrache-carotte ; null si seules), haut (hautCarottier : raccord d'adaptation et
+ * raccord de verrouillage, où les verrous s'ouvrent ; null si seules) } ;
  * chaque tête donne aussi chemin : le chemin de l'eau dans la tête posée (cheminTete, x au-dessus du bas du bouchon).
  */
 export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}) {
@@ -1096,21 +1194,24 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
   const boite = (o) => new THREE.Box3().setFromObject(o);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
   const builders = { P009, P021, P010, P022, P017, P032 };
-  let tete1, ov, bague = null, bas = null;
+  let tete1, ov, bague = null, bas = null, lgLc = 0.2;
   if (seules) {
     tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
     const mOv = buildProcedural(builders, P.overshot, { quality: qualite });
     ov = mOv.root;
     ov.userData.view = mOv.view; // repères (haut du overshot), comme api.sub dans le carottier
   } else {
-    // carottier complet : la tête posée sur la bague d'appui, et le overshot ; le reste n'est pas gardé
-    const modele = buildProcedural(builders, P.carottier, { quality: qualite });
+    // carottier complet (profils fermés : carottierFerme) : la tête posée sur la bague d'appui, le overshot et le bas du
+    // carottier ; le reste n'est pas gardé (les raccords sont refaits plus bas : hautCarottier)
+    const modele = buildProcedural({ ...builders, [P.carottier]: carottierFerme(builders[P.carottier]) }, P.carottier, { quality: qualite });
     modele.root.updateMatrixWorld(true);
     tete1 = parRef(modele.refs, TRAIN.tete)[0];
     ov = parRef(modele.refs, TRAIN.overshot)[0];
     const bB = boite(parRef(modele.refs, TRAIN.bague)[0]);
     const h0 = tete1.position.x;
     bague = { haut: bB.max.x - h0, bas: bB.min.x - h0 };
+    const bRv = boite(parRef(modele.refs, TRAIN.raccordV)[0]);
+    lgLc = bRv.max.x - (bRv.min.x + PIN); // longueur du raccord de verrouillage hors filet mâle (catalogue)
     bas = basCarottier(modele, parRef, boite, P, Z);
     const gardees = new Set([tete1, ov, ...(bas?.gardees || [])]);
     for (const p of [...modele.parts]) {
@@ -1121,7 +1222,12 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
   // tube vide : une deuxième tête, seule
   const tete2 = buildProcedural(builders, tete1.name, { quality: qualite }).root;
 
-  let A = null; // angles des verrous (les mêmes pour les deux têtes)
+  let A = null, xPivotV = 0; // angles et axe des verrous (les mêmes pour les deux têtes)
+  // verrous ouverts : dans le logement sous le raccord de verrouillage (bec au rayon du fond de la boîte du raccord
+  // d'adaptation, jeu de 0,1 mm : valeur non validée ; creerTete : 0,6 mm). Avec ce petit jeu, le coin du bec (BQ) dépasse
+  // l'alésage du raccord de verrouillage : la face du haut du bec porte sous son bout. Tête seule (foreuse) : contre
+  // l'alésage des tiges.
+  const rOuvert = seules ? rodI - 0.0003 : (Z.rod[0] / 2) * 0.9 - 0.0001;
   function tete(assemblage) {
     assemblage.position.set(0, 0, 0);
     assemblage.rotation.set(0, 0, 0);
@@ -1133,7 +1239,8 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     const tLance = boite(T('lance')[0]).max.x;
     const bAxe = boite(T('axesVerrous')[0]);
     const xPivot = (bAxe.min.x + bAxe.max.x) / 2, yo = Math.abs((bAxe.min.y + bAxe.max.y) / 2) / D;
-    A ||= anglesVerrous(yo, D, rodI);
+    A ||= anglesVerrous(yo, D, rodI, rOuvert);
+    xPivotV = xPivot;
     const gLance = new THREE.Group();
     assemblage.add(gLance);
     for (const role of ROLES_LANCE) for (const o of T(role)) gLance.attach(o);
@@ -1226,5 +1333,8 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     };
   }
 
-  return { tetes: [tete(tete1), tete(tete2)], overshot: overshot(ov), bague, bas };
+  const tetes = [tete(tete1), tete(tete2)];
+  // raccords d'adaptation et de verrouillage au-dessus de la bague d'appui (null si seules)
+  const haut = bague ? hautCarottier(Z, bague, xPivotV, A.hautBec, lgLc) : null;
+  return { tetes, overshot: overshot(ov), bague, bas, haut };
 }
