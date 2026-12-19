@@ -494,7 +494,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         T.groupe.position.x = -(TUBE_L - L_TETE); // bas du bouchon sur le haut du tube intérieur
       }
       // overshot : cliquets fermés sur le cou de la lance, rognés au rayon de l'alésage des tiges (0,3 mm de jeu,
-      // valeur non validée), puis tout fondu (il ne bouge pas d'une pièce à l'autre dans la scène)
+      // valeur non validée), puis fondu autour du manchon de libération et des cliquets (ils bougent quand
+      // l'aide-foreur le décroche)
       const O = C.overshot;
       O.poser(0);
       O.groupe.updateMatrixWorld(true);
@@ -515,8 +516,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         }
         m.geometry = g;
       });
-      fondreAutour(O.groupe, []);
-      elaguer(O.groupe, new Set([O.groupe]));
+      const mobilesOv = [...O.manchons, ...O.cliquets];
+      fondreAutour(O.groupe, mobilesOv);
+      elaguer(O.groupe, new Set([O.groupe, ...mobilesOv]));
       return true;
     });
     if (!fait) return;
@@ -565,9 +567,50 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const _rm = new THREE.Matrix4(), _rc = new THREE.Vector3(), _rq = new THREE.Quaternion(), _rs = new THREE.Vector3(1, 1, 1),
     _r0 = new THREE.Vector3(), _rq0 = new THREE.Quaternion(), _rI = new THREE.Quaternion(), _rw = new THREE.Vector3(), _rt = new THREE.Vector3();
   const recupVu = { ov: false, tube: null };
+  let libOv = 0; // manchon de libération du overshot du catalogue tel qu'il est posé (0 : cliquets fermés)
   let treuilPrec = 0, vTreuil = 0; // angle du tambour à l'image précédente, vitesse (rad/s) : son du treuil
   let etapeTreuil = -1, tTreuil = 0; // étape et temps d'étape à l'image précédente
   const X_SORTI = OV_PARQUE + 0.01; // lance du tube quand le overshot touche le diabolo
+  // Décrochage : cliquets ouverts, l'aide-foreur repousse le tube de DEGAGE le long de l'axe (la lance sort de la
+  // bouche du overshot), puis écarte le overshot du chemin du tube : il le soulève, le pousse par-dessus les tiges et
+  // le laisse pendre au câble, côté foreuse (choix de François, 19 déc.), où il se balance un peu avant de s'arrêter.
+  // Chemin vérifié contre le mât, le traîneau et le décor (essai collision.cjs). Valeurs d'aspect, non validées.
+  const DEGAGE = 0.06;
+  const OV_COTE = { haut: 0.03, main: 0.05, cote: 0.43, recul: 0.10, bas: 0.085, leve: (3 * Math.PI) / 180, duree: 1.1 };
+  const _oc = { m: new THREE.Matrix4(), p0: new THREE.Vector3(), q0: new THREE.Quaternion(), s: new THREE.Vector3(),
+    ax: new THREE.Vector3(), lat: new THREE.Vector3(), hx: new THREE.Vector3(), top0: new THREE.Vector3(),
+    a: new THREE.Vector3(), b: new THREE.Vector3(), qr: new THREE.Quaternion(), q: new THREE.Quaternion(),
+    dir: new THREE.Vector3(), o: new THREE.Vector3(), mm: new THREE.Matrix4(), t: new THREE.Vector3() };
+  const HAUT_Y = new THREE.Vector3(0, 1, 0);
+  /** Overshot écarté (c : avancement { kA : la main le soulève et le pousse, kS : il passe de l'autre côté et pend,
+   *  tau : temps depuis qu'il pend }) : place le overshot (repère monde ; sauf placer = false) ; renvoie son haut
+   *  (attache du câble) dans top et la prise de la main droite (manchon de libération) dans prise. mm : matrice de la
+   *  foreuse fois celle du mât. */
+  function poseOvCote(mm, c, top, prise, placer = true) {
+    const o = _oc;
+    o.m.copy(mm).multiply(_rm.makeTranslation(X_SORTI, ROD.y, 0)).decompose(o.p0, o.q0, o.s);
+    o.ax.set(1, 0, 0).applyQuaternion(o.q0);
+    o.lat.crossVectors(o.ax, HAUT_Y).normalize(); // côté foreuse
+    o.hx.set(o.ax.x, 0, o.ax.z).normalize();
+    o.top0.copy(o.p0).addScaledVector(o.ax, -OV_L);
+    const C = OV_COTE, kA = lisse(c.kA), kS = c.kS;
+    // haut : soulevé et poussé par la main par-dessus les tiges (kA) ; lâché, il glisse encore de côté (kS 0 → 0,6) et
+    // descend un peu en arrière du diabolo pendant qu'il tombe et pend (kS 0,3 → 1)
+    const b1 = lisse(Math.min(1, kS / 0.6)), b2 = lisse((kS - 0.3) / 0.7);
+    top.copy(o.top0).addScaledVector(HAUT_Y, C.haut * kA * (1 - b2) - C.bas * b2)
+      .addScaledVector(o.lat, C.main * kA + (C.cote - C.main) * b1).addScaledVector(o.hx, -C.recul * b2);
+    // direction (haut → crochets) : tournée autour de l'axe latéral, bout des crochets levé (kA), puis il tombe et pend
+    const aBas = -Math.acos(Math.max(-1, Math.min(1, -o.ax.y))); // de l'axe des tiges à la verticale
+    let th = C.leve * kA + (aBas - C.leve) * lisse(kS);
+    if (c.tau > 0) th += 0.07 * Math.exp(-c.tau / 0.9) * Math.sin((2 * Math.PI * c.tau) / 1.84); // il se balance
+    o.qr.setFromAxisAngle(o.lat, th);
+    o.q.multiplyQuaternions(o.qr, o.q0);
+    o.dir.copy(o.ax).applyQuaternion(o.qr);
+    o.o.copy(top).addScaledVector(o.dir, OV_L);
+    if (placer) { overshot.matrix.compose(o.o, o.q, _rs); overshot.matrixWorldNeedsUpdate = true; }
+    if (prise) prise.copy(o.o).addScaledVector(o.dir, -0.07);
+    return top;
+  }
   // Le tube est tiré à la main jusqu'à ce que son bout avant sorte de l'arrière de la tête (le bout des tiges est dans
   // la broche creuse) ; le tube vide repart de là et glisse dans les tiges par son poids (trou descendant).
   const X_TETE = 0.45; // m, le long de l'axe, derrière le bout des tiges (l'arrière de la tête est à 0,36 m)
@@ -590,9 +633,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   /** État de la récupération à l'instant T de l'étape 5 : x des crochets du overshot (null : pas montré), son opacité,
    *  bout avant du tube plein le long de l'axe (null : dans le trou ou hors de l'axe), angle du tambour du treuil. */
   function etatRecup(T) {
-    const r = { ov: null, a: 0, tube: null, treuil: 0 };
-    // overshot décroché : le tambour reste où le treuil l'a laissé (il ne tourne pas porte ouverte)
-    if (e.etape === 4 && T >= RC.decr) r.treuil = -(X_SORTI - OV_PARQUE) / R_TAMBOUR;
+    const r = { ov: null, a: 0, tube: null, treuil: 0, lib: 0, cote: null };
+    // overshot décroché : le tambour reste où le treuil l'a laissé (il ne tourne pas porte ouverte) ; le overshot,
+    // écarté, pend au câble côté foreuse jusqu'à la fin de l'étape
+    if (e.etape === 4 && T >= RC.deg) {
+      r.treuil = -(X_SORTI - OV_PARQUE) / R_TAMBOUR;
+      const dA = OV_COTE.duree;
+      r.cote = { kA: Math.min(1, (T - RC.deg) / dA), kS: Math.max(0, Math.min(1, (T - RC.deg - dA) / (RC.ecarte - RC.deg - dA))), tau: T - RC.ecarte };
+      r.a = 1; r.lib = 1;
+    }
     if (e.etape !== 4 || T <= RC.ov0 || T >= RC.main) return r;
     const bout = ROD.x0 + e.tige; // bout arrière du train de tiges, dans la broche de la tête
     const lanceBas = Math.max(bout + 0.5, X_COLLET + e.profondeur - 0.07 - TUBE_L); // lance du tube posé au fond
@@ -602,11 +651,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     else if (T < RC.acc) r.ov = lanceBas;
     else if (T < RC.mont) r.ov = mix(lanceBas, bout, u(RC.acc, RC.mont));
     else if (T < RC.sort) r.ov = mix(bout, X_SORTI, u(RC.mont, RC.sort));
-    else if (T < RC.decr + 0.4) r.ov = X_SORTI;
-    if (T >= RC.acc && T < RC.decr) r.tube = r.ov + TUBE_L; // accroché : le tube suit le overshot
-    else if (T >= RC.decr) r.tube = mix(X_SORTI + TUBE_L, bout - X_TETE, tirage(T)); // décroché, tiré à la main
-    r.a = Math.max(0, Math.min(1, (T - RC.ov0) / 0.3, (RC.decr + 0.4 - T) / 0.4));
-    if (r.ov !== null && T < RC.decr) r.treuil = -Math.max(0, r.ov - OV_PARQUE) / R_TAMBOUR; // câble déroulé
+    else if (T < RC.deg) r.ov = X_SORTI;
+    // manchon de libération poussé : les cliquets s'ouvrent (man0 → man)
+    if (T >= RC.man0 && T < RC.deg) r.lib = lisse((T - RC.man0) / (RC.man - RC.man0));
+    if (T >= RC.acc && T < RC.man) r.tube = r.ov + TUBE_L; // accroché : le tube suit le overshot
+    else if (T < RC.decr) r.tube = X_SORTI + TUBE_L + DEGAGE * lisse((T - RC.man) / (RC.deg - RC.man)); // repoussé
+    else r.tube = mix(X_SORTI + TUBE_L + DEGAGE, bout - X_TETE, tirage(T)); // décroché, tiré à la main
+    if (T < RC.deg) {
+      r.a = Math.max(0, Math.min(1, (T - RC.ov0) / 0.3));
+      if (r.ov !== null) r.treuil = -Math.max(0, r.ov - OV_PARQUE) / R_TAMBOUR; // câble déroulé
+    }
     return r;
   }
   /** Objet dans l'axe des tiges, son bout avant en x (repère du mât). */
@@ -660,15 +714,22 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     recupVu.ov = false; recupVu.tube = null;
     // overshot et câble
     // (overshot du catalogue : ses matériaux sont partagés, il ne s'estompe pas ; il paraît à mi-fondu)
-    overshot.visible = r.ov !== null && r.a > (catalogue.ov ? 0.5 : 0.01) && r.ov - OV_L < bout + 0.01;
-    if (overshot.visible) {
-      surAxe(overshot, mMat, r.ov);
-      matOv.opacity = r.a;
-      recupVu.ov = true;
-    }
-    const xc = r.ov === null || T >= RC.decr ? null : Math.min(r.ov - OV_L, bout + 0.05);
-    cableRecup.visible = xc !== null && xc - C_X > 0.01;
-    if (cableRecup.visible) {
+    overshot.visible = r.cote !== null || (r.ov !== null && r.a > (catalogue.ov ? 0.5 : 0.01) && r.ov - OV_L < bout + 0.01);
+    if (r.cote) poseOvCote(_oc.mm.copy(machine.matrix).multiply(mMat), r.cote, _vb2, null);
+    else if (overshot.visible) surAxe(overshot, mMat, r.ov);
+    if (overshot.visible) { matOv.opacity = r.a; recupVu.ov = true; }
+    if (catalogue.ov && libOv !== r.lib) { catalogue.ov.poser(0, r.lib); libOv = r.lib; }
+    const xc = r.cote || r.ov === null ? null : Math.min(r.ov - OV_L, bout + 0.05);
+    cableRecup.visible = r.cote !== null || (xc !== null && xc - C_X > 0.01);
+    if (r.cote) { // du col du diabolo au haut du overshot qui pend (repère du mât)
+      _rm.copy(machine.matrix).multiply(mMat).invert();
+      _vb.copy(_vb2).applyMatrix4(_rm).sub(_rc.set(C_X, C_Y, 0));
+      const lg = _vb.length();
+      _rq.setFromUnitVectors(_rt.set(1, 0, 0), _vb.divideScalar(lg));
+      cableRecup.matrix.copy(machine.matrix).multiply(mMat).multiply(_rm.makeTranslation(C_X, C_Y, 0))
+        .multiply(_rm.makeRotationFromQuaternion(_rq)).multiply(_rm.makeScale(lg, 1, 1));
+      cableRecup.matrixWorldNeedsUpdate = true;
+    } else if (cableRecup.visible) {
       const dx = xc - C_X, dy = ROD.y - 0.006 - C_Y;
       cableRecup.matrix.copy(machine.matrix).multiply(mMat).multiply(_rm.makeTranslation(C_X, C_Y, 0))
         .multiply(_rm.makeRotationZ(Math.atan2(dy, dx))).multiply(_rm.makeScale(Math.hypot(dx, dy), 1, 1));
@@ -678,7 +739,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // attend sur la table (celui qui a été vidé au cycle précédent)
     tubeVide.visible = false;
     // tête du tube plein tenue par le overshot : lance tirée, verrous repliés ; sinon (et tube vide) verrous ouverts
-    poserTete(0, e.etape === 4 && T >= RC.acc && T < RC.decr);
+    poserTete(0, e.etape === 4 && T >= RC.acc && T < RC.man);
     poserTete(1, false);
     if (e.etape !== 4) {
       tubePlein.visible = true;
@@ -762,6 +823,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // tire le tube d'un dixième de sa course (environ 0,25 m)
   // (gauche à 0,45 m : au bout de son coup, elle ne passe plus hors de portée, bras tendu en travers du corps)
   const TIR = [0.45, 0.64];
+  const COURSE_MAN = 0.03; // course du manchon de libération (COURSE_MANCHON de tete-carottier.js, valeur non validée)
 
   // Sorties et entrées de l'enceinte par la porte de la clôture (enceinte.js) : avant chaque fonction hydraulique, s'il
   // est dans l'enceinte, le foreur lui fait signe de sortir ; il sort, ferme la porte, pousse le verrou (voyant vert).
@@ -823,7 +885,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     _aq = new THREE.Vector3(), _aa = new THREE.Vector3(), _af = new THREE.Vector3(), _ag = new THREE.Vector3(), _ah = new THREE.Vector3(), _ap = new THREE.Vector3();
   const epA = [new THREE.Vector3(), new THREE.Vector3()]; // épaules (estimées, puis celles de la pose)
   const _ah2 = new THREE.Vector3(), _aq2 = new THREE.Vector3();
-  const _aDir = new THREE.Vector3(), _aE = new THREE.Vector3(), _aD = new THREE.Vector3(), _aR = new THREE.Vector3();
+  const _aDir = new THREE.Vector3(), _aE = new THREE.Vector3(), _aD = new THREE.Vector3(), _aR = new THREE.Vector3(), _aOv = new THREE.Vector3();
   const pasAide = { pieds: [new THREE.Vector3(), new THREE.Vector3()], centre: new THREE.Vector3(), bob: 0, phase: 0, ampleur: 0 };
   const mainsA = [new THREE.Vector3(), new THREE.Vector3()], mainsB = [new THREE.Vector3(), new THREE.Vector3()];
   const regardA = new THREE.Vector3();
@@ -1062,19 +1124,36 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     } else if (t < PO.s1) { // dévisse l'émerillon, le lâche quand il part (puis il est posé au plancher)
       emerillon(regard);
       mainsEm(t - PO.em + 1.5);
-    } else if (t < RC.decr) { // mains prêtes derrière la tête (il vient d'entrer ; on décroche le overshot)
-      for (let i = 0; i < 2; i++) { mains[i] = serrer(i, axe(bout - TIR[i], mainsA[i]), _aAxe, 0.17); serre[i] = 0; } // ouvertes
-      poids[0] = poids[1] = lisse((t - PO.tube) / 0.9); // les mains montent sans se presser (jusqu'au décrochage)
-      // la main gauche se referme sur le tube pendant la dernière demi-seconde (elle tirera au premier coup)
-      const kf = lisse((t - RC.decr + 0.55) / 0.55);
-      if (kf > 0) { mains[0] = serrer(0, axe(bout - TIR[0], mainsA[0]), _aAxe, 0.17 - 0.095 * kf); serre[0] = kf; }
-      axe(bout - 0.6, regard);
+    } else if (t < RC.decr) { // décroche le overshot (il vient d'entrer derrière la tête)
+      poids[0] = poids[1] = lisse((t - PO.tube) / 0.9); // les mains montent sans se presser
+      const kf = lisse((t - RC.saisit + 0.55) / 0.55); // elles se referment pendant la dernière demi-seconde
+      // gauche : tête du tube, sous la bouche du overshot ; elle repousse le tube de DEGAGE (la lance sort de la
+      // bouche) et le garde en main jusqu'au tirage
+      mains[0] = serrer(0, axe(bout - TIR[0] + DEGAGE * lisse((t - RC.man) / (RC.deg - RC.man)), mainsA[0]), _aAxe, 0.17 - 0.095 * kf);
+      serre[0] = kf;
+      if (t < RC.deg) { // droite : sur le manchon de libération, qu'elle pousse vers le tube (les cliquets s'ouvrent)
+        mains[1] = serrer(1, axe(X_SORTI - 0.07 + COURSE_MAN * lisse((t - RC.man0) / (RC.man - RC.man0)), mainsA[1]), _aAxe, 0.17 - 0.095 * kf);
+        serre[1] = kf;
+        axe(X_SORTI, regard);
+      } else { // droite : soulève le overshot, le pousse de l'autre côté des tiges, le lâche, revient au-dessus du tube
+        // (après l'avoir lâché, elle repart de l'endroit où elle l'a lâché, à deg + 1,1 s)
+        const tl = Math.min(t, RC.deg + 1.1), el = overshot.matrix.elements;
+        poseOvCote(_am, { kA: Math.min(1, (tl - RC.deg) / OV_COTE.duree), kS: 0, tau: 0 }, _oc.t, _aR, false);
+        _aOv.set(1, 0, 0).applyQuaternion(_oc.qr).applyMatrix4(_am).sub(_aq.set(0, 0, 0).applyMatrix4(_am)).normalize();
+        const kl = lisse((t - RC.deg - 0.8) / 0.3), kr = lisse((t - RC.deg - 1.0) / (RC.decr - RC.deg - 1.0));
+        axe(bout - TIR[1] + DEGAGE, _aq);
+        _aR.lerp(_aq, kr);
+        _aOv.lerp(_aAxe, kr).normalize();
+        mains[1] = serrer(1, mainsA[1].copy(_aR), _aOv, 0.075 + 0.095 * kl);
+        serre[1] = 1 - kl;
+        if (kr < 0.5) regard.set(el[12], el[13], el[14]); else axe(bout - 0.6, regard);
+      }
     } else if (t < RC.main) { // tire le tube à la main : une main tire pendant que l'autre revient
       const tau = Math.max(0, Math.min(1, (t - RC.decr) / (RC.main - RC.decr))) * N_TIR;
       const j = Math.min(N_TIR - 1, Math.floor(tau)), ph = lisse(tau - j);
-      const coup = (X_SORTI + TUBE_L - (bout - X_TETE)) / N_TIR;
+      const coup = (X_SORTI + TUBE_L + DEGAGE - (bout - X_TETE)) / N_TIR;
       for (let i = 0; i < 2; i++) {
-        let x = bout - TIR[i], recul = 0.075;
+        let x = bout - TIR[i] + DEGAGE, recul = 0.075;
         // la main prête (ouverte, à 0,17 m) se referme sur le tube avant de tirer : la gauche juste avant le
         // décrochage, la droite pendant le premier coup
         if (j % 2 === i) x -= ph * coup; // tient le tube et le tire (la gauche s'est refermée avant le décrochage)
@@ -1095,7 +1174,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if (poids[0] < 1) mains[0].addScaledVector(f, 0.6 * (1 - poids[0]));
       if (k < 0.12) { // reprend les mains du tirage
         const a = lisse(k / 0.12);
-        for (let i = 0; i < 2; i++) if (mains[i]) mains[i].lerpVectors(prise(axe(bout - TIR[i] - (i ? (X_SORTI + TUBE_L - (bout - X_TETE)) / N_TIR : 0), _ac)), mains[i], a);
+        for (let i = 0; i < 2; i++) if (mains[i]) mains[i].lerpVectors(prise(axe(bout - TIR[i] + DEGAGE - (i ? (X_SORTI + TUBE_L + DEGAGE - (bout - X_TETE)) / N_TIR : 0), _ac)), mains[i], a);
       }
       // il regarde le tube, baisse les yeux devant lui en se baissant dessous, puis regarde son chemin (en douceur)
       pres(tubePlein, _aq.copy(poitrine).addScaledVector(haut, 0.4), regard).lerp(sousTube(_aR), lisse((k - 0.55) / 0.12)).lerp(devant(_aR), lisse((k - 0.86) / 0.12));
@@ -1322,7 +1401,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const RC = { mandrin: ov0 - 0.5, ov0, ov1: ov0 + 2, desc: ov0 + 6.5, acc: ov0 + 8, mont: ov0 + 13.5, sort: ov0 + 15.5 };
   PO.e2 = RC.sort + 0.5; // treuil arrêté
   PO.tube = PO.e2 + E_TUBE.duree; // derrière la tête
-  Object.assign(RC, { decr: PO.tube + 0.9 });
+  // décrochage du overshot (valeurs non validées) : une main sur la tête du tube, l'autre sur le manchon de
+  // libération (→ saisit) ; il pousse le manchon vers le tube, les cliquets s'ouvrent (man0 → man) ; il repousse le
+  // tube de DEGAGE le long de l'axe, la lance sort de la bouche du overshot (→ deg) ; il écarte le overshot du chemin
+  // du tube (→ ecarte) ; la main droite revient sur le tube et le tirage commence (→ decr)
+  Object.assign(RC, { saisit: PO.tube + 0.9 });
+  Object.assign(RC, { man0: RC.saisit + 0.25, man: RC.saisit + 0.95, deg: RC.saisit + 1.65 });
+  Object.assign(RC, { ecarte: RC.deg + 2.0 });
+  Object.assign(RC, { decr: RC.ecarte + 0.5 });
   // tube tiré à la main : 14 coups de 0,56 s (le overshot du catalogue, long de 1,26 m, s'arrête plus près du bout des
   // tiges : 3,47 m de tube à tirer)
   Object.assign(RC, { main: RC.decr + 7.8 });
@@ -1612,7 +1698,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.sort, 'La tête du tube intérieur (head assembly) sort des tiges et glisse sur le diabolo (roller) ; le overshot bute au diabolo.'],
     [PO.e2, 'Treuil arrêté : le tube intérieur plein est sur le diabolo.'],
     [PO.tube, null],
-    [RC.decr + 0.4, 'On décroche le overshot.'],
+    [RC.deg, 'Il pousse le manchon de libération (release sleeve) : les cliquets (lifting dogs) lâchent la lance (spearhead).'],
+    [RC.decr + 0.4, 'Il écarte le overshot : il pend au câble (wireline), côté foreuse.'],
     [RC.main, 'L\'aide-foreur (helper) tire le tube à la main, une main après l\'autre, jusqu\'à ce qu\'il sorte de la tête.'],
     [RC.bas, 'Il descend le tube devant lui, plie les genoux et glisse son épaule dessous.'],
     [RC.pose, 'Il porte le tube plein à la table à carottes (core table), par la porte de la clôture.'],

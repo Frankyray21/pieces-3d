@@ -49,7 +49,7 @@ const PAGES = {
     taille: 'B', carottier: 'P009', tete: 'P010', overshot: 'P017', d: 0.04, // d : diamètre de la barre de charge du overshot (overshots.js)
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', vis: '9', guide: '10', ressortPiston: '11', piston: '12', corpsHaut: '13', verrous: '14', axesVerrous: '15', indicatrice: '16', epaulement: '17', bille: '18', corpsBas: '19', ecrou: '20', broche: '21', soupapes: '22', rondelles: '23', butees: ['24', '26'], boitier: '25', ressort: '27', ecrouBas: '28', bouchon: '29', graisseur: '30' },
     // coques : pièces du overshot qui en entourent d'autres (tête, manchons, tube du coulisseau)
-    O: { cliquets: '19', axe: '16', coques: ['15', '13', '9', '8'] },
+    O: { cliquets: '19', axe: '16', manchon: '9', coques: ['15', '13', '9', '8'] },
     // bas du carottier (page 9) : couronne, alésoir, stabilisateur, arrêtoir, arrache-carotte et son boîtier
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '13', arretoir: '14', arrache: '15', boitier: '16' },
     pages: 'tête page 10, carottier page 9, overshot page 17',
@@ -58,7 +58,7 @@ const PAGES = {
     taille: 'N', carottier: 'P021', tete: 'P022', overshot: 'P032', d: 0.05,
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', goupilleBase: '9', vis: '10', guide: '11', ressortPiston: '12', piston: '13', corpsHaut: '14', verrous: '15', axesVerrous: '16', indicatrice: '17', epaulement: '18', bille: '19', corpsBas: '20', ecrou: '21', broche: '22', soupapes: '23', rondelles: '24', butees: ['25', '27'], boitier: '26', ressort: '28', ecrouBas: '29', bouchon: '30', graisseur: '31' },
     // fines : pièces du overshot trop fines pour le trait orange (goupille de sûreté et son anneau, safety pin, repère 18)
-    O: { cliquets: '17', axe: '16', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
+    O: { cliquets: '17', axe: '16', manchon: '9', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '20', arretoir: '17', arrache: '18', boitier: '19' },
     pages: 'tête page 22, carottier page 21, overshot page 32',
   },
@@ -988,6 +988,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
 // Profils de heads.js (unités D) : verrou Excore autour de son axe ([u, v]), lance ([rayon, x] au-dessus du haut de la
 // base de lance). Servent à la vue « Tête » (creerTete) et à la coupe du trou (piecesCoupe).
 const PROFIL_VERROU = [[-0.12, -0.1], [0.1, -0.14], [1.2, 0.04], [1.36, 0.26], [1.36, 0.6], [1.18, 0.62], [1.04, 0.36], [0.25, 0.16], [-0.12, 0.12]];
+// course du manchon de libération du overshot, poussé à la main pour le décrocher (m, valeur non validée)
+const COURSE_MANCHON = 0.03;
 const PROFIL_LANCE = [[0.29, 0.02], [0.29, 0.12], [0.19, 0.18], [0.19, 0.4], [0.37, 0.48], [0.37, 0.54], [0.08, 0.91], [0, 0.95]];
 // Pièces de la tête qui glissent avec la lance quand le overshot tire (lance, base, douille de rétraction, goupilles).
 const ROLES_LANCE = ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance', 'douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase'];
@@ -1398,15 +1400,29 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     assemblage.position.x = bouche;
     const groupe = new THREE.Group();
     groupe.add(assemblage);
+    // manchon de libération (release sleeve) : il coulisse vers la bouche pour ouvrir les cliquets (à la main, en
+    // surface) ; cliquets ouverts : pointes des crochets dégagées de la tête de la lance (2 mm, valeur non validée)
+    // (seules : scène de la foreuse ; chaque manchon dans un groupe qui coulisse le long de l'axe du overshot)
+    const manchons = !seules ? [] : parRef(refO, P.O.manchon).map((m) => {
+      const g = new THREE.Group();
+      m.parent.add(g);
+      g.updateMatrixWorld(true);
+      g.attach(m);
+      return g;
+    });
+    const A_OUVERT = angle(Math.max(...PROFIL_LANCE.map(([r]) => r)) * D + 0.002);
     return {
-      groupe, bouche, haut, parts: assemblage.userData.parts, cliquets,
+      groupe, bouche, haut, parts: assemblage.userData.parts, cliquets, manchons,
       /** ecart : hauteur (m) du overshot au-dessus de la place où il tient la lance ; ses cliquets s'écartent sur la tête
-       *  de la lance, puis se referment dessous. */
-      poser(ecart = 0) {
+       *  de la lance, puis se referment dessous. libere (0 → 1) : le manchon de libération poussé vers la bouche
+       *  (course : COURSE_MANCHON) ouvre les cliquets. */
+      poser(ecart = 0, libere = 0) {
         const xP = Math.max(0, ecart) - bouche + xPointe;
         const r = Math.max(rLance(xP), rLance(xP + 0.003));
-        const a = r > 0 ? Math.max(A_FERME, angle(r + 0.0004)) : A_FERME;
+        let a = r > 0 ? Math.max(A_FERME, angle(r + 0.0004)) : A_FERME;
+        a += (A_OUVERT - a) * Math.max(0, Math.min(1, libere));
         for (const c of cliquets) c.rotation.z = -c.userData.s * a;
+        for (const m of manchons) m.position.x = -COURSE_MANCHON * Math.max(0, Math.min(1, libere));
       },
     };
   }
