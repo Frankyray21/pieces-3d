@@ -1767,10 +1767,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     rouge: C_ROUGE, ouvre: C_ROUGE, entre: C_ROUGE,
     dedans: 'L\'aide-foreur est dans l\'enceinte : porte ouverte, voyant rouge, aucune fonction hydraulique ne marche.',
   };
-  // Consignes courtes de la manutention du tube intérieur (poids estimé : tube BQ de 3 m, carotte et tête)
+  // Consignes courtes de la manutention du tube intérieur (poids : « un tube plein pèse plus de 100 lb, surtout avec
+  // l'overshot », formateur, 19 déc. 2026)
   const MANUT = {
     doigts: 'Mains sur le tube : jamais les doigts entre le tube et le diabolo (roller).',
-    dos: 'Dos droit, plie les genoux. Tube plein : environ 20 kg (valeur non validée).',
+    dos: 'Dos droit, plie les genoux, jamais au-dessus de la tête. Tube plein : plus de 45 kg (100 lb).',
     marteau: 'Lunettes et gants : des éclats peuvent sauter quand on frappe le tube.',
   };
   function consigneEnCours() {
