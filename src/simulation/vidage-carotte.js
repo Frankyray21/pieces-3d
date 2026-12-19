@@ -6,18 +6,27 @@
 //
 // Séquence (choix de Claude, à faire valider par François : questions du document « Manutention du tube carotier ») :
 //   1. l'aide-foreur quitte la porte de la clôture (il est dehors : l'enceinte reste fermée pendant le forage) et va
-//      au bout avant du tube plein posé sur la caisse ;
-//   2. il dévisse à la main le boîtier d'arrache-carotte (core lifter case) et le pose dans la rangée avant, vide ;
+//      prendre les deux clés à tube (tube wrenches) pendues au panneau, derrière la table (cles-tube.js) ;
+//   2. devant le bout du tube plein, il pose une clé sur le tube et l'autre sur le boîtier d'arrache-carotte (core
+//      lifter case), referme leurs mâchoires, retient la première et appuie sur la seconde : le filet décolle. Il
+//      raccroche les clés au panneau (outils rangés), puis finit de dévisser le boîtier à la main et le pose dans la
+//      rangée avant, vide ;
 //   3. il couche le tube sur une rangée vide de la caisse (C3), son bout avant au bout droit de la rangée ;
 //   4. il frappe le tube avec le marteau à carotte pour décoller la carotte ;
 //   5. il tire le tube vers lui en reculant le long de la table, par petits coups : la carotte sort par le bout avant
 //      et reste couchée dans la rangée (la plus profonde au bout droit : on lit la caisse de gauche à droite, rangée du
 //      haut d'abord). L'escalier, à gauche de la table, l'empêche d'aller plus loin : une rangée à la fois ;
 //   6. il passe à la rangée du dessus (C2), repousse le tube jusqu'au bout droit et recommence avec l'autre moitié ;
-//   7. il remet le tube vide à sa place, pose le bloc de profondeur au bout de la course, revisse le boîtier, puis
-//      retourne surveiller la foreuse devant la porte.
-// Le tube vidé est le tube vide du prochain cycle (stm-1500.js, poserRecup). Durées : valeurs d'aspect, non validées.
+//   7. il remet le tube vide à sa place et pose le bloc de profondeur au bout de la course ;
+//   8. il reprend le boîtier, le lève devant ses yeux pour voir si l'arrache-carotte (core lifter) est usé, le revisse
+//      à la main, puis le serre avec les deux clés (retournées : une clé retient le boîtier, l'autre tourne le tube) ;
+//      il raccroche les clés et retourne surveiller la foreuse devant la porte.
+// Le tube vidé est le tube vide du prochain cycle (stm-1500.js, poserRecup). Durées et angles : valeurs d'aspect, non
+// validées. Filets à droite : on dévisse le boîtier en le tournant dans le sens positif autour de +x (vu du bout avant
+// du tube, dans le sens inverse des aiguilles d'une montre).
 import * as THREE from 'three';
+import { creerCles, tourManche, Y_MANCHE, DIR_SABOT } from './cles-tube.js';
+import { R as R_CLE, APPROCHE, LEVE } from '../models/cle-a-tube/index.js';
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const mix = (a, b, k) => a + (b - a) * k;
@@ -33,10 +42,25 @@ const R_CAROTTE = 0.0365 / 2; // carotte BQ : 36,5 mm (coupe.js, DIAM.BQ.carotte
 const BLOC = 0.022; // place du bloc de profondeur au bout de la course (x)
 const Z_A = -1.32; // l'aide-foreur devant la table (sol)
 const X_MIN = -7.28; // bout gauche de la table : l'escalier commence juste après
+const X_SC = -6.0; // l'aide-foreur devant les deux clés à tube du panneau (entre elles)
+const RECUL_CLES = 0.74; // pour les clés, il se tient à 0,74 m du tube (en z) : leurs manches viennent vers lui
+// clés à tube sur le tube (valeurs d'aspect, non validées) : manches vers l'aide-foreur, relevés de BETA ; celle qu'on
+// appuie tourne de COURSE ; la main prend le manche à 0,36 m du centre de la mâchoire, puis glisse vers son bout
+// (0,44 m) pour appuyer
+const BETA_APPUI = 40 * Math.PI / 180, BETA_RETIENT = 50 * Math.PI / 180, COURSE = 25 * Math.PI / 180;
+const PRISE_CLE = new THREE.Vector3(-0.36, Y_MANCHE, 0), GLISSE = -0.08; // repère de l'outil (cles-tube.js)
 
-// Chronologie (s, temps du vidage) ; voir l'en-tête.
-const V = { table: 3.6, devisse: 7.0, pose: 8.2, prend: 9.3, range: 11.1, marteau: 13.1, frappe: 15.5, repose: 16.3,
-  tire: 18.3, r1: 22.7, change0: 23.7, change: 26.7, r2: 31.1, remet0: 32.1, remet: 35.3, bloc: 38.7, revisse: 42.9, fin: 46.5 };
+// Clés à tube : temps (s) depuis l'arrivée devant le panneau. Il prend les clés et les soulève de leur clou, les porte
+// devant lui jusqu'au bout du tube, les pose (mâchoires ouvertes, puis refermées), retient l'une et appuie sur l'autre,
+// les retire, les rapporte et les raccroche.
+const C = { main: -0.7, prise: 0.2, leve: 0.6, porte: 1.8, s1: 2.6, approche: 4.1, contact: 4.4, ferme: 4.7, force: 5.7,
+  ouvre: 6.0, recule: 6.3, porte2: 7.8, sc: 8.6, monte: 9.8, pose: 10.1, lache: 10.9 };
+// Chronologie (s, temps du vidage) ; voir l'en-tête. table : devant les clés du panneau ; dev0 : de retour au bout du
+// tube, clés raccrochées ; verif : boîtier regardé ; vis0 → vis : revissé à la main ; cles2 : devant les clés pour le
+// serrage ; revisse : clés raccrochées, il retourne à la porte.
+const V = { table: 3.6, dev0: 15.3, devisse: 18.7, pose: 19.9, prend: 21.0, range: 22.8, marteau: 24.8, frappe: 27.2,
+  repose: 28.0, tire: 30.0, r1: 34.4, change0: 35.4, change: 38.4, r2: 42.8, remet0: 43.8, remet: 47.0, bloc: 50.4,
+  verif: 53.0, vis0: 54.0, vis: 56.4, cles2: 57.2, revisse: 68.1, fin: 72.1 };
 const N_TIRE = 4, N_POUSSE = 3, N_REMET = 4; // petits coups pour tirer une rangée, repousser le tube, le remettre
 /** Avancement par petits coups (k : 0 → 1) : chaque coup tire, puis une courte pause (la main reprend sa prise). */
 const coups = (k, n) => {
@@ -149,21 +173,30 @@ export function creerVidage(groupe, { rTube, q0, cap0 }) {
   const S3 = new THREE.Vector3(-6.75, 0, Z_A); // marteau
   const S5 = new THREE.Vector3(-6.4, 0, Z_A); // blocs
   const S6 = new THREE.Vector3(-5.95, 0, Z_A); // bout de la course ; boîtier
+  const SC = new THREE.Vector3(X_SC, 0, Z_A); // devant les deux clés à tube du panneau
   const PASSE = new THREE.Vector3(-4.45, 0, -0.78); // dans l'allée, devant le coffre rouge
-  const allerC = new THREE.CatmullRomCurve3([q0.clone(), PASSE, S1.clone()], false, 'centripetal');
-  const retourC = new THREE.CatmullRomCurve3([S1.clone(), PASSE, q0.clone()], false, 'centripetal');
+  const allerC = new THREE.CatmullRomCurve3([q0.clone(), PASSE, SC.clone()], false, 'centripetal');
+  const retourC = new THREE.CatmullRomCurve3([SC.clone(), PASSE, q0.clone()], false, 'centripetal');
   const L_ALLER = allerC.getLength(), L_RETOUR = retourC.getLength();
   const CAP_T = Math.PI;
   const angle = (a, b, k) => { const d = ((b - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * k; };
   const capCourbe = (c, k) => { const t = c.getTangentAt(Math.min(0.999, Math.max(0.001, k))); return Math.atan2(t.x, t.z); };
   const _t = new THREE.Vector3();
   const xA = (tv, pl) => corpsX(tubeA(tv, pl, _t).x);
-  // déplacements le long de la table (x seulement) : [début, fin, x au début, x à la fin, avancement]
+  // déplacements le long de la table : [début, fin, x au début, x à la fin, avancement, z au début, z à la fin]. Pour
+  // les clés, il recule devant le bout du tube (z), les manches tournés vers lui.
   function segments(pl) {
     const xf0 = corpsX(X_FIN), xg = corpsX(X_FIN - L_RANG), xr = corpsX(pl.x);
     const k = (a, b) => (tv) => lisse((tv - a) / (b - a));
     const suit = (a, b, x0, x1) => (tv) => (Math.abs(x1 - x0) < 1e-6 ? 1 : borne((xA(tv, pl) - x0) / (x1 - x0)));
+    const zc = pl.z + RECUL_CLES;
+    const cles = (tA) => [
+      [tA + C.porte, tA + C.s1, SC.x, S1.x, k(tA + C.porte, tA + C.s1), Z_A, zc],
+      [tA + C.porte2, tA + C.sc, S1.x, SC.x, k(tA + C.porte2, tA + C.sc), zc, Z_A],
+    ];
     return [
+      ...cles(V.table),
+      [V.table + C.lache, V.dev0, SC.x, S1.x, k(V.table + C.lache, V.dev0)],
       [V.devisse, V.pose, S1.x, S1b.x, k(V.devisse, V.pose)],
       [V.prend, V.range, S1b.x, xf0, k(V.prend, V.range)],
       [V.range + 0.6, V.marteau - 0.2, xf0, S3.x, k(V.range + 0.6, V.marteau - 0.2)],
@@ -174,13 +207,15 @@ export function creerVidage(groupe, { rTube, q0, cap0 }) {
       [V.remet0, V.remet, xg, xr, suit(V.remet0, V.remet, xg, xr)],
       [V.remet + 0.5, V.remet + 1.4, xr, S5.x, k(V.remet + 0.5, V.remet + 1.4)],
       [V.remet + 2.0, V.bloc - 0.6, S5.x, S6.x, k(V.remet + 2.0, V.bloc - 0.6)],
-      [V.bloc + 0.8, V.bloc + 1.8, S6.x, S1.x, k(V.bloc + 0.8, V.bloc + 1.8)],
+      [V.verif, V.vis0, S6.x, S1.x, k(V.verif, V.vis0)],
+      [V.vis, V.cles2, S1.x, SC.x, k(V.vis, V.cles2)],
+      ...cles(V.cles2),
     ];
   }
 
   /** Aide-foreur pendant le vidage : position au sol (out.p), cap (out.cap), pas faits (out.d) ; pl : place du tube. */
   function trajet(tv, out, pl) {
-    if (tv < V.table) { // de la porte au bout du tube
+    if (tv < V.table) { // de la porte aux clés du panneau
       const k = lisse(tv / V.table);
       allerC.getPointAt(k, out.p);
       out.cap = angle(angle(cap0, capCourbe(allerC, 0.05), lisse(k / 0.15)), CAP_T, lisse((k - 0.8) / 0.2));
@@ -188,12 +223,12 @@ export function creerVidage(groupe, { rTube, q0, cap0 }) {
       return out;
     }
     const seg = segments(pl);
-    let d = L_ALLER, x = S1.x;
-    for (const [a, b, x0, x1, f] of seg) {
+    let d = L_ALLER, x = SC.x, z = Z_A;
+    for (const [a, b, x0, x1, f, z0 = Z_A, z1 = Z_A] of seg) {
       if (tv < a) break;
       const k = tv >= b ? 1 : f(tv);
-      x = mix(x0, x1, k);
-      d += Math.abs(x1 - x0) * k;
+      x = mix(x0, x1, k); z = mix(z0, z1, k);
+      d += Math.hypot(x1 - x0, z1 - z0) * k;
     }
     if (tv >= V.revisse) { // retour à la porte
       const k = lisse((Math.min(tv, V.fin) - V.revisse) / (V.fin - V.revisse));
@@ -202,7 +237,7 @@ export function creerVidage(groupe, { rTube, q0, cap0 }) {
       out.d = d + L_RETOUR * k;
       return out;
     }
-    out.p.set(x, 0, Z_A); out.cap = CAP_T; out.d = d;
+    out.p.set(x, 0, z); out.cap = CAP_T; out.d = d;
     return out;
   }
 
@@ -214,10 +249,130 @@ export function creerVidage(groupe, { rTube, q0, cap0 }) {
   const PT_COUP = new THREE.Vector3(-6.6, Y_H + rTube, Z_C3); // le marteau frappe le dessus du tube couché dans C3
   const fondu = (tv, a, b, dp, dl = dp) => Math.min(lisse((tv - a) / dp), 1 - lisse((tv - b + dl) / dl)); // prend à a, lâche à b
 
+  // --- clés à tube du panneau (cles-tube.js) : 0 à gauche (elle va sur le tube), 1 à droite (sur le boîtier)
+  const cles = creerCles(groupe);
+  const RAD = Math.PI / 180, JEU = R_CLE * 0.001 - rTube; // jeu des mâchoires (clé N sur un tube plus mince)
+  const qRepos = cles.ok ? cles.repos.map((M) => new THREE.Quaternion().setFromRotationMatrix(M)) : [];
+  const Mc = [new THREE.Matrix4(), new THREE.Matrix4()];
+  const phiC = [0, 0], psiC = [0, 0];
+  const _o = new THREE.Vector3(), _o2 = new THREE.Vector3(), _o3 = new THREE.Vector3(), _g = new THREE.Vector3();
+  const _xt = new THREE.Vector3(), _yt = new THREE.Vector3(), _zt = new THREE.Vector3(), _ap = new THREE.Vector3();
+  const _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _mb = new THREE.Matrix4(), _un = new THREE.Vector3(1, 1, 1);
+  const _corps = { p: new THREE.Vector3(), cap: 0, d: 0 };
+  /** Séquence de clés en cours au temps tv : 0 (décoller le boîtier), 1 (le serrer) ou −1. */
+  const sequenceCles = (tv) => (!cles.ok ? -1 : tv >= V.table + C.main && tv < V.table + C.lache ? 0
+    : tv >= V.cles2 + C.main && tv < V.cles2 + C.lache ? 1 : -1);
+  /**
+   * Repère de la clé i en prise (out) pour la séquence s, tournée de psi autour de +x (sens du dévissage) ; rend
+   * dans _ap la direction d'où elle vient coiffer le tube. Pour décoller, on appuie sur la clé du boîtier (son z le
+   * long de +x : elle serre en tournant dans le sens positif) et on retient celle du tube, retournée ; pour serrer,
+   * c'est l'inverse. Manches vers l'aide-foreur ; le sabot de la mâchoire de liaison porte sur le tube.
+   */
+  function enPrise(i, s, pl, psi, out) {
+    const appuie = (s === 0) === (i === 1), sz = appuie ? 1 : -1;
+    const beta = (appuie ? BETA_APPUI : BETA_RETIENT) - psi;
+    _xt.set(0, -Math.sin(beta), -Math.cos(beta)); // le manche part vers −x de l'outil
+    _zt.set(sz, 0, 0);
+    _yt.crossVectors(_zt, _xt);
+    const ds = DIR_SABOT * RAD, da = APPROCHE * RAD;
+    _o.set(i ? pl.x - 0.025 : pl.x - 0.2, pl.y, pl.z) // axe du tube, sous le boîtier ou 20 cm plus loin
+      .addScaledVector(_xt, -JEU * Math.cos(ds)).addScaledVector(_yt, -JEU * Math.sin(ds));
+    _ap.copy(_xt).multiplyScalar(Math.cos(da)).addScaledVector(_yt, Math.sin(da));
+    return out.makeBasis(_xt, _yt, _zt).setPosition(_o);
+  }
+  // portée à la hanche, à côté de la jambe, la clé est tournée d'un quart de tour : son plan le long de la jambe,
+  // son z déjà dans le sens où elle sera posée sur le tube (qPorte[0] : clé qu'on appuie, z vers +x ; [1] : retournée)
+  const qPorte = [1, -1].map((sg) => qRepos.map((q) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sg * Math.PI / 2).multiply(q)));
+  /** Repère de la clé i droite (orientation q), prise de la main (PRISE_CLE) en g. */
+  const portee = (q, g, out) => out.compose(_o3.copy(PRISE_CLE).applyQuaternion(q).negate().add(g), q, _un);
+  /** Prise de la main sur la clé portée à côté de l'aide-foreur (à la hanche, en dehors des jambes), au temps tv. */
+  const priseCorps = (i, tv, pl, out) => { trajet(tv, _corps, pl); return out.set(_corps.p.x + (i ? 0.36 : -0.36), 1.0, _corps.p.z - 0.08); };
+  /**
+   * Prise de la main (out) et direction du manche (dir) sur la clé de repère M, manche relevé de psi, u s après l'arrivée
+   * aux clés : sur le tube, la main glisse vers le bout du manche.
+   */
+  const _tmM = new THREE.Matrix4();
+  const priseDe = (M, u, psi, out, dir) => {
+    const g = GLISSE * (lisse((u - C.s1) / (C.approche - C.s1)) - lisse((u - C.recule) / (C.porte2 - C.recule)));
+    _tmM.multiplyMatrices(M, tourManche(psi, _mb));
+    if (dir) dir.set(-1, 0, 0).transformDirection(_tmM);
+    return out.copy(PRISE_CLE).setX(PRISE_CLE.x + g).applyMatrix4(_tmM);
+  };
+  /**
+   * Clé i entre pendue (k = 0, soulevée de son clou) et portée (k = 1) : tirée vers lui et vers le côté au-dessus de la
+   * caisse et du tube (son manche passe à côté de la tête), tournée le long de la jambe, puis descendue devant le bord
+   * de la table.
+   */
+  function decroche(i, k, tv, pl, qp, out) {
+    priseDe(cles.repos[i], 0, 0, _o2).y += 0.03;
+    priseCorps(i, tv, pl, _g);
+    const k1 = lisse(k / 0.55), k2 = lisse((k - 0.55) / 0.45);
+    // relevée de 8 cm d'abord : la mâchoire crochet ouverte pend à 0,48 m sous la main, elle passe au-dessus du tube
+    _o2.set(mix(_o2.x, _g.x, k1), _o2.y + 0.08 * lisse(k / 0.2), mix(_o2.z, -1.4, k1)).lerp(_g, k2);
+    return portee(_qa.copy(qRepos[i]).slerp(qp, k1), _o2, out);
+  }
+  /** Tour de la clé appuyée (rad, autour de +x) pendant la poussée, kf : 0 → 1 ; le premier tiers, le manche s'appuie et serre. */
+  const tourForce = (kf) => COURSE * lisse((kf - 0.3) / 0.7);
+  /** Relevé du manche (degrés) : relevé (LEVE) pour coiffer le tube et pour l'ôter, appuyé (0) pour serrer. */
+  const releve = (u) => LEVE * (1 - lisse((u - C.ferme) / ((C.force - C.ferme) * 0.3)) + lisse((u - C.force) / (C.ouvre - C.force)));
+  /**
+   * Repère de la clé i au temps tv, séquence s ; ouverture de sa mâchoire crochet (phiC[i]) et relevé de son manche
+   * (psiC[i]). Comme dans le catalogue : mâchoire ouverte et manche relevé, la clé coiffe le tube ; la mâchoire se
+   * referme, le manche s'appuie (la coche presse l'ergot : la clé serre), puis la clé tourne.
+   */
+  function poseCle(i, s, tv, pl, out) {
+    const u = tv - (s ? V.cles2 : V.table), appuie = (s === 0) === (i === 1), qp = qPorte[appuie ? 0 : 1][i];
+    phiC[i] = cles.OUVERT; psiC[i] = 0;
+    if (u < C.prise) return out.copy(cles.repos[i]);
+    if (u < C.leve) return out.copy(cles.repos[i]).premultiply(_mb.makeTranslation(0, 0.03 * lisse((u - C.prise) / (C.leve - C.prise)), 0));
+    if (u < C.porte) return decroche(i, (u - C.leve) / (C.porte - C.leve), tv, pl, qp, out);
+    if (u >= C.sc) { // raccrochée : remontée au-dessus de la table, puis posée sur son clou
+      if (u < C.monte) return decroche(i, 1 - (u - C.sc) / (C.monte - C.sc), tv, pl, qp, out);
+      return out.copy(cles.repos[i]).premultiply(_mb.makeTranslation(0, 0.03 * (1 - lisse((u - C.monte) / (C.pose - C.monte))), 0));
+    }
+    if (u < C.s1 || u >= C.porte2) return portee(qp, priseCorps(i, tv, pl, _o2), out);
+    // sur le tube : rotation autour de +x (psi), mâchoire fermée de C.contact à C.ouvre, manche relevé sauf pour serrer
+    const kf = borne((u - C.ferme) / (C.force - C.ferme));
+    const psi = appuie ? tourForce(kf) : 0.03 * Math.sin(Math.PI * lisse((kf - 0.3) / 0.7)); // celle qu'on retient cède à peine
+    enPrise(i, s, pl, psi, out);
+    phiC[i] = cles.OUVERT * (1 - lisse((u - C.contact) / (C.ferme - C.contact)) + lisse((u - C.force) / (C.ouvre - C.force)));
+    psiC[i] = releve(u);
+    if (u >= C.approche && u < C.recule) { // approche le long de APPROCHE, et recul
+      const kr = u < C.ouvre ? 1 - lisse((u - C.approche) / (C.contact - C.approche)) : lisse((u - C.ouvre) / (C.recule - C.ouvre));
+      _o.setFromMatrixPosition(out).addScaledVector(_ap, 0.08 * kr);
+      return out.setPosition(_o);
+    }
+    // entre portée et le départ de l'approche : la clé avance d'abord à côté de lui (loin du ventre), à la hauteur
+    // d'arrivée, puis vient au-dessus (ou au-dessous) du tube et arrive le long de APPROCHE ; elle se couche (manche
+    // vers l'aide-foreur) seulement près du tube, et se redresse dès qu'elle le quitte
+    const k = u < C.approche ? (u - C.s1) / (C.approche - C.s1) : 1 - (u - C.recule) / (C.porte2 - C.recule);
+    psiC[i] *= lisse(k); // le manche se relève en chemin (pendue et portée, il est appuyé)
+    _o2.setFromMatrixPosition(out).addScaledVector(_ap, 0.08); // départ de l'approche
+    _qb.setFromRotationMatrix(out);
+    portee(qp, priseCorps(i, tv, pl, _g), _mb);
+    _o.setFromMatrixPosition(_mb); // mâchoire de la clé portée
+    _o3.copy(_o2).addScaledVector(_ap, 0.15); // sur la ligne d'approche
+    _xt.set(_o.x, _o3.y + (_ap.y > 0.5 ? 0.25 : 0), _o3.z); // à côté de lui, à la distance d'arrivée (plus haut s'il coiffe le tube par-dessus)
+    const kk = lisse(k), a = (1 - kk) ** 3, b2 = 3 * (1 - kk) ** 2 * kk, c = 3 * (1 - kk) * kk * kk, d = kk ** 3;
+    _o.multiplyScalar(a).addScaledVector(_xt, b2).addScaledVector(_o3, c).addScaledVector(_o2, d);
+    _qa.copy(qp).slerp(_qb, lisse((k - 0.35) / 0.65));
+    return out.compose(_o, _qa, _un);
+  }
+  /** Clés au temps tv : posées (ou pendues) ; rend la séquence en cours (−1 : aucune). */
+  function poserCles(tv, pl) {
+    const s = pl ? sequenceCles(tv) : -1;
+    if (s < 0) { if (cles.ok) cles.ranger(); return s; }
+    for (let i = 0; i < 2; i++) { poseCle(i, s, tv, pl, Mc[i]); cles.poser(i, Mc[i], phiC[i], psiC[i]); }
+    return s;
+  }
+  /** Rotation du boîtier par la clé pendant le décollage (sens du dévissage). */
+  const casse = (tv) => tourForce(borne((tv - V.table - C.ferme) / (C.force - C.ferme)));
+
   /** Marteau, bloc et carotte rangés (vidage pas commencé) : la carotte n'est pas montrée. */
   function ranger() {
     for (const m of marteau) poserMobile(m, _m.identity());
     if (blocP) poserMobile(blocP, _m.identity());
+    if (cles.ok) cles.ranger();
     carotte.count = 0;
   }
 
@@ -250,30 +405,53 @@ export function creerVidage(groupe, { rTube, q0, cap0 }) {
       _v.copy(cBloc).lerp(fin, k); _v.y += 0.12 * Math.sin(Math.PI * k);
       poserMobile(blocP, _m.makeTranslation(_v.x - cBloc.x, _v.y - cBloc.y, _v.z - cBloc.z));
     }
+    // --- clés à tube : pendues au panneau, sauf pendant leurs deux séquences
+    const seqC = poserCles(tube ? tv : V.fin, pl);
     if (tv >= V.fin || !tube) { if (boitier) { boitier.position.set(-0.025, 0, 0); boitier.rotation.set(0, 0, 0); } return null; }
     const tenir = (i, p, axe = X, recul = 0.075, poids = 1) => { const m = mains[i]; m.p.copy(p); m.axe.copy(axe); m.recul = recul; m.poids = poids; return m; };
     regard.set(-6.6, 1.06, -1.95);
-    // --- boîtier d'arrache-carotte
-    const tw = (k) => -3 * 2 * Math.PI * k; // 3 tours
+    // --- boîtier d'arrache-carotte : décollé à la clé (CASSE), dévissé à la main (3 tours), posé dans la rangée avant ;
+    // repris, levé devant les yeux (arrache-carotte regardé), revissé à la main, serré à la clé (le tube tourne)
+    const tw = (k) => 3 * 2 * Math.PI * k; // 3 tours, dans le sens du dévissage
+    const CASSE = casse(Infinity);
     const enMonde = (p) => { boitier.position.set(p.x - T.x, p.y - T.y, p.z - T.z); boitier.rotation.set(0, 0, 0); };
     const bout = (out) => out.set(pl.x - 0.025 + 0.062, pl.y, pl.z); // boîtier sorti de son filet, au bout du tube à sa place
+    const VUE = _f.set(S6.x + 0.06, 1.43, Z_A - 0.3); // devant les yeux de l'aide-foreur (debout en S6)
+    const A_VUE = 1.1; // presque debout, son bout ouvert tourné vers les yeux (rad, valeur d'aspect)
     if (boitier) {
       boitier.position.set(-0.025, 0, 0); boitier.rotation.set(0, 0, 0);
-      if (tv < V.table + 0.3) { /* en place */ }
-      else if (tv < V.devisse) { const k = borne((tv - V.table - 0.3) / (V.devisse - V.table - 0.9)); boitier.rotation.x = tw(lisse(k)); boitier.position.x = -0.025 + 0.012 * k + 0.05 * lisse((tv - V.devisse + 0.6) / 0.6); }
+      if (tv < V.table + C.ferme) { /* en place */ }
+      else if (tv < V.dev0 + 0.3) boitier.rotation.x = casse(tv);
+      else if (tv < V.devisse) { const k = borne((tv - V.dev0 - 0.3) / (V.devisse - V.dev0 - 0.9)); boitier.rotation.x = CASSE + tw(lisse(k)); boitier.position.x = -0.025 + 0.012 * k + 0.05 * lisse((tv - V.devisse + 0.6) / 0.6); }
       else if (tv < V.pose) { const k = lisse((tv - V.devisse) / (V.pose - V.devisse)); bout(_a).lerp(CASE, k); _a.y += 0.1 * Math.sin(Math.PI * k); enMonde(_a); }
       else if (tv < V.bloc + 0.8) enMonde(CASE);
-      else if (tv < V.bloc + 1.8) { const k = lisse((tv - V.bloc - 0.8) / 1.0); _a.copy(CASE).lerp(bout(_b), k); _a.y += 0.1 * Math.sin(Math.PI * k); enMonde(_a); }
-      else if (tv < V.revisse - 0.3) { const k = borne((tv - V.bloc - 1.8) / (V.revisse - V.bloc - 2.1)); boitier.position.x = -0.025 + 0.062 * (1 - lisse(k / 0.15)); boitier.rotation.x = tw(1 - lisse(k)); }
+      else if (tv < V.vis0) { // levé devant les yeux, puis porté au bout du tube
+        const k1 = lisse((tv - V.bloc - 0.8) / 0.8), k2 = lisse((tv - V.verif) / (V.vis0 - V.verif));
+        _a.copy(CASE).lerp(VUE, k1); _a.y += 0.06 * Math.sin(Math.PI * k1);
+        _a.lerp(bout(_b), k2); _a.y += 0.08 * Math.sin(Math.PI * k2);
+        enMonde(_a);
+        const kv = k1 * (1 - k2);
+        boitier.rotation.set(0, Math.PI / 2 * kv, -(A_VUE + 0.12 * Math.sin((tv - V.bloc) * 2.2)) * kv);
+      } else if (tv < V.vis - 0.3) { const k = borne((tv - V.vis0) / (V.vis - V.vis0 - 0.3)); boitier.position.x = -0.025 + 0.062 * (1 - lisse(k / 0.15)); boitier.rotation.x = CASSE + tw(1 - lisse(k)); }
+      else boitier.rotation.x = CASSE;
     }
     const caseMonde = (out) => (boitier ? out.copy(boitier.position).add(T) : out.set(T.x - 0.025, T.y, T.z));
     // --- mains (gauche : 0, droite : 1) ; chaque geste prend et lâche en douceur
-    if (tv >= V.table - 0.6 && tv < V.range + 0.6) { // la gauche tient le tube : boîtier, puis tube couché dans C3
-      tenir(0, _a.set(T.x - mix(0.16, 0.34, lisse((tv - V.pose) / 0.8)), T.y, T.z), X, 0.075, fondu(tv, V.table - 0.6, V.range + 0.6, 0.8, 0.6));
+    if (seqC >= 0) { // clés à tube : chaque main tient le manche d'une clé
+      const tA = seqC ? V.cles2 : V.table, u = tv - tA, w = fondu(tv, tA + C.main, tA + C.lache, 0.9, C.lache - C.pose);
+      for (let i = 0; i < 2; i++) {
+        priseDe(Mc[i], u, psiC[i], _a, _b);
+        tenir(i, _a, _b, 0.035, w);
+      }
+      if (u < C.porte - 0.3 || u >= C.sc) regard.set(X_SC, 1.3, -2.09); // les clés au panneau
+      else regard.set(pl.x - 0.1, pl.y, pl.z); // le bout du tube
     }
-    if (tv >= V.table - 0.6 && tv < V.devisse) { // la droite tourne le boîtier
-      const va = 0.02 * Math.sin(tv * 9) * fondu(tv, V.table, V.devisse - 0.6, 0.3);
-      tenir(1, caseMonde(_a).add(_b.set(0, va, 0)), X, 0.06, lisse((tv - V.table + 0.6) / 0.8));
+    if (tv >= V.dev0 - 0.6 && tv < V.range + 0.6) { // la gauche tient le tube : boîtier, puis tube couché dans C3
+      tenir(0, _a.set(T.x - mix(0.16, 0.34, lisse((tv - V.pose) / 0.8)), T.y, T.z), X, 0.075, fondu(tv, V.dev0 - 0.6, V.range + 0.6, 0.8, 0.6));
+    }
+    if (tv >= V.dev0 - 0.6 && tv < V.devisse) { // la droite tourne le boîtier
+      const va = 0.02 * Math.sin(tv * 9) * fondu(tv, V.dev0, V.devisse - 0.6, 0.3);
+      tenir(1, caseMonde(_a).add(_b.set(0, va, 0)), X, 0.06, lisse((tv - V.dev0 + 0.6) / 0.8));
       regard.copy(T);
     } else if (tv >= V.devisse && tv < V.pose + 0.5) { // la droite porte le boîtier dans la rangée avant
       tenir(1, caseMonde(_a), X, 0.06, 1 - lisse((tv - V.pose) / 0.5));
@@ -315,12 +493,15 @@ export function creerVidage(groupe, { rTube, q0, cap0 }) {
       tenir(1, _a.set(_v.x, _v.y + hBloc / 2 - 0.01, _v.z), Z, 0.05, fondu(tv, bA - 0.1, bF + 0.6, 0.6, 0.5));
       regard.copy(_v);
     }
-    // --- reprend le boîtier, le porte au bout du tube et le revisse
-    if (tv >= V.bloc + 0.1 && tv < V.revisse) {
-      tenir(1, caseMonde(_a), X, 0.06, fondu(tv, V.bloc + 0.1, V.revisse, 0.6));
-      if (tv >= V.bloc + 1.6) {
-        mains[1].p.y += 0.02 * Math.sin(tv * 9) * fondu(tv, V.bloc + 1.9, V.revisse - 0.4, 0.3);
-        tenir(0, _a.set(T.x - 0.16, T.y, T.z), X, 0.075, fondu(tv, V.bloc + 1.6, V.revisse, 0.6));
+    // --- reprend le boîtier, le lève devant ses yeux (arrache-carotte), le porte au bout du tube et le revisse
+    if (tv >= V.bloc + 0.1 && tv < V.vis) {
+      const axe = boitier ? _b.set(1, 0, 0).applyQuaternion(boitier.quaternion) : X;
+      // devant les yeux, il le tient par le bout opposé : le bout tourné vers lui reste dégagé
+      const kv = lisse((tv - V.bloc - 0.8) / 0.8) * (1 - lisse((tv - V.verif) / (V.vis0 - V.verif)));
+      tenir(1, caseMonde(_a).addScaledVector(axe, 0.065 * kv), axe, mix(0.06, 0.045, kv), fondu(tv, V.bloc + 0.1, V.vis, 0.6));
+      if (tv >= V.vis0 - 0.2) {
+        mains[1].p.y += 0.02 * Math.sin(tv * 9) * fondu(tv, V.vis0 + 0.1, V.vis - 0.4, 0.3);
+        tenir(0, _a.set(T.x - 0.16, T.y, T.z), X, 0.075, fondu(tv, V.vis0 - 0.2, V.vis, 0.6));
       }
       regard.copy(caseMonde(_a));
     }
@@ -330,13 +511,20 @@ export function creerVidage(groupe, { rTube, q0, cap0 }) {
   /** Ligne « en ce moment » pendant le vidage. */
   function phase(tv) {
     if (tv < V.table) return 'L\'aide-foreur (helper) va vider le tube plein à la table à carottes (core table), hors de l\'enceinte.';
-    if (tv < V.pose) return 'Il dévisse le boîtier d\'arrache-carotte (core lifter case).';
+    if (tv < V.table + C.s1) return 'Il prend les deux clés à tube (tube wrenches) au panneau.';
+    if (tv < V.table + C.ouvre) return 'Une clé retient le tube, l\'autre décolle le boîtier d\'arrache-carotte (core lifter case).';
+    if (tv < V.table + C.lache) return 'Il raccroche les clés au panneau.';
+    if (tv < V.pose) return 'Il finit de dévisser le boîtier à la main.';
     if (tv < V.range) return 'Il couche le tube sur une rangée vide de la caisse à carottes (core box).';
     if (tv < V.tire) return 'Il frappe le tube au marteau à carotte (core knocker) pour décoller la carotte.';
     if (tv < V.r2) return 'Il tire le tube vers lui : la carotte (core) sort et reste dans la rangée.';
     if (tv < V.remet) return 'Il remet le tube vide à sa place.';
     if (tv < V.bloc) return 'Il pose le bloc de profondeur (depth block) au bout de la course.';
-    if (tv < V.revisse) return 'Il revisse le boîtier d\'arrache-carotte : le tube est prêt pour la course suivante.';
+    if (tv < V.verif) return 'Il regarde dans le boîtier si l\'arrache-carotte (core lifter) est usé.';
+    if (tv < V.vis) return 'Il revisse le boîtier à la main.';
+    if (tv < V.cles2 + C.s1) return 'Il reprend les deux clés à tube.';
+    if (tv < V.cles2 + C.ouvre) return 'Une clé retient le boîtier, l\'autre serre le tube : le tube est prêt pour la course suivante.';
+    if (tv < V.revisse) return 'Il raccroche les clés au panneau.';
     if (tv < V.fin) return 'Il retourne devant la porte surveiller la foreuse.';
     return null;
   }
