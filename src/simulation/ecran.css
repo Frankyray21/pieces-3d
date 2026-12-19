@@ -44,6 +44,7 @@
 .sm-retour:hover { border-color: #3a4757; }
 .sm-titre { display: grid; line-height: 1.15; min-width: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
 .sm-titre strong { font: 700 22px/1.05 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sm-version { align-self: center; color: var(--muted); font: 500 13px/1 'IBM Plex Mono', ui-monospace, monospace; white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
 .sm-titre span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sm-barre-outils { margin-left: auto; display: flex; gap: 8px; }
 .sm-barre-outils .sm-btn { min-height: var(--pouce); }
@@ -232,6 +233,7 @@
 @media (max-width: 720px), (max-height: 500px) {
   .sm-titre span { display: none; }
   .sm-titre strong { font-size: 18px; }
+  .sm-version { font-size: 11px; }
   .sm-retour { padding: 0 10px 0 6px; }
   .sm-retour span { display: none; }
   .sm-retour { width: var(--pouce); justify-content: center; padding: 0; }
