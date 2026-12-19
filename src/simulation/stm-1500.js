@@ -35,6 +35,7 @@ import { creerPersonnage, allure } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
+import { creerVidage } from './vidage-carotte.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
@@ -440,6 +441,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     tete.add(lance);
     g.add(tete);
     g.userData.tete = tete;
+    g.userData.boitier = g.children[1]; // boîtier d'arrache-carotte (dévissé au vidage de la carotte, vidage-carotte.js)
     g.matrixAutoUpdate = false;
     g.visible = false;
     return g;
@@ -638,6 +640,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // d'abord écarté de côté presque dans la pente du mât (le bas du tube sort de la tête), puis mis à plat
     q.slerpQuaternions(_rq0, _rI, k < 0.3 ? 0.17 * (k / 0.3) : 0.17 + 0.83 * lisse((k - 0.3) / 0.3));
   }
+  /** Bout avant du tube (repère local du tube) posé à sa place, son centre en c. */
+  const boutPlace = (c, out) => out.set(c.x + TUBE_L / 2, c.y, c.z);
+  const _vb = new THREE.Vector3(), _vb2 = new THREE.Vector3();
+  let vidMains = null; // mains et regard de l'aide-foreur pendant le vidage de la carotte (vidage.poser)
   function poserRecup(mMat, T, r) {
     const bout = ROD.x0 + e.tige;
     const t0 = e.etape === 4 ? Math.round(e.profondeur / ROD_L) : e.tiges; // tiges du train avant l'ajout
@@ -666,10 +672,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     poserTete(1, false);
     if (e.etape !== 4) {
       tubePlein.visible = true;
-      tubeEn(tubePlein, PLACES[e.tiges % 2], _rI.identity());
       recupVu.tube = tubePlein;
+      // pendant le forage : vidé à la table à carottes (vidage-carotte.js), il finit à sa place, boîtier revissé
+      if (e.vid) { vidMains = vidage.poser(e.tv, boutPlace(PLACES[e.tiges % 2], _vb), e.vRun, tubePlein, tubePlein.userData.boitier); return; }
+      vidMains = null;
+      vidage.ranger();
+      tubeEn(tubePlein, PLACES[e.tiges % 2], _rI.identity());
       return;
     }
+    // étape 5 : la carotte vidée reste dans la caisse (le tube vidé est le tube vide qui attend sur la table)
+    vidMains = null;
+    if (e.vid) vidage.poser(vidage.DUREE, null, e.vRun, null, tubePlein.userData.boitier); else vidage.ranger();
     tubePlein.visible = false;
     if (r.tube !== null && r.tube - TUBE_L < bout + 0.02) {
       tubePlein.visible = true;
@@ -742,6 +755,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // est dans l'enceinte, le foreur lui fait signe de sortir ; il sort, ferme la porte, pousse le verrou (voyant vert).
   // (il marche moins vite pour descendre ou monter la marche de la plateforme, 0,23 m, qu'il passe côté porte : x0)
   const enc = creerEnceinte(porte, { lent: (x) => 0.45 + 0.55 * lisse((Math.abs(x - PLATEFORME.x0) - 0.2) / 0.3) });
+  // Vidage du tube plein à la table à carottes pendant le forage de la passe suivante (vidage-carotte.js) : l'aide-foreur
+  // part de devant la porte fermée et y revient ; la carotte de la course reste dans la caisse.
+  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, q0: enc.Q0, cap0: enc.CAP_DEHORS });
+  vivant.add(vidage.objet);
+  const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
   const S_MARCHE = enc.sortie(POSTE_E, CAP_VEILLE); // étape 1 : avant la mise en marche
   const E_EM = enc.entree(POSTE_E, 0); // étape 5 : tout arrêté, il entre dévisser l'émerillon…
   const S_EM = enc.sortie(POSTE_E, 0); // … et sort avant le treuil
@@ -806,6 +824,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   function trajetAide(t, out) {
     const p = out.p, b = enceinteA(e.etape, t, out.b);
     out.kv = 0; // face à la table (0 → 1)
+    if (!b.dedans && vidEnCours()) { // dehors pendant le forage : il vide le tube plein à la table à carottes
+      const tv = Math.max(0, Math.min(vidage.DUREE, e.tv + (t - e.t) * e.kv));
+      vidage.trajet(tv, out, boutPlace(PLACES[e.tiges % 2], _vb2));
+      out.d += b.d;
+      return out;
+    }
     if (!b.dedans) { p.copy(b.p); out.cap = b.cap; out.d = b.d; return out; } // dehors, ou qui sort ou entre
     const u = (a, b) => lisse((t - a) / (b - a));
     const t0 = Math.round(e.profondeur / ROD_L), iA = (t0 + 1) % 2, iR = t0 % 2;
@@ -984,7 +1008,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       poids[0] = poids[1] = fondu(tE, 1.0, 3.6, 1.1, 1.3);
       if (tE >= 3.6) { mains[0] = mains[1] = null; prises[0] = prises[1] = null; }
     };
-    if (!b.dedans) { // dehors, ou qui sort ou entre par la porte (enceinte.js) : mains sur la poignée et le verrou
+    if (!b.dedans && vidMains && vidEnCours()) { // vidage de la carotte à la table (vidage-carotte.js)
+      for (let i = 0; i < 2; i++) {
+        const m = vidMains.mains[i];
+        if (m.poids <= 0.001) continue;
+        mains[i] = serrer(i, mainsA[i].copy(m.p), m.axe, m.recul);
+        poids[i] = m.poids; serre[i] = m.serre;
+      }
+      // il regarde son travail ; en marchant vers la porte (ou en partant d'elle), devant lui
+      if (e.tv >= vidage.V.revisse || e.tv < vidage.V.table * 0.6) devant(regard); else regard.copy(vidMains.regard);
+    } else if (!b.dedans) { // dehors, ou qui sort ou entre par la porte (enceinte.js) : mains sur la poignée et le verrou
       if (b.wG > 0) { mains[0] = serrer(0, mainsA[0].copy(b.gauche.point), b.gauche.axe); poids[0] = b.wG; }
       if (b.wD > 0) { mains[1] = serrer(1, mainsA[1].copy(b.droite.point), b.droite.axe); poids[1] = b.wD; }
       if (b.salut > 0) { // main droite levée, ouverte : il a compris le signe du foreur
@@ -1224,6 +1257,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     avance: S, tige: -ROD_L, rotation: 0, angleTige: 0, rpm: 0,
     neuve: null, // { x, y, a } : nouvelle tige (repère du mât)
     eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01, humid: 0, brume: 0,
+    vid: false, tv: 0, kv: 1, vRun: 0, // vidage de la carotte à la table : en cours, temps du vidage, vitesse, tige
   };
   // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
   // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
@@ -1282,7 +1316,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (e.etape === 0) {
       const marche = hydro && e.t > T_MARCHE; // l'aide-foreur est sorti, porte verrouillée : le foreur démarre
       rpmCible = marche ? TR_MIN : 0; eauCible = marche ? 1 : 0; e.mandrin = true; e.serre = false;
-      if (e.t > D.marche) { e.etape = 1; e.t = 0; }
+      if (e.t > D.marche) { e.etape = 1; e.t = 0; e.vid = false; } // au départ, le tube sur la table est vide
     } else if (e.etape === 1 || e.etape === 3) {
       rpmCible = hydro ? TR_MIN : 0; eauCible = 1; e.mandrin = true; e.serre = false;
       const d = hydro ? vitesseForage * dt * (e.rpm / TR_MIN) : 0;
@@ -1318,7 +1352,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       }
       // D.ajout (comme POMPE) est en temps de l'étape (e.t), pas en temps de l'ancienne chronologie (T = tA(e.t)) : comparer
       // T ajoutait DR (environ 110 s) d'attente sans rien après le tube verrouillé
-      if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; }
+      if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; e.vid = true; e.tv = 0; e.vRun = e.tiges; }
+    }
+    // Vidage de la carotte à la table pendant les étapes 1 à 3 : en temps réel, accéléré s'il ne reste pas assez de
+    // forage pour le finir (forage accéléré ×120, par exemple)
+    if (e.vid && e.etape >= 1 && e.etape <= 3 && e.tv < vidage.DUREE) {
+      const v = Math.max(1e-6, vitesseForage);
+      const reste = e.etape === 1 ? e.avance / v + D.reprise + S2 / v : e.etape === 2 ? Math.max(0, D.reprise - e.t) + S2 / v : e.avance / v;
+      e.kv = Math.max(1, (vidage.DUREE - e.tv + 0.5) / Math.max(0.5, reste));
+      e.tv = Math.min(vidage.DUREE, e.tv + dt * e.kv);
     }
     // Rotation : montée et descente amorties (inertie de la broche et du moteur).
     e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * (rpmCible > e.rpm ? 1.4 : 2.2)));
@@ -1345,7 +1387,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     copier: copierEtat,
     remettre: (x, s) => { Object.assign(x, s); },
     brute: () => (e.etape === 1 ? 1 - e.avance / S : e.etape === 3 ? 1 - e.avance / S2 : e.t / DUREES[e.etape]),
-    synthese: { 0: { depuis: 1, faire: (s) => ({ ...s, etape: 0, t: 0, rpm: 0, eau: 0, mandrin: true, serre: false, neuve: null }) } },
+    synthese: { 0: { depuis: 1, faire: (s) => ({ ...s, etape: 0, t: 0, rpm: 0, eau: 0, mandrin: true, serre: false, neuve: null, vid: false, tv: 0 }) } },
   });
   const avancer = cycle.avancer;
 
@@ -1576,6 +1618,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if (T >= T_MARCHE) return 'Le foreur démarre : la broche (spindle) monte à 900 tr/min, l\'eau de forage passe.';
       return TXT_PORTE[enceinteA(0, T, _bP).phase] ?? null;
     }
+    if (vidEnCours() && e.tv < vidage.DUREE) return vidage.phase(e.tv);
     if (e.etape !== 4) return null;
     const i = PHASES.findIndex(([t]) => T < t);
     if (i < 0) return null;
