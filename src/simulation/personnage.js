@@ -358,6 +358,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   (facultatif, { point, axe } : point de l'axe de ce que la main tient et direction de cet axe ; la main s'y
    *   referme), serre: [g, d] (facultatif, 0 → 1 : main fermée ; 1 par défaut), regard: Vector3|null, balance: { phase, ampleur }|null, souffle: temps (s) pour la respiration,
    *   penche: rad (facultatif : le tronc penché de cet angle au lieu de se pencher de lui-même vers les mains),
+   *   penchePlus: rad (facultatif : ajouté au penché du tronc, pour se baisser sous une charge), plie: m (facultatif :
+   *   bassin descendu d'autant, genoux pliés),
    *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit) }.
    */
   function poser(e) {
@@ -388,7 +390,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       if (monte.dt > 0 && monte.dt < 0.25 && monte.base !== null) y = Math.min(y, monte.base + 0.6 * monte.dt);
     }
     monte.y = y;
-    B.y = y + (e.bob || 0);
+    B.y = y + (e.bob || 0) - (e.plie || 0); // (plie : il fléchit les genoux, pieds à plat)
     // le modèle est tourné du cap, son bassin sur B
     qCap.setFromAxisAngle(HAUT, e.cap);
     qCapI.copy(qCap).invert();
@@ -411,6 +413,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.43 - milieu.y) * 0.7)) * force;
     }
     if (e.penche !== undefined && e.penche !== null) penche = e.penche;
+    if (e.penchePlus) penche += e.penchePlus;
     const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
     for (let k = 0; k < VERTEBRES.length; k++) {
       D[VERTEBRES[k]].setFromAxisAngle(HAUT, tourne * PART_TOURNE[k]).multiply(_q.setFromAxisAngle(AXE_X, (penche + sf) * PART_PENCHE[k]));
