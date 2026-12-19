@@ -24,6 +24,11 @@ import { creerCoupe } from './coupe.js';
 import { QUIZ } from './quiz.js';
 import { installerCouches } from './couches.js';
 
+/* global __VERSION__, __VERSION_DATE__ */
+// Version du site affichée dans la barre du haut (même numéro que l'accueil), pour savoir quelle version on regarde
+const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
+const DATE_VERSION = typeof __VERSION_DATE__ !== 'undefined' ? __VERSION_DATE__ : '';
+
 const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const CLE_AIDE = 'pieces3d.simulation.aide-vue';
 const CLE_QUIZ = 'pieces3d.simulation.quiz';
@@ -99,6 +104,7 @@ function monter(app, id, options, relancer) {
       <a class="sm-retour" href="#" aria-label="Retour aux simulations">${ICONES.prec}<span>Simulations</span></a>
       <div class="sm-titre"><strong>${esc(M.titre)}</strong><span id="sous"></span></div>
       <div class="sm-barre-outils">
+        <span class="sm-version" title="Version du site${DATE_VERSION ? ` (publiée le ${esc(DATE_VERSION)})` : ''}">v${esc(VERSION)}</span>
         <button type="button" class="sm-btn sm-icone" id="plein" aria-pressed="false" aria-label="Plein écran" title="Plein écran (F)" hidden>${ICONES.plein}</button>
         <button type="button" class="sm-btn sm-icone" id="reglages" aria-expanded="false" aria-controls="panReglages" aria-haspopup="dialog" title="Réglages">${ICONES.reglages}<span>Réglages</span></button>
       </div>
