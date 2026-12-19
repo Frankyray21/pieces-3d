@@ -1767,9 +1767,22 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     rouge: C_ROUGE, ouvre: C_ROUGE, entre: C_ROUGE,
     dedans: 'L\'aide-foreur est dans l\'enceinte : porte ouverte, voyant rouge, aucune fonction hydraulique ne marche.',
   };
+  // Consignes courtes de la manutention du tube intérieur (poids estimé : tube BQ de 3 m, carotte et tête)
+  const MANUT = {
+    doigts: 'Mains sur le tube : jamais les doigts entre le tube et le diabolo (roller).',
+    dos: 'Dos droit, plie les genoux. Tube plein : environ 20 kg (valeur non validée).',
+    marteau: 'Lunettes et gants : des éclats peuvent sauter quand on frappe le tube.',
+  };
   function consigneEnCours() {
+    // vidage de la carotte à la table, pendant le forage (hors de l'enceinte) : le marteau à carotte
+    if (vidEnCours() && e.tv >= vidage.V.range && e.tv < vidage.V.tire) return MANUT.marteau;
     if (e.etape !== 0 && e.etape !== 4) return null;
     const T = e.t, b = enceinteA(e.etape, T, _bP);
+    // manutention du tube, porte ouverte (la porte et l'hydraulique restent affichées dans les mesures)
+    if (e.etape === 4 && b.phase === 'dedans') {
+      if ((T >= PO.tube && T < RC.main) || (T >= RC.axe - 1 && T < PO.s2)) return MANUT.doigts;
+      if (T >= RC.main && T < RC.axe - 1) return MANUT.dos;
+    }
     if (b.bloc || b.dedans) return CONSIGNES[b.phase] ?? null;
     // juste après le voyant vert, jusqu'au démarrage de la fonction
     const vert = (t0) => T >= t0 && T < t0 + 2.5;
