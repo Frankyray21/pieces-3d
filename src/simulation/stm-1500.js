@@ -882,7 +882,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   };
   const CAP_DESC = 0.35; // (rad) il descend la marche presque face au mât, le tube devant lui, à peine tourné vers la porte
   const L_ALLER = ALLER.getLength(), L_RETOUR = RETOUR.getLength(), L_TABLE = POSTE_A.z - Z_TABLE;
-  const L_DESC = POSTE_T.distanceTo(POSTE_B), TOUR = 0.25; // pas sur place par radian tourné (m)
+  const L_DESC = POSTE_T.distanceTo(POSTE_B), TOUR = 0.7; // pas sur place par radian tourné (m) : un pas pour 45° environ (valeur non validée)
   const DEMI = Math.PI / 2;
   // tirage : la main gauche (côté tête) prend le tube à 0,5 m du bout des tiges, la droite à 0,64 m ; chaque coup
   // tire le tube d'un dixième de sa course (environ 0,25 m)
@@ -1339,6 +1339,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // part des pas qui le fait avancer (le reste : il tourne sur place) : le pied posé reste fixe au sol (allure)
     const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
+    pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
     allure(_ta.p, _ta.cap, _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     _am.copy(machine.matrix).multiply(mMat); // repère du mât → monde
     _aAxe.set(1, 0, 0).transformDirection(_am); // axe des tiges (vers le collet)

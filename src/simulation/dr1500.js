@@ -365,6 +365,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
     const vPas = Math.min(v, dep / (t + 0.12 - Math.max(0, t - 0.12)) + 0.3);
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
+    pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
     allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     const f = _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), g = _ag.set(f.z, 0, -f.x); // devant, gauche
     for (let i = 0; i < 2; i++) epA[i].copy(_ta.p).addScaledVector(g, (i ? -1 : 1) * aide.mesures.demiEpaules).setY(SOL_PL + aide.mesures.hauteurEpaule);
