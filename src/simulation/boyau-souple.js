@@ -36,7 +36,7 @@ export class BoyauSouple {
    *  bout mobile, courbure : rayon de courbure minimal (m), obstacles : fonctions qui repoussent un point hors d'un
    *  volume (poutre, table…), physique : false pour garder la courbe calculée sans simulation. */
   constructor({ rayon, materiau, longueur = null, mou = 1.08, sol = 0, cote = null, segments = 56, cotes = 16, lissage = 4, raccord = null,
-    courbure = 0.2, amorti = 0.985, obstacles = null, physique = true }) {
+    courbure = 0.2, amorti = 0.985, obstacles = null, physique = true, contact = false }) {
     this.r = rayon; this.L = longueur; this.mou = mou; this.sol = sol + rayon;
     this.cote = cote ? cote.clone().normalize() : null;
     this.n = segments; this.m = cotes; this.k = lissage; // anneaux du tube par segment de la corde
@@ -44,6 +44,7 @@ export class BoyauSouple {
     this.pts = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
     this.prev = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
     this.pret = false;
+    this.contact = contact; // le boyau ne se traverse pas lui-même : là où il se croise, il passe par-dessus
     /** Col de cygne au bout mobile, { courbure } (m) : le boyau sort du raccord dans son axe puis tourne vers le bas en
      *  arc de ce rayon avant de pendre (le poids du boyau qui pend ne le casse pas net au raccord). Peut être changé
      *  à chaque image ; null = aucun. */
@@ -154,10 +155,14 @@ export class BoyauSouple {
     const N = Math.max(1, Math.min(96, Math.ceil(T / PAS - 1e-6))), h = T / N, chute = G * h * h;
     // distance minimale entre deux points séparés d'un point : rayon de courbure minimal
     const th = Math.min(1.2, l0 / Math.max(this.courbure, 1e-3)), dmin = 2 * l0 * Math.cos(th / 2);
+    // même rayon minimal sur de plus longues portées (4 et 8 segments) : le boyau résiste à la flexion comme du
+    // caoutchouc armé, le mou se couche en grandes boucles au lieu de se tasser en nœud
+    const Rc = Math.max(this.courbure, 1e-3), corde = (k) => (k * l0 < Math.PI * Rc ? 2 * Rc * Math.sin((k * l0) / (2 * Rc)) : 0);
+    const d4 = corde(4), d8 = corde(8);
     const w = (i) => (i <= 1 || i > n - nf ? 0 : 1);
     const col = this._kCol > 0.01, pasCol = col ? l0 / Math.max(this._rCol, 1e-3) : 0;
     let nf = 2; // points tenus au bout mobile (raccord, puis col de cygne)
-    const sol = this.sol, obs = this.obstacles, frot = 0.3;
+    const sol = this.sol, obs = this.obstacles, frot = 0.5;
     for (let s = 1; s <= N; s++) {
       for (let i = 2; i <= n - nf; i++) {
         const p = P[i], q = Q[i];
@@ -193,6 +198,18 @@ export class BoyauSouple {
         if (it & 1) for (let i = n - 1; i >= 0; i--) distance(P[i], P[i + 1], l0, w(i), w(i + 1), false);
         else for (let i = 0; i < n; i++) distance(P[i], P[i + 1], l0, w(i), w(i + 1), false);
         for (let i = 0; i < n - 1; i++) distance(P[i], P[i + 2], dmin, w(i), w(i + 2), true);
+        if (d4) for (let i = 0; i < n - 3; i++) distance(P[i], P[i + 4], d4, w(i), w(i + 4), true);
+        if (d8) for (let i = 0; i < n - 7; i++) distance(P[i], P[i + 8], d8, w(i), w(i + 8), true);
+        if (this.contact && it >= ITERATIONS - 2) {
+          // croisement du boyau sur lui-même (boucle du mou au plancher) : les deux brins s'écartent d'un diamètre
+          const dm = 2 * this.r, saut = Math.max(6, Math.ceil((4 * this.r) / l0) + 2);
+          for (let i = 2; i <= n - nf; i++) for (let j = i + saut; j <= n - nf; j++) {
+            const a = P[i], b = P[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d2 = dx * dx + dy * dy + dz * dz;
+            if (d2 >= dm * dm) continue;
+            if (Math.abs(dy) < 0.3 * dm) { const e = (dm - Math.abs(dy)) / 2; if (dy >= 0) { b.y += e; a.y -= e; } else { a.y += e; b.y -= e; } } // l'un monte sur l'autre
+            else { const d = Math.sqrt(d2), k = (dm - d) / (2 * d); a.x -= dx * k; a.y -= dy * k; a.z -= dz * k; b.x += dx * k; b.y += dy * k; b.z += dz * k; }
+          }
+        }
         for (let i = 2; i <= n - nf; i++) {
           const p = P[i];
           for (const f of obs) f(p, this.r);
