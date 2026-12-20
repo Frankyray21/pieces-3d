@@ -645,7 +645,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // le laisse pendre au câble, côté foreuse (choix de François, 19 déc.), où il se balance un peu avant de s'arrêter.
   // Chemin vérifié contre le mât, le traîneau et le décor (essai collision.cjs). Valeurs d'aspect, non validées.
   const DEGAGE = 0.06;
-  const OV_COTE = { haut: 0.03, main: 0.05, cote: 0.43, recul: 0.10, bas: 0.085, leve: (3 * Math.PI) / 180, duree: 1.1 };
+  const OV_COTE = { haut: 0.03, main: 0.05, cote: 0.43, recul: 0.10, bas: 0.085, leve: 0, duree: 1.1 };
   const _oc = { m: new THREE.Matrix4(), p0: new THREE.Vector3(), q0: new THREE.Quaternion(), s: new THREE.Vector3(),
     ax: new THREE.Vector3(), lat: new THREE.Vector3(), hx: new THREE.Vector3(), top0: new THREE.Vector3(),
     a: new THREE.Vector3(), b: new THREE.Vector3(), qr: new THREE.Quaternion(), q: new THREE.Quaternion(),
@@ -668,7 +668,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const b1 = lisse(Math.min(1, kS / 0.6)), b2 = lisse((kS - 0.3) / 0.7);
     top.copy(o.top0).addScaledVector(HAUT_Y, C.haut * kA * (1 - b2) - C.bas * b2)
       .addScaledVector(o.lat, C.main * kA + (C.cote - C.main) * b1).addScaledVector(o.hx, -C.recul * b2);
-    // direction (haut → crochets) : tournée autour de l'axe latéral, bout des crochets levé (kA), puis il tombe et pend
+    // direction (haut → crochets) : tournée autour de l'axe latéral, bout des crochets levé de C.leve (kA ; 0 : soulevé
+    // de C.haut sans basculer, la main reste plus bas), puis il tombe et pend
     const aBas = -Math.acos(Math.max(-1, Math.min(1, -o.ax.y))); // de l'axe des tiges à la verticale
     let th = C.leve * kA + (aBas - C.leve) * lisse(kS);
     if (c.tau > 0) th += 0.07 * Math.exp(-c.tau / 0.9) * Math.sin((2 * Math.PI * c.tau) / 1.84); // il se balance
@@ -683,9 +684,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Le tube est tiré à la main jusqu'à ce que son bout avant sorte de l'arrière de la tête (le bout des tiges est dans
   // la broche creuse) ; le tube vide repart de là et glisse dans les tiges par son poids (trou descendant).
   const X_TETE = 0.45; // m, le long de l'axe, derrière le bout des tiges (l'arrière de la tête est à 0,36 m)
-  // coups de tirage, une main après l'autre (environ 0,22 m chacun) : coups courts, près de l'arrière de la tête, où le
-  // tube est le plus bas (pair : la main droite finit le dernier coup ; valeur non validée)
-  const N_TIR = 16;
+  // coups de tirage, une main après l'autre (environ 0,15 m chacun) : coups courts, près de l'arrière de la tête, où le
+  // tube est le plus bas ; chaque coup ne monte le poignet que de 7 cm environ (pair : la main droite finit le dernier
+  // coup ; valeur non validée)
+  const N_TIR = 24;
   /** Avancement du tirage à la main (0 → 1) : le tube avance pendant chaque coup. */
   function tirage(T) {
     const tau = Math.max(0, Math.min(1, (T - RC.decr) / (RC.main - RC.decr))) * N_TIR;
@@ -1024,7 +1026,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // tube repoussé de DEGAGE), là où il est le plus bas : il sort de la tête à hauteur d'épaule. La main qui tire le
   // tient par-dessous (poignet sous le tube, coude bas) ; l'autre l'a lâché et revient, ouverte, à côté du tube, côté
   // corps (OFF_TIR), pour le reprendre au même endroit. Valeurs d'aspect, non validées.
-  const TIR = [0.45, 0.45];
+  // X_PRISE : prise des coups (m du bout des tiges, avant DEGAGE) ; TIR : mains à RC.main (gauche : reprise du dernier
+  // coup, 6 cm sur le bas du tube sorti, la tête étant vide à X_PRISE ; droite : début de son dernier coup)
+  const X_PRISE = 0.45, TIR = [0.57, 0.45];
   const AVANCE_T = 0.09; // m, bassin avancé vers le tube au-dessus de l'avant des pieds (overshot, tirage)
   const AVANCE_G = 0.05; // m, et vers sa gauche (côté tête)
   const OFF_TIR = 0.13; // m, main qui revient : écartée du tube vers le corps
@@ -1477,6 +1481,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // vers RC.vSol : genoux pliés au plus bas à ce moment, valeurs non validées)
     const creux = (a, m0, m1, b) => (t >= a && t < b ? Math.min(lisse((t - a) / (m0 - a)), 1 - lisse((t - m1) / (b - m1))) : 0);
     // (au sol, genoux à peine pliés : le tube passe devant sa cuisse droite)
+    // (tirage à la main : genoux un peu fléchis, dos droit, pendant que le tube sort des tiges ; plie ≈ 2 cm, valeur non
+    // validée : plus bas, les poignets montent d'autant au-dessus des épaules)
+    if (t >= RC.decr - 0.6 && t < RC.main) return 0.15 * Math.min(lisse((t - RC.decr + 0.6) / 0.6), 1 - lisse((t - RC.main + 0.45) / 0.45));
     if (t >= RC.main && t < RC.bas) return Math.max(0.45 * creux(RC.sol - 0.6, RC.sol - 0.05, RC.sol + 0.25, RC.sol + 0.9), creux(RC.couche - 0.7, RC.couche + 0.05, RC.couche + 0.45, RC.bas));
     if (t >= RC.vide && t < RC.axe) return Math.max(creux(RC.vide, RC.vCouche - 0.4, RC.vCouche + 0.2, RC.vCouche + 0.9), 0.45 * creux(RC.vSol - 0.5, RC.vSol + 0.05, RC.vSol + 0.45, RC.vSol + 1.1));
     if (t >= RS.arrive && t < RS.leve) return Math.min(lisse((t - RS.arrive) / 1.1), 1 - lisse((t - RS.leve + 1.1) / 1.1)); // il prend la rod
@@ -1556,6 +1563,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
     pasAide.t = e.hPas; // (pied posé qui garde sa place et son orientation d'une image à l'autre, même quand l'étape change : allure)
     chargeAide(t, pasAide); // (tube porté d'un côté : il marche autrement ; allure, poser)
+    // entrée derrière la tête (PO.e2 → PO.tube) : le pied qui monte sur la plateforme monte moins vite (sinon la cheville
+    // bondit de 8,6 cm en une image ; valeur non validée)
+    pasAide.vMontee = e.etape === 4 && t >= PO.e2 && t < PO.tube ? 1.7 : 0;
     allure(_ta.p, _ta.cap, _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     // overshot et tirage (POSTE_T, au bord de la plateforme) : le bassin s'avance au-dessus de l'avant des pieds, vers
     // le tube (pieds posés, ils ne bougent pas), pour que les mains l'atteignent coudes fléchis ; revient à RC.main
@@ -1658,7 +1668,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       prisesA[i].point.copy(_mq).addScaledVector(_mo, sC);
       mains[i] = mainsA[i].copy(prise(_mt.copy(prisesA[i].point)));
     };
-    const M_AXE = [0.5, 0.62]; // mains (gauche, droite) à RC.axe, m du bout des tiges : près de la tête, où l'axe est le plus bas
+    const M_AXE = [0.5, 0.6]; // mains (gauche, droite) à RC.axe, m du bout des tiges : près de la tête, où l'axe est le plus bas
+    // (le bas du tube vide est alors à X_TETE = 0,45 m : la gauche le tient à 5 cm de ce bout)
     const mainsMat = (tube, s, bas) => {
       // (tube vide : son bout descend devant lui, la main en travers moins loin quand il le pose)
       const kc = lisse(s - 2), av = bas ? 0.35 : mix(0.0, 0.35, lisse((s - 3.4) / 0.6));
@@ -1798,7 +1809,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       const kf = lisse((t - RC.saisit + 0.55) / 0.55); // elles se referment pendant la dernière demi-seconde
       // gauche : tête du tube, sous la bouche de l'overshot ; elle repousse le tube de DEGAGE (la lance sort de la
       // bouche) et le garde en main jusqu'au tirage
-      mains[0] = dessous(0, axe(bout - TIR[0] + DEGAGE * lisse((t - RC.man) / (RC.deg - RC.man)), mainsA[0]), _aAxe, 0.17 - 0.095 * kf);
+      mains[0] = dessous(0, axe(bout - X_PRISE + DEGAGE * lisse((t - RC.man) / (RC.deg - RC.man)), mainsA[0]), _aAxe, 0.17 - 0.095 * kf);
       serre[0] = kf;
       if (t < RC.deg) { // droite : sur le manchon de libération, qu'elle pousse vers le tube (les cliquets s'ouvrent)
         mains[1] = dessous(1, axe(X_SORTI - 0.07 + COURSE_MAN * lisse((t - RC.man0) / (RC.man - RC.man0)), mainsA[1]), _aAxe, 0.17 - 0.095 * kf);
@@ -1810,7 +1821,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         poseOvCote(_am, { kA: Math.min(1, (tl - RC.deg) / OV_COTE.duree), kS: 0, tau: 0 }, _oc.t, _aR, false);
         _aOv.set(1, 0, 0).applyQuaternion(_oc.qr).applyMatrix4(_am).sub(_aq.set(0, 0, 0).applyMatrix4(_am)).normalize();
         const kl = lisse((t - RC.deg - 0.8) / 0.3), kr = lisse((t - RC.deg - 1.0) / (RC.decr - RC.deg - 1.0));
-        axe(bout - TIR[1] + DEGAGE, _aq);
+        axe(bout - X_PRISE + DEGAGE, _aq);
         _aR.lerp(_aq, kr);
         _aOv.lerp(_aAxe, kr).normalize();
         // (lâché, il ne tient plus rien : main ouverte, écartée vers le corps, qui va attendre son tour au début de la
@@ -1824,7 +1835,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       // la main qui tire le tient par-dessous ; l'autre, ouverte, revient à côté du tube (côté corps) et le reprend
       const tau = Math.max(0, Math.min(1, (t - RC.decr) / (RC.main - RC.decr))) * N_TIR;
       const j = Math.min(N_TIR - 1, Math.floor(tau)), ph = lisse(tau - j);
-      const coup = (X_SORTI + TUBE_L + DEGAGE - (bout - X_TETE)) / N_TIR, x0 = bout - TIR[0] + DEGAGE;
+      const coup = (X_SORTI + TUBE_L + DEGAGE - (bout - X_TETE)) / N_TIR, x0 = bout - X_PRISE + DEGAGE;
+      // bout avant (bas) du tube : la main qui le reprend reste à 6 cm de ce bout (dernier coup : la tête est vide là)
+      const xBas = mix(X_SORTI + TUBE_L + DEGAGE, bout - X_TETE, tirage(t)) - 0.06;
       // fin du tirage (0,35 s) : poignets ramenés vers la poitrine, comme les prend la sortie au mât (RC.main)
       const kFin = lisse((t - RC.main + 0.35) / 0.35);
       for (let i = 0; i < 2; i++) {
@@ -1832,6 +1845,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         if (j % 2 === i) x -= ph * coup; // tient le tube et le tire (la gauche commence)
         else if (j === 0) off = OFF_TIR * (1 - lisse((tau - 0.45) / 0.5)); // la droite attend son tour, puis se referme
         else { x -= coup * (1 - ph); off = OFF_TIR * Math.sin(Math.PI * ph); } // revient, ouverte, sans le tenir
+        x = Math.min(x, xBas);
         mains[i] = dessous(i, axe(x, mainsA[i]), _aAxe, 0.075, 1 - kFin, off);
         poids[i] = 1 - 0.08 * lisse(off / 0.04); // (main lâchée : le bras se détend un peu)
         serre[i] = 1 - lisse(off / 0.09); // (les doigts s’ouvrent et se referment sans à-coup)
@@ -1926,18 +1940,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         for (let i = 0; i < 2; i++) { surLigne(tubeVide, axe(bout - M_AXE[i], _ac)); prisesA[i].point.lerp(_ac, a); mains[i].lerp(prise(_ac), a); }
       }
       regardMat(tubeVide, sm);
-    } else if (t < RC.enfile + 0.2) { // le tube vide glisse dans les tiges : les mains le guident, puis le lâchent
-      const xa = glisse(t, bout);
+    } else if (t < RC.enfile + 0.2) { // le tube vide est dans l'axe, son bas dans la tête : il le lâche (la droite, puis la
+      // gauche) et le laisse glisser seul dans les tiges par son poids ; mains ouvertes qui redescendent, hors du chemin
+      // du tube et de l'arrière de la tête (poignets restés où ils étaient à RC.axe, vers la poitrine)
       for (let i = 0; i < 2; i++) {
-        // la main suit le tube jusqu'à 0,42 m du bout des tiges (avant la tête), le laisse glisser dans le gant, puis
-        // le lâche en 0,45 s ; tl : instant où elle arrive à cette limite (inverse de glisse)
-        // (les mains glissent aussitôt dans le gant vers la tête, où le tube est plus bas : de M_AXE à 0,42 m (gauche)
-        // et 0,52 m (droite) du bout des tiges ; les poignets passent sous le tube en 0,4 s : prise par-dessous)
-        const dm = i ? 0.35 : 0.05, xm = Math.max(xa - dm, bout - mix(M_AXE[i], i ? 0.52 : 0.42, lisse((t - RC.axe) / 0.5)));
-        const tl = RC.axe + (RC.enfile - RC.axe) * Math.sqrt((X_TETE - 0.42 + dm) / (X_TETE + TUBE_L));
-        mains[i] = dessous(i, axe(Math.min(xm, bout - 0.42), mainsA[i]), _aAxe, 0.075, lisse((t - RC.axe) / 0.4));
-        poids[i] = 1 - lisse((t - tl - 0.2) / 1.0); // la main revient le long du corps sans se presser
-        serre[i] = 0.6; // le tube glisse dans le gant
+        const tr = RC.axe + (i ? 0.05 : 0.2); // il ouvre la main
+        axe(bout - M_AXE[i], prisesA[i].point); prisesA[i].axe.copy(_aAxe);
+        mains[i] = prise(mainsA[i].copy(prisesA[i].point));
+        serre[i] = 1 - lisse((t - tr) / 0.3);
+        prises[i] = serre[i] > 0.5 ? prisesA[i] : null;
+        poids[i] = 1 - lisse((t - tr) / 1.0); // le bras revient le long du corps sans se presser
       }
       axe(bout - 0.6, regard);
     } else if (t < RS.dep + 0.3) tete(regard); // le tube vide est dans les tiges
@@ -2969,12 +2981,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.desc, 'Mandrin (chuck) ouvert. L\'overshot descend dans les tiges (rods) au bout du câble (wireline) : le tambour du treuil (winch drum) déroule.'],
     [RC.acc, 'L\'overshot accroche la lance (spearhead) de la tête du tube intérieur (inner tube).'],
     [RC.mont, 'Le treuil (winch) remonte le tube intérieur plein.'],
-    [RC.sort, 'La tête du tube intérieur (head assembly) sort des tiges et glisse sur le diabolo (roller) ; l\'overshot bute au diabolo.'],
-    [PO.e2, 'Treuil arrêté : le tube intérieur plein est sur le diabolo.'],
+    [RC.sort, 'L\'overshot remonte sur le diabolo (roller) ; la lance du tube intérieur sort de l\'arrière de la tête.'],
+    [PO.e2, 'Treuil arrêté : l\'overshot bute au diabolo, le tube plein encore dans les tiges.'],
     [PO.tube, null],
+    [RC.saisit, 'Il met les mains sur la tête du tube intérieur et sur l\'overshot.'],
     [RC.deg, 'Il pousse le manchon de libération (release sleeve) : les cliquets (lifting dogs) lâchent la lance (spearhead).'],
     [RC.decr + 0.4, 'Il écarte l\'overshot : il pend au câble (wireline), côté foreuse.'],
-    [RC.main, 'L\'aide-foreur (helper) tire le tube à la main, une main après l\'autre, jusqu\'à ce qu\'il sorte de la tête.'],
+    [RC.main, 'Genoux un peu fléchis, il tire le tube à la main, une main après l\'autre, jusqu\'à ce qu\'il sorte de la tête.'],
     [RC.sol, 'Le bas du tube (arrache-carotte, core lifter) descend sur la plateforme ; le haut glisse sur le diabolo (roller).'],
     [RC.dresse, 'Il redresse le tube sur son bout, sans le soulever.'],
     [RC.couche, 'Il bascule le tube vers la porte et le couche en avançant le long du tube, le bout toujours sur la plateforme.'],
@@ -2990,7 +3003,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.vide, 'Il repasse la porte de la clôture et revient au mât.'],
     [RC.vDresse, 'Au mât, il pose le bout du tube vide sur la plateforme et le redresse.'],
     [RC.axe, 'Il l\'appuie sur le diabolo (roller) et monte le bas dans l\'axe.'],
-    [RS.dep, 'Il remet le tube vide dans l\'axe : le tube glisse dans les tiges par son poids (trou descendant).'],
+    [RS.dep, 'Le tube vide dans l\'axe, il le lâche : le tube glisse seul dans les tiges (trou descendant).'],
     [RS.arrive, 'Tout reste arrêté : l\'aide-foreur va chercher la rod swivel (la rod neuve, la swivel vissée sur son bout), appuyée sur le support du rack à rod.'],
     [RS.leve, 'Il soulève la rod swivel, genoux pliés, dos droit ; la hose suit la swivel.'],
     [RS.porte, 'Il porte la rod swivel devant lui, à hauteur des hanches, jusqu\'à la plateforme du mât.'],
@@ -3068,7 +3081,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Consignes courtes de la manutention du tube intérieur (poids : « un tube plein pèse plus de 100 lb, surtout avec
   // l'overshot », formateur, 19 déc. 2026)
   const MANUT = {
-    doigts: 'Mains sur le tube : jamais les doigts entre le tube et le diabolo (roller).',
+    doigts: 'Mains sur le tube : jamais les doigts entre le tube et l\'arrière de la tête, ni contre le diabolo (roller).',
     dos: 'Dos droit, plie les genoux, jamais au-dessus de la tête. Tube plein : plus de 45 kg (100 lb).',
     dosVide: 'Tube vide : dos droit, plie les genoux, jamais au-dessus de la tête.',
     carotte: 'Mains sur le tube, jamais devant le bout ouvert : la carotte glisse.',
@@ -3087,7 +3100,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const T = e.t, b = enceinteA(e.etape, T, _bP);
     // manutention du tube, porte ouverte (la porte et l'hydraulique restent affichées dans les mesures)
     if (e.etape === 4 && b.phase === 'dedans') {
-      if ((T >= PO.tube && T < RC.main) || (T >= RC.axe - 1 && T < RS.dep)) return MANUT.doigts;
+      if ((T >= RC.saisit && T < RC.main) || (T >= RC.axe - 1 && T < RS.dep)) return MANUT.doigts; // (mains sur le tube)
       if (T >= RC.bas && T < RC.arr) return MANUT.port; // portage à la hanche
       if (T >= RC.dep && T < RC.vide) return MANUT.portVide;
       if (T >= RC.main && T < RC.pose + 0.9) return MANUT.dos; // tube plein : au mât, puis à la table
