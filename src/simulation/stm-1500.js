@@ -1323,9 +1323,40 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     return 0;
   }
 
+  // Regard au sol avant un obstacle : quand son trajet franchit, dans les 2,7 s qui viennent, la marche de la plateforme
+  // (en montant ou en descendant) ou l'ouverture de la porte de la clôture, il baisse la tête vers le sol, 1 à 1,5 m
+  // devant ses pieds, pendant environ une seconde (de 1,9 s à 0,6 s avant que son bassin y passe ; trajet suivi pas à pas,
+  // avec ses ralentissements et ses courbes), puis relève la tête en la franchissant ; seulement en avançant (pas en
+  // reculant ni de côté). La tête n'y va qu'aux 6/10 (les yeux font le reste). wSol : part du regard au sol (0 → 0,6) ;
+  // rSol : point du sol regardé. (valeurs non validées)
+  const rSol = new THREE.Vector3();
+  const _tc = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() };
+  let wSol = 0;
+  function regardSol(t, p, u, v, f) {
+    wSol = 0;
+    if (v < 0.15 || u.x * f.x + u.z * f.z < 0.5) return;
+    const y0 = solAide.dur(p.x, p.z), xP = porte ? porte.axe.x : -3.01;
+    let px = p.x, tauE = -1, sR = 0;
+    for (let tau = 0.3; tau <= 2.71; tau += 0.3) {
+      const q = trajetAide(t + tau, _tc).p;
+      const sq = Math.hypot(q.x - p.x, q.z - p.z);
+      if (sq <= 1.5) { sR = sq; rSol.copy(q); } // point du trajet le plus loin à moins de 1,5 m
+      // bord de la plateforme ; ouverture de la porte (z −0,85 à 0,13)
+      if (Math.abs(solAide.dur(q.x, q.z) - y0) > 0.05 || ((q.x - xP) * (px - xP) < 0 && q.z > -1.0 && q.z < 0.3)) { tauE = tau; break; }
+      px = q.x;
+    }
+    if (tauE < 0) return;
+    wSol = 0.6 * Math.min(1, (v - 0.15) / 0.2) * lisse((2.1 - tauE) / 0.5) * lisse((tauE - 0.3) / 0.5);
+    // au moins 1 m devant lui, le long de son chemin s'il est plus court
+    if (sR < 1.0) rSol.set(p.x + u.x, 0, p.z + u.z);
+    rSol.y = solAide.dur(rSol.x, rSol.z);
+  }
+
   /** Charge portée d'un côté à l'instant t (personnage.js, allure et poser) : tube plein à sa droite (de l'épaule à la
    *  hanche, charge 1, carotte dedans), tube vide à sa gauche (de la hanche à l'épaule, ≈ 0,5) ; elle monte et descend
    *  en douceur quand il prend le tube de côté ou le ramène devant lui (charges : valeurs non validées). */
+  // (rod portée devant à deux mains, charge centrée : ≈ 0,6 du tube plein ; valeur non validée)
+  const CH_ROD = 0.6;
   function chargeAide(t, out) {
     out.charge = 0; out.coteCharge = 0; out.chargeEpaule = 0;
     if (e.etape !== 4) return;
@@ -1335,6 +1366,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     } else if (t > RC.prise && t < RC.vide + 1.5) {
       out.charge = 0.5 * Math.min(lisse((t - RC.prise) / (RC.dep - RC.prise)), 1 - lisse((t - RC.vide) / 1.5));
       out.coteCharge = 1;
+    }
+    else if (t > RS.l0 && t < RS.pose) { // rod swivel portée devant lui à deux mains, à hauteur des hanches : charge
+      // centrée (côté 0), du lever (→ leve) jusqu'à ce qu'il lève le bout swivel vers le diabolo
+      out.charge = CH_ROD * Math.min(lisse((t - RS.l0) / (RS.leve - RS.l0)), 1 - lisse((t - RS.porte) / 1.2));
+    } else if (t > RK.bascule && t < RK.glisse) { // rod suivante levée à plat devant lui, portée au-dessus du support
+      out.charge = CH_ROD * Math.min(lisse((t - RK.bascule) / (RK.leve - RK.bascule)), 1 - lisse((t - RK.posef) / (RK.glisse - RK.posef)));
     }
     const ep = out.charge > 0 ? surEpaule(t) : null;
     if (ep) out.chargeEpaule = ep.w;
@@ -1362,6 +1399,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
     chargeAide(t, pasAide); // (tube porté d'un côté : il marche autrement ; allure, poser)
     allure(_ta.p, _ta.cap, _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
+    regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - Math.max(0, t - 0.12)), _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap))); // (cibles)
     _am.copy(machine.matrix).multiply(mMat); // repère du mât → monde
     _aAxe.set(1, 0, 0).transformDirection(_am); // axe des tiges (vers le collet)
     const sol = solAide(_ta.p.x, _ta.p.z);
@@ -1438,7 +1476,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const point = (tube, i, av, h, m, out) => prise(surTube(tube, i, av, h, m, out));
     const tenir = (tube, i, av, h, m = 0) => (mains[i] = serrer(i, surTube(tube, i, av, h, m, mainsA[i]), axeTube(tube, _ah2)));
     const tete = (out) => bTete.getCenter(out).applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix);
-    const devant = (out) => out.set(_ta.p.x + 2 * f.x, poitrine.y - 0.1, _ta.p.z + 2 * f.z);
+    // son chemin : plus loin, un peu plus bas que l'horizontale (3,5 m devant, 0,5 m sous la poitrine ; valeur non validée)
+    const devant = (out) => out.set(_ta.p.x + 3.5 * f.x, poitrine.y - 0.5, _ta.p.z + 3.5 * f.z);
     const sousTube = (out) => out.set(_ta.p.x + 0.9 * f.x, poitrine.y - 1.0, _ta.p.z + 0.9 * f.z); // tête baissée sous le tube
     let regard = regardA;
     const emerillon = (out) => out.copy(cEm).applyMatrix4(groupes.get('Emerillon').matrix).applyMatrix4(machine.matrix);
@@ -1702,6 +1741,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       const kp = Math.min(lisse((t - RK.face + 0.6) / 1.0), 1 - lisse((t - RK.prise - 0.2) / 0.9));
       const kc = Math.min(lisse((t - RK.glisse) / 1.2), 1 - lisse((t - RK.posem - 0.1) / 0.9));
       poseAide.plie += 0.18 * kp + 0.3 * kc; poseAide.penchePlus += 0.2 * kp + 0.3 * kc;
+    }
+    // avant la marche de la plateforme ou la porte de la clôture : le sol devant ses pieds (regardSol), sauf s'il tient
+    // la porte ou regarde le foreur ; avec un tube porté à la hanche, un coup d'œil au bout avant du tube à la place
+    if (wSol > 0 && !(b.wG > 0 || b.wD > 0) && b.regard !== 'foreur') {
+      const tb = e.etape === 4 && b.dedans ? (t >= RC.bas && t < RC.arr ? tubePlein : t >= RC.dep && t < RC.vide ? tubeVide : null) : null;
+      if (tb) { // le bout du tube le plus en avant
+        const el = tb.matrix.elements, ax = axeTube(tb, _aOv);
+        const s0 = _aR.set(el[12], el[13], el[14]).sub(_ta.p).dot(f), s1 = s0 - TUBE_L * ax.dot(f);
+        _aR.set(el[12], el[13], el[14]).addScaledVector(ax, s1 > s0 ? -TUBE_L : 0);
+        regard.lerp(_aR, wSol);
+      } else regard.lerp(rSol, wSol);
     }
     poseAide.cap = _ta.cap;
     poseAide.bob = pasAide.bob;
