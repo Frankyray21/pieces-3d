@@ -74,7 +74,10 @@ const RACCOURCIS = [
   ['Espace', 'Lecture ou pause'],
   ['← →', 'Étape précédente ou suivante'],
   ['1 à 9', 'Vues'],
-  ['S', 'Suivre la tête'],
+  ['W A S D', 'Se déplacer (Z Q S D sur clavier français)'],
+  ['R / V', 'Monter / descendre'],
+  ['Maj', 'Se déplacer plus vite'],
+  ['T', 'Suivre la tête'],
   ['E', 'Étiquettes des organes'],
   ['C', 'Coupe du trou'],
   ['F', 'Plein écran'],
@@ -149,7 +152,7 @@ function monter(app, id, options, relancer) {
           </div>
           <div class="sm-vues" role="group" aria-label="Vues">
             <span id="vues" class="sm-segments"></span>
-            <button type="button" class="sm-btn" id="suivre" aria-pressed="false" title="Suivre la tête (S)">Suivre la tête</button>
+            <button type="button" class="sm-btn" id="suivre" aria-pressed="false" title="Suivre la tête (T)">Suivre la tête</button>
             <button type="button" class="sm-btn" id="etiquettes" aria-pressed="false" title="Étiquettes (E)" hidden>Étiquettes</button>
             <button type="button" class="sm-btn" id="coupe" aria-pressed="false" title="Coupe du trou : le carottier au fond du trou (C)" hidden>Coupe du trou</button>
             ${Object.entries(M.options || {}).map(([k]) => `<button type="button" class="sm-btn" data-bascule="${k}" aria-pressed="${options.includes(k)}">${k === 'compresseurs' ? 'Compresseurs' : esc(k)}</button>`).join('')}
@@ -215,8 +218,8 @@ function monter(app, id, options, relancer) {
         <h2 id="aideTitre">Regarder la machine</h2>
         <ul class="sm-gestes">
           <li><b>Tourner</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec la souris'}</span></li>
-          <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris'}</span></li>
-          <li><b>Déplacer</b><span>${tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'}</span></li>
+          <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris, vers l\'endroit pointé ; elle continue d\'avancer tout près'}</span></li>
+          <li><b>Déplacer</b><span>${tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit, ou W A S D au clavier'}</span></li>
           <li><b>Étapes</b><span>${tactile ? 'Toucher' : 'Cliquer'} une étape pour y revenir ; Pas à pas s'arrête à la fin de chaque étape</span></li>
         </ul>
         <h3>Raccourcis clavier</h3>
@@ -427,6 +430,8 @@ function monter(app, id, options, relancer) {
   $('#vues').addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (b) vue(b.dataset.vue); });
   if (!m.suivre) bSuivre.hidden = true;
   bSuivre.addEventListener('click', () => majSuivi(!suivi));
+  // se déplacer au clavier : on quitte le suivi de la tête (sinon la vue serait ramenée vers elle)
+  sc.surDeplacement(() => { if (suivi) majSuivi(false); });
   $$('[data-bascule]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.bascule;
     const opts = options.includes(k) ? options.filter((x) => x !== k) : [...options, k];
@@ -639,7 +644,7 @@ function monter(app, id, options, relancer) {
     else if (k === 'ArrowLeft') { fait(); precedente(); }
     else if (k === 'ArrowRight') { fait(); suivante(); }
     else if (/^[1-9]$/.test(k)) { if (cles[Number(k) - 1]) { fait(); vue(cles[Number(k) - 1]); } }
-    else if (k === 's' || k === 'S') { if (!bSuivre.hidden) { fait(); bSuivre.click(); } }
+    else if (k === 't' || k === 'T') { if (!bSuivre.hidden) { fait(); bSuivre.click(); } }
     else if (k === 'e' || k === 'E') { const b = $('#etiquettes'); if (b && !b.hidden) { fait(); b.click(); } }
     else if (k === 'f' || k === 'F') { if (pleinEcranPossible()) { fait(); basculerPleinEcran(); } }
     else if (k === 'm' || k === 'M') { fait(); basculerSon(); }
@@ -663,6 +668,8 @@ function monter(app, id, options, relancer) {
       if (demo) etapeDemo();
       emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
     }
+    // Séquence de la coupe : le manomètre d'eau de la console suit son cadran (même pression, image précédente)
+    m.eauImposee?.(coupe?.ouvert && coupe.enSequence ? coupe.eau : null);
     m.poser(t);
     if (!pause) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());

@@ -27,10 +27,10 @@ const LIMITE_REFLEXE = 3000; // ms
 
 // Consignes du formateur (seules règles sûres du défi).
 const CONSIGNES = {
-  porte: 'Aucune fonction hydraulique n\'est fonctionnelle lorsque la porte est ouverte.',
-  deadman: 'Il faut soit sortir de l\'enceinte, soit actionner le dead man, qui est à plus de 1,5 m de la foreuse.',
-  cable: 'Pendant la remontée au câble (overshot, treuil), l\'aide-foreur sort et ferme la porte.',
-  sortir: 'Si le travailleur reste dans l\'enceinte, le foreur doit lui indiquer de sortir avant la mise en marche.',
+  porte: 'Porte ouverte = aucune fonction hydraulique.',
+  deadman: 'Sortir de l\'enceinte ou tenir le dead man (à plus de 1,5 m).',
+  cable: 'Remontée au câble : l\'aide-foreur sort et ferme la porte.',
+  sortir: 'Travailleur dans l\'enceinte : le foreur le fait sortir avant de démarrer.',
 };
 
 // ---------------------------------------------------------------- endroits de la scène
@@ -64,19 +64,19 @@ const TOUCHER = {
   deadman: {
     titre: 'Touche le dead man',
     aide: 'Le boîtier jaune que tient l\'aide-foreur pour rester dans l\'enceinte pendant que la foreuse marche.',
-    explication: 'Le dead man est suspendu au treillis, près du rack à tiges, à plus de 1,5 m de la foreuse. Sans lui, personne ne reste dans l\'enceinte quand une fonction hydraulique marche.',
+    explication: 'Au treillis, près du rack, loin de la foreuse.',
     consigne: 'deadman',
   },
   porte: {
     titre: 'Touche la porte de l\'enceinte',
     aide: 'La porte de la clôture qui entoure la foreuse.',
-    explication: 'Porte ouverte : la rotation, l\'avance, le treuil, le mandrin et la tête ne fonctionnent pas.',
+    explication: 'Porte ouverte : rien ne bouge.',
     consigne: 'porte',
   },
   console: {
     titre: 'Touche la console du foreur',
     aide: 'Le poste de commande de la foreuse.',
-    explication: 'La console est hors de l\'enceinte : le foreur commande la foreuse de l\'extérieur, porte fermée.',
+    explication: 'Hors de l\'enceinte : le foreur commande de l\'extérieur.',
     consigne: 'deadman',
   },
 };
@@ -88,7 +88,7 @@ const CHOIX = [
     situation: 'L\'aide-foreur est encore dans l\'enceinte. Le foreur veut démarrer la rotation.',
     question: 'Que fait le foreur ?',
     choix: ['Il lui indique de sortir avant la mise en marche.', 'Il démarre lentement : l\'aide-foreur va s\'écarter.', 'Il démarre : l\'aide-foreur connaît bien la machine.'],
-    explication: 'Personne près de la foreuse quand une fonction hydraulique marche. Le foreur fait sortir le travailleur avant de démarrer.',
+    explication: 'On fait sortir avant de démarrer.',
     consigne: 'sortir',
   },
   {
@@ -96,7 +96,7 @@ const CHOIX = [
     situation: 'Le treuil va remonter le tube intérieur (inner tube) au câble, avec l\'overshot.',
     question: 'Que fait l\'aide-foreur ?',
     choix: ['Il sort de l\'enceinte et ferme la porte.', 'Il reste près de la tête pour guider le câble.', 'Il sort mais laisse la porte ouverte pour revenir plus vite.'],
-    explication: 'Pendant la remontée au câble, l\'aide-foreur sort de l\'enceinte et ferme la porte.',
+    explication: 'Dehors, porte fermée.',
     consigne: 'cable',
   },
   {
@@ -104,7 +104,7 @@ const CHOIX = [
     situation: 'La porte de l\'enceinte est ouverte. Le foreur actionne l\'avance de la tête.',
     question: 'Que doit-il se passer ?',
     choix: ['Rien : aucune fonction hydraulique ne marche porte ouverte.', 'La tête avance, mais plus lentement.', 'Seule la rotation est bloquée ; l\'avance marche.'],
-    explication: 'Porte ouverte, aucune fonction hydraulique ne marche : ni rotation, ni avance, ni treuil, ni mandrin, ni tête.',
+    explication: 'Porte ouverte : rien ne bouge.',
     consigne: 'porte',
   },
   {
@@ -112,7 +112,7 @@ const CHOIX = [
     situation: 'L\'aide-foreur doit rester dans l\'enceinte pendant que la rotation marche.',
     question: 'Comment est-ce permis ?',
     choix: ['Il tient le dead man, à plus de 1,5 m de la foreuse.', 'Il se tient près du mandrin pour surveiller.', 'Il garde la porte ouverte pour pouvoir sortir vite.'],
-    explication: 'Rester dans l\'enceinte pendant qu\'une fonction hydraulique marche : seulement en tenant le dead man, loin de la foreuse.',
+    explication: 'Seulement en tenant le dead man.',
     consigne: 'deadman',
   },
   {
@@ -120,7 +120,7 @@ const CHOIX = [
     situation: 'Le foreur veut faire marcher la rotation, l\'avance ou le treuil.',
     question: 'Quelles sont les façons permises ?',
     choix: ['Tout le monde dehors et porte fermée, ou l\'aide-foreur tient le dead man.', 'Porte ouverte, si tout le monde recule d\'un pas.', 'N\'importe comment, si le foreur crie « attention » avant.'],
-    explication: 'Deux façons seulement : sortir de l\'enceinte (porte fermée), ou actionner le dead man.',
+    explication: 'Dehors porte fermée, ou dead man.',
     consigne: 'deadman',
   },
   {
@@ -128,7 +128,7 @@ const CHOIX = [
     situation: 'Tu es aide-foreur, dans l\'enceinte, loin du dead man. Le foreur se prépare à démarrer.',
     question: 'Que fais-tu ?',
     choix: ['Je sors et je ferme la porte, ou je vais tenir le dead man.', 'Je reste où je suis, sans bouger.', 'Je passe près de la tête pour sortir plus vite.'],
-    explication: 'Avant la mise en marche, le travailleur sort de l\'enceinte (porte fermée) ou tient le dead man.',
+    explication: 'Dehors porte fermée, ou dead man.',
     consigne: 'sortir',
   },
 ];
@@ -140,7 +140,7 @@ const BON_SENS = [
     situation: 'Une tige tourne. Un outil est tombé juste à côté.',
     question: 'Que fais-tu ?',
     choix: ['J\'attends l\'arrêt complet avant d\'aller le chercher.', 'Je le ramasse vite, la main loin de la tige.', 'Je le pousse du pied vers moi.'],
-    explication: 'Ne jamais passer la main près d\'une tige qui tourne. Et personne près de la foreuse quand une fonction hydraulique marche.',
+    explication: 'Jamais la main près d\'une tige qui tourne.',
     consigne: 'deadman',
   },
   {
@@ -148,7 +148,7 @@ const BON_SENS = [
     situation: 'Tu arrives sur la place de forage pour ton quart.',
     question: 'Quels équipements de protection portes-tu ?',
     choix: ['Tous ceux exigés : casque, lunettes, protecteurs auditifs, bottes de sécurité…', 'Seulement le casque : le reste est au choix.', 'Aucun, si je reste derrière la console.'],
-    explication: 'Les équipements de protection exigés se portent en tout temps sur la place de forage.',
+    explication: 'Tous les EPI, en tout temps.',
   },
 ];
 
@@ -157,14 +157,14 @@ const REFLEXES = [
     id: 'porte',
     situation: 'La porte est ouverte et la rotation va démarrer :',
     ordre: 'ARRÊTE !',
-    explication: 'Porte ouverte, aucune fonction hydraulique ne doit marcher. Si la rotation part quand même : on arrête tout.',
+    explication: 'Ça ne doit pas bouger : on arrête tout.',
     consigne: 'porte',
   },
   {
     id: 'treuil',
     situation: 'L\'aide-foreur est encore près de la tête et le treuil va démarrer :',
     ordre: 'ARRÊTE !',
-    explication: 'Personne près de la foreuse quand le treuil marche : le foreur fait d\'abord sortir le travailleur.',
+    explication: 'Personne près de la foreuse : on arrête.',
     consigne: 'sortir',
   },
 ];
@@ -387,7 +387,7 @@ export function installerDefi(racine) {
           <span>${bonne ? `+${POINTS}${bonusPts ? ` <small>+${bonusPts} rapidité</small>` : ''}` : '−1 casque'}</span></p>
         ${detail ? `<p class="df-detail">${detail}</p>` : ''}
         <p class="df-explication">${esc(explication)}</p>
-        ${consigne ? `<blockquote class="df-consigne"><span>Consigne</span>« ${esc(CONSIGNES[consigne])} »</blockquote>` : ''}
+        ${consigne ? `<blockquote class="df-consigne"><span>Consigne</span>${esc(CONSIGNES[consigne])}</blockquote>` : ''}
         ${aValider ? '<p class="df-avalider">Question de bon sens ajoutée, à valider par le formateur.</p>' : ''}
         <button type="button" class="sm-btn primaire df-gros" data-suite data-focus>${fin || partie.i + 1 >= partie.manches.length ? 'Voir le bilan' : 'Manche suivante'}</button>
       </div>`;

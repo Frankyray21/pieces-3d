@@ -18,8 +18,8 @@
 // eau environ 40 L/min (forage accéléré, réglable ; manœuvres en temps réel). Tige NQ (Ø 69,9 mm, layout.js RODS) :
 // ajoutée seulement pour montrer le forage, comme pour la STM-1500.
 //
-// Personnes et sécurité (comme pour la STM-1500) : le foreur (avatar détaillé, personnage.js) se tient à la
-// télécommande de la console, hors de la clôture ; l'aide-foreur (avatar détaillé T2) est dans l'enceinte au départ.
+// Personnes et sécurité (comme pour la STM-1500) : le foreur (avatar détaillé, personnage.js) est assis à la
+// télécommande de la console (chaise de bureau haute), hors de la clôture ; l'aide-foreur (avatar détaillé T2) est dans l'enceinte au départ.
 // Consigne de la place de forage : aucune fonction hydraulique (rotation, avance, mandrin, serre-tiges, tête) quand la
 // porte de la clôture est ouverte ou que quelqu'un est dans l'enceinte. La porte et sa barrure à verrou sont dans le
 // décor commun aux deux foreuses (porte-cloture.js) ; avant la mise en marche, le foreur fait signe à l'aide-foreur de
@@ -37,9 +37,11 @@ import { chargerPlancher, PONT, repereDeadMan, FRONT_ROC } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { MOTEUR_ORIFICES } from '../models/dr1500-u/parts/P011.js';
 import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
+import { gainer, gainerModele } from './gaine.js';
 import { telecommandeDR } from './console-commandes.js';
 import { telecommandeVivante, LEVIERS_DR } from './telecommande-dr.js';
 import { creerPersonnage, allure } from './personnage.js';
+import { creerChaise } from './chaise-foreur.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
@@ -215,7 +217,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   flaque.scale.set(0.01, 0.01, 1);
   machine.add(flaque);
   // Retour d'eau boueuse au collet (retour-eau.js), comme pour la STM-1500
-  const retourEau = creerRetourEau(machine, { front: fx0, collet: COLLET, rTige: ROD_R, sol: 0, decor: decor.groupe });
+  const retourEau = creerRetourEau(machine, { front: fx0, collet: COLLET, rTige: ROD_R, rTrou: 0.05, axe: d0, sol: 0, decor: decor.groupe });
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;
   collet.scale.set(1, 1 / Math.abs(d0.x), 1);
@@ -256,6 +258,12 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const teleV = telecommandeVivante(decor.groupe);
   if (teleV) vivant.add(teleV.objet);
   matBoyau ||= new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 });
+  // gaine tissée sur toutes les hoses hydrauliques : boyaux du décor et boyaux souples (même matériau), groupe
+  // hydraulique, hoses du modèle de la foreuse
+  gainer(matBoyau);
+  gainerModele(decor.groupe, { materiau: matBoyau });
+  gainerModele(decor.groupe, { filtre: (o) => /^Groupe_hydraulique/.test(o.name) });
+  gainerModele(machine);
   matRaccord ||= new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.8, roughness: 0.35 });
   const TP = new THREE.Vector3(...TABLE.pos);
   const orif = (o) => new THREE.Vector3(...o.p).addScaledVector(new THREE.Vector3(...o.n), 0.003).add(TP); // repère de la foreuse, table en avant
@@ -353,6 +361,30 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     out.p.copy(b.p); out.cap = b.cap; out.d = b.d;
     return out;
   }
+  // Regard au sol avant l'ouverture de la porte de la clôture (comme pour la STM-1500 ; le plancher est plat ici) : quand
+  // son trajet y passe dans les 2,7 s qui viennent, il baisse la tête vers le sol, 1 à 1,5 m devant ses pieds, environ une
+  // seconde (de 1,9 s à 0,6 s avant d'y arriver), puis la relève ; seulement en avançant ; la tête n'y va qu'aux 6/10
+  // (les yeux font le reste). wSol : part du regard au sol ; rSol : point du sol regardé. (valeurs non validées)
+  const rSol = new THREE.Vector3();
+  const _tc = { p: new THREE.Vector3(), cap: 0, d: 0, b: enc.etat() };
+  let wSol = 0;
+  function regardSol(t, p, u, v, f) {
+    wSol = 0;
+    if (v < 0.15 || u.x * f.x + u.z * f.z < 0.5) return;
+    const xP = porte ? porte.axe.x : -3.01;
+    let px = p.x, tauE = -1, sR = 0;
+    for (let tau = 0.3; tau <= 2.71; tau += 0.3) {
+      const q = trajetAide(t + tau, _tc).p;
+      const sq = Math.hypot(q.x - p.x, q.z - p.z);
+      if (sq <= 1.5) { sR = sq; rSol.copy(q); } // point du trajet le plus loin à moins de 1,5 m
+      if ((q.x - xP) * (px - xP) < 0 && q.z > -1.0 && q.z < 0.3) { tauE = tau; break; } // ouverture (z −0,85 à 0,13)
+      px = q.x;
+    }
+    if (tauE < 0) return;
+    wSol = 0.6 * Math.min(1, (v - 0.15) / 0.2) * lisse((2.1 - tauE) / 0.5) * lisse((tauE - 0.3) / 0.5);
+    if (sR < 1.0) rSol.set(p.x + u.x, 0, p.z + u.z); // au moins 1 m devant lui
+    rSol.y = SOL_PL;
+  }
   /** Pose de l'aide-foreur : pas (vitesse et sens sur ±0,12 s), mains sur la poignée et le bouton du verrou, salut,
    *  regard (repris de la STM-1500, sans les tubes). */
   function poserAide(temps) {
@@ -370,8 +402,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
     const vPas = Math.min(v, dep / (t + 0.12 - Math.max(0, t - 0.12)) + 0.3);
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
+    pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
     allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     const f = _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), g = _ag.set(f.z, 0, -f.x); // devant, gauche
+    regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - Math.max(0, t - 0.12)), f);
     for (let i = 0; i < 2; i++) epA[i].copy(_ta.p).addScaledVector(g, (i ? -1 : 1) * aide.mesures.demiEpaules).setY(SOL_PL + aide.mesures.hauteurEpaule);
     const poitrine = _ap.copy(epA[0]).add(epA[1]).multiplyScalar(0.5).addScaledVector(HAUT, -0.1);
     const { mains, poids, prises } = poseAide;
@@ -392,38 +426,55 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     else if (b.regard === 'poignee' && porte) porte.poignee(b.ouvre, b.verrou, regardA);
     else if (b.regard === 'bouton' && porte) porte.bouton(b.ouvre, b.verrou, regardA);
     else if (b.regard === 'voyant' && porte) regardA.copy(porte.voyant);
-    else if (b.bloc && b.phase === 'sort') regardA.set(_ta.p.x + 2 * f.x, poitrine.y - 0.1, _ta.p.z + 2 * f.z); // où il marche
+    else if (b.bloc && b.phase === 'sort') regardA.set(_ta.p.x + 3.5 * f.x, poitrine.y - 0.5, _ta.p.z + 3.5 * f.z); // où il marche (plus loin, un peu plus bas que l'horizontale ; valeur non validée)
     else teteMonde(regardA); // la foreuse (de l'intérieur avant le signe, puis de l'extérieur)
+    if (wSol > 0 && !(b.wG > 0 || b.wD > 0) && b.regard !== 'foreur') regardA.lerp(rSol, wSol); // le sol avant la porte (regardSol)
     poseAide.cap = _ta.cap;
     poseAide.bob = pasAide.bob;
     poseAide.souffle = temps;
     aide.poser(poseAide);
   }
 
-  // Foreur (driller ; avatar détaillé T1) à la télécommande à leviers de la console (décor de la visite, P026), hors de
-  // la clôture, face à la console (+x) : mains sur deux leviers à palette du pont du haut (1er et 8e, dessus à 1,11 m).
+  // Foreur (driller ; avatar détaillé T1) assis à la télécommande à leviers de la console (décor de la visite, P026),
+  // hors de la clôture, face à la console (+x) : mains sur deux leviers à palette du pont du haut (1er et 8e, dessus à 1,11 m).
   // Il regarde la tête de la foreuse et, de temps en temps, la télécommande. Avant la mise en marche, l'aide-foreur
   // étant encore dans l'enceinte, il lâche le levier de gauche, lève la main vers lui pour attirer son attention, puis
   // lui montre la porte, deux fois, en disant : « Sors de l'enceinte et ferme la porte. » Il le suit des yeux, regarde
   // le voyant de la porte passer au vert ; alors seulement il démarre la rotation.
   const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(foreur.objet);
-  // derrière la télécommande, face à +x : assez près (le ventre à une dizaine de centimètres du bord de la tablette) et
-  // le dos penché pour que les mains tiennent les palettes, bras presque tendus vers le bas (à −4,55 m et 0,16 rad, les
-  // poignets restaient à 8 cm des palettes ; valeurs non validées)
+  // derrière la télécommande, face à +x (POSTE_F : place debout d'origine ; assis, il est sur la chaise ci-dessous)
   const POSTE_F = new THREE.Vector3(-4.44, 0, 1.61), CAP_F = Math.PI / 2;
   const LEVIERS = [new THREE.Vector3(-4.071, 1.095, 1.47), new THREE.Vector3(-4.071, 1.095, 1.75)]; // palettes tenues (gauche, droite)
   const POIGNETS = LEVIERS.map((l) => l.clone().add(new THREE.Vector3(-0.1, 0.0, 0))); // poignets derrière les palettes
   const COMMANDES = new THREE.Vector3(-4.1, 1.05, 1.61); // pont de la télécommande (voyants, leviers)
   const pasF = { pieds: [new THREE.Vector3(), new THREE.Vector3()], bob: 0, phase: 0, ampleur: 0 };
   allure(POSTE_F, CAP_F, 0, 0, () => SOL_PL, pasF);
+  // Chaise du foreur (demande de François, 2026-12-20 : « chaise pour le foreur style chaise ordi ») : chaise de bureau
+  // haute à repose-pieds (chaise-foreur.js, comme pour la STM-1500), derrière lui, tournée vers la télécommande ; il y
+  // est assis, les bottes sur l'anneau. Hauteur d'assise, place et penché : valeurs non validées, choisies pour que
+  // les mains gardent les palettes sans que les genoux entrent dans la télécommande : l'anneau repose-pieds est fixe
+  // (0,36 m), la télécommande basse (palettes à 0,87 m du plancher) ; chaise reculée pour que les genoux restent
+  // derrière le pare-chocs de la télécommande (≈ 7 cm), dos penché de 0,75 rad pour que les poignets tiennent les
+  // palettes (écart < 2 cm aux essais). Assise : 0,78 m ; centre : x −4,76, z 1,61 (dégagé de l'armoire rouge, x −5,34).
+  const CH_X = -4.76, CH_Z = 1.61, CH_ASSISE = 0.78, CH_AVANT = 0.02; // chaise : centre (x, z), dessus de l'assise, bassin devant son centre
+  const chaise = creerChaise({ hauteurAssise: CH_ASSISE });
+  chaise.objet.position.set(CH_X, SOL_PL, CH_Z);
+  chaise.objet.rotation.y = CAP_F; // devant de la chaise (+z) vers la télécommande (+x)
+  vivant.add(chaise.objet);
+  // bassin : au-dessus de l'assise (dessous des fesses ≈ 0,10 m sous l'articulation de la hanche), un peu devant
+  // le centre du coussin ; bottes posées sur l'anneau, devant, écartées
+  const ASSIS_F = new THREE.Vector3(CH_X + CH_AVANT, SOL_PL + CH_ASSISE + 0.10, CH_Z);
+  const piedY = SOL_PL + chaise.repose.y + 0.115; // cheville : semelle posée sur le tube de l'anneau
+  pasF.pieds[0].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z - 0.13); // gauche (cap +x : gauche vers −z)
+  pasF.pieds[1].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z + 0.13);
   const mainG = POIGNETS[0].clone(), mainD = POIGNETS[1].clone(), regardF = new THREE.Vector3(), visF = new THREE.Vector3();
   const prisesF = LEVIERS.map((l) => ({ point: l.clone(), axe: new THREE.Vector3(0, 1, 0) }));
   const serreF = [1, 1];
   let foreurPose = false;
-  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainD], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.33 };
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainD], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.75, assis: ASSIS_F }; // penché : valeur non validée
   // Signe : épaule gauche du foreur (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur part)
-  const EPAULE_F = new THREE.Vector3(POSTE_F.x, 1.6, POSTE_F.z - 0.18);
+  const EPAULE_F = new THREE.Vector3(ASSIS_F.x + 0.18, ASSIS_F.y + 0.42, CH_Z - 0.21); // assis, le dos penché
   const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
   const FIN_SIGNE = S_MARCHE.signe[1];
   const _fA = new THREE.Vector3(), _fB = new THREE.Vector3(), _fd = new THREE.Vector3(), _fp = new THREE.Vector3(), _bF = enc.etat();
@@ -436,7 +487,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     _fA.copy(EPAULE_F).addScaledVector(_fd, 0.3).setY(EPAULE_F.y + 0.42);
     _fA.addScaledVector(_fp.set(-_fd.z, 0, _fd.x), 0.05 * Math.sin(2 * Math.PI * 2.5 * u) * lisse((u - 0.4) / 0.15) * (1 - lisse((u - 0.85) / 0.15))); // petit signe de la main
     _fd.subVectors(OUVERTURE, EPAULE_F).setY(0).normalize();
-    _fB.copy(EPAULE_F).addScaledVector(_fd, 0.56).setY(EPAULE_F.y + 0.02);
+    _fB.copy(EPAULE_F).addScaledVector(_fd, 0.51).setY(EPAULE_F.y + 0.02); // (assis : bras tendu, un peu moins loin que debout)
     // vers la porte, un peu en arrière, de nouveau vers la porte (deux fois)
     // (un peu plus posé que pour la STM-1500 : la main vient de plus bas)
     const w = lisse((u - 0.95) / 0.5) - 0.45 * lisse((u - 1.45) / 0.3) + 0.45 * lisse((u - 1.8) / 0.35);
@@ -529,7 +580,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
     foreurPose = true;
     poseF.souffle = temps;
-    poseF.bob = -0.006 * (1 + Math.sin(temps * 0.45)); // le poids passe d'une jambe à l'autre
+    poseF.bob = 0; // assis : le bassin reste sur la chaise
     foreur.poser(poseF);
   }
 
@@ -770,7 +821,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [FRONT_ROC.dr - 0.1, machine.position.y + COLLET.y, Z_AXE] },
       // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, Z_AXE], cible: [1.2, 0.6, Z_AXE] } },
-      // télécommande de la console, hors de la clôture : de la gauche du foreur (debout en x −4,44, z 1,61), en plongée,
+      // télécommande de la console, hors de la clôture : de la gauche du foreur (assis en x −4,74, z 1,61), en plongée,
       // pour voir les leviers, les voyants et l'écran du boîtier (de derrière son épaule, son dos cachait la télécommande)
       console: { nom: 'Console', pos: [-4.12, 1.8, 2.18], cible: [-3.93, 1.03, 1.6], etroit: { pos: [-4.18, 1.92, 2.28], cible: [-3.93, 1.0, 1.6] } },
       // porte de l'enceinte, de l'extérieur : le foreur à la télécommande, la porte, l'aide-foreur qui sort

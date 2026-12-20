@@ -415,8 +415,10 @@ export function creerScene(conteneur, qualite) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.maxPolarAngle = Math.PI * 0.53;
-  controls.minDistance = 0.6;
+  controls.minDistance = 0.25;
   controls.maxDistance = 14;
+  // la molette (ou le pincement) rapproche vers l'endroit pointé, pas seulement vers le centre de l'orbite
+  controls.zoomToCursor = true;
   controls.rotateSpeed = qualite.tactile ? 0.6 : 0.8;
   controls.zoomSpeed = 0.9;
   controls.screenSpacePanning = true;
@@ -505,6 +507,76 @@ export function creerScene(conteneur, qualite) {
     }
     return c;
   }
+
+  // ---------------------------------------------------------------- se déplacer librement
+  // Clavier (ordinateur) : W A S D (Z Q S D sur un clavier français : même place) pour avancer, reculer et aller de
+  // côté à hauteur constante, R pour monter, V pour descendre, Maj pour aller plus vite. La caméra et le point visé
+  // bougent ensemble : on se promène dans la galerie au lieu de tourner autour d'un seul point.
+  const touches = new Set();
+  const DEPLACE = { KeyW: 1, KeyS: 1, KeyA: 1, KeyD: 1, KeyR: 1, KeyV: 1 };
+  let surDeplacement = null; // prévient l'écran (ex. : arrêter « Suivre la tête »)
+  const champ = (t) => t?.closest?.('input, select, textarea, [contenteditable=""], [contenteditable="true"]');
+  const toucheBas = (ev) => {
+    if (!DEPLACE[ev.code] || ev.ctrlKey || ev.metaKey || ev.altKey || champ(ev.target)) return;
+    touches.add(ev.code);
+    ev.preventDefault();
+    ev.stopImmediatePropagation(); // pas de raccourci de l'écran sur ces touches
+  };
+  const toucheHaut = (ev) => { touches.delete(ev.code); };
+  const toutLacher = () => touches.clear();
+  window.addEventListener('keydown', toucheBas, true);
+  window.addEventListener('keyup', toucheHaut, true);
+  window.addEventListener('blur', toutLacher);
+  const avant = new THREE.Vector3(), cote = new THREE.Vector3(), pas = new THREE.Vector3(), avantPos = new THREE.Vector3();
+  const HAUT = new THREE.Vector3(0, 1, 0);
+
+  /** Déplace la caméra et le point visé ensemble ; la caméra reste dans la galerie. */
+  function deplacer(v) {
+    avantPos.copy(camera.position);
+    camera.position.add(v);
+    borner(camera.position);
+    controls.target.add(pas.subVectors(camera.position, avantPos));
+  }
+
+  function majClavier(dt, rapide) {
+    if (!touches.size) return;
+    if (document.activeElement && champ(document.activeElement)) { touches.clear(); return; }
+    camera.getWorldDirection(avant);
+    avant.y = 0;
+    if (avant.lengthSq() < 1e-6) avant.set(0, 0, -1);
+    avant.normalize();
+    cote.crossVectors(avant, HAUT).normalize();
+    const v = new THREE.Vector3();
+    if (touches.has('KeyW')) v.add(avant);
+    if (touches.has('KeyS')) v.sub(avant);
+    if (touches.has('KeyD')) v.add(cote);
+    if (touches.has('KeyA')) v.sub(cote);
+    if (touches.has('KeyR')) v.y += 1;
+    if (touches.has('KeyV')) v.y -= 1;
+    if (v.lengthSq() === 0) return;
+    vise.pos = vise.cible = null; // une vue en cours de route est abandonnée
+    surDeplacement?.();
+    deplacer(v.normalize().multiplyScalar((rapide ? 4 : 1.4) * dt)); // m/s : pas de marche, Maj = pressé
+  }
+  let majRapide = false;
+  const suivreMaj = (ev) => { majRapide = ev.shiftKey; };
+  window.addEventListener('keydown', suivreMaj);
+  window.addEventListener('keyup', suivreMaj);
+
+  // Molette : arrivé tout près du point visé, la caméra ne bloquait plus (distance minimale) ; elle passe maintenant
+  // au travers et continue d'avancer vers l'endroit pointé par la souris.
+  const rayon = new THREE.Raycaster();
+  const souris = new THREE.Vector2();
+  const molette = (ev) => {
+    if (ev.deltaY >= 0 || ev.ctrlKey) return;
+    if (camera.position.distanceTo(controls.target) > controls.minDistance * 1.6) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    souris.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    rayon.setFromCamera(souris, camera);
+    vise.pos = vise.cible = null;
+    deplacer(rayon.ray.direction.clone().multiplyScalar(Math.min(0.2, Math.abs(ev.deltaY) * 0.001 + 0.04)));
+  };
+  renderer.domElement.addEventListener('wheel', molette, { passive: true });
 
   /** Rejoint une vue (position de la caméra, point visé) en douceur.
    *  recul : recul maximal de la caméra sur un écran en hauteur (1 : vue prise telle quelle). */
@@ -682,6 +754,7 @@ export function creerScene(conteneur, qualite) {
     dernier = now;
     horloge.t += dt;
     for (const f of majs) f(dt, horloge.t);
+    majClavier(dt, majRapide);
     // Caméra : vue visée (rapprochement amorti, indépendant du nombre d'images par seconde), puis suivi.
     const k = 1 - Math.exp(-dt * 3.2);
     if (vise.pos) {
@@ -714,6 +787,8 @@ export function creerScene(conteneur, qualite) {
     renderer, scene, camera, controls, projecteur, appoint, hemi,
     allerA,
     suivre(f) { suivre = f; },
+    /** f() appelée quand on se déplace au clavier. */
+    surDeplacement(f) { surDeplacement = f; },
     trembler(a) { tremble = calme.matches ? 0 : a; },
     /** Image PNG de la vue 3D seule (sans l'interface) : rendue puis lue dans la même tâche (tampon WebGL). */
     capturer() {
@@ -791,6 +866,12 @@ export function creerScene(conteneur, qualite) {
       noteEconomie(false);
       ro.disconnect();
       controls.dispose();
+      window.removeEventListener('keydown', toucheBas, true);
+      window.removeEventListener('keyup', toucheHaut, true);
+      window.removeEventListener('blur', toutLacher);
+      window.removeEventListener('keydown', suivreMaj);
+      window.removeEventListener('keyup', suivreMaj);
+      renderer.domElement.removeEventListener('wheel', molette);
       scene.traverse((o) => {
         o.geometry?.dispose?.();
         for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose?.(); }
