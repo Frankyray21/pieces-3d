@@ -20,6 +20,11 @@ import * as THREE from 'three';
 
 const V_MARCHE = 0.9; // m/s, valeur non validée
 const ACCEL = 1.8; // m/s² pour prendre ou perdre la vitesse de marche, valeur non validée
+// Départ et arrêt plus progressifs, aux mêmes instants : la durée de chaque marche reste celle que donne ACCEL (les
+// instants du cycle n'en changent pas), mais la vitesse y monte et y redescend à ACCEL_PAS seulement, en douceur au
+// début (l'accélération croît pendant DOUX s), sur un peu plus d'un pas ; la vitesse de
+// croisière monte d'autant (0,95 m/s environ au lieu de 0,9). Valeurs non validées.
+const ACCEL_PAS = 0.95, DOUX = 0.4;
 export const D_SIGNE = 3.0; // signe du foreur et réponse de l'aide-foreur (s), valeur non validée
 const D_BATTANT = 2.4; // fermer ou ouvrir le battant (s), valeur non validée
 const D_VERROU = 0.7; // pousser ou tirer le verrou (s), valeur non validée
@@ -33,7 +38,10 @@ const D_MAINS = 0.6; // une main qui arrive sur la poignée ou le bouton, ou qui
 const D_TOUR_SIGNE = 1.3, D_POIGNEE = 1.05, D_BOUTON = 1.0, D_SALUT = 1.55, D_LACHE = 1.3, L_LACHE = 0.4;
 const T_SALUT = 0.5; // début du salut (s après le début du signe)
 const AVANT = 0.5; // avant d'entrer, dehors, il approche déjà les mains de la poignée et du bouton du verrou (s)
-const TOUR = 0.15; // pas sur place par radian tourné (m) : petits pas (il tourne sur la plateforme sans en sortir)
+// pas sur place par radian tourné (m) : un pas (demi-cycle de 1,15 m, personnage.js) pour 45° environ, chaque pied
+// posé à sa place sans tourner au sol (le centre ne bouge pas : il tourne sur la plateforme sans en sortir) ; valeur
+// non validée
+const TOUR = 0.7;
 // Place de l'aide-foreur qui pousse ou tire le battant : à R_ARC de l'axe des pentures le long du battant, à D_ARC
 // devant sa face extérieure (la poignée est à 0,96 m de l'axe : il la tient de la main gauche, bras plié).
 const R_ARC = 0.8, D_ARC = 0.5;
@@ -92,14 +100,24 @@ export function creerEnceinte(porte, { lent = () => 1, chemin: CHEMIN_POSTE = CH
   function marcheChemin(c, L, sens) {
     const N = 240, ds = L / N, T = new Float64Array(N + 1), v0 = 0.08;
     const P = new THREE.Vector3();
-    const vit = (i) => {
+    // vitesse permise à une distance s du départ (ou de l'arrivée) : accélération qui croît d'abord (pendant DOUX s),
+    // puis constante
+    const rampe = (s, a) => {
+      const j = a / DOUX, s1 = (a * DOUX * DOUX) / 6, v1 = (a * DOUX) / 2;
+      if (s < s1) { const t = Math.cbrt((6 * s) / j); return (j * t * t) / 2; }
+      return Math.sqrt(v1 * v1 + 2 * a * (s - s1));
+    };
+    const vit = (i, a) => {
       c.getPointAt(sens > 0 ? i / N : 1 - i / N, P);
       const s = i * ds;
-      return Math.max(v0, Math.min(V_MARCHE * lent(P.x, P.z), Math.sqrt(2 * ACCEL * s + v0 * v0), Math.sqrt(2 * ACCEL * (L - s) + v0 * v0)));
+      return Math.max(v0, Math.min(V_MARCHE * lent(P.x, P.z), a ? rampe(s, a) : Math.sqrt(2 * ACCEL * s + v0 * v0), a ? rampe(L - s, a) : Math.sqrt(2 * ACCEL * (L - s) + v0 * v0)));
     };
-    let va = vit(0);
-    for (let i = 1; i <= N; i++) { const vb = vit(i); T[i] = T[i - 1] + (2 * ds) / (va + vb); va = vb; }
-    const W = T[N];
+    // durée de la marche avec ACCEL (instants du cycle), puis temps de passage avec ACCEL_PAS, ramenés à cette durée
+    let W = 0, va = vit(0, 0);
+    for (let i = 1; i <= N; i++) { const vb = vit(i, 0); W += (2 * ds) / (va + vb); va = vb; }
+    va = vit(0, ACCEL_PAS);
+    for (let i = 1; i <= N; i++) { const vb = vit(i, ACCEL_PAS); T[i] = T[i - 1] + (2 * ds) / (va + vb); va = vb; }
+    for (let i = 1; i <= N; i++) T[i] *= W / T[N];
     return {
       W,
       k(u) {
