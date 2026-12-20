@@ -613,7 +613,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // Étape 5 : récupération au câble et manutention du tube intérieur (recup-dr.js), puis ajout de tige (temps tA)
   recup = creerRecupDR({
     machine, gB, gAv, avance: AVANCE_MAT, vivant, decor, qualite, compiler, porte, enc, aide, foreur, e, AXIS_Y, X_ARRIERE, ROD_L, ROD_R,
-    X_COLLET: (fx0 - a0.x) / d0.x - AVANCE_MAT, cableFixe, // (x du collet le long de l'axe, repère du mât avancé) cableMat: cableMat || new THREE.MeshStandardMaterial({ color: 0x2c2e31, metalness: 0.6, roughness: 0.45 }),
+    X_COLLET: (fx0 - a0.x) / d0.x - AVANCE_MAT, // (x du collet le long de l'axe, repère du mât avancé)
+    cableFixe, cableMat: cableMat || new THREE.MeshStandardMaterial({ color: 0x2c2e31, metalness: 0.6, roughness: 0.45 }),
     teteMonde, enceinteA, solA: solPl,
   });
   const { RC, PO, R2: R2_AJOUT, POMPE, tA } = recup;

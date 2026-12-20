@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { fondreAutour } from './fusion.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
 import { allure, premierPas, CHEVILLE } from './personnage.js';
-import { POULIE, MAST } from '../models/dr1500-u/layout.js';
+import { POULIE, MAST, HOIST } from '../models/dr1500-u/layout.js';
 import { PF, END_TOP } from '../models/dr1500-u/parts/_structure.js';
 import { CABLE_R } from '../models/dr1500-u/pose.js';
 
@@ -146,7 +146,7 @@ export function creerRecupDR(ctx) {
   const C_AR = new THREE.Vector2(POULIE.pos[0] + PF.lower[0], POULIE.pos[1] + PF.lower[1]);
   const R_P = POULIE.r + CABLE_R;
   // Le retour plié du flasque du kit de poulie (P006, côté +z, de 1,4 à 5,4 cm de l'axe) coupe l'axe des tiges derrière
-  // la plaque d'about (mesuré : x local ≈ −2,45) : le tube qui en sort par l'arrière (tirage, remise) s'incline de
+  // la plaque d'about (relevé au rayon le 20 déc., mât avancé : x local −2,52 à −2,507) : le tube qui en sort par l'arrière (tirage, remise) s'incline de
   // ≈ 0,6° vers −z, pivot dans les tiges (X_PIV), dès que sa lance approche du kit (XL_KIT) : 3 cm de jeu au retour plié.
   const XL_KIT = [-2.05, -2.35], X_PIV = X_ARRIERE + 0.8, B_KIT = 0.03 / (X_PIV + 2.45);
   const _iD = new THREE.Vector3(), _iC = new THREE.Vector3(), _iL = new THREE.Vector3(), _iQ = new THREE.Quaternion();
@@ -189,8 +189,9 @@ export function creerRecupDR(ctx) {
   recup.name = 'recuperation-cable';
   recup.add(overshot, tubePlein, tubeVide);
   vivant.add(recup);
-  // câble vivant : de la poulie arrière #2 à la poulie avant (côté arrière), par-dessus elle, jusqu'à l'overshot
-  const cable = new CableVif(90, CABLE_R, ctx.cableMat);
+  // câble vivant : du tambour du treuil à la poulie arrière #2, à la poulie avant (côté arrière), par-dessus elle, jusqu'à
+  // l'overshot
+  const cable = new CableVif(200, CABLE_R, ctx.cableMat); // (2,2 cm entre points sur 4,5 m : il ne coupe pas les gorges)
   cable.objet.name = 'cable-treuil';
   gAv.add(cable.objet); // (poulies sur le mât avancé ; le treuil, lui, reste sur l'assise : voir « fixe »)
 
@@ -707,8 +708,10 @@ export function creerRecupDR(ctx) {
   // pas faits au mât, à l'aller et au retour ; plus DPAS (un pas, ajouté pendant P) : les pieds repartent du même côté
   // qu'avant ce changement au portage et après la remise dans l'axe, sans saut à l'arrêt en RC.axe (piège
   // « premierPas » ; valeurs d'essai, à revoir si les places ou les durées du mât changent)
-  const DPAS_A = 0.9, DPAS_R = 0.84;
-  const PAS_MAT = pasA[N_PAS] + DPAS_A, PAS_VMAT = pasR[N_PAS] + DPAS_R;
+  // Totaux de pas au mât gardés (ceux de ce6000a : 3,456 + 0,9 et 3,728 + 0,84) quand les places changent : les pieds
+  // en aval (portage, table, vidage) ne bougent pas ; DPAS_A et DPAS_R en sont déduits
+  const PAS_MAT = 4.356, PAS_VMAT = 4.568;
+  const DPAS_A = PAS_MAT - pasA[N_PAS], DPAS_R = PAS_VMAT - pasR[N_PAS];
   const pasTubes = () => { const pT = pasTable(); return PAS_MAT + PAS_VMAT + L_ALLER + L_RETOUR + pT.b + pT.w + pT.v; };
 
   // ------------------------------------------------------------ pose des tubes, de l'overshot et du câble
@@ -744,6 +747,21 @@ export function creerRecupDR(ctx) {
   const X_CROISE = mix(T_AR.x, T_AV.x, (AXIS_Y - T_AR.y) / (T_AV.y - T_AR.y)); // x où le câble croise l'axe
   const fixe = (ctx.cableFixe ?? []).map((p) => p.clone());
   if (fixe.length) fixe[0].x -= AVANCE; // (départ du tambour : le treuil n'avance pas avec le mât)
+  else {
+    // Sans le câble du modèle (P002 chargé sans l'option « pose ») : du dessus du tambour du treuil (sur le skid, qui ne
+    // bascule ni n'avance) sous la poulie arrière #2, qu'il contourne par l'arrière, comme pose.js (cableTreuil)
+    const dT = new THREE.Vector3(HOIST.pos[0], HOIST.pos[1] + HOIST.drumY, 0).applyMatrix4(gB.matrix.clone().invert());
+    const cD = new THREE.Vector2(dT.x - AVANCE, dT.y);
+    const tang = (p, c, rr, haut) => { // angle du point de tangence sur (c, rr) d'une droite issue de p
+      const dd = Math.hypot(p.x - c.x, p.y - c.y), phi = Math.atan2(p.y - c.y, p.x - c.x), al = Math.acos(Math.min(1, rr / dd));
+      return (Math.sin(phi + al) > Math.sin(phi - al)) === haut ? phi + al : phi - al;
+    };
+    const aIn = tang(cD, C_AR, R_P, false), pIn = new THREE.Vector2(C_AR.x + R_P * Math.cos(aIn), C_AR.y + R_P * Math.sin(aIn));
+    const aDep = tang(pIn, cD, R_TAMBOUR, true);
+    let aFin = A_N; while (aFin > aIn) aFin -= 2 * Math.PI;
+    fixe.push(new THREE.Vector3(cD.x + R_TAMBOUR * Math.cos(aDep), cD.y + R_TAMBOUR * Math.sin(aDep), 0));
+    for (let i = 0; i <= 10; i++) { const a = aIn + ((aFin - aIn) * i) / 10; fixe.push(new THREE.Vector3(C_AR.x + R_P * Math.cos(a), C_AR.y + R_P * Math.sin(a), 0)); }
+  }
   const ptsC = Array.from({ length: 40 }, () => new THREE.Vector3());
   const _fin = new THREE.Vector3(), _tg = new THREE.Vector2();
   /** Rayon de ce qui occupe l'axe des tiges au croisement du câble (0 : rien) : le câble s'écarte de son épaisseur. */
@@ -780,6 +798,10 @@ export function creerRecupDR(ctx) {
     for (let i = 1; i <= k; i++) sur(C_AV, A_N + ((aOut - A_N) * i) / k, ptsC[n++]);
     ptsC[n - 1].z = 0;
     _tg.set(ptsC[n - 1].x, ptsC[n - 1].y);
+    // overshot écarté (hors du plan de la poulie) : le câble reste dans la gorge jusqu'au bord du flasque (Ø 250, 7 cm le
+    // long de la tangente) avant de partir de côté ; sinon il traversait le flasque de la poulie avant
+    const dT = Math.hypot(_fin.x - _tg.x, _fin.y - _tg.y);
+    if (Math.abs(_fin.z) > 0.01 && dT > 0.15) pt(_tg.x + ((_fin.x - _tg.x) * 0.07) / dT, _tg.y + ((_fin.y - _tg.y) * 0.07) / dT, 0);
     pt(_fin.x, _fin.y, _fin.z);
     cable.maj(ptsC.slice(0, n));
   }
@@ -988,7 +1010,21 @@ export function creerRecupDR(ctx) {
   const D_MH = 0.7; // fondu des mains entre la sortie au mât et la hanche (s, valeur non validée)
 
   const AVANCE_T = 0.08; // m, bassin avancé vers le tube au bout des tiges (valeur non validée)
-  const solBout = (x, z) => Math.max(solA(x, z), solA(x, Math.min(z, POSTE_T.z + 0.08))); // (bord du dessus vers le tube)
+  // Au mât, prise à la hanche (fin de H) et début du portage : le bassin se porte vers le tube (D_PH, 4,6 cm), pieds
+  // posés, à la place qu'il aura en marchant (porteur) ; sinon le bras qui passe devant le ventre restait tendu et
+  // manquait le tube. Au retour, à rebours. (part de D_PH, 0 → 1 ; plus tôt, le tube passait à moins de 15 cm des cuisses)
+  function versHancheMat(t) {
+    if (e.etape !== 4 || !_ta.b.dedans) return 0;
+    const kH = () => lisse((sMat(t) - 3 - H_BAS) / (1 - H_BAS));
+    if (t >= RC.couche && t < RC.bas) return kH();
+    if (t >= RC.bas && t < RC.arr) return 1 - lisse(portage(t).k / 0.15);
+    if (t >= RC.dep && t < RC.vide) return lisse((portage(t).k - 0.85) / 0.15);
+    if (t >= RC.vide && t < RC.vCouche) return kH();
+    return 0;
+  }
+  // (bords du dessus vers le tube et vers le front : z 0,52 et x 0,97 relevés au rayon ; solA les adoucit dès z 0,5 et
+  // x 0,9, et le pied posé au bord faisait descendre le bassin de 10 à 20 cm)
+  const solBout = (x, z) => Math.max(solA(x, z), solA(Math.min(x, 0.9), Math.min(z, POSTE_T.z + 0.08)));
   /** Pose de l'aide-foreur (après poserRecup). */
   function poserAide(temps) {
     const t = e.t, tm = vidEnCours() ? t - 0.12 : Math.max(0, t - 0.12); // (vidage : à cheval sur deux étapes)
@@ -1015,7 +1051,8 @@ export function creerRecupDR(ctx) {
     // au bout des tiges (décrochage, tirage ; tube vide remis dans l'axe) : ses pas restent sur le plancher secondaire ;
     // le pied prévu au bord du dessus ne compte pas sa pente adoucie (sinon le bassin descendait de 30 cm pour un pas
     // de 10 cm, comme pour descendre une marche, et les mains passaient au-dessus des épaules)
-    const auBout = e.etape === 4 && _ta.b.dedans && ((t > PO.tube && t < RC.main + 0.3) || (t > RC.axe && t < PO.s2));
+    // (tout le temps passé au mât : la remise dans l'axe passe aussi au bord du dessus ; plus bas, solBout = solA)
+    const auBout = e.etape === 4 && _ta.b.dedans && t > PO.tube && (t < RC.bas || (t > RC.vide && t < PO.s2));
     allure(_ta.p, _ta.cap, _ta.d, vPas, auBout ? solBout : solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     vidPrec = vid; dPrec = _ta.d; hPrec = pasAide.t; tpPrec = temps;
     regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - tm), _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)));
@@ -1024,6 +1061,14 @@ export function creerRecupDR(ctx) {
     if (e.etape === 4 && _ta.b.dedans && ((t > RC.decr && t < RC.main) || (t > RC.axe && t < PO.s2))) {
       const kv = t < RC.main ? Math.min(lisse((t - RC.decr) / 0.7), lisse((RC.main - t) / 0.5)) : Math.min(lisse((t - RC.axe) / 0.25), lisse((PO.s2 - t) / 0.5));
       pasAide.centre.addScaledVector(_af, AVANCE_T * kv);
+    }
+    const wH = versHancheMat(t);
+    if (wH > 0) pasAide.centre.addScaledVector(D_PH, -wH);
+    // sortie au mât (S, tube plein) : le bas du tube passe devant lui ; mât avancé, il part 0,19 m plus près : le bassin
+    // recule de 6 cm, pieds posés, le temps qu'il passe (sinon 13 cm de la cuisse droite ; valeur non validée)
+    if (e.etape === 4 && _ta.b.dedans && t > RC.main && t < RC.sol) {
+      const sm = sMat(t), w = lisse((sm - 0.3) / 0.12) * (1 - lisse((sm - 0.66) / 0.12));
+      if (w > 0) { _ah2.subVectors(pasAide.centre, sortieBas).setY(0).normalize(); pasAide.centre.addScaledVector(_ah2, 0.06 * w); }
     }
     // épaules à la hauteur du corps : le bassin suit le pied le plus bas (personnage.js), pas le sol sous le centre (sur
     // une marche, les cibles des mains descendraient d'un coup)
@@ -1305,7 +1350,7 @@ export function creerRecupDR(ctx) {
       if (sm < 0.3) { // les prises glissent vers celles du tube dans l'axe (point de prise et main ensemble)
         const a = 1 - lisse(sm / 0.3);
         for (let i = 0; i < 2; i++) {
-          _aG2.copy(prisesA[i].point).lerp(surLance(tubeVide, TUBE_L - (i ? 0.35 : 0.08), _ac), a); // (dans l'axe : bout − 0,18 / 0,45)
+          _aG2.copy(prisesA[i].point).lerp(surLance(tubeVide, TUBE_L - (i ? 0.25 : 0.08), _ac), a); // (dans l'axe : bout − 0,18 / 0,35)
           mains[i] = serrer(i, mainsA[i].copy(_aG2), axeTube(tubeVide, _ah2));
         }
       }
@@ -1315,7 +1360,9 @@ export function creerRecupDR(ctx) {
       // lâche dès qu'il est dans l'axe et redescend, ouverte, sous l'épaule (le tube glisse seul ; valeurs non validées)
       const xa = glisse(t, bout);
       for (let i = 0; i < 2; i++) {
-        const dm = i ? 0.35 : 0.05, xm = xa - dm, lim = 0.1;
+        // (main droite à 0,25 m du bout du tube, et non 0,35 : le tube monte de 0,5 m par mètre, le poignet restait au-dessus
+        // de l'épaule ; valeur non validée)
+        const dm = i ? 0.25 : 0.05, xm = xa - dm, lim = 0.1;
         let tl = RC.axe, th = RC.enfile; // (instant où la main arrive à bout − lim : glisse est croissante)
         for (let n = 0; n < 24; n++) { const tm = (tl + th) / 2; if (glisse(tm, bout) - dm < bout - lim) tl = tm; else th = tm; }
         mains[i] = serrer(i, axe(Math.min(xm, bout - lim), mainsA[i]), AX);
@@ -1502,6 +1549,7 @@ export function creerRecupDR(ctx) {
     enceinte4, vidage, vidEnCours, poserRecup, poserAide, phase, consigne, phaseVidage, consigneVidage, treuil,
     recupVu, overshot, tubePlein, tubeVide, cable, TUBE_L, OV_L, L_TETE, R_TUBE, X_CROISE, P_COIN, F_SOL, C_HANCHE,
     posteT: POSTE_T, sortieAide: S_AJOUT, entreeAide: E_TUBE,
-    essai: { bout: () => e.tige, axe }, // essais : bout arrière des tiges, point de l'axe (repère du mât → monde)
+    essai: { bout: () => e.tige, axe, pas: () => [PAS_MAT, PAS_VMAT, pasA[N_PAS], pasR[N_PAS], E_TUBE.dTotal],
+      trajet: (t) => { const o = trajetAide(t, { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() }); return [o.p.x, o.p.z, o.cap, o.d]; } }, // essais : bout arrière des tiges, point de l'axe (repère du mât → monde)
   };
 }
