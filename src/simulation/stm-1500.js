@@ -1329,6 +1329,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const b = enceinteA(etape, t, _bH);
     return porte ? porte.verrouillee(b.ouvre, b.verrou) : b.ouvre < 0.005 && b.verrou < 0.35;
   }
+  const PIED_RK = 0; // pied qui part le premier quand il recule du rack avec la rod (voir premierPas, plus bas)
   const PIED_VID = 1; // pied qui part le premier quand il quitte la porte pour la table (essai depart.cjs : avec l'autre, le pied posé reste 0,77 m derrière)
   const _tDep = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() }; // (départ du vidage)
   const _ta = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() }, _tb = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() };
@@ -1631,6 +1632,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // de même au départ vers la rod swivel (RS.dep) : il recule d'un pas, le pied gauche part le premier (en reculant :
     // premierPas(…, 1)), comme au commit 8f1a0c1 ; sinon c'est le droit qui partait, d'abord du mauvais côté
     if (e.etape === 4 && t > RS.dep - 0.2 && t < RS.dep) premierPas(pasAide, 1);
+    // de même quand il tire la rod du rack (RK.prise, accroupi, pieds posés : il recule) : sinon le pied qui part dépend
+    // des pas faits depuis RS.dep (quelques centimètres de plus au mât suffisent à l'inverser), il sort de l'enceinte
+    // sur l'autre pied, s'arrête les pieds de travers, et le départ vers la table du vidage (réglé pour des pieds côte
+    // à côte, PIED_VID) se fait du mauvais pied : pied posé resté 0,67 m derrière, bassin descendu de 35 cm (essai
+    // depart.cjs)
+    if (e.etape === 4 && t > RK.prise - 0.2 && t < RK.prise) premierPas(pasAide, PIED_RK);
     allure(_ta.p, _ta.cap, _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     // overshot et tirage (POSTE_T, au bord de la plateforme) : le bassin s'avance au-dessus de l'avant des pieds, vers
     // le tube (pieds posés, ils ne bougent pas), pour que les mains l'atteignent coudes fléchis ; revient à RC.main
