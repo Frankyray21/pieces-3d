@@ -26,8 +26,8 @@
 //   6. il revisse la tête à la main, puis la serre avec les deux clés (une retient la tête, l'autre tourne le tube) et
 //      les raccroche ;
 //   7. il ressort le haut du tube de la bracket, le passe devant le coffre et le couche au bord avant de la caisse (la
-//      lance au-dessus du palier de l'escalier, devant sa rampe) : c'est le tube vide du prochain cycle (stm-1500.js,
-//      poserRecup). Il retourne surveiller la foreuse devant la porte.
+//      lance au-dessus du palier de l'escalier, devant sa rampe ; option affine, STM-1500 : en biais sur la caisse, voir
+//      L_ATT) : c'est le tube vide du prochain cycle (stm-1500.js, poserRecup). Il retourne surveiller la foreuse.
 // Durées, angles, chemins et prises des mains : valeurs d'aspect, non validées. Filets à droite : on dévisse la tête
 // en la tournant dans le sens positif autour de l'axe qui sort du tube vers la tête (vu du bout de la lance, dans le
 // sens inverse des aiguilles d'une montre).
@@ -143,8 +143,20 @@ const S_LEVE = 2.3; // de s = 2 à S_LEVE, le tube repose (plancher et Y) : l'ai
 // lance soulevée du plancher : vers la gauche d'abord (le haut du tube reste devant la paroi), au-dessus du tube vide
 // et du marteau (elle redescend avant de reculer : le tube passe devant le coin de la tablette des clés, puis dessous),
 // puis posée sur la caisse (dernier point) et glissée jusqu'à sa place sur la bracket
-const W_LANCE = [[-7.15, 0.55, -0.5], [-7.42, 0.95, -0.8], [-7.45, 1.32, -1.25], [-7.32, 1.39, -1.5], [-7.1, 1.31, -1.6], [-6.8, 1.18, -1.82], [-6.55, 1.165, -1.95]]
+const W_LANCE0 = [[-7.15, 0.55, -0.5], [-7.42, 0.95, -0.8], [-7.45, 1.32, -1.25], [-7.32, 1.39, -1.5], [-7.1, 1.31, -1.6], [-6.8, 1.18, -1.82], [-6.55, 1.165, -1.95]]
   .map(([x, y, z]) => new THREE.Vector3(x, y, z));
+// (affine, STM-1500) lance levée à hauteur de hanche, près du corps : le tube vide n'est plus au bord de la caisse ;
+// à gauche d'abord (le haut reste devant la paroi), au-dessus du marteau (C7), puis posée derrière le tube vide qui
+// attend en biais (valeurs non validées ; chemin essayé contre le décor et le tube vide au pas 0,002 : verif.mjs)
+const W_LANCE = [[-7.1, 0.5, -0.55], [-7.32, 0.85, -0.85], [-7.42, 1.17, -1.2], [-7.27, 1.29, -1.48], [-7.05, 1.3, -1.62], [-6.82, 1.24, -1.8], [-6.55, 1.17, -1.95]]
+  .map(([x, y, z]) => new THREE.Vector3(x, y, z));
+// Place d'attente du tube vide (affine, STM-1500) : couché en biais sur la caisse, la lance au bout gauche de la caisse
+// (à droite de sa planche de bout), le bout avant devant le coffre rouge (z ≥ −1,37) ; rien au-dessus de l'escalier
+// ni au bord avant de la caisse (passage de la lance du tube plein). Il repose sur les séparations et la planche de bout
+// droite de la caisse ; son centre de gravité est du côté de la tête (backend), sur la caisse. Valeurs non validées
+// (essais : place.cjs contre le décor).
+const L_ATT = new THREE.Vector3(-7.36, 1.14, -1.97), U_ATT = new THREE.Vector3(3.46, 0, 0.85).normalize();
+const Y_ATT_HAUT = 1.33; // tube vide soulevé au-dessus du marteau (C7, jusqu'à 1,27 m) quand il le pose ou le prend
 
 /**
  * @param {THREE.Object3D} groupe  décor (place de travail)
@@ -161,7 +173,7 @@ const W_LANCE = [[-7.15, 0.55, -0.5], [-7.42, 0.95, -0.8], [-7.45, 1.32, -1.25],
  *   au-dessus du joint de la clé du tube et de la main droite qui descend le tube : 0,15 et 0,25 m ; plus bas pour la
  *   tête NQ plus longue de la DR1500-U, dont le joint est plus haut) }
  */
-export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV, bascule = false, pasTige = 3.048, affine = false, wLance = W_LANCE, dCle = 0.15, dDesc = 0.25 }) {
+export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV, bascule = false, pasTige = 3.048, affine = false, wLance = affine ? W_LANCE : W_LANCE0, dCle = 0.15, dDesc = 0.25 }) {
   const PH = affine ? P_HAUT : P_HAUT0, LEVE_CLOU = affine ? 0 : 0.01, LEVE_SORT = affine ? 0 : 0.02; // (voir auPanneau)
   const LB = longueur - lTete; // tube sans sa tête : du joint au bout du boîtier d'arrache-carotte
   groupe.updateMatrixWorld(true);
@@ -375,17 +387,45 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   const F1 = surSol(longueur + E_AV), F2 = surSol(longueur - E_DANS); // lance basculée, puis tube enfilé
   const U1 = dirVers(F1, CREUX, new THREE.Vector3()), C_B1 = F1.clone().addScaledVector(U1, longueur / 2);
   const lanceC = new THREE.CatmullRomCurve3([F2.clone(), ...wLance.map((w) => w.clone())], false, 'centripetal');
-  const C_PLACE = new THREE.Vector3(xLance + longueur / 2, Y_AV, Z_AV); // centre du tube couché à sa place d'attente
-  const C_DEVANT = new THREE.Vector3(C_PLACE.x, C_HANCHE_TABLE.y, C_HANCHE_TABLE.z); // à la hanche devant sa place
+  const _ux = new THREE.Vector3(1, 0, 0);
+  // centre et direction du tube couché à sa place d'attente ; à la hanche devant elle (affine : place en biais sur la
+  // caisse, prise ou posée depuis la hanche devant le coffre, C_HANCHE_TABLE)
+  const C_PLACE = affine ? L_ATT.clone().addScaledVector(U_ATT, longueur / 2) : new THREE.Vector3(xLance + longueur / 2, Y_AV, Z_AV);
+  const U_PLACE = affine ? U_ATT : _ux;
+  const C_DEVANT = affine ? C_HANCHE_TABLE.clone() : new THREE.Vector3(C_PLACE.x, C_HANCHE_TABLE.y, C_HANCHE_TABLE.z);
   const _qa1 = new THREE.Quaternion(), _qa2 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), U1);
-  const _cB = new THREE.Vector3(), _ux = new THREE.Vector3(1, 0, 0);
+  const _cB = new THREE.Vector3();
+  // (affine) bascule en deux temps : genoux pliés, il descend le tube contre la hanche et la cuisse jusqu'à ce que la
+  // lance touche le plancher (pente A_TOU, sous 20° : le tube reste porté à la hanche), puis, la lance au plancher, il
+  // remonte le haut devant l'encoche. Valeurs non validées.
+  const S_TOU = 0.45, A_TOU = 19.3 * Math.PI / 180, CAP_TOU = 0.4 * CAP_BASCULE;
+  const U_TOU = new THREE.Vector3(Math.cos(A_TOU) * Math.cos(CAP_TOU), Math.sin(A_TOU), -Math.cos(A_TOU) * Math.sin(CAP_TOU));
+  const C_TOU = C_HANCHE_TABLE.clone().lerp(C_B1, 0.15); C_TOU.y = Y_SOL + 0.004 + Math.sin(A_TOU) * longueur / 2;
+  const L_TOU = C_TOU.clone().addScaledVector(U_TOU, -longueur / 2);
+  const _qa3 = new THREE.Quaternion().setFromUnitVectors(_ux, U_TOU), P_U1 = Math.asin(U1.y), Y_U1 = Math.atan2(-U1.z, U1.x);
   /** Tube à l'avancement s (voir C_HANCHE_TABLE) : lance en L, direction u (vers le haut du tube). */
   function cheminBascule(s, L, u) {
     if (s < 0) { // à la hanche ou posé à sa place d'attente : horizontal
-      if (s < -0.5) { const k = lisse((s + 1) / 0.5); _cB.lerpVectors(C_PLACE, C_DEVANT, k); _cB.y = mix(Y_AV, C_DEVANT.y, lisse(k / 0.6)); }
-      else _cB.lerpVectors(C_DEVANT, C_HANCHE_TABLE, lisse((s + 0.5) / 0.5));
-      u.copy(_ux);
+      if (s < -0.5) {
+        const k = lisse((s + 1) / 0.5); _cB.lerpVectors(C_PLACE, C_DEVANT, k); _cB.y = mix(C_PLACE.y, C_DEVANT.y, lisse(k / 0.6));
+        if (affine) _cB.y = Math.max(_cB.y, mix(_cB.y, Y_ATT_HAUT, Math.min(lisse(k / 0.2), 1 - lisse((k - 0.75) / 0.25)))); // au-dessus du marteau
+        u.copy(U_PLACE).lerp(_ux, k).normalize();
+      } else { _cB.lerpVectors(C_DEVANT, C_HANCHE_TABLE, lisse((s + 0.5) / 0.5)); u.copy(_ux); }
       return L.copy(_cB).addScaledVector(u, -longueur / 2);
+    }
+    if (affine && s < 1) {
+      if (s < S_TOU) { // descendu à la hanche, genoux pliés, jusqu'à ce que la lance touche le plancher
+        const k = lisse(s / S_TOU);
+        _cB.lerpVectors(C_HANCHE_TABLE, C_TOU, k);
+        u.copy(_ux).applyQuaternion(_qa1.identity().slerp(_qa3, k));
+        return L.copy(_cB).addScaledVector(u, -longueur / 2);
+      }
+      // la lance au plancher, le haut remonte devant l'encoche : vite au départ (le tube quitte la hauteur des cuisses),
+      // puis il tourne vers le Y (le haut passe au-dessus du niveau posé sur le coffre)
+      const v = (s - S_TOU) / (1 - S_TOU), k = lisse(v), kp = 1 - (1 - Math.min(1, v / 0.6)) ** 2;
+      const p = mix(A_TOU, P_U1, kp), c = mix(CAP_TOU, Y_U1, k);
+      L.lerpVectors(L_TOU, F1, k);
+      return u.set(Math.cos(p) * Math.cos(c), Math.sin(p), -Math.cos(p) * Math.sin(c)), L;
     }
     if (s < 1) { // bascule autour de la hanche : la lance descend au plancher, le haut monte devant l'encoche
       const k = lisse(s);
@@ -401,9 +441,11 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   }
   // prises des mains (distance au bout de la lance) : près du centre de gravité pendant la bascule (gauche plus bas,
   // côté lance) ; près de la lance quand il la monte du plancher (elles glissent vers le bout à mesure qu'elle monte)
-  const PRISE_B = [longueur / 2 - 0.3, longueur / 2 + 0.16], PRISE_SOL = [0.75, 1.1], PRISE_CAISSE = [0.06, 0.24];
+  // (affine : plus près du centre pendant la bascule ; plus haut sur le tube au plancher, dos droit ; elles glissent
+  // plus vite vers le bout quand la lance monte)
+  const PRISE_B = affine ? [longueur / 2 - 0.22, longueur / 2 + 0.14] : [longueur / 2 - 0.3, longueur / 2 + 0.16], PRISE_SOL = affine ? [0.95, 1.25] : [0.75, 1.1], PRISE_CAISSE = affine ? [0.22, 0.45] : [0.06, 0.24];
   /** Prises (0 : gauche, 1 : droite) sur le tube à l'avancement s : distances au bout de la lance. */
-  const dPrise = (s, i) => (s <= 2.15 ? PRISE_B[i] : mix(PRISE_SOL[i], PRISE_CAISSE[i], lisse(Math.min(1, (s - S_LEVE) / 0.6))));
+  const dPrise = (s, i) => (s <= 2.15 ? PRISE_B[i] : mix(PRISE_SOL[i], PRISE_CAISSE[i], lisse(Math.min(1, (s - S_LEVE) / (affine ? 0.4 : 0.6)))));
   const _Lb = new THREE.Vector3(), _ub = new THREE.Vector3();
   /** Tube à l'avancement s : centre c et rotation q (axe x vers le bout avant) ; prises des mains dans h si donné. */
   function poseBascule(s, c, q, h) {
@@ -420,23 +462,31 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   const CAP_B = Math.atan2(-N_B.x, -N_B.z); // face au tube basculé
   // tube à sa droite, à la hanche : axe à 0,28 m du bassin (sens > 0 : stm-1500.js raccorde cette place à celle du
   // portage, placeTable) ou à 0,235 m comme le portage (sens < 0 : fin du vidage, il le porte jusqu'à sa place)
-  const zHanche = (sens) => C_HANCHE_TABLE.z + (sens > 0 ? 0.28 : 0.235);
+  const zHanche = (sens) => C_HANCHE_TABLE.z + (sens > 0 || affine ? 0.28 : 0.235); // (affine : il ne le porte plus jusqu'à sa place)
   const _hP = [new THREE.Vector3(), new THREE.Vector3()], _cP = new THREE.Vector3(), _qP = new THREE.Quaternion(), _nP = new THREE.Vector3();
   const angleB = (a, b, k) => { const d = ((b - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * k; };
   /** Place (out.p, sol) et cap (out.cap) de l'aide-foreur à l'avancement s. */
-  const D_LANCE = 0.58; // bassin → prises quand il soulève la lance du plancher (genoux hors du tube)
+  const D_LANCE = affine ? 0.55 : 0.58; // bassin → prises quand il soulève la lance du plancher (genoux hors du tube ; affine : plus près, dos droit)
   const D_MIL = 0.36; // bassin → prises quand il tient le tube par le milieu (bascule, enfilé)
   function placeBascule(s, zMin, sens, out) {
     if (s < -0.5) { // devant la place d'attente : il pose le tube (ou le prend), puis se tourne vers son chemin
       const k = lisse((s + 1) / 0.5);
-      out.p.set(C_PLACE.x, 0, mix(Z_POSE, zHanche(sens), k));
-      out.cap = angleB(-Math.PI, sens > 0 ? Math.PI / 2 : -Math.PI / 2, lisse((k - 0.2) / 0.8));
+      out.p.set(mix(C_PLACE.x, C_DEVANT.x, k), 0, mix(Z_POSE, zHanche(sens), k));
+      out.cap = angleB(CAP_PLACE, sens > 0 ? Math.PI / 2 : -Math.PI / 2, lisse((k - 0.2) / 0.8));
       return out;
     }
-    if (s < 0) { out.p.set(mix(C_PLACE.x, C_HANCHE_TABLE.x, lisse((s + 0.5) / 0.5)), 0, zHanche(sens)); out.cap = sens > 0 ? Math.PI / 2 : -Math.PI / 2; return out; }
+    if (s < 0) { out.p.set(mix(C_DEVANT.x, C_HANCHE_TABLE.x, lisse((s + 0.5) / 0.5)), 0, zHanche(sens)); out.cap = sens > 0 ? Math.PI / 2 : -Math.PI / 2; return out; }
     poseBascule(s, _cP, _qP, _hP);
     const m = _hP[0].add(_hP[1]).multiplyScalar(0.5); // milieu des prises
-    if (s < 1) { // il se tourne vers la table pendant la bascule
+    if (affine && s < 1) { // (affine) il descend le tube à la hanche presque sans se tourner (genou hors du tube), puis
+      // se tourne vers la table pendant que le haut monte
+      const k0 = lisse(Math.min(1, s / S_TOU)), k = lisse(Math.max(0, (s - 0.68) / 0.32)); // (il ne bouge qu'une fois le tube haut)
+      _nP.copy(N_B).multiplyScalar(mix(0.52, D_MIL, k)); // (genoux loin du tube encore bas)
+      const x0 = mix(C_HANCHE_TABLE.x, C_TOU.x, k0);
+      const ec = 0.03 * Math.min(lisse((s - 0.15) / 0.2), 1 - lisse((s - 0.6) / 0.25)); // (s'écarte un peu : cuisse hors du tube penché)
+      out.p.set(mix(x0, m.x + _nP.x, k), 0, mix(zHanche(sens) + ec, m.z + _nP.z, k));
+      out.cap = angleB(-Math.PI / 2, CAP_B, 0.65 * k0 + 0.35 * k);
+    } else if (s < 1) { // il se tourne vers la table pendant la bascule
       const k = lisse(s);
       _nP.copy(N_B).multiplyScalar(D_MIL);
       out.p.set(mix(C_HANCHE_TABLE.x, m.x + _nP.x, k), 0, mix(zHanche(sens), m.z + _nP.z, k));
@@ -456,7 +506,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     out.p.z = Math.max(out.p.z, zMin);
     return out;
   }
-  const Z_P = new THREE.Vector3(0, 0, 1), Z_POSE = -1.22; // devant le tube couché à sa place (bassin à 0,3 m de son axe)
+  // devant le tube couché à sa place (bassin à 0,3 m de son axe), face à lui (affine : en biais)
+  const Z_P = new THREE.Vector3(0, 0, 1), Z_POSE = affine ? C_PLACE.z + 0.3 : -1.22, CAP_PLACE = affine ? Math.atan2(U_PLACE.z, -U_PLACE.x) : -Math.PI;
   // pas faits le long du chemin (avec les tours sur place, TOUR m par radian) : table cumulée, par zMin
   const N_PAS = 500, TOUR_B = 0.7, tablesPas = new Map();
   const _pl = { p: new THREE.Vector3(), cap: 0 };
@@ -486,6 +537,11 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     const hanche = bosse(-0.7, -0.5, -0.15, 0); // tube vide à la hanche : un peu fléchi, la main gauche l'atteint
     out.plie = 0.44 * sol + 0.06 * bas + 0.12 * bas2 + 0.08 * loinK + 0.1 * place + 0.05 * hanche; // (genoux pliés pour pousser la lance une fois posée)
     out.penche = 0.15 * sol + 0.05 * bas + 0.1 * bas2 + 0.22 * loin + 0.12 * place;
+    if (affine) { // genoux pliés pour descendre la lance au plancher ; il pousse la lance avec les jambes, dos droit
+      const tou = bosse(0, S_TOU - 0.12, S_TOU + 0.1, 0.95);
+      out.plie += 0.24 * tou - 0.05 * loinK + 0.05 * bosse(-0.15, 0, 0.05, 0.3); // (pas de genou tendu en s = 0 : la main gauche reste au tube)
+      out.penche += 0.03 * tou - 0.1 * sol - 0.16 * loin - 0.04 * place;
+    }
     return out;
   }
   // prises du tube porté à la hanche (comme PRISE_H de stm-1500.js) : [avance devant le bassin (m), poignet tourné vers
@@ -494,7 +550,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   /** Part des prises de la hanche (0 : prises de la bascule ou de la place d'attente, 1 : à la hanche) à l'avancement s. */
   const kHanche = (s) => (s >= 0 ? 1 - lisse(s / 0.6) : s >= -0.5 ? 1 : 1 - lisse((-0.55 - s) / 0.35));
   // fin du vidage par bascule (V.retour0 → V.pose2, même chemin à l'envers) : instants, en parts de cette durée
-  const FB = { r1: 0.7 / 9, r2: 3.6 / 9, r3: 4.9 / 9, r4: 5.7 / 9, r5: 6.9 / 9, r6: 7.95 / 9 };
+  // (affine : il prend la place d'attente depuis la hanche devant le coffre, sans marcher : r5 → r6 court)
+  const FB = { r1: 0.7 / 9, r2: 3.6 / 9, r3: 4.9 / 9, r4: 5.7 / 9, r5: 6.9 / 9, r6: (affine ? 7.1 : 7.95) / 9 };
   const tFB = (k) => mix(V.retour0, V.pose2, FB[k]);
   /** Avancement s du tube vidé (4 → −1) au temps tv de la fin du vidage. */
   function sFin(tv) {
@@ -559,7 +616,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
 
   // places de l'aide-foreur (sol), face à la table : cap π (vers −z)
   // devant le milieu du tube couché au bord de la caisse (lance déplacée : entre ses mains, sans aller dans l'escalier)
-  const S_T = new THREE.Vector3(xLance === X_AV ? -7.06 : Math.max(X_MIN, Math.min(-5.45, xLance + longueur / 2 - 0.005)), 0, bascule ? -1.22 : Z_A);
+  const S_T = affine && bascule ? new THREE.Vector3(C_PLACE.x, 0, Z_POSE) // (affine : devant le tube vide couché en biais)
+    : new THREE.Vector3(xLance === X_AV ? -7.06 : Math.max(X_MIN, Math.min(-5.45, xLance + longueur / 2 - 0.005)), 0, bascule ? -1.22 : Z_A);
   const S_K = new THREE.Vector3(-5.58, 0, -1.42); // devant la bracket, entre la table et le coffre
   // Places du vidage (valeurs d'aspect, non validées). Entre la table et le coffre, des chaudières (seaux) occupent le
   // sol à droite de x −5,65 et au-delà de z −1,65 : il se tient au coin de la table, à ≈ 0,5 m du joint tube-tête.
@@ -570,7 +628,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   const PK = new THREE.Vector3(-5.71, 0, -1.5), CAP_PK = Math.atan2(-5.9 - PK.x, -2.03 - PK.z);
   const PASSE = new THREE.Vector3(-4.45, 0, -0.78); // dans l'allée, devant le coffre rouge
   const allerC = new THREE.CatmullRomCurve3([q0.clone(), PASSE, SC.clone()], false, 'centripetal');
-  const retourC = new THREE.CatmullRomCurve3([S_T.clone(), PASSE, q0.clone()], false, 'centripetal');
+  // (affine : il s'écarte d'abord du tube vide couché en biais, dont le bout avance devant le coffre)
+  const retourC = new THREE.CatmullRomCurve3(affine && bascule ? [S_T.clone(), S_T.clone().add(new THREE.Vector3(0.2, 0, 0.35)), PASSE, q0.clone()] : [S_T.clone(), PASSE, q0.clone()], false, 'centripetal');
   const L_ALLER = allerC.getLength(), L_RETOUR = retourC.getLength();
   const CAP_T = Math.PI;
   const angle = (a, b, k) => { const d = ((b - a) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * k; };
@@ -969,6 +1028,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
       const kH = tv < r2 + 0.6 ? 0 : kHanche(sP);
       const leve = 0.1 * lisse((tv - V.lache2) / 0.6); // mains lâchées : elles remontent avant de partir (hors du tube)
       _fw.set(Math.sin(_corps.cap), 0, Math.cos(_corps.cap)); _dr.set(-_fw.z, 0, _fw.x); // devant, à droite (côté tube)
+      let serreG = 1;
       for (let i = 0; i < 2; i++) {
         const [av, inc] = PRISE_HV[i === 1 ? 0 : 1];
         const dB = _wq2.subVectors(_hb[i], _Lb).dot(_ub);
@@ -979,13 +1039,25 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
         _wq.subVectors(_ch, _A1); _wq.addScaledVector(_ub, -_wq.dot(_ub)).normalize(); // (poignet vers la poitrine)
         _A3.copy(_A1).addScaledVector(_wq, ouvre).lerp(_A2, kH);
         _A1.y += leve; _A3.y += leve;
-        tenir(i, _A1, _ub, ouvre, w, _A3);
+        if (affine && i === 0 && tv >= r2 && tv < r3) { // (affine) la main gauche reste sur le tube posé et court le long
+          // du tube, de la lance vers le milieu, pendant qu'il marche (paume dessus) ; valeur non validée
+          poseBascule(S_LEVE, _o3, _qt2, _hb2); poseBascule(2, _o3, _qt2, _hb3);
+          const pt = _hb2[0].lerp(_hb3[0], lisse((S_LEVE - Math.max(2, Math.min(S_LEVE, sb))) / (S_LEVE - 2)));
+          _wq.subVectors(_ch, pt).setY(0).normalize().multiplyScalar(0.55).add(_ey).normalize();
+          const lache = lisse((tv - r2) / 0.3) * (1 - lisse((tv - r3 + 0.4) / 0.4));
+          _wq2.subVectors(_ch, pt); _wq2.addScaledVector(_ub, -_wq2.dot(_ub)).normalize();
+          _A3.copy(pt).addScaledVector(_wq2, 0.075).lerp(_A4.copy(pt).addScaledVector(_wq, 0.075), lache);
+          tenir(0, pt, _ub, 0.075, 1, _A3); serreG = 1 - 0.65 * lache;
+          continue;
+        }
+        tenir(i, _A1, _ub, ouvre, affine && i === 0 && tv >= r3 && tv < r3 + 0.3 ? 1 : w, _A3);
       }
       mains[0].serre = mains[1].serre = 1 - (ouvre - 0.075) / 0.05;
+      if (affine && tv >= r2 && tv < r3) mains[0].serre = serreG;
       if (sb > 2.5) regard.copy(_hb[0]).addScaledVector(_ub, -0.3); // la lance
       else if (sb > 1.9) regard.copy(F2);
       else if (sb > 0.3) regard.copy(CREUX); // le haut du tube qui sort du Y
-      else regard.set(C_PLACE.x, Y_AV, Z_AV); // sa place au bord de la caisse
+      else regard.copy(C_PLACE); // sa place sur la caisse
     }
     if (!bascule && tv >= V.retour0 - 0.7 && tv < V.lache2 + 0.2) {
       const w = fondu(tv, V.retour0 - 0.7, V.lache2 + 0.2, 0.7, 0.6);
@@ -1118,7 +1190,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     }
     return { mains, regard, penche: _penche.penche, plie: _penche.plie };
   }
-  const _qt2 = new THREE.Quaternion(), _hb = [new THREE.Vector3(), new THREE.Vector3()];
+  const _qt2 = new THREE.Quaternion(), _hb = [new THREE.Vector3(), new THREE.Vector3()], _hb2 = [new THREE.Vector3(), new THREE.Vector3()], _hb3 = [new THREE.Vector3(), new THREE.Vector3()], _A4 = new THREE.Vector3();
   const _A1 = new THREE.Vector3(), _A2 = new THREE.Vector3(), _A3 = new THREE.Vector3(), _c2 = new THREE.Vector3(), _a2 = new THREE.Vector3(), _ch = new THREE.Vector3(), _wq = new THREE.Vector3(), _wq2 = new THREE.Vector3(), _g2 = new THREE.Vector3();
   let nRunVu = null;
   const _zc = new THREE.Vector3(), sgZ = [1, 1];
@@ -1145,7 +1217,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     if (k1(V.cles2, K.ouvre)) return 'La clé du tube retient, il pousse celle de la tête vers le bas : la tête est serrée, le tube est prêt pour la course suivante.';
     if (k1(V.cles2, K.fin)) return 'Il raccroche les clés au panneau.';
     if (bascule && tv < tFB('r2')) return 'Il recule la lance sur la caisse et la descend au plancher, genoux pliés, dos droit.';
-    if (bascule && tv < V.lache2) return 'Il sort le haut du tube du Y, le ramène à la hanche et le couche au bord de la caisse : c\'est le prochain tube vide.';
+    if (bascule && tv < V.lache2) return affine ? 'Il sort le haut du tube du Y, le ramène à la hanche et le couche en biais sur la caisse : c\'est le prochain tube vide.' : 'Il sort le haut du tube du Y, le ramène à la hanche et le couche au bord de la caisse : c\'est le prochain tube vide.';
     if (tv < V.lache2) return 'Il sort le haut du tube de la bracket et le couche au bord de la caisse : c\'est le prochain tube vide.';
     if (tv < V.fin) return 'Il retourne devant la porte surveiller la foreuse.';
     return null;
@@ -1156,7 +1228,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
    * son bout avant), comme tubeEn de stm-1500.js ; mains (prises 0 et 1) dans h si donné.
    */
   function poseTable(k, c, q, h) {
-    chemin(k, _Lh, _uh);
+    if (affine && bascule && k <= 0) cheminBascule(-1, _Lh, _uh); // (affine : place d'attente en biais)
+    else chemin(k, _Lh, _uh);
     c.copy(_Lh).addScaledVector(_uh, longueur / 2);
     q.setFromUnitVectors(X, _uh);
     if (h) {
