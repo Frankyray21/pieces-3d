@@ -36,6 +36,7 @@ import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
 import { creerVidage } from './vidage-carotte.js';
+import { creerChaise } from './chaise-foreur.js';
 
 const S = MECA.feed.stroke; // 1,808 m
 const ROD_L = 3.048; // tige de 10 pi
@@ -1166,17 +1167,31 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(foreur.objet);
   const POSTE_F = new THREE.Vector3(-4.38, 0, 1.62), CAP_F = Math.PI / 2; // face à la console (vers +x)
+  const CH_X = -4.46, CH_ASSISE = 0.74, CH_AVANT = 0.02; // chaise : centre (x), dessus de l'assise, bassin devant son centre
   const MANETTE = new THREE.Vector3(-3.81, 1.66, 1.45); // poignet derrière la boule de la manette du haut de la console
   const MANOS = new THREE.Vector3(-3.78, 1.4, 1.7); // les cinq manomètres
   const DEVANT_BOUTON = new THREE.Vector3(-0.08, 0.03, 0); // poignet devant le bouton (le gant le prend)
   const pasF = { pieds: [new THREE.Vector3(), new THREE.Vector3()], bob: 0, phase: 0, ampleur: 0 };
   allure(POSTE_F, CAP_F, 0, 0, () => SOL_PL, pasF);
+  // Chaise du foreur (demande de François, 2026-12-20 : « chaise pour le foreur style chaise ordi ») : chaise de bureau
+  // haute à repose-pieds (chaise-foreur.js), derrière lui, face à la console ; il y est assis, les bottes sur l'anneau.
+  // Hauteur d'assise et place : valeurs non validées, choisies pour que les mains gardent la manette et les boutons.
+  const chaise = creerChaise({ hauteurAssise: CH_ASSISE });
+  chaise.objet.position.set(CH_X, SOL_PL, POSTE_F.z);
+  chaise.objet.rotation.y = CAP_F; // devant de la chaise (+z) vers la console (+x)
+  vivant.add(chaise.objet);
+  // bassin : au-dessus de l'assise (dessous des fesses ≈ 0,10 m sous l'articulation de la hanche), un peu devant
+  // le centre du coussin ; bottes posées sur l'anneau, devant, écartées
+  const ASSIS_F = new THREE.Vector3(CH_X + CH_AVANT, SOL_PL + CH_ASSISE + 0.10, POSTE_F.z);
+  const piedY = SOL_PL + chaise.repose.y + 0.115; // cheville : semelle posée sur le tube de l'anneau
+  pasF.pieds[0].set(CH_X + chaise.repose.rayon - 0.07, piedY, POSTE_F.z - 0.13); // gauche (cap +x : gauche vers −z)
+  pasF.pieds[1].set(CH_X + chaise.repose.rayon - 0.07, piedY, POSTE_F.z + 0.13);
   const mainF = new THREE.Vector3(), cibleF = new THREE.Vector3(), regardF = new THREE.Vector3(), visF = new THREE.Vector3();
   let foreurPose = false;
   const BOULE = new THREE.Vector3(-3.70, 1.70, 1.45); // boule de la manette, que la main gauche entoure
   const prisesF = [{ point: BOULE.clone(), axe: new THREE.Vector3(0, 1, 0) }, { point: new THREE.Vector3(), axe: new THREE.Vector3(0, 1, 0) }];
   const mainG = MANETTE.clone(), serreF = [1, 1];
-  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainF], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.16 };
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainF], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.24, assis: ASSIS_F };
   // Signe : épaule gauche du foreur (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur part)
   const EPAULE_F = new THREE.Vector3(-4.38, 1.6, 1.44);
   const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
@@ -1234,7 +1249,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
     foreurPose = true;
     poseF.souffle = temps;
-    poseF.bob = -0.006 * (1 + Math.sin(temps * 0.45)); // le poids passe d'une jambe à l'autre
+    poseF.bob = 0; // assis : le bassin reste sur la chaise
     foreur.poser(poseF);
   }
 
