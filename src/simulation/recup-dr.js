@@ -1,9 +1,9 @@
 // Récupération de la carotte au câble sur la DR1500-U (étape 5) et manutention du tube intérieur NQ, adaptées de la
 // STM-1500 (stm-1500.js) et de la méthode du formateur :
-//   - le overshot descend au bout du câble dans les tiges, accroche la lance (spearhead) du tube intérieur (inner tube)
-//     plein et le treuil (winch) le remonte jusqu'à ce que le haut du overshot arrive sous la poulie avant du kit de
+//   - l'overshot descend au bout du câble dans les tiges, accroche la lance (spearhead) du tube intérieur (inner tube)
+//     plein et le treuil (winch) le remonte jusqu'à ce que le haut de l'overshot arrive sous la poulie avant du kit de
 //     poulie bascule MA616 ; aide-foreur dehors, porte fermée et verrouillée ;
-//   - treuil arrêté, l'aide-foreur entre, monte sur le plancher secondaire de 18 po, décroche le overshot (il reste
+//   - treuil arrêté, l'aide-foreur entre, monte sur le plancher secondaire de 18 po, décroche l'overshot (il reste
 //     pendu au câble, côté foreuse), tire le tube à la main hors des tiges par l'arrière du mandrin ;
 //   - le tube s'appuie sur le coin de la plaque d'about du mât ; il descend le bas du tube (arrache-carotte, core
 //     lifter) au plancher, le redresse sur son bout, le couche vers la porte, le prend à la hanche (jamais plus haut) ;
@@ -125,10 +125,10 @@ export function creerRecupDR(ctx) {
   const mat = (x, y, z, out) => out.set(x, y, z).applyMatrix4(MM);
 
   // ------------------------------------------------------------ repères le long de l'axe (repère du mât)
-  // haut du overshot remonté : sous l'avant de la poulie avant (POULIE.pos, flasque Ø 250) ; il ne peut aller plus loin
+  // haut de l'overshot remonté : sous l'avant de la poulie avant (POULIE.pos, flasque Ø 250) ; il ne peut aller plus loin
   const X_TOP = POULIE.pos[0] + 0.08;
-  const OV_PARQUE = X_TOP + OV_L; // crochets du overshot remonté
-  const X_SORTI = OV_PARQUE + 0.01; // lance du tube quand le overshot est remonté
+  const OV_PARQUE = X_TOP + OV_L; // crochets de l'overshot remonté
+  const X_SORTI = OV_PARQUE + 0.01; // lance du tube quand l'overshot est remonté
   const X_TETE = 0.1; // bas du tube sorti : derrière le bout des tiges (à l'arrière du mandrin)
   // tirage main sur main près du bout des tiges, coups courts : l'axe y est à hauteur d'épaule (plancher secondaire),
   // les poignets restent dessous (valeurs non validées)
@@ -187,7 +187,7 @@ export function creerRecupDR(ctx) {
   recup.name = 'recuperation-cable';
   recup.add(overshot, tubePlein, tubeVide);
   vivant.add(recup);
-  // câble vivant : de la poulie arrière #2 à la poulie avant (côté arrière), par-dessus elle, jusqu'au overshot
+  // câble vivant : de la poulie arrière #2 à la poulie avant (côté arrière), par-dessus elle, jusqu'à l'overshot
   const cable = new CableVif(90, CABLE_R, ctx.cableMat);
   cable.objet.name = 'cable-treuil';
   gB.add(cable.objet);
@@ -269,7 +269,7 @@ export function creerRecupDR(ctx) {
   // Postes de l'aide-foreur (monde, x et z ; hauteur : plancher secondaire, solA) : sur le plancher haut, derrière la
   // tête, face à l'axe des tiges (cap 0 : +z), entre ses mains au tirage.
   const POSTE_T = new THREE.Vector3(axe(X_ARRIERE - 0.32, _s0).x, 0, 0.42);
-  const E_TUBE = enc.entree(POSTE_T, 0); // treuil arrêté : il entre décrocher le overshot et sortir le tube plein…
+  const E_TUBE = enc.entree(POSTE_T, 0); // treuil arrêté : il entre décrocher l'overshot et sortir le tube plein…
   const S_AJOUT = enc.sortie(POSTE_T, 0); // … et sort avant que la tête recule (ajout de tige)
   // Pose dans la bracket par bascule, comme la STM-1500 (vidage-carotte.js, option bascule). Tube NQ (3,72 m, 16 cm de
   // plus que le BQ) : la lance montée sur la caisse suit W_NQ (plus basse et plus à gauche que celle de la STM), pour que
@@ -366,7 +366,7 @@ export function creerRecupDR(ctx) {
   _oc.lat.crossVectors(AX, HAUT).normalize(); // côté foreuse (+z)
   _oc.hx.set(AX.x, 0, AX.z).normalize();
   const _rs = new THREE.Vector3(1, 1, 1);
-  /** Overshot écarté (c : { kA, kS, tau }) : place le overshot (sauf placer = false) ; haut (attache du câble) dans top,
+  /** Overshot écarté (c : { kA, kS, tau }) : place l'overshot (sauf placer = false) ; haut (attache du câble) dans top,
    *  prise de la main droite (manchon) dans prise. */
   function poseOvCote(c, top, prise, placer = true) {
     const o = _oc;
@@ -402,7 +402,7 @@ export function creerRecupDR(ctx) {
     return v * (t - r / 2);
   }
   const glisse = (T, bout) => mix(bout - X_TETE, bout + TUBE_L, borne((T - RC.axe) / (RC.enfile - RC.axe)) ** 2);
-  /** État à l'instant T de l'étape 5 : crochets du overshot dans l'axe (ov, ou null), overshot écarté (cote), bout avant
+  /** État à l'instant T de l'étape 5 : crochets de l'overshot dans l'axe (ov, ou null), overshot écarté (cote), bout avant
    *  du tube plein dans l'axe (tube), manchon (lib), angle du tambour (treuil). */
   function etatRecup(T) {
     const r = { ov: null, tube: null, treuil: 0, lib: 0, cote: PENDU };
@@ -672,7 +672,7 @@ export function creerRecupDR(ctx) {
   const PAS_MAT = pasSD(2) + PAS_C, PAS_VMAT = pasSD(2) + PAS_VC; // pas faits au mât, à l'aller et au retour
   const pasTubes = () => { const pT = pasTable(); return PAS_MAT + PAS_VMAT + L_ALLER + L_RETOUR + pT.b + pT.w + pT.v; };
 
-  // ------------------------------------------------------------ pose des tubes, du overshot et du câble
+  // ------------------------------------------------------------ pose des tubes, de l'overshot et du câble
   const _rm = new THREE.Matrix4(), _rc = new THREE.Vector3(), _rq = new THREE.Quaternion(), _vb = new THREE.Vector3(), _vb2 = new THREE.Vector3();
   const recupVu = { ov: false, tube: null };
   let libOv = 0;
@@ -1055,7 +1055,7 @@ export function creerRecupDR(ctx) {
       else if (b.bloc && (b.phase === 'sort' || b.phase === 'entre')) devant(regard);
       else if (e.etape === 4 && t >= RC.ov0 && t < PO.e2) axe(bout - 0.6, regard); // le treuil : bout des tiges, overshot
       else ctx.teteMonde(regard);
-    } else if (t < RC.decr) { // décroche le overshot
+    } else if (t < RC.decr) { // décroche l'overshot
       poids[0] = poids[1] = lisse((t - PO.tube) / 0.9);
       const kf = lisse((t - RC.saisit + 0.55) / 0.55);
       mains[0] = sousTube(0, axe(bout - TIR[0] + DEGAGE * lisse((t - RC.man) / (RC.deg - RC.man)), mainsA[0]), 0.17 - 0.095 * kf);

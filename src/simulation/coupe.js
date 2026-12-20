@@ -3,7 +3,7 @@
 // sur ses roulements, carotte qui monte dans le tube intérieur pendant le forage, eau qui descend entre les deux tubes
 // et remonte entre le tube extérieur et la paroi du trou, chargée de boue de roc.
 // À la fin de la passe (tube intérieur plein, la pression d'eau monte) : la carotte est cassée et retenue par
-// l'arrache-carotte, le overshot descend au bout du câble, accroche la tête du tube intérieur et le remonte avec la
+// l'arrache-carotte, l'overshot descend au bout du câble, accroche la tête du tube intérieur et le remonte avec la
 // carotte ; un tube intérieur vide est pompé jusqu'au fond, se pose sur la bague d'appui et se verrouille.
 // Vue éclatée : les pièces du carottier se séparent, se colorent et se nomment une à une.
 // Vue « Tête » : la tête du tube intérieur (head assembly, le « backend ») de près et en coupe (tete-carottier.js) :
@@ -11,7 +11,7 @@
 //
 // Petite vue 3D à part (son propre rendu, dessiné seulement quand le panneau est ouvert). Les diamètres sont agrandis
 // 7 fois pour qu'on voie l'intérieur. Les tubes et les tiges gardent leur longueur réelle (tube intérieur de 10 pi) :
-// ils paraissent donc plus courts qu'en vrai. La tête du tube intérieur (backend), le overshot, les raccords et la
+// ils paraissent donc plus courts qu'en vrai. La tête du tube intérieur (backend), l'overshot, les raccords et la
 // bague d'appui sont agrandis 7 fois en entier (longueur aussi, ALLONGE) : ils gardent leurs vraies proportions
 // (demande de François, 2026-12-20 : la tête, écrasée, ressemblait à une rondelle). Diamètres : série Q
 // (BQ pour la STM-1500, NQ pour la DR1500-U), comme les tiges ajoutées aux deux foreuses.
@@ -33,13 +33,13 @@ const SERIES = {
   NQ: { trou: 75.7, extD: 69.9, extI: 60.3, intD: 55.6, intI: 50.0, carotte: 47.6 },
 };
 const AGRANDI = 7; // agrandissement des diamètres
-// Agrandissement des longueurs de la tête du tube intérieur, du overshot, des raccords (verrouillage, adaptation) et de
+// Agrandissement des longueurs de la tête du tube intérieur, de l'overshot, des raccords (verrouillage, adaptation) et de
 // la bague d'appui : le même que celui des diamètres, pour qu'ils gardent leurs vraies proportions (longueur/diamètre).
 // Les tubes, les tiges et le bas du carottier (couronne, alésoir, boîtier d'arrache-carotte) restent en longueur réelle.
 const ALLONGE = AGRANDI;
 const L_TUBE = 3.048; // tube intérieur de 10 pi
 const OV_ECART = 0.9; // vue « Pièces » : overshot au-dessus du bout de la lance, en descente sur le câble (0,9 m dans la coupe, 13 cm en vrai ; valeur non validée)
-const OV_VU = 3; // vue « Pièces » : longueur du bas du overshot gardée dans le cadre (m dans la coupe ; le reste, vers le câble, sort du cadre)
+const OV_VU = 3; // vue « Pièces » : longueur du bas de l'overshot gardée dans le cadre (m dans la coupe ; le reste, vers le câble, sort du cadre)
 // longueur réelle de la tête du catalogue (m, de son bouchon au bout de la lance : 0,53 m en BQ, 0,69 m en NQ, mesurées
 // sur les pièces chargées), pour cadrer la coupe avant qu'elles ne soient chargées
 const L_TETE_VUE = { BQ: 0.54, NQ: 0.7 };
@@ -69,7 +69,7 @@ const NOMMEE = 0xff8a00;
 // Séquence (bouton « Séquence ») : tout le cycle du carottier à câble, chapitre par chapitre, dans l'ordre de la vidéo
 // Fordia « Core barrel » (youtube 6g5S1yaBsAY ; minutage de la vidéo dans fordia), pour la vidéo explicative. Vue de
 // chaque chapitre : fond (le carottier au fond du trou), pieces (vue éclatée), tete (vue « Tête »), pres (la couronne de
-// près), suivi (la caméra suit le overshot ou un tube intérieur dans les tiges, du collet au fond : objet ov, ti ou tv),
+// près), suivi (la caméra suit l'overshot ou un tube intérieur dans les tiges, du collet au fond : objet ov, ti ou tv),
 // collet (le haut du trou). d : durée (s ; 'T' : trajet, plus long dans un trou profond). k : moment de la fin de passe
 // et de la remontée (comme pendant l'ajout de tige), de k[0] à k[1] ; passe : remplissage du tube intérieur ; lecon :
 // explication de la vue « Tête » pendant le forage. texte : remplace l'explication de la coupe. bas : à partir de ce u,
@@ -94,10 +94,10 @@ const CHAPITRES = [
     texte: (taille) => `Les tiges et le tube extérieur (outer tube) montent jusqu'à ce que le tube intérieur s'appuie sur l'épaulement dans la couronne (bit) (1:31). L'arrache-carotte (core lifter, core spring), une bague fendue dans son boîtier (core lifter case), serre la carotte (core) et la casse au fond. Elle reste dans le tube intérieur. ${taille === 'B' ? 'Vidéo Fordia : il faut 2 à 3 tonnes pour casser une carotte B.' : `Vidéo Fordia : 2 à 3 tonnes pour casser une carotte B ; pas de chiffre pour une carotte ${taille}, plus grosse.`}`,
   },
   {
-    titre: 'Le overshot descend dans les tiges', fordia: '1:47', vue: 'suivi', objet: 'ov', d: 'T', k: [0.12, 0.22],
-    texte: 'Le overshot descend dans les tiges au bout du câble (wireline). Overshot de surface : il descend par son poids dans un trou descendant. Trou à plat ou montant : overshot souterrain, poussé par l\'eau de la pompe.',
+    titre: 'L\'overshot descend dans les tiges', fordia: '1:47', vue: 'suivi', objet: 'ov', d: 'T', k: [0.12, 0.22],
+    texte: 'L\'overshot descend dans les tiges au bout du câble (wireline). Overshot de surface : il descend par son poids dans un trou descendant. Trou à plat ou montant : overshot souterrain, poussé par l\'eau de la pompe.',
   },
-  { titre: 'Le overshot accroche la lance', fordia: '2:09', vue: 'tete', d: 8, k: [0.22, 0.36] },
+  { titre: 'L\'overshot accroche la lance', fordia: '2:09', vue: 'tete', d: 8, k: [0.22, 0.36] },
   { titre: 'Les verrous se replient : la tête est libérée', fordia: '2:09', vue: 'tete', d: 8, k: [0.36, 0.43] },
   {
     titre: 'Le tube plein remonte au bout du câble', fordia: '2:09', vue: 'suivi', objet: 'ti', d: 'T', k: [0.43, 0.66],
@@ -125,7 +125,7 @@ const ICONE_RALENTI = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidd
 const RALENTIS = {
   'Tube plein : la soupape ferme, la pression monte': [0.3, 0.85], // passe 0,969 à 0,992 : les soupapes gonflent
   'L\'arrache-carotte casse la carotte': [0.3, 0.75], // k 0,051 à 0,083 : la carotte casse au fond
-  'Le overshot accroche la lance': [0.8, 1], // k 0,332 à 0,36 : les cliquets passent sur la lance et se referment
+  'L\'overshot accroche la lance': [0.8, 1], // k 0,332 à 0,36 : les cliquets passent sur la lance et se referment
   'Les verrous se replient : la tête est libérée': [0, 0.45], // k 0,36 à 0,392 : la douille monte, les verrous se replient
   'Le tube vide arrive à la bague d\'appui': [0.7, 0.95], // k 0,842 à 0,857 : l'épaulement touche la bague d'appui (0,85), arrêt net
   'Posé : le coup de pression de l\'indicateur': [0.55, 1], // k 0,882 à 0,9 : la bille force la bague indicatrice
@@ -166,7 +166,7 @@ function ecartSequence(c, u) {
 // avec les mots clés en gras ; l'explication longue reste derrière « Détails ». Table à part, par titre (comme RALENTIS,
 // sans toucher aux lignes de CHAPITRES) ; tirée des textes longs (coupe.js, tete-carottier.js), rien d'ajouté.
 const COURTS = {
-  'Les trois ensembles du carottier': ['Carottier', 'Pièces du carottier', 'Le <b>overshot</b>, le <b>tube intérieur (inner tube)</b> et sa tête, le <b>tube extérieur (outer tube)</b> et la <b>couronne (bit)</b>.'],
+  'Les trois ensembles du carottier': ['Carottier', 'Pièces du carottier', 'L\'<b>overshot</b>, le <b>tube intérieur (inner tube)</b> et sa tête, le <b>tube extérieur (outer tube)</b> et la <b>couronne (bit)</b>.'],
   'Forage : la carotte entre dans le tube intérieur': ['Forage', 'Forage de la passe', 'La <b>couronne (bit)</b> coupe le roc ; la <b>carotte (core)</b> monte dans le <b>tube intérieur (inner tube)</b>.'],
   'Les roulements : le tube intérieur ne tourne pas': ['Forage', 'Les roulements', 'Grâce aux <b>roulements (thrust bearings)</b>, le <b>tube intérieur (inner tube)</b> ne tourne pas.'],
   'Le chemin de l\'eau dans la tête': ['Forage', 'Chemin de l\'eau', 'L\'<b>eau (drilling fluid)</b> traverse la tête, puis descend <b>entre les deux tubes</b> jusqu\'à la couronne.'],
@@ -176,8 +176,8 @@ const COURTS = {
   'Tube plein : la soupape ferme, la pression monte': ['Fin de passe', 'Tube plein', 'La <b>carotte (core)</b> pousse : les <b>soupapes (shut-off valves)</b> ferment, la <b>pression d\'eau monte</b>.'],
   'Fin de passe : on lève les tiges': ['Fin de passe', 'On lève les tiges', 'Rotation arrêtée, on <b>lève les tiges (rods)</b> ; le tube intérieur, retenu par la carotte, reste.'],
   'L\'arrache-carotte casse la carotte': ['Fin de passe', 'Carotte cassée', 'Le tube intérieur s\'appuie dans la <b>couronne (bit)</b> ; l\'<b>arrache-carotte (core lifter)</b> serre la <b>carotte (core)</b> et la casse.'],
-  'Le overshot descend dans les tiges': ['Remontée', 'Le overshot descend', 'Le <b>overshot</b> descend au bout du <b>câble (wireline)</b> : <b>de surface</b> (son poids) ou <b>souterrain</b> (pompé).'],
-  'Le overshot accroche la lance': ['Remontée', 'Overshot accroché', 'Les <b>cliquets (lifting dogs)</b>, rappelés par leur <b>ressort</b>, se referment sous la <b>lance (spearhead)</b>.'],
+  'L\'overshot descend dans les tiges': ['Remontée', 'L\'overshot descend', 'L\'<b>overshot</b> descend au bout du <b>câble (wireline)</b> : <b>de surface</b> (son poids) ou <b>souterrain</b> (pompé).'],
+  'L\'overshot accroche la lance': ['Remontée', 'Overshot accroché', 'Les <b>cliquets (lifting dogs)</b>, rappelés par leur <b>ressort</b>, se referment sous la <b>lance (spearhead)</b>.'],
   'Les verrous se replient : la tête est libérée': ['Remontée', 'Verrous repliés', 'Le câble tire : les <b>verrous (latches)</b> se replient, la <b>tête (head assembly)</b> est libérée.'],
   'Le tube plein remonte au bout du câble': ['Remontée', 'Le tube plein remonte', 'Le <b>câble (wireline)</b> remonte le <b>tube intérieur (inner tube)</b> et sa <b>carotte (core)</b> jusqu\'à la foreuse.'],
   'À la surface : vider le tube, en renvoyer un vide': ['Surface', 'À la surface', 'On retire la <b>carotte (core)</b> du tube plein ; un <b>tube vide (inner tube)</b> repart dans les tiges.'],
@@ -546,7 +546,7 @@ function matCatalogue(base, plan, sens = 1, angle = 0) {
   float ligne = (1.0 - smoothstep(0.12 - wH, 0.12 + wH, dH)) * (1.0 - smoothstep(0.1, 0.22, wH * uPxCss)); // (effacées : en hachures par pixel CSS)
   // trait de contour de la tranche (encre) : là où la surface de la pièce traverse un plan de coupe (bords de la tranche),
   // sur un pixel et demi (CSS) de part et d'autre : la distance au plan, divisée par sa variation d'un pixel à l'autre,
-  // donne la distance au bord en pixels. Plans de coupe : celui du trou, et ceux qui rognent le overshot à l'alésage (vue
+  // donne la distance au bord en pixels. Plans de coupe : celui du trou, et ceux qui rognent l'overshot à l'alésage (vue
   // éclatée : plan reculé à 100 m, plus de trait). Il s'efface de loin (tranche trop mince à l'écran), comme celui des tubes.
   float encre = 0.0;
   #if NUM_CLIPPING_PLANES > 0
@@ -758,7 +758,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // Repère : axe du trou le long de X, fond du trou (face de la couronne) en x = 0, collet vers −X.
   const X_FIN = -(L_TUBE + (L_TETE_VUE[serie] || L_TETE) * ALLONGE + 0.4); // bord gauche visible (au-dessus de la lance)
-  const X_OV0 = X_FIN - 2.5; // où le overshot attend dans les tiges avant sa descente (hors du cadre)
+  const X_OV0 = X_FIN - 2.5; // où l'overshot attend dans les tiges avant sa descente (hors du cadre)
   const COURSE_TUBE = -X_FIN + 1.5; // remontée du tube plein (et départ du tube vide) : hors du cadre, dans les tiges
   // granite (couleur et relief) : dessiné à la première ouverture (dessinerRoc), pas au chargement de la simulation
   const texRoc = { carte: null, relief: null };
@@ -912,10 +912,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // Overshot : corps, crochets (pinces) qui saisissent la lance, câble jusqu'au bord gauche.
   const overshot = new THREE.Group();
-  const ovSimple = []; // formes simples : remplacées par le overshot du catalogue une fois chargé (chargerPieces)
+  const ovSimple = []; // formes simples : remplacées par l'overshot du catalogue une fois chargé (chargerPieces)
   let cableOv = null, ovCat = null;
-  const plansOv = []; // plans qui rognent le overshot du catalogue à l'alésage ({ local : repère du overshot, monde })
-  let ovHaut = 0.42 * ALLONGE, ovBouche = 0.02 * ALLONGE; // étendue du overshot (m) vers le collet et vers la couronne depuis le bout de la lance tenue
+  const plansOv = []; // plans qui rognent l'overshot du catalogue à l'alésage ({ local : repère de l'overshot, monde })
+  let ovHaut = 0.42 * ALLONGE, ovBouche = 0.02 * ALLONGE; // étendue de l'overshot (m) vers le collet et vers la couronne depuis le bout de la lance tenue
   {
     const m = new THREE.MeshStandardMaterial({ color: 0xc69a3a, metalness: 0.65, roughness: 0.4, transparent: true });
     const corps = new THREE.Mesh(new THREE.CylinderGeometry(R.intD * 0.62, R.intD * 0.62, 0.36, 20).rotateZ(-Math.PI / 2), m);
@@ -924,7 +924,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const p1 = pince.clone(); p1.position.set(-0.03, R.intD * 0.34, 0);
     const p2 = pince.clone(); p2.position.set(-0.03, -R.intD * 0.34, 0);
     const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 6, 6).rotateZ(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x2b2b2b, roughness: 0.6, transparent: true }));
-    for (const o of [corps, p1, p2]) { o.scale.x = ALLONGE; o.position.x *= ALLONGE; } // allongé comme le overshot du catalogue
+    for (const o of [corps, p1, p2]) { o.scale.x = ALLONGE; o.position.x *= ALLONGE; } // allongé comme l'overshot du catalogue
     cable.position.x = -0.42 * ALLONGE - 3;
     overshot.add(corps, p1, p2, cable);
     overshot.userData.piece = 'overshot';
@@ -934,7 +934,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const matsOvershot = [overshot.children[0].material]; // matières qui s'allument (pas le câble)
   overshot.visible = false;
   tout.add(overshot);
-  // ombres : le carottier, les tubes, la carotte et le overshot en font et en reçoivent (la carotte ombre le tube
+  // ombres : le carottier, les tubes, la carotte et l'overshot en font et en reçoivent (la carotte ombre le tube
   // intérieur, le tube intérieur ombre le tube extérieur)
   if (ombres) for (const o of [carottier, TI.g, TV.g, overshot, souche]) o.traverse((c) => { if (c.isMesh) c.castShadow = c.receiveShadow = true; });
   let X_LANCE = -L_TUBE + 0.02 - L_TETE * ALLONGE; // bout de la lance, tube en place (tête du catalogue chargée : sa longueur réelle)
@@ -1016,7 +1016,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         echOv.traverse((o) => { if (o.isMesh && !matsOvershot.includes(o.material)) matsOvershot.push(o.material); });
         overshot.add(echOv);
         ovCat = C.overshot; ovHaut = ovCat.haut * ALLONGE; ovBouche = ovCat.bouche * ALLONGE;
-        cableOv.position.x = -ovHaut - 3; // câble accroché au haut du overshot
+        cableOv.position.x = -ovHaut - 3; // câble accroché au haut de l'overshot
         X_LANCE = -L_TUBE + 0.02 - C.tetes[0].longueur * ALLONGE;
         // bague d'appui : au fond de la boîte du tube extérieur (rayons du catalogue), sinon dans le tube simple
         const [rB0, rB1] = H ? H.cotes.rBague.map((v) => v * AGRANDI) : [R.intD * 0.92, R.extI];
@@ -1690,7 +1690,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     ligneVue.i = i; ligneVue.cle = cle; ligneVue.etq = etq;
   }
   /** Avance la séquence (temps réel) et rend ce qu'il faut montrer : l'état de la machine (k, passe, fore, rpm, eau),
-   *  la caméra le long du trou (cam : { x, d } dans le repère du trou, d : distance relative), la place du overshot et
+   *  la caméra le long du trou (cam : { x, d } dans le repère du trou, d : distance relative), la place de l'overshot et
    *  des tubes pendant les trajets (pos), l'eau qui pousse le tube vide (eauTiges : bout de sa lance). */
   function etatSequence(dtR) {
     let c = CHAPITRES[seq.i];
@@ -1751,7 +1751,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         const lance = mixage(X_LANCE - 0.09, -P + 0.5, w);
         s.pos.ti = lance - X_LANCE;
         s.pos.ov = lance;
-        s.cam = { x: lance + 0.35, d: 1.25 }; // le bas du overshot, la lance et la tête (valeurs à l'œil)
+        s.cam = { x: lance + 0.35, d: 1.25 }; // le bas de l'overshot, la lance et la tête (valeurs à l'œil)
         s.objX = lance;
       } else if (c.objet === 'tv') { // du collet jusqu'au-dessus de la bague d'appui
         const lance = mixage(-P + 0.3, X_LANCE - 0.67, w);
@@ -1797,7 +1797,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // (chargerPieces).
   for (const m of new Set(Object.values(MATS_MOB).flat())) lisereBouge(m, 0, { trait: true });
   // Ensembles soulignés : MAX_SOULIGNES au plus. Chaque bloc qui bouge souligne d'abord la pièce où mène le trait de son
-  // nom (yMob : les tiges, sinon le overshot ou la carotte, sur l'axe, sinon le tube intérieur), puis, s'il reste de la
+  // nom (yMob : les tiges, sinon l'overshot ou la carotte, sur l'axe, sinon le tube intérieur), puis, s'il reste de la
   // place, ses autres pièces : tiges, tube et carotte qui montent ensemble → tiges et carotte (le dehors et le dedans ;
   // le nom dit le reste). Ordre des blocs et des pièces : celles du cycle du câble (wireline) d'abord, celles dont on
   // parle ; les tiges (le décor qui tourne) en dernier.
@@ -2013,8 +2013,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       tvVisible = k >= 0.68;
       xTV = -(1 - pompe) * COURSE_TUBE;
       txt = k < 0.1 ? 'Fin de passe (end of run) : rotation arrêtée, les tiges (rods) sont levées un peu ; l\'arrache-carotte (core lifter) serre la carotte (core) et la casse au fond.'
-        : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (wireline). Trou descendant (down hole) : il descend par son poids ; trou montant (up hole) : on le pousse avec l\'eau de la pompe.'
-          : k < 0.42 ? 'Le overshot accroche la lance (spearhead) de la tête et tire : les verrous (latches) se replient et lâchent le bout du raccord de verrouillage (locking coupling). Le tube intérieur (inner tube) est libéré.'
+        : k < 0.36 ? 'L\'overshot descend dans les tiges au bout du câble du treuil (wireline). Trou descendant (down hole) : il descend par son poids ; trou montant (up hole) : on le pousse avec l\'eau de la pompe.'
+          : k < 0.42 ? 'L\'overshot accroche la lance (spearhead) de la tête et tire : les verrous (latches) se replient et lâchent le bout du raccord de verrouillage (locking coupling). Le tube intérieur (inner tube) est libéré.'
             : k < 0.66 ? 'Le câble (wireline) remonte le tube intérieur (inner tube) avec la carotte (core) jusqu\'à la foreuse.'
               : k < 0.68 ? 'Le tube plein est sorti des tiges et part à la table à carottes (core table) ; un tube vide est enfilé, puis la nouvelle tige (rod) est ajoutée.'
                 : k < 0.86 ? 'L\'eau de la pompe (pump) pousse le tube intérieur vide jusqu\'au fond du trou (pumping in).'
@@ -2033,7 +2033,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (P.ti !== undefined) { tiVisible = P.ti !== null; if (P.ti !== null) xTI = P.ti; }
       if (P.tv !== undefined) { tvVisible = P.tv !== null; if (P.tv !== null) xTV = P.tv; }
     }
-    if (eclatee) txt = `Les pièces du carottier à câble (wireline core barrel) : le overshot, le tube intérieur (inner tube) avec sa tête (head assembly), le tube extérieur (outer tube)${hautCat ? ', ses raccords (couplings), où se verrouille la tête,' : ''} et la couronne diamantée (diamond bit).`;
+    if (eclatee) txt = `Les pièces du carottier à câble (wireline core barrel) : l'overshot, le tube intérieur (inner tube) avec sa tête (head assembly), le tube extérieur (outer tube)${hautCat ? ', ses raccords (couplings), où se verrouille la tête,' : ''} et la couronne diamantée (diamond bit).`;
     if (sq?.c.texte && !eclatee) txt = typeof sq.c.texte === 'function' ? sq.c.texte(TAILLE) : sq.c.texte;
     // trajets : où on est dans le trou (profondeur, numéro de la tige)
     const ici = (x) => { const n = Math.min(nTiges, Math.floor((-L_EXT - x) / ROD_10) + 1); return n >= 1 ? `tige n° ${n} sur ${nTiges} (rods)` : 'dans le carottier (core barrel)'; };
@@ -2055,11 +2055,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     TI.carotte.scale.x = Math.max(0.0001, passe * (L_TUBE - 0.08));
     // la carotte reste prise dans le roc pendant que les tiges et le tube montent ; cassée, elle monte avec le tube
     TI.carotte.position.x = -0.02 - passe * (L_TUBE - 0.08) + (k != null ? recul * (1 - casse) : 0);
-    // chiens des verrous : sortis (dans le tube extérieur) sauf quand le overshot les dégage ou pendant le transport
+    // chiens des verrous : sortis (dans le tube extérieur) sauf quand l'overshot les dégage ou pendant le transport
     const rentre = k != null && k >= 0.36 && k < 0.86 ? chiensDedans : 0;
     TI.chiens.forEach((c, i) => { c.scale.y = 1 - 0.7 * rentre; c.position.y = (i ? -1 : 1) * (R.intD * 0.7 + (R.extI - R.intD * 0.7) * (1 - 0.7 * rentre) / 2); });
     TI.cat?.poser({ replie: rentre }); // tête du catalogue : la douille de rétraction replie les verrous (latches)
-    const glisse = (TI.cat?.course ?? 0) * ALLONGE * rentre; // lance (spearhead) tirée par le overshot : elle monte avec lui
+    const glisse = (TI.cat?.course ?? 0) * ALLONGE * rentre; // lance (spearhead) tirée par l'overshot : elle monte avec lui
     TV.g.visible = tvVisible;
     TV.g.position.x = xTV - recul;
     TV.cat?.poser({ alesage: xTV < -0.001 }); // tube vide pompé : verrous qui frottent dans les tiges ; posé : ouverts
@@ -2070,7 +2070,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // ----- vue « Pièces » : le carottier assemblé comme en réalité (demande de François, 2026-12-20 : « ne montre pas
     // un à côté de l'autre, mets comme c'est dans la réalité ») : tout sur le même axe, le tube intérieur dans le tube
     // extérieur, sa tête verrouillée dans les raccords, la carotte dans le tube au-dessus de l'arrache-carotte, la
-    // couronne vissée au bout, le overshot qui descend au bout du câble juste au-dessus de la lance. Coupé en deux
+    // couronne vissée au bout, l'overshot qui descend au bout du câble juste au-dessus de la lance. Coupé en deux
     // (moitié avant enlevée) pour voir dedans ; le roc et les tiges s'effacent ; les pièces se nomment l'une après
     // l'autre (temps réel : marche aussi en pause)
     kEclat += ((eclatee ? 1 : 0) - kEclat) * (1 - Math.exp(-dtReel * 3));
@@ -2090,11 +2090,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     } else {
       overshot.position.y = 0; TI.g.position.y = 0; carottier.position.y = 0; couronne.position.x = 0; alesoir.position.x = 0;
     }
-    // cliquets de levage (lifting dogs) du overshot du catalogue : ils s'écartent sur la tête de la lance du tube en place
+    // cliquets de levage (lifting dogs) de l'overshot du catalogue : ils s'écartent sur la tête de la lance du tube en place
     // (ou du tube plein qu'il remonte), puis la tiennent ; vue éclatée : fermés
     if (ovCat && overshot.visible) {
       ovCat.poser((e > 0.001 ? OV_ECART : TI.g.position.x + X_LANCE - glisse - overshot.position.x) / ALLONGE); // (écart en vraie grandeur)
-      const ovA = ovCat.groupe.children[0]; // repère du overshot du catalogue (vraie grandeur, avant l'agrandissement)
+      const ovA = ovCat.groupe.children[0]; // repère de l'overshot du catalogue (vraie grandeur, avant l'agrandissement)
       ovA.updateWorldMatrix(true, false);
       for (const q of plansOv) {
         q.monde.copy(q.local).applyMatrix4(ovA.matrixWorld);
@@ -2128,7 +2128,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     TI.carotte.position.y = 0;
     souche.visible = e < 0.01;
     // ----- relief du creux des tubes (relief-coupe.js) : ce qui est logé dans chaque creux, à cette image (repère du trou ;
-    // rayons des têtes et du overshot : leur corps à peu près, valeurs non validées, à l'œil) ; vue éclatée : rien
+    // rayons des têtes et de l'overshot : leur corps à peu près, valeurs non validées, à l'œil) ; vue éclatée : rien
     relief.commun.uRelief.value = 1 - e;
     const xC = carottier.position.x;
     relief.vider(creuxParoi);
@@ -2265,7 +2265,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
     // cadrage de base : le fond du trou ; vue éclatée : caméra reculée et remontée vers les pièces écartées ;
     // descente : de près le long du trou, puis on rejoint le cadrage du fond. L'exploration s'ajoute par-dessus.
-    if (e > 0.001) { // vue « Pièces » : tout le carottier assemblé, du haut du overshot à la couronne, au milieu du cadre
+    if (e > 0.001) { // vue « Pièces » : tout le carottier assemblé, du haut de l'overshot à la couronne, au milieu du cadre
       const x0 = X_LANCE - OV_ECART - Math.min(ovHaut, OV_VU) - 0.1, x1 = 0.12;
       const dP = ((x1 - x0) / 2 / tanH) * 1.06, cxP = (x0 + x1) / 2;
       _v.set(cxP, 0, 0).applyMatrix4(tout.matrixWorld); // (le trou penche : milieu pris le long de son axe)

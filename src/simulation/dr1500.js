@@ -128,7 +128,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // le reste bascule ; table et tête suivent l'avance ; le mandrin tourne.
   const fixe = [], bascule = [], table = [], mandrin = [];
   racine.updateMatrixWorld(true);
-  // Câble du treuil (pose.js cableTreuil) : retiré de la fusion, refait vivant (recup-dr.js) : il suit le overshot et
+  // Câble du treuil (pose.js cableTreuil) : retiré de la fusion, refait vivant (recup-dr.js) : il suit l'overshot et
   // s'écarte quand une tige ou le tube intérieur passe derrière le mât. On garde ses points (repère du mât au repos).
   let cableTreuil = null;
   const estCable = (o) => o.geometry?.type === 'TubeGeometry' && Math.abs(o.geometry.parameters.radius - CABLE_R) < 1e-6 && o.geometry.parameters.path?.curves?.length > 10;
@@ -327,7 +327,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const POSTE_A = new THREE.Vector3(-1.25, 0, 0.25);
   const CAP_A = 0.95; // vers la tête (cap 0 : +z)
   // Plancher secondaire de 18 po (décor) : dessus haut (0,69 m) et marche (0,46 m), relevés sur le décor ; bords
-  // adoucis sur 8 cm (les pieds ne sautent pas d'une hauteur à l'autre). L'aide-foreur y monte pour le overshot et le
+  // adoucis sur 8 cm (les pieds ne sautent pas d'une hauteur à l'autre). L'aide-foreur y monte pour l'overshot et le
   // tube intérieur ; il ralentit sur la marche.
   const PLANCHERS = [
     { x0: -0.72, x1: 0.9, z0: -0.3, z1: 0.5, y: 0.69 },
@@ -533,7 +533,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles 12HH serre la tige ; le vérin d\'avance pousse la table et la tête le long du mât (course de 60 po, 1 524 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance encore de 1 524 mm, jusqu\'au bout de la tige de 10 pi.' },
-    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée, serre-tiges fermé, mandrin ouvert. Le overshot descend au bout du câble (wireline), accroche le tube intérieur (inner tube) plein et le treuil (winch) le remonte. L\'aide-foreur le sort à la main par l\'arrière du mandrin, pose un bout au plancher, le porte à la hanche jusqu\'à la table à carottes et rapporte le tube vide. Puis la tête recule, la nouvelle tige est enfilée par l\'arrière du mandrin et vissée ; l\'eau pousse le tube vide au fond.' },
+    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée, serre-tiges fermé, mandrin ouvert. L\'overshot descend au bout du câble (wireline), accroche le tube intérieur (inner tube) plein et le treuil (winch) le remonte. L\'aide-foreur le sort à la main par l\'arrière du mandrin, pose un bout au plancher, le porte à la hanche jusqu\'à la table à carottes et rapporte le tube vide. Puis la tête recule, la nouvelle tige est enfilée par l\'arrière du mandrin et vissée ; l\'eau pousse le tube vide au fond.' },
   ];
 
   // p : recul de la table (0 = en avant, C = en arrière) ; tige : bout arrière du train (repère du mât). Deux courses

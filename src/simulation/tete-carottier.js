@@ -11,7 +11,7 @@
 //     soupapes d'arrêt (shut-off valves) contre le contre-écrou, elles gonflent et ferment le passage de l'eau ;
 //   - fin de passe : les tiges montent, le tube retenu par la carotte reste ; les soupapes se rouvrent, le ressort de
 //     compression s'écrase jusqu'à ce que le tube s'appuie dans la couronne, puis la carotte casse ;
-//   - le overshot descend, ses cliquets de levage (lifting dogs) passent sur la tête de la lance et se referment
+//   - l'overshot descend, ses cliquets de levage (lifting dogs) passent sur la tête de la lance et se referment
 //     dessous ; il tire : la lance et la douille de rétraction montent, les verrous se replient et repoussent le
 //     piston ; la tête quitte la bague d'appui et remonte ;
 //   - tube vide pompé : la bille est sur la bague indicatrice (la tête pousse comme un piston), les verrous frottent
@@ -21,7 +21,7 @@
 // ressort 6 mm, tiges levées de 30 mm en fin de passe, course de la douille 0,45 D, course du piston 0,35 D ; le
 // raccord de verrouillage du catalogue est placé juste au-dessus du bec des verrous et le raccord adaptateur a un
 // logement (recess) sous lui, pour que les verrous aient où s'ouvrir ; ressorts étirés jusqu'aux pièces qui les
-// touchent ; cliquets du overshot rognés au diamètre de l'alésage (ils sont dessinés plus larges dans le catalogue).
+// touchent ; cliquets de l'overshot rognés au diamètre de l'alésage (ils sont dessinés plus larges dans le catalogue).
 //
 // Repère du groupe rendu (groupe) : axe du trou le long de X, collet vers −X, couronne vers +X ; x = 0 au haut de la
 // bague d'appui (appui de l'épaulement). On garde la moitié arrière (z ≤ 0, plan de coupe du catalogue) ; les tranches
@@ -46,9 +46,9 @@ const PIN = 0.025; // longueur des filets mâles des raccords (barrels.js)
 // Pages du catalogue et repères de leurs listes (rôle → repère).
 const PAGES = {
   BQ: {
-    taille: 'B', carottier: 'P009', tete: 'P010', overshot: 'P017', d: 0.04, // d : diamètre de la barre de charge du overshot (overshots.js)
+    taille: 'B', carottier: 'P009', tete: 'P010', overshot: 'P017', d: 0.04, // d : diamètre de la barre de charge de l'overshot (overshots.js)
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', vis: '9', guide: '10', ressortPiston: '11', piston: '12', corpsHaut: '13', verrous: '14', axesVerrous: '15', indicatrice: '16', epaulement: '17', bille: '18', corpsBas: '19', ecrou: '20', broche: '21', soupapes: '22', rondelles: '23', butees: ['24', '26'], boitier: '25', ressort: '27', ecrouBas: '28', bouchon: '29', graisseur: '30' },
-    // coques : pièces du overshot qui en entourent d'autres (tête, manchons, tube du coulisseau)
+    // coques : pièces de l'overshot qui en entourent d'autres (tête, manchons, tube du coulisseau)
     O: { cliquets: '19', axe: '16', manchon: '9', coques: ['15', '13', '9', '8'] },
     // bas du carottier (page 9) : couronne, alésoir, stabilisateur, arrêtoir, arrache-carotte et son boîtier
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '13', arretoir: '14', arrache: '15', boitier: '16' },
@@ -57,7 +57,7 @@ const PAGES = {
   NQ: {
     taille: 'N', carottier: 'P021', tete: 'P022', overshot: 'P032', d: 0.05,
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', goupilleBase: '9', vis: '10', guide: '11', ressortPiston: '12', piston: '13', corpsHaut: '14', verrous: '15', axesVerrous: '16', indicatrice: '17', epaulement: '18', bille: '19', corpsBas: '20', ecrou: '21', broche: '22', soupapes: '23', rondelles: '24', butees: ['25', '27'], boitier: '26', ressort: '28', ecrouBas: '29', bouchon: '30', graisseur: '31' },
-    // fines : pièces du overshot trop fines pour le trait orange (goupille de sûreté et son anneau, safety pin, repère 18)
+    // fines : pièces de l'overshot trop fines pour le trait orange (goupille de sûreté et son anneau, safety pin, repère 18)
     O: { cliquets: '17', axe: '16', manchon: '9', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '20', arretoir: '17', arrache: '18', boitier: '19' },
     pages: 'tête page 22, carottier page 21, overshot page 32',
@@ -95,7 +95,7 @@ const NOMS = {
   tige: 'Tige (drill rod)',
   carotte: 'Carotte (core)',
   overshot: 'Overshot Excore II, au bout du câble (wireline)',
-  cliquets: 'Cliquets de levage du overshot (lifting dogs)',
+  cliquets: 'Cliquets de levage de l\'overshot (lifting dogs)',
 };
 // noms et traits : blanc cassé. La surbrillance « mark » du catalogue (bleu-vert) n'est plus posée sur les pièces dont on
 // parle : elles gardent leur vraie couleur, leur nom suffit (François, 2026-12-17 : « retire les couleurs non réalistes »).
@@ -166,7 +166,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const unir = (objs) => objs.reduce((b, o) => b.union(boite(o)), new THREE.Box3());
   const h0 = tete.position.x; // bas du bouchon (haut du tube intérieur)
 
-  // Pièces du carottier gardées : la tête, le overshot, la bague d'appui, le haut du tube extérieur, le raccord de
+  // Pièces du carottier gardées : la tête, l'overshot, la bague d'appui, le haut du tube extérieur, le raccord de
   // verrouillage et le tube intérieur ; les autres (couronne, alésoir, émerillon, bouchon de levage, extracteur, triple
   // tube…) sont retirées. Tiges, tubes et raccord adaptateur sont refaits d'un seul tenant (le catalogue les dessine
   // rompus).
@@ -300,7 +300,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   for (const role of ['bouchon', 'graisseur', 'boitier', 'butees']) for (const o of T(role)) gBas.attach(o);
   gBas.attach(interieur);
   gBas.attach(gCarotte);
-  // Lance, base, douille de rétraction et leurs goupilles : glissent ensemble quand le overshot tire.
+  // Lance, base, douille de rétraction et leurs goupilles : glissent ensemble quand l'overshot tire.
   const gLance = new THREE.Group();
   tete.add(gLance);
   for (const role of ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance', 'douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase']) {
@@ -384,7 +384,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     }
     return 0;
   };
-  // Bouche du overshot quand les cliquets tiennent la lance : pointe juste sous la tête de la lance, dans le cou.
+  // Bouche de l'overshot quand les cliquets tiennent la lance : pointe juste sous la tête de la lance, dans le cou.
   const xBoucheTient = b1 + 0.4 * D - 0.001 - X_POINTE;
   const A_TIENT = angleCliquet(0.19 * D + 0.0004);
   const A_FERME = angleCliquet(0.0003);
@@ -556,7 +556,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   // ------------------------------------------------------------------ ce qui est coupé, ce qui est entier
   // Demande de François (2026-12-17) : « ne coupe pas les pièces internes, retire seulement ce qui l'entoure pour qu'on
   // voie bien ». Le train (tiges, raccords, tube extérieur, bague d'appui) entoure tout : il est toujours coupé. Les
-  // coques de la tête et du overshot (douille, corps des verrous, épaulement, boîtier, bouchon, tube intérieur, tête du
+  // coques de la tête et de l'overshot (douille, corps des verrous, épaulement, boîtier, bouchon, tube intérieur, tête du
   // overshot…) restent entières, sauf quand on parle d'une pièce qu'elles cachent : elles sont alors ouvertes (coupées en
   // deux). Les pièces internes (verrous, piston, ressorts, bille, broche, soupapes, roulements, cliquets, carotte) ne sont
   // jamais coupées. Bouton « Tête entière » (entiere(true)) : aucune coque ouverte.
@@ -590,8 +590,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
   for (const [role, objs] of parRole) unite(objs, PIECES[role] ? role : null, coqueDe(role));
   unite([interieur], 'interieur', 'interieur');
   unite([carotte], 'carotte', null, false, 'carotte');
-  // pièces fines du overshot (P.O.fines : l'anneau de la goupille de sûreté de l'overshot N) : pas de nom de pièce, donc
-  // jamais soulignées ; leur trait orange en faisait un cercle orange bien visible quand le overshot bouge (lot 5, NQ)
+  // pièces fines de l'overshot (P.O.fines : l'anneau de la goupille de sûreté de l'overshot N) : pas de nom de pièce, donc
+  // jamais soulignées ; leur trait orange en faisait un cercle orange bien visible quand l'overshot bouge (lot 5, NQ)
   for (const p of PIECES.overshot) {
     const r = String(p.userData.partRef);
     unite([p], (P.O.fines || []).includes(r) ? null : 'overshot', (P.O.coques || []).includes(r) ? 'overshot' : null);
@@ -790,7 +790,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     const ouvrir = (...ids) => ids.forEach((i) => ouverts.add(i)); // coques ouvertes pour voir ce qu'elles cachent
     let texte = '', centre = (tLance + h0) / 2, largeur = 0.58, plan = 'repos';
     // h : tiges levées ; dz : tube intérieur poussé (+) ou tiré (−) par rapport à la tête ; monte : tête remontée par le
-    // câble ; glisse : lance et douille tirées ; aV : angle des verrous ; xBouche : bouche du overshot (null : caché)
+    // câble ; glisse : lance et douille tirées ; aV : angle des verrous ; xBouche : bouche de l'overshot (null : caché)
     let h = 0, dz = 0, monte = 0, glisse = 0, aV = A_OUVERT, xBouche = null, aC = A_FERME, plein = true, billeHaut = false, passeBille = 0;
     let visibleTete = true;
     contacts.length = 0;
@@ -829,17 +829,17 @@ export function creerTete({ serie = 'BQ' } = {}) {
     } else if (k < 0.66) {
       h = RECUL;
       dz = -TR * (1 - entre(k, 0.42, 0.46));
-      const xArrive = tLance + 0.012 - X_POINTE + 0.004; // bouche du overshot quand ses crochets touchent la lance
+      const xArrive = tLance + 0.012 - X_POINTE + 0.004; // bouche de l'overshot quand ses crochets touchent la lance
       if (k < 0.34) {
         allume('overshot');
-        texte = 'Le overshot de surface (Excore II) descend dans les tiges au bout du câble (wireline), par son poids, dans un trou descendant. Trou à plat ou montant : on prend un overshot souterrain, poussé par l\'eau de la pompe.';
+        texte = 'L\'overshot de surface (Excore II) descend dans les tiges au bout du câble (wireline), par son poids, dans un trou descendant. Trou à plat ou montant : on prend un overshot souterrain, poussé par l\'eau de la pompe.';
         // vite dans les tiges, puis plus lentement à l'approche de la tête ; la caméra l'attend, puis le suit
         xBouche = xArrive + 2.6 * (1 - entre(k, 0.12, 0.34)) ** 2;
         centre = Math.min(xArrive + 2.2, Math.max(tLance + 0.06 * K_D, xBouche + 0.02 * K_D)); largeur = 0.34; plan = 'overshot';
       } else if (k < 0.36) {
         allume('cliquets', 'lance');
-        ouvrir('overshot'); // les cliquets sont dans la tête du overshot
-        texte = 'Les cliquets de levage (lifting dogs) du overshot, des crochets qui pivotent sur leur axe (pivot pin), glissent sur le cône de la lance (spearhead), s\'écartent, puis leur ressort (dog spring) les referme sous sa tête : le overshot tient la tête du tube intérieur.';
+        ouvrir('overshot'); // les cliquets sont dans la tête de l'overshot
+        texte = 'Les cliquets de levage (lifting dogs) de l\'overshot, des crochets qui pivotent sur leur axe (pivot pin), glissent sur le cône de la lance (spearhead), s\'écartent, puis leur ressort (dog spring) les referme sous sa tête : l\'overshot tient la tête du tube intérieur.';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, 0.358));
         centre = tLance - 0.02 * K_D; largeur = 0.24; plan = 'cliquets';
       } else {
@@ -1091,10 +1091,10 @@ export function creerTete({ serie = 'BQ' } = {}) {
 // Profils de heads.js (unités D) : verrou Excore autour de son axe ([u, v]), lance ([rayon, x] au-dessus du haut de la
 // base de lance). Servent à la vue « Tête » (creerTete) et à la coupe du trou (piecesCoupe).
 const PROFIL_VERROU = [[-0.12, -0.1], [0.1, -0.14], [1.2, 0.04], [1.36, 0.26], [1.36, 0.6], [1.18, 0.62], [1.04, 0.36], [0.25, 0.16], [-0.12, 0.12]];
-// course du manchon de libération du overshot, poussé à la main pour le décrocher (m, valeur non validée)
+// course du manchon de libération de l'overshot, poussé à la main pour le décrocher (m, valeur non validée)
 const COURSE_MANCHON = 0.03;
 const PROFIL_LANCE = [[0.29, 0.02], [0.29, 0.12], [0.19, 0.18], [0.19, 0.4], [0.37, 0.48], [0.37, 0.54], [0.08, 0.91], [0, 0.95]];
-// Pièces de la tête qui glissent avec la lance quand le overshot tire (lance, base, douille de rétraction, goupilles).
+// Pièces de la tête qui glissent avec la lance quand l'overshot tire (lance, base, douille de rétraction, goupilles).
 const ROLES_LANCE = ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance', 'douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase'];
 
 /**
@@ -1360,11 +1360,11 @@ function basCarottier(modele, parRef, boite, P, Z) {
  * Pièces du catalogue pour la coupe du trou (coupe.js) : les deux têtes de tube intérieur (tube plein, tube vide) et le
  * overshot, mêmes modèles que la vue « Tête » (tête Excore B ou N, overshot Excore II, place de la tête sur la bague
  * d'appui du carottier P009 ou P021), avec leurs mouvements : verrous (latches), lance (spearhead) et douille de
- * rétraction, piston des verrous ; cliquets de levage (lifting dogs) du overshot. Proportions réelles : coupe.js agrandit
+ * rétraction, piston des verrous ; cliquets de levage (lifting dogs) de l'overshot. Proportions réelles : coupe.js agrandit
  * les diamètres et coupe les pièces (moitié arrière).
  * Repère de la coupe : axe X, collet vers −X. Tête : x = 0 au bas du bouchon (haut du tube intérieur). Overshot : x = 0
  * au bout de la lance qu'il tient. qualite : finesse des facettes (buildProcedural).
- * seules : la tête et le overshot sont construits seuls, sans le carottier (scène de la foreuse : stm-1500.js) ; bague
+ * seules : la tête et l'overshot sont construits seuls, sans le carottier (scène de la foreuse : stm-1500.js) ; bague
  * vaut alors null.
  * Renvoie { tetes: [tête, tête], overshot, bague: { haut, bas } (m au-dessus du bas du bouchon : épaulement posé),
  * bas (basCarottier : couronne, alésoir, arrache-carotte ; null si seules), haut (hautCarottier : raccord d'adaptation et
@@ -1383,9 +1383,9 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
     const mOv = buildProcedural(builders, P.overshot, { quality: qualite });
     ov = mOv.root;
-    ov.userData.view = mOv.view; // repères (haut du overshot), comme api.sub dans le carottier
+    ov.userData.view = mOv.view; // repères (haut de l'overshot), comme api.sub dans le carottier
   } else {
-    // carottier complet (profils fermés : carottierFerme) : la tête posée sur la bague d'appui, le overshot et le bas du
+    // carottier complet (profils fermés : carottierFerme) : la tête posée sur la bague d'appui, l'overshot et le bas du
     // carottier ; le reste n'est pas gardé (les raccords sont refaits plus bas : hautCarottier)
     const modele = buildProcedural({ ...builders, [P.carottier]: carottierFerme(builders[P.carottier]) }, P.carottier, { quality: qualite });
     modele.root.updateMatrixWorld(true);
@@ -1448,7 +1448,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     return {
       groupe, longueur: tLance, course, parts: assemblage.userData.parts, chemin,
       mobiles: [gLance, ...verrous], // groupes qui bougent (lance et douille, verrous) : la scène fond le reste
-      /** replie (0 → 1) : le overshot tire la lance, la douille replie les verrous ; alesage : tube pompé dans les tiges,
+      /** replie (0 → 1) : l'overshot tire la lance, la douille replie les verrous ; alesage : tube pompé dans les tiges,
        *  les verrous frottent dans l'alésage ; sinon ils sont ouverts (posé, verrouillé). */
       poser({ replie = 0, alesage = false } = {}) {
         const a0 = alesage ? A.alesage : A.ouvert;
@@ -1506,7 +1506,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     groupe.add(assemblage);
     // manchon de libération (release sleeve) : il coulisse vers la bouche pour ouvrir les cliquets (à la main, en
     // surface) ; cliquets ouverts : pointes des crochets dégagées de la tête de la lance (2 mm, valeur non validée)
-    // (seules : scène de la foreuse ; chaque manchon dans un groupe qui coulisse le long de l'axe du overshot)
+    // (seules : scène de la foreuse ; chaque manchon dans un groupe qui coulisse le long de l'axe de l'overshot)
     const manchons = !seules ? [] : parRef(refO, P.O.manchon).map((m) => {
       const g = new THREE.Group();
       m.parent.add(g);
@@ -1517,7 +1517,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     const A_OUVERT = angle(Math.max(...PROFIL_LANCE.map(([r]) => r)) * D + 0.002);
     return {
       groupe, bouche, haut, parts: assemblage.userData.parts, cliquets, manchons,
-      /** ecart : hauteur (m) du overshot au-dessus de la place où il tient la lance ; ses cliquets s'écartent sur la tête
+      /** ecart : hauteur (m) de l'overshot au-dessus de la place où il tient la lance ; ses cliquets s'écartent sur la tête
        *  de la lance, puis se referment dessous. libere (0 → 1) : le manchon de libération poussé vers la bouche
        *  (course : COURSE_MANCHON) ouvre les cliquets. */
       poser(ecart = 0, libere = 0) {

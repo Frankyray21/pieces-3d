@@ -7,7 +7,7 @@
 //   2. 1re course : la tête avance de 1 808 mm, le mandrin fermé entraîne la tige ;
 //   3. reprise de course : rotation arrêtée, serre-tiges fermé, mandrin ouvert, la tête recule le long de la tige ;
 //   4. 2e course : 1 240 mm, jusqu'au bout de la tige ;
-//   5. carotte et ajout d'une tige : émerillon dévissé et posé au plancher ; le overshot descend au bout du câble du
+//   5. carotte et ajout d'une tige : émerillon dévissé et posé au plancher ; l'overshot descend au bout du câble du
 //      treuil, accroche le tube intérieur plein et le remonte ; le tube sort à l'arrière du train de tiges et va à la
 //      table à carottes, un tube vide est enfilé dans les tiges ; tête restée avancée, la rod swivel (nouvelle tige,
 //      swivel déjà vissée sur son bout arrière) est apportée à la main, posée côté swivel sur le diabolo, enfilée par
@@ -430,11 +430,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   }
 
   // ---------------------------------------------------------------- récupération de la carotte au câble (étape 5)
-  // Carottier à câble de série BQ, comme dans la coupe du trou (coupe.js) : le tube intérieur et le overshot ne sont pas
+  // Carottier à câble de série BQ, comme dans la coupe du trou (coupe.js) : le tube intérieur et l'overshot ne sont pas
   // des pièces du manuel de la foreuse (comme la tige, ils sont ajoutés pour montrer le forage). Après la dernière
-  // course, l'émerillon posé au plancher, le overshot descend au bout du câble du treuil dans le train de tiges (trou
+  // course, l'émerillon posé au plancher, l'overshot descend au bout du câble du treuil dans le train de tiges (trou
   // descendant : par son poids), accroche la lance de la tête du tube intérieur, et le treuil le remonte jusqu'à ce que
-  // le overshot bute contre le diabolo du guide de tiges : la tête du tube sort alors à l'arrière du train (derrière la
+  // l'overshot bute contre le diabolo du guide de tiges : la tête du tube sort alors à l'arrière du train (derrière la
   // tête de la foreuse) ; décroché, le tube est tiré à la main (il glisse sur le diabolo), puis porté par la porte de la
   // clôture jusqu'à la table à carottes, près de la console. Le tube vide qui attendait sur la table est rapporté et
   // enfilé dans les tiges ; une fois la tige ajoutée et l'émerillon vissé, l'eau de la pompe le pousse jusqu'au fond, où
@@ -482,7 +482,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   overshot.add(cylX(0.0195, -OV_L + 0.03, -0.06, matOv, 16), cylX(0.016, -0.06, 0, matOv, 16), cylX(0.008, -OV_L, -OV_L + 0.03, matOv, 10)); // corps, crochets, attache du câble (formes d'attente)
   overshot.matrixAutoUpdate = false;
   overshot.visible = false;
-  // câble du treuil entre le col du diabolo et le overshot, le long de l'axe des tiges (longueur 1, étirée)
+  // câble du treuil entre le col du diabolo et l'overshot, le long de l'axe des tiges (longueur 1, étirée)
   const cableRecup = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 1, 6).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), matCable);
   cableRecup.matrixAutoUpdate = false;
   cableRecup.visible = false;
@@ -497,7 +497,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // matériau autour des pièces qui bougent (lance et douille de rétraction, verrous) : une quinzaine d'appels de dessin
   // par tête au lieu d'une cinquantaine. Leurs matériaux sont compilés d'avance (compiler : scene.js preparer), puis
   // elles prennent la place des formes simples. Vraies couleurs du catalogue, éclairées par la scène (pas de lumière
-  // ajoutée). Cliquets du overshot rognés au diamètre de l'alésage des tiges (ils sont dessinés plus larges dans le
+  // ajoutée). Cliquets de l'overshot rognés au diamètre de l'alésage des tiges (ils sont dessinés plus larges dans le
   // catalogue, comme le note tete-carottier.js) : ils ne traversent pas la tige quand il y descend.
   const catalogue = { tetes: null, ov: null, replie: [false, false] };
   const tache = (f) => new Promise((ok) => {
@@ -570,14 +570,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     catalogue.ov = C.overshot;
     catalogue.replie = [false, false];
   }
-  /** Tête du catalogue du tube i : lance tirée et verrous repliés (tenue par le overshot), ou verrous ouverts. */
+  /** Tête du catalogue du tube i : lance tirée et verrous repliés (tenue par l'overshot), ou verrous ouverts. */
   function poserTete(i, replie) {
     if (!catalogue.tetes || catalogue.replie[i] === replie) return;
     catalogue.replie[i] = replie;
     catalogue.tetes[i].poser(replie ? { replie: 1 } : {});
   }
   // Repères le long de l'axe des tiges (x du repère du mât) : collet, câble posé sur le col du diabolo, overshot pendu
-  // au bout du câble devant le diabolo, lance du tube quand le overshot arrive au diabolo.
+  // au bout du câble devant le diabolo, lance du tube quand l'overshot arrive au diabolo.
   const X_COLLET = ROD.x0 + COLLET.distanceTo(a0);
   const C_X = MECA.roller[0], C_Y = MECA.roller[1] + 0.0375;
   const OV_PARQUE = C_X + 0.04 + OV_L;
@@ -611,12 +611,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const _rm = new THREE.Matrix4(), _rc = new THREE.Vector3(), _rq = new THREE.Quaternion(), _rs = new THREE.Vector3(1, 1, 1),
     _r0 = new THREE.Vector3(), _rq0 = new THREE.Quaternion(), _rI = new THREE.Quaternion(), _rw = new THREE.Vector3(), _rt = new THREE.Vector3();
   const recupVu = { ov: false, tube: null };
-  let libOv = 0; // manchon de libération du overshot du catalogue tel qu'il est posé (0 : cliquets fermés)
+  let libOv = 0; // manchon de libération de l'overshot du catalogue tel qu'il est posé (0 : cliquets fermés)
   let treuilPrec = 0, vTreuil = 0; // angle du tambour à l'image précédente, vitesse (rad/s) : son du treuil
   let etapeTreuil = -1, tTreuil = 0; // étape et temps d'étape à l'image précédente
-  const X_SORTI = OV_PARQUE + 0.01; // lance du tube quand le overshot touche le diabolo
+  const X_SORTI = OV_PARQUE + 0.01; // lance du tube quand l'overshot touche le diabolo
   // Décrochage : cliquets ouverts, l'aide-foreur repousse le tube de DEGAGE le long de l'axe (la lance sort de la
-  // bouche du overshot), puis écarte le overshot du chemin du tube : il le soulève, le pousse par-dessus les tiges et
+  // bouche de l'overshot), puis écarte l'overshot du chemin du tube : il le soulève, le pousse par-dessus les tiges et
   // le laisse pendre au câble, côté foreuse (choix de François, 19 déc.), où il se balance un peu avant de s'arrêter.
   // Chemin vérifié contre le mât, le traîneau et le décor (essai collision.cjs). Valeurs d'aspect, non validées.
   const DEGAGE = 0.06;
@@ -627,7 +627,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     dir: new THREE.Vector3(), o: new THREE.Vector3(), mm: new THREE.Matrix4(), t: new THREE.Vector3() };
   const HAUT_Y = new THREE.Vector3(0, 1, 0);
   /** Overshot écarté (c : avancement { kA : la main le soulève et le pousse, kS : il passe de l'autre côté et pend,
-   *  tau : temps depuis qu'il pend }) : place le overshot (repère monde ; sauf placer = false) ; renvoie son haut
+   *  tau : temps depuis qu'il pend }) : place l'overshot (repère monde ; sauf placer = false) ; renvoie son haut
    *  (attache du câble) dans top et la prise de la main droite (manchon de libération) dans prise. mm : matrice de la
    *  foreuse fois celle du mât. */
   function poseOvCote(mm, c, top, prise, placer = true) {
@@ -676,11 +676,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   }
   /** Bout avant du tube vide qui glisse dans les tiges (repère du mât), de la sortie de la tête à la lance entrée. */
   const glisse = (T, bout) => mix(bout - X_TETE, bout + TUBE_L, Math.max(0, Math.min(1, (T - RC.axe) / (RC.enfile - RC.axe))) ** 2);
-  /** État de la récupération à l'instant T de l'étape 5 : x des crochets du overshot (null : pas montré), son opacité,
+  /** État de la récupération à l'instant T de l'étape 5 : x des crochets de l'overshot (null : pas montré), son opacité,
    *  bout avant du tube plein le long de l'axe (null : dans le trou ou hors de l'axe), angle du tambour du treuil. */
   function etatRecup(T) {
     const r = { ov: null, a: 0, tube: null, treuil: 0, lib: 0, cote: null };
-    // overshot décroché : le tambour reste où le treuil l'a laissé (il ne tourne pas porte ouverte) ; le overshot,
+    // overshot décroché : le tambour reste où le treuil l'a laissé (il ne tourne pas porte ouverte) ; l'overshot,
     // écarté, pend au câble côté foreuse jusqu'à la fin de l'étape
     if (e.etape === 4 && T >= RC.deg) {
       r.treuil = -(X_SORTI - OV_PARQUE) / R_TAMBOUR;
@@ -700,7 +700,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     else if (T < RC.deg) r.ov = X_SORTI;
     // manchon de libération poussé : les cliquets s'ouvrent (man0 → man)
     if (T >= RC.man0 && T < RC.deg) r.lib = lisse((T - RC.man0) / (RC.man - RC.man0));
-    if (T >= RC.acc && T < RC.man) r.tube = r.ov + TUBE_L; // accroché : le tube suit le overshot
+    if (T >= RC.acc && T < RC.man) r.tube = r.ov + TUBE_L; // accroché : le tube suit l'overshot
     else if (T < RC.decr) r.tube = X_SORTI + TUBE_L + DEGAGE * lisse((T - RC.man) / (RC.deg - RC.man)); // repoussé
     else r.tube = mix(X_SORTI + TUBE_L + DEGAGE, bout - X_TETE, tirage(T)); // décroché, tiré à la main
     if (T < RC.deg) {
@@ -811,7 +811,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (catalogue.ov && libOv !== r.lib) { catalogue.ov.poser(0, r.lib); libOv = r.lib; }
     const xc = r.cote || r.ov === null ? null : Math.min(r.ov - OV_L, bout + 0.05);
     cableRecup.visible = r.cote !== null || (xc !== null && xc - C_X > 0.01);
-    if (r.cote) { // du col du diabolo au haut du overshot qui pend (repère du mât)
+    if (r.cote) { // du col du diabolo au haut de l'overshot qui pend (repère du mât)
       _rm.copy(machine.matrix).multiply(mMat).invert();
       _vb.copy(_vb2).applyMatrix4(_rm).sub(_rc.set(C_X, C_Y, 0));
       const lg = _vb.length();
@@ -828,7 +828,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // tube plein : dans l'axe pendant qu'il sort, puis porté à la table ; hors de l'étape 5, c'est le tube vide qui
     // attend sur la table (celui qui a été vidé au cycle précédent)
     tubeVide.visible = false;
-    // tête du tube plein tenue par le overshot : lance tirée, verrous repliés ; sinon (et tube vide) verrous ouverts
+    // tête du tube plein tenue par l'overshot : lance tirée, verrous repliés ; sinon (et tube vide) verrous ouverts
     poserTete(0, e.etape === 4 && T >= RC.acc && T < RC.man);
     poserTete(1, false);
     if (e.etape !== 4) {
@@ -877,7 +877,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // fait signe de sortir ; il sort, ferme la porte et pousse le verrou ; voyant vert, la rotation démarre. En forage,
   // il surveille la foreuse de l'extérieur, devant la porte. À l'étape 5, tout arrêté, il entre, dévisse la swivel, la
   // porte au support rouge et la visse sur la rod neuve (SW) ; le foreur lui fait signe de sortir avant le treuil ; le treuil arrêté (tube intérieur sorti sur le diabolo), il
-  // rentre, décroche le overshot, tire le tube intérieur plein à la main (une main après l'autre) jusqu'à ce qu'il
+  // rentre, décroche l'overshot, tire le tube intérieur plein à la main (une main après l'autre) jusqu'à ce qu'il
   // sorte de la tête, le soulève du mât, le descend à plat devant lui, se baisse dessous et le prend sur son épaule
   // droite (sans le lever au-dessus de sa tête), le porte par la porte jusqu'à la table à carottes et l'y pose ; il
   // rapporte le tube vide sur l'épaule gauche, se baisse dessous pour le reprendre devant lui, le remet dans l'axe
@@ -1180,7 +1180,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   })();
   const PLIE_SW = 0.06, PENCHE_SW = 0.12; // il se penche et plie un peu les genoux pour visser (m, rad ; valeurs d'aspect)
   const S_EM = encS.sortie(POSTE_S, SW.capS); // … et sort avant le treuil (il est déjà près de la porte)
-  const E_TUBE = enc.entree(POSTE_T, 0); // treuil arrêté : il entre décrocher le overshot et sortir le tube plein…
+  const E_TUBE = enc.entree(POSTE_T, 0); // treuil arrêté : il entre décrocher l'overshot et sortir le tube plein…
   // … et sort d'à côté du support à rod (la rod swivel vissée à la main, la rod suivante couchée), avant le serrage
   const S_AJOUT = encS.sortie(P_FIN, CAP_RK);
   /** Pas faits de l'aide-foreur avec les tubes, de la sortie du tube plein (RC.main) au tube vide remis dans l'axe. */
@@ -1272,7 +1272,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       p.copy(POSTE_S); out.cap = SW.cap1 + (SW.capS - SW.cap1) * k; out.d = d + SW.d2 + (SW.d3 - SW.d2) * k;
       return out;
     }
-    if (t < RC.main) { // derrière la tête : décroche le overshot, tire le tube à la main
+    if (t < RC.main) { // derrière la tête : décroche l'overshot, tire le tube à la main
       p.copy(POSTE_T); out.cap = E_TUBE.capFin; out.d = d;
       return out;
     }
@@ -1559,13 +1559,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const mainsMat = (tube, s, bas) => {
       // (tube vide : son bout descend devant lui, la main en travers moins loin quand il le pose)
       const kc = lisse(s - 2), av = bas ? 0.35 : mix(0.0, 0.35, lisse((s - 3.4) / 0.6));
-      const aTable = t > RC.bas + 1 && t < RC.vide - 1; // (fondu de mainsHanche à la table : anciennes prises inchangées)
       for (let i = 0; i < 2; i++) {
         const b = i === bas;
         tenir(tube, i, mix(0.45, b ? 0.02 : av, kc), mix(b ? -0.38 : -0.26, b ? -0.5 : -0.45, kc), mix(0.1, b ? 0 : 0.45, kc));
-        if (!aTable) aPortee(tube, i);
+        aPortee(tube, i);
       }
-      if (aTable) return;
       // bas du tube encore haut (S) : main gauche dessous, au bout, coude bas ; puis, le bas parti à sa droite (hors de
       // portée de la gauche), la droite le descend seule, la gauche le reprend quand il le redresse
       const wS = 1 - lisse((s - 0.2) / 0.35);
@@ -1580,7 +1578,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       const wH = lisse((s - 3) / 0.7);
       if (wH <= 0) return;
       for (let i = 0; i < 2; i++) { _hW[i].copy(mains[i]); _hP[i].copy(prisesA[i].point); }
-      mainsHanche(tube, bas, t, 0, 0, false);
+      mainsHanche(tube, bas);
       for (let i = 0; wH < 1 && i < 2; i++) { mains[i].lerp(_hW[i], 1 - wH); prisesA[i].point.lerp(_hP[i], 1 - wH); }
     };
     const tete = (out) => bTete.getCenter(out).applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix);
@@ -1593,12 +1591,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     };
     // Portage contre la hanche (iH : côté du tube, 1 droite pour le tube plein, 0 gauche pour le tube vide) : la main de
     // ce côté tient le tube à côté de la hanche, près du centre de gravité ; l'autre passe devant le ventre et le tient
-    // un peu plus loin devant, coude fléchi ; paumes sur le dessus, doigts refermés autour (PRISE_H). Aux deux bouts du
-    // portage (0,7 s), les mains viennent des prises de la sortie au mât (mainsMat) et y retournent pour la table ;
-    // fondu = false : prises du portage telles quelles (pour raccorder les gestes voisins à ces prises).
-    const mainsHanche = (tube, iH, t, a, b, fondu = true) => {
-      const w = fondu ? Math.min(lisse((t - a) / 0.7), lisse((b - t) / 0.7)) : 1;
-      if (w < 1) { mainsMat(tube, 4, iH); for (let i = 0; i < 2; i++) { _hW[i].copy(mains[i]); _hP[i].copy(prisesA[i].point); } }
+    // un peu plus loin devant, coude fléchi ; paumes sur le dessus, doigts refermés autour (PRISE_H). Les gestes voisins
+    // (sortie au mât : mainsMat ; table : pose par bascule) arrivent sur ces prises et en partent.
+    const mainsHanche = (tube, iH) => {
       const gH = _hG.set(f.z, 0, -f.x).multiplyScalar(iH ? -1 : 1); // vers le tube
       axeTube(tube, _ah2);
       for (let i = 0; i < 2; i++) {
@@ -1607,7 +1602,6 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         prisesA[i].point.copy(pt); prisesA[i].axe.copy(_ah2); prises[i] = prisesA[i];
         // poignet au-dessus du point tenu, un peu vers le corps (le gant entoure le tube)
         mains[i] = pt.addScaledVector(_ad.set(0, Math.cos(inc), 0).addScaledVector(gH, -Math.sin(inc)), 0.075);
-        if (w < 1) { mains[i].lerp(_hW[i], 1 - w); prisesA[i].point.lerp(_hP[i], 1 - w); }
       }
     };
     // Regard pendant le portage : la porte de la clôture tant qu'il en est près et qu'il va vers elle, sinon son chemin
@@ -1695,10 +1689,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       else if (u < SW.t.arrive - 0.6) emerillon(regard).lerp(devant(_aR), lisse((u - SW.t.descend) / 0.6));
       else if (u < SW.t.presente) regard.copy(R_SUPPORT).lerp(devant(_aR), 1 - lisse((u - SW.t.arrive + 0.6) / 0.8));
       else emerillon(regard);
-    } else if (t < RC.decr) { // décroche le overshot (il vient d'entrer derrière la tête)
+    } else if (t < RC.decr) { // décroche l'overshot (il vient d'entrer derrière la tête)
       poids[0] = poids[1] = lisse((t - PO.tube) / 0.9); // les mains montent sans se presser
       const kf = lisse((t - RC.saisit + 0.55) / 0.55); // elles se referment pendant la dernière demi-seconde
-      // gauche : tête du tube, sous la bouche du overshot ; elle repousse le tube de DEGAGE (la lance sort de la
+      // gauche : tête du tube, sous la bouche de l'overshot ; elle repousse le tube de DEGAGE (la lance sort de la
       // bouche) et le garde en main jusqu'au tirage
       mains[0] = dessous(0, axe(bout - TIR[0] + DEGAGE * lisse((t - RC.man) / (RC.deg - RC.man)), mainsA[0]), _aAxe, 0.17 - 0.095 * kf);
       serre[0] = kf;
@@ -1706,7 +1700,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         mains[1] = dessous(1, axe(X_SORTI - 0.07 + COURSE_MAN * lisse((t - RC.man0) / (RC.man - RC.man0)), mainsA[1]), _aAxe, 0.17 - 0.095 * kf);
         serre[1] = kf;
         axe(X_SORTI, regard);
-      } else { // droite : soulève le overshot, le pousse de l'autre côté des tiges, le lâche, revient au-dessus du tube
+      } else { // droite : soulève l'overshot, le pousse de l'autre côté des tiges, le lâche, revient au-dessus du tube
         // (après l'avoir lâché, elle repart de l'endroit où elle l'a lâché, à deg + 1,1 s)
         const tl = Math.min(t, RC.deg + 1.1), el = overshot.matrix.elements;
         poseOvCote(_am, { kA: Math.min(1, (tl - RC.deg) / OV_COTE.duree), kS: 0, tau: 0 }, _oc.t, _aR, false);
@@ -1752,12 +1746,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       }
       regardMat(tubePlein, sm);
     } else if (t < RC.arr) { // tube plein contre la hanche droite : les deux mains du même côté (mainsHanche)
-      mainsHanche(tubePlein, 1, t, RC.bas, RC.arr);
+      mainsHanche(tubePlein, 1);
       regardPortage(t, RC.bas, RC.arr);
     } else if (t < RC.dep) { // à la table : pose par bascule (vidage-carotte.js, poseBascule), puis le tube vide
       // prises du portage à la hanche (mainsHanche sans fondu : point tenu _tP, poignet _tW) : les mains en partent
       // (tube plein, à l'arrivée) ou y arrivent (tube vide, au départ), en glissant le long du tube
-      const hanche = (tube, iH) => { mainsHanche(tube, iH, t, 0, 1, false); for (let i = 0; i < 2; i++) { _tW[i].copy(mains[i]); _tP[i].copy(prisesA[i].point); } };
+      const hanche = (tube, iH) => { mainsHanche(tube, iH); for (let i = 0; i < 2; i++) { _tW[i].copy(mains[i]); _tP[i].copy(prisesA[i].point); } };
       const dLe = (h, tube) => { const el = tube.matrix.elements; return TUBE_L + _ad.subVectors(h, _aL.set(el[12], el[13], el[14])).dot(axeTube(tube, _ah2)); };
       // poignet au-dessus du point tenu, un peu vers lui (paume sur le dessus du tube : les avant-bras restent hors du tube)
       const dessus = (pt, recul, out) => out.copy(pt).addScaledVector(_ad.subVectors(poitrine, pt).setY(0).normalize().multiplyScalar(0.55).add(haut).normalize(), recul);
@@ -1817,7 +1811,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         pres(tubeVide, poitrine, regard).lerp(devant(_aR), lisse((sv + 0.8) / 0.4));
       }
     } else if (t < RC.vide) { // tube vide contre la hanche gauche : miroir de l'aller
-      mainsHanche(tubeVide, 0, t, RC.dep, RC.vide);
+      mainsHanche(tubeVide, 0);
       regardPortage(t, RC.dep, RC.vide);
     } else if (t < RC.axe) { // au mât, tube vide (sortieMat, à rebours) : les mains quittent la hanche, glissent sur le
       // tube qu'il redresse et appuie sur le diabolo, puis prennent son bas pour le monter dans l'axe
@@ -1928,10 +1922,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       poseAide.plie += 0.18 * kp + 0.3 * kc; poseAide.penchePlus += 0.2 * kp + 0.3 * kc;
     }
     // portage à la hanche : dos droit (le tronc ne se penche pas vers les mains), torsion modérée vers le tube, léger
-    // contrepoids du tronc du côté opposé au tube (moindre avec le tube vide) ; en 0,7 s aux deux bouts
+    // contrepoids du tronc du côté opposé au tube (moindre avec le tube vide) ; en 0,7 s au mât ; à la table, cette tenue
+    // continue (bloc « à la table », plus bas)
     let wP = 0, sP = 0;
-    if (e.etape === 4 && t >= RC.bas && t < RC.arr) { wP = Math.min(lisse((t - RC.bas) / 0.7), lisse((RC.arr - t) / 0.7)); sP = 1; }
-    else if (e.etape === 4 && t >= RC.dep && t < RC.vide) { wP = Math.min(lisse((t - RC.dep) / 0.7), lisse((RC.vide - t) / 0.7)); sP = -0.5; }
+    if (e.etape === 4 && t >= RC.bas && t < RC.arr) { wP = lisse((t - RC.bas) / 0.7); sP = 1; }
+    else if (e.etape === 4 && t >= RC.dep && t < RC.vide) { wP = lisse((RC.vide - t) / 0.7); sP = -0.5; }
     poseAide.pencheMax = wP > 0 ? mix(0.6, PORT_DOS[0], wP) : null;
     poseAide.tournePlus = -PORT_DOS[1] * Math.sign(sP) * wP;
     // (à la porte de la clôture, il est entre le tube et le montant : pas de contrepoids, l'épaule rentrée vers le tube)
@@ -1944,6 +1939,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       const kT = t < RC.prise ? 1 - lisse((t - RC.arr) / 1.3) : -0.5 * lisse((sVide(t) + 0.95) / 0.35);
       poseAide.tournePlus -= PORT_DOS[1] * Math.sign(kT) * Math.min(1, 2 * Math.abs(kT));
       poseAide.inclineLat += PORT_DOS[2] * kT; poseAide.plie += PORT_DOS[3] * Math.min(1, 2 * Math.abs(kT));
+      if (kT !== 0) poseAide.pencheMax = mix(0.6, PORT_DOS[0], Math.min(1, 2 * Math.abs(kT))); // (dos droit, comme au portage)
     }
     if (finVid) poseAide.tournePlus -= PORT_DOS[1] * vidage.kHanche(vidage.sFin(Math.min(tvF, VV.pose2))); // fin du vidage : tube à la hanche droite
     poseAide.cap = _ta.cap;
@@ -2102,7 +2098,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles serre la tige ; la tête avance sur la poutre (course de 1 808 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance de 1 240 mm, jusqu\'au bout de la tige.' },
-    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée. L\'aide-foreur (helper) dévisse la swivel et la visse sur la rod neuve posée sur le support à rod. Le overshot remonte au câble (wireline) le tube intérieur (inner tube) plein ; il part à la table à carottes (core table) et un tube vide est enfilé. Tête avancée, l\'aide-foreur pose le bout swivel de la rod swivel (la rod qui fore les 3 m suivants) au guide du mât, entre le bout mâle dans la rod forée et la visse à la main. Porte fermée, la rotation la serre, la tête recule et l\'eau pousse le tube vide au fond (pumping in).' },
+    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée. L\'aide-foreur (helper) dévisse la swivel et la visse sur la rod neuve posée sur le support à rod. L\'overshot remonte au câble (wireline) le tube intérieur (inner tube) plein ; il part à la table à carottes (core table) et un tube vide est enfilé. Tête avancée, l\'aide-foreur pose le bout swivel de la rod swivel (la rod qui fore les 3 m suivants) au guide du mât, entre le bout mâle dans la rod forée et la visse à la main. Porte fermée, la rotation la serre, la tête recule et l\'eau pousse le tube vide au fond (pumping in).' },
   ];
 
   const e = {
@@ -2132,7 +2128,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Récupération de la carotte au câble : mandrin ouvert, overshot amené du diabolo au bout du train de tiges
   // (ov0 → ov1), descendu dans les tiges (→ desc), accroché à la lance (→ acc), remonté au treuil (→ mont) ; le tube
   // sort des tiges et glisse sur le diabolo (→ sort). Treuil arrêté, l'aide-foreur tire le verrou et entre (PO.e2 →
-  // PO.tube) ; le overshot est décroché (→ decr), le tube est tiré à la main, une main après l'autre, jusqu'à ce qu'il
+  // PO.tube) ; l'overshot est décroché (→ decr), le tube est tiré à la main, une main après l'autre, jusqu'à ce qu'il
   // sorte de la tête (→ main), soulevé du mât et pris sur l'épaule de l'aide-foreur, qui se baisse dessous (→ bas), porté à la table à
   // carottes et posé (→ pose) ; le tube vide est pris (→ prise), rapporté (→ vide), remis dans l'axe (→ axe) et glisse
   // dans les tiges par son poids (→ enfile). Le foreur fait signe à l'aide-foreur de sortir avant de reculer la tête
@@ -2145,15 +2141,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const RC = { mandrin: ov0 - 0.5, ov0, ov1: ov0 + 2, desc: ov0 + 6.5, acc: ov0 + 8, mont: ov0 + 13.5, sort: ov0 + 15.5 };
   PO.e2 = RC.sort + 0.5; // treuil arrêté
   PO.tube = PO.e2 + E_TUBE.duree; // derrière la tête
-  // décrochage du overshot (valeurs non validées) : une main sur la tête du tube, l'autre sur le manchon de
+  // décrochage de l'overshot (valeurs non validées) : une main sur la tête du tube, l'autre sur le manchon de
   // libération (→ saisit) ; il pousse le manchon vers le tube, les cliquets s'ouvrent (man0 → man) ; il repousse le
-  // tube de DEGAGE le long de l'axe, la lance sort de la bouche du overshot (→ deg) ; il écarte le overshot du chemin
+  // tube de DEGAGE le long de l'axe, la lance sort de la bouche de l'overshot (→ deg) ; il écarte l'overshot du chemin
   // du tube (→ ecarte) ; la main droite revient sur le tube et le tirage commence (→ decr)
   Object.assign(RC, { saisit: PO.tube + 0.9 });
   Object.assign(RC, { man0: RC.saisit + 0.25, man: RC.saisit + 0.95, deg: RC.saisit + 1.65 });
   Object.assign(RC, { ecarte: RC.deg + 2.0 });
   Object.assign(RC, { decr: RC.ecarte + 0.5 });
-  // tube tiré à la main : 16 coups de 0,49 s (le overshot du catalogue, long de 1,26 m, s'arrête plus près du bout des
+  // tube tiré à la main : 16 coups de 0,49 s (l'overshot du catalogue, long de 1,26 m, s'arrête plus près du bout des
   // tiges : 3,47 m de tube à tirer)
   Object.assign(RC, { main: RC.decr + 7.8 });
   // sorti seul, comme François le décrit (valeurs non validées) : le bas du tube descend sur la plateforme pendant que
@@ -2799,14 +2795,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [PO.em + SW.t.presente, 'Il présente la swivel au bout femelle de la rod neuve.'],
     [PO.s1, 'Il visse la swivel sur la rod neuve : c\'est la rod swivel.'],
     [RC.ov0, null],
-    [RC.desc, 'Mandrin (chuck) ouvert. Le overshot descend dans les tiges (rods) au bout du câble (wireline) : le tambour du treuil (winch drum) déroule.'],
-    [RC.acc, 'Le overshot accroche la lance (spearhead) de la tête du tube intérieur (inner tube).'],
+    [RC.desc, 'Mandrin (chuck) ouvert. L\'overshot descend dans les tiges (rods) au bout du câble (wireline) : le tambour du treuil (winch drum) déroule.'],
+    [RC.acc, 'L\'overshot accroche la lance (spearhead) de la tête du tube intérieur (inner tube).'],
     [RC.mont, 'Le treuil (winch) remonte le tube intérieur plein.'],
-    [RC.sort, 'La tête du tube intérieur (head assembly) sort des tiges et glisse sur le diabolo (roller) ; le overshot bute au diabolo.'],
+    [RC.sort, 'La tête du tube intérieur (head assembly) sort des tiges et glisse sur le diabolo (roller) ; l\'overshot bute au diabolo.'],
     [PO.e2, 'Treuil arrêté : le tube intérieur plein est sur le diabolo.'],
     [PO.tube, null],
     [RC.deg, 'Il pousse le manchon de libération (release sleeve) : les cliquets (lifting dogs) lâchent la lance (spearhead).'],
-    [RC.decr + 0.4, 'Il écarte le overshot : il pend au câble (wireline), côté foreuse.'],
+    [RC.decr + 0.4, 'Il écarte l\'overshot : il pend au câble (wireline), côté foreuse.'],
     [RC.main, 'L\'aide-foreur (helper) tire le tube à la main, une main après l\'autre, jusqu\'à ce qu\'il sorte de la tête.'],
     [RC.sol, 'Le bas du tube (arrache-carotte, core lifter) descend sur la plateforme ; le haut glisse sur le diabolo (roller).'],
     [RC.dresse, 'Il redresse le tube sur son bout, sans le soulever.'],
@@ -2856,7 +2852,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     rouge: 'Tout est arrêté : l\'aide-foreur tire le verrou de la porte (voyant rouge) et l\'ouvre.',
     ouvre: 'Tout est arrêté : l\'aide-foreur tire le verrou de la porte (voyant rouge) et l\'ouvre.',
   };
-  const ENTRE = { e1: 'Il entre dans l\'enceinte pour dévisser la swivel.', e2: 'Il entre dans l\'enceinte pour décrocher le overshot et sortir le tube plein.' };
+  const ENTRE = { e1: 'Il entre dans l\'enceinte pour dévisser la swivel.', e2: 'Il entre dans l\'enceinte pour décrocher l\'overshot et sortir le tube plein.' };
   const PHRASE = 'Sors de l\'enceinte et ferme la porte.';
   const _bP = enc.etat();
   const _bS = enc.etat(), sonPorte = { ouvre: 1, verrou: 1, point: porte?.voyant ?? null }; // son()
@@ -2941,7 +2937,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const _pG = new THREE.Vector3(), _vG = new THREE.Vector3();
   const tout = new THREE.Group();
   tout.add(machine, vivant);
-  // pièces du catalogue du tube intérieur et du overshot : après l'apparition de la scène (voir chargerCatalogue)
+  // pièces du catalogue du tube intérieur et de l'overshot : après l'apparition de la scène (voir chargerCatalogue)
   chargerCatalogue().catch((err) => console.warn('Pièces du catalogue (tube intérieur) non chargées', err));
   return {
     decor,
