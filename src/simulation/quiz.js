@@ -12,7 +12,7 @@
 const DD_COMMUN = {
   reprise: {
     q: 'Pendant la reprise de course, qu\'est-ce qui retient le train de tiges\u00a0?',
-    choix: ['Le mandrin', 'Le serre-tiges', 'L\'émerillon'],
+    choix: ['Le mandrin', 'Le serre-tiges', 'La swivel'],
     bonne: 1,
     pourquoi: 'Le serre-tiges se ferme sur la tige ; le mandrin s\'ouvre pour que la tête puisse reculer le long de la tige.',
   },
@@ -201,9 +201,9 @@ export const QUIZ = {
   'stm-1500': [
     [{
       q: 'À la mise en marche, par où passe l\'eau de forage pour aller à la couronne\u00a0?',
-      choix: ['Par l\'émerillon et l\'intérieur des tiges', 'Par l\'extérieur des tiges, le long de la paroi', 'Par le serre-tiges'],
+      choix: ['Par la swivel et l\'intérieur des tiges', 'Par l\'extérieur des tiges, le long de la paroi', 'Par le serre-tiges'],
       bonne: 0,
-      pourquoi: 'L\'eau entre par l\'émerillon, descend dans les tiges jusqu\'à la couronne diamantée, puis remonte au collet le long de la paroi, chargée de boue.',
+      pourquoi: 'L\'eau entre par la swivel, descend dans les tiges jusqu\'à la couronne diamantée, puis remonte au collet le long de la paroi, chargée de boue.',
     }, SECU.quiSort, SECU.voyant, SECU.quandDemarrer, SECU.deadMan],
     [{
       q: 'Pendant la 1re course, quelle pièce serre la tige et la fait tourner\u00a0?',
@@ -247,13 +247,13 @@ export const QUIZ = {
       bonne: 0,
       pourquoi: 'L\'air d\'échappement du marteau remonte la poussière et les éclats le long des tiges jusqu\'au collet.',
     }, {
-      // source : manuel de la Cubex, F18 réf. 6 (water swivel) et F12 (pompe à eau) ; étiquette « Émerillon à eau » de l'app
+      // source : manuel de la Cubex, F18 réf. 6 (water swivel) et F12 (pompe à eau) ; étiquette « Swivel d'eau » de l'app
       q: 'Sur la Cubex, par où l\'eau entre-t-elle dans le train de tiges qui tourne\u00a0?',
-      choix: ['Par l\'émerillon à eau (water swivel) de la tête', 'Par les tables', 'Par le collet du trou'],
+      choix: ['Par la swivel d\'eau de la tête', 'Par les tables', 'Par le collet du trou'],
       bonne: 0,
-      pourquoi: 'L\'émerillon à eau (water swivel), monté sur la tête de rotation, fait entrer l\'eau de la pompe dans les tiges qui tournent ; elle se mêle à l\'air du marteau.',
+      pourquoi: 'La swivel d\'eau (water swivel), montée sur la tête de rotation, fait entrer l\'eau de la pompe dans les tiges qui tournent ; elle se mêle à l\'air du marteau.',
     }, {
-      // source : texte de l'étape « Forage » et de l'étiquette « Émerillon à eau » ; rôle de l'eau (abattre la
+      // source : texte de l'étape « Forage » et de l'étiquette « Swivel d'eau » ; rôle de l'eau (abattre la
       // poussière) : non écrit au manuel, à valider
       q: 'Pourquoi mêle-t-on de l\'eau à l\'air pendant le forage ITH\u00a0?',
       choix: ['Pour refroidir le moteur électrique', 'Pour mouiller les déblais et abattre la poussière au collet', 'Pour faire tourner le marteau'],
