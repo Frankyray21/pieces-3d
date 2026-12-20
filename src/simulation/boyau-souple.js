@@ -12,6 +12,7 @@
 // Le tube est un maillage dont on réécrit les sommets : la corde est lissée (spline de Catmull-Rom, plusieurs anneaux
 // entre deux points de la corde) et la section a assez de côtés pour que le boyau reste rond, sans coudes ni facettes.
 import * as THREE from 'three';
+import { PAS_GAINE, uvTube } from './gaine.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const PAS = 1 / 120; // pas de la simulation (s)
@@ -56,6 +57,7 @@ export class BoyauSouple {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2)); // u le long, v autour (motifs de gaine)
     const ix = [];
     for (let i = 0; i < na - 1; i++) for (let j = 0; j < cotes; j++) {
       const a = i * (cotes + 1) + j, b = a + cotes + 1;
@@ -275,6 +277,12 @@ export class BoyauSouple {
       }
     }
     P.needsUpdate = true; N.needsUpdate = true;
+    if (this._uvL !== this.L) { // coordonnées de texture : fixées par la longueur du boyau (le tissage ne glisse pas)
+      const U = this.mesh.geometry.attributes.uv, ka = Math.max(1, Math.round((2 * Math.PI * this.r) / PAS_GAINE));
+      for (let i = 0; i < na; i++) for (let j = 0; j <= this.m; j++) U.setXY(i * (this.m + 1) + j, ((i / (na - 1)) * this.L) / PAS_GAINE, (j / this.m) * ka);
+      U.needsUpdate = true;
+      this._uvL = this.L;
+    }
   }
 }
 
@@ -345,10 +353,82 @@ export function obstacleCanal(matrice, demi, portee = Infinity) {
   return f;
 }
 
+/** Relief pour les boyaux : hauteur du dessus de maillages fixes couchés au plancher (boyaux du décor), relevée une
+ *  fois sur une grille (zone : [x0, z0, x1, z1] du monde, pas en m ; seuls les sommets sous yMax comptent). Un point
+ *  de boyau qui passe au-dessus monte dessus au lieu de passer au travers. */
+export function obstacleRelief(meshes, zone, pas, yMax) {
+  const [x0, z0, x1, z1] = zone, nx = Math.ceil((x1 - x0) / pas) + 1, nz = Math.ceil((z1 - z0) / pas) + 1;
+  let H = new Float32Array(nx * nz).fill(-Infinity);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), p = new THREE.Vector3();
+  const poser = (q) => {
+    if (q.y > yMax) return;
+    const i = Math.round((q.x - x0) / pas), k = Math.round((q.z - z0) / pas);
+    if (i < 0 || k < 0 || i >= nx || k >= nz) return;
+    if (q.y > H[k * nx + i]) H[k * nx + i] = q.y;
+  };
+  for (const m of meshes) {
+    const P = m.geometry.attributes.position, I = m.geometry.index;
+    if (!P) continue;
+    m.updateWorldMatrix(true, false);
+    const nt = (I ? I.count : P.count) / 3;
+    for (let t = 0; t < nt; t++) {
+      a.fromBufferAttribute(P, I ? I.getX(3 * t) : 3 * t).applyMatrix4(m.matrixWorld);
+      if (a.x < x0 - 1 || a.x > x1 + 1 || a.z < z0 - 1 || a.z > z1 + 1 || a.y > yMax + 0.5) continue;
+      b.fromBufferAttribute(P, I ? I.getX(3 * t + 1) : 3 * t + 1).applyMatrix4(m.matrixWorld);
+      c.fromBufferAttribute(P, I ? I.getX(3 * t + 2) : 3 * t + 2).applyMatrix4(m.matrixWorld);
+      // triangle semé de points à moins d'un demi-pas les uns des autres
+      const n = Math.min(24, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / (pas * 0.5)));
+      for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) {
+        p.copy(a).multiplyScalar(1 - (u + v) / n).addScaledVector(b, u / n).addScaledVector(c, v / n);
+        poser(p);
+      }
+    }
+  }
+  // grille élargie d'une case : le boyau commence à monter un peu avant le bord
+  const D = new Float32Array(H.length);
+  for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
+    let h = -Infinity;
+    for (let dk = -1; dk <= 1; dk++) for (let di = -1; di <= 1; di++) {
+      const ii = i + di, kk = k + dk;
+      if (ii >= 0 && kk >= 0 && ii < nx && kk < nz && H[kk * nx + ii] > h) h = H[kk * nx + ii];
+    }
+    D[k * nx + i] = h;
+  }
+  H = D;
+  return (pt, r) => {
+    const fx = (pt.x - x0) / pas, fz = (pt.z - z0) / pas, i = Math.floor(fx), k = Math.floor(fz);
+    if (i < 0 || k < 0 || i >= nx - 1 || k >= nz - 1) return;
+    const h = Math.max(H[k * nx + i], H[k * nx + i + 1], H[(k + 1) * nx + i], H[(k + 1) * nx + i + 1]);
+    if (pt.y < h + r) pt.y = h + r;
+  };
+}
+
+/** Un autre boyau souple comme obstacle : un point qui le touche s'en écarte d'un rayon chacun (il passe par-dessus). */
+export function obstacleBoyau(autre) {
+  const ab = new THREE.Vector3(), ap = new THREE.Vector3();
+  return (pt, r) => {
+    const Q = autre.pts, dm = r + autre.r;
+    if (!autre.pret) return;
+    for (let i = 0; i < Q.length - 1; i++) {
+      const a = Q[i];
+      ap.subVectors(pt, a);
+      if (Math.abs(ap.x) > 0.3 || Math.abs(ap.y) > 0.3 || Math.abs(ap.z) > 0.3) continue;
+      ab.subVectors(Q[i + 1], a);
+      const t = Math.max(0, Math.min(1, ap.dot(ab) / Math.max(ab.lengthSq(), 1e-9)));
+      ap.addScaledVector(ab, -t); // du point le plus proche du segment vers pt
+      const d = ap.length();
+      if (d >= dm) continue;
+      if (ap.y < 0.3 * d || d < 1e-6) pt.y += dm - Math.max(ap.y, 0); // à côté ou dessous : il monte dessus
+      else pt.addScaledVector(ap, (dm - d) / d);
+    }
+  };
+}
+
 /** Tube fixe le long d'une suite de points (même allure que les boyaux souples). */
 export function tubeFixe(points, rayon, materiau) {
   const c = new THREE.CatmullRomCurve3(points, false, 'centripetal');
   const m = new THREE.Mesh(new THREE.TubeGeometry(c, Math.max(8, points.length * 6), rayon, 16, false), materiau);
+  uvTube(m.geometry, c.getLength(), rayon);
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
@@ -368,4 +448,33 @@ export function retirerDans(mesh, boite) {
   const n = (I.count - garde.length) / 3;
   if (n) g.setIndex(garde);
   return n;
+}
+
+/** Capsules mobiles pour les boyaux (membres d'un personnage) : liste de { a, b, r } (bouts de l'axe et rayon, même
+ *  repère que le boyau), réécrite par l'appelant à chaque image ; centre et portee : sphère qui les contient toutes (un
+ *  point plus loin est laissé tout de suite). Un point du boyau entré dans une capsule (agrandie du rayon du boyau) en
+ *  ressort à la perpendiculaire de l'axe ; s'il est sous l'axe, seulement à l'horizontale (le boyau glisse de côté, il
+ *  ne passe jamais sous un pied ou une jambe, où le plancher le renverrait dedans). */
+export function obstacleCapsules(capsules, centre, portee) {
+  const ab = new THREE.Vector3(), ap = new THREE.Vector3();
+  const f = (pt, r) => {
+    if (!f.actif || pt.distanceToSquared(centre) > (f.portee + r) * (f.portee + r)) return;
+    for (const c of capsules) {
+      ab.subVectors(c.b, c.a);
+      ap.subVectors(pt, c.a);
+      const t = Math.max(0, Math.min(1, ap.dot(ab) / Math.max(ab.lengthSq(), 1e-9)));
+      ap.addScaledVector(ab, -t); // de l'axe vers le point
+      const dm = c.r + r;
+      if (ap.lengthSq() >= dm * dm) continue;
+      // sous l'axe : la part verticale reste, le point s'écarte à l'horizontale jusqu'à la distance dm de l'axe
+      const v = Math.min(0, ap.y);
+      ap.y -= v;
+      const d = ap.length(), cible = Math.sqrt(Math.max(0, dm * dm - v * v));
+      if (d < 1e-6) { ap.set(ab.z, 0, -ab.x); if (ap.lengthSq() < 1e-12) ap.set(1, 0, 0); ap.normalize(); pt.addScaledVector(ap, cible); continue; }
+      pt.addScaledVector(ap, (cible - d) / d);
+    }
+  };
+  f.actif = true;
+  f.portee = portee;
+  return f;
 }
