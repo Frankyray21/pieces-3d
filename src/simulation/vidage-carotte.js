@@ -139,9 +139,11 @@ const W_LANCE = [[-7.15, 0.55, -0.5], [-7.42, 0.95, -0.8], [-7.45, 1.3, -1.25], 
  *   défaut ; tube NQ plus long de la DR1500-U), xLance (x de la lance du tube couché au bord de la caisse : X_AV par
  *   défaut ; plus à gauche pour un tube plus long, dont le bout resterait devant la bracket), bascule (pose dans la
  *   bracket par bascule, voir C_HANCHE_TABLE et poseBascule ; sinon l'ancien chemin couché, glissé, dressé), pasTige
- *   (longueur d'une tige : profondeur écrite sur le bloc, (tige − 1) × pasTige, comme stm-1500.js la compte) }
+ *   (longueur d'une tige : profondeur écrite sur le bloc, (tige − 1) × pasTige, comme stm-1500.js la compte), dCle et
+ *   dDesc (prises au-dessus du joint de la clé du tube et de la main droite qui descend le tube : 0,15 et 0,25 m ; plus
+ *   bas pour la tête NQ plus longue de la DR1500-U, dont le joint est plus haut) }
  */
-export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV, bascule = false, pasTige = 3.048 }) {
+export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV, bascule = false, pasTige = 3.048, dCle = 0.15, dDesc = 0.25 }) {
   const LB = longueur - lTete; // tube sans sa tête : du joint au bout du boîtier d'arrache-carotte
   groupe.updateMatrixWorld(true);
   // pièces du décor qui bougent : repère monde de départ et inverse du repère du parent
@@ -671,7 +673,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     _zt.set(sz, 0, 0);
     _yt.crossVectors(_zt, _xt);
     const ds = DIR_SABOT * RAD_, da = APPROCHE * RAD_;
-    _o.set(i === 0 ? 0.035 : -0.15, 0, 0) // sur la tête, juste après le joint, ou sur le tube, 15 cm plus haut
+    _o.set(i === 0 ? 0.035 : -dCle, 0, 0) // sur la tête, juste après le joint, ou sur le tube, 15 cm plus haut
       .addScaledVector(_xt, -JEU * Math.cos(ds)).addScaledVector(_yt, -JEU * Math.sin(ds));
     _ap.copy(_xt).multiplyScalar(Math.cos(da)).addScaledVector(_yt, Math.sin(da)).transformDirection(RJ);
     _o.applyMatrix4(RJ).add(J_BRACKET);
@@ -998,7 +1000,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     // la carotte) quand la tête sort, puis plus haut pour descendre le tube
     if (tv >= V.dev0 - 0.3 && tv < V.monte + 1.0) {
       const d = tv < V.devisse ? 0.08 : tv < V.desc0 - 0.5 ? mix(0.08, 0.02, lisse((tv - V.devisse) / (V.tire - V.devisse)))
-        : mix(0.02, 0.25, lisse((tv - V.desc0 + 0.5) / 0.5));
+        : mix(0.02, dDesc, lisse((tv - V.desc0 + 0.5) / 0.5));
       tenir(1, surTube(d, _o3), _u, 0.075, fondu(tv, V.dev0 - 0.3, V.monte + 1.0, 0.6, 0.9));
     }
     if (tv >= V.vis0 - 0.6 && tv < V.vis + 0.3) tenir(1, surTube(0.08, _o3), _u, 0.075, fondu(tv, V.vis0 - 0.6, V.vis + 0.3, 0.6, 0.9));

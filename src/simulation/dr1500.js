@@ -576,7 +576,15 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       if (e.t > D.marche) { e.etape = 1; e.t = 0; e.vid = false; } // au départ, le tube sur la table est vide
     } else if (e.etape === 1 || e.etape === 3) {
       rpmCible = hydro ? TR_MIN : 0; eauCible = 1; e.mandrin = true; e.serre = false;
-      const pas = hydro ? Math.min(v * dt * (e.rpm / TR_MIN), e.p) : 0;
+      // vidage en temps réel : l'avance est ralentie juste assez pour que la course finisse avec le vidage (+ 0,5 s) ;
+      // forage plus lent que le vidage : rien ne change
+      let va = v;
+      const vid = recup.vidage;
+      if (e.vid && e.tv < vid.DUREE) {
+        const rv = vid.DUREE - e.tv + 0.5 - (e.etape === 1 ? D.reprise : 0);
+        if (rv > 0) va = Math.min(v, (e.etape === 1 ? e.p + C : e.p) / rv);
+      }
+      const pas = hydro ? Math.min(va * dt * (e.rpm / TR_MIN), e.p) : 0;
       e.p -= pas; e.tige += pas; e.profondeur += pas;
       if (e.p <= 1e-6) { e.etape = e.etape === 1 ? 2 : 4; e.t = 0; }
     } else if (e.etape === 2) {
@@ -602,13 +610,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       if (T >= 20.5 && e.tiges === Math.round(e.profondeur / ROD_L)) { e.tiges++; e.tige -= ROD_L; }
       if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; e.vid = true; e.tv = 0; e.vRun = e.tiges; }
     }
-    // vidage de la carotte à la table pendant les étapes 1 à 3 (accéléré s'il ne reste pas assez de forage pour le finir)
-    const vid = recup.vidage;
-    if (e.vid && e.etape >= 1 && e.etape <= 3 && e.tv < vid.DUREE) {
-      const vf = Math.max(1e-6, v);
-      const reste = e.etape === 1 ? e.p / vf + D.reprise + C / vf : e.etape === 2 ? Math.max(0, D.reprise - e.t) + C / vf : e.p / vf;
-      e.kv = Math.max(1, (vid.DUREE - e.tv + 0.5) / Math.max(0.5, reste));
-      e.tv = Math.min(vid.DUREE, e.tv + dt * e.kv);
+    // vidage de la carotte à la table pendant les étapes 1 à 3, toujours en temps réel (kv = 1 : jamais comprimé)
+    if (e.vid && e.etape >= 1 && e.etape <= 3 && e.tv < recup.vidage.DUREE) {
+      e.kv = 1;
+      e.tv = Math.min(recup.vidage.DUREE, e.tv + dt);
     }
     e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * (rpmCible > e.rpm ? 1.4 : 2.2)));
     if (e.rpm < 0.5 && rpmCible === 0) e.rpm = 0;

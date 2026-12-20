@@ -265,7 +265,10 @@ export function creerRecupDR(ctx) {
   const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, rCarotte: R_CAROTTE,
     // tube NQ (3,72 m) : son haut reste devant le grillage de la paroi (z −2,49) en se couchant dans la bracket ; couché
     // au bord de la caisse, son bout reste à gauche de l'aide-foreur devant la bracket (S_K du vidage, x −5,58)
-    zHaut: -2.45, xLance: -9.55 });
+    zHaut: -2.45, xLance: -9.55,
+    // tête NQ plus longue : joint 8 cm plus haut sur la bracket ; clé du tube et main droite plus près du joint, poignets
+    // sous l'épaule (valeurs non validées)
+    dCle: 0.07, dDesc: 0.12 });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
 
@@ -727,14 +730,22 @@ export function creerRecupDR(ctx) {
   const prisesA = [0, 1].map(() => ({ point: new THREE.Vector3(), axe: new THREE.Vector3() }));
   const poseAide = { pieds: pasAide.pieds, centre: pasAide.centre, cap: 0, bob: 0, mains: [null, null], poids: [1, 1], prises: [null, null], serre: [1, 1], regard: regardA, balance: pasAide, souffle: 0, plie: 0, penchePlus: 0 };
 
+  const T_DEMI = 1.5, _tVid = { p: new THREE.Vector3(), cap: 0, d: 0 }; // vidage : demi-tour au départ (s, valeur non validée)
   /** Trajet de l'aide-foreur à l'instant t de l'étape : position au sol (p), cap, pas faits (d) ; out.b : porte. */
   function trajetAide(t, out) {
     const p = out.p, b = ctx.enceinteA(e.etape, t, out.b);
     out.kv = 0;
     if (!b.dedans && vidEnCours()) {
-      const tv = Math.max(0, Math.min(vidage.DUREE, e.tv + (t - e.t) * e.kv));
+      let tv = Math.max(0, Math.min(vidage.DUREE, e.tv + (t - e.t) * e.kv));
+      // du panneau au joint (clés raccrochées → dévissage) : en 1 s au lieu de 0,8 (un grand pas qui glissait)
+      const v0 = vidage.V.dev0 - 1;
+      if (tv > v0 && tv < vidage.V.dev0) tv = v0 + (tv - v0) * 0.8;
       vidage.trajet(tv, out, boutPlace(cVide(), _vb2));
-      out.d += b.d;
+      // départ de la porte : demi-tour en T_DEMI (au lieu de 0,9 s), compté en pas (TOUR)
+      const c1 = vidage.trajet(T_DEMI, _tVid, _vb2).cap, dc = ((c1 - enc.CAP_DEHORS) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+      const kt = lisse(Math.min(1, tv / T_DEMI));
+      if (tv < T_DEMI) out.cap = enc.CAP_DEHORS + dc * kt;
+      out.d += TOUR * Math.abs(dc) * kt + b.d;
       return out;
     }
     if (!b.dedans) { p.copy(b.p); out.cap = b.cap; out.d = b.d; return out; }
@@ -816,19 +827,21 @@ export function creerRecupDR(ctx) {
 
   /** Pose de l'aide-foreur (après poserRecup). */
   function poserAide(temps) {
-    const t = e.t;
+    const t = e.t, tm = vidEnCours() ? t - 0.12 : Math.max(0, t - 0.12); // (vidage : à cheval sur deux étapes)
     trajetAide(t + 0.12, _tb);
     const dPlus = _tb.d;
     _aDir.copy(_tb.p);
-    trajetAide(Math.max(0, t - 0.12), _tb);
-    const v = (dPlus - _tb.d) / (t + 0.12 - Math.max(0, t - 0.12));
+    trajetAide(tm, _tb);
+    const v = (dPlus - _tb.d) / (t + 0.12 - tm);
     _aDir.sub(_tb.p).setY(0);
     trajetAide(t, _ta);
     const dep = _aDir.length(), kd = Math.min(1, dep / 0.06);
-    const vPas = Math.min(v, dep / (t + 0.12 - Math.max(0, t - 0.12)) + 0.3);
+    const vPas = Math.min(v, dep / (t + 0.12 - tm) + 0.3);
     const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
     pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
+    // vidage : horloge du vidage, continue quand la course change d'étape (e.t remis à 0 : les pieds sautaient)
+    if (!_ta.b.dedans && vidEnCours()) pasAide.t = 1e4 + e.tv;
     allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     // épaules à la hauteur du corps : le bassin suit le pied le plus bas (personnage.js), pas le sol sous le centre (sur
     // une marche, les cibles des mains descendraient d'un coup)
@@ -878,9 +891,14 @@ export function creerRecupDR(ctx) {
       for (let i = 0; i < 2; i++) {
         const m = vidMains.mains[i];
         if (m.poids <= 0.001) continue;
-        mains[i] = serrer(i, mainsA[i].copy(m.p), m.axe, m.recul);
+        if (m.poignet) { mains[i] = mainsA[i].copy(m.poignet); prisesA[i].point.copy(m.p); prisesA[i].axe.copy(m.axe); prises[i] = prisesA[i]; } // poignet donné par le vidage (comme la STM)
+        else mains[i] = serrer(i, mainsA[i].copy(m.p), m.axe, m.recul);
         poids[i] = m.poids; serre[i] = m.serre;
       }
+      // main gauche en chemin d'une prise à l'autre (tête posée → bout du tube ; tube remonté → bloc) : ouverte (elle
+      // garde sa prise suivante pour s'orienter : sans prise, la main se remettait d'un coup dans l'axe de l'avant-bras)
+      const V = vidage.V, ch = Math.max(fondu(e.tv, V.pose + 0.1, V.desc0 - 0.55, 0.15), fondu(e.tv, V.monte, V.bloc0 + 0.55, 0.15));
+      if (ch > 0 && mains[0]) serre[0] *= 1 - 0.7 * ch;
       if (e.tv >= vidage.V.revisse || e.tv < vidage.V.table * 0.6) devant(regard); else regard.copy(vidMains.regard);
     } else if (!b.dedans) {
       if (b.wG > 0) { mains[0] = serrer(0, mainsA[0].copy(b.gauche.point), b.gauche.axe); poids[0] = b.wG; }
@@ -997,6 +1015,15 @@ export function creerRecupDR(ctx) {
       axe(bout - 0.6, regard);
     } else ctx.teteMonde(regard);
     poseAide.plie = PLIE * bs; poseAide.penchePlus = PENCHE * bs;
+    if (vidMains && vidEnCours() && !b.dedans) { // vidage : il se penche, moins si un poignet chargé passait au-dessus de l'épaule
+      let pe = vidMains.penche || 0, pl = vidMains.plie || 0, marge = 1;
+      // baisse des épaules ≈ plie + 0,12 × penche (mesurée, valeur non validée) ; 1 cm de marge, selon le poids de la
+      // main (sans saut quand elle prend ou lâche). Les genoux se déplient d'abord (le penché garde la portée des bras)
+      for (let i = 0; i < 2; i++) if (mains[i]) marge = Math.min(marge, mix(0.12, Math.min(epA[0].y, epA[1].y) - 0.01 - mains[i].y, lisse(poids[i])));
+      const trop = pl + 0.12 * pe - Math.max(0, marge);
+      if (trop > 0) { const dp = Math.min(pl, trop); pl -= dp; pe = Math.max(0, pe - (trop - dp) / 0.12); }
+      poseAide.plie += pl; poseAide.penchePlus += pe;
+    }
     poseAide.cap = _ta.cap;
     poseAide.bob = pasAide.bob;
   }
