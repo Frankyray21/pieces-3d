@@ -1168,26 +1168,102 @@ function hautCarottier(Z, bague, xPivot, hautBec, lgLc) {
 // coupe, il est remonté juste au-dessus de l'épaulement intérieur de la couronne, avec cet écart (valeur non validée).
 const ECART_TUBE = 0.003;
 
+// Prise de la carotte en fin de passe (coupe du trou, coupe-prise.js). Pendant le forage, la carotte pousse l'arrache-
+// carotte (core lifter) vers le haut de son boîtier, dans une chambre cylindrique, contre l'arrêtoir (stop ring). Quand on
+// lève les tiges, la bague fendue reste sur la carotte : le boîtier monte autour d'elle, elle descend dans son cône et se
+// referme sur la carotte. Course de la bague (de levée à mordue), échelles radiales de la bague (ouverte quand elle est
+// levée, serrée, mordue) et jeux : valeurs non validées (pas de plan du fabricant).
+const COURSE_ARRACHE = 0.009;
+const ECHELLES_ARRACHE = [1.02, 1, 0.985];
+const JEU_ARRACHE = 0.0001; // jeu radial entre la bague et l'alésage du boîtier
+const JEU_ARRETOIR = 0.0005; // entre le haut de la bague levée et l'arrêtoir
+const E_ARRETOIR = 0.003; // épaisseur de l'arrêtoir
+
+/**
+ * Cotes du bas du tube intérieur pour la prise (repère du carottier : face de la couronne en x = 0, collet vers +X ;
+ * rayons réels). Alésage du boîtier comme barrels.js jusqu'au haut du cône (1,02 × alésage de la couronne à tipX + 0,012,
+ * 1,12 × à tipX + 0,03), puis une chambre cylindrique au rayon du haut du cône jusqu'à l'arrêtoir (barrels.js : l'alésage
+ * se resserrait au-dessus du cône, la bague ne pouvait monter que de 2,6 mm). Bague : trois gradins à la place du
+ * catalogue relevée de 2 mm quand elle est serrée (échelle 1), chacun sous le cône avec JEU_ARRACHE ; assez étroits pour tenir dans la
+ * chambre quand elle est ouverte ; son alésage, refermé (mordue), est à peine plus large que la carotte (BQ 36,5 mm,
+ * NQ 47,6 mm ; alésage des couronnes 36,4 et 47,6 mm). Z : dimensions de la série.
+ */
+function cotesPrise(Z) {
+  const bitI = Z.bit[1] / 2, itI = Z.inner[1] / 2, itO = Z.inner[0] / 2;
+  const tipX = 0.012, case1 = tipX + 0.085, pinIL = 0.02; // barrels.js
+  const xa = tipX + 0.012, xb = tipX + 0.03, ra = bitI * 1.02, rCh = bitI * 1.12; // cône du boîtier
+  const pente = (rCh - ra) / (xb - xa);
+  const rAlesage = (x) => (x <= xa ? ra : x >= xb ? rCh : ra + pente * (x - xa));
+  const [sL, , sM] = ECHELLES_ARRACHE;
+  const l0 = tipX + 0.018, lh = 0.5 * Z.D; // place serrée : 2 mm au-dessus du catalogue (tipX + 0,016), où le cône laisse une paroi à la bague
+  const rIn = (bitI * 1.008) / sM; // (facettes comprises : 40 côtés)
+  // l'alésage croît vers le haut : chaque gradin est limité par le bas de son étage
+  const gradins = [0, 1, 2].map((j) => {
+    const y0 = l0 + (j * lh) / 3, y1 = l0 + ((j + 1) * lh) / 3;
+    return { y0, y1, rO: Math.min(rAlesage(y0) - JEU_ARRACHE, (rCh - JEU_ARRACHE) / sL) };
+  });
+  // place mordue : le gradin du bas, refermé (sM), porte sur le cône ; dMord : de la place serrée à la place mordue
+  const dMord = l0 - (xa + (sM * gradins[0].rO + JEU_ARRACHE - ra) / pente);
+  const relSerre = COURSE_ARRACHE - dMord; // descente de la place levée à la place serrée
+  // échelle la plus grande que permet le boîtier, la bague décalée de d vers le collet depuis sa place serrée
+  const permise = (d) => Math.min(...gradins.map((g) => (rAlesage(g.y0 + d) - JEU_ARRACHE) / g.rO));
+  const xArret0 = l0 + lh + relSerre + JEU_ARRETOIR, xArret1 = xArret0 + E_ARRETOIR;
+  return {
+    bitI, itI, itO, tipX, case1, pinIL, xa, xb, ra, rCh, l0, lh, rIn, gradins, dMord, relSerre, xArret0, xArret1,
+    // arrêtoir : logé au haut de la chambre ; son alésage arrête la bague levée et laisse passer la carotte
+    rArret: [bitI * 1.04, rCh - JEU_ARRACHE],
+    /** échelle radiale de la bague descendue de rel (m) depuis sa place levée (0 à COURSE_ARRACHE) */
+    echelle: (rel) => Math.max(sM, Math.min(sL, permise(relSerre - Math.min(COURSE_ARRACHE, Math.max(0, rel))))),
+  };
+}
+
+// nouvelle forme d'une pièce tournée du catalogue (même matière ; neuf : maille d'une forme de shapes.js, axe X)
+const reformer = (piece, neuf) => {
+  let m = null;
+  piece?.traverse((o) => { if (!m && o.isMesh) m = o; });
+  if (!m) return;
+  m.geometry.dispose();
+  m.geometry = neuf.geometry;
+  m.position.copy(neuf.position); m.quaternion.copy(neuf.quaternion); m.scale.copy(neuf.scale);
+};
+
+/**
+ * Boîtier d'arrache-carotte (core lifter case) pour la coupe : profil de barrels.js (filet femelle du tube intérieur en
+ * haut, bas au-dessus de l'épaulement de la couronne), alésage refait (cotesPrise) : cône de serrage, chambre
+ * cylindrique au-dessus, où loge la bague levée, fermée en haut par l'arrêtoir, puis l'alésage du tube intérieur.
+ */
+function redresserBoitier(boitier, Z, K) {
+  const pinI = K.itO * 0.95; // filet mâle du tube intérieur (barrels.js)
+  const th = (r, a, b, o = {}) => S.thread(r, a, b, { pitch: 0.004, maxTurns: 10, ...o });
+  const boxTh = (r, a, b) => th(r, a, b, { chamferBottom: false }).map(([rr, y]) => [2 * r - rr, y]).reverse();
+  const { tipX, case1, pinIL, itO, itI, ra, rCh, xa, xb, xArret1 } = K;
+  const pts = [[ra, tipX], [itO * 0.98, tipX], [itO, tipX + 0.006], [itO, case1], ...boxTh(pinI, case1 - pinIL, case1),
+    [itI, case1 - pinIL], [itI, xArret1], [rCh, xArret1], [rCh, xb], [ra, xa]];
+  reformer(boitier, S.lathe(fermerProfil(pts), 'darkSteel', { axis: 'x', seg: 48 }).children[0]);
+}
+
+/** Arrêtoir (stop ring) : une vraie bague d'acier au haut de la chambre (barrels.js : rayons extérieur et intérieur
+ *  presque égaux, sans épaisseur). */
+function redresserArretoir(arretoir, K) {
+  if (!arretoir) return;
+  const [r0, r1] = K.rArret;
+  reformer(arretoir, S.lathe(fermerProfil([[r0, K.xArret0], [r1, K.xArret0], [r1, K.xArret1], [r0, K.xArret1]]), 'steel', { axis: 'x', seg: 48 }).children[0]);
+  arretoir.position.set(0, 0, 0);
+}
+
 /**
  * Arrache-carotte (core lifter) du bas du carottier, pour la coupe du trou : barrels.js dessine ses trois gradins du plus
  * large (en bas, côté couronne) au plus étroit, à l'envers du cône de son boîtier, qui rétrécit vers le bas : le gradin
  * du bas entrait de 1,4 mm dans la paroi du boîtier (les deux tranches se chevauchaient dans la coupe). Refaits du plus
- * étroit en bas au plus large en haut (cône de serrage : la bague descend dans le boîtier et serre la carotte), chacun
- * sous l'alésage du boîtier avec 0,1 mm de jeu (valeur non validée). Mêmes cotes que barrels.js (repère du carottier :
- * face de la couronne en x = 0, collet vers +X) ; arrache : la pièce (trois gradins), Z : dimensions de la série.
+ * étroit en bas au plus large en haut (cône de serrage : la bague descend dans le boîtier et serre la carotte), aux
+ * cotes de cotesPrise (place serrée, échelle 1). Mêmes longueurs que barrels.js (repère du carottier : face de la
+ * couronne en x = 0, collet vers +X) ; arrache : la pièce (trois gradins), K : cotesPrise.
  */
-function redresserArrache(arrache, Z) {
+function redresserArrache(arrache, K) {
   const gradins = arrache?.children || [];
   if (gradins.length !== 3) return;
-  const bitI = Z.bit[1] / 2, itI = Z.inner[1] / 2;
-  const tipX = 0.012, l0 = tipX + 0.016, lh = 0.5 * Z.D; // barrels.js
-  // alésage du boîtier (barrels.js) : 1,02 bitI à tipX + 0,012, 1,12 bitI à tipX + 0,03, puis itI au bas du filet
-  const xa = tipX + 0.012, xb = tipX + 0.03, xc = tipX + 0.085 - 0.02;
-  const rBoitier = (x) => (x <= xb ? bitI * (1.02 + (0.1 * Math.max(0, x - xa)) / (xb - xa)) : bitI * 1.12 + ((itI - bitI * 1.12) * Math.min(1, (x - xb) / (xc - xb))));
-  [1.03, 1.075, 1.12].forEach((k, j) => {
-    const y0 = l0 + (j * lh) / 3, y1 = l0 + ((j + 1) * lh) / 3;
-    const rO = Math.min(bitI * k, Math.min(rBoitier(y0), rBoitier(y1)) - 0.0001);
-    const neuf = S.slotted(rO, bitI * 0.98, y0, y1, [{ a: 0, w: 0.28, y0: 0, y1: 1 }], 'black', { axis: 'x', seg: 40 }).children[0];
+  K.gradins.forEach((g, j) => {
+    const neuf = S.slotted(g.rO, K.rIn, g.y0, g.y1, [{ a: 0, w: 0.28, y0: 0, y1: 1 }], 'black', { axis: 'x', seg: 40 }).children[0];
     const m = gradins[j].children.find((c) => c.isMesh);
     if (!m) return;
     m.geometry.dispose();
@@ -1209,7 +1285,12 @@ function basCarottier(modele, parRef, boite, P, Z) {
   const ext = parRef(modele.refs, TRAIN.exterieur)[0], int = parRef(modele.refs, TRAIN.interieur)[0];
   if (!couronne || !alesoir || !boitier || !ext || !int) return null;
   const xFace = boite(couronne).min.x;
-  redresserArrache(un('arrache')[0], Z);
+  // prise de la carotte (coupe-prise.js) : boîtier avec sa chambre, arrêtoir, bague à sa place serrée
+  const K = cotesPrise(Z);
+  const [arrache] = un('arrache'), [arretoir] = un('arretoir');
+  redresserBoitier(boitier, Z, K);
+  redresserArretoir(arretoir, K);
+  redresserArrache(arrache, K);
   const fixe = [boitier, ...un('arrache'), ...un('arretoir')];
   const tourne = [couronne, alesoir, ...un('stabilisateur')];
   // remontée du boîtier : son bas (rayon 0,98 × tube intérieur, barrels.js) passe au-dessus de l'épaulement intérieur
@@ -1237,6 +1318,8 @@ function basCarottier(modele, parRef, boite, P, Z) {
     return c;
   };
   const f1 = ensemble(fixe, monte);
+  // bague levée (forage) : poussée par la carotte contre l'arrêtoir, ouverte ; coupe-prise.js la descend
+  if (arrache) { arrache.position.x += K.relSerre; arrache.scale.set(1, ECHELLES_ARRACHE[0], ECHELLES_ARRACHE[0]); }
   const a2 = copie(f1.assemblage), g2 = new THREE.Group();
   g2.add(a2);
   return {
@@ -1249,6 +1332,14 @@ function basCarottier(modele, parRef, boite, P, Z) {
     exterieur: { bas: bExt.min.x - xFace, plein: bAles.max.x - xFace, rFilet: (Z.outer[0] / 2) * 0.93 },
     interieur: { bas: bInt.min.x - xFace + monte, plein: bBoit.max.x - xFace + monte, rFilet: (Z.inner[0] / 2) * 0.95 },
     monte,
+    // prise de la carotte (coupe-prise.js ; repère du carottier, rayons réels) : écart du tube intérieur, course de la
+    // bague (de levée à mordue), échelle radiale selon sa descente, longueur et rayons de la bague
+    prise: {
+      ecart: ECART_TUBE, course: COURSE_ARRACHE, echelles: ECHELLES_ARRACHE, relSerre: K.relSerre, echelle: K.echelle,
+      arrache: { bas: K.l0 + K.relSerre, long: K.lh, rIn: K.rIn, rOut: K.gradins.map((g) => g.rO) },
+      arretoir: { bas: K.xArret0, haut: K.xArret1, r: K.rArret },
+      cone: { xa: K.xa, xb: K.xb, ra: K.ra, rCh: K.rCh },
+    },
   };
 }
 

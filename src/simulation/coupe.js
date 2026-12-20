@@ -83,7 +83,7 @@ const CHAPITRES = [
   {
     titre: 'L\'arrache-carotte casse la carotte', fordia: '1:16 et 1:23', vue: 'pres', d: 8, k: [0.03, 0.1],
     // texte selon la taille de la carotte (B : STM-1500, N : DR1500-U) : le chiffre de la vidéo Fordia ne vaut que pour B
-    texte: (taille) => `Les tiges montent : l'arrache-carotte (core lifter), une bague fendue dans son boîtier (core lifter case), serre la carotte (core) et la casse au fond. Elle reste dans le tube intérieur. ${taille === 'B' ? 'Vidéo Fordia : il faut 2 à 3 tonnes pour casser une carotte B.' : `Vidéo Fordia : 2 à 3 tonnes pour casser une carotte B ; pas de chiffre pour une carotte ${taille}, plus grosse.`}`,
+    texte: (taille) => `Les tiges montent. L'arrache-carotte (core lifter) reste sur la carotte (core) et descend dans le cône de son boîtier (core lifter case) : il la serre. Le tube intérieur s'arrête, la couronne (bit) porte sous le boîtier, la carotte casse. ${taille === 'B' ? 'Vidéo Fordia : il faut 2 à 3 tonnes pour casser une carotte B.' : `Vidéo Fordia : 2 à 3 tonnes pour casser une carotte B ; pas de chiffre pour une carotte ${taille}, plus grosse.`}`,
   },
   {
     titre: 'Le overshot descend dans les tiges', fordia: '1:47', vue: 'suivi', objet: 'ov', d: 'T', k: [0.12, 0.22],
@@ -1431,7 +1431,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     tiges: ['Tiges et tube extérieur (rods, outer tube)', true], carotte: ['Carotte (core)', false],
   };
   const ENSEMBLES_MOB = {
-    'overshot+ti': 'Overshot et tube intérieur plein', 'ti+tiges': 'Tiges et tubes (rods, tubes)', 'carotte+ti+tiges': 'Tiges, tubes et carotte',
+    'overshot+ti': 'Overshot et tube intérieur plein', 'ti+tiges': 'Tiges et tubes (rods, tubes)', 'carotte+ti+tiges': 'Tiges, tubes et carotte cassée',
     'carotte+ti': 'Tube intérieur et carotte', 'tiges+tv': 'Tiges et tubes (rods, tubes)',
   };
   const MATS_MOB = { overshot: matsOvershot, ti: TI.mats, tv: TV.mats, tiges: [matExt, matTige, matJoint, matCouronne, matJaune], carotte: [TI.carotte.material, ...cassure.matsCarotte] }; // [accroche A7]
@@ -1632,7 +1632,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (k >= 0.42) xOv = X_LANCE + xTI;
       tvVisible = k >= 0.68;
       xTV = -(1 - pompe) * (L_TUBE + 2.5);
-      txt = k < 0.1 ? 'Fin de passe (end of run) : rotation arrêtée, les tiges (rods) sont levées un peu ; l\'arrache-carotte (core lifter) serre la carotte (core) et la casse au fond.'
+      txt = k < 0.1 ? 'Fin de passe (end of run) : rotation arrêtée, on lève les tiges (rods). L\'arrache-carotte (core lifter) descend dans son boîtier et serre la carotte (core) ; le tube intérieur s\'arrête, la couronne (bit) porte sous le boîtier : la carotte casse au fond.'
         : k < 0.36 ? 'Le overshot descend dans les tiges au bout du câble du treuil (wireline). Trou descendant (down hole) : il descend par son poids ; trou montant (up hole) : on le pousse avec l\'eau de la pompe.'
           : k < 0.42 ? 'Le overshot accroche la lance (spearhead) de la tête et tire : les verrous (latches) se replient et lâchent le bout du raccord de verrouillage (locking coupling). Le tube intérieur (inner tube) est libéré.'
             : k < 0.66 ? 'Le câble (wireline) remonte le tube intérieur (inner tube) avec la carotte (core) jusqu\'à la foreuse.'
@@ -1929,7 +1929,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if ((f.rpm || 0) > 30 && k == null) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC, xCollet, -0.1), rot: true });
       // séquence, vue de près du fond : la pièce dont on parle (sans mouvement propre)
       // [accroche A13] (place du nom : coupe-prise.js ancreNom)
-      if (sq?.c.vue === 'pres') items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', ...prise.ancreNom(etat, TI), info: true });
+      if (sq?.c.vue === 'pres') items.push({ nom: 'Arrache-carotte (core lifter)', ...prise.ancreNom(etat, TI), info: true }); // (mot : ancreNom)
       nommerBouge(items, trajet ? 40 : 12);
     }
     // repères de profondeur et numéros des tiges pendant les trajets (descente, remontée, séquence), posés après les noms
