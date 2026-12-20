@@ -520,7 +520,10 @@ export function creerRecupDR(ctx) {
   // Appui réel du tube au mât (relevé sur le modèle, 20 déc.) : le coin de la plaque d'about (P_COIN, END_TOP) flottait
   // ≈ 0,25 m au-dessus de la foreuse de ce côté ; le tube repose sur le bord −z du dessus de la plaque d'usure arrière
   // (MAST.top, bord mesuré à z −0,20), à 8 cm de l'arrière du mât, son axe à un rayon du bord.
-  const E_APPUI = mat(MAST.xRear + 0.08, MAST.top, -MAST.wearZ - 0.03, new THREE.Vector3());
+  // (H_APPUI : axe relevé de 0,8 cm et écarté de 0,5 cm vers −z, sinon le tube entrait de 2 à 2,8 cm dans la plaque et
+  // le haut de la plaque d'about ; relevé au rayon le 20 déc. ; valeur d'aspect)
+  const H_APPUI = 0.008;
+  const E_APPUI = mat(MAST.xRear + 0.08, MAST.top + H_APPUI, -MAST.wearZ - 0.035, new THREE.Vector3());
   const _uA = new THREE.Vector3(), _tA = new THREE.Vector3();
   /** Point de l'axe du tube posé sur le bord (E_APPUI), le bas du tube en b. */
   function appui(b, out) {
@@ -536,7 +539,7 @@ export function creerRecupDR(ctx) {
   const _aS = new THREE.Vector3(), _aS0 = new THREE.Vector3(), _aS1 = new THREE.Vector3();
   const W_ECHELLE = appui(F_SOL, new THREE.Vector3()).sub(F_SOL).normalize(); // tube appuyé au mât, bas au plancher
   /** Tube au mât à l'avancement s : centre c, orientation q (comme tubeEn) ; bas du tube dans sortieBas. */
-  function sortieMat(s, bout, c, q) {
+  function sortieMat(s, bout, c, q, retour = false) {
     const xb = bout - X_TETE;
     if (s < 3) {
       if (s < 0.25) { // le haut glisse de l'axe sur le bord de la plaque d'usure (appuyé tout du long), le bas va de côté
@@ -546,18 +549,24 @@ export function creerRecupDR(ctx) {
         axe(X_PIV, _aS0).addScaledVector(_iD, xb - X_PIV); // bas du tube incliné (fin du tirage)
         axe(X_PIV, _aS1).addScaledVector(_iD, MAST.xRear + 0.08 - X_PIV); // son point au-dessus de l'appui
         sortieBas.copy(_aS0).lerp(mat(xb, END_TOP + 0.7 * R_TUBE, -MAST.w / 2 - 0.7 * R_TUBE, _sC), k);
-        appui(sortieBas, _aS);
-        _aS.lerpVectors(_aS1, _aS, k).addScaledVector(HAUT, 0.03 * Math.sin(Math.PI * k)); // (sans entrer dans le mât)
+        appui(sortieBas, _aS).addScaledVector(HAUT, H_POSE); // (H_POSE : voir plus bas)
+        _aS.lerpVectors(_aS1, _aS, k).addScaledVector(HAUT, 0.065 * Math.sin(Math.PI * Math.min(1, Math.max(0, (k - 0.1) / (K_BOSSE - 0.1))))); // (sans entrer dans le mât : il passe par-dessus le haut de la plaque d'about, 6,5 cm ; valeur d'aspect)
         _sW.subVectors(_aS, sortieBas).normalize();
         c.copy(sortieBas).addScaledVector(_sW, TUBE_L / 2);
         return q.setFromUnitVectors(AX, _sW2.copy(_sW).negate()).multiply(Q_MAT);
       }
       if (s < 1) {
         basChemin(s, xb, sortieBas);
-        _sW.subVectors(appui(sortieBas, _aS), sortieBas).normalize();
+        // (en se posant sur la plaque d'usure, le tube, encore presque dans l'axe du mât, la longe : il y arrive de H_POSE
+        // plus haut, sinon il entrait de 1 cm dans son dessus ; valeur d'aspect)
+        appui(sortieBas, _aS).addScaledVector(HAUT, H_POSE * (1 - lisse((s - 0.25) / 0.2)));
+        _sW.subVectors(_aS, sortieBas).normalize();
       } else { // P : pivot sur le bout, de l'appui au mât vers la porte
         sortieBas.copy(F_SOL);
-        versDir(W_ECHELLE, W_COUCHE, kPivot(s), _sW);
+        const k = kPivot(s, retour ? K_BR : K_B);
+        versDir(W_ECHELLE, W_COUCHE, k, _sW);
+        // (début du pivot : il soulève le haut du tube de la plaque, sinon la tête passait dans le rebord ; LEVE_P rad)
+        if (k > 0 && k < K_LEVE) leveDir(_sW, LEVE_P * Math.sin((Math.PI * k) / K_LEVE));
       }
       c.copy(sortieBas).addScaledVector(_sW, TUBE_L / 2);
       return q.setFromUnitVectors(AX, _sW2.copy(_sW).negate()).multiply(Q_MAT);
@@ -578,13 +587,18 @@ export function creerRecupDR(ctx) {
     return q;
   }
   const H_BAS = 0.45; // part de H où le bout reste au plancher
+  const LEVE_P = 0.012, K_LEVE = 0.1, H_POSE = 0.018, K_BOSSE = 0.8; // (valeurs d'aspect ; bosse entre k 0,1 et K_BOSSE : il quitte le haut de la plaque d'about plus tard et se repose avant la fin du glissement)
+  /** Relève la direction w (unitaire) de a rad vers le haut. */
+  const leveDir = (w, a) => { const h = Math.hypot(w.x, w.z), el = Math.atan2(w.y, h) + a; return w.set((w.x / h) * Math.cos(el), Math.sin(el), (w.z / h) * Math.cos(el)); };
   // P en cinq temps (à l'aller, de RC.sol à RC.couche) : pivot depuis le plancher secondaire (→ S_A0), tube arrêté le
   // temps de descendre sur la marche (→ S_A1), pivot depuis la marche (→ S_B0), tube arrêté le temps de descendre au
   // plancher (→ S_B1), pivot jusqu'au tube couché (→ 3). Les pieds ne changent de niveau que tube arrêté. (Le tube
   // appuyé au mât barre le plancher secondaire : il ne peut pas descendre avant de l'avoir pivoté ; valeurs non validées)
-  const S_A0 = 1 + 1.3 / 1.8, S_A1 = 2 + 0.5 / 3.4, S_B0 = 2 + 1.4 / 3.4, S_B1 = 2 + 2.4 / 3.4, K_A = 0.45, K_B = 0.72;
-  const kPivot = (s) => (s < S_A0 ? K_A * lisse((s - 1) / (S_A0 - 1)) : s < S_A1 ? K_A : s < S_B0 ? mix(K_A, K_B, lisse((s - S_A1) / (S_B0 - S_A1)))
-    : s < S_B1 ? K_B : mix(K_B, 1, lisse((s - S_B1) / (3 - S_B1))));
+  // (aller : K_B 0,72 → 0,75, tube arrêté un peu plus tourné vers la porte, sinon il passait à 15 cm des yeux quand il
+  // descend au plancher ; retour : K_BR, inchangé ; valeur d'aspect)
+  const S_A0 = 1 + 1.3 / 1.8, S_A1 = 2 + 0.5 / 3.4, S_B0 = 2 + 1.4 / 3.4, S_B1 = 2 + 2.4 / 3.4, K_A = 0.45, K_B = 0.75, K_BR = 0.72;
+  const kPivot = (s, kb = K_B) => (s < S_A0 ? K_A * lisse((s - 1) / (S_A0 - 1)) : s < S_A1 ? K_A : s < S_B0 ? mix(K_A, kb, lisse((s - S_A1) / (S_B0 - S_A1)))
+    : s < S_B1 ? kb : mix(kb, 1, lisse((s - S_B1) / (3 - S_B1))));
   function sMat(T) {
     const seg = (a, b) => borne((T - a) / (b - a));
     // (le tube quitte l'axe et se pose sur le mât en 0,6 s : s de 0 à 0,25)
@@ -699,6 +713,9 @@ export function creerRecupDR(ctx) {
   // d'aspect, non validées) : au bord du plancher secondaire, puis sur la marche (nord et sud), puis au plancher
   const ST_A = new THREE.Vector3(-0.57, 0, 0.03), ST_B1 = new THREE.Vector3(-0.95, 0, 0.22), ST_B2 = new THREE.Vector3(-0.93, 0, -0.08);
   const ST_C = new THREE.Vector3(-1.33, 0, -0.06);
+  // (retour : il arrive à ST_C un peu avant le palier, DS_RC en s ; sinon le pied droit l'y rattrapait en 0,15 s, saut de
+  // 12,5 cm ; valeur d'aspect)
+  const DS_RC = 0.06;
   const D_STA = ST_A.clone().sub(placeP(K_A, new THREE.Vector3()));
   // changement de niveau au début du palier (en temps : à l'aller, s croît ; au retour, il décroît)
   const palier = (s, a, b, retour) => (retour ? 1 - lisse((b - s) / (0.9 * (b - a))) : lisse((s - a) / (0.9 * (b - a))));
@@ -726,12 +743,12 @@ export function creerRecupDR(ctx) {
     }
     // P : il suit le milieu du tube sur le plancher secondaire jusqu'à ST_A ; tube arrêté, il descend sur la marche
     // (ST_B1), la suit pendant le pivot (ST_B2) ; tube arrêté, il descend au plancher (ST_C), puis va à P_H
-    const k = kPivot(s);
+    const k = kPivot(s, retour ? K_BR : K_B);
     if (s < S_A0) placeP(k, out).addScaledVector(D_STA, k / K_A);
     else if (s < S_A1) out.lerpVectors(ST_A, ST_B1, palier(s, S_A0, S_A1, retour)); // (les deux pieds posés avant que le tube reparte)
     else if (s < S_B0) out.lerpVectors(ST_B1, ST_B2, lisse((s - S_A1) / (S_B0 - S_A1)));
     else if (s < S_B1) out.lerpVectors(ST_B2, ST_C, palier(s, S_B0, S_B1, retour));
-    else out.lerpVectors(ST_C, P_H, lisse((s - S_B1) / (3 - S_B1)));
+    else out.lerpVectors(ST_C, P_H, lisse((s - S_B1 - (retour ? DS_RC : 0)) / (3 - S_B1 - (retour ? DS_RC : 0))));
     if (s >= S_A0) placeP(k, _qS); // (milieu du tube regardé : _mP)
     _cS.copy(_mP);
     return out;
@@ -960,7 +977,7 @@ export function creerRecupDR(ctx) {
       if (T < RC.prise) tubeEn(tubeVide, vidage.poseTable(0, _rc, _rq), _rq);
       else if (T < RC.dep) tubeEn(tubeVide, vidage.poseBascule(sVide(T), _rc, _rq), _rq); // soulevé à la hanche
       else if (T < RC.vide) { const P = portage(T); tubeEn(tubeVide, P.c, _rq.setFromAxisAngle(HAUT, P.th)); }
-      else if (T < RC.axe) { sortieMat(sMat(T), bout, _rc, _rq); tubeEn(tubeVide, _rc, _rq); }
+      else if (T < RC.axe) { sortieMat(sMat(T), bout, _rc, _rq, true); tubeEn(tubeVide, _rc, _rq); }
       else { const x = glisse(T, bout); surAxeIncl(tubeVide, x); tubesAxe.push(x); }
       if (T >= RC.pose) recupVu.tube = tubeVide;
     }
@@ -1110,8 +1127,11 @@ export function creerRecupDR(ctx) {
     // (pendant P, genoux un peu fléchis : BS_P)
     const sm = sMat(t), h = sm - 3;
     if (h < 0) return BS_P * lisse((sm - 1) / 0.2);
-    return h < H_BAS ? mix(BS_P, 1, lisse(h / H_BAS)) : 1 - lisse((h - H_BAS) / (1 - H_BAS));
+    // (tube vide posé au plancher : genoux plus pliés, K_BV, sinon la cuisse gauche passait à 14 cm de son axe ; valeur d'aspect)
+    const kb = t >= RC.vide ? K_BV : 1;
+    return h < H_BAS ? mix(BS_P, kb, lisse(h / H_BAS)) : kb * (1 - lisse((h - H_BAS) / (1 - H_BAS)));
   }
+  const K_BV = 1.2;
   const PLIE = 0.25, PENCHE = 0.1, BS_P = 0.2; // (valeurs non validées)
   const K_TORS = 0.8, K_TORS_V = 0.6; // (tube vide : rien tant qu'il le baisse à sa gauche, que la main droite l'atteigne)
   /** Torsion du tronc vers les mains que personnage.js donnera (même calcul : milieu des mains pondéré, bassin, cap). */
