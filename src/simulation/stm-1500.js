@@ -288,8 +288,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     else if (o.name === 'mesh_78') matRaccord = o.material;
   });
   // Tige NQ couchée du décor avec sa swivel et sa hose (rod swivel déjà prête) : remplacée par la rod neuve de la
-  // simulation (F_SUPPORT), que l'aide-foreur prépare et enfile lui-même à l'étape 5
-  const DOUBLE_ROD = new Set(['Tige_NQ_swivel', 'mesh_272', 'mesh_272_1', 'Tige_NQ_boyau', 'Tige_sol_bout_male']);
+  // simulation (F_SUPPORT), que l'aide-foreur prépare et enfile lui-même à l'étape 5 ; la swivel du décor
+  // (Swivel_Epiroc_Pro25_NO) part entière, raccord rapide compris (il restait seul en l'air derrière le support)
+  const DOUBLE_ROD = new Set(['Tige_NQ_swivel', 'Swivel_Epiroc_Pro25_NO', 'mesh_272', 'mesh_272_1', 'Tige_NQ_boyau', 'Tige_sol_bout_male']);
   decor.groupe.traverse((o) => { if (DOUBLE_ROD.has(o.name) && (!o.name.startsWith('mesh_') || /swivel/.test(o.material?.name || ''))) o.visible = false; });
   const boiteMontee = new THREE.Box3(new THREE.Vector3(-1.05, 0.36, 0.95), new THREE.Vector3(0.8, 4, 2.3));
   decor.groupe.updateMatrixWorld(true);
@@ -798,8 +799,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // n'entre dans l'enceinte que tout arrêté (enceinte.js). Au départ (étape 1), il vient de vérifier la foreuse depuis
   // la plateforme de bois du côté de l'opérateur (décor de la visite, 0,23 m au-dessus du plancher) : le foreur lui
   // fait signe de sortir ; il sort, ferme la porte et pousse le verrou ; voyant vert, la rotation démarre. En forage,
-  // il surveille la foreuse de l'extérieur, devant la porte. À l'étape 5, tout arrêté, il entre et dévisse l'émerillon ;
-  // le foreur lui fait signe de sortir avant le treuil ; le treuil arrêté (tube intérieur sorti sur le diabolo), il
+  // il surveille la foreuse de l'extérieur, devant la porte. À l'étape 5, tout arrêté, il entre, dévisse la swivel, la
+  // porte au support rouge et la visse sur la rod neuve (SW) ; le foreur lui fait signe de sortir avant le treuil ; le treuil arrêté (tube intérieur sorti sur le diabolo), il
   // rentre, décroche le overshot, tire le tube intérieur plein à la main (une main après l'autre) jusqu'à ce qu'il
   // sorte de la tête, le soulève du mât, le descend à plat devant lui, se baisse dessous et le prend sur son épaule
   // droite (sans le lever au-dessus de sa tête), le porte par la porte jusqu'à la table à carottes et l'y pose ; il
@@ -871,8 +872,67 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
   const S_MARCHE = enc.sortie(POSTE_E, CAP_VEILLE); // étape 1 : avant la mise en marche
-  const E_EM = enc.entree(POSTE_E, 0); // étape 5 : tout arrêté, il entre dévisser l'émerillon…
-  const S_EM = enc.sortie(POSTE_E, 0); // … et sort avant le treuil
+  const E_EM = enc.entree(POSTE_E, 0); // étape 5 : tout arrêté, il entre dévisser la swivel…
+  // Rod swivel (étape 5 ; François, 20 déc. : « il vient visser la swivel sur la rod à l'aide du rack à rod ») : tout
+  // arrêté, l'aide-foreur dévisse la swivel du bout de la tige forée, la descend à sa main droite (la hose suit, posée
+  // au plancher derrière lui), descend de la plateforme et la porte jusqu'au support rouge où la rod neuve est appuyée
+  // (F_SUPPORT) ; là, il la reprend à deux mains, la présente au bout femelle de la rod, la visse et la lâche. Il est
+  // alors près de la porte : le foreur lui fait signe de sortir avant le treuil (S_EM, par un chemin court).
+  // Poste : devant le bout de la rod, côté porte, face à la paroi (−z), en retrait du support (il se penche) : la rod
+  // part devant lui vers sa droite, la hose de la swivel vissée pend à sa gauche et file au plancher vers la console
+  // sans passer sous lui (elle va presque droit de la swivel au bout du boyau fixe : x ≈ −2,5 devant lui). Ni derrière le support (une fois la swivel vissée, sa hose et la clôture ne laissent plus de
+  // passage), ni contre la rod couchée.
+  // Swivel portée à la main droite, le long de la cuisse, bout vissé devant lui, la hose vers l'arrière : elle tourne
+  // d'un quart de tour dans ses mains en descendant du mât (bout vissé à sa gauche) et d'un autre au support (bout
+  // vissé à sa droite). Vitesse de marche et durées : valeurs non validées.
+  const POSTE_S = new THREE.Vector3(-2.15, 0, -0.72);
+  const CAP_S = -Math.PI; // face à la paroi (−z)
+  // chemin (x, z) du poste devant la swivel au poste du support : celui de l'entrée (enceinte.js) à rebours jusqu'à
+  // côté de la plateforme, puis vers le support en restant entre la clôture et le support (sans toucher la rod)
+  const CHEMIN_SW = [[-0.75, 0.37], [-1.55, -0.08]];
+  // sortie : du support à la porte, puis le chemin de l'entrée jusqu'à la place devant le battant ouvert
+  const encS = creerEnceinte(porte, { lent: (x) => 0.45 + 0.55 * lisse((Math.abs(x - PLATEFORME.x0) - 0.2) / 0.3),
+    chemin: [[-4.28, 0.62], [-4.5, 0.28], [-4.35, -0.12], [-3.7, -0.32], [-3.0, -0.4], [-2.7, -0.62]] });
+  const SW = (() => {
+    const pts = [POSTE_E.clone(), ...CHEMIN_SW.map(([x, z]) => new THREE.Vector3(x, 0, z)), POSTE_S.clone()];
+    const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), L = c.getLength();
+    // cap le long du chemin (table relevée d'avance, sans saut d'un tour), en partant du cap du dévissage (0)
+    const N = 120, caps = new Float64Array(N + 1), _t = new THREE.Vector3();
+    for (let i = 0; i <= N; i++) {
+      c.getTangentAt(Math.min(0.999, Math.max(0.001, i / N)), _t);
+      const v = Math.atan2(_t.x, _t.z), ref = i ? caps[i - 1] : E_EM.capFin;
+      caps[i] = ref + Math.atan2(Math.sin(v - ref), Math.cos(v - ref));
+    }
+    const capK = (k) => { const x = Math.max(0, Math.min(1, k)) * N, i = Math.min(N - 1, Math.floor(x)); return caps[i] + (caps[i + 1] - caps[i]) * (x - i); };
+    // marche : 0,75 m/s chargé (valeur non validée), plus lent pour descendre la marche de la plateforme ; la vitesse
+    // monte et redescend (1,5 m/s²)
+    const V = 0.75, AC = 1.5, M = 240, ds = L / M, T = new Float64Array(M + 1), P = new THREE.Vector3();
+    const vit = (i) => {
+      c.getPointAt(i / M, P);
+      const s = i * ds, lent = 0.45 + 0.55 * lisse((Math.abs(P.x - PLATEFORME.x0) - 0.2) / 0.3);
+      return Math.max(0.08, Math.min(V * lent, Math.sqrt(2 * AC * s + 0.0064), Math.sqrt(2 * AC * (L - s) + 0.0064)));
+    };
+    let va = vit(0);
+    for (let i = 1; i <= M; i++) { const vb = vit(i); T[i] = T[i - 1] + (2 * ds) / (va + vb); va = vb; }
+    const k = (u) => {
+      if (u <= 0) return 0;
+      if (u >= T[M]) return 1;
+      let a = 0, b = M;
+      while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= u) a = m; else b = m; }
+      return (a + (u - T[a]) / (T[b] - T[a])) / M;
+    };
+    // instants (s après PO.em) : dévissée (→ devisse) ; descendue à la main droite, la gauche lâche (→ descend) ;
+    // il se tourne vers son chemin (→ part) ; marche (→ arrive) ; se tourne face au support (→ face) ; la reprend à
+    // deux mains et la présente au bout de la rod (→ presente) ; la visse (→ visse) ; la lâche, se redresse (→ fin)
+    const t = { devisse: 0.8, descend: 2.2 };
+    t.part = t.descend + 0.2; t.marche = t.part + 0.9; t.arrive = t.marche + T[M]; t.face = t.arrive + 0.8;
+    t.presente = t.face + 1.4; t.visse = t.presente + 1.5; t.fin = t.visse + 1.0;
+    const cap0 = capK(0), cap1 = capK(1), capS = cap1 + Math.atan2(Math.sin(CAP_S - cap1), Math.cos(CAP_S - cap1));
+    const d1 = TOUR * Math.abs(cap0 - E_EM.capFin), d2 = d1 + L, d3 = d2 + TOUR * Math.abs(capS - cap1);
+    return { c, L, capK, k, t, cap0, cap1, capS, d1, d2, d3 };
+  })();
+  const PLIE_SW = 0.06, PENCHE_SW = 0.12; // il se penche et plie un peu les genoux pour visser (m, rad ; valeurs d'aspect)
+  const S_EM = encS.sortie(POSTE_S, SW.capS); // … et sort avant le treuil (il est déjà près de la porte)
   const E_TUBE = enc.entree(POSTE_T, 0); // treuil arrêté : il entre décrocher le overshot et sortir le tube plein…
   const S_AJOUT = enc.sortie(POSTE_T, -4 * DEMI); // … et sort avant que la tête recule (ajout de tige)
   /** Pas faits de l'aide-foreur avec les tubes, de la sortie du tube plein (RC.main) au tube vide remis dans l'axe. */
@@ -903,6 +963,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (t < PO.em) return bloc(E_EM, PO.e1, d);
     d += E_EM.dTotal;
     if (t < PO.s1) return dans(d);
+    d += SW.d3; // (pas faits avec la swivel, jusqu'au support : trajetAide)
     if (t < PO.e2) { bloc(S_EM, PO.s1, d); return b.bloc ? b : enc.approche(t - PO.e2, b); } // (dehors : treuil)
     d += S_EM.dTotal;
     if (t < PO.tube) return bloc(E_TUBE, PO.e2, d);
@@ -945,8 +1006,21 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (!b.dedans) { p.copy(b.p); out.cap = b.cap; out.d = b.d; return out; } // dehors, ou qui sort ou entre
     const u = (a, b) => lisse((t - a) / (b - a));
     let d = b.d, k, kc, km;
-    if (t < PO.s1) { // devant l'émerillon : il le dévisse
-      p.copy(POSTE_E); out.cap = E_EM.capFin; out.d = d;
+    if (t < PO.s1) { // dévisse la swivel, la porte au support rouge et la visse sur la rod neuve (SW)
+      const v = t - PO.em, T = SW.t;
+      if (v < T.part) { p.copy(POSTE_E); out.cap = E_EM.capFin; out.d = d; return out; }
+      if (v < T.marche) { // se tourne vers son chemin (petits pas)
+        const k = lisse((v - T.part) / (T.marche - T.part));
+        p.copy(POSTE_E); out.cap = E_EM.capFin + (SW.cap0 - E_EM.capFin) * k; out.d = d + SW.d1 * k;
+        return out;
+      }
+      if (v < T.arrive) { // marche jusqu'au support, la swivel à la main
+        const k = SW.k(v - T.marche);
+        SW.c.getPointAt(k, p); p.y = 0; out.cap = SW.capK(k); out.d = d + SW.d1 + SW.L * k;
+        return out;
+      }
+      const k = lisse((v - T.arrive) / (T.face - T.arrive)); // se tourne face au support
+      p.copy(POSTE_S); out.cap = SW.cap1 + (SW.capS - SW.cap1) * k; out.d = d + SW.d2 + (SW.d3 - SW.d2) * k;
       return out;
     }
     if (t < RC.main) { // derrière la tête : décroche le overshot, tire le tube à la main
@@ -1138,24 +1212,49 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       .addScaledVector(_aa.subVectors(poitrine, epA[i]).setY(0).normalize(), m), out);
     const point = (tube, i, av, h, m, out) => prise(surTube(tube, i, av, h, m, out));
     const tenir = (tube, i, av, h, m = 0) => (mains[i] = serrer(i, surTube(tube, i, av, h, m, mainsA[i]), axeTube(tube, _ah2)));
-    const fondu = (t, a, b, dp, dl = dp) => Math.min(lisse((t - a) / dp), 1 - lisse((t - b + dl) / dl)); // prend à a, lâche à b
     const tete = (out) => bTete.getCenter(out).applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix);
     const devant = (out) => out.set(_ta.p.x + 2 * f.x, poitrine.y - 0.1, _ta.p.z + 2 * f.z);
     const sousTube = (out) => out.set(_ta.p.x + 0.9 * f.x, poitrine.y - 1.0, _ta.p.z + 0.9 * f.z); // tête baissée sous le tube
     let regard = regardA;
     const emerillon = (out) => out.copy(cEm).applyMatrix4(groupes.get('Emerillon').matrix).applyMatrix4(machine.matrix);
     const b = _ta.b;
-    // mains sur l'émerillon (tE : temps de l'ajout de tige, tA) : elles y vont en 1,1 s, dès la fin de son demi-tour
-    // devant lui ; elles le dévissent (petit va-et-vient qui commence et finit en douceur), l'accompagnent un peu quand
-    // il part (0,3 s), puis le lâchent peu à peu sur place (1,3 s) pendant qu'il s'en va au plancher
+    // axe de la swivel (monde, vers son bout vissé), où qu'elle soit
+    const axeSw = (out) => out.set(1, 0, 0).transformDirection(groupes.get('Emerillon').matrix).transformDirection(machine.matrix);
+    // main i sur la swivel, à s m de son centre le long de son axe
+    const surSw = (i, s) => { emerillon(_aR); axeSw(_aOv); mains[i] = serrer(i, mainsA[i].copy(_aR).addScaledVector(_aOv, s), _aOv); };
+    // petit va-et-vient des mains le long de l'axe pour visser ou dévisser (commence et finit en douceur), de a à b (s)
+    const va = (x, a, b) => 0.025 * Math.sin(t * 10) * Math.min(lisse((x - a) / 0.3), 1 - lisse((x - b + 0.3) / 0.3));
+    // mains sur la swivel au dévissage (tE : temps de l'ajout de tige, tA) : elles y vont en 1,1 s, dès la fin de son
+    // demi-tour devant elle, et la dévissent (va-et-vient) ; la gauche du côté du bout vissé
     const mainsEm = (tE) => {
-      if (tE < 2.6 || !jPose) emerillon(_aR);
-      else _aR.copy(cEm).applyMatrix4(emerillonAjout(jPose, 2.6, _mEl)).applyMatrix4(machine.matrix); // (où il était à 2,6 s)
-      const tw = 0.025 * Math.sin(t * 10) * Math.min(lisse((tE - 1.6) / 0.3), 1 - lisse((tE - 2.0) / 0.3));
-      mains[0] = serrer(0, mainsA[0].copy(_aR).addScaledVector(_aAxe, 0.06 + tw), _aAxe);
-      mains[1] = serrer(1, mainsA[1].copy(_aR).addScaledVector(_aAxe, -0.06 + tw), _aAxe);
-      poids[0] = poids[1] = fondu(tE, 1.0, 3.6, 1.1, 1.3);
-      if (tE >= 3.6) { mains[0] = mains[1] = null; prises[0] = prises[1] = null; }
+      const tw = va(tE, 1.6, 2.3);
+      surSw(0, 0.06 + tw); surSw(1, -0.06 + tw);
+      poids[0] = poids[1] = lisse((tE - 1.0) / 1.1);
+    };
+    // rod swivel (SW, u : temps depuis PO.em) : la swivel dévissée descend à sa main droite (qui glisse vers le milieu
+    // de la swivel) pendant que la gauche lâche ; il la porte à la main droite ; au support, la gauche la reprend du côté
+    // de la hose (la droite glisse vers le bout vissé), il la visse (va-et-vient) et la lâche des deux mains
+    const mainsSw = (u) => {
+      const T = SW.t;
+      if (u < T.devisse) { mainsEm(u + 1.5); return; }
+      if (u < T.descend) {
+        const k = lisse((u - T.devisse) / (T.descend - T.devisse));
+        surSw(0, 0.06); poids[0] = 1 - lisse((u - T.devisse - 0.25) / 0.9);
+        surSw(1, -0.06 * (1 - k));
+        if (poids[0] <= 0) { mains[0] = null; prises[0] = null; }
+        return;
+      }
+      if (u < T.face) { surSw(1, 0); return; }
+      if (u < T.presente) {
+        const k = lisse((u - T.face) / (T.presente - T.face));
+        surSw(1, 0.06 * k);
+        const w = lisse((u - T.face - 0.15) / 1.2); // (sans se presser : les doigts ne sautent pas)
+        if (w > 0) { surSw(0, -0.06); poids[0] = w; }
+        return;
+      }
+      const tw = va(u, T.presente, T.visse);
+      surSw(0, -0.06 + tw); surSw(1, 0.06 + tw);
+      if (u >= T.visse) poids[0] = poids[1] = 1 - lisse((u - T.visse) / (T.fin - T.visse)); // il la lâche
     };
     if (!b.dedans && vidMains && vidEnCours()) { // vidage de la carotte à la table (vidage-carotte.js)
       for (let i = 0; i < 2; i++) {
@@ -1182,9 +1281,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       else if (b.bloc === S_EM) emerillon(regard); // avant le signe : son travail
       else tete(regard); // la foreuse, de l'extérieur
       if (b.bloc === E_EM && t > PO.em - 0.5) mainsEm(t - PO.em + 1.5); // il arrive devant l'émerillon
-    } else if (t < PO.s1) { // dévisse l'émerillon, le lâche quand il part (puis il est posé au plancher)
-      emerillon(regard);
-      mainsEm(t - PO.em + 1.5);
+    } else if (t < PO.s1) { // dévisse la swivel, la porte au support rouge, la visse sur la rod neuve (SW)
+      const u = t - PO.em;
+      mainsSw(u);
+      // il regarde la swivel, puis devant lui en marchant, puis le bout de la rod où il la visse
+      if (u < SW.t.descend) emerillon(regard);
+      else if (u < SW.t.arrive - 0.6) emerillon(regard).lerp(devant(_aR), lisse((u - SW.t.descend) / 0.6));
+      else if (u < SW.t.presente) regard.copy(R_SUPPORT).lerp(devant(_aR), 1 - lisse((u - SW.t.arrive + 0.6) / 0.8));
+      else emerillon(regard);
     } else if (t < RC.decr) { // décroche le overshot (il vient d'entrer derrière la tête)
       poids[0] = poids[1] = lisse((t - PO.tube) / 0.9); // les mains montent sans se presser
       const kf = lisse((t - RC.saisit + 0.55) / 0.55); // elles se referment pendant la dernière demi-seconde
@@ -1305,6 +1409,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // il se baisse sous le tube (genoux fléchis, tronc penché) pendant que le tube passe de devant lui à son épaule
     const bs = baisseAide(t);
     poseAide.plie = PLIE * bs; poseAide.penchePlus = PENCHE * bs;
+    if (e.etape === 4 && b.dedans && t >= PO.em && t < PO.s1) { // il se penche pour visser la swivel (bout de la rod à la ceinture)
+      const u = t - PO.em, kb = lisse((u - SW.t.face) / (SW.t.presente - SW.t.face)) * (1 - lisse((u - SW.t.visse - 0.1) / (SW.t.fin - SW.t.visse - 0.1)));
+      poseAide.plie += PLIE_SW * kb; poseAide.penchePlus += PENCHE_SW * kb;
+    }
     poseAide.cap = _ta.cap;
     poseAide.bob = pasAide.bob;
     poseAide.regard = regard;
@@ -1460,8 +1568,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const T_MARCHE = S_MARCHE.duree + 0.6;
   const D = { marche: T_MARCHE + 3, arret: 2.5, reprise: 7, ajout: 65 };
   // Étape 5 (temps de l'étape, s). Fin de passe : rotation arrêtée, eau coupée ; l'aide-foreur attend que tout soit
-  // arrêté (ARRET, valeur non validée), tire le verrou et entre dévisser l'émerillon (PO.e1 → PO.em) ; le foreur lui
-  // fait signe de sortir avant le treuil (PO.s1 : signe, sortie, porte fermée et verrouillée, voyant vert).
+  // arrêté (ARRET, valeur non validée), tire le verrou et entre dévisser la swivel (PO.e1 → PO.em) ; il la porte au
+  // support rouge et la visse sur la rod neuve (SW) ; le foreur lui fait signe de sortir avant le treuil (PO.s1 :
+  // signe, sortie, porte fermée et verrouillée, voyant vert).
   // Récupération de la carotte au câble : mandrin ouvert, overshot amené du diabolo au bout du train de tiges
   // (ov0 → ov1), descendu dans les tiges (→ desc), accroché à la lance (→ acc), remonté au treuil (→ mont) ; le tube
   // sort des tiges et glisse sur le diabolo (→ sort). Treuil arrêté, l'aide-foreur tire le verrou et entre (PO.e2 →
@@ -1473,7 +1582,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const ARRET = 3;
   const PO = { e1: ARRET };
   PO.em = PO.e1 + E_EM.duree; // devant l'émerillon
-  PO.s1 = PO.em + 3.2; // émerillon dévissé et posé au plancher : signe du foreur
+  PO.s1 = PO.em + SW.t.fin; // swivel vissée sur la rod neuve, au support : signe du foreur
   const ov0 = PO.s1 + S_EM.duree + 0.9;
   const RC = { mandrin: ov0 - 0.5, ov0, ov1: ov0 + 2, desc: ov0 + 6.5, acc: ov0 + 8, mont: ov0 + 13.5, sort: ov0 + 15.5 };
   PO.e2 = RC.sort + 0.5; // treuil arrêté
@@ -1535,7 +1644,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       eauCible = e.t < 1.5 || e.t > POMPE[0] ? 1 : 0; // eau coupée ; rouverte pour pousser le tube vide au fond
       e.serre = true;
       e.mandrin = e.t < RC.mandrin; // ouvert à la pression d'huile : aide-foreur dehors, porte verrouillée
-      // émerillon : dévissé, posé sur le plancher, puis vissé sur le bout de la nouvelle tige (voir emerillonAjout)
+      // swivel : dévissée, portée au support rouge et vissée sur la rod neuve par l'aide-foreur (voir swivelEtape)
       // tête reculée jusqu'au bout de la course pendant que l'émerillon est posé
       e.avance = mix(0, S, lisse((T - 5) / 6));
       // nouvelle tige : descendue derrière la tête, enfilée dans la broche, vissée (4 tours)
@@ -1593,15 +1702,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const vibre = new THREE.Matrix4();
   const _m = new THREE.Matrix4(), _p = new THREE.Vector3();
 
-  // Émerillon pendant l'ajout de tige (étape 5) : dévissé du bout de la tige forée, posé à plat sur le plancher à côté
-  // de la tête (sa hose se couche au sol), puis remonté et vissé sur le bout arrière de la nouvelle tige, qui devient la
-  // « rod swivel » : la tige qui fore les 3 m suivants, avec son bout pivotant où arrive l'eau.
-  // Matrices dans le repère de la machine ; « axe(tau) » : émerillon dans l'axe des tiges, reculé de tau le long du mât.
+  // Swivel pendant l'ajout de tige (étape 5) : dévissée du bout de la tige forée, portée par l'aide-foreur jusqu'au
+  // support rouge et vissée sur le bout arrière de la rod neuve qui y est appuyée (rod swivel : la tige qui fore les
+  // 3 m suivants, avec son bout pivotant où arrive l'eau ; SW, trajetAide). Matrices dans le repère de la machine ;
+  // « axe(tau) » : swivel dans l'axe des tiges, reculée de tau le long du mât.
   const bEm0 = new THREE.Box3();
   for (const c of groupes.get('Emerillon')?.children || []) { if (!c.geometry.boundingBox) c.geometry.computeBoundingBox(); bEm0.union(c.geometry.boundingBox); }
   const cEm = bEm0.getCenter(new THREE.Vector3()); // centre de l'émerillon au repos
   const rEm = Math.max(0.03, Math.min(bEm0.max.y - bEm0.min.y, bEm0.max.z - bEm0.min.z) / 2);
-  const POSE_SOL = new THREE.Vector3(0.75, 0, 2.25); // place libre sur le plancher (monde), côté de la console, entre les boyaux et la paroi
   // Rod neuve appuyée sur le support rouge du décor (Support_pipewrench_1, x −2,16…−1,94, z −1,62…−0,98, dessus
   // 0,96) : bout femelle (où se visse la swivel) sur le support, bout mâle au plancher devant le rack à tiges, à la
   // place de la tige NQ couchée du décor (François, 20 déc. : « il vient visser la swivel sur la rod à l'aide du rack
@@ -1632,16 +1740,6 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     _e.jm.copy(J.get('Mat')); _e.ji.copy(_e.jm).invert();
     return out.copy(_e.jm).multiply(_e.t.makeTranslation(tau, 0, 0)).multiply(_e.ji).multiply(J.get('Emerillon'));
   }
-  function emerillonSol(J, out) {
-    // à plat : l'axe de l'émerillon (le long du mât basculé) ramené à l'horizontale, centre posé sur le plancher
-    const B0 = J.get('Emerillon');
-    B0.decompose(_e.p, _e.q, _e.s);
-    _e.ax.set(1, 0, 0).applyQuaternion(_e.q);
-    _e.h.set(_e.ax.x, 0, _e.ax.z).normalize();
-    _e.q1.setFromUnitVectors(_e.ax, _e.h).multiply(_e.q);
-    _e.p.copy(POSE_SOL).setY(SOL + rEm).applyMatrix4(_e.m.copy(machine.matrix).invert());
-    return out.compose(_e.p, _e.q1, _e.s.set(1, 1, 1)).multiply(_e.t.makeTranslation(-cEm.x, -cEm.y, -cEm.z));
-  }
   /** Mélange de deux poses de l'émerillon (centre sur une courbe passant près de w, rotation interpolée). */
   function emerillonEntre(A, B, u, w, out) {
     _e.p0.copy(cEm).applyMatrix4(A); _e.p1.copy(cEm).applyMatrix4(B);
@@ -1652,23 +1750,50 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     out.compose(_e.p, _e.q, _e.s.set(1, 1, 1));
     return out.multiply(_e.t.makeTranslation(-cEm.x, -cEm.y, -cEm.z));
   }
-  function emerillonAjout(J, T, out) {
-    if (T < 2.3) return emerillonAxe(J, -0.04 * lisse((T - 1.5) / 0.8), out); // dévissé
-    if (T < 18.5) {
-      // descendu au plancher : d'abord écarté vers la console (hors de la poutre), puis posé
-      emerillonAxe(J, -0.04, _e.a); emerillonSol(J, _e.b);
-      _e.p0.copy(cEm).applyMatrix4(_e.a); _e.p1.copy(cEm).applyMatrix4(_e.b);
-      _e.w.set(_e.p0.x, _e.p0.y + 0.1, _e.p1.z);
-      return emerillonEntre(_e.a, _e.b, lisse((T - 2.3) / 2.2), _e.w, out);
+  // Swivel portée à la main droite (SW) : centre à H_PORT au-dessus du sol, à COTE_PORT à droite et AV_PORT devant le
+  // milieu des pieds (valeurs d'aspect : main au bout du bras pendant, à côté de la cuisse), bout vissé devant lui.
+  // Orientation : celle du dévissage couchée à l'horizontale (bout vissé à sa gauche), tournée vers son cap.
+  const H_PORT = 0.92, COTE_PORT = 0.26, AV_PORT = 0.08;
+  const _tSw = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: null }, _sw = { mi: new THREE.Matrix4(), w: new THREE.Vector3(), c: new THREE.Vector3(), f: new THREE.Vector3(), y: new THREE.Vector3(0, 1, 0) };
+  function swivelPortee(J, t, out) {
+    _tSw.b ||= enc.etat();
+    trajetAide(t, _tSw);
+    const cap = _tSw.cap, f = _sw.f.set(Math.sin(cap), 0, Math.cos(cap));
+    _sw.c.copy(_tSw.p).addScaledVector(f, AV_PORT).add(_e.w.set(-f.z, 0, f.x).multiplyScalar(COTE_PORT)).setY(solAide(_tSw.p.x, _tSw.p.z) + H_PORT);
+    // orientation de référence : celle du dévissage (monde), couchée à l'horizontale, puis tournée autour de la
+    // verticale pour que le bout vissé soit devant lui
+    _e.m.copy(machine.matrix).multiply(emerillonAxe(J, -0.04, _e.a)).decompose(_e.p, _e.q, _e.s);
+    _e.ax.set(1, 0, 0).applyQuaternion(_e.q);
+    _e.h.set(_e.ax.x, 0, _e.ax.z).normalize();
+    _e.q1.setFromUnitVectors(_e.ax, _e.h).multiply(_e.q);
+    _e.q0.setFromAxisAngle(_sw.y, cap - Math.atan2(_e.h.x, _e.h.z)).multiply(_e.q1);
+    out.compose(_sw.c, _e.q0, _e.s.set(1, 1, 1)).multiply(_e.t.makeTranslation(-cEm.x, -cEm.y, -cEm.z)); // (centre en _sw.c)
+    return out.premultiply(_sw.mi.copy(machine.matrix).invert()); // monde → repère de la machine
+  }
+  const _mSa = new THREE.Matrix4(), _mSb = new THREE.Matrix4();
+  /** Pose de la swivel à l'instant t de l'étape 5 (tE : temps de l'ajout de tige, tA), repère de la machine : dévissée,
+   *  portée au support, vissée sur la rod neuve (SW) ; ensuite vissée sur la rod neuve, où qu'elle soit (poseNeuve),
+   *  puis (rod dans le train) celle du squelette. */
+  function swivelEtape(J, t, tE, out) {
+    const u = t - PO.em, T = SW.t;
+    if (t < PO.s1) {
+      if (u < T.devisse) return emerillonAxe(J, -0.04 * lisse(u / T.devisse), out); // dévissée
+      if (u < T.descend) { // sortie du filet (vers l'arrière de l'axe), puis descendue à sa main droite
+        emerillonAxe(J, -0.04, _mSa); swivelPortee(J, t, _mSb);
+        _sw.w.copy(cEm).applyMatrix4(_mSa).addScaledVector(_e.ax.set(-1, 0, 0).transformDirection(J.get('Mat')), 0.15);
+        return emerillonEntre(_mSa, _mSb, lisse((u - T.devisse) / (T.descend - T.devisse)), _sw.w, out);
+      }
+      if (u < T.face) return swivelPortee(J, t, out); // à la main droite
+      if (u < T.presente) { // reprise à deux mains et présentée au bout femelle de la rod neuve
+        swivelPortee(J, t, _mSa); swivelSurRod(F_SUPPORT, 0.04, _mSb);
+        _sw.w.copy(cEm).applyMatrix4(_mSa).add(_e.p.copy(cEm).applyMatrix4(_mSb)).multiplyScalar(0.5);
+        _sw.w.y += 0.04; // (repère de la machine : y vers le haut)
+        return emerillonEntre(_mSa, _mSb, lisse((u - T.face) / (T.presente - T.face)), _sw.w, out);
+      }
+      return swivelSurRod(F_SUPPORT, 0.04 * (1 - lisse((u - T.presente) / (T.visse - T.presente))), out); // vissée
     }
-    if (T < 21.5) {
-      // remonté du côté de la console, puis amené dans l'axe sur le bout de la nouvelle tige
-      emerillonSol(J, _e.a); emerillonAxe(J, -ROD_L - 0.04, _e.b);
-      _e.p0.copy(cEm).applyMatrix4(_e.a); _e.p1.copy(cEm).applyMatrix4(_e.b);
-      _e.w.set(_e.p1.x + 0.3, _e.p1.y + 0.2, _e.p0.z);
-      return emerillonEntre(_e.a, _e.b, lisse((T - 18.5) / 3), _e.w, out);
-    }
-    return emerillonAxe(J, -ROD_L - 0.04 * (1 - lisse((T - 21.5) / 0.8)), out); // vissé sur la nouvelle tige
+    const mN = poseNeuve(J.get('Mat'), tE);
+    return mN ? swivelSurRod(mN, 0, out) : out.copy(J.get('Emerillon'));
   }
   const mNeuve = new THREE.Matrix4(); // pose de la rod neuve (repère de la foreuse, bout arrière, sans rotation)
   /** Pose de la rod neuve à cette image dans mNeuve ; renvoie mNeuve, ou null si elle n'est pas montrée (déjà vissée
@@ -1679,8 +1804,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (e.etape === 4 && tE >= 10) return null;
     return mNeuve.copy(F_SUPPORT); // sur le support rouge
   }
-  const _mEm = new THREE.Matrix4(), _mEi = new THREE.Matrix4(), _mEl = new THREE.Matrix4();
-  let jPose = null; // squelette de la foreuse posé à cette image (l'aide-foreur lâche l'émerillon où il était)
+  const _mSw = new THREE.Matrix4(), _mEi = new THREE.Matrix4();
 
   function poser(temps) {
     const rc = etatRecup(e.t); // récupération au câble : overshot, tube plein, tambour du treuil
@@ -1690,20 +1814,21 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     etapeTreuil = e.etape; tTreuil = e.t;
     treuilPrec = rc.treuil;
     const tE = e.etape === 4 ? tA(e.t) : e.t; // chronologie de l'ajout de tige (émerillon)
-    const J = jPose = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1, treuil: rc.treuil });
+    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: e.avance, rotation: e.rotation, tige: e.tige, emerillon: 1, treuil: rc.treuil });
     // Petite vibration de la tête et de la table pendant le forage (broche à 900 tr/min, couronne sur le roc).
     const a = (e.etape === 1 || e.etape === 3) ? 0.00035 * (e.rpm / TR_MIN) : 0;
     vibre.makeTranslation(a * Math.sin(temps * 97), a * Math.sin(temps * 131 + 1), a * Math.sin(temps * 113 + 2));
+    const swHors = e.etape === 4 && tE > 1.5 && tE < 22.5; // swivel hors de l'axe (swivelEtape)
+    if (swHors) swivelEtape(J, e.t, tE, _mSw);
     for (const [k, g] of groupes) {
       const m = J.get(k);
       if (!m) continue;
       g.matrix.copy(m);
       if (k === 'Tete' || k === 'Broche' || k === 'Table' || k === 'PignonMoteur' || k === 'Emerillon' || k === 'Emerillon_Rotor') g.matrix.premultiply(vibre);
-      if ((k === 'Emerillon' || k === 'Emerillon_Rotor') && e.etape === 4 && tE > 1.5 && tE < 22.5) {
-        // l'émerillon quitte l'axe : sa pose remplace celle du squelette (le rotor garde sa place dans l'émerillon)
-        emerillonAjout(J, tE, _mEm);
-        if (k === 'Emerillon_Rotor') _mEm.multiply(_mEi.copy(J.get('Emerillon')).invert()).multiply(m);
-        g.matrix.copy(_mEm);
+      if ((k === 'Emerillon' || k === 'Emerillon_Rotor') && swHors) {
+        // la swivel quitte l'axe : sa pose remplace celle du squelette (le rotor garde sa place dans la swivel)
+        g.matrix.copy(_mSw);
+        if (k === 'Emerillon_Rotor') g.matrix.multiply(_mEi.copy(J.get('Emerillon')).invert()).multiply(m);
       }
       g.matrixWorldNeedsUpdate = true;
     }
@@ -1724,7 +1849,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     }
     const dt = tPrec === null ? 0 : Math.min(0.1, Math.max(0, temps - tPrec));
     tPrec = temps;
-    const enleve = e.etape === 4 ? lisse((tE - 2.3) / 2.2) : 0; // ajout de tige : boyau soulevé du diabolo avec l'émerillon
+    // ajout de tige : boyau soulevé du diabolo avec la swivel qu'on enlève (il la sort du filet, puis la descend)
+    const enleve = e.etape !== 4 ? 0 : e.t < PO.s1 ? lisse((e.t - PO.em - SW.t.devisse) / 1.0) : lisse((tE - 2.3) / 2.2);
     majBoyaux(groupes.get('Tete')?.matrix || J.get('Tete'), _mE.copy(groupes.get('Emerillon')?.matrix || J.get('Emerillon')), mat, dt, enleve);
     consoleV?.maj(dt, etatConsole(temps, dt));
     poserRecup(mat, e.t, rc);
@@ -1805,7 +1931,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [1.5, 'Fin de passe (end of run) : rotation arrêtée, la carotte (core) casse au fond.'],
     [PO.e1, 'Eau coupée. L\'aide-foreur (helper) attend que tout soit arrêté avant d\'ouvrir la porte.'],
     [PO.em, null],
-    [PO.s1, 'Il dévisse l\'émerillon (water swivel) ; on le pose au plancher.'],
+    [PO.em + SW.t.descend, 'Il dévisse la swivel du bout de la tige forée et la descend à la main ; la hose suit.'],
+    [PO.em + SW.t.arrive, 'Il porte la swivel au rack à rod (support rouge), où la rod neuve est appuyée.'],
+    [PO.em + SW.t.presente, 'Il présente la swivel au bout femelle de la rod neuve.'],
+    [PO.s1, 'Il visse la swivel sur la rod neuve : c\'est la rod swivel.'],
     [RC.ov0, null],
     [RC.desc, 'Mandrin (chuck) ouvert. Le overshot descend dans les tiges (rods) au bout du câble (wireline) : le tambour du treuil (winch drum) déroule.'],
     [RC.acc, 'Le overshot accroche la lance (spearhead) de la tête du tube intérieur (inner tube).'],
