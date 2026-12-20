@@ -23,7 +23,7 @@ export const DEPOT_BOUE = false;
 const PAROI = {
   plancher: 0.34, // occlusion du creux au plus sombre (0,22 pour les tubes, relief-coupe.js)
   rugosite: 0.6, // roc mouillé : satiné
-  couleur: 0xa39b94, // teinte sous le granite (un peu plus claire qu'avant, 0x8c847e : le granite se devine dans l'ombre)
+  couleur: 0x6f6964, // teinte sous le granite (0xa39b94 sur l'ancien roc ; un peu plus sombre sur le granite neuf : le creux se détache des faces coupées, la souche se lit ; le granite se devine dans l'ombre)
   lueur: 0.14, // part du granite rendue sans lumière (emissive × carte) : jamais de noir pur au fond du creux
   raies: 1.6, // force des traces circulaires, relative au relief du grain
   pasRaies: 0.25, // longueur de trou couverte par une tuile de rainures (m, vraie longueur ; ajustée pour tomber juste sur TUILE)

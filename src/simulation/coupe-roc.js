@@ -2,11 +2,10 @@
 // du roc, face coupée de la souche) et le fond de la galerie au-delà du collet ; coordonnées de texture en mètres, pour
 // que le grain ait la même taille sur toutes les faces du roc.
 //
-// creerRoc(ctx) rend { tex: { carte, relief, clair, grande }, matRoc, matGalerie, dessiner(), defiler(prof, decal), liberer() } :
+// creerRoc(ctx) rend { tex: { carte, relief, grande }, matRoc, matGalerie, dessiner(), defiler(prof, decal), liberer() } :
 //  - tex.carte et tex.relief : la tuile de granite (TUILE m de côté), qui défile avec l'avance du trou (defiler) ; pour une
 //    surface qui ne défile pas, en prendre un .clone() (l'image reste partagée) et régler son propre repeat et offset ;
 //  - tex.grande : variation de clarté et de teinte à grande échelle (64 × 64, un canal), lue par matRoc seulement ;
-//  - tex.clair : le même granite, éclairci (carotte, cassure) ;
 //  - dessiner() : dessine les textures, une seule fois, à la première ouverture de la coupe (dessinerRoc de coupe.js).
 import * as THREE from 'three';
 
@@ -226,7 +225,7 @@ export function uvParoi(g, r, ox = 0) {
  *  ctx.renderer (anisotropie, posé avant la première ouverture). */
 export function creerRoc(ctx) {
   // granite (couleur et relief) : dessiné à la première ouverture (dessiner), pas au chargement de la simulation
-  const tex = { carte: null, relief: null, clair: null, grande: null };
+  const tex = { carte: null, relief: null, grande: null };
   // tranche du roc presque plate (c'est une coupe) : relief très léger
   const matRoc = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0xaca6a2, bumpScale: 0.9, transparent: true });
   // variation à grande échelle (clarté ± 9 %, teinte rose / gris ± 3 %, valeurs non validées), lue à vMapUv / GRANDE et
@@ -262,15 +261,6 @@ export function creerRoc(ctx) {
     tex.grande = grandeEchelle(alea(5));
     uGrande.value = tex.grande;
     matRoc.map = tex.carte; matRoc.bumpMap = tex.relief; matRoc.needsUpdate = true;
-    // la carotte se lit sur le roc : même granite, éclairci (poudre de roc et eau sur la surface forée)
-    const clair = document.createElement('canvas'), src = tex.carte.image;
-    clair.width = src.width; clair.height = src.height;
-    const xc = clair.getContext('2d');
-    xc.drawImage(src, 0, 0);
-    xc.fillStyle = 'rgba(226,220,212,0.42)'; xc.fillRect(0, 0, clair.width, clair.height);
-    const texClair = new THREE.CanvasTexture(clair);
-    texClair.colorSpace = THREE.SRGBColorSpace; texClair.wrapS = texClair.wrapT = THREE.RepeatWrapping; texClair.anisotropy = aniso;
-    tex.clair = texClair;
     // fond de la galerie : même roc, motif fixe (pas de défilement avec l'avance)
     matGalerie.map = tex.carte.clone(); matGalerie.bumpMap = tex.relief.clone(); matGalerie.needsUpdate = true;
   }
@@ -280,7 +270,7 @@ export function creerRoc(ctx) {
     if (tex.carte) tex.carte.offset.x = tex.relief.offset.x = ((prof - decal) / TUILE) % GRANDE;
   }
   function liberer() {
-    for (const t of [tex.carte, tex.relief, tex.clair, tex.grande, matGalerie.map, matGalerie.bumpMap]) t?.dispose();
+    for (const t of [tex.carte, tex.relief, tex.grande, matGalerie.map, matGalerie.bumpMap]) t?.dispose();
     matRoc.dispose(); matGalerie.dispose();
   }
   return { tex, matRoc, matGalerie, dessiner, defiler, liberer };

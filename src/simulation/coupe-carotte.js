@@ -93,7 +93,14 @@ export function creerCarotte(ctx) {
 
   function creer() {
     // (granite posé par dessiner, à la première ouverture) ; couture du cylindre en u = 0 : invisible, tuiles entières
-    const carotte = new THREE.Mesh(new THREE.CylinderGeometry(R.carotte, R.carotte, 1, cotes).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), nouvelle());
+    const g = new THREE.CylinderGeometry(R.carotte, R.carotte, 1, cotes).rotateZ(-Math.PI / 2).translate(0.5, 0, 0);
+    // indices rangés : flanc, disque du haut (collet), disque du bas (fond) ; coupe-cassure.js ne dessine que le flanc
+    // (setDrawRange) quand les bouts cassés couvrent les disques : sinon leur bord perçait en trait clair au raccord
+    const [gF, gB, gH] = g.groups, ix = Array.from(g.index.array);
+    g.setIndex([...ix.slice(gF.start, gF.start + gF.count), ...ix.slice(gH.start, gH.start + gH.count), ...ix.slice(gB.start, gB.start + gB.count)]);
+    g.clearGroups();
+    g.userData.nFlanc = gF.count; g.userData.nHaut = gH.count;
+    const carotte = new THREE.Mesh(g, nouvelle());
     carottes.push(carotte);
     if (carte) habiller(carotte.material);
     return carotte;
@@ -129,5 +136,6 @@ export function creerCarotte(ctx) {
   }
   // rapport du grain de la carotte à celui du roc (1 : même taille), pour les contrôles (window.__sim au besoin)
   const rapportGrain = () => ctx.pasCarotte / TUILE;
-  return { creer, matiereFlanc, dessiner, maj, liberer, rapportGrain };
+  // cotes : côtés du cylindre (la bande du bout cassé, coupe-cassure.js, part de ses facettes : pas de couture)
+  return { creer, matiereFlanc, dessiner, maj, liberer, rapportGrain, cotes };
 }

@@ -27,15 +27,19 @@ import { TUILE } from './coupe-roc.js';
 // Cassure de la carotte : place moyenne le long du trou (bas de la carotte pendant le forage, m ; 3 cm au-dessus du fond
 // pour que la souche garde au moins 1 cm partout) et retrait du flanc au-dessus d'elle (m ; plus que le creux le plus
 // haut de la surface). Valeurs non validées.
-export const XB_CASSURE = -0.03, A_CASSURE = 0.018;
-// Relief de la cassure de crête à crête (m, le long du trou) : 20 à 30 mm ; une carotte B cassée à 20° de travers en a
-// 13. Valeur non validée (choisie pour que le profil se lise de face, 30 px environ dans la vue de François).
-const CRETE = 0.027;
+// Le bas du carottier est dessiné allongé 7 fois (ALLONGE de coupe.js : couronne d'environ 35 cm à l'écran) : en vraie
+// longueur, la souche et le relief de la cassure n'en faisaient plus que de minces traits à côté. Leurs cotes le long du
+// trou sont allongées de LONG (à l'œil, moins que ALLONGE pour garder le jour de 19 mm lisible : valeur non validée).
+const LONG = 3;
+export const XB_CASSURE = -0.03 * LONG, A_CASSURE = 0.018 * LONG;
+// Relief de la cassure de crête à crête (m, le long du trou) : 20 à 30 mm en vrai ; une carotte B cassée à 20° de
+// travers en a 13. Valeur non validée (choisie pour que le profil se lise de face), allongée de LONG.
+const CRETE = 0.027 * LONG;
 // Éclairage du bout cassé, qui tourne le dos au soleil : reflets de la salle (environnement) plus forts que la scène
 // (0,25), sans lumière ajoutée. Valeur non validée.
 const ENV_CASSURE = 1.1;
 // Cassure fraîche : plus claire et plus mate que la surface forée (poudre de cristaux cassés). Valeurs non validées.
-const CLAIR_CASSURE = 1.32, RUGO_CASSURE = 0.96, BOSSES_CASSURE = 3.2;
+const CLAIR_CASSURE = 1.22, RUGO_CASSURE = 0.96, BOSSES_CASSURE = 3.2;
 // Racine (moitié avant de la colonne sous la cassure) : s'efface sur les 4 premiers millimètres de levée ; revient en
 // fondu sur 12 mm de carotte à la reprise, dès que le bout de la carotte a sa bande. Valeurs non validées.
 const LEVEE_FONDU = 0.004, REPRISE_FONDU = 0.012, BANDE_MIN = 0.004;
@@ -106,13 +110,27 @@ export function creerCassure(ctx) {
     ys.push(y); ws.push(Math.sqrt(Math.max(0, Rc * Rc - y * y)));
   }
   const zDe = (j, i) => -ws[j] + (2 * ws[j] * i) / NZ;
+  // coordonnées de texture : longueur parcourue sur la surface (le long des rangées et des colonnes), pas la projection
+  // sur le plan (y, z) : sur les flancs raides de la marche et du ressaut, le grain s'étirait en traînées. Calculées une
+  // fois sur toute la maille : les deux faces emboîtées (et la racine) ont le même grain au même point.
+  const UA = [], VA = [];
+  for (let j = 0; j <= NY; j++) {
+    UA.push(new Float32Array(NZ + 1)); VA.push(new Float32Array(NZ + 1));
+    for (let i = 0; i <= NZ; i++) {
+      const y = ys[j], z = zDe(j, i), d = decal(y, z);
+      if (j === 0) UA[j][i] = y;
+      else { const y0 = ys[j - 1], z0 = zDe(j - 1, i); UA[j][i] = UA[j - 1][i] + Math.hypot(y - y0, z - z0, d - decal(y0, z0)); }
+      if (i === 0) VA[j][i] = z;
+      else { const z0 = zDe(j, i - 1); VA[j][i] = VA[j][i - 1] + Math.hypot(z - z0, d - decal(y, z0)); }
+    }
+  }
   /** Surface de la cassure, colonnes i0 à i1 ; x = x0 + decal ; face vers +X (versPlus) ou vers −X. */
   function surface(x0, i0, i1, versPlus) {
     const pos = [], uv = [], col = [], idx = [], nc = i1 - i0 + 1;
     for (let j = 0; j <= NY; j++) for (let i = i0; i <= i1; i++) {
       const y = ys[j], z = zDe(j, i);
       pos.push(x0 + decal(y, z), y, z);
-      uv.push(y / TUILE, z / TUILE); // grain du roc en mètres : les deux faces emboîtées ont le même grain au même point
+      uv.push(UA[j][i] / TUILE, VA[j][i] / TUILE); // grain du roc en mètres, le long de la surface (UA, VA)
       const s = teinte(y, z, versPlus);
       col.push(s, s, s);
     }
@@ -151,12 +169,16 @@ export function creerCassure(ctx) {
   /** Flanc foré entre deux lignes du tour (x de haut et de bas pour chaque point) : uv u = t / 2π, v = x / pas ;
    *  normales vers l'extérieur. jupe : rangée de plus, JUPE au-dessus du haut et un peu en retrait (dans le flanc de la
    *  carotte, cylindre à facettes : sans elle, un fil sombre s'ouvre entre les facettes et la bande ronde). */
-  const JUPE = 0.003, RETRAIT_JUPE = 0.993; // (m ; rayon relatif : un peu moins que le milieu d'une facette sur 28)
+  // Avec jupe, le haut de la bande suit aussi les facettes du cylindre de la carotte (ctx.carotteM.cotes côtés, sommets
+  // en t = k·2π/cotes) et s'arrondit vers la cassure : sinon son bord rond dépassait des facettes (couture pointillée).
+  const JUPE = 0.003, RETRAIT_JUPE = 0.993; // (m ; rayon relatif : moins que le milieu d'une facette)
+  const NF = ctx.carotteM.cotes || 0;
+  const facette = (t) => { if (!NF) return 1; const a = (2 * Math.PI) / NF, d = ((t % a) + a) % a - a / 2; return Math.cos(a / 2) / Math.cos(d); };
   function flancEntre(pts, xHaut, xBas, vDe, jupe = false) {
     const pos = [], uv = [], nor = [], idx = [], nr = jupe ? 3 : 2;
     for (const p of pts) {
-      const xh = xHaut(p), xb = xBas(p), l = Math.hypot(p.y, p.z) || 1, u = p.t / (2 * Math.PI);
-      const rangs = jupe ? [[xh - JUPE, RETRAIT_JUPE], [xh, 1], [xb, 1]] : [[xh, 1], [xb, 1]];
+      const xh = xHaut(p), xb = xBas(p), l = Math.hypot(p.y, p.z) || 1, u = p.t / (2 * Math.PI), f = facette(p.t);
+      const rangs = jupe ? [[xh - JUPE, RETRAIT_JUPE * f], [xh, f], [xb, 1]] : [[xh, 1], [xb, 1]];
       for (const [x, k] of rangs) { pos.push(x, p.y * k, p.z * k); uv.push(u, vDe(x)); nor.push(0, p.y / l, p.z / l); }
     }
     for (let k = 0; k < pts.length - 1; k++) for (let r = 0; r < nr - 1; r++) {
@@ -336,6 +358,9 @@ export function creerCassure(ctx) {
       c.position.x += A_CASSURE; c.scale.x -= A_CASSURE;
       groupeHaut.position.set(c.position.x, c.position.y, 0);
     }
+    // disques du cylindre de la carotte cachés sous les bouts cassés (coupe-carotte.js : flanc, haut, bas)
+    const gc = c.geometry, nF = gc.userData.nFlanc;
+    if (nF) gc.setDrawRange(0, montre ? (haut ? nF : nF + gc.userData.nHaut) : Infinity);
     // la bande et la surface suivent la carotte : opacité, émissif (nom, mouvement) ; le trait orange : la bande seule
     const m = c.material;
     for (const mp of [matCassure, matCassureHaut, matBande, matBandeHaut]) {
