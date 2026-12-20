@@ -93,9 +93,9 @@ const CHAPITRES = [
     titre: 'Le tube vide est pompé jusqu\'au fond', fordia: '2:45', vue: 'suivi', objet: 'tv', d: 'T', k: [0.68, 0.8],
     texte: 'La pompe pousse le tube intérieur vide (pumping in) : l\'eau pousse sa tête comme un piston, jusqu\'au fond du trou.',
   },
-  { titre: 'Le tube vide arrive à la bague d\'appui', fordia: '2:51', vue: 'tete', d: 7, k: [0.8, 0.86] },
+  { titre: 'Le tube vide arrive à la bague d\'appui', fordia: '2:51', vue: 'tete', d: 11, k: [0.8, 0.86] },
   { titre: 'Posé : le coup de pression de l\'indicateur', fordia: '2:51 et 3:13', vue: 'tete', d: 9, k: [0.86, 0.9] },
-  { titre: 'Verrouillé : le forage peut reprendre', fordia: '3:03', vue: 'tete', d: 9, k: [0.9, 1] },
+  { titre: 'Les verrous s\'ouvrent : le tube est verrouillé', fordia: '2:51 et 3:03', vue: 'tete', d: 12, k: [0.9, 1] },
   { titre: 'Le forage reprend avec le tube vide', fordia: '0:23', vue: 'fond', d: 8, fore: true, passe: [0, 0.18] },
 ];
 // Ralenti des moments clés : dans ces chapitres, le temps ralentit (×RALENTI) de u = a à u = b (u : avance du chapitre,
@@ -109,8 +109,9 @@ const RALENTIS = {
   'L\'arrache-carotte casse la carotte': [0.3, 0.75], // k 0,051 à 0,083 : la carotte casse au fond
   'Le overshot accroche la lance': [0.8, 1], // k 0,332 à 0,36 : les cliquets passent sur la lance et se referment
   'Les verrous se replient : la tête est libérée': [0, 0.45], // k 0,36 à 0,392 : la douille monte, les verrous se replient
-  'Posé : le coup de pression de l\'indicateur': [0.6, 1], // k 0,884 à 0,9 : la bille force la bague indicatrice
-  'Verrouillé : le forage peut reprendre': [0, 0.25], // k 0,9 à 0,925 : la pression retombe, les tiges redescendent
+  'Le tube vide arrive à la bague d\'appui': [0.7, 0.95], // k 0,842 à 0,857 : l'épaulement touche la bague d'appui (0,85), arrêt net
+  'Posé : le coup de pression de l\'indicateur': [0.55, 1], // k 0,882 à 0,9 : la bille force la bague indicatrice
+  'Les verrous s\'ouvrent : le tube est verrouillé': [0.02, 0.55], // k 0,902 à 0,955 : les verrous s'ouvrent, puis butent sous le raccord
 };
 for (const c of CHAPITRES) if (RALENTIS[c.titre]) c.ralenti = RALENTIS[c.titre];
 // Ligne de la séquence et texte court (demande de François, 2026-12-17 : « au lieu de marquer plusieurs phrases, met en
@@ -135,9 +136,9 @@ const COURTS = {
   'Le tube plein remonte au bout du câble': ['Remontée', 'Le tube plein remonte', 'Le <b>câble (wireline)</b> remonte le <b>tube intérieur (inner tube)</b> et sa <b>carotte (core)</b> jusqu\'à la foreuse.'],
   'À la surface : vider le tube, en renvoyer un vide': ['Surface', 'À la surface', 'On retire la <b>carotte (core)</b> du tube plein ; un <b>tube vide (inner tube)</b> repart dans les tiges.'],
   'Le tube vide est pompé jusqu\'au fond': ['Tube vide', 'Tube vide pompé', 'L\'eau de la <b>pompe (pump)</b> pousse le <b>tube vide</b> jusqu\'au fond (<b>pumping in</b>).'],
-  'Le tube vide arrive à la bague d\'appui': ['Tube vide', 'Arrivée au fond', 'Ses <b>verrous (latches)</b> frottent dans les tiges : ils ne peuvent pas encore s\'ouvrir.'],
-  'Posé : le coup de pression de l\'indicateur': ['Tube vide', 'Coup de pression', 'Tube posé : la <b>pression monte</b>, puis retombe quand la <b>bille (ball)</b> passe la <b>bague indicatrice (landing indicator bushing)</b>.'],
-  'Verrouillé : le forage peut reprendre': ['Tube vide', 'Tube verrouillé', 'Les <b>verrous (latches)</b> s\'ouvrent : le tube est <b>verrouillé</b>, le forage peut reprendre.'],
+  'Le tube vide arrive à la bague d\'appui': ['Tube vide', 'Posé sur la bague', 'Le tube vide arrive et <b>s\'arrête net</b> : l\'<b>épaulement d\'appui (landing shoulder)</b> touche la <b>bague d\'appui (landing ring)</b>.'],
+  'Posé : le coup de pression de l\'indicateur': ['Tube vide', 'Coup de pression', 'Tube posé : la <b>pression monte</b>, puis retombe quand la <b>bille (ball)</b> force et passe la <b>bague indicatrice (landing indicator bushing)</b>.'],
+  'Les verrous s\'ouvrent : le tube est verrouillé': ['Tube vide', 'Tube verrouillé', 'Les <b>verrous (latches)</b> s\'ouvrent sous le <b>raccord de verrouillage (locking coupling)</b> : le tube ne peut plus remonter.'],
   'Le forage reprend avec le tube vide': ['Reprise', 'Le forage reprend', 'Nouvelle passe : la <b>carotte (core)</b> entre dans le <b>tube vide (inner tube)</b>.'],
 };
 // simulation en direct, moments hors des chapitres (la ligne montre alors où en est le cycle)

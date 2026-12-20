@@ -476,7 +476,9 @@ export function creerTete({ serie = 'BQ' } = {}) {
     ressort: [ressort, cx([ressort]), 0.2 * D, true],
     ecrouBas: [T('ecrouBas')[0], cx(T('ecrouBas')), 0.15 * D, true],
     bouchon: [T('bouchon')[0], cx(T('bouchon'), 0.5), -0.5 * D, false],
-    raccordV: [raccordVN, lcBas + 0.07, -(rodO * 0.99), false],
+    // raccord de verrouillage : près de son bas (là où portent les verrous) ; à 7 cm, son nom sortait du gros plan des
+    // verrous sur téléphone debout (3 cm, à l'œil, valeur non validée)
+    raccordV: [raccordVN, lcBas + 0.03, -(rodO * 0.99), false],
     raccordA: [raccordA, (lr1 + lcBas) / 2, rodO * 0.99, true],
     bague: [bagueN, (lr0 + lr1) / 2, otI * 0.99, true],
     exterieur: [exterieur, lr0 - 0.12, otO * 0.98, true],
@@ -741,6 +743,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   // ------------------------------------------------------------------ mise à jour
   let tLecon = 0, leconPrec = -1;
   const allumes = new Set();
+  const contacts = []; // [id, verbe, dx, dy] : pièces montrées comme en mouvement à cette image (tube vide)
 
   /**
    * e = { k (retrait : null pendant le forage, 0 → 1 pendant l'ajout de tige), passe (0 → 1), debit (0 → 1), fore }.
@@ -760,6 +763,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     // câble ; glisse : lance et douille tirées ; aV : angle des verrous ; xBouche : bouche du overshot (null : caché)
     let h = 0, dz = 0, monte = 0, glisse = 0, aV = A_OUVERT, xBouche = null, aC = A_FERME, plein = true, billeHaut = false, passeBille = 0;
     let visibleTete = true;
+    contacts.length = 0;
     if (k == null) {
       const ferme = entre(passe, 0.96, 1);
       dz = DV * ferme;
@@ -827,15 +831,29 @@ export function creerTete({ serie = 'BQ' } = {}) {
         }
       }
     } else {
-      // tube vide : pompé dans les tiges, puis posé et verrouillé
+      // tube vide : pompé dans les tiges, posé (chapitre 17), coup de pression (18), verrous ouverts (19). Vidéo Fordia
+      // 2:45 à 3:13 : le tube arrive et s'arrête net quand l'épaulement d'appui (landing shoulder) touche la bague d'appui
+      // (landing ring) ; coup de pression de l'indicateur ; puis les verrous (latches) s'ouvrent sous le bas du raccord de
+      // verrouillage (locking coupling) et le tube ne peut plus remonter (3:03).
       plein = false;
-      h = RECUL * (1 - entre(k, 0.9, 0.97));
-      // pompé à vitesse régulière ; il s'arrête net quand l'épaulement touche la bague d'appui
-      monte = 2.6 * (1 - entre(k, 0.68, 0.86));
+      // tiges redescendues à la fin, une fois le tube verrouillé (k 0,955 à 0,995)
+      h = RECUL * (1 - entre(k, 0.955, 0.995));
+      // pompé à vitesse régulière, vite dans les tiges (chapitre 16, k 0,68 → 0,8), plus lentement les derniers 30 cm
+      // pour qu'on le voie arriver (chapitre 17) ; il s'arrête net quand l'épaulement touche la bague d'appui (K_POSE).
+      // Vitesses à l'œil, valeurs non validées.
+      const K_POSE = 0.85, APPROCHE = 0.3;
+      monte = k < 0.8 ? APPROCHE + (2.6 - APPROCHE) * (0.8 - k) / 0.12 : APPROCHE * Math.max(0, K_POSE - k) / (K_POSE - 0.8);
+      // tentative de remontée (chapitre 19, k 0,93 à 0,95) : la carotte pousserait le tube vers le haut ; le bec des
+      // verrous ouverts bute contre le bas du raccord de verrouillage, 0,5 mm plus haut (jeu de lcBas) : il ne monte pas plus
+      const essai = k > 0.93 ? Math.sin(Math.PI * entre(k, 0.93, 0.952)) : 0;
+      if (essai > 0) monte = (lcBas - hautBec) * Math.min(1, 1.6 * essai);
       visibleTete = k >= 0.68;
       billeHaut = k < 0.885;
       passeBille = entre(k, 0.885, 0.9);
-      aV = monte > 0.004 ? A_ALESAGE : mix(A_ALESAGE, A_OUVERT, entre(k, 0.86, 0.872));
+      // verrous : pressés contre l'alésage tant que le tube descend et pendant le coup de pression, puis ils s'ouvrent
+      // sous le raccord de verrouillage, poussés par le piston et son ressort (k 0,903 à 0,925)
+      const ouvre = entre(k, 0.903, 0.925);
+      aV = mix(A_ALESAGE, A_OUVERT, ouvre);
       if (k < 0.68) {
         allume('bague');
         texte = 'Pendant ce temps, à la surface : le tube plein sort des tiges et part à la table à carottes (core table) ; un tube vide (empty inner tube) est enfilé, puis la nouvelle tige (rod) est ajoutée. Au fond, la bague d\'appui (landing ring) attend le tube vide.';
@@ -846,19 +864,34 @@ export function creerTete({ serie = 'BQ' } = {}) {
         texte = 'Tube vide en route (pumping in) : la pompe le pousse dans les tiges. La bille (ball) est posée sur la bague indicatrice (landing indicator bushing) : l\'eau ne traverse pas la tête, elle la pousse comme un piston.';
         centre = xBilleHaut + monte; largeur = 0.3; plan = 'pompage';
       } else if (k < 0.86) {
-        allume('verrous', 'raccordV');
-        texte = 'Le tube vide arrive : ses verrous (latches) frottent contre l\'intérieur des tiges et du raccord de verrouillage (locking coupling) ; ils ne peuvent pas encore s\'ouvrir.';
-        centre = Math.max(lr1 + 0.09 * K_D, xPivot + monte); largeur = 0.32; plan = 'arrive';
+        // gros plan sur la bague d'appui : la caméra suit l'épaulement, puis s'arrête à 6 cm de la bague (le tube entre
+        // dans le cadre fixe et s'arrête net) ; le cadre se resserre à l'approche (valeurs à l'œil, non validées)
+        const pose = k >= K_POSE;
+        allume('epaulement', 'bague');
+        texte = pose
+          ? 'Arrêt net : l\'épaulement d\'appui (landing shoulder) de la tête touche la bague d\'appui (landing ring), au haut du tube extérieur. Le tube vide est posé au fond, dans le tube extérieur.'
+          : 'Le tube vide arrive, poussé par l\'eau de la pompe. Ses verrous (latches) frottent contre l\'intérieur des tiges et du raccord de verrouillage (locking coupling) ; l\'épaulement d\'appui (landing shoulder) approche de la bague d\'appui (landing ring).';
+        centre = lr1 + 0.015 * K_D + Math.max(0, monte - 0.06 * K_D);
+        largeur = 0.17 + Math.min(0.13, Math.max(0, monte - 0.06 * K_D));
+        plan = 'arrive';
+        if (pose) contacts.push(['epaulement', 'se pose', 1, 0], ['bague', 'l\'arrête', -1, 0]);
       } else if (k < 0.9) {
-        allume('epaulement', 'bague', 'bille', 'indicatrice');
+        allume('bille', 'indicatrice', 'epaulement', 'bague');
         ouvrir('corpsBas', 'epaulement');
-        texte = 'Posé : l\'épaulement (landing shoulder) touche la bague d\'appui (landing ring) et ferme le passage autour de la tête. La pression monte jusqu\'à ce que la bille (ball) force la bague indicatrice de 600 psi (landing indicator bushing) et passe dessous : la pression retombe. Ce coup de pression dit au foreur que le tube est posé.';
-        centre = lr1 + 0.03 * K_D; largeur = 0.24; plan = 'pose';
+        texte = 'Posé : l\'épaulement (landing shoulder) sur la bague d\'appui (landing ring) ferme le passage autour de la tête. La pression monte jusqu\'à ce que la bille (ball) force la bague indicatrice de 600 psi (landing indicator bushing) et passe dessous : la pression retombe. Ce coup de pression dit au foreur que le tube est posé.';
+        centre = lr1 + 0.03 * K_D; largeur = 0.2; plan = 'pose';
+        if (passeBille > 0.02 && passeBille < 0.98) contacts.push(['bille', 'passe', 1, 0], ['indicatrice', 'cède', 0, -1]);
       } else {
         allume('verrous', 'raccordV', 'piston');
         ouvrir('douille', 'corpsHaut');
-        texte = 'Les verrous (latches) se sont ouverts sous le raccord de verrouillage (locking coupling), poussés par le piston (latch piston) : le tube est verrouillé. Mal verrouillé, il remonterait dans les tiges en forant. Les tiges redescendent, le forage peut reprendre.';
-        centre = (xPivot + lcBas) / 2 + 0.01 * K_D; largeur = 0.26; plan = 'verrouille';
+        if (k < 0.93) {
+          texte = 'Les verrous (latches) s\'ouvrent sous le bas du raccord de verrouillage (locking coupling) : le piston des verrous (latch piston) et son ressort les poussent vers l\'extérieur. Le tube est verrouillé.';
+          if (ouvre > 0.02 && ouvre < 0.98) contacts.push(['verrous', 's\'ouvrent', 0, 1], ['piston', 'pousse', -1, 0]);
+        } else if (k < 0.955) {
+          texte = 'Le tube ne peut plus remonter : si la carotte (core) le pousse vers le haut, le bec des verrous (latches) bute contre le bas du raccord de verrouillage (locking coupling). Mal verrouillé, il remonterait dans les tiges en forant (vidéo Fordia 3:03).';
+          if (essai > 0.05) contacts.push(['verrous', 'butent', -1, 0], ['raccordV', 'retient', 1, 0]);
+        } else texte = 'Tube verrouillé : les tiges redescendent, la couronne revient au fond du trou ; le forage peut reprendre.';
+        centre = (xPivot + lcBas) / 2 + 0.006 * K_D; largeur = k < 0.955 ? 0.17 : 0.24; plan = 'verrouille';
       }
     }
 
@@ -937,6 +970,9 @@ export function creerTete({ serie = 'BQ' } = {}) {
     for (const [piv, { local, monde }] of planesCliquet) monde.copy(local).applyMatrix4(ov.matrixWorld);
 
     mouvements(dt);
+    // pièces qui se touchent ou qu'on pousse sans qu'elles se déplacent assez pour compter « en mouvement » (bague
+    // d'appui qui arrête le tube, verrous qui butent, piston qui pousse) : orange, flèche et mot quand même
+    for (const [id, verbe, dx, dy] of contacts) bouge.set(id, { dx, dy, verbe, t: horloge, groupe: null, vx: 0 });
     for (const id of soulignes) if (!bouge.has(id)) soulignes.delete(id); // arrêtée : plus soulignée
     surbrillance();
     // trait orange et hachures des coupes : même largeur et même pas à l'écran, quelle que soit la finesse du rendu
