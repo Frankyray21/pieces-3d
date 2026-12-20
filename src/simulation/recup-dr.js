@@ -1245,6 +1245,7 @@ export function creerRecupDR(ctx) {
     entre: 'Treuil arrêté et voyant rouge : aucune fonction hydraulique ne marche pendant que l\'aide-foreur est dans l\'enceinte.',
     doigts: 'Mains hors de la bouche de l\'overshot et des cliquets ; l\'overshot décroché reste pendu au câble.',
     dos: 'Tube plein : plus de 45 kg (100 lb). Un bout au plancher avant de le prendre à la hanche ; genoux pliés, dos droit ; jamais au-dessus de la tête.',
+    dosVide: 'Tube vide : dos droit, genoux pliés, jamais au-dessus de la tête.',
     port: 'Tube plein : plus de 45 kg (100 lb). Porté contre la hanche, dos droit, jamais au-dessus de la tête.',
     portVide: 'Tube vide contre la hanche, dos droit : regarde ton chemin et le cadre de la porte.',
     carotte: 'Sur la bracket : la carotte sort par gravité, sans changer l\'ordre ; un bloc de profondeur à chaque course.',
@@ -1263,11 +1264,12 @@ export function creerRecupDR(ctx) {
     if (t >= PO.tube && t < RC.main) return MANUT.doigts;
     if (t >= RC.bas && t < RC.arr) return MANUT.port; // portage à la hanche
     if (t >= RC.dep && t < RC.vide) return MANUT.portVide;
-    if (t >= RC.main && t < RC.vide + (RC.axe - RC.vide)) return MANUT.dos;
+    if (t >= RC.main && t < RC.pose + 0.9) return MANUT.dos; // tube plein : au mât, puis à la table
+    if (t >= RC.pose + 0.9 && t < RC.axe) return MANUT.dosVide; // tube vide : pris à la table, remis au mât
     return null;
   }
   const phaseVidage = () => (vidEnCours() && e.tv < vidage.DUREE ? vidage.phase(e.tv) : null);
-  const consigneVidage = () => (vidEnCours() && vidage.surChemin(e.tv) ? MANUT.dos : vidEnCours() && e.tv > vidage.V.table * 0.6 && e.tv < vidage.V.revisse ? MANUT.carotte : null);
+  const consigneVidage = () => (vidEnCours() && vidage.surChemin(e.tv) ? MANUT.dosVide : vidEnCours() && e.tv > vidage.V.table * 0.6 && e.tv < vidage.V.revisse ? MANUT.carotte : null);
 
   // ------------------------------------------------------------ son du treuil
   let treuilPrec = 0, vTreuil = 0, etapePrec = -1, tPrec = 0;

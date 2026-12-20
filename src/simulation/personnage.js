@@ -211,6 +211,14 @@ function ancrer(s, i, x, z, cap, leve, q, t, A, rho, r) {
 }
 const _pied = { x: 0, z: 0, yaw: 0, haut: 0 };
 
+/** Premier pas du prochain départ (allure, pied posé gardé : out.t donné), à appeler à l'arrêt : c'est le pied i (0 ou 1,
+ *  comme out.pieds) qui part le premier, l'autre reste posé, quel que soit le chemin fait avant (sinon le pied qui part
+ *  dépend de la parité des pas déjà faits, et un départ réglé pour l'un donne un pied posé loin derrière avec l'autre).
+ *  Ne déplace aucun pied posé. */
+export function premierPas(out, i) {
+  if (out._pas) out._pas.phi = 2 * Math.PI * (1 - APPUI / 2) - Math.PI / 2 - (1 - i) * Math.PI; // (milieu de l'appui de l'autre pied)
+}
+
 /** Pas de marche : pieds (chevilles) pour un centre au sol p, un cap (rad : 0 = vers +z, π/2 = vers +x), une
  *  distance parcourue d (m) et une vitesse v (m/s) ; sol(x, z) donne la hauteur du sol sous chaque pied ; dir
  *  (facultatif, vecteur unitaire horizontal) : sens du déplacement, pour les pas de côté (plus courts, sans croiser

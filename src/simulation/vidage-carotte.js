@@ -141,8 +141,9 @@ const CAP_BASCULE = 40 * Math.PI / 180; // tube basculé, vu de dessus : de +x v
 const E_AV = 0.08, E_DANS = 0.3; // bout avant devant l'encoche, puis enfilé au-delà
 const S_LEVE = 2.3; // de s = 2 à S_LEVE, le tube repose (plancher et Y) : l'aide-foreur va de son milieu à la lance
 // lance soulevée du plancher : vers la gauche d'abord (le haut du tube reste devant la paroi), au-dessus du tube vide
-// et du marteau, puis posée sur la caisse (dernier point) et glissée jusqu'à sa place sur la bracket
-const W_LANCE = [[-7.15, 0.55, -0.5], [-7.42, 0.95, -0.8], [-7.45, 1.32, -1.25], [-7.32, 1.39, -1.5], [-7.1, 1.38, -1.64], [-6.8, 1.18, -1.82], [-6.55, 1.165, -1.95]]
+// et du marteau (elle redescend avant de reculer : le tube passe devant le coin de la tablette des clés, puis dessous),
+// puis posée sur la caisse (dernier point) et glissée jusqu'à sa place sur la bracket
+const W_LANCE = [[-7.15, 0.55, -0.5], [-7.42, 0.95, -0.8], [-7.45, 1.32, -1.25], [-7.32, 1.39, -1.5], [-7.1, 1.31, -1.6], [-6.8, 1.18, -1.82], [-6.55, 1.165, -1.95]]
   .map(([x, y, z]) => new THREE.Vector3(x, y, z));
 
 /**
