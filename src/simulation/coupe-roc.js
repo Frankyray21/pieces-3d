@@ -2,17 +2,22 @@
 // du roc, face coupée de la souche) et le fond de la galerie au-delà du collet ; coordonnées de texture en mètres, pour
 // que le grain ait la même taille sur toutes les faces du roc.
 //
-// creerRoc(ctx) rend { tex: { carte, relief, clair }, matRoc, matGalerie, dessiner(), defiler(prof, decal), liberer() } :
+// creerRoc(ctx) rend { tex: { carte, relief, clair, grande }, matRoc, matGalerie, dessiner(), defiler(prof, decal), liberer() } :
 //  - tex.carte et tex.relief : la tuile de granite (TUILE m de côté), qui défile avec l'avance du trou (defiler) ; pour une
 //    surface qui ne défile pas, en prendre un .clone() (l'image reste partagée) et régler son propre repeat et offset ;
+//  - tex.grande : variation de clarté et de teinte à grande échelle (64 × 64, un canal), lue par matRoc seulement ;
 //  - tex.clair : le même granite, éclairci (carotte, cassure) ;
 //  - dessiner() : dessine les textures, une seule fois, à la première ouverture de la coupe (dessinerRoc de coupe.js).
 import * as THREE from 'three';
 
-// Roc de la coupe : granite gris-rose de la mine, en cristaux imbriqués (feldspath rose, plagioclase blanc, quartz gris,
-// biotite noire), avec du relief : le quartz dur ressort, la biotite tendre se creuse, les joints des grains sont de
-// fines rainures. Une tuile de TUILE m (texture sans couture), posée en mètres sur toutes les faces du roc.
-export const TUILE = 1.6;
+// Roc de la coupe : granite rose de la mine, en cristaux imbriqués (feldspath potassique rose saumon, plagioclase blanc
+// crème, quartz gris, biotite noire), dessiné en texture avec un léger relief. Une tuile de TUILE m (texture sans
+// couture), posée en mètres sur toutes les faces du roc ; 0,4 m : un grain d'environ 9,4 mm fait 12 texels en qualité
+// basse (512 px) et 24 sinon (1024 px), net à l'échelle de la vue de près (8 à 20 pixels d'écran par grain).
+export const TUILE = 0.4;
+/** La variation de clarté et de teinte à grande échelle (texture `grande`, lue par la matière du roc) a une période de
+ *  GRANDE tuiles : le défilement du roc (defiler) se fait modulo GRANDE pour qu'elle ne saute pas. */
+const GRANDE = 8;
 
 /** Hasard reproductible (mulberry32) : même graine, même suite de nombres de 0 à 1 ; les textures dessinées au hasard
  *  sont ainsi les mêmes d'une ouverture à l'autre (captures comparables). */
@@ -26,81 +31,173 @@ export function alea(graine) {
   };
 }
 
-const MINERAUX = [ // [part, couleur (r, g, b), écart de teinte, relief (0 à 1)] : teintes douces, le roc ne doit pas
-  // prendre le pas sur les tubes
-  [0.3, [148, 120, 110], 14, 0.62], // feldspath potassique, rose grisé
-  [0.29, [158, 153, 146], 12, 0.56], // plagioclase, blanc grisé
-  [0.25, [114, 112, 112], 10, 0.82], // quartz, gris un peu vitreux (le plus dur)
-  [0.13, [58, 54, 52], 8, 0.22], // biotite, gris très foncé (tendre)
-  [0.03, [70, 72, 66], 6, 0.35], // hornblende, gris-vert sombre
-];
-/** Dessine la tuile de granite : { carte (couleur), relief (bosses) }, n × n px ; grains d'environ 1 cm, de tailles
- *  inégales (germes pondérés : joints courbes, pas une mosaïque de polygones), avec un reflet de facette par cristal. */
-function granite(n = 1024, hasard = alea(1)) {
-  const c = Math.max(3, Math.round((6 * n) / 1024)); // pas de la grille des germes (px) : la taille des grains
-  const G = Math.round(n / c), pas = n / G;
-  // germes : un par case, décalé au hasard ; poids (taille du grain), minéral, teinte, relief et pente de la facette
-  const NG = G * G;
-  const gx = new Float32Array(NG), gy = new Float32Array(NG), pw = new Float32Array(NG), coul = new Uint8Array(NG * 3);
-  const haut = new Float32Array(NG), fx = new Float32Array(NG), fy = new Float32Array(NG);
-  for (let i = 0; i < NG; i++) {
-    gx[i] = ((i % G) + 0.1 + hasard() * 0.8) * pas;
-    gy[i] = (Math.floor(i / G) + 0.1 + hasard() * 0.8) * pas;
-    const w = 0.72 + hasard() * 0.56;
-    pw[i] = 1 / (w * w);
-    let u = hasard(), m = MINERAUX[0];
-    for (const mm of MINERAUX) { m = mm; if ((u -= mm[0]) < 0) break; }
-    const v = (hasard() - 0.5) * m[2], cl = 0.92 + hasard() * 0.16;
-    for (let k = 0; k < 3; k++) coul[i * 3 + k] = Math.max(0, Math.min(255, m[1][k] * cl + v));
-    haut[i] = m[3] + (hasard() - 0.5) * 0.12;
-    const a = hasard() * Math.PI * 2;
-    fx[i] = Math.cos(a) * 0.09 / pas; fy[i] = Math.sin(a) * 0.09 / pas;
-  }
-  // taches à grande échelle (le roc n'est pas uniforme), sans couture
-  const N = 24, tache = new Float32Array(N * N);
-  for (let i = 0; i < tache.length; i++) tache[i] = hasard();
-  const lisseT = (ux, uy) => { // bruit lissé périodique (N × N), ux et uy en cases
-    const ix = Math.floor(ux), iy = Math.floor(uy), tx = ux - ix, ty = uy - iy;
-    const a = (x, y) => tache[(((y % N) + N) % N) * N + (((x % N) + N) % N)];
-    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
-    return (a(ix, iy) * (1 - sx) + a(ix + 1, iy) * sx) * (1 - sy) + (a(ix, iy + 1) * (1 - sx) + a(ix + 1, iy + 1) * sx) * sy;
+/** Bruit lissé périodique à deux canaux : N × N cases tirées au hasard, interpolées (lissage cubique), période N dans
+ *  les deux sens (motif sans couture). b(ux, uy) rend le premier canal (0 à 1) et pose b.v, le second ; ux et uy en
+ *  cases, de 0 à N (exclu) : l'appelant multiplie la position (0 à 1 sur la tuile) par N ou un multiple entier de N
+ *  ramené dans [0, N). Table bordée d'une case : pas de modulo dans la boucle des pixels. */
+function bruitPeriodique(N, hasard) {
+  const M = N + 1, t = new Float32Array(M * M), t2 = new Float32Array(M * M);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { t[y * M + x] = hasard(); t2[y * M + x] = hasard(); }
+  for (let i = 0; i < N; i++) { t[i * M + N] = t[i * M]; t2[i * M + N] = t2[i * M]; }
+  for (let x = 0; x <= N; x++) { t[N * M + x] = t[x]; t2[N * M + x] = t2[x]; }
+  const b = (ux, uy) => {
+    const x0 = ux | 0, y0 = uy | 0, tx = ux - x0, ty = uy - y0;
+    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty), i = y0 * M + x0;
+    const a = t[i], c = t[i + M];
+    const p = t2[i], q = t2[i + M];
+    b.v = (p + (t2[i + 1] - p) * sx) * (1 - sy) + (q + (t2[i + M + 1] - q) * sx) * sy;
+    return (a + (t[i + 1] - a) * sx) * (1 - sy) + (c + (t[i + M + 1] - c) * sx) * sy;
   };
+  b.v = 0;
+  return b;
+}
+
+// Minéraux du granite : proportions en surface d'un granite type (visées, valeurs non validées : feldspath potassique
+// ≈ 32 %, plagioclase ≈ 27 %, quartz ≈ 29 %, biotite 8 à 12 %, hornblende ≈ 2 %). Par minéral : couleur (r, g, b, sRGB), écart de
+// teinte, taille relative des grains (de, à), relief (0 à 1 : le quartz dur ressort, la biotite tendre se creuse).
+const KFS = 0, PLG = 1, QTZ = 2, BIO = 3, HBL = 4;
+const MINERAUX = [
+  { coul: [165, 124, 110], ecart: 11, taille: [1.08, 1.38], relief: 0.6 }, // feldspath potassique (orthose), rose saumon
+  { coul: [172, 165, 148], ecart: 8, taille: [0.86, 1.1], relief: 0.55 }, // plagioclase, blanc crème
+  { coul: [119, 117, 116], ecart: 7, taille: [0.84, 1.08], relief: 0.78 }, // quartz, gris neutre
+  { coul: [44, 38, 34], ecart: 4, taille: [0.36, 0.52], relief: 0.28 }, // biotite, noire, en paillettes
+  { coul: [52, 56, 50], ecart: 4, taille: [0.6, 0.8], relief: 0.38 }, // hornblende, vert très sombre
+];
+const lisse01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Dessine la tuile de granite : { carte (couleur), relief (bosses) }, n × n px, sans couture. Grains d'environ 9,4 mm
+ *  (une grille de germes de 12 px pour 512, 24 px pour 1024), de tailles inégales selon le minéral (distance pondérée),
+ *  aux bords déformés par un bruit périodique (joints courbes et irréguliers, pas de bords droits) ; intérieur dessiné par
+ *  minéral : clivages fins et macle du feldspath, bord un peu plus sombre ; macles fines du plagioclase ; quartz marbré ;
+ *  biotite en paillettes allongées et groupées, avec des reflets. */
+function granite(n = 1024, hasard = alea(1)) {
+  const s = n / 512; // pixels de la tuile par pixel de la tuile de 512 (les détails gardent leur taille en mètres)
+  const G = Math.round(n / (12 * s)), pas = n / G; // germes : G × G cases de « pas » px
+  const NG = G * G;
+  // regroupement de la biotite (amas de paillettes) : bruit lent, période d'environ 4 grains
+  const NA = Math.max(2, Math.round(G / 4)), amas = bruitPeriodique(NA, hasard);
+  const gx = new Float32Array(NG), gy = new Float32Array(NG), pw = new Float32Array(NG), min = new Uint8Array(NG);
+  const coul = new Float32Array(NG * 3), haut = new Float32Array(NG);
+  const ca = new Float32Array(NG), sa = new Float32Array(NG), cb = new Float32Array(NG), sb = new Float32Array(NG);
+  for (let i = 0; i < NG; i++) {
+    gx[i] = ((i % G) + 0.12 + hasard() * 0.76) * pas;
+    gy[i] = (Math.floor(i / G) + 0.12 + hasard() * 0.76) * pas;
+    // minéral : la biotite tombe surtout dans les amas ; parts des germes réglées pour les proportions en surface
+    const a = amas((gx[i] / n) * NA, (gy[i] / n) * NA), pBio = 0.5 * lisse01(0.34, 0.74, a) + 0.07;
+    let u = hasard(), m;
+    if (u < pBio) m = BIO;
+    else if (u < pBio + 0.02) m = HBL;
+    else { u = hasard(); m = u < 0.32 ? KFS : u < 0.64 ? PLG : QTZ; }
+    min[i] = m;
+    const M = MINERAUX[m], w = M.taille[0] + hasard() * (M.taille[1] - M.taille[0]);
+    pw[i] = 1 / (w * w);
+    const v = (hasard() - 0.5) * M.ecart, cl = 0.93 + hasard() * 0.14;
+    for (let k = 0; k < 3; k++) coul[i * 3 + k] = M.coul[k] * cl + v;
+    haut[i] = M.relief + (hasard() - 0.5) * 0.1;
+    // orientation du cristal (clivages, macles, allongement de la biotite) et plan de macle du feldspath
+    const o = hasard() * Math.PI, o2 = hasard() * Math.PI;
+    ca[i] = Math.cos(o); sa[i] = Math.sin(o); cb[i] = Math.cos(o2); sb[i] = Math.sin(o2);
+  }
+  // distance pondérée de chaque germe : d = mxx dx² + myy dy² + mxy dx dy ; ronde, sauf la biotite (paillette allongée le
+  // long de son clivage)
+  const mxx = new Float32Array(NG), myy = new Float32Array(NG), mxy = new Float32Array(NG);
+  for (let i = 0; i < NG; i++) {
+    const ea = min[i] === BIO ? 0.55 : 1, eb = min[i] === BIO ? 1.9 : 1, c = ca[i], sn = sa[i];
+    mxx[i] = (ea * c * c + eb * sn * sn) * pw[i]; myy[i] = (ea * sn * sn + eb * c * c) * pw[i]; mxy[i] = 2 * (ea - eb) * c * sn * pw[i];
+  }
+  // cases voisines avec retour de l'autre côté (motif sans couture) : case repliée et décalage (px), de −3 à G + 2
+  const repli = new Int32Array(G + 6), decale = new Float32Array(G + 6);
+  for (let c = -3; c < G + 3; c++) { const r = Math.floor(c / G); repli[c + 3] = c - r * G; decale[c + 3] = r * n; }
+  // déformation des bords (deux échelles : le grain, et le quart du grain) et bruits de l'intérieur des grains
+  // (chaque bruit a deux canaux : x et y de la déformation à l'échelle du grain ; à l'échelle du quart de grain, x et y de
+  // la déformation fine, repris pour la marbrure des grains et l'épaisseur des joints)
+  const def1 = bruitPeriodique(G, hasard), marbre = bruitPeriodique(4 * G, hasard);
+  const A1 = 0.34 * pas, A2 = 0.11 * pas; // amplitudes de la déformation (px)
+  const P_KFS = 2.9 * s, P_PLG = 2.3 * s, P_BIO = 1.7 * s; // périodes des clivages et des macles (px)
+  const DEUX_PI = 2 * Math.PI;
   const toileC = document.createElement('canvas'), toileR = document.createElement('canvas');
   toileC.width = toileC.height = toileR.width = toileR.height = n;
   const xC = toileC.getContext('2d'), xR = toileR.getContext('2d');
   const imC = xC.createImageData(n, n), imR = xR.createImageData(n, n), dC = imC.data, dR = imR.data;
+  const kG = G / n, k4 = (4 * G) / n;
+  // grain fin de chaque pixel : une suite tirée une fois, lue à partir d'un point pris au hasard à chaque ligne
+  const grenaille = new Float32Array(8192);
+  for (let i = 0; i < 8192; i++) grenaille[i] = hasard();
   for (let py = 0; py < n; py++) {
-    const cy = Math.floor(py / pas);
+    const ligne = (hasard() * 8192) | 0;
     for (let px = 0; px < n; px++) {
-      const cx = Math.floor(px / pas);
-      // les deux germes les plus proches, distance pondérée (cases voisines, avec retour de l'autre côté : motif sans
-      // couture)
+      // point déformé, puis les deux germes les plus proches (distance pondérée ; cases voisines, avec retour de l'autre
+      // côté : motif sans couture)
+      const w1 = def1(px * kG, py * kG), w1v = def1.v, mb = marbre(px * k4, py * k4), mv = marbre.v;
+      const qx = px + (w1 - 0.5) * 2 * A1 + (mb - 0.5) * 2 * A2, qy = py + (w1v - 0.5) * 2 * A1 + (mv - 0.5) * 2 * A2;
+      const cx = Math.floor(qx / pas) + 3, cy = Math.floor(qy / pas) + 3; // + 3 : index dans les tables de retour
       let d1 = 1e9, d2 = 1e9, i1 = 0, ex = 0, ey = 0;
-      for (let oy = -1; oy <= 1; oy++) {
-        let yy = cy + oy, dy0 = 0;
-        if (yy < 0) { yy += G; dy0 = -n; } else if (yy >= G) { yy -= G; dy0 = n; }
-        for (let ox = -1; ox <= 1; ox++) {
-          let xx = cx + ox, dx0 = 0;
-          if (xx < 0) { xx += G; dx0 = -n; } else if (xx >= G) { xx -= G; dx0 = n; }
-          const i = yy * G + xx, dx = px - gx[i] - dx0, dy = py - gy[i] - dy0, d = (dx * dx + dy * dy) * pw[i];
+      for (let yb = cy - 1; yb <= cy + 1; yb++) {
+        const yy = repli[yb] * G, dy0 = decale[yb];
+        for (let xb = cx - 1; xb <= cx + 1; xb++) {
+          const i = yy + repli[xb], dx = qx - gx[i] - decale[xb], dy = qy - gy[i] - dy0;
+          const d = mxx[i] * dx * dx + myy[i] * dy * dy + mxy[i] * dx * dy;
           if (d < d1) { d2 = d1; d1 = d; i1 = i; ex = dx; ey = dy; } else if (d < d2) d2 = d;
         }
       }
-      // joint des grains : là où les deux germes sont presque à égale distance (fine ligne sombre et creuse)
-      const joint = Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) / 1.2);
-      const t = 0.9 + 0.2 * lisseT((px / n) * 6, (py / n) * 6), bruit = (hasard() - 0.5) * 16;
-      const facette = 1 + ex * fx[i1] + ey * fy[i1]; // cristal un peu plus clair d'un côté (reflet de sa face)
-      const o = (py * n + px) * 4, f = (0.8 + 0.2 * joint) * t * facette;
-      dC[o] = coul[i1 * 3] * f + bruit; dC[o + 1] = coul[i1 * 3 + 1] * f + bruit; dC[o + 2] = coul[i1 * 3 + 2] * f + bruit; dC[o + 3] = 255;
-      const h = 255 * (haut[i1] * (0.45 + 0.55 * joint)) + bruit;
-      dR[o] = dR[o + 1] = dR[o + 2] = h; dR[o + 3] = 255;
+      const m = min[i1], o = (py * n + px) * 4;
+      const jd = Math.sqrt(d2) - Math.sqrt(d1); // éloignement du joint (≈ 2 × distance au bord, px)
+      // joint : fine ligne un peu plus sombre et creuse, d'épaisseur inégale
+      const ep = s * (0.7 + 1.1 * mv); // épaisseur du joint
+      const joint = lisse01(0, ep, jd);
+      let f = 0.94 + 0.06 * w1v, h = haut[i1], r = 0, g = 0, b = 0;
+      const t1 = (ex * ca[i1] + ey * sa[i1]);
+      if (m === KFS) {
+        // clivages (deux familles presque à angle droit), macle de Carlsbad (une moitié du cristal plus claire), bord plus
+        // sombre
+        const c1 = Math.sin((DEUX_PI * t1) / P_KFS), c2 = Math.sin((DEUX_PI * (-ex * sa[i1] + ey * ca[i1])) / (P_KFS * 1.4));
+        const macle = ex * cb[i1] + ey * sb[i1] > 0 ? 1.045 : 0.955;
+        f *= (1 + 0.055 * c1 + 0.025 * c2) * macle * (0.86 + 0.14 * lisse01(0, 4 * s, jd));
+        h += 0.035 * c1;
+      } else if (m === PLG) {
+        // macles polysynthétiques : bandes fines et régulières, à peine marquées ; un peu nuageux (séricite)
+        const bande = Math.sin((DEUX_PI * t1) / P_PLG);
+        f *= (1 + 0.03 * (bande > 0 ? 1 : -1)) * (0.95 + 0.1 * mb) * (0.93 + 0.07 * lisse01(0, 3 * s, jd));
+      } else if (m === QTZ) {
+        // marbré, plus neutre
+        f *= 0.8 + 0.24 * mb + 0.1 * w1;
+        h += 0.06 * (mb - 0.5);
+      } else if (m === BIO) {
+        // paillettes : lamelles le long du clivage, quelques reflets bronze
+        const lam = Math.sin((DEUX_PI * (-ex * sa[i1] + ey * ca[i1])) / P_BIO);
+        f *= 0.8 + 0.45 * (0.5 + 0.5 * lam) * (0.6 + 0.4 * mb);
+        if (grenaille[(ligne + px * 7) & 8191] < 0.05) { r = 52; g = 42; b = 28; }
+        h += 0.05 * lam;
+      } else f *= 0.9 + 0.2 * mb;
+      // joint plus sombre ; entre deux paillettes de biotite, la tranche des feuillets accroche un peu la lumière
+      if (m === BIO) { const e = 34 * (1 - joint); r += e; g += e * 0.9; b += e * 0.75; } else f *= 0.7 + 0.3 * joint;
+      const bruit = (grenaille[(ligne + px) & 8191] - 0.5) * 9;
+      dC[o] = coul[i1 * 3] * f + bruit + r; dC[o + 1] = coul[i1 * 3 + 1] * f + bruit + g; dC[o + 2] = coul[i1 * 3 + 2] * f + bruit + b;
+      dC[o + 3] = 255;
+      // relief : écart modéré autour du gris moyen (tranche presque plate) ; joints en fines rainures
+      const hh = 128 + 120 * (h * (0.55 + 0.45 * joint) - 0.45) + bruit * 0.5;
+      dR[o] = dR[o + 1] = dR[o + 2] = hh; dR[o + 3] = 255;
     }
   }
   xC.putImageData(imC, 0, 0); xR.putImageData(imR, 0, 0);
   const carte = new THREE.CanvasTexture(toileC), relief = new THREE.CanvasTexture(toileR);
   carte.colorSpace = THREE.SRGBColorSpace;
-  for (const tx of [carte, relief]) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 4; }
+  for (const tx of [carte, relief]) tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
   return { carte, relief };
+}
+/** Variation de clarté et de teinte à grande échelle (un canal, 64 × 64, sans couture), lue par la matière du roc à
+ *  vMapUv / GRANDE et vMapUv × 3 / GRANDE : le motif de la tuile ne se répète plus de façon visible. */
+function grandeEchelle(hasard) {
+  const N = 64, d = new Uint8Array(N * N), b1 = bruitPeriodique(4, hasard), b2 = bruitPeriodique(8, hasard);
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const u = x / N, v = y / N;
+    d[y * N + x] = Math.round(255 * Math.min(1, Math.max(0, 0.68 * b1(u * 4, v * 4) + 0.32 * b2(u * 8, v * 8))));
+  }
+  const t = new THREE.DataTexture(d, N, N, THREE.RedFormat, THREE.UnsignedByteType);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = t.minFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
 }
 /** Coordonnées de texture en mètres (une tuile = TUILE m), projetées selon l'axe principal de chaque face ; (ox, oy) :
  *  position de la pièce dans le roc (le motif continue d'une pièce à l'autre). */
@@ -125,15 +222,45 @@ export function uvParoi(g, r, ox = 0) {
 }
 
 /** Le roc de la coupe : textures du granite (dessinées à la première ouverture), matière du roc coupé et du fond de la
- *  galerie. ctx : contexte de la coupe (coupe.js, accroche A1) ; seuls ctx.qualite (finesse du granite) sert ici. */
+ *  galerie. ctx : contexte de la coupe (coupe.js, accroche A1) ; servent ici ctx.qualite (finesse du granite) et
+ *  ctx.renderer (anisotropie, posé avant la première ouverture). */
 export function creerRoc(ctx) {
   // granite (couleur et relief) : dessiné à la première ouverture (dessiner), pas au chargement de la simulation
-  const tex = { carte: null, relief: null, clair: null };
-  const matRoc = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0xaca6a2, bumpScale: 2, transparent: true });
+  const tex = { carte: null, relief: null, clair: null, grande: null };
+  // tranche du roc presque plate (c'est une coupe) : relief très léger
+  const matRoc = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0xaca6a2, bumpScale: 0.9, transparent: true });
+  // variation à grande échelle (clarté ± 9 %, teinte rose / gris ± 3 %, valeurs non validées), lue à vMapUv / GRANDE et
+  // à vMapUv × 3 / GRANDE (même période : pas de saut quand le roc défile)
+  const uGrande = { value: null };
+  {
+    const avant = matRoc.onBeforeCompile, cleAvant = matRoc.customProgramCacheKey;
+    matRoc.onBeforeCompile = function (sh, r) {
+      avant.call(this, sh, r);
+      sh.uniforms.grandeRoc = uGrande;
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\n#ifdef USE_MAP\nuniform sampler2D grandeRoc;\n#endif')
+        .replace('#include <map_fragment>', `#include <map_fragment>
+#ifdef USE_MAP
+{
+  vec2 uvG = vMapUv * ${(1 / GRANDE).toFixed(4)};
+  float gA = texture2D( grandeRoc, uvG ).r, gB = texture2D( grandeRoc, uvG * 3.0 + vec2( 0.37, 0.61 ) ).r;
+  float gC = texture2D( grandeRoc, uvG + vec2( 0.53, 0.19 ) ).r - 0.5;
+  diffuseColor.rgb *= ( 0.91 + 0.12 * gA + 0.06 * gB ) * vec3( 1.0 + 0.06 * gC, 1.0, 1.0 - 0.06 * gC );
+}
+#endif`);
+    };
+    matRoc.customProgramCacheKey = function () { return cleAvant.call(this) + '|roc-grande'; };
+  }
   const matGalerie = new THREE.MeshStandardMaterial({ color: 0x625f5e, roughness: 0.95, vertexColors: true, bumpScale: 1.5 });
   function dessiner() {
     if (tex.carte) return;
-    Object.assign(tex, granite(ctx.qualite?.niveau === 'basse' ? 512 : 1024));
+    const basse = ctx.qualite?.niveau === 'basse';
+    Object.assign(tex, granite(basse ? 512 : 1024));
+    // anisotropie : 8 (4 en qualité basse), bornée par la carte graphique ; le roc est souvent vu en biais
+    const aniso = Math.min(basse ? 4 : 8, ctx.renderer?.capabilities?.getMaxAnisotropy?.() ?? 4);
+    tex.carte.anisotropy = tex.relief.anisotropy = aniso;
+    tex.grande = grandeEchelle(alea(5));
+    uGrande.value = tex.grande;
     matRoc.map = tex.carte; matRoc.bumpMap = tex.relief; matRoc.needsUpdate = true;
     // la carotte se lit sur le roc : même granite, éclairci (poudre de roc et eau sur la surface forée)
     const clair = document.createElement('canvas'), src = tex.carte.image;
@@ -142,17 +269,18 @@ export function creerRoc(ctx) {
     xc.drawImage(src, 0, 0);
     xc.fillStyle = 'rgba(226,220,212,0.42)'; xc.fillRect(0, 0, clair.width, clair.height);
     const texClair = new THREE.CanvasTexture(clair);
-    texClair.colorSpace = THREE.SRGBColorSpace; texClair.wrapS = texClair.wrapT = THREE.RepeatWrapping; texClair.anisotropy = 4;
+    texClair.colorSpace = THREE.SRGBColorSpace; texClair.wrapS = texClair.wrapT = THREE.RepeatWrapping; texClair.anisotropy = aniso;
     tex.clair = texClair;
     // fond de la galerie : même roc, motif fixe (pas de défilement avec l'avance)
     matGalerie.map = tex.carte.clone(); matGalerie.bumpMap = tex.relief.clone(); matGalerie.needsUpdate = true;
   }
-  /** Le roc défile avec l'avance (prof : profondeur du trou, m ; decal : recul des blocs qui suivent la caméra). */
+  /** Le roc défile avec l'avance (prof : profondeur du trou, m ; decal : recul des blocs qui suivent la caméra) ; modulo
+   *  GRANDE tuiles, la période de la variation à grande échelle. */
   function defiler(prof, decal) {
-    if (tex.carte) tex.carte.offset.x = tex.relief.offset.x = ((prof - decal) / TUILE) % 1;
+    if (tex.carte) tex.carte.offset.x = tex.relief.offset.x = ((prof - decal) / TUILE) % GRANDE;
   }
   function liberer() {
-    for (const t of [tex.carte, tex.relief, tex.clair, matGalerie.map, matGalerie.bumpMap]) t?.dispose();
+    for (const t of [tex.carte, tex.relief, tex.clair, tex.grande, matGalerie.map, matGalerie.bumpMap]) t?.dispose();
     matRoc.dispose(); matGalerie.dispose();
   }
   return { tex, matRoc, matGalerie, dessiner, defiler, liberer };
