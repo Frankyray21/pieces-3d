@@ -68,7 +68,7 @@ const CHAPITRES = [
   { titre: 'L\'écart du tube intérieur (inner tube gap)', fordia: '0:45 et 0:52', vue: 'tete', lecon: 2, d: 10 },
   { titre: 'Les verrous tiennent le tube en place', fordia: '3:03', vue: 'tete', lecon: 3, d: 8 },
   { titre: 'L\'épaulement porte sur la bague d\'appui', fordia: '2:51', vue: 'tete', lecon: 4, d: 7 },
-  { titre: 'Tube plein : la soupape ferme, la pression monte', fordia: '1:03', vue: 'tete', d: 9, fore: true, passe: [0.93, 1] },
+  { titre: 'Tube plein : la soupape ferme, la pression monte', fordia: '1:03', vue: 'tete', d: 9, fore: true, passe: [0.955, 1] },
   { titre: 'Fin de passe : on lève les tiges', fordia: '1:31', vue: 'tete', d: 9, k: [0, 0.066] },
   {
     titre: 'L\'arrache-carotte casse la carotte', fordia: '1:16 et 1:23', vue: 'pres', d: 8, k: [0.03, 0.1],
@@ -105,7 +105,7 @@ const CHAPITRES = [
 const RALENTI = 0.3; // vitesse pendant le ralenti (valeur non validée)
 const ICONE_RALENTI = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><circle cx="8" cy="9" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9V6.2M6.3 1.6h3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
 const RALENTIS = {
-  'Tube plein : la soupape ferme, la pression monte': [0.5, 0.88], // passe 0,965 à 0,992 : les soupapes gonflent
+  'Tube plein : la soupape ferme, la pression monte': [0.3, 0.85], // passe 0,969 à 0,992 : les soupapes gonflent
   'L\'arrache-carotte casse la carotte': [0.3, 0.75], // k 0,051 à 0,083 : la carotte casse au fond
   'Le overshot accroche la lance': [0.8, 1], // k 0,332 à 0,36 : les cliquets passent sur la lance et se referment
   'Les verrous se replient : la tête est libérée': [0, 0.45], // k 0,36 à 0,392 : la douille monte, les verrous se replient
@@ -155,9 +155,12 @@ const PHASES = ETAPES.reduce((l, e) => { if (l.at(-1)?.nom === e.phase) l.at(-1)
 // chapitres repères pour la simulation en direct (etapeDirecte)
 const I_FORAGE = Math.max(0, CHAPITRES.findIndex((c) => c.fore && c.vue === 'fond'));
 const I_PLEIN = CHAPITRES.findIndex((c) => c.passe && c.passe[0] > 0.9);
+// chapitres où le cadran de pression est mis en avant : pompage du tube vide, coup de pression de la pose (la bille passe)
+const I_POMPE = CHAPITRES.findIndex((c) => c.objet === 'tv');
+const I_POSE = CHAPITRES.findIndex((c) => c.k && c.k[0] <= 0.885 && c.k[1] > 0.885);
 const I_REPRISE = CHAPITRES.length - 1 - [...CHAPITRES].reverse().findIndex((c) => c.fore && c.passe?.[0] === 0);
 const I_DERNIER_K = CHAPITRES.length - 1 - [...CHAPITRES].reverse().findIndex((c) => c.k);
-const PASSE_PLEIN = 0.93, PASSE_REPRISE = 0.18; // comme les chapitres « Tube plein » (passe 0,93 → 1) et « reprend » (0 → 0,18)
+const PASSE_PLEIN = 0.955, PASSE_REPRISE = 0.18; // comme les chapitres « Tube plein » (passe 0,955 → 1) et « reprend » (0 → 0,18)
 /** Trapèze de vitesse (accélère, vitesse constante, ralentit ; a : part du temps pour accélérer) : u (0 → 1) → position. */
 function trapeze(u, a = 0.2) {
   u = u <= 0 ? 0 : u >= 1 ? 1 : u;
@@ -175,6 +178,24 @@ const TOURNE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="tru
 // aiguille montre seulement quand la pression monte (demande de François, 2026-12-16).
 export const PSI_EAU = 950, PSI_PLEIN = 800;
 const PSI_CADRAN = 2200; // pleine échelle du cadran sans chiffres : pompage normal vers 40 %, tube plein dans le rouge
+// Cadran de la coupe (demande de François, 2026-12-20 : « on doit voir comment la back end fait monter l'eau en
+// pression », vidéo Fordia 1:03, cadran de ~15 à ~70 bars) : tube plein, l'aiguille part de la zone normale (~43 %) et
+// entre franchement dans le rouge (~93 %) pendant que les soupapes gonflent (même loi que la vue « Tête » : passe 0,96 → 1).
+// Posé : la bague indicatrice de pose cède à 600 psi (catalogue, nom de la pièce) : saut de 600 psi au-dessus de la
+// pression de pompage, puis la pression retombe quand la bille passe (k 0,885 → 0,9, comme la bille de la vue « Tête »).
+const PSI_FERME = 1100; // montée du tube plein sur le cadran de la coupe : valeur non validée (à l'œil, d'après la vidéo)
+const PSI_INDIC = 600; // bague indicatrice de pose 600 psi (catalogue)
+/** Débit de la pompe (0 à 1) : séquence (k) ou forage (eau). */
+const debitDe = (k, eau) => (k != null ? (k < 0.68 ? 0 : entre(k, 0.68, 0.72) * 0.8) : (eau || 0));
+/** Pression du cadran de la coupe (psi, sans chiffres à l'écran) et ce qui la fait monter : ferme (soupapes du tube
+ *  plein, 0 → 1) et pic (coup de pression de la pose, 0 → 1 → 0). Le saut de la pose se fait vite (k 0,86 → 0,868 :
+ *  valeur non validée), la pression reste haute tant que la bille tient, puis retombe avec elle. */
+function pressionDe(k, passe, debit) {
+  const ferme = k == null ? entre(passe, 0.96, 1) : 0;
+  const pic = k != null ? entre(k, 0.86, 0.868) * (1 - entre(k, 0.885, 0.9)) : 0;
+  const psi = debit < 0.02 ? 0 : PSI_EAU * debit + PSI_FERME * ferme + PSI_INDIC * pic;
+  return { psi, ferme, pic, retombe: k != null && k >= 0.885 && k < 0.9 };
+}
 
 // Icônes des boutons Agrandir / Réduire et Vue de départ.
 const ICONE = {
@@ -186,6 +207,12 @@ const ICONE = {
   pause: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
   lecture: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M7.5 4.8v14.4L19.5 12z"/></svg>',
 };
+
+// Petite courbe de pression (trace) à côté du cadran, pendant les moments où la pression change : la pression du
+// chapitre, du début à la fin (en pâle : ce qui vient ; en orange : ce qui est passé), bande rouge comme le cadran.
+// 96 × 56 (rapport 12 : 7, comme la taille à l'écran : pas de déformation) ; y = 52 − 48 × (psi / PSI_CADRAN).
+const TRACE_Y = (v) => (52 - 48 * Math.max(0, Math.min(1, v))).toFixed(1);
+const TRACE_SVG = `<svg class="sm-trace" viewBox="0 0 96 56" aria-hidden="true"><rect x="0" y="0" width="96" height="56" rx="5" fill="#101418" stroke="#3a4450"/><rect x="1" y="${TRACE_Y(1)}" width="94" height="${(TRACE_Y(0.78) - TRACE_Y(1)).toFixed(1)}" fill="#d8302a" opacity="0.3"/><path class="sm-trace-tout" d="" fill="none" stroke="#8b97a3" stroke-width="1.6" stroke-dasharray="3 3" opacity="0.55"/><path class="sm-trace-fait" d="" fill="none" stroke="#ff9a4d" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/><circle class="sm-trace-pt" r="3.4" cx="0" cy="0" fill="#ffb27a" stroke="#101418" stroke-width="1.2"/></svg>`;
 
 /** Cadran rond en SVG (face claire comme les manomètres de la console) : graduations de 0 à max sur 270°, aiguille à
  *  tourner (élément .sm-aig, rotate(135° + 270° × valeur / max)). o = { id, max, n (grandes divisions), pas (chiffre
@@ -549,7 +576,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         <p class="sm-coupe-texte"></p>
       </div>
       <div class="sm-coupe-cadrans">
-        <figure class="sm-cadran" data-c="pression" title="Pression de l'eau de forage : l'aiguille monte quand la pression monte (pas de chiffres tant qu'ils ne sont pas validés)">${cadranSVG({ id: `cc-eau-${serie}`, max: 1, n: 5, zone: [0.78, 1] })}<figcaption>Pression d'eau<b>Pompe arrêtée</b></figcaption></figure>
+        <figure class="sm-cadran" data-c="pression" title="Pression de l'eau de forage : l'aiguille monte quand la pression monte (pas de chiffres tant qu'ils ne sont pas validés)">${cadranSVG({ id: `cc-eau-${serie}`, max: 1, n: 5, zone: [0.78, 1] })}${TRACE_SVG}<figcaption>Pression d'eau<b>Pompe arrêtée</b></figcaption></figure>
       </div>
     </div>`;
   racine.appendChild(panneau);
@@ -578,6 +605,32 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (deg !== c.deg) { c.deg = deg; c.aig.style.transform = `rotate(${deg}deg)`; }
     if (texte !== c.txt) { c.txt = texte; c.val.textContent = texte; }
     c.el.classList.toggle('haute', haute);
+  }
+  // cadran mis en avant (liseré orange, plus gros) et sa courbe de pression : la courbe du chapitre est calculée une
+  // fois (48 points), puis on ne redessine que la partie passée
+  const trace = { el: panneau.querySelector('.sm-trace'), cle: null, pts: [], n: -1 };
+  trace.tout = trace.el.querySelector('.sm-trace-tout'); trace.fait = trace.el.querySelector('.sm-trace-fait'); trace.pt = trace.el.querySelector('.sm-trace-pt');
+  function cadranTrace(i, u) {
+    const c = cadrans.pression;
+    c.el.classList.toggle('focus', i != null);
+    if (i == null) return;
+    const ch = CHAPITRES[i];
+    if (trace.cle !== i) {
+      trace.cle = i; trace.n = -1;
+      trace.pts = Array.from({ length: 49 }, (_, j) => {
+        const uj = j / 48, kj = ch.k ? ch.k[0] + (ch.k[1] - ch.k[0]) * uj : null;
+        const pj = ch.passe ? ch.passe[0] + (ch.passe[1] - ch.passe[0]) * uj : 1;
+        const eau = kj == null && (ch.fore || ch.lecon != null) ? 1 : 0;
+        return `${(2 + 92 * uj).toFixed(1)} ${TRACE_Y(pressionDe(kj, pj, debitDe(kj, eau)).psi / PSI_CADRAN)}`;
+      });
+      trace.tout.setAttribute('d', `M${trace.pts.join('L')}`);
+    }
+    const n = Math.max(0, Math.min(48, Math.round(u * 48)));
+    if (n === trace.n) return;
+    trace.n = n;
+    trace.fait.setAttribute('d', `M${trace.pts.slice(0, n + 1).join('L')}`);
+    const [x, y] = trace.pts[n].split(' ');
+    trace.pt.setAttribute('cx', x); trace.pt.setAttribute('cy', y);
   }
   const bEclatee = panneau.querySelector('[data-eclatee]');
   const bTete = panneau.querySelector('[data-tete]');
@@ -2030,12 +2083,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     majEtape(sq ? seq.i : direct.i, cleEtape, etq);
 
     // ----- cadran de pression d'eau, sans chiffres : l'aiguille monte quand le tube intérieur est plein (la carotte
-    // ferme la soupape) et quand le tube vide se pose et se verrouille au fond (k ≈ 0,86 : monte d'un coup, retombe)
-    const verrou = k != null ? Math.sin(Math.PI * entre(k, 0.85, 0.94)) : 0;
-    const psi = debit < 0.02 ? 0 : PSI_EAU * debit + (k == null && passe > 0.96 ? PSI_PLEIN * entre(passe, 0.96, 1) : 0) + PSI_PLEIN * 0.6 * verrou;
-    const haute = psi > PSI_EAU * 1.25;
-    const etatEau = psi < 1 ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute ↑' : haute ? 'Monte ↑' : 'Normale';
+    // ferme la soupape) ; saut de pression quand le tube vide se pose, puis elle retombe quand la bille passe la bague
+    // indicatrice. Pendant ces moments (et le pompage du tube vide), le cadran est mis en avant avec sa courbe.
+    const P = pressionDe(k, passe, debit), psi = P.psi;
+    const haute = psi > PSI_EAU * 1.25 || P.ferme > 0.02;
+    const etatEau = psi < 1 ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute : arrêter la passe'
+      : P.ferme > 0.02 ? 'Monte ↑' : P.retombe ? 'Retombe ↓ : posé' : P.pic > 0.02 ? 'Coup de pression ↑'
+        : piston ? 'Pompage : normale' : 'Normale';
     cadranA('pression', psi / PSI_CADRAN, 1, etatEau, haute);
+    const iTrace = sq ? (seq.i === I_PLEIN || seq.i === I_POMPE || seq.i === I_POSE ? seq.i : null) : null;
+    cadranTrace(iTrace, sq?.u ?? 0);
+    if (!sq) cadrans.pression.el.classList.toggle('focus', P.ferme > 0.02 || P.pic > 0.02);
 
     // cadrage de base : le fond du trou ; vue éclatée : caméra reculée et remontée vers les pièces écartées ;
     // descente : de près le long du trou, puis on rejoint le cadrage du fond. L'exploration s'ajoute par-dessus.

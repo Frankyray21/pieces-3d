@@ -365,6 +365,8 @@
 }
 .sm-coupe.grande .sm-coupe-vue { flex: 1; min-height: 140px; aspect-ratio: auto; }
 .sm-coupe.grande .sm-cadran svg { width: 100px; height: 100px; }
+.sm-coupe.grande .sm-cadran.focus > svg:first-child { width: 120px; height: 120px; }
+.sm-coupe.grande .sm-cadran.focus .sm-trace { width: 120px; height: 70px; }
 .sm-coupe.grande .sm-coupe-cle { font-size: 15px; }
 .sm-coupe.grande .sm-coupe-titre strong { font-size: 18px; }
 .sm-coupe.grande .sm-coupe-texte { font-size: 14px; }
@@ -501,6 +503,19 @@
 .sm-cadran figcaption b { display: block; color: #fff; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sm-cadran.haute figcaption b { color: #ff9a4d; }
 .sm-coupe-cadrans small { grid-column: 1 / -1; margin-top: 1px; font-size: 10px; color: #9aa6b2; }
+/* cadran mis en avant (tube plein, pompage du tube vide, coup de pression de la pose) : plus gros, liseré orange qui
+   pulse, et sa petite courbe de pression (trace) à gauche ; le texte d'état peut passer sur deux lignes */
+.sm-cadran .sm-trace { display: none; }
+.sm-cadran.focus { grid-template-columns: auto auto; grid-template-areas: "trace cadran" "trace legende"; gap: 2px 8px; align-items: center; }
+.sm-cadran.focus > svg:first-child { grid-area: cadran; width: 108px; height: 108px; border-radius: 50%; animation: sm-cadran-lisere 1.1s ease-in-out infinite alternate; }
+.sm-cadran.focus .sm-trace { display: block; grid-area: trace; width: 96px; height: 56px; }
+.sm-cadran.focus figcaption { grid-area: legende; }
+.sm-cadran.focus figcaption b { white-space: normal; max-width: 118px; font-size: 12px; }
+@keyframes sm-cadran-lisere {
+  from { box-shadow: 0 0 0 2px #ff8a2a, 0 0 8px 1px rgba(255, 138, 42, .35); }
+  to { box-shadow: 0 0 0 3.5px #ff8a2a, 0 0 16px 4px rgba(255, 138, 42, .6); }
+}
+@media (prefers-reduced-motion: reduce) { .sm-cadran.focus > svg:first-child { animation: none; box-shadow: 0 0 0 3px #ff8a2a; } }
 @media (max-width: 720px), (max-height: 500px) {
   .sm-coupe { top: calc(112px + var(--sh)); left: calc(8px + var(--sg)); right: calc(8px + var(--sd)); width: auto; }
   .sm-coupe-texte { font-size: 12px; }
@@ -515,6 +530,11 @@
   .sm-coupe-tete span { display: none; }
   .sm-coupe.grande { right: calc(8px + var(--sd)); bottom: calc(var(--h-cycle, 0px) + 14px + var(--sb)); }
   .sm-coupe.grande .sm-cadran svg { width: 70px; height: 70px; }
+  /* téléphone : la courbe passe sous le cadran (la ligne aux mots clés garde sa largeur) */
+  .sm-cadran.focus { grid-template-columns: auto; grid-template-areas: "cadran" "legende" "trace"; gap: 2px; }
+  .sm-cadran.focus > svg:first-child, .sm-coupe.grande .sm-cadran.focus > svg:first-child { width: 76px; height: 76px; }
+  .sm-cadran.focus .sm-trace, .sm-coupe.grande .sm-cadran.focus .sm-trace { width: 84px; height: 49px; margin-top: 2px; }
+  .sm-cadran.focus figcaption b { max-width: 96px; font-size: 11px; }
   .sm-coupe.grande .sm-coupe-cle { font-size: 13px; }
   .sm-coupe.grande .sm-coupe-titre strong { font-size: 15px; }
   .sm-coupe.grande .sm-coupe-texte { font-size: 12.5px; }
