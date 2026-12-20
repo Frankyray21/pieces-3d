@@ -393,6 +393,13 @@
   border-left: 3px solid var(--c); opacity: .25; transition: opacity .3s;
 }
 .sm-coupe-noms span.allume { opacity: 1; }
+/* vue « Pièces » (carottier assemblé) : trait du nom jusqu'à la pièce, au-dessus ou au-dessous du carottier */
+.sm-coupe-noms:not(.sm-tete-noms):not(.sm-coupe-bouge) span::after { content: ''; position: absolute; left: calc(6px + var(--dx, 0px)); top: 100%; width: 2px; height: var(--l, 7px); background: var(--c); }
+.sm-coupe-noms:not(.sm-tete-noms):not(.sm-coupe-bouge) span.bas { margin-top: 8px; }
+.sm-coupe-noms:not(.sm-tete-noms):not(.sm-coupe-bouge) span.bas::after { top: auto; bottom: 100%; }
+.sm-coupe-noms:not(.sm-tete-noms):not(.sm-coupe-bouge) span.serre { font-size: 10.5px; padding: 0 5px; }
+.sm-coupe-noms span .court, .sm-coupe-noms span.serre .long { display: none; }
+.sm-coupe-noms span.serre .court { display: inline; }
 /* vue « Tête » : seulement les pièces dont on parle, avec un trait jusqu'à la pièce (noms étagés s'ils se chevauchent) */
 .sm-tete-noms span { opacity: 0; }
 .sm-tete-noms span.allume { opacity: 1; }

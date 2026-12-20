@@ -31,17 +31,19 @@ const SERIES = {
 };
 const AGRANDI = 7; // agrandissement des diamètres
 const L_TUBE = 3.048; // tube intérieur de 10 pi
+const OV_ECART = 0.3; // vue « Pièces » : overshot 30 cm au-dessus du bout de la lance, en descente sur le câble (valeur non validée)
 const ROD_10 = 3.048; // tige de forage de 10 pi
 const L_TETE = 0.42; // tête du tube intérieur (roulements, verrous, lance)
+// (court : nom en vue étroite, téléphone debout, où huit noms longs ne tiennent pas autour du carottier assemblé)
 const PIECES = [
-  { id: 'overshot', nom: 'Overshot, au bout du câble (wireline)' },
-  { id: 'tete', nom: 'Tête du tube intérieur (head assembly)' },
-  { id: 'interieur', nom: 'Tube intérieur (inner tube)' },
-  { id: 'exterieur', nom: 'Tube extérieur (outer tube)' },
-  { id: 'raccords', nom: 'Raccords de verrouillage et d\'adaptation (locking, adapter couplings)' },
-  { id: 'arrache', nom: 'Arrache-carotte (core lifter)' },
-  { id: 'couronne', nom: 'Couronne diamantée (diamond bit)' },
-  { id: 'carotte', nom: 'Carotte (core)' },
+  { id: 'overshot', nom: 'Overshot, au bout du câble (wireline)', court: 'Overshot' },
+  { id: 'tete', nom: 'Tête du tube intérieur (head assembly)', court: 'Tête (head)' },
+  { id: 'interieur', nom: 'Tube intérieur (inner tube)', court: 'Tube intérieur' },
+  { id: 'exterieur', nom: 'Tube extérieur (outer tube)', court: 'Tube extérieur' },
+  { id: 'raccords', nom: 'Raccords de verrouillage et d\'adaptation (locking, adapter couplings)', court: 'Raccords (couplings)' },
+  { id: 'arrache', nom: 'Arrache-carotte (core lifter)', court: 'Arrache-carotte' },
+  { id: 'couronne', nom: 'Couronne diamantée (diamond bit)', court: 'Couronne (bit)' },
+  { id: 'carotte', nom: 'Carotte (core)', court: 'Carotte (core)' },
 ];
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -1162,7 +1164,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   construireEau(null);
 
   // ---------------------------------------------------------------- noms des pièces (vue éclatée)
-  noms.innerHTML = PIECES.map((p) => `<span data-p="${p.id}" style="--c:#${NOMMEE.toString(16).padStart(6, '0')}">${esc(p.nom)}</span>`).join('');
+  noms.innerHTML = PIECES.map((p) => `<span data-p="${p.id}" style="--c:#${NOMMEE.toString(16).padStart(6, '0')}"><b class="long">${esc(p.nom)}</b><b class="court">${esc(p.court)}</b></span>`).join('');
   const etiquettes = Object.fromEntries([...noms.children].map((s) => [s.dataset.p, s]));
   /** Charge la vue de la tête (une fois) : pièces du catalogue, noms, cadrage. */
   function chargerTete() {
@@ -1190,7 +1192,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     return chargementTete;
   }
-  const _v = new THREE.Vector3(), _c = new THREE.Vector3(), cam0 = new THREE.Vector3(), camLoin = new THREE.Vector3(), vise0 = new THREE.Vector3();
+  const _v = new THREE.Vector3(), _c = new THREE.Vector3(), cam0 = new THREE.Vector3(), vise0 = new THREE.Vector3();
 
   // ---------------------------------------------------------------- état
   let ouvert = false, eclatee = false, kEclat = 0, tEclat = 0, angle = 0;
@@ -1226,11 +1228,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     vise0.set(cx, -0.05, 0);
     camera.lookAt(vise0);
     cam0.copy(camera.position);
-    // vue éclatée : caméra reculée. Les pièces s'écartent selon le rayon du trou (dy) : en NQ (trou 1,26 fois plus large
-    // qu'en BQ), l'écart et les diamètres grandissent, mais pas la pente du trou ni la longueur ; on recule un peu plus,
-    // sinon le overshot sortait du cadre en haut et la couronne frôlait le bas (0,65 : part de la hauteur des pièces
-    // écartées qui suit le rayon du trou, à l'œil, valeur non validée ; 1 en BQ, rien ne change)
-    camLoin.copy(cam0).sub(vise0).multiplyScalar(1.3 * (1 + 0.65 * (K_TROU - 1))).add(vise0);
     camera.updateProjectionMatrix();
     // vue « Tête » : de la lance au haut du tube intérieur, avec de la place au-dessus et au-dessous pour les noms
     // (point visé au centre du cadre ; maj() le déplace le long de la tête selon le moment du cycle)
@@ -1974,36 +1971,37 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     overshot.visible = xOv != null && !eclatee;
     if (xOv != null) overshot.position.x = xOv - recul - glisse;
 
-    // ----- vue éclatée : les pièces s'écartent (y) et se colorent, le roc s'efface (temps réel : marche aussi en pause)
+    // ----- vue « Pièces » : le carottier assemblé comme en réalité (demande de François, 2026-12-20 : « ne montre pas
+    // un à côté de l'autre, mets comme c'est dans la réalité ») : tout sur le même axe, le tube intérieur dans le tube
+    // extérieur, sa tête verrouillée dans les raccords, la carotte dans le tube au-dessus de l'arrache-carotte, la
+    // couronne vissée au bout, le overshot qui descend au bout du câble juste au-dessus de la lance. Coupé en deux
+    // (moitié avant enlevée) pour voir dedans ; le roc et les tiges s'effacent ; les pièces se nomment l'une après
+    // l'autre (temps réel : marche aussi en pause)
     kEclat += ((eclatee ? 1 : 0) - kEclat) * (1 - Math.exp(-dtReel * 3));
     tEclat += dtReel;
     const e = lisse(kEclat);
     opacite(roc, 1 - e);
-    const dy = 2.2 * R.trou;
-    for (const [o, c] of avant) { c.visible = e > 0.02 && o !== tiges; c.position.copy(o.position); }
+    for (const [, c] of avant) c.visible = false; // moitiés avant : jamais (on garde la coupe pour voir dedans)
     tiges.visible = e < 0.5;
-    planCoupe.constant = e > 0.02 ? 100 : 0; // vue éclatée : tête et overshot du catalogue entiers, comme les tubes
     if (eclatee || e > 0.001) {
       overshot.visible = true;
       TI.g.position.x = mixage(TI.g.position.x, 0, e);
       TV.g.visible = TV.g.visible && e < 0.5;
-      // (haut du overshot au même endroit quelle que soit sa longueur : celui du catalogue reste dans le cadre)
-      overshot.position.set(mixage(overshot.position.x, X_LANCE + 0.28 + ovHaut, e), dy * 1.35 * e, 0);
-      TI.g.position.y = dy * 0.55 * e;
-      carottier.position.y = -dy * 0.7 * e;
-      couronne.position.x = 0.25 * e; alesoir.position.x = 0.2 * e;
+      overshot.position.set(mixage(overshot.position.x, X_LANCE - OV_ECART, e), 0, 0);
+      TI.g.position.y = 0;
+      carottier.position.y = 0;
+      couronne.position.x = 0; alesoir.position.x = 0;
     } else {
       overshot.position.y = 0; TI.g.position.y = 0; carottier.position.y = 0; couronne.position.x = 0; alesoir.position.x = 0;
     }
     // cliquets de levage (lifting dogs) du overshot du catalogue : ils s'écartent sur la tête de la lance du tube en place
     // (ou du tube plein qu'il remonte), puis la tiennent ; vue éclatée : fermés
     if (ovCat && overshot.visible) {
-      ovCat.poser(e > 0.001 ? 1 : TI.g.position.x + X_LANCE - glisse - overshot.position.x);
+      ovCat.poser(e > 0.001 ? OV_ECART : TI.g.position.x + X_LANCE - glisse - overshot.position.x);
       const ovA = ovCat.groupe.children[0]; // repère du overshot du catalogue (vraie grandeur, avant l'agrandissement)
       ovA.updateWorldMatrix(true, false);
       for (const q of plansOv) {
         q.monde.copy(q.local).applyMatrix4(ovA.matrixWorld);
-        if (e > 0.02) q.monde.constant = 100; // vue éclatée : overshot sorti du trou, entier (comme planCoupe)
       }
     }
     // couleur des pièces, l'une après l'autre (comme une présentation)
@@ -2026,12 +2024,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     allume(matCouronne, NOMMEE, on('couronne'));
     allume(TI.carotte.material, NOMMEE, on('carotte'));
     for (const m of [TV.mInt, TV.mJaune, ...TV.matsTete]) allume(m, 0, false);
-    // vue éclatée : une carotte de 1,2 m sortie au-dessus du tube intérieur
+    // vue « Pièces » : 1,2 m de carotte dans le tube intérieur, posée sur l'arrache-carotte (comme en cours de passe)
     if (e > 0.001) {
       TI.carotte.scale.x = mixage(TI.carotte.scale.x, 1.2, e);
-      TI.carotte.position.x = mixage(TI.carotte.position.x, -1.1, e);
-      TI.carotte.position.y = dy * 1.0 * e;
-    } else TI.carotte.position.y = 0;
+      TI.carotte.position.x = mixage(TI.carotte.position.x, -0.02 - 1.2, e);
+    }
+    TI.carotte.position.y = 0;
     souche.visible = e < 0.01;
     // ----- relief du creux des tubes (relief-coupe.js) : ce qui est logé dans chaque creux, à cette image (repère du trou ;
     // rayons des têtes et du overshot : leur corps à peu près, valeurs non validées, à l'œil) ; vue éclatée : rien
@@ -2150,9 +2148,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
     // cadrage de base : le fond du trou ; vue éclatée : caméra reculée et remontée vers les pièces écartées ;
     // descente : de près le long du trou, puis on rejoint le cadrage du fond. L'exploration s'ajoute par-dessus.
-    _c.copy(cam0).lerp(camLoin, e);
-    _c.y += dy * 0.55 * e;
-    _v.copy(vise0); _v.y += dy * 0.55 * e;
+    if (e > 0.001) { // vue « Pièces » : tout le carottier assemblé, du haut du overshot à la couronne, au milieu du cadre
+      const x0 = X_LANCE - OV_ECART - ovHaut - 0.1, x1 = 0.12;
+      const dP = ((x1 - x0) / 2 / tanH) * 1.06, cxP = (x0 + x1) / 2;
+      _v.set(cxP, 0, 0).applyMatrix4(tout.matrixWorld); // (le trou penche : milieu pris le long de son axe)
+      _c.set(0.25, 0.6 + dP * 0.12, dP).add(_v);
+      _c.lerpVectors(cam0, _c, e); _v.lerpVectors(vise0, _v, e);
+    } else { _c.copy(cam0); _v.copy(vise0); }
     if (descente) {
       _p.set(xD + 0.4, 0.25, 2.8).applyMatrix4(tout.matrixWorld);
       _q.set(xD, 0, 0).applyMatrix4(tout.matrixWorld);
@@ -2243,24 +2245,40 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // noms des pièces (vue éclatée)
     noms.classList.toggle('visibles', eclatee && e > 0.6);
     if (eclatee && e > 0.6) {
-      const l = vue.clientWidth, h = vue.clientHeight;
-      const place = (id, obj, x) => {
-        const s = etiquettes[id];
-        _v.set(x, 0, 0); obj.localToWorld(_v); _v.project(camera);
-        const px = Math.max(10, Math.min(l - s.offsetWidth + 2, ((_v.x + 1) / 2) * l));
-        const py = Math.max(28, Math.min(h - 2, ((1 - _v.y) / 2) * h));
-        s.style.transform = `translate(${px}px, ${py}px)`;
+      // pièces assemblées sur un même axe : noms au-dessus (haut) ou au-dessous du carottier, avec un trait jusqu'à la
+      // pièce (r : rayon de la pièce, où le trait la touche) ; un nom qui chevaucherait un autre du même côté monte (ou
+      // descend) d'un rang. Vue étroite (téléphone) : noms plus petits.
+      const l = vue.clientWidth, h = vue.clientHeight, petit = l < 760;
+      const liste = [];
+      const place = (id, obj, x, r, haut) => {
+        const s = etiquettes[id], sg = haut ? 1 : -1;
+        obj.localToWorld(_q.set(x, sg * r, 0)).project(camera); // bord de la pièce
+        obj.localToWorld(_p.set(x, sg * R.trou * 1.15, 0)).project(camera); // un peu plus loin que le bord du trou
+        s.classList.toggle('serre', petit);
+        s.classList.toggle('bas', !haut);
         s.classList.toggle('allume', nomme(id));
+        const xa = ((_q.x + 1) / 2) * l, w = s.offsetWidth;
+        liste.push({ s, haut, xa, ya: ((1 - _q.y) / 2) * h, yb: ((1 - _p.y) / 2) * h, w, px: Math.max(4, Math.min(l - w - 2, xa - 6)) });
       };
       tout.updateMatrixWorld(true);
-      place('overshot', overshot, -0.6);
-      place('tete', TI.g, -L_TUBE - 0.2);
-      place('interieur', TI.g, -L_TUBE * 0.45);
-      place('exterieur', carottier, -L_TUBE * 0.75);
-      if (hautCat) place('raccords', carottier, xRaccords); else etiquettes.raccords.classList.remove('allume');
-      place('arrache', TI.g, -0.05);
-      place('couronne', couronne, -0.02);
-      place('carotte', TI.carotte, 0.5);
+      place('overshot', overshot, -0.3, R.intD * 0.6, false);
+      place('tete', TI.g, -L_TUBE - 0.15, R.intD * 0.6, false);
+      if (hautCat) place('raccords', carottier, xRaccords, R.extD, true); else etiquettes.raccords.classList.remove('allume');
+      place('exterieur', carottier, -L_TUBE * 0.62, R.extD, true);
+      place('interieur', TI.g, -L_TUBE * 0.62, R.intD, false);
+      place('carotte', TI.carotte, 0.4, R.carotte * 0.6, true);
+      place('arrache', TI.g, -0.05, R.intD, false);
+      place('couronne', couronne, -0.02, R.trou, true);
+      const RANG = petit ? 20 : 26, faits = [];
+      for (const n of liste) {
+        let rang = 0;
+        while (rang < 6 && faits.some((f) => f.haut === n.haut && f.rang === rang && n.px < f.px + f.w + 6 && f.px < n.px + n.w + 6)) rang++;
+        faits.push({ ...n, rang });
+        const py = Math.max(28, Math.min(h - 30, n.yb + (n.haut ? -1 : 1) * (8 + rang * RANG)));
+        n.s.style.setProperty('--l', `${Math.max(4, Math.round(Math.abs(n.ya - py) - (n.haut ? 0 : 8)))}px`);
+        n.s.style.setProperty('--dx', `${Math.round(n.xa - n.px - 6)}px`);
+        n.s.style.transform = `translate(${Math.round(n.px)}px, ${Math.round(py)}px)`;
+      }
     }
   }
   function mixage(a, b, k) { return a + (b - a) * k; }
