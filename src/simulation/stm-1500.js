@@ -1115,7 +1115,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const enc = creerEnceinte(porte, { lent: (x) => 0.45 + 0.55 * lisse((Math.abs(x - PLATEFORME.x0) - 0.2) / 0.3) });
   // Vidage du tube plein à la table à carottes pendant le forage de la passe suivante (vidage-carotte.js) : l'aide-foreur
   // part de devant la porte fermée et y revient ; la carotte de la course reste dans la caisse.
-  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, bascule: true });
+  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, bascule: true, affine: true });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
   const S_MARCHE = enc.sortie(POSTE_E, CAP_VEILLE); // étape 1 : avant la mise en marche
@@ -1225,6 +1225,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const b = enceinteA(etape, t, _bH);
     return porte ? porte.verrouillee(b.ouvre, b.verrou) : b.ouvre < 0.005 && b.verrou < 0.35;
   }
+  const _tDep = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() }; // (départ du vidage)
   const _ta = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() }, _tb = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() };
   const _am = new THREE.Matrix4(), _aAxe = new THREE.Vector3(), _ad = new THREE.Vector3(), _ac = new THREE.Vector3(),
     _aq = new THREE.Vector3(), _aa = new THREE.Vector3(), _af = new THREE.Vector3(), _ag = new THREE.Vector3(), _ah = new THREE.Vector3(), _ap = new THREE.Vector3();
@@ -1248,7 +1249,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (!b.dedans && vidEnCours()) { // dehors pendant le forage : il vide le tube plein à la table à carottes
       const tv = Math.max(0, Math.min(vidage.DUREE, e.tv + (t - e.t) * e.kv));
       vidage.trajet(tv, out, boutPlace(cVide(), _vb2));
-      out.d += b.d;
+      out.d += b.d + e.dVid;
       return out;
     }
     if (!b.dedans) { p.copy(b.p); out.cap = b.cap; out.d = b.d; return out; } // dehors, ou qui sort ou entre
@@ -1453,7 +1454,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // part des pas qui le fait avancer (le reste : il tourne sur place) : le pied posé reste fixe au sol (allure)
     const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
-    pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
+    pasAide.t = e.hPas; // (pied posé qui garde sa place et son orientation d'une image à l'autre, même quand l'étape change : allure)
     allure(_ta.p, _ta.cap, _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     // overshot et tirage (POSTE_T, au bord de la plateforme) : le bassin s'avance au-dessus de l'avant des pieds, vers
     // le tube (pieds posés, ils ne bougent pas), pour que les mains l'atteignent coudes fléchis ; revient à RC.main
@@ -2109,6 +2110,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     avance: S, tige: -ROD_L, rotation: 0, angleTige: 0, rpm: 0,
     eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01, humid: 0, brume: 0,
     vid: false, tv: 0, kv: 1, vRun: 0, // vidage de la carotte à la table : en cours, temps du vidage, vitesse, tige
+    hPas: 0, dVid: 0, // horloge des pas de l'aide-foreur (continue d'une étape à l'autre) ; pas faits avant le vidage
   };
   // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
   // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
@@ -2223,7 +2225,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   D.ajout = POMPE[1] + 2.5; // le tube vide est poussé au fond, puis la 1re course reprend
 
   function avancerCycle(dt, accel) {
-    e.t += dt;
+    e.t += dt; e.hPas += dt;
     const vitesseForage = (PENETRATION / 60) * accel; // m/s affichés
     let rpmCible = 0, eauCible = 0;
     // interverrouillage : porte ouverte (verrou tiré), aucune fonction hydraulique ne marche
@@ -2234,13 +2236,18 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if (e.t > D.marche) { e.etape = 1; e.t = 0; e.vid = false; } // au départ, le tube sur la table est vide
     } else if (e.etape === 1 || e.etape === 3) {
       rpmCible = hydro ? TR_MIN : 0; eauCible = 1; e.mandrin = true; e.serre = false;
-      const d = hydro ? vitesseForage * dt * (e.rpm / TR_MIN) : 0;
+      // vidage à la table en cours : avance ralentie juste assez pour que la course finisse avec le vidage (pas
+      // d'attente au fond de la course ; vidage en temps réel)
+      let vF = vitesseForage;
+      if (e.vid && e.tv < vidage.DUREE) {
+        const marge = vidage.DUREE - e.tv + 0.2 - (e.etape === 1 ? D.reprise : 0); // temps de forage à remplir (fin de course 0,2 s après le vidage)
+        if (marge > 0.05) vF = Math.min(vF, (e.etape === 1 ? e.avance + S2 : e.avance) / marge);
+      }
+      const d = hydro ? vF * dt * (e.rpm / TR_MIN) : 0;
       const fin = e.etape === 1 ? 0 : 0;
       const pas = Math.min(d, e.avance - fin);
       e.avance -= pas; e.tige += pas; e.profondeur += pas;
-      // (fin de la course : le foreur attend que le vidage de la carotte à la table soit fini avant la récupération)
-      const attend = e.etape === 3 && e.vid && e.tv < vidage.DUREE;
-      if (e.avance <= fin + 1e-6 && !attend) { e.etape = e.etape === 1 ? 2 : 4; e.t = 0; e.depart = { avance: e.avance }; }
+      if (e.avance <= fin + 1e-6) { e.etape = e.etape === 1 ? 2 : 4; e.t = 0; e.depart = { avance: e.avance }; }
     } else if (e.etape === 2) {
       // arrêt, serre-tiges fermé, mandrin ouvert, tête reculée de S2, mandrin refermé
       eauCible = 1;
@@ -2270,16 +2277,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       }
       // D.ajout (comme POMPE) est en temps de l'étape (e.t), pas en temps de l'ancienne chronologie (T = tA(e.t)) : comparer
       // T ajoutait DR (environ 110 s) d'attente sans rien après le tube verrouillé
-      if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; e.vid = true; e.tv = 0; e.vRun = e.tiges; }
+      if (e.t > D.ajout) {
+        const d0 = trajetAide(e.t, _tDep).d; // pas faits jusque-là : le vidage les continue (les pieds ne sautent pas)
+        e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; e.vid = true; e.tv = 0; e.vRun = e.tiges;
+        e.dVid = 0; e.dVid = d0 - trajetAide(0, _tDep).d;
+      }
     }
-    // Vidage de la carotte à la table pendant les étapes 1 à 3 : en temps réel, un peu accéléré (KV_MAX au plus) s'il ne
-    // reste pas assez de forage pour le finir ; sinon le foreur attend au fond de la course (eau qui circule) que
-    // l'aide-foreur ait fini (forage accéléré ×60 ou ×120). KV_MAX : valeur d'aspect, non validée.
+    // Vidage de la carotte à la table pendant les étapes 1 à 3, en temps réel (e.kv = 1) : forage accéléré, l'avance
+    // est ralentie plus haut pour finir la course avec lui ; forage plus long que le vidage : rien ne change.
     if (e.vid && e.etape >= 1 && e.etape <= 3 && e.tv < vidage.DUREE) {
-      const v = Math.max(1e-6, vitesseForage), KV_MAX = 1.2;
-      const reste = e.etape === 1 ? e.avance / v + D.reprise + S2 / v : e.etape === 2 ? Math.max(0, D.reprise - e.t) + S2 / v : e.avance / v;
-      e.kv = Math.min(KV_MAX, Math.max(1, (vidage.DUREE - e.tv + 0.5) / Math.max(0.5, reste)));
-      e.tv = Math.min(vidage.DUREE, e.tv + dt * e.kv);
+      e.kv = 1;
+      e.tv = Math.min(vidage.DUREE, e.tv + dt);
     }
     // Rotation : montée et descente amorties (inertie de la broche et du moteur).
     e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * (rpmCible > e.rpm ? 1.4 : 2.2)));
