@@ -107,14 +107,16 @@ class CableVif {
 }
 
 /**
- * ctx : { machine, gB (mât basculé), vivant, decor, qualite, compiler, porte, enc (creerEnceinte), aide, foreur, e (état
+ * ctx : { machine, gB (assise basculée), gAv (mât avancé sur l'assise, de avance m le long de l'axe), vivant, decor, qualite, compiler, porte, enc (creerEnceinte), aide, foreur, e (état
  * du cycle), AXIS_Y, X_ARRIERE, ROD_L, ROD_R, X_COLLET, cableFixe (points du câble du treuil, repère du mât, du tambour
  * à la poulie arrière #2 compris), cableMat, teteMonde(out), enceinteA(etape, t, b), solA(x, z) }
  */
 export function creerRecupDR(ctx) {
   const { machine, gB, vivant, decor, qualite, compiler, porte, enc, aide, foreur, e, AXIS_Y, X_ARRIERE, ROD_L, ROD_R, X_COLLET } = ctx;
+  const gAv = ctx.gAv ?? gB, AVANCE = ctx.gAv ? ctx.avance ?? 0 : 0;
   machine.updateMatrix();
-  const MM = new THREE.Matrix4().multiplyMatrices(machine.matrix, gB.matrix); // repère du mât → monde
+  // repère du mât → monde (le mât, la poulie, le serre-tiges et les tiges sont avancés sur l'assise : dr1500.js, gAv)
+  const MM = new THREE.Matrix4().multiplyMatrices(machine.matrix, gB.matrix).multiply(new THREE.Matrix4().makeTranslation(AVANCE, 0, 0));
   const MMi = MM.clone().invert();
   const _p0 = new THREE.Vector3(), _q0 = new THREE.Quaternion(), _s0 = new THREE.Vector3();
   MM.decompose(_p0, _q0, _s0);
@@ -190,7 +192,7 @@ export function creerRecupDR(ctx) {
   // câble vivant : de la poulie arrière #2 à la poulie avant (côté arrière), par-dessus elle, jusqu'à l'overshot
   const cable = new CableVif(90, CABLE_R, ctx.cableMat);
   cable.objet.name = 'cable-treuil';
-  gB.add(cable.objet);
+  gAv.add(cable.objet); // (poulies sur le mât avancé ; le treuil, lui, reste sur l'assise : voir « fixe »)
 
   // Pièces du catalogue (têtes NQ des deux tubes, overshot NQ) : chargées après l'apparition de la scène, comme à la STM
   const catalogue = { tetes: null, ov: null, replie: [false, false] };
@@ -741,6 +743,7 @@ export function creerRecupDR(ctx) {
   const T_AR = sur(C_AR, A_N, new THREE.Vector3()), T_AV = sur(C_AV, A_N, new THREE.Vector3());
   const X_CROISE = mix(T_AR.x, T_AV.x, (AXIS_Y - T_AR.y) / (T_AV.y - T_AR.y)); // x où le câble croise l'axe
   const fixe = (ctx.cableFixe ?? []).map((p) => p.clone());
+  if (fixe.length) fixe[0].x -= AVANCE; // (départ du tambour : le treuil n'avance pas avec le mât)
   const ptsC = Array.from({ length: 40 }, () => new THREE.Vector3());
   const _fin = new THREE.Vector3(), _tg = new THREE.Vector2();
   /** Rayon de ce qui occupe l'axe des tiges au croisement du câble (0 : rien) : le câble s'écarte de son épaisseur. */

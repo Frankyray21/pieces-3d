@@ -34,7 +34,7 @@ import { PF } from '../models/dr1500-u/parts/_structure.js';
 import { pattesExtension, plaqueAncrage } from '../models/dr1500-u/parts/ensemble-pieces.js';
 import * as shapes from '../viewer/shapes.js';
 import { fondre } from './fusion.js';
-import { chargerPlancher, PONT, repereDeadMan } from './plancher.js';
+import { chargerPlancher, PONT, repereDeadMan, FRONT_ROC } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { MOTEUR_ORIFICES } from '../models/dr1500-u/parts/P011.js';
 import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
@@ -58,7 +58,13 @@ const BASCULE = (-30 * Math.PI) / 180; // assise basculée sur les tourillons av
 // repos, pied [x, y] dans le repère foreuse, axes ±z en haut et au pied).
 const PATTES = { haut: [-0.32, 0.66], pied: [-1.2, 0.065], z: 0.46, zPied: 0.31 };
 const Z_AXE = 1.07; // axe de forage en travers de la galerie (visite : z = −1,07)
-const FACE = 2.29; // front de taille (repère de la simulation)
+const FACE = 2.29; // front annoncé de la visite : sert seulement à poser le frame skud sur le plancher (inchangé)
+// Avance du mât sur l'assise (vérin d'avance du mât HCL-2548, rep. 8 de l'assise, layout.js ASSISE) : le mât glisse le
+// long de son axe avec la table, la tête, le serre-tiges et la poulie jusqu'à ce que la plaque de pied touche le roc
+// (FRONT_ROC). Sans elle, la plaque restait à environ 19 cm du roc ; 0,2245 m la met à 3 mm du roc (relevé par rayons), bien
+// en deçà de la course du vérin (36 ou 48 po selon le manuel).
+// La tige de ce vérin, cachée dans l'assise, n'est pas dessinée sortie.
+const AVANCE_MAT = 0.2245;
 const TR_MIN = 900; // dans la plage du guide Epiroc pour la taille NQ (500 à 1 250 tr/min)
 const PENETRATION = 0.1; // m/min, valeur non validée (pas de référence)
 const VISU_MAX = 6;
@@ -126,7 +132,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // Tri : frame skud fixe ; pattes d'extension et plaque d'ancrage du modèle (posées pour le forage horizontal)
   // retirées, remplacées par celles de la bascule (pattes-sim, fixes) ;
   // le reste bascule ; table et tête suivent l'avance ; le mandrin tourne.
-  const fixe = [], bascule = [], table = [], mandrin = [];
+  const fixe = [], bascule = [], mat = [], table = [], mandrin = [];
   racine.updateMatrixWorld(true);
   // Câble du treuil (pose.js cableTreuil) : retiré de la fusion, refait vivant (recup-dr.js) : il suit l'overshot et
   // s'écarte quand une tige ou le tube intérieur passe derrière le mât. On garde ses points (repère du mât au repos).
@@ -141,6 +147,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       if (!cableTreuil && estCable(o)) { cableTreuil = o; return; }
       if (ref === '13' || ref === '15' || ref === 'pattes-sim') fixe.push(o);
       else if (ref === '2' || ref === '3') (dans(o, 'P018') ? mandrin : table).push(o);
+      else if (ref === '5' || ref === '6' || ref === '10' || ref === '16') mat.push(o); // mât, poulie, serre-tiges et sa base
       else bascule.push(o);
     });
   }
@@ -151,6 +158,9 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   gB.matrixAutoUpdate = false;
   gB.matrix.makeTranslation(TILT.x[0], TILT.y, 0).multiply(new THREE.Matrix4().makeRotationZ(BASCULE)).multiply(new THREE.Matrix4().makeTranslation(-TILT.x[0], -TILT.y, 0));
   for (const m of fondre(bascule, racine)) gB.add(m);
+  const gAv = new THREE.Group(); // mât et ce qu'il porte, avancés sur l'assise (AVANCE_MAT, posé après la mise en place)
+  for (const m of fondre(mat, racine)) gAv.add(m);
+  gB.add(gAv);
   // points du câble jusqu'à la sortie de la poulie arrière #2 (début de la tangente commune vers la poulie avant)
   const cableFixe = [];
   let cableMat = null;
@@ -172,7 +182,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   for (const m of fondre(mandrin, racine)) gMi.add(m);
   gM.add(gMi);
   gT.add(gM);
-  gB.add(gT);
+  gAv.add(gT);
   machine.add(gB);
   racine.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
 
@@ -192,19 +202,22 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   neuve.castShadow = true;
   neuve.visible = false;
   neuve.matrixAutoUpdate = false;
-  gB.add(train, neuve);
+  gAv.add(train, neuve);
 
   // Place sur le plancher : frame skud sur le plancher, axe en z = 1,07, plaque de pied au front.
   machine.updateMatrixWorld(true);
   const bb = new THREE.Box3();
   gB.traverse((o) => { if (o.isMesh && o !== train && o !== neuve) bb.expandByObject(o); });
   machine.position.set(FACE - 0.03 - bb.max.x, PONT, Z_AXE);
+  gAv.position.x = AVANCE_MAT;
   machine.updateMatrixWorld(true);
+  // repère du mât avancé (dans celui de la foreuse) : gB · avance
+  const mAv = gB.matrix.clone().multiply(new THREE.Matrix4().makeTranslation(AVANCE_MAT, 0, 0));
 
   // Collet : l'axe de forage (repère basculé) rencontre le front.
   const a0 = new THREE.Vector3(0, AXIS_Y, 0).applyMatrix4(gB.matrix);
   const d0 = new THREE.Vector3(1, 0, 0).transformDirection(gB.matrix);
-  const fx0 = FACE - machine.position.x; // front dans le repère de la foreuse
+  const fx0 = FRONT_ROC.dr - machine.position.x; // front (surface du roc) dans le repère de la foreuse
   const COLLET = a0.clone().addScaledVector(d0, (fx0 - a0.x) / d0.x);
 
   const cf = document.createElement('canvas');
@@ -297,7 +310,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   for (const b of boyauxT) vivant.add(b.boyau.objet);
   const _mT = new THREE.Matrix4(), _w = new THREE.Vector3(), _d = new THREE.Vector3();
   function majBoyauxT(p, maj = true, dt = 0) {
-    _mT.copy(machine.matrix).multiply(gB.matrix).multiply(_mt.makeTranslation(-p, 0, 0));
+    _mT.copy(machine.matrix).multiply(mAv).multiply(_mt.makeTranslation(-p, 0, 0));
     const L = [];
     for (const b of boyauxT) {
       _w.copy(b.p).applyMatrix4(_mT);
@@ -365,7 +378,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
 
   // tête de la foreuse (monde), table à la course p : l'aide-foreur et le foreur la regardent
   const _tm = new THREE.Vector3();
-  const teteMonde = (out) => machine.localToWorld(out.copy(_tm.set(TABLE.x - e.p, AXIS_Y, 0).applyMatrix4(gB.matrix)));
+  const teteMonde = (out) => machine.localToWorld(out.copy(_tm.set(TABLE.x - e.p, AXIS_Y, 0).applyMatrix4(mAv)));
 
   const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(aide.objet);
@@ -599,8 +612,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const T_MARCHE = S_MARCHE.duree + 0.6;
   // Étape 5 : récupération au câble et manutention du tube intérieur (recup-dr.js), puis ajout de tige (temps tA)
   recup = creerRecupDR({
-    machine, gB, vivant, decor, qualite, compiler, porte, enc, aide, foreur, e, AXIS_Y, X_ARRIERE, ROD_L, ROD_R,
-    X_COLLET: (fx0 - a0.x) / d0.x, cableFixe, cableMat: cableMat || new THREE.MeshStandardMaterial({ color: 0x2c2e31, metalness: 0.6, roughness: 0.45 }),
+    machine, gB, gAv, avance: AVANCE_MAT, vivant, decor, qualite, compiler, porte, enc, aide, foreur, e, AXIS_Y, X_ARRIERE, ROD_L, ROD_R,
+    X_COLLET: (fx0 - a0.x) / d0.x - AVANCE_MAT, cableFixe, // (x du collet le long de l'axe, repère du mât avancé) cableMat: cableMat || new THREE.MeshStandardMaterial({ color: 0x2c2e31, metalness: 0.6, roughness: 0.45 }),
     teteMonde, enceinteA, solA: solPl,
   });
   const { RC, PO, R2: R2_AJOUT, POMPE, tA } = recup;
@@ -710,7 +723,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
 
   // ---------------------------------------------------------------- repères des étiquettes (etiquettes.js)
   // Boîte de chaque organe au repos (repère de la foreuse, mât à 0°), relevée sur les pièces du modèle (P002), puis
-  // portée par le groupe qui la déplace : gT (table, tête, mandrin), gB (mât basculé), machine (frame skud). Côté −Z :
+  // portée par le groupe qui la déplace : gT (table, tête, mandrin), gAv (mât avancé), gB (assise basculée), machine (frame skud). Côté −Z :
   // face tournée vers le plancher de l'opérateur. Noms : manuel de pièces DR1500-U (data.json), en-tête de ce module.
   const B = { tete: new THREE.Box3(), mandrin: new THREE.Box3(), table: new THREE.Box3(), mat: new THREE.Box3(), verin: new THREE.Box3(), serre: new THREE.Box3(), treuil: new THREE.Box3() };
   for (const p of racine.children) {
@@ -736,16 +749,16 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     { id: 'mandrin', nom: 'Mandrin', b: B.mandrin, g: gT, pt: face(B.mandrin), etapes: [1, 2, 3, 4],
       texte: 'Derrière la tête, il serre la tige et l\'entraîne avec la broche ; il s\'ouvre pour la reprise de course et l\'ajout de tige.',
       source: 'Mandrin Boyles 12HH (055A, 12,5°), manuel p. 18 à 20' },
-    { id: 'serre-tiges', nom: 'Serre-tiges', b: B.serre, g: gB, pt: B.serre.getCenter(new THREE.Vector3()).setY(B.serre.max.y - 0.01), etapes: [2, 4],
+    { id: 'serre-tiges', nom: 'Serre-tiges', b: B.serre, g: gAv, pt: B.serre.getCenter(new THREE.Vector3()).setY(B.serre.max.y - 0.01), etapes: [2, 4],
       texte: 'Fixe au bout avant du mât : il retient la tige quand le mandrin s\'ouvre (reprise de course, ajout de tige).',
       source: 'Serre-tiges Boyles 12HH (055B, 12,5°), manuel p. 21 à 24, sur sa base 55-4000 (p. 25)' },
     { id: 'table', nom: 'Table', b: B.table, g: gT, pt: face(B.table, 0.3), etapes: [1, 3],
       texte: 'Porte la tête ; elle coulisse sur le mât, poussée par le vérin d\'avance.',
       source: 'Table de forage 1500M MA609, manuel p. 5' },
-    { id: 'verin', nom: 'Vérin d\'avance', b: B.verin, g: gB, pt: face(B.verin), etapes: [1, 3],
+    { id: 'verin', nom: 'Vérin d\'avance', b: B.verin, g: gAv, pt: face(B.verin), etapes: [1, 3],
       texte: 'Pousse la table et la tête le long du mât : course de 60 po (1 524 mm), deux courses par tige de 10 pi.',
       source: 'Cylindre de feed 61 po DR-FE3560H, manuel p. 4 (réf. 8)' },
-    { id: 'mat', nom: 'Mât', b: B.mat, g: gB, pt: new THREE.Vector3(B.mat.min.x + (B.mat.max.x - B.mat.min.x) * 0.2, (B.mat.min.y + B.mat.max.y) / 2, B.mat.min.z + 0.01),
+    { id: 'mat', nom: 'Mât', b: B.mat, g: gAv, pt: new THREE.Vector3(B.mat.min.x + (B.mat.max.x - B.mat.min.x) * 0.2, (B.mat.min.y + B.mat.max.y) / 2, B.mat.min.z + 0.01),
       texte: 'Guide la table et la tête. Ici, l\'assise et le mât sont basculés de 30° sur les tourillons avant : trou descendant.',
       source: 'Mât 1500M MA601, manuel p. 4 ; assise 1500 GA601, p. 3' },
     { id: 'treuil', nom: 'Treuil', b: B.treuil, g: gB, pt: B.treuil.getCenter(new THREE.Vector3()).setY(B.treuil.max.y - 0.02),
@@ -754,7 +767,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   ].filter((r) => !r.b.isEmpty()).map(({ b, g, pt, ...r }) => ({ ...r, point: sur(g, pt) }));
   // tige : entre l'avant de la tête (table en avant) et le serre-tiges, sur l'axe de forage
   if (!B.tete.isEmpty() && !B.serre.isEmpty()) {
-    REPERES.push({ id: 'tige', nom: 'Tige de forage', etapes: [1, 4], point: sur(gB, new THREE.Vector3((B.tete.max.x + B.serre.min.x) / 2, AXIS_Y, -ROD_R)),
+    REPERES.push({ id: 'tige', nom: 'Tige de forage', etapes: [1, 4], point: sur(gAv, new THREE.Vector3((B.tete.max.x + B.serre.min.x) / 2, AXIS_Y, -ROD_R)),
       texte: 'Tige NQ de 10 pi : le mandrin l\'entraîne et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
       source: 'Tige NQ (Ø 69,9 mm), hors manuel' });
   }
@@ -845,7 +858,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       // caméras entre le front et la cage (x > −2,4), dégagées de la clôture, du garde-corps du plancher secondaire et des racks
       ensemble: { nom: 'Ensemble', pos: [-2.2, 2.7, -1.9], cible: [0.7, 1.25, 0.9] },
       tete: { nom: 'Tête', pos: [-1.0, 2.5, -0.6], cible: [0.4, 1.6, Z_AXE] },
-      collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [FACE - 0.1, machine.position.y + COLLET.y, Z_AXE] },
+      collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [FRONT_ROC.dr - 0.1, machine.position.y + COLLET.y, Z_AXE] },
       // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, Z_AXE], cible: [1.2, 0.6, Z_AXE] } },
       // télécommande de la console, hors de la clôture : de la gauche du foreur (assis en x −4,74, z 1,61), en plongée,
@@ -856,7 +869,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     },
     vueDepart: 'ensemble',
     suivre() {
-      tete.set(TABLE.x - e.p, AXIS_Y + HEAD.spindleY * 0, 0).applyMatrix4(gB.matrix);
+      tete.set(TABLE.x - e.p, AXIS_Y + HEAD.spindleY * 0, 0).applyMatrix4(mAv);
       return machine.localToWorld(tete.clone());
     },
     avancer,
