@@ -1167,7 +1167,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(foreur.objet);
   const POSTE_F = new THREE.Vector3(-4.38, 0, 1.62), CAP_F = Math.PI / 2; // face à la console (vers +x)
-  const CH_X = -4.46, CH_ASSISE = 0.74, CH_AVANT = 0.02; // chaise : centre (x), dessus de l'assise, bassin devant son centre
+  // chaise : centre (x, z), dessus de l'assise, bassin devant son centre. Les leviers du pupitre du bas dépassent
+  // de 0,26 m vers le foreur à hauteur de genou (bouts vers x = −4,16, y ≈ 1,0) : deux à gauche (z ≈ 1,35 et 1,46),
+  // un groupe à droite (z ≈ 1,65 à 1,81). La chaise est décalée de 0,10 m vers +z pour que ce groupe passe entre
+  // ses genoux (genou gauche vers z ≈ 1,57, droit vers z ≈ 1,89), et avancée juste assez pour que les mains
+  // gardent la manette et les boutons, le tronc franchement penché vers la console.
+  const CH_X = -4.445, CH_Z = 1.72, CH_ASSISE = 0.74, CH_AVANT = 0.02;
   const MANETTE = new THREE.Vector3(-3.81, 1.66, 1.45); // poignet derrière la boule de la manette du haut de la console
   const MANOS = new THREE.Vector3(-3.78, 1.4, 1.7); // les cinq manomètres
   const DEVANT_BOUTON = new THREE.Vector3(-0.08, 0.03, 0); // poignet devant le bouton (le gant le prend)
@@ -1177,23 +1182,24 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // haute à repose-pieds (chaise-foreur.js), derrière lui, face à la console ; il y est assis, les bottes sur l'anneau.
   // Hauteur d'assise et place : valeurs non validées, choisies pour que les mains gardent la manette et les boutons.
   const chaise = creerChaise({ hauteurAssise: CH_ASSISE });
-  chaise.objet.position.set(CH_X, SOL_PL, POSTE_F.z);
+  chaise.objet.position.set(CH_X, SOL_PL, CH_Z);
   chaise.objet.rotation.y = CAP_F; // devant de la chaise (+z) vers la console (+x)
   vivant.add(chaise.objet);
   // bassin : au-dessus de l'assise (dessous des fesses ≈ 0,10 m sous l'articulation de la hanche), un peu devant
   // le centre du coussin ; bottes posées sur l'anneau, devant, écartées
-  const ASSIS_F = new THREE.Vector3(CH_X + CH_AVANT, SOL_PL + CH_ASSISE + 0.10, POSTE_F.z);
+  const ASSIS_F = new THREE.Vector3(CH_X + CH_AVANT, SOL_PL + CH_ASSISE + 0.10, CH_Z);
   const piedY = SOL_PL + chaise.repose.y + 0.115; // cheville : semelle posée sur le tube de l'anneau
-  pasF.pieds[0].set(CH_X + chaise.repose.rayon - 0.07, piedY, POSTE_F.z - 0.13); // gauche (cap +x : gauche vers −z)
-  pasF.pieds[1].set(CH_X + chaise.repose.rayon - 0.07, piedY, POSTE_F.z + 0.13);
-  const mainF = new THREE.Vector3(), cibleF = new THREE.Vector3(), regardF = new THREE.Vector3(), visF = new THREE.Vector3();
+  pasF.pieds[0].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z - 0.15); // gauche (cap +x : gauche vers −z)
+  pasF.pieds[1].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z + 0.15);
+  const mainF = new THREE.Vector3(), _vMF = new THREE.Vector3(), cibleF = new THREE.Vector3(), regardF = new THREE.Vector3(), visF = new THREE.Vector3();
   let foreurPose = false;
   const BOULE = new THREE.Vector3(-3.70, 1.70, 1.45); // boule de la manette, que la main gauche entoure
   const prisesF = [{ point: BOULE.clone(), axe: new THREE.Vector3(0, 1, 0) }, { point: new THREE.Vector3(), axe: new THREE.Vector3(0, 1, 0) }];
   const mainG = MANETTE.clone(), serreF = [1, 1];
-  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainF], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.24, assis: ASSIS_F };
-  // Signe : épaule gauche du foreur (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur part)
-  const EPAULE_F = new THREE.Vector3(-4.38, 1.6, 1.44);
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainF], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.43, assis: ASSIS_F };
+  // Signe : épaule gauche du foreur assis (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur
+  // part)
+  const EPAULE_F = new THREE.Vector3(-4.32, 1.53, CH_Z - 0.18);
   const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
   const FIN_SIGNE = S_MARCHE.signe[1];
   const _fA = new THREE.Vector3(), _fB = new THREE.Vector3(), _fd = new THREE.Vector3(), _fp = new THREE.Vector3(), _bF = enc.etat();
@@ -1204,10 +1210,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const k = Math.min(lisse(u / 0.7), 1 - lisse((u - FIN_SIGNE) / 0.9)); // (fini à FIN_SIGNE + 0,9 s, fin du signe)
     // A : main levée vers l'aide-foreur, au-dessus de la console ; B : bras tendu vers la porte
     _fd.subVectors(aide.articulations.tete, EPAULE_F).setY(0).normalize();
-    _fA.copy(EPAULE_F).addScaledVector(_fd, 0.3).setY(EPAULE_F.y + 0.42);
+    _fA.copy(EPAULE_F).addScaledVector(_fd, 0.28).setY(EPAULE_F.y + 0.40); // (à portée du bras : 0,49 m de l'épaule)
     _fA.addScaledVector(_fp.set(-_fd.z, 0, _fd.x), 0.05 * Math.sin(2 * Math.PI * 2.5 * u) * lisse((u - 0.4) / 0.15) * (1 - lisse((u - 0.85) / 0.15))); // petit signe de la main
     _fd.subVectors(OUVERTURE, EPAULE_F).setY(0).normalize();
-    _fB.copy(EPAULE_F).addScaledVector(_fd, 0.56).setY(EPAULE_F.y + 0.02);
+    _fB.copy(EPAULE_F).addScaledVector(_fd, 0.48).setY(EPAULE_F.y + 0.02);
     // vers la porte, un peu en arrière, de nouveau vers la porte (deux fois)
     const w = lisse((u - 0.85) / 0.7) - 0.45 * lisse((u - 1.6) / 0.35) + 0.45 * lisse((u - 2.0) / 0.35);
     _fp.lerpVectors(_fA, _fB, w);
@@ -1243,8 +1249,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // l'aide-foreur derrière lui (à la table à carottes) : il ne se retourne pas, il regarde ses manomètres (le point
     // regardé, lissé, ne passe pas à travers sa tête d'avant en arrière)
     if (visF.x < POSTE_F.x + 0.3) visF.copy(MANOS);
-    const k = foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 5) : 1;
-    mainF.lerp(cibleF, k);
+    // main droite d'un bouton à l'autre : suivi amorti critique (part sans à-coup, arrive sans dépasser ; le coude,
+    // au bout d'un bras tendu, ne saute pas de plus de 3 cm d'une image à l'autre)
+    if (foreurPose && dt < 0.2) {
+      const W = 8;
+      _vMF.addScaledVector(_fd.subVectors(cibleF, mainF), W * W * dt).multiplyScalar(Math.max(0, 1 - 2 * W * dt));
+      mainF.addScaledVector(_vMF, dt);
+    } else { mainF.copy(cibleF); _vMF.set(0, 0, 0); }
     prisesF[1].point.subVectors(mainF, DEVANT_BOUTON); // le bouton sous la main
     regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
     foreurPose = true;
