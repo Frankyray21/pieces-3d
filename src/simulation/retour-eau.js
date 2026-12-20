@@ -88,7 +88,9 @@ function textureCollerette() {
     x.fillStyle = g;
     x.fillRect(u, 0, 1, 64);
   }
-  return new THREE.CanvasTexture(c);
+  const t = new THREE.CanvasTexture(c);
+  t.flipY = false; // v = 0 (bord des tiges) en haut du dessin : l'eau est pleine contre les tiges
+  return t;
 }
 
 /** Opacité du jet (u : autour du jet, v : du trou vers le plancher) : bandes plus ou moins pleines le long de la
@@ -219,7 +221,14 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
 
   // Jet : l'eau déborde par le bas de la bouche et tombe jusqu'au plancher. Tracé pour une vitesse de sortie de 1 m/s
   // (repère du groupe : x vers la galerie) ; le groupe est étiré en x selon la vitesse réelle (parabole de chute).
-  const yLevre = collet.y - rTrou * ell * 0.75, hJet = Math.max(0.1, yLevre - sol), tChute = Math.sqrt(2 * hJet / 9.81);
+  // sol réel sous le jet : la foreuse peut être posée plus haut que le pied du front (rigole), le jet doit y arriver
+  let solJet = sol;
+  if (sols.length) {
+    rc.set(_a.set(xCollet - 0.1, collet.y, collet.z).applyMatrix4(M0), _d.copy(Ybas).transformDirection(M0)); rc.far = collet.y - sol + 0.5;
+    const h = rc.intersectObjects(sols, false)[0];
+    if (h) solJet = parent.worldToLocal(h.point.clone()).y;
+  }
+  const yLevre = collet.y - rTrou * ell * 0.9, hJet = Math.max(0.1, yLevre - solJet), tChute = Math.sqrt(2 * hJet / 9.81);
   const pts = [];
   for (let i = 0; i <= 16; i++) { const t = tChute * i / 16; pts.push(new THREE.Vector3(t, -4.905 * t * t, 0)); }
   const courbe = new THREE.CatmullRomCurve3(pts);
@@ -230,14 +239,15 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
       const v = U.getX(i); // le long du jet (0 : lèvre)
       courbe.getPointAt(Math.min(1, v), c);
       q.fromBufferAttribute(P, i).sub(c);
-      q.multiplyScalar(0.022 - 0.012 * Math.sqrt(v)); q.z *= 1.6; // plus large que profond : une nappe
+      q.multiplyScalar(0.014 - 0.006 * Math.sqrt(v)); q.z *= 1.8; // plus large que profond : une nappe, sous les tiges
       P.setXYZ(i, c.x + q.x, c.y + q.y, c.z + q.z);
-      U.setXY(i, U.getY(i), v); // traînées le long du jet
+      U.setXY(i, U.getY(i), 1 - v); // traînées le long du jet ; haut de la texture (v = 1) à la lèvre
     }
     P.needsUpdate = true;
     geoJ.computeVertexNormals();
   }
   const jet = new THREE.Mesh(geoJ, matiere(textureJet(), trainees, hJet / 0.3, 1));
+  jet.material.polygonOffset = false; // eau en chute libre : cachée par ce qui est devant elle (plaque de pied)
   jet.renderOrder = 3;
   const jetG = new THREE.Group();
   jetG.add(jet);
@@ -246,7 +256,7 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
 
   // Mince filet sur le front, juste sous le trou : l'eau qui colle au roc en sortant de la lèvre
   const H = hJet, LF = 0.34;
-  const geoF = new THREE.PlaneGeometry(LF, H, 6, 8).rotateY(-Math.PI / 2).translate(front - 0.02, sol + H / 2, collet.z);
+  const geoF = new THREE.PlaneGeometry(LF, H, 6, 8).rotateY(-Math.PI / 2).translate(front - 0.02, solJet + H / 2, collet.z);
   draper(geoF, rocs, X, 0.01);
   const face = new THREE.Mesh(geoF, matiere(textureFilets({ n: 6, ecart0: 0.14, ecart1: 0.55 }), trainees, H / 0.45, LF / 0.2));
   face.renderOrder = 2;
@@ -286,7 +296,7 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
     }
     // jet : seulement quand l'eau revient franchement (en dessous, le collet s'égoutte) ; il part plus loin du front
     // quand le débit est fort
-    const j = Math.min(1, Math.max(0, (r - 0.12) / 0.3));
+    const j = Math.min(1, Math.max(0, (r - 0.15) / 0.6)); // pompe réduite : jet faible ; pleine pompe : jet franc
     jet.material.opacity = 0.75 * j;
     jet.material.color.lerpColors(MOUILLE, BOUE_VIVE, 0.6); // eau grise, moins claire que la boue sur le roc
     jet.visible = j > 0;
@@ -333,7 +343,7 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
     }
     // éclaboussures là où le jet frappe le plancher
     if (jet.visible && Math.random() < dt * 14 * retour) {
-      _p.set(xCollet - 0.004 - vitesseJet() * tChute, sol + 0.02, collet.z + (Math.random() - 0.5) * 0.04).applyMatrix4(M);
+      _p.set(xCollet - 0.004 - vitesseJet() * tChute, solJet + 0.02, collet.z + (Math.random() - 0.5) * 0.04).applyMatrix4(M);
       fx.emettre('eau', 2, _p, vMonde(_v.set(-0.2 * Math.random(), 0.6, (Math.random() - 0.5) * 0.4), M), 0.25);
     }
   }
