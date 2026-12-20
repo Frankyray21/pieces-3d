@@ -846,6 +846,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const dx = Math.max(PLATEFORME.x0 - x, 0, x - PLATEFORME.x1), dz = Math.max(PLATEFORME.z0 - z, 0, z - PLATEFORME.z1);
     return mix(PLATEFORME.y, SOL_PL, lisse(Math.hypot(dx, dz) / 0.18));
   };
+  // (marche nette, pour les pieds : allure les pose sur ce qui est le plus haut sous la semelle et garde le pied levé
+  // au-dessus du bord ; personnage.js solPied)
+  solAide.dur = (x, z) => (x >= PLATEFORME.x0 && x <= PLATEFORME.x1 && z >= PLATEFORME.z0 && z <= PLATEFORME.z1 ? PLATEFORME.y : SOL_PL);
   const POSTE_E = new THREE.Vector3(0.62, 0, 0.45); // devant l'émerillon ; surveillance en forage
   const POSTE_T = new THREE.Vector3(0.32, 0, 0.45); // derrière la tête : overshot, tirage du tube
   const CAP_VEILLE = 0.35; // cap (rad) tourné vers la tête et le front ; 0 : face à l'axe des tiges (+z)

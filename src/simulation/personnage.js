@@ -57,10 +57,16 @@ const LEV_PASSE = 0.022; // garde de la cheville au milieu du pas (m)
 // le bassin redescend en douceur au lieu de tomber d'un coup au double appui) ; le bassin est posé à la hauteur que
 // permet la jambe la plus tendue (valeurs non validées)
 const GENOU_TENDU = 0.07, GENOU_AMORTI = 0.27, FIN_AMORTI = 0.36; // fin de l'amorti : part du cycle depuis l'attaque
-const GENOU_REPLI = 0.36, REPLI = [0.28, 0.66]; // genou qui replie en fin d'appui (rad), début et fin (part du cycle)
+const GENOU_REPLI = 0.6, REPLI = [0.3, 0.62]; // genou qui replie en fin d'appui (rad), début et fin (part du cycle)
+// Bas de la courbe du bassin : après l'attaque du talon, la jambe avant (genou qui amortit) ne laisse remonter le bassin
+// que peu à peu, sur cette part du cycle (bas arrondi, pas de rebond ; valeur non validée)
+const ARRONDI = 0.15;
 // Bascule du bassin : la hanche du côté du pied levé descend (au plus juste après le décollage, à 17 % du cycle de
 // l'autre jambe) ; le tronc reste droit (valeurs non validées)
 const BASCULE = 0.06, PIC_BASCULE = 0.17;
+// Descente du bassin vers l'attaque du talon : part du pas de la jambe levée où elle commence (le bassin est au plus
+// haut quand le pied posé passe sous lui, vers le milieu du pas de l'autre ; valeur non validée)
+const DESCENTE = 0.35, V_BASSIN = 0.8;
 const lisse01 = (x) => { const q = borne(x); return q * q * (3 - 2 * q); };
 const VERTEBRES = ['spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05'];
 // part de la torsion et de la flexion du tronc portée jusqu'à chaque vertèbre (cumulée) : le dos plie surtout en bas
@@ -210,6 +216,41 @@ function ancrer(s, i, x, z, cap, leve, q, t, A, rho, r) {
   return r;
 }
 const _pied = { x: 0, z: 0, yaw: 0, haut: 0 };
+// Botte et marche nette (plateforme) : si l'appelant donne sol.dur (hauteur vraie du sol, marche non adoucie), un pied
+// posé repose sur ce qui est le plus haut sous sa semelle (plante, talon, côtés : il ne s'enfonce pas dans le dessus ni
+// dans le flanc d'une marche), un pied posé dont seul le bout passerait sous le bord se pose un peu en deçà, et le pied
+// levé reste au-dessus du bord tant qu'il ne l'a pas franchi (il s'en approche en pente, PENTE_BORD m de hauteur par m,
+// et s'en éloigne en descendant presque à la verticale, 4 fois plus raide) ; bout de la botte à BOUT m devant la
+// cheville. Valeurs non validées.
+const BOUT = PLANTE + 0.07, PENTE_BORD = 1, V_DESCENTE = 3.6, V_MONTEE = 2.6;
+/** Hauteur du sol sous la semelle d'un pied (cheville x, z, orientation yaw) : plante, talon, côtés ; levé : avec le
+ *  bout de la botte et, dans le sens (mx, mz) où il va, le bord d'une marche proche en pente (devant, jusqu'à là où il se
+ *  posera, et derrière, jusqu'à là d'où il est parti). */
+const SEMELLE_PTS = [[0, 0], [PLANTE, 0], [-(TALON + 0.01), 0], [0.05, 0.05], [0.05, -0.05], [BOUT, 0.03], [BOUT, -0.03], [-(TALON + 0.01), 0.04], [-(TALON + 0.01), -0.04]];
+function solPied(sd, x, z, yaw, leve, mx, mz, devant = 1, derriere = 1) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  let m = -Infinity;
+  for (let j = 0; j < (leve ? SEMELLE_PTS.length : 5); j++) {
+    const a = SEMELLE_PTS[j][0], b = SEMELLE_PTS[j][1], px = x + fx * a + fz * b, pz = z + fz * a - fx * b;
+    m = Math.max(m, sd(px, pz));
+    // (levé : la semelle un peu plus loin devant, et derrière, en pente)
+    for (let k = 1; leve && k <= 4; k++) {
+      const sk = 0.06 * k;
+      if (sk < devant + 0.03) m = Math.max(m, sd(px + mx * sk, pz + mz * sk) - PENTE_BORD * sk);
+      if (sk < derriere + 0.03) m = Math.max(m, sd(px - mx * sk, pz - mz * sk) - 4 * PENTE_BORD * sk);
+    }
+  }
+  return m;
+}
+/** Recul (m, vers l'arrière du pied) pour qu'un pied posé n'ait pas le bout de la botte sous le bord d'une marche quand
+ *  sa plante est encore en bas (0 sinon). */
+function reculBord(sd, x, z, yaw) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), h = sd(x, z) + 0.02;
+  if (sd(x + fx * BOUT, z + fz * BOUT) <= h || sd(x + fx * PLANTE, z + fz * PLANTE) > h) return 0;
+  let a = PLANTE, b = BOUT; // bord entre la plante (en bas) et le bout (en haut)
+  for (let k = 0; k < 6; k++) { const c = (a + b) / 2; if (sd(x + fx * c, z + fz * c) > h) b = c; else a = c; }
+  return BOUT - a + 0.015;
+}
 
 /** Pas de marche : pieds (chevilles) pour un centre au sol p, un cap (rad : 0 = vers +z, π/2 = vers +x), une
  *  distance parcourue d (m) et une vitesse v (m/s) ; sol(x, z) donne la hauteur du sol sous chaque pied ; dir
@@ -221,6 +262,8 @@ const _pied = { x: 0, z: 0, yaw: 0, haut: 0 };
  *  bassin, la phase et l'ampleur du pas (balancement des bras libres), l'inclinaison de chaque pied (roule, rad,
  *  + pointe levée) et le pli de ses orteils (orteils, rad). */
 export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
+  const sd = sol.dur || null; // (sol vrai, marche nette : solPied)
+  if (sd) sol = sd;
   const fx = Math.sin(cap), fz = Math.cos(cap);
   const a = Math.min(1, Math.abs(v) / 1.0);
   const fixe = rho !== null, LP = fixe ? LONG_PAS_FIXE : LONG_PAS;
@@ -268,7 +311,11 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
   const ks = fixe ? borne(A / A0) * borne((ux * fx + uz * fz - 0.3) / 0.6) : 0;
   const pente = -2 * NB / B * 0.9; // vitesse du pied levé au départ et à l'arrivée (presque nulle au sol)
   if (!out.roule) { out.roule = [0, 0]; out.orteils = [0, 0]; }
-  if (!out.genou) out.genou = [0, 0];
+  if (!out.genou) { out.genou = [0, 0]; out.cycle = [0, 0]; }
+  // pied levé : où et à quelle hauteur il se posera (poser : le bassin descend en douceur vers la hauteur que permettra
+  // la jambe avant à l'attaque du talon, au lieu de tomber d'un coup dans les dernières images du pas) ; q : avancement
+  // du pas (−1 : pied posé) ; x, z : place de la cheville à la pose par rapport au centre (p) à ce moment-là ; y : hauteur
+  if (!out.atterrit) out.atterrit = [{ q: -1, x: 0, z: 0, y: 0 }, { q: -1, x: 0, z: 0, y: 0 }];
   // pied posé qui garde sa place et son orientation (out.t donné par l'appelant), virage, penché dans le virage : le
   // corps se penche vers l'intérieur de moitié moins que l'équilibre (v × virage / g) et au plus de 0,05 rad (valeurs
   // non validées) ; out.capPieds : orientation de chaque pied (rad, comme cap)
@@ -287,6 +334,26 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
         if (du < dmin) dmin = du;
       }
       st.phi += dmin * 2 * Math.PI;
+    }
+    // pied posé resté plus loin derrière que ne le dit le cycle (pas posé court dans un virage, puis pas qui
+    // rallongent en sortant du virage : il finissait à 45-50 cm derrière le bassin, qui descendait de 7 cm) : le cycle
+    // avance plus vite (au plus 1,4 fois), ce pied quitte le sol plus tôt et l'autre se pose plus tôt, sans saut
+    // (valeurs non validées)
+    if (st.cont && cycles > 0 && A0 * kvp * st.rapport > 0.08) {
+      // (limite : derrière le bassin d'un demi-pas complet et 3 cm ; un pied posé court au départ, quand les pas
+      // s'allongent, n'est pas concerné)
+      const Ac = A0 * kvp * st.rapport, lim = Math.max(Ac, 0.9 * A0) + 0.03;
+      let ret = 0;
+      for (let i = 0; i < 2; i++) {
+        const P = st.pieds[i];
+        if (P.mode !== 0) continue;
+        const uc = ((st.phi + i * Math.PI + Math.PI / 2) / (2 * Math.PI)) % 1, u = uc < 0 ? uc + 1 : uc;
+        if (u < NB) continue;
+        // (avancement du cycle auquel ce pied, fixe, finirait l'appui à la limite, au lieu de qn)
+        const qn = (u - NB) / B, qa = 1 - (((P.x - p.x) * ux + (P.z - p.z) * uz) + lim) / (2 * Ac);
+        ret = Math.max(ret, Math.min(1, qa) - qn);
+      }
+      if (ret > 0) st.phi += Math.min(ret * B * 2 * Math.PI, 0.4 * 2 * Math.PI * cycles);
     }
     phase = st.phi;
   }
@@ -316,26 +383,44 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     th *= ks; ort *= ks;
     // (en marchant, les pieds se posent plus près de la ligne de marche que debout : 14 cm entre les chevilles au lieu
     // de 24 ; valeur non validée)
+    out.atterrit[i].q = -1; // (pied posé, ou levé sans pas réglé : rempli plus bas)
     const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0));
     const cote = i === 0 ? ec : -ec; // gauche : +cote
     let x = p.x + ux * av * avant + fz * cote, z = p.z + uz * av * avant - fx * cote, yaw = cap;
+    // (bout de la botte avant le bord ; pied orienté comme il se posera : allure, ancrer)
+    const yawB = st ? cap + borne(st.virage * ANTICIPE, -0.4, 0.4) : cap;
+    if (sd && fixe) { const rb = reculBord(sd, x, z, yawB); x -= Math.sin(yawB) * rb; z -= Math.cos(yawB) * rb; }
     if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = Math.max(haut, _pied.haut); }
     // Pied levé : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera, au lieu de
     // suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas, et le bassin
     // (posé sur le pied le plus bas) ne tombe plus de 15 cm d'une image à l'autre.
-    let h = sol(x, z);
+    let h = sd ? solPied(sd, x, z, yaw, false) : sol(x, z);
     if (leve && a > 0.01) {
       const r = fixe ? borne(rho) * proj : 1, LL = NB * LP;
       const arriere = r * q * LL + (avant + A) * av; // du point de départ du pied au pied
       const devant = r * (1 - q) * LL + (A - avant) * av; // du pied au point où il se posera
-      const h0 = sol(x - ux * arriere, z - uz * arriere), h1 = sol(x + ux * devant, z + uz * devant);
+      // (départ : hauteur du sol sous le pied quand il s'est levé, si elle est connue ; sinon estimée)
+      const Pp = st ? st.pieds[i] : null;
+      const h0 = Pp && st.cont && Pp.hs !== undefined ? Pp.hs : sol(x - ux * arriere, z - uz * arriere);
+      // (arrivée : posée en deçà du bord d'une marche si le bout de la botte y passerait dessous, comme la place nominale)
+      let lx = x + ux * devant, lz = z + uz * devant;
+      if (sd) { const rb = reculBord(sd, lx, lz, yawB); lx -= Math.sin(yawB) * rb; lz -= Math.cos(yawB) * rb; }
+      const h1 = sol(lx, lz);
       // (marche montée : le pied est au-dessus du haut de la marche aux deux tiers du pas, avant d'y arriver ; le pied
       // levé, qui passe bas au milieu du pas, n'accroche pas le bord ; descente : il ne descend qu'après le bord)
       h += (h0 + (h1 - h0) * lisse01(h1 > h0 ? q / 0.65 : q) - h) * Math.min(1, a * 2);
       // (marche descendue : talon moins levé, sinon le pied tombe ensuite de la levée et de la marche à la fois, et le
       // bassin avec lui ; valeur non validée)
       kd = borne((h0 - h1) / 0.12);
+      if (sd) h = Math.max(h, solPied(sd, x, z, yaw, true, ux, uz, devant, arriere)); // (au-dessus du bord tant qu'il ne l'a pas franchi)
+      if (fixe) {
+        // (talon qui attaque, pointe levée de ATTAQUE × ks : la cheville est un peu plus haute et un peu en arrière)
+        const ta = ATTAQUE * ks, dfa = TALON * Math.cos(ta) - CHEVILLE * Math.sin(ta) - TALON, at = out.atterrit[i];
+        at.q = q; at.y = h1 + TALON * Math.sin(ta) + CHEVILLE * Math.cos(ta);
+        at.x = ux * av * A + fz * cote + fx * dfa; at.z = uz * av * A - fx * cote + fz * dfa;
+      }
     }
+    if (st && !leve) st.pieds[i].hs = h; // (sol sous le pied posé : départ de son prochain pas)
     haut += bt * (1 - 0.5 * kd);
     // cheville d'un pied incliné de th (pointe levée : il pivote sur le bord du talon ; talon levé : sur la plante)
     let df = 0, dh = CHEVILLE;
@@ -345,13 +430,26 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       df = PLANTE - PLANTE * Math.cos(al) + y0 * Math.sin(al); dh = H_PLANTE + PLANTE * Math.sin(al) + y0 * Math.cos(al);
     }
     if (!fixe) haut = lev * Math.max(0, Math.cos(s));
-    out.pieds[i].set(x + Math.sin(yaw) * df, h + dh + haut, z + Math.cos(yaw) * df);
+    let yp = h + dh + haut;
+    // pied levé qui descend ou monte une marche (plateforme) : il descend au plus de V_DESCENTE m/s et monte au plus de
+    // V_MONTEE m/s (le bord franchi, il ne tombe pas de 20 cm d'une image à l'autre ; près du bord, il ne bondit pas
+    // dessus dès qu'il quitte le sol ; valeurs non validées)
+    if (st) {
+      const P = st.pieds[i];
+      if (leve && st.dt > 0 && P.hy !== undefined) yp = Math.min(Math.max(yp, P.hy - V_DESCENTE * st.dt), P.hy + V_MONTEE * st.dt);
+      P.hy = yp;
+    }
+    out.pieds[i].set(x + Math.sin(yaw) * df, yp, z + Math.cos(yaw) * df);
     out.roule[i] = th; out.orteils[i] = ort; out.capPieds[i] = yaw;
     // flexion permise au genou de cette jambe (c : part du cycle depuis l'attaque de son talon) : amorti en début
     // d'appui, presque tendu ailleurs (jambe levée : elle n'est limitée qu'à sa longueur)
     const c = leve ? B + u : u - NB;
+    // (fin d'appui : le genou arrière plie de plus en plus jusqu'au décollage des orteils, ≈ 35° pour un pas complet,
+    // moins pour un pas court où le pied arrière reste sous le corps : il ne retient plus le bassin au double appui ;
+    // jambe levée : tendue, elle n'est limitée qu'à sa longueur)
     out.genou[i] = GENOU_TENDU + (c < FIN_AMORTI ? (GENOU_AMORTI - GENOU_TENDU) * Math.sin(Math.PI * c / FIN_AMORTI) ** 2 : 0)
-      + (c > REPLI[0] && c < REPLI[1] ? (GENOU_REPLI - GENOU_TENDU) * Math.sin(Math.PI * (c - REPLI[0]) / (REPLI[1] - REPLI[0])) ** 2 : 0);
+      + (!leve ? (GENOU_REPLI - GENOU_TENDU) * borne(A / A0) * lisse01((c - REPLI[0]) / (REPLI[1] - REPLI[0])) : 0);
+    out.cycle[i] = c;
     if (i === 0) out.bascule = Math.cos(2 * Math.PI * (c - PIC_BASCULE)); // + : hanche gauche plus haute
   }
   // centre du bassin : sur p (il avance à vitesse régulière), pas au milieu des pieds (avec le pied posé fixe, le milieu
@@ -458,6 +556,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   const monte = { t: null, dt: -1, y: null, base: null }; // hauteur du bassin à l'image précédente
   const qMain = [Q(), Q()], kpPrec = [0, 0], lache = [false, false]; // orientation et part de la prise de chaque main
   const roule = { lacet: 0, th: [0, 0], ort: [0, 0] }; // pieds qui déroulent en marchant (allure)
+  const hauteurPose = [0, 0], posee = [false, false]; // bassin que permettra chaque jambe levée à sa pose (poser)
   const capPied = [0, 0]; // orientation de chaque pied par rapport au cap (allure : le pied posé ne tourne pas au sol)
 
   // ---- modèle détaillé
@@ -623,15 +722,58 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       // en marchant : bassin à la hauteur que permet la jambe la plus tendue, chaque genou ne pliant que de ce que
       // permet son temps de pas (genou d'appui qui amortit puis se retend : allure) ; hanches du bassin incliné et
       // tourné (lacet) ; mêlé à l'ancien calcul au départ et à l'arrêt
-      let yg = Infinity;
+      // Jambe levée : elle ne retient pas le bassin pendant son pas (elle se plie, ou reste un peu courte en se tendant
+      // vers l'avant) ; le bassin descend en douceur, dès le milieu du pas, vers la hauteur que permettra la jambe avant
+      // tendue à l'attaque du talon (allure : out.atterrit). Sans cela, la jambe levée qui va chercher loin devant et
+      // redescend tirait le bassin de 3 à 4 cm vers le bas dans les 2 ou 3 dernières images du pas, après une montée
+      // lente. La limite de longueur de chaque jambe reste vraie à toute image (yg).
+      let yg = Infinity, yAppui = Infinity, rampe = Infinity;
+      const at = e.centre ? bal.atterrit : null;
       for (let i = 0; i < 2; i++) {
         const p = e.pieds[i], c = C[i], l1 = L.cuisse[i], l2 = L.jambe[i];
         _w.subVectors(R['thigh' + c], R.pelvis).applyQuaternion(qBassin).multiply(S).applyQuaternion(qCap);
-        const lk = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(bal.genou[i])) * S.y;
+        const leve = at && at[i].q >= 0;
+        const lk = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(leve ? GENOU_TENDU : bal.genou[i])) * S.y;
         const hx = B.x + _w.x - p.x, hz = B.z + _w.z - p.z;
-        yg = Math.min(yg, p.y + Math.sqrt(Math.max(0, lk * lk - hx * hx - hz * hz)) - _w.y);
+        let yi = p.y + Math.sqrt(Math.max(0, lk * lk - hx * hx - hz * hz)) - _w.y;
+        if (leve) { yg = Math.min(yg, yi); continue; }
+        // (talon qui vient de se poser : bassin qui remonte peu à peu depuis sa hauteur à la pose)
+        const cy = bal.cycle ? bal.cycle[i] : 1;
+        if (at && suite && posee[i] && cy < ARRONDI && hauteurPose[i] < yi) yi = hauteurPose[i] + (yi - hauteurPose[i]) * lisse01(cy / ARRONDI);
+        if (!at || cy >= ARRONDI) posee[i] = false;
+        yg = Math.min(yg, yi);
+        yAppui = Math.min(yAppui, yi);
       }
+      for (let i = 0; at && i < 2; i++) {
+        const A = at[i];
+        if (A.q < 0) continue;
+        const c = C[i], l1 = L.cuisse[i], l2 = L.jambe[i];
+        _w.subVectors(R['thigh' + c], R.pelvis).applyQuaternion(qBassin).multiply(S).applyQuaternion(qCap);
+        const lk = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(GENOU_TENDU)) * S.y;
+        // (hanche à la pose : même place par rapport au centre qu'à cette image)
+        const hx = B.x - e.centre.x + _w.x - A.x, hz = B.z - e.centre.z + _w.z - A.z;
+        const yPose = A.y + Math.sqrt(Math.max(0, lk * lk - hx * hx - hz * hz)) - _w.y;
+        if (yAppui === Infinity) yAppui = yPose;
+        hauteurPose[i] = yPose; posee[i] = true;
+      }
+      let ya = yAppui;
+      for (let i = 0; at && i < 2; i++) {
+        if (at[i].q < 0 || hauteurPose[i] >= yAppui) continue;
+        // (marche descendue : le bassin commence à descendre plus tôt, dès le début du pas pour 15 cm ou plus)
+        const q0 = DESCENTE * (1 - borne((yAppui - hauteurPose[i] - 0.05) / 0.1));
+        ya = Math.min(ya, yAppui + (hauteurPose[i] - yAppui) * lisse01((at[i].q - q0) / (1 - q0)));
+      }
+      // (le bassin ne descend pas vers la pose plus vite que V_BASSIN m/s : départ, où le cycle reprend au milieu d'un
+      // pas, ou pose mal prévue ; la longueur des jambes, yg, reste la limite vraie ; valeur non validée)
+      const neuf = e.souffle !== monte.t, yPrec = neuf ? monte.y : monte.base;
+      const dtm = neuf ? (monte.t === null || e.souffle === undefined ? -1 : e.souffle - monte.t) : monte.dt;
+      if (dtm > 0 && dtm < 0.25 && yPrec !== null && ya < yAppui) ya = Math.min(yAppui, Math.max(ya, yPrec - V_BASSIN * dtm));
+      if (yAppui < Infinity) { yg = Math.min(yg, ya); rampe = ya; }
+      for (let i = 0; at && i < 2; i++) if (at[i].q >= 0) hauteurPose[i] = Math.min(hauteurPose[i], ya); // (hauteur à la pose)
       y += (yg - y) * kg;
+      // (descente vers l'attaque du talon suivie même au départ, à l'arrêt et en pas de côté, où l'ancien calcul se mêle
+      // à celui-ci : marche de la plateforme descendue de côté, le bassin ne tombe pas de 12 cm d'une image à l'autre)
+      y = Math.min(y, rampe);
     }
     // en lecture continue, le bassin ne monte pas plus vite que 0,6 m/s (marche de la plateforme montée : il ne
     // remonte pas de 4 cm d'une image à l'autre ; valeur non validée)
@@ -795,7 +937,12 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const Th = P['thigh' + c].subVectors(R['thigh' + c], R.pelvis).applyQuaternion(qBassin).add(R.pelvis); // (bascule)
       const Kn = P['calf' + c], An = P['foot' + c];
       versModele(e.pieds[i], cible);
-      pole.set(s * 0.12, 0, 1);
+      // genou plié vers l'avant du bassin, tourné vers la pointe du pied quand celui-ci est posé de travers (virage :
+      // le pied se pose déjà tourné, allure) : entre les deux, plus près du pied (la jambe tourne avec lui ; part : valeur
+      // non validée)
+      const ap = bal?.capPieds ? 0.65 * borne(angleRamene(bal.capPieds[i] - capM), -1.2, 1.2) : 0;
+      const ca = Math.cos(ap), sa = Math.sin(ap);
+      pole.set(s * 0.12 * ca + sa, 0, -s * 0.12 * sa + ca);
       ik2(Th, cible, L.cuisse[i], L.jambe[i], pole, Kn, An);
       _h.crossVectors(_n, _d);
       repere(_e.subVectors(Kn, Th), _h, D['thigh' + c]).multiply(F0['thigh' + c]);
@@ -863,7 +1010,10 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    * tournait en douceur depuis l'ancien regard, et le côté de la prise des mains venait de la pose d'avant.
    */
   function oublier() {
-    monte.t = null; monte.dt = -1; monte.base = null;
+    monte.t = null; monte.dt = -1; monte.base = null; posee[0] = posee[1] = false;
+    // pieds posés gardés d'une image à l'autre (allure, état dans l'objet de l'appelant, e.balance._pas) : ils repartent
+    // de leurs places nominales, au lieu de se juger d'après le temps et la distance d'avant le saut
+    if (derniere?.balance?._pas) derniere.balance._pas.t = null;
     vue.t = null; vue.brut = null;
     cote[0] = cote[1] = 0;
     kpPrec[0] = kpPrec[1] = 0; lache[0] = lache[1] = false;
