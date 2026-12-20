@@ -24,6 +24,11 @@ import { creerCoupe } from './coupe.js';
 import { QUIZ } from './quiz.js';
 import { installerCouches } from './couches.js';
 
+/* global __VERSION__, __VERSION_DATE__ */
+// Version du site affichée dans la barre du haut (même numéro que l'accueil), pour savoir quelle version on regarde
+const VERSION = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev';
+const DATE_VERSION = typeof __VERSION_DATE__ !== 'undefined' ? __VERSION_DATE__ : '';
+
 const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const CLE_AIDE = 'pieces3d.simulation.aide-vue';
 const CLE_QUIZ = 'pieces3d.simulation.quiz';
@@ -69,7 +74,10 @@ const RACCOURCIS = [
   ['Espace', 'Lecture ou pause'],
   ['← →', 'Étape précédente ou suivante'],
   ['1 à 9', 'Vues'],
-  ['S', 'Suivre la tête'],
+  ['W A S D', 'Se déplacer (Z Q S D sur clavier français)'],
+  ['R / V', 'Monter / descendre'],
+  ['Maj', 'Se déplacer plus vite'],
+  ['T', 'Suivre la tête'],
   ['E', 'Étiquettes des organes'],
   ['C', 'Coupe du trou'],
   ['F', 'Plein écran'],
@@ -99,6 +107,7 @@ function monter(app, id, options, relancer) {
       <a class="sm-retour" href="#" aria-label="Retour aux simulations">${ICONES.prec}<span>Simulations</span></a>
       <div class="sm-titre"><strong>${esc(M.titre)}</strong><span id="sous"></span></div>
       <div class="sm-barre-outils">
+        <span class="sm-version" title="Version du site${DATE_VERSION ? ` (publiée le ${esc(DATE_VERSION)})` : ''}">v${esc(VERSION)}</span>
         <button type="button" class="sm-btn sm-icone" id="plein" aria-pressed="false" aria-label="Plein écran" title="Plein écran (F)" hidden>${ICONES.plein}</button>
         <button type="button" class="sm-btn sm-icone" id="reglages" aria-expanded="false" aria-controls="panReglages" aria-haspopup="dialog" title="Réglages">${ICONES.reglages}<span>Réglages</span></button>
       </div>
@@ -143,7 +152,7 @@ function monter(app, id, options, relancer) {
           </div>
           <div class="sm-vues" role="group" aria-label="Vues">
             <span id="vues" class="sm-segments"></span>
-            <button type="button" class="sm-btn" id="suivre" aria-pressed="false" title="Suivre la tête (S)">Suivre la tête</button>
+            <button type="button" class="sm-btn" id="suivre" aria-pressed="false" title="Suivre la tête (T)">Suivre la tête</button>
             <button type="button" class="sm-btn" id="etiquettes" aria-pressed="false" title="Étiquettes (E)" hidden>Étiquettes</button>
             <button type="button" class="sm-btn" id="coupe" aria-pressed="false" title="Coupe du trou : le carottier au fond du trou (C)" hidden>Coupe du trou</button>
             ${Object.entries(M.options || {}).map(([k]) => `<button type="button" class="sm-btn" data-bascule="${k}" aria-pressed="${options.includes(k)}">${k === 'compresseurs' ? 'Compresseurs' : esc(k)}</button>`).join('')}
@@ -209,8 +218,8 @@ function monter(app, id, options, relancer) {
         <h2 id="aideTitre">Regarder la machine</h2>
         <ul class="sm-gestes">
           <li><b>Tourner</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec la souris'}</span></li>
-          <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris'}</span></li>
-          <li><b>Déplacer</b><span>${tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'}</span></li>
+          <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris, vers l\'endroit pointé ; elle continue d\'avancer tout près'}</span></li>
+          <li><b>Déplacer</b><span>${tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit, ou W A S D au clavier'}</span></li>
           <li><b>Étapes</b><span>${tactile ? 'Toucher' : 'Cliquer'} une étape pour y revenir ; Pas à pas s'arrête à la fin de chaque étape</span></li>
         </ul>
         <h3>Raccourcis clavier</h3>
@@ -335,6 +344,9 @@ function monter(app, id, options, relancer) {
 
   const N = m.etapes.length;
   const reprise = typeof m.allerEtape === 'function';
+  // un saut d'étape (Précédent, Suivant, frise, répétition, adresse) remet la porte et le mandrin d'un coup : les sons de
+  // manœuvre (sons.js) ne doivent pas le prendre pour une manœuvre
+  if (reprise) { const allerEtape0 = m.allerEtape; m.allerEtape = (i) => { sons.recaler(); return allerEtape0(i); }; }
   let pause = false, accel = INFO.accelDefaut, suivi = false;
   let pasAPas = false, repete = null, enAttente = false; // enAttente : pas à pas arrêté en fin d'étape
   let quizOn = lire(CLE_QUIZ) === '1', demo = false, demoT = 0, demoVue = 0; // quiz de fin d'étape, mode démo
@@ -418,6 +430,8 @@ function monter(app, id, options, relancer) {
   $('#vues').addEventListener('click', (ev) => { const b = ev.target.closest('[data-vue]'); if (b) vue(b.dataset.vue); });
   if (!m.suivre) bSuivre.hidden = true;
   bSuivre.addEventListener('click', () => majSuivi(!suivi));
+  // se déplacer au clavier : on quitte le suivi de la tête (sinon la vue serait ramenée vers elle)
+  sc.surDeplacement(() => { if (suivi) majSuivi(false); });
   $$('[data-bascule]').forEach((b) => b.addEventListener('click', () => {
     const k = b.dataset.bascule;
     const opts = options.includes(k) ? options.filter((x) => x !== k) : [...options, k];
@@ -630,7 +644,7 @@ function monter(app, id, options, relancer) {
     else if (k === 'ArrowLeft') { fait(); precedente(); }
     else if (k === 'ArrowRight') { fait(); suivante(); }
     else if (/^[1-9]$/.test(k)) { if (cles[Number(k) - 1]) { fait(); vue(cles[Number(k) - 1]); } }
-    else if (k === 's' || k === 'S') { if (!bSuivre.hidden) { fait(); bSuivre.click(); } }
+    else if (k === 't' || k === 'T') { if (!bSuivre.hidden) { fait(); bSuivre.click(); } }
     else if (k === 'e' || k === 'E') { const b = $('#etiquettes'); if (b && !b.hidden) { fait(); b.click(); } }
     else if (k === 'f' || k === 'F') { if (pleinEcranPossible()) { fait(); basculerPleinEcran(); } }
     else if (k === 'm' || k === 'M') { fait(); basculerSon(); }
@@ -641,6 +655,8 @@ function monter(app, id, options, relancer) {
 
   let tHud = 0;
   const silence = { moteur: 0, rotation: 0, eau: 0, air: 0, frappe: 0, roc: 0, pompe: 0 };
+  // volume des sons selon la distance de la caméra à la machine (tête suivie, relue 4 fois par seconde) et à la porte
+  const oreille = { position: sc.camera.position, machine: null };
   sc.surImage((dt, t) => {
     const avant = m.etape;
     if (!pause) m.avancer(dt, accel);
@@ -658,7 +674,7 @@ function monter(app, id, options, relancer) {
     if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
     fx.maj(pause ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
-    sons.maj(pause ? silence : m.son(), dt);
+    sons.maj(pause ? silence : m.son(), dt, oreille);
     sc.trembler(pause ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
     majPhase();
@@ -668,7 +684,7 @@ function monter(app, id, options, relancer) {
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
     $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;
     tHud -= dt;
-    if (tHud <= 0) { tHud = 0.25; majMesures(); }
+    if (tHud <= 0) { tHud = 0.25; majMesures(); if (sons.actif && m.suivre) oreille.machine = m.suivre(); }
   });
   // rangée qui défile (téléphone) : bord estompé tant qu'il reste des commandes à droite
   const defile = $('#defile');
@@ -682,7 +698,7 @@ function monter(app, id, options, relancer) {
   $('#cycle').hidden = false;
   majDefile();
   // accès pour les essais automatisés (scripts de capture)
-  window.__sim = { sc, m, gal, fx, get coupe() { return coupe; } };
+  window.__sim = { sc, m, gal, fx, sons, creerSons, get coupe() { return coupe; } };
   // étiquettes 3D des organes (bouton « Étiquettes », touche E) : la machine donne ses repères par m.reperes()
   if (m.reperes) etiquettes = installerEtiquettes({ racine: app.querySelector('.sm-sim'), sc, m, bouton: $('#etiquettes') });
   // ---------------------------------------------------------------- quiz de fin d'étape (quiz.js)
@@ -694,13 +710,23 @@ function monter(app, id, options, relancer) {
     $('#quiz').addEventListener('click', () => { quizOn = !quizOn; ecrire(CLE_QUIZ, quizOn ? '1' : null); $('#quiz').setAttribute('aria-checked', String(quizOn)); });
   }
   let quizPause = false, Qc = null; // lecture qui tournait avant la question (elle reprend après), question posée
-  function poserQuestion(i) {
-    const Q = (Qc = QUIZ[id][i]);
+  // Plusieurs questions par étape (quiz.js) : elles viennent dans un ordre mélangé, sans en répéter une avant d'avoir
+  // posé toutes celles de l'étape. Les choix sont aussi mélangés à l'affichage (data-k garde leur rang dans quiz.js).
+  const melanger = (l) => { for (let a = l.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [l[a], l[b]] = [l[b], l[a]]; } return l; };
+  const tirages = {};
+  function questionDe(i, k) {
+    const liste = [].concat(QUIZ[id][i]);
+    if (k != null) return liste[k % liste.length];
+    if (!tirages[i]?.length) tirages[i] = melanger(liste.map((_, j) => j));
+    return liste[tirages[i].shift()];
+  }
+  function poserQuestion(i, k) {
+    const Q = (Qc = questionDe(i, k));
     quizPause = !pause;
     pause = true; majLecture();
     $('#quizEtape').textContent = `fin de l'étape ${i + 1} : ${m.etapes[i].titre}`;
     $('#quizQ').textContent = Q.q;
-    $('#quizChoix').innerHTML = Q.choix.map((c, k) => `<button type="button" class="sm-btn" data-k="${k}">${esc(c)}</button>`).join('');
+    $('#quizChoix').innerHTML = melanger(Q.choix.map((c, j) => `<button type="button" class="sm-btn" data-k="${j}">${esc(c)}</button>`)).join('');
     $('#quizPourquoi').hidden = true;
     $('#quizSuite').hidden = true;
     $('#quizPasser').hidden = false;
@@ -712,9 +738,10 @@ function monter(app, id, options, relancer) {
     if (!b || !$('#quizSuite').hidden) return;
     const Q = Qc;
     const k = Number(b.dataset.k);
-    $$('#quizChoix button').forEach((x, j) => { x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
+    $$('#quizChoix button').forEach((x) => { const j = Number(x.dataset.k); x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
     const p = $('#quizPourquoi');
-    p.innerHTML = `<strong>${k === Q.bonne ? 'Bonne réponse.' : 'Pas tout à fait.'}</strong> ${esc(Q.pourquoi)}`;
+    p.innerHTML = `<strong>${k === Q.bonne ? 'Bonne réponse.' : 'Pas tout à fait.'}</strong> ${esc(Q.pourquoi)}`
+      + (Q.aValider ? '<small class="sm-quiz-avalider">Question ajoutée, à valider par le formateur.</small>' : '');
     emettre('quiz', { bonne: k === Q.bonne, question: Q.q });
     p.hidden = false;
     $('#quizSuite').hidden = false;
@@ -724,6 +751,11 @@ function monter(app, id, options, relancer) {
   const fermerQuiz = () => { carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; };
   $('#quizSuite').addEventListener('click', fermerQuiz);
   $('#quizPasser').addEventListener('click', fermerQuiz);
+  // essais automatisés : poser la question k de la fin de l'étape i ; rang affiché de la bonne réponse
+  if (QUIZ[id]) Object.assign(window.__sim, {
+    quiz: (i, k) => poserQuestion(i, k),
+    quizBonne: () => [...$$('#quizChoix button')].findIndex((x) => Number(x.dataset.k) === Qc?.bonne),
+  });
 
   // ---------------------------------------------------------------- lien vers l'étape en cours
 

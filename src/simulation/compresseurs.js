@@ -110,7 +110,9 @@ export async function charger({ progres, pause }) {
     if (e.p2 >= 350) e.charge2 = false;
     if (e.p2 <= 300) e.charge2 = true;
     if (e.p1 < 45) e.charge2 = false;
-    e.p2 += ((e.charge2 ? 48 * e.v2 * Math.min(1, e.p1 / 90) : 0) - e.demande * 55 - 0.8) * dt;
+    // demande du marteau un peu sous le débit du surcompresseur en charge : en forage continu, la pression fléchit un
+    // peu (entre 300 et 350 psi) au lieu de tomber jusqu'à celle du R-55 (valeurs non validées)
+    e.p2 += ((e.charge2 ? 48 * e.v2 * Math.min(1, e.p1 / 90) : 0) - e.demande * 44 - 0.8) * dt;
     if (!e.charge2 && e.p2 > 340) e.purge2 = 1;
     e.p2 = Math.max(e.p1 * (e.v2 > 0.2 ? 1 : 0.95), Math.min(355, e.p2));
     e.purge1 = Math.max(0, e.purge1 - dt * 0.8);
@@ -164,7 +166,9 @@ export async function charger({ progres, pause }) {
       return [
         // régulation du R-55 et entrée du surcompresseur : valeurs des fiches, non validées ; 350 psi : manuel du surcompresseur
         ['R-55', `${Math.round(e.p1)} psi* · ${e.v1 < 0.95 ? 'démarrage' : e.charge1 ? 'en charge' : 'à vide'}`, 'note'],
-        ['Surcompresseur', e.v2 < 0.05 ? 'arrêté' : `${Math.round(e.p1)}* → ${Math.round(e.p2)} psi · ${e.charge2 ? 'en charge' : 'à vide'}`, e.v2 < 0.05 ? false : 'note'],
+        // la pression d'entrée du surcompresseur est celle du R-55 (ligne du dessus) : seule la sortie est affichée,
+        // pour que la ligne tienne dans le panneau
+        ['Surcompresseur', e.v2 < 0.05 ? 'arrêté' : `${Math.round(e.p2)} psi · ${e.charge2 ? 'en charge' : 'à vide'}`],
         ['Demande du marteau', e.demande > 0.6 ? 'forte (forage)' : e.demande > 0.1 ? 'faible' : 'aucune'],
         ['Moteurs', `${Math.round(e.v1 * 1780)} / ${Math.round(e.v2 * 1780)} tr/min`],
       ];
@@ -186,6 +190,11 @@ export function joindre(f, c) {
   const x0 = Math.min(f.galerie.x0, xc + bc.min.x - 2);
   const objet = new THREE.Group();
   objet.add(f.objet, c.objet);
+  // Les compresseurs tournent déjà quand la foreuse commence à forer (le marteau ne frappe pas sans air) : une minute
+  // de marche simulée d'avance, sans image et sans demande d'air, pour que le R-55 et le surcompresseur soient en
+  // pression dès le départ ; puis la demande suit le forage.
+  c.lier(() => false);
+  for (let i = 0; i < 600; i++) c.avancer(0.1, 1);
   c.lier(() => (f.estForage ? f.estForage() : false));
   return {
     ...f,
@@ -193,7 +202,8 @@ export function joindre(f, c) {
     galerie: { ...f.galerie, x0, longueur: f.galerie.longueur + (f.galerie.x0 - x0), largeur: Math.max(f.galerie.largeur, c.galerie.largeur) },
     vues: {
       ...f.vues,
-      compresseurs: { nom: 'Compresseurs', pos: [xc + 4.6, 2.6, zc + 3.2], cible: [xc, 0.8, zc] },
+      // nom différent de l'interrupteur d'option « Compresseurs » de la barre (deux boutons de même nom sinon)
+      compresseurs: { nom: 'R-55 et surcompr.', pos: [xc + 4.6, 2.6, zc + 3.2], cible: [xc, 0.8, zc] },
     },
     get etape() { return f.etape; },
     avancer(dt, accel) { f.avancer(dt, accel); c.avancer(dt, 1); },

@@ -415,8 +415,10 @@ export function creerScene(conteneur, qualite) {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.maxPolarAngle = Math.PI * 0.53;
-  controls.minDistance = 0.6;
+  controls.minDistance = 0.25;
   controls.maxDistance = 14;
+  // la molette (ou le pincement) rapproche vers l'endroit pointé, pas seulement vers le centre de l'orbite
+  controls.zoomToCursor = true;
   controls.rotateSpeed = qualite.tactile ? 0.6 : 0.8;
   controls.zoomSpeed = 0.9;
   controls.screenSpacePanning = true;
@@ -506,6 +508,76 @@ export function creerScene(conteneur, qualite) {
     return c;
   }
 
+  // ---------------------------------------------------------------- se déplacer librement
+  // Clavier (ordinateur) : W A S D (Z Q S D sur un clavier français : même place) pour avancer, reculer et aller de
+  // côté à hauteur constante, R pour monter, V pour descendre, Maj pour aller plus vite. La caméra et le point visé
+  // bougent ensemble : on se promène dans la galerie au lieu de tourner autour d'un seul point.
+  const touches = new Set();
+  const DEPLACE = { KeyW: 1, KeyS: 1, KeyA: 1, KeyD: 1, KeyR: 1, KeyV: 1 };
+  let surDeplacement = null; // prévient l'écran (ex. : arrêter « Suivre la tête »)
+  const champ = (t) => t?.closest?.('input, select, textarea, [contenteditable=""], [contenteditable="true"]');
+  const toucheBas = (ev) => {
+    if (!DEPLACE[ev.code] || ev.ctrlKey || ev.metaKey || ev.altKey || champ(ev.target)) return;
+    touches.add(ev.code);
+    ev.preventDefault();
+    ev.stopImmediatePropagation(); // pas de raccourci de l'écran sur ces touches
+  };
+  const toucheHaut = (ev) => { touches.delete(ev.code); };
+  const toutLacher = () => touches.clear();
+  window.addEventListener('keydown', toucheBas, true);
+  window.addEventListener('keyup', toucheHaut, true);
+  window.addEventListener('blur', toutLacher);
+  const avant = new THREE.Vector3(), cote = new THREE.Vector3(), pas = new THREE.Vector3(), avantPos = new THREE.Vector3();
+  const HAUT = new THREE.Vector3(0, 1, 0);
+
+  /** Déplace la caméra et le point visé ensemble ; la caméra reste dans la galerie. */
+  function deplacer(v) {
+    avantPos.copy(camera.position);
+    camera.position.add(v);
+    borner(camera.position);
+    controls.target.add(pas.subVectors(camera.position, avantPos));
+  }
+
+  function majClavier(dt, rapide) {
+    if (!touches.size) return;
+    if (document.activeElement && champ(document.activeElement)) { touches.clear(); return; }
+    camera.getWorldDirection(avant);
+    avant.y = 0;
+    if (avant.lengthSq() < 1e-6) avant.set(0, 0, -1);
+    avant.normalize();
+    cote.crossVectors(avant, HAUT).normalize();
+    const v = new THREE.Vector3();
+    if (touches.has('KeyW')) v.add(avant);
+    if (touches.has('KeyS')) v.sub(avant);
+    if (touches.has('KeyD')) v.add(cote);
+    if (touches.has('KeyA')) v.sub(cote);
+    if (touches.has('KeyR')) v.y += 1;
+    if (touches.has('KeyV')) v.y -= 1;
+    if (v.lengthSq() === 0) return;
+    vise.pos = vise.cible = null; // une vue en cours de route est abandonnée
+    surDeplacement?.();
+    deplacer(v.normalize().multiplyScalar((rapide ? 4 : 1.4) * dt)); // m/s : pas de marche, Maj = pressé
+  }
+  let majRapide = false;
+  const suivreMaj = (ev) => { majRapide = ev.shiftKey; };
+  window.addEventListener('keydown', suivreMaj);
+  window.addEventListener('keyup', suivreMaj);
+
+  // Molette : arrivé tout près du point visé, la caméra ne bloquait plus (distance minimale) ; elle passe maintenant
+  // au travers et continue d'avancer vers l'endroit pointé par la souris.
+  const rayon = new THREE.Raycaster();
+  const souris = new THREE.Vector2();
+  const molette = (ev) => {
+    if (ev.deltaY >= 0 || ev.ctrlKey) return;
+    if (camera.position.distanceTo(controls.target) > controls.minDistance * 1.6) return;
+    const r = renderer.domElement.getBoundingClientRect();
+    souris.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    rayon.setFromCamera(souris, camera);
+    vise.pos = vise.cible = null;
+    deplacer(rayon.ray.direction.clone().multiplyScalar(Math.min(0.2, Math.abs(ev.deltaY) * 0.001 + 0.04)));
+  };
+  renderer.domElement.addEventListener('wheel', molette, { passive: true });
+
   /** Rejoint une vue (position de la caméra, point visé) en douceur.
    *  recul : recul maximal de la caméra sur un écran en hauteur (1 : vue prise telle quelle). */
   function allerA(pos, cible, instant = false, recul = 1.8) {
@@ -540,6 +612,43 @@ export function creerScene(conteneur, qualite) {
 
   function rendre(dt) {
     if (composer) { composer.finition.uniforms.temps.value = horloge.t % 100; composer.render(dt); } else renderer.render(scene, camera);
+  }
+  // Rendus de préparation (préparer) : programmes compilés d'avance, dans la bonne variante. Avec le post-traitement
+  // (qualité haute), la scène est toujours dessinée dans une cible de rendu (couleurs linéaires, sans rendu des tons :
+  // l'OutputPass les fait) : ses programmes ne sont pas ceux de la toile. compileAsync, appelé sans cible, compilait
+  // ceux de la toile (jamais servis), et les bons se compilaient pendant la première image où l'objet paraissait.
+  let cible1 = null, matPrep = null;
+  /** f() appelé avec, pour cible de rendu, une cible d'un pixel quand la scène est dessinée par le post-traitement. */
+  function surCible(f) {
+    if (!composer) return f();
+    const avant = renderer.getRenderTarget();
+    renderer.setRenderTarget(cible1 ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+    try { return f(); } finally { renderer.setRenderTarget(avant); }
+  }
+  /** Programmes qu'un objet o pas encore dans la scène demandera et que compile() ne couvre pas : profondeur des ombres
+   *  (peau animée des personnages : variante propre) et passe des normales de l'occlusion ambiante (GTAO). Rendu de
+   *  préparation sur une cible d'un pixel, o seul dessiné (les autres maillages mis hors calque le temps du rendu ; les
+   *  lumières gardées : mêmes programmes), avec la matière des normales du GTAO en remplacement (qualité haute ; en
+   *  moyenne, une matière simple : seules les ombres comptent). Rien ne change à l'écran ; la carte d'ombre, redessinée à
+   *  chaque image, est refaite à l'image suivante. Qualité basse (ni ombres ni GTAO) : rien à faire. */
+  function prechaufferObjet(o) {
+    if (o.parent || (!renderer.shadowMap.enabled && !gtao)) return;
+    const masques = [], fixes = [];
+    scene.traverse((c) => { if (c.isMesh || c.isLine || c.isPoints || c.isSprite) { masques.push([c, c.layers.mask]); c.layers.mask = 0; } });
+    o.traverse((c) => { fixes.push([c, c.frustumCulled]); c.frustumCulled = false; });
+    const avant = renderer.getRenderTarget(), remplace = scene.overrideMaterial;
+    scene.add(o);
+    scene.overrideMaterial = gtao ? gtao.normalMaterial : (matPrep ||= new THREE.MeshBasicMaterial());
+    renderer.setRenderTarget(cible1 ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+    try {
+      renderer.render(scene, camera);
+    } finally {
+      renderer.setRenderTarget(avant);
+      scene.overrideMaterial = remplace;
+      scene.remove(o);
+      for (const [c, m] of masques) c.layers.mask = m;
+      for (const [c, f] of fixes) c.frustumCulled = f;
+    }
   }
   const majs = new Set();
   let enCours = true, dernier = performance.now(), prepare = false, tDessin = 0, tMesure = 0;
@@ -645,6 +754,7 @@ export function creerScene(conteneur, qualite) {
     dernier = now;
     horloge.t += dt;
     for (const f of majs) f(dt, horloge.t);
+    majClavier(dt, majRapide);
     // Caméra : vue visée (rapprochement amorti, indépendant du nombre d'images par seconde), puis suivi.
     const k = 1 - Math.exp(-dt * 3.2);
     if (vise.pos) {
@@ -677,6 +787,8 @@ export function creerScene(conteneur, qualite) {
     renderer, scene, camera, controls, projecteur, appoint, hemi,
     allerA,
     suivre(f) { suivre = f; },
+    /** f() appelée quand on se déplace au clavier. */
+    surDeplacement(f) { surDeplacement = f; },
     trembler(a) { tremble = calme.matches ? 0 : a; },
     /** Image PNG de la vue 3D seule (sans l'interface) : rendue puis lue dans la même tâche (tampon WebGL). */
     capturer() {
@@ -688,12 +800,35 @@ export function creerScene(conteneur, qualite) {
     /** Prépare l'affichage. Sans objet : toute la scène, avant de la montrer (sous l'écran de chargement) : les
      *  matériaux se compilent en parallèle quand le navigateur le permet, rien n'est dessiné pendant ce temps, puis
      *  une image est rendue (textures envoyées à la carte graphique, ombres et post-traitement prêts). Avec un objet
-     *  (o) pas encore dans la scène : ses matériaux, avec les lumières de la scène, pour qu'il apparaisse sans arrêter
-     *  l'image. Sans effet visible si le navigateur ne compile pas en parallèle (compilé au premier rendu). */
+     *  (o) pas encore dans la scène : ses matériaux, avec les lumières de la scène, et ses textures, pour qu'il
+     *  apparaisse sans arrêter l'image. Sans effet visible si le navigateur ne compile pas en parallèle (compilé au
+     *  premier rendu). */
     async preparer(o = null) {
-      if (o) { try { await renderer.compileAsync(o, camera, scene); } catch { /* compilé au premier rendu */ } return; }
+      if (o) {
+        // (synchrone, avant toute attente : l'appelant change la scène juste après l'appel, voir personnage.js)
+        let compile = null;
+        try {
+          prechaufferObjet(o);
+          compile = surCible(() => renderer.compileAsync(o, camera, scene));
+        } catch { /* compilé au premier rendu */ }
+        try { await compile; } catch { /* compilé au premier rendu */ }
+        // ses textures (parties visibles) envoyées à la carte graphique avant son arrivée, par petits paquets (tâches
+        // de 8 ms au plus, valeur non validée) : l'image où il apparaît n'a plus à les envoyer toutes d'un coup
+        const tex = new Set();
+        o.traverseVisible((m) => { for (const mat of [].concat(m.material || [])) for (const v of Object.values(mat)) if (v?.isTexture) tex.add(v); });
+        let t0 = performance.now();
+        for (const t of tex) {
+          if (performance.now() - t0 > 8) {
+            await new Promise((r) => setTimeout(r, 0));
+            if (!enCours) return;
+            t0 = performance.now();
+          }
+          try { renderer.initTexture(t); } catch { /* envoyée au premier rendu */ }
+        }
+        return;
+      }
       prepare = true;
-      try { await renderer.compileAsync(scene, camera); } catch { /* compilé au premier rendu */ }
+      try { await surCible(() => renderer.compileAsync(scene, camera)); } catch { /* compilé au premier rendu */ }
       if (!enCours) return;
       try { rendre(0); } catch { /* l'image suivante réessaie */ }
       prepare = false;
@@ -731,6 +866,12 @@ export function creerScene(conteneur, qualite) {
       noteEconomie(false);
       ro.disconnect();
       controls.dispose();
+      window.removeEventListener('keydown', toucheBas, true);
+      window.removeEventListener('keyup', toucheHaut, true);
+      window.removeEventListener('blur', toutLacher);
+      window.removeEventListener('keydown', suivreMaj);
+      window.removeEventListener('keyup', suivreMaj);
+      renderer.domElement.removeEventListener('wheel', molette);
       scene.traverse((o) => {
         o.geometry?.dispose?.();
         for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose?.(); }

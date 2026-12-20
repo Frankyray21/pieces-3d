@@ -10,6 +10,10 @@
 // Rock Wall » pour les parois, le toit et le front, boue piétinée pour le sol, projetés en coordonnées de la visite,
 // en pavage hexagonal (aucune répétition visible) ; le bois du plancher est encrassé (boue, huile, crasse) comme à
 // l'étape 18 ; le treillis reçoit la lumière renvoyée par le roc (sans quoi ses fils sortent noirs).
+// Ambiance de galerie (lot 3, sans rien ajouter au décor) : roc, treillis et sangles mouillés et plus sombres près du
+// front (eau de forage), suintements le long des parois, flaques dans la boue de la galerie, film d'eau luisant sur
+// l'avant du plancher sous la foreuse, faux halo des luminaires du toit dans l'air humide, brouillard de galerie où se
+// perd le fond (couleur du fond de scène comprise).
 //
 // Repère de la visite : X le long de la galerie, front de taille vers X négatif (x ≈ −0,29), plancher de x = 0 à
 // 9,9 m, dessus du plancher à 9 po (0,229 m). Repère de la simulation : front vers +X (comme les autres
@@ -18,7 +22,11 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { fichier } from './outils.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { retoucherRack } from './rack-tiges.js';
+import { retoucherSeau } from './seau-graisse.js';
+import { retoucherBuse } from './buse-boyau.js';
+import { BRUME, geoCone, matFaisceau, horsOcclusion as faisceauHorsOcclusion } from './faisceaux.js';
 
 export const X_VISITE = 2.0;
 export const PONT = 9 * 0.0254; // dessus du plancher
@@ -69,7 +77,7 @@ void pdHex(vec2 st, out vec3 w, out vec2 a, out vec2 b, out vec2 c) {
 // lues ailleurs dans le relevé, une sur deux en miroir ; trois projections (front, toit, parois) mêlées selon le relief.
 // Couleur ramenée vers le gris (saturation 0,3, clarté 0,85), relief des normales × 1,35, occlusion sur la lumière.
 const F_ROC = `
-uniform sampler2D rcC; uniform sampler2D rcN; uniform sampler2D rcO;
+uniform sampler2D rcC; uniform sampler2D rcN; uniform sampler2D rcO; uniform sampler2D pdBr; uniform float uHumid;
 ${F_COMMUN}
 vec4 rcHexT(vec2 v) { vec3 h = pdH3(vec3(v, 13.0)); return vec4(h.xy, h.z < 0.5 ? -1.0 : 1.0, 0.0); }
 void rcProj(vec2 q, vec2 gx, vec2 gy, out vec3 c, out vec2 n, out vec3 o) {
@@ -104,26 +112,39 @@ void rcMega(vec3 p, vec3 N, vec3 dx, vec3 dy, out vec3 col, out vec3 nW, out vec
   nW = f.x * vec3(0.0, nX.y, -sx * nX.x) + f.y * vec3(nY.x, 0.0, -nY.y) + f.z * vec3(sz * nZ.x, nZ.y, 0.0); }
 `;
 const F_ROC_COUL = `
-vec3 pdNw; float pdAOi;
+vec3 pdNw; float pdAOi; float pdMouil;
 { vec3 p = vVw; vec3 N = normalize(vVn); vec3 gx = dFdx(p), gy = dFdy(p);
   vec3 mc; vec3 mn; vec3 mo; rcMega(p, N, gx, gy, mc, mn, mo);
   float vari = pdBruit(p * 0.29) * 0.6 + pdBruit(p * 0.083 + 7.1) * 0.4;   // clarté variée à grande échelle (3 à 14 m) : ± 10 %
   vec3 col = pow(mc, vec3(2.2)); col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 0.3) * 0.85 * (1.0 + 0.1 * (vari * 2.0 - 1.0));
   float aoD = mix(1.0, mo.r, 0.85);
   // pied de paroi : boue séchée sur le bas des parois (jusqu'à 0,5 m environ)
-  float pied = (1.0 - smoothstep(0.08, 0.55 + 0.25 * vari, p.y)) * (1.0 - smoothstep(0.6, 0.9, abs(N.y)));
+  float paroi = 1.0 - smoothstep(0.6, 0.9, abs(N.y));
+  float pied = (1.0 - smoothstep(0.08, 0.55 + 0.25 * vari, p.y)) * paroi;
   col = mix(col, vec3(0.085, 0.076, 0.064), pied * 0.65);
-  diffuseColor.rgb = col * aoD; roughnessFactor = mix(mo.g, 0.95, pied * 0.5); metalnessFactor = 0.0;
-  pdAOi = mo.r / max(aoD, 0.05); pdNw = normalize(N + mn * 1.35); }
+  float rug = mix(mo.g, 0.95, pied * 0.5);
+  // Roc mouillé (aspect ; distances et teintes : valeurs non validées). Le front et les 3 ou 4 premiers mètres de la
+  // galerie reçoivent l'eau de forage (brume, éclaboussures) : roc plus sombre et luisant, surtout dans les creux du
+  // relief où l'eau reste. Plus loin, le roc suinte par traînées verticales (eau de la roche sous les fissures) ;
+  // près du front, la boue du pied des parois est mouillée. Avec le temps de forage (uHumid, 0 → 1 : lot 4), la zone
+  // mouillée gagne vers l'entrée (de 4 à 7,5 m du front), le roc mouillé fonce et de nouvelles traînées apparaissent.
+  float creux = 1.0 - smoothstep(0.3, 0.65, mo.b);
+  float front = 1.0 - smoothstep(0.6, 4.0 + 3.5 * uHumid, p.x + 0.29 + (vari - 0.5) * 2.0);
+  float trainee = smoothstep(0.62 - 0.07 * uHumid, 0.8, texture2D(pdBr, vec2((p.x + p.z) * 5.0, p.y * 0.35) / 64.0 + 0.37).r) * paroi * (0.45 + 0.55 * creux);
+  float mouil = clamp(front * (0.45 + 0.2 * uHumid + 0.55 * creux) + trainee * 0.8 + pied * (0.25 + 0.6 * front), 0.0, 1.0);
+  col *= 1.0 - (0.5 + 0.08 * uHumid) * mouil;
+  rug = mix(rug, 0.24 + 0.24 * (1.0 - creux), mouil);
+  diffuseColor.rgb = col * aoD; roughnessFactor = rug; metalnessFactor = 0.0;
+  pdAOi = mo.r / max(aoD, 0.05); pdNw = normalize(N + mn * 1.35 * (1.0 - 0.4 * mouil)); pdMouil = mouil; }
 `;
 
 // Sol de la galerie : boue piétinée (relevé Poly Haven « Brown Mud 03 ») : un tour = 1,3 m, cellules de 0,6 m tournées
 // au hasard ; teinte du relevé ramenée à 45 % vers le gris du roc, comme dans la visite.
 const F_SOL = `
-uniform sampler2D phA; uniform sampler2D phB;
+uniform sampler2D phA; uniform sampler2D phB; uniform sampler2D pdBr; uniform float uHumid;
 ${F_COMMUN}
 vec3 phHexT(vec2 v) { vec3 h = pdH3(vec3(v, 29.0)); return vec3(h.xy, h.z * 6.2831853); }
-void phBoue(vec2 q, vec2 gx, vec2 gy, out vec3 cro, out vec2 n) {
+void phBoue(vec2 q, vec2 gx, vec2 gy, out vec3 cro, out vec2 n, out float h) {
   vec3 w; vec2 v1; vec2 v2; vec2 v3; pdHex(q * ${(1.3 / 0.6).toFixed(5)}, w, v1, v2, v3); vec3 T1 = phHexT(v1), T2 = phHexT(v2), T3 = phHexT(v3);
   vec2 q1 = pdRot(q, T1.z) + T1.xy, q2 = pdRot(q, T2.z) + T2.xy, q3 = pdRot(q, T3.z) + T3.xy;
   vec2 a1 = pdRot(gx, T1.z), b1 = pdRot(gy, T1.z), a2 = pdRot(gx, T2.z), b2 = pdRot(gy, T2.z), a3 = pdRot(gx, T3.z), b3 = pdRot(gy, T3.z);
@@ -134,44 +155,64 @@ void phBoue(vec2 q, vec2 gx, vec2 gy, out vec3 cro, out vec2 n) {
   if (f.x > 0.0) cro += f.x * textureGrad(phA, q1, a1, b1).rgb;
   if (f.y > 0.0) cro += f.y * textureGrad(phA, q2, a2, b2).rgb;
   if (f.z > 0.0) cro += f.z * textureGrad(phA, q3, a3, b3).rgb;
-  n = f.x * pdRot(n1.xy * 2.0 - 1.0, -T1.z) + f.y * pdRot(n2.xy * 2.0 - 1.0, -T2.z) + f.z * pdRot(n3.xy * 2.0 - 1.0, -T3.z); }
+  n = f.x * pdRot(n1.xy * 2.0 - 1.0, -T1.z) + f.y * pdRot(n2.xy * 2.0 - 1.0, -T2.z) + f.z * pdRot(n3.xy * 2.0 - 1.0, -T3.z);
+  h = f.x * n1.b + f.y * n2.b + f.z * n3.b; }
 `;
 const F_SOL_COUL = `
-vec3 pdNw; float pdAOi;
+vec3 pdNw; float pdAOi; float pdMouil;
 { vec3 p = vVw; vec3 N = normalize(vVn); float up = smoothstep(0.6, 0.9, N.y);
   float b1 = pdBruit(p * 0.55), b2 = pdBruit(p * 1.7 + 3.1);
   vec3 col = mix(vec3(0.076, 0.067, 0.055), vec3(0.094, 0.085, 0.07), b1) * (0.84 + 0.32 * b2);   // boue tassée, marbrée
-  vec3 cro; vec2 n; phBoue(p.xz / 1.3, dFdx(p).xz / 1.3, dFdy(p).xz / 1.3, cro, n);
+  vec3 cro; vec2 n; float h; phBoue(p.xz / 1.3, dFdx(p).xz / 1.3, dFdy(p).xz / 1.3, cro, n, h);
   vec3 phL = pow(cro.r, 2.2) * mix(vec3(1.0), vec3(1.266, 0.963, 0.585), 0.45) * (0.86 + 0.28 * b1) * (0.94 + 0.12 * b2) * mix(1.0, cro.b, 0.55);
   col = mix(col, phL, up);
-  diffuseColor.rgb = col; roughnessFactor = mix(0.88, clamp(cro.g * 1.1 + 0.1, 0.0, 1.0), up); metalnessFactor = 0.0;
-  pdAOi = mix(1.0, cro.b, 0.6 * up); pdNw = normalize(N + vec3(n.x, 0.0, -n.y) * up); }
+  float rug = mix(0.88, clamp(cro.g * 1.1 + 0.1, 0.0, 1.0), up);
+  // Eau dans les creux de la boue (aspect ; niveaux : valeurs non validées) : flaques lisses et sombres qui renvoient les
+  // lampes, entourées de boue mouillée ; plus d'eau près du front (eau de forage) que vers l'entrée de la galerie.
+  // Avec le temps de forage (uHumid), l'eau monte dans les creux : les flaques s'élargissent, surtout près du front.
+  float niv = 0.22 + 0.34 * texture2D(pdBr, vec2(p.x * 0.42, p.z * 0.6) / 64.0 + 0.71).r
+    + (0.18 + 0.1 * uHumid) * (1.0 - smoothstep(0.5, 4.0 + 3.0 * uHumid, p.x + 0.29)) + 0.05 * uHumid;
+  float flq = up * (1.0 - smoothstep(niv - 0.045, niv + 0.01, h));
+  float hum = up * (1.0 - smoothstep(niv, niv + 0.16, h));
+  col *= (1.0 - 0.35 * hum) * (1.0 - 0.45 * flq);
+  rug = mix(mix(rug, 0.38, hum), 0.05, flq);
+  diffuseColor.rgb = col; roughnessFactor = rug; metalnessFactor = 0.0;
+  pdAOi = mix(1.0, cro.b, 0.6 * up); pdNw = normalize(N + vec3(n.x, 0.0, -n.y) * up * (1.0 - flq)); pdMouil = max(0.4 * hum, flq); }
 `;
 
-function matRoc(T, fin) {
+// Surface mouillée : le film d'eau renvoie davantage l'environnement (reflet de la galerie éclairée), selon la part
+// mouillée m (0 à 1) ; facteur 1 + 2,5 m : valeur d'aspect.
+const F_REFLET = (m) => `#include <lights_fragment_maps>
+#if defined( RE_IndirectSpecular )
+radiance *= 1.0 + 2.5 * ${m};
+#endif`;
+
+function matRoc(T, fin, H) {
   const m = new THREE.MeshStandardMaterial({ name: 'Roc_Galerie', roughness: 1, metalness: 0 });
   if (fin) m.defines = { RC_FIN: '' };
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { rcC: { value: T.c }, rcN: { value: T.n }, rcO: { value: T.o } });
+    Object.assign(sh.uniforms, { rcC: { value: T.c }, rcN: { value: T.n }, rcO: { value: T.o }, pdBr: { value: T.bruit }, uHumid: H.uHumid });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${V_PARS}`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${V_CODE}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${F_ROC}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${F_ROC_COUL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${F_NORMALE}`)
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= pdAOi;');
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= pdAOi;')
+      .replace('#include <lights_fragment_maps>', F_REFLET('pdMouil'));
   };
   m.customProgramCacheKey = () => 'pd-roc' + (fin ? '-fin' : '');
   return m;
 }
 
-function matSol(T) {
+function matSol(T, H) {
   const m = new THREE.MeshStandardMaterial({ name: 'Sol_Galerie', roughness: 1, metalness: 0 });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { phA: { value: T.a }, phB: { value: T.b } });
+    Object.assign(sh.uniforms, { phA: { value: T.a }, phB: { value: T.b }, pdBr: { value: T.bruit }, uHumid: H.uHumid });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${V_PARS}`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${V_CODE}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${F_SOL}`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>\n${F_SOL_COUL}`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>\n${F_NORMALE}`)
-      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= pdAOi;');
+      .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.indirectDiffuse *= pdAOi;')
+      .replace('#include <lights_fragment_maps>', F_REFLET('pdMouil'));
   };
   m.customProgramCacheKey = () => 'pd-sol';
   return m;
@@ -192,7 +233,7 @@ function bruitSale() {
 }
 const F_SALE = `
 varying vec3 vVw; varying vec3 vVn;
-uniform float uSaleHaut; uniform sampler2D uSaleBruit; vec4 sM;
+uniform float uSaleHaut; uniform sampler2D uSaleBruit; uniform float uHumid; vec4 sM; float sEau;
 const vec4 uSale = vec4(1.50, 0.85, 0.60, 0.50);
 float sq(float x) { return x * x; }   // pow(x, 2.0) n'est pas défini pour x < 0
 float sN(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return texture2D(uSaleBruit, (i + f + 0.5) / 64.0).r; }
@@ -213,7 +254,12 @@ vec4 saleMasques() {
   float seuilH = 0.84 - 0.40 * uSale.z * zoneH;
   float huile = smoothstep(seuilH, seuilH + 0.035, sF(q * 2.9 + 41.0) * 0.75 + n3 * 0.25) * clamp(uSale.z * 1.8, 0.0, 1.0);
   float crasse = clamp(uSale.x * clamp(0.30 + 0.55 * n4 + 0.45 * chemin + 0.35 * foreuse - 0.25 * n2, 0.0, 1.0), 0.0, 1.0);
-  float mouille = uSale.w * smoothstep(0.42, 0.62, n4 * 0.6 + n1 * 0.4 + 0.25 * foreuse);
+  float mouille = uSale.w * smoothstep(0.42 - 0.12 * uHumid, 0.62, n4 * 0.6 + n1 * 0.4 + (0.25 + 0.15 * uHumid) * foreuse);
+  // eau de forage (aspect ; étendue : valeur non validée) : l'eau boueuse sort au collet, descend le front et s'étale sur
+  // l'avant du plancher, sous la foreuse (axe des tiges en z ≈ −1,07 dans la visite), puis vers l'arrière en s'amincissant ;
+  // avec le temps de forage (uHumid), le film d'eau s'étale plus loin vers l'arrière et sur les côtés
+  float jet = exp(-sq(max(q.x - 0.1, 0.0) / (1.7 + 1.5 * uHumid))) * exp(-sq((q.y + 1.07) / (0.8 + 0.3 * uHumid + 0.35 * min(q.x, 2.0))));
+  sEau = smoothstep(0.32, 0.55, jet * (0.7 + 0.6 * n1) + 0.22 * (n2 - 0.5)) * haut;
   return vec4(boue, huile, crasse, mouille) * haut; }
 `;
 const F_SALE_COUL = `
@@ -221,9 +267,12 @@ sM = saleMasques();
 { vec3 sBois = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(0.30, 0.59, 0.11))), 0.75) * vec3(0.44, 0.42, 0.40), sM.z);
   vec3 sBoue = mix(vec3(0.115, 0.10, 0.085), vec3(0.045, 0.04, 0.035), sM.w) * (0.86 + 0.28 * sN(vVw.xz * 37.0));
   sBois = mix(sBois, sBoue, sM.x * 0.92);
+  sBois = mix(sBois, sBois * vec3(0.5, 0.5, 0.52) + vec3(0.012, 0.011, 0.01), sEau);   // bois et boue détrempés : plus sombres
   diffuseColor.rgb = mix(sBois, vec3(0.018, 0.015, 0.012), sM.y * 0.88); }
 `;
-const F_SALE_RUGO = 'roughnessFactor = mix(roughnessFactor, mix(0.96, 0.34, sM.w), sM.x * 0.9); roughnessFactor = mix(roughnessFactor, 0.22, sM.y * 0.9);';
+// boue des plaques mouillées un peu luisante ; film d'eau de forage presque lisse (reflets des lampes du toit)
+const F_SALE_RUGO = 'roughnessFactor = mix(roughnessFactor, mix(0.96, 0.34, sM.w), sM.x * 0.9); roughnessFactor = mix(roughnessFactor, 0.22, sM.y * 0.9);'
+  + ' roughnessFactor = mix(roughnessFactor, 0.5, sM.w * (1.0 - sM.x) * 0.6); roughnessFactor = mix(roughnessFactor, 0.1, sEau * 0.92);';
 
 function salir(m, U) {
   m.onBeforeCompile = (sh) => {
@@ -231,7 +280,8 @@ function salir(m, U) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${V_PARS}`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${V_CODE}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${F_SALE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>\n${F_SALE_COUL}`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${F_SALE_RUGO}`);
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\n${F_SALE_RUGO}`)
+      .replace('#include <lights_fragment_maps>', F_REFLET('sEau'));
   };
   m.customProgramCacheKey = () => 'pd-sale';
 }
@@ -246,13 +296,115 @@ function horsOcclusion(o) {
   o.onAfterRender = (r, scene, cam, geo) => { if (n !== null) { geo.drawRange.count = n; n = null; } };
 }
 
-function rebond(m) {
+// Treillis et sangles salis par la poussière de la galerie (teinte × 0,82) et, près du front, mouillés par la brume de
+// forage : plus sombres et luisants, comme le roc derrière eux (distances et teintes : valeurs d'aspect, non validées).
+const F_TREILLIS = `
+float trMouil;
+{ float front = 1.0 - smoothstep(0.6, 4.0 + 3.5 * uHumid, vVw.x + 0.29);
+  trMouil = front;
+  diffuseColor.rgb *= 0.82 * (1.0 - 0.4 * front); }
+`;
+
+function rebond(m, H) {
   m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>',
-      THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;',
-        'vec3 irradiance = dotNL * directLight.color;\n\treflectedLight.directDiffuse += 0.6 * directLight.color * BRDF_Lambert( material.diffuseColor );'));
+    sh.uniforms.uHumid = H.uHumid;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\n${V_PARS}`).replace('#include <fog_vertex>', `#include <fog_vertex>\n${V_CODE}`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\n${V_PARS}\nuniform float uHumid;`)
+      .replace('#include <color_fragment>', `#include <color_fragment>\n${F_TREILLIS}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.3, trMouil);')
+      .replace('#include <lights_physical_pars_fragment>',
+        THREE.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;',
+          'vec3 irradiance = dotNL * directLight.color;\n\treflectedLight.directDiffuse += 0.6 * directLight.color * BRDF_Lambert( material.diffuseColor );'));
   };
   m.customProgramCacheKey = () => 'pd-rebond';
+}
+
+// Luminaires DEL du toit (place-travail.glb : corps et diffuseur de chaque luminaire de la visite, aucune pièce ajoutée).
+// Le diffuseur éclaire plus fort (sur ordinateur, le halo du post-traitement le prend) et chaque luminaire reçoit un faux
+// halo : lumière diffusée par l'air humide de la galerie (brume d'eau de forage, poussière). Sans lumière de plus (le
+// nombre de lumières ne change jamais) : un carré tourné vers la caméra par luminaire, tous dans un seul maillage (un
+// appel de dessin), avancé de 0,5 m vers la caméra pour passer devant le corps du luminaire (ce qui est entre la caméra
+// et la lampe le cache toujours), éteint par le brouillard au loin et tout près de la caméra.
+// Intensité, taille et avancée : valeurs d'aspect (non validées).
+export const DENSITE_BROUILLARD = 0.043;
+
+function halosLuminaires(groupe, diffuseurs, qualite, H) {
+  const v = new THREE.Vector3(), lampes = [];
+  for (const o of diffuseurs) {
+    // diffuseurs fondus en un seul maillage : regroupés par luminaire (écart de plus de 0,6 m le long de la galerie)
+    o.material.emissiveIntensity = 5;
+    const p = o.geometry.attributes.position, pts = [];
+    for (let i = 0; i < p.count; i++) pts.push(v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).clone());
+    pts.sort((a, b) => a.x - b.x);
+    let b = null;
+    for (const q of pts) {
+      if (!b || q.x - b.max.x > 0.6) lampes.push((b = new THREE.Box3()));
+      b.expandByPoint(q);
+    }
+  }
+  if (!lampes.length) return;
+  const n = lampes.length, centre = new Float32Array(n * 12), coin = new Float32Array(n * 8), index = [];
+  lampes.forEach((b, k) => {
+    b.getCenter(v);
+    v.y = b.min.y - 0.05;
+    groupe.worldToLocal(v); // (le maillage est dans le groupe du décor, tourné)
+    [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, y], c) => { centre.set([v.x, v.y, v.z], (k * 4 + c) * 3); coin.set([x, y], (k * 4 + c) * 2); });
+    index.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
+  });
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(centre, 3));
+  geo.setAttribute('coin', new THREE.BufferAttribute(coin, 2));
+  geo.setIndex(index);
+  const mat = new THREE.ShaderMaterial({
+    name: 'Halo_Luminaire',
+    uniforms: {
+      couleur: { value: new THREE.Color(1, 0.95, 0.88) }, force: { value: qualite.post ? 0.55 : 0.75 },
+      taille: { value: 1.25 }, avance: { value: 0.5 }, densite: { value: DENSITE_BROUILLARD },
+    },
+    vertexShader: `
+      attribute vec2 coin; uniform float taille, avance, densite; varying vec2 vC; varying float vF;
+      void main() {
+        vec4 mv = modelViewMatrix * vec4(position, 1.0);
+        float d = length(mv.xyz);
+        mv.xyz += normalize(-mv.xyz) * min(avance, d * 0.4);
+        mv.xy += coin * taille;
+        vC = coin;
+        vF = exp(-d * d * densite * densite) * smoothstep(0.8, 2.2, d);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: `
+      uniform vec3 couleur; uniform float force; varying vec2 vC; varying float vF;
+      void main() {
+        float r2 = dot(vC, vC);
+        if (r2 >= 1.0 || vF < 0.003) discard;
+        // cœur serré et longue traîne douce, nulle au bord
+        float a = (0.85 * exp(-r2 * 26.0) + 0.32 * exp(-r2 * 4.0)) * (1.0 - r2);
+        gl_FragColor = vec4(couleur * (a * force * vF), 1.0);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  });
+  const halos = new THREE.Mesh(geo, mat);
+  halos.name = 'halos-luminaires';
+  halos.frustumCulled = false; // (sommets déplacés dans le nuanceur)
+  halos.renderOrder = 4;
+  groupe.add(halos);
+
+  // Faisceaux sous les luminaires (lot 4) : la lumière des projecteurs DEL traverse l'air humide et poussiéreux et
+  // dessine un cône pâle jusqu'à mi-hauteur de la galerie, plus net quand la brume de forage monte (faisceaux.js).
+  // Un cône par luminaire, tous dans un seul maillage (un appel de dessin) ; sommet sous le diffuseur, 3,4 m de long,
+  // 1,5 m de plus de rayon au bout (valeurs d'aspect, non validées).
+  const cones = lampes.map((b) => {
+    b.getCenter(v);
+    const r0 = Math.max(0.12, 0.35 * Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z));
+    v.y = b.min.y - 0.02;
+    groupe.worldToLocal(v);
+    return geoCone(r0, r0 + 1.5, 3.4, 24, 4).translate(v.x, v.y, v.z);
+  });
+  const faisceaux = new THREE.Mesh(mergeGeometries(cones), matFaisceau({ force: qualite.post ? 0.085 : 0.22, serre: 1.6 }));
+  faisceaux.name = 'faisceaux-luminaires';
+  faisceaux.renderOrder = 4;
+  faisceauHorsOcclusion(faisceaux);
+  groupe.add(faisceaux);
 }
 
 // Galerie de la visite (repère de la visite) : front (x −0,29) ; galerie soutenue jusqu'à x 18,25 (lampe d'entrée en
@@ -282,21 +434,27 @@ export async function chargerPlancher({ qualite, foreuse = 'stm', progres = () =
   groupe.rotation.y = Math.PI;
   groupe.position.x = X_VISITE;
 
-  const roc = matRoc({ c: rc, n: rn, o: ro }, qualite.niveau !== 'basse');
-  const sol = matSol({ a: sa, b: sb });
-  const U = { uSaleHaut: { value: foreuse === 'dr' ? 0.70 : 0.62 }, uSaleBruit: { value: bruitSale() } };
+  const bruit = bruitSale(); // (bruit de valeur 64 × 64 : traînées du roc, flaques du sol, plancher encrassé)
+  // humidité de la galerie (0 → 1 avec le temps de forage) et brume dans l'air (eau de forage) : uniformes communs à
+  // toutes les matières du décor qui les lisent (réglés par humidite(), sans recompiler)
+  const H = { uHumid: { value: 0 }, uBrume: BRUME };
+  const roc = matRoc({ c: rc, n: rn, o: ro, bruit }, qualite.niveau !== 'basse', H);
+  const sol = matSol({ a: sa, b: sb, bruit }, H);
+  const U = { uSaleHaut: { value: foreuse === 'dr' ? 0.70 : 0.62 }, uSaleBruit: { value: bruit }, uHumid: H.uHumid };
   const vus = new Set();
-  const lumieres = [];
+  const lumieres = [], diffuseurs = [];
   groupe.traverse((o) => {
     if (o.isLight) { lumieres.push(o); return; }
     if (!o.isMesh) return;
     const nom = o.material?.name || '';
+    // diffuseurs des luminaires DEL du toit : seule matière sans nom à émission blanche de la visite
+    if (!nom && o.material.emissive?.getHex() === 0xffffff) diffuseurs.push(o);
     if (nom === 'Roc_Galerie') o.material = roc;
     else if (nom === 'Sol_Galerie') o.material = sol;
     else if (!vus.has(o.material)) {
       vus.add(o.material);
       if (/^wood/.test(nom) && o.material.map) salir(o.material, U);
-      else if (/^(Treillis_|Sangle_Acier)/.test(nom)) rebond(o.material);
+      else if (/^(Treillis_|Sangle_Acier)/.test(nom)) rebond(o.material, H);
     }
     if (/^(Treillis_|Sangle_Acier)/.test(nom)) horsOcclusion(o);
     o.receiveShadow = true;
@@ -305,14 +463,22 @@ export async function chargerPlancher({ qualite, foreuse = 'stm', progres = () =
   });
   for (const l of lumieres) l.parent.remove(l);
   groupe.updateMatrixWorld(true);
+  halosLuminaires(groupe, diffuseurs, qualite, H);
   // rack à tiges : rallonges de la patte du bas retirées, bouts mâles filetés des tiges (rack-tiges.js)
   groupe.userData.rack = retoucherRack(groupe, pdt);
+  // bidon de graisse à filets : refait d'après le catalogue (l'export l'avait trop allégé, seau-graisse.js)
+  groupe.userData.seau = retoucherSeau(groupe, pdt, qualite);
+  // buse du boyau enroulé à la paroi : l'ancienne lance retirée, la buse réglable du catalogue (buse-boyau.js)
+  groupe.userData.buse = retoucherBuse(groupe, pdt, qualite);
 
   return {
     groupe,
     limites: { forme: 'boite', x0: X_VISITE - GALERIE.x1, x1: X_VISITE - GALERIE.x0 - 0.35, demi: GALERIE.demi, hauteur: GALERIE.toit },
     front: X_VISITE - GALERIE.x0,
     eclairer: (sc) => eclairer(sc, qualite),
+    /** Humidité de la galerie h (0 → 1, grandit avec le temps de forage) et brume b (0 → 1, eau de forage qui coule). */
+    humidite(h, b = 0) { H.uHumid.value = h; H.uBrume.value = b; },
+    uniformes: H,
   };
 }
 
@@ -333,12 +499,18 @@ function eclairer(sc, qualite) {
   const { scene, renderer, projecteur, appoint, hemi } = sc;
   // visite : 0,74 ; avec le post-traitement (occlusion, vignettage) un peu plus pour garder la même clarté
   renderer.toneMappingExposure = qualite.post ? 0.85 : 0.74;
-  scene.background = new THREE.Color(0x0b0d0f);
-  scene.fog = new THREE.Fog(new THREE.Color().setRGB(0.0431, 0.051, 0.0588, THREE.LinearSRGBColorSpace), 10, 28);
+  // Brouillard de galerie (air humide et poussiéreux) : exponentiel, à peine sensible sur la place de travail (4 % à 5 m,
+  // 11 % à 8 m), la moitié vers 17 m, le fond de la galerie s'y perd (valeurs d'aspect). Le fond de la scène a la couleur
+  // du brouillard : une ouverture lointaine ne se découpe plus en noir sur une galerie grise.
+  const brouillard = new THREE.Color(0x181b1e);
+  scene.background = brouillard.clone();
+  scene.fog = new THREE.FogExp2(brouillard, DENSITE_BROUILLARD);
   scene.environmentIntensity = 0.2;
   hemi.color.setRGB(0.502, 0.5255, 0.549, THREE.LinearSRGBColorSpace);
   hemi.groundColor.setRGB(0.4784, 0.4314, 0.3765, THREE.LinearSRGBColorSpace);
-  hemi.intensity = 0.3;
+  // lot 4 : ciel-sol baissé (0,3 → 0,22) pour un éclairage moins plat (le roc entre les lampes et le dessous des
+  // machines plus sombres) ; la console, la porte et les personnes restent éclairées par l'appoint (valeur d'aspect)
+  hemi.intensity = 0.22;
   // le contre-jour bleuté de la scène commune n'existe pas dans la visite
   scene.traverse((o) => { if (o.isDirectionalLight) o.intensity = 0; });
   // projecteur de travail de la scène = projecteur du toit au-dessus de la foreuse (il porte les ombres)
@@ -353,11 +525,14 @@ function eclairer(sc, qualite) {
   projecteur.shadow.camera.near = 0.5;
   projecteur.shadow.camera.far = 12;
   projecteur.shadow.focus = 0.72;
-  // lumière d'appoint = rebond du plancher (neutre, sans décroissance dans 5 m, nulle à 9 m)
+  // lumière d'appoint = rebond du plancher (neutre). Visite : sans décroissance dans 5 m, nulle à 9 m ; lot 4 : décroît
+  // avec la distance (1/d) pour donner du relief à la place de travail (plus claire au milieu, autour de la console,
+  // de la porte de l'enceinte et des personnes ; plus sombre vers le fond et l'entrée), même clarté qu'avant à 2,2 m
+  // (valeurs d'aspect, non validées)
   appoint.color.setRGB(1, 0.9725, 0.9412, THREE.LinearSRGBColorSpace);
-  appoint.intensity = 1;
-  appoint.distance = 9;
-  appoint.decay = 0;
+  appoint.intensity = 2.2;
+  appoint.distance = 10;
+  appoint.decay = 1;
   appoint.position.set(...sim(5.0, 3.3, 0));
   const autres = [
     spot(100, [5.6, 4.16, 0.2], [5.6, 0, 0.2], 1.2, 0.8, 20),
@@ -375,4 +550,29 @@ function eclairer(sc, qualite) {
     l.shadow.normalBias = 0.02;
   }
   for (const l of autres) scene.add(l, l.target);
+}
+
+// ---------------------------------------------------------------- dead man (étiquette 3D)
+
+/** Centre du dead man du décor (repère de la simulation) : la poignée d'homme mort jaune (dead-man du catalogue,
+ *  Tormach 51213) suspendue au treillis de la paroi, avec son câble enroulé, à plus de 1,5 m de la foreuse (même place
+ *  pour la STM-1500 et la DR1500-U). Ce n'est pas une pièce de la foreuse. Repris du maillage de matière
+ *  « dead-man-jaune » ; à défaut, place relevée sur le décor. */
+export function centreDeadMan(groupe) {
+  let o = null;
+  groupe?.traverse((m) => { if (!o && m.isMesh && m.material?.name === 'dead-man-jaune') o = m; });
+  if (!o) return new THREE.Vector3(-0.39, 1.45, -2.38);
+  o.updateWorldMatrix(true, false);
+  if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+  return o.geometry.boundingBox.getCenter(new THREE.Vector3()).applyMatrix4(o.matrixWorld);
+}
+
+/** Repère « Dead man » des étiquettes 3D (etiquettes.js), pareil pour les deux foreuses. */
+export function repereDeadMan(groupe, etapes) {
+  const P = centreDeadMan(groupe);
+  return {
+    id: 'dead-man', nom: 'Dead man', etapes, point: (c) => c.copy(P),
+    texte: 'Boîtier jaune suspendu au treillis de la paroi, avec son câble enroulé, à plus de 1,5 m de la foreuse : ce n\'est pas une pièce de la foreuse. Pour qu\'une fonction hydraulique marche, soit tout le monde sort de l\'enceinte (porte fermée), soit le travailleur actionne le dead man.',
+    source: 'Consigne de la place de forage ; poignée d\'homme mort Tormach 51213 (catalogue, dead-man), décor de la Visite Plancher MRI',
+  };
 }

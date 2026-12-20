@@ -17,6 +17,14 @@
 // Vitesses typiques du forage au diamant : rotation 900 tr/min, pénétration d'environ 10 cm/min dans le roc dur (non validée),
 // eau environ 40 L/min (forage accéléré, réglable ; manœuvres en temps réel). Tige NQ (Ø 69,9 mm, layout.js RODS) :
 // ajoutée seulement pour montrer le forage, comme pour la STM-1500.
+//
+// Personnes et sécurité (comme pour la STM-1500) : le foreur (avatar détaillé, personnage.js) est assis à la
+// télécommande de la console (chaise de bureau haute), hors de la clôture ; l'aide-foreur (avatar détaillé T2) est dans l'enceinte au départ.
+// Consigne de la place de forage : aucune fonction hydraulique (rotation, avance, mandrin, serre-tiges, tête) quand la
+// porte de la clôture est ouverte ou que quelqu'un est dans l'enceinte. La porte et sa barrure à verrou sont dans le
+// décor commun aux deux foreuses (porte-cloture.js) ; avant la mise en marche, le foreur fait signe à l'aide-foreur de
+// sortir (« Sors de l'enceinte et ferme la porte. ») ; il sort, ferme la porte, pousse le verrou (voyant vert), puis
+// seulement la rotation démarre (enceinte.js). Il surveille ensuite la foreuse de l'extérieur, devant la porte fermée.
 import * as THREE from 'three';
 import { buildProcedural } from '../viewer/assembly.js';
 import { usureCubex } from '../viewer/usure.js';
@@ -25,11 +33,18 @@ import { TILT, TABLE, AXIS_Y, RODS, CHUCK, HEAD } from '../models/dr1500-u/layou
 import { pattesExtension, plaqueAncrage } from '../models/dr1500-u/parts/ensemble-pieces.js';
 import * as shapes from '../viewer/shapes.js';
 import { fondre } from './fusion.js';
-import { chargerPlancher, PONT } from './plancher.js';
+import { chargerPlancher, PONT, repereDeadMan } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { MOTEUR_ORIFICES } from '../models/dr1500-u/parts/P011.js';
 import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
+import { gainer, gainerModele } from './gaine.js';
 import { telecommandeDR } from './console-commandes.js';
+import { telecommandeVivante, LEVIERS_DR } from './telecommande-dr.js';
+import { creerPersonnage, allure } from './personnage.js';
+import { creerChaise } from './chaise-foreur.js';
+import { porteCloture } from './porte-cloture.js';
+import { creerEnceinte } from './enceinte.js';
+import { creerRetourEau } from './retour-eau.js';
 
 const IN = 0.0254;
 const C = TABLE.travel; // course de 60 po
@@ -78,7 +93,7 @@ export const INFO = {
 
 const dans = (o, id) => { for (let p = o; p; p = p.parent) if (p.userData.assemblyId === id) return true; return false; };
 
-export async function charger({ qualite, pause, progres, profondeur = 150 }) {
+export async function charger({ qualite, pause, progres, profondeur = 150, compiler = null }) {
   const decor = await chargerPlancher({ qualite, foreuse: 'dr', progres });
   progres(0.3, 'Construction de la DR1500-U (manuel de pièces)');
   await pause();
@@ -181,32 +196,15 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
     gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
     xf.fillStyle = gr; xf.fillRect(0, 0, 256, 256);
   }
-  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x4b463f, roughness: 0.05, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cf), depthWrite: false, envMapIntensity: 1.6 }));
+  // eau boueuse : sombre (on y voit surtout le reflet des lampes du toit), comme la flaque du collet de la STM-1500 et
+  // les flaques de la galerie (plancher.js) ; valeurs d'aspect non validées
+  const flaque = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshStandardMaterial({ color: 0x2a2724, roughness: 0.05, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cf), depthWrite: false, envMapIntensity: 3 }));
   flaque.rotation.x = -Math.PI / 2;
   flaque.position.set(fx0 - 0.55, 0.004, 0);
   flaque.scale.set(0.01, 0.01, 1);
   machine.add(flaque);
-  const cc = document.createElement('canvas');
-  cc.width = 128; cc.height = 512;
-  const xc = cc.getContext('2d');
-  for (let k = 0; k < 9; k++) {
-    const x0 = 64 + (Math.random() - 0.5) * 20, x1 = 64 + (Math.random() - 0.5) * 90, l = 2 + Math.random() * 7;
-    const gr = xc.createLinearGradient(0, 0, 0, 512);
-    gr.addColorStop(0, 'rgba(255,255,255,0.95)'); gr.addColorStop(0.7, 'rgba(255,255,255,0.7)'); gr.addColorStop(1, 'rgba(255,255,255,0.15)');
-    xc.strokeStyle = gr; xc.lineWidth = l; xc.lineCap = 'round';
-    xc.beginPath(); xc.moveTo(x0, 0);
-    xc.bezierCurveTo(x0 + (Math.random() - 0.5) * 30, 170, x1 + (Math.random() - 0.5) * 30, 340, x1, 512);
-    xc.stroke();
-  }
-  const hC = Math.max(0.1, COLLET.y);
-  const coulee = new THREE.Mesh(new THREE.PlaneGeometry(0.5, hC), new THREE.MeshStandardMaterial({
-    color: 0x6a645b, roughness: 0.12, metalness: 0, transparent: true, alphaMap: new THREE.CanvasTexture(cc), depthWrite: false, envMapIntensity: 1.8,
-    polygonOffset: true, polygonOffsetFactor: -2,
-  }));
-  coulee.rotation.y = -Math.PI / 2;
-  coulee.position.set(fx0 - 0.006, hC / 2, 0);
-  coulee.material.opacity = 0;
-  machine.add(coulee);
+  // Retour d'eau boueuse au collet (retour-eau.js), comme pour la STM-1500
+  const retourEau = creerRetourEau(machine, { front: fx0, collet: COLLET, rTige: ROD_R, rTrou: 0.05, axe: d0, sol: 0, decor: decor.groupe });
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;
   collet.scale.set(1, 1 / Math.abs(d0.x), 1);
@@ -243,7 +241,16 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
   // télécommande de la console : coup-de-poing, boutons et manettes ronds à la place des pièces à facettes du décor
   const tele = telecommandeDR(decor.groupe);
   if (tele) vivant.add(tele);
+  // … et vivante : leviers servis qui basculent, voyants ambre et du bandeau, écran du boîtier (telecommande-dr.js)
+  const teleV = telecommandeVivante(decor.groupe);
+  if (teleV) vivant.add(teleV.objet);
   matBoyau ||= new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 });
+  // gaine tissée sur toutes les hoses hydrauliques : boyaux du décor et boyaux souples (même matériau), groupe
+  // hydraulique, hoses du modèle de la foreuse
+  gainer(matBoyau);
+  gainerModele(decor.groupe, { materiau: matBoyau });
+  gainerModele(decor.groupe, { filtre: (o) => /^Groupe_hydraulique/.test(o.name) });
+  gainerModele(machine);
   matRaccord ||= new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.8, roughness: 0.35 });
   const TP = new THREE.Vector3(...TABLE.pos);
   const orif = (o) => new THREE.Vector3(...o.p).addScaledVector(new THREE.Vector3(...o.n), 0.003).add(TP); // repère de la foreuse, table en avant
@@ -286,6 +293,257 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
     boyauxT.forEach((x, k) => { x.boyau.L = Math.max(a[k], b[k]) * 1.1; });
   }
 
+  // ---------------------------------------------------------------- porte de l'enceinte, aide-foreur, foreur
+  // La clôture de la foreuse et sa porte (porte 1801020, barrure à verrou 2210300, voyant) sont dans le décor commun aux
+  // deux foreuses (place-travail.glb) : même porte, même règle que pour la STM-1500. Porte ouverte ou verrou tiré
+  // (voyant rouge), aucune fonction hydraulique ne marche.
+  const porte = porteCloture(decor.groupe);
+  const SOL_PL = PONT; // dessus du plancher de bois
+  // Aide-foreur : au départ, il vient de vérifier la foreuse, debout sur le plancher dans l'enceinte, du côté de
+  // l'opérateur, derrière le plancher secondaire de 18 po de la DR (il ne monte pas dessus) ; tourné vers la tête, en
+  // haut du mât basculé. Chemin de la place devant le battant ouvert jusqu'à ce poste (monde, x et z) : autour du bout
+  // du battant ouvert, par le milieu de l'ouverture de la porte (comme pour la STM-1500), puis sur le plancher.
+  const CHEMIN_A = [[-4.28, 0.62], [-4.5, 0.28], [-4.35, -0.12], [-3.7, -0.32], [-3.0, -0.31], [-2.1, -0.12]];
+  const POSTE_A = new THREE.Vector3(-1.25, 0, 0.25);
+  const CAP_A = 0.95; // vers la tête (cap 0 : +z)
+  const enc = creerEnceinte(porte, { chemin: CHEMIN_A });
+  const S_MARCHE = enc.sortie(POSTE_A, CAP_A); // étape 1 : avant la mise en marche
+  /**
+   * Aide-foreur et porte à l'instant t de l'étape (b : enc.etat()) : à l'étape 1, signe du foreur, sortie, porte
+   * fermée et verrouillée (b.bloc : bloc en cours ; b.signe : temps depuis le début du signe, ou null) ; ensuite
+   * dehors, devant la porte fermée et verrouillée.
+   */
+  function enceinteA(etape, t, b) {
+    b.signe = null; b.dedans = false; b.bloc = null;
+    if (etape !== 0) return enc.dehors(b);
+    S_MARCHE.pose(Math.min(t, S_MARCHE.duree), b);
+    if (t < S_MARCHE.duree) b.bloc = S_MARCHE;
+    if (t < S_MARCHE.signe[1] + 1.3) b.signe = t; // (le foreur repose la main sur le levier en 1 s)
+    return b;
+  }
+  /** Porte fermée et verrou engagé (voyant vert) : les fonctions hydrauliques sont permises. */
+  const _bH = enc.etat();
+  const verrouillee = (b) => (porte ? porte.verrouillee(b.ouvre, b.verrou) : b.ouvre < 0.005 && b.verrou < 0.35);
+  const hydrauliquePermise = (etape, t) => verrouillee(enceinteA(etape, t, _bH));
+
+  // tête de la foreuse (monde), table à la course p : l'aide-foreur et le foreur la regardent
+  const _tm = new THREE.Vector3();
+  const teteMonde = (out) => machine.localToWorld(out.copy(_tm.set(TABLE.x - e.p, AXIS_Y, 0).applyMatrix4(gB.matrix)));
+
+  const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
+  vivant.add(aide.objet);
+  const solA = () => SOL_PL;
+  const _ta = { p: new THREE.Vector3(), cap: 0, d: 0, b: enc.etat() }, _tb = { p: new THREE.Vector3(), cap: 0, d: 0, b: enc.etat() };
+  const _aDir = new THREE.Vector3(), _af = new THREE.Vector3(), _ag = new THREE.Vector3(), _ad = new THREE.Vector3(), _ap = new THREE.Vector3();
+  const HAUT = new THREE.Vector3(0, 1, 0);
+  const epA = [new THREE.Vector3(), new THREE.Vector3()]; // épaules (estimées)
+  const pasAide = { pieds: [new THREE.Vector3(), new THREE.Vector3()], centre: new THREE.Vector3(), bob: 0, phase: 0, ampleur: 0 };
+  const mainsA = [new THREE.Vector3(), new THREE.Vector3()];
+  const regardA = new THREE.Vector3();
+  const prisesA = [0, 1].map(() => ({ point: new THREE.Vector3(), axe: new THREE.Vector3() }));
+  const poseAide = { pieds: pasAide.pieds, centre: pasAide.centre, cap: 0, bob: 0, mains: [null, null], poids: [1, 1], prises: [null, null], serre: [1, 1], regard: regardA, balance: pasAide, souffle: 0 };
+  /** Trajet de l'aide-foreur à l'instant t de l'étape : position au sol, cap, pas faits ; out.b : porte, mains, regard. */
+  function trajetAide(t, out) {
+    const b = enceinteA(e.etape, t, out.b);
+    out.p.copy(b.p); out.cap = b.cap; out.d = b.d;
+    return out;
+  }
+  /** Pose de l'aide-foreur : pas (vitesse et sens sur ±0,12 s), mains sur la poignée et le bouton du verrou, salut,
+   *  regard (repris de la STM-1500, sans les tubes). */
+  function poserAide(temps) {
+    const t = e.t;
+    trajetAide(t + 0.12, _tb);
+    const dPlus = _tb.d;
+    _aDir.copy(_tb.p);
+    trajetAide(Math.max(0, t - 0.12), _tb);
+    const v = (dPlus - _tb.d) / (t + 0.12 - Math.max(0, t - 0.12));
+    _aDir.sub(_tb.p).setY(0);
+    trajetAide(t, _ta);
+    const dep = _aDir.length(), kd = Math.min(1, dep / 0.06);
+    // part des pas qui le fait avancer (le reste : il tourne sur place) : le pied posé reste fixe au sol (allure) ;
+    // petits pas quand il tourne sur place (ampleur réglée sur la vitesse d'avance, comme pour la STM-1500)
+    const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
+    const vPas = Math.min(v, dep / (t + 0.12 - Math.max(0, t - 0.12)) + 0.3);
+    _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
+    allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
+    const f = _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), g = _ag.set(f.z, 0, -f.x); // devant, gauche
+    for (let i = 0; i < 2; i++) epA[i].copy(_ta.p).addScaledVector(g, (i ? -1 : 1) * aide.mesures.demiEpaules).setY(SOL_PL + aide.mesures.hauteurEpaule);
+    const poitrine = _ap.copy(epA[0]).add(epA[1]).multiplyScalar(0.5).addScaledVector(HAUT, -0.1);
+    const { mains, poids, prises } = poseAide;
+    mains[0] = mains[1] = null; poids[0] = poids[1] = 1; prises[0] = prises[1] = null;
+    // main i refermée sur l'axe dir au point pt (poignée, bouton du verrou) : poignet un peu avant le point tenu
+    const serrer = (i, pt, dir) => {
+      prisesA[i].point.copy(pt); prisesA[i].axe.copy(dir); prises[i] = prisesA[i];
+      return mainsA[i].copy(pt).addScaledVector(_ad.subVectors(poitrine, pt).normalize(), 0.075);
+    };
+    const b = _ta.b;
+    if (b.wG > 0) { mains[0] = serrer(0, b.gauche.point, b.gauche.axe); poids[0] = b.wG; }
+    if (b.wD > 0) { mains[1] = serrer(1, b.droite.point, b.droite.axe); poids[1] = b.wD; }
+    if (b.salut > 0) { // main droite levée, ouverte : il a compris le signe du foreur
+      mains[1] = mainsA[1].copy(epA[1]).addScaledVector(f, 0.3).addScaledVector(HAUT, 0.36).addScaledVector(g, -0.2);
+      poids[1] = b.salut; prises[1] = null;
+    }
+    if (b.regard === 'foreur') regardA.copy(foreur.articulations.tete);
+    else if (b.regard === 'poignee' && porte) porte.poignee(b.ouvre, b.verrou, regardA);
+    else if (b.regard === 'bouton' && porte) porte.bouton(b.ouvre, b.verrou, regardA);
+    else if (b.regard === 'voyant' && porte) regardA.copy(porte.voyant);
+    else if (b.bloc && b.phase === 'sort') regardA.set(_ta.p.x + 2 * f.x, poitrine.y - 0.1, _ta.p.z + 2 * f.z); // où il marche
+    else teteMonde(regardA); // la foreuse (de l'intérieur avant le signe, puis de l'extérieur)
+    poseAide.cap = _ta.cap;
+    poseAide.bob = pasAide.bob;
+    poseAide.souffle = temps;
+    aide.poser(poseAide);
+  }
+
+  // Foreur (driller ; avatar détaillé T1) assis à la télécommande à leviers de la console (décor de la visite, P026),
+  // hors de la clôture, face à la console (+x) : mains sur deux leviers à palette du pont du haut (1er et 8e, dessus à 1,11 m).
+  // Il regarde la tête de la foreuse et, de temps en temps, la télécommande. Avant la mise en marche, l'aide-foreur
+  // étant encore dans l'enceinte, il lâche le levier de gauche, lève la main vers lui pour attirer son attention, puis
+  // lui montre la porte, deux fois, en disant : « Sors de l'enceinte et ferme la porte. » Il le suit des yeux, regarde
+  // le voyant de la porte passer au vert ; alors seulement il démarre la rotation.
+  const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
+  vivant.add(foreur.objet);
+  // derrière la télécommande, face à +x (POSTE_F : place debout d'origine ; assis, il est sur la chaise ci-dessous)
+  const POSTE_F = new THREE.Vector3(-4.44, 0, 1.61), CAP_F = Math.PI / 2;
+  const LEVIERS = [new THREE.Vector3(-4.071, 1.095, 1.47), new THREE.Vector3(-4.071, 1.095, 1.75)]; // palettes tenues (gauche, droite)
+  const POIGNETS = LEVIERS.map((l) => l.clone().add(new THREE.Vector3(-0.1, 0.0, 0))); // poignets derrière les palettes
+  const COMMANDES = new THREE.Vector3(-4.1, 1.05, 1.61); // pont de la télécommande (voyants, leviers)
+  const pasF = { pieds: [new THREE.Vector3(), new THREE.Vector3()], bob: 0, phase: 0, ampleur: 0 };
+  allure(POSTE_F, CAP_F, 0, 0, () => SOL_PL, pasF);
+  // Chaise du foreur (demande de François, 2026-12-20 : « chaise pour le foreur style chaise ordi ») : chaise de bureau
+  // haute à repose-pieds (chaise-foreur.js, comme pour la STM-1500), derrière lui, tournée vers la télécommande ; il y
+  // est assis, les bottes sur l'anneau. Hauteur d'assise, place et penché : valeurs non validées, choisies pour que
+  // les mains gardent les palettes sans que les genoux entrent dans la télécommande : l'anneau repose-pieds est fixe
+  // (0,36 m), la télécommande basse (palettes à 0,87 m du plancher) ; chaise reculée pour que les genoux restent
+  // derrière le pare-chocs de la télécommande (≈ 7 cm), dos penché de 0,75 rad pour que les poignets tiennent les
+  // palettes (écart < 2 cm aux essais). Assise : 0,78 m ; centre : x −4,76, z 1,61 (dégagé de l'armoire rouge, x −5,34).
+  const CH_X = -4.76, CH_Z = 1.61, CH_ASSISE = 0.78, CH_AVANT = 0.02; // chaise : centre (x, z), dessus de l'assise, bassin devant son centre
+  const chaise = creerChaise({ hauteurAssise: CH_ASSISE });
+  chaise.objet.position.set(CH_X, SOL_PL, CH_Z);
+  chaise.objet.rotation.y = CAP_F; // devant de la chaise (+z) vers la télécommande (+x)
+  vivant.add(chaise.objet);
+  // bassin : au-dessus de l'assise (dessous des fesses ≈ 0,10 m sous l'articulation de la hanche), un peu devant
+  // le centre du coussin ; bottes posées sur l'anneau, devant, écartées
+  const ASSIS_F = new THREE.Vector3(CH_X + CH_AVANT, SOL_PL + CH_ASSISE + 0.10, CH_Z);
+  const piedY = SOL_PL + chaise.repose.y + 0.115; // cheville : semelle posée sur le tube de l'anneau
+  pasF.pieds[0].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z - 0.13); // gauche (cap +x : gauche vers −z)
+  pasF.pieds[1].set(CH_X + chaise.repose.rayon - 0.07, piedY, CH_Z + 0.13);
+  const mainG = POIGNETS[0].clone(), mainD = POIGNETS[1].clone(), regardF = new THREE.Vector3(), visF = new THREE.Vector3();
+  const prisesF = LEVIERS.map((l) => ({ point: l.clone(), axe: new THREE.Vector3(0, 1, 0) }));
+  const serreF = [1, 1];
+  let foreurPose = false;
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainD], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.75, assis: ASSIS_F }; // penché : valeur non validée
+  // Signe : épaule gauche du foreur (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur part)
+  const EPAULE_F = new THREE.Vector3(ASSIS_F.x + 0.18, ASSIS_F.y + 0.42, CH_Z - 0.21); // assis, le dos penché
+  const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
+  const FIN_SIGNE = S_MARCHE.signe[1];
+  const _fA = new THREE.Vector3(), _fB = new THREE.Vector3(), _fd = new THREE.Vector3(), _fp = new THREE.Vector3(), _bF = enc.etat();
+  /** Main gauche du foreur qui fait signe à l'aide-foreur, u s après le début du signe (geste de la STM-1500). */
+  function geste(u) {
+    // (montée en 0,9 s : les leviers de la télécommande sont plus bas que la manette de la STM, la main monte de 1 m)
+    const k = Math.min(lisse(u / 0.9), 1 - lisse((u - FIN_SIGNE - 0.3) / 1.0));
+    // A : main levée vers l'aide-foreur, au-dessus de la télécommande ; B : bras tendu vers la porte
+    _fd.subVectors(aide.articulations.tete, EPAULE_F).setY(0).normalize();
+    _fA.copy(EPAULE_F).addScaledVector(_fd, 0.3).setY(EPAULE_F.y + 0.42);
+    _fA.addScaledVector(_fp.set(-_fd.z, 0, _fd.x), 0.05 * Math.sin(2 * Math.PI * 2.5 * u) * lisse((u - 0.4) / 0.15) * (1 - lisse((u - 0.85) / 0.15))); // petit signe de la main
+    _fd.subVectors(OUVERTURE, EPAULE_F).setY(0).normalize();
+    _fB.copy(EPAULE_F).addScaledVector(_fd, 0.51).setY(EPAULE_F.y + 0.02); // (assis : bras tendu, un peu moins loin que debout)
+    // vers la porte, un peu en arrière, de nouveau vers la porte (deux fois)
+    // (un peu plus posé que pour la STM-1500 : la main vient de plus bas)
+    const w = lisse((u - 0.95) / 0.5) - 0.45 * lisse((u - 1.45) / 0.3) + 0.45 * lisse((u - 1.8) / 0.35);
+    _fp.lerpVectors(_fA, _fB, w);
+    mainG.lerpVectors(POIGNETS[0], _fp, k);
+    // main ouverte, à plat, dans le prolongement du bras
+    _fd.subVectors(_fp, EPAULE_F).normalize();
+    prisesF[0].point.lerpVectors(LEVIERS[0], _fp.addScaledVector(_fd, 0.09), k);
+    serreF[0] = 1 - 0.85 * k;
+    return k;
+  }
+  // Leviers de la télécommande à l'instant T de l'étape (−1 tiré … +1 poussé), d'après le cycle (avancerCycle) : rien ne
+  // bouge tant que la porte n'est pas fermée et verrouillée. Coups de levier d'environ 0,6 s juste avant que le mandrin
+  // ou le serre-tiges change d'état (durées non validées).
+  const coupLevier = (T, a, b) => lisse((T - a) / 0.15) * (1 - lisse((T - b + 0.15) / 0.15));
+  const _lev = { rotation: 0, serre: 0, mandrin: 0, avance: 0 };
+  function leviersA(et, T, hydro) {
+    const L = _lev;
+    L.rotation = L.serre = L.mandrin = L.avance = 0;
+    if (!hydro) return L;
+    const recul = (a, b) => -lisse((T - a) / 0.3) * (1 - lisse((T - b + 0.3) / 0.3));
+    if (et === 0) L.rotation = lisse((T - T_MARCHE + 0.3) / 0.3);
+    else if (et === 1 || et === 3) { L.rotation = 1; L.avance = 1; }
+    else if (et === 2) {
+      L.rotation = 1 - lisse(T / 0.4);
+      L.serre = coupLevier(T, 1.4, 2.1) - coupLevier(T, D.reprise - 0.5, D.reprise + 0.1);
+      L.mandrin = -coupLevier(T, 2.2, 2.9) + coupLevier(T, D.reprise - 1.2, D.reprise - 0.55);
+      L.avance = recul(2.9, D.reprise - 0.8);
+    } else if (et === 4) {
+      L.serre = coupLevier(T, -0.1, 0.6) - coupLevier(T, D.ajout - 0.6, D.ajout + 0.1);
+      L.mandrin = -coupLevier(T, 1.9, 2.6) + coupLevier(T, D.ajout - 1.6, D.ajout - 0.95);
+      L.avance = recul(2.9, 8.2);
+    }
+    return L;
+  }
+  /** Levier tenu par la main gauche : serre-tiges ou mandrin pendant leur coup de levier (et un peu avant), sinon
+   *  rotation. */
+  function choixGauche(et, T, hydro) {
+    if (!hydro || et === 0 || et === 1 || et === 3) return LEVIERS_DR.rotation;
+    const L = leviersA(et, T + 0.3, hydro);
+    if (Math.abs(L.serre) > 0.05) return LEVIERS_DR.serre;
+    if (Math.abs(L.mandrin) > 0.05) return LEVIERS_DR.mandrin;
+    return LEVIERS_DR.rotation;
+  }
+  let zG = LEVIERS_DR.rotation;
+  const _pA = new THREE.Vector3(), _pB = new THREE.Vector3();
+  /** Télécommande à l'instant de l'étape : leviers, voyants, écran. */
+  function poserTelecommande(dt) {
+    if (!teleV) return;
+    const hydro = hydrauliquePermise(e.etape, e.t);
+    teleV.maj(dt, {
+      leviers: leviersA(e.etape, e.t, hydro),
+      permise: hydro,
+      ecran: {
+        etape: `${e.etape + 1} / ${ETAPES.length} · ${ETAPES[e.etape].titre}`,
+        profondeur: `${e.profondeur.toFixed(2).replace('.', ',')} m`,
+        rpm: `${Math.round(e.rpm)} tr/min`,
+        course: `${Math.round((C - e.p) * 1000)} / ${Math.round(C * 1000)} mm`,
+        porte: hydro,
+        permise: hydro,
+      },
+    });
+  }
+
+  /** Pose du foreur ; dt : temps depuis l'image précédente (le regard le suit en douceur). */
+  function poserForeur(temps, dt) {
+    const coup = Math.sin(temps * 0.7) > 0.75; // un coup d'œil d'environ 2 s toutes les 9 s à la télécommande
+    const bF = enceinteA(e.etape, e.t, _bF);
+    const u = bF.signe;
+    // mains sur les palettes des leviers actionnés (telecommande-dr.js) : la gauche passe du levier de rotation à
+    // ceux du serre-tiges et du mandrin le temps de les actionner ; la droite reste sur l'avance (affectation non validée)
+    if (teleV) {
+      const iG = choixGauche(e.etape, e.t, hydrauliquePermise(e.etape, e.t));
+      zG = dt > 0 && dt < 0.1 ? zG + (iG - zG) * (1 - Math.exp(-dt * 5)) : iG;
+      const a = Math.floor(zG), k = zG - a;
+      teleV.prise(a, _pA); teleV.prise(Math.min(7, a + 1), _pB);
+      LEVIERS[0].lerpVectors(_pA, _pB, Object.values(LEVIERS_DR).includes(a + 1) ? k : 0).y += 0.015 * Math.sin(Math.PI * k); // la main se lève un peu en passant
+      teleV.prise(LEVIERS_DR.avance, LEVIERS[1]);
+      POIGNETS[0].copy(LEVIERS[0]).x -= 0.1; POIGNETS[1].copy(LEVIERS[1]).x -= 0.1;
+      if (u === null) { mainD.copy(POIGNETS[1]); prisesF[1].point.copy(LEVIERS[1]); }
+    }
+    if (u !== null) geste(u);
+    else { mainG.copy(POIGNETS[0]); prisesF[0].point.copy(LEVIERS[0]); serreF[0] = 1; }
+    if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 1.05 && u < 2.0) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); }
+    else if (bF.bloc) {
+      const v = bF.phase === 'verrou' || bF.phase === 'vert';
+      if (v && porte) visF.copy(porte.voyant); else visF.copy(aide.articulations.tete);
+    } else if (coup) visF.copy(COMMANDES);
+    else teteMonde(visF);
+    regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
+    foreurPose = true;
+    poseF.souffle = temps;
+    poseF.bob = 0; // assis : le bassin reste sur la chaise
+    foreur.poser(poseF);
+  }
+
   const tout = new THREE.Group();
   tout.add(machine, vivant);
 
@@ -301,24 +559,34 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
 
   // p : recul de la table (0 = en avant, C = en arrière) ; tige : bout arrière du train (repère du mât)
   const TIGE0 = X_ARRIERE - C;
-  const e = { etape: 0, t: 0, p: C, tige: TIGE0, rotation: 0, angleTige: 0, rpm: 0, neuve: null, eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01 };
+  const e = { etape: 0, t: 0, p: C, tige: TIGE0, rotation: 0, angleTige: 0, rpm: 0, neuve: null, eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01, humid: 0, brume: 0 };
   // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
   // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
   // fond à 149,35 m).
   e.tiges = Math.max(1, Math.round(Math.max(0, profondeur) / ROD_L) + 1);
   e.profondeur = (e.tiges - 1) * ROD_L;
-  const D = { marche: 3, reprise: 8, ajout: 24 };
+  // Humidité de la galerie (plancher.js humidite) : un trou déjà foré veut dire du forage avant l'arrivée du visiteur,
+  // la galerie est déjà un peu mouillée (1/3 à 150 m, la profondeur de départ par défaut, plafonnée à 0,35) ; elle se
+  // mouille ensuite pendant le forage (valeurs d'aspect, non validées).
+  e.humid = Math.min(0.35, e.profondeur / 450);
+  // Mise en marche : l'aide-foreur sort de l'enceinte (signe du foreur, porte fermée et verrouillée), puis la rotation et
+  // l'eau démarrent (T_MARCHE : voyant vert + 0,6 s, valeur non validée).
+  const T_MARCHE = S_MARCHE.duree + 0.6;
+  const D = { marche: T_MARCHE + 3, reprise: 8, ajout: 24 };
 
   function avancerCycle(dt, accel) {
     e.t += dt;
     const v = (PENETRATION / 60) * accel;
     let rpmCible = 0, eauCible = 0;
+    // interverrouillage : porte ouverte (verrou tiré) ou quelqu'un dans l'enceinte, aucune fonction hydraulique ne marche
+    const hydro = hydrauliquePermise(e.etape, e.t);
     if (e.etape === 0) {
-      rpmCible = TR_MIN; eauCible = 1; e.mandrin = true; e.serre = false;
+      const marche = hydro && e.t > T_MARCHE; // l'aide-foreur est sorti, porte verrouillée : le foreur démarre
+      rpmCible = marche ? TR_MIN : 0; eauCible = marche ? 1 : 0; e.mandrin = true; e.serre = false;
       if (e.t > D.marche) { e.etape = 1; e.t = 0; }
     } else if (e.etape === 1 || e.etape === 3) {
-      rpmCible = TR_MIN; eauCible = 1; e.mandrin = true; e.serre = false;
-      const pas = Math.min(v * dt * (e.rpm / TR_MIN), e.p);
+      rpmCible = hydro ? TR_MIN : 0; eauCible = 1; e.mandrin = true; e.serre = false;
+      const pas = hydro ? Math.min(v * dt * (e.rpm / TR_MIN), e.p) : 0;
       e.p -= pas; e.tige += pas; e.profondeur += pas;
       if (e.p <= 1e-6) { e.etape = e.etape === 1 ? 2 : 4; e.t = 0; }
     } else if (e.etape === 2) {
@@ -348,6 +616,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
     if (e.mandrin && !e.serre) e.angleTige = e.rotation;
     e.eau += (eauCible - e.eau) * (1 - Math.exp(-dt * 2));
     if (e.etape === 1 || e.etape === 3) e.flaque = Math.min(1, e.flaque + dt * 0.02 * Math.sqrt(accel));
+    // La galerie se mouille avec le temps de forage (pleine après 10 min de forage en temps réel) ; la brume d'eau de
+    // forage monte quand l'eau coule et retombe lentement, eau coupée (environ 10 s). Valeurs d'aspect, non validées.
+    if (e.etape === 1 || e.etape === 3) e.humid = Math.min(1, e.humid + dt * Math.sqrt(accel) / 600);
+    e.brume += (e.eau - e.brume) * (1 - Math.exp(-dt * 0.1 * Math.sqrt(accel)));
   }
 
   // Reprise d'étape (écran de simulation) : allerEtape(i) remet le début de l'étape i de la tige en cours,
@@ -377,7 +649,12 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
     neuve.visible = !!e.neuve;
     if (e.neuve) neuve.matrix.copy(_m.makeTranslation(e.neuve.x, AXIS_Y + e.neuve.y, 0)).multiply(_r.makeRotationX(e.neuve.a));
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
-    coulee.material.opacity = Math.min(1, e.flaque * 3);
+    decor.humidite(e.humid, e.brume);
+    retourEau.poser(e.flaque);
+    poserAide(temps);
+    porte?.poser(_ta.b.ouvre, _ta.b.verrou); // battant et verrou (aide-foreur qui sort), voyant
+    poserTelecommande(dt);
+    poserForeur(temps, dt);
   }
 
   // ---------------------------------------------------------------- repères des étiquettes (etiquettes.js)
@@ -430,8 +707,68 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
       texte: 'Tige NQ de 10 pi : le mandrin l\'entraîne et l\'eau passe dedans jusqu\'à la couronne diamantée. Ce n\'est pas une pièce du manuel de la foreuse : elle est ajoutée ici pour montrer le forage.',
       source: 'Tige NQ (Ø 69,9 mm), hors manuel' });
   }
+  if (porte) {
+    REPERES.push({ id: 'porte', nom: 'Porte de l\'enceinte', etapes: [0], point: (c) => c.copy(porte.voyant).setY(porte.voyant.y + 0.12),
+      texte: 'Porte de la clôture de la foreuse. Fermée, son verrou entre dans le boîtier d\'interverrouillage : voyant vert, les fonctions hydrauliques sont permises. Verrou tiré ou porte ouverte : voyant rouge, aucune ne marche. Quand une fonction hydraulique marche, personne dans l\'enceinte, sauf le travailleur qui actionne le dead man (sur la paroi, à plus de 1,5 m de la foreuse).',
+      source: 'Porte 1801020 (Machines Roger International) ; barrure à verrou 2210300 (Fortress Interlocks) ; consigne de la place de forage' });
+  }
+  // dead man : boîtier jaune suspendu au treillis de la paroi (décor), pas une pièce de la foreuse
+  REPERES.push(repereDeadMan(decor.groupe, [0]));
+  if (tele) {
+    REPERES.push({ id: 'telecommande', nom: 'Télécommande', etapes: [0], point: (c) => c.copy(COMMANDES).setY(COMMANDES.y + 0.08),
+      texte: 'Télécommande à leviers de la console, hors de la clôture : arrêt d\'urgence coup-de-poing, leviers des fonctions de la foreuse. Le foreur s\'en sert seulement quand la porte est fermée et verrouillée et que personne n\'est dans l\'enceinte, sauf le travailleur qui actionne le dead man.',
+      source: 'Console de commande P026 : ajout hors manuel, d\'après une photo du client ; consigne de la place de forage' });
+  }
 
-  const tete = new THREE.Vector3();
+  // Ligne « en ce moment » de la mise en marche (porte et enceinte : enceinte.js), consigne de sécurité, parole du foreur
+  const TXT_PORTE = {
+    signe: 'L\'aide-foreur (helper) est encore dans l\'enceinte : le foreur (driller) lui fait signe d\'en sortir et de fermer la porte.',
+    sort: 'L\'aide-foreur sort de l\'enceinte par la porte de la clôture.',
+    ferme: 'Il ferme la porte et pousse le verrou dans le boîtier d\'interverrouillage (interlock).',
+    verrou: 'Il ferme la porte et pousse le verrou dans le boîtier d\'interverrouillage (interlock).',
+    vert: 'Voyant vert : porte fermée et verrouillée, personne dans l\'enceinte.',
+    dehors: 'Voyant vert : porte fermée et verrouillée, personne dans l\'enceinte.',
+  };
+  const PHRASE = 'Sors de l\'enceinte et ferme la porte.';
+  const _bP = enc.etat();
+  const _bS = enc.etat(), sonPorte = { ouvre: 1, verrou: 1, point: porte?.voyant ?? null }; // son()
+  // Ligne « en ce moment » de l'ajout de tige (étape 5) : [fin (s, temps de l'étape), texte], calée sur avancerCycle
+  const PHASES_AJOUT = [
+    [1.5, 'Fin de la course : rotation arrêtée, puis l\'eau est coupée.'],
+    [3, 'Le serre-tiges retient la tige ; le mandrin (chuck) s\'ouvre.'],
+    [8, 'La tête recule au bout de sa course (stroke), le long de la tige. L\'aide-foreur reste dehors : porte fermée et verrouillée.'],
+    [11, 'La nouvelle tige (rod) est amenée derrière la tête.'],
+    [16, 'Elle est enfilée par l\'arrière du mandrin et de la broche creuse (hollow spindle).'],
+    [20.5, 'Elle est vissée sur le train de tiges (rod string).'],
+    [D.ajout, 'Le mandrin se referme sur la nouvelle tige : la course suivante peut commencer.'],
+  ];
+  function phaseEnCours() {
+    if (e.etape === 4) return PHASES_AJOUT.find(([t]) => e.t < t)?.[1] ?? null;
+    if (e.etape !== 0) return null;
+    if (e.t >= T_MARCHE) return 'Le foreur démarre à la télécommande : la tête monte à 900 tr/min, l\'eau de forage passe.';
+    return TXT_PORTE[enceinteA(0, e.t, _bP).phase] ?? null;
+  }
+  function etatEnceinte() {
+    const b = enceinteA(e.etape, e.t, _bP);
+    const ok = verrouillee(b);
+    const p = ok ? 'verrouillée' : b.ouvre > 0.995 ? 'ouverte' : b.ouvre > 0.005 ? 'en mouvement' : 'fermée';
+    const v = ok ? 'vert' : 'rouge'; // couleur du voyant de la barrure
+    return [['Porte de l\'enceinte', p, false, v], ['Hydraulique', ok ? 'permise' : 'bloquée', false, v]];
+  }
+  const C_VERT = 'Voyant vert : porte fermée et verrouillée, tout le monde est dehors. Le foreur peut actionner la fonction.';
+  const C_ROUGE = 'Porte ouverte, voyant rouge : aucune fonction hydraulique ne marche (rotation, avance, mandrin, serre-tiges, tête).';
+  const CONSIGNES = {
+    signe: 'Personne dans l\'enceinte quand une fonction hydraulique marche, sauf le travailleur qui actionne le dead man. Le foreur fait sortir l\'aide-foreur et attend que la porte soit fermée et verrouillée (voyant vert).',
+    sort: C_ROUGE, ferme: C_ROUGE, verrou: C_ROUGE, vert: C_VERT,
+  };
+  function consigneEnCours() {
+    if (e.etape !== 0) return null;
+    const b = enceinteA(0, e.t, _bP);
+    if (b.bloc) return CONSIGNES[b.phase] ?? null;
+    return e.t < S_MARCHE.duree + 2.5 ? C_VERT : null; // juste après le voyant vert, jusqu'au démarrage
+  }
+
+  const tete = new THREE.Vector3(), _parole = new THREE.Vector3(), _vB = new THREE.Vector3();
   const sortie = new THREE.Vector3(fx0 - 0.02, COLLET.y, 0);
   return {
     decor,
@@ -444,6 +781,11 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [FACE - 0.1, machine.position.y + COLLET.y, Z_AXE] },
       // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, Z_AXE], cible: [1.2, 0.6, Z_AXE] } },
+      // télécommande de la console, hors de la clôture : de la gauche du foreur (assis en x −4,74, z 1,61), en plongée,
+      // pour voir les leviers, les voyants et l'écran du boîtier (de derrière son épaule, son dos cachait la télécommande)
+      console: { nom: 'Console', pos: [-4.12, 1.8, 2.18], cible: [-3.93, 1.03, 1.6], etroit: { pos: [-4.18, 1.92, 2.28], cible: [-3.93, 1.0, 1.6] } },
+      // porte de l'enceinte, de l'extérieur : le foreur à la télécommande, la porte, l'aide-foreur qui sort
+      porte: { nom: 'Porte', pos: [-5.9, 2.4, -1.9], cible: [-3.4, 1.15, 0.35] },
     },
     vueDepart: 'ensemble',
     suivre() {
@@ -451,21 +793,30 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
       return machine.localToWorld(tete.clone());
     },
     avancer,
-    allerEtape: cycle.allerEtape,
+    // saut d'étape : les personnages ne se calent plus sur leur pose d'avant le saut (personnage.js oublier)
+    allerEtape(i) { cycle.allerEtape(i); aide.oublier(); foreur.oublier(); },
     progression: cycle.progression,
     poser,
     effets(dt, fx) {
       const k = e.eau * (e.etape === 1 || e.etape === 3 ? 1 : 0.4);
+      // l'eau sort autour des tiges (espace annulaire), coule sur le front et le plancher, s'égoutte à l'arrêt
+      retourEau.effets(dt, fx, k, e.rpm / TR_MIN);
       if (k > 0.05) {
         const p = machine.localToWorld(sortie.clone());
-        fx.emettre('boue', Math.round(k * 4 * Math.random() + k), p, new THREE.Vector3(-0.12, -0.35, 0), 0.12);
-        if (Math.random() < k * 0.7) fx.emettre('eau', 3, p, new THREE.Vector3(-0.45, 0.05, 0), 0.35);
+        // brume : eau pulvérisée au collet pendant le forage (comme pour la STM-1500)
+        if ((e.etape === 1 || e.etape === 3) && Math.random() < dt * 5 * k) fx.emettre('brume', 1, p, _vB.set(-0.12, 0.06, 0), 0.05);
       }
     },
+    // sons (sons.js) : la pompe hydraulique monte en charge avec la rotation (seulement après le voyant vert) et
+    // redescend à l'arrêt (ralenti 0,35 : valeur non validée) ; porte, verrou, mandrin et serre-tiges donnent les sons
+    // de manœuvre (pas de treuil : la récupération au câble n'est pas animée sur la DR1500)
     son() {
       const fore = e.etape === 1 || e.etape === 3;
-      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0, pompe: fore ? 1 : 0.4,
-        ventilation: 1 };
+      const b = enceinteA(e.etape, e.t, _bS);
+      if (porte) { sonPorte.ouvre = b.ouvre; sonPorte.verrou = b.verrou; }
+      return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0,
+        pompe: 0.35 + 0.65 * e.rpm / TR_MIN, ventilation: 1,
+        etape: e.etape, t: e.t, mandrin: e.mandrin, serre: e.serre, porte: porte ? sonPorte : null };
     },
     tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
     mesures() {
@@ -479,6 +830,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
         ['Mandrin', e.mandrin ? 'fermé' : 'ouvert'],
         ['Serre-tiges', e.serre ? 'fermé' : 'ouvert'],
         ['Course', `${Math.round((C - e.p) * 1000)} / ${Math.round(C * 1000)} mm`],
+        ...etatEnceinte(),
       ];
     },
     get etape() { return e.etape; },
@@ -494,5 +846,17 @@ export async function charger({ qualite, pause, progres, profondeur = 150 }) {
       };
     },
     reperes() { return REPERES; },
+    // ce qui se passe en ce moment dans l'étape (ligne sous le texte de l'étape)
+    phase: phaseEnCours,
+    // consigne de sécurité en cours (porte de l'enceinte, interverrouillage) : texte du bandeau, ou null
+    consigne: consigneEnCours,
+    // ce que dit un personnage : { qui, texte, point (monde, au-dessus de sa tête) }, ou null
+    parole() {
+      const b = enceinteA(e.etape, e.t, _bP);
+      if (b.signe === null || b.signe < 0.35 || b.signe > FIN_SIGNE + 0.6) return null;
+      return { qui: 'Le foreur', texte: PHRASE, point: _parole.copy(foreur.articulations.tete).setY(foreur.articulations.tete.y + 0.32) };
+    },
+    // instants de l'étape 1 (sortie de l'aide-foreur), pour les essais
+    chrono: { marche: T_MARCHE, vert: S_MARCHE.vert, sortie: S_MARCHE.duree },
   };
 }
