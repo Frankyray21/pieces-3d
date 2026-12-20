@@ -286,6 +286,8 @@ export function creerRecupDR(ctx) {
   // à plus de 11 cm de l'axe des deux tubes pendant tout le cycle, à gauche des clés pendues (essai marteau2.cjs ;
   // valeurs non validées)
   decor.groupe.traverse((o) => { if (o.isMesh && /^Core_knocker/.test(o.name)) { const v = o.getWorldPosition(new THREE.Vector3()); v.x += 0.25; o.position.copy(o.parent.worldToLocal(v)); o.updateMatrix(); } });
+  // fin du vidage par bascule (parts de V.retour0 → V.pose2, voir vidage-carotte.js FB)
+  const FB_DR = { r1: 0.6 / 9, r2: 4.1 / 9, r3: 5.4 / 9, r4: 6.0 / 9 };
   const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, rCarotte: R_CAROTTE,
     xLance: -8.6, bascule: true, wLance: W_NQ, zMarteau: -2.078,
     // tête NQ plus longue : joint 8 cm plus haut sur la bracket ; clé du tube et main droite plus près du joint, poignets
@@ -293,7 +295,22 @@ export function creerRecupDR(ctx) {
     dCle: 0.07, dDesc: 0.12,
     // gestes affinés de la STM-1500 : départ tourné puis marché, prises hautes des clés (avant-bras droit à 15 cm au
     // moins du tube posé), carotte qui ne bascule qu'une fois sortie
-    affine: true });
+    affine: true,
+    // geste « recul » de la STM-1500 : bouche partie du plus à gauche possible, carotte poussée à la main puis tube
+    // reculé, paume sur la bouche. Tube NQ plus gros : la bouche part plus à droite (tube jusqu'au creux
+    // du Y à 5 mm au moins des manches des clés pendues et du panneau du bout de la table ; essai limite-nq.cjs).
+    // Tête NQ de 0,69 m : sur la bande libre du bout de la table (x −5,86…−5,79, joint contre le montant du panneau), sa
+    // lance dépasserait de 16 cm vers l'allée, à hauteur de ceinture, là où il passe, le tube en mains, pour aller aux
+    // rangées (essais tete-table.cjs, sonde-tete.js). Elle va donc dans la rangée avant de la caisse (C9), comme avant.
+    // Valeurs non validées.
+    recul: true, xsRangees: [-5.99, -6.565], pTable: null,
+    // fin du vidage (même durée) : il descend la lance au plancher en 3,5 s au lieu de 2,9 et va au milieu du tube en
+    // 1,3 s : il marchait à 1,3 m/s (pas trop longs, cheville qui sautait de 12,5 cm) ; la pause tube à la hanche est
+    // plus courte (valeurs non validées)
+    fb: FB_DR,
+    // lance soulevée du plancher : bassin à 0,57 m des prises au lieu de 0,55 (cuisse gauche à 15 cm de la lance pendant
+    // le pas ; valeur non validée)
+    dLance: 0.57 });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
 
@@ -608,8 +625,21 @@ export function creerRecupDR(ctx) {
     vidage.placeBascule(s, Z_PRES, sens, out);
     const w = s >= 0 ? 1 - lisse(Math.min(1, s)) : lisse((s + 0.5) / 0.5);
     if (w > 0) { vidage.placeBascule(0, Z_PRES, sens, _plT2); out.p.addScaledVector(_plT2.p.sub(POSTE_A).negate().setY(0), w); }
+    out.p.add(plusPres(s, _plT2.p)); // (lance poussée sur la caisse : plus près de la table)
     return out;
   }
+  // Lance poussée sur la caisse (s de 2,7 à 4) : il s'approche de la table jusqu'à Z_POUSSE au lieu de Z_PRES (le tube vide
+  // attend en biais sur la caisse, à plus de 0,3 m de lui) ; sinon le bras gauche se tendait à 178° (valeur non validée).
+  // Rend le décalage (sol) ; compté dans les pas (decalPres) et ramené à zéro en allant vers le tube vide.
+  const Z_POUSSE = -1.36, _pP = { p: new THREE.Vector3(), cap: 0 }, _dP = new THREE.Vector3();
+  function plusPres(s, out) {
+    const w = lisse((s - 2.7) / 0.3);
+    if (w <= 0) return out.set(0, 0, 0);
+    vidage.placeBascule(s, Z_PRES, 1, _pP); _dP.copy(_pP.p);
+    vidage.placeBascule(s, Z_POUSSE, 1, _pP);
+    return out.subVectors(_pP.p, _dP).multiplyScalar(w).setY(0);
+  }
+  const decalPres = (s) => plusPres(s, _dP).length();
   // (pasBascule compte en s = 0 le demi-tour entre le départ, face à la porte, et l'arrivée, face au coffre : les pas du
   // tube vide s'arrêtent juste avant, sinon les pieds sautent au départ du retour)
   const S_V0 = -0.012;
@@ -859,8 +889,8 @@ export function creerRecupDR(ctx) {
 
   // Passage de l'étape 5 au vidage (comme la STM-1500, e.dVid et PIED_VID) : pas faits (dVid) et horloge des pas (hVid)
   // continués, pied qui part le premier fixé (premierPas) ; sans cela les pieds sautaient au départ (12 à 13 cm)
-  const PIED_VID = 1;
-  let dVid = 0, hVid = 0, vidPrec = false, dPrec = null, hPrec = 0, tpPrec = 0;
+  const PIED_VID = 1, PIED_DEP = 0, PIED_R2 = 0; // (PIED_DEP : même pied que sur ce6000a, la suite ne change pas)
+  let dVid = 0, hVid = 0, vidPrec = false, dPrec = null, hPrec = 0, tpPrec = 0, tDepPrec = null, tvPrec = null;
   // Regard au sol avant l'ouverture de la porte de la clôture (comme pour la STM-1500 ; le plancher est plat ici) : quand
   // son trajet y passe dans les 2,7 s qui viennent, il baisse la tête vers le sol, 1 à 1,5 m devant ses pieds, environ une
   // seconde (de 1,9 s à 0,6 s avant d'y arriver), puis la relève ; seulement en avançant ; la tête n'y va qu'aux 6/10
@@ -923,15 +953,18 @@ export function creerRecupDR(ctx) {
     d += L_ALLER;
     const pT = pasTable();
     if (t < RC.pose + 0.8) { // bascule le tube, l'enfile dans le Y, monte la lance sur la caisse (placeTable)
-      const s = Math.min(4, sPlein(t));
-      placeTable(s, 1, out); out.d = d + vidage.pasBascule(0, s, Z_PRES, 1);
+      // (pendant la bascule, sa place suit le temps et non la lance qui accélère vers le plancher : sinon il se déplaçait
+      // de 20 cm en 0,1 s à la fin et le pied gauche sautait de 13 cm)
+      const s = t < RC.bascule ? borne((t - RC.arr) / (RC.bascule - RC.arr)) : Math.min(4, sPlein(t));
+      placeTable(s, 1, out); out.d = d + vidage.pasBascule(0, s, Z_PRES, 1) + decalPres(s);
       return out;
     }
     d += pT.b;
     if (t < RC.prise) { // lâche le tube plein, va devant le tube vide couché au bord de la caisse
       k = lisse((t - RC.pose - 0.9) / (RC.prise - RC.pose - 1.2)); // pas chassés, sans se presser
       vidage.placeBascule(4, Z_PRES, 1, _plT); vidage.placeBascule(-1, Z_PRES, 1, _plT2);
-      p.lerpVectors(_plT.p, _plT2.p, k); out.cap = -Math.PI; out.d = d + pT.w * k;
+      const d4 = decalPres(4); _plT.p.add(plusPres(4, _dP)); // (il part de sa place près de la table)
+      p.lerpVectors(_plT.p, _plT2.p, k); out.cap = -Math.PI; out.d = d + d4 + (pT.w - d4) * k;
       return out;
     }
     d += pT.w;
@@ -998,6 +1031,15 @@ export function creerRecupDR(ctx) {
       hVid = hPrec + Math.max(0, Math.min(0.1, temps - tpPrec)) - (1e4 + e.tv);
       premierPas(pasAide, PIED_VID);
     }
+    // départ du retour (RC.dep) : pied qui part fixé, comme au départ du vidage ; la marche au mât ne dépend plus des
+    // pas faits à la table (valeur d'aspect)
+    if (e.etape === 4 && tDepPrec !== null && tDepPrec < RC.dep && t >= RC.dep && t - tDepPrec < 0.2) premierPas(pasAide, PIED_DEP);
+    tDepPrec = e.etape === 4 ? t : null;
+    // fin du vidage : il repart de la lance posée au plancher vers le milieu du tube (FB_DR.r2 + 0,2 s) : pied qui part
+    // fixé (sinon le pied droit, à peine posé, repartait d'un coup : pic de 10 cm ; valeur d'aspect)
+    const tR2 = vidage.V.retour0 + (vidage.V.pose2 - vidage.V.retour0) * FB_DR.r2 + 0.1;
+    if (vid && tvPrec !== null && tvPrec < tR2 && e.tv >= tR2 && e.tv - tvPrec < 0.2) premierPas(pasAide, PIED_R2);
+    tvPrec = vid ? e.tv : null;
     trajetAide(t + 0.12, _tb);
     const dPlus = _tb.d;
     _aDir.copy(_tb.p);
@@ -1250,6 +1292,8 @@ export function creerRecupDR(ctx) {
           if (t < RC.arr + 1.3) mains[i] = versHanche(tubePlein, i, dLe(_hB[i], tubePlein), 1 - lisse((t - RC.arr) / 1.3), recul, mainsA[i]);
           else mains[i] = serrer(i, mainsA[i].copy(_hB[i]), axeTube(tubePlein, _ah2), recul);
           poids[i] = w; serre[i] = 1 - Math.max(ouvre, milieu ? 0 : 1 - lisse((t - RC.baisse + 0.5) / 0.5));
+          // (lance lâchée : la main qui s'ouvre et s'écarte ne tient plus, sinon « fermée dans le vide »)
+          if (!milieu) poids[i] = Math.min(poids[i], 1 - 0.06 * lisse((t - RC.pose - 0.03) / 0.1));
         }
         // tube posé sur le plancher et dans le Y : il ne le lâche pas, ses mains glissent du milieu vers la lance pendant
         // qu'il y va (main gardée sur un tube plein appuyé sur deux points)
@@ -1280,7 +1324,7 @@ export function creerRecupDR(ctx) {
           prisesA[i].point.copy(mains[i]).add(_aT);
           prisesA[i].axe.copy(axeTube(tubePlein, _aR)).lerp(axeTube(tubeVide, _ah2), kk).normalize(); prises[i] = prisesA[i];
           // (presque entièrement posée : la main ouverte ne compte pas comme une prise dans le vide)
-          poids[i] = 1 - 0.06 * Math.min(lisse((t - RC.pose - 0.3) / 0.2), 1 - lisse((t - RC.prise + 0.25) / 0.25));
+          poids[i] = 1 - 0.06 * Math.min(lisse((t - RC.pose - 0.03) / 0.1), 1 - lisse((t - RC.prise + 0.25) / 0.25));
           serre[i] = 0;
         }
         if (t < RC.pose + 1.0) regard.set(-6.3, 1.16, -1.98); else pres(tubeVide, poitrine, regard);
@@ -1461,9 +1505,7 @@ export function creerRecupDR(ctx) {
     ['Il pose les clés au joint :', 'Clés au joint : la gauche sur la tête (backend), la droite sur le tube.'],
     ['La clé de la tête retient', 'La clé de la tête retient ; il pousse celle du tube vers le bas : la tête décolle.'],
     ['Il dévisse la tête', 'Il dévisse la tête (backend) à la main, par demi-tours ; le boîtier d\'arrache-carotte (core lifter case) reste en place.'],
-    ['La tête quitte le filet', 'La tête quitte le filet : la carotte (core) vient au bout du tube, retenue de la main.'],
-    ['Il pose la tête', 'Il pose la tête (backend) dans la rangée avant de la caisse.'],
-    ['La carotte glisse', 'La carotte glisse par gravité dans la rangée, dans le bon ordre ; il la guide de la main.'],
+    ['La tête sort du filet', 'La tête sort du filet : la main droite bouche le tube, la gauche pose la tête (backend) dans la rangée avant de la caisse.'],
     ['Il revisse la tête', 'Il revisse la tête (backend) à la main, par demi-tours.'],
     ['Il reprend les deux clés', 'Il reprend les deux clés à tube et les porte basses.'],
     ['La clé du tube retient', 'La clé du tube retient ; il pousse celle de la tête vers le bas : la tête est serrée.'],
