@@ -81,7 +81,7 @@ const PLI = [0.95, 1.15, 0.65]; // doigts refermés sur un tube (rad) : jointure
 const PLI_POUCE = [0.2, 0.4, 0.5];
 // Bras au repos : écart du bras vers l'extérieur et angle de port du coude (avant-bras encore un peu plus écarté), rad ;
 // part de la fermeture des doigts quand la main ne tient rien (main détendue, doigts demi-fermés). Valeurs non validées.
-const BRAS_ECART = 0.13, PORT_COUDE = 0.045, SERRE_REPOS = 0.32;
+const BRAS_ECART = 0.145, PORT_COUDE = 0.045, SERRE_REPOS = 0.32;
 // Main libre (ne tient rien, ne vise rien) : poignet un peu fléchi vers la paume (rad), paume tournée vers la cuisse et
 // un peu vers l'arrière (part de l'arrière), main qui suit le balancement de l'avant-bras avec un retard de phase (rad) ;
 // part de cette pose dans celle de la main (le reste : dans le prolongement de l'avant-bras). Valeurs non validées.
