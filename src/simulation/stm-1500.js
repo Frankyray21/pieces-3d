@@ -1193,7 +1193,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const enc = creerEnceinte(porte, { lent: (x) => 0.45 + 0.55 * lisse((Math.abs(x - PLATEFORME.x0) - 0.2) / 0.3) });
   // Vidage du tube plein à la table à carottes pendant le forage de la passe suivante (vidage-carotte.js) : l'aide-foreur
   // part de devant la porte fermée et y revient ; la carotte de la course reste dans la caisse.
-  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, bascule: true, affine: true });
+  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, bascule: true, affine: true, recul: true });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
   const S_MARCHE = enc.sortie(POSTE_E, CAP_VEILLE); // étape 1 : avant la mise en marche
@@ -3198,7 +3198,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     doigts: 'Mains sur le tube : jamais les doigts entre le tube et l\'arrière de la tête, ni contre le diabolo (roller).',
     dos: 'Dos droit, plie les genoux, jamais au-dessus de la tête. Tube plein : plus de 45 kg (100 lb).',
     dosVide: 'Tube vide : dos droit, plie les genoux, jamais au-dessus de la tête.',
-    carotte: 'Mains sur le tube, jamais devant le bout ouvert : la carotte glisse.',
+    carotte: 'Paume à plat pour retenir la carotte, jamais les doigts dans le bout ouvert du tube.',
     rodPort: 'Rod swivel : genoux pliés pour la soulever, portée devant soi, jamais au-dessus de la tête.',
     rodRack: 'Rod du rack : tirée vers soi, basculée bout mâle au plancher, portée à plat à hauteur des hanches, jamais au-dessus de la tête.',
     rod: 'Mains sur la rod : jamais les doigts entre la rod et le diabolo (roller), ni dans l\'arrière de la tête (mandrin, chuck).',
