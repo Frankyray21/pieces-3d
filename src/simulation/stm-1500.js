@@ -1323,6 +1323,23 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     return 0;
   }
 
+  /** Charge portée d'un côté à l'instant t (personnage.js, allure et poser) : tube plein à sa droite (de l'épaule à la
+   *  hanche, charge 1, carotte dedans), tube vide à sa gauche (de la hanche à l'épaule, ≈ 0,5) ; elle monte et descend
+   *  en douceur quand il prend le tube de côté ou le ramène devant lui (charges : valeurs non validées). */
+  function chargeAide(t, out) {
+    out.charge = 0; out.coteCharge = 0; out.chargeEpaule = 0;
+    if (e.etape !== 4) return;
+    if (t > RC.bas - 1 && t < RC.ligne) {
+      out.charge = Math.min(lisse((t - RC.bas + 1) / 1.5), 1 - lisse((t - RC.arr) / (RC.ligne - RC.arr)));
+      out.coteCharge = -1;
+    } else if (t > RC.prise && t < RC.vide + 1.5) {
+      out.charge = 0.5 * Math.min(lisse((t - RC.prise) / (RC.dep - RC.prise)), 1 - lisse((t - RC.vide) / 1.5));
+      out.coteCharge = 1;
+    }
+    const ep = out.charge > 0 ? surEpaule(t) : null;
+    if (ep) out.chargeEpaule = ep.w;
+  }
+
   /** Pose de l'aide-foreur (après poserRecup : tubes, overshot et émerillon sont placés). */
   function poserAide(mMat, temps, r) {
     const t = e.t;
@@ -1343,6 +1360,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
     pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
+    chargeAide(t, pasAide); // (tube porté d'un côté : il marche autrement ; allure, poser)
     allure(_ta.p, _ta.cap, _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     _am.copy(machine.matrix).multiply(mMat); // repère du mât → monde
     _aAxe.set(1, 0, 0).transformDirection(_am); // axe des tiges (vers le collet)
