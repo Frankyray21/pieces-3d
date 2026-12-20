@@ -234,7 +234,7 @@ const _pied = { x: 0, z: 0, yaw: 0, haut: 0 };
 // levé reste au-dessus du bord tant qu'il ne l'a pas franchi (il s'en approche en pente, PENTE_BORD m de hauteur par m,
 // et s'en éloigne en descendant presque à la verticale, 4 fois plus raide) ; bout de la botte à BOUT m devant la
 // cheville. Valeurs non validées.
-const BOUT = PLANTE + 0.07, PENTE_BORD = 1, V_DESCENTE = 3.6, V_MONTEE = 2.6;
+const BOUT = PLANTE + 0.07, PENTE_BORD = 1, V_DESCENTE = 3.6, V_MONTEE = 2.6, V_PLANTE = 3.9;
 /** Hauteur du sol sous la semelle d'un pied (cheville x, z, orientation yaw) : plante, talon, côtés ; levé : avec le
  *  bout de la botte et, dans le sens (mx, mz) où il va, le bord d'une marche proche en pente (devant, jusqu'à là où il se
  *  posera, et derrière, jusqu'à là d'où il est parti). */
@@ -254,15 +254,45 @@ function solPied(sd, x, z, yaw, leve, mx, mz, devant = 1, derriere = 1) {
   }
   return m;
 }
-/** Recul (m, vers l'arrière du pied) pour qu'un pied posé n'ait pas le bout de la botte sous le bord d'une marche quand
- *  sa plante est encore en bas (0 sinon). */
-function reculBord(sd, x, z, yaw) {
-  const fx = Math.sin(yaw), fz = Math.cos(yaw), h = sd(x, z) + 0.02;
-  if (sd(x + fx * BOUT, z + fz * BOUT) <= h || sd(x + fx * PLANTE, z + fz * PLANTE) > h) return 0;
-  let a = PLANTE, b = BOUT; // bord entre la plante (en bas) et le bout (en haut)
-  for (let k = 0; k < 6; k++) { const c = (a + b) / 2; if (sd(x + fx * c, z + fz * c) > h) b = c; else a = c; }
-  return BOUT - a + 0.015;
+/** Place d'un pied posé près du bord d'une marche (plateforme) : la semelle (talon, cheville, plante, côtés) repose
+ *  entièrement sur le dessus ou entièrement en bas, jamais à cheval sur l'arête (talon ou plante dans le vide), et le
+ *  bout de la botte ne passe pas sous le bord quand la plante est en bas (le bout peut dépasser du dessus, comme debout
+ *  au bord d'une marche). Sinon, la place est décalée du plus petit pas qui convient (le long du pied ou de côté, ou les
+ *  deux, CALE_PAS) ; écrit le décalage dans r { dx, dz } (0 : place bonne). Le pied est décalé avant de se poser (place
+ *  nominale et place prévue à la pose, allure), pas après. Valeurs non validées. */
+// (points de la semelle avec 2 cm de marge : le pied se pose parfois un peu tourné ou décalé par rapport à sa place)
+const CALE_PL = PLANTE + 0.02, CALE_TA = -(TALON + 0.03);
+const CALE_PTS = [[0, 0], [CALE_PL, 0], [CALE_TA, 0], [0.05, 0.06], [0.05, -0.06], [CALE_TA, 0.05], [CALE_TA, -0.05], [CALE_PL, 0.05], [CALE_PL, -0.05]];
+const CALE_PAS = []; // (décalages essayés, du plus petit au plus grand : [devant, gauche], m)
+for (let a = -12; a <= 12; a++) for (let b = -6; b <= 6; b++) if (a || b) CALE_PAS.push([0.02 * a, 0.02 * b]);
+CALE_PAS.sort((u, w) => Math.hypot(u[0], u[1]) - Math.hypot(w[0], w[1]));
+function semelleBonne(sd, x, z, fx, fz) {
+  const h = sd(x, z);
+  for (let j = 1; j < CALE_PTS.length; j++) {
+    const a = CALE_PTS[j][0], b = CALE_PTS[j][1];
+    if (Math.abs(sd(x + fx * a + fz * b, z + fz * a - fx * b) - h) > 0.02) return false;
+  }
+  for (let b = -0.03; b <= 0.031; b += 0.06) if (sd(x + fx * BOUT + fz * b, z + fz * BOUT - fx * b) > h + 0.02) return false;
+  return true;
 }
+function caleBord(sd, x, z, yaw, yaw2, niv, r) {
+  // (yaw2 : orientation qu'a déjà le pied levé, qui tourne à vitesse bornée, ancrer : la semelle doit convenir dans les
+  // deux ; niv : hauteur choisie pour ce pas, gardée jusqu'à la pose, sinon la place sautait d'un côté du bord à l'autre)
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), gx = Math.sin(yaw2), gz = Math.cos(yaw2);
+  r.dx = 0; r.dz = 0; r.h = sd(x, z);
+  if (placeBonne(sd, x, z, fx, fz, gx, gz, niv)) return r;
+  for (let passe = 0; passe < (niv === undefined ? 1 : 2); passe++) {
+    for (let k = 0; k < CALE_PAS.length; k++) {
+      const a = CALE_PAS[k][0], b = CALE_PAS[k][1], dx = fx * a + fz * b, dz = fz * a - fx * b;
+      if (passe ? semelleBonne(sd, x + dx, z + dz, fx, fz) : placeBonne(sd, x + dx, z + dz, fx, fz, gx, gz, niv)) { r.dx = dx; r.dz = dz; r.h = sd(x + dx, z + dz); return r; }
+    }
+  }
+  return r;
+}
+function placeBonne(sd, x, z, fx, fz, gx, gz, niv) {
+  return semelleBonne(sd, x, z, fx, fz) && semelleBonne(sd, x, z, gx, gz) && (niv === undefined || Math.abs(sd(x, z) - niv) < 0.02);
+}
+const _cale = { dx: 0, dz: 0, h: 0 };
 
 /** Pas de marche : pieds (chevilles) pour un centre au sol p, un cap (rad : 0 = vers +z, π/2 = vers +x), une
  *  distance parcourue d (m) et une vitesse v (m/s) ; sol(x, z) donne la hauteur du sol sous chaque pied ; dir
@@ -400,9 +430,15 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0)) * (1 + CH_ECART * ch);
     const cote = i === 0 ? ec : -ec; // gauche : +cote
     let x = p.x + ux * av * avant + fz * cote, z = p.z + uz * av * avant - fx * cote, yaw = cap;
-    // (bout de la botte avant le bord ; pied orienté comme il se posera : allure, ancrer)
+    // (semelle entière sur le dessus ou en bas, pas à cheval sur le bord ; pied orienté comme il se posera : caleBord, ancrer)
     const yawB = st ? cap + borne(st.virage * ANTICIPE, -0.4, 0.4) : cap;
-    if (sd && fixe) { const rb = reculBord(sd, x, z, yawB); x -= Math.sin(yawB) * rb; z -= Math.cos(yawB) * rb; }
+    const Pa = st ? st.pieds[i] : null, x0 = Pa ? Pa.x : 0, z0 = Pa ? Pa.z : 0, yaw0 = Pa ? Pa.yaw : 0; // (image précédente : plante)
+    if (Pa && !leve) Pa.niv = undefined; // (hauteur de la pose choisie pour le pas suivant : pas encore)
+    const yawL = Pa && leve && st.cont ? Pa.yaw : yawB;
+    if (sd && fixe) {
+      caleBord(sd, x, z, yawB, yawL, Pa ? Pa.niv : undefined, _cale); x += _cale.dx; z += _cale.dz;
+      if (Pa && leve && q > 0.5 && Pa.niv === undefined) Pa.niv = _cale.h; // (seconde moitié du pas : la pose approche)
+    }
     if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = Math.max(haut, _pied.haut); }
     // Pied levé : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera, au lieu de
     // suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas, et le bassin
@@ -415,9 +451,9 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       // (départ : hauteur du sol sous le pied quand il s'est levé, si elle est connue ; sinon estimée)
       const Pp = st ? st.pieds[i] : null;
       const h0 = Pp && st.cont && Pp.hs !== undefined ? Pp.hs : sol(x - ux * arriere, z - uz * arriere);
-      // (arrivée : posée en deçà du bord d'une marche si le bout de la botte y passerait dessous, comme la place nominale)
+      // (arrivée : place décalée comme la place nominale si la semelle y serait à cheval sur le bord : caleBord)
       let lx = x + ux * devant, lz = z + uz * devant;
-      if (sd) { const rb = reculBord(sd, lx, lz, yawB); lx -= Math.sin(yawB) * rb; lz -= Math.cos(yawB) * rb; }
+      if (sd) { caleBord(sd, lx, lz, yawB, yawL, Pp ? Pp.niv : undefined, _cale); lx += _cale.dx; lz += _cale.dz; }
       const h1 = sol(lx, lz);
       // (marche montée : le pied est au-dessus du haut de la marche aux deux tiers du pas, avant d'y arriver ; le pied
       // levé, qui passe bas au milieu du pas, n'accroche pas le bord ; descente : il ne descend qu'après le bord)
@@ -451,6 +487,31 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       const P = st.pieds[i];
       if (leve && st.dt > 0 && P.hy !== undefined) yp = Math.min(Math.max(yp, P.hy - V_DESCENTE * st.dt), P.hy + V_MONTEE * st.dt);
       P.hy = yp;
+    }
+    // Plante du pied levé pas plus vite que V_PLANTE (m/s, en tout sens : avance, rotation du pied, levée, déroulé) :
+    // dans un virage serré, la cadence des pas monte (un pas pour 45° environ, TOUR_PAS) et le pas dure moins de 0,3 s ;
+    // la cheville, limitée seule à V_PIED à l'horizontale, montait en même temps de 5 à 7 cm et le pied tournait et se
+    // remettait à plat : la plante sautait de 16 cm d'une image à l'autre. Au-delà, tout le pied (place, orientation,
+    // hauteur, inclinaison) ne fait que la part permise du chemin de cette image ; il rattrape ensuite sa place (ancrer)
+    // ou se pose un peu en deçà. (valeur non validée)
+    if (st) {
+      const fb = PLANTE * Math.cos(th) + (CHEVILLE - H_PLANTE) * Math.sin(th), yb = PLANTE * Math.sin(th) - (CHEVILLE - H_PLANTE) * Math.cos(th);
+      let bx = x + Math.sin(yaw) * (df + fb), by = yp + yb, bz = z + Math.cos(yaw) * (df + fb);
+      if (leve && st.dt > 0 && Pa.bx !== undefined) {
+        const e = Math.hypot(bx - Pa.bx, by - Pa.by, bz - Pa.bz), max = V_PLANTE * st.dt;
+        if (e > max) {
+          const k = max / e;
+          x = x0 + (x - x0) * k; z = z0 + (z - z0) * k; yaw = yaw0 + angleRamene(yaw - yaw0) * k;
+          th = Pa.th + (th - Pa.th) * k; yp = Pa.by0 + (yp - Pa.by0) * k;
+          df = 0;
+          if (th > 0) df = TALON * Math.cos(th) - CHEVILLE * Math.sin(th) - TALON;
+          else if (th < 0) df = PLANTE - PLANTE * Math.cos(-th) + (CHEVILLE - H_PLANTE) * Math.sin(-th);
+          Pa.x = x; Pa.z = z; Pa.yaw = yaw; Pa.hy = yp;
+          const fk = PLANTE * Math.cos(th) + (CHEVILLE - H_PLANTE) * Math.sin(th);
+          bx = x + Math.sin(yaw) * (df + fk); by = yp + PLANTE * Math.sin(th) - (CHEVILLE - H_PLANTE) * Math.cos(th); bz = z + Math.cos(yaw) * (df + fk);
+        }
+      }
+      Pa.bx = bx; Pa.by = by; Pa.bz = bz; Pa.th = th; Pa.by0 = yp;
     }
     out.pieds[i].set(x + Math.sin(yaw) * df, yp, z + Math.cos(yaw) * df);
     out.roule[i] = th; out.orteils[i] = ort; out.capPieds[i] = yaw;
