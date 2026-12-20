@@ -59,13 +59,18 @@ const NOMMEE = 0xff8a00;
 // près), suivi (la caméra suit le overshot ou un tube intérieur dans les tiges, du collet au fond : objet ov, ti ou tv),
 // collet (le haut du trou). d : durée (s ; 'T' : trajet, plus long dans un trou profond). k : moment de la fin de passe
 // et de la remontée (comme pendant l'ajout de tige), de k[0] à k[1] ; passe : remplissage du tube intérieur ; lecon :
-// explication de la vue « Tête » pendant le forage. texte : remplace l'explication de la coupe.
+// explication de la vue « Tête » pendant le forage. texte : remplace l'explication de la coupe. bas : à partir de ce u,
+// la vue « Tête » laisse la place au bas du carottier dans la coupe (chapitre de l'écart du tube intérieur : la broche
+// dans la tête, puis l'écart au fond, dans la couronne ; voir ecartSequence).
 const CHAPITRES = [
   { titre: 'Les trois ensembles du carottier', fordia: '0:06', vue: 'pieces', d: 9 },
   { titre: 'Forage : la carotte entre dans le tube intérieur', fordia: '0:23', vue: 'fond', d: 9, fore: true, passe: [0.3, 0.55] },
   { titre: 'Les roulements : le tube intérieur ne tourne pas', fordia: '0:28', vue: 'tete', lecon: 0, d: 9 },
   { titre: 'Le chemin de l\'eau dans la tête', fordia: '0:35', vue: 'tete', lecon: 1, d: 11 },
-  { titre: 'L\'écart du tube intérieur (inner tube gap)', fordia: '0:45 et 0:52', vue: 'tete', lecon: 2, d: 10 },
+  {
+    titre: 'L\'écart du tube intérieur (inner tube gap)', fordia: '0:35 à 0:52', vue: 'tete', lecon: 2, d: 18, bas: 0.4,
+    texte: 'Au bas du carottier : l\'eau (drilling fluid) descend entre le tube intérieur (inner tube) et le tube extérieur (outer tube), passe par l\'écart du tube intérieur (inner tube gap), entre le bas du boîtier d\'arrache-carotte (core lifter case) et l\'épaulement intérieur de la couronne (bit), longe la carotte (core) et sort à la face de la couronne. Roc tendre et friable : on règle un écart plus petit avec la broche (spindle), sinon l\'eau lave la carotte (vidéo Fordia 0:52).',
+  },
   { titre: 'Les verrous tiennent le tube en place', fordia: '3:03', vue: 'tete', lecon: 3, d: 8 },
   { titre: 'L\'épaulement porte sur la bague d\'appui', fordia: '2:51', vue: 'tete', lecon: 4, d: 7 },
   { titre: 'Tube plein : la soupape ferme, la pression monte', fordia: '1:03', vue: 'tete', d: 9, fore: true, passe: [0.955, 1] },
@@ -114,6 +119,28 @@ const RALENTIS = {
   'Les verrous s\'ouvrent : le tube est verrouillé': [0.02, 0.55], // k 0,902 à 0,955 : les verrous s'ouvrent, puis butent sous le raccord
 };
 for (const c of CHAPITRES) if (RALENTIS[c.titre]) c.ralenti = RALENTIS[c.titre];
+// Chapitre de l'écart du tube intérieur (vidéo Fordia 0:35 à 0:52 ; demande de François, 2026-12-20 : on doit voir
+// l'écart au fond, pas seulement la tête), en deux temps dans le même chapitre (u : son avance, champ bas : la coupure) :
+// 1) vue « Tête » : la broche (spindle) et le contre-écrou (lock nut). On desserre l'écrou, on dévisse la broche de
+//    quelques tours : elle descend avec le tube intérieur (l'écart au fond devient plus petit), on la revisse (il
+//    redevient comme avant), on resserre l'écrou ;
+// 2) le bas du carottier dans la coupe : d'abord de loin (l'eau descend entre les tubes jusqu'à la couronne), puis de
+//    près sur l'écart, entre le bas du boîtier d'arrache-carotte (core lifter case) et l'épaulement intérieur de la
+//    couronne (bit), où l'eau passe ; enfin « roc tendre et friable » : l'écart se referme un peu (0:52).
+const REGLAGE_BROCHE = 0.004; // m : course de la broche montrée dans la tête (valeur non validée)
+const PAS_BROCHE = 0.002; // m par tour : pas du filet de la broche (valeur non validée)
+const ECART_FERME = 0.002; // m : roc tendre, l'écart (3 mm dans la coupe, ECART_TUBE) se referme à 1 mm (valeur non validée)
+/** Moment du chapitre de l'écart : tete (vue « Tête » ou bas du carottier), reglage (m : la broche dévissée descend),
+ *  tours (rotation de la broche), ecrou (0 serré → 1 desserré), pres (0 : bas du carottier de loin → 1 : l'écart de
+ *  près), ferme (m : l'écart qui se referme), w (avance dans le 2e temps, 0 à 1). */
+function ecartSequence(c, u) {
+  const v = u / c.bas, w = Math.max(0, (u - c.bas) / (1 - c.bas));
+  const reglage = REGLAGE_BROCHE * (entre(v, 0.28, 0.5) - entre(v, 0.6, 0.82));
+  return {
+    tete: u < c.bas, reglage, tours: reglage / PAS_BROCHE, ecrou: entre(v, 0.1, 0.24) - entre(v, 0.86, 0.98),
+    pres: entre(w, 0.22, 0.42), ferme: ECART_FERME * entre(w, 0.62, 0.86), w,
+  };
+}
 // Ligne de la séquence et texte court (demande de François, 2026-12-17 : « au lieu de marquer plusieurs phrases, met en
 // évidence et concis les différentes étapes et situe dans une ligne qui montre la séquence complète ») : pour chaque
 // chapitre, sa phase du cycle (les points de la ligne se regroupent par phase), un titre court (2 à 4 mots) et UNE ligne
@@ -124,7 +151,7 @@ const COURTS = {
   'Forage : la carotte entre dans le tube intérieur': ['Forage', 'Forage de la passe', 'La <b>couronne (bit)</b> coupe le roc ; la <b>carotte (core)</b> monte dans le <b>tube intérieur (inner tube)</b>.'],
   'Les roulements : le tube intérieur ne tourne pas': ['Forage', 'Les roulements', 'Grâce aux <b>roulements (thrust bearings)</b>, le <b>tube intérieur (inner tube)</b> ne tourne pas.'],
   'Le chemin de l\'eau dans la tête': ['Forage', 'Chemin de l\'eau', 'L\'<b>eau (drilling fluid)</b> traverse la tête, puis descend <b>entre les deux tubes</b> jusqu\'à la couronne.'],
-  'L\'écart du tube intérieur (inner tube gap)': ['Forage', 'Écart du tube', 'La <b>broche (spindle)</b> règle l\'<b>écart du tube intérieur (inner tube gap)</b> dans la couronne.'],
+  'L\'écart du tube intérieur (inner tube gap)': ['Forage', 'Écart du tube', 'La <b>broche (spindle)</b> règle l\'<b>écart du tube intérieur (inner tube gap)</b> ; l\'<b>eau</b> y passe vers la <b>couronne (bit)</b>. Roc tendre : <b>écart plus petit</b>.'],
   'Les verrous tiennent le tube en place': ['Forage', 'Verrous ouverts', 'Les <b>verrous (latches)</b> ouverts : le <b>tube intérieur (inner tube)</b> ne peut pas remonter.'],
   'L\'épaulement porte sur la bague d\'appui': ['Forage', 'Sur la bague d\'appui', 'L\'<b>épaulement (landing shoulder)</b> repose sur la <b>bague d\'appui (landing ring)</b> : il porte le tube.'],
   'Tube plein : la soupape ferme, la pression monte': ['Fin de passe', 'Tube plein', 'La <b>carotte (core)</b> pousse : les <b>soupapes (shut-off valves)</b> ferment, la <b>pression d\'eau monte</b>.'],
@@ -970,7 +997,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         bague.geometry = gb;
         if (hautEch) monterHaut(H, hautEch, B);
         if (basEch) monterBas(B, basEch);
-        construireEau(C.tetes[0].chemin, B?.monte ?? null); // l'eau suit le chemin de la vraie tête (et du vrai bas)
+        construireEau(C.tetes[0].chemin, B?.monte ?? null, B?.ecart); // l'eau suit le chemin de la vraie tête (et du vrai bas)
+        cheminEau = C.tetes[0].chemin; monteEau = B?.monte ?? null; ecartEau = B?.ecart ?? 0.003; fermeEau = 0;
+        if (B) xEcart = -(0.012 + B.monte); // bas du boîtier d'arrache-carotte (comme construireEau)
         // programmes des pièces du catalogue (et de leurs plans de coupe) compilés avant de les montrer, toutes à la fois,
         // cachées comprises : pas d'à-coup à l'image suivante ni quand une pièce apparaît dans la séquence (prechauffe.js)
         if (renderer) prechauffer(renderer, scene, camera);
@@ -1081,10 +1110,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // derrière le plan de coupe)
   for (const m of [eau, eauPiston]) { m.frustumCulled = false; m.renderOrder = 5; m.visible = false; m.material.depthTest = false; carottier.add(m); }
   const fluxEau = debitVu();
+  // chemin de l'eau du catalogue (gardé pour le refaire quand l'écart du tube intérieur se referme) ; xEcart : bas du
+  // boîtier d'arrache-carotte, au-dessus de l'épaulement intérieur de la couronne (repère du trou)
+  let cheminEau = null, monteEau = null, ecartEau = 0.003, fermeEau = 0, xEcart = -0.03;
   let sautEau = true; // saut (chapitre, étape) : l'eau prend d'un coup son débit
   /** Chemin de l'eau (repère du carottier) ; chemin : celui de la tête posée (piecesCoupe : x au-dessus du bas du bouchon,
-   *  rayons réels, × AGRANDI ici), sinon celui des formes simples de la tête. */
-  function construireEau(chemin, monte = null) {
+   *  rayons réels, × AGRANDI ici), sinon celui des formes simples de la tête. monte, ecart : remontée du boîtier
+   *  d'arrache-carotte et écart du tube intérieur sous lui (m, bas du carottier du catalogue, piecesCoupe). */
+  function construireEau(chemin, monte = null, ecart = 0.003) {
     const x0 = -L_TUBE + 0.02; // bas du bouchon : haut du tube intérieur
     const ch = chemin || [ // formes simples : autour de la lance et du corps des verrous, dans le corps, sous l'épaulement
       [L_TETE + 0.25, 0, R_TIGE, 0], [L_TETE + 0.005, 0.002 * AGRANDI, R_TIGE * 0.98, 0], [0.3, R.intD * 0.72, R_TIGE * 0.98, 0],
@@ -1110,7 +1143,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // (bas à 0,012 m + monte de la face), le long de l'alésage de la couronne, puis ses passages d'eau (0 à 9 mm de la face)
     const xB = monte != null ? -(0.012 + monte) : null;
     S.push(...sectionsMilieu(xB != null ? [
-      [-0.075, rm, h], [xB - 0.008, rm, h], [xB + 0.0015, (R.carotte * 1.02 + R.intD * 0.98) / 2, 0.004],
+      // (dans l'écart : la nappe a la largeur de l'écart, un peu moins ; elle s'amincit quand il se referme)
+      [-0.075, rm, h], [xB - 0.008, rm, h], [xB + ecart / 2, (R.carotte * 1.02 + R.intD * 0.98) / 2, Math.max(0.0004, ecart * 0.45)],
       [-0.03, R.carotte + 0.005, 0.003], [-0.012, R.carotte + 0.005, 0.003],
       [-0.0045, R.carotte + 0.03, 0.004], [-0.0045, R.trou - 0.024, 0.004], [-0.012, rr + 0.002, hr],
       [-0.05, rr, hr], [-0.12, rr, hr],
@@ -1506,7 +1540,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     seq.fini = false;
     if (autre) {
       if ((c.vue === 'pieces') !== eclatee) poserEclatee(c.vue === 'pieces');
-      tete(c.vue === 'tete'); // en arrivant dans la vue « Tête », son cadrage est posé d'un coup
+      tete(c.bas != null ? ecartSequence(c, u).tete : c.vue === 'tete'); // en arrivant dans la vue « Tête », son cadrage est posé d'un coup
       // fondu de caméra depuis le cadrage précédent (même scène et pas trop loin, sinon coupe franche)
       seq.tr = { c: camPrec.c.clone(), v: camPrec.v.clone(), tete: camPrec.tete, t: 0 };
       vueDepart();
@@ -1631,6 +1665,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // (distance selon le rayon du trou : réglée en BQ ; en NQ, trou 1,26 fois plus large, la caméra recule d'autant,
     // sinon la paroi du trou et la couronne sortaient du cadre en haut et en bas)
     if (c.vue === 'pres') s.cam = { x: mixage(-0.32, -0.14, seq.gros), d: mixage(0.42, 0.34, seq.gros) * K_TROU }; // ralenti : plus près (valeurs non validées)
+    // chapitre de l'écart (ecartSequence) : la vue « Tête », puis le bas du carottier, de loin (comme la vue de près de
+    // l'arrache-carotte), puis de près sur l'écart, au niveau du passage de l'eau (y : hauteur visée ; cadrages à l'œil,
+    // valeurs non validées)
+    if (c.bas != null) {
+      const E = s.ecart = ecartSequence(c, u);
+      if (E.tete !== teteOn) tete(E.tete);
+      if (!E.tete) s.cam = { x: mixage(-0.13, xEcart + 0.008, E.pres), y: mixage(0.125, (R.carotte + R.extI) / 2, E.pres), d: Math.exp(mixage(Math.log(0.2 * K_TROU), Math.log(0.062 * K_TROU), E.pres)), face: 0.5 + 0.5 * E.pres };
+    }
     if (c.vue === 'suivi' || c.vue === 'collet') {
       const w = trapeze(u), P = profVue;
       s.pos = {};
@@ -1911,7 +1953,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!(teteOn && TT) && texte.textContent !== txt) texte.textContent = txt;
 
     carottier.position.x = -recul;
-    TI.g.position.x = xTI - recul;
+    // chapitre de l'écart : roc tendre, le tube intérieur et son boîtier d'arrache-carotte descendent un peu (la broche
+    // dévissée) : l'écart se referme ; le chemin de l'eau sous le boîtier est refait (par pas de 0,2 mm)
+    const ferme = sq?.ecart && !sq.ecart.tete ? sq.ecart.ferme : 0;
+    TI.g.position.x = xTI - recul + ferme;
+    if (monteEau != null && Math.abs(ferme - fermeEau) > 0.0002) { fermeEau = ferme; construireEau(cheminEau, monteEau - ferme, ecartEau - ferme); }
     TI.g.visible = tiVisible;
     TI.carotte.scale.x = Math.max(0.0001, passe * (L_TUBE - 0.08));
     // la carotte reste prise dans le roc pendant que les tiges et le tube montent ; cassée, elle monte avec le tube
@@ -2024,6 +2070,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       ['carotte', TI.g.visible && (k == null ? passe > 0.01 : k < 0.12), TI.g.position.x + TI.carotte.position.x, null,
         k != null ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
     ], k != null);
+    // chapitre de l'écart : le tube intérieur qui descend de 2 mm va trop lentement pour être vu « en mouvement » : il est
+    // nommé et souligné en orange tant que l'écart se referme
+    const basEcart = mob && sq?.ecart && !sq.ecart.tete ? sq.ecart : null;
+    if (basEcart && basEcart.w > 0.6 && basEcart.w < 0.9) {
+      bougeMob.set('ti', { ids: ['ti'], nom: 'Boîtier et tube intérieur', verbe: 'descendent : écart plus petit', sens: 1, a: xEcart - 0.03, b: xEcart - 0.03, t: horlogeMob });
+    }
     soulignesCoupe = mob ? choisirSoulignes() : [];
     for (const ms of Object.values(MATS_MOB)) for (const m of ms) if (m.userData.lisere) m.userData.lisere.value = 0;
     for (const id of soulignesCoupe) for (const m of MATS_MOB[id]) if (m.userData.lisere) m.userData.lisere.value = LISERE_TRAIT;
@@ -2057,7 +2109,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // ----- vue « Tête » : la tête suit le même cycle (fin de passe, overshot, tube vide), son texte remplace celui du trou
     const vueT = teteOn && !!TT;
     if (vueT) {
-      const r = TT.maj({ k, passe, debit, angle, fore, lecon: sq?.lecon ?? null }, dt, dtReel);
+      const r = TT.maj({ k, passe, debit, angle, fore, lecon: sq?.lecon ?? null, reglage: sq?.ecart ?? null }, dt, dtReel);
       allumesTete = r.allume;
       bougeTete = r.bouge || bougeTete;
       // leçon des roulements : ce qui tourne avec les tiges, et ce qui ne tourne pas (la vue ne montre pas la rotation)
@@ -2111,8 +2163,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     } else if (sq?.cam) { // séquence : caméra le long du trou (d : distance relative ; 1 : comme la descente)
       // vue étroite (téléphone debout) : un peu plus loin, pour garder presque la même longueur de trou à l'écran
       const d = sq.cam.d * Math.max(1, Math.pow(Math.tan(0.52) / tanH, 0.8));
-      _c.set(xD + 0.4 * d, 0.25 * d, 2.8 * d).applyMatrix4(tout.matrixWorld);
-      _v.set(xD, 0, 0).applyMatrix4(tout.matrixWorld);
+      const y = sq.cam.y || 0; // hauteur visée (0 : l'axe du trou)
+      const ob = 1 - 0.8 * (sq.cam.face || 0); // face : vue presque de face (coupe à plat, l'écart se lit mieux)
+      _c.set(xD + 0.4 * d * ob, y + 0.25 * d * ob, 2.8 * d).applyMatrix4(tout.matrixWorld);
+      _v.set(xD, y, 0).applyMatrix4(tout.matrixWorld);
     }
     if (vueT) { // cadrage de la tête : largeur voulue, glissé le long de son axe vers le centre voulu
       cadrerTete(largeurTete);
@@ -2159,6 +2213,21 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.b), y: yMob(b.ids), sens: b.sens }));
       if ((f.rpm || 0) > 30 && k == null) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC, xCollet, -0.1), rot: true });
       // séquence, vue de près du fond : la pièce dont on parle (sans mouvement propre)
+      // chapitre de l'écart, bas du carottier : les pièces dont on parle et le chemin de l'eau (de loin, puis de près sur
+      // l'écart ; ancres dans le repère du trou, à l'œil)
+      if (basEcart) {
+        const xB = xEcart + TI.g.position.x, yE = (R.carotte * 1.02 + R.intD * 0.98) / 2;
+        if (basEcart.pres < 0.5) {
+          items.push({ nom: 'Eau (drilling fluid)', verbe: 'descend entre les tubes', x: -0.2, y: (R.intD + R.extI) / 2, info: true });
+          items.push({ nom: 'Couronne (bit)', verbe: 'au fond', x: -0.02, y: R.trou * 0.9, info: true });
+        } else {
+          items.push({ nom: 'Écart du tube intérieur (inner tube gap)', verbe: basEcart.ferme > 0.0005 ? 'roc tendre : plus petit' : 'l\'eau passe ici', x: xB + 0.0015, y: yE, info: true });
+          items.push({ nom: 'Couronne (bit)', verbe: 'épaulement intérieur', x: xB + 0.006, y: (R.intD + R.extI) / 2, info: true });
+          items.push({ nom: 'Eau (drilling fluid)', verbe: 'descend entre les tubes', x: xB - 0.04, y: (R.intD + R.extI) / 2, info: true });
+          items.push({ nom: 'Eau', verbe: 'sort à la face de la couronne', x: -0.003, y: R.carotte + 0.03, info: true });
+        }
+        if (!bougeMob.has('ti')) items.push({ nom: 'Boîtier d\'arrache-carotte (core lifter case)', verbe: 'au bout du tube intérieur', x: xB - (basEcart.pres < 0.5 ? 0.04 : 0.018), y: yE, info: true });
+      }
       if (sq?.c.vue === 'pres') items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', x: TI.g.position.x - 0.045, y: (R.carotte + R.intD) / 2, info: true });
       nommerBouge(items, trajet ? 40 : 12);
     }
