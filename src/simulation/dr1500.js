@@ -379,6 +379,9 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // étant encore dans l'enceinte, il lâche le levier de gauche, lève la main vers lui pour attirer son attention, puis
   // lui montre la porte, deux fois, en disant : « Sors de l'enceinte et ferme la porte. » Il le suit des yeux, regarde
   // le voyant de la porte passer au vert ; alors seulement il démarre la rotation.
+  // Porte non verrouillée ou aide-foreur dans l'enceinte : aucune main sur les leviers (règle de la place de forage ;
+  // à valider par François) : il les lâche juste avant que l'aide-foreur tire le verrou, pose les mains sur les cuisses,
+  // se redresse, et ne les reprend qu'au voyant vert (reposA).
   const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(foreur.objet);
   // derrière la télécommande, face à +x (POSTE_F : place debout d'origine ; assis, il est sur la chaise ci-dessous)
@@ -416,10 +419,41 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
   const FIN_SIGNE = S_MARCHE.signe[1];
   const _fA = new THREE.Vector3(), _fB = new THREE.Vector3(), _fd = new THREE.Vector3(), _fp = new THREE.Vector3(), _bF = enc.etat();
-  /** Main gauche du foreur qui fait signe à l'aide-foreur, u s après le début du signe (geste de la STM-1500). */
-  function geste(u) {
-    // (montée en 0,9 s : les leviers de la télécommande sont plus bas que la manette de la STM, la main monte de 1 m)
-    const k = Math.min(lisse(u / 0.9), 1 - lisse((u - FIN_SIGNE - 0.3) / 1.0));
+  // Mains au repos sur les cuisses (poignets un peu au-dessus du milieu de la cuisse, loin des palettes), doigts vers
+  // le genou, détendus. Avance (s) : il lâche les leviers AV_L s avant le verrou tiré ; durées du geste (s) ; dos
+  // moins penché au repos (rad). Valeurs non validées (comme pour la STM-1500).
+  const REPOS_F = [new THREE.Vector3(CH_X + 0.17, SOL_PL + CH_ASSISE + 0.15, CH_Z - 0.08), new THREE.Vector3(CH_X + 0.17, SOL_PL + CH_ASSISE + 0.15, CH_Z + 0.08)];
+  const DOIGTS_F = new THREE.Vector3(0.07, -0.06, 0), AV_L = 0.4, D_LACHE = 0.8, D_REPREND = 0.6, PENCHE_F = 0.75, PENCHE_REPOS = 0.3;
+  const BASE_G = new THREE.Vector3(), PALETTE_G = new THREE.Vector3(), _fr = new THREE.Vector3();
+  const risqueF = (et, t) => !hydrauliquePermise(et, Math.max(0, t));
+  /** Premier instant (s après t, sens +1 ou −1, jusqu'à dmax) où la porte n'est pas verrouillée, ou null. */
+  function prochainRisque(et, t, sens, dmax) {
+    let a = 0;
+    for (let s = 0.1; ; s += 0.1) {
+      const b = Math.min(s, dmax);
+      if (risqueF(et, t + sens * b)) { // affinage entre a et b
+        let lo = a, hi = b;
+        for (let n = 0; n < 7; n++) { const m = (lo + hi) / 2; if (risqueF(et, t + sens * m)) hi = m; else lo = m; }
+        return hi;
+      }
+      if (b >= dmax) return null;
+      a = b;
+    }
+  }
+  /** Part du repos des mains (0 : mains sur les palettes, 1 : sur les cuisses) à l'instant t de l'étape : 1 tant que
+   *  la porte n'est pas verrouillée ; les mains partent AV_L + D_LACHE s avant le verrou tiré et reviennent en
+   *  D_REPREND s après le voyant vert (fonction de t seul : pas de saut quand on saute dans le cycle). */
+  function reposA(et, t) {
+    if (risqueF(et, t)) return 1;
+    const av = prochainRisque(et, t, 1, AV_L + D_LACHE), ar = prochainRisque(et, t, -1, D_REPREND);
+    return Math.max(av === null ? 0 : 1 - lisse((av - AV_L) / D_LACHE), ar === null ? 0 : 1 - lisse(ar / D_REPREND));
+  }
+  /** Main gauche du foreur qui fait signe à l'aide-foreur, u s après le début du signe (geste de la STM-1500) ; elle
+   *  part de sa place (palette ou cuisse : BASE_G) et y revient. */
+  function geste(u, r = 0) {
+    // (montée en 0,9 s : les leviers de la télécommande sont plus bas que la manette de la STM, la main monte de 1 m ;
+    // depuis la cuisse : 0,2 s de plus, le retour commence plus tôt et finit au même instant)
+    const k = Math.min(lisse(u / (0.9 + 0.2 * r)), 1 - lisse((u - FIN_SIGNE - 0.3 + 0.2 * r) / (1.0 + 0.2 * r)));
     // A : main levée vers l'aide-foreur, au-dessus de la télécommande ; B : bras tendu vers la porte
     _fd.subVectors(aide.articulations.tete, EPAULE_F).setY(0).normalize();
     _fA.copy(EPAULE_F).addScaledVector(_fd, 0.3).setY(EPAULE_F.y + 0.42);
@@ -430,11 +464,11 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     // (un peu plus posé que pour la STM-1500 : la main vient de plus bas)
     const w = lisse((u - 0.95) / 0.5) - 0.45 * lisse((u - 1.45) / 0.3) + 0.45 * lisse((u - 1.8) / 0.35);
     _fp.lerpVectors(_fA, _fB, w);
-    mainG.lerpVectors(POIGNETS[0], _fp, k);
+    mainG.lerpVectors(BASE_G, _fp, k);
     // main ouverte, à plat, dans le prolongement du bras
     _fd.subVectors(_fp, EPAULE_F).normalize();
-    prisesF[0].point.lerpVectors(LEVIERS[0], _fp.addScaledVector(_fd, 0.09), k);
-    serreF[0] = 1 - 0.85 * k;
+    prisesF[0].point.lerpVectors(PALETTE_G, _fp.addScaledVector(_fd, 0.09), k);
+    serreF[0] *= 1 - 0.85 * k;
     return k;
   }
   // Leviers de la télécommande à l'instant T de l'étape (−1 tiré … +1 poussé), d'après le cycle (avancerCycle) : rien ne
@@ -506,10 +540,18 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       LEVIERS[0].lerpVectors(_pA, _pB, Object.values(LEVIERS_DR).includes(a + 1) ? k : 0).y += 0.015 * Math.sin(Math.PI * k); // la main se lève un peu en passant
       teleV.prise(LEVIERS_DR.avance, LEVIERS[1]);
       POIGNETS[0].copy(LEVIERS[0]).x -= 0.1; POIGNETS[1].copy(LEVIERS[1]).x -= 0.1;
-      if (u === null) { mainD.copy(POIGNETS[1]); prisesF[1].point.copy(LEVIERS[1]); }
     }
-    if (u !== null) geste(u);
-    else { mainG.copy(POIGNETS[0]); prisesF[0].point.copy(LEVIERS[0]); serreF[0] = 1; }
+    // mains sur les palettes, ou sur les cuisses (r) ; la main gauche part de là pour le signe
+    const r = reposA(e.etape, e.t);
+    mainD.lerpVectors(POIGNETS[1], REPOS_F[1], r);
+    prisesF[1].point.lerpVectors(LEVIERS[1], _fr.copy(REPOS_F[1]).add(DOIGTS_F), r);
+    serreF[1] = 1 - 0.85 * r;
+    BASE_G.lerpVectors(POIGNETS[0], REPOS_F[0], r);
+    PALETTE_G.lerpVectors(LEVIERS[0], _fr.copy(REPOS_F[0]).add(DOIGTS_F), r);
+    serreF[0] = 1 - 0.85 * r;
+    poseF.penche = PENCHE_F - (PENCHE_F - PENCHE_REPOS) * r;
+    if (u !== null) geste(u, r);
+    else { mainG.copy(BASE_G); prisesF[0].point.copy(PALETTE_G); }
     if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 1.05 && u < 2.0) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); }
     else if (bF.bloc) {
       const v = bF.phase === 'verrou' || bF.phase === 'vert';

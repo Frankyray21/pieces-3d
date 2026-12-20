@@ -2071,6 +2071,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // manette, lève la main gauche vers lui pour attirer son attention, puis lui montre la porte, deux fois, en disant :
   // « Sors de l'enceinte et ferme la porte. » Il garde le bras tendu vers la porte jusqu'à ce que l'aide-foreur parte,
   // le suit des yeux, regarde le voyant de la porte passer au vert ; alors seulement il actionne la fonction.
+  // Porte non verrouillée ou aide-foreur dans l'enceinte : aucune main sur les commandes (règle de la place de forage ;
+  // à valider par François) : il les lâche juste avant que l'aide-foreur tire le verrou, pose les mains sur les cuisses,
+  // se redresse un peu, et ne les reprend qu'au voyant vert (reposA).
   const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(foreur.objet);
   const POSTE_F = new THREE.Vector3(-4.38, 0, 1.62), CAP_F = Math.PI / 2; // face à la console (vers +x)
@@ -2102,19 +2105,50 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   let foreurPose = false;
   const BOULE = new THREE.Vector3(-3.70, 1.70, 1.45); // boule de la manette, que la main gauche entoure
   const prisesF = [{ point: BOULE.clone(), axe: new THREE.Vector3(0, 1, 0) }, { point: new THREE.Vector3(), axe: new THREE.Vector3(0, 1, 0) }];
-  const mainG = MANETTE.clone(), serreF = [1, 1];
-  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainF], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.43, assis: ASSIS_F };
+  const mainG = MANETTE.clone(), mainFv = new THREE.Vector3(), serreF = [1, 1]; // (mainFv : poignet droit posé)
+  const poseF = { pieds: pasF.pieds, cap: CAP_F, bob: 0, mains: [mainG, mainFv], poids: [1, 1], prises: prisesF, serre: serreF, regard: regardF, balance: null, souffle: 0, penche: 0.43, assis: ASSIS_F };
   // Signe : épaule gauche du foreur assis (environ), milieu de l'ouverture de la porte, fin du signe (l'aide-foreur
   // part)
   const EPAULE_F = new THREE.Vector3(-4.32, 1.53, CH_Z - 0.18);
   const OUVERTURE = new THREE.Vector3(-3.0, 1.3, -0.36);
   const FIN_SIGNE = S_MARCHE.signe[1];
   const _fA = new THREE.Vector3(), _fB = new THREE.Vector3(), _fd = new THREE.Vector3(), _fp = new THREE.Vector3(), _bF = enc.etat();
+  // Mains au repos sur les cuisses (poignets un peu au-dessus du milieu de la cuisse, loin des leviers du pupitre du
+  // bas) ; doigts vers le genou, détendus. Avance (s) : il lâche les commandes AV_L s avant le verrou tiré ; durées
+  // du geste (s) ; dos moins penché au repos (rad). Valeurs non validées.
+  const REPOS_F = [new THREE.Vector3(CH_X + 0.17, SOL_PL + CH_ASSISE + 0.15, CH_Z - 0.08), new THREE.Vector3(CH_X + 0.17, SOL_PL + CH_ASSISE + 0.15, CH_Z + 0.08)];
+  const DOIGTS_F = new THREE.Vector3(0.07, -0.06, 0), AV_L = 0.4, D_LACHE = 0.8, D_REPREND = 0.6, PENCHE_REPOS = 0.2;
+  const BASE_G = new THREE.Vector3(), BOULE_R = new THREE.Vector3(), _fr = new THREE.Vector3();
+  const risqueF = (et, t) => !hydrauliquePermise(et, Math.max(0, t));
+  /** Premier instant (s après t, sens +1 ou −1, jusqu'à dmax) où la porte n'est pas verrouillée, ou null. */
+  function prochainRisque(et, t, sens, dmax) {
+    let a = 0;
+    for (let s = 0.1; ; s += 0.1) {
+      const b = Math.min(s, dmax);
+      if (risqueF(et, t + sens * b)) { // affinage entre a et b
+        let lo = a, hi = b;
+        for (let n = 0; n < 7; n++) { const m = (lo + hi) / 2; if (risqueF(et, t + sens * m)) hi = m; else lo = m; }
+        return hi;
+      }
+      if (b >= dmax) return null;
+      a = b;
+    }
+  }
+  /** Part du repos des mains (0 : mains aux commandes, 1 : sur les cuisses) à l'instant t de l'étape : 1 tant que la
+   *  porte n'est pas verrouillée (aide-foreur dedans, qui entre ou qui sort) ; les mains partent AV_L + D_LACHE s avant
+   *  le verrou tiré et reviennent en D_REPREND s après le voyant vert (fonction de t seul : pas de saut quand on saute
+   *  dans le cycle). */
+  function reposA(et, t) {
+    if (risqueF(et, t)) return 1;
+    const av = prochainRisque(et, t, 1, AV_L + D_LACHE), ar = prochainRisque(et, t, -1, D_REPREND);
+    return Math.max(av === null ? 0 : 1 - lisse((av - AV_L) / D_LACHE), ar === null ? 0 : 1 - lisse(ar / D_REPREND));
+  }
   /** Main gauche du foreur qui fait signe à l'aide-foreur, u s après le début du signe : renvoie la part du geste
-   *  (0 : main sur la manette, 1 : geste) et écrit le poignet visé dans mainG. */
-  function geste(u) {
-    // (la main quitte la manette en 0,7 s et y revient en 0,9 s : un geste franc, sans saut d'une image à l'autre)
-    const k = Math.min(lisse(u / 0.7), 1 - lisse((u - FIN_SIGNE) / 0.9)); // (fini à FIN_SIGNE + 0,9 s, fin du signe)
+   *  (0 : main à sa place, manette ou cuisse : BASE_G, 1 : geste) et écrit le poignet visé dans mainG. */
+  function geste(u, r = 0) {
+    // (la main quitte la manette en 0,7 s et y revient en 0,9 s : un geste franc, sans saut d'une image à l'autre ;
+    // depuis la cuisse, plus bas : 0,3 s de plus à chaque fois, le retour commence plus tôt)
+    const k = Math.min(lisse(u / (0.7 + 0.3 * r)), 1 - lisse((u - FIN_SIGNE + 0.3 * r) / (0.9 + 0.3 * r))); // (fini à FIN_SIGNE + 0,9 s, fin du signe)
     // A : main levée vers l'aide-foreur, au-dessus de la console ; B : bras tendu vers la porte
     _fd.subVectors(aide.articulations.tete, EPAULE_F).setY(0).normalize();
     _fA.copy(EPAULE_F).addScaledVector(_fd, 0.28).setY(EPAULE_F.y + 0.40); // (à portée du bras : 0,49 m de l'épaule)
@@ -2124,11 +2158,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // vers la porte, un peu en arrière, de nouveau vers la porte (deux fois)
     const w = lisse((u - 0.85) / 0.7) - 0.45 * lisse((u - 1.6) / 0.35) + 0.45 * lisse((u - 2.0) / 0.35);
     _fp.lerpVectors(_fA, _fB, w);
-    mainG.lerpVectors(MANETTE, _fp, k);
+    mainG.lerpVectors(BASE_G, _fp, k);
     // main ouverte, à plat, dans le prolongement du bras (le doigt de la prise suit la main)
     _fd.subVectors(_fp, EPAULE_F).normalize();
-    prisesF[0].point.lerpVectors(BOULE, _fp.addScaledVector(_fd, 0.09), k);
-    serreF[0] = 1 - 0.85 * k;
+    prisesF[0].point.lerpVectors(BOULE_R, _fp.addScaledVector(_fd, 0.09), k);
+    serreF[0] *= 1 - 0.85 * k;
     return k;
   }
   /** Pose du foreur ; dt : temps depuis l'image précédente (la main et le regard le suivent en douceur). */
@@ -2143,8 +2177,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // signe à l'aide-foreur, encore dans l'enceinte ; il le suit des yeux quand il sort, entre ou y travaille
     const bF = enceinteA(e.etape, e.t, _bF);
     const u = bF.signe;
-    if (u !== null) geste(u);
-    else { mainG.copy(MANETTE); prisesF[0].point.copy(BOULE); serreF[0] = 1; }
+    // mains aux commandes, ou sur les cuisses (r) ; la main gauche part de là pour le signe
+    const r = reposA(e.etape, e.t);
+    BASE_G.lerpVectors(MANETTE, REPOS_F[0], r);
+    BOULE_R.lerpVectors(BOULE, _fr.copy(REPOS_F[0]).add(DOIGTS_F), r);
+    serreF[0] = 1 - 0.85 * r;
+    if (u !== null) geste(u, r);
+    else { mainG.copy(BASE_G); prisesF[0].point.copy(BOULE_R); }
     if (u !== null && u < FIN_SIGNE + 0.3) { if (u > 1.05 && u < 2.0) visF.copy(OUVERTURE); else visF.copy(aide.articulations.tete); }
     else if (bF.bloc) {
       const v = bF.phase === 'verrou' || bF.phase === 'vert' || bF.phase === 'deverrouille' || bF.phase === 'rouge';
@@ -2164,6 +2203,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       mainF.addScaledVector(_vMF, dt);
     } else { mainF.copy(cibleF); _vMF.set(0, 0, 0); }
     prisesF[1].point.subVectors(mainF, DEVANT_BOUTON); // le bouton sous la main
+    // main droite vers la cuisse (le suivi du bouton, mainF, continue dessous : pas de saut au retour)
+    mainFv.lerpVectors(mainF, REPOS_F[1], r);
+    prisesF[1].point.lerp(_fr.copy(REPOS_F[1]).add(DOIGTS_F), r);
+    serreF[1] = 1 - 0.85 * r;
+    poseF.penche = 0.43 - (0.43 - PENCHE_REPOS) * r;
     regardF.lerp(visF, foreurPose && dt < 0.2 ? 1 - Math.exp(-dt * 3) : 1);
     foreurPose = true;
     poseF.souffle = temps;
