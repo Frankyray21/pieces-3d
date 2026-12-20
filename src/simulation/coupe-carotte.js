@@ -1,57 +1,133 @@
 // Coupe du trou (coupe.js) : le flanc de la carotte (surface forée), dans le tube plein et dans le tube vide.
 //
+// La carotte est le roc lui-même, sorti par la couronne : le même granite que le roc (coupe-roc.js), au même grain, avec
+// l'aspect d'une surface forée : lisse, satinée et mouillée (teintes un peu plus soutenues que la tranche sèche du roc,
+// reflet le long du cylindre), et de fines traces circulaires laissées par la couronne, en relief seulement.
+//
 // creerCarotte(ctx) rend { creer(), matiereFlanc(), dessiner(tex), maj(etat), liberer() } :
 //  - creer() : une carotte (cylindre de longueur 1 le long de +X depuis son haut, étiré par coupe.js : scale.x = longueur),
 //    avec sa matière propre (elle reçoit le trait orange quand la carotte bouge : tout est posé ici, à la création) ;
-//  - matiereFlanc() : matière « surface forée » en mètres, la même pour chaque appel (flanc de la souche, coupe-cassure.js) ;
-//    convention des coordonnées de texture : u = angle / 2π, v = distance le long du trou / ctx.pasCarotte ;
-//  - dessiner(tex) : textures du roc (coupe-roc.js), une seule fois, à la première ouverture ;
+//  - matiereFlanc() : la même apparence « surface forée », à échelle fixe, la même matière à chaque appel (flanc de la
+//    souche, coupe-cassure.js). Convention des coordonnées de texture de la géométrie qui la porte :
+//      u = angle autour de l'axe du trou / 2π (0 à 1 pour un tour complet, sens et origine libres : motif sans couture),
+//      v = distance le long du trou (m, dans n'importe quel sens) / ctx.pasCarotte ;
+//    la matière règle elle-même repeat = (ctx.tuilesParTour, 1) et offset = (0, 0) sur ses deux textures : la géométrie
+//    ne doit rien multiplier ;
+//  - dessiner(tex) : textures du roc (coupe-roc.js : tex.carte, tex.relief), une seule fois, à la première ouverture ;
+//    dessine aussi le relief propre de la surface forée (une texture : 512 px, 256 en qualité basse) ;
 //  - maj(etat) : à chaque image, après que coupe-cassure.js a raccourci le flanc (accroche A11).
+//
+// Échelle : le tour de la carotte compte ctx.tuilesParTour tuiles de granite entières (sans couture) et une tuile fait
+// ctx.pasCarotte le long du trou : le grain a la taille de celui du roc (TUILE, coupe-roc.js) au rapport
+// ctx.pasCarotte / TUILE près. Aucune cote écrite en dur : tout suit TUILE, R.carotte (BQ ou NQ) et la qualité.
 import * as THREE from 'three';
+import { TUILE } from './coupe-roc.js';
+
+// Surface forée (valeurs non validées, à l'œil) : rugosité satinée, teinte de la roche mouillée (multiplie le granite),
+// relief du grain atténué (le diamant polit les cristaux) et fines traces circulaires de la couronne.
+const RUGOSITE = 0.4; // satiné (valeur non validée)
+const TEINTE_MOUILLEE = 0xb6aca5; // granite mouillé : un peu plus sombre et plus chaud que la tranche sèche du roc (valeur non validée)
+const BOSSES = 1.4; // force du relief (bumpScale ; valeur non validée)
+const GRAIN_RELIEF = 0.32; // part du relief du granite gardée sur la surface forée (valeur non validée)
+const TRACES_MM = [3, 10]; // espacement des traces circulaires, mm (valeur non validée)
 
 export function creerCarotte(ctx) {
   const { R } = ctx;
   const carottes = []; // carottes créées (tube plein, tube vide)
   let flanc = null; // matière du flanc de la souche (matiereFlanc)
-  let texDessinee = null;
-  /** Granite éclairci sur une matière de flanc : une tuile par tour de carotte (coupe-roc.js tex.clair). */
-  const habiller = (m, tex) => {
-    m.map = tex.clair.clone(); m.bumpMap = tex.relief.clone();
-    m.map.repeat.set(1, 1); m.bumpMap.repeat.copy(m.map.repeat);
-    m.color.set(0xffffff); m.roughness = 0.55; m.bumpScale = 0.8;
+  let carte = null, relief = null; // granite (clone de tex.carte, ne défile pas) et relief de la surface forée
+  const cotes = ctx.basse ? 32 : 48; // cylindre lisse (côtés)
+
+  /** Relief de la surface forée : une tuile de granite (ctx.pasCarotte de côté), lignes = le long du trou (v), colonnes =
+   *  autour (u). Grain du granite atténué, plus des traces circulaires (rainures en v constant) d'espacement irrégulier,
+   *  périodiques sur la tuile (sans couture), un peu plus ou moins marquées autour du tour. */
+  function dessinerRelief(src) {
+    const n = ctx.basse ? 256 : 512, hasard = ctx.alea(21);
+    const toile = document.createElement('canvas');
+    toile.width = toile.height = n;
+    const x2 = toile.getContext('2d');
+    x2.imageSmoothingEnabled = true;
+    x2.drawImage(src, 0, 0, n, n);
+    const im = x2.getImageData(0, 0, n, n), d = im.data;
+    let somme = 0;
+    for (let o = 0; o < d.length; o += 4) somme += d[o];
+    const moyenne = somme / (n * n);
+    // traces : rainures douces (profil en cloche, ≈ 1 mm de large), espacées de TRACES_MM, profondeur au hasard
+    const mmParPx = (ctx.pasCarotte * 1000) / n;
+    const ligne = new Float32Array(n);
+    const largeur = Math.max(0.8, 1.3 / mmParPx); // demi-largeur de la rainure (px)
+    for (let pos = hasard() * 10; pos < n;) {
+      const prof = 0.35 + hasard() * 0.65;
+      for (let k = -4; k <= 4; k++) {
+        const y = Math.round(pos) + k, e = (y - pos) / largeur;
+        ligne[((y % n) + n) % n] += prof * Math.exp(-e * e);
+      }
+      pos += (TRACES_MM[0] + hasard() * (TRACES_MM[1] - TRACES_MM[0])) / mmParPx;
+    }
+    // la dernière trace peut tomber trop près de la première (couture) : sans gravité, le motif reste irrégulier
+    const tours = 1 + Math.floor(hasard() * 3), phase = hasard() * Math.PI * 2; // force qui varie autour (entier : sans couture)
+    for (let py = 0; py < n; py++) {
+      for (let px = 0; px < n; px++) {
+        const o = (py * n + px) * 4;
+        const mod = 0.7 + 0.3 * Math.sin((px / n) * Math.PI * 2 * tours + phase);
+        const h = 150 + (d[o] - moyenne) * GRAIN_RELIEF - 52 * ligne[py] * mod;
+        d[o] = d[o + 1] = d[o + 2] = Math.max(0, Math.min(255, h));
+      }
+    }
+    x2.putImageData(im, 0, 0);
+    const t = new THREE.CanvasTexture(toile);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    return t;
+  }
+  /** Pose le granite et le relief sur une matière (clones : chaque matière a son repeat ; l'image reste partagée). */
+  const habiller = (m) => {
+    m.map = carte.clone(); m.bumpMap = relief.clone();
+    m.map.repeat.set(ctx.tuilesParTour, 1); m.bumpMap.repeat.copy(m.map.repeat);
+    m.color.set(TEINTE_MOUILLEE); m.roughness = RUGOSITE; m.bumpScale = BOSSES;
     m.needsUpdate = true;
   };
+  // transparent : rien n'efface la carotte, mais les matières de la cassure (coupe-cassure.js) sont transparentes et
+  // matCassure recopie ce drapeau de la carotte ; opaques, la carotte et le flanc coûteraient deux programmes de plus
+  // (mesuré : 45 au lieu de 43). À rendre opaques ensemble, avec la cassure, au raccord.
+  const nouvelle = () => new THREE.MeshStandardMaterial({ color: TEINTE_MOUILLEE, roughness: RUGOSITE, metalness: 0, bumpScale: BOSSES, transparent: true });
+
   function creer() {
-    // (granite posé par dessiner, à la première ouverture)
-    const carotte = new THREE.Mesh(new THREE.CylinderGeometry(R.carotte, R.carotte, 1, 28).rotateZ(-Math.PI / 2).translate(0.5, 0, 0),
-      new THREE.MeshStandardMaterial({ color: 0xcfc9c3, roughness: 0.62, transparent: true }));
+    // (granite posé par dessiner, à la première ouverture) ; couture du cylindre en u = 0 : invisible, tuiles entières
+    const carotte = new THREE.Mesh(new THREE.CylinderGeometry(R.carotte, R.carotte, 1, cotes).rotateZ(-Math.PI / 2).translate(0.5, 0, 0), nouvelle());
     carottes.push(carotte);
-    if (texDessinee) habiller(carotte.material, texDessinee);
+    if (carte) habiller(carotte.material);
     return carotte;
   }
   function matiereFlanc() {
     if (!flanc) {
-      flanc = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, bumpScale: 0.8, transparent: true });
-      if (texDessinee) habiller(flanc, texDessinee);
+      flanc = nouvelle();
+      if (carte) habiller(flanc);
     }
     return flanc;
   }
   function dessiner(tex) {
-    texDessinee = tex;
-    // flanc de la carotte et de la souche : la tuile fait un tour de carotte (2πr ; motif sans couture), autant le long
-    for (const m of [...carottes.map((c) => c.material), ...(flanc ? [flanc] : [])]) habiller(m, tex);
+    if (carte) return;
+    // granite du roc, non éclairci (le voile clair écrasait les teintes) ; la surface mouillée le fonce un peu (couleur)
+    carte = tex.carte.clone(); carte.offset.set(0, 0);
+    relief = dessinerRelief(tex.relief.image);
+    for (const m of [...carottes.map((c) => c.material), ...(flanc ? [flanc] : [])]) habiller(m);
   }
-  // grain de la carotte : une tuile de granite par tour de carotte, autour et le long (grain carré), compté depuis son haut
-  function maj(etat) {
+  // grain de la carotte : ctx.tuilesParTour tuiles autour, une tuile tous les ctx.pasCarotte le long, compté depuis son
+  // haut (v = 0 côté collet) : un grain reste à la même distance du haut quand la carotte grandit
+  function maj() {
     for (const c of carottes) {
       const mp = c.material;
-      if (mp.map) mp.map.repeat.y = Math.max(0.0005, c.scale.x / ctx.pasCarotte);
-      if (mp.bumpMap) mp.bumpMap.repeat.y = mp.map.repeat.y;
+      if (!mp.map) continue;
+      mp.map.repeat.y = Math.max(0.0005, c.scale.x / ctx.pasCarotte);
+      mp.bumpMap.repeat.y = mp.map.repeat.y;
     }
   }
   function liberer() {
     for (const m of [...carottes.map((c) => c.material), ...(flanc ? [flanc] : [])]) { m.map?.dispose(); m.bumpMap?.dispose(); m.dispose(); }
     for (const c of carottes) c.geometry.dispose();
+    carte?.dispose(); relief?.dispose();
   }
-  return { creer, matiereFlanc, dessiner, maj, liberer };
+  // rapport du grain de la carotte à celui du roc (1 : même taille), pour les contrôles (window.__sim au besoin)
+  const rapportGrain = () => ctx.pasCarotte / TUILE;
+  return { creer, matiereFlanc, dessiner, maj, liberer, rapportGrain };
 }
