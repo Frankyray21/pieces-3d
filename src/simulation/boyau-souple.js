@@ -449,3 +449,32 @@ export function retirerDans(mesh, boite) {
   if (n) g.setIndex(garde);
   return n;
 }
+
+/** Capsules mobiles pour les boyaux (membres d'un personnage) : liste de { a, b, r } (bouts de l'axe et rayon, même
+ *  repère que le boyau), réécrite par l'appelant à chaque image ; centre et portee : sphère qui les contient toutes (un
+ *  point plus loin est laissé tout de suite). Un point du boyau entré dans une capsule (agrandie du rayon du boyau) en
+ *  ressort à la perpendiculaire de l'axe ; s'il est sous l'axe, seulement à l'horizontale (le boyau glisse de côté, il
+ *  ne passe jamais sous un pied ou une jambe, où le plancher le renverrait dedans). */
+export function obstacleCapsules(capsules, centre, portee) {
+  const ab = new THREE.Vector3(), ap = new THREE.Vector3();
+  const f = (pt, r) => {
+    if (!f.actif || pt.distanceToSquared(centre) > (f.portee + r) * (f.portee + r)) return;
+    for (const c of capsules) {
+      ab.subVectors(c.b, c.a);
+      ap.subVectors(pt, c.a);
+      const t = Math.max(0, Math.min(1, ap.dot(ab) / Math.max(ab.lengthSq(), 1e-9)));
+      ap.addScaledVector(ab, -t); // de l'axe vers le point
+      const dm = c.r + r;
+      if (ap.lengthSq() >= dm * dm) continue;
+      // sous l'axe : la part verticale reste, le point s'écarte à l'horizontale jusqu'à la distance dm de l'axe
+      const v = Math.min(0, ap.y);
+      ap.y -= v;
+      const d = ap.length(), cible = Math.sqrt(Math.max(0, dm * dm - v * v));
+      if (d < 1e-6) { ap.set(ab.z, 0, -ab.x); if (ap.lengthSq() < 1e-12) ap.set(1, 0, 0); ap.normalize(); pt.addScaledVector(ap, cible); continue; }
+      pt.addScaledVector(ap, (cible - d) / d);
+    }
+  };
+  f.actif = true;
+  f.portee = portee;
+  return f;
+}
