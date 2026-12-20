@@ -1144,11 +1144,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const S_PIV_P = (PRISE_P[0] + PRISE_P[1]) / 2;
   const P_PRISE = new THREE.Vector3(-2.14 + 0.968 * S_PIV_P, 0, -1.64); // derrière la rod, face à la foreuse (+z), entre ses deux prises
   const P_PLAT = new THREE.Vector3(0.14, 0, 0.06); // sur la plateforme, la rod devant lui, avant de la lever
-  const POSTE_M = new THREE.Vector3(0.28, 0, 0.4); // au mât : bout swivel posé sur le diabolo
+  const POSTE_M = new THREE.Vector3(0.28, 0, 0.36); // au mât : bout swivel posé sur le diabolo (z : la cuisse gauche reste hors du support du mât)
   // un pas de plus, de côté, vers l'arrière du mât : rod alignée derrière la tête, enfilée, vissée à la main ; à côté du
   // support du mât (x > 0,15 à hauteur des hanches), assez près pour que ses mains aillent à la rod sans bras tendu
   // (valeur d'aspect)
-  const POSTE_M2 = new THREE.Vector3(0.2, 0, 0.47);
+  // (mât reculé : un peu plus loin de l'axe, z 0,385, la cuisse gauche hors du support du mât ; valeur d'aspect)
+  const POSTE_M2 = new THREE.Vector3(0.22, 0, 0.385);
   const P_RECUL = new THREE.Vector3(0.24, 0, 0.35); // il recule d'un pas en se retournant (place pour ses pieds devant le traîneau ; valeur d'aspect)
   const P_RECUL_T = new THREE.Vector3(0.141, 0, 0.32); // un pas en arrière du poste derrière la tête avant de se retourner (bras et jambes loin du mât ; valeur d'aspect)
   // (points du contour : à plus de 0,3 m de la clôture, x −2,96, sans entrer dans le support rouge ni frôler la rod ;
@@ -2077,7 +2078,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       const ug = uMainG(c), ph = Math.sin(Math.PI * c.kr);
       mains[0] = serrer(0, _aq.copy(R_AX).addScaledVector(rodE.d, ug), rodE.d, retour ? 0.075 + 0.05 * ph : 0.075);
       serre[0] = retour ? 1 - 0.7 * ph : 1;
-      mains[1] = serrer(1, _aR.copy(R_AX).addScaledVector(rodE.d, U_D), rodE.d);
+      mains[1] = serrer(1, _aR.copy(R_AX).addScaledVector(rodE.d, uMainD(c)), rodE.d);
       serre[1] = retour || c.fini ? 1 : 1 - 0.4 * Math.sin(Math.PI * c.kp); // la rod glisse dans le gant
       regard.copy(R_AX).lerp(axeK(-0.4, _ac), lisse((c.j + c.kp - 2.2) / 1.2)); // le diabolo, puis l'arrière de la tête
     } else if (t < RS.entre) { // entre le bout mâle dans la tête : la droite pousse, la rod glisse dans la gauche
@@ -2731,7 +2732,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // plus haute) reste en place, la rod glisse dans son gant pendant les coups, elle la tient pendant que la gauche revient.
   // Mains repérées par leur distance au diabolo le long de la rod (U_D : droite ; U_G : gauche, en bas de son coup).
   // Au dernier coup, la rod tourne autour du diabolo et s'aligne derrière la tête.
-  const N_POUSSE = 4, U_D = PRISE_R[1] - S_POSE, U_G = PRISE_R[0] - S_POSE;
+  const N_POUSSE = 4, U_D0 = PRISE_R[1] - S_POSE, U_G = PRISE_R[0] - S_POSE;
+  // mât reculé de 18 cm le long de l'axe (RELEVAGE 0,266) : diabolo 9 cm plus haut ; pendant le premier coup, la droite
+  // glisse de DU_D vers le bout mâle (plus bas sur la rod) et reste ensuite à la hauteur d'avant (valeur d'aspect)
+  const DU_D = 0.18, U_D = U_D0 + DU_D;
+  const uMainD = (c) => U_D0 + DU_D * (c.fini || c.j > 0 ? 1 : lisse(c.kp));
   const D_POUSSE = (SC_ALIGNE - S_POSE) / N_POUSSE;
   const U_G_FIN = Math.min(U_G, ROD_L - SC_ALIGNE - 0.13); // gauche à la fin : à 0,13 m du bout mâle
   const PRISE_AXE = [SC_ALIGNE + U_G_FIN, SC_ALIGNE + U_D]; // prises sur la rod alignée (gauche, droite)
@@ -2764,8 +2769,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const PIV_POSE = R_AX.clone().addScaledVector(D_POSE, S_PIV - S_POSE);
   const RELEVE = [
     [new THREE.Vector3(P_PLAT.x, solAide(P_PLAT.x, P_PLAT.z) + H_PORT, P_PLAT.z + AV_PORT), 0, 0],
-    [new THREE.Vector3(0.17, 1.65, 0.49), 40, 0],
-    [new THREE.Vector3(0.22, 1.80, 0.56), 45, 12],
+    [new THREE.Vector3(0.011, 1.742, 0.49), 40, 0], // (reculés et montés avec le mât : −0,159 en x, +0,092 en y)
+    [new THREE.Vector3(0.061, 1.892, 0.56), 45, 12],
     [PIV_POSE.clone().add(new THREE.Vector3(0, 0.12, 0)), 37, 20],
     [PIV_POSE.clone(), 35, 20],
   ];
