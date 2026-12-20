@@ -24,6 +24,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { fichier } from './outils.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { retoucherRack } from './rack-tiges.js';
+import { retoucherSeau } from './seau-graisse.js';
 import { BRUME, geoCone, matFaisceau, horsOcclusion as faisceauHorsOcclusion } from './faisceaux.js';
 
 export const X_VISITE = 2.0;
@@ -464,6 +465,8 @@ export async function chargerPlancher({ qualite, foreuse = 'stm', progres = () =
   halosLuminaires(groupe, diffuseurs, qualite, H);
   // rack à tiges : rallonges de la patte du bas retirées, bouts mâles filetés des tiges (rack-tiges.js)
   groupe.userData.rack = retoucherRack(groupe, pdt);
+  // bidon de graisse à filets : refait d'après le catalogue (l'export l'avait trop allégé, seau-graisse.js)
+  groupe.userData.seau = retoucherSeau(groupe, pdt, qualite);
 
   return {
     groupe,

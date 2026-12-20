@@ -257,9 +257,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   flaque.scale.set(0.01, 0.01, 1);
   flaque.receiveShadow = true;
   machine.add(flaque);
-  // Retour d'eau boueuse au collet (retour-eau.js) : collerette autour des tiges, filets sur le front et le plancher
+  // Retour d'eau boueuse au collet (retour-eau.js) : bouche du trou, collerette, jet jusqu'au plancher, filet sur le front
   // jusqu'à la flaque, boue projetée par les tiges, égouttage après l'arrêt de la pompe.
-  const retourEau = creerRetourEau(machine, { front: FRONT, collet: COLLET, rTige: ROD.r, sol: 0, decor: decor.groupe, bords: 0.6 });
+  const retourEau = creerRetourEau(machine, { front: FRONT, collet: COLLET, rTige: ROD.r, rTrou: 0.045, axe: d0, sol: 0, decor: decor.groupe });
   // Trou au front de taille (collet).
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.045, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;

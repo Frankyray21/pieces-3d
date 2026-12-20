@@ -203,7 +203,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   flaque.scale.set(0.01, 0.01, 1);
   machine.add(flaque);
   // Retour d'eau boueuse au collet (retour-eau.js), comme pour la STM-1500
-  const retourEau = creerRetourEau(machine, { front: fx0, collet: COLLET, rTige: ROD_R, sol: 0, decor: decor.groupe });
+  const retourEau = creerRetourEau(machine, { front: fx0, collet: COLLET, rTige: ROD_R, rTrou: 0.05, axe: d0, sol: 0, decor: decor.groupe });
   const collet = new THREE.Mesh(new THREE.CircleGeometry(0.05, 24), new THREE.MeshBasicMaterial({ color: 0x050505 }));
   collet.rotation.y = -Math.PI / 2;
   collet.scale.set(1, 1 / Math.abs(d0.x), 1);

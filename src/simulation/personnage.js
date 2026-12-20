@@ -27,6 +27,7 @@ const REPOS = {
   head: [0, 1.5784, 0.0056], clavicle_l: [0.0137, 1.4283, -0.0196], upperarm_l: [0.1843, 1.4044, -0.0234],
   lowerarm_l: [0.3521, 1.1846, -0.016], hand_l: [0.4848, 1.0256, 0.1466], middle_01_l: [0.5292, 0.9787, 0.2023],
   thigh_l: [0.0986, 0.9189, 0.0261], calf_l: [0.1187, 0.4883, 0.0172], foot_l: [0.1367, 0.0813, 0.0015],
+  ball_l: [0.14, 0.013, 0.144],
 };
 const SEMELLE = -0.026; // dessous des bottes (repère du modèle)
 const YEUX = [0, 1.6575, 0.096]; // entre les yeux (repère du modèle)
@@ -37,6 +38,15 @@ const LONG_PAS = 1.3; // un cycle de marche (deux pas), m
 // avec le pied posé fixe (allure, rho donné) : pas un peu plus courts et plus nombreux (125 pas/min à 1,2 m/s, en
 // portant un tube) ; le bassin descend moins quand les pieds sont écartés (valeur non validée)
 const LONG_PAS_FIXE = 1.15;
+// Pied qui déroule (pied posé fixe) : part du cycle où le pied touche le sol (60 % : un court double appui à chaque
+// pas, les deux pieds au sol), attaque par le talon (pointe levée), pied à plat, talon qui décolle en roulant sur la
+// plante, poussée sur les orteils ; pointe relevée pendant le pas pour ne pas accrocher (angles : valeurs non validées)
+const APPUI = 0.6;
+const ATTAQUE = 0.28, POUSSEE = 0.6, RELEVE = 0.08; // pointe levée au contact, talon levé au décollage, pointe relevée (rad)
+const PLANTE = (REPOS.ball_l[2] - REPOS.foot_l[2]) * TAILLE; // de la cheville à la plante, vers l'avant (m)
+const H_PLANTE = (REPOS.ball_l[1] - SEMELLE) * TAILLE; // hauteur de l'articulation des orteils (m)
+const TALON = 0.07; // de la cheville au bord du talon, vers l'arrière (m)
+const lisse01 = (x) => { const q = borne(x); return q * q * (3 - 2 * q); };
 const VERTEBRES = ['spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05'];
 // part de la torsion et de la flexion du tronc portée jusqu'à chaque vertèbre (cumulée) : le dos plie surtout en bas
 const PART_TOURNE = [0.15, 0.35, 0.6, 0.8, 1], PART_PENCHE = [0.45, 0.7, 0.85, 0.95, 1];
@@ -108,7 +118,9 @@ function rentrerSousCol(geo) {
  *  les pieds) ou en arrière. rho (facultatif, 0 → 1) : part de d qui fait vraiment avancer le centre (1 : il marche ;
  *  0 : il tourne sur place, d compte alors les petits pas). Donné, le pied posé reste fixe au sol pendant tout son
  *  appui (pas de pied qui glisse) et le pied levé passe devant ; sans rho, ancien pas (pied qui oscille autour du
- *  centre). Écrit aussi le balancement (bob, m) du bassin, la phase et l'ampleur du pas (balancement des bras libres). */
+ *  centre). Écrit aussi le balancement (bob, m), le déport (lateral, m, + vers la gauche) et la rotation (lacet, rad) du
+ *  bassin, la phase et l'ampleur du pas (balancement des bras libres), l'inclinaison de chaque pied (roule, rad,
+ *  + pointe levée) et le pli de ses orteils (orteils, rad). */
 export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
   const fx = Math.sin(cap), fz = Math.cos(cap);
   const a = Math.min(1, Math.abs(v) / 1.0);
@@ -120,8 +132,8 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     mx = df * fx + 0.5 * dg * fz; mz = df * fz - 0.5 * dg * fx;
   }
   const lm = Math.hypot(mx, mz) || 1, ux = mx / lm, uz = mz / lm;
-  // Pied posé fixe (rho donné) : pendant l'appui (une moitié du cycle), le pied recule par rapport au centre
-  // exactement de ce que le centre avance le long du sens des pas, de +A à −A (A : un quart du cycle, en proportion de
+  // Pied posé fixe (rho donné) : pendant l'appui (60 % du cycle), le pied recule par rapport au centre
+  // exactement de ce que le centre avance le long du sens des pas, de +A à −A (A : 30 % du cycle, en proportion de
   // rho) ; pendant le pas, il revient de −A à +A, vite au milieu, en douceur au départ et à l'arrivée (vitesse au sol
   // presque nulle quand il quitte le sol et quand il s'y pose). Le pied le plus rapide va ainsi à 2,75 fois la vitesse
   // de marche environ (2,45 fois avec l'ancien pas, mais le pied posé y glissait jusqu'à la vitesse de marche).
@@ -130,37 +142,73 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
   // Sous 0,5 m/s, pas raccourcis en proportion : les pieds se rejoignent quand il s'arrête ; le pied posé glisse alors
   // de 0,5 cm par image au plus. Pied levé plus haut sous 1 m/s qu'avec l'ancien pas : il ne traîne pas.)
   const kv = fixe ? Math.min(1, Math.abs(v) / 0.5) : a;
-  const A = fixe ? (LP / 4) * borne(rho) * proj * lm * kv : 0.3 * a;
-  const lev = fixe ? 0.075 * Math.min(1, Math.abs(v) / 0.6) : 0.075 * a; // hauteur du pied levé (m)
+  const B = fixe ? APPUI : 0.5, NB = 1 - B; // part du cycle au sol, en l'air
+  const A0 = (LP * B) / 2; // demi-course du pied posé pour un pas complet
+  const A = fixe ? A0 * borne(rho) * proj * lm * kv : 0.3 * a;
+  const lev = fixe ? 0.07 * Math.min(1, Math.abs(v) / 0.6) : 0.075 * a; // hauteur du pied levé (m)
   const av = fixe ? 1 : lm; // (ancien pas : déplacement le long de m, non unitaire)
+  // déroulé du pied : en proportion de la longueur du pas, seulement en marchant vers l'avant (pas de côté, en arrière
+  // ou sur place : pied posé à plat, comme avant)
+  const ks = fixe ? borne(A / A0) * borne((ux * fx + uz * fz - 0.3) / 0.6) : 0;
+  const pente = -2 * NB / B * 0.9; // vitesse du pied levé au départ et à l'arrivée (presque nulle au sol)
+  if (!out.roule) { out.roule = [0, 0]; out.orteils = [0, 0]; }
   for (let i = 0; i < 2; i++) {
     const s = phase + i * Math.PI;
-    const sm = (((s + Math.PI / 2) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); // 0 → π : pied levé
-    let avant;
+    const uc = ((s + Math.PI / 2) / (2 * Math.PI)) % 1, u = uc < 0 ? uc + 1 : uc; // 0 → NB : pied levé ; NB → 1 : posé
+    const leve = u < NB, q = leve ? u / NB : (u - NB) / B;
+    let avant, th = 0, ort = 0, haut = 0;
     if (!fixe) avant = 0.3 * a * Math.sin(s);
-    else if (sm < Math.PI) { const q = sm / Math.PI; avant = A * (2 * (4.5 * q * q - 3 * q * q * q - 0.5 * q) - 1); } // pas
-    else avant = A * (1 - 2 * (sm - Math.PI) / Math.PI); // appui : pied fixe au sol
+    else if (leve) {
+      // pas : de −A à +A (courbe d'Hermite), vite au milieu, en douceur au départ et à l'arrivée
+      const q2 = q * q, q3 = q2 * q;
+      avant = A * (-(2 * q3 - 3 * q2 + 1) + pente * (q3 - 2 * q2 + q) + (-2 * q3 + 3 * q2) + pente * (q3 - q2));
+      th = q < 0.5 ? -POUSSEE + (POUSSEE + RELEVE) * lisse01(q / 0.5) : RELEVE + (ATTAQUE - RELEVE) * lisse01((q - 0.5) / 0.5);
+      ort = POUSSEE * (1 - lisse01(q / 0.35)); // orteils encore pliés au décollage, redressés en l'air
+      haut = lev * Math.sin(Math.PI * q) * (1 - 0.25 * q); // (plus haut en début de pas : genou qui plie)
+    } else {
+      avant = A * (1 - 2 * q); // appui : pied fixe au sol
+      if (q < 0.14) th = ATTAQUE * (1 - lisse01(q / 0.14)); // talon qui touche, puis le pied se pose à plat
+      else if (q > 0.5) { th = -POUSSEE * ((q - 0.5) / 0.5) ** 1.6; ort = -th; } // talon qui décolle, orteils à plat
+    }
+    th *= ks; ort *= ks;
     const cote = i === 0 ? ECART_PIEDS : -ECART_PIEDS; // gauche : +cote
     const x = p.x + ux * av * avant + fz * cote, z = p.z + uz * av * avant - fx * cote;
-    // Pied levé (cos s > 0) : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera,
-    // au lieu de suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas,
-    // et le bassin (posé sur le pied le plus bas) ne tombe plus de 15 cm d'une image à l'autre.
+    // Pied levé : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera, au lieu de
+    // suivre le sol sous lui. Une marche (plateforme) se descend ou se monte ainsi pendant tout le pas, et le bassin
+    // (posé sur le pied le plus bas) ne tombe plus de 15 cm d'une image à l'autre.
     let h = sol(x, z);
-    if (sm < Math.PI && a > 0.01) {
-      const q = sm / Math.PI, r = fixe ? borne(rho) * proj : 1;
-      const arriere = r * q * LP / 2 + (avant + A) * av; // du point de départ du pied au pied
-      const devant = r * (1 - q) * LP / 2 + (A - avant) * av; // du pied au point où il se posera
+    if (leve && a > 0.01) {
+      const r = fixe ? borne(rho) * proj : 1, LL = NB * LP;
+      const arriere = r * q * LL + (avant + A) * av; // du point de départ du pied au pied
+      const devant = r * (1 - q) * LL + (A - avant) * av; // du pied au point où il se posera
       const h0 = sol(x - ux * arriere, z - uz * arriere), h1 = sol(x + ux * devant, z + uz * devant);
-      const k = q * q * (3 - 2 * q);
-      h += (h0 + (h1 - h0) * k - h) * Math.min(1, a * 2);
+      h += (h0 + (h1 - h0) * lisse01(q) - h) * Math.min(1, a * 2);
     }
-    out.pieds[i].set(x, h + CHEVILLE + lev * Math.max(0, Math.cos(s)), z);
+    // cheville d'un pied incliné de th (pointe levée : il pivote sur le bord du talon ; talon levé : sur la plante)
+    let df = 0, dh = CHEVILLE;
+    if (th > 0) { df = TALON * Math.cos(th) - CHEVILLE * Math.sin(th) - TALON; dh = TALON * Math.sin(th) + CHEVILLE * Math.cos(th); }
+    else if (th < 0) {
+      const al = -th, y0 = CHEVILLE - H_PLANTE;
+      df = PLANTE - PLANTE * Math.cos(al) + y0 * Math.sin(al); dh = H_PLANTE + PLANTE * Math.sin(al) + y0 * Math.cos(al);
+    }
+    if (!fixe) haut = lev * Math.max(0, Math.cos(s));
+    out.pieds[i].set(x + fx * df, h + dh + haut, z + fz * df);
+    out.roule[i] = th; out.orteils[i] = ort;
   }
   // centre du bassin : sur p (il avance à vitesse régulière), pas au milieu des pieds (avec le pied posé fixe, le milieu
   // des pieds avance par à-coups : le bassin, les mains et la tête allaient de 0,25 à 1,4 fois la vitesse de marche)
   if (out.centre) out.centre.set(p.x, 0, p.z);
-  out.bob = -0.025 * a * Math.sin(phase) ** 2;
-  out.phase = phase;
+  // Bassin : au plus bas pendant le double appui, au plus haut au milieu de l'appui (genoux un peu fléchis en marchant) ;
+  // il se porte de 1,5 cm vers le pied posé et tourne de 4° avec la jambe qui avance (les épaules tournent en sens
+  // inverse, poser) ; phase : celle des bras (bras gauche le plus en arrière quand le talon gauche touche)
+  const kb = fixe ? a * borne(A / A0) : a;
+  out.phase = phase + Math.PI * (2 * B - 1);
+  // (les jambes, qui ne s'étirent pas au-delà de leur longueur, font déjà descendre le bassin au double appui : 1 cm
+  // de plus seulement, sinon il marche accroupi)
+  out.bob = -(fixe ? 0.01 : 0.025) * a * Math.sin(phase + Math.PI * (B - 0.5)) ** 2;
+  out.marche = fixe ? kb : 0; // (tronc un peu penché vers l'avant en marchant)
+  out.lateral = fixe ? 0.015 * kb * Math.sin(phase + Math.PI * (B - 1)) : 0; // + : vers la gauche
+  out.lacet = fixe ? -0.07 * kb * ks * Math.cos(out.phase - Math.PI / 2) : 0;
   out.ampleur = fixe ? a * LP / LONG_PAS : a; // (pas plus courts : bras balancés d'autant moins, à la même vitesse)
   return out;
 }
@@ -245,6 +293,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   objet.userData.cote = cote; // (sondes d'essai : côté de la prise de chaque main)
   const monte = { t: null, dt: -1, y: null, base: null }; // hauteur du bassin à l'image précédente
   const qMain = [Q(), Q()], kpPrec = [0, 0], lache = [false, false]; // orientation et part de la prise de chaque main
+  const roule = { lacet: 0, th: [0, 0], ort: [0, 0] }; // pieds qui déroulent en marchant (allure)
 
   // ---- modèle détaillé
   let av = null; // { modele, os, RQ, parents, doigts, torsions }
@@ -266,6 +315,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     preparer();
     const parents = {};
     for (const n of [...POSES, 'foot_l', 'foot_r']) parents[n] = os[n].parent.name;
+    for (const n of ['ball_l', 'ball_r']) if (os[n]) parents[n] = os[n].parent.name;
     // doigts : axe des jointures (repère de chaque os parent), sens qui referme la main
     const doigts = [], torsions = [];
     for (let i = 0; i < 2; i++) {
@@ -342,7 +392,17 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       q.copy(D[n]).multiply(RQ[n]);
       os[n].quaternion.copy(QP[parents[n]]).invert().multiply(q);
     }
-    for (const c of C) os['foot' + c].quaternion.copy(QP[parents['foot' + c]]).invert().multiply(RQ['foot' + c]); // pieds à plat
+    // pieds : à plat, ou inclinés autour de l'axe gauche-droite (talon qui touche, talon qui décolle) ; orteils pliés
+    // pour rester à plat au sol quand le talon se lève ; ni l'un ni l'autre ne tourne avec le bassin
+    for (let i = 0; i < 2; i++) {
+      const c = C[i], ft = 'foot' + c, bl = 'ball' + c;
+      _q2.setFromAxisAngle(HAUT, -roule.lacet);
+      QP[ft] = (QP[ft] || Q()).copy(_q2).multiply(_q.setFromAxisAngle(AXE_X, -roule.th[i])).multiply(RQ[ft]);
+      os[ft].quaternion.copy(QP[parents[ft]]).invert().multiply(QP[ft]);
+      if (!os[bl] || parents[bl] !== ft) continue;
+      _q3.copy(_q2).multiply(_q.setFromAxisAngle(AXE_X, -(roule.th[i] + roule.ort[i]))).multiply(RQ[bl]);
+      os[bl].quaternion.copy(QP[ft]).invert().multiply(_q3);
+    }
     for (const t of av.torsions) t.b.quaternion.copy(_q.setFromAxisAngle(t.axe, torsion[t.i] * t.part)).multiply(t.repos);
     for (const { b, c } of av.correcteurs) { // orientation : D à mi-chemin entre clavicule et bras, × repos (parent : le bras)
       _q.slerpQuaternions(D['clavicle' + c], D['upperarm' + c], 0.5).multiply(RQ[b.name]);
@@ -368,6 +428,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     // lecture continue (temps qui avance de moins de 0,25 s, ou même instant) : la pose précédente sert de référence
     const dtv = e.souffle === undefined || vue.t === null ? -1 : e.souffle - vue.t;
     const suite = dtv >= 0 && dtv < 0.25;
+    // marche (allure) : bassin qui se porte sur le pied posé et tourne avec la jambe qui avance
+    const bal = e.balance, lacet = bal?.lacet || 0, capM = e.cap + lacet;
     f.set(Math.sin(e.cap), 0, Math.cos(e.cap));
     g.set(f.z, 0, -f.x); // gauche
     const [pg, pd] = e.pieds;
@@ -376,6 +438,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     const B = J.bassin;
     if (e.centre) B.set(e.centre.x, 0, e.centre.z); else B.set((pg.x + pd.x) / 2, 0, (pg.z + pd.z) / 2);
     B.addScaledVector(f, (R.pelvis.z - R.foot_l.z) * S.z);
+    if (bal?.lateral) B.addScaledVector(g, bal.lateral);
     const jambe = Math.min(L.cuisse[0] + L.jambe[0], L.cuisse[1] + L.jambe[1]) * S.y;
     const dy = (R.pelvis.y - R.thigh_l.y) * S.y, hanche = R.thigh_l.x * S.x;
     let y = Math.min(pg.y, pd.y) + jambe * 0.992 + dy;
@@ -394,7 +457,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     B.y = y + (e.bob || 0) - (e.plie || 0); // (plie : il fléchit les genoux, pieds à plat)
     if (e.assis) { B.copy(e.assis); B.y += e.bob || 0; monte.y = B.y; } // assis : bassin posé sur l'assise
     // le modèle est tourné du cap, son bassin sur B
-    qCap.setFromAxisAngle(HAUT, e.cap);
+    qCap.setFromAxisAngle(HAUT, capM); // (avec la rotation du bassin en marchant ; les pieds n'en tournent pas)
     qCapI.copy(qCap).invert();
     origine.copy(B).sub(_t.copy(R.pelvis).multiply(S).applyQuaternion(qCap));
 
@@ -409,16 +472,18 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       _t.subVectors(milieu, B).setY(0);
       const dh = _t.length();
       if (dh > 0.05) {
-        const a = Math.atan2(_t.x, _t.z) - e.cap;
+        const a = Math.atan2(_t.x, _t.z) - capM;
         tourne = Math.max(-0.75, Math.min(0.75, Math.atan2(Math.sin(a), Math.cos(a)))) * 0.6 * force;
       }
       penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.43 - milieu.y) * 0.7)) * force;
     }
+    penche += 0.05 * (bal?.marche || 0);
     if (e.penche !== undefined && e.penche !== null) penche = e.penche;
     if (e.penchePlus) penche += e.penchePlus;
     const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
+    // épaules qui tournent à l'inverse du bassin en marchant (le tronc se tord, surtout au milieu du dos)
     for (let k = 0; k < VERTEBRES.length; k++) {
-      D[VERTEBRES[k]].setFromAxisAngle(HAUT, tourne * PART_TOURNE[k]).multiply(_q.setFromAxisAngle(AXE_X, (penche + sf) * PART_PENCHE[k]));
+      D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne - 1.6 * lacet) * PART_TOURNE[k]).multiply(_q.setFromAxisAngle(AXE_X, (penche + sf) * PART_PENCHE[k]));
     }
     P.spine_01.copy(R.spine_01);
     for (let k = 1; k < VERTEBRES.length; k++) {
@@ -438,8 +503,9 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const Lb = L.bras[i] + L.avantBras[i];
       const k = e.mains[i] ? borne(poids[i]) : 0;
       if (k < 1) { // bras le long du corps, balancés en marchant (ou en chemin vers la cible)
-        const b = e.balance ? -0.17 * e.balance.ampleur * Math.sin(e.balance.phase + i * Math.PI) : 0;
-        cible.copy(ep0).addScaledVector(HAUT, -(Lb - 0.03)).addScaledVector(fH, 0.05 + b).addScaledVector(gH, s * 0.06);
+        // (bras opposé à la jambe qui avance ; coude qui plie et main qui rentre un peu vers le ventre en avant)
+        const b = bal ? -0.24 * bal.ampleur * Math.sin(bal.phase + i * Math.PI) : 0, bv = Math.max(0, b);
+        cible.copy(ep0).addScaledVector(HAUT, -(Lb - 0.03) + 0.3 * bv).addScaledVector(fH, 0.05 + b).addScaledVector(gH, s * (0.06 - 0.2 * bv));
         if (k > 0) cible.lerp(versModele(e.mains[i], _v), k);
       } else versModele(e.mains[i], cible);
       // clavicule : monte quand la main monte au-dessus de l'épaule, avance quand elle va loin devant
@@ -557,7 +623,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       ta = vue.a = vue.a0 + borne((ta - vue.a0) * vue.k, -vue.max, vue.max);
       th = vue.h = vue.h0 + borne((th - vue.h0) * vue.k, -vue.max, vue.max);
     }
-    D.head.setFromAxisAngle(HAUT, tourne + ta).multiply(_q.setFromAxisAngle(AXE_X, -th));
+    D.head.setFromAxisAngle(HAUT, tourne + ta - (e.regard ? 0 : lacet)).multiply(_q.setFromAxisAngle(AXE_X, -th));
     D.neck_01.slerpQuaternions(D5, D.head, 0.35);
     D.neck_02.slerpQuaternions(D5, D.head, 0.7);
     P.neck_02.subVectors(R.neck_02, R.neck_01).applyQuaternion(D.neck_01).add(P.neck_01);
@@ -565,6 +631,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     versParent(P.neck_01, J.cou);
     versParent(_t.subVectors(yeux, R.head).applyQuaternion(D.head).add(P.head), J.tete);
 
+    roule.lacet = lacet;
+    for (let i = 0; i < 2; i++) { roule.th[i] = bal?.roule ? bal.roule[i] : 0; roule.ort[i] = bal?.orteils ? bal.orteils[i] : 0; }
     if (av) ecrire();
   }
 
