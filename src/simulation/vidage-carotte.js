@@ -599,7 +599,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   }
   // prises du tube porté à la hanche (comme PRISE_H de stm-1500.js) : [avance devant le bassin (m), poignet tourné vers
   // le corps (rad)] de la main côté tube, puis de l'autre ; valeurs non validées
-  const PRISE_HV = [[0.02, 0.35], [0.17, 0.9]];
+  const PRISE_HV = [[-0.06, 0.35], [0.06, 1.3]]; // (vague 6b : épaules d'équerre ; avant : [0,02 ; 0,35], [0,17 ; 0,9])
   /** Part des prises de la hanche (0 : prises de la bascule ou de la place d'attente, 1 : à la hanche) à l'avancement s. */
   const kHanche = (s) => (s >= 0 ? 1 - lisse(s / 0.6) : s >= -0.5 ? 1 : 1 - lisse((-0.55 - s) / 0.35));
   // fin du vidage par bascule (V.retour0 → V.pose2, même chemin à l'envers) : instants, en parts de cette durée

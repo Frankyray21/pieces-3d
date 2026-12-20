@@ -1616,12 +1616,23 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
 
   // prises du portage à la hanche (mainsHanche) : [avance le long du tube devant le bassin (m), poignet tourné vers le
   // corps (rad)] de la main côté tube (près du centre de gravité), puis de l'autre (devant) ; valeurs non validées
-  const PRISE_H = [[0.02, 0.35], [0.17, 0.9]];
+  // (vague 6b : épaules d'équerre ; la main côté tube 6 cm derrière le bassin, son bras hors du tube ; la main avant
+  // 6 cm devant, poignet plus tourné vers le corps : elle l'atteint sans tendre le bras ; avant : [0,02 ; 0,35],
+  // [0,17 ; 0,9])
+  const PRISE_H = [[-0.06, 0.35], [0.06, 1.3]];
   // corps pendant le portage : tronc penché au plus (rad), torsion de plus vers le tube (rad ; la main avant passe devant
   // le ventre), tronc incliné du côté opposé au tube plein (rad), genoux un peu fléchis sous la charge (m), tronc incliné
   // vers le tube dans la porte de la clôture (rad) (personnage.js pencheMax, tournePlus, inclineLat, plie) ; valeurs
   // d'aspect, non validées
-  const PORT_DOS = [0.07, 0.22, 0.06, 0.035, 0.04];
+  // (vague 6b : torsion de plus 0,22 → 0,03 ; genoux en marchant : PORT_PLIE)
+  const PORT_DOS = [0.07, 0.03, 0.06, 0.035, 0.04];
+  // genoux fléchis en portant (m, remplace PORT_DOS[3] de la prise au mât jusqu'à la table) : la main avant atteint sa
+  // prise sans tendre le bras ; valeur d'aspect, non validée
+  const PORT_PLIE = 0.07;
+  // plafond de la torsion que le tronc prend de lui-même vers les mains pendant le portage (rad ; personnage.js
+  // tourneMax) : sans lui, les deux mains du même côté tournaient les épaules de 40 à 45° sur le bassin ; valeur
+  // d'aspect, non validée
+  const PORT_TOR = 0.12;
   // sortie au mât : mains sous le tube, à D_SOUS m de son bas (gauche, droite), tant que le bas est encore haut (au-dessus
   // du mât) ; R_MAIN : portée épaule → poignet (bras de 0,52 à 0,54 m) ; valeurs non validées
   const D_SOUS = [0.06, 0.22], R_MAIN = 0.46;
@@ -2311,10 +2322,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     else if (e.etape === 4 && t >= RC.dep && t < RC.vide) { wP = lisse((RC.vide - t) / 0.7); sP = -0.5; }
     poseAide.pencheMax = wP > 0 ? mix(0.6, PORT_DOS[0], wP) : null;
     poseAide.tournePlus = -PORT_DOS[1] * Math.sign(sP) * wP;
+    // (prise à la hanche au mât, tube plein ou vide : épaules d'équerre dès que les mains vont aux prises du portage)
+    const wH = e.etape !== 4 ? 0 : (t >= RC.bas && t < RC.arr) || (t >= RC.dep && t < RC.vide) ? 1
+      : (t >= RC.dresse && t < RC.bas) || (t >= RC.vide && t < RC.vDresse) ? lisse((sMat(t) - 2.75) / 0.3) : 0;
+    poseAide.tourneMax = wH > 0 ? mix(0.45, PORT_TOR, wH) : null;
     // (à la porte de la clôture, il est entre le tube et le montant : pas de contrepoids, l'épaule rentrée vers le tube)
     const wD = 1 - lisse((Math.abs(_ta.p.x - PORTE_M.x) - 0.4) / 0.6);
     poseAide.inclineLat = (PORT_DOS[2] * sP * (1 - wD) - PORT_DOS[4] * Math.sign(sP) * wD) * wP;
-    poseAide.plie += PORT_DOS[3] * wP;
+    // (genoux : PORT_PLIE en marchant avec le tube et à la prise au mât, PORT_DOS[3] arrêté à la table)
+    const kM = e.etape !== 4 ? 0 : t < RC.bas ? wH : t < RC.arr + 0.3 ? 1 - lisse((t - RC.arr + 0.3) / 0.6)
+      : t >= RC.dep && t < RC.vide + 0.6 ? Math.min(lisse((t - RC.dep) / 0.7), 1 - lisse((t - RC.vide) / 0.6)) : 0;
+    poseAide.plie += PORT_DOS[3] * (t < RC.arr ? Math.max(wP, wH) : wP) + (t < RC.dep ? PORT_PLIE - PORT_DOS[3] : PORT_PLIE - PORT_DOS[3] * wP) * kM;
     // à la table : la tenue du portage (torsion vers le tube, contrepoids, genoux) continue pendant que les mains quittent
     // leurs prises à la hanche (tube plein, à l'arrivée) ou y arrivent (tube vide, au départ)
     if (e.etape === 4 && b.dedans && t >= RC.arr && t < RC.dep) {
@@ -2322,8 +2340,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       poseAide.tournePlus -= PORT_DOS[1] * Math.sign(kT) * Math.min(1, 2 * Math.abs(kT));
       poseAide.inclineLat += PORT_DOS[2] * kT; poseAide.plie += PORT_DOS[3] * Math.min(1, 2 * Math.abs(kT));
       if (kT !== 0) poseAide.pencheMax = mix(0.6, PORT_DOS[0], Math.min(1, 2 * Math.abs(kT))); // (dos droit, comme au portage)
+      // (épaules d'équerre aussi pendant la bascule contre la hanche, jusqu'à ce que le haut du tube monte vers le Y)
+      // (tube vide, pris sur la caisse : la torsion n'est bornée qu'au départ, la main droite doit l'atteindre)
+      const wB = t < RC.prise ? 1 - lisse((t - RC.bascule) / 0.6) : lisse((t - RC.dep + 0.8) / 0.8);
+      // (en se tournant vers le coffre, la main avant part vers la bascule et l'épaule avance : le tronc se tord moins,
+      // les épaules ne tournent pas plus vite que le bassin)
+      if (wB > 0) poseAide.tourneMax = mix(0.45, t < RC.prise ? mix(PORT_TOR, 0, lisse((t - RC.arr - 0.25) / 0.6)) : PORT_TOR, wB);
     }
     if (finVid) poseAide.tournePlus -= PORT_DOS[1] * vidage.kHanche(vidage.sFin(Math.min(tvF, VV.pose2))); // fin du vidage : tube à la hanche droite
+    if (finVid) { const kH = vidage.kHanche(vidage.sFin(Math.min(tvF, VV.pose2))); if (kH > 0) poseAide.tourneMax = mix(0.45, PORT_TOR, kH); } // (épaules d'équerre)
     if (capB !== null) poseAide.pencheMax = Math.min(poseAide.pencheMax ?? Infinity, capB);
     // avant la marche de la plateforme ou la porte de la clôture : le sol devant ses pieds (regardSol), sauf s'il tient
     // la porte ou regarde le foreur ; avec un tube porté à la hanche, un coup d'œil au bout avant du tube à la place
