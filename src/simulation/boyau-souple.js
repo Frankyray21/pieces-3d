@@ -44,6 +44,10 @@ export class BoyauSouple {
     this.pts = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
     this.prev = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
     this.pret = false;
+    /** Col de cygne au bout mobile, { courbure } (m) : le boyau sort du raccord dans son axe puis tourne vers le bas en
+     *  arc de ce rayon avant de pendre (le poids du boyau qui pend ne le casse pas net au raccord). Peut être changé
+     *  à chaque image ; null = aucun. */
+    this.boutRaide = null;
     this._A0 = new THREE.Vector3(); this._B0 = new THREE.Vector3(); // bouts au tracé précédent
     this._dA = new THREE.Vector3(); this._dB = new THREE.Vector3(); // directions de sortie des raccords
     const na = segments * lissage + 1; // anneaux du tube
@@ -113,6 +117,10 @@ export class BoyauSouple {
     if (this.L === null) this.L = this._longueur(0) * this.mou;
     if (!this.physique) { this._courbe(); this._tube(); return; }
     const saut = !this.pret || this._A0.distanceTo(this.A) > 0.3 || this._B0.distanceTo(this.B) > 0.3;
+    // col de cygne : il se forme et se défait en une demi-seconde (pas de saut quand il est mis ou retiré)
+    if (this.boutRaide) this._rCol = this.boutRaide.courbure;
+    const cible = this.boutRaide ? 1 : 0, kc = this._kCol || 0;
+    this._kCol = saut ? cible : kc + Math.max(-dt / 0.5, Math.min(dt / 0.5, cible - kc));
     if (saut) {
       // forme de départ, puis la corde se pose (mouvement fortement amorti) avant d'être montrée
       this._courbe();
@@ -146,10 +154,12 @@ export class BoyauSouple {
     const N = Math.max(1, Math.min(96, Math.ceil(T / PAS - 1e-6))), h = T / N, chute = G * h * h;
     // distance minimale entre deux points séparés d'un point : rayon de courbure minimal
     const th = Math.min(1.2, l0 / Math.max(this.courbure, 1e-3)), dmin = 2 * l0 * Math.cos(th / 2);
-    const w = (i) => (i <= 1 || i >= n - 1 ? 0 : 1);
+    const w = (i) => (i <= 1 || i > n - nf ? 0 : 1);
+    const col = this._kCol > 0.01, pasCol = col ? l0 / Math.max(this._rCol, 1e-3) : 0;
+    let nf = 2; // points tenus au bout mobile (raccord, puis col de cygne)
     const sol = this.sol, obs = this.obstacles, frot = 0.3;
     for (let s = 1; s <= N; s++) {
-      for (let i = 2; i <= n - 2; i++) {
+      for (let i = 2; i <= n - nf; i++) {
         const p = P[i], q = Q[i];
         const vx = (p.x - q.x) * amorti, vy = (p.y - q.y) * amorti, vz = (p.z - q.z) * amorti;
         q.copy(p);
@@ -160,20 +170,37 @@ export class BoyauSouple {
       _a.lerpVectors(this._A0, this.A, k); _b.lerpVectors(this._B0, this.B, k);
       P[0].copy(_a); P[1].copy(_a).addScaledVector(this._dA, l0);
       P[n].copy(_b); P[n - 1].copy(_b).addScaledVector(this._dB, l0);
-      for (const i of [0, 1, n - 1, n]) Q[i].copy(P[i]);
+      nf = 2;
+      if (col) {
+        // col de cygne : la direction tourne vers le bas d'un pas d'angle par segment, jusqu'à la verticale
+        _c.copy(this._dB);
+        const max = 2 + Math.round(this._kCol * (Math.min(n >> 1, Math.ceil(Math.PI / pasCol) + 2) - 2)); // le col se forme peu à peu
+        while (nf < max) {
+          const reste = _c.angleTo(_d.set(0, -1, 0));
+          if (reste < 1e-3) break;
+          _d.crossVectors(_c, _d);
+          if (_d.lengthSq() < 1e-10) _d.set(0, 0, 1);
+          _c.applyAxisAngle(_d.normalize(), Math.min(pasCol, reste)).normalize();
+          const q = P[n - nf].copy(P[n - nf + 1]).addScaledVector(_c, l0);
+          if (q.y < this.sol) { q.y = this.sol; nf++; break; } // swivel posée au plancher : le col s'arrête au sol
+          nf++;
+        }
+      }
+      Q[0].copy(P[0]); Q[1].copy(P[1]);
+      for (let i = n - nf + 1; i <= n; i++) Q[i].copy(P[i]);
       for (let it = 0; it < ITERATIONS; it++) {
         // aller et retour : la longueur se répartit des deux côtés
         if (it & 1) for (let i = n - 1; i >= 0; i--) distance(P[i], P[i + 1], l0, w(i), w(i + 1), false);
         else for (let i = 0; i < n; i++) distance(P[i], P[i + 1], l0, w(i), w(i + 1), false);
         for (let i = 0; i < n - 1; i++) distance(P[i], P[i + 2], dmin, w(i), w(i + 2), true);
-        for (let i = 2; i <= n - 2; i++) {
+        for (let i = 2; i <= n - nf; i++) {
           const p = P[i];
           for (const f of obs) f(p, this.r);
           if (p.y < sol) p.y = sol;
         }
       }
       // frottement sur le plancher : la partie couchée glisse peu
-      for (let i = 2; i <= n - 2; i++) {
+      for (let i = 2; i <= n - nf; i++) {
         if (P[i].y <= sol + 1e-4) { Q[i].x += (P[i].x - Q[i].x) * frot; Q[i].z += (P[i].z - Q[i].z) * frot; }
       }
     }
