@@ -324,8 +324,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     .map((p) => new THREE.Vector3(...p));
   vivant.add(tubeFixe(EAU_SOL, 0.02, matBoyau));
   const finEau = EAU_SOL[EAU_SOL.length - 1];
-  const eauAr = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, courbure: 0.15, segments: 96 });
-  const eauAv = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote: null, courbure: 0.15, segments: 32, raccord: { longueur: 0.07, materiau: matRaccord } });
+  const eauAr = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, courbure: 0.28, segments: 96, contact: true });
+  const eauAv = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote: null, courbure: 0.28, segments: 32, raccord: { longueur: 0.07, materiau: matRaccord } });
   const RAIDE_SWIVEL = { courbure: 0.22 }; // col de cygne au raccord de la swivel : la hose ne casse pas net
   const eauBoyau = { A: finEau, tA: finEau.clone().sub(EAU_SOL[EAU_SOL.length - 2]).setY(0).normalize(), port: SWIVEL_PORT, ar: eauAr, av: eauAv, L: 0 };
   const GUIDE_EAU = new THREE.Vector3(MECA.roller[0], MECA.roller[1] + 0.033 + 0.02, 0); // boyau posé au col du diabolo (repère de la foreuse)
