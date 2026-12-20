@@ -1993,12 +1993,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
     // ----- fin de passe et remontée du tube intérieur (pendant l'ajout de tige)
     let xTI = 0, xTV = 0, xOv = null, tvVisible = false, tiVisible = true, recul = 0, casse = 0, txt = '', chiensDedans = 0;
+    let appui = 0; // m (à l'écran) : retard du tube intérieur sur la tête et le tube extérieur quand on lève les tiges
     let passe = Math.max(0, Math.min(1, f.passe || 0));
     if (k == null) passeRetrait = Math.max(passe, 0.02);
     if (k != null) {
       passe = Math.max(passeRetrait, passe); // fin de passe : tube plein (aussi en arrivant directement à l'étape)
-      recul = 0.04 * (entre(k, 0.02, 0.08) - entre(k, 0.86, 0.96)); // tiges levées : la carotte casse
-      casse = entre(k, 0.04, 0.09);
+      // tiges levées (vidéo Fordia 1:31 ; même minutage que la vue « Tête », RECUL) : d'abord de l'écart du tube intérieur
+      // (k 0,005 à 0,065) : la tête et le tube extérieur montent, le tube intérieur, retenu par la carotte serrée dans
+      // l'arrache-carotte, reste (le ressort de compression de la tête s'écrase) ; le boîtier d'arrache-carotte s'appuie
+      // alors sur l'épaulement intérieur de la couronne : la traction passe par la couronne, la carotte casse (k 0,066) et
+      // tout monte ensemble. Le tube intérieur se décale par rapport à sa tête comme au chapitre de l'écart (ferme) ; il
+      // pend de nouveau sous sa tête quand le overshot la tire (k 0,42 à 0,46, comme dz dans la vue « Tête »).
+      // (levée totale de 4 cm à l'écran : valeur non validée, à l'œil)
+      const gap = ecartEau * ALLONGE;
+      recul = gap * entre(k, 0.005, 0.065) + (0.04 - gap) * entre(k, 0.068, 0.095) - 0.04 * entre(k, 0.86, 0.96);
+      appui = gap * entre(k, 0.005, 0.065) * (1 - entre(k, 0.42, 0.46));
+      casse = entre(k, 0.066, 0.075);
       const descente = entre(k, 0.1, 0.34);
       chiensDedans = entre(k, 0.36, 0.4);
       const montee = entre(k, 0.42, 0.66);
@@ -2045,16 +2055,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // chapitre de l'écart : roc tendre, le tube intérieur et son boîtier d'arrache-carotte descendent un peu (la broche
     // dévissée) : l'écart se referme ; le chemin de l'eau sous le boîtier est refait (par pas de 0,2 mm)
     const ferme = sq?.ecart && !sq.ecart.tete ? sq.ecart.ferme : 0;
-    TI.g.position.x = xTI - recul + ferme * ALLONGE; // (ferme : m en vraie grandeur ; le bas est allongé)
+    TI.g.position.x = xTI - recul + appui + ferme * ALLONGE; // (ferme : m en vraie grandeur ; le bas est allongé)
     // la tête reste sur la bague d'appui : seule la broche dévissée allonge le tube intérieur (sinon, avec le bas allongé,
     // l'épaulement de la tête entrait de 14 mm dans la bague d'appui)
-    TI.tete.position.x = (-L_TUBE + 0.02) * (1 - ALLONGE) - ferme * ALLONGE;
-    if (TI.teteCat) TI.teteCat.position.x = -L_TUBE + 0.02 - ferme * ALLONGE;
+    // (fin de passe : la tête monte avec le tube extérieur, le tube intérieur reste, appui)
+    TI.tete.position.x = (-L_TUBE + 0.02) * (1 - ALLONGE) - ferme * ALLONGE - appui;
+    if (TI.teteCat) TI.teteCat.position.x = -L_TUBE + 0.02 - ferme * ALLONGE - appui;
     if (monteEau != null && Math.abs(ferme - fermeEau) > 0.0002) { fermeEau = ferme; construireEau(cheminEau, monteEau - ferme, ecartEau - ferme); }
     TI.g.visible = tiVisible;
     TI.carotte.scale.x = Math.max(0.0001, passe * (L_TUBE - 0.08));
     // la carotte reste prise dans le roc pendant que les tiges et le tube montent ; cassée, elle monte avec le tube
-    TI.carotte.position.x = -0.02 - passe * (L_TUBE - 0.08) + (k != null ? recul * (1 - casse) : 0);
+    TI.carotte.position.x = -0.02 - passe * (L_TUBE - 0.08) + (k != null ? (recul - appui) * (1 - casse) : 0);
     // chiens des verrous : sortis (dans le tube extérieur) sauf quand le overshot les dégage ou pendant le transport
     const rentre = k != null && k >= 0.36 && k < 0.86 ? chiensDedans : 0;
     TI.chiens.forEach((c, i) => { c.scale.y = 1 - 0.7 * rentre; c.position.y = (i ? -1 : 1) * (R.intD * 0.7 + (R.extI - R.intD * 0.7) * (1 - 0.7 * rentre) / 2); });
@@ -2169,7 +2180,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const basEcart = mob && sq?.ecart && !sq.ecart.tete ? sq.ecart : null;
     if (basEcart && basEcart.w > 0.66 && basEcart.w < 0.92) {
       bougeMob.set('ti', { ids: ['ti'], nom: 'Boîtier et tube intérieur', verbe: 'descendent : écart plus petit', sens: 1, a: xEcart - 0.06, b: xEcart - 0.06, t: horlogeMob });
-    }
+    } else if (bougeMob.get('ti')?.verbe === 'descendent : écart plus petit') bougeMob.delete('ti'); // (saut en pause hors du chapitre)
+    // chapitre de la casse, vu de près : le boîtier d'arrache-carotte s'appuie sur la couronne (k 0,058 à 0,09, à l'œil)
+    const appuiVu = mob && sq?.c.vue === 'pres' && k != null && k < 0.1 ? k : null;
+    if (appuiVu != null && appuiVu > 0.058 && appuiVu < 0.09) {
+      for (const [c, b] of bougeMob) if (c !== 'appui' && b.ids.includes('ti')) bougeMob.delete(c);
+      bougeMob.set('appui', { ids: ['ti'], nom: vue.clientWidth < 520 ? 'Boîtier (core lifter case)' : 'Boîtier d\'arrache-carotte (core lifter case)', verbe: 's\'appuie sur la couronne', sens: 1, a: TI.g.position.x + xEcart - 0.03, b: TI.g.position.x + xEcart - 0.03, t: horlogeMob }); // (téléphone : nom court)
+    } else bougeMob.delete('appui');
     soulignesCoupe = mob ? choisirSoulignes() : [];
     for (const ms of Object.values(MATS_MOB)) for (const m of ms) if (m.userData.lisere) m.userData.lisere.value = 0;
     for (const id of soulignesCoupe) for (const m of MATS_MOB[id]) if (m.userData.lisere) m.userData.lisere.value = LISERE_TRAIT;
@@ -2358,11 +2375,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           items.push({ nom: 'Couronne (bit)', verbe: 'épaulement intérieur', x: xEcart + (ecartEau + 0.008) * ALLONGE, y: yT, info: true, ici: 16 });
         }
       }
-      if (sq?.c.vue === 'pres') items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true }); // (sur l'arrache-carotte, bas allongé)
+      if (sq?.c.vue === 'pres' && !bougeMob.has('appui')) items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true }); // (sur l'arrache-carotte, bas allongé)
       nommerBouge(items, trajet ? 40 : 12);
     }
     // cote orange de l'écart (de côté et de près) : entre le bas du boîtier et l'épaulement intérieur de la couronne
     if (mob && basEcart && basEcart.pres > 0.6) coterEcart(xEcart + TI.g.position.x, xEcart + ecartEau * ALLONGE + carottier.position.x, 0.98 * R.intD, basEcart.ferme > 0.0005 ? 'écart plus petit' : 'écart');
+    else if (appuiVu != null && appuiVu < 0.06) coterEcart(xEcart + TI.g.position.x, xEcart + ecartEau * ALLONGE + carottier.position.x, 0.98 * R.intD, 'écart qui se ferme'); // (casse : avant l'appui)
     else coterEcart(null);
     // repères de profondeur et numéros des tiges pendant les trajets (descente, remontée, séquence), posés après les noms
     // des pièces qui bougent pour s'en écarter
