@@ -17,7 +17,7 @@
 import * as THREE from 'three';
 import { fondreAutour } from './fusion.js';
 import { creerVidage, C_HANCHE_TABLE } from './vidage-carotte.js';
-import { allure, CHEVILLE } from './personnage.js';
+import { allure, premierPas, CHEVILLE } from './personnage.js';
 import { POULIE, MAST } from '../models/dr1500-u/layout.js';
 import { PF, END_TOP } from '../models/dr1500-u/parts/_structure.js';
 import { CABLE_R } from '../models/dr1500-u/pose.js';
@@ -283,7 +283,10 @@ export function creerRecupDR(ctx) {
     xLance: -8.6, bascule: true, wLance: W_NQ,
     // tête NQ plus longue : joint 8 cm plus haut sur la bracket ; clé du tube et main droite plus près du joint, poignets
     // sous l'épaule (valeurs non validées)
-    dCle: 0.07, dDesc: 0.12 });
+    dCle: 0.07, dDesc: 0.12,
+    // gestes affinés de la STM-1500 : départ tourné puis marché, prises hautes des clés (avant-bras droit à 15 cm au
+    // moins du tube posé), carotte qui ne bascule qu'une fois sortie
+    affine: true });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
 
@@ -817,7 +820,10 @@ export function creerRecupDR(ctx) {
   const prisesA = [0, 1].map(() => ({ point: new THREE.Vector3(), axe: new THREE.Vector3() }));
   const poseAide = { pieds: pasAide.pieds, centre: pasAide.centre, cap: 0, bob: 0, mains: [null, null], poids: [1, 1], prises: [null, null], serre: [1, 1], regard: regardA, balance: pasAide, souffle: 0, plie: 0, penchePlus: 0 };
 
-  const T_DEMI = 1.5, _tVid = { p: new THREE.Vector3(), cap: 0, d: 0 }; // vidage : demi-tour au départ (s, valeur non validée)
+  // Passage de l'étape 5 au vidage (comme la STM-1500, e.dVid et PIED_VID) : pas faits (dVid) et horloge des pas (hVid)
+  // continués, pied qui part le premier fixé (premierPas) ; sans cela les pieds sautaient au départ (12 à 13 cm)
+  const PIED_VID = 1;
+  let dVid = 0, hVid = 0, vidPrec = false, dPrec = null, hPrec = 0, tpPrec = 0;
   // Regard au sol avant l'ouverture de la porte de la clôture (comme pour la STM-1500 ; le plancher est plat ici) : quand
   // son trajet y passe dans les 2,7 s qui viennent, il baisse la tête vers le sol, 1 à 1,5 m devant ses pieds, environ une
   // seconde (de 1,9 s à 0,6 s avant d'y arriver), puis la relève ; seulement en avançant ; la tête n'y va qu'aux 6/10
@@ -851,12 +857,8 @@ export function creerRecupDR(ctx) {
       // du panneau au joint (clés raccrochées → dévissage) : en 1 s au lieu de 0,8 (un grand pas qui glissait)
       const v0 = vidage.V.dev0 - 1;
       if (tv > v0 && tv < vidage.V.dev0) tv = v0 + (tv - v0) * 0.8;
-      vidage.trajet(tv, out, boutPlace(cVide(), _vb2));
-      // départ de la porte : demi-tour en T_DEMI (au lieu de 0,9 s), compté en pas (TOUR)
-      const c1 = vidage.trajet(T_DEMI, _tVid, _vb2).cap, dc = ((c1 - enc.CAP_DEHORS) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
-      const kt = lisse(Math.min(1, tv / T_DEMI));
-      if (tv < T_DEMI) out.cap = enc.CAP_DEHORS + dc * kt;
-      out.d += TOUR * Math.abs(dc) * kt + b.d;
+      vidage.trajet(tv, out, boutPlace(cVide(), _vb2)); // (départ de la porte : tourné, puis marché, option affine)
+      out.d += b.d + dVid;
       return out;
     }
     if (!b.dedans) { p.copy(b.p); out.cap = b.cap; out.d = b.d; return out; }
@@ -951,6 +953,12 @@ export function creerRecupDR(ctx) {
   /** Pose de l'aide-foreur (après poserRecup). */
   function poserAide(temps) {
     const t = e.t, tm = vidEnCours() ? t - 0.12 : Math.max(0, t - 0.12); // (vidage : à cheval sur deux étapes)
+    const vid = vidEnCours();
+    if (vid && !vidPrec && dPrec !== null && e.tv < 0.5) { // départ du vidage : il continue les pas de l'étape 5
+      dVid = 0; dVid = dPrec - trajetAide(t, _tb).d;
+      hVid = hPrec + Math.max(0, Math.min(0.1, temps - tpPrec)) - (1e4 + e.tv);
+      premierPas(pasAide, PIED_VID);
+    }
     trajetAide(t + 0.12, _tb);
     const dPlus = _tb.d;
     _aDir.copy(_tb.p);
@@ -964,8 +972,9 @@ export function creerRecupDR(ctx) {
     _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
     pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
     // vidage : horloge du vidage, continue quand la course change d'étape (e.t remis à 0 : les pieds sautaient)
-    if (!_ta.b.dedans && vidEnCours()) pasAide.t = 1e4 + e.tv;
+    if (!_ta.b.dedans && vidEnCours()) pasAide.t = 1e4 + e.tv + hVid;
     allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
+    vidPrec = vid; dPrec = _ta.d; hPrec = pasAide.t; tpPrec = temps;
     regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - tm), _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)));
     // épaules à la hauteur du corps : le bassin suit le pied le plus bas (personnage.js), pas le sol sous le centre (sur
     // une marche, les cibles des mains descendraient d'un coup)
@@ -978,6 +987,14 @@ export function creerRecupDR(ctx) {
     poseAide.souffle = temps;
     cibles(t, bs);
     aide.poser(poseAide);
+    // vidage : bras tendu qui n'atteint pas sa prise (clé prise ou raccrochée au panneau, de 3 à 4,5 cm) : il se penche un
+    // peu vers elle, dos droit (penché ≈ écart / 0,3 m, au plus 0,15 rad ; valeurs non validées)
+    if (vidMains && vidEnCours() && !_ta.b.dedans && e.tv < vidage.V.retour0) {
+      const J = aide.articulations;
+      let ec = 0;
+      for (let i = 0; i < 2; i++) if (poseAide.mains[i] && poseAide.poids[i] > 0.5) ec = Math.max(ec, J.poignet[i].distanceTo(J.vise[i]));
+      if (ec > 0.002) { poseAide.penchePlus += Math.min(0.15, ec / 0.3); aide.poser(poseAide); }
+    }
     // portage à la hanche : le tube suit le bassin, qui descend un peu à chaque pas ; mains et regard recalculés
     const tP = e.etape !== 4 ? null : t >= RC.bas && t < RC.arr ? tubePlein : t >= RC.dep && t < RC.vide ? tubeVide : null;
     if (tP) {
@@ -1298,8 +1315,39 @@ export function creerRecupDR(ctx) {
     if (t >= RC.pose + 0.9 && t < RC.axe) return MANUT.dosVide; // tube vide : pris à la table, remis au mât
     return null;
   }
-  const phaseVidage = () => (vidEnCours() && e.tv < vidage.DUREE ? vidage.phase(e.tv) : null);
-  const consigneVidage = () => (vidEnCours() && vidage.surChemin(e.tv) ? MANUT.dosVide : vidEnCours() && e.tv > vidage.V.table * 0.6 && e.tv < vidage.V.revisse ? MANUT.carotte : null);
+  // Vidage, de la porte aux clés raccrochées (avant V.retour0) : textes plus courts que ceux de vidage-carotte.js,
+  // reconnus par leur début (le bloc porte la profondeur)
+  const VID_COURT = [
+    ['L\'aide-foreur (helper) va vider', 'L\'aide-foreur (helper) va à la table vider le tube plein posé sur la bracket du coffre.'],
+    ['Il décroche les deux clés', 'Il décroche les deux clés à tube (tube wrenches) et les porte basses.'],
+    ['Il pose les clés au joint :', 'Clés au joint : la gauche sur la tête (backend), la droite sur le tube.'],
+    ['La clé de la tête retient', 'La clé de la tête retient ; il pousse celle du tube vers le bas : la tête décolle.'],
+    ['Il dévisse la tête', 'Il dévisse la tête (backend) à la main, par demi-tours ; le boîtier d\'arrache-carotte (core lifter case) reste en place.'],
+    ['La tête quitte le filet', 'La tête quitte le filet : la carotte (core) vient au bout du tube, retenue de la main.'],
+    ['Il pose la tête', 'Il pose la tête (backend) dans la rangée avant de la caisse.'],
+    ['La carotte glisse', 'La carotte glisse par gravité dans la rangée, dans le bon ordre ; il la guide de la main.'],
+    ['Il revisse la tête', 'Il revisse la tête (backend) à la main, par demi-tours.'],
+    ['Il reprend les deux clés', 'Il reprend les deux clés à tube et les porte basses.'],
+    ['La clé du tube retient', 'La clé du tube retient ; il pousse celle de la tête vers le bas : la tête est serrée.'],
+  ];
+  const phaseVidage = () => {
+    if (!vidEnCours() || e.tv >= vidage.DUREE) return null;
+    const txt = vidage.phase(e.tv);
+    if (!txt || e.tv >= vidage.V.retour0) return txt;
+    const c = VID_COURT.find(([debut]) => txt.startsWith(debut));
+    return c ? c[1] : txt;
+  };
+  // (aux clés : portées basses, doigts hors du joint ; de la tête dévissée à la tête revissée : la carotte)
+  const CLES_VID = 'Clés à tube portées basses, le long de la cuisse ; doigts hors du joint.';
+  const CAROTTE_VID = 'La carotte sort par gravité, dans l\'ordre ; un bloc de profondeur à chaque course.';
+  const consigneVidage = () => {
+    if (!vidEnCours()) return null;
+    const tv = e.tv, V = vidage.V;
+    if (vidage.surChemin(tv)) return MANUT.dosVide;
+    if (tv <= V.table * 0.6 || tv >= V.revisse) return null;
+    if (tv >= V.retour0) return MANUT.carotte;
+    return tv < V.dev0 - 0.5 || tv >= V.vis ? CLES_VID : CAROTTE_VID;
+  };
 
   // ------------------------------------------------------------ son du treuil
   let treuilPrec = 0, vTreuil = 0, etapePrec = -1, tPrec = 0;
