@@ -38,11 +38,16 @@ const CRETE = 0.027 * LONG;
 // Éclairage du bout cassé, qui tourne le dos au soleil : reflets de la salle (environnement) plus forts que la scène
 // (0,25), sans lumière ajoutée. Valeur non validée.
 const ENV_CASSURE = 1.1;
-// Cassure fraîche : plus claire et plus mate que la surface forée (poudre de cristaux cassés). Valeurs non validées.
-const CLAIR_CASSURE = 1.22, RUGO_CASSURE = 0.96, BOSSES_CASSURE = 3.2;
+// Cassure fraîche : plus claire et plus mate que la surface forée (poudre de cristaux cassés ; granite éclairci de la
+// surface forée, éclairci encore de CLAIR_CASSURE). Valeurs non validées.
+const CLAIR_CASSURE = 1.12, RUGO_CASSURE = 0.96, BOSSES_CASSURE = 3.2;
 // Racine (moitié avant de la colonne sous la cassure) : s'efface sur les 4 premiers millimètres de levée ; revient en
 // fondu sur 12 mm de carotte à la reprise, dès que le bout de la carotte a sa bande. Valeurs non validées.
 const LEVEE_FONDU = 0.004, REPRISE_FONDU = 0.012, BANDE_MIN = 0.004;
+
+// Trait de contour de la souche sur la face coupée (encre) : largeur (m, vers l'intérieur de la face ; ≈ 3 à 4 px dans la
+// vue de François), écart devant le plan de coupe (m) et teinte. Valeurs non validées, à l'œil.
+const TRAIT_SOUCHE = 0.0032, JOUR_TRAIT = 0.0006, COUL_TRAIT = 0x1c1917;
 
 export function creerCassure(ctx) {
   const Rc = ctx.R.carotte;
@@ -110,19 +115,24 @@ export function creerCassure(ctx) {
     ys.push(y); ws.push(Math.sqrt(Math.max(0, Rc * Rc - y * y)));
   }
   const zDe = (j, i) => -ws[j] + (2 * ws[j] * i) / NZ;
-  // coordonnées de texture : longueur parcourue sur la surface (le long des rangées et des colonnes), pas la projection
-  // sur le plan (y, z) : sur les flancs raides de la marche et du ressaut, le grain s'étirait en traînées. Calculées une
+  // coordonnées de texture : longueur parcourue sur la surface, pas la projection sur le plan (y, z) : sur les flancs
+  // raides de la marche et du ressaut, le grain projeté s'étirait. u : longueur moyenne parcourue d'une rangée à la
+  // suivante (la même pour toute la rangée) ; v : longueur parcourue le long de la rangée, comptée depuis son milieu
+  // (z = 0). Intégrer u colonne par colonne (comme avant) cisaillait le motif : chaque colonne passait sur d'autres
+  // bosses, l'écart s'accumulait d'un bord à l'autre et le grain s'étirait en traînées vu de trois quarts. Calculées une
   // fois sur toute la maille : les deux faces emboîtées (et la racine) ont le même grain au même point.
   const UA = [], VA = [];
   for (let j = 0; j <= NY; j++) {
-    UA.push(new Float32Array(NZ + 1)); VA.push(new Float32Array(NZ + 1));
-    for (let i = 0; i <= NZ; i++) {
-      const y = ys[j], z = zDe(j, i), d = decal(y, z);
-      if (j === 0) UA[j][i] = y;
-      else { const y0 = ys[j - 1], z0 = zDe(j - 1, i); UA[j][i] = UA[j - 1][i] + Math.hypot(y - y0, z - z0, d - decal(y0, z0)); }
-      if (i === 0) VA[j][i] = z;
-      else { const z0 = zDe(j, i - 1); VA[j][i] = VA[j][i - 1] + Math.hypot(z - z0, d - decal(y, z0)); }
+    VA.push(new Float32Array(NZ + 1));
+    if (j === 0) UA.push(ys[0]);
+    else {
+      let l = 0;
+      for (let i = 0; i <= NZ; i++) l += Math.hypot(ys[j] - ys[j - 1], decal(ys[j], zDe(j, i)) - decal(ys[j - 1], zDe(j - 1, i)));
+      UA.push(UA[j - 1] + l / (NZ + 1));
     }
+    const m = NZ / 2; // colonne du milieu : z = 0
+    for (let i = m + 1; i <= NZ; i++) { const z = zDe(j, i), z0 = zDe(j, i - 1); VA[j][i] = VA[j][i - 1] + Math.hypot(z - z0, decal(ys[j], z) - decal(ys[j], z0)); }
+    for (let i = m - 1; i >= 0; i--) { const z = zDe(j, i), z0 = zDe(j, i + 1); VA[j][i] = VA[j][i + 1] - Math.hypot(z - z0, decal(ys[j], z) - decal(ys[j], z0)); }
   }
   /** Surface de la cassure, colonnes i0 à i1 ; x = x0 + decal ; face vers +X (versPlus) ou vers −X. */
   function surface(x0, i0, i1, versPlus) {
@@ -130,7 +140,7 @@ export function creerCassure(ctx) {
     for (let j = 0; j <= NY; j++) for (let i = i0; i <= i1; i++) {
       const y = ys[j], z = zDe(j, i);
       pos.push(x0 + decal(y, z), y, z);
-      uv.push(UA[j][i] / TUILE, VA[j][i] / TUILE); // grain du roc en mètres, le long de la surface (UA, VA)
+      uv.push(UA[j] / TUILE, VA[j][i] / TUILE); // grain du roc en mètres, le long de la surface (UA, VA)
       const s = teinte(y, z, versPlus);
       col.push(s, s, s);
     }
@@ -220,6 +230,10 @@ export function creerCassure(ctx) {
   const matRacineFond = new THREE.MeshStandardMaterial({ color: matRoc.color.clone(), roughness: matRoc.roughness, bumpScale: matRoc.bumpScale, transparent: true });
   matRacineFond.clippingPlanes = matRoc.clippingPlanes; // (même tableau : même programme, même plan du collet)
 
+  // trait de contour de la souche : encre sombre, mate ; mêmes options que la face du front de la galerie (coupe.js :
+  // MeshStandardMaterial sans texture, transparente, rugosité 1) : même programme, aucun de plus
+  const matTrait = new THREE.MeshStandardMaterial({ color: COUL_TRAIT, roughness: 1, metalness: 0, transparent: true });
+
   // ----- pièces qui montent avec la carotte
   const gBout = surface(A_CASSURE, 0, NZ, true); // bas de la carotte : x local 0 = bout du flanc raccourci
   const tour = tourBord(true, true);
@@ -262,6 +276,36 @@ export function creerCassure(ctx) {
     if (g.attributes.normal.getZ(0) < 0) { for (let k = 0; k < idx.length; k += 3) [idx[k + 1], idx[k + 2]] = [idx[k + 2], idx[k + 1]]; g.setIndex(idx); g.computeVertexNormals(); }
     return new THREE.Mesh(g, matRoc);
   })();
+  // trait de contour de la souche sur la face coupée (encre de dessin technique, comme les tranches des pièces,
+  // coupe-tranches.js) : le long de son flanc foré (y = ±R carotte, du fond du trou au dessus cassé) et de son dessus
+  // cassé ; pas au pied (x = 0), où la souche tient au roc. Ruban de TRAIT_SOUCHE de large, tout entier dans la face
+  // coupée (vers l'intérieur) : pendant le forage, la racine le couvre ; posé JOUR_TRAIT devant le plan z = 0.
+  const contour = (() => {
+    const pts = [[0, -Rc]];
+    for (let j = 0; j <= NY; j++) pts.push([XB_CASSURE + decal(ys[j], 0), ys[j]]);
+    pts.push([0, Rc]);
+    // normale vers l'intérieur de la face (à droite du sens de parcours), en onglet aux coins (bornée)
+    const nrm = (a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; };
+    const pos = [], idx = [];
+    for (let k = 0; k < pts.length; k++) {
+      const n0 = k > 0 ? nrm(pts[k - 1], pts[k]) : null, n1 = k < pts.length - 1 ? nrm(pts[k], pts[k + 1]) : null;
+      let nx, ny;
+      if (n0 && n1) {
+        const sx = n0[0] + n1[0], sy = n0[1] + n1[1], l = Math.hypot(sx, sy) || 1;
+        const c = Math.max(0.35, (sx / l) * n1[0] + (sy / l) * n1[1]); // (onglet borné : ≤ 1 / 0,35 fois la largeur)
+        nx = sx / l / c; ny = sy / l / c;
+      } else [nx, ny] = n0 || n1;
+      const [x, y] = pts[k];
+      pos.push(x, y, JOUR_TRAIT, x + nx * TRAIT_SOUCHE, y + ny * TRAIT_SOUCHE, JOUR_TRAIT);
+    }
+    for (let k = 0; k < pts.length - 1; k++) { const a = 2 * k; idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    if (g.attributes.normal.getZ(0) < 0) { for (let k = 0; k < idx.length; k += 3) [idx[k + 1], idx[k + 2]] = [idx[k + 2], idx[k + 1]]; g.setIndex(idx); g.computeVertexNormals(); }
+    return new THREE.Mesh(g, matTrait);
+  })();
   // racine : moitié avant (z ≥ 0) de la colonne sous la cassure, jusqu'au fond du trou ; dessus cassé (montré seulement
   // pendant qu'elle s'efface), flanc foré, fond plat en x = 0 (roc coupé)
   const tourAv = tourBord(true, false);
@@ -282,7 +326,7 @@ export function creerCassure(ctx) {
   const racine = new THREE.Group();
   racine.add(racineFlanc, racineDessus, racineFond);
   const souche = new THREE.Group();
-  souche.add(dessus, flanc, coupe, racine);
+  souche.add(dessus, flanc, coupe, contour, racine);
 
   // ----- motif foré calé sur le flanc de la carotte : la bande et la racine continuent le motif du flanc (même
   // transformation de texture le long du trou), lu juste avant de les dessiner (après coupe-carotte.js, quelle que soit
@@ -323,10 +367,12 @@ export function creerCassure(ctx) {
     mp.needsUpdate = true;
   }
   function dessiner(tex) {
-    // cassure : le granite du roc (pas le voile clair de la carotte), éclairci par la couleur de la matière, motif fixe
-    // (clone : ne défile pas avec le roc), grain en mètres (uv = y / TUILE, z / TUILE)
+    // cassure : le granite éclairci de la surface forée (coupe-carotte.js : même roche, même grain ; la carotte, plus
+    // claire que le roc, ne doit pas avoir un bout plus sombre que son flanc), encore éclairci par la couleur de la
+    // matière et mat ; motif fixe (clone : ne défile pas avec le roc), grain en mètres (uv = y / TUILE, z / TUILE)
+    const carteCassure = ctx.carotteM.carteClaire?.() || tex.carte;
     for (const m of [matCassure, matCassureHaut, matCassureRacine, matCassureSouche]) {
-      m.map = tex.carte.clone(); m.map.repeat.set(1, 1); m.map.offset.set(0, 0);
+      m.map = carteCassure.clone(); m.map.repeat.set(1, 1); m.map.offset.set(0, 0);
       m.bumpMap = tex.relief.clone(); m.bumpMap.repeat.set(1, 1); m.bumpMap.offset.set(0, 0);
       m.envMap = ctx.environnement || null;
       m.needsUpdate = true;
@@ -378,8 +424,8 @@ export function creerCassure(ctx) {
     dessus.visible = !(op > 0.999 && montre && !ouverte);
   }
   function liberer() {
-    for (const o of [bout, bande, dessus, flanc, coupe, racineFlanc, racineDessus, racineFond]) o.geometry.dispose();
-    for (const mp of [matCassure, matCassureHaut, matCassureRacine, matCassureSouche, matBande, matBandeHaut, matRacine, matRacineFond]) {
+    for (const o of [bout, bande, dessus, flanc, coupe, contour, racineFlanc, racineDessus, racineFond]) o.geometry.dispose();
+    for (const mp of [matCassure, matCassureHaut, matCassureRacine, matCassureSouche, matBande, matBandeHaut, matRacine, matRacineFond, matTrait]) {
       for (const k of ['map', 'bumpMap', 'normalMap', 'roughnessMap']) mp[k]?.dispose();
       mp.dispose();
     }

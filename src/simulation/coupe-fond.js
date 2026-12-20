@@ -27,6 +27,11 @@ const PAROI = {
   lueur: 0.14, // part du granite rendue sans lumière (emissive × carte) : jamais de noir pur au fond du creux
   raies: 1.6, // force des traces circulaires, relative au relief du grain
   pasRaies: 0.25, // longueur de trou couverte par une tuile de rainures (m, vraie longueur ; ajustée pour tomber juste sur TUILE)
+  // saignée de la couronne (kerf) : la paroi s'assombrit sur les derniers centimètres avant le fond du trou (fente
+  // étroite et profonde entre la souche et la paroi, que la couronne vient de quitter) : vue de face, elle se lit comme un
+  // creux de chaque côté de la souche, et non comme la tranche du roc. Pendant le forage, la couronne la cache.
+  fondSombre: 0.16, // clarté gardée contre le fond du trou
+  fondLong: 0.05, // longueur de l'assombrissement (m, le long du trou)
 };
 
 export function creerFond(ctx) {
@@ -47,6 +52,18 @@ export function creerFond(ctx) {
   // traces circulaires : ajoutées au relief du granite dans le programme (même coordonnées que le relief, donc même
   // défilement ; u : le long du trou, en tuiles de granite), filtrées par les mip-maps (pas de scintillement de loin)
   matParoi.onBeforeCompile = (sh) => {
+    // position le long du trou dans le demi-tube de la paroi (x local : 0 au fond du trou ; coupe.js, demiTube(…, XG, 0))
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vXFond;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vXFond = position.x;');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vXFond;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  { // saignée : la paroi s'assombrit contre le fond du trou (diffus et lueur)
+    float kFond = mix(${PAROI.fondSombre.toFixed(3)}, 1.0, smoothstep(0.0, ${PAROI.fondLong.toFixed(4)}, -vXFond));
+    diffuseColor.rgb *= kFond;
+    totalEmissiveRadiance *= kFond;
+  }`);
     sh.uniforms.tRaies = uRaies;
     sh.uniforms.uRepRaies = uRepRaies;
     sh.uniforms.uForceRaies = uForceRaies;
@@ -62,7 +79,7 @@ vec4 hParoi(vec2 st) {
 }
 vec2 dHdxy_fwd`));
   };
-  matParoi.customProgramCacheKey = () => 'paroi-raies';
+  matParoi.customProgramCacheKey = () => 'paroi-raies-saignee';
   relief.preparer(matParoi, creuxParoi, { toujours: true, plancher: PAROI.plancher });
 
   // fond de la saignée : rainures concentriques (relief, 2e jeu de coordonnées) sur le granite ; opaque (le groupe de la
