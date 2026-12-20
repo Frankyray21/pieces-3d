@@ -848,6 +848,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   penchePlus: rad (facultatif : ajouté au penché du tronc, pour se baisser sous une charge), plie: m (facultatif :
    *   bassin descendu d'autant, genoux pliés),
    *   pencheMax: rad (facultatif : plafond du penché que le tronc prend de lui-même vers les mains ; dos droit en portant),
+   *   tourneMax: rad (facultatif : plafond de la torsion que le tronc prend de lui-même vers les mains ; charge portée
+   *   à la hanche : épaules d'équerre avec le bassin),
    *   tournePlus: rad (facultatif, + vers la gauche : ajouté à la torsion du tronc vers les mains),
    *   inclineLat: rad (facultatif, + vers la gauche : tronc incliné de côté, contrepoids d'une charge portée d'un côté),
    *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit),
@@ -989,6 +991,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.43 - milieu.y) * 0.7)) * force;
     }
     if (e.pencheMax !== undefined && e.pencheMax !== null) penche = Math.min(penche, e.pencheMax);
+    if (e.tourneMax !== undefined && e.tourneMax !== null) tourne = Math.max(-e.tourneMax, Math.min(e.tourneMax, tourne));
     if (e.tournePlus) tourne += e.tournePlus;
     // en marchant : tronc un peu penché vers l'avant, et qui s'assouplit à chaque pas (il fléchit un peu plus quand le
     // bassin est au plus bas, au contact du talon : ≈ 0,7° ; valeur non validée)
