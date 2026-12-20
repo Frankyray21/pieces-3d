@@ -227,6 +227,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const uvN = geoNeuve.attributes.uv;
   for (let i = 0; i < uvN.count; i++) uvN.setXY(i, uvN.getY(i), uvN.getX(i));
   const neuve = new THREE.Mesh(geoNeuve, matTige);
+  neuve.name = 'rod-neuve';
   neuve.castShadow = true;
   neuve.visible = false;
   machine.add(train, neuve);
@@ -286,6 +287,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (o.name === 'mesh_0_2') matBoyau = o.material;
     else if (o.name === 'mesh_78') matRaccord = o.material;
   });
+  // Tige NQ couchée du décor avec sa swivel et sa hose (rod swivel déjà prête) : remplacée par la rod neuve de la
+  // simulation (F_SUPPORT), que l'aide-foreur prépare et enfile lui-même à l'étape 5
+  const DOUBLE_ROD = new Set(['Tige_NQ_swivel', 'mesh_272', 'mesh_272_1', 'Tige_NQ_boyau', 'Tige_sol_bout_male']);
+  decor.groupe.traverse((o) => { if (DOUBLE_ROD.has(o.name) && (!o.name.startsWith('mesh_') || /swivel/.test(o.material?.name || ''))) o.visible = false; });
   const boiteMontee = new THREE.Box3(new THREE.Vector3(-1.05, 0.36, 0.95), new THREE.Vector3(0.8, 4, 2.3));
   decor.groupe.updateMatrixWorld(true);
   decor.groupe.traverse((o) => { if (o.name === 'mesh_0_2' || o.name === 'mesh_78') retirerDans(o, boiteMontee); });
@@ -1597,6 +1602,29 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const cEm = bEm0.getCenter(new THREE.Vector3()); // centre de l'émerillon au repos
   const rEm = Math.max(0.03, Math.min(bEm0.max.y - bEm0.min.y, bEm0.max.z - bEm0.min.z) / 2);
   const POSE_SOL = new THREE.Vector3(0.75, 0, 2.25); // place libre sur le plancher (monde), côté de la console, entre les boyaux et la paroi
+  // Rod neuve appuyée sur le support rouge du décor (Support_pipewrench_1, x −2,16…−1,94, z −1,62…−0,98, dessus
+  // 0,96) : bout femelle (où se visse la swivel) sur le support, bout mâle au plancher devant le rack à tiges, à la
+  // place de la tige NQ couchée du décor (François, 20 déc. : « il vient visser la swivel sur la rod à l'aide du rack
+  // à rod »). Repère monde → repère de la foreuse (comme la rod du train : origine au bout arrière, x vers le bout mâle).
+  const R_SUPPORT = new THREE.Vector3(-2.14, 1.02, -1.25); // bout femelle (centre de la face), sur le support
+  const M_SUPPORT = new THREE.Vector3(0.76, 0.27, -1.175); // bout mâle, au plancher devant le rack
+  const F_SUPPORT = new THREE.Matrix4();
+  {
+    const d = M_SUPPORT.clone().sub(R_SUPPORT).normalize();
+    F_SUPPORT.compose(R_SUPPORT, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), d), new THREE.Vector3(1, 1, 1));
+    F_SUPPORT.premultiply(machine.matrix.clone().invert());
+  }
+  // Swivel vissée sur une rod : sa pose par rapport au bout arrière de la rod (repère : origine au bout arrière, x vers
+  // le bout mâle), prise sur le train au repos (tige 0 : le bout arrière du train est en ROD.x0).
+  const REL_SWIVEL = new THREE.Matrix4();
+  {
+    const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: 0, tige: 0, emerillon: 1 });
+    REL_SWIVEL.copy(J.get('Mat')).multiply(new THREE.Matrix4().makeTranslation(ROD.x0, ROD.y, 0)).invert().multiply(J.get('Emerillon'));
+  }
+  /** Swivel sur la rod dont le bout arrière a la pose mRod (repère de la foreuse), reculée de recul (dévissée). */
+  function swivelSurRod(mRod, recul, out) {
+    return out.copy(mRod).multiply(_e.t.makeTranslation(-recul, 0, 0)).multiply(REL_SWIVEL);
+  }
   const _e = { jm: new THREE.Matrix4(), ji: new THREE.Matrix4(), t: new THREE.Matrix4(), m: new THREE.Matrix4(), a: new THREE.Matrix4(), b: new THREE.Matrix4(),
     p0: new THREE.Vector3(), p1: new THREE.Vector3(), w: new THREE.Vector3(), p: new THREE.Vector3(), q0: new THREE.Quaternion(), q1: new THREE.Quaternion(),
     q: new THREE.Quaternion(), s: new THREE.Vector3(), ax: new THREE.Vector3(), h: new THREE.Vector3() };
@@ -1642,6 +1670,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     }
     return emerillonAxe(J, -ROD_L - 0.04 * (1 - lisse((T - 21.5) / 0.8)), out); // vissé sur la nouvelle tige
   }
+  const mNeuve = new THREE.Matrix4(); // pose de la rod neuve (repère de la foreuse, bout arrière, sans rotation)
+  /** Pose de la rod neuve à cette image dans mNeuve ; renvoie mNeuve, ou null si elle n'est pas montrée (déjà vissée
+   *  dans le train). mat : matrice du mât ; tE : temps de l'ajout de tige (tA). */
+  function poseNeuve(mat, tE) {
+    if (e.etape === 4 && tE >= 22.5) return null; // vissée : elle fait partie du train
+    if (e.neuve) return mNeuve.copy(mat).multiply(_m.makeTranslation(e.neuve.x, ROD.y + e.neuve.y, 0));
+    if (e.etape === 4 && tE >= 10) return null;
+    return mNeuve.copy(F_SUPPORT); // sur le support rouge
+  }
   const _mEm = new THREE.Matrix4(), _mEi = new THREE.Matrix4(), _mEl = new THREE.Matrix4();
   let jPose = null; // squelette de la foreuse posé à cette image (l'aide-foreur lâche l'émerillon où il était)
 
@@ -1677,9 +1714,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     train.matrix.copy(mat).multiply(_m.makeTranslation(_p.x, _p.y, _p.z)).multiply(new THREE.Matrix4().makeRotationX(e.angleTige));
     train.matrixAutoUpdate = false;
     train.matrixWorldNeedsUpdate = true;
-    neuve.visible = !!e.neuve;
-    if (e.neuve) {
-      neuve.matrix.copy(mat).multiply(_m.makeTranslation(e.neuve.x, ROD.y + e.neuve.y, 0)).multiply(new THREE.Matrix4().makeRotationX(e.neuve.a));
+    // rod neuve : posée sur le support rouge, puis portée et enfilée (poseNeuve) ; mNeuve sans la rotation du vissage
+    // (la swivel vissée suit mNeuve)
+    neuve.visible = poseNeuve(mat, tE) !== null;
+    if (neuve.visible) {
+      neuve.matrix.copy(mNeuve).multiply(_m.makeRotationX(e.neuve ? e.neuve.a : 0));
       neuve.matrixAutoUpdate = false;
       neuve.matrixWorldNeedsUpdate = true;
     }
@@ -1692,6 +1731,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     poserAide(mat, temps, rc);
     porte?.poser(_ta.b.ouvre, _ta.b.verrou); // battant et verrou (aide-foreur qui sort ou entre), voyant
     poserForeur(temps, dt);
+    window.__stmDbg = { e, ROD, ROD_L, S, mat: mat.clone(), machine: machine.matrix.clone(), tete: bTete.clone().applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix), em: new THREE.Vector3().copy(cEm).applyMatrix4(groupes.get('Emerillon').matrix).applyMatrix4(machine.matrix), aide: _ta.p.clone(), L: eauBoyau.L };
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     decor.humidite(e.humid, e.brume);
     retourEau.poser(e.flaque);
