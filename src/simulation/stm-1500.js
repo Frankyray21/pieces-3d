@@ -323,8 +323,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     .map((p) => new THREE.Vector3(...p));
   vivant.add(tubeFixe(EAU_SOL, 0.02, matBoyau));
   const finEau = EAU_SOL[EAU_SOL.length - 1];
-  const eauAr = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, courbure: 0.15, segments: 56 });
-  const eauAv = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote: null, courbure: 0.15, segments: 16, raccord: { longueur: 0.07, materiau: matRaccord } });
+  const eauAr = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, courbure: 0.15, segments: 96 });
+  const eauAv = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote: null, courbure: 0.15, segments: 32, raccord: { longueur: 0.07, materiau: matRaccord } });
   const eauBoyau = { A: finEau, tA: finEau.clone().sub(EAU_SOL[EAU_SOL.length - 2]).setY(0).normalize(), port: SWIVEL_PORT, ar: eauAr, av: eauAv, L: 0 };
   const GUIDE_EAU = new THREE.Vector3(MECA.roller[0], MECA.roller[1] + 0.033 + 0.02, 0); // boyau posé au col du diabolo (repère de la foreuse)
   // Obstacle : le bout du mât derrière le diabolo (coulisses et plaque arrière du connecteur, pivot et poulie double du
@@ -336,7 +336,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const xAv = MECA.roller[0] + 0.19, xAr = rh[0] - MECA.sheaveR - 0.03, yHaut = rh[1] + MECA.sheaveR + 0.015;
   const xP = MECA.roller[0] + 0.03, yBas = 0.45; // le canal part du diabolo
   const bracket = [
-    { c: [(xAv + xAr) / 2, (yHaut + yBas) / 2, 0], d: [(xAv - xAr) / 2, (yHaut - yBas) / 2, 0.15], type: (m, d) => obstacleBoite(m, d, [['y', 1], ['x', -1]]) },
+    { c: [(xAv + xAr) / 2, (yHaut + yBas) / 2, 0], d: [(xAv - xAr) / 2, (yHaut - yBas) / 2, 0.15], type: (m, d) => obstacleBoite(m, d, [['y', 1], ['x', -1]], MECA.sheaveR + 0.02) }, // arête arrière arrondie comme la poulie
     { c: [(xP + xAr) / 2, (yBas + 1.6) / 2, 0], d: [(xP - xAr) / 2, (1.6 - yBas) / 2, 0.13], type: (m, d) => obstacleCanal(m, d, 0.4) },
   ].map((b) => { const m = new THREE.Matrix4(); return { ...b, m, f: b.type(m, new THREE.Vector3(...b.d)) }; });
   const obsBracket = bracket.map((b) => b.f);

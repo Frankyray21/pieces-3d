@@ -9,7 +9,8 @@
 // Au premier tracé, et quand un bout saute (reprise d'une étape, changement de vue de la simulation), la forme de
 // départ est une courbe de Bézier cubique entre les raccords, avec un mou qui pend, dont la flèche est cherchée pour que
 // la longueur soit celle du boyau ; la corde est ensuite laissée se poser un instant avant d'être montrée.
-// Le tube est un maillage dont on réécrit les sommets.
+// Le tube est un maillage dont on réécrit les sommets : la corde est lissée (spline de Catmull-Rom, plusieurs anneaux
+// entre deux points de la corde) et la section a assez de côtés pour que le boyau reste rond, sans coudes ni facettes.
 import * as THREE from 'three';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
@@ -34,23 +35,24 @@ export class BoyauSouple {
    *  cote : direction vers laquelle le mou de départ s'écarte un peu (loin de la machine), raccord : embout serti au
    *  bout mobile, courbure : rayon de courbure minimal (m), obstacles : fonctions qui repoussent un point hors d'un
    *  volume (poutre, table…), physique : false pour garder la courbe calculée sans simulation. */
-  constructor({ rayon, materiau, longueur = null, mou = 1.08, sol = 0, cote = null, segments = 56, cotes = 10, raccord = null,
+  constructor({ rayon, materiau, longueur = null, mou = 1.08, sol = 0, cote = null, segments = 56, cotes = 16, lissage = 4, raccord = null,
     courbure = 0.2, amorti = 0.985, obstacles = null, physique = true }) {
     this.r = rayon; this.L = longueur; this.mou = mou; this.sol = sol + rayon;
     this.cote = cote ? cote.clone().normalize() : null;
-    this.n = segments; this.m = cotes;
+    this.n = segments; this.m = cotes; this.k = lissage; // anneaux du tube par segment de la corde
     this.courbure = courbure; this.amorti = amorti; this.obstacles = obstacles || []; this.physique = physique;
     this.pts = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
     this.prev = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
     this.pret = false;
     this._A0 = new THREE.Vector3(); this._B0 = new THREE.Vector3(); // bouts au tracé précédent
     this._dA = new THREE.Vector3(); this._dB = new THREE.Vector3(); // directions de sortie des raccords
-    const nv = (segments + 1) * (cotes + 1);
+    const na = segments * lissage + 1; // anneaux du tube
+    const nv = na * (cotes + 1);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
     const ix = [];
-    for (let i = 0; i < segments; i++) for (let j = 0; j < cotes; j++) {
+    for (let i = 0; i < na - 1; i++) for (let j = 0; j < cotes; j++) {
       const a = i * (cotes + 1) + j, b = a + cotes + 1;
       ix.push(a, b, a + 1, b, b + 1, a + 1);
     }
@@ -63,7 +65,7 @@ export class BoyauSouple {
     this.objet.add(this.mesh);
     if (raccord) {
       // embout serti (acier) : cylindre un peu plus gros que le boyau, posé dans l'axe du raccord
-      const e = new THREE.Mesh(new THREE.CylinderGeometry(rayon * 1.35, rayon * 1.35, raccord.longueur, 14).translate(0, raccord.longueur / 2, 0), raccord.materiau);
+      const e = new THREE.Mesh(new THREE.CylinderGeometry(rayon * 1.35, rayon * 1.35, raccord.longueur, 16).translate(0, raccord.longueur / 2, 0), raccord.materiau);
       e.castShadow = true;
       e.matrixAutoUpdate = false;
       this.embout = e;
@@ -195,13 +197,26 @@ export class BoyauSouple {
     this.B1 = (this._B1 ||= new THREE.Vector3()).copy(Bb).addScaledVector(this._dB, k);
   }
 
-  // anneaux du tube : repère transporté le long de la courbe (pas de vrille)
+  // anneaux du tube : la corde est lissée par une spline de Catmull-Rom (k anneaux par segment), et le repère de chaque
+  // anneau est transporté le long de la courbe (pas de vrille)
   _tube() {
     const P = this.mesh.geometry.attributes.position, N = this.mesh.geometry.attributes.normal;
+    const n = this.n, k = this.k, na = n * k + 1, C = (this._C ||= Array.from({ length: na }, () => new THREE.Vector3()));
+    const pts = this.pts;
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n, i + 2)];
+      for (let j = 0; j < k; j++) {
+        const u = j / k, u2 = u * u, u3 = u2 * u;
+        const a0 = -0.5 * u3 + u2 - 0.5 * u, a1 = 1.5 * u3 - 2.5 * u2 + 1, a2 = -1.5 * u3 + 2 * u2 + 0.5 * u, a3 = 0.5 * u3 - 0.5 * u2;
+        C[i * k + j].set(0, 0, 0).addScaledVector(p0, a0).addScaledVector(p1, a1).addScaledVector(p2, a2).addScaledVector(p3, a3);
+      }
+    }
+    C[na - 1].copy(pts[n]);
     const t = new THREE.Vector3(), nrm = (this._n ||= new THREE.Vector3(0, 1, 0)), bin = new THREE.Vector3(), v = new THREE.Vector3();
-    for (let i = 0; i <= this.n; i++) {
-      const p0 = this.pts[Math.max(0, i - 1)], p1 = this.pts[Math.min(this.n, i + 1)];
-      t.subVectors(p1, p0).normalize();
+    for (let i = 0; i < na; i++) {
+      t.subVectors(C[Math.min(na - 1, i + 1)], C[Math.max(0, i - 1)]);
+      if (t.lengthSq() < 1e-12) continue;
+      t.normalize();
       if (i === 0) { // normale de départ : perpendiculaire à la tangente, la plus proche de la précédente
         if (Math.abs(nrm.dot(t)) > 0.95) nrm.set(t.y, -t.x, 0);
       }
@@ -210,9 +225,9 @@ export class BoyauSouple {
       for (let j = 0; j <= this.m; j++) {
         const a = (j / this.m) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
         v.copy(nrm).multiplyScalar(c).addScaledVector(bin, s);
-        const k = i * (this.m + 1) + j;
-        N.setXYZ(k, v.x, v.y, v.z);
-        P.setXYZ(k, this.pts[i].x + v.x * this.r, this.pts[i].y + v.y * this.r, this.pts[i].z + v.z * this.r);
+        const q = i * (this.m + 1) + j;
+        N.setXYZ(q, v.x, v.y, v.z);
+        P.setXYZ(q, C[i].x + v.x * this.r, C[i].y + v.y * this.r, C[i].z + v.z * this.r);
       }
     }
     P.needsUpdate = true; N.needsUpdate = true;
@@ -222,8 +237,9 @@ export class BoyauSouple {
 /** Obstacle en boîte orientée pour les boyaux : matrice (monde) de la boîte, demi-tailles dans son repère. Un point du
  *  boyau entré dans la boîte (agrandie du rayon du boyau) en ressort par la face la plus proche. La matrice peut être
  *  changée à chaque image (boîte qui suit la poutre ou la table). faces : sorties permises, par exemple
- *  [['y', 1], ['x', -1]] = dessus et arrière seulement (un boyau couché dessus ne glisse jamais par le côté). */
-export function obstacleBoite(matrice, demi, faces = null) {
+ *  [['y', 1], ['x', -1]] = dessus et arrière seulement (un boyau couché dessus ne glisse jamais par le côté).
+ *  arrondi : rayon (m) de l'arête entre les deux premières sorties permises. */
+export function obstacleBoite(matrice, demi, faces = null, arrondi = 0.1) {
   const inv = new THREE.Matrix4(), p = new THREE.Vector3(), h = new THREE.Vector3();
   let version = -1;
   const f = (pt, r) => {
@@ -232,6 +248,19 @@ export function obstacleBoite(matrice, demi, faces = null) {
     h.set(demi.x + r, demi.y + r, demi.z + r);
     if (Math.abs(p.x) >= h.x || Math.abs(p.y) >= h.y || Math.abs(p.z) >= h.z) return;
     if (faces) {
+      // arête entre deux sorties permises : arrondie (le boyau s'y enroule en courbe au lieu de plier sur le coin)
+      if (arrondi > 0 && faces.length >= 2 && faces[0][0] !== faces[1][0]) {
+        const [[a0, s0], [a1, s1]] = faces;
+        const q0 = s0 * p[a0] - (h[a0] - arrondi), q1 = s1 * p[a1] - (h[a1] - arrondi);
+        if (q0 > 0 && q1 > 0) {
+          const d = Math.hypot(q0, q1);
+          if (d >= arrondi) return;
+          const k = arrondi / Math.max(d, 1e-6);
+          p[a0] = s0 * (h[a0] - arrondi + q0 * k); p[a1] = s1 * (h[a1] - arrondi + q1 * k);
+          pt.copy(p.applyMatrix4(f.matrice));
+          return;
+        }
+      }
       let best = Infinity, axe = 'y', signe = 1;
       for (const [a, sg] of faces) { const d = h[a] - sg * p[a]; if (d < best) { best = d; axe = a; signe = sg; } }
       p[axe] = signe * h[axe];
@@ -275,7 +304,7 @@ export function obstacleCanal(matrice, demi, portee = Infinity) {
 /** Tube fixe le long d'une suite de points (même allure que les boyaux souples). */
 export function tubeFixe(points, rayon, materiau) {
   const c = new THREE.CatmullRomCurve3(points, false, 'centripetal');
-  const m = new THREE.Mesh(new THREE.TubeGeometry(c, Math.max(8, points.length * 3), rayon, 10, false), materiau);
+  const m = new THREE.Mesh(new THREE.TubeGeometry(c, Math.max(8, points.length * 6), rayon, 16, false), materiau);
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
