@@ -668,6 +668,8 @@ function monter(app, id, options, relancer) {
       if (demo) etapeDemo();
       emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
     }
+    // Séquence de la coupe : le manomètre d'eau de la console suit son cadran (même pression, image précédente)
+    m.eauImposee?.(coupe?.ouvert && coupe.enSequence ? coupe.eau : null);
     m.poser(t);
     if (!pause) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());

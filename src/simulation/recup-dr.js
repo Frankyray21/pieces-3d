@@ -818,6 +818,30 @@ export function creerRecupDR(ctx) {
   const poseAide = { pieds: pasAide.pieds, centre: pasAide.centre, cap: 0, bob: 0, mains: [null, null], poids: [1, 1], prises: [null, null], serre: [1, 1], regard: regardA, balance: pasAide, souffle: 0, plie: 0, penchePlus: 0 };
 
   const T_DEMI = 1.5, _tVid = { p: new THREE.Vector3(), cap: 0, d: 0 }; // vidage : demi-tour au départ (s, valeur non validée)
+  // Regard au sol avant l'ouverture de la porte de la clôture (comme pour la STM-1500 ; le plancher est plat ici) : quand
+  // son trajet y passe dans les 2,7 s qui viennent, il baisse la tête vers le sol, 1 à 1,5 m devant ses pieds, environ une
+  // seconde (de 1,9 s à 0,6 s avant d'y arriver), puis la relève ; seulement en avançant ; la tête n'y va qu'aux 6/10
+  // (les yeux font le reste). wSol : part du regard au sol ; rSol : point du sol regardé. (valeurs non validées)
+  const rSol = new THREE.Vector3();
+  const _tc = { p: new THREE.Vector3(), cap: 0, d: 0, kv: 0, b: enc.etat() };
+  let wSol = 0;
+  function regardSol(t, p, u, v, f) {
+    wSol = 0;
+    if (v < 0.15 || u.x * f.x + u.z * f.z < 0.5) return;
+    const xP = porte ? porte.axe.x : -3.01;
+    let px = p.x, tauE = -1, sR = 0;
+    for (let tau = 0.3; tau <= 2.71; tau += 0.3) {
+      const q = trajetAide(t + tau, _tc).p;
+      const sq = Math.hypot(q.x - p.x, q.z - p.z);
+      if (sq <= 1.5) { sR = sq; rSol.copy(q); } // point du trajet le plus loin à moins de 1,5 m
+      if ((q.x - xP) * (px - xP) < 0 && q.z > -1.0 && q.z < 0.3) { tauE = tau; break; } // ouverture (z −0,85 à 0,13)
+      px = q.x;
+    }
+    if (tauE < 0) return;
+    wSol = 0.6 * Math.min(1, (v - 0.15) / 0.2) * lisse((2.1 - tauE) / 0.5) * lisse((tauE - 0.3) / 0.5);
+    if (sR < 1.0) rSol.set(p.x + u.x, 0, p.z + u.z); // au moins 1 m devant lui
+    rSol.y = SOL;
+  }
   /** Trajet de l'aide-foreur à l'instant t de l'étape : position au sol (p), cap, pas faits (d) ; out.b : porte. */
   function trajetAide(t, out) {
     const p = out.p, b = ctx.enceinteA(e.etape, t, out.b);
@@ -942,6 +966,7 @@ export function creerRecupDR(ctx) {
     // vidage : horloge du vidage, continue quand la course change d'étape (e.t remis à 0 : les pieds sautaient)
     if (!_ta.b.dedans && vidEnCours()) pasAide.t = 1e4 + e.tv;
     allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
+    regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - tm), _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)));
     // épaules à la hauteur du corps : le bassin suit le pied le plus bas (personnage.js), pas le sol sous le centre (sur
     // une marche, les cibles des mains descendraient d'un coup)
     const sol = Math.min(pasAide.pieds[0].y, pasAide.pieds[1].y) - CHEVILLE;
@@ -994,7 +1019,8 @@ export function creerRecupDR(ctx) {
         tenir(tube, i, mix(0.42, b2 ? 0.02 : avD, kc), mix(b2 ? -0.32 : bas ? -0.08 : -0.3, b2 ? -0.5 : hD, kc), mix(0.1, b2 ? 0 : 0.45, kc));
       }
     };
-    const devant = (out) => out.set(_ta.p.x + 2 * f.x, poitrine.y - 0.1, _ta.p.z + 2 * f.z);
+    // son chemin : plus loin, un peu plus bas que l'horizontale (3,5 m devant, 0,5 m sous la poitrine ; valeur non validée)
+    const devant = (out) => out.set(_ta.p.x + 3.5 * f.x, poitrine.y - 0.5, _ta.p.z + 3.5 * f.z);
     const regard = regardA;
     const regardMat = (tube, s) => {
       regard.copy(sortieBas).lerp(pres(tube, _aq.copy(poitrine).addScaledVector(haut, 0.5), _aR), lisse((s - 0.8) / 0.4));
@@ -1173,6 +1199,10 @@ export function creerRecupDR(ctx) {
       }
       axe(bout - 0.6, regard);
     } else ctx.teteMonde(regard);
+    // avant la porte de la clôture : le sol devant ses pieds (regardSol), sauf s'il tient la porte, regarde le foreur ou
+    // porte un tube (regardPortage regarde déjà la porte)
+    const porteTube = e.etape === 4 && b.dedans && ((t >= RC.bas && t < RC.arr) || (t >= RC.dep && t < RC.vide));
+    if (wSol > 0 && !(b.wG > 0 || b.wD > 0) && b.regard !== 'foreur' && !porteTube) regard.lerp(rSol, wSol);
     poseAide.plie = PLIE * bs; poseAide.penchePlus = PENCHE * bs;
     // à la table (pose par bascule) et à la fin du vidage (même chemin à l'envers) : genoux pliés, dos droit, pour prendre
     // ou poser un bout du tube (vidage-carotte.js, plieBascule)
