@@ -42,6 +42,62 @@ function t2Deforme(o) {
   p.needsUpdate = true;
 }
 
+/**
+ * Ceinture ajustée sur le couvre-tout. Dans le fichier, la ceinture est un anneau rigide plus large que la taille
+ * (1,5 à 3,5 cm d'air autour, surtout au dos et sur les côtés) : elle flottait autour du travailleur. Par secteur
+ * d'angle autour de la taille, on mesure le dessous de la sangle et le dessus du couvre-tout à la même hauteur, puis
+ * on rentre la sangle, la boucle, l'anneau en D et le passant d'autant, plus 4 mm (une ceinture serrée écrase le tissu). L'épaisseur de la sangle
+ * est gardée. Fait une fois par géométrie (les copies du modèle partagent les mêmes).
+ */
+const CEINTURE_FAITE = new WeakSet();
+function serrerCeinture(modele) {
+  const ceinture = [], couvre = [];
+  modele.traverse((m) => {
+    if (!m.isSkinnedMesh) return;
+    const nm = m.material?.name || '';
+    if (/^M_(Sangle_Rhino|Laiton|Cuir_Passant)$/.test(nm)) ceinture.push(m);
+    else if (/Couvre/.test(nm)) couvre.push(m);
+  });
+  const sangle = ceinture.find((m) => m.material.name === 'M_Sangle_Rhino');
+  if (!sangle || !couvre.length || CEINTURE_FAITE.has(sangle.geometry)) return;
+  const N = 72, JEU = -0.004, ps = sangle.geometry.attributes.position;
+  let cx = 0, cz = 0, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < ps.count; i++) { cx += ps.getX(i); cz += ps.getZ(i); y0 = Math.min(y0, ps.getY(i)); y1 = Math.max(y1, ps.getY(i)); }
+  cx /= ps.count; cz /= ps.count;
+  const secteur = (x, z) => ((Math.atan2(x - cx, z - cz) / (2 * Math.PI) + 1) * N) % N;   // réel dans [0, N[
+  const dedans = new Array(N).fill(Infinity), dessus = new Array(N).fill(0);
+  for (let i = 0; i < ps.count; i++) { const k = Math.floor(secteur(ps.getX(i), ps.getZ(i))); dedans[k] = Math.min(dedans[k], Math.hypot(ps.getX(i) - cx, ps.getZ(i) - cz)); }
+  for (const m of couvre) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const y = p.getY(i); if (y < y0 - 0.005 || y > y1 + 0.005) continue;
+      const r = Math.hypot(p.getX(i) - cx, p.getZ(i) - cz); if (r > 0.3) continue;       // manches (bras écartés au repos)
+      const k = Math.floor(secteur(p.getX(i), p.getZ(i))); dessus[k] = Math.max(dessus[k], r);
+    }
+  }
+  const tour = (k) => (k + N) % N;
+  // dessus du couvre-tout élargi de ±2 secteurs (aucun pli ne traverse la sangle), puis retrait permis par secteur
+  const retrait = dedans.map((d, k) => {
+    let c = 0; for (let j = -2; j <= 2; j++) c = Math.max(c, dessus[tour(k + j)]);
+    return Number.isFinite(d) && c > 0 ? Math.max(0, d - c - JEU) : 0;
+  });
+  // lissage sans jamais dépasser le retrait permis : minimum glissant puis moyenne glissante
+  const mini = retrait.map((_, k) => { let v = Infinity; for (let j = -2; j <= 2; j++) v = Math.min(v, retrait[tour(k + j)]); return v; });
+  const lisse = mini.map((_, k) => { let v = 0; for (let j = -2; j <= 2; j++) v += mini[tour(k + j)]; return v / 5; });
+  for (const m of ceinture) {
+    const p = m.geometry.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) - cx, z = p.getZ(i) - cz, r = Math.hypot(x, z); if (r < 1e-6) continue;
+      const s = secteur(p.getX(i), p.getZ(i)) - 0.5, k = Math.floor(s), f = s - k;
+      const d = lisse[tour(k)] * (1 - f) + lisse[tour(k + 1)] * f, q = (r - d) / r;
+      p.setXYZ(i, cx + x * q, p.getY(i), cz + z * q);
+    }
+    p.needsUpdate = true;
+    m.geometry.computeBoundingBox(); m.geometry.computeBoundingSphere();
+    CEINTURE_FAITE.add(m.geometry);
+  }
+}
+
 const hauteurOs = (o, b) => { o.updateMatrixWorld(true); return o.worldToLocal(b.getWorldPosition(new THREE.Vector3())).y; };
 
 /**
@@ -96,6 +152,7 @@ export function creerAtelier(url, { onProgres, partage = false } = {}) {
       if (!source) source = lire().then((b) => loader.parseAsync(b, '')).catch((e) => { source = null; throw e; });
       modele = copierModele((await source).scene);
     } else modele = (await loader.parseAsync(await lire(), '')).scene;
+    serrerCeinture(modele);
     const o = new THREE.Group(); o.name = nom;
     o.add(modele);
     const faits = {}, V = T2_VARIANTE;

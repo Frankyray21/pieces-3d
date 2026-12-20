@@ -140,7 +140,7 @@ export async function charger({ qualite, pause, progres }) {
 
   const ETAPES = [
     { titre: 'Mise en marche', texte: 'Air ouvert (350 psi du surcompresseur) et eau ouverte, rotation à droite : le marteau fond-de-trou (ITH) se pose au fond du trou et commence à frapper.' },
-    { titre: 'Forage', texte: 'Tables ouvertes, rotation à 40 tr/min, le marteau frappe environ 28 coups par seconde (valeurs non validées). L\'air d\'échappement remonte les déblais jusqu\'au collet ; l\'eau, entrée par l\'émerillon à eau (water swivel) de la tête, les mouille : boue, éclats, un peu de poussière et de brume.' },
+    { titre: 'Forage', texte: 'Tables ouvertes, rotation à 40 tr/min, le marteau frappe environ 28 coups par seconde (valeurs non validées). L\'air d\'échappement remonte les déblais jusqu\'au collet ; l\'eau, entrée par la swivel d\'eau de la tête, les mouille : boue, éclats, un peu de poussière et de brume.' },
     { titre: 'Soufflage', texte: 'La tête remonte de quelques centimètres : la frappe cesse et l\'air nettoie le fond du trou avant l\'ajout de tige.' },
     { titre: 'Fermer les tables', texte: 'Rotation arrêtée, air et eau fermés ; les vérins referment les tables : leurs plaques de retenue (slip plates) prennent les méplats de la tige sous le joint.' },
     { titre: 'Dévisser le raccord de tête', texte: 'La tête tourne à gauche : le raccord de tête (saver sub) se dévisse de la tige retenue par les tables, puis la tête remonte en haut de sa course.' },
@@ -309,8 +309,8 @@ export async function charger({ qualite, pause, progres }) {
       },
       texte: 'Tige de 3 1/2 po, 5 pi d\'épaulement à épaulement, filets 2 3/8 API REG ; l\'air et l\'eau passent dedans jusqu\'au marteau. Ce n\'est pas une pièce du manuel de la foreuse : elle fait partie du train de forage ITH.',
       source: 'Train de forage ITH (PRO-OP-ITH-004, PRO-OP-ITH-016) ; slip plate « for 3 1/2" rod » du manuel F15' },
-    { id: 'emerillon', nom: 'Émerillon à eau (water swivel)', point: pEmerillon && porte(tete1, pEmerillon), etapes: [0, 1],
-      texte: 'Joint tournant sur la tête : il fait entrer l\'eau de la pompe dans le train de tiges qui tourne. L\'eau se mêle à l\'air du marteau et mouille les déblais (moins de poussière au collet).',
+    { id: 'emerillon', nom: 'Swivel d\'eau', point: pEmerillon && porte(tete1, pEmerillon), etapes: [0, 1],
+      texte: 'Joint tournant (water swivel) sur la tête : elle fait entrer l\'eau de la pompe dans le train de tiges qui tourne. L\'eau se mêle à l\'air du marteau et mouille les déblais (moins de poussière au collet).',
       source: 'Water swivel 2216403, manuel F18 (réf. 6) ; support 5000217, F14 (réf. 2) ; pompe à eau F12' },
     { id: 'deflecteur', nom: 'Déflecteur de poussière', point: pDeflecteur && porte(tete1, pDeflecteur), etapes: [1, 2],
       texte: 'Pièce sous la tête de rotation (dust deflector) : elle protège la tête des déblais et de la poussière qui remontent le long de la tige.',
