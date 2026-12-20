@@ -28,6 +28,11 @@ import { BRUME, geoCone, matFaisceau, horsOcclusion as faisceauHorsOcclusion } f
 
 export const X_VISITE = 2.0;
 export const PONT = 9 * 0.0254; // dessus du plancher
+// Surface du roc au front, devant les foreuses (repère de la simulation) : le relief du front de la visite est entre
+// x = 2,23 et 2,26 de y 0,3 à 2 m et de z 0,5 à 1,7 m (relevé par rayons sur le maillage du roc), et non à 2,29
+// (front annoncé de la visite, x = −0,29). Valeur là où l'axe des tiges de chaque foreuse perce le roc : le collet, le
+// trou et l'eau qui coule s'y posent (les plaques de pied se règlent par le relevage ou l'avance du mât).
+export const FRONT_ROC = { stm: 2.247, dr: 2.254 };
 /** Point du repère de la visite → repère de la simulation. */
 export const versSim = (x, y, z) => new THREE.Vector3(X_VISITE - x, y, -z);
 const sim = (x, y, z) => [X_VISITE - x, y, -z];
@@ -461,6 +466,17 @@ export async function chargerPlancher({ qualite, foreuse = 'stm', progres = () =
   });
   for (const l of lumieres) l.parent.remove(l);
   groupe.updateMatrixWorld(true);
+  if (foreuse === 'stm') {
+    // Boulon d'ancrage de la plaque de pied (décor de la visite, parallèle aux tiges) : la visite le posait pour une
+    // plaque enfoncée dans le roc ; plaque contre le roc, son corps dépassait de 1,75 cm à travers elle. Il est poussé
+    // de 2,5 cm dans le roc, le long de l'axe des tiges (30° vers le bas). L'autre boulon (z < 0,5) ne bouge pas.
+    const d = new THREE.Vector3(Math.cos(Math.PI / 6), -Math.sin(Math.PI / 6), 0).multiplyScalar(0.025), v = new THREE.Vector3();
+    groupe.traverse((o) => {
+      if (!o.isMesh || !/^boulon-ancrage/.test(o.name) || new THREE.Box3().setFromObject(o).getCenter(v).z < 0.5) return;
+      o.position.copy(o.parent.worldToLocal(o.getWorldPosition(v).add(d)));
+    });
+    groupe.updateMatrixWorld(true);
+  }
   halosLuminaires(groupe, diffuseurs, qualite, H);
   // rack à tiges : rallonges de la patte du bas retirées, bouts mâles filetés des tiges (rack-tiges.js)
   groupe.userData.rack = retoucherRack(groupe, pdt);

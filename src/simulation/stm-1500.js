@@ -26,7 +26,7 @@ import { HEAD_PORT_N } from '../models/stm-1500/head.js';
 import { jambe } from '../models/stm-1500/pose.js';
 import * as shapes from '../viewer/shapes.js';
 import { fondre, fondreAutour } from './fusion.js';
-import { chargerPlancher, versSim, repereDeadMan } from './plancher.js';
+import { chargerPlancher, versSim, repereDeadMan, FRONT_ROC } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { consoleSTM } from './console-stm.js';
 import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal } from './boyau-souple.js';
@@ -46,11 +46,16 @@ const S2 = ROD_L - S; // 1,240 m
 // poutre avancée par le vérin de relevage jusqu'au front de taille.
 const POSE = versSim(1.85, 0.23, -1.07);
 const BASCULE = (30 * Math.PI) / 180;
-const RELEVAGE = 0.45; // plaque de pied au front (x = 2,14 m du traîneau)
+// Relevage : la poutre avance jusqu'à ce que la plaque de pied touche le roc. Mât basculé, la plaque (perpendiculaire à
+// la poutre) penche vers l'avant : c'est son bord haut, 0,3 m au-dessus de l'axe, qui porte sur le roc, le bas reste
+// décollé. À 0,45 m, ce bord entrait de 16 cm dans le roc ; à 0,266 m il est à 3 mm du roc sans y entrer (relevé par
+// rayons, tous les 3 mm sur la plaque). Les postes de l'aide-foreur et le trajet du tube vers l'épaule (POSTE_E, POSTE_T,
+// C_EP) sont réglés pour cette place du mât.
+const RELEVAGE = 0.266;
 // Jambes UM-064-400D : ancrage bas sur le traîneau [x, y, |z|] et ancrage haut sur la poutre, au repos (il suit le mât)
 // (unité réelle 2885 : bas devant le treuil, haut sous la poutre près de son bout arrière).
 const JAMBES = { bas: [-0.6, 0.15, 0.44], haut: [-1.5, 0.8, 0.31] };
-const FRONT = 2.29 - POSE.x; // front de taille, repère de la foreuse
+const FRONT = FRONT_ROC.stm - POSE.x; // front de taille (surface du roc), repère de la foreuse
 const TR_MIN = 900; // dans la plage du guide Epiroc pour la taille B (650 à 1 600 tr/min), sous le maximum du manuel (1 200)
 const PENETRATION = 0.1; // m/min, valeur non validée (pas de référence)
 const EAU_L_MIN = 30; // débit d'eau, guide Epiroc pour la taille B : 23 à 36 L/min
@@ -634,7 +639,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // casque (aucun contact hors du tube posé sur le diabolo au départ ; valeurs non validées).
   const K_EP = [0, 0.1, 0.24, 0.45, 0.6, 0.76, 0.85, 1];
   const LEVE = new THREE.Vector3(0.01, 0.11, -0.04); // tube soulevé du diabolo, depuis son centre dans l'axe
-  const C_EP = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(-1.02, 2.72, 0.84), new THREE.Vector3(-0.86, 2.02, 0.63),
+  const C_EP = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(-1.185, 2.815, 0.84), new THREE.Vector3(-0.86, 2.02, 0.63),
     new THREE.Vector3(-0.76, 1.9, 0.645), new THREE.Vector3(-0.75, 1.92, 0.42), new THREE.Vector3(-0.75, 1.74, 0.17), P_BAS];
   const courbeEp = courbe(C_EP);
   function versEpaule(k, c, q) {
@@ -741,8 +746,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const dx = Math.max(PLATEFORME.x0 - x, 0, x - PLATEFORME.x1), dz = Math.max(PLATEFORME.z0 - z, 0, z - PLATEFORME.z1);
     return mix(PLATEFORME.y, SOL_PL, lisse(Math.hypot(dx, dz) / 0.18));
   };
-  const POSTE_E = new THREE.Vector3(0.62, 0, 0.45); // devant l'émerillon ; surveillance en forage
-  const POSTE_T = new THREE.Vector3(0.32, 0, 0.45); // derrière la tête : overshot, tirage du tube
+  const POSTE_E = new THREE.Vector3(0.33, 0, 0.45); // devant l'émerillon ; surveillance en forage
+  const POSTE_T = new THREE.Vector3(0.10, 0, 0.55); // derrière la tête : overshot, tirage du tube
   const CAP_VEILLE = 0.35; // cap (rad) tourné vers la tête et le front ; 0 : face à l'axe des tiges (+z)
   const PORT = 0.15; // le tube sur l'épaule passe à 0,15 m du milieu du corps, du côté −z
   // à côté du tube, sans entrer dans la table (bord adouci sur environ 0,1 m : pas de coude dans son trajet)
