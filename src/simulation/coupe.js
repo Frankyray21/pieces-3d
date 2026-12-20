@@ -26,6 +26,7 @@ import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
 import { prechauffer } from './prechauffe.js';
+import { PSI_EAU, debitDe, pressionDe } from './pression-eau.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
 const SERIES = {
@@ -220,29 +221,10 @@ function trapeze(u, a = 0.2) {
 const FLECHE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M1.5 8h10M7.5 3.5L12.5 8l-5 4.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 const TOURNE = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5v3.5H9.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-// Pression d'eau (psi) : même règle que le manomètre WATER PUMP de la console de la STM, plus la montée quand le tube
-// intérieur est plein. Valeurs non validées (pas de référence) : le cadran de la coupe n'a pas de chiffres, son
+// Pression d'eau (psi) : règle commune au cadran de la coupe et au manomètre WATER PUMP de la console de la STM
+// (pression-eau.js : pompage, tube plein, coup de pression de la pose). Le cadran de la coupe n'a pas de chiffres, son
 // aiguille montre seulement quand la pression monte (demande de François, 2026-12-16).
-export const PSI_EAU = 950, PSI_PLEIN = 800;
 const PSI_CADRAN = 2200; // pleine échelle du cadran sans chiffres : pompage normal vers 40 %, tube plein dans le rouge
-// Cadran de la coupe (demande de François, 2026-12-20 : « on doit voir comment la back end fait monter l'eau en
-// pression », vidéo Fordia 1:03, cadran de ~15 à ~70 bars) : tube plein, l'aiguille part de la zone normale (~43 %) et
-// entre franchement dans le rouge (~93 %) pendant que les soupapes gonflent (même loi que la vue « Tête » : passe 0,96 → 1).
-// Posé : la bague indicatrice de pose cède à 600 psi (catalogue, nom de la pièce) : saut de 600 psi au-dessus de la
-// pression de pompage, puis la pression retombe quand la bille passe (k 0,885 → 0,9, comme la bille de la vue « Tête »).
-const PSI_FERME = 1100; // montée du tube plein sur le cadran de la coupe : valeur non validée (à l'œil, d'après la vidéo)
-const PSI_INDIC = 600; // bague indicatrice de pose 600 psi (catalogue)
-/** Débit de la pompe (0 à 1) : séquence (k) ou forage (eau). */
-const debitDe = (k, eau) => (k != null ? (k < 0.68 ? 0 : entre(k, 0.68, 0.72) * 0.8) : (eau || 0));
-/** Pression du cadran de la coupe (psi, sans chiffres à l'écran) et ce qui la fait monter : ferme (soupapes du tube
- *  plein, 0 → 1) et pic (coup de pression de la pose, 0 → 1 → 0). Le saut de la pose se fait vite (k 0,86 → 0,868 :
- *  valeur non validée), la pression reste haute tant que la bille tient, puis retombe avec elle. */
-function pressionDe(k, passe, debit) {
-  const ferme = k == null ? entre(passe, 0.96, 1) : 0;
-  const pic = k != null ? entre(k, 0.86, 0.868) * (1 - entre(k, 0.885, 0.9)) : 0;
-  const psi = debit < 0.02 ? 0 : PSI_EAU * debit + PSI_FERME * ferme + PSI_INDIC * pic;
-  return { psi, ferme, pic, retombe: k != null && k >= 0.885 && k < 0.9 };
-}
 
 // Icônes des boutons Agrandir / Réduire et Vue de départ.
 const ICONE = {
@@ -1268,6 +1250,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   let centreTete = NaN, planTete = null, cibleTete = NaN; // vue « Tête » : centre visé (le long de la tête, m), plan et cible précédents
   let entiere = false; // bouton « Tête entière » : tête du tube intérieur sans coupe (seuls les tiges et le tube extérieur sont ouverts)
   let seq = null; // séquence : { i (chapitre), t (s dans le chapitre, temps réel), pause, fini, tr (fondu de caméra) }
+  let psiEau = 0, debitEau = 0; // pression d'eau du cadran (psi) et débit, relus par la console de la STM pendant la Séquence (ecran.js)
   let profVue = 150; // profondeur du trou vue à la dernière image (durée des trajets de la séquence)
   const camPrec = { c: new THREE.Vector3(), v: new THREE.Vector3(), tete: false, ok: false }; // cadrage de l'image précédente
 
@@ -2176,7 +2159,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
     // ----- eau : descend dans les tiges, traverse la tête, descend entre les tubes, passe sous la couronne et remonte le
     // long de la paroi, chargée de boue de roc ; tube vide pompé : elle remplit les tiges et pousse sa tête
-    const debit = k != null ? (k < 0.68 ? 0 : entre(k, 0.68, 0.72) * 0.8) : (f.eau || 0);
+    const debit = debitDe(k, f.eau);
     // (temps de l'écoulement : celui de l'image, au plus 1,5 fois le temps réel : simulation accélérée, eau lisible)
     const dv = fluxEau.maj(debit, dt, sautEau);
     sautEau = false;
@@ -2254,6 +2237,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // ferme la soupape) ; saut de pression quand le tube vide se pose, puis elle retombe quand la bille passe la bague
     // indicatrice. Pendant ces moments (et le pompage du tube vide), le cadran est mis en avant avec sa courbe.
     const P = pressionDe(k, passe, debit), psi = P.psi;
+    psiEau = psi; debitEau = debit;
     const haute = psi > PSI_EAU * 1.25 || P.ferme > 0.02;
     const etatEau = psi < 1 ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute : arrêter la passe'
       : P.ferme > 0.02 ? 'Monte ↑' : P.retombe ? 'Retombe ↓ : posé' : P.pic > 0.02 ? 'Coup de pression ↑'
@@ -2681,6 +2665,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     /** Séquence : la lancer (au chapitre i, compté de 0) ou l'arrêter. */
     sequence,
     get enSequence() { return !!seq; },
+    /** Eau du cadran (dernière image) : { psi, debit (0 à 1) } ; la console de la STM la suit pendant la Séquence. */
+    get eau() { return { psi: psiEau, debit: debitEau }; },
     /** Séquence : numéro du chapitre affiché (compté de 1), 0 hors séquence (lien à partager). */
     get chapitreEnCours() { return seq ? seq.i + 1 : 0; },
     /** Séquence : chapitre i (compté de 0), à u (0 à 1) dans le chapitre ; pause : figée là (essais, captures). Le
