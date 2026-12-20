@@ -23,6 +23,14 @@ import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
 import { prechauffer } from './prechauffe.js';
+// coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
+import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
+import { creerFond } from './coupe-fond.js';
+import { creerCarotte } from './coupe-carotte.js';
+import { XB_CASSURE, creerCassure } from './coupe-cassure.js';
+import { PX_CSS, faceCoupee, matCatalogue } from './coupe-tranches.js';
+import { creerCouronne } from './coupe-couronne.js';
+import { finDePasse, creerPrise } from './coupe-prise.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
 const SERIES = {
@@ -224,17 +232,6 @@ function cadranSVG(o) {
   </svg>`;
 }
 
-/** Hasard reproductible (mulberry32) : même graine, même suite de nombres de 0 à 1 ; les textures dessinées au hasard
- *  sont ainsi les mêmes d'une ouverture à l'autre (captures comparables). */
-function alea(graine) {
-  let a = graine >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 function toile(l, h, f) {
   const c = document.createElement('canvas');
   c.width = l; c.height = h;
@@ -252,153 +249,6 @@ const acier = (base, raies, graine = 11) => toile(256, 32, (x, l, h) => {
   for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(70,55,40,${hasard() * 0.25})`; x.fillRect(hasard() * l, hasard() * h, 4 + hasard() * 20, 1 + hasard() * 3); }
   x.fillStyle = raies; for (let k = 0; k < 4; k++) x.fillRect(k * 64 + 4, 0, 6, h);
 });
-
-// Roc de la coupe : granite gris-rose de la mine, en cristaux imbriqués (feldspath rose, plagioclase blanc, quartz gris,
-// biotite noire), avec du relief : le quartz dur ressort, la biotite tendre se creuse, les joints des grains sont de
-// fines rainures. Une tuile de TUILE m (texture sans couture), posée en mètres sur toutes les faces du roc.
-const TUILE = 1.6;
-// Cassure de la carotte : place moyenne le long du trou (bas de la carotte pendant le forage, m) et relief de part et
-// d'autre (m, grossi à l'œil comme les diamètres ; valeur non validée)
-const XB_CASSURE = -0.02, A_CASSURE = 0.018;
-const MINERAUX = [ // [part, couleur (r, g, b), écart de teinte, relief (0 à 1)] : teintes douces, le roc ne doit pas
-  // prendre le pas sur les tubes
-  [0.3, [148, 120, 110], 14, 0.62], // feldspath potassique, rose grisé
-  [0.29, [158, 153, 146], 12, 0.56], // plagioclase, blanc grisé
-  [0.25, [114, 112, 112], 10, 0.82], // quartz, gris un peu vitreux (le plus dur)
-  [0.13, [58, 54, 52], 8, 0.22], // biotite, gris très foncé (tendre)
-  [0.03, [70, 72, 66], 6, 0.35], // hornblende, gris-vert sombre
-];
-/** Dessine la tuile de granite : { carte (couleur), relief (bosses) }, n × n px ; grains d'environ 1 cm, de tailles
- *  inégales (germes pondérés : joints courbes, pas une mosaïque de polygones), avec un reflet de facette par cristal. */
-function granite(n = 1024, hasard = alea(1)) {
-  const c = Math.max(3, Math.round((6 * n) / 1024)); // pas de la grille des germes (px) : la taille des grains
-  const G = Math.round(n / c), pas = n / G;
-  // germes : un par case, décalé au hasard ; poids (taille du grain), minéral, teinte, relief et pente de la facette
-  const NG = G * G;
-  const gx = new Float32Array(NG), gy = new Float32Array(NG), pw = new Float32Array(NG), coul = new Uint8Array(NG * 3);
-  const haut = new Float32Array(NG), fx = new Float32Array(NG), fy = new Float32Array(NG);
-  for (let i = 0; i < NG; i++) {
-    gx[i] = ((i % G) + 0.1 + hasard() * 0.8) * pas;
-    gy[i] = (Math.floor(i / G) + 0.1 + hasard() * 0.8) * pas;
-    const w = 0.72 + hasard() * 0.56;
-    pw[i] = 1 / (w * w);
-    let u = hasard(), m = MINERAUX[0];
-    for (const mm of MINERAUX) { m = mm; if ((u -= mm[0]) < 0) break; }
-    const v = (hasard() - 0.5) * m[2], cl = 0.92 + hasard() * 0.16;
-    for (let k = 0; k < 3; k++) coul[i * 3 + k] = Math.max(0, Math.min(255, m[1][k] * cl + v));
-    haut[i] = m[3] + (hasard() - 0.5) * 0.12;
-    const a = hasard() * Math.PI * 2;
-    fx[i] = Math.cos(a) * 0.09 / pas; fy[i] = Math.sin(a) * 0.09 / pas;
-  }
-  // taches à grande échelle (le roc n'est pas uniforme), sans couture
-  const N = 24, tache = new Float32Array(N * N);
-  for (let i = 0; i < tache.length; i++) tache[i] = hasard();
-  const lisseT = (ux, uy) => { // bruit lissé périodique (N × N), ux et uy en cases
-    const ix = Math.floor(ux), iy = Math.floor(uy), tx = ux - ix, ty = uy - iy;
-    const a = (x, y) => tache[(((y % N) + N) % N) * N + (((x % N) + N) % N)];
-    const sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
-    return (a(ix, iy) * (1 - sx) + a(ix + 1, iy) * sx) * (1 - sy) + (a(ix, iy + 1) * (1 - sx) + a(ix + 1, iy + 1) * sx) * sy;
-  };
-  const toileC = document.createElement('canvas'), toileR = document.createElement('canvas');
-  toileC.width = toileC.height = toileR.width = toileR.height = n;
-  const xC = toileC.getContext('2d'), xR = toileR.getContext('2d');
-  const imC = xC.createImageData(n, n), imR = xR.createImageData(n, n), dC = imC.data, dR = imR.data;
-  for (let py = 0; py < n; py++) {
-    const cy = Math.floor(py / pas);
-    for (let px = 0; px < n; px++) {
-      const cx = Math.floor(px / pas);
-      // les deux germes les plus proches, distance pondérée (cases voisines, avec retour de l'autre côté : motif sans
-      // couture)
-      let d1 = 1e9, d2 = 1e9, i1 = 0, ex = 0, ey = 0;
-      for (let oy = -1; oy <= 1; oy++) {
-        let yy = cy + oy, dy0 = 0;
-        if (yy < 0) { yy += G; dy0 = -n; } else if (yy >= G) { yy -= G; dy0 = n; }
-        for (let ox = -1; ox <= 1; ox++) {
-          let xx = cx + ox, dx0 = 0;
-          if (xx < 0) { xx += G; dx0 = -n; } else if (xx >= G) { xx -= G; dx0 = n; }
-          const i = yy * G + xx, dx = px - gx[i] - dx0, dy = py - gy[i] - dy0, d = (dx * dx + dy * dy) * pw[i];
-          if (d < d1) { d2 = d1; d1 = d; i1 = i; ex = dx; ey = dy; } else if (d < d2) d2 = d;
-        }
-      }
-      // joint des grains : là où les deux germes sont presque à égale distance (fine ligne sombre et creuse)
-      const joint = Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) / 1.2);
-      const t = 0.9 + 0.2 * lisseT((px / n) * 6, (py / n) * 6), bruit = (hasard() - 0.5) * 16;
-      const facette = 1 + ex * fx[i1] + ey * fy[i1]; // cristal un peu plus clair d'un côté (reflet de sa face)
-      const o = (py * n + px) * 4, f = (0.8 + 0.2 * joint) * t * facette;
-      dC[o] = coul[i1 * 3] * f + bruit; dC[o + 1] = coul[i1 * 3 + 1] * f + bruit; dC[o + 2] = coul[i1 * 3 + 2] * f + bruit; dC[o + 3] = 255;
-      const h = 255 * (haut[i1] * (0.45 + 0.55 * joint)) + bruit;
-      dR[o] = dR[o + 1] = dR[o + 2] = h; dR[o + 3] = 255;
-    }
-  }
-  xC.putImageData(imC, 0, 0); xR.putImageData(imR, 0, 0);
-  const carte = new THREE.CanvasTexture(toileC), relief = new THREE.CanvasTexture(toileR);
-  carte.colorSpace = THREE.SRGBColorSpace;
-  for (const tx of [carte, relief]) { tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.anisotropy = 4; }
-  return { carte, relief };
-}
-/** Coordonnées de texture en mètres (une tuile = TUILE m), projetées selon l'axe principal de chaque face ; (ox, oy) :
- *  position de la pièce dans le roc (le motif continue d'une pièce à l'autre). */
-function uvMetres(g, ox = 0, oy = 0) {
-  const p = g.attributes.position, nn = g.attributes.normal, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) {
-    const ax = Math.abs(nn.getX(i)), ay = Math.abs(nn.getY(i)), az = Math.abs(nn.getZ(i));
-    const x = p.getX(i) + ox, y = p.getY(i) + oy, z = p.getZ(i);
-    if (az >= ax && az >= ay) uv.setXY(i, x / TUILE, y / TUILE);
-    else if (ay >= ax) uv.setXY(i, x / TUILE, z / TUILE);
-    else uv.setXY(i, z / TUILE, y / TUILE);
-  }
-  uv.needsUpdate = true;
-  return g;
-}
-/** Paroi du trou (demi-cylindre le long de X) : texture en mètres, le long du trou et autour. */
-function uvParoi(g, r, ox = 0) {
-  const p = g.attributes.position, uv = g.attributes.uv;
-  for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + ox) / TUILE, (Math.atan2(-p.getZ(i), p.getY(i)) * r) / TUILE);
-  uv.needsUpdate = true;
-  return g;
-}
-
-// Faces coupées des tubes et des tiges (plan z = 0 de chaque pièce) : acier coupé plus clair et moins brillant, et
-// hachures à 45° comme sur un dessin technique, collées à la pièce (elles suivent ses mouvements) ; de loin, trop
-// serrées pour se lire, elles s'effacent et la coupe reste unie.
-const ESP_HACHURES = 0.012; // m entre deux hachures, le long d'un bord (la paroi d'un tube extérieur en compte 4)
-// Pixels du rendu par pixel CSS (posé à chaque image par la coupe) : le trait de contour et l'effacement des hachures se
-// règlent en pixels de l'écran, pas du rendu. Sinon, rendue plus finement (téléphone), la coupe avait des traits deux fois
-// plus minces et des hachures gardées deux fois plus serrées, qui se fondaient en gris clair (comme la vue « Tête »).
-const PX_CSS = { value: 1 };
-/** Prépare la matière m : teinte de sa face coupée (hex) et sens des hachures (1 ou −1, alterne d'une pièce à l'autre). */
-function faceCoupee(m, hex, sens = 1) {
-  m.userData.coupe = new THREE.Color(hex);
-  m.onBeforeCompile = (sh) => {
-    sh.uniforms.uCoupe = { value: m.userData.coupe };
-    sh.uniforms.uPxCss = PX_CSS;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vCoupe;\nvarying vec2 vPlan;\nattribute vec2 aBord;\nvarying vec2 vBord;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-  vCoupe = step(0.9, normal.z) * step(abs(position.z), 1e-4);
-  vPlan = position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
-  vBord = aBord;`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uCoupe;\nuniform float uPxCss;\nvarying float vCoupe;\nvarying vec2 vPlan;\nvarying vec2 vBord;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-  // trait de contour de la face coupée (comme l'encre d'un dessin technique) : ses bords (en travers : paroi intérieure
-  // et extérieure ; en long : bouts de la pièce) s'assombrissent sur un pixel et demi (pixels CSS) ; il s'efface si la face
-  // est trop mince à l'écran (de très loin), pour qu'elle ne devienne pas toute sombre
-  vec2 wBord = max(fwidth(vBord), vec2(1e-6)) * uPxCss; // (variation par pixel CSS)
-  vec2 pxBord = min(vBord, 1.0 - vBord) / wBord;
-  float trait = (1.0 - smoothstep(0.5, 1.5, min(pxBord.x, pxBord.y))) * smoothstep(3.0, 6.0, 1.0 / wBord.x);
-  if (vCoupe > 0.5) {
-    float tH = (vPlan.x ${sens > 0 ? '+' : '-'} vPlan.y) * ${(1 / ESP_HACHURES).toFixed(3)};
-    float wH = length(vec2(dFdx(tH), dFdy(tH))), fH = fract(tH), dH = min(fH, 1.0 - fH); // wH : hachures par pixel
-    float ligne = (1.0 - smoothstep(0.16 - 0.7 * wH, 0.16 + 0.7 * wH, dH)) * (1.0 - smoothstep(0.17, 0.3, wH * uPxCss)); // (effacées : en hachures par pixel CSS)
-    diffuseColor.rgb = uCoupe * (1.0 - 0.55 * ligne) * (1.0 - 0.55 * trait);
-  }`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-  if (vCoupe > 0.5) { metalnessFactor *= 0.3; roughnessFactor = max(roughnessFactor, 0.6); }`);
-  };
-  m.customProgramCacheKey = () => `coupe-acier-${sens}-bord`;
-  return m;
-}
 
 /** Demi-cylindre (moitié arrière, côté −z) le long de X, de x0 à x1. */
 function demiTube(r, x0, x1, mat, seg = 32) {
@@ -437,70 +287,6 @@ function demiAnneau(rI, rE, x0, x1, mat, seg = 32) {
   nz.needsUpdate = true;
   return new THREE.Mesh(g, mat);
 }
-// Trait de contour de la tranche des pièces du catalogue (encre de dessin technique, comme les faces coupées des tubes) :
-// épaisseur de paroi de référence (m, diamètres agrandis) pour l'effacer de loin : sous 3 à 6 pixels CSS à l'écran, une
-// tranche de cette épaisseur deviendrait toute sombre (le tube intérieur simple a 17 mm ; valeur non validée, à l'œil)
-const E_TRANCHE = 0.02;
-/** Matière d'une pièce du catalogue (tête du tube intérieur, overshot) dans la coupe : copie propre à chaque pièce
- *  (elle reçoit seule le trait orange quand elle bouge), coupée par le plan (moitié arrière gardée). La tranche (faces
- *  intérieures vues par la coupe) est peinte comme les faces coupées des tubes (faceCoupee) : acier plus clair et moins
- *  brillant, éclairé comme le plan de coupe, hachures à 45° collées à la pièce, qui s'effacent de loin, et trait de
- *  contour à ses bords. angle : rotation du groupe du trou (les hachures suivent son axe). */
-function matCatalogue(base, plan, sens = 1, angle = 0) {
-  const m = base.clone();
-  m.userData.catalogue = true; // vraie couleur gardée : pas de teinte de présentation ni de remplissage orange
-  m.side = THREE.DoubleSide;
-  m.clippingPlanes = [plan];
-  m.clipShadows = true;
-  if (!base.isMeshStandardMaterial) return m;
-  const ca = Math.cos(-angle).toFixed(5), sa = Math.sin(-angle).toFixed(5), cle = base.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => {
-    base.onBeforeCompile(sh, r); // relief de surface du catalogue
-    sh.uniforms.uPxCss = PX_CSS;
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>
-  vMondeCoupe = (modelMatrix * vec4(transformed, 1.0)).xyz;
-  vOrigCoupe = modelMatrix[3].xy;`);
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uPxCss;\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  // tranche : point du plan de coupe (z = 0) vu à travers ce pixel, dans le repère du trou, depuis l'origine de la pièce
-  vec3 rCoupe = vMondeCoupe - cameraPosition;
-  vec2 pCoupe = cameraPosition.xy + rCoupe.xy * (-cameraPosition.z / (abs(rCoupe.z) > 1e-6 ? rCoupe.z : -1e-6)) - vOrigCoupe;
-  pCoupe = vec2(${ca} * pCoupe.x - ${sa} * pCoupe.y, ${sa} * pCoupe.x + ${ca} * pCoupe.y);
-  float tH = (pCoupe.x ${sens > 0 ? '+' : '-'} pCoupe.y) * ${(1 / ESP_HACHURES).toFixed(3)};
-  float wH = fwidth(tH), fH = fract(tH), dH = min(fH, 1.0 - fH);
-  float ligne = (1.0 - smoothstep(0.12 - wH, 0.12 + wH, dH)) * (1.0 - smoothstep(0.1, 0.22, wH * uPxCss)); // (effacées : en hachures par pixel CSS)
-  // trait de contour de la tranche (encre) : là où la surface de la pièce traverse un plan de coupe (bords de la tranche),
-  // sur un pixel et demi (CSS) de part et d'autre : la distance au plan, divisée par sa variation d'un pixel à l'autre,
-  // donne la distance au bord en pixels. Plans de coupe : celui du trou, et ceux qui rognent le overshot à l'alésage (vue
-  // éclatée : plan reculé à 100 m, plus de trait). Il s'efface de loin (tranche trop mince à l'écran), comme celui des tubes.
-  float encre = 0.0;
-  #if NUM_CLIPPING_PLANES > 0
-    float pxPlan = 1e4;
-    for (int i = 0; i < UNION_CLIPPING_PLANES; i++) {
-      float dPlan = clippingPlanes[i].w - dot(vClipPosition, clippingPlanes[i].xyz); // m, ≥ 0 du côté gardé
-      pxPlan = min(pxPlan, dPlan / max(fwidth(dPlan) * uPxCss, 1e-7));
-    }
-    float mPx = max(length(dFdx(pCoupe)), length(dFdy(pCoupe))) * uPxCss; // m du plan de coupe par pixel CSS
-    encre = (1.0 - smoothstep(0.5, 1.5, pxPlan)) * smoothstep(3.0, 6.0, ${E_TRANCHE.toFixed(4)} / max(mPx, 1e-7));
-  #endif
-  if (!gl_FrontFacing) {
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.12) * (1.0 - 0.5 * ligne); // vraie teinte de la pièce, à peine éclaircie : les pièces se distinguent
-    normal = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
-    metalnessFactor *= 0.3; roughnessFactor = max(roughnessFactor, 0.6);
-    #ifdef USE_CLEARCOAT
-      clearcoatNormal = normal;
-    #endif
-  }
-  diffuseColor.rgb *= 1.0 - 0.55 * encre;`)
-      .replace('radiance *= uSurfEnv;', 'radiance *= gl_FrontFacing ? uSurfEnv : 1.0;'); // tranche : reflets du studio sans gain
-  };
-  m.customProgramCacheKey = () => `${cle}-coupe-trou-${sens}-encre`;
-  return m;
-}
-
 /**
  * auCollet(quand) : appelé quand la caméra part du collet pour descendre (quand = 'depart') et quand elle y arrive en
  * remontant (quand = 'arrivee') : l'écran montre alors la place de travail au collet (vue principale).
@@ -656,48 +442,37 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   relief.poser(tout, DIR_SOLEIL);
   const AXE_TROU = new THREE.Vector3(1, 0, 0).transformDirection(tout.matrixWorld); // axe du trou (monde)
   const creuxParoi = relief.creux(), creuxExt = relief.creux(); // paroi du trou ; tube extérieur et tiges
+  // [accroche A1] contexte commun des modules de la coupe (coupe-*.js) et modules : roc, fond du trou, carotte, couronne,
+  // prise ; la cassure se crée plus bas (accroche A4), avec le tube plein. ctx.renderer et ctx.environnement sont posés à
+  // la première ouverture.
+  const TOUR_C = 2 * Math.PI * R.carotte; // tour de la carotte (m)
+  const tuilesParTour = Math.max(1, Math.round(TOUR_C / TUILE)); // tuiles de granite par tour de carotte (entier : sans couture)
+  const ctx = {
+    serie, S, R, TOUR_C, AGRANDI, K_TROU, L_TUBE, qualite, basse: qualite?.niveau === 'basse', ombres, tout, relief,
+    creuxParoi, creuxExt, toile, alea, roche: null, carotteM: null, tuilesParTour, pasCarotte: TOUR_C / tuilesParTour,
+    renderer: null, environnement: null,
+  };
+  const roche = ctx.roche = creerRoc(ctx);
+  const fondTrou = creerFond(ctx);
+  const carotteM = ctx.carotteM = creerCarotte(ctx);
+  const couronneM = creerCouronne(ctx);
+  const prise = creerPrise(ctx);
+  // état de la coupe à cette image, lu par les modules (rempli par maj, accroches A11 et A12) ; levee : montée du bas de
+  // la carotte au-dessus de sa place sur la souche (m ; 0 : attachée ; 1 : le tube n'est pas là)
+  const etat = {
+    dt: 0, dtReel: 0, k: null, passe: 0, fore: false, rpm: 0, debit: 0, prof: 0, decal: 0, recul: 0, casse: 0, levee: 0,
+    e: 0, eclatee: false, xCarottier: 0, xTI: 0, tiVisible: true, lgCarotte: 0, xBasCarotte: 0, pres: false, gros: 0,
+  };
 
   // Repère : axe du trou le long de X, fond du trou (face de la couronne) en x = 0, collet vers −X.
   const X_FIN = -(L_TUBE + L_TETE + 0.55); // bord gauche visible
   // granite (couleur et relief) : dessiné à la première ouverture (dessinerRoc), pas au chargement de la simulation
-  const texRoc = { carte: null, relief: null };
-  const matRoc = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0xaca6a2, bumpScale: 2, transparent: true });
-  const matParoi = relief.preparer(new THREE.MeshStandardMaterial({ roughness: 0.82, color: 0x8c847e, bumpScale: 1.2, side: THREE.BackSide, transparent: true }), creuxParoi, { toujours: true });
-  // carotte, cassure et souche : le même granite que le roc (la carotte en sort), surface forée plus claire et plus lisse,
-  // cassure fraîche plus rêche ; matières posées par dessinerRoc
-  const matCassure = new THREE.MeshStandardMaterial({ color: 0xf2eeea, roughness: 0.92, bumpScale: 2.5, transparent: true });
-  const matCassureSouche = matCassure.clone();
-  const matSoucheFlanc = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, bumpScale: 0.8, transparent: true });
-  // fond de la saignée : rainures concentriques laissées par les diamants (relief), sur le granite
-  const matSaignee = new THREE.MeshStandardMaterial({ color: 0x9c9690, roughness: 0.85, bumpScale: 3, transparent: true, bumpMap: toile(256, 8, (x, l, h) => {
-    x.fillStyle = '#808080'; x.fillRect(0, 0, l, h);
-    const hasard = alea(2);
-    for (let i = 0; i < 70; i++) { const v = hasard() < 0.5 ? 40 : 200; x.fillStyle = `rgba(${v},${v},${v},${0.25 + hasard() * 0.5})`; x.fillRect(hasard() * l, 0, 1 + hasard() * 2.5, h); }
-  }) });
-  matSaignee.bumpMap.channel = 1;
-  matSaignee.bumpMap.colorSpace = THREE.NoColorSpace;
+  const texRoc = roche.tex, matRoc = roche.matRoc, matParoi = fondTrou.matParoi, matGalerie = roche.matGalerie;
   function dessinerRoc() {
     if (texRoc.carte) return;
-    Object.assign(texRoc, granite(qualite?.niveau === 'basse' ? 512 : 1024));
-    for (const m of [matRoc, matParoi, matCassure, matCassureSouche, matSaignee]) { m.map = texRoc.carte; if (m !== matSaignee) m.bumpMap = texRoc.relief; m.needsUpdate = true; }
-    // flanc de la carotte et de la souche : la tuile fait un tour de carotte (2πr ; motif sans couture), autant le long
-    // la carotte se lit sur le roc : même granite, éclairci (poudre de roc et eau sur la surface forée)
-    const clair = document.createElement('canvas'), src = texRoc.carte.image;
-    clair.width = src.width; clair.height = src.height;
-    const xc = clair.getContext('2d');
-    xc.drawImage(src, 0, 0);
-    xc.fillStyle = 'rgba(226,220,212,0.42)'; xc.fillRect(0, 0, clair.width, clair.height);
-    const texClair = new THREE.CanvasTexture(clair);
-    texClair.colorSpace = THREE.SRGBColorSpace; texClair.wrapS = texClair.wrapT = THREE.RepeatWrapping; texClair.anisotropy = 4;
-    for (const m of [matCassure, matCassureSouche]) m.map = texClair;
-    for (const m of [TI.carotte.material, TV.carotte.material, matSoucheFlanc]) {
-      m.map = texClair.clone(); m.bumpMap = texRoc.relief.clone();
-      m.map.repeat.set(1, 1); m.bumpMap.repeat.copy(m.map.repeat);
-      m.color.set(0xffffff); m.roughness = 0.55; m.bumpScale = 0.8;
-      m.needsUpdate = true;
-    }
-    // fond de la galerie : même roc, motif fixe (pas de défilement avec l'avance)
-    matGalerie.map = texRoc.carte.clone(); matGalerie.bumpMap = texRoc.relief.clone(); matGalerie.needsUpdate = true;
+    // [accroche A2] le granite, puis les textures de chaque module
+    roche.dessiner();
+    for (const m of [fondTrou, carotteM, cassure, couronneM]) m.dessiner(texRoc);
   }
   const roc = new THREE.Group();
   // Le roc s'arrête au collet (front de la galerie) : plan de coupe à x = −profondeur, refait à chaque image.
@@ -706,7 +481,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   matParoi.clippingPlanes = [planCollet];
   const blocs = []; // [mesh, x de départ] : ils suivent la caméra pendant la descente
   const matFront = new THREE.MeshStandardMaterial({ color: 0x4a4440, roughness: 1, transparent: true });
-  const matGalerie = new THREE.MeshStandardMaterial({ color: 0x625f5e, roughness: 0.95, vertexColors: true, bumpScale: 1.5 });
   const front = new THREE.Group(); // face du front de la galerie, au collet
   {
     // blocs hauts : ils remplissent aussi la fenêtre agrandie d'un téléphone en hauteur ; longs : le roc remplit le
@@ -809,8 +583,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     lance.position.x = x0 - 0.38;
     tete.add(cyl(R.intD * 0.22, x0 - 0.42, x0 - 0.34), lance);
     // (granite posé par dessinerRoc, à la première ouverture)
-    const carotte = new THREE.Mesh(new THREE.CylinderGeometry(R.carotte, R.carotte, 1, 28).rotateZ(-Math.PI / 2).translate(0.5, 0, 0),
-      new THREE.MeshStandardMaterial({ color: 0xcfc9c3, roughness: 0.62, transparent: true }));
+    const carotte = carotteM.creer(); // [accroche A3]
     carotte.userData.piece = 'carotte';
     carotte.scale.x = 0.0001;
     g.add(tube, arrache, tete, carotte);
@@ -820,125 +593,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   }
   const TI = tubeInterieur(); // tube en place (forage)
   tout.add(TI.g);
-  // Cassure de la carotte (core break) : l'arrache-carotte casse la carotte au fond, en travers, sur une surface rugueuse
-  // et un peu penchée (une marche, des bosses, le grain du roc). Le bas de la carotte qui monte et le haut du bout resté
-  // dans le roc (souche) ont la même surface : avant la cassure, ils s'emboîtent sans jour.
-  const TOUR_C = 2 * Math.PI * R.carotte; // tour de la carotte (m) : une tuile de granite
+  // Cassure de la carotte (core break, coupe-cassure.js) et souche restée dans le roc ; fond du trou autour (saignée de
+  // la couronne, coupe-fond.js). Groupe souche : caché en vue « Pièces ».
+  // [accroche A4]
   const souche = new THREE.Group();
-  const cassure = creerCassure();
+  const cassure = creerCassure(ctx);
   TI.g.add(cassure.carotte);
-  souche.add(cassure.souche, cassure.coupe, cassure.flanc);
+  souche.add(cassure.souche, fondTrou.groupe);
   tout.add(souche);
-  // Fond du trou autour de la souche (saignée de la couronne, kerf) : roc frotté par les diamants, en fines rainures
-  // concentriques ; visible quand les tiges montent et qu'on tourne la vue.
-  const fondSaignee = creerFondSaignee();
-  souche.add(fondSaignee);
-  /** Surface de cassure : décalage le long du trou (m, vers la couronne) au point (y, z) de la carotte ; le même pour la
-   *  carotte et la souche. Valeurs à l'œil (relief grossi comme les diamètres), non validées. */
-  function decalCassure(y, z) {
-    const u = y / R.carotte, v = z / R.carotte;
-    const grain = Math.sin(u * 91.7 + v * 37.3) * Math.sin(v * 77.1 - u * 23.9) * 0.5 + (Math.sin(u * 211 + v * 173) * 0.5); // aspérités (grains arrachés)
-    const marche = 1 / (1 + Math.exp(-(0.8 * u - 0.6 * v - 0.25) * 18)); // marche : la cassure saute d'un plan à l'autre
-    const d = 0.38 * (0.55 * u + 0.3 * v) // penchée
-      + 0.42 * (marche - 0.5)
-      + 0.16 * Math.sin(u * 3.3 + 1.1) * Math.cos(v * 2.7 - 0.4)
-      + 0.08 * Math.sin(u * 8.1 - v * 6.3 + 0.7)
-      + 0.05 * grain;
-    return A_CASSURE * Math.max(-1, Math.min(1, d));
-  }
-  /** Géométrie de la cassure : disque en rayons et anneaux (mêmes angles que le cylindre de la carotte, 28 côtés × 2),
-   *  pour la carotte (entier, face vers la couronne, posé à son bout) et pour la souche (moitié du fond z ≤ 0, face vers
-   *  le collet), avec le flanc de la souche jusqu'au fond du trou et sa face coupée (plan z = 0, roc). */
-  function creerCassure() {
-    const NS = 56, NR = 12, Rc = R.carotte;
-    const pt = (i, j) => { const t = (i / NS) * Math.PI * 2, r = (j / NR) * Rc; return [-r * Math.sin(t), r * Math.cos(t)]; };
-    // carotte : x local 0 = bout de son flanc (A_CASSURE avant la cassure moyenne) ; jupe de 2 mm cachée dans la carotte
-    const pos = [], uv = [], idx = [];
-    const som = (x, y, z) => { pos.push(x, y, z); uv.push(y / TOUR_C, z / TOUR_C); return pos.length / 3 - 1; };
-    const centre = som(A_CASSURE + decalCassure(0, 0), 0, 0);
-    const grille = [];
-    for (let j = 1; j <= NR; j++) { grille[j] = []; for (let i = 0; i < NS; i++) { const [y, z] = pt(i, j); grille[j][i] = som(A_CASSURE + decalCassure(y, z), y, z); } }
-    for (let i = 0; i < NS; i++) { const n = (i + 1) % NS; idx.push(centre, grille[1][i], grille[1][n]); }
-    for (let j = 1; j < NR; j++) for (let i = 0; i < NS; i++) { const n = (i + 1) % NS; idx.push(grille[j][i], grille[j + 1][i], grille[j + 1][n], grille[j][i], grille[j + 1][n], grille[j][n]); }
-    const bas = []; for (let i = 0; i < NS; i++) { const [y, z] = pt(i, NR); bas[i] = som(-0.002, y, z); }
-    for (let i = 0; i < NS; i++) { const n = (i + 1) % NS; idx.push(bas[i], grille[NR][i], grille[NR][n], bas[i], grille[NR][n], bas[n]); }
-    const gC = new THREE.BufferGeometry();
-    gC.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    gC.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    gC.setIndex(idx);
-    // sens des faces : la cassure regarde vers +X (la couronne)
-    gC.computeVertexNormals();
-    if (gC.attributes.normal.getX(0) < 0) { for (let k = 0; k < idx.length; k += 3) [idx[k + 1], idx[k + 2]] = [idx[k + 2], idx[k + 1]]; gC.setIndex(idx); gC.computeVertexNormals(); }
-    const carotte = new THREE.Mesh(gC, matCassure);
-    carotte.userData.piece = 'carotte';
-    // souche : moitié du fond (angles π/2 à 3π/2 : z ≤ 0), cassure à XB + décalage, face vers le collet
-    const sP = [], sU = [], sI = [];
-    const sSom = (x, y, z) => { sP.push(x, y, z); sU.push(y / TOUR_C, z / TOUR_C); return sP.length / 3 - 1; };
-    const i0 = NS / 4, i1 = (3 * NS) / 4;
-    const sC = sSom(XB_CASSURE + decalCassure(0, 0), 0, 0), sG = [];
-    for (let j = 1; j <= NR; j++) { sG[j] = []; for (let i = i0; i <= i1; i++) { const [y, z] = pt(i, j); sG[j][i] = sSom(XB_CASSURE + decalCassure(y, z), y, Math.min(0, z)); } }
-    for (let i = i0; i < i1; i++) sI.push(sC, sG[1][i + 1], sG[1][i]);
-    for (let j = 1; j < NR; j++) for (let i = i0; i < i1; i++) sI.push(sG[j][i], sG[j + 1][i + 1], sG[j + 1][i], sG[j][i], sG[j][i + 1], sG[j + 1][i + 1]);
-    const gS = new THREE.BufferGeometry();
-    gS.setAttribute('position', new THREE.Float32BufferAttribute(sP, 3));
-    gS.setAttribute('uv', new THREE.Float32BufferAttribute(sU, 2));
-    gS.setIndex(sI);
-    gS.computeVertexNormals();
-    if (gS.attributes.normal.getX(0) > 0) { for (let k = 0; k < sI.length; k += 3) [sI[k + 1], sI[k + 2]] = [sI[k + 2], sI[k + 1]]; gS.setIndex(sI); gS.computeVertexNormals(); }
-    const souche = new THREE.Mesh(gS, matCassureSouche);
-    // flanc de la souche (surface forée, comme la carotte) : du bord de la cassure jusqu'au fond du trou (x = 0)
-    const fP = [], fU = [], fI = [];
-    for (let i = i0; i <= i1; i++) {
-      const [y, z] = pt(i, NR), t = (i / NS) * Math.PI * 2;
-      fP.push(XB_CASSURE + decalCassure(y, z), y, Math.min(0, z), 0, y, Math.min(0, z));
-      fU.push(t / (Math.PI * 2), (XB_CASSURE + decalCassure(y, z)) / TOUR_C, t / (Math.PI * 2), 0);
-    }
-    for (let k = 0; k < i1 - i0; k++) { const a = 2 * k; fI.push(a, a + 1, a + 3, a, a + 3, a + 2); }
-    const gF = new THREE.BufferGeometry();
-    gF.setAttribute('position', new THREE.Float32BufferAttribute(fP, 3));
-    gF.setAttribute('uv', new THREE.Float32BufferAttribute(fU, 2));
-    gF.setIndex(fI);
-    gF.computeVertexNormals();
-    { const n = gF.attributes.normal, p = gF.attributes.position, m = Math.floor(p.count / 2); if (n.getY(m) * p.getY(m) + n.getZ(m) * p.getZ(m) < 0) { for (let k = 0; k < fI.length; k += 3) [fI[k + 1], fI[k + 2]] = [fI[k + 2], fI[k + 1]]; gF.setIndex(fI); gF.computeVertexNormals(); } }
-    const flanc = new THREE.Mesh(gF, matSoucheFlanc);
-    // face coupée de la souche (plan z = 0) : le roc, comme la coupe du fond du trou à côté (mêmes coordonnées de texture)
-    const cP = [], cU = [], cI = [];
-    const ligne = []; // de y = −R à y = R le long du plan z = 0 (rayons i1 puis i0)
-    for (let j = NR; j >= 1; j--) ligne.push(pt(i0, j)[0]);
-    ligne.push(0);
-    for (let j = 1; j <= NR; j++) ligne.push(pt(i1, j)[0]);
-    ligne.sort((a, b) => a - b);
-    for (const y of ligne) { const x = XB_CASSURE + decalCassure(y, 0); cP.push(x, y, 0, 0, y, 0); cU.push(x / TUILE, y / TUILE, 0, y / TUILE); }
-    for (let k = 0; k < ligne.length - 1; k++) { const a = 2 * k; cI.push(a, a + 2, a + 3, a, a + 3, a + 1); }
-    const gK = new THREE.BufferGeometry();
-    gK.setAttribute('position', new THREE.Float32BufferAttribute(cP, 3));
-    gK.setAttribute('uv', new THREE.Float32BufferAttribute(cU, 2));
-    gK.setIndex(cI);
-    gK.computeVertexNormals();
-    if (gK.attributes.normal.getZ(0) < 0) { for (let k = 0; k < cI.length; k += 3) [cI[k + 1], cI[k + 2]] = [cI[k + 2], cI[k + 1]]; gK.setIndex(cI); gK.computeVertexNormals(); }
-    const coupe = new THREE.Mesh(gK, matRoc);
-    return { carotte, souche, flanc, coupe };
-  }
-  /** Fond de la saignée (moitié z ≤ 0, plan x = 0, du flanc de la souche à la paroi) : roc et rainures concentriques
-   *  (relief en 2e jeu de coordonnées : uv1, du centre au bord). */
-  function creerFondSaignee() {
-    const g = new THREE.RingGeometry(R.carotte, R.trou, 56, 3, Math.PI / 2, Math.PI);
-    // anneau dans (x, y) ; rotateY(π/2) : (x, y, z) → (z, y, −x) : face vers −X, moitié x < 0 de l'anneau en z > 0 → miroir
-    g.rotateY(-Math.PI / 2);
-    const p = g.attributes.position, uv = g.attributes.uv, uv1 = new Float32Array(p.count * 2);
-    for (let i = 0; i < p.count; i++) {
-      const y = p.getY(i), z = p.getZ(i);
-      uv.setXY(i, y / TUILE, z / TUILE);
-      uv1[2 * i] = Math.hypot(y, z) / R.trou; uv1[2 * i + 1] = 0.5;
-    }
-    g.setAttribute('uv1', new THREE.BufferAttribute(uv1, 2));
-    g.translate(-0.0008, 0, 0);
-    const m = new THREE.Mesh(g, matSaignee);
-    // la moitié gardée doit être derrière le plan de coupe (z ≤ 0) et regarder le collet (−X)
-    if (g.boundingBox == null) g.computeBoundingBox();
-    if (g.boundingBox.max.z > 1e-4) m.scale.z = -1;
-    return m;
-  }
   // Vue éclatée : chaque pièce coupée reçoit sa moitié avant (copie en miroir), montrée seulement en vue éclatée.
   const avant = [];
   for (const o of [ext, tiges, alesoir, couronne, bague, ...TI.g.children.filter((c) => c.isMesh && c.geometry.type === 'ExtrudeGeometry')]) {
@@ -995,7 +657,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // alésoir, boîtier d'arrache-carotte), comme les tubes simples qu'elles remplacent : occlusion du ciel, et ombre
         // du soleil calculée en qualité basse (sans carte d'ombre). Posé ici, avant la compilation d'essai (prechauffer) :
         // pas de recompilation en route.
-        const enCoupe = (inst, mats, creux = null) => {
+        // role : rôle de la pièce dans la coupe ('tete', 'overshot', 'couronne', 'alesoir', 'fixe', 'haut')
+        const enCoupe = (inst, mats, creux = null, role = null) => { // [accroche A5]
           const ech = new THREE.Group();
           ech.scale.set(1, AGRANDI, AGRANDI);
           ech.add(inst.groupe);
@@ -1003,7 +666,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           const coupee = (o, sens) => {
             const cle = `${o.material.uuid}:${sens}`;
             if (!faites.has(cle)) {
-              const mc = matCatalogue(o.material, planCoupe, sens, tout.rotation.z);
+              const mc = matCatalogue(o.material, planCoupe, sens, tout.rotation.z, role);
+              couronneM.detail(mc, role, o.material); // [accroche A5] (avant le relief et le trait orange)
               if (creux && mc.isMeshStandardMaterial) relief.preparer(mc, creux);
               const m = lisereBouge(mc, 0, { trait: true }); // trait orange quand elle bouge
               // reflets du studio du catalogue (dôme sombre) : l'oxyde noir reste noir, comme dans le catalogue
@@ -1018,13 +682,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           return ech;
         };
         const tetes = C.tetes.map((inst) => {
-          const ech = enCoupe(inst, []);
+          const ech = enCoupe(inst, [], null, 'tete');
           ech.position.x = -L_TUBE + 0.02; // bas du bouchon sur le haut du tube intérieur
           ech.userData.piece = 'tete';
           inst.poser();
           return ech;
         });
-        const echOv = enCoupe(C.overshot, []);
+        const echOv = enCoupe(C.overshot, [], null, 'overshot');
         // overshot rogné à l'alésage du raccord de verrouillage (comme la vue « Tête ») : ses cliquets (lifting dogs) et la
         // douille de dégagement sont dessinés plus larges dans le catalogue et traversaient la paroi des raccords et des tiges
         // (plans posés avant la compilation des matières)
@@ -1036,10 +700,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // bas du carottier du catalogue : couronne, alésoir (et stabilisateur), boîtier d'arrache-carotte avec
         // l'arrache-carotte et l'arrêtoir (un par tube intérieur)
         const B = C.bas;
-        const basEch = B && { couronne: enCoupe(B.couronne, [], creuxExt), alesoir: enCoupe(B.alesoir, [], creuxExt), fixes: B.fixes.map((inst, i) => enCoupe(inst, [], [TI, TV][i].creux)) };
+        const basEch = B && { couronne: enCoupe(B.couronne, [], creuxExt, 'couronne'), alesoir: enCoupe(B.alesoir, [], creuxExt, 'alesoir'), fixes: B.fixes.map((inst, i) => enCoupe(inst, [], [TI, TV][i].creux, 'fixe')) };
         // haut du carottier : raccord d'adaptation et raccord de verrouillage, où les verrous de la tête s'ouvrent
         const H = C.haut;
-        const hautEch = H && enCoupe(H, [], creuxExt);
+        const hautEch = H && enCoupe(H, [], creuxExt, 'haut');
         if (detruit) return;
         [TI, TV].forEach((T, i) => {
           const mats = [];
@@ -1138,6 +802,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       refaire(T.tube, demiAnneau(R.intI, R.intD, -L_TUBE + 0.02, -I.plein, T.mInt).geometry,
         demiAnneau(R.intI, I.rFilet * AGRANDI, -I.plein, -I.bas, T.mInt));
     });
+    prise.monter(B, basEch, [TI, TV]); // [accroche A6]
   }
 
   // Vue « Tête » : la tête du tube intérieur de près, en coupe, montrée à la place du trou. Ses pièces viennent du
@@ -1483,6 +1148,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // libère ses programmes de flou : ils servent aux deux (rien à recompiler quand les pièces arrivent)
       studioCatalogue(renderer);
       pm.dispose(); salle.dispose();
+      ctx.renderer = renderer; ctx.environnement = scene.environment; // (modules de la coupe)
       dessinerRoc();
       chargerPieces(); // tête du tube intérieur et overshot du catalogue
       ro?.observe(vue);
@@ -1768,7 +1434,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     'overshot+ti': 'Overshot et tube intérieur plein', 'ti+tiges': 'Tiges et tubes (rods, tubes)', 'carotte+ti+tiges': 'Tiges, tubes et carotte',
     'carotte+ti': 'Tube intérieur et carotte', 'tiges+tv': 'Tiges et tubes (rods, tubes)',
   };
-  const MATS_MOB = { overshot: matsOvershot, ti: TI.mats, tv: TV.mats, tiges: [matExt, matTige, matJoint, matCouronne, matJaune], carotte: [TI.carotte.material, matCassure] };
+  const MATS_MOB = { overshot: matsOvershot, ti: TI.mats, tv: TV.mats, tiges: [matExt, matTige, matJoint, matCouronne, matJaune], carotte: [TI.carotte.material, ...cassure.matsCarotte] }; // [accroche A7]
   // Ensemble qui bouge : un trait orange fin au bord apparent de ses pièces (lisere.js, mode trait, comme la vue « Tête » ;
   // composé avec les faces coupées des aciers et le relief), de largeur constante à l'écran, sans remplissage : toutes les
   // pièces gardent leur vraie couleur. Avant : liseré au reflet rasant et remplissage orange faible ; quand tout bougeait,
@@ -1935,7 +1601,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const trajet = !!descente || !!sq?.cam;
     if (trajet) decal = Math.max(0, xFin - xD); // les blocs de roc suivent la caméra (la texture reste fixe sur le roc)
     for (const [b, x0] of blocs) b.position.x = x0 - decal;
-    if (texRoc.carte) texRoc.carte.offset.x = texRoc.relief.offset.x = ((prof - decal) / TUILE) % 1; // le roc défile avec l'avance
+    roche.defiler(prof, decal); // le roc défile avec l'avance [accroche A8]
     // roc coupé au collet, face du front de la galerie
     _n.set(1, 0, 0).transformDirection(tout.matrixWorld);
     planCollet.setFromNormalAndCoplanarPoint(_n, _p.set(-prof, 0, 0).applyMatrix4(tout.matrixWorld));
@@ -1953,10 +1619,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     let xTI = 0, xTV = 0, xOv = null, tvVisible = false, tiVisible = true, recul = 0, casse = 0, txt = '', chiensDedans = 0;
     let passe = Math.max(0, Math.min(1, f.passe || 0));
     if (k == null) passeRetrait = Math.max(passe, 0.02);
+    const F = finDePasse(k); // [accroche A9] tiges levées, la carotte casse (coupe-prise.js)
     if (k != null) {
       passe = Math.max(passeRetrait, passe); // fin de passe : tube plein (aussi en arrivant directement à l'étape)
-      recul = 0.04 * (entre(k, 0.02, 0.08) - entre(k, 0.86, 0.96)); // tiges levées : la carotte casse
-      casse = entre(k, 0.04, 0.09);
+      recul = F.recul; casse = F.casse; // [accroche A9]
       const descente = entre(k, 0.1, 0.34);
       chiensDedans = entre(k, 0.36, 0.4);
       const montee = entre(k, 0.42, 0.66);
@@ -2000,11 +1666,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!(teteOn && TT) && texte.textContent !== txt) texte.textContent = txt;
 
     carottier.position.x = -recul;
-    TI.g.position.x = xTI - recul;
+    TI.g.position.x = xTI - recul + F.retardTube; // [accroche A10]
     TI.g.visible = tiVisible;
     TI.carotte.scale.x = Math.max(0.0001, passe * (L_TUBE - 0.08));
     // la carotte reste prise dans le roc pendant que les tiges et le tube montent ; cassée, elle monte avec le tube
-    TI.carotte.position.x = -0.02 - passe * (L_TUBE - 0.08) + (k != null ? recul * (1 - casse) : 0);
+    TI.carotte.position.x = XB_CASSURE - passe * (L_TUBE - 0.08) + F.glisseCarotte; // [accroche A10]
     // chiens des verrous : sortis (dans le tube extérieur) sauf quand le overshot les dégage ou pendant le transport
     const rentre = k != null && k >= 0.36 && k < 0.86 ? chiensDedans : 0;
     TI.chiens.forEach((c, i) => { c.scale.y = 1 - 0.7 * rentre; c.position.y = (i ? -1 : 1) * (R.intD * 0.7 + (R.extI - R.intD * 0.7) * (1 - 0.7 * rentre) / 2); });
@@ -2095,21 +1761,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (c.visible && c.scale.x > 0.01) relief.ajouter(T.creux, x + c.position.x, x + c.position.x + c.scale.x, R.carotte, true); // carotte (pleine)
     }
     if (overshot.visible) relief.ajouter(creuxExt, overshot.position.x - ovHaut, overshot.position.x + ovBouche, R.intD * 0.7);
-    // cassure au bas de la carotte (le flanc s'arrête A_CASSURE avant : les bosses de la cassure dépassent)
+    // [accroche A11] état de la coupe (lu par les modules), puis cassure au bas de la carotte (le flanc s'arrête
+    // A_CASSURE avant : les bosses de la cassure dépassent ; coupe-cassure.js) et grain de la carotte (coupe-carotte.js)
     {
-      const c = TI.carotte, montre = TI.g.visible && c.scale.x > 0.03;
-      cassure.carotte.visible = montre;
-      if (montre) { c.scale.x -= A_CASSURE; cassure.carotte.position.set(c.position.x + c.scale.x, c.position.y, 0); }
-      const m = c.material;
-      matCassure.opacity = m.opacity; matCassure.transparent = m.transparent;
-      matCassure.emissive.copy(m.emissive); matCassure.emissiveIntensity = m.emissiveIntensity;
+      const c = TI.carotte, lg = c.scale.x, xBas = TI.g.position.x + c.position.x + lg;
+      const lev = XB_CASSURE - xBas;
+      Object.assign(etat, {
+        dt, dtReel, k, passe, fore, rpm: f.rpm || 0, prof, decal, recul, casse, levee: TI.g.visible ? (lev > 1e-7 ? lev : 0) : 1,
+        e, eclatee, xCarottier: carottier.position.x, xTI: TI.g.position.x, tiVisible: TI.g.visible, lgCarotte: lg,
+        xBasCarotte: xBas, pres: sq?.c.vue === 'pres', gros: sq?.gros ?? 0,
+      });
     }
-    // grain de la carotte : une tuile de granite par tour de carotte, autour et le long (grain carré), compté depuis son haut
-    for (const T of [TI, TV]) {
-      const mp = T.carotte.material;
-      if (mp.map) mp.map.repeat.y = Math.max(0.0005, T.carotte.scale.x / TOUR_C);
-      if (mp.bumpMap) mp.bumpMap.repeat.y = mp.map.repeat.y;
-    }
+    cassure.maj(etat, TI);
+    carotteM.maj(etat);
 
     // ----- pièces qui bougent : orange, avec leur nom, une flèche et un mot (pas en vue éclatée)
     const xVueC = trajet ? xD : xFin; // milieu de la vue, le long du trou (ancre des noms)
@@ -2156,6 +1820,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       uE.uCollet.value = collet - xP;
       uE.uLoin.value = (trajet ? collet : Math.max(collet, X_FIN - 1.5)) - xP;
     }
+
+    // [accroche A12] fond du trou, couronne, prise : leur mise à jour à cette image
+    etat.debit = debit; fondTrou.maj(etat); couronneM.maj(etat); prise.maj(etat);
 
     // ----- vue « Tête » : la tête suit le même cycle (fin de passe, overshot, tube vide), son texte remplace celui du trou
     const vueT = teteOn && !!TT;
@@ -2261,7 +1928,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.b), y: yMob(b.ids), sens: b.sens }));
       if ((f.rpm || 0) > 30 && k == null) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC, xCollet, -0.1), rot: true });
       // séquence, vue de près du fond : la pièce dont on parle (sans mouvement propre)
-      if (sq?.c.vue === 'pres') items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', x: TI.g.position.x - 0.045, y: (R.carotte + R.intD) / 2, info: true });
+      // [accroche A13] (place du nom : coupe-prise.js ancreNom)
+      if (sq?.c.vue === 'pres') items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', ...prise.ancreNom(etat, TI), info: true });
       nommerBouge(items, trajet ? 40 : 12);
     }
     // repères de profondeur et numéros des tiges pendant les trajets (descente, remontée, séquence), posés après les noms
@@ -2546,9 +2214,18 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     return null;
   }
 
-  return {
+  return { // [accroche A14]
     panneau,
     get ouvert() { return ouvert; },
+    /** Mesures du rendu à la dernière image (essais, budgets des chantiers) : programmes, textures, géométries, appels de
+     *  dessin, triangles ; null avant la première ouverture. */
+    get mesures() {
+      if (!renderer) return null;
+      const i = renderer.info;
+      return { programmes: i.programs?.length ?? 0, textures: i.memory.textures, geometries: i.memory.geometries, appels: i.render.calls, triangles: i.render.triangles };
+    },
+    /** État de la coupe à la dernière image (copie ; essais). */
+    get etatFond() { return { ...etat }; },
     ouvrir,
     eclater(on = !eclatee) { sequence(false); poserEclatee(on); if (on) { descendre(false); tete(false); } },
     descendre,
@@ -2610,6 +2287,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       detruit = true;
       ro?.disconnect();
       TT?.detruire();
+      for (const m of [roche, fondTrou, carotteM, cassure, couronneM, prise]) m.liberer(); // [accroche A14]
       scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { m.map?.dispose?.(); m.dispose?.(); } });
       renderer?.dispose();
       renderer?.forceContextLoss?.();
