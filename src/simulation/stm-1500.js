@@ -441,7 +441,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     tete.add(lance);
     g.add(tete);
     g.userData.tete = tete;
-    g.userData.boitier = g.children[1]; // boîtier d'arrache-carotte (dévissé au vidage de la carotte, vidage-carotte.js)
+    g.userData.backend = tete; // tête montrée (forme simple, puis celle du catalogue) : dévissée au vidage (vidage-carotte.js)
     g.matrixAutoUpdate = false;
     g.visible = false;
     return g;
@@ -528,7 +528,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     await compiler?.(essai);
     [tubePlein, tubeVide].forEach((tube, i) => {
       tube.userData.tete.visible = false;
+      C.tetes[i].groupe.userData.x0 = -(TUBE_L - L_TETE); // sa place sur le tube (vidage-carotte.js)
       tube.add(C.tetes[i].groupe);
+      tube.userData.backend = C.tetes[i].groupe;
     });
     for (const c of overshot.children) c.visible = false;
     overshot.add(C.overshot.groupe);
@@ -559,7 +561,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const PASSAGE = [[-1.7, -0.22], [-3.25, -0.38], [-5.0, -0.55], [-6.4, -0.98]].map(([x, z]) => new THREE.Vector3(x, EPAULE, z));
   // (bout avant du tube à x −5,28, devant le coffre rouge ; la lance dépasse au-dessus de l'escalier jusqu'à x −8,84,
   // dégagée du boyau enroulé au mur)
-  const PLACES = [new THREE.Vector3(-5.28 - TUBE_L / 2, 1.125, -1.86), new THREE.Vector3(-5.28 - TUBE_L / 2, 1.125, -1.68)];
+  // (z −1,74 au plus : le poteau de la rampe de l'escalier est à z −1,70…−1,60)
+  const PLACES = [new THREE.Vector3(-5.28 - TUBE_L / 2, 1.125, -1.88), new THREE.Vector3(-5.28 - TUBE_L / 2, 1.125, -1.74)];
   const haut = (p) => p.clone().setY(p.y + 0.235); // au-dessus de la barre du haut de la rampe (1,30 m)
   const courbe = (pts) => new THREE.CatmullRomCurve3(pts, false, 'centripetal');
   const ALLERS = PLACES.map((p) => courbe([P_BAS, ...PASSAGE, haut(p), p]));
@@ -745,15 +748,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       tubePlein.visible = true;
       recupVu.tube = tubePlein;
       // pendant le forage : vidé à la table à carottes (vidage-carotte.js), il finit à sa place, boîtier revissé
-      if (e.vid) { vidMains = vidage.poser(e.tv, boutPlace(PLACES[e.tiges % 2], _vb), e.vRun, tubePlein, tubePlein.userData.boitier); return; }
+      if (e.vid) { vidMains = vidage.poser(e.tv, boutPlace(PLACES[e.tiges % 2], _vb), e.vRun, tubePlein, tubePlein.userData.backend); return; }
       vidMains = null;
-      vidage.ranger();
+      vidage.ranger(tubePlein.userData.backend);
       tubeEn(tubePlein, PLACES[e.tiges % 2], _rI.identity());
       return;
     }
     // étape 5 : la carotte vidée reste dans la caisse (le tube vidé est le tube vide qui attend sur la table)
     vidMains = null;
-    if (e.vid) vidage.poser(vidage.DUREE, null, e.vRun, null, tubePlein.userData.boitier); else vidage.ranger();
+    if (e.vid) vidage.poser(vidage.DUREE, null, e.vRun, null, tubePlein.userData.backend); else vidage.ranger(tubePlein.userData.backend);
     tubePlein.visible = false;
     if (r.tube !== null && r.tube - TUBE_L < bout + 0.02) {
       tubePlein.visible = true;
@@ -831,7 +834,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const enc = creerEnceinte(porte, { lent: (x) => 0.45 + 0.55 * lisse((Math.abs(x - PLATEFORME.x0) - 0.2) / 0.3) });
   // Vidage du tube plein à la table à carottes pendant le forage de la passe suivante (vidage-carotte.js) : l'aide-foreur
   // part de devant la porte fermée et y revient ; la carotte de la course reste dans la caisse.
-  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, q0: enc.Q0, cap0: enc.CAP_DEHORS });
+  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
   const S_MARCHE = enc.sortie(POSTE_E, CAP_VEILLE); // étape 1 : avant la mise en marche
@@ -1772,11 +1775,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const MANUT = {
     doigts: 'Mains sur le tube : jamais les doigts entre le tube et le diabolo (roller).',
     dos: 'Dos droit, plie les genoux, jamais au-dessus de la tête. Tube plein : plus de 45 kg (100 lb).',
-    marteau: 'Lunettes et gants : des éclats peuvent sauter quand on frappe le tube.',
+    carotte: 'Mains sur le tube, jamais devant le bout ouvert : la carotte glisse.',
   };
   function consigneEnCours() {
-    // vidage de la carotte à la table, pendant le forage (hors de l'enceinte) : le marteau à carotte
-    if (vidEnCours() && e.tv >= vidage.V.range && e.tv < vidage.V.tire) return MANUT.marteau;
+    // vidage de la carotte à la table, pendant le forage (hors de l'enceinte) : tube porté entre la table et la
+    // bracket, carotte qui glisse
+    if (vidEnCours() && vidage.surChemin(e.tv)) return MANUT.dos;
+    if (vidEnCours() && e.tv >= vidage.V.desc0 && e.tv < vidage.V.c3) return MANUT.carotte;
     if (e.etape !== 0 && e.etape !== 4) return null;
     const T = e.t, b = enceinteA(e.etape, T, _bP);
     // manutention du tube, porte ouverte (la porte et l'hydraulique restent affichées dans les mesures)
