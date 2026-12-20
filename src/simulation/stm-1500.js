@@ -2385,7 +2385,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles serre la tige ; la tête avance sur la poutre (course de 1 808 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance de 1 240 mm, jusqu\'au bout de la tige.' },
-    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée. L\'aide-foreur (helper) dévisse la swivel et la visse sur la rod neuve posée sur le support à rod. L\'overshot remonte au câble (wireline) le tube intérieur (inner tube) plein ; il part à la table à carottes (core table) et un tube vide est enfilé. Tête avancée, l\'aide-foreur pose le bout swivel de la rod swivel (la rod qui fore les 3 m suivants) au guide du mât, entre le bout mâle dans la rod forée et la visse à la main. Porte fermée, la rotation la serre, la tête recule et l\'eau pousse le tube vide au fond (pumping in).' },
+    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée. L\'overshot remonte au câble (wireline) le tube intérieur (inner tube) plein ; l\'aide-foreur (helper) le porte à la table à carottes (core table) et enfile un tube vide. Il pose ensuite la rod swivel (la rod qui fore les 3 m suivants) et la visse à la main. Porte fermée, la rotation la serre, la tête recule et l\'eau pousse le tube vide au fond (pumping in).' },
   ];
 
   const e = {
@@ -3145,15 +3145,15 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.acc, 'L\'overshot accroche la lance (spearhead) de la tête du tube intérieur (inner tube).'],
     [RC.mont, 'Le treuil (winch) remonte le tube intérieur plein.'],
     [RC.sort, 'L\'overshot remonte sur le diabolo (roller) ; la lance du tube intérieur sort de l\'arrière de la tête.'],
-    [PO.e2, 'Treuil arrêté : l\'overshot bute au diabolo, le tube plein encore dans les tiges.'],
+    [PO.e2, 'Treuil arrêté : l\'overshot est sur le diabolo (roller), le tube plein encore dans les tiges.'],
     [PO.tube, null],
     [RC.saisit, 'Il met les mains sur la tête du tube intérieur et sur l\'overshot.'],
     [RC.deg, 'Il pousse le manchon de libération (release sleeve) : les cliquets (lifting dogs) lâchent la lance (spearhead).'],
     [RC.decr + 0.4, 'Il écarte l\'overshot : il pend au câble (wireline), côté foreuse.'],
     [RC.main, 'Genoux un peu fléchis, il tire le tube à la main, une main après l\'autre, jusqu\'à ce qu\'il sorte de la tête.'],
     [RC.sol, 'Le bas du tube (arrache-carotte, core lifter) descend au plancher, à côté de la plateforme ; le haut glisse sur le diabolo (roller).'],
-    [RC.dresse, 'Il tire le tube vers lui : le pied glisse au plancher, le tube roule sur le diabolo et se couche.'],
-    [RC.couche, 'Il le prend au milieu, le sort du diabolo et le tourne vers la porte, le pied toujours au plancher.'],
+    [RC.dresse, 'Il tire le tube vers lui : le bas du tube glisse sur le plancher, le haut roule sur le diabolo et le tube se couche.'],
+    [RC.couche, 'Il le prend au milieu, le sort du diabolo et le tourne vers la porte, le bas du tube toujours au plancher.'],
     [RC.bas, 'Genoux pliés, dos droit, il le prend à la hanche et se relève : jamais au-dessus de la tête.'],
     [T_PORTE[0], 'Il porte le tube plein contre la hanche droite et passe la porte de la clôture.'],
     [RC.arr, 'Il continue jusqu\'à la table à carottes (core table), le tube toujours à la hanche.'],
@@ -3164,8 +3164,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.dep, 'Il prend le tube vide, couché en biais sur la caisse, et le ramène à la hanche.'],
     [T_PORTE[1], 'Il rapporte le tube vide contre la hanche gauche.'],
     [RC.vide, 'Il repasse la porte de la clôture et revient au mât.'],
-    [RC.vDresse, 'Au mât, il pose le pied du tube vide au plancher et monte la lance sur le diabolo (roller).'],
-    [RC.axe, 'Il pousse le pied vers le mât, puis monte le bas du tube dans l\'axe.'],
+    [RC.vDresse, 'Au mât, il pose le bas du tube vide au plancher et monte la lance sur le diabolo (roller).'],
+    [RC.axe, 'Il pousse le bas du tube vers le mât, puis le monte dans l\'axe.'],
     [RS.dep, 'Le tube vide dans l\'axe, il le lâche : le tube glisse seul dans les tiges (trou descendant).'],
     [RS.arrive, 'Tout reste arrêté : l\'aide-foreur va chercher la rod swivel (la rod neuve, la swivel vissée sur son bout), appuyée sur le support du rack à rod.'],
     [RS.leve, 'Il soulève la rod swivel, genoux pliés, dos droit ; la hose suit la swivel.'],
@@ -3266,10 +3266,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if ((T >= RC.saisit && T < RC.main) || (T >= RC.axe - 1 && T < RS.dep)) return MANUT.doigts; // (mains sur le tube)
       if (T >= RC.bas && T < RC.arr) return MANUT.port; // portage à la hanche
       if (T >= RC.dep && T < RC.vide) return MANUT.portVide;
-      if (T >= RC.main && T < RC.pose + 0.9) return MANUT.dos; // tube plein : au mât, puis à la table
-      if (T >= RC.pose + 0.9 && T < RC.axe - 1) return MANUT.dosVide; // tube vide : pris à la table, remis au mât
-      if (T >= RS.arrive && T < RS.pose) return MANUT.rodPort;
-      if (T >= RS.pose && T < RK.dep) return MANUT.rod;
+      // (« Tube vide » en même temps que le texte « Il prend le tube vide » : avant, elle paraissait pendant qu'il
+      // glissait encore la lance du tube plein sur la caisse)
+      if (T >= RC.main && T < RC.prise - 0.5) return MANUT.dos; // tube plein : au mât, puis à la table
+      if (T >= RC.prise - 0.5 && T < RC.axe - 1) return MANUT.dosVide; // tube vide : pris à la table, remis au mât
+      // (rod swivel : « jamais au-dessus de la tête » seulement pendant le port ; dès qu'il lève le bout swivel vers le
+      // diabolo, à 2,7 m, c'est la consigne des mains sur la rod : l'image ne contredit plus la consigne)
+      if (T >= RS.arrive && T < RS.porte) return MANUT.rodPort;
+      if (T >= RS.porte && T < RK.dep) return MANUT.rod;
       if (T >= RK.face && T < PO.s2) return MANUT.rodRack;
     }
     if (b.bloc || b.dedans) return CONSIGNES[b.phase] ?? null;
