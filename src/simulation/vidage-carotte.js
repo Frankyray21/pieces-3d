@@ -655,9 +655,9 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     let pe = 0, pl = 0;
     for (const tA of [V.cles, V.cles2]) {
       const u = tv - tA;
-      const kp = Math.max(fondu(u, K.pr[0][0], K.pr[1][5], 0.6), fondu(u, K.rp[1][0], K.rp[0][5], 0.6));
+      const kp = fondu(u, K.pr[0][0], K.pr[1][5], 0.6), kr = fondu(u, K.rp[1][0], K.rp[0][5], 0.6); // prise, raccrochage
       const kw = fondu(u, K.monte, K.bas, 0.6);
-      pe += 0.22 * kp + 0.12 * kw; pl += 0.05 * kp + 0.02 * kw;
+      pe += 0.22 * kp + 0.3 * kr + 0.12 * kw; pl += 0.05 * Math.max(kp, kr) + 0.02 * kw;
     }
     const kt = fondu(tv, V.dev0 - 0.4, V.vis + 0.2, 0.6); // au coin de la table, devant le joint
     const kb = Math.max(fondu(tv, V.tire, V.desc0, 0.4), fondu(tv, V.desc, V.c3, 0.6), fondu(tv, V.bloc0, V.vis0, 0.5)); // tête, carotte, bloc
