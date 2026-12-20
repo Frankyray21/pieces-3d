@@ -4,7 +4,8 @@
 //
 // Exporte ESP_HACHURES, PX_CSS (pixels du rendu par pixel CSS, posé à chaque image par coupe.js), E_TRANCHE, faceCoupee(m,
 // hex, sens) et matCatalogue(base, plan, sens, angle, role) ; role : rôle de la pièce dans la coupe ('tete', 'overshot',
-// 'couronne', 'alesoir', 'fixe', 'haut' ; coupe.js enCoupe), pas encore utilisé.
+// 'couronne', 'alesoir', 'fixe', 'haut' ; coupe.js enCoupe), pas encore utilisé. La tranche d'une pièce sombre est
+// éclaircie davantage, avec hachures et trait clairs ; les surfaces non coupées gardent leur vraie couleur.
 import * as THREE from 'three';
 
 // Faces coupées des tubes et des tiges (plan z = 0 de chaque pièce) : acier coupé plus clair et moins brillant, et
@@ -53,6 +54,13 @@ export function faceCoupee(m, hex, sens = 1) {
 // épaisseur de paroi de référence (m, diamètres agrandis) pour l'effacer de loin : sous 3 à 6 pixels CSS à l'écran, une
 // tranche de cette épaisseur deviendrait toute sombre (le tube intérieur simple a 17 mm ; valeur non validée, à l'œil)
 export const E_TRANCHE = 0.02;
+// Tranche des pièces sombres (valeurs non validées, à l'œil sur les captures) : noirceur mesurée sur la teinte de la
+// surface en racine (≈ comme l'œil) ; sous TR_SOMBRE, pièce sombre (oxyde noir 0x2c2e33 ≈ 0,16 ; charbon 0x3c3f44 ≈ 0,21 ;
+// acier sombre 0x4f545a ≈ 0,28) ; au-dessus de TR_CLAIR, pièce claire (acier 0xb9bdc2 ≈ 0,70, jaune ≈ 0,73), éclaircie de
+// 0,12 comme avant. Pièce sombre : teinte à l'œil portée à LEVE_SOMBRE + PENTE_SOMBRE × teinte (oxyde noir ≈ 0,39,
+// charbon ≈ 0,48, acier sombre ≈ 0,59 : l'écart entre deux pièces sombres est agrandi ; le catalogue, lui, mélange ses
+// coupes à 0,45 de blanc), hachures et trait de contour clairs (part de blanc).
+const TR_SOMBRE = 0.36, TR_CLAIR = 0.62, LEVE_SOMBRE = 0.14, PENTE_SOMBRE = 1.6, HACH_CLAIRES = 0.4, ENCRE_CLAIRE = 0.5;
 /** Matière d'une pièce du catalogue (tête du tube intérieur, overshot) dans la coupe : copie propre à chaque pièce
  *  (elle reçoit seule le trait orange quand elle bouge), coupée par le plan (moitié arrière gardée). La tranche (faces
  *  intérieures vues par la coupe) est peinte comme les faces coupées des tubes (faceCoupee) : acier plus clair et moins
@@ -98,17 +106,31 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null) {
     float mPx = max(length(dFdx(pCoupe)), length(dFdy(pCoupe))) * uPxCss; // m du plan de coupe par pixel CSS
     encre = (1.0 - smoothstep(0.5, 1.5, pxPlan)) * smoothstep(3.0, 6.0, ${E_TRANCHE.toFixed(4)} / max(mPx, 1e-7));
   #endif
+  // noirceur de la pièce (teinte de sa surface, en racine : à peu près comme l'œil) : 0 pour une pièce sombre (oxyde noir,
+  // charbon, acier sombre : arrache-carotte, boîtier, matrice de la couronne, alésoir), 1 pour une pièce claire
+  vec3 cOeil = sqrt(max(diffuseColor.rgb, vec3(0.0)));
+  float clair = smoothstep(${TR_SOMBRE.toFixed(3)}, ${TR_CLAIR.toFixed(3)}, dot(cOeil, vec3(0.2126, 0.7152, 0.0722)));
   if (!gl_FrontFacing) {
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.12) * (1.0 - 0.5 * ligne); // vraie teinte de la pièce, à peine éclaircie : les pièces se distinguent
+    // tranche : pièce claire, sa vraie teinte à peine éclaircie (0,12, comme avant) ; pièce sombre, relevée à l'œil et
+    // contrastée (pente > 1) : éclaircie sans écraser ce qui la sépare de ses voisines (l'oxyde noir de l'arrache-carotte
+    // reste nettement plus sombre que l'acier sombre de son boîtier et de l'alésoir, le charbon de la matrice entre les deux)
+    vec3 tClaire = mix(diffuseColor.rgb, vec3(1.0), 0.12);
+    vec3 tSombre = min(${LEVE_SOMBRE.toFixed(3)} + ${PENTE_SOMBRE.toFixed(3)} * cOeil, vec3(1.0)); tSombre *= tSombre;
+    diffuseColor.rgb = mix(tSombre, tClaire, clair);
+    // hachures : sombres sur une tranche claire, claires sur une tranche sombre
+    diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * ligne), mix(diffuseColor.rgb, vec3(1.0), ${HACH_CLAIRES.toFixed(3)} * ligne), 1.0 - clair);
     normal = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
     metalnessFactor *= 0.3; roughnessFactor = max(roughnessFactor, 0.6);
     #ifdef USE_CLEARCOAT
       clearcoatNormal = normal;
     #endif
   }
-  diffuseColor.rgb *= 1.0 - 0.55 * encre;`)
+  // trait de contour : encre sombre autour d'une pièce claire, claire autour d'une pièce sombre (sans reflet métallique,
+  // pour qu'elle reste claire sous le dôme sombre du studio)
+  diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.55 * encre), mix(diffuseColor.rgb, vec3(1.0), ${ENCRE_CLAIRE.toFixed(3)} * encre), 1.0 - clair);
+  metalnessFactor *= 1.0 - encre * (1.0 - clair);`)
       .replace('radiance *= uSurfEnv;', 'radiance *= gl_FrontFacing ? uSurfEnv : 1.0;'); // tranche : reflets du studio sans gain
   };
-  m.customProgramCacheKey = () => `${cle}-coupe-trou-${sens}-encre`;
+  m.customProgramCacheKey = () => `${cle}-coupe-trou-${sens}-encre-noirceur`;
   return m;
 }
