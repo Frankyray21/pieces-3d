@@ -32,6 +32,7 @@ import { chargerPlancher, versSim, repereDeadMan } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { consoleSTM } from './console-stm.js';
 import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal, obstacleRelief, obstacleBoyau } from './boyau-souple.js';
+import { gainer, gainerModele } from './gaine.js';
 import { PSI_EAU, PSI_PLEIN } from './coupe.js';
 import { creerPersonnage, allure } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
@@ -310,6 +311,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     else if (o.name === 'mesh_78') retirerDans(o, boiteEmboutHaut);
   });
   matBoyau ||= new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.6 });
+  const matEau = matBoyau.clone(); // la hose d'eau reste en caoutchouc nu
+  // gaine tissée sur toutes les hoses hydrauliques : boyaux du décor et boyaux souples (même matériau), groupe
+  // hydraulique, hoses du modèle de la foreuse
+  gainer(matBoyau);
+  gainerModele(decor.groupe, { materiau: matBoyau });
+  gainerModele(decor.groupe, { filtre: (o) => /^Groupe_hydraulique/.test(o.name) });
+  gainerModele(machine);
   matRaccord ||= new THREE.MeshStandardMaterial({ color: 0x8a8f94, metalness: 0.8, roughness: 0.35 });
   const SOL = versSim(0, 0.229, 0).y; // dessus du plancher de forage (visite : 9 po)
   const cote = new THREE.Vector3(0, 0, 1); // le mou s'écarte vers la console, loin de la poutre
@@ -330,10 +338,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [-3.201, 0.723, 1.998], [-3.097, 0.709, 1.947], [-3.023, 0.67, 1.859], [-2.978, 0.624, 1.759], [-2.935, 0.566, 1.65], [-2.891, 0.495, 1.577],
     [-2.843, 0.381, 1.565], [-2.782, 0.303, 1.571], [-2.672, 0.323, 1.609], [-2.445, 0.323, 1.686], [-2.219, 0.323, 1.764], [-1.992, 0.323, 1.841]]
     .map((p) => new THREE.Vector3(...p));
-  vivant.add(tubeFixe(EAU_SOL, 0.02, matBoyau));
+  vivant.add(tubeFixe(EAU_SOL, 0.02, matEau));
   const finEau = EAU_SOL[EAU_SOL.length - 1];
-  const eauAr = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote, courbure: 0.28, segments: 96, contact: true });
-  const eauAv = new BoyauSouple({ rayon: 0.02, materiau: matBoyau, sol: SOL, cote: null, courbure: 0.28, segments: 32, raccord: { longueur: 0.07, materiau: matRaccord } });
+  const eauAr = new BoyauSouple({ rayon: 0.02, materiau: matEau, sol: SOL, cote, courbure: 0.28, segments: 96, contact: true });
+  const eauAv = new BoyauSouple({ rayon: 0.02, materiau: matEau, sol: SOL, cote: null, courbure: 0.28, segments: 32, raccord: { longueur: 0.07, materiau: matRaccord } });
   const RAIDE_SWIVEL = { courbure: 0.22 }; // col de cygne au raccord de la swivel : la hose ne casse pas net
   const eauBoyau = { A: finEau, tA: finEau.clone().sub(EAU_SOL[EAU_SOL.length - 2]).setY(0).normalize(), port: SWIVEL_PORT, ar: eauAr, av: eauAv, L: 0 };
   const GUIDE_EAU = new THREE.Vector3(MECA.roller[0], MECA.roller[1] + 0.033 + 0.02, 0); // boyau posé au col du diabolo (repère de la foreuse)

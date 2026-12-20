@@ -12,6 +12,7 @@
 // Le tube est un maillage dont on réécrit les sommets : la corde est lissée (spline de Catmull-Rom, plusieurs anneaux
 // entre deux points de la corde) et la section a assez de côtés pour que le boyau reste rond, sans coudes ni facettes.
 import * as THREE from 'three';
+import { PAS_GAINE, uvTube } from './gaine.js';
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _d = new THREE.Vector3();
 const PAS = 1 / 120; // pas de la simulation (s)
@@ -56,6 +57,7 @@ export class BoyauSouple {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
     g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nv * 3), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(nv * 2), 2)); // u le long, v autour (motifs de gaine)
     const ix = [];
     for (let i = 0; i < na - 1; i++) for (let j = 0; j < cotes; j++) {
       const a = i * (cotes + 1) + j, b = a + cotes + 1;
@@ -275,6 +277,12 @@ export class BoyauSouple {
       }
     }
     P.needsUpdate = true; N.needsUpdate = true;
+    if (this._uvL !== this.L) { // coordonnées de texture : fixées par la longueur du boyau (le tissage ne glisse pas)
+      const U = this.mesh.geometry.attributes.uv, ka = Math.max(1, Math.round((2 * Math.PI * this.r) / PAS_GAINE));
+      for (let i = 0; i < na; i++) for (let j = 0; j <= this.m; j++) U.setXY(i * (this.m + 1) + j, ((i / (na - 1)) * this.L) / PAS_GAINE, (j / this.m) * ka);
+      U.needsUpdate = true;
+      this._uvL = this.L;
+    }
   }
 }
 
@@ -420,6 +428,7 @@ export function obstacleBoyau(autre) {
 export function tubeFixe(points, rayon, materiau) {
   const c = new THREE.CatmullRomCurve3(points, false, 'centripetal');
   const m = new THREE.Mesh(new THREE.TubeGeometry(c, Math.max(8, points.length * 6), rayon, 16, false), materiau);
+  uvTube(m.geometry, c.getLength(), rayon);
   m.castShadow = true; m.receiveShadow = true;
   return m;
 }
