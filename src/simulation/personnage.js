@@ -86,6 +86,10 @@ const BRAS_ECART = 0.145, PORT_COUDE = 0.045, SERRE_REPOS = 0.32;
 // un peu vers l'arrière (part de l'arrière), main qui suit le balancement de l'avant-bras avec un retard de phase (rad) ;
 // part de cette pose dans celle de la main (le reste : dans le prolongement de l'avant-bras). Valeurs non validées.
 const FLEX_POIGNET = 0.12, PAUME_ARRIERE = 0.15, RETARD_MAIN = 0.35, PART_MAIN = 0.9;
+// vitesse la plus grande du poignet du bras libre (m/s, repère du parent ; poser) : valeur non validée
+const V_POIGNET = 2.2;
+// vitesse la plus grande du bout des doigts de la main libre (m/s, repère du parent ; poser) : valeur non validée
+const V_DOIGTS = 2.35;
 const ECART_ARRIERE = 0.17, RAMENE_DEVANT = 0.03; // bras plus écarté derrière, ramené devant (rad par rad de balancement)
 // Attente debout : déport du bassin vers la jambe chargée (m), durée d'un aller-retour du poids (s). Valeurs non validées.
 const ATTENTE_DEPORT = 0.011, ATTENTE_CYCLE = 9;
@@ -660,6 +664,21 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   objet.userData.cote = cote; // (sondes d'essai : côté de la prise de chaque main)
   const monte = { t: null, dt: -1, y: null, base: null }; // hauteur du bassin à l'image précédente
   const qMain = [Q(), Q()], kpPrec = [0, 0], lache = [false, false]; // orientation et part de la prise de chaque main
+  // bras libre (balancé, ou qui rejoint, qui quitte une cible), dans le repère du parent, à l'image précédente : poignet
+  // (p), orientation de la main (q), bout des doigts (d), coude (c) ; *0 : à l'instant précédent distinct, pour qu'une
+  // pose redemandée au même instant donne le même résultat ; vitesses bornées en lecture continue (poser)
+  const libre = {
+    t: null, dt: -1, p: [V(), V()], p0: [V(), V()], q: [Q(), Q()], q0: [Q(), Q()], d: [V(), V()], d0: [V(), V()],
+    c: [V(), V()], c0: [V(), V()], ok: [false, false], ok0: [false, false], kc: [false, false], kc0: [false, false],
+  };
+  // (distance au point de référence ref du bout des doigts, main d'orientation q (repère du parent), poignet wP
+  // (repère du parent), bout des doigts à off du poignet (repère du modèle, main au repos))
+  const boutDoigts = (q, off, wP, ref) =>
+    _v.copy(off).applyQuaternion(_q4.copy(qCapI).multiply(q)).multiply(S).applyQuaternion(qCap).add(wP).distanceTo(ref);
+  // (distance au point de référence ref du coude tourné de l'angle a autour de l'axe ax, coude à rel de l'épaule Sh,
+  // repère du modèle)
+  const coudeTourne = (a, ax, rel, Sh, ref) =>
+    versParent(a2.copy(rel).applyQuaternion(_q4.setFromAxisAngle(ax, a)).add(Sh), a2).distanceTo(ref);
   const roule = { lacet: 0, th: [0, 0], ort: [0, 0] }; // pieds qui déroulent en marchant (allure)
   const hauteurPose = [0, 0], posee = [false, false]; // bassin que permettra chaque jambe levée à sa pose (poser)
   const departDesc = [NaN, NaN]; // bassin au début de la descente d'une marche par chaque jambe (poser, allure : at.s)
@@ -978,6 +997,13 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     fH.set(Math.sin(tourne), 0, Math.cos(tourne)); gH.set(fH.z, 0, -fH.x);
 
     // bras : clavicule, puis épaule → poignet par cinématique inverse, coudes vers le bas, l'arrière et l'extérieur
+    if (e.souffle !== libre.t) { // (nouvel instant : la pose précédente devient la référence du bras libre)
+      libre.dt = libre.t === null || e.souffle === undefined ? -1 : e.souffle - libre.t; libre.t = e.souffle;
+      for (let i = 0; i < 2; i++) {
+        libre.p0[i].copy(libre.p[i]); libre.q0[i].copy(libre.q[i]); libre.d0[i].copy(libre.d[i]); libre.ok0[i] = libre.ok[i];
+        libre.c0[i].copy(libre.c[i]); libre.kc0[i] = libre.kc[i];
+      }
+    }
     for (let i = 0; i < 2; i++) {
       const c = C[i], s = i === 0 ? 1 : -1, cl = 'clavicle' + c;
       P[cl].subVectors(R[cl], R.spine_05).applyQuaternion(D5).add(P.spine_05);
@@ -1012,7 +1038,17 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         _v.copy(u1).addScaledVector(u2, -u1.dot(u2)); // (vers l'arrière : à l'opposé de l'avant-bras)
         if (_v.lengthSq() > 1e-8) pole.lerp(_v.normalize(), (1 - k) ** 2);
         if (k > 0) cible.lerp(versModele(e.mains[i], _v), k);
-      } else versModele(e.mains[i], cible);
+        // Le poignet du bras libre (ou qui rejoint, qui quitte une cible) ne va pas plus vite que V_POIGNET (repère du
+        // parent : avec la marche et la rotation du corps). Le balancement suit la phase du pas : quand la cadence monte
+        // (pas courts et rapides en tournant), que l'ampleur change vite ou que le cap tourne vite (virage serré), la main
+        // libre sautait de 10 à 12 cm d'une image à l'autre ; bornée ainsi, quelles que soient la phase et la cadence.
+        if (libre.dt > 0 && libre.dt < 0.25 && libre.ok0[i]) {
+          versParent(cible, _v).sub(libre.p0[i]);
+          const dl = _v.length(), dmax = V_POIGNET * libre.dt;
+          if (dl > dmax) versModele(_v.multiplyScalar(dmax / dl).add(libre.p0[i]), cible);
+        }
+        versParent(cible, libre.p[i]); libre.ok[i] = true;
+      } else { versModele(e.mains[i], cible); libre.ok[i] = false; } // (main qui tient : plus de bras libre)
       // clavicule : monte quand la main monte au-dessus de l'épaule, avance quand elle va loin devant
       _v.subVectors(cible, ep0);
       const monte = 0.34 * borne((_v.y / Lb + 0.2) / 1.2) ** 1.5;
@@ -1024,6 +1060,31 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const Sh = P['upperarm' + c].subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D[cl]).add(P[cl]);
       const El = P['lowerarm' + c], Wr = P['hand' + c];
       ik2(Sh, cible, L.bras[i], L.avantBras[i], pole, El, Wr);
+      // Coude : en lecture continue, il ne va pas plus vite que V_POIGNET ; sinon il tourne moins vite autour de l'axe
+      // épaule → poignet (le poignet ne bouge pas : une main qui tient reste sur sa prise). Main tout près de l'épaule
+      // (tube sur l'épaule), l'axe passe presque à l'opposé du côté visé pour le pli : le coude tournait de 9 cm d'une
+      // image à l'autre pour un poignet qui bougeait de 2 cm
+      if (libre.dt > 0 && libre.dt < 0.25 && libre.kc0[i]) {
+        const dmax = V_POIGNET * libre.dt;
+        if (versParent(El, a2).distanceTo(libre.c0[i]) > dmax) {
+          versModele(libre.c0[i], a1).sub(Sh); a1.addScaledVector(_d, -a1.dot(_d));
+          if (a1.lengthSq() > 1e-10) {
+            a1.normalize();
+            const phi = Math.atan2(_c.crossVectors(_n, a1).dot(_d), _n.dot(a1));
+            _e.subVectors(El, Sh); // (coude par rapport à l'épaule)
+            let lo = 0, hi = 1;
+            if (coudeTourne(phi, _d, _e, Sh, libre.c0[i]) <= dmax) {
+              for (let n = 0; n < 6; n++) {
+                const m = (lo + hi) / 2;
+                if (coudeTourne(m * phi, _d, _e, Sh, libre.c0[i]) > dmax) lo = m; else hi = m;
+              }
+            }
+            _q4.setFromAxisAngle(_d, hi * phi);
+            El.copy(_e.applyQuaternion(_q4)).add(Sh); _n.applyQuaternion(_q4);
+          }
+        }
+      }
+      versParent(El, libre.c[i]); libre.kc[i] = true;
       _h.crossVectors(_n, _d); // charnière du coude
       repere(_e.subVectors(El, Sh), _h, D['upperarm' + c]).multiply(F0['upperarm' + c]);
       repere(_e.subVectors(Wr, El), _h, D['lowerarm' + c]).multiply(F0['lowerarm' + c]);
@@ -1109,6 +1170,34 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
           tw = Math.atan2(Math.sin(tw), Math.cos(tw));
           torsion[i] = borne(tw, -1.7, 1.7);
         }
+      }
+      // main libre, ou qui prend, qui lâche : le bout des doigts ne va pas plus vite que V_DOIGTS (repère du parent) ;
+      // sinon la main tourne moins vite, vers son orientation précédente. Sa rotation suit le retard de phase du
+      // balancement et le passage à la prise ; ajoutée à la vitesse du poignet, elle faisait sauter les doigts de 9 à
+      // 11 cm d'une image à l'autre quand la cadence ou le cap changeaient vite (lecture continue). Bout des doigts : la
+      // jointure du majeur portée à 1,7 fois sa distance au poignet (≈ dernière phalange ; valeur non validée)
+      if (k < 1) {
+        _q3.copy(qCap).multiply(Dh);
+        _e.subVectors(R['middle_01' + c], R['hand' + c]).multiplyScalar(1.7);
+        if (libre.dt > 0 && libre.dt < 0.25 && libre.ok0[i]) {
+          const dmax = V_DOIGTS * libre.dt;
+          versParent(Wr, w2);
+          if (boutDoigts(_q3, _e, w2, libre.d0[i]) > dmax) {
+            let lo = 0, hi = 1;
+            for (let n = 0; n < 6; n++) {
+              const m = (lo + hi) / 2;
+              if (boutDoigts(qg.slerpQuaternions(libre.q0[i], _q3, m), _e, w2, libre.d0[i]) > dmax) hi = m; else lo = m;
+            }
+            _q3.copy(qg.slerpQuaternions(libre.q0[i], _q3, lo));
+            Dh.copy(qCapI).multiply(_q3);
+            _q.copy(Dh).multiply(_q2.copy(D['lowerarm' + c]).invert());
+            fa.subVectors(Wr, El).normalize();
+            const tw = 2 * Math.atan2(_q.x * fa.x + _q.y * fa.y + _q.z * fa.z, _q.w);
+            torsion[i] = borne(Math.atan2(Math.sin(tw), Math.cos(tw)), -1.7, 1.7);
+          }
+        }
+        libre.q[i].copy(_q3);
+        libre.d[i].copy(_e).applyQuaternion(Dh).add(Wr); versParent(libre.d[i], libre.d[i]);
       }
       qMain[i].copy(Dh);
       if (kp !== kpPrec[i]) { lache[i] = kp < kpPrec[i]; kpPrec[i] = kp; } // (la main lâche-t-elle ?)
