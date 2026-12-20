@@ -224,6 +224,17 @@ function cadranSVG(o) {
   </svg>`;
 }
 
+/** Hasard reproductible (mulberry32) : même graine, même suite de nombres de 0 à 1 ; les textures dessinées au hasard
+ *  sont ainsi les mêmes d'une ouverture à l'autre (captures comparables). */
+function alea(graine) {
+  let a = graine >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 function toile(l, h, f) {
   const c = document.createElement('canvas');
   c.width = l; c.height = h;
@@ -234,10 +245,11 @@ function toile(l, h, f) {
   return t;
 }
 /** Acier avec rayures longitudinales : la rotation du tube se voit au défilement des rayures. */
-const acier = (base, raies) => toile(256, 32, (x, l, h) => {
+const acier = (base, raies, graine = 11) => toile(256, 32, (x, l, h) => {
+  const hasard = alea(graine);
   x.fillStyle = base; x.fillRect(0, 0, l, h);
-  for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${Math.random() * 0.08})`; x.fillRect(Math.random() * l, 0, 1 + Math.random() * 2, h); }
-  for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(70,55,40,${Math.random() * 0.25})`; x.fillRect(Math.random() * l, Math.random() * h, 4 + Math.random() * 20, 1 + Math.random() * 3); }
+  for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${hasard() * 0.08})`; x.fillRect(hasard() * l, 0, 1 + hasard() * 2, h); }
+  for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(70,55,40,${hasard() * 0.25})`; x.fillRect(hasard() * l, hasard() * h, 4 + hasard() * 20, 1 + hasard() * 3); }
   x.fillStyle = raies; for (let k = 0; k < 4; k++) x.fillRect(k * 64 + 4, 0, 6, h);
 });
 
@@ -258,7 +270,7 @@ const MINERAUX = [ // [part, couleur (r, g, b), écart de teinte, relief (0 à 1
 ];
 /** Dessine la tuile de granite : { carte (couleur), relief (bosses) }, n × n px ; grains d'environ 1 cm, de tailles
  *  inégales (germes pondérés : joints courbes, pas une mosaïque de polygones), avec un reflet de facette par cristal. */
-function granite(n = 1024) {
+function granite(n = 1024, hasard = alea(1)) {
   const c = Math.max(3, Math.round((6 * n) / 1024)); // pas de la grille des germes (px) : la taille des grains
   const G = Math.round(n / c), pas = n / G;
   // germes : un par case, décalé au hasard ; poids (taille du grain), minéral, teinte, relief et pente de la facette
@@ -266,21 +278,21 @@ function granite(n = 1024) {
   const gx = new Float32Array(NG), gy = new Float32Array(NG), pw = new Float32Array(NG), coul = new Uint8Array(NG * 3);
   const haut = new Float32Array(NG), fx = new Float32Array(NG), fy = new Float32Array(NG);
   for (let i = 0; i < NG; i++) {
-    gx[i] = ((i % G) + 0.1 + Math.random() * 0.8) * pas;
-    gy[i] = (Math.floor(i / G) + 0.1 + Math.random() * 0.8) * pas;
-    const w = 0.72 + Math.random() * 0.56;
+    gx[i] = ((i % G) + 0.1 + hasard() * 0.8) * pas;
+    gy[i] = (Math.floor(i / G) + 0.1 + hasard() * 0.8) * pas;
+    const w = 0.72 + hasard() * 0.56;
     pw[i] = 1 / (w * w);
-    let u = Math.random(), m = MINERAUX[0];
+    let u = hasard(), m = MINERAUX[0];
     for (const mm of MINERAUX) { m = mm; if ((u -= mm[0]) < 0) break; }
-    const v = (Math.random() - 0.5) * m[2], cl = 0.92 + Math.random() * 0.16;
+    const v = (hasard() - 0.5) * m[2], cl = 0.92 + hasard() * 0.16;
     for (let k = 0; k < 3; k++) coul[i * 3 + k] = Math.max(0, Math.min(255, m[1][k] * cl + v));
-    haut[i] = m[3] + (Math.random() - 0.5) * 0.12;
-    const a = Math.random() * Math.PI * 2;
+    haut[i] = m[3] + (hasard() - 0.5) * 0.12;
+    const a = hasard() * Math.PI * 2;
     fx[i] = Math.cos(a) * 0.09 / pas; fy[i] = Math.sin(a) * 0.09 / pas;
   }
   // taches à grande échelle (le roc n'est pas uniforme), sans couture
   const N = 24, tache = new Float32Array(N * N);
-  for (let i = 0; i < tache.length; i++) tache[i] = Math.random();
+  for (let i = 0; i < tache.length; i++) tache[i] = hasard();
   const lisseT = (ux, uy) => { // bruit lissé périodique (N × N), ux et uy en cases
     const ix = Math.floor(ux), iy = Math.floor(uy), tx = ux - ix, ty = uy - iy;
     const a = (x, y) => tache[(((y % N) + N) % N) * N + (((x % N) + N) % N)];
@@ -310,7 +322,7 @@ function granite(n = 1024) {
       }
       // joint des grains : là où les deux germes sont presque à égale distance (fine ligne sombre et creuse)
       const joint = Math.min(1, (Math.sqrt(d2) - Math.sqrt(d1)) / 1.2);
-      const t = 0.9 + 0.2 * lisseT((px / n) * 6, (py / n) * 6), bruit = (Math.random() - 0.5) * 16;
+      const t = 0.9 + 0.2 * lisseT((px / n) * 6, (py / n) * 6), bruit = (hasard() - 0.5) * 16;
       const facette = 1 + ex * fx[i1] + ey * fy[i1]; // cristal un peu plus clair d'un côté (reflet de sa face)
       const o = (py * n + px) * 4, f = (0.8 + 0.2 * joint) * t * facette;
       dC[o] = coul[i1 * 3] * f + bruit; dC[o + 1] = coul[i1 * 3 + 1] * f + bruit; dC[o + 2] = coul[i1 * 3 + 2] * f + bruit; dC[o + 3] = 255;
@@ -659,7 +671,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // fond de la saignée : rainures concentriques laissées par les diamants (relief), sur le granite
   const matSaignee = new THREE.MeshStandardMaterial({ color: 0x9c9690, roughness: 0.85, bumpScale: 3, transparent: true, bumpMap: toile(256, 8, (x, l, h) => {
     x.fillStyle = '#808080'; x.fillRect(0, 0, l, h);
-    for (let i = 0; i < 70; i++) { const v = Math.random() < 0.5 ? 40 : 200; x.fillStyle = `rgba(${v},${v},${v},${0.25 + Math.random() * 0.5})`; x.fillRect(Math.random() * l, 0, 1 + Math.random() * 2.5, h); }
+    const hasard = alea(2);
+    for (let i = 0; i < 70; i++) { const v = hasard() < 0.5 ? 40 : 200; x.fillStyle = `rgba(${v},${v},${v},${0.25 + hasard() * 0.5})`; x.fillRect(hasard() * l, 0, 1 + hasard() * 2.5, h); }
   }) });
   matSaignee.bumpMap.channel = 1;
   matSaignee.bumpMap.colorSpace = THREE.NoColorSpace;
@@ -731,17 +744,18 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // Carottier fixe dans le trou (tube extérieur, couronne, bague d'appui) : tourne avec les tiges.
   // une teinte d'acier par ensemble : tiges plus sombres, tube extérieur gris, tube intérieur clair ; faces coupées
   // plus claires et hachurées de près (faceCoupee)
-  const texExt = acier('#8f9396', 'rgba(40,40,40,.35)');
+  const texExt = acier('#8f9396', 'rgba(40,40,40,.35)', 12);
   texExt.repeat.set(1, 1);
   const matExt = relief.preparer(faceCoupee(new THREE.MeshStandardMaterial({ map: texExt, color: 0xa8a8a8, metalness: 0.6, roughness: 0.48, side: THREE.DoubleSide, transparent: true }), 0xaeb1b3, 1), creuxExt);
-  const texTige = acier('#6a7076', 'rgba(18,20,24,.4)');
+  const texTige = acier('#6a7076', 'rgba(18,20,24,.4)', 13);
   const matTige = relief.preparer(faceCoupee(new THREE.MeshStandardMaterial({ map: texTige, color: 0xb0b0b0, metalness: 0.62, roughness: 0.5, side: THREE.DoubleSide, transparent: true }), 0x9da2a6, -1), creuxExt);
-  const texInt = acier('#b2b5b7', 'rgba(40,40,40,.35)');
+  const texInt = acier('#b2b5b7', 'rgba(40,40,40,.35)', 14);
   const matInt = new THREE.MeshStandardMaterial({ map: texInt, color: 0xc4c4c4, metalness: 0.55, roughness: 0.45, side: THREE.DoubleSide, transparent: true });
   const COUPE_INT = 0xc9cbcd, COUPE_JAUNE = 0xb9bcbe, COUPE_SOMBRE = 0x8a8e92;
   const matCouronne = faceCoupee(new THREE.MeshStandardMaterial({ map: toile(128, 32, (x, l, h) => {
     x.fillStyle = '#2d2b2a'; x.fillRect(0, 0, l, h);
-    for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(230,230,240,${0.3 + Math.random() * 0.6})`; x.fillRect(Math.random() * l, Math.random() * h, 1, 1); }
+    const hasard = alea(3);
+    for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(230,230,240,${0.3 + hasard() * 0.6})`; x.fillRect(hasard() * l, hasard() * h, 1, 1); }
     x.fillStyle = '#121110'; for (let k = 0; k < 8; k++) x.fillRect(k * 16, 0, 4, h * 0.45); // passages d'eau
   }), metalness: 0.4, roughness: 0.6, side: THREE.DoubleSide, transparent: true }), 0x7a7470, -1);
   // bague d'appui : acier usiné, comme au catalogue (landingRing 'steel') ; elle était jaune (couleur de présentation)
