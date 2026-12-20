@@ -331,11 +331,11 @@ function profilBidon() {
 }
 
 /** Repère 1 : bidon de fer-blanc, anneau, agrafe et deux oreilles (anse absente, comme sur la photo). */
-function bidon() {
+function bidon(seg = 128) {
   const g = new THREE.Group();
   const dehors = affine(profilBidon());
   const dedans = decale(dehors, BIDON.tole).reverse();
-  g.add(tour([...dehors, ...dedans], ferBlanc(), { seg: 128, pas: 175 }));
+  g.add(tour([...dehors, ...dedans], ferBlanc(), { seg, pas: 175 }));
   // Agrafe du flanc.
   const ag = BIDON.agrafe, hs = BIDON.serti.haut;
   const agrafe = new THREE.Mesh(new THREE.BoxGeometry(ag.large * MM, (H - 2 * hs - 2) * MM, 0.9 * MM), tolerie());
@@ -360,11 +360,15 @@ function bidon() {
   return g;
 }
 
-/** Repère 2 : graisse, du fond du bidon à sa surface brassée, et bavures sur l'anneau. */
-function graisse() {
+/**
+ * Repère 2 : graisse, du fond du bidon à sa surface brassée, et bavures sur l'anneau.
+ * `seg` : nombre de facettes du bidon. La paroi intérieure du bidon est un polygone : entre deux sommets, elle passe
+ * à r·cos(π/seg) du centre. Le flanc de la graisse reste en deçà, sans quoi il traverse la tôle (triangles pâles
+ * sur le flanc du bidon, surtout quand le modèle est allégé).
+ */
+function graisse({ seg = 128, SEG = 120, ANN = 34 } = {}) {
   const g = new THREE.Group();
-  const Ri = R - BIDON.tole - 0.05, y0 = BIDON.fond + BIDON.tole + 0.05;
-  const SEG = 120, ANN = 34;
+  const Ri = (R - BIDON.tole) * Math.cos(Math.PI / seg) - 0.1, y0 = BIDON.fond + BIDON.tole + 0.05;
   // Dessus : grille polaire, hauteur donnée par surface().
   const p = [], uv = [], idx = [];
   p.push(0, surface(0, 0) * MM, 0);
@@ -482,6 +486,17 @@ export function P01(api) {
   p.userData.labelAt = p.worldToLocal(bulle.clone());
   // Vue de la photo : de face, en plongée d'environ 30°. Coupe proposée : par l'axe, à travers la graisse et le pinceau.
   return { view: { dir: [0.3, 0.6, 0.85], section: { axis: 'z', pos: 0.5 } } };
+}
+
+/**
+ * Bidon, graisse et pinceau assemblés (repère du modèle, en mètres), pour un décor (Simulation).
+ * Allégé : bidon à `seg` facettes, dessus de la graisse en grille polaire `SEG` × `ANN`.
+ */
+export function ensemble({ seg = 64, SEG = 64, ANN = 30 } = {}) {
+  const g = new THREE.Group();
+  g.name = 'graisse-a-filets';
+  g.add(bidon(seg), graisse({ seg, SEG, ANN }), pinceau());
+  return g;
 }
 
 export default { P01 };
