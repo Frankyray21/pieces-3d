@@ -49,7 +49,7 @@ const PAGES = {
     taille: 'B', carottier: 'P009', tete: 'P010', overshot: 'P017', d: 0.04, // d : diamètre de la barre de charge du overshot (overshots.js)
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', vis: '9', guide: '10', ressortPiston: '11', piston: '12', corpsHaut: '13', verrous: '14', axesVerrous: '15', indicatrice: '16', epaulement: '17', bille: '18', corpsBas: '19', ecrou: '20', broche: '21', soupapes: '22', rondelles: '23', butees: ['24', '26'], boitier: '25', ressort: '27', ecrouBas: '28', bouchon: '29', graisseur: '30' },
     // coques : pièces du overshot qui en entourent d'autres (tête, manchons, tube du coulisseau)
-    O: { cliquets: '19', axe: '16', coques: ['15', '13', '9', '8'] },
+    O: { cliquets: '19', axe: '16', manchon: '9', coques: ['15', '13', '9', '8'] },
     // bas du carottier (page 9) : couronne, alésoir, stabilisateur, arrêtoir, arrache-carotte et son boîtier
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '13', arretoir: '14', arrache: '15', boitier: '16' },
     pages: 'tête page 10, carottier page 9, overshot page 17',
@@ -58,7 +58,7 @@ const PAGES = {
     taille: 'N', carottier: 'P021', tete: 'P022', overshot: 'P032', d: 0.05,
     T: { lance: '1', goupilleLance: '2', ressortCran: '3', cran: '4', baseLance: '5', douille: '6', goupilleDouille: '7', goupillesDouille: '8', goupilleBase: '9', vis: '10', guide: '11', ressortPiston: '12', piston: '13', corpsHaut: '14', verrous: '15', axesVerrous: '16', indicatrice: '17', epaulement: '18', bille: '19', corpsBas: '20', ecrou: '21', broche: '22', soupapes: '23', rondelles: '24', butees: ['25', '27'], boitier: '26', ressort: '28', ecrouBas: '29', bouchon: '30', graisseur: '31' },
     // fines : pièces du overshot trop fines pour le trait orange (goupille de sûreté et son anneau, safety pin, repère 18)
-    O: { cliquets: '17', axe: '16', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
+    O: { cliquets: '17', axe: '16', manchon: '9', coques: ['13', '9', '8', '14', '15'], fines: ['18'] },
     bas: { couronne: 'Bit', alesoir: 'Rshell', stabilisateur: '20', arretoir: '17', arrache: '18', boitier: '19' },
     pages: 'tête page 22, carottier page 21, overshot page 32',
   },
@@ -340,6 +340,19 @@ export function creerTete({ serie = 'BQ' } = {}) {
   };
   const pRessort = ressort.position.x, pRessortP = ressortP.position.x, pPiston = piston.position.x, pBille = bille.position.x;
   const loc = (x) => x - h0; // repère du carottier → repère de la tête (le long de l'axe)
+  // réglage de l'écart (séquence de la coupe, chapitre de l'écart) : la broche tourne autour de l'axe de la tête et glisse
+  // le long de lui ; le contre-écrou tourne sur place. Place et orientation de départ gardées (repère de la tête : axe x).
+  const broche = T('broche')[0], ecrouBas = T('ecrouBas')[0], ecrou = T('ecrou')[0];
+  const departs = new Map([broche, ecrouBas, ecrou].map((o) => [o, { p: o.position.clone(), q: o.quaternion.clone() }]));
+  const _qAxe = new THREE.Quaternion(), X_AXE = new THREE.Vector3(1, 0, 0);
+  /** Pose o tourné de a (rad) autour de l'axe de la tête et glissé de dx le long de lui (repère de la tête). */
+  const tournerAxe = (o, a, dx = 0) => {
+    const d = departs.get(o);
+    _qAxe.setFromAxisAngle(X_AXE, a);
+    o.position.copy(d.p).applyQuaternion(_qAxe);
+    o.position.x += dx;
+    o.quaternion.copy(d.q).premultiply(_qAxe);
+  };
 
   // ------------------------------------------------------------------ overshot sur l'axe, cliquets
   ov.position.set(0, 0, 0); // posé à côté du train dans le catalogue ; replacé sur l'axe dans maj()
@@ -424,7 +437,10 @@ export function creerTete({ serie = 'BQ' } = {}) {
     CHEMIN.map(([x, r0, r1, dans]) => ({ a: [loc(x), r0], b: [loc(x), r1], dans })),
     { z: 0.0004, vRef: 0.14, aRef: (otI + itO) * (otI - itO), origine: 1 },
   );
-  const eau = new THREE.Mesh(geoEau, matiereEau({ periode: 0.45, longueur: 0.35, largeur: 1.8, pale: 0 }));
+  // Eau bleue et flèches en chevrons (demande de François, 2026-12-20 : le visuel de la vidéo Fordia, adapté au jeu) ;
+  // période 0,3 s (valeur non validée, à l'œil : un chevron tous les 4 cm environ entre les tubes, débit plein) ; nappe
+  // 0,5 (valeur non validée, à l'œil).
+  const eau = new THREE.Mesh(geoEau, matiereEau({ periode: 0.3, nappe: 0.5, pale: 0, fleches: true }));
   eau.frustumCulled = false;
   eau.renderOrder = 5; // après les pièces (transparentes ou non)
   // l'eau suit les passages du plan de coupe, entre les pièces ; celles qui ne sont pas coupées (lance, piston, ressort,
@@ -433,7 +449,20 @@ export function creerTete({ serie = 'BQ' } = {}) {
   eau.material.depthTest = false;
   eau.visible = false;
   tete.add(eau);
-  const uEau = eau.material.uniforms, TAU_SOUPAPE = tauEau[I_SOUPAPE];
+  // soupapes fermées : l'eau bute sur le haut de la pile des soupapes (elles gonflent contre le tube extérieur)
+  const uEau = eau.material.uniforms, TAU_SOUPAPE = tauEau[I_SOUPAPE - 1];
+  // temps de parcours au point x du chemin (repère du carottier, interpolé entre les points)
+  const tauAuX = (x) => {
+    for (let i = 1; i < CHEMIN.length; i++) {
+      const x0 = CHEMIN[i - 1][0], x1 = CHEMIN[i][0];
+      if ((x - x0) * (x - x1) <= 0 && x0 !== x1) return mix(tauEau[i - 1], tauEau[i], (x - x0) / (x1 - x0));
+    }
+    return x > CHEMIN[0][0] ? tauEau[0] : tauEau[tauEau.length - 1];
+  };
+  // tube vide : l'eau s'arrête sur la bille posée sur la bague indicatrice (rien ne traverse la tête) ; le chemin, tracé
+  // à grands traits, ne longe la bille qu'à partir de son milieu : l'eau va jusqu'à 0,4 rayon au-dessus de son centre
+  // (à l'œil)
+  const TAU_BILLE = tauAuX(xBilleHaut + 0.4 * rBille), TAU_FIN = tauEau[tauEau.length - 1];
   const pompeVu = debitVu(), coulantVu = debitVu(); // pompe (eau montrée) ; débit après les soupapes (traînées)
   let sautEau = true; // saut (chapitre, étape) : l'eau prend d'un coup son débit
   let rendu = null; // moteur de rendu (posé par environnement) : taille du dessin à l'écran
@@ -476,7 +505,9 @@ export function creerTete({ serie = 'BQ' } = {}) {
     ressort: [ressort, cx([ressort]), 0.2 * D, true],
     ecrouBas: [T('ecrouBas')[0], cx(T('ecrouBas')), 0.15 * D, true],
     bouchon: [T('bouchon')[0], cx(T('bouchon'), 0.5), -0.5 * D, false],
-    raccordV: [raccordVN, lcBas + 0.07, -(rodO * 0.99), false],
+    // raccord de verrouillage : près de son bas (là où portent les verrous) ; à 7 cm, son nom sortait du gros plan des
+    // verrous sur téléphone debout (3 cm, à l'œil, valeur non validée)
+    raccordV: [raccordVN, lcBas + 0.03, -(rodO * 0.99), false],
     raccordA: [raccordA, (lr1 + lcBas) / 2, rodO * 0.99, true],
     bague: [bagueN, (lr0 + lr1) / 2, otI * 0.99, true],
     exterieur: [exterieur, lr0 - 0.12, otO * 0.98, true],
@@ -492,7 +523,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const LECONS = [
     { allume: ['butees', 'boitier', 'interieur'], ouvre: ['boitier'], centre: cx(T('boitier')), largeur: 0.26, texte: 'Le haut de la tête tourne avec les tiges ; les roulements de butée (thrust bearings) du boîtier (spindle bearing housing) laissent le tube intérieur (inner tube) immobile : la carotte (core) y entre sans être tordue.' },
     { allume: ['corpsBas', 'indicatrice', 'soupapes'], ouvre: ['douille', 'corpsHaut', 'epaulement', 'corpsBas'], centre: (tLance + h0) / 2, largeur: 0.58, eau: true, texte: 'L\'eau (drilling fluid) entre dans la tête par les fenêtres des verrous, descend dans le corps, passe la bague indicatrice (landing indicator bushing) et la bille (ball), sort par les 4 trous du corps inférieur sous la bague d\'appui, longe les soupapes (shut-off valves) ouvertes, puis descend entre les deux tubes jusqu\'à la couronne.' },
-    { allume: ['broche', 'ecrou', 'rondelles'], ouvre: ['corpsBas', 'boitier', 'bouchon'], centre: (vBas + lb0) / 2, largeur: 0.24, texte: 'La broche (spindle), vissée dans le corps inférieur et bloquée par le contre-écrou (lock nut), porte le tube intérieur. Son vissage règle l\'écart du tube intérieur (inner tube gap) au fond, dans la couronne ; roc tendre ou friable : écart plus petit, sinon l\'eau lave la carotte.' },
+    { allume: ['broche', 'ecrou', 'rondelles'], ouvre: ['corpsBas', 'boitier', 'bouchon'], centre: (vBas + lb0) / 2, largeur: 0.24, texte: 'La broche (spindle), vissée dans le corps inférieur et bloquée par le contre-écrou (lock nut), porte le tube intérieur. On desserre l\'écrou et on tourne la broche : elle descend ou monte avec le tube intérieur, ce qui règle l\'écart du tube intérieur (inner tube gap) au fond, dans la couronne ; puis on resserre l\'écrou. Roc tendre ou friable : écart plus petit, sinon l\'eau lave la carotte.' },
     { allume: ['verrous', 'piston', 'raccordV'], ouvre: ['douille', 'corpsHaut'], centre: (xPivot + lcBas) / 2 + 0.01 * K_D, largeur: 0.24, texte: 'Les verrous (latches), poussés par le piston (latch piston) et son ressort, sont ouverts sous le bout du raccord de verrouillage (locking coupling) : le tube intérieur ne peut pas remonter dans les tiges pendant le forage.' },
     { allume: ['epaulement', 'bague'], ouvre: [], centre: lr1 + 0.02 * K_D, largeur: 0.24, texte: 'L\'épaulement d\'appui (landing shoulder) de la tête repose sur la bague d\'appui (landing ring), au haut du tube extérieur : c\'est lui qui porte le tube intérieur.' },
   ];
@@ -736,11 +767,13 @@ export function creerTete({ serie = 'BQ' } = {}) {
     for (const [id, b] of bouge) if (horloge - b.t > 0.4) bouge.delete(id);
   }
   /** Oublie les positions précédentes (saut d'un chapitre à l'autre : ce n'est pas un mouvement). */
-  function oublier(eauAussi = true) { precPos.clear(); precRessort.clear(); bouge.clear(); if (eauAussi) sautEau = true; }
+  function oublier(eauAussi = true) { precPos.clear(); precRessort.clear(); bouge.clear(); precReglage.saut = true; if (eauAussi) sautEau = true; }
 
   // ------------------------------------------------------------------ mise à jour
   let tLecon = 0, leconPrec = -1;
+  const precReglage = { rg: 0, ec: 0, saut: true }; // réglage de l'écart à l'image précédente (saut : pas de précédente)
   const allumes = new Set();
+  const contacts = []; // [id, verbe, dx, dy] : pièces montrées comme en mouvement à cette image (tube vide)
 
   /**
    * e = { k (retrait : null pendant le forage, 0 → 1 pendant l'ajout de tige), passe (0 → 1), debit (0 → 1), fore }.
@@ -760,6 +793,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     // câble ; glisse : lance et douille tirées ; aV : angle des verrous ; xBouche : bouche du overshot (null : caché)
     let h = 0, dz = 0, monte = 0, glisse = 0, aV = A_OUVERT, xBouche = null, aC = A_FERME, plein = true, billeHaut = false, passeBille = 0;
     let visibleTete = true;
+    contacts.length = 0;
     if (k == null) {
       const ferme = entre(passe, 0.96, 1);
       dz = DV * ferme;
@@ -786,11 +820,11 @@ export function creerTete({ serie = 'BQ' } = {}) {
       h = (DV + TR) * entre(k, 0.005, 0.065) + (RECUL - DV - TR) * entre(k, 0.068, 0.095);
       dz = Math.max(-TR, DV - h);
       const casse = k >= 0.066;
-      allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur');
+      allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur', 'bouchon'); // bouchon : pièce de la tête nommée dans la vidéo Fordia
       ouvrir('boitier', 'bouchon'); // le ressort et l'écrou du bas sont dans le boîtier et le bouchon
       texte = casse
-        ? `Le tube intérieur s'appuie dans la couronne (bit) : la force des tiges passe par la couronne et casse la carotte (core). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser une carotte B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour une carotte B ; pas de chiffre pour une carotte ${P.taille}, plus grosse.`}`
-        : 'Fin de passe : on lève les tiges. Le tube intérieur, retenu par la carotte (core), reste en place : les soupapes (shut-off valves) se rouvrent, puis le ressort de compression (compression spring) s\'écrase entre l\'écrou du bas et le roulement.';
+        ? `Le tube intérieur s'appuie sur l'épaulement dans la couronne (bit) : la force des tiges passe par la couronne et casse la carotte (core). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser une carotte B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour une carotte B ; pas de chiffre pour une carotte ${P.taille}, plus grosse.`}`
+        : 'Fin de passe : on lève les tiges et le tube extérieur (outer tube). Le tube intérieur, retenu par la carotte (core), reste en place : les soupapes (shut-off valves) se rouvrent, puis le ressort de compression (compression spring) s\'écrase entre l\'écrou du bas et le roulement, jusqu\'à ce que le tube intérieur s\'appuie sur l\'épaulement dans la couronne (bit).';
       centre = X_RESSORT; largeur = 0.3; plan = 'retrait';
     } else if (k < 0.66) {
       h = RECUL;
@@ -798,14 +832,14 @@ export function creerTete({ serie = 'BQ' } = {}) {
       const xArrive = tLance + 0.012 - X_POINTE + 0.004; // bouche du overshot quand ses crochets touchent la lance
       if (k < 0.34) {
         allume('overshot');
-        texte = 'Le overshot (Excore II) descend dans les tiges au bout du câble (wireline). Trou descendant : il descend par son poids ; trou montant : on le pousse avec l\'eau de la pompe.';
+        texte = 'Le overshot de surface (Excore II) descend dans les tiges au bout du câble (wireline), par son poids, dans un trou descendant. Trou à plat ou montant : on prend un overshot souterrain, poussé par l\'eau de la pompe.';
         // vite dans les tiges, puis plus lentement à l'approche de la tête ; la caméra l'attend, puis le suit
         xBouche = xArrive + 2.6 * (1 - entre(k, 0.12, 0.34)) ** 2;
         centre = Math.min(xArrive + 2.2, Math.max(tLance + 0.06 * K_D, xBouche + 0.02 * K_D)); largeur = 0.34; plan = 'overshot';
       } else if (k < 0.36) {
         allume('cliquets', 'lance');
         ouvrir('overshot'); // les cliquets sont dans la tête du overshot
-        texte = 'Les cliquets de levage (lifting dogs) du overshot glissent sur le cône de la lance (spearhead), s\'écartent, puis se referment sous sa tête : le overshot tient la tête du tube intérieur.';
+        texte = 'Les cliquets de levage (lifting dogs) du overshot, des crochets qui pivotent sur leur axe (pivot pin), glissent sur le cône de la lance (spearhead), s\'écartent, puis leur ressort (dog spring) les referme sous sa tête : le overshot tient la tête du tube intérieur.';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, 0.358));
         centre = tLance - 0.02 * K_D; largeur = 0.24; plan = 'cliquets';
       } else {
@@ -815,7 +849,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         xBouche = xBoucheTient + glisse;
         aV = mix(A_OUVERT, A_REPLIE, entre(glisse / (0.45 * D), 0.2, 1));
         if (k < 0.42) {
-          allume('douille', 'verrous', 'piston', k < 0.395 ? 'raccordV' : 'bague');
+          allume('douille', 'verrous', 'piston', 'corpsHaut', k < 0.395 ? 'raccordV' : 'bague'); // corps des verrous : nommé dans la vidéo Fordia
           ouvrir('douille', 'corpsHaut', 'overshot');
           texte = 'Le câble tire la lance : la base de lance et la douille de rétraction (latch retracting case) montent et replient les verrous (latches), qui repoussent le piston (latch piston). Libérée du raccord de verrouillage (locking coupling), la tête quitte la bague d\'appui (landing ring).';
           centre = (xPivot + tLance) / 2; largeur = 0.3; plan = 'verrous';
@@ -827,15 +861,29 @@ export function creerTete({ serie = 'BQ' } = {}) {
         }
       }
     } else {
-      // tube vide : pompé dans les tiges, puis posé et verrouillé
+      // tube vide : pompé dans les tiges, posé (chapitre 17), coup de pression (18), verrous ouverts (19). Vidéo Fordia
+      // 2:45 à 3:13 : le tube arrive et s'arrête net quand l'épaulement d'appui (landing shoulder) touche la bague d'appui
+      // (landing ring) ; coup de pression de l'indicateur ; puis les verrous (latches) s'ouvrent sous le bas du raccord de
+      // verrouillage (locking coupling) et le tube ne peut plus remonter (3:03).
       plein = false;
-      h = RECUL * (1 - entre(k, 0.9, 0.97));
-      // pompé à vitesse régulière ; il s'arrête net quand l'épaulement touche la bague d'appui
-      monte = 2.6 * (1 - entre(k, 0.68, 0.86));
+      // tiges redescendues à la fin, une fois le tube verrouillé (k 0,955 à 0,995)
+      h = RECUL * (1 - entre(k, 0.955, 0.995));
+      // pompé à vitesse régulière, vite dans les tiges (chapitre 16, k 0,68 → 0,8), plus lentement les derniers 30 cm
+      // pour qu'on le voie arriver (chapitre 17) ; il s'arrête net quand l'épaulement touche la bague d'appui (K_POSE).
+      // Vitesses à l'œil, valeurs non validées.
+      const K_POSE = 0.85, APPROCHE = 0.3;
+      monte = k < 0.8 ? APPROCHE + (2.6 - APPROCHE) * (0.8 - k) / 0.12 : APPROCHE * Math.max(0, K_POSE - k) / (K_POSE - 0.8);
+      // tentative de remontée (chapitre 19, k 0,93 à 0,95) : la carotte pousserait le tube vers le haut ; le bec des
+      // verrous ouverts bute contre le bas du raccord de verrouillage, 0,5 mm plus haut (jeu de lcBas) : il ne monte pas plus
+      const essai = k > 0.93 ? Math.sin(Math.PI * entre(k, 0.93, 0.952)) : 0;
+      if (essai > 0) monte = (lcBas - hautBec) * Math.min(1, 1.6 * essai);
       visibleTete = k >= 0.68;
       billeHaut = k < 0.885;
       passeBille = entre(k, 0.885, 0.9);
-      aV = monte > 0.004 ? A_ALESAGE : mix(A_ALESAGE, A_OUVERT, entre(k, 0.86, 0.872));
+      // verrous : pressés contre l'alésage tant que le tube descend et pendant le coup de pression, puis ils s'ouvrent
+      // sous le raccord de verrouillage, poussés par le piston et son ressort (k 0,903 à 0,925)
+      const ouvre = entre(k, 0.903, 0.925);
+      aV = mix(A_ALESAGE, A_OUVERT, ouvre);
       if (k < 0.68) {
         allume('bague');
         texte = 'Pendant ce temps, à la surface : le tube plein sort des tiges et part à la table à carottes (core table) ; un tube vide (empty inner tube) est enfilé, puis la nouvelle tige (rod) est ajoutée. Au fond, la bague d\'appui (landing ring) attend le tube vide.';
@@ -846,19 +894,34 @@ export function creerTete({ serie = 'BQ' } = {}) {
         texte = 'Tube vide en route (pumping in) : la pompe le pousse dans les tiges. La bille (ball) est posée sur la bague indicatrice (landing indicator bushing) : l\'eau ne traverse pas la tête, elle la pousse comme un piston.';
         centre = xBilleHaut + monte; largeur = 0.3; plan = 'pompage';
       } else if (k < 0.86) {
-        allume('verrous', 'raccordV');
-        texte = 'Le tube vide arrive : ses verrous (latches) frottent contre l\'intérieur des tiges et du raccord de verrouillage (locking coupling) ; ils ne peuvent pas encore s\'ouvrir.';
-        centre = Math.max(lr1 + 0.09 * K_D, xPivot + monte); largeur = 0.32; plan = 'arrive';
+        // gros plan sur la bague d'appui : la caméra suit l'épaulement, puis s'arrête à 6 cm de la bague (le tube entre
+        // dans le cadre fixe et s'arrête net) ; le cadre se resserre à l'approche (valeurs à l'œil, non validées)
+        const pose = k >= K_POSE;
+        allume('epaulement', 'bague');
+        texte = pose
+          ? 'Arrêt net : l\'épaulement d\'appui (landing shoulder) de la tête touche la bague d\'appui (landing ring), au haut du tube extérieur. Le tube vide est posé au fond, dans le tube extérieur.'
+          : 'Le tube vide arrive, poussé par l\'eau de la pompe. Ses verrous (latches) frottent contre l\'intérieur des tiges et du raccord de verrouillage (locking coupling) ; l\'épaulement d\'appui (landing shoulder) approche de la bague d\'appui (landing ring).';
+        centre = lr1 + 0.015 * K_D + Math.max(0, monte - 0.06 * K_D);
+        largeur = 0.17 + Math.min(0.13, Math.max(0, monte - 0.06 * K_D));
+        plan = 'arrive';
+        if (pose) contacts.push(['epaulement', 'se pose', 1, 0], ['bague', 'l\'arrête', -1, 0]);
       } else if (k < 0.9) {
-        allume('epaulement', 'bague', 'bille', 'indicatrice');
+        allume('bille', 'indicatrice', 'epaulement', 'bague');
         ouvrir('corpsBas', 'epaulement');
-        texte = 'Posé : l\'épaulement (landing shoulder) touche la bague d\'appui (landing ring) et ferme le passage autour de la tête. La pression monte jusqu\'à ce que la bille (ball) force la bague indicatrice de 600 psi (landing indicator bushing) et passe dessous : la pression retombe. Ce coup de pression dit au foreur que le tube est posé.';
-        centre = lr1 + 0.03 * K_D; largeur = 0.24; plan = 'pose';
+        texte = 'Posé : l\'épaulement (landing shoulder) sur la bague d\'appui (landing ring) ferme le passage autour de la tête. La pression monte jusqu\'à ce que la bille (ball) force la bague indicatrice de 600 psi (landing indicator bushing) et passe dessous : la pression retombe. Ce coup de pression dit au foreur que le tube est posé.';
+        centre = lr1 + 0.03 * K_D; largeur = 0.2; plan = 'pose';
+        if (passeBille > 0.02 && passeBille < 0.98) contacts.push(['bille', 'passe', 1, 0], ['indicatrice', 'cède', 0, -1]);
       } else {
         allume('verrous', 'raccordV', 'piston');
         ouvrir('douille', 'corpsHaut');
-        texte = 'Les verrous (latches) se sont ouverts sous le raccord de verrouillage (locking coupling), poussés par le piston (latch piston) : le tube est verrouillé. Mal verrouillé, il remonterait dans les tiges en forant. Les tiges redescendent, le forage peut reprendre.';
-        centre = (xPivot + lcBas) / 2 + 0.01 * K_D; largeur = 0.26; plan = 'verrouille';
+        if (k < 0.93) {
+          texte = 'Les verrous (latches) s\'ouvrent sous le bas du raccord de verrouillage (locking coupling) : le piston des verrous (latch piston) et son ressort les poussent vers l\'extérieur. Le tube est verrouillé.';
+          if (ouvre > 0.02 && ouvre < 0.98) contacts.push(['verrous', 's\'ouvrent', 0, 1], ['piston', 'pousse', -1, 0]);
+        } else if (k < 0.955) {
+          texte = 'Le tube ne peut plus remonter : si la carotte (core) le pousse vers le haut, le bec des verrous (latches) bute contre le bas du raccord de verrouillage (locking coupling). Mal verrouillé, il remonterait dans les tiges en forant (vidéo Fordia 3:03).';
+          if (essai > 0.05) contacts.push(['verrous', 'butent', -1, 0], ['raccordV', 'retient', 1, 0]);
+        } else texte = 'Tube verrouillé : les tiges redescendent, la couronne revient au fond du trou ; le forage peut reprendre.';
+        centre = (xPivot + lcBas) / 2 + 0.006 * K_D; largeur = k < 0.955 ? 0.17 : 0.24; plan = 'verrouille';
       }
     }
 
@@ -867,7 +930,14 @@ export function creerTete({ serie = 'BQ' } = {}) {
     tete.visible = visibleTete;
     tete.position.x = h0 + h + monte;
     // tube intérieur (dz, par rapport à la tête) : avant la casse, il reste où la carotte le tient pendant que la tête monte
-    gBas.position.x = dz;
+    // réglage de l'écart (e.reglage, séquence de la coupe) : la broche dévissée descend (vers la couronne, −x ici) avec
+    // tout ce qu'elle porte (pile des soupapes, roulements, ressort, écrou du bas, tube intérieur) ; le contre-écrou tourne
+    // sur place (desserré, puis resserré)
+    const R_ = e.reglage, rg = R_?.tete ? R_.reglage : 0;
+    gBas.position.x = dz - rg;
+    tournerAxe(broche, R_?.tete ? -R_.tours * 2 * Math.PI : 0, -rg);
+    tournerAxe(ecrouBas, 0, -rg);
+    tournerAxe(ecrou, R_?.tete ? -R_.ecrou * 2.5 * Math.PI : 0); // 1 tour 1/4 (valeur non validée)
     gLance.position.x = glisse;
     for (const v of verrous) v.rotation.z = -v.userData.s * aV;
     // piston repoussé par les verrous qui se replient (course 0,35 D, valeur non validée) ; son ressort s'écrase
@@ -875,11 +945,11 @@ export function creerTete({ serie = 'BQ' } = {}) {
     piston.position.x = pPiston - p;
     etirer(ressortP, loc(bRessortP.min.x), loc(bRessortP.max.x), loc(bRessortP.min.x), loc(bRessortP.max.x) - p, pRessortP);
     // ressort de compression : de l'écrou du bas (fixe) au roulement qui le coiffe (suit le tube intérieur)
-    etirer(ressort, loc(bRessort.min.x), loc(bRessort.max.x), loc(bEcrouBas.max.x), loc(hautRessort) + dz, pRessort);
+    etirer(ressort, loc(bRessort.min.x), loc(bRessort.max.x), loc(bEcrouBas.max.x) - rg, loc(hautRessort) + dz - rg, pRessort);
     // soupapes : la pile monte avec le boîtier (dz > 0) ; contre le contre-écrou, les soupapes s'écrasent et gonflent
     const leve = Math.max(0, dz), ecrase = Math.max(0, leve - jeuPile);
     const nS = pile.filter((q) => q.soupape).length;
-    let curseur = pile[0].a0 + leve;
+    let curseur = pile[0].a0 + leve - rg;
     const gonfle = 1 + (GONFLE_MAX - 1) * Math.min(1, ecrase / ECRASE_MAX);
     for (const q of pile) {
       const ep0 = q.a1 - q.a0;
@@ -913,23 +983,42 @@ export function creerTete({ serie = 'BQ' } = {}) {
       for (const c of cliquets) c.rotation.z = -c.userData.s * aC;
     }
 
-    // ---------------- eau : par la tête quand le tube est posé et que la pompe tourne ; arrêtée par les soupapes
-    // (soupapes fermées : les traînées s'arrêtent, l'eau au-delà des soupapes ne coule plus et s'efface)
+    // ---------------- eau (chevrons bleus) : par la tête quand le tube est posé et que la pompe tourne
+    // - tube plein : les soupapes ferment ; l'eau ralentit, s'arrête et se tasse en amont (bleu foncé, chevrons serrés),
+    //   plus rien en aval ;
+    // - tube vide pompé, puis posé : la bille ferme la tête ; l'eau pousse derrière la tête comme un piston et se tasse sur
+    //   la bille ; quand la bille passe la bague indicatrice, l'eau repart et traverse la tête (front qui avance).
     const soupape = Math.min(1, Math.max(0, dz) / DV);
     const pose = k == null || k > 0.9 || k < 0.36; // tube en place (jusqu'à ce que les verrous se replient)
-    const pompe = pompeVu.maj(pose ? (e.debit ?? 0) : 0, dt, sautEau);
-    const coulant = coulantVu.maj((e.debit ?? 0) * (1 - soupape), dt, sautEau);
+    const vide = !plein && k <= 0.9; // tube vide en route ou qui se pose : la bille ferme la tête jusqu'à ce qu'elle passe
+    const ouvreBille = vide ? entre(passeBille, 0.55, 1) : 1; // la bille sort de la bague indicatrice : l'eau repart
+    const posee = vide && monte <= 0.004; // arrivée : plus de pompage du tube, la pression monte sur la bille
+    // débit dans la tête : arrêté par les soupapes ; tube vide : l'eau suit la tête (lente reptation des chevrons,
+    // 0,25 du débit, valeur non validée, à l'œil), s'arrête quand le tube est posé, repart quand la bille passe
+    const dTete = vide ? (posee ? 0 : 0.25) * (1 - ouvreBille) + ouvreBille : 1 - soupape;
+    const pompe = pompeVu.maj(pose || vide ? (e.debit ?? 0) : 0, dt, sautEau);
+    const coulant = coulantVu.maj((e.debit ?? 0) * dTete, dt, sautEau);
     sautEau = false;
-    eau.visible = pose && visibleTete && pompeVu.opacite > 0.004;
+    eau.visible = (pose || vide) && visibleTete && pompeVu.opacite > 0.004;
     if (eau.visible) {
       uEau.uT.value = (uEau.uT.value + dt * coulant) % (2000 * uEau.uPeriode.value);
       uEau.uOpacite.value = pompeVu.opacite;
       uEau.uPale.value = entier ? 0.6 : 0;
-      uEau.uTrainees.value = pompe > 0 ? 0.35 + 0.65 * Math.min(1, coulant / 0.15) : 0; // arrêtées : plus pâles
-      uEau.uCoupure.value = TAU_SOUPAPE;
-      uEau.uCoupureA.value = 1 - entre(soupape, 0.3, 0.8);
-      // passages minces à l'écran (entre les tubes) : au moins 3 px de large (valeur non validée, à l'œil)
-      if (rendu) { rendu.getDrawingBufferSize(uEau.uEcran.value); uEau.uMinPx.value = 3 * rendu.getPixelRatio(); }
+      uEau.uTrainees.value = pompe > 0 ? 1 : 0; // arrêtés, les chevrons restent : ils montrent où l'eau pousse
+      if (vide) {
+        // front de l'eau : sur la bille, puis il descend jusqu'au bout du chemin quand la bille est passée
+        uEau.uCoupure.value = mix(TAU_BILLE, TAU_FIN + 0.01, ouvreBille);
+        uEau.uCoupureA.value = 0;
+        uEau.uTasse.value = (1 - entre(passeBille, 0.4, 0.8)) * (posee ? 1 : 0.6);
+        uEau.uTasseL.value = 0.25; // (valeur non validée, à l'œil)
+      } else {
+        uEau.uCoupure.value = TAU_SOUPAPE;
+        uEau.uCoupureA.value = 1 - entre(soupape, 0.3, 0.8);
+        uEau.uTasse.value = entre(soupape, 0.2, 0.9);
+        uEau.uTasseL.value = 0.35; // (valeur non validée, à l'œil)
+      }
+      // passages minces à l'écran (entre les tubes) : au moins 6 px de large (valeur non validée, à l'œil)
+      if (rendu) { rendu.getDrawingBufferSize(uEau.uEcran.value); uEau.uPx.value = rendu.getPixelRatio(); uEau.uMinPx.value = 6 * uEau.uPx.value; }
     }
 
     // ---------------- cliquets coupés à l'alésage (plans dans le repère du monde)
@@ -937,6 +1026,20 @@ export function creerTete({ serie = 'BQ' } = {}) {
     for (const [piv, { local, monde }] of planesCliquet) monde.copy(local).applyMatrix4(ov.matrixWorld);
 
     mouvements(dt);
+    // pièces qui se touchent ou qu'on pousse sans qu'elles se déplacent assez pour compter « en mouvement » (bague
+    // d'appui qui arrête le tube, verrous qui butent, piston qui pousse) : orange, flèche et mot quand même
+    for (const [id, verbe, dx, dy] of contacts) bouge.set(id, { dx, dy, verbe, t: horloge, groupe: null, vx: 0 });
+    // réglage de l'écart : la broche et le contre-écrou tournent ; leur nom dit ce qu'ils font (la rotation autour de l'axe
+    // ne se lit pas comme un glissement), flèche le long de l'axe (x vers la couronne)
+    if (dt > 0) {
+      const ec = R_?.tete ? R_.ecrou : 0, vB = (rg - precReglage.rg) / dt, vE = (ec - precReglage.ec) / dt;
+      const saut = precReglage.saut || Math.abs(rg - precReglage.rg) > 0.001 || Math.abs(ec - precReglage.ec) > 0.2; // saut : pas un mouvement
+      precReglage.rg = rg; precReglage.ec = ec; precReglage.saut = false;
+      if (saut) { bouge.delete('ecrou'); bouge.delete('broche'); } else {
+        if (Math.abs(vE) > 0.05) bouge.set('ecrou', { dx: vE > 0 ? -1 : 1, dy: 0, verbe: vE > 0 ? 'se desserre' : 'se resserre', t: horloge, groupe: null, vx: 0 });
+        if (Math.abs(vB) > 0.0003) bouge.set('broche', { dx: vB > 0 ? 1 : -1, dy: 0, verbe: vB > 0 ? 'tourne et descend' : 'tourne et remonte', t: horloge, groupe: null, vx: 0 });
+      }
+    }
     for (const id of soulignes) if (!bouge.has(id)) soulignes.delete(id); // arrêtée : plus soulignée
     surbrillance();
     // trait orange et hachures des coupes : même largeur et même pas à l'écran, quelle que soit la finesse du rendu
@@ -988,6 +1091,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
 // Profils de heads.js (unités D) : verrou Excore autour de son axe ([u, v]), lance ([rayon, x] au-dessus du haut de la
 // base de lance). Servent à la vue « Tête » (creerTete) et à la coupe du trou (piecesCoupe).
 const PROFIL_VERROU = [[-0.12, -0.1], [0.1, -0.14], [1.2, 0.04], [1.36, 0.26], [1.36, 0.6], [1.18, 0.62], [1.04, 0.36], [0.25, 0.16], [-0.12, 0.12]];
+// course du manchon de libération du overshot, poussé à la main pour le décrocher (m, valeur non validée)
+const COURSE_MANCHON = 0.03;
 const PROFIL_LANCE = [[0.29, 0.02], [0.29, 0.12], [0.19, 0.18], [0.19, 0.4], [0.37, 0.48], [0.37, 0.54], [0.08, 0.91], [0, 0.95]];
 // Pièces de la tête qui glissent avec la lance quand le overshot tire (lance, base, douille de rétraction, goupilles).
 const ROLES_LANCE = ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance', 'douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase'];
@@ -1247,6 +1352,7 @@ function basCarottier(modele, parRef, boite, P, Z) {
     exterieur: { bas: bExt.min.x - xFace, plein: bAles.max.x - xFace, rFilet: (Z.outer[0] / 2) * 0.93 },
     interieur: { bas: bInt.min.x - xFace + monte, plein: bBoit.max.x - xFace + monte, rFilet: (Z.inner[0] / 2) * 0.95 },
     monte,
+    ecart: ECART_TUBE, // écart du tube intérieur dans la coupe (m)
   };
 }
 
@@ -1398,15 +1504,29 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     assemblage.position.x = bouche;
     const groupe = new THREE.Group();
     groupe.add(assemblage);
+    // manchon de libération (release sleeve) : il coulisse vers la bouche pour ouvrir les cliquets (à la main, en
+    // surface) ; cliquets ouverts : pointes des crochets dégagées de la tête de la lance (2 mm, valeur non validée)
+    // (seules : scène de la foreuse ; chaque manchon dans un groupe qui coulisse le long de l'axe du overshot)
+    const manchons = !seules ? [] : parRef(refO, P.O.manchon).map((m) => {
+      const g = new THREE.Group();
+      m.parent.add(g);
+      g.updateMatrixWorld(true);
+      g.attach(m);
+      return g;
+    });
+    const A_OUVERT = angle(Math.max(...PROFIL_LANCE.map(([r]) => r)) * D + 0.002);
     return {
-      groupe, bouche, haut, parts: assemblage.userData.parts, cliquets,
+      groupe, bouche, haut, parts: assemblage.userData.parts, cliquets, manchons,
       /** ecart : hauteur (m) du overshot au-dessus de la place où il tient la lance ; ses cliquets s'écartent sur la tête
-       *  de la lance, puis se referment dessous. */
-      poser(ecart = 0) {
+       *  de la lance, puis se referment dessous. libere (0 → 1) : le manchon de libération poussé vers la bouche
+       *  (course : COURSE_MANCHON) ouvre les cliquets. */
+      poser(ecart = 0, libere = 0) {
         const xP = Math.max(0, ecart) - bouche + xPointe;
         const r = Math.max(rLance(xP), rLance(xP + 0.003));
-        const a = r > 0 ? Math.max(A_FERME, angle(r + 0.0004)) : A_FERME;
+        let a = r > 0 ? Math.max(A_FERME, angle(r + 0.0004)) : A_FERME;
+        a += (A_OUVERT - a) * Math.max(0, Math.min(1, libere));
         for (const c of cliquets) c.rotation.z = -c.userData.s * a;
+        for (const m of manchons) m.position.x = -COURSE_MANCHON * Math.max(0, Math.min(1, libere));
       },
     };
   }

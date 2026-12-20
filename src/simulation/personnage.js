@@ -588,7 +588,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   penche: rad (facultatif : le tronc penché de cet angle au lieu de se pencher de lui-même vers les mains),
    *   penchePlus: rad (facultatif : ajouté au penché du tronc, pour se baisser sous une charge), plie: m (facultatif :
    *   bassin descendu d'autant, genoux pliés),
-   *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit) }.
+   *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit),
+   *   assis: Vector3 (facultatif : bassin posé à ce point, sur une chaise ; les jambes vont de là aux pieds) }.
    */
   function poser(e) {
     derniere = objet.userData.pose = e; // (la dernière pose demandée : sondes d'essai)
@@ -640,6 +641,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     }
     monte.y = y;
     B.y = y + (e.bob || 0) - (e.plie || 0); // (plie : il fléchit les genoux, pieds à plat)
+    if (e.assis) { B.copy(e.assis); B.y += e.bob || 0; monte.y = B.y; } // assis : bassin posé sur l'assise
     // le modèle est tourné du cap, son bassin sur B (qCap : avec la rotation du bassin en marchant ; les pieds n'en
     // tournent pas)
     qCapI.copy(qCap).invert();
