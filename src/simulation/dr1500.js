@@ -29,7 +29,8 @@ import * as THREE from 'three';
 import { buildProcedural } from '../viewer/assembly.js';
 import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/dr1500-u/index.js';
-import { TILT, TABLE, AXIS_Y, RODS, CHUCK, HEAD } from '../models/dr1500-u/layout.js';
+import { TILT, TABLE, AXIS_Y, RODS, CHUCK, HEAD, POULIE } from '../models/dr1500-u/layout.js';
+import { PF } from '../models/dr1500-u/parts/_structure.js';
 import { pattesExtension, plaqueAncrage } from '../models/dr1500-u/parts/ensemble-pieces.js';
 import * as shapes from '../viewer/shapes.js';
 import { fondre } from './fusion.js';
@@ -43,6 +44,8 @@ import { creerPersonnage, allure } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
+import { creerRecupDR } from './recup-dr.js';
+import { CABLE_R } from '../models/dr1500-u/pose.js';
 
 const IN = 0.0254;
 const C = TABLE.travel; // course de 60 po
@@ -123,12 +126,17 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // le reste bascule ; table et tête suivent l'avance ; le mandrin tourne.
   const fixe = [], bascule = [], table = [], mandrin = [];
   racine.updateMatrixWorld(true);
+  // Câble du treuil (pose.js cableTreuil) : retiré de la fusion, refait vivant (recup-dr.js) : il suit le overshot et
+  // s'écarte quand une tige ou le tube intérieur passe derrière le mât. On garde ses points (repère du mât au repos).
+  let cableTreuil = null;
+  const estCable = (o) => o.geometry?.type === 'TubeGeometry' && Math.abs(o.geometry.parameters.radius - CABLE_R) < 1e-6 && o.geometry.parameters.path?.curves?.length > 10;
   for (const p of racine.children) {
     const ref = p.userData.partRef;
     if (ref === '8' || ref === '9') continue;
     p.traverse((o) => {
       if (!o.isMesh || Array.isArray(o.material)) return;
       for (let q = o; q; q = q.parent) if (!q.visible) return;
+      if (!cableTreuil && estCable(o)) { cableTreuil = o; return; }
       if (ref === '13' || ref === '15' || ref === 'pattes-sim') fixe.push(o);
       else if (ref === '2' || ref === '3') (dans(o, 'P018') ? mandrin : table).push(o);
       else bascule.push(o);
@@ -141,6 +149,18 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   gB.matrixAutoUpdate = false;
   gB.matrix.makeTranslation(TILT.x[0], TILT.y, 0).multiply(new THREE.Matrix4().makeRotationZ(BASCULE)).multiply(new THREE.Matrix4().makeTranslation(-TILT.x[0], -TILT.y, 0));
   for (const m of fondre(bascule, racine)) gB.add(m);
+  // points du câble jusqu'à la sortie de la poulie arrière #2 (début de la tangente commune vers la poulie avant)
+  const cableFixe = [];
+  let cableMat = null;
+  if (cableTreuil) {
+    cableMat = cableTreuil.material;
+    const Mc = new THREE.Matrix4().copy(racine.matrixWorld).invert().multiply(cableTreuil.matrixWorld);
+    const cs = cableTreuil.geometry.parameters.path.curves, pts = [cs[0].v1, ...cs.map((c) => c.v2)].map((v) => v.clone().applyMatrix4(Mc));
+    const cAr = [POULIE.pos[0] + PF.lower[0], POULIE.pos[1] + PF.lower[1]], rP = POULIE.r + CABLE_R;
+    let fin = 0;
+    pts.forEach((v, i) => { if (Math.abs(Math.hypot(v.x - cAr[0], v.y - cAr[1]) - rP) < 0.004) fin = i; });
+    cableFixe.push(...pts.slice(0, fin + 1));
+  }
   const gT = new THREE.Group();
   for (const m of fondre(table, racine)) gT.add(m);
   const gM = new THREE.Group(); // mandrin : tourne autour de l'axe de forage
@@ -298,7 +318,23 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const CHEMIN_A = [[-4.28, 0.62], [-4.5, 0.28], [-4.35, -0.12], [-3.7, -0.32], [-3.0, -0.31], [-2.1, -0.12]];
   const POSTE_A = new THREE.Vector3(-1.25, 0, 0.25);
   const CAP_A = 0.95; // vers la tête (cap 0 : +z)
-  const enc = creerEnceinte(porte, { chemin: CHEMIN_A });
+  // Plancher secondaire de 18 po (décor) : dessus haut (0,69 m) et marche (0,46 m), relevés sur le décor ; bords
+  // adoucis sur 8 cm (les pieds ne sautent pas d'une hauteur à l'autre). L'aide-foreur y monte pour le overshot et le
+  // tube intérieur ; il ralentit sur la marche.
+  const PLANCHERS = [
+    { x0: -0.72, x1: 0.9, z0: -0.3, z1: 0.5, y: 0.69 },
+    { x0: -1.1, x1: -0.72, z0: -0.3, z1: 0.5, y: 0.46 },
+    { x0: -1.1, x1: 1.0, z0: -0.7, z1: -0.3, y: 0.46 }, // (jusqu'au bord du dessus haut : relevé au rayon vertical)
+  ];
+  const solPl = (x, z) => {
+    let y = SOL_PL;
+    for (const P of PLANCHERS) {
+      const dx = Math.max(P.x0 - x, 0, x - P.x1), dz = Math.max(P.z0 - z, 0, z - P.z1);
+      y = Math.max(y, mix(P.y, SOL_PL, lisse(Math.hypot(dx, dz) / 0.08)));
+    }
+    return y;
+  };
+  const enc = creerEnceinte(porte, { chemin: CHEMIN_A, lent: (x) => 1 - 0.45 * (1 - lisse((Math.abs(x + 0.9) - 0.2) / 0.15)) });
   const S_MARCHE = enc.sortie(POSTE_A, CAP_A); // étape 1 : avant la mise en marche
   /**
    * Aide-foreur et porte à l'instant t de l'étape (b : enc.etat()) : à l'étape 1, signe du foreur, sortie, porte
@@ -307,6 +343,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
    */
   function enceinteA(etape, t, b) {
     b.signe = null; b.dedans = false; b.bloc = null;
+    if (etape === 4) return recup.enceinte4(t, b);
     if (etape !== 0) return enc.dehors(b);
     S_MARCHE.pose(Math.min(t, S_MARCHE.duree), b);
     if (t < S_MARCHE.duree) b.bloc = S_MARCHE;
@@ -324,69 +361,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
 
   const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
   vivant.add(aide.objet);
-  const solA = () => SOL_PL;
-  const _ta = { p: new THREE.Vector3(), cap: 0, d: 0, b: enc.etat() }, _tb = { p: new THREE.Vector3(), cap: 0, d: 0, b: enc.etat() };
-  const _aDir = new THREE.Vector3(), _af = new THREE.Vector3(), _ag = new THREE.Vector3(), _ad = new THREE.Vector3(), _ap = new THREE.Vector3();
-  const HAUT = new THREE.Vector3(0, 1, 0);
-  const epA = [new THREE.Vector3(), new THREE.Vector3()]; // épaules (estimées)
-  const pasAide = { pieds: [new THREE.Vector3(), new THREE.Vector3()], centre: new THREE.Vector3(), bob: 0, phase: 0, ampleur: 0 };
-  const mainsA = [new THREE.Vector3(), new THREE.Vector3()];
-  const regardA = new THREE.Vector3();
-  const prisesA = [0, 1].map(() => ({ point: new THREE.Vector3(), axe: new THREE.Vector3() }));
-  const poseAide = { pieds: pasAide.pieds, centre: pasAide.centre, cap: 0, bob: 0, mains: [null, null], poids: [1, 1], prises: [null, null], serre: [1, 1], regard: regardA, balance: pasAide, souffle: 0 };
-  /** Trajet de l'aide-foreur à l'instant t de l'étape : position au sol, cap, pas faits ; out.b : porte, mains, regard. */
-  function trajetAide(t, out) {
-    const b = enceinteA(e.etape, t, out.b);
-    out.p.copy(b.p); out.cap = b.cap; out.d = b.d;
-    return out;
-  }
-  /** Pose de l'aide-foreur : pas (vitesse et sens sur ±0,12 s), mains sur la poignée et le bouton du verrou, salut,
-   *  regard (repris de la STM-1500, sans les tubes). */
-  function poserAide(temps) {
-    const t = e.t;
-    trajetAide(t + 0.12, _tb);
-    const dPlus = _tb.d;
-    _aDir.copy(_tb.p);
-    trajetAide(Math.max(0, t - 0.12), _tb);
-    const v = (dPlus - _tb.d) / (t + 0.12 - Math.max(0, t - 0.12));
-    _aDir.sub(_tb.p).setY(0);
-    trajetAide(t, _ta);
-    const dep = _aDir.length(), kd = Math.min(1, dep / 0.06);
-    // part des pas qui le fait avancer (le reste : il tourne sur place) : le pied posé reste fixe au sol (allure) ;
-    // petits pas quand il tourne sur place (ampleur réglée sur la vitesse d'avance, comme pour la STM-1500)
-    const rho = dPlus - _tb.d > 1e-4 ? Math.min(1, dep / (dPlus - _tb.d)) : 0;
-    const vPas = Math.min(v, dep / (t + 0.12 - Math.max(0, t - 0.12)) + 0.3);
-    _aDir.multiplyScalar(dep > 1e-9 ? kd / dep : 0).addScaledVector(_af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), 1 - kd);
-    allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
-    const f = _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), g = _ag.set(f.z, 0, -f.x); // devant, gauche
-    for (let i = 0; i < 2; i++) epA[i].copy(_ta.p).addScaledVector(g, (i ? -1 : 1) * aide.mesures.demiEpaules).setY(SOL_PL + aide.mesures.hauteurEpaule);
-    const poitrine = _ap.copy(epA[0]).add(epA[1]).multiplyScalar(0.5).addScaledVector(HAUT, -0.1);
-    const { mains, poids, prises } = poseAide;
-    mains[0] = mains[1] = null; poids[0] = poids[1] = 1; prises[0] = prises[1] = null;
-    // main i refermée sur l'axe dir au point pt (poignée, bouton du verrou) : poignet un peu avant le point tenu
-    const serrer = (i, pt, dir) => {
-      prisesA[i].point.copy(pt); prisesA[i].axe.copy(dir); prises[i] = prisesA[i];
-      return mainsA[i].copy(pt).addScaledVector(_ad.subVectors(poitrine, pt).normalize(), 0.075);
-    };
-    const b = _ta.b;
-    if (b.wG > 0) { mains[0] = serrer(0, b.gauche.point, b.gauche.axe); poids[0] = b.wG; }
-    if (b.wD > 0) { mains[1] = serrer(1, b.droite.point, b.droite.axe); poids[1] = b.wD; }
-    if (b.salut > 0) { // main droite levée, ouverte : il a compris le signe du foreur
-      mains[1] = mainsA[1].copy(epA[1]).addScaledVector(f, 0.3).addScaledVector(HAUT, 0.36).addScaledVector(g, -0.2);
-      poids[1] = b.salut; prises[1] = null;
-    }
-    if (b.regard === 'foreur') regardA.copy(foreur.articulations.tete);
-    else if (b.regard === 'poignee' && porte) porte.poignee(b.ouvre, b.verrou, regardA);
-    else if (b.regard === 'bouton' && porte) porte.bouton(b.ouvre, b.verrou, regardA);
-    else if (b.regard === 'voyant' && porte) regardA.copy(porte.voyant);
-    else if (b.bloc && b.phase === 'sort') regardA.set(_ta.p.x + 2 * f.x, poitrine.y - 0.1, _ta.p.z + 2 * f.z); // où il marche
-    else teteMonde(regardA); // la foreuse (de l'intérieur avant le signe, puis de l'extérieur)
-    poseAide.cap = _ta.cap;
-    poseAide.bob = pasAide.bob;
-    poseAide.souffle = temps;
-    aide.poser(poseAide);
-  }
-
+  // Aide-foreur : pas, mains (porte, overshot, tubes, vidage) et regard dans recup-dr.js (poserAide), d'après la STM-1500 ;
+  // pieds sur le plancher de bois ou le plancher secondaire (solPl).
+  let recup = null; // creerRecupDR, une fois l'état du cycle (e) en place
+  const _bPorte = enc.etat();
   // Foreur (driller ; avatar détaillé T1) à la télécommande à leviers de la console (décor de la visite, P026), hors de
   // la clôture, face à la console (+x) : mains sur deux leviers à palette du pont du haut (1er et 8e, dessus à 1,11 m).
   // Il regarde la tête de la foreuse et, de temps en temps, la télécommande. Avant la mise en marche, l'aide-foreur
@@ -453,9 +431,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       L.mandrin = -coupLevier(T, 2.2, 2.9) + coupLevier(T, D.reprise - 1.2, D.reprise - 0.55);
       L.avance = recul(2.9, D.reprise - 0.8);
     } else if (et === 4) {
+      const Ta = tA(T); // temps de l'ajout de tige d'avant
       L.serre = coupLevier(T, -0.1, 0.6) - coupLevier(T, D.ajout - 0.6, D.ajout + 0.1);
-      L.mandrin = -coupLevier(T, 1.9, 2.6) + coupLevier(T, D.ajout - 1.6, D.ajout - 0.95);
-      L.avance = recul(2.9, 8.2);
+      L.mandrin = -coupLevier(T, RC.mandrin - 0.6, RC.mandrin + 0.1) + (Ta > 20 ? coupLevier(Ta, 22.4, 23.05) : 0);
+      L.avance = T > R2_AJOUT - 0.5 ? -lisse((Ta - 2.9) / 0.3) * (1 - lisse((Ta - 8.2 + 0.3) / 0.3)) : 0;
     }
     return L;
   }
@@ -530,12 +509,16 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles 12HH serre la tige ; le vérin d\'avance pousse la table et la tête le long du mât (course de 60 po, 1 524 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance encore de 1 524 mm, jusqu\'au bout de la tige de 10 pi.' },
-    { titre: 'Ajout d\'une tige', texte: 'Eau coupée, serre-tiges fermé, mandrin ouvert, tête reculée ; la nouvelle tige est enfilée par l\'arrière du mandrin et de la broche creuse et vissée sur le train, puis le mandrin se referme.' },
+    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée, serre-tiges fermé, mandrin ouvert. Le overshot descend au bout du câble (wireline), accroche le tube intérieur (inner tube) plein et le treuil (winch) le remonte. L\'aide-foreur le sort à la main par l\'arrière du mandrin, pose un bout au plancher, le porte à la hanche jusqu\'à la table à carottes et rapporte le tube vide. Puis la tête recule, la nouvelle tige est enfilée par l\'arrière du mandrin et vissée ; l\'eau pousse le tube vide au fond.' },
   ];
 
-  // p : recul de la table (0 = en avant, C = en arrière) ; tige : bout arrière du train (repère du mât)
-  const TIGE0 = X_ARRIERE - C;
-  const e = { etape: 0, t: 0, p: C, tige: TIGE0, rotation: 0, angleTige: 0, rpm: 0, neuve: null, eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01, humid: 0, brume: 0 };
+  // p : recul de la table (0 = en avant, C = en arrière) ; tige : bout arrière du train (repère du mât). Deux courses
+  // par tige : au début de la 1re course, la tige vissée dépasse d'une course derrière le mandrin (table en arrière) ;
+  // à la fin de la 2e, son bout est juste derrière le mandrin (table en avant) : le tube intérieur en sort.
+  // (avant : X_ARRIERE − C ; le bout du train finissait devant la tête, le mandrin et le serre-tiges ne tenaient rien)
+  const TIGE0 = X_ARRIERE - ROD_L;
+  const e = { etape: 0, t: 0, p: C, tige: TIGE0, rotation: 0, angleTige: 0, rpm: 0, neuve: null, eau: 0, mandrin: true, serre: false, tiges: 1, profondeur: 0, flaque: 0.01, humid: 0, brume: 0,
+    vid: false, tv: 0, kv: 1, vRun: 0 }; // vidage de la carotte à la table (recup-dr.js) : en cours, temps, vitesse, tige
   // Trou déjà foré au départ (Réglages, « Profondeur du trou au départ », ou adresse +prof150) : une tige de 10 pi
   // de plus par 3,048 m forés ; la passe commence au fond, la tige du haut vient d'être vissée (150 m : 50 tiges,
   // fond à 149,35 m).
@@ -548,7 +531,14 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // Mise en marche : l'aide-foreur sort de l'enceinte (signe du foreur, porte fermée et verrouillée), puis la rotation et
   // l'eau démarrent (T_MARCHE : voyant vert + 0,6 s, valeur non validée).
   const T_MARCHE = S_MARCHE.duree + 0.6;
-  const D = { marche: T_MARCHE + 3, reprise: 8, ajout: 24 };
+  // Étape 5 : récupération au câble et manutention du tube intérieur (recup-dr.js), puis ajout de tige (temps tA)
+  recup = creerRecupDR({
+    machine, gB, vivant, decor, qualite, compiler, porte, enc, aide, foreur, e, AXIS_Y, X_ARRIERE, ROD_L, ROD_R,
+    X_COLLET: (fx0 - a0.x) / d0.x, cableFixe, cableMat: cableMat || new THREE.MeshStandardMaterial({ color: 0x2c2e31, metalness: 0.6, roughness: 0.45 }),
+    teteMonde, enceinteA, solA: solPl,
+  });
+  const { RC, PO, R2: R2_AJOUT, POMPE, tA } = recup;
+  const D = { marche: T_MARCHE + 3, reprise: 8, ajout: recup.D_AJOUT };
 
   function avancerCycle(dt, accel) {
     e.t += dt;
@@ -559,7 +549,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     if (e.etape === 0) {
       const marche = hydro && e.t > T_MARCHE; // l'aide-foreur est sorti, porte verrouillée : le foreur démarre
       rpmCible = marche ? TR_MIN : 0; eauCible = marche ? 1 : 0; e.mandrin = true; e.serre = false;
-      if (e.t > D.marche) { e.etape = 1; e.t = 0; }
+      if (e.t > D.marche) { e.etape = 1; e.t = 0; e.vid = false; } // au départ, le tube sur la table est vide
     } else if (e.etape === 1 || e.etape === 3) {
       rpmCible = hydro ? TR_MIN : 0; eauCible = 1; e.mandrin = true; e.serre = false;
       const pas = hydro ? Math.min(v * dt * (e.rpm / TR_MIN), e.p) : 0;
@@ -573,17 +563,28 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       e.p = mix(0, C, lisse((T - 3) / (D.reprise - 4)));
       if (T > D.reprise) { e.etape = 3; e.t = 0; e.serre = false; }
     } else if (e.etape === 4) {
-      const T = e.t;
-      eauCible = T < 1.5 ? 1 : 0;
+      // récupération au câble et tubes (recup-dr.js), puis ajout de tige d'avant, en temps T = tA(e.t)
+      const T = tA(e.t);
+      eauCible = e.t < 1.5 || e.t > POMPE[0] ? 1 : 0; // eau coupée ; rouverte pour pousser le tube vide au fond
       e.serre = true;
-      e.mandrin = !(T > 2.5 && T < D.ajout - 1);
+      e.mandrin = !(e.t > RC.mandrin && T < 23);
       e.p = mix(0, C, lisse((T - 3) / 5));
       if (T > 8 && T < 20.5) {
         const desc = lisse((T - 8) / 3), enfile = lisse((T - 11) / 5), visse = lisse((T - 16) / 3);
-        e.neuve = { x: e.tige - ROD_L - 1.2 * (1 - enfile) - 0.03 * (1 - visse), y: 0.45 * (1 - desc), a: visse * 8 * Math.PI };
+        // amenée dans l'axe derrière le mandrin, sous la poulie du kit (descendue d'en haut, elle traversait la poulie
+        // avant) ; desc ne sert plus qu'à l'attente
+        e.neuve = { x: e.tige - ROD_L - 1.2 * (1 - enfile) - 0.03 * (1 - visse), y: 0 * desc, a: visse * 8 * Math.PI };
       } else e.neuve = null;
       if (T >= 20.5 && e.tiges === Math.round(e.profondeur / ROD_L)) { e.tiges++; e.tige -= ROD_L; }
-      if (T > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; }
+      if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; e.vid = true; e.tv = 0; e.vRun = e.tiges; }
+    }
+    // vidage de la carotte à la table pendant les étapes 1 à 3 (accéléré s'il ne reste pas assez de forage pour le finir)
+    const vid = recup.vidage;
+    if (e.vid && e.etape >= 1 && e.etape <= 3 && e.tv < vid.DUREE) {
+      const vf = Math.max(1e-6, v);
+      const reste = e.etape === 1 ? e.p / vf + D.reprise + C / vf : e.etape === 2 ? Math.max(0, D.reprise - e.t) + C / vf : e.p / vf;
+      e.kv = Math.max(1, (vid.DUREE - e.tv + 0.5) / Math.max(0.5, reste));
+      e.tv = Math.min(vid.DUREE, e.tv + dt * e.kv);
     }
     e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * (rpmCible > e.rpm ? 1.4 : 2.2)));
     if (e.rpm < 0.5 && rpmCible === 0) e.rpm = 0;
@@ -603,6 +604,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // marche ne revient pas dans le cycle d'une tige : elle se reconstruit d'après le début de la 1re course
   // (tête arrêtée, eau coupée).
   const DUREES = [D.marche, 0, D.reprise, 0, D.ajout];
+  // (D.ajout : fin de l'étape 5, tube vide au fond)
   const cycle = repriseCycle({
     e, avancer: avancerCycle, nombre: ETAPES.length, rapide: 600,
     copier: (s) => ({ ...s, neuve: s.neuve && { ...s.neuve } }),
@@ -627,8 +629,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
     decor.humidite(e.humid, e.brume);
     retourEau.poser(e.flaque);
-    poserAide(temps);
-    porte?.poser(_ta.b.ouvre, _ta.b.verrou); // battant et verrou (aide-foreur qui sort), voyant
+    recup.poserRecup(e.t); // overshot, câble, tubes intérieurs (et vidage pendant la course suivante)
+    recup.poserAide(temps);
+    const bP = enceinteA(e.etape, e.t, _bPorte);
+    porte?.poser(bP.ouvre, bP.verrou); // battant et verrou (aide-foreur qui entre ou sort), voyant
     poserTelecommande(dt);
     poserForeur(temps, dt);
   }
@@ -684,12 +688,19 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       source: 'Tige NQ (Ø 69,9 mm), hors manuel' });
   }
   if (porte) {
-    REPERES.push({ id: 'porte', nom: 'Porte de l\'enceinte', etapes: [0], point: (c) => c.copy(porte.voyant).setY(porte.voyant.y + 0.12),
+    REPERES.push({ id: 'porte', nom: 'Porte de l\'enceinte', etapes: [0, 4], point: (c) => c.copy(porte.voyant).setY(porte.voyant.y + 0.12),
       texte: 'Porte de la clôture de la foreuse. Fermée, son verrou entre dans le boîtier d\'interverrouillage : voyant vert, les fonctions hydrauliques sont permises. Verrou tiré ou porte ouverte : voyant rouge, aucune ne marche. Quand une fonction hydraulique marche, personne dans l\'enceinte, sauf le travailleur qui actionne le dead man (sur la paroi, à plus de 1,5 m de la foreuse).',
       source: 'Porte 1801020 (Machines Roger International) ; barrure à verrou 2210300 (Fortress Interlocks) ; consigne de la place de forage' });
   }
+  // overshot et tube intérieur NQ de la récupération au câble (recup-dr.js)
+  REPERES.push({ id: 'overshot', nom: 'Overshot', etapes: [4], point: (c) => (recup.recupVu.ov ? c.set(-recup.OV_L / 2, 0, 0).applyMatrix4(recup.overshot.matrixWorld) : false),
+    texte: 'Au bout du câble du treuil : il descend dans les tiges, ses cliquets de levage (lifting dogs) saisissent la lance de la tête du tube intérieur, et le treuil le remonte avec la carotte. Décroché, il reste pendu au câble, côté foreuse.',
+    source: 'Overshot NQ (Catalogue équipement 3D, Epiroc, page 32) ; hors manuel de la foreuse, comme la tige' });
+  REPERES.push({ id: 'tube-interieur', nom: 'Tube intérieur', etapes: [4], point: (c) => (recup.recupVu.tube ? c.set(-recup.TUBE_L / 2, 0, 0).applyMatrix4(recup.recupVu.tube.matrixWorld) : false),
+    texte: 'Tube de 10 pi qui reçoit la carotte NQ (47,6 mm) pendant la passe. Plein, il pèse plus de 45 kg (100 lb) : un bout au plancher avant de le prendre à la hanche, jamais au-dessus de la tête. Il est vidé sur la bracket du coffre ; un tube vide prend sa place au fond du trou.',
+    source: 'Tube intérieur et tête NQ (head assembly) (Catalogue équipement 3D, Epiroc, pages 21 et 22) ; poids : consigne du formateur ; hors manuel de la foreuse' });
   // dead man : boîtier jaune suspendu au treillis de la paroi (décor), pas une pièce de la foreuse
-  REPERES.push(repereDeadMan(decor.groupe, [0]));
+  REPERES.push(repereDeadMan(decor.groupe, [0, 4]));
   if (tele) {
     REPERES.push({ id: 'telecommande', nom: 'Télécommande', etapes: [0], point: (c) => c.copy(COMMANDES).setY(COMMANDES.y + 0.08),
       texte: 'Télécommande à leviers de la console, hors de la clôture : arrêt d\'urgence coup-de-poing, leviers des fonctions de la foreuse. Le foreur s\'en sert seulement quand la porte est fermée et verrouillée et que personne n\'est dans l\'enceinte, sauf le travailleur qui actionne le dead man.',
@@ -708,19 +719,10 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const PHRASE = 'Sors de l\'enceinte et ferme la porte.';
   const _bP = enc.etat();
   const _bS = enc.etat(), sonPorte = { ouvre: 1, verrou: 1, point: porte?.voyant ?? null }; // son()
-  // Ligne « en ce moment » de l'ajout de tige (étape 5) : [fin (s, temps de l'étape), texte], calée sur avancerCycle
-  const PHASES_AJOUT = [
-    [1.5, 'Fin de la course : rotation arrêtée, puis l\'eau est coupée.'],
-    [3, 'Le serre-tiges retient la tige ; le mandrin (chuck) s\'ouvre.'],
-    [8, 'La tête recule au bout de sa course (stroke), le long de la tige. L\'aide-foreur reste dehors : porte fermée et verrouillée.'],
-    [11, 'La nouvelle tige (rod) est amenée derrière la tête.'],
-    [16, 'Elle est enfilée par l\'arrière du mandrin et de la broche creuse (hollow spindle).'],
-    [20.5, 'Elle est vissée sur le train de tiges (rod string).'],
-    [D.ajout, 'Le mandrin se referme sur la nouvelle tige : la course suivante peut commencer.'],
-  ];
+  // Ligne « en ce moment » : étape 5 (recup-dr.js), vidage de la carotte pendant la course suivante, mise en marche
   function phaseEnCours() {
-    if (e.etape === 4) return PHASES_AJOUT.find(([t]) => e.t < t)?.[1] ?? null;
-    if (e.etape !== 0) return null;
+    if (e.etape === 4) return recup.phase(e.t);
+    if (e.etape !== 0) return recup.phaseVidage();
     if (e.t >= T_MARCHE) return 'Le foreur démarre à la télécommande : la tête monte à 900 tr/min, l\'eau de forage passe.';
     return TXT_PORTE[enceinteA(0, e.t, _bP).phase] ?? null;
   }
@@ -738,11 +740,29 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     sort: C_ROUGE, ferme: C_ROUGE, verrou: C_ROUGE, vert: C_VERT,
   };
   function consigneEnCours() {
-    if (e.etape !== 0) return null;
+    if (e.etape === 4) {
+      const b = enceinteA(4, e.t, _bP);
+      if (b.bloc && e.t >= PO.s2) return CONSIGNES[b.phase] ?? null; // il sort avant que la tête recule
+      if (e.t >= PO.s2 && e.t < R2_AJOUT + 2.5) return C_VERT;
+      return recup.consigne(e.t) ?? (e.t >= RC.ov0 && e.t < PO.e2 ? C_VERT : null);
+    }
+    if (e.etape !== 0) return recup.consigneVidage();
     const b = enceinteA(0, e.t, _bP);
     if (b.bloc) return CONSIGNES[b.phase] ?? null;
     return e.t < S_MARCHE.duree + 2.5 ? C_VERT : null; // juste après le voyant vert, jusqu'au démarrage
   }
+
+  // Coupe du trou : avancement de la fin de passe et de la remontée du tube intérieur (coupe.js), calé sur la scène
+  const K_COUPE = [[0, 0], [RC.ov0, 0.1], [RC.ov1, 0.12], [RC.desc, 0.34], [RC.acc, 0.42], [RC.mont, 0.66], [POMPE[0], 0.68], [POMPE[1], 0.86], [D.ajout, 1]];
+  function kCoupe(T) {
+    for (let i = 1; i < K_COUPE.length; i++) {
+      const [t1, k1] = K_COUPE[i], [t0, k0] = K_COUPE[i - 1];
+      if (T <= t1) return k0 + ((k1 - k0) * (T - t0)) / (t1 - t0);
+    }
+    return 1;
+  }
+  let tSon = null;
+  const sonDt = () => { const n = performance.now() / 1000, d = tSon === null ? 0 : n - tSon; tSon = n; return d; };
 
   const tete = new THREE.Vector3(), _parole = new THREE.Vector3(), _vB = new THREE.Vector3();
   const sortie = new THREE.Vector3(fx0 - 0.02, COLLET.y, 0);
@@ -785,13 +805,13 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     },
     // sons (sons.js) : la pompe hydraulique monte en charge avec la rotation (seulement après le voyant vert) et
     // redescend à l'arrêt (ralenti 0,35 : valeur non validée) ; porte, verrou, mandrin et serre-tiges donnent les sons
-    // de manœuvre (pas de treuil : la récupération au câble n'est pas animée sur la DR1500)
+    // de manœuvre ; treuil (récupération au câble, recup-dr.js)
     son() {
-      const fore = e.etape === 1 || e.etape === 3;
+      const fore = e.etape === 1 || e.etape === 3, treuil = recup.treuil(sonDt());
       const b = enceinteA(e.etape, e.t, _bS);
       if (porte) { sonPorte.ouvre = b.ouvre; sonPorte.verrou = b.verrou; }
       return { moteur: 1, hz: 60, rotation: e.rpm / TR_MIN, trMin: e.rpm, eau: e.eau * (fore ? 1 : 0.4), air: 0, frappe: 0, roc: fore ? e.rpm / TR_MIN : 0,
-        pompe: 0.35 + 0.65 * e.rpm / TR_MIN, ventilation: 1,
+        pompe: 0.35 + 0.65 * Math.max(e.rpm / TR_MIN, treuil), treuil, ventilation: 1,
         etape: e.etape, t: e.t, mandrin: e.mandrin, serre: e.serre, porte: porte ? sonPorte : null };
     },
     tremblement() { return (e.etape === 1 || e.etape === 3) ? 0.0006 * (e.rpm / TR_MIN) : 0; },
@@ -818,7 +838,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       return {
         fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur, tiges: e.tiges,
         passe: e.etape === 4 ? 1 : Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1))),
-        retrait: e.etape === 4 ? Math.min(1, e.t / D.ajout) : null,
+        retrait: e.etape === 4 ? kCoupe(e.t) : null,
       };
     },
     reperes() { return REPERES; },
@@ -833,6 +853,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
       return { qui: 'Le foreur', texte: PHRASE, point: _parole.copy(foreur.articulations.tete).setY(foreur.articulations.tete.y + 0.32) };
     },
     // instants de l'étape 1 (sortie de l'aide-foreur), pour les essais
-    chrono: { marche: T_MARCHE, vert: S_MARCHE.vert, sortie: S_MARCHE.duree },
+    chrono: { marche: T_MARCHE, vert: S_MARCHE.vert, sortie: S_MARCHE.duree, RC, PO, R2: R2_AJOUT, POMPE, ajout: D.ajout },
+    recup, // essais (recup-dr.js)
   };
 }

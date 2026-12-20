@@ -100,9 +100,12 @@ const K_PLAT = 0.1, K_COULE = 0.6, K_DRESSE = 0.75;
 /**
  * @param {THREE.Object3D} groupe  décor (place de travail)
  * @param {object} o  { rTube (rayon du tube intérieur), longueur (tube avec sa tête), lTete (tête), q0 (place dehors,
- *   devant la porte), cap0 (cap à cette place) }
+ *   devant la porte), cap0 (cap à cette place), rCarotte (rayon de la carotte : BQ par défaut, NQ pour la DR1500-U),
+ *   zHaut (z minimal du haut du tube qui se couche dans la bracket, devant le grillage de la paroi : sans limite par
+ *   défaut ; tube NQ plus long de la DR1500-U), xLance (x de la lance du tube couché au bord de la caisse : X_AV par
+ *   défaut ; plus à gauche pour un tube plus long, dont le bout resterait devant la bracket) }
  */
-export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0 }) {
+export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV }) {
   const LB = longueur - lTete; // tube sans sa tête : du joint au bout du boîtier d'arrache-carotte
   groupe.updateMatrixWorld(true);
   // pièces du décor qui bougent : repère monde de départ et inverse du repère du parent
@@ -133,7 +136,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0 }) {
   // --- carotte de la course : morceaux (longueurs tirées au hasard, toujours les mêmes pour une tige donnée). Dans le
   // tube, ils se suivent sur son axe, le moins profond au bout ouvert ; ils sortent par gravité, le premier poussé vers
   // la gauche par les suivants : C2 (moitié haute, lue d'abord), puis C3 (moitié profonde, finie par le bloc).
-  const geo = new THREE.CylinderGeometry(R_CAROTTE, R_CAROTTE, 1, 14).rotateZ(-Math.PI / 2);
+  const geo = new THREE.CylinderGeometry(rCarotte, rCarotte, 1, 14).rotateZ(-Math.PI / 2);
   const mat = new THREE.MeshStandardMaterial({ color: 0x6f6c66, roughness: 0.55, metalness: 0 }); // roc frais et mouillé, plus foncé que la carotte sèche du décor (valeur d'aspect)
   const MAX = 48;
   const carotte = new THREE.InstancedMesh(geo, mat, MAX);
@@ -182,7 +185,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0 }) {
       const d = c - (j ? E_C3.x : E_C2.x) + dec; // distance à la bouche le long du tube (positive : dedans)
       _pi.copy(bouche).addScaledVector(u, d);
       _qi.copy(qu).multiply(_q2.setFromAxisAngle(AXE_X, P.rot));
-      _pr.set(c, FOND + R_CAROTTE, P.z);
+      _pr.set(c, FOND + rCarotte, P.z);
       _qr.setFromAxisAngle(AXE_X, P.rot);
       const w = kr >= 1 ? 1 : attend ? 0 : lisse((l / 2 - d) / (l + 0.02)); // 0 : dans le tube ; 1 : couché dans la rangée
       _v.lerpVectors(_pi, _pr, w);
@@ -200,7 +203,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0 }) {
   const J_BRACKET = L_BRACKET.clone().addScaledVector(U_BRACKET, lTete); // joint tube-tête, tube sur la bracket
   // pente pour que le haut du tube passe au-dessus du devant du coffre (1,47 m à x −4,92, marge comprise) quand la
   // lance est en x ; nulle tant que le bout avant n'arrive pas au coffre (lance à gauche de x −8,5)
-  const penteCoffre = (x) => Math.atan(0.33 / Math.max(0.3, -4.92 - x)) * lisse((x - X_AV) / 0.35);
+  const penteCoffre = (x) => Math.atan(0.33 / Math.max(0.3, -4.92 - x)) * lisse((x - xLance) / 0.35);
   // le bout avant du tube (sa tête de carottier vers le coffre) reste à gauche de la clôture (Cloture_cage001, x −2,96) :
   // la lance qui approche du coffre relève le tube d'autant
   const X_CLOTURE = -3.1;
@@ -211,11 +214,11 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0 }) {
   /** Tube entre sa place couchée au bord de la caisse (k = 0) et la bracket (k = 1) : lance en L, direction u. */
   function chemin(k, L, u) {
     if (k <= K_PLAT) { // soulevé de sa place
-      L.set(X_AV, mix(Y_AV, Y_LANCE, lisse(k / K_PLAT)), Z_AV);
+      L.set(xLance, mix(Y_AV, Y_LANCE, lisse(k / K_PLAT)), Z_AV);
       return u.set(1, 0, 0);
     }
     if (k <= K_COULE) { // la lance glisse sur la caisse vers le coffre ; le haut passe au-dessus du devant du coffre
-      const x = mix(X_AV, X_BRACKET, lisse((k - K_PLAT) / (K_COULE - K_PLAT))), a = pente(x);
+      const x = mix(xLance, X_BRACKET, lisse((k - K_PLAT) / (K_COULE - K_PLAT))), a = pente(x);
       L.set(x, Y_LANCE, Z_AV);
       return u.set(Math.cos(a), Math.sin(a), 0);
     }
@@ -226,8 +229,17 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0 }) {
     }
     const kk = lisse((k - K_DRESSE) / (1 - K_DRESSE)); // le haut passe par-dessus le bras avant et se couche dans le creux
     L.z = mix(Z_AV, L_BRACKET.z, kk);
-    if (kk < 0.6) return u.lerpVectors(U_DRESSE, U_AU_DESSUS, kk / 0.6).normalize();
-    return u.lerpVectors(U_AU_DESSUS, U_BRACKET, (kk - 0.6) / 0.4).normalize();
+    if (kk < 0.6) u.lerpVectors(U_DRESSE, U_AU_DESSUS, kk / 0.6).normalize();
+    else u.lerpVectors(U_AU_DESSUS, U_BRACKET, (kk - 0.6) / 0.4).normalize();
+    return devantParoi(L, u);
+  }
+  /** Haut du tube gardé devant la paroi (z ≥ zHaut) : u tourné autour de la verticale, sa pente gardée. */
+  function devantParoi(L, u) {
+    if (L.z + u.z * longueur >= zHaut) return u;
+    const h = Math.hypot(u.x, u.z);
+    u.z = Math.max(-h, (zHaut - L.z) / longueur);
+    u.x = Math.sqrt(Math.max(0, h * h - u.z * u.z));
+    return u;
   }
   /** Avancement sur le chemin place couchée → bracket au temps tv (sur la bracket, puis le retour à la place). */
   function kChemin(tv) {
@@ -289,7 +301,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0 }) {
   };
 
   // places de l'aide-foreur (sol), face à la table : cap π (vers −z)
-  const S_T = new THREE.Vector3(-7.06, 0, Z_A); // devant le milieu du tube couché au bord de la caisse
+  // devant le milieu du tube couché au bord de la caisse (lance déplacée : entre ses mains, sans aller dans l'escalier)
+  const S_T = new THREE.Vector3(xLance === X_AV ? -7.06 : Math.max(X_MIN, Math.min(-5.45, xLance + longueur / 2 - 0.005)), 0, Z_A);
   const S_K = new THREE.Vector3(-5.58, 0, -1.42); // devant la bracket, entre la table et le coffre
   const W = new THREE.Vector3(J_BRACKET.x, 0, J_BRACKET.z + RECUL_CLES); // devant le joint tube-tête (clés, tête à la main)
   const S9 = new THREE.Vector3(-6.12, 0, Z_A); // pose la tête dans la rangée avant
