@@ -24,8 +24,10 @@ export const COULEURS_EAU = {
   boue: new THREE.Color(0x8d8984), // boue de forage (sludge) : gris roc (valeur non validée, réglée à l'œil)
   boueVive: new THREE.Color(0xc9c6c1).multiplyScalar(1.25),
   bord: new THREE.Color(0x2e3134), // liseré des passages minces et ombre autour des traînées (bord de l'eau)
-  // Vue « Tête » seulement (demande de François, 2026-12-20 : « reproduis le visuel de la vidéo Fordia, adapté au jeu ») :
-  // eau en bleu, flèches en chevrons, comme les filets bleus de la vidéo. La coupe du trou garde l'eau grise (2026-12-17).
+  // Vue « Tête », et chapitres de la séquence qui expliquent l'eau dans la coupe du trou (l'écart du tube intérieur, le
+  // tube vide pompé) (demande de François, 2026-12-20 : « reproduis le visuel de la vidéo Fordia, adapté au jeu ») :
+  // eau en bleu, flèches en chevrons, comme les filets bleus de la vidéo. Partout ailleurs, la coupe du trou garde
+  // l'eau grise (2026-12-17).
   // Couleurs réglées à l'œil sur l'acier sombre de la vue (valeurs non validées).
   bleu: new THREE.Color(0x1d6fd6), // nappe d'eau qui coule
   bleuVif: new THREE.Color(0x9fe0ff).multiplyScalar(1.5), // chevrons (plus clairs que l'acier éclairé)
@@ -43,7 +45,8 @@ export const COULEURS_EAU = {
  * uOpacite, uCollet : x sous lequel rien n'est montré, uLoin : x du bout « loin » du chemin, uCoupure / uCoupureA :
  * au-delà de ce temps de parcours, opacité multipliée par uCoupureA ; uEcran : taille du dessin en pixels, uMinPx :
  * largeur minimale d'un passage à l'écran, en pixels, 0 : sa vraie largeur).
- * fleches : eau bleue et flèches en chevrons (vue « Tête », à la manière de la vidéo Fordia) au lieu des traînées
+ * fleches : eau bleue et flèches en chevrons (vue « Tête » et chapitres de l'eau de la coupe, à la manière de la vidéo
+ * Fordia ; la boue qui remonte : bleu gris terne) au lieu des traînées
  * grises ; le sens se lit sur une image figée. Avec elles : uTasse (0 → 1) : eau arrêtée contre la coupure (soupape
  * fermée, bille posée sur la bague indicatrice) : bleu plus foncé et plus dense, chevrons serrés contre la coupure ;
  * uTasseL : temps de parcours (s) en amont de la coupure sur lequel l'eau se tasse ; uPx : pixels de l'écran par
@@ -158,7 +161,9 @@ void main() {
     float dense = uTasse * (0.55 + 0.45 * s);
     float nappe = mix(uNappe, min(1.0, uNappe * 1.6), dense) * (0.8 + 0.2 * sin(3.14159 * vV));
     vec3 base = mix(uBleu, uBleuDense, dense);
-    vec3 col = mix(base, uBleuVif, chev);
+    // boue de forage (coupe du trou : l'eau qui remonte le long de la paroi, chargée de poudre de roc) : bleu gris terne
+    base = mix(base, mix(uBleu, uBoue, 0.7), vBoue);
+    vec3 col = mix(base, mix(uBleuVif, uBoueVive, 0.6 * vBoue), chev);
     col = mix(col, base * 1.25, (1.0 - chev) * traine * net * uTrainees);
     float ombre = max(liseret * net * uTrainees - chev, 0.0);
     col = mix(col, uBleuBord, 0.8 * ombre);
