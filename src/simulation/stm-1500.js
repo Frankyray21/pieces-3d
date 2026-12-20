@@ -34,7 +34,7 @@ import { repriseCycle } from './cycle.js';
 import { consoleSTM } from './console-stm.js';
 import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal, obstacleRelief, obstacleBoyau } from './boyau-souple.js';
 import { gainer, gainerModele } from './gaine.js';
-import { PSI_EAU, PSI_PLEIN } from './coupe.js';
+import { debitDe, pressionDe } from './pression-eau.js';
 import { creerPersonnage, allure } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
@@ -1830,11 +1830,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const rot = fore ? 1350 + 160 * k + 70 * bruit(3.1, 0) : e.etape === 0 ? 250 + 1300 * k * (1 - k) * 2 + 500 * k : vissage ? 950 : 120 + 300 * k;
     const avance = fore ? 190 + 12 * bruit(1.7, 1) : rapide ? 330 : 40;
     const retenue = fore ? Math.min(1800, 300 + 60 * e.tiges) + 40 * bruit(0.9, 2) : e.serre ? 60 : 150;
-    // eau : monte quand le tube intérieur est plein (fin de passe), comme le cadran de la coupe du trou
-    const passe = Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1)));
-    // le tube vide poussé par l'eau se pose sur la bague d'appui et se verrouille : la pression monte d'un coup
-    const pose = e.etape === 4 ? Math.sin(Math.PI * Math.max(0, Math.min(1, (e.t - POMPE[1] + 0.3) / 1.6))) : 0;
-    const eau = PSI_EAU * e.eau + (e.eau > 0.1 ? 30 * bruit(5.3, 3) : 0) + (fore ? PSI_PLEIN * lisse((passe - 0.96) / 0.04) : 0) + PSI_PLEIN * 0.6 * pose;
+    // eau (WATER PUMP) : même règle que le cadran de la coupe du trou (pression-eau.js), avec les mêmes entrées que la
+    // coupe en direct (fond()) : tube plein, monte dans le haut ; tube vide posé, coup de pression puis retombée ; pompe
+    // arrêtée, zéro. Pendant la Séquence de la coupe, le manomètre suit le cadran de la coupe (eauImposee).
+    const f = fondTrou();
+    const psiEau = psiImpose ?? pressionDe(f.retrait, f.passe, debitDe(f.retrait, f.eau)).psi;
+    const eau = psiEau + (psiEau > 1 ? 30 * bruit(5.3, 3) : 0); // l'aiguille frémit avec la pompe (valeur non validée)
     // sélecteur du gros manomètre : rotation en forage, avance pendant les manœuvres de la tête
     const choix = rapide ? 1 : 0;
     const gros = 300 + (choix ? avance * 6 : rot);
@@ -2512,6 +2513,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     }
     return 1;
   }
+  /** État du fond du trou pour la coupe (coupe.js) et le manomètre d'eau : passe = longueur forée depuis la dernière
+   *  tige / tube intérieur de 10 pi ; pendant l'ajout de tige, retrait = avancement de la fin de passe et de la remontée. */
+  function fondTrou() {
+    return {
+      fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur, tiges: e.tiges,
+      passe: e.etape === 4 ? 1 : Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1))),
+      retrait: e.etape === 4 ? kCoupe(e.t) : null,
+    };
+  }
+  let psiImpose = null, debitImpose = null; // pression d'eau (psi) et débit (0 à 1) imposés (Séquence de la coupe), voir eauImposee
   // Ligne « en ce moment » de l'étape 5 : [fin (s), texte] ; les sorties et entrées de l'aide-foreur ont leurs lignes
   // (TXT_PORTE, selon ce qu'il fait à la porte).
   const PHASES = [
@@ -2556,7 +2567,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [AJ.r1 + DR, 'Mandrin ouvert, serre-tiges fermé : la tête recule de 1 808 mm le long de la rod swivel.'],
     [POMPE[0], 'Mandrin refermé sur la rod swivel : c\'est la tige qui fore les 3 m suivants.'],
     [POMPE[1], 'Eau ouverte : elle pousse le tube vide jusqu\'au fond (pumping in).'],
-    [D.ajout + 1, 'Le tube se pose et se verrouille (latches) : la pression d\'eau monte d\'un coup.'],
+    [D.ajout + 1, 'Le tube se pose : coup de pression d\'eau, puis elle retombe quand la bille passe la bague indicatrice ; les verrous (latches) s\'ouvrent.'],
   ];
   // Porte et enceinte (enceinte.js) : phase de l'aide-foreur → ligne « en ce moment »
   const TXT_PORTE = {
@@ -2749,7 +2760,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(e.rpm)} tr/min`],
         ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—', fore],
-        ['Eau', `${Math.round(e.eau * EAU_L_MIN)} L/min`],
+        // (Séquence de la coupe : débit de la coupe, comme le manomètre d'eau, pour ne pas montrer 0 L/min sous pression)
+        ['Eau', `${Math.round((debitImpose ?? e.eau) * EAU_L_MIN)} L/min`],
         ['Mandrin', e.mandrin ? 'fermé' : 'ouvert'],
         ['Serre-tiges', e.serre ? 'fermé' : 'ouvert'],
         ['Course', `${Math.round((S - e.avance) * 1000)} / ${Math.round(S * 1000)} mm`],
@@ -2761,13 +2773,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // coupe du trou (coupe.js) : passe = longueur forée depuis la dernière tige / tube intérieur de 10 pi ; pendant
     // l'ajout de tige, retrait = avancement de la fin de passe et de la remontée du tube intérieur
     carottier: 'BQ', // série du carottier à câble montré en coupe (même taille que les tiges)
-    fond() {
-      return {
-        fore: e.etape === 1 || e.etape === 3, rpm: e.rpm, eau: e.eau, profondeur: e.profondeur, tiges: e.tiges,
-        passe: e.etape === 4 ? 1 : Math.max(0, Math.min(1, e.profondeur / ROD_L - (e.tiges - 1))),
-        retrait: e.etape === 4 ? kCoupe(e.t) : null,
-      };
-    },
+    fond: fondTrou,
+    /** Eau imposée au manomètre WATER PUMP et aux Mesures (cadran de la coupe pendant sa Séquence : { psi, debit }) ou
+     *  null (la scène reprend sa propre pression). */
+    eauImposee(v) { psiImpose = v?.psi ?? null; debitImpose = v?.debit ?? null; },
     // ce qui se passe en ce moment dans l'étape (ligne sous le texte de l'étape)
     phase: phaseEnCours,
     // consigne de sécurité en cours (porte de l'enceinte, interverrouillage) : texte du bandeau, ou null

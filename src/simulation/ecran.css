@@ -421,6 +421,10 @@
 /* vue « Tête » : mot ajouté à un nom sans mouvement (ex. « ne tourne pas ») */
 .sm-coupe-noms span.info em { display: inline; font-style: normal; color: #d9d5cc; margin-left: 6px; }
 .sm-coupe-bouge[hidden] { display: none; }
+/* cote orange de l'écart du tube intérieur (chapitre de l'écart) : deux traits, deux pointes et un mot, sans chiffre */
+.sm-coupe-cote { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.sm-coupe-cote path { fill: none; stroke: #ff8a00; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .9)); }
+.sm-coupe-cote text { fill: #ffb366; font: 700 13px/1 'IBM Plex Sans', system-ui, sans-serif; text-anchor: middle; dominant-baseline: middle; paint-order: stroke; stroke: rgba(20, 12, 4, .92); stroke-width: 5px; stroke-linejoin: round; }
 .sm-coupe-pied { display: flex; align-items: center; gap: 12px; padding: 6px 10px 7px 12px; background: rgba(13, 17, 22, .6); }
 .sm-coupe-lire { flex: 1; min-width: 0; display: grid; gap: 4px; container: lire / inline-size; }
 /* ligne de la séquence complète (coupe.js) : les étapes en points, regroupées par phases (nom au-dessus) ; l'étape en
