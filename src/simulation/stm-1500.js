@@ -1496,9 +1496,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // Portage contre la hanche (iH : côté du tube, 1 droite pour le tube plein, 0 gauche pour le tube vide) : la main de
     // ce côté tient le tube à côté de la hanche, près du centre de gravité ; l'autre passe devant le ventre et le tient
     // un peu plus loin devant, coude fléchi ; paumes sur le dessus, doigts refermés autour (PRISE_H). Aux deux bouts du
-    // portage (0,7 s), les mains viennent des prises de la sortie au mât (mainsMat) et y retournent pour la table.
-    const mainsHanche = (tube, iH, t, a, b) => {
-      const w = Math.min(lisse((t - a) / 0.7), lisse((b - t) / 0.7));
+    // portage (0,7 s), les mains viennent des prises de la sortie au mât (mainsMat) et y retournent pour la table ;
+    // fondu = false : prises du portage telles quelles (pour raccorder les gestes voisins à ces prises).
+    const mainsHanche = (tube, iH, t, a, b, fondu = true) => {
+      const w = fondu ? Math.min(lisse((t - a) / 0.7), lisse((b - t) / 0.7)) : 1;
       if (w < 1) { mainsMat(tube, 4, iH); for (let i = 0; i < 2; i++) { _hW[i].copy(mains[i]); _hP[i].copy(prisesA[i].point); } }
       const gH = _hG.set(f.z, 0, -f.x).multiplyScalar(iH ? -1 : 1); // vers le tube
       axeTube(tube, _ah2);
