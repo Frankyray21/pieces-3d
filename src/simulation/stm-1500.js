@@ -31,7 +31,7 @@ import { fondre, fondreAutour } from './fusion.js';
 import { chargerPlancher, versSim, repereDeadMan } from './plancher.js';
 import { repriseCycle } from './cycle.js';
 import { consoleSTM } from './console-stm.js';
-import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal } from './boyau-souple.js';
+import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal, obstacleRelief, obstacleBoyau } from './boyau-souple.js';
 import { PSI_EAU, PSI_PLEIN } from './coupe.js';
 import { creerPersonnage, allure } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
@@ -350,6 +350,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     { c: [(xP + xAr) / 2, (yBas + 1.6) / 2, 0], d: [(xP - xAr) / 2, (1.6 - yBas) / 2, 0.13], type: (m, d) => obstacleCanal(m, d, 0.4) },
   ].map((b) => { const m = new THREE.Matrix4(); return { ...b, m, f: b.type(m, new THREE.Vector3(...b.d)) }; });
   const obsBracket = bracket.map((b) => b.f);
+  // Au plancher, la hose passe par-dessus les autres boyaux au lieu de passer au travers : boyaux fixes du décor
+  // (relief relevé une fois) et boyaux de rotation (souples).
+  const boyauxDecor = [];
+  decor.groupe.traverse((o) => { if (o.isMesh && o.name === 'mesh_0_2') boyauxDecor.push(o); });
+  const obsSol = [obstacleRelief(boyauxDecor, [-3.4, 0.7, -0.2, 3], 0.025, SOL + 0.2), ...boyaux.map((b) => obstacleBoyau(b.boyau))];
+  const obsEau = [...obsBracket, ...obsSol];
   for (const b of boyaux) vivant.add(b.boyau.objet);
   vivant.add(eauAr.objet, eauAv.objet);
   // Raccord (repère de la foreuse) → monde, avec la pose du corps porteur ; direction de sortie du boyau.
@@ -383,7 +389,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       b.boyau.maj(b.A, b.tA, _q, _t, dt);
     }
     for (const b of bracket) { b.m.copy(machine.matrix).multiply(mMat).multiply(_mT.makeTranslation(...b.c)); b.f.changer(); }
-    eauAr.obstacles = enleve > 0.01 ? [] : obsBracket; // boyau soulevé hors du bracket avec l'émerillon qu'on enlève
+    eauAr.obstacles = enleve > 0.01 ? obsSol : obsEau; // boyau soulevé hors du bracket avec l'émerillon qu'on enlève
     const lav = eauPassage(mMat, mEm, enleve);
     eauAr.L = eauBoyau.L - lav;
     eauAr.boutRaide = eauBoyau.droit > 0.5 ? RAIDE_SWIVEL : null; // la hose arrive droit à la swivel : grand arc au raccord
