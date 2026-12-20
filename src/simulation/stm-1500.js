@@ -1213,7 +1213,12 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const enc = creerEnceinte(porte, { lent: (x) => 0.45 + 0.55 * lisse((Math.abs(x - PLATEFORME.x0) - 0.2) / 0.3) });
   // Vidage du tube plein à la table à carottes pendant le forage de la passe suivante (vidage-carotte.js) : l'aide-foreur
   // part de devant la porte fermée et y revient ; la carotte de la course reste dans la caisse.
-  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, bascule: true, affine: true, recul: true });
+  const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, bascule: true, affine: true, recul: true,
+    // tube vide qui attend : couché sur la caisse le long du coffre, hors du passage (vidage-carotte.js, L_ATT2)
+    attente: true,
+    // places du vidage (WK, PK) reculées de 12 cm des chaudières : talons hors des seaux ; plus loin du joint, la main
+    // droite prend le tube 5 cm plus bas (dDesc 0,20 au lieu de 0,25), poignet sous l'épaule (valeurs non validées)
+    ecartSeaux: 0.12, dDesc: 0.20 });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
   const S_MARCHE = enc.sortie(POSTE_E, CAP_VEILLE); // étape 1 : avant la mise en marche
@@ -1405,7 +1410,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       return out;
     }
     d += kPT * pT.b;
-    if (t < RC.prise) { // lâche le tube plein, va devant le tube vide couché en biais sur la caisse
+    if (t < RC.prise) { // lâche le tube plein, va devant le tube vide couché sur la caisse (le long du coffre)
       k = lisse((t - RC.pose - 0.9) / (RC.prise - RC.pose - 1.2)); // pas chassés, sans se presser
       vidage.placeBascule(4, Z_PRES, 1, _plT); vidage.placeBascule(-1, Z_PRES, 1, _plT2);
       p.lerpVectors(_plT.p, _plT2.p, k); out.cap = -Math.PI; out.d = d + kPT * pT.w * k;
@@ -1632,6 +1637,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // de même au départ vers la rod swivel (RS.dep) : il recule d'un pas, le pied gauche part le premier (en reculant :
     // premierPas(…, 1)), comme au commit 8f1a0c1 ; sinon c'est le droit qui partait, d'abord du mauvais côté
     if (e.etape === 4 && t > RS.dep - 0.2 && t < RS.dep) premierPas(pasAide, 1);
+    // de même au départ du retour avec le tube vide (RC.dep, il recule : premierPas(…, 0)) : le pied droit part le
+    // premier, comme avant la 6e vague, quelle que soit la place du tube vide sur la caisse (vidage-carotte.js, L_ATT2)
+    if (e.etape === 4 && t > RC.dep - 0.2 && t < RC.dep) premierPas(pasAide, 0);
     // de même quand il tire la rod du rack (RK.prise, accroupi, pieds posés : il recule) : sinon le pied qui part dépend
     // des pas faits depuis RS.dep (quelques centimètres de plus au mât suffisent à l'inverser), il sort de l'enceinte
     // sur l'autre pied, s'arrête les pieds de travers, et le départ vers la table du vidage (réglé pour des pieds côte
@@ -3161,7 +3169,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.dansY + 0.8, 'Il enfile le haut du tube dans le creux du Y : le tube repose sur le plancher et sur la bracket.'],
     [RC.caisse, 'Une main sur le tube, il va à la lance ; genoux pliés, dos droit, il la lève à hauteur de hanche sur la caisse (le Y porte une bonne part du poids).'],
     [RC.prise - 0.5, 'Il avance contre la table et glisse la lance sur la caisse : le tube plein est posé dans la bracket, tête (backend) sur la caisse.'],
-    [RC.dep, 'Il prend le tube vide, couché en biais sur la caisse, et le ramène à la hanche.'],
+    [RC.dep, 'Il prend le tube vide, couché sur la caisse le long du coffre, et le ramène à la hanche.'],
     [T_PORTE[1], 'Il rapporte le tube vide contre la hanche gauche.'],
     [RC.vide, 'Il repasse la porte de la clôture et revient au mât.'],
     [RC.vDresse, 'Au mât, il pose le bas du tube vide au plancher et monte la lance sur le diabolo (roller).'],
@@ -3253,6 +3261,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     rod: 'Mains sur la rod : jamais les doigts entre la rod et le diabolo (roller), ni dans l\'arrière de la tête (mandrin, chuck).',
     port: 'Tube plein : plus de 45 kg (100 lb). Porté contre la hanche, dos droit, jamais au-dessus de la tête.',
     portVide: 'Tube vide contre la hanche, dos droit : regarde ton chemin et le cadre de la porte.',
+    bascule: 'La lance au plancher, le tube bascule contre la hanche : les mains restent sous les épaules.',
   };
   function consigneEnCours() {
     // vidage de la carotte à la table, pendant le forage (hors de l'enceinte) : tube vidé porté de la bracket au bord
@@ -3268,6 +3277,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       if (T >= RC.dep && T < RC.vide) return MANUT.portVide;
       // (« Tube vide » en même temps que le texte « Il prend le tube vide » : avant, elle paraissait pendant qu'il
       // glissait encore la lance du tube plein sur la caisse)
+      // (bascule devant le coffre : le haut du tube monte au creux du Y, à 2 m ; poignets 8 cm au moins sous les épaules,
+      // centre du tube à 0,1–0,3 m au-dessus des hanches : mesure de la 6e vague, valeurs non validées)
+      if (T >= RC.arr && T < RC.dansY) return MANUT.bascule;
       if (T >= RC.main && T < RC.prise - 0.5) return MANUT.dos; // tube plein : au mât, puis à la table
       if (T >= RC.prise - 0.5 && T < RC.axe - 1) return MANUT.dosVide; // tube vide : pris à la table, remis au mât
       // (rod swivel : « jamais au-dessus de la tête » seulement pendant le port ; dès qu'il lève le bout swivel vers le

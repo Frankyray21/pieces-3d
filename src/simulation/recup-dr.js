@@ -281,7 +281,9 @@ export function creerRecupDR(ctx) {
   // cherche-w.mjs, verif-chemin.mjs contre le décor). Tube vide en attente : son milieu au-dessus de la caisse, la lance
   // à 1,2 m du bout de la table (palier de l'escalier). Valeurs non validées.
   const W_NQ = [[-7.343, 0.509, -0.497], [-7.539, 0.887, -0.891], [-7.552, 1.217, -1.29], [-7.373, 1.252, -1.519], [-7.199, 1.244, -1.601],
-    [-7.112, 1.242, -1.686], [-6.958, 1.223, -1.814], [-6.83, 1.199, -1.846], [-6.644, 1.161, -1.882], [-6.55, 1.165, -1.95]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    // (6e vague : au-dessus du tube vide qui attend le long du coffre, la lance passe 2 à 4,5 cm plus haut ; essais
+    // cand.mjs, chaine.mjs : axes à 7 cm, ni tablette ni marteau ; valeurs non validées)
+    [-7.112, 1.242, -1.686], [-6.958, 1.245, -1.814], [-6.83, 1.24, -1.846], [-6.644, 1.205, -1.882], [-6.55, 1.165, -1.95]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
   // marteau à carotte (core knocker) : en C7 il est sous la lance de W_NQ ou sous le tube vide qui attend en biais sur
   // la caisse, où qu'on le glisse ; il est rangé dans la rangée du fond (C1, zMarteau), glissé de 0,25 m vers la droite :
   // à plus de 11 cm de l'axe des deux tubes pendant tout le cycle, à gauche des clés pendues (essai marteau2.cjs ;
@@ -311,7 +313,12 @@ export function creerRecupDR(ctx) {
     fb: FB_DR,
     // lance soulevée du plancher : bassin à 0,57 m des prises au lieu de 0,55 (cuisse gauche à 15 cm de la lance pendant
     // le pas ; valeur non validée)
-    dLance: 0.57 });
+    dLance: 0.57,
+    // tube vide qui attend : couché sur la caisse le long du coffre, hors du passage (vidage-carotte.js, L_ATT2)
+    attente: true,
+    // places du vidage (WK, PK) reculées de 6 cm des chaudières (à 12 cm, clés et tube remonté bras tendus : sonde de
+    // la 6e vague) ; valeur non validée
+    ecartSeaux: 0.06 });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
 
@@ -982,7 +989,7 @@ export function creerRecupDR(ctx) {
       return out;
     }
     d += pT.b;
-    if (t < RC.prise) { // lâche le tube plein, va devant le tube vide couché au bord de la caisse
+    if (t < RC.prise) { // lâche le tube plein, va devant le tube vide couché sur la caisse (le long du coffre)
       k = lisse((t - RC.pose - 0.9) / (RC.prise - RC.pose - 1.2)); // pas chassés, sans se presser
       vidage.placeBascule(4, Z_PRES, 1, _plT); vidage.placeBascule(-1, Z_PRES, 1, _plT2);
       const d4 = decalPres(4); _plT.p.add(plusPres(4, _dP)); // (il part de sa place près de la table)
@@ -1499,7 +1506,7 @@ export function creerRecupDR(ctx) {
     [RC.dansY + 0.8, 'Il enfile le haut dans le creux du Y : le tube repose sur le plancher et la bracket, ses mains restent dessus.'],
     [RC.caisse, 'Les mains sur le tube, il va à la lance ; genoux pliés, dos droit, il la monte sur la caisse (le Y porte le haut).'],
     [RC.pose + 0.9, 'Il glisse la lance sur la caisse : le tube plein est posé dans la bracket.'],
-    [RC.dep, 'Il va au tube vide couché au bord de la caisse et le prend à la hanche, genoux pliés.'],
+    [RC.dep, 'Il va au tube vide, couché sur la caisse le long du coffre, et le prend à la hanche, genoux pliés.'],
     [RC.vide, 'Il rapporte le tube vide contre la hanche gauche, par la porte de la clôture, jusqu\'au mât.'],
     [RC.axe, 'Au mât, à rebours : bout au plancher, tube pivoté jusqu\'à l\'arrière du mât, puis remis dans l\'axe.'],
     [RC.enfile, 'Il engage le bout du tube vide dans les tiges et le lâche : il glisse par son poids (trou descendant).'],
@@ -1523,6 +1530,7 @@ export function creerRecupDR(ctx) {
     port: 'Tube plein : plus de 45 kg (100 lb). Porté contre la hanche, dos droit, jamais au-dessus de la tête.',
     portVide: 'Tube vide contre la hanche, dos droit : regarde ton chemin et le cadre de la porte.',
     carotte: 'Sur la bracket : la carotte sort par gravité, sans changer l\'ordre ; un bloc de profondeur à chaque course.',
+    bascule: 'La lance au plancher, le tube bascule contre la hanche : les mains restent sous les épaules.',
   };
   /** Ligne « en ce moment » de l'étape 5 (null hors de l'étape 5 : phaseVidage). */
   function phase(t) {
@@ -1540,6 +1548,7 @@ export function creerRecupDR(ctx) {
     if (t >= RC.axe && t < RC.enfile) return MANUT.remise;
     if (t >= RC.bas && t < RC.arr) return MANUT.port; // portage à la hanche
     if (t >= RC.dep && t < RC.vide) return MANUT.portVide;
+    if (t >= RC.arr && t < RC.dansY) return MANUT.bascule; // bascule devant le coffre : le haut monte au creux du Y (2 m)
     if (t >= RC.main && t < RC.pose + 0.9) return MANUT.dos; // tube plein : au mât, puis à la table
     if (t >= RC.pose + 0.9 && t < RC.axe) return MANUT.dosVide; // tube vide : pris à la table, remis au mât
     return null;
@@ -1570,9 +1579,11 @@ export function creerRecupDR(ctx) {
   const consigneVidage = () => {
     if (!vidEnCours()) return null;
     const tv = e.tv, V = vidage.V;
-    if (vidage.surChemin(tv)) return MANUT.dosVide;
+    // (6e vague : la consigne de la bracket pendant que la carotte sort, de V.desc0 à V.c3 ; avant, elle paraissait
+    // quand le tube vide était déjà rangé ; tube vidé porté puis posé : celle du tube vide)
+    if (vidage.surChemin(tv) || (tv >= V.retour0 && tv < V.revisse)) return MANUT.dosVide;
     if (tv <= V.table * 0.6 || tv >= V.revisse) return null;
-    if (tv >= V.retour0) return MANUT.carotte;
+    if (tv >= V.desc0 && tv < V.c3) return MANUT.carotte;
     return tv < V.dev0 - 0.5 || tv >= V.vis ? CLES_VID : CAROTTE_VID;
   };
 
