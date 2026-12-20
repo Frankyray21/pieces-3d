@@ -71,6 +71,13 @@ const PLI_POUCE = [0.2, 0.4, 0.5];
 // Bras au repos : écart du bras vers l'extérieur et angle de port du coude (avant-bras encore un peu plus écarté), rad ;
 // part de la fermeture des doigts quand la main ne tient rien (main détendue, doigts demi-fermés). Valeurs non validées.
 const BRAS_ECART = 0.13, PORT_COUDE = 0.045, SERRE_REPOS = 0.32;
+// Main libre (ne tient rien, ne vise rien) : poignet un peu fléchi vers la paume (rad), paume tournée vers la cuisse et
+// un peu vers l'arrière (part de l'arrière), main qui suit le balancement de l'avant-bras avec un retard de phase (rad) ;
+// part de cette pose dans celle de la main (le reste : dans le prolongement de l'avant-bras). Valeurs non validées.
+const FLEX_POIGNET = 0.12, PAUME_ARRIERE = 0.15, RETARD_MAIN = 0.35, PART_MAIN = 0.9;
+const ECART_ARRIERE = 0.17, RAMENE_DEVANT = 0.03; // bras plus écarté derrière, ramené devant (rad par rad de balancement)
+// Attente debout : déport du bassin vers la jambe chargée (m), durée d'un aller-retour du poids (s). Valeurs non validées.
+const ATTENTE_DEPORT = 0.011, ATTENTE_CYCLE = 9;
 const PHI = 0.65; // angle entre la main et la ligne poignet → axe tenu (le gant entoure le tube)
 // Haut du col du couvre-tout autour du cou (repère du modèle) : [angle autour du cou (degrés, 0 = devant), hauteur]
 const COL = [[0, 1.484], [30, 1.504], [60, 1.538], [90, 1.56], [120, 1.568], [150, 1.57], [180, 1.566]];
@@ -449,6 +456,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   objet.userData.articulations = J;
   const f = V(), g = V(), uT = V(), avT = V(), gT = V(), fH = V(), gH = V(), milieu = V(), pole = V(), ep0 = V(), cible = V();
   const u1 = V(), u2 = V();
+  const hA = V(), hP = V(); // main libre : axe de la main, paume
   const gp = V(), ga = V(), fa = V(), a1 = V(), a2 = V(), p1 = V(), w2 = V(), qg = Q();
   let derniere = null;
   // état gardé d'une image à l'autre (lecture continue) : côté de la prise de chaque main, regard lissé
@@ -579,6 +587,27 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     for (const d of av.doigts) d.b.quaternion.copy(_q.setFromAxisAngle(d.axe, d.angle * serre[d.i])).multiply(d.repos);
   }
 
+  /** Attente debout (immobile, mains libres, pas assis) : le poids passe lentement d'une jambe à l'autre (bassin porté
+   *  vers la jambe chargée, il y reste quelques secondes puis passe sur l'autre), en fonction du temps (souffle), sans
+   *  hasard ; la part de l'attente suit en douceur (≈ 0,8 s) l'arrêt, le départ, les mains qui prennent ou lâchent.
+   *  Les pieds ne bougent pas. Renvoie le déport du bassin vers la gauche (m). */
+  const attente = { t: null, k: 0, x: 0 };
+  function attenteDebout(e, bal) {
+    let but = 0;
+    if (bal && !e.assis && e.souffle !== undefined) {
+      but = borne(1 - 4 * (bal.marche || 0)) * borne(1 - 4 * (bal.ampleur || 0)) * borne(1 - Math.abs(bal.virage || 0) / 0.3);
+      for (let i = 0; i < 2; i++) if (e.mains[i]) but *= 1 - borne((e.poids || UN)[i]);
+    }
+    const dt = attente.t === null || e.souffle === undefined ? -1 : e.souffle - attente.t;
+    if (dt > 0 && dt < 0.25) attente.k += (but - attente.k) * (1 - Math.exp(-dt / 0.8));
+    else if (dt !== 0) attente.k = but;
+    if (e.souffle !== undefined) attente.t = e.souffle;
+    const u = e.souffle || 0, ph = (2 * Math.PI * u) / ATTENTE_CYCLE + 0.7 * Math.sin(0.41 * u);
+    const w = 2 * lisse01(0.5 + 0.9 * Math.sin(ph)) - 1; // (−1 → 1 : poids sur la droite, sur la gauche ; palier entre)
+    attente.x = attente.k * ATTENTE_DEPORT * w;
+    return attente.x;
+  }
+
   /**
    * Pose : e = { pieds: [gauche, droit] (chevilles), cap (rad, direction du bassin et des pieds), bob (m),
    *   mains: [gauche|null, droite|null] (poignets visés), poids: [g, d] (0 → 1, facultatif : part de la cible dans la
@@ -607,6 +636,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     if (e.centre) B.set(e.centre.x, 0, e.centre.z); else B.set((pg.x + pd.x) / 2, 0, (pg.z + pd.z) / 2);
     B.addScaledVector(f, (R.pelvis.z - R.foot_l.z) * S.z);
     if (bal?.lateral) B.addScaledVector(g, bal.lateral);
+    const dep = attenteDebout(e, bal); // (attente debout : poids sur une jambe puis l'autre)
+    if (dep) B.addScaledVector(g, dep);
     const jambe = Math.min(L.cuisse[0] + L.jambe[0], L.cuisse[1] + L.jambe[1]) * S.y;
     const dy = (R.pelvis.y - R.thigh_l.y) * S.y, hanche = R.thigh_l.x * S.x;
     let y = Math.min(pg.y, pd.y) + jambe * 0.992 + dy;
@@ -673,7 +704,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     // épaules qui tournent à l'inverse du bassin en marchant (le tronc se tord, surtout au milieu du dos) ; épaule qui
     // descend un peu du côté du pied posé (le bassin s'y porte : lateral, + vers la gauche ; ≈ 1,7° au plus, valeur
     // non validée)
-    const roulis = -2 * (bal?.lateral || 0);
+    const roulis = -2 * ((bal?.lateral || 0) + attente.x);
     for (let k = 0; k < VERTEBRES.length; k++) {
       D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne - 1.6 * lacet) * PART_TOURNE[k])
         .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k]))
@@ -697,6 +728,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       ep0.subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D5).add(P[cl]);
       const Lb = L.bras[i] + L.avantBras[i];
       const k = e.mains[i] ? borne(poids[i]) : 0;
+      let retard = 0, doigtsBal = 0; // (main libre : angle de retard sur l'avant-bras, rad ; doigts qui bougent à peine)
       // coude vers le bas, l'arrière et l'extérieur (bras qui tient ou qui vise quelque chose)
       pole.copy(uT).multiplyScalar(-0.7).addScaledVector(avT, -0.3).addScaledVector(gT, s * 0.55);
       if (k < 1) {
@@ -708,7 +740,15 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
         const sw = bal ? -bal.ampleur * Math.sin(bal.phase + i * Math.PI) : 0; // + : bras en avant
         const tu = 0.3 * sw; // bras (épaule)
         const tf = tu + 0.27 + 0.25 * Math.max(0, sw) - 0.08 * Math.max(0, -sw); // avant-bras (coude plié)
-        const ab = BRAS_ECART + 0.015 * Math.abs(sw), af = ab + PORT_COUDE;
+        // main libre : orientée comme l'avant-bras un peu plus tôt dans le cycle (elle « traîne » derrière lui)
+        const swR = bal ? -bal.ampleur * Math.sin(bal.phase - RETARD_MAIN + i * Math.PI) : 0;
+        retard = (0.3 * swR + 0.25 * Math.max(0, swR) - 0.08 * Math.max(0, -swR)) - (tf - 0.27);
+        doigtsBal = 0.03 * sw; // (doigts à peine plus fermés bras en avant)
+        // (bras balancé un peu en biais, comme en vrai : vers l'avant et le milieu du corps, vers l'arrière et
+        // l'extérieur ; la main libre, paume vers la cuisse et poignet fléchi, a ses doigts et son pouce plus près de la
+        // cuisse : derrière, là où la cuisse de son côté passe vers l'avant, le bras s'écarte d'autant ; valeurs non
+        // validées)
+        const ab = BRAS_ECART + 0.015 * Math.abs(sw) + ECART_ARRIERE * Math.min(0.35, Math.max(0, -sw)) - RAMENE_DEVANT * Math.max(0, sw), af = ab + PORT_COUDE;
         u1.copy(HAUT).multiplyScalar(-Math.cos(tu) * Math.cos(ab)).addScaledVector(fH, Math.sin(tu) * Math.cos(ab)).addScaledVector(gH, s * Math.sin(ab));
         u2.copy(HAUT).multiplyScalar(-Math.cos(tf) * Math.cos(af)).addScaledVector(fH, Math.sin(tf) * Math.cos(af)).addScaledVector(gH, s * Math.sin(af));
         cible.copy(ep0).addScaledVector(u1, L.bras[i]).addScaledVector(u2, L.avantBras[i]);
@@ -732,9 +772,38 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const Dh = D['hand' + c].copy(D['lowerarm' + c]);
       const pr = e.prises?.[i], kp = pr && e.mains[i] && av ? k : 0, ks = kp * (e.serre ? e.serre[i] : 1);
       torsion[i] = 0;
+      // main libre (en proportion de ce qu'elle ne tient ni ne vise : sans saut quand elle prend ou lâche) : main qui
+      // traîne derrière l'avant-bras qui se balance (rotation autour de l'axe gauche-droite du corps), paume vers la
+      // cuisse et un peu vers l'arrière, poignet un peu fléchi ; l'avant-bras porte une part de sa rotation (torsion)
+      const kl = av ? (1 - k) * PART_MAIN : 0;
+      if (kl > 0) {
+        // (à partir de la main dans le prolongement de l'avant-bras, qui garde l'écart du poignet de la pose au repos :
+        // le pouce reste à l'écart de la cuisse) axe de la main et paume ; avant-bras
+        _q2.copy(F0['hand' + c]).invert();
+        hA.set(1, 0, 0).applyQuaternion(_q2).applyQuaternion(Dh);
+        hP.set(0, 1, 0).applyQuaternion(_q2).applyQuaternion(Dh);
+        _w.subVectors(Wr, El).normalize();
+        // 1. rotation autour de l'avant-bras : paume vers la cuisse et un peu vers l'arrière
+        _a.copy(gH).multiplyScalar(-s).addScaledVector(fH, -PAUME_ARRIERE);
+        _a.addScaledVector(_w, -_a.dot(_w)); _b.copy(hP).addScaledVector(_w, -hP.dot(_w));
+        if (_a.lengthSq() > 1e-8 && _b.lengthSq() > 1e-8) {
+          let ang = Math.atan2(_c.crossVectors(_b, _a).dot(_w), _b.dot(_a));
+          ang *= borne((2.6 - Math.abs(ang)) / 0.6); // (paume à l'opposé, bras levé : pas de demi-tour, pas de saut à ±π)
+          _q.setFromAxisAngle(_w, ang * kl); Dh.premultiply(_q); hA.applyQuaternion(_q); hP.applyQuaternion(_q);
+        }
+        // 2. main qui traîne derrière l'avant-bras (autour de l'axe gauche-droite du corps)
+        _q.setFromAxisAngle(gH, -retard * kl); Dh.premultiply(_q); hA.applyQuaternion(_q); hP.applyQuaternion(_q);
+        // 3. poignet un peu fléchi : l'axe de la main tourne vers la paume
+        _c.crossVectors(hA, hP).normalize();
+        Dh.premultiply(_q.setFromAxisAngle(_c, FLEX_POIGNET * kl));
+        _q.copy(Dh).multiply(_q2.copy(D['lowerarm' + c]).invert());
+        hA.subVectors(Wr, El).normalize();
+        const tw = 2 * Math.atan2(_q.x * hA.x + _q.y * hA.y + _q.z * hA.z, _q.w);
+        torsion[i] = borne(Math.atan2(Math.sin(tw), Math.cos(tw)), -1.7, 1.7);
+      }
       // doigts : demi-fermés, détendus, quand la main ne tient rien ; refermés sur ce qu'elle tient ; tendus quand elle
       // vise un point sans rien tenir (bouton, levier : comme avant)
-      serre[i] = ks + SERRE_REPOS * (1 - k);
+      serre[i] = ks + (SERRE_REPOS + doigtsBal) * (1 - k);
       if (kp <= 0) cote[i] = 0;
       if (kp > 0) {
         versModele(pr.point, gp);
@@ -822,6 +891,11 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       vue.brut = a;
       ta = Math.max(-1.2, Math.min(1.2, a));
       th = Math.max(-0.7, Math.min(0.7, Math.atan2(_v.y, Math.max(1e-3, r))));
+      // en marchant, point regardé droit devant et loin (son chemin) : la tête anticipe aussi le virage, comme sans
+      // point regardé (point à plus de 1,2 m ; pleinement à moins de 10° de l'axe, plus du tout au-delà de 30° ;
+      // valeurs non validées)
+      const kv = (bal?.marche || 0) * borne((r - 1.2) / 0.6) * borne(1.5 - Math.abs(a) / 0.35);
+      if (kv > 0) ta += kv * borne(0.3 * (bal.virage || 0), -0.45, 0.45);
     } else { vue.brut = null; ta = borne(0.3 * (bal?.virage || 0), -0.45, 0.45); } // sans cible : la tête tourne avant le corps dans un virage (0,3 s d'avance, valeur non validée)
     // la tête tourne en douceur vers un nouveau point (≈ 0,3 s) pendant la lecture, sans dépasser 3,5 rad/s (le regard
     // qui passe d'un coup à un point loin derrière ne fait plus sauter la tête de 8 cm d'une image à l'autre ; valeur
@@ -865,6 +939,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   function oublier() {
     monte.t = null; monte.dt = -1; monte.base = null;
     vue.t = null; vue.brut = null;
+    attente.t = null;
     cote[0] = cote[1] = 0;
     kpPrec[0] = kpPrec[1] = 0; lache[0] = lache[1] = false;
   }
