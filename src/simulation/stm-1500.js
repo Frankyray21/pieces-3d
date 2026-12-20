@@ -1432,11 +1432,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // ---------------------------------------------------------------- cycle
 
   const ETAPES = [
-    { titre: 'Mise en marche', texte: 'Groupe hydraulique en marche : la broche monte à 900 tr/min, l\'eau de forage passe par l\'émerillon et la tige jusqu\'à la couronne diamantée.' },
+    { titre: 'Mise en marche', texte: 'Groupe hydraulique en marche : la broche monte à 900 tr/min, l\'eau de forage passe par la swivel et la tige jusqu\'à la couronne diamantée.' },
     { titre: 'Forage : 1re course', texte: 'Le mandrin Boyles serre la tige ; la tête avance sur la poutre (course de 1 808 mm). L\'eau ressort au collet, chargée de boue de roc.' },
     { titre: 'Reprise de course', texte: 'Rotation arrêtée. Le serre-tiges se ferme sur la tige, le mandrin s\'ouvre et la tête recule le long de la tige.' },
     { titre: 'Forage : 2e course', texte: 'Mandrin refermé, serre-tiges ouvert : la tête avance de 1 240 mm, jusqu\'au bout de la tige.' },
-    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée, émerillon (water swivel) posé au plancher. Le overshot descend au bout du câble (wireline), accroche le tube intérieur (inner tube) plein et le treuil (winch) le remonte ; il part à la table à carottes et un tube vide est enfilé. La tête recule, la nouvelle tige est enfilée par l\'arrière de la broche (spindle) et vissée, puis l\'émerillon sur son bout : c\'est la « rod swivel », la tige qui fore les 3 m suivants. L\'eau pousse le tube vide au fond.' },
+    { titre: 'Carotte et ajout de tige', texte: 'Eau coupée. L\'aide-foreur (helper) dévisse la swivel et la visse sur la rod neuve posée sur le support à rod. Le overshot remonte au câble (wireline) le tube intérieur (inner tube) plein ; il part à la table à carottes (core table) et un tube vide est enfilé. Tête avancée, l\'aide-foreur pose le bout swivel de la rod swivel (la rod qui fore les 3 m suivants) au guide du mât, entre le bout mâle dans la rod forée et la visse à la main. Porte fermée, la rotation la serre, la tête recule et l\'eau pousse le tube vide au fond (pumping in).' },
   ];
 
   const e = {
@@ -1759,9 +1759,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     { id: 'serre-tiges', nom: 'Serre-tiges', point: surCorps('Mat', new THREE.Vector3(FX - 0.3985, AY + 0.03, -0.15)), etapes: [2, 3, 4],
       texte: 'Retient la tige pendant que le mandrin s\'ouvre et que la tête recule (reprise de course, ajout de tige). Fermé par ses ressorts, ouvert par la pression d\'huile.',
       source: 'Serre-tiges de pied Boyles 12HH UM-079-100A-12, livre de pièces p. 1.20 à 1.22, sur sa base p. 1.4' },
-    { id: 'emerillon', nom: 'Émerillon d\'eau', point: surCorps('Emerillon', bEm.getCenter(new THREE.Vector3()).setZ(bEm.min.z + 0.01)), etapes: [0, 4],
-      texte: 'Au bout arrière de la broche : l\'eau de forage y entre et passe par la tige jusqu\'à la couronne diamantée. On le dévisse pour ajouter une tige.',
-      source: 'Émerillon d\'eau UM-106-10011-UG, livre de pièces p. 1.16' },
+    { id: 'emerillon', nom: 'Swivel d\'eau', point: surCorps('Emerillon', bEm.getCenter(new THREE.Vector3()).setZ(bEm.min.z + 0.01)), etapes: [0, 4],
+      texte: 'Au bout arrière de la broche : l\'eau de forage y entre et passe par la tige jusqu\'à la couronne diamantée. On la dévisse pour ajouter une tige.',
+      source: 'Swivel d\'eau UM-106-10011-UG, livre de pièces p. 1.16' },
     { id: 'poutre', nom: 'Poutre d\'avance', point: surCorps('Mat', new THREE.Vector3(-0.6, 0.84, -0.277)), etapes: [1, 3],
       texte: 'La table et la tête coulissent dessus, poussées par le vérin d\'avance logé dans la poutre : course de 1 808 mm.',
       source: 'Poutre d\'avance FBRA-002-300BB, p. 1.3 ; vérin d\'avance UM-064-100Z, p. 1.11' },
