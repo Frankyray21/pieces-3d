@@ -424,7 +424,10 @@ export function creerTete({ serie = 'BQ' } = {}) {
     CHEMIN.map(([x, r0, r1, dans]) => ({ a: [loc(x), r0], b: [loc(x), r1], dans })),
     { z: 0.0004, vRef: 0.14, aRef: (otI + itO) * (otI - itO), origine: 1 },
   );
-  const eau = new THREE.Mesh(geoEau, matiereEau({ periode: 0.45, longueur: 0.35, largeur: 1.8, pale: 0 }));
+  // Eau bleue et flèches en chevrons (demande de François, 2026-12-20 : le visuel de la vidéo Fordia, adapté au jeu) ;
+  // période 0,3 s (valeur non validée, à l'œil : un chevron tous les 4 cm environ entre les tubes, débit plein) ; nappe
+  // 0,5 (valeur non validée, à l'œil).
+  const eau = new THREE.Mesh(geoEau, matiereEau({ periode: 0.3, nappe: 0.5, pale: 0, fleches: true }));
   eau.frustumCulled = false;
   eau.renderOrder = 5; // après les pièces (transparentes ou non)
   // l'eau suit les passages du plan de coupe, entre les pièces ; celles qui ne sont pas coupées (lance, piston, ressort,
@@ -433,7 +436,20 @@ export function creerTete({ serie = 'BQ' } = {}) {
   eau.material.depthTest = false;
   eau.visible = false;
   tete.add(eau);
-  const uEau = eau.material.uniforms, TAU_SOUPAPE = tauEau[I_SOUPAPE];
+  // soupapes fermées : l'eau bute sur le haut de la pile des soupapes (elles gonflent contre le tube extérieur)
+  const uEau = eau.material.uniforms, TAU_SOUPAPE = tauEau[I_SOUPAPE - 1];
+  // temps de parcours au point x du chemin (repère du carottier, interpolé entre les points)
+  const tauAuX = (x) => {
+    for (let i = 1; i < CHEMIN.length; i++) {
+      const x0 = CHEMIN[i - 1][0], x1 = CHEMIN[i][0];
+      if ((x - x0) * (x - x1) <= 0 && x0 !== x1) return mix(tauEau[i - 1], tauEau[i], (x - x0) / (x1 - x0));
+    }
+    return x > CHEMIN[0][0] ? tauEau[0] : tauEau[tauEau.length - 1];
+  };
+  // tube vide : l'eau s'arrête sur la bille posée sur la bague indicatrice (rien ne traverse la tête) ; le chemin, tracé
+  // à grands traits, ne longe la bille qu'à partir de son milieu : l'eau va jusqu'à 0,4 rayon au-dessus de son centre
+  // (à l'œil)
+  const TAU_BILLE = tauAuX(xBilleHaut + 0.4 * rBille), TAU_FIN = tauEau[tauEau.length - 1];
   const pompeVu = debitVu(), coulantVu = debitVu(); // pompe (eau montrée) ; débit après les soupapes (traînées)
   let sautEau = true; // saut (chapitre, étape) : l'eau prend d'un coup son débit
   let rendu = null; // moteur de rendu (posé par environnement) : taille du dessin à l'écran
@@ -913,23 +929,42 @@ export function creerTete({ serie = 'BQ' } = {}) {
       for (const c of cliquets) c.rotation.z = -c.userData.s * aC;
     }
 
-    // ---------------- eau : par la tête quand le tube est posé et que la pompe tourne ; arrêtée par les soupapes
-    // (soupapes fermées : les traînées s'arrêtent, l'eau au-delà des soupapes ne coule plus et s'efface)
+    // ---------------- eau (chevrons bleus) : par la tête quand le tube est posé et que la pompe tourne
+    // - tube plein : les soupapes ferment ; l'eau ralentit, s'arrête et se tasse en amont (bleu foncé, chevrons serrés),
+    //   plus rien en aval ;
+    // - tube vide pompé, puis posé : la bille ferme la tête ; l'eau pousse derrière la tête comme un piston et se tasse sur
+    //   la bille ; quand la bille passe la bague indicatrice, l'eau repart et traverse la tête (front qui avance).
     const soupape = Math.min(1, Math.max(0, dz) / DV);
     const pose = k == null || k > 0.9 || k < 0.36; // tube en place (jusqu'à ce que les verrous se replient)
-    const pompe = pompeVu.maj(pose ? (e.debit ?? 0) : 0, dt, sautEau);
-    const coulant = coulantVu.maj((e.debit ?? 0) * (1 - soupape), dt, sautEau);
+    const vide = !plein && k <= 0.9; // tube vide en route ou qui se pose : la bille ferme la tête jusqu'à ce qu'elle passe
+    const ouvreBille = vide ? entre(passeBille, 0.55, 1) : 1; // la bille sort de la bague indicatrice : l'eau repart
+    const posee = vide && monte <= 0.004; // arrivée : plus de pompage du tube, la pression monte sur la bille
+    // débit dans la tête : arrêté par les soupapes ; tube vide : l'eau suit la tête (lente reptation des chevrons,
+    // 0,25 du débit, valeur non validée, à l'œil), s'arrête quand le tube est posé, repart quand la bille passe
+    const dTete = vide ? (posee ? 0 : 0.25) * (1 - ouvreBille) + ouvreBille : 1 - soupape;
+    const pompe = pompeVu.maj(pose || vide ? (e.debit ?? 0) : 0, dt, sautEau);
+    const coulant = coulantVu.maj((e.debit ?? 0) * dTete, dt, sautEau);
     sautEau = false;
-    eau.visible = pose && visibleTete && pompeVu.opacite > 0.004;
+    eau.visible = (pose || vide) && visibleTete && pompeVu.opacite > 0.004;
     if (eau.visible) {
       uEau.uT.value = (uEau.uT.value + dt * coulant) % (2000 * uEau.uPeriode.value);
       uEau.uOpacite.value = pompeVu.opacite;
       uEau.uPale.value = entier ? 0.6 : 0;
-      uEau.uTrainees.value = pompe > 0 ? 0.35 + 0.65 * Math.min(1, coulant / 0.15) : 0; // arrêtées : plus pâles
-      uEau.uCoupure.value = TAU_SOUPAPE;
-      uEau.uCoupureA.value = 1 - entre(soupape, 0.3, 0.8);
-      // passages minces à l'écran (entre les tubes) : au moins 3 px de large (valeur non validée, à l'œil)
-      if (rendu) { rendu.getDrawingBufferSize(uEau.uEcran.value); uEau.uMinPx.value = 3 * rendu.getPixelRatio(); }
+      uEau.uTrainees.value = pompe > 0 ? 1 : 0; // arrêtés, les chevrons restent : ils montrent où l'eau pousse
+      if (vide) {
+        // front de l'eau : sur la bille, puis il descend jusqu'au bout du chemin quand la bille est passée
+        uEau.uCoupure.value = mix(TAU_BILLE, TAU_FIN + 0.01, ouvreBille);
+        uEau.uCoupureA.value = 0;
+        uEau.uTasse.value = (1 - entre(passeBille, 0.4, 0.8)) * (posee ? 1 : 0.6);
+        uEau.uTasseL.value = 0.25; // (valeur non validée, à l'œil)
+      } else {
+        uEau.uCoupure.value = TAU_SOUPAPE;
+        uEau.uCoupureA.value = 1 - entre(soupape, 0.3, 0.8);
+        uEau.uTasse.value = entre(soupape, 0.2, 0.9);
+        uEau.uTasseL.value = 0.35; // (valeur non validée, à l'œil)
+      }
+      // passages minces à l'écran (entre les tubes) : au moins 6 px de large (valeur non validée, à l'œil)
+      if (rendu) { rendu.getDrawingBufferSize(uEau.uEcran.value); uEau.uPx.value = rendu.getPixelRatio(); uEau.uMinPx.value = 6 * uEau.uPx.value; }
     }
 
     // ---------------- cliquets coupés à l'alésage (plans dans le repère du monde)
