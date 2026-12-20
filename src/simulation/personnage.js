@@ -42,6 +42,7 @@ const LONG_PAS_FIXE = 1.15;
 // pas, les deux pieds au sol), attaque par le talon (pointe levée), pied à plat, talon qui décolle en roulant sur la
 // plante, poussée sur les orteils ; pointe relevée pendant le pas pour ne pas accrocher (angles : valeurs non validées)
 const APPUI = 0.6;
+const SERRE_PIEDS = 0.4; // part de l'écart des pieds retirée en marchant à pleine vitesse
 const ATTAQUE = 0.28, POUSSEE = 0.6, RELEVE = 0.08; // pointe levée au contact, talon levé au décollage, pointe relevée (rad)
 const PLANTE = (REPOS.ball_l[2] - REPOS.foot_l[2]) * TAILLE; // de la cheville à la plante, vers l'avant (m)
 const H_PLANTE = (REPOS.ball_l[1] - SEMELLE) * TAILLE; // hauteur de l'articulation des orteils (m)
@@ -136,7 +137,7 @@ function rentrerSousCol(geo) {
 // pas levé (D_REJOINT s), au lieu de glisser. Saut dans le temps (Précédent, Suivant, image lointaine) : tout repart
 // des places nominales. Valeurs non validées : D_REJOINT, ARRET, LEVE_REJOINT, LEVE_PAS (m), ANTICIPE (s de virage d'avance).
 const TOUR_PAS = 0.7; // m de pas par radian tourné : un pas (demi-cycle de 1,15 m) pour 45° environ, valeur non validée
-const D_REJOINT = 0.45, ARRET = 0.25, LEVE_REJOINT = 0.045, LEVE_PAS = 0.05, ANTICIPE = 0.15;
+const D_REJOINT = 0.45, ARRET = 0.25, LEVE_REJOINT = 0.045, LEVE_PAS = 0.05, ANTICIPE = 0.15, V_PIED = 3.7;
 const angleRamene = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 /** État d'une image : continuité, vitesse de virage lissée (out.virage, rad/s, + vers la gauche), temps à l'arrêt. */
 function etatPas(out, t, d, cap) {
@@ -193,6 +194,13 @@ function ancrer(s, i, x, z, cap, leve, q, t, A, rho, r) {
     // pas le sol) ; arrêté en l'air (la phase ne bouge plus), il se pose là en 0,2 s
     P.tm = Math.max(P.tm, Math.hypot(r.x - P.lx, r.z - P.lz) + Math.hypot(x - r.x, z - r.z) + 2 * A * (1 - w));
     r.haut = LEVE_PAS * borne(P.tm / 0.25) * Math.sin(Math.PI * qq) * borne(1 - s.arret / 0.2);
+    // le pied levé ne va pas plus vite que V_PIED (virage rapide : il se pose là où il est arrivé, un peu en deçà de
+    // sa place, au lieu de sauter de 20 cm d'une image à l'autre ; valeur non validée)
+    if (s.dt > 0) {
+      const ex = r.x - P.x, ez = r.z - P.z, e = Math.hypot(ex, ez), max = V_PIED * s.dt;
+      if (e > max) { r.x = P.x + ex * max / e; r.z = P.z + ez * max / e; }
+      r.yaw = P.yaw + borne(angleRamene(r.yaw - P.yaw), -6 * s.dt, 6 * s.dt);
+    }
     P.x = r.x; P.z = r.z; P.yaw = r.yaw;
     if (s.arret > 0.2) P.mode = 0;
     return r;
@@ -306,7 +314,10 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       else if (q > 0.5) { th = -POUSSEE * ((q - 0.5) / 0.5) ** 1.6; ort = -th; } // talon qui décolle, orteils à plat
     }
     th *= ks; ort *= ks;
-    const cote = i === 0 ? ECART_PIEDS : -ECART_PIEDS; // gauche : +cote
+    // (en marchant, les pieds se posent plus près de la ligne de marche que debout : 14 cm entre les chevilles au lieu
+    // de 24 ; valeur non validée)
+    const ec = ECART_PIEDS * (1 - (fixe ? SERRE_PIEDS * a * borne(A / A0) : 0));
+    const cote = i === 0 ? ec : -ec; // gauche : +cote
     let x = p.x + ux * av * avant + fz * cote, z = p.z + uz * av * avant - fx * cote, yaw = cap;
     if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = Math.max(haut, _pied.haut); }
     // Pied levé : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera, au lieu de
