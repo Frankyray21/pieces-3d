@@ -15,6 +15,9 @@
 import * as THREE from 'three';
 
 export const N_OCC = 6; // pièces logées au plus, par creux
+// occlusion du creux au plus sombre (fond d'un creux masqué par ses pièces logées) : défaut des tubes ; une matière peut
+// en demander un autre (option plancher de preparer : la paroi du trou, plus claire)
+export const PLANCHER = 0.22;
 
 /**
  * Réglages communs de la coupe : repère du trou, direction du soleil, force. soleilCalcule : l'ombre du soleil est
@@ -50,9 +53,10 @@ export function creerRelief({ soleilCalcule = false } = {}) {
   /**
    * Ajoute le relief au programme sh (onBeforeCompile d'une matière Standard), pour le creux c. toujours : toute la
    * surface est un creux (paroi du trou, vue de l'intérieur) ; sinon, seules les faces tournées vers l'axe (le dedans des
-   * tubes) en reçoivent. Le soleil n'éclaire que la lumière directe ; le ciel, la lumière douce et les reflets.
+   * tubes) en reçoivent. plancher : occlusion du ciel au plus sombre (PLANCHER par défaut). Le soleil n'éclaire que la
+   * lumière directe ; le ciel, la lumière douce et les reflets.
    */
-  function injecter(sh, c, { toujours = false } = {}) {
+  function injecter(sh, c, { toujours = false, plancher = PLANCHER } = {}) {
     Object.assign(sh.uniforms, commun, { uOcc: c.uOcc });
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -103,7 +107,7 @@ float vuDe(vec2 P, vec2 d, float sx) {
       somme += c; vu += c * vuDe(P, d, 0.0);
     }
     float ouvert = sqrt(clamp(0.5 - 0.5 * P.y / R0, 0.0, 1.0)); // 1 au fond du creux, 0,71 au bord
-    float kCiel = mix(1.0, 0.22 + 0.78 * ouvert * vu / somme, vCreux * uRelief);
+    float kCiel = mix(1.0, ${plancher.toFixed(3)} + ${(1 - plancher).toFixed(3)} * ouvert * vu / somme, vCreux * uRelief);
     reflectedLight.indirectDiffuse *= kCiel;
     reflectedLight.indirectSpecular *= kCiel;
 ${soleilCalcule ? `{ // soleil : le rayon ressort-il par l'ouverture (z > 0) sans toucher une pièce logée ?
@@ -118,7 +122,8 @@ ${soleilCalcule ? `{ // soleil : le rayon ressort-il par l'ouverture (z > 0) san
   }
 
   /** Matière m : relief du creux c ajouté à son programme (composé avec son onBeforeCompile, s'il en a un ; à faire à la
-   *  création, avant la première image : pas de recompilation en route) ; clé du programme complétée. Rend m. */
+   *  création, avant la première image : pas de recompilation en route) ; clé du programme complétée (plancher compris,
+   *  s'il n'est pas celui par défaut). Rend m. */
   function preparer(m, c, opts = {}) {
     const avant = m.onBeforeCompile, cle = m.customProgramCacheKey;
     const propre = avant !== THREE.Material.prototype.onBeforeCompile;
@@ -127,7 +132,8 @@ ${soleilCalcule ? `{ // soleil : le rayon ressort-il par l'ouverture (z > 0) san
       injecter(sh, c, opts);
     };
     const base = propre && cle !== THREE.Material.prototype.customProgramCacheKey ? cle.call(m) : '';
-    m.customProgramCacheKey = () => `${base}|relief${opts.toujours ? '-t' : ''}${soleilCalcule ? '-s' : ''}`;
+    const pl = opts.plancher != null && opts.plancher !== PLANCHER ? `-p${opts.plancher}` : '';
+    m.customProgramCacheKey = () => `${base}|relief${opts.toujours ? '-t' : ''}${soleilCalcule ? '-s' : ''}${pl}`;
     return m;
   }
 
