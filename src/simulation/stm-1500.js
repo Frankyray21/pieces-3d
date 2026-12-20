@@ -451,7 +451,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     for (const b of boyaux) {
       bout(pTete.get('Tete'), b.port, NT, _q, _t);
       _t.addScaledVector(cote, 0.6).normalize();
-      b.boyau.L = b.boyau.tendu(b.A, b.tA, _q, _t) * 1.1;
+      b.boyau.L = b.boyau.tendu(b.A, b.tA, _q, _t) * 1.062; // (1,1 avant le recul du mât : même longueur de boyau, 3,10 et 3,19 m)
     }
     // boyau d'eau : du sol au diabolo, puis du diabolo à l'émerillon au bout de la tige forée (le plus loin du guide)
     const J = pose(bones, { ...REST, basculeBas: BASCULE, relevage: RELEVAGE, avance: 0, tige: 0 });
@@ -879,8 +879,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // (marche nette, pour les pieds : allure les pose sur ce qui est le plus haut sous la semelle et garde le pied levé
   // au-dessus du bord ; personnage.js solPied)
   solAide.dur = (x, z) => (x >= PLATEFORME.x0 && x <= PLATEFORME.x1 && z >= PLATEFORME.z0 && z <= PLATEFORME.z1 ? PLATEFORME.y : SOL_PL);
-  const POSTE_E = new THREE.Vector3(0.33, 0, 0.45); // devant l'émerillon ; surveillance en forage
-  const POSTE_T = new THREE.Vector3(0.10, 0, 0.55); // derrière la tête : overshot, tirage du tube
+  const POSTE_E = new THREE.Vector3(0.52, 0, 0.40); // devant l'émerillon ; surveillance en forage
+  const POSTE_T = new THREE.Vector3(0.161, 0, 0.47); // derrière la tête : overshot, tirage du tube
   const CAP_VEILLE = 0.35; // cap (rad) tourné vers la tête et le front ; 0 : face à l'axe des tiges (+z)
   // le tube passe du côté −z du corps : à 0,15 m de son milieu sur l'épaule, à 0,28 m à la hanche (la main le tient à
   // côté de la cuisse)
