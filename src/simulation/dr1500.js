@@ -348,6 +348,30 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     out.p.copy(b.p); out.cap = b.cap; out.d = b.d;
     return out;
   }
+  // Regard au sol avant l'ouverture de la porte de la clôture (comme pour la STM-1500 ; le plancher est plat ici) : quand
+  // son trajet y passe dans les 2,7 s qui viennent, il baisse la tête vers le sol, 1 à 1,5 m devant ses pieds, environ une
+  // seconde (de 1,9 s à 0,6 s avant d'y arriver), puis la relève ; seulement en avançant ; la tête n'y va qu'aux 6/10
+  // (les yeux font le reste). wSol : part du regard au sol ; rSol : point du sol regardé. (valeurs non validées)
+  const rSol = new THREE.Vector3();
+  const _tc = { p: new THREE.Vector3(), cap: 0, d: 0, b: enc.etat() };
+  let wSol = 0;
+  function regardSol(t, p, u, v, f) {
+    wSol = 0;
+    if (v < 0.15 || u.x * f.x + u.z * f.z < 0.5) return;
+    const xP = porte ? porte.axe.x : -3.01;
+    let px = p.x, tauE = -1, sR = 0;
+    for (let tau = 0.3; tau <= 2.71; tau += 0.3) {
+      const q = trajetAide(t + tau, _tc).p;
+      const sq = Math.hypot(q.x - p.x, q.z - p.z);
+      if (sq <= 1.5) { sR = sq; rSol.copy(q); } // point du trajet le plus loin à moins de 1,5 m
+      if ((q.x - xP) * (px - xP) < 0 && q.z > -1.0 && q.z < 0.3) { tauE = tau; break; } // ouverture (z −0,85 à 0,13)
+      px = q.x;
+    }
+    if (tauE < 0) return;
+    wSol = 0.6 * Math.min(1, (v - 0.15) / 0.2) * lisse((2.1 - tauE) / 0.5) * lisse((tauE - 0.3) / 0.5);
+    if (sR < 1.0) rSol.set(p.x + u.x, 0, p.z + u.z); // au moins 1 m devant lui
+    rSol.y = SOL_PL;
+  }
   /** Pose de l'aide-foreur : pas (vitesse et sens sur ±0,12 s), mains sur la poignée et le bouton du verrou, salut,
    *  regard (repris de la STM-1500, sans les tubes). */
   function poserAide(temps) {
@@ -368,6 +392,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     pasAide.t = t; // (pied posé qui garde sa place et son orientation d'une image à l'autre : allure)
     allure(_ta.p, _ta.cap, _ta.d, vPas, solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     const f = _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)), g = _ag.set(f.z, 0, -f.x); // devant, gauche
+    regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - Math.max(0, t - 0.12)), f);
     for (let i = 0; i < 2; i++) epA[i].copy(_ta.p).addScaledVector(g, (i ? -1 : 1) * aide.mesures.demiEpaules).setY(SOL_PL + aide.mesures.hauteurEpaule);
     const poitrine = _ap.copy(epA[0]).add(epA[1]).multiplyScalar(0.5).addScaledVector(HAUT, -0.1);
     const { mains, poids, prises } = poseAide;
@@ -388,8 +413,9 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     else if (b.regard === 'poignee' && porte) porte.poignee(b.ouvre, b.verrou, regardA);
     else if (b.regard === 'bouton' && porte) porte.bouton(b.ouvre, b.verrou, regardA);
     else if (b.regard === 'voyant' && porte) regardA.copy(porte.voyant);
-    else if (b.bloc && b.phase === 'sort') regardA.set(_ta.p.x + 2 * f.x, poitrine.y - 0.1, _ta.p.z + 2 * f.z); // où il marche
+    else if (b.bloc && b.phase === 'sort') regardA.set(_ta.p.x + 3.5 * f.x, poitrine.y - 0.5, _ta.p.z + 3.5 * f.z); // où il marche (plus loin, un peu plus bas que l'horizontale ; valeur non validée)
     else teteMonde(regardA); // la foreuse (de l'intérieur avant le signe, puis de l'extérieur)
+    if (wSol > 0 && !(b.wG > 0 || b.wD > 0) && b.regard !== 'foreur') regardA.lerp(rSol, wSol); // le sol avant la porte (regardSol)
     poseAide.cap = _ta.cap;
     poseAide.bob = pasAide.bob;
     poseAide.souffle = temps;
