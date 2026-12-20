@@ -1509,7 +1509,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       for (let i = 0; i < 2; i++) {
         const m = vidMains.mains[i];
         if (m.poids <= 0.001) continue;
-        mains[i] = serrer(i, mainsA[i].copy(m.p), m.axe, m.recul);
+        if (m.poignet) { mains[i] = mainsA[i].copy(m.poignet); prisesA[i].point.copy(m.p); prisesA[i].axe.copy(m.axe); prises[i] = prisesA[i]; } // poignet donné par le vidage
+        else mains[i] = serrer(i, mainsA[i].copy(m.p), m.axe, m.recul);
         poids[i] = m.poids; serre[i] = m.serre;
       }
       // il regarde son travail ; en marchant vers la porte (ou en partant d'elle), devant lui
@@ -1713,6 +1714,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // les genoux pour prendre la rod swivel au support (dos droit)
     const bs = baisseAide(t), ram = e.etape === 4 && t >= RS.arrive && t < RS.leve;
     poseAide.plie = (ram ? PLIE_R : PLIE) * bs; poseAide.penchePlus = (ram ? PENCHE_R : PENCHE) * bs;
+    if (vidMains && vidEnCours() && !b.dedans) { poseAide.plie += vidMains.plie || 0; poseAide.penchePlus += vidMains.penche || 0; } // vidage : il se penche
     if (e.etape === 4 && b.dedans && t >= PO.em && t < PO.s1) { // il se penche pour visser la swivel (bout de la rod à la ceinture)
       const u = t - PO.em, kb = lisse((u - SW.t.face) / (SW.t.presente - SW.t.face)) * (1 - lisse((u - SW.t.visse - 0.1) / (SW.t.fin - SW.t.visse - 0.1)));
       poseAide.plie += PLIE_SW * kb; poseAide.penchePlus += PENCHE_SW * kb;
@@ -2010,7 +2012,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       const fin = e.etape === 1 ? 0 : 0;
       const pas = Math.min(d, e.avance - fin);
       e.avance -= pas; e.tige += pas; e.profondeur += pas;
-      if (e.avance <= fin + 1e-6) { e.etape = e.etape === 1 ? 2 : 4; e.t = 0; e.depart = { avance: e.avance }; }
+      // (fin de la course : le foreur attend que le vidage de la carotte à la table soit fini avant la récupération)
+      const attend = e.etape === 3 && e.vid && e.tv < vidage.DUREE;
+      if (e.avance <= fin + 1e-6 && !attend) { e.etape = e.etape === 1 ? 2 : 4; e.t = 0; e.depart = { avance: e.avance }; }
     } else if (e.etape === 2) {
       // arrêt, serre-tiges fermé, mandrin ouvert, tête reculée de S2, mandrin refermé
       eauCible = 1;
@@ -2042,12 +2046,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       // T ajoutait DR (environ 110 s) d'attente sans rien après le tube verrouillé
       if (e.t > D.ajout) { e.etape = 1; e.t = 0; e.serre = false; e.mandrin = true; e.vid = true; e.tv = 0; e.vRun = e.tiges; }
     }
-    // Vidage de la carotte à la table pendant les étapes 1 à 3 : en temps réel, accéléré s'il ne reste pas assez de
-    // forage pour le finir (forage accéléré ×120, par exemple)
+    // Vidage de la carotte à la table pendant les étapes 1 à 3 : en temps réel, un peu accéléré (KV_MAX au plus) s'il ne
+    // reste pas assez de forage pour le finir ; sinon le foreur attend au fond de la course (eau qui circule) que
+    // l'aide-foreur ait fini (forage accéléré ×60 ou ×120). KV_MAX : valeur d'aspect, non validée.
     if (e.vid && e.etape >= 1 && e.etape <= 3 && e.tv < vidage.DUREE) {
-      const v = Math.max(1e-6, vitesseForage);
+      const v = Math.max(1e-6, vitesseForage), KV_MAX = 1.2;
       const reste = e.etape === 1 ? e.avance / v + D.reprise + S2 / v : e.etape === 2 ? Math.max(0, D.reprise - e.t) + S2 / v : e.avance / v;
-      e.kv = Math.max(1, (vidage.DUREE - e.tv + 0.5) / Math.max(0.5, reste));
+      e.kv = Math.min(KV_MAX, Math.max(1, (vidage.DUREE - e.tv + 0.5) / Math.max(0.5, reste)));
       e.tv = Math.min(vidage.DUREE, e.tv + dt * e.kv);
     }
     // Rotation : montée et descente amorties (inertie de la broche et du moteur).
