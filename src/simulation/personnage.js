@@ -53,6 +53,9 @@ const PART_TOURNE = [0.15, 0.35, 0.6, 0.8, 1], PART_PENCHE = [0.45, 0.7, 0.85, 0
 const DOIGTS = ['index', 'middle', 'ring', 'pinky'];
 const PLI = [0.95, 1.15, 0.65]; // doigts refermés sur un tube (rad) : jointures 01, 02, 03
 const PLI_POUCE = [0.2, 0.4, 0.5];
+// Bras au repos : écart du bras vers l'extérieur et angle de port du coude (avant-bras encore un peu plus écarté), rad ;
+// part de la fermeture des doigts quand la main ne tient rien (main détendue, doigts demi-fermés). Valeurs non validées.
+const BRAS_ECART = 0.13, PORT_COUDE = 0.045, SERRE_REPOS = 0.32;
 const PHI = 0.65; // angle entre la main et la ligne poignet → axe tenu (le gant entoure le tube)
 // Haut du col du couvre-tout autour du cou (repère du modèle) : [angle autour du cou (degrés, 0 = devant), hauteur]
 const COL = [[0, 1.484], [30, 1.504], [60, 1.538], [90, 1.56], [120, 1.568], [150, 1.57], [180, 1.566]];
@@ -285,6 +288,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
   };
   objet.userData.articulations = J;
   const f = V(), g = V(), uT = V(), avT = V(), gT = V(), fH = V(), gH = V(), milieu = V(), pole = V(), ep0 = V(), cible = V();
+  const u1 = V(), u2 = V();
   const gp = V(), ga = V(), fa = V(), a1 = V(), a2 = V(), p1 = V(), w2 = V(), qg = Q();
   let derniere = null;
   // état gardé d'une image à l'autre (lecture continue) : côté de la prise de chaque main, regard lissé
@@ -475,13 +479,21 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       }
       penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.43 - milieu.y) * 0.7)) * force;
     }
-    penche += 0.05 * (bal?.marche || 0);
-    if (e.penche !== undefined && e.penche !== null) penche = e.penche;
+    // en marchant : tronc un peu penché vers l'avant, et qui s'assouplit à chaque pas (il fléchit un peu plus quand le
+    // bassin est au plus bas, au contact du talon : ≈ 0,7° ; valeur non validée)
+    const marche = bal?.marche || 0;
+    let pencheMarche = 0.05 * marche + 1.2 * Math.min(0, bal?.bob || 0) * -marche;
+    if (e.penche !== undefined && e.penche !== null) { penche = e.penche; pencheMarche = 0; }
     if (e.penchePlus) penche += e.penchePlus;
     const sf = e.souffle ? 0.012 * Math.sin(e.souffle * 1.6) : 0; // respiration
-    // épaules qui tournent à l'inverse du bassin en marchant (le tronc se tord, surtout au milieu du dos)
+    // épaules qui tournent à l'inverse du bassin en marchant (le tronc se tord, surtout au milieu du dos) ; épaule qui
+    // descend un peu du côté du pied posé (le bassin s'y porte : lateral, + vers la gauche ; ≈ 1,7° au plus, valeur
+    // non validée)
+    const roulis = -2 * (bal?.lateral || 0);
     for (let k = 0; k < VERTEBRES.length; k++) {
-      D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne - 1.6 * lacet) * PART_TOURNE[k]).multiply(_q.setFromAxisAngle(AXE_X, (penche + sf) * PART_PENCHE[k]));
+      D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne - 1.6 * lacet) * PART_TOURNE[k])
+        .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k]))
+        .multiply(_q2.setFromAxisAngle(AXE_X, (penche + pencheMarche + sf) * PART_PENCHE[k]));
     }
     P.spine_01.copy(R.spine_01);
     for (let k = 1; k < VERTEBRES.length; k++) {
@@ -500,10 +512,24 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       ep0.subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D5).add(P[cl]);
       const Lb = L.bras[i] + L.avantBras[i];
       const k = e.mains[i] ? borne(poids[i]) : 0;
-      if (k < 1) { // bras le long du corps, balancés en marchant (ou en chemin vers la cible)
-        // (bras opposé à la jambe qui avance ; coude qui plie et main qui rentre un peu vers le ventre en avant)
-        const b = bal ? -0.24 * bal.ampleur * Math.sin(bal.phase + i * Math.PI) : 0, bv = Math.max(0, b);
-        cible.copy(ep0).addScaledVector(HAUT, -(Lb - 0.03) + 0.3 * bv).addScaledVector(fH, 0.05 + b).addScaledVector(gH, s * (0.06 - 0.2 * bv));
+      // coude vers le bas, l'arrière et l'extérieur (bras qui tient ou qui vise quelque chose)
+      pole.copy(uT).multiplyScalar(-0.7).addScaledVector(avT, -0.3).addScaledVector(gT, s * 0.55);
+      if (k < 1) {
+        // Bras le long du corps, balancés en marchant (ou en chemin vers la cible) : le balancement part de l'épaule
+        // (le bras décrit un arc, la main ne glisse pas), bras opposé à la jambe qui avance. Bras écarté du corps
+        // (le bras et, plus encore, l'avant-bras : angle de port du coude), pour que la main passe à côté de la
+        // cuisse et de la hanche du couvre-tout ; coude un peu plié (≈ 15°), plus en avant qu'en arrière.
+        // (angles : valeurs non validées)
+        const sw = bal ? -bal.ampleur * Math.sin(bal.phase + i * Math.PI) : 0; // + : bras en avant
+        const tu = 0.3 * sw; // bras (épaule)
+        const tf = tu + 0.27 + 0.25 * Math.max(0, sw) - 0.08 * Math.max(0, -sw); // avant-bras (coude plié)
+        const ab = BRAS_ECART + 0.015 * Math.abs(sw), af = ab + PORT_COUDE;
+        u1.copy(HAUT).multiplyScalar(-Math.cos(tu) * Math.cos(ab)).addScaledVector(fH, Math.sin(tu) * Math.cos(ab)).addScaledVector(gH, s * Math.sin(ab));
+        u2.copy(HAUT).multiplyScalar(-Math.cos(tf) * Math.cos(af)).addScaledVector(fH, Math.sin(tf) * Math.cos(af)).addScaledVector(gH, s * Math.sin(af));
+        cible.copy(ep0).addScaledVector(u1, L.bras[i]).addScaledVector(u2, L.avantBras[i]);
+        // côté du pli du coude : celui du bras calculé ici, puis celui du geste à mesure que la main va vers la cible
+        _v.copy(u1).addScaledVector(u2, -u1.dot(u2)); // (vers l'arrière : à l'opposé de l'avant-bras)
+        if (_v.lengthSq() > 1e-8) pole.lerp(_v.normalize(), (1 - k) ** 2);
         if (k > 0) cible.lerp(versModele(e.mains[i], _v), k);
       } else versModele(e.mains[i], cible);
       // clavicule : monte quand la main monte au-dessus de l'épaule, avance quand elle va loin devant
@@ -512,7 +538,6 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const avance = 0.2 * borne((_v.dot(avT) / Lb - 0.45) / 0.45);
       D[cl].copy(D5).multiply(_q.setFromAxisAngle(AXE_Z, s * monte)).multiply(_q2.setFromAxisAngle(HAUT, -s * avance));
       const Sh = P['upperarm' + c].subVectors(R['upperarm' + c], R[cl]).applyQuaternion(D[cl]).add(P[cl]);
-      pole.copy(uT).multiplyScalar(-0.7).addScaledVector(avT, -0.3).addScaledVector(gT, s * 0.55);
       const El = P['lowerarm' + c], Wr = P['hand' + c];
       ik2(Sh, cible, L.bras[i], L.avantBras[i], pole, El, Wr);
       _h.crossVectors(_n, _d); // charnière du coude
@@ -522,7 +547,9 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const Dh = D['hand' + c].copy(D['lowerarm' + c]);
       const pr = e.prises?.[i], kp = pr && e.mains[i] && av ? k : 0, ks = kp * (e.serre ? e.serre[i] : 1);
       torsion[i] = 0;
-      serre[i] = ks;
+      // doigts : demi-fermés, détendus, quand la main ne tient rien ; refermés sur ce qu'elle tient ; tendus quand elle
+      // vise un point sans rien tenir (bouton, levier : comme avant)
+      serre[i] = ks + SERRE_REPOS * (1 - k);
       if (kp <= 0) cote[i] = 0;
       if (kp > 0) {
         versModele(pr.point, gp);
@@ -592,7 +619,9 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
 
     // tête : regarde le point demandé (tourne au plus de 70°, lève ou baisse au plus de 40°) ; le cou en prend une part
     versParent(_t.subVectors(yeux, R.neck_01).applyQuaternion(D5).add(P.neck_01), J.tete);
-    let ta = 0, th = -0.3 * (penche + sf);
+    // (sans point regardé : la tête suit une part du penché du tronc, mais pas celui de la marche ni la respiration :
+    // regard horizontal, la tête ne tangue pas avec le tronc à chaque pas)
+    let ta = 0, th = -0.3 * penche;
     if (e.regard) {
       _v.subVectors(e.regard, J.tete).applyQuaternion(qCapI).multiply(SI);
       const r = Math.hypot(_v.x, _v.z);
