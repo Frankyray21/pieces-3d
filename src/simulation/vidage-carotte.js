@@ -155,9 +155,10 @@ const W_LANCE = [[-7.15, 0.55, -0.5], [-7.42, 0.95, -0.8], [-7.45, 1.32, -1.25],
  *   bracket par bascule, voir C_HANCHE_TABLE et poseBascule ; sinon l'ancien chemin couché, glissé, dressé), pasTige
  *   (longueur d'une tige : profondeur écrite sur le bloc, (tige − 1) × pasTige, comme stm-1500.js la compte), affine
  *   (gestes affinés, STM-1500 : départ tourné puis marché, prises des clés hautes, mains ouvertes d'une prise à l'autre,
- *   morceaux de carotte qui ne basculent qu'une fois sortis ; sinon les gestes d'avant) }
+ *   morceaux de carotte qui ne basculent qu'une fois sortis ; sinon les gestes d'avant), wLance (points du chemin de
+ *   la lance montée sur la caisse, par bascule : W_LANCE par défaut ; tube NQ de la DR1500-U) }
  */
-export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV, bascule = false, pasTige = 3.048, affine = false }) {
+export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV, bascule = false, pasTige = 3.048, affine = false, wLance = W_LANCE }) {
   const PH = affine ? P_HAUT : P_HAUT0, LEVE_CLOU = affine ? 0 : 0.01, LEVE_SORT = affine ? 0 : 0.02; // (voir auPanneau)
   const LB = longueur - lTete; // tube sans sa tête : du joint au bout du boîtier d'arrache-carotte
   groupe.updateMatrixWorld(true);
@@ -370,7 +371,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   const surSol = (D) => { const h = Math.sqrt(D * D - (CREUX.y - Y_SOL) ** 2); return new THREE.Vector3(CREUX.x - h * Math.cos(CAP_BASCULE), Y_SOL, CREUX.z + h * Math.sin(CAP_BASCULE)); };
   const F1 = surSol(longueur + E_AV), F2 = surSol(longueur - E_DANS); // lance basculée, puis tube enfilé
   const U1 = dirVers(F1, CREUX, new THREE.Vector3()), C_B1 = F1.clone().addScaledVector(U1, longueur / 2);
-  const lanceC = new THREE.CatmullRomCurve3([F2.clone(), ...W_LANCE.map((w) => w.clone())], false, 'centripetal');
+  const lanceC = new THREE.CatmullRomCurve3([F2.clone(), ...wLance.map((w) => w.clone())], false, 'centripetal');
   const C_PLACE = new THREE.Vector3(xLance + longueur / 2, Y_AV, Z_AV); // centre du tube couché à sa place d'attente
   const C_DEVANT = new THREE.Vector3(C_PLACE.x, C_HANCHE_TABLE.y, C_HANCHE_TABLE.z); // à la hanche devant sa place
   const _qa1 = new THREE.Quaternion(), _qa2 = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 0, 0), U1);
@@ -392,7 +393,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     if (s < 2) L.lerpVectors(F1, F2, lisse(s - 1)); // enfilé : la lance glisse sur le plancher, le haut passe dans l'encoche
     else if (s < S_LEVE) L.copy(F2); // posé sur le plancher et dans le Y : il va de son milieu à la lance
     else if (s < 3) lanceC.getPointAt(lisse((s - S_LEVE) / (3 - S_LEVE)), L); // lance montée du plancher sur la caisse
-    else L.lerpVectors(W_LANCE[W_LANCE.length - 1], L_BRACKET, lisse(Math.min(1, s - 3))); // glissée sur la caisse
+    else L.lerpVectors(wLance[wLance.length - 1], L_BRACKET, lisse(Math.min(1, s - 3))); // glissée sur la caisse
     return dirVers(L, CREUX, u);
   }
   // prises des mains (distance au bout de la lance) : près du centre de gravité pendant la bascule (gauche plus bas,
