@@ -445,6 +445,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     hanche: [V(), V()], genou: [V(), V()], cheville: [V(), V()],
     epaule: [V(), V()], coude: [V(), V()], poignet: [V(), V()], doigts: [V(), V()],
     vise: [V(), V()], // point visé par chaque poignet (main posée en partie : entre le bras au repos et la cible)
+    descente: 0, // (m) bassin plus bas qu'avec les jambes tendues
   };
   objet.userData.articulations = J;
   const f = V(), g = V(), uT = V(), avT = V(), gT = V(), fH = V(), gH = V(), milieu = V(), pole = V(), ep0 = V(), cible = V();
@@ -588,6 +589,9 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   penche: rad (facultatif : le tronc penché de cet angle au lieu de se pencher de lui-même vers les mains),
    *   penchePlus: rad (facultatif : ajouté au penché du tronc, pour se baisser sous une charge), plie: m (facultatif :
    *   bassin descendu d'autant, genoux pliés),
+   *   pencheMax: rad (facultatif : plafond du penché que le tronc prend de lui-même vers les mains ; dos droit en portant),
+   *   tournePlus: rad (facultatif, + vers la gauche : ajouté à la torsion du tronc vers les mains),
+   *   inclineLat: rad (facultatif, + vers la gauche : tronc incliné de côté, contrepoids d'une charge portée d'un côté),
    *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit),
    *   assis: Vector3 (facultatif : bassin posé à ce point, sur une chaise ; les jambes vont de là aux pieds) }.
    */
@@ -610,6 +614,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     const jambe = Math.min(L.cuisse[0] + L.jambe[0], L.cuisse[1] + L.jambe[1]) * S.y;
     const dy = (R.pelvis.y - R.thigh_l.y) * S.y, hanche = R.thigh_l.x * S.x;
     let y = Math.min(pg.y, pd.y) + jambe * 0.992 + dy;
+    const yDroit = y;
     for (let i = 0; i < 2; i++) {
       const p = e.pieds[i], s = i === 0 ? 1 : -1;
       const hx = B.x + g.x * s * hanche - p.x, hz = B.z + g.z * s * hanche - p.z;
@@ -641,6 +646,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     }
     monte.y = y;
     B.y = y + (e.bob || 0) - (e.plie || 0); // (plie : il fléchit les genoux, pieds à plat)
+    J.descente = yDroit - B.y; // bassin plus bas que jambes tendues (pas, genoux pliés) : une charge portée le suit
     if (e.assis) { B.copy(e.assis); B.y += e.bob || 0; monte.y = B.y; } // assis : bassin posé sur l'assise
     // le modèle est tourné du cap, son bassin sur B (qCap : avec la rotation du bassin en marchant ; les pieds n'en
     // tournent pas)
@@ -663,6 +669,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       }
       penche += Math.max(0, Math.min(0.55, (dh - 0.32) * 0.9 + Math.max(0, B.y + 0.43 - milieu.y) * 0.7)) * force;
     }
+    if (e.pencheMax !== undefined && e.pencheMax !== null) penche = Math.min(penche, e.pencheMax);
+    if (e.tournePlus) tourne += e.tournePlus;
     // en marchant : tronc un peu penché vers l'avant, et qui s'assouplit à chaque pas (il fléchit un peu plus quand le
     // bassin est au plus bas, au contact du talon : ≈ 0,7° ; valeur non validée)
     const marche = bal?.marche || 0;
@@ -673,7 +681,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
     // épaules qui tournent à l'inverse du bassin en marchant (le tronc se tord, surtout au milieu du dos) ; épaule qui
     // descend un peu du côté du pied posé (le bassin s'y porte : lateral, + vers la gauche ; ≈ 1,7° au plus, valeur
     // non validée)
-    const roulis = -2 * (bal?.lateral || 0);
+    const roulis = -2 * (bal?.lateral || 0) - (e.inclineLat || 0);
     for (let k = 0; k < VERTEBRES.length; k++) {
       D[VERTEBRES[k]].setFromAxisAngle(HAUT, (tourne - 1.6 * lacet) * PART_TOURNE[k])
         .multiply(_q.setFromAxisAngle(AXE_Z, roulis * PART_TOURNE[k]))
