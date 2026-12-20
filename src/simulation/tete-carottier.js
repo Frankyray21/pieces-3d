@@ -820,11 +820,11 @@ export function creerTete({ serie = 'BQ' } = {}) {
       h = (DV + TR) * entre(k, 0.005, 0.065) + (RECUL - DV - TR) * entre(k, 0.068, 0.095);
       dz = Math.max(-TR, DV - h);
       const casse = k >= 0.066;
-      allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur');
+      allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur', 'bouchon'); // bouchon : pièce de la tête nommée dans la vidéo Fordia
       ouvrir('boitier', 'bouchon'); // le ressort et l'écrou du bas sont dans le boîtier et le bouchon
       texte = casse
-        ? `Le tube intérieur s'appuie dans la couronne (bit) : la force des tiges passe par la couronne et casse la carotte (core). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser une carotte B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour une carotte B ; pas de chiffre pour une carotte ${P.taille}, plus grosse.`}`
-        : 'Fin de passe : on lève les tiges. Le tube intérieur, retenu par la carotte (core), reste en place : les soupapes (shut-off valves) se rouvrent, puis le ressort de compression (compression spring) s\'écrase entre l\'écrou du bas et le roulement.';
+        ? `Le tube intérieur s'appuie sur l'épaulement dans la couronne (bit) : la force des tiges passe par la couronne et casse la carotte (core). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser une carotte B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour une carotte B ; pas de chiffre pour une carotte ${P.taille}, plus grosse.`}`
+        : 'Fin de passe : on lève les tiges et le tube extérieur (outer tube). Le tube intérieur, retenu par la carotte (core), reste en place : les soupapes (shut-off valves) se rouvrent, puis le ressort de compression (compression spring) s\'écrase entre l\'écrou du bas et le roulement, jusqu\'à ce que le tube intérieur s\'appuie sur l\'épaulement dans la couronne (bit).';
       centre = X_RESSORT; largeur = 0.3; plan = 'retrait';
     } else if (k < 0.66) {
       h = RECUL;
@@ -832,14 +832,14 @@ export function creerTete({ serie = 'BQ' } = {}) {
       const xArrive = tLance + 0.012 - X_POINTE + 0.004; // bouche du overshot quand ses crochets touchent la lance
       if (k < 0.34) {
         allume('overshot');
-        texte = 'Le overshot (Excore II) descend dans les tiges au bout du câble (wireline). Trou descendant : il descend par son poids ; trou montant : on le pousse avec l\'eau de la pompe.';
+        texte = 'Le overshot de surface (Excore II) descend dans les tiges au bout du câble (wireline), par son poids, dans un trou descendant. Trou à plat ou montant : on prend un overshot souterrain, poussé par l\'eau de la pompe.';
         // vite dans les tiges, puis plus lentement à l'approche de la tête ; la caméra l'attend, puis le suit
         xBouche = xArrive + 2.6 * (1 - entre(k, 0.12, 0.34)) ** 2;
         centre = Math.min(xArrive + 2.2, Math.max(tLance + 0.06 * K_D, xBouche + 0.02 * K_D)); largeur = 0.34; plan = 'overshot';
       } else if (k < 0.36) {
         allume('cliquets', 'lance');
         ouvrir('overshot'); // les cliquets sont dans la tête du overshot
-        texte = 'Les cliquets de levage (lifting dogs) du overshot glissent sur le cône de la lance (spearhead), s\'écartent, puis se referment sous sa tête : le overshot tient la tête du tube intérieur.';
+        texte = 'Les cliquets de levage (lifting dogs) du overshot, des crochets qui pivotent sur leur axe (pivot pin), glissent sur le cône de la lance (spearhead), s\'écartent, puis leur ressort (dog spring) les referme sous sa tête : le overshot tient la tête du tube intérieur.';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, 0.358));
         centre = tLance - 0.02 * K_D; largeur = 0.24; plan = 'cliquets';
       } else {
@@ -849,7 +849,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
         xBouche = xBoucheTient + glisse;
         aV = mix(A_OUVERT, A_REPLIE, entre(glisse / (0.45 * D), 0.2, 1));
         if (k < 0.42) {
-          allume('douille', 'verrous', 'piston', k < 0.395 ? 'raccordV' : 'bague');
+          allume('douille', 'verrous', 'piston', 'corpsHaut', k < 0.395 ? 'raccordV' : 'bague'); // corps des verrous : nommé dans la vidéo Fordia
           ouvrir('douille', 'corpsHaut', 'overshot');
           texte = 'Le câble tire la lance : la base de lance et la douille de rétraction (latch retracting case) montent et replient les verrous (latches), qui repoussent le piston (latch piston). Libérée du raccord de verrouillage (locking coupling), la tête quitte la bague d\'appui (landing ring).';
           centre = (xPivot + tLance) / 2; largeur = 0.3; plan = 'verrous';
