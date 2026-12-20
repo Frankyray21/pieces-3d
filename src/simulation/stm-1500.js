@@ -917,8 +917,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const _cV = new THREE.Vector3(), _qV = new THREE.Quaternion();
   const cVide = () => vidage.poseTable(0, _cV, _qV);
   // pose dans la bracket par bascule (vidage-carotte.js, poseBascule : avancement s de −1, tube couché à sa place, à 4,
-  // posé dans la bracket) ; Z_PRES : il reste à 0,25 m au moins de l'axe du tube vide couché au bord de la caisse
-  const Z_PRES = -1.23;
+  // posé dans la bracket) ; Z_PRES : bassin à 0,26 m au moins de l'axe du tube vide couché au bord de la caisse
+  // (valeur non validée : ventre à ≈ 10 cm du tube)
+  const Z_PRES = -1.25;
   const bornee = (k) => Math.max(0, Math.min(1, k));
   /** Avancement du tube plein (0 : à la hanche devant le coffre ; 4 : dans la bracket) à l'instant T. */
   function sPlein(T) {
@@ -932,6 +933,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   /** Avancement du tube vide (−1 : couché à sa place ; 0 : à la hanche, au départ du retour) à l'instant T. */
   const sVide = (T) => (T < RC.prise + 1.4 ? -1 + 0.5 * bornee((T - RC.prise) / 1.4) : -0.5 + 0.5 * bornee((T - RC.prise - 1.4) / (RC.dep - RC.prise - 1.4)));
   const _hB = [new THREE.Vector3(), new THREE.Vector3()], _cB = new THREE.Vector3(), _qB = new THREE.Quaternion();
+  const _aT = new THREE.Vector3(), _hV = [new THREE.Vector3(), new THREE.Vector3()], _tW = [new THREE.Vector3(), new THREE.Vector3()], _tP = [new THREE.Vector3(), new THREE.Vector3()];
   const _plT = { p: new THREE.Vector3(), cap: 0 }, _plT2 = { p: new THREE.Vector3(), cap: 0 }, _plB = { plie: 0, penche: 0 };
   /** Place de l'aide-foreur à l'avancement s (vidage.placeBascule), raccordée à celle du portage (POSTE_A) à la hanche. */
   function placeTable(s, sens, out) {
@@ -1305,6 +1307,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     if (t < RC.dep) { // prend le tube vide à la hanche, genoux pliés, se tourne vers la porte et part
       const s = sVide(t);
       placeTable(s, 1, out); out.d = d + vidage.pasBascule(-1, s, Z_PRES, 1);
+      // cap gardé près de celui du portage du retour (−3π/2) : il ne fait pas un tour sur lui-même d'une image à l'autre
+      out.cap = -3 * DEMI + Math.atan2(Math.sin(out.cap + 3 * DEMI), Math.cos(out.cap + 3 * DEMI));
       return out;
     }
     d += pT.v;
@@ -1750,44 +1754,65 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       mainsHanche(tubePlein, 1, t, RC.bas, RC.arr);
       regardPortage(t, RC.bas, RC.arr);
     } else if (t < RC.dep) { // à la table : pose par bascule (vidage-carotte.js, poseBascule), puis le tube vide
-      // prises le long du tube (distance au bout de la lance) : celles du portage d'abord, puis celles de la bascule
-      const versPrise = (tube, i, dCible, k, out) => {
-        surTube(tube, i, i ? 0.02 : 0.35, i ? -0.5 : -0.45, i ? 0 : 0.45, _ac);
-        const el = tube.matrix.elements, dPort = TUBE_L + _ad.subVectors(_ac, _aL.set(el[12], el[13], el[14])).dot(axeTube(tube, _ah2));
-        return surLance(tube, mix(dPort, dCible, k), out);
-      };
-      const versPriseV = (i, dCible, k, out) => { // tube vide : vers les prises du portage du retour (main gauche à la cuisse)
-        surTube(tubeVide, i, i ? 0.35 : 0.02, i ? -0.45 : -0.5, i ? 0.45 : 0, _ac);
-        const el = tubeVide.matrix.elements, dPort = TUBE_L + _ad.subVectors(_ac, _aL.set(el[12], el[13], el[14])).dot(axeTube(tubeVide, _ah2));
-        return surLance(tubeVide, mix(dCible, dPort, k), out);
-      };
+      // prises du portage à la hanche (mainsHanche sans fondu : point tenu _tP, poignet _tW) : les mains en partent
+      // (tube plein, à l'arrivée) ou y arrivent (tube vide, au départ), en glissant le long du tube
+      const hanche = (tube, iH) => { mainsHanche(tube, iH, t, 0, 1, false); for (let i = 0; i < 2; i++) { _tW[i].copy(mains[i]); _tP[i].copy(prisesA[i].point); } };
       const dLe = (h, tube) => { const el = tube.matrix.elements; return TUBE_L + _ad.subVectors(h, _aL.set(el[12], el[13], el[14])).dot(axeTube(tube, _ah2)); };
-      if (t < RC.pose + 0.9) { // tube plein
-        const sp = Math.min(4, sPlein(t)), milieu = t < RC.dansY + 0.8; // tenu par le milieu, puis par la lance
+      // poignet au-dessus du point tenu, un peu vers lui (paume sur le dessus du tube : les avant-bras restent hors du tube)
+      const dessus = (pt, recul, out) => out.copy(pt).addScaledVector(_ad.subVectors(poitrine, pt).setY(0).normalize().multiplyScalar(0.55).add(haut).normalize(), recul);
+      // main i à d du bout de la lance, mélangée en k (1 : exactement) avec sa prise à la hanche
+      const versHanche = (tube, i, d, k, recul, out, parDessus) => {
+        const p = surLance(tube, mix(d, dLe(_tP[i], tube), k), _ac);
+        prisesA[i].point.copy(p); prisesA[i].axe.copy(axeTube(tube, _ah2)); prises[i] = prisesA[i];
+        if (parDessus) dessus(p, recul, out); else out.copy(prise(p, recul));
+        return out.lerp(_tW[i], k);
+      };
+      if (t < RC.pose + 0.3) { // tube plein
+        const sp = Math.min(4, sPlein(t)), milieu = t < RC.dansY + 0.9; // tenu par le milieu, puis par la lance
+        if (t < RC.arr + 1.3) hanche(tubePlein, 1);
         vidage.poseBascule(milieu ? Math.min(sp, 2) : Math.max(sp, vidage.S_LEVE), _cB, _qB, _hB);
         // il lâche : les mains s'ouvrent (0,3 s), puis partent ; il reprend le tube près de la lance
         const tl = milieu ? RC.dansY : RC.pose;
         const ouvre = lisse((t - tl) / 0.3);
-        const w = milieu ? 1 - lisse((t - tl - 0.25) / 0.65) : Math.min(lisse((t - RC.baisse + 0.8) / 0.8), 1 - lisse((t - tl - 0.25) / 0.65));
+        const w = milieu ? 1 - lisse((t - tl - 0.25) / 0.65) : lisse((t - RC.baisse + 0.8) / 0.8);
         for (let i = 0; i < 2; i++) {
-          const pt = t < RC.arr + 1.3 ? versPrise(tubePlein, i, dLe(_hB[i], tubePlein), lisse((t - RC.arr) / 1.3), mainsA[i]) : mainsA[i].copy(_hB[i]);
-          mains[i] = serrer(i, pt, axeTube(tubePlein, _ah2), 0.075 + 0.05 * (ouvre + (milieu ? 0 : 1 - lisse((t - RC.baisse + 0.8) / 0.5))));
+          const recul = 0.075 + 0.05 * (ouvre + (milieu ? 0 : 1 - lisse((t - RC.baisse + 0.8) / 0.5)));
+          if (t < RC.arr + 1.3) mains[i] = versHanche(tubePlein, i, dLe(_hB[i], tubePlein), 1 - lisse((t - RC.arr) / 1.3), recul, mainsA[i]);
+          else mains[i] = serrer(i, mainsA[i].copy(_hB[i]), axeTube(tubePlein, _ah2), recul);
           poids[i] = w; serre[i] = 1 - Math.max(ouvre, milieu ? 0 : 1 - lisse((t - RC.baisse + 0.5) / 0.5));
         }
         if (sp < 2.05) regard.set(-4.775, 2.04, -2.2); // le creux du Y
         else if (sp < 3.2) regard.copy(_hB[0]).addScaledVector(axeTube(tubePlein, _aR), -0.25); // la lance
         else regard.set(-6.3, 1.16, -1.98); // sa place sur la caisse
-      } else if (t < RC.prise) { // va devant le tube vide ; ses mains y vont et se referment
-        const wp = lisse((t - RC.prise + 0.8) / 0.8);
-        if (wp > 0.001) {
-          vidage.poseBascule(-1, _cB, _qB, _hB);
-          for (let i = 0; i < 2; i++) { mains[i] = serrer(i, mainsA[i].copy(_hB[i]), axeTube(tubeVide, _ah2), 0.125 - 0.05 * lisse((t - RC.prise + 0.5) / 0.5)); poids[i] = wp; serre[i] = lisse((t - RC.prise + 0.5) / 0.5); }
+      } else if (t < RC.prise) { // lâche la lance, mains ouvertes : elles remontent et reviennent par-dessus le tube vide,
+        // l'attendent devant lui pendant qu'il se décale, puis descendent sur le tube vide, paumes sur le dessus
+        vidage.poseBascule(4, _cB, _qB, _hB);
+        vidage.poseBascule(-1, _cB, _qB, _hV);
+        const k1 = lisse((t - RC.pose - 0.3) / 0.9), k2 = lisse((t - RC.prise + 0.9) / 0.9), kk = 0.5 * (k1 + k2);
+        for (let i = 0; i < 2; i++) {
+          const pret = _ac.copy(epA[i]).addScaledVector(f, 0.16).addScaledVector(haut, -0.22); // prête, devant lui
+          const w0 = prise(_aR.copy(_hB[i]), 0.125);
+          _aT.subVectors(_hB[i], w0); // main portée telle quelle : point tenu à côté du poignet (doigts qui ne sautent pas)
+          _aq.copy(w0).lerp(pret, lisse((t - RC.pose - 0.45) / 0.75)); _aq.y += 0.2 * Math.sin(Math.PI * k1); // remontent d'abord, puis reviennent par-dessus le tube vide
+          mains[i] = mainsA[i].copy(_aq).lerp(dessus(_hV[i], 0.075 + 0.06 * (1 - k2), _aR), k2);
+          _aT.lerp(_aR.subVectors(_hV[i], dessus(_hV[i], 0.075, _aR)), kk);
+          prisesA[i].point.copy(mains[i]).add(_aT);
+          prisesA[i].axe.copy(axeTube(tubePlein, _aR)).lerp(axeTube(tubeVide, _ah2), kk).normalize(); prises[i] = prisesA[i];
+          // (presque entièrement posée : la main ouverte ne compte pas comme une prise dans le vide)
+          poids[i] = 1 - 0.06 * Math.min(lisse((t - RC.pose - 0.3) / 0.2), 1 - lisse((t - RC.prise + 0.25) / 0.25));
+          serre[i] = 0;
         }
-        pres(tubeVide, poitrine, regard);
-      } else { // tube vide : soulevé à la hanche, genoux pliés ; il se tourne vers la porte et part, le tube à sa gauche
+        if (t < RC.pose + 1.0) regard.set(-6.3, 1.16, -1.98); else pres(tubeVide, poitrine, regard);
+      } else { // tube vide : soulevé, genoux pliés ; en se tournant vers la porte, ses mains passent aux prises du portage
+        // (main gauche à la hanche) ; il part, le tube à sa gauche
         const sv = sVide(t);
         vidage.poseBascule(sv, _cB, _qB, _hB);
-        for (let i = 0; i < 2; i++) mains[i] = serrer(i, versPriseV(i, dLe(_hB[i], tubeVide), lisse((sv + 0.5) / 0.5), mainsA[i]), axeTube(tubeVide, _ah2));
+        hanche(tubeVide, 0);
+        const k = lisse((sv + 0.95) / 0.35);
+        for (let i = 0; i < 2; i++) {
+          mains[i] = versHanche(tubeVide, i, dLe(_hB[i], tubeVide), k, 0.075, mainsA[i], true);
+          serre[i] = lisse((t - RC.prise) / 0.3);
+        }
         pres(tubeVide, poitrine, regard).lerp(devant(_aR), lisse((sv + 0.8) / 0.4));
       }
     } else if (t < RC.vide) { // tube vide contre la hanche gauche : miroir de l'aller
@@ -1880,9 +1905,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const bs = baisseAide(t), ram = e.etape === 4 && t >= RS.arrive && t < RS.leve;
     poseAide.plie = (ram ? PLIE_R : PLIE) * bs; poseAide.penchePlus = (ram ? PENCHE_R : PENCHE) * bs;
     // à la table (pose par bascule, vidage-carotte.js) : genoux pliés, dos droit, pour prendre ou poser un bout du tube
-    const sB = e.etape === 4 && b.dedans && t >= RC.arr && t < RC.dep ? (t < RC.pose + 0.9 ? Math.min(4, sPlein(t)) : t < RC.prise ? 4 + 0.3 * lisse((t - RC.pose - 0.9) / 0.8) : sVide(t))
-      : !b.dedans && vidEnCours() && vidage.surChemin(e.tv) ? vidage.sFin(e.tv) : null;
-    if (sB !== null) { vidage.plieBascule(sB, _plB); poseAide.plie += _plB.plie; poseAide.penchePlus += _plB.penche; }
+    // (avant la prise du tube vide, il se baisse peu à peu : −1,05 → −1 ; fin du vidage : la flexion arrive avec les
+    // mains, 0,7 s avant V.retour0, et s'en va 0,8 s après V.pose2, sans saut)
+    const VV = vidage.V, tvF = e.tv, finVid = !b.dedans && vidEnCours() && tvF >= VV.retour0 - 0.7 && tvF < VV.pose2 + 0.8;
+    const sB = e.etape === 4 && b.dedans && t >= RC.arr && t < RC.dep ? (t < RC.pose + 0.9 ? Math.min(4, sPlein(t)) : t < RC.prise - 0.7 ? 4 + 0.3 * lisse((t - RC.pose - 0.9) / 0.8) : t < RC.prise ? -1.05 + 0.05 * lisse((t - RC.prise + 0.7) / 0.7) : sVide(t))
+      : finVid ? vidage.sFin(Math.min(tvF, VV.pose2)) : null;
+    if (sB !== null) {
+      vidage.plieBascule(sB, _plB);
+      const wF = finVid ? Math.min(lisse((tvF - VV.retour0 + 0.7) / 0.7), 1 - lisse((tvF - VV.pose2) / 0.8)) : 1;
+      poseAide.plie += wF * _plB.plie; poseAide.penchePlus += wF * _plB.penche;
+    }
     if (vidMains && vidEnCours() && !b.dedans) { poseAide.plie += vidMains.plie || 0; poseAide.penchePlus += vidMains.penche || 0; } // vidage : il se penche
     if (e.etape === 4 && b.dedans && t >= PO.em && t < PO.s1) { // il se penche pour visser la swivel (bout de la rod à la ceinture)
       const u = t - PO.em, kb = lisse((u - SW.t.face) / (SW.t.presente - SW.t.face)) * (1 - lisse((u - SW.t.visse - 0.1) / (SW.t.fin - SW.t.visse - 0.1)));
@@ -1905,6 +1937,14 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const wD = 1 - lisse((Math.abs(_ta.p.x - PORTE_M.x) - 0.4) / 0.6);
     poseAide.inclineLat = (PORT_DOS[2] * sP * (1 - wD) - PORT_DOS[4] * Math.sign(sP) * wD) * wP;
     poseAide.plie += PORT_DOS[3] * wP;
+    // à la table : la tenue du portage (torsion vers le tube, contrepoids, genoux) continue pendant que les mains quittent
+    // leurs prises à la hanche (tube plein, à l'arrivée) ou y arrivent (tube vide, au départ)
+    if (e.etape === 4 && b.dedans && t >= RC.arr && t < RC.dep) {
+      const kT = t < RC.prise ? 1 - lisse((t - RC.arr) / 1.3) : -0.5 * lisse((sVide(t) + 0.95) / 0.35);
+      poseAide.tournePlus -= PORT_DOS[1] * Math.sign(kT) * Math.min(1, 2 * Math.abs(kT));
+      poseAide.inclineLat += PORT_DOS[2] * kT; poseAide.plie += PORT_DOS[3] * Math.min(1, 2 * Math.abs(kT));
+    }
+    if (finVid) poseAide.tournePlus -= PORT_DOS[1] * vidage.kHanche(vidage.sFin(Math.min(tvF, VV.pose2))); // fin du vidage : tube à la hanche droite
     poseAide.cap = _ta.cap;
     poseAide.bob = pasAide.bob;
     poseAide.regard = regard;
