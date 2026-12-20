@@ -185,7 +185,7 @@ const Y_ATT_HAUT = 1.33; // tube vide soulevé au-dessus du marteau (C7, jusqu'�
  *   tête sort, tête posée sur le bout de la table, bouche partie du plus à gauche possible, train poussé puis tube
  *   reculé, main droite sur le tube sans tête jusqu'au revissage ; voir XS_C2 ; sinon les gestes d'avant) }
  */
-export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV, bascule = false, pasTige = 3.048, affine = false, wLance = affine ? W_LANCE : W_LANCE0, dCle = 0.15, dDesc = 0.25, recul = false }) {
+export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte = R_CAROTTE, zHaut = -Infinity, xLance = X_AV, bascule = false, pasTige = 3.048, affine = false, wLance = affine ? W_LANCE : W_LANCE0, dCle = 0.15, dDesc = 0.25, recul = false, zMarteau = Z_C7 }) {
   const PH = affine ? P_HAUT : P_HAUT0, LEVE_CLOU = affine ? 0 : 0.01, LEVE_SORT = affine ? 0 : 0.02; // (voir auPanneau)
   const LB = longueur - lTete; // tube sans sa tête : du joint au bout du boîtier d'arrache-carotte
   groupe.updateMatrixWorld(true);
@@ -204,7 +204,7 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
   const boite = new THREE.Box3();
   for (const m of marteau) boite.union(new THREE.Box3().setFromObject(m.o));
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1);
-  _m.makeTranslation(0, 0, Z_C7 - boite.getCenter(_v).z);
+  _m.makeTranslation(0, 0, zMarteau - boite.getCenter(_v).z); // (zMarteau : z de la rangée où il est rangé, C7 par défaut)
   for (const m of marteau) { m.w0.premultiply(_m); m.o.matrix.multiplyMatrices(m.pi, m.w0); m.o.matrixWorldNeedsUpdate = true; }
   // les blocs de profondeur étaient debout dans la rangée C2, où va la carotte : ils sont rangés au bout droit de la
   // rangée C8 (vide de ce côté), à portée de main de l'aide-foreur devant la bracket

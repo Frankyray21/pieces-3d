@@ -1054,7 +1054,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // m : en marchant avec le tube penché (C), il s'en écarte (axe à 15 cm des os) jusqu'à ce qu'il soit presque à plat
   // (pente sous 20° : prise à la hanche) ; valeur non validée
   const ECART_C = 0.17;
-  const bosse = (k) => ECART_C * lisse(k / 0.3) * (1 - lisse((k - 0.88) / 0.12));
+  // (tube vide, au retour : il s'en écarte un peu plus, sinon le tube frôle le bras gauche qui le tient quand il se
+  // tourne vers lui en montant sur la plateforme ; valeur non validée)
+  const ECART_V = 0.21;
+  const bosse = (k, ecart = ECART_C) => ecart * lisse(k / 0.3) * (1 - lisse((k - 0.88) / 0.12));
   const trapeze = (x, R = 0.3) => { x = Math.max(0, Math.min(1, x)); const v = 1 / (1 - R); return x < R ? v * x * x / (2 * R) : x > 1 - R ? 1 - v * (1 - x) ** 2 / (2 * R) : v * (x - R / 2); };
   const CAP_REMIS = 0; // face à l'axe des tiges, le tube vide remis dans l'axe
   // tirage : les deux mains prennent le tube au même endroit, juste derrière la tête (0,39 m du bout des tiges, le
@@ -1409,7 +1412,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       // à la hanche gauche (le pied glisse devant lui), monte sur la plateforme en se tournant vers le tube pendant que
       // la lance monte sur le diabolo, pousse le pied vers le mât, puis monte le bas du tube dans l'axe derrière la tête
       if (t < RC.vCouche) { k = lisse(u(RC.vide + 0.3, RC.vCouche - 0.15)); p.lerpVectors(P_H, P_C, k); out.cap = -3 * DEMI; out.d = d + L_PC * k; }
-      else if (t < RC.vDresse) { x = (t - RC.vCouche) / (RC.vDresse - RC.vCouche); k = trapeze(x); p.lerpVectors(P_C, P_S, k); p.z += bosse(1 - x); out.cap = -3 * DEMI + TOURNE_VC * lisse((k - 0.35) / 0.65); out.d = d + L_PC + (L_V - L_PC) * k; }
+      else if (t < RC.vDresse) { x = (t - RC.vCouche) / (RC.vDresse - RC.vCouche); k = trapeze(x); p.lerpVectors(P_C, P_S, k); p.z += bosse(1 - x, ECART_V); out.cap = -3 * DEMI + TOURNE_VC * lisse((k - 0.35) / 0.65); out.d = d + L_PC + (L_V - L_PC) * k; }
       else if (t < RC.vSol) { k = u(RC.vDresse, RC.vSol); p.copy(P_S); out.cap = -DEMI - TOURNE_D * (1 - lisse(k)); out.d = d + L_V + L_W * k; }
       else { k = u(RC.vSol, RC.axe); CH_S.getPointAt(1 - k, p); out.cap = -DEMI * (1 - k); out.d = d + L_V + L_W + (L_S + TOUR * DEMI) * k; }
       return out;
@@ -1607,6 +1610,9 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // arrêté à la fin de la sortie au mât (tube plein à la hanche) : le pied gauche repart le premier vers la table,
     // comme au commit 8f1a0c1, quel que soit le chemin fait avant
     if (e.etape === 4 && t > RC.bas - 0.2 && t < RC.bas) premierPas(pasAide, 0);
+    // de même au départ vers la rod swivel (RS.dep) : il recule d'un pas, le pied gauche part le premier (en reculant :
+    // premierPas(…, 1)), comme au commit 8f1a0c1 ; sinon c'est le droit qui partait, d'abord du mauvais côté
+    if (e.etape === 4 && t > RS.dep - 0.2 && t < RS.dep) premierPas(pasAide, 1);
     allure(_ta.p, _ta.cap, _ta.d, vPas, solAide, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     // overshot et tirage (POSTE_T, au bord de la plateforme) : le bassin s'avance au-dessus de l'avant des pieds, vers
     // le tube (pieds posés, ils ne bougent pas), pour que les mains l'atteignent coudes fléchis ; revient à RC.main

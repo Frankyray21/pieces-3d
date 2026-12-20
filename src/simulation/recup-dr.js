@@ -279,11 +279,13 @@ export function creerRecupDR(ctx) {
   // à 1,2 m du bout de la table (palier de l'escalier). Valeurs non validées.
   const W_NQ = [[-7.343, 0.509, -0.497], [-7.539, 0.887, -0.891], [-7.552, 1.217, -1.29], [-7.373, 1.252, -1.519], [-7.199, 1.244, -1.601],
     [-7.112, 1.242, -1.686], [-6.958, 1.223, -1.814], [-6.83, 1.199, -1.846], [-6.644, 1.161, -1.882], [-6.55, 1.165, -1.95]].map(([x, y, z]) => new THREE.Vector3(x, y, z));
-  // marteau à carotte (core knocker) : creerVidage le range dans la rangée C7, où passe la lance de W_NQ ; il est
-  // d'abord glissé de 0,45 m vers la droite dans cette rangée (hors du chemin de la lance ; valeur non validée)
-  decor.groupe.traverse((o) => { if (o.isMesh && /^Core_knocker/.test(o.name)) { const v = o.getWorldPosition(new THREE.Vector3()); v.x += 0.45; o.position.copy(o.parent.worldToLocal(v)); o.updateMatrix(); } });
+  // marteau à carotte (core knocker) : en C7 il est sous la lance de W_NQ ou sous le tube vide qui attend en biais sur
+  // la caisse, où qu'on le glisse ; il est rangé dans la rangée du fond (C1, zMarteau), glissé de 0,25 m vers la droite :
+  // à plus de 11 cm de l'axe des deux tubes pendant tout le cycle, à gauche des clés pendues (essai marteau2.cjs ;
+  // valeurs non validées)
+  decor.groupe.traverse((o) => { if (o.isMesh && /^Core_knocker/.test(o.name)) { const v = o.getWorldPosition(new THREE.Vector3()); v.x += 0.25; o.position.copy(o.parent.worldToLocal(v)); o.updateMatrix(); } });
   const vidage = creerVidage(decor.groupe, { rTube: R_TUBE, longueur: TUBE_L, lTete: L_TETE, q0: enc.Q0, cap0: enc.CAP_DEHORS, rCarotte: R_CAROTTE,
-    xLance: -8.6, bascule: true, wLance: W_NQ,
+    xLance: -8.6, bascule: true, wLance: W_NQ, zMarteau: -2.078,
     // tête NQ plus longue : joint 8 cm plus haut sur la bracket ; clé du tube et main droite plus près du joint, poignets
     // sous l'épaule (valeurs non validées)
     dCle: 0.07, dDesc: 0.12,
