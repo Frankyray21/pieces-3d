@@ -158,7 +158,7 @@ const dosEnroule = () => teinte('ruban-dos-enroule', () => new THREE.MeshPhysica
 }));
 /** Ruban en une seule épaisseur (amorce) : film translucide, mèches blanches presque opaques. */
 const rubanSimple = () => teinte('ruban-simple', () => new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, map: textureMeches('img:ruban-meches-film', [214, 221, 224, 105], [244, 244, 240, 232]),
+  color: 0xffffff, map: textureMeches('img:ruban-meches-film', [226, 231, 232, 165], [244, 244, 240, 232]),
   metalness: 0, roughness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.3, transparent: true, depthWrite: false,
 }));
 /** Tranches du ruban enroulé (flancs du rouleau) : blanc légèrement satiné. */

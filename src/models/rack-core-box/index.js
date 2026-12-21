@@ -27,6 +27,7 @@
 // (sol à 0), Z le long des boîtes, +Z du côté des bouts de boîtes visibles sur
 // la photo. Cotes en millimètres, modèle en mètres.
 import * as THREE from 'three';
+import { mat, withFinish } from '../../viewer/materials.js';
 
 const MM = 0.001;
 export const IN = 25.4;
@@ -143,7 +144,11 @@ function passage(S, matiere) {
 /** Repère 3 : montant d'un arceau, debout sur la tôle. */
 function montant(S, matiere) {
   const c = TUBE.cote / 2;
-  return S.group(pave(S, -c, c, 0, CADRE.haut - TUBE.cote, -c, c, matiere, 3));
+  const g = S.group(pave(S, -c, c, 0, CADRE.haut - TUBE.cote, -c, c, matiere, 3));
+  // Cordon d'angle au pied, tout le tour, sur la tôle.
+  const e = (c - 1) * MM, y = 1.5 * MM;
+  g.add(S.weld([[-e, y, -e], [e, y, -e], [e, y, e], [-e, y, e]], 7 * MM, matiere, { closed: true }));
+  return g;
 }
 
 /** Repère 4 : traverse haute d'un arceau, posée sur ses deux montants. */
@@ -164,26 +169,68 @@ function diagonale(S, matiere) {
   return S.group(p);
 }
 
+// Bois de chaque boîte : trois teintes (neuf, doré, grisé), comme sur la photo où les boîtes n'ont pas le même âge.
+const TONS = [
+  { woodPlaned: 0xd6b88a, woodLight: 0xc9a46e, wood: 0xc29a62 },
+  { woodPlaned: 0xc9a873, woodLight: 0xb98f55, wood: 0xb0813f },
+  { woodPlaned: 0xb7a07c, woodLight: 0xa68c66, wood: 0x9a7f5a },
+];
+const boisTons = new Map();
+/** Matière du bois `nom` dans le ton `t` (clone de la bibliothèque : la matière commune ne change pas). */
+function bois(nom, t) {
+  const cle = `${nom}|${t}`;
+  if (!boisTons.has(cle)) {
+    const m = mat(nom).clone();
+    m.name = nom;
+    m.color.setHex(TONS[t][nom]);
+    boisTons.set(cle, withFinish(m, nom === 'woodPlaned' ? 'woodPlaned' : 'wood'));
+  }
+  return boisTons.get(cle);
+}
+/** Tirage reproductible (0 à 1) pour la boîte n. */
+const alea = (n, k = 0) => { const v = Math.sin(n * 127.1 + k * 311.7 + 3.7) * 43758.5453; return v - Math.floor(v); };
+
+// Bout de la boîte, relevé sur la photo : une planche percée d'une demi-lune au droit de chaque rangée, en retrait du
+// bord des côtés et du fond.
+const BOUT = { retrait: 5, lune: { r: 11, y: 0.42 } };
+
+/** Planche de bout d'une boîte, percée de demi-lunes (plat en bas) ; face extérieure en z = 0, vers +z. */
+function bout(S, matiere) {
+  const l = (BOITE.large - 2 * BOITE.paroi) / 2, h0 = BOITE.fond, h1 = BOITE.haut, r = BOUT.lune.r;
+  const trous = [], y = h0 + (h1 - h0) * BOUT.lune.y;
+  for (let i = 0; i < BOITE.rangees; i++) {
+    const x = -l + largeurRangee() * (i + 0.5) + i * BOITE.separation, pts = [];
+    for (let k = 0; k <= 7; k++) { const a = Math.PI - (k / 7) * Math.PI; pts.push([(x + r * Math.cos(a)) * MM, (y + r * Math.sin(a)) * MM]); }
+    trous.push(pts);
+  }
+  const m = S.extrude([[-l, h0], [l, h0], [l, h1], [-l, h1]].map(([x, v]) => [x * MM, v * MM]), BOITE.paroi * MM, matiere, { holes: trous });
+  m.position.z = (-BOITE.paroi / 2) * MM;
+  return veines(m, 0);
+}
+
 /** Repère 6 : boîte à carottes ouverte (fond, côtés, bouts, séparations). Origine au centre, dessous à y = 0. */
-function boite(S) {
-  const W = BOITE.large / 2, L = BOITE.long / 2, p = BOITE.paroi, f = BOITE.fond, h = BOITE.haut, r = largeurRangee();
+function boite(S, t = 0) {
+  const W = BOITE.large / 2, L = BOITE.long / 2, p = BOITE.paroi, f = BOITE.fond, h = BOITE.haut, r = largeurRangee(), e = BOUT.retrait;
   const g = S.group(
-    planche(S, -W, W, 0, f, -L, L, 'woodPlaned'),
-    planche(S, -W, -W + p, f, h, -L, L, 'woodLight'),
-    planche(S, W - p, W, f, h, -L, L, 'woodLight'),
-    planche(S, -W + p, W - p, f, h, L - p, L, 'wood'),
-    planche(S, -W + p, W - p, f, h, -L, -L + p, 'wood'),
+    planche(S, -W, W, 0, f, -L, L, bois('woodPlaned', t)),
+    planche(S, -W, -W + p, f, h, -L, L, bois('woodLight', t)),
+    planche(S, W - p, W, f, h, -L, L, bois('woodLight', t)),
+    S.at(S.group(bout(S, bois('wood', t))), [0, 0, (L - e) * MM]),
+    S.at(S.group(bout(S, bois('wood', t))), [0, 0, (-L + e) * MM], [0, Math.PI, 0]),
   );
+  // Fond des demi-lunes : elles sont borgnes (le bois du bout, plus sombre, se voit au fond sur la photo).
+  g.add(S.merged([1, -1].map((s) => pave(S, -W + p, W - p, f, h, s * (L - p - e) - 1.5, s * (L - p - e) + 1.5, 'woodDark')), 'woodDark'));
   for (let i = 1; i < BOITE.rangees; i++) {
     const x = -W + p + i * r + (i - 1) * BOITE.separation;
-    g.add(planche(S, x, x + BOITE.separation, f, h - 4, -L + p, L - p, 'woodLight'));
+    g.add(planche(S, x, x + BOITE.separation, f, h - 4, -L + p + e, L - p - e, bois('woodLight', t)));
   }
   return g;
 }
 
-/** Repère 7 : couvercle de contreplaqué, posé sur la boîte. */
-function couvercle(S) {
-  return S.group(planche(S, -BOITE.large / 2, BOITE.large / 2, 0, BOITE.couvercle, -BOITE.long / 2, BOITE.long / 2, 'woodPlaned'));
+/** Repère 7 : couvercle de contreplaqué, posé sur la boîte, un peu en retrait de ses bords (joint visible sur la photo). */
+function couvercle(S, t = 0) {
+  const W = BOITE.large / 2 - 2.5, L = BOITE.long / 2 - 9;
+  return S.group(planche(S, -W, W, 0, BOITE.couvercle, -L, L, bois('woodPlaned', t)));
 }
 
 // ------------------------------------------------------------------ assemblage
@@ -215,12 +262,14 @@ export function P01(api) {
   const pas = BOITE.large + PILE.jeu, x0 = -largeurPile() / 2 + BOITE.large / 2, haut = hautBoite();
   for (let col = 0; col < PILE.colonnes; col++) {
     for (let et = 0; et < PILE.etages; et++) {
-      const pos = [(x0 + col * pas) * MM, (yTole + et * haut) * MM, PILE.decalage[col] * MM];
+      // Empilage à la main : chaque boîte glisse de quelques millimètres (bouts non alignés sur la photo).
+      const n = col * PILE.etages + et, dz = (alea(n) - 0.5) * 24, dx = (alea(n, 1) - 0.5) * 5, ton = Math.floor(alea(n, 2) * TONS.length);
+      const pos = [(x0 + col * pas + dx) * MM, (yTole + et * haut) * MM, (PILE.decalage[col] + dz) * MM];
       // Vue éclatée : la pile monte et s'étage ; le couvercle de chaque boîte se soulève et recule.
       const e = [0, 0.35 + et * 0.13, 0.25 + col * 0.05];
       const etiquette = col === PILE.colonnes - 1 && et === PILE.etages - 1;
-      put('6', S.at(boite(S), pos), e, etiquette);
-      put('7', S.at(couvercle(S), [pos[0], pos[1] + BOITE.haut * MM, pos[2]]), [e[0], e[1] + 0.07, e[2] - 0.45], etiquette);
+      put('6', S.at(boite(S, ton), pos), e, etiquette);
+      put('7', S.at(couvercle(S, ton), [pos[0], pos[1] + BOITE.haut * MM, pos[2]]), [e[0], e[1] + 0.07, e[2] - 0.45], etiquette);
     }
   }
   // Vue de la photo : du côté des bouts de boîtes, à gauche et au-dessus.

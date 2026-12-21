@@ -51,7 +51,7 @@ export function casing(sortie = CASING.sortie, seed = 0) {
   const g = new THREE.Group();
   const { de, ep, enfoui } = CASING;
   const ro = de / 2, ri = ro - ep, y0 = -enfoui, L = sortie + enfoui;
-  const peint = peintureUsee(`Casing_Rouge_${seed % 3}`, 0xb5161b, { usure: 0.22, boue: 0.5, seed: 70 + seed, taille: [512, 256], echelle: 6 });
+  const peint = peintureUsee(`Casing_Rouge_${seed % 3}`, 0xb5161b, { usure: 0.02, boue: 0.5, seed: 70 + seed, taille: [512, 256], echelle: 6 });
   const dedans = rouille('Casing_Dedans', { peinture: 0x3b2a22, reste: 0.05, seed: 77, taille: 512 });
   // Bout du haut coupé au chalumeau : bord légèrement ondulé.
   const onde = (a) => 0.004 * Math.sin(a * 3 + seed) + 0.002 * Math.sin(a * 11 + seed * 2);
@@ -95,7 +95,7 @@ export function couvercle() {
     return [r * Math.cos(a), r * Math.sin(a)];
   });
   const h = trous.map(([f, a, dp]) => ({ x: (f / 0.38) * R * 0.8 * Math.cos(a * RAD), y: (f / 0.38) * R * 0.8 * Math.sin(a * RAD), r: (dp * IN) / 2 }));
-  const m = plaque(contour, t, rouille('Couvercle_Trou', { reste: 0.35, seed: 5 }), h);
+  const m = plaque(contour, t, rouille('Couvercle_Trou', { reste: 0.5, seed: 5 }), h);
   m.rotation.x = -Math.PI / 2;
   // Plat légèrement voilé (une plaque qu'on a échappée souvent).
   const pos = m.geometry.attributes.position;
@@ -116,8 +116,8 @@ export function couvercle() {
 export function monterie() {
   const g = new THREE.Group();
   const { w, t, oreille: o, rebord } = MONTERIE;
-  const jaune = peintureUsee('Monterie_Jaune', 0xe3b51a, { usure: 0.12, boue: 0.4, seed: 90, taille: 1024, larme: 40, echelle: 10 });
-  const dessous = peintureUsee('Monterie_Dessous', 0x8a6a1c, { usure: 0.8, boue: 0.3, seed: 93, taille: 256 });
+  const jaune = peintureUsee('Monterie_Jaune', 0xe3b51a, { usure: -0.1, boue: 0.4, seed: 90, taille: 1024, larme: 40, echelle: 10 });
+  const dessous = peintureUsee('Monterie_Dessous', 0x8a6a1c, { usure: 0.3, boue: 0.3, seed: 93, taille: 256 });
   const tole = new THREE.Mesh(new THREE.BoxGeometry(w, t, w), [dessous, dessous, jaune, dessous, dessous, dessous]);
   tole.position.y = rebord + t / 2;
   g.add(tole);

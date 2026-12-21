@@ -126,7 +126,11 @@ function fond(S, material) {
 /** Poubelle 154011700 : virole roulée et fond soudé. */
 export function P02(api) {
   const S = api.S;
-  api.part('1', virole(api, PEINT), [0, 0, 0]);
+  // Joint de la plaque roulée fermé par un cordon sur toute la hauteur, à l'extérieur (fabrication évidente d'une virole ;
+  // le plan ne montre que l'écart de 1/32 po). Même marque que les autres cordons : hors cotes et hors masse.
+  const zj = -(VIROLE.r - 0.03) * IN;
+  const joint = cordon(S.weld([[0, 0.15 * IN, zj], [0, (VIROLE.h - 0.15) * IN, zj]], 0.2 * IN, PEINT));
+  api.part('1', S.group(virole(api, PEINT), joint), [0, 0, 0]);
   api.part('2', fond(S, PEINT), [0, -0.3, 0]);
   // Coupe du site : le plan X = 0, celui de la coupe A-A (par le joint, encoche au milieu du bord).
   return { view: { dir: [0.8, 0.75, 1.1], section: { axis: 'x' } } };

@@ -30,11 +30,11 @@ export const LEVRE = { haut: 18, r: 22 };
 /** Paroi sous la lèvre : retrait de la lèvre, rayon des angles. */
 export const PAROI = { retrait: 6, r: 18 };
 /** Ceinture : bande pleine sous la lèvre, au-dessus des passages (bas à y). */
-export const CEINTURE = { y: 82 };
+export const CEINTURE = { y: 88 };
 /** Passages au pied des parois (relevés sur la photo) : centres, largeur, profondeur. */
 export const PASSAGES = {
-  long: { x: [-330, -110, 110, 330], large: 118, prof: 30 },
-  court: { z: [-150, 150], large: 118, prof: 18 },
+  long: { x: [-330, -110, 110, 330], large: 72, prof: 30 },
+  court: { z: [-150, 150], large: 72, prof: 18 },
 };
 /** Ouverture de la cuve sous la lèvre : 5 mm de jeu autour du caillebotis (supposé). */
 export const OUVERTURE = { L: 940, P: 535, r: 14 };
@@ -42,8 +42,11 @@ export const OUVERTURE = { L: 940, P: 535, r: 14 };
 export const EPAULEMENT = { y: 108, retrait: 15 };
 /** Fond de la cuve (épaisseur sous la cuve, supposée). */
 export const FOND = { ep: 14 };
-/** Caillebotis publié : 930 × 525 mm ; hauteur et grille relevées sur la photo (30 × 13 alvéoles). */
-export const CAILLEBOTIS = { L: 930, P: 525, haut: 30, cadre: 8, barre: 4, nx: 30, nz: 13 };
+/**
+ * Caillebotis publié : 930 × 525 mm ; hauteur et grille relevées sur la photo (30 × 13 alvéoles). `dessus` : têtes
+ * larges des barres (alvéoles oblongues d'environ 18 × 28 mm sur la photo), portées par des âmes minces (`barre`).
+ */
+export const CAILLEBOTIS = { L: 930, P: 525, haut: 30, cadre: 10, barre: 4, dessus: { haut: 7, court: 12, long: 11 }, nx: 30, nz: 13 };
 /** Données publiées. */
 export const PUBLIE = { retention: 100, charge: 150 };
 /** Affiche « MAX 100 LITRES » (demande du client) : sur la ceinture, côté long avant. */
@@ -63,7 +66,9 @@ export function volumeCaillebotis() {
   const C = CAILLEBOTIS, l = C.L - 2 * C.cadre, p = C.P - 2 * C.cadre;
   const cadre = C.L * C.P - l * p;
   const barres = (C.nx - 1) * C.barre * p + (C.nz - 1) * C.barre * l - (C.nx - 1) * (C.nz - 1) * C.barre * C.barre;
-  return ((cadre + barres) * C.haut) / 1e6;
+  const D = C.dessus, u = D.court - C.barre, v = D.long - C.barre; // débords des têtes de part et d'autre des âmes
+  const tetes = (C.nx - 1) * u * p + (C.nz - 1) * v * l - (C.nx - 1) * (C.nz - 1) * (D.court * D.long - C.barre * C.barre);
+  return ((cadre + barres) * C.haut + Math.max(0, tetes) * D.haut) / 1e6;
 }
 /**
  * Volume de rétention du modèle (litres), jusqu'au haut de la lèvre :
@@ -186,10 +191,11 @@ function contour(L, P, r, encoches = false) {
 }
 
 /** Galette horizontale : contour extérieur (x, z), trou éventuel (x, z), de y0 à y1 (mm). */
-function galette(S, dehors, trou, y0, y1, matiere) {
+function galette(S, dehors, trou, y0, y1, matiere, arrondi = 0) {
   // Le contour (x, z) est extrudé dans le plan (x, y) puis couché : y du contour → −z.
   const flip = (pts) => pts.map(([x, z]) => [x * MM, -z * MM]);
-  const m = S.extrude(flip(dehors), (y1 - y0) * MM, matiere, { holes: trou ? [flip(trou).reverse()] : [] });
+  // arrondi : bords adoucis (mm) ; les contours donnés sont alors déjà rentrés d'autant.
+  const m = S.extrude(flip(dehors), (y1 - y0 - 2 * arrondi) * MM, matiere, { holes: trou ? [flip(trou).reverse()] : [], bevel: arrondi * MM });
   m.rotation.x = -Math.PI / 2;
   m.position.y = ((y0 + y1) / 2) * MM;
   return S.group(m);
@@ -201,13 +207,15 @@ function galette(S, dehors, trou, y0, y1, matiere) {
 export function bac(S) {
   const H = HORS_TOUT, Lp = H.L - 2 * PAROI.retrait, Pp = H.P - 2 * PAROI.retrait;
   const ouv = contour(OUVERTURE.L, OUVERTURE.P, OUVERTURE.r);
+  const A = 4; // arrondi de la lèvre (mm)
   const c = cuve(), bas = contour(c.L, c.P, OUVERTURE.r);
   // Une galette par hauteur de la face extérieure (pied à passages, ceinture, lèvre) ;
   // fond et épaulement à l'intérieur, pour ne pas marquer de joint sur les parois.
   const g = S.group(
     galette(S, contour(Lp, Pp, PAROI.r, true), bas, 0, CEINTURE.y, jaune()),
     galette(S, contour(Lp, Pp, PAROI.r), ouv, CEINTURE.y, H.H - LEVRE.haut, jaune()),
-    galette(S, contour(H.L, H.P, LEVRE.r), ouv, H.H - LEVRE.haut, H.H, jaune()),
+    // Lèvre : bords bien arrondis, comme une pièce rotomoulée.
+    galette(S, contour(H.L - 2 * A, H.P - 2 * A, LEVRE.r - A), contour(OUVERTURE.L + 2 * A, OUVERTURE.P + 2 * A, OUVERTURE.r + A), H.H - LEVRE.haut, H.H, jaune(), A),
     galette(S, bas, null, 0, FOND.ep, jaune()),
     galette(S, ouv, bas, CEINTURE.y, EPAULEMENT.y, jaune()),
   );
@@ -228,10 +236,14 @@ export function caillebotis(S) {
   for (let i = 1; i < C.nx; i++) {
     pieces.push(S.box(C.barre * MM, h, p * MM, noir(), { pos: [(-l / 2 + (l * i) / C.nx) * MM, y, 0] }));
   }
-  // Barres longues un peu plus basses que les barres courtes, comme sur un caillebotis moulé.
+  // Âmes des barres longues, sous leurs têtes.
   for (let j = 1; j < C.nz; j++) {
-    pieces.push(S.box(l * MM, (C.haut - 6) * MM, C.barre * MM, noir(), { pos: [0, y + 3 * MM, (-p / 2 + (p * j) / C.nz) * MM] }));
+    pieces.push(S.box(l * MM, (C.haut - 8) * MM, C.barre * MM, noir(), { pos: [0, y - 2 * MM, (-p / 2 + (p * j) / C.nz) * MM] }));
   }
+  // Têtes larges des barres, au niveau du dessus (les longues 0,6 mm plus bas : pas de faces confondues).
+  const D = C.dessus, yt = EPAULEMENT.y + C.haut - D.haut / 2;
+  for (let i = 1; i < C.nx; i++) pieces.push(S.box(D.court * MM, D.haut * MM, p * MM, noir(), { pos: [(-l / 2 + (l * i) / C.nx) * MM, yt * MM, 0] }));
+  for (let j = 1; j < C.nz; j++) pieces.push(S.box(l * MM, D.haut * MM, D.long * MM, noir(), { pos: [0, (yt - 0.6) * MM, (-p / 2 + (p * j) / C.nz) * MM] }));
   const m = S.merged(pieces, noir());
   return S.group(m);
 }
