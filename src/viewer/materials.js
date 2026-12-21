@@ -23,7 +23,7 @@ import { USURE_VERT_PARS, USURE_VERT, USURE_FRAG_PARS, USURE_FRAG, USURE_METAL, 
 const FIN = {
   // Peinture sur tôle : peau d'orange et ondulation discrètes (une tôle peinte
   // reste lisse en photo ; un relief marqué ferait « peinture martelée »).
-  paint: { fine: 0.017, wave: 0.006, rough: 0.24, tint: 0.09, fs: 27, cs: 0.9, env: 1, large: 0.16, craie: 0.06 },
+  paint: { fine: 0.017, wave: 0.006, rough: 0.24, tint: 0.09, fs: 27, cs: 0.9, env: 1, large: 0.16, craie: 0.12 },
   // Peinture écaillée : taches de rouille où la peinture a sauté. rust = part de la surface
   // touchée (0 à 1, à peu près), rs = fréquence des taches (1/m). Réglages facultatifs (0 par défaut : rendu
   // inchangé) : rz = zones (0 à 1) : la rouille se rassemble en grandes plages et laisse des plages presque nettes,
@@ -31,7 +31,7 @@ const FIN = {
   // autour des plages ; rh = auréole (0 à 1) : peinture ternie et brunie sur une large marge autour de la rouille
   // (machine qui a vieilli sous terre), au lieu d'un liseré ; rc = rouille plus claire, orangée (0 à 1), moins
   // tranchée sur la peinture.
-  paintRust: { fine: 0.017, wave: 0.006, rough: 0.24, tint: 0.09, fs: 27, cs: 0.9, env: 1, large: 0.16, craie: 0.1, rust: 0.28, rs: 13 },
+  paintRust: { fine: 0.017, wave: 0.006, rough: 0.24, tint: 0.09, fs: 27, cs: 0.9, env: 1, large: 0.16, craie: 0.15, rust: 0.28, rs: 13 },
   // Usure (réglage wear de withFinish, 0 à 1) : peinture partie par frottement, acier à nu, par
   // plaques et surtout là où l'attribut aWear du maillage (0 à 1 par sommet : arêtes, bouts) est élevé.
   paintSatin: { fine: 0.022, wave: 0.007, rough: 0.24, tint: 0.1, fs: 27, cs: 0.9, env: 1, large: 0.12 },
@@ -49,22 +49,22 @@ const FIN = {
   // Bois de construction : surface sciée (bois brut) ou rabotée, taches et
   // teinte inégales ; roche de galerie : relief marqué, mate.
   // grain : veines du bois le long de la pièce (attribut aGrain = axe de la pièce), bois de bout plus foncé.
-  wood: { fine: 0.08, wave: 0.02, rough: 0.25, tint: 0.3, fs: 24, cs: 2.4, env: 0.45, grain: 0.42, tache: 0.35 },
-  woodPlaned: { fine: 0.03, wave: 0.008, rough: 0.18, tint: 0.2, fs: 24, cs: 2.4, env: 0.5, grain: 0.3, tache: 0.35 },
+  wood: { fine: 0.08, wave: 0.02, rough: 0.25, tint: 0.3, fs: 24, cs: 2.4, env: 0.45, grain: 0.42, tache: 0.35, large: 0.16, craie: 0.09 },
+  woodPlaned: { fine: 0.03, wave: 0.008, rough: 0.18, tint: 0.2, fs: 24, cs: 2.4, env: 0.5, grain: 0.3, tache: 0.35, large: 0.1, craie: 0.06 },
   rock: { fine: 0.26, wave: 0.1, rough: 0.12, tint: 0.3, fs: 7, cs: 1.9, env: 0.35, tache: 0.1, roche: 1 },
 };
 
 // Peinture industrielle vernie (polyuréthane) : base satinée + vernis brillant.
 const PAINT = { metalness: 0, roughness: 0.5, specularIntensity: 1, clearcoat: 0.6, clearcoatRoughness: 0.2, fin: 'paint' };
 const defs = {
-  red: { ...PAINT, color: 0xae1c1c },
+  red: { ...PAINT, color: 0xb5141a },
   redDark: { ...PAINT, color: 0x7a0c12, roughness: 0.46 },
   // Rouge Machines Roger d'une Cubex en service (photos de terrain 2026-08) : plus sombre, vernis terni.
   rougeMine: { ...PAINT, color: 0x8f1519, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.3 },
   // Moteur électrique de la Cubex : vert-gris (photo de terrain 20260915_094547).
   vertMoteur: { ...PAINT, color: 0x5c6a60, roughness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.35, fin: 'paintSatin' },
   // Rouge d'un outil qui a servi : peinture écaillée par endroits, acier rouillé dessous.
-  redRust: { ...PAINT, color: 0xa81d1c, fin: 'paintRust' },
+  redRust: { ...PAINT, color: 0xb0151a, fin: 'paintRust' },
   // rouge orangé des foreuses de Machines Roger (photo d'une DU311 devant l'atelier, 2026-12-04)
   rougeMRI: { ...PAINT, color: 0xd0421f },
   // Noir : gris très sombre verni ; les reflets du studio dessinent les faces.
@@ -115,11 +115,11 @@ const defs = {
   gunmetal: { color: 0x2c2f33, metalness: 0.8, roughness: 0.38, fin: 'oxide' },
   // Fonte / alu peints en noir (carters de pompe, moteurs hydrauliques).
   // Bois (planchers de foreuse) : brut scié, raboté (2 × 4), coins.
-  wood: { color: 0xb09372, metalness: 0, roughness: 0.86, fin: 'wood' },
+  wood: { color: 0xab9175, metalness: 0, roughness: 0.86, fin: 'wood' },
   woodDark: { color: 0x8b745a, metalness: 0, roughness: 0.9, fin: 'wood' },
-  woodLight: { color: 0xc6ad86, metalness: 0, roughness: 0.84, fin: 'wood' },
+  woodLight: { color: 0xc0a987, metalness: 0, roughness: 0.84, fin: 'wood' },
   woodGrey: { color: 0x968b7b, metalness: 0, roughness: 0.92, fin: 'wood' },
-  woodPlaned: { color: 0xd0b893, metalness: 0, roughness: 0.7, fin: 'woodPlaned' },
+  woodPlaned: { color: 0xcbb594, metalness: 0, roughness: 0.7, fin: 'woodPlaned' },
   woodWedge: { color: 0xc8ab80, metalness: 0, roughness: 0.75, fin: 'woodPlaned' },
   // Galerie souterraine : roche, sol de roche concassée, peinture de marquage fluo.
   rock: { color: 0x74736f, metalness: 0, roughness: 0.92, fin: 'rock' },
@@ -147,6 +147,10 @@ const defs = {
   gantBleu: { color: 0x2a5aa8, metalness: 0, roughness: 0.85, fin: 'rubber' },
   peau: { color: 0xc9a184, metalness: 0, roughness: 0.78 },
   blackCast: { color: 0x323438, metalness: 0.1, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35, fin: 'paintDark' },};
+
+// Part ternie des peintures (craie) : réglée pour le rendu de tons de la visionneuse, qui la met à 1. Les simulateurs
+// et la vidéo, en ACES, pâlissent déjà les rouges vifs (saumon) : elle y reste à 0.
+export const CRAIE = { value: 0 };
 
 // ------------------------------------------------------- relief de surface
 
@@ -251,6 +255,7 @@ uniform float uSurfEnv;  // gain des reflets du studio
 uniform float uSurfTache; // part des taches larges
 #ifdef SURF_LARGE
 uniform vec2 uSurfLarge;  // variation très large, part ternie
+uniform float uCraie;
 #endif
 #ifdef SURF_FLEUR
 uniform float uSurfFleur; // fleur du zinc
@@ -286,7 +291,7 @@ roughnessFactor = clamp( roughnessFactor * ( 1.0 + uSurfAmp.z * ( sBlot * 1.6 + 
 #ifdef SURF_LARGE
 { // Peinture : une seule lecture, dans un plan oblique (aucune couture) ; panneaux un peu plus pâles et mats que d'autres.
   float pL = texture2D( uSurfTex, sP.xz * vec2( 0.21, 0.17 ) + sP.y * vec2( 0.13, 0.29 ) + 0.37 ).b - 0.5;
-  float pT = uSurfLarge.y * ( 1.0 + 1.6 * pL + 0.7 * sBlot );
+  float pT = uCraie * uSurfLarge.y * ( 1.0 + 1.6 * pL + 0.7 * sBlot );
   float pG = dot( diffuseColor.rgb, vec3( 0.35, 0.5, 0.15 ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.1, 1.0, 0.9 ) * ( pG + 0.02 ), clamp( pT, 0.0, 1.0 ) ) * ( 1.0 + uSurfLarge.x * 1.4 * pL );
   roughnessFactor = clamp( roughnessFactor * ( 1.0 + uSurfLarge.x * 1.6 * pL ), 0.02, 1.0 );
@@ -439,6 +444,7 @@ function injectSurface(shader, fin) {
   shader.uniforms.uSurfTache = { value: fin.tache ?? 1 };
   const L = !!(fin.large || fin.craie), F = !!fin.fleur;
   if (L) shader.uniforms.uSurfLarge = { value: new THREE.Vector2(fin.large || 0, fin.craie || 0) };
+  if (L) shader.uniforms.uCraie = CRAIE;
   if (F) shader.uniforms.uSurfFleur = { value: fin.fleur };
   const G = !!fin.grain;
   const K = !!fin.roche;

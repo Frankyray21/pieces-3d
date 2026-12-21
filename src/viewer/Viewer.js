@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { applyState, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
+import { applyState, CRAIE, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
 import { preparerRouille } from './usure.js';
 import { featureEdges } from './shapes.js';
 import { disposeObject } from './assembly.js';
@@ -318,6 +318,7 @@ export class Viewer {
     scene.add(this.hemi);
     scene.add(this.key);
     for (const l of [this.fill, this.bounce, this.rim]) scene.add(l, l.target);
+    CRAIE.value = 1; // peintures un peu ternies (materials.js)
     this.setLook({ tone: 'doux', exposure: 1 }); // exposition ajustée au thème
 
     this.grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), gridMaterial());
