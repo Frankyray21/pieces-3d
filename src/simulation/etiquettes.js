@@ -278,9 +278,12 @@ export function installerEtiquettes({ racine, sc, m, bouton }) {
     if (ev.target.closest('[data-fermer]')) fermer();
     else if (ev.target.closest('[data-voir]') && choisi >= 0) voir(ets[choisi].r);
   }, ecoute);
-  racine.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && choisi >= 0) { ev.stopPropagation(); fermer(); }
-  }, ecoute);
+  // Échap ferme la fiche, où que soit le focus, sauf si un panneau est ouvert par-dessus (il se ferme d'abord)
+  window.addEventListener('keydown', (ev) => {
+    if (ev.key !== 'Escape' || choisi < 0 || racine.querySelector('[role="dialog"]:not([hidden]):not(.et-fiche)')) return;
+    ev.stopPropagation();
+    fermer();
+  }, { ...ecoute, capture: true });
   // le canevas reçoit les gestes : un toucher dans la vue ne ferme pas la fiche (on peut tourner autour de l'organe)
   window.addEventListener('resize', () => { if (allume) mesurer(); }, ecoute);
   document.fonts?.ready.then(() => { if (allume) mesurer(); });

@@ -21,7 +21,14 @@ let tour = 0; // numéro de la navigation en cours : une navigation plus récent
 async function router() {
   const moi = ++tour;
   if (courante) { courante.fermer(); courante = null; }
-  let [id, ...options] = decodeURIComponent(location.hash.slice(1)).split('+');
+  let adresse = location.hash.slice(1);
+  // adresse mal formée (« % » en trop, lien coupé par une messagerie) : on lit ce qui se lit au lieu d'une page vide
+  try { adresse = decodeURIComponent(adresse); } catch {
+    adresse = adresse.replace(/%[^+]*/g, '');
+    history.replaceState(history.state, '', `#${adresse}`);
+  }
+  let [id, ...options] = adresse.trim().split('+');
+  id = id.toLowerCase();
   // ancienne simulation des compresseurs : maintenant une option de la Cubex
   if (id === 'compresseurs') { id = 'cubex-mri-5200'; options = ['compresseurs']; }
   if (!MACHINES[id]) { accueil(app); return; }
