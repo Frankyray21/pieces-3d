@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { FRAME } from '../cubex-mri-5200/frame.js';
 import { flexReel as flex } from './boyau-reel.js';
+import { TRAJETS_BRAS } from './boyaux-bras-trajets.js';
 import { mat } from '../../viewer/materials.js';
 
 const { xf, box, cyl, aim, V3, bag } = KIT;
@@ -38,84 +39,47 @@ function passeCloisons() {
 }
 
 /**
- * Boyaux du bras.
- * @param B    sac de géométries
+ * Boyaux du bras : leurs deux bouts (point, direction de sortie), rayon, embouts.
  * @param cote déplacement du support coulissant vers +Z (m, POSE.cote)
  */
-export function boyauxBras(B, cote) {
+export function orificesBras(cote) {
   const pc = passeCloisons();
-  const sortie = [0, 0, -1];
   const C = FRAME.actuator;
-  const r = 0.0095;
-  const o = { k: 0.8, cover: vert() };
-
+  const sortie = [0, 0, -1];
+  const L = [];
+  const ajoute = (nom, a, da, i) => L.push({ nom, a, da, b: pc[i], db: sortie, r: 0.0095, k: 0.8, ends: [true, true] });
   // Valves d'équilibrage (14) sur les fûts des vérins de bascule : deux orifices par valve, face extérieure (frame.js).
   const Lp = [C.x + FRAME.dumpBase.x, C.y + FRAME.dumpBase.y];
   const ang = Math.atan2(FRAME.dumpLever.y - FRAME.dumpBase.y, FRAME.dumpLever.x - FRAME.dumpBase.x);
   const u = [Math.cos(ang), Math.sin(ang)];
   const vp = [Lp[0] + u[0] * 0.1, Lp[1] + u[1] * 0.1];
-  const valve = (s, k) => [vp[0] + u[0] * k * 0.022, vp[1] + u[1] * k * 0.022, s * (0.31 + 0.092) + cote];
-
-  // Vérin gauche (s = -1) : ses deux boyaux sortent vers -Z, tombent le long de la joue et rejoignent la plaque 20.
-  [-1, 1].forEach((k, i) => {
-    const a = valve(-1, k), b = pc[4 + i];
-    flex(B, a, [0, -0.3, -1], b, sortie, [
-      [a[0] - 0.02, a[1] - 0.06, a[2] - 0.08],
-      [a[0] - 0.04, b[1] - 0.12 - 0.02 * i, (a[2] + b[2]) / 2 - 0.12],
-      [b[0] + 0.02, b[1] - 0.1, b[2] - 0.1],
-    ], r, o);
-  });
-  // Vérin droit (s = +1) : ses boyaux traversent la machine couchés sur la tôle inclinée de la glissière, derrière le
-  // support, puis rejoignent la plaque 20.
-  [-1, 1].forEach((k, i) => {
-    const a = valve(1, k), b = pc[6 + i];
-    const e = 0.03 * i;
-    flex(B, a, [0, -0.3, 1], b, sortie, [
-      [a[0] - 0.02, a[1] - 0.07, a[2] + 0.07],
-      [0.99 - e, inc(0.03 + e / 0.85, 0.02)[1], a[2] - 0.05],
-      [0.97 - e, inc(0.01 + e / 0.85, 0.02)[1], 0.1],
-      [0.97 - e, inc(0.01 + e / 0.85, 0.02)[1], -0.35],
-      [b[0] - 0.04, b[1] - 0.12, b[2] - 0.12],
-    ], r, o);
-  });
-
-  // Actionneur rotatif (15) : orifices sur les chapeaux haut et bas (coudes vers le haut / le bas).
-  const zr = 0.07 + cote;
-  const haut = [C.x - 0.035, C.y + 0.47, zr], bas = [C.x - 0.035, C.y - 0.47, zr];
-  // Chapeau du bas : le boyau descend, passe sous le support et revient à la plaque 19.
-  flex(B, bas, [0, -1, 0], pc[0], sortie, [
-    [bas[0] - 0.02, bas[1] - 0.12, zr - 0.04],
-    [bas[0] - 0.18, 1.0, zr - 0.35],
-    [pc[0][0] + 0.05, pc[0][1] - 0.15, pc[0][2] - 0.12],
-  ], r, o);
-  // Chapeau du haut : le boyau tourne vers l'arrière, pend le long de la face arrière de l'actionneur et du support.
-  flex(B, haut, [0, 1, 0], pc[1], sortie, [
-    [haut[0] - 0.05, haut[1] + 0.06, zr],
-    [haut[0] - 0.18, haut[1] - 0.05, zr - 0.08],
-    [haut[0] - 0.24, C.y - 0.2, zr - 0.3],
-    [pc[1][0] + 0.02, pc[1][1] - 0.16, pc[1][2] - 0.14],
-  ], r, o);
-
-  // Vérin de glissière (1, à double tige, fixe dans le châssis) : coudes sur les deux bouts du fût, sous la glissière.
-  // Les boyaux entrent par le grand trou de la joue gauche.
-  for (const [s, b] of [[-1, pc[2]], [1, pc[3]]]) {
-    const a = [1.1, 0.79, s * 0.235];
-    const mid = s < 0
-      ? [[1.1, 0.83, -0.3], [1.12, 0.84, -0.5], [b[0] + 0.03, b[1] - 0.18, b[2] - 0.1]]
-      : [[1.1, 0.835, 0.12], [1.1, 0.845, -0.2], [1.13, 0.85, -0.5], [b[0] + 0.04, b[1] - 0.2, b[2] - 0.11]];
-    flex(B, a, [0, 1, 0], b, sortie, mid, r, o);
+  for (const [s, i0] of [[-1, 4], [1, 6]]) {
+    [-1, 1].forEach((k, i) => ajoute(`bascule ${s < 0 ? 'gauche' : 'droite'} ${i + 1}`,
+      [vp[0] + u[0] * k * 0.022, vp[1] + u[1] * k * 0.022, s * (0.31 + 0.092) + cote], [0, s < 0 ? 0.6 : -0.3, s], i0 + i));
   }
+  // Actionneur rotatif (15) : orifices sur les chapeaux haut et bas (coudes vers le haut / le bas).
+  ajoute('actionneur, bas', [C.x - 0.035, C.y - 0.47, 0.07 + cote], [0, -1, 0], 0);
+  ajoute('actionneur, haut', [C.x - 0.035, C.y + 0.47, 0.07 + cote], [0, 1, 0], 1);
+  // Vérin de glissière (1, à double tige, fixe dans le châssis) : coudes sur les deux bouts du fût, sous la glissière.
+  ajoute('glissière gauche', [1.1, 0.79, -0.235], [0, 1, 0], 2);
+  ajoute('glissière droite', [1.1, 0.79, 0.235], [0, 1, 0], 3);
+  // Côté intérieur des passe-cloisons : nappe qui descend le long du support (21) et file vers l'arrière, le long du
+  // flanc, sous le bord du plancher, jusqu'aux bancs de distributeurs (la suite est cachée par la tôle).
+  pc.forEach((p, i) => L.push({
+    nom: `alimentation ${i + 1}`, a: [p[0], p[1], -(FRAME.halfW + 0.03)], da: [0, 0, 1], b: [0.62 - 0.02 * i, 0.9 - 0.02 * (i % 4), -(FRAME.halfW + 0.024 + 0.02 * (i >> 2))], db: [1, 0, 0],
+    r: 0.0085, k: 0.8, ends: [false, false],
+  }));
+  return L;
+}
 
-  // Côté intérieur des passe-cloisons : nappe qui descend le long du support (21) et file vers l'arrière, sous le
-  // bord du plancher, jusqu'aux bancs de distributeurs (trajet caché par la tôle, seule la descente se voit).
-  pc.forEach((p, i) => {
-    const a = [p[0], p[1], -(FRAME.halfW + 0.035) + 0.012];
-    const z = -(FRAME.halfW + 0.022);
-    const fin = [0.62 - 0.025 * i, 0.9, z];
-    flex(B, a, [0, -1, 0], fin, [1, 0, 0], [
-      [p[0] - 0.01, p[1] - 0.08 - 0.01 * (i % 4), z],
-      [p[0] - 0.12, 0.84 - 0.008 * i, z],
-    ], 0.0085, { k: 0.8, cover: vert(), ends: [false, false] });
+/**
+ * Trace les boyaux du bras dans le sac B. Trajets calculés sans interférence (scripts/trajets-bras.mjs) pour les deux
+ * poses du support : centré (modèle de type) ou poussé de POSE.cote (unité 2500).
+ */
+export function boyauxBras(B, cote) {
+  const trajets = TRAJETS_BRAS[cote ? 'unite' : 'type'];
+  orificesBras(cote).forEach((o, i) => {
+    if (trajets[i]?.length) flex(B, o.a, o.da, o.b, o.db, trajets[i], o.r, { k: o.k, cover: vert(), ends: o.ends, mou: 0.3 });
   });
   return B;
 }

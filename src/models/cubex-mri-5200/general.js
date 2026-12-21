@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { reservoirAir, boyaux } from './raccords.js';
+import { flexReel } from '../cubex5200-2500/boyau-reel.js';
+import { boyauxBras } from '../cubex5200-2500/boyaux-bras.js';
+import { boyauxBancs } from '../cubex5200-2500/boyaux-photos.js';
 import { FRAME } from './frame.js';
 import { MAST } from './mast.js';
 import { M, G, merge, tf, revolve, axis, circ, rrect, slabXY, slabXZ, prismX, boxG, cylG, hexG, boltHeadG, crease } from './track.js';
@@ -158,7 +161,9 @@ export function F04(api) {
   // 8 — Réservoir d'air (modèle SolidWorks CUBEX5200 REF), suspendu au longeron -Z du toit.
   P('8', reservoirAir(), [0, 0.45, -0.55]);
   // 9 — Boyaux de raccordement (orifices des pièces du manuel, trajets calculés sans interférence).
-  P('9', boyaux(), [0, 0.3, 0.25]);
+  // Avec eux, ceux que montrent les photos de la machine (unité 2500) : un boyau par orifice libre des bancs de
+  // distributeurs, et les boyaux du bras, des passe-cloisons aux vérins de bascule, à l'actionneur et à la glissière.
+  P('9', boyaux(flexReel, (B) => { boyauxBancs(B); boyauxBras(B, 0); }), [0, 0.3, 0.25]);
 
   P('2', basket(), [-1.5, 0.45, 0]);
   // Attelage écarté au-delà du panier (à gauche du panier sur la feuille, pas caché derrière).

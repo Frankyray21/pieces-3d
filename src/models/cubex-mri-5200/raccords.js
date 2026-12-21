@@ -107,17 +107,21 @@ export function reservoirAir() {
 
 // ------------------------------------------------------------------ boyaux de raccordement
 
-/** 9 — Boyaux de raccordement et câble de la console : un tracé par entrée de TRAJETS. */
-export function boyaux() {
+/**
+ * 9 — Boyaux de raccordement et câble de la console : un tracé par entrée de TRAJETS.
+ * tracer : fonction de tracé (flex, ou flexReel de cubex5200-2500/boyau-reel.js) ; plus(B) : boyaux ajoutés au même sac.
+ */
+export function boyaux(tracer = flex, plus = null) {
   const B = bag();
   for (const t of TRAJETS) {
     if (t.cable) {
-      flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { cover: 'rubber', fit: 'darkSteel', ends: t.ends, k: t.k });
+      tracer(B, t.a, t.da, t.b, t.db, t.mid, t.r, { cover: 'rubber', fit: 'darkSteel', ends: t.ends, k: t.k });
       prise(B, t.b, t.db);
     } else {
-      flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { ends: t.ends || [true, true], k: t.k });
+      tracer(B, t.a, t.da, t.b, t.db, t.mid, t.r, { ends: t.ends || [true, true], k: t.k });
     }
   }
+  plus?.(B);
   return B.group();
 }
 
