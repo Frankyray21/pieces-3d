@@ -47,7 +47,7 @@ const FIN = {
   // grain : veines du bois le long de la pièce (attribut aGrain = axe de la pièce), bois de bout plus foncé.
   wood: { fine: 0.08, wave: 0.02, rough: 0.25, tint: 0.3, fs: 24, cs: 2.4, env: 0.45, grain: 0.42, tache: 0.35 },
   woodPlaned: { fine: 0.03, wave: 0.008, rough: 0.18, tint: 0.2, fs: 24, cs: 2.4, env: 0.5, grain: 0.3, tache: 0.35 },
-  rock: { fine: 0.3, wave: 0.12, rough: 0.2, tint: 0.22, fs: 9, cs: 0.7, env: 0.35 },
+  rock: { fine: 0.26, wave: 0.1, rough: 0.12, tint: 0.3, fs: 7, cs: 1.9, env: 0.35, tache: 0.1, roche: 1 },
 };
 
 // Peinture industrielle vernie (polyuréthane) : base satinée + vernis brillant.
@@ -116,8 +116,8 @@ const defs = {
   woodPlaned: { color: 0xd0b893, metalness: 0, roughness: 0.7, fin: 'woodPlaned' },
   woodWedge: { color: 0xc8ab80, metalness: 0, roughness: 0.75, fin: 'woodPlaned' },
   // Galerie souterraine : roche, sol de roche concassée, peinture de marquage fluo.
-  rock: { color: 0x474a4e, metalness: 0, roughness: 0.92, fin: 'rock' },
-  rockFloor: { color: 0x3d3f42, metalness: 0, roughness: 0.95, fin: 'rock' },
+  rock: { color: 0x74736f, metalness: 0, roughness: 0.92, fin: 'rock' },
+  rockFloor: { color: 0x656460, metalness: 0, roughness: 0.95, fin: 'rock' },
   fluoRed: { color: 0xff3020, emissive: 0x5a0800, emissiveIntensity: 1, roughness: 0.6 },
   fluoOrange: { color: 0xff7a10, emissive: 0x4a1800, emissiveIntensity: 1, roughness: 0.55 },
   // Tiges de forage usagées : acier terni, brun de rouille plus ou moins marqué.
@@ -368,6 +368,19 @@ const GRAIN_FRAG = /* glsl */`
   roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.3 * gV ), 0.02, 1.0 );
 }`;
 
+// Roche : teinte à plusieurs échelles, aux périodes sans commune mesure et aux axes tournés (aucun motif répété), plages
+// plus chaudes, fissures sombres et filets de quartz pâles.
+const ROCHE_FRAG = /* glsl */`
+vec3 kP = vec3( 0.8 * sP.x + 0.6 * sP.z, sP.y + 0.23 * sP.x, 0.8 * sP.z - 0.6 * sP.x );
+vec4 kA = texture2D( uSurfTex, kP.zy * 0.173 + 0.21 ) * sW.x + texture2D( uSurfTex, kP.xz * 0.173 + 0.43 ) * sW.y + texture2D( uSurfTex, kP.xy * 0.173 + 0.67 ) * sW.z;
+vec4 kB = texture2D( uSurfTex, kP.yz * 0.61 + 0.35 ) * sW.x + texture2D( uSurfTex, kP.zx * 0.61 + 0.11 ) * sW.y + texture2D( uSurfTex, kP.yx * 0.61 + 0.87 ) * sW.z;
+float kT = kA.b * 0.5 + kB.b * 0.5 - 0.5;
+float kFiss = 1.0 - smoothstep( 0.0, 0.02, abs( kB.b - 0.47 + ( sGrain + kB.a - 0.5 ) * 0.05 ) );
+float kQuartz = ( 1.0 - smoothstep( 0.0, 0.012, abs( kA.b - 0.56 + ( sGrain + kB.b - 0.5 ) * 0.07 ) ) ) * smoothstep( 0.45, 0.65, kB.b );
+diffuseColor.rgb *= ( 1.0 + 0.28 * kT + 0.55 * sGrain + 0.35 * ( kB.a - 0.5 ) ) * mix( vec3( 0.985, 1.0, 1.015 ), vec3( 1.03, 1.0, 0.96 ), smoothstep( 0.35, 0.65, kA.b ) );
+diffuseColor.rgb *= 1.0 - 0.45 * kFiss * smoothstep( 0.35, 0.6, kA.a );
+diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.29, 0.27 ), 0.3 * kQuartz * smoothstep( 0.5, 0.62, kB.a ) );`;
+
 function injectSurface(shader, fin) {
   shader.uniforms.uSurfTex = { value: surfaceTexture() };
   shader.uniforms.uSurfGrain = { value: fin.grain || 0 };
@@ -376,6 +389,7 @@ function injectSurface(shader, fin) {
   shader.uniforms.uSurfEnv = { value: fin.env ?? 1 };
   shader.uniforms.uSurfTache = { value: fin.tache ?? 1 };
   const G = !!fin.grain;
+  const K = !!fin.roche;
   const R = !!fin.rust;
   const W = !!fin.wear;
   if (R) shader.uniforms.uSurfRust = { value: new THREE.Vector4(fin.rust, fin.rs || 9, fin.rz || 0, fin.re || 0) };
@@ -391,7 +405,7 @@ function injectSurface(shader, fin) {
     .replace('#include <begin_vertex>', SURF_VERT + (G ? '\nvGrain = aGrain;' : '') + (W ? '\nvWear = aWear;' : '') + (U ? USURE_VERT : ''));
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
-    .replace('#include <roughnessmap_fragment>', SURF_FRAG + (G ? GRAIN_FRAG : '') + (W ? WEAR_FRAG : '') + (R ? RUST_FRAG : '') + (U ? USURE_FRAG : ''))
+    .replace('#include <roughnessmap_fragment>', SURF_FRAG + (G ? GRAIN_FRAG : '') + (K ? ROCHE_FRAG : '') + (W ? WEAR_FRAG : '') + (R ? RUST_FRAG : '') + (U ? USURE_FRAG : ''))
     // Acier à nu sous la peinture usée : métallique ; la rouille, elle, ne l'est jamais.
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>${W ? '\nmetalnessFactor = mix( metalnessFactor, 0.85, sWear );' : ''}${R ? '\nmetalnessFactor *= 1.0 - sRust;' : ''}${U ? USURE_METAL : ''}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -403,7 +417,10 @@ normal = normalize( normal + faceDirection * sDelta );`)
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 #if defined( RE_IndirectSpecular )
   radiance *= uSurfEnv;
-#endif`)
+#endif${K ? `
+#if defined( RE_IndirectDiffuse )
+  iblIrradiance += vec3( 0.5, 0.49, 0.47 );   // lumière renvoyée par la galerie : les creux des parois restent lisibles
+#endif` : ''}`)
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
   material.clearcoatRoughness = clamp( material.clearcoatRoughness * ( 1.0 + uSurfAmp.z * 2.5 * sBlot ), 0.02, 1.0 );${R ? '\n  material.clearcoat *= 1.0 - sRust;' : ''}${W ? '\n  material.clearcoat *= 1.0 - sWear;' : ''}${U ? USURE_CC : ''}
@@ -495,7 +512,7 @@ function setupProgram(m, cap, dir = 1) {
         .replace('#include <dithering_fragment>', capShader(dir));
     }
   };
-  const key = `${fin ? `surf${fin.grain ? '-grain' : ''}${fin.rust ? '-rust' : ''}${fin.wear ? '-wear' : ''}${fin.usure ? '-usure' : ''}` : ''}${cap ? `-section-cap-${dir}` : ''}`;
+  const key = `${fin ? `surf${fin.grain ? '-grain' : ''}${fin.roche ? '-roche' : ''}${fin.rust ? '-rust' : ''}${fin.wear ? '-wear' : ''}${fin.usure ? '-usure' : ''}` : ''}${cap ? `-section-cap-${dir}` : ''}`;
   m.customProgramCacheKey = () => key;
 }
 
