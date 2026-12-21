@@ -2,7 +2,7 @@
 // de tuyauterie hydraulique ; les boyaux sont ajoutés d'après le schéma hydraulique F19 et le
 // schéma pneumatique F21 du manuel. Orifices sondés sur la géométrie CAO et trajets calculés
 // sans interférence par scripts/boyaux-cao.py (boyaux-trajets.js).
-import { flex } from '../cubex-mri-5200/raccords.js';
+import { flexReel } from '../cubex5200-2500/boyau-reel.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { BOYAUX } from './boyaux-trajets.js';
 
@@ -15,7 +15,7 @@ export { BOYAUX };
 /** Un boyau : gaine le long du trajet et embouts sertis aux deux orifices. */
 export function boyau(t) {
   const B = KIT.bag();
-  flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { cover: GAINE[t.cat] || 'hose', fit: 'zinc', k: t.k });
+  flexReel(B, t.a, t.da, t.b, t.db, t.mid, t.r, { cover: GAINE[t.cat] || 'hose', fit: 'zinc', k: t.k ?? 1.5, facettes: 14, pas: 0.02 });
   const g = B.group();
   g.name = t.nom;
   return g;
