@@ -10,6 +10,7 @@
 // Repère, en pouces : x depuis le bord gauche du cadre, y depuis le bas,
 // z vers l'avant (0 = face avant de la tôle). Modèle : X centré, mètres.
 import * as THREE from 'three';
+import { metalTerni, panneauSale, uvPosition, salir } from '../plancher-dd/matieres.js';
 
 const IN = 0.0254;
 const RAD = Math.PI / 180;
@@ -189,18 +190,29 @@ function cadre(S) {
   const contour = arrondi(rect(0, 0, W, H), 0.5, 6);
   const tole = S.extrude(m2(contour), T * IN, 'castAlu', { holes: decoupes().map(m2), center: false });
   tole.position.z = -T * IN;
+  tole.material = metalTerni('castAlu', 0xb9bcbe, { rugosite: 0.45, metal: 0.65 });
+  uvPosition(tole.geometry, 0.8);
   return S.group(tole);
 }
 
 /** Ruban réfléchissant : petits prismes suggérés par un quadrillage serré. */
 function matRuban(nom, couleur) {
   if (perso.has(nom)) return perso.get(nom);
-  const map = image('prismes', 64, 64, (x, w) => {
+  // Alvéoles en nid d'abeilles (photo), cellules plus ou moins ternes, traînées de boue frottée ; tuile de 6 po.
+  const map = image('prismes', 512, 512, (x, w) => {
     x.fillStyle = '#fff'; x.fillRect(0, 0, w, w);
-    x.strokeStyle = 'rgba(0,0,0,0.13)'; x.lineWidth = 2;
-    for (let i = -w; i <= w * 2; i += 16) {
-      x.beginPath(); x.moveTo(i, 0); x.lineTo(i + w, w); x.stroke();
-      x.beginPath(); x.moveTo(i, w); x.lineTo(i + w, 0); x.stroke();
+    const nx = 32, ny = 36, a = w / nx, b = w / ny, h = (i, j, k = 0) => { const v = Math.sin((((i % nx) + nx) % nx) * 127.1 + (((j % ny) + ny) % ny) * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+    for (let j = -1; j <= ny; j++) for (let i = -1; i <= nx; i++) {
+      const cx = (i + (j & 1 ? 0.5 : 0)) * a, cy = j * b;
+      x.fillStyle = `rgba(60,56,52,${0.02 + 0.09 * h(i, j)})`; x.strokeStyle = 'rgba(40,40,40,0.2)'; x.lineWidth = 1.4;
+      x.beginPath();
+      for (let k = 0; k < 6; k++) { const t = Math.PI / 6 + (k * Math.PI) / 3; x.lineTo(cx + Math.cos(t) * a * 0.58, cy + Math.sin(t) * b * 0.68); }
+      x.closePath(); x.fill(); x.stroke();
+    }
+    for (let k = 0; k < 90; k++) {
+      const u = h(k, 1, 3) * w, v = h(k, 2, 5) * w, r = 1 + 4 * h(k, 3, 7) ** 3, l = 6 + 50 * h(k, 4, 9);
+      x.fillStyle = `rgba(105,99,90,${0.12 + 0.25 * h(k, 5, 11)})`;
+      for (const du of [0, -w]) for (const dv of [0, -w]) { if (k % 3) { x.beginPath(); x.ellipse(u + du, v + dv, r, r * 0.8, 0, 0, 7); x.fill(); } else x.fillRect(u + du, v + dv, l, 0.8 + r * 0.3); }
     }
   });
   if (map) map.wrapS = map.wrapT = THREE.RepeatWrapping;
@@ -223,12 +235,12 @@ const TRONCONS = [
 /** Repère 2 : ruban réfléchissant rouge et blanc de 2 po sur le pourtour. */
 function ruban(S) {
   const g = S.group();
-  const ep = 0.02, motif = 0.75; // épaisseur et pas du quadrillage (po)
+  const ep = 0.02, motif = 6; // épaisseur et pas du quadrillage (po)
   for (const [x0, y0, x1, y1, rouge] of TRONCONS) {
     const w = x1 - x0, h = y1 - y0;
     const geo = new THREE.BoxGeometry(w * IN, h * IN, ep * IN);
     const uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w) / motif, (uv.getY(i) * h) / motif);
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * w + x0 * 1.7) / motif, (uv.getY(i) * h + y0 * 2.3) / motif);
     const t = new THREE.Mesh(geo, rouge ? matRuban('ruban-rouge', 0xc4121b) : matRuban('ruban-blanc', 0xf2f3f4));
     t.position.set(...P(x0 + w / 2, y0 + h / 2, ep / 2));
     g.add(t);
@@ -240,14 +252,31 @@ function ruban(S) {
 function grillage(S) {
   const { x0, x1, y0, y1, pas, fil } = GRILLE;
   const fils = [];
-  for (let x = x0; x <= x1 + 1e-6; x += pas) fils.push(S.rod(P(x, y0, -T - fil), P(x, y1, -T - fil), fil * IN, 'zinc', 8));
-  for (let y = y0 + pas / 2; y <= y1; y += pas) fils.push(S.rod(P(x0, y, -T - 3 * fil), P(x1, y, -T - 3 * fil), fil * IN, 'zinc', 8));
+  // Fils posés à la machine : un rien d'écart d'un fil à l'autre ; point de soudure écrasé à chaque croisement.
+  const e = (k) => { const v = Math.sin(k * 127.1 + 7.3) * 43758.5453; return (v - Math.floor(v) - 0.5) * 0.09; };
+  const xs = [], ys = [];
+  for (let x = x0; x <= x1 + 1e-6; x += pas) xs.push([x + e(x), x + e(x + 50)]);
+  for (let y = y0 + pas / 2; y <= y1; y += pas) ys.push([y + e(y + 100), y + e(y + 150)]);
+  for (const [a, b] of xs) fils.push(S.rod(P(a, y0 + e(a) * 2, -T - fil), P(b, y1 + e(b) * 2, -T - fil), fil * IN, 'zinc', 8));
+  for (const [a, b] of ys) fils.push(S.rod(P(x0 + e(a) * 2, a, -T - 3 * fil), P(x1 + e(b) * 2, b, -T - 3 * fil), fil * IN, 'zinc', 8));
+  for (const [xa, xb] of xs) for (const [ya, yb] of ys) {
+    const u = (ya - y0) / (y1 - y0), v = (xa - x0) / (x1 - x0);
+    const n = new THREE.Mesh(new THREE.OctahedronGeometry(fil * 1.25 * IN, 0));
+    n.position.set(...P(xa + (xb - xa) * u, ya + (yb - ya) * v, -T - 2 * fil));
+    fils.push(n);
+  }
   const g = S.merged(fils, 'zinc');
+  g.material = metalTerni('zinc', 0xb2b7b9, { image: false });
   g.geometry.userData.edgeAngle = 80;
   return S.group(g);
 }
 
 // ------------------------------------------------------------------ armoire
+
+/** Panneau de plastique blanc éraflé et sali (photo). */
+const blanc = () => panneauSale('blanc-sali', 0xd3d5d2);
+/** Façade : plastique translucide laiteux, pas du verre (photo). */
+const plexi = () => teinte('facade-laiteuse', { color: 0xe9eceb, roughness: 0.32, transparent: true, opacity: 0.4, depthWrite: false });
 
 /** Repère 3 : caisson blanc (dos, fond et deux côtés en pente), adossé à la tôle. */
 function caisson(S) {
@@ -256,11 +285,12 @@ function caisson(S) {
   const haut = (z) => hDos - ((hDos - hDevant) * z) / prof;
   const g = S.group();
   const w = x1 - x0;
-  g.add(S.box((w - 2 * t) * IN, haut(t) * IN, t * IN, 'white', { pos: P((x0 + x1) / 2, y0 + haut(t) / 2, t / 2) }));
-  g.add(S.box((w - 2 * t) * IN, t * IN, (zf - t) * IN, 'white', { pos: P((x0 + x1) / 2, y0 + t / 2, (zf + t) / 2) }));
+  g.add(S.box((w - 2 * t) * IN, haut(t) * IN, t * IN, blanc(), { pos: P((x0 + x1) / 2, y0 + haut(t) / 2, t / 2) }));
+  g.add(S.box((w - 2 * t) * IN, t * IN, (zf - t) * IN, blanc(), { pos: P((x0 + x1) / 2, y0 + t / 2, (zf + t) / 2) }));
   const profil = [[0, 0], [zf, 0], [zf, haut(zf)], [0, hDos]].map(([z, y]) => [z * IN, y * IN]);
   for (const x of [x0 + t, x1]) {
-    const cote = S.extrude(profil, t * IN, 'white', { center: false });
+    const cote = S.extrude(profil, t * IN, blanc(), { center: false });
+    uvPosition(cote.geometry, 0.55, [x * 0.2, 0, 0]);
     cote.rotation.y = -Math.PI / 2; // profil dans le plan ZY, épaisseur vers −X
     cote.position.set(px(x), y0 * IN, 0);
     g.add(cote);
@@ -274,7 +304,8 @@ function toit(S) {
   const c = Math.cos(PENTE), s = Math.sin(PENTE);
   // Dessous du toit posé sur le haut des côtés ; arête arrière basse contre la tôle.
   const y = (t / 2) * c - (long / 2) * s, z = (t / 2) * s + (long / 2) * c;
-  const dalle = S.box(w * IN, t * IN, long * IN, 'white');
+  const dalle = S.box(w * IN, t * IN, long * IN, blanc());
+  uvPosition(dalle.geometry, 0.55, [0.31, 0, 0.12]);
   dalle.rotation.x = PENTE;
   dalle.position.set(...P((ARM.x0 + ARM.x1) / 2, ARM.y0 + ARM.hDos + y, z));
   return S.group(dalle);
@@ -284,11 +315,16 @@ function toit(S) {
 function facade(S) {
   const { x0, x1, y0, prof, hDevant, facade: t } = ARM;
   const g = S.group();
-  g.add(S.box((x1 - x0) * IN, hDevant * IN, t * IN, 'glass', { pos: P((x0 + x1) / 2, y0 + hDevant / 2, prof - t / 2) }));
+  g.add(S.box((x1 - x0) * IN, hDevant * IN, t * IN, plexi(), { pos: P((x0 + x1) / 2, y0 + hDevant / 2, prof - t / 2) }));
   const a = CROIX.bras / 2, b = CROIX.large / 2;
   const croix = S.extrude(
     [[-a, -b], [-b, -b], [-b, -a], [b, -a], [b, -b], [a, -b], [a, b], [b, b], [b, a], [-b, a], [-b, b], [-a, b]].map(([x, y]) => [x * IN, y * IN]),
-    0.02 * IN, teinte('croix-rouge', { color: 0xe2231a, roughness: 0.5 }), { center: false });
+    0.02 * IN, teinte('croix-rouge', { color: 0xc4251e, roughness: 0.5 }), { center: false });
+  // Vis de la façade dans les côtés et le fond (photo).
+  for (const [vx, vy] of [[0.12, 0.12], [0.12, 0.5], [0.12, 0.88], [0.88, 0.12], [0.88, 0.5], [0.88, 0.88]]) {
+    const xv = vx < 0.5 ? x0 + t * 0.65 + 0.03 : x1 - t * 0.65 - 0.03;
+    g.add(S.cyl(0.11 * IN, 0.05 * IN, 'zinc', { axis: 'z', seg: 10, pos: P(xv, y0 + hDevant * vy, prof + 0.02) }));
+  }
   croix.position.set(...P((x0 + x1) / 2 + 0.3, y0 + hDevant / 2 - 0.4, prof));
   g.add(croix);
   return g;
@@ -524,7 +560,7 @@ export function P01(api) {
   put('11', S.at(etiquetteQR(2.9, 0.6), P(18.2, 21.5, 0.012)), [0, 0.1, 0.1]);
 
   put('9', crochet(S), [0, 0.06, 0.12]);
-  put('8', S.at(extincteur(S), P(EXT.x, EXT.y, EXT.z)), [0.14, -0.02, 0.34]);
+  put('8', salir(S.at(extincteur(S), P(EXT.x, EXT.y, EXT.z)), { poussiere: 0.5, solY: -1.2 }), [0.14, -0.02, 0.34]);
   // Étiquettes d'inspection devant le haut du cylindre, un peu de travers, la jaune sur la bleue.
   const zEt = EXT.z + EXT.r + 0.15;
   put('10', S.at(etiquetteInspection(S, false), P(EXT.x + 0.75, EXT.y + 9.6, zEt), [0, 0, -6 * RAD]), [0.3, 0, 0.5]);

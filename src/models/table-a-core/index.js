@@ -3,13 +3,13 @@
 // (tools/blender_table_core.py), qui écrit mesh.js. Repères = articles de la
 // nomenclature du plan ; le contreplaqué du modèle, absent de la liste, est le 8.
 import * as THREE from 'three';
-import { mat } from '../../viewer/materials.js';
+import { metalTerni, contreplaque, uvPosition, TUILE_PLI } from '../plancher-dd/matieres.js';
 import MESH from './mesh.js';
 
 const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
-// Aluminium 6061-T6 nu (matériau de la nomenclature) ; contreplaqué en bois.
-const MATERIAL = { 8: 'woodPlaned' };
+// Aluminium 6061-T6 nu (matériau de la nomenclature), terni et un peu sale ; contreplaqué en bois, plis visibles sur la tranche.
+const ALU = 0xb7bbbd;
 // Déplacement en vue éclatée (m ; X largeur, Y haut, Z vers le devant).
 const EXPLODE = { 1: [0, -0.3, 0.45], 2: [0, 0, 1.15], 3: [0, 0, -0.55], 4: [0, 0.4, 0.25], 5: [0, 0.45, -0.3], 6: [0, -0.5, 0], 7: [0, -0.32, 0], 8: [0, 0.1, 0.45] };
 
@@ -28,9 +28,30 @@ function geometry(d) {
   return g;
 }
 
+/** Contreplaqué : placage sur les deux faces, plis sur les tranches (triangles triés d'après leur normale). */
+function panneau(geo, nom) {
+  const g = geo.toNonIndexed(), b = new THREE.Box3().setFromBufferAttribute(g.attributes.position), t = b.getSize(new THREE.Vector3());
+  const mince = t.x <= t.y && t.x <= t.z ? 'getX' : t.y <= t.z ? 'getY' : 'getZ', N = g.attributes.normal, lots = [[], []];
+  for (let i = 0; i < N.count; i += 3) lots[Math.abs(N[mince](i)) > 0.5 ? 0 : 1].push(i, i + 1, i + 2);
+  const grp = new THREE.Group();
+  lots.forEach((idx, k) => {
+    if (!idx.length) return;
+    const h = new THREE.BufferGeometry(), n = new Float32Array(idx.length * 3), p = new Float32Array(idx.length * 3), P = g.attributes.position;
+    idx.forEach((i, j) => { p.set([P.getX(i), P.getY(i), P.getZ(i)], j * 3); n.set([N.getX(i), N.getY(i), N.getZ(i)], j * 3); });
+    h.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    h.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+    const m = new THREE.Mesh(uvPosition(h, k ? 0.1 : TUILE_PLI, [0.37, 0.21, 0.1]), contreplaque(!!k));
+    m.name = nom;
+    grp.add(m);
+  });
+  return grp;
+}
+
 export function P001(api) {
   for (const d of MESH) {
-    const mesh = new THREE.Mesh(geometry(d), mat(MATERIAL[d.ref] || 'zinc'));
+    if (d.ref === '8') { api.part(d.ref, panneau(geometry(d), d.piece), EXPLODE[d.ref]); continue; }
+    const geo = uvPosition(geometry(d), 1.2, [Number(d.ref) * 0.41, Number(d.ref) * 0.23, Number(d.ref) * 0.67]);
+    const mesh = new THREE.Mesh(geo, metalTerni('zinc', ALU));
     mesh.name = d.piece;
     api.part(d.ref, mesh, EXPLODE[d.ref]);
   }

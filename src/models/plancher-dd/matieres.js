@@ -201,6 +201,75 @@ export function boutBille(k = 0) {
   });
 }
 
+// Tôle d'aluminium ou galvanisée en service : grain de laminage, éraflures courtes, ternissures, coulures de boue séchée.
+// Image à multiplier par la couleur du métal ; coordonnées par uvPosition(geo, 1.2, …).
+let USEE = null;
+function carteTole() {
+  USEE ??= cartes(1024, 1.2, (u, v) => {
+    const lam = bruit(u, v, 5, 3, 120) * 0.5 + bruit(u, v, 3, 8, 64) * 0.5, g = bruit(u, v, 128, 4);
+    const terne = somme(u, v, 5, 11, 5), sale = rampe(0.52, 0.74, somme(u, v, 7, 27, 5) * 0.8 + g * 0.2), fine = rampe(0.8, 0.95, bruit(u, v, 128, 31)) * rampe(0.4, 0.6, somme(u, v, 9, 6, 3));
+    // Éraflures : lignes de niveau d'un bruit étiré, seulement par endroits.
+    const er = (p, q, gr, s) => (1 - rampe(0, 0.03, Math.abs(bruit(u + v * s, v, p, gr, q) - 0.5))) * rampe(0.62, 0.72, bruit(u, v, 11, gr + 3, 13));
+    const ray = Math.max(er(34, 4, 15, 1), er(6, 30, 19, 0));
+    let l = 226 + 18 * (lam - 0.5) + 44 * (terne - 0.5) + 10 * (g - 0.5) + 26 * ray, b = 0.3 * sale + 0.35 * fine;
+    l = Math.min(255, l);
+    return [l + (150 - l) * b, l + (147 - l) * b, l + (142 - l) * b, 0.0004 * lam + 0.0003 * sale];
+  }, 0);
+  return USEE;
+}
+/** Métal gris clair, terni et un peu sale : aluminium 6061 nu, acier galvanisé. nom : celui de la matière remplacée. */
+export function metalTerni(nom = 'zinc', couleur = 0xb9bdbf, { rugosite = 0.55, metal = 0.55, image = true } = {}) {
+  const cle = `metal-${nom}-${couleur}-${image}`;
+  let m = CACHE.get(cle);
+  if (!m) {
+    m = withFinish(new THREE.MeshStandardMaterial({ color: couleur, metalness: metal, roughness: rugosite, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...(image && NAVIGATEUR ? carteTole() : {}) }), 'cast', { fine: 0.02, wave: 0.006, tint: 0.05, env: 1.25 });
+    m.name = nom;
+    CACHE.set(cle, m);
+  }
+  return m;
+}
+let PANNEAU = null;
+/** Plastique ou panneau peint blanc : éraflures grises, points de boue, voile sale. */
+export function panneauSale(nom, couleur, params = {}) {
+  return matiere(nom, { color: couleur, roughness: 0.5, ...params }, 'plastic', {}, () => {
+    PANNEAU ??= cartes(1024, 0.6, (u, v) => {
+      const er = (p, q, gr, s) => (1 - rampe(0, 0.022, Math.abs(bruit(u + v * s, v, p, gr, q) - 0.5))) * rampe(0.6, 0.7, bruit(u, v, 9, gr + 3, 8));
+      const ray = Math.max(er(26, 3, 15, 1), er(4, 24, 19, 0), er(17, 4, 44, -1)), g = bruit(u, v, 128, 4);
+      const voile = rampe(0.4, 0.75, somme(u, v, 4, 27, 6)), pts = rampe(0.93, 0.99, bruit(u, v, 116, 31)) * rampe(0.5, 0.7, somme(u, v, 5, 6, 4));
+      const t = Math.min(1, 0.24 * voile * (0.8 + 0.4 * g) + 0.24 * ray * (0.3 + 0.7 * g) + 0.4 * pts);
+      return [255 + (112 - 255) * t, 255 + (108 - 255) * t, 255 + (102 - 255) * t, 0];
+    }, 0);
+    return PANNEAU;
+  });
+}
+// Contreplaqué : placage déroulé (flammes larges et irrégulières, fil le long de u), quelques nœuds, mains sales et boue
+// frottée ; tranche rayée de plis.
+let PLI = null, TRANCHE = null;
+export const TUILE_PLI = 1.6;
+export function contreplaque(tranche = false) {
+  return matiere(tranche ? 'woodPlaned-tranche' : 'woodPlaned', { color: tranche ? 0xb39b78 : 0xc4ad89, roughness: 0.82 }, 'wood', { tint: 0.06, grain: 0 }, () => {
+    if (tranche) return (TRANCHE ??= cartes(256, 0.1, (u, v) => { const k = Math.floor(v * 40), l = (k % 2 ? 176 : 250) - 34 * bruit(u, v, 40, 5, 40); return [l, l * 0.96, l * 0.9, 0]; }, 0));
+    const noeuds = Array.from({ length: 6 }, (_, i) => [hache(i, 21), hache(i, 22), 0.006 + 0.007 * hache(i, 23)]);
+    return (PLI ??= cartes(1024, TUILE_PLI, (u, v) => {
+      let dev = 0, oeil = 0;
+      for (const [nu, nv, r] of noeuds) {
+        let du = u - nu, dv = v - nv; du -= Math.round(du); dv -= Math.round(dv);
+        const d = Math.hypot(du * 0.35, dv);
+        if (d < r * 7) { dev += dv * Math.exp(-((d / (r * 2)) ** 2)) * 0.8; oeil = Math.max(oeil, 1 - rampe(r * 0.5, r, Math.hypot(du * 0.8, dv))); }
+      }
+      const h = (v - dev) * 1 + 0.055 * (somme(u, v, 2, 61, 2) - 0.5) + 0.02 * (bruit(u, v, 5, 67, 9) - 0.5);
+      // Placage : lignes de niveau d'un bruit très étiré (flammes), fibres courtes.
+      const f = bruit(u * 1, h - Math.floor(h), 2, 71, 9) * 7 + h * 14, c1 = f - Math.floor(f), fl = rampe(0.35, 0.85, c1) * (1 - rampe(0.9, 1, c1));
+      const fib = bruit(u, v, 24, 73, 128), fib2 = bruit(u, v, 60, 79, 128), gr = somme(u, v, 4, 83, 4);
+      const sale = rampe(0.46, 0.76, somme(u, v, 5, 89, 6)) * 0.34, pts = rampe(0.95, 1, bruit(u, v, 128, 97)) * 0.3;
+      let c = [255, 255, 255];
+      const mel = (t, p, q, w) => { c = [c[0] + (p - c[0]) * t, c[1] + (q - c[1]) * t, c[2] + (w - c[2]) * t]; };
+      mel(fl * (0.2 + 0.25 * gr), 186, 138, 92); mel(0.14 * fib + 0.1 * fib2, 160, 130, 100); mel(oeil * 0.75, 104, 70, 44); mel(sale + pts, 124, 118, 110);
+      return [...c, 0];
+    }, 0));
+  });
+}
+
 const ORIGINE = new THREE.Object3D();
 /**
  * Pièce neuve et un peu sale (poussière de roc sur les dessus, boue dans le bas) : usure de la visionneuse, sur les

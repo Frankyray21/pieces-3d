@@ -12,6 +12,8 @@
 // (0 au plancher), +Z vers l'avant ; le plan milieu du cadre est à Z = 0.
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
+import { setQuality } from '../../viewer/shapes.js';
+import { salir } from '../plancher-dd/matieres.js';
 import { IN, L, H, TREPIED, CADRE, FACE, ANNEAU, PATTE, BATTANT, BUTEE, PENTURE, BARRURE, BOULON, tauxCreux } from './plan.js';
 import { balayer, carreArrondi, cercle, arrondir, ovale, tauxPolygone } from './formes.js';
 import { poser, OUVERTURE } from './cinematique.js';
@@ -23,6 +25,18 @@ const Zp = new THREE.Vector3(0, 0, 1);
 // Peinture noire sur tout ce qui est soudé (cadre, battant, grillage, trépied, butées, pentures) : couleur
 // demandée pour le modèle, les plans n'en précisent pas. Visserie zinguée et barrure gardent leur fini.
 const PEINTURE = 'black';
+
+// Peinture ternie et poussiéreuse : le noir garde sa couleur mais laisse lire les formes.
+const SALETE = { poussiere: 0.75, teintes: { black: 0x434549 } };
+/** Cordon de soudure (po) ; volume nul dans le contrôle de masse : les plans ne comptent pas les soudures. */
+function cordon(S, pts, { ferme = false, d = 3 / 16 } = {}) {
+  const q = setQuality(0.35);
+  const m = S.weld(pts.map((p) => pos(...p)), d * IN, PEINTURE, { closed: ferme });
+  setQuality(q);
+  m.name = 'cordon';
+  m.userData.kVolume = 0;
+  return m;
+}
 
 /** Étiquette un objet : corps mobile et section de matériau. */
 function tag(obj, body, lot) {
@@ -72,7 +86,10 @@ function gousset(S, x, s, material) {
   const g = S.extrude(profil, ep * IN, material);
   g.rotation.y = -Math.PI / 2; // profil dans le plan ZY, épaisseur selon X
   g.position.x = X(x);
-  return S.group(g);
+  // Soudé contre la douille et sur le pied.
+  const e = ep / 2, h = S.group(g);
+  for (const k of [-1, 1]) h.add(cordon(S, [[x + k * e, y0 + bas + 0.1, s * zf], [x + k * e, y0 + cote - 0.1, s * zf]]), cordon(S, [[x + k * e, y0, s * (zf + bas + 0.1)], [x + k * e, y0, s * (zf + cote - 0.1)]]));
+  return h;
 }
 
 export function P02(api) {
@@ -80,7 +97,7 @@ export function P02(api) {
   const M = PEINTURE;
   const { plaque, douille } = TREPIED;
   const seen = new Set();
-  const put = (ref, obj, explode) => { api.part(ref, tag(obj, null, 'Trepied'), explode, { noLabel: seen.has(ref) }); seen.add(ref); };
+  const put = (ref, obj, explode) => { api.part(ref, salir(tag(obj, null, 'Trepied'), SALETE), explode, { noLabel: seen.has(ref) }); seen.add(ref); };
   const axes = [CADRE.tube / 2, L - CADRE.tube / 2]; // axe des montants
 
   // Deux pieds de 36 po et la traverse entre eux : trois plaques identiques.
@@ -90,7 +107,8 @@ export function P02(api) {
   for (const x of axes) {
     for (const s of [1, -1]) {
       const z0 = s * douille.jeu / 2, z1 = s * (douille.jeu / 2 + douille.ep);
-      put('2', boite(S, x - douille.large / 2, x + douille.large / 2, plaque.ep, plaque.ep + douille.haut, Math.min(z0, z1), Math.max(z0, z1), M), [0, 0.1, s * 0.1]);
+      const plat = boite(S, x - douille.large / 2, x + douille.large / 2, plaque.ep, plaque.ep + douille.haut, Math.min(z0, z1), Math.max(z0, z1), M);
+      put('2', S.group(plat, cordon(S, [[x - douille.large / 2, plaque.ep, z1], [x + douille.large / 2, plaque.ep, z1]])), [0, 0.1, s * 0.1]);
     }
   }
   for (const x of axes) for (const s of [1, -1]) put('3', gousset(S, x, s, M), [0, 0.04, s * 0.22]);
@@ -113,6 +131,10 @@ function cadre(S) {
   // Patte du loquet : plaque à coins coupés, soudée au flanc du montant gauche, à fleur de la face avant.
   const { x, y0, y1, chanfrein: c, ep } = PATTE;
   g.add(nom(decoupe(S, [[0, y0], [0, y1], [x, y1 - c], [x, y0 + c]], FACE - ep, FACE, M), 'patte'));
+  // Onglets du haut (faces avant et arrière) et patte du loquet le long du montant.
+  const t = CADRE.tube;
+  for (const z of [FACE, -FACE]) g.add(cordon(S, [[0.12, H - 0.12, z], [t, H - t, z]], { d: 1 / 8 }), cordon(S, [[L - 0.12, H - 0.12, z], [L - t, H - t, z]], { d: 1 / 8 }));
+  g.add(cordon(S, [[0, y0 + 0.2, FACE - ep], [0, y1 - 0.2, FACE - ep]]));
   return tag(g, 'Cadre', 'Cadre');
 }
 
@@ -142,6 +164,11 @@ function battant(S) {
   const grillage = nom(tag(S.merged(fils, PEINTURE), null, 'Grillage'), 'grillage');
   grillage.userData.kVolume = 1 / tauxPolygone(n);
   g.add(grillage);
+  // Cordons : onglets des quatre coins (face avant) et bouts de la traverse.
+  for (const [x, sx] of [[B.x0, 1], [B.x1, -1]]) {
+    for (const [y, sy] of [[B.y0, 1], [B.y1, -1]]) g.add(cordon(S, [[x + sx * 0.1, y + sy * 0.1, FACE], [x + sx * B.tube, y + sy * B.tube, FACE]], { d: 1 / 8 }));
+    g.add(cordon(S, [[x + sx * B.tube, B.traverse - t, FACE - 0.03], [x + sx * B.tube, B.traverse + t, FACE - 0.03]], { d: 1 / 8 }));
+  }
   // Plaque du loquet, à fleur de la face avant.
   const p = B.plaque;
   g.add(nom(boite(S, p.x0, p.x1, p.y0, p.y1, FACE - p.ep, FACE, M), 'plaque'));
@@ -208,7 +235,7 @@ function barrure(S) {
 function assemblage(api) {
   const S = api.S;
   const seen = new Set();
-  const put = (ref, obj, explode) => { api.part(ref, obj, explode, { noLabel: seen.has(ref) }); seen.add(ref); };
+  const put = (ref, obj, explode) => { api.part(ref, salir(obj, SALETE), explode, { noLabel: seen.has(ref) }); seen.add(ref); };
   const axes = [CADRE.tube / 2, L - CADRE.tube / 2];
   const zd = TREPIED.douille.jeu / 2 + TREPIED.douille.ep; // face des douilles
 
