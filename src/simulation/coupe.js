@@ -19,6 +19,7 @@
 //
 // La machine fournit fond() : { fore, rpm, eau, passe (0 à 1 : longueur forée de la passe / tube intérieur),
 // retrait (null, ou 0 à 1 pendant l'ajout de tige : fin de passe et remontée du tube intérieur), profondeur (m) }.
+import { libererScene } from './liberer-scene.js';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { esc } from './outils.js';
@@ -749,6 +750,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function chargerPieces() {
     if (!chargementPieces) {
       chargementPieces = import('./tete-carottier.js').then(async (mod) => {
+        if (detruit) return;
         const C = mod.piecesCoupe({ serie, qualite: qualite?.niveau === 'basse' ? 0.45 : 0.6 });
         // une pièce : agrandie (diamètres), matières propres (sens des hachures alterné d'une pièce à l'autre), coupée ;
         // creux : relief du creux (relief-coupe.js) des pièces creuses autour de l'axe du trou (raccords, couronne,
@@ -1057,6 +1059,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function chargerTete() {
     if (!chargementTete) {
       chargementTete = import('./tete-carottier.js').then(async (mod) => {
+        if (detruit) return null;
         TT = mod.creerTete({ serie });
         groupeTete.add(TT.groupe);
         TT.scene.add(groupeTete);
@@ -1364,7 +1367,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     sousTitre.textContent = on ? (TT ? TT.sousTitre : 'Tête du tube intérieur (backend) : chargement des pièces du catalogue…') : SOUS_TITRE;
     panneau.classList.toggle('vue-tete', on);
-    if (on && !TT) chargerTete().then(() => { if (teteOn) sousTitre.textContent = TT.sousTitre; }).catch((err) => { console.error(err); sousTitre.textContent = 'Tête : chargement impossible'; });
+    if (on && !TT) chargerTete().then(() => { if (teteOn && TT) sousTitre.textContent = TT.sousTitre; }).catch((err) => { console.error(err); sousTitre.textContent = 'Tête : chargement impossible'; });
     largeurTete = NaN; centreTete = NaN; planTete = null;
     vueDepart();
     return on;
@@ -2796,11 +2799,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     detruire() {
       detruit = true;
       ro?.disconnect();
-      TT?.detruire();
+      TT?.detruire(renderer);
       for (const m of [roche, fondTrou, carotteM, cassure, couronneM, prise]) m.liberer(); // [accroche A14]
-      scene.traverse((o) => { o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) { m.map?.dispose?.(); m.dispose?.(); } });
+      libererScene(scene, renderer);
       renderer?.dispose();
       renderer?.forceContextLoss?.();
+      renderer = null; ctx.renderer = null;
       panneau.remove();
     },
   };

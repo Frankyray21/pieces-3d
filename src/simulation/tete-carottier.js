@@ -26,6 +26,7 @@
 // Repère du groupe rendu (groupe) : axe du trou le long de X, collet vers −X, couronne vers +X ; x = 0 au haut de la
 // bague d'appui (appui de l'épaulement). On garde la moitié arrière (z ≤ 0, plan de coupe du catalogue) ; les tranches
 // coupées sont hachurées comme dans le catalogue.
+import { libererScene } from './liberer-scene.js';
 import * as THREE from 'three';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { buildProcedural } from '../viewer/assembly.js';
@@ -615,6 +616,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const inverses = new Set();
   const estOuverte = (c) => (!entier && ouverts.has(c)) !== inverses.has(c);
   /** État d'une unité : surbrillance (base, mark : on en parle, select : elle bouge) et coupe. */
+  // matières posées une fois (variantes gardées par le catalogue) : à libérer à la fermeture, même si une autre est en place
+  const posees = new Set();
   function poser(u, etatV, coupe, essai = false) {
     const cle = `${etatV}:${coupe ? 1 : 0}`;
     if (u.cle === cle) return;
@@ -635,6 +638,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
           m.material = enBouge(m.material, aretes);
         });
       } else applyState(o, etatV, coupe);
+      o.traverse((m) => { for (const x of [].concat(m.material || [])) posees.add(x); });
     }
   }
   // Pièce soulignée : un trait orange fin au bord apparent (lisere.js), sans remplissage : elle garde sa vraie couleur. La
@@ -1099,9 +1103,8 @@ export function creerTete({ serie = 'BQ' } = {}) {
     get coquesOuvertes() { return [...new Set(unites.map((u) => u.coque).filter(Boolean))].filter(estOuverte); },
     /** Pendant le forage : passe tout de suite à l'explication n (essais, vidéo explicative). */
     lecon(n) { tLecon = (((n % LECONS.length) + LECONS.length) % LECONS.length) * 7 + 0.01; },
-    detruire() {
-      scene.traverse((o) => { o.geometry?.dispose?.(); });
-      scene.environment?.dispose?.();
+    detruire(renderer) {
+      libererScene(scene, renderer, posees);
     },
   };
 }

@@ -7,6 +7,7 @@
 // (rapport de pixels, occlusion ambiante, ombres).
 // Caméra : orbite amortie (doigt ou souris), vues prédéfinies rejointes en douceur, mode « suivre » qui garde la tête
 // de rotation au centre, léger tremblement quand le marteau frappe.
+import { libererScene } from './liberer-scene.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -767,16 +768,7 @@ export function creerScene(conteneur, qualite) {
       renderer.domElement.removeEventListener('webglcontextrestored', surRetour);
       clearTimeout(tAvis);
       avis?.remove();
-      scene.traverse((o) => {
-        o.geometry?.dispose?.();
-        for (const m of [].concat(o.material || [])) {
-          for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
-          for (const u of Object.values(m.uniforms || {})) if (u?.value?.isTexture) u.value.dispose();
-          m.dispose?.();
-        }
-        o.skeleton?.dispose?.();
-        if (o.isLight || o.isInstancedMesh) o.dispose?.(); // carte d'ombre, matrices des copies
-      });
+      libererScene(scene, renderer);
       for (const p of composer?.passes || []) p.dispose?.();
       composer?.dispose?.();
       cible1?.dispose();
