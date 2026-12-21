@@ -265,6 +265,91 @@ export function bande(c, s0, s1, a0, a1, ep, { na = 20, engage = 0.6 } = {}) {
   return geometrie(oriente(t));
 }
 
+/** Angle (degrés, 0 = haut, 180 = bas) du point de la section d'indice s qui se projette en (x, y) dans la vue de côté. */
+export function angleDe(c, s, x, y) {
+  const [xh, yh, xb, yb, , e] = c.en(s), dx = xh - xb, dy = yh - yb;
+  const u = Math.max(-1, Math.min(1, (2 * ((x - xb) * dx + (y - yb) * dy)) / (dx * dx + dy * dy) - 1));
+  if (Math.abs(u) < 1e-9) return 90;
+  return Math.atan2((Math.abs(u) ** -e - 1) ** (1 / e), Math.sign(u)) / RAD;
+}
+
+/**
+ * Peau posée sur une coque, en grille ni × nj : f(t, w) donne [indice de
+ * section, angle en degrés], ep(t, w) la saillie ; les bords plongent dans la
+ * coque (dessous ouvert, invisible).
+ */
+export function nappe(c, ni, nj, f, ep, engage = 0.5) {
+  const pt = (i, j, off) => { const [s, a] = f(i / ni, j / nj); return pointSection(c.en(s), a * RAD, off); };
+  const H = Array.from({ length: ni + 1 }, (_, i) => Array.from({ length: nj + 1 }, (_, j) => pt(i, j, ep(i / ni, j / nj))));
+  const t = [], tri = (a, b, d) => t.push(...a, ...b, ...d);
+  for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { tri(H[i][j], H[i][j + 1], H[i + 1][j + 1]); tri(H[i][j], H[i + 1][j + 1], H[i + 1][j]); }
+  const bord = [];
+  for (let j = 0; j < nj; j++) bord.push([0, j]);
+  for (let i = 0; i < ni; i++) bord.push([i, nj]);
+  for (let j = nj; j > 0; j--) bord.push([ni, j]);
+  for (let i = ni; i > 0; i--) bord.push([i, 0]);
+  bord.forEach(([i, j], k) => {
+    const [i2, j2] = bord[(k + 1) % bord.length];
+    const A = H[i][j], B = H[i2][j2], a = pt(i, j, -engage), b = pt(i2, j2, -engage);
+    tri(A, b, B); tri(A, a, b);
+  });
+  // Sens des triangles : la première face doit regarder vers l'extérieur de la coque.
+  const i = ni >> 1, j = nj >> 1, q = pt(i, j, 0), o = pt(i, j, 1), n = [o[0] - q[0], o[1] - q[1], o[2] - q[2]];
+  const k = (i * nj + j) * 18, e1 = [0, 1, 2].map((m) => t[k + 3 + m] - t[k + m]), e2 = [0, 1, 2].map((m) => t[k + 6 + m] - t[k + m]);
+  const v = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2];
+  if (v < 0) for (let m = 0; m < t.length; m += 9) for (let h = 0; h < 3; h++) [t[m + 3 + h], t[m + 6 + h]] = [t[m + 6 + h], t[m + 3 + h]];
+  return geometrie(t);
+}
+
+/**
+ * Pièce rapportée sur un flanc : contour [[x, y], ...] de la vue de côté, en
+ * saillie de ep, bord cassé sur b ; le dessus, découpé en mailles de `pas` mm,
+ * suit le bombé de la coque (contrairement à relief, tendu entre ses bords).
+ */
+export function facette(c, contour, ep, cote = 1, { b = 0.5, pas = 6, engage = 0.6 } = {}) {
+  let pts = contour.map(([x, y]) => [x, y]);
+  if (THREE.ShapeUtils.isClockWise(pts.map(([x, y]) => new THREE.Vector2(x, y)))) pts.reverse();
+  // Bords divisés pour suivre la courbure, puis contour intérieur en retrait de b.
+  pts = pts.flatMap((p, i) => {
+    const q = pts[(i + 1) % pts.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / pas));
+    return Array.from({ length: n }, (_, k) => [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]);
+  });
+  const N = pts.length, nrm = pts.map((p, i) => { const q = pts[(i + 1) % N], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; });
+  const dedans = pts.map((p, i) => {
+    const m = nrm[(i + N - 1) % N], n = nrm[i], sx = m[0] + n[0], sy = m[1] + n[1], k = b / Math.max(0.35, (sx * n[0] + sy * n[1]));
+    return [p[0] + sx * k, p[1] + sy * k];
+  });
+  const P3 = ([x, y], off) => [x, y, cote * (c.z(x, y) + off)];
+  const t = [], tri = (a, d, e) => (cote > 0 ? t.push(...a, ...d, ...e) : t.push(...a, ...e, ...d));
+  const coupe = (poly, axe, lim, sens) => {
+    const out = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], dp = sens * (p[axe] - lim), dq = sens * (q[axe] - lim);
+      if (dp >= 0) out.push(p);
+      if (dp * dq < 0) { const f = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); }
+    });
+    return out;
+  };
+  const xs = dedans.map((p) => p[0]), ys = dedans.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const nx = Math.max(1, Math.ceil((x1 - x0) / pas)), ny = Math.max(1, Math.ceil((y1 - y0) / pas));
+  for (let i = 0; i < nx; i++) {
+    const bande = coupe(coupe(dedans, 0, x0 + ((x1 - x0) * i) / nx, 1), 0, x0 + ((x1 - x0) * (i + 1)) / nx, -1);
+    if (bande.length < 3) continue;
+    for (let j = 0; j < ny; j++) {
+      const cel = coupe(coupe(bande, 1, y0 + ((y1 - y0) * j) / ny, 1), 1, y0 + ((y1 - y0) * (j + 1)) / ny, -1).filter((p, k, a) => { const q = a[(k + 1) % a.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6; });
+      if (cel.length < 3) continue;
+      const v2 = cel.map(([x, y]) => new THREE.Vector2(x, y));
+      for (const [p, q, r] of THREE.ShapeUtils.triangulateShape(v2, [])) tri(P3(cel[p], ep), P3(cel[q], ep), P3(cel[r], ep));
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N, A = P3(dedans[i], ep), B = P3(dedans[j], ep), C = P3(pts[i], ep - b * 0.8), D = P3(pts[j], ep - b * 0.8), E = P3(pts[i], -engage), F = P3(pts[j], -engage);
+    tri(A, C, D); tri(A, D, B); tri(C, E, F); tri(C, F, D);
+  }
+  return geometrie(t);
+}
+
 /**
  * Triangles (mm) d'un relief posé sur un flanc de coque : contour [[x, y], ...]
  * de la vue de côté, en saillie de ep ; cote = +1 (flanc +Z) ou −1.
