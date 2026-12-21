@@ -71,7 +71,7 @@ export const MATERIAUX = {
   'voyant-vert': { teinte: 0x2fbf4a, roughness: 0.3, metalness: 0, emissive: 0x1a8a2a },
   'voyant-rouge': { teinte: 0xc0201a, roughness: 0.3, metalness: 0 },
   vitre: { tex: 'vitre', teinte: 0xb8b8b0, roughness: 0.15, metalness: 0, transparent: true, opacity: 0.42, uvFixe: 1 },
-  banderole: { tex: 'banderole', teinte: 0xb5241f, roughness: 0.6, metalness: 0, double: true, uvFixe: 1 },
+  banderole: { tex: 'banderole', teinte: 0xb5241f, roughness: 0.6, metalness: 0, double: true, uvFixe: 1, rep: 1 },
   'etiquette-danger-600v': { tex: 'danger-600v', teinte: 0xe0dcd4, roughness: 0.5, metalness: 0, uvFixe: 1 },
   'etiquette-danger-transfo': { tex: 'danger-transfo', teinte: 0xd8b830, roughness: 0.7, metalness: 0, uvFixe: 1 },
   'etiquette-gfb': { tex: 'gfb', teinte: 0xe0d8b0, roughness: 0.6, metalness: 0, uvFixe: 1 },
@@ -110,7 +110,7 @@ export function M(nom) {
   if (d.double || d.transparent) p.side = THREE.DoubleSide;
   if (NAVIGATEUR && d.tex) {
     p.color = 0xffffff;
-    p.map = texture(d.tex, true, !d.uvFixe);
+    p.map = texture(d.tex, true, !d.uvFixe || !!d.rep);
     if (d.n) { p.normalMap = texture(`${d.tex}-n`, false, true); p.normalScale = new THREE.Vector2(1, -1); }
   }
   const m = new THREE.MeshStandardMaterial(p);
@@ -650,7 +650,8 @@ export function P03(api) {
   const pts = [
     depart, [depart[0], depart[1] + 0.2, 0.2], [depart[0] + 0.2, CABLE.hautCrochet - 0.05, 0.12],
     ...chainette(xs.map(appui), CABLE.flèche),
-    [xs[2] + 0.5, CABLE.hautCrochet - 0.3, 0.1], [xG + 0.45, GFB.y - 0.4, 0.14], [xG + 0.3, arrivee[1] - 0.25, 0.13], [arrivee[0] + 0.02, arrivee[1] - 0.12, arrivee[2]], arrivee,
+    // Du dernier crochet, le câble tombe par son poids, fait une boucle basse et remonte sous la boîte.
+    [xs[2] + 0.2, CABLE.hautCrochet - 0.34, 0.1], [xs[2] + 0.42, 1.15, 0.16], [xG - 0.52, 0.6, 0.22], [xG - 0.2, 0.34, 0.24], [xG + 0.04, 0.4, 0.2], [arrivee[0], arrivee[1] - 0.13, arrivee[2] + 0.02], arrivee,
   ];
   api.part('1', new THREE.Group().add(tubeCourbe(courbe(pts, 0.5), R, 'gaine-600v', { tuile: 1, radial: 20 })), [0, 0, 0.5]);
   // Câble d'alimentation de la boîte (vers l'amont) : sort à gauche dessous et file au sol le long du mur.

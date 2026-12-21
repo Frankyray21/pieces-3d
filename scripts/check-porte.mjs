@@ -18,10 +18,11 @@ const trepied = buildProcedural(builders, 'P02');
 model.root.updateMatrixWorld(true);
 trepied.root.updateMatrixWorld(true);
 
-/** Boîte d'un objet en pouces, dans le repère du plan (x du bord gauche, y du plancher, z du plan milieu du cadre). */
+/** Boîte d'un objet en pouces, dans le repère du plan (x du bord gauche, y du plancher, z du plan milieu du cadre) ;
+ *  les cordons de soudure sont ignorés : les cotes des plans vont de tôle à tôle. */
 function boite(...objs) {
   const b = new THREE.Box3();
-  for (const o of objs) { o.updateWorldMatrix(true, true); b.expandByObject(o); }
+  for (const o of objs) { o.updateWorldMatrix(true, true); o.traverse((m) => { if (m.isMesh && m.name !== 'cordon') b.union(new THREE.Box3().setFromObject(m)); }); }
   return { x0: b.min.x / IN + L / 2, x1: b.max.x / IN + L / 2, y0: b.min.y / IN, y1: b.max.y / IN, z0: b.min.z / IN, z1: b.max.z / IN };
 }
 

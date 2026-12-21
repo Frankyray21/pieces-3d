@@ -86,14 +86,14 @@ export function P04(api) {
   return { view: { dir: [0.6, 0.45, 1] } };
 }
 
-/** P05 — casings rouges : trois tubes de 8 5/8 po enfoncés dans le roc (sorties différentes). */
+/** P05 — casings rouges : trois tubes de 8 5/8 po à collerette enfoncés dans le roc (sorties différentes). */
 export function P05(api) {
   const put = poseur(api);
   [[0, 0.15, 0], [0.32, 0.1, 0.18], [-0.3, 0.2, 0.12]].forEach(([x, s, z], i) => put('1', pose(casing(s, i), [x, 0, z], [0, i * 70, 0]), [x * 0.6, 0.25 + i * 0.05, 0]));
   return { view: { dir: [0.4, 0.8, 1] } };
 }
 
-/** P06 — couvercle de trou en acier rouillé. */
+/** P06 — couvercle de trou en acier boueux. */
 export function P06(api) {
   api.part('1', couvercle(), null);
   return { view: { dir: [0.3, 1, 0.8] } };
@@ -191,12 +191,12 @@ export function P01(api) {
   [[-0.55, 0.12, 0.35, 0], [-0.1, 0.18, -0.25, 1], [0.35, 0.1, 0.45, 2]].forEach(([x, s, z, i]) => put('4', place(casing(s, i), [x, 0, z], [0, i * 50, 0]), [0, 0.35, 0.1]));
   // Couvercle de trou posé sur un casing ras du sol, près de la foreuse.
   put('5', place(api.sub('P06'), [1.15, 0, 0.35], [0, 25, 0]), [0, 0.4, 0.3]);
-  put('6', place(api.sub('P07'), [2.75, 0, 0.5]), [0.3, 0.3, 0.4]);
-  put('7', place(api.sub('P08'), [-2.75, 0, -1.5]), [-0.4, 0.2, 0.2]);
+  put('6', place(api.sub('P07'), [2.3, 0, 0.35]), [0.3, 0.3, 0.4]);
+  put('7', place(api.sub('P08'), [-2.4, 0, -1.5]), [-0.4, 0.2, 0.2]);
   // Extincteur debout au sol et trousse couchée, à côté du cadenassage (repris du poste de secours).
-  put('9', place(extincteur(S), [-3.3, 0.0006, -0.5], [0, 30, 0]), [-0.3, 0.2, 0.3]);
-  put('10', place(trousse(S), [-2.8, 1.75 * IN, -0.35], [-90, 0, 15]), [-0.2, 0.3, 0.4]);
-  put('8', place(api.sub('P09'), [4.1, 0, -1.2], [0, -20, 0]), [0.5, 0.2, 0]);
+  put('9', place(extincteur(S), [-2.65, 0.0006, -0.55], [0, 30, 0]), [-0.3, 0.2, 0.3]);
+  put('10', place(trousse(S), [-2.15, 1.75 * IN, -0.4], [-90, 0, 15]), [-0.2, 0.3, 0.4]);
+  put('8', place(api.sub('P09'), [2.75, 0, -1.3], [0, -20, 0]), [0.5, 0.2, 0]);
   return { view: { dir: [0.15, 0.55, 1] } };
 }
 

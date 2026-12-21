@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { mat } from '../../viewer/materials.js';
 import { IN, FT, B66, P3, P8, W, L, DECK, GAL, GAL_X0, GAL_X1, FACE_X, WALL_H, ground, DRILL, plankX, TIGHT, d1 } from './plan.js';
 import { lumber, between, labeler } from './lumber.js';
+import { roc, solRoc, uvPosition, TUILE } from './matieres.js';
 
 // Petit générateur pseudo-aléatoire reproductible.
 function rng(seed) {
@@ -21,6 +22,12 @@ function rng(seed) {
 }
 
 const meshOf = (geo, material) => new THREE.Mesh(geo, mat(material));
+/** Maillage de roc ou de sol : texture posée d'après la position. */
+const rocMesh = (geo, sol = false) => new THREE.Mesh(uvPosition(geo, sol ? TUILE.sol : TUILE.roc), sol ? solRoc() : roc());
+// Bords de l'écorché : cassés de façon irrégulière, pas coupés au couteau.
+const casse = (a, s = 0) => 0.5 * Math.sin(a * 2.3 + s) + 0.3 * Math.sin(a * 5.9 + s * 2.1) + 0.25 * Math.sin(a * 13.7 + s) + 0.12 * Math.sin(a * 31 + s * 3);
+/** Rogne le bout de la galerie (côté entrée) : jusqu'à 25 cm, selon a. */
+const bout = (x, a, s) => { const k = Math.max(0, (x - (GAL_X1 - 1.2)) / 1.2); return x - k * (0.13 + 0.11 * casse(a, s)) - (x < GAL_X0 + 0.02 ? 0.15 : 0); }; // au front de taille : passe derrière la paroi du fond
 
 /** Grillage soudé (fils de 3 mm) dans le plan XY, centré : longueur selon X, hauteur selon Y. */
 export function wireMesh(S, len, h, pitch, material = 'zinc', wire = 0.003) {
@@ -47,12 +54,12 @@ function groundMesh() {
   const p = geo.attributes.position;
   const r = rng(7);
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + (GAL_X0 + GAL_X1) / 2;
     const z = p.getZ(i);
+    const x = bout(p.getX(i) + (GAL_X0 + GAL_X1) / 2, z, 1);
     p.setXYZ(i, x, ground(x, z) - 0.004 - r() * 0.012, z);
   }
   geo.computeVertexNormals();
-  return meshOf(geo, 'rockFloor');
+  return rocMesh(geo, true);
 }
 
 function wallMesh(s) {
@@ -60,16 +67,16 @@ function wallMesh(s) {
   const geo = new THREE.PlaneGeometry(GAL_X1 - GAL_X0, 1, nx, ny);
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i) + (GAL_X0 + GAL_X1) / 2;
     const t = p.getY(i) + 0.5;
+    const x = bout(p.getX(i) + (GAL_X0 + GAL_X1) / 2, t * 2.6, s);
     const g = ground(x, s * GAL) - 0.02;
-    const y = g + t * (WALL_H - g);
+    const y = g + t * (WALL_H + 0.07 * casse(x, s) * t ** 6 - g);
     p.setXYZ(i, x, y, wallZ(s, x, y) + s * 0.04 * (1 - t) ** 3);
   }
   // Face tournée vers l'intérieur de la galerie.
   if (s > 0) geo.index.array.reverse();
   geo.computeVertexNormals();
-  return meshOf(geo, 'rock');
+  return rocMesh(geo);
 }
 
 function rocks() {
@@ -89,7 +96,7 @@ function rocks() {
     g.translate(x, ground(x, z) + sc * 0.2, z);
     geos.push(g);
   }
-  return meshOf(mergeGeometries(geos, false), 'rock');
+  return rocMesh(mergeGeometries(geos, false));
 }
 
 /** Morceau du sol de la galerie (vue d'un sous-assemblage seul). */
@@ -103,7 +110,7 @@ export function groundPatch(S, x0, x1, z0, z1) {
     p.setXYZ(i, x, ground(x, z) - 0.006, z);
   }
   geo.computeVertexNormals();
-  return S.group(meshOf(geo, 'rockFloor'));
+  return S.group(rocMesh(geo, true));
 }
 
 /** Position X du front de taille (fond de la galerie) au point (z, y). */
@@ -118,12 +125,12 @@ function faceMesh() {
     const z = p.getX(i);
     const t = p.getY(i) + 0.5;
     const g = ground(FACE_X, z) - 0.02;
-    const y = g + t * (WALL_H - g);
+    const y = g + t * (WALL_H + 0.07 * casse(z, 4) * t ** 6 - g);
     p.setXYZ(i, faceX(z, y) - 0.04 * (1 - t) ** 3, y, z);
   }
   geo.index.array.reverse();
   geo.computeVertexNormals();
-  return meshOf(geo, 'rock');
+  return rocMesh(geo);
 }
 
 /** Cible peinte d'un fond de trou sur le front de taille. */

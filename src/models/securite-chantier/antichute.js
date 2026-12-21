@@ -3,7 +3,7 @@
 // rétractable (enrouleur-dérouleur à câble).
 import * as THREE from 'three';
 import { IN, RAD, bande, tige, arc } from './geo.js';
-import { sangle, plastiqueSale, peintureUsee, uni, imprime, texte } from './textures.js';
+import { sangle, plastiqueSale, peintureBoue, uni, imprime, texte } from './textures.js';
 
 // ------------------------------------------------------------------ cotes
 
@@ -205,7 +205,7 @@ export function blocRetractable() {
   const g = new THREE.Group();
   const { d, ep, cable, sortie } = SRL;
   const R = d / 2;
-  const carter = peintureUsee('Bloc_Carter', 0x2d3135, { usure: 0.15, boue: 0.45, seed: 190 });
+  const carter = peintureBoue('Bloc_Carter', 0x2d3135, { boue: 0.35, eclats: 0.2, seed: 190 });
   const etiq = imprime('Bloc_Etiquette', 0xe0b11a, [384, 384], (x, w, h) => {
     x.fillStyle = '#2c3034'; x.fillRect(0, 0, w, h);
     x.fillStyle = '#e3b41a';

@@ -148,7 +148,7 @@ export function affiche(id, seed = 0) {
     d.lignes.forEach((l, i) => texte(x, l, w / 2, h * (0.4 + i * 0.17), w * 0.86, h * 0.15, { couleur: d.couleur }));
     texte(x, d.petit, w / 2, h * 0.82, w * 0.84, h * 0.045, { poids: 700, couleur: '#222', police: 'Arial, Helvetica, sans-serif' });
   }, { sale: 0.55, seed: 60 + seed });
-  const dos = uni('Alu_Affiche_Dos', { color: 0xa9adb0, metalness: 0.9, roughness: 0.45 });
+  const dos = uni('Alu_Affiche_Dos', { color: 0xb4b7b8, metalness: 0.35, roughness: 0.55 });
   const { w, h, t, r, trou, marge } = AFFICHE;
   const trous = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => ({ x: a * (w / 2 - marge), y: b * (h / 2 - marge), r: trou }));
   const pl = plaque(rectArrondi(w, h, r), t, [face, dos], trous);

@@ -74,36 +74,34 @@ function generer() {
   const melange = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   const fois = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
-  /** Éclaboussures de boue (taches rondes floues) : carte 0–1. */
+  /**
+   * Saleté : film granuleux aux bords déchiquetés (bruit) et gouttelettes nettes, pas de ronds flous. Carte 0–1.
+   * n : quantité ; rMin, rMax : grandeur des plages (px) ; bas : plus sale vers le bas de l'image (0 : partout pareil).
+   */
   function eclaboussures(W, H, n, rMin, rMax, bas = 0) {
+    const f = Math.max(2, Math.round(W / (rMax * 5))), k = Math.max(1, Math.round((f * H) / W));
+    const plage = bruit(W, H, f, k, 6), grain = bruit(W, H, W / 5, H / 5, 2);
+    const part = Math.min(0.3, 0.5 * (n * rMax * rMax) / (W * H));
     const c = canevas(W, H), g = c.getContext('2d');
     g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    for (let k = 0; k < n; k++) {
-      const x = alea() * W, y = bas ? H * (1 - bas * alea() ** 2) : alea() * H, r = rMin + (rMax - rMin) * alea() ** 2;
-      const grad = g.createRadialGradient(x, y, 0, x, y, r);
-      const a = 0.25 + 0.6 * alea();
-      grad.addColorStop(0, `rgba(255,255,255,${a})`); grad.addColorStop(0.6, `rgba(255,255,255,${a * 0.6})`); grad.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = grad;
-      for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { g.save(); g.translate(ox, oy); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.restore(); }
+    for (let q = 0; q < n * 5; q++) {
+      const x = alea() * W, y = bas ? H * (1 - bas * 1.4 * alea() ** 1.6) : alea() * H, r = 0.5 + rMin * 0.7 * alea() ** 4;
+      g.fillStyle = `rgba(255,255,255,${0.2 + 0.5 * alea()})`;
+      g.beginPath(); g.ellipse(x, y, r, r * (0.7 + 0.9 * alea()), 0, 0, 7); g.fill();
     }
     const d = g.getImageData(0, 0, W, H).data, out = new Float32Array(W * H);
-    for (let i = 0; i < out.length; i++) out[i] = d[i * 4] / 255;
+    for (let i = 0; i < out.length; i++) {
+      const v = Math.floor(i / W) / H, s = 0.68 - part * 0.32 - (bas ? 0.14 * lisse(1 - bas, 1, v) : 0);
+      const film = lisse(s - 0.08, s + 0.12, plage[i] + (grain[i] - 0.5) * 0.3) * (0.35 + 0.45 * grain[i]);
+      out[i] = Math.min(1, film + (d[i * 4] / 255) * 0.8);
+    }
     return out;
   }
-  /** Coulures verticales (vers le bas de l'image) : carte 0–1. */
+  /** Coulures : fines traînées verticales serrées, plus ou moins marquées selon l'endroit (photo PH4). Carte 0–1. */
   function coulures(W, H, n, long, larg) {
-    const c = canevas(W, H), g = c.getContext('2d');
-    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    for (let k = 0; k < n; k++) {
-      const x = alea() * W, y = alea() * H, l = long * (0.3 + alea()), w = larg * (0.4 + alea());
-      const grad = g.createLinearGradient(0, y, 0, y + l);
-      const a = 0.2 + 0.5 * alea();
-      grad.addColorStop(0, `rgba(255,255,255,${a})`); grad.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = grad;
-      for (const oy of [-H, 0]) { g.beginPath(); g.ellipse(x, y + oy + l / 2, w / 2, l / 2, 0, 0, 7); g.fill(); }
-    }
-    const d = g.getImageData(0, 0, W, H).data, out = new Float32Array(W * H);
-    for (let i = 0; i < out.length; i++) out[i] = d[i * 4] / 255;
+    const fin = bruit(W, H, W / 7, Math.max(1, (H / long) * 0.6), 2), moyen = bruit(W, H, W / (larg * 4), Math.max(1, (H / long) * 0.5), 2), ou = bruit(W, H, 5, 3, 4);
+    const out = new Float32Array(W * H), q = Math.min(1, n / 80);
+    for (let i = 0; i < out.length; i++) out[i] = q * (0.5 * lisse(0.52, 0.85, fin[i]) + 0.35 * lisse(0.55, 0.85, moyen[i])) * lisse(0.38, 0.66, ou[i]);
     return out;
   }
   /** Rayures fines (traits droits clairs). */
@@ -162,7 +160,7 @@ function generer() {
     }
     salir(col, sale, melange(BOUE, BOUE_SECHE, 0.4), 1);
     const h = new Float32Array(W * H);
-    for (let i = 0; i < h.length; i++) h[i] = grain[i] * 0.6 + sp[i] * 0.8 + n1[i] * 0.3;
+    for (let i = 0; i < h.length; i++) h[i] = grain[i] * 0.6 + sp[i] * 0.4 + n1[i] * 0.3;
     R[nom] = { color: col, normal: normales(W, H, h, 2.2) };
   }
   boyau('boyau-air-bp', 1, '#d8ae1c', null, 'AIR  BASSE PRESSION  2 po  ·  ID 51 mm', '#1c1a14');
@@ -225,14 +223,14 @@ function generer() {
     const W = 1024, H = 1024;
     const n1 = bruit(W, H, 6, 6, 6), n2 = bruit(W, H, 24, 24, 3), grain = bruit(W, H, 256, 256, 1);
     const sp = eclaboussures(W, H, 160, 3, 50, 0.6), cl = coulures(W, H, Math.round(coul * 160), 260, 14);
-    const ec = eclats ? bruit(W, H, 18, 18, 4) : null, ry = raies ? rayures(W, H, raies, 120) : null;
+    const ec = eclats ? bruit(W, H, 40, 40, 4) : null, ry = raies ? rayures(W, H, raies, 120) : null;
     const br = brosse ? bruit(W, H, 2, 400, 2) : null;
     const rs = rouille ? bruit(W, H, 30, 30, 4) : null;
     const h = new Float32Array(W * H);
     const col = peindre(W, H, (x, y, i) => {
       let c = fois(hex(base), 1 - va / 2 + va * n1[i] + 0.06 * grain[i] + (br ? brosse * (br[i] - 0.5) : 0));
       h[i] = grain[i] * 0.3 + (br ? br[i] * brosse * 2 : 0);
-      if (ec) { const t = lisse(0.66, 0.7, ec[i] * 0.7 + n2[i] * 0.3); c = melange(c, metal ? hex(metal) : hex('#5a5d60'), t); h[i] -= t * 0.8; }
+      if (ec) { const t = eclats * lisse(0.7, 0.72, ec[i] * 0.6 + n2[i] * 0.4); c = melange(c, metal ? hex(metal) : hex('#5a5d60'), t); h[i] -= t * 0.8; }
       if (ry) c = melange(c, hex('#d6d6d0'), ry[i] * 0.6);
       if (rs) { const t = lisse(0.7, 0.8, rs[i] * 0.75 + n1[i] * 0.25) * rouille; c = melange(c, hex('#6e3a1c'), t); h[i] += t * 0.4; }
       return c;
@@ -240,10 +238,10 @@ function generer() {
     const sale = new Float32Array(W * H);
     for (let i = 0; i < sale.length; i++) {
       const v = Math.floor(i / W) / H;
-      sale[i] = boue * (0.5 * n1[i] * n1[i] + 0.9 * sp[i] + 0.35 * lisse(0.6, 1, v) * n2[i]) + cl[i] * 1.2;
-      h[i] += sp[i] * 0.6;
+      sale[i] = boue * (0.55 * n1[i] * n1[i] + 0.75 * sp[i] + 0.35 * lisse(0.6, 1, v) * n2[i]) + cl[i] * 0.9;
+      h[i] += sp[i] * 0.3;
     }
-    salir(col, sale, melange(CRASSE, BOUE, 0.45), 1);
+    salir(col, sale, melange(CRASSE, hex('#93826e'), 0.6), 1);
     R[nom] = { color: col, normal: normales(W, H, h, 1.6) };
   }
   surface('inox-sale', 8, '#a9aba8', { boue: 0.6, coul: 0.45, brosse: 0.12, raies: 120, var: 0.3 });
@@ -357,11 +355,11 @@ function generer() {
     g.font = `900 40px ${POLICE}`; g.fillText('CB1', W / 2, H / 2 + 2);
   }, 0.2, 28);
 
-  // Sortie : JPEG (couleur 0,88 ; normales 0,92).
+  // Sortie : JPEG (couleur 0,88 ; normales 0,86).
   const out = {};
   for (const [nom, t] of Object.entries(R)) {
     out[`${nom}`] = t.color.toDataURL('image/jpeg', 0.88);
-    if (t.normal) out[`${nom}-n`] = t.normal.toDataURL('image/jpeg', 0.92);
+    if (t.normal) out[`${nom}-n`] = t.normal.toDataURL('image/jpeg', 0.86);
   }
   return out;
 }

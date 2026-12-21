@@ -22,7 +22,7 @@
 // Repère du modèle : X largeur (0 au milieu), Y vers le haut (0 à l'axe du fil
 // horizontal du bas), +Z vers l'avant (côté où sortent les plis). Mètres.
 import * as THREE from 'three';
-import { mat } from '../../viewer/materials.js';
+import { metalTerni, uvPosition, salir } from '../plancher-dd/matieres.js';
 import { balayer, carreArrondi, cercle, tauxPolygone } from '../porte-1801020/formes.js';
 
 const IN = 0.0254;
@@ -93,6 +93,8 @@ export function bilan() {
 
 // ------------------------------------------------------------------ pièces
 
+// Galvanisé terni : gris clair mat ; la poussière de roc se pose sur les fils horizontaux et la traverse.
+const GALVA = () => metalTerni('zinc', 0xb4b9bb, { image: false });
 const COTES = 10; // côtés du polygone qui approche le rond du fil
 const Xp = new THREE.Vector3(1, 0, 0);
 
@@ -100,7 +102,7 @@ const Xp = new THREE.Vector3(1, 0, 0);
 function fil(points, B) {
   const geo = balayer(points, cercle((FIL / 2) * IN, COTES), B);
   geo.userData.edgeAngle = 80; // pas de contours le long du fil
-  const m = new THREE.Mesh(geo, mat('zinc'));
+  const m = new THREE.Mesh(geo, GALVA());
   m.userData.kVolume = 1 / tauxPolygone(COTES);
   return m;
 }
@@ -122,7 +124,8 @@ function filHorizontal(large) {
 /** Repères 4 et 5 : tube carré galvanisé entre deux points (po, repère du modèle), dans un plan de normale B. */
 function tube(a, b, B) {
   const geo = balayer([a, b].map(([x, y, z]) => new THREE.Vector3(x * IN, y * IN, z * IN)), carreArrondi(TUBE.cote * IN, TUBE.rayon * IN), B);
-  return new THREE.Mesh(geo, mat('zinc'));
+  const plat = geo.index ? geo.toNonIndexed() : geo;
+  return new THREE.Mesh(uvPosition(plat, 1.2), metalTerni('zinc', 0xaeb3b6));
 }
 
 // ------------------------------------------------------------------ assemblage
@@ -137,7 +140,7 @@ export function P01(api) {
   };
 
   // Fils verticaux, devant : une seule géométrie, 48 fois.
-  const modele = filVertical(trace);
+  const modele = salir(filVertical(trace), { poussiere: 0.5 });
   const x0 = -((VERTICAUX.n - 1) * VERTICAUX.pas) / 2;
   for (let i = 0; i < VERTICAUX.n; i++) {
     const f = i ? new THREE.Mesh(modele.geometry, modele.material) : modele;
@@ -147,7 +150,7 @@ export function P01(api) {
   }
 
   // Fils horizontaux courants, derrière les verticaux.
-  const droit = filHorizontal(large);
+  const droit = salir(filHorizontal(large), { poussiere: 0.75, solY: -1 });
   const pose = (y, z) => {
     const f = new THREE.Mesh(droit.geometry, droit.material);
     f.userData.kVolume = droit.userData.kVolume;

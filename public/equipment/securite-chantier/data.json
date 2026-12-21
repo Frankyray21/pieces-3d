@@ -23,7 +23,7 @@
   ],
   [
    "Usure",
-   "Textures procédurales : peinture écaillée sur acier rouillé, rouille franche, boue, éraflures, sangles poussiéreuses ; exportées avec les GLB"
+   "Textures procédurales : peinture ternie, boue grise, petits éclats, éraflures, sangles poussiéreuses ; exportées avec les GLB"
   ],
   [
    "Barricade",
@@ -39,11 +39,11 @@
   ],
   [
    "Casings",
-   "Tube d'acier de 8 5/8 po (paroi de 3/8 po) peint rouge, 100 à 200 mm hors sol, modélisé sur 150 mm sous le sol"
+   "Tube d'acier de 8 5/8 po (paroi de 3/8 po) à collerette de 11 1/2 po, peint rouge, 100 à 200 mm hors sol, modélisé sur 150 mm sous le sol"
   ],
   [
    "Couvercle de trou",
-   "Disque d'acier de Ø 30 po × 1/2 po, peinture rouge presque partie, rouillé, 6 trous"
+   "Disque d'acier de Ø 30 po × 1/2 po, rouge frotté sous la boue grise, bord rouillé, 6 trous"
   ],
   [
    "Couvercle de monterie",
@@ -286,7 +286,7 @@
     "PH3",
     "PH6"
    ],
-   "note": "Bouts de tube d'acier peints rouge, enfoncés au collet des trous (photos PH1, PH3 et PH6). Pris de 8 5/8 po de diamètre extérieur (tube de 8 po, paroi de 3/8 po) d'après leur taille sur les photos : à mesurer. Sortie de 100 à 200 mm hors sol ; le tube est modélisé sur 150 mm sous le sol (à enfoncer dans le plancher dans Unreal) ; bout du haut coupé au chalumeau, peinture écaillée, rouille et boue. Le dedans est rouillé, l'eau boueuse est à 120 mm sous le sol.",
+   "note": "Bouts de tube d'acier peints rouge, enfoncés au collet des trous (photos PH1, PH3 et PH6). Pris de 8 5/8 po de diamètre extérieur (tube de 8 po, paroi de 3/8 po) d'après leur taille sur les photos : à mesurer. Sortie de 100 à 200 mm hors sol ; le tube est modélisé sur 150 mm sous le sol (à enfoncer dans le plancher dans Unreal) ; collerette soudée au bout, un peu cognée (11 1/2 po, estimée sur PH1, PH3 et PH6 : à mesurer) ; dehors gris de boue, dedans rouge et sale, eau boueuse à 120 mm sous le sol.",
    "parts": [
     [
      "1",
@@ -307,7 +307,7 @@
     "PH1",
     "PH6"
    ],
-   "note": "Disque d'acier coupé au chalumeau, Ø 30 po × 1/2 po (estimé sur PH1, à côté des casings), percé de trous (deux de 1 1/2 po pour le crochet, quatre de 1 po). Peinture rouge presque partie (PH1), rouille franche et acier lustré aux endroits où l'on marche (PH6). Légèrement voilé.",
+   "note": "Disque d'acier coupé au chalumeau, Ø 30 po × 1/2 po (estimé sur PH1, à côté des casings), percé de trous (deux de 1 1/2 po pour le crochet, quatre de 1 po). Rouge frotté sous une boue grise, bord rouillé (PH1). Légèrement voilé.",
    "parts": [
     [
      "1",

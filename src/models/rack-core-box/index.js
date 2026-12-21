@@ -28,6 +28,8 @@
 // la photo. Cotes en millimètres, modèle en mètres.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { setQuality } from '../../viewer/shapes.js';
+import { carteSale, uvPosition, salir } from '../plancher-dd/matieres.js';
 
 const MM = 0.001;
 export const IN = 25.4;
@@ -148,6 +150,10 @@ function montant(S, matiere) {
   // Cordon d'angle au pied, tout le tour, sur la tôle.
   const e = (c - 1) * MM, y = 1.5 * MM;
   g.add(S.weld([[-e, y, -e], [e, y, -e], [e, y, e], [-e, y, e]], 7 * MM, matiere, { closed: true }));
+  // Et en tête, sous la traverse haute.
+  const q = setQuality(0.4), yh = (CADRE.haut - TUBE.cote) * MM;
+  g.add(S.weld([[-e, yh, -e], [e, yh, -e], [e, yh, e], [-e, yh, e]], 6 * MM, matiere, { closed: true }));
+  setQuality(q);
   return g;
 }
 
@@ -169,11 +175,14 @@ function diagonale(S, matiere) {
   return S.group(p);
 }
 
-// Bois de chaque boîte : trois teintes (neuf, doré, grisé), comme sur la photo où les boîtes n'ont pas le même âge.
+// Bois de chaque boîte : du bois encore clair au bois grisé et bruni par la boue, comme sur la photo où les boîtes n'ont
+// pas le même âge ; les couvercles sont les plus poussiéreux.
 const TONS = [
-  { woodPlaned: 0xd6b88a, woodLight: 0xc9a46e, wood: 0xc29a62 },
-  { woodPlaned: 0xc9a873, woodLight: 0xb98f55, wood: 0xb0813f },
-  { woodPlaned: 0xb7a07c, woodLight: 0xa68c66, wood: 0x9a7f5a },
+  { woodPlaned: 0xb6a78e, woodLight: 0xae9b7c, wood: 0x9c8a6c },
+  { woodPlaned: 0xa39277, woodLight: 0x958164, wood: 0x857254 },
+  { woodPlaned: 0x9c8e78, woodLight: 0x8f7e65, wood: 0x7f6f58 },
+  { woodPlaned: 0xa99c88, woodLight: 0xa28d6c, wood: 0x937b58 },
+  { woodPlaned: 0x8a7b66, woodLight: 0x7d6b52, wood: 0x6f5e48 },
 ];
 const boisTons = new Map();
 /** Matière du bois `nom` dans le ton `t` (clone de la bibliothèque : la matière commune ne change pas). */
@@ -183,9 +192,19 @@ function bois(nom, t) {
     const m = mat(nom).clone();
     m.name = nom;
     m.color.setHex(TONS[t][nom]);
+    if (typeof document !== 'undefined') Object.assign(m, carteSale());
     boisTons.set(cle, withFinish(m, nom === 'woodPlaned' ? 'woodPlaned' : 'wood'));
   }
   return boisTons.get(cle);
+}
+/** Saleté du bois : chaque pièce lit un autre endroit de l'image (n : numéro de la boîte). */
+function saleBois(obj, n) {
+  obj.traverse((o) => {
+    if (!o.isMesh || o.material.name === 'woodDark') return;
+    o.updateMatrix();
+    uvPosition(o.geometry, 1.5, [n * 0.37 + o.position.x, n * 0.61 + o.position.y * 3, n * 0.83]);
+  });
+  return obj;
 }
 /** Tirage reproductible (0 à 1) pour la boîte n. */
 const alea = (n, k = 0) => { const v = Math.sin(n * 127.1 + k * 311.7 + 3.7) * 43758.5453; return v - Math.floor(v); };
@@ -240,6 +259,7 @@ export function P01(api) {
   const BLEU = 'bleuRoi', PLATE = BLEU; // bleu au complet (précision du client)
   const vus = new Set();
   const put = (ref, obj, eclate, premier = true) => {
+    if (ref < '6') salir(obj, { poussiere: 1, teintes: { bleuRoi: 0x3a5f92 } });
     api.part(ref, obj, eclate, { noLabel: vus.has(ref) || !premier });
     if (premier) vus.add(ref);
   };
@@ -268,8 +288,8 @@ export function P01(api) {
       // Vue éclatée : la pile monte et s'étage ; le couvercle de chaque boîte se soulève et recule.
       const e = [0, 0.35 + et * 0.13, 0.25 + col * 0.05];
       const etiquette = col === PILE.colonnes - 1 && et === PILE.etages - 1;
-      put('6', S.at(boite(S, ton), pos), e, etiquette);
-      put('7', S.at(couvercle(S, ton), [pos[0], pos[1] + BOITE.haut * MM, pos[2]]), [e[0], e[1] + 0.07, e[2] - 0.45], etiquette);
+      put('6', S.at(saleBois(boite(S, ton), n), pos, [0, (alea(n, 5) - 0.5) * 0.008, 0]), e, etiquette);
+      put('7', S.at(saleBois(couvercle(S, ton), n + 50), [pos[0] + (alea(n, 6) - 0.5) * 0.004, pos[1] + BOITE.haut * MM, pos[2] + (alea(n, 7) - 0.5) * 0.008]), [e[0], e[1] + 0.07, e[2] - 0.45], etiquette);
     }
   }
   // Vue de la photo : du côté des bouts de boîtes, à gauche et au-dessus.

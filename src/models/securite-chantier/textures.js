@@ -1,5 +1,5 @@
-// Textures procédurales d'usure du lot de sécurité : peinture écaillée sur acier
-// rouillé, rouille franche, plastique sali de boue, sangle tissée, affiches.
+// Textures procédurales d'usure du lot de sécurité : peinture ternie et boueuse,
+// plaque d'acier boueuse, plastique sali de boue, sangle tissée, affiches.
 //
 // Tout est dessiné sur des canevas (navigateur seulement) : couleur, rugosité et
 // relief (carte de normales calculée depuis une carte de hauteur). Les textures
@@ -140,62 +140,60 @@ function materiau(nom, params, cartes) {
 }
 
 /**
- * Acier peint usé : la peinture (couleur) s'écaille par plaques, l'acier rouillé
- * apparaît dessous, coulures de rouille et salissures de boue grise.
- * usure : 0 (presque neuf) à 1 (peinture presque partie).
+ * Acier peint en service sous terre : la peinture tient, ternie par un film de poussière de roc ; la boue grise,
+ * granuleuse, monte du bas de la pièce ou s'accumule par plages aux bords fondus ; quelques petits éclats seulement.
+ * boue : quantité de boue (0 à 1) ; bas : hauteur (v, 0 à 1) jusqu'où la boue monte ; eclats : 0 à 1 ;
+ * larme : tôle larmée, nombre de larmes sur la tôle (dessus frotté par les pas).
  */
-export function peintureUsee(nom, couleur, { usure = 0.4, boue = 0.3, seed = 1, taille = 512, repeat, larme = 0, echelle = 4 } = {}) {
+export function peintureBoue(nom, couleur, { boue = 0.4, bas = 0, eclats = 0.3, seed = 1, taille = 512, larme = 0, echelle = 4 } = {}) {
   return materiau(`M_${nom}`, { color: couleur, roughness: 0.6, metalness: 0.3 }, () => {
-    const C = hex(couleur), ROUILLE = [118, 62, 34], ROUILLE2 = [74, 40, 24], ACIER = [92, 88, 84], BOUE = [96, 94, 90];
-    const ecaille = fbm(seed, echelle, 6), grain = fbm(seed + 7, 32, 3), tache = fbm(seed + 13, Math.max(3, echelle - 1), 5), coul = fbm(seed + 21, 2, 4);
-    const seuil = 0.68 - usure * 0.3;
+    const C = hex(couleur), GRIS = C.reduce((a, x) => a + x, 0) / 3, ACIER = [128, 125, 120], ROUILLE = [104, 58, 36], BOUE = [122, 123, 120], BOUE2 = [90, 90, 87];
+    const plage = fbm(seed, echelle, 6), grain = fbm(seed + 7, 64, 2), gros = fbm(seed + 13, 16, 4), pt = fbm(seed + 21, 32, 4);
     return peindre(nom, taille, (u, v) => {
-      const e = ecaille(u, v), g = grain(u, v);
-      // Coulures verticales : bruit étiré en v.
-      const cl = coul(u * 6, v * 0.5);
-      const nu = lisse(seuil - 0.02, seuil + 0.02, e + cl * 0.08); // 1 : acier nu
-      const rouille = melange(ROUILLE, ROUILLE2, lisse(0.3, 0.7, g));
-      const nuC = melange(ACIER, rouille, lisse(0.35, 0.6, tache(u, v)) * 0.8 + 0.2);
-      let c = melange(C.map((x) => x * (0.86 + g * 0.22)), nuC, nu);
-      // Halo de rouille sous la peinture au bord des écailles.
-      const bord = lisse(seuil - 0.08, seuil - 0.02, e) * (1 - nu);
-      c = melange(c, ROUILLE, bord * 0.45);
-      const b = lisse(0.55 - boue * 0.25, 0.85, tache(u + 0.3, v * 0.7 + 0.2)) * boue * 1.6;
-      // Tôle larmée : larmes en losange, orientées à ±45° une case sur deux ; le dessus des larmes est frotté.
+      const p = plage(u, v), g = grain(u, v), q = gros(u, v);
+      // Peinture : un peu passée, plus par endroits.
+      let c = melange(C.map((x) => x * (0.86 + g * 0.24)), [GRIS, GRIS, GRIS], 0.06 + 0.14 * q);
       let lr = 0;
       if (larme) {
+        // Larmes à ±45°, une case sur deux ; le dessus, frotté par les pas, laisse voir l'acier.
         const X = u * larme, Y = v * larme, ci = Math.floor(X), cj = Math.floor(Y);
-        const fx = X - ci - 0.5, fy = Y - cj - 0.5, s = (ci + cj) % 2 ? 1 : -1;
-        const a = (fx + s * fy) * Math.SQRT1_2, bb = (fx - s * fy) * Math.SQRT1_2;
-        lr = lisse(1, 0.7, Math.hypot(a / 0.36, bb / 0.09));
-        c = melange(c, melange(ACIER, [150, 146, 140], 0.5), lr * lisse(0.45, 0.7, tache(u * 3, v * 3)) * 0.8);
+        const fx = X - ci - 0.5, fy = Y - cj - 0.5, sg = (ci + cj) % 2 ? 1 : -1;
+        const a = (fx + sg * fy) * Math.SQRT1_2, bb = (fx - sg * fy) * Math.SQRT1_2;
+        lr = lisse(1, 0.7, Math.hypot(a / 0.46, bb / 0.13));
+        c = melange(c, ACIER, lr * lisse(0.42, 0.62, p) * 0.8);
       }
-      c = melange(c, BOUE, Math.min(0.85, b * (1 - lr * 0.5)));
-      return { c, r: 0.48 + nu * 0.4 + b * 0.25 + g * 0.08 - lr * 0.15, m: nu * 0.6, h: (1 - nu) * 0.6 + g * 0.25 + b * 0.15 + lr * 2.2 };
-    }, { relief: 2.5, repeat });
+      // Petits éclats : apprêt et acier bruni, jamais de grandes plaques.
+      const e = lisse(0.8 - eclats * 0.09, 0.815 - eclats * 0.09, pt(u, v));
+      c = melange(c, melange(ROUILLE, ACIER, g * 0.6), e * 0.85);
+      // Boue : film partout, plages fondues, et montée depuis le bas.
+      const film = 0.06 + 0.5 * lisse(0.35, 0.8, q * 0.5 + p * 0.5) * (0.4 + boue);
+      const pl = lisse(0.66 - boue * 0.3, 0.86 - boue * 0.2, p * 0.72 + q * 0.28);
+      const mt = bas ? lisse(bas + 0.1, bas - 0.1, 1 - v + (p - 0.5) * 0.45 + (g - 0.5) * 0.12) : 0;
+      const b = Math.min(1, Math.max(film, pl * (0.55 + 0.45 * g), mt) * (1 - lr * 0.6));
+      c = melange(c, melange(BOUE2, BOUE, lisse(0.25, 0.75, g * 0.6 + q * 0.4)), b * 0.92);
+      return { c, r: 0.46 + e * 0.3 + b * 0.42 + g * 0.06 - lr * 0.1, m: e * 0.4 + lr * 0.3 * (1 - b), h: 0.5 - e * 0.25 + g * (0.06 + b * 0.16) + b * 0.12 + lr * 2.6 };
+    }, { relief: 2.2 });
   });
 }
 
-/** Acier franchement rouillé (couvercle de trou) : rouille feuilletée, piqûres, restes de peinture. */
-export function rouille(nom, { peinture = 0xa3241c, reste = 0.25, seed = 3, taille = 1024 } = {}) {
-  return materiau(`M_${nom}`, { color: 0x6e3f26, roughness: 0.85, metalness: 0.2 }, () => {
-    const P = hex(peinture), R1 = [126, 66, 32], R2 = [78, 42, 26], R3 = [150, 92, 50], ACIER = [80, 76, 72], BOUE = [88, 86, 82];
-    const a = fbm(seed, 4, 6), b = fbm(seed + 5, 16, 4), pq = fbm(seed + 9, 64, 2), r = fbm(seed + 17, 3, 5);
+/**
+ * Plaque d'acier qui traîne au sol (couvercle de trou, photo PH1) : rouge par plages allongées, frotté, sous une boue
+ * grise granuleuse ; rouille brune au bord et dans les creux.
+ */
+export function plaqueBoueuse(nom, { peinture = 0xb52a20, seed = 3, taille = 1024 } = {}) {
+  return materiau(`M_${nom}`, { color: 0x7d5547, roughness: 0.85, metalness: 0.2 }, () => {
+    const P = hex(peinture), R1 = [112, 66, 42], R2 = [66, 42, 31], BOUE = [126, 125, 119], BOUE2 = [90, 88, 83];
+    const a = fbm(seed, 3, 7), b = fbm(seed + 5, 12, 5), g = fbm(seed + 9, 128, 2), w = fbm(seed + 17, 4, 4);
     return peindre(nom, taille, (u, v) => {
-      const x = a(u, v), y = b(u, v), z = pq(u, v);
-      let c = melange(R2, R1, lisse(0.3, 0.7, y));
-      c = melange(c, R3, lisse(0.62, 0.8, x) * 0.6);
-      // Lustre d'acier aux endroits frottés (pas de pied).
-      const frotte = lisse(0.7, 0.85, r(u, v));
-      c = melange(c, ACIER, frotte * 0.7);
-      // Restes de peinture rouge.
-      const p = lisse(1 - reste - 0.02, 1 - reste + 0.02, a(u + 0.5, v + 0.5)) * (1 - frotte);
-      c = melange(c, P.map((k) => k * (0.75 + y * 0.3)), p);
-      const bo = lisse(0.6, 0.85, r(u + 0.4, v + 0.1));
-      c = melange(c, BOUE, bo * 0.6);
-      const piq = lisse(0.68, 0.74, z);
-      return { c: c.map((k) => k * (1 - piq * 0.4)), r: 0.82 - frotte * 0.35 - p * 0.25, m: frotte * 0.8, h: y * 0.5 + x * 0.4 - piq * 0.5 + p * 0.2 };
-    }, { relief: 4 });
+      // Traînées : bruit étiré et tourné (la plaque a été tirée au sol).
+      const x = a(u * 2 + v, v - u), y = b(u, v), z = g(u, v), rd = Math.hypot(u - 0.5, v - 0.5) * 2;
+      let c = melange(R2, R1, lisse(0.25, 0.75, y * 0.6 + z * 0.4));
+      const pn = lisse(0.41, 0.53, x * 0.6 + y * 0.25 + z * 0.15 - lisse(0.86, 1, rd) * 0.18);
+      c = melange(c, P.map((k) => k * (0.72 + z * 0.36)), pn);
+      const bo = lisse(0.4, 0.58, w(u + 0.4, v + 0.1) * 0.36 + b(u * 1.0 + 0.3, v + 0.6) * 0.42 + z * 0.22);
+      c = melange(c, melange(BOUE2, BOUE, z), 0.14 + bo * 0.78);
+      return { c, r: 0.62 + 0.3 * bo + (1 - pn) * 0.12, m: 0, h: z * (0.2 + bo * 0.3) + bo * 0.25 + pn * 0.1 };
+    }, { relief: 3 });
   });
 }
 
@@ -210,8 +208,8 @@ export function plastiqueSale(nom, couleur, { boue = 0.5, rayures = 0.4, seed = 
       // Rayures fines : lignes obliques clairsemées.
       const rr = ray(u * 512 + v * 120, v * 6) > 0.985 - rayures * 0.01 ? 1 : 0;
       c = melange(c, [210, 205, 200], rr * 0.35 * rayures);
-      // Boue : plus forte vers le bas (v petit), bords déchiquetés.
-      const bas = lisse(0.45, 0.05, v + (n - 0.5) * 0.35);
+      // Boue : plus forte vers le bas (haut de l'image = v 0), bords déchiquetés.
+      const bas = lisse(0.45, 0.05, 1 - v + (n - 0.5) * 0.35);
       const bo = Math.min(1, bas * boue * 1.5 + lisse(0.7, 0.9, n) * boue * 0.5);
       c = melange(c, melange(BOUE, BOUE2, gr), bo * 0.9);
       return { c, r: rough + bo * 0.35 + gr * 0.05, m: 0, h: gr * 0.3 + bo * 0.5 };
