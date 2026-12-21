@@ -12,6 +12,8 @@ import { prechargerStl, stlGeo } from './stl.js';
 import cubex5200 from '../cubex-mri-5200/index.js';
 import { flex } from '../cubex-mri-5200/raccords.js';
 import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
+import { boyau, coude, chenilleEnService, moteurSansPoulie } from './boyaux.js';
+import { TRAJETS as TRAJETS_MAT } from './boyaux-trajets.js';
 
 const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate, hose, cable, gland } = KIT;
 
@@ -60,10 +62,12 @@ export function P01(api) {
   const CX = 1.93, CZ = 0.73;
   const rh = api.sub('F05');
   rh.position.set(CX, 0, CZ);
+  chenilleEnService(rh, mats().chenille);
   api.part('F05', rh, [0, 0, 1.0]);
   const lh = api.sub('F05');
   lh.position.set(CX, 0, -CZ);
   lh.scale.z = -1;
+  chenilleEnService(lh, mats().chenille, 57);
   api.part('F05', lh, [0, 0, -1.0]);
 
   // Mât F14 avec tête de rotation, devant le cadre avant incliné (même orientation que la 5200).
@@ -86,6 +90,7 @@ export function P01(api) {
   for (const c of [...F09.children]) {
     const ref = c.userData.partRef;
     if (!F09_VUS.has(ref)) continue;
+    if (ref === 'F10') moteurSansPoulie(c, mats().moteur);
     c.position.add(O9);
     api.part(ref === 'F10' ? 'F10' : `F09.${ref}`, c, ref === 'F10' ? [0, 1.3, 0] : [0, 0.9, c.position.z > 0 ? 0.4 : -0.4]);
   }
@@ -150,6 +155,10 @@ function mats() {
       tresse: mk('braidInox', { color: 0xbfc3c8, metalness: 0.9, roughness: 0.42 }),
       danger: mk('etiquetteDanger', { color: 0xc8141c, metalness: 0, roughness: 0.55 }),
     };
+    // Fonte des patins et maillons, brune de boue sèche ; moteur électrique gris (photos de la 6200 et de la 2819).
+    MATS.chenille = [0x6c6457, 0x5f574b, 0x7a705f, 0x524b41].map((color, i) => { const m = mk(`fonteChenille${i}`, { color, metalness: 0.3, roughness: 0.8 }); m.userData.fin = 'cast'; return m; });
+    MATS.moteur = mk('moteurGris', { color: 0x9aa0a4, metalness: 0.25, roughness: 0.55 });
+    MATS.moteur.userData.fin = 'paint';
     MATS.boyauGris.userData.fin = 'rubber';
     MATS.spirale.userData.fin = 'rubber';
   }
@@ -321,38 +330,16 @@ function gyrophare() {
   return B.group();
 }
 
-/** Gaine spirale enroulée autour d'une courbe (boyaux du mât). */
-function spirale(B, curve, r, pas, m, rFil = 0.006) {
-  const L = curve.getLength(), n = Math.max(40, Math.round(L / pas * 10));
-  const fr = curve.computeFrenetFrames(n, false);
-  const pts = [];
-  for (let i = 0; i <= n; i++) {
-    const u = i / n, P = curve.getPointAt(u), a = (u * L / pas) * Math.PI * 2;
-    pts.push(P.clone().addScaledVector(fr.normals[i], Math.cos(a) * r).addScaledVector(fr.binormals[i], Math.sin(a) * r));
-  }
-  B.soft(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, rFil, 6, false));
-}
-
-/** Point d'un boyau suivant le mât (décalé avec lui s'il est devant le cadre). */
-const auMat = (p) => (p[0] > 3.3 ? [p[0] + DXM, p[1] > 1.0 ? p[1] + DYM : p[1], p[2]] : p);
-
-/** 12 — Boyaux du mât : boyau gris en boucle sur la tête de rotation, faisceau noir en gaine spirale jusqu'au sol. */
+/** 12 — Boyaux du mât : boyau d'eau gris du joint tournant, faisceau noir en gaine spirale jusqu'au sol.
+ *  Tracés de cordes lourdes (boyaux-trajets.js) : ils pendent entre leurs appuis, sans arche libre. */
 function boyauxMat() {
   const B = bag(), T = mats();
-  // Boyau d'eau gris : du dessus de la tête de rotation, boucle vers l'arrière puis vers la plaque.
-  const gris = new THREE.CatmullRomCurve3([[4.0, 2.56, 0.05], [4.0, 2.85, 0.1], [3.75, 3.05, 0.3], [3.4, 2.85, 0.45], [3.45, 2.45, 0.5], [3.7, 2.3, 0.42], [3.55, 1.9, 0.5], [3.2, 1.45, 0.55], [2.82, 1.3, 0.5], [2.78, 1.12, 0.5]].map(auMat).map(V3), false, 'centripetal');
-  B.soft(T.boyauGris, new THREE.TubeGeometry(gris, 140, 0.03, 12, false));
-  B.add('steel', aim(cyl(0.04, 0.06), auMat([4.0, 2.56, 0.05]), [0, 1, 0]));
-  // Raccord de cloison sur le dessus du cadre avant (y = 1,06 sondé)
-  B.add('steel', aim(hex(0.07, 0.04), [2.78, 1.08, 0.5], [0, 1, 0]));
-  B.add('steel', xf(cyl(0.038, 0.05), [2.78, 1.105, 0.5]));
-  // Faisceau de boyaux hydrauliques en gaine spirale noire : du côté de la tête jusqu'au sol, remonte dans la machine.
-  const noir = new THREE.CatmullRomCurve3([[3.9, 2.1, -0.28], [3.8, 1.4, -0.55], [3.65, 0.5, -0.85], [3.5, 0.09, -1.0], [3.35, 0.1, -1.12], [3.2, 0.4, -1.12], [3.16, 0.85, -0.97], [3.02, 1.0, -0.75], [2.98, 0.93, -0.75]].map(auMat).map(V3), false, 'centripetal');
-  B.soft('hose', new THREE.TubeGeometry(noir, 140, 0.045, 12, false));
-  spirale(B, noir, 0.047, 0.035, T.spirale, 0.007);
-  // (Les petits boyaux du mât sont maintenant ceux de la 5200, tracés sans collision : rep. 16.)
-  // Collier de cloison du faisceau sur le cadre avant
-  B.add('steel', aim(ring(0.06, 0.046, 0.05), [2.98, 0.93, -0.75], [0, 1, 0]));
+  const du = (n) => TRAJETS_MAT.filter((t) => t.nom === n);
+  for (const t of du('gris')) boyau(B, t, { cover: T.boyauGris });
+  coude(B, [4.15, 2.378, 0], [-0.3, 0, 1], 0.03);
+  coude(B, [2.76, 1.066, 0.5], [1, 0, 0], 0.03);
+  for (const t of du('noir')) boyau(B, t, { cover: 'hose', spirale: T.spirale });
+  coude(B, [2.76, 1.066, -0.72], [1, 0, 0], 0.042);
   return B.group();
 }
 
@@ -370,28 +357,28 @@ function decale(p, dA, dB, t) {
 /**
  * Boyaux de raccordement de la 5200 (raccords-trajets.js) dont les deux bouts existent sur la 6200 :
  * refoulements des pompes F10 vers les banques de valves, banque 16 → mât, tête → platine du mât.
- * Les aspirations partent du réservoir de la 5200 (absent ici) : non reprises tant que les
- * piquages du réservoir 6200 ne sont pas connus (photo demandée). Câble de console refait vers
+ * Les aspirations partent du réservoir de la 5200 (absent ici) : amorcées seulement, des pompes à
+ * l'ouverture de la plaque (piquages du réservoir 6200 inconnus, photo demandée). Câble de console refait vers
  * la même prise de la boîte de jonction F09.10.
  */
 function raccords5200() {
   const B = bag();
   const quoi = (t) => (t.nom.startsWith('refoulement') ? [D_F09, D_F09] : t.nom.startsWith('banc') ? [D_F09, D_MAT] : t.nom.startsWith('tête') ? [D_MAT, D_MAT] : null);
-  // Les deux derniers points des trajets banc 16 → mât longeaient le cadre de la 5200 :
-  // sur la 6200 ils passent au-dessus du cadre avant incliné (dessus à y = 1,06).
   for (const t of TRAJETS) {
     const d = quoi(t);
+    // Refoulements des pompes et banque 16 → mât : cordes pendantes (boyaux-trajets.js), sans pli.
+    const pendant = TRAJETS_MAT.find((q) => q.nom === t.nom);
+    if (pendant) { boyau(B, pendant); continue; }
     if (!d) continue;
     const n = t.mid.length + 1;
-    let mid = t.mid.map((p, i) => decale(p, d[0], d[1], (i + 1) / n));
-    if (t.nom.startsWith('banc')) {
-      // Sortie de la banque comme sur la 5200 (même place par rapport au moteur), puis par-dessus
-      // le cadre avant et au-dessus des tables, pour arriver à la platine par le côté −Z.
-      const avant = t.mid.filter((q) => q[0] < 1.0).map((q) => decale(q, D_F09, D_F09, 0)), dz = t.b[0] > 2.05 ? 0.03 : 0, dy = t.b[1] > 1.53 ? 0.03 : 0;
-      mid = [...avant, [2.7, 1.3, -0.05 - dz], [3.15, 1.56 + dy, -0.48 - dz], [3.45 + dz, 1.53 + dy, -0.34]];
-    }
+    const mid = t.mid.map((p, i) => decale(p, d[0], d[1], (i + 1) / n));
     flex(B, decale(t.a, d[0], d[0], 0), t.da, decale(t.b, d[1], d[1], 0), t.db, mid, t.r, { ends: t.ends || [true, true], k: t.k });
   }
+  // Aspirations des pompes : des coudes des pompes jusque dans l'ouverture de la plaque juste dessous (x 2,36 à
+  // 2,43 ; z 0,23 à 0,41), vers le réservoir par-dessous. Les piquages du réservoir ne sont pas connus : le boyau
+  // s'arrête sous la plaque, hors de vue.
+  aspiration(B, [2.37, 0.93, 0.39], [2.396, 0.35], 0.03);
+  aspiration(B, [2.30, 0.94, 0.563], [2.396, 0.275], 0.025);
   // Traversée de plaque 2 po sous le boyau tressé F09.17 (son bout bas est à 4 cm au-dessus de la plaque) :
   // sur la 5200 il rejoint les vannes sous la plaque, non visibles sur les photos de la 6200.
   const T17 = [0.92, PLAQUE_Y, -0.081];
@@ -407,6 +394,19 @@ function raccords5200() {
   flex(B, [a[0], a[1], a[2] + 0.02], [0, 0, 1], b, cab.db, [[ARR - 0.12, 0.93, 0.74], [0.3, 0.9, 0.76], [0.62, 0.92, 0.72]], cab.r, { cover: 'rubber', fit: 'darkSteel' });
   prise(B, b, cab.db);
   return B.group();
+}
+
+/** Boyau d'aspiration : enfilé sur le coude de la pompe (sortie à 45° vers le bas), deux colliers à vis, puis dans
+ *  l'ouverture de la plaque. */
+function aspiration(B, a, [x, z], r) {
+  const A = V3(a), D = new THREE.Vector3(1, -1, 0).normalize();
+  const c = new THREE.CatmullRomCurve3([A.clone().addScaledVector(D, -0.05), A.clone(), new THREE.Vector3(x, PLAQUE_Y - 0.02, z), new THREE.Vector3(x - 0.02, PLAQUE_Y - 0.2, z)], false, 'centripetal');
+  B.soft('hose', new THREE.TubeGeometry(c, 30, r, 18, false));
+  for (const s of [-0.036, -0.016]) {
+    const P = A.clone().addScaledVector(D, s);
+    B.add('steel', aim(ring(r + 0.0025, r - 0.001, 0.011, 28), P, D));
+    B.add('steel', aim(box(0.022, 0.014, 0.016, 0.002), P.clone().add(new THREE.Vector3(0, 0, r + 0.007)), D));
+  }
 }
 
 /** Prise de câble à bride carrée (4 vis) sur une face de normale n (comme sur la 5200). */

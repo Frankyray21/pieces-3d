@@ -16,8 +16,10 @@
 import * as THREE from 'three';
 import base from '../cubex-mri-6200/index.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
+import { boyau, coude } from '../cubex-mri-6200/boyaux.js';
+import { TRAJETS } from './boyaux-trajets.js';
 
-const { V3, xf, aim, box, cyl, ring, revolve, bag, hose, cable, shapeGeo, roundPoly } = KIT;
+const { V3, xf, aim, box, cyl, ring, revolve, bag, hose, cable, shapeGeo, roundPoly, hex, bolt } = KIT;
 
 // Mât Orion : hauteur de la fiche du fabricant (4,402 m) sur celle du mât de la 5200 dans le modèle (3,37 m).
 // Hauteur du dessous de la table du bas du mât, posée sur deux madriers empilés (photo 1).
@@ -67,9 +69,11 @@ function P01(api) {
     ...api,
     part(ref, obj, ...reste) {
       // Pas de toit ; tige refaite plus bas ; plateforme arrière refaite (cage à grandes fentes, photo 2) ;
-      // banque de valves de forage refaite en grand (photos 4 à 6) ; boîte de jonction du flanc droit non vue.
-      if (['3', '13', '7', 'F09.9', 'F09.14', 'F09.16', '16'].includes(ref)) return obj;
+      // banque de valves de forage refaite en grand (photos 4 à 6) ; boyaux du mât retracés pour ce mât (12) ; boîte de jonction du flanc droit non vue.
+      if (['3', '13', '7', 'F09.9', 'F09.14', 'F09.16', '16', '12'].includes(ref)) return obj;
       if (ref === 'F09.10') obj = boiteAGauche(obj); // boîte « J » devant le moteur, flanc gauche (photos 9 à 11)
+      // Électrovalves : le support F09.14 qui les portait n'est pas monté ici ; posées sur le plateau, au bord droit.
+      if (['F09.11', 'F09.12', 'F09.13'].includes(ref)) { obj.position.y -= 1.25 - 0.782; obj.position.z += 0.43; }
       if (ref === 'F14') {
         // Mât Orion : local X = long du mât (vertical), Y et Z = section. Tête, joint et tables gardent leur forme.
         obj.scale.set(ORION.long, ORION.gros, ORION.gros);
@@ -86,7 +90,7 @@ function P01(api) {
         }
       }
       if (ref === 'F10') {
-        repeindre(obj, gris(), (mt) => !/blue|bleu/i.test(mt.name || ''));
+        repeindre(obj, gris(), (mt) => !/blue|moteurGris/i.test(mt.name || ''));
         obj = moteurEnLong(obj);
       }
       if (ref === 'F09.10') repeindre(obj, beige(), (mt) => !/grey|gris/i.test(mt.name || ''));
@@ -163,23 +167,10 @@ function P01(api) {
   poser('F09.16', banqueForage(), [0, 0.9, 0.5]);
   poser('26', filtreEtTubes(), [0.3, 0.4, 0.4]);
   poser('27', ratelier(), [-0.3, 0.6, 0]);
-  poser('28', boyauxTete(bt), [0.5, 0.5, -0.5]);
+  poser('28', boyauxTete(), [0.5, 0.5, -0.5]);
+  poser('12', boyauxMat(), [0.9, 0.6, 0]);
   poser('29', conduiteGauche(), [0, 0, -0.5]);
-
-  // 32 : boyaux de la banque de valves vers le mât (photo 6 : faisceau noir qui file du haut de la banque vers le
-  // cadre avant) et boyaux pendus du flanc gauche du mât jusqu'au sol (photos 8 et 11).
-  const Bx = bag();
-  for (let i = 0; i < 8; i++) {
-    const zz = 0.4 + (i % 4) * 0.035, yy = 1.0 + Math.floor(i / 4) * 0.1;
-    hose(Bx, [1.27, 0.98 + i * 0.065, 0.5], [1, 0, 0], [bm.min.x - 0.02, yy + 0.2, zz - 0.15], [-1, 0, 0],
-      [[1.6, 1.25 + i * 0.03, zz + 0.05], [2.4, 1.2 + i * 0.02, zz], [3.0, yy + 0.25, zz - 0.1]], 0.012);
-  }
-  for (let i = 0; i < 6; i++) {
-    const z0 = -0.3 - i * 0.03, ya = 1.6 + i * 0.12;
-    hose(Bx, [bm.min.x + 0.05, ya, z0], [0, 0, -1], [2.75, 0.95, -0.55 - i * 0.03], [0, 1, 0],
-      [[bm.min.x - 0.05, ya - 0.2, -0.75 - i * 0.02], [3.1 - i * 0.05, 0.1, -1.0 - i * 0.04], [2.8, 0.5, -0.8]], 0.013);
-  }
-  poser('32', Bx.group(), [0.3, 0.3, 0]);
+  poser('32', faisceaux(), [0.3, 0.3, 0]);
 
   // 30 : madriers sous le pied du mât (photo 1 : trois blocs de bois sous la table du bas, de part et d'autre du trou).
   const Md = bag();
@@ -215,7 +206,7 @@ function moteurEnLong(obj) {
   const g = new THREE.Group();
   g.add(obj);
   g.rotation.y = Math.PI / 2;
-  g.position.set(1.5, c.y, -0.3);
+  g.position.set(1.56, c.y, -0.3);
   return g;
 }
 
@@ -293,33 +284,71 @@ function plateformeArriere() {
   return B.group();
 }
 
+/** Boyaux de l'unité dont le nom commence par n (tracés de cordes lourdes : scripts/cordes-cubex6200.mjs). */
+const tires = (n) => TRAJETS.filter((t) => t.nom.startsWith(n));
+
 /** F09.16 — Banque de valves de forage (photos 4 à 6) : colonne de neuf sections noires à leviers vers l'extérieur
- *  (+Z), sur un montant, deux prises électriques en haut, gros faisceau de boyaux noirs côté réservoir. */
+ *  (+Z), entre deux flasques, posée sur les plots rouges du plateau comme sur la photo 5, deux prises électriques en
+ *  haut ; ses boyaux partent vers l'arrière en arcs et se couchent en faisceau sur le plateau. */
 function banqueForage() {
   const B = bag();
-  const x = 1.15, z = 0.5, y0 = 0.95, n = 9, h = 0.065;
-  B.add('black', xf(box(0.06, 0.8, 0.06), [x + 0.14, 0.78 + 0.4, z - 0.02])); // montant
-  B.add('black', xf(box(0.24, 0.012, 0.22), [x, y0 - 0.01, z]));
+  const x = 1.91, z = 0.5, y0 = 0.905, n = 9, h = 0.065, yt = y0 + n * h;
+  // Semelle sur les plots (dessus à y = 0,863), boulonnée ; montant en cornière et flasque haut.
+  B.add('black', xf(box(0.36, 0.012, 0.28, 0.003), [1.905, 0.869, 0.52]));
+  for (const [px, pz] of [[1.775, 0.51], [1.8, 0.62], [2.0, 0.42], [2.035, 0.52]]) B.add('steel', bolt([px, 0.875, pz], [0, 1, 0], 0.014));
+  B.add('black', xf(box(0.012, yt - 0.875 + 0.03, 0.2, 0.002), [x + 0.135, (yt + 0.03 + 0.875) / 2, z]));
+  B.add('black', xf(box(0.05, yt - 0.875 + 0.03, 0.01, 0.002), [x + 0.112, (yt + 0.03 + 0.875) / 2, z - 0.1]));
+  B.add('blackCast', xf(box(0.2, y0 - 0.877, 0.15, 0.004), [x, (y0 + 0.875) / 2, z]));
   for (let i = 0; i < n; i++) {
     const y = y0 + h / 2 + i * h;
-    B.add('blackCast', xf(box(0.2, h - 0.004, 0.16, 0.004), [x, y, z]));
-    B.add('black', aim(cyl(0.018, 0.05), [x + 0.03, y, z + 0.1], [0, 0, 1])); // capuchon du tiroir
-    B.add('rubber', aim(cyl(0.012, 0.06), [x + 0.03, y, z + 0.15], [0, 0, 1])); // soufflet
-    B.add('steel', aim(cyl(0.006, 0.1), [x + 0.03, y, z + 0.22], [0, 0, 1])); // levier
-    for (const dy of [-0.016, 0.016]) B.add('steel', aim(cyl(0.013, 0.025), [x - 0.11, y + dy * 0.6, z + (dy > 0 ? 0.04 : -0.04)], [-1, 0, 0]));
+    // Corps de section : bloc fondu, chapeaux de tiroir aux deux bouts, clapet et bossage de réglage.
+    B.add('blackCast', xf(box(0.2, h - 0.005, 0.15, 0.006), [x, y, z]));
+    B.add('blackCast', xf(box(0.09, h - 0.018, 0.035, 0.006), [x + 0.02, y, z + 0.09]));
+    for (const dx of [-0.015, 0.055]) B.add('darkSteel', aim(hex(0.013, 0.006), [x + dx, y - 0.014, z + 0.1085], [0, 0, 1]));
+    B.add('steel', aim(hex(0.02, 0.012), [x - 0.06, y, z + 0.081], [0, 0, 1]));
+    B.add('rubber', aim(revolve([[0, 0], [0.017, 0], [0.013, 0.01], [0.016, 0.018], [0.011, 0.028], [0.013, 0.036], [0.007, 0.046], [0, 0.046]], 16), [x + 0.02, y + 0.006, z + 0.1075], [0, 0, 1]));
+    B.add('steel', aim(cyl(0.0055, 0.11), [x + 0.02, y + 0.011, z + 0.205], [0, 0.08, 1])); // levier
+    B.add('black', aim(revolve([[0, 0], [0.008, 0.002], [0.0095, 0.02], [0.0085, 0.05], [0, 0.056]], 12), [x + 0.02, y + 0.0145, z + 0.252], [0, 0.08, 1]));
+    for (const k of [0, 1]) B.add('steel', aim(hex(0.034, 0.022), [x - 0.111, y + (k ? 0.01 : -0.01), z + (k ? 0.04 : -0.04)], [-1, 0, 0]));
   }
-  const yt = y0 + n * h;
-  B.add('black', xf(box(0.22, 0.03, 0.18), [x, yt + 0.015, z]));
-  for (const dz of [-0.04, 0.04]) B.add('grey', xf(cyl(0.025, 0.05, { seg: 16 }), [x + 0.04, yt + 0.055, z + dz]));
-  // Faisceau : deux boyaux par section, de la face arrière (−X) vers l'avant du réservoir, en arc au-dessus.
-  for (let i = 0; i < n; i++) {
-    const y = y0 + h / 2 + i * h;
-    for (const [k, dz] of [[0, -0.04], [1, 0.04]]) {
-      const zz = z + dz;
-      hose(B, [x - 0.125, y + (k ? 0.01 : -0.01), zz], [-1, 0, 0], [0.68, 0.95 + i * 0.03, 0.15 + i * 0.04 + k * 0.02], [1, 0, 0],
-        [[x - 0.3, y + 0.12 + i * 0.01, zz - 0.05], [0.85, 1.25 + i * 0.02, 0.2 + i * 0.03]], 0.011);
-    }
+  B.add('black', xf(box(0.29, 0.014, 0.2, 0.003), [x, yt + 0.022, z]));
+  B.add('blackCast', xf(box(0.2, 0.014, 0.15, 0.003), [x, yt + 0.007, z]));
+  // Tirants de la banque, écrous sur le flasque haut ; deux prises électriques (photos 4 et 5).
+  for (const dx of [-0.075, 0.075]) for (const dz of [-0.06, 0.06]) B.add('steel', aim(hex(0.017, 0.011), [x + dx, yt + 0.0345, z + dz], [0, 1, 0]));
+  for (const dx of [-0.032, 0.032]) {
+    B.add('blackCast', xf(box(0.05, 0.03, 0.05, 0.004), [x + dx, yt + 0.044, z]));
+    B.add('grey', aim(revolve([[0, 0], [0.024, 0], [0.024, 0.02], [0.02, 0.024], [0.02, 0.05], [0.012, 0.056], [0, 0.056]], 18), [x + dx, yt + 0.056, z + 0.024], [0, 0.35, 1]));
   }
+  for (const t of tires('banque ')) boyau(B, t, { cover: poudreux(TRAJETS.indexOf(t)) });
+  return B.group();
+}
+
+/** Trois teintes de caoutchouc plus ou moins couvert de poussière de roc (photos 4 et 5). */
+const poudreux = (i) => m(`hose-2819-${i % 3}`, [0x33322f, 0x45433e, 0x26262a][i % 3], { metalness: 0, roughness: 0.88 });
+
+/** Raccords de cloison du flanc gauche, en quinconce sur le dessus du cadre avant. */
+const pied = (i) => [i % 2 ? 2.725 : 2.79, 1.062, -0.68 - i * 0.032];
+
+/** 32 — Faisceaux noirs : banque vers le mât par-dessus le cadre avant (photos 6 et 8), flanc gauche du mât jusqu'au
+ *  sol (photos 1, 8 et 11) ; boyaux des deux pompes et bloc de valves au pied de la banque (photos 4 et 5). */
+function faisceaux() {
+  const B = bag();
+  for (const t of tires('mât ')) boyau(B, t, { cover: poudreux(TRAJETS.indexOf(t)) });
+  // Embases des boyaux au dos du mât
+  for (const t of tires('mât ')) { const p = t.p[t.p.length - 1]; B.add('steel', aim(hex(0.036, 0.012), [p[0] + 0.004, p[1], p[2]], [-1, 0, 0])); }
+  tires('flanc ').forEach((t, i) => { boyau(B, t, { cover: poudreux(i) }); coude(B, pied(i), [1, 0, 0], 0.0135); });
+  for (const t of tires('aspiration ')) {
+    boyau(B, t, { cover: poudreux(2), spirale: t.r > 0.03 ? m('spiralenoire-2819', 0x34332f, { metalness: 0, roughness: 0.85 }) : null, s0: 0.05, s1: 0.55 });
+    const p = t.p[t.p.length - 1];
+    B.add('steel', aim(ring(t.r * 1.9, t.r * 0.8, 0.014, 28), [p[0] - 0.004, p[1], p[2]], [1, 0, 0]));
+  }
+  for (const t of tires('refoulement ')) boyau(B, t, { cover: poudreux(0) });
+  // Bloc de valves couché sur le plateau, bouchon de réglage noir moleté vers l'avant.
+  B.add('blackCast', xf(box(0.2, 0.085, 0.07, 0.008), [1.53, 0.836, 0.558]));
+  B.add('blackCast', aim(cyl(0.033, 0.09, { seg: 20 }), [1.67, 0.838, 0.558], [1, 0, 0]));
+  B.add('black', aim(cyl(0.022, 0.05, { seg: 14 }), [1.735, 0.838, 0.558], [1, 0, 0]));
+  for (const dx of [-0.07, 0.07]) for (const dz of [-0.02, 0.02]) B.add('darkSteel', aim(hex(0.012, 0.007), [1.53 + dx, 0.882, 0.558 + dz], [0, 1, 0]));
+  B.add('steel', aim(hex(0.03, 0.02), [1.53, 0.888, 0.558], [0, 1, 0]));
   return B.group();
 }
 
@@ -350,16 +379,25 @@ function ratelier() {
   return B.group();
 }
 
-/** 28 — Boyaux noirs de la tête de rotation : du dessus de la tête, en anse vers la gauche du mât, puis pendus
- *  jusqu'au cadre avant (photo 1). */
-function boyauxTete(bt) {
+/** 28 — Six boyaux noirs de la tête de rotation : de la platine du chariot, rabattus à gauche du mât, pendus jusqu'au
+ *  dessus du cadre avant (photo 1) ; bridés ensemble le long du mât. */
+function boyauxTete() {
   const B = bag();
-  const xc = (bt.min.x + bt.max.x) / 2, yt = bt.max.y;
-  for (let i = 0; i < 6; i++) {
-    const dz = -0.06 - i * 0.025, dx = (i % 3 - 1) * 0.05;
-    hose(B, [xc + dx, yt - 0.02, dz], [0, 1, 0], [2.8 + i * 0.03, 0.95, -0.45 - i * 0.04], [0, 1, 0],
-      [[xc + dx, yt + 0.3 + i * 0.02, dz - 0.15], [xc - 0.2 + dx, yt + 0.1, -0.5 - i * 0.03], [xc - 0.35, 1.3, -0.6 - i * 0.03]], 0.014);
-  }
+  tires('tête ').filter((t) => t.nom !== 'tête gris').forEach((t, i) => {
+    boyau(B, t, { cover: poudreux(i) });
+    if (i > 3) B.add('steel', aim(hex(0.036, 0.014), [t.p[0][0], t.p[0][1], t.p[0][2]], [0, 1, 0]));
+    coude(B, [2.76, 1.066, -0.43 - i * 0.042], [1, 0, 0], 0.0135);
+  });
+  return B.group();
+}
+
+/** 12 — Boyaux du mât : boyau d'eau gris du joint tournant, gros faisceau en gaine spirale jusqu'au sol (photo 1). */
+function boyauxMat() {
+  const B = bag();
+  for (const t of tires('tête gris')) boyau(B, t, { cover: m('hoseGris-2819', 0x8b897f, { metalness: 0, roughness: 0.85 }) });
+  coude(B, [4.32, 3.326, 0], [-0.35, 0, -1], 0.03);
+  coude(B, [2.76, 1.066, -0.36], [1, 0, 0], 0.03);
+  for (const t of tires('gaine')) boyau(B, t, { cover: 'hose', spirale: m('spiralenoire-2819', 0x34332f, { metalness: 0, roughness: 0.85 }) });
   return B.group();
 }
 
