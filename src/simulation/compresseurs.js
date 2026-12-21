@@ -203,7 +203,7 @@ export function joindre(f, c) {
     vues: {
       ...f.vues,
       // nom différent de l'interrupteur d'option « Compresseurs » de la barre (deux boutons de même nom sinon)
-      compresseurs: { nom: 'R-55 et surcompr.', pos: [xc + 4.3, 3.1, zc + 1.3], cible: [xc - 0.3, 0.35, zc + 0.1] },
+      compresseurs: { nom: 'R-55 et surcompr.', pos: [xc + 4.7, 3.3, zc + 1.5], cible: [xc - 0.3, 0.35, zc - 0.4] },
     },
     get etape() { return f.etape; },
     avancer(dt, accel) { f.avancer(dt, accel); c.avancer(dt, 1); },
