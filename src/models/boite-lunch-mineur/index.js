@@ -30,10 +30,12 @@ export const TOLE = { ep: 0.6, pli: 2.5 };
 export const CAISSON = { haut: 78 };
 /** Jeu au joint entre le caisson et le couvercle. */
 export const JEU = 0.5;
+/** Retrait du caisson sous chaque bout du couvercle (sur la photo, le couvercle est un peu plus long que le caisson). */
+export const RETRAIT = 1.5;
 /** Couvercle : jupe droite (relevée), dessus plat (largeur supposée) ; pans inclinés devant et derrière. */
 export const COUVERCLE = { jupe: 64, dessus: 50 };
 /** Poignée : tige chromée ; pieds dans les pattes, montée, barre du haut (relevés). */
-export const POIGNEE = { d: 8, pied: 82, montee: 57, barre: 39, haut: 40, axe: 5, pli: 9 };
+export const POIGNEE = { d: 8, pied: 82, montee: 57, barre: 39, haut: 40, axe: 5, pli: 24 };
 /** Pattes de poignée : centre (±x), longueur le long de la boîte, largeur, épaisseur. */
 export const PATTE = { x: 73, long: 18, large: 22, ep: 0.9 };
 /** Fermoirs : centre (±x), largeur des platines, hauteur de la gâche et de la platine du bas, épaisseur. */
@@ -76,14 +78,14 @@ function teinte(nom, creer) {
   return m;
 }
 
-/** Tôle d'acier galvanisé : gris clair satiné, à peine bleuté. */
+/** Tôle d'acier galvanisé : métal gris clair satiné, à peine bleuté, reflet inégal et légères marques (photo). */
 const galva = () => teinte('lunch-galva', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xd3d7db, metalness: 0.5, roughness: 0.5,
-}), 'paintSatin', { tint: 0.05 }));
+  color: 0xd9dde1, metalness: 0.45, roughness: 0.42,
+}), 'machined', { fine: 0.022, wave: 0.005, rough: 0.34, tint: 0.06, fs: 22, cs: 11, stretch: 4, env: 1.5 }));
 /** Quincaillerie nickelée (fermoirs, rivets, pattes) : gris chaud, poli. */
 const nickel = () => teinte('lunch-nickel', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xd6d2c6, metalness: 0.75, roughness: 0.3,
-}), 'machined'));
+  color: 0xd6d2c8, metalness: 0.78, roughness: 0.24,
+}), 'chrome', { fine: 0.012, rough: 0.12, env: 1.9 }));
 
 // ------------------------------------------------------------------ profils 2D
 
@@ -129,11 +131,11 @@ function epaissir(pts, t, vers) {
   return [...pts, ...dedans.reverse()];
 }
 
-/** Extrusion d'un contour [[x, y], ...] (mm) sur `ep` mm selon z, sans chanfrein (tôle mince). */
-function prisme(contour, ep, material, trous = []) {
+/** Extrusion d'un contour [[x, y], ...] (mm) sur `ep` mm selon z ; b : arrondi des bords de la face avant (mm), 0 pour la tôle mince. */
+function prisme(contour, ep, material, trous = [], b = 0) {
   const forme = new THREE.Shape(contour.map(([x, y]) => new THREE.Vector2(x * MM, y * MM)));
   for (const h of trous) forme.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x * MM, y * MM))));
-  const geo = new THREE.ExtrudeGeometry(forme, { depth: ep * MM, bevelEnabled: false, curveSegments: 12 });
+  const geo = new THREE.ExtrudeGeometry(forme, { depth: (ep - b) * MM, bevelEnabled: b > 0, bevelSize: b * MM, bevelThickness: b * MM, bevelOffset: -b * MM, bevelSegments: 2, curveSegments: 12 });
   return new THREE.Mesh(creaseNormals(geo, 0.6), material);
 }
 
@@ -142,8 +144,8 @@ function prisme(contour, ep, material, trous = []) {
  * repliée et tirée sur toute la longueur L de la boîte, fermée aux deux bouts
  * par des flancs de la forme de la section.
  */
-function coque(section, centre) {
-  const t = TOLE.ep, L = BOITE.L;
+function coque(section, centre, L = BOITE.L) {
+  const t = TOLE.ep;
   const ext = arrondir(section, TOLE.pli);
   // Le profil est dessiné en (−z, y) : après rotation d'un quart de tour autour
   // de y, l'extrusion (z local) suit +x et −z local redevient +z.
@@ -174,7 +176,7 @@ function rivet(S, d, h, pos, axis = 'z', material = nickel()) {
 /** Repère 1 : caisson (bas de la boîte), fond et quatre côtés d'une pièce. */
 function caisson() {
   const { P } = BOITE, H = CAISSON.haut;
-  return coque([[P / 2, H], [P / 2, 0], [-P / 2, 0], [-P / 2, H]], [0, H / 2]);
+  return coque([[P / 2, H], [P / 2, 0], [-P / 2, 0], [-P / 2, H]], [0, H / 2], BOITE.L - 2 * RETRAIT);
 }
 
 /** Repère 2 : couvercle — jupe droite, pans inclinés devant et derrière, dessus plat ; flancs en pentagone. */
@@ -224,25 +226,33 @@ function charniere(S) {
   return g;
 }
 
-/** Contour d'une platine de fermoir (en x, y ; y = 0 au joint, sens s = +1 vers le haut). */
+/**
+ * Contour d'une platine de fermoir (en x, y ; y = 0 au joint, sens s = +1 vers
+ * le haut), relevé sur la photo : coins du joint coupés, flancs droits à
+ * hauteur des rivets, épaules creuses, puis bosse arrondie (gâche) ou langue
+ * plus longue sous le levier (platine du bas).
+ */
 function contourPlatine(haut, s, pointe) {
   const w = FERMOIR.large / 2;
-  const brut = [[-w, 0.6], [w, 0.6], [w, haut * 0.42], [w * 0.72, haut * 0.74], [w * 0.3, haut * 0.97], [0, haut * (pointe ? 1 : 0.99)], [-w * 0.3, haut * 0.97], [-w * 0.72, haut * 0.74], [-w, haut * 0.42]];
-  return arrondir(brut, 3, 4, true).map(([x, y]) => [x, s * y]);
+  const cote = pointe
+    ? [[w - 2.5, 0.6], [w, 3], [w, haut * 0.58], [w * 0.78, haut * 0.68], [w * 0.5, haut * 0.94], [w * 0.26, haut]]
+    : [[w - 2.5, 0.6], [w, 3], [w, haut * 0.42], [w * 0.88, haut * 0.55], [w * 0.8, haut * 0.8], [w * 0.4, haut]];
+  const brut = [...cote, ...cote.map(([x, y]) => [-x, y]).reverse()];
+  return arrondir(brut, 3.5, 5, true).map(([x, y]) => [x, s * y]);
 }
 
 /** Repère 6 : fermoir à levier (sur le caisson) — platine, levier à bout relevé, boucle de fil qui prend la gâche. */
 function fermoir(S, x) {
   const F = FERMOIR, z0 = BOITE.P / 2, y0 = CAISSON.haut;
   const g = new THREE.Group();
-  const pl = prisme(contourPlatine(F.platine, -1, false).reverse(), F.ep, nickel());
+  const pl = prisme(contourPlatine(F.platine, -1, false).reverse(), F.ep, nickel(), [], 0.45);
   pl.position.set(x * MM, y0 * MM, z0 * MM);
   g.add(pl);
   for (const s of [-1, 1]) g.add(rivet(S, 5, 1.4, [x + s * 12, y0 - 7, z0 + F.ep]));
   // Charnière du levier, sous le joint.
   g.add(S.cyl(2.2 * MM, 15 * MM, nickel(), { axis: 'x', pos: [x * MM, (y0 - 5) * MM, (z0 + F.ep + 2.2) * MM], seg: 14 }));
   // Levier : langue qui s'amincit vers le bas, écartée de la platine en bas, bout relevé.
-  const lev = prisme(arrondir([[-7, 0], [7, 0], [6, -32], [4.5, -F.levier + 4], [-4.5, -F.levier + 4], [-6, -32]], 3, 4, true), 1.2, nickel());
+  const lev = prisme(arrondir([[-7, 0], [7, 0], [6, -32], [4.5, -F.levier + 4], [-4.5, -F.levier + 4], [-6, -32]], 3, 4, true), 1.2, nickel(), [], 0.5);
   lev.position.set(x * MM, (y0 - 4) * MM, (z0 + F.ep + 3.4) * MM);
   lev.rotation.x = -0.09; // le bas s'écarte de la platine
   g.add(lev);
@@ -260,7 +270,7 @@ function fermoir(S, x) {
 function gache(S, x) {
   const F = FERMOIR, z0 = BOITE.P / 2, y0 = CAISSON.haut + JEU;
   const g = new THREE.Group();
-  const pl = prisme(contourPlatine(F.gache, 1, true), F.ep, nickel());
+  const pl = prisme(contourPlatine(F.gache, 1, true), F.ep, nickel(), [], 0.45);
   pl.position.set(x * MM, y0 * MM, z0 * MM);
   g.add(pl);
   for (const s of [-1, 1]) g.add(rivet(S, 5, 1.4, [x + s * 12, y0 + 10, z0 + F.ep]));
