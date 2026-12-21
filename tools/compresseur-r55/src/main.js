@@ -361,6 +361,29 @@ function soudure(g, a, b, r = 0.22, mat = 'rouge') {
   return m;
 }
 
+// Capot de ventilateur du moteur (axe z) : bord arrondi, grille ronde à anneaux et rayons devant le vide sombre.
+function capotVentilateur(g, x, y, z0, L, R, mat) {
+  const c = 1.1, ro = R * 0.76, prof = [[R + 0.12, 0], [R, 0.6], [R, L - c]];
+  for (let i = 1; i <= 5; i++) { const a = i / 5 * Math.PI / 2; prof.push([R - c + Math.cos(a) * c, L - c + Math.sin(a) * c]); }
+  prof.push([ro + 0.25, L], [ro, L - 0.25], [ro, L - 0.9]);
+  add(g, new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(...p)), 56).rotateX(Math.PI / 2), mat, x, y, z0);
+  add(g, new THREE.CircleGeometry(ro, 40), 'creux', x, y, z0 + L - 0.88);
+  for (let k = 1; k <= 6; k++) add(g, new THREE.TorusGeometry(ro * k / 6.6, 0.15, 6, 40), mat, x, y, z0 + L - 0.32);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, l = ro - 0.9; add(g, box(l, 0.28, 0.24, 0.06), mat, x + Math.cos(a) * (0.9 + l / 2), y + Math.sin(a) * (0.9 + l / 2), z0 + L - 0.42).rotation.z = a; }
+  add(g, cylAx(1.05, 0.35, 'z', 24), mat, x, y, z0 + L - 0.36);
+}
+// Berceau de réservoir (axe x) : semelle, plaque découpée au rayon de la virole, goussets.
+function berceau(g, x, y0, cy, cz, r, w) {
+  const s = new THREE.Shape(), a = Math.asin(w / 2 / r);
+  s.moveTo(-w / 2, y0 + 0.4); s.lineTo(w / 2, y0 + 0.4); s.lineTo(w / 2, cy - r * Math.cos(a));
+  s.absarc(0, cy, r + 0.02, -Math.PI / 2 + a, -Math.PI / 2 - a, true); s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false, curveSegments: 24 });
+  geo.translate(0, 0, -0.25); geo.rotateY(Math.PI / 2);
+  add(g, geo, 'rouge', x, 0, cz);
+  add(g, box(3.6, 0.45, w + 1, 0.08), 'rouge', x, y0 + 0.22, cz);
+  for (const dz of [-w / 2 + 0.4, w / 2 - 0.4]) { const h = cy - r * Math.cos(a) - y0 - 0.9; add(g, box(2.6, h, 0.4, 0.08), 'rouge', x, y0 + 0.4 + h / 2, cz + dz); }
+}
+
 // ---------- Cotes principales (plans 35290100, 35283110, 351233100) ----------
 const XR = -47.5;      // bout arrière (côté réservoir et cadrans)
 const XF = 47.4;       // bout avant (compartiment avant, 94 7/8 po)
@@ -396,7 +419,7 @@ const PLAN_SKID = [[XR, -27.5], [XC + 1, -27.5], [XF, -18.5], [XF, 18.5], [XC + 
   for (const x of [-30, -10, 10, 25]) add(g, box(3, SKID_H - 1, 52, 0.1), 'rouge', x, -SKID_H / 2 - 0.4, 0);
   // oreilles avec trou aux bouts
   const tab = extrudeXY([[0, 0], [6, 0], [6, 3], [0, 3]], 1, [roundedRectPath(3.6, 0.8, 1.4, 1.4, 0.7)], 0.1);
-  for (const sx of [-1, 1]) for (const z of [-22, 22]) add(g, tab, 'rouge', sx < 0 ? XR - 6 : XF, -6, z - 0.5);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, tab, 'rouge', sx < 0 ? XR - 6 : XF, -6, sz * (sx < 0 ? 22 : 17.4) - 0.5);  // bout avant plus étroit (chanfrein)
   // cordons de soudure du pontage
   for (const z of [-27.3, 27.3]) soudure(g, [XR, 0.05, z], [XC, 0.05, z], 0.2);
   // trous de vidange du pontage
@@ -437,7 +460,12 @@ const PLAN_SKID = [[XR, -27.5], [XC + 1, -27.5], [XF, -18.5], [XF, 18.5], [XC + 
   }
   rail(XC, -ZS, XC, ZS, 4, H - 2, 0.75);
   for (const y of [24.5, 34.75]) {
-    add(g, plateXZ([[XC + 1.5, -ZS + 1], [XC + 1.5, ZS - 1], [XF - 1, ZF], [XF - 1, -ZF]], 0.25), 'rouge', 0, y, 0);
+    // tablette pliée : coins coupés au droit des poteaux, rebord de 1 1/4 po rabattu sur les chanfreins et le bout
+    const zb = (x) => ZS - 0.35 - (x - XC) * (ZS - ZF) / (XF - XC), xa = XC + 3.2, xb = XF - 3.2, xf = XF - 0.9;
+    const demi = [[XC + 0.4, ZS - 2.6], [XC + 1.7, ZS - 2.6], [xa, zb(xa)], [xb, zb(xb)], [xb, ZF - 2.6], [xf, ZF - 2.6]];
+    add(g, plateXZ([...demi, ...demi.map(([x, z]) => [x, -z]).reverse()], 0.25), 'rouge', 0, y, 0);
+    for (const sz of [-1, 1]) rail(xa, sz * zb(xa), xb, sz * zb(xb), 1.25, y - 0.62, 0.25);
+    rail(xf, -ZF + 2.8, xf, ZF - 2.8, 1.25, y - 0.62, 0.25);
   }
   const endWall = (w, h) => extrudeXY([[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, h]], 0.5, [
     roundedRectPath(-w / 2 + 4, 5, w - 8, h * 0.42, 6),
@@ -450,9 +478,11 @@ const PLAN_SKID = [[XR, -27.5], [XC + 1, -27.5], [XF, -18.5], [XF, 18.5], [XC + 
     add(g, gus, 'rouge', XR + 3, 0, z);
     const gb = add(g, gus, 'rouge', XC - 1.5, 0, z); gb.rotation.y = Math.PI; gb.position.z = z + 0.5;
   }
-  // plaque signalétique rivetée sur le poteau arrière
-  const pl = add(g, new THREE.PlaneGeometry(7, 3.5), 'plaque', XR + 1.5, 20, ZS + 0.02, true);
-  for (const [dx, dy] of [[-3.1, 1.4], [3.1, 1.4], [-3.1, -1.4], [3.1, -1.4]]) add(g, new THREE.SphereGeometry(0.16, 8, 6), 'acier', XR + 1.5 + dx, 20 + dy, ZS + 0.05);
+  // plaque signalétique rivetée sur la face de la lisse de côté (elle dépassait du montant, ses rivets flottaient)
+  const px = -39, py = 27.75, pz = ZS - 0.98;
+  add(g, box(5.7, 2.75, 0.06, 0.02), 'inox', px, py, pz);
+  const pl = add(g, new THREE.PlaneGeometry(5.6, 2.65), 'plaque', px, py, pz + 0.036, true);
+  for (const dx of [-2.6, 2.6]) for (const dy of [-1.15, 1.15]) add(g, new THREE.SphereGeometry(0.11, 8, 6), 'acier', px + dx, py + dy, pz + 0.04);
   pl.castShadow = false;
 }
 
@@ -641,22 +671,31 @@ const COMP_X = -20, COMP_Z = 2;
   // flasques
   for (const z of [-10.2, 10.2]) add(g, cylAx(7.9, 1.2, 'z', 48), 'moteur', x, y, z);
   // capot de ventilateur avec ouïes (côté opposé à la poulie)
-  add(g, cylAx(7.4, 5.5, 'z', 48, 7.8), 'moteur', x, y, 13.4);
-  for (let k = 0; k < 10; k++) add(g, box(10.5 - Math.abs(k - 4.5) * 1.7, 0.45, 0.3, 0.05), 'creux', x, y - 4.5 + k * 1.0, 16.2, false);
+  capotVentilateur(g, x, y, 10.7, 5.6, 7.8, 'moteur');
   // pattes, boîte à bornes, anneau de levage, plaque
   for (const z of [-7, 7]) add(g, box(14, 1.6, 3, 0.2), 'moteur', x, 2.0, z);
   add(g, box(14, 1.5, 18, 0.2), 'acier', x, 0.75, 0);
   for (const dx of [-5.5, 5.5]) for (const z of [-7, 7]) boulon(g, x + dx, 2.8, z, 'y', 1, 0.5);
   add(g, box(6, 5, 7, 0.4), 'moteur', x, y + 9, 3);
   add(g, box(5.4, 0.4, 6.4, 0.15), 'moteur', x, y + 11.6, 3);
-  const cond = new THREE.Mesh(pipeGeo([[x + 3.2, y + 9, 3], [x + 6, y + 9, 3], [x + 6, 2, 3], [x + 6, 1, 14]], 0.5, 2), PLACEHOLDER);
-  boxUV(cond.geometry); cond.userData.mat = 'galva'; cond.castShadow = true; g.add(cond);
+  // câble d'alimentation : de la boîte à bornes au pontage, puis au presse-étoupe de la boîte électrique
+  add(g, hexGeo(1.5, 0.8, 'x'), 'laiton', x + 3.3, y + 9, 1.2);
+  add(g, pipeGeo([[x + 3.2, y + 9, 1.2], [21.6, y + 9, 1.2], [21.6, 0.95, 1.2], [29, 0.95, -7], [XC + 6.5, 0.95, -7], [XC + 6.5, 31, -7], [XC + 6.5, 33, -3.5], [XC + 6.5, 35.2, -3.5]], 0.5, 2.6, 12), 'caoutchouc');
   const eb = add(g, new THREE.TorusGeometry(1.4, 0.4, 10, 24), 'acier', x, y + 11.4, -4); eb.rotation.y = Math.PI / 2;   // anneau de levage (photo)
   add(g, cyl(0.45, 1.6, 12), 'acier', x, y + 9.6, -4);
   const np = add(g, new THREE.PlaneGeometry(3.6, 2.2), 'plaque', x - 3, y + 6.5, 8.05, true); np.rotation.x = -0.6;
   // arbre et poulie
   add(g, cylAx(1, 10, 'z', 16), 'acier', x, y, -14, false);
-  add(g, cylAx(3.5, 2.5, 'z', 32), 'fonte', x, y, -15.5);
+  add(g, cylAx(3.5, 2.2, 'z', 40), 'fonte', x, y, -14);
+  // courroies : brins tangents au volant (Ø 18 po) et à la poulie (Ø 7 po), même plan
+  const R1 = 9.1, R2 = 3.6, dx = x - COMP_X, dy = y - 13, D = Math.hypot(dx, dy), a0 = Math.atan2(dy, dx), f = Math.acos((R1 - R2) / D);
+  for (const dz of [-0.6, 0, 0.6]) {
+    for (const s of [-1, 1]) {
+      const c = Math.cos(a0 + s * f), n = Math.sin(a0 + s * f), xa = COMP_X + R1 * c, ya = 13 + R1 * n, xb = x + R2 * c, yb = y + R2 * n;
+      add(g, box(Math.hypot(xb - xa, yb - ya), 0.42, 0.42, 0.08), 'courroie', (xa + xb) / 2, (ya + yb) / 2, -14 + dz).rotation.z = Math.atan2(yb - ya, xb - xa);
+    }
+    add(g, new THREE.TorusGeometry(R2, 0.22, 6, 32), 'courroie', x, y, -14 + dz);
+  }
 }
 
 // =====================================================
@@ -701,21 +740,19 @@ const COMP_X = -20, COMP_Z = 2;
     mat: 'Support acier 44W 1/4 po', poids: '', fidele: false,
     note: 'Le support est sur le plan du frame. Le réservoir est simplifié : position et diamètre pris sur la vue générale (bout arrière, 16 po de diamètre).'
   }, [-20, 0, 0]);
-  const r = 8, x0 = XR + 3, x1 = XR + 12;
+  const r = 8, x0 = XR + 5, x1 = XR + 13.5;
   add(g, cylAx(r, x1 - x0, 'x', 48), 'galva', (x0 + x1) / 2, 9.5, 0);
-  const dome = add(g, new THREE.SphereGeometry(r, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), 'galva', x1, 9.5, 0);
-  dome.rotation.z = -Math.PI / 2; dome.scale.set(1, 0.55, 1);
-  // cordons de soudure circonférentiels
-  for (const xx of [x0 + 0.3, x1 - 0.2]) { const t = add(g, new THREE.TorusGeometry(r + 0.05, 0.18, 6, 48), 'galva', xx, 9.5, 0); t.rotation.y = Math.PI / 2; }
-  for (const x of [x0 + 1.5, x1 - 1.5]) {
-    add(g, box(1.5, 2, 12, 0.15), 'rouge', x, 0.9, 0);
-    const sad = extrudeXY([[-6, 0], [6, 0], [6, 2.2], [3, 2.2], [0, 1.6], [-3, 2.2], [-6, 2.2]], 1.0, [], 0.05);
-    const sm = add(g, sad, 'rouge', x - 0.5, 1.6, 0); sm.rotation.y = Math.PI / 2;
+  // deux fonds bombés et leurs cordons de soudure
+  for (const [xx, sx] of [[x0, -1], [x1, 1]]) {
+    const dome = add(g, new THREE.SphereGeometry(r, 48, 12, 0, Math.PI * 2, 0, Math.PI / 2), 'galva', xx, 9.5, 0);
+    dome.rotation.z = -sx * Math.PI / 2; dome.scale.set(1, 0.45, 1);
+    const t = add(g, new THREE.TorusGeometry(r + 0.03, 0.18, 6, 48), 'galva', xx, 9.5, 0); t.rotation.y = Math.PI / 2;
   }
+  for (const x of [x0 + 1.6, x1 - 1.6]) berceau(g, x, 0.38, 9.5, 0, r, 12);
   // soupape de sûreté (laiton, anneau), purge au bas, manomètre
-  add(g, cyl(0.7, 2.2, 16), 'laiton', x0 + 5, 9.5 + r + 1.0, 0);
-  add(g, cyl(0.45, 1.6, 12), 'laiton', x0 + 5, 9.5 + r + 2.8, 0);
-  add(g, new THREE.TorusGeometry(0.55, 0.12, 6, 16), 'laiton', x0 + 5, 9.5 + r + 3.9, 0);
+  add(g, cyl(0.7, 2.2, 16), 'laiton', x0 + 2, 9.5 + r + 1.0, 0);
+  add(g, cyl(0.45, 1.6, 12), 'laiton', x0 + 2, 9.5 + r + 2.8, 0);
+  add(g, new THREE.TorusGeometry(0.55, 0.12, 6, 16), 'laiton', x0 + 2, 9.5 + r + 3.9, 0);
   add(g, cyl(0.5, 2.0, 12), 'laiton', x0 + 4.5, 9.5 - r - 0.4, 2);
   add(g, box(1.6, 0.3, 0.3, 0.05), 'rougeVif', x0 + 5.1, 9.5 - r - 1.1, 2);
   // sortie d'air vers l'extérieur (vanne à bille 2 po)
@@ -724,7 +761,8 @@ const COMP_X = -20, COMP_Z = 2;
   for (const dx of [-1.6, 1.6]) add(g, hexGeo(2.6, 0.7, 'x'), 'laiton', XR - 7 + dx, 11, 0);
   add(g, box(0.5, 0.3, 5.5, 0.1), 'rougeVif', XR - 7, 12.8, 1.8, false);
   // tuyau compresseur -> réservoir
-  tresse(g, [[COMP_X - 8.5, 19.5, COMP_Z], [COMP_X - 12, 22, 2], [x1 + 3, 19, 1], [x1 + 4.5, 12, 0]], 0.85);
+  tresse(g, [[COMP_X - 8.5, 19.5, COMP_Z], [-31.6, 22.4, 1.6], [-35.2, 22.2, 0.6], [-36.5, 18.8, 0]], 0.85);
+  add(g, cyl(1.35, 1.2, 20), 'galva', -36.5, 9.5 + r + 0.2, 0);                          // manchon soudé
 }
 
 // =====================================================
@@ -765,9 +803,11 @@ const COMP_X = -20, COMP_Z = 2;
   tuyau([[-19.4, Y, Z], [-15, Y, Z], [-14, Y - 4, Z - 1]], 0.95);
   // boyaux à tresse inox : vers le collecteur du bloc et, par le té, vers le réservoir
   tresse(g, [[-14, Y - 4.5, Z - 1.2], [-12, Y - 10, Z - 6], [COMP_X + 9, 20, COMP_Z + 6], [COMP_X + 8.5, 19.8, COMP_Z + 1]], 0.9);
-  tresse(g, [[-28, Y - 1.6, Z], [-28, Y - 8, Z - 2], [-31, 16, 9], [-35, 12, 6.5]], 0.85);
+  tresse(g, [[-28, Y - 1.6, Z], [-28, Y - 8, Z - 1.5], [-31, 14.5, 13], [-36, 12, 9.2]], 0.85);
+  add(g, cylAx(1.35, 1.4, 'z', 20), 'galva', -36, 12, 7.7);                                 // manchon soudé sur le réservoir
   // câble du solénoïde de l'actionneur
-  const cab = add(g, pipeGeo([[-19.5, Y + 4, Z - 1.7], [-16, Y + 5, Z - 3], [-10, Y + 2, Z - 4], [-4, Y + 1, Z - 3]], 0.25, 2, 8), 'caoutchouc');
+add(g, pipeGeo([[-18.6, Y + 4, Z - 1], [-16.5, Y + 4, Z - 1], [-15, 31.25, ZS - 2], [27, 31.25, ZS - 2], [30, 31.25, ZS - 4.4], [34, 33.6, ZS - 8], [XC + 6.5, 33.6, 3.5], [XC + 6.5, 35.2, 3.5]], 0.24, 1.6, 8), 'caoutchouc');
+  for (const xx of [-10, 2, 14, 26]) add(g, box(0.5, 0.62, 0.8, 0.08), 'noir', xx, 31.2, ZS - 2);   // attaches sur le dessus de la poutre
 }
 
 // =====================================================
@@ -780,12 +820,13 @@ const COMP_X = -20, COMP_Z = 2;
     note: 'Numéro tiré du détail A. Dimensions approximatives (18 x 14 x 8 po), dans le compartiment avant.'
   }, [20, 0, 0]);
   const x = XC + 6.5;
-  add(g, box(8, 18, 14, 0.3), 'inox', x, 31 + 9, 0);
-  add(g, box(0.35, 16.6, 12.6, 0.12), 'inox', x - 4.15, 40, 0);                             // porte
-  for (const y of [34, 46]) { add(g, box(0.8, 1.6, 0.9, 0.2), 'inox', x - 4.5, y, 5.8); add(g, box(0.35, 0.9, 1.8, 0.1), 'noir', x - 4.9, y, 5.8); } // loquets
-  for (const y of [33.5, 46.5]) add(g, cyl(0.28, 2.2, 10), 'inox', x - 4.3, y, -6.5);       // charnières
+  // posée sur la tablette du haut (elle la traversait)
+  add(g, box(8, 18, 14, 0.3), 'inox', x, 35 + 9, 0);
+  add(g, box(0.35, 16.6, 12.6, 0.12), 'inox', x - 4.15, 44, 0);                             // porte
+  for (const y of [38, 50]) { add(g, box(0.8, 1.6, 0.9, 0.2), 'inox', x - 4.5, y, 5.8); add(g, box(0.35, 0.9, 1.8, 0.1), 'noir', x - 4.9, y, 5.8); } // loquets
+  for (const y of [37.5, 50.5]) add(g, cyl(0.28, 2.2, 10), 'inox', x - 4.3, y, -6.5);       // charnières
   // presse-étoupes sous la boîte
-  for (const z of [-3.5, 0, 3.5]) { add(g, hexGeo(1.4, 0.6, 'y'), 'laiton', x, 30.7, z); add(g, cyl(0.45, 1.4, 12), 'noir', x, 29.7, z); }
+  for (const z of [-3.5, 0, 3.5]) { add(g, hexGeo(1.4, 0.6, 'y'), 'laiton', x, 34.4, z); add(g, cyl(0.45, 1.4, 12), 'noir', x, 33.5, z); }
   add(g, box(0.5, 14.3, 12, 0.1), 'rouge', x + 1, 16.5 + 7.15, 0);
   for (const [dy, dz] of [[-6.5, -5.3], [-6.5, 5.3], [6.5, -5.3], [6.5, 5.3]]) boulon(g, x + 0.7, 23.65 + dy, dz, 'x', -1, 0.38);
 }

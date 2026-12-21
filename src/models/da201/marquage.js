@@ -89,13 +89,35 @@ export function grilleMRI(w, h, pos, ry) {
     g.font = police(H * 1.0);
     const lx = W / g.measureText('MRI').width;
     g.save(); g.translate(W / 2, H / 2 + H * 0.05); g.scale(Math.min(lx * 0.98, 1.4), 1); g.fillText('MRI', 0, 0); g.restore();
-    // treillis du radiateur derrière les lettres : lignes horizontales plus claires
-    g.globalCompositeOperation = 'source-atop';
-    g.fillStyle = '#3a3836';
-    for (let y = 0; y < H; y += 14) g.fillRect(0, y, W, 4);
+    // lettres découpées en fentes horizontales (photo) : barrettes de la tôle rouge laissées entre les fentes
+    g.globalCompositeOperation = 'destination-out';
+    for (let y = 6, k = 0; y < H; y += 26, k++) { g.fillRect(0, y, W, 8); for (let x = (k % 2) * 50; x < W; x += 100) g.fillRect(x, y, 7, 26); }
     g.globalCompositeOperation = 'source-over';
   });
   return plan(w, h, m, pos, ry);
+}
+
+/** Tôle perforée de trous ronds en quinconce (flanc droit, photo de côté) : seuls les trous sont dessinés. */
+export function grillePerforee(nom, w, h, pos, ry) {
+  const p = 0.0125, nx = Math.floor(w / p), ny = Math.floor(h / (p * 0.866)), E = 26;
+  const m = materiau(`perforee-${nom}`, Math.round(nx * E), Math.round(ny * E * 0.866), (g) => {
+    g.fillStyle = '#0d0d0d';
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx - (j % 2); i++) { g.beginPath(); g.arc((i + 0.5 + (j % 2) / 2) * E, (j + 0.5) * E * 0.866, E * 0.4, 0, 7); g.fill(); }
+  });
+  return plan(w, h, m, pos, ry);
+}
+
+/** Grille ronde du ventilateur (photo arrière) : fentes horizontales découpées dans la tôle du caisson, diamètre d. */
+export function grilleVentilateur(d, pos, ry) {
+  const m = materiau('ventilateur', 768, 768, (g, W, H) => {
+    g.fillStyle = '#121212'; g.beginPath(); g.arc(W / 2, H / 2, W * 0.495, 0, 7); g.fill();
+    g.globalCompositeOperation = 'destination-out';
+    for (let y = 0, k = 0; y < H; y += 24, k++) { g.fillRect(0, y, W, 8); for (let x = (k % 2) * 38; x < W; x += 76) g.fillRect(x, y, 6, 24); }
+    // trois disques pleins de la tôle, en diagonale
+    for (const k of [-1, 0, 1]) { g.beginPath(); g.arc(W / 2 + k * W * 0.235, H / 2 - k * H * 0.215, W * 0.135, 0, 7); g.fill(); }
+    g.globalCompositeOperation = 'source-over';
+  });
+  return plan(d, d, m, pos, ry);
 }
 
 /**
