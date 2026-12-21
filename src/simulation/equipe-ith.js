@@ -23,7 +23,7 @@ export const angleTige = (i) => (i % NB) * 1.9;
 const R_TIGE = 0.0445;
 const INCL = (17 * Math.PI) / 180; // tiges appuyées (jeu, js/rack.js)
 const PAS_RACK = 2 * R_TIGE + 0.012;
-const RACK = { x: 4.45, z: -2.05 }; // pieds des tiges ; le dossier est du côté de la paroi (−z)
+const RACK = { x: 4.15, z: -2.05 }; // pieds des tiges ; le dossier est du côté de la paroi (−z)
 const PRISE = [0.72, 1.12]; // mains sur la tige, du bas (m) : gauche, droite
 const DEVANT = 0.36; // de l'axe du corps à la tige portée (m)
 const PORTE = 0.12; // bas de la tige au-dessus du sol en marchant (m)

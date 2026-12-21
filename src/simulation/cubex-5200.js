@@ -110,7 +110,7 @@ function tournerConsole(racine) {
 // manipulateurs de la console (consoleIP67, general.js : pommeau en T à gauche, levier à droite), tournée
 const POSTE = {
   x: CONSOLE.x - 0.5, z: CONSOLE.z,
-  mains: [new THREE.Vector3(CONSOLE.x - 0.105, CONSOLE.h + 0.18, CONSOLE.z - 0.138), new THREE.Vector3(CONSOLE.x - 0.105, CONSOLE.h + 0.18, CONSOLE.z + 0.174)],
+  mains: [new THREE.Vector3(CONSOLE.x - 0.105, CONSOLE.h + 0.155, CONSOLE.z - 0.138), new THREE.Vector3(CONSOLE.x - 0.105, CONSOLE.h + 0.155, CONSOLE.z + 0.174)],
 };
 
 /** Boyaux de raccordement (F04, repère 9) sans les quatre qui vont à la tête (souples, plus bas) ; câble de la console. */
@@ -225,7 +225,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     cp.setXYZ(i, x * bord, y * bord, k * k * 0.09);
     const l = 0.75 + 0.25 * k;
     // couleurs linéaires (rendu sRGB) : roc broyé mouillé, gris foncé
-    teintes.push(0.045 * l, 0.043 * l, 0.04 * l);
+    teintes.push(0.038 * l, 0.042 * l, 0.047 * l); // (un peu froid : l'éclairage est chaud)
   }
   coneGeo.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 3));
   coneGeo.computeVertexNormals();
@@ -390,7 +390,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
   // repère du mât (fixe) : la tige verticale (+Y du monde) y est couchée le long de X
   mat.updateWorldMatrix(true, false);
   const matInv = new THREE.Matrix4().copy(mat.matrixWorld).invert(), qMatInv = mat.getWorldQuaternion(new THREE.Quaternion()).invert();
-  const Q_TIGE = rodHautG.quaternion.clone(), vTete = new THREE.Vector3();
+  const vTete = new THREE.Vector3();
   let tPose = null;
   // Quatre boyaux entre la tête et la platine de jonction du mât : boyaux souples (longueur fixe, ils pendent quand la
   // tête descend). Bouts et diamètre : raccords-trajets.js (« tête → platine »), tracés pour la tête au milieu du mât.
@@ -423,7 +423,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     if (C.saver) C.saver.rotation.x = e.angSaver; // (axe X du mât vers le haut : l'angle diminue quand la tête tourne à droite, vu du haut)
     // tiges (origine au bout du bas) : sous la tête (A), dessous (B), apportée par l'aide-foreur (C)
     const n = e.k % 3, A = TIGES[n], B = TIGES[(n + 2) % 3], Cc = TIGES[(n + 1) % 3];
-    const surMat = (T, x, ang) => { T.g.position.set(x - L + vib, rodY, 0); T.g.quaternion.copy(Q_TIGE); T.t.rotation.y = ang; T.g.visible = true; };
+    const surMat = (T, x, ang) => { T.g.position.set(x - L + vib, rodY, 0); T.g.quaternion.copy(qMatInv); T.t.rotation.y = ang; T.g.visible = true; };
     surMat(A, e.xA, e.angA);
     surMat(B, e.xB, e.angB);
     Cc.g.visible = false;
@@ -510,10 +510,11 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     galerie: { largeur: 6.2, hauteur: 4.4, longueur: 16, x0: -8, front: null },
     etapes: ETAPES,
     vues: {
-      ensemble: { nom: 'Ensemble', pos: [pCollet.x + 4.2, 3.1, 5.2], cible: [pCollet.x - 0.9, 1.3, 0] },
-      tables: { nom: 'Tables', pos: [pCollet.x + 1.3, 0.9, 1.2], cible: [pCollet.x, 0.35, pCollet.z] },
-      tete: { nom: 'Tête', pos: [pCollet.x + 1.6, 2.3, 1.7], cible: [pCollet.x, 1.6, pCollet.z] },
-      cote: { nom: 'Côté', pos: [pCollet.x - 1.5, 2.2, 5.8], cible: [pCollet.x - 1.2, 1.4, 0] },
+      // cadrées dans la partie de l'écran que les panneaux laissent libre (mât entier dans la vue d'ensemble)
+      ensemble: { nom: 'Ensemble', pos: [pCollet.x + 4.96, 1.9, 2.4], cible: [pCollet.x - 0.04, 1.35, -0.15] },
+      tables: { nom: 'Tables', pos: [pCollet.x + 1.4, 1.25, 1.2], cible: [pCollet.x + 0.12, 0.27, -0.1] },
+      tete: { nom: 'Tête', pos: [pCollet.x + 2.76, 1.9, 1.7], cible: [pCollet.x + 0.11, 1.55, -0.1] },
+      cote: { nom: 'Côté', pos: [pCollet.x - 1.74, 1.9, 2.45], cible: [pCollet.x + 0.41, 1.05, -0.3] },
     },
     vueDepart: 'ensemble',
     suivre() {
@@ -538,7 +539,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
       jet('poussiere', 40 * k * (1 - 0.7 * e.eau), 1.1 * k, 0.7);
       jet('eclat', 60 * (e.frappe > 0.3 ? 1 : 0.25 * k), 2.2, 1.1);
       if (e.eau > 0.3) {
-        jet('boue', 80 * e.eau, 1.6 * k, 0.9);
+        jet('boueRoc', 80 * e.eau, 1.6 * k, 0.9);
         jet('brume', 10 * e.eau * k, 0.5, 0.4);
       }
     },

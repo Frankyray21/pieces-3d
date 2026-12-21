@@ -9,6 +9,8 @@ const SORTES = {
   eclat: { c: [0.32, 0.31, 0.3], a: 1, t: 0.014, vie: [0.8, 1.6], g: 9.8, tr: 0.3, cr: 0, rebond: 0.25 },
   // boue de forage au diamant : roc broyé dans l'eau, gris beige
   boue: { c: [0.4, 0.38, 0.35], a: 0.9, t: 0.026, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.02, rebond: 0 },
+  // boue de forage ITH (Cubex) : roc broyé gris foncé, mouillé (aspect non validé)
+  boueRoc: { c: [0.15, 0.155, 0.16], a: 0.95, t: 0.02, vie: [0.6, 1.4], g: 9.8, tr: 0.4, cr: 0.01, rebond: 0 },
   eau: { c: [0.42, 0.43, 0.44], a: 0.6, t: 0.012, vie: [0.4, 0.9], g: 9.8, tr: 0.2, cr: 0, rebond: 0 },
   // goutte qui tombe d'un tube ou d'un joint mouillé : plus grosse et plus claire (reflet), pour qu'on la voie
   goutte: { c: [0.72, 0.76, 0.8], a: 0.85, t: 0.022, vie: [0.5, 0.9], g: 9.8, tr: 0.1, cr: 0, rebond: 0 },
