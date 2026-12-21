@@ -154,7 +154,7 @@
      1,
      "MOTEUR ÉLECTRIQUE PRINCIPAL ET POMPES (repris de la 5200)",
      {
-      "note": "Repris de la 5200 (P15125-MRI F10), à sa place sur la plaque F09. Sur la 6200, il n'entraîne pas de surcompresseur : la 6200 n'a pas de compresseur dans la foreuse."
+      "note": "Repris de la 5200 (P15125-MRI F10), à sa place sur la plaque F09. Sur la 6200, il n'entraîne pas de surcompresseur (pas de compresseur dans la foreuse) : sa poulie n'est donc pas montée, et il est gris comme sur les photos."
      }
     ],
     [
@@ -325,7 +325,7 @@
      1,
      "BOYAUX DE RACCORDEMENT ET CÂBLE DE CONSOLE (repris de la 5200)",
      {
-      "note": "Trajets de la 5200 (v670, sans collision) décalés sur la 6200 : refoulements des pompes F10 vers les banques de valves, banque 16 vers le mât, tête de rotation vers la platine du mât ; câble de la console arrière jusqu'à la prise de la boîte de jonction. Les aspirations des pompes ne sont pas reprises : le réservoir de la 6200 diffère et ses piquages ne sont pas connus."
+      "note": "Trajets de la 5200 (v670, sans collision) décalés sur la 6200 : refoulements des pompes F10 vers les banques de valves, banque 16 vers le mât, tête de rotation vers la platine du mât ; câble de la console arrière jusqu'à la prise de la boîte de jonction. Les aspirations des pompes descendent dans l'ouverture de la plaque et s'arrêtent dessous : les piquages du réservoir de la 6200 ne sont pas connus."
      }
     ]
    ]
