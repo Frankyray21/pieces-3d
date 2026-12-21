@@ -402,6 +402,9 @@ function ouies(c, groupes, cote) {
 
 // Matériaux hors palette, créés une fois.
 const perso = new Map();
+// Plastique moulé et gomme surmoulée des photos : grain fin et régulier, sans les ondulations des finis communs.
+const PLASTIQUE = ['paintSatin', { fine: 0.03, wave: 0.003, rough: 0.14, tint: 0.03, fs: 45, cs: 1.4, env: 1.3 }];
+const GOMME = ['paintSatin', { fine: 0.075, wave: 0.004, rough: 0.16, tint: 0.05, fs: 55, cs: 1.3, env: 1.2 }];
 function teinte(nom, params, finition = null) {
   let m = perso.get(nom);
   if (!m) {
@@ -410,20 +413,20 @@ function teinte(nom, params, finition = null) {
     m.polygonOffsetFactor = 1;
     m.polygonOffsetUnits = 1;
     m.name = nom;
-    if (finition) withFinish(m, finition);
+    if (finition) withFinish(m, ...[].concat(finition));
     perso.set(nom, m);
   }
   return m;
 }
 // Teintes réglées sur le rendu : l'éclairage de la visionneuse avive le bleu-vert relevé sur la photo (4a7e8b).
-const TURQUOISE = 0x376872;
+const TURQUOISE = 0x3c727d;
 const TEINTE_LAME = 0x41808a;
-const turquoise = () => teinte('djr183-turquoise', { color: TURQUOISE, roughness: 0.5 }, 'plastic');
+const turquoise = () => teinte('djr183-turquoise', { color: TURQUOISE, roughness: 0.5 }, PLASTIQUE);
 // Gris anthracite mat de la photo : le noir commun, plus sombre, en efface les formes.
-const gomme = () => teinte('djr183-gomme', { color: 0x3a3b3d, roughness: 0.74 }, 'rubber');
-const noir = () => teinte('djr183-noir', { color: 0x303133, roughness: 0.55 }, 'plastic');
+const gomme = () => teinte('djr183-gomme', { color: 0x424346, roughness: 0.7 }, GOMME);
+const noir = () => teinte('djr183-noir', { color: 0x303133, roughness: 0.55 }, PLASTIQUE);
 const ouie = () => teinte('djr183-ouie', { color: 0x0b1f23, roughness: 0.85 });
-const bleu = () => teinte('djr183-bleu', { color: 0x4a59a6, roughness: 0.5 }, 'plastic');
+const bleu = () => teinte('djr183-bleu', { color: 0x4a59a6, roughness: 0.5 }, PLASTIQUE);
 const peintureLame = () => teinte('djr183-lame', { color: TEINTE_LAME, roughness: 0.42, metalness: 0.3 });
 
 /** Image dessinée sur un canevas (aucune hors navigateur : la couleur unie reste). */
