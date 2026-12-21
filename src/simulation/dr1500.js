@@ -866,8 +866,9 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     etapes: ETAPES,
     vues: {
       // caméras entre le front et la cage (x > −2,4), dégagées de la clôture, du garde-corps du plancher secondaire et des racks
-      // (vue d'en haut : le garde-corps de bois du plancher secondaire cachait le serre-tiges)
-      ensemble: { nom: 'Ensemble', pos: [-2.0, 3.6, -1.4], cible: [0.08, 1.65, 0.94] },
+      // (vue d'en haut : le garde-corps de bois du plancher secondaire cachait le serre-tiges ; au téléphone, vue d'avant : machine entière)
+      ensemble: { nom: 'Ensemble', pos: [-2.0, 3.6, -1.4], cible: [0.08, 1.65, 0.94],
+        etroit: { pos: [-4.52, 3.86, -4.14], cible: [0.7, 1.25, 0.9] } },
       // (toute la course de la tête dans l'image : la vue d'avant visait le serre-tiges)
       tete: { nom: 'Tête', pos: [-1.5, 3.0, -0.9], cible: [-0.15, 1.9, Z_AXE] },
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [FRONT_ROC.dr - 0.1, machine.position.y + COLLET.y, Z_AXE] },
