@@ -82,6 +82,8 @@ function matiereBois() {
     for (const [ya, yb] of [[y0, y0 + 12], [y0 + h, y0 + h - 12]]) { const q = c.createLinearGradient(0, ya, 0, yb); q.addColorStop(0, 'rgba(28,17,10,0.6)'); q.addColorStop(1, 'rgba(28,17,10,0)'); c.fillStyle = q; c.fillRect(0, Math.min(ya, yb), W, 12); }
     c.restore();
   }
+  // Voile de boue séchée sur le tout : bois terni, taches moins tranchées (sinon l'ensemble fait parquet verni).
+  c.fillStyle = 'rgba(98,88,76,0.36)'; c.fillRect(0, 0, W, H);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
   BOIS.map = t;
