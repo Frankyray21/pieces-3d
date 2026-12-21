@@ -5,7 +5,8 @@
 // d'obligation ou rond rouge barré d'interdiction en bas, sur fond blanc
 // (≈ 80 × 160 mm) ; carrés d'information jaunes (fluide hydraulique, air
 // comprimé, remplissage d'huile, coupe-batterie, gazole) ; lettrage découpé
-// (logos et « DU311-T », blancs côté −Z, gris côté +Z) et bandeau de l'avance
+// (logo et « DU311-T » blancs sur la tôle du logo P328 / 39, gris sur l'appui
+// de mât) et bandeau de l'avance
 // ACCRA.
 // Repère : celui de la machine P010 (frame.js, machine.js) — X vers l'avant
 // (côté avance), Y vers le haut, +Z à droite ; pont du porteur à
@@ -34,6 +35,7 @@
 import { etiquettes } from './_glissiere_options.js';
 import { GLIS } from './P168.js';
 import { AVANT } from '../frame.js';
+import { lettrage } from '../../du311-std/decals.js';
 
 const DECK = 0.69;
 const MX = 2.77, MZ = 0.23; // colonne libre et flancs du mât
@@ -119,15 +121,15 @@ export default function P020(api) {
 
   // ---------------------------------------------------------------- appui de mât 18 (traverse) et porte de l'armoire
   put('13', iso2(['warn', 'air'], ['must', 'mask'], 0.07, 0.14), [xa + 0.21, ya - 0.34, porte], P.mZ, 0.2);
-  put('24', L.lettering('DU311-T', 0.05, 'white'), [0.44, 1.63, 0.42], P.X, 0.2);
+  put('24', lettrage(api.S, 'DU311-T', 0.06, 'white'), [0.07, 1.02, 0.7655], [0, 0, 1], 0.25);
   put('7', isoTxt(['info', 'fuel'], 0.1, 0.05, 2, 7), [xa + 0.1, ya - 0.34, porte], P.mZ, 0.2);
   put('15', iso1(['no', 'flame'], 0.07), [xa, ya - 0.34, porte], P.mZ, 0.2);
-  put('22', L.lettering('SANDVIK', 0.06, 'white'), [0.44, 1.63, -0.42], P.X, 0.2);
+  put('22', lettrage(api.S, 'SANDVIK', 0.09, 'white'), [0.07, 1.125, 0.7655], [0, 0, 1], 0.25);
   put('11', isoTxt(['must', 'book'], 0.08, 0.14, 2, 12), [xa - 0.1, ya - 0.34, porte], P.mZ, 0.2);
   put('21', isoTxt(['estop', null], 0.08, 0.12, 1, 23), [xa - 0.2, ya - 0.34, porte], P.mZ, 0.2);
-  put('25', L.lettering('DU311-T', 0.05, 'grey'), [0.32, 1.63, 0.42], P.mX, 0.2);
+  put('25', lettrage(api.S, 'DU311-T', 0.06, 'grey'), [0.32, 1.63, 0.42], P.mX, 0.2);
   put('12', iso2(['warn', 'jet'], ['must', 'hand'], 0.07, 0.14), [-1.645, 0.62, -0.12], P.mX, 0.2);
-  put('23', L.lettering('SANDVIK', 0.06, 'grey'), [0.32, 1.63, -0.42], P.mX, 0.2);
+  put('23', lettrage(api.S, 'SANDVIK', 0.06, 'grey'), [0.32, 1.63, -0.42], P.mX, 0.2);
 
   return { view: { dir: [0.9, 0.6, 1.2] } };
 }

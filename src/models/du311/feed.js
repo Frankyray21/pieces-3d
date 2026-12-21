@@ -140,7 +140,8 @@ export function P032(api) {
   P('46', group(boyau('h46', 50), at(ring(0.043, 0.02, 0.09, 'steel', { seg: 20 }), [-0.76, 1.39, -0.1])), [-0.6, 0, -0.35]);
   P('6', at(box(0.1, 0.04, 0.06, 'grey'), [-1.0, 2.86, 0.12]), [-0.55, 0.5, 0]);
   P('31', group(
-    at(box(0.03, 0.22, 0.03, 'grey'), [0.12, plateY + 0.42, 0.42]),
+    // montant posé sur le carter de la tête (page 34)
+    at(box(0.03, 0.395, 0.03, 'grey'), [0.12, plateY + 0.3325, 0.42]),
     at(box(0.03, 0.03, 0.15, 'grey'), [0.12, plateY + 0.52, 0.49]),
   ), [0.4, 0.4, 0.2]);
   [BOYAUX.h45[0][1], BOYAUX.h47[0][2], BOYAUX.h47[0][4], BOYAUX.h46[0][2]]

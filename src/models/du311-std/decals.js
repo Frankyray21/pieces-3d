@@ -116,16 +116,18 @@ const TYPO = {
   N: { w: 0.62, c: [[0, 0], [0.2, 0], [0.2, 0.55], [0.42, 0], [0.62, 0], [0.62, 1], [0.42, 1], [0.42, 0.45], [0.2, 1], [0, 1]] },
   V: { w: 0.64, c: [[0.21, 0], [0.43, 0], [0.64, 1], [0.44, 1], [0.32, 0.3], [0.2, 1], [0, 1]] },
   I: { w: 0.2, c: [[0, 0], [0.2, 0], [0.2, 1], [0, 1]] },
+  T: { w: 0.58, c: [[0.19, 0], [0.39, 0], [0.39, 0.82], [0.58, 0.82], [0.58, 1], [0, 1], [0, 0.82], [0.19, 0.82]] },
+  '-': { w: 0.3, c: [[0, 0.36], [0.3, 0.36], [0.3, 0.54], [0, 0.54]] },
   K: { w: 0.65, c: [[0, 0], [0.2, 0], [0.2, 0.42], [0.42, 0], [0.65, 0], [0.38, 0.52], [0.65, 1], [0.42, 1], [0.2, 0.6], [0.2, 1], [0, 1]] },
 };
 
 /** Mot en lettres découpées, face +Z, dos à z = 0, centré ; hL : hauteur des grandes lettres. */
-function lettrage(S, mot, hL, material = 'black') {
+export function lettrage(S, mot, hL, material = 'black') {
   const parts = [];
   let x = 0;
   for (const ch of mot) {
     const { w, c, t, k = 1 } = TYPO[ch];
-    const h = hL * (mot === 'DU311' ? k : 1);
+    const h = hL * (mot.startsWith('DU311') ? k : 1);
     const pts = (l) => l.map(([a, b]) => [x + a * h, b * h - hL / 2]);
     parts.push(S.extrude(pts(c), 0.0012, material, { holes: t ? [pts(t)] : [], center: false }));
     x += (w + 0.09) * h;
@@ -245,8 +247,8 @@ export function P022(api) {
   // 36 — logo Sandvik blanc, 37 — « DU311 » : haut des flancs du capot du surpresseur
   for (const s of [1, -1]) {
     const f = s > 0 ? '+z' : '-z';
-    P('36', put(lettrage(api.S, 'SANDVIK', 0.058, 'white'), [-3.2, 1.838, s * D], f), out(f));
-    P('37', put(lettrage(api.S, 'DU311', 0.09), [-3.9, 1.765, s * D], f), out(f));
+    P('36', put(lettrage(api.S, 'SANDVIK', 0.095, 'white'), [-3.86, 1.812, s * D], f), out(f));
+    P('37', put(lettrage(api.S, 'DU311', 0.068, 'white'), [-3.86, 1.71, s * D], f), out(f));
   }
   return { view: { dir: [0.9, 0.5, 1.1] } };
 }

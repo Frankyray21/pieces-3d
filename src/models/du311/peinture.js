@@ -7,7 +7,7 @@
 // jusque dans ses sous-assemblages : la fiche d'un sous-assemblage et la machine complète ont donc la même couleur.
 // Repasser sur une pièce déjà peinte ne change rien. Les matières posées sont celles de la bibliothèque : ni noms de
 // pièces, ni repères, ni formes ne changent.
-import { mat } from '../../viewer/materials.js';
+import { mat, withFinish } from '../../viewer/materials.js';
 
 const ROUGE = { grey: 'rougeMRI', lightGrey: 'rougeMRI' };
 
@@ -50,20 +50,28 @@ export const peints = (builders, exceptions) =>
   Object.fromEntries(Object.entries(builders).map(([id, b]) => [id, peint(id, b, exceptions)]));
 
 // ------------------------------------------------------------------ pièces qui ne sont pas rouges
-const JAUNE = { grey: 'safety', lightGrey: 'safety', steel: 'safety' };
+const JAUNE = { grey: 'safety', lightGrey: 'safety', steel: 'safety', zinc: 'safety' };
 const INOX = { grey: 'inox', lightGrey: 'inox' };
-const BLANC = { black: 'white', grey: 'white', lightGrey: 'white', charcoal: 'white' };
+// Boyau d'air de forage bleu (photos des pages 46 et 99) : même caoutchouc que les autres boyaux, teinte seule changée.
+const boyauBleu = withFinish(mat('hose').clone(), 'rubber');
+boyauBleu.name = 'hoseBleu';
+boyauBleu.color.set(0x2c5f96);
+const BLEU = { hose: boyauBleu };
 const BRUT = { grey: 'grey', lightGrey: 'lightGrey' };
 
 /** DU311-TVK (chenilles). */
 export const HORS_ROUGE = {
-  P020: { 22: BLANC, 24: BLANC },   // « SANDVIK LOGO, WHITE », « DU311-T, WHITE »
+  P020: { 23: BRUT, 25: BRUT },     // « SANDVIK LOGO, GREY », « DU311-T, GREY »
   P384: { 1: INOX },                // coffret de télésurveillance
 };
 /** DU311 sur roues. */
 export const HORS_ROUGE_STD = {
   P010: { 5: BRUT },                // trépied de la télécommande
   P278: { 23: JAUNE },              // marchepied de la cabine (photos des pages 11, 46 et 99)
-  P022: { 36: BLANC, 37: BLANC },   // logo Sandvik blanc, modèle de machine blanc (page 28)
+  P020: { 3: BLEU }, P028: { 23: BLEU }, P138: { 3: BLEU }, // boyaux d'air 1 1/2 po
+  P228: { 18: INOX },               // panneau des manomètres (page 99, repère 4)
+  P292: { 42: { grey: 'castAlu', lightGrey: 'castAlu' } }, // supports des cales de roue (page 99, repère 10)
+  P332: { 8: { grey: 'castAlu' } }, // tôle du pont avant, métal nu (photo de la page 11)
+  P488: { 18: { black: 'rougeMRI' } }, // grille du ventilateur du surpresseur (photo de la page 113)
   P330: { 1: INOX }, P374: { 1: INOX }, P150: { 1: INOX },   // coffrets électriques (photos des pages 99 et 111)
 };
