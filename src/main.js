@@ -1062,7 +1062,8 @@ function renderPanel() {
   const sub = [`${cat ? (shown.length > 1 ? 'Pages' : 'Page') : 'Feuille'} ${sheets}`, src.pn && `N° ${src.pn}`,
     src.sizes && `Tailles : ${src.sizes.join(', ')}`, src.title !== src.titleFr && src.title].filter(Boolean);
   const sys = isAsm ? systemOf(eq, src.id) : null;
-  const qtyTotal = src.parts.reduce((n, r) => n + (typeof r.qty === 'number' ? r.qty : 0), 0);
+  // Une longueur ou un volume (« 315 IN » de câble) ne compte pas comme 315 pièces
+  const qtyTotal = src.parts.reduce((n, r) => n + (typeof r.qty === 'number' && !r.uom ? r.qty : 0), 0);
   const toCheck = src.parts.filter((r) => r.flags.some((f) => f.level === 'error')).length;
   panel.innerHTML = `
     <div class="phead">
@@ -1125,7 +1126,7 @@ function renderRows() {
     return `<tr data-key="${esc(key)}" data-key3d="${esc(keyOf(path3d(path)))}" class="${sub ? 'sub-row' : ''} ${depth ? 'nested' : ''} ${key === selKey ? 'sel' : ''}">
       <td class="c-ref" style="--d:${depth}">${tog}<span class="refb ${r.link ? 'link' : ''}">${refTxt}</span></td>
       <td class="c-pn">${pn}${ico}</td>
-      <td class="c-qty">${r.qty ?? '—'}${r.qty3d != null && r.qty3d !== r.qty ? `<span class="q3d" title="Le dessin du ${S.eq.docWord} en montre ${r.qty3d}">${r.qty3d} en 3D</span>` : ''}</td>
+      <td class="c-qty">${r.qty ?? '—'}${r.qty != null && r.uom ? `<span class="q3d">${esc(r.uom)}</span>` : ''}${r.qty3d != null && r.qty3d !== r.qty ? `<span class="q3d" title="Le dessin du ${S.eq.docWord} en montre ${r.qty3d}">${r.qty3d} en 3D</span>` : ''}</td>
       <td class="c-desc">${esc(r.desc)}${r.link ? ` <button type="button" class="linkchip" data-go="${r.link}" title="Ouvrir la page ${r.link}">${badge(S.eq.assemblies.get(r.link)?.sheet || S.eq.documents.get(r.link)?.sheets[0] || r.link)} ›</button>` : ''}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="4" style="padding:18px 14px;color:var(--muted)">Aucune ligne ne correspond au filtre.</td></tr>';

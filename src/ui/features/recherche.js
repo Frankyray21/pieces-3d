@@ -217,7 +217,7 @@ function buildIndex(eq) {
         parts.set(k, e);
       }
       const src = titleOf(r.source);
-      const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && !!models[r.source.id] && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
+      const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty != null && r.uom ? `${r.qty} ${r.uom}` : r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && !!models[r.source.id] && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
       e.uses.push(use);
       for (const p of [...r.pns, r.supplier, r.pnText, r.sandvik]) if (p && p !== 'N/A') e.keys.add(normPn(p));
       e.descs.add(r.desc);

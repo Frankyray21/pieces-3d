@@ -43,7 +43,7 @@ export default {
         const has = ctx.viewer.objects([[...st.path, r.ref]]).length > 0;
         if (has) n3d++;
         return `<tr data-sysx-ref="${esc(r.ref)}"${has ? '' : ` class="sysx-no3d" title="${esc(NO3D)}"`}><td><span class="sysx-ref">${esc(label(r))}</span></td>
-          <td class="mono">${esc(r.pn || '—')}</td><td class="q">${esc(r.qty ?? '')}</td>
+          <td class="mono">${esc(r.pn || '—')}</td><td class="q">${esc(r.qty ?? '')}${r.qty != null && r.uom ? ` ${esc(r.uom)}` : ''}</td>
           <td>${esc(r.desc || '')}${sub ? ` <span class="sysx-sub">${icon('droite', { size: 12 })}${esc(badge(sub.sheet))}</span>` : ''}</td></tr>`;
       }).join('');
       const none = a.parts.length - n3d;
