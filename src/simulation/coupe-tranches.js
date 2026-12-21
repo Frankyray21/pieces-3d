@@ -61,6 +61,15 @@ export const E_TRANCHE = 0.02;
 // charbon ≈ 0,48, acier sombre ≈ 0,59 : l'écart entre deux pièces sombres est agrandi ; le catalogue, lui, mélange ses
 // coupes à 0,45 de blanc), hachures et trait de contour clairs (part de blanc).
 const TR_SOMBRE = 0.36, TR_CLAIR = 0.62, LEVE_SOMBRE = 0.14, PENTE_SOMBRE = 1.6, HACH_CLAIRES = 0.4, ENCRE_CLAIRE = 0.5;
+// Scintillement des tranches (François, 2026-12-20 : « beaucoup de flicker » en zoomant dans la tête) : la tranche d'une
+// pièce du catalogue est sa surface intérieure, vue par la coupe. Là où deux pièces se touchent (un axe dans son
+// alésage, un verrou contre sa fente), la tranche de l'une et la surface ou la tranche de l'autre sont à la même
+// profondeur : l'écran prenait l'une ou l'autre d'un pixel à l'autre, et ça changeait dès que la caméra bougeait. La
+// tranche est donc tirée vers la caméra de TIRE_TRANCHE (m, diamètres agrandis ; × la distance au-delà de 1 m, où la
+// profondeur est moins fine) : elle passe toujours devant la surface qu'elle touche. Chaque matière a son rang
+// (TIRE_RANG de plus, 12 rangs) : de deux tranches au même endroit, c'est toujours la même qui gagne.
+const TIRE_TRANCHE = 0.0003, TIRE_RANG = 0.00005;
+let rangTranche = 0;
 /** Matière d'une pièce du catalogue (tête du tube intérieur, overshot) dans la coupe : copie propre à chaque pièce
  *  (elle reçoit seule le trait orange quand elle bouge), coupée par le plan (moitié arrière gardée). La tranche (faces
  *  intérieures vues par la coupe) est peinte comme les faces coupées des tubes (faceCoupee) : acier plus clair et moins
@@ -68,6 +77,7 @@ const TR_SOMBRE = 0.36, TR_CLAIR = 0.62, LEVE_SOMBRE = 0.14, PENTE_SOMBRE = 1.6,
  *  contour à ses bords. angle : rotation du groupe du trou (les hachures suivent son axe). */
 export function matCatalogue(base, plan, sens = 1, angle = 0, role = null) {
   const m = base.clone();
+  const tire = { value: TIRE_TRANCHE + TIRE_RANG * (rangTranche++ % 12) };
   m.userData.catalogue = true; // vraie couleur gardée : pas de teinte de présentation ni de remplissage orange
   m.side = THREE.DoubleSide;
   m.clippingPlanes = [plan];
@@ -77,13 +87,20 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null) {
   m.onBeforeCompile = (sh, r) => {
     base.onBeforeCompile(sh, r); // relief de surface du catalogue
     sh.uniforms.uPxCss = PX_CSS;
+    sh.uniforms.uTire = tire;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   vMondeCoupe = (modelMatrix * vec4(transformed, 1.0)).xyz;
   vOrigCoupe = modelMatrix[3].xy;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uPxCss;\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
+      .replace('#include <common>', '#include <common>\nuniform float uPxCss;\nuniform float uTire;\nuniform mat4 projectionMatrix;\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
+      .replace('#include <dithering_fragment>', `#include <dithering_fragment>
+  // tranche tirée un peu vers la caméra (voir TIRE_TRANCHE) : sa profondeur est recalculée à cette distance ; les
+  // surfaces non coupées gardent la leur
+  float zTire = max(vViewPosition.z - uTire * max(1.0, vViewPosition.z), 1e-4);
+  gl_FragDepth = gl_FrontFacing ? gl_FragCoord.z
+    : clamp(0.5 + 0.5 * (projectionMatrix[3][2] - projectionMatrix[2][2] * zTire) / zTire, 0.0, 1.0);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
   // tranche : point du plan de coupe (z = 0) vu à travers ce pixel, dans le repère du trou, depuis l'origine de la pièce
   vec3 rCoupe = vMondeCoupe - cameraPosition;
@@ -129,8 +146,12 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null) {
   // pour qu'elle reste claire sous le dôme sombre du studio)
   diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.55 * encre), mix(diffuseColor.rgb, vec3(1.0), ${ENCRE_CLAIRE.toFixed(3)} * encre), 1.0 - clair);
   metalnessFactor *= 1.0 - encre * (1.0 - clair);`)
-      .replace('radiance *= uSurfEnv;', 'radiance *= gl_FrontFacing ? uSurfEnv : 1.0;'); // tranche : reflets du studio sans gain
+      .replace('radiance *= uSurfEnv;', 'radiance *= gl_FrontFacing ? uSurfEnv : 1.0;') // tranche : reflets du studio sans gain
+      // tranche sans ombre portée : la carte d'ombre du soleil y était lue au fond de la pièce (sa surface intérieure),
+      // pas dans le plan de coupe ; elle y dessinait des raies qui bougeaient avec la caméra (l'autre moitié du
+      // scintillement). La tranche reste unie, comme en qualité basse.
+      .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replaceAll('receiveShadow', '( receiveShadow && gl_FrontFacing )'));
   };
-  m.customProgramCacheKey = () => `${cle}-coupe-trou-${sens}-encre-noirceur`;
+  m.customProgramCacheKey = () => `${cle}-coupe-trou-${sens}-encre-noirceur-tire-sans-ombre`;
   return m;
 }
