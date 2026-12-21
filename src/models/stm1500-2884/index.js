@@ -41,8 +41,11 @@ function reglagesPose() {
   const table = peinture('brun-2884-table', 'rougeMine', 0x6a3426, { rust: 0.5, rs: 4, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // table très rouillée
   const rouge = peinture('rouge-2884', 'rougeMine', 0xb0201a, { rust: 0.12, rs: 6, rz: 0.9, re: 0.6, rh: 0.7, rc: 0.5 }); // tête, vérins
   const noir = peinture('noir-2884', 'blackCast', 0x2c2420, { rust: 0.34, rs: 4, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.25 }); // traîneau
+  const moteur = peinture('beige-2884-moteur', 'castIron', 0xa0937a, { rust: 0.2, rs: 16, rz: 0.5, re: 0.8, rh: 1, rc: 0.1 }); // moteur de rotation beige, taché de rouille et de graisse (60901)
+  moteur.metalness = 0.05;
   return {
     ...POSE,
+    moteur,
     couleurs: { 1: noir, 4: noir, 2: poutre, 10: brun, 11: table, 3: brun, 5: noir, 9: rouge, 12: poutre, 15: brun, 16: brun, 17: poutre, 18: poutre },
     usure: { 2: { graisse: 0.9 }, 11: { graisse: 1 }, 9: { graisse: 0.6 }, 1: { graisse: 0.5 }, 4: { graisse: 0.4 } },
   };

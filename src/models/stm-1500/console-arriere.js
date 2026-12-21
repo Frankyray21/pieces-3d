@@ -125,7 +125,7 @@ export function gainer(t) {
     GAINES.set(rep, m);
   }
   const m = GAINES.get(rep);
-  t.traverse((o) => { if (o.isMesh && !o.userData.isTubeEnds) o.material = m; });
+  t.traverse((o) => { if (o.isMesh && !o.userData.isTubeEnds && !o.userData.habillage) o.material = m; });
   t.userData.gaine = true;
   return t;
 }
@@ -212,10 +212,10 @@ export function raccordsDos() {
  * Boyaux des raccords du dos (photos de François : un boyau sous gaine sur chaque gros coupleur du haut, un petit
  * boyau sur chaque coupleur « SETUP »). Ce qu'ils alimentent (pompe à eau, malaxeur à boue, treuil de câble…) n'est
  * pas dans le manuel ni sur les photos : chaque boyau tombe derrière la console, se couche au sol et file vers la
- * foreuse, puis s'arrête sur un bouchon. outils : { run(A, B, r, over), W, D, cons, cible (point du sol, monde,
- * vers lequel ils filent), over (boyaux déjà posés à enjamber), long (longueur au sol, m) }.
+ * foreuse, puis s'arrête sur un bouchon. outils : { run(A, B, r), W, D, cons, cible (point du sol, monde,
+ * vers lequel ils filent), long (longueur au sol, m) }.
  */
-export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4, branchements = {} }) {
+export function boyauxDos(api, { run, W, D, cons, cible, long = 1.4, branchements = {} }) {
   const { at, cyl, group } = api.S;
   const THREE = api.THREE;
   const pied = W(cons, [0, 0, Z0 - 0.45]).setY(0);
@@ -239,13 +239,13 @@ export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4, branc
     const via = (a3.y > sol.y + 0.05 ? [pose, sol, a3, a2, a1, p] : [pose, a2, a1, p]);
     // Raccord dont l'autre bout est connu (branchements[nom] = { p, n, vers } : orifice, monde ; ou { via, vers } : points du sol à l'orifice) : le boyau y va.
     const br = branchements[c.nom];
-    const t = br ? run({ via }, br.via ? { via: br.via } : { p: br.p, n: br.n, out: 0.35 }, c.r, over) : run({ via }, { via: [fin] }, c.r, over);
+    const t = br ? run({ via }, br.via ? { via: br.via } : { p: br.p, n: br.n, out: 0.35 }, c.r) : run({ via }, { via: [fin] }, c.r);
     if (c.r === R_HAUT) gainer(t);
     t.userData.circuit = 'console-dos';
     t.userData.circuitLabel = br ? `Raccord ${c.nom} → ${br.vers}` : `Raccord ${c.nom} → bouchon au sol`;
     t.userData.circuitFrom = `Console : coupleur ${c.nom} du dos`;
     t.userData.circuitTo = br ? br.vers : 'Autre bout inconnu : bouchon';
-    if (br) { tubes.push(t); (over || []).push?.(t.userData.hose); return; }
+    if (br) { tubes.push(t); return; }
     // Bouchon au bout, dans l'axe du dernier tronçon.
     const pts = t.userData.hose.pts, a = pts[pts.length - 2], b = pts[pts.length - 1];
     const u = b.clone().sub(a).normalize();
@@ -253,7 +253,6 @@ export function boyauxDos(api, { run, W, D, cons, cible, over, long = 1.4, branc
     cap.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), u);
     cap.position.copy(b);
     tubes.push(t, cap);
-    (over || []).push?.(t.userData.hose);
   });
   return tubes;
 }

@@ -44,6 +44,7 @@ const RR = 0.0375; // centre du câble posé sur le col du rouleau du guide de t
  * @property {string[]} sans repères de P010 non montés sur l'unité (ex. ['20'] : émerillon retiré).
  * @property {object} couleurs { repère: matériau } : matériau des pièces d'un repère (couleur relevée sur les photos) ;
  *   nom de la bibliothèque ou matériau THREE déjà fait (ex. peinture plus terne et rouillée, voir withFinish).
+ * @property {object} moteur matériau de la fonte du moteur de rotation, relevé sur les photos ; absent : noir du manuel.
  * @property {object} usure { repère: { graisse, frotte } } : profil d'usure des maillages d'un repère
  *   (userData.usureProfil, src/viewer/usure.js), pour une unité plus grasse ou plus usée par endroits ; absent : profil
  *   par défaut de l'usure de l'unité.
@@ -146,6 +147,15 @@ export function foreusePosee(api, builders, reglages = {}) {
   // Couleurs relevées sur les photos (matériau des pièces d'un repère, sans toucher aux matériaux partagés).
   for (const [ref, matiere] of Object.entries(reglages.couleurs || {})) {
     for (const o of objets) if (o.userData.partRef === ref) repeindre(api, o, matiere);
+  }
+
+  // Moteur hydraulique de rotation (AA6VM, page 2.2) : fonte noire au manuel, peinte autrement sur certaines unités.
+  if (reglages.moteur) {
+    const noir = api.S.box(0.01, 0.01, 0.01, 'blackCast').material;
+    for (const o of objets) if (o.userData.partRef === '9') o.traverse((q) => {
+      if (q.userData.partRef !== REFS.P048.AA6VM || q === o) return;
+      q.traverse((m) => { if (m.isMesh && m.material === noir) m.material = reglages.moteur; });
+    });
   }
 
   // Profil d'usure par repère (graisse, frottement), lu par usureCubex sur chaque maillage.
