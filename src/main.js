@@ -91,8 +91,8 @@ const NEUVES = {
   'dr1500-u': { vue: 'P001' },
   'dr600-mu': { vue: 'P002', sauf: ['I'] },
   'stm-1500': { vue: 'P002' },
-  du311: { vue: 'P010' },
-  'du311-std': { vue: 'P010', sauf: ['3', '4', '5'] },
+  du311: { vue: 'P010', poussiere: 0.5 },
+  'du311-std': { vue: 'P010', sauf: ['3', '4', '5'], poussiere: 0.5 },
   da201: { vue: 'P01', poussiere: 0.75 },
   'coffre-dd': { vue: 'P01' },
   'epiroc-diamec-u6': { vue: 'P01' },
@@ -688,7 +688,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
         if (o.userData.circuit) o.traverse((m) => { if (m.isMesh && m.userData.hautUsure == null) m.userData.hautUsure = 0.16; });
       });
       if (!neuve.sauf) usureCubex(model.root, { neuve: true, ...(neuve.poussiere ? { poussiere: neuve.poussiere } : {}) });
-      else for (const c of model.root.children) if (!neuve.sauf.includes(c.userData.partRef)) usureCubex(c, { neuve: true, reference: model.root });
+      else for (const c of model.root.children) if (!neuve.sauf.includes(c.userData.partRef)) usureCubex(c, { neuve: true, reference: model.root, ...(neuve.poussiere ? { poussiere: neuve.poussiere } : {}) });
     }
     // Unité réelle du registre (data.json : champ « unite », écrit par tools/unites/genere.mjs) : sa vue d'ensemble est
     // usée comme la machine photographiée — « service » : en service sous terre (peinture écaillée, graisse, boue,
@@ -754,6 +754,13 @@ function upgradeDetail(model, builders, ov) {
     if (!live() || !queue.length) { if (token === detailToken) badge.hidden = true; return; }
     const p = queue.shift();
     const det = buildProcedural(builders, p.userData.assemblyId, { quality: ov.quality });
+    // Même saleté que la version simplifiée qu'elle remplace : hauteurs mesurées une fois la pièce à sa place.
+    const neuve = det && NEUVES[S.eq?.id];
+    if (neuve && neuve.vue === S.view?.id && live() && !neuve.sauf?.includes(p.userData.partRef)) {
+      det.root.position.copy(p.position); det.root.quaternion.copy(p.quaternion); det.root.scale.copy(p.scale);
+      p.parent.add(det.root);
+      usureCubex(det.root, { neuve: true, reference: model.root, ...(neuve.poussiere ? { poussiere: neuve.poussiere } : {}) });
+    }
     if (det && live() && viewer.replacePart(p, det.root)) {
       // Les fonctions qui ont posé des marques sur le modèle les refont (pastilles, couleurs…).
       host.bus.emit('model-update', { model, old: p, part: det.root, done: !queue.length });
