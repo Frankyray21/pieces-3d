@@ -1440,9 +1440,9 @@ function basCarottier(modele, parRef, boite, P, Z) {
     return c;
   };
   const f1 = ensemble(fixe, monte);
-  // bague à sa place serrée, sur le cône (fin de passe : le tube intérieur, retenu par la carotte, ne monte pas ; la
-  // bague ne glisse donc pas dans son boîtier) ; échelle radiale la plus grande que permet le cône à cette place
-  // (≈ 1 : à 1,02, le gradin du bas entrerait de 0,4 mm dans le cône) ; coupe-prise.js la referme (échelle 0,985)
+  // bague posée à sa place serrée, sur le cône, à l'échelle radiale la plus grande que permet le cône à cette place (≈ 1 :
+  // à 1,02, le gradin du bas entrerait de 0,4 mm dans le cône) ; coupe-prise.js la lève contre l'arrêtoir pendant le
+  // forage, puis la fait descendre dans le cône et se refermer (échelle 0,985)
   const sSerre = K.echelle(K.relSerre);
   if (arrache) arrache.scale.set(1, sSerre, sSerre);
   const a2 = copie(f1.assemblage), g2 = new THREE.Group();
@@ -1462,7 +1462,7 @@ function basCarottier(modele, parRef, boite, P, Z) {
     // radiales de la bague (posée serrée, puis refermée sur la carotte), longueur et rayons de la bague, place levée
     // (relSerre : course de la place levée à la place serrée, pour le contrôle de la chambre et de l'arrêtoir)
     prise: {
-      ecart: ECART_TUBE, serree: sSerre, mordue: ECHELLES_ARRACHE[2], relSerre: K.relSerre, echelle: K.echelle,
+      ecart: ECART_TUBE, serree: sSerre, mordue: ECHELLES_ARRACHE[2], relSerre: K.relSerre, course: COURSE_ARRACHE, echelle: K.echelle,
       arrache: { bas: K.l0, long: K.lh, rIn: K.rIn, rOut: K.gradins.map((g) => g.rO) },
       arretoir: { bas: K.xArret0, haut: K.xArret1, r: K.rArret },
       cone: { xa: K.xa, xb: K.xb, ra: K.ra, rCh: K.rCh },
