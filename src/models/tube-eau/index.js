@@ -18,6 +18,9 @@
 // raccords de 1 po ; modèle centré), Y vers le haut (0 sous les pieds), Z en
 // travers (+Z vers l'avant de la vue de face du plan).
 
+import * as THREE from 'three';
+import { withFinish } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
 import pompe, { COTE as COTE_POMPE } from '../pompe-bean-420/index.js';
 import { reuse } from '../reuse.js';
 import { circuit, geometrie } from './circuit.js';
@@ -99,7 +102,11 @@ export const TROUS_POMPE = (() => {
 export const BOULONS_BARRES = BARRE.z.flatMap((z) => [-1, 1].map((s) => [TRAV.xc + s * (BARRE.len / 2 - BARRE.trou.bout), z]));
 
 const SOUDURE = 3 / 16; // symboles du plan (typique)
-const PEINT = 'black'; // peinture du bac et du corps de la flotte (demande du client)
+// Peinture du bac et du corps de la flotte : noir (demande du client), satiné et assez clair pour que les tôles, les plis
+// et les cordons se lisent ; légère ondulation des grandes tôles soudées.
+const PEINT = new THREE.MeshPhysicalMaterial({ color: 0x4d4f53, metalness: 0, roughness: 0.42, clearcoat: 0.75, clearcoatRoughness: 0.26, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+PEINT.name = 'tube-eau-noir';
+withFinish(PEINT, 'paintDark', { fine: 0.025, wave: 0.02, cs: 1.3, rough: 0.3, tint: 0.14, env: 2.2 });
 
 /** Marque un cordon de soudure (hors cotes et hors masse dans scripts/check-tube-eau.mjs). */
 function cordon(obj) {
@@ -515,7 +522,9 @@ export function P01(api) {
   // de la cloche d'accouplement (repère 14).
   put('11', pose(S.group(api.sub('B01', { entrainement: true })), POSE_POMPE.x, POSE_POMPE.y, POSE_POMPE.z), [0, 1.05, 0]);
   // Entraînement et circuit d'eau (indicatifs) : moteur hydraulique, soupape, manomètre, aspiration et boyaux.
-  put('14', api.sub('P03'), [0, 0, 0]);
+  const c14 = api.part('14', api.sub('P03'), [0, 0, 0]);
+  // Neuf et un peu sale : boue au pied du bac et des boyaux, poussière sur les dessus, gras à la pompe.
+  usureCubex(c14.parent, { neuve: true, solY: -0.05, graisse: 0.2 });
   return { view: { dir: [-0.75, 0.8, 1] } };
 }
 
