@@ -64,6 +64,20 @@ function side(S, s) {
 }
 
 /**
+ * Arêtes de la caisse soudées par l'extérieur : joint rempli, meulé et arrondi (photo du coffre), entre le côté et le
+ * devant, le derrière, le dessus.
+ */
+function joints(S, s) {
+  const e = 0.0014, r = 0.0028, x = s * (W / 2 - e);
+  const zd = D / 2 - e, za = -D / 2 + e, yh = H - e;
+  return [
+    S.rod([x, Y0 + 0.003, zd], [x, YK - 0.004, zd], r, 'red', 8),
+    S.rod([x, Y0 + 0.003, za], [x, yh, za], r, 'red', 8),
+    S.rod([x, yh, za], [x, yh, ZT - 0.004], r, 'red', 8),
+  ];
+}
+
+/**
  * Tube de base 4 × 4 × 1/4 po, d'avant en arrière, soudé sous le fond. Bouts
  * ouverts pour y glisser les fourches (le dessin 087 demande de les fermer).
  */
@@ -109,16 +123,21 @@ const DW = W / 2 - 0.0015; // largeur d'une porte (24 po, jeu au joint)
 /** Porte : tôle de 24 × 39 po. */
 function door(S, s) {
   const x = (-s * DW) / 2;
-  return S.group(
+  const g = S.group(
     S.box(DW, L, T / 2, 'red', { pos: [x, L / 2, (3 * T) / 4] }),
     S.box(DW - 0.004, L - 0.004, T / 2, 'white', { pos: [x, L / 2, T / 4] }),
   );
+  // Couvre-joint : plat de 1 1/4 × 1/4 po soudé au bord de la porte droite, sur toute la hauteur, qui recouvre
+  // l'autre porte (visible sur la photo du coffre fermé ; épaisseur supposée, sous la barre de verrouillage).
+  if (s > 0) g.add(S.box(1.25 * IN, L - 0.012, 0.24 * IN, 'red', { pos: [-W / 2 + 0.125 * IN, L / 2, T + 0.12 * IN], r: 0.002 }));
+  return g;
 }
 
 /** Poignée de porte (détail 2) : tige de 3/4 po, 12 × 4 po, à 3 po du joint et à 12 po du bas. */
 function handle(S, s) {
   // Longueur le long de la pente, pattes vers l'extérieur.
-  return S.at(S.group(uRod(S, 12 * IN, 4 * IN, (a, b) => [0, a, b])), [-s * (W / 2 - 3 * IN), 12 * IN, T]);
+  const pied = (y) => S.weldRing(ROD, 0.006, 'red', { axis: 'z', pos: [0, y, 0.001] });
+  return S.at(S.group(uRod(S, 12 * IN, 4 * IN, (a, b) => [0, a, b]), pied(0), pied(12 * IN)), [-s * (W / 2 - 3 * IN), 12 * IN, T]);
 }
 
 const BAR_Y = L - 12 * IN, BAR_T = 0.375 * IN; // barre du détail 3, à 12 po du haut des portes
@@ -167,13 +186,28 @@ function angleRest(S) {
   ), [W / 2 - 3 * IN, BAR_Y - 0.75 * IN - 0.001, T]);
 }
 
-/** Penture : gond et patte soudés au côté, patte de la porte (qui suit l'ouverture). */
+/**
+ * Penture (forme relevée sur la photo) : axe de 1/2 po à bouts sortants, chape à deux oreilles soudée au bord de la
+ * porte (elle suit l'ouverture), douille au milieu et sa patte soudées au côté du coffre.
+ */
 function hinge(S, s, y, angle) {
-  const leaf = S.group(S.box(0.045, 0.07, 0.004, 'red', { pos: [-s * 0.03, 0, T + 0.002] }));
+  const r = 0.0065, ro = 0.0115, z = 0.011, h = 3 * IN, e = 0.009;
+  const leaf = S.group();
+  for (const k of [-1, 1]) {
+    const yo = k * (h / 2 - e / 2);
+    leaf.add(
+      S.cyl(ro, e, 'red', { pos: [0, yo, 0], seg: 18 }),
+      S.box(0.034, e, 0.013, 'red', { pos: [-s * 0.02, yo, -0.001], r: 0.0015 }),
+      S.weld([[-s * 0.012, yo - k * e * 0.55, T - z + 0.001], [-s * 0.036, yo - k * e * 0.55, T - z + 0.001]], 0.005, 'red'),
+    );
+  }
   leaf.rotation.y = s * angle;
+  leaf.position.set(s * 0.006, 0, z);
   return S.at(S.group(
-    S.cyl(0.011, 3 * IN, 'red', { pos: [s * 0.006, 0, 0.011], seg: 14 }),
-    S.box(0.004, 0.07, 0.045, 'red', { pos: [s * 0.002, 0, -0.02] }),
+    S.cyl(r, h + 0.022, 'red', { pos: [s * 0.006, 0, z], seg: 16 }),
+    S.cyl(ro, h - 2 * e - 0.003, 'red', { pos: [s * 0.006, 0, z], seg: 18 }),
+    S.box(0.006, h - 2 * e - 0.003, 0.045, 'red', { pos: [s * 0.003, 0, -0.016], r: 0.0015 }),
+    ...[-1, 1].map((k) => S.weld([[s * 0.002, k * (h / 2 - e - 0.001), 0], [s * 0.002, k * (h / 2 - e - 0.001), -0.036]], 0.005, 'red')),
     leaf,
   ), [0, y, 0]);
 }
@@ -250,13 +284,32 @@ function basket(S) {
 }
 
 const LOGO_W = 20 * IN, LOGO_H = (LOGO_W * 109) / 277; // proportions du logo du cartouche (dessin 0102803)
-let logoMaterial = null;
+let logoMaterial = null, bordMaterial = null;
 
-/** Logo Machines Roger International : image du cartouche du dessin 0102803, sur un autocollant à fond noir. */
+/** Contour de l'autocollant (photo) : bande large du mot ROGER, et un pavé plus étroit au-dessus et au-dessous ; e : marge. */
+function contourLogo(e) {
+  const a = LOGO_W / 2 + e, x0 = -0.295 * LOGO_W - e, x1 = 0.272 * LOGO_W + e, h = LOGO_H / 2 + e;
+  const y1 = 0.27 * LOGO_H + e * 0.6, y0 = -0.27 * LOGO_H - e * 0.6;
+  const p = [[-a, y0], [x0, y0], [x0, -h], [x1, -h], [x1, y0], [a, y0], [a, y1], [x1, y1], [x1, h], [x0, h], [x0, y1], [-a, y1]];
+  // Coins sortants arrondis.
+  const r = 0.007, out = [];
+  p.forEach((q, i) => {
+    const u = p[(i + p.length - 1) % p.length], v = p[(i + 1) % p.length];
+    const du = [Math.sign(u[0] - q[0]), Math.sign(u[1] - q[1])], dv = [Math.sign(v[0] - q[0]), Math.sign(v[1] - q[1])];
+    for (let k = 0; k <= 3; k++) {
+      const t = k / 3;
+      out.push([0, 1].map((c) => q[c] + r * (du[c] * (1 - t) ** 2 + dv[c] * t ** 2)));
+    }
+  });
+  return out;
+}
+
+/** Logo Machines Roger International : image du cartouche du dessin 0102803, sur l'autocollant découpé de la photo (liseré gris). */
 function decal(api) {
   const { S, THREE } = api;
-  const g = S.group(S.box(LOGO_W + 0.02, LOGO_H + 0.02, 0.001, 'black', { r: 0.008, pos: [0, 0, 0.0005] }));
   if (!logoMaterial) {
+    bordMaterial = new THREE.MeshStandardMaterial({ color: 0xb9bdbf, roughness: 0.4, metalness: 0.2 });
+    bordMaterial.name = 'logo-bord';
     logoMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0 });
     logoMaterial.name = 'logo';
     // Hors navigateur (contrôle et export dans Node), l'image n'est pas chargée ici :
@@ -267,8 +320,14 @@ function decal(api) {
       logoMaterial.map.anisotropy = 8;
     } else logoMaterial.color.set(0x111111);
   }
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(LOGO_W, LOGO_H), logoMaterial);
-  face.position.z = 0.002;
+  const g = S.group(S.extrude(contourLogo(0.016), 0.0006, bordMaterial));
+  g.children[0].position.z = 0.0005;
+  g.add(S.at(S.group(S.extrude(contourLogo(0.01), 0.0006, 'black')), [0, 0, 0.0012]));
+  const geo = new THREE.ShapeGeometry(new THREE.Shape(contourLogo(0).map(([x, y]) => new THREE.Vector2(x, y))));
+  const uv = geo.getAttribute('uv'), q = geo.getAttribute('position');
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, q.getX(i) / LOGO_W + 0.5, q.getY(i) / LOGO_H + 0.5);
+  const face = new THREE.Mesh(geo, logoMaterial);
+  face.position.z = 0.0022;
   g.add(face);
   return g;
 }
@@ -297,9 +356,13 @@ function P03(api) {
   const base = S.at(S.plate(8 * IN, 3 * IN, tb * IN, 'red', { holes, r: 0.25 * IN }), [0, (tb / 2) * IN, 0]);
   const z0 = zp + tp / 2;
   const gusset = cheek(S, [[z0, tb], [1.5, tb], [1.5, tb + 0.1], [z0 + 0.25, 11.5], [z0, 11.5]].map(([z, y]) => [z * IN, y * IN]), 0.5 * IN, 'red', 0);
-  api.part('1', fork, [0, 0.12, -0.2]);
+  // Soudures de 1/2 po du dessin : tout le tour du pied du berceau, et des deux côtés du gousset (au pied et au dos).
+  const c = 0.3, xf = hw + 0.04, zg = 0.25 + 0.04, za = zp - tp / 2, po = (pts) => pts.map((q) => q.map((v) => v * IN));
+  const pied = S.weld(po([[-xf, tb, za], [xf, tb, za], [xf, tb, z0], [-xf, tb, z0]]), c * IN, 'red', { closed: true });
+  const flancs = [-1, 1].map((k) => S.weld(po([[k * zg, tb + 0.05, 1.45], [k * zg, tb + 0.05, z0], [k * zg, 11.3, z0]]), c * IN, 'red'));
+  api.part('1', S.group(fork, pied), [0, 0.12, -0.2]);
   api.part('2', base, [0, -0.15, 0]);
-  api.part('3', gusset, [0, 0.05, 0.25]);
+  api.part('3', S.group(gusset, ...flancs), [0, 0.05, 0.25]);
   return { view: { dir: [0.9, 0.4, 1.2] } };
 }
 
@@ -354,7 +417,7 @@ export function build(api, open, extras) {
   // Tôles du plan de coupes.
   put('1', panel(S, [W, H - Y0, T], [0, (H + Y0) / 2, -D / 2 + T / 2], 2, -1), [0, 0, -0.55]);
   put('2', panel(S, [W, T, D], [0, Y0 + T / 2, 0], 1, -1), [0, -0.3, 0]);
-  for (const s of [-1, 1]) put('3', side(S, s), [s * 0.55, 0, 0]);
+  for (const s of [-1, 1]) put('3', S.group(side(S, s), ...joints(S, s)), [s * 0.55, 0, 0]);
   put('4', panel(S, [W, T, ZT + D / 2], [0, H - T / 2, (ZT - D / 2) / 2], 1, 1), [0, 0.5, 0]);
   put('5', panel(S, [W, YK - Y0, T], [0, (YK + Y0) / 2, D / 2 - T / 2], 2, 1), [0, 0, 0.6]);
 
@@ -369,7 +432,7 @@ export function build(api, open, extras) {
   }
 
   for (const s of [-1, 1]) put('10', S.at(baseTube(S), [s * 18 * IN, 0, 0]), [0, -0.55, 0]);
-  for (const s of [-1, 1]) put('12', S.at(liftLug(S), [s * (W / 2 - 0.1875 * IN), H, ZT - 3 * IN]), [0, 0.8, 0]);
+  for (const s of [-1, 1]) put('12', S.at(S.group(liftLug(S), ...[-1, 1].map((k) => S.weld([[k * 0.1875 * IN, 0.001, -2.9 * IN], [k * 0.1875 * IN, 0.001, 2.9 * IN]], 0.007, 'red'))), [s * (W / 2 - 0.1875 * IN), H, ZT - 3 * IN]), [0, 0.8, 0]);
 
   for (const s of [-1, 1]) {
     const a = open[s < 0 ? 0 : 1];
@@ -454,7 +517,7 @@ function contents(api, put) {
   row('35', '9', 1, 0.34, zc - 0.07, 0); // landing ring
   // Masse de 2 lb couchée dans la case de gauche de la tablette du bas.
   const m2 = masse(S, { a: 1.5 * IN, len: 3.75 * IN, hl: 9 * IN, hr: 0.55 * IN });
-  m2.rotation.set(0, Math.PI / 2, Math.PI / 2); // manche vers la droite, tête d'avant en arrière
+  m2.rotation.set(0, 0, Math.PI / 2); // manche vers la droite, tête d'avant en arrière
   put('37', S.at(S.group(m2), [-0.52, shelf + 0.75 * IN, zc]), [0, 0.1, 0.9]);
 }
 
