@@ -214,11 +214,12 @@ export default function P328(api) {
   // ================================================================ supports et appuis de mât
   // 18 — appui de mât DU311-TK : portique (deux poteaux, traverse, sabots caoutchouc). Le dos du mât
   // couché (basculé de 90° vers l'arrière) repose sur le sabot, juste derrière la plaque de liaison.
-  const X18 = 0.38;
+  // (poteaux aux bords du plateau, vue de dessus de la page 330)
+  const X18 = 0.38, Z18 = 0.7;
   const port = [];
   const hPort = DOS_MAT - 0.03 - 0.12 - DECK; // hauteur des poteaux, sous la traverse
-  for (const s of [-1, 1]) port.push(box(0.1, hPort, 0.1, 'grey', { pos: [X18, DECK + hPort / 2, s * 0.42] }), box(0.16, 0.012, 0.16, 'grey', { pos: [X18, DECK + 0.006, s * 0.42] }));
-  port.push(box(0.12, 0.12, 0.94, 'grey', { pos: [X18, DECK + hPort + 0.06, 0] }));
+  for (const s of [-1, 1]) port.push(box(0.1, hPort, 0.1, 'grey', { pos: [X18, DECK + hPort / 2, s * Z18] }), box(0.16, 0.012, 0.16, 'grey', { pos: [X18, DECK + 0.006, s * Z18] }));
+  port.push(box(0.12, 0.12, 2 * Z18 + 0.1, 'grey', { pos: [X18, DECK + hPort + 0.06, 0] }));
   P('18', group(merged(port, 'grey'), box(0.14, 0.03, 0.36, 'rubber', { pos: [X18, DOS_MAT - 0.015, 0] })), [0, 0.4, 0]);
   // 13 — appui de mât : poteau en T à patin caoutchouc, sous la traverse haute du châssis de
   // glissière quand le mât est couché (rotation de 90° autour de l'arbre de basculement).
@@ -227,8 +228,8 @@ export default function P328(api) {
   const h13 = Y13 - 0.002 - 0.012 - 0.012 - DECK;
   const cradle = [box(0.1, h13, 0.1, 'grey', { pos: [X13, DECK + h13 / 2, 0] }), box(0.14, 0.012, 0.2, 'grey', { pos: [X13, DECK + 0.006, 0] }), box(0.14, 0.012, 0.36, 'grey', { pos: [X13, DECK + h13 + 0.006, 0] })];
   P('13', group(merged(cradle, 'grey'), box(0.12, 0.012, 0.34, 'rubber', { pos: [X13, Y13 - 0.008, 0] })), [0, 0.35, 0]);
-  // 39 — tôle du logo (debout sur le bord droit du plateau, face −Z, sous la glissière couchée).
-  P('39', group(merged([box(0.5, 0.2, 0.006, 'grey', { pos: [1.05, DECK + 0.24, -0.47] }), box(0.03, 0.14, 0.03, 'grey', { pos: [0.84, DECK + 0.07, -0.47] }), box(0.03, 0.14, 0.03, 'grey', { pos: [1.26, DECK + 0.07, -0.47] })], 'grey'), at(nameplate(0.44, 0.14, { material: 'white', ink: 'blue' }), [1.05, DECK + 0.24, -0.474], [0, Math.PI, 0])), [0, 0.3, -0.2]);
+  // 39 — tôle du logo, au bord droit du plateau, entre l'appui de mât 18 et un montant (pages 328 et 330), face +Z.
+  P('39', group(merged([box(0.52, 0.25, 0.006, 'grey', { pos: [0.07, 1.075, 0.762] }), box(0.05, 0.52, 0.05, 'grey', { pos: [-0.16, DECK + 0.26, 0.733] }), box(0.5, 0.05, 0.05, 'grey', { pos: [0.08, 1.18, 0.733] })], 'grey'), at(nameplate(0.44, 0.14, { material: 'white', ink: 'blue' }), [0.07, 1.075, 0.766])), [0, 0.3, 0.2]);
 
   // Supports de bancs de distributeurs (3 : 1 section, 4 : 2, 5 : 6, 6 : 8) et plaques de
   // fermeture (42 à 45) : caisson en tôle ouvert, plaque à lumières. Les supports 5 et 6 sont en
@@ -258,8 +259,10 @@ export default function P328(api) {
   const angle = (x, y, z, w, h, d) => merged([box(w, 0.008, d, 'grey', { pos: [x, y + 0.004, z] }), box(w, h, 0.008, 'grey', { pos: [x, y + h / 2, z - d / 2] })], 'grey');
   P('15', angle(-0.3, DECK, 0.62, 0.12, 0.16, 0.1), [0, 0.25, 0.1]);
   P('15', angle(-0.3, DECK, -0.62, 0.12, 0.16, 0.1), [0, 0.25, -0.1]);
-  P('21', merged([box(0.4, 0.6, 0.012, 'grey', { pos: [-0.88, YR1 + 0.3, 0.48] }), box(0.4, 0.012, 0.12, 'grey', { pos: [-0.88, YR1 + 0.6, 0.54] })], 'grey'), [0, 0, 0.3]);
-  P('22', merged([box(0.06, 0.55, 0.01, 'grey', { pos: [-0.7, DECK + 0.27, 0.3] }), box(0.2, 0.01, 0.06, 'grey', { pos: [-0.75, DECK + 0.55, 0.3] })], 'grey'), [0.2, 0.3, 0]);
+  // 21 : tôle verticale de 16 1/2 × 36 po au droit du longeron, x de −1.29 à −0.87 (vue de côté, page 330) : le
+  // moteur du groupe de pompage y est boulonné par ses pattes, arbre vers le bas.
+  P('21', merged([box(0.42, 0.92, 0.012, 'grey', { pos: [-1.08, 0.94, 0.48] }), ...[-0.204, 0.204].map((dx) => box(0.012, 0.92, 0.05, 'grey', { pos: [-1.08 + dx, 0.94, 0.461] }))], 'grey'), [0, 0, 0.3]);
+  P('22', merged([box(0.06, 0.55, 0.01, 'grey', { pos: [-1.0, DECK + 0.27, 0.36] }), box(0.2, 0.01, 0.06, 'grey', { pos: [-1.0, DECK + 0.55, 0.36] })], 'grey'), [0.2, 0.3, 0]);
   P('25', angle(-0.95, 1.05, 0.35, 0.1, 0.06, 0.08), [0.1, 0.25, 0]);
   P('26', angle(-1.65, 0.75, 0.5, 0.1, 0.06, 0.08), [-0.1, 0.2, 0.15]);
   const elec = K.plate(0.4, 0.45, 0.006, 'grey', { holes: [[-0.15, -0.18, 0.005], [0.15, -0.18, 0.005], [-0.15, 0.18, 0.005], [0.15, 0.18, 0.005]] });
@@ -290,8 +293,8 @@ const R = Math.PI / 2;
 const PLACE = [
   ['P346', [0.48, DECK, -0.18], [0, R, 0], [0, 0.3, 0]],
   ['P376', [0.18, DECK, 0.3], [0, R, 0], [0, 0.3, 0]],
-  // Filtres HP sur la poutre des stabilisateurs arrière, entrées vers +Z.
-  ['P350', [-0.8, YR1, 0.22], null, [0, 0.45, 0.25]],
+  // Filtres HP au bord droit, entre le stabilisateur arrière et le plateau (vues de la page 330), entrées vers +Z.
+  ['P350', [-0.68, YR1, 0.6], null, [0, 0.45, 0.25]],
   // Clapets navettes sur la traverse entre les vannes de translation.
   ['P358', [-0.95, YR0 + 0.17, -0.05], null, [0, 0.3, 0]],
   ['P386', [-0.95, YR0 + 0.17, 0.12], null, [0, 0.3, 0]],
@@ -301,6 +304,6 @@ const PLACE = [
   ['P360', [-1.6, 1.1, PLAT.z + 0.03], null, [0, 0.2, 0.3]],
   ['P366', [-1.95, 0.22, -0.3], null, [-0.3, -0.1, 0]],
   ['P374', [-2.0, 0.62, 0.25], [0, -R, 0], [-0.3, 0, 0]],
-  // Traversée DA101 / DA201 sur la plaque du support 4, raccords rapides vers l'extérieur (+Z).
-  ['P388', [1.4, DECK + 0.352, 0.46], null, [0, 0.45, 0]],
+  // Traversée DA101 / DA201 sur la plaque du support 4, raccords rapides vers l'extérieur (−Z).
+  ['P388', [1.4, DECK + 0.352, -0.46], [0, Math.PI, 0], [0, 0.45, 0]],
 ];

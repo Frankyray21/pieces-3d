@@ -3,7 +3,7 @@
 // P010. Décalques de sécurité, trousses d'étiquettes (3 → P014) et de
 // décalques ISO (7 → P020), sangles des faisceaux de boyaux.
 // Repère : celui de la machine P010 (frame.js, machine.js) — X vers l'avant
-// (côté avance), Y vers le haut, +Z côté enrouleur ; pont du porteur à
+// (côté avance), Y vers le haut, +Z à droite (enrouleur à gauche) ; pont du porteur à
 // y = 0.69, mât dressé de x = 2.62 à 3.04 (pied à y = 0.92). P010 insère P012
 // à l'origine, sans rotation : at(api.sub('P012'), [0, 0, 0]) ; P014 et P020
 // sont insérés ici de même.
@@ -12,34 +12,26 @@
 // Faute de dessin, les emplacements sont estimés :
 //  1 — danger poussières (85 × 140 mm, bandeau DANGER) : flanc +Z du mât, en bas,
 //      près du centreur et du dépoussiérage ;
-//  2 — émissions diesel : face +Z du moteur ;
-//  8 — aptitude en pente : longeron +Z, à l'arrière, près du banc de translation ;
-//  9 — procédure d'essai des freins : face +Z du réservoir hydraulique, sous
+//  2 — émissions diesel : flanc gauche du réservoir, près du moteur ;
+//  8 — aptitude en pente : armoire de puissance, face à la plateforme ;
+//  9 — procédure d'essai des freins : même face, sous
 //      le banc de translation ;
 //  4 / 5 / 6 — sangles (8 po ×12, 20 po ×12, sangles caoutchouc ×15) : sur
 //      les boyaux de l'avance tels que feed.js les trace (repère P032 placé
-//      par machine.js : pied du mât en (2.83, 0.6, 0), +Z du mât vers +X) —
+//      par machine.js : pied du mât en (2.86, 0.92, 0), +Z du mât vers +X) —
 //      boucle de boyaux de la tête (39, Ø 32 mm) pour les 8 po, boyaux d'air
 //      2 po (45, 46, 47, Ø 66 mm) pour les 20 po et les sangles caoutchouc,
-//      en alternance. Écart : à reprendre si les boyaux de l'avance changent
-//      de tracé (P032 non encore repris dans parts/).
+//      en alternance ; tracés repris de feed.js (BOYAUX).
 
 import { etiquettes } from './_glissiere_options.js';
 import { GLIS } from './P168.js';
+import { BOYAUX } from '../feed.js';
 
-const DECK = 0.69;
-const FEED = { x: 2.83, y: GLIS[1] - 0.6 }; // pied du mât (P010)
+const FEED = { x: 2.86, y: GLIS[1] - 0.6 }; // pied du mât (P010)
 // Repère du mât (feed.js) → repère machine : rotation de +90° autour de Y.
 const toM = ([x, y, z]) => [FEED.x + z, FEED.y + y, -x];
 
-// Tracés des boyaux de l'avance (feed.js, repère du mât) : points, rayon.
-const AX = 0.565, yAir = 2.42 + 0.147 + 0.305, BK = [0.46, 2.72, 0.4];
-const HOSES = {
-  h39: [[[-0.38, 2.3, AX + 0.04], [-0.5, 1.82, AX + 0.05], [-0.45, 1.2, 0.4], [-0.3, 0.9, 0.3]], 0.016],
-  h45: [[[0.14, yAir, AX + 0.03], [0.3, yAir + 0.02, AX + 0.02], [BK[0], BK[1] + 0.02, BK[2] + 0.06]], 0.033],
-  h47: [[[BK[0] + 0.05, BK[1], BK[2] - 0.06], [0.6, 3.25, 0.15], [0.58, 3.2, -0.25], [0.52, 2.6, -0.32]], 0.033],
-  h46: [[[0.52, 2.6, -0.32], [0.6, 1.6, -0.4], [0.45, 0.4, -0.45], [0.1, 0.02, -0.5]], 0.033],
-};
+const HOSES = BOYAUX; // tracés des boyaux de l'avance (repère du mât) : points, rayon
 
 export default function P012(api) {
   const { THREE, S } = api;
@@ -51,18 +43,18 @@ export default function P012(api) {
   api.part('7', api.sub('P020'), [0, 0, 0]);
 
   // ---------------------------------------------------------------- décalques
-  // 1 — DANGER poussières, 85 × 140 mm : flanc +Z du mât (z 0.23), colonne libre x 2.74.
+  // 1 — DANGER poussières, 85 × 140 mm : flanc +Z du mât (z 0.23), colonne libre x 2.77.
   put('1', L.label({ w: 0.085, h: 0.14, t: 0.0004, bg: 'white', ink: 'black', border: 'black', header: 'danger', pics: [['warn', 'air']], layout: 'v', lines: 4, seed: 1 }),
-    [2.74, FEED.y + 0.55, 0.23], [0, 0, 1], 0.25);
-  // 2 — émissions diesel : face +Z du moteur (z 0.5).
+    [2.77, FEED.y + 0.55, 0.23], [0, 0, 1], 0.25);
+  // 2 — émissions diesel : flanc gauche du réservoir, près du moteur.
   put('2', L.label({ w: 0.1, h: 0.15, t: 0.0004, bg: 'white', ink: 'black', border: 'black', header: 'warning', pics: [['warn', 'air']], lines: 5, seed: 2 }),
-    [-0.6, DECK + 0.39, 0.5], [0, 0, 1], 0.22);
-  // 8 — aptitude en pente : longeron +Z (z 0.68), à l'arrière.
+    [-1.07, 0.9, -0.375], [0, 0, -1], 0.22);
+  // 8 — aptitude en pente : armoire de puissance, face à la plateforme.
   put('8', L.label({ w: 0.15, h: 0.1, t: 0.0004, bg: 'white', ink: 'black', border: 'black', pics: [['plain', 'slope']], layout: 'h', lines: 4, seed: 8 }),
-    [-1.4, 0.665, 0.68], [0, 0, 1], 0.2);
-  // 9 — procédure d'essai des freins : face +Z du réservoir hydraulique (z 0.63).
+    [-1.645, 0.62, 0.07], [-1, 0, 0], 0.2);
+  // 9 — procédure d'essai des freins : armoire de puissance, face à la plateforme.
   put('9', L.label({ w: 0.14, h: 0.12, t: 0.0008, bg: 'white', ink: 'black', border: 'black', header: 'notice', lines: 6, seed: 9 }),
-    [-1.68, DECK + 0.16, 0.63], [0, 0, 1], 0.2);
+    [-1.645, 0.92, -0.2], [-1, 0, 0], 0.2);
 
   // ---------------------------------------------------------------- sangles
   const Yax = new THREE.Vector3(0, 1, 0);
