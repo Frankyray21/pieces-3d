@@ -132,11 +132,14 @@ export class BoyauSouple {
       this.pret = true;
       this._simuler(1.2, 0.9);
     } else if (dt > 0) this._simuler(Math.min(dt, 0.1), this.amorti);
+    else if (this._traceKCol === this._kCol && this._A0.equals(this.A) && this._B0.equals(this.B)) return; // en pause, rien n'a bougé : tube déjà tracé
     else if (this._A0.distanceToSquared(this.A) > 1e-6 || this._B0.distanceToSquared(this.B) > 1e-6) {
       this._simuler(0.15, 0.85); // en pause, un bout a bougé (reprise d'étape, réglage) : la corde se replace
     }
     this._A0.copy(this.A); this._B0.copy(this.B);
     this._tube();
+    this._traceKCol = this._kCol;
+    this.trace = (this.trace || 0) + 1; // change quand la corde a bougé (obstacleBoyau)
   }
 
   // courbe de départ : flèche cherchée par dichotomie (la longueur croît avec h)
@@ -258,7 +261,9 @@ export class BoyauSouple {
       }
     }
     C[na - 1].copy(pts[n]);
-    const t = new THREE.Vector3(), nrm = (this._n ||= new THREE.Vector3(0, 1, 0)), bin = new THREE.Vector3(), v = new THREE.Vector3();
+    const m = this.m, r = this.r, n0 = (this._n ||= new THREE.Vector3(0, 1, 0)), nrm = _c.copy(n0), t = _a, bin = _b;
+    const cs = (this._cs ||= Float64Array.from({ length: 2 * (m + 1) }, (_, i) => (i & 1 ? Math.sin : Math.cos)(((i >> 1) / m) * Math.PI * 2)));
+    const PA = P.array, NA = N.array;
     for (let i = 0; i < na; i++) {
       t.subVectors(C[Math.min(na - 1, i + 1)], C[Math.max(0, i - 1)]);
       if (t.lengthSq() < 1e-12) continue;
@@ -267,13 +272,16 @@ export class BoyauSouple {
         if (Math.abs(nrm.dot(t)) > 0.95) nrm.set(t.y, -t.x, 0);
       }
       nrm.addScaledVector(t, -nrm.dot(t)).normalize();
+      // normale de départ gardée d'un tracé à l'autre : reprendre celle du dernier anneau faisait tourner la gaine sur
+      // elle-même à chaque image, boyau immobile compris
+      if (i === 0) n0.copy(nrm);
       bin.crossVectors(t, nrm);
-      for (let j = 0; j <= this.m; j++) {
-        const a = (j / this.m) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
-        v.copy(nrm).multiplyScalar(c).addScaledVector(bin, s);
-        const q = i * (this.m + 1) + j;
-        N.setXYZ(q, v.x, v.y, v.z);
-        P.setXYZ(q, C[i].x + v.x * this.r, C[i].y + v.y * this.r, C[i].z + v.z * this.r);
+      // (écrit directement dans les tableaux, sinus et cosinus gardés : trois fois plus rapide)
+      const nx = nrm.x, ny = nrm.y, nz = nrm.z, bx = bin.x, by = bin.y, bz = bin.z, cx = C[i].x, cy = C[i].y, cz = C[i].z;
+      for (let j = 0, q = i * (m + 1) * 3; j <= m; j++, q += 3) {
+        const c = cs[2 * j], s = cs[2 * j + 1], x = nx * c + bx * s, y = ny * c + by * s, z = nz * c + bz * s;
+        NA[q] = x; NA[q + 1] = y; NA[q + 2] = z;
+        PA[q] = cx + x * r; PA[q + 1] = cy + y * r; PA[q + 2] = cz + z * r;
       }
     }
     P.needsUpdate = true; N.needsUpdate = true;
@@ -405,14 +413,18 @@ export function obstacleRelief(meshes, zone, pas, yMax) {
 
 /** Un autre boyau souple comme obstacle : un point qui le touche s'en écarte d'un rayon chacun (il passe par-dessus). */
 export function obstacleBoyau(autre) {
-  const ab = new THREE.Vector3(), ap = new THREE.Vector3();
+  const ab = new THREE.Vector3(), ap = new THREE.Vector3(), boite = new THREE.Box3();
+  let trace = -1;
   return (pt, r) => {
     const Q = autre.pts, dm = r + autre.r;
     if (!autre.pret) return;
+    // loin de l'autre boyau (boîte refaite quand il bouge) : rien à faire, ses points ne sont pas parcourus
+    if (trace !== autre.trace) { boite.setFromPoints(Q).expandByScalar(0.3); trace = autre.trace; }
+    if (!boite.containsPoint(pt)) return;
     for (let i = 0; i < Q.length - 1; i++) {
-      const a = Q[i];
-      ap.subVectors(pt, a);
-      if (Math.abs(ap.x) > 0.3 || Math.abs(ap.y) > 0.3 || Math.abs(ap.z) > 0.3) continue;
+      const a = Q[i], dx = pt.x - a.x, dy = pt.y - a.y, dz = pt.z - a.z;
+      if (dx > 0.3 || dx < -0.3 || dy > 0.3 || dy < -0.3 || dz > 0.3 || dz < -0.3) continue;
+      ap.set(dx, dy, dz);
       ab.subVectors(Q[i + 1], a);
       const t = Math.max(0, Math.min(1, ap.dot(ab) / Math.max(ab.lengthSq(), 1e-9)));
       ap.addScaledVector(ab, -t); // du point le plus proche du segment vers pt
