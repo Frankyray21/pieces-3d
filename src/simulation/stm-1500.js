@@ -24,7 +24,9 @@ import { buildProcedural } from '../viewer/assembly.js';
 import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/stm-1500/index.js';
 import { resolve, pose, REST, ROD } from '../models/stm-1500/rig.js';
-import { MECA, HEAD_PORTS, SWIVEL_PORT } from '../models/stm-1500/drill.js';
+import { MECA, HEAD_PORTS, SWIVEL_PORT, toleDuPied } from '../models/stm-1500/drill.js';
+import REFS from '../models/stm-1500/refs.js';
+import { FENTE_2873 } from '../models/stm1500-2873/pine.js';
 import { HEAD_PORT_N } from '../models/stm-1500/head.js';
 import { jambe } from '../models/stm-1500/pose.js';
 import * as shapes from '../viewer/shapes.js';
@@ -119,7 +121,21 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const decor = await chargerPlancher({ qualite, foreuse: 'stm', progres });
   progres(0.1, 'Construction de la foreuse (manuel de pièces)');
   await pause();
-  const modele = buildProcedural(builders, 'P010', { quality: qualite.facettes });
+  // Plaque de pied : la pine d'ancrage du décor (boulon TIME, portée Ø 35 mm) passe dans la fente du haut. Les fentes
+  // du manuel (30 mm de large) étaient trop étroites, la portée mordait dans la tôle : elles sont agrandies à
+  // 46 × 136 mm, comme sur l'unité 2873 (demande de François, 20 décembre).
+  const refPied = REFS.P010['FBRA-002-305BB'];
+  const P010 = (api) => builders.P010({
+    ...api,
+    part(r, obj, ...reste) {
+      if (String(r) === refPied && obj.children?.length) {
+        obj.remove(obj.children[0]);
+        obj.add(toleDuPied(api, { fente: FENTE_2873 }));
+      }
+      return api.part(r, obj, ...reste);
+    },
+  });
+  const modele = buildProcedural({ ...builders, P010 }, 'P010', { quality: qualite.facettes });
   const racine = modele.root;
   const bones = resolve(racine, builders);
   // Jambes de support UM-064-400D (P020, page 1.10) : sur le plancher, le mât basculé est tenu par ses deux jambes,
