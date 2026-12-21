@@ -37,7 +37,10 @@ function listeHorsLigne() {
         }
       };
       lire(dossier, '');
-      const code = Object.keys(bundle).filter((f) => f.startsWith('assets/')).map((f) => `../${f}`);
+      // polices jamais demandées : copies .woff (tous les navigateurs capables de WebGL 2 lisent .woff2) et alphabets
+      // absents des textes en français
+      const inutile = (f) => /\.woff$|-(cyrillic|greek|vietnamese)(-ext)?-/.test(f);
+      const code = Object.keys(bundle).filter((f) => f.startsWith('assets/') && !inutile(f)).map((f) => `../${f}`);
       const autres = ['../equipment/compresseur-r55/modele.glb', '../equipment/surcompresseur-r55/modele.glb', '../equipment/cubex-mri-5200/vitrine.webp',
         '../simulateur-du/modeles/T1_Travailleur.glb']; // aide-foreur et foreur (personnage.js)
       this.emitFile({ type: 'asset', fileName: 'beta-k7r2q9/hors-ligne.json', source: JSON.stringify({ empreinte: emp, fichiers: ['./', ...code, ...publics, ...autres] }) });

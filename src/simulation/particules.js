@@ -68,7 +68,7 @@ export function creerParticules(scene, n = 600) {
   points.frustumCulled = false;
   points.renderOrder = 3;
   scene.add(points);
-  let libre = 0;
+  let libre = 0, vivantes = 0, avantVivantes = 0;
   const alea = (a, b) => a + Math.random() * (b - a);
 
   /** Émet k particules de la sorte s au point p, vitesse v (m/s) ± dispersion d (m/s). */
@@ -91,9 +91,11 @@ export function creerParticules(scene, n = 600) {
 
   /** dt : pas (s) ; sol : hauteur du sol (m). */
   function maj(dt, sol = 0) {
+    vivantes = 0;
     for (let i = 0; i < n; i++) {
       const S = sorte[i];
       if (!S) continue;
+      vivantes++;
       age[i] += dt;
       if (age[i] >= vie[i]) { sorte[i] = null; taille[i] = 0; continue; }
       const k = Math.exp(-S.tr * dt);
@@ -108,6 +110,8 @@ export function creerParticules(scene, n = 600) {
       const f = age[i] / vie[i];
       teinte[i * 4 + 3] = S.a * (f < 0.1 ? f / 0.1 : 1 - Math.max(0, (f - 0.6) / 0.4));
     }
+    if (!vivantes && !avantVivantes) return; // aucune particule : rien à renvoyer à la carte graphique
+    avantVivantes = vivantes;
     geo.attributes.position.needsUpdate = true;
     geo.attributes.taille.needsUpdate = true;
     geo.attributes.teinte.needsUpdate = true;
@@ -116,6 +120,6 @@ export function creerParticules(scene, n = 600) {
   return {
     emettre, maj,
     echelle(h) { mat.uniforms.echelle.value = h; },
-    vider() { sorte.fill(null); taille.fill(0); },
+    vider() { sorte.fill(null); taille.fill(0); avantVivantes = 1; },
   };
 }

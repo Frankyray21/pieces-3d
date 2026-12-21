@@ -404,10 +404,16 @@ export function creerScene(conteneur, qualite) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0d0f12);
   scene.fog = new THREE.FogExp2(0x15171a, 0.055);
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  let reflets = null; // cible de rendu qui porte l'environnement (reflets), à libérer à la fermeture
+  function faireReflets() {
+    const pmrem = new THREE.PMREMGenerator(renderer), salle = new RoomEnvironment();
+    reflets?.dispose();
+    reflets = pmrem.fromScene(salle, 0.04);
+    scene.environment = reflets.texture;
+    pmrem.dispose(); salle.dispose();
+  }
+  faireReflets();
   scene.environmentIntensity = 0.35;
-  pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(45, 1, 0.05, 80);
   camera.position.set(5, 3, 6);
@@ -604,20 +610,32 @@ export function creerScene(conteneur, qualite) {
     camera.fov = w / h < 0.8 ? 58 : 45;
     camera.updateProjectionMatrix();
   }
-  const ro = new ResizeObserver(redimensionner);
-  ro.observe(conteneur);
-  redimensionner();
+  // Changer la taille efface la toile : la scène est redessinée tout de suite, sinon une image noire paraît (rotation de
+  // l'écran, barre d'adresse du téléphone qui se replie).
+  const ro = new ResizeObserver(() => {
+    const t = renderer.getSize(tailleVue);
+    if (t.x === (conteneur.clientWidth || 1) && t.y === (conteneur.clientHeight || 1)) return;
+    redimensionner();
+    reveiller();
+    if (enCours && !prepare && !perdu) rendre(0);
+  });
+  const tailleVue = new THREE.Vector2();
 
   // ---------------------------------------------------------------- boucle
 
   function rendre(dt) {
+    if (renderer.getContext().isContextLost()) return; // contexte perdu, avis pas encore reçu : three lèverait une erreur
+    // Ombres refaites une image sur deux (elles doublent presque les appels de dessin) : un trentième de seconde de
+    // retard au plus, invisible sur des pièces de cette taille. Toujours refaites hors de la boucle (dt = 0).
+    renderer.shadowMap.needsUpdate = dt === 0 || dt > 0.03 || (ombreTour = !ombreTour);
     if (composer) { composer.finition.uniforms.temps.value = horloge.t % 100; composer.render(dt); } else renderer.render(scene, camera);
   }
   // Rendus de préparation (préparer) : programmes compilés d'avance, dans la bonne variante. Avec le post-traitement
   // (qualité haute), la scène est toujours dessinée dans une cible de rendu (couleurs linéaires, sans rendu des tons :
   // l'OutputPass les fait) : ses programmes ne sont pas ceux de la toile. compileAsync, appelé sans cible, compilait
   // ceux de la toile (jamais servis), et les bons se compilaient pendant la première image où l'objet paraissait.
-  let cible1 = null, matPrep = null;
+  let cible1 = null, matPrep = null, ombreTour = false;
+  renderer.shadowMap.autoUpdate = false;
   /** f() appelé avec, pour cible de rendu, une cible d'un pixel quand la scène est dessinée par le post-traitement. */
   function surCible(f) {
     if (!composer) return f();
@@ -640,6 +658,7 @@ export function creerScene(conteneur, qualite) {
     scene.add(o);
     scene.overrideMaterial = gtao ? gtao.normalMaterial : (matPrep ||= new THREE.MeshBasicMaterial());
     renderer.setRenderTarget(cible1 ||= new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType }));
+    renderer.shadowMap.needsUpdate = true;
     try {
       renderer.render(scene, camera);
     } finally {
@@ -648,11 +667,158 @@ export function creerScene(conteneur, qualite) {
       scene.remove(o);
       for (const [c, m] of masques) c.layers.mask = m;
       for (const [c, f] of fixes) c.frustumCulled = f;
+      ombreTour = false; // la carte d'ombre, dessinée avec o seul, est refaite à l'image suivante
+      reveiller();
     }
   }
   const majs = new Set();
   let enCours = true, dernier = performance.now(), prepare = false, tDessin = 0, tMesure = 0;
-  const horloge = { t: 0 };
+  const horloge = { t: 0, pose: 0 }; // pose : temps donné aux machines, arrêté en pause (rien ne vibre ni ne respire)
+
+  // ---------------------------------------------------------------- repos : rien ne bouge, rien n'est redessiné
+
+  // Simulation en pause et vue immobile : redessiner 60 fois par seconde la même image vide la batterie et chauffe le
+  // téléphone. Un relevé de la scène (places, visibilité, matières, lumières, caméra) dit si l'image
+  // changerait. Pareil : pas de nouveau dessin, et l'état n'est relu que 10 fois par seconde. Un toucher, une touche
+  // ou un clic réveille la boucle tout de suite pour une seconde. Par sûreté, une image est quand même dessinée chaque
+  // seconde.
+  const REPOS = { calme: 1000, relire: 100, filet: 1000, essai: 500, ecart: 250 }; // ms (valeurs non validées)
+  let empPrec = false, repos = false, tReveil = performance.now(), tRelu = 0, tVu = 0, tEssai = 0, tPrec = 0;
+  const reveiller = () => { tReveil = performance.now(); repos = false; empPrec = false; };
+  const GESTES = ['pointerdown', 'pointermove', 'pointerup', 'wheel', 'touchmove', 'keydown', 'keyup', 'click'];
+  for (const g of GESTES) window.addEventListener(g, reveiller, { capture: true, passive: true });
+  // En pause, le temps donné aux machines s'arrête : la foreuse ne vibre plus et les aiguilles ne tremblent plus (elles
+  // continuaient). Il repart un instant après une commande (étape changée…), pour que les boyaux et les aiguilles se
+  // posent, et tant que la séquence de la coupe joue (son manomètre est répété sur la console).
+  let enPause = () => false, tAction = 0;
+  const REPLACER = 700; // ms (valeur non validée)
+  const agir = (ev) => { if (ev.target !== renderer.domElement) tAction = performance.now(); };
+  window.addEventListener('click', agir, true);
+  window.addEventListener('keydown', agir, true);
+
+  let releve = [], nR = 0, repere = [], nRep = 0; // valeurs relevées à cette image ; celles de l'image de référence
+  const mele = (x) => { releve[nR++] = x; };
+  const sommes = new WeakMap(); // attribut réécrit → { version, somme } : réécrit à l'identique, il ne compte pas
+  function somme(a) {
+    let e = sommes.get(a);
+    if (!e) sommes.set(a, e = { version: -1, somme: 0 });
+    if (e.version !== a.version) {
+      const T = a.array;
+      let h = 0;
+      for (let i = 0; i < T.length; i++) h = (Math.imul(h, 31) + Math.round(T[i] * 1e4)) | 0;
+      e.version = a.version; e.somme = h;
+    }
+    return e.somme;
+  }
+  function meleMatiere(m) {
+    const c = m.color, em = m.emissive;
+    if (c) { mele(c.r); mele(c.g); mele(c.b); }
+    if (em) { mele(em.r); mele(em.g); mele(em.b); mele(m.emissiveIntensity); }
+    mele(m.opacity); mele(m.id); mele(m.version);
+    if (m.map) { mele(m.map.id); mele(m.map.version); mele(m.map.offset.x); mele(m.map.offset.y); }
+    if (m.emissiveMap) mele(m.emissiveMap.version);
+    if (m.uniforms) for (const k in m.uniforms) {
+      const v = m.uniforms[k].value;
+      if (typeof v === 'number') mele(v); else if (v?.isColor) { mele(v.r); mele(v.g); mele(v.b); } else if (v?.isVector3) { mele(v.x); mele(v.y); mele(v.z); }
+    }
+  }
+  function meleObjet(o) {
+    if (!o.visible) return;
+    mele(o.id);
+    if (o.matrixAutoUpdate) {
+      const p = o.position, q = o.quaternion, e = o.scale;
+      mele(p.x); mele(p.y); mele(p.z); mele(q.x); mele(q.y); mele(q.z); mele(q.w); mele(e.x); mele(e.y); mele(e.z);
+    } else for (let i = 0, M = o.matrix.elements; i < 15; i++) mele(M[i]);
+    if (o.isLight) { mele(o.intensity); mele(o.color.r); mele(o.color.g); mele(o.color.b); }
+    const g = o.geometry;
+    if (g) {
+      // (sommets réécrits des boyaux : non lus, ils ne bougent en pause que si leurs raccords bougent)
+      mele(g.id);
+      if (g.drawRange.count !== Infinity) { mele(g.drawRange.start); mele(g.drawRange.count); }
+      if (g.attributes.teinte?.version) mele(somme(g.attributes.teinte)); // particules
+      if (o.instanceMatrix) { mele(o.count); mele(somme(o.instanceMatrix)); }
+      if (o.morphTargetInfluences) for (const x of o.morphTargetInfluences) mele(x);
+      if (Array.isArray(o.material)) o.material.forEach(meleMatiere); else if (o.material) meleMatiere(o.material);
+    }
+    for (const c of o.children) meleObjet(c);
+  }
+  /** Relève ce que montrerait l'image : places, matières, lumières, caméra. */
+  function relever() {
+    nR = 0;
+    const p = camera.position, q = camera.quaternion;
+    mele(p.x); mele(p.y); mele(p.z); mele(q.x); mele(q.y); mele(q.z); mele(q.w); mele(camera.fov); mele(camera.aspect);
+    mele(renderer.domElement.width); mele(renderer.domElement.height); mele(renderer.toneMappingExposure); mele(gtao?.enabled ? 1 : 0);
+    meleObjet(scene);
+  }
+  /** Le relevé est-il celui de la référence ? (à 1 mm près : la vibration du marteau, tirée au hasard, ne compte pas) */
+  function pareil() {
+    if (nR !== nRep) return false;
+    for (let i = 0; i < nR; i++) if (Math.abs(releve[i] - repere[i]) > 0.00125) return false;
+    return true;
+  }
+  const garder = () => { [releve, repere] = [repere, releve]; nRep = nR; };
+  /** Faut-il dessiner cette image ? */
+  function aDessiner(now) {
+    if (tremble > 0 || !enPause()) { empPrec = repos = false; return true; } // en marche : toujours
+    if (!repos && (now - tReveil < REPOS.calme || now - tEssai < REPOS.essai)) return true;
+    if (!repos && empPrec && now - tPrec < REPOS.ecart) return true;
+    relever();
+    if (repos) {
+      if (!pareil()) { reveiller(); tAction = now; return true; }
+      return now - tVu >= REPOS.filet;
+    }
+    // deux relevés pareils, pris à un quart de seconde d'écart : au repos
+    if (!empPrec) { empPrec = true; tPrec = now; garder(); } else if (pareil()) { repos = true; empPrec = false; } else { empPrec = false; tEssai = now; }
+    return true;
+  }
+
+  // Écran de simulation : la coupe du trou a sa propre animation (séquence), même en pause ; agrandie, elle cache la vue.
+  const ecranSim = conteneur.closest('.sm-sim');
+  const surPret = (ev) => { enPause = ev.detail?.enPause || enPause; };
+  ecranSim?.addEventListener('sim:pret', surPret);
+  const fige = (now) => enPause() && now - tAction > REPLACER && !(coupeOuverte() && ecranSim.querySelector('.sm-seq:not([hidden])'));
+  const coupeOuverte = () => !!ecranSim?.classList.contains('avec-coupe');
+  const vueCachee = () => coupeOuverte() && !!ecranSim.querySelector('.sm-coupe.grande');
+
+  // ---------------------------------------------------------------- contexte graphique perdu
+
+  // Un téléphone peut reprendre la carte graphique (mémoire pleine, autre application) : la vue devenait noire sans
+  // rien dire. three refait ses ressources quand le navigateur rend le contexte ; l'environnement des reflets, dessiné
+  // une seule fois, est refait ici. Un avis le dit, avec un bouton pour recharger si l'affichage ne revient pas.
+  let perdu = false, avis = null, tAvis = 0;
+  const surPerte = (ev) => {
+    ev.preventDefault();
+    perdu = true;
+    avis = document.createElement('div');
+    avis.setAttribute('role', 'alert');
+    avis.style.cssText = 'position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:12px;padding:24px;text-align:center;background:#0d0f12;color:#e9eef4;font:600 16px/1.4 "IBM Plex Sans",system-ui,sans-serif';
+    const texte = document.createElement('p');
+    texte.style.margin = '0';
+    texte.textContent = 'Affichage 3D interrompu. Il se rétablit…';
+    avis.append(texte);
+    conteneur.append(avis);
+    tAvis = setTimeout(() => {
+      texte.textContent = 'L\'affichage 3D ne revient pas.';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sm-btn primaire';
+      b.textContent = 'Recharger';
+      b.addEventListener('click', () => location.reload());
+      avis?.append(b);
+    }, 4000);
+  };
+  const surRetour = () => {
+    perdu = false;
+    clearTimeout(tAvis);
+    avis?.remove();
+    avis = null;
+    faireReflets();
+    reveiller();
+    tDessin = tMesure = 0;
+    dernier = performance.now();
+  };
+  renderer.domElement.addEventListener('webglcontextlost', surPerte);
+  renderer.domElement.addEventListener('webglcontextrestored', surRetour);
 
   // Allègement automatique : si les images restent lentes (plus de 40 ms en moyenne sur 1,5 s, moins de 25 images
   // par seconde), on allège par paliers, un à la fois : rapport de pixels 1,25, puis 1, puis sans occlusion ambiante
@@ -682,7 +848,7 @@ export function creerScene(conteneur, qualite) {
     paliers.push({ faire: () => facteurParticules > 0.5 && ((facteurParticules = 0.5), true), defaire: () => { facteurParticules = 1; } });
     if (qualite.appareil === 'telephone') paliers.push({ faire: () => !plafondPalier && ((plafondPalier = true), true), defaire: () => { plafondPalier = false; } });
   }
-  function ombre(n) { projecteur.shadow.mapSize.set(n, n); projecteur.shadow.map?.dispose(); projecteur.shadow.map = null; }
+  function ombre(n) { projecteur.shadow.mapSize.set(n, n); projecteur.shadow.map?.dispose(); projecteur.shadow.map = null; ombreTour = false; }
   const allege = {
     palier: 0, faits: [], sens: null, attente: 2.5, duree: 0, somme: 0, n: 0,
     haut: { duree: 0, somme: 0, n: 0 }, rechutes: 0, depuisRemontee: Infinity, ips: null,
@@ -739,7 +905,10 @@ export function creerScene(conteneur, qualite) {
     if (!enCours) return;
     requestAnimationFrame(image);
     // page cachée, ou préparation de l'affichage (compilation sous l'écran de chargement) : rien n'est dessiné
-    if (document.hidden || prepare) { dernier = now; tDessin = tMesure = 0; return; }
+    if (document.hidden || prepare || perdu) { dernier = now; tDessin = tMesure = 0; return; }
+    // au repos : l'état n'est relu que 10 fois par seconde (sauf coupe ouverte : elle garde son rythme)
+    if (repos && !coupeOuverte() && now - tRelu < REPOS.relire) return;
+    tRelu = now;
     // mesure pour l'allègement : temps écoulé depuis la dernière image dessinée (voir adapter())
     if (tDessin) {
       adapter(Math.max(0, (now - tDessin) / 1000), tMesure ? Math.max(0, (now - tMesure) / 1000) : 0);
@@ -753,7 +922,8 @@ export function creerScene(conteneur, qualite) {
     const dt = Math.min(0.1, brut);
     dernier = now;
     horloge.t += dt;
-    for (const f of majs) f(dt, horloge.t);
+    if (!fige(now)) horloge.pose += dt;
+    for (const f of majs) f(dt, horloge.pose);
     majClavier(dt, majRapide);
     // Caméra : vue visée (rapprochement amorti, indépendant du nombre d'images par seconde), puis suivi.
     const k = 1 - Math.exp(-dt * 3.2);
@@ -770,6 +940,9 @@ export function creerScene(conteneur, qualite) {
     controls.update();
     // La caméra reste dans la galerie (jamais derrière le roc).
     borner(camera.position);
+    // Rien n'a changé depuis la dernière image, ou coupe agrandie devant la vue (10 images/s suffisent dans ses marges).
+    if (vueCachee() ? now - tVu < 100 : !aDessiner(now)) { tDessin = tMesure = 0; return; }
+    tVu = now;
     // Tremblement (marteau, moteur) : petit décalage aléatoire de la caméra, retiré après le rendu.
     if (tremble > 0) {
       decalage.set((Math.random() - 0.5), (Math.random() - 0.5), (Math.random() - 0.5)).multiplyScalar(tremble);
@@ -778,15 +951,18 @@ export function creerScene(conteneur, qualite) {
     rendre(dt);
     if (tremble > 0) camera.position.sub(decalage);
     tDessin = now;
+    if (repos || vueCachee()) { tDessin = tMesure = 0; return; } // image isolée : sa durée ne dit rien de la vitesse
     compte.images++; compte.duree += brut;
     if (compte.duree >= 2) { allege.ips = compte.images / compte.duree; compte.images = 0; compte.duree = 0; }
   }
+  redimensionner();
+  ro.observe(conteneur);
   requestAnimationFrame(image);
 
   return {
     renderer, scene, camera, controls, projecteur, appoint, hemi,
     allerA,
-    suivre(f) { suivre = f; },
+    suivre(f) { suivre = f; reveiller(); },
     /** f() appelée quand on se déplace au clavier. */
     surDeplacement(f) { surDeplacement = f; },
     trembler(a) { tremble = calme.matches ? 0 : a; },
@@ -832,6 +1008,7 @@ export function creerScene(conteneur, qualite) {
       if (!enCours) return;
       try { rendre(0); } catch { /* l'image suivante réessaie */ }
       prepare = false;
+      reveiller();
       dernier = performance.now();
       allege.attente = 2.5; allege.duree = 0; allege.somme = 0; allege.n = 0;
       allege.haut.duree = 0; allege.haut.somme = 0; allege.haut.n = 0;
@@ -857,7 +1034,7 @@ export function creerScene(conteneur, qualite) {
         palier: allege.palier, paliers: paliers.length, sens: allege.sens, faits: allege.faits.slice(),
         ips: allege.ips === null ? null : Math.round(allege.ips * 10) / 10, rechutes: allege.rechutes, auto: qualite.auto,
         dpr: renderer.getPixelRatio(), gtao: gtao ? gtao.enabled : null, ombre: projecteur.shadow.mapSize.x,
-        particules: facteurParticules, plafond: plafondPalier || batterieFaible ? 30 : null, batterieFaible,
+        particules: facteurParticules, plafond: plafondPalier || batterieFaible ? 30 : null, batterieFaible, repos,
       };
     },
     detruire() {
@@ -872,12 +1049,35 @@ export function creerScene(conteneur, qualite) {
       window.removeEventListener('keydown', suivreMaj);
       window.removeEventListener('keyup', suivreMaj);
       renderer.domElement.removeEventListener('wheel', molette);
+      window.removeEventListener('click', agir, true);
+      window.removeEventListener('keydown', agir, true);
+      ecranSim?.removeEventListener('sim:pret', surPret);
+      for (const g of GESTES) window.removeEventListener(g, reveiller, { capture: true });
+      renderer.domElement.removeEventListener('webglcontextlost', surPerte);
+      renderer.domElement.removeEventListener('webglcontextrestored', surRetour);
+      clearTimeout(tAvis);
+      avis?.remove();
       scene.traverse((o) => {
         o.geometry?.dispose?.();
-        for (const m of [].concat(o.material || [])) { for (const v of Object.values(m)) if (v?.isTexture) v.dispose(); m.dispose?.(); }
+        for (const m of [].concat(o.material || [])) {
+          for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+          for (const u of Object.values(m.uniforms || {})) if (u?.value?.isTexture) u.value.dispose();
+          m.dispose?.();
+        }
+        o.skeleton?.dispose?.();
+        if (o.isLight || o.isInstancedMesh) o.dispose?.(); // carte d'ombre, matrices des copies
       });
+      for (const p of composer?.passes || []) p.dispose?.();
       composer?.dispose?.();
+      cible1?.dispose();
+      matPrep?.dispose();
+      reflets.dispose();
       renderer.dispose();
+      // le contexte est rendu au navigateur tout de suite : sans cela, chaque simulation ouverte (ou changement de
+      // qualité) en gardait un, et le navigateur coupe les plus vieux au-delà de 16 (moins sur téléphone)
+      renderer.forceContextLoss();
+      majs.clear();
+      suivre = surDeplacement = null;
       renderer.domElement.remove();
     },
   };
