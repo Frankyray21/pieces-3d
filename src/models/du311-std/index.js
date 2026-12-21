@@ -10,6 +10,7 @@ import { P022 } from './decals.js';
 import { cheminBoucle, ALVEOLES } from './parts/P104.js';
 import { cheminDTH } from './parts/P138.js';
 import parts from './parts/index.js';
+import { peints, HORS_ROUGE_STD } from '../du311/peinture.js';
 
 // Sandvik DU311 s/n 10703. Machine complète (P010) modélisée : porteur sur
 // roues (P208), pont arrière (P416), glissière (P164), MCP (P156), avance 6 pi
@@ -51,7 +52,7 @@ function P050(api) {
   });
 }
 
-export default {
+export default peints({
   ...reuse(tk, TVK),
   P050,
   P208,
@@ -63,7 +64,7 @@ export default {
   P020,
   P022,
   ...parts,
-};
+}, HORS_ROUGE_STD);
 
 // Vue d'ensemble du site : les grands ensembles simplifiés (porteur, pont
 // arrière, glissière, avance) s'affichent d'abord, puis src/main.js les
@@ -71,4 +72,4 @@ export default {
 // L'avance simplifiée porte déjà les vrais tracés de boyaux : les sangles et colliers de la finition (P020) ne flottent
 // pas dans le vide en attendant la version détaillée.
 const avanceSimple = (api, opts) => P028(api, { ...opts, boyaux: { boucle: cheminBoucle, alveoles: ALVEOLES, dth: cheminDTH } });
-export const overview = { root: 'P010', quality: 0.5, builders: { P208, P416, P164, P028: avanceSimple } };
+export const overview = { root: 'P010', quality: 0.5, builders: peints({ P208, P416, P164, P028: avanceSimple }, HORS_ROUGE_STD) };

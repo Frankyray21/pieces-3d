@@ -20,7 +20,7 @@ const X0 = -4.4, X1 = -2.755, YB = 0.48, YT = 1.0, Z = 0.86, T = 0.025;
 const WIN = { x0: -4.0, x1: -3.29, y0: 0.53, y1: 0.96 }; // fenêtre d'accès des flancs
 
 export default function P420(api) {
-  const { box, extrude, plate, bolt, weld, merged, at, group } = api.S;
+  const { box, extrude, plate, ring, bolt, weld, merged, at, group } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const zi = Z - T / 2; // face intérieure des flancs
 
@@ -57,6 +57,10 @@ export default function P420(api) {
     at(plate(X1 - X0 - 0.06, 2 * zi, 0.02, 'lightGrey', { holes: drains }), [(X0 + X1) / 2, 0.49, 0]),
     at(box(0.05, YT - YB, 2 * zi, 'lightGrey'), [X1 - 0.025, (YT + YB) / 2, 0]),
     at(box(0.05, YT - 0.62, 2 * zi, 'lightGrey'), [X0 + 0.025, (YT + 0.62) / 2, 0]),
+    // pare-chocs : plat épais à bouts arrondis débordant des flancs, douille des supports de flexibles à chaque bout
+    // (P488 repère 9, posés à x = X0 − 0.06, z = ±0.93)
+    at(plate(0.13, 2.04, 0.07, 'lightGrey', { r: 0.05 }), [X0 - 0.06, 0.9, 0]),
+    ...[1, -1].map((s) => at(ring(0.047, 0.0305, 0.15, 'lightGrey', { seg: 28 }), [X0 - 0.06, 0.875, s * 0.93])),
     channel(-4.3), channel(-3.68),
     lug(-4.3, 0.8), lug(-4.3, -0.8), lug(-2.9, 0.8), lug(-2.9, -0.8),
     // about avant : huit vis H 3/4 × 2 1/2 dans l'about du châssis arrière du porteur

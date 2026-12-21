@@ -56,7 +56,7 @@ const DOS_MAT = PIVOT[1] + 0.7;
 
 export default function P328(api) {
   const { THREE, S } = api;
-  const { box, cyl, lathe, merged, group, at, tube, nameplate } = S;
+  const { box, cyl, lathe, merged, group, at, tube } = S;
   const K = kit(api);
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const sub = (id, pos, rot, e, scale) => P(REF[id], at(api.sub(id), pos, rot, scale), e);
@@ -229,7 +229,7 @@ export default function P328(api) {
   const cradle = [box(0.1, h13, 0.1, 'grey', { pos: [X13, DECK + h13 / 2, 0] }), box(0.14, 0.012, 0.2, 'grey', { pos: [X13, DECK + 0.006, 0] }), box(0.14, 0.012, 0.36, 'grey', { pos: [X13, DECK + h13 + 0.006, 0] })];
   P('13', group(merged(cradle, 'grey'), box(0.12, 0.012, 0.34, 'rubber', { pos: [X13, Y13 - 0.008, 0] })), [0, 0.35, 0]);
   // 39 — tôle du logo, au bord droit du plateau, entre l'appui de mât 18 et un montant (pages 328 et 330), face +Z.
-  P('39', group(merged([box(0.52, 0.25, 0.006, 'grey', { pos: [0.07, 1.075, 0.762] }), box(0.05, 0.52, 0.05, 'grey', { pos: [-0.16, DECK + 0.26, 0.733] }), box(0.5, 0.05, 0.05, 'grey', { pos: [0.08, 1.18, 0.733] })], 'grey'), at(nameplate(0.44, 0.14, { material: 'white', ink: 'blue' }), [0.07, 1.075, 0.766])), [0, 0.3, 0.2]);
+  P('39', group(merged([box(0.52, 0.25, 0.006, 'grey', { pos: [0.07, 1.075, 0.762] }), box(0.05, 0.52, 0.05, 'grey', { pos: [-0.16, DECK + 0.26, 0.733] }), box(0.5, 0.05, 0.05, 'grey', { pos: [0.08, 1.18, 0.733] })], 'grey')), [0, 0.3, 0.2]);
 
   // Supports de bancs de distributeurs (3 : 1 section, 4 : 2, 5 : 6, 6 : 8) et plaques de
   // fermeture (42 à 45) : caisson en tôle ouvert, plaque à lumières. Les supports 5 et 6 sont en

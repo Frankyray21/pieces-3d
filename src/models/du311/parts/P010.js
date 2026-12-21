@@ -12,13 +12,14 @@
 //     repère machine (insérés à l'origine).
 //   4 châssis complet (P186) : à l'origine.
 
+import { peint, HORS_ROUGE } from '../peinture.js';
 import { GLIS } from './P168.js';
 import { sansInternes, tasser } from './_ensemble.js';
 
 const SLIDE_FLANGE = { x: 2.577, y: GLIS[1] }; // face d'appui de la MCP, axe de l'actionneur (P168)
 const FEED = { x: 2.86, y: GLIS[1] - 0.6 }; // pied du mât (barres de guidage dans les patins de la MCP)
 
-export default function P010(api) {
+function P010(api) {
   const { THREE } = api;
   // Machine entière : facettes un peu réduites et détails de moins de 5 mm tassés (filets, chanfreins de vis),
   // pièces internes des vérins et de l'actionneur retirées.
@@ -48,3 +49,5 @@ export default function P010(api) {
   P('6', api.sub('P012'), [0, 0.3, 0.45]);
   return { view: { dir: [1.1, 0.55, 1.3] } };
 }
+
+export default peint('P010', P010, HORS_ROUGE);
