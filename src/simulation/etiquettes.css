@@ -1,7 +1,7 @@
 /* Étiquettes 3D des organes (etiquettes.js) : calque au-dessus du canevas, sous les panneaux de l'écran (z-index 3 et
    plus). Seules les pastilles et la fiche reçoivent les clics : la vue se tourne partout ailleurs.
    --et-haut, --et-bas : bandes gardées libres pour la fiche (barre du haut, étape et commandes du bas). */
-.et-calque { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; --et-haut: 70px; --et-bas: 150px; }
+.et-calque { position: absolute; inset: 0; z-index: 2; pointer-events: none; overflow: hidden; --et-haut: 70px; --et-bas: 120px; }
 .et-calque[hidden] { display: none; }
 .et-point, .et-trait, .et-nom, .et-fiche { position: absolute; left: 0; top: 0; will-change: transform; }
 .et-point { width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px rgba(13,17,22,.85), 0 0 6px rgba(0,0,0,.6); }

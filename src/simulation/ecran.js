@@ -32,12 +32,18 @@ const DATE_VERSION = typeof __VERSION_DATE__ !== 'undefined' ? __VERSION_DATE__ 
 const attendre = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 const CLE_AIDE = 'pieces3d.simulation.aide-vue';
 const CLE_QUIZ = 'pieces3d.simulation.quiz';
+// ordinateur et tablette : texte de l'étape et mesures, dépliés ('1') ou repliés ('0')
+const CLE_TEXTE = 'pieces3d.simulation.texte-etape';
+const CLE_MESURES = 'pieces3d.simulation.mesures';
 const lire = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 // Profondeur du trou au départ (foreuses au diamant) : préférence gardée ; l'adresse +prof150 reste prioritaire.
 const CLE_PROF = 'sm-profondeur-depart';
 const PROF_DEFAUT = 150;
 const PROFS = [[0, 'Collet (0 m)'], [150, '150 m'], [300, '300 m'], [600, '600 m']];
 const ecrire = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* stockage bloqué */ } };
+/** Titre de la barre : le modèle reste seul quand la place manque (« Foreuse au diamant » est mis dans .sm-famille). */
+const titreCourt = (M) => (M.modele && M.titre.includes(M.modele)
+  ? M.titre.split(M.modele).map((t) => (t ? `<span class="sm-famille">${esc(t)}</span>` : '')).join(esc(M.modele)) : esc(M.titre));
 /** Nom de fichier sans accents ni espaces. */
 const nomFichier = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -67,6 +73,8 @@ const ICONES = {
   capture: I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   lien: I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
   demo: I('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M10 8.5v5l4.5-2.5z" fill="currentColor" stroke="none"/><path d="M8 21h8"/>'),
+  masquer: I('<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.4 7.6A16.6 16.6 0 0 0 2.5 12s3.5 6 9.5 6a9.6 9.6 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
+  afficher: I('<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/>'),
   aide: I('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17.2v.3"/>'),
 };
 
@@ -80,6 +88,7 @@ const RACCOURCIS = [
   ['T', 'Suivre la tête'],
   ['E', 'Étiquettes des organes'],
   ['C', 'Coupe du trou'],
+  ['H', 'Masquer ou montrer l\'interface'],
   ['F', 'Plein écran'],
   ['M', 'Son'],
   ['?', 'Aide'],
@@ -105,13 +114,16 @@ function monter(app, id, options, relancer) {
     <div class="sm-parole" id="parole" aria-hidden="true" hidden><small id="paroleQui"></small><span id="paroleTxt"></span></div>
     <header class="sm-barre">
       <a class="sm-retour" href="#" aria-label="Retour aux simulations">${ICONES.prec}<span>Simulations</span></a>
-      <div class="sm-titre"><strong>${esc(M.titre)}</strong><span id="sous"></span></div>
+      <div class="sm-titre"><strong>${titreCourt(M)}</strong><span id="sous"></span></div>
       <div class="sm-barre-outils">
         <span class="sm-version" title="Version du site${DATE_VERSION ? ` (publiée le ${esc(DATE_VERSION)})` : ''}">v${esc(VERSION)}</span>
+        <button type="button" class="sm-btn sm-icone" id="masquer" aria-label="Masquer l'interface" title="Masquer l'interface (H)">${ICONES.masquer}</button>
         <button type="button" class="sm-btn sm-icone" id="plein" aria-pressed="false" aria-label="Plein écran" title="Plein écran (F)" hidden>${ICONES.plein}</button>
         <button type="button" class="sm-btn sm-icone" id="reglages" aria-expanded="false" aria-controls="panReglages" aria-haspopup="dialog" title="Réglages">${ICONES.reglages}<span>Réglages</span></button>
       </div>
     </header>
+
+    <button type="button" class="sm-btn sm-afficher" id="afficher" title="Afficher l'interface (H ou Échap)" hidden>${ICONES.afficher}<span>Afficher l'interface</span></button>
 
     <section class="sm-mesures" id="mesures" aria-label="Mesures" hidden>
       <button type="button" class="sm-mesures-tete" id="mesTete" aria-expanded="true" aria-controls="mesListe">
@@ -142,12 +154,12 @@ function monter(app, id, options, relancer) {
           <button type="button" class="sm-btn sm-icone sm-large" data-nav="prec" aria-label="Étape précédente" title="Étape précédente (←)">${ICONES.prec}</button>
           <button type="button" class="sm-btn primaire" id="lecture" title="Lecture ou pause (Espace)"><span id="lectureIco">${ICONES.pause}</span><span id="lectureTxt">Pause</span></button>
           <button type="button" class="sm-btn sm-icone sm-large" data-nav="suiv" aria-label="Étape suivante" title="Étape suivante (→)">${ICONES.suiv}</button>
-          <button type="button" class="sm-btn" id="pasapas" aria-pressed="false" title="Pause à la fin de chaque étape">${ICONES.pas}<span>Pas à pas</span></button>
-          <button type="button" class="sm-btn" id="repeter" aria-pressed="false" title="L'étape en cours rejoue en boucle">${ICONES.repeter}<span>Répéter l'étape</span></button>
+          <button type="button" class="sm-btn" id="pasapas" aria-pressed="false" aria-label="Pas à pas" title="Pas à pas : pause à la fin de chaque étape">${ICONES.pas}<span>Pas à pas</span></button>
+          <button type="button" class="sm-btn" id="repeter" aria-pressed="false" aria-label="Répéter l'étape" title="Répéter : l'étape en cours rejoue en boucle">${ICONES.repeter}<span>Répéter</span></button>
         </div>
         <div class="sm-defile" id="defile">
-          <div class="sm-vitesse" id="vitesse" role="group" aria-labelledby="vitNom" aria-describedby="vitNote">
-            <span class="sm-vitesse-nom"><span id="vitNom">Vitesse du forage</span><small id="vitNote">manœuvres en temps réel</small></span>
+          <div class="sm-vitesse" id="vitesse" role="group" aria-labelledby="vitNom" aria-describedby="vitNote" title="Vitesse du forage ; les manœuvres restent en temps réel">
+            <span class="sm-vitesse-nom"><span id="vitNom">Vitesse<span class="sm-long"> du forage</span></span><small id="vitNote">manœuvres en temps réel</small></span>
             <span class="sm-segments" id="accel"></span>
           </div>
           <div class="sm-vues" role="group" aria-label="Vues">
@@ -163,7 +175,7 @@ function monter(app, id, options, relancer) {
     <p class="sm-cache" id="annonce" aria-live="polite" aria-atomic="true"></p>
 
     <div class="sm-voile" id="voile" hidden></div>
-    <div class="sm-panneau" id="panReglages" role="dialog" aria-modal="false" aria-labelledby="regTitre" hidden>
+    <div class="sm-panneau" id="panReglages" role="dialog" aria-modal="true" aria-labelledby="regTitre" hidden>
       <div class="sm-panneau-tete"><h2 id="regTitre">Réglages</h2><button type="button" class="sm-btn sm-icone" data-fermer aria-label="Fermer les réglages">${ICONES.fermer}</button></div>
       <div class="sm-reglage">
         <span id="sonNom">Son de la machine</span>
@@ -233,6 +245,7 @@ function monter(app, id, options, relancer) {
         <strong class="sm-chargement-titre">${esc(M.titre)}</strong>
         <div class="sm-jauge" role="progressbar" aria-label="Chargement de la simulation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chJaugeBarre"><i id="chJauge"></i></div>
         <p id="chTexte" aria-live="polite">Chargement…</p>
+        <a class="sm-chargement-retour" href="#">Retour aux simulations</a>
         <div class="sm-erreur" id="chErreur" hidden>
           <p><strong>La simulation n'a pas pu se charger.</strong> Vérifiez la connexion, puis réessayez.</p>
           <p class="sm-erreur-detail" id="chDetail"></p>
@@ -285,7 +298,8 @@ function monter(app, id, options, relancer) {
   // profondeur du trou au départ : adresse (+prof150), sinon la préférence gardée, sinon 150 m
   const oProf = options.map((o) => /^prof(\d+)$/.exec(o)).find(Boolean);
   const profGardee = lire(CLE_PROF);
-  const profDepart = oProf ? Number(oProf[1]) : profGardee != null && Number.isFinite(Number(profGardee)) ? Number(profGardee) : PROF_DEFAUT;
+  const profDepart = oProf ? Math.min(3000, Number(oProf[1])) : profGardee != null && Number.isFinite(Number(profGardee)) ? Number(profGardee) : PROF_DEFAUT;
+  const sim = app.querySelector('.sm-sim');
 
   (async () => {
   let mod, m;
@@ -381,12 +395,30 @@ function monter(app, id, options, relancer) {
   $$('[data-nav]').forEach((b) => b.addEventListener('click', () => (b.dataset.nav === 'prec' ? precedente() : suivante())));
   // téléphone en paysage : peu de hauteur, le texte de l'étape et les mesures ne s'ouvrent pas en même temps
   const basEcran = matchMedia('(max-height: 500px)');
+  const compact = matchMedia('(max-width: 720px), (max-height: 500px)');
+  // coupe du trou ouverte sur un écran bas : la carte de l'étape passe à droite, sous les mesures (même règle)
+  const etroit = () => basEcran.matches || (!compact.matches && sim.classList.contains('avec-coupe') && innerHeight <= 900);
   const deplierEtape = (ouvert) => {
     $('#etDeplier').setAttribute('aria-expanded', String(ouvert));
+    $('#etDeplier').title = ouvert ? 'Replier le texte de l\'étape' : 'Lire le texte de l\'étape';
     $('#etape').classList.toggle('deplie', ouvert);
-    if (ouvert && basEcran.matches) deplierMesures(false);
+    if (ouvert && etroit()) deplierMesures(false);
   };
-  $('#etDeplier').addEventListener('click', () => deplierEtape($('#etDeplier').getAttribute('aria-expanded') !== 'true'));
+  $('#etDeplier').addEventListener('click', () => {
+    const on = $('#etDeplier').getAttribute('aria-expanded') !== 'true';
+    deplierEtape(on);
+    if (!compact.matches) ecrire(CLE_TEXTE, on ? '1' : '0');
+  });
+  // au départ : replié sur téléphone ; ailleurs le choix gardé, sinon ouvert s'il y a assez de hauteur ou
+  // si la machine n'a pas de ligne « en ce moment » (Cubex : le texte est la seule explication)
+  const texteOuvert = () => (lire(CLE_TEXTE) ? lire(CLE_TEXTE) === '1' : innerHeight > 800 || typeof m.phase !== 'function');
+  deplierEtape(!compact.matches && texteOuvert());
+
+  // téléphone tourné, fenêtre rétrécie : on passe à la disposition compacte repliée, et on retrouve ses choix au retour
+  ecouter(compact, 'change', () => {
+    deplierMesures(!compact.matches && lire(CLE_MESURES) !== '0');
+    deplierEtape(!compact.matches && texteOuvert());
+  });
 
   // ---------------------------------------------------------------- lecture, pas à pas, répétition, vitesse
 
@@ -442,24 +474,55 @@ function monter(app, id, options, relancer) {
 
   const panneau = $('#panReglages'), aide = $('#aide'), voile = $('#voile');
   let retourFocus = null;
+  // sous un panneau ouvert, le reste de l'écran ne prend ni le clavier ni le lecteur d'écran
+  const isoler = (on) => ['.sm-barre', '#mesures', '#cycle', '#afficher', '.sm-coupe', '.et-calque', '.sm-demo'].forEach((q) => { const el = $(q); if (el) el.inert = on; });
   function ouvrirReglages(on = panneau.hidden) {
+    if (on !== panneau.hidden) return;
+    if (on) retourFocus = document.activeElement;
     panneau.hidden = !on;
     voile.hidden = !on;
+    isoler(on);
     $('#reglages').setAttribute('aria-expanded', String(on));
-    if (on) { retourFocus = document.activeElement; panneau.querySelector('[data-fermer]').focus(); } else retourFocus?.focus?.();
+    if (on) panneau.querySelector('[data-fermer]').focus(); else retourFocus?.focus?.();
   }
   function ouvrirAide(on = aide.hidden) {
-    if (on) ouvrirReglages(false);
+    if (on !== aide.hidden) return;
+    if (on) { ouvrirReglages(false); retourFocus = document.activeElement; }
     aide.hidden = !on;
-    if (on) { retourFocus = document.activeElement; aide.querySelector('[data-fermer]').focus(); } else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
+    isoler(on);
+    if (on) aide.querySelector('[data-fermer]').focus(); else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
   }
   $('#reglages').addEventListener('click', () => ouvrirReglages());
   panneau.querySelector('[data-fermer]').addEventListener('click', () => ouvrirReglages(false));
   voile.addEventListener('click', () => ouvrirReglages(false));
-  // l'aide se ferme d'un geste : toucher n'importe où
-  aide.addEventListener('pointerdown', (ev) => { if (!ev.target.closest('.sm-aide-carte') || ev.target.closest('[data-fermer]')) { ev.preventDefault(); ouvrirAide(false); } });
-  aide.querySelector('[data-fermer]').addEventListener('click', () => ouvrirAide(false));
+  // l'aide se ferme d'un geste : toucher à côté de la carte
+  aide.addEventListener('click', (ev) => { if (!ev.target.closest('.sm-aide-carte') || ev.target.closest('[data-fermer]')) ouvrirAide(false); });
   $('#regAide').addEventListener('click', () => ouvrirAide(true));
+
+  // choix en boutons radio (qualité, profondeur) : les flèches passent d'un choix à l'autre, Espace ou Entrée choisit
+  $$('.sm-panneau [role="radiogroup"]').forEach((g) => g.addEventListener('keydown', (ev) => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+    const l = [...g.querySelectorAll('button:not(:disabled)')], i = l.indexOf(ev.target);
+    if (!d || i < 0) return;
+    ev.preventDefault();
+    l[(i + d + l.length) % l.length].focus();
+  }));
+
+  // interface masquée (bouton de la barre, touche H) : il ne reste que la machine, la coupe si elle est ouverte et le
+  // bouton « Afficher l'interface »
+  const bAfficher = $('#afficher');
+  let masquee = false;
+  function masquer(on = !masquee) {
+    if (on === masquee) return;
+    const dedans = on ? !!document.activeElement?.closest?.('.sm-barre, #mesures, #cycle') : document.activeElement === bAfficher;
+    masquee = on;
+    sim.classList.toggle('sm-nu', on);
+    bAfficher.hidden = !on;
+    if (dedans) (on ? bAfficher : $('#masquer')).focus({ preventScroll: true });
+    $('#annonce').textContent = on ? 'Interface masquée.' : 'Interface affichée.';
+  }
+  $('#masquer').addEventListener('click', () => masquer(true));
+  bAfficher.addEventListener('click', () => masquer(false));
 
   // son
   const bSon = $('#son');
@@ -521,10 +584,15 @@ function monter(app, id, options, relancer) {
   function deplierMesures(on) {
     mesTete.setAttribute('aria-expanded', String(on));
     mes.classList.toggle('replie', !on);
-    if (on && basEcran.matches) deplierEtape(false);
+    if (on && etroit()) deplierEtape(false);
   }
-  deplierMesures(!petit);
-  mesTete.addEventListener('click', () => deplierMesures(mesTete.getAttribute('aria-expanded') !== 'true'));
+  deplierMesures(!petit && lire(CLE_MESURES) !== '0');
+  mes.classList.toggle('large', options.includes('compresseurs')); // « Surcompresseur 325 psi · en charge »
+  mesTete.addEventListener('click', () => {
+    const on = mesTete.getAttribute('aria-expanded') !== 'true';
+    deplierMesures(on);
+    if (!compact.matches) ecrire(CLE_MESURES, on ? null : '0');
+  });
   const ETATS = { ouvert: 'ouvert', ouverte: 'ouvert', ouverts: 'ouvert', ouvertes: 'ouvert', 'fermé': 'ferme', 'fermée': 'ferme', 'fermés': 'ferme', 'fermées': 'ferme', 'en mouvement': 'mouvement' };
   let lignes = [];
   // m.mesures() → [[nom, valeur, nonValidee?, etat?]] : une valeur sans référence porte un astérisque et la note sous
@@ -623,6 +691,10 @@ function monter(app, id, options, relancer) {
 
   // ---------------------------------------------------------------- clavier
 
+  // bouton atteint au clavier (Tab) : Espace l'actionne ; après un clic de souris, Espace reste « lecture ou pause »
+  let parTab = false;
+  ecouter(window, 'pointerdown', () => { parTab = false; }, true);
+  ecouter(window, 'keydown', (ev) => { if (ev.key === 'Tab') parTab = true; }, true);
   ecouter(window, 'keydown', (ev) => {
     if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
     const t = ev.target;
@@ -630,15 +702,18 @@ function monter(app, id, options, relancer) {
     const k = ev.key;
     if (k === 'Escape') {
       if (!aide.hidden) ouvrirAide(false);
-      else if (demo) basculerDemo(false);
       else if (!panneau.hidden) ouvrirReglages(false);
+      else if (!carteQuiz.hidden) fermerQuiz();
+      else if (masquee) masquer(false);
+      else if (demo) basculerDemo(false);
       else if (coupe?.ouvert && coupe.grande) coupe.agrandir(false);
       else return;
       ev.preventDefault();
       return;
     }
     if (k === '?') { ev.preventDefault(); ouvrirAide(); return; }
-    if (!aide.hidden) return;
+    if (!aide.hidden || !panneau.hidden || !carteQuiz.hidden) return; // les touches restent aux boutons du panneau
+    if (k === ' ' && parTab && t?.closest?.('button')) return;
     const fait = () => ev.preventDefault();
     if (k === ' ' || k === 'Spacebar') { fait(); basculerLecture(); }
     else if (k === 'ArrowLeft') { fait(); precedente(); }
@@ -647,6 +722,7 @@ function monter(app, id, options, relancer) {
     else if (k === 't' || k === 'T') { if (!bSuivre.hidden) { fait(); bSuivre.click(); } }
     else if (k === 'e' || k === 'E') { const b = $('#etiquettes'); if (b && !b.hidden) { fait(); b.click(); } }
     else if (k === 'f' || k === 'F') { if (pleinEcranPossible()) { fait(); basculerPleinEcran(); } }
+    else if (k === 'h' || k === 'H') { fait(); masquer(); }
     else if (k === 'm' || k === 'M') { fait(); basculerSon(); }
     else if (k === 'c' || k === 'C') { if (coupe) { fait(); $('#coupe').click(); } }
   });
@@ -750,7 +826,7 @@ function monter(app, id, options, relancer) {
     $('#quizPasser').hidden = true;
     $('#quizSuite').focus();
   });
-  const fermerQuiz = () => { carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; };
+  const fermerQuiz = () => { if (carteQuiz.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true }); carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; };
   $('#quizSuite').addEventListener('click', fermerQuiz);
   $('#quizPasser').addEventListener('click', fermerQuiz);
   // essais automatisés : poser la question k de la fin de l'étape i ; rang affiché de la bonne réponse
@@ -795,6 +871,7 @@ function monter(app, id, options, relancer) {
     $('#demoBandeau').hidden = !on;
     if (on) {
       ouvrirReglages(false);
+      masquer(false);
       carteQuiz.hidden = true;
       pasAPas = false; repete = null; enAttente = false; pause = false;
       majSuivi(false);
@@ -825,7 +902,7 @@ function monter(app, id, options, relancer) {
     });
     const bCoupe = $('#coupe');
     bCoupe.hidden = false;
-    const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); app.querySelector('.sm-sim').classList.toggle('avec-coupe', on); emettre('coupe', { ouvert: on }); };
+    const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); };
     // Réglages : profondeur du trou au départ (recharge la simulation)
     $('#profLigne').hidden = false;
     $$('[data-prof]').forEach((b) => {
@@ -844,7 +921,7 @@ function monter(app, id, options, relancer) {
     coupe.panneau.addEventListener('fermee', () => majCoupe(false));
     // coupe agrandie : elle couvre la carte de l'étape et s'arrête au-dessus des commandes (lecture, vitesse, vues),
     // dont la hauteur est suivie
-    const sim = app.querySelector('.sm-sim'), elCmd = $('#cycle .sm-commandes');
+    const elCmd = $('#cycle .sm-commandes');
     const hCycle = () => sim.style.setProperty('--h-cycle', `${elCmd.offsetHeight}px`);
     if (typeof ResizeObserver !== 'undefined') { const roCycle = new ResizeObserver(hCycle); roCycle.observe(elCmd); defaire.push(() => roCycle.disconnect()); }
     hCycle();

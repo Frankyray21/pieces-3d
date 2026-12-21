@@ -4,13 +4,13 @@
 //   - téléphone (debout ou couché) : la rangée « vitesse + vues + outils » qui défilait de côté est rangée dans un
 //     tiroir « Vues et outils » (grandes tuiles) ; il se ferme d'un glissement, d'un toucher à côté ou par Échap ;
 //   - téléphone couché : commandes sur les côtés, la vue 3D reste dégagée au centre (tactile.css) ;
-//   - ordinateur de moins de 1280 px : les vues se regroupent dans un menu « Vue : … » ;
+//   - tablette et ordinateur de moins de 1700 px : les vues se regroupent dans un menu « Vue : … » ;
 //   - écran tactile : léger retour par vibration sur les boutons, pas de zoom de la page par double toucher ;
 //   - vue 3D : un double toucher (ou double clic) revient à la vue de départ.
 import './tactile.css';
 
 const COMPACT = '(max-width: 720px), (max-height: 500px)';
-const MENU_VUES = '(min-width: 721px) and (max-width: 1279px) and (min-height: 501px) and (pointer: fine)';
+const MENU_VUES = '(min-width: 721px) and (max-width: 1699px) and (min-height: 501px)';
 
 const ICONE_OUTILS = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>';
 const ICONE_FERMER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
@@ -180,7 +180,7 @@ export function installerTactile(racine) {
     majBadge();
   }
 
-  // ---------------------------------------------------------------- menu des vues (ordinateur de moins de 1280 px)
+  // ---------------------------------------------------------------- menu des vues (tablette, ordinateur de moins de 1700 px)
   const bMenu = document.createElement('button');
   bMenu.type = 'button';
   bMenu.className = 'sm-btn tc-menu-btn';
