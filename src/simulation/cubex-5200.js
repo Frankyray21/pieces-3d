@@ -228,7 +228,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     cp.setXYZ(i, x * bord, y * bord, k * k * 0.09);
     const l = 0.75 + 0.25 * k;
     // couleurs linéaires (rendu sRGB) : roc broyé mouillé, gris foncé
-    teintes.push(0.038 * l, 0.042 * l, 0.047 * l); // (un peu froid : l'éclairage est chaud)
+    teintes.push(0.046 * l, 0.042 * l, 0.037 * l); // (teinte de la boue de la galerie, sous un éclairage neutre)
   }
   coneGeo.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 3));
   coneGeo.computeVertexNormals();
