@@ -363,6 +363,29 @@ function soudure(g, a, b, r = 0.22, mat = 'rouge') {
   return m;
 }
 
+// Capot de ventilateur du moteur (axe z) : bord arrondi, grille ronde à anneaux et rayons devant le vide sombre.
+function capotVentilateur(g, x, y, z0, L, R, mat) {
+  const c = 1.1, ro = R * 0.76, prof = [[R + 0.12, 0], [R, 0.6], [R, L - c]];
+  for (let i = 1; i <= 5; i++) { const a = i / 5 * Math.PI / 2; prof.push([R - c + Math.cos(a) * c, L - c + Math.sin(a) * c]); }
+  prof.push([ro + 0.25, L], [ro, L - 0.25], [ro, L - 0.9]);
+  add(g, new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(...p)), 56).rotateX(Math.PI / 2), mat, x, y, z0);
+  add(g, new THREE.CircleGeometry(ro, 40), 'creux', x, y, z0 + L - 0.88);
+  for (let k = 1; k <= 6; k++) add(g, new THREE.TorusGeometry(ro * k / 6.6, 0.15, 6, 40), mat, x, y, z0 + L - 0.32);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, l = ro - 0.9; add(g, box(l, 0.28, 0.24, 0.06), mat, x + Math.cos(a) * (0.9 + l / 2), y + Math.sin(a) * (0.9 + l / 2), z0 + L - 0.42).rotation.z = a; }
+  add(g, cylAx(1.05, 0.35, 'z', 24), mat, x, y, z0 + L - 0.36);
+}
+// Berceau de réservoir (axe x) : semelle, plaque découpée au rayon de la virole, goussets.
+function berceau(g, x, y0, cy, cz, r, w) {
+  const s = new THREE.Shape(), a = Math.asin(w / 2 / r);
+  s.moveTo(-w / 2, y0 + 0.4); s.lineTo(w / 2, y0 + 0.4); s.lineTo(w / 2, cy - r * Math.cos(a));
+  s.absarc(0, cy, r + 0.02, -Math.PI / 2 + a, -Math.PI / 2 - a, true); s.closePath();
+  const geo = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: false, curveSegments: 24 });
+  geo.translate(0, 0, -0.25); geo.rotateY(Math.PI / 2);
+  add(g, geo, 'rouge', x, 0, cz);
+  add(g, box(3.6, 0.45, w + 1, 0.08), 'rouge', x, y0 + 0.22, cz);
+  for (const dz of [-w / 2 + 0.4, w / 2 - 0.4]) { const h = cy - r * Math.cos(a) - y0 - 0.9; add(g, box(2.6, h, 0.4, 0.08), 'rouge', x, y0 + 0.4 + h / 2, cz + dz); }
+}
+
 // ---------- Cotes principales (manuel CUBEX/MRI R-55 BOOSTER RECIPROCATING, P15125-MRI-F03-03) ----------
 // Hors-tout 3928,05 mm (154 5/8 po), timon -> essieu 2653,45 mm, essieu -> arrière 1274,60 mm,
 // largeur du cadre 1541,45 mm (60 11/16 po), 2056,25 mm aux manivelles des vérins, voie 1463,23 mm,
@@ -461,10 +484,12 @@ const ZG = -21;                  // plan des courroies (côté garde, -Z)
     const e = add(g, eye, 'rouge', XR, H - 2, z); e.rotation.y = Math.PI; e.position.z += 0.75;
     add(g, eye, 'rouge', XF, H - 12, z);
   }
-  // plaque signalétique rivetée sur le montant arrière
-  const pl = add(g, new THREE.PlaneGeometry(7, 3.5), 'plaque', XR + 1.5, 18, ZS + 0.02, true);
+  // plaque signalétique rivetée sur la face de la lisse de côté (elle dépassait du montant, ses rivets flottaient)
+  const px = -36, py = 25, pz = ZS + 0.02;
+  add(g, box(5.7, 2.75, 0.06, 0.02), 'galva', px, py, pz);
+  const pl = add(g, new THREE.PlaneGeometry(5.6, 2.65), 'plaque', px, py, pz + 0.036, true);
+  for (const dx of [-2.6, 2.6]) for (const dy of [-1.15, 1.15]) add(g, new THREE.SphereGeometry(0.11, 8, 6), 'acier', px + dx, py + dy, pz + 0.04);
   pl.castShadow = false;
-  for (const [dx, dy] of [[-3.1, 1.4], [3.1, 1.4], [-3.1, -1.4], [3.1, -1.4]]) add(g, new THREE.SphereGeometry(0.16, 8, 6), 'acier', XR + 1.5 + dx, 18 + dy, ZS + 0.05);
 }
 
 // =====================================================
@@ -560,8 +585,7 @@ const ZG = -21;                  // plan des courroies (côté garde, -Z)
     f.rotation.z = a - Math.PI / 2;
   }
   for (const z of [-10.3, 12.3]) add(g, cylAx(R + 0.4, 1.4, 'z', 48), 'moteurBleu', MX, MY, z);
-  add(g, cylAx(R - 0.2, 6, 'z', 48, R + 0.2), 'moteurBleu', MX, MY, 16);                   // capot de ventilateur
-  for (let k = 0; k < 11; k++) add(g, box(13 - Math.abs(k - 5) * 1.9, 0.45, 0.3, 0.05), 'creux', MX, MY - 5 + k, 19.1, false);
+  capotVentilateur(g, MX, MY, 13, 6.2, R + 0.2, 'moteurBleu');
   for (const z of [-7, 9]) add(g, box(16, 1.8, 3.2, 0.2), 'moteurBleu', MX, 2.1, z);           // pattes
   // rails du plancher (glissières de tension)
   for (const z of [-7, 9]) add(g, box(22, 1.2, 4, 0.15), 'acier', MX, 0.95, z);
@@ -678,8 +702,8 @@ const RX0 = -38, RX1 = -21, RY = 17.5, RZ = 14, RR = 8.25;
   }
   // berceaux
   for (const x of [RX0 + 3.5, RX1 - 3.5]) {
-    add(g, box(2, RY - RR + 1, 12, 0.15), 'rouge', x, (RY - RR + 1) / 2 + 0.2, RZ);
-    for (const dz of [-4.5, 4.5]) boulon(g, x, 0.6, RZ + dz, 'y', 1, 0.5);
+    berceau(g, x, 0.38, RY, RZ, RR, 12);
+    for (const dz of [-5, 5]) boulon(g, x + 1.1, 0.83, RZ + dz, 'y', 1, 0.45);
   }
   // soupape de sûreté (laiton, anneau), purge, manomètre
   const sx = RX0 + 6;

@@ -17,7 +17,7 @@
 // sortie d'air de forage.
 // Repère : origine sur l'axe de la ligne au bout de la vanne d'entrée
 // auxiliaire ; la ligne suit +Z, Y vers le haut, X vers l'avant ; colonne
-// montante de sortie vers +Y au bout +Z, coude 45° vers −X (P188 la pose en
+// montante de sortie vers +Y au bout +Z, coude 45° vers +Z (P188 la pose en
 // PIPE, axes de la machine).
 // Encombrement ≈ 0.25 (X) × 0.40 (Y) × 1.43 (Z) m.
 
@@ -147,12 +147,13 @@ export default function P192(api) {
   P('20', at(nipple(7.0), [0, u(1.9 - 0.75) + u(3.5), Z.el]), [0, 0.15, 0.12]);
   P('8', at(whip(), [0, yN + 0.02, Z.el]), [0.1, 0.15, 0.12]);
   const y45 = u(1.9 - 0.75 + 7.0 - 0.75 + 1.9);
-  // coude 45° : entrée vers le bas, sortie tournée vers −X à 45°
-  P('15', frame(THREE, elbowF(45), [0, y45, Z.el], [-1, 0, 0], [0, 1, 0], [0, 0, -1]), [0, 0.25, 0.12]);
-  const d45 = [-Math.SQRT1_2, Math.SQRT1_2, 0];
-  const p21 = [d45[0] * u(1.9 + 0.3), y45 + d45[1] * u(1.9 + 0.3), Z.el];
+  // coude 45° : entrée vers le bas, sortie tournée vers +Z (vers l'extérieur de la machine, p. 188) à 45° : le boyau
+  // d'air de forage (P020 rep. 3) en part sans se plier
+  P('15', frame(THREE, elbowF(45), [0, y45, Z.el], [0, 0, 1], [0, 1, 0], [-1, 0, 0]), [0, 0.25, 0.12]);
+  const d45 = [0, Math.SQRT1_2, Math.SQRT1_2];
+  const p21 = [d45[0] * u(1.9 + 0.3), y45 + d45[1] * u(1.9 + 0.3), Z.el + d45[2] * u(1.9 + 0.3)];
   P('21', put(nipple(2.0), p21, d45), [0, 0.3, 0.12]);
-  const p4 = [d45[0] * u(1.9 + 0.55), y45 + d45[1] * u(1.9 + 0.55), Z.el];
+  const p4 = [d45[0] * u(1.9 + 0.55), y45 + d45[1] * u(1.9 + 0.55), Z.el + d45[2] * u(1.9 + 0.55)];
   P('4', put(flangeAd(), p4, d45), [-0.1, 0.35, 0.12]);
   P('14', put(splitKit(), p4, d45), [-0.15, 0.4, 0.12]);
   return { view: { dir: [1, 0.6, 1] } };

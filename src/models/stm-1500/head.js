@@ -18,6 +18,7 @@
 // foreuse), Y vers le haut, broche à y = SPY ; transmission, moteur, pompe,
 // filtre et refroidisseur du côté +Z (à gauche vu du bout des manchons, page
 // 2.1), mandrin et moteur vers −X.
+import { MeshStandardMaterial as Material, CanvasTexture, SRGBColorSpace, RepeatWrapping } from 'three';
 import { buildProcedural } from '../../viewer/assembly.js';
 import { lister, each, entretien } from './layout.js';
 
@@ -435,6 +436,62 @@ const LUB_CIRC = {
   'UM-012-H08C': ['event', 'transmission → reniflard (« FOR BREATHER »)', 'Transmission : coude 2501-6-8 au pied du levier', 'Reniflard A-1199-R-4048 (manchon 5000-6-6)'],
 };
 
+// Tresse d'inox des petits boyaux de la tête (page 2.3 : boyaux gris clair à losanges, collerette laiton au raccord).
+let INOX = null;
+function tresseInox() {
+  if (INOX) return INOX;
+  INOX = new Material({ color: 0xffffff, metalness: 0.55, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  INOX.name = 'tresse-inox';
+  if (typeof document === 'undefined') { INOX.color.setHex(0xa9acae); return INOX; }
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = 64;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#c3c6c8'; c.fillRect(0, 0, 64, 64);
+  // Deux nappes de fils croisées : un losange clair, un losange sombre, par motif de 64 px.
+  for (const [x, y, f] of [[0, 32, '#8b8f92'], [64, 32, '#8b8f92'], [32, 0, '#aeb2b4'], [32, 64, '#aeb2b4']]) {
+    c.fillStyle = f; c.beginPath(); c.moveTo(x - 32, y); c.lineTo(x, y - 32); c.lineTo(x + 32, y); c.lineTo(x, y + 32); c.closePath(); c.fill();
+  }
+  c.strokeStyle = 'rgba(50,54,58,0.55)'; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(0, 32); c.lineTo(32, 0); c.lineTo(64, 32); c.lineTo(32, 64); c.closePath(); c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1.5;
+  for (let k = -64; k < 128; k += 8) { c.beginPath(); c.moveTo(k, 0); c.lineTo(k + 64, 64); c.stroke(); }
+  const t = new CanvasTexture(cv);
+  t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8;
+  INOX.map = t;
+  return INOX;
+}
+
+/** Petit boyau à tresse d'inox entre deux raccords : sorties droites, courbe douce, écrou et collerette laiton, douille sertie. */
+function boyauInox(S, THREE, pts, r) {
+  const P = pts.map((q) => new THREE.Vector3(...q));
+  const brut = new THREE.CatmullRomCurve3(P, false, 'centripetal');
+  const n = Math.max(16, Math.round(brut.getLength() / 0.006));
+  const c = brut.getSpacedPoints(n);
+  // Lissage hors des sorties droites (douilles).
+  const fixe = Math.max(2, Math.min(Math.floor(n / 4), Math.round(0.03 / (brut.getLength() / n))));
+  for (let t = 0; t < 40; t++) {
+    const q = c.map((v) => v.clone());
+    for (let k = fixe; k <= n - fixe; k++) c[k].copy(q[k]).multiplyScalar(0.5).addScaledVector(q[k - 1], 0.25).addScaledVector(q[k + 1], 0.25);
+  }
+  const L = c.reduce((s, v, k) => (k ? s + v.distanceTo(c[k - 1]) : 0), 0);
+  const t = S.tube(c.map((v) => v.toArray()), r, tresseInox(), { seg: Math.ceil(L / 0.009), radial: 12, ends: 'none' });
+  const uv = t.geometry.attributes.uv, tours = 7, long = Math.round(L / ((2 * Math.PI * r) / tours));
+  for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) * long, uv.getY(k) * tours);
+  for (const [a, b] of [[c[0], c[2]], [c[n], c[n - 2]]]) {
+    const d = b.clone().sub(a).normalize();
+    const e = S.group(
+      S.nut(r * 2.5, r * 1.1, 'brass', { pos: [0, r * 0.55, 0] }),
+      S.lathe([[0, r * 1.1], [r * 1.55, r * 1.1], [r * 1.55, r * 1.45], [r * 1.2, r * 1.5], [0, r * 1.5]], 'brass', { seg: 18 }),
+      S.lathe([[0, r * 1.5], [r * 1.24, r * 1.5], [r * 1.24, r * 2.2], [r * 1.17, r * 2.35], [r * 1.24, r * 2.5], [r * 1.24, r * 3.1], [r * 1.17, r * 3.25], [r * 1.24, r * 3.4], [r * 1.22, r * 3.9], [r * 1.01, r * 4], [0, r * 4]], 'steel', { seg: 18 }),
+    );
+    e.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    e.position.copy(a);
+    e.traverse((o) => { if (o.isMesh) o.userData.isTubeEnds = true; });
+    t.add(e);
+  }
+  return t;
+}
+
 export function P049(api) {
   const S = api.S, THREE = api.THREE;
   const { box, cyl, group, at, rod, ball, nut } = S;
@@ -469,10 +526,11 @@ export function P049(api) {
   };
   // Boyau entre deux bouts de raccords (sortie a.dir, entrée b.dir), passant par les points via ; étiquette de
   // circuit (LUB_CIRC, outil « Circuits » de l'interface, sans effet sur la géométrie).
-  const boyau = (pn, a, b, via, r = 0.0095) => {
+  const boyau = (pn, a, b, via, r = 0.0075) => {
     const A = V(a.tip), B = V(b.tip);
-    const pts = [A, A.clone().addScaledVector(V(a.dir).normalize(), 0.022), ...via.map(V), B.clone().addScaledVector(V(b.dir).normalize(), 0.022), B];
-    const h = S.hose(pts.map((q) => q.toArray()), r, { material: 'grey', endMaterial: 'steel' });
+    const s = Math.min(0.03, 0.3 * A.distanceTo(B)); // sortie droite des douilles
+    const pts = [A, A.clone().addScaledVector(V(a.dir).normalize(), s), ...via.map(V), B.clone().addScaledVector(V(b.dir).normalize(), s), B];
+    const h = boyauInox(S, THREE, pts.map((q) => q.toArray()), r);
     const c = LUB_CIRC[pn];
     if (c) Object.assign(h.userData, { circuit: c[0], circuitLabel: `${pn} : ${c[1]}`, circuitFrom: c[2], circuitTo: c[3] });
     P(pn, h, [0, 0.12, 0.1]);
@@ -550,7 +608,7 @@ export function P049(api) {
   const b121 = fit('2404-6-4', 'droit', 6, 'brass', [-0.12, Y + 0.18, 0], [0, 1, 0]);
   boyau('UM-012-H24C-UG', t2av, b114, [[0.1, REG.y + 0.035, 0.14], [0.12, REG.y + 0.03, 0.07]]);
   boyau('UM-012-H25C-UG', t2ar, b121, [[-0.075, REG.y - 0.005, 0.1]]);
-  // Reniflard A-1199-R-4048 (manchon 5000-6-6) qui dépasse du bout +Z ; H08C en arc haut jusqu'au coude
+  // Reniflard A-1199-R-4048 (manchon 5000-6-6) qui dépasse du bout +Z ; H08C couché bas (vues de la page 2.3) jusqu'au coude
   // 2501-6-8 vissé sur le dessus de la plaque de transmission, au pied du levier, côté −Z de la tour.
   const rn = { x: -0.07, y: Y + 0.215, z: 0.495 };
   P('5000-6-6', at(group(nut(0.022, 0.02, 'brass', { axis: 'z' }), cyl(0.0075, 0.006, 'brass', { axis: 'z', pos: [0, 0, -0.013] })), [rn.x, rn.y, rn.z + 0.012]), [0, 0, 0.1]);
@@ -560,7 +618,7 @@ export function P049(api) {
     cyl(0.009, 0.004, 'white', { axis: 'z', pos: [rn.x, rn.y, rn.z + 0.076] }),
   ), 'reniflard', 'tete-reniflard'), [0, 0, 0.15]);
   const lvE = fit('2501-6-8', 'coude', 6, 'brass', [-0.123, Y + 0.175, 0.245], [0, 1, 0], [0, 0, 1]);
-  boyau('UM-012-H08C', lvE, { tip: [rn.x, rn.y, rn.z - 0.004], dir: [0, 0, -1] }, [[-0.115, Y + 0.212, 0.36], [-0.1, Y + 0.225, 0.45], [-0.105, Y + 0.35, 0.478], [-0.085, Y + 0.4, 0.465], [-0.07, Y + 0.33, 0.458], [-0.07, Y + 0.25, 0.455]]);
+  boyau('UM-012-H08C', lvE, { tip: [rn.x, rn.y, rn.z - 0.004], dir: [0, 0, -1] }, [[-0.118, Y + 0.213, 0.33], [-0.1, Y + 0.217, 0.385], [-0.076, Y + 0.217, 0.435]]);
   // Transmission ↔ boîte, sur le flanc +Z de la transmission et le bout +Z de la boîte : H22C du 6500 du
   // haut au 6500 du haut de la boîte, H10C court du coude 2501-06-04 au 6500 du milieu de la boîte.
   // Ligne 1/2 (vue de dessus) : té 6600-8-8-8 au coin arrière +Z de la tour, sa branche vissée sur le
@@ -574,7 +632,7 @@ export function P049(api) {
   boyau('UM-012-H10C', tB, bM, [[-0.11, Y - 0.035, 0.53]]);
   const [t3ar, t3av] = te('6600-8-8-8', 8, 'zinc', evP.tip, [0, 0, -1], [[-1, 0, 0], [1, 0, 0]]);
   const ll = fit('2501LL-8-8', 'coude', 'LL', 'brass', [-0.27, Y + 0.14, TR.z1], [0, 0, 1], [0, 1, 0]);
-  boyau('UM-012-H11C', ll, t3ar, [], 0.011);
+  boyau('UM-012-H11C', ll, t3ar, [], 0.0095);
   // Aspiration : H15C du coude 2501-8-8 de l'orifice bas de la face avant à l'entrée A, H16C du té arrière
   // à l'entrée B.
   const cAv = fit('2501-8-8', 'coude', 8, 'brass', [BOX.x1, Y - 0.16, 0.26], [1, 0, 0], [0, 1, 0]);

@@ -390,7 +390,7 @@ export function P03(api) {
 
 const B = RELEVE.bati;
 // Boîtiers de palier : vis sur un cercle, bride en triangle (vue de côté de la figure 7).
-export const PALIER = { r: 2.35, angles: [180, 60, -60], trou: 1.9, jeu: 0.06, bride: 0.32 }; // jeu : joint et cales
+export const PALIER = { r: 2.35, angles: [180, 60, -60], trou: 1.9, joint: 1.6, jeu: 0.06, bride: 0.32 }; // jeu : joint et cales ; joint : leur trou, plus petit que la bride en triangle (à 1,9 po il en coupait les côtés)
 export const BOITIER = { r: 1.55, angles: [150, 30, 270], trou: 1.12 };
 /** Face extérieure de la bride du boîtier d'entraînement (17), depuis l'axe de la pompe (pouces). */
 export const FACE_ENTRAINEMENT = B.z + 0.38;
@@ -635,11 +635,11 @@ export function P02(api, opts = {}) {
   for (const s of [-1, 1]) {
     const ext = [0, 0, s * 0.3];
     put('12', boitierPalier(S, PEINT, s), ext);
-    put('14', selonZ(S, triangle(PALIER.r, PALIER.angles, 0.62).map(([x, y]) => [XV + x, CY + y]), s > 0 ? B.z : -B.z - 0.02, s > 0 ? B.z + 0.02 : -B.z, 'cream', [[XV, CY, PALIER.trou]]), [0, 0, s * 0.2]);
+    put('14', selonZ(S, triangle(PALIER.r, PALIER.angles, 0.62).map(([x, y]) => [XV + x, CY + y]), s > 0 ? B.z : -B.z - 0.02, s > 0 ? B.z + 0.02 : -B.z, 'cream', [[XV, CY, PALIER.joint]]), [0, 0, s * 0.2]);
     // Cinq cales de réglage au total : trois d'un côté, deux de l'autre.
     for (let k = 0; k < (s < 0 ? 3 : 2); k++, cales++) {
       const z = B.z + 0.02 + k * 0.013;
-      put('13', selonZ(S, triangle(PALIER.r, PALIER.angles, 0.62).map(([x, y]) => [XV + x, CY + y]), s > 0 ? z : -z - 0.012, s > 0 ? z + 0.012 : -z, 'brass', [[XV, CY, PALIER.trou]]), [0, 0, s * (0.23 + k * 0.012)]);
+      put('13', selonZ(S, triangle(PALIER.r, PALIER.angles, 0.62).map(([x, y]) => [XV + x, CY + y]), s > 0 ? z : -z - 0.012, s > 0 ? z + 0.012 : -z, 'brass', [[XV, CY, PALIER.joint]]), [0, 0, s * (0.23 + k * 0.012)]);
     }
     put('24', palier.cuvette(S, s), [0, 0, s * 0.42]);
     put('23', palier.cone(S, s), [0, 0, s * 0.5]);

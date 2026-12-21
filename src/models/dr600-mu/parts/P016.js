@@ -17,7 +17,8 @@
 // d'après la page 16 et la couverture. Éclaté comme la page 16 : tête et table vers +Z, unité de retenue et treuil
 // vers −Z, vérins sortis du mât.
 import { MAT, AXE, TETE, SERRE, TREUIL, TILT } from '../layout.js';
-import { J, bx, profilX, profilY, profilZ, rect, hull, circle, slot, verin, pinZ, headPin } from './_mat.js';
+import { J, bx, profilX, profilY, profilZ, rect, arc, hull, circle, slot, verin, pinZ, headPin } from './_mat.js';
+import { tetesVis } from './_compartiment.js';
 import { KIT } from './P017.js';
 import { mat as materiau } from '../../../viewer/materials.js';
 import BaseDR1500 from '../../dr1500-u/parts/P025.js';
@@ -42,16 +43,32 @@ export default function P016(api, opts = {}) {
     m.push(profilZ(api, rect(x0, yb, x1, yt), lum, e, z0 + e / 2));
     m.push(bx(api, [x0, yb, z0], [x1, yb + e, z1]), bx(api, [x0, yt - e, z0], [x1, yt, z1]));
     m.push(bx(api, [x0, yb, z1 - e], [x1, yb + 0.06, z1]), bx(api, [x0, yt - 0.06, z1 - e], [x1, yt, z1]));
+    // Cornières des lèvres et leurs vis (couverture), hors de la course de la table de forage.
+    {
+      const v = [];
+      for (let k = 0; k < 5; k++) for (const s of [-1, 1]) v.push([x0 + 0.12 + k * 0.2, MAT.y + s * (MAT.h / 2 - 0.03), z1 + 0.003]);
+      m.push(tetesVis(S, v, 'z', { r: 0.008 }));
+    }
     // Plaque d'about arrière (appui du ressort du kit de poulie) et oreilles du pivot.
     const zs = KIT.zGrosse + KIT.ressort[0];
     m.push(bx(api, [x0 - e, yb, zs - 0.05], [x0, yt, z1]));
     const xp = x0 - KIT.yMat + KIT.pivot[1];
     for (const s of [-1, 1]) m.push(profilY(api, hull([[x0, MAT.z - 0.05], [x0, MAT.z + 0.05], ...circle([xp, MAT.z], 0.03, 14)]), [[xp, MAT.z, 0.0125]], 0.01, MAT.y + s * (KIT.zF + KIT.tF + 0.008)));
     // Plaque de pied : couvre le caisson et s'élargit autour de l'axe de forage (couverture), trou de passage des tiges.
-    const pied = hull([[z0 - 0.02, yb - 0.02], [z0 - 0.02, yt + 0.02], ...circle([AXE.z, AXE.y], 0.19, 28), [AXE.z + 0.26, AXE.y + 0.1], [AXE.z + 0.26, AXE.y - 0.1]]);
-    const trous = [[AXE.z, AXE.y, 0.07]];
-    for (let k = 0; k < 6; k++) trous.push([AXE.z + 0.15 * Math.cos(k * Math.PI / 3 + 0.5), AXE.y + 0.15 * Math.sin(k * Math.PI / 3 + 0.5), 0.011]);
-    m.push(profilX(api, pied, trous, 0.02, x1 + 0.01));
+    // Couverture et p. 16 : deux grandes oreilles percées de part et d'autre de l'axe de forage, passage des tiges
+    // ouvert vers l'extérieur, goussets en biais derrière les oreilles.
+    const hO = 0.45, zE = AXE.z + 0.13, rP = 0.075;
+    const demiPied = [[z0 - 0.02, 0.16], [z0 + 0.06, 0.18], [AXE.z - 0.1, 0.24], [AXE.z - 0.05, hO - 0.03], [AXE.z - 0.02, hO], [zE - 0.03, hO], [zE, hO - 0.03], [zE, 0.17], [zE - 0.03, 0.12], [AXE.z + 0.06, rP]];
+    const passage = arc([AXE.z, 0], rP, Math.PI / 2, 1.5 * Math.PI, 14);
+    const pied = [...demiPied, ...passage, ...demiPied.map(([z, y]) => [z, -y]).reverse()].map(([z, y]) => [z, AXE.y + y]);
+    const trous = [];
+    for (const s of [-1, 1]) trous.push([AXE.z + 0.05, AXE.y + s * (hO - 0.07), 0.02], [AXE.z + 0.05, AXE.y + s * 0.2, 0.016], [MAT.z + 0.16, AXE.y + s * 0.14, 0.011]);
+    m.push(profilX(api, pied, trous, 0.025, x1 + 0.0125));
+    for (const s of [-1, 1]) {
+      const y0 = MAT.y + s * MAT.h / 2, y1 = AXE.y + s * (hO - 0.12);
+      m.push(profilZ(api, [[x1 - 0.2, y0 - s * 0.01], [x1, y0 - s * 0.01], [x1, y0 + s * 0.055]], [], 0.012, z1 - 0.02));
+      m.push(profilZ(api, [[x1 - 0.12, y0 + s * 0.05], [x1, y0 + s * 0.05], [x1, y1], [x1 - 0.01, y1]], [], 0.012, AXE.z + 0.02));
+    }
     m.push(profilY(api, [[x1 - 0.2, z1], [x1, z1], [x1, z1 + 0.2]], [], 0.012, yt - 0.006), profilY(api, [[x1 - 0.2, z1], [x1, z1], [x1, z1 + 0.2]], [], 0.012, yb + 0.006));
     // Patte du vérin d'extension sur l'âme, bossages du pin du vérin d'avance.
     m.push(bx(api, [xPinExt - 0.035, yExt - 0.035, zExt + 0.027], [xPinExt + 0.035, yExt + 0.035, z0]));

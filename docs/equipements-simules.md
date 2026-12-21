@@ -25,10 +25,12 @@ décoloration, éclats, rouille, huile, poussière et boue des textures dessiné
 
     cd tools/compresseur-r55 && npm install && node build.mjs
     # ouvrir dist/index.html?neuve dans Chromium, puis await window.__scene.exportGLB() → brut.glb
-    npx @gltf-transform/cli@4.1.1 optimize brut.glb modele.glb --compress meshopt --texture-compress webp \
-      --texture-size 1024 --join false --flatten false --instance false --palette false --simplify false
+    node tools/glb-catalogue.mjs brut.glb public/equipment/<id>/modele.glb public/equipment/<id>/modele.glb
 
-Les options `--join false --flatten false` gardent un nœud par pièce (le `r55.glb` du jeu est aplati).
+`tools/glb-catalogue.mjs` (sans dépendance autre que three) garde un nœud par pièce, réunit les maillages d'une pièce
+par matière (environ 90 maillages au lieu de 600), soude et compresse la géométrie (meshopt) et reprend les textures du
+GLB actuel par nom de matière : une texture retouchée dans le GLB du catalogue n'est pas perdue. Pour repartir des
+textures de `salissure.js`, passer par `npx @gltf-transform/cli optimize` avec `--join false --flatten false`.
 
 ## Simulation interactive
 

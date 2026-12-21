@@ -167,11 +167,11 @@ function teinte(nom, creer) {
  */
 const rouge = () => teinte('pince-monseigneur-rouge', () => withFinish(new THREE.MeshPhysicalMaterial({
   color: 0xb9280d, metalness: 0, roughness: 0.5, specularIntensity: 1, clearcoat: 0.45, clearcoatRoughness: 0.3,
-}), 'paint', { tint: 0.15, rough: 0.24, rust: 0.17, rs: 26, wear: 0.5 }));
+}), 'paint', { tint: 0.15, rough: 0.24, rust: 0.04, rs: 30, rz: 1, re: 1.6, rh: 0.1, rc: 0.3, wear: 0.38 }));
 /** Acier nu de la pointe : gris mat sur la photo, piqué de rouille. */
 const acierNu = () => teinte('pince-monseigneur-acier', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0x9c968c, metalness: 0.9, roughness: 0.5,
-}), 'machined', { rust: 0.3, rs: 30 }));
+}), 'machined', { rust: 0.24, rs: 38, rz: 0.4, re: 1, rh: 0.2, rc: 0.4 }));
 
 // ------------------------------------------------------------------ zones de la barre
 

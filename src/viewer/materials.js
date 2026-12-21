@@ -15,7 +15,9 @@ import { USURE_VERT_PARS, USURE_VERT, USURE_FRAG_PARS, USURE_FRAG, USURE_METAL, 
 // large (tôle, coulée), rough = variation de rugosité, tint = variation de
 // teinte (salissure légère), fs / cs = fréquence du relief fin / large (1/m),
 // stretch = étirement du relief fin (brossage), env = gain des reflets du
-// studio (les métaux reçoivent des réflecteurs, comme en photo produit).
+// studio (les métaux reçoivent des réflecteurs, comme en photo produit),
+// tache = part des taches larges dans la teinte et la rugosité (1 par défaut ; plus bas : une tôle nue ne paraît
+// plus nuageuse).
 const FIN = {
   // Peinture sur tôle : peau d'orange et ondulation discrètes (une tôle peinte
   // reste lisse en photo ; un relief marqué ferait « peinture martelée »).
@@ -33,8 +35,8 @@ const FIN = {
   paintSatin: { fine: 0.026, wave: 0.007, rough: 0.2, tint: 0.09, fs: 14, cs: 0.9, env: 1 },
   // Peinture noire : se lit surtout par ses reflets (réflecteurs renforcés).
   paintDark: { fine: 0.02, wave: 0.005, rough: 0.16, tint: 0.07, fs: 14, cs: 0.9, env: 1.8 },
-  machined: { fine: 0.05, wave: 0.006, rough: 0.14, tint: 0.05, fs: 9, cs: 1.6, stretch: 7, env: 2.1 },
-  chrome: { fine: 0.006, wave: 0.002, rough: 0.03, tint: 0.02, fs: 9, cs: 1.6, env: 2.4 },
+  machined: { fine: 0.03, wave: 0.004, rough: 0.14, tint: 0.05, fs: 5, cs: 1.6, stretch: 15, env: 2.1, tache: 0.3 },
+  chrome: { fine: 0.006, wave: 0.002, rough: 0.03, tint: 0.02, fs: 9, cs: 1.6, env: 2.4, tache: 0.3 },
   cast: { fine: 0.13, wave: 0.02, rough: 0.22, tint: 0.1, fs: 26, cs: 1.5, env: 1.6 },
   rubber: { fine: 0.12, wave: 0.02, rough: 0.12, tint: 0.08, fs: 30, cs: 1.2, env: 1.5 },
   plastic: { fine: 0.04, wave: 0.01, rough: 0.12, tint: 0.05, fs: 20, cs: 1.2, env: 1.1 },
@@ -43,9 +45,9 @@ const FIN = {
   // Bois de construction : surface sciée (bois brut) ou rabotée, taches et
   // teinte inégales ; roche de galerie : relief marqué, mate.
   // grain : veines du bois le long de la pièce (attribut aGrain = axe de la pièce), bois de bout plus foncé.
-  wood: { fine: 0.08, wave: 0.02, rough: 0.25, tint: 0.3, fs: 24, cs: 2.4, env: 0.45, grain: 0.42 },
-  woodPlaned: { fine: 0.03, wave: 0.008, rough: 0.18, tint: 0.2, fs: 24, cs: 2.4, env: 0.5, grain: 0.3 },
-  rock: { fine: 0.3, wave: 0.12, rough: 0.2, tint: 0.22, fs: 9, cs: 0.7, env: 0.35 },
+  wood: { fine: 0.08, wave: 0.02, rough: 0.25, tint: 0.3, fs: 24, cs: 2.4, env: 0.45, grain: 0.42, tache: 0.35 },
+  woodPlaned: { fine: 0.03, wave: 0.008, rough: 0.18, tint: 0.2, fs: 24, cs: 2.4, env: 0.5, grain: 0.3, tache: 0.35 },
+  rock: { fine: 0.26, wave: 0.1, rough: 0.12, tint: 0.3, fs: 7, cs: 1.9, env: 0.35, tache: 0.1, roche: 1 },
 };
 
 // Peinture industrielle vernie (polyuréthane) : base satinée + vernis brillant.
@@ -62,10 +64,10 @@ const defs = {
   // rouge orangé des foreuses de Machines Roger (photo d'une DU311 devant l'atelier, 2026-12-04)
   rougeMRI: { ...PAINT, color: 0xd0421f },
   // Noir : gris très sombre verni ; les reflets du studio dessinent les faces.
-  black: { ...PAINT, color: 0x2c2e33, roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.16, fin: 'paintDark' },
-  rubber: { color: 0x1f2022, metalness: 0, roughness: 0.78, specularIntensity: 0.55, fin: 'rubber' },
+  black: { ...PAINT, color: 0x35363a, roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.16, fin: 'paintDark' },
+  rubber: { color: 0x282828, metalness: 0, roughness: 0.78, specularIntensity: 0.55, fin: 'rubber' },
   // Caoutchouc de pneu : noir de carbone mat (gomme moulée, pas de vernis), reflets étouffés.
-  pneu: { color: 0x19191a, metalness: 0, roughness: 0.9, specularIntensity: 0.32, fin: 'rubber' },
+  pneu: { color: 0x252423, metalness: 0, roughness: 0.9, specularIntensity: 0.32, fin: 'rubber' },
   charcoal: { color: 0x3c3f44, metalness: 0.45, roughness: 0.5, fin: 'cast' },
   yellow: { ...PAINT, color: 0xe0c812 },
   safety: { ...PAINT, color: 0xf0b400 },
@@ -89,7 +91,7 @@ const defs = {
   inox: { color: 0xb9bcbe, metalness: 1, roughness: 0.32, fin: 'machined' },
   cream: { color: 0xe2d9a4, metalness: 0, roughness: 0.82, fin: 'rubber' },
   green: { ...PAINT, color: 0x258c45 },
-  white: { ...PAINT, color: 0xeeeeea, roughness: 0.38 },
+  white: { ...PAINT, color: 0xe2e2dd, roughness: 0.38 },
   copper: { color: 0xc8805a, metalness: 1, roughness: 0.3, fin: 'machined' },
   glass: { color: 0xdbeeff, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.5 },
   lamp: { color: 0xfff6d0, emissive: 0xffe9a0, emissiveIntensity: 0.9, roughness: 0.25 },
@@ -100,22 +102,22 @@ const defs = {
   castIron: { color: 0x5d6166, metalness: 0.6, roughness: 0.68, fin: 'cast' },
   castAlu: { color: 0xb8bcc0, metalness: 0.85, roughness: 0.5, fin: 'cast' },
   zinc: { color: 0xc6ccd2, metalness: 1, roughness: 0.34, fin: 'machined' },
-  hose: { color: 0x1c1d1f, metalness: 0, roughness: 0.62, specularIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.5, fin: 'rubber' },
-  plastic: { color: 0x2b2d30, metalness: 0, roughness: 0.5, fin: 'plastic' },
+  hose: { color: 0x242526, metalness: 0, roughness: 0.62, specularIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.5, fin: 'rubber' },
+  plastic: { color: 0x323437, metalness: 0, roughness: 0.5, fin: 'plastic' },
   // Acier bruni / phosphaté des outils de forage (Epiroc) : très sombre mais métallique.
   blackOxide: { color: 0x1e2023, metalness: 0.75, roughness: 0.32, fin: 'oxide' },
   gunmetal: { color: 0x2c2f33, metalness: 0.8, roughness: 0.38, fin: 'oxide' },
   // Fonte / alu peints en noir (carters de pompe, moteurs hydrauliques).
   // Bois (planchers de foreuse) : brut scié, raboté (2 × 4), coins.
-  wood: { color: 0xb38c5c, metalness: 0, roughness: 0.86, fin: 'wood' },
-  woodDark: { color: 0x8f6e48, metalness: 0, roughness: 0.9, fin: 'wood' },
-  woodLight: { color: 0xc9a46e, metalness: 0, roughness: 0.84, fin: 'wood' },
-  woodGrey: { color: 0x9a8a72, metalness: 0, roughness: 0.92, fin: 'wood' },
-  woodPlaned: { color: 0xd6b88a, metalness: 0, roughness: 0.7, fin: 'woodPlaned' },
-  woodWedge: { color: 0xcda873, metalness: 0, roughness: 0.75, fin: 'woodPlaned' },
+  wood: { color: 0xb09372, metalness: 0, roughness: 0.86, fin: 'wood' },
+  woodDark: { color: 0x8b745a, metalness: 0, roughness: 0.9, fin: 'wood' },
+  woodLight: { color: 0xc6ad86, metalness: 0, roughness: 0.84, fin: 'wood' },
+  woodGrey: { color: 0x968b7b, metalness: 0, roughness: 0.92, fin: 'wood' },
+  woodPlaned: { color: 0xd0b893, metalness: 0, roughness: 0.7, fin: 'woodPlaned' },
+  woodWedge: { color: 0xc8ab80, metalness: 0, roughness: 0.75, fin: 'woodPlaned' },
   // Galerie souterraine : roche, sol de roche concassée, peinture de marquage fluo.
-  rock: { color: 0x474a4e, metalness: 0, roughness: 0.92, fin: 'rock' },
-  rockFloor: { color: 0x3d3f42, metalness: 0, roughness: 0.95, fin: 'rock' },
+  rock: { color: 0x74736f, metalness: 0, roughness: 0.92, fin: 'rock' },
+  rockFloor: { color: 0x656460, metalness: 0, roughness: 0.95, fin: 'rock' },
   fluoRed: { color: 0xff3020, emissive: 0x5a0800, emissiveIntensity: 1, roughness: 0.6 },
   fluoOrange: { color: 0xff7a10, emissive: 0x4a1800, emissiveIntensity: 1, roughness: 0.55 },
   // Tiges de forage usagées : acier terni, brun de rouille plus ou moins marqué.
@@ -138,7 +140,7 @@ const defs = {
   bandeReflet: { color: 0xdfe36a, emissive: 0x4a4d10, emissiveIntensity: 0.55, metalness: 0, roughness: 0.55 },
   gantBleu: { color: 0x2a5aa8, metalness: 0, roughness: 0.85, fin: 'rubber' },
   peau: { color: 0xc9a184, metalness: 0, roughness: 0.78 },
-  blackCast: { color: 0x2a2c30, metalness: 0.1, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35, fin: 'paintDark' },};
+  blackCast: { color: 0x323438, metalness: 0.1, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35, fin: 'paintDark' },};
 
 // ------------------------------------------------------- relief de surface
 
@@ -240,6 +242,7 @@ uniform sampler2D uSurfTex;
 uniform vec4 uSurfAmp;   // fin, large, rugosité, teinte
 uniform vec3 uSurfFreq;  // fréquence fine, large, étirement
 uniform float uSurfEnv;  // gain des reflets du studio
+uniform float uSurfTache; // part des taches larges
 // Pente 3D (repère pièce) d'un échantillon triplanaire : plans YZ, XZ, XY.
 vec3 surfGrad(vec4 x, vec4 y, vec4 z, vec3 w) {
   vec2 a = x.rg * 2.0 - 1.0, b = y.rg * 2.0 - 1.0, c = z.rg * 2.0 - 1.0;
@@ -260,7 +263,7 @@ vec4 fZ = texture2D( uSurfTex, sP.xy * sF );
 vec4 cX = texture2D( uSurfTex, sP.zy * uSurfFreq.y + 0.31 );
 vec4 cY = texture2D( uSurfTex, sP.xz * uSurfFreq.y + 0.57 );
 vec4 cZ = texture2D( uSurfTex, sP.xy * uSurfFreq.y + 0.13 );
-float sBlot = dot( sW, vec3( cX.b, cY.b, cZ.b ) ) - 0.5;
+float sBlot = ( dot( sW, vec3( cX.b, cY.b, cZ.b ) ) - 0.5 ) * uSurfTache;
 float sGrain = dot( sW, vec3( fX.a, fY.a, fZ.a ) ) - 0.5;
 vec3 sGradO = surfGrad( fX, fY, fZ, sW ) * uSurfAmp.x + surfGrad( cX, cY, cZ, sW ) * uSurfAmp.y;
 sGradO -= sN * dot( sGradO, sN );
@@ -325,23 +328,58 @@ sDelta *= 1.0 + 5.0 * sRust;`;
 const GRAIN_VERT = /* glsl */`
 attribute vec3 aGrain;
 varying vec3 vGrain;`;
-// Veines : bandes étirées le long de l'axe de la pièce, ondulées ; bois de bout plus foncé.
+// Bois débité dans un tronc : les cernes sont des cylindres autour d'un cœur parallèle au fil (aGrain), qui ondule un
+// peu ; chaque face montre donc la bonne coupe (fil droit, flammes, cernes au bout) sans texture. Longueur de aGrain :
+// 1 + graine (0 à 1), qui place le cœur et les nœuds (preparerBois) ; sans attribut : fil le long de Z.
 const GRAIN_FRAG = /* glsl */`
-if ( dot( vGrain, vGrain ) > 0.5 ) {
-  vec3 gA = normalize( vGrain );
+{
+  float gG = length( vGrain );
+  vec3 gA = gG > 0.5 ? vGrain / gG : vec3( 0.0, 0.0, 1.0 );
+  float gS = gG > 0.5 ? max( gG - 1.0, 0.0 ) : 0.4;
   float gL = dot( sP, gA );
-  vec3 gC = sP - gA * gL;
-  float gX = gC.x + gC.y + gC.z;
-  float gWob = texture2D( uSurfTex, vec2( gL * 0.18, gX * 1.7 ) ).b;
-  float gLines = texture2D( uSurfTex, vec2( gL * 0.09, gX * 13.0 + gWob * 0.2 ) ).a;
-  float gRings = 0.5 + 0.5 * sin( gX * 310.0 + gWob * 3.5 );
-  float gFig = mix( gLines, gRings, 0.5 );
+  vec3 gE = normalize( cross( gA, abs( gA.y ) < 0.9 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ) ) );
+  vec2 gC = vec2( dot( sP, gE ), dot( sP, cross( gA, gE ) ) );
+  float gX = gC.x + gC.y + gS;
+  float gWob = texture2D( uSurfTex, vec2( gL * 0.31 + gS * 3.0, gX * 2.3 ) ).b - 0.5;
+  float gFib = texture2D( uSurfTex, vec2( gL * 0.8 + gS, gX * 21.0 + gWob * 0.3 ) ).a - 0.5;
+  float gAng = gS * 37.0;
+  vec2 gD = gC - ( 0.01 + 0.13 * gS ) * vec2( cos( gAng ), sin( gAng ) ) - 0.011 * vec2( sin( gL * 1.9 + gS * 40.0 ), sin( gL * 2.7 + gS * 90.0 ) );
+  float gR = length( gD ) + 0.007 * gWob;
+  // Nœud : branche partie du cœur, au plus une par tronçon de 55 cm ; les cernes la contournent.
+  float gK = gL / 0.55 + gS * 11.0, gKi = floor( gK );
+  float gH = fract( sin( gKi * 12.9898 + floor( gS * 997.0 ) * 0.781 ) * 43758.5453 ), gH2 = fract( gH * 57.31 );
+  vec2 gDir = vec2( cos( gH2 * 6.2832 ), sin( gH2 * 6.2832 ) );
+  float gAl = dot( gD, gDir );
+  float gQ = length( vec2( ( gK - gKi - 0.2 - 0.6 * gH ) * 0.55 - 0.2 * gAl, gD.x * gDir.y - gD.y * gDir.x ) );
+  float gOn = step( 0.4, gH ) * step( 0.0, gAl );
+  gR += 0.013 * gOn * exp( - gQ * gQ / 0.0005 );
+  float gNoeud = gOn * ( 1.0 - smoothstep( 0.005 + 0.004 * gH2, 0.0085 + 0.004 * gH2, gQ ) );
+  // Cernes : bois de printemps pâle, puis trait de bois d'été plus foncé ; fondus dès qu'ils sont plus fins que le pixel.
+  float gT = gR / 0.0048, gF = fract( gT );
+  float gCerne = mix( smoothstep( 0.3, 0.88, gF ) * ( 1.0 - smoothstep( 0.92, 1.0, gF ) ), 0.38, smoothstep( 0.25, 0.75, fwidth( gT ) ) ) - 0.38;
+  float gBande = sin( gR * 118.0 + gS * 20.0 ) * 0.6 + sin( gR * 47.0 ) * 0.4;
   float gEnd = smoothstep( 0.8, 0.95, abs( dot( sN, gA ) ) );
-  // Bois de bout : cernes concentriques autour d'un cœur décentré, plus foncé.
-  float gEndRings = 0.5 + 0.5 * sin( length( gC + vec3( 0.035, 0.02, 0.03 ) ) * 380.0 + gWob * 4.0 );
-  diffuseColor.rgb *= mix( 1.0 + uSurfGrain * ( gFig - 0.5 ) * 1.6, 0.7 + 0.16 * gEndRings, gEnd );
-  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.25 * ( gFig - 0.5 ) ), 0.02, 1.0 );
+  // Face tangente aux cernes (perche ronde, milieu d'une flamme) : dessin large et pâle, pas de grosses bandes.
+  vec2 gN = vec2( dot( sN, gE ), dot( sN, cross( gA, gE ) ) );
+  gCerne *= 1.0 - 0.6 * smoothstep( 0.75, 1.0, abs( dot( gN, gD ) ) / max( length( gD ), 1e-4 ) ) * ( 1.0 - gEnd );
+  float gV = uSurfGrain * ( gCerne * mix( 1.0, 1.3, gEnd ) + 0.1 * gBande + gFib * 0.55 * ( 1.0 - gEnd ) );
+  diffuseColor.rgb *= ( vec3( 1.0 ) - gV * vec3( 0.75, 0.98, 1.25 ) ) * mix( 1.0, 0.8, gEnd ) * ( 0.94 + 0.12 * fract( gS * 7.77 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.5, 0.37, 0.27 ), gNoeud );
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.3 * gV ), 0.02, 1.0 );
 }`;
+
+// Roche : teinte à plusieurs échelles, aux périodes sans commune mesure et aux axes tournés (aucun motif répété), plages
+// plus chaudes, fissures sombres et filets de quartz pâles.
+const ROCHE_FRAG = /* glsl */`
+vec3 kP = vec3( 0.8 * sP.x + 0.6 * sP.z, sP.y + 0.23 * sP.x, 0.8 * sP.z - 0.6 * sP.x );
+vec4 kA = texture2D( uSurfTex, kP.zy * 0.173 + 0.21 ) * sW.x + texture2D( uSurfTex, kP.xz * 0.173 + 0.43 ) * sW.y + texture2D( uSurfTex, kP.xy * 0.173 + 0.67 ) * sW.z;
+vec4 kB = texture2D( uSurfTex, kP.yz * 0.61 + 0.35 ) * sW.x + texture2D( uSurfTex, kP.zx * 0.61 + 0.11 ) * sW.y + texture2D( uSurfTex, kP.yx * 0.61 + 0.87 ) * sW.z;
+float kT = kA.b * 0.5 + kB.b * 0.5 - 0.5;
+float kFiss = 1.0 - smoothstep( 0.0, 0.02, abs( kB.b - 0.47 + ( sGrain + kB.a - 0.5 ) * 0.05 ) );
+float kQuartz = ( 1.0 - smoothstep( 0.0, 0.012, abs( kA.b - 0.56 + ( sGrain + kB.b - 0.5 ) * 0.07 ) ) ) * smoothstep( 0.45, 0.65, kB.b );
+diffuseColor.rgb *= ( 1.0 + 0.28 * kT + 0.55 * sGrain + 0.35 * ( kB.a - 0.5 ) ) * mix( vec3( 0.985, 1.0, 1.015 ), vec3( 1.03, 1.0, 0.96 ), smoothstep( 0.35, 0.65, kA.b ) );
+diffuseColor.rgb *= 1.0 - 0.45 * kFiss * smoothstep( 0.35, 0.6, kA.a );
+diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.29, 0.27 ), 0.3 * kQuartz * smoothstep( 0.5, 0.62, kB.a ) );`;
 
 function injectSurface(shader, fin) {
   shader.uniforms.uSurfTex = { value: surfaceTexture() };
@@ -349,7 +387,9 @@ function injectSurface(shader, fin) {
   shader.uniforms.uSurfAmp = { value: new THREE.Vector4(fin.fine, fin.wave, fin.rough, fin.tint) };
   shader.uniforms.uSurfFreq = { value: new THREE.Vector3(fin.fs, fin.cs, fin.stretch || 1) };
   shader.uniforms.uSurfEnv = { value: fin.env ?? 1 };
+  shader.uniforms.uSurfTache = { value: fin.tache ?? 1 };
   const G = !!fin.grain;
+  const K = !!fin.roche;
   const R = !!fin.rust;
   const W = !!fin.wear;
   if (R) shader.uniforms.uSurfRust = { value: new THREE.Vector4(fin.rust, fin.rs || 9, fin.rz || 0, fin.re || 0) };
@@ -365,7 +405,7 @@ function injectSurface(shader, fin) {
     .replace('#include <begin_vertex>', SURF_VERT + (G ? '\nvGrain = aGrain;' : '') + (W ? '\nvWear = aWear;' : '') + (U ? USURE_VERT : ''));
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
-    .replace('#include <roughnessmap_fragment>', SURF_FRAG + (G ? GRAIN_FRAG : '') + (W ? WEAR_FRAG : '') + (R ? RUST_FRAG : '') + (U ? USURE_FRAG : ''))
+    .replace('#include <roughnessmap_fragment>', SURF_FRAG + (G ? GRAIN_FRAG : '') + (K ? ROCHE_FRAG : '') + (W ? WEAR_FRAG : '') + (R ? RUST_FRAG : '') + (U ? USURE_FRAG : ''))
     // Acier à nu sous la peinture usée : métallique ; la rouille, elle, ne l'est jamais.
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>${W ? '\nmetalnessFactor = mix( metalnessFactor, 0.85, sWear );' : ''}${R ? '\nmetalnessFactor *= 1.0 - sRust;' : ''}${U ? USURE_METAL : ''}`)
     .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -377,11 +417,57 @@ normal = normalize( normal + faceDirection * sDelta );`)
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
 #if defined( RE_IndirectSpecular )
   radiance *= uSurfEnv;
-#endif`)
+#endif${K ? `
+#if defined( RE_IndirectDiffuse )
+  iblIrradiance += vec3( 0.5, 0.49, 0.47 );   // lumière renvoyée par la galerie : les creux des parois restent lisibles
+#endif` : ''}`)
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
   material.clearcoatRoughness = clamp( material.clearcoatRoughness * ( 1.0 + uSurfAmp.z * 2.5 * sBlot ), 0.02, 1.0 );${R ? '\n  material.clearcoat *= 1.0 - sRust;' : ''}${W ? '\n  material.clearcoat *= 1.0 - sWear;' : ''}${U ? USURE_CC : ''}
 #endif`);
+}
+
+// Graine d'une pièce de bois : tirée de sa place dans le modèle (toujours la même d'une ouverture à l'autre).
+const graineBois = (p) => { const h = Math.sin(p.x * 127.1 + p.y * 311.7 + p.z * 74.7) * 43758.5453; return h - Math.floor(h); };
+
+/**
+ * Prépare les pièces de bois d'un modèle : axe du fil (le plus long côté, si le modèle ne l'a pas posé) et graine
+ * propre à chaque pièce, dans l'attribut aGrain. Une matière dont un maillage change de forme (sciage : noEdges) garde
+ * le fil par défaut, pour que la chute et le reste de la planche se raccordent.
+ */
+export function preparerBois(racine) {
+  const bois = [], change = new Set();
+  racine.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material) || !finOf(o.material)?.grain) return;
+    if (o.userData.noEdges) change.add(o.material); else bois.push(o);
+  });
+  if (!bois.length) return;
+  racine.updateMatrixWorld(true);
+  const c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (const o of bois) {
+    const g = o.geometry, pos = g.attributes.position;
+    if (change.has(o.material) || !pos || g.userData.graine) continue;
+    g.userData.graine = true;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const b = g.boundingBox;
+    b.getCenter(c);
+    let graine = 0.12 + 0.88 * graineBois(v.copy(c).applyMatrix4(o.matrixWorld));
+    let a = g.getAttribute('aGrain');
+    if (!a) {
+      b.getSize(v);
+      const axe = v.x >= v.y && v.x >= v.z ? 0 : v.y >= v.z ? 1 : 2, u = (axe + 1) % 3, w = (axe + 2) % 3;
+      // Section ronde (perche, manche) : cœur près de l'axe.
+      const ru = v.getComponent(u) / 2, rw = v.getComponent(w) / 2, cu = c.getComponent(u), cw = c.getComponent(w);
+      let max = 0;
+      for (let i = 0; i < pos.count; i++) max = Math.max(max, Math.hypot((pos.getComponent(i, u) - cu) / ru, (pos.getComponent(i, w) - cw) / rw));
+      if (max < 1.08) graine *= 0.15;
+      a = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3);
+      for (let i = 0; i < pos.count; i++) a.setComponent(i, axe, 1);
+      g.setAttribute('aGrain', a);
+    }
+    for (let i = 0; i < a.array.length; i++) a.array[i] *= 1 + graine;
+    a.needsUpdate = true;
+  }
 }
 
 /** Paramètres de finition (nom de FIN ou objet) d'un matériau, ou null. */
@@ -426,7 +512,7 @@ function setupProgram(m, cap, dir = 1) {
         .replace('#include <dithering_fragment>', capShader(dir));
     }
   };
-  const key = `${fin ? `surf${fin.grain ? '-grain' : ''}${fin.rust ? '-rust' : ''}${fin.wear ? '-wear' : ''}${fin.usure ? '-usure' : ''}` : ''}${cap ? `-section-cap-${dir}` : ''}`;
+  const key = `${fin ? `surf${fin.grain ? '-grain' : ''}${fin.roche ? '-roche' : ''}${fin.rust ? '-rust' : ''}${fin.wear ? '-wear' : ''}${fin.usure ? '-usure' : ''}` : ''}${cap ? `-section-cap-${dir}` : ''}`;
   m.customProgramCacheKey = () => key;
 }
 

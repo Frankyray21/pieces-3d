@@ -23,17 +23,10 @@ export const gris = () => (GRIS ||= gaine('hoseGris', 0x7c807f));
 const blanc = () => (BLANC ||= gaine('hoseBlanc', 0xc9c6b8));
 
 /**
- * @param B        sac de géométries (KIT.bag)
- * @param tourne   point du repère F04 au repos (mât debout) → point de la vue de l'unité (mât basculé et poussé)
- * @param tourneDir direction, même passage
- * @param dx       déplacement du chariot le long du mât (m)
+ * Boyaux des sections des deux bancs de distributeurs, des orifices libres au plancher.
+ * faisceau : garde (sans les tracer) les orifices B des sections hautes du banc 16, rendus par la fonction.
  */
-export function boyauxPhotos(B, tourne, tourneDir, dx) {
-  // Point du repère du mât (F14 : X le long du mât depuis le pied, Y vers la tête, Z) → repère F04 au repos : le mât
-  // y est posé en (2,05 ; 0,42 ; 0), son X vers le haut, son Y vers l'avant, son Z vers -Z (general.js, F04).
-  const duMat = (x, y, z) => tourne([2.05 + y, 0.42 + x, -z]);
-  const dirMat = (x, y, z) => tourneDir([y, x, -z]);
-
+export function boyauxBancs(B, faisceau = false) {
   // Orifices déjà reliés par le modèle de type (banc 16 → mât).
   const pris = new Set(TRAJETS.filter((t) => t.nom.startsWith('banc')).map((t) => `${t.a[1].toFixed(3)}|${t.a[2].toFixed(3)}`));
 
@@ -46,7 +39,7 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
       for (const cote of [-1, 1]) {
         const a = orifice(banc, i, cote);
         if (pris.has(`${a[1].toFixed(3)}|${a[2].toFixed(3)}`)) { libres.push(null); continue; }
-        if (banc === BANCS[0] && i >= 3 && cote > 0) { libres.push(a); continue; } // gardés pour le faisceau du mât
+        if (faisceau && banc === BANCS[0] && i >= 3 && cote > 0) { libres.push(a); continue; } // gardés pour le faisceau du mât
         const sortie = 0.035 + 0.019 * i;
         const z = a[2] + cote * 0.004;
         const sol = [a[0] + sortie + 0.012, 0.985, z];
@@ -60,6 +53,23 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
       }
     }
   }
+  return libres;
+}
+
+/**
+ * @param B        sac de géométries (KIT.bag)
+ * @param tourne   point du repère F04 au repos (mât debout) → point de la vue de l'unité (mât basculé et poussé)
+ * @param tourneDir direction, même passage
+ * @param dx       déplacement du chariot le long du mât (m)
+ */
+export function boyauxPhotos(B, tourne, tourneDir, dx) {
+  // Point du repère du mât (F14 : X le long du mât depuis le pied, Y vers la tête, Z) → repère F04 au repos : le mât
+  // y est posé en (2,05 ; 0,42 ; 0), son X vers le haut, son Y vers l'avant, son Z vers -Z (general.js, F04).
+  const duMat = (x, y, z) => tourne([2.05 + y, 0.42 + x, -z]);
+  const dirMat = (x, y, z) => tourneDir([y, x, -z]);
+
+  // 1 — Boyaux des sections ; les orifices B des sections hautes du banc 16 sont gardés pour le faisceau du mât.
+  const libres = boyauxBancs(B, true);
 
   // 2 — Faisceau du châssis au mât : quatre boyaux de plus que le modèle de type (orifices B des sections hautes du
   // banc 16), même chemin que ceux du manuel, décalés, jusqu'à la platine de jonction du mât.
@@ -88,7 +98,7 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
   const col = [
     duMat(cx + 0.7, MAST.rodY + 0.14, -0.02), duMat(cx + 0.58, MAST.rodY + 0.34, -0.2), duMat(cx + 0.15, MAST.rodY + 0.36, -0.36),
   ].reverse();
-  flex(B, A, [1, 0, 0.3], jt, dirMat(1, 0, 0), [[A[0] + 0.15, A[1] - 0.04, A[2] + 0.06], m1.toArray(), m2.toArray(), ...col], 0.028, { k: 0.8 });
+  flex(B, A, [1, 0, 0.3], jt, dirMat(1, 0, 0), [[A[0] + 0.3, A[1] - 0.1, A[2] + 0.13], m1.toArray(), m2.toArray(), ...col], 0.028, { k: 0.8 });
 
   // 4 — Boyaux du vérin d'avance (blancs de poussière sur les photos) : de la platine de jonction, ils longent le flanc
   // -Z du mât jusqu'aux orifices du fût, qui suit le chariot (orifices à 0,09 m des bouts du fût, mast.js F14).

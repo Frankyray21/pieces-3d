@@ -14,7 +14,7 @@
 // Z le long de la pièce ; z = 0 est le plan de la lame. Modèle en mètres.
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
-import { AXE, LAME, PUBLIE } from './scie.js';
+import { AXE, LAME, PUBLIE, fil } from './scie.js';
 
 const MM = 0.001;
 const RAD = Math.PI / 180;
@@ -139,7 +139,7 @@ export function etat(T) {
 // ------------------------------------------------------------------ pièces de la scène
 
 const boite = (w, h, d, materiau, x, y, z) => {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w * MM, h * MM, d * MM), mat(materiau));
+  const m = new THREE.Mesh(fil(new THREE.BoxGeometry(w * MM, h * MM, d * MM), 2), mat(materiau)); // veines le long de la pièce (Z)
   m.position.set(x * MM, y * MM, z * MM);
   return m;
 };
@@ -151,7 +151,7 @@ function boisDuTrait() {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  const m = new THREE.Mesh(geo, mat('woodPlaned'));
+  const m = new THREE.Mesh(fil(geo, 2), mat('woodPlaned'));
   m.frustumCulled = false;
   m.userData.noEdges = true; // sa forme change : pas de contour figé
   m.raycast = () => {};
@@ -295,7 +295,11 @@ export function P02(api) {
   reste.add(trait);
   put('2', reste, [0, 0, -0.1]);
   const chute = put('3', S.group(boite(PIECE.large, PIECE.ep, PIECE.chute, 'woodPlaned', 0, 0, 0)), [0, 0, 0.12]);
-  for (const z of CALE.z) put('4', S.box(CALE.long * MM, CALE.cote * MM, CALE.cote * MM, 'wood', { pos: [((X_LOIN + X_PRES) / 2 + 5) * MM, (CALE.cote / 2) * MM, z * MM] }), [0, -0.08, 0]);
+  for (const z of CALE.z) {
+    const cale = S.box(CALE.long * MM, CALE.cote * MM, CALE.cote * MM, 'wood', { r: 0.003, pos: [((X_LOIN + X_PRES) / 2 + 5) * MM, (CALE.cote / 2) * MM, z * MM] });
+    fil(cale.geometry, 0);
+    put('4', cale, [0, -0.08, 0]);
+  }
   const poussiere = grains(), monticule = tas();
   put('5', S.group(poussiere, monticule), [0, -0.05, 0.08]);
 

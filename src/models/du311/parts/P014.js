@@ -4,7 +4,7 @@
 // distributeurs, des manomètres du pupitre, des vidanges, des entrées d'air et
 // d'eau et de quelques organes de l'avance et de la glissière.
 // Repère : celui de la machine P010 (frame.js, machine.js) — X vers l'avant
-// (côté avance), Y vers le haut, +Z côté enrouleur ; pont du porteur à
+// (côté avance), Y vers le haut, +Z à droite ; pont du porteur à
 // y = 0.69, mât dressé de x = 2.62 à 3.04 (pied à y = 0.92). P012 insère la
 // trousse à l'origine, P010 insère P012 à l'origine.
 // Encombrement : de x = −1.97 (banc de translation) à 2.85 (flancs du mât),
@@ -33,7 +33,7 @@ import { GLIS } from './P168.js';
 import { AVANT } from '../frame.js';
 
 const DECK = 0.69;
-const MAST = { x: 2.74, zs: 0.23, y0: GLIS[1] - 0.6 }; // milieu libre des flancs du mât, flancs à z = ±0.23
+const MAST = { x: 2.77, zs: 0.23, y0: GLIS[1] - 0.6 }; // milieu libre des flancs du mât, flancs à z = ±0.23
 
 export default function P014(api) {
   const L = etiquettes(api);
@@ -75,14 +75,14 @@ export default function P014(api) {
   // Banc de forage 1 (1 section, sections le long de X) : inversion du forage, face −Z.
   put('63', { ...lever(50), w: 0.052 }, [AVANT.banc1[0], AVANT.banc1[1] - 0.005, AVANT.banc1[2] - 0.06], [0, 0, -1], 0.16);
 
-  // Banc de translation 11 sur le réservoir (7 sections, centre −1.75 /
-  // DECK+0.67 / 0.38, h 0.14) : face +Z, puis face −Z.
-  const b11 = { cx: -1.75, y: DECK + 0.67, zp: 0.44, zm: 0.32 };
+  // Banc de translation 11 sous la garde des vannes du réservoir (7 sections en travers, centre −1.5 / 1.25 / 0) :
+  // face avant puis face arrière.
+  const b11 = { cz: 0, y: 1.25, xp: -1.44, xm: -1.56 };
   ['21', '35', '70', '1', '34', '2', '3'].forEach((ref, i) => {
-    put(ref, lever(60 + i), [sec(b11.cx, 7, 0.05, i), b11.y - 0.03, b11.zp], [0, 0, 1], 0.14);
+    put(ref, lever(60 + i), [b11.xp, b11.y - 0.03, sec(b11.cz, 7, 0.045, i)], [1, 0, 0], 0.14);
   });
   ['4', '5'].forEach((ref, i) => {
-    put(ref, lever(70 + i), [sec(b11.cx, 7, 0.05, i + 1), b11.y - 0.035, b11.zm], [0, 0, -1], 0.14);
+    put(ref, lever(70 + i), [b11.xm, b11.y - 0.035, sec(b11.cz, 7, 0.045, i + 1)], [-1, 0, 0], 0.14);
   });
 
   // ---------------------------------------------------------------- manomètres
@@ -95,26 +95,26 @@ export default function P014(api) {
   });
   ['42', '43', '44'].forEach((ref, i) => put(ref, warnLamp(90 + i), [g13[i], yp - 0.105, zp + 0.02], [0, 0, 1], 0.2));
 
-  // Porte de l'armoire 18 (pupitre de forage, face +Z) : grille 3 × 6, colonnes à −0.19 / −0.01 /
-  // +0.17 du milieu, rangées de +0.35 à +0.10.
+  // Porte de l'armoire 18 (pupitre de forage, face −Z) : grille 3 × 6, colonnes à +0.18 / 0 /
+  // −0.18 du milieu, rangées de +0.35 à +0.10.
   const [xa, ya, za] = AVANT.armoire;
   const porte = za + AVANT.porte;
   ['16', '57', '17', '55', '64', '18', '54', '19', '19', '58', '20', '65', '26', '62', '27', '68'].forEach((ref, k) => {
     const col = k % 3, row = Math.floor(k / 3);
-    put(ref, panelGauge(100 + k), [xa - 0.19 + col * 0.18, ya + 0.35 - row * 0.05, porte], [0, 0, 1], 0.22);
+    put(ref, panelGauge(100 + k), [xa + 0.18 - col * 0.18, ya + 0.35 - row * 0.05, porte], [0, 0, -1], 0.22);
   });
   // 52 — 110 V : sous la serrure de la porte.
-  put('52', { w: 0.08, h: 0.03, bg: 'yellow', ink: 'black', border: 'black', pics: [['plain', 'bolt']], lines: 1, seed: 120 }, [xa + 0.22, ya - 0.22, porte], [0, 0, 1], 0.22);
+  put('52', { w: 0.08, h: 0.03, bg: 'yellow', ink: 'black', border: 'black', pics: [['plain', 'bolt']], lines: 1, seed: 120 }, [xa + 0.2, ya - 0.16, porte], [0, 0, -1], 0.22);
 
   // ---------------------------------------------------------------- vidanges
-  put('33', drain(130), [-1.88, DECK + 0.07, 0.63], [0, 0, 1], 0.2); // réservoir hydraulique, face +Z
-  put('32', drain(131), [-0.8, DECK + 0.08, 0.5], [0, 0, 1], 0.2); // moteur diesel, face +Z
-  put('56', drain(132), [0.0, DECK + 0.06, -0.34], [0, 0, -1], 0.2); // surpresseur, face −Z
-  // Réservoir d'air (Ø 0.4, axe Z, dans le ventre de la poutre) : bas du flanc arrière.
+  put('33', drain(130), [-1.32, 0.86, 0.375], [0, 0, 1], 0.2); // réservoir hydraulique, face +Z
+  put('32', drain(131), [-0.8, 0.855, -0.29], [0, 0, -1], 0.2); // moteur diesel, face −Z
+  put('56', drain(132), [0.133, 0.84, -0.39], [-1, 0, 0], 0.2); // surpresseur, carter de courroies, face arrière
+  // Réservoir d'air (Ø 14 po, axe Z, dans le ventre de la poutre) : bas du flanc arrière.
   {
     const a = (-100 * Math.PI) / 180; // angle autour de Z, depuis +Y vers −X
     const n = [Math.sin(a), Math.cos(a), 0];
-    put('31', drain(133), [AVANT.reservoir[0] + 0.2 * n[0], AVANT.reservoir[1] + 0.2 * n[1], 0.1], n, 0.2);
+    put('31', drain(133), [AVANT.reservoir[0] + 0.1778 * n[0], AVANT.reservoir[1] + 0.1778 * n[1], 0.1], n, 0.2);
   }
   // Pompe à eau (Ø 0.16, axe X) : flanc +Z.
   put('48', { ...drain(134), w: 0.065, h: 0.03 }, [AVANT.pompe[0], AVANT.pompe[1], AVANT.pompe[2] + 0.08], [0, 0, 1], 0.2);
@@ -123,14 +123,13 @@ export default function P014(api) {
   // 45 — purge de la circulation inverse : face +Z de la purge manuelle 23.
   put('45', { w: 0.07, h: 0.035, bg: 'black', ink: 'white', lines: 2, seed: 140 }, [AVANT.purge[0], AVANT.purge[1], AVANT.purge[2] + 0.04], [0, 0, 1], 0.15);
   // 36 — lance de lavage : flanc +X du support de l'enrouleur 21, sous les flasques.
-  put('36', { w: 0.08, h: 0.045, bg: 'black', ink: 'white', lines: 2, seed: 141 }, [AVANT.enrouleurLance[0] + 0.03, AVANT.enrouleurLance[1] - 0.27, AVANT.enrouleurLance[2]], [1, 0, 0], 0.2);
-  // Entrées d'air et d'eau : flancs des longerons à l'avant (faces z = ±0.68,
-  // y 0.55–0.75, au-dessus des chenilles) ; air côté −Z (réservoir d'air,
-  // tuyauterie d'air 27), eau côté +Z (pompe à eau 29, vanne 28).
-  put('39', inlet(151), [1.3, 0.665, -0.68], [0, 0, -1], 0.25);
-  put('71', inlet(152, 'red'), [1.45, 0.665, -0.68], [0, 0, -1], 0.25);
-  put('46', inlet(153), [1.6, 0.665, -0.68], [0, 0, -1], 0.25);
-  put('38', inlet(150, 'blue'), [1.3, 0.665, 0.68], [0, 0, 1], 0.25);
+  put('36', { w: 0.08, h: 0.045, bg: 'black', ink: 'white', lines: 2, seed: 141 }, [AVANT.enrouleurLance[0] + 0.036, AVANT.enrouleurLance[1] + 0.12, AVANT.enrouleurLance[2] + 0.04], [1, 0, 0], 0.2);
+  // Entrées d'air et d'eau : dos des supports de bancs à l'avant du plateau (supports 3 à droite, 4 à gauche) ;
+  // air à droite (tuyauterie d'air 27), eau à gauche (vanne 28).
+  put('39', inlet(151), [1.465, 0.725, 0.563], [0, 0, 1], 0.25);
+  put('71', inlet(152, 'red'), [1.465, 0.77, 0.563], [0, 0, 1], 0.25);
+  put('46', inlet(153), [1.465, 0.815, 0.563], [0, 0, 1], 0.25);
+  put('38', inlet(150, 'blue'), [1.41, 0.8, -0.563], [0, 0, -1], 0.25);
   // 47 — V-30 : flanc −Z du mât, en haut.
   put('47', { w: 0.1, h: 0.04, bg: 'black', ink: 'white', lines: 1, seed: 160 }, [MAST.x, MAST.y0 + 2.87, -MAST.zs], [0, 0, -1], 0.25);
   // 69 — points de graissage de la glissière : face arrière (x 1.98) de la

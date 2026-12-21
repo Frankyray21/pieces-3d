@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { applyState, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
+import { applyState, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
 import { featureEdges } from './shapes.js';
 import { disposeObject } from './assembly.js';
 
@@ -357,6 +357,7 @@ export class Viewer {
       this._clearEdges();
       disposeObject(this.model.root);
     }
+    preparerBois(model.root);
     this.model = model;
     this.nodes = [];
     this._stepLeaves = null;
@@ -402,6 +403,7 @@ export class Viewer {
   replacePart(oldObj, newObj) {
     const parent = oldObj.parent;
     if (!this.model || !parent) return false;
+    preparerBois(newObj);
     for (const k of ['partRef', 'explode', 'noLabel', 'caption', 'basePos', 'body']) {
       if (k in oldObj.userData) newObj.userData[k] = oldObj.userData[k];
     }

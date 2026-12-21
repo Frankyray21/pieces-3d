@@ -204,18 +204,22 @@ function texture(nom, N, pixel, repete = true) {
 
 /** Fer-blanc terni et rouillé par plaques, comme sur la photo. */
 const ferBlanc = () => teinte('graisse-fer-blanc', () => {
-  const gris = bruit(11, 3), tache = bruit(29, 4, 5), grain = bruit(53, 32, 2);
-  const map = texture('img:graisse-rouille', 256, (u, v) => {
-    let c = melange([118, 119, 115], [176, 178, 174], gris(u, v));
-    const r = seuil(tache(u, v) + (grain(u, v) - 0.5) * 0.2, 0.54, 0.68);
-    c = melange(c, melange([160, 102, 62], [112, 72, 46], grain(u + 0.3, v)), r * 0.8);
+  const gris = bruit(11, 3), tache = bruit(29, 4, 5), grain = bruit(53, 64, 2), coulure = bruit(83, 5, 4), piqure = bruit(131, 40, 2);
+  // Rouille en petites plages à bords nets, étirées vers le bas (coulures), piqûres autour et voile brun sur la marge.
+  const map = texture('img:graisse-rouille', 512, (u, v) => {
+    const g = grain(u, v), t = tache(u, v);
+    let c = melange([146, 149, 147], [204, 207, 205], gris(u, v) * 0.75 + coulure(u * 5 + 0.2, v) * 0.25);
+    const champ = t * 0.5 + coulure(u * 4, v) * 0.5 + (g - 0.5) * 0.16;
+    const voile = seuil(champ, 0.47, 0.64), r = seuil(champ, 0.6, 0.628), pq = seuil(piqure(u, v), 0.74, 0.79) * seuil(t, 0.42, 0.6);
+    c = melange(c, [168, 142, 116], voile * 0.55);
+    c = melange(c, melange([178, 108, 60], [104, 62, 38], seuil(g * 0.6 + piqure(u + 0.4, v) * 0.4, 0.3, 0.7)), Math.max(r * 0.9, pq * 0.75));
     return c;
   });
-  return new THREE.MeshStandardMaterial({ color: 0xffffff, map, metalness: 0.5, roughness: 0.6 });
+  return new THREE.MeshStandardMaterial({ color: 0xffffff, map, metalness: 0.38, roughness: 0.52 });
 });
 /** Agrafe et oreilles : même tôle, plus sombre et plus rouillée. */
 const tolerie = () => teinte('graisse-tolerie', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0x7c6a5b, metalness: 0.5, roughness: 0.66,
+  color: 0x8f867c, metalness: 0.45, roughness: 0.6,
 }), 'machined'));
 const trou = () => teinte('graisse-trou', () => new THREE.MeshStandardMaterial({ color: 0x1b1714, metalness: 0.2, roughness: 0.9 }));
 /** Bois du manche, taché de graisse et de rouille (couleur relevée sur la photo). */

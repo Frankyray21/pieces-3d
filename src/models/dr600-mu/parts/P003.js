@@ -3,9 +3,9 @@
 //
 // CÔTÉS : le manuel appelle « Left » le côté des portes grillagées visibles sur la couverture (ici +Z) et « Right »
 // le côté opposé (−Z) [mesure : couverture et p. 3].
-// Ce que montrent la couverture et la p. 3 : caisson (rep. 1) à coins arrière coupés, toit plat ; côté +Z deux portes
+// Ce que montrent la couverture et la p. 3 : caisson (rep. 1) à toit incliné à l'arrière et à visière à l'avant ; côté +Z deux portes
 // grillagées en haut (rep. 13, 14) et un panneau grillagé en bas, coin arrière coupé (rep. 15) ; côté −Z trois
-// panneaux (rep. 10 cadre du haut, 11 tôle du centre, 12 cadre du bas) ; à l'arrière, niche des panneaux électriques
+// panneaux pleins à bords pliés (rep. 10, 11, 12) ; à l'arrière, niche des panneaux électriques
 // 24 V et 600 V (rep. 7, 8), panneau arrière (rep. 44), prise 600 V (rep. 30), deux crochets (rep. 17) ; sur le toit,
 // gyrophare (rep. 23), phare arrière sous son capot (rep. 18, 32), anneaux de levage (rep. 16) ; à l'avant, deux
 // phares (rep. 18) et les deux supports (rep. 34, 35 ; cale rep. 43) qui relient le caisson au châssis.
@@ -14,19 +14,24 @@
 // sur le support rep. 28, derrière les portes grillagées ; moteur électrique de 100 HP (rep. 3), accouplement
 // (rep. 40, garde rep. 41 — voir plus bas), cloche (rep. 9), pompe hydrostatique (rep. 36) et pompe (rep. 37) en
 // ligne du côté −Z, sur la plaque support (rep. 27) ; réservoir d'eau (rep. 4) et pompe à eau (rep. 24, P004) sur
-// son support (rep. 26) au-dessus ; coffre à outils (rep. 5) en bas à l'avant ; refroidisseur d'air (rep. 6) en haut
-// à l'avant ; batterie (rep. 21, 22, 29) et transformateur (rep. 39) en bas à l'arrière.
+// son support (rep. 26) au-dessus ; coffre à outils (rep. 5) et refroidisseur d'air (rep. 6) dans le porte-à-faux
+// avant, au-dessus du capot du châssis (p. 3) ; batterie (rep. 21, 22, 29) et transformateur (rep. 39) en bas à l'arrière.
 // Le garde d'accouplement (rep. 41) est dessiné à la p. 3 à côté de la pompe à eau : il couvre l'accouplement à
 // chaîne de P004. Cotes des organes : [estimé] d'après leurs proportions sur la p. 3 et la nature de la pièce
 // (moteur NEMA 405T de 100 HP ≈ Ø 0,5 m, Hatz 3H50TIC ≈ 0,62 × 0,56 × 0,64 m).
 // Couleurs : caisson et panneaux jaunes ; organes du commerce dans leur teinte.
 // Éclaté : panneaux vers les côtés, toit garni vers le haut, organes sortis par les côtés et l'avant.
 import { COMPART as C } from '../layout.js';
-import { bx, rect, toleX, toleY, toleZ, grillage, panneauCote } from './_compartiment.js';
+import { bx, rect, toleX, toleY, toleZ, panneauPlie, charniere, tetesVis, retrait } from './_compartiment.js';
+import { arc, profilZ } from './_mat.js';
 import { POMPE } from './P004.js';
 
 const X0 = C.x0, X1 = C.x1, Z = C.z, Y0 = C.y0, TOP = C.top;
-const CH = 0.16; // coin arrière coupé (plan) [mesure]
+const CH = 0.04; // coin arrière (plan) [mesure : couverture, arête presque vive]
+const XF = X1 + 0.36; // bout de la visière avant du toit [mesure : couverture et p. 3]
+const YR = TOP - 0.12, XR = X0 + 0.32; // pan incliné arrière du toit : bas et haut [mesure]
+const YP = 1.1; // tablette du porte-à-faux avant (refroidisseur et coffre à outils) [mesure]
+const YC = 0.42, XC = X0 + 0.3; // bas arrière coupé en biais [mesure]
 const YM = 0.88; // lisse entre panneaux du haut et du bas [mesure]
 const FL = Y0 + 0.012; // dessus du plancher
 
@@ -36,87 +41,143 @@ export default function P003(api, opts = {}) {
   const toX = { axis: 'x' }, toZ = { axis: 'z' };
 
   // ------------------------------------------------------------------------------------------------ caisson
-  // 1 — Caisson : plancher, toit, montants, lisses, tôle avant, coins arrière coupés, cadre de la niche arrière.
+  // 1 — Caisson (couverture et p. 3) : flancs d'une seule tôle percés d'une grande ouverture, avancés en porte-à-faux
+  // au-dessus du jack arrière, bas arrière coupé ; toit à pan incliné à l'arrière et à visière à l'avant ; ossature.
+  const xa = X0 + 0.12, xb = X1 - 0.16, xm = (xa + xb) / 2; // panneaux de côté : bouts et milieu
+  const bas = [[xa + 0.5, FL + 0.07], [xb, FL + 0.07], [xb, YM - 0.012], [xa, YM - 0.012], [xa, FL + 0.31]];
+  const hautP = TOP - 0.09;
   {
     const g = group();
-    const plan = [[X1, -Z], [X1, Z], [X0 + CH, Z], [X0, Z - CH], [X0, -Z + CH], [X0 + CH, -Z]];
-    g.add(toleY(S, plan, 0.006, TOP));
-    g.add(toleY(S, plan, 0.012, FL));
     const p = 0.05; // section des montants
+    const toit = [[X0, YR], [XR, TOP], [XF - 0.16, TOP], [XF, TOP - 0.14]];
+    g.add(profilZ(api, [...toit, ...toit.map(([x, y]) => [x, y - 0.006]).reverse()], [], 2 * Z + 0.008, 0));
+    g.add(toleY(S, [[X1, -Z], [X1, Z], [XC, Z], [XC, -Z]], 0.012, FL));
+    g.add(profilZ(api, [[X0 + CH, YC], [XC, FL], [XC, FL - 0.012], [X0 + CH, YC - 0.012]], [], 2 * Z, 0));
     for (const s of [-1, 1]) {
       const z = s * (Z - p / 2);
-      g.add(bx(S, [X1 - p, FL, z - p / 2], [X1, TOP, z + p / 2])); // montant avant
-      g.add(bx(S, [X0 + CH, FL, z - p / 2], [X0 + CH + p, TOP, z + p / 2])); // montant arrière
+      // Flanc : contour de la couverture (courbe au-dessus du jack), ouvertures derrière les panneaux.
+      const courbe = arc([X1 + 0.3, 0.86], 0.3, Math.PI, Math.PI / 2 + 0.25, 10);
+      const flanc = [[X0 + CH, YR + 0.008], [X0 + CH, YC], [XC, Y0], [X1, Y0], ...courbe, [XF - 0.05, YP + 0.12], [XF - 0.01, TOP - 0.134], [XF - 0.16, TOP - 0.006], [XR, TOP - 0.006]];
+      g.add(profilZ(api, flanc, [retrait(bas, 0.03), rect(xa + 0.03, YM + 0.042, xb - 0.03, hautP - 0.03)], 0.004, s * (Z + 0.002)));
+      g.add(bx(S, [X1 - p, FL, z - p / 2], [X1, TOP - 0.006, z + p / 2])); // montant avant
+      g.add(bx(S, [X0 + CH, YC, z - p / 2], [X0 + CH + p, YR - 0.01, z + p / 2])); // montant arrière
       g.add(bx(S, [X0 + CH, YM - 0.02, z - p / 2], [X1, YM + 0.02, z + p / 2])); // lisse
-      g.add(bx(S, [X0 + CH, TOP - 0.05, z - p / 2], [X1, TOP, z + p / 2])); // sablière
-      g.add(bx(S, [X0 + CH, FL, z - p / 2], [X1, FL + 0.05, z + p / 2])); // longeron bas
-      // Coin arrière coupé : tôle verticale à 45°.
-      g.add(at(box(CH * Math.SQRT2, TOP - FL, 0.005, 'yellow'), [X0 + CH / 2, (TOP + FL) / 2, s * (Z - CH / 2)], [0, s * Math.PI / 4, 0]));
-      // Montant de la niche arrière.
-      g.add(bx(S, [X0, FL, s * (Z - CH) - p / 2], [X0 + p, TOP, s * (Z - CH) + p / 2]));
+      g.add(bx(S, [XR, TOP - 0.05, z - p / 2], [X1, TOP - 0.006, z + p / 2])); // sablière
+      g.add(bx(S, [XC, FL, z - p / 2], [X1, FL + 0.05, z + p / 2])); // longeron bas
+      // Encadrement de la niche arrière.
+      g.add(bx(S, [X0, YC, s * (Z - 0.05)], [X0 + CH, YR - 0.004, s * (Z + 0.004)]));
+      // Vis des flancs, le long du bas et de l'avant (couverture).
+      const v = [];
+      for (let k = 0; k < 5; k++) v.push([XC + 0.1 + k * 0.28, FL + 0.02, s * (Z + 0.006)]);
+      for (const y of [0.36, 0.48, 0.6, 0.72]) v.push([X1 - 0.05, y, s * (Z + 0.006)]);
+      for (const y of [1.2, 1.36, 1.52]) v.push([X1 + 0.05, y, s * (Z + 0.006)]);
+      g.add(tetesVis(S, v, 'z'));
     }
-    g.add(bx(S, [-2.17, YM, Z - p], [-2.13, TOP, Z])); // montant entre les deux portes du haut (+Z)
-    // Tôle avant, ouverte devant le refroidisseur d'air.
-    g.add(toleX(S, rect(-Z, FL, Z, TOP), 0.005, X1 - 0.0025, 'yellow', [rect(0.12, 1.02, 0.52, 1.56)]));
+    g.add(bx(S, [xm - 0.02, YM, Z - p], [xm + 0.02, TOP - 0.05, Z])); // montant entre les deux portes du haut (+Z)
+    // Tôle avant (ouverte derrière le refroidisseur d'air), tablette et cloison du porte-à-faux.
+    g.add(toleX(S, rect(-Z, FL, Z, TOP - 0.006), 0.005, X1 - 0.0025, 'yellow', [rect(0.1, 1.14, 0.5, 1.6), rect(0.18, 0.5, 0.42, 0.72), rect(-0.12, 0.46, 0.06, 0.62)]));
+    g.add(toleY(S, rect(X1, -Z, XF - 0.06, Z), 0.005, YP));
+    g.add(toleY(S, rect(X1, -Z, XF - 0.06, 0.03), 0.004, 1.4));
+    g.add(toleZ(S, [[X1, YP], [XF - 0.07, YP], [XF - 0.07, TOP - 0.09], [XF - 0.16, TOP - 0.008], [X1, TOP - 0.008]], 0.004, 0.032));
+    // Boulons du toit (couverture) : deux rangées.
+    const vt = [];
+    for (let k = 0; k < 7; k++) for (const s of [-1, 1]) vt.push([XR + 0.08 + k * 0.23, TOP + 0.002, s * 0.53]);
+    g.add(tetesVis(S, vt, 'y'));
     // Niche arrière : traverse haute, seuil, fond de niche derrière les panneaux électriques.
-    g.add(bx(S, [X0, TOP - 0.07, -(Z - CH)], [X0 + p, TOP, Z - CH]));
-    g.add(bx(S, [X0, YM + 0.02, -(Z - CH)], [X0 + 0.36, YM + 0.035, Z - CH]));
-    g.add(toleX(S, rect(-(Z - CH), YM, Z - CH, TOP), 0.004, X0 + 0.36));
+    g.add(bx(S, [X0, YR - 0.05, -(Z - 0.05)], [X0 + CH, YR - 0.004, Z - 0.05]));
+    g.add(bx(S, [X0, YM + 0.02, -(Z - 0.05)], [X0 + 0.36, YM + 0.035, Z - 0.05]));
+    g.add(toleX(S, rect(-(Z - 0.05), YM, Z - 0.05, TOP - 0.006), 0.004, X0 + 0.36));
     // Poutre basse arrière qui porte les crochets.
-    g.add(bx(S, [X0 - 0.01, FL, -(Z - CH)], [X0 + 0.05, FL + 0.2, Z - CH], 'yellow', 0.004));
+    g.add(bx(S, [X0 - 0.01, 0.27, -(Z - 0.04)], [X0 + 0.05, 0.45, Z - 0.04], 'yellow', 0.004));
+    // Bras pivotant de la couverture, replié contre le flanc +Z : gousset à lumière sur deux gonds, tube de section
+    // carrée au-dessus, dont le bout avant arrive près du bout du mât [mesure couverture].
+    const zb = Z + 0.075, xg = XF - 0.09;
+    g.add(profilZ(api, [[xg - 0.02, 1.6], [-2.1, 1.6], [-2.1, 1.5], [xg - 0.02, 1.13], [xg - 0.02, 1.18], ...arc([xg - 0.1, 1.28], 0.08, -0.3, -Math.PI / 2 - 0.6, 5).map(([x, y]) => [x - 0.02, y + 0.06]), [xg - 0.17, 1.42], [xg - 0.12, 1.53], [xg - 0.02, 1.54]],
+      [[...arc([-1.62, 1.51], 0.045, Math.PI / 2, 1.5 * Math.PI, 8), ...arc([-1.42, 1.49], 0.065, -Math.PI / 2, Math.PI / 2, 8)]], 0.006, zb));
+    g.add(bx(S, [-2.3, 1.6, zb - 0.02], [C.xAppui, 1.64, zb + 0.02], 'yellow', 0.004), bx(S, [-2.02, 1.594, zb - 0.026], [-1.0, 1.646, zb + 0.026], 'yellow', 0.004));
+    g.add(bx(S, [-2.12, 1.48, zb - 0.02], [-2.09, 1.6, zb + 0.02], 'yellow', 0.003));
+    for (const y of [1.16, 1.54]) {
+      g.add(bx(S, [xg - 0.025, y - 0.035, Z + 0.004], [xg + 0.05, y + 0.035, Z + 0.016], 'yellow', 0.003));
+      g.add(bx(S, [xg - 0.018, y - 0.025, Z + 0.016], [xg + 0.018, y + 0.025, zb + 0.02], 'yellow', 0.004));
+      g.add(at(cyl(0.012, 0.1, 'zinc', { seg: 14 }), [xg, y, zb]));
+      g.add(tetesVis(S, [[xg + 0.034, y - 0.018, Z + 0.019], [xg + 0.034, y + 0.018, Z + 0.019]], 'z'));
+    }
     api.part('1', g, [0, 0, 0]);
   }
 
-  // 13, 14, 15 — Panneaux gauches (+Z) grillagés ; 10, 11, 12 — panneaux droits (−Z).
-  const xa = X0 + CH + 0.01, xb = X1 - 0.01, xm = -2.15;
-  const bas = (z) => [[xa + 0.3, FL + 0.03], [xb, FL + 0.03], [xb, YM - 0.025], [xa, YM - 0.025], [xa, FL + 0.3]]; // coin arrière coupé
-  api.part('13', panneauCote(S, rect(xa, YM + 0.025, xm - 0.02, TOP - 0.055), Z + 0.004), [-0.3, 0.1, 0.7]);
-  api.part('14', panneauCote(S, rect(xm + 0.02, YM + 0.025, xb, TOP - 0.055), Z + 0.004), [0.3, 0.1, 0.7]);
-  api.part('15', panneauCote(S, bas(), Z + 0.004), [0, -0.25, 0.7]);
-  api.part('10', panneauCote(S, rect(xa, 1.3, xb, TOP - 0.055), -Z - 0.004, { grille: false }), [0, 0.35, -0.8]);
-  api.part('11', panneauCote(S, rect(xa, YM + 0.025, xb, 1.29), -Z - 0.004, { plein: true }), [0, 0.05, -0.95]);
-  api.part('12', panneauCote(S, bas(), -Z - 0.004, { grille: false }), [0, -0.25, -0.8]);
+  // 13, 14, 15 — Panneaux gauches (+Z) à fenêtre grillagée, portes sur charnières piano ; 10, 11, 12 — panneaux
+  // droits (−Z), pleins, 10 et 12 à charnière en haut (p. 3).
+  const zp = Z + 0.004;
+  const porte = (x0, x1, xh) => {
+    const g = panneauPlie(api, rect(x0, YM + 0.012, x1, hautP), zp, 1, { fenetre: 0.045 });
+    g.add(charniere(S, 'y', hautP - YM - 0.05, [xh, (hautP + YM) / 2, zp + 0.006], 'x'));
+    return g;
+  };
+  api.part('13', porte(xa, xm - 0.002, xa), [-0.3, 0.1, 0.7]);
+  {
+    const g = porte(xm + 0.002, xb, xb);
+    g.add(at(box(0.09, 0.055, 0.006, 'yellow', { r: 0.002 }), [xm, YM + 0.03, zp + 0.012]), at(cyl(0.012, 0.016, 'black', toZ), [xm + 0.02, YM + 0.03, zp + 0.02])); // loquet
+    api.part('14', g, [0.3, 0.1, 0.7]);
+  }
+  api.part('15', panneauPlie(api, bas, zp, 1, { aile: 0.045, biais: 0.05, h: 0.035, fenetre: 0.06 }), [0, -0.25, 0.7]);
+  const chH = (y) => charniere(S, 'x', xb - xa - 0.12, [xm, y, -zp - 0.006], 'y');
+  {
+    const g = panneauPlie(api, rect(xa, 1.27, xb, hautP), -zp, -1);
+    g.add(chH(hautP));
+    api.part('10', g, [0, 0.35, -0.8]);
+  }
+  api.part('11', panneauPlie(api, rect(xa, YM + 0.012, xb, 1.266), -zp, -1), [0, 0.05, -0.95]);
+  {
+    const g = panneauPlie(api, bas, -zp, -1, { aile: 0.045, biais: 0.05, h: 0.035 });
+    g.add(chH(YM - 0.012));
+    api.part('12', g, [0, -0.25, -0.8]);
+  }
 
   // 44 — Panneau arrière (sous la niche) : tôle à deux portes.
   {
-    const g = group(toleX(S, rect(-(Z - CH) + 0.05, FL + 0.21, Z - CH - 0.05, YM + 0.015), 0.004, X0 - 0.002));
-    g.add(bx(S, [X0 - 0.006, FL + 0.23, -0.004], [X0 - 0.004, YM, 0.004], 'black'));
-    g.add(at(cyl(0.012, 0.012, 'steel', toX), [X0 - 0.01, 0.6, 0.05]));
+    const g = group(toleX(S, rect(-(Z - 0.05), 0.455, Z - 0.05, YM + 0.033), 0.004, X0 - 0.002));
+    g.add(bx(S, [X0 - 0.006, 0.47, 0.194], [X0 - 0.0035, YM, 0.2], 'black'));
+    g.add(at(cyl(0.012, 0.012, 'steel', toX), [X0 - 0.01, 0.66, 0.23]));
+    g.add(tetesVis(S, [[X0 - 0.006, 0.48, -0.5], [X0 - 0.006, 0.86, -0.5], [X0 - 0.006, 0.48, 0.5], [X0 - 0.006, 0.86, 0.5], [X0 - 0.006, 0.48, 0], [X0 - 0.006, 0.86, 0]], 'x'));
     api.part('44', g, [-0.7, -0.15, 0]);
   }
 
-  // 33 — Bumpers (2) : barres en biais le long du bas des deux côtés.
+  // 33 — Bumpers (2) : barres pliées le long du bas des deux côtés, vissées sur le flanc.
   for (const s of [-1, 1]) {
-    const g = group(S.extrude([[xa + 0.28, FL - 0.012], [xb, FL - 0.012], [xb, FL + 0.04], [xa + 0.3, FL + 0.04], [xa, FL + 0.31], [xa - 0.03, FL + 0.27]], 0.03, 'yellow'));
-    api.part('33', at(g, [0, 0, s * (Z + 0.025)]), [0, -0.45, s * 0.5]);
+    const g = group(S.extrude([[XC + 0.02, FL - 0.03], [X1 - 0.02, FL - 0.03], [X1 - 0.02, FL + 0.035], [XC + 0.04, FL + 0.035], [X0 + CH + 0.02, YC + 0.055], [X0 + CH, YC]], 0.03, 'yellow'));
+    g.add(tetesVis(S, [[XC + 0.12, FL + 0.003, s * 0.017], [xm, FL + 0.003, s * 0.017], [X1 - 0.12, FL + 0.003, s * 0.017], [X0 + 0.16, 0.36, s * 0.017]], 'z'));
+    api.part('33', at(g, [0, 0, s * (Z + 0.019)]), [0, -0.45, s * 0.5]);
   }
 
-  // 34, 35 — Supports droit (−Z) et gauche (+Z) : flasques découpés qui prolongent le caisson vers le châssis
-  // (couverture : flasque à grande lumière au-dessus du jack arrière) ; 43 — cale du support droit.
-  const flasque = () => S.extrude([[X1, 0.5], [X1 + 0.16, 0.5], [X1 + 0.2, 0.95], [X1 + 0.36, 1.2], [X1 + 0.36, TOP - 0.1], [X1 + 0.1, TOP - 0.02], [X1, TOP - 0.02]], 0.012, 'yellow',
-    { holes: [[[X1 + 0.06, 1.2], [X1 + 0.26, 1.28], [X1 + 0.28, 1.52], [X1 + 0.06, 1.56]], [X1 + 0.08, 0.6, 0.011], [X1 + 0.08, 0.8, 0.011]] });
-  api.part('34', at(flasque(), [0, 0, -(Z - 0.03)]), [0.5, 0, -0.35]);
-  api.part('35', at(flasque(), [0, 0, Z - 0.03]), [0.5, 0, 0.35]);
-  api.part('43', bx(S, [X1 + 0.03, 0.54, -(Z - 0.036)], [X1 + 0.13, 0.86, -(Z - 0.046)], 'yellow'), [0.7, -0.1, -0.2]);
+  // 34, 35 — Supports droit (−Z) et gauche (+Z) : jambes en tôle pliée, de la tôle avant vers le châssis, derrière le
+  // jack (p. 3 et couverture) ; 43 — cale du support droit.
+  const jambe = (s) => {
+    const o = [[X1, 1.0], [X1 + 0.045, 1.0], [X1 + 0.06, 0.84], [X1 + 0.17, 0.58], [X1 + 0.17, 0.5], [X1 + 0.09, 0.5], [X1, 0.7]];
+    return group(profilZ(api, o, [[X1 + 0.13, 0.55, 0.009], [X1 + 0.025, 0.93, 0.009]], 0.008, 0),
+      profilZ(api, [[X1 + 0.052, 0.84], [X1 + 0.06, 0.843], [X1 + 0.17, 0.583], [X1 + 0.162, 0.58]], [], 0.034, -s * 0.015));
+  };
+  api.part('34', at(jambe(-1), [0, 0, -(Z - 0.008)]), [0.5, 0, -0.35]);
+  api.part('35', at(jambe(1), [0, 0, Z - 0.008]), [0.5, 0, 0.35]);
+  api.part('43', bx(S, [X1 + 0.005, 0.72, -(Z - 0.02)], [X1 + 0.05, 0.84, -(Z - 0.0125)], 'yellow'), [0.7, -0.1, -0.2]);
 
   // ------------------------------------------------------------------------------------------------ arrière et toit
   // 8, 7 — Panneaux électriques 600 V et 24 V dans la niche arrière (portes vers l'arrière, connecteurs).
   const coffret = (n) => {
-    const g = group(box(0.3, 0.66, 0.42, 'grey', { r: 0.006 }));
-    g.add(at(box(0.004, 0.62, 0.38, 'grey'), [-0.152, 0, 0]));
+    const g = group(box(0.3, 0.64, 0.52, 'grey', { r: 0.006 }));
+    g.add(at(box(0.004, 0.6, 0.48, 'grey', { r: 0.001 }), [-0.152, 0, 0]));
     g.add(at(cyl(0.012, 0.01, 'black', toX), [-0.156, 0, 0.16]));
     for (let k = 0; k < n; k++) g.add(at(cyl(0.016, 0.03, 'zinc', toX), [-0.165, 0.18 - (k % 4) * 0.11, -0.1 + Math.floor(k / 4) * 0.1]));
     return g;
   };
-  api.part('8', at(coffret(4), [X0 + 0.205, 1.25, 0.215]), [-0.6, 0.3, 0.25]);
-  api.part('7', at(coffret(7), [X0 + 0.205, 1.25, -0.215]), [-0.6, 0.3, -0.25]);
+  api.part('8', at(coffret(4), [X0 + 0.205, 1.237, 0.268]), [-0.6, 0.3, 0.25]);
+  api.part('7', at(coffret(7), [X0 + 0.205, 1.237, -0.268]), [-0.6, 0.3, -0.25]);
 
   // 30 — Prise 600 V : boîtier à couvercle, sur le panneau arrière.
   {
     const g = group(box(0.1, 0.16, 0.12, 'grey', { r: 0.008 }));
     g.add(at(cyl(0.045, 0.06, 'blue', toX), [-0.07, -0.01, 0]));
     g.add(at(cyl(0.05, 0.012, 'blue', toX), [-0.105, -0.01, 0]));
-    api.part('30', at(g, [X0 - 0.05, 0.66, -0.26]), [-0.9, 0, -0.2]);
+    api.part('30', at(g, [X0 - 0.054, 0.66, -0.3]), [-0.9, 0, -0.2]);
   }
 
   // 17 — Crochets de remorquage (pintle hooks, 2) : platine à 4 vis, corps, crochet et linguet.
@@ -136,12 +197,17 @@ export default function P003(api, opts = {}) {
     g.add(at(box(0.04, 0.02, 0.03, 'black'), [-0.01, 0.045, 0]));
     return g;
   };
-  api.part('18', at(phare(), [X0 + 0.2, TOP + 0.045, 0.3], [0, Math.PI, 0]), [-0.3, 0.5, 0.2]);
-  for (const s of [-1, 1]) api.part('18', at(phare(), [X1 + 0.036, TOP - 0.1, s * 0.42]), [0.5, 0.25, s * 0.2]);
+  // Le phare arrière et son capot (rep. 32) sont posés sur le pan incliné du toit : repère (u le long de la pente).
+  const pente = Math.atan2(TOP - YR, XR - X0);
+  const surPan = (o, u, z) => at(group(o), [X0 + u * Math.cos(pente), YR + u * Math.sin(pente), z], [0, 0, pente]);
+  api.part('18', surPan(at(phare(), [0, 0.042, 0], [0, Math.PI, 0]), 0.12, 0.12), [-0.3, 0.5, 0.2]);
+  for (const s of [-1, 1]) api.part('18', at(phare(), [XF - 0.06, TOP - 0.185, s * 0.42]), [0.5, 0.25, s * 0.2]);
   // 32 — Capot du phare arrière : tôle pliée en toit au-dessus du phare.
   {
-    const g = group(S.extrude([[X0 + 0.14, TOP], [X0 + 0.14, TOP + 0.1], [X0 + 0.3, TOP + 0.1], [X0 + 0.4, TOP], [X0 + 0.39, TOP], [X0 + 0.295, TOP + 0.094], [X0 + 0.146, TOP + 0.094], [X0 + 0.146, TOP]], 0.2, 'yellow'));
-    api.part('32', at(g, [0, 0, 0.3]), [-0.3, 0.8, 0.2]);
+    const o = [[0, 0.085], [0.09, 0.11], [0.17, 0.09], [0.27, 0]];
+    const g = group(S.extrude([...o, [0.264, 0], ...o.slice(0, -1).map(([x, y]) => [x, y - 0.004]).reverse()], 0.2, 'yellow'));
+    for (const s of [-1, 1]) g.add(at(S.extrude([[0.005, 0], ...o], 0.003, 'yellow'), [0, 0, s * 0.1]));
+    api.part('32', surPan(at(g, [0, 0.001, 0]), 0.05, 0.12), [-0.3, 0.8, 0.2]);
   }
   // 23 — Gyrophare à deux couleurs : embase oblongue et lentille basse.
   {
@@ -211,30 +277,29 @@ export default function P003(api, opts = {}) {
     g.add(at(cyl(0.04, 0.07, 'black', toX), [-0.085, 0, 0]));
     for (let k = 0; k < 6; k++) g.add(at(box(0.01, 0.13, 0.04, 'black'), [-0.07, 0.07 * Math.cos((k * Math.PI) / 3), 0.07 * Math.sin((k * Math.PI) / 3)], [(k * Math.PI) / 3, 0, 0.4]));
     for (const dy of [0.15, -0.15]) g.add(at(cyl(0.014, 0.04, 'zinc', toZ), [0, dy, -0.2]));
-    api.part('6', at(g, [X1 - 0.07, 1.29, 0.32]), [0.8, 0.2, 0.3]);
+    api.part('6', at(g, [XF - 0.13, 1.355, 0.3]), [0.8, 0.2, 0.3]);
   }
-  // 5 — Coffre à outils : caisson ouvert sur le côté, deux cases, en bas à l'avant.
+  // 5 — Coffre à outils PA082 : caisson bas sur la tablette du porte-à-faux avant, porte à deux charnières (p. 3).
   {
-    const a = [X1 - 0.42, FL, 0.08], b = [X1 - 0.02, YM - 0.04, Z - 0.06];
-    const g = group();
-    g.add(bx(S, a, [b[0], a[1] + 0.004, b[2]])); // fond
-    g.add(bx(S, [a[0], b[1] - 0.004, a[2]], b)); // dessus
-    g.add(bx(S, a, [b[0], b[1], a[2] + 0.004])); // dos (vers l'intérieur)
-    g.add(bx(S, a, [a[0] + 0.004, b[1], b[2]]));
-    g.add(bx(S, [b[0] - 0.004, a[1], a[2]], b));
-    g.add(bx(S, [a[0], (a[1] + b[1]) / 2 - 0.002, a[2]], [b[0], (a[1] + b[1]) / 2 + 0.002, b[2]])); // tablette
+    const a = [X1 + 0.01, YP + 0.002, -(Z - 0.04)], b = [XF - 0.075, 1.394, 0.024];
+    const g = group(bx(S, a, b, 'yellow', 0.004));
+    g.add(bx(S, [b[0], a[1] + 0.01, a[2] + 0.01], [b[0] + 0.004, b[1] - 0.008, b[2] - 0.01], 'yellow', 0.001));
+    for (const z of [a[2] + 0.06, b[2] - 0.06]) g.add(bx(S, [b[0] + 0.004, b[1] - 0.05, z - 0.02], [b[0] + 0.012, b[1] - 0.012, z + 0.02], 'black', 0.002));
+    g.add(at(cyl(0.012, 0.014, 'black', toX), [b[0] + 0.01, a[1] + 0.05, (a[2] + b[2]) / 2]));
     api.part('5', g, [0.9, -0.1, 0.5]);
   }
   // 21, 22 — Boîtier et batterie 12 V ; 29 — supports de batterie (2), en bas à l'arrière.
   {
-    const p0 = [X0 + 0.42, FL, 0.34];
+    const p0 = [X0 + 0.27, YC + 0.01, 0.34]; // au-dessus du bas coupé, devant le radiateur
     for (const dx of [-0.11, 0.11]) {
       const g = group(box(0.03, 0.006, 0.24, 'yellow'), at(box(0.03, 0.05, 0.006, 'yellow'), [0, 0.025, 0.117]), at(box(0.03, 0.05, 0.006, 'yellow'), [0, 0.025, -0.117]));
-      api.part('29', at(g, [p0[0] + dx, FL + 0.003, p0[2]]), [0, -0.3, 0.9]);
+      const pied = dx < 0 ? 0.1 : p0[1] - FL;
+      g.add(at(box(0.03, pied, 0.03, 'yellow'), [0, -pied / 2, 0]));
+      api.part('29', at(g, [p0[0] + dx, p0[1] + 0.003, p0[2]]), [0, -0.3, 0.9]);
     }
     const bat = group(box(0.31, 0.2, 0.17, 'charcoal', { r: 0.006 }));
     for (const dx of [-0.11, 0.11]) bat.add(at(cyl(0.009, 0.02, 'zinc'), [dx, 0.105, 0.04]));
-    api.part('22', at(bat, [p0[0], FL + 0.108, p0[2]]), [0, 0.1, 1.1]);
+    api.part('22', at(bat, [p0[0], p0[1] + 0.108, p0[2]]), [0, 0.1, 1.1]);
     const cas = group();
     cas.add(bx(S, [-0.175, 0, -0.105], [0.175, 0.006, 0.105], 'black'));
     for (const s of [-1, 1]) {
@@ -242,7 +307,7 @@ export default function P003(api, opts = {}) {
       cas.add(bx(S, [s * 0.17, 0, -0.105], [s * 0.175, 0.2, 0.105], 'black'));
     }
     cas.add(at(box(0.37, 0.06, 0.23, 'black', { r: 0.015 }), [0, 0.235, 0])); // couvercle
-    api.part('21', at(cas, [p0[0], FL + 0.006, p0[2]]), [0, 0.45, 1.1]);
+    api.part('21', at(cas, [p0[0], p0[1] + 0.006, p0[2]]), [0, 0.45, 1.1]);
   }
 
   // ------------------------------------------------------------------------------------------------ côté −Z : groupe électrique
@@ -292,7 +357,7 @@ export default function P003(api, opts = {}) {
   // 39 — Transformateur 600 V à 120 V : coffret en bas à l'arrière.
   {
     const g = group(box(0.22, 0.26, 0.3, 'grey', { r: 0.008 }), at(cyl(0.012, 0.02, 'black', toX), [0.11, -0.08, 0.1]));
-    api.part('39', at(g, [X0 + 0.5, FL + 0.142, 0.02]), [-0.5, 0.9, 0]);
+    api.part('39', at(g, [X0 + 0.27, YC + 0.145, 0.03]), [-0.5, 0.9, 0]);
   }
 
   // 4 — Réservoir d'eau PA007 : cuve à couvercle, trappe à poignée et raccords, au-dessus des pompes.

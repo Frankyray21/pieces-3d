@@ -18,7 +18,7 @@
 // dessus se lit en points [x, z]. Modèle en mètres.
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
-import { AXE, LAME, PUBLIE, geometrie } from './scie.js';
+import { AXE, LAME, PUBLIE, geometrie, fil } from './scie.js';
 
 const MM = 0.001;
 const RAD = Math.PI / 180;
@@ -43,7 +43,9 @@ const AVANT = 10, APRES = 14; // la lame part avant le bord et le dépasse en so
 const VITESSE = 34; // avance (mm/s)
 const CADENCE = 7; // courses par seconde
 const DUREE = { approche: 1.1, lance: 0.65, frein: 0.4, retour: 1.0 };
-const REPOS = { p: [-150, 250], haut: 70, t: [1, 0] }; // scie tenue debout derrière la planche : elle ne cache pas le bout où l'on trace
+// Au repos, la scie est couchée sur la planche, au-dessus des cales : elle porte sur le flanc du carter et de
+// l'embase, lame vers le bout serré, et laisse libre la partie en porte-à-faux où l'on trace.
+const COUCHEE = { x: 145, z: -410, haut: 28.7, pente: 1.87 }; // axe du coulisseau au patin (mm au-dessus du bois), pente de l'axe (degrés)
 
 // ------------------------------------------------------------------ plan du dessus (points [x, z])
 
@@ -274,12 +276,12 @@ export function P03(api) {
   const planche = put('2', S.group(), [0, 0, 0.1]);
   const bois = mat('wood');
   const morceau = (poly, c = null) => {
-    const m = new THREE.Mesh(geometrie(prisme(poly, c ? -PLANCHE.ep / 2 : Yb, c ? PLANCHE.ep / 2 : Yt, c || [0, 0])), bois);
+    const m = new THREE.Mesh(fil(geometrie(prisme(poly, c ? -PLANCHE.ep / 2 : Yb, c ? PLANCHE.ep / 2 : Yt, c || [0, 0])), 2), bois);
     m.userData.noEdges = true; // forme changeante : pas de contour figé
     planche.add(m);
     return m;
   };
-  const refaire = (m, poly) => { m.geometry.dispose(); m.geometry = geometrie(prisme(poly, Yb, Yt)); };
+  const refaire = (m, poly) => { m.geometry.dispose(); m.geometry = fil(geometrie(prisme(poly, Yb, Yt)), 2); };
   // Trait tracé : ruban sombre posé sur le dessus de la planche.
   const vide = () => new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
   // Matériau standard : les états de survol et de sélection de la visionneuse lui donnent une émission.
@@ -305,7 +307,11 @@ export function P03(api) {
     crayon.geometry.setIndex(idx);
   };
 
-  for (const z of CALE.z) put('3', S.box(CALE.long * MM, CALE.cote * MM, CALE.cote * MM, 'wood', { pos: [(PLANCHE.large / 2) * MM, (CALE.cote / 2) * MM, z * MM] }), [0, -0.08, 0]);
+  for (const z of CALE.z) {
+    const cale = S.box(CALE.long * MM, CALE.cote * MM, CALE.cote * MM, 'wood', { r: 0.003, pos: [(PLANCHE.large / 2) * MM, (CALE.cote / 2) * MM, z * MM] });
+    fil(cale.geometry, 0);
+    put('3', cale, [0, -0.08, 0]);
+  }
   const grains = nuage(420, 0.003), depot = nuage(2400, 0.0026);
   put('4', S.group(grains, depot), [0, -0.05, 0.1]);
 
@@ -327,16 +333,24 @@ export function P03(api) {
   };
 
   /** Pose de la scie debout : dents au point p du plan, tournées vers t ; haut : patin au-dessus de la planche (mm). */
-  const debout = (p, t, haut = 0.5) => ({ p: [p[0], p[1]], t: unite(t), haut });
+  const debout = (p, t, haut = 0.5) => ({ p: [p[0], p[1]], t: unite(t), haut, couche: 0 });
+  const auRepos = () => ({ p: [COUCHEE.x, COUCHEE.z], t: [0, -1], haut: COUCHEE.haut, couche: 1 });
   const melange = (a, b, k) => {
     // Rotation par le plus court chemin entre les deux directions.
     const aa = Math.atan2(a.t[1], a.t[0]);
     let d = Math.atan2(b.t[1], b.t[0]) - aa;
     d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
     const ang = aa + d * k;
-    return { p: [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k], t: [Math.cos(ang), Math.sin(ang)], haut: a.haut + (b.haut - a.haut) * k + 45 * Math.sin(Math.PI * k) };
+    return { p: [a.p[0] + (b.p[0] - a.p[0]) * k, a.p[1] + (b.p[1] - a.p[1]) * k], t: [Math.cos(ang), Math.sin(ang)],
+      couche: a.couche + (b.couche - a.couche) * smooth((k - (b.couche ? 0.35 : 0)) / 0.65),
+      // La lame (126 mm sous le patin) passe par-dessus la planche.
+      haut: a.haut + (b.haut - a.haut) * k + 175 * Math.sin(Math.PI * k) ** 0.6,
+    };
   };
   const U = new THREE.Vector3(0, 1, 0), base = new THREE.Matrix4(), q = new THREE.Quaternion(), bascule = new THREE.Quaternion();
+  // Scie couchée : flanc +Z vers le haut, poignée vers les Z positifs de la scène.
+  const qCouche = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -COUCHEE.pente * RAD)
+    .multiply(new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0))));
   /** Place la scie : axe vertical, dents (en avant de l'axe) au point de la pose. */
   const placer = (pose) => {
     const [tx, tz] = pose.t, w = etat.regime, h = etat.horloge;
@@ -344,8 +358,8 @@ export function P03(api) {
     q.setFromRotationMatrix(base.makeBasis(U, V, W));
     // En marche : léger balancement d'avant en arrière et vibrations.
     bascule.setFromAxisAngle(W, (1.6 * Math.sin(2 * Math.PI * 0.9 * h) + 0.12 * Math.sin(2 * Math.PI * 17 * h)) * w * RAD);
-    scie.quaternion.copy(bascule).multiply(q);
-    const o = new THREE.Vector3((pose.p[0] - BAS * tx) * MM, (Yt + pose.haut + 0.3 * w * Math.sin(2 * Math.PI * 23 * h)) * MM, (pose.p[1] - BAS * tz) * MM);
+    scie.quaternion.copy(bascule).multiply(q).slerp(qCouche, pose.couche);
+    const o = new THREE.Vector3((pose.p[0] - BAS * tx * (1 - pose.couche)) * MM, (Yt + pose.haut + 0.3 * w * Math.sin(2 * Math.PI * 23 * h)) * MM, (pose.p[1] - BAS * tz * (1 - pose.couche)) * MM);
     scie.position.copy(o).sub(new THREE.Vector3(0, AXE * MM, 0).applyQuaternion(scie.quaternion));
     const recul = PUBLIE.course * (0.5 - 0.5 * Math.cos(etat.phase));
     for (const p of mobiles) p.position.copy(repos.get(p)).x += recul * MM;
@@ -374,7 +388,7 @@ export function P03(api) {
     grains.geometry.setDrawRange(0, 0);
     depot.geometry.setDrawRange(0, 0);
     ruban([]);
-    placer(debout(REPOS.p, REPOS.t, REPOS.haut));
+    placer(auRepos());
     etat.message = '';
   };
 
@@ -531,7 +545,7 @@ export function P03(api) {
         placer(debout(enS(c, c.s).p, enS(c, c.s).t));
         if (c.s <= -AVANT) { c.etape = 'retour'; c.t = 0; c.depart = etat.pose; }
       } else {
-        placer(melange(c.depart, debout(REPOS.p, REPOS.t, REPOS.haut), smooth(c.t / DUREE.retour)));
+        placer(melange(c.depart, auRepos(), smooth(c.t / DUREE.retour)));
         if (c.t >= DUREE.retour) { etat.coupe = null; etat.message = c.sortie ? 'Coupe terminée. Tracez un autre trait, ou prenez une nouvelle planche.' : 'Entaille terminée. Tracez un autre trait, ou prenez une nouvelle planche.'; }
       }
       etat.phase += 2 * Math.PI * CADENCE * etat.regime * dt;

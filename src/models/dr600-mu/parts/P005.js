@@ -12,6 +12,7 @@
 // proportions [mesure p. 5, p. 2 et couverture], places du réservoir, du couvercle et des supports de cale [estimé].
 // Éclaté comme la p. 5 : roues, boîtes et garde-boue vers les côtés, jacks et supports vers les coins.
 import { ROUE, CHASSIS } from '../layout.js';
+import { tetesVis } from './_compartiment.js';
 import { BOITE, JACK, Z_BRIDE, roue } from './_chassis.js';
 import { arc, band, rect, profilX, profilY, profilZ, boxAt } from '../../dr1500-u/parts/_structure.js';
 
@@ -23,7 +24,7 @@ const R_GB = ROUE.r + 0.03; // rayon des garde-boue [mesure]
 export default function P005(api) {
   const S = api.S;
   const { x0, x1, z: zf, y0, top, slew, jack } = CHASSIS;
-  const sub = { quality: 0.35 };
+  const sub = { quality: .7 };
   const cercle = (c, r, n = 12) => Array.from({ length: n }, (_, k) => [c[0] + Math.cos((k / n) * 2 * Math.PI) * r, c[1] + Math.sin((k / n) * 2 * Math.PI) * r]);
 
   // 1 — Châssis FA001.
@@ -42,6 +43,13 @@ export default function P005(api) {
   ch.push(profilY(api, rect(x0, -zf, -0.42, zf), [rect(-1.15, 0.03, -0.49, 0.25), [-0.8, -0.14, 0.06]], 0.006, top - 0.003, Y));
   // Coffre latéral droit : caisson, couvercle rond sur le dessus, poignée sur la face (vue B, p. 2).
   ch.push(boxAt(api, [-COFFRE.x, COFFRE.y0, zf], [COFFRE.x, COFFRE.top, COFFRE.z1], Y, 0.012));
+  // Couvercle à bord débordant et ses vis (couverture), pattes sur le côté.
+  const couvercle = (s) => S.group(
+    boxAt(api, [-COFFRE.x - 0.012, COFFRE.top - 0.004, s * (zf + 0.01)], [COFFRE.x + 0.012, COFFRE.top + 0.004, s * (COFFRE.z1 + 0.014)], Y, 0.002),
+    boxAt(api, [-COFFRE.x - 0.012, COFFRE.top - 0.026, s * (COFFRE.z1 + 0.008)], [COFFRE.x + 0.012, COFFRE.top + 0.003, s * (COFFRE.z1 + 0.014)], Y, 0.002),
+    tetesVis(S, [-0.32, 0.32].flatMap((x) => [0.05, COFFRE.z1 - zf - 0.03].map((d) => [x, COFFRE.top + 0.006, s * (zf + d)])), 'y', { r: 0.008 }),
+  );
+  ch.push(couvercle(1));
   ch.push(S.cyl(0.085, 0.01, Y, { pos: [0, COFFRE.top + 0.005, zf + 0.21] }));
   ch.push(S.tube([[-0.09, 0.56, COFFRE.z1], [-0.09, 0.56, COFFRE.z1 + 0.035], [0.09, 0.56, COFFRE.z1 + 0.035], [0.09, 0.56, COFFRE.z1]], 0.007, 'black', { sharp: true, tension: 0.1 }));
   api.part('1', S.group(ch), [0, 0, 0]);
@@ -70,6 +78,7 @@ export default function P005(api) {
   api.part('13', profilX(api, rect(-0.2, 0.35, 0.2, 0.53), [rect(-0.05, 0.433, 0.05, 0.447), ...[-1, 1].flatMap((i) => [-1, 1].map((k) => [i * 0.185, 0.44 + k * 0.075, 0.004]))], 0.005, x1 + 0.0025, Y), [0.4, -0.1, 0]);
   api.part('14', S.group(
     boxAt(api, [-COFFRE.x, COFFRE.y0, -COFFRE.z1], [COFFRE.x, COFFRE.top, -zf], Y, 0.012),
+    couvercle(-1),
     S.cyl(0.04, 0.03, 'black', { pos: [0.2, COFFRE.top + 0.015, -zf - 0.2] }),
     S.cyl(0.018, 0.015, 'steel', { pos: [-0.2, COFFRE.top + 0.0075, -zf - 0.12] }),
   ), [0, 0.15, -0.55]);
@@ -105,6 +114,8 @@ export default function P005(api) {
     const gb = S.group(
       S.at(S.extrude(band(ligne, 0.004), ze - zi, Y), [0, 0, s * (zi + ze) / 2]),
       S.at(S.extrude([...arc([x, ROUE.y], R_GB, a0, a1, 20), ...arc([x, ROUE.y], R_GB - 0.035, a1, a0, 20)], 0.004, Y), [0, 0, s * (zi + 0.002)]),
+      // Bord extérieur rabattu.
+      S.at(S.extrude([...arc([x, ROUE.y], R_GB, a0, a1, 20), ...arc([x, ROUE.y], R_GB - 0.018, a1, a0, 20)], 0.004, Y), [0, 0, s * (ze - 0.002)]),
     );
     api.part(s > 0 ? '6' : '5', gb, [0, 0.25, s * 1.3]);
   }
