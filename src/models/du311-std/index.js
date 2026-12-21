@@ -7,6 +7,8 @@ import { P164, P156 } from './slide.js';
 import { P028 } from './feed.js';
 import { P010, P020 } from './machine.js';
 import { P022 } from './decals.js';
+import { cheminBoucle, ALVEOLES } from './parts/P104.js';
+import { cheminDTH } from './parts/P138.js';
 import parts from './parts/index.js';
 
 // Sandvik DU311 s/n 10703. Machine complète (P010) modélisée : porteur sur
@@ -66,4 +68,7 @@ export default {
 // Vue d'ensemble du site : les grands ensembles simplifiés (porteur, pont
 // arrière, glissière, avance) s'affichent d'abord, puis src/main.js les
 // remplace un à un par leurs versions détaillées (facettes allégées).
-export const overview = { root: 'P010', quality: 0.5, builders: { P208, P416, P164, P028 } };
+// L'avance simplifiée porte déjà les vrais tracés de boyaux : les sangles et colliers de la finition (P020) ne flottent
+// pas dans le vide en attendant la version détaillée.
+const avanceSimple = (api, opts) => P028(api, { ...opts, boyaux: { boucle: cheminBoucle, alveoles: ALVEOLES, dth: cheminDTH } });
+export const overview = { root: 'P010', quality: 0.5, builders: { P208, P416, P164, P028: avanceSimple } };
