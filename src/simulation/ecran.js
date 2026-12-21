@@ -642,6 +642,8 @@ function monter(app, id, options, relancer) {
     if (k === '?') { ev.preventDefault(); ouvrirAide(); return; }
     if (!aide.hidden) return;
     const fait = () => ev.preventDefault();
+    // dans une carte (quiz, réglages), Espace actionne le bouton en focus : la lecture ne repart pas derrière
+    if (k === ' ' && t?.closest?.('[role="dialog"] button')) return;
     if (k === ' ' || k === 'Spacebar') { fait(); basculerLecture(); }
     else if (k === 'ArrowLeft') { fait(); precedente(); }
     else if (k === 'ArrowRight') { fait(); suivante(); }
