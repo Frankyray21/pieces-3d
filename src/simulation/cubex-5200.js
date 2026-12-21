@@ -24,6 +24,7 @@ import { TIGE } from '../models/train-forage-ith/forme.js';
 import { animerMat } from '../anim/cubex-mat.js';
 import { fondreAutour } from './fusion.js';
 import { repriseCycle } from './cycle.js';
+import { chargerMatieres, galerieIth } from './galerie-ith.js';
 
 const L = TIGE.longueurs[5] / 1000; // tige de 5 pi
 const OPEN = 0.7; // ouverture des tables (rad)
@@ -48,6 +49,8 @@ export const INFO = {
 };
 
 export async function charger({ qualite, pause, progres }) {
+  const matieres = chargerMatieres(qualite); // images de la galerie, pendant la construction de la foreuse
+  matieres.catch(() => {}); // (l'échec est rendu plus bas, à l'attente)
   progres(0.1, 'Construction de la Cubex (manuel P15125-MRI)');
   await pause();
   const modele = buildProcedural(builders, 'F04', { quality: qualite.facettes });
@@ -326,7 +329,7 @@ export async function charger({ qualite, pause, progres }) {
   const vise = new THREE.Vector3(), vCollet = new THREE.Vector3(), vJet = new THREE.Vector3();
   return {
     objet: machine,
-    galerie: { largeur: 6.2, hauteur: 4.4, longueur: 16, x0: -8, front: null },
+    galerie: { largeur: 6.2, hauteur: 4.4, longueur: 16, x0: -8, front: null, construire: galerieIth, collet: [pCollet.x, pCollet.z], matieres: await matieres },
     etapes: ETAPES,
     vues: {
       ensemble: { nom: 'Ensemble', pos: [pCollet.x + 4.2, 3.1, 5.2], cible: [pCollet.x - 0.9, 1.3, 0] },

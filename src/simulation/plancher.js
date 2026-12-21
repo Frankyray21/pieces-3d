@@ -44,7 +44,7 @@ async function glb(url) {
   return (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url)).scene;
 }
 
-function image(url, couleur) {
+export function image(url, couleur) {
   return new THREE.TextureLoader().loadAsync(url).then((t) => {
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.flipY = false;
@@ -81,7 +81,7 @@ void pdHex(vec2 st, out vec3 w, out vec2 a, out vec2 b, out vec2 c) {
 // Roc : relevé Megascans (couleur, normales, occlusion-rugosité-relief), un tour = 2 m, cellules hexagonales de 0,9 m
 // lues ailleurs dans le relevé, une sur deux en miroir ; trois projections (front, toit, parois) mêlées selon le relief.
 // Couleur ramenée vers le gris (saturation 0,3, clarté 0,85), relief des normales × 1,35, occlusion sur la lumière.
-const F_ROC = `
+export const F_ROC = `
 uniform sampler2D rcC; uniform sampler2D rcN; uniform sampler2D rcO; uniform sampler2D pdBr; uniform float uHumid;
 ${F_COMMUN}
 vec4 rcHexT(vec2 v) { vec3 h = pdH3(vec3(v, 13.0)); return vec4(h.xy, h.z < 0.5 ? -1.0 : 1.0, 0.0); }
@@ -145,7 +145,7 @@ vec3 pdNw; float pdAOi; float pdMouil;
 
 // Sol de la galerie : boue piétinée (relevé Poly Haven « Brown Mud 03 ») : un tour = 1,3 m, cellules de 0,6 m tournées
 // au hasard ; teinte du relevé ramenée à 45 % vers le gris du roc, comme dans la visite.
-const F_SOL = `
+export const F_SOL = `
 uniform sampler2D phA; uniform sampler2D phB; uniform sampler2D pdBr; uniform float uHumid;
 ${F_COMMUN}
 vec3 phHexT(vec2 v) { vec3 h = pdH3(vec3(v, 29.0)); return vec3(h.xy, h.z * 6.2831853); }
@@ -187,7 +187,7 @@ vec3 pdNw; float pdAOi; float pdMouil;
 
 // Surface mouillée : le film d'eau renvoie davantage l'environnement (reflet de la galerie éclairée), selon la part
 // mouillée m (0 à 1) ; facteur 1 + 2,5 m : valeur d'aspect.
-const F_REFLET = (m) => `#include <lights_fragment_maps>
+export const F_REFLET = (m) => `#include <lights_fragment_maps>
 #if defined( RE_IndirectSpecular )
 radiance *= 1.0 + 2.5 * ${m};
 #endif`;
@@ -226,7 +226,7 @@ function matSol(T, H) {
 // Plancher encrassé à l'étape 18 (visite : inter_salete, niveaux [1,50 ; 0,85 ; 0,60 ; 0,50]) : crasse grise sur le bois,
 // boue autour de la foreuse et sur le chemin, huile près de la foreuse, de la console et du groupe, plaques mouillées.
 // Dessus du bois seulement (normale de la face : les madriers exportés ont des normales adoucies aux arêtes), sous uSaleHaut (0,62 m ; 0,70 avec la DR1500-U, plancher secondaire de 18 po).
-function bruitSale() {
+export function bruitSale() {
   const n = 64, d = new Uint8Array(n * n);
   let g = 90211;
   for (let i = 0; i < d.length; i++) { g = (g * 16807) % 2147483647; d[i] = g & 255; }
@@ -295,7 +295,7 @@ function salir(m, U) {
 // une part de la lumière directe reçue (ombres comprises), sans direction.
 // L'occlusion ambiante du post-traitement (GTAO, ordinateur) noircissait les fils, à 2 cm du roc : ils sont retirés de
 // sa passe de profondeur et de normales (matière de remplacement de la scène), ils prennent l'occlusion du roc derrière eux.
-function horsOcclusion(o) {
+export function horsOcclusion(o) {
   let n = null;
   o.onBeforeRender = (r, scene, cam, geo) => { if (scene.overrideMaterial) { n = geo.drawRange.count; geo.drawRange.count = 0; } };
   o.onAfterRender = (r, scene, cam, geo) => { if (n !== null) { geo.drawRange.count = n; n = null; } };
@@ -333,7 +333,7 @@ function rebond(m, H) {
 // Intensité, taille et avancée : valeurs d'aspect (non validées).
 export const DENSITE_BROUILLARD = 0.043;
 
-function halosLuminaires(groupe, diffuseurs, qualite, H) {
+export function halosLuminaires(groupe, diffuseurs, qualite, H) {
   const v = new THREE.Vector3(), lampes = [];
   for (const o of diffuseurs) {
     // diffuseurs fondus en un seul maillage : regroupés par luminaire (écart de plus de 0,6 m le long de la galerie)
