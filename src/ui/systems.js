@@ -128,7 +128,7 @@ function listLines(eq, ids) {
 
 /**
  * Tuiles des systèmes : [{ id, title, icon, color, index, sheet, lines, subs,
- * children: [tuile…] }] — profondeur 2 sous chaque système (enfants avec
+ * page (page du manuel, ou null), children: [tuile…] }] — profondeur 2 sous chaque système (enfants avec
  * leurs propres enfants en raccourcis). « lines » : lignes des listes du
  * manuel, sous-ensembles compris (une ligne n'est pas une pièce : la quantité
  * de chaque ligne n'est pas sommée) ; « subs » : nombre de sous-ensembles.
@@ -145,6 +145,7 @@ export function systemTiles(eq) {
       index: sys.index,
       system: sys.id,
       sheet: a.sheet || (a.sheets || [])[0] || id,
+      page: a.page,
       lines: listLines(eq, ids),
       subs: ids.size - 1,
       // Sous-tuiles : sans la racine ni un autre système (déjà présenté pour lui-même).

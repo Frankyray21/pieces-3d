@@ -19,10 +19,11 @@ import { visserie, libTaille, same, famille, exclusion, cleNum } from '../src/da
 
 const ROOT = join(import.meta.dirname, '..', 'public', 'equipment');
 const verbose = process.argv.includes('--verbose');
-const FR = String.raw`(\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)`;
+// « 1-1/2" LONG » : le trait d'union vaut l'espace de « 1 1/2 ».
+const FR = String.raw`(\d+[\s-]+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)`;
 const num = (s) => {
   const t = String(s).trim();
-  let m = t.match(/^(\d+)\s+(\d+)\/(\d+)$/);
+  let m = t.match(/^(\d+)[\s-]+(\d+)\/(\d+)$/);
   if (m) return +m[1] + m[2] / m[3];
   m = t.match(/^(\d+)\/(\d+)$/);
   return m ? m[1] / m[2] : parseFloat(t);

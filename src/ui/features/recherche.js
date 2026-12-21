@@ -20,6 +20,7 @@
 import './recherche.css';
 import { systemOf } from '../systems.js';
 import { SECTEURS } from '../../data/vitrine.js';
+import { assemblyPage, ownPages } from '../../data/equipment.js';
 import { estUnite, numeroDe, typeDe } from '../../data/registre.js';
 
 /** Machines du catalogue des équipements (foreuses, power packs et compresseurs), dans son ordre. */
@@ -172,7 +173,7 @@ function prepare(data) {
   };
   for (const [id, a] of Object.entries(data.assemblies || {})) {
     const sheet = a.sheet || id;
-    eq.assemblies.set(id, { ...a, id, sheet, parts: rows(a.parts, { type: 'assembly', id, sheet }), parent: null, children: [] });
+    eq.assemblies.set(id, { ...a, id, sheet, page: assemblyPage(a, id, eq.sheetTitles), parts: rows(a.parts, { type: 'assembly', id, sheet }), parent: null, children: [] });
   }
   for (const asm of eq.assemblies.values()) {
     for (const p of asm.parts) {
@@ -183,10 +184,8 @@ function prepare(data) {
       }
     }
   }
-  const own = (s, id) => { if (!eq.sheetOwner.has(s)) eq.sheetOwner.set(s, id); };
-  for (const asm of eq.assemblies.values()) [asm.id, ...(asm.sheets || []), ...(asm.lists || [])].forEach((s) => own(s, asm.id));
+  ownPages(eq, data.documents || []);
   for (const d of data.documents || []) {
-    d.sheets.forEach((s) => own(s, d.id));
     eq.documents.set(d.id, { ...d, parts: rows(d.parts, { type: 'document', id: d.id, sheet: d.sheets[d.sheets.length - 1] }) });
   }
   return eq;
@@ -217,7 +216,7 @@ function buildIndex(eq) {
         parts.set(k, e);
       }
       const src = titleOf(r.source);
-      const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && !!models[r.source.id] && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
+      const use = { type: r.source.type, id: r.source.id, sheet: r.source.sheet, ref: r.ref, label: r.label || r.ref, qty: r.qty != null && r.uom ? `${r.qty} ${r.uom}` : r.qty, title: src?.titleFr || src?.title || r.source.id, has3d: r.source.type === 'assembly' && !!models[r.source.id] && !r.no3d, sys: r.source.type === 'assembly' ? sysOf(r.source.id) : null };
       e.uses.push(use);
       for (const p of [...r.pns, r.supplier, r.pnText, r.sandvik]) if (p && p !== 'N/A') e.keys.add(normPn(p));
       e.descs.add(r.desc);
@@ -315,7 +314,7 @@ export default {
       if (loadingAll) return loadingAll;
       loadingAll = (async () => {
         for (const e of cherchables(ctx.index)) {
-          if (state.has(e.id)) continue;
+          if (state.has(e.id) && state.get(e.id) !== 'error') continue; // en erreur : redemandé
           if (baseDe(e)) continue; // listes du modèle de base : déjà indexées avec lui
           state.set(e.id, 'loading');
           try {
@@ -331,7 +330,7 @@ export default {
           if (!pop.hidden) render();
           await new Promise((r) => setTimeout(r, 0)); // laisse respirer la page entre deux équipements
         }
-      })();
+      })().finally(() => { if ([...state.values()].includes('error')) loadingAll = null; }); // réseau revenu : nouvel essai à la prochaine ouverture
       return loadingAll;
     };
     ctx.on('equipment', () => { ensureCurrent(); if (!pop.hidden) render(); });
@@ -458,11 +457,11 @@ export default {
     let lastQ = null;
     let focusAfter = null; // « Afficher plus » : option à activer après le nouveau rendu ({ group, n })
     const hl = (text, P) => {
-      let h = esc(text);
       const ws = P.words.flatMap((w) => w.alts.map((a) => a.trim())).filter((a) => a.length >= 2 && /^[a-z0-9 -]+$/.test(a));
-      if (!ws.length) return h;
+      if (!ws.length) return esc(text);
       const re = new RegExp(`\\b(${ws.map((w) => w.replace(/[-]/g, '\\-')).join('|')})`, 'gi');
-      return h.replace(re, '<mark>$1</mark>');
+      // Texte découpé avant d'être échappé : « amp » ou « 39 » ne doivent pas marquer l'intérieur de « &amp; », « &#39; ».
+      return String(text ?? '').split(re).map((t, i) => (i % 2 ? `<mark>${esc(t)}</mark>` : esc(t))).join('');
     };
     const eqTag = (eq) => (eq.id === ctx.equipment?.id ? '' : `<span class="rch-eq">${esc(eq.name)}</span>`);
     const dot = (sys) => `<span class="rch-dot" style="--c:${sys ? sys.color : 'var(--sys-0)'}" title="${esc(sys ? `Système : ${sys.title}` : 'Hors système')}"></span>`;

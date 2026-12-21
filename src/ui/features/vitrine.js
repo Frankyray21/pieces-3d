@@ -165,6 +165,9 @@ export default {
       if (ctx.equipment) document.title = titrePose = titreSeul();
       ctx.viewer.select(null);
       ctx.ui.sidePanel.closeAll();
+      // Machine entière : assemblée et sans coupe (les outils pour en sortir sont masqués dans cette vue).
+      ctx.viewer.cut(null);
+      ctx.viewer.assemble({ animate: false });
       ctx.emit('vitrine:seul', { on: true });
       setTimeout(() => { window.dispatchEvent(new Event('resize')); ctx.viewer.frame(); }, 80);
     }

@@ -171,6 +171,7 @@ export default {
     box.hidden = true;
     ctx.ui.equipmentHome.appendChild(box);
     ctx.on('equipment', ({ id }) => {
+      kind = null; // filtre propre à une machine : la suivante peut n'avoir aucune consigne de ce type
       const d = data(id);
       box.hidden = !d?.consignes?.length;
       if (box.hidden) return;

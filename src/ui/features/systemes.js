@@ -43,7 +43,7 @@ export default {
         const has = ctx.viewer.objects([[...st.path, r.ref]]).length > 0;
         if (has) n3d++;
         return `<tr data-sysx-ref="${esc(r.ref)}"${has ? '' : ` class="sysx-no3d" title="${esc(NO3D)}"`}><td><span class="sysx-ref">${esc(label(r))}</span></td>
-          <td class="mono">${esc(r.pn || '—')}</td><td class="q">${esc(r.qty ?? '')}</td>
+          <td class="mono">${esc(r.pn || '—')}</td><td class="q">${esc(r.qty ?? '')}${r.qty != null && r.uom ? ` ${esc(r.uom)}` : ''}</td>
           <td>${esc(r.desc || '')}${sub ? ` <span class="sysx-sub">${icon('droite', { size: 12 })}${esc(badge(sub.sheet))}</span>` : ''}</td></tr>`;
       }).join('');
       const none = a.parts.length - n3d;
@@ -54,7 +54,7 @@ export default {
         <p class="sysx-pmeta"><span class="mono">${esc(badge(a.sheet))}</span> · ${a.parts.length} ligne${a.parts.length > 1 ? 's' : ''} · isolé dans « ${esc(eq.assemblies.get(st.from).titleFr)} »</p>
         <div class="sysx-pbtns">
           <button type="button" class="btn" data-go="${esc(st.target)}">${icon('liste', { size: 15 })}Ouvrir l’assemblage</button>
-          <button type="button" class="btn" data-page="${esc(a.sheet)}">${icon('page', { size: 15 })}Page du ${eq.docWord}</button>
+          ${a.page ? `<button type="button" class="btn" data-page="${esc(a.page)}">${icon('page', { size: 15 })}Page du ${eq.docWord}</button>` : ''}
           <button type="button" class="btn" data-sysx-act="all">${icon('cube', { size: 15 })}Tout afficher</button>
         </div>
         ${a.note ? `<p class="sysx-note">${esc(a.note)}</p>` : ''}
