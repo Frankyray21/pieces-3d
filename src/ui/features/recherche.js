@@ -458,11 +458,11 @@ export default {
     let lastQ = null;
     let focusAfter = null; // « Afficher plus » : option à activer après le nouveau rendu ({ group, n })
     const hl = (text, P) => {
-      let h = esc(text);
       const ws = P.words.flatMap((w) => w.alts.map((a) => a.trim())).filter((a) => a.length >= 2 && /^[a-z0-9 -]+$/.test(a));
-      if (!ws.length) return h;
+      if (!ws.length) return esc(text);
       const re = new RegExp(`\\b(${ws.map((w) => w.replace(/[-]/g, '\\-')).join('|')})`, 'gi');
-      return h.replace(re, '<mark>$1</mark>');
+      // Texte découpé avant d'être échappé : « amp » ou « 39 » ne doivent pas marquer l'intérieur de « &amp; », « &#39; ».
+      return String(text ?? '').split(re).map((t, i) => (i % 2 ? `<mark>${esc(t)}</mark>` : esc(t))).join('');
     };
     const eqTag = (eq) => (eq.id === ctx.equipment?.id ? '' : `<span class="rch-eq">${esc(eq.name)}</span>`);
     const dot = (sys) => `<span class="rch-dot" style="--c:${sys ? sys.color : 'var(--sys-0)'}" title="${esc(sys ? `Système : ${sys.title}` : 'Hors système')}"></span>`;
