@@ -43,6 +43,7 @@ export function blocHorsLigne(el) {
       // liste publiée en ce moment (le service worker la laisse toujours passer au réseau)
       const txt = await (await fetch('hors-ligne.json', { cache: 'no-store' })).text();
       liste = JSON.parse(txt);
+      if (!liste?.fichiers?.length) throw new Error('liste vide');
       emp = await empreinte(txt);
     } catch {
       // pas de réseau (même si l'appareil se croit connecté)
@@ -52,20 +53,45 @@ export function blocHorsLigne(el) {
       return;
     }
     bouton.hidden = !liste;
-    if (liste && lire() === emp) { montrer('Prête : les simulations s\'ouvrent sans réseau sur cet appareil.', true); bouton.textContent = 'Préparer de nouveau'; }
+    // « Prête » seulement si les fichiers sont encore là : l'appareil peut vider ses copies (stockage plein, longue absence)
+    if (lire() === emp && await copieLa()) { montrer('Prête : les simulations s\'ouvrent sans réseau sur cet appareil.', true); bouton.textContent = 'Préparer de nouveau'; }
+    else if (lire() === emp) montrer('L\'appareil a effacé ses copies : préparez de nouveau pour s\'en servir sans réseau.');
     else if (lire()) montrer('Une nouvelle version est publiée : préparez de nouveau pour la garder sans réseau.');
   }
 
+  /** Attend que le service worker soit en marche (il finit de ranger le catalogue), 60 s au plus. */
+  function actif() {
+    montrer('Dernière étape : mise en place…');
+    return Promise.race([navigator.serviceWorker.ready, new Promise((r) => { setTimeout(r, 60000); })]);
+  }
+
+  /** Tous les fichiers de la liste sont-ils encore gardés sur l'appareil ? */
+  async function copieLa() {
+    try {
+      const cles = new Set((await (await caches.open(CACHE)).keys()).map((q) => q.url));
+      return liste.fichiers.every((f) => cles.has(new URL(f, location.href).href.split('#')[0]) || f === './');
+    } catch { return false; }
+  }
+
   bouton.addEventListener('click', async () => {
-    if (!liste) return;
+    if (!liste || bouton.disabled) return;
     bouton.disabled = true;
+    barre.style.transform = 'scaleX(0)';
     jauge.hidden = false;
-    // service worker du site : sert la page et ses fichiers sans réseau (il garde aussi le catalogue)
-    navigator.serviceWorker.register('../sw.js', { scope: '../' }).catch(() => {});
+    const finir = (txt, pret) => { jauge.hidden = true; bouton.disabled = false; montrer(txt, pret); };
     navigator.storage?.persist?.().catch(() => {});
-    const cache = await caches.open(CACHE);
+    // service worker du site : sert la page et ses fichiers sans réseau (il garde aussi le catalogue) ; sans lui, les
+    // copies ne serviraient à rien
+    let cache;
+    try {
+      await navigator.serviceWorker.register('../sw.js', { scope: '../' });
+      cache = await caches.open(CACHE);
+    } catch {
+      finir('Cet appareil refuse de garder les fichiers (navigation privée ?). Ouvrez la page dans une fenêtre normale.');
+      return;
+    }
     const N = liste.fichiers.length;
-    let fait = 0, rates = 0;
+    let fait = 0, rates = 0, plein = false;
     const un = async (f) => {
       const url = new URL(f, location.href).href.split('#')[0];
       try {
@@ -79,7 +105,7 @@ export function blocHorsLigne(el) {
         // la page : clé sans recherche (comme le service worker) ; aussi sous index.html
         if (f === './') { const cle = url.split('?')[0]; await cache.put(cle, r.clone()); await cache.put(`${cle}index.html`, r); }
         else await cache.put(url, r);
-      } catch { rates++; }
+      } catch (err) { rates++; plein ||= err?.name === 'QuotaExceededError'; }
       fait++;
       barre.style.transform = `scaleX(${(fait / N).toFixed(3)})`;
       montrer(`Téléchargement : ${fait} / ${N} fichiers…`);
@@ -87,10 +113,8 @@ export function blocHorsLigne(el) {
     // quatre téléchargements à la fois
     const file = [...liste.fichiers];
     await Promise.all(Array.from({ length: 4 }, async () => { while (file.length) await un(file.shift()); }));
-    jauge.hidden = true;
-    bouton.disabled = false;
-    if (rates) montrer(`${rates} fichier${rates > 1 ? 's' : ''} sur ${N} n'${rates > 1 ? 'ont' : 'a'} pas pu être téléchargé${rates > 1 ? 's' : ''}. Réessayez avec un meilleur réseau.`);
-    else { ecrire(emp); montrer('Prête : les simulations s\'ouvrent sans réseau sur cet appareil.', true); bouton.textContent = 'Préparer de nouveau'; }
+    if (rates) finir(`${rates} fichier${rates > 1 ? 's' : ''} sur ${N} n'${rates > 1 ? 'ont' : 'a'} pas pu être téléchargé${rates > 1 ? 's' : ''}. ${plein ? 'L\'appareil n\'a plus de place : libérez-en, puis réessayez.' : 'Réessayez avec un meilleur réseau.'}`);
+    else { ecrire(emp); await actif(); finir('Prête : les simulations s\'ouvrent sans réseau sur cet appareil.', true); bouton.textContent = 'Préparer de nouveau'; }
   });
   // un seul écouteur du réseau à la fois (l'accueil est reconstruit à chaque retour d'une simulation)
   retirer?.();

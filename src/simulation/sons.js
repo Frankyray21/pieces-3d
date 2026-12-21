@@ -11,6 +11,8 @@
 //     ou s'ouvre ; la pompe hydraulique prend un peu de charge pendant la manœuvre.
 // Le volume baisse avec la distance de la caméra à la machine (oreille.machine) et à la porte (porte.point) ; la
 // ventilation de la galerie (bruit de fond) n'en dépend pas.
+// Pause : tout se tait (ecran.js donne un état de silence). Page cachée (autre onglet, téléphone verrouillé) : l'image
+// s'arrête, donc le son aussi (contexte suspendu) ; au retour, il repart, au toucher suivant si l'appareil le demande.
 // Timbres, durées et volumes : valeurs non validées (sons de synthèse sobres, pas d'enregistrement de référence).
 const AC = typeof window !== 'undefined' ? (window.AudioContext || window.webkitAudioContext) : null;
 
@@ -20,6 +22,8 @@ const PROCHE = 3, MOITIE = 5, PLANCHER = 0.2;
 const attenuation = (d) => Math.max(PLANCHER, 1 / (1 + Math.max(0, d - PROCHE) / MOITIE));
 // Verrou de la barrure : la languette entre dans la tête d'interverrouillage aux 2/3 de la course (porte-cloture.js)
 const SEUIL_VERROU = 0.35;
+const VOLUME = 0.9;
+const GESTES = ['pointerup', 'touchend', 'keydown']; // gestes qui permettent de reprendre un son interrompu
 
 /**
  * Essais seulement : contexte (un OfflineAudioContext, pour enregistrer le signal) et horloge (fonction : instant du
@@ -29,7 +33,6 @@ export function creerSons({ contexte = null } = {}) {
   let ctx = null, maitre = null, actif = false, horloge = null;
   const maintenant = () => (horloge ? horloge() : ctx.currentTime);
   const v = {};
-  let tFrappe = 0;
   let busMachine = null, busPorte = null, bruitBuf = null;
   // état précédent (détection des manœuvres) ; recaler : la prochaine image reprend l'état sans jouer de son
   let prec = null, recaler = true, coupPompe = 0;
@@ -38,26 +41,35 @@ export function creerSons({ contexte = null } = {}) {
   function construire() {
     if (ctx || !(AC || contexte)) return;
     ctx = contexte || new AC();
+    if (!contexte) ['visibilitychange', ...GESTES].forEach((g) => document.addEventListener(g, reveiller, true));
     maitre = ctx.createGain();
     maitre.gain.value = 0;
     const comp = ctx.createDynamicsCompressor();
+    // garde-fou contre la saturation seulement : plus bas, il écrasait les différences entre les étapes
+    comp.threshold.value = -12; comp.knee.value = 10; comp.ratio.value = 6; comp.attack.value = 0.004; comp.release.value = 0.2;
     maitre.connect(comp).connect(ctx.destination);
     busMachine = ctx.createGain(); busMachine.connect(maitre);
     busPorte = ctx.createGain(); busPorte.connect(maitre);
-    const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    // Bruit de fond commun : boucle de 7,3 s (à 2 s, on entendait le motif revenir), bouts fondus l'un dans l'autre ;
+    // chaque son la lit d'un autre endroit, pour ne pas varier avec les autres.
+    const n = Math.round(ctx.sampleRate * 7.3), fondu = Math.round(ctx.sampleRate * 0.25);
+    const buf = ctx.createBuffer(1, n, ctx.sampleRate);
     const d = buf.getChannelData(0);
     let x = 0;
-    for (let i = 0; i < d.length; i++) { x = 0.96 * x + 0.04 * (Math.random() * 2 - 1); d[i] = (Math.random() * 2 - 1) * 0.5 + x * 3; }
+    const suivant = () => { x = 0.96 * x + 0.04 * (Math.random() * 2 - 1); return (Math.random() * 2 - 1) * 0.5 + x * 3; };
+    for (let i = 0; i < n; i++) d[i] = suivant();
+    for (let i = 0; i < fondu; i++) { const k = i / fondu; d[i] = d[i] * Math.sqrt(k) + suivant() * Math.sqrt(1 - k); }
     bruitBuf = buf;
-    const bruit = () => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
+    const bruit = () => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(0, Math.random() * 7); return s; };
     const gain = (vers = busMachine) => { const g = ctx.createGain(); g.gain.value = 0; g.connect(vers); return g; };
     const filtre = (type, f, q = 1) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; return b; };
     const osc = (type, f) => { const o = ctx.createOscillator(); o.type = type; o.frequency.value = f; o.start(); return o; };
 
     // moteur : fondamentale et harmoniques filtrées
-    const gM = gain(), fM = filtre('lowpass', 500, 0.8);
+    // (surtout des harmoniques : un haut-parleur de téléphone ne rend pas les graves, qui ne font que prendre la place)
+    const gM = gain(), fM = filtre('lowpass', 850, 0.7);
     const oM = [osc('sawtooth', 30), osc('sine', 60), osc('sine', 120)];
-    oM.forEach((o) => o.connect(fM));
+    oM.forEach((o, i) => { const g = ctx.createGain(); g.gain.value = [1, 0.45, 0.35][i]; o.connect(g).connect(fM); });
     fM.connect(gM);
     v.moteur = { g: gM, o: oM };
     // rotation : sifflement de la transmission (hauteur selon la vitesse)
@@ -74,11 +86,8 @@ export function creerSons({ contexte = null } = {}) {
     const gA = gain(), fA = filtre('bandpass', 2500, 0.7);
     bruit().connect(fA).connect(gA);
     v.air = { g: gA };
-    // frappe : bruit court filtré, déclenché à la fréquence de frappe
-    const fF = filtre('lowpass', 900, 1.5);
-    const gF = ctx.createGain(); gF.gain.value = 0;
-    bruit().connect(fF).connect(gF).connect(busMachine);
-    v.frappe = { g: gF };
+    // frappe du marteau : boucle de coups (boucleFrappe), lancée à la première frappe
+    v.frappe = { g: gain(), s: null, hz: 0 };
     // couronne diamantée dans le roc (forage au diamant) : grondement grave et rugueux, modulé lentement
     const gC = gain(), fC = filtre('bandpass', 260, 1.6);
     bruit().connect(fC).connect(gC);
@@ -104,6 +113,41 @@ export function creerSons({ contexte = null } = {}) {
     vib.connect(gVib).connect(oG.frequency);
     oG.connect(fG).connect(gG);
     v.grincement = { g: gG, o: oG };
+  }
+
+  /** Boucle de 2 s de coups du marteau à hz coups par seconde (cadence tenue par l'horloge du son : elle ne dépend pas du
+   *  nombre d'images par seconde). Un coup : choc sourd, tintement d'acier et bouffée de bruit, chacun un peu différent. */
+  function boucleFrappe(hz) {
+    const fe = ctx.sampleRate, nb = Math.max(1, Math.round(hz * 2)), pas = Math.round(fe / hz), n = nb * pas;
+    const buf = ctx.createBuffer(1, n, fe), d = buf.getChannelData(0), duree = Math.round(0.09 * fe);
+    for (let c = 0; c < nb; c++) {
+      const a = 0.82 + 0.18 * Math.random(), h = 1 + 0.03 * (Math.random() - 0.5);
+      let b = 0;
+      for (let i = 0; i < duree; i++) {
+        const t = i / fe, m = Math.min(1, t / 0.0012); // montée de 1,2 ms
+        b = 0.55 * b + 0.45 * (Math.random() * 2 - 1);
+        d[(c * pas + i) % n] += a * m * (0.6 * Math.sin(2 * Math.PI * h * (150 * t + 1.1 * (1 - Math.exp(-t / 0.008)))) * Math.exp(-t / 0.014)
+          + 0.24 * Math.sin(2 * Math.PI * h * 930 * t) * Math.exp(-t / 0.011) + 0.12 * Math.sin(2 * Math.PI * h * 2140 * t) * Math.exp(-t / 0.007)
+          + 0.5 * b * Math.exp(-t / 0.006));
+      }
+    }
+    return buf;
+  }
+  function lancerFrappe(hz) {
+    const F = v.frappe;
+    F.s?.stop();
+    F.hz = hz;
+    F.s = ctx.createBufferSource();
+    F.s.buffer = boucleFrappe(hz); F.s.loop = true;
+    F.s.connect(F.g); F.s.start();
+  }
+
+  /** Met le contexte en marche ou en attente : en attente quand la page est cachée ; repris au retour, ou au toucher
+   *  suivant (l'iPhone interrompt le son lors d'un appel ou du verrouillage et attend un geste pour le rendre). */
+  function reveiller() {
+    if (!ctx || contexte) return;
+    if (document.hidden) ctx.suspend().catch(() => {});
+    else if (actif && ctx.state !== 'running') ctx.resume().catch(() => {});
   }
 
   const vers = (p, x, tau = 0.08) => p.setTargetAtTime(x, maintenant(), tau);
@@ -206,8 +250,9 @@ export function creerSons({ contexte = null } = {}) {
       if (!ctx) return false;
       actif = !actif;
       recaler = true; // l'état a pu changer son coupé : rien à rejouer
-      if (ctx.state === 'suspended' && !contexte) ctx.resume();
-      vers(maitre.gain, actif ? 0.7 : 0, 0.1);
+      if (actif) reveiller();
+      vers(maitre.gain, actif ? VOLUME : 0, 0.1);
+      if (!actif && !contexte) setTimeout(() => { if (ctx && !actif) ctx.suspend(); }, 700); // coupé : l'appareil se repose
       return actif;
     },
     /** L'étape a changé d'un coup (Précédent, Suivant, frise, répétition) : pas de son de manœuvre pour ce saut. */
@@ -232,7 +277,7 @@ export function creerSons({ contexte = null } = {}) {
       vers(busPorte.gain, cam && e.porte?.point ? attenuation(cam.distanceTo(e.porte.point)) : 1, 0.2);
       const vPorte = e.etape !== undefined ? manoeuvres(e, dt) : 0;
       coupPompe = Math.max(0, coupPompe - dt / 0.6);
-      vers(v.moteur.g.gain, 0.22 * (e.moteur || 0));
+      vers(v.moteur.g.gain, 0.15 * (e.moteur || 0));
       const hz = e.hz || 30;
       v.moteur.o[0].frequency.setTargetAtTime(hz, maintenant(), 0.2);
       v.moteur.o[1].frequency.setTargetAtTime(hz * 2, maintenant(), 0.2);
@@ -253,19 +298,31 @@ export function creerSons({ contexte = null } = {}) {
       // battant : 1/2,4 s pour 90° (enceinte.js) ; grincement léger, plus haut quand la porte est ouverte
       vers(v.grincement.g.gain, 0.018 * Math.min(1, vPorte / 0.5), 0.06);
       v.grincement.o.frequency.setTargetAtTime(470 + 110 * (e.porte?.ouvre || 0), maintenant(), 0.1);
-      if (e.frappe > 0) {
-        tFrappe -= dt;
-        if (tFrappe <= 0) {
-          tFrappe += 1 / e.frappe;
-          if (tFrappe < 0) tFrappe = 0;
-          const t = maintenant();
-          v.frappe.g.gain.cancelScheduledValues(t);
-          v.frappe.g.gain.setValueAtTime(0.55, t);
-          v.frappe.g.gain.exponentialRampToValueAtTime(0.001, t + 0.03);
-        }
-      }
+      if (e.frappe > 0 && e.frappe !== v.frappe.hz) lancerFrappe(e.frappe);
+      vers(v.frappe.g.gain, e.frappe > 0 ? 0.5 : 0, 0.03);
     },
-    couper() { if (ctx && actif) vers(maitre.gain, 0, 0.05); },
-    detruire() { if (ctx) ctx.close(); ctx = null; actif = false; },
+    /** Petit carillon de deux notes (badge gagné : jeu.js), seulement si le son est en marche. */
+    carillon() {
+      if (!ctx || !actif) return;
+      [[784, 0], [1175, 0.11]].forEach(([f, d]) => {
+        const t = maintenant() + 0.02 + d, o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'triangle'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.18, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+        o.connect(g).connect(maitre);
+        o.start(t); o.stop(t + 0.25);
+      });
+    },
+    detruire() {
+      const c = ctx;
+      if (c && !contexte) {
+        ['visibilitychange', ...GESTES].forEach((g) => document.removeEventListener(g, reveiller, true));
+        // baissé avant d'être fermé : coupé net, le son claquait
+        vers(maitre.gain, 0, 0.02);
+        setTimeout(() => c.close().catch(() => {}), 150);
+      }
+      ctx = null; actif = false;
+    },
   };
 }
