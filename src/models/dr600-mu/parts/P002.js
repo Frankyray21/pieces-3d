@@ -10,8 +10,12 @@
 // Éclaté comme la page 2 : le compartiment vers l'arrière, le mât vers le haut et l'avant, les capots vers le haut.
 import { COMPART, ECRAN } from '../layout.js';
 import { timon } from './_chassis.js';
+import { boyaux } from './_boyaux.js';
+import { usureCubex } from '../../../viewer/usure.js';
+import { enJaune } from '../peinture.js';
 
-export default function P002(api) {
+export default enJaune(P002);
+function P002(api) {
   const { at, group } = api.S;
   const q = { quality: 0.35 }; // pièces cachées ; les cylindres bien visibles gardent plus de facettes
   api.part('B', api.sub('P005', { quality: 0.7 }), [0, 0, 0]);
@@ -20,8 +24,12 @@ export default function P002(api) {
   api.part('C', api.sub('P014', q), [0, 0.9, 0]);
   api.part('J', api.sub('P026', { quality: 0.6 }), [0.6, 1.5, 0]);
   api.part('F', api.sub('P016', { quality: 0.42 }), [1.0, 2.5, 0]);
-  api.part('G', api.sub('P013', { quality: 0.8 }), [-0.6, 1.8, 0]);
+  const capots = api.part('G', api.sub('P013', { quality: 0.8 }), [-0.6, 1.8, 0]);
   api.part('I', at(group(api.sub('P027', { quality: 0.7 })), ECRAN.pos, ECRAN.rot), [0, 0, 1.2]);
   api.part('T', at(timon(api), [COMPART.crochet.x, COMPART.crochet.y, 0]), [-2.6, 0, 0]);
+  api.add(boyaux(api)); // boyaux hors liste, entre les raccords que montre le manuel
+  // Voile de poussière de roc sur les grandes tôles (le reste de la saleté « neuve » suit src/main.js) ; écran propre.
+  const racine = capots.parent;
+  for (const c of racine.children) if (c.userData.partRef !== 'I') usureCubex(c, { neuve: true, reference: racine, poussiere: 0.25 });
   return { view: { dir: [0.75, 0.4, 1] } };
 }

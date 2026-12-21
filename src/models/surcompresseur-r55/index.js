@@ -3,6 +3,7 @@
 // l'adresse ?neuve (machine neuve et un peu sale). Une pièce par nœud du GLB ; éclaté en pouces.
 // Panneau de commande, scénarios et démonstration : src/ui/features/simulation.js.
 import { modeleGlb } from '../glb-pieces.js';
+import { habilleR55 } from '../r55-matieres.js';
 
 export const PIECES = [
   ['1', 'plancher', [0, -16, 0]], ['2', 'cadre', [0, 0, 0]], ['3', 'toit', [0, 30, 0]], ['4', 'jacks', [0, 0, 0]],
@@ -12,4 +13,4 @@ export const PIECES = [
   ['17', 'cales', [0, 0, 10]],
 ];
 
-export default modeleGlb('equipment/surcompresseur-r55/modele.glb', PIECES, { dir: [1, 0.55, 0.9] });
+export default modeleGlb('equipment/surcompresseur-r55/modele.glb', PIECES, { dir: [1, 0.55, 0.9] }, { habille: habilleR55({ plancher: { plancher: 0.711 } }) });

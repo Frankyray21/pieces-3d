@@ -14,8 +14,10 @@
 // même endroit et se séparent dans la vue éclatée, comme à la p. 6.
 // Éclaté : le long de l'axe, dans l'ordre de la vue éclatée.
 import { BOITE } from './_chassis.js';
+import { enJaune } from '../peinture.js';
 
-export default function P006(api, opts = {}) {
+export default enJaune(P006);
+function P006(api, opts = {}) {
   // Option `leger` (vue d'ensemble, P005) : dentures, roulements et ressorts, cachés dans le carter, en formes simples.
   const L = !!opts.leger;
   const S = L ? { ...api.S,

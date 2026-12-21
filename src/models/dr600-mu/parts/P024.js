@@ -23,6 +23,7 @@
 // z −0,35 (volant) à +0,40 (moteur).
 import P012src from '../../lp12-4845/parts/P012.js';
 import { adapte, centre, IN } from './_tete600.js';
+import { enJaune } from '../peinture.js';
 
 const MAP = {
   3: '6', 26: '9', 4: '3', 5: '4', 6: '21', 9: '23', 36: '10', 24: '18', 27: '18', 30: '19', 15: '13', 16: '15', 39: '25',
@@ -30,7 +31,8 @@ const MAP = {
   18: '29', 19: '5', 10: '7', 17: '24', 8: '8',
 };
 
-export default function P024(api, opts = {}) {
+export default enJaune(P024);
+function P024(api, opts = {}) {
   const { S } = api;
   const { parSource } = adapte(api, P012src, { map: MAP, sub: (id, o) => api.sub('P025', o), opts, qualite: 0.6 });
 

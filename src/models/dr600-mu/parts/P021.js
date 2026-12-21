@@ -17,12 +17,14 @@
 // 3/8-16 × 1,75. [estimé] dentures (nombres de dents choisis pour 3,46:1 : planétaire 15, satellites 11, couronne 37).
 // Réducteur du commerce : carter, couronne et couvercle noirs.
 import { IN } from './_tete600.js';
+import { enJaune } from '../peinture.js';
 
 const TAU = 2 * Math.PI;
 
 export const FAIRFIELD = { len: 8.09 * IN, rBride: 5.25 * IN, rCorps: 4.05 * IN, arbre: 2.94 * IN, bc: 4.5 * IN };
 
-export default function P021(api) {
+export default enJaune(P021);
+function P021(api) {
   const { S } = api;
   const { at, group, cyl, ring, lathe, torus, bolt, extrude, gear, bearing } = S;
   /** Pièce de révolution : profil [r, a] en pouces. */

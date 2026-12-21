@@ -15,6 +15,7 @@ import { CHUCK, HEAD } from '../../dr1500-u/layout.js';
 import P018src from '../../dr1500-u/parts/P018.js';
 import P020src from '../../dr1500-u/parts/P020.js';
 import { adapte, poseMat } from './_tete600.js';
+import { enJaune } from '../peinture.js';
 
 export const MANDRIN = { len: 0.336, r: 0.186 }; // longueur depuis la face d'appui, rayon de la bride
 
@@ -26,7 +27,8 @@ Object.assign(MAP, {
   'P020:10': '31', 'P020:11': '15', 'P020:12': '20', 'P020:13': '8', 'P020:14': '29',
 });
 
-export default function P019(api) {
+export default enJaune(P019);
+function P019(api) {
   // Origine DR1500-U : axe à y = HEAD.spindleY, face d'appui à x = CHUCK.x0, mandrin vers −X → demi-tour autour de Y.
   const pose = poseMat([0, 0, 0], [0, Math.PI, 0]).multiply(poseMat([-CHUCK.x0, -HEAD.spindleY, 0]));
   adapte(api, P018src, { map: MAP, subs: { P020: P020src }, pose, qualite: 0.5 });

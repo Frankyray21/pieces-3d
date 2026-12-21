@@ -22,8 +22,10 @@ import { tetesVis } from './_compartiment.js';
 import { KIT } from './P017.js';
 import { mat as materiau } from '../../../viewer/materials.js';
 import BaseDR1500 from '../../dr1500-u/parts/P025.js';
+import { enJaune } from '../peinture.js';
 
-export default function P016(api, opts = {}) {
+export default enJaune(P016);
+function P016(api, opts = {}) {
   const S = api.S;
   const { at, group, box, cyl } = S;
   const q = opts.quality; // facettes des sous-assemblages

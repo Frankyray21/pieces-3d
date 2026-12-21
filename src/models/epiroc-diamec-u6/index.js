@@ -20,6 +20,7 @@
 // Le capot des vannes est à droite (+z), le manipulateur de tiges à gauche (−z). Mètres.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { picto } from './pictos.js';
 
 const DEG = Math.PI / 180;
 export const IN = 0.0254;
@@ -57,11 +58,11 @@ function matiere(nom) {
   if (M[nom]) return M[nom];
   const peinture = { metalness: 0, roughness: 0.42, specularIntensity: 1, clearcoat: 0.75, clearcoatRoughness: 0.14 };
   const defs = {
-    // Jaune Epiroc, relevé sur les photos de la machine.
-    jaune: [{ ...peinture, color: 0xf2bd00 }, 'paint'],
+    // Jaune Epiroc, relevé sur les photos de la machine : teinte et lustre un peu inégaux (peinture au pistolet).
+    jaune: [{ ...peinture, color: 0xf6c60c, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.26 }, 'paint', { tint: 0.14, rough: 0.3, wave: 0.008 }],
     // Patin et capot : gris anthracite (photos).
-    anthracite: [{ ...peinture, color: 0x4a4d55, roughness: 0.5, clearcoat: 0.4 }, 'paintSatin'],
-    capot: [{ ...peinture, color: 0x3c3e45, roughness: 0.55, clearcoat: 0.3 }, 'paintSatin'],
+    anthracite: [{ ...peinture, color: 0x565a61, roughness: 0.52, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintSatin', { tint: 0.16, rough: 0.3 }],
+    capot: [{ ...peinture, color: 0x4b4e55, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.35 }, 'paintSatin', { tint: 0.16, rough: 0.3 }],
     // Coffrets et couvercles du manipulateur : acier inoxydable brossé (photos).
     inox: [{ color: 0xb4b8bb, metalness: 0.9, roughness: 0.42 }, 'machined'],
     // Tubes galvanisés (rallonges, pied du tableau de bord).
@@ -74,7 +75,7 @@ function matiere(nom) {
     rouge: [{ ...peinture, color: 0xc8141c }, 'paint'],
     noirMat: [{ color: 0x202226, metalness: 0.1, roughness: 0.6 }, 'plastic'],
     // Gaine spiralée jaune du faisceau vers le groupe de puissance (photos), gaine spiralée noire des faisceaux.
-    gaineJaune: [{ color: 0xe8c21a, metalness: 0, roughness: 0.7 }, 'plastic'],
+    gaineJaune: [{ color: 0xf0c81e, metalness: 0, roughness: 0.55 }, 'plastic', { tint: 0.18, rough: 0.2 }],
     gaineNoire: [{ color: 0x17181a, metalness: 0, roughness: 0.72 }, 'plastic'],
     // Fond clair et tuiles de l'écran du tableau de bord (photo de l'écran allumé).
     ecranFond: [{ color: 0xaab6bd, emissive: 0x9fb0ba, emissiveIntensity: 0.22, roughness: 0.3, metalness: 0 }, null],
@@ -128,8 +129,26 @@ function suivre(pts, pas) {
   }
   return out;
 }
-/** Faisceau sous gaine spiralée : âme lisse et spire en relief. */
-function gaine(S, pts, r, mat) {
+/**
+ * Faisceau sous gaine spiralée : âme lisse et spire en relief. serree : bande plate à spires jointives (gaine jaune des
+ * photos) ; la spire suit alors un pas un peu irrégulier, comme une gaine enfilée à la main.
+ */
+function gaine(S, pts, r, mat, { serree = false } = {}) {
+  if (serree) {
+    const tour = 8, ligne = suivre(pts, (r * 0.62) / tour);
+    let a = 0;
+    const spire = ligne.map((q, i) => {
+      a += ((2 * Math.PI) / tour) * (1 + 0.14 * Math.sin(i * 0.021) + 0.1 * Math.sin(i * 0.0077 + 1));
+      return q.p.clone().addScaledVector(q.N, Math.cos(a) * r * 0.86).addScaledVector(q.B, Math.sin(a) * r * 0.86);
+    });
+    const g = S.group(
+      S.tube(suivre(pts, r).map((q) => q.p), r * 0.9, mat, { seg: Math.round(ligne.length / 5), radial: 14, ends: 'none' }),
+      S.tube(spire, r * 0.13, mat, { seg: spire.length, radial: 5, ends: 'none' }),
+    );
+    // Poussière légère seulement : posée au sol, elle disparaissait sous la boue du bas de machine.
+    g.traverse((o) => { if (o.isMesh) o.userData.hautUsure = 0.45; });
+    return g;
+  }
   const pas = r * 1.15, parTour = 10;
   const ligne = suivre(pts, pas / parTour);
   const ame = S.tube(suivre(pts, r).map((q) => q.p), r * 0.9, mat, { seg: Math.round(ligne.length / 3), radial: 12, ends: 'none' });
@@ -512,8 +531,8 @@ export function manipulateur(S, { chariot = -1.35, tige = true } = {}) {
       // Anneau de levage (B, section 10.1).
       S.at(S.extrude([[-0.035, 0], [0.035, 0], [0.035, 0.05], [0, 0.08], [-0.035, 0.05]], 0.016, J, { holes: [[0, 0.04, 0.016]] }), [x, R.y + 0.09, R.z], [0, -Math.PI / 2, 0]),
     ));
-    // Étiquettes de sécurité sur le flanc (section 3.2 : panneaux sur le RHS ; pictogrammes non reproduits).
-    const etiquettes = [x0 + 0.25, xm + 0.55, x1 - 0.2].flatMap((x) => [S.box(0.05, 0.05, 0.001, matiere('bande'), { pos: [x, R.y + 0.05, R.z - 0.0708] }), S.cyl(0.02, 0.0012, matiere('sarcelle'), { axis: 'z', seg: 20, pos: [x + 0.06, R.y + 0.05, R.z - 0.0708] })]);
+    // Panneaux de sécurité (section 3.2) : levage près des deux anneaux, écrasement des mains de part et d'autre du chariot.
+    const etiquettes = [['levage', x0 + 0.2], ['mains', x0 + 0.62], ['mains', xm + 0.75], ['levage', x1 - 0.2]].map(([n, x]) => picto(n, 0.062, 0.062, [x, R.y + 0.051, R.z - 0.0712], Math.PI));
     const visP = [C.poutre.arriere + 0.045, C.poutre.avant - 0.045].flatMap((x) => [0, 1, 2, 3, 4].map((i) => S.cyl(0.012, 0.012, 'steel', { axis: 'x', seg: 6, pos: [x + 0.012, R.y - 0.06 + (i % 3) * 0.06, i < 3 ? R.z + 0.1 : -0.14] })));
     pieces.push(['A', S.group(caisson, ...capots, ...blocs, fente, bouchon, visB, ...pattes, ...etiquettes, ...visP), [0, -0.3, -0.5]]);
   }
@@ -683,10 +702,13 @@ export function groupePuissance(S) {
     const x = A / 2 - 0.1, h = 0.46, y = B - ch - 0.03 - h / 2;
     const coffret = S.box(0.2, h, larg - 0.14, J, { r: 0.008, pos: [x, y, 0] });
     const bandeauV = S.box(0.006, 0.07, 0.46, matiere('noirMat'), { pos: [x + 0.102, y + 0.13, 0] });
-    const voyants = Array.from({ length: 6 }, (_, i) => S.cyl(0.016, 0.012, 'white', { axis: 'x', seg: 16, pos: [x + 0.108, y + 0.13, -0.19 + i * 0.076] }));
-    const plaques = Array.from({ length: 4 }, (_, i) => S.group(S.box(0.006, 0.12, 0.07, matiere('noirMat'), { pos: [x + 0.102, y - 0.07, -0.18 + i * 0.12] }), S.cyl(0.018, 0.02, 'white', { axis: 'x', seg: 16, pos: [x + 0.112, y - 0.09, -0.18 + i * 0.12] })));
+    const voyants = Array.from({ length: 6 }, (_, i) => S.cyl(0.013, 0.012, 'white', { axis: 'x', seg: 20, pos: [x + 0.108, y + 0.117, -0.19 + i * 0.076] }));
+    // Plaques K, J, H, G ; celle de l'interrupteur principal (H) n'a pas de trou de bouton.
+    const plaques = Array.from({ length: 4 }, (_, i) => S.group(S.box(0.006, 0.12, 0.07, matiere('noirMat'), { pos: [x + 0.102, y - 0.07, -0.18 + i * 0.12] }), ...(i === 2 ? [] : [S.cyl(0.015, 0.02, 'white', { axis: 'x', seg: 16, pos: [x + 0.112, y - 0.09, -0.18 + i * 0.12] })])));
     const portes = S.group(S.box(0.004, 0.006, larg - 0.18, matiere('noirMat'), { pos: [x + 0.101, y - 0.005, 0] }), ...[0.18, -0.2].map((dy) => S.box(0.012, 0.05, 0.012, 'steel', { pos: [x + 0.106, y + dy, -larg / 2 + 0.13] })), S.at(S.nameplate(0.09, 0.05), [x + 0.1005, y - 0.19, 0.2], [0, Math.PI / 2, 0]));
-    pieces.push(['A', S.group(coffret, bandeauV, ...voyants, ...plaques, portes), [0.45, 0.2, 0]]);
+    // Pictogrammes imprimés (figure 3.2).
+    const imprimes = [picto('voyants', 0.46, 0.07, [x + 0.1055, y + 0.13, 0], Math.PI / 2), ...['K', 'J', 'H', 'G'].map((n, i) => picto(n, 0.07, 0.12, [x + 0.1055, y - 0.07, -0.18 + i * 0.12], Math.PI / 2))];
+    pieces.push(['A', S.group(coffret, bandeauV, ...voyants, ...plaques, ...imprimes, portes), [0.45, 0.2, 0]]);
   }
   // B : moteur électrique (90 kW à 1 450 tr/min), dans le bas, côté tableau ; pompes derrière.
   {
@@ -818,7 +840,7 @@ function liaisons(S, P) {
   const pu = (p) => versMonde(PLACE.pu, p), tb = (p) => versMonde(PLACE.tableau, p), bm = (p) => versMonde(PLACE.bimanuelle, p);
   const xb = -C.pu6e.A / 2 - 0.07;
   const F = pu([xb - 0.6, 0.16, 0.06]);
-  const jaune = gaine(S, [[x0 - 0.03, y0 + 0.12, z0 + 0.2], [x0 - 0.16, y0 + 0.08, z0 + 0.3], [-0.2, 0.075, 0.82], [-0.45, 0.062, 1.3], [-0.2, 0.062, 1.9], [0.45, 0.062, 2.15], [0.95, 0.062, 2.3], [1.3, 0.065, 2.55], [1.38, 0.085, 2.85], F], 0.058, matiere('gaineJaune'));
+  const jaune = gaine(S, [[x0 - 0.03, y0 + 0.12, z0 + 0.2], [x0 - 0.16, y0 + 0.08, z0 + 0.3], [-0.2, 0.075, 0.82], [-0.45, 0.062, 1.3], [-0.2, 0.062, 1.9], [0.45, 0.062, 2.15], [0.95, 0.062, 2.3], [1.3, 0.065, 2.55], [1.38, 0.085, 2.85], F], 0.058, matiere('gaineJaune'), { serree: true });
   const manchon = S.shell(0.068, 0.05, 0.07, 'black', { axis: 'x', seg: 28, pos: F });
   const versPU = RACCORDS_PU.filter(([nom]) => ['P1', 'T', 'LS', 'eau sortie'].includes(nom)).map(([, y, z, r], i) => flex(S, [F, pu([xb - 0.3, (y + 0.2) / 2, z * 0.8 + 0.02]), pu([xb - 0.12, y, z]), pu([xb, y, z])], r * 0.8));
   const cablePU = cab(S, [F, pu([xb - 0.3, 0.2, -0.1]), pu([xb - 0.1, 0.12, -0.3]), pu([xb + 0.07, 0.18, -0.36])], 0.009);

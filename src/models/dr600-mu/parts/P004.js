@@ -8,13 +8,16 @@
 // Cotes : arbre de 40 mm et moyeux 5016 [manuel] ; chaîne 50-2, pas de 5/8 po, 16 dents [norme] ; corps de la KF40
 // (≈ 0,30 × 0,27 × 0,19 m) et moteur (Ø 0,16 m) [mesure sur la p. 4, à partir de l'arbre de 40 mm].
 // Éclaté comme la p. 4 : le long de l'arbre.
+import { enJaune } from '../peinture.js';
+
 export const POMPE = {
   pied: 0.095, // hauteur de l'axe au-dessus du plan d'appui [mesure]
   x0: -0.36, x1: 0.4, // encombrement le long de l'arbre
   bride: -0.085, // face de la bride du moteur (x) : le support du moteur s'y appuie
 };
 
-export default function P004(api) {
+export default enJaune(P004);
+function P004(api) {
   const S = api.S;
   const { at, group, box, cyl, ring, gear, bolt, lathe } = S;
   const toX = { axis: 'x' };

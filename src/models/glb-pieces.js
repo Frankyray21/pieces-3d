@@ -6,7 +6,8 @@
 // modeleGlb(url, pieces, view) → builders { preload, P01 } :
 //   url    : chemin du GLB sous public/ (ex. 'equipment/compresseur-r55/modele.glb') ;
 //   pieces : [[repère, nom du nœud, [dx, dy, dz] éclaté en pouces]] ;
-//   view   : options de la vue (direction de la caméra…).
+//   view   : options de la vue (direction de la caméra…) ;
+//   habille(pièce, nom) : facultatif, change l'aspect d'une pièce de la copie (le GLB en mémoire reste intact).
 // Dans Node (scripts/check-models.mjs), le GLB est lu sur le disque sans ses textures (pas d'images hors navigateur).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -58,7 +59,7 @@ export function chargeGlb(url) {
   return cache.get(url);
 }
 
-export function modeleGlb(url, pieces, view = {}) {
+export function modeleGlb(url, pieces, view = {}, { habille = null } = {}) {
   let scene = null;
   const P01 = (api) => {
     if (!scene) throw new Error(`Modèle ${url} non chargé (preload)`);
@@ -73,6 +74,7 @@ export function modeleGlb(url, pieces, view = {}) {
       n.matrix.copy(n.matrixWorld);
       n.matrix.decompose(n.position, n.quaternion, n.scale);
       n.removeFromParent();
+      habille?.(n, nom);
       n.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
       api.part(ref, n, ecl.map((v) => v * IN));
     }

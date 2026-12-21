@@ -172,12 +172,14 @@ export function tour(profil, { seg = 64, mods = {}, zone = 'acier', ferme = fals
     dir.push(l > 1e-9 ? [dr / l, dy / l] : null);
   }
   const aretes = [];
+  const vives = new Set(); // points du profil sur une arête vive et saillante (la matière est à gauche du parcours)
   for (let i = 1; i < pts.length - 1; i++) {
     let a = i - 1; while (a >= 0 && !dir[a]) a--;
     const b = dir[i];
     if (a < 0 || !b) { if (a >= 0 && !b) aretes.push(s[i]); continue; }
     const c = dir[a][0] * b[0] + dir[a][1] * b[1];
     if (c < Math.cos((25 * Math.PI) / 180) || pts[i].o.m !== pts[i - 1].o.m) aretes.push(s[i]);
+    if (c < Math.cos((25 * Math.PI) / 180) && dir[a][0] * b[1] - dir[a][1] * b[0] > 0) vives.add(i);
   }
   const usure = (si) => {
     let w = 0;
@@ -186,7 +188,7 @@ export function tour(profil, { seg = 64, mods = {}, zone = 'acier', ferme = fals
   };
   const out = new Map();
   const surf = (z) => {
-    if (!out.has(z)) out.set(z, { zone: z, pos: [], nor: [], uv: [], idx: [], wear: [] });
+    if (!out.has(z)) out.set(z, { zone: z, pos: [], nor: [], uv: [], idx: [], wear: [], bords: [] });
     return out.get(z);
   };
   let z = zone;
@@ -223,6 +225,8 @@ export function tour(profil, { seg = 64, mods = {}, zone = 'acier', ferme = fals
         S0.nor.push(...n);
         S0.uv.push(k / N, sP / S);
         S0.wear.push(usure(sP));
+        // Distance (mm) aux deux arêtes du tronçon, si elles sont vives : exacte entre les deux anneaux.
+        S0.bords.push(vives.has(i) ? sP - s[i] : 2000, vives.has(i + 1) ? s[i + 1] - sP : 2000);
       }
     }
     for (let k = 0; k < N; k++) {
@@ -730,7 +734,8 @@ export function casseBit(i) {
   const H = C.futLong + C.octHaut;
   const profil = [
     [0, 0, { z: 'casse' }], [rf - 5, 0], [rf, 5, { lisse: true }], [rf, C.futLong - 10], [rf + 10, C.futLong],
-    [ro, C.futLong], [ro, C.futLong, { m: 'oct' }], [ro, H - 4, { m: 'oct' }], [ro - 4, H, { m: 'oct' }],
+    [C.oct / 2 - 1, C.futLong], [ro, C.futLong, { m: 'oct' }], // dessous : sans déborder des méplats
+    [ro, H - 4, { m: 'oct' }], [ro - 4, H, { m: 'oct' }],
     [rp + 4, H], [rp, H - 4], [rp, H - C.poche + 6], [rp - 6, H - C.poche],
     [0, H - C.poche],
   ];

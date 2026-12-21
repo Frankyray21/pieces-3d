@@ -9,6 +9,7 @@
 //   - à droite : pompe triplex en aluminium, réservoir hydraulique rouge à deux têtes de filtre, boîte du
 //     chargeur ; distributeurs sur la dalle du bras ; faisceaux de boyaux sous gaine spiralée vers la tête.
 // Le treuil de câble (ligne 4) est absent de la machine photographiée : il reste en document, sans 3D.
+import { rougir, salirTransport } from '../etat.js';
 import { inch, RAIL, ROUE, ESSIEU_AV, PIONS, CASSETTE, BRAS, MAT, ESSIEU_AR } from '../dim.js';
 import { MAST, TABLE_X } from './P014.js';
 // Équipement de la cassette détaillé d'après les photos : un module par groupe ; tant qu'une fonction n'existe pas,
@@ -24,8 +25,12 @@ const QUALITY = 0.5;
 // Option additive opts.chaine (vue F001, position de forage : forage.js) : le bras est inséré avec la chaîne de ses
 // articulations, le mât est posé par la matrice du dernier maillon, les faisceaux de transport vers la tête ne sont
 // pas posés (ils sont refaits pour la pose dans forage.js). Sans elle, la vue de transport est inchangée.
-export default function P001(api, opts = {}) {
+export default function P001(apiVue, opts = {}) {
   const K = opts.chaine || null;
+  // Rouge terni de l'unité sur tout ce qui est posé ; saleté de la vue de transport une fois tout en place (etat.js).
+  const poses = [];
+  const poser = (o) => { poses.push(o); return o; };
+  const api = { ...apiVue, part: (ref, o, ...a) => poser(apiVue.part(ref, rougir(o), ...a)), add: (o) => poser(apiVue.add(rougir(o))) };
   const { S } = api;
   const { at, group, box, cyl, ring, rod, tube, lathe } = S;
   const I = inch;
@@ -375,5 +380,6 @@ export default function P001(api, opts = {}) {
 
   // Position de forage : lignes propres à la vue (tige en place…) et son cadrage.
   if (K && opts.ajouts) opts.ajouts(api);
+  if (!K) salirTransport(poses);
   return { view: K && opts.view ? opts.view : { dir: [0.75, 0.4, -1.0] } };
 }

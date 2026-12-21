@@ -7,8 +7,10 @@
 // Cotes [estimé] : aucune cote au manuel ; écran pris à hauteur de travail debout (centre à ≈ 1,25 m), coffret de
 // 0,36 × 0,30 m, émetteur ventral de 0,30 × 0,17 m (proportions de la p. 27). Peint en jaune comme la foreuse.
 import { bx } from './_compartiment.js';
+import { enJaune } from '../peinture.js';
 
-export default function P027(api) {
+export default enJaune(P027);
+function P027(api) {
   const S = api.S;
   const { at, group, box, cyl } = S;
 

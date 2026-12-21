@@ -29,6 +29,7 @@
 import { IN, TETE } from '../layout.js';
 import { FAIRFIELD } from './P021.js';
 import { hull } from '../../dr1500-u/parts/_structure.js';
+import { enJaune } from '../peinture.js';
 
 const TAU = 2 * Math.PI;
 export const ENTRAXE = 0.325; // broche principale → broche d'entraînement [norme : chaîne 80-2 de 44 pas, 24 et 12 dents]
@@ -37,7 +38,8 @@ export const CARTER = { e: 0.21, z: TETE.mountZ, y1: 0.2, y0: -0.5 };
 // Face d'appui du mandrin sur la tête (x local) : le mandrin P019 (0,336 m) finit à x = 0,556.
 export const X_MANDRIN = 0.22;
 
-export default function P018(api, opts = {}) {
+export default enJaune(P018);
+function P018(api, opts = {}) {
   const { S } = api;
   const { at, group, box, cyl, ring, lathe, torus, bolt, extrude, bearing, merged } = S;
   const { e, z: zc, y1, y0 } = CARTER;
@@ -69,6 +71,14 @@ export default function P018(api, opts = {}) {
     for (const y of [-0.3, -0.21, -0.11, -0.02]) for (const x of [-0.065, 0.065]) vis.push(at(bolt(0.25 * IN, 0.5 * IN, 'zinc', { axis: 'z' }), [x, y, zc + 0.006]));
     g.add(merged(vis, 'zinc'));
     g.add(at(cyl(0.012, 0.03, 'zinc', { axis: 'z', seg: 12 }), [0.03, -0.06, zc + 0.02]));
+    // Losange d'avertissement sur la face extérieure (couverture) : fond jaune, bord noir, moitié noire, triangle.
+    {
+      const d = 0.068, L = (k) => [[0, -k], [k, 0], [0, k], [-k, 0]], n = [0, 0, 0];
+      const pose = (o, z) => at(group(o), [0.0, 0.0 - 0.1, zc + 0.0065 + z]);
+      void n;
+      g.add(pose(extrude(L(d), 0.0008, 'black'), 0), pose(extrude(L(d - 0.007), 0.0008, 'safety'), 0.0005));
+      g.add(pose(extrude([[-0.004, -d + 0.02], [-0.004, d - 0.02], [-d + 0.024, 0]], 0.0008, 'black'), 0.001), pose(extrude([[0.006, -0.028], [d - 0.026, 0], [0.006, 0.028]], 0.0008, 'black'), 0.001));
+    }
     api.add(g);
   }
 

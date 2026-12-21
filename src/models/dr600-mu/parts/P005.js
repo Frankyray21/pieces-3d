@@ -15,13 +15,15 @@ import { ROUE, CHASSIS } from '../layout.js';
 import { tetesVis } from './_compartiment.js';
 import { BOITE, JACK, Z_BRIDE, roue } from './_chassis.js';
 import { arc, band, rect, profilX, profilY, profilZ, boxAt } from '../../dr1500-u/parts/_structure.js';
+import { enJaune } from '../peinture.js';
 
 const Y = 'yellow';
 // Coffre latéral et réservoir, entre les roues.
 const COFFRE = { x: 0.36, y0: 0.26, top: 0.74, z1: 0.7 };
 const R_GB = ROUE.r + 0.03; // rayon des garde-boue [mesure]
 
-export default function P005(api) {
+export default enJaune(P005);
+function P005(api) {
   const S = api.S;
   const { x0, x1, z: zf, y0, top, slew, jack } = CHASSIS;
   const sub = { quality: .7 };
@@ -117,6 +119,11 @@ export default function P005(api) {
       // Bord extérieur rabattu.
       S.at(S.extrude([...arc([x, ROUE.y], R_GB, a0, a1, 20), ...arc([x, ROUE.y], R_GB - 0.018, a1, a0, 20)], 0.004, Y), [0, 0, s * (ze - 0.002)]),
     );
+    // Têtes de vis le long du bord intérieur (couverture).
+    gb.add(S.merged([0.3, 0.44, 0.58, 0.72].map((t) => {
+      const a = a0 + (a1 - a0) * t;
+      return S.at(S.cyl(0.009, 0.007, 'zinc', { seg: 6 }), [x + Math.cos(a) * (R_GB + 0.005), ROUE.y + Math.sin(a) * (R_GB + 0.005), s * (zi + 0.045)], [0, 0, a - Math.PI / 2]);
+    }), 'zinc'));
     api.part(s > 0 ? '6' : '5', gb, [0, 0.25, s * 1.3]);
   }
 

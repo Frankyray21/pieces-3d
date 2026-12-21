@@ -19,6 +19,7 @@
 // vis (attache 20 et bout d'entraînement côté +Z), Y vers le haut, X vers le tambour.
 import P013src, { VIS } from '../../lp12-4845/parts/P013.js';
 import { adapte, IN } from './_tete600.js';
+import { enJaune } from '../peinture.js';
 
 export { VIS };
 
@@ -29,7 +30,8 @@ const MAP = {
 // Épaisseur des plaques de côté du treuil (P024) : les vis 19 sont posées tête contre leur face extérieure.
 export const T_PLAQUE = 0.5;
 
-export default function P025(api, opts = {}) {
+export default enJaune(P025);
+function P025(api, opts = {}) {
   const { S } = api;
   adapte(api, P013src, { map: MAP, opts });
   const z0 = VIS.zOut + T_PLAQUE + 0.09;

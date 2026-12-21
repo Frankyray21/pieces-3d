@@ -9,8 +9,10 @@
 // page 26 et la couverture. Éclaté comme la page : slew drive vers le haut, vérins vers l'arrière, pins de côté.
 import { TILT, TABLE_SUP } from '../layout.js';
 import { J, OREILLE, profilY, profilZ, hull, circle, arc, verin, pinZ } from './_mat.js';
+import { enJaune } from '../peinture.js';
 
-export default function P026(api) {
+export default enJaune(P026);
+function P026(api) {
   const S = api.S;
   const { at, group, cyl, lathe } = S;
   const { x: cx, z: cz } = TILT.axe, yT = TILT.plaqueTop, yB = yT - TILT.ep;

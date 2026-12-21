@@ -7,6 +7,7 @@ import P001 from './P001.js';
 import { MAST, TABLE_X } from './P014.js';
 import { chaine, repereMat, POSE_FORAGE, TIGE } from '../forage.js';
 import { boyauxTeteForage } from '../cassette/boyaux-forage.js';
+import { ROUGE_4845 } from '../etat.js';
 import { mat, withFinish } from '../../../viewer/materials.js';
 
 // Couleurs et état de la machine au front (photos tete-de-forage et vue-ensemble), propres à cette vue : clones des
@@ -22,7 +23,7 @@ import { mat, withFinish } from '../../../viewer/materials.js';
 //  - Pieds GA063 (P004 ligne 12) : même acier, rouille plus orangée (pied de la patte arrière).
 //  - Serre-tiges (P023) : noir sur les photos, comme dans le modèle : inchangé (la poussière le ternit).
 const MATIERES = {
-  mandrin: () => { const m = mat('red').clone(); m.name = 'rouge-4845-mandrin'; return m; },
+  mandrin: () => { const m = ROUGE_4845.clone(); m.name = 'rouge-4845-mandrin'; return m; },
   plaque: () => rouille('acier-4845-plaque', 0x60574d, { rust: 0.16, rs: 6, rz: 0.8, re: 0.3, rh: 0.9, rc: 0.25 }),
   tige: () => rouille('acier-4845-tige', 0x6d604f, { rust: 0.08, rs: 6, rz: 0.8, re: 0.2, rh: 0.9, rc: 0.2 }, 0.5, 0.45),
   patte: () => rouille('acier-4845-patte', 0x5c4f44, { rust: 0.14, rs: 7, rz: 0.8, re: 0.3, rh: 0.9, rc: 0.25 }),
