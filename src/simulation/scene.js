@@ -878,6 +878,9 @@ export function creerScene(conteneur, qualite) {
       });
       composer?.dispose?.();
       renderer.dispose();
+      // la mémoire de la carte graphique est rendue tout de suite (comme coupe.js), sans attendre le navigateur : sinon
+      // chaque machine ouverte en laisse une de plus, et un téléphone n'en accepte que quelques-unes
+      renderer.forceContextLoss?.();
       renderer.domElement.remove();
     },
   };
