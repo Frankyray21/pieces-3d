@@ -912,7 +912,7 @@ export async function demarrerT() {
       ['Tracks (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move; released, tramming stops (manual p. 138). Pull the right joystick and the unit comes towards you, push it and it moves away. Sideways, the two tracks run at different speeds and the rig turns; with no forward motion it pivots on the spot. Tramming is locked until the outriggers are up and the stingers in. Touch: one finger on Tram Enable, another on the joystick.'],
       ['Mast', 'The mast travels laid on the carrier (Dump 0° on the screen). Before Dump Up, extend the feed about 35 cm so its top clears the back (roof). Laid back more than 45°, it can neither swing nor slide; to lay it down again, centre it and retract the stingers first.'],
       ['Demonstration', '“▶ Demonstration” (scenario menu, mission panel, or “Show me” in the help bubble): the simulator takes the controls and plays the scenario one action at a time; a finger shows the control used, the joystick moves, and the bubble explains the action. “Full demonstration” plays every scenario in a row. Pause freezes the rig (the view stays free); touching any console control gives you the controls back. A demonstrated scenario does not count in your progress.'],
-      ['Emergency stop', 'Red button or space bar. Reset it in SYSTEM mode, Error layer (Reset).'],
+      ['Emergency stop', 'Red button or space bar: pressed at once. To release it, hold the button or the space bar 1 s (on the rig it is turned or pulled, p. 46). Then reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
       ['Walk', '“🚶 Walk” (or M) takes you away from the remote: you walk around the drift at eye level, as the driller. Drag to look around; move with the on-screen arrows, the mouse wheel or the keys I (forward), K (back), J and L (side steps), U and O (turn). Walls and the rig stop you. The ERIS remote stays on its tripod, outside the danger zone, and the on-screen console still works. Nobody may stand in the danger zone of the rig while it is running; the simulator limit is 1.5 m from the rig (2.6 m from the drill axis, mast upright): it is a critical fault in the scenarios. M, Esc or “Back to remote” to go back.'],
       ['Sources', 'Sandvik DU311-TVK parts manual (s/n 10680) and DU311-T data sheet. There is no DU311-T operator’s manual in this project: the ERIS remote and the pages quoted are those of the DU311 operator’s manual. Speeds and pressures come from the hydraulic circuit; some values are estimated. Drilling is not simulated on this model yet.'],
@@ -923,7 +923,7 @@ export async function demarrerT() {
       ['Chenilles (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement ; relâché, le déplacement s’arrête (manuel p. 138). Tirer la manette droite : l’unité vient vers vous ; la pousser : elle s’éloigne. De côté, les deux chenilles tournent à des vitesses différentes et la foreuse tourne ; sans avancer, elle pivote sur place. Le déplacement reste verrouillé tant que les stabilisateurs ne sont pas relevés et les élindes rentrées. Au doigt : un doigt sur Tram Enable, un autre sur la manette.'],
       ['Mât', 'Le mât voyage couché sur le porteur (Dump 0° à l’écran). Avant Dump Up, sortir l’avance d’environ 35 cm pour que son sommet passe sous le toit. Couché à plus de 45°, il ne peut ni se balancer ni glisser ; pour le recoucher, le recentrer et rentrer les élindes d’abord.'],
       ['Démonstration', '« ▶ Démonstration » (menu des scénarios, panneau de la mission ou « Montre-moi » de la bulle d’aide) : le simulateur prend les commandes et joue le scénario geste par geste ; un doigt montre la commande utilisée, la manette bouge et la bulle explique le geste. « Démonstration complète » joue tous les scénarios à la suite. Pause fige la machine (la vue reste libre) ; toucher une commande de la console vous rend les commandes. Un scénario montré ne compte pas dans votre progression.'],
-      ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace. Le réinitialiser en mode SYSTEM, couche Error (Reset).'],
+      ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace : enfoncé aussitôt. Pour le relâcher, tenir le bouton ou la barre d’espace 1 s (sur la machine, on le tourne ou on le tire, p. 46). Le réinitialiser ensuite en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
       ['Se déplacer', '« 🚶 Se déplacer » (ou M) fait quitter la télécommande : vous marchez dans la galerie à hauteur d’yeux, comme le foreur. Glisser pour tourner la tête ; avancer avec les flèches à l’écran, la molette ou les touches I (avancer), K (reculer), J et L (pas de côté), U et O (tourner). Les parois et la foreuse arrêtent le pas. La télécommande ERIS reste sur son trépied, hors de la zone de danger, et la console à l’écran reste utilisable. Personne ne doit se tenir dans la zone de danger de la machine pendant qu’elle fonctionne ; la limite du simulateur est de 1,5 m de la machine (2,6 m de l’axe de forage, mât dressé) : c’est une faute critique dans les scénarios. M, Échap ou « Revenir à la télécommande » pour revenir.'],
       ['Sources', 'Manuel de pièces Sandvik DU311-TVK (s/n 10680) et fiche technique DU311-T. Il n’y a pas de manuel de l’utilisateur de la DU311-T dans ce projet : la télécommande ERIS et les pages citées sont celles du manuel de l’utilisateur de la DU311. Vitesses et pressions tirées du circuit hydraulique ; certaines valeurs sont estimées. Le forage n’est pas encore simulé sur ce modèle.'],
@@ -1026,7 +1026,7 @@ export async function demarrerT() {
     if (gT1.pas(dt) | gT2.pas(dt)) { sc.ombres.demander(); rendu.demander(); }
     return bouge;
   }
-  const SILENCE = { pompe: false, debit: 0, compresseur: false, air: false, mouvement: 0, rpm: 0, frappe: false, klaxon: false, alarme: false };
+  const SILENCE = { pompe: false, debit: 0, compresseur: false, air: false, mouvement: 0, rpm: 0, frappe: false, klaxon: false, alarme: false, deplacement: false };
   let erreurs = 0, rendPrec = null;
   function frame(now) {
     // l'image suivante est demandée d'abord : une erreur dans celle-ci n'arrête pas la boucle. Un seul message à
@@ -1066,15 +1066,17 @@ export async function demarrerT() {
     }
     // phares de la machine (Drill Light)
     if (majPhares(dt)) rendu.demander();
-    // témoin orange des signaux de déplacement du panneau ERIS (p. 30) : allumé tant que les chenilles tournent
-    consoleUI.temoinDeplacement(!!(eris.s.power && !eris.s.estop && pilote.etat.chenilles > 0.01));
+    // signaux de déplacement du panneau ERIS (p. 30) : alarme de déplacement et témoin orange, tant que les chenilles
+    // tournent
+    const deplacement = !!(eris.s.power && !eris.s.estop && pilote.etat.chenilles > 0.01);
+    consoleUI.temoinDeplacement(deplacement);
     // sons : pompe, compresseur, translation, avertisseur, alarme
     // simulation figée (pause de la démonstration, essais) : plus rien ne bouge ni ne sonne, les moteurs tournent
     const fige = pauses.size > 0;
     sons.maj({
       pompe: eris.s.power && eris.s.pompe && !eris.s.estop, debit: fige ? 0 : pilote.etat.debit, compresseur: eris.s.compresseur && !eris.s.estop,
       air: false, mouvement: fige ? 0 : Math.max(Math.abs(pilote.etat.mouvement), pilote.etat.chenilles), rpm: 0, frappe: false,
-      klaxon: !fige && eris.s.klaxon > 0, alarme: !fige && eris.s.alarmes.length > 0 && !eris.s.silence,
+      klaxon: !fige && eris.s.klaxon > 0, alarme: !fige && eris.s.alarmes.length > 0 && !eris.s.silence, deplacement: !fige && deplacement,
     }, dt);
     if (sc.ombres.avant(now)) rendu.demander();
     // image dessinée seulement si elle change (boucle.js) ; sinon le canevas garde la précédente
@@ -1171,7 +1173,16 @@ export async function demarrerT() {
   etapeChargement(1);
   $('#chargement').hidden = true;
   // onglet de nouveau visible : le temps passé caché n'est pas rattrapé
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { last = performance.now(); rendu.demander(); } });
+  // onglet caché : sons suspendus et logique en pause, comme la DU311 (main.js)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { pauses.add('cachee'); sons.pause(true); return; }
+    pauses.delete('cachee'); sons.pause(false);
+    last = performance.now(); rendu.demander();
+  });
+  // quitter la page (◀, rechargement) pendant un scénario : le navigateur demande confirmation
+  window.addEventListener('beforeunload', (e) => {
+    if (partie && !partie.fini) { e.preventDefault(); e.returnValue = ''; }
+  });
   last = performance.now();
   boucleLancee = true;
   requestAnimationFrame(frame);
