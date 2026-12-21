@@ -17,11 +17,13 @@ import { USURE_VERT_PARS, USURE_VERT, USURE_FRAG_PARS, USURE_FRAG, USURE_METAL, 
 // stretch = étirement du relief fin (brossage), env = gain des reflets du
 // studio (les métaux reçoivent des réflecteurs, comme en photo produit),
 // tache = part des taches larges dans la teinte et la rugosité (1 par défaut ; plus bas : une tôle nue ne paraît
-// plus nuageuse).
+// plus nuageuse),
+// large = variation très large et douce (plusieurs mètres) de la teinte et du lustre d'une peinture, en une seule
+// lecture ; craie = peinture un peu ternie (part de gris chaud dans la couleur), fleur = fleur du zinc galvanisé.
 const FIN = {
   // Peinture sur tôle : peau d'orange et ondulation discrètes (une tôle peinte
   // reste lisse en photo ; un relief marqué ferait « peinture martelée »).
-  paint: { fine: 0.018, wave: 0.005, rough: 0.16, tint: 0.07, fs: 14, cs: 0.9, env: 1 },
+  paint: { fine: 0.017, wave: 0.006, rough: 0.24, tint: 0.09, fs: 27, cs: 0.9, env: 1, large: 0.16, craie: 0.06 },
   // Peinture écaillée : taches de rouille où la peinture a sauté. rust = part de la surface
   // touchée (0 à 1, à peu près), rs = fréquence des taches (1/m). Réglages facultatifs (0 par défaut : rendu
   // inchangé) : rz = zones (0 à 1) : la rouille se rassemble en grandes plages et laisse des plages presque nettes,
@@ -29,13 +31,15 @@ const FIN = {
   // autour des plages ; rh = auréole (0 à 1) : peinture ternie et brunie sur une large marge autour de la rouille
   // (machine qui a vieilli sous terre), au lieu d'un liseré ; rc = rouille plus claire, orangée (0 à 1), moins
   // tranchée sur la peinture.
-  paintRust: { fine: 0.018, wave: 0.005, rough: 0.16, tint: 0.07, fs: 14, cs: 0.9, env: 1, rust: 0.28, rs: 13 },
+  paintRust: { fine: 0.017, wave: 0.006, rough: 0.24, tint: 0.09, fs: 27, cs: 0.9, env: 1, large: 0.16, craie: 0.1, rust: 0.28, rs: 13 },
   // Usure (réglage wear de withFinish, 0 à 1) : peinture partie par frottement, acier à nu, par
   // plaques et surtout là où l'attribut aWear du maillage (0 à 1 par sommet : arêtes, bouts) est élevé.
-  paintSatin: { fine: 0.026, wave: 0.007, rough: 0.2, tint: 0.09, fs: 14, cs: 0.9, env: 1 },
+  paintSatin: { fine: 0.022, wave: 0.007, rough: 0.24, tint: 0.1, fs: 27, cs: 0.9, env: 1, large: 0.12 },
   // Peinture noire : se lit surtout par ses reflets (réflecteurs renforcés).
-  paintDark: { fine: 0.02, wave: 0.005, rough: 0.16, tint: 0.07, fs: 14, cs: 0.9, env: 1.8 },
+  paintDark: { fine: 0.019, wave: 0.006, rough: 0.24, tint: 0.12, fs: 27, cs: 0.9, env: 1.7, large: 0.2 },
   machined: { fine: 0.03, wave: 0.004, rough: 0.14, tint: 0.05, fs: 5, cs: 1.6, stretch: 15, env: 2.1, tache: 0.3 },
+  // Zinc galvanisé : fleur du zinc, mate et inégale (ni l'éclat de l'acier usiné, ni celui du chrome).
+  galva: { fine: 0.02, wave: 0.004, rough: 0.3, tint: 0.07, fs: 9, cs: 1.6, env: 1.7, tache: 0.5, fleur: 0.2 },
   chrome: { fine: 0.006, wave: 0.002, rough: 0.03, tint: 0.02, fs: 9, cs: 1.6, env: 2.4, tache: 0.3 },
   cast: { fine: 0.13, wave: 0.02, rough: 0.22, tint: 0.1, fs: 26, cs: 1.5, env: 1.6 },
   rubber: { fine: 0.12, wave: 0.02, rough: 0.12, tint: 0.08, fs: 30, cs: 1.2, env: 1.5 },
@@ -51,16 +55,16 @@ const FIN = {
 };
 
 // Peinture industrielle vernie (polyuréthane) : base satinée + vernis brillant.
-const PAINT = { metalness: 0, roughness: 0.42, specularIntensity: 1, clearcoat: 0.75, clearcoatRoughness: 0.14, fin: 'paint' };
+const PAINT = { metalness: 0, roughness: 0.5, specularIntensity: 1, clearcoat: 0.6, clearcoatRoughness: 0.2, fin: 'paint' };
 const defs = {
-  red: { ...PAINT, color: 0xb5121a },
+  red: { ...PAINT, color: 0xae1c1c },
   redDark: { ...PAINT, color: 0x7a0c12, roughness: 0.46 },
   // Rouge Machines Roger d'une Cubex en service (photos de terrain 2026-08) : plus sombre, vernis terni.
   rougeMine: { ...PAINT, color: 0x8f1519, roughness: 0.55, clearcoat: 0.35, clearcoatRoughness: 0.3 },
   // Moteur électrique de la Cubex : vert-gris (photo de terrain 20260915_094547).
   vertMoteur: { ...PAINT, color: 0x5c6a60, roughness: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.35, fin: 'paintSatin' },
   // Rouge d'un outil qui a servi : peinture écaillée par endroits, acier rouillé dessous.
-  redRust: { ...PAINT, color: 0xb5121a, fin: 'paintRust' },
+  redRust: { ...PAINT, color: 0xa81d1c, fin: 'paintRust' },
   // rouge orangé des foreuses de Machines Roger (photo d'une DU311 devant l'atelier, 2026-12-04)
   rougeMRI: { ...PAINT, color: 0xd0421f },
   // Noir : gris très sombre verni ; les reflets du studio dessinent les faces.
@@ -69,26 +73,26 @@ const defs = {
   // Caoutchouc de pneu : noir de carbone mat (gomme moulée, pas de vernis), reflets étouffés.
   pneu: { color: 0x252423, metalness: 0, roughness: 0.9, specularIntensity: 0.32, fin: 'rubber' },
   charcoal: { color: 0x3c3f44, metalness: 0.45, roughness: 0.5, fin: 'cast' },
-  yellow: { ...PAINT, color: 0xe0c812 },
-  safety: { ...PAINT, color: 0xf0b400 },
+  yellow: { ...PAINT, color: 0xd3b01c },
+  safety: { ...PAINT, color: 0xe8ab0e },
   blue: { ...PAINT, color: 0x1b7096 },
   // Bleu Usinage Marcotte (STM-1500, photo de couverture du manuel).
   umBlue: { ...PAINT, color: 0x2a7cc4 },
   // Bleu roi des pompes American Manufacturing (photos du manuel AL0918B).
   bleuRoi: { ...PAINT, color: 0x1c4c9c },
   // Acier usiné / brossé (axes, tôles nues, visserie brute).
-  steel: { color: 0xb9bdc2, metalness: 1, roughness: 0.3, fin: 'machined' },
+  steel: { color: 0xb6b7b6, metalness: 1, roughness: 0.34, fin: 'machined' },
   // Chrome dur des tiges de vérin : reflets nets.
   chrome: { color: 0xdadde0, metalness: 1, roughness: 0.045, fin: 'chrome' },
   // Acier bruni / phosphaté.
   darkSteel: { color: 0x4f545a, metalness: 0.85, roughness: 0.42, fin: 'machined' },
-  brass: { color: 0xd8b062, metalness: 1, roughness: 0.28, fin: 'machined' },
+  brass: { color: 0xd6aa55, metalness: 1, roughness: 0.32, fin: 'machined' },
   grey: { ...PAINT, color: 0x9da2a8, roughness: 0.5, clearcoat: 0.5, fin: 'paintSatin' },
   lightGrey: { ...PAINT, color: 0xcfd2d5, roughness: 0.5, clearcoat: 0.45, fin: 'paintSatin' },
   orange: { ...PAINT, color: 0xd8701c },
   // Manipulateur de tiges Sandvik DA201 (MRI 1078) : rails vert menthe, panneau inox.
   vertMenthe: { ...PAINT, color: 0x6fb38c },
-  inox: { color: 0xb9bcbe, metalness: 1, roughness: 0.32, fin: 'machined' },
+  inox: { color: 0xc2c1bd, metalness: 1, roughness: 0.27, fin: 'machined' },
   cream: { color: 0xe2d9a4, metalness: 0, roughness: 0.82, fin: 'rubber' },
   green: { ...PAINT, color: 0x258c45 },
   white: { ...PAINT, color: 0xe2e2dd, roughness: 0.38 },
@@ -100,8 +104,10 @@ const defs = {
   lampRed: { color: 0xc8141c, emissive: 0x9a0008, emissiveIntensity: 0.55, roughness: 0.22 },
   // Finitions supplémentaires disponibles pour les modèles.
   castIron: { color: 0x5d6166, metalness: 0.6, roughness: 0.68, fin: 'cast' },
-  castAlu: { color: 0xb8bcc0, metalness: 0.85, roughness: 0.5, fin: 'cast' },
-  zinc: { color: 0xc6ccd2, metalness: 1, roughness: 0.34, fin: 'machined' },
+  castAlu: { color: 0xbfc2c4, metalness: 0.85, roughness: 0.5, fin: 'cast' },
+  zinc: { color: 0xc4c9cd, metalness: 1, roughness: 0.4, fin: 'machined' },
+  // Tôle ou profilé galvanisé à chaud (caillebotis, poteaux, bacs) : gris mat, fleur du zinc.
+  galva: { color: 0xb4b9bc, metalness: 0.9, roughness: 0.5, fin: 'galva' },
   hose: { color: 0x242526, metalness: 0, roughness: 0.62, specularIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.5, fin: 'rubber' },
   plastic: { color: 0x323437, metalness: 0, roughness: 0.5, fin: 'plastic' },
   // Acier bruni / phosphaté des outils de forage (Epiroc) : très sombre mais métallique.
@@ -243,6 +249,12 @@ uniform vec4 uSurfAmp;   // fin, large, rugosité, teinte
 uniform vec3 uSurfFreq;  // fréquence fine, large, étirement
 uniform float uSurfEnv;  // gain des reflets du studio
 uniform float uSurfTache; // part des taches larges
+#ifdef SURF_LARGE
+uniform vec2 uSurfLarge;  // variation très large, part ternie
+#endif
+#ifdef SURF_FLEUR
+uniform float uSurfFleur; // fleur du zinc
+#endif
 // Pente 3D (repère pièce) d'un échantillon triplanaire : plans YZ, XZ, XY.
 vec3 surfGrad(vec4 x, vec4 y, vec4 z, vec3 w) {
   vec2 a = x.rg * 2.0 - 1.0, b = y.rg * 2.0 - 1.0, c = z.rg * 2.0 - 1.0;
@@ -270,7 +282,26 @@ sGradO -= sN * dot( sGradO, sN );
 vec3 sDelta = vSurfM * ( - sGradO );
 diffuseColor.rgb *= 1.0 + uSurfAmp.w * ( sBlot * 1.2 + sGrain * 0.4 );
 #include <roughnessmap_fragment>
-roughnessFactor = clamp( roughnessFactor * ( 1.0 + uSurfAmp.z * ( sBlot * 1.6 + sGrain * 0.8 ) ), 0.02, 1.0 );`;
+roughnessFactor = clamp( roughnessFactor * ( 1.0 + uSurfAmp.z * ( sBlot * 1.6 + sGrain * 0.8 ) ), 0.02, 1.0 );
+#ifdef SURF_LARGE
+{ // Peinture : une seule lecture, dans un plan oblique (aucune couture) ; panneaux un peu plus pâles et mats que d'autres.
+  float pL = texture2D( uSurfTex, sP.xz * vec2( 0.21, 0.17 ) + sP.y * vec2( 0.13, 0.29 ) + 0.37 ).b - 0.5;
+  float pT = uSurfLarge.y * ( 1.0 + 1.6 * pL + 0.7 * sBlot );
+  float pG = dot( diffuseColor.rgb, vec3( 0.35, 0.5, 0.15 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 1.1, 1.0, 0.9 ) * ( pG + 0.02 ), clamp( pT, 0.0, 1.0 ) ) * ( 1.0 + uSurfLarge.x * 1.4 * pL );
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 + uSurfLarge.x * 1.6 * pL ), 0.02, 1.0 );
+}
+#endif
+#ifdef SURF_FLEUR
+{ // Fleur du zinc : facettes de 1 à 2 cm aux bords francs, plus ou moins claires et lustrées.
+  vec2 zQ = sW.x >= sW.y && sW.x >= sW.z ? sP.zy : ( sW.y >= sW.z ? sP.xz : sP.xy );
+  vec4 zA = texture2D( uSurfTex, zQ * 11.0 + 0.2 );
+  float zF = floor( fract( zA.b * 3.0 + zA.a * 1.2 ) * 4.0 ) / 3.0 - 0.5;
+  zF *= 1.0 - smoothstep( 0.002, 0.01, length( fwidth( zQ ) ) );
+  diffuseColor.rgb *= 1.0 + uSurfFleur * zF;
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 - 0.9 * uSurfFleur * zF ), 0.02, 1.0 );
+}
+#endif`;
 
 // Usure (finition avec wear) : la peinture est partie où le champ (attribut aWear du maillage
 // + taches) dépasse le seuil ; il reste l'acier, gris sombre, sans vernis. Rien sur les faces de coupe.
@@ -286,8 +317,10 @@ float sWear = smoothstep( wSeuil, wSeuil + 0.05, wField ) * ( gl_FrontFacing ? 1
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.185, 0.17 ) * ( 0.8 + 0.5 * wA ), sWear );
 roughnessFactor = mix( roughnessFactor, 0.5, sWear );`;
 
-// Rouille (finition avec rust) : taches aux bords déchiquetés, brun mat et rugueux, auréole
-// ternie autour ; rien sur les faces de coupe (faces arrière), qui gardent la teinte de la pièce.
+// Rouille (finition avec rust) : elle part des arêtes (attribut aUsure, préparé par preparerRouille ; sans lui, taches
+// seules), pique la surface de points bruns de plus en plus serrés, jamais d'îlots pleins au bord net (« camouflage »),
+// ternit la peinture autour et laisse de fines coulées vers le bas. Brun foncé, à peine orangé dans le grain le plus
+// fin ; rien sur les faces de coupe (faces arrière), qui gardent la teinte de la pièce.
 const RUST_FRAG = /* glsl */`
 vec4 rX = texture2D( uSurfTex, sP.zy * uSurfRust.y + 0.23 );
 vec4 rY = texture2D( uSurfTex, sP.xz * uSurfRust.y + 0.71 );
@@ -300,29 +333,41 @@ vec4 qZ = texture2D( uSurfTex, sP.yx * rG + 0.83 );
 float rB = dot( sW, vec3( rX.b, rY.b, rZ.b ) );
 float qB = dot( sW, vec3( qX.b, qY.b, qZ.b ) );
 float rA = dot( sW, vec3( rX.a, rY.a, rZ.a ) );
-float rField = 0.5 + ( rB + qB - 1.0 ) * 0.8 + ( rA - 0.5 ) * 0.14 + sGrain * 0.06;
-float rSeuil = 1.0 - uSurfRust.x;
+// Grain fin des piqûres (une lecture, plan dominant).
+vec2 eQ = sW.x >= sW.y && sW.x >= sW.z ? sP.zy : ( sW.y >= sW.z ? sP.xz : sP.xy );
+float eB = texture2D( uSurfTex, mat2( 0.8, 0.6, -0.6, 0.8 ) * eQ * uSurfRust.y * 3.9 + 0.19 ).a;
+float rField = 0.5 + ( rB + qB - 1.0 ) * 0.8 + ( rA - 0.5 ) * 0.42 + ( eB - 0.5 ) * ( 0.26 + 0.16 * uSurfRust.w );
+float rSeuil = 1.03 - uSurfRust.x;
 if ( uSurfRust.z > 0.0 ) {
   // Zones : relevé très large qui déplace le seuil (plages très touchées, plages presque nettes).
   vec2 zG = vec2( 0.11, 0.13 ) * uSurfRust.y;
   float zB = dot( sW, vec3( texture2D( uSurfTex, sP.yz * zG + 0.35 ).b, texture2D( uSurfTex, sP.zx * zG + 0.83 ).b, texture2D( uSurfTex, sP.yx * zG + 0.59 ).b ) );
   rSeuil += uSurfRust.z * ( 0.5 - zB ) * 1.1;
 }
-if ( uSurfRust.w > 0.0 ) {
-  // Éclats : relevé fin ajouté au champ (bords déchiquetés, petits éclats près des plages).
-  vec2 eG = vec2( 3.7, 4.3 ) * uSurfRust.y;
-  float eB = dot( sW, vec3( texture2D( uSurfTex, sP.zy * eG + 0.19 ).a, texture2D( uSurfTex, sP.xz * eG + 0.67 ).a, texture2D( uSurfTex, sP.xy * eG + 0.41 ).a ) );
-  rField += uSurfRust.w * ( eB - 0.5 ) * 0.3;
-}
+// Arêtes vives : la peinture y est mince et les coups y portent ; liseré inégal, plus large où la pièce est déjà touchée.
+float rBord = min( min( vUsure.x, vUsure.y ), vUsure.z ) * 2.0;
+if ( max( max( vUsure.x, vUsure.y ), vUsure.z ) <= 0.0 ) rBord = 2.0;
+float rLarg = 0.09 / uSurfRust.y;
+rField += 0.34 * ( 1.0 - smoothstep( 0.0, rLarg * ( 0.35 + 1.3 * qB ), rBord ) ) * smoothstep( 0.3, 0.65, rB );
 float rFace = gl_FrontFacing ? 1.0 : 0.0;
-float sRust = smoothstep( rSeuil, rSeuil + 0.035, rField ) * rFace;
-float rHalo = smoothstep( rSeuil - 0.08 - 0.45 * uSurfRust2.x, rSeuil, rField ) * rFace - sRust;
-vec3 rCol = mix( vec3( 0.032, 0.014, 0.008 ), vec3( 0.125, 0.043, 0.016 ), clamp( rA * 1.4 - 0.2 + sGrain, 0.0, 1.0 ) );
-rCol = mix( rCol, rCol * 1.6 + vec3( 0.05, 0.022, 0.008 ), uSurfRust2.y );
-diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.55 + vec3( 0.03, 0.01, 0.0 ), rHalo * 0.8 );
+// Cœur piqué : la part couverte monte avec le champ, le grain fin décide point par point.
+float rCoeur = smoothstep( rSeuil - 0.07, rSeuil + 0.24, rField );
+float sRust = smoothstep( 0.42, 0.62, rCoeur * 1.15 + ( eB - 0.5 ) * 0.75 * ( 1.0 - rCoeur ) ) * rFace;
+float rHalo = smoothstep( rSeuil - 0.1 - 0.4 * uSurfRust2.x, rSeuil + 0.05, rField ) * rFace * ( 1.0 - sRust );
+// Coulées : bruit étiré le long de l'axe de la pièce le plus proche de la verticale, sous les plages rouillées.
+vec3 rHaut = abs( viewMatrix[1].xyz * vSurfM );
+vec3 rEt = uSurfRust.y * mix( vec3( 1.7 ), vec3( 0.07 ), smoothstep( 0.75, 0.95, rHaut ) );
+vec3 rQ = sP * rEt;
+float rC = texture2D( uSurfTex, ( sW.x >= sW.y && sW.x >= sW.z ? rQ.zy : ( sW.y >= sW.z ? rQ.xz : rQ.xy ) ) + 0.53 ).b;
+float rCoul = smoothstep( 0.6, 0.85, rC ) * smoothstep( rSeuil - 0.5, rSeuil - 0.05, rField ) * smoothstep( 0.75, 0.95, max( rHaut.x, max( rHaut.y, rHaut.z ) ) )
+  * ( 1.0 - smoothstep( 0.5, 0.9, dot( sW, rHaut ) ) ) * rFace;
+vec3 rCol = mix( vec3( 0.034, 0.0135, 0.0105 ), vec3( 0.108, 0.031, 0.018 ), clamp( rA * 0.9 + eB * 0.8 - 0.45 + sGrain * 0.5, 0.0, 1.0 ) );
+rCol = mix( rCol, rCol * 1.25 + vec3( 0.024, 0.008, 0.003 ), uSurfRust2.y );
+vec3 rTerne = diffuseColor.rgb * 0.62 + vec3( 0.022, 0.011, 0.006 );
+diffuseColor.rgb = mix( diffuseColor.rgb, rTerne, max( rHalo * 0.7, rCoul * 0.45 ) );
 diffuseColor.rgb = mix( diffuseColor.rgb, rCol, sRust );
-roughnessFactor = mix( roughnessFactor, 0.94, sRust );
-sDelta *= 1.0 + 5.0 * sRust;`;
+roughnessFactor = mix( mix( roughnessFactor, 0.75, rHalo * 0.6 ), 0.93, sRust );
+sDelta *= 1.0 + 3.0 * sRust;`;
 
 /** Injecte le relief de surface dans un shader standard / physique. */
 const GRAIN_VERT = /* glsl */`
@@ -379,6 +424,10 @@ float kFiss = 1.0 - smoothstep( 0.0, 0.02, abs( kB.b - 0.47 + ( sGrain + kB.a - 
 float kQuartz = ( 1.0 - smoothstep( 0.0, 0.012, abs( kA.b - 0.56 + ( sGrain + kB.b - 0.5 ) * 0.07 ) ) ) * smoothstep( 0.45, 0.65, kB.b );
 diffuseColor.rgb *= ( 1.0 + 0.28 * kT + 0.55 * sGrain + 0.35 * ( kB.a - 0.5 ) ) * mix( vec3( 0.985, 1.0, 1.015 ), vec3( 1.03, 1.0, 0.96 ), smoothstep( 0.35, 0.65, kA.b ) );
 diffuseColor.rgb *= 1.0 - 0.45 * kFiss * smoothstep( 0.35, 0.6, kA.a );
+// Cassures : facettes aux bords francs de 10 à 40 cm, chacune à peine plus claire ou plus foncée, trait mince entre deux.
+float kPas = kB.b * 9.0 + kA.b * 5.0 + kA.a * 0.9, kFac = floor( kPas );
+float kTon = fract( sin( kFac * 12.9898 ) * 43758.5453 ) - 0.5, kBor = abs( fract( kPas ) - 0.5 ) * 2.0;
+diffuseColor.rgb *= ( 1.0 + 0.26 * kTon ) * ( 1.0 - 0.2 * smoothstep( 0.86, 1.0, kBor ) );
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.3, 0.29, 0.27 ), 0.3 * kQuartz * smoothstep( 0.5, 0.62, kB.a ) );`;
 
 function injectSurface(shader, fin) {
@@ -388,6 +437,9 @@ function injectSurface(shader, fin) {
   shader.uniforms.uSurfFreq = { value: new THREE.Vector3(fin.fs, fin.cs, fin.stretch || 1) };
   shader.uniforms.uSurfEnv = { value: fin.env ?? 1 };
   shader.uniforms.uSurfTache = { value: fin.tache ?? 1 };
+  const L = !!(fin.large || fin.craie), F = !!fin.fleur;
+  if (L) shader.uniforms.uSurfLarge = { value: new THREE.Vector2(fin.large || 0, fin.craie || 0) };
+  if (F) shader.uniforms.uSurfFleur = { value: fin.fleur };
   const G = !!fin.grain;
   const K = !!fin.roche;
   const R = !!fin.rust;
@@ -401,10 +453,10 @@ function injectSurface(shader, fin) {
   // Saleté lavable (simulateur DU) : uniformes communs à tous les matériaux usés, lus seulement avec USURE_SALETE.
   if (U) Object.assign(shader.uniforms, SALETE_UNIFORMS);
   shader.vertexShader = shader.vertexShader
-    .replace('#include <common>', SURF_VERT_PARS + (G ? GRAIN_VERT : '') + (W ? '\nattribute float aWear;\nvarying float vWear;' : '') + (U ? USURE_VERT_PARS : ''))
-    .replace('#include <begin_vertex>', SURF_VERT + (G ? '\nvGrain = aGrain;' : '') + (W ? '\nvWear = aWear;' : '') + (U ? USURE_VERT : ''));
+    .replace('#include <common>', SURF_VERT_PARS + (G ? GRAIN_VERT : '') + (R && !U ? '\nattribute vec4 aUsure;\nvarying vec4 vUsure;' : '') + (W ? '\nattribute float aWear;\nvarying float vWear;' : '') + (U ? USURE_VERT_PARS : ''))
+    .replace('#include <begin_vertex>', SURF_VERT + (G ? '\nvGrain = aGrain;' : '') + (R && !U ? '\nvUsure = aUsure;' : '') + (W ? '\nvWear = aWear;' : '') + (U ? USURE_VERT : ''));
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
+    .replace('#include <common>', (L ? '#define SURF_LARGE\n' : '') + (F ? '#define SURF_FLEUR\n' : '') + SURF_FRAG_PARS + (G ? '\nvarying vec3 vGrain;\nuniform float uSurfGrain;' : '') + (R && !U ? '\nvarying vec4 vUsure;' : '') + (R ? '\nuniform vec4 uSurfRust;\nuniform vec2 uSurfRust2;' : '') + (W ? '\nvarying float vWear;\nuniform float uSurfWear;' : '') + (U ? USURE_FRAG_PARS : ''))
     .replace('#include <roughnessmap_fragment>', SURF_FRAG + (G ? GRAIN_FRAG : '') + (K ? ROCHE_FRAG : '') + (W ? WEAR_FRAG : '') + (R ? RUST_FRAG : '') + (U ? USURE_FRAG : ''))
     // Acier à nu sous la peinture usée : métallique ; la rouille, elle, ne l'est jamais.
     .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>${W ? '\nmetalnessFactor = mix( metalnessFactor, 0.85, sWear );' : ''}${R ? '\nmetalnessFactor *= 1.0 - sRust;' : ''}${U ? USURE_METAL : ''}`)
@@ -420,6 +472,13 @@ normal = normalize( normal + faceDirection * sDelta );`)
 #endif${K ? `
 #if defined( RE_IndirectDiffuse )
   iblIrradiance += vec3( 0.5, 0.49, 0.47 );   // lumière renvoyée par la galerie : les creux des parois restent lisibles
+#endif` : ''}`)
+    .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>${K ? `
+#ifdef USE_ENVMAP
+  // Paroi : une seule lampe rasante dessinait de grandes taches floues sur les ondulations ; la moitié de sa lumière est
+  // rendue par la galerie, sans direction, et les cassures nettes de la roche (ROCHE_FRAG) prennent le relais.
+  reflectedLight.indirectDiffuse += 0.3 * diffuseColor.rgb + 0.35 * reflectedLight.directDiffuse * 0.4;
+  reflectedLight.directDiffuse *= 0.42;
 #endif` : ''}`)
     .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
@@ -512,7 +571,7 @@ function setupProgram(m, cap, dir = 1) {
         .replace('#include <dithering_fragment>', capShader(dir));
     }
   };
-  const key = `${fin ? `surf${fin.grain ? '-grain' : ''}${fin.roche ? '-roche' : ''}${fin.rust ? '-rust' : ''}${fin.wear ? '-wear' : ''}${fin.usure ? '-usure' : ''}` : ''}${cap ? `-section-cap-${dir}` : ''}`;
+  const key = `${fin ? `surf${fin.grain ? '-grain' : ''}${fin.large || fin.craie ? '-large' : ''}${fin.fleur ? '-fleur' : ''}${fin.roche ? '-roche' : ''}${fin.rust ? '-rust' : ''}${fin.wear ? '-wear' : ''}${fin.usure ? '-usure' : ''}` : ''}${cap ? `-section-cap-${dir}` : ''}`;
   m.customProgramCacheKey = () => key;
 }
 

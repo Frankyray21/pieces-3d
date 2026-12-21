@@ -199,3 +199,19 @@ export function usureCubex(racine, opts = {}) {
   });
   return nb;
 }
+
+/**
+ * Prépare les maillages dont la finition porte de la rouille (rust) : distance aux arêtes vives, d'où part la rouille.
+ * Appelée par la visionneuse à l'ouverture d'un modèle ; sans elle, la rouille reste en taches (aucune erreur).
+ */
+export function preparerRouille(racine) {
+  racine.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || o.userData.isEdges || o.geometry.userData.usure || o.geometry.getAttribute('aUsure')) return;
+    const mats = [].concat(o.material);
+    if (!mats.some((m) => m.userData?.fin?.rust || m.userData?.fin === 'paintRust')) return;
+    if ((o.geometry.index?.count || o.geometry.attributes.position?.count || 0) > 180000 || mats.length > 1) return;
+    if (o.geometry.index) o.geometry = o.geometry.toNonIndexed();
+    cuireUsure(o.geometry);
+    o.geometry.userData.usure = false; // hauteur au-dessus du sol non mesurée : usureCubex la refait au besoin
+  });
+}

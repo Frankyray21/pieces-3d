@@ -182,8 +182,8 @@ if ( usPeint > 0.5 && usNeuf > 0.5 ) {
 if ( usPeint > 0.5 && usNeuf < 0.5 ) {
   float fade = clamp( 0.45 + 0.35 * ( nL - 0.5 ) * 2.0 + 0.25 * dessus, 0.0, 1.0 );
   float lum = dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) );
-  vec3 terne = mix( diffuseColor.rgb, vec3( lum ) * vec3( 1.05, 0.95, 0.85 ) + diffuseColor.rgb * 0.35, 0.32 * fade );
-  diffuseColor.rgb = terne * mix( 1.0, 0.82, fade * ( 0.5 + 0.5 * nM ) );
+  vec3 terne = mix( diffuseColor.rgb, vec3( lum ) * vec3( 1.05, 0.95, 0.85 ) + diffuseColor.rgb * 0.35, 0.24 * fade );
+  diffuseColor.rgb = terne * mix( 1.0, 0.9, fade * ( 0.5 + 0.5 * nM ) );
   usRug = mix( usRug, 0.62, 0.55 + 0.35 * fade );
   usCC = 0.35 * ( 1.0 - fade * 0.7 );
 }
@@ -224,7 +224,7 @@ float anneau = ( max( smoothstep( 0.46, 0.5, chF ), smoothstep( 0.89, 0.92, chP 
 float frot = uUsure.z;
 float vieux = smoothstep( 0.45, 0.65, nM * 0.6 + nL * 0.6 - 0.1 ) * ( 1.0 - frot );
 vec3 acierNu = vec3( 0.2, 0.193, 0.183 ) * ( 0.85 + 0.3 * nT );
-vec3 rouille = mix( vec3( 0.075, 0.026, 0.01 ), vec3( 0.17, 0.065, 0.022 ), nF );
+vec3 rouille = mix( vec3( 0.05, 0.018, 0.012 ), vec3( 0.135, 0.041, 0.021 ), nF );
 if ( usPeint > 0.5 ) {
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.075, 0.072, 0.068 ), clamp( anneau, 0.0, 1.0 ) * 0.75 );   // apprêt gris
   vec3 fond = mix( mix( acierNu, vec3( 0.5, 0.49, 0.47 ), frot ), rouille, vieux );

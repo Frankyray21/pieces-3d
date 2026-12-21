@@ -4,6 +4,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRe
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { applyState, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
+import { preparerRouille } from './usure.js';
 import { featureEdges } from './shapes.js';
 import { disposeObject } from './assembly.js';
 
@@ -31,11 +32,26 @@ const azEl = (az, el) => {
   return new THREE.Vector3(Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a));
 };
 
-// Rendu de tons : « neutral » (Khronos PBR Neutral, conçu pour la photo
-// produit) garde la teinte des peintures : rouge MRI franc, jaune des
-// chenilles, bleu moteur, comme la photo F01 et les dessins (ACES virait le
-// rouge au cramoisi et le jaune à la moutarde). « aces » et « agx » en option.
-const TONE = { neutral: [THREE.NeutralToneMapping, 'NeutralToneMapping'], agx: [THREE.AgXToneMapping, 'AgXToneMapping'], aces: [THREE.ACESFilmicToneMapping, 'ACESFilmicToneMapping'] };
+// Rendu de tons : « doux » (par défaut) part de « neutral » (Khronos PBR Neutral, conçu pour la photo produit : la
+// teinte des peintures est gardée, ACES virait le rouge au cramoisi et le jaune à la moutarde), avec un pied adouci.
+// Neutral retire à chaque couleur jusqu'à 0,04 de sa composante la plus basse (il suppose un reflet blanc de 4 %
+// partout, ce que ce studio au fond sombre n'a pas) : le vert et le bleu d'un rouge peint tombaient à zéro (rouge de
+// jouet en plastique), la rouille virait à l'orange et au vert, et les noirs perdaient toute leur matière. Ici, on n'en
+// retire que PIED. « neutral », « aces » et « agx » restent en option.
+const PIED = 0.4;
+THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(
+  'vec3 CustomToneMapping( vec3 color ) { return color; }', /* glsl */`
+vec3 CustomToneMapping( vec3 color ) {
+  color *= toneMappingExposure;
+  float x = min( color.r, min( color.g, color.b ) );
+  color -= ${PIED.toFixed(2)} * ( x < 0.08 ? x - 6.25 * x * x : 0.04 );
+  float peak = max( color.r, max( color.g, color.b ) );
+  if ( peak < 0.72 ) return color;
+  float newPeak = 1.0 - 0.0784 / ( peak - 0.44 );
+  color *= newPeak / peak;
+  return mix( color, vec3( newPeak ), 1.0 - 1.0 / ( 0.2 * ( peak - newPeak ) + 1.0 ) );
+}`);
+const TONE = { doux: [THREE.CustomToneMapping, 'CustomToneMapping'], neutral: [THREE.NeutralToneMapping, 'NeutralToneMapping'], agx: [THREE.AgXToneMapping, 'AgXToneMapping'], aces: [THREE.ACESFilmicToneMapping, 'ACESFilmicToneMapping'] };
 
 // Studio : luminance du dôme (zénith, horizon, sol), courbe du dégradé
 // zénith-horizon et boîtes à lumière [largeur, hauteur, intensité, azimut,
@@ -148,7 +164,7 @@ function gridMaterial() {
 // les bandes de dégradé. Les couleurs de la cible sont prémultipliées. La
 // profondeur est recopiée dans le canevas pour les surimpressions (plan de coupe).
 const COMPOSITE = {
-  defines: { TONE_FN: 'NeutralToneMapping' },
+  defines: { TONE_FN: 'CustomToneMapping' },
   uniforms: {
     tColor: { value: null },
     tAO: { value: null },
@@ -302,7 +318,7 @@ export class Viewer {
     scene.add(this.hemi);
     scene.add(this.key);
     for (const l of [this.fill, this.bounce, this.rim]) scene.add(l, l.target);
-    this.setLook({ tone: 'neutral', exposure: 1 }); // exposition ajustée au thème
+    this.setLook({ tone: 'doux', exposure: 1 }); // exposition ajustée au thème
 
     this.grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), gridMaterial());
     this.grid.rotation.x = -Math.PI / 2;
@@ -358,6 +374,7 @@ export class Viewer {
       disposeObject(this.model.root);
     }
     preparerBois(model.root);
+    preparerRouille(model.root);
     this.model = model;
     this.nodes = [];
     this._stepLeaves = null;
@@ -404,6 +421,7 @@ export class Viewer {
     const parent = oldObj.parent;
     if (!this.model || !parent) return false;
     preparerBois(newObj);
+    preparerRouille(newObj);
     for (const k of ['partRef', 'explode', 'noLabel', 'caption', 'basePos', 'body']) {
       if (k in oldObj.userData) newObj.userData[k] = oldObj.userData[k];
     }
@@ -659,11 +677,11 @@ export class Viewer {
   }
 
   /**
-   * Rendu de tons et exposition. tone : 'neutral' | 'agx' | 'aces'.
+   * Rendu de tons et exposition. tone : 'doux' | 'neutral' | 'agx' | 'aces'.
    * Appliqué au rendu direct comme à la composition finale.
    */
-  setLook({ tone = this._tone || 'neutral', exposure = this.renderer.toneMappingExposure } = {}) {
-    const [tm, fn] = TONE[tone] || TONE.neutral;
+  setLook({ tone = this._tone || 'doux', exposure = this.renderer.toneMappingExposure } = {}) {
+    const [tm, fn] = TONE[tone] || TONE.doux;
     this._tone = tone;
     this.renderer.toneMapping = tm;
     this.renderer.toneMappingExposure = exposure;
@@ -1572,7 +1590,7 @@ export class Viewer {
       gtao.updateGtaoMaterial({ radius: 0.03, distanceExponent: 1.6, thickness: 0.03, distanceFallOff: 1, scale: 1.0, samples: 12 });
       gtao.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 4, rings: 2, samples: 12 });
       const mat = new THREE.RawShaderMaterial({
-        defines: { TONE_FN: (TONE[this._tone] || TONE.neutral)[1] },
+        defines: { TONE_FN: (TONE[this._tone] || TONE.doux)[1] },
         uniforms: THREE.UniformsUtils.clone(COMPOSITE.uniforms),
         vertexShader: COMPOSITE.vertexShader,
         fragmentShader: COMPOSITE.fragmentShader,
