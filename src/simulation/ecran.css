@@ -255,7 +255,7 @@
 /* ------------------------------------------------------------ tablette et petit ordinateur */
 @media (max-width: 1180px) {
   .sm-frise-etape { padding: 0 8px 3px; gap: 6px; min-height: 46px; }
-  .sm-frise-etape .t { font-size: 14px; }
+  .sm-frise-etape .t { font-size: 13.5px; letter-spacing: 0; }
 }
 
 /* ------------------------------------------------------------ téléphone (portrait) et petits écrans en hauteur */
@@ -595,6 +595,11 @@
 @media (max-height: 500px) and (min-width: 560px) and (max-width: 760px) {
   .sm-mesures-liste { grid-template-columns: 1fr; }
   .sm-mesures-liste > div:nth-child(odd) { border-right: 0; }
+  /* coupe ouverte : la carte de l'étape est étroite, les flèches laissent la place au titre */
+  .sm-sim.avec-coupe .sm-etape .sm-compact { display: none; }
+  .sm-sim.avec-coupe .sm-etape-titre { padding: 0 8px; }
+  .sm-sim.tc .sm-coupe-modes { gap: 4px; }
+  .sm-sim.tc .sm-coupe-modes .sm-btn { padding: 0 2px; font-size: 12.5px; }
 }
 /* téléphone, coupe ouverte : l'étape se réduit au titre et à la consigne de sécurité */
 @media (max-width: 720px), (max-height: 500px) {
