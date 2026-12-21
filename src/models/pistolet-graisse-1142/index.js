@@ -13,6 +13,7 @@
 // Modèle en mètres.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { avecPatine, mot, patine } from '../patine-outils.js';
 
 const MM = 0.001;
 const RAD = Math.PI / 180;
@@ -170,20 +171,28 @@ function teinte(nom, creer) {
   return m;
 }
 /** Peinture bleu-gris du corps et du bouchon (relevée sur la photo). */
-const bleuGris = () => teinte('graisseur-bleu-gris', () => withFinish(new THREE.MeshPhysicalMaterial({
+const bleuGris = () => teinte('graisseur-bleu-gris', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
   color: 0x39435a, metalness: 0, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.18,
-}), 'paint'));
+}), 'paint'),
+  { arete: 0.0005, eclats: 0.2, eraflures: 0.5, poussiere: 0.2, crasse: 0.3, f: 9, fond: 0xa9a7a2 }));
 /** Poignée en T et tige : peinture presque noire, bleutée. */
-const marine = () => teinte('graisseur-marine', () => withFinish(new THREE.MeshPhysicalMaterial({
+const marine = () => teinte('graisseur-marine', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
   color: 0x1d2230, metalness: 0, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.2,
-}), 'paintDark'));
+}), 'paintDark'),
+  { arete: 0.0006, eclats: 0.2, eraflures: 0.4, poussiere: 0.22, crasse: 0.2, f: 12, fond: 0xa9a7a2 }));
 /** Tête en fonte peinte alu, levier et biellette zingués. */
-const fonte = () => teinte('graisseur-fonte', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xcfd3d7, metalness: 0.85, roughness: 0.42,
-}), 'cast', { fine: 0.035, wave: 0.008 }));
-const zingue = () => teinte('graisseur-zingue', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xd6dade, metalness: 0.95, roughness: 0.27,
-}), 'machined'));
+const fonte = () => teinte('graisseur-fonte', () => patine(withFinish(new THREE.MeshStandardMaterial({
+  color: 0xd8dadb, metalness: 0.75, roughness: 0.4,
+}), 'cast', { fine: 0.05, wave: 0.01, env: 2 }),
+  { arete: 0.0005, eclats: 0, eraflures: 0.3, poussiere: 0.14, crasse: 0.55, f: 12, fond: 0xe6e6e2, fondMetal: 0.8 }));
+const zingue = () => teinte('graisseur-zingue', () => patine(withFinish(new THREE.MeshStandardMaterial({
+  color: 0xdadcdd, metalness: 0.9, roughness: 0.3,
+}), 'machined', { env: 2.6 }),
+  { arete: 0.0006, eclats: 0, eraflures: 0.5, poussiere: 0.12, crasse: 0.4, f: 12, fond: 0xeceae5, fondMetal: 0.8 }));
+/** Dessus des lettres en relief, poli par la main : plus clair que le levier, sans salissure. */
+const marqueFrottee = () => teinte('graisseur-marque', () => withFinish(new THREE.MeshStandardMaterial({
+  color: 0xf2f2f0, metalness: 0.6, roughness: 0.42,
+}), 'machined', { env: 2.4 }));
 const cuir = () => teinte('graisseur-cuir', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0x6b4a2e, metalness: 0, roughness: 0.8,
 }), 'rubber'));
@@ -256,6 +265,11 @@ function levier(S) {
   const tube = S.shell((p.d / 2) * MM, (p.d / 2 - 1.2) * MM, lg * MM, zingue(), { axis: 'x', seg: 32 });
   tube.position.set(-(p.de + lg / 2) * MM, -1 * MM, 0);
   local.add(tube);
+  // Marque en relief sur la joue, lisible sur la photo (les petites lettres près de l'articulation ne le sont pas).
+  const marque = mot('LINCOLN', 8.5 * MM, 0.95 * MM, marqueFrottee());
+  marque.position.set(-152 * MM, -0.4 * MM, (demi - 0.1) * MM);
+  marque.rotation.z = 0.02;
+  local.add(marque);
   // Pose : rotation de l'angle du levier, A en place.
   local.rotation.z = -L.angle * RAD;
   local.position.set(L.A[0] * MM, L.A[1] * MM, 0);
@@ -478,4 +492,4 @@ export function P02(api) {
   return { view: { dir: [0.07, 0.16, 1], steps: STEPS.map((s) => ({ ...s, cam })), stepsAuto: true } };
 }
 
-export default { P01, P02 };
+export default { P01: avecPatine(P01), P02: avecPatine(P02) };

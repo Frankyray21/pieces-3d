@@ -20,6 +20,7 @@
 // Modèle : niveau couché sur le sol, face de mesure en bas, mètres.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { avecPatine, outil, patine } from '../patine-outils.js';
 
 const MM = 0.001;
 export const IN = 25.4;
@@ -68,17 +69,22 @@ function teinte(nom, creer) {
   return m;
 }
 /** Jaune des flancs (peinture poudre satinée). */
-const jaune = () => teinte('niveau-jaune', () => withFinish(new THREE.MeshPhysicalMaterial({
+const jaune = () => teinte('niveau-jaune', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
   color: 0xf2bf0a, metalness: 0, roughness: 0.48, specularIntensity: 1, clearcoat: 0.4, clearcoatRoughness: 0.3,
-}), 'paintSatin'));
+}), 'paintSatin'),
+  { arete: 0.0006, eclats: 0.3, eraflures: 0.8, poussiere: 0.26, crasse: 0.4, f: 7, fond: 0xb9b8b4 }));
 /** Aluminium fraisé des faces de mesure, stries le long du niveau. */
-const aluFraise = () => teinte('niveau-alu-fraise', () => withFinish(new THREE.MeshStandardMaterial({
+const aluFraise = () => teinte('niveau-alu-fraise', () => patine(withFinish(new THREE.MeshStandardMaterial({
   color: 0xc9cdd1, metalness: 1, roughness: 0.3,
-}), 'machined'));
+}), 'machined'),
+  { arete: 0.0007, eclats: 0, eraflures: 0.8, poussiere: 0.18, crasse: 0.3, f: 8, fond: 0xe4e4e2, fondMetal: 0.8 }));
 /** Aluminium brut d'extrusion (âme, visible par les fenêtres et en coupe). */
 const aluBrut = () => teinte('niveau-alu-brut', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0xaeb2b6, metalness: 0.9, roughness: 0.45,
 }), 'cast'));
+/** Plastique des cadres et caoutchouc des embouts : gris de poussière dans les angles, arêtes pâlies par les chocs. */
+const plastique = () => outil('niveau-plastique', 'plastic', {}, 'plastic', null, { arete: 0.0005, eclats: 0, eraflures: 0.5, poussiere: 0.3, crasse: 0.1, f: 14, fond: 0x77777a, fondMetal: 0, fondRugosite: 0.7 });
+const gomme = () => outil('niveau-embout', 'rubber', {}, 'rubber', null, { arete: 0.0014, eclats: 0.1, eraflures: 0.7, poussiere: 0.4, crasse: 0, f: 12, fond: 0x6d6b67, fondMetal: 0, fondRugosite: 0.85 });
 /** Liquide des fioles : vert-jaune translucide, comme sur les niveaux de chantier. */
 const liquide = () => teinte('niveau-liquide', () => new THREE.MeshPhysicalMaterial({
   color: 0xc6e23a, emissive: 0x3a4a00, emissiveIntensity: 0.6, roughness: 0.15, transparent: true, opacity: 0.6, depthWrite: false,
@@ -195,7 +201,7 @@ function fiole(S, long, decale = 0, aplomb = false) {
  * niveau est couché : sa bulle monte au bout du haut).
  */
 function blocFiole(S, w, aplomb) {
-  const g = S.group(doublure(S, w, 'plastic'));
+  const g = S.group(doublure(S, w, plastique()));
   const li = w.long - 2 * DOUBLURE.paroi, hi = w.haut - 2 * DOUBLURE.paroi;
   // Plaque d'acrylique clair au milieu de l'épaisseur, que la fiole traverse.
   g.add(S.extrude(mm(rectRond(0, 0, li, hi, Math.max(0, w.r - DOUBLURE.paroi))), FIOLE.plaque * MM, 'glass'));
@@ -213,7 +219,7 @@ function blocFiole(S, w, aplomb) {
 /** Embout amortisseur en caoutchouc (creux, emboîté sur le profilé : seul l'extérieur est modélisé), au bout +x (sens = 1) ou −x (sens = −1). */
 function embout(S, sens) {
   const e = EMBOUT;
-  const m = S.box(e.long * MM, (H - 2 * e.retrait) * MM, (B + 2 * e.debord) * MM, 'rubber', { r: e.r * MM });
+  const m = S.box(e.long * MM, (H - 2 * e.retrait) * MM, (B + 2 * e.debord) * MM, gomme(), { r: e.r * MM });
   m.position.set(sens * (L / 2 - e.long / 2) * MM, Y0 * MM, 0);
   return m;
 }
@@ -255,10 +261,10 @@ export function P01(api) {
   api.part('1', profile(S), [0, 0, 0]);
   api.part('2', place(blocFiole(S, f.centre, false), 0), [0, 0.11, 0]);
   for (const s of [-1, 1]) api.part('3', place(blocFiole(S, f.aplomb, true), s * f.aplomb.x), [0, 0.11, 0]);
-  for (const s of [-1, 1]) api.part('4', place(doublure(S, f.poignee, 'plastic'), s * f.poignee.x), [0, 0, 0.09]);
+  for (const s of [-1, 1]) api.part('4', place(doublure(S, f.poignee, plastique()), s * f.poignee.x), [0, 0, 0.09]);
   for (const s of [-1, 1]) api.part('5', embout(S, s), [s * 0.09, 0, 0]);
   // Coupe proposée : en travers du profilé, entre la fiole du centre et une poignée (caisson et âme).
   return { view: { dir: [-0.35, 0.45, 1], section: { axis: 'x', pos: 0.42 } } };
 }
 
-export default { P01 };
+export default { P01: avecPatine(P01) };
