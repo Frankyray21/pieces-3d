@@ -296,8 +296,10 @@ export const ROOT = {
   WATER: { pos: [-6.1, 0, -2.4], yaw: 0.07 }, // (x −5,9 → −6,1 : passage de 0,6 m entre les deux groupes) [choix de disposition]
   // Console de commande P026 (hors manuel, d'après une photo du client ; repère local : origine au sol sous son
   // montant, commandes vers +Z) : lacet tel que son −Z local vise la tête (x ≈ +0,3 ; z = 0), soit
-  // atan2(−(0,3 + 1,5), 2,3) ≈ −0,66 rad [choix de disposition : la photo ne montre pas où elle se place].
-  CONSOLE: { pos: [-1.5, 0, 2.3], yaw: Math.atan2(-(0.3 + 1.5), 2.3) },
+  // atan2(−(0,3 + 0,65), 1,95) ≈ −0,45 rad. Rapprochée de la foreuse (était à x −1,5, z 2,3, au bout d'une arche de
+  // câble) : à 2,1 m de la tête, les boyaux qui pendent au flanc du mât passent entre les deux [choix de disposition : la
+  // photo ne montre pas où elle se place].
+  CONSOLE: { pos: [-0.65, 0, 1.95], yaw: Math.atan2(-(0.3 + 0.65), 1.95) },
 };
 
 /** Pose un objet : position [x, y, z] et rotation autour de Y (lacet) ; renvoie l'objet. */
