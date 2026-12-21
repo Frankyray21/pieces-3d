@@ -1204,7 +1204,8 @@ export async function demarrerT() {
   horsLigne({ toast, version: (document.querySelector('#version')?.textContent || '').replace(/^v/, '') || null, nouvelle: (v) => {
     let deja = null;
     try { deja = sessionStorage.getItem('du-sim-recharge'); } catch (e) { /* stockage refusé */ }
-    const occupe = (partie && !partie.fini) || demo.actif() || marcheur.actif();
+    // conduite libre entamée (une commande au moins a servi) ou bilan à l'écran : occupé aussi, rien ne se perd
+    const occupe = (partie ? !partie.fini : eris.s.visite.size > 0) || !$('#resultat').hidden || demo.actif() || marcheur.actif();
     if (!occupe && deja !== String(v)) {
       try { sessionStorage.setItem('du-sim-recharge', String(v)); } catch (e) { /* stockage refusé */ }
       location.reload();
