@@ -5,7 +5,7 @@
 // rotation (7, P408) et du compresseur (8, P410), système d'extinction
 // (9, P412).
 // Repère : repère machine P010 (voir frame.js et machine.js) : X vers
-// l'avant (côté mât), Y vers le haut, +Z côté enrouleur, pont à y = 0.69 ;
+// l'avant (côté mât), Y vers le haut, +Z à droite, pont à y = 0.69 ;
 // P400 se place dans P010 sans déplacement (api.sub('P400') à l'origine).
 // Implantation : coffre à outils à l'emplacement de machine.js (avant droit,
 // x 1.35 à 2.01, z 0.71 à 1.15, porte-à-faux devant la chenille, à l'écart
@@ -13,7 +13,7 @@
 // la trousse P408 au fond (y 0.55), bacs des trousses P406 et P410 posés
 // dessus, clé de débrayage (retournée, mâchoire vers l'extérieur +Z) et
 // chaîne posées sur les bacs, épissure et chaîne de 2 maillons à côté de la
-// chaîne ; seau de graisse sur le pont arrière gauche (x -0.85, z -0.42) ;
+// chaîne ; seau de graisse sur la plateforme arrière (x -1.88, z -0.14) ;
 // système d'extinction réparti sur la machine (voir P412).
 // Encombrement ≈ 4.49 (X, de -2.35 à 2.14) × 1.26 (Y, de 0.43 à 1.69) × 1.89 (Z) m.
 // Chaque trousse est livrée dans son bac (tôle rouge), modélisé avec elle.
@@ -42,7 +42,7 @@ export default function P400(api) {
 
   // ================================================ 1 — seau de graisse 16 kg
   {
-    const [x, y, z] = [-0.85, 0.69, -0.42];
+    const [x, y, z] = [-1.88, 0.36, -0.14];
     P('1', group(
       lathe([[0, 0], [0.135, 0], [0.138, 0.01], [0.15, 0.36], [0.155, 0.365], [0.155, 0.375], [0, 0.375]], 'blue', { seg: 36, pos: [x, y, z] }),
       // couvercle à languettes et bec verseur

@@ -25,7 +25,10 @@ import { ENG, IN } from './_moteur_surpresseur.js';
 import { BOX246 } from './P246.js';
 import { TANK250 } from './P250.js';
 
-export default function P242(api) {
+// opts.chassis (vue d'ensemble P186) : { t7, bg } — réservoir de gazole et batteries à leur place sur le porteur
+// (page 244 : réservoir sous le pont, batteries à gauche de la plateforme) ; sans option, la fiche.
+export default function P242(api, opts = {}) {
+  const CH = opts.chassis;
   const { box, cyl, lathe, shell, plate, bolt, boltSet, nut, washer, fitting, tube, merged, at, group } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const bx = (x0, x1, y0, y1, z0, z1, mat, r = 0) => box(x1 - x0, y1 - y0, z1 - z0, mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
@@ -90,7 +93,7 @@ export default function P242(api) {
   // ---------------------------------------------------------------- 7, 12 — gazole
   // Réservoir au-delà du carter de volant (axe le long de X, plaque de visite
   // vers le moteur) ; équerre du goulot (12) dressée sur le bout −X du caisson.
-  const T7 = [-0.95, YS, 0.12];
+  const T7 = CH?.t7 ?? [-0.95, YS, 0.12];
   P('7', at(api.sub('P250'), T7), [-0.25, 0, 0.2]);
   {
     const [L7] = TANK250.size;
@@ -112,7 +115,7 @@ export default function P242(api) {
   // ---------------------------------------------------------------- batteries (4, 6, 8, 9, 15)
   // Groupe posé devant le refroidisseur, caisson en travers (son X le long de
   // −Z du moteur, façade vers +X) : repère local = repère de P246.
-  const BG = { pos: [1.25, YS, 0.0], rot: [0, Math.PI / 2, 0] };
+  const BG = CH?.bg ?? { pos: [1.25, YS, 0.0], rot: [0, Math.PI / 2, 0] };
   const local = (obj, p = [0, 0, 0], r = null) => at(group(at(obj, p, r)), BG.pos, BG.rot);
   P('4', local(api.sub('P246')), [0.3, 0, 0]);
   // 15 — batteries groupe 31 (13 × 6,8 × 9,4 po) : bac noir, couvercle,

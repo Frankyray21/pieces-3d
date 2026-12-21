@@ -11,7 +11,7 @@
 // grands rayons, et 9, chapeau à bavette) tenus par deux vis H 3/8-16 × 3/4
 // po (10), rondelles plates SAE (11, sous tête et sous écrou) et écrous (12).
 // Repère : repère machine de P186 (frame.js) : X vers l'avant, Y vers le
-// haut, +Z côté enrouleur, pont à y = DECK = 0.76. Emplacements estimés
+// haut, +Z à droite, pont à y = DECK = 0.76. Emplacements estimés
 // d'après les vues d'ensemble des pages 186, 232 et 234 et les volumes de
 // frame.js (réservoir hydraulique à x ≈ -1.75, z ≈ 0.38) ; formats des
 // capots d'après les proportions des dessins.

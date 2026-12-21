@@ -6,7 +6,7 @@
 // où se serre le laser d'alignement (2, P182) ; au dos, trois plots
 // d'appui et un pion de centrage dans la colonne.
 // Repère : celui de la glissière P170 (origine au centre de l'actionneur
-// rotatif, X vers l'avant de la machine, Y vers le haut, +Z côté enrouleur) :
+// rotatif, X vers l'avant de la machine, Y vers le haut, +Z à droite) :
 // disques posés sur les faces extérieures des colonnes (z = ±0.67), centrés
 // à x = -0.17, y = 0 ; faisceaux dirigés vers l'extérieur (±Z).
 // Encombrement ≈ 0.14 (X) × 0.14 (Y) × 1.98 (Z, des embases des lasers) m.

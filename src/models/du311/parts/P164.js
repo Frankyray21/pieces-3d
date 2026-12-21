@@ -22,7 +22,7 @@
 // Repère : origine au centre du bloc central, sur l'axe ; Y le long de l'axe
 // (tête « haute » vers +Y, orifice D) ; orifices C, A, D, B tournés vers −Z ;
 // clapet de C vers +X, de A vers −X. Dans P032 : at(api.sub('P164'),
-// [±0.4, 1.68, 0.1]) (voir STINGER) — fût de y = 0.22 à 3.14 (faces des têtes),
+// [±0.5475, 1.68, 0.1]) (voir STINGER) — fût de y = 0.22 à 3.14 (faces des têtes),
 // bagues d'appui des supports à y = 0.48 et 2.88, orifices D / C / A / B à
 // y = 3.05 / 1.725 / 1.635 / 0.31 du repère de P032, C à 14 mm du côté +X de
 // l'axe, A du côté −X. (La trousse P054 a été tracée pour un fût de 1,7 m : ses
@@ -66,7 +66,7 @@ const DXP = 0.55; // décalage latéral des orifices C (+X) et A (−X), 14 mm
 
 // Repère et orifices pour P032 / P054 (mètres, repère de P032 pour abs*).
 export const STINGER = {
-  x: 0.4, y: 1.68, z: 0.1, // centre du bloc dans P032 (vérins en x = ±0.4)
+  x: 0.5475, y: 1.68, z: 0.1, // centre du bloc dans P032 (vérins en x = ±0.5475 : alésage des supports P118 à 0.3175 m du flanc)
   barrelR: u(R.tube),
   headR: u(R.hp),
   faces: [-u(Y.hpOut), u(Y.hpOut)], // faces des têtes (local)

@@ -22,7 +22,7 @@
 // y = 0.62). Encombrement ≈ 1.35 (X) × 0.92 (Y) × 0.55 (Z) m.
 // Cotes : visserie d'après la liste ; seau (Ø 12 po), supports et tube du
 // cadre estimés d'après les proportions de la page 318.
-// Dans P186 : à l'arrière, côté enrouleur de câble (+Z), à l'emplacement du
+// Dans P186 : à l'arrière, côté droit (+Z), à l'emplacement du
 // repère 26 de frame.js (seau vers x ≈ -2.0, z ≈ 0.42 ; enrouleur vers
 // x ≈ -0.4, z ≈ 1.08) — les deux parties sont ici regroupées autour de la
 // marche ; position à confirmer avec le porteur P328.

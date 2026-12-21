@@ -29,7 +29,10 @@
 import { LR, ACC, IN } from './_moteur_surpresseur.js';
 import { GUARD278 } from './P278.js';
 
-export default function P274(api) {
+// opts.chassis (vue d'ensemble P186) : { pos14, ry14 } — admission d'air posée comme sur la vue de la page 276
+// (vanne et filtres à l'arrière droit), carter de courroies debout sur le pont (page 276) ; sans option, la fiche.
+export default function P274(api, opts = {}) {
+  const CH = opts.chassis;
   const { THREE, S } = api;
   const { box, cyl, lathe, plate, bolt, boltSet, hose, ballValve, torus, merged, at, group } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -43,7 +46,7 @@ export default function P274(api) {
   // couvercles. Ici : Z → +X (couvercles côté poulie), X → (0, 0.5, −0.866)
   // (le moteur est en bas côté +Z, à 120°), Y → (0, 0.866, 0.5).
   {
-    const Xg = new THREE.Vector3(0, 0.5, -0.866), Yg = new THREE.Vector3(0, 0.866, 0.5), Zg = new THREE.Vector3(1, 0, 0);
+    const Xg = CH ? new THREE.Vector3(0, 0, -1) : new THREE.Vector3(0, 0.5, -0.866), Yg = CH ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(0, 0.866, 0.5), Zg = new THREE.Vector3(1, 0, 0);
     const [ax] = GUARD278.axes ? [GUARD278.axes] : [null];
     void ax;
     const loc = new THREE.Vector3(0.315, 0.24, 0.08); // axe de la poulie du surpresseur, plan des gorges
@@ -57,9 +60,11 @@ export default function P274(api) {
 
   // ---------------------------------------------------------------- 14 — admission d'air de mine
   // P314 : son +X (vers la sortie) → +Z du bloc, son +Z → −X.
-  const POS14 = [0.6, 0.556, -1.36];
-  const L14 = ([x, y, z]) => [POS14[0] - z, POS14[1] + y, POS14[2] + x];
-  const in14 = (obj, p = [0, 0, 0], r = null) => at(group(at(obj, p, r)), POS14, [0, -Math.PI / 2, 0]);
+  const POS14 = CH?.pos14 ?? [0.6, 0.556, -1.36], RY14 = CH?.ry14 ?? -Math.PI / 2;
+  const L14 = CH
+    ? (p) => new THREE.Vector3(...p).applyAxisAngle(new THREE.Vector3(0, 1, 0), RY14).add(new THREE.Vector3(...POS14)).toArray()
+    : ([x, y, z]) => [POS14[0] - z, POS14[1] + y, POS14[2] + x];
+  const in14 = (obj, p = [0, 0, 0], r = null) => at(group(at(obj, p, r)), POS14, [0, RY14, 0]);
   P('14', in14(api.sub('P314')), [0.3, 0.1, -0.3]);
   // 8 — équerre de la vanne 3 voies : plateau sous la vanne, deux joues.
   P('8', in14(group(merged([
@@ -101,7 +106,8 @@ export default function P274(api) {
     const a = starts[i], b = headTip(i);
     const d = LR.cyl[i].a;
     const up = [b[0] + 0.02, b[1] + 0.12 * Math.cos(d), b[2] + 0.12 * Math.sin(d)];
-    const pts = [a, [a[0], a[1] + 0.1, a[2]], [(a[0] + b[0]) / 2 + 0.2, Math.max(a[1], b[1]) + 0.3, (a[2] + b[2]) / 2], up, b];
+    const mid = CH ? [(a[0] + b[0]) / 2, Math.max(a[1], up[1]) + 0.16, (a[2] + b[2]) / 2] : [(a[0] + b[0]) / 2 + 0.2, Math.max(a[1], b[1]) + 0.3, (a[2] + b[2]) / 2];
+    const pts = [a, [a[0], a[1] + 0.1, a[2]], mid, up, b];
     P('21', hose(pts, 0.019), [0.25, 0.25, 0]);
   }
 
