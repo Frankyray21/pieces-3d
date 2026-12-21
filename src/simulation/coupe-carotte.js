@@ -60,7 +60,7 @@ export function creerCarotte(ctx) {
     let somme = 0;
     for (let o = 0; o < d.length; o += 4) somme += d[o];
     const moyenne = somme / (n * n);
-    // traces : rainures douces (profil en cloche, ≈ 1 mm de large), espacées de TRACES_MM, profondeur au hasard
+    // traces peu creusées (22 niveaux sur 255 ; à 52, leurs bords faisaient des raies pâles sous le soleil) : rainures douces (profil en cloche, ≈ 1 mm de large), espacées de TRACES_MM, profondeur au hasard
     const mmParPx = (ctx.pasCarotte * 1000) / n;
     const ligne = new Float32Array(n);
     const largeur = Math.max(0.8, 1.3 / mmParPx); // demi-largeur de la rainure (px)
@@ -78,7 +78,7 @@ export function creerCarotte(ctx) {
       for (let px = 0; px < n; px++) {
         const o = (py * n + px) * 4;
         const mod = 0.7 + 0.3 * Math.sin((px / n) * Math.PI * 2 * tours + phase);
-        const h = 150 + (d[o] - moyenne) * GRAIN_RELIEF - 52 * ligne[py] * mod;
+        const h = 150 + (d[o] - moyenne) * GRAIN_RELIEF - 22 * ligne[py] * mod;
         d[o] = d[o + 1] = d[o + 2] = Math.max(0, Math.min(255, h));
       }
     }

@@ -571,7 +571,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   {
     // blocs hauts : ils remplissent aussi la fenêtre agrandie d'un téléphone en hauteur ; longs : le roc remplit le
     // cadre de chaque côté (avant, on voyait le fond gris au-delà de la couronne et du bout des tiges)
-    const P = 0.55, H = 3.2, XG = X_FIN - 2.4, XD = 3.2, L = XD - XG, xm = (XG + XD) / 2;
+    const P = 0.55, H = 6, XG = X_FIN - 2.4, XD = 3.2, L = XD - XG, xm = (XG + XD) / 2;
     // blocs au-dessus et au-dessous du trou, coupés au plan z = 0 ; bout du trou (roc pas encore foré) à droite
     const haut = new THREE.Mesh(uvMetres(new THREE.BoxGeometry(L, H, P), xm, R.trou + H / 2), matRoc);
     haut.position.set(xm, R.trou + H / 2, -P / 2);
@@ -1112,8 +1112,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const tanHc = Math.min(Math.tan((camera.fov * Math.PI) / 360) * camera.aspect, Math.tan(0.52));
     const d = (largeur / 2) / tanHc * 1.02;
     const cx = X_FIN / 2 + 0.12;
-    camera.position.set(cx + 0.25, 0.55 + d * 0.12, d);
-    vise0.set(cx, -0.05, 0);
+    // point visé sur l'axe du trou, qui penche (avant, un demi-mètre plus bas : le carottier était collé au haut du cadre)
+    const yAxe = cx * Math.tan(tout.rotation.z);
+    camera.position.set(cx + 0.25, yAxe + 0.6 + d * 0.12, d);
+    vise0.set(cx, yAxe, 0);
     camera.lookAt(vise0);
     cam0.copy(camera.position);
     camera.updateProjectionMatrix();
@@ -1829,12 +1831,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     return xs.length === 2 ? [Math.min(...xs), Math.max(...xs)] : null;
   }
   /** En direct, vrai si l'utilisateur s'est approché du bas du carottier : paroi (du bord de la carotte au bord du trou)
-   *  d'au moins 40 px à l'écran (valeur non validée, à l'œil) et arrache-carotte dans la vue. */
+   *  d'au moins 40 px à l'écran, 24 sur téléphone (valeurs non validées, à l'œil) et arrache-carotte dans la vue. */
   function basVuDePres() {
     const h = vue.clientHeight;
     _f1.set(xEcart, R.carotte, 0).applyMatrix4(tout.matrixWorld).project(camera);
     _f2.set(xEcart, R.trou, 0).applyMatrix4(tout.matrixWorld).project(camera);
-    return Math.abs(_f1.x) < 1 && Math.abs(_f1.y) < 1.2 && (Math.abs(_f2.y - _f1.y) * h) / 2 > 40;
+    return Math.abs(_f1.x) < 1 && Math.abs(_f1.y) < 1.2 && (Math.abs(_f2.y - _f1.y) * h) / 2 > (vue.clientWidth < 520 ? 24 : 40);
   }
   /** Ajoute à items les noms facultatifs des pièces du bas (catalogue chargé, tube plein), ancrés sur leur tranche dans
    *  la partie vue du trou ; une pièce déjà nommée (même début de nom) ne l'est pas deux fois. */
@@ -2382,7 +2384,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // trait jusqu'à la paroi du tube extérieur (tiges), du tube intérieur, ou jusqu'à l'axe (carotte, overshot)
       const yMob = (ids) => (ids.includes('tiges') ? (R.extI + R.extD) / 2 : ids.includes('carotte') || ids.includes('overshot') ? 0 : (R.intI + R.intD) / 2);
       const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.b), y: yMob(b.ids), sens: b.sens }));
-      if ((f.rpm || 0) > 30 && k == null && !basEcart) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC, xCollet, -0.1), rot: true });
+      if ((f.rpm || 0) > 30 && k == null && !basEcart) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC - (sq?.cam?.noms ? 0.35 : 0), xCollet, -0.1), y: (R.extI + R.extD) / 2, rot: true }); // (sur la paroi du tube extérieur : la carotte, elle, ne tourne pas)
       // séquence, vue de près du fond : la pièce dont on parle (sans mouvement propre)
       // chapitre de l'écart, bas du carottier : les pièces dont on parle et le chemin de l'eau (de loin, puis de près sur
       // l'écart ; ancres dans le repère du trou, à l'œil)
@@ -2451,8 +2453,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       place('overshot', overshot, -Math.min(ovHaut, OV_VU) * 0.5, R.intD * 0.6, false);
       place('tete', TI.g, (X_LANCE - L_TUBE) / 2, R.intD * 0.6, false);
       if (hautCat) place('raccords', carottier, xRaccords, R.extD, true); else etiquettes.raccords.classList.remove('allume');
-      place('exterieur', carottier, -L_TUBE * 0.62, R.extD, true);
-      place('interieur', TI.g, -L_TUBE * 0.62, R.intD, false);
+      place('exterieur', carottier, -L_TUBE * 0.8, R.extD, true);
+      place('interieur', TI.g, -L_TUBE * 0.8, R.intD, false);
       place('carotte', TI.carotte, 0.4, R.carotte * 0.6, true);
       place('arrache', TI.g, -0.07 * ALLONGE, R.intD, false); // (bas allongé, ALLONGE)
       place('couronne', couronne, -0.02 * ALLONGE, R.trou, true);
