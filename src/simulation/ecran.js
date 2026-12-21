@@ -372,7 +372,9 @@ function monter(app, id, options, relancer) {
     if (m.etape < N - 1) return aller(m.etape + 1);
     // dernière étape : on termine la manœuvre d'un coup pour passer à la tige suivante
     const avant = m.etape, rapide = Math.max(...INFO.accel);
-    for (let k = 0; k < 6000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
+    // (la plus longue dernière étape, STM-1500, dure 215 s : 20 000 pas de 1/30 s la couvrent largement)
+    for (let k = 0; k < 20000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
+    m.allerEtape(m.etape); // comme un saut d'étape : sons et boyaux recalés, rien n'est joué en rafale
     if (repete !== null) repete = m.etape;
     enAttente = false;
     majLecture();
