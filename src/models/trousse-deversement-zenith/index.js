@@ -82,7 +82,12 @@ export function profilBaril() {
   const p = [[0, 0], [R * s.rBase - 10, 0]];
   // Arrondi du bas (quart de cercle de 10 mm).
   for (let k = 1; k <= 6; k++) { const a = (k / 6) * (Math.PI / 2); p.push([R * s.rBase - 10 + 10 * Math.sin(a), 10 - 10 * Math.cos(a)]); }
-  p.push([R * s.rPied, yPied - 6], [R, yPied + 4], [R, yCeint - 4], [R * s.rHaut, yCeint + 6], [R * s.rHaut, H - 62]);
+  // Ressauts du pied et de la ceinture : congés de moulage, et deux filets en creux de 1,2 mm au bas de la ceinture (photo).
+  const conge = (r0, y0, r1, y1, n = 6) => { for (let k = 0; k <= n; k++) { const t = k / n; p.push([r0 + (r1 - r0) * t * t * (3 - 2 * t), y0 + (y1 - y0) * t]); } };
+  conge(R * s.rPied, yPied - 8, R, yPied + 6);
+  for (const y of [yPied + 34, 0.29 * BARIL.hCouvercle]) p.push([R, y - 4], [R - 1.2, y - 1.5], [R - 1.2, y + 1.5], [R, y + 4]);
+  conge(R, yCeint - 6, R * s.rHaut, yCeint + 7);
+  p.push([R * s.rHaut, H - 62]);
   // Épaulement : le haut se resserre vers le col.
   for (let k = 1; k <= 8; k++) { const t = k / 8; p.push([R * (s.rHaut - (s.rHaut - s.rCol) * (1 - Math.cos((t * Math.PI) / 2))), H - 62 + 40 * Math.sin((t * Math.PI) / 2)]); }
   // Bourrelet du bord, que coiffe le couvercle.
@@ -149,7 +154,7 @@ const pehd = () => teinte('trousse-pehd-bleu', () => withFinish(new THREE.MeshPh
 }), 'plastic'));
 /** Acier galvanisé du cerceau. */
 const galva = () => teinte('trousse-galva', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xc4c8cb, metalness: 0.85, roughness: 0.36,
+  color: 0xd2d6d8, metalness: 0.7, roughness: 0.34,
 }), 'machined'));
 /** Fibre grise des boudins et des feuilles (polypropylène soufflé). */
 const fibre = () => teinte('trousse-fibre', () => withFinish(new THREE.MeshStandardMaterial({
@@ -224,7 +229,19 @@ function imprime() {
       g.textAlign = 'center';
       g.fillStyle = '#4a4d52';
       g.font = `700 ${23 * k}px ${police}`;
+      // Marque : le I est surmonté d'une flamme rouge et orange (photo du produit).
       g.fillText('ZENITH', c.width / 2, 36 * k);
+      const wz = g.measureText('ZENITH').width, xi = c.width / 2 - wz / 2 + g.measureText('ZEN').width + g.measureText('I').width / 2;
+      const flamme = (coul, l, h) => {
+        g.fillStyle = coul;
+        g.beginPath();
+        g.moveTo(xi, (18 - h) * k);
+        g.bezierCurveTo(xi + l * 1.5 * k, (18 - h * 0.45) * k, xi + l * k, 18 * k, xi, 18 * k);
+        g.bezierCurveTo(xi - l * 1.3 * k, 18 * k, xi - l * 0.9 * k, (18 - h * 0.5) * k, xi, (18 - h) * k);
+        g.fill();
+      };
+      flamme('#d3271f', 3.2, 11);
+      flamme('#f08a1c', 1.7, 6);
       g.fillStyle = '#16181b';
       g.font = `700 ${10.5 * k}px ${police}`;
       g.fillText('UNIVERSAL SPILL KIT, 30-GALLON', c.width / 2, 58 * k);
