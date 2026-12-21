@@ -2,7 +2,7 @@
 // https://opengameart.org/content/tool-pack-1, LonesomeDucky), chromée et piquée de rouille, ramenée à 12 po
 // de long (voir forme.js). Trois pièces : corps, mâchoire mobile et molette.
 import * as THREE from 'three';
-import { mat } from '../../viewer/materials.js';
+import { mat, withFinish } from '../../viewer/materials.js';
 import { base, dims, GRANDEUR, IN } from './forme.js';
 
 export { base, dims, GRANDEUR, IN };
@@ -28,6 +28,8 @@ function material() {
   MATERIAL.polygonOffsetFactor = 1;
   MATERIAL.polygonOffsetUnits = 1;
   MATERIAL.name = 'cle_a_molette';
+  // Reflets du studio renforcés, comme les autres métaux du site : l'acier ne sort plus noir.
+  withFinish(MATERIAL, 'chrome', { env: 1.7, fine: 0.01, tint: 0, rough: 0.08 });
   return MATERIAL;
 }
 

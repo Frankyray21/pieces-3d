@@ -37,6 +37,7 @@
 // debout sur sa règle de base.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { avecPatine, patine, preparer } from '../patine-outils.js';
 
 const MM = 0.001;
 const RAD = Math.PI / 180;
@@ -133,11 +134,14 @@ function teinte(nom, creer) {
   return m;
 }
 /** ABS noir du boîtier, du tambour et des embouts. */
-const noir = () => teinte('niveau-degres-noir', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x1b1c1f, metalness: 0, roughness: 0.52 }), 'plastic'));
+const noir = () => teinte('niveau-degres-noir', () => patine(withFinish(new THREE.MeshStandardMaterial({ color: 0x303236, metalness: 0, roughness: 0.46 }), 'plastic', { env: 1.6 }),
+  { arete: 0.0005, eclats: 0, eraflures: 0.8, poussiere: 0.3, crasse: 0, f: 11, fond: 0x7c7d80, fondMetal: 0, fondRugosite: 0.6, terre: 0x8a8478 }));
 /** Aluminium des règles (extrusion anodisée). */
-const alu = () => teinte('niveau-degres-alu', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xc6cace, metalness: 1, roughness: 0.34 }), 'machined'));
+const alu = () => teinte('niveau-degres-alu', () => patine(withFinish(new THREE.MeshStandardMaterial({ color: 0xc6cace, metalness: 1, roughness: 0.34 }), 'machined'),
+  { arete: 0.0006, eclats: 0, eraflures: 0.8, poussiere: 0.16, crasse: 0.35, f: 12, fond: 0xe4e4e2, fondMetal: 0.8 }));
 /** Bleu de la molette. */
-const bleu = () => teinte('niveau-degres-bleu', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x1f6fd0, metalness: 0, roughness: 0.45 }), 'plastic'));
+const bleu = () => teinte('niveau-degres-bleu', () => patine(withFinish(new THREE.MeshStandardMaterial({ color: 0x1c63b8, metalness: 0, roughness: 0.45 }), 'plastic'),
+  { arete: 0.0005, eclats: 0, eraflures: 0.5, poussiere: 0.3, crasse: 0.2, f: 14, fond: 0x4f82c4, fondMetal: 0, fondRugosite: 0.6 }));
 /** Rouge de l'aiguille. */
 const rouge = () => teinte('niveau-degres-rouge', () => new THREE.MeshStandardMaterial({ color: 0xd3221c, emissive: 0x4a0604, emissiveIntensity: 0.5, roughness: 0.5 }));
 /** Gris du cadre du marquage. */
@@ -585,7 +589,7 @@ export function P01(api) {
  */
 export function outil(S) {
   const g = S.group();
-  for (const p of pieces(S)) g.add(p.obj);
+  for (const p of pieces(S)) g.add(preparer(p.obj));
   return g;
 }
 
@@ -606,4 +610,4 @@ export function niveler(objet) {
   return lecture(cadran).deg;
 }
 
-export default { P01 };
+export default { P01: avecPatine(P01) };

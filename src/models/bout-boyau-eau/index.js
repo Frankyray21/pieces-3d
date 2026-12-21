@@ -26,6 +26,7 @@
 // jet(S) ci-dessous.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { avecPatine, patine, preparer } from '../patine-outils.js';
 
 const MM = 0.001;
 
@@ -67,21 +68,25 @@ function teinte(nom, creer) {
   return m;
 }
 /** Laiton patiné (manchon, écrou tournant, embout) : jaune terni. */
-const laiton = () => teinte('buse-eau-laiton', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0xa8843f, metalness: 1, roughness: 0.42,
-}), 'machined'));
+const laiton = () => teinte('buse-eau-laiton', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
+  color: 0xb3905c, metalness: 0.85, roughness: 0.48,
+}), 'machined', { env: 2.3, fine: 0.025 }),
+  { arete: 0.0007, eclats: 0, eraflures: 0.5, poussiere: 0.3, crasse: 0.95, f: 16, fond: 0xe0c68e, fondMetal: 0.9, fondRugosite: 0.3, terre: 0x86785f }));
 /** Laiton bruni et rouillé (bague d'appui, lèvre de l'embout, taches du manchon). */
-const laitonBruni = () => teinte('buse-eau-laiton-bruni', () => withFinish(new THREE.MeshPhysicalMaterial({
+const laitonBruni = () => teinte('buse-eau-laiton-bruni', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
   color: 0x5e4c2e, metalness: 0.8, roughness: 0.62,
-}), 'machined'));
+}), 'machined'),
+  { arete: 0.0005, eclats: 0, eraflures: 0.3, poussiere: 0.24, crasse: 0.5, f: 16, fond: 0xb59a63, terre: 0x86785f }));
 /** Acier noirci des six-pans. */
-const acier = () => teinte('buse-eau-acier', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0x7b7f83, metalness: 0.9, roughness: 0.5,
-}), 'machined'));
+const acier = () => teinte('buse-eau-acier', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
+  color: 0x858a92, metalness: 0.85, roughness: 0.46,
+}), 'machined', { env: 2.3, stretch: 3 }),
+  { arete: 0.0009, eclats: 0.2, eraflures: 0.6, poussiere: 0.26, crasse: 0.5, f: 16, fond: 0xcfd0d0, fondMetal: 0.8, terre: 0x86785f }));
 /** Caoutchouc du pare-chocs et du boyau. */
-const caoutchouc = () => teinte('buse-eau-caoutchouc', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0x1c1c1d, metalness: 0, roughness: 0.78, specularIntensity: 0.45,
-}), 'rubber'));
+const caoutchouc = () => teinte('buse-eau-caoutchouc', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
+  color: 0x2a2a2b, metalness: 0, roughness: 0.78, specularIntensity: 0.45,
+}), 'rubber'),
+  { arete: 0.001, eclats: 0.1, eraflures: 0.4, poussiere: 0.4, crasse: 0, f: 14, fond: 0x6d6b67, fondMetal: 0, fondRugosite: 0.85, terre: 0x86785f }));
 /** Eau du jet : claire, transparente (opacité réglée par le jet). */
 const eau = (nom, opacite) => teinte(nom, () => new THREE.MeshPhysicalMaterial({
   color: 0xdcecf4, metalness: 0, roughness: 0.08, transparent: true, opacity: opacite, depthWrite: false, side: THREE.DoubleSide,
@@ -202,6 +207,7 @@ export function buse(S, { parts = null } = {}) {
     mobile.rotation.y = (-REGLAGE.tour * Math.PI / 180) * k;
     mobile.position.y = -REGLAGE.recul * MM * k;
   };
+  preparer(groupe);
   reglage(0);
   if (parts) parts({ fixes, mobile });
   return { groupe, reglage };
@@ -307,4 +313,4 @@ export function P02(api) {
   return { view: { dir: [0.15, 0.3, 1], steps: ETAPES.map((s) => ({ ...s, cam })), stepsAuto: true, stepsPlay: true } };
 }
 
-export default { P01, P02 };
+export default { P01: avecPatine(P01), P02: avecPatine(P02) };

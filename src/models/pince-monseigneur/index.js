@@ -23,6 +23,7 @@
 // le haut, mètres.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { avecPatine, patine } from '../patine-outils.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 
 const MM = 0.001;
@@ -165,13 +166,15 @@ function teinte(nom, creer) {
  * Peinture rouge orangé de la photo (teinte relevée sur les faces éclairées), ternie par l'usage :
  * moins de vernis, salissures, taches de rouille, acier à nu où l'usure du maillage est forte.
  */
-const rouge = () => teinte('pince-monseigneur-rouge', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0xb9280d, metalness: 0, roughness: 0.5, specularIntensity: 1, clearcoat: 0.45, clearcoatRoughness: 0.3,
-}), 'paint', { tint: 0.15, rough: 0.24, rust: 0.04, rs: 30, rz: 1, re: 1.6, rh: 0.1, rc: 0.3, wear: 0.38 }));
+const rouge = () => teinte('pince-monseigneur-rouge', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
+  color: 0xc23012, metalness: 0, roughness: 0.5, specularIntensity: 1, clearcoat: 0.45, clearcoatRoughness: 0.3,
+}), 'paint', { tint: 0.15, rough: 0.24, rust: 0.04, rs: 30, rz: 1, re: 1.6, rh: 0.1, rc: 0.3, wear: 0.3 }),
+  { arete: 0.0012, eclats: 0.4, eraflures: 0.7, poussiere: 0.3, crasse: 0.4 }));
 /** Acier nu de la pointe : gris mat sur la photo, piqué de rouille. */
-const acierNu = () => teinte('pince-monseigneur-acier', () => withFinish(new THREE.MeshStandardMaterial({
+const acierNu = () => teinte('pince-monseigneur-acier', () => patine(withFinish(new THREE.MeshStandardMaterial({
   color: 0x9c968c, metalness: 0.9, roughness: 0.5,
-}), 'machined', { rust: 0.24, rs: 38, rz: 0.4, re: 1, rh: 0.2, rc: 0.4 }));
+}), 'machined', { rust: 0.12, rs: 38, rz: 0.6, re: 1, rh: 0.2, rc: 0.4 }),
+  { arete: 0.0016, eclats: 0, eraflures: 0.8, poussiere: 0.2, crasse: 0.4, f: 12, fond: 0xd2cec6, fondMetal: 0.8 }));
 
 // ------------------------------------------------------------------ zones de la barre
 
@@ -258,4 +261,4 @@ export function P01(api) {
   return { view: { dir: [-0.45, 0.5, 1], section: { axis: 'x', pos: 0.5 } } };
 }
 
-export default { P01 };
+export default { P01: avecPatine(P01) };

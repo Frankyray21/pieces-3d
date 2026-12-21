@@ -22,6 +22,7 @@
 // Modèle : pince couchée à plat sur le bout de ses coquilles, mètres.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { avecPatine, outil, patine } from '../patine-outils.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 
 const MM = 0.001;
@@ -238,15 +239,22 @@ function profile(axe, hauteur, cote, matiere, { rayon = 5, echelle = () => 1 } =
 }
 
 // Acier nu de la pince (demande du client : garder la couleur métallique de sa photo d'atelier, pas l'orange de la page TIME), créé une fois.
+const SALE = { arete: 0.0012, eclats: 0, eraflures: 0.8, poussiere: 0.24, crasse: 0.5, f: 10, fond: 0xdedbd4, fondMetal: 0.85, fondRugosite: 0.3, terre: 0x7a6d5b };
+const zinc = () => outil('pince-tube-zinc', 'zinc', { color: 0xb9b8b2, roughness: 0.4 }, 'machined', null, { ...SALE, f: 14 });
+const poliTube = () => outil('pince-tube-poli', 'steel', {}, 'machined', { env: 2.4 }, { ...SALE, poussiere: 0.14, crasse: 0.25 });
+/** Cordon de soudure brut : métal bruni par la chaleur. */
+const cordon = () => outil('pince-tube-cordon', 'steel', { color: 0x80786f, roughness: 0.5 }, 'cast', { fine: 0.06 }, { ...SALE, arete: 0, crasse: 0.7 });
 let metal = null;
 function acier() {
   if (!metal) {
-    metal = new THREE.MeshPhysicalMaterial({ color: 0x9a9ea3, metalness: 1, roughness: 0.4 });
+    metal = new THREE.MeshPhysicalMaterial({ color: 0xa8a59f, metalness: 0.95, roughness: 0.42 });
     metal.polygonOffset = true;
     metal.polygonOffsetFactor = 1;
     metal.polygonOffsetUnits = 1;
     metal.name = 'pince-tube-acier';
-    withFinish(metal, 'machined');
+    withFinish(metal, 'machined', { stretch: 4, fine: 0.022 });
+    // Outil qui sert dans la boue de forage (photo d'atelier) : arêtes polies, crasse brune dans les creux.
+    patine(metal, SALE);
   }
   return metal;
 }
@@ -276,8 +284,17 @@ function corps(S) {
   return g;
 }
 
+/** Cordon tout le tour du bec, là où il s'appuie sur sa coquille (soudures de la photo d'atelier). */
+function cordonBec(S, cote) {
+  const h = BRAS / 2, e = EP.machoire / 2, y = (x) => TUBE.y + cote * (Math.sqrt(R_EXT * R_EXT - (x - TUBE.x) ** 2) + 0.4);
+  const pts = [];
+  for (let i = 0; i <= 6; i++) { const x = TUBE.x - h + (i / 6) * 2 * h; pts.push([x, y(x), e]); }
+  for (let i = 6; i >= 0; i--) { const x = TUBE.x - h + (i / 6) * 2 * h; pts.push([x, y(x), -e]); }
+  return S.weld(pts.map((p) => p.map((v) => v * MM)), 4.2 * MM, cordon(), { closed: true });
+}
+
 /** Demi-coquille ronde (cote = 1 : mâchoire mobile, −1 : fixe), soudée par son sommet au bec. */
-function coquille(cote) {
+function coquille(S, cote) {
   const g = new THREE.Group(), demi = COQUILLE.angle / 2, a0 = cote * 90 - demi, a1 = cote * 90 + demi;
   const contour = [...arc(TUBE.x, TUBE.y, R_EXT, a0, a1, 28), ...arc(TUBE.x, TUBE.y, R_INT, a1, a0, 28)];
   g.add(plaque(contour, -COQUILLE.long / 2, COQUILLE.long / 2, acier(), [], 1.4));
@@ -293,7 +310,7 @@ function coquille(cote) {
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   geo.setIndex(idx);
   geo.userData.edgeAngle = 180;
-  g.add(new THREE.Mesh(geo, mat('steel')));
+  g.add(new THREE.Mesh(geo, poliTube()), cordonBec(S, cote));
   return g;
 }
 
@@ -347,7 +364,7 @@ function poignee() {
 /** Repère 5 : biellette de la genouillère, de la poignée mobile au bout de la vis de réglage. */
 function biellette() {
   const axe = [C0, [(C0[0] + D[0]) / 2, (C0[1] + D[1]) / 2], [D[0] - 3.5, D[1] + 3.5 * (C0[1] - D[1]) / BIELLETTE]];
-  return plaque(ruban(axe, () => 7), -EP.biellette / 2, EP.biellette / 2, 'zinc', [[...C0, JEU]]);
+  return plaque(ruban(axe, () => 7), -EP.biellette / 2, EP.biellette / 2, zinc(), [[...C0, JEU]]);
 }
 
 /** Repère 6 : levier de déverrouillage, logé dans la poignée mobile ; son bout dépasse sous celui de la poignée. */
@@ -359,11 +376,11 @@ function levier() {
 /** Repère 7 : vis de réglage à bouton moleté ; son bout pousse la biellette. */
 function vis(S) {
   const g = new THREE.Group(), x1 = L - VIS.longBouton;
-  g.add(S.cyl((VIS.d / 2) * MM, (x1 - D[0]) * MM, 'zinc', { axis: 'x', pos: [((D[0] + x1) / 2) * MM, VIS.y * MM, 0] }));
+  g.add(S.cyl((VIS.d / 2) * MM, (x1 - D[0]) * MM, zinc(), { axis: 'x', pos: [((D[0] + x1) / 2) * MM, VIS.y * MM, 0] }));
   // Bouton moleté : cannelures le long de l'axe.
   const n = 40, pts = [];
   for (let i = 0; i < 2 * n; i++) { const a = (i / (2 * n)) * 2 * Math.PI, r = VIS.bouton / 2 - (i % 2 ? 0.45 : 0); pts.push([r * Math.cos(a), r * Math.sin(a)]); }
-  const bouton = plaque(pts, 0, VIS.longBouton, 'zinc');
+  const bouton = plaque(pts, 0, VIS.longBouton, zinc());
   bouton.rotation.y = Math.PI / 2;
   bouton.position.set(x1 * MM, VIS.y * MM, 0);
   g.add(bouton);
@@ -373,7 +390,7 @@ function vis(S) {
 /** Repère 8 : ressort de rappel, tendu du corps à la mâchoire mobile (il ouvre la mâchoire) ; long. au repos donnée par la pince serrée. */
 function ressort(S) {
   const g = new THREE.Group(), long = Math.hypot(RESSORT.machoire[0] - RESSORT.corps[0], RESSORT.machoire[1] - RESSORT.corps[1]);
-  g.add(S.spring(RESSORT.r * MM, RESSORT.fil * MM, long * MM, 20, 'zinc', { axis: 'x', pos: [(long / 2) * MM, 0, 0] }));
+  g.add(S.spring(RESSORT.r * MM, RESSORT.fil * MM, long * MM, 20, zinc(), { axis: 'x', pos: [(long / 2) * MM, 0, 0] }));
   g.userData.long = long;
   return g;
 }
@@ -381,9 +398,9 @@ function ressort(S) {
 /** Repère 9 : rivet à deux têtes bombées, en travers (serrage : largeur prise entre les têtes). */
 function rivet(S, [x, y], serrage = EP.large) {
   const g = new THREE.Group();
-  g.add(S.cyl((RIVET.d / 2) * MM, serrage * MM, 'zinc', { axis: 'z', pos: [x * MM, y * MM, 0] }));
+  g.add(S.cyl((RIVET.d / 2) * MM, serrage * MM, zinc(), { axis: 'z', pos: [x * MM, y * MM, 0] }));
   for (const c of [1, -1]) {
-    const tete = new THREE.Mesh(new THREE.SphereGeometry((RIVET.tete / 2) * MM, 20, 8, 0, 2 * Math.PI, 0, Math.PI / 2), mat('zinc'));
+    const tete = new THREE.Mesh(new THREE.SphereGeometry((RIVET.tete / 2) * MM, 20, 8, 0, 2 * Math.PI, 0, Math.PI / 2), zinc());
     tete.scale.y = 0.42;
     tete.rotation.x = (c * Math.PI) / 2;
     tete.position.set(x * MM, y * MM, c * (serrage / 2) * MM);
@@ -417,9 +434,9 @@ function assemblage(api) {
   };
   put('1', corps(S), [0.03, 0, 0.05]);
   put('2', machoireFixe(), [-0.03, 0, 0.09]);
-  put('10', coquille(-1), [-0.08, 0, 0.13]);
+  put('10', coquille(S, -1), [-0.08, 0, 0.13]);
   put('3', machoireMobile(), [-0.04, 0, -0.06], 'machoire');
-  put('10', coquille(1), [-0.09, 0, -0.1], 'machoire');
+  put('10', coquille(S, 1), [-0.09, 0, -0.1], 'machoire');
   put('4', poignee(), [0.05, 0, -0.1], 'poignee');
   put('6', levier(), [0.13, 0, -0.15], 'poignee');
   put('5', biellette(), [0.05, 0.05, -0.02], 'biellette');
@@ -493,4 +510,4 @@ export function P02(api) {
   return { view: { dir: [0.05, 1, 0.4], steps: STEPS.map((s) => ({ ...s, cam })), stepsAuto: true } };
 }
 
-export default { P01, P02 };
+export default { P01: avecPatine(P01), P02: avecPatine(P02) };

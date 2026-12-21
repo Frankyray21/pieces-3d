@@ -2,7 +2,7 @@
 // Maillage et textures : clé à tuyau de Poly Haven (CC0, https://polyhaven.com/a/pipe_wrench, Will Evarts),
 // usée et rouillée ; la marque « 18" » de la texture reste la même sur toutes les grandeurs.
 import * as THREE from 'three';
-import { mat } from '../../viewer/materials.js';
+import { mat, withFinish } from '../../viewer/materials.js';
 import { base, shape, SPECS, SIZES, IN } from './forme.js';
 
 export { shape, SPECS, SIZES, IN };
@@ -27,6 +27,8 @@ function material() {
   MATERIAL.polygonOffsetFactor = 1;
   MATERIAL.polygonOffsetUnits = 1;
   MATERIAL.name = 'cle_a_tuyau';
+  // Reflets du studio renforcés, comme les autres métaux du site : l'acier ne sort plus noir.
+  withFinish(MATERIAL, 'cast', { env: 1.7, fine: 0.03, wave: 0, tint: 0, rough: 0.06, fs: 40 });
   return MATERIAL;
 }
 

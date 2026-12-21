@@ -15,11 +15,16 @@
 // goupille). Modèle : X = x centré, Y = y, +Z vers l'avant.
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
+import { avecPatine, outil } from '../patine-outils.js';
 import { situation } from './situation.js';
 
 const IN = 0.0254;
 const LEN = 25.5, DEPTH = 9;
-const M = 'red';
+// Rouge d'atelier un peu mat, frotté aux arêtes par les clés et les tiges ; cordons : même peinture, crasse entre les écailles.
+const M = outil('support-pipewrench-rouge', 'red', { color: 0x9a1c1b, roughness: 0.48, clearcoat: 0.45, clearcoatRoughness: 0.3 }, 'paint', null,
+  { arete: 0.0009, eclats: 0.28, eraflures: 0.5, poussiere: 0.3, crasse: 0.35, f: 5 });
+const MC = outil('support-pipewrench-cordon', 'red', { color: 0x92191a, roughness: 0.58, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'cast', { env: 1 },
+  { arete: 0, eclats: 0.3, eraflures: 0, poussiere: 0.45, crasse: 0.7, f: 12 });
 
 const px = (x) => (x - LEN / 2) * IN;
 const pz = (d) => (DEPTH / 2 - d) * IN;
@@ -156,7 +161,7 @@ function endPlate(S) {
   plate.rotation.y = Math.PI / 2;
   // Filet de 1/4 po sur le pourtour (symbole de soudure de la vue de côté).
   const bead = rounded([[-w, 0], [-w, h, r], [w, h, r], [w, 0]], 6).map(([z, y]) => [-T_END / 2 * IN, y * IN, z * IN]);
-  return S.group(plate, S.weld(bead, 0.3 * IN, M));
+  return S.group(plate, S.weld(bead, 0.3 * IN, MC));
 }
 
 /** Découpe d'un côté du montant (s = −1 à gauche, +1 à droite) : fenêtre à coins de 1 po, échancrée par le disque. */
@@ -191,7 +196,7 @@ function upright(S) {
   const g = S.group(S.extrude(prof(outline), T_UP * IN, M, { holes }));
   for (const s of [-1, 1]) {
     const z = s * (T_UP / 2) * IN;
-    g.add(S.weld([[px(UP.x0), BASE_H * IN, z], [px(UP.x1), BASE_H * IN, z]], 0.6 * IN, M));
+    g.add(S.weld([[px(UP.x0), BASE_H * IN, z], [px(UP.x1), BASE_H * IN, z]], 0.6 * IN, MC));
   }
   return g;
 }
@@ -212,7 +217,7 @@ function crossbar(S) {
   // Filets de 1/4 po sous la traverse, de chaque côté du montant.
   for (const s of [-1, 1]) {
     const z = s * (T_UP / 2) * IN;
-    g.add(S.weld([[px(UP.x0), SEAT_L * IN, z], [px(KNEE_L), SEAT_L * IN, z], [px(KNEE_R), SEAT_R * IN, z], [px(UP.x1), SEAT_R * IN, z]], 0.3 * IN, M));
+    g.add(S.weld([[px(UP.x0), SEAT_L * IN, z], [px(KNEE_L), SEAT_L * IN, z], [px(KNEE_R), SEAT_R * IN, z], [px(UP.x1), SEAT_R * IN, z]], 0.3 * IN, MC));
   }
   return g;
 }
@@ -223,7 +228,7 @@ const earFoot = (y, x0, x1) => [[x0, y], [x0, y - T_BAR / 2], [x1, y - T_BAR / 2
 /** Oreille avec son filet de 1/4 po contre le chant du siège ; side = +1 à l'avant, −1 à l'arrière. */
 function ear(S, pts, hole, y, xa, xb, side) {
   const g = S.group(S.extrude(prof(pts), T_EAR * IN, M, { holes: [[px(hole[0]), hole[1] * IN, HOLE * IN]] }));
-  g.add(S.weld([[px(xa), y * IN, 0], [px(xb), y * IN, 0]], 0.3 * IN, M));
+  g.add(S.weld([[px(xa), y * IN, 0], [px(xb), y * IN, 0]], 0.3 * IN, MC));
   g.position.z = side * ((GAP + T_EAR) / 2) * IN;
   return g;
 }
@@ -255,14 +260,14 @@ function earLow(S, side) {
 function pin(S) {
   const pts = [[0, 0], [PIN.r, 0], ...arc(PIN.r - PIN.round, PIN.h - PIN.round, PIN.round, 0, 90), [0, PIN.h]];
   const geo = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r * IN, y * IN)), 32);
-  return S.group(new THREE.Mesh(S.creaseNormals(geo), mat(M)), S.weldRing(PIN.r * IN, 0.3 * IN, M));
+  return S.group(new THREE.Mesh(S.creaseNormals(geo), mat(M)), S.weldRing(PIN.r * IN, 0.3 * IN, MC));
 }
 
 /** Pièce 8 : tube rond de 2 po (paroi de 1/4 po), debout sur la base. */
 function tube(S) {
   return S.group(
     S.shell(TUBE.ro * IN, TUBE.ri * IN, TUBE.h * IN, M, { pos: [0, (TUBE.h / 2) * IN, 0] }),
-    S.weldRing(TUBE.ro * IN, 0.3 * IN, M),
+    S.weldRing(TUBE.ro * IN, 0.3 * IN, MC),
   );
 }
 
@@ -305,4 +310,4 @@ const P002 = (api) => situation(api, 18);
 const P003 = (api) => situation(api, 24);
 const P004 = (api) => situation(api, 36);
 
-export default { P001, P002, P003, P004 };
+export default { P001: avecPatine(P001), P002, P003, P004 };

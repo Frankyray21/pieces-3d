@@ -29,6 +29,7 @@
 // z vers l'avant (côté de la photo). Modèle en mètres.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { avecPatine, patine } from '../patine-outils.js';
 
 const MM = 0.001;
 const PO = 25.4;
@@ -97,25 +98,30 @@ function teinte(nom, creer) {
   return m;
 }
 /** Inox brossé du support. */
-const inox = () => teinte('coupleur-inox', () => withFinish(new THREE.MeshPhysicalMaterial({
+const inox = () => teinte('coupleur-inox', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
   color: 0xc2c6ca, metalness: 1, roughness: 0.36,
-}), 'machined'));
+}), 'machined'),
+  { arete: 0.0007, eclats: 0, eraflures: 0.7, poussiere: 0.18, crasse: 0.35, f: 7, fond: 0xe8e8e6, fondMetal: 0.85 }));
 /** Caoutchouc des corps (néoprène noir). */
-const caoutchouc = () => teinte('coupleur-caoutchouc', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0x1d1e20, metalness: 0, roughness: 0.74, specularIntensity: 0.5,
-}), 'rubber'));
+const caoutchouc = () => teinte('coupleur-caoutchouc', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
+  color: 0x2c2d2f, metalness: 0, roughness: 0.62, specularIntensity: 0.5,
+}), 'rubber'),
+  { arete: 0.0015, eclats: 0.1, eraflures: 0.7, poussiere: 0.42, crasse: 0, f: 5, fond: 0x6d6b67, fondMetal: 0, fondRugosite: 0.85, terre: 0x857d6f }));
 /** Corps de la fiche femelle, couvert de poussière de roche sèche. */
-const caoutchoucSale = () => teinte('coupleur-caoutchouc-sale', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0x55534d, metalness: 0, roughness: 0.9, specularIntensity: 0.3,
-}), 'rubber'));
+const caoutchoucSale = () => teinte('coupleur-caoutchouc-sale', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
+  color: 0x47453f, metalness: 0, roughness: 0.9, specularIntensity: 0.3,
+}), 'rubber'),
+  { arete: 0, eclats: 0, eraflures: 0.6, poussiere: 1, crasse: 0.5, f: 4, fond: 0x8d8677, fondMetal: 0, fondRugosite: 0.9, terre: 0x938770 }));
 /** Gaine jaune du câble portatif 600 V (précision du client : « le câble 600 V est jaune »). */
-const gaineJaune = () => teinte('coupleur-gaine-jaune', () => withFinish(new THREE.MeshPhysicalMaterial({
+const gaineJaune = () => teinte('coupleur-gaine-jaune', () => patine(withFinish(new THREE.MeshPhysicalMaterial({
   color: 0xd9a90f, metalness: 0, roughness: 0.62, specularIntensity: 0.45,
-}), 'rubber'));
+}), 'rubber'),
+  { arete: 0.001, eclats: 0, eraflures: 0.7, poussiere: 0.4, crasse: 0.5, f: 6, fond: 0xe9cf7a, fondMetal: 0, fondRugosite: 0.8 }));
 /** Ruban isolant blanc (vinyle). */
-const ruban = () => teinte('coupleur-ruban', () => withFinish(new THREE.MeshStandardMaterial({
+const ruban = () => teinte('coupleur-ruban', () => patine(withFinish(new THREE.MeshStandardMaterial({
   color: 0xf0efea, metalness: 0, roughness: 0.5,
-}), 'plastic'));
+}), 'plastic'),
+  { arete: 0, eclats: 0, eraflures: 0.3, poussiere: 0.24, crasse: 0.22, f: 9, fond: 0xffffff, fondMetal: 0 }));
 /** Attache autobloquante en nylon naturel. */
 const nylon = () => teinte('coupleur-nylon', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0xe4e1d4, metalness: 0, roughness: 0.42,
@@ -159,12 +165,17 @@ function male(S) {
     [0, M.bout.y], [M.bout.r, M.bout.y], [M.bout.r, M.presse.y - 40], [M.presse.r, M.presse.y],
     [58, -215], [M.r1, M.y1], [M.r0 - 1, -10], [M.r0, -6], [M.r0, 0], [N.r, 0], [N.r, N.haut - 3], [N.r - 3, N.haut], [0, N.haut],
   ]), caoutchouc(), { seg: 48 });
+  // Ligne de moulage du corps, visible de haut en bas sur la photo (plan de joint du moule : deux lignes opposées).
+  const joints = [100, 280].map((a) => {
+    const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180);
+    return S.tube([[M.r1, M.y1 + 2], [(M.r0 - 1 + M.r1) / 2, (M.y1 - 10) / 2], [M.r0 - 1, -11]].map(([r, y]) => V3(r * c, y, r * s)), 0.7 * MM, caoutchouc(), { ends: 'none', seg: 2, radial: 6 });
+  });
   const broches = [...phases(), [0, 0]].map(([x, z], i) => {
     const r = i < 3 ? CONTACTS.broche - 0.6 : CONTACTS.terre - 0.6;
     const h = i < 3 ? CONTACTS.long - 6 : CONTACTS.long;
     return S.cyl(r * MM, h * MM, 'brass', { pos: V3(x, N.haut + h / 2, z), seg: 16 });
   });
-  const g = S.group(corps, ...broches);
+  const g = S.group(corps, ...joints, ...broches);
   g.userData.hasInterior = true;
   return g;
 }
@@ -245,16 +256,44 @@ function ecrouTige(S, cote) {
 }
 
 /** Repère 9 : ruban isolant blanc — sur la bague d'accouplement ou sur le presse-étoupe de la fiche mâle. */
+/**
+ * Tours de ruban superposés entre y0 et y1 : chaque tour recouvre le précédent (lèvre de 0,6 à 1 mm) et n'est pas
+ * tout à fait d'équerre ni également tendu, comme sur la photo. rayon(y) : dessus du ruban.
+ */
+function toursRuban(S, y0, y1, n, rayon, interieur) {
+  const pts = [[interieur(y0), y0]], pas = (y1 - y0) / n;
+  for (let k = 0; k < n; k++) {
+    const a = y0 + k * pas, b = a + pas, e = [0, 0.5, -0.2, 0.35, 0.1][k % 5];
+    pts.push([rayon(a) + 1 + e, a + (k ? 0.3 : 0)], [rayon(b) + 0.1 + e * 0.5, b]);
+  }
+  pts.push([interieur(y1), y1]);
+  for (let k = n - 1; k >= 0; k--) pts.push([interieur(y0 + k * pas), y0 + k * pas]);
+  const m = S.lathe(P(pts), ruban(), { seg: 48 }), geo = m.children[0].geometry, p = geo.attributes.position, nm = geo.attributes.normal;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), y = p.getY(i), r = Math.hypot(x, z) / MM;
+    if (r <= interieur(y / MM) + 0.05) continue;
+    const t = Math.atan2(z, x), t0 = y / MM;
+    const dr = 0.35 * Math.sin(3 * t + t0 * 0.21) + 0.25 * Math.sin(7 * t - t0 * 0.33);
+    // Relief lu par la lumière : la normale suit l'ondulation (dérivée de dr selon t), accentuée comme un ruban froissé.
+    const d = (-3 * (1.05 * Math.cos(3 * t + t0 * 0.21) + 1.75 * Math.cos(7 * t - t0 * 0.33))) / r;
+    const nx = nm.getX(i) - d * Math.sin(t), ny = nm.getY(i), nz = nm.getZ(i) + d * Math.cos(t), l = Math.hypot(nx, ny, nz);
+    nm.setXYZ(i, nx / l, ny / l, nz / l);
+    p.setXYZ(i, x * (1 + dr / r), y + 0.9 * MM * Math.sin(t + t0 * 0.05), z * (1 + dr / r));
+  }
+  return m;
+}
 function rubanBague(S) {
   const r = BAGUE.rExt;
-  return S.lathe(P([[r, 1], [r + 5, 1], [r + 5, 7], [r + 2.5, 11], [r + 2.5, BAGUE.haut - 2], [r, BAGUE.haut - 2], [r, 1]]), ruban(), { seg: 48 });
+  return toursRuban(S, 2, BAGUE.haut - 3, 5, (y) => r + 2.6 + (y < 12 ? 2 : 0), () => r);
 }
 function rubanPresse(S) {
   const M = MALE;
-  return S.lathe(P([
-    [M.bout.r, M.bout.y + 12], [M.bout.r + 3, M.bout.y + 12], [M.bout.r + 3, M.presse.y - 40], [M.presse.r + 3, M.presse.y],
-    [61, -219], [70, -213], [69.5, M.y1], [M.r1, M.y1], [58, -215], [M.presse.r, M.presse.y], [M.bout.r, M.presse.y - 40], [M.bout.r, M.bout.y + 12],
-  ]), ruban(), { seg: 48 });
+  // Sous le ruban : sortie du câble, presse-étoupe, bas du corps.
+  const droite = (y, [ya, ra], [yb, rb]) => ra + ((rb - ra) * (y - ya)) / (yb - ya);
+  const dessous = (y) => (y < M.presse.y - 40 ? M.bout.r
+    : y < M.presse.y ? droite(y, [M.presse.y - 40, M.bout.r], [M.presse.y, M.presse.r])
+      : y < -215 ? droite(y, [M.presse.y, M.presse.r], [-215, 58]) : droite(y, [-215, 58], [M.y1, M.r1]));
+  return toursRuban(S, M.bout.y + 12, M.y1, 12, (y) => dessous(y) + 2.6, dessous);
 }
 
 /** Rayon du ruban du presse-étoupe à la hauteur y (pour l'attache). */
@@ -318,4 +357,4 @@ export function P01(api) {
   return { view: { dir: [0.35, 0.12, 1], section: { axis: 'z', pos: 0.5 } } };
 }
 
-export default { P01 };
+export default { P01: avecPatine(P01) };

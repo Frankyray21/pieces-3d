@@ -14,6 +14,7 @@
 // (z = 0 : face avant du dos, contre laquelle la clé repose). Modèle en mètres.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { avecPatine, patine } from '../patine-outils.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 import { base as baseCle, dims as dimsCle, pieces as piecesCle } from '../cle-a-molette/index.js';
 
@@ -41,7 +42,7 @@ export const INTERIEUR = { haut: LARGEUR.haut - 2 * (AILE + CUIR), bas: LARGEUR.
 // ------------------------------------------------------------------ matériaux (hors palette, créés une fois)
 
 const perso = new Map();
-function teinte(nom, params, finition) {
+function teinte(nom, params, finition, sale) {
   let m = perso.get(nom);
   if (!m) {
     m = new THREE.MeshStandardMaterial({ metalness: 0, ...params });
@@ -49,14 +50,17 @@ function teinte(nom, params, finition) {
     m.polygonOffsetFactor = 1;
     m.polygonOffsetUnits = 1;
     m.name = nom;
-    withFinish(m, finition);
+    withFinish(m, finition, { env: 0.8, fine: 0.09, fs: 40 });
+    patine(m, sale);
     perso.set(nom, m);
   }
   return m;
 }
 // Cuir brun (couleur supposée : la photo, sombre, le montre gris) et cuir noir de la ceinture.
-const cuir = () => teinte('etui-cuir', { color: 0x5a3b24, roughness: 0.8 }, 'cast');
-const cuirNoir = () => teinte('etui-ceinture', { color: 0x221f1d, roughness: 0.84 }, 'cast');
+const cuir = () => teinte('etui-cuir', { color: 0x6e4a2e, roughness: 0.62 }, 'cast',
+  { arete: 0.0012, eclats: 0, eraflures: 0.9, poussiere: 0.26, crasse: 0.75, f: 11, fond: 0xa98058, fondMetal: 0, fondRugosite: 0.75 });
+const cuirNoir = () => teinte('etui-ceinture', { color: 0x2e2a27, roughness: 0.6 }, 'cast',
+  { arete: 0.0014, eclats: 0, eraflures: 0.9, poussiere: 0.3, crasse: 0.2, f: 9, fond: 0x7a6a5b, fondMetal: 0, fondRugosite: 0.8 });
 
 // ------------------------------------------------------------------ géométrie
 
@@ -218,4 +222,4 @@ export function P002(api) {
   return { view: { dir: [0.6, 0.3, 1] } };
 }
 
-export default { P001, P002 };
+export default { P001: avecPatine(P001), P002: avecPatine(P002) };

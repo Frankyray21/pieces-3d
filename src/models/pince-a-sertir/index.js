@@ -23,6 +23,7 @@
 // mâchoires vers −X, face avant vers le haut, mètres.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { avecPatine, mot, outil, patine } from '../patine-outils.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 
 const MM = 0.001;
@@ -172,7 +173,7 @@ function balayage(axe, rayon, matiere, cote = 1, radial = 24) {
 
 // Matériaux hors palette, créés une fois.
 const perso = new Map();
-function teinte(nom, params, finition) {
+function teinte(nom, params, finition, sale) {
   let m = perso.get(nom);
   if (!m) {
     m = new THREE.MeshPhysicalMaterial({ metalness: 0, roughness: 0.42, ...params });
@@ -181,13 +182,20 @@ function teinte(nom, params, finition) {
     m.polygonOffsetUnits = 1;
     m.name = nom;
     withFinish(m, finition);
+    patine(m, sale);
     perso.set(nom, m);
   }
   return m;
 }
 // Rouge vif des poignées (plus clair que le rouge de la palette) et noir mat des mâchoires forgées.
-const rouge = () => teinte('pince-rouge', { color: 0xd0201b, clearcoat: 0.7, clearcoatRoughness: 0.16 }, 'paint');
-const forge = () => teinte('pince-forge', { color: 0x25272a, metalness: 0.3, roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.5 }, 'paintSatin');
+const rouge = () => teinte('pince-rouge', { color: 0xb42019, roughness: 0.46, clearcoat: 0.55, clearcoatRoughness: 0.24 }, 'paint',
+  { arete: 0.0007, eclats: 0.3, eraflures: 0.6, poussiere: 0.24, crasse: 0.35, f: 9 });
+const forge = () => teinte('pince-forge', { color: 0x3a3c3f, metalness: 0.4, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 }, 'cast',
+  { arete: 0.0011, eclats: 0.15, eraflures: 0.7, poussiere: 0.22, crasse: 0.1, f: 11, fond: 0xb7b5b0, fondMetal: 0.7 });
+
+// Visserie et éclisses bronzées, manchons de caoutchouc poussiéreux.
+const visNoire = () => outil('pince-visserie', 'blackOxide', { color: 0x3a3d41, roughness: 0.4 }, 'oxide', null, { arete: 0.0008, eclats: 0, eraflures: 0.5, poussiere: 0.2, crasse: 0.1, f: 14, fond: 0xb7b5b0, fondMetal: 0.75 });
+const gomme = () => outil('pince-manchon', 'rubber', { color: 0x2b2b2b }, 'rubber', null, { arete: 0, eclats: 0, eraflures: 0.5, poussiere: 0.42, crasse: 0, f: 11, fond: 0x66645f, fondMetal: 0, fondRugosite: 0.85 });
 
 // ------------------------------------------------------------------ pièces (repère de l'outil, position fermée)
 
@@ -248,7 +256,13 @@ function eclisse(face) {
   ];
   const z0 = EP.machoire / 2 + 0.2;
   const trous = [-1, 1].map((c) => [c * PIVOT.x, PIVOT.s, BOULON.d / 2 + 0.3]);
-  return face > 0 ? plaque(contour, z0, z0 + EP.eclisse, 'blackOxide', 1, trous) : plaque(contour, -z0 - EP.eclisse, -z0, 'blackOxide', 1, trous);
+  if (face > 0) {
+    // Marque en relief entre les deux boulons, comme sur le gros plan de la vignette.
+    const marque = mot('VEVOR', 7 * MM, 0.55 * MM, visNoire());
+    marque.position.set(0, -PIVOT.s * MM, (z0 + EP.eclisse - 0.1) * MM);
+    return new THREE.Group().add(plaque(contour, z0, z0 + EP.eclisse, visNoire(), 1, trous), marque);
+  }
+  return plaque(contour, -z0 - EP.eclisse, -z0, visNoire(), 1, trous);
 }
 
 /** Contour de la tête forgée d'une poignée (côté droit, fermée) : creux de l'oreille, dégagement du boulon central, trou de serrure, butée. */
@@ -335,17 +349,17 @@ function manchon(cote) {
     const onde = u > 20 && u < long - 28 ? 0.5 - 0.5 * Math.cos(((u - 20) / (long - 48)) * 4 * 2 * Math.PI) : 0;
     return Math.max(0.05, base(u) + bosse * onde * dedans ** 1.5);
   };
-  return balayage(axe, rayon, 'rubber', cote, 28);
+  return balayage(axe, rayon, gomme(), cote, 28);
 }
 
 /** Boulon à tête hexagonale, tête devant (repères 3, 5 et 6) ; serrage : épaisseur prise entre tête et écrou. */
 function boulon(S, x, s, serrage) {
   const z = serrage / 2;
-  return S.bolt(BOULON.d * MM, (serrage + BOULON.ecrou + 3) * MM, 'blackOxide', { axis: 'z', pos: [x * MM, -s * MM, z * MM] });
+  return S.bolt(BOULON.d * MM, (serrage + BOULON.ecrou + 3) * MM, visNoire(), { axis: 'z', pos: [x * MM, -s * MM, z * MM] });
 }
 /** Repère 7 : écrou hexagonal, derrière. */
 function ecrou(S, x, s, serrage) {
-  return S.nut(BOULON.plats * MM, BOULON.ecrou * MM, 'blackOxide', { axis: 'z', pos: [x * MM, -s * MM, -(serrage / 2 + BOULON.ecrou / 2) * MM] });
+  return S.nut(BOULON.plats * MM, BOULON.ecrou * MM, visNoire(), { axis: 'z', pos: [x * MM, -s * MM, -(serrage / 2 + BOULON.ecrou / 2) * MM] });
 }
 
 // ------------------------------------------------------------------ assemblage
@@ -451,4 +465,4 @@ export function P02(api) {
   return { view: { dir: [0.4, 1, 0.001], steps: STEPS.map((s) => ({ ...s, cam })), stepsAuto: true } };
 }
 
-export default { P01, P02 };
+export default { P01: avecPatine(P01), P02: avecPatine(P02) };
