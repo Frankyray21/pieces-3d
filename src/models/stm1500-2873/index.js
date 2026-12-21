@@ -2,6 +2,7 @@ import base from '../stm-1500/index.js';
 import { foreusePosee, DEG } from '../stm-1500/pose.js';
 import { UP } from '../stm-1500/rig.js';
 import { vueEnsembleUnite, DISPOSITION_TYPE } from '../stm-1500/ensemble-unite.js';
+import { viaRotationGaine, boyauxDeLaTete } from '../stm-1500/boyaux-photo.js';
 import { consoleSystem2873 } from './console-system.js';
 import { groupe2873 } from './groupe.js';
 import { avecPine } from './pine.js';
@@ -22,6 +23,7 @@ function peinture(nom, base, couleur, reglages) {
   if (!PEINTURES.has(nom)) {
     const m = mat(base).clone();
     m.name = nom;
+    if (base === 'blackCast') { m.clearcoat = 0; m.roughness = 0.75; } // noir terni, sans vernis (photos)
     if (couleur != null) m.color.setHex(couleur);
     PEINTURES.set(nom, withFinish(m, 'paintRust', reglages));
   }
@@ -34,15 +36,17 @@ export const POSE = {
   sans: ['20'],
 };
 function reglagesPose() {
-  const rouge = peinture('rouge-2873', 'rougeMine', 0xb3201c, { rust: 0, rs: 7, rh: 0.3 }); // mât, tête, table : rouge vif
-  const noir = peinture('noir-2873', 'blackCast', 0x1a1816, { rust: 0.08, rs: 4, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.2 }); // traîneau, treuil
+  const rouge = peinture('rouge-2873', 'rougeMine', 0xc23a3e, { rust: 0, rs: 7, rh: 0.3 }); // mât, tête, table : rouge vif
+  const noir = peinture('noir-2873', 'blackCast', 0x242322, { rust: 0.015, rs: 4, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.2 }); // traîneau, treuil
+  const serre = peinture('noir-2873-serre-tiges', 'blackCast', 0x3a2f28, { rust: 0.3, rs: 11, rz: 0.6, re: 0.7, rh: 0.7, rc: 0.2 }); // corps du serre-tiges noir, rouillé (60909)
   const moteur = peinture('gris-2873-moteur', 'castIron', 0x6d6860, { rust: 0.18, rs: 16, rz: 0.5, re: 0.8, rh: 1, rc: 0.1 }); // moteur de rotation gris, sali (60917)
   moteur.metalness = 0.1;
   return {
     ...POSE,
     moteur,
-    couleurs: { 1: noir, 4: noir, 2: rouge, 10: rouge, 11: rouge, 3: rouge, 5: rouge, 9: rouge, 12: rouge, 15: rouge, 16: rouge, 17: rouge, 18: rouge },
-    usure: { 2: { graisse: 0.5 }, 11: { graisse: 0.6 }, 9: { graisse: 0.4 }, 1: { graisse: 0.7 }, 4: { graisse: 0.5 } },
+    couleurs: { 1: noir, 4: noir, 2: rouge, 10: rouge, 11: rouge, 3: rouge, 5: rouge, 9: rouge, 12: rouge, 15: rouge, 16: serre, 17: rouge, 18: rouge },
+    // Poutre, table et poulie éraflées et tachées (60909, 60917) ; tête et moteur plus propres.
+    usure: { 2: { graisse: 0.6, neuve: false }, 11: { graisse: 0.7, neuve: false }, 9: { graisse: 0.45 }, 16: { graisse: 0.7, neuve: false }, 1: { graisse: 0.5, neuve: false, haut: 0.42 }, 4: { graisse: 0.6, neuve: false }, 10: { graisse: 0.4, neuve: false }, 3: { graisse: 0.3, neuve: false }, 5: { graisse: 0.5, neuve: false } },
   };
 }
 
@@ -51,35 +55,18 @@ function P010(api) {
   return foreusePosee(avecPine(api), base, reglagesPose());
 }
 
-/**
- * Rotation A et B, du sol vers les raccords du moteur de la tête : même tracé que le modèle de type (viaRotation de
- * ensemble-unite.js), mais la tête est au milieu de sa course (avance 1,5 m) : les derniers points suivent la tête
- * (corps « Tete ») et le faisceau monte sur le flanc +Z de la poutre juste derrière elle, puis pend jusqu'au plancher.
- */
-function viaRotationTete(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) {
-  const p = HEAD_PORTS[i], [nx, ny] = HEAD_PORT_N;
-  const A = POSE.valeurs.avance;
-  const M = (q) => pointPose(J, 'Mat', q).toArray();
-  const T = (q) => pointPose(J, 'Tete', q).toArray();
-  const zf = 0.42 + 0.05 * i;
-  const xm = p[0] - A - 0.45 - 0.08 * i; // repère du mât au repos : derrière la tête
-  const haut = M([xm, 0.88, zf + 0.04]);
-  const fl = 0.047, dz = 0.06 * i;
-  const sol = [haut[0] - 0.15 - 0.06 * i, fl, 1.05 + dz];
-  const mi = [haut[0] * 0.55 + sol[0] * 0.45, haut[1] * 0.45, (haut[2] + sol[2]) / 2 + 0.1];
-  const contour = -2.25;
-  return [
-    [contour - 0.06 * i, fl, -0.75 - dz], [contour - 0.06 * i, fl, 0.6 + dz], [sol[0] - 0.35, fl, sol[2]],
-    sol, [sol[0] + 0.03, 0.3, sol[2] - 0.03], mi, haut,
-    T([p[0] - 0.25, p[1] + 0.02, zf - 0.02]),
-    T([p[0] + nx * 0.12, p[1] + ny * 0.12, p[2] + 0.03]), T([p[0] + nx * 0.06, p[1] + ny * 0.06, p[2]]), T(p),
-  ];
-}
+// Faisceau de la tête sous gaine, repli derrière la tête, plaque à raccords et boyaux jaunes (photos 60909 et 60918).
+const TETE = { repli: -1.62, eau: { x: 0.95, lover: [-1.35, 1.42] } };
+
+// Tige brun rouille (60909, 60918), plus claire que la tige usée du modèle de type.
+let TIGE = null;
+const tigeRouillee = () => { if (!TIGE) { TIGE = mat('rodRust').clone(); TIGE.name = 'tige-2873'; TIGE.color.setHex(0x7b5c42); } return TIGE; };
 
 function P002(api) {
   return vueEnsembleUnite(api, {
     // Faisceau de rotation (photos de l'arrière gauche) : quitte la tête vers l'arrière et pend du côté de la poutre.
-    rotation: { via: viaRotationTete },
+    rotation: { via: viaRotationGaine(TETE) },
+    ajouts: boyauxDeLaTete(TETE),
     // Contrôleur de sécurité « CONSOLE SYSTEM » de Machines Roger sur le dessus des commandes (photo 60920).
     console: consoleSystem2873(api),
     // Porte de la boîte électrique du groupe : métal déployé rouge, panneau de commande et sectionneur (photos).
@@ -94,7 +81,7 @@ function P002(api) {
       { x0: -4.95, x1: 1.45, z0: -3.2, z1: 2.0 },
       { x0: -4.95, x1: 1.45, z0: -8.75, z1: -3.2 },
     ],
-    tige: { x0: -1.4, x1: 1.53, bandes: [] },
+    tige: { x0: -1.4, x1: 1.53, bandes: [], matiere: tigeRouillee() },
   });
 }
 

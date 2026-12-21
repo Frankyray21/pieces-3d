@@ -47,7 +47,7 @@ export const HEAD_PORT_N = [-Math.cos(MB.a), -Math.sin(MB.a), 0];
 
 // Refroidisseur d'huile (tube vertical à embouts, sans ligne propre) sur la face avant, côté +Z :
 // axe, milieux des embouts bas et haut.
-const COOL = { x: 0.153, z: 0.434, yb: SPY - 0.125, yt: SPY + 0.15 };
+export const COOL = { x: 0.153, z: 0.434, yb: SPY - 0.125, yt: SPY + 0.15 };
 // Filtre de tête : axe de la cartouche et milieu de la tête 177 (sous la console en D).
 const FIL = { x: 0.155, z: 0.225, y: SPY + 0.162 };
 // Régulateur NDV-10-N au-dessus du couvercle (corps le long de Z) ; vanne 3 voies devant la pompe.

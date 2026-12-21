@@ -45,7 +45,7 @@ const RR = 0.0375; // centre du câble posé sur le col du rouleau du guide de t
  * @property {object} couleurs { repère: matériau } : matériau des pièces d'un repère (couleur relevée sur les photos) ;
  *   nom de la bibliothèque ou matériau THREE déjà fait (ex. peinture plus terne et rouillée, voir withFinish).
  * @property {object} moteur matériau de la fonte du moteur de rotation, relevé sur les photos ; absent : noir du manuel.
- * @property {object} usure { repère: { graisse, frotte } } : profil d'usure des maillages d'un repère
+ * @property {object} usure { repère: { graisse, frotte, neuve, haut } } : profil d'usure des maillages d'un repère
  *   (userData.usureProfil, src/viewer/usure.js), pour une unité plus grasse ou plus usée par endroits ; absent : profil
  *   par défaut de l'usure de l'unité.
  */
@@ -160,7 +160,11 @@ export function foreusePosee(api, builders, reglages = {}) {
 
   // Profil d'usure par repère (graisse, frottement), lu par usureCubex sur chaque maillage.
   for (const [ref, profil] of Object.entries(reglages.usure || {})) {
-    for (const o of objets) if (o.userData.partRef === ref) o.traverse((m) => { if (m.isMesh) m.userData.usureProfil = { ...profil }; });
+    for (const o of objets) if (o.userData.partRef === ref) o.traverse((m) => {
+      if (!m.isMesh) return;
+      m.userData.usureProfil = { ...profil };
+      if (profil.haut != null) m.userData.hautUsure = profil.haut; // hauteur d'usure fixe : boue par plaques, pas en couche pleine
+    });
   }
 
   racine.userData.pose = Object.fromEntries([...J].map(([k, m]) => [k, m.toArray()]));

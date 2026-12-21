@@ -3,6 +3,7 @@ import { P048, P049 } from './head.js';
 import { P042, P039, P040, P041 } from './winch.js';
 import { P068, P069, PP_VIA } from './powerpack.js';
 import { boyauxDos, gainer } from './console-arriere.js';
+import { peindreRouge } from '../unites/rouge.js';
 import { routeur, finirBoyaux } from './boyaux-sol.js';
 import { P078, P079, CON_PACK_VIA, CON_ROT, CON_WATER_VIA, CON_SLED, CON_BACK_N } from './console.js';
 import { P023, P025 } from './estop.js';
@@ -95,6 +96,7 @@ function P002(api) {
   hoses.push(...boyauxDos(api, { run, W, D, cons, cible: W(drill, [0, 0, 0]) }));
   finirBoyaux(hoses, { salete: 0.6, machines: [drill, pack] });
 
+  peindreRouge([drill, pack]);
   api.part('1', drill, [-1.2, 0, 0]);
   api.part('3', cons, [0, 0.6, 0]);
   api.part('2', pack, [1.2, 0, -0.6]);

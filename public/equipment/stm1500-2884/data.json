@@ -226,7 +226,7 @@
      }
     ]
    ],
-   "note": "Unité réelle du registre. D'après ses photos (visite du 16 décembre) : foreuse en place de travail pour un trou horizontal, mât à l'horizontale, pied vers le mur ; tête de rotation reculée au bout arrière de sa course ; rallonge du kit de poulie rentrée ; poutre rouge ternie et rouillée, table et pied du mât brun rouille, tête rouge vif, traîneau noir ; boyaux de rotation qui passent par-dessus le côté droit, juste derrière la tête, et retombent au plancher (le reste du gros faisceau de boyaux sous gaines spiralées vu sur les photos n'est pas montré, faute de savoir où chaque boyau se branche) ; plaques des raccords du dos de la console jaunes. Le tout sur un plancher de madriers. Les jambes UM-064-400D ne sont pas posées (deux pièces semblables traînent au plancher devant la foreuse). La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (place relevée seulement à l'œil : console à gauche, derrière la foreuse)."
+   "note": "Unité réelle du registre. D'après ses photos (visite du 16 décembre) : foreuse en place de travail pour un trou horizontal, mât à l'horizontale, pied vers le mur ; tête de rotation au bout avant de sa course, près du pied ; rallonge du kit de poulie rentrée ; poutre rouge ternie et rouillée, bout arrière à poulies brun rouille, tête rouge vif, traîneau noir boueux ; boyaux de la tête réunis sous une gaine spiralée couchée sur le flanc droit de la poutre, puis retombant au plancher ; deux boyaux d'eau jaunes branchés à la tête (leur autre bout n'est pas visible sur les photos : il est montré bouché) ; plaques des raccords du dos de la console jaunes. Le tout sur un plancher de madriers. Les jambes UM-064-400D ne sont pas posées (deux pièces semblables traînent au plancher devant la foreuse). La console, le groupe hydraulique et le tracé des boyaux au sol restent ceux du modèle de type (place relevée seulement à l'œil : console à gauche, derrière la foreuse)."
   },
   "P010": {
    "title": "Drill parts",
@@ -426,7 +426,7 @@
       "link": "P029",
       "pseudo": true,
       "no3d": true,
-      "note": "Non monté sur l'unité 2884 : il n'est pas visible derrière la tête reculée sur les photos."
+      "note": "Non monté sur l'unité 2884 : il n'est pas visible derrière la tête sur les photos."
      }
     ],
     [
@@ -441,7 +441,7 @@
      }
     ]
    ],
-   "note": "Foreuse de l'unité MRI 2884, posée comme sur ses photos : mât à l'horizontale (trou horizontal), tête de rotation et table reculées au bout arrière de la poutre (course de 1 808 mm), rallonge du kit de poulie rentrée (page 1.02), jambes UM-064-400D non posées. Poutre rouge ternie et rouillée, glissières polies à nu par le passage de la table, pied du mât brun rouille, tête rouge vif, traîneau et treuil noirs. Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel."
+   "note": "Foreuse de l'unité MRI 2884, posée comme sur ses photos : mât à l'horizontale (trou horizontal), tête de rotation et table au bout avant de la poutre, près du pied, rallonge du kit de poulie rentrée (page 1.02), jambes UM-064-400D non posées. Poutre rouge ternie et rouillée, glissières polies à nu par le passage de la table, kit de poulie du bout arrière brun rouille, tête rouge vif, traîneau et treuil noirs. Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel."
   },
   "P011": {
    "title": "Frame",

@@ -41,11 +41,14 @@ const COULEURS = {
   '13': { red: 'black' }, // frame skud : noir sous l'assise (vue-ensemble)
   '12': { black: 'grey' }, // vérins de tilt : fût gris (vue-ensemble, dessous-glissiere)
   '10': { red: 'black' }, // serre-tiges : corps noir encrassé au pied du mât (vue-ensemble)
+  'p18': { red: 'black' }, // mandrin de la tête : noir (vue-ensemble)
   '14': { red: 'black', sauf: ['20'] }, // treuil : flasques et carters noirs, support de moteur rouge (vue-ensemble)
 };
 function recolore(drill) {
-  for (const piece of drill.children) {
-    const c = COULEURS[piece.userData.partRef];
+  const pieces = [...drill.children];
+  drill.traverse((o) => { if (o.userData.assemblyId === 'P018') pieces.push(o); }); // sous-assemblage de la tête
+  for (const piece of pieces) {
+    const c = COULEURS[piece.userData.assemblyId === 'P018' ? 'p18' : piece.userData.partRef];
     if (!c) continue;
     const garde = new Set();
     if (c.sauf) piece.traverse((o) => { if (c.sauf.includes(o.userData.partRef) && o !== piece) o.traverse((x) => garde.add(x)); });
@@ -66,8 +69,8 @@ function recolore(drill) {
  * hydraulique et le waterpack (grands panneaux ternis, presque sans rouille).
  */
 const ROUGES = {
-  foreuse: ['rouge-2912', 0xa3262a, { rust: 0.12, rs: 5, rz: 0.9, re: 0.5, rh: 1, rc: 0.6 }],
-  carter: ['rouge-2912-carter', 0xa3262a, { rust: 0.035, rs: 4, rz: 0.5, re: 0.4, rh: 1, rc: 0.5 }],
+  foreuse: ['rouge-2912', 0xcc4650, { rust: 0.03, rs: 9, rz: 0.9, re: 0.5, rh: 1, rc: 0.6 }],
+  carter: ['rouge-2912-carter', 0xbe3c44, { rust: 0.015, rs: 8, rz: 0.5, re: 0.4, rh: 1, rc: 0.5 }],
 };
 const PEINTURES = new Map();
 function rougeTerni(sorte) {
@@ -152,7 +155,7 @@ export const POSE = {
  * panneaux, hauteur d'usure fixée par maillage (userData.hautUsure) d'après la hauteur de son milieu : les pièces du
  * bas (patins, cadre) restent boueuses, les grands panneaux reçoivent des éclaboussures et des plaques réparties.
  */
-const GRAISSE = { '5': 1, '3': 1, '2': 0.7, '7': 0.5, '13': 0.4, '10': 0.8 }; // repère de P002 → graisse (0 à 1)
+const GRAISSE = { '5': 0.65, '3': 0.65, '2': 0.5, '7': 0.5, '13': 0.4, '10': 0.8 }; // repère de P002 → graisse (0 à 1)
 function salir(drill, autres) {
   for (const piece of drill.children) {
     const g = GRAISSE[piece.userData.partRef];

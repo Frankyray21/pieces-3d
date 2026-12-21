@@ -91,13 +91,13 @@ export default function P008(api) {
       ...[0.3, 0.8].map((y) => at(charniere(api, 0.1), [-(XD - 0.012), y, e / 2])),
     )), [0, 0, -1.15]);
   }
-  // 4 — Hood cooler #1 PA719 : tôle en Γ, jambe à ouïes carrées devant le double cooler (x −0,74 → −0,15),
+  // 4 — Hood cooler #1 PA719 : tôle en Γ, jambe grillagée (mailles carrées fines, page 8) devant le double cooler (x −0,74 → −0,15),
   // bras le long du haut jusqu'au bout +X ; congé intérieur r 0,1.
   {
     const xm = GP.xMid, ya = 0.62, r = 0.1;
     const o = [[XD, YB + 0.02], [xm - JEU, YB + 0.02], [xm - JEU, ya - r], ...arc(xm + r, ya - r, r + JEU, Math.PI, Math.PI / 2, 10), [x1, ya + JEU], [x1, YS], [XD, YS]];
     api.part('4', flanc(-1, group(
-      perforee(api, U(-1, o), [-xm + 0.03, 0.18, -XD - 0.03, 0.95], 0.022, 0.013, e, mat),
+      perforee(api, U(-1, o), [-xm + 0.03, 0.18, -XD - 0.03, 0.95], 0.022, 0.0168, e, mat),
       vis(bord(XD, YB + 0.02, xm, YS, 2).map(([u, v]) => [-u, v])),
       vis([0.1, 0.45, 0.8, 1.15].map((x) => [-x, YS - 0.025])),
     )), [0, 0.05, -0.85]);
@@ -108,7 +108,7 @@ export default function P008(api) {
     const xm = GP.xMid, ya = 0.62;
     const o = rrect(xm + JEU, YB, x1, ya - JEU, [0, 0, 0, 0.1]);
     api.part('3', flanc(-1, group(
-      perforee(api, U(-1, o), [-(xm + 0.2), 0.14, -(xm + 0.03), 0.4], 0.022, 0.013, e, mat),
+      perforee(api, U(-1, o), [-(xm + 0.2), 0.14, -(xm + 0.03), 0.4], 0.022, 0.0168, e, mat),
       vis(bord(xm, YB, x1, ya, 4).map(([u, v]) => [-u, v])),
     )), [0, 0, -0.6]);
   }

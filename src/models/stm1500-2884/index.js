@@ -1,6 +1,8 @@
 import base from '../stm-1500/index.js';
 import { foreusePosee } from '../stm-1500/pose.js';
 import { vueEnsembleUnite } from '../stm-1500/ensemble-unite.js';
+import { UP } from '../stm-1500/rig.js';
+import { viaRotationGaine, boyauxDeLaTete } from '../stm-1500/boyaux-photo.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { polirGlissieres, apiQuiNote } from '../stm1500-2877/glissieres.js';
 
@@ -10,44 +12,44 @@ import { polirGlissieres, apiQuiNote } from '../stm1500-2877/glissieres.js';
 //   P010 : la foreuse du modèle de type posée comme sur les photos (assistant src/models/stm-1500/pose.js) ;
 //   P002 : vue d'ensemble de l'unité (src/models/stm-1500/ensemble-unite.js) : foreuse posée, console et groupe à
 //          leur place du modèle de type, boyaux menés aux raccords dans la nouvelle pose, plancher.
-// Pose (photos 60900, 60901 et 60902) : mât à l'horizontale, pied vers le mur, pour un trou horizontal ; tête de
-// rotation reculée au bout arrière de sa course ; rallonge du kit de poulie rentrée (page 1.02) ; jambes UM-064-400D
-// non posées (deux pièces semblables traînent au plancher devant la foreuse, non identifiées avec certitude).
-// Couleurs et état : poutre rouge terni et rouillée (lettres « STM » sur le flanc), table brun rouille, tête rouge vif
-// avec son moteur beige, pied du mât (plaque, serre-tiges, guide de tiges et poulie) brun rouille, traîneau noir ; plaques des raccords du dos de la console jaunes (photo 60903), au lieu de crème sur la 2877 et la 2885.
+// Pose (photos 60900, 60901 et 60902) : mât à l'horizontale, pied vers le mur, avancé dans son support ; tête de
+// rotation au bout avant de sa course, contre le pied ; treuil glissé sous le support ; rallonge du kit de poulie rentrée
+// (page 1.02) ; jambes UM-064-400D non posées. Corrigé le 21 décembre 2026 : le bout brun à poulie des photos, pris
+// d'abord pour le pied, est le bout arrière du mât (docs/unites/stm1500-2884.md).
+// Couleurs et état : poutre rouge sombre, noircie (lettres « STM » sur le flanc), table rouge éraflée, tête rouge vif
+// avec son moteur beige, kit de poulie et guide de tiges brun rouille, traîneau noir couvert de boue sèche ; plaques des
+// raccords du dos de la console jaunes (photo 60903), au lieu de crème sur la 2877 et la 2885.
 const PEINTURES = new Map();
 function peinture(nom, base, couleur, reglages) {
   if (!PEINTURES.has(nom)) {
     const m = mat(base).clone();
     m.name = nom;
+    if (base === 'blackCast') { m.clearcoat = 0; m.roughness = 0.75; } // noir terni, sans vernis (photos)
     if (couleur != null) m.color.setHex(couleur);
     PEINTURES.set(nom, withFinish(m, 'paintRust', reglages));
   }
   return PEINTURES.get(nom);
 }
 
-const S = 1.808; // course de la table (rig.js, FEED.stroke) : avance = S, tête au bout arrière de la poutre
-
 export const POSE = {
-  valeurs: { avance: S },
+  valeurs: { avance: 0, relevage: UP.relevage, treuilAvance: UP.treuil },
   rallonge: 0,
-  // Émerillon d'eau (repère 20) non monté : aucune photo ne le montre derrière la tête reculée ; posé avec la tête au bout
-  // arrière de la course, il restait en l'air avec ses boyaux.
-  sans: ['20'],
+  sans: ['20'], // émerillon d'eau non monté : aucune photo ne le montre derrière la tête
 };
 function reglagesPose() {
-  const poutre = peinture('rouge-2884-poutre', 'rougeMine', 0x7e2a20, { rust: 0.4, rs: 4.5, rz: 0.85, re: 0.6, rh: 0.8, rc: 0.5 }); // poutre rouge terni, rouillée
-  const brun = peinture('brun-2884-pied', 'rougeMine', 0x6b4a2c, { rust: 0.6, rs: 4, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // pied du mât brun rouille
-  const table = peinture('brun-2884-table', 'rougeMine', 0x6a3426, { rust: 0.5, rs: 4, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // table très rouillée
-  const rouge = peinture('rouge-2884', 'rougeMine', 0xb0201a, { rust: 0.12, rs: 6, rz: 0.9, re: 0.6, rh: 0.7, rc: 0.5 }); // tête, vérins
-  const noir = peinture('noir-2884', 'blackCast', 0x2c2420, { rust: 0.34, rs: 4, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.25 }); // traîneau
+  const poutre = peinture('rouge-2884-poutre', 'rougeMine', 0x86383a, { rust: 0.1, rs: 9, rz: 0.85, re: 0.6, rh: 0.8, rc: 0.5 }); // poutre rouge sombre, noircie de graisse
+  const brun = peinture('brun-2884-poulie', 'rougeMine', 0x7a5535, { rust: 0.35, rs: 7, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // kit de poulie et guide de tiges, au bout arrière
+  const table = peinture('rouge-2884-table', 'rougeMine', 0xa24247, { rust: 0.14, rs: 8, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // table rouge éraflée, tachée
+  const rouge = peinture('rouge-2884', 'rougeMine', 0xc93f43, { rust: 0.02, rs: 8, rz: 0.9, re: 0.6, rh: 0.7, rc: 0.5 }); // tête, vérins
+  const noir = peinture('noir-2884', 'blackCast', 0x38352d, { rust: 0.04, rs: 8, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.25 }); // traîneau
+  const serre = peinture('noir-2884-serre-tiges', 'blackCast', 0x3a2f28, { rust: 0.3, rs: 11, rz: 0.6, re: 0.7, rh: 0.7, rc: 0.2 }); // corps du serre-tiges : non visible, comme sur la 2873
   const moteur = peinture('beige-2884-moteur', 'castIron', 0xa0937a, { rust: 0.2, rs: 16, rz: 0.5, re: 0.8, rh: 1, rc: 0.1 }); // moteur de rotation beige, taché de rouille et de graisse (60901)
   moteur.metalness = 0.05;
   return {
     ...POSE,
     moteur,
-    couleurs: { 1: noir, 4: noir, 2: poutre, 10: brun, 11: table, 3: brun, 5: noir, 9: rouge, 12: poutre, 15: brun, 16: brun, 17: poutre, 18: poutre },
-    usure: { 2: { graisse: 0.9 }, 11: { graisse: 1 }, 9: { graisse: 0.6 }, 1: { graisse: 0.5 }, 4: { graisse: 0.4 } },
+    couleurs: { 1: noir, 4: noir, 2: poutre, 10: brun, 11: table, 3: poutre, 5: noir, 9: rouge, 12: poutre, 15: poutre, 16: serre, 17: poutre, 18: poutre },
+    usure: { 2: { graisse: 0.55 }, 11: { graisse: 0.7 }, 9: { graisse: 0.45 }, 1: { graisse: 0.4, haut: 0.33 }, 4: { graisse: 0.5 } },
   };
 }
 
@@ -75,28 +77,16 @@ function plaquesJaunes(cons) {
   });
 }
 
-/**
- * Boyaux de rotation A et B (photos 60900 à 60902) : la tête est reculée au bout arrière de la poutre, les boyaux
- * sortent des coudes du moteur, passent par-dessus le côté droit (+Z) juste derrière la tête et retombent au plancher,
- * puis filent au sol vers l'arrière du traîneau et la console (côté −Z). Le tracé du faisceau de la 2877 et de la 2885
- * (tête près du pied, boyaux couchés le long de la poutre) ne convient pas à une tête reculée.
- */
-function viaRotationRecule(J, i, { HEAD_PORTS, HEAD_PORT_N, pointPose }) {
-  const r = 0.022, fl = 0.025 + r;
-  const p = pointPose(J, 'Tete', HEAD_PORTS[i]).toArray();
-  const [nx, ny] = HEAD_PORT_N;
-  const dz = 0.09 * i;
-  return [
-    [-2.45, fl, -0.75 - 0.06 * i], [-2.45, fl, 1.0 + dz], [p[0] - 0.75, fl, 1.0 + dz],
-    [p[0] - 0.55, 0.45, 0.88 + dz], [p[0] - 0.42, 0.95, 0.66 + dz], [p[0] - 0.3, 1.25, 0.45 + dz],
-    [p[0] + nx * 0.2, p[1] + ny * 0.2 + 0.03, p[2] + 0.02], [p[0] + nx * 0.07, p[1] + ny * 0.07, p[2]], p,
-  ];
-}
+// Faisceau de la tête sous gaine (photos 60901 et 60902) : couché sur la poutre, replié par-dessus son bord +Z vers le
+// tiers arrière, puis ramené vers l'avant jusqu'à la plaque à raccords ; boyaux jaunes du refroidisseur.
+const TETE = { repli: -0.62, dessus: true, eau: { x: 0.35, lover: [-1.5, 1.5], rayon: 0.4 } };
 
 function P002(api) {
   return vueEnsembleUnite(api, {
-    // Boyaux de rotation de la tête reculée : par-dessus le côté droit, jusqu'au plancher (photos 60900 à 60902).
-    rotation: { via: viaRotationRecule },
+    rotation: { via: viaRotationGaine(TETE) },
+    ajouts: boyauxDeLaTete(TETE),
+    // Les quatre photos sont prises du côté +Z, de l'arrière : même côté à l'ouverture.
+    vue: { dir: [-0.3, 0.42, 1.0] },
     console: plaquesJaunes,
     // Plancher de madriers sous toute la place (les quatre photos).
     plancher: [
