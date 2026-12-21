@@ -37,7 +37,9 @@ function decode(buf) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
-    return crease(g, 30);
+    // 38° : au-dessus du pas de 30° des cylindres du modèle CAO (sinon une facette sur deux reste vive), sous les
+    // chanfreins à 45°.
+    return crease(g, 38);
   });
   return { geos, lignes: head.lignes };
 }
@@ -79,8 +81,11 @@ function miroir(g) {
 /**
  * Objet 3D d'une ligne : un maillage par pièce source, en InstancedMesh quand la pièce est
  * répétée. Les géométries sont partagées entre les lignes et les pages.
+ * material : matière de la ligne, ou fonction (rang du maillage dans la ligne) → matière.
  */
 export function objetLigne(l, geos, material) {
+  const matiere = typeof material === 'function' ? material : () => material;
+  let rang = 0;
   const g = new THREE.Group();
   g.name = l.cle;
   const parMaillage = new Map();
@@ -94,15 +99,16 @@ export function objetLigne(l, geos, material) {
   for (const [cle, ms] of parMaillage) {
     let geo = geos[parseInt(cle, 10)];
     if (cle.endsWith('m')) geo = miroir(geo);
+    const m0 = matiere(rang++);
     if (ms.length === 1) {
-      const o = new THREE.Mesh(geo, material);
+      const o = new THREE.Mesh(geo, m0);
       ms[0].decompose(o.position, o.quaternion, o.scale);
       // matrice exacte (les miroirs ne se décomposent pas toujours proprement)
       o.matrixAutoUpdate = false;
       o.matrix.copy(ms[0]);
       g.add(o);
     } else {
-      const o = new THREE.InstancedMesh(geo, material, ms.length);
+      const o = new THREE.InstancedMesh(geo, m0, ms.length);
       ms.forEach((m, i) => o.setMatrixAt(i, m));
       // Hauteur d'usure commune aux instances : maillons de chenille dans la boue, sinon hauteur moyenne.
       o.userData.hautUsure = /LailleEtMaille/.test(l.cle) ? 0.08 : ms.reduce((s, m) => s + m.elements[13], 0) / ms.length + 0.01;

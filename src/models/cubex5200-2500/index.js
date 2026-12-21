@@ -202,6 +202,11 @@ function F04(api) {
       const blanc = matiere('grey').clone();
       blanc.color.setHex(0xd9d6cc);
       blanc.name = 'grey';
+      // Garde de courroie (29) et surpresseur (21) rouges sur les photos (noirs au modèle de type).
+      p.traverse((o) => {
+        if (o.userData.partRef !== '29' && o.userData.partRef !== '21') return;
+        o.traverse((m) => { if (m.isMesh && m.material?.name === 'black') m.material = matiere('red'); });
+      });
       p.traverse((o) => {
         if (o.userData.partRef !== '9' && o.userData.partRef !== '10') return;
         o.traverse((m) => { if (m.isMesh && m.material?.name === 'grey') m.material = blanc; });
