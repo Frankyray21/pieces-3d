@@ -2,13 +2,13 @@
 // et pose des empilements calculés par plan.js.
 import * as THREE from 'three';
 import { WEDGE, B66, IN, S24 } from './plan.js';
+import { boisChantier, uvPosition, TUILE } from './matieres.js';
 
-// Bois brut de chantier : neuf, plus foncé, plus pâle ou grisé par l'usage,
-// choisi d'après la position de la pièce (toujours le même pour une pièce).
-const TONES = ['wood', 'wood', 'woodLight', 'woodDark', 'woodGrey', 'wood', 'woodLight'];
+// Bois brut de chantier : teintes voisines, choisies d'après la position de la pièce (toujours la même pour une pièce),
+// et boue posée d'après la place dans le chantier (matieres.js).
 function tone(pos) {
   const h = Math.sin(pos[0] * 127.1 + pos[1] * 311.7 + pos[2] * 74.7) * 43758.5453;
-  return TONES[Math.floor((h - Math.floor(h)) * TONES.length)];
+  return boisChantier((h - Math.floor(h)) * 6);
 }
 
 /** Axe des veines (le plus long côté de la pièce), en attribut de la géométrie (ombrage du bois). */
@@ -27,6 +27,7 @@ export function grain(mesh, axis) {
 /** Pièce de bois rectangulaire centrée en pos (tailles en X, Y, Z) ; « wood » prend une teinte variée. */
 export function lumber(S, size, pos, material = 'wood') {
   const m = S.box(size[0], size[1], size[2], material === 'wood' ? tone(pos) : material, { pos });
+  if (material === 'wood') uvPosition(m.geometry, TUILE.bois, pos);
   return grain(m, size.indexOf(Math.max(...size)));
 }
 
