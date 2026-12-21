@@ -1649,12 +1649,18 @@ export function creerRecupDR(ctx) {
     if (e.etape === 4 && b.dedans && t > RC.main - 0.8 && t < RC.main) poseAide.plie += 0.05 * Math.min(lisse((t - RC.main + 0.8) / 0.4), 1 - lisse((t - RC.main + 0.17) / 0.17));
     // à la table (pose par bascule) et à la fin du vidage (même chemin à l'envers) : genoux pliés, dos droit, pour prendre
     // ou poser un bout du tube (vidage-carotte.js, plieBascule)
-    const sB = e.etape === 4 && b.dedans && t >= RC.arr && t < RC.dep ? (t < RC.pose ? Math.min(4, sPlein(t)) : t < RC.prise ? 4 + 0.3 * lisse((t - RC.pose - 0.2) / 0.6) : sVide(t))
+    // (avant la prise du tube vide, il se baisse peu à peu, comme à la STM-1500 : le bassin tombait de 10 cm en une image ;
+    // au départ du retour, la flexion qui reste s'en va en 0,6 s : il remontait de 5 cm d'un coup)
+    const sB = e.etape === 4 && b.dedans && t >= RC.arr && t < RC.dep ? (t < RC.pose ? Math.min(4, sPlein(t)) : t < RC.prise - 0.7 ? 4 + 0.3 * lisse((t - RC.pose - 0.2) / 0.6) : t < RC.prise ? -1.05 + 0.05 * lisse((t - RC.prise + 0.7) / 0.7) : sVide(t))
       : !b.dedans && vidEnCours() && vidage.surChemin(e.tv) ? vidage.sFin(e.tv) : null;
     if (sB !== null) {
       vidage.plieBascule(sB, _plB);
       // (fin du vidage : fondu de 0,6 s aux deux bouts, sinon le tronc se penche d'un coup)
       const wB = b.dedans ? 1 : Math.min(lisse((e.tv - vidage.V.retour0) / 0.6), 1 - lisse((e.tv - vidage.V.pose2 + 0.6) / 0.6));
+      poseAide.plie += _plB.plie * wB; poseAide.penchePlus += _plB.penche * wB;
+    } else if (e.etape === 4 && b.dedans && t >= RC.dep && t < RC.dep + 0.6) {
+      vidage.plieBascule(0, _plB);
+      const wB = 1 - lisse((t - RC.dep) / 0.6);
       poseAide.plie += _plB.plie * wB; poseAide.penchePlus += _plB.penche * wB;
     }
     // portage à la hanche : dos droit, torsion modérée vers le tube, léger contrepoids (moindre avec le tube vide)
@@ -1754,8 +1760,8 @@ export function creerRecupDR(ctx) {
     [R2 + 5.1, 'Porte fermée et verrouillée : la tête recule au bout de sa course (stroke), le long de la tige.'],
     [R2 + 8.1, 'La nouvelle tige (rod) est amenée derrière la tête.'],
     [R2 + 13.1, 'Elle est enfilée par l\'arrière du mandrin et de la broche creuse (hollow spindle).'],
-    [R2 + 17.6, 'Elle est vissée sur le train de tiges (rod string).'],
-    [POMPE[1], 'L\'eau pousse le tube vide jusqu\'au fond, où il se verrouille ; le mandrin se referme.'],
+    [R2 + 17.6, 'Le mandrin se ferme et la rotation, lente, la visse sur le train de tiges (rod string), que le serre-tiges retient.'],
+    [POMPE[1], 'L\'eau pousse le tube vide jusqu\'au fond, où il se verrouille.'],
     [Infinity, 'La course suivante peut commencer.'],
   ];
   const MANUT = {
