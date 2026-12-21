@@ -260,7 +260,9 @@ export function installerDefi(racine) {
       pos: cam.position.toArray(),
       cible: cible ? cible.toArray() : null,
       focus: document.activeElement,
+      suivre: racine.querySelector('#suivre[aria-pressed="true"]'),
     };
+    avant.suivre?.click(); // « Suivre la tête » ramènerait la caméra sur la foreuse, la cible à toucher hors de vue
     D.mettrePause(true);
     racine.classList.add('defi-actif');
     couche = document.createElement('div');
@@ -283,6 +285,7 @@ export function installerDefi(racine) {
       D.mettrePause(avant.pause);
       if (avant.cible) D.sc.allerA(avant.pos, avant.cible, false, 1);
       else D.allerVue(D.m.vues[D.m.vueDepart]);
+      if (avant.suivre?.getAttribute('aria-pressed') === 'false') avant.suivre.click();
     }
     // adresse …+defi : retirée sans relancer la simulation (pas d'événement hashchange)
     if (/\+defi\b/.test(location.hash)) history.replaceState(null, '', location.href.replace(/\+defi\b/, ''));

@@ -212,7 +212,9 @@ body.stage-full .topbar, body.stage-full .mtabs { display: none; }
   flex: none; align-self: stretch; aspect-ratio: 1; display: grid; place-content: center; justify-items: center; gap: 3px;
   padding: 6px; border: 0; border-right: 1.5px solid var(--ink); background: var(--surface-2); color: var(--ink);
 }
-.tb-page:hover { background: var(--accent-text); color: var(--accent-ink); }
+/* modèle sans page de manuel : le cartouche garde sa case, sans action */
+.tb-page:disabled { cursor: default; }
+.tb-page:not(:disabled):hover { background: var(--accent-text); color: var(--accent-ink); }
 .tb-page svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
 .tb-page strong { font: 600 14px/1 var(--f-mono); }
 .tb-page small { font-size: 9px; letter-spacing: 0.06em; text-transform: uppercase; }

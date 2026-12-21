@@ -372,7 +372,9 @@ function monter(app, id, options, relancer) {
     if (m.etape < N - 1) return aller(m.etape + 1);
     // dernière étape : on termine la manœuvre d'un coup pour passer à la tige suivante
     const avant = m.etape, rapide = Math.max(...INFO.accel);
-    for (let k = 0; k < 6000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
+    // (la plus longue dernière étape, STM-1500, dure 215 s : 20 000 pas de 1/30 s la couvrent largement)
+    for (let k = 0; k < 20000 && m.etape === avant; k++) m.avancer(1 / 30, rapide);
+    m.allerEtape(m.etape); // comme un saut d'étape : sons et boyaux recalés, rien n'est joué en rafale
     if (repete !== null) repete = m.etape;
     enAttente = false;
     majLecture();
@@ -640,6 +642,8 @@ function monter(app, id, options, relancer) {
     if (k === '?') { ev.preventDefault(); ouvrirAide(); return; }
     if (!aide.hidden) return;
     const fait = () => ev.preventDefault();
+    // dans une carte (quiz, réglages), Espace actionne le bouton en focus : la lecture ne repart pas derrière
+    if (k === ' ' && t?.closest?.('[role="dialog"] button')) return;
     if (k === ' ' || k === 'Spacebar') { fait(); basculerLecture(); }
     else if (k === 'ArrowLeft') { fait(); precedente(); }
     else if (k === 'ArrowRight') { fait(); suivante(); }
@@ -874,7 +878,8 @@ function monter(app, id, options, relancer) {
   emettre('pret', {
     id, M, INFO, m, sc, qualite, sons,
     enPause: () => pause,
-    mettrePause(on) { pause = !!on; enAttente = false; majLecture(); },
+    // (une pause de plus, bilan ou défi, garde l'attente du pas à pas : « Continuer » reprend l'étape au lieu de la sauter)
+    mettrePause(on) { pause = !!on; if (!pause) enAttente = false; majLecture(); },
     aller, vue, allerVue,
     get demo() { return demo; },
     get coupe() { return coupe; },

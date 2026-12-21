@@ -49,8 +49,9 @@ export function repriseCycle({ e, avancer, copier, remettre, brute, nombre, rapi
       debuts.set(i, copier(e));
       return;
     }
-    // tout début d'une nouvelle tige : l'étape demandée est celle de la tige qui vient de finir
-    if (finie?.has(i) && debuts.size <= 1) {
+    // tout début d'une nouvelle tige : l'étape demandée est celle de la tige qui vient de finir (sauf la suivante :
+    // « Suivant » continue sur la nouvelle tige au lieu de refaire la même sans fin)
+    if (finie?.has(i) && debuts.size <= 1 && i !== e.etape + 1) {
       debuts = finie; finie = null;
       return remettreNote(i, debuts.get(i));
     }

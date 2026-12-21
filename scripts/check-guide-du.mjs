@@ -1,0 +1,236 @@
+// Contrôle de la bulle d'aide et de la démonstration du simulateur DU, sans navigateur : un opérateur virtuel suit à
+// la lettre le geste que la bulle demande (guide.js, evaluer(), le même que joue la démonstration), sur la vraie
+// console ERIS, le vrai pilote et le vrai train de tiges.
+//   - chaque scénario joué ainsi va jusqu'au bout, réussi ;
+//   - une fausse manœuvre courante est faite en cours de route (mât poussé trop loin, Drill Lock coupé, arrêt
+//     d'urgence, air ou eau coupés, train relevé trop haut) : la bulle ramène l'apprenant, le scénario se termine quand même.
+//
+// Usage : node scripts/check-guide-du.mjs [-v] [nom du cas]
+import { registerHooks } from 'node:module';
+// feuilles de style importées par les modules (vite) : vides ici
+registerHooks({ load: (url, ctx, suite) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : suite(url, ctx)) });
+// bouchons du navigateur : la bulle crée ses éléments, rien n'est affiché
+const memoire = new Map();
+const el = () => new Proxy({ style: {}, classList: { toggle() {}, add() {}, remove() {} }, hidden: true }, {
+  get: (o, k) => (k in o ? o[k] : () => el()), set: (o, k, v) => { o[k] = v; return true; },
+});
+globalThis.location = { search: '', href: 'http://x/simulateur-du/' };
+globalThis.localStorage = { getItem: (k) => memoire.get(k) ?? null, setItem: (k, v) => memoire.set(k, String(v)), removeItem: (k) => memoire.delete(k) };
+globalThis.document = { documentElement: {}, body: el(), createElement: el, querySelector: () => null };
+
+const THREE = await import('three');
+const { buildProcedural } = await import('../src/viewer/assembly.js');
+const shapes = await import('../src/viewer/shapes.js');
+const builders = (await import('../src/models/du311-std/index.js')).default;
+const { Rig } = await import('../src/sim/kinematics.js');
+const { BODIES, RULES, groundClearance, TILT_APPUI, EXT_TRANSPORT } = await import('../src/sim/du311-std.js');
+const { createPlant } = await import('../src/sim/plant.js');
+const { createSim } = await import('../src/ui/features/prise-en-main/eris.js');
+const { creerTrain, TIGE, MARTEAU } = await import('../src/simulateur-du/train.js');
+const { creerPilote } = await import('../src/simulateur-du/pilote.js');
+const { creerGuide } = await import('../src/simulateur-du/guide.js');
+const { construitGalerie } = await import('../src/simulateur-du/decor/galerie.js');
+const { SCENARIOS, creerPartie } = await import('../src/simulateur-du/scenarios.js');
+
+// après les imports : sans fenêtre, qualite.js garde ses réglages par défaut (comme check-train.mjs)
+globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: false }) };
+
+const VERBEUX = process.argv.includes('-v');
+const SEUL = process.argv.slice(2).find((a) => a !== '-v');
+const DEG = Math.PI / 180, DT = 0.05;
+let echecs = 0;
+
+const model = buildProcedural(builders, 'P010');
+const rig = new Rig(model.root, { bodies: BODIES, rules: RULES }, shapes);
+const plant = createPlant(rig);
+const scene = new THREE.Scene();
+scene.add(model.root);
+// galerie de la page (scene.js : profil, toit de 4,0 m sous les élindes), sol plat ; marquage comme main.js
+rig.set('tilt', 0); rig.apply();
+const CIBLE = { x: 9, z: creerPilote({ rig, plant, train: { E: {} }, eris: createSim(), model }).axeForage().point.z + 0.15 };
+const { hauteurToit } = construitGalerie({ pas: 0.1, toitMin: 0,
+  PROFIL: { W: 2.8, Ybas: -0.3, Yepaule: 3.35, Yclef: 4.35, x0: -22, x1: 22, e: 2.6 },
+  calages: [{ x0: CIBLE.x - 0.68, x1: CIBLE.x + 0.1, z0: CIBLE.z - 0.25, z1: CIBLE.z + 0.95, y: 4.0, fondu: 0.3 },
+    { x0: CIBLE.x - 0.9, x1: CIBLE.x - 0.05, z0: CIBLE.z - 1.6, z1: CIBLE.z - 0.75, y: 4.0, fondu: 0.3 }] });
+
+/** Machine, console et partie neuves pour un scénario ; mêmes départs que la page (main.js, lancer). */
+function lancer(id) {
+  const def = SCENARIOS.find((x) => x.id === id);
+  const eris = createSim(), s = eris.s;
+  let pilote = null;
+  const train = creerTrain({ rig, root: model.root, scene, S: shapes, plant, hSol: () => 0, emit: (e) => pilote?.emit(e), dire: (m) => pilote?.dire(m), t2: (fr) => fr });
+  train.E.vitesse = 2; // plus lent que la page (10) : le temps d'une fausse manœuvre pendant le forage
+  pilote = creerPilote({ rig, plant, train, eris, model });
+  pilote.setToit(hauteurToit);
+  // axe de forage, mât dressé, sur le marquage
+  Object.assign(pilote.etat.pose, { x: 0, z: 0, heading: 0 }); pilote.poser();
+  for (const k of ['tilt', 'roll', 'shift', 'front', 'outL', 'outR', 'jackL', 'jackR']) rig.set(k, 0);
+  rig.apply();
+  const a0 = pilote.axeForage().point.clone();
+  const poser = (P) => { for (const [k, v] of Object.entries(P)) rig.set(k, v); rig.apply(); };
+  const transport = { tilt: TILT_APPUI, ext: EXT_TRANSPORT, roll: 0, shift: 0, stingUpL: 0, stingUpR: 0, stingDnL: 0, stingDnR: 0, outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18, front: 0 };
+  Object.assign(pilote.etat.pose, { x: CIBLE.x - a0.x, z: CIBLE.z - a0.z - (def.depart === 'sur-cible' ? 0.03 : 0), heading: 0 });
+  pilote.oublierContacts(); pilote.poser(); poser(transport); train.depart('transport'); rig.apply();
+  if (def.depart === 'sur-cible') def.swingCible = 4 * DEG;
+  if (['forage', 'fin-marteau', 'fore', 'forage-en-cours'].includes(def.depart)) {
+    poser({ tilt: 0, outL: 0, outR: 0, jackL: 0, jackR: 0 });
+    const bissecte = (b, lo, hi, f) => { for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; rig.set(b, m); rig.apply(); if (f()) hi = m; else lo = m; } rig.set(b, lo); rig.apply(); };
+    bissecte('ext', rig.bodies.get('ext').max, rig.bodies.get('ext').min, () => groundClearance(rig, 'ext') < 0.01);
+    for (const c of ['L', 'R']) for (const a of [`stingDn${c}`, `stingUp${c}`]) { bissecte(a, 0, rig.bodies.get(a).max, () => pilote.jeuElinde(a) <= 0); pilote.poserAppui(a); }
+    train.depart(def.depart, def.tiges ?? 1);
+  }
+  eris.preparer(def.console === 'eteint' ? 'eteint' : 'pret');
+  if (def.depart === 'fin-marteau') Object.assign(s, { mode: 'drill', manual: true });
+  if (def.depart === 'fore') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true });
+  s.couche.drill = null; s.message = null;
+  // axe de forage au sol et marquage : 15 cm à côté de l'axe, une fois le mât dressé et le Swing fait
+  const axe = () => { const { point } = pilote.axeForage(); return point; };
+  const cibleZ = { v: null };
+  const ctx = {
+    def, s, eris, train, pilote, etat: pilote.etat, e: train.etat(), quand: new Map(), seq: 0, rangees: [],
+    vu: (t) => ctx.quand.has(t), apres: (a, b) => ctx.quand.has(b) && (ctx.quand.get(a) ?? -1) > ctx.quand.get(b),
+    v: (b) => rig.get(b), surCible: () => true, ecartCible: () => 0,
+    ecartLateral: () => { if (cibleZ.v === null) cibleZ.v = axe().z + 0.15; return cibleZ.v - axe().z; },
+    sol: () => groundClearance(rig, 'ext'),
+    contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
+    klaxon: false, klaxonDepuisArret: false, eauMine: true, zoneLibre: 0, insp: {}, panne: {}, intrusion: {},
+  };
+  if (def.depart === 'forage-en-cours') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
+  const partie = creerPartie(def, ctx);
+  // panne et intrusion : ce que la page (main.js, surveillerScenario) en fait et que les étapes lisent, sans travailleur
+  let tMonde = 6;
+  const monde = (dt) => {
+    const P = ctx.panne, I = ctx.intrusion;
+    if (def.panne && !P.declenchee && (tMonde -= dt) <= 0) { P.declenchee = true; eris.alarme(def.essai ?? 17); s.lock = false; }
+    if (def.intrusion) {
+      if (!I.declenchee && s.estop) I.tot = true;
+      if (!I.declenchee && s.pompe && !s.estop && !s.alarmes.length && (tMonde -= dt) <= 0) I.declenchee = true;
+      if (I.declenchee && s.estop && !I.arret) { I.arret = true; I.fin = partie.temps + 6; }
+      if (I.arret && partie.temps > I.fin) I.degagee = true;
+    }
+  };
+  pilote.on((e) => {
+    ctx.quand.set(e.type, ++ctx.seq);
+    if (e.type === 'separe') ctx.quand.set(`separe-${e.joint}`, ctx.seq);
+    if (e.type === 'tige-rangee') ctx.rangees.push(e.item);
+    partie.evenement(e);
+  });
+  const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def });
+  return { def, eris, s, train, pilote, ctx, partie, guide, monde };
+}
+
+/**
+ * Suit la bulle jusqu'à la fin. incident(B) : appelé à chaque pas ; rend true quand sa fausse manœuvre est faite.
+ * Résultat : 'fini', ou la raison du blocage (aucun geste demandé, ou le même geste sans effet).
+ */
+function suivre(B, { max = 1500, incident = null } = {}) {
+  const { eris, s, guide, partie, pilote, ctx, train } = B;
+  let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident;
+  const stick = (side, x, y, lent) => {
+    if (s[side].x !== x || s[side].y !== y) eris.stick(side, x, y);
+    if (s.ampli?.[side]) s.ampli[side] = { x: lent ? 0.3 : 0.9, y: lent ? 0.3 : 0.9 };
+  };
+  s.ampli = { L: { x: 1, y: 1 }, R: { x: 1, y: 1 } };
+  for (let t = 0; t < max && !partie.fini; t += DT) {
+    let main = false;
+    if (!fait) { const r = incident(B, { stick }); if (r === true) fait = true; else if (r === 'main') main = true; }
+    const vu = guide.evaluer(), g = main ? null : vu; // la bulle suit aussi la fausse manœuvre
+    if (partie.etape !== etape) { etape = partie.etape; tE = 0; if (VERBEUX) console.log(`    étape ${etape + 1} (${t.toFixed(0)} s) ${B.def.etapes[etape]?.t.fr.slice(0, 80)}`); }
+    tE += DT;
+    if (tE > 260) return `étape ${etape + 1} : toujours pas faite après 260 s, geste ${JSON.stringify(g && { k: g.k, id: g.id, ids: g.ids, m: g.m, side: g.side })}, ${pilote.etat.msg?.texte || ''}`;
+    if (!main) {
+      const c = g ? JSON.stringify([g.k, g.side, g.id, g.ids, g.m, g.on, g.x, g.y, g.dir]) : '';
+      if (c !== cle) { if (VERBEUX) console.log(`      · ${c}`); cle = c; tG = 0; if (!g || !['axe', 'tp'].includes(g.k)) { stick('L', 0, 0); stick('R', 0, 0); } else stick(g.side === 'L' ? 'R' : 'L', 0, 0); } else tG += DT;
+      if (g) rien = 0;
+      if (rien > 20) return `étape ${etape + 1} : la bulle ne demande plus rien`;
+      if (g) {
+        const coup = Math.abs(tG % 0.85) < DT / 2; // un appui, redonné s'il est resté sans effet
+        switch (g.k) {
+          case 'power': if (coup) eris.power(); break;
+          case 'estop': if (coup && !g.attendre && (!g.on || ctx.intrusion.declenchee)) eris.estop(g.on); break;
+          case 'mode': if (coup) { if (!s.modeKey) eris.modeKey(true); eris.stick('L', g.dir, 0); eris.stick('L', 0, 0); } break;
+          case 'modeOff': eris.modeKey(false); break;
+          case 'btn': if (coup) { if (g.id === 'tram-enable') eris.tramEnable(g.on !== false); else eris.bouton(g.side, g.id); } break;
+          case 'relacher': stick(g.side, 0, 0); break;
+          case 'axe': { const on = !g.bref || tG % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
+          case 'tp': stick('R', g.x, g.y); if (tG > 0.9 && coup) eris.bouton('R', g.id); break;
+          case 'ui': if (g.sel.includes('diag')) ctx.panne.corrigee = true; else if (g.sel === '#m-signaler') ctx.signale = true; else return `étape ${etape + 1} : ${g.sel}`; break;
+          default: return `étape ${etape + 1} : geste hors console ${g.k}`;
+        }
+      }
+    }
+    eris.tick(DT);
+    const bouge = pilote.pas(DT);
+    rien = bouge ? 0 : rien + DT; // (forage verrouillé : rien à demander, la machine travaille)
+    ctx.e = train.etat();
+    B.monde(DT);
+    partie.pas(DT);
+    if (bouge || rig.dirty) rig.apply();
+  }
+  if (!partie.fini) return `étape ${partie.etape + 1} : temps dépassé`;
+  if (!fait) return 'fausse manœuvre jamais faite (le cas ne contrôle rien)';
+  return partie.reussi || partie.fautes.some((f) => f.id) ? 'fini' : `fini, note ${partie.note}`;
+}
+
+const a = (k) => (B) => B.partie.etape === k - 1; // à l'étape k (numérotée comme à l'écran)
+const cas = [
+  ...['mise-en-place', 'forer', 'ajouter', 'remonter', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
+];
+
+// ---------------------------------------------------------------- fausses manœuvres
+/** Pousse la manette droite (x, y) pendant sec secondes, une fois quand(B) vrai. mode de la console : celui du moment. */
+function pousser(quand, axes, sec) {
+  let t = -1;
+  return (B, { stick }) => {
+    if (t < 0) { if (!quand(B)) return false; t = 0; }
+    t += DT;
+    if (t > sec) { stick('L', 0, 0); stick('R', 0, 0); return true; }
+    for (const [side, x, y] of axes(B)) stick(side, x, y);
+    return 'main';
+  };
+}
+const faire = (quand, action) => (B) => { if (!quand(B)) return false; action(B); return true; };
+/** Arrêt d'urgence enfoncé, gardé une demi-seconde. */
+const estop = (quand) => { let n = 0; return (B) => { if (!n && !quand(B)) return false; B.eris.estop(true); return ++n > 0.5 / DT ? true : 'main'; }; };
+const sensDe = (B, id) => { // manette et sens d'une fonction à l'écran affiché
+  const ax = B.eris.axes();
+  for (const side of ['L', 'R']) for (const [k, x, y] of [['up', 0, 1], ['down', 0, -1], ['left', -1, 0], ['right', 1, 0]]) if (ax[side][k] === id) return [side, x, y];
+  throw new Error(`${id} : pas à l'écran (${B.s.mode}, ${B.eris.couche()})`);
+};
+const tenir = (quand, id, sec) => pousser(quand, (B) => [sensDe(B, id)], sec);
+const et = (...f) => (B) => f.every((x) => x(B));
+const relevant = (B) => !!B.guide.geste()?.ids?.includes('feed-reverse');
+// train relevé, méplats de la pièce id (0 : marteau) arrivés à la plaque coulissante
+const auxMeplats = (id) => (B) => { const x = B.ctx.e.axe.find((k) => k.id === id); return relevant(B) && B.ctx.e.plaqueSur === null && !!x && x.y + (id ? TIGE.L : MARTEAU.L) > B.train.geometrie.JOINT; };
+
+cas.push(
+  { nom: 'mât poussé au-delà de 90° après l’avoir atteint', id: 'mise-en-place', incident: tenir(et(a(4), (B) => Math.abs(B.ctx.v('tilt')) < 1 * DEG), 'dump-up', 2.5) },
+  { nom: 'arrêt d’urgence en dressant le mât', id: 'mise-en-place', incident: estop(et(a(4), (B) => B.ctx.v('tilt') < 0.6)) },
+  { nom: 'Drill Lock coupé pendant le forage du marteau', id: 'forer', incident: faire(et(a(12), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'drill-lock')) },
+  { nom: 'arrêt d’urgence pendant le forage du marteau', id: 'forer', incident: estop(et(a(12), (B) => B.s.lock && B.ctx.e.profondeur > 0.35)) },
+  { nom: 'arrêt d’urgence pendant l’amorçage', id: 'forer', incident: estop(et(a(9), (B) => B.ctx.e.percussion)) },
+  { nom: 'arrêt d’urgence avant Drill Lock', id: 'forer', incident: estop(a(11)) },
+  { nom: 'compresseur arrêté pendant le forage', id: 'forer', incident: faire(et(a(12), (B) => B.s.lock && B.ctx.e.profondeur > 0.35), (B) => B.eris.bouton('R', 'compressor')) },
+  { nom: 'Drill Lock coupé en forant la tige', id: 'ajouter', incident: faire(et(a(12), (B) => B.s.lock), (B) => B.eris.bouton('R', 'drill-lock')) },
+  { nom: 'arrêt d’urgence en forant la tige', id: 'ajouter', incident: estop(et(a(12), (B) => B.s.lock)) },
+  { nom: 'arrêt d’urgence à l’avance jusqu’au contact', id: 'ajouter', incident: estop(et(a(11), (B) => B.s.air && B.s.eau)) },
+  { nom: 'train relevé trop haut au-dessus des méplats', id: 'remonter', incident: tenir(et(a(6), auxMeplats(1)), 'feed-reverse', 0.6) },
+  { nom: 'train relevé trop haut au-dessus des méplats, tige 1', id: 'remonter', incident: tenir(et(a(14), auxMeplats(0)), 'feed-reverse', 0.6) },
+  { nom: 'tête relevée au-delà de STAGE 1', id: 'remonter', incident: tenir((B) => { if (!a(10)(B)) return false; if (B.s.makeup) B.eris.bouton('R', 'makeup-breakout'); return true; }, 'feed-reverse', 0.8) },
+  { nom: 'marteau relevé trop haut au-dessus des méplats', id: 'forer', incident: tenir(a(14), 'feed-reverse', 1.5) },
+  { nom: 'arrêt d’urgence en fin de course', id: 'forer', incident: estop(a(13)) },
+  { nom: 'arrêt d’urgence avant que personne ne vienne', id: 'urgence', incident: estop((B) => B.partie.temps > 2) },
+  { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(6), (B) => B.s.air && B.s.eau)) },
+  { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
+);
+
+for (const c of cas) {
+  if (SEUL && c.nom !== SEUL) continue;
+  const B = lancer(c.id);
+  const r = suivre(B, { incident: c.incident });
+  const bon = r === 'fini' && (!c.propre || (B.partie.reussi && !B.partie.fautes.length));
+  if (!bon) echecs++;
+  console.log(`${bon ? '✓' : '✕'} ${c.id} — ${c.nom} : ${r}, note ${B.partie.note ?? '-'}, ${B.partie.temps.toFixed(0)} s${B.partie.fautes.length ? `, fautes ${B.partie.fautes.map((f) => f.id).join(' ')}` : ''}`);
+}
+console.log(echecs ? `✕ ${echecs} cas en échec` : `✓ bulle d’aide : ${cas.length} parcours menés au bout`);
+process.exit(echecs ? 1 : 0);

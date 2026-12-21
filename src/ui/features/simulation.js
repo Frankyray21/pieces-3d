@@ -1,6 +1,6 @@
 // Simulation interactive : fiche « Simulation interactive » des équipements simulés (adresse « #<équipement>.simulation »),
 // avec un lien vers le jeu ou le simulateur qui les simule, et, pour le compresseur R-55 et le surcompresseur R-55 Booster,
-// le panneau de commande du jeu Chantier Cubex ITH v60 sur le modèle 3D (outil « Simuler » du dock, panneau latéral).
+// le panneau de commande du jeu Chantier Cubex ITH sur le modèle 3D (outil « Simuler » du dock, panneau latéral).
 //
 // Panneau : cadrans et voyants vivants, vérifications avant démarrage, cadenas personnel, sectionneur, démarrage
 // étoile-triangle, arrêt, arrêt d'urgence, réarmement, vannes ; ligne d'air couplée (le R-55 alimente le surcompresseur,
@@ -31,7 +31,7 @@ const ACCES_CUBEX = 'Dans le jeu : bouton « Simuler les équipements » de l\'a
 export const FICHES = {
   'compresseur-r55': {
     machine: 'r55', equipementDe: { surcompresseur: 'surcompresseur-r55' },
-    jeu: JEU_CUBEX, nomJeu: 'Chantier Cubex ITH', version: 'v60', pieces: PIECES_R55,
+    jeu: JEU_CUBEX, nomJeu: 'Chantier Cubex ITH', pieces: PIECES_R55,
     resume: 'Le compresseur R-55 de la place de travail ITH, simulé avec son panneau de commande : il alimente le surcompresseur R-55 Booster, qui alimente la foreuse Cubex.',
     points: [
       'Cadrans vivants : pression du réservoir et température de refoulement ; voyants Tension, Marche, Défaut',
@@ -44,7 +44,7 @@ export const FICHES = {
   },
   'surcompresseur-r55': {
     machine: 'surcompresseur', equipementDe: { r55: 'compresseur-r55' },
-    jeu: JEU_CUBEX, nomJeu: 'Chantier Cubex ITH', version: 'v60', pieces: PIECES_BOOSTER,
+    jeu: JEU_CUBEX, nomJeu: 'Chantier Cubex ITH', pieces: PIECES_BOOSTER,
     resume: 'Le surcompresseur R-55 Booster, simulé avec son panneau de commande : il reçoit l\'air du R-55 (environ 90 psi) et le monte à 350 psi pour le marteau ITH de la Cubex.',
     points: [
       'Cadrans vivants : entrée basse pression, sortie haute pression, température ; voyants Tension, Marche, Défaut',
@@ -57,7 +57,7 @@ export const FICHES = {
     acces: ACCES_CUBEX,
   },
   'cubex-mri-5200': {
-    jeu: JEU_CUBEX, nomJeu: 'Chantier Cubex ITH', version: 'v60',
+    jeu: JEU_CUBEX, nomJeu: 'Chantier Cubex ITH',
     resume: 'Jeu de formation SST : forage long-trou ITH avec la Cubex MRI 5200 (procédure PRO-OP-ITH-004), sur une place de travail sous terre.',
     points: [
       'Aménager la place de travail : foreuse, compresseur R-55, surcompresseur, boyaux d\'air et d\'eau, électricité',
@@ -183,7 +183,7 @@ export default {
     // ---------------------------------------------------------------- outil du dock et panneau latéral
     const tool = ctx.ui.addTool({
       id: 'simulation-tool', rank: 12, label: 'Simuler', icon: 'panneau', pressed: false,
-      title: 'Panneau de commande simulé (jeu Chantier Cubex v60) : scénarios et démonstration',
+      title: 'Panneau de commande simulé (jeu Chantier Cubex) : scénarios et démonstration',
       onClick: () => (ctx.ui.sidePanel.owner === ID ? ferme() : ouvre()),
     });
     tool.hidden = true;
@@ -244,7 +244,7 @@ export default {
       const ici = f?.machine === M.id;
       $('.simulation-sous').textContent = fr(M.sousTitre) + (ici ? '' : ' (machine voisine sur la ligne d\'air ; son modèle 3D est sur sa propre fiche)');
       const pied = $('.simulation-pied');
-      pied.innerHTML = f ? `Même simulation que le jeu <a href="${esc(lienJeu(f))}" target="_blank" rel="noopener">${esc(f.nomJeu)} ${esc(f.version)} ↗</a>. Seuils et temps à confirmer (pas dans les documents) ; temps accéléré environ ×4. <button type="button" class="lnk" data-go="${ID}">Fiche de la simulation</button>` : '';
+      pied.innerHTML = f ? `Même simulation que le jeu <a href="${esc(lienJeu(f))}" target="_blank" rel="noopener">${esc(f.nomJeu)}${f.version ? ` ${esc(f.version)}` : ''} ↗</a>. Seuils et temps à confirmer (pas dans les documents) ; temps accéléré environ ×4. <button type="button" class="lnk" data-go="${ID}">Fiche de la simulation</button>` : '';
       // cadrans
       const zc = $('.simulation-cadrans'); zc.replaceChildren(); cadransUI = [];
       const arc = (a0, a1) => {

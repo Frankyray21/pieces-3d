@@ -131,5 +131,6 @@ function finalize(model) {
 export function disposeObject(obj) {
   obj.traverse((o) => {
     if (o.isMesh) o.geometry?.dispose();
+    if (o.isInstancedMesh) o.dispose(); // matrices des exemplaires (tampon à part de la géométrie)
   });
 }

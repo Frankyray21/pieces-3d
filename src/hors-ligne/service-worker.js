@@ -8,7 +8,9 @@
 //   l'empreinte n'a pas changé est repris de la version déjà installée, sans nouveau téléchargement. Le service worker
 //   ne devient actif qu'avec un cache complet.
 // - Requêtes : le cache d'abord. Ce qui n'est pas dans la liste (pages du manuel, autres équipements, polices) est
-//   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau.
+//   gardé au passage quand on le consulte avec du réseau, et resservi ensuite sans réseau. Les listes de pièces et les
+//   modèles des équipements hors liste (.json, .glb, .bin) sont redemandés au réseau à chaque ouverture : une liste
+//   corrigée (numéro de pièce) doit remplacer la copie gardée.
 // - Autres pages du site (page Simulation bêta beta-k7r2q9/, anciens visualiseurs des compresseurs) : chacune a son propre fichier. Elles
 //   sont demandées au réseau, pour avoir la version publiée ; sans réseau, la copie gardée à la dernière visite.
 // - Mise à jour : le navigateur relit sw.js à chaque ouverture avec du réseau ; une nouvelle version s'installe en
@@ -33,6 +35,7 @@ const PAGES_A_PART = adresse('pages-a-part-du-catalogue'); // témoin gardé au 
 /** L'adresse est-elle celle de la page du catalogue (racine du site ou index.html, sans recherche ni ancre) ? */
 const estCatalogue = (url) => { const u = url.split(/[?#]/)[0]; return u === PORTEE || u === PAGE; };
 const SIMULTANES = 6;
+const ATTENTE = 4000; // ms laissées au réseau quand une copie est déjà gardée
 
 /** Empreinte d'un contenu, calculée comme au build : 12 premiers chiffres hexadécimaux de son SHA-256. */
 async function empreinteDe(reponse) {
@@ -112,15 +115,23 @@ async function repondre(req) {
   const cache = await caches.open(CACHE);
   const url = req.url.split('#')[0];
   const sansRecherche = url.split('?')[0];
-  const r = (await cache.match(url)) || (LISTE.has(sansRecherche) ? await cache.match(sansRecherche) : null)
-    || (await (await caches.open(PASSAGE)).match(req));
+  const r = (await cache.match(url)) || (LISTE.has(sansRecherche) ? await cache.match(sansRecherche) : null);
   if (r) return r;
-  const reseau = await fetch(req);
-  if (reseau.ok || reseau.type === 'opaque') {
-    const copie = reseau.clone();
-    caches.open(PASSAGE).then((c) => c.put(req, copie)).catch(() => {});
-  }
-  return reseau;
+  const gardee = await (await caches.open(PASSAGE)).match(req);
+  const donnees = url.startsWith(`${PORTEE}equipment/`) && /\.(json|glb|bin)$/.test(sansRecherche);
+  if (gardee && !donnees) return gardee;
+  const reseau = fetch(req).then((rep) => {
+    if (rep.ok || rep.type === 'opaque') {
+      const copie = rep.clone();
+      caches.open(PASSAGE).then((c) => c.put(req, copie)).catch(() => {});
+    }
+    return rep;
+  });
+  if (!gardee) return reseau;
+  // Copie gardée d'une version précédente : le réseau d'abord ; coupé, en erreur ou trop lent, la copie.
+  const delai = new Promise((ok) => { setTimeout(ok, ATTENTE); });
+  const fraiche = await Promise.race([reseau.catch(() => null), delai]);
+  return fraiche?.ok ? fraiche : gardee;
 }
 
 /** Page du site autre que le catalogue (Simulation…) : le réseau d'abord, pour la version publiée ; sans réseau,
