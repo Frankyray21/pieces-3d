@@ -2,7 +2,7 @@
 // cadenas personnels et étiquettes « DANGER — CADENASSÉ ».
 import * as THREE from 'three';
 import { IN, RAD, tige, arc, plaque, rectArrondi } from './geo.js';
-import { peintureUsee, plastiqueSale, imprime, uni, texte } from './textures.js';
+import { peintureBoue, plastiqueSale, imprime, uni, texte } from './textures.js';
 
 // ------------------------------------------------------------------ cotes
 
@@ -24,7 +24,7 @@ const anseMat = () => uni('Acier_Anse', { color: 0xc9ccce, metalness: 1, roughne
 export function boite() {
   const g = new THREE.Group();
   const { w, h, d, t, patte, trous, dTrou, pas, fenetre } = BOITE;
-  const rouge = peintureUsee('Boite_Cadenassage', 0xb8141b, { usure: 0.28, boue: 0.35, seed: 110 });
+  const rouge = peintureBoue('Boite_Cadenassage', 0xb8141b, { boue: 0.3, eclats: 0.25, seed: 110 });
   const facade = imprime('Boite_Cadenassage_Facade', 0xb8141b, [512, 384], (x, cw, ch) => {
     x.fillStyle = '#b5141b'; x.fillRect(0, 0, cw, ch);
     texte(x, 'CADENASSAGE', cw / 2, ch * 0.1, cw * 0.8, 40, { couleur: '#fff' });
