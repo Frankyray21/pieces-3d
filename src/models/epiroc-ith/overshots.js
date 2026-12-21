@@ -36,8 +36,8 @@ export function overshot(api, cfg) {
   const tube = (rO, rI, x0, x1, wins, mat) => S.slotted(rO * d, rI * d, x0 * d, x1 * d, wins, mat, { axis: 'x', seg: 56 });
   const pinZ = (r, len, x, y = 0, mat = 'steel') => S.cyl(r * d, len * d, mat, { axis: 'z', pos: X(x, y) });
   const add = (role, obj, o = {}) => { if (has(role)) L.add(ref(role, o.i ?? 0), obj, o); return obj; };
-  // Acier bruni (Arrow 3S) ou bronze à canon (Excore II), comme les photos.
-  const body = type === 'arrow' ? 'blackOxide' : 'gunmetal';
+  // Acier bruni olive (Arrow 3S, et Excore II souterrain p. 80) ou gris à canon (Excore II de surface, p. 17).
+  const body = type === 'arrow' || cfg.ug ? 'blackOxide' : 'gunmetal';
   const lh = cfg.long ?? 1; // facteur de longueur de la barre de charge
 
   // ---------------------------------------------------------------- bouche et cliquets
