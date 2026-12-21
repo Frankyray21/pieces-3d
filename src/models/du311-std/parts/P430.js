@@ -72,8 +72,9 @@ export default function P430(api) {
   const discharge = bp.discharge.map(({ tip, dir }) => ({ tip: tb.pt(tip), dir: tb.dir(dir) }));
   const ta = T('afw');
   const cross = afwPorts(S).map(({ tip, dir }) => ({ tip: ta.pt(tip), dir: ta.dir(dir) }));
-  const YS = 1.865, ZS = -0.33; // axe des colliers de l'équerre 6
-  const clampX = [-4.17, -3.95, -3.73];
+  const YS = 1.8, ZS = -0.33; // axe des colliers de l'équerre 6
+  const toit = (x) => 1.866 + (x + 4) * 0.084; // sous-face du toit en pente (P426)
+  const clampX = [-4.0, -3.78, -3.56];
   // Croix : bras haut → culasse −60° (arrière), bout → culasse centrale, bras bas → culasse +60° (avant).
   [[1, 0], [0, 1], [2, 2]].forEach(([k, i]) => {
     const a = cross[k], b = suction[i];
@@ -89,13 +90,13 @@ export default function P430(api) {
   // Plat 3 × 3/8 po selon X sous le toit du capot, bouts relevés et percés
   // (fixation au cadre du toit), trois colliers doubles serrés dessous.
   {
-    const yb = YS + R24 + 0.018, t = I(0.375), w = I(3), x0 = -4.33, x1 = -3.64;
+    const yb = YS + R24 + 0.018, t = I(0.375), w = I(3), x0 = -4.145, x1 = -3.455;
     const bar = [box(x1 - x0, t, w, 'grey', { pos: [(x0 + x1) / 2, yb + t / 2, ZS] })];
     for (const x of [x0, x1]) {
       const s = x === x0 ? 1 : -1;
-      bar.push(at(box(t, 1.945 - yb, w, 'grey', { r: 0.002 }), [x + s * (t / 2), (yb + 1.945) / 2, ZS]));
+      bar.push(at(box(t, toit(x) - yb, w, 'grey', { r: 0.002 }), [x + s * (t / 2), (yb + toit(x)) / 2, ZS]));
     }
-    const holes = [x0, x1].flatMap((x) => [-1, 1].map((s) => at(cyl(I(0.22), I(0.4), 'blackOxide', { axis: 'x', seg: 10 }), [x + (x === x0 ? 1 : -1) * I(0.19), 1.935, ZS + s * 0.022])));
+    const holes = [x0, x1].flatMap((x) => [-1, 1].map((s) => at(cyl(I(0.22), I(0.4), 'blackOxide', { axis: 'x', seg: 10 }), [x + (x === x0 ? 1 : -1) * I(0.19), toit(x) - 0.01, ZS + s * 0.022])));
     const clamps = clampX.map((x) => at(stauff(S, R24), [x, YS, ZS], [0, 0, Math.PI]));
     P('6', group(merged(bar, 'grey'), merged(holes, 'blackOxide'), ...clamps), [0, 0.15, 0]);
   }
@@ -104,7 +105,7 @@ export default function P430(api) {
   const tm = T('man');
   const inlets = manPorts(S).map(({ tip, dir }) => ({ tip: tm.pt(tip), dir: tm.dir(dir) }));
   // Culasse −60° → arrivée la plus proche du fond bombé ; centrale → seconde ; +60° → coude 45°.
-  [[0, 0, [0.5, 1, 0.1]], [1, 1, [0.4, 1, 0.25]], [2, 2, [0.1, 1, 0.4]]].forEach(([i, k, sag]) => {
+  [[0, 0, [0.6, 0.8, 0.1]], [1, 1, [0.7, 0.7, 0.3]], [2, 2, [0.5, 0.7, 0.5]]].forEach(([i, k, sag]) => {
     const a = discharge[i], b = inlets[k];
     P('23', S.hose(hosePath(api, a.tip, a.dir, b.tip, b.dir, 50 * I(1), { sag, lead: 0.1 }), R24), [0, 0.2, 0.25]);
   });

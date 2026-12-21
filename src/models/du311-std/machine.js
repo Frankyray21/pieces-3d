@@ -5,11 +5,13 @@
 // (P012) et finition (P020). La roue, la télécommande ERIS sur trépied et le
 // câble CAN livrés avec la machine sont posés au sol à droite, comme sur la
 // vue de la page 10. Repère machine : voir layout.js.
-import { M, WHEEL, wheel, body, flex } from './layout.js';
+import { M, WHEEL, body, flex } from './layout.js';
 import { SLIDE, MCP } from './slide.js';
 import { FEED } from './feed.js';
 import { decal as isoDecal } from './decals.js';
+import { eris } from './eris.js';
 import { cheminBoucle, ALVEOLES } from './parts/P104.js';
+import { wheel1200 } from './parts/_carrier.js';
 import { cheminDTH } from './parts/P138.js';
 
 // Position de l'avance : barres de guidage du cadre du carrousel dans les
@@ -27,19 +29,7 @@ export function feedToMachine([x, y, z]) {
  * de la machine sur la vue générale. Reprise telle quelle par le simulateur de la DU311-T (même télécommande).
  */
 export function erisSurTrepied(S) {
-  const { box, cyl, tube, at, group } = S;
-  return group(
-    ...[0, 1, 2].map((i) => {
-      const a = (i / 3) * Math.PI * 2;
-      const foot = [1.55 + Math.cos(a) * 0.32, 0, 2.1 + Math.sin(a) * 0.32];
-      return tube([foot, [1.55, 0.78, 2.1]], 0.012, 'steel', { sharp: true, seg: 2 });
-    }),
-    at(box(0.12, 0.04, 0.12, 'darkSteel'), [1.55, 0.8, 2.1]),
-    at(box(0.36, 0.22, 0.12, 'safety', { r: 0.02 }), [1.55, 0.95, 2.1], [0.5, 0, 0]),
-    at(box(0.26, 0.14, 0.01, 'black'), [1.55, 0.99, 2.17], [0.5, 0, 0]),
-    ...[1, -1].map((s) => tube([[1.55 + s * 0.19, 0.86, 2.06], [1.55 + s * 0.22, 1.08, 2.0], [1.55 + s * 0.1, 1.14, 1.98]], 0.01, 'black', { seg: 10 })),
-    ...[-0.08, 0.08].map((dx) => at(cyl(0.012, 0.04, 'black'), [1.55 + dx, 1.08, 2.04])),
-  );
+  return S.at(eris(S), [1.55, 0, 2.1]);
 }
 
 /** Câble CAN composite de 50 pi de la télécommande ERIS, enroulé au sol. */
@@ -53,7 +43,7 @@ export function cableCAN(S) {
 }
 
 export function P010(api) {
-  const { box, cyl, torus, tube, at, group } = api.S;
+  const { at } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
 
   // 11 — porteur, 9 — pont arrière, 10 — glissière (tous dans le repère machine)
@@ -79,7 +69,7 @@ export function P010(api) {
 
   // Livrés avec la machine, posés au sol à droite : 3 roue 12.00-20, 5 télécommande
   // ERIS sur trépied, 4 câble CAN composite 50 pi enroulé
-  P('3', at(wheel(api.S, { side: 1 }), [0.55, WHEEL.r, 1.85], [0, 0.35, 0]), [0, 0, 0.8]);
+  P('3', at(wheel1200(api, { side: 1 }), [0.55, WHEEL.r, 1.85], [0, 0.35, 0]), [0, 0, 0.8]);
   P('5', erisSurTrepied(api.S), [0, 0.3, 0.6]);
   P('4', cableCAN(api.S), [0.3, 0, 0.6]);
   return { view: { dir: [1.05, 0.55, 1.3] } };
@@ -91,24 +81,24 @@ export function P010(api) {
 // tube porte-documents.
 export function P020(api) {
   const { THREE } = api;
-  const { box, cyl, tube, torus, at, group } = api.S;
+  const { box, cyl, ring, tube, extrude, merged, at, group } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const C = M.cab;
   const F = feedToMachine;
 
   // 1 — danger poussière, 2 — danger émissions diesel (85 x 140 mm, bilingues, côté droit
   // du capot moteur) : bandeau rouge « DANGER », pictogramme, texte
-  P('1', at(isoDecal(api.S, 'D', 'air', 0.085, 0.14), [-1.45, 1.6, 0.9805]), [0, 0, 0.3]);
-  P('2', at(isoDecal(api.S, 'D', 'flame', 0.085, 0.14), [-1.6, 1.6, 0.9805]), [0, 0, 0.3]);
+  P('1', at(isoDecal(api.S, 'D', 'air', 0.085, 0.14), [-1.375, 1.6, 0.9805]), [0, 0, 0.3]);
+  P('2', at(isoDecal(api.S, 'D', 'flame', 0.085, 0.14), [-1.48, 1.6, 0.9805]), [0, 0, 0.3]);
   // 9 — trousse d'autocollants ISO (P022) : pictogrammes posés sur la machine
   P('9', api.sub('P022'), [0, 0, 0]);
   // 10 — autocollant des commandes de conduite (pupitre de la cabine)
-  P('10', at(box(0.12, 0.003, 0.18, 'white'), [-0.3, M.frameTop + 0.752, 0.45]), [0, 0.3, 0]);
+  P('10', at(box(0.12, 0.003, 0.18, 'white'), [-0.3, 1.6265, 0.45]), [0, 0.3, 0]);
   // 4 — boutons en plastique (verrous des portes du capot moteur)
   for (const x of [-2.6, -2.2, -1.8, -1.4]) {
     P('4', group(
-      at(cyl(0.02, 0.012, 'black', { axis: 'z', seg: 12 }), [x, 1.3, -0.998]),
-      at(cyl(0.012, 0.014, 'black', { axis: 'z', seg: 12 }), [x, 1.3, -0.985]),
+      at(cyl(0.02, 0.012, 'black', { axis: 'z', seg: 12 }), [x, 1.235, -0.998]),
+      at(cyl(0.012, 0.014, 'black', { axis: 'z', seg: 12 }), [x, 1.235, -0.985]),
     ), [0, 0, -0.35]);
   }
   // 11 — tube porte-documents (taille « D ») sur la paroi arrière de la cabine
@@ -117,73 +107,93 @@ export function P020(api) {
     at(cyl(0.04, 0.03, 'black'), [C.x0 + 0.04, M.frameTop + 0.83, 0.8]),
   ), [-0.3, 0.2, 0]);
 
-  // 3 — boyau d'air 1,5 po x 170 po : du réservoir tampon de la glissière au pied de l'avance
-  const dthFoot = F([FEED.dth[6][0], FEED.dth[6][1] - 0.05, FEED.dth[6][2]]);
-  P('3', flex(api.S, [[2.6, 1.34, 0.39], [2.62, 1.45, 0.7], [3.1, 1.0, 1.0], [3.55, 0.6, 0.95], [dthFoot[0], dthFoot[1] - 0.06, dthFoot[2]]],
-    ['front', 'front', 'front', ['front', 'ext', 0.6], 'ext'], 0.026, 'black', { seg: 48 }), [0.3, -0.2, 0.4]);
+  // 3 — boyau d'air 1,5 po x 170 po : de la bride de sortie de la tuyauterie d'air (P192) à l'émerillon du collecteur de
+  // la boucle (P106, collier et bride de sécurité de P104). Il descend devant la jambe de stabilisateur droite, pend
+  // sous le cadre basculant (réserve pour les mouvements de l'avance) et remonte droit dans l'émerillon.
+  const AIRF = [[3.07, 0.845, 0.417], [3.07, 0.93, 0.5], [3.075, 0.96, 0.62], [3.09, 0.87, 0.79], [3.13, 0.65, 0.95], [3.23, 0.38, 1.07], [3.4, 0.22, 1.1],
+    [3.59, 0.27, 1.1], [3.73, 0.55, 1.07], [3.76, 1.0, 1.02], [3.7, 1.45, 0.96], [3.615, 1.83, 0.87], [3.594, 2.0, 0.85], [3.594, 2.165, 0.85]];
+  const AIRB = ['front', 'front', 'front', 'front', ['front', 'ext', 0.15], ['front', 'ext', 0.35], ['front', 'ext', 0.5], ['front', 'ext', 0.65], ['front', 'ext', 0.85], 'ext', 'ext', 'ext', 'ext', 'ext'];
+  P('3', flex(api.S, AIRF, AIRB, 0.026, 'hose', { seg: 96 }), [0.3, -0.2, 0.4]);
   // 8 — gaine de protection sur le boyau DTH, près de l'émerillon
   const DTH = cheminDTH();
   const tdTop = F(DTH.pts[0]);
   const sockEnd = F(DTH.pts[1]);
   P('8', body('feed', tube([[tdTop[0], tdTop[1] + 0.012, tdTop[2]], sockEnd], DTH.r + 0.006, 'charcoal', { sharp: true, seg: 2 })), [0.3, 0.3, 0]);
   // 5 / 6 — sangles 8 po (18) et 20 po (18), 7 — colliers de boyaux (25), répartis le long
-  // des boyaux : corps mobile interpolé entre « ext » et « feed » comme le boyau qu'ils serrent
+  // des boyaux : corps mobile interpolé entre « ext » et « feed » comme le boyau qu'ils serrent.
+  // Position et direction prises sur la même courbe lissée que le boyau (S.tube), pas sur la ligne brisée de ses points.
   const wOf = (b) => (b === 'feed' ? 1 : b === 'ext' ? 0 : b[2]);
   const bOf = (w) => (w > 0.995 ? 'feed' : w < 0.005 ? 'ext' : ['ext', 'feed', w]);
   const spread = (pts, bodies, n, t0 = 0, t1 = 1) => {
-    const seg = pts.slice(1).map((p, i) => Math.hypot(...p.map((v, k) => v - pts[i][k])));
-    const total = seg.reduce((a, l) => a + l, 0);
+    const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'catmullrom', 0.5);
     return Array.from({ length: n }, (_, j) => {
-      let d = (t0 + ((t1 - t0) * (j + 0.5)) / n) * total, i = 0;
-      while (i < seg.length - 1 && d > seg[i]) d -= seg[i++];
-      const t = d / seg[i], a = pts[i], b = pts[i + 1];
-      const w = wOf(bodies[i]) + (wOf(bodies[i + 1]) - wOf(bodies[i])) * t;
-      return { p: a.map((v, k) => v + (b[k] - v) * t), d: b.map((v, k) => v - a[k]), b: bOf(w) };
+      const t = c.getUtoTmapping(t0 + ((t1 - t0) * (j + 0.5)) / n);
+      const k = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1))), f = t * (pts.length - 1) - k;
+      const w = wOf(bodies[k]) + (wOf(bodies[k + 1]) - wOf(bodies[k])) * f;
+      return { p: c.getPoint(t).toArray(), d: c.getTangent(t).toArray(), b: bOf(w) };
     });
   };
-  // sangle auto-agrippante : boucle à plat autour du faisceau, patte et boucle de serrage
-  const strap = ({ p, d, b }, r, w) => {
-    const g = group(
-      torus(r, 0.0035, 'black', { axis: 'y' }),
-      at(box(0.022, 0.006, w, 'black'), [r + 0.008, 0, 0]),
-      at(box(0.012, 0.008, w * 0.8, 'charcoal'), [r + 0.002, 0, 0]),
-    );
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...F(d).map((v, k) => v - F([0, 0, 0])[k])).normalize());
+  const F0 = F([0, 0, 0]), dirM = (v) => new THREE.Vector3(...F(v).map((a, k) => a - F0[k])).normalize();
+  // Pose un objet dessiné autour de +Y sur le boyau : Y le long du boyau, X vers la face avant de la boucle (x de l'avance).
+  const surBoyau = (g, { p, d, b }, ex = [1, 0, 0]) => {
+    const y = dirM(d), x = dirM(ex).addScaledVector(y, -dirM(ex).dot(y)).normalize();
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, x.clone().cross(y)));
     g.position.set(...F(p));
     return body(b, g);
   };
+  // Sangle auto-agrippante : bande plate serrée sur le boyau (r) ou sur deux boyaux côte à côte (demi-entraxe e), bout
+  // rabattu sur la bande.
+  const strap = (r, e, w) => {
+    const oval = (R, n = 12) => [...Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + (i / n) * Math.PI; return [e + Math.cos(a) * R, Math.sin(a) * R]; }),
+      ...Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI / 2 + (i / n) * Math.PI; return [-e + Math.cos(a) * R, Math.sin(a) * R]; })];
+    const ep = 0.0024;
+    const bande = extrude(oval(r + ep), w, 'plastic', { holes: [oval(r + 0.0002).reverse()] });
+    const bout = extrude([...oval(r + 2 * ep, 12).slice(2, 10), ...oval(r + ep, 12).slice(2, 10).reverse()], w * 0.96, 'plastic');
+    const m = merged([bande, bout], 'plastic');
+    m.rotation.x = Math.PI / 2;
+    return group(m);
+  };
   // Les sangles serrent les vrais boyaux : ceux de la boucle (P104, tenus par ses peignes) et le boyau DTH (P138).
   const { xs, dia } = ALVEOLES;
-  const xPaire = (xs[3] + xs[4]) / 2, rPaire = (xs[4] - xs[3]) / 2 + dia[3] / 2 + 0.004;
+  const xPaire = (xs[3] + xs[4]) / 2, ePaire = (xs[4] - xs[3]) / 2, rPaire = dia[3] / 2 * 0.97;
   const [L, LB] = cheminBoucle(xPaire);
   const H = DTH.pts, HB = DTH.bods;
   // 5 — 8 po : les deux boyaux de 3/4 po du milieu de la boucle, serrés ensemble entre les peignes
-  spread(L, LB, 18, 0.06, 0.94).forEach((c) => P('5', strap(c, rPaire, 0.02), [0.2, 0, 0.3]));
+  spread(L, LB, 18, 0.06, 0.94).forEach((c) => P('5', surBoyau(strap(rPaire, ePaire, 0.02), c), [0.2, 0, 0.3]));
   // 6 — 20 po : boyau DTH (doublée autour du boyau)
-  spread(H, HB, 18, 0.06, 0.94).forEach((c) => P('6', strap(c, DTH.r + 0.006, 0.025), [0.2, 0, 0.45]));
-  // 7 — colliers de boyaux : bas du boyau DTH (8, sur le mât), flexibles hydrauliques le long
-  // des flancs du châssis avant (2 × 7, collier en « P » vissé), boyau d'air 1,5 po (3)
-  const pclip = (r, mat = 'steel') => group(
-    torus(r, 0.005, mat, { axis: 'x' }),
-    at(box(0.004, 0.012, 0.035, mat), [0, -r - 0.004, r * 0.5]),
-    at(cyl(0.005, 0.008, 'zinc', { axis: 'y', seg: 8 }), [0, -r - 0.012, r * 0.5 + 0.008]),
-  );
-  spread(H.slice(6), HB.slice(6), 8).forEach(({ p, d }) => {
-    const g = pclip(DTH.r + 0.005);
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...F(d).map((v, k) => v - F([0, 0, 0])[k])).normalize());
-    g.position.set(...F(p));
-    P('7', body('ext', g), [0.2, 0, 0.55]);
+  spread(H, HB, 18, 0.06, 0.94).forEach((c) => P('6', surBoyau(strap(DTH.r, 0, 0.025), c, [0, 0, 1]), [0.2, 0, 0.45]));
+  // 7 — colliers de boyaux : bas du boyau DTH (8, sur le mât), flexibles de
+  // translation du châssis arrière (14), boyau d'air 1,5 po (3)
+  const pclip = (r, mat = 'zinc') => group(merged([
+    ring(r + 0.0022, r + 0.0002, 0.014, mat, { axis: 'x', seg: 24 }),
+    box(0.014, 0.022, 0.003, mat, { pos: [0, -r - 0.0105, 0] }),
+    at(cyl(0.0045, 0.014, mat, { axis: 'z', seg: 8 }), [0, -r - 0.014, 0], [Math.PI / 2, 0, 0]),
+  ], mat));
+  spread(H, HB, 8, 0.62, 0.97).forEach((c) => {
+    const g = pclip(DTH.r);
+    g.rotation.z = Math.PI / 2; // axe du collier (X) le long du boyau (Y)
+    P('7', surBoyau(group(g), c), [0.2, 0, 0.55]);
   });
-  for (const zs of [1, -1]) {
-    for (let k = 0; k < 7; k++) {
-      const g = pclip(0.03);
-      g.position.set(0.3 + k * 0.28, 0.9, zs * (M.frameZ + 0.035));
-      if (zs < 0) g.rotateX(Math.PI);
-      P('7', body('front', g), [0, 0, zs * 0.3]);
-    }
+  // points et directions relevés sur les flexibles 1 1/4 po du bloc de translation (P220 rep. 8, 9 et 10)
+  for (const [p, d] of [
+    [[-2.232, 1.003, -0.527], [0.73, -0.2, 0.65]], [[-1.928, 0.991, -0.364], [0.97, 0.16, 0.19]], [[-1.586, 1.066, -0.319], [0.97, 0.19, 0.17]],
+    [[-1.254, 1.098, -0.209], [0.92, 0.03, 0.39]], [[-0.932, 1.104, -0.067], [0.91, 0.03, 0.42]],
+    [[-2.191, 0.958, -0.52], [0.64, -0.47, 0.6]], [[-1.911, 0.826, -0.35], [0.93, -0.32, 0.19]], [[-1.566, 0.738, -0.349], [0.98, -0.21, -0.03]],
+    [[-1.225, 0.654, -0.295], [0.92, -0.25, 0.3]], [[-0.912, 0.58, -0.144], [0.8, -0.19, 0.57]],
+    [[-1.359, 1.193, -0.571], [-0.22, -0.91, -0.35]], [[-1.558, 1.037, -0.656], [-0.98, -0.11, -0.19]], [[-1.845, 1.035, -0.699], [-0.99, 0.05, -0.12]],
+    [[-2.134, 1.05, -0.716], [-0.99, 0.11, 0]],
+  ]) {
+    const g = pclip(0.0191);
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), new THREE.Vector3(...d).normalize());
+    g.position.set(...p);
+    P('7', g, [0, 0.2, -0.2]);
   }
-  for (const p of [[2.6, 1.34, 0.39], [2.61, 1.39, 0.55], [2.62, 1.45, 0.7]]) {
-    P('7', body('front', at(pclip(0.03), p)), [0.2, 0.2, 0.3]);
+  // (boyau d'air de forage : points déjà dans le repère machine)
+  for (const i of [3, 9, 11]) {
+    const g = pclip(0.026), d = new THREE.Vector3(...AIRF[i + 1]).sub(new THREE.Vector3(...AIRF[i - 1])).normalize();
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d);
+    g.position.set(...AIRF[i]);
+    P('7', body(AIRB[i], g), [0.2, 0.2, 0.3]);
   }
   return { view: { dir: [1.1, 0.6, 1.2] } };
 }

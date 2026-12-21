@@ -298,7 +298,7 @@ export default function P292(api) {
     // moyeux planétaires (tournent avec la roue) : bride, couvercle, vis, bouchon de vidange
     for (const s of [1, -1]) {
       const hub = group(
-        L(S, [[0.08, 0.72], [0.17, 0.72], [0.17, 0.755], [0.205, 0.765], [0.205, 0.797], [0.105, 0.797], [0.105, 0.86], [0.095, 0.87], [0, 0.87]].map(([r, z]) => [r / 0.0254, z / 0.0254]), 'castIron', 22, { axis: s > 0 ? 'z' : '-z', pos: [x, yA, 0] }),
+        L(S, [[0.08, 0.72], [0.17, 0.72], [0.17, 0.755], [0.205, 0.765], [0.205, 0.797], [0.105, 0.797], [0.105, 0.862], [0.1, 0.868], [0.094, 0.87], [0, 0.87]].map(([r, z]) => [r / 0.0254, z / 0.0254]), 'castIron', 72, { axis: s > 0 ? 'z' : '-z', pos: [x, yA, 0] }),
         merged(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return put(THREE, hb(S, 0.375, 0.75), [x + Math.cos(a) * 0.085, yA + Math.sin(a) * 0.085, s * 0.862], [0, 0, s]); }), 'zinc'),
         put(THREE, orbPlug(S, THREE, 8), [x + 0.05, yA, s * 0.872], [0, 0, s]),
       );

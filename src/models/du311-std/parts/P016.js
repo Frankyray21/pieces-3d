@@ -200,10 +200,11 @@ export default function P016(api) {
   P('31', flex(S, [out(teeOuts[0]), [-2.5, 0.96, 0.1], [-0.9, 0.92, -0.2], [0.0, 0.9, -0.3], [UT.front[0] - 0.05, UT.front[1], UT.front[2]]],
     ['chassis', 'chassis', 'chassis', 'front', 'front'], 0.0095, 'hose', { seg: 48 }), [0, -0.1, 0]);
   P('32', H([out(teeOuts[2]), [-3.2, 1.35, 0.45], [-2.9, 1.5, 0.4], [UT.rear[0] - 0.05, UT.rear[1], UT.rear[2]]]), [0, 0.1, 0]);
+  // (buses hautes : le flexible reste sous la tôle du capot)
   const toNozzle = (n) => {
     const t = UT[n.t];
     const e = [n.p[0] - n.d[0] * 0.05, n.p[1] - n.d[1] * 0.05, n.p[2] - n.d[2] * 0.05];
-    const mid = [(t[0] + e[0]) / 2, Math.max(t[1], e[1]) + 0.04, (t[2] + e[2]) / 2];
+    const mid = [(t[0] + e[0]) / 2, n.p[1] > 1.8 ? n.p[1] - 0.06 : Math.max(t[1], e[1]) + 0.04, (t[2] + e[2]) / 2];
     return F(H([[t[0] + 0.04, t[1], t[2]], mid, e]), n.f);
   };
   const order = [[4, '33'], [5, '34'], [2, '35'], [3, '36'], [0, '37'], [1, '38']];

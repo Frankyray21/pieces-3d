@@ -311,13 +311,13 @@ export function wheel1200(api, { side = 1 } = {}) {
     [0.236, -wr + 0.012], [rr - 0.004, -wr], [rr + 0.03, -wr - 0.004], [rr + 0.034, -wr + 0.008], [rr + 0.006, -wr + 0.016],
     [rr - 0.004, -wr + 0.04], [0.238, -wr + 0.05], [0.238, wr - 0.03], [rr - 0.004, wr - 0.02], [rr + 0.006, wr - 0.012],
     [rr + 0.034, wr - 0.008], [rr + 0.03, wr + 0.004], [rr - 0.004, wr], [0.236, wr - 0.012], [0.232, wr - 0.03], [0.232, -wr + 0.03], [0.236, -wr + 0.012],
-  ], 'lightGrey', { axis: 'z', seg: 32 }));
-  g.add(at2(S.lathe([[rr - 0.006, -0.006], [rr + 0.008, -0.006], [rr + 0.008, 0.006], [rr - 0.006, 0.006], [rr - 0.006, -0.006]], 'lightGrey', { axis: 'z', seg: 32 }), [0, 0, side * (wr - 0.022)]));
+  ], 'lightGrey', { axis: 'z', seg: 88 }));
+  g.add(at2(S.lathe([[rr - 0.006, -0.006], [rr + 0.008, -0.006], [rr + 0.008, 0.006], [rr - 0.006, 0.006], [rr - 0.006, -0.006]], 'lightGrey', { axis: 'z', seg: 88 }), [0, 0, side * (wr - 0.022)]));
   // Voile : disque embouti à 10 trous de goujon Ø 26 mm (cercle 335 mm), 6 aérations, alésage central
   const zd = -side * 0.055;
   const holes = [];
   for (let i = 0; i < 6; i++) { const a = ((i + 0.5) / 6) * Math.PI * 2; holes.push([Math.cos(a) * 0.205, Math.sin(a) * 0.205, 0.024]); }
-  const disc = S.extrude(ring2D(0.236, 32), 0.016, 'lightGrey', { holes: [[0, 0, 0.11], ...holes] });
+  const disc = S.extrude(ring2D(0.236, 48), 0.016, 'lightGrey', { holes: [[0, 0, 0.11], ...holes] });
   disc.position.z = zd;
   g.add(disc);
   // goujons et écrous de roue (côté extérieur du voile), valve de gonflage

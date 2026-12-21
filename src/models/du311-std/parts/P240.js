@@ -11,7 +11,7 @@
 // soulevée par deux vérins à gaz (3) sur pivots (29) et réglages (28),
 // équerre de support (14), béquille (15) et son pivot (16), tirant (33),
 // verrou (34) et rondelle d'appui (35) de rabattement ; portes latérales
-// droite (18) et gauche (19) à persiennes, articulées en haut sur les
+// droite (18) et gauche (19) à grille « brique » et poignée à palette, articulées en haut sur les
 // poutres, vérins à gaz 500 mm (5) sur consoles (25), chaînes de retenue sur
 // manilles (7), gâches (4) sur platines (10) ; joint de porte (13) et sa
 // contre-plaque (12) le long du bord avant contre la cabine, joint (26) et
@@ -28,6 +28,7 @@
 // vues des pages 240 à 244 et 252, quincaillerie d'après la liste.
 import { M } from '../layout.js';
 import { HC, AIR, IN, u, bolt, nut, washer, washerT, pose, tBoltClamp, fitElbow, fitStraight } from './_engine.js';
+import { bricks, sheetGeo, meshOf, rrect, paddleHandle } from './_reara.js';
 
 export default function P240(api) {
   const { THREE, S } = api;
@@ -130,20 +131,22 @@ export default function P240(api) {
   ], 'black')), [0.3, 0, -0.1]);
 
   // ================================================================ portes latérales 18 (droite) et 19 (gauche)
-  // Tôle verticale à grille de persiennes, dessus cintré jusqu'à la charnière
+  // Tôle verticale à grille ajourée, dessus cintré jusqu'à la charnière
   // continue sur la poutre, retours d'extrémités et bas, raidisseurs, serrures.
   const RC = 0.18, YV = BY1 + 0.015 - RC; // rayon du cintrage, haut de la partie verticale
+  // Grilles « brique » de la page 240 : porte droite (18) au milieu, tôle pleine vers la cabine ; porte gauche (19) sur
+  // presque toute la longueur, les rangées du bas arrêtées avant la poignée. Poignée à palette encastrée en bas, près
+  // du chant libre (avant).
+  const PH = [-1.35, 1.275]; // centre de la poignée (x, y)
   const doorBody = (s) => {
     const L = X1 - X0 - 0.01, xa = X0 + 0.005;
-    const slots = [], blades = [];
-    for (let r = 0; r < 10; r++) for (let c = 0; c < 6; c++) {
-      const xc = -2.6 + c * 0.11 + (r % 2) * 0.055, yc = 1.3 + r * 0.042;
-      if (xc > -1.98) continue;
-      slots.push(rect(xc - 0.045, yc - 0.011, xc + 0.045, yc + 0.011));
-      blades.push(box(0.09, 0.003, 0.016, 'lightGrey', { pos: [xc, yc + 0.005, s * (ZW - 0.01)], rot: [s * 0.7, 0, 0] }));
-    }
-    const plate = sheet(rect(xa, YB, xa + L, YV), slots, 0.003, 'lightGrey');
+    const grille = s > 0 ? bricks(-2.52, 1.27, 0.88, 0.47) : [...bricks(-2.63, 1.27, 1.12, 0.23), ...bricks(-2.63, 1.51, 1.38, 0.23)];
+    const cuvette = rrect(3.9 * IN, 2.7 * IN, 0.25 * IN, 4, PH[0], PH[1]);
+    const plate = S.merged([meshOf(api, [sheetGeo(THREE, rect(xa, YB, xa + L, YV), [...grille, cuvette], 0.003, { bevel: false, curve: 4 })], 'lightGrey', 0.35)], 'lightGrey');
     plate.position.z = s > 0 ? ZW - 0.003 : -ZW;
+    const palette = paddleHandle(api);
+    palette.position.set(PH[0], PH[1], s * ZW);
+    if (s < 0) palette.rotation.y = Math.PI;
     // Dessus cintré : profil (z, y) extrudé selon X.
     const arc = [];
     for (let i = 0; i <= 10; i++) {
@@ -159,15 +162,17 @@ export default function P240(api) {
     const ret = [
       box(L, 0.003, 0.035, 'lightGrey', { pos: [xa + L / 2, YB + 0.0015, s * (ZW - 0.0175)] }),
       ...[xa + 0.0015, xa + L - 0.0015].map((x) => box(0.003, YV - YB, 0.035, 'lightGrey', { pos: [x, (YB + YV) / 2, s * (ZW - 0.0175)] })),
-      ...[-2.4, -1.85, -1.4].map((x) => box(0.03, YV - YB - 0.04, 0.02, 'lightGrey', { pos: [x, (YB + YV) / 2, s * (ZW - 0.013)] })),
+      // raidisseurs verticaux : de part et d'autre de la grille
+      ...(s > 0 ? [-2.57, -1.59, -1.2] : [-2.69, -1.2]).map((x) => box(0.03, YV - YB - 0.04, 0.02, 'lightGrey', { pos: [x, (YB + YV) / 2, s * (ZW - 0.013)] })),
+      box(L - 0.02, 0.02, 0.016, 'lightGrey', { pos: [xa + L / 2, 1.758, s * (ZW - 0.011)] }),
     ];
-    // Serrures à quart de tour (pênes intérieurs) et poignée encastrée.
+    // Serrures à quart de tour (pênes intérieurs).
     const lock = [];
-    for (const x of [-2.6, -2.2, -1.8, -1.4]) lock.push(box(0.03, 0.04, 0.02, 'darkSteel', { pos: [x, 1.3, s * (ZW - 0.013)] }));
+    for (const x of [-2.6, -2.2, -1.8, -1.4]) lock.push(box(0.03, 0.04, 0.02, 'darkSteel', { pos: [x, 1.235, s * (ZW - 0.013)] }));
     const hinge = [];
     for (let i = 0; i < 16; i++) hinge.push(cyl(0.0065, L / 16 - 0.002, 'zinc', { axis: 'x', seg: 10, pos: [xa + (i + 0.5) * L / 16, BY1 + 0.006, s * (BZ + 0.004)] }));
     hinge.push(box(L, 0.002, 0.03, 'zinc', { pos: [xa + L / 2, BY1 + 0.001, s * (BZ - 0.012)] }));
-    return group(plate, top, merged([...blades, ...ret], 'lightGrey'), merged(lock, 'darkSteel'), merged(hinge, 'zinc'));
+    return group(plate, top, merged(ret, 'lightGrey'), merged(lock, 'darkSteel'), merged(hinge, 'zinc'), palette);
   };
   P('18', doorBody(1), [0, 0.15, 0.45]);
   P('19', doorBody(-1), [0, 0.15, -0.45]);
