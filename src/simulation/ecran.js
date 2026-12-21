@@ -876,7 +876,8 @@ function monter(app, id, options, relancer) {
   emettre('pret', {
     id, M, INFO, m, sc, qualite, sons,
     enPause: () => pause,
-    mettrePause(on) { pause = !!on; enAttente = false; majLecture(); },
+    // (une pause de plus, bilan ou défi, garde l'attente du pas à pas : « Continuer » reprend l'étape au lieu de la sauter)
+    mettrePause(on) { pause = !!on; if (!pause) enAttente = false; majLecture(); },
     aller, vue, allerVue,
     get demo() { return demo; },
     get coupe() { return coupe; },
