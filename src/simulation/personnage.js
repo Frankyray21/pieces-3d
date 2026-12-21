@@ -164,6 +164,19 @@ function rentrerSousCol(geo) {
 // des places nominales. Valeurs non validées : D_REJOINT, ARRET, LEVE_REJOINT, LEVE_PAS (m), ANTICIPE (s de virage d'avance).
 const TOUR_PAS = 0.7; // m de pas par radian tourné : un pas (demi-cycle de 1,15 m) pour 45° environ, valeur non validée
 const D_REJOINT = 0.45, ARRET = 0.25, LEVE_REJOINT = 0.045, LEVE_PAS = 0.05, ANTICIPE = 0.15, V_PIED = 3.7;
+// Pied levé qui descend une marche (P.desc, allure) : chemin en L, d'abord au-dessus de sa place (part S_DESC du chemin),
+// puis à la verticale, à vitesse lissée sur tout le chemin (sinon il franchissait le bord à la fin du pas et tombait de
+// 25 cm en deux images, la semelle se posant au ras du bord). Place nominale qui saute en plein pas (l'appelant change
+// de sens ou de cap d'une image à l'autre) de plus de SAUT_NOM m : le saut est compensé (P.cx, P.cz) puis résorbé en
+// douceur de l'image d'avant jusqu'à la pose, au lieu d'être fait en une image. Même place d'arrivée (au mm près).
+// Valeurs non validées.
+const S_DESC = 0.4, Q_DESC = 0.3, SAUT_NOM = 0.06;
+/** Descente d'une marche, pied i levé (P.desc) : avancement du chemin en L (0 → 1, lissé) depuis le lever, et ses deux
+ *  parts : horizontale (fh) puis verticale (fv). */
+function cheminDesc(P, q) {
+  const s = lisse01(borne((q - P.q0) / (1 - P.q0)));
+  return { fh: borne(s / S_DESC), fv: borne((s - S_DESC) / (1 - S_DESC)) };
+}
 const angleRamene = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 /** État d'une image : continuité, vitesse de virage lissée (out.virage, rad/s, + vers la gauche), temps à l'arrêt. */
 function etatPas(out, t, d, cap) {
@@ -189,7 +202,7 @@ function etatPas(out, t, d, cap) {
 function ancrer(s, i, x, z, cap, leve, q, t, A, rho, r) {
   const P = s.pieds[i];
   const yawPose = cap + borne(s.virage * ANTICIPE, -0.4, 0.4); // posé déjà tourné vers la nouvelle direction
-  if (P.mode === -1) { P.x = P.lx = x; P.z = P.lz = z; P.yaw = cap; P.mode = leve ? 1 : 0; P.ox = P.oz = P.oyaw = 0; P.q0 = q; }
+  if (P.mode === -1) { P.x = P.lx = x; P.z = P.lz = z; P.yaw = cap; P.mode = leve ? 1 : 0; P.ox = P.oz = P.oyaw = 0; P.q0 = q; P.cx = P.cz = 0; P.cq = P.qqp = 0; P.jx = undefined; P.desc = false; }
   r.haut = 0; P.nx = x; P.nz = z;
   // arrêté, pieds écartés ou de travers : le pied le plus loin de sa place vient se poser à côté de l'autre
   if (s.arret > ARRET && A < 0.01 && s.rejoint < 0 && i === 0) { // (A nul : il ne va pas repartir)
@@ -213,9 +226,20 @@ function ancrer(s, i, x, z, cap, leve, q, t, A, rho, r) {
     return r;
   }
   if (leve && P.mode !== 0 || leve && s.arret === 0 && !P.fini) {
-    if (P.mode === 0) { P.ox = P.x - x; P.oz = P.z - z; P.oyaw = angleRamene(P.yaw - cap); P.q0 = q; P.mode = 1; P.lx = P.x; P.lz = P.z; P.tm = 0; }
-    const qq = borne((q - P.q0) / (1 - P.q0)), w = lisse01(qq);
-    r.x = x + P.ox * (1 - w); r.z = z + P.oz * (1 - w); r.yaw = cap + P.oyaw * (1 - w) + (yawPose - cap) * w;
+    if (P.mode === 0) { P.ox = P.x - x; P.oz = P.z - z; P.oyaw = angleRamene(P.yaw - cap); P.q0 = q; P.mode = 1; P.lx = P.x; P.lz = P.z; P.tm = 0; P.jx = undefined; P.cx = P.cz = 0; P.cq = P.qqp = 0; }
+    // (arrêté en l'air : chemin de descente et compensation retirés en 0,2 s, il se pose là où il se serait posé sans eux)
+    const ka = borne(1 - s.arret / 0.2), qq = borne((q - P.q0) / (1 - P.q0));
+    const wy = lisse01(qq); // (orientation : comme sans chemin de descente, la place calée au bord en dépend)
+    let w = wy;
+    if (P.desc) w += (cheminDesc(P, q).fh - w) * ka;
+    // (saut de la place nominale : compensation reprise à l'image d'avant, résorbée à la dernière image avant la pose,
+    // estimée d'après l'avance du pas à cette image, dqq)
+    const dqq = Math.max(0, qq - P.qqp), gc = (u) => 1 - lisse01((u - P.cq) / Math.max(1e-3, 1 - dqq - P.cq));
+    if (P.jx !== undefined && Math.hypot(P.jx, P.jz) > SAUT_NOM && qq < 1) {
+      const g0 = gc(P.qqp); P.cx = P.cx * g0 - P.jx; P.cz = P.cz * g0 - P.jz; P.cq = P.qqp;
+    }
+    const gk = gc(qq); P.qqp = qq;
+    r.x = x + P.ox * (1 - w) + P.cx * gk * ka; r.z = z + P.oz * (1 - w) + P.cz * gk * ka; r.yaw = cap + P.oyaw * (1 - wy) + (yawPose - cap) * wy;
     // pied levé d'au moins LEVE_PAS pour un pas de 0,25 m ou plus (pas lents de la fin d'une marche : le pied ne frotte
     // pas le sol) ; arrêté en l'air (la phase ne bouge plus), il se pose là en 0,2 s
     P.tm = Math.max(P.tm, Math.hypot(r.x - P.lx, r.z - P.lz) + Math.hypot(x - r.x, z - r.z) + 2 * A * (1 - w));
@@ -432,8 +456,11 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
     if (!fixe) avant = 0.3 * a * Math.sin(s);
     else if (leve) {
       // pas : de −A à +A (courbe d'Hermite), vite au milieu, en douceur au départ et à l'arrivée
-      const q2 = q * q, q3 = q2 * q;
-      avant = A * (-(2 * q3 - 3 * q2 + 1) + pente * (q3 - 2 * q2 + q) + (-2 * q3 + 3 * q2) + pente * (q3 - q2));
+      // (marche descendue, P.desc : le pied arrive au-dessus de sa place plus tôt, ancrer)
+      const Pd = st && st.pieds[i].mode === 1 && st.pieds[i].desc ? st.pieds[i] : null;
+      const qh = Pd ? q + (Pd.q0 + (1 - Pd.q0) * cheminDesc(Pd, q).fh - q) * borne(1 - st.arret / 0.2) : q;
+      const q2 = qh * qh, q3 = q2 * qh;
+      avant = A * (-(2 * q3 - 3 * q2 + 1) + pente * (q3 - 2 * q2 + qh) + (-2 * q3 + 3 * q2) + pente * (q3 - q2));
       th = q < 0.5 ? -POUSSEE + (POUSSEE + RELEVE) * lisse01(q / 0.5) : RELEVE + (ATTAQUE - RELEVE) * lisse01((q - 0.5) / 0.5);
       ort = POUSSEE * (1 - lisse01(q / 0.35)); // orteils encore pliés au décollage, redressés en l'air
       // talon qui monte derrière (genou qui plie), pied qui passe bas au milieu, jambe qui se déplie vers l'avant
@@ -468,6 +495,20 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       Pa.niv = _cale.h; Pa.gele = q >= 0.6; // (gardée à partir de 60 % du pas : pas de changement tardif)
     }
     if (Pa && !leve) Pa.gele = false;
+    // (au lever du pied : descend-il une marche par un pas court, levé en milieu de pas (premier pas au redémarrage,
+    // Q_DESC) ? gardé jusqu'à la pose, ancrer ; un pas entier a le temps de franchir le bord, il n'est pas changé)
+    if (Pa && leve && (Pa.mode === 0 || Pa.mode === -1)) Pa.desc = !!sd && fixe && q >= Q_DESC && Pa.hs !== undefined && Pa.niv !== undefined && Pa.hs - Pa.niv > MARCHE_ANT;
+    // (saut de la place nominale depuis l'image précédente, à pied et temps égaux : sens des pas, cap, longueur ; pas le
+    // décalage au bord, caleBord, qui garde la semelle hors de l'arête ; ancrer)
+    const Hq = A > 1e-6 ? avant / A : 0;
+    if (Pa) {
+      Pa.jx = undefined;
+      if (leve && st.cont && Pa.pA !== undefined) {
+        const avP = Pa.pA * Hq;
+        Pa.jx = x - (p.x + Pa.pux * av * avP + Pa.pfz * Pa.pcote); Pa.jz = z - (p.z + Pa.puz * av * avP - Pa.pfx * Pa.pcote);
+      }
+      Pa.pux = ux; Pa.puz = uz; Pa.pfx = fx; Pa.pfz = fz; Pa.pA = A; Pa.pcote = cote;
+    }
     if (sd && fixe) { caleBord(sd, x, z, yawB, yawL, Pa ? Pa.niv : undefined, _cale); x += _cale.dx; z += _cale.dz; }
     if (st) { ancrer(st, i, x, z, cap, leve, q, out.t, A, rho, _pied); x = _pied.x; z = _pied.z; yaw = _pied.yaw; haut = Math.max(haut, _pied.haut); }
     // Pied levé : sa hauteur passe de celle du sol où il a quitté terre à celle du sol où il se posera, au lieu de
@@ -487,7 +528,11 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       const h1 = sol(lx, lz);
       // (marche montée : le pied est au-dessus du haut de la marche aux deux tiers du pas, avant d'y arriver ; le pied
       // levé, qui passe bas au milieu du pas, n'accroche pas le bord ; descente : il ne descend qu'après le bord)
-      h += (h0 + (h1 - h0) * lisse01(h1 > h0 ? q / 0.65 : q) - h) * Math.min(1, a * 2);
+      // (marche descendue, P.desc : il ne descend qu'une fois au-dessus de sa place, cheminDesc)
+      // (chemin suivi en entier même en marchant lentement : le pied ne suit pas le sol du bas sous lui avant d'y être)
+      const kdsc = Pp && Pp.desc && Pp.mode === 1 ? borne(1 - st.arret / 0.2) : 0;
+      const kh = h1 > h0 ? lisse01(q / 0.65) : lisse01(q) + (kdsc ? (cheminDesc(Pp, q).fv - lisse01(q)) * kdsc : 0);
+      h += (h0 + (h1 - h0) * kh - h) * (Math.min(1, a * 2) + (1 - Math.min(1, a * 2)) * kdsc);
       // (marche descendue : talon moins levé, sinon le pied tombe ensuite de la levée et de la marche à la fois, et le
       // bassin avec lui ; valeur non validée)
       kd = borne((h0 - h1) / 0.12);
