@@ -171,7 +171,7 @@ function teinte(nom, creer) {
 }
 /** Peinture bleu-gris du corps et du bouchon (relevée sur la photo). */
 const bleuGris = () => teinte('graisseur-bleu-gris', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0x4a5672, metalness: 0, roughness: 0.4, clearcoat: 0.7, clearcoatRoughness: 0.18,
+  color: 0x39435a, metalness: 0, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.18,
 }), 'paint'));
 /** Poignée en T et tige : peinture presque noire, bleutée. */
 const marine = () => teinte('graisseur-marine', () => withFinish(new THREE.MeshPhysicalMaterial({
@@ -179,10 +179,10 @@ const marine = () => teinte('graisseur-marine', () => withFinish(new THREE.MeshP
 }), 'paintDark'));
 /** Tête en fonte peinte alu, levier et biellette zingués. */
 const fonte = () => teinte('graisseur-fonte', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xd2d5d8, metalness: 0.5, roughness: 0.5,
+  color: 0xcfd3d7, metalness: 0.85, roughness: 0.42,
 }), 'cast', { fine: 0.035, wave: 0.008 }));
 const zingue = () => teinte('graisseur-zingue', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xdfe2e5, metalness: 0.55, roughness: 0.36,
+  color: 0xd6dade, metalness: 0.95, roughness: 0.27,
 }), 'machined'));
 const cuir = () => teinte('graisseur-cuir', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0x6b4a2e, metalness: 0, roughness: 0.8,

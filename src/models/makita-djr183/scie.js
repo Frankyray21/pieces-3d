@@ -16,7 +16,7 @@
 // lame vers −X, point le plus bas (avant de l'embase) à Y = 0, en mètres.
 // Les scènes de sciage (sciage.js, decoupe.js) reprennent cet assemblage et l'animent.
 import * as THREE from 'three';
-import { mat, withFinish } from '../../viewer/materials.js';
+import { withFinish } from '../../viewer/materials.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 
 const MM = 0.001;
@@ -138,6 +138,13 @@ export function geometrie(t, angle = 32) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(t.map((v) => v * MM), 3));
   return creaseNormals(geo, angle * RAD);
+}
+
+/** Sens des veines du bois (axe 0 = X, 1 = Y, 2 = Z de la géométrie), lu par la matière des scènes de sciage. */
+export function fil(geo, axe) {
+  const n = geo.getAttribute('position').count, a = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) a[i * 3 + axe] = 1;
+  return geo.setAttribute('aGrain', new THREE.BufferAttribute(a, 3));
 }
 
 /** Point de la section sec à l'angle th (0 = haut, 90° = flanc +Z), décalé de off vers l'extérieur. */
@@ -265,6 +272,91 @@ export function bande(c, s0, s1, a0, a1, ep, { na = 20, engage = 0.6 } = {}) {
   return geometrie(oriente(t));
 }
 
+/** Angle (degrés, 0 = haut, 180 = bas) du point de la section d'indice s qui se projette en (x, y) dans la vue de côté. */
+export function angleDe(c, s, x, y) {
+  const [xh, yh, xb, yb, , e] = c.en(s), dx = xh - xb, dy = yh - yb;
+  const u = Math.max(-1, Math.min(1, (2 * ((x - xb) * dx + (y - yb) * dy)) / (dx * dx + dy * dy) - 1));
+  if (Math.abs(u) < 1e-9) return 90;
+  return Math.atan2((Math.abs(u) ** -e - 1) ** (1 / e), Math.sign(u)) / RAD;
+}
+
+/**
+ * Peau posée sur une coque, en grille ni × nj : f(t, w) donne [indice de
+ * section, angle en degrés], ep(t, w) la saillie ; les bords plongent dans la
+ * coque (dessous ouvert, invisible).
+ */
+export function nappe(c, ni, nj, f, ep, engage = 0.5) {
+  const pt = (i, j, off) => { const [s, a] = f(i / ni, j / nj); return pointSection(c.en(s), a * RAD, off); };
+  const H = Array.from({ length: ni + 1 }, (_, i) => Array.from({ length: nj + 1 }, (_, j) => pt(i, j, ep(i / ni, j / nj))));
+  const t = [], tri = (a, b, d) => t.push(...a, ...b, ...d);
+  for (let i = 0; i < ni; i++) for (let j = 0; j < nj; j++) { tri(H[i][j], H[i][j + 1], H[i + 1][j + 1]); tri(H[i][j], H[i + 1][j + 1], H[i + 1][j]); }
+  const bord = [];
+  for (let j = 0; j < nj; j++) bord.push([0, j]);
+  for (let i = 0; i < ni; i++) bord.push([i, nj]);
+  for (let j = nj; j > 0; j--) bord.push([ni, j]);
+  for (let i = ni; i > 0; i--) bord.push([i, 0]);
+  bord.forEach(([i, j], k) => {
+    const [i2, j2] = bord[(k + 1) % bord.length];
+    const A = H[i][j], B = H[i2][j2], a = pt(i, j, -engage), b = pt(i2, j2, -engage);
+    tri(A, b, B); tri(A, a, b);
+  });
+  // Sens des triangles : la première face doit regarder vers l'extérieur de la coque.
+  const i = ni >> 1, j = nj >> 1, q = pt(i, j, 0), o = pt(i, j, 1), n = [o[0] - q[0], o[1] - q[1], o[2] - q[2]];
+  const k = (i * nj + j) * 18, e1 = [0, 1, 2].map((m) => t[k + 3 + m] - t[k + m]), e2 = [0, 1, 2].map((m) => t[k + 6 + m] - t[k + m]);
+  const v = (e1[1] * e2[2] - e1[2] * e2[1]) * n[0] + (e1[2] * e2[0] - e1[0] * e2[2]) * n[1] + (e1[0] * e2[1] - e1[1] * e2[0]) * n[2];
+  if (v < 0) for (let m = 0; m < t.length; m += 9) for (let h = 0; h < 3; h++) [t[m + 3 + h], t[m + 6 + h]] = [t[m + 6 + h], t[m + 3 + h]];
+  return geometrie(t);
+}
+
+/**
+ * Pièce rapportée sur un flanc : contour [[x, y], ...] de la vue de côté, en
+ * saillie de ep, bord cassé sur b ; le dessus, découpé en mailles de `pas` mm,
+ * suit le bombé de la coque (contrairement à relief, tendu entre ses bords).
+ */
+export function facette(c, contour, ep, cote = 1, { b = 0.5, pas = 6, engage = 0.6 } = {}) {
+  let pts = contour.map(([x, y]) => [x, y]);
+  if (THREE.ShapeUtils.isClockWise(pts.map(([x, y]) => new THREE.Vector2(x, y)))) pts.reverse();
+  // Bords divisés pour suivre la courbure, puis contour intérieur en retrait de b.
+  pts = pts.flatMap((p, i) => {
+    const q = pts[(i + 1) % pts.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / pas));
+    return Array.from({ length: n }, (_, k) => [p[0] + ((q[0] - p[0]) * k) / n, p[1] + ((q[1] - p[1]) * k) / n]);
+  });
+  const N = pts.length, nrm = pts.map((p, i) => { const q = pts[(i + 1) % N], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [-(q[1] - p[1]) / l, (q[0] - p[0]) / l]; });
+  const dedans = pts.map((p, i) => {
+    const m = nrm[(i + N - 1) % N], n = nrm[i], sx = m[0] + n[0], sy = m[1] + n[1], k = b / Math.max(0.35, (sx * n[0] + sy * n[1]));
+    return [p[0] + sx * k, p[1] + sy * k];
+  });
+  const P3 = ([x, y], off) => [x, y, cote * (c.z(x, y) + off)];
+  const t = [], tri = (a, d, e) => (cote > 0 ? t.push(...a, ...d, ...e) : t.push(...a, ...e, ...d));
+  const coupe = (poly, axe, lim, sens) => {
+    const out = [];
+    poly.forEach((p, i) => {
+      const q = poly[(i + 1) % poly.length], dp = sens * (p[axe] - lim), dq = sens * (q[axe] - lim);
+      if (dp >= 0) out.push(p);
+      if (dp * dq < 0) { const f = dp / (dp - dq); out.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); }
+    });
+    return out;
+  };
+  const xs = dedans.map((p) => p[0]), ys = dedans.map((p) => p[1]);
+  const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const nx = Math.max(1, Math.ceil((x1 - x0) / pas)), ny = Math.max(1, Math.ceil((y1 - y0) / pas));
+  for (let i = 0; i < nx; i++) {
+    const bande = coupe(coupe(dedans, 0, x0 + ((x1 - x0) * i) / nx, 1), 0, x0 + ((x1 - x0) * (i + 1)) / nx, -1);
+    if (bande.length < 3) continue;
+    for (let j = 0; j < ny; j++) {
+      const cel = coupe(coupe(bande, 1, y0 + ((y1 - y0) * j) / ny, 1), 1, y0 + ((y1 - y0) * (j + 1)) / ny, -1).filter((p, k, a) => { const q = a[(k + 1) % a.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6; });
+      if (cel.length < 3) continue;
+      const v2 = cel.map(([x, y]) => new THREE.Vector2(x, y));
+      for (const [p, q, r] of THREE.ShapeUtils.triangulateShape(v2, [])) tri(P3(cel[p], ep), P3(cel[q], ep), P3(cel[r], ep));
+    }
+  }
+  for (let i = 0; i < N; i++) {
+    const j = (i + 1) % N, A = P3(dedans[i], ep), B = P3(dedans[j], ep), C = P3(pts[i], ep - b * 0.8), D = P3(pts[j], ep - b * 0.8), E = P3(pts[i], -engage), F = P3(pts[j], -engage);
+    tri(A, C, D); tri(A, D, B); tri(C, E, F); tri(C, F, D);
+  }
+  return geometrie(t);
+}
+
 /**
  * Triangles (mm) d'un relief posé sur un flanc de coque : contour [[x, y], ...]
  * de la vue de côté, en saillie de ep ; cote = +1 (flanc +Z) ou −1.
@@ -323,9 +415,13 @@ function teinte(nom, params, finition = null) {
   }
   return m;
 }
-const TURQUOISE = 0x1f8390; // turquoise du carter, relevé sur la photo
-const TEINTE_LAME = 0x2d97a3;
+// Teintes réglées sur le rendu : l'éclairage de la visionneuse avive le bleu-vert relevé sur la photo (4a7e8b).
+const TURQUOISE = 0x376872;
+const TEINTE_LAME = 0x41808a;
 const turquoise = () => teinte('djr183-turquoise', { color: TURQUOISE, roughness: 0.5 }, 'plastic');
+// Gris anthracite mat de la photo : le noir commun, plus sombre, en efface les formes.
+const gomme = () => teinte('djr183-gomme', { color: 0x3a3b3d, roughness: 0.74 }, 'rubber');
+const noir = () => teinte('djr183-noir', { color: 0x303133, roughness: 0.55 }, 'plastic');
 const ouie = () => teinte('djr183-ouie', { color: 0x0b1f23, roughness: 0.85 });
 const bleu = () => teinte('djr183-bleu', { color: 0x4a59a6, roughness: 0.5 }, 'plastic');
 const peintureLame = () => teinte('djr183-lame', { color: TEINTE_LAME, roughness: 0.42, metalness: 0.3 });
@@ -443,7 +539,7 @@ function coulisseau(S) {
 /** Repère 6 : nez, gaine avant en caoutchouc noir (capot, mâchoire du bas, face en creux). */
 function nez(S) {
   const c = coques().nez;
-  const g = S.group(new THREE.Mesh(volume(c, { creux: CREUX }), mat('rubber')));
+  const g = S.group(new THREE.Mesh(volume(c, { creux: CREUX }), gomme()));
   // Bague de guidage du coulisseau, au fond du creux.
   g.add(S.ring(9.5 * MM, COULISSEAU.r * MM + 0.0003, 3 * MM, 'darkSteel', { axis: 'x', pos: P(46.6, 0) }));
   // Carré turquoise du flanc (visible sur les deux images) ; flanc opposé supposé symétrique.
@@ -458,7 +554,7 @@ function nez(S) {
 function lampe(S) {
   const { x, y, r } = LAMPE;
   const g = S.group();
-  g.add(S.ring((r + 1.1) * MM, r * MM, 2.4 * MM, 'plastic', { axis: 'x', pos: P(x, y), seg: 24 }));
+  g.add(S.ring((r + 1.1) * MM, r * MM, 2.4 * MM, noir(), { axis: 'x', pos: P(x, y), seg: 24 }));
   g.add(S.cyl(r * MM, 2 * MM, 'lamp', { axis: 'x', pos: P(x, y), seg: 20 }));
   return g;
 }
@@ -482,8 +578,8 @@ function plaque(cote) {
     [bras, cadreY1], ...arc(cadreX + R, ym, R, 90, 270),
     [bras, cadreY0], [bras, y0 - 0.4], ...arc(x0 + r + 1, (y0 + y1) / 2, r, 270, 90), [bras, y1 + 0.4],
   ];
-  g.add(new THREE.Mesh(geometrie(relief(c, cadre, 1, cote)), mat('plastic')));
-  g.add(new THREE.Mesh(geometrie(relief(c, rectangle((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0), 1.6, cote)), turquoise()));
+  g.add(new THREE.Mesh(facette(c, cadre, 1.4, cote, { b: 0.7 }), noir()));
+  g.add(new THREE.Mesh(facette(c, [[x0, y0 + 3], [x0 + 3, y0], [x1, y0], [x1, y1], [x0 + 3, y1], [x0, y1 - 3]], 1.7, cote, { b: 0.6 }), turquoise()));
   return g;
 }
 
@@ -491,17 +587,17 @@ function plaque(cote) {
 function levier() {
   const { levier: c, carter: k } = coques();
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(volume(c), mat('plastic')));
+  g.add(new THREE.Mesh(volume(c), noir()));
   const { x0, x1, a0, a1, ep } = BERCEAU;
-  g.add(new THREE.Mesh(bande(k, k.indice(x0, -7), k.indice(x1, -7), a0, a1, ep), mat('plastic')));
+  g.add(new THREE.Mesh(bande(k, k.indice(x0, -7), k.indice(x1, -7), a0, a1, ep), noir()));
   return g;
 }
 
 /** Repère 11 : levier de sécurité du levier d'interrupteur (forme supposée : deux bossages visibles). */
 function securite(S) {
   const { x, y, long, haut, large } = SECURITE;
-  const g = S.group(S.box(long * MM, haut * MM, large * MM, 'plastic', { r: 1.2 * MM, pos: P(x, y) }));
-  for (const dx of [-12, 12]) g.add(S.box(5 * MM, 3.4 * MM, large * MM, 'plastic', { r: 1.2 * MM, pos: P(x + dx, y - 1.5) }));
+  const g = S.group(S.box(long * MM, haut * MM, large * MM, noir(), { r: 1.2 * MM, pos: P(x, y) }));
+  for (const dx of [-12, 12]) g.add(S.box(5 * MM, 3.4 * MM, large * MM, noir(), { r: 1.2 * MM, pos: P(x + dx, y - 1.5) }));
   return g;
 }
 
@@ -509,20 +605,20 @@ function securite(S) {
 function poignee() {
   const { poignee: c, carter: k } = coques();
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(volume(c), mat('rubber')));
-  g.add(new THREE.Mesh(bande(k, k.indice(CHAPEAU.x0, -7), k.secs.length - 1, -CHAPEAU.a, CHAPEAU.a, CHAPEAU.ep), mat('rubber')));
+  g.add(new THREE.Mesh(volume(c), gomme()));
+  g.add(new THREE.Mesh(bande(k, k.indice(CHAPEAU.x0, -7), k.secs.length - 1, -CHAPEAU.a, CHAPEAU.a, CHAPEAU.ep), gomme()));
   g.add(new THREE.Mesh(bande(c, 0, c.indice(SEMELLE.x1, SEMELLE.y1), SEMELLE.a0, SEMELLE.a1, SEMELLE.ep), turquoise()));
-  // Bande turquoise du flanc : droite, pointe en flèche vers l'embase.
+  // Bande turquoise du flanc : effilée aux deux bouts, un peu plus large vers l'embase (photo).
   const [ax, ay] = FLECHE.a, [bx, by] = FLECHE.b;
   const L = Math.hypot(bx - ax, by - ay), ux = (bx - ax) / L, uy = (by - ay) / L;
-  const demi = (t) => (t < 0.7 ? 3.4 - 0.5 * (t / 0.7) : 5 * (1 - (t - 0.7) / 0.3) + 0.3);
+  const demi = (t) => 0.5 + 3.4 * Math.sin(Math.PI * t ** 1.25) ** 0.6;
   const bord = (s) => Array.from({ length: 21 }, (_, i) => {
     const t = i / 20, h = demi(t) * s;
     return [ax + ux * L * t - uy * h, ay + uy * L * t + ux * h];
   });
   const fleche = [...bord(1), ...bord(-1).reverse()];
   for (const cote of [1, -1]) {
-    g.add(new THREE.Mesh(geometrie(relief(c, fleche, 0.25, cote)), turquoise()));
+    g.add(new THREE.Mesh(facette(c, fleche, 0.6, cote, { b: 0.35 }), turquoise()));
     g.add(ouies(c, OUIES_POIGNEE, cote));
   }
   return g;
@@ -531,7 +627,7 @@ function poignee() {
 /** Repère 13 : gâchette, sous la poignée. */
 function gachette(S) {
   const { x, y, long, haut, large, angle } = GACHETTE;
-  const g = S.box(long * MM, haut * MM, large * MM, 'plastic', { r: 2 * MM });
+  const g = S.box(long * MM, haut * MM, large * MM, noir(), { r: 2 * MM });
   g.rotation.z = angle * RAD;
   g.position.set(...P(x, y));
   return g;
@@ -540,7 +636,7 @@ function gachette(S) {
 /** Repère 14 : bouton de sécurité de la gâchette, traversant (il se pousse d'un côté ou de l'autre). */
 function bouton(S) {
   const { x, y, r, saillie } = BOUTON;
-  return S.cyl(r * MM, 2 * (coques().poignee.z(x, y) + saillie) * MM, 'plastic', { axis: 'z', pos: P(x, y), seg: 24 });
+  return S.cyl(r * MM, 2 * (coques().poignee.z(x, y) + saillie) * MM, noir(), { axis: 'z', pos: P(x, y), seg: 24 });
 }
 
 /** Repère 15 : embase de la batterie, sous le corps noir (jupe turquoise en U, plafond, glissières et bornier). */
@@ -554,9 +650,9 @@ function embase(S) {
     g.add(S.box((long - 14) * MM, 1.8 * MM, 4 * MM, turquoise(), { pos: P(long / 2 + 5, -jupe + 0.9, s * (large / 2 - paroi - 1.5)) })); // glissière
   }
   g.add(S.box(paroi * MM, jupe * MM, (large - 2) * MM, turquoise(), { r: 1.5 * MM, pos: P(paroi / 2, -jupe / 2) }));
-  g.add(S.box((long - 4) * MM, 1.5 * MM, (large - 8) * MM, 'plastic', { pos: P(long / 2, -0.75) })); // plafond
+  g.add(S.box((long - 4) * MM, 1.5 * MM, (large - 8) * MM, noir(), { pos: P(long / 2, -0.75) })); // plafond
   // Bornier et ses trois lames de contact (interface des batteries LXT ; non visible sur les images).
-  g.add(S.box(22 * MM, 5.5 * MM, 30 * MM, 'plastic', { pos: P(paroi + 11, -4.2) }));
+  g.add(S.box(22 * MM, 5.5 * MM, 30 * MM, noir(), { pos: P(paroi + 11, -4.2) }));
   for (const z of [-9.5, 0, 9.5]) g.add(S.box(12 * MM, 4 * MM, 0.8 * MM, 'zinc', { pos: P(paroi + 27, -4.2, z) }));
   g.rotation.z = angle * RAD;
   g.position.set(...P(x, y));

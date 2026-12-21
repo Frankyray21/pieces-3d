@@ -65,13 +65,13 @@ function matiere(nom) {
   if (matieres[nom]) return matieres[nom];
   const defs = {
     // Corps : acier sombre, brun-gris, reflet doux le long du tube (photo).
-    corps: [{ color: 0x51483f, metalness: 0.85, roughness: 0.4 }, 'machined', { stretch: 10 }],
+    corps: [{ color: 0x6e6158, metalness: 0.8, roughness: 0.36 }, 'machined', { stretch: 1, fine: 0.03, wave: 0.003, tint: 0.5, rough: 0.55, cs: 4.5, env: 1.7 }],
     // Filet et nez : acier usiné clair.
     filet: [{ color: 0xb4b2ab, metalness: 1, roughness: 0.3 }, 'machined', null],
     // Portée du bout : claire, d'aspect zingué (photo).
     portee: [{ color: 0xc3cac6, metalness: 0.9, roughness: 0.45 }, 'machined', { rough: 0.2 }],
     // Bout mince : acier sombre.
-    bout: [{ color: 0x4a4541, metalness: 0.85, roughness: 0.42 }, 'machined', null],
+    bout: [{ color: 0x635b54, metalness: 0.8, roughness: 0.4 }, 'machined', null],
   };
   const [p, fini, reglages] = defs[nom];
   const m = withFinish(new THREE.MeshStandardMaterial(p), fini, reglages);

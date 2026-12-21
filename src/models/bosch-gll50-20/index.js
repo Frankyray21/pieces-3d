@@ -16,7 +16,9 @@
 // Repère, en millimètres : X la largeur, Y vers le haut (Y = 0 sous les pieds),
 // Z vers l'avant (fenêtre de sortie des faisceaux). Modèle en mètres.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { creaseNormals } from '../../viewer/shapes.js';
 
 const MM = 0.001;
 const RAD = Math.PI / 180;
@@ -57,13 +59,13 @@ const standard = (nom, params, finition) => teinte(nom, () => {
 const bleu = () => standard('gll-bleu', { color: 0x0f6a8b, roughness: 0.42 }, 'plastic');
 // Verre de sortie : rouge sombre, presque opaque vu de biais.
 const verre = () => teinte('gll-verre', () => {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0x5a0d10, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.72, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0x5a0d10, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.03 });
   m.name = 'gll-verre';
   return m;
 });
 // Plan des faisceaux : rouge translucide, sans éclairage.
 const rayon = () => teinte('gll-rayon', () => {
-  const m = new THREE.MeshBasicMaterial({ color: 0xff2418, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false });
+  const m = new THREE.MeshBasicMaterial({ color: 0xff2418, transparent: true, vertexColors: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
   m.name = 'gll-rayon';
   return m;
 });
@@ -112,27 +114,70 @@ function etiquette() {
 // ------------------------------------------------------------------ pièces
 
 const p = (x, y, z) => [x * MM, y * MM, z * MM];
+/** Pavé moulé à grands congés lisses (cotes en mm). */
+function moule(l, h, prof, r, matiere, [x, y, z]) {
+  const m = new THREE.Mesh(new RoundedBoxGeometry(l * MM, h * MM, prof * MM, 4, r * MM), mat(matiere));
+  m.geometry.userData.edgeAngle = 180;
+  m.position.set(x * MM, y * MM, z * MM);
+  return m;
+}
+// Plastique et gomme gris anthracite (le noir commun, plus sombre, efface les congés).
+const gris = () => standard('gll-gris', { color: 0x323437, roughness: 0.55 }, 'plastic');
+const gomme = () => standard('gll-gomme', { color: 0x3a3c3f, roughness: 0.78 }, 'rubber');
 
 /** Repère 1 : corps bleu (logement des piles et du pendule), arêtes arrondies. */
 function corps(S) {
-  return S.box(HORS_TOUT.large * MM, CORPS.haut * MM, HORS_TOUT.long * MM, bleu(), { r: CORPS.r * MM, pos: p(0, PIED + CORPS.haut / 2, 0) });
+  const y = PIED + CORPS.haut / 2;
+  const c = moule(HORS_TOUT.large, CORPS.haut, HORS_TOUT.long, CORPS.r, bleu(), [0, y, 0]);
+  // Joint des deux coques, en creux : filet sombre à fleur, à la base du dessus.
+  const joint = moule(HORS_TOUT.large + 0.16, 0.5, HORS_TOUT.long + 0.16, 0.2, gris(), [0, Y_CORPS - CORPS.r - 1.5, 0]);
+  joint.geometry.dispose();
+  joint.geometry = jointArrondi(HORS_TOUT.large + 0.16, HORS_TOUT.long + 0.16, CORPS.r, 0.5);
+  joint.userData.noEdges = true;
+  return S.group(c, joint);
+}
+
+/** Filet horizontal qui suit le contour arrondi du boîtier. */
+function jointArrondi(l, prof, r, h) {
+  const a = l / 2 - r, b = prof / 2 - r, f = new THREE.Shape();
+  f.absarc(a, b, r, 0, Math.PI / 2).absarc(-a, b, r, Math.PI / 2, Math.PI).absarc(-a, -b, r, Math.PI, 1.5 * Math.PI).absarc(a, -b, r, 1.5 * Math.PI, 2 * Math.PI);
+  return new THREE.ExtrudeGeometry(f, { depth: h, bevelEnabled: false, curveSegments: 8 }).rotateX(-Math.PI / 2).scale(MM, MM, MM);
 }
 
 /** Repère 2 : surmoulages en caoutchouc noir des deux flancs (prise en main). */
 function surmoulage(S, cote) {
-  return S.box(2 * MM, 46 * MM, 72 * MM, 'rubber', { r: 1 * MM, pos: p(cote * (HORS_TOUT.large / 2 + 0.6), 34, -8) });
+  const x = cote * (HORS_TOUT.large / 2 + 0.5), g = S.group(plaquette(46, 72, 8, 2.2, gomme(), cote, [x - cote * 1.1, 34, -8]));
+  // Stries de prise en main.
+  for (let i = -3; i <= 3; i++) g.add(S.box(1 * MM, 1.6 * MM, 50 * MM, gomme(), { r: 0.45 * MM, pos: p(x + cote * 0.9, 34 + i * 5, -8) }));
+  return g;
+}
+
+/** Plaquette à coins ronds et bord adouci, posée sur un flanc (h × long, épaisseur e vers l'extérieur). */
+function plaquette(h, long, r, e, matiere, cote, [x, y, z]) {
+  const a = long / 2 - r, b = h / 2 - r, f = new THREE.Shape();
+  f.absarc(a, b, r, 0, Math.PI / 2).absarc(-a, b, r, Math.PI / 2, Math.PI).absarc(-a, -b, r, Math.PI, 1.5 * Math.PI).absarc(a, -b, r, 1.5 * Math.PI, 2 * Math.PI);
+  const geo = new THREE.ExtrudeGeometry(f, { depth: e - 0.7, bevelEnabled: true, bevelSize: 0.7, bevelThickness: 0.7, bevelOffset: -0.7, bevelSegments: 3, curveSegments: 8 });
+  const m = new THREE.Mesh(creaseNormals(geo.scale(MM, MM, MM), 0.6), matiere);
+  m.rotation.y = (cote * Math.PI) / 2;
+  m.position.set(x * MM, y * MM, z * MM);
+  return m;
 }
 
 /** Repère 3 : tête optique noire, à l'avant du dessus, qui loge les diodes. */
 function tete(S) {
-  return S.box(TETE.large * MM, (TETE.haut + 2) * MM, TETE.prof * MM, 'plastic', { r: TETE.r * MM, pos: p(0, Y_TETE - 1, AVANT - TETE.prof / 2) });
+  return moule(TETE.large, TETE.haut + 2, TETE.prof, TETE.r, gris(), [0, Y_TETE - 1, AVANT - TETE.prof / 2]);
 }
 
 /** Repère 4 : fenêtre de sortie des faisceaux, verre rouge sur la face avant de la tête. */
 function fenetre(S) {
   const g = S.group();
-  g.add(S.box((FENETRE.large + 4) * MM, (FENETRE.haut + 4) * MM, 1 * MM, 'rubber', { r: 1.5 * MM, pos: p(0, Y_TETE, AVANT + 0.2) }));
-  g.add(S.box(FENETRE.large * MM, FENETRE.haut * MM, 1.2 * MM, verre(), { r: 1 * MM, pos: p(0, Y_TETE, AVANT + 0.9) }));
+  // Cadre et verre à coins ronds, dans la face plane de la tête (entre ses congés).
+  const l = FENETRE.large - 4, h = FENETRE.haut - 4;
+  for (const [dl, m, z] of [[2.4, gomme(), -0.4], [0, verre(), 0.1]]) {
+    const v = plaquette(h + dl, l + dl, 3 + dl / 2, 1.1, m, 1, [0, Y_TETE, AVANT + z]);
+    v.rotation.y = 0;
+    g.add(v);
+  }
   return g;
 }
 
@@ -148,7 +193,7 @@ function module(S, x) {
 function interrupteur(S) {
   const x = HORS_TOUT.large / 2;
   const g = S.group();
-  g.add(S.box(1 * MM, 11 * MM, 34 * MM, 'plastic', { r: 0.4 * MM, pos: p(x + 0.3, 63, 22) })); // glissière
+  g.add(S.box(1 * MM, 11 * MM, 34 * MM, 'plastic', { r: 0.4 * MM, pos: p(x + 0.2, 63, 22) })); // glissière
   g.add(S.box(4.5 * MM, 9 * MM, 13 * MM, 'rubber', { r: 1.5 * MM, pos: p(x + 1.8, 63, 32) })); // curseur, à l'avant : marche, pendule libre
   for (let k = -1; k <= 1; k++) g.add(S.box(1 * MM, 7 * MM, 1 * MM, 'plastic', { pos: p(x + 4.2, 63, 32 + 3 * k) })); // stries
   return g;
@@ -205,7 +250,12 @@ function patin(S, x, z) {
 function faisceaux(S) {
   const R = FAISCEAU.portee, a = FAISCEAU.angle * RAD;
   const plan = (rot, debut, ouverture) => {
-    const m = new THREE.Mesh(new THREE.CircleGeometry(R, 48, debut, ouverture), rayon());
+    // Éventail dont l'éclat faiblit en s'éloignant de la fenêtre (transparence par sommet).
+    const geo = new THREE.RingGeometry(0.0008, R, 48, 10, debut, ouverture);
+    const pos = geo.attributes.position, c = new Float32Array(pos.count * 4).fill(1);
+    for (let i = 0; i < pos.count; i++) c[i * 4 + 3] = Math.max(0, 1 - Math.hypot(pos.getX(i), pos.getY(i)) / R) ** 0.9;
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 4));
+    const m = new THREE.Mesh(geo, rayon());
     m.userData.noEdges = true;
     m.rotation.copy(rot);
     return m;
@@ -254,7 +304,14 @@ export function P01(api) {
   put('15', faisceaux(S));
 
   // Vue de trois quarts avant ; coupe proposée dans le plan médian (piles et pendule).
-  return { view: { dir: [0.9, 0.6, 1], section: { axis: 'x', pos: 0.5 } } };
+  // Cadrage sur l'appareil et le départ des faisceaux, qui débordent de l'image.
+  const { long, large, haut } = HORS_TOUT;
+  return {
+    view: {
+      dir: [0.9, 0.6, 1], section: { axis: 'x', pos: 0.5 },
+      cadre: { min: p(-large / 2 - 20, 0, -long / 2), max: p(large / 2 + 20, haut + 8, long / 2 + 45) },
+    },
+  };
 }
 
 export default { P01 };

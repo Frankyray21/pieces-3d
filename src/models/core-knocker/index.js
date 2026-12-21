@@ -10,6 +10,8 @@
 // bout), Y vers le haut (0 au bas de la plaque, poignée en haut), Z en travers ;
 // le plan Z = 0 est celui de la coupe A-A.
 
+import { mat, withFinish } from '../../viewer/materials.js';
+
 const IN = 0.0254;
 
 export const AXE = 2; // hauteur de l'axe : rayon de la plaque
@@ -35,7 +37,15 @@ export const RESSORT = { fil: 0.113, od: 1.459, actives: 5 };
 // Peinture : rouge Machines Roger sur le corps soudé et la plaque, avec un peu de rouille où la
 // peinture a sauté (demandes du client ; les plans ne donnent pas de couleur de surface). La
 // tige, le ressort et la bague restent en acier nu.
-const PEINT = 'redRust';
+// Rouille propre à cet outil : éclats fins et déchiquetés, groupés par zones, au lieu de taches rondes réparties.
+let peinture = null;
+function peint() {
+  if (!peinture) {
+    peinture = withFinish(mat('redRust').clone(), 'paintRust', { rust: 0.1, rs: 19, rz: 0.95, re: 1.6, rh: 0.1, rc: 0.3, tint: 0.1 });
+    peinture.name = 'core-knocker-rouge';
+  }
+  return peinture;
+}
 
 const SOUDURE_BRAS = 1 / 8; // tout le tour de chaque jambe (plan du corps)
 const SOUDURE_PLAQUE = 1 / 4; // tout le tour, plaque sur tube (plan d'assemblage)
@@ -175,8 +185,8 @@ function ressort(api, material) {
 /** Corps NQ 15222405 : tube et poignée soudée. */
 export function P02(api) {
   const S = api.S;
-  api.part('1', tube(S, PEINT), [0, 0, 0]);
-  api.part('2', bras(api, PEINT), [0, 0.09, 0]);
+  api.part('1', tube(S, peint()), [0, 0, 0]);
+  api.part('2', bras(api, peint()), [0, 0.09, 0]);
   return { view: { dir: [0.75, 0.5, 1] } };
 }
 
@@ -188,7 +198,7 @@ export function P01(api) {
   api.part('5', axe(bague(S, 'zinc')), [0.1, 0, 0]);
   api.part('4', axe(ressort(api, 'blackOxide')), [0.19, 0, 0]);
   api.part('2', axe(tige(S, 'steel')), [0.31, 0, 0]);
-  api.part('3', axe(plaque(S, PEINT)), [0.37, 0, 0]);
+  api.part('3', axe(plaque(S, peint())), [0.37, 0, 0]);
   return { view: { dir: [0.75, 0.5, 1] } };
 }
 
