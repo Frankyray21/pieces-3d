@@ -5,7 +5,7 @@
  "category": "Niveau laser autonivelant à lignes croisées (faisceau rouge)",
  "serial": "",
  "document": {
-  "title": "Données publiées par les détaillants (aucun manuel ni photo consulté)",
+  "title": "Texte du manuel et données publiées (aucune photo consultée)",
   "reference": "GLL50-20",
   "preparedBy": "",
   "date": "",
@@ -15,7 +15,7 @@
  "specs": [
   [
    "Source",
-   "Données publiées par les détaillants (Home Depot Canada, Sutherlands) ; le manuel n'a pas pu être consulté. Formes et emplacement des organes supposés"
+   "Texte du manuel (160992AC2T, 2025-02) et de la fiche du fabricant, données des détaillants ; dessins et photos non consultés : formes et emplacement des organes supposés"
   ],
   [
    "Dimensions (publiées)",
@@ -35,7 +35,7 @@
   ],
   [
    "Autonivellement",
-   "Jusqu'à 3,5° ; hors de cette plage, un voyant clignote"
+   "Jusqu'à 3,5° ; hors de cette plage, les lignes laser clignotent"
   ],
   [
    "Alimentation",
@@ -55,7 +55,7 @@
   ],
   [
    "Vue",
-   "Sans éclatement (demande du client) : les pièces restent en place ; la coupe dans le plan médian montre les piles"
+   "Sans éclatement (demande du client) : les pièces restent en place"
   ]
  ],
  "weights": [],
@@ -71,15 +71,15 @@
    "sheets": [
     "P01"
    ],
-   "note": "Modèle fait sans le manuel ni photo, à la demande du client : seules les données publiées par les détaillants sont reprises telles quelles — encombrement d'environ 107 × 63 × 98 mm (4,2 × 2,5 × 3,9 po), deux lignes rouges (horizontale et verticale), classe 2, filetage 1/4-20, support aimanté intégré, deux piles AA, voyant hors niveau qui clignote au-delà de 3,5°. Tout le reste est SUPPOSÉ d'après la disposition courante des lasers à lignes croisées compacts : la forme du boîtier, le bleu, la tête optique noire et sa fenêtre unique, l'interrupteur à curseur sur le flanc droit, la touche et les deux voyants du dessus, le logement des piles sous l'arrière, les aimants dans la face arrière, l'emplacement du filetage. À corriger d'après une photo ou le manuel dès qu'ils seront disponibles. Pas de vue éclatée (demande du client). Les faisceaux sont montrés sur 0,15 m avec une ouverture de 120° supposée (la ligne verticale s’arrête au sol) ; aucun texte ni logo du fabricant n'est dessiné.",
+   "note": "Modèle fait d'après le texte du manuel et de la fiche du fabricant ; leurs dessins et photos n'ont pas pu être consultés. Repris du manuel : support pivotant aimanté, fente de fixation, interrupteur On/Off à glissière, sortie des faisceaux, filetage 1/4-20, couvercle des piles et son loquet, étiquette laser ; boîtier entièrement surmoulé de caoutchouc. Le manuel ne mentionne ni clavier, ni touche de mode, ni voyant de niveau : hors de ±3,5°, ce sont les lignes qui clignotent. Encombrement d'environ 107 × 63 × 98 mm (détaillants ; 104 × 64 × 100 mm au manuel). Le dessin exact des formes, les teintes et la place des organes restent SUPPOSÉS, à corriger d'après une photo. Pas de vue éclatée (demande du client). Les faisceaux sont montrés sur 0,15 m avec une ouverture de 120° supposée (la ligne verticale s’arrête au sol) ; aucun logo du fabricant n'est dessiné.",
    "parts": [
     [
      "1",
      "",
      1,
-     "CORPS du boîtier, bleu",
+     "CORPS du boîtier, plastique bleu",
      {
-      "note": "Environ 107 × 63 mm, 70 mm de haut sous la tête ; arêtes arrondies. Couleur et forme supposées.",
+      "note": "Tourne sur le support. Couleur et forme supposées ; encombrement publié avec le support.",
       "pseudo": true
      }
     ],
@@ -87,9 +87,9 @@
      "2",
      "",
      2,
-     "SURMOULAGE en caoutchouc noir, flancs",
+     "SURMOULAGE en caoutchouc noir, arceau de chaque flanc",
      {
-      "note": "Prise en main sur chaque flanc. Position supposée (aucun manuel ni photo consulté).",
+      "note": "Le fabricant dit que le boîtier est entièrement surmoulé et que chaque point d'impact est protégé ; dessin en deux arceaux supposé.",
       "pseudo": true
      }
     ],
@@ -97,9 +97,9 @@
      "3",
      "",
      1,
-     "TÊTE OPTIQUE noire (logement du pendule et des diodes)",
+     "SUPPORT PIVOTANT AIMANTÉ (semelle et dosseret)",
      {
-      "note": "À l'avant du dessus ; porte le boîtier à 98 mm de haut (hauteur publiée). Position supposée (aucun manuel ni photo consulté).",
+      "note": "Repère 4 du manuel : l'appareil tourne dessus pour dégager le point laser du bas. Forme en L supposée.",
       "pseudo": true
      }
     ],
@@ -107,9 +107,9 @@
      "4",
      "",
      1,
-     "FENÊTRE DE SORTIE des faisceaux (verre)",
+     "SORTIE DES FAISCEAUX (fenêtre)",
      {
-      "note": "Une seule fenêtre pour les deux lignes, dans un cadre en caoutchouc. Position supposée (aucun manuel ni photo consulté).",
+      "note": "Repère 2 du manuel. Forme et taille supposées ; une seule fenêtre dessinée pour les deux lignes.",
       "pseudo": true
      }
     ],
@@ -119,7 +119,7 @@
      2,
      "MODULE LASER (diode et lentille) : ligne horizontale, ligne verticale",
      {
-      "note": "Derrière le verre ; pendule autonivelant non modélisé (caché). Position supposée (aucun manuel ni photo consulté).",
+      "note": "Derrière le verre ; pendule autonivelant non modélisé (caché). Position supposée.",
       "pseudo": true
      }
     ],
@@ -127,9 +127,9 @@
      "6",
      "",
      1,
-     "INTERRUPTEUR de marche et de blocage du pendule (curseur)",
+     "INTERRUPTEUR On/Off à glissière",
      {
-      "note": "Montré à l'avant : en marche, pendule libre. Un laser autonivelant se transporte pendule bloqué. Position supposée (aucun manuel ni photo consulté).",
+      "note": "Repère 3 du manuel. Montré sur On ; sur Off, il bloque le pendule pour le transport. Position supposée.",
       "pseudo": true
      }
     ],
@@ -137,19 +137,19 @@
      "7",
      "",
      1,
-     "CLAVIER et TOUCHE de choix des lignes (horizontale, verticale, croix)",
+     "FENTE DE FIXATION du support",
      {
-      "note": "Sur le dessus, derrière la tête. Position supposée (aucun manuel ni photo consulté).",
+      "note": "Repère 5 du manuel. Forme (trou de serrure) et place supposées.",
       "pseudo": true
      }
     ],
     [
      "8",
      "",
-     2,
-     "VOYANT : marche (vert) et hors niveau (rouge, clignote)",
+     1,
+     "LOQUET du couvercle des piles",
      {
-      "note": "Le voyant hors niveau est publié ; sa couleur et sa place sont supposées.",
+      "note": "Repère 11 du manuel. Position supposée.",
       "pseudo": true
      }
     ],
@@ -157,9 +157,9 @@
      "9",
      "",
      1,
-     "COUVERCLE du logement des piles, avec loquet",
+     "COUVERCLE du logement des piles",
      {
-      "note": "Sous l'arrière du boîtier. Position supposée (aucun manuel ni photo consulté).",
+      "note": "Repère 12 du manuel. Position supposée, sur le flanc gauche.",
       "pseudo": true
      }
     ],
@@ -169,7 +169,7 @@
      2,
      "PILE AA (fournie)",
      {
-      "note": "Ø 14,5 × 50,5 mm (format normalisé), couchées dans le logement ; visibles en coupe.",
+      "note": "Ø 14,5 × 50,5 mm (format normalisé), couchées derrière le couvercle ; place supposée.",
       "pseudo": true
      }
     ],
@@ -179,7 +179,7 @@
      1,
      "ÉCROU FILETÉ 1/4-20 pour trépied",
      {
-      "note": "Filetage publié ; placé sous la tête optique (supposé).",
+      "note": "Repère 1 du manuel ; placé sous le support (supposé).",
       "pseudo": true
      }
     ],
@@ -187,9 +187,9 @@
      "12",
      "",
      2,
-     "AIMANT du support intégré",
+     "AIMANT du support",
      {
-      "note": "Support aimanté publié ; deux pastilles dans la face arrière (nombre et place supposés).",
+      "note": "Repère 6 du manuel ; deux pastilles derrière le support (nombre et place supposés).",
       "pseudo": true
      }
     ],
@@ -199,7 +199,7 @@
      4,
      "PATIN en caoutchouc",
      {
-      "note": "Sous le boîtier. Position supposée (aucun manuel ni photo consulté).",
+      "note": "Sous le support. Supposé.",
       "pseudo": true
      }
     ],
@@ -209,7 +209,7 @@
      1,
      "ÉTIQUETTE d'avertissement laser (classe 2, < 5 mW, 630-650 nm)",
      {
-      "note": "Sur le flanc gauche ; dessin générique (données publiées), sans texte du fabricant.",
+      "note": "Repère 14 du manuel (étiquette d'avertissement laser) ; dessin générique sans texte du fabricant, place supposée.",
       "pseudo": true
      }
     ],

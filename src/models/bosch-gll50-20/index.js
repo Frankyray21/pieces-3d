@@ -1,20 +1,19 @@
 // Niveau laser à lignes croisées autonivelant Bosch GLL50-20 (faisceau rouge).
 //
-// Aucun manuel ni photo n'a pu être consulté (sites du manuel inaccessibles
-// depuis l'atelier) : à la demande du client, le modèle est fait d'après les
-// seules données publiées par les détaillants, reprises telles quelles —
-// environ 4,2 po de long (107 mm), 2,5 po de large (63 mm) et 3,9 po de haut
-// (98 mm), 0,77 lb, deux lignes (horizontale et verticale), portée de 50 pi,
-// autonivellement de 3,5°, voyant hors niveau qui clignote, classe 2, 630 à
-// 650 nm, IP 55, filetage 1/4-20, support aimanté intégré, deux piles AA.
-// Les formes et la place des organes (fenêtre, interrupteur, touche, voyants,
-// logement des piles, aimants) sont SUPPOSÉES d'après la disposition courante
-// des lasers à lignes croisées compacts ; elles sont signalées dans la fiche.
+// Sources : manuel du fabricant (GLL50-20 / GLL50-20G, 160992AC2T, 2025-02) et fiche du produit de boschtools.com, lus
+// en texte seulement : les dessins et les photos n'ont pas pu être ouverts depuis l'atelier.
+// Ce que le manuel dit et que le modèle suit : filetage de trépied 1/4-20 (1), sortie du faisceau (2), interrupteur
+// On/Off à glissière (3), support pivotant aimanté (4) sur lequel l'appareil tourne pour dégager le point laser du bas,
+// fente de fixation (5), aimants (6), loquet et couvercle des piles (11, 12), étiquette laser (14) ; boîtier en
+// plastique entièrement surmoulé de caoutchouc qui protège chaque point d'impact ; ni touche de mode, ni clavier, ni
+// voyant de niveau (hors de ±3,5°, ce sont les lignes qui clignotent) ; 0,35 kg ; 2 piles AA.
+// Encombrement publié : environ 107 × 63 × 98 mm (détaillants) ; le manuel dit 104 × 64 × 100 mm.
+// Reste SUPPOSÉ : le dessin exact des formes, les teintes et la place des organes (signalé dans la fiche).
 //
 // Pas de vue éclatée (demande du client) : toutes les pièces restent en place.
 //
-// Repère, en millimètres : X la largeur, Y vers le haut (Y = 0 sous les pieds),
-// Z vers l'avant (fenêtre de sortie des faisceaux). Modèle en mètres.
+// Repère, en millimètres : X la largeur, Y vers le haut (Y = 0 sous les patins),
+// Z vers l'avant (sortie des faisceaux). Modèle en mètres.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mat, withFinish } from '../../viewer/materials.js';
@@ -26,18 +25,23 @@ const RAD = Math.PI / 180;
 // ------------------------------------------------------------------ cotes (mm)
 
 export const HORS_TOUT = { long: 107, large: 63, haut: 98 }; // données publiées (4,2 × 2,5 × 3,9 po)
-const PIED = 1.5; // patins sous le boîtier (supposés)
-const CORPS = { haut: 70.5, r: 9 }; // corps bleu, de PIED à 72
-const Y_CORPS = PIED + CORPS.haut; // dessus du corps : 72
-export const TETE = { large: 54, haut: HORS_TOUT.haut - Y_CORPS, prof: 56, r: 7 }; // tête optique noire, jusqu'à 98
-const Y_TETE = Y_CORPS + TETE.haut / 2; // axe des faisceaux : 85
+const PIED = 1.5; // patins sous le support (supposés)
 const AVANT = HORS_TOUT.long / 2; // face avant à z = 53,5
 const ARRIERE = -HORS_TOUT.long / 2;
-const FENETRE = { large: 44, haut: 20 };
+/** Support pivotant en L : semelle sous l'appareil, dosseret aimanté derrière lui (formes supposées). */
+const SUPPORT = { large: 46, semelle: { ep: 8.5, avant: 26 }, dos: { ep: 8, haut: 84 }, r: 9 };
+const Y_BAS = PIED + SUPPORT.semelle.ep + 1.5; // dessous de l'appareil, posé sur le pivot
+const Z_ARR = ARRIERE + SUPPORT.dos.ep + 3; // derrière de l'appareil : 3 mm de jeu devant le dosseret
+export const CORPS = { large: 58, haut: HORS_TOUT.haut - Y_BAS, long: AVANT - Z_ARR, r: 12 };
+const YC = Y_BAS + CORPS.haut / 2, ZC = (AVANT + Z_ARR) / 2; // centre de l'appareil
+/** Surmoulage : un arceau par flanc, qui coiffe toutes les arêtes (épaisseur selon X, largeur de la bande). */
+const ARCEAU = { ep: 17, bande: 13 };
+const FENETRE = { large: 26, haut: 40, y: 72 };
+const Y_FAISCEAU = 76; // axe des lignes
 export const FAISCEAU = { portee: 0.15, angle: 120 }; // longueur montrée (m) et ouverture supposée (degrés)
 export const PILE_AA = { d: 14.5, long: 50.5 }; // pile AA normalisée (IEC LR6)
 export const FILETAGE = { d: 6.35, bague: 12 }; // 1/4-20 : Ø 1/4 po
-const AIMANT = { d: 16, ep: 1.2, y: [22, 52] };
+const AIMANT = { d: 18, ep: 1.2, y: [24, 70] };
 
 // ------------------------------------------------------------------ matériaux hors palette
 
@@ -56,24 +60,23 @@ const standard = (nom, params, finition) => teinte(nom, () => {
   return m;
 });
 // Bleu des outils Bosch Professional (teinte supposée, plastique moulé).
-const bleu = () => standard('gll-bleu', { color: 0x0f6a8b, roughness: 0.42 }, 'plastic');
+const bleu = () => standard('gll-bleu', { color: 0x0a5a86, roughness: 0.44 }, 'plastic');
 // Verre de sortie : rouge sombre, presque opaque vu de biais.
 const verre = () => teinte('gll-verre', () => {
-  const m = new THREE.MeshPhysicalMaterial({ color: 0x5a0d10, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.86, clearcoat: 1, clearcoatRoughness: 0.03 });
+  const m = new THREE.MeshPhysicalMaterial({ color: 0x2c0709, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.9, clearcoat: 1, clearcoatRoughness: 0.03 });
   m.name = 'gll-verre';
   return m;
 });
 // Plan des faisceaux : rouge translucide, sans éclairage.
 const rayon = () => teinte('gll-rayon', () => {
-  const m = new THREE.MeshBasicMaterial({ color: 0xff2418, transparent: true, vertexColors: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false });
+  const m = new THREE.MeshBasicMaterial({ color: 0xff2418, transparent: true, vertexColors: true, opacity: 0.07, side: THREE.DoubleSide, depthWrite: false });
   m.name = 'gll-rayon';
   return m;
 });
-const voyant = (nom, couleur) => standard(nom, { color: couleur, emissive: couleur, emissiveIntensity: 0.8, roughness: 0.25 });
 
 /** Étiquette d'avertissement laser dessinée sur un canevas (générique ; aucun texte du fabricant). */
 function etiquette() {
-  const w = 34, h = 14;
+  const w = 41, h = 17;
   let map = null;
   if (typeof document !== 'undefined') {
     map = teinte('img:gll-etiquette', () => {
@@ -106,8 +109,8 @@ function etiquette() {
   }
   const m = standard(map ? 'gll-etiquette' : 'gll-etiquette-unie', map ? { map, roughness: 0.45 } : { color: 0xf2c400, roughness: 0.45 });
   const e = new THREE.Mesh(new THREE.PlaneGeometry(w * MM, h * MM), m);
-  e.rotation.y = -Math.PI / 2; // face vers −X, texte vers l'avant
-  e.position.set(-(HORS_TOUT.large / 2 + 1.6) * MM, 66 * MM, -8 * MM);
+  e.rotation.y = Math.PI / 2; // face vers +X
+  e.position.set((CORPS.large / 2 + 0.25) * MM, (YC - 14) * MM, ZC * MM);
   return e;
 }
 
@@ -123,32 +126,48 @@ function moule(l, h, prof, r, matiere, [x, y, z]) {
 }
 // Plastique et gomme gris anthracite (le noir commun, plus sombre, efface les congés).
 const gris = () => standard('gll-gris', { color: 0x323437, roughness: 0.55 }, 'plastic');
-const gomme = () => standard('gll-gomme', { color: 0x3a3c3f, roughness: 0.78 }, 'rubber');
+const gomme = () => standard('gll-gomme', { color: 0x3c3e42, roughness: 0.7 }, 'plastic');
 
-/** Repère 1 : corps bleu (logement des piles et du pendule), arêtes arrondies. */
+/** Repère 1 : corps en plastique bleu, visible entre les deux arceaux et dans leurs ouvertures. */
 function corps(S) {
-  const y = PIED + CORPS.haut / 2;
-  const c = moule(HORS_TOUT.large, CORPS.haut, HORS_TOUT.long, CORPS.r, bleu(), [0, y, 0]);
-  // Joint des deux coques, en creux : filet sombre à fleur, à la base du dessus.
-  const joint = moule(HORS_TOUT.large + 0.16, 0.5, HORS_TOUT.long + 0.16, 0.2, gris(), [0, Y_CORPS - CORPS.r - 1.5, 0]);
-  joint.geometry.dispose();
-  joint.geometry = jointArrondi(HORS_TOUT.large + 0.16, HORS_TOUT.long + 0.16, CORPS.r, 0.5);
-  joint.userData.noEdges = true;
-  return S.group(c, joint);
+  const c = moule(CORPS.large, CORPS.haut - 3, CORPS.long - 3, CORPS.r - 2, bleu(), [0, YC, ZC]);
+  const g = S.group(c);
+  // Joint des deux coques, au milieu, en creux : filet sombre à fleur sur le dessus et l'arrière.
+  g.add(S.box(0.5 * MM, 0.5 * MM, (CORPS.long - 30) * MM, gris(), { pos: p(0, YC + CORPS.haut / 2 - 1.55, ZC) }));
+  // Pivot, entre l'appareil et la semelle.
+  g.add(S.cyl(15 * MM, 3.2 * MM, gris(), { pos: p(0, Y_BAS - 0.6, ZC - 10), seg: 40 }));
+  return g;
 }
 
-/** Filet horizontal qui suit le contour arrondi du boîtier. */
-function jointArrondi(l, prof, r, h) {
-  const a = l / 2 - r, b = prof / 2 - r, f = new THREE.Shape();
+/** Contour à coins ronds, centré, dans le plan de l'esquisse (mm). */
+function rondi(l, h, r, Classe = THREE.Shape) {
+  const a = l / 2 - r, b = h / 2 - r, f = new Classe();
   f.absarc(a, b, r, 0, Math.PI / 2).absarc(-a, b, r, Math.PI / 2, Math.PI).absarc(-a, -b, r, Math.PI, 1.5 * Math.PI).absarc(a, -b, r, 1.5 * Math.PI, 2 * Math.PI);
-  return new THREE.ExtrudeGeometry(f, { depth: h, bevelEnabled: false, curveSegments: 8 }).rotateX(-Math.PI / 2).scale(MM, MM, MM);
+  f.closePath();
+  return f;
 }
 
-/** Repère 2 : surmoulages en caoutchouc noir des deux flancs (prise en main). */
+/** Extrusion aux bords bien arrondis (b mm), de z = 0 à ep ; mm → m. */
+function tire(forme, ep, b, matiere, seg = 10) {
+  const geo = new THREE.ExtrudeGeometry(forme, { depth: ep - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 4, curveSegments: seg });
+  geo.translate(0, 0, b).scale(MM, MM, MM);
+  const m = new THREE.Mesh(creaseNormals(geo, 0.7), matiere);
+  m.geometry.userData.edgeAngle = 80;
+  return m;
+}
+
+/** Repère 2 : arceau de caoutchouc d'un flanc : coiffe les arêtes du haut, du bas, de l'avant et de l'arrière. */
 function surmoulage(S, cote) {
-  const x = cote * (HORS_TOUT.large / 2 + 0.5), g = S.group(plaquette(46, 72, 8, 2.2, gomme(), cote, [x - cote * 1.1, 34, -8]));
-  // Stries de prise en main.
-  for (let i = -3; i <= 3; i++) g.add(S.box(1 * MM, 1.6 * MM, 50 * MM, gomme(), { r: 0.45 * MM, pos: p(x + cote * 0.9, 34 + i * 5, -8) }));
+  const { ep, bande } = ARCEAU, g = S.group();
+  const f = rondi(CORPS.long, CORPS.haut, CORPS.r);
+  f.holes.push(rondi(CORPS.long - 2 * bande, CORPS.haut - 2 * bande, 7, THREE.Path));
+  const arceau = tire(f, ep, 2.6, gomme(), 12);
+  arceau.rotation.y = (cote * Math.PI) / 2; // z de l'esquisse vers l'extérieur du flanc
+  arceau.position.set(cote * (HORS_TOUT.large / 2 - ep) * MM, YC * MM, ZC * MM);
+  g.add(arceau);
+  // Bourrelets de prise en main, en travers de la bande du dessus et du devant.
+  const x = cote * (HORS_TOUT.large / 2 - ep / 2 - 0.3), l = (ep - 6) * MM;
+  for (let i = -2; i <= 2; i++) g.add(S.box(l, 1.4 * MM, 2.6 * MM, gomme(), { r: 0.6 * MM, pos: p(x, YC + CORPS.haut / 2 + 0.1, ZC - 6 + i * 6) }));
   return g;
 }
 
@@ -163,87 +182,115 @@ function plaquette(h, long, r, e, matiere, cote, [x, y, z]) {
   return m;
 }
 
-/** Repère 3 : tête optique noire, à l'avant du dessus, qui loge les diodes. */
-function tete(S) {
-  return moule(TETE.large, TETE.haut + 2, TETE.prof, TETE.r, gris(), [0, Y_TETE - 1, AVANT - TETE.prof / 2]);
+/** Repère 3 : support pivotant aimanté, en L : semelle et dosseret d'une pièce, fente de fixation dans le dosseret. */
+function support(S) {
+  const U = SUPPORT, g = S.group(), long = U.semelle.avant - ARRIERE;
+  const semelle = tire(rondi(U.large, long, U.r), U.semelle.ep, 1.6, gris());
+  semelle.rotation.x = -Math.PI / 2;
+  semelle.position.set(0, PIED * MM, ((U.semelle.avant + ARRIERE) / 2) * MM);
+  const dos = rondi(U.large, U.dos.haut, U.r);
+  dos.holes.push(FENTE(THREE.Path));
+  const plaque = tire(dos, U.dos.ep, 1.6, gris());
+  plaque.position.set(0, (PIED + U.dos.haut / 2) * MM, ARRIERE * MM);
+  g.add(semelle, plaque);
+  // Congé de raidissement au pied du dosseret.
+  for (const s of [-1, 1]) {
+    const n = new THREE.Shape([[0, 0], [2.6, 0], [0, 12]].map(([x, y]) => new THREE.Vector2(x, y)));
+    const m = tire(n, 3, 0.4, gris(), 2);
+    m.rotation.y = -Math.PI / 2;
+    m.position.set((s * 17 + 1.5) * MM, (PIED + U.semelle.ep - 0.4) * MM, (ARRIERE + U.dos.ep - 0.3) * MM);
+    g.add(m);
+  }
+  return g;
+}
+/** Fente de fixation (trou de serrure : tête de vis en bas, tige en haut), dans le plan du dosseret. */
+function FENTE(Classe) {
+  const f = new Classe(), y = 5;
+  f.absarc(0, y - 4, 4.6, Math.PI * 0.67, Math.PI * 2.33).lineTo(2.3, y + 6).absarc(0, y + 6, 2.3, 0, Math.PI).closePath();
+  return f;
 }
 
-/** Repère 4 : fenêtre de sortie des faisceaux, verre rouge sur la face avant de la tête. */
+/** Repère 4 : fenêtre de sortie des faisceaux, entre les deux arceaux : cadre noir et verre sombre. */
 function fenetre(S) {
-  const g = S.group();
-  // Cadre et verre à coins ronds, dans la face plane de la tête (entre ses congés).
-  const l = FENETRE.large - 4, h = FENETRE.haut - 4;
-  for (const [dl, m, z] of [[2.4, gomme(), -0.4], [0, verre(), 0.1]]) {
-    const v = plaquette(h + dl, l + dl, 3 + dl / 2, 1.1, m, 1, [0, Y_TETE, AVANT + z]);
-    v.rotation.y = 0;
-    g.add(v);
-  }
+  const g = S.group(), F = FENETRE;
+  const cadre = rondi(F.large + 5, F.haut + 5, 6);
+  cadre.holes.push(rondi(F.large - 0.6, F.haut - 0.6, 4, THREE.Path));
+  const c = tire(cadre, 3, 0.8, gris());
+  c.position.set(0, F.y * MM, (AVANT - 3.4) * MM);
+  const fond = tire(rondi(F.large, F.haut, 4), 1, 0.2, gris());
+  fond.position.set(0, F.y * MM, (AVANT - 3.6) * MM);
+  const v = tire(rondi(F.large, F.haut, 4), 1.2, 0.3, verre());
+  v.position.set(0, F.y * MM, (AVANT - 2) * MM);
+  g.add(c, fond, v);
   return g;
 }
 
 /** Repère 5 : modules laser (diode et lentille cylindrique) des lignes horizontale et verticale, derrière le verre. */
-function module(S, x) {
-  const g = S.group();
-  g.add(S.cyl(4 * MM, 8 * MM, 'darkSteel', { axis: 'z', pos: p(x, Y_TETE, AVANT - 5) }));
-  g.add(S.cyl(2.6 * MM, 1 * MM, 'glass', { axis: 'z', pos: p(x, Y_TETE, AVANT - 0.6) }));
-  return g;
-}
-
-/** Repère 6 : interrupteur de marche et de blocage du pendule, curseur sur le flanc droit (+X). */
-function interrupteur(S) {
-  const x = HORS_TOUT.large / 2;
-  const g = S.group();
-  g.add(S.box(1 * MM, 11 * MM, 34 * MM, 'plastic', { r: 0.4 * MM, pos: p(x + 0.2, 63, 22) })); // glissière
-  g.add(S.box(4.5 * MM, 9 * MM, 13 * MM, 'rubber', { r: 1.5 * MM, pos: p(x + 1.8, 63, 32) })); // curseur, à l'avant : marche, pendule libre
-  for (let k = -1; k <= 1; k++) g.add(S.box(1 * MM, 7 * MM, 1 * MM, 'plastic', { pos: p(x + 4.2, 63, 32 + 3 * k) })); // stries
-  return g;
-}
-
-/** Repère 7 : clavier du dessus (membrane) et touche de choix des lignes. */
-function clavier(S) {
-  const g = S.group();
-  g.add(S.box(40 * MM, 1 * MM, 38 * MM, 'rubber', { r: 3 * MM, pos: p(0, Y_CORPS + 0.3, -28) }));
-  g.add(S.cyl(7 * MM, 2.5 * MM, 'rubber', { pos: p(0, Y_CORPS + 1.6, -22) }));
-  g.add(S.cyl(4.5 * MM, 0.4 * MM, 'plastic', { pos: p(0, Y_CORPS + 3, -22) })); // pictogramme suggéré
-  return g;
-}
-
-/** Repère 8 : voyant sur le clavier — marche (vert, à gauche) ou hors niveau (rouge, à droite). */
-function voyant8(S, x, nom, couleur) {
-  return S.cyl(1.8 * MM, 1.2 * MM, voyant(nom, couleur), { pos: p(x, Y_CORPS + 1.2, -38) });
-}
-
-/** Repère 9 : couvercle du logement des piles, sous l'arrière, avec son loquet. */
-function couvercle(S) {
+function module(S, y) {
   return S.group(
-    S.box(42 * MM, 1.2 * MM, 56 * MM, bleu(), { r: 0.5 * MM, pos: p(0, PIED - 0.2, -24) }),
-    S.box(14 * MM, 1.6 * MM, 4 * MM, 'plastic', { r: 0.6 * MM, pos: p(0, PIED - 0.6, -50) }),
+    S.cyl(4.4 * MM, 8 * MM, 'darkSteel', { axis: 'z', pos: p(0, y, AVANT - 6.9) }),
+    S.cyl(3 * MM, 0.5 * MM, 'glass', { axis: 'z', pos: p(0, y, AVANT - 2.6) }),
   );
 }
 
-/** Repère 10 : pile AA, couchée dans son logement (cachée ; visible en coupe). */
-function pile(S, x) {
-  const { d, long } = PILE_AA;
-  const g = S.group();
-  g.add(S.cyl((d / 2) * MM, (long - 1.5) * MM, 'red', { axis: 'z', pos: p(x, PIED + 3 + d / 2, -24 - 0.75) }));
-  g.add(S.cyl(2.7 * MM, 1.5 * MM, 'zinc', { axis: 'z', pos: p(x, PIED + 3 + d / 2, -24 + long / 2 - 0.75) })); // borne +
+/** Repère 6 : interrupteur On/Off à glissière (Off : pendule bloqué), sur le flanc droit (+X). */
+function interrupteur(S) {
+  const x = CORPS.large / 2, y = YC + 14, g = S.group();
+  const piste = plaquette(12, 38, 4, 1.4, gris(), 1, [x - 0.7, y, ZC]);
+  g.add(piste, S.box(3.6 * MM, 9 * MM, 14 * MM, bleu(), { r: 1.4 * MM, pos: p(x + 1.4, y, ZC + 9) })); // curseur à l'avant : On
+  for (let k = -1; k <= 1; k++) g.add(S.box(1 * MM, 6.4 * MM, 1 * MM, bleu(), { r: 0.4 * MM, pos: p(x + 3.3, y, ZC + 9 + 3 * k) }));
   return g;
 }
 
-/** Repère 11 : écrou fileté 1/4-20 sous la tête optique, pour trépied. */
+/** Repère 7 : fente de fixation du dosseret : son fond, vu de derrière. */
+function fente() {
+  const m = tire(FENTE(THREE.Shape), 0.8, 0.1, gomme());
+  m.position.set(0, (PIED + SUPPORT.dos.haut / 2) * MM, (ARRIERE + SUPPORT.dos.ep - 1.4) * MM);
+  return new THREE.Group().add(m);
+}
+
+/** Repère 8 : loquet du couvercle des piles. */
+function loquet(S) {
+  const x = -CORPS.large / 2;
+  return S.group(
+    S.box(2.2 * MM, 5 * MM, 15 * MM, gris(), { r: 0.9 * MM, pos: p(x - 0.7, YC + 22, ZC) }),
+    ...[-1, 0, 1].map((k) => S.box(0.7 * MM, 0.8 * MM, 11 * MM, gris(), { r: 0.3 * MM, pos: p(x - 1.9, YC + 22 + 1.4 * k, ZC) })),
+  );
+}
+
+/** Repère 9 : couvercle du logement des piles, sur le flanc gauche (−X), avec son joint en creux. */
+function couvercle(S) {
+  const x = -CORPS.large / 2, h = CORPS.haut - 2 * ARCEAU.bande - 6, l = CORPS.long - 2 * ARCEAU.bande - 6;
+  const g = S.group(
+    plaquette(h + 1.4, l + 1.4, 6.5, 0.9, gris(), -1, [x + 0.5, YC, ZC]),
+    plaquette(h, l, 6, 1.7, bleu(), -1, [x + 0.5, YC, ZC]),
+  );
+  for (let k = 0; k < 4; k++) g.add(S.box(0.8 * MM, 1.4 * MM, 34 * MM, bleu(), { r: 0.35 * MM, pos: p(x - 1.2, YC - 20 + k * 4, ZC) }));
+  return g;
+}
+
+/** Repère 10 : pile AA, couchée derrière son couvercle (cachée ; visible en coupe). */
+function pile(S, y) {
+  const { d, long } = PILE_AA, x = -CORPS.large / 2 + 4 + d / 2, g = S.group();
+  g.add(S.cyl((d / 2) * MM, (long - 1.5) * MM, 'red', { axis: 'z', pos: p(x, y, ZC - 0.75) }));
+  g.add(S.cyl(2.7 * MM, 1.5 * MM, 'zinc', { axis: 'z', pos: p(x, y, ZC + long / 2 - 0.75) })); // borne +
+  return g;
+}
+
+/** Repère 11 : écrou fileté 1/4-20 dans la semelle, pour trépied. */
 function filetage(S) {
   const { d, bague } = FILETAGE;
-  return S.lathe([[d / 2, 0], [bague / 2, 0], [bague / 2, 6], [d / 2, 6]].map(([r, y]) => [r * MM, y * MM]), 'brass', { seg: 28, pos: p(0, PIED - 0.3, 26) });
+  return S.lathe([[d / 2, 0], [bague / 2, 0], [bague / 2, 6], [d / 2, 6]].map(([r, y]) => [r * MM, y * MM]), 'brass', { seg: 28, pos: p(0, PIED - 0.3, ZC - 10) });
 }
 
-/** Repère 12 : aimant du support intégré, encastré dans la face arrière. */
+/** Repère 12 : aimant du support, encastré dans le dosseret. */
 function aimant(S, y) {
-  return S.cyl((AIMANT.d / 2) * MM, AIMANT.ep * MM, 'darkSteel', { axis: 'z', pos: p(0, y, ARRIERE - AIMANT.ep / 2 + 0.4) });
+  return S.cyl((AIMANT.d / 2) * MM, AIMANT.ep * MM, 'darkSteel', { axis: 'z', pos: p(0, y, ARRIERE - AIMANT.ep / 2 + 0.8), seg: 32 });
 }
 
-/** Repère 13 : patin en caoutchouc sous le boîtier. */
+/** Repère 13 : patin en caoutchouc sous la semelle. */
 function patin(S, x, z) {
-  return S.cyl(5 * MM, PIED * MM, 'rubber', { pos: p(x, PIED / 2, z) });
+  return S.cyl(4 * MM, (PIED + 0.2) * MM, 'rubber', { pos: p(x, PIED / 2 + 0.1, z) });
 }
 
 /** Repère 15 : plans des deux faisceaux laser (ligne horizontale, ligne verticale), sortant de la fenêtre. */
@@ -253,7 +300,10 @@ function faisceaux(S) {
     // Éventail dont l'éclat faiblit en s'éloignant de la fenêtre (transparence par sommet).
     const geo = new THREE.RingGeometry(0.0008, R, 48, 10, debut, ouverture);
     const pos = geo.attributes.position, c = new Float32Array(pos.count * 4).fill(1);
-    for (let i = 0; i < pos.count; i++) c[i * 4 + 3] = Math.max(0, 1 - Math.hypot(pos.getX(i), pos.getY(i)) / R) ** 0.9;
+    for (let i = 0; i < pos.count; i++) { // presque rien contre la fenêtre (le boîtier reste lisible), plus net à 4 cm, puis fondu
+      const t = Math.hypot(pos.getX(i), pos.getY(i)) / R;
+      c[i * 4 + 3] = Math.min(1, 0.12 + t * 3.2) * Math.max(0, 1 - t) ** 0.9;
+    }
     geo.setAttribute('color', new THREE.BufferAttribute(c, 4));
     const m = new THREE.Mesh(geo, rayon());
     m.userData.noEdges = true;
@@ -265,10 +315,10 @@ function faisceaux(S) {
   const h = plan(new THREE.Euler(-Math.PI / 2, 0, 0), -Math.PI / 2 - a / 2, a);
   // Ligne verticale : centrée sur −X du plan, donc +Z après la rotation autour de Y ; θ < π monte.
   // Le bas de l'éventail s'arrête au sol (rayon de longueur R qui touche Y = 0).
-  const bas = Math.asin(Math.min(1, (Y_TETE * MM) / R));
+  const bas = Math.asin(Math.min(1, (Y_FAISCEAU * MM) / R));
   const v = plan(new THREE.Euler(0, Math.PI / 2, 0), Math.PI - a / 2, a / 2 + Math.min(bas, a / 2));
   const g = S.group(h, v);
-  g.position.set(0, Y_TETE * MM, (AVANT + 1.5) * MM);
+  g.position.set(0, Y_FAISCEAU * MM, (AVANT + 0.2) * MM);
   return g;
 }
 
@@ -286,24 +336,23 @@ export function P01(api) {
   put('1', corps(S));
   put('2', surmoulage(S, 1));
   put('2', surmoulage(S, -1));
-  put('3', tete(S));
+  put('3', support(S));
   put('4', fenetre(S));
-  put('5', module(S, -9));
-  put('5', module(S, 9));
+  put('5', module(S, Y_FAISCEAU));
+  put('5', module(S, Y_FAISCEAU - 13));
   put('6', interrupteur(S));
-  put('7', clavier(S));
-  put('8', voyant8(S, -8, 'gll-voyant-vert', 0x22c45a));
-  put('8', voyant8(S, 8, 'gll-voyant-rouge', 0xe0201a));
+  put('7', fente());
+  put('8', loquet(S));
   put('9', couvercle(S));
-  put('10', pile(S, -8));
-  put('10', pile(S, 8));
+  put('10', pile(S, YC - 9));
+  put('10', pile(S, YC + 9));
   put('11', filetage(S));
   AIMANT.y.forEach((y) => put('12', aimant(S, y)));
-  for (const x of [-22, 22]) for (const z of [-42, 42]) put('13', patin(S, x, z));
+  for (const x of [-17, 17]) for (const z of [-44, 18]) put('13', patin(S, x, z));
   put('14', etiquette());
   put('15', faisceaux(S));
 
-  // Vue de trois quarts avant ; coupe proposée dans le plan médian (piles et pendule).
+  // Vue de trois quarts avant ; coupe proposée dans le plan médian (support, pivot et filetage).
   // Cadrage sur l'appareil et le départ des faisceaux, qui débordent de l'image.
   const { long, large, haut } = HORS_TOUT;
   return {

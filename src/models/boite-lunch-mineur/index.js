@@ -80,8 +80,8 @@ function teinte(nom, creer) {
 
 /** Tôle d'acier galvanisé : métal gris clair satiné, à peine bleuté, reflet inégal et légères marques (photo). */
 const galva = () => teinte('lunch-galva', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xd9dde1, metalness: 0.45, roughness: 0.42,
-}), 'machined', { fine: 0.022, wave: 0.005, rough: 0.34, tint: 0.06, fs: 22, cs: 11, stretch: 4, env: 1.5 }));
+  color: 0xd3d7da, metalness: 0.52, roughness: 0.4,
+}), 'machined', { fine: 0.05, wave: 0.02, rough: 0.45, tint: 0.08, fs: 14, cs: 5, stretch: 9, env: 1.7, tache: 0.45 }));
 /** Quincaillerie nickelée (fermoirs, rivets, pattes) : gris chaud, poli. */
 const nickel = () => teinte('lunch-nickel', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0xd6d2c8, metalness: 0.78, roughness: 0.24,

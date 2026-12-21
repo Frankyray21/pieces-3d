@@ -18,6 +18,7 @@
 // l'avant (côté de la photo). Modèle en mètres.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
 
 const MM = 0.001;
 
@@ -103,12 +104,12 @@ function teinte(nom, creer) {
 
 /** PEHD jaune TEIN006 (proche RAL 1028, jaune melon) : satiné. */
 const jaune = () => teinte('bac-pehd-jaune', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0xf2a81d, metalness: 0, roughness: 0.48, clearcoat: 0.15, clearcoatRoughness: 0.5,
-}), 'plastic'));
+  color: 0xeca21c, metalness: 0, roughness: 0.55, clearcoat: 0.18, clearcoatRoughness: 0.55,
+}), 'paintSatin', { fine: 0.09, wave: 0.03, cs: 2.6, fs: 34, rough: 0.22, tint: 0.1 })); // peau légèrement grenue du rotomoulage
 /** Caillebotis noir (PP ou PEHD selon la fiche). */
 const noir = () => teinte('bac-caillebotis-noir', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0x232428, metalness: 0, roughness: 0.62,
-}), 'plastic'));
+  color: 0x3b3d41, metalness: 0, roughness: 0.5,
+}), 'paintSatin', { fine: 0.05, wave: 0.01, fs: 30, rough: 0.2, tint: 0.12, env: 1.5 }));
 
 /**
  * Affiche « MAX 100 LITRES » dessinée sur un canevas : fond blanc, cadre rouge,
@@ -173,10 +174,19 @@ function contour(L, P, r, encoches = false) {
     for (const c of liste) {
       const s = cote === 'haut' || cote === 'gauche' ? -1 : 1;
       const u0 = c - s * large / 2, u1 = c + s * large / 2;
-      if (cote === 'bas') pts.push([u0, -b], [u0, -b + prof], [u1, -b + prof], [u1, -b]);
-      if (cote === 'haut') pts.push([u0, b], [u0, b - prof], [u1, b - prof], [u1, b]);
-      if (cote === 'droite') pts.push([a, u0], [a - prof, u0], [a - prof, u1], [a, u1]);
-      if (cote === 'gauche') pts.push([-a, u0], [-a + prof, u0], [-a + prof, u1], [-a, u1]);
+      // Passage en dépouille, aux angles ronds (pièce rotomoulée, photo) : [u le long du côté, retrait vers l'intérieur].
+      const r = 7, f = 5; // rayon des angles, dépouille (mm)
+      const vifs = [[u0 - s * f, 0], [u0, prof], [u1, prof], [u1 + s * f, 0]], N = 4;
+      const lisse = [[u0 - s * (f + 40), 0], ...vifs, [u1 + s * (f + 40), 0]];
+      for (let i = 1; i <= 4; i++) {
+        const [A, B, C] = [lisse[i - 1], lisse[i], lisse[i + 1]];
+        const vers = (q) => { const l = Math.hypot(q[0] - B[0], q[1] - B[1]); return [B[0] + ((q[0] - B[0]) * r) / l, B[1] + ((q[1] - B[1]) * r) / l]; };
+        const p0 = vers(A), p1 = vers(C);
+        for (let k = 0; k <= N; k++) {
+          const t = k / N, u = (1 - t) ** 2 * p0[0] + 2 * t * (1 - t) * B[0] + t * t * p1[0], d = (1 - t) ** 2 * p0[1] + 2 * t * (1 - t) * B[1] + t * t * p1[1];
+          pts.push(cote === 'bas' ? [u, -b + d] : cote === 'haut' ? [u, b - d] : cote === 'droite' ? [a - d, u] : [-a + d, u]);
+        }
+      }
     }
   };
   arc(pts, -a + r, -b + r, r, Math.PI, 1.5 * Math.PI);
@@ -258,14 +268,20 @@ export function affiche() {
   return new THREE.Group().add(m);
 }
 
+/** Un peu sale : poussière sur les dessus, trace de boue au pied des parois. */
+export function salir(objets) {
+  for (const o of objets) usureCubex(o, { neuve: true, solY: -0.16, poussiere: 0 });
+}
+
 // ------------------------------------------------------------------ assemblage
 
 /** P01 : le bac, son caillebotis et l'affiche, et leur vue éclatée. */
 export function P01(api) {
   const { S } = api, H = HORS_TOUT;
-  api.part('1', bac(S), [0, 0, 0], { labelAt: [(-H.L / 2 + 40) * MM, 60 * MM, (H.P / 2 - PAROI.retrait) * MM] });
-  api.part('2', caillebotis(S), [0, 0.22, 0], { labelAt: [(CAILLEBOTIS.L / 4) * MM, dessusCaillebotis() * MM, (CAILLEBOTIS.P / 4) * MM] });
+  const cuveB = api.part('1', bac(S), [0, 0, 0], { labelAt: [(-H.L / 2 + 40) * MM, 60 * MM, (H.P / 2 - PAROI.retrait) * MM] });
+  const grille = api.part('2', caillebotis(S), [0, 0.22, 0], { labelAt: [(CAILLEBOTIS.L / 4) * MM, dessusCaillebotis() * MM, (CAILLEBOTIS.P / 4) * MM] });
   api.part('3', affiche(), [0, 0, 0.12], { labelAt: [(AFFICHE.L / 2) * MM, ((CEINTURE.y + H.H) / 2) * MM, (H.P / 2) * MM] });
+  salir([cuveB, grille]);
   // Vue de la photo : de trois quarts, côté long avant, un peu au-dessus. Coupe proposée : par le milieu.
   return { view: { dir: [0.45, 0.5, 0.75], section: { axis: 'z', pos: 0.5 } } };
 }

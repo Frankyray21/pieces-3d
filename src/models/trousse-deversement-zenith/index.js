@@ -19,6 +19,7 @@
 // 0, étiquette vers +z, levier du cerceau vers −z. Modèle en mètres.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
 import * as S from '../../viewer/shapes.js';
 
 const MM = 0.001;
@@ -150,8 +151,8 @@ function teinte(nom, creer) {
 
 /** Polyéthylène bleu du baril et du couvercle (couleur relevée sur la photo du produit). */
 const pehd = () => teinte('trousse-pehd-bleu', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0x0d5fc4, metalness: 0, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.45, side: THREE.DoubleSide,
-}), 'plastic'));
+  color: 0x1763b2, metalness: 0, roughness: 0.4, clearcoat: 0.5, clearcoatRoughness: 0.28, side: THREE.DoubleSide,
+}), 'paintSatin', { fine: 0.03, wave: 0.03, cs: 2.2, fs: 26, rough: 0.3, tint: 0.1, env: 1.3 }));
 /** Acier galvanisé du cerceau. */
 const galva = () => teinte('trousse-galva', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0xd2d6d8, metalness: 0.7, roughness: 0.34,
@@ -421,9 +422,11 @@ export function P01(api) {
   const r = rangement(), H = BARIL.hCouvercle * MM, R = (BARIL.d / 2) * MM;
   // Vue éclatée : la disposition de la photo du produit — couvercle et cerceau levés, boudins à gauche,
   // feuilles et gants à droite, sacs et sachet devant, tous posés au sol.
-  api.part('1', baril(), [0, 0, 0], { labelAt: [-R * 0.7, 0.2, R * 0.72] });
-  api.part('2', couvercle(), [0, 0.42, 0], { labelAt: [0, H, 0] });
-  api.part('3', cerceau(), [0, 0.2, 0], { labelAt: [(BARIL.dCerceau / 2) * MM, H - 0.012, 0] });
+  const sales = [api.part('1', baril(), [0, 0, 0], { labelAt: [-R * 0.7, 0.2, R * 0.72] }),
+    api.part('2', couvercle(), [0, 0.42, 0], { labelAt: [0, H, 0] }),
+    api.part('3', cerceau(), [0, 0.2, 0], { labelAt: [(BARIL.dCerceau / 2) * MM, H - 0.012, 0] })];
+  // Trousse en service, un peu sale : boue au pied, poussière sur le couvercle (la photo du chantier la montre bien plus sale).
+  for (const o of sales) usureCubex(o, { neuve: true, solY: -0.06 });
   api.part('4', etiquette(), [0, 0, 0.09]);
   r.boudins.forEach((y, i) => api.part('5', boudin(y, i * 1.9), [-0.56, -BARIL.fond * MM, 0.1], { noLabel: i < BOUDIN.nombre - 1 }));
   api.part('6', feuilles(r.feuilles), [0.56, -r.feuilles * MM, 0.12]);

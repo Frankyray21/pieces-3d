@@ -202,29 +202,36 @@ function texture(nom, N, pixel, repete = true) {
   });
 }
 
-/** Fer-blanc terni et rouillé par plaques, comme sur la photo. */
+/**
+ * Fer-blanc terni de la photo : gris clair marbré, coulures brun pâle qui descendent de l'anneau, rouille fondue et
+ * rare, plus présente près des deux sertis. Un seul tour de texture (518 mm) sur 350 mm de profil : rien ne se répète.
+ */
+const PAS_ROUILLE = 350;
 const ferBlanc = () => teinte('graisse-fer-blanc', () => {
-  const gris = bruit(11, 3), tache = bruit(29, 4, 5), grain = bruit(53, 64, 2), coulure = bruit(83, 5, 4), piqure = bruit(131, 40, 2);
-  // Rouille en petites plages à bords nets, étirées vers le bas (coulures), piqûres autour et voile brun sur la marge.
+  const gris = bruit(11, 3, 5), tache = bruit(29, 6, 5), grain = bruit(53, 64, 2), coulure = bruit(83, 12, 4), piqure = bruit(131, 60, 2);
   const map = texture('img:graisse-rouille', 512, (u, v) => {
-    const g = grain(u, v), t = tache(u, v);
-    let c = melange([146, 149, 147], [204, 207, 205], gris(u, v) * 0.75 + coulure(u * 5 + 0.2, v) * 0.25);
-    const champ = t * 0.5 + coulure(u * 4, v) * 0.5 + (g - 0.5) * 0.16;
-    const voile = seuil(champ, 0.47, 0.64), r = seuil(champ, 0.6, 0.628), pq = seuil(piqure(u, v), 0.74, 0.79) * seuil(t, 0.42, 0.6);
-    c = melange(c, [168, 142, 116], voile * 0.55);
-    c = melange(c, melange([178, 108, 60], [104, 62, 38], seuil(g * 0.6 + piqure(u + 0.4, v) * 0.4, 0.3, 0.7)), Math.max(r * 0.9, pq * 0.75));
+    const g = grain(u, v), t = tache(u, v), f = coulure(u * 3, v * 0.35);
+    // Hauteur sur le flanc : 0 au serti du bas, 1 à celui du haut (le profil part du centre du fond).
+    const h = Math.min(1, Math.max(0, (v * PAS_ROUILLE - 90) / BIDON.h));
+    let c = melange([128, 131, 130], [205, 207, 204], seuil(gris(u, v * 0.7) * 0.6 + f * 0.4, 0.28, 0.72));
+    c = c.map((x) => x * (0.95 + 0.1 * g));
+    const bords = 0.13 * seuil(h, 0.75, 1) + 0.1 * (1 - seuil(h, 0, 0.3)) - 0.05;
+    const champ = t * 0.5 + f * 0.5 + (g - 0.5) * 0.12 + bords;
+    c = melange(c, [150, 122, 96], seuil(champ, 0.46, 0.7) * 0.5);
+    const r = seuil(champ, 0.6, 0.72), pq = seuil(piqure(u, v), 0.76, 0.84) * seuil(champ, 0.44, 0.62);
+    c = melange(c, melange([166, 104, 62], [112, 72, 48], g), Math.max(r * 0.72, pq * 0.5));
     return c;
   });
-  return new THREE.MeshStandardMaterial({ color: 0xffffff, map, metalness: 0.38, roughness: 0.52 });
+  return withFinish(new THREE.MeshStandardMaterial({ color: 0xffffff, map, metalness: 0.42, roughness: 0.46 }), 'machined', { fine: 0.02, wave: 0.03, cs: 9, rough: 0.35, tint: 0.05, env: 1.5, stretch: 1 });
 });
 /** Agrafe et oreilles : même tôle, plus sombre et plus rouillée. */
 const tolerie = () => teinte('graisse-tolerie', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0x8f867c, metalness: 0.45, roughness: 0.6,
+  color: 0x7d756c, metalness: 0.45, roughness: 0.6,
 }), 'machined'));
 const trou = () => teinte('graisse-trou', () => new THREE.MeshStandardMaterial({ color: 0x1b1714, metalness: 0.2, roughness: 0.9 }));
 /** Bois du manche, taché de graisse et de rouille (couleur relevée sur la photo). */
 const bois = () => teinte('graisse-bois', () => withFinish(new THREE.MeshStandardMaterial({
-  color: 0xa85a30, metalness: 0, roughness: 0.62,
+  color: 0x96532f, metalness: 0, roughness: 0.62,
 }), 'plastic', { fine: 0.02, wave: 0.004, rough: 0.1, tint: 0.1, env: 0.5 }));
 const blanc = () => teinte('graisse-blanc', () => new THREE.MeshStandardMaterial({ color: 0xe9e5d8, metalness: 0, roughness: 0.6 }));
 const acierVirole = () => teinte('graisse-virole', () => withFinish(new THREE.MeshStandardMaterial({
@@ -260,21 +267,42 @@ const surface = (() => {
   };
 })();
 
-/** Couleur de la graisse selon la hauteur : pâte jaunâtre en couche mince, crème pâle en épaisseur. */
+/**
+ * Coups de pinceau dans la pâte (0 à 1) : sillons serrés qui tournent autour du centre du bidon et se tordent, creusés
+ * par les soies ; plus marqués au milieu qu'au bord.
+ */
+const sillons = (() => {
+  const torsion = bruit(137, 4, 3), fin = bruit(151, 24, 2);
+  return (u, v) => {
+    const x = u - 0.5, y = v - 0.5, r = Math.hypot(x + 0.06, y - 0.05), a = Math.atan2(y - 0.05, x + 0.06);
+    const t = torsion(u, v);
+    const onde = Math.sin((r * 44 + a * 1.5 + t * 11) * 1.0), large = Math.sin(r * 15 + a * 2 + t * 13);
+    return 0.5 + 0.24 * onde * (0.4 + 0.6 * t) + 0.2 * large + 0.12 * (fin(u, v) - 0.5);
+  };
+})();
+
+/** Couleur de la graisse : pâte jaunâtre en couche mince et dans les sillons, crème pâle en épaisseur et sur les crêtes. */
 function textureGraisse() {
   const Ri = R - BIDON.tole, base = H - GRAISSE.sousDessus;
   const grain = bruit(97, 6, 3);
-  return texture('img:graisse-pate', 128, (u, v) => {
+  return texture('img:graisse-pate', 256, (u, v) => {
     const x = (u - 0.5) * 2 * Ri, z = (v - 0.5) * 2 * Ri;
-    const k = seuil(surface(x, z) - base + (grain(u, v) - 0.5) * 6, -1, 9);
-    return melange([216, 200, 148], [240, 235, 216], k);
+    const k = seuil(surface(x, z) - base + (grain(u, v) - 0.5) * 6 + (sillons(u, v) - 0.5) * 9, -4, 10);
+    const bord = seuil(Math.hypot(x, z) / Ri, 0.82, 1);
+    return melange(melange([196, 176, 118], [228, 222, 200], k), [172, 150, 100], bord * 0.45);
   }, false);
 }
+/** Relief des coups de pinceau (lu comme hauteur). */
+const reliefGraisse = () => {
+  const t = texture('img:graisse-relief', 256, (u, v) => { const h = 255 * sillons(u, v); return [h, h, h]; }, false);
+  t.colorSpace = THREE.NoColorSpace;
+  return t;
+};
 const pate = () => teinte('graisse-pate', () => new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, map: textureGraisse(), metalness: 0, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.35,
+  color: 0xffffff, map: textureGraisse(), bumpMap: reliefGraisse(), bumpScale: 13, metalness: 0, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.22,
 }));
 const pateUnie = () => teinte('graisse-pate-unie', () => new THREE.MeshPhysicalMaterial({
-  color: 0xeee7d0, metalness: 0, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.35,
+  color: 0xe2dabf, metalness: 0, roughness: 0.36, clearcoat: 0.5, clearcoatRoughness: 0.35,
 }));
 
 // ------------------------------------------------------------------ formes
@@ -339,7 +367,7 @@ function bidon(seg = 128) {
   const g = new THREE.Group();
   const dehors = affine(profilBidon());
   const dedans = decale(dehors, BIDON.tole).reverse();
-  g.add(tour([...dehors, ...dedans], ferBlanc(), { seg, pas: 175 }));
+  g.add(tour([...dehors, ...dedans], ferBlanc(), { seg, pas: PAS_ROUILLE, tours: 1 }));
   // Agrafe du flanc.
   const ag = BIDON.agrafe, hs = BIDON.serti.haut;
   const agrafe = new THREE.Mesh(new THREE.BoxGeometry(ag.large * MM, (H - 2 * hs - 2) * MM, 0.9 * MM), tolerie());
@@ -393,7 +421,9 @@ function graisse({ seg = 128, SEG = 120, ANN = 34 } = {}) {
   dessus.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   dessus.setIndex(idx);
   dessus.computeVertexNormals();
-  g.add(new THREE.Mesh(dessus, pate()));
+  const pateDessus = new THREE.Mesh(dessus, pate());
+  pateDessus.userData.noEdges = true; // pâte : aucun trait d'arête
+  g.add(pateDessus);
   // Flanc (contre la tôle) et fond.
   const q = [], n = [], k = [];
   for (let i = 0; i <= SEG; i++) {
@@ -420,13 +450,13 @@ function graisse({ seg = 128, SEG = 120, ANN = 34 } = {}) {
   g.add(corps);
   // Bavures de graisse sur l'anneau, devant le pinceau (relevées sur la photo).
   const hasard = suite(420), rO = ouverture() / 2;
-  for (let i = 0; i < 6; i++) {
-    const a = (-PINCEAU.angle + 14 + i * 7 + hasard() * 3) * RAD, long = 7 + hasard() * 6;
-    const bavure = new THREE.Mesh(new THREE.SphereGeometry(1 * MM, 12, 8), pateUnie());
-    bavure.scale.set(long / 2, 0.9, 1.3 + hasard() * 0.8);
-    const r = rO + 1 + long / 2;
+  for (let i = 0; i < 9; i++) {
+    const a = (-PINCEAU.angle + 11 + i * 5 + hasard() * 5) * RAD, long = 3 + hasard() ** 2 * 12;
+    const bavure = new THREE.Mesh(new THREE.SphereGeometry(1 * MM, 10, 6), pateUnie());
+    bavure.scale.set(long / 2, 0.6 + hasard() * 0.5, 0.8 + hasard() * 2.2);
+    const r = rO + hasard() * 3 + long / 2;
     bavure.position.set(r * Math.cos(a) * MM, (H - 3.4 + (r - rO) * 0.3) * MM, r * Math.sin(a) * MM);
-    bavure.rotation.y = -a;
+    bavure.rotation.y = -a + (hasard() - 0.5) * 1.1;
     bavure.userData.noEdges = true;
     g.add(bavure);
   }

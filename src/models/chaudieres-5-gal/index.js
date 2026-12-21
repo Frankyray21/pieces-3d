@@ -18,7 +18,7 @@
 // chaudière de dégraisseur à droite (+x). Modèle en mètres.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
-import { bac, caillebotis, affiche, dessusCaillebotis, HORS_TOUT, CAILLEBOTIS } from '../bac-retention-100l/index.js';
+import { bac, caillebotis, affiche, salir, dessusCaillebotis, HORS_TOUT, CAILLEBOTIS } from '../bac-retention-100l/index.js';
 
 const MM = 0.001;
 export const IN = 25.4;
@@ -80,10 +80,79 @@ function teinte(nom, creer) {
   return m;
 }
 
-/** Polyéthylène blanc des seaux et des couvercles : satiné, légèrement cassé. */
+/** Bruit de valeur (0 à 1), périodique en u sur `p` cases ; q cases sur la hauteur. */
+function bruit(graine, p, q, octaves = 3) {
+  let s = graine;
+  const h = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  const T = Array.from({ length: octaves }, (_, o) => { const n = p << o, m = (q << o) + 1; return { n, m, t: Float32Array.from({ length: n * m }, h) }; });
+  const l = (x) => x * x * (3 - 2 * x);
+  return (u, v) => {
+    let r = 0, w = 0, k = 1;
+    for (const { n, m, t } of T) {
+      const x = u * n, y = Math.min(0.9999, v) * (m - 1), i = Math.floor(x) % n, j = Math.floor(y), a = l(x - Math.floor(x)), b = l(y - j), i1 = (i + 1) % n;
+      r += k * ((t[j * n + i] * (1 - a) + t[j * n + i1] * a) * (1 - b) + (t[(j + 1) * n + i] * (1 - a) + t[(j + 1) * n + i1] * a) * b);
+      w += k; k *= 0.55;
+    }
+    return r / w;
+  };
+}
+
+/**
+ * Plastique blanc qui a servi (photo) : jauni par plages, voile de crasse brune plus dense vers le pied, frottements
+ * et petites taches. Enroulé une fois autour du seau (u), du sol à 40 cm (v).
+ */
+const HAUT_MAP = 0.4;
+function crasse() {
+  return teinte('img:chaudiere-crasse', () => {
+    const L = 512, H = 256, px = new Uint8Array(L * H * 4);
+    const large = bruit(17, 5, 3, 4), fin = bruit(41, 48, 20, 3), raye = bruit(67, 90, 5, 2), tr = bruit(97, 14, 40, 2);
+    const s = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let j = 0; j < H; j++) for (let i = 0; i < L; i++) {
+      const u = (i + 0.5) / L, v = (j + 0.5) / H, g = large(u, v), f = fin(u, v);
+      let c = [224, 220, 207];
+      const pose = (d, k) => { c = c.map((x, n) => x + (d[n] - x) * k); };
+      pose([205, 190, 156], 0.6 * s(g, 0.4, 0.75));                                    // jauni
+      pose([150, 128, 98], 0.55 * s(g * 0.55 + f * 0.45 + 0.16 * (1 - s(v, 0, 0.35)), 0.5, 0.72)); // voile de crasse, surtout au pied
+      pose([118, 92, 62], 0.5 * s(f * 0.75 + g * 0.35, 0.72, 0.84));                    // taches
+      pose([140, 122, 98], 0.3 * s(raye(u, v), 0.66, 0.85));                            // coulures
+      pose([128, 116, 100], 0.4 * s(tr(u, v), 0.74, 0.82) * s(g, 0.4, 0.6));            // frottements en travers
+      px.set([...c.map(Math.round), 255], (j * L + i) * 4);
+    }
+    const t = new THREE.DataTexture(px, L, H, THREE.RGBAFormat);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    return t;
+  });
+}
+/** Polyéthylène blanc des seaux et des couvercles : satiné, sali par le service. */
 const pehd = () => teinte('chaudiere-pehd', () => withFinish(new THREE.MeshPhysicalMaterial({
-  color: 0xe7e4d9, metalness: 0, roughness: 0.46, clearcoat: 0.2, clearcoatRoughness: 0.5,
-}), 'plastic'));
+  color: 0xf4f2ec, map: crasse(), metalness: 0, roughness: 0.44, clearcoat: 0.3, clearcoatRoughness: 0.4,
+}), 'plastic', { fine: 0.012, wave: 0.012, cs: 3, rough: 0.3, tint: 0.05 }));
+/** Pose les coordonnées de la crasse : tour (décalé de `phase` d'un seau à l'autre), hauteur ; à plat sur les dessus. */
+function salirSeau(obj, phase = 0) {
+  obj.traverse((o) => {
+    if (!o.isMesh || o.material !== pehd()) return;
+    if (o.geometry.index) o.geometry = o.geometry.toNonIndexed();
+    const p = o.geometry.attributes.position, n = o.geometry.attributes.normal, uv = new Float32Array(p.count * 2);
+    for (let t = 0; t < p.count; t += 3) {
+      const plat = [0, 1, 2].every((k) => Math.abs(n.getY(t + k)) > 0.7);
+      let u0 = null;
+      for (let k = 0; k < 3; k++) {
+        const i = t + k, x = p.getX(i), z = p.getZ(i), r = Math.hypot(x, z);
+        let u = r < 1e-6 ? u0 ?? 0 : Math.atan2(z, x) / (2 * Math.PI);
+        if (u0 != null) u += Math.round(u0 - u); else u0 = u; // couture du tour
+        uv[2 * i] = plat ? phase + 0.3 + x / 0.95 : phase + u;
+        uv[2 * i + 1] = plat ? 0.62 + z / HAUT_MAP : (p.getY(i) + 0.012) / HAUT_MAP;
+      }
+    }
+    o.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  });
+}
 /** Poignée de l'anse : plastique blanc. */
 const poigneeBlanche = () => teinte('chaudiere-poignee', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0xf1efe8, metalness: 0, roughness: 0.5,
@@ -96,6 +165,48 @@ const savonDeLin = () => teinte('chaudiere-savon', () => new THREE.MeshPhysicalM
 const coton = () => teinte('chaudiere-guenille', () => withFinish(new THREE.MeshStandardMaterial({
   color: 0xa8281f, metalness: 0, roughness: 0.95, side: THREE.DoubleSide,
 }), 'rubber'));
+
+/**
+ * Étiquette qui a servi (photo) : papier jauni par plages, éraflures, coulures et projections brunes, coins décollés
+ * et arrachés qui laissent voir le plastique. Tirage reproductible (graine).
+ */
+function vieillir(g, w, h, k, graine) {
+  let s = graine;
+  const h0 = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+  g.save();
+  g.globalCompositeOperation = 'multiply';
+  for (let i = 0; i < 14; i++) { // jaunissement et taches larges, très pâles
+    const x = h0() * w, y = h0() * h, r = (12 + 40 * h0()) * k, d = g.createRadialGradient(x, y, 0, x, y, r);
+    d.addColorStop(0, `rgba(178,150,104,${0.1 + 0.14 * h0()})`);
+    d.addColorStop(1, 'rgba(178,150,104,0)');
+    g.fillStyle = d;
+    g.fillRect(0, 0, w, h);
+  }
+  for (let i = 0; i < 9; i++) { // coulures
+    const x = h0() * w, y = h0() * h * 0.5, l = (15 + 60 * h0()) * k, e = (0.6 + 2.2 * h0()) * k;
+    const d = g.createLinearGradient(0, y, 0, y + l);
+    d.addColorStop(0, 'rgba(120,88,52,0.32)');
+    d.addColorStop(1, 'rgba(120,88,52,0)');
+    g.fillStyle = d;
+    g.fillRect(x, y, e, l);
+  }
+  g.fillStyle = 'rgba(96,72,46,0.55)';
+  for (let i = 0; i < 90; i++) { g.beginPath(); g.ellipse(h0() * w, h0() * h, (0.2 + 0.9 * h0() ** 3) * k, (0.2 + 0.7 * h0() ** 3) * k, h0() * 3, 0, 7); g.fill(); }
+  g.restore();
+  g.strokeStyle = 'rgba(236,232,220,0.8)';
+  for (let i = 0; i < 16; i++) { // éraflures : l'encre est partie
+    const x = h0() * w, y = h0() * h, a = (h0() - 0.5) * 1.2, l = (4 + 26 * h0()) * k;
+    g.lineWidth = (0.25 + 0.7 * h0()) * k;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + l * Math.cos(a), y + l * Math.sin(a)); g.stroke();
+  }
+  g.fillStyle = '#dedacd'; // coins arrachés : la paroi du seau
+  for (const [cx, cy, sx, sy] of [[0, 0, 1, 1], [w, 0, -1, 1], [w, h, -1, -1], [0, h, 1, -1]]) {
+    const a = (3 + 13 * h0() ** 2) * k, b = (3 + 11 * h0() ** 2) * k, n = 7;
+    g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + sx * a, cy);
+    for (let i = 1; i < n; i++) { const t = i / n; g.lineTo(cx + sx * (a * (1 - t) + (h0() - 0.5) * 3 * k), cy + sy * (b * t + (h0() - 0.5) * 2.5 * k)); }
+    g.lineTo(cx, cy + sy * b); g.closePath(); g.fill();
+  }
+}
 
 /**
  * Étiquette dessinée sur un canevas : fond, bandeau de couleur, nom du produit
@@ -127,6 +238,7 @@ function papier(cle, { fond, bandeau, encre, titre, sousTitre }) {
       g.fillText(titre, c.width / 2, c.height * 0.47);
       g.font = `600 ${c.height * 0.085}px ${police}`;
       g.fillText(sousTitre, c.width / 2, c.height * 0.72);
+      vieillir(g, c.width, c.height, k, cle.length * 7919);
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 8;
@@ -276,17 +388,19 @@ export function P01(api) {
   const e = demiEntraxe() * MM, yc = dessusCouvercle() * MM, rc = rayon(ANSE.y) * MM;
   const pose = (o, x, y = 0) => { o.position.set(x, y, 0); return o; };
 
-  api.part('1', pose(seau(S, 'savon'), -e), [0, 0, 0], { labelAt: [-rayon(150) * MM, 150 * MM, 0] });
-  api.part('2', pose(seau(S, 'degraisseur'), e), [0, 0, 0], { labelAt: [rayon(150) * MM, 150 * MM, 0] });
+  const plastique = [];
+  plastique.push(api.part('1', pose(seau(S, 'savon'), -e), [0, 0, 0], { labelAt: [-rayon(150) * MM, 150 * MM, 0] }));
+  plastique.push(api.part('2', pose(seau(S, 'degraisseur'), e), [0, 0, 0], { labelAt: [rayon(150) * MM, 150 * MM, 0] }));
   for (const x of [-e, e]) {
-    api.part('3', pose(couvercle(S), x), [0, 0.14, 0], { labelAt: [0, yc, x < 0 ? 0 : (COUVERCLE.d / 2 - 12) * MM] });
+    plastique.push(api.part('3', pose(couvercle(S), x), [0, 0.14, 0], { labelAt: [0, yc, x < 0 ? 0 : (COUVERCLE.d / 2 - 12) * MM] }));
     const a = anse(S);
     api.part('4', pose(a, x), [0, 0, 0.14], { labelAt: [rc * 0.9, a.userData.poignee[1] + 0.07, a.userData.poignee[2] * 0.6] });
   }
   // La chaudière coupée repose sur le couvercle de la chaudière de dégraisseur, comme sur la photo.
-  api.part('5', pose(chaudiereCoupee(S), e, yc), [0, 0.3, 0], { labelAt: [0, 60 * MM, rayon(60) * MM] });
+  plastique.push(api.part('5', pose(chaudiereCoupee(S), e, yc), [0, 0.3, 0], { labelAt: [0, 60 * MM, rayon(60) * MM] }));
   api.part('6', pose(savon(S), e, yc), [0, 0.42, 0], { labelAt: [-70 * MM, (SEAU.talon + SEAU.paroi + SAVON.ep) * MM, 60 * MM] });
   api.part('7', pose(guenille(), e, yc), [0, 0.56, 0], { labelAt: [0, (SEAU.talon + SEAU.paroi + SAVON.ep + 30) * MM, 0] });
+  plastique.forEach((o, i) => salirSeau(o, i * 0.37));
   // Vue de la photo : de face, un peu au-dessus. Coupe proposée : par l'axe des deux chaudières.
   return { view: { dir: [0.28, 0.42, 0.86], section: { axis: 'z', pos: 0.5 } } };
 }
@@ -311,16 +425,19 @@ export function placesHuile() {
 export function P02(api) {
   const { S } = api;
   const y0 = dessusCaillebotis() * MM, yc = y0 + dessusCouvercle() * MM;
-  api.part('8', bac(S), [0, 0, 0], { labelAt: [(-HORS_TOUT.L / 2 + 40) * MM, 60 * MM, (HORS_TOUT.P / 2) * MM] });
-  api.part('9', caillebotis(S), [0, 0.12, 0], { labelAt: [(-CAILLEBOTIS.L / 2 + 30) * MM, y0, 0] });
+  const b8 = api.part('8', bac(S), [0, 0, 0], { labelAt: [(-HORS_TOUT.L / 2 + 40) * MM, 60 * MM, (HORS_TOUT.P / 2) * MM] });
+  const b9 = api.part('9', caillebotis(S), [0, 0.12, 0], { labelAt: [(-CAILLEBOTIS.L / 2 + 30) * MM, y0, 0] });
   api.part('10', affiche(), [0, 0, 0.1], { labelAt: [0, 115 * MM, (HORS_TOUT.P / 2) * MM] });
+  salir([b8, b9]);
   for (const [x, z] of placesHuile()) {
     const s = seau(S, 'huile');
     s.position.set(x * MM, y0, z * MM);
     api.part('11', s, [0, 0.25, 0], { labelAt: [x * MM, y0 + 150 * MM, (z + rayon(150)) * MM] });
+    salirSeau(s, (x + 3 * z) / 1000);
     const c = couvercle(S);
     c.position.set(x * MM, y0, z * MM);
     api.part('3', c, [0, 0.4, 0], { labelAt: [x * MM, yc, z * MM] });
+    salirSeau(c, (2 * x + z) / 1000);
     const a = anse(S);
     a.position.set(x * MM, y0, z * MM);
     if (z < 0) a.rotation.y = Math.PI;

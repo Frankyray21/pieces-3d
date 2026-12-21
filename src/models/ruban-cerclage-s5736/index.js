@@ -153,12 +153,12 @@ function textureMeches(nom, fond, meche) {
 
 /** Dos du ruban enroulé : blanc (toutes les spires superposées), mèches plus claires que le film. */
 const dosEnroule = () => teinte('ruban-dos-enroule', () => new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, map: textureMeches('img:ruban-meches', [203, 208, 208, 255], [246, 246, 241, 255]),
+  color: 0xffffff, map: textureMeches('img:ruban-meches', [190, 196, 194, 255], [244, 244, 238, 255]),
   metalness: 0, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.3,
 }));
 /** Ruban en une seule épaisseur (amorce) : film translucide, mèches blanches presque opaques. */
 const rubanSimple = () => teinte('ruban-simple', () => new THREE.MeshPhysicalMaterial({
-  color: 0xffffff, map: textureMeches('img:ruban-meches-film', [226, 231, 232, 165], [244, 244, 240, 232]),
+  color: 0xffffff, map: textureMeches('img:ruban-meches-film', [212, 219, 220, 150], [246, 246, 241, 238]),
   metalness: 0, roughness: 0.3, clearcoat: 0.3, clearcoatRoughness: 0.3, transparent: true, depthWrite: false,
 }));
 /** Tranches du ruban enroulé (flancs du rouleau) : blanc légèrement satiné. */
