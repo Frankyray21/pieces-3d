@@ -53,7 +53,7 @@ export function chargeGlb(url) {
       const { readFileSync } = await import('node:fs');
       const buf = readFileSync(new URL(`../../public/${url}`, import.meta.url));
       return (await loader.parseAsync(sansTextures(new Uint8Array(buf)), '')).scene;
-    })());
+    })().catch((err) => { cache.delete(url); throw err; })); // échec (réseau coupé) : redemandé à la prochaine ouverture
   }
   return cache.get(url);
 }

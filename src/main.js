@@ -126,6 +126,9 @@ const OVERVIEW = { 'du311-std': du311StdOverview };
 // Appareils modestes (téléphone, peu de mémoire) : la vue d'ensemble reste simplifiée.
 const LIGHT = (navigator.deviceMemory && navigator.deviceMemory < 4) || matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
 let detailToken = 0;
+// Navigation la plus récente : une réponse plus lente d'une navigation abandonnée ne doit rien afficher.
+let routeToken = 0; // adresse (données de l'équipement)
+let viewToken = 0; // vue (construction du modèle 3D)
 
 // Développement (npm run dev) : un fichier src/models/<eq>/parts/Pxxx.js pas
 // encore inscrit dans parts/index.js (brouillon) s'affiche quand même, pour
@@ -297,13 +300,15 @@ async function route() {
   const known = !!m && S.index.some((e) => e.id === m[1]);
   const id = known ? m[1] : S.index[0].id;
   const token = known ? m[2] : raw;
+  const tour = ++routeToken;
   if (S.eq?.id !== id) {
     try {
       // Données complémentaires déclarées par l'index (bulles, données, entretien, procédures), avec la liste.
       const [eq] = await Promise.all([loadEquipment(id), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [])]);
+      if (tour !== routeToken) return; // autre adresse demandée pendant le chargement
       S.eq = eq;
     } catch (err) {
-      loadError(err);
+      if (tour === routeToken) loadError(err);
       return;
     }
     // Pages non publiées (version allégée) : pas d'adresse d'image.
@@ -311,6 +316,11 @@ async function route() {
     S.eq.pageUrl = (sheet) => (pageMissing(id, sheet) ? null : url(sheet));
     S.view = null;
     S.selected = null;
+    viewToken++;
+    $('#loading').hidden = true;
+    // Autre machine : elle s'ouvre assemblée (l'éclatement réglé sur la précédente ne la concerne pas).
+    S.explode = 0;
+    $('#explode').value = 0;
     // Rail et liste de l'équipement précédent effacés (une page plein écran peut s'afficher avant la vue).
     $('#rail').innerHTML = '';
     $('#panel').innerHTML = '';
@@ -337,6 +347,7 @@ async function route() {
   else if (eq.assemblies.has(token)) await openAssembly(token);
   else if (eq.documents.has(token)) openDocument(token);
   else await openAssembly(eq.root);
+  if (tour !== routeToken) return; // autre adresse demandée entre-temps : elle s'annonce elle-même
   host.bus.emit('route', { ...info, view: S.view ? { ...S.view } : null });
 }
 
@@ -605,11 +616,13 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   const eq = S.eq;
   const asm = eq.assemblies.get(id);
   const prev = S.view;
-  const same = isAsmView() && prev.id === id;
+  const same = isAsmView() && prev.id === id && !prev.echec;
+  if (!same) viewToken++;
+  const tour = viewToken;
   if (import.meta.env.DEV) await loadDrafts(eq, id);
   const builders = MODELS[eq.id] || {};
   const builder = builders[id];
-  const has3d = !!builder;
+  let has3d = !!builder;
   // home : connu une fois le modèle construit (view.home) ; portrait : null si le builder ne s'adapte pas.
   S.view = { type: 'assembly', id, is3d: has3d, home: same && !!prev.home, portrait: same ? prev.portrait : (builder?.responsive ? portraitStage() : null) };
   S.filter = '';
@@ -618,8 +631,10 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   $('#tools').hidden = !has3d;
   $('#titleblock').hidden = !has3d;
   $('#hint').hidden = !has3d;
+  $('#btn-page').hidden = !asm.page; // modèle sans page de manuel
   document.title = `${asm.titleFr} · ${eq.name} · Catalogue équipement 3D`;
   if (!has3d) {
+    $('#loading').hidden = true;
     if (!same) { S.selected = null; S.expanded.clear(); showSheets(asm.sheets || [id]); }
     S.stepsList = null;
     S.stepsVideo = null;
@@ -628,13 +643,28 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     S.selected = null;
     S.expanded.clear();
     S.section = { ...S.section, on: false, scope: 'all' };
-    const v = ensureViewer();
-    $('#loading').hidden = false;
-    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-    detailToken++;
     const ov = OVERVIEW[eq.id]?.root === id ? OVERVIEW[eq.id] : null;
-    if (builders.preload) await builders.preload();
-    const model = buildProcedural(ov ? { ...builders, ...ov.builders } : builders, id, S.view.portrait != null ? { portrait: S.view.portrait } : {});
+    let v = null, model = null;
+    $('#loading').hidden = false;
+    try {
+      v = ensureViewer();
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      if (tour === viewToken && builders.preload) await builders.preload();
+      if (tour !== viewToken) return false; // autre vue demandée pendant le chargement
+      detailToken++;
+      model = buildProcedural(ov ? { ...builders, ...ov.builders } : builders, id, S.view.portrait != null ? { portrait: S.view.portrait } : {});
+    } catch (err) {
+      // Modèle non chargé (réseau coupé) ou 3D indisponible sur l'appareil : la liste et les pages du manuel restent.
+      console.error(`[3D] ${eq.id} ${id}`, err);
+      if (tour !== viewToken) return false;
+      has3d = false;
+      S.view = { type: 'assembly', id, is3d: false, home: false, portrait: null, echec: true };
+      S.stepsList = null;
+      S.stepsVideo = null;
+      for (const s of ['#viewport', '#tools', '#titleblock', '#hint']) $(s).hidden = true;
+      showSheets(asm.sheets || (asm.page ? [asm.page] : []));
+      toast('Vue 3D non chargée. Vérifiez le réseau, puis rouvrez cet assemblage.', 6000);
+    }
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche
     // Cubex : usure normale d'une foreuse en service sous terre (peinture, éclats, graisse, boue, poussière).
@@ -700,6 +730,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   viewChanged();
   host.bus.emit('assembly', { id, assembly: asm, is3d: has3d, home: !!S.view.home, model: has3d ? viewer?.model ?? null : null, equipment: eq });
   if (selPath) select(selPath, { focus: true });
+  return true;
 }
 
 /**
@@ -919,6 +950,8 @@ function openDocument(id) {
   const doc = eq.documents.get(id);
   // Même schéma réaffiché (retour d'une page plein écran) : la pièce sélectionnée et sa fiche restent, comme pour un assemblage.
   const same = S.view?.type === 'document' && S.view.id === id;
+  viewToken++;
+  $('#loading').hidden = true;
   S.view = { type: 'document', id };
   if (!same) S.selected = null;
   S.filter = '';
@@ -960,7 +993,7 @@ function missingPage(s, extra = '') {
 }
 
 async function openIssues() {
-  if (!S.view) await openAssembly(S.eq.root);
+  if (!S.view && !(await openAssembly(S.eq.root))) return;
   S.view = { type: 'issues', id: 'controle' };
   S.selected = null;
   viewer?.setSelected(null);

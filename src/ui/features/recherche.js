@@ -315,7 +315,7 @@ export default {
       if (loadingAll) return loadingAll;
       loadingAll = (async () => {
         for (const e of cherchables(ctx.index)) {
-          if (state.has(e.id)) continue;
+          if (state.has(e.id) && state.get(e.id) !== 'error') continue; // en erreur : redemandé
           if (baseDe(e)) continue; // listes du modèle de base : déjà indexées avec lui
           state.set(e.id, 'loading');
           try {
@@ -331,7 +331,7 @@ export default {
           if (!pop.hidden) render();
           await new Promise((r) => setTimeout(r, 0)); // laisse respirer la page entre deux équipements
         }
-      })();
+      })().finally(() => { if ([...state.values()].includes('error')) loadingAll = null; }); // réseau revenu : nouvel essai à la prochaine ouverture
       return loadingAll;
     };
     ctx.on('equipment', () => { ensureCurrent(); if (!pop.hidden) render(); });

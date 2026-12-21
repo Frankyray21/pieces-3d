@@ -28,7 +28,8 @@ const INLINE = (() => {
 
 /**
  * Charge les données complémentaires « names » de l'équipement « id » (une fois). Un fichier absent ou illisible
- * est signalé dans la console : la fonction qui en dépend n'apparaît pas.
+ * est signalé dans la console : la fonction qui en dépend n'apparaît pas ; il est redemandé à la prochaine ouverture
+ * de l'équipement (réseau revenu).
  */
 export async function loadExtras(id, names = []) {
   await Promise.all(names.map(async (name) => {
@@ -42,7 +43,6 @@ export async function loadExtras(id, names = []) {
       if (!res.ok) throw new Error(String(res.status));
       BY.set(key, await res.json());
     } catch (err) {
-      BY.set(key, null);
       console.warn(`[données] ${source}.json non chargé`, err);
     }
   }));
