@@ -4,7 +4,11 @@
 // Fiche distincte de cubex-mri-5200 (manuel de pièces, animée) : géométrie brute du modèle
 // CAO complète (à l'échelle, sans allègement sauf le compresseur scanné), une page par
 // sous-assemblage de premier niveau, une ligne par sous-assemblage ou pièce de deuxième niveau.
+import * as THREE from 'three';
+import { grilleRonde } from '../cubex-mri-5200/floor.js';
 import { mat } from '../../viewer/materials.js';
+import { merge } from '../cubex-mri-5200/track.js';
+import { KIT } from '../cubex-mri-5200/tank.js';
 import { GROUPES, prechargerCao, groupeCao, objetLigne } from './cao.js';
 import { BOYAUX, boyau as boyauFlex } from './boyaux.js';
 
@@ -13,6 +17,11 @@ import { BOYAUX, boyau as boyauFlex } from './boyaux.js';
 // garde-courroie jaune, boîtes électriques gris pâle, boyaux noirs et tressés inox,
 // chaînes d'acier usé. Les règles s'appliquent au nom CAO de la ligne, la première gagne.
 const COULEURS = [
+  // Mât : barres de guidage, patins, axes et visserie en acier nu, câble à tirer et son bouton (feuilles F04 et F15).
+  [/^63240-01-26$|^63240-BM$|^pine#|^PINE#|^U-Bolt|^LigneDeVie$|CROSBY|^BOULON|^DIN |^ANSI/i, 'steel'],
+  [/^BoutonPanic/i, 'yellow'],
+  [/^Tefflon/i, 'white'],
+  [/KunkleSafety|en laiton/i, 'brass'],
   [/LailleEtMaille|Rouleau|ROUE|Sproket|IdlerShaft|Hub|SpringStopper|CentreSpring|PIlote/i, 'darkSteel'],
   [/BreakPlanetaire|MoteurRotation|Spline/i, 'black'],
   [/ressort|spring/i, 'darkSteel'],
@@ -33,6 +42,18 @@ const COULEURS = [
   [/WaterOilcooler|AirCooler/i, 'black'],
   [/ReservoirAIr/i, 'rougeMine'],
 ];
+/**
+ * Maillages d'une ligne dont la matière n'est pas celle de la ligne (rang du maillage dans la ligne) : tiges de vérin
+ * chromées, moteurs hydrauliques et pompes noirs, cadrans… d'après les couleurs des feuilles F04, F09 et F14.
+ */
+const PARTIES = {
+  'Cyl-0027': { 1: 'chrome', 2: 'chrome' }, // vérin d'avance : le fût seul est peint
+  CylindreTiltMatAssemblage: { 1: 'chrome' }, // vérin de glissière à double tige
+  'Assemblage Tete': { 2: 'black', 3: 'steel', 4: 'steel', 5: 'black' }, // moteurs, embout tournant, saver sub
+  '68895-05G-00': { 3: 'steel', 4: 'steel' }, // boulonnerie du chariot
+  MoteurAssembly: { 1: 'castAlu', 2: 'castIron', 3: 'castIron', 8: 'castIron', 9: 'castIron', 11: 'castIron', 12: 'castIron', 13: 'castIron' }, // lanterne, pompes, poulie
+  PlaqueAvecCadrans: { 0: 'grey' },
+};
 /** Boyau : tressé inox pour l'air (plaque du dessus, compresseur), caoutchouc noir ailleurs. */
 const boyau = (gid) => (gid === 'plaque' || gid === 'support' ? 'steel' : 'hose');
 function couleur(gid, cle) {
@@ -43,11 +64,32 @@ function couleur(gid, cle) {
 /** Usure par page (graisse du mât, frottement des chenilles), voir src/viewer/usure.js. */
 export const USURE_CAO = { P05: { graisse: 0.8 }, P06: { graisse: 0.25, frotte: 1 }, P03: { graisse: 0.35 }, P07: { graisse: 0.3 } };
 
+/**
+ * Garde de courroie : le disque du modèle CAO (surface sans épaisseur, recto et verso confondus, qui scintillent) est la
+ * grille de l'ouverture (photos de la machine) : remplacé par du métal déployé au même endroit.
+ */
+function grillager(o) {
+  const disque = o.children[1];
+  o.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(disque), c = b.getCenter(new THREE.Vector3());
+  // Ouverture de la tôle : Ø 0,502 m ; la grille la couvre de 6 mm, posée 2,5 mm à l'intérieur de la face.
+  const g = merge(grilleRonde(KIT, 0.257));
+  o.remove(disque);
+  const n = new THREE.Mesh(g, mat('zinc'));
+  n.position.copy(c).add(new THREE.Vector3(0, 0, 0.004));
+  o.add(n);
+}
+
 /** Page d'un groupe : chaque ligne du modèle CAO est une pièce cliquable. */
 function page(gid) {
   return (api) => {
     const { geos, lignes } = groupeCao(gid);
-    lignes.forEach((l, i) => api.part(String(i + 1), objetLigne(l, geos, mat(couleur(gid, l.cle)))));
+    lignes.forEach((l, i) => {
+      const m = couleur(gid, l.cle);
+      const o = objetLigne(l, geos, (k) => mat(PARTIES[l.cle]?.[k] ?? m));
+      if (l.cle === 'GardeMoteurCompresseur') grillager(o);
+      api.part(String(i + 1), o);
+    });
     return { view: { dir: [1, 0.6, 1.1] } };
   };
 }

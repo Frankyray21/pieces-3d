@@ -1077,7 +1077,28 @@ function booster(K, bx, yc, bz) {
   return g;
 }
 
-/** Garde de courroie : enveloppe (deux arcs + tangentes, fond plat), faces, disque gris. */
+// Rayon de l'ouverture grillagée de la garde de courroie (disque gris de la feuille F09).
+const GRILLE_R = 0.172;
+
+/**
+ * Disque de métal déployé (plan X-Y, épaisseur selon Z) de rayon r : deux nappes de lanières croisées en losange,
+ * coupées au cercle, et leur bord soudé.
+ */
+export function grilleRonde(G, r, { pas = 0.013, fil = 0.0026, ep = 0.002, pente = 0.5 } = {}) {
+  const geos = [];
+  for (const s of [-1, 1]) {
+    const a = s * pente, n = [-Math.sin(a), Math.cos(a)];
+    for (let i = -Math.floor(r / pas); i <= Math.floor(r / pas); i++) {
+      const d = (i + 0.5) * pas;
+      if (Math.abs(d) >= r - 0.002) continue;
+      const L = 2 * Math.sqrt(r * r - d * d);
+      geos.push(G.xf(G.box(L, fil, ep), [n[0] * d, n[1] * d, s * ep * 0.3], [0, 0, a]));
+    }
+  }
+  return geos;
+}
+
+/** Garde de courroie : enveloppe (deux arcs + tangentes, fond plat), faces, ouverture grillagée devant le volant. */
 function beltGuard(K, [fx, fy], [sx, sy]) {
   const { G } = K;
   const pts = [];
@@ -1099,17 +1120,21 @@ function beltGuard(K, [fx, fy], [sx, sy]) {
   const z0 = -0.716, z1 = -0.864;
   const b = K.bag(), st = K.bag();
   b.add('black', G.xf(G.shape(hull, z0 - z1, { polys: [inset] }), [0, 0, (z0 + z1) / 2]));
-  b.add('black', G.xf(G.shape(hull, 0.004), [0, 0, z1 + 0.002]));
+  // Face extérieure : arête adoucie (tôle pliée), ouverture ronde devant le volant.
+  b.add('black', G.xf(G.shape(hull, 0.005, { holes: [[fx, fy, GRILLE_R]], bevel: 0.002, holeSeg: 64 }), [0, 0, z1 + 0.0025]));
   b.add('black', G.xf(G.shape(hull, 0.004, { holes: [[fx, fy, 0.075], [sx, sy, 0.128]] }), [0, 0, z0 - 0.002]));
   // Pied boulonné sur la plaque.
   const xa = Math.min(...hull.map((p) => p[0])) + 0.1, xb = Math.max(...hull.map((p) => p[0])) - 0.06;
   b.add('black', G.xf(G.box(xb - xa, 0.004, 0.04, 0.001), [(xa + xb) / 2, 0.002, z0 + 0.02]));
   for (const x of [xa + 0.05, (xa + xb) / 2, xb - 0.05]) st.add('steel', K.boltGeo([x, 0.004, z0 + 0.024], [0, 1, 0], 0.009));
-  // Disque de visite gris (face extérieure) et vis de tôle.
-  const disc = K.bag().add('lightGrey', G.xf(G.toAxis(G.cyl(0.172, 0.004, { seg: 56 }), 'z'), [fx, fy, z1 - 0.003]));
+  // Grille (disque gris de la feuille, comme les panneaux grillagés du panier) : métal déployé vissé sur le bord de
+  // l'ouverture par un cerclage ; le volant (24) se voit à travers.
+  const disc = K.bag();
+  for (const g of grilleRonde(G, GRILLE_R + 0.004)) disc.add('zinc', g.translate(fx, fy, z1 - 0.0025));
+  disc.add('black', G.xf(G.toAxis(G.ring(GRILLE_R + 0.012, GRILLE_R - 0.008, 0.003, 64), 'z'), [fx, fy, z1 - 0.005]));
   for (let i = 0; i < 6; i++) {
     const a = (i / 6) * Math.PI * 2 + 0.3;
-    st.add('steel', G.xf(G.toAxis(G.cyl(0.006, 0.004, { seg: 10 }), 'z'), [fx + Math.cos(a) * 0.155, fy + Math.sin(a) * 0.155, z1 - 0.0055]));
+    st.add('steel', G.xf(G.toAxis(G.cyl(0.006, 0.004, { seg: 10 }), 'z'), [fx + Math.cos(a) * (GRILLE_R + 0.002), fy + Math.sin(a) * (GRILLE_R + 0.002), z1 - 0.008]));
   }
   const g = b.group();
   disc.build().forEach((m) => g.add(m));
