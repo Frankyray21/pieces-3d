@@ -36,7 +36,42 @@ function page(nom) {
   return tex;
 }
 
-const papier = (map) => new THREE.MeshStandardMaterial({ color: 0xffffff, map, roughness: 0.85, metalness: 0 });
+const papier = (map) => new THREE.MeshStandardMaterial({ color: 0xf3f8ff, map, bumpMap: grain(), bumpScale: 0.5, vertexColors: true, roughness: 0.88, metalness: 0 });
+
+/** Grain des fibres du papier (relief très léger), dessiné une fois. */
+let fibres;
+function grain() {
+  if (fibres !== undefined || typeof document === 'undefined') return fibres ?? null;
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#808080';
+  x.fillRect(0, 0, 256, 256);
+  let g = 7;
+  const alea = () => { g = (g * 16807) % 2147483647; return g / 2147483647; };
+  for (let i = 0; i < 2600; i++) {
+    const a = alea() * Math.PI, l = 3 + alea() * 9, px = alea() * 256, py = alea() * 256;
+    x.strokeStyle = alea() < 0.5 ? 'rgba(255,255,255,.16)' : 'rgba(0,0,0,.16)';
+    x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke();
+  }
+  fibres = new THREE.CanvasTexture(c);
+  fibres.wrapS = fibres.wrapT = THREE.RepeatWrapping;
+  fibres.repeat.set(4, 6);
+  return fibres;
+}
+
+/** Papier manipulé : bords et coins du bas un peu ternis par les doigts (couleur des sommets), texte intact. */
+function ternir(geo, w, h) {
+  const p = geo.attributes.position, c = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const u = Math.abs(p.getX(i)) / (w / 2), v = -p.getY(i) / (h / 2);
+    const bord = Math.max(u, Math.abs(v)) ** 10, coin = Math.max(0, u * v) ** 5 * (v > 0 ? 1 : 0);
+    const inegal = 0.6 + 0.4 * Math.sin(p.getY(i) * 97 + p.getX(i) * 61);
+    const k = Math.min(1, (0.6 * bord + 0.9 * coin) * inegal);
+    c.set([1 - 0.17 * k, 1 - 0.2 * k, 1 - 0.27 * k], 3 * i);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+}
 
 /**
  * La feuille : deux faces minces, recto (+Z, page 1) et verso (−Z, page 2,
@@ -47,10 +82,19 @@ function feuille() {
   const { w, h, t } = FEUILLE;
   const g = new THREE.Group();
   const face = (nom, dos) => {
-    const geo = new THREE.PlaneGeometry(w, h);
+    const geo = new THREE.PlaneGeometry(w, h, 20, 30);
     if (dos) geo.rotateY(Math.PI);
     geo.translate(0, 0, dos ? -t / 2 : t / 2);
+    // Feuille de papier jamais tout à fait plane : léger galbe et coin du bas qui rebique (3 mm au plus).
+    const p = geo.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / (w / 2), v = p.getY(i) / (h / 2);
+      p.setZ(i, p.getZ(i) + 0.0012 * (u * u - 0.4) + 0.0022 * Math.max(0, (u - v) / 2 - 0.45) ** 2 * 3.3);
+    }
+    geo.computeVertexNormals();
+    ternir(geo, w, h);
     const m = new THREE.Mesh(geo, papier(page(nom)));
+    m.userData.noEdges = true;
     m.name = dos ? 'verso' : 'recto';
     return m;
   };

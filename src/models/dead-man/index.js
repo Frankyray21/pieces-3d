@@ -198,14 +198,20 @@ function teinte(nom, params, finition = null) {
     m.polygonOffsetFactor = 1;
     m.polygonOffsetUnits = 1;
     m.name = nom;
-    if (finition) withFinish(m, finition);
+    if (finition) withFinish(m, 'paintSatin', finition);
     perso.set(nom, m);
   }
   return m;
 }
+// Plastique moulé au grain fin et régulier des photos (sans les ondulations du fini commun).
+const GRAIN = { fine: 0.055, wave: 0.004, rough: 0.16, tint: 0.05, fs: 42, cs: 1.4, env: 1.1 };
+// Noir de la coque et caoutchouc du bouton : gris très foncés des photos, assez clairs pour lire les formes.
+const noir = () => teinte('dead-man-noir', { color: 0x37393c, roughness: 0.6 }, GRAIN);
+const gomme = () => teinte('dead-man-gomme', { color: 0x2b2c2e, roughness: 0.82 }, { ...GRAIN, fine: 0.09, env: 0.9 });
+const gaine = () => teinte('dead-man-gaine', { color: 0x2c2d2f, roughness: 0.46 }, { ...GRAIN, fine: 0.02, env: 1.3 });
 // Jaune de sécurité du boîtier (plastique moulé) et teinte plus sombre des empreintes.
-const jaune = () => teinte('dead-man-jaune', { color: 0xe6b417, roughness: 0.48 }, 'plastic');
-const jauneOmbre = () => teinte('dead-man-jaune-ombre', { color: 0x9c7a0c, roughness: 0.7 });
+const jaune = () => teinte('dead-man-jaune', { color: 0xdcae1c, roughness: 0.56 }, GRAIN);
+const jauneOmbre = () => teinte('dead-man-jaune-ombre', { color: 0x86690c, roughness: 0.75 });
 
 /** Image dessinée sur un canevas (aucune hors navigateur : la couleur unie reste). */
 function image(nom, w, h, dessin) {
@@ -270,9 +276,9 @@ function coqueNoire() {
   const sections = profilNoir().map(([y, w, f, r, z0 = 0]) => ({ y, pts: sectionD(w, f - z0, r, 1, z0) }));
   const corps = gabarit(sections);
   const g = new THREE.Group();
-  g.add(new THREE.Mesh(corps, mat('plastic')));
+  g.add(new THREE.Mesh(corps, noir()));
   for (const cote of [1, -1]) for (const y of NERVURES) {
-    const n = new THREE.Mesh(new THREE.BoxGeometry(0.8 * MM, 1.4 * MM, 6.6 * MM), mat('plastic'));
+    const n = new THREE.Mesh(new THREE.BoxGeometry(0.8 * MM, 1.4 * MM, 6.6 * MM), noir());
     n.position.set(cote * (largeur(y) / 2 + 0.3) * MM, y * MM, 4.4 * MM);
     g.add(n);
   }
@@ -294,7 +300,7 @@ function bouton() {
     }
     sections.push({ y, pts: sectionD(large, f - base, 4, 1, base) });
   });
-  return new THREE.Mesh(gabarit(sections), mat('rubber'));
+  return new THREE.Mesh(gabarit(sections), gomme());
 }
 
 /** Repère 4 : étiquette signalétique noire, sur le flanc +X de la base de la coque jaune. */
@@ -354,7 +360,13 @@ function axeCable(rOut) {
     add(x, COUCHE - (COUCHE - r) * t * t * t * (t * (6 * t - 15) + 10), AXE_Z);
   }
   // Lovage : angle a depuis le point le plus proche de la poignée, sens antihoraire vu de dessus.
-  const pose = (a, rr, y) => add(cx + rr * Math.sin(a), y, cz + rr * Math.cos(a));
+  // Lové à la main (photo) : les tours s'aplatissent d'un côté et la couche du dessus se décale un peu ;
+  // rien ne bouge à a = 0 et π, où le câble entre et sort en tangente.
+  const pose = (a, r0, y) => {
+    const haut = Math.min(1, Math.max(0, (a - a1) / (2 * Math.PI))), s = Math.sin(a), s2 = s * s;
+    const rr = r0 * (1 + s2 * (0.06 * s - 0.09)) + s2 * (0.4 * Math.sin(0.37 * a + 1) + haut * (5 * Math.sin(0.61 * a) - 3));
+    add(cx + rr * s, y, cz + rr * Math.cos(a));
+  };
   const da = 5 * RAD, a1 = tours * 2 * Math.PI, a2 = a1 + Math.PI / 2, a3 = (2 * tours + 9) * Math.PI;
   const rBas = (a) => rOut - (pas * a) / (2 * Math.PI);
   for (let a = 0; a < a1; a += da) pose(a, rBas(a), r);
@@ -387,10 +399,10 @@ export function trajet() {
 function presseEtoupe(S) {
   const rc = PRESSE.plats / 2 / Math.cos(30 * RAD) * MM; // rayon sur angles
   const g = S.group();
-  g.add(S.cyl(rc, 6 * MM, 'plastic', { axis: 'x', seg: 6, pos: [3 * MM, 0, 0] }));
-  g.add(S.cyl(11 * MM, 1 * MM, 'plastic', { axis: 'x', seg: 28, pos: [6.5 * MM, 0, 0] }));
-  g.add(S.cyl(rc, 12 * MM, 'plastic', { axis: 'x', seg: 6, pos: [13 * MM, 0, 0] }));
-  g.add(S.lathe([[0, 19], [11, 19], [11, 20.5], [9.6, 24.5], [8, PRESSE.long], [0, PRESSE.long]].map(([rr, y]) => [rr * MM, y * MM]), 'plastic', { axis: 'x', seg: 28 }));
+  g.add(S.cyl(rc, 6 * MM, noir(), { axis: 'x', seg: 6, pos: [3 * MM, 0, 0] }));
+  g.add(S.cyl(11 * MM, 1 * MM, noir(), { axis: 'x', seg: 28, pos: [6.5 * MM, 0, 0] }));
+  g.add(S.cyl(rc, 12 * MM, noir(), { axis: 'x', seg: 6, pos: [13 * MM, 0, 0] }));
+  g.add(S.lathe([[0, 19], [11, 19], [11, 20.5], [9.6, 24.5], [8, PRESSE.long], [0, PRESSE.long]].map(([rr, y]) => [rr * MM, y * MM]), noir(), { axis: 'x', seg: 28 }));
   g.position.set(0, COUCHE * MM, AXE_Z * MM);
   return g;
 }
@@ -414,13 +426,13 @@ function spirale() {
     helice.push(p.add(nn.multiplyScalar(Math.cos(a) * rr)).add(bb.multiplyScalar(Math.sin(a) * rr)));
     rangs.push((fil0 + (fil1 - fil0) * t) * MM);
   }
-  return new THREE.Mesh(tuyau(helice, (i) => rangs[i], 8), mat('plastic'));
+  return new THREE.Mesh(tuyau(helice, (i) => rangs[i], 8), noir());
 }
 
 /** Repère 8 : câble de 4 m, lové sur la table à côté de la poignée. */
 function cable() {
   const { pts } = trajet();
-  return new THREE.Mesh(tuyau(pts, (CABLE.d / 2) * MM, 10), mat('hose'));
+  return new THREE.Mesh(tuyau(pts, (CABLE.d / 2) * MM, 10), gaine());
 }
 
 /** Repère 9 : connecteur M12 (corps surmoulé noir, écrou moleté), au bout du câble, tourné vers −X. */
@@ -428,11 +440,11 @@ function connecteur(S) {
   const g = S.group();
   const m = (p) => p.map(([rr, y]) => [rr * MM, y * MM]);
   // Corps surmoulé : manchon de sortie, puis fût.
-  g.add(S.lathe(m([[0, 0], [3.6, 0], [4.2, 3], [5, 10], [M12.r, 12], [M12.r, 32], [6, 33], [0, 33]]), 'plastic', { seg: 28 }));
+  g.add(S.lathe(m([[0, 0], [3.6, 0], [4.2, 3], [5, 10], [M12.r, 12], [M12.r, 32], [6, 33], [0, 33]]), noir(), { seg: 28 }));
   // Écrou moleté et portée filetée.
   g.add(S.gear(7.0 * MM, M12.ecrou * MM, 30, 9 * MM, 'zinc', { axis: 'y', pos: [0, 37.5 * MM, 0] }));
   g.add(S.lathe(m([[0, 42], [6, 42], [6, M12.long], [4.7, M12.long], [4.7, 43], [0, 43]]), 'zinc', { seg: 28 }));
-  g.add(S.cyl(4.7 * MM, 0.6 * MM, 'plastic', { pos: [0, 43.2 * MM, 0], seg: 24 }));
+  g.add(S.cyl(4.7 * MM, 0.6 * MM, noir(), { pos: [0, 43.2 * MM, 0], seg: 24 }));
   const [x, y, z] = trajet().fin;
   g.rotation.z = Math.PI / 2; // axe du connecteur le long de −X
   g.position.set(x * MM, y * MM, z * MM);

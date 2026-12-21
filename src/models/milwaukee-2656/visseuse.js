@@ -140,6 +140,9 @@ const Z_PIED = 30.5; // flanc du pied : la moitié de la largeur publiée
 
 // Matériaux hors palette, créés une fois.
 const perso = new Map();
+// Plastique moulé et gomme surmoulée des photos : grain fin et régulier, sans les ondulations des finis communs.
+const PLASTIQUE = ['paintSatin', { fine: 0.03, wave: 0.003, rough: 0.14, tint: 0.03, fs: 45, cs: 1.4, env: 1.3 }];
+const GOMME = ['paintSatin', { fine: 0.075, wave: 0.004, rough: 0.16, tint: 0.05, fs: 55, cs: 1.3, env: 1.2 }];
 function teinte(nom, params, finition = null) {
   let m = perso.get(nom);
   if (!m) {
@@ -148,15 +151,15 @@ function teinte(nom, params, finition = null) {
     m.polygonOffsetFactor = 1;
     m.polygonOffsetUnits = 1;
     m.name = nom;
-    if (finition) withFinish(m, finition);
+    if (finition) withFinish(m, ...[].concat(finition));
     perso.set(nom, m);
   }
   return m;
 }
 const ROUGE = 0xb5141b; // rouge du boîtier, relevé sur les photos
-const rouge = () => teinte('m2656-rouge', { color: ROUGE, roughness: 0.42 }, 'plastic');
+const rouge = () => teinte('m2656-rouge', { color: ROUGE, roughness: 0.42 }, PLASTIQUE);
 // Surmoulage gris anthracite mat des photos (le noir commun, plus sombre, en efface les formes).
-const gomme = () => teinte('m2656-gomme', { color: 0x3d4045, roughness: 0.72 }, 'rubber');
+const gomme = () => teinte('m2656-gomme', { color: 0x44474c, roughness: 0.7 }, GOMME);
 const fente = () => teinte('m2656-fente', { color: 0x0d0d0f, roughness: 0.85 });
 const carterGris = () => teinte('m2656-carter', { color: 0xa9acb0, metalness: 0.7, roughness: 0.4 }, 'paintSatin');
 const acierAgrafe = () => teinte('m2656-agrafe', { color: 0xa6a8a8, metalness: 0.85, roughness: 0.42 }, 'machined');

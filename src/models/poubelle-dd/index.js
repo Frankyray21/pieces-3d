@@ -15,6 +15,10 @@
 // Le plan X = 0 est celui des deux coupes A-A ; la poignée du couvercle est du
 // côté −X.
 
+import * as THREE from 'three';
+import { withFinish } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
+
 const IN = 0.0254;
 
 // Virole 154011701 : plaque de 1/8 po roulée, joint de 1/32 po (relevés).
@@ -44,8 +48,31 @@ export const COUVERCLE = {
 
 // Peinture : poubelle et couvercle en noir (demande du client ; les plans ne
 // donnent pas de couleur de surface).
-const PEINT = 'black';
+// Noir satiné d'un outil de chantier : assez clair pour que la forme se lise (le noir verni commun la bouchait), peinture
+// usée jusqu'à l'acier aux bords qui frottent (attribut aWear posé par bords()).
+const PEINT = new THREE.MeshPhysicalMaterial({ color: 0x4b4d51, metalness: 0, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.24 });
+PEINT.name = 'poubelle-noir';
+PEINT.polygonOffset = true;
+PEINT.polygonOffsetFactor = 1;
+PEINT.polygonOffsetUnits = 1;
+withFinish(PEINT, 'paintDark', { fine: 0.03, wave: 0.022, cs: 2.1, rough: 0.3, tint: 0.16, env: 2.4, wear: 0.16 });
 const SEG = 96; // facettes sur le tour
+
+/** Bords usés : aWear = 1 à l'arête, 0 à `large` pouces ; distance(x, y, z) en pouces dans le repère du maillage. */
+function bords(obj, large, distance) {
+  obj.traverse((o) => {
+    if (!o.isMesh) return;
+    const p = o.geometry.attributes.position, w = new Float32Array(p.count);
+    for (let i = 0; i < p.count; i++) w[i] = Math.max(0, 1 - distance(p.getX(i) / IN, p.getY(i) / IN, p.getZ(i) / IN) / large);
+    o.geometry.setAttribute('aWear', new THREE.BufferAttribute(w, 1));
+  });
+  return obj;
+}
+
+/** Un peu sale : voile de poussière de roc sur le dessus, peu de boue dans le bas (solY sous le sol : bande basse). */
+function sale(root) {
+  usureCubex(root, { neuve: true, solY: -0.07, poussiere: 0.25 });
+}
 
 /** Marque un cordon de soudure (hors cotes et hors masse dans scripts/check-poubelle-dd.mjs). */
 function cordon(obj) {
@@ -69,7 +96,7 @@ function virole(api, material) {
     const n = encoche ? 1 : Math.ceil((a1 - a0) / ((2 * Math.PI) / SEG));
     for (let k = 0; k < n; k++) cols.push({ a0: a0 + ((a1 - a0) * k) / n, a1: a0 + ((a1 - a0) * (k + 1)) / n, encoche });
   }
-  const rangs = [[0, ENCOCHE.h], [ENCOCHE.h, VIROLE.h]];
+  const rangs = [[0, ENCOCHE.h], [ENCOCHE.h, 0.9], [0.9, VIROLE.h - 0.6], [VIROLE.h - 0.6, VIROLE.h]]; // rangs courts aux bords : usure
   const plein = (c, r) => c >= 0 && c < cols.length && r >= 0 && r < rangs.length && !(cols[c].encoche && r === 0);
   const pos = [];
   const P = (a, y, r) => new THREE.Vector3(r * Math.cos(a) * IN, y * IN, r * Math.sin(a) * IN);
@@ -97,7 +124,7 @@ function virole(api, material) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   const m = S.merged([new THREE.Mesh(S.creaseNormals(geo))], material);
   m.userData.hasInterior = true;
-  return m;
+  return bords(m, 0.9, (x, y) => Math.min(y, (VIROLE.h - y) * 1.5));
 }
 
 /** Fond : disque au diamètre intérieur de la virole, deux tenons sur l'axe X, et ses deux cordons. */
@@ -166,15 +193,16 @@ function anneau(S, material) {
 function jupe(S, material) {
   const { t, jupe: j } = COUVERCLE;
   const ri = j.id / 2, ro = ri + t, y1 = Y_DESSUS, y0 = y1 - j.h;
-  const m = tourne(S, [[ri, y0], [ro, y0], [ro, y1], [ri, y1], [ri, y0]], material);
+  const m = tourne(S, [[ri, y0], [ro, y0], [ro, y0 + 0.5], [ro, y1], [ri, y1], [ri, y0]], material);
   m.userData.hasInterior = true;
-  return m;
+  return bords(m, 0.5, (x, y) => y - y0);
 }
 
 /** Dessus : disque plein de Ø 15 po. */
 function dessus(S, material) {
   const R = COUVERCLE.dessus.d / 2;
-  return tourne(S, [[0, Y_DESSUS], [R, Y_DESSUS], [R, Y_DESSUS + COUVERCLE.t], [0, Y_DESSUS + COUVERCLE.t]], material);
+  const y1 = Y_DESSUS + COUVERCLE.t;
+  return bords(tourne(S, [[0, Y_DESSUS], [R, Y_DESSUS], [R, y1], [R - 0.4, y1], [0, y1]], material), 0.4, (x, y, z) => R - Math.hypot(x, z));
 }
 
 /** Poignée : bande pliée en U, pieds soudés sur le dessus (1/16 po des deux côtés de chaque pied). */
@@ -188,6 +216,7 @@ function poignee(S, material) {
   ];
   const bande = S.extrude(profil.map(([x, y]) => [x * IN, y * IN]), p.w * IN, material);
   bande.rotation.y = -Math.PI / 2; // longueur selon Z, largeur selon X
+  bords(bande, 1, (x, y) => (y > p.h - 0.3 ? 0.45 : 1)); // dessus de la bande, là où la main la prend
   const g = S.group(bande);
   for (const z of [-L - s * 0.3, -L + t + s * 0.3, L - t - s * 0.3, L + s * 0.3]) {
     g.add(cordon(S.weld([[(-p.w / 2) * IN, s * 0.3 * IN, z * IN], [(p.w / 2) * IN, s * 0.3 * IN, z * IN]], s * IN, material)));
@@ -210,7 +239,8 @@ export function P03(api) {
 export function P01(api) {
   const S = api.S;
   api.part('1', api.sub('P02'), [0, 0, 0]);
-  api.part('2', S.at(api.sub('P03'), [0, VIROLE.h * IN, 0]), [0, 0.3, 0]);
+  const c = api.part('2', S.at(api.sub('P03'), [0, VIROLE.h * IN, 0]), [0, 0.3, 0]);
+  sale(c.parent);
   return { view: { dir: [0.8, 0.7, 1.1], section: { axis: 'x' } } };
 }
 

@@ -10,6 +10,7 @@
 // d'après une photo du coffre (vers le bas du côté, à mi-profondeur), non cotée.
 // Repère : X largeur, Y vers le haut, +Z côté portes.
 
+import { mat, withFinish } from '../../viewer/materials.js';
 import epiroc from '../epiroc-ith/index.js';
 import { reuse } from '../reuse.js';
 import { masse, marteau, crochet } from './outils.js';
@@ -37,6 +38,16 @@ const KEY_BOX = [-W / 2, Y0 + 20 * IN, 2 * IN]; // haut de la boîte à clés, s
 const HOOK = [-W / 2, Y0 + 44 * IN, -D / 2 + 9 * IN]; // crochet du côté gauche (position supposée)
 const ROD = 0.375 * IN; // rayon de la tige de 3/4 po
 
+// Rouge du coffre (photo) : laque ternie, un peu passée, sur une tôle mince qui ondule. Même nom que la matière commune :
+// l'export pour moteur de jeu classe les matières par nom.
+const ROUGE = mat('red').clone();
+ROUGE.name = 'red';
+ROUGE.color.set(0xa3231f);
+ROUGE.roughness = 0.52;
+ROUGE.clearcoat = 0.45;
+ROUGE.clearcoatRoughness = 0.34;
+withFinish(ROUGE, 'paint', { fine: 0.03, wave: 0.035, cs: 1.15, rough: 0.35, tint: 0.16, env: 1.2 });
+
 /** Tôle à deux couches : rouge du côté de la normale (axe 0-2, signe), blanc de l'autre. */
 function panel(S, size, pos, axis, sign) {
   const out = [...size], inn = [...size], po = [...pos], pi = [...pos];
@@ -44,7 +55,7 @@ function panel(S, size, pos, axis, sign) {
   for (let k = 0; k < 3; k++) if (k !== axis) inn[k] -= 2 * T;
   po[axis] += (sign * T) / 4;
   pi[axis] -= (sign * T) / 4;
-  return S.group(S.box(...out, 'red', { pos: po }), S.box(...inn, 'white', { pos: pi }));
+  return S.group(S.box(...out, ROUGE, { pos: po }), S.box(...inn, 'white', { pos: pi }));
 }
 
 /** Tôle découpée dans le plan ZY (profil [z, y]), épaisseur selon X. */
@@ -60,7 +71,7 @@ function side(S, s) {
   const prof = [[-D / 2, Y0], [D / 2, Y0], [D / 2, YK], [ZT, H], [-D / 2, H]];
   const e = T;
   const profIn = [[-D / 2 + e, Y0 + e], [D / 2 - e, Y0 + e], [D / 2 - e, YK], [ZT, H - e], [-D / 2 + e, H - e]];
-  return S.group(cheek(S, prof, T / 2, 'red', s * (W / 2 - T / 4)), cheek(S, profIn, T / 2, 'white', s * (W / 2 - (3 * T) / 4)));
+  return S.group(cheek(S, prof, T / 2, ROUGE, s * (W / 2 - T / 4)), cheek(S, profIn, T / 2, 'white', s * (W / 2 - (3 * T) / 4)));
 }
 
 /**
@@ -71,9 +82,9 @@ function joints(S, s) {
   const e = 0.0014, r = 0.0028, x = s * (W / 2 - e);
   const zd = D / 2 - e, za = -D / 2 + e, yh = H - e;
   return [
-    S.rod([x, Y0 + 0.003, zd], [x, YK - 0.004, zd], r, 'red', 8),
-    S.rod([x, Y0 + 0.003, za], [x, yh, za], r, 'red', 8),
-    S.rod([x, yh, za], [x, yh, ZT - 0.004], r, 'red', 8),
+    S.rod([x, Y0 + 0.003, zd], [x, YK - 0.004, zd], r, ROUGE, 8),
+    S.rod([x, Y0 + 0.003, za], [x, yh, za], r, ROUGE, 8),
+    S.rod([x, yh, za], [x, yh, ZT - 0.004], r, ROUGE, 8),
   ];
 }
 
@@ -84,12 +95,12 @@ function joints(S, s) {
 function baseTube(S) {
   const a = Y0, t = 0.25 * IN, o = (a - t) / 2;
   const tube = S.merged([
-    S.box(a, t, D, 'red', { pos: [0, t / 2, 0] }), S.box(a, t, D, 'red', { pos: [0, a - t / 2, 0] }),
-    S.box(t, a - 2 * t, D, 'red', { pos: [o, a / 2, 0] }), S.box(t, a - 2 * t, D, 'red', { pos: [-o, a / 2, 0] }),
-  ], 'red');
+    S.box(a, t, D, ROUGE, { pos: [0, t / 2, 0] }), S.box(a, t, D, ROUGE, { pos: [0, a - t / 2, 0] }),
+    S.box(t, a - 2 * t, D, ROUGE, { pos: [o, a / 2, 0] }), S.box(t, a - 2 * t, D, ROUGE, { pos: [-o, a / 2, 0] }),
+  ], ROUGE);
   // Cordons de soudure le long des deux arêtes du haut, contre le fond de la caisse.
   const z = D / 2 - 0.02;
-  return S.group(tube, ...[-1, 1].map((s) => S.weld([[s * (a / 2 + 0.002), a - 0.003, -z], [s * (a / 2 + 0.002), a - 0.003, z]], 0.006, 'red')));
+  return S.group(tube, ...[-1, 1].map((s) => S.weld([[s * (a / 2 + 0.002), a - 0.003, -z], [s * (a / 2 + 0.002), a - 0.003, z]], 0.006, ROUGE)));
 }
 
 /** Oreille de levage (détail 1) : plaque de 6 × 4 po, rond de 3 1/2 po, trou de 2 1/2 po. */
@@ -98,11 +109,11 @@ function liftLug(S) {
   const d = Math.hypot(bx, cy), a0 = Math.atan2(-cy, bx) + Math.acos(r / d);
   const pts = [[-bx, 0], [bx, 0]];
   for (let i = 0; i <= 16; i++) { const a = a0 + (i / 16) * (Math.PI - 2 * a0); pts.push([r * Math.cos(a), cy + r * Math.sin(a)]); }
-  return cheek(S, pts, 0.375 * IN, 'red', 0, [[0, cy, 1.25 * IN]]);
+  return cheek(S, pts, 0.375 * IN, ROUGE, 0, [[0, cy, 1.25 * IN]]);
 }
 
 /** Tige pliée en U : pattes en a = 0 et a = len, hauteur h, coins arrondis ; map place le point (a, b) du profil. */
-function uRod(S, len, h, map, material = 'red') {
+function uRod(S, len, h, map, material = ROUGE) {
   const rc = 1 * IN, pts = [[0, 0]];
   for (let i = 0; i <= 6; i++) { const a = Math.PI - (i / 6) * (Math.PI / 2); pts.push([rc + rc * Math.cos(a), h - rc + rc * Math.sin(a)]); }
   for (let i = 0; i <= 6; i++) { const a = Math.PI / 2 - (i / 6) * (Math.PI / 2); pts.push([len - rc + rc * Math.cos(a), h - rc + rc * Math.sin(a)]); }
@@ -124,19 +135,19 @@ const DW = W / 2 - 0.0015; // largeur d'une porte (24 po, jeu au joint)
 function door(S, s) {
   const x = (-s * DW) / 2;
   const g = S.group(
-    S.box(DW, L, T / 2, 'red', { pos: [x, L / 2, (3 * T) / 4] }),
+    S.box(DW, L, T / 2, ROUGE, { pos: [x, L / 2, (3 * T) / 4] }),
     S.box(DW - 0.004, L - 0.004, T / 2, 'white', { pos: [x, L / 2, T / 4] }),
   );
   // Couvre-joint : plat de 1 1/4 × 1/4 po soudé au bord de la porte droite, sur toute la hauteur, qui recouvre
   // l'autre porte (visible sur la photo du coffre fermé ; épaisseur supposée, sous la barre de verrouillage).
-  if (s > 0) g.add(S.box(1.25 * IN, L - 0.012, 0.24 * IN, 'red', { pos: [-W / 2 + 0.125 * IN, L / 2, T + 0.12 * IN], r: 0.002 }));
+  if (s > 0) g.add(S.box(1.25 * IN, L - 0.012, 0.24 * IN, ROUGE, { pos: [-W / 2 + 0.125 * IN, L / 2, T + 0.12 * IN], r: 0.002 }));
   return g;
 }
 
 /** Poignée de porte (détail 2) : tige de 3/4 po, 12 × 4 po, à 3 po du joint et à 12 po du bas. */
 function handle(S, s) {
   // Longueur le long de la pente, pattes vers l'extérieur.
-  const pied = (y) => S.weldRing(ROD, 0.006, 'red', { axis: 'z', pos: [0, y, 0.001] });
+  const pied = (y) => S.weldRing(ROD, 0.006, ROUGE, { axis: 'z', pos: [0, y, 0.001] });
   return S.at(S.group(uRod(S, 12 * IN, 4 * IN, (a, b) => [0, a, b]), pied(0), pied(12 * IN)), [-s * (W / 2 - 3 * IN), 12 * IN, T]);
 }
 
@@ -153,7 +164,7 @@ const BAR_PIVOT = [W / 2 - 5.75 * IN, BAR_Y, T]; // axe du pivot, dans le repèr
  * Repère de la porte gauche, origine du groupe sur l'axe du pivot.
  */
 function latchBar(S, angle) {
-  const bar = S.plate(13 * IN, 1.5 * IN, BAR_T, 'red', { cutouts: [[2.5 * IN, 0, 6 * IN, 0.5 * IN]], holes: [[-5.75 * IN, 0, 0.1875 * IN]], r: 0.002 });
+  const bar = S.plate(13 * IN, 1.5 * IN, BAR_T, ROUGE, { cutouts: [[2.5 * IN, 0, 6 * IN, 0.5 * IN]], holes: [[-5.75 * IN, 0, 0.1875 * IN]], r: 0.002 });
   bar.rotation.x = Math.PI / 2;
   const u = uRod(S, 6 * IN, 3 * IN, (a, b) => [a, 0, b]);
   const g = S.group(S.at(S.group(bar, S.at(u, [-0.5 * IN, 0, BAR_T / 2])), [5.75 * IN, 0, PAD + BAR_T / 2]));
@@ -163,7 +174,7 @@ function latchBar(S, angle) {
 
 /** Plaque de 1/4 po percée à 3/8 po (repères 2 et 3 du détail 3), à plat sur l'axe du pivot, à la hauteur z. */
 function pivotPlate(S, h, z) {
-  const m = S.plate(1.5 * IN, h, 0.25 * IN, 'red', { holes: [[0, 0, 0.1875 * IN]] });
+  const m = S.plate(1.5 * IN, h, 0.25 * IN, ROUGE, { holes: [[0, 0, 0.1875 * IN]] });
   m.rotation.x = Math.PI / 2;
   return S.at(S.group(m), [BAR_PIVOT[0], BAR_Y, T + z + 0.125 * IN]);
 }
@@ -172,8 +183,8 @@ function pivotPlate(S, h, z) {
 function pivotBolt(S) {
   const len = 2 * PAD + BAR_T + 0.002;
   return S.at(S.group(
-    S.cyl(0.1875 * IN - 0.0004, len, 'red', { axis: 'z', pos: [0, 0, len / 2], seg: 12 }),
-    S.cyl(0.33 * IN, 0.006, 'red', { axis: 'z', pos: [0, 0, len + 0.003], seg: 6 }),
+    S.cyl(0.1875 * IN - 0.0004, len, ROUGE, { axis: 'z', pos: [0, 0, len / 2], seg: 12 }),
+    S.cyl(0.33 * IN, 0.006, ROUGE, { axis: 'z', pos: [0, 0, len + 0.003], seg: 6 }),
   ), BAR_PIVOT);
 }
 
@@ -181,8 +192,8 @@ function pivotBolt(S) {
 function angleRest(S) {
   const t = 0.25 * IN;
   return S.at(S.group(
-    S.box(2 * IN, 2 * IN, t, 'red', { pos: [0, -1 * IN, t / 2] }),
-    S.box(2 * IN, t, 0.75 * IN, 'red', { pos: [0, -t / 2, 0.375 * IN] }),
+    S.box(2 * IN, 2 * IN, t, ROUGE, { pos: [0, -1 * IN, t / 2] }),
+    S.box(2 * IN, t, 0.75 * IN, ROUGE, { pos: [0, -t / 2, 0.375 * IN] }),
   ), [W / 2 - 3 * IN, BAR_Y - 0.75 * IN - 0.001, T]);
 }
 
@@ -196,18 +207,18 @@ function hinge(S, s, y, angle) {
   for (const k of [-1, 1]) {
     const yo = k * (h / 2 - e / 2);
     leaf.add(
-      S.cyl(ro, e, 'red', { pos: [0, yo, 0], seg: 18 }),
-      S.box(0.034, e, 0.013, 'red', { pos: [-s * 0.02, yo, -0.001], r: 0.0015 }),
-      S.weld([[-s * 0.012, yo - k * e * 0.55, T - z + 0.001], [-s * 0.036, yo - k * e * 0.55, T - z + 0.001]], 0.005, 'red'),
+      S.cyl(ro, e, ROUGE, { pos: [0, yo, 0], seg: 18 }),
+      S.box(0.034, e, 0.013, ROUGE, { pos: [-s * 0.02, yo, -0.001], r: 0.0015 }),
+      S.weld([[-s * 0.012, yo - k * e * 0.55, T - z + 0.001], [-s * 0.036, yo - k * e * 0.55, T - z + 0.001]], 0.005, ROUGE),
     );
   }
   leaf.rotation.y = s * angle;
   leaf.position.set(s * 0.006, 0, z);
   return S.at(S.group(
-    S.cyl(r, h + 0.022, 'red', { pos: [s * 0.006, 0, z], seg: 16 }),
-    S.cyl(ro, h - 2 * e - 0.003, 'red', { pos: [s * 0.006, 0, z], seg: 18 }),
-    S.box(0.006, h - 2 * e - 0.003, 0.045, 'red', { pos: [s * 0.003, 0, -0.016], r: 0.0015 }),
-    ...[-1, 1].map((k) => S.weld([[s * 0.002, k * (h / 2 - e - 0.001), 0], [s * 0.002, k * (h / 2 - e - 0.001), -0.036]], 0.005, 'red')),
+    S.cyl(r, h + 0.022, ROUGE, { pos: [s * 0.006, 0, z], seg: 16 }),
+    S.cyl(ro, h - 2 * e - 0.003, ROUGE, { pos: [s * 0.006, 0, z], seg: 18 }),
+    S.box(0.006, h - 2 * e - 0.003, 0.045, ROUGE, { pos: [s * 0.003, 0, -0.016], r: 0.0015 }),
+    ...[-1, 1].map((k) => S.weld([[s * 0.002, k * (h / 2 - e - 0.001), 0], [s * 0.002, k * (h / 2 - e - 0.001), -0.036]], 0.005, ROUGE)),
     leaf,
   ), [0, y, 0]);
 }
@@ -350,16 +361,16 @@ function P03(api) {
   arc(-5, 1, 0, Math.PI, 10);
   arc(0, ro, Math.PI, Math.PI * 1.5 - a, 20);
   const zp = -1.5 + tp / 2; // la plaque affleure le bord arrière de la base
-  const fork = S.at(S.extrude(pts.map(([x, y]) => [x * IN, y * IN]), tp * IN, 'red'), [0, 0, zp * IN]);
+  const fork = S.at(S.extrude(pts.map(([x, y]) => [x * IN, y * IN]), tp * IN, ROUGE), [0, 0, zp * IN]);
   const holes = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) holes.push([sx * 3.5 * IN, sz * 1 * IN, 0.28 * IN]);
-  const base = S.at(S.plate(8 * IN, 3 * IN, tb * IN, 'red', { holes, r: 0.25 * IN }), [0, (tb / 2) * IN, 0]);
+  const base = S.at(S.plate(8 * IN, 3 * IN, tb * IN, ROUGE, { holes, r: 0.25 * IN }), [0, (tb / 2) * IN, 0]);
   const z0 = zp + tp / 2;
-  const gusset = cheek(S, [[z0, tb], [1.5, tb], [1.5, tb + 0.1], [z0 + 0.25, 11.5], [z0, 11.5]].map(([z, y]) => [z * IN, y * IN]), 0.5 * IN, 'red', 0);
+  const gusset = cheek(S, [[z0, tb], [1.5, tb], [1.5, tb + 0.1], [z0 + 0.25, 11.5], [z0, 11.5]].map(([z, y]) => [z * IN, y * IN]), 0.5 * IN, ROUGE, 0);
   // Soudures de 1/2 po du dessin : tout le tour du pied du berceau, et des deux côtés du gousset (au pied et au dos).
   const c = 0.3, xf = hw + 0.04, zg = 0.25 + 0.04, za = zp - tp / 2, po = (pts) => pts.map((q) => q.map((v) => v * IN));
-  const pied = S.weld(po([[-xf, tb, za], [xf, tb, za], [xf, tb, z0], [-xf, tb, z0]]), c * IN, 'red', { closed: true });
-  const flancs = [-1, 1].map((k) => S.weld(po([[k * zg, tb + 0.05, 1.45], [k * zg, tb + 0.05, z0], [k * zg, 11.3, z0]]), c * IN, 'red'));
+  const pied = S.weld(po([[-xf, tb, za], [xf, tb, za], [xf, tb, z0], [-xf, tb, z0]]), c * IN, ROUGE, { closed: true });
+  const flancs = [-1, 1].map((k) => S.weld(po([[k * zg, tb + 0.05, 1.45], [k * zg, tb + 0.05, z0], [k * zg, 11.3, z0]]), c * IN, ROUGE));
   api.part('1', S.group(fork, pied), [0, 0.12, -0.2]);
   api.part('2', base, [0, -0.15, 0]);
   api.part('3', S.group(gusset, ...flancs), [0, 0.05, 0.25]);
@@ -379,15 +390,15 @@ function P04(api) {
   const k = (top - bot) / hgt; // pente des bords
   const xo = (y) => -(top + y * k); // bord gauche de la plaque à la hauteur y
   const mm = (pts) => pts.map(([x, y]) => [x * IN, y * IN]);
-  api.part('1', S.at(S.extrude(mm([[-top, 0], [top, 0], [bot, -hgt], [-bot, -hgt]]), t * IN, 'red'), [0, 0, (t / 2) * IN]), [0, 0, -0.08]);
+  api.part('1', S.at(S.extrude(mm([[-top, 0], [top, 0], [bot, -hgt], [-bot, -hgt]]), t * IN, ROUGE), [0, 0, (t / 2) * IN]), [0, 0, -0.08]);
   const th = t * Math.hypot(1, k), face = -xo(-hgt); // épaisseur et largeur de face mesurées à l'horizontale
   for (const [ref, s] of [['2', 1], ['3', -1]]) {
     const wall = [[xo(y0), y0], [xo(y0) + th, y0], [xo(-hgt) + th, -hgt], [xo(-hgt), -hgt]];
     const front = [[xo(y0), y0], [xo(y0) + face, y0], [xo(-hgt) + face, -hgt], [xo(-hgt), -hgt]];
     const sx = (pts) => mm(pts.map(([x, y]) => [s * x, y]));
     const g = S.group(
-      S.at(S.extrude(sx(wall), (deep - t) * IN, 'red'), [0, 0, (t + (deep - t) / 2) * IN]),
-      S.at(S.extrude(sx(front), t * IN, 'red'), [0, 0, (deep + t / 2) * IN]),
+      S.at(S.extrude(sx(wall), (deep - t) * IN, ROUGE), [0, 0, (t + (deep - t) / 2) * IN]),
+      S.at(S.extrude(sx(front), t * IN, ROUGE), [0, 0, (deep + t / 2) * IN]),
     );
     api.part(ref, g, [s * -0.07, 0, 0.08]);
   }
@@ -432,7 +443,7 @@ export function build(api, open, extras) {
   }
 
   for (const s of [-1, 1]) put('10', S.at(baseTube(S), [s * 18 * IN, 0, 0]), [0, -0.55, 0]);
-  for (const s of [-1, 1]) put('12', S.at(S.group(liftLug(S), ...[-1, 1].map((k) => S.weld([[k * 0.1875 * IN, 0.001, -2.9 * IN], [k * 0.1875 * IN, 0.001, 2.9 * IN]], 0.007, 'red'))), [s * (W / 2 - 0.1875 * IN), H, ZT - 3 * IN]), [0, 0.8, 0]);
+  for (const s of [-1, 1]) put('12', S.at(S.group(liftLug(S), ...[-1, 1].map((k) => S.weld([[k * 0.1875 * IN, 0.001, -2.9 * IN], [k * 0.1875 * IN, 0.001, 2.9 * IN]], 0.007, ROUGE))), [s * (W / 2 - 0.1875 * IN), H, ZT - 3 * IN]), [0, 0.8, 0]);
 
   for (const s of [-1, 1]) {
     const a = open[s < 0 ? 0 : 1];

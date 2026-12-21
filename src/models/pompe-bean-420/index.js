@@ -24,6 +24,10 @@
 // travers, 0 à l'axe de la pompe ; l'arbre d'entrée sort du côté −Z (à gauche
 // quand on regarde la pompe depuis les culasses, comme sur la photo du manuel).
 
+import * as THREE from 'three';
+import { mat, withFinish } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
+
 const IN = 0.0254;
 
 // ------------------------------------------------------------------ cotes
@@ -67,7 +71,16 @@ export const BIELLE = 5.75;
 const EXC = COTE.course / 2;
 
 // Peinture : bleu des photos du manuel (pages 1 et 7).
-const PEINT = 'bleuRoi', ACIER = 'steel', SOMBRE = 'darkSteel', VIS = 'zinc';
+// Fonte peinte au trempé : grain de moulage net sous une laque brillante (photo de la page 7). La visserie du dehors est
+// peinte avec la pompe (même photo) ; celle du dedans reste nue.
+const PEINT = mat('bleuRoi').clone();
+PEINT.name = 'bleuRoi';
+PEINT.color.set(0x1b4793);
+PEINT.roughness = 0.42;
+PEINT.clearcoat = 0.9;
+PEINT.clearcoatRoughness = 0.16;
+withFinish(PEINT, 'paint', { fine: 0.085, wave: 0.03, fs: 22, cs: 3.2, rough: 0.3, tint: 0.14, env: 1.25 });
+const ACIER = 'steel', SOMBRE = 'darkSteel', VIS = PEINT, VIS_NUE = 'zinc';
 
 // ------------------------------------------------------------------ outils
 
@@ -168,7 +181,7 @@ const trousGoujons = (r = 0.28) => GOUJONS.map((g) => [g.z, g.y, r]);
 /** Boîte à clapets (38) : bloc des trois cylindres, colonnes de clapets et collecteur de refoulement, en fonte. */
 function boiteAClapets(S, material) {
   const b = RELEVE.bloc, c = RELEVE.collecteur, col = RELEVE.colonne;
-  const g = S.group();
+  const g = S.group(lettrage());
   const face = rect(-b.z, b.z, b.y0, b.y1, 0.3);
   // Bloc en deux longueurs : alésage du cylindre à l'avant, lamage de la chemise à l'arrière.
   g.add(selonX(S, face, b.x0, RELEVE.chemise.x0, material, [...ZC.map((z) => [z, CY, COTE.alesage / 2]), ...trousGoujons()]));
@@ -189,6 +202,33 @@ function boiteAClapets(S, material) {
   // Orifices de refoulement de 1 po NPT, un à chaque bout du collecteur.
   for (const s of [-1, 1]) g.add(S.cyl(0.575 * IN, 0.06 * IN, 'blackOxide', { axis: 'z', seg: 28, pos: pos(0, COTE.refoulement, s * (c.z - 0.02)) }));
   return g;
+}
+
+/** Lettrage blanc de la face avant du collecteur (photo de la page 7 du manuel) : nom du fabricant et son site. */
+function lettrage() {
+  if (typeof document === 'undefined') return null; // contrôles dans Node
+  const c = RELEVE.collecteur, w = 2 * c.z - 1.3, h = c.y1 - c.y0 - 2 * c.r + 0.1, k = 90; // pixels par pouce
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(w * k);
+  cv.height = Math.round(h * k);
+  const g = cv.getContext('2d');
+  g.fillStyle = '#ffffff';
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  const ligne = (t, x, y, corps, large, gras) => { g.font = `${gras} ${corps * k}px "Helvetica Neue", Helvetica, Arial, sans-serif`; g.fillText(t, x * k, y * k, large * k); };
+  ligne('AMERICAN', 2.7, h * 0.3, 0.78, 4.6, 700);
+  ligne('MANUFACTURING', 2.7, h * 0.76, 0.66, 5, 700);
+  ligne('www.american-manufacturing.com', 8.3, h * 0.3, 0.36, 4.8, 400);
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  const mt = new THREE.MeshStandardMaterial({ map, transparent: true, alphaTest: 0.05, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  mt.name = 'pompe-lettrage';
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(w * IN, h * IN), mt);
+  o.rotation.y = -Math.PI / 2; // face vers −X, lu de l'arbre d'entrée (−Z) vers le côté borgne
+  o.position.set(...pos(-c.x - 0.012, (c.y0 + c.y1) / 2, 0));
+  o.userData.noEdges = true;
+  return o;
 }
 
 /** Culasse de cylindre (54) : collet et corps qui entre dans la boîte, d'axe X. */
@@ -280,7 +320,7 @@ const piston = {
     return g;
   },
   /** Écrou six pans 1/2-13 du bout de la tige (42). */
-  ecrou: (S, z, dx) => ecrou(S, VIS, 'x', 2.5 + dx, CY, z),
+  ecrou: (S, z, dx) => ecrou(S, VIS_NUE, 'x', 2.5 + dx, CY, z),
   /** Joint torique de tige (45) et sa bague porte-joint (60), derrière le porte-piston. */
   torique: (S, z, dx) => S.torus(0.281 * IN, 0.031 * IN, 'rubber', { axis: 'x', pos: pos(X_EPAULE - 0.05 + dx, CY, z) }),
   porteJoint: (S, z, dx) => tourX(S, [[0.32, X_EPAULE - 0.1], [0.52, X_EPAULE - 0.1], [0.52, X_EPAULE + 0.08], [0.385, X_EPAULE + 0.08], [0.385, X_EPAULE], [0.32, X_EPAULE], [0.32, X_EPAULE - 0.1]].map(([r, x]) => [r, x + dx]), 'brass', CY, z, 28),
@@ -466,9 +506,9 @@ function bielle(S, z, i) {
   const g = S.group(S.extrude(m(corps), 1.25 * IN, SOMBRE, { holes: trous([[0, 0, COTE.axePied / 2 + 0.06], [L, 0, COTE.maneton / 2 + 0.07]]) }));
   // Boulons du chapeau, parallèles au corps, de part et d'autre du maneton.
   for (const s of [-1, 1]) {
-    g.add(S.cyl(0.22 * IN, 2.9 * IN, VIS, { axis: 'x', seg: 12, pos: pos(L + 0.15, s * (r2 + 0.32), 0) }));
+    g.add(S.cyl(0.22 * IN, 2.9 * IN, VIS_NUE, { axis: 'x', seg: 12, pos: pos(L + 0.15, s * (r2 + 0.32), 0) }));
     g.add(S.box(2.3 * IN, 0.62 * IN, 0.9 * IN, SOMBRE, { pos: pos(L + 0.1, s * (r2 + 0.3), 0) }));
-    g.add(S.nut(0.6875 * IN, 0.38 * IN, VIS, { axis: 'x', pos: pos(L + 1.5, s * (r2 + 0.32), 0) }));
+    g.add(S.nut(0.6875 * IN, 0.38 * IN, VIS_NUE, { axis: 'x', pos: pos(L + 1.5, s * (r2 + 0.32), 0) }));
   }
   const pose = S.group(g);
   pose.rotation.z = inc;
@@ -679,7 +719,10 @@ export function P02(api, opts = {}) {
  */
 export function P01(api, opts = {}) {
   api.part('A', api.sub('P02', opts.entrainement ? { entrainement: true } : {}), [0.12, 0, 0]);
-  api.part('B', api.sub('P03'), [-0.22, 0, 0]);
+  const b = api.part('B', api.sub('P03'), [-0.22, 0, 0]);
+  // Un peu sale : gras aux jonctions, poussière sur les dessus, pas de boue (la pompe est montée en hauteur). Posée sur
+  // le tube à l'eau, c'est lui qui la salit avec le reste.
+  if (!opts.entrainement) usureCubex(b.parent, { neuve: true, solY: -0.45, graisse: 0.35 });
   return { view: { dir: [-1, 0.6, -0.95] } };
 }
 
