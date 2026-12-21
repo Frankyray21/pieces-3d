@@ -264,7 +264,11 @@ async function init() {
 }
 
 function loadError(err) {
-  $('#panel').innerHTML = `<div class="phead"><h1>Chargement impossible</h1><p class="sub">${esc(err.message)}. Vérifiez que les fichiers de données sont publiés avec la page.</p></div>`;
+  const texte = navigator.onLine === false
+    ? 'Pas de réseau, et cet équipement n’a pas encore été ouvert sur cet appareil. Ouvrez-le une fois avec du réseau : il restera ensuite consultable hors ligne.'
+    : `${err.message}. Vérifiez le réseau, puis rouvrez cet équipement.`;
+  $('#panel').innerHTML = `<div class="phead"><h1>Chargement impossible</h1><p class="sub">${esc(texte)}</p></div>`;
+  if (narrow()) toast(texte, 6000); // téléphone : la liste n'est pas toujours à l'écran
 }
 
 // Adresse : « #F05 » pour le premier équipement du catalogue (liens existants),
