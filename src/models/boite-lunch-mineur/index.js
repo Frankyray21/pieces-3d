@@ -135,7 +135,7 @@ function epaissir(pts, t, vers) {
 function prisme(contour, ep, material, trous = [], b = 0) {
   const forme = new THREE.Shape(contour.map(([x, y]) => new THREE.Vector2(x * MM, y * MM)));
   for (const h of trous) forme.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x * MM, y * MM))));
-  const geo = new THREE.ExtrudeGeometry(forme, { depth: (ep - b) * MM, bevelEnabled: b > 0, bevelSize: b * MM, bevelThickness: b * MM, bevelOffset: -b * MM, bevelSegments: 2, curveSegments: 12 });
+  const geo = new THREE.ExtrudeGeometry(forme, { depth: (ep - b) * MM, bevelEnabled: b > 0, bevelSize: b * MM, bevelThickness: b * MM, bevelOffset: -b * MM, bevelSegments: 1, curveSegments: 12 });
   return new THREE.Mesh(creaseNormals(geo, 0.6), material);
 }
 
@@ -238,7 +238,7 @@ function contourPlatine(haut, s, pointe) {
     ? [[w - 2.5, 0.6], [w, 3], [w, haut * 0.58], [w * 0.78, haut * 0.68], [w * 0.5, haut * 0.94], [w * 0.26, haut]]
     : [[w - 2.5, 0.6], [w, 3], [w, haut * 0.42], [w * 0.88, haut * 0.55], [w * 0.8, haut * 0.8], [w * 0.4, haut]];
   const brut = [...cote, ...cote.map(([x, y]) => [-x, y]).reverse()];
-  return arrondir(brut, 3.5, 5, true).map(([x, y]) => [x, s * y]);
+  return arrondir(brut, 3.5, 3, true).map(([x, y]) => [x, s * y]);
 }
 
 /** Repère 6 : fermoir à levier (sur le caisson) — platine, levier à bout relevé, boucle de fil qui prend la gâche. */
