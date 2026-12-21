@@ -22,6 +22,7 @@
 import * as THREE from 'three';
 import { lathe, thread, group } from '../../viewer/shapes.js';
 import { withFinish } from '../../viewer/materials.js';
+import { avecPatine, patine } from '../patine-outils.js';
 
 const MM = 0.001;
 export const IN = 25.4;
@@ -65,16 +66,16 @@ function matiere(nom) {
   if (matieres[nom]) return matieres[nom];
   const defs = {
     // Corps : acier sombre, brun-gris, reflet doux le long du tube (photo).
-    corps: [{ color: 0x6e6158, metalness: 0.8, roughness: 0.36 }, 'machined', { stretch: 1, fine: 0.03, wave: 0.003, tint: 0.5, rough: 0.55, cs: 4.5, env: 1.7 }],
+    corps: [{ color: 0x857567, metalness: 0.8, roughness: 0.34 }, 'machined', { stretch: 1, fine: 0.03, wave: 0.003, tint: 0.5, rough: 0.55, cs: 4.5, env: 2.3 }, { arete: 0.0015, eclats: 0, eraflures: 0.8, poussiere: 0.2, crasse: 0.3, f: 4, fond: 0xb9b1a6, fondMetal: 0.8 }],
     // Filet et nez : acier usiné clair.
-    filet: [{ color: 0xb4b2ab, metalness: 1, roughness: 0.3 }, 'machined', null],
+    filet: [{ color: 0xb4b2ab, metalness: 1, roughness: 0.3 }, 'machined', null, { arete: 0.0008, eclats: 0, eraflures: 0.3, poussiere: 0.22, crasse: 0.55, f: 10, fond: 0xe0ded8, fondMetal: 0.8 }],
     // Portée du bout : claire, d'aspect zingué (photo).
-    portee: [{ color: 0xc3cac6, metalness: 0.9, roughness: 0.45 }, 'machined', { rough: 0.2 }],
+    portee: [{ color: 0xc3cac6, metalness: 0.9, roughness: 0.45 }, 'machined', { rough: 0.2 }, { arete: 0.001, eclats: 0, eraflures: 0.5, poussiere: 0.2, crasse: 0.35, f: 10 }],
     // Bout mince : acier sombre.
-    bout: [{ color: 0x635b54, metalness: 0.8, roughness: 0.4 }, 'machined', null],
+    bout: [{ color: 0x776d63, metalness: 0.8, roughness: 0.4 }, 'machined', null, { arete: 0.001, eclats: 0, eraflures: 0.6, poussiere: 0.22, crasse: 0.4, f: 10, fond: 0xc9c2b8, fondMetal: 0.8 }],
   };
-  const [p, fini, reglages] = defs[nom];
-  const m = withFinish(new THREE.MeshStandardMaterial(p), fini, reglages);
+  const [p, fini, reglages, sale] = defs[nom];
+  const m = patine(withFinish(new THREE.MeshStandardMaterial(p), fini, reglages), sale);
   m.name = `boulon-ancrage-${nom}`;
   m.polygonOffset = true;
   m.polygonOffsetFactor = 1;
@@ -119,4 +120,4 @@ export function P01(api) {
   return { view: { dir: [-0.45, 0.5, 0.74] } };
 }
 
-export default { P01 };
+export default { P01: avecPatine(P01) };

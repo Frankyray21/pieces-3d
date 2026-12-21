@@ -8,6 +8,8 @@
 // haut (0 au bas de la plaque), +Z vers l'avant (côté des tubes) ; la face
 // avant de la plaque est à Z = 0.
 
+import { avecPatine, outil } from '../patine-outils.js';
+
 const IN = 0.0254;
 
 // Plaque 15083001.
@@ -32,6 +34,14 @@ const CROCHET = { t: 3 / 8, len: 2, y0: 1 + 1 / 16, h: 1, x0: 8 + 3 / 16, pas: 2
 const ACCROCHE = { t: 1 / 4, h: 3, jeu: 1 / 4 };
 
 const SOUDURE = 3 / 16; // cordons du plan
+
+// Peinture d'atelier : rouge Machines Roger moins vif que la laque de la palette, un peu mat ; arêtes frottées par les
+// outils qu'on y range, poussière de roc.
+const rouge = () => outil('rack-outil-rouge', 'red', { color: 0x9a1c1b, roughness: 0.48, clearcoat: 0.45, clearcoatRoughness: 0.3 }, 'paint', null,
+  { arete: 0.0009, eclats: 0.28, eraflures: 0.5, poussiere: 0.3, crasse: 0.35 });
+// Cordons : même peinture, plus de crasse entre les écailles.
+const cordonRouge = () => outil('rack-outil-cordon', 'red', { color: 0x92191a, roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'cast', { env: 1 },
+  { arete: 0, eclats: 0.25, eraflures: 0, poussiere: 0.45, crasse: 0.7, f: 12 });
 
 /** Arc de cercle en points [x, y], de l'angle a0 à a1 (degrés), n segments. */
 function arc(cx, cy, r, a0, a1, n = 16) {
@@ -77,7 +87,7 @@ function tubeDebout(S, od, id, h, x, material) {
   const dx = Math.sqrt(2 * R * r * 0.7);
   const g = S.group(S.shell(R * IN, (id / 2) * IN, h * IN, material, { seg: 48, pos: [0, (h / 2) * IN, R * IN] }));
   for (const s of [-1, 1]) {
-    g.add(cordon(S.weld([[s * dx * IN, 0.15 * IN, r * 0.55 * IN], [s * dx * IN, (h - 0.15) * IN, r * 0.55 * IN]], SOUDURE * IN, material)));
+    g.add(cordon(S.weld([[s * dx * IN, 0.15 * IN, r * 0.55 * IN], [s * dx * IN, (h - 0.15) * IN, r * 0.55 * IN]], SOUDURE * IN, cordonRouge())));
   }
   return S.at(g, [(x - W / 2) * IN, 0, 0]);
 }
@@ -87,7 +97,7 @@ function tuyauCouche(S, material) {
   const R = T4.od / 2;
   const g = S.group(
     S.shell(R * IN, (R - T4.wall) * IN, T4.len * IN, material, { axis: 'z', seg: 40, pos: [0, 0, (T4.len / 2) * IN] }),
-    cordon(S.weldRing((R + SOUDURE * 0.3) * IN, SOUDURE * IN, material, { axis: 'z', pos: [0, 0, SOUDURE * 0.3 * IN] })),
+    cordon(S.weldRing((R + SOUDURE * 0.3) * IN, SOUDURE * IN, cordonRouge(), { axis: 'z', pos: [0, 0, SOUDURE * 0.3 * IN] })),
   );
   return S.at(g, [(T4.x - W / 2) * IN, T4.y * IN, 0]);
 }
@@ -111,7 +121,7 @@ function crochet(S, material) {
   // Soudure d'angle des deux côtés du bras : cordon bombé de 3/16 po, sur la hauteur du bras.
   for (const s of [-1, 1]) {
     const bombe = arc(0, 0, SOUDURE, 0, 90, 5).map(([x, z]) => [s * x, z]);
-    const c = S.extrude(m([[0, 0], ...bombe]), t * IN, material, { center: false, bevel: 0.0003 });
+    const c = S.extrude(m([[0, 0], ...bombe]), t * IN, cordonRouge(), { center: false, bevel: 0.0003 });
     c.rotation.x = Math.PI / 2; // profil dans le plan XZ, longueur vers le bas
     c.position.set((s > 0 ? t : 0) * IN, ya * IN, 0);
     g.add(cordon(c));
@@ -143,7 +153,7 @@ export function P01(api) {
   const S = api.S;
   // Peinture : tout le rack en rouge Machines Roger (demande du client ; le plan ne donne pas de
   // couleur de surface). Les « tuyaux noirs » de la nomenclature sont peints comme le reste.
-  const TOLE = 'red', NOIR = 'red';
+  const TOLE = rouge(), NOIR = TOLE;
   const seen = new Set();
   const put = (ref, obj, explode) => {
     api.part(ref, obj, explode, { noLabel: seen.has(ref) });
@@ -161,4 +171,4 @@ export function P01(api) {
   return { view: { dir: [-0.7, 0.55, 1] } };
 }
 
-export default { P01 };
+export default { P01: avecPatine(P01) };

@@ -40,6 +40,7 @@
 // Modèle en mètres.
 import * as THREE from 'three';
 import { mat, withFinish } from '../../viewer/materials.js';
+import { avecPatine, outil, patine } from '../patine-outils.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 
 const MM = 0.001;
@@ -356,7 +357,13 @@ function teinte(nom, creer) {
   return m;
 }
 /** Acier forgé nu, patiné et gras (photo du client : aucune peinture, sauf une trace de bleu). */
-const forge = () => teinte('cle-tube-forge', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x6f6a62, metalness: 0.82, roughness: 0.5 }), 'cast', { fine: 0.07, env: 1.9 }));
+const forge = () => teinte('cle-tube-forge', () => patine(withFinish(new THREE.MeshStandardMaterial({ color: 0x8a837a, metalness: 0.8, roughness: 0.46 }), 'cast', { fine: 0.07, env: 2.2 }),
+  // Arêtes polies par la main et le tube, crasse brune et poussière au fond des creux (photo du client).
+  { arete: 0.0036, eclats: 0, eraflures: 0.7, poussiere: 0.3, crasse: 0.6, f: 9, fond: 0xd6d1c7, fondMetal: 0.85, fondRugosite: 0.3, terre: 0x75644c }));
+/** Axe riveté et visserie : même crasse que la clé, têtes polies. */
+const PAT_VIS = { arete: 0.0016, eclats: 0, eraflures: 0.5, poussiere: 0.28, crasse: 0.6, f: 12, fond: 0xd6d1c7, fondMetal: 0.85, fondRugosite: 0.3, terre: 0x75644c };
+const visAxe = () => outil('cle-tube-axe', 'darkSteel', { color: 0x6f6b66 }, 'machined', null, PAT_VIS);
+const visZinc = () => outil('cle-tube-visserie', 'zinc', { color: 0x9f9a90, roughness: 0.42 }, 'machined', null, PAT_VIS);
 /** Faces de prise et dents, polies par le tube. */
 const poli = () => teinte('cle-tube-poli', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xa9a59c, metalness: 0.95, roughness: 0.36, side: THREE.DoubleSide }), 'machined'));
 /** Plaquette de carbure, claire et brillante, et fond sombre de sa cuvette (brasure). */
@@ -476,21 +483,21 @@ function axe(S) {
     [0, -h - v.haut], [v.d / 2 - 1.2, -h - v.haut], [v.d / 2, -h - v.haut + 1.2], [v.d / 2, -h], [r, -h],
     [r, h], [t.d / 2, h], [t.d / 2, h + 1.5], [t.d / 2 - 1.6, h + t.haut - 2], [t.d / 2 - 5.5, h + t.haut], [0, h + t.haut],
   ].map(([x, y]) => [x * MM, y * MM]);
-  return S.lathe(profil, 'darkSteel', { axis: 'z', seg: 28, pos: [A[0] * MM, A[1] * MM, 0] });
+  return S.lathe(profil, visAxe(), { axis: 'z', seg: 28, pos: [A[0] * MM, A[1] * MM, 0] });
 }
 
 /** Repères 5, 6 et 7 : boulon à tête hexagonale, rondelle sous la tête, écrou (tête du côté +z). */
 function boulon(S) {
   const h = LARGEUR / 2, k = BOULON;
-  return S.bolt(k.d * MM, k.long * MM, 'zinc', { axis: 'z', pos: [B[0] * MM, B[1] * MM, (h + k.rondelle.ep) * MM] });
+  return S.bolt(k.d * MM, k.long * MM, visZinc(), { axis: 'z', pos: [B[0] * MM, B[1] * MM, (h + k.rondelle.ep) * MM] });
 }
 function rondelle(S) {
   const h = LARGEUR / 2, k = BOULON.rondelle;
-  return S.washer((k.d / 2) * MM, (BOULON.d / 2 + 0.6) * MM, k.ep * MM, 'zinc', { axis: 'z', pos: [B[0] * MM, B[1] * MM, (h + k.ep / 2) * MM] });
+  return S.washer((k.d / 2) * MM, (BOULON.d / 2 + 0.6) * MM, k.ep * MM, visZinc(), { axis: 'z', pos: [B[0] * MM, B[1] * MM, (h + k.ep / 2) * MM] });
 }
 function ecrou(S) {
   const h = LARGEUR / 2, k = BOULON;
-  return S.nut(k.plats * MM, k.ecrou * MM, 'zinc', { axis: 'z', pos: [B[0] * MM, B[1] * MM, -(h + k.ecrou / 2) * MM] });
+  return S.nut(k.plats * MM, k.ecrou * MM, visZinc(), { axis: 'z', pos: [B[0] * MM, B[1] * MM, -(h + k.ecrou / 2) * MM] });
 }
 
 /** Tronçon de tube intérieur N debout (axe z de l'outil), avec un trait de repère pour le voir tourner. */
@@ -655,4 +662,4 @@ export function P02(api) {
   return { view: { dir: [-0.1, 1, 0.7], steps: STEPS.map((s) => ({ ...s, cam })), stepsAuto: true } };
 }
 
-export default { P01, P02 };
+export default { P01: avecPatine(P01), P02: avecPatine(P02) };

@@ -10,7 +10,7 @@
 // bout), Y vers le haut (0 au bas de la plaque, poignée en haut), Z en travers ;
 // le plan Z = 0 est celui de la coupe A-A.
 
-import { mat, withFinish } from '../../viewer/materials.js';
+import { avecPatine, outil } from '../patine-outils.js';
 
 const IN = 0.0254;
 
@@ -37,15 +37,14 @@ export const RESSORT = { fil: 0.113, od: 1.459, actives: 5 };
 // Peinture : rouge Machines Roger sur le corps soudé et la plaque, avec un peu de rouille où la
 // peinture a sauté (demandes du client ; les plans ne donnent pas de couleur de surface). La
 // tige, le ressort et la bague restent en acier nu.
-// Rouille propre à cet outil : éclats fins et déchiquetés, groupés par zones, au lieu de taches rondes réparties.
-let peinture = null;
-function peint() {
-  if (!peinture) {
-    peinture = withFinish(mat('redRust').clone(), 'paintRust', { rust: 0.1, rs: 19, rz: 0.95, re: 1.6, rh: 0.1, rc: 0.3, tint: 0.1 });
-    peinture.name = 'core-knocker-rouge';
-  }
-  return peinture;
-}
+// Rouille : petits éclats bruns en pleine face et le long des arêtes, là où l'outil cogne ; pas de grandes taches.
+const peint = () => outil('core-knocker-rouge', 'red', { color: 0xa31b19, roughness: 0.48, clearcoat: 0.45, clearcoatRoughness: 0.3 }, 'paint', null,
+  { arete: 0.0012, eclats: 0.72, eraflures: 0.45, poussiere: 0.28, crasse: 0.4, f: 8, fond: 0x6e3f28, fondMetal: 0.1, fondRugosite: 0.8 });
+const peintCordon = () => outil('core-knocker-cordon', 'red', { color: 0x92191a, roughness: 0.58, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'cast', { env: 1 },
+  { arete: 0, eclats: 0.5, eraflures: 0, poussiere: 0.45, crasse: 0.75, f: 12, fond: 0x6e3f28, fondMetal: 0.1, fondRugosite: 0.8 });
+// Tige : acier tourné, bout maté et gris de roc.
+const acierTige = () => outil('core-knocker-tige', 'steel', { roughness: 0.34 }, 'machined', { env: 1.7 },
+  { arete: 0.001, eclats: 0, eraflures: 0.7, poussiere: 0.16, crasse: 0.35, f: 10, fond: 0xd8d8d4, fondMetal: 0.8 });
 
 const SOUDURE_BRAS = 1 / 8; // tout le tour de chaque jambe (plan du corps)
 const SOUDURE_PLAQUE = 1 / 4; // tout le tour, plaque sur tube (plan d'assemblage)
@@ -121,7 +120,7 @@ function bras(api, material) {
   ];
   const g = S.group(barre(api, chemin, r, material));
   for (const x of [xa, xb]) {
-    g.add(cordon(S.weldRing((r + SOUDURE_BRAS * 0.3) * IN, SOUDURE_BRAS * IN, material, {
+    g.add(cordon(S.weldRing((r + SOUDURE_BRAS * 0.3) * IN, SOUDURE_BRAS * IN, peintCordon(), {
       pos: [x * IN, (pied + SOUDURE_BRAS * 0.2) * IN, 0],
     })));
   }
@@ -146,7 +145,7 @@ function plaque(S, material) {
   const g = S.group(tourne(S, [
     [ri, x0], [R - c, x0], [R, x0 + c], [R, x1 - c], [R - c, x1], [ri, x1], [ri, x0],
   ], material, 64));
-  g.add(cordon(S.weldRing((TUBE.od / 2 + SOUDURE_PLAQUE * 0.3) * IN, SOUDURE_PLAQUE * IN, material, {
+  g.add(cordon(S.weldRing((TUBE.od / 2 + SOUDURE_PLAQUE * 0.3) * IN, SOUDURE_PLAQUE * IN, peintCordon(), {
     axis: 'x', pos: [(x0 - SOUDURE_PLAQUE * 0.3) * IN, 0, 0],
   })));
   return g;
@@ -197,9 +196,9 @@ export function P01(api) {
   api.part('1', api.sub('P02'), [0, 0, 0]);
   api.part('5', axe(bague(S, 'zinc')), [0.1, 0, 0]);
   api.part('4', axe(ressort(api, 'blackOxide')), [0.19, 0, 0]);
-  api.part('2', axe(tige(S, 'steel')), [0.31, 0, 0]);
+  api.part('2', axe(tige(S, acierTige())), [0.31, 0, 0]);
   api.part('3', axe(plaque(S, peint())), [0.37, 0, 0]);
   return { view: { dir: [0.75, 0.5, 1] } };
 }
 
-export default { P01, P02 };
+export default { P01: avecPatine(P01), P02: avecPatine(P02) };
