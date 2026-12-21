@@ -65,16 +65,23 @@ export default function P007(api) {
   // trois arceaux noirs en tube rond (bouts et milieu, angles cintrés), longerons du haut et intermédiaires,
   // poteaux de joint des panneaux, tablette du transformateur, plaque moteur percée, plaque de pied de cloche,
   // supports de la boîte électrique, du drain cooler et du filtre.
+  // Longerons du haut à la naissance du cintrage des arceaux, et haut des poteaux de joint rentré vers eux : le cadre
+  // tient sous le bord roulé des hoods (page 8), qu'il traversait quand il était à l'aplomb des flancs.
+  const ZL = ZA - rb - t / 2 + 0.004, YP = H - tr - rb;
   const Y = [], K = [];
   for (const s of [-1, 1]) {
     // Patin : tube 0,06 × 0,10, bouts en biseau, trou d'élingage près de chaque bout [mesure p. 7].
     const pat = [[-1.1, 0], [1.1, 0], [1.25, base], [-1.25, base]];
     Y.push(at(slab(api, pat, [[-1.17, 0.055, 0.018], [1.17, 0.055, 0.018]], 0.06, 'red'), [0, 0, s * 0.56]));
     // Longeron du haut, longeron intermédiaire (milieu → bout +X).
-    Y.push(at(box(2 * XA, t, t, 'red', { r: 0.004 }), [0, H - t / 2, s * (z1 - t / 2)]));
+    Y.push(at(box(2 * XA, t, t, 'red', { r: 0.004 }), [0, H - t / 2, s * ZL]));
     Y.push(at(box(XA - GP.xMid, t, t, 'red', { r: 0.004 }), [(XA + GP.xMid) / 2, GP.mid, s * (z1 - t / 2)]));
     // Poteaux de joint des panneaux.
-    for (const x of s < 0 ? GP.postZm : GP.postZp) Y.push(at(box(t, H - t - base, t, 'red', { r: 0.004 }), [x, (H - t + base) / 2, s * (z1 - t / 2)]));
+    for (const x of s < 0 ? GP.postZm : GP.postZp) {
+      Y.push(at(box(t, YP - base, t, 'red', { r: 0.004 }), [x, (YP + base) / 2, s * (z1 - t / 2)]));
+      Y.push(at(box(t, t, z1 - t - ZL + t / 2, 'red', { r: 0.004 }), [x, YP - t / 2, s * (z1 - t + ZL - t / 2) / 2]));
+      Y.push(at(box(t, H - t - YP, t, 'red', { r: 0.004 }), [x, (H - t + YP) / 2, s * ZL]));
+    }
   }
   // Traverses de la base (entre patins) [mesure p. 7 : bouts, sous la plaque moteur, sous les pompes].
   for (const x of [-1.15, -0.85, -0.42, -0.12, 0.3, 0.8, 1.15]) Y.push(at(box(0.05, 0.08, 1.06, 'red', { r: 0.003 }), [x, base - 0.04, 0]));
@@ -96,7 +103,7 @@ export default function P007(api) {
   for (const z of [-0.52, -0.32]) Y.push(at(box(0.05, 0.2, 0.008, 'red'), [-1.1, base + 0.1, z]));
   // Patte du filtre de pression : plat sous le longeron du haut −Z, en porte-à-faux vers l'intérieur.
   Y.push(at(box(0.14, 0.008, 0.3, 'red'), [0.1, H - t - 0.004, -(z1 - t) + 0.15]));
-  Y.push(at(box(0.14, 0.05, 0.008, 'red'), [0.1, H - t - 0.025, -(z1 - t) + 0.004]));
+  Y.push(at(box(0.14, 0.05, 0.008, 'red'), [0.1, H - t + 0.025, -ZL + t / 2 + 0.004]));
   // Pattes du double cooler sur le poteau x −0,75 et sur l'arceau du milieu (plats à deux trous).
   for (const x of [COOL.x0 - 0.012, COOL.x1 + 0.012]) for (const y of [0.35, 0.95]) Y.push(at(box(0.024, 0.06, 0.09, 'red'), [x, y, -(z1 - t) + 0.02]));
 
@@ -228,7 +235,7 @@ export default function P007(api) {
     at(box(0.07, 0.11, 0.11, 'blackCast', { r: 0.012 }), [fp[0] + 0.09, rt + 0.065, fp[2]]),
     at(box(0.025, 0.04, 0.02, 'black', { r: 0.004 }), [fp[0] - 0.02, rt + 0.135, fp[2]]),
     at(fitting(0.03, 0.05, 'steel', { elbow: true }), [fp[0] + 0.09, rt + 0.125, fp[2]]),
-    tube([[fp[0] + 0.09, rt + 0.155, fp[2] - 0.03], [fp[0] + 0.12, rt + 0.19, fp[2] - 0.1], [fp[0] + 0.04, rt + 0.16, fp[2] - 0.17], [fp[0] - 0.06, rt + 0.1, fp[2] - 0.15]], 0.011, 'hose'),
+    tube([[fp[0] + 0.09, rt + 0.155, fp[2] - 0.03], [fp[0] + 0.105, rt + 0.16, fp[2] - 0.058], [fp[0] + 0.08, rt + 0.125, fp[2] - 0.085], [fp[0] + 0.02, rt + 0.102, fp[2] - 0.125], [fp[0] - 0.06, rt + 0.1, fp[2] - 0.15]], 0.011, 'hose'),
     at(box(0.14, 0.03, 0.03, 'black', { r: 0.008 }), [fp[0] - 0.12, rt + 0.1, fp[2] - 0.15]),
     at(cyl(0.008, 0.08, 'steel', { axis: 'x', seg: 12 }), [fp[0] - 0.22, rt + 0.1, fp[2] - 0.15]),
   ), [0.8, 0.9, -0.2]);

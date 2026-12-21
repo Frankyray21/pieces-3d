@@ -8,14 +8,16 @@
 // Boyaux et câble : ajoutés hors liste (api.add), sans ligne nouvelle.
 import { ROOT } from '../layout.js';
 import { boyaux } from './_boyaux.js';
+import { TYPE } from './_boyaux-tombes.js';
+import { CABLE_PENDU } from './P026.js';
 
 const QUALITY = 0.35; // facettes allégées (vue d'ensemble ; chaque assemblage ouvert seul reste détaillé)
 
 export default function P001(api) {
   const { at, group } = api.S;
-  const pose = (id, { pos, yaw }) => at(api.sub(id, { quality: QUALITY }), pos, yaw ? [0, yaw, 0] : null);
-  const drill = pose('P002', ROOT.DRILL), pack = pose('P007', ROOT.PACK), water = pose('P009', ROOT.WATER), cons = pose('P026', ROOT.CONSOLE);
-  const liens = boyaux(api, { drill, pack, water, cons });
+  const pose = (id, { pos, yaw }, opts = {}) => at(api.sub(id, { quality: QUALITY, ...opts }), pos, yaw ? [0, yaw, 0] : null);
+  const drill = pose('P002', ROOT.DRILL), pack = pose('P007', ROOT.PACK), water = pose('P009', ROOT.WATER), cons = pose('P026', ROOT.CONSOLE, { grosCable: CABLE_PENDU });
+  const liens = boyaux(api, { drill, pack, water, cons }, TYPE);
   api.part('1', drill, [0, 0, 1.2]);
   api.part('2', pack, [0.6, 0, -1.2]);
   api.part('3', water, [-1.0, 0, -1.2]);

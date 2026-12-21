@@ -71,6 +71,19 @@ export const TELEC = {
 // Gros câble noir (rep. 14) : tronçon vu sur la photo, du presse-étoupe du dessus de la tête jusqu'au haut du cadre
 // (repère local). Dans la racine P001, parts/_boyaux.js le prolonge depuis son dernier point jusqu'au groupe.
 export const GROS_CABLE = { pts: [[-0.15, 0.94, -0.08], [-0.155, 1.05, -0.15], [-0.18, 1.25, -0.25], [-0.22, 1.5, -0.31]], r: 0.018 };
+/**
+ * Autre tracé du même câble, pour les places de travail (racine P001, unités ; option `grosCable`) : comme sur la photo
+ * de la place de travail d'une DR1500 (unité 2912), rien ne monte au-dessus de la console. Il sort du presse-étoupe
+ * (incliné de 0,75 rad vers l'arrière), se couche (rayon 0,12 m, sommet à 3 cm au-dessus du boîtier) et pend à 0,17 m
+ * du dos du boîtier ; parts/_boyaux.js le prolonge jusqu'au sol.
+ */
+export const CABLE_PENDU = (() => {
+  const e = GROS_CABLE.pts[0], a0 = 0.75, R = 0.12;
+  const p1 = [e[0], e[1] + 0.05 * Math.cos(a0), e[2] - 0.05 * Math.sin(a0)]; // 5 cm dans l'axe du presse-étoupe
+  const c = [p1[0], p1[1] - R * Math.sin(a0), p1[2] - R * Math.cos(a0)]; // centre du coude
+  const coude = Array.from({ length: 8 }, (_, i) => { const a = a0 + ((i + 1) / 8) * (Math.PI - a0); return [c[0], c[1] + R * Math.sin(a), c[2] + R * Math.cos(a)]; });
+  return [e, p1, ...coude, [e[0], 0.74, c[2] - R - 0.004]];
+})();
 // Appareil de droite (vu en partie) : boîtier noir, face vers l'avant droit.
 export const APPAREIL = { w: 0.17, h: 0.25, e: 0.05, pos: [0.31, 0.705, 0.11], lacet: 32 * deg, recul: 12 * deg };
 
