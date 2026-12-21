@@ -292,7 +292,7 @@ export function installerJeu(racine) {
       <p class="jeu-bilan-total">Total : <strong>${P.points} points</strong> · ${Object.keys(P.badges).length} / ${BADGES.length} badges</p>
       ${!c.quizTotal ? '<p class="jeu-bilan-conseil">Astuce : active le quiz dans les Réglages pour gagner plus de points.</p>' : ''}
       <div class="jeu-actions">
-        <button type="button" class="sm-btn" data-jeu="defi">Défi sécurité</button>
+        ${racine.querySelector('.df-entree') ? '<button type="button" class="sm-btn" data-jeu="defi">Défi sécurité</button>' : ''}
         <button type="button" class="sm-btn primaire" data-jeu="continuer">Continuer</button>
       </div>`;
     bilan.hidden = false;
