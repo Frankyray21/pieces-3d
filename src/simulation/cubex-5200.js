@@ -6,39 +6,133 @@
 // Cycle d'une tige (PRO-OP-ITH-004, vidéos de chantier, manuel de la Cubex) :
 //   1. forage : tables ouvertes, rotation à droite (40 tr/min), air à 350 psi du surcompresseur, le marteau frappe
 //      au fond du trou (environ 28 coups/s) ; l'air d'échappement remonte les déblais au collet. De l'eau est mêlée à
-//      l'air : le manuel a une pompe à eau (F12), un émerillon à eau sur la tête (F18 réf. 6) et un déflecteur de
+//      l'air : le manuel a une pompe à eau (F12), une swivel d'eau sur la tête (F18 réf. 6) et un déflecteur de
 //      poussière (F18 réf. 2) ; les déblais sortent donc mouillés, avec un peu de poussière et de brume (le débit d'eau
 //      et le moment où on la coupe ne sont pas dans le manuel : aspect et moments non validés) ;
 //   2. soufflage : la tête remonte de quelques centimètres, la frappe cesse, l'air nettoie le trou ;
-//   3. tables fermées : les slip plates prennent les méplats de la tige sous le joint ;
-//   4. saver sub dévissé (rotation inverse), tête remontée en haut de sa course ;
-//   5. nouvelle tige posée dans l'axe, vissée au saver sub puis sur la tige retenue par les tables ;
-//   6. tables ouvertes, forage repris.
+//   3. rotation arrêtée, méplats de la tige face aux plaques ; tables fermées : les slip plates les prennent ;
+//   4. saver sub dévissé (rotation inverse, 7 tours : filet conique), tête remontée en haut de sa course ;
+//   5. foreuse au neutre : l'aide-foreur prend la tige au rack, la porte au mât, la descend sur le filet mâle de la tige
+//      retenue et l'engage à la main (equipe-ith.js) ;
+//   6. l'aide loin du mât, la tête redescend, le saver sub se visse sur la nouvelle tige, qui se visse sur le train ;
+//   7. tables ouvertes, forage repris.
+// Joint et course de la tête : comme dans le jeu Chantier Cubex ITH (cycle.js, d'après la vidéo de chantier V1) : la tige
+// est tenue juste sous son épaulement, au-dessus des tables ; ni la tête ni le chariot ne descendent dans les tables.
 // Vitesses : rotation 40 tr/min (temps réel), pénétration d'environ 0,45 m/min (accélérée, réglable).
 import * as THREE from 'three';
 import { buildProcedural } from '../viewer/assembly.js';
 import { usureCubex } from '../viewer/usure.js';
 import builders from '../models/cubex-mri-5200/index.js';
 import { MAST } from '../models/cubex-mri-5200/mast.js';
-import { TIGE } from '../models/train-forage-ith/forme.js';
+import { TIGE, MARTEAUX } from '../models/train-forage-ith/forme.js';
 import { animerMat } from '../anim/cubex-mat.js';
 import { fondreAutour } from './fusion.js';
 import { repriseCycle } from './cycle.js';
 import { chargerMatieres, galerieIth } from './galerie-ith.js';
+import * as S from '../viewer/shapes.js';
+import { KIT } from '../models/cubex-mri-5200/tank.js';
+import { flex, prise } from '../models/cubex-mri-5200/raccords.js';
+import { TRAJETS } from '../models/cubex-mri-5200/raccords-trajets.js';
+import { BoyauSouple } from './boyau-souple.js';
+import { creerEquipe, angleTige, QUARTS } from './equipe-ith.js';
 
 const L = TIGE.longueurs[5] / 1000; // tige de 5 pi
 const OPEN = 0.7; // ouverture des tables (rad)
 const SAVER_BAS = 0.304; // bout du saver sub sous l'axe de la tête (m)
-const X_JOINT = -0.205; // épaulement de la tige retenue par les tables (repère du mât)
+const X_JOINT = 0.085; // épaulement de la tige retenue par les tables (repère du mât) : 5,5 cm au-dessus d'elles
 const PAS = 25.4 / 5 / 1000; // filet 2 3/8 API REG, 5 filets au pouce
 // valeurs non validées (pas de référence) : rotation, pénétration et frappe ; l'air à 350 psi vient du manuel du surcompresseur
 const TR_MIN = 40;
 const PENETRATION = 0.45; // m/min
 const FRAPPE = 28; // coups/s
-const GAP = 0.04; // jeu au-dessus de la tige retenue quand la nouvelle tige est posée
+const TOURS = 7; // tours pour visser ou dévisser un joint (filet conique 2 3/8 API REG : jeu Chantier Cubex ITH, cycle.js)
+const VISSE = TOURS * PAS; // avance du premier contact des filets au joint serré (m)
+const LIBRE = 0.116; // jeu entre épaulements pour passer au-dessus du filet mâle (76 mm) avec 4 cm de garde (m)
+const TR_VISSE = 70; // vissage et dévissage (tr/min, jeu Chantier Cubex ITH)
+const S_HAUT = X_JOINT + L + 2 * LIBRE; // bout du saver sub, tête en haut de sa course
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const mix = (a, b, k) => a + (b - a) * k;
+
+// ------------------------------------------------------------------ retouches du modèle pour la simulation
+
+/**
+ * Mât : plaques de retenue et centreurs, glissières, tiges du vérin d'avance (d'après le jeu Chantier Cubex ITH, validé
+ * sur vidéo de chantier) : les plaques de retenue sont en haut des tables, sur les méplats de la tige, les centreurs en
+ * bas ; leur alésage est ramené à la tige de 3 1/2 po. Le modèle du catalogue n'est pas changé.
+ */
+function ajusterMat(mat, C, extra) {
+  const { rodY } = MAST;
+  const BAS = 0.245, HAUT = -0.23, dx = { 1: BAS, 2: BAS, 5: BAS, 6: BAS, 9: BAS, 10: BAS, 3: HAUT, 4: HAUT, 7: HAUT, 8: HAUT, 11: HAUT };
+  const alesage = { 1: 0.052, 2: 0.075, 3: 0.05, 4: 0.072 }, v = new THREE.Vector3(), inv = new THREE.Matrix4();
+  for (const { p } of C.bascule) {
+    const ref = p.userData.partRef;
+    if (dx[ref]) p.position.x += dx[ref];
+    const rs = alesage[ref];
+    if (!rs) continue;
+    // table refermée (angle nul) : l'axe de la tige est en y = rodY, z = 0 dans le repère du mât
+    const a = p.rotation.x, dr = rs - 0.046;
+    p.rotation.x = 0;
+    p.updateWorldMatrix(true, true);
+    const versMat = new THREE.Matrix4().copy(p.parent.matrixWorld).invert();
+    p.traverse((o) => {
+      if (!o.isMesh) return;
+      const M = new THREE.Matrix4().multiplyMatrices(versMat, o.matrixWorld), P = (o.geometry = o.geometry.clone()).attributes.position;
+      inv.copy(M).invert();
+      for (let i = 0; i < P.count; i++) {
+        v.fromBufferAttribute(P, i).applyMatrix4(M);
+        const r = Math.hypot(v.y - rodY, v.z);
+        if (r > rs + 0.006 || r < 1e-4) continue;
+        v.y = rodY + ((v.y - rodY) * (r - dr)) / r; v.z = (v.z * (r - dr)) / r;
+        v.applyMatrix4(inv);
+        P.setXYZ(i, v.x, v.y, v.z);
+      }
+      P.needsUpdate = true;
+    });
+    p.rotation.x = a;
+  }
+  // tiges du vérin d'avance jusqu'au bloc de pied, glissières jusqu'au-dessus des tables
+  for (const o of extra.children.slice(0, 2)) o.visible = false;
+  extra.add(S.at(S.cyl(0.03, 3.21, 'chrome', { axis: 'x' }), [1.255, 0, 0]));
+  extra.add(S.at(S.cyl(0.04, 0.028, 'steel', { axis: 'x', seg: 6 }), [-0.34, 0, 0]));
+  for (const s of [1, -1]) extra.add(S.at(S.box(0.07, 0.05, 0.05, 'steel'), [0.17, 0.115, s * 0.2]));
+}
+
+// Console et son support, tournés d'un demi-tour sur place : le foreur, derrière, fait face au mât (sur la vue générale
+// F04, dessinée pour montrer la façade, il lui tournerait le dos).
+const CONSOLE = { x: 0.45, z: 1.95, h: 0.85 };
+function tournerConsole(racine) {
+  for (const p of racine.children) {
+    if (p.userData.partRef !== '6' && p.userData.partRef !== '7') continue;
+    p.position.x = 2 * CONSOLE.x - p.position.x; p.position.z = 2 * CONSOLE.z - p.position.z;
+    p.rotation.y += Math.PI;
+  }
+}
+// manipulateurs de la console (consoleIP67, general.js : pommeau en T à gauche, levier à droite), tournée
+const POSTE = {
+  x: CONSOLE.x - 0.5, z: CONSOLE.z,
+  mains: [new THREE.Vector3(CONSOLE.x - 0.105, CONSOLE.h + 0.155, CONSOLE.z - 0.138), new THREE.Vector3(CONSOLE.x - 0.105, CONSOLE.h + 0.155, CONSOLE.z + 0.174)],
+};
+
+/** Boyaux de raccordement (F04, repère 9) sans les quatre qui vont à la tête (souples, plus bas) ; câble de la console. */
+function boyauxFixes() {
+  const B = KIT.bag();
+  for (const t of TRAJETS) {
+    if (t.nom.startsWith('tête')) {
+      // embouts sertis sur la platine de jonction du mât
+      const n = KIT.V3(t.db);
+      B.add('steel', KIT.aim(KIT.hex(t.r * 2.6, t.r * 1.3), KIT.V3(t.b).addScaledVector(n, t.r * 0.65), n));
+      B.add('steel', KIT.aim(KIT.cyl(t.r * 1.32, 0.036, { seg: 14 }), KIT.V3(t.b).addScaledVector(n, t.r * 1.3 + 0.018), n));
+    } else if (t.cable) {
+      const a = [2 * CONSOLE.x - t.a[0], t.a[1], 2 * CONSOLE.z - t.a[2]];
+      flex(B, a, t.da, t.b, t.db, [[a[0], 0.02, a[2] - 0.12], [0.1, 0.012, 1.36], [-1.1, 0.012, 1.3], [-1.45, 0.3, 1.0], [-1.4, 0.95, 0.72]], t.r, { cover: 'rubber', fit: 'darkSteel', ends: t.ends, k: t.k });
+      prise(B, t.b, t.db);
+    } else flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { ends: t.ends || [true, true], k: t.k });
+  }
+  const g = B.group();
+  g.userData.partRef = '9';
+  return g;
+}
 
 export const INFO = {
   id: 'cubex-mri-5200',
@@ -48,7 +142,7 @@ export const INFO = {
   accelDefaut: 10,
 };
 
-export async function charger({ qualite, pause, progres }) {
+export async function charger({ qualite, pause, progres, compiler = null }) {
   const matieres = chargerMatieres(qualite); // images de la galerie, pendant la construction de la foreuse
   matieres.catch(() => {}); // (l'échec est rendu plus bas, à l'attente)
   progres(0.1, 'Construction de la Cubex (manuel P15125-MRI)');
@@ -62,13 +156,17 @@ export async function charger({ qualite, pause, progres }) {
   await pause();
   const anim = animerMat(mat);
   const C = anim.corps;
+  ajusterMat(mat, C, anim.extra);
+  tournerConsole(racine);
+  const partie9 = racine.children.find((p) => p.userData.partRef === '9');
+  if (partie9) { racine.add(boyauxFixes()); racine.remove(partie9); }
   progres(0.55, 'Usure, boue et graisse');
   await pause();
   usureCubex(racine, {});
   progres(0.75, 'Préparation des pièces mobiles');
   await pause();
-  const rodHaut = C.haut, rodHautG = C.haut.parent, rodBasG = C.bas;
-  const rodBas = rodBasG.children[0];
+  const rodHaut = C.haut, rodHautG = C.haut.parent;
+  C.bas.parent.remove(C.bas); // (une seule sorte de tige, la jaune : copiée plus bas, une fois ses maillages fondus)
   // Pièces de la tête de rotation (F18) et câble à tirer du mât (F15 réf. 35) : centre relevé avant la fusion des
   // maillages (fondreAutour), dans le repère de la pièce mobile qui les porte (tête) ou du mât.
   const tete1 = C.chariot.find((x) => x.p.userData.partRef === '1')?.p;
@@ -97,10 +195,14 @@ export async function charger({ qualite, pause, progres }) {
   }
   const mobiles = [
     ...C.bascule.map((x) => x.p), ...C.verins.map((x) => x.p), ...C.chariot.map((x) => x.p),
-    C.saver, C.fut, rodHautG, rodHaut, rodBasG, rodBas,
+    C.saver, C.fut, rodHautG, rodHaut,
   ].filter(Boolean);
   fondreAutour(racine, mobiles);
   racine.traverse((o) => { if (o.isMesh) { o.castShadow = o.userData.fusion; o.receiveShadow = true; } });
+
+  // trois tiges qui partagent les mêmes maillages : sous la tête, dans le trou, et celle de l'aide-foreur
+  const TIGES = [rodHautG, rodHautG.clone(true), rodHautG.clone(true)].map((g) => ({ g, t: g.children[0] }));
+  for (const { g } of TIGES.slice(1)) rodHautG.parent.add(g);
 
   // Collet (repère monde : la Cubex est posée au sol, y = 0).
   racine.updateMatrixWorld(true);
@@ -126,7 +228,7 @@ export async function charger({ qualite, pause, progres }) {
     cp.setXYZ(i, x * bord, y * bord, k * k * 0.09);
     const l = 0.75 + 0.25 * k;
     // couleurs linéaires (rendu sRGB) : roc broyé mouillé, gris foncé
-    teintes.push(0.045 * l, 0.043 * l, 0.04 * l);
+    teintes.push(0.038 * l, 0.042 * l, 0.047 * l); // (un peu froid : l'éclairage est chaud)
   }
   coneGeo.setAttribute('color', new THREE.Float32BufferAttribute(teintes, 3));
   coneGeo.computeVertexNormals();
@@ -142,87 +244,130 @@ export async function charger({ qualite, pause, progres }) {
   // ---------------------------------------------------------------- cycle
 
   const ETAPES = [
-    { titre: 'Mise en marche', texte: 'Air ouvert (350 psi du surcompresseur) et eau ouverte, rotation à droite : le marteau fond-de-trou (ITH) se pose au fond du trou et commence à frapper.' },
-    { titre: 'Forage', texte: 'Tables ouvertes, rotation à 40 tr/min, le marteau frappe environ 28 coups par seconde (valeurs non validées). L\'air d\'échappement remonte les déblais jusqu\'au collet ; l\'eau, entrée par la swivel d\'eau de la tête, les mouille : boue, éclats, un peu de poussière et de brume.' },
-    { titre: 'Soufflage', texte: 'La tête remonte de quelques centimètres : la frappe cesse et l\'air nettoie le fond du trou avant l\'ajout de tige.' },
-    { titre: 'Fermer les tables', texte: 'Rotation arrêtée, air et eau fermés ; les vérins referment les tables : leurs plaques de retenue (slip plates) prennent les méplats de la tige sous le joint.' },
-    { titre: 'Dévisser le raccord de tête', texte: 'La tête tourne à gauche : le raccord de tête (saver sub) se dévisse de la tige retenue par les tables, puis la tête remonte en haut de sa course.' },
-    { titre: 'Ajouter une tige', texte: 'La nouvelle tige de 5 pi est posée dans l\'axe, au-dessus de la tige retenue par les tables.' },
-    { titre: 'Visser', texte: 'Rotation à droite : le raccord de tête (saver sub) se visse dans la nouvelle tige, puis la nouvelle tige se visse sur le train de tiges.' },
-    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre, l\'air revient et le forage reprend.' },
+    { titre: 'Mise en marche', texte: 'Air (350 psi) et eau ouverts, rotation à droite : le marteau fond-de-trou (ITH) se pose au fond et commence à frapper.' },
+    { titre: 'Forage', texte: 'Tables ouvertes : 40 tr/min, environ 28 coups par seconde (valeurs non validées). L\'air remonte les déblais au collet ; l\'eau de la swivel les mouille.' },
+    { titre: 'Soufflage', texte: 'La tête remonte de quelques centimètres : la frappe cesse et l\'air nettoie le fond du trou.' },
+    { titre: 'Fermer les tables', texte: 'Rotation, air et eau arrêtés. Les plaques de retenue (slip plates) des tables prennent les méplats de la tige, sous le joint.' },
+    { titre: 'Dévisser le raccord de tête', texte: 'La tête tourne à gauche : le raccord de tête (saver sub) se dévisse de la tige retenue par les tables. La tête remonte.' },
+    { titre: 'Ajouter une tige', texte: 'Foreuse au neutre. L\'aide-foreur pose la tige de 5 pi sur la tige retenue par les tables et l\'engage à la main.' },
+    { titre: 'Visser', texte: 'L\'aide-foreur s\'est éloigné. Rotation à droite : le raccord de tête (saver sub) se visse sur la nouvelle tige, puis la tige sur le train.' },
+    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent, le forage reprend.' },
   ];
-  const D = { marche: 3, souffle: 5, tables: 3.5, devisse: 9, pose: 4.5, visse: 7, ouvre: 3 };
-  const tigeHaut = { g: rodHautG, t: rodHaut }, tigeBas = { g: rodBasG, t: rodBas };
+
+  // Équipe (equipe-ith.js) : hauteurs de la nouvelle tige au-dessus de la tige retenue, dans le repère du monde.
+  const yMat = (x) => x - yColletMat;
+  const ENGAGE = VISSE - (QUARTS / 4) * PAS; // ce qui reste à visser après les quarts de tour à la main (m)
+  const equipe = creerEquipe({
+    qualite, compiler, collet: pCollet, tige: rodHaut,
+    filet: { pose: yMat(X_JOINT + LIBRE), contact: yMat(X_JOINT + VISSE), engage: yMat(X_JOINT + ENGAGE) },
+    foreur: POSTE,
+  });
+  machine.add(equipe.objet);
+
+  const D = { marche: 3, souffle: 5, tables: 4.6, devisse: 11, pose: equipe.fin, visse: 14.5, ouvre: 3 };
+  // Rotation de n tours entre t0 et t0 + d : elle part et s'arrête en douceur (tours faits à l'instant t)
+  const rampe = 0.12;
+  const toursA = (t, t0, d, n) => {
+    const u = Math.min(1, Math.max(0, (t - t0) / d)), v = 1 / (1 - rampe);
+    return n * (u < rampe ? (v * u * u) / (2 * rampe) : u > 1 - rampe ? 1 - (v * (1 - u) * (1 - u)) / (2 * rampe) : v * (u - rampe / 2));
+  };
+  const duree = (n) => (n / TR_VISSE) * 60 / (1 - rampe);
+  const D_JOINT = duree(TOURS), D_BAS = duree(TOURS - QUARTS / 4);
+  // Train au départ : deux tiges (l'une sous la tête, l'autre dans le trou) et le marteau de 4 po, son taillant au fond
+  // (filet 2 3/8 des tiges de 3 1/2 po ; longueur du marteau : train de forage ITH)
+  const FOND0 = 2 * L - yMat(X_JOINT + L) + MARTEAUX[4].long / 1000;
   const e = {
-    etape: 0, t: 0, rpm: 0, sens: 1, frappe: 0, air: 0, eau: 0,
-    xA: X_JOINT + L, angA: 0, xB: X_JOINT, angB: 0, // tiges : épaulement du haut (repère du mât), angle
-    saver: X_JOINT + L, angSaver: 0, ouverture: 1, lat: 0,
-    A: tigeHaut, B: tigeBas, // A : tige sous la tête ; B : tige du dessous (retenue par les tables à l'ajout)
-    profondeur: 0, tiges: 1, deblais: 0.2, decal: 0, visse: false,
+    etape: 0, t: 0, rpm: 0, frappe: 0, air: 0, eau: 0, phase: 0,
+    saver: X_JOINT + L, angSaver: 0, ouverture: 1,
+    xA: X_JOINT + L, angA: 0, xB: X_JOINT, angB: 0, // tiges sous la tête (A) et du dessous (B) : épaulement, angle
+    dA: 0, dB: 0, // écart d'angle entre le saver sub et les tiges, une fois vissés
+    ang0: 0, arret: 1, // début d'étape : angle du saver sub ; durée de l'arrêt de la rotation (s)
+    k: 0, // rang de la tige apportée (equipe-ith.js) ; les trois objets « tige » tournent avec lui
+    profondeur: FOND0, tiges: 2, deblais: 0.2,
   };
 
   function avancerCycle(dt, accel) {
     e.t += dt;
-    const T = e.t;
-    let rpmCible = 0, frappe = 0, air = 0, eau = 0;
-    const lie = () => { e.xA = e.saver; e.angA = e.angSaver - e.decal; e.xB = e.xA - L; e.angB = e.angA; };
+    const T = e.t, angAvant = e.angSaver;
+    let frappe = 0, air = 0, eau = 0, libre = null; // libre : vitesse visée quand la rotation n'est pas réglée par le filet
+    const suivante = () => { e.etape = (e.etape + 1) % 8; e.t = 0; e.ang0 = e.angSaver; };
+    const tourner = () => {
+      e.rpm += (libre - e.rpm) * (1 - Math.exp(-dt * 3));
+      e.angSaver -= (e.rpm / 60) * 2 * Math.PI * dt; // à droite vu du haut
+    };
+    const lie = () => { e.xA = e.saver; e.angA = e.angSaver + e.dA; e.xB = e.xA - L; e.angB = e.angSaver + e.dB; };
     if (e.etape === 0) {
-      rpmCible = TR_MIN; air = 1; eau = 1; frappe = T > 1.5 ? 1 : 0; e.ouverture = 1;
-      lie();
-      if (T > D.marche) { e.etape = 1; e.t = 0; }
+      libre = TR_MIN; air = 1; eau = 1; frappe = T > 1.5 ? 1 : 0; e.ouverture = 1;
+      tourner(); lie();
+      if (T > D.marche) suivante();
     } else if (e.etape === 1) {
-      rpmCible = TR_MIN; air = 1; eau = 1; frappe = 1; e.ouverture = 1;
+      libre = TR_MIN; air = 1; eau = 1; frappe = 1; e.ouverture = 1;
       const pas = Math.min((PENETRATION / 60) * accel * dt * (e.rpm / TR_MIN), e.saver - X_JOINT);
       e.saver -= pas; e.profondeur += pas;
-      lie();
-      e.deblais = Math.min(1, e.deblais + pas * 0.12);
-      if (e.saver <= X_JOINT + 1e-6) { e.etape = 2; e.t = 0; }
+      tourner(); lie();
+      e.deblais += (1 - e.deblais) * (1 - Math.exp(-pas * 0.35)); // le tas grossit de moins en moins vite
+      if (e.saver <= X_JOINT + 1e-6) suivante();
     } else if (e.etape === 2) {
       // soufflage : remontée de 5 cm, plus de frappe, l'air souffle le trou ; puis le train redescend sur le joint
-      rpmCible = TR_MIN; air = 1; eau = 1;
+      libre = TR_MIN; air = 1; eau = 1;
       e.saver = X_JOINT + 0.05 * (lisse(T / 0.8) - lisse((T - D.souffle + 1) / 0.8));
-      lie();
-      if (T > D.souffle) { e.etape = 3; e.t = 0; e.saver = X_JOINT; lie(); }
+      tourner(); lie();
+      if (T > D.souffle) {
+        e.saver = X_JOINT; lie();
+        suivante();
+        // arrêt de la rotation, méplats de la tige face aux plaques de retenue (un demi-tour entre deux positions)
+        const w = (TR_MIN / 60) * 2 * Math.PI; // rad/s
+        let reste = (((e.angA % Math.PI) + Math.PI) % Math.PI);
+        while (reste < 0.8 * w / 2) reste += Math.PI;
+        e.arret = (2 * reste) / w;
+        e.tourArret = reste;
+      }
     } else if (e.etape === 3) {
       air = T < 1 ? 0.6 : 0;
-      e.ouverture = 1 - lisse((T - 1) / (D.tables - 1));
-      if (T > D.tables) { e.etape = 4; e.t = 0; e.angDepart = e.angSaver; }
+      const u = Math.min(1, T / e.arret);
+      e.angSaver = e.ang0 - e.tourArret * (2 * u - u * u);
+      lie();
+      e.ouverture = 1 - lisse((T - 2.2) / (D.tables - 2.5));
+      if (T > D.tables) suivante();
     } else if (e.etape === 4) {
-      // dévissage : rotation inverse (5 tours), la tête suit le pas du filet ; puis montée en haut de la course
+      // dévissage : rotation inverse, la tête suit le pas du filet ; puis montée en haut de la course
       e.ouverture = 0;
-      const k = Math.min(1, T / 4);
-      rpmCible = T < 4 ? -TR_MIN * 1.5 : 0;
-      const monte = lisse((T - 4.6) / (D.devisse - 5));
-      e.saver = X_JOINT + 5 * PAS * k + monte * (L + 2 * GAP - 5 * PAS);
+      const n = toursA(T, 0.4, D_JOINT, TOURS);
+      e.angSaver = e.ang0 + n * 2 * Math.PI;
+      e.saver = X_JOINT + n * PAS + (S_HAUT - X_JOINT - VISSE) * lisse((T - D_JOINT - 0.8) / (D.devisse - D_JOINT - 1.2));
       if (T > D.devisse) {
-        e.etape = 5; e.t = 0;
-        // la tige forée devient la tige du dessous ; la nouvelle tige est l'autre objet (couleur alternée)
-        const ancienne = e.A; e.A = e.B; e.B = ancienne;
-        e.xB = X_JOINT; e.angB = e.angA; e.angA = 0; e.xA = X_JOINT + L + GAP; e.lat = 1;
+        suivante();
+        // la tige forée devient la tige du dessous ; la nouvelle est celle que l'aide-foreur tient
+        e.k++; e.xB = X_JOINT; e.angB = e.angA;
+        // (sa place une fois engagée à la main ; d'ici là, elle suit les mains de l'aide-foreur : equipe-ith.js)
+        e.xA = X_JOINT + ENGAGE + L; e.angA = angleTige(e.k - 1) - (QUARTS * Math.PI) / 2;
       }
     } else if (e.etape === 5) {
-      e.lat = 1 - lisse(T / (D.pose - 0.5));
-      if (T > D.pose) { e.etape = 6; e.t = 0; e.lat = 0; e.angDepart = e.angSaver; }
+      e.saver = S_HAUT;
+      if (T > D.pose) suivante();
     } else if (e.etape === 6) {
-      // saver sub sur la nouvelle tige (le jeu GAP en 5 tours), puis la nouvelle tige sur le train (GAP)
-      rpmCible = T < D.visse - 0.8 ? TR_MIN : 0;
-      const k1 = lisse(T / 3), k2 = lisse((T - 3.2) / 3);
-      e.saver = X_JOINT + L + 2 * GAP - GAP * k1 - GAP * k2;
-      if (T < 3.2) e.xA = X_JOINT + L + GAP;
-      else {
-        if (!e.visse) { e.visse = true; e.decal = e.angSaver - e.angA; }
-        e.xA = e.saver; e.angA = e.angSaver - e.decal;
+      // la tête descend au contact du filet, le saver sub se visse sur la nouvelle tige, puis la nouvelle tige sur le train
+      const T1 = 2.2, T2 = T1 + D_JOINT + 0.3;
+      const n1 = toursA(T, T1, D_JOINT, TOURS), n2 = toursA(T, T2, D_BAS, TOURS - QUARTS / 4);
+      const a2 = n2 * 2 * Math.PI, a0 = angleTige(e.k - 1) - (QUARTS * Math.PI) / 2;
+      e.xA = X_JOINT + L + ENGAGE - n2 * PAS;
+      e.angA = a0 - a2;
+      e.saver = mix(S_HAUT, X_JOINT + L + ENGAGE + VISSE, lisse(T / T1)) - (n1 + n2) * PAS;
+      e.angSaver = e.ang0 - (n1 + n2) * 2 * Math.PI;
+      if (T > D.visse) {
+        e.saver = e.xA = X_JOINT + L;
+        e.dA = e.angA - e.angSaver; e.dB = e.angB - e.angSaver;
+        e.tiges++;
+        suivante();
       }
-      if (T > D.visse) { e.etape = 7; e.t = 0; e.visse = false; e.tiges++; }
     } else if (e.etape === 7) {
-      air = T > 1.5 ? 0.5 : 0;
+      air = T > 1.5 ? 0.5 : 0; eau = T > 1.5 ? 0.5 : 0;
       e.ouverture = lisse((T - 0.3) / (D.ouvre - 0.6));
       lie();
-      if (T > D.ouvre) { e.etape = 0; e.t = 0; }
+      if (T > D.ouvre) suivante();
     }
-    e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * 3));
-    if (Math.abs(e.rpm) < 0.3 && rpmCible === 0) e.rpm = 0;
-    e.angSaver -= (e.rpm / 60) * 2 * Math.PI * dt; // à droite vu du haut
+    if (libre === null && dt > 0) e.rpm = ((angAvant - e.angSaver) / (2 * Math.PI * dt)) * 60;
+    e.phase += dt;
     e.frappe += (frappe - e.frappe) * (1 - Math.exp(-dt * 8));
     e.air += (air - e.air) * (1 - Math.exp(-dt * 3));
     // eau d'injection : ouverte avec l'air pendant la mise en marche, le forage et le soufflage, fermée avec l'air quand
@@ -245,9 +390,29 @@ export async function charger({ qualite, pause, progres }) {
 
   const { rodY, carriageX: cx } = MAST;
   const AXE_X = new THREE.Vector3(1, 0, 0);
+  // repère du mât (fixe) : la tige verticale (+Y du monde) y est couchée le long de X
+  mat.updateWorldMatrix(true, false);
+  const matInv = new THREE.Matrix4().copy(mat.matrixWorld).invert(), qMatInv = mat.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const vTete = new THREE.Vector3();
+  let tPose = null;
+  // Quatre boyaux entre la tête et la platine de jonction du mât : boyaux souples (longueur fixe, ils pendent quand la
+  // tête descend). Bouts et diamètre : raccords-trajets.js (« tête → platine »), tracés pour la tête au milieu du mât.
+  const matBoyau = new THREE.MeshStandardMaterial({ color: 0x17181a, roughness: 0.82, metalness: 0 });
+  const boyauxTete = TRAJETS.filter((t) => t.nom.startsWith('tête')).map((t, i) => {
+    const zMax = -0.335 - 0.026 * i, vb = new THREE.Vector3(), b = new THREE.Vector3(...t.a);
+    // le boyau reste à côté du mât et du chariot (côté −z), jamais au travers
+    const flanc = (p) => { if (p.z > zMax && p.x < 2.62 && p.y < vb.y + 0.03) p.z = Math.max(zMax, p.z - 0.05); };
+    const a = new THREE.Vector3(...t.b), da = new THREE.Vector3(...t.db);
+    a.addScaledVector(da, 0.045); // (bout de l'embout serti, dessiné avec les boyaux fixes)
+    const corde = new BoyauSouple({ rayon: t.r, materiau: matBoyau, longueur: 2.0 + 0.03 * i, cote: new THREE.Vector3(0, 0, -1), segments: 26, cotes: 8, lissage: 2, courbure: 0.1, obstacles: [flanc] });
+    corde.mesh.castShadow = false;
+    machine.add(corde.objet);
+    return { corde, a, da, b, db: new THREE.Vector3(...t.da), vb };
+  });
   function poser(temps) {
-    const vib = e.frappe * 0.0012;
-    const j = () => (Math.random() - 0.5) * vib;
+    // vibration de la frappe : la tête, le saver sub et la tige bougent ensemble (deux battements non accordés à l'image ;
+    // immobile en pause)
+    const vib = e.frappe * 0.0006 * (Math.sin(e.phase * 97) + 0.5 * Math.sin(e.phase * 61.7)), vibZ = e.frappe * 0.0003 * Math.sin(e.phase * 83);
     const a = OPEN * e.ouverture;
     for (const { p, s } of C.bascule) p.rotation.x = s * a;
     for (const v of C.verins) {
@@ -255,15 +420,30 @@ export async function charger({ qualite, pause, progres }) {
       v.p.rotation.x = Math.atan2(d.z, d.y);
       v.p.scale.set(1, d.length() / v.l0, 1);
     }
-    const dx = e.saver + SAVER_BAS - cx + j();
-    for (const { p, base } of C.chariot) { p.position.copy(base).addScaledVector(AXE_X, dx); p.position.z += j() * 0.5; }
+    const dx = e.saver + SAVER_BAS - cx + vib;
+    for (const { p, base } of C.chariot) { p.position.copy(base).addScaledVector(AXE_X, dx); p.position.z += vibZ; }
     C.fut.position.set(cx + dx, 0, 0);
-    if (C.saver) C.saver.rotation.x = -e.angSaver;
-    // tiges (origine au bout du bas)
-    e.A.g.position.set(e.xA - L + j(), rodY, e.lat * 1.1);
-    e.A.t.rotation.y = -e.angA;
-    e.B.g.position.set(e.xB - L, rodY, 0);
-    e.B.t.rotation.y = -e.angB;
+    if (C.saver) C.saver.rotation.x = e.angSaver; // (axe X du mât vers le haut : l'angle diminue quand la tête tourne à droite, vu du haut)
+    // tiges (origine au bout du bas) : sous la tête (A), dessous (B), apportée par l'aide-foreur (C)
+    const n = e.k % 3, A = TIGES[n], B = TIGES[(n + 2) % 3], Cc = TIGES[(n + 1) % 3];
+    const surMat = (T, x, ang) => { T.g.position.set(x - L + vib, rodY, 0); T.g.quaternion.copy(qMatInv); T.t.rotation.y = ang; T.g.visible = true; };
+    surMat(A, e.xA, e.angA);
+    surMat(B, e.xB, e.angB);
+    Cc.g.visible = false;
+    const tau = e.etape < 5 ? null : e.t + (e.etape > 5 ? D.pose : 0) + (e.etape > 6 ? D.visse : 0);
+    const tenue = tau === null || tau > D.pose ? Cc : A; // la tige à poser, ou la suivante
+    vTete.set(e.saver + SAVER_BAS, rodY, 0).applyMatrix4(mat.matrixWorld);
+    equipe.poser({ temps, tau, nb: tau === null ? e.k : e.k - 1, tete: vTete }, (base, q, ang) => {
+      if (!base) return;
+      tenue.g.position.copy(base).applyMatrix4(matInv);
+      tenue.g.quaternion.copy(qMatInv).multiply(q);
+      tenue.t.rotation.y = ang;
+      tenue.g.visible = true;
+    });
+    // boyaux de la tête : ils suivent les tuyauteries des moteurs de rotation, au-dessus du chariot
+    const dt = tPose === null ? 0 : temps - tPose;
+    tPose = temps;
+    for (const h of boyauxTete) h.corde.maj(h.a, h.da, h.vb.set(h.b.x, h.b.y + dx, h.b.z), h.db, dt > 0 && dt < 0.25 ? dt : 0);
     deblais.scale.set(0.22 + e.deblais * 0.5, 0.22 + e.deblais * 0.5, 0.4 + e.deblais);
   }
 
@@ -308,7 +488,7 @@ export async function charger({ qualite, pause, progres }) {
       point(c) {
         // milieu de la partie visible de la tige sous la tête (entre les tables et son bout du haut)
         const haut = e.xA, bas = Math.min(haut, Math.max(xTables, haut - L));
-        return c.copy(pTige.set((haut + bas) / 2, rodY, e.A.g.position.z)).applyMatrix4(mat.matrixWorld);
+        return c.copy(pTige.set((haut + bas) / 2, rodY, 0)).applyMatrix4(mat.matrixWorld);
       },
       texte: 'Tige de 3 1/2 po, 5 pi d\'épaulement à épaulement, filets 2 3/8 API REG ; l\'air et l\'eau passent dedans jusqu\'au marteau. Ce n\'est pas une pièce du manuel de la foreuse : elle fait partie du train de forage ITH.',
       source: 'Train de forage ITH (PRO-OP-ITH-004, PRO-OP-ITH-016) ; slip plate « for 3 1/2" rod » du manuel F15' },
@@ -326,16 +506,18 @@ export async function charger({ qualite, pause, progres }) {
       source: 'Electrical console IP67 0300316, manuel F04 (réf. 7)' },
   ].filter((r) => r.point);
 
+  const reste = {}; // fractions de particules reportées d'une image à l'autre
   const vise = new THREE.Vector3(), vCollet = new THREE.Vector3(), vJet = new THREE.Vector3();
   return {
     objet: machine,
     galerie: { largeur: 6.2, hauteur: 4.4, longueur: 16, x0: -8, front: null, construire: galerieIth, collet: [pCollet.x, pCollet.z], matieres: await matieres },
     etapes: ETAPES,
     vues: {
-      ensemble: { nom: 'Ensemble', pos: [pCollet.x + 4.2, 3.1, 5.2], cible: [pCollet.x - 0.9, 1.3, 0] },
-      tables: { nom: 'Tables', pos: [pCollet.x + 1.3, 0.9, 1.2], cible: [pCollet.x, 0.35, pCollet.z] },
-      tete: { nom: 'Tête', pos: [pCollet.x + 1.6, 2.3, 1.7], cible: [pCollet.x, 1.6, pCollet.z] },
-      cote: { nom: 'Côté', pos: [pCollet.x - 1.5, 2.2, 5.8], cible: [pCollet.x - 1.2, 1.4, 0] },
+      // cadrées dans la partie de l'écran que les panneaux laissent libre (mât entier dans la vue d'ensemble)
+      ensemble: { nom: 'Ensemble', pos: [pCollet.x + 4.96, 1.9, 2.4], cible: [pCollet.x - 0.04, 1.35, -0.15] },
+      tables: { nom: 'Tables', pos: [pCollet.x + 1.4, 1.25, 1.2], cible: [pCollet.x + 0.12, 0.27, -0.1] },
+      tete: { nom: 'Tête', pos: [pCollet.x + 2.76, 1.9, 1.7], cible: [pCollet.x + 0.11, 1.55, -0.1] },
+      cote: { nom: 'Côté', pos: [pCollet.x - 1.74, 1.9, 2.45], cible: [pCollet.x + 0.41, 1.05, -0.3] },
     },
     vueDepart: 'ensemble',
     suivre() {
@@ -348,17 +530,20 @@ export async function charger({ qualite, pause, progres }) {
     effets(dt, fx) {
       // air d'échappement du marteau au collet : éclats, et selon l'eau d'injection, boue et brume ou poussière sèche
       // (l'eau abat la poussière : il en reste peu tant qu'elle coule ; quantités non validées)
+      // Débits par seconde (et non par image : même aspect à 30 ou à 60 images par seconde).
       const k = e.air * (0.35 + 0.65 * e.frappe) * (e.etape === 2 ? 1.6 : 1);
-      if (k > 0.05) {
-        const p = vCollet.set(pCollet.x, 0.03, pCollet.z);
-        const sec = 1 - 0.7 * e.eau;
-        const n = Math.random() < k * sec ? Math.ceil(k * 2 * sec) : 0;
-        if (n) fx.emettre('poussiere', n, p, vJet.set(0, 1.1 * k, 0), 0.7);
-        if (e.frappe > 0.3 && Math.random() < 0.7) fx.emettre('eclat', 2, p, vJet.set(0, 2.2, 0), 1.1);
-        if (e.eau > 0.3) {
-          if (Math.random() < 0.8 * e.eau) fx.emettre('boue', 2, p, vJet.set(0, 1.6 * k, 0), 0.9);
-          if (Math.random() < 0.25 * e.eau * k) fx.emettre('brume', 1, p, vJet.set(0, 0.5, 0), 0.4);
-        }
+      if (k <= 0.05) return;
+      const p = vCollet.set(pCollet.x, 0.03, pCollet.z);
+      const jet = (sorte, parS, vy, d) => {
+        const x = (reste[sorte] || 0) + parS * dt, n = Math.floor(x);
+        reste[sorte] = x - n;
+        if (n) fx.emettre(sorte, n, p, vJet.set(0, vy, 0), d);
+      };
+      jet('poussiere', 40 * k * (1 - 0.7 * e.eau), 1.1 * k, 0.7);
+      jet('eclat', 60 * (e.frappe > 0.3 ? 1 : 0.25 * k), 2.2, 1.1);
+      if (e.eau > 0.3) {
+        jet('boueRoc', 80 * e.eau, 1.6 * k, 0.9);
+        jet('brume', 10 * e.eau * k, 0.5, 0.4);
       }
     },
     son() {
@@ -374,7 +559,7 @@ export async function charger({ qualite, pause, progres }) {
         ['Frappe', e.frappe > 0.5 ? `${FRAPPE} coups/s` : 'arrêt', e.frappe > 0.5],
         ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2)} m/min` : '—', e.etape === 1],
         ['Air', e.air > 0.1 ? `${Math.round(350 * Math.min(1, e.air))} psi` : 'fermé'], // manuel du surcompresseur P15125-MRI (F03 : 350 psi)
-        // eau d'injection (pompe à eau F12, émerillon à eau F18) : pas de débit au manuel, seulement ouverte ou fermée
+        // eau d'injection (pompe à eau F12, swivel d'eau F18) : pas de débit au manuel, seulement ouverte ou fermée
         ['Eau', e.eau > 0.5 ? 'ouverte' : 'fermée'],
         ['Tables', e.ouverture > 0.95 ? 'ouvertes' : e.ouverture < 0.05 ? 'fermées' : 'en mouvement'],
       ];

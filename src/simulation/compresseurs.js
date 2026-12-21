@@ -168,7 +168,7 @@ export async function charger({ progres, pause }) {
         ['R-55', `${Math.round(e.p1)} psi* · ${e.v1 < 0.95 ? 'démarrage' : e.charge1 ? 'en charge' : 'à vide'}`, 'note'],
         // la pression d'entrée du surcompresseur est celle du R-55 (ligne du dessus) : seule la sortie est affichée,
         // pour que la ligne tienne dans le panneau
-        ['Surcompresseur', e.v2 < 0.05 ? 'arrêté' : `${Math.round(e.p2)} psi · ${e.charge2 ? 'en charge' : 'à vide'}`],
+        ['Surcompr.', e.v2 < 0.05 ? 'arrêté' : `${Math.round(e.p2)} psi · ${e.charge2 ? 'en charge' : 'à vide'}`],
         ['Demande du marteau', e.demande > 0.6 ? 'forte (forage)' : e.demande > 0.1 ? 'faible' : 'aucune'],
         ['Moteurs', `${Math.round(e.v1 * 1780)} / ${Math.round(e.v2 * 1780)} tr/min`],
       ];
@@ -203,7 +203,7 @@ export function joindre(f, c) {
     vues: {
       ...f.vues,
       // nom différent de l'interrupteur d'option « Compresseurs » de la barre (deux boutons de même nom sinon)
-      compresseurs: { nom: 'R-55 et surcompr.', pos: [xc + 4.6, 2.6, zc + 3.2], cible: [xc, 0.8, zc] },
+      compresseurs: { nom: 'R-55 et surcompr.', pos: [xc + 4.7, 3.3, zc + 1.5], cible: [xc - 0.3, 0.35, zc - 0.4] },
     },
     get etape() { return f.etape; },
     avancer(dt, accel) { f.avancer(dt, accel); c.avancer(dt, 1); },
