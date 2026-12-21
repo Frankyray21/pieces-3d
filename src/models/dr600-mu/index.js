@@ -15,7 +15,7 @@ import parts from './parts/index.js';
 // quantité ; « same » désigne l'objet d'une autre ligne ; « link » se pose avec api.sub('Pyyy'). Seul ce que le
 // manuel montre est modélisé.
 //
-// COULEURS : jaune (« yellow ») pour les mécano-soudés et capots peints, comme sur les photos du manuel d'opération
+// COULEURS : jaune (« yellow », repeint en JAUNE_DR par enJaune, peinture.js) pour les mécano-soudés et capots peints, comme sur les photos du manuel d'opération
 // (le manuel de pièces est en noir et blanc) ; noir pour les vérins, moteurs et réducteurs du commerce ; acier,
 // bronze, laiton et téflon naturels.
 //

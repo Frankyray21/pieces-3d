@@ -12,12 +12,14 @@
 import { CAPOTS } from '../layout.js';
 import { charniere, tetesVis } from './_compartiment.js';
 import { arc, band, rect, profilX, profilY, profilZ, boxAt } from '../../dr1500-u/parts/_structure.js';
+import { enJaune } from '../peinture.js';
 
 const Y = 'yellow';
 const EP = 0.003; // tôle [estimé]
 export const Y_BAS = 0.76; // bas des flancs du capot du châssis : au-dessus des garde-boue (R + 0,03 + axe) [estimé]
 
-export default function P013(api) {
+export default enJaune(P013);
+function P013(api) {
   const S = api.S;
 
   // ---- Capot du châssis --------------------------------------------------------------------------------------
@@ -83,7 +85,10 @@ export default function P013(api) {
   // la plaque perforée se voient au bout avant du flanc (couverture).
   const ligneD = [[T.x0 + 0.06, yb], [xp, yd], [T.x1, yd]], larg = T.z - zm;
   const trous = [];
-  for (let i = 0; i < 5; i++) for (let k = 0; k < 4; k++) trous.push([T.x1 - 0.03 - i * 0.026, yd - 0.03 - k * 0.026, i === 1 && k === 3 ? 0.009 : 0.006]);
+  for (let i = 0; i < 5; i++) for (let k = 0; k < 4; k++) {
+    if (i < 4) trous.push([T.x1 - 0.03 - i * 0.026, yd - 0.03 - k * 0.026, i === 1 && k === 3 ? 0.009 : 0.006]);
+    else if (k % 2 === 0) trous.push([T.x1 - 0.134, yd - 0.03 - k * 0.026, 0.0125]); // colonne des grands trous (couverture)
+  }
   api.part('6', S.group(
     S.at(profilZ(api, band(ligneD, -EP), [], larg, 0, Y), [0, 0, zm + larg / 2]),
     profilZ(api, [[T.x0 + 0.06, yb], [xp, yd], [T.x1, yd], [T.x1, yb]], trous, EP, T.z - EP / 2, Y),

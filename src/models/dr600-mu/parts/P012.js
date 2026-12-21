@@ -6,8 +6,10 @@
 // Cotes : _chassis.js (JACK) [mesure p. 12 et couverture] ; visserie 3/4-10 [manuel].
 import { IN } from '../layout.js';
 import { JACK } from './_chassis.js';
+import { enJaune } from '../peinture.js';
 
-export default function P012(api) {
+export default enJaune(P012);
+function P012(api) {
   const S = api.S;
   const { yBride: yb, bride: B, epBride: eb, entraxe: e, epSupport: es, rFut, top, rTige, yPied } = JACK;
 

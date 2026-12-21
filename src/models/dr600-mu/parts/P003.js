@@ -25,6 +25,7 @@ import { COMPART as C } from '../layout.js';
 import { bx, rect, toleX, toleY, toleZ, panneauPlie, charniere, tetesVis, retrait } from './_compartiment.js';
 import { arc, profilZ } from './_mat.js';
 import { POMPE } from './P004.js';
+import { enJaune } from '../peinture.js';
 
 const X0 = C.x0, X1 = C.x1, Z = C.z, Y0 = C.y0, TOP = C.top;
 const CH = 0.04; // coin arrière (plan) [mesure : couverture, arête presque vive]
@@ -35,7 +36,8 @@ const YC = 0.42, XC = X0 + 0.3; // bas arrière coupé en biais [mesure]
 const YM = 0.88; // lisse entre panneaux du haut et du bas [mesure]
 const FL = Y0 + 0.012; // dessus du plancher
 
-export default function P003(api, opts = {}) {
+export default enJaune(P003);
+function P003(api, opts = {}) {
   const S = api.S;
   const { at, group, box, cyl, ring, bolt, lathe } = S;
   const toX = { axis: 'x' }, toZ = { axis: 'z' };
@@ -136,8 +138,11 @@ export default function P003(api, opts = {}) {
   // 44 — Panneau arrière (sous la niche) : tôle à deux portes.
   {
     const g = group(toleX(S, rect(-(Z - 0.05), 0.455, Z - 0.05, YM + 0.033), 0.004, X0 - 0.002));
-    g.add(bx(S, [X0 - 0.006, 0.47, 0.194], [X0 - 0.0035, YM, 0.2], 'black'));
-    g.add(at(cyl(0.012, 0.012, 'steel', toX), [X0 - 0.01, 0.66, 0.23]));
+    // Petite porte du côté −Z (joint, serrure) et niche oblongue de la prise du côté +Z (couverture).
+    g.add(bx(S, [X0 - 0.006, 0.47, -0.262], [X0 - 0.0035, YM, -0.257], 'black'), bx(S, [X0 - 0.006, YM - 0.005, -0.5], [X0 - 0.0035, YM, -0.257], 'black'));
+    g.add(at(cyl(0.011, 0.01, 'steel', toX), [X0 - 0.008, 0.66, -0.285]));
+    g.add(at(box(0.004, 0.32, 0.13, 'black', { r: 0.0015 }), [X0 - 0.005, 0.7, 0.37]));
+    g.add(at(box(0.012, 0.35, 0.012, 'yellow', { r: 0.003 }), [X0 - 0.009, 0.7, 0.299]), at(box(0.012, 0.35, 0.012, 'yellow', { r: 0.003 }), [X0 - 0.009, 0.7, 0.441]), at(box(0.012, 0.012, 0.154, 'yellow', { r: 0.003 }), [X0 - 0.009, 0.869, 0.37]));
     g.add(tetesVis(S, [[X0 - 0.006, 0.48, -0.5], [X0 - 0.006, 0.86, -0.5], [X0 - 0.006, 0.48, 0.5], [X0 - 0.006, 0.86, 0.5], [X0 - 0.006, 0.48, 0], [X0 - 0.006, 0.86, 0]], 'x'));
     api.part('44', g, [-0.7, -0.15, 0]);
   }
@@ -172,12 +177,12 @@ export default function P003(api, opts = {}) {
   api.part('8', at(coffret(4), [X0 + 0.205, 1.237, 0.268]), [-0.6, 0.3, 0.25]);
   api.part('7', at(coffret(7), [X0 + 0.205, 1.237, -0.268]), [-0.6, 0.3, -0.25]);
 
-  // 30 — Prise 600 V : boîtier à couvercle, sur le panneau arrière.
+  // 30 — Prise 600 V : fiche mâle ronde à trois broches dans sa niche (couverture).
   {
-    const g = group(box(0.1, 0.16, 0.12, 'grey', { r: 0.008 }));
-    g.add(at(cyl(0.045, 0.06, 'blue', toX), [-0.07, -0.01, 0]));
-    g.add(at(cyl(0.05, 0.012, 'blue', toX), [-0.105, -0.01, 0]));
-    api.part('30', at(g, [X0 - 0.054, 0.66, -0.3]), [-0.9, 0, -0.2]);
+    const g = group(S.lathe([[0, 0], [0.066, 0], [0.066, 0.012], [0.056, 0.016], [0.056, 0.07], [0.05, 0.07], [0.05, 0.02], [0, 0.02]], 'black', { axis: '-x' }));
+    for (const a of [90, 210, 330]) g.add(at(cyl(0.007, 0.045, 'brass', toX), [-0.04, 0.024 * Math.sin(a * Math.PI / 180), 0.024 * Math.cos(a * Math.PI / 180)]));
+    for (const [dy, dz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) g.add(at(cyl(0.005, 0.004, 'zinc', { axis: 'x', seg: 6 }), [-0.014, dy * 0.0432, dz * 0.0432]));
+    api.part('30', at(g, [X0 - 0.007, 0.66, 0.37]), [-0.9, 0, -0.2]);
   }
 
   // 17 — Crochets de remorquage (pintle hooks, 2) : platine à 4 vis, corps, crochet et linguet.
@@ -255,7 +260,9 @@ export default function P003(api, opts = {}) {
     g.add(S.tube([[xc + 0.18, y0 + 0.6, zc + 0.11], [xc + 0.24, y0 + 0.66, zc + 0.11], [xc + 0.24, y0 + 0.74, zc + 0.11]], 0.025, 'steel', { radial: 8, seg: 10 }));
     // Radiateur, virole et ventilateur (vers l'arrière).
     g.add(bx(S, [xc - 0.5, y0 + 0.04, zc - 0.2], [xc - 0.42, y0 + 0.62, zc + 0.2], 'black', 0.006));
-    g.add(bx(S, [xc - 0.505, y0 + 0.08, zc - 0.17], [xc - 0.5, y0 + 0.58, zc + 0.17], 'castAlu'));
+    g.add(bx(S, [xc - 0.505, y0 + 0.08, zc - 0.17], [xc - 0.5, y0 + 0.58, zc + 0.17], 'black'));
+    // Faisceau : lames verticales fines devant un fond noir.
+    g.add(S.merged(Array.from({ length: 26 }, (_, k) => bx(S, [xc - 0.512, y0 + 0.085, zc - 0.165 + k * 0.0132], [xc - 0.505, y0 + 0.575, zc - 0.1625 + k * 0.0132], 'charcoal', 0)), 'charcoal'));
     g.add(at(ring(0.18, 0.165, 0.08, 'black', toX), [xc - 0.38, y0 + 0.32, zc]));
     for (let k = 0; k < 7; k++) g.add(at(box(0.012, 0.15, 0.05, 'black'), [xc - 0.36, y0 + 0.32 + 0.085 * Math.cos((k * 2 * Math.PI) / 7), zc + 0.085 * Math.sin((k * 2 * Math.PI) / 7)], [(k * 2 * Math.PI) / 7, 0, 0.4]));
     g.add(at(cyl(0.04, 0.05, 'black', toX), [xc - 0.33, y0 + 0.32, zc]));
@@ -272,7 +279,7 @@ export default function P003(api, opts = {}) {
   // 6 — Refroidisseur d'air SBV6-12S : faisceau et ventilateur, en haut à l'avant, soufflant par l'ouverture avant.
   {
     const g = group(box(0.1, 0.5, 0.36, 'black', { r: 0.006 }));
-    g.add(at(box(0.004, 0.44, 0.3, 'castAlu'), [0.051, 0, 0]));
+    g.add(S.merged(Array.from({ length: 24 }, (_, k) => at(box(0.006, 0.44, 0.0035, 'charcoal'), [0.052, 0, -0.147 + k * 0.0128])), 'charcoal'));
     g.add(at(ring(0.15, 0.14, 0.06, 'black', toX), [-0.08, 0, 0]));
     g.add(at(cyl(0.04, 0.07, 'black', toX), [-0.085, 0, 0]));
     for (let k = 0; k < 6; k++) g.add(at(box(0.01, 0.13, 0.04, 'black'), [-0.07, 0.07 * Math.cos((k * Math.PI) / 3), 0.07 * Math.sin((k * Math.PI) / 3)], [(k * Math.PI) / 3, 0, 0.4]));

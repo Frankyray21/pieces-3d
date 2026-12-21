@@ -67,7 +67,7 @@ export function charniere(S, axis, long, c, aile, { r = 0.0055, l = 0.05, mat = 
 }
 
 /** Grillage coupé au contour convexe `poly` (chaque fil s'arrête au bord), dans le plan z. */
-export function grillagePoly(S, poly, pas, z, mat = 'black', e = 0.0035) {
+export function grillagePoly(S, poly, pas, z, mat = 'black', e = 0.004) {
   const bars = [];
   const coupe = (k, v) => { // intersections du contour avec la droite coord k = v
     const r = [];
@@ -93,7 +93,7 @@ export function grillagePoly(S, poly, pas, z, mat = 'black', e = 0.0035) {
  * Panneau de côté embouti (couverture et p. 3) : aile plate vissée sur le caisson, bord plié en biais, face en saillie,
  * pleine ou à fenêtre grillagée. Contour convexe [[x, y]…], face d'appui dans le plan z, saillie vers le signe s de z.
  */
-export function panneauPlie(api, outline, z, s, { aile = 0.035, biais = 0.035, h = 0.028, fenetre = null, pas = 0.032 } = {}) {
+export function panneauPlie(api, outline, z, s, { aile = 0.035, biais = 0.035, h = 0.028, fenetre = null, pas = 0.024 } = {}) {
   const S = api.S, T = api.THREE, e = 0.003;
   const c1 = retrait(outline, aile), c2 = retrait(outline, aile + biais);
   const rings = [[outline, 0], [c1, 0], [c2, h]];

@@ -10,8 +10,10 @@
 // page 15. Éclaté comme la page : plaques d'usure vers le haut, bras vers l'arrière et les côtés.
 import { CHASSIS, TABLE_INF as T } from '../layout.js';
 import { J, GLISS as G, BRAS, bx, profilY, profilZ, rect, hull, circle, bras } from './_mat.js';
+import { enJaune } from '../peinture.js';
 
-export default function P015(api) {
+export default enJaune(P015);
+function P015(api) {
   const S = api.S;
   const { at, group } = S;
   const yP = T.y0 + G.plaque, [xa, xb] = G.x, yR = G.yRail;

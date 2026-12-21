@@ -10,8 +10,10 @@
 // Éclaté comme la page : plaques d'usure et supports vers le bas, attaches plus bas encore.
 import { TABLE_SUP as T } from '../layout.js';
 import { J, GLISS as G, OREILLE, BRAS, bx, profilZ, hull, circle } from './_mat.js';
+import { enJaune } from '../peinture.js';
 
-export default function P014(api) {
+export default enJaune(P014);
+function P014(api) {
   const S = api.S;
   const { at, group, cyl } = S;
   const y0 = T.y0 + G.usure; // dessous des longerons

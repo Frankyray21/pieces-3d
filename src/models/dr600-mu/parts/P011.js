@@ -6,8 +6,10 @@
 // (ROUE) et _chassis.js. Éclaté comme la p. 11 : le long de l'axe.
 import { ROUE } from '../layout.js';
 import { pneu, jante, Y_INT, Y_EXT } from './_chassis.js';
+import { enJaune } from '../peinture.js';
 
-export default function P011(api) {
+export default enJaune(P011);
+function P011(api) {
   // Roues debout : l'axe Y du repère des roues est couché sur Z (roue extérieure vers +Z), posées au sol.
   const P = (ref, obj, ez) => {
     const g = api.S.group(obj);

@@ -15,6 +15,7 @@ import P021src from '../../dr1500-u/parts/P021.js';
 import P023src from '../../dr1500-u/parts/P023.js';
 import P024src from '../../dr1500-u/parts/P024.js';
 import { adapte, poseMat } from './_tete600.js';
+import { enJaune } from '../peinture.js';
 
 const X_TOP = 0.2435; // dessus de la bague de guidage dans le repère de la DR1500-U (origine au milieu du corps)
 export const SERRE_TIGES = { len: 0.39, r: 0.205 };
@@ -27,7 +28,8 @@ const MAP = {
   'P024:1': '36', 'P024:2': '35', 'P024:3': '34', 'P024:4': '1',
 };
 
-export default function P020(api) {
+export default enJaune(P020);
+function P020(api) {
   adapte(api, P021src, { map: MAP, subs: { P023: P023src, P024: P024src }, pose: poseMat([-X_TOP, 0, 0]), qualite: 0.5 });
   return { view: { dir: [-1, 0.6, 0.95] } };
 }

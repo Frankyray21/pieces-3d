@@ -15,6 +15,7 @@
 // entraxe = distance de l'axe de forage au brin du treuil (AXE, TREUIL de layout.js). Éclaté comme la page 17.
 import { IN, AXE, MAT, TREUIL } from '../layout.js';
 import { J, profilZ, hull, circle, slot, bx } from './_mat.js';
+import { enJaune } from '../peinture.js';
 
 export const KIT = {
   R: 0.125, r: 0.1, // rayons d'enroulement de la grosse poulie et de la poulie large
@@ -40,7 +41,8 @@ function profilPoulie({ w, rf, root, bore }, n) {
   return p;
 }
 
-export default function P017(api) {
+export default enJaune(P017);
+function P017(api) {
   const S = api.S;
   const { at, group, cyl, lathe, nut, bolt, bearing } = S;
   const toZ = [Math.PI / 2, 0, 0];
