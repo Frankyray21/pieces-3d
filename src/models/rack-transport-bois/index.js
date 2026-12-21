@@ -26,7 +26,8 @@
 // 54 1/2 en long, Y depuis le bout des pattes), converties en mètres avec le
 // rack centré et le sol sous la pile de bois.
 
-import { mat, withFinish } from '../../viewer/materials.js';
+import { setQuality } from '../../viewer/shapes.js';
+import { fut, boutBille, LONG_FUT, salir } from '../plancher-dd/matieres.js';
 
 const IN = 0.0254;
 
@@ -104,6 +105,14 @@ function plaqueXY(S, prof, z0, z1, holes = [], material = TOLE) {
   return m;
 }
 
+/** Cordon d'angle de 1/4 po le long d'une ligne de points (po) : assemblage soudé (plan). */
+function cordon(S, pts, ferme = false) {
+  const q = setQuality(0.32); // écailles plus longues : une cinquantaine de cordons, vus de loin
+  const m = S.weld(pts.map((p) => P(...p)), 0.27 * IN, TOLE, { closed: ferme });
+  setQuality(q);
+  return m;
+}
+
 /** Miroir en X (côté droit du rack). */
 const mx = (x) => RACK.large - x;
 
@@ -117,6 +126,11 @@ function tubeAss(S, cote) {
   // de z 8 à 46 1/2 po, qui descend 1 po sous les tubes de travers (coupe A-A).
   const xi = cote < 0 ? xb : xa - 0.25;
   g.add(plaqueYZ(S, rectArr(8, Y_TRAV - 1, RACK.long - 8, Y_POCH + 1.5, 1), xi, xi + 0.25));
+  // Pochette soudée sur le dessus des tubes de travers, des deux côtés ; tôle d'appui soudée en haut contre la pochette.
+  const { travers: T } = RACK;
+  for (const za of [T.z0, T.z1 - T.l]) for (const x of [xa, xb]) if (x !== (cote < 0 ? xb : xa)) g.add(cordon(S, [[x, Y_POCH, za + 0.3], [x, Y_POCH, za + T.l - 0.3]]));
+  const xt = cote < 0 ? xi + 0.25 : xi;
+  for (const za of [11.5, 25, 38.5]) g.add(cordon(S, [[xt + (cote < 0 ? -0.12 : 0.12), Y_POCH + 1.5, za], [xt + (cote < 0 ? -0.12 : 0.12), Y_POCH + 1.5, za + 4]]));
   return g;
 }
 
@@ -148,6 +162,13 @@ function patteAss(S, cx, cz) {
   // Patte : tube carré de 2 po, de la semelle (1/4 po) jusque sous la plaque de bout.
   const xp = cx < 0 ? Pa.x0 : mx(Pa.x0 + Pa.cote), zp = cz < 0 ? Pa.z0 : RACK.long - Pa.z0 - Pa.cote;
   g.add(tube(S, [xp, 0.25, zp], [xp + Pa.cote, Y_POCH + 1, zp + Pa.cote], 'y', 0.1875));
+  // Cordons : tour de la pochette sur la plaque de bout (face extérieure, dans l'ouverture), patte contre la plaque, semelle.
+  const zf = cz < 0 ? 0.12 : RACK.long - 0.12, zi = cz < 0 ? B.ep : RACK.long - B.ep;
+  const [pa, pb] = cx < 0 ? [Po.x0, Po.x0 + Po.l] : [mx(Po.x0 + Po.l), mx(Po.x0)];
+  g.add(cordon(S, [[pa, Y_POCH, zi], [pb, Y_POCH, zi], [pb, Y_HAUT, zi], [pa, Y_HAUT, zi]], true));
+  g.add(cordon(S, [[pa + Po.ep, Y_POCH + Po.ep, zf], [pb - Po.ep, Y_POCH + Po.ep, zf], [pb - Po.ep, Y_HAUT - Po.ep, zf], [pa + Po.ep, Y_HAUT - Po.ep, zf]], true));
+  g.add(cordon(S, [[xp + 0.1, Y_POCH - 0.9, zi], [xp + Pa.cote - 0.1, Y_POCH - 0.9, zi]]));
+  g.add(cordon(S, [[xp, 0.25, zp], [xp + Pa.cote, 0.25, zp], [xp + Pa.cote, 0.25, zp + Pa.cote], [xp, 0.25, zp + Pa.cote]], true));
   g.add(S.box((Pa.cote + 0.3) * IN, 0.25 * IN, (Pa.cote + 0.3) * IN, TOLE, { pos: P(xp + Pa.cote / 2, 0.125, zp + Pa.cote / 2) }));
   return g;
 }
@@ -163,6 +184,8 @@ function traversAss(S, cz) {
   const trou = [[za + T.ep, Y_TRAV + T.ep], [za + T.ep, Y_POCH - T.ep], [zb - T.ep, Y_POCH - T.ep], [zb - T.ep, Y_TRAV + T.ep]];
   g.add(plaqueYZ(S, col, 0, B.ep, [trou]));
   g.add(plaqueYZ(S, col, RACK.large - B.ep, RACK.large, [trou]));
+  // Tube soudé dans ses collets, par l'intérieur du rack.
+  for (const x of [B.ep, RACK.large - B.ep]) g.add(cordon(S, [[x, Y_TRAV, za], [x, Y_POCH, za], [x, Y_POCH, zb], [x, Y_TRAV, zb]], true));
   return g;
 }
 
@@ -203,7 +226,14 @@ function croisillon(S, cx, prof) {
   const { patte: Pa } = RACK;
   const xa = cx < 0 ? Pa.x0 : mx(Pa.x0 + Pa.cote);
   // Profil plein (z, y) extrudé sur 2 po, sens anti-horaire.
-  return S.group(plaqueYZ(S, prof, xa, xa + Pa.cote));
+  const g = S.group(plaqueYZ(S, prof, xa, xa + Pa.cote));
+  // Cordons sur les deux faces, à chaque bout : contre les pattes (coupes d'aplomb) et, pour les moitiés, contre le croisillon 4.
+  const n = prof.length;
+  prof.forEach((a, i) => {
+    const b = prof[(i + 1) % n], contre4 = Math.abs(b[0] - a[0]) < 4.5 && Math.abs(b[0] - a[0]) > 0.01;
+    if (Math.abs(a[0] - b[0]) < 0.01 || contre4) for (const x of [xa, xa + Pa.cote]) g.add(cordon(S, [[x, a[1], a[0]], [x, b[1], b[0]]]));
+  });
+  return g;
 }
 
 function moitiesDiag5() {
@@ -248,60 +278,48 @@ function plaquePerforee(S) {
 /** Suite pseudo-aléatoire reproductible (0 à 1) pour la bille i, tirage k. */
 const alea = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7 + 7.3) * 43758.5453; return v - Math.floor(v); };
 
-/** Teintes du bois écorcé : chaque bille a la sienne, plus ou moins grisée. */
-const TEINTES_BOIS = [0xb38c5c, 0xa9835a, 0xbd9868, 0xa58a66];
-const boisTeinte = new Map();
-function matiereBois(i) {
-  const k = Math.floor(alea(i, 9) * TEINTES_BOIS.length);
-  if (!boisTeinte.has(k)) {
-    const m = mat('wood').clone();
-    m.name = 'wood';
-    m.color.setHex(TEINTES_BOIS[k]);
-    boisTeinte.set(k, withFinish(m, 'wood', { grain: 0.2 })); // veines plus douces sur un fût rond
-  }
-  return boisTeinte.get(k);
-}
-
 /**
- * Bille écorcée : fût un peu irrégulier (jamais plus gros que le diamètre du plan), arête du bout cassée, veines le
- * long du fût et cernes aux bouts (attribut aGrain, lu par la matière bois).
+ * Bille écorcée : fût en léger fuseau (jamais plus gros que le diamètre du plan), renflé aux nœuds, traits de scie pas
+ * tout à fait d'équerre, arête du bout cassée ; fentes de séchage, cernes et boue dans les matières.
  */
 function bille(S, THREE, i) {
   const { d, long } = BOIS;
-  const R = d / 2, SEG = 32, h = long / 2, ch = 0.35;
-  const zs = [-h, -h + ch];
-  for (let k = 1; k < 8; k++) zs.push(-h + (long * k) / 8);
-  zs.push(h - ch, h);
+  const R = d / 2, SEG = 28, h = long / 2, ch = 0.3, N = 9;
   const ph = [0, 1, 2, 3].map((k) => alea(i, k) * Math.PI * 2);
+  const gros = 1 - 0.09 * alea(i, 11), fuseau = (alea(i, 12) < 0.5 ? -1 : 1) * (0.03 + 0.05 * alea(i, 13)); // gros bout d'un côté ou de l'autre
+  const bz = [-h + 0.6 + 2.2 * alea(i, 14), h - 0.6 - 2.2 * alea(i, 15)];
+  const zs = [bz[0], bz[0] + ch];
+  for (let k = 1; k < N; k++) zs.push(-h + (long * k) / N);
+  zs.push(bz[1] - ch, bz[1]);
   const rayon = (a, z, bout) => {
     const w = 0.5 * Math.sin(2 * a + ph[0] + z * 0.012) + 0.3 * Math.sin(3 * a + ph[1] - z * 0.02) + 0.2 * Math.sin(5 * a + ph[2] + z * 0.045);
-    return R * (0.98 + 0.02 * w) - (bout ? ch : 0);
+    return R * Math.min(1, gros * (1 - Math.abs(fuseau) / 2 + (fuseau * z) / long)) * (0.975 + 0.025 * w) - (bout ? ch : 0);
   };
-  // Décalage de la matière d'une bille à l'autre : les veines et le cœur ne se répètent pas.
-  const dx = (alea(i, 5) - 0.5) * 1.6, dy = (alea(i, 6) - 0.5) * 1.6, dz = Math.round(alea(i, 7) * 400);
+  const n = zs.length - 1, biais = [(alea(i, 16) - 0.5) * 0.12, (alea(i, 17) - 0.5) * 0.12];
   const pt = (k, j) => {
-    const a = (j / SEG) * Math.PI * 2, r = rayon(a, zs[k], k === 0 || k === zs.length - 1);
-    return [(r * Math.cos(a) + dx) * IN, (r * Math.sin(a) + dy) * IN, (zs[k] + dz) * IN];
+    const a = (j / SEG) * Math.PI * 2, r = rayon(a, zs[k], k === 0 || k === n);
+    const e = k <= 1 || k >= n - 1 ? r * (Math.cos(a) * biais[0] + Math.sin(a) * biais[1]) : 0;
+    return [r * Math.cos(a) * IN, r * Math.sin(a) * IN, (zs[k] + e) * IN];
   };
-  const pos = [];
+  // Chaque bille lit un autre endroit de la matière : tour et long décalés.
+  const du = alea(i, 5), dv = alea(i, 6);
+  const uvF = (k, j) => [j / SEG + du, (zs[k] * IN) / LONG_FUT + dv];
+  const q = alea(i, 7) * 6.28, uvB = ([x, y]) => { const f = 1 / (2 * R * IN * 1.02); return [0.5 + (x * Math.cos(q) - y * Math.sin(q)) * f, 0.5 + (x * Math.sin(q) + y * Math.cos(q)) * f]; };
+  const F = { p: [], u: [] }, B = { p: [], u: [] };
   for (let j = 0; j < SEG; j++) {
-    for (let k = 0; k < zs.length - 1; k++) {
-      const a = pt(k, j), b = pt(k, j + 1), c = pt(k + 1, j + 1), e = pt(k + 1, j);
-      pos.push(...a, ...b, ...c, ...a, ...c, ...e);
-    }
-    const n = zs.length - 1;
-    pos.push(dx * IN, dy * IN, (zs[0] + dz) * IN, ...pt(0, j + 1), ...pt(0, j));
-    pos.push(dx * IN, dy * IN, (zs[n] + dz) * IN, ...pt(n, j), ...pt(n, j + 1));
+    for (let k = 0; k < n; k++) for (const [kk, jj] of [[k, j], [k, j + 1], [k + 1, j + 1], [k, j], [k + 1, j + 1], [k + 1, j]]) { F.p.push(...pt(kk, jj)); F.u.push(...uvF(kk, jj)); }
+    for (const [k, ordre] of [[0, [j + 1, j]], [n, [j, j + 1]]]) for (const c of [[0, 0, zs[k] * IN], ...ordre.map((jj) => pt(k, jj))]) { B.p.push(...c); B.u.push(...uvB(c)); }
   }
-  let geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo = S.creaseNormals(geo, 0.5);
-  const n = geo.getAttribute('position').count, g = new Float32Array(n * 3);
-  for (let k = 0; k < n; k++) g[k * 3 + 2] = 1;
-  geo.setAttribute('aGrain', new THREE.BufferAttribute(g, 3));
-  const m = new THREE.Mesh(geo, matiereBois(i));
-  m.position.set(-dx * IN, -dy * IN, -dz * IN);
-  return S.group(m);
+  const t = Math.floor(alea(i, 9) * 4);
+  const g = S.group();
+  for (const [d2, matiere, angle] of [[F, fut(t), 0.5], [B, boutBille(t), 0.5]]) {
+    let geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(d2.p, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(d2.u, 2));
+    geo = S.creaseNormals(geo, angle);
+    g.add(new THREE.Mesh(geo, matiere));
+  }
+  return g;
 }
 
 function bois(S, THREE, i) {
@@ -412,6 +430,7 @@ export function P01(api, opts = {}) {
   SOL = opts.sansCharge ? 0 : SOL_CHARGE;
   const seen = new Set();
   const put = (ref, obj, explode) => {
+    if (ref !== '7') salir(obj, { poussiere: 1, solY: opts.sansCharge ? 0 : -0.15, teintes: { red: 0x8e2523, yellow: 0xc79a1c } });
     api.part(ref, obj, explode, { noLabel: seen.has(ref) });
     seen.add(ref);
   };

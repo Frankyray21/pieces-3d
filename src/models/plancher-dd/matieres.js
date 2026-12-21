@@ -3,6 +3,7 @@
 // Coordonnées de texture : position de la pièce dans le chantier (mètres), pour que rien ne se répète d'une pièce à l'autre.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
 
 const NAVIGATEUR = typeof document !== 'undefined';
 const hache = (a, b = 0, c = 0) => { const h = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return h - Math.floor(h); };
@@ -89,17 +90,21 @@ function matiere(nom, params, fin, reglages, faire) {
 // traces de pas et des plages de boue.
 const BOIS = [0xb0987a, 0xa68d6d, 0xb7a083, 0x9d8566, 0xad9372, 0xa99478];
 let SALE = null;
+/** Image de saleté à multiplier par la couleur du bois : plages de boue séchée, traces frottées (navigateur seulement). */
+export function carteSale() {
+  SALE ??= cartes(512, TUILE.bois, (u, v) => {
+    const a = somme(u, v, 4, 1, 6), b = somme(u, v, 20, 6, 4), g = bruit(u, v, 128, 9), f = somme(u, v, 9, 14, 5);
+    // Plages de boue séchée, traces frottées, petits points ; le reste du bois reste net.
+    const pl = rampe(0.36, 0.72, a * 0.6 + f * 0.25 + g * 0.15), fr = rampe(0.5, 0.74, b) * rampe(0.4, 0.6, f), pt = rampe(0.88, 0.96, g);
+    const t = Math.min(1, 0.04 + pl * (0.45 + 0.2 * g) + fr * 0.24 + pt * 0.2);
+    return [255 + (128 - 255) * t, 255 + (126 - 255) * t, 255 + (128 - 255) * t, 0];
+  }, 0);
+  return SALE;
+}
 export function boisChantier(k = 0) {
   k = Math.floor(k) % BOIS.length;
   return matiere(`bois-chantier-${k}`, { color: BOIS[k], roughness: 0.88 }, 'wood', { tint: 0.12 }, () => {
-    SALE ??= cartes(512, TUILE.bois, (u, v) => {
-      const a = somme(u, v, 4, 1, 6), b = somme(u, v, 20, 6, 4), g = bruit(u, v, 128, 9), f = somme(u, v, 9, 14, 5);
-      // Plages de boue séchée, traces frottées, petits points ; le reste du bois reste net.
-      const pl = rampe(0.36, 0.72, a * 0.6 + f * 0.25 + g * 0.15), fr = rampe(0.5, 0.74, b) * rampe(0.4, 0.6, f), pt = rampe(0.88, 0.96, g);
-      const t = Math.min(1, 0.04 + pl * (0.45 + 0.2 * g) + fr * 0.24 + pt * 0.2);
-      return [255 + (128 - 255) * t, 255 + (126 - 255) * t, 255 + (128 - 255) * t, 0];
-    }, 0);
-    return SALE;
+    return carteSale();
   });
 }
 
@@ -139,4 +144,85 @@ export function solRoc() {
       return [l * 1.03, l, l * 0.95, h];
     }, 1);
   });
+}
+
+// Bille écorcée : un tour de fût (u) sur 2,4 m de long (v). Fentes de séchage dans le fil, nœuds et leur œil, restes de
+// liber (écorce intérieure) en lanières, boue frottée.
+const TEINTES_BILLE = [0xb09c80, 0xa39079, 0xb8a588, 0x9a8d7c];
+let FUT = null;
+export const LONG_FUT = 2.4;
+export function fut(k = 0) {
+  k = Math.floor(k) % TEINTES_BILLE.length;
+  return matiere(`bille-fut-${k}`, { color: TEINTES_BILLE[k], roughness: 0.9 }, 'wood', { tint: 0.1, grain: 0 }, () => {
+    const noeuds = Array.from({ length: 13 }, (_, i) => [hache(i, 1), hache(i, 2), 0.012 + 0.014 * hache(i, 3)]);
+    FUT ??= cartes(1024, 1.2, (u, v) => {
+      let dev = 0, oeil = 0, halo = 0;
+      for (const [nu, nv, r] of noeuds) {
+        let du = u - nu, dv = (v - nv) * 3; du -= Math.round(du); if (Math.abs(dv) > 1.5) dv -= Math.sign(dv) * 3;
+        const d = Math.hypot(du, dv);
+        if (d < r * 6) { const f = Math.exp(-((d / (r * 1.7)) ** 2)); dev += du * f * 0.9; oeil = Math.max(oeil, 1 - rampe(r * 0.55, r * 0.95, d)); halo = Math.max(halo, 1 - rampe(r, r * 2.6, d)); }
+      }
+      const uu = u - dev + (somme(u, v, 3, 41, 3) - 0.5) * 0.02;
+      const fil = bruit(uu, v, 110, 3, 7), fil2 = bruit(uu, v, 48, 9, 4), gr = somme(u, v, 4, 17, 4);
+      // Fentes : fines, longues, interrompues.
+      const l1 = Math.abs(bruit(uu, v, 26, 23, 3) - 0.5), ou = rampe(0.52, 0.7, bruit(u, v, 13, 29, 5));
+      const fente = (1 - rampe(0, 0.035, l1)) * ou;
+      const liber = rampe(0.6, 0.66, bruit(uu, v, 17, 37, 5) * 0.6 + fil2 * 0.25 + gr * 0.2) ;
+      const boue = rampe(0.5, 0.72, somme(u, v, 6, 51, 5)) * 0.4;
+      let c = [255, 255, 255];
+      const mel = (t, r, g, b) => { c = [c[0] + (r - c[0]) * t, c[1] + (g - c[1]) * t, c[2] + (b - c[2]) * t]; };
+      mel(0.3 * (1 - fil) + 0.16 * (1 - fil2), 150, 128, 104);
+      mel(liber * 0.42, 122, 96, 76); mel(halo * 0.45, 140, 100, 66); mel(oeil * 0.8, 84, 56, 38);
+      mel(boue, 136, 134, 132); mel(fente * 0.85, 48, 38, 30);
+      return [...c, 0.0014 * fil + 0.0012 * fil2 - 0.006 * fente + 0.0022 * liber + 0.004 * halo - 0.002 * oeil];
+    }, 1);
+    return FUT;
+  });
+}
+// Bout de bille scié : cernes autour du cœur, fentes en étoile, aubier plus clair, grisaille et boue.
+let BOUT = null;
+export function boutBille(k = 0) {
+  k = Math.floor(k) % TEINTES_BILLE.length;
+  return matiere(`bille-bout-${k}`, { color: [0xbda686, 0xab957a, 0xc6b08e, 0xa39684][k], roughness: 0.92 }, 'wood', { tint: 0.08, grain: 0 }, () => {
+    BOUT ??= cartes(512, 0.27, (u, v) => {
+      const x = u - 0.5 + 0.03, y = v - 0.5 - 0.02, r = Math.hypot(x, y) * (1 + 0.1 * (somme(u, v, 4, 5, 3) - 0.5)), a = Math.atan2(y, x) / (2 * Math.PI) + 0.5;
+      const ce = (r * 46 + 1.4 * bruit(u, v, 5, 8)) % 1, cerne = rampe(0.45, 0.9, ce) * (1 - rampe(0.92, 1, ce));
+      const n = 7, id = Math.floor(a * n), h = hache(id, 77), ecart = Math.abs(a * n - id - 0.3 - 0.4 * h + 0.12 * (bruit(u, v, 14, 3) - 0.5)) / n * 2 * Math.PI * r;
+      const lon = 0.16 + 0.3 * hache(id, 78), fente = r < lon ? 1 - rampe(0.001, 0.0035 + 0.012 * rampe(0, 0.4, r) * h, ecart) : 0;
+      const scie = bruit(u * 0.94 + v * 0.34, v, 6, 12, 120), g = bruit(u, v, 128, 9);
+      const coeur = 1 - rampe(0.17, 0.27, r), boue = rampe(0.46, 0.7, somme(u, v, 5, 31, 5)) * 0.5;
+      let c = [255, 255, 255];
+      const mel = (t, p, q, w) => { c = [c[0] + (p - c[0]) * t, c[1] + (q - c[1]) * t, c[2] + (w - c[2]) * t]; };
+      mel(cerne * 0.42, 150, 108, 70); mel(coeur * 0.2, 176, 120, 78); mel(0.2 * scie + 0.12 * g, 150, 136, 120); mel(boue, 128, 126, 124);
+      mel(rampe(0.44, 0.5, r) * 0.6, 100, 78, 58); mel(fente * 0.9, 40, 30, 24);
+      return [...c, 0.0012 * scie - 0.004 * fente];
+    }, 1);
+    return BOUT;
+  });
+}
+
+const ORIGINE = new THREE.Object3D();
+/**
+ * Pièce neuve et un peu sale (poussière de roc sur les dessus, boue dans le bas) : usure de la visionneuse, sur les
+ * seules matières sans image. L'objet est à sa place dans le modèle (Y vers le haut) ; solY : hauteur du sol (m).
+ */
+const TERNES = new Map();
+/** Peinture de la bibliothèque ternie (couleur moins vive, moins de vernis) : clone, la matière commune ne change pas. */
+function terne(m, hex) {
+  const cle = `${m.uuid}|${hex}`;
+  let t = TERNES.get(cle);
+  if (!t) {
+    t = m.clone(); t.name = m.name; t.color.setHex(hex); t.roughness = Math.max(m.roughness, 0.6);
+    if ('clearcoat' in t) t.clearcoat = 0.12;
+    if (m.userData.fin) withFinish(t, typeof m.userData.fin === 'string' ? m.userData.fin : 'paint', typeof m.userData.fin === 'object' ? m.userData.fin : undefined);
+    TERNES.set(cle, t);
+  }
+  return t;
+}
+
+/** teintes : { nom de la matière : couleur ternie }. */
+export function salir(objet, { poussiere = 0.25, solY = 0, graisse = 0.12, teintes = null } = {}) {
+  if (teintes) objet.traverse((o) => { if (o.isMesh && teintes[o.material?.name] != null) o.material = terne(o.material, teintes[o.material.name]); });
+  usureCubex(objet, { neuve: true, poussiere, solY, graisse, reference: ORIGINE });
+  return objet;
 }
