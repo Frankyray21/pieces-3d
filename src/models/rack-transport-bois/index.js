@@ -26,6 +26,8 @@
 // 54 1/2 en long, Y depuis le bout des pattes), converties en mètres avec le
 // rack centré et le sol sous la pile de bois.
 
+import { mat, withFinish } from '../../viewer/materials.js';
+
 const IN = 0.0254;
 
 // ------------------------------------------------------------------ cotes (po)
@@ -243,12 +245,71 @@ function plaquePerforee(S) {
 }
 
 // ------------------------------------------- 7 : bois (charge dessinée)
-function bois(S, i) {
-  const { d, long, parRang } = BOIS;
+/** Suite pseudo-aléatoire reproductible (0 à 1) pour la bille i, tirage k. */
+const alea = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7 + 7.3) * 43758.5453; return v - Math.floor(v); };
+
+/** Teintes du bois écorcé : chaque bille a la sienne, plus ou moins grisée. */
+const TEINTES_BOIS = [0xb38c5c, 0xa9835a, 0xbd9868, 0xa58a66];
+const boisTeinte = new Map();
+function matiereBois(i) {
+  const k = Math.floor(alea(i, 9) * TEINTES_BOIS.length);
+  if (!boisTeinte.has(k)) {
+    const m = mat('wood').clone();
+    m.name = 'wood';
+    m.color.setHex(TEINTES_BOIS[k]);
+    boisTeinte.set(k, withFinish(m, 'wood', { grain: 0.2 })); // veines plus douces sur un fût rond
+  }
+  return boisTeinte.get(k);
+}
+
+/**
+ * Bille écorcée : fût un peu irrégulier (jamais plus gros que le diamètre du plan), arête du bout cassée, veines le
+ * long du fût et cernes aux bouts (attribut aGrain, lu par la matière bois).
+ */
+function bille(S, THREE, i) {
+  const { d, long } = BOIS;
+  const R = d / 2, SEG = 32, h = long / 2, ch = 0.35;
+  const zs = [-h, -h + ch];
+  for (let k = 1; k < 8; k++) zs.push(-h + (long * k) / 8);
+  zs.push(h - ch, h);
+  const ph = [0, 1, 2, 3].map((k) => alea(i, k) * Math.PI * 2);
+  const rayon = (a, z, bout) => {
+    const w = 0.5 * Math.sin(2 * a + ph[0] + z * 0.012) + 0.3 * Math.sin(3 * a + ph[1] - z * 0.02) + 0.2 * Math.sin(5 * a + ph[2] + z * 0.045);
+    return R * (0.98 + 0.02 * w) - (bout ? ch : 0);
+  };
+  // Décalage de la matière d'une bille à l'autre : les veines et le cœur ne se répètent pas.
+  const dx = (alea(i, 5) - 0.5) * 1.6, dy = (alea(i, 6) - 0.5) * 1.6, dz = Math.round(alea(i, 7) * 400);
+  const pt = (k, j) => {
+    const a = (j / SEG) * Math.PI * 2, r = rayon(a, zs[k], k === 0 || k === zs.length - 1);
+    return [(r * Math.cos(a) + dx) * IN, (r * Math.sin(a) + dy) * IN, (zs[k] + dz) * IN];
+  };
+  const pos = [];
+  for (let j = 0; j < SEG; j++) {
+    for (let k = 0; k < zs.length - 1; k++) {
+      const a = pt(k, j), b = pt(k, j + 1), c = pt(k + 1, j + 1), e = pt(k + 1, j);
+      pos.push(...a, ...b, ...c, ...a, ...c, ...e);
+    }
+    const n = zs.length - 1;
+    pos.push(dx * IN, dy * IN, (zs[0] + dz) * IN, ...pt(0, j + 1), ...pt(0, j));
+    pos.push(dx * IN, dy * IN, (zs[n] + dz) * IN, ...pt(n, j), ...pt(n, j + 1));
+  }
+  let geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo = S.creaseNormals(geo, 0.5);
+  const n = geo.getAttribute('position').count, g = new Float32Array(n * 3);
+  for (let k = 0; k < n; k++) g[k * 3 + 2] = 1;
+  geo.setAttribute('aGrain', new THREE.BufferAttribute(g, 3));
+  const m = new THREE.Mesh(geo, matiereBois(i));
+  m.position.set(-dx * IN, -dy * IN, -dz * IN);
+  return S.group(m);
+}
+
+function bois(S, THREE, i) {
+  const { d, parRang } = BOIS;
   const r = Math.floor(i / parRang), k = i % parRang;
   const x = CX + (k - (parRang - 1) / 2) * d;
   const y = Y_PLAQUE - d / 2 - r * d;
-  return S.cyl((d / 2) * IN, long * IN, 'wood', { axis: 'z', seg: 32, pos: P(x, y, CZ) });
+  return S.at(bille(S, THREE, i), P(x, y, CZ));
 }
 
 // --------------------------------- 12, 13, 14 : arrimage (page 2)
@@ -361,7 +422,7 @@ export function P01(api, opts = {}) {
   const [m1, m2] = moitiesDiag5();
   for (const cx of [-1, 1]) for (const m of [m1, m2]) put('5', croisillon(S, cx, m), [cx * 0.65, 0, 0]);
   put('6', plaquePerforee(S), [0, 0.5, 0]);
-  if (!opts.sansCharge) for (let i = 0; i < 15; i++) put('7', bois(S, i), [0, -0.3 - Math.floor(i / 5) * 0.15, 0]);
+  if (!opts.sansCharge) for (let i = 0; i < 15; i++) put('7', bois(S, api.THREE, i), [0, -0.3 - Math.floor(i / 5) * 0.15, 0]);
   // Arrimage de la page 2 : manilles aux 4 oreilles, tendeurs d'un côté, crochets de l'autre.
   const zs = [RACK.bout.ep / 2, RACK.long - RACK.bout.ep / 2];
   for (const z of zs) put('12', crochetChaine(S, mx(OREILLE.x), z), [0.4, 0, 0]);
