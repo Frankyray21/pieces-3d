@@ -32,7 +32,7 @@ import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
 import { creerFond } from './coupe-fond.js';
 import { creerCarotte } from './coupe-carotte.js';
 import { XB_CASSURE, creerCassure } from './coupe-cassure.js';
-import { PX_CSS, faceCoupee, matCatalogue } from './coupe-tranches.js';
+import { PX_CSS, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } from './coupe-tranches.js';
 import { creerCouronne } from './coupe-couronne.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { PSI_EAU, debitDe, pressionDe } from './pression-eau.js';
@@ -742,7 +742,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // Coupées par planCoupe (moitié arrière). La bague d'appui prend la place et la longueur (× ALLONGE) de celle du
   // carottier du catalogue (l'épaulement de la tête s'y pose).
   const planCoupe = new THREE.Plane(new THREE.Vector3(0, 0, -1), 0);
-  let chargementPieces = null, piecesPretes = false, detruit = false;
+  // contour net de la section des pièces du bas du carottier (coupe-tranches.js : creerContours)
+  const contours = creerContours();
+  scene.add(...contours.objets); // (repère du monde)
+  let chargementPieces = null, piecesPretes = false, detruit = false, basCat = null;
   function chargerPieces() {
     if (!chargementPieces) {
       chargementPieces = import('./tete-carottier.js').then(async (mod) => {
@@ -759,10 +762,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
           ech.scale.set(kx, AGRANDI, AGRANDI);
           ech.add(inst.groupe);
           const faites = new Map();
-          const coupee = (o, sens) => {
-            const cle = `${o.material.uuid}:${sens}`;
+          const coupee = (o, sens, part = null) => {
+            const cle = `${o.material.uuid}:${sens}:${part}`;
             if (!faites.has(cle)) {
-              const mc = matCatalogue(o.material, planCoupe, sens, tout.rotation.z, role);
+              const mc = matCatalogue(o.material, planCoupe, sens, tout.rotation.z, role, part); // (part : teinte, sens et pas des hachures de la tranche)
               couronneM.detail(mc, role, o.material); // [accroche A5] (avant le relief et le trait orange)
               if (creux && mc.isMeshStandardMaterial) relief.preparer(mc, creux);
               const m = lisereBouge(mc, 0, { trait: true }); // trait orange quand elle bouge
@@ -773,7 +776,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
             o.material = faites.get(cle);
             o.castShadow = o.receiveShadow = ombres;
           };
-          inst.parts.forEach((p, i) => p.traverse((o) => { if (o.isMesh) coupee(o, i % 2 ? 1 : -1); }));
+          inst.parts.forEach((p, i) => p.traverse((o) => { if (o.isMesh) coupee(o, i % 2 ? 1 : -1, i); }));
           ech.traverse((o) => { if (o.isMesh && !mats.includes(o.material)) coupee(o, 1); });
           return ech;
         };
@@ -825,6 +828,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         bague.geometry = gb;
         if (hautEch) monterHaut(H, hautEch, B);
         if (basEch) monterBas(B, basEch);
+        basCat = B || null; // (noms des pièces du bas)
+        // contour de leur section (couronne, alésoir, boîtier d'arrache-carotte, arrache-carotte, arrêtoir) : après
+        // monterBas (ses traits ne sont pas des matières des pièces), avant la compilation d'essai
+        if (basEch) for (const g of [basEch.couronne, basEch.alesoir, ...basEch.fixes]) g.traverse((o) => { if (o.isMesh && !o.userData.contour) contours.ajouter(o); });
         construireEau(C.tetes[0].chemin, B?.monte ?? null, B?.ecart); // l'eau suit le chemin de la vraie tête (et du vrai bas)
         cheminEau = C.tetes[0].chemin; monteEau = B?.monte ?? null; ecartEau = B?.ecart ?? 0.003; fermeEau = 0;
         if (B) xEcart = -(0.012 + B.monte) * ALLONGE; // bas du boîtier d'arrache-carotte (comme construireEau, allongé)
@@ -943,7 +950,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // vraies couleurs (demande du 2026-12-17). Mêmes chemins (mêmes géométries), autre matière.
   const eauBleue = new THREE.Mesh(eau.geometry, matiereEau({ periode: 0.3, nappe: 0.62, fleches: true }));
   const eauPistonBleue = new THREE.Mesh(eauPiston.geometry, matiereEau({ periode: 0.3, nappe: 0.5, fleches: true }));
-  for (const m of [eau, eauPiston, eauBleue, eauPistonBleue]) { m.frustumCulled = false; m.renderOrder = 5; m.visible = false; m.material.depthTest = false; carottier.add(m); }
+  // la même eau bleue, sur la section des pièces du bas du carottier (tampon de gabarit marqué par leurs contours,
+  // coupe-tranches.js GABARIT_BAS) : passages d'eau de la couronne, bords de l'écart. Elle y passe en nappe très
+  // légère et en flèches pâles : la pièce et son contour restent lisibles dessous (avant, la nappe à 0,62 voilait la
+  // matrice de la couronne). Même programme (mêmes sources) ; ses réglages suivent ceux de eauBleue (uniformes
+  // partagés), sauf la nappe et l'opacité (EAU_SUR : part gardée ; valeurs non validées, à l'œil).
+  const EAU_SUR = { nappe: 0.25, opacite: 0.5 };
+  const eauBleueSur = new THREE.Mesh(eau.geometry, eauBleue.material.clone());
+  eauBleueSur.material.uniforms = { ...eauBleue.material.uniforms, uNappe: { value: EAU_SUR.nappe }, uOpacite: { value: 1 } };
+  eauBleue.material.stencilWrite = eauBleueSur.material.stencilWrite = true; // (test seulement : rien n'est écrit)
+  eauBleue.material.stencilRef = eauBleueSur.material.stencilRef = GABARIT_BAS;
+  eauBleue.material.stencilFuncMask = eauBleueSur.material.stencilFuncMask = GABARIT_BAS;
+  eauBleue.material.stencilWriteMask = eauBleueSur.material.stencilWriteMask = 0;
+  eauBleue.material.stencilFunc = THREE.NotEqualStencilFunc;
+  eauBleueSur.material.stencilFunc = THREE.EqualStencilFunc;
+  for (const m of [eauBleue.material, eauBleueSur.material]) { m.stencilFail = m.stencilZFail = m.stencilZPass = THREE.KeepStencilOp; }
+  for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) { m.frustumCulled = false; m.renderOrder = 5; m.visible = false; m.material.depthTest = false; carottier.add(m); }
   const fluxEau = debitVu();
   // chemin de l'eau du catalogue (gardé pour le refaire quand l'écart du tube intérieur se referme) ; xEcart : bas du
   // boîtier d'arrache-carotte, au-dessus de l'épaulement intérieur de la couronne (repère du trou)
@@ -1021,7 +1043,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // remontée jusqu'au collet (le long du tube extérieur, puis des tiges) : dehors (a) et dedans (b) comme au-dessus
     S.push({ a: [-1.12, R.trou], b: [-1.12, R.extD], boue: 1, loin: true });
     const avant = eau.geometry;
-    eau.geometry = eauBleue.geometry = bandeEau(S, { z: Z_EAU, vRef: V_EAU, aRef: A_EAU, origine: 2 }).geometrie;
+    eau.geometry = eauBleue.geometry = eauBleueSur.geometry = bandeEau(S, { z: Z_EAU, vRef: V_EAU, aRef: A_EAU, origine: 2 }).geometrie;
     avant.dispose();
   }
   construireEau(null);
@@ -1275,7 +1297,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!on && seq) sequence(false);
     let premiere = false;
     if (on && !renderer) {
-      renderer = new THREE.WebGLRenderer({ canvas: toileRendu, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      // (stencil : les pièces du bas du carottier y marquent leur place, l'eau bleue y passe plus discrète)
+      renderer = new THREE.WebGLRenderer({ canvas: toileRendu, antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true });
       renderer.setPixelRatio(PR_COUPE);
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1666,19 +1689,30 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Noms des pièces qui bougent dans la coupe, au-dessus du trou (plus haut pendant un trajet : les numéros des tiges
    *  sont juste au-dessus du trou), avec un trait jusqu'à la pièce et une flèche dans le sens du mouvement vu à
    *  l'écran. items : [{ nom, verbe, x (ancre, repère du trou), y (hauteur de l'ancre, 0 : axe), sens (±1), rot (rotation :
-   *  pas de flèche), info (pièce dont on parle, sans mouvement : bleu-vert) }]. */
-  function nommerBouge(items, haut) {
+   *  pas de flèche), info (pièce dont on parle, sans mouvement : bleu-vert), prio (nom facultatif : posé après les
+   *  autres, par priorité croissante, seulement s'il a une place libre) }] ; enPlus : rectangles à laisser libres. */
+  function nommerBouge(items, haut, enPlus = []) {
     const l = vue.clientWidth, h = vue.clientHeight, vus = [];
     rectsNoms.length = 0;
     for (const it of items) {
-      _f1.set(it.x, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
-      if (_f1.z > 1 || Math.abs(_f1.x) > 1.02 || Math.abs(_f1.y) > 1.02) continue;
-      _f2.set(it.x + (it.sens || 1) * 0.05, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
-      _f3.set(it.x, R.trou, 0).applyMatrix4(tout.matrixWorld).project(camera);
-      vus.push({ it, x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, yBord: ((1 - _f3.y) / 2) * h, ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI });
+      // (nom facultatif : plusieurs ancres possibles le long de sa pièce, xs ; la première vue d'abord)
+      const pts = [];
+      for (const x of it.xs || [it.x]) {
+        _f1.set(x, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
+        if (_f1.z > 1 || Math.abs(_f1.x) > 1.02 || Math.abs(_f1.y) > 1.02) continue;
+        pts.push({ x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h });
+      }
+      if (!pts.length) continue;
+      const x0 = it.xs ? it.xs[0] : it.x;
+      _f1.set(x0, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
+      _f2.set(x0 + (it.sens || 1) * 0.05, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
+      _f3.set(x0, R.trou, 0).applyMatrix4(tout.matrixWorld).project(camera);
+      vus.push({ it, pts, x: pts[0].x, y: pts[0].y, yBord: ((1 - _f3.y) / 2) * h, ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI });
     }
-    vus.sort((a, b) => a.x - b.x);
-    const rects = [];
+    // (noms facultatifs, prio > 0 : posés après les autres, dans l'ordre de leur priorité, seulement s'il reste une place
+    // libre ; les autres, de gauche à droite comme avant)
+    vus.sort((a, b) => (a.it.prio || 0) - (b.it.prio || 0) || a.x - b.x);
+    const rects = [...enPlus], traits = []; // (enPlus : places à laisser libres, la cote de l'écart par exemple)
     if (ralentiVu) rects.push(rectRalenti()); // pas de nom sur la marque « Ralenti »
     let n = 0;
     for (const v of vus) {
@@ -1693,9 +1727,20 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const rot = v.it.rot ? '' : `rotate(${Math.round(v.ang)}deg)`;
       if (fl.style.transform !== rot) fl.style.transform = rot;
       const w = s.offsetWidth;
-      const px = Math.max(10, Math.min(l - w + 2, v.x));
-      // (ici : nom posé juste au-dessus de son repère, trait court, au lieu d'au-dessus de la paroi du trou)
-      const ay = placerNom(rects, px, w, Math.max(28, v.it.ici ? v.y - v.it.ici : Math.min(v.y, v.yBord) - haut), false, h);
+      let px = Math.max(10, Math.min(l - w + 2, v.x)), ay = null;
+      // (ici : nom posé juste au-dessus de son repère, trait court, au lieu d'au-dessus de la paroi du trou ; nom
+      // facultatif : sa boîte peut aussi glisser à gauche de son trait, pour trouver une place libre)
+      chercher: for (const pt of v.it.prio ? v.pts : [v]) {
+        v.x = pt.x; v.y = pt.y;
+        const y0 = Math.max(28, v.it.ici ? v.y - v.it.ici : Math.min(v.y, v.yBord) - haut);
+        for (const glisse of v.it.prio ? [0, 0.35, 0.7, 0.95] : [0]) {
+          px = Math.max(10, Math.min(l - w + 2, v.x - glisse * (w - 16)));
+          ay = placerNom(rects, px, w, y0, false, h, v.it.prio ? { traits, ax: v.x, ay: v.y } : null);
+          if (ay != null) break chercher;
+        }
+      }
+      if (ay == null) { n--; continue; } // nom facultatif sans place libre : pas montré (son étiquette sert au suivant)
+      traits.push({ x0: v.x - 4, x1: v.x, y0: ay - 6, y1: v.y }); // (son trait : les noms facultatifs ne le couvrent pas)
       s.style.setProperty('--l', `${Math.max(4, v.y - ay + 7)}px`);
       s.style.setProperty('--dx', `${Math.round(v.x - px)}px`);
       s.style.transform = `translate(${px}px, ${ay}px)`;
@@ -1703,6 +1748,98 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     while (calqueBouge.children.length > n) calqueBouge.lastChild.remove();
     rectsNoms.push(...rects);
+  }
+  // Noms des pièces du bas du carottier, de près au fond (chapitre de l'écart dans la coupe, cassure de la carotte) :
+  // courts, en français avec le terme anglais ; version courte en vue étroite (téléphone debout). Priorité (si la place
+  // manque, les premiers d'abord) : boîtier d'arrache-carotte, arrache-carotte, alésoir, tube intérieur, tube extérieur,
+  // arrêtoir, carotte, couronne. [nom long, nom court]
+  const NOMS_BAS = [
+    ['boitier', 'Boîtier d\'arrache-carotte (core lifter case)', 'Boîtier (core lifter case)'],
+    ['arrache', 'Arrache-carotte (core lifter)', 'Arrache-carotte (core lifter)'],
+    ['alesoir', 'Alésoir (reaming shell)', 'Alésoir (reaming shell)'],
+    ['interieur', 'Tube intérieur (inner tube)', 'Tube int. (inner tube)'],
+    ['exterieur', 'Tube extérieur (outer tube)', 'Tube ext. (outer tube)'],
+    ['arretoir', 'Arrêtoir (stop ring)', 'Arrêtoir (stop ring)'],
+    ['carotte', 'Carotte (core)', 'Carotte (core)'],
+    ['couronne', 'Couronne (bit)', 'Couronne (bit)'],
+  ];
+  const _bE = new THREE.Box3(), _mE = new THREE.Matrix4(), _mT = new THREE.Matrix4();
+  /** Étendue d'une pièce le long du trou et son rayon extérieur (repère du trou, boîtes de ses triangles) : { x0, x1, y1 }. */
+  function etendueTrou(obj) {
+    _mT.copy(tout.matrixWorld).invert();
+    let x0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    obj.traverse((o) => {
+      if (!o.isMesh || o.userData.contour) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      _bE.copy(o.geometry.boundingBox).applyMatrix4(_mE.multiplyMatrices(_mT, o.matrixWorld));
+      x0 = Math.min(x0, _bE.min.x); x1 = Math.max(x1, _bE.max.x); y1 = Math.max(y1, _bE.max.y);
+    });
+    return x1 > x0 ? { x0, x1, y1 } : null;
+  }
+  const _rv = new THREE.Raycaster(), _pv = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), _nv = new THREE.Vector2(), _xv = new THREE.Vector3();
+  /** Bout du trou vu à l'écran (repère du trou) : x du plan de coupe au bord gauche et au bord droit de la vue, à mi-hauteur. */
+  function bornesVue() {
+    const xs = [];
+    for (const nx of [-0.9, 0.9]) {
+      _rv.setFromCamera(_nv.set(nx, 0), camera);
+      if (_rv.ray.intersectPlane(_pv, _xv)) xs.push(tout.worldToLocal(_xv).x);
+    }
+    return xs.length === 2 ? [Math.min(...xs), Math.max(...xs)] : null;
+  }
+  /** Ajoute à items les noms facultatifs des pièces du bas (catalogue chargé, tube plein), ancrés sur leur tranche dans
+   *  la partie vue du trou ; une pièce déjà nommée (même début de nom) ne l'est pas deux fois. */
+  function nommerBas(items) {
+    const B = basCat;
+    if (!B || !TI.g.visible) return;
+    const vx = bornesVue();
+    if (!vx) return;
+    const court = vue.clientWidth < 520;
+    const deja = (debut) => items.some((it) => it.nom.startsWith(debut));
+    const fx = B.fixes[0].parts;
+    const mTr = (e) => (e ? [Math.max(e.x0, vx[0]), Math.min(e.x1, vx[1])] : null); // partie vue de la pièce
+    // ancres : à frac de la longueur de la partie vue, puis ailleurs le long de la pièce si la place manque là (valeurs à
+    // l'œil, non validées)
+    const FRACS = [0.15, 0.85, 0.5, 0.3, 0.7, 0.05, 0.95, 0.4, 0.6, 0.2, 0.8];
+    const ancre = (e, frac) => { const m = mTr(e); return m && m[1] - m[0] > 0.01 ? [frac, ...FRACS].map((f) => m[0] + (m[1] - m[0]) * f) : null; };
+    // pièce coupée (contour suivi) : ne garder que les ancres qui tombent dans sa section vue, au premier rayon ys qui en
+    // a ; aucune : pas de nom (plutôt que de pointer la pièce voisine)
+    const dans = (obj, xs, ys) => {
+      if (!xs) return null;
+      for (const y of ys) {
+        const ok = xs.filter((x) => contours.dedans(obj, _f1.set(x, y, 0).applyMatrix4(tout.matrixWorld)));
+        if (ok.length) return [ok, y];
+      }
+      return null;
+    };
+    const entre = (a, b, fs) => fs.map((f) => a + (b - a) * f); // rayons essayés entre a et b (fractions à l'œil, non validées)
+    const eB = etendueTrou(fx[0]), eA = fx[1] && etendueTrou(fx[1]), eR = fx[2] && etendueTrou(fx[2]);
+    const eAl = etendueTrou(B.alesoir.parts[0]), eC = etendueTrou(B.couronne.groupe); // (alésoir seul, sans le stabilisateur)
+    const xTube1 = eB ? eB.x0 : null; // haut du boîtier : le tube intérieur simple commence là
+    const ancres = {
+      boitier: eB && !bougeMob.has('ti') && !deja('Boîtier') && dans(fx[0], ancre(eB, 0.45), entre(R.carotte, R.intD, [0.5, 0.3, 0.7, 0.15, 0.85])),
+      arrache: eA && !deja('Arrache-carotte') && dans(fx[1], ancre(eA, 0.5), entre(R.carotte, eA.y1, [0.5, 0.3, 0.7, 0.15, 0.85])),
+      alesoir: eAl && !deja('Alésoir') && dans(B.alesoir.parts[0], ancre(eAl, 0.35), entre(R.extI, R.trou, [0.25, 0.12, 0.4, 0.55, 0.7])),
+      interieur: xTube1 != null && !deja('Tube intérieur') && [ancre({ x0: xTube1 - 1.5, x1: xTube1 }, 0.7), (R.intI + R.intD) / 2],
+      exterieur: eAl && !deja('Tube extérieur') && [ancre({ x0: eAl.x0 - 1.5, x1: eAl.x0 }, 0.6), (R.extI + R.extD) / 2],
+      arretoir: eR && !deja('Arrêtoir') && dans(fx[2], ancre(eR, 0.5), entre(R.carotte, eR.y1, [0.7, 0.5, 0.85, 0.3])),
+      carotte: !deja('Carotte') && TI.carotte.visible && [ancre({ x0: vx[0], x1: eC ? eC.x0 : vx[1] }, 0.3), R.carotte * 0.55],
+      couronne: eC && !deja('Couronne') && dans(B.couronne.groupe, ancre(eC, 0.6), entre(R.carotte, R.trou, [0.5, 0.3, 0.7, 0.15, 0.85])),
+    };
+    NOMS_BAS.forEach(([id, long, nomCourt], i) => {
+      const a = ancres[id];
+      if (!a || a[0] == null) return;
+      items.push({ nom: court ? nomCourt : long, verbe: '', x: a[0][0], xs: a[0], y: a[1], info: true, ici: 16, prio: i + 1 });
+    });
+  }
+  /** Place de la cote de l'écart à l'écran (rectangle à laisser libre aux noms), ou null si elle n'est pas montrée. */
+  function rectCoteEcart(vu) {
+    if (!vu) return null;
+    const l = vue.clientWidth, h = vue.clientHeight;
+    const P = (x, y) => { _f1.set(x, y, 0).applyMatrix4(tout.matrixWorld).project(camera); return [((_f1.x + 1) / 2) * l, ((1 - _f1.y) / 2) * h]; };
+    const r = 0.98 * R.intD, A = P(xEcart + TI.g.position.x, r), B = P(xEcart + ecartEau * ALLONGE + carottier.position.x, r);
+    const C = P(xEcart + TI.g.position.x, r - 0.012), L = borne(Math.hypot(C[0] - A[0], C[1] - A[1]), 30, 110);
+    // (traits, pointes et mot de la cote : jusqu'à L + 30 px vers l'axe du trou, 40 px de part et d'autre)
+    return { x0: Math.min(A[0], B[0]) - 40, x1: Math.max(A[0], B[0]) + 40, y0: Math.min(A[1], B[1]) - 12, y1: Math.max(A[1], B[1]) + L + 30 };
   }
   /** Cote de l'écart du tube intérieur (chapitre de l'écart, vu de près) : deux traits orange, l'un sur le bas du boîtier
    *  d'arrache-carotte, l'autre sur l'épaulement intérieur de la couronne, deux pointes qui les serrent et un mot, sans
@@ -1733,17 +1870,28 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   /** Pose un nom (px : bord gauche du trait, w : largeur) sans chevaucher les noms déjà posés (rects) : d'abord à y, puis
    *  plus loin de la pièce (plus haut, ou plus bas pour un nom posé dessous) par pas de 25 px, puis de l'autre côté.
-   *  Nom au-dessus : il va de y − 26 à y − 6 ; nom dessous (bas) : de y + 8 à y + 28. Rend le y retenu. */
-  function placerNom(rects, px, w, y, bas, h) {
+   *  Nom au-dessus : il va de y − 26 à y − 6 ; nom dessous (bas) : de y + 8 à y + 28. Rend le y retenu. facultatif
+   *  ({ traits, ax, ay } : traits des noms déjà posés, ancre du nom) : sans chevaucher ces traits ni faire passer le sien
+   *  sur une boîte ; null s'il n'y a pas de place libre (sinon il est posé à y, par-dessus). */
+  function placerNom(rects, px, w, y, bas, h, facultatif = null) {
     const x0 = px - 10, x1 = px - 10 + w;
     const boite = (yy) => (bas ? [yy + 8, yy + 28] : [yy - 26, yy - 6]);
-    const libre = (yy) => { const [a, b] = boite(yy); return rects.every((r) => x1 + 6 <= r.x0 || x0 >= r.x1 + 6 || a >= r.y1 + 4 || b + 4 <= r.y0); };
+    const hors = (r, q, m = 4) => r.x1 + m <= q.x0 || r.x0 >= q.x1 + m || r.y0 >= q.y1 + m || r.y1 + m <= q.y0;
+    // nom facultatif : sa boîte ne couvre pas le trait d'un nom déjà posé, et son propre trait ne passe sur aucune boîte
+    const libre = (yy) => {
+      const [a, b] = boite(yy);
+      if (!rects.every((r) => x1 + 6 <= r.x0 || x0 >= r.x1 + 6 || a >= r.y1 + 4 || b + 4 <= r.y0)) return false;
+      if (!facultatif) return true;
+      const sa = { x0, x1, y0: a, y1: b }, trait = { x0: facultatif.ax - 4, x1: facultatif.ax, y0: b, y1: facultatif.ay };
+      return facultatif.traits.every((t) => hors(sa, t, 2)) && rects.every((r) => hors(trait, r, 2));
+    };
     const dans = (yy) => { const [a, b] = boite(yy); return a >= 2 && b <= h - 2; };
     const pas = bas ? 25 : -25;
-    let pris = y;
-    chercher: for (const sens of [1, -1]) {
-      for (let i = sens > 0 ? 0 : 1; i < 9; i++) { const yy = y + sens * i * pas; if (dans(yy) && libre(yy)) { pris = yy; break chercher; } }
+    let pris = y, trouve = false;
+    chercher: for (const sens of facultatif ? [1] : [1, -1]) { // (facultatif : seulement du côté de la pièce, le trait l'atteint)
+      for (let i = sens > 0 ? 0 : 1; i < 9; i++) { const yy = y + sens * i * pas; if (dans(yy) && libre(yy)) { pris = yy; trouve = true; break chercher; } }
     }
+    if (!trouve && facultatif) return null; // (nom facultatif : jamais par-dessus un autre)
     const [a, b] = boite(pris);
     rects.push({ x0, x1, y0: a, y1: b });
     return pris;
@@ -2025,6 +2173,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const bleue = !!sq && (piston ? sq.eauTiges != null : !!sq.ecart && !sq.ecart.tete);
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue]) m.visible = m === mEau && visEau > 0.004;
+    eauBleueSur.visible = eauBleue.visible;
     if (visEau > 0.004) {
       const uE = mEau.material.uniforms;
       uE.uPx.value = renderer.getPixelRatio();
@@ -2050,6 +2199,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       } else etageEcart = -1;
       uE.uT.value = (uE.uT.value + Math.min(dt, 1.5 * Math.max(dtReel, 1 / 120)) * dv * rythme) % (2000 * uE.uPeriode.value);
       uE.uOpacite.value = visEau;
+      if (mEau === eauBleue) eauBleueSur.material.uniforms.uOpacite.value = visEau * EAU_SUR.opacite; // (par-dessus les pièces du bas)
       uE.uTrainees.value = Math.min(1, dv / 0.1) * chev;
       // passages minces à l'écran (vue de loin, petit écran) : au moins 4,5 px de large (valeur non validée, à l'œil)
       renderer.getDrawingBufferSize(uE.uEcran.value);
@@ -2169,6 +2319,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const pr = renderer.getPixelRatio();
     PX_CSS.value = pr;
     LARGEUR_TRAIT.value = TRAIT_PX * pr;
+    if (!vueT) contours.maj(renderer); // contours des sections du bas (recalculés si la pièce a tourné)
     renderer.render(vueT ? TT.scene : scene, camera);
 
     // noms des pièces qui bougent (coupe du trou), et la rotation des tiges pendant le forage
@@ -2202,7 +2353,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       }
       // [accroche A13] (nom de main, posé sur l'arrache-carotte du bas allongé ; ancreNom de coupe-prise.js non utilisé)
       if (sq?.c.vue === 'pres' && !bougeMob.has('appui')) items.push({ nom: 'Arrache-carotte (core lifter)', verbe: casse > 0.5 ? 'a serré et cassé la carotte' : 'serre la carotte', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true }); // (sur l'arrache-carotte, bas allongé)
-      nommerBouge(items, trajet ? 40 : 12);
+      // de près au fond (chapitre de l'écart, de côté et de tout près ; cassure de la carotte) : les autres pièces du bas
+      // du carottier, nommées seulement s'il reste une place libre, sans cacher l'écart ni sa cote
+      const libres = [];
+      if ((basEcart && basEcart.pres >= 0.5) || sq?.c.vue === 'pres') {
+        nommerBas(items);
+        const rc = rectCoteEcart(basEcart && basEcart.pres > 0.6);
+        if (rc) libres.push(rc);
+      }
+      nommerBouge(items, trajet ? 40 : 12, libres);
     }
     // cote orange de l'écart (de côté et de près) : entre le bas du boîtier et l'épaulement intérieur de la couronne
     if (mob && basEcart && basEcart.pres > 0.6) coterEcart(xEcart + TI.g.position.x, xEcart + ecartEau * ALLONGE + carottier.position.x, 0.98 * R.intD, basEcart.ferme > 0.0005 ? 'écart plus petit' : 'écart');

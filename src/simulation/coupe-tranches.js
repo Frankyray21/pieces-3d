@@ -1,35 +1,68 @@
 // Coupe du trou (coupe.js) : les tranches des pièces coupées par le plan de coupe (z = 0). Faces coupées des tubes
 // simples (faceCoupee) et tranche des pièces du catalogue (matCatalogue) : acier coupé plus clair et moins brillant,
-// hachures à 45° comme sur un dessin technique et trait de contour (encre) à leurs bords.
+// hachures fines comme sur un dessin technique et trait de contour (encre) à leurs bords ; contour net de la section des
+// pièces du bas du carottier (creerContours).
 //
-// Exporte ESP_HACHURES, PX_CSS (pixels du rendu par pixel CSS, posé à chaque image par coupe.js), E_TRANCHE, faceCoupee(m,
-// hex, sens) et matCatalogue(base, plan, sens, angle, role) ; role : rôle de la pièce dans la coupe ('tete', 'overshot',
-// 'couronne', 'alesoir', 'fixe', 'haut' ; coupe.js enCoupe), pas encore utilisé. La tranche d'une pièce sombre est
-// éclaircie davantage, avec hachures et trait clairs ; les surfaces non coupées gardent leur vraie couleur.
+// Exporte ESP_HACHURES, PX_CSS (pixels du rendu par pixel CSS, posé à chaque image par coupe.js), E_TRANCHE,
+// faceCoupee(m, hex, sens), matCatalogue(base, plan, sens, angle, role, part), GABARIT_BAS et creerContours().
+// role : rôle de la pièce dans la coupe ('tete', 'overshot', 'couronne', 'alesoir', 'fixe', 'haut' ; coupe.js enCoupe),
+// part : son numéro dans son ensemble (fixe : 0 boîtier d'arrache-carotte, 1 arrache-carotte, 2 arrêtoir ; alésoir :
+// 0 alésoir, puis le stabilisateur). Les pièces du bas du carottier ont chacune leur teinte de tranche, leur sens et leur
+// pas de hachures (TRANCHES) ; les autres gardent la teinte de leur surface, éclaircie. Les surfaces non coupées gardent
+// leur vraie couleur (celle du catalogue).
 import * as THREE from 'three';
 
-// Faces coupées des tubes et des tiges (plan z = 0 de chaque pièce) : acier coupé plus clair et moins brillant, et
-// hachures à 45° comme sur un dessin technique, collées à la pièce (elles suivent ses mouvements) ; de loin, trop
-// serrées pour se lire, elles s'effacent et la coupe reste unie.
-export const ESP_HACHURES = 0.012; // m entre deux hachures, le long d'un bord (la paroi d'un tube extérieur en compte 4)
-// Pixels du rendu par pixel CSS (posé à chaque image par la coupe) : le trait de contour et l'effacement des hachures se
-// règlent en pixels de l'écran, pas du rendu. Sinon, rendue plus finement (téléphone), la coupe avait des traits deux fois
-// plus minces et des hachures gardées deux fois plus serrées, qui se fondaient en gris clair (comme la vue « Tête »).
+// Hachures des faces coupées : de près comme de loin, des traits fins à 45° À L'ÉCRAN (axes de la caméra), d'un pas
+// régulier à l'écran. Pas de base ESP_HACHURES (m de la coupe, diamètres et longueurs agrandis compris : les hachures
+// sont calculées sur le point du plan de coupe vu à travers chaque pixel, dans le repère du monde, donc après tous les
+// agrandissements) ; de près, quand ce pas dépasse PAS_PX pixels CSS, des hachures deux fois plus serrées s'y ajoutent
+// en fondu (puis quatre fois, etc.) : l'écart à l'écran reste entre PAS_PX et 2 × PAS_PX, collé à la pièce (les
+// hachures suivent ses mouvements). De loin, sous FONDU_PX pixels, elles s'effacent et la coupe reste unie.
+export const ESP_HACHURES = 0.012; // m entre deux hachures (la paroi d'un tube extérieur en compte 4)
+const PAS_PX = 7, FONDU_PX = [4, 7], LARGEUR_HACH = 1; // pixels CSS (valeurs non validées, à l'œil sur les captures)
+// Pixels du rendu par pixel CSS (posé à chaque image par la coupe) : le trait de contour et les hachures se règlent en
+// pixels de l'écran, pas du rendu. Sinon, rendue plus finement (téléphone), la coupe avait des traits deux fois plus
+// minces et des hachures gardées deux fois plus serrées, qui se fondaient en gris clair (comme la vue « Tête »).
 export const PX_CSS = { value: 1 };
+
+// Fonction GLSL commune : force du trait de hachure (0 à 1) au point q du plan de coupe (m, axes de l'écran : droite,
+// haut ; depuis l'origine de la pièce), pour un sens (±1) et un pas de base (m). mPx : m du plan par pixel CSS.
+const GLSL_HACHURES = `
+float hachuresCoupe(vec2 q, float sens, float pas, float pxCss) {
+  float d = (q.x + sens * q.y) * 0.70711; // m, en travers des hachures
+  float mPx = max(fwidth(d) * 1.41421, 1e-7) * pxCss; // m par pixel CSS (le long des axes de l'écran)
+  float L = log2(${PAS_PX.toFixed(1)} * mPx / pas);
+  float k = min(ceil(L), 0.0); // de près (L < 0) : pas divisé par 2 autant qu'il faut
+  float A = pas * exp2(k), wB = clamp(k - L, 0.0, 1.0); // pas affiché (entre PAS_PX et 2 PAS_PX), poids du pas moitié
+  float tA = d / A, pxA = A / mPx; // en hachures ; pixels CSS entre deux hachures
+  float dA = min(fract(tA), 1.0 - fract(tA)) * pxA, dB = min(fract(2.0 * tA), 1.0 - fract(2.0 * tA)) * 0.5 * pxA;
+  float lA = 1.0 - smoothstep(${(LARGEUR_HACH / 2 - 0.5).toFixed(2)}, ${(LARGEUR_HACH / 2 + 0.5).toFixed(2)}, dA);
+  float lB = (1.0 - smoothstep(${(LARGEUR_HACH / 2 - 0.5).toFixed(2)}, ${(LARGEUR_HACH / 2 + 0.5).toFixed(2)}, dB)) * wB;
+  // de loin : le pas de base sous FONDU_PX pixels, elles s'effacent
+  return max(lA, lB) * smoothstep(${FONDU_PX[0].toFixed(1)}, ${FONDU_PX[1].toFixed(1)}, pas / mPx);
+}
+// axes de l'écran (droite, haut) dans le repère du monde : rangées de la matrice de vue
+vec2 axesEcran(vec3 p) { return vec2(dot(p, vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0])), dot(p, vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]))); }
+`;
+// force des hachures (part assombrie sur une tranche claire, part de blanc sur une tranche sombre) : discrètes, elles ne
+// dominent jamais la pièce (valeurs non validées, à l'œil)
+const HACH_SOMBRES = 0.3, HACH_CLAIRES = 0.22;
+
 /** Prépare la matière m : teinte de sa face coupée (hex) et sens des hachures (1 ou −1, alterne d'une pièce à l'autre). */
 export function faceCoupee(m, hex, sens = 1) {
   m.userData.coupe = new THREE.Color(hex);
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uCoupe = { value: m.userData.coupe };
     sh.uniforms.uPxCss = PX_CSS;
+    sh.uniforms.uSensH = { value: sens > 0 ? 1 : -1 }; // (uniforme : même programme pour les deux sens)
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vCoupe;\nvarying vec2 vPlan;\nattribute vec2 aBord;\nvarying vec2 vBord;')
+      .replace('#include <common>', '#include <common>\nvarying float vCoupe;\nvarying vec3 vMondeF;\nvarying vec3 vOrigF;\nattribute vec2 aBord;\nvarying vec2 vBord;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   vCoupe = step(0.9, normal.z) * step(abs(position.z), 1e-4);
-  vPlan = position.xy * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));
+  vMondeF = (modelMatrix * vec4(transformed, 1.0)).xyz; vOrigF = modelMatrix[3].xyz;
   vBord = aBord;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uCoupe;\nuniform float uPxCss;\nvarying float vCoupe;\nvarying vec2 vPlan;\nvarying vec2 vBord;')
+      .replace('#include <common>', `#include <common>\nuniform vec3 uCoupe;\nuniform float uPxCss;\nuniform float uSensH;\nvarying float vCoupe;\nvarying vec3 vMondeF;\nvarying vec3 vOrigF;\nvarying vec2 vBord;\n${GLSL_HACHURES}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
   // trait de contour de la face coupée (comme l'encre d'un dessin technique) : ses bords (en travers : paroi intérieure
   // et extérieure ; en long : bouts de la pièce) s'assombrissent sur un pixel et demi (pixels CSS) ; il s'efface si la face
@@ -38,15 +71,14 @@ export function faceCoupee(m, hex, sens = 1) {
   vec2 pxBord = min(vBord, 1.0 - vBord) / wBord;
   float trait = (1.0 - smoothstep(0.5, 1.5, min(pxBord.x, pxBord.y))) * smoothstep(3.0, 6.0, 1.0 / wBord.x);
   if (vCoupe > 0.5) {
-    float tH = (vPlan.x ${sens > 0 ? '+' : '-'} vPlan.y) * ${(1 / ESP_HACHURES).toFixed(3)};
-    float wH = length(vec2(dFdx(tH), dFdy(tH))), fH = fract(tH), dH = min(fH, 1.0 - fH); // wH : hachures par pixel
-    float ligne = (1.0 - smoothstep(0.16 - 0.7 * wH, 0.16 + 0.7 * wH, dH)) * (1.0 - smoothstep(0.17, 0.3, wH * uPxCss)); // (effacées : en hachures par pixel CSS)
-    diffuseColor.rgb = uCoupe * (1.0 - 0.55 * ligne) * (1.0 - 0.55 * trait);
+    // hachures fines à 45° à l'écran, sur le point de la face (repère du monde, depuis l'origine de la pièce)
+    float ligne = hachuresCoupe(axesEcran(vMondeF - vOrigF), uSensH, ${ESP_HACHURES.toFixed(4)}, uPxCss);
+    diffuseColor.rgb = uCoupe * (1.0 - ${HACH_SOMBRES.toFixed(2)} * ligne) * (1.0 - 0.6 * trait);
   }`)
       .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
   if (vCoupe > 0.5) { metalnessFactor *= 0.3; roughnessFactor = max(roughnessFactor, 0.6); }`);
   };
-  m.customProgramCacheKey = () => `coupe-acier-${sens}-bord`;
+  m.customProgramCacheKey = () => 'coupe-acier-bord-h2';
   return m;
 }
 
@@ -54,44 +86,78 @@ export function faceCoupee(m, hex, sens = 1) {
 // épaisseur de paroi de référence (m, diamètres agrandis) pour l'effacer de loin : sous 3 à 6 pixels CSS à l'écran, une
 // tranche de cette épaisseur deviendrait toute sombre (le tube intérieur simple a 17 mm ; valeur non validée, à l'œil)
 export const E_TRANCHE = 0.02;
-// Tranche des pièces sombres (valeurs non validées, à l'œil sur les captures) : noirceur mesurée sur la teinte de la
-// surface en racine (≈ comme l'œil) ; sous TR_SOMBRE, pièce sombre (oxyde noir 0x2c2e33 ≈ 0,16 ; charbon 0x3c3f44 ≈ 0,21 ;
-// acier sombre 0x4f545a ≈ 0,28) ; au-dessus de TR_CLAIR, pièce claire (acier 0xb9bdc2 ≈ 0,70, jaune ≈ 0,73), éclaircie de
-// 0,12 comme avant. Pièce sombre : teinte à l'œil portée à LEVE_SOMBRE + PENTE_SOMBRE × teinte (oxyde noir ≈ 0,39,
-// charbon ≈ 0,48, acier sombre ≈ 0,59 : l'écart entre deux pièces sombres est agrandi ; le catalogue, lui, mélange ses
-// coupes à 0,45 de blanc), hachures et trait de contour clairs (part de blanc).
-const TR_SOMBRE = 0.36, TR_CLAIR = 0.62, LEVE_SOMBRE = 0.14, PENTE_SOMBRE = 1.6, HACH_CLAIRES = 0.4, ENCRE_CLAIRE = 0.5;
-/** Matière d'une pièce du catalogue (tête du tube intérieur, overshot) dans la coupe : copie propre à chaque pièce
- *  (elle reçoit seule le trait orange quand elle bouge), coupée par le plan (moitié arrière gardée). La tranche (faces
- *  intérieures vues par la coupe) est peinte comme les faces coupées des tubes (faceCoupee) : acier plus clair et moins
- *  brillant, éclairé comme le plan de coupe, hachures à 45° collées à la pièce, qui s'effacent de loin, et trait de
- *  contour à ses bords. angle : rotation du groupe du trou (les hachures suivent son axe). */
-export function matCatalogue(base, plan, sens = 1, angle = 0, role = null) {
+// Tranche des pièces sombres sans teinte propre (valeurs non validées, à l'œil sur les captures) : noirceur mesurée sur la
+// teinte de la surface en racine (≈ comme l'œil) ; sous TR_SOMBRE, pièce sombre (oxyde noir 0x2c2e33 ≈ 0,16 ; charbon
+// 0x3c3f44 ≈ 0,21 ; acier sombre 0x4f545a ≈ 0,28) ; au-dessus de TR_CLAIR, pièce claire (acier 0xb9bdc2 ≈ 0,70, jaune
+// ≈ 0,73), éclaircie de 0,12 comme avant. Pièce sombre : teinte à l'œil portée à LEVE_SOMBRE + PENTE_SOMBRE × teinte.
+const TR_SOMBRE = 0.36, TR_CLAIR = 0.62, LEVE_SOMBRE = 0.14, PENTE_SOMBRE = 1.6, ENCRE_CLAIRE = 0.5;
+// Teintes de tranche des pièces du bas du carottier (valeurs non validées, choisies à l'œil sur les captures) : chaque
+// pièce se détache de ses voisines (tube extérieur gris clair 0xaeb1b3 et tube intérieur 0xc9cbcd des tubes simples) ;
+// teinte proche de la vraie couleur de la pièce (acier sombre : gris moyen, un peu bleuté pour le boîtier, neutre pour
+// l'alésoir ; oxyde noir : gris sombre ; jaune : jaune pâle). Sens et pas des hachures : différents d'une pièce à sa
+// voisine, comme sur un dessin (pas : × ESP_HACHURES). Clé : rôle:numéro:couleur du catalogue, ou rôle:numéro.
+const TRANCHES = {
+  'couronne:0:e0c812': { teinte: 0xd9c760, sens: 1 }, // corps de la couronne (bit), acier peint jaune
+  'couronne:0:3c3f44': { teinte: 0x5d6168, sens: -1, pas: 0.6 }, // matrice diamantée de la couronne
+  'alesoir:0:4f545a': { teinte: 0x70757b, sens: -1 }, // alésoir (reaming shell)
+  'alesoir:0:3c3f44': { teinte: 0x565a61, sens: 1, pas: 0.6 }, // ses pastilles diamantées
+  'alesoir:1': { teinte: 0xc3c7cb, sens: 1 }, // stabilisateur
+  'fixe:0': { teinte: 0x88a1bd, sens: 1 }, // boîtier d'arrache-carotte (core lifter case)
+  'fixe:1': { teinte: 0x4a4e57, sens: -1, pas: 0.7 }, // arrache-carotte (core lifter)
+  'fixe:2': { teinte: 0xd0d3d6, sens: 1, pas: 1.6 }, // arrêtoir (stop ring)
+};
+/** Réglages de la tranche d'une pièce (TRANCHES), ou null. */
+function trancheDe(role, part, hex) {
+  if (role == null || part == null) return null;
+  const h = hex.toString(16).padStart(6, '0');
+  return TRANCHES[`${role}:${part}:${h}`] || TRANCHES[`${role}:${part}`] || null;
+}
+/** Luminance à l'œil (0 à 1) d'une teinte sRGB. */
+const lumOeil = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
+/** Matière d'une pièce du catalogue (tête du tube intérieur, overshot, bas du carottier) dans la coupe : copie propre à
+ *  chaque pièce (elle reçoit seule le trait orange quand elle bouge), coupée par le plan (moitié arrière gardée). La
+ *  tranche (faces intérieures vues par la coupe) est peinte comme les faces coupées des tubes (faceCoupee) : acier plus
+ *  clair et moins brillant (ou teinte propre de la pièce, TRANCHES), éclairé comme le plan de coupe, hachures fines à 45°
+ *  à l'écran collées à la pièce, qui s'effacent de loin, et trait de contour à ses bords. angle : rotation du groupe du
+ *  trou (gardé pour l'appel ; les hachures suivent maintenant les axes de l'écran). */
+export function matCatalogue(base, plan, sens = 1, angle = 0, role = null, part = null) {
   const m = base.clone();
   m.userData.catalogue = true; // vraie couleur gardée : pas de teinte de présentation ni de remplissage orange
   m.side = THREE.DoubleSide;
   m.clippingPlanes = [plan];
   m.clipShadows = true;
   if (!base.isMeshStandardMaterial) return m;
-  const ca = Math.cos(-angle).toFixed(5), sa = Math.sin(-angle).toFixed(5), cle = base.customProgramCacheKey();
+  const tr = trancheDe(role, part, base.color.getHex());
+  if (tr?.sens) sens = tr.sens;
+  // teinte propre de la tranche (linéaire, poids 1) ; sans : celle de la surface, éclaircie (poids 0)
+  const tTeinte = tr ? new THREE.Color(tr.teinte) : new THREE.Color(0, 0, 0);
+  const uTranche = { value: new THREE.Vector4(tTeinte.r, tTeinte.g, tTeinte.b, tr ? 1 : 0) };
+  // marques claires (hachures, encre) sur une tranche sombre : selon la luminance de la teinte propre (sRGB)
+  const uClairT = { value: tr ? (lumOeil(new THREE.Color(tr.teinte).convertLinearToSRGB()) > 0.42 ? 1 : 0) : -1 };
+  const uPasH = { value: ESP_HACHURES * (tr?.pas || 1) };
+  m.userData.tranche = tr ? { teinte: tr.teinte, clair: uClairT.value } : null;
+  const cle = base.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     base.onBeforeCompile(sh, r); // relief de surface du catalogue
     sh.uniforms.uPxCss = PX_CSS;
+    sh.uniforms.uTranche = uTranche;
+    sh.uniforms.uClairT = uClairT;
+    sh.uniforms.uPasH = uPasH;
+    sh.uniforms.uSensH = { value: sens > 0 ? 1 : -1 }; // (uniforme : même programme pour les deux sens)
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
   vMondeCoupe = (modelMatrix * vec4(transformed, 1.0)).xyz;
   vOrigCoupe = modelMatrix[3].xy;`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uPxCss;\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;')
+      .replace('#include <common>', `#include <common>\nuniform float uPxCss;\nuniform vec4 uTranche;\nuniform float uClairT;\nuniform float uPasH;\nuniform float uSensH;\nvarying vec3 vMondeCoupe;\nvarying vec2 vOrigCoupe;\n${GLSL_HACHURES}`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-  // tranche : point du plan de coupe (z = 0) vu à travers ce pixel, dans le repère du trou, depuis l'origine de la pièce
+  // tranche : point du plan de coupe (z = 0) vu à travers ce pixel, repère du monde, depuis l'origine de la pièce
   vec3 rCoupe = vMondeCoupe - cameraPosition;
   vec2 pCoupe = cameraPosition.xy + rCoupe.xy * (-cameraPosition.z / (abs(rCoupe.z) > 1e-6 ? rCoupe.z : -1e-6)) - vOrigCoupe;
-  pCoupe = vec2(${ca} * pCoupe.x - ${sa} * pCoupe.y, ${sa} * pCoupe.x + ${ca} * pCoupe.y);
-  float tH = (pCoupe.x ${sens > 0 ? '+' : '-'} pCoupe.y) * ${(1 / ESP_HACHURES).toFixed(3)};
-  float wH = fwidth(tH), fH = fract(tH), dH = min(fH, 1.0 - fH);
-  float ligne = (1.0 - smoothstep(0.12 - wH, 0.12 + wH, dH)) * (1.0 - smoothstep(0.1, 0.22, wH * uPxCss)); // (effacées : en hachures par pixel CSS)
+  // hachures fines à 45° à l'écran (axes de la caméra), pas borné en pixels (hachuresCoupe)
+  float ligne = hachuresCoupe(axesEcran(vec3(pCoupe, 0.0)), uSensH, uPasH, uPxCss);
   // trait de contour de la tranche (encre) : là où la surface de la pièce traverse un plan de coupe (bords de la tranche),
   // sur un pixel et demi (CSS) de part et d'autre : la distance au plan, divisée par sa variation d'un pixel à l'autre,
   // donne la distance au bord en pixels. Plans de coupe : celui du trou, et ceux qui rognent l'overshot à l'alésage (vue
@@ -111,14 +177,14 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null) {
   vec3 cOeil = sqrt(max(diffuseColor.rgb, vec3(0.0)));
   float clair = smoothstep(${TR_SOMBRE.toFixed(3)}, ${TR_CLAIR.toFixed(3)}, dot(cOeil, vec3(0.2126, 0.7152, 0.0722)));
   if (!gl_FrontFacing) {
-    // tranche : pièce claire, sa vraie teinte à peine éclaircie (0,12, comme avant) ; pièce sombre, relevée à l'œil et
-    // contrastée (pente > 1) : éclaircie sans écraser ce qui la sépare de ses voisines (l'oxyde noir de l'arrache-carotte
-    // reste nettement plus sombre que l'acier sombre de son boîtier et de l'alésoir, le charbon de la matrice entre les deux)
+    // tranche : teinte propre de la pièce (bas du carottier, TRANCHES), unie comme sur un dessin ; sinon, pièce claire :
+    // sa vraie teinte à peine éclaircie (0,12) ; pièce sombre : relevée à l'œil et contrastée (pente > 1)
     vec3 tClaire = mix(diffuseColor.rgb, vec3(1.0), 0.12);
     vec3 tSombre = min(${LEVE_SOMBRE.toFixed(3)} + ${PENTE_SOMBRE.toFixed(3)} * cOeil, vec3(1.0)); tSombre *= tSombre;
-    diffuseColor.rgb = mix(tSombre, tClaire, clair);
-    // hachures : sombres sur une tranche claire, claires sur une tranche sombre
-    diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.5 * ligne), mix(diffuseColor.rgb, vec3(1.0), ${HACH_CLAIRES.toFixed(3)} * ligne), 1.0 - clair);
+    diffuseColor.rgb = mix(mix(tSombre, tClaire, clair), uTranche.rgb, uTranche.a);
+    if (uClairT >= 0.0) clair = uClairT;
+    // hachures : sombres sur une tranche claire, claires sur une tranche sombre ; discrètes
+    diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - ${HACH_SOMBRES.toFixed(2)} * ligne), mix(diffuseColor.rgb, vec3(1.0), ${HACH_CLAIRES.toFixed(2)} * ligne), 1.0 - clair);
     normal = normalize((viewMatrix * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
     metalnessFactor *= 0.3; roughnessFactor = max(roughnessFactor, 0.6);
     #ifdef USE_CLEARCOAT
@@ -131,6 +197,197 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null) {
   metalnessFactor *= 1.0 - encre * (1.0 - clair);`)
       .replace('radiance *= uSurfEnv;', 'radiance *= gl_FrontFacing ? uSurfEnv : 1.0;'); // tranche : reflets du studio sans gain
   };
-  m.customProgramCacheKey = () => `${cle}-coupe-trou-${sens}-encre-noirceur`;
+  m.customProgramCacheKey = () => `${cle}-coupe-trou-encre-noirceur-h2`;
   return m;
+}
+
+// ---------------------------------------------------------------- contour de la section (bas du carottier)
+// Trait net et fin tout autour de la section de chaque pièce du bas du carottier, comme sur un dessin technique, y compris
+// là où deux pièces se touchent et aux bouts de la pièce (là, la tranche, vue de face, n'a pas de bord que le programme de
+// la matière puisse voir) : la section exacte de la pièce par le plan de coupe (z = 0), calculée sur ses triangles
+// (repère de la pièce), dessinée en rubans d'épaisseur constante à l'écran. Section recalculée seulement quand la pièce
+// tourne autour de l'axe du trou (couronne, alésoir pendant le forage) : une pièce qui glisse le long du trou garde sa
+// section, seule sa place change. Sombre sur une tranche claire, claire sur une tranche sombre. Toutes les pièces en un
+// seul dessin (repère du monde) : un programme et un appel de dessin de plus.
+const LARGEUR_CONTOUR = 2; // pixels CSS (valeur non validée, à l'œil)
+const ENCRE = { sombre: 0x1b1e22, claire: 0xeef0f2 }; // (valeurs non validées, à l'œil)
+
+const matContour = new THREE.ShaderMaterial({
+  uniforms: { uLarg: { value: LARGEUR_CONTOUR }, uPxCss: PX_CSS, uEcran: { value: new THREE.Vector2(1, 1) } },
+  vertexShader: `attribute vec3 aAutre;
+attribute vec2 aCote;
+attribute vec4 aCouleur;
+uniform float uLarg;
+uniform float uPxCss;
+uniform vec2 uEcran;
+varying vec4 vCouleur;
+void main() {
+  // rapproché de la caméra de 0,3 % : devant la tranche qu'il borde (elle est dans le plan ou derrière), mais toujours
+  // derrière ce qui est devant le plan (la carotte entière)
+  vec4 ma = modelViewMatrix * vec4(position, 1.0), mb = modelViewMatrix * vec4(aAutre, 1.0);
+  ma.xyz *= 0.997; mb.xyz *= 0.997;
+  vec4 a = projectionMatrix * ma, b = projectionMatrix * mb;
+  vec2 sa = a.xy / a.w * 0.5 * uEcran, sb = b.xy / b.w * 0.5 * uEcran; // pixels du rendu
+  vec2 d = sa - sb; float l = length(d);
+  d = l > 1e-4 ? d / l : vec2(1.0, 0.0);
+  float w = uLarg * uPxCss * 0.5;
+  // demi-largeur de part et d'autre (aCote.x), et autant au-delà du bout (jointure des segments)
+  sa += (vec2(-d.y, d.x) * aCote.x + d * aCote.y) * w;
+  a.xy = sa / (0.5 * uEcran) * a.w;
+  gl_Position = a;
+  // de loin (section de quelques pixels) : il s'efface, comme l'encre des tranches (E_TRANCHE sous 3 à 6 pixels CSS)
+  float mPx = a.w / max(projectionMatrix[1][1] * 0.5 * uEcran.y, 1e-6) * uPxCss;
+  vCouleur = vec4(aCouleur.rgb, aCouleur.a * smoothstep(3.0, 6.0, ${E_TRANCHE.toFixed(4)} / max(mPx, 1e-7)));
+}`,
+  fragmentShader: `varying vec4 vCouleur;
+void main() {
+  if (vCouleur.a < 0.01) discard;
+  gl_FragColor = vCouleur;
+  #include <colorspace_fragment>
+}`,
+  transparent: true, depthTest: true, depthWrite: false, toneMapped: false,
+});
+
+// Place des sections dans le tampon de gabarit (stencil, bit GABARIT_BAS) : l'eau bleue y passe plus discrète (coupe.js),
+// pour ne pas voiler les pièces. Éventail de triangles depuis un même point vers chaque segment de la section, dessiné sans
+// couleur ni profondeur, gabarit inversé à chaque passage : un pixel couvert un nombre impair de fois est dans la section
+// (règle pair-impair, sans avoir à refermer les contours). Seule la section compte : par l'écart ou entre les tubes, on voit
+// le fond des pièces (leur moitié arrière), qui ne doit pas éteindre l'eau. Un programme et un appel de dessin de plus.
+export const GABARIT_BAS = 1;
+const matPlace = new THREE.MeshBasicMaterial({
+  colorWrite: false, depthWrite: false, depthTest: false, side: THREE.DoubleSide,
+  stencilWrite: true, stencilRef: GABARIT_BAS, stencilWriteMask: GABARIT_BAS, stencilFunc: THREE.AlwaysStencilFunc,
+  stencilFail: THREE.KeepStencilOp, stencilZFail: THREE.KeepStencilOp, stencilZPass: THREE.InvertStencilOp,
+});
+
+/** Section de mesh par le plan z = 0 du monde, en segments [ax, ay, az, bx, by, bz] (repère de la pièce). */
+function section(mesh) {
+  const e = mesh.matrixWorld.elements;
+  // z du monde d'un point de la pièce : az x + bz y + cz z + dz ; plan pris à 0,1 mm devant z = 0 : les pièces de
+  // révolution ont des sommets juste dans le plan (méridiens à 0 et 180°), où le signe ne se décide pas
+  const az = e[2], bz = e[6], cz = e[10], dz = e[14] - 1e-4;
+  const pos = mesh.geometry.attributes.position, idx = mesh.geometry.index;
+  const nT = idx ? idx.count / 3 : pos.count / 3;
+  const P = [0, 0, 0, 0, 0, 0, 0, 0, 0], zv = [0, 0, 0], seg = [];
+  for (let t = 0; t < nT; t++) {
+    for (let k = 0; k < 3; k++) {
+      const v = idx ? idx.getX(3 * t + k) : 3 * t + k;
+      const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+      P[3 * k] = x; P[3 * k + 1] = y; P[3 * k + 2] = z;
+      zv[k] = az * x + bz * y + cz * z + dz;
+    }
+    const s0 = zv[0] > 0, s1 = zv[1] > 0, s2 = zv[2] > 0;
+    if (s0 === s1 && s1 === s2) continue;
+    const pts = [];
+    for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
+      if ((zv[i] > 0) === (zv[j] > 0)) continue;
+      const f = zv[i] / (zv[i] - zv[j]);
+      pts.push(P[3 * i] + (P[3 * j] - P[3 * i]) * f, P[3 * i + 1] + (P[3 * j + 1] - P[3 * i + 1]) * f, P[3 * i + 2] + (P[3 * j + 2] - P[3 * i + 2]) * f);
+    }
+    if (pts.length === 6) seg.push(pts);
+  }
+  return seg;
+}
+
+/** Contours des sections : ajouter(mesh) pour chaque pièce du bas (matière de catalogue avec teinte de tranche) ;
+ *  objets : le trait et la place (à mettre dans la scène, repère du monde) ; maj(renderer) à chaque image, avant le rendu. */
+export function creerContours() {
+  const suivis = [], parMesh = new Map();
+  let vusDerniers = new Set();
+  const gTrait = new THREE.BufferGeometry(), gPlace = new THREE.BufferGeometry();
+  const trait = new THREE.Mesh(gTrait, matContour), place = new THREE.Mesh(gPlace, matPlace);
+  for (const o of [trait, place]) { o.frustumCulled = false; o.matrixAutoUpdate = false; o.userData.contour = true; o.visible = false; }
+  trait.renderOrder = 6; // après l'eau (renderOrder 5, sans test de profondeur) : le contour reste net par-dessus
+  let cap = 0, cleTout = '';
+  const ecran = new THREE.Vector2(), _v = new THREE.Vector3(), _w = new THREE.Vector3();
+  /** mesh : pièce coupée (son contour suit ses mouvements). */
+  function ajouter(mesh) {
+    const tr = mesh.material?.userData?.tranche;
+    if (!tr || !mesh.geometry?.attributes.position) return;
+    const c = new THREE.Color(tr.clair ? ENCRE.sombre : ENCRE.claire);
+    suivis.push({ mesh, couleur: [c.r, c.g, c.b], cle: null, seg: [], w: null });
+    parMesh.set(mesh, suivis[suivis.length - 1]);
+  }
+  /** Vrai si le point p (repère du monde, dans le plan de coupe) tombe dans la section vue d'une pièce de obj
+   *  (règle pair-impair sur les segments de la dernière image ; faux si aucune pièce de obj n'est suivie et vue). */
+  function dedans(obj, p) {
+    let ok = false;
+    obj.traverse((m) => {
+      const s = !ok && parMesh.get(m);
+      if (!s || !vusDerniers.has(s) || !s.w) return;
+      let n = 0;
+      const w = s.w;
+      for (let j = 0; j < w.length; j += 4) {
+        const ay = w[j + 1], by = w[j + 3];
+        if ((ay > p.y) === (by > p.y)) continue;
+        if (w[j] + ((p.y - ay) * (w[j + 2] - w[j])) / (by - ay) > p.x) n++;
+      }
+      if (n % 2) ok = true;
+    });
+    return ok;
+  }
+  /** Agrandit les tampons à n segments au moins. */
+  function capacite(n) {
+    if (n <= cap) return;
+    cap = Math.ceil(n * 1.3) + 16;
+    const dyn = (k) => new THREE.BufferAttribute(new Float32Array(cap * k), k === 16 ? 4 : 3).setUsage(THREE.DynamicDrawUsage);
+    gTrait.setAttribute('position', dyn(12));
+    gTrait.setAttribute('aAutre', dyn(12));
+    gTrait.setAttribute('aCouleur', dyn(16));
+    const cote = new Float32Array(cap * 8), ix = new Uint32Array(cap * 6);
+    for (let i = 0; i < cap; i++) {
+      cote.set([1, 1, -1, 1, 1, 1, -1, 1], i * 8); // (bout : vers le dehors du segment, aCote.y = 1 aux deux bouts)
+      ix.set([4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 1, 4 * i + 3, 4 * i + 2], i * 6);
+    }
+    gTrait.setAttribute('aCote', new THREE.BufferAttribute(cote, 2));
+    gTrait.setIndex(new THREE.BufferAttribute(ix, 1));
+    gPlace.setAttribute('position', dyn(9));
+  }
+  /** À chaque image : sections des pièces vues (recalculées si la pièce a tourné), placées dans le repère du monde. */
+  function maj(renderer) {
+    renderer.getDrawingBufferSize(ecran);
+    matContour.uniforms.uEcran.value.copy(ecran);
+    let n = 0, cle = '';
+    const vus = [];
+    for (const s of suivis) {
+      let vu = s.mesh.material.visible !== false && s.mesh.material.opacity > 0.01;
+      for (let o = s.mesh; o && vu; o = o.parent) if (!o.visible) vu = false;
+      if (!vu) continue;
+      s.mesh.updateWorldMatrix(true, false);
+      const e = s.mesh.matrixWorld.elements;
+      // section inchangée tant que la pièce ne tourne pas (le plan, vu de la pièce, ne dépend que de ces termes)
+      const k = `${e[2].toFixed(5)},${e[6].toFixed(5)},${e[10].toFixed(5)},${e[14].toFixed(5)}`;
+      if (k !== s.cle) { s.cle = k; s.seg = section(s.mesh); }
+      vus.push(s);
+      n += s.seg.length;
+      cle += `${e.map((v) => v.toFixed(5)).join(',')}|${s.mesh.material.opacity.toFixed(2)};`;
+    }
+    vusDerniers = new Set(vus);
+    trait.visible = place.visible = n > 0;
+    if (!n || cle === cleTout) return; // rien n'a bougé : tampons gardés
+    cleTout = cle;
+    capacite(n);
+    const p = gTrait.attributes.position.array, o = gTrait.attributes.aAutre.array, col = gTrait.attributes.aCouleur.array, q = gPlace.attributes.position.array;
+    let i = 0;
+    for (const s of vus) {
+      const M = s.mesh.matrixWorld, [r, g, b] = s.couleur, a = s.mesh.material.opacity;
+      if (!s.w || s.w.length !== s.seg.length * 4) s.w = new Float32Array(s.seg.length * 4);
+      let j = 0;
+      for (const sg of s.seg) {
+        _v.set(sg[0], sg[1], sg[2]).applyMatrix4(M); _w.set(sg[3], sg[4], sg[5]).applyMatrix4(M);
+        p.set([_v.x, _v.y, _v.z, _v.x, _v.y, _v.z, _w.x, _w.y, _w.z, _w.x, _w.y, _w.z], i * 12);
+        s.w[j++] = _v.x; s.w[j++] = _v.y; s.w[j++] = _w.x; s.w[j++] = _w.y; // (pour dedans)
+        o.set([_w.x, _w.y, _w.z, _w.x, _w.y, _w.z, _v.x, _v.y, _v.z, _v.x, _v.y, _v.z], i * 12);
+        col.set([r, g, b, a, r, g, b, a, r, g, b, a, r, g, b, a], i * 16);
+        // éventail : depuis le premier point de la pièce (chaque pièce a le sien : parité propre à chaque section)
+        if (sg === s.seg[0]) s.c = [_v.x, _v.y, _v.z];
+        q.set([s.c[0], s.c[1], s.c[2], _v.x, _v.y, _v.z, _w.x, _w.y, _w.z], i * 9);
+        i++;
+      }
+    }
+    for (const at of [gTrait.attributes.position, gTrait.attributes.aAutre, gTrait.attributes.aCouleur, gPlace.attributes.position]) at.needsUpdate = true;
+    gTrait.setDrawRange(0, n * 6);
+    gPlace.setDrawRange(0, n * 3);
+  }
+  return { ajouter, maj, dedans, objets: [trait, place], get nombre() { return suivis.length; } };
 }
