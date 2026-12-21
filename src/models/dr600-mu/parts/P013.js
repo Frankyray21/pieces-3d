@@ -4,12 +4,13 @@
 // de chaque côté articulés sur la barre faîtière (charnière piano) — #1 (rep. 2 à gauche, 4 à droite) à l'avant,
 // #2 (rep. 3 et 5) à l'arrière, échancré contre le compartiment moteur — et plaque de fond FP0126 (rep. 11) contre
 // l'arceau. Les flancs des volets s'arrêtent au-dessus des garde-boue et des coffres latéraux (Y_BAS).
-// Capot de la table : cadre en tube GP0063 (rep. 9), capot #1 FA028 (rep. 6 : pente arrière, dessus et flanc droit),
-// capot #2 FP0122 (rep. 7 : flanc gauche et son retour en pente), capot #3 FP0113 (rep. 8 : tôle de fond à bords
+// Capot de la table, à deux niveaux (couverture, p. 13) : cadre en tube à marche GP0063 (rep. 9), capot #1 FA028
+// (rep. 6 : moitié droite, basse), capot #2 FP0122 (rep. 7 : moitié gauche, haute, et la tôle de la marche), capot #3 FP0113 (rep. 8 : tôle de fond à bords
 // relevés) et plaque GP0096 (rep. 10) à l'autre bout.
 // Cotes : enveloppes CAPOTS de ../layout.js [mesure couverture et p. 2] ; découpe des tôles [mesure p. 13] ;
 // épaisseurs [estimé]. Éclaté comme la p. 13.
 import { CAPOTS } from '../layout.js';
+import { charniere, tetesVis } from './_compartiment.js';
 import { arc, band, rect, profilX, profilY, profilZ, boxAt } from '../../dr1500-u/parts/_structure.js';
 
 const Y = 'yellow';
@@ -28,7 +29,10 @@ export default function P013(api) {
   const volet = (s, xa, xb, echancre) => {
     const g = [profilX(api, band(demi, EP).map(([z, y]) => [s * z, y]), [], xb - xa, (xa + xb) / 2, Y)];
     // Charnière piano le long de la barre faîtière et patte de verrou au bas du flanc.
-    g.push(S.cyl(0.006, xb - xa - 0.04, 'steel', { axis: 'x', pos: [(xa + xb) / 2, ym + 0.004, s * 0.014] }));
+    g.push(charniere(S, 'x', xb - xa - 0.03, [(xa + xb) / 2, ym + 0.003, s * 0.03], 'z', { l: 0.044 }));
+    // Poignée noire sur le flanc, près du bout avant (couverture).
+    const zh = s * (C.z + 0.002), xh = xb - 0.17, yh = ye - 0.17;
+    if (s > 0) g.push(S.tube([[xh, yh, zh], [xh, yh, zh + s * 0.035], [xh + 0.12, yh, zh + s * 0.035], [xh + 0.12, yh, zh]], 0.007, 'black', { sharp: true, tension: 0.1, seg: 20, radial: 8 }), S.box(0.02, 0.03, 0.006, 'black', { r: 0.002, pos: [xh, yh, zh] }), S.box(0.02, 0.03, 0.006, 'black', { r: 0.002, pos: [xh + 0.12, yh, zh] }));
     g.push(profilZ(api, [[-0.025, 0], [0.025, 0], [0.012, -0.035], [-0.012, -0.035]], [[0, -0.02, 0.005]], EP, s * (C.z + EP / 2), Y).translateX(xb - 0.15).translateY(Y_BAS));
     void echancre;
     return S.group(g);
@@ -53,7 +57,7 @@ export default function P013(api) {
     const gd = S.group(dessus);
     gd.rotation.x = s * pente;
     gd.position.set(0, ym + EP / 2 + 0.012 * Math.tan(pente), 0);
-    return S.group(flanc, gd, S.cyl(0.006, xb - xe - 0.02, 'steel', { axis: 'x', pos: [(xe + xb) / 2, ym + 0.004, s * 0.014] }));
+    return S.group(flanc, gd, charniere(S, 'x', xb - xe - 0.02, [(xe + xb) / 2, ym + 0.003, s * 0.03], 'z', { l: 0.044 }));
   };
   api.part('3', volet2(-1), [-0.35, 0.3, -0.7]);
   api.part('5', volet2(1), [-0.35, 0.3, 0.7]);
@@ -64,24 +68,36 @@ export default function P013(api) {
   // ---- Capot de la table coulissante ----------------------------------------------------------------------------
   const T = CAPOTS.table, xp = T.x0 + 0.3; // haut de la pente arrière [mesure couverture]
   const yb = T.y0 + 0.02, yt = T.top;
-  // 9 — Cadre en tube : rectangle du dessus, deux arceaux, quatre pieds.
-  const rt = 0.011, zi = T.z - 0.025, xa = xp + 0.02, xb = T.x1 - 0.03, yc = yt - 0.02;
-  const tb = (pts) => S.tube(pts, rt, Y, { sharp: true, tension: 0.05, seg: 24 });
+  // Deux niveaux (couverture et p. 13) : moitié gauche (−Z) haute, contre le mât ; moitié droite (+Z) plus basse.
+  const yd = yt - 0.115, zm = 0.03; // dessus de la moitié droite et ligne de la marche
+  // 9 — Cadre en tube : deux arceaux à marche, lisses du dessus, quatre pieds, jambes de la pente.
+  const rt = 0.011, zi = T.z - 0.025, xa = xp + 0.02, xb = T.x1 - 0.03, yc = yt - 0.02, ycd = yd - 0.02;
+  const tb = (pts) => S.tube(pts, rt, Y, { sharp: true, tension: 0.05, seg: 24, radial: 8 });
+  const arceauT = (x) => tb([[x, yb, -zi], [x, yc, -zi], [x, yc, zm - 0.02], [x, ycd, zm - 0.02], [x, ycd, zi], [x, yb, zi]]);
   api.part('9', S.group(
-    ...[-1, 1].map((s) => tb([[xa, yb, s * zi], [xa, yc, s * zi], [xb, yc, s * zi], [xb, yb, s * zi]])),
-    tb([[xa, yc, -zi], [xa, yc, zi]]), tb([[xb, yc, -zi], [xb, yc, zi]]), tb([[(xa + xb) / 2, yc, -zi], [(xa + xb) / 2, yc, zi]]),
-    ...[-1, 1].map((s) => tb([[T.x0 + 0.04, yb, s * zi], [xa, yc, s * zi]])),
+    arceauT(xa), arceauT(xb),
+    ...[[-zi, yc], [zm - 0.02, yc], [zi, ycd]].map(([z, y]) => tb([[xa, y, z], [xb, y, z]])),
+    tb([[T.x0 + 0.04, yb, -zi], [xa, yc, -zi]]), tb([[T.x0 + 0.1, yb, zi], [xa, ycd, zi]]),
   ), [0, 0.3, 0]);
-  // 6 — Capot #1 : pente arrière, dessus et flanc droit d'une seule tôle pliée.
-  const lignePente = [[T.x0, yb], [xp, yt], [T.x1, yt]];
+  // 6 — Capot #1 (droite, bas) : pente arrière, dessus et flanc d'une seule tôle pliée, bord rabattu ; les trous de
+  // la plaque perforée se voient au bout avant du flanc (couverture).
+  const ligneD = [[T.x0 + 0.06, yb], [xp, yd], [T.x1, yd]], larg = T.z - zm;
+  const trous = [];
+  for (let i = 0; i < 5; i++) for (let k = 0; k < 4; k++) trous.push([T.x1 - 0.03 - i * 0.026, yd - 0.03 - k * 0.026, i === 1 && k === 3 ? 0.009 : 0.006]);
   api.part('6', S.group(
-    profilZ(api, band(lignePente, -EP), [], 2 * T.z, 0, Y),
-    profilZ(api, [[T.x0, yb], [xp, yt], [T.x1, yt], [T.x1, yb]], [], EP, T.z - EP / 2, Y),
+    S.at(profilZ(api, band(ligneD, -EP), [], larg, 0, Y), [0, 0, zm + larg / 2]),
+    profilZ(api, [[T.x0 + 0.06, yb], [xp, yd], [T.x1, yd], [T.x1, yb]], trous, EP, T.z - EP / 2, Y),
+    S.at(profilZ(api, band([[xp, yd + 0.002], [T.x1 + 0.012, yd + 0.002]], 0.004), [], larg + 0.018, 0, Y), [0, 0, zm + larg / 2 + 0.009]),
+    boxAt(api, [xp, yd - 0.014, T.z + 0.003], [T.x1 + 0.012, yd + 0.004, T.z + 0.007], Y, 0),
+    tetesVis(S, [[xp + 0.04, yb + 0.04, T.z + 0.003], [T.x1 - 0.17, yb + 0.04, T.z + 0.003], [xp + 0.04, yd - 0.035, T.z + 0.003]], 'z'),
   ), [0, 0.6, 0.15]);
-  // 7 — Capot #2 : flanc gauche, retour plié le long de la pente, encoche au bas (passage de la table).
+  // 7 — Capot #2 (gauche, haut) : flanc, dessus, retour en pente et tôle de la marche, encoche au bas.
+  const ligneG = [[T.x0, yb], [xp, yt], [T.x1, yt]], largG = T.z + zm;
   api.part('7', S.group(
-    profilZ(api, [[T.x0, yb], [xp, yt - 0.004], [T.x1, yt - 0.004], [T.x1, yb + 0.09], [T.x1 - 0.12, yb + 0.09], [T.x1 - 0.12, yb]], [], EP, -(T.z - EP / 2), Y),
-    profilZ(api, band([[T.x0 + 0.01, yb - 0.004], [xp, yt - 0.012]], -EP), [], 0.06, -(T.z - 0.03), Y),
+    profilZ(api, [[T.x0, yb], [xp, yt - 0.003], [T.x1, yt - 0.003], [T.x1, yb + 0.09], [T.x1 - 0.12, yb + 0.09], [T.x1 - 0.12, yb]], [], EP, -(T.z - EP / 2), Y),
+    S.at(profilZ(api, band(ligneG, -EP), [], largG, 0, Y), [0, 0, zm - largG / 2]),
+    profilZ(api, [[T.x0, yb], [xp, yt - 0.003], [T.x1, yt - 0.003], [T.x1, yb], [T.x0 + 0.06, yb]], [], EP, zm - EP / 2, Y),
+    tetesVis(S, [[xp + 0.04, yb + 0.05, -T.z - 0.003], [T.x1 - 0.16, yb + 0.05, -T.z - 0.003], [xp + 0.04, yt - 0.04, -T.z - 0.003], [T.x1 - 0.04, yt - 0.04, -T.z - 0.003]], 'z'),
   ), [-0.2, 0.15, -0.6]);
   // 8 — Capot #3 : tôle de fond sous le cadre, bords relevés sur les côtés.
   api.part('8', S.group(
@@ -89,7 +105,7 @@ export default function P013(api) {
     ...[-1, 1].map((s) => boxAt(api, [T.x0 + 0.02, T.y0 + 0.012, s * (T.z - 0.01)], [T.x1 - 0.02, T.y0 + 0.05, s * (T.z - 0.01 - EP)], Y, 0)),
   ), [0, -0.25, 0.25]);
   // 10 — Plaque du bout (« Rear Slide Plate Hood ») : ferme le capot à l'opposé de la pente, coin supérieur arrondi.
-  api.part('10', profilX(api, [[-T.z, yb], [T.z, yb], [T.z, yt - 0.03], ...arc([T.z - 0.03, yt - 0.03], 0.03, 0, Math.PI / 2, 6).slice(1), [-T.z, yt]], [], EP, T.x1 - EP / 2, Y), [0.45, 0, 0]);
+  api.part('10', profilX(api, [[-T.z, yb], [T.z, yb], [T.z, yd - 0.03], ...arc([T.z - 0.03, yd - 0.03], 0.03, 0, Math.PI / 2, 6).slice(1), [zm, yd], [zm, yt], [-T.z, yt]], [], EP, T.x1 - EP / 2, Y), [0.45, 0, 0]);
 
   return { view: { dir: [0.6, 0.6, 0.75] } };
 }
