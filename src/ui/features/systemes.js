@@ -54,7 +54,7 @@ export default {
         <p class="sysx-pmeta"><span class="mono">${esc(badge(a.sheet))}</span> · ${a.parts.length} ligne${a.parts.length > 1 ? 's' : ''} · isolé dans « ${esc(eq.assemblies.get(st.from).titleFr)} »</p>
         <div class="sysx-pbtns">
           <button type="button" class="btn" data-go="${esc(st.target)}">${icon('liste', { size: 15 })}Ouvrir l’assemblage</button>
-          <button type="button" class="btn" data-page="${esc(a.sheet)}">${icon('page', { size: 15 })}Page du ${eq.docWord}</button>
+          ${a.page ? `<button type="button" class="btn" data-page="${esc(a.page)}">${icon('page', { size: 15 })}Page du ${eq.docWord}</button>` : ''}
           <button type="button" class="btn" data-sysx-act="all">${icon('cube', { size: 15 })}Tout afficher</button>
         </div>
         ${a.note ? `<p class="sysx-note">${esc(a.note)}</p>` : ''}

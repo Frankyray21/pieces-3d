@@ -988,6 +988,7 @@ function showSheets(sheets) {
 
 /** Message à la place d'une page absente de cette publication (version allégée). */
 function missingPage(s, extra = '') {
+  if (navigator.onLine === false && location.href.startsWith(SITE)) return `<p class="missing">La page ${s} n'est pas gardée sur cet appareil. Une page ouverte une fois avec du réseau reste ensuite consultable hors ligne.${extra}</p>`;
   const full = location.href.startsWith(SITE) ? '' : ` <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">Voir la version complète du site</a>.`;
   return `<p class="missing">La page ${s} n'est pas incluse dans cette version du site.${extra}${full}</p>`;
 }
@@ -1041,7 +1042,7 @@ function renderRail() {
     <div><h2>${esc(eq.labels?.documents || 'Schémas et listes')}</h2><ul class="tree">${docs}</ul></div>
     <div><h2>${eq.docWord === 'catalogue' ? 'Catalogue' : 'Manuel'}</h2><ul class="tree">
       <li><button type="button" class="node ${cur === 'controle' ? 'cur' : ''}" data-go="controle"><span class="sheet">QC</span><span class="t">Contrôle des listes</span><span class="n">${errors ? `<span class="alert">${errors}</span> / ` : ''}${eq.issues.length}</span></button></li>
-      <li><button type="button" class="node" data-page="${eq.sheetId(1)}"><span class="sheet">PDF</span><span class="t">Pages du ${eq.docWord} (${eq.document.sheets})</span><span class="n"></span></button></li>
+      ${eq.document.sheets ? `<li><button type="button" class="node" data-page="${eq.sheetId(1)}"><span class="sheet">PDF</span><span class="t">Pages du ${eq.docWord} (${eq.document.sheets})</span><span class="n"></span></button></li>` : ''}
     </ul></div>
     <details class="more"><summary>Fiche technique</summary>
       <dl class="specs">${eq.specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
@@ -1052,8 +1053,12 @@ function renderRail() {
 function renderTitleblock(asm) {
   const eq = S.eq;
   const ref = eq.document.reference.split(',')[0];
+  // Numéro du dessin : « P15125-MRI-F05-03 » au manuel des Cubex (feuille, puis révision) ; ailleurs, la référence du
+  // document et la page, sans composer un numéro qui n'existe pas.
+  const rev = /révision\s+(\d+)/i.exec(eq.document.reference)?.[1];
+  const dessin = rev && asm.page ? `${esc(ref)}-${asm.page}-${rev}` : [esc(ref), badge(asm.sheet)].filter(Boolean).join(' · ');
   $('#titleblock').innerHTML = `
-    <button type="button" class="tb-page" data-page="${asm.sheet}" title="Ouvrir la page ${asm.sheet} du ${eq.docWord}">
+    <button type="button" class="tb-page" ${asm.page ? `data-page="${asm.page}" title="Ouvrir la page ${asm.page} du ${eq.docWord}"` : 'disabled'}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14.5 2.5V7H19"/><path d="M9 11h7M9 14h7M9 17h4.5"/></svg>
       <strong>${badge(asm.sheet)}</strong><small>${eq.docWord === 'catalogue' ? 'Catalogue' : 'Manuel'}</small>
     </button>
@@ -1063,7 +1068,7 @@ function renderTitleblock(asm) {
     <div class="wide"><span class="k">Titre</span><span class="v">${esc(asm.title)}</span></div>
     <div${eq.document.date ? '' : ' class="wide"'}><span class="k">${eq.docWord === 'catalogue' ? 'Page' : 'Feuille'}</span><span class="v">${badge(asm.sheet)} · ${asm.parts.length} lignes</span></div>
     ${eq.document.date ? `<div><span class="k">Préparé</span><span class="v">${esc(eq.document.date)}</span></div>` : ''}
-    <div class="wide"><span class="v dwg">${asm.pn ? `${esc(asm.pn)}${asm.rev ? ` rév. ${esc(asm.rev)}` : ''}` : `${esc(ref)}-${asm.sheet}${eq.docWord === 'catalogue' ? '' : '-03'}`}</span></div>
+    <div class="wide"><span class="v dwg">${asm.pn ? `${esc(asm.pn)}${asm.rev ? ` rév. ${esc(asm.rev)}` : ''}` : dessin}</span></div>
     </div>`;
 }
 
@@ -1275,7 +1280,8 @@ function openPage(sheet) {
     modalLayer = host.historyLayer(() => closePage({ fromHistory: true }));
     $('#shell').inert = true;
   }
-  const n = eq.document.sheets;
+  // Pages ajoutées après le manuel (DR1500-U : P026, photo de la console) : comptées aussi.
+  const n = Math.max(eq.document.sheets, ...Object.keys(eq.sheetTitles).map((x) => parseInt(x.replace(/^\D+/, ''), 10) || 0));
   const num = Math.min(n, Math.max(1, parseInt(sheet.replace(/^\D+/, ''), 10) || 1));
   const s = eq.sheetId(num);
   const owner = eq.sheetOwner.get(s);
@@ -1453,7 +1459,7 @@ function bindChrome() {
     clearTimeout(relayout);
     relayout = setTimeout(fitHome, 250);
   }).observe($('#stage'));
-  $('#btn-page').addEventListener('click', () => { if (isAsmView()) openPage(S.view.id); });
+  $('#btn-page').addEventListener('click', () => { const page = isAsmView() && S.eq.assemblies.get(S.view.id).page; if (page) openPage(page); });
 
   // Vue en coupe
   $('#btn-section').addEventListener('click', () => setSection({ on: !S.section.on, scope: S.section.on ? S.section.scope : 'all' }));

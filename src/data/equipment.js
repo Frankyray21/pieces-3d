@@ -51,6 +51,26 @@ function dedupe(parts) {
   });
 }
 
+/**
+ * Page du manuel à ouvrir pour un assemblage. Son identifiant n'est pas toujours celui d'une page : modèle bâti d'après
+ * des plans ou des photos (Cubex 6200 : « P04 », le réservoir, est dessiné en F10 et F11). C'est alors la première de
+ * ses pages (« sheets ») ; null s'il n'en a aucune.
+ */
+export function assemblyPage(a, id, titles = {}) {
+  if (a.sheet && a.sheet in titles) return a.sheet;
+  const sheets = (a.sheets || []).filter((s) => s in titles);
+  if (sheets.length && !sheets.includes(id)) return sheets[0];
+  return id in titles ? id : sheets[0] || null;
+}
+
+/** Page du manuel → assemblage ou document qui la contient : d'abord celui dont c'est la page, puis ses autres pages. */
+export function ownPages(eq, documents) {
+  const own = (s, id) => { if (s && !eq.sheetOwner.has(s)) eq.sheetOwner.set(s, id); };
+  for (const a of eq.assemblies.values()) own(a.page, a.id);
+  for (const a of eq.assemblies.values()) [...(a.sheets || []), ...(a.lists || [])].forEach((s) => own(s, a.id));
+  for (const d of documents) d.sheets.forEach((s) => own(s, d.id));
+}
+
 /** Tailles d'une ligne regroupées par numéro : [[n°, [N, N3]], [n°, [N2]]]. */
 export function sizeGroups(r) {
   const m = new Map();
@@ -80,7 +100,8 @@ function normalize(data) {
     const source = { type: 'assembly', id, sheet: id };
     const sheet = a.sheet || id;
     source.sheet = sheet;
-    const asm = { ...a, id, sheet, parts: dedupe(a.parts).map((r) => row(r, source)), parent: null, children: [] };
+    source.page = assemblyPage(a, id, data.sheetTitles);
+    const asm = { ...a, id, sheet, page: source.page, parts: dedupe(a.parts).map((r) => row(r, source)), parent: null, children: [] };
     eq.assemblies.set(id, asm);
   }
   for (const asm of eq.assemblies.values()) {
@@ -94,12 +115,10 @@ function normalize(data) {
     eq.rows.push(...asm.parts);
   }
   for (const asm of eq.assemblies.values()) asm.children.sort();
-  // Page du manuel → assemblage ou document qui la contient (dessins et listes).
-  const own = (sheet, id) => { if (!eq.sheetOwner.has(sheet)) eq.sheetOwner.set(sheet, id); };
-  for (const asm of eq.assemblies.values()) [asm.id, ...(asm.sheets || []), ...(asm.lists || [])].forEach((s) => own(s, asm.id));
-  for (const d of data.documents) d.sheets.forEach((s) => own(s, d.id));
+  ownPages(eq, data.documents);
   for (const d of data.documents) {
-    const source = { type: 'document', id: d.id, sheet: d.sheets[d.sheets.length - 1] };
+    const last = d.sheets[d.sheets.length - 1];
+    const source = { type: 'document', id: d.id, sheet: last, page: last };
     const doc = { ...d, parts: dedupe(d.parts).map((r) => row(r, source)) };
     eq.documents.set(d.id, doc);
     eq.rows.push(...doc.parts);

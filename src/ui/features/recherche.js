@@ -20,6 +20,7 @@
 import './recherche.css';
 import { systemOf } from '../systems.js';
 import { SECTEURS } from '../../data/vitrine.js';
+import { assemblyPage, ownPages } from '../../data/equipment.js';
 import { estUnite, numeroDe, typeDe } from '../../data/registre.js';
 
 /** Machines du catalogue des équipements (foreuses, power packs et compresseurs), dans son ordre. */
@@ -172,7 +173,7 @@ function prepare(data) {
   };
   for (const [id, a] of Object.entries(data.assemblies || {})) {
     const sheet = a.sheet || id;
-    eq.assemblies.set(id, { ...a, id, sheet, parts: rows(a.parts, { type: 'assembly', id, sheet }), parent: null, children: [] });
+    eq.assemblies.set(id, { ...a, id, sheet, page: assemblyPage(a, id, eq.sheetTitles), parts: rows(a.parts, { type: 'assembly', id, sheet }), parent: null, children: [] });
   }
   for (const asm of eq.assemblies.values()) {
     for (const p of asm.parts) {
@@ -183,10 +184,8 @@ function prepare(data) {
       }
     }
   }
-  const own = (s, id) => { if (!eq.sheetOwner.has(s)) eq.sheetOwner.set(s, id); };
-  for (const asm of eq.assemblies.values()) [asm.id, ...(asm.sheets || []), ...(asm.lists || [])].forEach((s) => own(s, asm.id));
+  ownPages(eq, data.documents || []);
   for (const d of data.documents || []) {
-    d.sheets.forEach((s) => own(s, d.id));
     eq.documents.set(d.id, { ...d, parts: rows(d.parts, { type: 'document', id: d.id, sheet: d.sheets[d.sheets.length - 1] }) });
   }
   return eq;
