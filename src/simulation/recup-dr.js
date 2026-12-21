@@ -318,7 +318,10 @@ export function creerRecupDR(ctx) {
     attente: true,
     // places du vidage (WK, PK) reculées de 6 cm des chaudières (à 12 cm, clés et tube remonté bras tendus : sonde de
     // la 6e vague) ; valeur non validée
-    ecartSeaux: 0.06 });
+    ecartSeaux: 0.06,
+    // (vague 6c) il descend la bouche dans la rangée le bassin déjà tourné vers elle : torsion du dos sous charge
+    // 17,6° → sous 15° (valeur non validée)
+    capDesc: -0.12 });
   vivant.add(vidage.objet);
   const vidEnCours = () => e.vid && e.etape >= 1 && e.etape <= 3;
 
