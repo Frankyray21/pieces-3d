@@ -18,13 +18,14 @@
 // « stingUpL », « stingDnL » pour celui de gauche, côté carrousel) sont
 // étiquetés dans les sous-ensembles ; la broche de la tête suit « spin » par
 // chemin (RULES : 8 → 4 → …).
+import { peint, HORS_ROUGE_STD } from '../../du311/peinture.js';
 import { FEED } from '../feed.js';
 import { body } from '../layout.js';
 import { STINGER_PLACES } from './P064.js';
 
 const IN = 0.0254;
 
-export default function P028(api) {
+function P028(api) {
   const { box, cyl, bolt, at, group } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const { tdY, AX } = FEED;
@@ -68,3 +69,5 @@ export default function P028(api) {
   P('24', api.sub('P140'), [0.4, 0.4, -0.2]);
   return { view: { dir: [1.0, 0.45, 1.3] } };
 }
+
+export default peint('P028', P028, HORS_ROUGE_STD);

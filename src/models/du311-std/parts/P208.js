@@ -32,6 +32,7 @@
 // de la pompe à eau et des électrovannes d'air) sont dessinés avec le
 // porteur (7).
 // Simulation : tout ce qui est en avant de l'articulation suit « front ».
+import { peint, HORS_ROUGE_STD } from '../../du311/peinture.js';
 import { M, body, flex } from '../layout.js';
 import { GR, PIPE, oilCooler } from './_fronta.js';
 import { PIPE314 } from './P314.js';
@@ -40,7 +41,7 @@ const IN = 0.0254;
 const FT = M.frameTop, FZ = M.frameZ;
 const SO = FZ + 0.015; // face extérieure des flancs du châssis avant (±0.495)
 
-export default function P208(api) {
+function P208(api) {
   const { THREE, S } = api;
   const { box, cyl, lathe, bolt, merged, extrude, enclosure, at, group } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -188,3 +189,5 @@ export default function P208(api) {
     ['chassis', 'chassis', 'chassis', ['chassis', 'front', 0.5], 'front', 'front', 'front'], 1.35 * IN, 'hose', { seg: 48 }), [0, 0.3, 0]);
   return { view: { dir: [1.0, 0.75, 1.25] } };
 }
+
+export default peint('P208', P208, HORS_ROUGE_STD);

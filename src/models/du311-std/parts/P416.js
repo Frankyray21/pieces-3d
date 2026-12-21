@@ -19,6 +19,7 @@
 //   boîte à bornes et anneau de levage ; arbre « sheave ».
 // - Support du transformateur (5) : console en tôle pliée 1/4 po boulonnée sur
 //   la face extérieure du flanc gauche, à l'avant du pont.
+import { peint, HORS_ROUGE_STD } from '../../du311/peinture.js';
 import { body } from '../layout.js';
 import { REEL, DRIVE } from '../reardeck.js';
 import { SHEAVE_AT } from './P418.js';
@@ -27,7 +28,7 @@ const IN = 0.0254;
 const FLOOR = 0.5; // dessus du plancher du pont
 const PAD = 0.531; // dessus de la semelle du moteur (P488 rep. 19)
 
-export default function P416(api) {
+function P416(api) {
   const { THREE, S } = api;
   const { box, cyl, ring, torus, lathe, tube, cable, bolt, merged, enclosure, at, group } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -169,3 +170,5 @@ export default function P416(api) {
   P('6', at(api.sub('P418'), SHEAVE_AT), [0, 0, -0.55]);
   return { view: { dir: [-1.1, 0.7, 1.0] } };
 }
+
+export default peint('P416', P416, HORS_ROUGE_STD);

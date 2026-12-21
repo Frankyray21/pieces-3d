@@ -14,6 +14,7 @@
 // 9, 10 — deux vis H 1 po × 3 3/4 et contre-écrous : butées réglables du cadre
 // dressé, vissées verticalement dans les caissons latéraux du châssis avant
 // de la glissière (P180), tête vers le haut sous les colonnes.
+import { peint, HORS_ROUGE_STD } from '../../du311/peinture.js';
 import { body } from '../layout.js';
 import { AC } from './_slide.js';
 
@@ -21,7 +22,7 @@ const IN = 0.0254;
 const COL_Z = 0.849; // faces extérieures des colonnes du cadre dressé (P170)
 const TVK_Z = 0.658; // faces d'appui des disques sur le TVK (P180)
 
-export default function P164(api) {
+function P164(api) {
   const { THREE, S } = api;
   const { bolt, nut, at } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -49,3 +50,5 @@ export default function P164(api) {
   }
   return { view: { dir: [1.0, 0.7, 1.2] } };
 }
+
+export default peint('P164', P164, HORS_ROUGE_STD);
