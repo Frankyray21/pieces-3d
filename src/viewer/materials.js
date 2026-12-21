@@ -64,10 +64,10 @@ const defs = {
   // rouge orangé des foreuses de Machines Roger (photo d'une DU311 devant l'atelier, 2026-12-04)
   rougeMRI: { ...PAINT, color: 0xd0421f },
   // Noir : gris très sombre verni ; les reflets du studio dessinent les faces.
-  black: { ...PAINT, color: 0x2c2e33, roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.16, fin: 'paintDark' },
-  rubber: { color: 0x1f2022, metalness: 0, roughness: 0.78, specularIntensity: 0.55, fin: 'rubber' },
+  black: { ...PAINT, color: 0x35363a, roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.16, fin: 'paintDark' },
+  rubber: { color: 0x282828, metalness: 0, roughness: 0.78, specularIntensity: 0.55, fin: 'rubber' },
   // Caoutchouc de pneu : noir de carbone mat (gomme moulée, pas de vernis), reflets étouffés.
-  pneu: { color: 0x19191a, metalness: 0, roughness: 0.9, specularIntensity: 0.32, fin: 'rubber' },
+  pneu: { color: 0x252423, metalness: 0, roughness: 0.9, specularIntensity: 0.32, fin: 'rubber' },
   charcoal: { color: 0x3c3f44, metalness: 0.45, roughness: 0.5, fin: 'cast' },
   yellow: { ...PAINT, color: 0xe0c812 },
   safety: { ...PAINT, color: 0xf0b400 },
@@ -91,7 +91,7 @@ const defs = {
   inox: { color: 0xb9bcbe, metalness: 1, roughness: 0.32, fin: 'machined' },
   cream: { color: 0xe2d9a4, metalness: 0, roughness: 0.82, fin: 'rubber' },
   green: { ...PAINT, color: 0x258c45 },
-  white: { ...PAINT, color: 0xeeeeea, roughness: 0.38 },
+  white: { ...PAINT, color: 0xe2e2dd, roughness: 0.38 },
   copper: { color: 0xc8805a, metalness: 1, roughness: 0.3, fin: 'machined' },
   glass: { color: 0xdbeeff, metalness: 0, roughness: 0.03, transparent: true, opacity: 0.22, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.02, ior: 1.5 },
   lamp: { color: 0xfff6d0, emissive: 0xffe9a0, emissiveIntensity: 0.9, roughness: 0.25 },
@@ -102,8 +102,8 @@ const defs = {
   castIron: { color: 0x5d6166, metalness: 0.6, roughness: 0.68, fin: 'cast' },
   castAlu: { color: 0xb8bcc0, metalness: 0.85, roughness: 0.5, fin: 'cast' },
   zinc: { color: 0xc6ccd2, metalness: 1, roughness: 0.34, fin: 'machined' },
-  hose: { color: 0x1c1d1f, metalness: 0, roughness: 0.62, specularIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.5, fin: 'rubber' },
-  plastic: { color: 0x2b2d30, metalness: 0, roughness: 0.5, fin: 'plastic' },
+  hose: { color: 0x242526, metalness: 0, roughness: 0.62, specularIntensity: 0.6, clearcoat: 0.25, clearcoatRoughness: 0.5, fin: 'rubber' },
+  plastic: { color: 0x323437, metalness: 0, roughness: 0.5, fin: 'plastic' },
   // Acier bruni / phosphaté des outils de forage (Epiroc) : très sombre mais métallique.
   blackOxide: { color: 0x1e2023, metalness: 0.75, roughness: 0.32, fin: 'oxide' },
   gunmetal: { color: 0x2c2f33, metalness: 0.8, roughness: 0.38, fin: 'oxide' },
@@ -140,7 +140,7 @@ const defs = {
   bandeReflet: { color: 0xdfe36a, emissive: 0x4a4d10, emissiveIntensity: 0.55, metalness: 0, roughness: 0.55 },
   gantBleu: { color: 0x2a5aa8, metalness: 0, roughness: 0.85, fin: 'rubber' },
   peau: { color: 0xc9a184, metalness: 0, roughness: 0.78 },
-  blackCast: { color: 0x2a2c30, metalness: 0.1, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35, fin: 'paintDark' },};
+  blackCast: { color: 0x323438, metalness: 0.1, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35, fin: 'paintDark' },};
 
 // ------------------------------------------------------- relief de surface
 
