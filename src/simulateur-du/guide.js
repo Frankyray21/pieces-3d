@@ -82,6 +82,12 @@ ranger(['water-flow-increase', 'water-flow-decrease'], { m: 'drill', c: 'carouse
 
 // Repères du train de tiges (train.js) pour les étapes de remontée.
 const haut = (c, id) => { const a = c.e.axe.find((x) => x.id === id); return a ? a.y + (id === 0 ? MARTEAU.L : TIGE.L) : -9; };
+// Alignement des méplats de la pièce id sur la plaque coulissante (train.js : fenêtre de 58 mm, FENETRE). Train relevé
+// au-delà de la fenêtre, la plaque bute (refus « plaque-bute ») : redescendre, pas insister sur Slip In.
+const ecartMeplats = (c, id) => { const { JOINT, FENETRE } = c.train.geometrie, y = haut(c, id); return y > JOINT + FENETRE ? 1 : y < JOINT ? -1 : 0; };
+const versMeplats = (id, si0) => (c) => ({ 1: 'feed-forward', '-1': 'feed-reverse', 0: si0 }[ecartMeplats(c, id)]);
+// Hauteur de la tige h, encore vissée à la tête, par rapport au niveau du carrousel (STAGE 1 : bande de 6 cm, train.js)
+const versStage1 = (h, si0) => (c) => (c.e.stage === 1 ? si0 : (c.e.axe.find((x) => x.id === h)?.y ?? -9) > c.train.geometrie.RAMPE ? 'feed-forward' : 'feed-reverse');
 const contact = (c) => !!c.train.E.refus?.has?.('contact');
 const carrouselTourne = (c) => Math.abs(c.v('carousel') - c.train.E.carCible) > 1e-4;
 const AVANT = ['rotation-forward', 'feed-forward'];
@@ -132,7 +138,7 @@ function cycle(h, b) {
     [A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
       A('slip-out', { fait: (c) => c.e.plaqueSur !== h }),
       A('feed-reverse', { fait: (c) => haut(c, b) > c.train.geometrie.JOINT + 0.02, jusqua: J.meplats }),
-      A('slip-in', { fait: (c) => c.e.plaqueSur === b })],
+      A(versMeplats(b, 'slip-in'), { lent: (c) => ecartMeplats(c, b) !== 0, fait: (c) => c.e.plaqueSur === b, jusqua: (c) => (ecartMeplats(c, b) ? J.meplats : undefined) })],
     [A('clamp-open', { fait: (c) => c.e.o >= 1 && c.e.pinceSur === null }),
       A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => !c.e.alveolePleine })],
     // bras sur l'axe de forage, à 2 mrad près comme le train (train.js, brasAxe) : arrêté plus tôt, la fourche se fermerait à vide
@@ -142,9 +148,9 @@ function cycle(h, b) {
     [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.chaine.includes(b) }),
       A('breakout', { fait: (c) => !c.e.chaine.includes(b), jusqua: J.devisse })],
     [B('makeup-breakout', false, { fait: (c) => !c.s.makeup || c.e.stage === 1 }),
-      A('feed-reverse', { lent: true, fait: (c) => c.e.stage === 1, jusqua: J.stage1 }),
+      A(versStage1(h, 'feed-reverse'), { lent: true, fait: (c) => c.e.stage === 1, jusqua: J.stage1 }),
       B('spline-piston', false),
-      A('clamp-close', { fait: (c) => c.e.pince === 'serree' })],
+      A(versStage1(h, 'clamp-close'), { lent: (c) => c.e.stage !== 1, fait: (c) => c.e.pince === 'serree', jusqua: (c) => (c.e.stage === 1 ? undefined : J.stage1) })],
     [B('makeup-breakout', true, { fait: (c) => c.s.makeup || !c.e.td }),
       A('breakout', { fait: (c) => !c.e.td, jusqua: J.devisse }),
       B('makeup-breakout', false),
@@ -155,6 +161,20 @@ function cycle(h, b) {
   ];
 }
 const remontee = cycle(2, 1);
+
+// Ce qui doit rester en marche pour forer (p. 145, étape 1 ; p. 217 : l'air avant l'eau). Buts de garde : un arrêt
+// d'urgence, une alarme ou un appui de trop les coupe en cours d'étape, et sans eux l'avance ne fore pas ; la bulle les
+// fait remettre (compresseur compris, voir resoudre) avant de continuer.
+const G_MANUEL = B('manual-drilling', true, { garde: true });
+const G_COLLIER = B('collar-air', true, { garde: true, fait: (c) => c.s.collar || c.s.air });
+const G_AIR = B('drill-air', true, { garde: true });
+const G_EAU = B('water', true, { garde: true });
+const fore = (c) => c.vu('fin-course');
+/** Drill Lock tenu jusqu'en fin de course : coupé avant, il se remet. */
+const G_LOCK = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || fore(c) });
+/** Drill Lock tombé en fin de course sans que l'avance ait reculé (arrêt d'urgence, pompe arrêtée) : le remettre, pour
+ *  le couper ensuite ; c'est sa coupure qui fait reculer l'avance (p. 233, étape 15). */
+const G_RECUL = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.apres('recul', 'fin-course') });
 
 /** Pour chaque scénario, chaque étape : la suite de ses buts (vide : rien à commander, on attend). */
 export const GUIDES = {
@@ -209,12 +229,12 @@ export const GUIDES = {
     [B('manual-drilling', true)],
     [B('collar-air', true)],
     [B('water', true)],
-    [A('feed-forward', { lent: true, jusqua: J.roc })],
-    [A(AVANT, { lent: true, jusqua: J.collier })],
+    [G_MANUEL, G_COLLIER, G_EAU, A('feed-forward', { lent: true, jusqua: J.roc })],
+    [G_MANUEL, G_COLLIER, G_EAU, A(AVANT, { lent: true, jusqua: J.collier })],
     [B('drill-air', true)],
     [TP(AVANT, 'drill-lock'), R('R')],
-    [R('R')],
-    [B('drill-lock', false)],
+    [G_LOCK, R('R')],
+    [G_RECUL, R('R'), B('drill-lock', false)],
     [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
     // p. 200 : rotation arrêtée, air encore ouvert, taillant décollé du fond (le trou se rince)
     [R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
@@ -236,9 +256,9 @@ export const GUIDES = {
     [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || (c.e.bras > 0.99 && (c.e.pinceSur > 1 || c.e.o >= 0.45)) }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
       A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || c.e.alveolePleine }), A('clamp-close')],
     [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
-    [B('drill-air', true), B('water', true), A(AVANT, { lent: true, jusqua: J.contact })],
-    [TP(AVANT, 'drill-lock'), R('R')],
-    [B('drill-lock', false)],
+    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
+    [G_LOCK, R('R')],
+    [G_RECUL, R('R'), B('drill-lock', false)],
   ],
   remonter: [
     [M('drill'), B('water', false), B('drill-air', false), B('collar-air', false)],
@@ -260,7 +280,9 @@ export const GUIDES = {
   urgence: [
     // C'est la réaction qui est évaluée (faute critique « lent » au-delà de 4 s, qui termine le scénario) : ni anneau
     // ni bulle d'elles-mêmes, pour ne pas désigner le bouton à la place de l'apprenant ; seulement sur demande (« ? »).
-    [ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
+    // Arrêt d'urgence fait d'avance, sans danger (faute « estop », main.js : intrusion.tot) : la personne ne vient que la
+    // machine en marche ; la remettre en marche d'abord (bouton relâché, alarme réinitialisée, pompe).
+    [B('hydraulic-pump', true, { garde: true, fait: (c) => !c.intrusion.tot || c.intrusion.declenchee || c.s.pompe }), ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
     [ES(false, { attendre: (c) => !c.intrusion.degagee })],
     [C('error'), B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
     [B('hydraulic-pump', true), B('compressor', true)],
@@ -273,7 +295,9 @@ export const BUTS = { B, A, TP, M, C, R, P, ES, UI, J };
 
 // ------------------------------------------------------------------ résolution du geste
 
-const idsDe = (G, c) => [].concat(typeof G.ids === 'function' ? G.ids(c) : G.ids);
+/** Valeur d'un but, ou fonction du contexte qui la donne. */
+const selon = (x, c) => (typeof x === 'function' ? x(c) : x);
+const idsDe = (G, c) => [].concat(selon(G.ids, c));
 const coucheDe = (ou, eris) => (Array.isArray(ou.c) ? (ou.c.find((x) => eris.couches().includes(x)) || ou.c[0]) : ou.c);
 const R_AVANT = new Set(['feed-forward', 'feed-reverse', 'rotation-forward', 'rotation-reverse']);
 // Fonctions de manette qui règlent une valeur de l'écran Hole Configuration : elles répondent pompe hydraulique arrêtée.
@@ -298,7 +322,7 @@ function fait(G, c) {
 /** Geste à faire pour avancer vers le but G (prérequis compris), ou null s'il n'y a rien à commander. */
 function resoudre(G, c, prof = 0) {
   const s = c.s, eris = c.eris;
-  if (prof > 4) return null;
+  if (prof > 6) return null;
   if (G.k === 'insp' || G.k === 'ui') return { ...G };
   if (G.k === 'power') return s.power ? null : { k: 'power' };
   if (!s.power) return { k: 'power' };
@@ -311,6 +335,15 @@ function resoudre(G, c, prof = 0) {
   // puis la pompe se redémarre (couche Start).
   if (!s.pompe && (ids.some((i) => !SANS_POMPE.has(i)) || (G.k === 'btn' && G.id === 'tram-enable' && G.on !== false))) {
     return resoudre(s.alarmes.some((a) => a.n === 10) ? B('reset') : B('hydraulic-pump', true), c, prof + 1);
+  }
+  // après un arrêt d'urgence, l'alarme 10 se réinitialise avant de redémarrer la pompe ou le compresseur (p. 45)
+  if (G.k === 'btn' && G.on && (G.id === 'hydraulic-pump' || G.id === 'compressor') && !eris.actif(G.id) && s.alarmes.some((a) => a.n === 10)) return resoudre(B('reset'), c, prof + 1);
+  // l'air demande le compresseur (p. 171) ; Drill Lock demande le forage manuel (ou l'Accrafeed), l'air, puis l'eau
+  // (p. 145, étape 1 ; p. 217 : l'air avant l'eau). Réglé avant de changer de mode : le compresseur est dans SYSTEM.
+  if (G.k === 'btn' && G.on && (G.id === 'drill-air' || G.id === 'collar-air') && !s.compresseur) return resoudre(B('compressor', true), c, prof + 1);
+  if (G.k === 'tp' && G.id === 'drill-lock' && !s.lock) {
+    const manque = !s.manual && !s.accrafeed ? 'manual-drilling' : !s.air ? 'drill-air' : !s.eau ? 'water' : null;
+    if (manque) return resoudre(B(manque, true), c, prof + 1);
   }
   const cle = G.k === 'mode' ? G.m : G.k === 'couche' ? G.c : G.k === 'btn' ? G.id : ids[0];
   const ou = G.k === 'mode' ? { m: G.m } : OU[cle] || {};
@@ -344,7 +377,7 @@ function resoudre(G, c, prof = 0) {
   if (!d) return null;
   if (G.k === 'tp') return { k: 'tp', ...d, ids, id: G.id, pos: BOUTON.R[G.id] };
   const tram = s.mode === 'tram' && ids.some((i) => i.startsWith('tram-') || i.startsWith('steering-'));
-  return { k: 'axe', ...d, ids, lent: !!G.lent, bref: !!G.bref, jusqua: G.jusqua, machine: G.machine, tram, tramPos: tram ? BOUTON.L['tram-enable'] : undefined };
+  return { k: 'axe', ...d, ids, lent: !!selon(G.lent, c), bref: !!G.bref, jusqua: selon(G.jusqua, c), machine: G.machine, tram, tramPos: tram ? BOUTON.L['tram-enable'] : undefined };
 }
 
 /** Manette et sens qui commandent ces fonctions dans l'écran affiché : { side, x, y } (y = 1 : poussée). seule :
@@ -542,9 +575,15 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     // but de garde non atteint (klaxon avant une reprise) : il passe avant la suite de la séquence
     const garde = buts.find((G) => G.garde && !fait(G, ctx));
     if (garde) { const g = resoudre(garde, ctx); return g && garde.note ? { ...g, avant: garde.note } : g; }
-    for (;;) {
+    for (let relu = false; ;) {
       while (ptr < buts.length && fait(buts[ptr], ctx)) ptr++;
-      if (ptr >= buts.length) return null;
+      if (ptr >= buts.length) {
+        // suite épuisée sans que l'étape soit faite : un but atteint ne l'est plus (mât poussé trop loin, commande
+        // coupée) ; on y revient une fois, sinon il n'y a qu'à attendre la machine
+        ptr = relu ? -1 : buts.findIndex((G) => !fait(G, ctx));
+        relu = true;
+        if (ptr < 0) { ptr = buts.length; return null; }
+      }
       const G = buts[ptr];
       if (G.enCours?.(ctx)) return null;
       const g = resoudre(G, ctx);

@@ -126,6 +126,9 @@ const OVERVIEW = { 'du311-std': du311StdOverview };
 // Appareils modestes (téléphone, peu de mémoire) : la vue d'ensemble reste simplifiée.
 const LIGHT = (navigator.deviceMemory && navigator.deviceMemory < 4) || matchMedia('(pointer: coarse) and (max-width: 900px)').matches;
 let detailToken = 0;
+// Navigation la plus récente : une réponse plus lente d'une navigation abandonnée ne doit rien afficher.
+let routeToken = 0; // adresse (données de l'équipement)
+let viewToken = 0; // vue (construction du modèle 3D)
 
 // Développement (npm run dev) : un fichier src/models/<eq>/parts/Pxxx.js pas
 // encore inscrit dans parts/index.js (brouillon) s'affiche quand même, pour
@@ -261,7 +264,11 @@ async function init() {
 }
 
 function loadError(err) {
-  $('#panel').innerHTML = `<div class="phead"><h1>Chargement impossible</h1><p class="sub">${esc(err.message)}. Vérifiez que les fichiers de données sont publiés avec la page.</p></div>`;
+  const texte = navigator.onLine === false
+    ? 'Pas de réseau, et cet équipement n’a pas encore été ouvert sur cet appareil. Ouvrez-le une fois avec du réseau : il restera ensuite consultable hors ligne.'
+    : `${err.message}. Vérifiez le réseau, puis rouvrez cet équipement.`;
+  $('#panel').innerHTML = `<div class="phead"><h1>Chargement impossible</h1><p class="sub">${esc(texte)}</p></div>`;
+  if (narrow()) toast(texte, 6000); // téléphone : la liste n'est pas toujours à l'écran
 }
 
 // Adresse : « #F05 » pour le premier équipement du catalogue (liens existants),
@@ -297,13 +304,15 @@ async function route() {
   const known = !!m && S.index.some((e) => e.id === m[1]);
   const id = known ? m[1] : S.index[0].id;
   const token = known ? m[2] : raw;
+  const tour = ++routeToken;
   if (S.eq?.id !== id) {
     try {
       // Données complémentaires déclarées par l'index (bulles, données, entretien, procédures), avec la liste.
       const [eq] = await Promise.all([loadEquipment(id), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [])]);
+      if (tour !== routeToken) return; // autre adresse demandée pendant le chargement
       S.eq = eq;
     } catch (err) {
-      loadError(err);
+      if (tour === routeToken) loadError(err);
       return;
     }
     // Pages non publiées (version allégée) : pas d'adresse d'image.
@@ -311,6 +320,11 @@ async function route() {
     S.eq.pageUrl = (sheet) => (pageMissing(id, sheet) ? null : url(sheet));
     S.view = null;
     S.selected = null;
+    viewToken++;
+    $('#loading').hidden = true;
+    // Autre machine : elle s'ouvre assemblée (l'éclatement réglé sur la précédente ne la concerne pas).
+    S.explode = 0;
+    $('#explode').value = 0;
     // Rail et liste de l'équipement précédent effacés (une page plein écran peut s'afficher avant la vue).
     $('#rail').innerHTML = '';
     $('#panel').innerHTML = '';
@@ -337,6 +351,7 @@ async function route() {
   else if (eq.assemblies.has(token)) await openAssembly(token);
   else if (eq.documents.has(token)) openDocument(token);
   else await openAssembly(eq.root);
+  if (tour !== routeToken) return; // autre adresse demandée entre-temps : elle s'annonce elle-même
   host.bus.emit('route', { ...info, view: S.view ? { ...S.view } : null });
 }
 
@@ -605,11 +620,13 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   const eq = S.eq;
   const asm = eq.assemblies.get(id);
   const prev = S.view;
-  const same = isAsmView() && prev.id === id;
+  const same = isAsmView() && prev.id === id && !prev.echec;
+  if (!same) viewToken++;
+  const tour = viewToken;
   if (import.meta.env.DEV) await loadDrafts(eq, id);
   const builders = MODELS[eq.id] || {};
   const builder = builders[id];
-  const has3d = !!builder;
+  let has3d = !!builder;
   // home : connu une fois le modèle construit (view.home) ; portrait : null si le builder ne s'adapte pas.
   S.view = { type: 'assembly', id, is3d: has3d, home: same && !!prev.home, portrait: same ? prev.portrait : (builder?.responsive ? portraitStage() : null) };
   S.filter = '';
@@ -618,8 +635,10 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   $('#tools').hidden = !has3d;
   $('#titleblock').hidden = !has3d;
   $('#hint').hidden = !has3d;
+  $('#btn-page').hidden = !asm.page; // modèle sans page de manuel
   document.title = `${asm.titleFr} · ${eq.name} · Catalogue équipement 3D`;
   if (!has3d) {
+    $('#loading').hidden = true;
     if (!same) { S.selected = null; S.expanded.clear(); showSheets(asm.sheets || [id]); }
     S.stepsList = null;
     S.stepsVideo = null;
@@ -628,13 +647,28 @@ async function openAssembly(id, { select: selPath = null } = {}) {
     S.selected = null;
     S.expanded.clear();
     S.section = { ...S.section, on: false, scope: 'all' };
-    const v = ensureViewer();
-    $('#loading').hidden = false;
-    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
-    detailToken++;
     const ov = OVERVIEW[eq.id]?.root === id ? OVERVIEW[eq.id] : null;
-    if (builders.preload) await builders.preload();
-    const model = buildProcedural(ov ? { ...builders, ...ov.builders } : builders, id, S.view.portrait != null ? { portrait: S.view.portrait } : {});
+    let v = null, model = null;
+    $('#loading').hidden = false;
+    try {
+      v = ensureViewer();
+      await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+      if (tour === viewToken && builders.preload) await builders.preload();
+      if (tour !== viewToken) return false; // autre vue demandée pendant le chargement
+      detailToken++;
+      model = buildProcedural(ov ? { ...builders, ...ov.builders } : builders, id, S.view.portrait != null ? { portrait: S.view.portrait } : {});
+    } catch (err) {
+      // Modèle non chargé (réseau coupé) ou 3D indisponible sur l'appareil : la liste et les pages du manuel restent.
+      console.error(`[3D] ${eq.id} ${id}`, err);
+      if (tour !== viewToken) return false;
+      has3d = false;
+      S.view = { type: 'assembly', id, is3d: false, home: false, portrait: null, echec: true };
+      S.stepsList = null;
+      S.stepsVideo = null;
+      for (const s of ['#viewport', '#tools', '#titleblock', '#hint']) $(s).hidden = true;
+      showSheets(asm.sheets || (asm.page ? [asm.page] : []));
+      toast('Vue 3D non chargée. Vérifiez le réseau, puis rouvrez cet assemblage.', 6000);
+    }
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche
     // Cubex : usure normale d'une foreuse en service sous terre (peinture, éclats, graisse, boue, poussière).
@@ -700,6 +734,7 @@ async function openAssembly(id, { select: selPath = null } = {}) {
   viewChanged();
   host.bus.emit('assembly', { id, assembly: asm, is3d: has3d, home: !!S.view.home, model: has3d ? viewer?.model ?? null : null, equipment: eq });
   if (selPath) select(selPath, { focus: true });
+  return true;
 }
 
 /**
@@ -919,6 +954,8 @@ function openDocument(id) {
   const doc = eq.documents.get(id);
   // Même schéma réaffiché (retour d'une page plein écran) : la pièce sélectionnée et sa fiche restent, comme pour un assemblage.
   const same = S.view?.type === 'document' && S.view.id === id;
+  viewToken++;
+  $('#loading').hidden = true;
   S.view = { type: 'document', id };
   if (!same) S.selected = null;
   S.filter = '';
@@ -955,12 +992,13 @@ function showSheets(sheets) {
 
 /** Message à la place d'une page absente de cette publication (version allégée). */
 function missingPage(s, extra = '') {
+  if (navigator.onLine === false && location.href.startsWith(SITE)) return `<p class="missing">La page ${s} n'est pas gardée sur cet appareil. Une page ouverte une fois avec du réseau reste ensuite consultable hors ligne.${extra}</p>`;
   const full = location.href.startsWith(SITE) ? '' : ` <a href="${SITE}${esc(location.hash)}" target="_blank" rel="noopener">Voir la version complète du site</a>.`;
   return `<p class="missing">La page ${s} n'est pas incluse dans cette version du site.${extra}${full}</p>`;
 }
 
 async function openIssues() {
-  if (!S.view) await openAssembly(S.eq.root);
+  if (!S.view && !(await openAssembly(S.eq.root))) return;
   S.view = { type: 'issues', id: 'controle' };
   S.selected = null;
   viewer?.setSelected(null);
@@ -1008,7 +1046,7 @@ function renderRail() {
     <div><h2>${esc(eq.labels?.documents || 'Schémas et listes')}</h2><ul class="tree">${docs}</ul></div>
     <div><h2>${eq.docWord === 'catalogue' ? 'Catalogue' : 'Manuel'}</h2><ul class="tree">
       <li><button type="button" class="node ${cur === 'controle' ? 'cur' : ''}" data-go="controle"><span class="sheet">QC</span><span class="t">Contrôle des listes</span><span class="n">${errors ? `<span class="alert">${errors}</span> / ` : ''}${eq.issues.length}</span></button></li>
-      <li><button type="button" class="node" data-page="${eq.sheetId(1)}"><span class="sheet">PDF</span><span class="t">Pages du ${eq.docWord} (${eq.document.sheets})</span><span class="n"></span></button></li>
+      ${eq.document.sheets ? `<li><button type="button" class="node" data-page="${eq.sheetId(1)}"><span class="sheet">PDF</span><span class="t">Pages du ${eq.docWord} (${eq.document.sheets})</span><span class="n"></span></button></li>` : ''}
     </ul></div>
     <details class="more"><summary>Fiche technique</summary>
       <dl class="specs">${eq.specs.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}
@@ -1019,8 +1057,12 @@ function renderRail() {
 function renderTitleblock(asm) {
   const eq = S.eq;
   const ref = eq.document.reference.split(',')[0];
+  // Numéro du dessin : « P15125-MRI-F05-03 » au manuel des Cubex (feuille, puis révision) ; ailleurs, la référence du
+  // document et la page, sans composer un numéro qui n'existe pas.
+  const rev = /révision\s+(\d+)/i.exec(eq.document.reference)?.[1];
+  const dessin = rev && asm.page ? `${esc(ref)}-${asm.page}-${rev}` : [esc(ref), badge(asm.sheet)].filter(Boolean).join(' · ');
   $('#titleblock').innerHTML = `
-    <button type="button" class="tb-page" data-page="${asm.sheet}" title="Ouvrir la page ${asm.sheet} du ${eq.docWord}">
+    <button type="button" class="tb-page" ${asm.page ? `data-page="${asm.page}" title="Ouvrir la page ${asm.page} du ${eq.docWord}"` : 'disabled'}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2.5h8.5L19 7v14.5H6z"/><path d="M14.5 2.5V7H19"/><path d="M9 11h7M9 14h7M9 17h4.5"/></svg>
       <strong>${badge(asm.sheet)}</strong><small>${eq.docWord === 'catalogue' ? 'Catalogue' : 'Manuel'}</small>
     </button>
@@ -1030,7 +1072,7 @@ function renderTitleblock(asm) {
     <div class="wide"><span class="k">Titre</span><span class="v">${esc(asm.title)}</span></div>
     <div${eq.document.date ? '' : ' class="wide"'}><span class="k">${eq.docWord === 'catalogue' ? 'Page' : 'Feuille'}</span><span class="v">${badge(asm.sheet)} · ${asm.parts.length} lignes</span></div>
     ${eq.document.date ? `<div><span class="k">Préparé</span><span class="v">${esc(eq.document.date)}</span></div>` : ''}
-    <div class="wide"><span class="v dwg">${asm.pn ? `${esc(asm.pn)}${asm.rev ? ` rév. ${esc(asm.rev)}` : ''}` : `${esc(ref)}-${asm.sheet}${eq.docWord === 'catalogue' ? '' : '-03'}`}</span></div>
+    <div class="wide"><span class="v dwg">${asm.pn ? `${esc(asm.pn)}${asm.rev ? ` rév. ${esc(asm.rev)}` : ''}` : dessin}</span></div>
     </div>`;
 }
 
@@ -1062,7 +1104,8 @@ function renderPanel() {
   const sub = [`${cat ? (shown.length > 1 ? 'Pages' : 'Page') : 'Feuille'} ${sheets}`, src.pn && `N° ${src.pn}`,
     src.sizes && `Tailles : ${src.sizes.join(', ')}`, src.title !== src.titleFr && src.title].filter(Boolean);
   const sys = isAsm ? systemOf(eq, src.id) : null;
-  const qtyTotal = src.parts.reduce((n, r) => n + (typeof r.qty === 'number' ? r.qty : 0), 0);
+  // Une longueur ou un volume (« 315 IN » de câble) ne compte pas comme 315 pièces
+  const qtyTotal = src.parts.reduce((n, r) => n + (typeof r.qty === 'number' && !r.uom ? r.qty : 0), 0);
   const toCheck = src.parts.filter((r) => r.flags.some((f) => f.level === 'error')).length;
   panel.innerHTML = `
     <div class="phead">
@@ -1125,7 +1168,7 @@ function renderRows() {
     return `<tr data-key="${esc(key)}" data-key3d="${esc(keyOf(path3d(path)))}" class="${sub ? 'sub-row' : ''} ${depth ? 'nested' : ''} ${key === selKey ? 'sel' : ''}">
       <td class="c-ref" style="--d:${depth}">${tog}<span class="refb ${r.link ? 'link' : ''}">${refTxt}</span></td>
       <td class="c-pn">${pn}${ico}</td>
-      <td class="c-qty">${r.qty ?? '—'}${r.qty3d != null && r.qty3d !== r.qty ? `<span class="q3d" title="Le dessin du ${S.eq.docWord} en montre ${r.qty3d}">${r.qty3d} en 3D</span>` : ''}</td>
+      <td class="c-qty">${r.qty ?? '—'}${r.qty != null && r.uom ? `<span class="q3d">${esc(r.uom)}</span>` : ''}${r.qty3d != null && r.qty3d !== r.qty ? `<span class="q3d" title="Le dessin du ${S.eq.docWord} en montre ${r.qty3d}">${r.qty3d} en 3D</span>` : ''}</td>
       <td class="c-desc">${esc(r.desc)}${r.link ? ` <button type="button" class="linkchip" data-go="${r.link}" title="Ouvrir la page ${r.link}">${badge(S.eq.assemblies.get(r.link)?.sheet || S.eq.documents.get(r.link)?.sheets[0] || r.link)} ›</button>` : ''}</td>
     </tr>`;
   }).join('') || '<tr><td colspan="4" style="padding:18px 14px;color:var(--muted)">Aucune ligne ne correspond au filtre.</td></tr>';
@@ -1241,7 +1284,8 @@ function openPage(sheet) {
     modalLayer = host.historyLayer(() => closePage({ fromHistory: true }));
     $('#shell').inert = true;
   }
-  const n = eq.document.sheets;
+  // Pages ajoutées après le manuel (DR1500-U : P026, photo de la console) : comptées aussi.
+  const n = Math.max(eq.document.sheets, ...Object.keys(eq.sheetTitles).map((x) => parseInt(x.replace(/^\D+/, ''), 10) || 0));
   const num = Math.min(n, Math.max(1, parseInt(sheet.replace(/^\D+/, ''), 10) || 1));
   const s = eq.sheetId(num);
   const owner = eq.sheetOwner.get(s);
@@ -1419,7 +1463,7 @@ function bindChrome() {
     clearTimeout(relayout);
     relayout = setTimeout(fitHome, 250);
   }).observe($('#stage'));
-  $('#btn-page').addEventListener('click', () => { if (isAsmView()) openPage(S.view.id); });
+  $('#btn-page').addEventListener('click', () => { const page = isAsmView() && S.eq.assemblies.get(S.view.id).page; if (page) openPage(page); });
 
   // Vue en coupe
   $('#btn-section').addEventListener('click', () => setSection({ on: !S.section.on, scope: S.section.on ? S.section.scope : 'all' }));

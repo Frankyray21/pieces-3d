@@ -203,6 +203,7 @@ export default {
     const qtyText = (row) => {
       if (!row) return '—';
       if (row.qty == null) return '—';
+      if (row.uom) return `${row.qty} ${row.uom}`;
       return row.qty3d != null && row.qty3d !== row.qty ? `${row.qty}<small class="proc-q3d">${row.qty3d} en 3D</small>` : String(row.qty);
     };
 

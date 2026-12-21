@@ -304,7 +304,7 @@ export function installerDefi(racine) {
       D.mettrePause(avant.pause);
       if (avant.cible) D.sc.allerA(avant.pos, avant.cible, false, 1);
       else D.allerVue(D.m.vues[D.m.vueDepart]);
-      avant.suivi?.click();
+      if (avant.suivi?.getAttribute('aria-pressed') === 'false') avant.suivi.click();
     }
     // adresse …+defi : retirée sans relancer la simulation (pas d'événement hashchange)
     if (/\+defi\b/.test(location.hash)) history.replaceState(null, '', location.href.replace(/\+defi\b/, ''));

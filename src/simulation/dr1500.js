@@ -704,7 +704,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     copier: (s) => ({ ...s, neuve: s.neuve && { ...s.neuve } }),
     remettre: (x, s) => Object.assign(x, s),
     brute: () => (e.etape === 1 || e.etape === 3 ? 1 - e.p / C : e.t / DUREES[e.etape]),
-    synthese: { 0: { depuis: 1, faire: (s) => ({ ...s, etape: 0, t: 0, rpm: 0, eau: 0, mandrin: true, serre: false, neuve: null }) } },
+    synthese: { 0: { depuis: 1, faire: (s) => ({ ...s, etape: 0, t: 0, rpm: 0, eau: 0, mandrin: true, serre: false, neuve: null, vid: false, tv: 0 }) } },
   });
   const avancer = cycle.avancer;
 

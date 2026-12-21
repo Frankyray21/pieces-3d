@@ -41,8 +41,8 @@ export default {
     const sheetsOf = (row) => {
       const o = ownerOf(row);
       const pages = row.source.type === 'document'
-        ? [...(o?.sheets || []), row.source.sheet]
-        : [row.source.sheet, ...(o?.sheets || []), ...(o?.lists || [])];
+        ? [...(o?.sheets || []), row.source.page]
+        : [row.source.page, ...(o?.sheets || []), ...(o?.lists || [])];
       return [...new Set(pages.filter(Boolean))];
     };
     /** Pages d'une valeur de donnees.json : « P048 » ou ["P048", "P053"]. */

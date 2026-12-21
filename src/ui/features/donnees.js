@@ -257,7 +257,7 @@ export default {
                 <td class="c-q">${qte(g)}</td>
               </tr>`).join('')}</tbody>
             </table>
-            <p class="dn-asmv-foot">${src(a.sheet)} <button type="button" class="btn dn-asm dn-asm-foot" data-go="${esc(id)}" title="${esc(`Ouvrir l’assemblage ${id} — ${a.titleFr || a.title}`)}" aria-label="${esc(`Ouvrir l’assemblage ${id} — ${a.titleFr || a.title}`)}">${icon(ctx.has3d(id) ? 'cube' : 'page', { size: 15 })}<span>Ouvrir l’assemblage</span></button></p>
+            <p class="dn-asmv-foot">${src(a.page)} <button type="button" class="btn dn-asm dn-asm-foot" data-go="${esc(id)}" title="${esc(`Ouvrir l’assemblage ${id} — ${a.titleFr || a.title}`)}" aria-label="${esc(`Ouvrir l’assemblage ${id} — ${a.titleFr || a.title}`)}">${icon(ctx.has3d(id) ? 'cube' : 'page', { size: 15 })}<span>Ouvrir l’assemblage</span></button></p>
           </div>
         </details>`;
       }).join('');

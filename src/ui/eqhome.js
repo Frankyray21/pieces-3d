@@ -62,7 +62,7 @@ function chipTitle(title, parent) {
 /** Tuiles d'un système : en-tête (le système), puis ses sous-assemblages. */
 function renderSystem(eq, t, { has3d, badge, pageUrl }, n) {
   // Vignette : la page du manuel (aucune si la page n'est pas publiée avec cette version du site).
-  const thumb = (sheet, alt) => (pageUrl(sheet) ? `<span class="sysx-thumb"><img data-src="${esc(pageUrl(sheet))}" alt="${esc(alt)}" decoding="async"></span>` : '');
+  const thumb = (sheet, alt) => (sheet && pageUrl(sheet) ? `<span class="sysx-thumb"><img data-src="${esc(pageUrl(sheet))}" alt="${esc(alt)}" decoding="async"></span>` : '');
   // Lignes des listes (comme « N lignes » en tête de la page de l'assemblage), sous-ensembles compris.
   const meta = (x) => `<span class="mono">${esc(badge(x.sheet))}</span> · ${plural(x.lines, 'ligne')}${x.subs ? `, ${plural(x.subs, 'sous-ensemble')} compris` : ''}`;
   // Badge « 3D » : plein (vue 3D propre) ou en pointillés (montré isolé dans la vue 3D de l'ensemble) ; le sens est
@@ -73,7 +73,7 @@ function renderSystem(eq, t, { has3d, badge, pageUrl }, n) {
     const chips = c.children.map((g) => `<button type="button" class="sysx-chip" ${tileAction(eq, g.id, has3d)} title="${esc(g.title)} · ${esc(badge(g.sheet))}">${icon(g.icon, { size: 14 })}<span>${esc(chipTitle(g.title, c.title))}</span></button>`).join('');
     return `<div class="sysx-tile">
       <button type="button" class="sysx-open" ${act}>
-        ${thumb(c.sheet, `Page ${c.sheet} du ${eq.docWord}`)}
+        ${thumb(c.page, `Page ${c.page} du ${eq.docWord}`)}
         <span class="sysx-head"><span class="sysx-ico">${icon(c.icon, { size: 18 })}</span><strong>${esc(c.title)}</strong>${tag3d(c.id, act.includes('data-sysx-iso'))}</span>
         <span class="sysx-meta">${meta(c)}</span>
       </button>${chips ? `<div class="sysx-chips">${chips}</div>` : ''}
@@ -88,7 +88,7 @@ function renderSystem(eq, t, { has3d, badge, pageUrl }, n) {
       <span class="sysx-body"><span class="sysx-kicker">Système ${n}</span><strong>${esc(t.title)}</strong>
         <span class="sysx-meta">${meta(t)}</span></span>
       ${tag3d(t.id, false)}
-      ${thumb(t.sheet, `Page ${t.sheet} du ${eq.docWord}`)}
+      ${thumb(t.page, `Page ${t.page} du ${eq.docWord}`)}
       ${icon('droite', { size: 18, cls: 'chev' })}
     </button>
     ${first ? `<div class="sysx-grid">${first}</div>` : ''}
@@ -125,14 +125,14 @@ export function renderEquipmentHome(eq, { has3d, badge, slot, top }) {
       </div>
       <div class="eqh-actions">
         <button type="button" class="btn primary" data-go="${esc(eq.root)}">${icon('cube', { size: 16 })}${n3d ? 'Ouvrir la vue 3D' : 'Ouvrir l’assemblage général'}</button>
-        <button type="button" class="btn" data-page="${esc(eq.sheetId(1))}">${icon('page', { size: 16 })}Pages du ${eq.docWord}</button>
+        ${eq.document.sheets ? `<button type="button" class="btn" data-page="${esc(eq.sheetId(1))}">${icon('page', { size: 16 })}Pages du ${eq.docWord}</button>` : ''}
       </div>
     </header>
     <section class="stats" aria-label="Données clés">
       ${stat(eq.assemblies.size, 'assemblages')}
       ${n3d ? stat(n3d, 'en 3D') : ''}
       ${stat(eq.rows.length, 'lignes de pièces')}
-      ${stat(eq.document.sheets, `pages du ${eq.docWord}`)}
+      ${eq.document.sheets ? stat(eq.document.sheets, `pages du ${eq.docWord}`) : ''}
       ${errors ? stat(errors, 'numéros à vérifier', ' warn') : ''}
     </section>
     ${sys.length ? `<section class="eqh-sec"><h3>${icon('cle', { size: 16 })}Systèmes</h3>
