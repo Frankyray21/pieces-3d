@@ -102,46 +102,22 @@ export function tracesFaisceau(J, { departs = [-1.6, -1.72, -1.2, -1.28], couche
   });
 }
 
-/** Coins arrondis (rayon ≈ rc) et points intermédiaires tous les 0,15 m sur les segments au sol d'un tracé. */
-function adoucir(pts, r, rc = 0.2) {
-  const bas = (q) => q[1] < SOL + r + 0.005;
-  const sub = (a, b) => a.map((v, i) => v - b[i]), len = (a) => Math.hypot(...a);
-  const out = [pts[0]];
-  for (let k = 1; k < pts.length - 1; k++) {
-    const p0 = pts[k - 1], p = pts[k], p1 = pts[k + 1];
-    if (!bas(p0) || !bas(p) || !bas(p1)) { out.push(p); continue; }
-    const a = sub(p, p0), b = sub(p1, p), la = len(a), lb = len(b);
-    const t = Math.min(rc, 0.45 * la, 0.45 * lb);
-    const t1 = p.map((v, i) => v - (a[i] / la) * t), t2 = p.map((v, i) => v + (b[i] / lb) * t);
-    for (let j = 0; j <= 6; j++) { const u = j / 6, m = 1 - u; out.push(t1.map((v, i) => m * m * v + 2 * m * u * p[i] + u * u * t2[i])); }
-  }
-  out.push(pts[pts.length - 1]);
-  return out.flatMap((q, k) => {
-    const prev = out[k - 1];
-    if (!prev || !bas(prev) || !bas(q)) return [q];
-    const n = Math.ceil(len(sub(q, prev)) / 0.15);
-    return [...Array.from({ length: n - 1 }, (_, j) => prev.map((v, i) => v + ((q[i] - v) * (j + 1)) / n)), q];
-  });
-}
-
 /**
  * Lignes « hors manuel » de l'unité : boyaux du drain du moteur et de l'ouverture du mandrin (tracés de
  * tracesFaisceau), au repère `ligne` de la vue d'ensemble. Renvoie la fonction `ajouts` de vueEnsembleUnite.
  */
 export function boyauxHorsManuel(ligne, reglages, { gaines = false } = {}) {
-  return (api, { J }) => {
-    const { tube, group, at, cyl } = api.S;
+  return (api, { J, suivre, finir }) => {
+    const { group, at, cyl } = api.S;
     const t = tracesFaisceau(J, reglages);
     const noms = [null, null, ['drain-tete', 'Drain du moteur de la tête (hors manuel)'], ['mandrin', 'Ouverture du mandrin (hors manuel)']];
     const objets = [2, 3].map((k) => {
-      const { r } = t[k], pts = adoucir(t[k].pts, r);
-      let L = 0;
-      for (let i = 1; i < pts.length; i++) L += Math.hypot(...pts[i].map((v, j) => v - pts[i - 1][j]));
-      const tb = tube(pts, r, 'hose', { seg: Math.ceil(L / 0.025) });
-      tb.userData.hose = { pts: pts.map((p) => new api.THREE.Vector3(...p)), r };
+      const { r } = t[k];
+      const tb = suivre(t[k].pts.map((p) => new api.THREE.Vector3(...p)), r);
+      finir([tb]);
       Object.assign(tb.userData, { circuit: noms[k][0], circuitLabel: noms[k][1] });
       // Bout couché au sol : bouchon (le raccord de l'autre bout n'est pas visible sur les photos).
-      const a = pts[0];
+      const a = tb.userData.hose.pts[0].toArray();
       const bouchon = at(cyl(r * 1.25, 0.04, 'steel', { axis: 'z', seg: 12 }), [a[0], a[1], a[2] - 0.015]);
       return group(tb, bouchon);
     });

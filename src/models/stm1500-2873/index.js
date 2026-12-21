@@ -36,8 +36,11 @@ export const POSE = {
 function reglagesPose() {
   const rouge = peinture('rouge-2873', 'rougeMine', 0xb3201c, { rust: 0, rs: 7, rh: 0.3 }); // mât, tête, table : rouge vif
   const noir = peinture('noir-2873', 'blackCast', 0x1a1816, { rust: 0.08, rs: 4, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.2 }); // traîneau, treuil
+  const moteur = peinture('gris-2873-moteur', 'castIron', 0x6d6860, { rust: 0.18, rs: 16, rz: 0.5, re: 0.8, rh: 1, rc: 0.1 }); // moteur de rotation gris, sali (60917)
+  moteur.metalness = 0.1;
   return {
     ...POSE,
+    moteur,
     couleurs: { 1: noir, 4: noir, 2: rouge, 10: rouge, 11: rouge, 3: rouge, 5: rouge, 9: rouge, 12: rouge, 15: rouge, 16: rouge, 17: rouge, 18: rouge },
     usure: { 2: { graisse: 0.5 }, 11: { graisse: 0.6 }, 9: { graisse: 0.4 }, 1: { graisse: 0.7 }, 4: { graisse: 0.5 } },
   };
@@ -86,6 +89,7 @@ function P002(api) {
     // Les boyaux du groupe longent son flanc +Z (côté opposé à la porte) jusqu'au bout −X, où ils rejoignent leur tracé.
     groupeTour: (i) => [[1.45, 0.045, 0.85 + 0.07 * i], [-1.5, 0.045, 0.85 + 0.07 * i], [-2.05, 0.045, 0.3 - 0.05 * i]],
     disposition: { ...DISPOSITION_TYPE, groupe: { ...DISPOSITION_TYPE.groupe, yaw: DISPOSITION_TYPE.groupe.yaw + Math.PI } },
+    salete: 0.8, // machine plus propre que les autres
     plancher: [
       { x0: -4.95, x1: 1.45, z0: -3.2, z1: 2.0 },
       { x0: -4.95, x1: 1.45, z0: -8.75, z1: -3.2 },
