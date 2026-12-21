@@ -159,6 +159,14 @@ float nM = usB( sP, sW, 2.3, 0.37 );     // taches moyennes (≈ 10 cm)
 float nC = usB( sP, sW, 9.0, 0.71 );     // petits éclats (≈ 2 cm)
 float nF = usA( sP, sW, 23.0, 0.53 );    // grain fin
 float nT = usA( sP, sW, 61.0, 0.29 );    // grain très fin (bords déchiquetés)
+// Poussière de roc posée : voile continu, jamais des îlots. Bruit mêlé (trois échelles, contraste faible), grain fin et
+// traînées lus dans le plan dominant (deux lectures) ; arêtes et abords essuyés, donc plus dense dans les fonds de tôle.
+float usFond = nL * 0.45 + nM * 0.35 + nC * 0.2;
+vec2 usQ = sW.x >= sW.y && sW.x >= sW.z ? sP.zy : ( sW.y >= sW.z ? sP.xz : sP.xy );
+float usGr = texture2D( uSurfTex, vec2( 0.8 * usQ.x - 0.6 * usQ.y, 0.6 * usQ.x + 0.8 * usQ.y ) * 3.7 + 0.17 ).a;
+float usTr = texture2D( uSurfTex, vec2( usQ.x * 0.7 + usQ.y * 0.12, usQ.y * 6.1 ) + 0.38 ).b;
+float usVoile = clamp( 0.62 + 0.75 * ( usFond - 0.5 ) + 0.55 * ( usGr - 0.5 ) + 0.5 * ( nF - 0.5 ) + 0.35 * ( nT - 0.5 ), 0.0, 1.3 )
+  * mix( 0.6, 1.0, smoothstep( 0.004, 0.05 + 0.05 * nM, dBord ) ) * ( 1.0 - 0.3 * smoothstep( 0.6, 0.9, usTr ) );
 float usLum = 1.0;
 float usRug = roughnessFactor;
 float usMet = -1.0;      // < 0 : métal inchangé
@@ -208,9 +216,11 @@ usRug = mix( usRug, 0.35, ray * usNu );
 // 3. Éclats aux arêtes convexes (+ quelques-uns en plein panneau) : bord d'apprêt, acier nu, rouille si vieux.
 float eBord = 1.0 - smoothstep( 0.0, 0.005 + 0.014 * nM, dBord );
 float chF = eBord * 0.95 + ( nC - 0.5 ) * 0.7 + ( nT - 0.5 ) * 0.35;
-float chPan = smoothstep( 0.9, 0.93, nC * 0.6 + nM * 0.35 + nT * 0.35 - 0.05 ) * 0.9;
+// (en plein panneau : regroupés par zones et de tailles inégales, pas semés partout)
+float chP = nC * 0.5 + nF * 0.12 + nM * 0.35 + nT * 0.35 + ( nL - 0.5 ) * 0.35 - 0.05;
+float chPan = smoothstep( 0.92, 0.95, chP ) * 0.9;
 float eclat = max( smoothstep( 0.5, 0.54, chF ), chPan ) * usFace * ( 1.0 - usCaou ) * usV;
-float anneau = ( max( smoothstep( 0.46, 0.5, chF ), smoothstep( 0.87, 0.9, nC * 0.6 + nM * 0.35 + nT * 0.35 - 0.05 ) ) * usFace * ( 1.0 - usCaou ) ) * usV - eclat;
+float anneau = ( max( smoothstep( 0.46, 0.5, chF ), smoothstep( 0.89, 0.92, chP ) ) * usFace * ( 1.0 - usCaou ) ) * usV - eclat;
 float frot = uUsure.z;
 float vieux = smoothstep( 0.45, 0.65, nM * 0.6 + nL * 0.6 - 0.1 ) * ( 1.0 - frot );
 vec3 acierNu = vec3( 0.2, 0.193, 0.183 ) * ( 0.85 + 0.3 * nT );
@@ -269,7 +279,7 @@ if ( usMet >= 0.0 ) usMet *= 1.0 - huile;
 float hB = mix( 1.0, 0.5, usNeuf );
 float bas = 1.0 - smoothstep( ( 0.05 + 0.2 * nL ) * hB, ( 0.45 + 0.35 * nL ) * hB, haut );
 float ecla = smoothstep( 0.7 + 0.06 * usNeuf, 0.76 + 0.06 * usNeuf, nT * 0.6 + nF * 0.3 + nM * 0.2 + 0.35 * bas ) * ( 1.0 - smoothstep( 0.4 * hB, 1.3 * hB, haut ) ) * ( 0.4 + 0.6 * vert );
-float depot = smoothstep( 0.6, 0.9, dessus ) * smoothstep( 0.45, 0.7, nL * 0.7 + nM * 0.5 - 0.05 + 0.2 * bas ) * mix( 0.7, 0.2, usNeuf );
+float depot = smoothstep( 0.6, 0.95, dessus ) * usVoile * ( 1.0 + 0.5 * bas ) * mix( 0.45, 0.1, usNeuf );
 float boue = clamp( max( max( mix( 0.92, 0.75, usNeuf ) * smoothstep( 0.3, 0.6, bas + ( nM - 0.5 ) * 0.5 + ( nT - 0.5 ) * 0.3 ), ecla * 0.85 ), depot ), 0.0, 1.0 ) * usFace;
 boue *= ( 1.0 - 0.6 * huile ) * salFond;
 float fissure = smoothstep( 0.62, 0.7, nT ) * smoothstep( 0.5, 0.9, boue );
@@ -284,12 +294,12 @@ if ( usMet >= 0.0 ) usMet *= 1.0 - boue; else if ( boue > 0.01 ) usMet = metalne
 usBosse = boue * ( 0.6 + 0.8 * nF );
 
 // 8. Poussière de roc : voile léger partout, plus épais sur les dessus (pas de voile rose sur le rouge).
-float pous = clamp( mix( 0.04, 0.02, usNeuf ) + mix( 0.3, 0.14, usNeuf ) * dessus * smoothstep( 0.35, 0.7, nL + ( nT - 0.5 ) * 0.3 ), 0.0, 1.0 ) * ( 1.0 - huile ) * usFace * salFond;
+float pous = clamp( mix( 0.04, 0.02, usNeuf ) + mix( 0.3, 0.14, usNeuf ) * dessus * usVoile, 0.0, 1.0 ) * ( 1.0 - huile ) * usFace * salFond;
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.13, 0.128, 0.124 ) * usTon, pous );
 usRug = mix( usRug, 0.9, pous );
 usCC *= 1.0 - pous;
 // 8 b. Voile épais de poussière de roc pâle (usPoudre) : sur tout, bien plus épais sur les dessus, mince sur l'huile.
-float poudre = clamp( usPoudre * ( 0.3 + 0.6 * dessus ) * smoothstep( 0.2, 0.6, nL + ( nT - 0.5 ) * 0.4 + 0.25 * dessus ), 0.0, 0.85 )
+float poudre = clamp( usPoudre * ( 0.3 + 0.6 * dessus ) * mix( smoothstep( 0.2, 0.6, usFond + ( nT - 0.5 ) * 0.4 ), min( 1.35 * usVoile, 1.0 ), 0.5 + 0.5 * dessus ), 0.0, 0.85 )
   * ( 1.0 - 0.7 * huile ) * usFace * salFond;
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.21, 0.205, 0.195 ) * usTon, poudre );
 usRug = mix( usRug, 0.92, poudre );
