@@ -88,7 +88,7 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
   // 3 — Gros boyau d'air noir (Ø 2 po) : de la sortie avant droite du châssis, il pend sous le support du mât puis
   // remonte jusqu'au joint tournant, au bout de la tête (photo de l'avant : grosse boucle noire devant le mât).
   const cx = MAST.carriageX + dx;
-  const jt = duMat(cx + 0.58, MAST.rodY, 0); // bout du joint tournant
+  const jt = duMat(cx + 0.553, MAST.rodY, 0); // bout du joint tournant (F18, 6) : le raccord y est vissé
   const A = [1.18, 1.02, 0.46];
   const As = new THREE.Vector3(...A), J = new THREE.Vector3(...jt);
   const m1 = As.clone().lerp(J, 0.35).add(new THREE.Vector3(0.05, -0.55, 0.32));
@@ -96,7 +96,8 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
   // Col de cygne au joint tournant : le boyau monte du raccord, tourne vers l'avant de la tête et redescend le long
   // de son flanc droit avant de pendre vers le châssis.
   const col = [
-    duMat(cx + 0.7, MAST.rodY + 0.14, -0.02), duMat(cx + 0.58, MAST.rodY + 0.34, -0.2), duMat(cx + 0.15, MAST.rodY + 0.36, -0.36),
+    duMat(cx + 0.77, MAST.rodY + 0.04, -0.03), duMat(cx + 0.82, MAST.rodY + 0.17, -0.1), duMat(cx + 0.74, MAST.rodY + 0.33, -0.2),
+    duMat(cx + 0.5, MAST.rodY + 0.4, -0.29), duMat(cx + 0.15, MAST.rodY + 0.36, -0.36),
   ].reverse();
   flex(B, A, [1, 0, 0.3], jt, dirMat(1, 0, 0), [[A[0] + 0.3, A[1] - 0.1, A[2] + 0.13], m1.toArray(), m2.toArray(), ...col], 0.028, { k: 0.8 });
 
@@ -121,7 +122,7 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
   }
 
   // 5 — Boyaux des vérins des tables au pied du mât (mâchoires 6, centreurs 8 et vérins de tables 20, F15) : ils pendent
-  // en boucles sous le pied, presque au sol, puis remontent derrière le mât jusqu'à la platine de jonction (photo du
+  // jusqu'au sol, puis remontent derrière le mât jusqu'à la platine de jonction (photo du
   // pied du mât : faisceau de boyaux qui pendent sous les tables). Tables ouvertes de 0,7 rad autour de leur charnière.
   const OUVERT = 0.7;
   const surTable = (s, [x, y, z]) => {
@@ -129,7 +130,6 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
       .add(new THREE.Vector3(0, 0.13, s * 0.2));
     return v.toArray();
   };
-  const auSol = (p) => [p[0], Math.max(p[1], 0.035), p[2]];
   let k = 0;
   for (const s of [1, -1]) {
     const orifices = [];
@@ -139,15 +139,23 @@ export function boyauxPhotos(B, tourne, tourneDir, dx) {
     orifices.forEach(([a, d], j) => {
       const e = 0.018 * j;
       const b = [0.98 + 0.018 * (k % 6), -0.1, 0.2 - 0.03 * Math.floor(k / 6)];
+      // Du raccord, le boyau tombe au sol, s'y couche, contourne les madriers du côté gauche (-Z) et remonte derrière le
+      // mât : il ne traverse ni le bois ni le pied. (Repère de la vue : sol à y = 0, madriers de x = 1,49 à 2,69.)
+      const A = duMat(...a), D = dirMat(...d), P = duMat(...b);
+      const sol = (x, z, i) => [x, 0.012 + 0.006 * (i % 2), z];
+      const loin = 0.022 * j;
       const pts = [
-        [a[0] - 0.12, a[1] + 0.05, a[2] + s * 0.06],
-        [-0.5 - e, 0.25 - e, s * (0.4 - e)],
-        [-0.62 - e * 0.5, -0.05, s * (0.22 - e)],
-        [-0.45, -0.24 - e * 0.3, s * 0.1],
-        [0.3, -0.27 - e * 0.2, 0.1 + 0.01 * j],
-        [0.85, -0.16, 0.2 - 0.03 * Math.floor(k / 6)],
+        [A[0] + D[0] * 0.09, A[1] + D[1] * 0.09 - 0.03, A[2] + D[2] * 0.09],
+        [A[0] + D[0] * 0.1, Math.max(0.08, A[1] * 0.45), A[2] + D[2] * 0.1 - s * 0.03],
+        ...(s > 0
+          ? [sol(2.42 + loin * 0.5, -0.5 - loin, j)]
+          : [sol(2.76 + loin, 0.2, j + 1), sol(2.64 + loin * 0.6, -0.26 - loin * 0.4, j + 1)]),
+        sol(2.1, -0.36 - loin - (s > 0 ? 0.03 : 0), k),
+        [1.86 - loin * 0.4, 0.05 + loin * 0.5, -0.31 - loin * 0.6],
+        [P[0] + 0.05, P[1] - 0.5, P[2] - 0.12 - loin * 0.4],
+        [P[0], P[1] - 0.17, P[2] - 0.01],
       ];
-      flex(B, duMat(...a), dirMat(...d), duMat(...b), dirMat(0, -1, 0), pts.map((q) => auSol(duMat(...q))), 0.0095, { k: 0.8, cover: j % 3 ? 'hose' : gris() });
+      flex(B, A, D, P, dirMat(0, -1, 0), pts, 0.0095, { k: 0.8, cover: j % 3 ? 'hose' : gris() });
       k++;
     });
   }

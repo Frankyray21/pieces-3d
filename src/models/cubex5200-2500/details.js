@@ -14,7 +14,7 @@ const { V3, xf, aim, box, cyl, revolve, hex, bag } = KIT;
 // Matières propres à l'unité : boyau bleu (caoutchouc), voyants verts allumés.
 let HOSE_BLEU = null, LED = null;
 const hoseBleu = () => {
-  if (!HOSE_BLEU) { HOSE_BLEU = mat('hose').clone(); HOSE_BLEU.color.setHex(0x2f5f9a); HOSE_BLEU.name = 'hoseBleu'; }
+  if (!HOSE_BLEU) { HOSE_BLEU = mat('hose').clone(); HOSE_BLEU.color.setHex(0x2f6cb0); HOSE_BLEU.name = 'hoseBleu'; }
   return HOSE_BLEU;
 };
 const led = () => {
@@ -57,12 +57,20 @@ function rouleau(B, crochet, s, { rx = 0.26, ry = 0.36, tours = 3, r = 0.013, m 
     const k = 1 + 0.12 * (i / n) * Math.sin(i * 0.31); // spires inégales, comme un boyau roulé à la main
     pts.push(new THREE.Vector3(C.x + Math.sin(a) * rx * k, C.y - ry * k + Math.cos(a) * ry * k, C.z + s * (0.03 + (i / n) * ep)));
   }
-  // Bouts du boyau : ils sortent du bas du rouleau et pendent un peu, côte à côte.
+  // Bouts du boyau : le rouleau commence et finit au bas des boucles ; un bout court dépasse, l'autre descend au sol et
+  // s'y couche (photos), avec leur raccord.
+  pts.splice(0, 20);
+  pts.splice(-19);
   const p0 = pts[0], p1 = pts[pts.length - 1];
-  const debut = [p0.clone().add(new THREE.Vector3(-0.02, -0.55, 0)), p0.clone().add(new THREE.Vector3(-0.03, -0.35, 0))];
-  const fin = [p1.clone().add(new THREE.Vector3(0.03, -0.35, 0)), p1.clone().add(new THREE.Vector3(0.04, -0.55, 0))];
+  const sol = (x, z) => new THREE.Vector3(p1.x + x, r + 0.002, p1.z + z);
+  const debut = [p0.clone().add(V3([-0.24, -0.13, 0])), p0.clone().add(V3([-0.11, -0.025, 0]))];
+  const fin = [p1.clone().add(V3([0.1, -0.02, s * 0.005])), p1.clone().add(V3([0.2, -0.17, s * 0.02])), new THREE.Vector3(p1.x + 0.22, 0.2, p1.z + s * 0.05), sol(0.27, s * 0.1).setY(r + 0.03), sol(0.42, s * 0.18), sol(0.7, s * 0.24)];
   const courbe = new THREE.CatmullRomCurve3([...debut, ...pts, ...fin], false, 'centripetal');
-  B.soft(m, new THREE.TubeGeometry(courbe, 600, r, 10, false));
+  B.soft(m, new THREE.TubeGeometry(courbe, 420, r, 14, false));
+  for (const [u, sens] of [[0, -1], [1, 1]]) {
+    const P = courbe.getPointAt(u), d = courbe.getTangentAt(u).multiplyScalar(sens);
+    B.add('steel', aim(revolve([[0, -0.05], [r * 1.25, -0.05], [r * 1.25, 0], [r * 1.5, 0.002], [r * 1.5, 0.03], [r * 1.1, 0.034], [r * 1.1, 0.05], [0, 0.05]], 18), P, d));
+  }
   // Crochet : plat soudé au cadre, bec relevé.
   B.add('red', xf(box(0.04, 0.012, 0.09, 0.002), [C.x, C.y + 0.012, C.z + s * 0.035]));
   B.add('red', xf(box(0.04, 0.05, 0.012, 0.002), [C.x, C.y + 0.03, C.z + s * 0.08]));
@@ -86,8 +94,8 @@ export function cageArriere() {
     B.add('black', xf(box(0.16, 0.1, 0.004), [cx, y0 + 0.62, s * (cd / 2 + 0.002)]));
   }
   // Boyau bleu enroulé à droite (photo de l'arrière droit), boyau crème à gauche (photo de l'arrière gauche).
-  rouleau(B, [(x0 + x1) / 2 + 0.02, y1 - 0.06, bz + 0.03], 1, { m: hoseBleu(), r: 0.016, rx: 0.22, ry: 0.34 });
-  rouleau(B, [(x0 + x1) / 2 + 0.05, y1 - 0.08, -bz - 0.03], -1, { m: 'cream', r: 0.024, rx: 0.24, ry: 0.36, tours: 2 });
+  rouleau(B, [(x0 + x1) / 2 + 0.02, y1 - 0.06, bz + 0.03], 1, { m: hoseBleu(), r: 0.021, rx: 0.23, ry: 0.36, tours: 4, ep: 0.12 });
+  rouleau(B, [(x0 + x1) / 2 + 0.05, y1 - 0.08, -bz - 0.03], -1, { m: 'cream', r: 0.027, rx: 0.24, ry: 0.36, tours: 2, ep: 0.06 });
   return B.group();
 }
 
@@ -161,23 +169,5 @@ export function blocDistribution(p = [-1.24, 1.36, 0.36], flex) {
   B.add('black', xf(cyl(0.036, 0.04, { seg: 16 }), [x + 0.005, 1.13, z + 0.02]));
   // Gros boyau voisin (Ø 1 po) qui descend du dessous du bloc, côté arrière.
   flex(B, [x - L / 2 + 0.02, y - h / 2, z], [0, -1, 0], [x - L / 2 + 0.05, sol, z + 0.07], [0, 1, 0], [[x - L / 2 + 0.02, 1.15, z + 0.05]], 0.019, { k: 0.8, ends: [true, false] });
-  return B.group();
-}
-
-/**
- * Étiquettes du fabricant sur la porte des deux boîtes de jonction du côté droit (photo de l'avant droit : plaque
- * blanche, logo rouge et lignes de texte noires). Texte non reproduit : bandes noires à sa place.
- * Boîtes 9 et 10 de F09 (floor.js, junctionBox) : centres en x = -0,59 et -0,93, porte à z = 0,67 ; une par boîte.
- */
-export function etiquette(x) {
-  const B = bag();
-  {
-    const y = 1.3, z = 0.6805; // porte : 0,6 + 0,07 + 0,008
-    B.add('white', xf(box(0.17, 0.1, 0.002, 0.001), [x, y, z]));
-    B.add('red', xf(box(0.05, 0.05, 0.002), [x - 0.05, y + 0.012, z + 0.0012]));
-    B.add('white', xf(box(0.03, 0.012, 0.002), [x - 0.05, y + 0.012, z + 0.0022]));
-    for (const [k, w] of [[0, 0.07], [1, 0.06], [2, 0.075]]) B.add('black', xf(box(w, 0.009, 0.002), [x + 0.035 - (0.075 - w) / 2, y + 0.025 - k * 0.02, z + 0.0012]));
-    B.add('red', xf(box(0.15, 0.006, 0.002), [x, y - 0.038, z + 0.0012]));
-  }
   return B.group();
 }

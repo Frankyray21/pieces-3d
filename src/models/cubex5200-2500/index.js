@@ -1,14 +1,17 @@
 import * as THREE from 'three';
 import base from '../cubex-mri-5200/index.js';
 import { FRAME } from '../cubex-mri-5200/frame.js';
+import { HAUT_F06 } from '../cubex-mri-5200/track.js';
 import { MAST } from '../cubex-mri-5200/mast.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { prise } from '../cubex-mri-5200/raccords.js';
 import { flexReel as flex } from './boyau-reel.js';
 import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
 import { lumber } from '../plancher-dd/lumber.js';
-import { mat as matiere } from '../../viewer/materials.js';
-import { cageArriere, silencieux, bancLeviers, blocDistribution, etiquette } from './details.js';
+import { mat as matiere, withFinish } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
+import { decal } from '../lp12-4845/decals.js';
+import { cageArriere, silencieux, bancLeviers, blocDistribution } from './details.js';
 import { boyauxPhotos, gris } from './boyaux-photos.js';
 import { boyauxBras, boyauxCommande } from './boyaux-bras.js';
 
@@ -22,6 +25,29 @@ import { boyauxBras, boyauxCommande } from './boyaux-bras.js';
 //   - machine en service sous terre (usure « service » de la fiche, src/main.js).
 // Tout le reste est le modèle de type cubex-mri-5200, inchangé. Les vues du modèle de type ne changent pas : les
 // builders du mât (F14) et du châssis (F08) ne sont retouchés que lorsque la vue d'ensemble de l'unité le demande.
+
+// Poussière de roc par sous-ensemble (photos) : toit et plancher gris de poudre ; réservoir et tête essuyés ; chenilles et
+// madriers bruns, pas gris. Le reste prend la valeur moyenne.
+const POUDRE = { F13: 1, 4: 0.75, 3: 0.25, F14: 0.5, F05: 0.25, 10: 0.25, 9: 0.5, 14: 0.5, 15: 0.5, 8: 0.75 };
+const NETTES = new Set(['3', '5', 'F14', 'F13', '6', '7', '10']); // peinture (ou bois) sans éclats ni rouille sur les photos
+const SOL = new THREE.Object3D();
+
+/** Clone d'une matière de la bibliothèque, propre à l'unité (même nom). */
+function teinte(nom, couleur, reglages = {}) {
+  const m = matiere(nom).clone();
+  m.color.setHex(couleur);
+  Object.assign(m, reglages);
+  m.name = nom;
+  return m;
+}
+/** Remplace la matière `nom` de tous les maillages d'un objet. */
+function remplacer(objet, nom, m) {
+  objet.traverse((o) => {
+    if (!o.isMesh) return;
+    if (Array.isArray(o.material)) o.material = o.material.map((x) => (x.name === nom ? m : x));
+    else if (o.material?.name === nom) o.material = m;
+  });
+}
 
 const DEG = Math.PI / 180;
 export const POSE = {
@@ -148,7 +174,7 @@ function boyauxUnite() {
         [t.b[0] + 0.05, t.b[1] - 0.32 - i * 0.03, -0.56 + e],
         [t.b[0] + 0.01, t.b[1] - 0.06, -0.36 + e],
       ];
-      flex(B, tourne(A), tourneDir(t.da), tourne(t.b), tourneDir(t.db), mid.map(tourne), t.r, { ends: t.ends || [true, true], k: t.k, cover: gris() });
+      flex(B, tourne(A), tourneDir(t.da), tourne(t.b), tourneDir(t.db), mid.map(tourne), t.r * 1.3, { ends: t.ends || [true, true], k: (t.k ?? 1.5) * 0.8, cover: gris() });
     } else {
       flex(B, t.a, t.da, t.b, t.db, t.mid, t.r, { ends: t.ends || [true, true], k: t.k });
     }
@@ -168,7 +194,7 @@ function F04(api) {
   const { bascule: a, chariot: dx } = POSE;
   const pieces = [];
   const sub = (id, o = {}) => api.sub(id, id === 'F08' ? { ...o, bascule: a, cote: POSE.cote } : id === 'F14' ? { ...o, chariot: dx } : o);
-  const meta = base.F04(apiQuiNote(api, pieces, sub));
+  const meta = base.F04(apiQuiNote(api, pieces, sub), { usee: false });
   let mat = null;
   for (const p of pieces) {
     const ref = p.userData.partRef;
@@ -222,7 +248,7 @@ function F04(api) {
           if (!rouilles.has(m)) {
             const r = m.clone();
             r.name = m.name;
-            r.color.setHex(m.name === 'yellow' ? 0x5e4130 : m.name === 'steel' ? 0x5a4233 : 0x3d2f26);
+            r.color.setHex(m.name === 'yellow' ? 0x7a4f37 : m.name === 'steel' ? 0x6e4e3a : 0x4c382b);
             r.metalness = 0.35;
             r.roughness = 0.85;
             rouilles.set(m, r);
@@ -230,7 +256,30 @@ function F04(api) {
           return rouilles.get(m);
         };
         o.material = Array.isArray(o.material) ? o.material.map(remplace) : remplace(o.material);
+        // Boue par plaques seulement : l'acier brun des patins reste visible (photos de l'arrière droit).
+        if (o.userData.hautUsure === HAUT_F06) o.userData.hautUsure = 0.33;
       });
+      // Longeron (18) et ses tôles : acier brun sous la boue, plus de peinture noire. Roue folle (17) : disque crème.
+      const longeron = teinte('black', 0x553d30, { roughness: 0.8, clearcoat: 0 });
+      const creme = teinte('blackCast', 0xc9bb98, { roughness: 0.7, clearcoat: 0 });
+      p.traverse((o) => {
+        if (['18', '4', '3', '2'].includes(o.userData.partRef)) remplacer(o, 'black', longeron);
+        if (o.userData.partRef === '17') remplacer(o, 'blackCast', creme);
+      });
+    }
+    if (ref === '5') {
+      // Support coulissant du mât (25) : tôle gris pâle sur les photos (noire au manuel).
+      const pale = teinte('black', 0xb4b2aa, { roughness: 0.6, clearcoat: 0.1 });
+      p.traverse((o) => { if (o.userData.partRef === '25') remplacer(o, 'black', pale); });
+    }
+    if (ref === '3') {
+      // Cuve d'huile de marteau (F11, 26) et sa plaque : rouges sur les photos (noires au manuel), écusson sur la face.
+      let cuve = null;
+      p.traverse((o) => { if (o.userData.partRef === '26') remplacer(o, 'black', matiere('red')); });
+      const e = decal(api, 'roger', 0.23);
+      e.position.set(-0.23, 0.595, 0.7862); // face +Z de la cuve (tank.js, OZ1), au-dessus de la plaque signalétique
+      p.traverse((o) => { if (o.userData.partRef === '26') cuve = o; });
+      cuve.add(e);
     }
     if (ref === '9') {
       p.clear();
@@ -244,8 +293,8 @@ function F04(api) {
   const h = Math.max(0.1, boite.min.y);
   const xp = (boite.min.x + boite.max.x) / 2;
   const S = api.S;
-  api.part('10', lumber(S, [1.2, h / 2, 0.2], [xp - 0.15, h * 0.25, 0.12]), [0.5, -0.3, 0.3]);
-  api.part('10', lumber(S, [0.2, h / 2, 1.1], [xp + 0.05, h * 0.75, 0.05]), [0.8, -0.2, 0]);
+  pieces.push(api.part('10', lumber(S, [1.2, h / 2, 0.2], [xp - 0.15, h * 0.25, 0.12]), [0.5, -0.3, 0.3]));
+  pieces.push(api.part('10', lumber(S, [0.2, h / 2, 0.9], [xp + 0.05, h * 0.75, 0.35]), [0.8, -0.2, 0]));
   // Détails vus sur les photos, absents du modèle de type (details.js).
   pieces.push(api.part('11', cageArriere(), [-0.6, 0, 0]));
   pieces.push(api.part('12', silencieux(), [0, 0.3, -0.4]));
@@ -256,20 +305,29 @@ function F04(api) {
   b15.add(boyauxCommande().group());
   b15.add(blocDistribution(undefined, flex));
   pieces.push(api.part('15', b15, [0.4, 0.1, -0.4]));
-  for (const x of [-0.59, -0.93]) pieces.push(api.part('16', etiquette(x), [0, 0, 0.3]));
-  // Peinture de l'unité (photos) : rouge terni, tirant sur le rose sous la poussière, comme toute la machine. Clone
-  // propre à l'unité : la matière commune « red » ne change pas pour les autres modèles.
-  const ternie = matiere('red').clone();
-  ternie.color.setHex(0x9e302b);
-  ternie.roughness = 0.75;
-  ternie.clearcoat = 0.15;
-  ternie.name = 'red';
+  // Écussons « Machines Roger International » (photos de l'avant droit et de l'arrière droit) : porte des deux boîtes de
+  // jonction (celui de la cuve d'huile de marteau est posé avec la cuve, plus haut).
+  for (const x of [-0.59, -0.93]) {
+    const g = new THREE.Group(), d = decal(api, 'roger', 0.2);
+    d.position.set(x, 1.2, 0.6812);
+    g.add(d);
+    pieces.push(api.part('16', g, [0, 0, 0.3]));
+  }
+  // Peinture de l'unité (photos) : rouge cramoisi, franc sur le réservoir et la tête, terni par la poussière ailleurs ;
+  // panier et cage plus sombres, bruns de rouille. Clones propres à l'unité (même nom de matière).
+  const rouge = teinte('red', 0x9e1019, { roughness: 0.6, clearcoat: 0.3 });
+  const cage = teinte('red', 0x7c2520, { roughness: 0.85, clearcoat: 0 });
   for (const p of pieces) {
-    p.traverse((o) => {
-      if (!o.isMesh) return;
-      if (Array.isArray(o.material)) o.material = o.material.map((m) => (m.name === 'red' ? ternie : m));
-      else if (o.material?.name === 'red') o.material = ternie;
-    });
+    const ref = p.userData.partRef;
+    remplacer(p, 'red', ref === '2' || ref === '11' ? cage : rouge);
+    const reglages = { solY: 0, reference: SOL, poussiere: POUDRE[ref] ?? 0.5 };
+    // Madriers : bois blond et sec (photos), pas noyés dans la boue du sol.
+    if (ref === '10') {
+      const bois = withFinish(teinte('wood', 0xad8f68), 'wood');
+      bois.userData.usee = true;
+      p.traverse((o) => { if (o.isMesh) o.material = bois; });
+    }
+    usureCubex(p, { ...reglages, ...(NETTES.has(ref) ? { neuve: true } : {}), ...(ref === 'F14' ? { graisse: 0.45 } : {}) });
   }
   return { ...meta, view: { dir: [1, 0.5, 1.2] } };
 }

@@ -7,8 +7,10 @@
 import * as THREE from 'three';
 import { grilleRonde } from '../cubex-mri-5200/floor.js';
 import { mat } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
 import { merge } from '../cubex-mri-5200/track.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
+import { decal } from '../lp12-4845/decals.js';
 import { GROUPES, prechargerCao, groupeCao, objetLigne } from './cao.js';
 import { BOYAUX, boyau as boyauFlex } from './boyaux.js';
 
@@ -64,6 +66,17 @@ function couleur(gid, cle) {
 /** Usure par page (graisse du mât, frottement des chenilles), voir src/viewer/usure.js. */
 export const USURE_CAO = { P05: { graisse: 0.8 }, P06: { graisse: 0.25, frotte: 1 }, P03: { graisse: 0.35 }, P07: { graisse: 0.3 } };
 
+// Machine neuve et un peu sale (François) : peinture entière sous un voile de poussière de roc ; la chenille garde ses
+// marques de service. Posée ici (main.js ne reprend pas ce qui est déjà usé) : la poussière se règle par page.
+const SOL = new THREE.Object3D();
+const POUDRE = { toit: 0.75, plaque: 0.5, support: 0.5, mat: 0.25, reservoir: 0.5, panier: 0.5, panierC: 0.5 };
+const GRAISSE = { mat: 0.4, plaque: 0.3, reservoir: 0.25 };
+function user(o, gid) {
+  const commun = { solY: -0.01, reference: SOL };
+  if (gid === 'chenille') { o.traverse((m) => { if (m.isMesh) m.userData.usureProfil = { graisse: 0.25, frotte: 1 }; }); usureCubex(o, commun); }
+  else usureCubex(o, { ...commun, neuve: true, poussiere: POUDRE[gid], graisse: GRAISSE[gid] ?? 0.12 });
+}
+
 /**
  * Garde de courroie : le disque du modèle CAO (surface sans épaisseur, recto et verso confondus, qui scintillent) est la
  * grille de l'ouverture (photos de la machine) : remplacé par du métal déployé au même endroit.
@@ -80,6 +93,13 @@ function grillager(o) {
   o.add(n);
 }
 
+/** Écussons « Machines Roger International » aux places vues sur les photos de la 5200 : portes des boîtes de jonction. */
+const PORTE = Math.atan2(0.0415, 0.077); // les boîtes sont posées de biais, porte tournée vers l'avant
+const ECUSSONS = {
+  'BoiteElectrique#2': { w: 0.2, p: [-0.356, 1.2, 0.7755] },
+  'BoiteElectrique#3': { w: 0.2, p: [-0.871, 1.2, 0.7627] },
+};
+
 /** Page d'un groupe : chaque ligne du modèle CAO est une pièce cliquable. */
 function page(gid) {
   return (api) => {
@@ -88,6 +108,9 @@ function page(gid) {
       const m = couleur(gid, l.cle);
       const o = objetLigne(l, geos, (k) => mat(PARTIES[l.cle]?.[k] ?? m));
       if (l.cle === 'GardeMoteurCompresseur') grillager(o);
+      const ec = ECUSSONS[l.cle];
+      if (ec) { const d = decal(api, 'roger', ec.w); d.position.set(...ec.p); d.rotation.y = PORTE; o.add(d); }
+      user(o, gid);
       api.part(String(i + 1), o);
     });
     return { view: { dir: [1, 0.6, 1.1] } };
