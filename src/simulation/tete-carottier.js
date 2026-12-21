@@ -610,6 +610,10 @@ export function creerTete({ serie = 'BQ' } = {}) {
   }
   let entier = false; // bouton « Tête entière »
   const ouverts = new Set(); // coques ouvertes à cette image
+  // Demande de François (2026-12-20) : « voir à l'intérieur de la backend en double cliquant ». Coques dont le
+  // double-clic a inversé l'état : ouverte si l'explication la laissait entière, refermée si elle l'ouvrait.
+  const inverses = new Set();
+  const estOuverte = (c) => (!entier && ouverts.has(c)) !== inverses.has(c);
   /** État d'une unité : surbrillance (base, mark : on en parle, select : elle bouge) et coupe. */
   function poser(u, etatV, coupe, essai = false) {
     const cle = `${etatV}:${coupe ? 1 : 0}`;
@@ -684,7 +688,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   function surbrillance() {
     for (const u of unites) {
       const etatV = u.id && soulignes.has(u.id) ? 'select' : 'base'; // (on en parle sans qu'elle bouge : son nom, pas de trait)
-      poser(u, etatV, u.train || (!!u.coque && !entier && ouverts.has(u.coque)));
+      poser(u, etatV, u.train || (!!u.coque && estOuverte(u.coque)));
     }
   }
 
@@ -1062,7 +1066,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     /** Étendue de la tête (m, repère du groupe : de la lance au bas du bouchon) et rayon du dessin (tube extérieur). */
     cadre: { x0: xVu(tLance) - 0.02, x1: xVu(h0) + 0.02, demi: Math.max(otO, rodO * 1.02) },
     etiquettes,
-    sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · proportions réelles`,
+    sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · proportions réelles · double-clic sur une pièce : voir dedans`,
     environnement,
     preparer,
     maj,
@@ -1076,8 +1080,23 @@ export function creerTete({ serie = 'BQ' } = {}) {
      *  remplirait tout entières, ils paraîtraient orange) ; leur nom orange, la flèche et le mot suffisent. */
     soulignable: (id) => !FINES.has(id),
     /** Bouton « Tête entière » : on = aucune coque ouverte (seul le train autour est coupé). */
-    entiere(on = !entier) { entier = !!on; return entier; },
+    entiere(on = !entier) { entier = !!on; inverses.clear(); return entier; },
     get estEntiere() { return entier; },
+    /** Double-clic : touches = objets sous le pointeur, du plus proche au plus loin (parties coupées déjà retirées).
+     *  La première coque touchée s'ouvre (on voit dedans) ou se referme. Rend { coque, ouverte } ou null. */
+    basculer(touches) {
+      for (const o of touches) {
+        const u = unites.find((x) => x.objs.some((r) => { for (let a = o; a; a = a.parent) if (a === r) return true; return false; }));
+        if (!u || u.train) continue; // tiges et tube extérieur : toujours coupés
+        if (!u.coque) continue; // pièce interne : on regarde la coque derrière elle
+        if (inverses.has(u.coque)) inverses.delete(u.coque); else inverses.add(u.coque);
+        return { coque: u.coque, ouverte: estOuverte(u.coque) };
+      }
+      return null;
+    },
+    /** Coques comme l'explication les veut (oublie les doubles-clics). */
+    refermer() { const n = inverses.size; inverses.clear(); return n; },
+    get coquesOuvertes() { return [...new Set(unites.map((u) => u.coque).filter(Boolean))].filter(estOuverte); },
     /** Pendant le forage : passe tout de suite à l'explication n (essais, vidéo explicative). */
     lecon(n) { tLecon = (((n % LECONS.length) + LECONS.length) % LECONS.length) * 7 + 0.01; },
     detruire() {
