@@ -62,6 +62,8 @@ try {
       // aide=non : pas d'aide de première ouverture par-dessus la vue
       await page.goto(`${url}?qualite=${qualite}&aide=non#${id}`);
       await page.waitForSelector('#chargement.fini', { state: 'attached', timeout: 300000 });
+      // les travailleurs arrivent après la foreuse : on les attend (sans eux au bout de deux minutes)
+      await page.waitForFunction(() => { let n = 0; window.__sim.m.objet.traverse((o) => { if (o.isSkinnedMesh) n++; }); return n > 1; }, null, { timeout: 120000, polling: 1000 }).catch(() => console.error(`${id} : travailleurs absents`));
       // forage en cours : le cycle avance jusqu'à une étape de forage, puis encore un peu (tige engagée)
       const ok = await page.evaluate(() => {
         const m = window.__sim.m;

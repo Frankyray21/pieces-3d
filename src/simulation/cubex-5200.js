@@ -438,7 +438,7 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
       tenue.g.position.copy(base).applyMatrix4(matInv);
       tenue.g.quaternion.copy(qMatInv).multiply(q);
       tenue.t.rotation.y = ang;
-      tenue.g.visible = true;
+      tenue.g.visible = tenue === A || equipe.arrive; // (tige en attente : pas debout toute seule avant l'arrivée de l'aide-foreur)
     });
     // boyaux de la tête : ils suivent les tuyauteries des moteurs de rotation, au-dessus du chariot
     const dt = tPose === null ? 0 : temps - tPose;
