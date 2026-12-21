@@ -14,6 +14,7 @@ import { flex } from '../cubex-mri-5200/raccords.js';
 import { TRAJETS } from '../cubex-mri-5200/raccords-trajets.js';
 import { boyau, coude, chenilleEnService, moteurSansPoulie } from './boyaux.js';
 import { TRAJETS as TRAJETS_MAT } from './boyaux-trajets.js';
+import { withFinish } from '../../viewer/materials.js';
 
 const { V3, toAxis, xf, aim, box, cyl, ring, revolve, hex, shapeGeo, extY, roundPoly, pipe, weld, bag, bolt, nameplate, hose, cable, gland } = KIT;
 
@@ -52,7 +53,9 @@ export function P01(api) {
   };
   api.part('1', mesh('chassis'), [0, -0.35, 0]);
   api.part('2', mesh('plaque'), [0, 0.25, 0]);
-  api.part('3', mesh('toit'), [0, 0.9, 0]);
+  const toit = mesh('toit');
+  toit.add(visserieToit());
+  api.part('3', toit, [0, 0.9, 0]);
   api.part('4', mesh('reservoir'), [-0.6, 0.3, 0]);
   api.part('5', mesh('cadre_avant'), [0.6, 0.1, 0]);
 
@@ -62,12 +65,12 @@ export function P01(api) {
   const CX = 1.93, CZ = 0.73;
   const rh = api.sub('F05');
   rh.position.set(CX, 0, CZ);
-  chenilleEnService(rh, mats().chenille);
+  chenilleEnService(rh, mats().chenille, 0, mats().bati);
   api.part('F05', rh, [0, 0, 1.0]);
   const lh = api.sub('F05');
   lh.position.set(CX, 0, -CZ);
   lh.scale.z = -1;
-  chenilleEnService(lh, mats().chenille, 57);
+  chenilleEnService(lh, mats().chenille, 57, mats().bati);
   api.part('F05', lh, [0, 0, -1.0]);
 
   // Mât F14 avec tête de rotation, devant le cadre avant incliné (même orientation que la 5200).
@@ -106,12 +109,17 @@ export function P01(api) {
   }
 
   // Mât : gris-noir sur les photos, tables grises, tête de rotation rouge.
-  const tables = KIT.M('castIron');
+  // Noir de service : gris-noir terni qui laisse lire les profilés, les tables un peu plus claires (acier frotté).
+  const tables = mats().tables, noirMat = mats().noirMat;
   for (const c of mast.children) {
     const ref = c.userData.partRef;
     if (ref === '1' || ref === '2') continue;
-    const cible = ref === '5' ? tables : noir;
-    c.traverse((o) => { if (o.isMesh && (o.material === rouge || o.material.name === 'redDark')) o.material = cible; });
+    const cible = ref === '5' ? tables : noirMat;
+    c.traverse((o) => {
+      if (!o.isMesh) return;
+      if (o.material === rouge || o.material.name === 'redDark' || o.material.name === 'castIron') o.material = o.material.name === 'castIron' ? tables : cible;
+      else if (o.material === noir) o.material = noirMat;
+    });
   }
   // Tige de forage jaune sous la tête de rotation (axe des tiges : 0,59 m devant l'axe du mât).
   const tige = bag();
@@ -131,6 +139,20 @@ export function P01(api) {
   api.part('12', boyauxMat(), [0.9, 0.6, 0]);
 
   return { view: { dir: [1, 0.55, 1.15], section: { axis: 'z', pos: 0.29 } } };
+}
+
+/** Visserie et trappe du toit (dessin 10071900, repères 4, 5, 7 et 8), dans le repère du STL : dix boulons de tôle,
+ *  disque boulonné sur le trou rond, écrous du support de boom. Le STL du client n'a que les tôles et le cadre. */
+function visserieToit() {
+  const B = bag(), y = 1.504, xc = 1.499; // dessus des tôles sondé à 1,614 m, moins LEVE
+  for (const x of [-41.05, -6.1, -2.0, 41.2]) for (const z of [-18.75, 18.75]) B.add('steel', bolt([xc - po(x), y, po(z)], [0, 1, 0], po(0.5)));
+  const h = [0.53, 0.25], R = po(5.5);
+  B.add('red', xf(revolve([[0, 0], [R, 0], [R, po(0.2)], [R - po(0.05), po(0.25)], [0, po(0.25)]], 40), [h[0], y, h[1]]));
+  B.add('red', xf(box(po(4), po(0.6), po(1), 0.002), [h[0], y + po(0.55), h[1]]));
+  for (const s of [-1, 1]) B.add('steel', bolt([h[0] + s * po(4.9), y + po(0.25), h[1]], [0, 1, 0], po(0.5)));
+  // Cordons du cadre sous les tôles, aux quatre poteaux, et joint des deux tôles.
+  B.add('black', xf(box(0.003, 0.002, 1.05), [1.632, y + 0.0002, 0]));
+  return B.group();
 }
 
 // ================================================================== équipements vus sur les photos
@@ -157,9 +179,13 @@ function mats() {
     };
     // Fonte des patins et maillons, brune de boue sèche ; moteur électrique gris (photos de la 6200 et de la 2819).
     MATS.chenille = [0x6c6457, 0x5f574b, 0x7a705f, 0x524b41].map((color, i) => { const m = mk(`fonteChenille${i}`, { color, metalness: 0.3, roughness: 0.8 }); m.userData.fin = 'cast'; return m; });
+    const fini = (m, f, reg) => { m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return withFinish(m, f, reg); };
+    MATS.bati = fini(mk('batiChenille', { color: 0x47484a, metalness: 0.15, roughness: 0.78 }), 'cast');
+    MATS.noirMat = fini(mk('noirMat', { color: 0x5b5d60, metalness: 0.12, roughness: 0.55 }), 'paintSatin');
+    MATS.tables = fini(mk('fonteTables', { color: 0x6a6b6a, metalness: 0.4, roughness: 0.62 }), 'cast');
     MATS.moteur = mk('moteurGris', { color: 0x9aa0a4, metalness: 0.25, roughness: 0.55 });
     MATS.moteur.userData.fin = 'paint';
-    MATS.boyauGris.userData.fin = 'rubber';
+    MATS.boyauGris.userData.fin = { fine: 0.16, wave: 0.05, rough: 0.2, tint: 0.34, fs: 30, cs: 2.2, env: 1.1 };
     MATS.spirale.userData.fin = 'rubber';
   }
   return MATS;
@@ -335,7 +361,14 @@ function gyrophare() {
 function boyauxMat() {
   const B = bag(), T = mats();
   const du = (n) => TRAJETS_MAT.filter((t) => t.nom === n);
-  for (const t of du('gris')) boyau(B, t, { cover: T.boyauGris });
+  for (const t of du('gris')) {
+    const c = boyau(B, t, { cover: T.boyauGris });
+    // Boyau d'eau à carcasse : spires d'armature qui marquent la gaine, deux colliers à vis à chaque bout.
+    const L = c.getLength(), n = Math.floor(L / 0.026), Y = [];
+    for (let i = 3; i < n - 3; i++) Y.push(i / n);
+    for (const u of Y) B.soft(T.boyauGris, aim(revolve([[t.r * 0.985, -0.006], [t.r * 1.045, -0.002], [t.r * 1.045, 0.002], [t.r * 0.985, 0.006]], 16, true), c.getPointAt(u), c.getTangentAt(u)));
+    for (const d of [0.13, 0.16, L - 0.16, L - 0.13]) B.add('steel', aim(ring(t.r * 1.12, t.r, 0.013, 24), c.getPointAt(d / L), c.getTangentAt(d / L)));
+  }
   coude(B, [4.15, 2.378, 0], [-0.3, 0, 1], 0.03);
   coude(B, [2.76, 1.066, 0.5], [1, 0, 0], 0.03);
   for (const t of du('noir')) boyau(B, t, { cover: 'hose', spirale: T.spirale });

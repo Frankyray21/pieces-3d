@@ -18,6 +18,8 @@ import base from '../cubex-mri-6200/index.js';
 import { KIT } from '../cubex-mri-5200/tank.js';
 import { boyau, coude } from '../cubex-mri-6200/boyaux.js';
 import { TRAJETS } from './boyaux-trajets.js';
+import { etiquetteExtincteur } from '../da201/marquage.js';
+import { withFinish } from '../../viewer/materials.js';
 
 const { V3, xf, aim, box, cyl, ring, revolve, bag, hose, cable, shapeGeo, roundPoly, hex, bolt } = KIT;
 
@@ -29,25 +31,29 @@ export const ORION = { long: 4.402 / 3.37, gros: 1.15, recul: 0.04 };
 
 /** Peintures propres à l'unité (clones : les matières communes ne changent pas). */
 const MATS = {};
-function m(nom, couleur, p = {}) {
+function m(nom, couleur, { fin = null, ...p } = {}) {
   if (!MATS[nom]) {
     MATS[nom] = new THREE.MeshStandardMaterial({ color: couleur, metalness: 0.2, roughness: 0.7, ...p });
     MATS[nom].name = nom;
+    if (fin) withFinish(MATS[nom], ...[].concat(fin));
   }
   return MATS[nom];
 }
 const gris = () => m('moteur-2819', 0xc9cbcc, { metalness: 0.25, roughness: 0.55 });
 const beige = () => m('boite-j-2819', 0xc8c3ae, { metalness: 0.1, roughness: 0.6 });
-const rouge = () => m('rouge-2819', 0x9b2a24, { metalness: 0.25, roughness: 0.68 });
-const rouille2 = () => m('mat-2819', 0x6e3428, { metalness: 0.3, roughness: 0.78 });
-const rouille = () => m('tige-2819', 0x6b4630, { metalness: 0.35, roughness: 0.8 });
-const blanc = () => m('boyau-blanc-2819', 0xd9d6cc, { metalness: 0, roughness: 0.85 });
+const rouge = () => m('rouge-2819', 0xa81d1c, { metalness: 0.05, roughness: 0.55 });
+// Mât (photos 1, 7, 8 et 13) : bâti rouge sombre, bruni ; tables et avance d'extension en acier brun de rouille terne.
+const rouille2 = () => m('mat-2819', 0x702a25, { metalness: 0.15, roughness: 0.74 });
+const brun = () => m('tables-2819', 0x65483a, { metalness: 0.3, roughness: 0.82, fin: 'cast' });
+const patin = () => m('patins-2819', 0xb9b19c, { metalness: 0, roughness: 0.8 });
+const rouille = () => m('tige-2819', 0x614b3d, { metalness: 0.35, roughness: 0.8 });
+const blanc = () => m('boyau-blanc-2819', 0xcfcbbd, { metalness: 0, roughness: 0.85, fin: ['rubber', { tint: 0.3, cs: 2.4 }] });
 const cableGris = () => m('cable-gris-2819', 0x7d8389, { metalness: 0, roughness: 0.8 });
 
 /** Peinture de l'unité : le rouge vif du modèle de base devient le rouge terni et poussiéreux des photos ; jaunes
  *  des chenilles salis. */
-const TERNI = { red: () => m('rouge-terni-2819', 0x8c2a24, { metalness: 0.2, roughness: 0.82 }),
-  redDark: () => m('rouge-sombre-2819', 0x5e1a17, { metalness: 0.2, roughness: 0.85 }),
+const TERNI = { red: () => m('rouge-terni-2819', 0xa31c1d, { metalness: 0.05, roughness: 0.66 }),
+  redDark: () => m('rouge-sombre-2819', 0x74181a, { metalness: 0.2, roughness: 0.85 }),
   yellow: () => m('jaune-sale-2819', 0x8f8240, { metalness: 0.1, roughness: 0.9 }),
   lightGrey: () => m('gris-sale-2819', 0x9a9c98, { metalness: 0.2, roughness: 0.8 }) };
 function salir(obj) {
@@ -86,7 +92,12 @@ function P01(api) {
           if (['1', '2', 'F16'].includes(c.userData.partRef)) c.scale.x *= ORION.gros / ORION.long;
           // Bâti du mât, avance d'extension, vérins d'avance et tables : rouge terni et rouillé (photos 1 et 13) ;
           // tête de rotation rouge. Pièces usinées (chrome, acier) gardées.
-          if (['3', '4', '5', '6', 'F16'].includes(c.userData.partRef)) repeindre(c, rouille2(), (mt) => /chrome|steel|zinc|rubber|hose|glass|lamp/i.test(mt.name || ''));
+const ref14 = c.userData.partRef, usine = (mt) => /chrome|steel|zinc|rubber|hose|glass|lamp|safety/i.test(mt.name || '');
+          // Vérin d'avance et vérin de bascule rouge vif, bâti rouge sombre à bandes de glissement beiges, tables brunes (photo 1).
+          if (ref14 === '4') c.traverse((o) => { if (o.isMesh && /^(white|lightGrey)$/.test(o.material.name)) o.material = patin(); });
+          if (['3', '6'].includes(ref14)) repeindre(c, rouge(), usine);
+          else if (ref14 === '4') repeindre(c, rouille2(), (mt) => usine(mt) || mt === patin());
+          else if (['5', 'F16'].includes(ref14)) repeindre(c, brun(), usine);
         }
       }
       if (ref === 'F10') {
@@ -124,17 +135,22 @@ function P01(api) {
   H2.add(rouge(), xf(box(0.22, 0.42, 0.28, 0.02), [ph[0], ph[1] + 0.21, ph[2]]));
   H2.add('black', xf(cyl(0.055, 0.06, { seg: 20 }), [ph[0] - 0.02, ph[1] + 0.45, ph[2]]));
   H2.add('chrome', xf(cyl(0.045, 0.32, { seg: 20 }), [ph[0] + 0.08, ph[1] + 0.58, ph[2] + 0.08]));
-  H2.add('white', xf(box(0.004, 0.09, 0.09), [ph[0] - 0.112, ph[1] + 0.32, ph[2] + 0.05]));
-  poser('21', H2.group(), [0, 0.5, 0.3]);
+  // Goulot, pli du dessus et étiquette « ROCK DRILL OIL » sur le flanc et sur l'arrière (photo 3).
+  H2.add('black', xf(ring(0.062, 0.05, 0.012, 24), [ph[0] - 0.02, ph[1] + 0.426, ph[2]]));
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; H2.add('black', xf(box(0.008, 0.05, 0.008, 0.002), [ph[0] - 0.02 + Math.cos(a) * 0.055, ph[1] + 0.452, ph[2] + Math.sin(a) * 0.055])); }
+  const bidon = H2.group();
+  bidon.add(etiquetteHuile([ph[0] - 0.113, ph[1] + 0.33, ph[2] + 0.06], -Math.PI / 2), etiquetteHuile([ph[0] - 0.03, ph[1] + 0.33, ph[2] + 0.1435], 0));
+  poser('21', bidon, [0, 0.5, 0.3]);
 
   // 22 : extincteur dans la cage arrière, côté droit (photo 2).
   const X = bag();
   const pe = [-0.15, 0.36, 0.55];
   X.add('red', xf(revolve([[0, 0], [0.085, 0], [0.085, 0.46], [0.05, 0.52], [0, 0.53]], 24), pe));
   X.add('black', xf(cyl(0.02, 0.06), [pe[0], pe[1] + 0.56, pe[2]]));
-  X.add('white', xf(revolve([[0.0855, 0], [0.086, 0], [0.086, 0.16], [0.0855, 0.16]], 24, true), [pe[0], pe[1] + 0.2, pe[2]]));
   hose(X, [pe[0], pe[1] + 0.57, pe[2]], [0, 1, 0], [pe[0] + 0.06, pe[1] + 0.25, pe[2] - 0.07], [0, -1, 0], [[pe[0] + 0.1, pe[1] + 0.55, pe[2] - 0.06]], 0.01);
-  poser('22', X.group(), [-0.3, 0, 0.3]);
+  const ext = X.group();
+  ext.add(etiquetteExtincteur(0.0862, 0.16, [pe[0], pe[1] + 0.3, pe[2]]));
+  poser('22', ext, [-0.3, 0, 0.3]);
 
   // 23 : rouleau de boyau blanc et de câble gris pendus au crochet du flanc gauche de la cage (photos 2, 11, 12 ; repère : X vers l'avant, +Z à droite).
   const R = bag();
@@ -149,8 +165,10 @@ function P01(api) {
     }
     R.add(matiere, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 80, r, 10, true));
   };
-  for (let i = 0; i < 7; i++) boucle(xr + (i % 3 - 1) * 0.03, yr - 0.02, 0.32 + (i % 4) * 0.05, 0.2 + i * 0.012, zr - 0.03 - i * 0.022, 0.024, blanc());
-  for (let i = 0; i < 6; i++) boucle(xr + 0.04 + (i % 2) * 0.02, yr - 0.01, 0.78 + (i % 3) * 0.05, 0.13 + i * 0.01, zr - 0.2 - i * 0.012, 0.011, cableGris());
+  // Photo 2 : une douzaine de tours de gros boyau, inégaux, serrés au crochet et étalés en bas ; le câble gris par-dessus.
+  const h = (i) => { const x = Math.sin(i * 127.1 + 31.7) * 43758.5453; return x - Math.floor(x); };
+  for (let i = 0; i < 11; i++) boucle(xr + (h(i) - 0.5) * 0.1, yr - 0.015 - 0.02 * (i % 3), 0.3 + 0.24 * h(i + 20), 0.16 + 0.12 * h(i + 40), zr - 0.03 - (i % 6) * 0.036 - 0.01 * h(i + 60), 0.024, blanc());
+  for (let i = 0; i < 9; i++) boucle(xr + 0.03 + (h(i + 80) - 0.5) * 0.06, yr - 0.005, 0.72 + 0.17 * h(i + 90), 0.1 + 0.08 * h(i + 100), zr - 0.255 - (i % 4) * 0.018, 0.0105, cableGris());
   poser('23', R.group(), [0, 0, -0.5]);
 
   // 24 : madrier sous le patin du vérin stabilisateur arrière gauche (photos 11 et 12).
@@ -196,6 +214,25 @@ function P01(api) {
   return { ...vue, view: { dir: vue.view.dir, cadre: { min: [-0.9, 0, -1.2], max: [4.6, bm.max.y + 0.2, 1.2] } } };
 }
 
+
+/** Étiquette blanche « ROCK DRILL OIL » du réservoir d'huile du marteau (photo 3), face vers +Z tournée de ry. */
+function etiquetteHuile(pos, ry) {
+  if (!MATS.huile) {
+    let map = null;
+    if (typeof document !== 'undefined') {
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      const g = c.getContext('2d');
+      g.fillStyle = '#d9d7cc'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#1a1a1a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 46px Arial';
+      g.fillText('ROCK DRILL', 128, 96, 236); g.fillText('OIL', 128, 156);
+      map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    }
+    MATS.huile = new THREE.MeshStandardMaterial({ map, color: map ? 0xffffff : 0xd9d7cc, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    MATS.huile.name = 'etiquette-huile-2819';
+  }
+  const o = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.1), MATS.huile);
+  o.position.set(...pos); o.rotation.y = ry;
+  return o;
+}
 
 /** Moteur F10 tourné d'un quart de tour : axe le long de la machine, capot du ventilateur vers l'arrière, tout près
  *  de l'avant du réservoir, pompes vers le mât, sur la moitié gauche du plateau (photo 10, prise de l'arrière le long
@@ -365,7 +402,7 @@ function filtreEtTubes() {
 /** 27 — Râtelier noir à cloisons sur le haut du réservoir, à l'arrière (photos 2 et 12). */
 function ratelier() {
   const B = bag();
-  const xa = -0.3, xb = 0.0, z0 = -0.5, z1 = 0.1, y0 = 1.55, y1 = 1.9;
+  const xa = -0.3, xb = 0.0, z0 = -0.5, z1 = 0.1, y0 = 1.832, y1 = 2.15; // posé sur le capot du réservoir (dessus sondé à 1,827 m)
   B.add('black', xf(box(xb - xa, 0.01, z1 - z0), [(xa + xb) / 2, y0 + 0.005, (z0 + z1) / 2]));
   // Bac ouvert : flancs pleins, avant et arrière bas, cloisons inclinées qui dépassent (clés et barres rangées).
   for (const z of [z0, z1]) B.add('black', xf(box(xb - xa, y1 - y0, 0.008), [(xa + xb) / 2, (y0 + y1) / 2, z]));

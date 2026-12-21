@@ -71,8 +71,10 @@ function hasard(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return 
  * et les patins de la chaîne sont répartis en quatre états (fonte plus ou moins claire, plus ou moins de boue sèche)
  * au lieu d'un seul. Mêmes maillons, mêmes places ; rien ne change dans la 5200.
  */
-export function chenilleEnService(f05, fontes, graine = 0) {
+export function chenilleEnService(f05, fontes, graine = 0, bati = null) {
   const chaines = [];
+  // Bâti, galets et ferrures peints en noir : ternis par la boue, sans liseré poli à chaque arête (il ne frotte pas).
+  if (bati) f05.traverse((o) => { if (o.isMesh && /^(black|blackCast)$/.test(o.material.name)) { o.material = bati; o.userData.usureProfil = { graisse: 0.3, frotte: 0.15 }; } });
   f05.traverse((o) => {
     if (!o.isMesh || o.material.name !== 'yellow') return;
     if (o.isInstancedMesh) chaines.push(o);
