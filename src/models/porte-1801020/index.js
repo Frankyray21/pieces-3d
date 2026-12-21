@@ -27,7 +27,7 @@ const Zp = new THREE.Vector3(0, 0, 1);
 const PEINTURE = 'black';
 
 // Peinture ternie et poussiéreuse : le noir garde sa couleur mais laisse lire les formes.
-const SALETE = { poussiere: 0.75, teintes: { black: 0x434549 } };
+const SALETE = { poussiere: 0.75, teintes: { black: 0x54575c } };
 /** Cordon de soudure (po) ; volume nul dans le contrôle de masse : les plans ne comptent pas les soudures. */
 function cordon(S, pts, { ferme = false, d = 3 / 16 } = {}) {
   const q = setQuality(0.35);

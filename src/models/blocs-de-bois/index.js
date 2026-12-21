@@ -120,8 +120,8 @@ function essence(graine) {
   const cx = Math.cos(dir) * dist, cy = Math.sin(dir) * dist;
   const penteX = (h() - 0.5) * 0.05, penteY = (h() - 0.5) * 0.05; // fil légèrement en biais
   const pas = 2.1 + h() * 2.4, phase = h(); // largeur des cernes (mm)
-  const ton = 0.94 + h() * 0.1; // blocs plus ou moins clairs
-  const clair = [232, 211, 170], fonce = [196, 158, 104];
+  const ton = 0.86 + h() * 0.16; // blocs plus ou moins clairs
+  const clair = [226, 206, 172], fonce = [182, 142, 96];
   return (x, y, z, bout) => {
     let r = Math.hypot(x - cx + penteX * z, y - cy + penteY * z);
     r += (bruit(x * 0.16, y * 0.16, z * 0.035, graine) - 0.5) * 1.5;
@@ -131,7 +131,7 @@ function essence(graine) {
     // Fibres : stries fines étirées le long du bloc ; trait de scie sur les bouts.
     const fibre = bruit(x * 3.2, y * 3.2, z * 0.12, graine + 1) - 0.5;
     const scie = bout ? bruit(x * 5, y * 5, z * 5, graine + 2) - 0.5 + (bruit(x * 0.9 + y * 0.5, y * 2.2, 0, graine + 3) - 0.5) * 0.7 : 0;
-    const k = ton * (1 + fibre * 0.09 + scie * 0.13) * (bout ? 0.97 : 1);
+    const k = ton * (1 + fibre * 0.09 + scie * 0.13) * (bout ? 0.9 : 1) * (1 - 0.1 * Math.max(0, bruit(x * 0.22, y * 0.22, z * 0.07, graine + 4) - 0.45) * 2);
     const w = ete * (bout ? 0.62 : 0.5);
     return [0, 1, 2].map((c) => Math.min(255, Math.max(0, (clair[c] + (fonce[c] - clair[c]) * w) * k)));
   };
@@ -205,35 +205,50 @@ function boisScie(graine) {
 
 // ------------------------------------------------------------------ pièces
 
-/** Géométrie d'un bloc (fil le long de z), faces repérées dans l'atlas. */
-let geo = null;
-function geometrie() {
-  if (geo) return geo;
-  const p = [], n = [], uv = [], idx = [];
+// Grille d'une face : resserrée près des arêtes, que le sciage laisse un peu émoussées et ébréchées.
+const TRAVERS = [0, 0.018, 0.04, 0.27, 0.5, 0.73, 0.96, 0.982, 1], LONG = [0, 0.007, 0.016, 0.12, 0.25, 0.38, 0.5, 0.62, 0.75, 0.88, 0.984, 0.993, 1];
+const geos = new Map();
+/** Géométrie d'un bloc (fil le long de z), faces repérées dans l'atlas ; chaque bloc a ses arêtes. */
+function geometrie(graine) {
+  if (geos.has(graine)) return geos.get(graine);
+  const p = [], n = [], uv = [], idx = [], demi = [BLOC.cote / 2, BLOC.cote / 2, BLOC.long / 2];
+  // Point de la boîte → arête arrondie d'un rayon qui varie de 0,1 à 0,6 mm le long de l'arête (éclats aux bouts).
+  const adoucir = (q) => {
+    const h = bruit(q[0] * 0.45 + 40, q[1] * 0.45 + 40, q[2] * 0.3 + 40, graine + 5), bout = Math.abs(q[2]) > demi[2] - 0.6 ? 0.2 : 0;
+    const r = 0.1 + 0.45 * h * h + bout * h, c = q.map((v, k) => Math.max(-demi[k] + r, Math.min(demi[k] - r, v)));
+    const d = new THREE.Vector3(q[0] - c[0], q[1] - c[1], q[2] - c[2]).normalize();
+    return { pt: [c[0] + d.x * r, c[1] + d.y * r, c[2] + d.z * r], d };
+  };
   for (const f of faces()) {
-    const { u0, v0, w, h } = f.zone, base = p.length / 3;
-    const pts = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([s, t]) => {
-      p.push(...f.p(s, t).map((v) => v * MM));
-      n.push(...f.n);
+    const { u0, v0, w, h } = f.zone, base = p.length / 3, S = f.bout ? TRAVERS : LONG, T = TRAVERS;
+    for (const t of T) for (const s of S) {
+      const { pt, d } = adoucir(f.p(s, t));
+      p.push(...pt.map((v) => v * MM));
+      n.push(d.x, d.y, d.z);
       uv.push((u0 + s * w) / ATLAS.w, (v0 + t * h) / ATLAS.h);
-      return new THREE.Vector3(...f.p(s, t));
-    });
+    }
     // Sens des triangles : face tournée vers la normale.
-    const dehors = new THREE.Vector3().subVectors(pts[1], pts[0]).cross(new THREE.Vector3().subVectors(pts[2], pts[0])).dot(new THREE.Vector3(...f.n)) > 0;
-    idx.push(...(dehors ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map((i) => base + i));
+    const v = [[0, 0], [1, 0], [1, 1]].map(([s, t]) => new THREE.Vector3(...f.p(s, t)));
+    const dehors = v[1].clone().sub(v[0]).cross(v[2].clone().sub(v[0])).dot(new THREE.Vector3(...f.n)) > 0;
+    for (let j = 0; j < T.length - 1; j++) for (let i = 0; i < S.length - 1; i++) {
+      const q = base + j * S.length + i, r = q + S.length;
+      idx.push(...(dehors ? [q, q + 1, r + 1, q, r + 1, r] : [q, r + 1, q + 1, q, r, r + 1]));
+    }
   }
-  geo = new THREE.BufferGeometry();
+  const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3));
   geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geo.setIndex(idx);
+  geo.userData.edgeAngle = 75;
+  geos.set(graine, geo);
   return geo;
 }
 
 /** Repère 1 : un bloc debout sur son bout, à sa place de la photo. */
 function blocDebout(i) {
   const pose = POSES[i];
-  const m = new THREE.Mesh(geometrie(), boisScie(i + 1));
+  const m = new THREE.Mesh(geometrie(i + 1), boisScie(i + 1));
   m.rotation.set(-Math.PI / 2, 0, (i % 4) * (Math.PI / 2)); // fil vertical ; une face différente vers l'avant d'un bloc à l'autre
   const g = new THREE.Group();
   g.add(m);
