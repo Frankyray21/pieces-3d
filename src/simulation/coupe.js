@@ -478,7 +478,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const tactile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   aideGeste.textContent = tactile
     ? 'Un doigt : tourner · Deux doigts : zoom et déplacer'
-    : 'Glisser : tourner · Molette : zoom · Clic droit : déplacer · Double-clic : vue de départ';
+    : 'Glisser : tourner · Molette : zoom · Clic droit : déplacer · Double-clic : vue de départ (vue Tête : ouvrir une pièce)';
 
   // ---------------------------------------------------------------- scène
   let renderer = null;
@@ -1271,7 +1271,26 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     panneau.classList.add('explore');
   }, { passive: false });
   vue.addEventListener('contextmenu', (ev) => ev.preventDefault());
-  vue.addEventListener('dblclick', (ev) => { if (!ev.target.closest('button')) vueDepart(); });
+  // Vue « Tête » : double-clic sur une pièce de la tête = l'ouvrir pour voir dedans (ou la refermer) ; ailleurs (ou dans
+  // les autres vues) : vue de départ.
+  const rayonClic = new THREE.Raycaster(), _clic = new THREE.Vector2();
+  function ouvrirSous(cx, cy) {
+    if (!(teteOn && TT)) return null;
+    const b = vue.getBoundingClientRect();
+    _clic.set(((cx - b.left) / b.width) * 2 - 1, -((cy - b.top) / b.height) * 2 + 1);
+    rayonClic.setFromCamera(_clic, camera);
+    const vus = rayonClic.intersectObject(TT.groupe, true).filter((t) => {
+      if (!t.object.isMesh) return false;
+      for (let a = t.object; a; a = a.parent) if (!a.visible) return false;
+      const m = [].concat(t.object.material)[0];
+      return !(m?.clippingPlanes || []).some((pl) => pl.distanceToPoint(t.point) < 0); // moitié retirée par la coupe
+    });
+    return TT.basculer(vus.map((t) => t.object));
+  }
+  vue.addEventListener('dblclick', (ev) => {
+    if (ev.target.closest('button')) return;
+    if (!ouvrirSous(ev.clientX, ev.clientY)) vueDepart();
+  });
   bDepart.addEventListener('click', vueDepart);
 
   // ---------------------------------------------------------------- agrandir la fenêtre
@@ -2718,6 +2737,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     get chapitres() { return CHAPITRES.map((c, i) => ({ n: i + 1, titre: c.titre, fordia: c.fordia, vue: c.vue, duree: dureeChap(c) })); },
     /** Bouton « Tête entière » : la tête sans coupe (on) ou ouverte là où il faut (off). */
     entiere(on = !entiere) { entiere = !!on; TT?.entiere(entiere); bEntiere.setAttribute('aria-pressed', String(entiere)); return entiere; },
+    /** Coques de la tête ouvertes à cette image (essais). */
+    get coquesOuvertes() { return TT?.coquesOuvertes || []; },
     maj,
     nomTige,
     detruire() {
