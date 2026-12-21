@@ -475,18 +475,41 @@ function pairGeos(detail = false) {
   return { yellow, dark };
 }
 
+export const HAUT_F06 = 0.08; // m : hauteur d'usure des maillons (celle des instances, src/viewer/usure.js)
 let pairCache = null; // géométries partagées par les deux chenilles de la vue générale
+
+const VARIANTES = 4; // lots d'exemplaires : la boue et l'usure (bruit lu dans le repère de la géométrie) diffèrent d'un lot à l'autre
 
 /** Chaîne simplifiée en instances ; les paires `gap` sont fournies par F06. */
 function chain() {
   const { frames } = chainLayout();
   const list = frames.filter((f) => !f.gap);
-  const { yellow, dark } = (pairCache ??= pairGeos(false));
-  const ym = new THREE.InstancedMesh(yellow, mat('yellow'), list.length);
-  const dm = new THREE.InstancedMesh(dark, mat('darkSteel'), list.length);
-  list.forEach((f, i) => { const m = frameMatrix(f); ym.setMatrixAt(i, m); dm.setMatrixAt(i, m); });
-  for (const im of [ym, dm]) { im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere(); im.computeBoundingBox?.(); }
-  return G(ym, dm);
+  pairCache ??= (() => {
+    const { yellow, dark } = pairGeos(false);
+    // Même géométrie, décalée d'un lot à l'autre ; la matrice de chaque exemplaire reprend le décalage.
+    return Array.from({ length: VARIANTES }, (_, k) => [yellow, dark].map((g) => {
+      const c = g.clone().translate(1.37 * k, 0.53 * k, 0.91 * k);
+      c.userData = { ...g.userData };
+      return c;
+    }));
+  })();
+  const out = [];
+  pairCache.forEach((geos, k) => {
+    // Lots mêlés (pas de motif qui revient tous les quatre patins).
+    const lot = list.filter((_, i) => (i * 7 + ((i * i) >> 2)) % VARIANTES === k);
+    if (!lot.length) return;
+    const T = new THREE.Matrix4().makeTranslation(-1.37 * k, -0.53 * k, -0.91 * k);
+    ['yellow', 'darkSteel'].forEach((m, j) => {
+      const im = new THREE.InstancedMesh(geos[j], mat(m), lot.length);
+      lot.forEach((f, i) => im.setMatrixAt(i, frameMatrix(f).multiply(T)));
+      im.userData.hautUsure = HAUT_F06;
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingSphere();
+      im.computeBoundingBox?.();
+      out.push(im);
+    });
+  });
+  return G(...out);
 }
 
 /** Barbotin à denture « chasseuse » (un creux sur deux reçoit une bague). */
@@ -517,6 +540,12 @@ export function F05(api, opts = {}) {
   // 1 — Chaîne : instances + une paire standard et une paire maîtresse détaillées (F06)
   // sur le brin supérieur, éclatables sur place.
   const links = api.sub('F06');
+  // Mêmes dépôts sur les deux paires détaillées que sur la chaîne (sinon deux patins propres sur le brin du haut).
+  links.traverse((o) => {
+    if (!o.isMesh) return;
+    o.userData.hautUsure = HAUT_F06;
+    o.geometry.userData = { ...o.geometry.userData }; // pas partagé entre clones : chaque pièce est usée pour elle-même
+  });
   links.position.set(F06_AT[0], F06_AT[1], 0);
   const ch = chain();
   ch.position.set(-F06_AT[0], -F06_AT[1], 0);

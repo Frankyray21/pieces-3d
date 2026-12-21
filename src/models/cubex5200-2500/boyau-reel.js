@@ -79,9 +79,10 @@ export function spirale(curve, frames, n, s0, s1, r) {
 
 /**
  * Même appel que flex (raccords.js). Options en plus : layline (couleur de bande ou false), spirale (true / false /
- * undefined : tirage), mou (ampleur des ondulations, 1 par défaut).
+ * undefined : tirage), mou (ampleur des ondulations, 1 par défaut), facettes et pas (m)
+ * du tube (20 et 1 cm par défaut).
  */
-export function flexReel(B, a, da, b, db, mid, r, { cover = '~hose', fit = 'steel', ends = [true, true], k = 1.5, layline, spirale: spi, mou = 1 } = {}) {
+export function flexReel(B, a, da, b, db, mid, r, { cover = '~hose', fit = 'steel', ends = [true, true], k = 1.5, layline, spirale: spi, mou = 1, facettes = 20, pas = 0.01 } = {}) {
   const A = V3(a), Bp = V3(b), dA = V3(da).normalize(), dB = V3(db).normalize();
   const { Ln, Lf, lead } = embout(r, k);
   const at = (P, d, s) => P.clone().addScaledVector(d, s);
@@ -115,8 +116,8 @@ export function flexReel(B, a, da, b, db, mid, r, { cover = '~hose', fit = 'stee
     ech.push(P);
   }
   const curve = new THREE.CatmullRomCurve3(ech, false, 'centripetal');
-  const n = Math.max(16, Math.min(260, Math.round(L / 0.01)));
-  B.soft(cover, new THREE.TubeGeometry(curve, n, r, 20, false));
+  const n = Math.max(16, Math.min(260, Math.round(L / pas)));
+  B.soft(cover, new THREE.TubeGeometry(curve, n, r, facettes, false));
   const frames = curve.computeFrenetFrames(n, false);
 
   // Bande imprimée : tirets de texte (2,5 à 4 cm) séparés de 1 cm, sur les boyaux noirs seulement par défaut.

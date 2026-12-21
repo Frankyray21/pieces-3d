@@ -5,7 +5,9 @@ import { boyauxBras } from '../cubex5200-2500/boyaux-bras.js';
 import { boyauxBancs } from '../cubex5200-2500/boyaux-photos.js';
 import { FRAME } from './frame.js';
 import { MAST } from './mast.js';
-import { M, G, merge, tf, revolve, axis, circ, rrect, slabXY, slabXZ, prismX, boxG, cylG, hexG, boltHeadG, crease } from './track.js';
+import { mat } from '../../viewer/materials.js';
+import { usureCubex } from '../../viewer/usure.js';
+import { HAUT_F06, M, G, merge, tf, revolve, axis, circ, rrect, slabXY, slabXZ, prismX, boxG, cylG, hexG, boltHeadG, crease } from './track.js';
 
 // Vue générale (F04) : assemble les sous-assemblages à leur position sur la
 // machine. Repère machine : X vers l'avant (mât), Y vers le haut, +Z à droite.
@@ -131,8 +133,28 @@ function screen() {
 export const EXT_FORAGE = FRAME.actuator.y - 0.4;
 export const EXT_TRANSPORT = MAST.extFeedX;
 
-export function F04(api) {
-  const P = (ref, obj, e) => api.part(ref, obj, e);
+/**
+ * Usure par pièce de la vue d'ensemble (François : « machine neuve et un peu sale ») : la carrosserie (châssis, plancher,
+ * réservoir, toit, panier, console, mât) garde une peinture entière sous un voile de poussière de roc ; les chenilles et les
+ * boyaux gardent les marques du service. main.js ne reprend pas ce qui est déjà usé.
+ */
+const CARROSSERIE = { 5: 0.5, 4: 0.5, 3: 0.5, F13: 0.75, 8: 0.5, 2: 0.5, 1: 0.5, 6: 0.25, 7: 0.25, F14: 0.25 };
+const SOL = new THREE.Object3D();
+let ROUGE = null;
+function user(o, ref) {
+  // Chaîne : à demi décrottée, le jaune et l'acier poli des crampons reparaissent sous la boue.
+  if (ref === 'F05') o.traverse((m) => { if (m.isMesh && m.userData.hautUsure === HAUT_F06) m.userData.hautUsure = 0.27; });
+  // Rouge un peu plus profond que la peinture de la bibliothèque : sous le studio clair du site, celle-ci paraît en plastique.
+  ROUGE ??= Object.assign(mat('red').clone(), { name: 'red', color: new THREE.Color(0xa01119), roughness: 0.55, clearcoat: 0.45 });
+  o.traverse((m) => { if (m.isMesh && m.material?.name === 'red') m.material = ROUGE; });
+  const poussiere = CARROSSERIE[ref];
+  usureCubex(o, poussiere == null ? { solY: 0, reference: SOL, poussiere: ref === 'F05' ? 0 : 0.25 } : { neuve: true, poussiere, solY: 0, reference: SOL });
+}
+
+export function F04(api, opts = {}) {
+  // Les simulateurs (qui passent leur qualité de facettes) gardent leur usure de service.
+  const usee = opts.quality == null && opts.usee !== false;
+  const P = (ref, obj, e) => { if (usee) user(obj, ref); return api.part(ref, obj, e); };
 
   // Chenilles droite et gauche (la gauche est le miroir de la droite)
   const rh = api.sub('F05');

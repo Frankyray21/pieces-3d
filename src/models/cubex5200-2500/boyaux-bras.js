@@ -79,7 +79,14 @@ export function orificesBras(cote) {
 export function boyauxBras(B, cote) {
   const trajets = TRAJETS_BRAS[cote ? 'unite' : 'type'];
   orificesBras(cote).forEach((o, i) => {
-    if (trajets[i]?.length) flex(B, o.a, o.da, o.b, o.db, trajets[i], o.r, { k: o.k, cover: vert(), ends: o.ends, mou: 0.3 });
+    let t = trajets[i];
+    // Orifice du haut de l'actionneur : le boyau sort droit vers le haut, il lui faut une boucle (rayon d'environ quatre
+    // diamètres) avant de redescendre ; le trajet calculé y faisait un coude vif.
+    if (o.nom === 'actionneur, haut' && t?.length > 5) {
+      const [x, y, z] = o.a;
+      t = [[x - 0.012, y + 0.115, z - 0.012], [x - 0.048, y + 0.118, z - 0.048], [x - 0.072, y + 0.06, z - 0.075], ...t.slice(4)];
+    }
+    if (t?.length) flex(B, o.a, o.da, o.b, o.db, t, o.r, { k: o.k, cover: vert(), ends: o.ends, mou: 0.3 });
   });
   return B;
 }
