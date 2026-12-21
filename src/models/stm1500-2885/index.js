@@ -25,6 +25,7 @@ function peinture(nom, base, couleur, reglages) {
   if (!PEINTURES.has(nom)) {
     const m = mat(base).clone();
     m.name = nom;
+    if (base === 'blackCast') { m.clearcoat = 0; m.roughness = 0.75; } // noir terni, sans vernis (photos)
     if (couleur != null) m.color.setHex(couleur);
     PEINTURES.set(nom, withFinish(m, 'paintRust', reglages));
   }
@@ -37,14 +38,14 @@ export const POSE = {
   jambes: { bas: [-0.6, 0.15, 0.44], haut: [-1.5, 0.80, 0.31], matiere: 'redDark' },
 };
 function reglagesPose() {
-  const poutre = peinture('noir-2885-poutre', 'blackCast', 0x2e1d1a, { rust: 0.26, rs: 5, rz: 0.8, re: 0.5 }); // flanc noirci, reflets bruns
-  const table = peinture('rouge-2885-table', 'rougeMine', 0x6e3a2e, { rust: 0.48, rs: 4, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // table usée, rouillée
-  const rouge = peinture('rouge-2885', 'rougeMine', 0x98221d, { rust: 0.18, rs: 6, rz: 0.9, re: 0.6, rh: 0.7, rc: 0.5 }); // tête, rallonge, vérins
-  const noir = peinture('noir-2885', 'blackCast', 0x2a2724, { rust: 0.28, rs: 4, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.2 }); // traîneau, treuil
+  const poutre = peinture('noir-2885-poutre', 'blackCast', 0x452524, { rust: 0.07, rs: 9, rz: 0.8, re: 0.5 }); // flanc noirci, reflets bruns
+  const table = peinture('rouge-2885-table', 'rougeMine', 0x8e4640, { rust: 0.2, rs: 8, rz: 0.8, re: 0.6, rh: 0.8, rc: 0.5 }); // table usée, rouillée
+  const rouge = peinture('rouge-2885', 'rougeMine', 0xb43c3a, { rust: 0.05, rs: 9, rz: 0.9, re: 0.6, rh: 0.7, rc: 0.5 }); // tête, rallonge, vérins
+  const noir = peinture('noir-2885', 'blackCast', 0x35322d, { rust: 0.09, rs: 8, rz: 0.8, re: 0.6, rh: 0.5, rc: 0.2 }); // traîneau, treuil
   return {
     ...POSE,
     couleurs: { 1: noir, 4: noir, 2: poutre, 11: table, 9: rouge, 10: rouge, 3: rouge, 5: rouge, 12: rouge, 15: rouge, 16: rouge, 17: rouge, 18: rouge },
-    usure: { 2: { graisse: 0.9 }, 11: { graisse: 1 }, 9: { graisse: 0.6 }, 1: { graisse: 0.4 }, 4: { graisse: 0.4 } },
+    usure: { 2: { graisse: 0.55 }, 11: { graisse: 0.7 }, 9: { graisse: 0.45 }, 1: { graisse: 0.4, haut: 0.36 }, 4: { graisse: 0.4 } },
   };
 }
 

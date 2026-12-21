@@ -29,8 +29,8 @@ function echantillonner(pts) {
 class Pile {
   constructor() { this.cases = new Map(); }
   cle(x, z) { return Math.floor(x / 0.08) * 100003 + Math.floor(z / 0.08); }
-  ajouter(P, n, r) {
-    for (let k = 0; k < n; k++) {
+  ajouter(P, n, r, seul = null) {
+    for (let k = seul ?? 0; k < (seul == null ? n : seul + 1); k++) {
       const a = Math.max(0, k - 1) * 3, b = Math.min(n - 1, k + 1) * 3, i = k * 3;
       let tx = P[b] - P[a], ty = P[b + 1] - P[a + 1], tz = P[b + 2] - P[a + 2];
       const l = Math.hypot(tx, ty, tz) || 1;
@@ -67,9 +67,10 @@ class Pile {
  * boyaux de la pile. Les 8 premiers et derniers centimètres (embouts sertis, sortie droite) ne bougent pas.
  * coudes : tours de lissage des coudes au sol (moins : le tracé serre de plus près celui qui contourne une pièce) ; mou :
  * ampleur de l'ondulation (1 par défaut) ;
- * libre : le dernier bout n'est pas un raccord mais traîne au sol (il se pose comme le reste).
+ * libre : le dernier bout n'est pas un raccord mais traîne au sol (il se pose comme le reste) ;
+ * soi : le boyau est lové, il repose aussi sur ses propres tours (points posés plus de 40 cm avant lui).
  */
-function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260 } = {}) {
+function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260, soi = false } = {}) {
   const ech = echantillonner(pts), n = ech.length;
   const P = new Float64Array(n * 3), Q = new Float64Array(n * 3);
   ech.forEach((q, k) => q.toArray(P, k * 3));
@@ -114,6 +115,14 @@ function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260
     for (let k = 1; k < n - 1; k++) if (!tenu(k) && P[k * 3 + 1] < r + 0.12) P[k * 3 + 1] = Math.max(bas, P[k * 3 + 1] - 0.0003);
     lisser(1);
     for (let k = 1; k < (libre ? n : n - 1); k++) if (!tenu(k)) pile.ecarter(P, k, n, r);
+    if (soi) {
+      // Tours déjà posés du même boyau, ajoutés au fur et à mesure avec 40 cm de retard.
+      const tours = new Pile(), retard = Math.round(0.4 / PAS);
+      for (let k = 1; k < (libre ? n : n - 1); k++) {
+        if (k > retard) tours.ajouter(P, n, r, k - retard);
+        if (!tenu(k)) tours.ecarter(P, k, n, r);
+      }
+    }
   }
   pile.ajouter(P, n, r);
   return Array.from({ length: n }, (_, k) => new THREE.Vector3(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]));
@@ -235,10 +244,10 @@ function bruit(x, y, z) {
 }
 
 const SALES = new Map();
-function matiereSale(m) {
+function matiereSale(m, teinte) {
   if (!SALES.has(m)) {
     const c = m.clone();
-    if (!m.map && m.name === 'hose') c.color.setHex(0xffffff);
+    if (!m.map && (m.name === 'hose' || teinte)) c.color.setHex(0xffffff);
     c.vertexColors = true;
     c.roughness = 0.86;
     if (c.clearcoat) c.clearcoat = 0.06;
@@ -254,10 +263,11 @@ const NOIR = [0.0125, 0.0128, 0.0135]; // caoutchouc (linéaire)
 const POUSSIERE = [0.115, 0.098, 0.08], BOUE = [0.105, 0.068, 0.04];
 
 /** Poussière et boue séchée sur un boyau (maillage de tube noir ou gainé), force 0 à 1 ; matrices monde à jour. */
-function salir(o, force) {
+function salir(o, force, teinte = null) {
   const g = o.geometry, p = g.attributes.position, N = g.attributes.normal;
   if (!p || !N) return;
   const gaine = !!o.material.map || o.material.name === 'gaine-tressee';
+  const fond = teinte || NOIR; // couleur du boyau (linéaire)
   const col = new Float32Array(p.count * 3), v = new THREE.Vector3(), n = new THREE.Vector3();
   const mn = new THREE.Matrix3().getNormalMatrix(o.matrixWorld);
   for (let i = 0; i < p.count; i++) {
@@ -268,21 +278,22 @@ function salir(o, force) {
     const pous = force * adouci((n.y + 0.35) / 1.2) * (0.05 + 0.8 * adouci((g1 * 0.65 + g2 * 0.35 - 0.42) / 0.36)) * (0.7 + 0.5 * g3);
     const boue = force * adouci((0.085 - v.y) / 0.07) * adouci((0.45 - n.y) / 1) * (0.25 + 0.75 * adouci((g2 * 0.6 + g1 * 0.4 - 0.3) / 0.3));
     for (let c = 0; c < 3; c++) {
-      let x = NOIR[c] + (POUSSIERE[c] - NOIR[c]) * Math.min(1, pous * 0.62);
+      let x = fond[c] + (POUSSIERE[c] - fond[c]) * Math.min(1, pous * 0.62);
       x += (BOUE[c] - x) * Math.min(1, boue * 0.8);
       col[i * 3 + c] = gaine ? x / 0.02 : x;
     }
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  o.material = matiereSale(o.material);
+  o.material = matiereSale(o.material, teinte);
 }
 
 /**
  * Finition des boyaux posés (tubes de routeur) : inscription, spirale sur un long boyau sur trois environ, saleté.
+ * Un boyau de couleur porte sa teinte (userData.teinte, linéaire) ; userData.sansHabillage : ni inscription ni spirale.
  * machines : objets dont les boyaux noirs du modèle (matière « hose ») reçoivent la même saleté.
  */
 export function finirBoyaux(tubes, { salete = 0.7, machines = [] } = {}) {
-  tubes.forEach((t) => { if (t.userData.hose) { salir(t, salete); habiller(t); } });
+  tubes.forEach((t) => { if (t.userData.hose) { salir(t, salete * (t.userData.saleteTeinte || 1), t.userData.teinte); if (!t.userData.sansHabillage) habiller(t); } });
   machines.forEach((m) => {
     m.updateMatrixWorld(true);
     m.traverse((o) => { if (o.isMesh && o.material?.name === 'hose' && !o.isInstancedMesh) salir(o, salete); });

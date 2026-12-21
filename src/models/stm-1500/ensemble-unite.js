@@ -14,6 +14,7 @@ import { PP_VIA } from './powerpack.js';
 import { CON_PACK_VIA, CON_ROT, CON_SLED, CON_BACK_N } from './console.js';
 import { boyauxDos, gainer, consoleAcier, coupleur, raccordsDos } from './console-arriere.js';
 import { poseDe, pointPose } from './pose.js';
+import { peindreRouge } from '../unites/rouge.js';
 import { plancherUnite } from '../unites/plancher.js';
 
 /** Place de la console et du groupe dans le repère de la foreuse (disposition de la vue P002 du modèle de type). */
@@ -58,8 +59,8 @@ function viaRotation(J, i, { montee = -1.1, pied = [-1.25, 1.05], contour = -2.2
  *   lignes      : repères des lignes ajoutées « hors manuel » { plancher: '4', tige: '5' }
  *   console     : (cons) => void, retouches de la console posée (ex. plaques d'une autre couleur que sur le modèle de type)
  *   groupe      : (pack) => void, retouches du groupe hydraulique posé (ex. porte de la boîte électrique d'après photos)
- *   ajouts      : (api, { drill, J, suivre, finir }) => void, pour poser d'autres lignes hors manuel de l'unité (drill :
- *                 foreuse posée ; suivre, finir : pose et finition d'un boyau, boyaux-sol.js)
+ *   ajouts      : (api, { drill, J, rot, suivre, finir }) => void, pour poser d'autres lignes hors manuel de l'unité (drill :
+ *                 foreuse posée ; rot : les deux boyaux de rotation posés ; suivre, finir : pose et finition d'un boyau, boyaux-sol.js)
  *   salete      : poussière et boue sur les boyaux (0 à 1 ; 1 par défaut)
  *   vue         : retouches de la view renvoyée (dir : direction par défaut ; cadre : boîte cadrée par défaut, la
  *                 foreuse posée si rien n'est donné ; cadre: null pour cadrer toute la place)
@@ -71,6 +72,7 @@ export function vueEnsembleUnite(api, o = {}) {
   const cons = consoleAcier(at(api.sub('P078'), disp.console.pos, [0, disp.console.yaw, 0]));
   const pack = at(api.sub('P068'), disp.groupe.pos, [0, disp.groupe.yaw, 0]);
   if (o.console) o.console(cons); // retouches de la console propres à l'unité (ex. couleur des plaques)
+  peindreRouge(pack); // même rouge que la foreuse sur ses photos
   if (o.groupe) o.groupe(pack); // retouches du groupe hydraulique propres à l'unité (ex. porte de la boîte électrique)
   [drill, cons, pack].forEach((x) => x.updateMatrixWorld(true));
   const J = poseDe(drill);
@@ -165,6 +167,6 @@ export function vueEnsembleUnite(api, o = {}) {
     api.part(o.lignes?.tige || '5', g, [0, 0.3, 0.4]);
   }
   // Ajouts propres à l'unité (o.ajouts(api, { drill, J }) : lignes hors manuel posées sur la foreuse).
-  if (o.ajouts) o.ajouts(api, { drill, J, suivre, finir: (tubes) => finirBoyaux(tubes, { salete: o.salete ?? 1 }) });
+  if (o.ajouts) o.ajouts(api, { drill, J, rot, suivre, finir: (tubes) => finirBoyaux(tubes, { salete: o.salete ?? 1 }) });
   return { view: { dir: [0.35, 0.45, -1.0], cadre: { min: boite.min.toArray(), max: boite.max.toArray() }, ...o.vue } };
 }

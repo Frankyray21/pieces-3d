@@ -230,7 +230,7 @@ export function boyauxDos(api, { run, W, D, cons, cible, long = 1.4, branchement
     // derrière la console, puis couché au sol.
     const nh = n.clone().setY(0);
     if (nh.lengthSq() < 1e-6) nh.copy(dir); else nh.normalize();
-    const dn = new THREE.Vector3(0, -1, 0), y0 = 0.025 + c.r, R = Math.max(0.13, 8 * c.r);
+    const dn = new THREE.Vector3(0, -1, 0), y0 = 0.025 + c.r, R = Math.max(0.13, 8 * c.r) + (c.nom === 'WATER PUMP OUT' ? 0.06 : 0); // passe devant celui du raccord du dessous
     const a1 = p.clone().addScaledVector(n, 0.05);
     const a2 = a1.clone().addScaledVector(nh, R * 0.7).addScaledVector(dn, R * 0.3);
     const a3 = a1.clone().addScaledVector(nh, R).addScaledVector(dn, R);
