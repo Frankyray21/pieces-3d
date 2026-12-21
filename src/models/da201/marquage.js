@@ -1,5 +1,5 @@
 // Marquage du DA201 relevé sur les photos de l'unité MRI 1078 : autocollants « DA201 » et « SANDVIK » du flanc
-// gauche (trousse d'autocollants ISO CX006274B), grille en losanges du même flanc et grille ajourée en lettres
+// gauche (trousse d'autocollants ISO CX006274B), tôle perforée du même flanc et grille ajourée en lettres
 // « MRI » du caisson rouge du moteur (flanc droit). Chaque marque est un plan mince à texture dessinée (canvas) ;
 // hors navigateur (vérification des modèles), aucune image : la marque garde sa forme, sans dessin.
 import * as THREE from 'three';
@@ -65,26 +65,11 @@ export function autocollantsFlancGauche(xDA, xSV, y, z) {
   return [plan(0.22, 0.07, da, [xDA, y + 0.34, z], ry), plan(0.56, 0.1, sv, [xSV, y, z], ry)];
 }
 
-/** Grille en losanges (métal déployé) vue au travers d'une ouverture : fond sombre, mailles. */
-export function grilleLosanges(w, h, pos, ry) {
-  const m = materiau('losanges', 512, 512, (g, W, H) => {
-    g.fillStyle = '#121314'; g.fillRect(0, 0, W, H);
-    g.strokeStyle = '#5a2a2a'; g.lineWidth = 5;
-    const p = 22;
-    for (let k = -H; k < W + H; k += p) {
-      g.beginPath(); g.moveTo(k, 0); g.lineTo(k + H * 0.6, H); g.stroke();
-      g.beginPath(); g.moveTo(k, H); g.lineTo(k + H * 0.6, 0); g.stroke();
-    }
-    g.strokeStyle = '#9a1a1e'; g.lineWidth = 14; g.strokeRect(0, 0, W, H);
-  }, { metalness: 0.3, roughness: 0.7 });
-  return plan(w, h, m, pos, ry);
-}
-
 /** Grille ajourée en lettres « MRI » du caisson moteur : lettres sombres, treillis visible au travers. */
 export function grilleMRI(w, h, pos, ry) {
   const m = materiau('mri', 1024, 400, (g, W, H) => {
     g.clearRect(0, 0, W, H);
-    g.fillStyle = '#151515';
+    g.fillStyle = '#080808';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.font = police(H * 1.0);
     const lx = W / g.measureText('MRI').width;
@@ -93,7 +78,7 @@ export function grilleMRI(w, h, pos, ry) {
     g.globalCompositeOperation = 'destination-out';
     for (let y = 6, k = 0; y < H; y += 26, k++) { g.fillRect(0, y, W, 8); for (let x = (k % 2) * 50; x < W; x += 100) g.fillRect(x, y, 7, 26); }
     g.globalCompositeOperation = 'source-over';
-  });
+  }, { roughness: 0.95 });
   return plan(w, h, m, pos, ry);
 }
 
@@ -168,6 +153,76 @@ export function tableauChargeHiab(w, h, pos, ry) {
     }
     g.strokeStyle = '#e8e8e2'; g.lineWidth = 3;
     for (const [x, cx] of [[0.9, 230], [4.8, 360], [7.6, 490]]) { g.beginPath(); g.moveTo(px(x), Y1); g.lineTo(px(x), 860); g.lineTo(cx, 860); g.lineTo(cx, 880); g.stroke(); }
+  });
+  return plan(w, h, m, pos, ry);
+}
+
+/** Pictogramme rond d'interdiction ou d'information, centre (x, y), rayon r. */
+function rond(g, x, y, r, { fond = '#f4f3ee', bord = '#c4141b', barre = true, dessin }) {
+  g.fillStyle = fond; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  if (dessin) { g.save(); g.translate(x, y); g.scale(r, r); dessin(g); g.restore(); }
+  g.strokeStyle = bord; g.lineWidth = r * 0.15; g.beginPath(); g.arc(x, y, r * 0.9, 0, 7); g.stroke();
+  if (barre) { g.beginPath(); g.moveTo(x - r * 0.62, y - r * 0.62); g.lineTo(x + r * 0.62, y + r * 0.62); g.stroke(); }
+}
+
+/** Étiquettes du coffre des batteries (photo arrière) : flammes et étincelles interdites, 24 volts. */
+export function etiquettesBatterie(w, h, pos, ry) {
+  const m = materiau('batterie', 1040, 790, (g) => {
+    g.clearRect(0, 0, 1040, 790); g.textAlign = 'center'; g.textBaseline = 'middle';
+    rond(g, 160, 130, 72, { dessin: (c) => { c.fillStyle = '#222'; c.fillRect(-0.15, -0.35, 0.18, 0.5); c.fillRect(-0.4, 0.2, 0.8, 0.12); c.beginPath(); c.arc(-0.06, -0.48, 0.14, 0, 7); c.fill(); } });
+    rond(g, 330, 420, 72, { dessin: (c) => { c.fillStyle = '#222'; c.beginPath(); c.moveTo(-0.1, 0.5); c.quadraticCurveTo(-0.5, 0.1, -0.05, -0.55); c.quadraticCurveTo(0.05, -0.1, 0.25, -0.25); c.quadraticCurveTo(0.5, 0.25, 0.1, 0.5); c.fill(); } });
+    rond(g, 160, 510, 74, { fond: '#1c74b8', bord: '#f0f0ea', barre: false, dessin: (c) => { c.strokeStyle = '#f4f4f0'; c.lineWidth = 0.08; c.strokeRect(-0.48, -0.22, 0.96, 0.5); c.fillStyle = '#f4f4f0'; c.fillRect(-0.36, -0.34, 0.2, 0.1); c.fillRect(0.16, -0.34, 0.2, 0.1); c.font = '700 0.36px Arial'; c.fillText('24V', 0, 0.06); } });
+    g.fillStyle = '#c4141b'; g.fillRect(40, 300, 210, 100); g.fillStyle = '#f4f3ee'; g.font = '700 25px Arial'; ['Keep FLAMES and', 'SPARKS away from', 'BATTERY'].forEach((t, i) => g.fillText(t, 145, 322 + i * 29));
+    g.fillStyle = '#f4f3ee'; g.fillRect(780, 70, 150, 100); g.fillStyle = '#c4141b'; g.beginPath(); g.ellipse(855, 96, 66, 20, 0, 0, 7); g.fill();
+    g.fillStyle = '#f4f3ee'; g.font = '800 23px Arial'; g.fillText('DANGER', 855, 97); g.fillStyle = '#151515'; g.font = '800 28px Arial'; g.fillText('24 VOLTS', 855, 146);
+  });
+  return plan(w, h, m, pos, ry);
+}
+
+/** Étiquette d'un extincteur à poudre, enroulée sur le corps (rayon r) et tournée vers l'arrière. */
+export function etiquetteExtincteur(r, h, pos) {
+  const m = materiau('extincteur', 420, 460, (g, W, H) => {
+    g.fillStyle = '#f2f1ec'; g.fillRect(0, 0, W, H); g.fillStyle = '#151515'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '800 44px Arial'; g.fillText('INSTRUCTIONS', W / 2, 36);
+    for (let i = 0; i < 3; i++) { const y = 74 + i * 82; g.strokeStyle = '#1c5fa8'; g.lineWidth = 5; g.strokeRect(30, y, 150, 68); g.beginPath(); g.arc(80, y + 22, 10, 0, 7); g.fill(); g.fillRect(72, y + 32, 16, 28); g.fillRect(110, y + 40, 46, 8); g.fillStyle = '#6a6a66'; for (let k = 0; k < 4; k++) g.fillRect(200, y + 6 + k * 16, 190 - ((k * 37 + i * 19) % 70), 7); g.fillStyle = '#151515'; }
+    ['A', 'B', 'C'].forEach((t, i) => { g.fillStyle = '#1c74b8'; g.fillRect(46 + i * 116, 340, 92, 92); g.fillStyle = '#fff'; g.font = '800 62px Arial'; g.fillText(t, 92 + i * 116, 388); });
+  });
+  // Arc de cylindre centré sur −X (vers l'arrière).
+  const l = 1.5, o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 20, 1, true, -Math.PI / 2 - l / 2, l), m);
+  o.position.set(...pos);
+  return o;
+}
+
+/** Plastron des leviers de translation (photo arrière) : bande des sections et trois pictogrammes. a : inclinaison (rad). */
+export function plastronLeviers(w, h, pos, a) {
+  const m = materiau('plastron', 1056, 312, (g, W) => {
+    g.clearRect(0, 0, W, 312); g.fillStyle = '#d9d8d0'; g.fillRect(150, 34, 730, 74); g.fillStyle = '#1b1b1b';
+    for (let i = 0; i < 6; i++) { const x = 176 + i * 120; g.fillRect(x, 46, 82, 8); g.fillRect(x + 28, 62, 24, 14); g.fillRect(x, 86, 60 + ((i * 29) % 24), 7); }
+    g.fillStyle = '#e5b80f'; g.beginPath(); g.moveTo(330, 160); g.lineTo(390, 262); g.lineTo(270, 262); g.closePath(); g.fill(); g.fillStyle = '#1b1b1b'; g.fillRect(325, 196, 10, 36); g.fillRect(325, 240, 10, 10);
+    rond(g, 520, 212, 54, { fond: '#1c74b8', bord: '#f0f0ea', barre: false, dessin: (c) => { c.fillStyle = '#f4f4f0'; c.beginPath(); c.arc(0, -0.1, 0.32, 0, 7); c.fill(); c.fillRect(-0.42, -0.28, 0.84, 0.12); c.fillRect(-0.2, 0.2, 0.4, 0.24); } });
+    rond(g, 700, 212, 54, { dessin: (c) => { c.fillStyle = '#222'; c.fillRect(-0.4, -0.12, 0.8, 0.22); } });
+  });
+  const g2 = new THREE.Group(), o = plan(w, h, m, [0, 0, 0], -Math.PI / 2);
+  g2.add(o); g2.rotation.z = -a; g2.position.set(...pos);
+  return g2;
+}
+
+/** « HIAB T-CLX 018 » du bras de grue (photos de côté) : lettres rouges et blanches sur le bras noir. */
+export function marqueHiab(w, h, pos, ry) {
+  const m = materiau('hiab', 960, 160, (g, W, H) => {
+    g.clearRect(0, 0, W, H); g.textBaseline = 'middle'; g.textAlign = 'left';
+    g.fillStyle = '#b3261e'; g.font = police(104); g.fillText('HIAB', 10, H / 2 + 6);
+    g.fillStyle = '#d6d5cd'; g.font = '800 92px Arial'; g.fillText('T-CLX 018', 420, H / 2 + 6, 530);
+  });
+  return plan(w, h, m, pos, ry);
+}
+
+/** Étiquette des neuf leviers du distributeur de la grue (photo de face), sur deux rangs. */
+export function etiquetteDistributeur(w, h, pos, ry) {
+  const m = materiau('distributeur', 1416, 120, (g, W, H) => {
+    g.fillStyle = '#cfcec6'; g.fillRect(0, 0, W, H); g.fillStyle = '#1b1b1b'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 21px Arial';
+    ['POSITIONNEMENT|BRAS', 'EXTENSION|BRAS', 'POSITIONNEMENT|POIGNET', 'PINCE|POIGNET', 'POSITIONNEMENT|BRAS COLLIER'].forEach((t, i) => t.split('|').forEach((l, k) => g.fillText(l, 150 + i * 280, 17 + k * 23)));
+    ['MONTÉE/DESCENTE|BRAS', 'ROTATION|POIGNET', 'ROTATION 2|POIGNET', 'PINCE|BRAS'].forEach((t, i) => t.split('|').forEach((l, k) => g.fillText(l, 290 + i * 280, 77 + k * 23)));
   });
   return plan(w, h, m, pos, ry);
 }
