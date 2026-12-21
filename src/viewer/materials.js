@@ -15,7 +15,9 @@ import { USURE_VERT_PARS, USURE_VERT, USURE_FRAG_PARS, USURE_FRAG, USURE_METAL, 
 // large (tôle, coulée), rough = variation de rugosité, tint = variation de
 // teinte (salissure légère), fs / cs = fréquence du relief fin / large (1/m),
 // stretch = étirement du relief fin (brossage), env = gain des reflets du
-// studio (les métaux reçoivent des réflecteurs, comme en photo produit).
+// studio (les métaux reçoivent des réflecteurs, comme en photo produit),
+// tache = part des taches larges dans la teinte et la rugosité (1 par défaut ; plus bas : une tôle nue ne paraît
+// plus nuageuse).
 const FIN = {
   // Peinture sur tôle : peau d'orange et ondulation discrètes (une tôle peinte
   // reste lisse en photo ; un relief marqué ferait « peinture martelée »).
@@ -33,8 +35,8 @@ const FIN = {
   paintSatin: { fine: 0.026, wave: 0.007, rough: 0.2, tint: 0.09, fs: 14, cs: 0.9, env: 1 },
   // Peinture noire : se lit surtout par ses reflets (réflecteurs renforcés).
   paintDark: { fine: 0.02, wave: 0.005, rough: 0.16, tint: 0.07, fs: 14, cs: 0.9, env: 1.8 },
-  machined: { fine: 0.05, wave: 0.006, rough: 0.14, tint: 0.05, fs: 9, cs: 1.6, stretch: 7, env: 2.1 },
-  chrome: { fine: 0.006, wave: 0.002, rough: 0.03, tint: 0.02, fs: 9, cs: 1.6, env: 2.4 },
+  machined: { fine: 0.03, wave: 0.004, rough: 0.14, tint: 0.05, fs: 5, cs: 1.6, stretch: 15, env: 2.1, tache: 0.3 },
+  chrome: { fine: 0.006, wave: 0.002, rough: 0.03, tint: 0.02, fs: 9, cs: 1.6, env: 2.4, tache: 0.3 },
   cast: { fine: 0.13, wave: 0.02, rough: 0.22, tint: 0.1, fs: 26, cs: 1.5, env: 1.6 },
   rubber: { fine: 0.12, wave: 0.02, rough: 0.12, tint: 0.08, fs: 30, cs: 1.2, env: 1.5 },
   plastic: { fine: 0.04, wave: 0.01, rough: 0.12, tint: 0.05, fs: 20, cs: 1.2, env: 1.1 },
@@ -240,6 +242,7 @@ uniform sampler2D uSurfTex;
 uniform vec4 uSurfAmp;   // fin, large, rugosité, teinte
 uniform vec3 uSurfFreq;  // fréquence fine, large, étirement
 uniform float uSurfEnv;  // gain des reflets du studio
+uniform float uSurfTache; // part des taches larges
 // Pente 3D (repère pièce) d'un échantillon triplanaire : plans YZ, XZ, XY.
 vec3 surfGrad(vec4 x, vec4 y, vec4 z, vec3 w) {
   vec2 a = x.rg * 2.0 - 1.0, b = y.rg * 2.0 - 1.0, c = z.rg * 2.0 - 1.0;
@@ -260,7 +263,7 @@ vec4 fZ = texture2D( uSurfTex, sP.xy * sF );
 vec4 cX = texture2D( uSurfTex, sP.zy * uSurfFreq.y + 0.31 );
 vec4 cY = texture2D( uSurfTex, sP.xz * uSurfFreq.y + 0.57 );
 vec4 cZ = texture2D( uSurfTex, sP.xy * uSurfFreq.y + 0.13 );
-float sBlot = dot( sW, vec3( cX.b, cY.b, cZ.b ) ) - 0.5;
+float sBlot = ( dot( sW, vec3( cX.b, cY.b, cZ.b ) ) - 0.5 ) * uSurfTache;
 float sGrain = dot( sW, vec3( fX.a, fY.a, fZ.a ) ) - 0.5;
 vec3 sGradO = surfGrad( fX, fY, fZ, sW ) * uSurfAmp.x + surfGrad( cX, cY, cZ, sW ) * uSurfAmp.y;
 sGradO -= sN * dot( sGradO, sN );
@@ -349,6 +352,7 @@ function injectSurface(shader, fin) {
   shader.uniforms.uSurfAmp = { value: new THREE.Vector4(fin.fine, fin.wave, fin.rough, fin.tint) };
   shader.uniforms.uSurfFreq = { value: new THREE.Vector3(fin.fs, fin.cs, fin.stretch || 1) };
   shader.uniforms.uSurfEnv = { value: fin.env ?? 1 };
+  shader.uniforms.uSurfTache = { value: fin.tache ?? 1 };
   const G = !!fin.grain;
   const R = !!fin.rust;
   const W = !!fin.wear;
