@@ -1,9 +1,36 @@
 // Lecture à voix haute des étapes (Web Speech API, voix de l'appareil, aucun fichier) : à chaque changement d'étape,
 // le titre et le texte sont lus avec une voix française (fr-CA de préférence). Coupée par défaut.
+//   - Une phrase à la fois : une voix en ligne (Chrome) s'arrête net après une quinzaine de secondes de texte.
+//   - File d'attente : une étape remplace la précédente ; ce que dit un personnage passe dès la fin de la phrase en cours,
+//     avant la suite du texte de l'étape (à la fin, il arriverait bien après le geste à l'écran).
+//   - prononcer() : unités et sigles écrits comme on les dit.
 const SY = typeof window !== 'undefined' ? window.speechSynthesis : null;
+
+const UNITES = [
+  ['tr/min', 'tours par minute'], ['L/min', 'litres par minute'], ['cm/min', 'centimètres par minute'], ['m/min', 'mètres par minute'],
+  ['coups/s', 'coups par seconde'], ['mm', 'millimètres'], ['cm', 'centimètres'], ['kg', 'kilos'], ['lb', 'livres'], ['psi', 'p s i'],
+  ['po', 'pouces'], ['pi', 'pieds'], ['m', 'mètres'],
+];
+const SIGLES = [[/\bSTM-1500\b/g, 'S T M 1500'], [/\bDR1500-U\b/g, 'D R 1500 U'], [/\bXBH\b/g, 'X B H'], [/\b12HH\b/g, '12 H H'],
+  [/\bNQ\b/g, 'N Q'], [/\bITH\b/g, 'I T H'], [/\bMRI\b/g, 'M R I']];
+
+/** Texte écrit → texte à dire : « 1 808 mm » → « 1808 millimètres », « 1re » → « première » ; les mots anglais entre
+ *  parenthèses, qui répètent le terme français, ne sont pas lus. */
+export function prononcer(texte) {
+  let s = texte.replace(/[\u00a0\u202f]/g, ' ').replace(/\s*\((?:wireline|inner tube|helper|core table|pumping in|winch|slip plates|saver sub|spindle)\)/g, '')
+    .replace(/[«»]/g, '').replace(/(\d) (?=\d{3}\b)/g, '$1')
+    .replace(/\b1re\b/g, 'première').replace(/\b(\d+)e\b/g, (_, n) => (n === '2' ? 'deuxième' : `${n}ième`)).replace(/−(?=\d)/g, 'moins ')
+    .replace(/(\d)°/g, '$1 degrés');
+  for (const [u, dit] of UNITES) s = s.replace(new RegExp(`(\\d) ${u}(?![\\wÀ-ÿ/])`, 'g'), `$1 ${dit}`);
+  for (const [de, a] of SIGLES) s = s.replace(de, a);
+  return s.replace(/ {2,}/g, ' ').trim();
+}
+/** Phrases d'un texte (coupé après « . », « ! », « ? », « : » ou « ; » suivis d'une espace). */
+const phrases = (texte) => prononcer(texte).split(/(?<=[.!?:;]) +/).filter((x) => /[\wÀ-ÿ]/.test(x));
 
 export function creerVoix() {
   let voix = null, actif = false, ecoute = null;
+  let file = [], enCours = null; // { texte, rythme, perso } à dire ; phrase en train d'être dite
 
   function choisir() {
     if (!SY) return null;
@@ -20,7 +47,21 @@ export function creerVoix() {
     ecoute();
   }
 
-  function taire() { if (SY && (SY.speaking || SY.pending)) SY.cancel(); }
+  function suite() {
+    if (enCours || !file.length) return;
+    const p = file.shift(), u = new SpeechSynthesisUtterance(p.texte);
+    u.voice = voix; u.lang = voix.lang; u.rate = p.rythme;
+    enCours = u;
+    u.onend = u.onerror = () => { if (enCours !== u) return; enCours = null; suite(); };
+    SY.speak(u);
+  }
+  function taire() {
+    file = []; enCours = null;
+    if (SY && (SY.speaking || SY.pending)) SY.cancel();
+  }
+  // page cachée : la voix se tait (l'image est arrêtée, elle n'aurait plus de rapport avec l'étape)
+  const surCache = () => { if (document.hidden) taire(); };
+  if (SY) document.addEventListener('visibilitychange', surCache);
 
   return {
     surDisponible,
@@ -30,21 +71,19 @@ export function creerVoix() {
     dire(texte) {
       if (!actif || !voix) return;
       taire();
-      const u = new SpeechSynthesisUtterance(texte);
-      u.voice = voix; u.lang = voix.lang; u.rate = 1;
-      SY.speak(u);
+      file = phrases(texte).map((t) => ({ texte: t, rythme: 1 }));
+      suite();
     },
-    /** Dit une courte phrase d'un personnage (sans couper la lecture en cours : elle passe après) ; seulement si
-     *  l'appareil a une voix française. */
+    /** Dit une courte phrase d'un personnage, après la phrase en cours ; seulement si l'appareil a une voix française. */
     parler(texte) {
       if (!SY || !(voix || choisir())) return;
-      const u = new SpeechSynthesisUtterance(texte);
-      u.voice = voix; u.lang = voix.lang; u.rate = 1.05;
-      SY.speak(u);
+      file.unshift({ texte: prononcer(texte), rythme: 1.05 });
+      suite();
     },
     taire,
     detruire() {
       taire();
+      if (SY) document.removeEventListener('visibilitychange', surCache);
       if (SY && ecoute) SY.removeEventListener?.('voiceschanged', ecoute);
       actif = false;
     },

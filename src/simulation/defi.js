@@ -7,9 +7,9 @@
 // Points par bonne réponse, bonus de rapidité, 3 vies (casques), explication après chaque réponse. Bilan : score,
 // temps, meilleur score gardé sur l'appareil ; « sim:points » est émis sur la racine pour le score global (jeu.js).
 //
-// Seules les consignes données par le formateur (CONSIGNES ci-dessous) servent de règles. Les questions de bon sens
-// ajoutées en plus sont marquées « aValider: true » et signalées dans le bilan (« Questions à valider par le
-// formateur »).
+// Seules les consignes données par le formateur (CONSIGNES ci-dessous) servent de règles. Une question ajoutée qu'il n'a
+// pas encore validée porte « aValider: true » (la carte de réponse le dit). La Cubex n'a pas de défi : ces consignes
+// (enceinte, porte interverrouillée, dead man) sont celles des foreuses au diamant ; il faudra celles de l'ITH.
 //
 // Entrées : bouton « Défi sécurité » de la barre du haut, événement « sim:defi-demande » sur la racine (bilan de
 // jeu.js), adresse …#stm-1500+defi. Pendant le défi : lecture en pause, panneaux de l'écran masqués ; à la sortie,
@@ -103,7 +103,7 @@ const CHOIX = [
     id: 'porte',
     situation: 'La porte de l\'enceinte est ouverte. Le foreur actionne l\'avance de la tête.',
     question: 'Que doit-il se passer ?',
-    choix: ['Rien : aucune fonction hydraulique ne marche porte ouverte.', 'La tête avance, mais plus lentement.', 'Seule la rotation est bloquée ; l\'avance marche.'],
+    choix: ['Rien : l\'hydraulique est bloquée.', 'La tête avance, mais lentement.', 'L\'avance marche ; la rotation est bloquée.'],
     explication: 'Porte ouverte : rien ne bouge.',
     consigne: 'porte',
   },
@@ -119,7 +119,7 @@ const CHOIX = [
     id: 'deux-facons',
     situation: 'Le foreur veut faire marcher la rotation, l\'avance ou le treuil.',
     question: 'Quelles sont les façons permises ?',
-    choix: ['Tout le monde dehors et porte fermée, ou l\'aide-foreur tient le dead man.', 'Porte ouverte, si tout le monde recule d\'un pas.', 'N\'importe comment, si le foreur crie « attention » avant.'],
+    choix: ['Tout le monde dehors et porte fermée, ou l\'aide-foreur tient le dead man.', 'Porte ouverte, si tout le monde recule de quelques pas de la foreuse.', 'Aide-foreur près de la tête, si le foreur crie « attention » avant.'],
     explication: 'Dehors porte fermée, ou dead man.',
     consigne: 'deadman',
   },
@@ -127,7 +127,7 @@ const CHOIX = [
     id: 'aide',
     situation: 'Tu es aide-foreur, dans l\'enceinte, loin du dead man. Le foreur se prépare à démarrer.',
     question: 'Que fais-tu ?',
-    choix: ['Je sors et je ferme la porte, ou je vais tenir le dead man.', 'Je reste où je suis, sans bouger.', 'Je passe près de la tête pour sortir plus vite.'],
+    choix: ['Je sors et je ferme la porte, ou je vais tenir le dead man.', 'Je reste où je suis, sans bouger, jusqu\'à la fin du forage.', 'Je passe près de la tête de la foreuse pour sortir plus vite.'],
     explication: 'Dehors porte fermée, ou dead man.',
     consigne: 'sortir',
   },
@@ -139,7 +139,7 @@ const BON_SENS = [
     id: 'tige',
     situation: 'Une tige tourne. Un outil est tombé juste à côté.',
     question: 'Que fais-tu ?',
-    choix: ['J\'attends l\'arrêt complet avant d\'aller le chercher.', 'Je le ramasse vite, la main loin de la tige.', 'Je le pousse du pied vers moi.'],
+    choix: ['J\'attends l\'arrêt complet pour le prendre.', 'Je le ramasse vite, la main loin de la tige.', 'Je le pousse du pied pour le ramener vers moi.'],
     explication: 'Jamais la main près d\'une tige qui tourne.',
     consigne: 'deadman',
   },
@@ -147,7 +147,7 @@ const BON_SENS = [
     id: 'epi',
     situation: 'Tu arrives sur la place de forage pour ton quart.',
     question: 'Quels équipements de protection portes-tu ?',
-    choix: ['Tous ceux exigés : casque, lunettes, protecteurs auditifs, bottes de sécurité…', 'Seulement le casque : le reste est au choix.', 'Aucun, si je reste derrière la console.'],
+    choix: ['Tous : casque, lunettes, protecteurs auditifs, bottes…', 'Seulement le casque et les bottes : le reste est au choix.', 'Seulement le casque, si je reste derrière la console.'],
     explication: 'Tous les EPI, en tout temps.',
   },
 ];
@@ -185,7 +185,8 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 const melanger = (t) => { const a = [...t]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const choisir = (t, n) => melanger(t).slice(0, n);
 const duree = (ms) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)} min ${String(s % 60).padStart(2, '0')} s`; };
-const lire = () => { try { return JSON.parse(localStorage.getItem(CLE)) || {}; } catch { return {}; } };
+/** Meilleur score gardé (0 si rien, ou si la valeur est abîmée). */
+const lireMeilleur = () => { try { const n = Number(JSON.parse(localStorage.getItem(CLE))?.meilleur); return n > 0 && n < 1e5 ? Math.round(n) : 0; } catch { return 0; } };
 const ecrire = (v) => { try { localStorage.setItem(CLE, JSON.stringify(v)); } catch { /* stockage bloqué */ } };
 
 /** Installe le défi sur la racine .sm-sim ; rend une fonction qui retire tout. */
@@ -235,6 +236,23 @@ export function installerDefi(racine) {
     return { x, y };
   }
 
+  // Travailleur debout contre la caméra d'une manche « touche » (l'aide-foreur circule dans l'enceinte) : il cacherait la
+  // cible. Ses mailles sont cachées le temps de la manche ; pas son groupe, qui porte sa lampe de casque (le nombre de
+  // lumières ne change jamais).
+  let ecartes = [];
+  function ecarter(pos, cible) {
+    const O = new THREE.Vector3(...pos).setY(0), ligne = new THREE.Vector3(...cible).setY(0).sub(O), L = ligne.length(), p = new THREE.Vector3();
+    D.sc.scene.traverse((o) => {
+      if (!o.isSkinnedMesh || !o.visible) return;
+      const os = o.skeleton.bones.find((b) => b.name === 'spine_03') || o.skeleton.bones[0];
+      p.setFromMatrixPosition(os.matrixWorld).setY(0).sub(O);
+      const le = p.dot(ligne) / L, cote = Math.sqrt(Math.max(0, p.lengthSq() - le * le));
+      if (p.length() < 1.4 || (le > 0 && le < L - 0.9 && cote < 0.5)) ecartes.push(o);
+    });
+    ecartes.forEach((o) => { o.visible = false; });
+  }
+  const ramener = () => { ecartes.forEach((o) => { o.visible = true; }); ecartes = []; };
+
   // ------------------------------------------------------------ bouton de la barre du haut
   function ajouterBouton() {
     const outils = racine.querySelector('.sm-barre-outils');
@@ -260,7 +278,9 @@ export function installerDefi(racine) {
       pos: cam.position.toArray(),
       cible: cible ? cible.toArray() : null,
       focus: document.activeElement,
+      suivi: racine.querySelector('#suivre[aria-pressed="true"]'), // « Suivre la tête » tirerait la caméra hors des vues du défi
     };
+    avant.suivi?.click();
     D.mettrePause(true);
     racine.classList.add('defi-actif');
     couche = document.createElement('div');
@@ -275,6 +295,7 @@ export function installerDefi(racine) {
   function fermer() {
     if (!couche) return;
     finManche();
+    ramener();
     couche.remove();
     couche = null;
     partie = null;
@@ -283,6 +304,7 @@ export function installerDefi(racine) {
       D.mettrePause(avant.pause);
       if (avant.cible) D.sc.allerA(avant.pos, avant.cible, false, 1);
       else D.allerVue(D.m.vues[D.m.vueDepart]);
+      avant.suivi?.click();
     }
     // adresse …+defi : retirée sans relancer la simulation (pas d'événement hashchange)
     if (/\+defi\b/.test(location.hash)) history.replaceState(null, '', location.href.replace(/\+defi\b/, ''));
@@ -313,7 +335,7 @@ export function installerDefi(racine) {
   const brancherQuitter = () => couche.querySelectorAll('[data-quitter]').forEach((b) => b.addEventListener('click', fermer));
 
   function accueil() {
-    const meilleur = lire().meilleur;
+    const meilleur = lireMeilleur();
     ecran(`
       <div class="df-carte df-accueil">
         <button type="button" class="sm-btn df-quitter df-coin" data-quitter aria-label="Fermer (Échap)" title="Fermer (Échap)">${ICONES.fermer}</button>
@@ -352,7 +374,7 @@ export function installerDefi(racine) {
   }
 
   function commencer() {
-    partie = { manches: tirer(), i: 0, score: 0, vies: VIES, bonnes: 0, debut: performance.now(), clavier: partie?.clavier || false, aValider: [] };
+    partie = { manches: tirer(), i: 0, score: 0, vies: VIES, bonnes: 0, debut: performance.now(), clavier: partie?.clavier || false };
     manche();
   }
 
@@ -365,6 +387,7 @@ export function installerDefi(racine) {
 
   function manche() {
     finManche();
+    ramener();
     const M = partie.manches[partie.i];
     if (!M || partie.vies <= 0) { bilan(); return; }
     if (M.type === 'toucher') mancheToucher(M);
@@ -375,11 +398,10 @@ export function installerDefi(racine) {
   /** Bonus de rapidité : plein jusqu'à t0, nul à t1 (ms). */
   const bonus = (t, t0, t1) => Math.round(BONUS * Math.max(0, Math.min(1, 1 - (t - t0) / (t1 - t0))));
 
-  function repondre(bonne, { bonusPts = 0, explication, consigne, aValider, titre, detail = '' }) {
+  function repondre(bonne, { bonusPts = 0, explication, consigne, aValider, detail = '' }) {
     finManche();
     const pts = bonne ? POINTS + bonusPts : 0;
     if (bonne) { partie.score += pts; partie.bonnes++; vibrer(15); } else { partie.vies--; vibrer([70, 50, 70]); }
-    if (aValider) partie.aValider.push(titre);
     const fin = partie.vies <= 0;
     const html = `
       <div class="df-retour ${bonne ? 'bonne' : 'mauvaise'}" role="status">
@@ -412,6 +434,7 @@ export function installerDefi(racine) {
     const T = TOUCHER[M.cle];
     const V = { ...VUES[M.cle], ...VUES[M.cle][D.id] }; // vue propre à la machine (DR1500-U), s'il y en a
     D.sc.allerA(V.pos, V.cible, false, 1);
+    ecarter(V.pos, V.cible);
     const cibles = point(M.cle);
     // leurres pour le clavier : deux autres endroits de la scène visibles depuis la vue
     const autres = Object.keys(ENDROITS).filter((k) => k !== M.cle);
@@ -477,7 +500,7 @@ export function installerDefi(racine) {
       suivre();
       repondre(bonne, {
         bonusPts: bonne ? bonus(t, 2000, 10000) : 0,
-        explication: T.explication, consigne: T.consigne, aValider: T.aValider, titre: T.titre,
+        explication: T.explication, consigne: T.consigne, aValider: T.aValider,
         detail: bonne ? '' : `La bonne cible est entourée : ${esc(ENDROITS[M.cle].nom.toLowerCase())}.`,
       });
       couche.querySelector('[data-marques]')?.remove();
@@ -525,7 +548,7 @@ export function installerDefi(racine) {
       bouts.forEach((b, j) => { b.disabled = true; if (ordre[j].bonne) b.classList.add('bonne'); else if (j === i) b.classList.add('mauvaise'); });
       repondre(ordre[i].bonne, {
         bonusPts: ordre[i].bonne ? bonus(performance.now() - t0, 3000, 12000) : 0,
-        explication: Q.explication, consigne: Q.consigne, aValider: Q.aValider, titre: Q.question + ' — ' + Q.situation,
+        explication: Q.explication, consigne: Q.consigne, aValider: Q.aValider,
       });
     }
     couche.querySelectorAll('.df-choix-btn').forEach((b) => b.addEventListener('click', () => choisirRep(Number(b.dataset.i))));
@@ -549,32 +572,36 @@ export function installerDefi(racine) {
       return false;
     });
     brancherQuitter();
-    let t0 = performance.now();
+    // le temps de lire la situation, puis le signal « ARRÊTE ! » : le chrono part avec lui (la lecture mangeait les 3 s,
+    // et un double toucher sur « Manche suivante » gagnait la manche)
+    const attente = 1500 + Math.random() * 1000;
+    let t0 = performance.now() + attente;
     partie.relancerChrono = () => { t0 = performance.now(); }; // scripts d'essai (captures lentes)
     const limite = () => racine.__defi?.limiteReflexe || LIMITE_REFLEXE; // (les scripts d'essai peuvent l'allonger)
     const jauge = couche.querySelector('.df-temps b');
     let fini = false;
     const tic = () => {
-      const k = Math.min(1, (performance.now() - t0) / limite());
+      const k = Math.min(1, Math.max(0, performance.now() - t0) / limite());
+      if (performance.now() >= t0) couche.classList.add('signal');
       jauge.style.transform = `scaleX(${1 - k})`;
       if (k >= 1 && !fini) {
         fini = true;
         couche.querySelector('[data-arret]').disabled = true;
-        repondre(false, { explication: R.explication, consigne: R.consigne, titre: R.situation, detail: 'Trop tard : plus de 3 secondes.' });
+        repondre(false, { explication: R.explication, consigne: R.consigne, detail: 'Trop tard : plus de 3 secondes.' });
       }
     };
     finSurImage = D.sc.surImage(tic);
-    // la boucle de rendu peut ralentir : une minuterie garantit la fin à 3 s
-    minuterie = setTimeout(tic, limite() + 30);
+    // la boucle de rendu peut ralentir : une minuterie garantit la fin à 3 s après le signal
+    minuterie = setTimeout(tic, attente + limite() + 30);
     function arreter() {
-      if (fini) return;
+      if (fini || performance.now() < t0) return;
       fini = true;
       const t = performance.now() - t0;
       const b = couche.querySelector('[data-arret]');
       b.disabled = true; b.classList.add('appuye');
       repondre(true, {
         bonusPts: bonus(t, 400, limite()),
-        explication: R.explication, consigne: R.consigne, titre: R.situation,
+        explication: R.explication, consigne: R.consigne,
         detail: `Temps de réaction : <b>${(t / 1000).toFixed(2).replace('.', ',')} s</b> <small>(indicatif, sans valeur réglementaire)</small>`,
       });
     }
@@ -589,30 +616,31 @@ export function installerDefi(racine) {
     const temps = performance.now() - P.debut;
     const total = P.manches.length;
     const taux = P.bonnes / total;
-    const memo = lire();
-    const record = P.score > (memo.meilleur || 0);
-    if (record) ecrire({ ...memo, meilleur: P.score, le: new Date().toISOString().slice(0, 10) });
-    const meilleur = record ? P.score : memo.meilleur || 0;
+    const ancien = lireMeilleur();
+    const record = P.score > ancien;
+    if (record) ecrire({ meilleur: P.score, le: new Date().toISOString().slice(0, 10) });
+    const meilleur = Math.max(P.score, ancien);
     if (!P.emis) {
       P.emis = true;
-      racine.dispatchEvent(new CustomEvent('sim:points', { detail: { points: P.score, raison: 'Défi sécurité', ...(taux >= 0.8 ? { badge: 'consignes' } : {}) } }));
+      const detail = { points: P.score, score: P.score, raison: 'Défi sécurité', ...(taux >= 0.8 ? { badge: 'consignes' } : {}) };
+      racine.dispatchEvent(new CustomEvent('sim:points', { detail }));
+      P.gagnes = detail.gagnes; // points vraiment ajoutés au compteur (jeu.js)
     }
     const message = P.vies <= 0 ? 'Plus de casques : relis les consignes et réessaie.'
       : taux >= 0.8 ? 'Bravo : les consignes de la place de forage sont bien connues.'
         : 'Pas mal ! Rejoue pour connaître toutes les consignes.';
-    const aVal = [...new Set(P.aValider)];
     ecran(`
       <div class="df-carte df-bilan">
         <p class="df-sur">${ICONES.bouclier} Défi sécurité · bilan</p>
         <h2>${P.score} pts${record && P.score > 0 ? ' <span class="df-record">Nouveau record</span>' : ''}</h2>
-        <p class="df-intro">${message}</p>
+        <p class="df-intro">${message}${P.gagnes === 0 && P.score > 0 ? ' Bats ton meilleur score pour ajouter des points.' : ''}</p>
         <dl class="df-stats">
           <div><dt>Bonnes réponses</dt><dd>${P.bonnes} / ${total}</dd></div>
           <div><dt>Casques restants</dt><dd>${Math.max(0, P.vies)} / ${VIES}</dd></div>
           <div><dt>Temps</dt><dd>${duree(temps)}</dd></div>
           <div><dt>Meilleur score</dt><dd>${meilleur} pts</dd></div>
         </dl>
-        ${taux >= 0.8 ? '<p class="df-badge">' + ICONES.bouclier + ' Badge « Consignes » gagné</p>' : ''}
+        ${taux >= 0.8 ? '<p class="df-badge">' + ICONES.bouclier + ' Badge « Consignes respectées » gagné</p>' : ''}
         <div class="df-rappel"><p>Les consignes</p><ul>${Object.values(CONSIGNES).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>
         <div class="df-actions">
           <button type="button" class="sm-btn primaire df-gros" data-rejouer data-focus>Rejouer</button>

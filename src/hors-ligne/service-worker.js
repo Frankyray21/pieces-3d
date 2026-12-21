@@ -28,6 +28,8 @@ const LISTE = new Map(FICHIERS.map(([chemin, empreinte]) => [adresse(chemin), em
 const PAGE = adresse('index.html');
 const PORTEE = adresse('./');
 const SIMULATEUR = adresse('simulateur-du/');
+// avatar des travailleurs de la page Simulation : rangé dans le dossier du simulateur DU, demandé d'une page servie ici
+const TRAVAILLEUR = adresse('simulateur-du/modeles/T1_Travailleur.glb');
 const INVENTAIRE = adresse('inventaire-du-cache.json');
 const PAGES_A_PART = adresse('pages-a-part-du-catalogue'); // témoin gardé au passage : voir « activate »
 /** L'adresse est-elle celle de la page du catalogue (racine du site ou index.html, sans recherche ni ancre) ? */
@@ -143,6 +145,7 @@ self.addEventListener('fetch', (ev) => {
   const req = ev.request;
   if (req.method !== 'GET' || req.headers.has('range')) return;
   const url = req.url;
+  if (url.split(/[?#]/)[0] === TRAVAILLEUR) { ev.respondWith(autrePage(req)); return; } // réseau d'abord, sinon la copie gardée
   if (url.startsWith(SIMULATEUR)) return;
   // liste des fichiers de la page Simulation (src/simulation/hors-ligne.js) : toujours le réseau, jamais gardée
   if (url.split(/[?#]/)[0].endsWith('/hors-ligne.json')) return;

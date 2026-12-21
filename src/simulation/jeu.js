@@ -4,24 +4,27 @@
 // Événements écoutés sur la racine .sm-sim :
 //   « sim:pret », « sim:etape », « sim:quiz », « sim:vue », « sim:coupe », « sim:fermer » (émis par ecran.js) ;
 //   « sim:points » (émis par le défi sécurité, defi.js) : detail = { points, raison, badge?, score? }
-//     - points : nombre de points gagnés (ajoutés au compteur ; 0 à 1000) ;
+//     - points : nombre de points gagnés (ajoutés au compteur ; 0 à 2000) ;
 //     - raison : courte phrase en français, montrée à côté du « +N » (ex. « Cadenas posé ») ;
 //     - badge  : facultatif, identifiant d'un badge à donner (ex. 'consignes' quand le défi est réussi) ;
-//     - score  : facultatif, score final du défi : garde le meilleur score de la machine.
+//     - score  : facultatif, score final du défi : seul le progrès sur le meilleur score de la machine rapporte des
+//       points (rejouer le défi ne fait pas monter le compteur sans fin).
 // Événement émis sur la racine :
 //   « sim:defi-demande » (detail = { id }) : bouton « Défi sécurité » du bilan de fin de cycle (defi.js l'écoute).
 //
 // Progression (localStorage 'pieces3d.simulation.jeu', objet versionné v: 1, lecture tolérante aux erreurs) :
 //   { v, points, serie (bonnes réponses de suite), badges { id: date }, machines { id: { etapes [indices vus], nbEtapes,
 //     cycles, quizBons, vues [clés], nbVues, aCoupe, coupe, defi (meilleur score), defiReussi } } }.
-// Points (+10) : étape terminée sans sauter, bonne réponse au quiz, nouvelle vue explorée, coupe du trou ouverte la
-// première fois ; +20 pour un cycle complet ; points du défi. Rien en mode démo ni quand l'étape est répétée.
+// Points (+10) : étape terminée sans sauter (une fois par tige), bonne réponse au quiz (une fois par étape et par tige),
+// nouvelle vue explorée, coupe du trou ouverte la première fois ; +20 pour un cycle complet (toutes les étapes d'une tige
+// terminées sans sauter) ; points du défi. Rien en mode démo ni quand l'étape est répétée.
 // La page d'accueil montre la progression (progressionAccueil, appelée par accueil.js).
 import './jeu.css';
 import { MACHINES } from './machines.js';
 import { esc } from './outils.js';
 
 const CLE = 'pieces3d.simulation.jeu';
+const CLE_DEFI = 'pieces3d.simulation.defi'; // meilleur score du défi (defi.js), effacé avec le reste
 const VERSION = 1;
 const PTS = 10, PTS_CYCLE = 20;
 
@@ -29,13 +32,14 @@ const PTS = 10, PTS_CYCLE = 20;
 
 const neuf = () => ({ v: VERSION, points: 0, serie: 0, badges: {}, machines: {} });
 const entier = (x, max = 1e7) => (Number.isFinite(x) ? Math.max(0, Math.min(max, Math.round(x))) : 0);
-const liste = (x) => (Array.isArray(x) ? x.filter((k) => typeof k === 'string' || Number.isInteger(k)) : []);
+const liste = (x, bon) => (Array.isArray(x) ? [...new Set(x.filter(bon))] : []); // sans doublon ni valeur abîmée
 
 /** Données d'une machine, complétées et nettoyées. */
 function machineVide(o = {}) {
+  const nbEtapes = entier(o.nbEtapes, 99);
   return {
-    etapes: liste(o.etapes).filter(Number.isInteger), nbEtapes: entier(o.nbEtapes, 99), cycles: entier(o.cycles),
-    quizBons: entier(o.quizBons), vues: liste(o.vues).filter((k) => typeof k === 'string'), nbVues: entier(o.nbVues, 99),
+    etapes: liste(o.etapes, (k) => Number.isInteger(k) && k >= 0 && k < (nbEtapes || 99)), nbEtapes, cycles: entier(o.cycles),
+    quizBons: entier(o.quizBons), vues: liste(o.vues, (k) => typeof k === 'string'), nbVues: entier(o.nbVues, 99),
     aCoupe: !!o.aCoupe, coupe: !!o.coupe, defi: entier(o.defi), defiReussi: !!o.defiReussi,
   };
 }
@@ -53,7 +57,7 @@ export function lireProgression() {
   return p;
 }
 function ecrire(p) { try { localStorage.setItem(CLE, JSON.stringify(p)); } catch { /* navigation privée, stockage plein */ } }
-function effacer() { try { localStorage.removeItem(CLE); } catch { /* rien à faire */ } }
+function effacer() { try { localStorage.removeItem(CLE); localStorage.removeItem(CLE_DEFI); } catch { /* rien à faire */ } }
 const machine = (p, id) => (p.machines[id] ||= machineVide());
 
 /** Étoiles d'une machine (0 à 3) : un cycle complet ; toutes les vues (et la coupe du trou s'il y en a une) ;
@@ -68,7 +72,7 @@ export function etoiles(d) {
 
 const IDS = Object.keys(MACHINES);
 export const BADGES = [
-  { id: 'premier-cycle', nom: 'Premier cycle', comment: 'Suis un cycle complet : une tige entière, toutes les étapes dans l\'ordre.', ico: '⟳' },
+  { id: 'premier-cycle', nom: 'Premier cycle', comment: 'Suis un cycle complet : une tige entière, sans sauter d\'étape.', ico: '⟳' },
   { id: 'lynx', nom: 'Œil de lynx', comment: 'Regarde une machine sous toutes ses vues.', ico: '◉' },
   { id: 'sous-terre', nom: 'Sous la terre', comment: 'Ouvre la coupe du trou pour voir le carottier au fond.', ico: '▼' },
   { id: 'sans-faute', nom: 'Sans faute', comment: 'Donne 5 bonnes réponses de suite au quiz.', ico: '✓' },
@@ -96,27 +100,6 @@ function badgesMerites(p) {
 
 // ---------------------------------------------------------------- son et vibration
 
-let ctxAudio = null;
-/** Petit carillon de deux notes (0,3 s), seulement si le son de la machine est actif. */
-function carillon(sons) {
-  if (!sons?.actif) return;
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    ctxAudio ||= new AC();
-    if (ctxAudio.state === 'suspended') ctxAudio.resume();
-    const t0 = ctxAudio.currentTime + 0.02;
-    [[784, 0], [1175, 0.11]].forEach(([f, d]) => {
-      const o = ctxAudio.createOscillator(), g = ctxAudio.createGain();
-      o.type = 'triangle'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0 + d);
-      g.gain.exponentialRampToValueAtTime(0.18, t0 + d + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d + 0.22);
-      o.connect(g).connect(ctxAudio.destination);
-      o.start(t0 + d); o.stop(t0 + d + 0.25);
-    });
-  } catch { /* pas de son, tant pis */ }
-}
 const tactile = () => matchMedia('(pointer: coarse)').matches;
 const vibrer = () => { if (tactile()) try { navigator.vibrate?.(35); } catch { /* non permis */ } };
 const mouvementReduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -141,8 +124,9 @@ export function installerJeu(racine) {
   let id = null, N = 0;
   let dernier = -1; // dernière étape connue
   let naturel = null; // { avant, apres } : la dernière fin d'étape venait de la machine (sans saut)
-  let ordre = null; // étapes vues dans l'ordre, consécutives (recommencée à chaque saut ; null en mode démo)
-  let gagnees = new Set(); // étapes qui ont déjà rapporté des points pendant ce cycle
+  let gagnees = new Set(); // étapes terminées sans sauter pendant cette tige (elles ont déjà rapporté leurs points)
+  let tige = 0, finEtape = ''; // tiges finies ; dernière fin d'étape : « tige:étape » (question du quiz qui s'y rattache)
+  const quizPayes = new Set(); // fins d'étape dont la bonne réponse a déjà rapporté des points
   let cycle = { points: 0, terminees: 0, quizBons: 0, quizTotal: 0, badges: [] }; // pour le bilan
   let bilanEnAttente = false;
   const fins = [];
@@ -191,7 +175,7 @@ export function installerJeu(racine) {
   // ---- gains
   const actif = () => S && !S.demo;
   function gagner(n, raison) {
-    n = entier(n, 1000);
+    n = entier(n, 2000);
     if (!n) return;
     P.points += n;
     cycle.points += n;
@@ -229,7 +213,7 @@ export function installerJeu(racine) {
     carteBadge.hidden = false;
     carteBadge.classList.remove('sort');
     annonce.textContent = `Nouveau badge : ${b.nom}.`;
-    carillon(S?.sons);
+    S?.sons?.carillon?.(); // seulement si le son de la machine est en marche
     vibrer();
     plusTard(() => { carteBadge.classList.add('sort'); plusTard(() => { carteBadge.hidden = true; montrerBadge(); }, mouvementReduit() ? 0 : 250); }, 3000);
   }
@@ -240,18 +224,21 @@ export function installerJeu(racine) {
     if (!d.etapes.includes(b)) { d.etapes.push(b); d.etapes.sort((x, y) => x - y); }
     const sansSaut = naturel && naturel.avant === a && naturel.apres === b;
     naturel = null;
-    if (!actif()) { ordre = null; ecrire(P); return; }
-    // étape « a » terminée par la machine elle-même : +10, une fois par cycle
+    if (!actif()) { gagnees = new Set(); ecrire(P); return; }
+    // étape « a » terminée par la machine elle-même : +10, une fois par tige
     if (sansSaut && !gagnees.has(a)) { gagnees.add(a); cycle.terminees++; gagner(PTS, 'Étape terminée'); }
-    // Cycle complet : après la dernière étape, la machine revient au début de la tige suivante (l'étape 2 sur la
-    // STM-1500 : la mise en marche n'a lieu qu'une fois). Le cycle compte si toutes les étapes depuis ce retour ont été
-    // vues dans l'ordre (ordre : suite d'étapes consécutives, recommencée à chaque saut).
-    if (a === N - 1 && b < a) {
-      if (ordre && ordre[0] <= b && ordre[ordre.length - 1] === N - 1) finCycle(ordre.length);
-      ordre = [b];
+    // Cycle complet : la dernière étape finit d'elle-même et la machine revient au début de la tige suivante (l'étape 2
+    // sur la STM-1500 et la DR1500-U : la mise en marche n'a lieu qu'une fois). Il compte si toutes les étapes de la tige
+    // ont été terminées sans sauter ; on peut revenir en arrière en cours de route. Un simple saut depuis la dernière
+    // étape (Précédent, frise) ne finit pas la tige.
+    if (sansSaut && a === N - 1 && b < a) {
+      let complet = true;
+      for (let i = b; i < N; i++) complet &&= gagnees.has(i);
+      const nb = gagnees.size;
       gagnees = new Set();
-    } else if (ordre && b === ordre[ordre.length - 1] + 1) ordre.push(b);
-    else ordre = [b];
+      tige++;
+      if (complet) finCycle(nb);
+    }
     ecrire(P);
   }
   function finCycle(nb) {
@@ -274,6 +261,8 @@ export function installerJeu(racine) {
   let pauseAvant = false, focusAvant = null;
   function ouvrirBilan() {
     fermerMesBadges();
+    const quizActif = racine.querySelector('#quiz')?.getAttribute('aria-checked') === 'true';
+    const avecDefi = !!racine.querySelector('.df-entree'); // défi : foreuses au diamant seulement (defi.js)
     const c = cycle;
     cycle = { points: 0, terminees: 0, quizBons: 0, quizTotal: 0, badges: [] };
     pauseAvant = S.enPause();
@@ -286,30 +275,30 @@ export function installerJeu(racine) {
       <dl class="jeu-bilan-chiffres">
         <div><dt>Points</dt><dd>+${c.points}</dd></div>
         <div><dt>Étapes</dt><dd>${Math.min(c.terminees, c.nbEtapes || N)} / ${c.nbEtapes || N}<small>sans sauter</small></dd></div>
-        <div><dt>Quiz</dt><dd>${c.quizTotal ? `${c.quizBons} / ${c.quizTotal}` : '—'}<small>${c.quizTotal ? 'bonnes réponses' : 'quiz non activé'}</small></dd></div>
+        <div><dt>Quiz</dt><dd>${c.quizTotal ? `${c.quizBons} / ${c.quizTotal}` : '—'}<small>${c.quizTotal ? 'bonnes réponses' : quizActif ? 'sans réponse' : 'quiz non activé'}</small></dd></div>
       </dl>
       ${c.badges.length ? `<p class="jeu-bilan-badges"><span>Badge${c.badges.length > 1 ? 's' : ''} gagné${c.badges.length > 1 ? 's' : ''} :</span> ${c.badges.map((b) => `<strong>${BADGE[b].ico} ${esc(BADGE[b].nom)}</strong>`).join(' ')}</p>` : ''}
       <p class="jeu-bilan-total">Total : <strong>${P.points} points</strong> · ${Object.keys(P.badges).length} / ${BADGES.length} badges</p>
-      ${!c.quizTotal ? '<p class="jeu-bilan-conseil">Astuce : active le quiz dans les Réglages pour gagner plus de points.</p>' : ''}
+      ${!c.quizTotal && !quizActif ? '<p class="jeu-bilan-conseil">Astuce : active le quiz dans les Réglages pour gagner plus de points.</p>' : ''}
       <div class="jeu-actions">
-        <button type="button" class="sm-btn" data-jeu="defi">Défi sécurité</button>
+        ${avecDefi ? '<button type="button" class="sm-btn" data-jeu="defi">Défi sécurité</button>' : ''}
         <button type="button" class="sm-btn primaire" data-jeu="continuer">Continuer</button>
       </div>`;
     bilan.hidden = false;
     annonce.textContent = `Cycle terminé : ${c.points} points gagnés.`;
     bilan.querySelector('[data-jeu="continuer"]').focus();
   }
-  function fermerBilan(reprendre = true) {
+  function fermerBilan() {
     if (bilan.hidden) return;
     bilan.hidden = true;
-    if (reprendre && S) S.mettrePause(pauseAvant);
+    if (S) S.mettrePause(pauseAvant);
     if (focusAvant?.isConnected) focusAvant.focus(); else racine.querySelector('#lecture')?.focus();
   }
   bilan.addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-jeu]');
     if (!b) return;
-    if (b.dataset.jeu === 'continuer') fermerBilan(true);
-    else { fermerBilan(false); racine.dispatchEvent(new CustomEvent('sim:defi-demande', { detail: { id } })); }
+    fermerBilan(); // la lecture reprend comme avant ; le défi la met en pause et la remettra
+    if (b.dataset.jeu === 'defi') { racine.dispatchEvent(new CustomEvent('sim:defi-demande', { detail: { id } })); }
   });
 
   // ---- mes badges (depuis le compteur)
@@ -336,8 +325,8 @@ export function installerJeu(racine) {
   // clavier : dans nos cartes, les touches restent aux boutons (pas de pause par Espace) ; Échap ferme
   ecouter(window, 'keydown', (ev) => {
     const ouverte = !bilan.hidden ? bilan : !mesBadges.hidden ? mesBadges : null;
-    if (!ouverte) return;
-    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (ouverte === bilan) fermerBilan(true); else fermerMesBadges(); return; }
+    if (!ouverte || racine.classList.contains('defi-actif')) return; // (défi ouvert par-dessus : ses touches d'abord)
+    if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); if (ouverte === bilan) fermerBilan(); else fermerMesBadges(); return; }
     if (ouverte.contains(ev.target)) ev.stopPropagation();
   }, true);
 
@@ -353,23 +342,28 @@ export function installerJeu(racine) {
     if (S.m.vueDepart && !d.vues.includes(S.m.vueDepart)) d.vues.push(S.m.vueDepart); // la vue de départ est déjà vue
     dernier = S.m.etape;
     if (!d.etapes.includes(dernier)) d.etapes.push(dernier);
-    ordre = S.demo ? null : [dernier];
     ecrire(P);
     const titre = racine.querySelector('.sm-titre');
     (titre || racine.querySelector('.sm-barre') || racine).append(compteur);
     compteur.hidden = false;
     fins.push(S.sc.surImage(suivre));
+    if (S.coupe?.ouvert) coupeOuverte(); // ouverte par l'adresse (…+coupe), avant « sim:pret »
     verifierBadges();
   });
   ecouter(racine, 'sim:etape', (ev) => {
     const { avant, apres, demo, repete } = ev.detail || {};
     naturel = !demo && !repete ? { avant, apres } : null;
+    finEtape = `${tige}:${avant}`;
   });
   ecouter(racine, 'sim:quiz', (ev) => {
     if (!actif()) return;
     const bonne = !!ev.detail?.bonne;
     cycle.quizTotal++;
-    if (bonne) { cycle.quizBons++; machine(P, id).quizBons++; P.serie++; gagner(PTS, 'Bonne réponse'); } else { P.serie = 0; ecrire(P); }
+    if (bonne) {
+      cycle.quizBons++; machine(P, id).quizBons++; P.serie++;
+      if (!quizPayes.has(finEtape)) { quizPayes.add(finEtape); gagner(PTS, 'Bonne réponse'); }
+    } else P.serie = 0;
+    ecrire(P);
     verifierBadges();
   });
   ecouter(racine, 'sim:vue', (ev) => {
@@ -381,21 +375,24 @@ export function installerJeu(racine) {
     gagner(PTS, 'Nouvelle vue');
     verifierBadges();
   });
-  ecouter(racine, 'sim:coupe', (ev) => {
-    if (!actif() || !ev.detail?.ouvert) return;
+  function coupeOuverte() {
+    if (!actif()) return;
     const d = machine(P, id);
     if (d.coupe) return;
     d.coupe = true;
     gagner(PTS, 'Coupe du trou ouverte');
     verifierBadges();
-  });
+  }
+  ecouter(racine, 'sim:coupe', (ev) => { if (ev.detail?.ouvert) coupeOuverte(); });
   ecouter(racine, 'sim:points', (ev) => {
     const { points, raison, badge, score } = ev.detail || {};
     if (!S || S.demo) return;
     const d = machine(P, id);
-    if (Number.isFinite(score)) d.defi = Math.max(d.defi, entier(score));
+    let gain = points;
+    if (Number.isFinite(score)) { gain = Math.max(0, entier(score) - d.defi); d.defi = Math.max(d.defi, entier(score)); }
     if (badge === 'consignes') d.defiReussi = true;
-    gagner(points, typeof raison === 'string' ? raison : 'Défi sécurité');
+    if (ev.detail) ev.detail.gagnes = entier(gain); // relu par le bilan du défi
+    gagner(gain, typeof raison === 'string' ? raison : 'Défi sécurité');
     if (typeof badge === 'string') donnerBadge(badge);
     ecrire(P);
     verifierBadges();
