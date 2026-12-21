@@ -156,6 +156,18 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   }
   progres(0.45, 'Usure, boue et graisse');
   await pause();
+  // Rouge de la peinture : celui du catalogue (studio) sortait rose et plat sous les projecteurs de la galerie (le rendu
+  // éclaircit et délave les couleurs vives très éclairées) ; plus sombre ici, vernis terni (valeurs d'aspect).
+  const ternis = new Map();
+  racine.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material) || !/^red(Dark)?$/.test(o.material.name)) return;
+    if (!ternis.has(o.material)) {
+      const m = Object.assign(o.material.clone(), { name: o.material.name, clearcoat: 0.4, clearcoatRoughness: 0.32, roughness: 0.5 });
+      m.color.multiplyScalar(0.55);
+      ternis.set(o.material, m);
+    }
+    o.material = ternis.get(o.material);
+  });
   usureCubex(racine, { solY: 0 });
   progres(0.7, 'Préparation des pièces mobiles');
   await pause();
@@ -729,17 +741,25 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     const r = { ov: null, a: 0, tube: null, treuil: 0, lib: 0, cote: null };
     // overshot décroché : le tambour reste où le treuil l'a laissé (il ne tourne pas porte ouverte) ; l'overshot,
     // écarté, pend au câble côté foreuse jusqu'à la fin de l'étape
-    if (e.etape === 4 && T >= RC.deg) {
+    const pend = e.etape !== 4 || T < RC.rap0; // pendant le forage, il pend toujours là
+    if (e.etape === 4 && T >= RC.rap0 && T < RC.ov0) { // le treuil tend le câble : l'overshot revient sur le diabolo
+      const k = (T - RC.rap0) / (RC.ov0 - RC.rap0);
+      r.treuil = -(X_SORTI - OV_PARQUE) / R_TAMBOUR; r.a = 1; r.lib = 1 - lisse(k);
+      r.cote = { kA: Math.min(1, (1 - k) / 0.4), kS: Math.max(0, 1 - k / 0.6), tau: 0 };
+      return r;
+    }
+    if (pend || T >= RC.deg) {
       r.treuil = -(X_SORTI - OV_PARQUE) / R_TAMBOUR;
       const dA = OV_COTE.duree;
-      r.cote = { kA: Math.min(1, (T - RC.deg) / dA), kS: Math.max(0, Math.min(1, (T - RC.deg - dA) / (RC.ecarte - RC.deg - dA))), tau: T - RC.ecarte };
+      r.cote = pend ? { kA: 1, kS: 1, tau: 60 }
+        : { kA: Math.min(1, (T - RC.deg) / dA), kS: Math.max(0, Math.min(1, (T - RC.deg - dA) / (RC.ecarte - RC.deg - dA))), tau: T - RC.ecarte };
       r.a = 1; r.lib = 1;
     }
-    if (e.etape !== 4 || T <= RC.ov0 || T >= RC.main) return r;
+    if (e.etape !== 4 || T < RC.ov0 || T >= RC.main) return r;
     const bout = ROD.x0 + e.tige; // bout arrière du train de tiges, dans la broche de la tête
     const lanceBas = Math.max(bout + 0.5, X_COLLET + e.profondeur - 0.07 - TUBE_L); // lance du tube posé au fond
     const u = (a, b) => lisse((T - a) / (b - a));
-    if (T < RC.ov1) r.ov = mix(OV_PARQUE, bout, u(RC.ov0, RC.ov1));
+    if (T < RC.ov1) r.ov = mix(X_SORTI, bout, u(RC.ov0, RC.ov1));
     else if (T < RC.desc) r.ov = mix(bout, lanceBas, u(RC.ov1, RC.desc));
     else if (T < RC.acc) r.ov = lanceBas;
     else if (T < RC.mont) r.ov = mix(lanceBas, bout, u(RC.acc, RC.mont));
@@ -751,7 +771,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     else if (T < RC.decr) r.tube = X_SORTI + TUBE_L + DEGAGE * lisse((T - RC.man) / (RC.deg - RC.man)); // repoussé
     else r.tube = mix(X_SORTI + TUBE_L + DEGAGE, bout - X_TETE, tirage(T)); // décroché, tiré à la main
     if (T < RC.deg) {
-      r.a = Math.max(0, Math.min(1, (T - RC.ov0) / 0.3));
+      r.a = 1;
       if (r.ov !== null) r.treuil = -Math.max(0, r.ov - OV_PARQUE) / R_TAMBOUR; // câble déroulé
     }
     return r;
@@ -2630,9 +2650,10 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       psi: [gros, retenue, eau, avance, rot],
       boutons: {
         manometre: choix ? Math.PI / 4 : 0,
-        couple: e.etape === 0 && T < T_MARCHE ? 0 : 0.6, // tourné quand il démarre la rotation (voyant vert)
+        couple: e.etape === 0 && T < T_MARCHE - 0.4 ? 0 : 0.6, // tourné quand il démarre la rotation (voyant vert)
         avanceLente: fore ? 0.8 : 0,
-        avanceRapide: rapide ? 0.7 : 0,
+        // (réglée un peu avant que la tête recule : la main, puis l'effet)
+        avanceRapide: (e.etape === 2 && T > T_SERRE && T < D.reprise - 1) || (e.etape === 4 && T > AJ.r0 - 1 && T < AJ.r1) ? 0.7 : 0,
         vissage: e.etape === 4 && T > AJ.ferme && T < AJ.train + 0.5 ? 0.9 : 0,
       },
     };
@@ -2687,7 +2708,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   PO.em = PO.e1 + E_EM.duree; // devant l'émerillon
   PO.s1 = PO.em + SW.t.fin; // swivel vissée sur la rod neuve, au support : signe du foreur
   const ov0 = PO.s1 + S_EM.duree + 0.9;
-  const RC = { mandrin: ov0 - 0.5, ov0, ov1: ov0 + 2, desc: ov0 + 6.5, acc: ov0 + 8, mont: ov0 + 13.5, sort: ov0 + 15.5 };
+  const RC = { mandrin: ov0 - 0.5, rap0: ov0 - 1.4, ov0, ov1: ov0 + 2, desc: ov0 + 6.5, acc: ov0 + 8, mont: ov0 + 13.5, sort: ov0 + 15.5 };
   PO.e2 = RC.sort + 0.5; // treuil arrêté
   PO.tube = PO.e2 + E_TUBE.duree; // derrière la tête
   // décrochage de l'overshot (valeurs non validées) : une main sur la tête du tube, l'autre sur le manchon de
@@ -2769,6 +2790,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const POMPE = [AJ.eau + DR, AJ.eau + 4 + DR];
   D.ajout = POMPE[1] + 2.5; // le tube vide est poussé au fond, puis la 1re course reprend
 
+  const T_SERRE = 2; // le serre-tiges se ferme une fois la broche arrêtée (s après la fin de la course)
+
   function avancerCycle(dt, accel) {
     e.t += dt; e.hPas += dt;
     const vitesseForage = (PENETRATION / 60) * accel; // m/s affichés
@@ -2797,7 +2820,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       // arrêt, serre-tiges fermé, mandrin ouvert, tête reculée de S2, mandrin refermé
       eauCible = 1;
       const T = e.t;
-      e.serre = T > 2;
+      e.serre = T > T_SERRE;
       e.mandrin = !(T > 2.8 && T < D.reprise - 0.6);
       e.avance = mix(0, S2, lisse((T - 3) / (D.reprise - 4)));
       if (T > D.reprise) { e.etape = 3; e.t = 0; e.serre = false; }
@@ -2806,7 +2829,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       // reculée (chronologie tA, AJ)
       const T = tA(e.t);
       eauCible = e.t < 1.5 || e.t > POMPE[0] ? 1 : 0; // eau coupée ; rouverte pour pousser le tube vide au fond
-      e.serre = true;
+      e.serre = e.t > T_SERRE; // (broche arrêtée d'abord : fermé dès la fin de passe, il serrait des tiges à 900 tr/min)
       // mandrin ouvert à la pression d'huile (aide-foreur dehors, porte verrouillée) ; fermé sur la rod swivel pour le
       // serrage, rouvert pour que la tête recule, refermé à la fin
       e.mandrin = e.t < RC.mandrin || (T >= AJ.ferme && T < AJ.ouvre) || T >= AJ.referme;
@@ -2836,11 +2859,13 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
       e.tv = Math.min(vidage.DUREE, e.tv + dt);
     }
     // Rotation : montée et descente amorties (inertie de la broche et du moteur).
+    // À l'arrêt, le frottement finit de l'immobiliser en 1,6 s environ, avant que le serre-tiges se ferme (T_SERRE).
     e.rpm += (rpmCible - e.rpm) * (1 - Math.exp(-dt * (rpmCible > e.rpm ? 1.4 : 2.2)));
-    if (e.rpm < 0.5 && rpmCible === 0) e.rpm = 0;
+    if (rpmCible === 0) e.rpm = Math.max(0, e.rpm - 60 * dt);
     const tours = Math.min(e.rpm / 60, VISU_MAX + (e.rpm / 60 - VISU_MAX) * 0.02);
     e.rotation += tours * 2 * Math.PI * dt;
-    if (e.mandrin && !e.serre) e.angleTige = e.rotation;
+    // (la tige prend les tours de la broche, pas son angle : le mandrin la reprend où elle est, sans la faire sauter)
+    if (e.mandrin && !e.serre) e.angleTige += tours * 2 * Math.PI * dt;
     e.eau += (eauCible - e.eau) * (1 - Math.exp(-dt * 2));
     if (e.etape === 1 || e.etape === 3) e.flaque = Math.min(1, e.flaque + dt * 0.02 * Math.sqrt(accel));
     // La galerie se mouille avec le temps de forage (pleine après 10 min de forage en temps réel) ; la brume d'eau de
@@ -3301,6 +3326,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // repasse dans le bracket une fois la rod swivel alignée derrière la tête (la swivel est alors derrière le guide)
     const enleve = e.etape !== 4 ? 0 : (e.t < PO.s1 ? lisse((e.t - PO.em - SW.t.devisse) / 1.0) : 1) * (1 - lisse((e.t - RS.axe) / 0.8));
     consoleV?.maj(dt, etatConsole(temps, dt));
+    consoleV?.voyant('permissive', hydrauliquePermise(e.etape, e.t)); // PERMISSIVE TO OPERATE : comme le voyant de la porte
     poserRecup(mat, e.t, rc);
     poserAide(mat, temps, rc);
     corpsBoyau(); // (après l'aide-foreur : la hose contourne son corps de cette image)
@@ -3570,16 +3596,17 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     vues: {
       // repère de la simulation (front vers +X ; foreuse en z ≈ 1,07, plancher secondaire de l'opérateur en z < 0) ;
       // caméras entre le front et la cage (x > −2,4), dégagées de la clôture, du dead-man et des racks
-      ensemble: { nom: 'Ensemble', pos: [-2.2, 2.7, -1.9], cible: [1.0, 1.0, 0.8] },
+      // (visée un peu vers l'arrière : le bout du mât et la swivel ne passent plus sous le panneau des mesures)
+      ensemble: { nom: 'Ensemble', pos: [-2.3, 2.9, -2.0], cible: [0.55, 1.15, 0.9] },
       tete: { nom: 'Tête', pos: [-0.6, 2.2, -0.9], cible: [0.7, 1.4, 1.07] },
       collet: { nom: 'Collet', pos: [1.3, 2.2, -0.1], cible: [2.2, 0.7, 1.07] },
       // téléphone : vue plongeante depuis la cage, dans l'axe (reculer mettrait la caméra derrière la clôture)
       arriere: { nom: 'Arrière', pos: [-2.3, 2.0, 1.7], cible: [1.2, 1.0, 1.0], etroit: { pos: [-2.3, 3.9, 1.07], cible: [1.2, 0.6, 1.07] } },
-      // console de l'opérateur, derrière la clôture : face aux cadrans, par-dessus l'épaule droite du foreur (debout en
-      // x −4,38, z 1,62 ; la caméra était dans son corps)
-      console: { nom: 'Console', pos: [-4.62, 1.82, 2.12], cible: [-3.78, 1.33, 1.72], etroit: { pos: [-4.75, 1.95, 2.25], cible: [-3.78, 1.3, 1.72] } },
+      // console de l'opérateur, derrière la clôture : de la droite du foreur, entre son épaule et la paroi : les cinq
+      // manomètres, les voyants, les boutons et ses mains (par-dessus son épaule, sa tête cachait la moitié de la console)
+      console: { nom: 'Console', pos: [-4.32, 1.58, 2.2], cible: [-3.8, 1.4, 1.63], etroit: { pos: [-4.45, 1.66, 2.2], cible: [-3.8, 1.3, 1.7] } },
       // table à carottes, derrière la clôture, près de la console : tube vide qui attend, tube plein qu'on y pose
-      table: { nom: 'Table à carottes', pos: [-4.9, 2.2, -0.2], cible: [-6.2, 1.05, -1.8], etroit: { pos: [-4.6, 2.6, -0.1], cible: [-6.2, 1.05, -1.8] } },
+      table: { nom: 'Table à carottes', pos: [-5.0, 2.3, -0.35], cible: [-6.35, 0.95, -1.55], etroit: { pos: [-4.6, 2.6, -0.1], cible: [-6.2, 1.05, -1.8] } },
       // porte de l'enceinte, de l'extérieur : le foreur à la console, la porte, l'aide-foreur qui sort ou entre
       porte: { nom: 'Porte', pos: [-5.9, 2.4, -1.9], cible: [-3.4, 1.15, 0.35] },
     },

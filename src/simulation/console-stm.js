@@ -265,7 +265,8 @@ export function consoleSTM(groupe, { fin = false } = {}) {
 
   // ---- mise à jour : pressions (psi) visées, aiguilles amorties (montée vive, descente plus lente, comme un manomètre
   // à bain de glycérine) ; boutons tournés vers leur angle de réglage (un quart de tour en une seconde au plus)
-  let horloge = 0;
+  const T_MAIN = 0.45; // temps que la main du foreur met pour arriver au bouton (s, valeur non validée)
+  let horloge = 0, actif = null, main = 0;
   return {
     objet,
     boutons: Object.keys(boutons),
@@ -291,13 +292,19 @@ export function consoleSTM(groupe, { fin = false } = {}) {
         a.val += e * (1 - Math.exp(-dt / (e > 0 ? 0.25 : 0.6)));
         poserAiguille(a);
       });
-      for (const [k, B] of Object.entries(boutons)) {
-        const cible = etat.boutons?.[k] ?? 0;
-        if (Math.abs(cible - B.angle) < 1e-4) continue;
-        const pas = Math.min(Math.abs(cible - B.angle), dt * (PI / 2));
-        B.angle += Math.sign(cible - B.angle) * pas;
+      // un bouton à la fois (une seule main) : la main y va (T_MAIN), puis il tourne ; les autres attendent leur tour
+      if (!actif) {
+        for (const [k, B] of Object.entries(boutons)) if (Math.abs((etat.boutons?.[k] ?? 0) - B.angle) >= 1e-4) { actif = k; main = 0; break; }
+      }
+      if (actif) {
+        const B = boutons[actif], cible = etat.boutons?.[actif] ?? 0, reste = cible - B.angle;
         B.vu = horloge;
-        B.pivot.rotation.x = -B.angle; // vu de face (vers +X), sens horaire = vers la droite
+        main += dt;
+        if (Math.abs(reste) < 1e-4) actif = null;
+        else if (main > T_MAIN) {
+          B.angle += Math.sign(reste) * Math.min(Math.abs(reste), dt * (PI / 2));
+          B.pivot.rotation.x = -B.angle; // vu de face (vers +X), sens horaire = vers la droite
+        }
       }
     },
   };
