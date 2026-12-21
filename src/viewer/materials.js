@@ -45,8 +45,8 @@ const FIN = {
   // Bois de construction : surface sciée (bois brut) ou rabotée, taches et
   // teinte inégales ; roche de galerie : relief marqué, mate.
   // grain : veines du bois le long de la pièce (attribut aGrain = axe de la pièce), bois de bout plus foncé.
-  wood: { fine: 0.08, wave: 0.02, rough: 0.25, tint: 0.3, fs: 24, cs: 2.4, env: 0.45, grain: 0.42 },
-  woodPlaned: { fine: 0.03, wave: 0.008, rough: 0.18, tint: 0.2, fs: 24, cs: 2.4, env: 0.5, grain: 0.3 },
+  wood: { fine: 0.08, wave: 0.02, rough: 0.25, tint: 0.3, fs: 24, cs: 2.4, env: 0.45, grain: 0.42, tache: 0.35 },
+  woodPlaned: { fine: 0.03, wave: 0.008, rough: 0.18, tint: 0.2, fs: 24, cs: 2.4, env: 0.5, grain: 0.3, tache: 0.35 },
   rock: { fine: 0.3, wave: 0.12, rough: 0.2, tint: 0.22, fs: 9, cs: 0.7, env: 0.35 },
 };
 
@@ -109,12 +109,12 @@ const defs = {
   gunmetal: { color: 0x2c2f33, metalness: 0.8, roughness: 0.38, fin: 'oxide' },
   // Fonte / alu peints en noir (carters de pompe, moteurs hydrauliques).
   // Bois (planchers de foreuse) : brut scié, raboté (2 × 4), coins.
-  wood: { color: 0xb38c5c, metalness: 0, roughness: 0.86, fin: 'wood' },
-  woodDark: { color: 0x8f6e48, metalness: 0, roughness: 0.9, fin: 'wood' },
-  woodLight: { color: 0xc9a46e, metalness: 0, roughness: 0.84, fin: 'wood' },
-  woodGrey: { color: 0x9a8a72, metalness: 0, roughness: 0.92, fin: 'wood' },
-  woodPlaned: { color: 0xd6b88a, metalness: 0, roughness: 0.7, fin: 'woodPlaned' },
-  woodWedge: { color: 0xcda873, metalness: 0, roughness: 0.75, fin: 'woodPlaned' },
+  wood: { color: 0xb09372, metalness: 0, roughness: 0.86, fin: 'wood' },
+  woodDark: { color: 0x8b745a, metalness: 0, roughness: 0.9, fin: 'wood' },
+  woodLight: { color: 0xc6ad86, metalness: 0, roughness: 0.84, fin: 'wood' },
+  woodGrey: { color: 0x968b7b, metalness: 0, roughness: 0.92, fin: 'wood' },
+  woodPlaned: { color: 0xd0b893, metalness: 0, roughness: 0.7, fin: 'woodPlaned' },
+  woodWedge: { color: 0xc8ab80, metalness: 0, roughness: 0.75, fin: 'woodPlaned' },
   // Galerie souterraine : roche, sol de roche concassée, peinture de marquage fluo.
   rock: { color: 0x474a4e, metalness: 0, roughness: 0.92, fin: 'rock' },
   rockFloor: { color: 0x3d3f42, metalness: 0, roughness: 0.95, fin: 'rock' },
@@ -328,22 +328,44 @@ sDelta *= 1.0 + 5.0 * sRust;`;
 const GRAIN_VERT = /* glsl */`
 attribute vec3 aGrain;
 varying vec3 vGrain;`;
-// Veines : bandes étirées le long de l'axe de la pièce, ondulées ; bois de bout plus foncé.
+// Bois débité dans un tronc : les cernes sont des cylindres autour d'un cœur parallèle au fil (aGrain), qui ondule un
+// peu ; chaque face montre donc la bonne coupe (fil droit, flammes, cernes au bout) sans texture. Longueur de aGrain :
+// 1 + graine (0 à 1), qui place le cœur et les nœuds (preparerBois) ; sans attribut : fil le long de Z.
 const GRAIN_FRAG = /* glsl */`
-if ( dot( vGrain, vGrain ) > 0.5 ) {
-  vec3 gA = normalize( vGrain );
+{
+  float gG = length( vGrain );
+  vec3 gA = gG > 0.5 ? vGrain / gG : vec3( 0.0, 0.0, 1.0 );
+  float gS = gG > 0.5 ? max( gG - 1.0, 0.0 ) : 0.4;
   float gL = dot( sP, gA );
-  vec3 gC = sP - gA * gL;
-  float gX = gC.x + gC.y + gC.z;
-  float gWob = texture2D( uSurfTex, vec2( gL * 0.18, gX * 1.7 ) ).b;
-  float gLines = texture2D( uSurfTex, vec2( gL * 0.09, gX * 13.0 + gWob * 0.2 ) ).a;
-  float gRings = 0.5 + 0.5 * sin( gX * 310.0 + gWob * 3.5 );
-  float gFig = mix( gLines, gRings, 0.5 );
+  vec3 gE = normalize( cross( gA, abs( gA.y ) < 0.9 ? vec3( 0.0, 1.0, 0.0 ) : vec3( 1.0, 0.0, 0.0 ) ) );
+  vec2 gC = vec2( dot( sP, gE ), dot( sP, cross( gA, gE ) ) );
+  float gX = gC.x + gC.y + gS;
+  float gWob = texture2D( uSurfTex, vec2( gL * 0.31 + gS * 3.0, gX * 2.3 ) ).b - 0.5;
+  float gFib = texture2D( uSurfTex, vec2( gL * 0.8 + gS, gX * 21.0 + gWob * 0.3 ) ).a - 0.5;
+  float gAng = gS * 37.0;
+  vec2 gD = gC - ( 0.01 + 0.13 * gS ) * vec2( cos( gAng ), sin( gAng ) ) - 0.011 * vec2( sin( gL * 1.9 + gS * 40.0 ), sin( gL * 2.7 + gS * 90.0 ) );
+  float gR = length( gD ) + 0.007 * gWob;
+  // Nœud : branche partie du cœur, au plus une par tronçon de 55 cm ; les cernes la contournent.
+  float gK = gL / 0.55 + gS * 11.0, gKi = floor( gK );
+  float gH = fract( sin( gKi * 12.9898 + floor( gS * 997.0 ) * 0.781 ) * 43758.5453 ), gH2 = fract( gH * 57.31 );
+  vec2 gDir = vec2( cos( gH2 * 6.2832 ), sin( gH2 * 6.2832 ) );
+  float gAl = dot( gD, gDir );
+  float gQ = length( vec2( ( gK - gKi - 0.2 - 0.6 * gH ) * 0.55 - 0.2 * gAl, gD.x * gDir.y - gD.y * gDir.x ) );
+  float gOn = step( 0.4, gH ) * step( 0.0, gAl );
+  gR += 0.013 * gOn * exp( - gQ * gQ / 0.0005 );
+  float gNoeud = gOn * ( 1.0 - smoothstep( 0.005 + 0.004 * gH2, 0.0085 + 0.004 * gH2, gQ ) );
+  // Cernes : bois de printemps pâle, puis trait de bois d'été plus foncé ; fondus dès qu'ils sont plus fins que le pixel.
+  float gT = gR / 0.0048, gF = fract( gT );
+  float gCerne = mix( smoothstep( 0.3, 0.88, gF ) * ( 1.0 - smoothstep( 0.92, 1.0, gF ) ), 0.38, smoothstep( 0.25, 0.75, fwidth( gT ) ) ) - 0.38;
+  float gBande = sin( gR * 118.0 + gS * 20.0 ) * 0.6 + sin( gR * 47.0 ) * 0.4;
   float gEnd = smoothstep( 0.8, 0.95, abs( dot( sN, gA ) ) );
-  // Bois de bout : cernes concentriques autour d'un cœur décentré, plus foncé.
-  float gEndRings = 0.5 + 0.5 * sin( length( gC + vec3( 0.035, 0.02, 0.03 ) ) * 380.0 + gWob * 4.0 );
-  diffuseColor.rgb *= mix( 1.0 + uSurfGrain * ( gFig - 0.5 ) * 1.6, 0.7 + 0.16 * gEndRings, gEnd );
-  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.25 * ( gFig - 0.5 ) ), 0.02, 1.0 );
+  // Face tangente aux cernes (perche ronde, milieu d'une flamme) : dessin large et pâle, pas de grosses bandes.
+  vec2 gN = vec2( dot( sN, gE ), dot( sN, cross( gA, gE ) ) );
+  gCerne *= 1.0 - 0.6 * smoothstep( 0.75, 1.0, abs( dot( gN, gD ) ) / max( length( gD ), 1e-4 ) ) * ( 1.0 - gEnd );
+  float gV = uSurfGrain * ( gCerne * mix( 1.0, 1.3, gEnd ) + 0.1 * gBande + gFib * 0.55 * ( 1.0 - gEnd ) );
+  diffuseColor.rgb *= ( vec3( 1.0 ) - gV * vec3( 0.75, 0.98, 1.25 ) ) * mix( 1.0, 0.8, gEnd ) * ( 0.94 + 0.12 * fract( gS * 7.77 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.5, 0.37, 0.27 ), gNoeud );
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.3 * gV ), 0.02, 1.0 );
 }`;
 
 function injectSurface(shader, fin) {
@@ -386,6 +408,49 @@ normal = normalize( normal + faceDirection * sDelta );`)
 #ifdef USE_CLEARCOAT
   material.clearcoatRoughness = clamp( material.clearcoatRoughness * ( 1.0 + uSurfAmp.z * 2.5 * sBlot ), 0.02, 1.0 );${R ? '\n  material.clearcoat *= 1.0 - sRust;' : ''}${W ? '\n  material.clearcoat *= 1.0 - sWear;' : ''}${U ? USURE_CC : ''}
 #endif`);
+}
+
+// Graine d'une pièce de bois : tirée de sa place dans le modèle (toujours la même d'une ouverture à l'autre).
+const graineBois = (p) => { const h = Math.sin(p.x * 127.1 + p.y * 311.7 + p.z * 74.7) * 43758.5453; return h - Math.floor(h); };
+
+/**
+ * Prépare les pièces de bois d'un modèle : axe du fil (le plus long côté, si le modèle ne l'a pas posé) et graine
+ * propre à chaque pièce, dans l'attribut aGrain. Une matière dont un maillage change de forme (sciage : noEdges) garde
+ * le fil par défaut, pour que la chute et le reste de la planche se raccordent.
+ */
+export function preparerBois(racine) {
+  const bois = [], change = new Set();
+  racine.traverse((o) => {
+    if (!o.isMesh || Array.isArray(o.material) || !finOf(o.material)?.grain) return;
+    if (o.userData.noEdges) change.add(o.material); else bois.push(o);
+  });
+  if (!bois.length) return;
+  racine.updateMatrixWorld(true);
+  const c = new THREE.Vector3(), v = new THREE.Vector3();
+  for (const o of bois) {
+    const g = o.geometry, pos = g.attributes.position;
+    if (change.has(o.material) || !pos || g.userData.graine) continue;
+    g.userData.graine = true;
+    if (!g.boundingBox) g.computeBoundingBox();
+    const b = g.boundingBox;
+    b.getCenter(c);
+    let graine = 0.12 + 0.88 * graineBois(v.copy(c).applyMatrix4(o.matrixWorld));
+    let a = g.getAttribute('aGrain');
+    if (!a) {
+      b.getSize(v);
+      const axe = v.x >= v.y && v.x >= v.z ? 0 : v.y >= v.z ? 1 : 2, u = (axe + 1) % 3, w = (axe + 2) % 3;
+      // Section ronde (perche, manche) : cœur près de l'axe.
+      const ru = v.getComponent(u) / 2, rw = v.getComponent(w) / 2, cu = c.getComponent(u), cw = c.getComponent(w);
+      let max = 0;
+      for (let i = 0; i < pos.count; i++) max = Math.max(max, Math.hypot((pos.getComponent(i, u) - cu) / ru, (pos.getComponent(i, w) - cw) / rw));
+      if (max < 1.08) graine *= 0.15;
+      a = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3);
+      for (let i = 0; i < pos.count; i++) a.setComponent(i, axe, 1);
+      g.setAttribute('aGrain', a);
+    }
+    for (let i = 0; i < a.array.length; i++) a.array[i] *= 1 + graine;
+    a.needsUpdate = true;
+  }
 }
 
 /** Paramètres de finition (nom de FIN ou objet) d'un matériau, ou null. */
