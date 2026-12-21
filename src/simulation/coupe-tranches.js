@@ -94,7 +94,7 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null) {
   float ligne = (1.0 - smoothstep(0.12 - wH, 0.12 + wH, dH)) * (1.0 - smoothstep(0.1, 0.22, wH * uPxCss)); // (effacées : en hachures par pixel CSS)
   // trait de contour de la tranche (encre) : là où la surface de la pièce traverse un plan de coupe (bords de la tranche),
   // sur un pixel et demi (CSS) de part et d'autre : la distance au plan, divisée par sa variation d'un pixel à l'autre,
-  // donne la distance au bord en pixels. Plans de coupe : celui du trou, et ceux qui rognent le overshot à l'alésage (vue
+  // donne la distance au bord en pixels. Plans de coupe : celui du trou, et ceux qui rognent l'overshot à l'alésage (vue
   // éclatée : plan reculé à 100 m, plus de trait). Il s'efface de loin (tranche trop mince à l'écran), comme celui des tubes.
   float encre = 0.0;
   #if NUM_CLIPPING_PLANES > 0

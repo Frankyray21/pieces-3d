@@ -162,16 +162,16 @@ const CAROTTIER = {
   // source : Séquence, chapitre « L'arrache-carotte casse la carotte » (Fordia 1:16 et 1:23)
   arrache: {
     q: 'Fin de passe : on lève les tiges. Quelle pièce serre la carotte (core) et la casse au fond\u00a0?',
-    choix: ['L\'arrache-carotte (core lifter)', 'Le overshot', 'Les verrous (latches)'],
+    choix: ['L\'arrache-carotte (core lifter)', 'L\'overshot', 'Les verrous (latches)'],
     bonne: 0,
     pourquoi: 'L\'arrache-carotte (core lifter), une bague fendue dans son boîtier (core lifter case) au bas du tube intérieur, serre la carotte quand les tiges montent et la casse au fond. La carotte reste dans le tube intérieur.',
   },
   // source : vue « Tête », overshot qui accroche la lance ; repère « Overshot » de la STM-1500 (Fordia 2:09)
   overshot: {
-    q: 'Au fond des tiges, comment le overshot accroche-t-il la tête du tube intérieur\u00a0?',
+    q: 'Au fond des tiges, comment l\'overshot accroche-t-il la tête du tube intérieur\u00a0?',
     choix: ['Ses cliquets (lifting dogs) se referment sous la lance (spearhead)', 'Il se visse sur le tube intérieur', 'Il pousse la tête jusqu\'à la couronne'],
     bonne: 0,
-    pourquoi: 'Au bout du câble (wireline), les cliquets de levage (lifting dogs) du overshot glissent sur le cône de la lance (spearhead), s\'écartent, puis se referment sous sa tête. Le treuil peut alors remonter le tube.',
+    pourquoi: 'Au bout du câble (wireline), les cliquets de levage (lifting dogs) de l\'overshot glissent sur le cône de la lance (spearhead), s\'écartent, puis se referment sous sa tête. Le treuil peut alors remonter le tube.',
   },
   // source : vue « Tête », le câble tire la lance ; Séquence, chapitre « Les verrous se replient » (Fordia 2:09)
   replient: {
@@ -184,7 +184,7 @@ const CAROTTIER = {
   // vide est pompé jusqu'au fond » (Fordia 2:45)
   pompe: {
     q: 'Comment le tube intérieur vide descend-il jusqu\'au fond du trou\u00a0?',
-    choix: ['L\'eau de la pompe le pousse comme un piston (pumping in)', 'Le overshot le descend au bout du câble', 'Le foreur le pousse avec la nouvelle tige'],
+    choix: ['L\'eau de la pompe le pousse comme un piston (pumping in)', 'L\'overshot le descend au bout du câble', 'Le foreur le pousse avec la nouvelle tige'],
     bonne: 0,
     pourquoi: 'La pompe pousse le tube vide dans les tiges : la bille (ball) est posée sur la bague indicatrice, l\'eau ne traverse pas la tête, elle la pousse comme un piston jusqu\'au fond.',
   },

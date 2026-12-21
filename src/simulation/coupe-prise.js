@@ -7,7 +7,7 @@
 //     d'arrache-carotte (core lifter case) s'appuie sur l'épaulement intérieur de la couronne (bit) ;
 //  2. de k 0,066 à 0,075 : la couronne tire sur le boîtier, la carotte casse au fond ;
 //  3. ensuite, tout monte ensemble, la carotte cassée tenue par l'arrache-carotte : elle ne glisse plus dans le tube ;
-//     le tube intérieur pend de nouveau sous sa tête quand le overshot la tire (k 0,42 à 0,46).
+//     le tube intérieur pend de nouveau sous sa tête quand l'overshot la tire (k 0,42 à 0,46).
 // La bague fendue est posée serrée sur le cône de son boîtier (tete-carottier.js, basCarottier) : elle ne descend pas
 // dans le boîtier (le tube intérieur ne bouge pas) ; elle se referme seulement sur la carotte au début de la levée.
 // Valeurs non validées : levée totale de 4 cm à l'écran (à l'œil), redescente de k 0,86 à 0,96, resserrement de la bague
