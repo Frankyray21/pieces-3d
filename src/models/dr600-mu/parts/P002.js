@@ -13,15 +13,15 @@ import { timon } from './_chassis.js';
 
 export default function P002(api) {
   const { at, group } = api.S;
-  const q = { quality: 0.35 };
-  api.part('B', api.sub('P005', q), [0, 0, 0]);
-  api.part('A', api.sub('P003', q), [-1.6, 0, 0]);
+  const q = { quality: 0.35 }; // pièces cachées ; les cylindres bien visibles gardent plus de facettes
+  api.part('B', api.sub('P005', { quality: 0.7 }), [0, 0, 0]);
+  api.part('A', api.sub('P003', { quality: 0.6 }), [-1.6, 0, 0]);
   api.part('D', api.sub('P015', q), [0, 0.45, 0]);
   api.part('C', api.sub('P014', q), [0, 0.9, 0]);
-  api.part('J', api.sub('P026', q), [0.6, 1.5, 0]);
-  api.part('F', api.sub('P016', q), [1.0, 2.5, 0]);
-  api.part('G', api.sub('P013', q), [-0.6, 1.8, 0]);
-  api.part('I', at(group(api.sub('P027', q)), ECRAN.pos, ECRAN.rot), [0, 0, 1.2]);
+  api.part('J', api.sub('P026', { quality: 0.6 }), [0.6, 1.5, 0]);
+  api.part('F', api.sub('P016', { quality: 0.42 }), [1.0, 2.5, 0]);
+  api.part('G', api.sub('P013', { quality: 0.8 }), [-0.6, 1.8, 0]);
+  api.part('I', at(group(api.sub('P027', { quality: 0.7 })), ECRAN.pos, ECRAN.rot), [0, 0, 1.2]);
   api.part('T', at(timon(api), [COMPART.crochet.x, COMPART.crochet.y, 0]), [-2.6, 0, 0]);
   return { view: { dir: [0.75, 0.4, 1] } };
 }

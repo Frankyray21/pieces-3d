@@ -118,11 +118,12 @@ export default function P079(api) {
     );
     for (const dy of [-0.03, -0.12]) g.add(S.bolt(I(0.375), I(1), 'zinc', { axis: 'x', pos: [xp + 0.008 + 0.006, yS + dy, zP] }));
     api.part('20', g, [0.15, 0.1, 0]);
-    const xs = -2.56, zs = zP - 0.05;
+    const xs = xp + 0.105, zs = zP - 0.05; // au milieu de la tablette du support (x de xp à xp + 0,17)
     api.part('19', group(
       lathe([[0, 0], [0.058, 0], [0.058, 0.012], [0.05, 0.03], [0, 0.03]], 'blackCast', { seg: 32 }),
       lathe([[0, 0.03], [0.048, 0.03], [0.046, 0.1], [0.04, 0.12], [0.022, 0.13], [0, 0.132]], 'lampAmber', { seg: 32 }),
-      S.cable([[0.02, 0.01, 0], [0.05, -0.02, 0.0], [0.07, -0.05, 0.04]], 0.004),
+      // (câble : par-dessus le bout de la tablette, puis jusqu'au bout de la gaine du faisceau de P077, point « gyro »)
+      S.cable([[0.045, 0.008, 0], [0.066, 0.006, 0], [0.077, -0.01, 0], [0.077, -0.06, -0.002], [0.07, -0.12, -0.01], [0.064, -0.166, -0.013], [0.045, -0.178, -0.02]], 0.004),
     ).translateX(xs).translateY(yS + 0.008).translateZ(zs), [0, 0.25, 0]);
   }
 

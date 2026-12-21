@@ -169,6 +169,14 @@ function chaine(S, pts, large, haut = 0.05) {
   return S.group(...maillons);
 }
 
+/** Têtes de vis en un seul maillage (points [x, y, z], axe 'x', 'y' ou 'z'). */
+const vis = (S, pts, axis, r = 0.009, h = 0.008, mat = 'steel') => S.merged(pts.map((p) => S.cyl(r, h, mat, { axis, seg: 6, pos: p })), mat);
+/** Profil extrudé dans le plan (z, y), épaisseur e le long de x, centré en x. */
+const profilX = (S, pts, e, x, mat, holes = []) => {
+  const m = ([z, y]) => [-z, y];
+  return S.at(S.extrude(pts.map(m), e, mat, { holes: holes.map((h) => (Array.isArray(h[0]) ? h.map(m) : [-h[0], h[1], h[2]])) }), [x, 0, 0], [0, Math.PI / 2, 0]);
+};
+
 // ------------------------------------------------------------------ unité de forage
 
 /** Poulie à gorge, axe z. */
@@ -228,8 +236,9 @@ export function uniteForage(S, { incl, hauteur, tete = -0.45, jambes = false, po
   {
     const L = C.bras.long, c = Math.cos(P.phi), s = Math.sin(P.phi);
     const sur = (t, d = 0) => [bx + t * L * c - d * s, by + t * L * s + d * c];
-    const joue = [[-0.2, 0], [0.5, 0], [0.5, 0.06], [0.08, by - y0 - 0.045 + 0.09], [-0.08, by - y0 - 0.045 + 0.09], [-0.2, 0.06]];
-    const socle = [-1, 1].map((k) => S.at(S.extrude(joue, 0.02, J, { holes: [[0, by - y0 - 0.045, 0.028]] }), [bx, y0 + 0.045, k * 0.1]));
+    const hj = by - y0 - 0.045; // hauteur de l'axe du bras au-dessus de la couronne
+    const joue = [[-0.2, 0], [0.48, 0], [0.5, 0.02], [0.5, 0.05], [0.46, 0.085], [0.3, 0.1], ...Array.from({ length: 9 }, (_, i) => { const a = (25 + i * 17) * DEG; return [0.09 * Math.cos(a), hj + 0.09 * Math.sin(a)]; }), [-0.2, 0.07]];
+    const socle = [-1, 1].map((k) => S.at(S.extrude(joue, 0.02, J, { holes: [[0, by - y0 - 0.045, 0.028], [-0.1, 0.045, 0.026], [0.13, 0.045, 0.026]] }), [bx, y0 + 0.045, k * 0.1]));
     const axeBase = S.cyl(0.027, 0.26, 'steel', { axis: 'z', pos: [bx, by, 0] });
     const bras = S.group(S.box(L, 0.17, 0.15, J, { r: 0.012 }), S.box(0.52, 0.045, 0.004, matiere('bande'), { pos: [0.05, 0, 0.077] }), S.box(0.52, 0.045, 0.004, matiere('bande'), { pos: [0.05, 0, -0.077] }));
     bras.position.set(...sur(0.5), 0);
@@ -245,7 +254,12 @@ export function uniteForage(S, { incl, hauteur, tete = -0.45, jambes = false, po
     };
     const pied = [bx + 0.4, y0 + 0.11], attache = sur(0.66, -0.13);
     const relevage = [-1, 1].map((k) => verin(pied, attache, k * 0.115, 0.09));
-    const chapes = [-1, 1].map((k) => S.box(0.09, 0.1, 0.05, J, { pos: [...sur(0.66, -0.1), k * 0.115] }));
+    // Chapes ouvertes : deux plats de part et d'autre de l'œil de la tige, et l'axe qui les traverse.
+    const chapes = [-1, 1].flatMap((k) => [
+      ...[-0.027, 0.027].map((dz) => S.at(S.extrude([[-0.075, 0.09], [0.075, 0.09], [0.045, -0.02], [0.025, -0.045], [-0.025, -0.045], [-0.045, -0.02]], 0.012, J, { holes: [[0, 0, 0.017]] }), [...attache, k * 0.115 + dz], [0, 0, P.phi])),
+      S.at(S.box(0.12, 0.012, 0.066, J), [...sur(0.66, -0.055), k * 0.115], [0, 0, P.phi]),
+      S.cyl(0.0165, 0.08, 'steel', { axis: 'z', seg: 18, pos: [...attache, k * 0.115] }),
+    ]);
     // Vérin de bascule : du bras à la chape arrière du berceau de la glissière (photo « swing plate et pivot »).
     const haut = P.monde(-0.75, 0.03), bas = sur(0.25, 0.12);
     const bascule = verin(bas, haut, 0, 0.08);
@@ -261,10 +275,11 @@ export function uniteForage(S, { incl, hauteur, tete = -0.45, jambes = false, po
     const fut = S.cyl(0.042, 1.95, matiere('inox'), { axis: 'x', pos: [arriere + 0.1 + 0.975, yp + haut / 2 + 0.046, 0] });
     const tigeV = S.cyl(0.022, 0.72, 'chrome', { axis: 'x', pos: [arriere + 2.05 + 0.36, yp + haut / 2 + 0.046, 0] });
     const flasque = (x) => S.at(S.extrude([[-0.27, -0.13], [0.27, -0.13], [0.27, 0.08], [0.15, 0.15], [-0.15, 0.15], [-0.27, 0.08]], 0.03, J, { holes: [[-0.19, 0, 0.027], [0.19, 0, 0.027]] }), [x, yp, 0], [0, Math.PI / 2, 0]);
+    const visF = [avant - 0.034, arriere + 0.034].map((x) => vis(S, [-0.1, 0.1].flatMap((z) => [-0.08, 0.09].map((dy) => [x, yp + dy, z])), 'x', 0.012, 0.01));
     const berceau = S.box(1.0, 0.13, 0.3, J, { r: 0.01, pos: [-0.2, yp - haut / 2 - 0.065, 0] });
     const joues = [-1, 1].map((k) => S.at(S.extrude([[-0.2, 0.03], [0.2, 0.03], [0.07, -0.1], [-0.07, -0.1]], 0.02, J, { holes: [[0, -0.03, 0.03]] }), [0, 0.03, k * 0.105]));
     const chapeAr = S.box(0.12, 0.1, 0.08, J, { pos: [-0.75, 0.04, 0] });
-    pieces.push(['1', glissiere(poutre, ...rails, fut, tigeV, flasque(avant - 0.015), flasque(arriere + 0.015), berceau, ...joues, chapeAr), [0, 0.25, 0]]);
+    pieces.push(['1', glissiere(poutre, ...rails, fut, tigeV, flasque(avant - 0.015), flasque(arriere + 0.015), ...visF, berceau, ...joues, chapeAr), [0, 0.25, 0]]);
   }
 
   // ---- 14 : tubes de rallonge (mât télescopique), un de chaque côté de la poutre.
@@ -298,37 +313,48 @@ export function uniteForage(S, { incl, hauteur, tete = -0.45, jambes = false, po
     const chariot = S.box(0.56, 0.03, 0.3, J, { r: 0.004, pos: [x, yp + 0.089, 0] });
     const patins = [-1, 1].flatMap((kx) => [-1, 1].map((kz) => S.box(0.12, 0.04, 0.06, 'darkSteel', { pos: [x + kx * 0.2, yp + 0.082, kz * 0.092] })));
     const socle = S.box(0.3, 0.1, 0.22, J, { pos: [x, ya - 0.16, 0] });
-    const carter = S.box(0.3, 0.33, 0.38, J, { r: 0.03, pos: [x, ya, 0] });
-    const mandrin = S.lathe([[0.05, 0], [0.15, 0], [0.15, 0.17], [0.11, 0.21], [0.05, 0.21]], J, { axis: 'x', seg: 40, pos: [x + 0.15, 0, 0] });
+    // Carter à pans coupés (figure 4.1) et plaque arrière grise boulonnée.
+    const pans = (h, w, c) => [[-w, -h], [w, -h], [w, h - c], [w - c, h], [-w + c, h], [-w, h - c]];
+    const carter = S.at(S.extrude(pans(0.165, 0.19, 0.045), 0.3, J, { bevel: 0.006 }), [x, ya, 0], [0, Math.PI / 2, 0]);
+    const plaqueAr = S.group(profilX(S, pans(0.15, 0.17, 0.04).map(([z, y]) => [z, y + ya]), 0.022, x - 0.166, 'castIron', [[0, ya, 0.066]]),
+      vis(S, [-0.14, 0.14].flatMap((z) => [-0.12, 0, 0.09].map((dy) => [x - 0.181, ya + dy, z])), 'x', 0.011, 0.01));
+    const mandrin = S.lathe([[0.05, 0], [0.15, 0], [0.15, 0.062], [0.146, 0.064], [0.146, 0.07], [0.15, 0.072], [0.15, 0.19], [0.142, 0.2], [0.115, 0.21], [0.05, 0.21]], J, { axis: 'x', seg: 56, pos: [x + 0.15, 0, 0] });
     mandrin.position.y += ya;
     const nez = S.shell(0.095, C.broche / 2, 0.07, 'darkSteel', { axis: 'x', seg: 36, pos: [x + 0.395, ya, 0] });
     const broche = S.shell(0.062, C.broche / 2, 0.16, 'steel', { axis: 'x', seg: 36, pos: [x - 0.23, ya, 0] });
     // Moteur hydraulique, au-dessus à l'arrière, et son renvoi.
-    const renvoi = S.box(0.1, 0.2, 0.24, J, { r: 0.02, pos: [x - 0.12, ya + 0.2, 0] });
-    const moteur = S.cyl(0.085, 0.26, 'black', { axis: 'x', pos: [x - 0.3, ya + 0.22, 0] });
+    const renvoi = S.group(S.at(S.extrude([[-0.17, 0.12], [-0.17, 0.33], [-0.1, 0.33], [0.05, 0.235], [0.08, 0.16], [0.08, 0.12]], 0.24, J, { bevel: 0.004 }), [x, ya, 0]), vis(S, [-0.1, 0.1].flatMap((z) => [0.2, 0.3].map((dy) => [x - 0.176, ya + dy, z])), 'x', 0.01, 0.01), vis(S, [[x - 0.13, ya + 0.29, 0.126], [x - 0.13, ya + 0.2, 0.126], [x + 0.03, ya + 0.2, 0.126], [x - 0.13, ya + 0.29, -0.126], [x - 0.13, ya + 0.2, -0.126], [x + 0.03, ya + 0.2, -0.126]], 'z', 0.008, 0.008));
+    const moteur = S.group(S.box(0.022, 0.19, 0.19, 'castIron', { r: 0.02, pos: [x - 0.188, ya + 0.22, 0] }), S.lathe([[0, 0], [0.075, 0], [0.085, 0.025], [0.085, 0.13], [0.078, 0.135], [0.078, 0.145], [0.085, 0.15], [0.085, 0.24], [0, 0.24]], 'black', { axis: 'x', seg: 40, pos: [x - 0.435, ya + 0.22, 0] }));
     const culasse = S.box(0.07, 0.15, 0.15, 'darkSteel', { r: 0.01, pos: [x - 0.455, ya + 0.22, 0] });
     const brideAv = S.cyl(0.175, 0.024, J, { axis: 'x', seg: 40, pos: [x + 0.16, ya, 0] });
     const visAv = S.boltCircle(8, 0.16, 0.012, 0.016, 'steel', { axis: 'x', pos: [x + 0.172, ya, 0], washer: false });
     const nervures = [-1, 1].map((k) => S.box(0.26, 0.012, 0.02, J, { pos: [x, ya + k * 0.1, 0.195] }));
-    const anneau = S.at(S.torus(0.028, 0.007, 'steel', { axis: 'z' }), [x + 0.06, ya + 0.19, 0]);
+    const anneau = S.at(S.torus(0.028, 0.007, 'steel', { axis: 'z' }), [x + 0.115, ya + 0.19, 0]);
     const plaque = S.at(S.nameplate(0.09, 0.055), [x + 0.02, ya, 0.1915]);
     const orifices = S.box(0.09, 0.06, 0.11, 'darkSteel', { r: 0.004, pos: [x - 0.3, ya + 0.315, 0] });
     const bouchons = [-1, 1].map((k) => S.cyl(0.012, 0.014, 'steel', { seg: 6, pos: [x - 0.3 + k * 0.022, ya + 0.35, 0] }));
     const vidange = S.cyl(0.014, 0.012, 'steel', { axis: 'z', seg: 6, pos: [x - 0.08, ya - 0.13, 0.195] });
-    pieces.push(['2', glissiere(chariot, ...patins, socle, carter, mandrin, nez, broche, renvoi, moteur, culasse, brideAv, visAv, ...nervures, anneau, plaque, orifices, ...bouchons, vidange), [0, 0.6, 0]]);
+    pieces.push(['2', glissiere(chariot, ...patins, socle, carter, plaqueAr, mandrin, nez, broche, renvoi, moteur, culasse, brideAv, visAv, ...nervures, anneau, plaque, orifices, ...bouchons, vidange), [0, 0.6, 0]]);
   }
 
   // ---- 3 : porte-tige, à l'avant de la glissière (ouverture hydraulique, fermeture au gaz).
   {
     const x = C.poutre.avant - 0.17;
     const pied = S.box(0.18, ya - 0.13 - yp - 0.06, 0.24, J, { pos: [x, (ya - 0.13 + yp + 0.06) / 2, 0] });
-    const corps = S.box(0.2, 0.26, 0.3, J, { r: 0.02, pos: [x, ya, 0] });
-    const bride = S.shell(0.135, C.porteTige / 2, 0.025, 'zinc', { axis: 'x', seg: 40, pos: [x + 0.112, ya, 0] });
-    const vis = S.boltCircle(8, 0.112, 0.012, 0.02, 'steel', { axis: 'x', pos: [x + 0.125, ya, 0] });
-    const arriere = S.shell(0.1, C.porteTige / 2, 0.02, 'darkSteel', { axis: 'x', seg: 36, pos: [x - 0.11, ya, 0] });
+    // Corps à pans coupés entre deux flasques, chapeau à deux bouchons (figure 4.1).
+    const pan = (h, w, c) => [[-w + c, ya - h], [w - c, ya - h], [w, ya - h + c], [w, ya + h - c], [w - c, ya + h], [-w + c, ya + h], [-w, ya + h - c], [-w, ya - h + c]];
+    const corps = S.group(
+      profilX(S, pan(0.13, 0.14, 0.05), 0.15, x, J, [[0, ya, C.porteTige / 2 + 0.004]]),
+      ...[-1, 1].map((k) => profilX(S, pan(0.15, 0.165, 0.06), 0.018, x + k * 0.084, J, [[0, ya, C.porteTige / 2 + 0.004]])),
+      ...[-1, 1].map((k) => vis(S, [-1, 1].flatMap((a) => [-1, 1].flatMap((b) => [[x + k * 0.097, ya + a * 0.055, b * 0.145], [x + k * 0.097, ya + a * 0.125, b * 0.075]])), 'x', 0.01, 0.009)),
+      ...[-1, 1].map((k) => S.cyl(0.022, 0.012, 'darkSteel', { seg: 20, pos: [x, ya + 0.134, k * 0.045] })),
+    );
+    const bride = S.shell(0.135, C.porteTige / 2, 0.025, 'zinc', { axis: 'x', seg: 48, pos: [x + 0.107, ya, 0] });
+    const visBr = S.boltCircle(8, 0.112, 0.012, 0.02, 'steel', { axis: 'x', pos: [x + 0.12, ya, 0] });
+    const arriere = S.shell(0.1, C.porteTige / 2, 0.02, 'darkSteel', { axis: 'x', seg: 36, pos: [x - 0.103, ya, 0] });
     const gaz = [-1, 1].map((k) => S.cyl(0.058, 0.16, J, { axis: 'z', pos: [x, ya, k * 0.23] }));
     const fonds = [-1, 1].map((k) => S.cyl(0.05, 0.02, 'steel', { axis: 'z', pos: [x, ya, k * 0.32] }));
-    pieces.push(['3', glissiere(pied, corps, bride, vis, arriere, ...gaz, ...fonds), [0.25, 0.5, 0]]);
+    pieces.push(['3', glissiere(pied, corps, bride, visBr, arriere, ...gaz, ...fonds), [0.25, 0.5, 0]]);
   }
 
   // ---- 8 : palan de travail au câble (treuil), suspendu sous l'arrière de la glissière.
@@ -407,19 +433,19 @@ export function uniteForage(S, { incl, hauteur, tete = -0.45, jambes = false, po
       flex(S, [dep(-0.03), G(tete - 0.02, ya - 0.14, 0.25), G(tete + 0.1, ya - 0.1, 0.23), G(tete + 0.12, ya - 0.05, 0.195)], 0.008),
     ];
     // Faisceau principal : du capot des vannes, le long du bras du positionneur, jusqu'à la bride sous le berceau.
-    const A = G(-0.15, 0.09, 0.2);
-    const tronc = gaine(S, [[C.capot.x0 + 0.22, C.capot.y0 + 0.36, C.capot.z0 + 0.01], [C.capot.x0 + 0.12, C.capot.y0 + 0.3, 0.17], B(0.32, 0.04, 0.125), B(0.72, 0.04, 0.125), B(0.97, 0.1, 0.14), G(0.03, -0.14, 0.2), G(-0.07, -0.02, 0.2), A], 0.042, N);
-    const bride = glissiere(S.box(0.07, 0.11, 0.05, 'darkSteel', { r: 0.006, pos: [-0.15, 0.09, 0.175] }));
+    const A = G(-0.42, 0.05, 0.205);
+    const tronc = gaine(S, [[C.capot.x0 + 0.2, C.capot.y0 + 0.3, C.capot.z0 + 0.01], [C.capot.x0 + 0.17, C.capot.y0 + 0.34, 0.2], B(0.52, 0.03, 0.15), B(0.7, 0.1, 0.175), A], 0.036, N);
+    const bride = glissiere(S.box(0.07, 0.11, 0.05, 'darkSteel', { r: 0.006, pos: [-0.42, 0.05, 0.175] }));
     // De la bride au brin fixe de la chaîne.
-    const versChaine = gaine(S, [A, G(-0.35, 0.1, 0.25), G(-0.58, yb - 0.02, zc), G(xf + 0.02, yb, zc)], 0.03, N);
+    const versChaine = gaine(S, [A, G(-0.5, 0.105, 0.235), G(-0.61, yb - 0.022, 0.265), G(xf + 0.02, yb, zc)], 0.03, N);
     // Vérin d'avance : deux flexibles sous la poutre jusqu'aux traversées de l'arrière.
-    const avance = [-1, 1].map((k) => flex(S, [A.clone().add(new THREE.Vector3(0, 0, 0)), G(-0.55, 0.11 + k * 0.012, 0.2), G(-0.95, 0.12, 0.1 + k * 0.02), G(-1.5, 0.135, 0.05 + k * 0.03), G(-1.62, 0.148, 0.05 + k * 0.03)], 0.011));
+    const avance = [-1, 1].map((k) => flex(S, [A.clone().add(new THREE.Vector3(0, 0, 0)), G(-0.62, 0.08 + k * 0.012, 0.18), G(-0.95, 0.12, 0.1 + k * 0.02), G(-1.5, 0.135, 0.05 + k * 0.03), G(-1.62, 0.148, 0.05 + k * 0.03)], 0.011));
     const traversees = glissiere(...[-1, 1].map((k) => S.cyl(0.016, 0.02, 'steel', { seg: 6, pos: [-1.62, 0.142, 0.05 + k * 0.03] })));
     // Porte-tige : ouverture hydraulique (deux flexibles vers l'avant).
     const xpt = C.poutre.avant - 0.17;
-    const porteTige = [-1, 1].map((k) => flex(S, [A, G(0.2, 0.1, 0.22), G(0.5, 0.16 + k * 0.01, 0.21), G(xpt - 0.16, ya - 0.2, 0.13 + k * 0.03), G(xpt - 0.105, ya - 0.08, 0.1 + k * 0.04)], 0.008));
+    const porteTige = [-1, 1].map((k) => flex(S, [A, G(-0.2, 0.09 + k * 0.01, 0.23), G(0.2, 0.1 + k * 0.01, 0.225), G(0.5, 0.16 + k * 0.01, 0.21), G(xpt - 0.16, ya - 0.2, 0.13 + k * 0.03), G(xpt - 0.105, ya - 0.08, 0.1 + k * 0.04)], 0.008));
     // Palan : deux flexibles du moteur, qui passent sous la poutre vers la gauche.
-    const palan = [-1, 1].map((k) => flex(S, [A, G(-0.6, 0.0, 0.14), G(-0.98, -0.08 + k * 0.012, -0.05), G(-1.2, -0.2, -0.24), G(-1.33 + k * 0.025, -0.3, -0.27)], 0.011));
+    const palan = [-1, 1].map((k) => flex(S, [A, G(-0.62, 0.0, 0.14), G(-0.98, -0.08 + k * 0.012, -0.05), G(-1.2, -0.2, -0.24), G(-1.33 + k * 0.025, -0.3, -0.27)], 0.011));
     // Vérins du positionneur : du capot aux pieds des vérins de relevage et au vérin de bascule.
     const pied = [bx + 0.4, y0 + 0.11];
     const verins = [
@@ -442,7 +468,7 @@ export function liaisonsRHS(S, P, chariot = -1.35) {
   const bloc = (dx) => G(chariot + 0.06 + dx, R.y - 0.115, R.z - 0.19);
   const sol = (dz) => [[x0 - 0.06, pont + 0.03, z0 + 0.06 + dz], [-0.55, pont, 0.37 + dz], [-0.78 - dz, pont, 0.2], [-0.8 - dz, pont, -0.25], [-0.72, pont + 0.03, -0.42 + dz]];
   // Du pont au manipulateur : le flexible retombe au sol à gauche du patin, puis remonte en boucle lâche.
-  const montee = (fin, dz) => [[-0.76, 0.05, -0.62 + dz], [(fin.x - 0.76) / 2 - 0.1, 0.03, -0.78 + dz], [fin.x - 0.12, Math.max(0.3, fin.y * 0.45), fin.z - 0.16], fin.clone().add(new THREE.Vector3(0, -0.08, 0)), fin];
+  const montee = (fin, dz) => [[-0.78, 0.045, -0.6 + dz], [-0.8, 0.018, -0.82 + dz], [(fin.x - 0.8) / 2, 0.02, -1.08 + dz], [fin.x + 0.02, Math.max(0.24, fin.y * 0.3), Math.min(fin.z - 0.3, -1.05 + dz)], [fin.x, fin.y * 0.68, fin.z - 0.12], fin.clone().add(new THREE.Vector3(0, -0.1, -0.005)), fin];
   const tuyau = (dz, dx) => flex(S, [[x0 - 0.005, y0 + 0.12, z0 + 0.06 + dz], ...sol(dz), ...montee(bloc(dx), dz)], 0.0125);
   const coffret = G(chariot - 0.3, R.y - 0.115, R.z - 0.2);
   const cable = cab(S, [[x0 - 0.005, y0 + 0.26, z0 + 0.05], [x0 - 0.08, pont + 0.05, z0 + 0.0], ...sol(-0.07).slice(1), ...montee(coffret, -0.07)], 0.008);
@@ -474,10 +500,13 @@ export function manipulateur(S, { chariot = -1.35, tige = true } = {}) {
   {
     const x0 = C.poutre.arriere - 0.05, x1 = x0 + R.poutre, xm = (x0 + x1) / 2;
     const caisson = S.box(R.poutre, 0.18, 0.14, J, { r: 0.008, pos: [xm, R.y, R.z] });
-    const dessus = S.box(R.poutre - 0.3, 0.008, 0.1, I, { pos: [xm, R.y + 0.094, R.z] });
     const fente = S.box(1.9, 0.022, 0.004, matiere('noirMat'), { pos: [xm, R.y, R.z - 0.071] });
     const bouchon = S.cyl(0.06, 0.03, 'black', { axis: 'x', pos: [x1 + 0.015, R.y, R.z] });
     const visB = S.boltCircle(5, 0.035, 0.008, 0.012, 'steel', { axis: 'x', pos: [x1 + 0.032, R.y, R.z] });
+    // Capots gris arrondis au-dessus et au-dessous du caisson, blocs d'extrémité boulonnés (figure 4.3).
+    const demiRond = (s) => Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI; return [R.z + 0.055 * Math.cos(a), R.y + s * (0.088 + 0.032 * Math.sin(a))]; });
+    const capots = [-1, 1].map((k) => profilX(S, demiRond(k), R.poutre - 0.3, xm, I));
+    const blocs = [x0 + 0.02, x1 - 0.02].map((x, i) => S.group(profilX(S, [[R.z - 0.09, R.y - 0.12], [R.z + 0.09, R.y - 0.12], [R.z + 0.09, R.y + 0.12], [R.z - 0.09, R.y + 0.12]], 0.016, x, J), vis(S, [-0.07, 0.07].flatMap((dz) => [-0.1, 0.1].map((dy) => [x + (i ? 0.012 : -0.012), R.y + dy, R.z + dz])), 'x', 0.009)));
     const pattes = [C.poutre.arriere + 0.045, C.poutre.avant - 0.045].map((x) => S.group(
       S.at(S.extrude([[R.z + 0.07, R.y - 0.09], [-0.12, R.y - 0.09], [-0.12, C.poutreY + 0.07], [R.z + 0.07, R.y + 0.09]], 0.02, J, { holes: [[-0.19, C.poutreY, 0.03]] }), [x, 0, 0], [0, -Math.PI / 2, 0]),
       // Anneau de levage (B, section 10.1).
@@ -486,7 +515,7 @@ export function manipulateur(S, { chariot = -1.35, tige = true } = {}) {
     // Étiquettes de sécurité sur le flanc (section 3.2 : panneaux sur le RHS ; pictogrammes non reproduits).
     const etiquettes = [x0 + 0.25, xm + 0.55, x1 - 0.2].flatMap((x) => [S.box(0.05, 0.05, 0.001, matiere('bande'), { pos: [x, R.y + 0.05, R.z - 0.0708] }), S.cyl(0.02, 0.0012, matiere('sarcelle'), { axis: 'z', seg: 20, pos: [x + 0.06, R.y + 0.05, R.z - 0.0708] })]);
     const visP = [C.poutre.arriere + 0.045, C.poutre.avant - 0.045].flatMap((x) => [0, 1, 2, 3, 4].map((i) => S.cyl(0.012, 0.012, 'steel', { axis: 'x', seg: 6, pos: [x + 0.012, R.y - 0.06 + (i % 3) * 0.06, i < 3 ? R.z + 0.1 : -0.14] })));
-    pieces.push(['A', S.group(caisson, dessus, fente, bouchon, visB, ...pattes, ...etiquettes, ...visP), [0, -0.3, -0.5]]);
+    pieces.push(['A', S.group(caisson, ...capots, ...blocs, fente, bouchon, visB, ...pattes, ...etiquettes, ...visP), [0, -0.3, -0.5]]);
   }
 
   // ---- B : bras principal — chariot sur la poutrelle, actionneur de pivotement, deux flasques, glissière de tige.
@@ -495,13 +524,14 @@ export function manipulateur(S, { chariot = -1.35, tige = true } = {}) {
     const flancs = S.box(0.34, 0.24, 0.03, J, { pos: [xc, R.y + 0.03, R.z - 0.087] });
     const pivoteur = S.cyl(0.1, 0.4, J, { axis: 'x', seg: 36, pos: [xc, py, pz] });
     const fonds = [-1, 1].map((k) => S.cyl(0.075, 0.03, 'darkSteel', { axis: 'x', pos: [xc + k * 0.215, py, pz] }));
-    const flasque = [[-0.11, -0.02], [0.11, -0.02], [0.13, portee - 0.2], [0.1, portee - 0.03], [-0.1, portee - 0.03], [-0.13, portee - 0.2]].map(([z, y]) => [z, y]);
-    const flasques = [-1, 1].map((k) => S.at(S.extrude(flasque, 0.02, J, { holes: [[0, 0.11, 0.045], [0, 0.24, 0.035]] }), [k * demi, 0, 0], [0, -Math.PI / 2, 0]));
-    const entretoises = [0.03, 0.19].map((u) => S.cyl(0.03, R.course, J, { axis: 'x', pos: [0, u, 0] }));
+    const flasque = [...Array.from({ length: 9 }, (_, i) => { const a = Math.PI * (1 + i / 8); return [0.1 * Math.cos(a), 0.02 + 0.1 * Math.sin(a)]; }), [0.085, 0.16], [0.125, portee - 0.19], [0.125, portee - 0.07], [0.1, portee - 0.045], [-0.1, portee - 0.045], [-0.125, portee - 0.07], [-0.125, portee - 0.19], [-0.085, 0.16]];
+    const flasques = [-1, 1].map((k) => S.at(S.extrude(flasque, 0.02, J, { holes: [[0, 0.125, 0.036], [0, 0.245, 0.036]] }), [k * demi, 0, 0], [0, -Math.PI / 2, 0]));
+    const visB = [-1, 1].map((k) => vis(S, [[-0.055, 0.02], [0.055, 0.02], [-0.04, -0.045], [0.04, -0.045], [-0.105, uc], [0.105, uc], [-0.045, uc + 0.045], [0.045, uc + 0.045]].map(([z, u]) => [k * (demi + 0.014), u, z]), 'x', 0.009, 0.009));
+    const entretoises = [S.cyl(0.03, R.course, J, { axis: 'x', pos: [0, 0.03, 0] }), S.box(R.course - 0.02, 0.05, 0.05, J, { r: 0.004, pos: [0, 0.185, 0] })];
     const colonnes = [-1, 1].map((k) => S.cyl(0.03, R.course + 0.06, 'chrome', { axis: 'x', seg: 28, pos: [0, uc, k * 0.075] }));
     // Câble d'arrêt d'urgence le long du bras (6.1.3).
-    const cableAU = S.cyl(0.004, R.course + R.support - 0.1, matiere('rouge'), { axis: 'x', seg: 8, pos: [-(R.support - 0.1) / 2, 0.12, 0.14] });
-    pieces.push(['B', S.group(selle, flancs, pivoteur, ...fonds, bras(...flasques, ...entretoises, ...colonnes, cableAU)), [0, -0.1, -0.6]]);
+    const cableAU = S.group(S.cyl(0.004, R.course, matiere('rouge'), { axis: 'x', seg: 8, pos: [0, 0.2, 0.082] }), ...[-1, 1].map((k) => S.cyl(0.009, 0.05, 'steel', { axis: 'x', seg: 10, pos: [k * (demi - 0.035), 0.2, 0.082] })));
+    pieces.push(['B', S.group(selle, flancs, pivoteur, ...fonds, bras(...flasques, ...visB, ...entretoises, ...colonnes, cableAU)), [0, -0.1, -0.6]]);
   }
 
   // ---- D : revêtement extérieur (fourreau du vérin de la glissière de tige, entre les préhenseurs).
@@ -510,8 +540,14 @@ export function manipulateur(S, { chariot = -1.35, tige = true } = {}) {
   // ---- E : préhenseurs de tige (deux), sur les colonnes ; mâchoires à galets autour de la tige.
   for (const k of [-1, 1]) {
     const x = k * 0.21;
-    const corps = S.box(0.09, 0.13, 0.24, J, { r: 0.008, pos: [x, uc, 0] });
-    const col = S.box(0.07, 0.14, 0.1, J, { pos: [x, uc + 0.085, 0] });
+    // Deux flasques découpés entretoisés autour des colonnes, moyeux sur celles-ci (figure 4.3).
+    const plat = [[-0.12, uc - 0.04], [-0.1, uc - 0.06], [0.1, uc - 0.06], [0.12, uc - 0.04], [0.12, uc + 0.035], [0.055, uc + 0.075], [0.05, uc + 0.15], [-0.05, uc + 0.15], [-0.055, uc + 0.075], [-0.12, uc + 0.035]];
+    const corps = S.group(
+      ...[-1, 1].map((s) => profilX(S, plat, 0.014, x + s * 0.034, J, [[0, uc, 0.022]])),
+      ...[-1, 1].map((s) => S.shell(0.045, 0.031, 0.11, J, { axis: 'x', seg: 28, pos: [x, uc, s * 0.075] })),
+      ...[-1, 1].map((s) => vis(S, [[-0.03, uc + 0.05], [0.03, uc + 0.05], [-0.03, uc + 0.125], [0.03, uc + 0.125]].map(([z, u]) => [x + s * 0.045, u, z]), 'x', 0.008)),
+    );
+    const col = S.box(0.054, 0.1, 0.07, J, { pos: [x, uc + 0.095, 0] });
     const rg = C.tige.d / 2 + 0.005;
     const griffe = [[0.04, -0.16], [0.085, -0.16], [0.085, -0.02], ...Array.from({ length: 9 }, (_, i) => { const a = -0.15 + (i / 8) * 2.0; return [Math.cos(a) * (rg + 0.03), Math.sin(a) * (rg + 0.03)]; }), ...Array.from({ length: 9 }, (_, i) => { const a = 1.85 - (i / 8) * 2.3; return [Math.cos(a) * rg, Math.sin(a) * rg]; }), [0.04, -0.06]];
     const machoires = [-1, 1].map((s) => S.at(S.extrude(griffe, 0.022, J), [x, portee, 0], [0, s * Math.PI / 2, 0]));
@@ -548,13 +584,25 @@ export function manipulateur(S, { chariot = -1.35, tige = true } = {}) {
     const tole = S.box(0.26, 0.24, 0.012, J, { r: 0.004, pos: [xc + 0.06, R.y - 0.02, z - 0.03] });
     const bloc = S.box(0.16, 0.14, 0.09, 'darkSteel', { r: 0.004, pos: [xc + 0.06, R.y - 0.04, z - 0.085] });
     const bobines = [-0.05, 0, 0.05].map((dx) => S.cyl(0.018, 0.07, 'black', { pos: [xc + 0.06 + dx, R.y + 0.06, z - 0.085] }));
-    pieces.push(['G', S.group(tole, bloc, ...bobines), [0.15, -0.35, -0.5]]);
+    // Tôle de protection pliée devant le bloc, vissée, d'où sortent les deux valves (figure 4.3).
+    const zt = z - 0.145, ca = [xc - 0.08, xc + 0.16], xg = (ca[0] + ca[1]) / 2;
+    const pli = [[zt, R.y - 0.095], [zt, R.y + 0.05], [zt + 0.035, R.y + 0.1], [z - 0.01, R.y + 0.1]];
+    const protege = S.group(
+      profilX(S, [...pli, ...pli.map(([a, b]) => [a + 0.004, b - 0.004]).reverse()], ca[1] - ca[0], xg, J),
+      vis(S, [ca[0] + 0.03, ca[1] - 0.03].flatMap((x) => [-0.07, 0.03].map((dy) => [x, R.y + dy, zt - 0.003])), 'z', 0.008),
+      ...[[-0.05, 1], [0.07, 0.7]].map(([dx, q]) => S.group(S.box(0.07 * q, 0.05 * q, 0.02, 'black', { r: 0.004, pos: [xg + dx, R.y - 0.02, zt - 0.009] }), S.cyl(0.012 * q, 0.03, 'steel', { axis: 'z', seg: 14, pos: [xg + dx - 0.015 * q, R.y - 0.02, zt - 0.026] }), S.cyl(0.012 * q, 0.03, 'steel', { axis: 'z', seg: 14, pos: [xg + dx + 0.018 * q, R.y - 0.02, zt - 0.026] }))),
+    );
+    pieces.push(['G', S.group(tole, bloc, ...bobines, protege), [0.15, -0.35, -0.5]]);
   }
 
   // ---- H : commutateur (coffret de raccordement en acier inoxydable), à l'arrière du chariot.
   {
     const z = R.z - 0.19;
-    const coffret = S.box(0.24, 0.26, 0.13, I, { r: 0.012, pos: [xc - 0.3, R.y + 0.02, z] });
+    const zh = z - 0.012, hh = 0.13, wh = 0.078, rh = 0.045;
+    // Capot inox aux arêtes extérieures arrondies, joue jaune à connecteurs du côté arrière (figure 4.3).
+    const coin = (cy, a0) => Array.from({ length: 6 }, (_, i) => { const a = a0 + (i / 5) * (Math.PI / 2); return [zh - wh + rh + rh * Math.cos(a), cy + rh * Math.sin(a)]; });
+    const tour = [[zh + wh, R.y + 0.02 - hh], [zh + wh, R.y + 0.02 + hh], ...coin(R.y + 0.02 + hh - rh, Math.PI / 2), ...coin(R.y + 0.02 - hh + rh, Math.PI)];
+    const coffret = S.group(profilX(S, tour, 0.215, xc - 0.29, I), profilX(S, tour, 0.012, xc - 0.405, J), S.box(0.006, 0.17, 0.05, 'black', { r: 0.002, pos: [xc - 0.413, R.y + 0.03, zh - 0.022] }));
     const prises = Array.from({ length: 6 }, (_, i) => S.cyl(0.012, 0.02, 'black', { axis: 'x', seg: 12, pos: [xc - 0.425, R.y - 0.06 + (i % 3) * 0.07, z - 0.03 + Math.floor(i / 3) * 0.06] }));
     const patte = S.box(0.16, 0.05, 0.14, J, { pos: [xc - 0.22, R.y + 0.02, R.z - 0.105] });
     pieces.push(['H', S.group(coffret, ...prises, patte), [-0.3, -0.3, -0.55]]);
@@ -569,15 +617,15 @@ export function manipulateur(S, { chariot = -1.35, tige = true } = {}) {
     const zb = R.z - 0.19, yb = R.y + 0.035;
     const dep = (i) => [xc + 0.0 + i * 0.022, yb, zb + 0.02];
     const tuyaux = [
-      flex(S, [dep(0), Br(-0.1, 0.16, -0.3), Br(-0.2, uc - 0.12, -0.3), Br(-0.21, uc + 0.02, -0.255)], 0.007),
-      flex(S, [dep(1), Br(-0.06, 0.18, -0.32), Br(-0.16, uc - 0.1, -0.33), Br(-0.185, uc + 0.02, -0.255)], 0.007),
-      flex(S, [dep(4), Br(0.16, 0.18, -0.32), Br(0.22, uc - 0.1, -0.33), Br(0.235, uc + 0.02, -0.255)], 0.007),
-      flex(S, [dep(5), Br(0.2, 0.16, -0.3), Br(0.19, uc - 0.12, -0.3), Br(0.21, uc + 0.02, -0.255)], 0.007),
+      flex(S, [dep(0), Br(-0.12, 0.17, -0.2), Br(-0.21, uc - 0.16, -0.21), Br(-0.22, uc - 0.004, -0.215)], 0.007),
+      flex(S, [dep(1), Br(-0.1, 0.17, -0.18), Br(-0.19, uc - 0.16, -0.17), Br(-0.2, uc - 0.004, -0.165)], 0.007),
+      flex(S, [dep(4), Br(0.16, 0.17, -0.18), Br(0.21, uc - 0.16, -0.17), Br(0.22, uc - 0.004, -0.165)], 0.007),
+      flex(S, [dep(5), Br(0.16, 0.17, -0.2), Br(0.19, uc - 0.16, -0.21), Br(0.2, uc - 0.004, -0.215)], 0.007),
       flex(S, [dep(2), Br(0.04, 0.2, -0.22), Br(0.05, uc - 0.16, -0.12), Br(0.06, uc - 0.045, -0.02)], 0.007),
       flex(S, [dep(3), Br(0.1, 0.22, -0.24), Br(0.1, uc - 0.16, -0.14), Br(0.1, uc - 0.045, 0.02)], 0.007),
       flex(S, [dep(6), Br(0.3, 0.2, -0.26), Br(demi + 0.1, portee - 0.3, -0.16), Br(demi + 0.12, portee - 0.145, -0.04)], 0.007),
-      flex(S, [[xc + 0.06, R.y - 0.115, zb], [xc + 0.12, R.y - 0.2, zb + 0.03], [xc + 0.19, py + 0.02, pz - 0.13], [xc + 0.185, py, pz - 0.095]], 0.008),
-      flex(S, [[xc + 0.02, R.y - 0.115, zb], [xc - 0.05, R.y - 0.22, zb + 0.03], [xc - 0.19, py + 0.02, pz - 0.13], [xc - 0.185, py, pz - 0.095]], 0.008),
+      flex(S, [[xc + 0.06, R.y - 0.115, zb], [xc + 0.13, R.y - 0.19, zb], [xc + 0.205, R.y - 0.02, zb], [xc + 0.205, py - 0.08, pz - 0.15], [xc + 0.185, py, pz - 0.095]], 0.008),
+      flex(S, [[xc + 0.02, R.y - 0.115, zb], [xc - 0.05, R.y - 0.19, zb], [xc - 0.125, R.y - 0.02, zb], [xc - 0.15, py - 0.08, pz - 0.15], [xc - 0.185, py, pz - 0.095]], 0.008),
     ];
     pieces.push(['J', S.group(...tuyaux), [0.1, 0.1, -0.85]]);
   }
@@ -601,19 +649,30 @@ export function groupePuissance(S) {
   // D : châssis à passages de fourches.
   const lisses = [-1, 1].map((k) => S.at(S.extrude([[-A / 2 + b, 0], [A / 2 - b, 0], [A / 2, b], [A / 2, hb], [-A / 2, hb], [-A / 2, b]], 0.06, G, { holes: [[[-0.45, 0.04], [-0.25, 0.04], [-0.25, 0.1], [-0.45, 0.1]], [[0.25, 0.04], [0.45, 0.04], [0.45, 0.1], [0.25, 0.1]]] }), [0, 0, k * (larg / 2 - 0.03)]));
   const fond = S.box(A - 0.1, 0.03, larg - 0.12, G, { pos: [0, hb - 0.015, 0] });
-  const montants = [-1, 1].flatMap((kx) => [-1, 1].map((kz) => S.box(0.05, B - hb - 0.09, 0.05, G, { pos: [kx * (A / 2 - 0.025), (B - 0.09 + hb) / 2, kz * (larg / 2 - 0.025)] })));
+  const montants = [-1, 1].flatMap((kx) => [-1, 1].map((kz) => S.box(0.07, B - hb - 0.09, 0.05, G, { r: 0.014, pos: [kx * (A / 2 - 0.035), (B - 0.09 + hb) / 2, kz * (larg / 2 - 0.025)] })));
   const piecesD = [...lisses, fond, ...montants];
   // C : carrosserie (panneaux jaunes, bandeau gris à mi-hauteur, toit).
   const ch = 0.09, hp = (B - ch - hb - 0.06) / 2;
-  const panneaux = [-1, 1].flatMap((kz) => [0, 1].map((n) => S.box(A - 0.1, hp - 0.02, 0.02, J, { r: 0.004, pos: [0, hb + 0.03 + hp / 2 + n * (hp + 0.02), kz * (larg / 2 - 0.01)] })));
-  const bandeaux = [-1, 1].map((kz) => S.box(A - 0.1, 0.03, 0.016, G, { pos: [0, hb + 0.03 + hp + 0.005, kz * (larg / 2 - 0.012)] }));
+  // Panneaux à bords pliés, posés en saillie sur le cadre gris ; vis de serrure au bord et aux coins (figure 9.14).
+  const lp = A - 0.15, yPan = (n) => hb + 0.03 + hp / 2 + n * (hp + 0.02);
+  const panneaux = [-1, 1].flatMap((kz) => [0, 1].flatMap((n) => [
+    S.box(lp, hp - 0.018, 0.02, J, { r: 0.006, pos: [0, yPan(n), kz * (larg / 2 - 0.01)] }),
+    vis(S, [-1, 1].flatMap((a) => [-1, 1].map((b) => [a * (lp / 2 - 0.03), yPan(n) + b * (hp / 2 - 0.04), kz * (larg / 2 + 0.002)])), 'z', 0.007, 0.005),
+  ]));
+  const bandeaux = [-1, 1].map((kz) => S.box(A - 0.1, 0.036, 0.024, G, { r: 0.004, pos: [0, hb + 0.03 + hp + 0.005, kz * (larg / 2 - 0.012)] }));
+  // Lisse haute du cadre, sous le toit.
+  bandeaux.push(...[-1, 1].map((kz) => S.box(A - 0.1, 0.03, 0.04, G, { pos: [0, B - ch - 0.012, kz * (larg / 2 - 0.022)] })));
   // Toit à pans coupés (vue en bout de la figure 2.4.1), fourreaux de fourches jaunes, barres de levage aux bouts.
   const pan = [[-larg / 2, B - ch], [larg / 2, B - ch], [larg / 2 - ch * 0.8, B], [-larg / 2 + ch * 0.8, B]];
-  const toit = S.group(S.at(S.extrude(pan, A - 0.1, J), [0, 0, 0], [0, Math.PI / 2, 0]), ...[-1, 1].map((k) => S.at(S.extrude(pan, 0.05, G), [k * (A / 2 - 0.025), 0, 0], [0, Math.PI / 2, 0])));
+  const toit = S.group(S.at(S.extrude(pan, A - 0.14, J), [0, 0, 0], [0, Math.PI / 2, 0]), ...[-1, 1].map((k) => S.at(S.extrude(pan, 0.07, G, { bevel: 0.004 }), [k * (A / 2 - 0.039), 0, 0], [0, Math.PI / 2, 0])));
   const fourreaux = [-0.35, 0.35].map((x) => S.group(S.box(0.2, 0.008, larg + 0.004, J, { pos: [x, 0.096, 0] }), S.box(0.2, 0.008, larg + 0.004, J, { pos: [x, 0.044, 0] }), S.box(0.008, 0.06, larg + 0.004, J, { pos: [x - 0.096, 0.07, 0] }), S.box(0.008, 0.06, larg + 0.004, J, { pos: [x + 0.096, 0.07, 0] })));
   const barres = [-1, 1].map((k) => S.group(S.cyl(0.028, larg + 0.03, G, { axis: 'z', seg: 20, pos: [k * (A / 2 - 0.035), hb - 0.03, 0] }), ...[-1, 1].map((m) => S.cyl(0.02, 0.004, 'black', { axis: 'z', seg: 20, pos: [k * (A / 2 - 0.035), hb - 0.03, m * (larg / 2 + 0.016)] }))));
   const ouies = [-1, 1].flatMap((kz) => Array.from({ length: 7 }, (_, i) => S.box(0.34, 0.012, 0.004, matiere('noirMat'), { pos: [-A / 2 + 0.4, hb + 0.14 + i * 0.035, kz * (larg / 2 + 0.001)] })));
-  const charn = [-1, 1].flatMap((kz) => [-0.5, 0.2].flatMap((x) => [0, 1].map((n) => S.box(0.012, 0.06, 0.008, 'darkSteel', { pos: [x, hb + 0.03 + hp / 2 + n * (hp + 0.02), kz * (larg / 2 + 0.003)] }))));
+  // Fermetures quart de tour à crochet, deux par panneau, près du bout du tableau (figure 9.14).
+  const charn = [-1, 1].flatMap((kz) => [-1, 1].flatMap((kx) => [0, 1].map((n) => S.group(
+    S.cyl(0.015, 0.008, 'black', { axis: 'z', seg: 20, pos: [kx * (lp / 2 - 0.07), yPan(n) + hp / 2 - 0.09, kz * (larg / 2 + 0.003)] }),
+    S.box(0.012, 0.05, 0.006, 'darkSteel', { r: 0.002, pos: [kx * (lp / 2 - 0.07), yPan(n) + hp / 2 - 0.125, kz * (larg / 2 + 0.005)] }),
+  ))));
   const montantsHauts = S.group();
   const fondAr = S.box(0.02, B - ch - hb - 0.02, larg - 0.1, J, { pos: [-A / 2 + 0.01, (B - ch + hb) / 2, 0] });
   const cloison = S.box(0.02, B - ch - hb - 0.04, larg - 0.1, matiere('noirMat'), { pos: [A / 2 - 0.3, (B + hb) / 2, 0] });
@@ -634,7 +693,8 @@ export function groupePuissance(S) {
     const x = A / 2 - 0.36, y = hb + 0.3;
     const carcasse = S.cyl(0.21, 0.5, G, { axis: 'x', seg: 40, pos: [x, y, 0] });
     const ailettes = Array.from({ length: 9 }, (_, i) => S.cyl(0.222, 0.012, G, { axis: 'x', seg: 40, pos: [x - 0.2 + i * 0.05, y, 0] }));
-    const capotV = S.cyl(0.2, 0.1, J, { axis: 'x', seg: 40, pos: [x + 0.3, y, 0] });
+    // Capot du ventilateur à centre bombé noir (figure 2.4.1).
+    const capotV = S.group(S.lathe([[0.125, -0.05], [0.2, -0.05], [0.2, 0.038], [0.188, 0.05], [0.135, 0.05], [0.125, 0.04], [0.125, -0.05]], J, { axis: 'x', seg: 48, pos: [x + 0.3, y, 0] }), S.lathe([[0, 0], [0.126, 0], [0.12, 0.022], [0.09, 0.045], [0.05, 0.058], [0, 0.062]], matiere('noirMat'), { axis: 'x', seg: 40, pos: [x + 0.3, y, 0] }));
     const pattes = S.box(0.36, 0.05, 0.36, G, { pos: [x, hb + 0.04, 0] });
     const boite = S.box(0.16, 0.1, 0.16, G, { r: 0.01, pos: [x, y + 0.24, 0] });
     pieces.push(['B', S.group(carcasse, ...ailettes, capotV, pattes, boite), [0.7, -0.1, 0]]);
@@ -759,6 +819,7 @@ function liaisons(S, P) {
   const xb = -C.pu6e.A / 2 - 0.07;
   const F = pu([xb - 0.6, 0.16, 0.06]);
   const jaune = gaine(S, [[x0 - 0.03, y0 + 0.12, z0 + 0.2], [x0 - 0.16, y0 + 0.08, z0 + 0.3], [-0.2, 0.075, 0.82], [-0.45, 0.062, 1.3], [-0.2, 0.062, 1.9], [0.45, 0.062, 2.15], [0.95, 0.062, 2.3], [1.3, 0.065, 2.55], [1.38, 0.085, 2.85], F], 0.058, matiere('gaineJaune'));
+  const manchon = S.shell(0.068, 0.05, 0.07, 'black', { axis: 'x', seg: 28, pos: F });
   const versPU = RACCORDS_PU.filter(([nom]) => ['P1', 'T', 'LS', 'eau sortie'].includes(nom)).map(([, y, z, r], i) => flex(S, [F, pu([xb - 0.3, (y + 0.2) / 2, z * 0.8 + 0.02]), pu([xb - 0.12, y, z]), pu([xb, y, z])], r * 0.8));
   const cablePU = cab(S, [F, pu([xb - 0.3, 0.2, -0.1]), pu([xb - 0.1, 0.12, -0.3]), pu([xb + 0.07, 0.18, -0.36])], 0.009);
   // Câble du tableau de bord : le long du pied, lové au sol, puis autour de l'arrière du patin jusqu'à la prise du capot.
@@ -767,7 +828,7 @@ function liaisons(S, P) {
   // Câble de la commande bimanuelle, jusqu'au coffret de raccordement du manipulateur.
   const G = (x, y, z) => P.monde(x, y, z), R = C.rhs, xc = -1.35;
   const cableBM = cab(S, [bm([-0.03, 0.9, -0.02]), bm([-0.035, 0.45, -0.03]), bm([-0.05, 0.03, -0.06]), [-1.45, 0.012, -1.95], [-1.3, 0.012, -1.2], [-1.35, 0.35, -0.8], G(xc - 0.62, R.y - 0.12, R.z - 0.3), G(xc - 0.43, R.y + 0.08, R.z - 0.19)], 0.006);
-  return S.group(jaune, ...versPU, cablePU, cableTB, cableBM);
+  return S.group(jaune, manchon, ...versPU, cablePU, cableTB, cableBM);
 }
 
 /** P01 : la place de forage — foreuse à plat avec son manipulateur, groupe de puissance, tableau de bord, bimanuelle. */
