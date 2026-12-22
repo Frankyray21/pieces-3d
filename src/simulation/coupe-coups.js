@@ -127,9 +127,12 @@ export function arriveePhrase(c, m, D) {
 export const presDuCoup = (c, t, avant = 0.5, apres = 0.3) => !!c.rythme?.some((q) => VITESSES[q.marque] && t >= q.t0 - avant && t <= q.t1 + apres);
 
 // ------------------------------------------------------------------ éclats
+/** Durée d'un éclat à l'écran (s ; valeur non validée, à l'œil), la même dans la séquence et en direct. */
+export const DUREE_ECLAT = 0.95;
 /** Éclats : un anneau et des rayons qui s'ouvrent autour du contact, face à la caméra, par-dessus les pièces (aide visuelle,
  *  comme les flèches). Un seul dessin par scène (instances). A.iA : centre (xyz), rayon (m) ; A.iB : avance (0 → 1), force
- *  (opacité), plus petit rayon à l'écran (demi-largeurs de flèche). */
+ *  (opacité), plus petit rayon à l'écran (demi-largeurs de flèche), part de ce rayon d'où part l'anneau (0,36 au moins ; plus
+ *  grande quand il entoure deux contacts) ; il finit à 0,72. */
 export function creerEclats(max, communs) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3));
@@ -141,19 +144,19 @@ export function creerEclats(max, communs) {
     uniforms: { ...communs }, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, side: THREE.DoubleSide,
     vertexShader: `attribute vec4 iA; attribute vec4 iB;
 uniform float uW; uniform vec2 uEcran;
-varying vec2 vP; varying vec2 vE;
+varying vec2 vP; varying vec3 vE;
 void main() {
-  vP = position.xy; vE = iB.xy;
+  vP = position.xy; vE = iB.xyw;
   vec4 c = modelViewMatrix * vec4(iA.xyz, 1.0);
   c.xy += position.xy * max(iA.w, iB.z * uW * -c.z / (projectionMatrix[1][1] * 0.5 * uEcran.y));
   gl_Position = projectionMatrix * c;
 }`,
-    fragmentShader: `varying vec2 vP; varying vec2 vE;
+    fragmentShader: `varying vec2 vP; varying vec3 vE;
 const float TAU = 6.2831853, N = 20.0;
 void main() {
   float r = length(vP), a = atan(vP.y, vP.x), s = 1.0 - pow(1.0 - vE.x, 3.0); // vite, puis lentement
   float l = fwidth(r) * 1.2;
-  float an = 0.36 + 0.36 * s, ep = 0.022 * (1.0 - s) + 0.004;
+  float an = mix(vE.z, 0.72, s), ep = 0.022 * (1.0 - s) + 0.004;
   float anneau = 1.0 - smoothstep(ep, ep + l, abs(r - an));
   float halo = exp(-pow((r - an) / 0.07, 2.0)) * 0.42 * (1.0 - s);
   float f = a * N / TAU, c = (fract(f) - 0.5) * TAU / N, lg = mod(floor(f), 2.0) < 0.5 ? 1.0 : 0.62; // un long, un court
