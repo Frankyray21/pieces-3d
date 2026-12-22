@@ -3,6 +3,9 @@
 //     vaut 100 et réussit, une partie arrêtée par l'apprenant est un abandon, une faute critique la fait échouer ;
 //   - progression (progres.js) avec un stockage simulé : meilleure note, essais, historique (30 au plus, le plus
 //     récent en tête), reprise depuis l'historique, effacement ;
+//   - bilan (bilan.js), le même pour la DU311 et la DU311-T : raisons d'un échec, étapes à refaire et leur page, geste
+//     juste et page de chaque faute, message d'un refus, bouton principal, français et anglais ;
+//   - console ERIS éteinte puis rallumée : aucune fonction ne revient d'elle-même ;
 //   - textes (i18n.js) : chaque clé a son français et son anglais ; l'accord de « essai(s) » ;
 //   - messages de la console ERIS en anglais (messageEris) : chaque fonction des manettes avec chacun des compléments
 //     de dire() (eris.js), le bouton Deck Slide après une autre fonction, les verrouillages (INTERLOCKS, msgEn) ;
@@ -24,7 +27,9 @@ const R = new URL('../', import.meta.url);
 const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
 const I = await import(new URL('src/simulateur-du/i18n.js', R));
-const { T } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
+const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
+const { SCENARIOS_T, IDS_T } = await import(new URL('src/simulateur-du/t/scenarios-t.js', R));
+const Bilan = await import(new URL('src/simulateur-du/bilan.js', R));
 const { INTERLOCKS } = await import(new URL('src/sim/du311-std.js', R));
 
 let echecs = 0;
@@ -71,6 +76,14 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   verifier(h.length === 3 && h[0].id === IDS[1] && h[0].temps === 300 && h[2].score === 60, `historique, le plus récent en tête : ${h.map((x) => `${x.id} ${x.score}`).join(', ')}`);
   for (let k = 0; k < 40; k++) progres.ajouterHistorique(IDS[2], k, false, 10, s);
   verifier(progres.historique(IDS, s).length === progres.HISTO_MAX, `historique limité à ${progres.HISTO_MAX} essais`);
+  // raté mieux noté (75, faute critique) puis réussi à 70, puis raté à 90 : le menu garde ✔ 70
+  const s4 = memoire();
+  for (const [n, r] of [[75, false], [70, true], [90, false]]) progres.garder(IDS[0], n, r, IDS, s4);
+  verifier(progres.lire(IDS, s4)[IDS[0]].score === 70 && progres.lire(IDS, s4)[IDS[0]].reussi, `✔ avec la note d'un essai raté : ${JSON.stringify(progres.lire(IDS, s4)[IDS[0]])}`);
+  // avec ou sans la bulle d'aide ; essai d'une version précédente : rien n'est dit
+  progres.ajouterHistorique(IDS[0], 100, true, 60, s4); progres.ajouterHistorique(IDS[0], 100, true, 60, s4, undefined, true); progres.ajouterHistorique(IDS[0], 100, true, 60, s4, undefined, false);
+  const aides = progres.historique(IDS, s4).map((x) => x.aide);
+  verifier(JSON.stringify(aides) === '[false,true,null]', `aide de chaque essai : ${JSON.stringify(aides)}`);
   // reprise : progression absente, historique présent (version précédente) → refaite depuis l'historique
   const s2 = memoire();
   s2.setItem(progres.HISTO, JSON.stringify([{ id: IDS[3], score: 80, reussi: true }, { id: IDS[3], score: 50, reussi: false }]));
@@ -85,6 +98,78 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   const s3 = memoire(); s3.setItem(progres.CLE, '{abîmé'); s3.setItem(progres.HISTO, '"x"');
   verifier(Object.keys(progres.lire(IDS, s3)).length === 0 && progres.historique(IDS, s3).length === 0, 'stockage abîmé : progression vide');
   if (echecs === e0) console.log(`✓ progression : meilleure note, essais, historique (${progres.HISTO_MAX} au plus), reprise, effacement`);
+}
+
+// ---------------------------------------------------------------- bilan
+{
+  const e0 = echecs;
+  const texte = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
+  const prim = (h) => /class="btn prim" data-r="([a-z]+)"/.exec(h)?.[1];
+  let nf = 0;
+  for (const def of [...SCENARIOS, ...SCENARIOS_T]) {
+    const ids = IDS_T.includes(def.id) ? IDS_T : IDS, suivant = ids.indexOf(def.id) < ids.length - 1;
+    const jamais = { ...def, etapes: def.etapes.map((x) => ({ ...x, ok: () => false })), fautes: [] };
+    // rien de fait : la raison, chaque étape avec sa page, « Recommencer » en premier
+    const p = creerPartie(jamais, {}); p.pas(1); p.terminer();
+    const h = Bilan.htmlBilan(p, def, { suivant });
+    verifier(texte(h).includes(I.t('raison_etapes')) && texte(h).includes(I.t('raison_note')) && texte(h).includes(I.t('regle_reussite')), `${def.id} : bilan d'un échec sans ses raisons ou sans la règle de réussite`);
+    verifier((h.match(/<li>/g) || []).length >= def.etapes.length && def.etapes.every((x) => texte(h).includes(`p. ${x.page}`)), `${def.id} : étapes à refaire avec leur page`);
+    verifier(prim(h) === 're', `${def.id} : bouton principal d'un échec « ${prim(h)} » (Recommencer attendu)`);
+    // tout réussi : le scénario suivant en premier (le menu après le dernier)
+    const q = creerPartie({ ...def, etapes: def.etapes.map((x) => ({ ...x, ok: () => true })), fautes: [] }, {}); q.pas(1);
+    verifier(prim(Bilan.htmlBilan(q, def, { suivant })) === (suivant ? 'suiv' : 'menu'), `${def.id} : bouton principal d'une réussite`);
+    // réussi avec la bulle d'aide : le bilan le dit et invite à refaire sans elle
+    const avec = texte(Bilan.htmlBilan(Object.assign(q, { aide: true }), def, { suivant })), sans = texte(Bilan.htmlBilan(Object.assign(q, { aide: false }), def, { suivant }));
+    verifier(avec.includes(I.t('avec_aide')) && avec.includes(I.t('refaire_seul')) && sans.includes(I.t('sans_aide')) && !sans.includes(I.t('refaire_seul')), `${def.id} : bilan avec ou sans la bulle d'aide`);
+    // aide « Pour commencer » : numéro du menu et étapes du scénario de démarrage
+    if (/demarrer$/.test(def.id)) {
+      const liste = IDS_T.includes(def.id) ? SCENARIOS_T : SCENARIOS, aide = Bilan.texteDebut(liste, def.id);
+      verifier(aide.includes(`scénario ${liste.indexOf(def) + 1},`) && def.etapes.every((x) => aide.includes(x.t.fr)), `${def.id} : aide « Pour commencer » différente du scénario : ${aide}`);
+    }
+    for (const f of def.fautes || []) {
+      nf++;
+      if (f.geste) verifier(bilingue(f.geste), `${def.id}, faute ${f.id} : geste juste FR/EN`);
+      // un refus porte le message affiché ; sinon, la page (sauf l'ordre propre à la DU311-T, sans manuel)
+      verifier(f.evt === 'verrou' || Number.isFinite(f.page) || f.id === 'stab-avant-mat', `${def.id}, faute ${f.id} : page du manuel`);
+      // le geste juste : dans son champ, dans le texte de la faute (« : … »), ou dans la fiche du point d'inspection
+      verifier(f.evt === 'verrou' || f.geste || /: /.test(f.t.fr) || f.id === 'insp-faux', `${def.id}, faute ${f.id} : rien ne dit quoi faire`);
+    }
+  }
+  // refus : le message du pilote (avec sa page) est au bilan, dans les deux langues ; même refus deux fois : une ligne
+  const forer = SCENARIOS.find((x) => x.id === 'ajouter');
+  const p = creerPartie({ ...forer, etapes: forer.etapes.map((x) => ({ ...x, ok: () => false })) }, {});
+  const refus = { fr: 'Remonter la tête jusqu’à STAGE 2 avant d’amener la tige sur l’axe (p. 201, étape 6).', en: 'Raise the top drive to STAGE 2 before bringing the rod to the axis (p. 201, step 6).' };
+  p.pas(65); p.evenement({ type: 'verrou', cle: 'stage2', refus }); p.pas(10); p.evenement({ type: 'verrou', cle: 'stage2', refus });
+  p.evenement({ type: 'verrou', cle: 'fourche', refus: { fr: 'Ouvrir les pinces.', en: 'Open the clamp.' } });
+  let h = texte(Bilan.htmlBilan(p, forer));
+  verifier(h.includes(refus.fr) && h.includes('étape 1 · 1:05, 1:15') && h.includes('−6 Manœuvre refusée') && h.split('Manœuvre refusée').length === 3, `bilan d'une manœuvre refusée : « ${h.slice(h.indexOf('Fautes'), h.indexOf('Fautes') + 420)} »`);
+  I.changerLangue('en');
+  h = texte(Bilan.htmlBilan(p, forer));
+  verifier(h.includes(refus.en) && !h.includes(refus.fr), 'bilan en anglais après un refus en français');
+  I.changerLangue('fr');
+  // inspection : point conforme signalé en défaut → ce qu'on y voyait (conforme), pas un défaut qui n'y était pas
+  const insp = SCENARIOS.find((x) => x.inspection), pneus = POINTS_INSPECTION.find((x) => x.id === 'pneus');
+  const r = creerPartie(insp, { insp: { faits: 0 } });
+  r.evenement({ type: 'insp-faux', id: 'pneus' });
+  h = texte(Bilan.htmlBilan(r, insp));
+  verifier(h.includes(pneus.ok.fr) && !h.includes(pneus.ko.fr), `point conforme signalé en défaut : le bilan décrit un défaut (« ${h.slice(h.indexOf('Fautes'), h.indexOf('Fautes') + 260)} »)`);
+  if (echecs === e0) console.log(`✓ bilan : ${SCENARIOS.length + SCENARIOS_T.length} scénarios des deux modèles (raisons, étapes à refaire et pages, bouton principal), ${nf} fautes avec leur geste juste et leur page, refus expliqué en français et en anglais`);
+}
+
+// ---------------------------------------------------------------- console éteinte puis rallumée
+{
+  const e0 = echecs;
+  const eris = createSim(), s = eris.s, neuf = createSim().s;
+  eris.preparer('pret');
+  // toutes les fonctions à bascule actives, puis marche/arrêt deux fois
+  for (const id of ['drill-light', 'laser', 'makeup-breakout', 'collar-air', 'spline-piston', 'horn', 'reverse-drilling', 'water']) eris.bouton('R', id);
+  verifier(s.collar && s.spline, 'essai : air de collier et piston cannelé actifs avant d’éteindre');
+  eris.power();
+  const reste = Object.keys(neuf).filter((k) => typeof neuf[k] === 'boolean' && s[k] === true && neuf[k] === false);
+  verifier(!reste.length && !s.klaxon, `console éteinte : encore actif ${reste.join(', ')}${s.klaxon ? ' klaxon' : ''}`);
+  eris.power();
+  verifier(!s.collar && !s.spline && !s.compresseur && !s.pompe, 'console rallumée : une fonction est revenue d’elle-même');
+  if (echecs === e0) console.log('✓ console ERIS : éteinte puis rallumée, aucune fonction ne revient d’elle-même');
 }
 
 // ---------------------------------------------------------------- textes FR/EN

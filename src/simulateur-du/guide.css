@@ -73,6 +73,14 @@
 }
 .gd-q:hover { background: #5a3412; }
 
+/* au doigt : ✕, « Montre-moi » et « ? » font 44 px à toucher (« ? » garde sa taille à l'œil : zone agrandie autour) */
+@media (pointer: coarse) {
+  .gd-x { min-width: 44px; min-height: 44px; margin: -8px -10px -6px 0; }
+  .gd-demo { min-height: 44px; }
+  .gd-q { position: relative; }
+  .gd-q::after { content: ''; position: absolute; inset: -12px; }
+}
+
 @media (max-width: 600px) {
   .gd-bulle { width: min(270px, calc(100vw - 16px)); font-size: 12px; padding: 7px 9px 8px; }
   .gd-corps { grid-template-columns: 72px 1fr; }
