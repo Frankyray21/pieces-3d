@@ -271,23 +271,22 @@ export function embouti(pts, bride, ins, z0, dz, m, trous = [], ep = 0.004) {
     });
   };
   const b1 = dec(bride), b2 = dec(bride.map((b, i) => b + ins[i]));
-  const out = [];
-  if (bride.some((b) => b > 0.002)) out.push(tole('z', pts, z0 + ep / 2, ep, m, [b1]));
-  const pos = [];
-  for (let i = 0; i < N; i++) {
-    const j = (i + 1) % N, A = [...b1[i], z0], B = [...b1[j], z0], C = [...b2[j], z0 + dz], D = [...b2[i], z0 + dz];
-    pos.push(...A, ...B, ...C, ...A, ...C, ...D);
-  }
+  const out = [], avec = bride.map((b) => b > 0.002);
+  // Bride : cadre complet, sinon une bande par suite de côtés bridés (un cadre de largeur nulle a ses deux chants l'un dans l'autre).
+  if (avec.every(Boolean)) out.push(tole('z', pts, z0 + ep / 2, ep, m, [b1]));
+  else avec.forEach((oui, i) => {
+    if (!oui || avec[(i + N - 1) % N]) return;
+    const l = [i]; while (avec[l.at(-1)]) l.push((l.at(-1) + 1) % N);
+    out.push(tole('z', [...l.map((k) => pts[k]), ...l.reverse().map((k) => b1[k])], z0 + ep / 2, ep, m));
+  });
+  // Pans : tôle fermée d'épaisseur ep, dehors et dedans, arrêtée au chanfrein de la face.
+  const h = dz - Math.min(ep * 0.16, 0.0016), au = (z, e) => dec(bride.map((b, i) => b + (ins[i] * z) / dz + (e * Math.hypot(ins[i], dz)) / dz)).map((p) => [...p, z0 + z]);
+  const tour4 = [au(0, 0), au(h, 0), au(h, ep), au(0, ep)], pos = [];
+  tour4.forEach((A, k) => { const B = tour4[(k + 1) % 4]; for (let i = 0; i < N; i++) { const j = (i + 1) % N; pos.push(...A[i], ...A[j], ...B[j], ...A[i], ...B[j], ...B[i]); } });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
-  const gi = g.clone();
-  const t = gi.attributes.position.array;
-  for (let i = 0; i < t.length; i += 9) for (let k = 0; k < 3; k++) { const x = t[i + 3 + k]; t[i + 3 + k] = t[i + 6 + k]; t[i + 6 + k] = x; }
-  gi.translate(0, 0, -ep * 0.8);
-  gi.computeVertexNormals();
-  const mt = typeof m === 'string' ? S.box(1, 1, 1, m).material : m;
-  out.push(new THREE.Mesh(g, mt), new THREE.Mesh(gi, mt));
+  out.push(new THREE.Mesh(g, typeof m === 'string' ? S.box(1, 1, 1, m).material : m));
   out.push(tole('z', b2, z0 + dz - ep / 2, ep, m, trous));
   return out;
 }

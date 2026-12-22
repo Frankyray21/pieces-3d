@@ -1,6 +1,6 @@
 // Valve logique 1012564 (P097) et filtre de pression 1010750 (P099).
 import * as THREE from 'three';
-import { S, G, T, C, PI, fondre, imprime } from '../commun.js';
+import { S, G, T, C, PI, fondre, imprime, enrouler } from '../commun.js';
 import { tz } from './extrusion.js';
 import { surPrise } from './pieces.js';
 import { PRISES } from './prises.js';
@@ -33,15 +33,15 @@ const P099 = (api, { coude = false } = {}) => {
   for (const s of [-1, 1]) tete.add(T(S.lathe([[0.0075, 0.0112], [0.0045, 0.0112], [0.0042, 0.0108], [0, 0.0108]], 'rubber', { seg: 16 }), [0.034 * s, 0, 0.046]), T(S.box(0.024, 0.004, 0.026, t, { r: 0.0015 }), [0.034 * s, 0.0095, 0.046]));
   for (const q of [O.entree, O.sortie]) tete.add(lamage(q, 0.0205));
   const sigle = imprime('PRESSION-filtre', 0.05, 0.03, (g, W, H) => { g.strokeStyle = '#1b1b1d'; g.lineWidth = H * 0.03; g.strokeRect(H * 0.05, H * 0.05, W - H * 0.1, H * 0.9); g.fillStyle = '#1b1b1d'; g.textAlign = 'center'; g.font = `800 ${H * 0.19}px Arial, sans-serif`; g.fillText('1010750', W / 2, H * 0.32); g.font = `600 ${H * 0.15}px Arial, sans-serif`; g.fillText('70 GPM  6000 PSI', W / 2, H * 0.58); g.fillText('◄  FLOW', W / 2, H * 0.82); }, { fond: '#c9cccd' });
-  api.part(4, G(fondre(tete), T(sigle, [0, -0.103, 0.0716])), [0, 0.12, 0], { labelAt: [0.05, -0.04, 0.04] });
+  api.part(4, G(fondre(tete), T(enrouler(sigle, 0.0716), [0, -0.103, 0.0716])), [0, 0.12, 0], { labelAt: [0.05, -0.04, 0.04] });
   // Cuve : filets visibles sous la tête, bande moletée, six-pans du fond.
   const n = 64, cuve = fondre(
     S.lathe([[0.05, -0.12], [0.0545, -0.112], [0.0575, -0.112], [0.0575, -0.136], ...Array.from({ length: 4 }, (_, i) => [[0.0585, -0.1375 - i * 0.002], [0.0572, -0.1385 - i * 0.002]]).flat(), [0.0578, -0.147], [0.0578, -0.196], [0.0584, -0.1965], [0.0584, -0.2355], [0.0578, -0.236], [0.0578, -0.424], [0.0555, -0.431], [0.02, -0.433], [0.02, -0.434], [0, -0.434]].reverse(), m, { seg: 60 }),
     S.lathe([[0, -0.459], [0.0165, -0.459], [0.0181, -0.4565], [0.0181, -0.432], [0, -0.432]], m, { seg: 6 }));
   // Moletage croisé : fins cordons hélicoïdaux.
-  const tr = []; for (let i = 0; i < n; i++) for (const s of [1, -1]) { const a = (i / n) * 2 * PI, L = 0.039, p = []; for (let k = 0; k <= 3; k++) { const t = a + s * k * 0.11; p.push([Math.cos(t) * 0.0584, -0.2355 + (L * k) / 3, Math.sin(t) * 0.0584]); } tr.push(p); }
+  const tr = []; for (let i = 0; i < n; i++) for (const s of [1, -1]) { const a = (i / n) * 2 * PI, L = 0.039, p = []; for (let k = 0; k <= 3; k++) { const t = a + s * k * 0.11; p.push([Math.cos(t) * 0.0584, -0.2355 + (L * k) / 3, Math.sin(t) * 0.0584]); } tr.push(s > 0 ? p : p.reverse()); }
   const geo = new THREE.BufferGeometry(), po = []; const w = 0.0005, h = 0.0006;
-  for (const p of tr) for (let k = 0; k < 3; k++) { const [a, b] = [p[k], p[k + 1]], f = (q, dy, dr) => { const l = Math.hypot(q[0], q[2]); return [q[0] * (1 + dr / l), q[1] + dy, q[2] * (1 + dr / l)]; }; const A = f(a, -w, 0), B = f(b, -w, 0), D = f(a, 0, h), E = f(b, 0, h), F = f(a, w, 0), H = f(b, w, 0); for (const t of [[A, D, B], [D, E, B], [D, F, E], [F, H, E], [A, B, D], [D, B, E], [D, E, F], [F, E, H]].slice(0, 8)) po.push(...t.flat()); }
+  for (const p of tr) for (let k = 0; k < 3; k++) { const [a, b] = [p[k], p[k + 1]], f = (q, dy, dr) => { const l = Math.hypot(q[0], q[2]); return [q[0] * (1 + dr / l), q[1] + dy, q[2] * (1 + dr / l)]; }; const A = f(a, -w, 0), B = f(b, -w, 0), D = f(a, 0, h), E = f(b, 0, h), F = f(a, w, 0), H = f(b, w, 0); for (const t of [[A, D, B], [D, E, B], [D, F, E], [F, H, E]]) po.push(...t.flat()); }
   geo.setAttribute('position', new THREE.Float32BufferAttribute(po, 3)); geo.computeVertexNormals();
   cuve.add(new THREE.Mesh(geo, m));
   api.part(1, cuve, [0, -0.3, 0], { labelAt: [0, -0.32, 0.058] });

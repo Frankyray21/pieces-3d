@@ -1,7 +1,7 @@
 // Pompe à cylindrée variable 1013338 (75 cm³/tr) et ses quatre sections, pages P087 à P095.
 // Repère : arbre selon X, plan de joint de la bride en x = 0 (le moteur est du côté +X), fond vers -X, Y vers le haut.
 import * as THREE from 'three';
-import { S, G, T, P, C, PI, fondre, tourne, vis, visDir, conge, rr, arc, imprime } from '../commun.js';
+import { S, G, T, P, C, PI, fondre, tourne, vis, visDir, conge, rr, arc, imprime, lunules } from '../commun.js';
 import { tx, tz, ty } from './extrusion.js';
 import { bouchon, trousBride, surPrise, SAE61 } from './pieces.js';
 import { PRISES } from './prises.js';
@@ -90,7 +90,7 @@ const P091 = (api, { ouvert = false } = {}) => {
     S.lathe([[0, -0.222], [0.011, -0.222], [0.0125, -0.22], [0.0125, -0.206], [0.0145, -0.205], [0.0145, -0.15], [0.0165, -0.149], [0.0165, -0.142]], 'steel', { axis: 'x', seg: 28 }), cannele(-0.143, -0.103, 0.019, 24),
     S.lathe([[0.0155, -0.104], [0.0155, -0.078], [0.0185, -0.077], [0.0185, -0.058], [0.0255, -0.054], [0.0255, -0.05], [0.02, -0.049], [0.02, -0.026], [0.0193, -0.025], [0.0193, 0.012], [0.0165, 0.015], [0.0155, 0.022], [0, 0.022]], 'steel', { axis: 'x', seg: 32 }), cannele(0.02, 0.064, 0.0165, 14),
     S.lathe([[0, 0.0635], [0.0138, 0.0635], [0.0125, 0.066], [0, 0.066]], 'steel', { axis: 'x', seg: 24 })), [0.2, 0, 0]);
-  api.part(1, S.lathe([[0.0024, -0.178], [0.005, -0.178], [0.005, -0.1865], [0.0036, -0.19], [0, -0.19]].reverse().map(([r, x]) => [r, x]), 'steel', { axis: 'x', seg: 18, pos: [0, -0.045, 0.045] }), [0.06, 0, 0]);
+  api.part(1, S.lathe([[0, -0.181], [0.0024, -0.181], [0.0024, -0.178], [0.005, -0.178], [0.005, -0.1865], [0.0036, -0.19], [0, -0.19]].reverse().map(([r, x]) => [r, x]), 'steel', { axis: 'x', seg: 18, pos: [0, -0.045, 0.045] }), [0.06, 0, 0]);
   api.part(2, S.spring(0.0034, 0.0006, 0.017, 7, 'steel', { axis: 'x', pos: [-0.198, -0.045, 0.045], perTurn: 12, radial: 5 }), [0.03, 0, 0]);
   for (const [z, y] of [[-0.064, -0.064], [-0.064, 0.064], [0.064, 0.064], [0.064, -0.064]]) api.part(5, S.bolt(0.0127, 0.05, 'blackOxide', { axis: '-x', head: 'socket', pos: [-0.2165, y, z] }), [-0.16, 0, 0]);
   api.part(6, S.cyl(0.003, 0.016, 'steel', { axis: 'x', pos: [-0.186, 0.05, 0], seg: 14 }), [0.05, 0, 0]);
@@ -107,7 +107,7 @@ const P095 = (api) => {
   const p = (o) => T(o, [0, AX[0], AX[1]]);
   api.part(1, p(fondre(S.lathe([[0, -0.238], [0.0052, -0.238], [0.0052, -0.2645], ...Array.from({ length: 11 }, (_, i) => [[0.0052, -0.2655 - i * 0.0026], [0.0045, -0.2668 - i * 0.0026]]).flat(), [0.0048, -0.294], [0.0033, -0.2945], [0.0033, -0.299], [0, -0.299]].reverse(), 'zinc', { axis: 'x', seg: 18 }), S.nut(0.0205, 0.0065, 'zinc', { axis: 'x', pos: [-0.271, 0, 0] }), S.lathe([[0, -0.2675], [0.0088, -0.2675], [0.0088, -0.253], [0, -0.253]].slice(0, 4), 'zinc', { axis: 'x', seg: 20 }))), [-0.05, 0, 0]);
   api.part(2, joint(0.0094, 0.0011, 'x', [-0.2668, ...AX]), [-0.02, 0, 0]);
-  api.part(3, p(fondre(S.nut(0.017, 0.0075, 'zinc', { axis: 'x', pos: [-0.2798, 0, 0] }), S.lathe([[0.0052, -0.276], [0.0128, -0.276], [0.0128, -0.2745], [0.0052, -0.2745]].reverse(), 'zinc', { axis: 'x', seg: 26 }))), [-0.1, 0, 0]);
+  api.part(3, p(fondre(S.nut(0.017, 0.0075, 'zinc', { axis: 'x', pos: [-0.2798, 0, 0] }), S.lathe([[0.0052, -0.276], [0.0128, -0.276], [0.0128, -0.2745], [0.0052, -0.2745]], 'zinc', { axis: 'x', seg: 26 }))), [-0.1, 0, 0]);
   return { view: { dir: [-1, 0.5, 0.8] } };
 };
 
@@ -126,11 +126,11 @@ function blocCommande() {
   return G(fondre(g, taraude(O.pilotageX, 0.0055)), T(X, [-0.2578, 0.118, 0.022], [0, -PI / 2, 0]));
 }
 const tiroir = (q, r) => S.lathe([[0, -0.008], [0.6 * r, -0.008], [r, -0.006], [r, 0.006], [0.55 * r, 0.007], [0.55 * r, 0.016], [r, 0.017], [r, 0.029], [0.55 * r, 0.03], [0.55 * r, 0.041], [r, 0.042], [r, 0.05], [0, 0.05]], 'steel', { axis: 'z', seg: 20, pos: [q.x, q.y, 0] });
-const petitBouchon = (q, r) => fondre(surPrise(S.lathe([[0, -0.01], [0.78 * r, -0.01], [0.78 * r, 0], [1.25 * r, 0], [1.25 * r, 0.0025], [1.12 * r, 0.0035], [0.5 * r, 0.0035]], 'zinc', { seg: 22 }), q), surPrise(S.lathe([[0.5 * r, 0.0036], [0.5 * r, 0.0008], [0, 0.0008]], 'rubber', { seg: 6 }), q));
+const petitBouchon = (q, r) => fondre(surPrise(S.lathe([[0, -0.01], [0.78 * r, -0.01], [0.78 * r, 0], [1.25 * r, 0], [1.25 * r, 0.0025], [1.12 * r, 0.0035], [0.5 * r, 0.0035]], 'zinc', { seg: 22 }), q), surPrise(S.lathe([[0.5 * r, 0.0036], [0.5 * r, 0.0008], [0, 0.0008]], 'rubber', { seg: 6 }), q), surPrise(lunules(0.5 * r, 0.0034), q));
 const P089 = (api, { sansBouchonX = false } = {}) => {
   api.part(16, blocCommande(), [0, 0, 0], { labelAt: [-0.23, 0.146, 0.02] });
   const v = (x, y, z) => new THREE.Vector3(x, y, z), z1 = 0.0585;
-  const regl = (q, r) => fondre(S.lathe([[0, -0.028], [0.28 * r, -0.028], [0.28 * r, -0.05], [0.72 * r, -0.051], [0.72 * r, -0.058], [r, -0.058], [r, -0.0645], [0.86 * r, -0.066], [0.86 * r, -0.076], [0.52 * r, -0.077], [0.52 * r, -0.088], [0.42 * r, -0.09], [0.2 * r, -0.09]].reverse(), 'zinc', { axis: 'z', seg: 26, pos: [q.x, q.y, 0] }), S.nut(1.45 * r, 0.007, 'zinc', { axis: 'z', pos: [q.x, q.y, -0.0805] }));
+  const regl = (q, r) => fondre(S.lathe([[0, -0.028], [0.28 * r, -0.028], [0.28 * r, -0.05], [0.72 * r, -0.051], [0.72 * r, -0.058], [r, -0.058], [r, -0.0645], [0.86 * r, -0.066], [0.86 * r, -0.076], [0.52 * r, -0.077], [0.52 * r, -0.088], [0.42 * r, -0.09], [0.2 * r, -0.09], [0.2 * r, -0.086], [0, -0.086]].reverse(), 'zinc', { axis: 'z', seg: 26, pos: [q.x, q.y, 0] }), S.nut(1.45 * r, 0.007, 'zinc', { axis: 'z', pos: [q.x, q.y, -0.0805] }));
   api.part(3, tiroir(HAUT, 0.0052), [0, 0, 0.1]);
   api.part(4, S.lathe([[0.002, -0.011], [0.0062, -0.011], [0.0062, -0.0135], [0.0036, -0.0145], [0.0036, -0.0195], [0.002, -0.0195]].reverse(), 'zinc', { axis: 'z', seg: 20, pos: [HAUT.x, HAUT.y, 0] }), [0, 0, -0.05]);
   api.part(5, S.spring(0.0059, 0.0009, 0.027, 6, 'steel', { axis: 'z', pos: [HAUT.x, HAUT.y, -0.035], perTurn: 14, radial: 6 }), [0, 0, -0.12]);
@@ -146,7 +146,7 @@ const P089 = (api, { sansBouchonX = false } = {}) => {
   api.part(2, petitBouchon({ p: v(BAS.x, BAS.y, z1), d: v(0, 0, 1) }, 0.0088), [0, 0, 0.16]);
   if (!sansBouchonX) api.part(2, petitBouchon({ p: O.pilotageX.p, d: O.pilotageX.d }, 0.007), [-0.06, 0, 0]);
   api.part(2, petitBouchon({ p: v(-0.199, 0.108, 0.005), d: v(1, 0, 0) }, 0.007), [0.06, 0, 0]);
-  for (const z of [-0.012, 0.012]) api.part(1, fondre(S.lathe([[0, 0.138], [0.0028, 0.138], [0.0028, 0.1458], [0.0024, 0.1463], [0.0015, 0.1463]], 'blackOxide', { seg: 14, pos: [-0.23, 0, z] }), S.lathe([[0.0016, 0.1464], [0.0016, 0.144], [0, 0.144]], 'rubber', { seg: 6, pos: [-0.23, 0, z] })), [0, 0.06, 0]);
+  for (const z of [-0.012, 0.012]) api.part(1, fondre(S.lathe([[0, 0.138], [0.0028, 0.138], [0.0028, 0.1458], [0.0024, 0.1463], [0.0015, 0.1463]], 'blackOxide', { seg: 14, pos: [-0.23, 0, z] }), S.lathe([[0.0016, 0.1464], [0.0016, 0.144], [0, 0.144]], 'rubber', { seg: 6, pos: [-0.23, 0, z] }), lunules(0.0016, 0.1462, 'blackOxide', { pos: [-0.23, 0, z] })), [0, 0.06, 0]);
   for (const x of [-0.248, -0.212]) for (const z of [-0.05, 0.03]) api.part(15, S.bolt(0.0063, 0.04, 'blackOxide', { head: 'socket', pos: [x, 0.122, z] }), [0, 0.09, 0]);
   for (const [x, z] of [[-0.238, -0.025], [-0.222, -0.025], [-0.238, -0.005], [-0.222, 0.007]]) api.part(14, joint(0.0035, 0.0009, 'y', [x, 0.0935, z]), [0, -0.05, 0]);
   return { view: { dir: [-1, 0.6, 0.75] } };

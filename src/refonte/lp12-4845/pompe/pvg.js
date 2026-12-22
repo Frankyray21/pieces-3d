@@ -1,7 +1,7 @@
 // Distributeur Danfoss PVG 1007088 et ses modules, pages P101 à P115. Repère de P101 : modules empilés selon X (plaque
 // d'extrémité à -X, section d'entrée à +X), tiroir selon Y (levier vers +Y), orifices sur la face +Z.
 import * as THREE from 'three';
-import { S, G, T, C, PI, fondre, conge, rr, arc, imprime, hss } from '../commun.js';
+import { S, G, T, C, PI, fondre, conge, rr, arc, imprime, hss, lunules } from '../commun.js';
 import { tx, tz, ty } from './extrusion.js';
 import { surPrise, prise } from './pieces.js';
 import { PRISES } from './prises.js';
@@ -43,7 +43,7 @@ const P109 = (api, { raccorde = false } = {}) => {
   if (!raccorde) for (const p of [O.A, O.B]) api.part(9, bouchonPlastique(p, 0.0108, 0.0085), [0, 0, 0.09]);
   // Compensateur (ligne 1) : deux ressorts, tiroir, joint, bouchon à six-pans creux, dans l'alésage du bout +Y.
   const X = -0.0, Z = -0.042;
-  api.part(1, T(fondre(S.spring(0.0045, 0.0007, 0.018, 7, 'steel', { axis: 'y', pos: [0, -0.008, 0], perTurn: 12, radial: 5 }), S.spring(0.0068, 0.0009, 0.024, 7, 'steel', { axis: 'y', pos: [0, -0.006, 0], perTurn: 12, radial: 5 }), S.lathe([[0, -0.018], [0.0028, -0.018], [0.0028, 0.006], [0.0078, 0.0065], [0.0078, 0.016], [0.005, 0.0165], [0.005, 0.021], [0.0078, 0.0215], [0.0078, 0.031], [0.0045, 0.0315], [0.0045, 0.036], [0.0078, 0.0365], [0.0078, 0.0445], [0, 0.0445]], 'steel', { seg: 24 }), tore(0.0084, 0.0009, 'y', [0, 0.0478, 0]), S.lathe([[0, 0.047], [0.0094, 0.047], [0.0094, 0.0575], [0.0086, 0.0583], [0.0036, 0.0583]], 'zinc', { seg: 26 }), S.lathe([[0.0037, 0.0584], [0.0037, 0.054], [0, 0.054]], 'rubber', { seg: 6 })), [X, 0, Z]), [0, 0.14, 0]);
+  api.part(1, T(fondre(S.spring(0.0045, 0.0007, 0.018, 7, 'steel', { axis: 'y', pos: [0, -0.008, 0], perTurn: 12, radial: 5 }), S.spring(0.0068, 0.0009, 0.024, 7, 'steel', { axis: 'y', pos: [0, -0.006, 0], perTurn: 12, radial: 5 }), S.lathe([[0, -0.018], [0.0028, -0.018], [0.0028, 0.006], [0.0078, 0.0065], [0.0078, 0.016], [0.005, 0.0165], [0.005, 0.021], [0.0078, 0.0215], [0.0078, 0.031], [0.0045, 0.0315], [0.0045, 0.036], [0.0078, 0.0365], [0.0078, 0.0445], [0, 0.0445]], 'steel', { seg: 24 }), tore(0.0084, 0.0009, 'y', [0, 0.0478, 0]), S.lathe([[0, 0.047], [0.0094, 0.047], [0.0094, 0.0575], [0.0086, 0.0583], [0.0036, 0.0583]], 'zinc', { seg: 26 }), S.lathe([[0.0037, 0.0584], [0.0037, 0.054], [0, 0.054]], 'rubber', { seg: 6 }), lunules(0.0037, 0.0582)), [X, 0, Z]), [0, 0.14, 0]);
   api.part(12, fondre(S.ball(0.0022, 'steel', { pos: [0.0125, 0.051, -0.044] }), S.lathe([[0, 0], [0.0045, 0], [0.0045, 0.0018], [0.0015, 0.0018]], 'steel', { axis: 'x', seg: 18, pos: [0.0215, 0.022, 0.016] })), [0.09, 0.02, 0]);
   api.part(13, S.lathe([[0.0022, -0.036], [0.0034, -0.036], [0.004, -0.034], [0.004, -0.015], [0.0034, -0.013], [0.0022, -0.013]], 'steel', { axis: 'x', seg: 18, pos: [0, -0.028, -0.012] }), [-0.1, 0, 0]);
   return { view: { dir: [0.9, 0.5, 1] } };
@@ -72,7 +72,7 @@ function corpsPVP() {
   });
   return G(fondre(g), T(pl, [0.0742, 0, 0.002], [0, PI / 2, 0]));
 }
-const bouchonCreux = (p, r, rt) => surPrise(fondre(S.lathe([[0, -0.0095], [rt, -0.0095], [rt, 0.001], [r, 0.001], [r, 0.0045], [0.92 * r, 0.0055], [0.4 * r, 0.0055]], 'zinc', { seg: 26 }), S.lathe([[0.41 * r, 0.0056], [0.41 * r, 0.0012], [0, 0.0012]], 'rubber', { seg: 6 })), p);
+const bouchonCreux = (p, r, rt) => surPrise(fondre(S.lathe([[0, -0.0095], [rt, -0.0095], [rt, 0.001], [r, 0.001], [r, 0.0045], [0.92 * r, 0.0055], [0.4 * r, 0.0055]], 'zinc', { seg: 26 }), S.lathe([[0.41 * r, 0.0056], [0.41 * r, 0.0012], [0, 0.0012]], 'rubber', { seg: 6 }), lunules(0.41 * r, 0.0054)), p);
 const P107 = (api, { raccorde = false } = {}) => {
   api.part(5, corpsPVP(), [0, 0, 0], { labelAt: [0.074, 0.03, 0.03] });
   if (!raccorde) for (const p of [O.P, O.T]) api.part(8, bouchonPlastique(p, 0.0132, 0.0095), [0, 0, 0.1]);
@@ -112,7 +112,8 @@ const P111 = (api) => {
   api.part(2, fondre(S.lathe([[0, -0.0555], [0.0055, -0.0555], [0.0063, -0.0545], [0.0063, -0.0505], [0, -0.0505]], 'zinc', { seg: 6, pos: [0, 0, Z] }), y([[0, -0.0508], [0.0036, -0.0508], [0.0036, -0.044], [0, -0.044]], 'zinc', 18)), [0, -0.05, 0]);
   api.part(3, tore(0.0036, 0.0008, 'y', [0, -0.0512, Z]), [0, -0.025, 0]);
   api.part(3, tore(0.0036, 0.0008, 'y', [0, 0.0835, Z]), [0, 0.12, 0]);
-  const butee = (s) => y([[0.0062, 0], [0.0112, 0], [0.0112, 0.0018 * s], [0.0082, 0.0022 * s], [0.0082, 0.0065 * s], [0.0062, 0.0065 * s]].map((p) => p), 'zinc', 30);
+  // Butées du ressort, l'une le miroir de l'autre : le profil retourné se parcourt à rebours.
+  const butee = (s) => { const p = [[0.0062, 0], [0.0112, 0], [0.0112, 0.0018 * s], [0.0082, 0.0022 * s], [0.0082, 0.0065 * s], [0.0062, 0.0065 * s]]; return y(s < 0 ? p.reverse() : p, 'zinc', 30); };
   api.part(4, T(butee(1), [0, 0.0572, Z]), [0, 0.03, 0]); api.part(4, T(butee(-1), [0, 0.0828, Z]), [0, 0.09, 0]);
   api.part(5, S.spring(0.0098, 0.0011, 0.021, 7, 'steel', { axis: 'y', pos: [0, 0.07, Z], perTurn: 18, radial: 7 }), [0, 0.06, 0]);
   api.part(6, fondre(y([[0, 0.048], [0.0038, 0.048], [0.0038, 0.0575], [0.0058, 0.058], [0.0058, 0.0845], [0, 0.0845]]), T(S.box(0.011, 0.004, 0.007, 'steel', { r: 0.001 }), [0, 0.0858, Z]), T(S.box(0.0036, 0.013, 0.007, 'steel', { r: 0.001 }), [0.0042, 0.0925, Z]), T(S.box(0.0036, 0.007, 0.007, 'steel', { r: 0.001 }), [-0.0042, 0.0895, Z])), [0, 0.15, 0]);
@@ -159,7 +160,7 @@ const P113 = (api) => {
 // ------------------------------------------------------------------ P115 : tirants et joints PVAS
 const P115 = (api) => {
   for (const [y, z] of TIRANTS) {
-    api.part(3, fondre(S.cyl(0.004, 0.141, 'zinc', { axis: 'x', pos: [0.0125, y, z], seg: 16 }), S.lathe([[0, 0], [0.0034, 0], [0.004, 0.0008]].reverse(), 'zinc', { axis: 'x', seg: 16, pos: [-0.058, y, z] })), [0, 0, 0]);
+    api.part(3, fondre(S.cyl(0.004, 0.141, 'zinc', { axis: 'x', pos: [0.0125, y, z], seg: 16 }), S.lathe([[0, 0], [0.0034, 0], [0.004, 0.0008]], 'zinc', { axis: 'x', seg: 16, pos: [-0.058, y, z] })), [0, 0, 0]);
     for (const s of [1, -1]) { const x = s > 0 ? 0.0735 : -0.049; api.part(2, S.ring(0.008, 0.0042, 0.0015, 'zinc', { axis: 'x', pos: [x + s * 0.00075, y, z], seg: 24 }), [s * 0.05, 0, 0]); api.part(1, S.nut(0.013, 0.0063, 'zinc', { axis: 'x', pos: [x + s * 0.0047, y, z] }), [s * 0.09, 0, 0]); }
   }
   const e = 0.0242;

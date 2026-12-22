@@ -53,20 +53,63 @@ export function decale(pts, d) {
 }
 
 /**
+ * Bord rentré de d vers la matière (à gauche de son parcours) : un point par point du bord, à onglet. Un coin plus petit que
+ * la rentrée est avalé : ses côtés se ferment en un seul point, là où les voisins se rencontrent.
+ */
+function rentrer(l, d) {
+  const n = l.length, u = l.map((p, i) => l[(i + 1) % n].clone().sub(p).normalize());
+  const coin = (i, j) => {
+    const a = u[i], b = u[j], c = a.cross(b), p = l[j].clone(), m = new THREE.Vector2(-a.y - b.y, a.x + b.x).divideScalar(Math.max(1e-6, 1 + a.dot(b)));
+    if (j === (i + 1) % n) { if (m.lengthSq() > 2) m.setLength(Math.SQRT2); } else if (Math.abs(c) > 1e-6) p.addScaledVector(b, l[j].clone().sub(l[i]).cross(a) / c);
+    return p.addScaledVector(m, d);
+  };
+  for (let vifs = u.map((_, i) => i); ; ) {
+    const P = vifs.map((j, q) => coin(vifs.at(q - 1), j)), s = vifs.map((j, q) => P[(q + 1) % P.length].clone().sub(P[q]).dot(u[j])), pire = Math.min(...s);
+    if (pire >= 0 || vifs.length < 4) return l.map((_, i) => P[Math.max(0, vifs.findIndex((j) => j >= i))]);
+    vifs = vifs.filter((_, q) => q !== s.indexOf(pire));
+  }
+}
+/** Part de la rentrée (0 à 1) que chaque point peut prendre sans croiser le bord d'en face : trous presque tangents, mince cloison. */
+function place(bords, fonds) {
+  const k = bords.map((l) => l.map(() => 1));
+  bords.forEach((l, c) => l.forEach((p, i) => {
+    const m = fonds[c][i].clone().sub(p);
+    bords.forEach((q, d) => q.forEach((A, j) => {
+      const h = (j + 1) % q.length, B = q[h]; if (A === p || B === p) return;
+      const e = B.clone().sub(A), a = A.clone().sub(p), det = e.cross(m), t = e.cross(a) / det, s = m.cross(a) / det;
+      if (t > 1e-9 && s >= 0 && s <= 1) { k[c][i] = Math.min(k[c][i], 0.46 * t); k[d][j] = Math.min(k[d][j], 0.46 * t); k[d][h] = Math.min(k[d][h], 0.46 * t); }
+    }));
+  }));
+  return k;
+}
+/**
  * Pièce coulée ou tôle : contour extrudé de w0 à w1 le long de l'axe, arêtes arrondies au rayon r (encombrement exact).
  * axe 'z' : contour (x, y) ; axe 'x' : contour (z, y) ; axe 'y' : contour (x, z). trous : ronds [u, v, r] ou polygones.
+ * Les fonds sont découpés sur leur vrai bord, rentré de l'arrondi : three.js (ExtrudeGeometry) les découpe sur le contour
+ * d'origine, et les triangles minces au ras des trous s'y retournent.
  */
 export function geoCoulee(pts, w0, w1, { axe = 'z', trous = [], r = 0.1, seg = 3, pli = 0.6 } = {}) {
   const su = axe === 'x' ? -1 : 1, sv = axe === 'y' ? -1 : 1;
   const V2 = ([u, v]) => new THREE.Vector2(u * su, v * sv);
-  // Sens de parcours imposé (contour direct, trous inverses) : sinon three.js retourne les parois des trous.
-  const sens = (l, direct) => (THREE.ShapeUtils.area(l) > 0 === direct ? l : l.reverse());
-  const f = new THREE.Shape(sens(pts.map(V2), true));
-  for (const t of trous) f.holes.push(new THREE.Path(sens((Array.isArray(t[0]) ? t : cercle(t[0], t[1], t[2], t[2] > 0.6 ? 34 : 14)).map(V2), false)));
-  const b = Math.min(r, (w1 - w0) * 0.49);
-  let g = new THREE.ExtrudeGeometry(f, { depth: w1 - w0 - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: seg });
-  g.translate(0, 0, w0 + b);
-  g.deleteAttribute('uv');
+  // Matière à gauche : contour direct, trous inverses ; points doublés retirés.
+  const sens = (q, direct) => { const l = q.filter((p, i) => p.distanceTo(q.at(i - 1)) > 1e-6); return THREE.ShapeUtils.area(l) > 0 === direct ? l : l.reverse(); };
+  const bords = [sens(pts.map(V2), true), ...trous.map((t) => sens((Array.isArray(t[0]) ? t : cercle(t[0], t[1], t[2], t[2] > 0.6 ? 34 : 14)).map(V2), false))];
+  const b = Math.min(r, (w1 - w0) * 0.49), fonds = b > 0 ? bords.map((l) => rentrer(l, b)) : bords, k = b > 0 && place(bords, fonds);
+  // Du fond à l'arête : hauteur, et contours rentrés de ce que l'arrondi a encore à prendre.
+  const couches = b > 0 ? Array.from({ length: seg + 1 }, (_, i) => {
+    const t = ((i / seg) * Math.PI) / 2, d = i < seg ? b * (1 - Math.sin(t)) : 0;
+    return [b * (1 - Math.cos(t)), bords.map((l, c) => (d ? (i ? rentrer(l, d) : fonds[c]).map((q, j) => (k[c][j] < 1 ? l[j].clone().lerp(q, k[c][j]) : q)) : l))];
+  }) : [[0, bords]];
+  const P = [], tri = (...s) => { for (const [q, z] of s) P.push(q.x, q.y, z); }, fond = couches[0][1], tous = fond.flat(), aire = (l) => l.reduce((s, q) => s + THREE.ShapeUtils.area(q), 0);
+  const decoupe = (l) => THREE.ShapeUtils.triangulateShape([...l[0]], l.slice(1).map((q) => [...q])).map((t) => { const f = t.map((i) => tous[i]); return THREE.ShapeUtils.area(f) < 0 ? f.reverse() : f; });
+  let faces = decoupe(fond); if (Math.abs(aire(faces) / aire(fond) - 1) > 1e-4) faces = decoupe(bords); // un trou qui mord le contour
+  for (const [p, q, s] of faces) { tri([p, w1], [q, w1], [s, w1]); tri([s, w0], [q, w0], [p, w0]); }
+  const etages = [...couches.map(([h, l]) => [w0 + h, l]), ...couches.map(([h, l]) => [w1 - h, l]).reverse()];
+  for (let e = 1; e < etages.length; e++) {
+    const [z0, bas] = etages[e - 1], [z1, haut] = etages[e];
+    bas.forEach((l, c) => l.forEach((p, i) => { const j = (i + 1) % l.length, h = haut[c]; if (!p.equals(l[j])) tri([p, z0], [l[j], z0], [h[i], z1]); if (!h[i].equals(h[j])) tri([l[j], z0], [h[j], z1], [h[i], z1]); }));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   if (axe === 'x') g.rotateY(Math.PI / 2); else if (axe === 'y') g.rotateX(-Math.PI / 2);
   return S.creaseNormals(g, pli); // en pouces ; mise à l'échelle par piece()
 }

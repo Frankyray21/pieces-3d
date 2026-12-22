@@ -1,5 +1,5 @@
 // P205 à P211 : échappement 3 po, épurateur catalytique, et couvertures isolantes Firwin (pages 180 à 186).
-import { C, S, G, T, V, PI, tx, ty, tz, bloc, conge, fondre, tourne, pliage, arc, imprime, sous, soud } from '../commun.js';
+import { C, S, G, T, V, PI, tx, ty, tz, bloc, conge, fondre, tourne, pliage, arc, imprime, sous, soud, enrouler } from '../commun.js';
 import { visH, rond, ecrou, serie, tube, dresse, manchon, chemin, bruit, froisse, toile } from './base.js';
 import { patte } from './refroid.js';
 
@@ -26,7 +26,7 @@ export function P207(api) {
   // Épurateur : deux cônes, virole à bourrelets, plaque du fabricant du dessin, prise de mesure.
   const ep = fondre(T(tourne([[0.034, -1.005], [0.0385, -1.005], [0.0385, -0.972], [0.06, -0.965], [0.108, -0.93], [0.1125, -0.924], [0.1125, -0.918], [0.108, -0.914], [0.108, -0.766], [0.1125, -0.762], [0.1125, -0.756], [0.108, -0.75], [0.06, -0.715], [0.0385, -0.708], [0.0385, -0.675], [0.034, -0.675]], 'steel', 'x', undefined, 48), [0, Y, ZP]),
     dresse(S.lathe([[0, 0], [0.009, 0], [0.009, 0.02], [0.006, 0.022], [0, 0.022]], 'steel', { seg: 12 }), 'steel', [-0.95, Y + 0.06, ZP - 0.07], [-0.4, 0.5, -0.7]));
-  const pl = T(imprime('nett', 0.075, 0.09, (c, W, H) => { c.fillStyle = '#1a1b1d'; c.textAlign = 'center'; c.font = `900 ${H * 0.3}px Arial Black, Arial`; c.fillText('NETT', W / 2, H * 0.36, W * 0.9); c.font = `700 ${H * 0.13}px Arial`; c.fillText('TECHNOLOGIES', W / 2, H * 0.55, W * 0.86); c.strokeStyle = '#1a1b1d'; c.lineWidth = 4; for (let i = 0; i < 3; i++) c.strokeRect(W * 0.12, H * (0.63 + i * 0.1), W * 0.76, H * 0.08); }, { fond: '#c9cbca' }), [-0.84, Y, ZP - 0.1088], [0, PI, 0]);
+  const pl = T(enrouler(imprime('nett', 0.075, 0.09, (c, W, H) => { c.fillStyle = '#1a1b1d'; c.textAlign = 'center'; c.font = `900 ${H * 0.3}px Arial Black, Arial`; c.fillText('NETT', W / 2, H * 0.36, W * 0.9); c.font = `700 ${H * 0.13}px Arial`; c.fillText('TECHNOLOGIES', W / 2, H * 0.55, W * 0.86); c.strokeStyle = '#1a1b1d'; c.lineWidth = 4; for (let i = 0; i < 3; i++) c.strokeRect(W * 0.12, H * (0.63 + i * 0.1), W * 0.76, H * 0.08); }, { fond: '#c9cbca' }), 0.1088, 'x'), [-0.84, Y, ZP - 0.1088], [0, PI, 0]);
   ep.add(pl); part('1', ep, [0, 0, 0]);
   // Colliers d'épurateur (7) en oméga, plaques 5 et 6, visserie 3/8.
   const Rz = 0.114;

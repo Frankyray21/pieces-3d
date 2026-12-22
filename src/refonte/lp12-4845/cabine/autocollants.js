@@ -1,9 +1,9 @@
 // P185 « Decals Installation » 628-2448 : textes des désignations de la page 161, places de la page 160.
 // Repère de la machine (P028) : les pièces de la cabine et des capots y sont à +0,26 m.
-import { G, T, P, C, PI, imprime, S, THREE } from '../commun.js';
+import { G, T, P, C, PI, imprime, dosPapier, S, THREE } from '../commun.js';
 import { pointPente } from './console.js';
 import { yAile } from './capots.js';
-import { zFlanc } from '../chassis/arriere.js';
+import { zFlanc, poseFlanc } from '../chassis/arriere.js';
 import { CAB, FEUX } from './cabine.js';
 
 const DX = 0.26;
@@ -34,12 +34,15 @@ function coller(o, p, n, h = [0, 1, 0]) {
   const g = G(o); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z)); g.position.set(...p).addScaledVector(z, 0.0009); return g;
 }
 
-export function P185(api) {
-  const a = (ref, o, p, n, h, ecl = 0.08, opt = {}) => { const v = new THREE.Vector3(...n).normalize().multiplyScalar(ecl); api.part(ref, coller(o, p, n, h), v.toArray(), opt); };
+export function P185(api, { machine = false } = {}) {
+  // Planche vue seule : les étiquettes y flottent sans leur tôle, on voit aussi leur dos.
+  const a = (ref, o, p, n, h, ecl = 0.08, opt = {}) => { const v = new THREE.Vector3(...n).normalize().multiplyScalar(ecl); api.part(ref, coller(machine ? o : dosPapier(o), p, n, h), v.toArray(), opt); };
   const con = ([x, y, z]) => [x - 3.22 + DX, y + 0.66, z + 0.057], NP = (() => { const p = pointPente(0, 0.7), q = pointPente(0, 0.7, 1); return q.map((v, i) => v - p[i]); })();
   // Tôles du cadre qui portent des étiquettes : flanc plat du réservoir hydraulique, bandeau haut du flanc gauche (ouvert de 9°).
   const ZR = 0.8877, OUV = 0.1566, hautG = (x) => [[x, 1.1905, -zFlanc(x / 0.0254) * 0.0254], [Math.sin(OUV), 0, -Math.cos(OUV)]];
   const nA = (s) => [0, 1, -s * 0.15], sur = (x, z) => [x, yAile(z) + 0.003, z];
+  // Pan avant du réservoir gauche : dessiné d'aplomb, il suit le flanc ouvert ; ses étiquettes aussi (point → place, normale).
+  const FG = poseFlanc(-1), panG = (p) => [new THREE.Vector3(...p).applyMatrix4(FG).toArray(), new THREE.Vector3(0.6, 0, -0.8).transformDirection(FG).toArray()];
   a('1', bandeau('d1', 0.15, 0.1, '⚠ WARNING', ['READ OPERATOR’S MANUAL', 'BEFORE OPERATING', 'WEAR SEAT BELT'], { t: '#ef7d10', ct: '#111' }), [CAB.face + 0.1635 + DX, FEUX.y, 0.27], [1, 0, 0]);
   a('2', bandeau('d2', 0.12, 0.028, 'STEER LEVER', ['◄ LEFT          RIGHT ►'], { t: '#141414', px: 9000 }), con(pointPente(-0.06, 0.8285)), NP);
   a('3', bandeau('d3', 0.085, 0.032, 'MAIN HYDRAULIC', ['PRESSURE'], { t: '#141414', px: 9000 }), con(pointPente(-0.237, 0.806)), NP);
@@ -53,7 +56,7 @@ export function P185(api) {
   a('10', picto('d10', 0.09, 0.045, ['GREASE PINS', 'WEEKLY'], D.graisse), ...hautG(-0.35));
   const art = () => picto('d11', 0.27, 0.1, ['WARNING', 'ARTICULATION AREA', 'KEEP CLEAR'], D.triangle, { f: '#e98a10', e: '#121314' }), art2 = () => picto('d11b', 0.15, 0.056, ['WARNING', 'ARTICULATION AREA', 'KEEP CLEAR'], D.triangle, { f: '#e98a10', e: '#121314' });
   for (const s of [-1, 1]) a('11', art(), [0.5, 0.742, s * 0.3478], [-0.5, 0, s * 0.866], [0, 1, 0], 0.08, { noLabel: s > 0 });
-  a('11', art2(), [-0.56, 0.86, -0.774], [0.6, 0, -0.8], [0, 1, 0], 0.08, { noLabel: true }); a('11', art2(), [-0.62, 0.81, ZR], [0, 0, 1], [0, 1, 0], 0.08, { noLabel: true });
+  a('11', art2(), ...panG([-0.56, 0.955, -0.774]), [0, 1, 0], 0.08, { noLabel: true }); a('11', art2(), [-0.62, 0.81, ZR], [0, 0, 1], [0, 1, 0], 0.08, { noLabel: true });
   a('12', bandeau('d12', 0.09, 0.046, 'HYDRAULIC', ['CLOSED LOOP TANK'], { t: '#141414' }), ...hautG(-0.78));
   a('13', bandeau('d13', 0.08, 0.045, 'HYDRAULIC', ['PRESSURE FILTER'], { t: '#141414' }), ...hautG(-0.47));
   a('14', bandeau('d14', 0.1, 0.05, 'FIRE SUPPRESSION', ['ACTUATOR']), sur(-1.2, -0.76), nA(-1), [0, 0, 1]);
@@ -67,7 +70,7 @@ export function P185(api) {
   const b = [];
   for (const s of [-1, 1]) b.push([0.762, [-2.888, 0.487, s * 0.8425], [0, 0, s]]);
   b.push([1.0414, [CAB.face + DX, 0.735, 0], [-1, 0, 0]]);
-  b.push([0.4, [-0.643, 0.52, ZR], [0, 0, 1]], [0.285, [-0.332, 0.52, 0.7922], [0.66, 0, 0.75]], [0.38, [-0.585, 0.44, -0.793], [0.6, 0, -0.8]]);
+  b.push([0.4, [-0.643, 0.52, ZR], [0, 0, 1]], [0.285, [-0.332, 0.52, 0.7922], [0.66, 0, 0.75]], [0.38, ...panG([-0.585, 0.44, -0.793])]);
   b.forEach(([L, p, n], i) => a('22', bande(L), p, n, [0, 1, 0], 0.08, { noLabel: i > 0 }));
   return { view: { dir: [-0.8, 0.6, 0.9] } };
 }

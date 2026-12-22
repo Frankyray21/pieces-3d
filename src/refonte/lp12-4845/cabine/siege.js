@@ -10,8 +10,8 @@ const surface = (f, m = Q.vinyle, r = 0.0026, n = 40) => gaine(Array.from({ leng
 
 function assise() {
   const fn = (v) => {
-    const u = v.x / 0.235, w = v.z / 0.245;
-    if (v.y > 0) { v.y += 0.017 * Math.exp(-(((Math.abs(w) - 0.86) / 0.2) ** 2)) - 0.012 * Math.exp(-((w / 0.55) ** 2) - (((u + 0.25) / 0.6) ** 2)); if (u > 0.55) v.y -= 0.032 * ((u - 0.55) / 0.45) ** 2; }
+    const u = v.x / 0.235, w = v.z / 0.245, y = v.y;   // le nez descend à proportion de la hauteur : les rangs de l'arrondi ne se croisent pas
+    if (v.y > 0) { v.y += 0.017 * Math.exp(-(((Math.abs(w) - 0.86) / 0.2) ** 2)) - 0.012 * Math.exp(-((w / 0.55) ** 2) - (((u + 0.25) / 0.6) ** 2)); if (u > 0.55) v.y -= 0.032 * ((u - 0.55) / 0.45) ** 2 * Math.min(1, y / 0.0525); }
     const l = 1 - 0.07 * Math.max(0, -u) ** 2; v.z *= l; if (u > 0.7) v.x -= 0.02 * w * w;
   };
   const g = G(T(coussin(0.47, 0.105, 0.49, 0.036, fn, Q.vinyle, [18, 6, 20]), [0.01, 0.252, 0]));
@@ -35,7 +35,7 @@ function dossier() {
   return DOS(g);
 }
 function rallonge() {
-  const fn = (v) => { const w = v.z / 0.19, y = v.y / 0.11; if (y > 0) v.z *= 1 - 0.12 * y * y; if (v.x > 0) v.x -= 0.016 * y; if (y > 0.5) v.y -= 0.02 * w * w; };
+  const fn = (v) => { const w = v.z / 0.19, y = v.y / 0.11; if (y > 0) v.z *= 1 - 0.12 * y * y; if (v.x > 0) v.x -= 0.016 * y * (y > 0 ? Math.min(1, v.x / 0.0425) : 1); if (y > 0.5) v.y -= 0.02 * w * w; };
   return DOS(G(T(coussin(0.085, 0.215, 0.385, 0.034, fn, Q.vinyle, [6, 10, 16]), [-0.012, 0.715, 0]), ...[-0.085, 0.085].map((z) => S.rod([-0.018, 0.56, z], [-0.018, 0.64, z], 0.0065, 'zinc', 12))));
 }
 function coqueDos() {
@@ -78,7 +78,7 @@ function soufflet() {
 }
 const flasque = (s) => { const c = conge([[-0.29, 0.15, 0.012], [-0.135, 0.15, 0.012], [-0.14, 0.215, 0.03], [-0.185, 0.305, 0.04], [-0.275, 0.305, 0.03]], 0, 6); return G(tz(c, 0.018, Q.plastique, { z: s * 0.26, bevel: 0.005 }), T(S.cyl(0.015, 0.004, 'black', { axis: 'z', seg: 20 }), [-0.215, 0.24, s * 0.274])); };
 function accoudoir(s) {
-  const fn = (v) => { const u = v.x / 0.16; v.y -= 0.012 * u * u; v.z *= 1 - 0.12 * Math.max(0, u); if (v.y < 0) v.y += 0.012 * Math.max(0, u); };
+  const fn = (v) => { const u = v.x / 0.16, y = v.y; v.y += 0.012 * (Math.max(0, u) * (0.5 - y / 0.062) - u * u); v.z *= 1 - 0.12 * Math.max(0, u); };
   const z = s * 0.297;
   return G(P(coussin(0.32, 0.062, 0.068, 0.026, fn, Q.vinyle, [14, 6, 6]), [-0.083, 0.452, z], [0, 0, 0.05]), T(S.box(0.29, 0.014, 0.05, Q.plastique, { r: 0.005 }), [-0.09, 0.418, z]),
     P(G(tz(conge([[-0.02, -0.04, 0.015], [0.02, -0.04, 0.015], [0.026, 0.12, 0.02], [-0.026, 0.12, 0.02]], 0, 5), 0.01, 'black', { trous: [rr(0.012, 0.06, 0.005, 3, 0, 0.0)] }), T(S.cyl(0.022, 0.014, 'black', { axis: 'z', seg: 20 }), [0, 0.1, 0])), [-0.228, 0.325, s * 0.281], [0, 0, 0.16]),
