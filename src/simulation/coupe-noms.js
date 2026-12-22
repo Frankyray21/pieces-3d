@@ -21,6 +21,11 @@ const ICONES = {
 const MARGE = 6, ENTRE = 7, TOLERE = 1.5, TRAIT_MIN = 14;
 const PARTS = [0.5, 0.1, 0.9, 0.3, 0.7]; // place du trait dans la largeur du nom
 const borne = (v, a, b) => Math.max(a, Math.min(b, v));
+/** Ancre d'un nom selon le côté où il se pose : le bord du haut de la pièce ou, pour un nom dessous, son bord du bas s'il est
+ *  donné (sinon le trait traverserait toute la pièce). */
+const ancre = (pt, cote) => (cote < 0 && pt.bas ? { x: pt.bas.x, y: pt.bas.y, m: pt.m } : pt);
+/** Deux bords d'une même pièce à l'écran (q : null si on ne le voit pas) → une ancre à deux côtés. */
+export const ancreDouble = (p, q) => (!q ? p : q.y < p.y ? { x: q.x, y: q.y, m: p.m, bas: p } : { x: p.x, y: p.y, m: p.m, bas: q });
 
 /** « Tube intérieur (inner tube) » → ['Tube intérieur', 'inner tube']. */
 export function deuxLangues(nom) {
@@ -67,7 +72,8 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
 /** Noms d'un calque. poser(items, o) les écrit et les pose à cette image ; rects : boîtes et traits des noms montrés.
  *  items : [{ nom, cle (nom par défaut), etat (mot), genre ('bouge', 'eau', 'rot' ou ''), icone ('fl', 'rot', 'fixe'), ang
  *  (degrés, icône 'fl'), prio (0 : le plus important), cote (1 : plutôt au-dessus, −1 : au-dessous), pts : ancres possibles
- *  [{ x, y, m }] (px du calque ; m : place le long de la pièce, pour garder la même d'une image à l'autre) }].
+ *  [{ x, y, m, bas }] (px du calque ; m : place le long de la pièce, pour garder la même d'une image à l'autre ; bas :
+ *  { x, y }, ancre d'un nom posé dessous) }].
  *  o : { l, h (calque), zones (rectangles interdits ; trait: false : un trait peut passer dessus), max (noms à la fois), bords (bordsCylindre), ecart (au bord du dessin,
  *  px), dt (s) }. */
 export function creerNoms(calque) {
@@ -143,29 +149,27 @@ export function creerNoms(calque) {
   function meilleure(n, poses, zones) {
     let mieux = null;
     const pts = n.it.pts;
-    for (let k = 0; k < pts.length && k < 6; k++) {
-      const a = pts[k];
+    for (let k = 0; k < pts.length && k < 6; k++) for (const cote of [1, -1]) {
+      const a = ancre(pts[k], cote);
       for (const f of PARTS) {
         const x0 = borne(a.x - borne(f * n.w, 10, n.w - 10), MARGE, L - n.w - MARGE), x1 = x0 + n.w;
         if (a.x < x0 + 8 || a.x > x1 - 8) continue;
-        for (const cote of [1, -1]) {
-          const y = cote > 0 ? bord(x0, x1, a, 1) - ecart - n.h : bord(x0, x1, a, -1) + ecart;
-          const ys = [y, y - cote * n.h * 0.5, y - cote * n.h, y - cote * n.h * 1.6, y - cote * n.h * 2.2, cote > 0 ? MARGE : H - MARGE - n.h];
-          for (const q of poses) if (q.b.x0 < x1 + ENTRE && q.b.x1 > x0 - ENTRE) ys.push(q.b.y0 - ENTRE - n.h - 0.5, q.b.y1 + ENTRE + 0.5);
-          for (const q of zones) if (q.x0 < x1 + ENTRE && q.x1 > x0 - ENTRE) ys.push(q.y0 - ENTRE - n.h - 0.5, q.y1 + ENTRE + 0.5);
-          for (const y0 of ys) {
-            if (y0 < MARGE || y0 + n.h > H - MARGE) continue;
-            const b = { x0, x1, y0, y1: y0 + n.h };
-            const lg = cote > 0 ? a.y - b.y1 : y0 - a.y;
-            if (lg < TRAIT_MIN) continue;
-            const cv = couvre(b);
-            let c = lg * 0.045 + Math.abs(f - 0.5) * 1.5 + (cote === (n.it.cote || 1) ? 0 : 1.5) + k * 0.6
-              + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H);
-            if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? 3 : 0);
-            if (mieux && c >= mieux.c) continue;
-            if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN)) continue;
-            mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1) - b.y1 : y0 - bord(x0, x1, a, -1), y: y0, m: a.m } };
-          }
+        const y = cote > 0 ? bord(x0, x1, a, 1) - ecart - n.h : bord(x0, x1, a, -1) + ecart;
+        const ys = [y, y - cote * n.h * 0.5, y - cote * n.h, y - cote * n.h * 1.6, y - cote * n.h * 2.2, cote > 0 ? MARGE : H - MARGE - n.h];
+        for (const q of poses) if (q.b.x0 < x1 + ENTRE && q.b.x1 > x0 - ENTRE) ys.push(q.b.y0 - ENTRE - n.h - 0.5, q.b.y1 + ENTRE + 0.5);
+        for (const q of zones) if (q.x0 < x1 + ENTRE && q.x1 > x0 - ENTRE) ys.push(q.y0 - ENTRE - n.h - 0.5, q.y1 + ENTRE + 0.5);
+        for (const y0 of ys) {
+          if (y0 < MARGE || y0 + n.h > H - MARGE) continue;
+          const b = { x0, x1, y0, y1: y0 + n.h };
+          const lg = cote > 0 ? a.y - b.y1 : y0 - a.y;
+          if (lg < TRAIT_MIN) continue;
+          const cv = couvre(b);
+          let c = lg * 0.045 + Math.abs(f - 0.5) * 1.5 + (cote === (n.it.cote || 1) ? 0 : 1.5) + k * 0.6
+            + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H);
+          if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? 3 : 0);
+          if (mieux && c >= mieux.c) continue;
+          if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN)) continue;
+          mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1) - b.y1 : y0 - bord(x0, x1, a, -1), y: y0, m: a.m } };
         }
       }
     }
@@ -220,7 +224,7 @@ export function creerNoms(calque) {
       // ancre : la plus près de celle d'avant, le long de la pièce
       let k = 0;
       if (n.vu && n.place) for (let j = 1; j < it.pts.length; j++) if (Math.abs(it.pts[j].m - n.place.m) < Math.abs(it.pts[k].m - n.place.m)) k = j;
-      const a = it.pts[k];
+      const a = ancre(it.pts[k], n.vu && n.place ? n.place.cote : it.cote || 1);
       n.saut = !n.vu || !n.a || Math.hypot(a.x - n.a.x, a.y - n.a.y) > 0.22 * L; // (saut de chapitre : pas un mouvement)
       if (n.vu && n.a && Math.hypot(a.x - n.a.x, a.y - n.a.y) > 0.6) repos = horloge;
       n.a = a;

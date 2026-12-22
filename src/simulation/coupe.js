@@ -42,7 +42,7 @@ import { creerCouronne } from './coupe-couronne.js';
 import { affinerBas, creerReperes, boutonsCadrage } from './couronne-detail.js';
 import { creerAides } from './coupe-pedago.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
-import { creerNoms, bordsCylindre } from './coupe-noms.js';
+import { creerNoms, bordsCylindre, ancreDouble } from './coupe-noms.js';
 import { PSI_EAU, debitDe, pressionDe } from './pression-eau.js';
 import { creerTrou, dureeTrajet, longer, longerPieces, boutDirect } from './coupe-trajet.js';
 import { creerRegle } from './coupe-regle.js';
@@ -1830,6 +1830,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     for (const [c, b] of bougeMob) if (horlogeMob - b.t > 0.4) bougeMob.delete(c);
   }
+  const aLEcran = (x, y, z, l, h) => { // point du trou (repère de tout) → calque des noms, ou null s'il est hors de la vue
+    _f1.set(x, y, z).applyMatrix4(tout.matrixWorld).project(camera);
+    return _f1.z > 1 || Math.abs(_f1.x) > 0.985 || Math.abs(_f1.y) > 0.97 ? null : { x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, m: x };
+  };
   /** Noms des pièces de la coupe du trou : celles qui bougent (flèche dans le sens du mouvement vu à l'écran), celles dont on
    *  parle, puis les noms facultatifs s'il reste de la place. items : [{ nom, verbe, x (ancre, repère du trou), xs (autres
    *  ancres possibles), y et z (hauteur et profondeur de l'ancre, 0 : axe), sens (±1), rot (rotation), info (sans mouvement), prio (nom
@@ -1840,9 +1844,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     for (const it of items) {
       const pts = [];
       for (const x of it.xs || [it.x]) {
-        _f1.set(x, it.y || 0, it.z || 0).applyMatrix4(tout.matrixWorld).project(camera);
-        if (_f1.z > 1 || Math.abs(_f1.x) > 0.985 || Math.abs(_f1.y) > 0.97) continue;
-        pts.push({ x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, m: x });
+        const p = aLEcran(x, it.y || 0, it.z || 0, l, h); // (et le bord d'en face de la pièce, pour un nom posé de l'autre côté)
+        if (p) pts.push(ancreDouble(p, it.y && !it.z ? aLEcran(x, -it.y, 0, l, h) : null));
       }
       if (!pts.length) continue;
       const x0 = it.xs ? it.xs[0] : it.x, verbe = it.verbe || '';
@@ -2631,11 +2634,16 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       _v.project(camera);
       if (_v.z > 1 || Math.abs(_v.x) > 0.985 || Math.abs(_v.y) > 0.97) continue;
       const v = {
-        t, b, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h,
+        t, b, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h, autre: null,
         ang: b ? (Math.atan2(-(_f1.y - _v.y) * h, (_f1.x - _v.x) * l) * 180) / Math.PI : 0,
       };
+      const dMilieu = Math.abs(_v.x) + 0.5 * Math.abs(_v.y);
+      if (t.q) { // bord d'en face de la pièce, pour un nom posé de l'autre côté
+        t.obj.localToWorld(_f2.copy(t.q)).project(camera);
+        if (_f2.z < 1 && Math.abs(_f2.x) < 0.985 && Math.abs(_f2.y) < 0.97) v.autre = { x: ((_f2.x + 1) / 2) * l, y: ((1 - _f2.y) / 2) * h };
+      }
       if (b?.groupe) { // ensemble : un seul nom, sur une de ses pièces (choisie plus bas)
-        const d = Math.abs(_v.x) + 0.5 * Math.abs(_v.y);
+        const d = dMilieu;
         if (!groupes.has(b.groupe)) groupes.set(b.groupe, []);
         groupes.get(b.groupe).push({ v, d });
       } else vus.push(v);
@@ -2649,11 +2657,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       cands.sort((a, b) => priorite(a.v.t.id) - priorite(b.v.t.id) || a.d - b.d);
       vus.push((cands.find((c) => seuls.every((x) => Math.abs(x - c.v.x) > 80)) || cands[0]).v);
     }
-    const items = vus.map(({ t, b, x, y, ang }) => {
+    const items = vus.map(({ t, b, x, y, ang, autre }) => {
       const info = b ? null : infoTete?.[t.id], etat = b ? b.verbe : info?.verbe || '';
       const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
       return {
-        cle: t.id, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, pts: [{ x, y, m: 0 }],
+        cle: t.id, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, pts: [ancreDouble({ x, y, m: 0 }, autre)],
         genre: b || info?.rot ? 'bouge' : '', icone: b ? 'fl' : info?.rot ? 'rot' : /^ne tourne/.test(etat) ? 'fixe' : '',
         prio: info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9),
       };

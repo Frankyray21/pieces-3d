@@ -704,6 +704,21 @@
   .sm-coupe.en-sequence .sm-coupe-titre { grid-column: 2; grid-row: 1; flex-wrap: nowrap; }
   .sm-coupe.en-sequence .sm-coupe-cle { grid-column: 1; grid-row: 1; }
 }
+/* séquence avec les idées clés, ordinateur : tout le pied sur une seule rangée (la ligne des étapes ; le moment et « Détails » ;
+   la courbe, le texte et le cadran côte à côte), toujours de la même hauteur : la vue 3D y gagne, et ne saute pas d'un
+   chapitre à l'autre */
+@container coupe (min-width: 900px) {
+  .sm-coupe.en-sequence .sm-coupe-pied { gap: 22px; padding: 5px 16px 5px 12px; }
+  .sm-coupe.en-sequence.avec-idee .sm-coupe-lire { grid-template-columns: minmax(0, 1fr) auto; column-gap: 22px; align-items: center; }
+  .sm-coupe.en-sequence.avec-idee .sm-coupe-etape { display: block; }
+  .sm-coupe.en-sequence.avec-idee .sm-coupe-titre { display: grid; justify-items: center; gap: 4px; }
+  .sm-coupe.en-sequence.avec-idee .sm-coupe-suite { margin: 0; padding: 0; }
+  .sm-coupe.en-sequence.avec-idee .sm-coupe-texte { grid-column: 1 / -1; }
+  .sm-coupe.en-sequence .sm-cadran, .sm-coupe.en-sequence .sm-cadran.focus { grid-template-columns: auto auto auto; grid-template-areas: "trace legende cadran"; gap: 0 12px; align-items: center; }
+  .sm-coupe.en-sequence .sm-cadran > svg:first-child, .sm-coupe.en-sequence .sm-cadran.focus > svg:first-child { grid-area: cadran; width: calc(88px * (1 + (var(--ech, 1) - 1) * .3)); height: calc(88px * (1 + (var(--ech, 1) - 1) * .3)); margin: 4px; }
+  .sm-coupe.en-sequence .sm-cadran figcaption { grid-area: legende; text-align: right; }
+  .sm-coupe.en-sequence .sm-cadran.focus figcaption b { max-width: 8.5em; }
+}
 /* téléphone, coupe ouverte : l'étape se réduit au titre et à la consigne de sécurité */
 @media (max-width: 720px), (max-height: 500px) {
   .sm-sim.avec-coupe .sm-etape:not(.deplie) .sm-phase { display: none; }

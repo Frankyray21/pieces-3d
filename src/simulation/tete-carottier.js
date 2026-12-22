@@ -508,11 +508,15 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
 
   groupe.updateMatrixWorld(true);
   const _w = new THREE.Vector3();
+  const SEULES = new Set(['verrous', 'bille', 'cliquets', 'axeCliquets', 'ressortCliquets']); // (pièces d'un seul côté)
   const etiquettes = Object.entries(ATTACHES).map(([id, [obj, x, y, bas]]) => {
     // point donné dans le repère du carottier (overshot : dans le sien) → repère de l'objet
     const repere = PIECES.overshot.includes(obj) || PIECES.cliquets.includes(obj) ? ov : train;
     _w.set(x, y, 0).applyMatrix4(repere.matrixWorld);
-    return { id, nom: NOMS[id], couleur: COULEUR, obj, p: obj.worldToLocal(_w.clone()), bas };
+    const t = { id, nom: NOMS[id], couleur: COULEUR, obj, p: obj.worldToLocal(_w.clone()), bas };
+    // pièce tournée : le même point sur son bord d'en face, pour un nom posé de l'autre côté (coupe-noms.js)
+    if (!SEULES.has(id)) t.q = obj.worldToLocal(_w.set(x, -y, 0).applyMatrix4(repere.matrixWorld).clone());
+    return t;
   });
 
 
