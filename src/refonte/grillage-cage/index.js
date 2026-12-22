@@ -7,17 +7,16 @@ import { atelier } from '../_racks/surface.js';
 
 const { IN, maille } = K;
 const FIL = 0.192, N = 48, PAS = 1 + 31 / 32, MAILLE = 6, PLIS = [0, 5, 10], ANGLE = Math.PI / 6, POINTE = 1;
-const TUBE = { cote: 1.5, r: 0.17, paroi: 0.12 }, APPUI = 1.1, ARRET = 3; // APPUI : ce que les fils horizontaux couvrent du poteau (photo)
+const TUBE = { cote: 1.5, r: 0.17, paroi: 0.12 }, ARRET = 3;
 const LARGE = (N - 1) * PAS, R = FIL / 2, DZ = R * 0.86; // fils soudés croisés, un peu écrasés l'un dans l'autre
 
-// Zinc clair : sur la photo, fils et tubes sont gris pâle, luisants au jour, ternis par plages. Même fini sur toutes les faces.
-const ZINC = { env: 2.1, fleur: 0, tache: 0.3, tint: 0.05, rough: 0.2 };
-const fil = () => atelier('grillage-fil', 'galva', { color: 0xd9dcdd, roughness: 0.4, metalness: 0.62 }, 'galva', { ...ZINC, fs: 30 },
-  { dessus: 0.2, pied: 0.4, hautPied: 0.12, variation: 0.35, terre: 0x98948b });
-const point = () => atelier('grillage-point', 'galva', { color: 0xc3c6c6, roughness: 0.58, metalness: 0.45 }, 'galva', { ...ZINC, fs: 60, fine: 0.05 },
-  { dessus: 0.3, pied: 0.4, hautPied: 0.12, variation: 0.3, terre: 0x98948b });
-const tubeG = () => atelier('grillage-tube', 'galva', { color: 0xcfd3d4, roughness: 0.46, metalness: 0.6 }, 'galva', ZINC,
-  { dessus: 0.45, pied: 0.5, hautPied: 0.14, arete: 0.0003, rayures: 0.4, variation: 0.3, fleur: 0.07, terre: 0x98948b, fond: 0xd8dada, fondMetal: 0.7 });
+// Galvanisé terni : gris moyen, poussière et crasse ; le tube montre son fleurage sur ses quatre faces.
+const BAS = { haut: 0.14, force: 0.55 };
+const TERNI = { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.26, crasse: 0.5, f: 5, terre: 0x857b6b };
+const fil = () => K.matiere('grillage-fil', 'galva', { color: 0xacb0b1, roughness: 0.46, metalness: 0.85 }, 'galva', { env: 1.65, fs: 30 }, TERNI, BAS);
+const point = () => K.matiere('grillage-point', 'galva', { color: 0x9ea2a2, roughness: 0.56, metalness: 0.75 }, 'galva', { env: 1.6, fs: 60, fine: 0.05 }, { ...TERNI, poussiere: 0.34 }, BAS);
+const tubeG = () => atelier('grillage-tube', 'galva', { color: 0xb0b4b3, roughness: 0.47, metalness: 0.8 }, 'galva', { env: 1.7, fleur: 0, tache: 0.5, fs: 30 },
+  { dessus: 0.25, pied: 0.55, hautPied: 0.16, arete: 0.0003, rayures: 0.7, variation: 0.5, fleur: 0.42, fleurPoli: 0.6, voile: 0.09, coulures: 0.16, echelle: 1.6, terre: 0x857b6b, fond: 0xd0d2d2, fondMetal: 0.9 });
 const jaune = () => atelier('grillage-attache', 'plastic', { color: 0xd8cf3c, roughness: 0.5 }, 'plastic', null, { dessus: 0.2, variation: 0.2, terre: 0x98948b });
 
 /** Tracé développé d'un fil vertical : sommets [y, z], hauteurs des fils horizontaux courants et de creux de pli. */
@@ -74,11 +73,11 @@ export function P01(api) {
     api.part(pli ? '3' : '2', piece(horizontal(q, k), points[k]), [0, 0, pli ? 0.12 : 0], { noLabel: k !== (pli ? 7 : 5) });
   });
 
-  // Traverse devant le haut du grillage ; poteaux derrière le bord du panneau, dont les fils horizontaux portent sur leur
-  // face avant (photo : le fil clair sous le premier pli couvre le poteau). Tubes carrés creux.
+  // Traverse devant le haut du grillage ; poteaux au bord du panneau : les bouts des fils horizontaux, plis compris, s'arrêtent
+  // contre leur flanc intérieur et ne passent jamais devant (photo P03). Tubes carrés creux.
   const c = TUBE.cote, dehors = K.rectRond(c, c, TUBE.r, 5), dedans = K.rectRond(c - 2 * TUBE.paroi, c - 2 * TUBE.paroi, 0.06, 2);
   const tube = (a, b, B) => { const o = maille(K.balayage([a, b], dehors, B, { creux: dedans }), g); o.userData.hasInterior = true; return o; };
-  const bord = LARGE / 2 + R, xp = bord - APPUI + c / 2, zt = DZ + R + 0.02 + c / 2, zp = -DZ - R - c / 2, yt = haut + 0.13 - c / 2, xb = xp - c / 2 - ARRET;
+  const bord = LARGE / 2 + R, xp = bord + c / 2, zt = DZ + R + 0.02 + c / 2, zp = zt - c, yt = haut + 0.13 - c / 2, xb = xp - c / 2 - ARRET;
   const G = (...o) => new THREE.Group().add(...o);
   const rond = (pts, r, mat, B, n = 12) => maille(K.balayage(pts, K.rondN(r, n), B), mat, { angle: 0.9, sansContour: true });
   // Attache jaune de la photo, à 4 1/2 po du bout : collier plat serré autour de la traverse et du fil vertical voisin.
