@@ -761,7 +761,7 @@ function monter(app, id, options, relancer) {
   // Ce que dit un personnage (machine.parole(), facultatif) : bulle au-dessus de sa tête, et dite à voix haute quand le
   // son ou la lecture des étapes est en marche.
   const bulle = $('#parole'), vueEl = $('#vue');
-  let paroleAff = null, _pv = null, paroleL = -1, paroleW = 0;
+  let paroleAff = null, _pv = null, paroleL = -1, paroleW = 0, paroleH = 0, mesG = 0, mesB = 0;
   function majParole() {
     const pa = (typeof m.parole === 'function' && m.parole()) || null;
     const txt = pa?.texte || null;
@@ -781,11 +781,18 @@ function monter(app, id, options, relancer) {
     bulle.style.visibility = dehors ? 'hidden' : '';
     if (dehors) return;
     const L = vueEl.clientWidth, H = vueEl.clientHeight;
-    if (paroleL !== L) { paroleL = L; paroleW = bulle.offsetWidth; } // largeur relue au changement de texte ou d'écran
-    // la bulle reste dans l'écran (téléphone) ; sa pointe suit la tête de celui qui parle
-    const x = (_pv.x + 1) / 2 * L, g = Math.max(6, Math.min(L - paroleW - 6, x - paroleW / 2));
+    if (paroleL !== L) { // tailles relues au changement de texte ou d'écran
+      paroleL = L; paroleW = bulle.offsetWidth; paroleH = bulle.offsetHeight;
+      const r = $('#mesures').getBoundingClientRect(), droite = r.left > L / 2;
+      mesG = droite ? r.left : L; mesB = droite ? r.bottom : 0;
+    }
+    // la bulle reste dans l'écran (téléphone), et à gauche des mesures quand elles sont à sa hauteur (passage graduel,
+    // sur 60 px : elle ne saute pas quand la vue tourne) ; sa pointe suit la tête de celui qui parle
+    const x = (_pv.x + 1) / 2 * L, y = (1 - _pv.y) / 2 * H;
+    const bord = mesG + (L - mesG) * Math.max(0, Math.min(1, (y - 14 - paroleH - mesB) / 60));
+    const g = Math.max(6, Math.min(bord - paroleW - 6, x - paroleW / 2));
     bulle.style.setProperty('--pointe', `${Math.max(14, Math.min(paroleW - 14, x - g)).toFixed(1)}px`);
-    bulle.style.transform = `translate3d(${g.toFixed(1)}px,${((1 - _pv.y) / 2 * H).toFixed(1)}px,0) translate(0,-100%)`;
+    bulle.style.transform = `translate3d(${g.toFixed(1)}px,${y.toFixed(1)}px,0) translate(0,-100%)`;
   }
 
   // ---------------------------------------------------------------- clavier
