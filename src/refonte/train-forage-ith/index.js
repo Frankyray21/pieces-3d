@@ -53,7 +53,7 @@ function P07(api) {
   for (const s of [-1, 1]) api.part('2', roue(s), [s * 0.15, 0, -0.1]);
   for (const s of [-1, 1]) api.part('3', poignee(s), [0, 0.1, -0.1]);
   api.part('4', chaine(), [0, 0, 0.2]);
-  api.part('5', place(marteau(6), [0, (6 + MARTEAUX[6].vis) / 1000 + 0.0002, 0]), [0, 0.25, 0.25]); // debout sur son driver sub
+  api.part('5', place(marteau(6, '|chariot'), [0, (6 + MARTEAUX[6].vis) / 1000 + 0.0002, 0]), [0, 0.25, 0.25]); // debout sur son driver sub
   api.part('6', place(driver(6), [0, 0.006, 0]), [0, -0.05, 0.25]);
   return { view: { dir: [0.45, 0.35, 1] } };
 }
@@ -62,5 +62,5 @@ export default { P01, P02, P03, P04, P05, P06, P07, P08 };
 export const refonte = {
   date: '2026-12-22',
   sources: 'PRO-OP-ITH-001, 004 et 016 (textes et photos), photo de chantier des tiges, manuel de la Cubex MRI 5200 (F15, F18), cotes de la fiche',
-  usure: { vue: 'P01', options: { solY: 0, graisse: 0.25 } }, // sans effet en double : les pièces arrivent déjà usées
+  usure: { vue: 'P01', options: { solY: 0, neuve: true } }, // sans effet en double : les pièces arrivent déjà usées
 };

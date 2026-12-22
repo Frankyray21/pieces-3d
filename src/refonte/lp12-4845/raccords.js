@@ -3,14 +3,15 @@
 // peine plus grosse que le boyau, sertie à huit pans, zinc terni. Deux finesses : complète, et légère (machine entière).
 import * as THREE from 'three';
 import { prise, prisePosee, corde as cordeCommune, raccord as raccordCommun } from '../_commun/raccords.js';
-import { S, fondre } from '../cubex-mri-5200/outils.js';
+import { S } from '../cubex-mri-5200/outils.js';
+import { fondre } from './fusion.js';
 import { withFinish, mat as matiereVue } from '../../viewer/materials.js';
 import { CORDES } from './cordes.js';
 export { prise, prisePosee };
 
 let HV = null;
-/** Quatre gommes au lieu d'une : neuve, courante, blanchie, à tresse de textile. Même place, même gomme d'une vue à l'autre. */
-const gommes = () => (HV ||= [[0x1b1c1d, 0.5, 0.35], [0x27282a, 0.66, 0.2], [0x343432, 0.86, 0], [0x3b3833, 0.94, 0]].map(([color, roughness, clearcoat], i) => {
+/** Quatre gommes noires et mates au lieu d'une : neuve, courante, frottée, à tresse de textile. Même place, même gomme d'une vue à l'autre. */
+const gommes = () => (HV ||= [[0x121314, 0.62, 0.12], [0x18191a, 0.74, 0.05], [0x1f1f1f, 0.86, 0], [0x232322, 0.94, 0]].map(([color, roughness, clearcoat], i) => {
   const m = new THREE.MeshPhysicalMaterial({ color, metalness: 0, roughness, specularIntensity: 0.6, clearcoat, clearcoatRoughness: 0.5 }); m.name = `hose4845-${i}`; return withFinish(m, 'rubber', { tint: 0.2, fine: i > 1 ? 0.16 : 0.05 });
 }));
 const gomme = (p, r) => gommes()[Math.floor(1e3 * Math.abs(Math.sin(Math.round(p.x * 50) * 1.7 + Math.round(p.y * 50) * 2.9 + Math.round(p.z * 50) * 4.3 + r * 900))) % 4];
@@ -72,9 +73,9 @@ export function corde(A, B, r, o = {}) {
 }
 
 let ZR = null;
-/** Zinc bichromaté terni des raccords (photo du compartiment moteur) : ni chrome, ni miroir. */
+/** Zinc clair satiné des raccords (photo du compartiment moteur) : ni chrome, ni miroir, mais franchement plus clair que la gomme. */
 export const zincRaccord = () => (ZR ||= (() => {
-  const m = new THREE.MeshStandardMaterial({ color: 0x8f8d82, metalness: 0.72, roughness: 0.56, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+  const m = new THREE.MeshStandardMaterial({ color: 0xb6b7b2, metalness: 0.7, roughness: 0.46, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   m.name = 'raccordZingue'; return withFinish(m, 'cast', { tint: 0.22, fine: 0.05 });
 })());
 

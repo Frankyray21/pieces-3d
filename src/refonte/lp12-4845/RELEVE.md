@@ -20,9 +20,12 @@ de la fiche `docs/unites/lp12-4845.md` et des encombrements relevés autrefois s
   de l'outil Circuits prendrait pour ceux d'une autre machine.
 - Avant de la tête : mêmes couleurs en transport et en forage (photos) : mandrin rouge, serre-tiges noir terni, plaque en acier brut
   (`N.plaqueUsee` en transport, `N.plaqueBrute` au front). Les feuilles P014, P022, P023 seules gardent la peinture d'atelier.
-- `raccords.js` donne à chaque boyau `hose` l'une de quatre gommes, tirée de sa place, et ouvre les coudes plus serrés que 6,5 rayons.
+- `raccords.js` donne à chaque boyau `hose` l'une de quatre gommes noires, tirée de sa place, et ouvre les coudes plus serrés que 6,5 rayons.
 - Bras et mât allégés à 2 mm dans la machine entière (`allegerObjet`, `porteur/index.js`) ; `soudure.js` : cordons d'au moins 13 mm en vue d'ensemble.
-- `porteur/boyaux-formes.js` : gaine de textile plissée et boyaux de la tête.
+- `porteur/boyaux-formes.js` : couette (bande de textile enroulée en spirale, maillage qui suit les lèvres) et boyaux de la tête.
+- `fusion.js` : fusion rapide des maillages ; `commun.js` garde une seule géométrie par forme et cotes identiques (ouverture plus courte).
+- Boyaux noirs mats, raccords zingués clairs : `raccords.js` ; `porteur/forage.js` (GOMMES) y retient la poussière.
+- Culasse, cache à quadrillage, bossages et portes du bloc : dessin de la page 8 (moteur 3054, « very similar » au C4.4).
 - Contrôle : `scripts/audit-raccords.mjs --eq lp12-4845 P001` puis `F001` : 444 bouts sur 444, rien d'autre.
 
 ## Règles demandées pour cette machine

@@ -52,8 +52,10 @@ function capotMoteur() {
   const ov = (s) => conge([[s * 0.2, 1.56], [s * 0.335, 1.56], [s * 0.36, 1.78], [s * 0.225, 1.78]], 0.062, 9);
   g.add(P(tx(cont(0.004, 1.13).map(([a, b]) => [a, b - M.yb]), e, R(), { trous: [ov(1), ov(-1)].map((o) => o.map(([a, b]) => [a, b - M.yb])) }), [M.xb - 0.006, M.yb, 0], [0, 0, -inc]));
   g.add(cordon([[M.xh - 0.004, M.yh - 0.003, -0.34], [M.xh - 0.004, M.yh - 0.003, 0.34]], 0.008, R()));
+  // Tablier avant soudé à la coque sur tout son tour : genou et flancs.
+  for (const s of [-1, 1]) g.add(cordon(cont(0.001, 1.33).slice(0, 8).map(([z, y]) => [M.xb + ((M.xh - M.xb) * (y - M.yb)) / DY - 0.001, y - 0.001, s * z]), 0.008, R()));
   // Portillon : tôle au ras, charnières du côté z < 0, attaches et poignée du côté z > 0.
-  const j = 0.0045;
+  const j = 0.006;
   const xc = (hx[0] + hx[1]) / 2;
   g.add(ty(rr(hx[1] - hx[0] - 2 * j, hz[1] - hz[0] - 2 * j, 0.071, 8, xc, 0.04), e, R(), { y: M.yh }), ty(rr(hx[1] - hx[0] + 0.03, hz[1] - hz[0] + 0.03, 0.085, 6, xc, 0.04), 0.003, C.noir, { y: M.yh - 0.0055, trous: [rr(hx[1] - hx[0] - 0.05, hz[1] - hz[0] - 0.05, 0.06, 6, xc, 0.04)] }));
   for (const x of [-2.09, -1.53]) g.add(T(S.cyl(0.0085, 0.05, R(), { axis: 'x', seg: 14 }), [x - 0.026, M.yh + 0.009, hz[0]]), T(S.cyl(0.0085, 0.05, R(), { axis: 'x', seg: 14 }), [x + 0.026, M.yh + 0.009, hz[0]]), T(S.cyl(0.004, 0.112, 'zinc', { axis: 'x', seg: 10 }), [x, M.yh + 0.009, hz[0]]));

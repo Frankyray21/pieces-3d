@@ -41,7 +41,7 @@ Le modèle SolidWorks n'a servi qu'aux cotes ; aucune de ses surfaces n'est repr
 110 boyaux (220 bouts raccordés sur 220) d'orifice à orifice : `boyaux.js` dit qui va où, `trajets.js` donne les parcours. Après un changement de position d'une
 pièce : `node src/refonte/cubex-mri-5200/trajets-calcul.mjs` (deux minutes ; un motif ne recalcule que certains boyaux), puis
 la même commande avec `--controle` : elle relève ce qui coupe une pièce, s'y enfonce ou rentre dans un autre boyau. État actuel :
-aucune traversée, aucun boyau dans un autre ; 94 courbes à 6 rayons ou plus, dont 44 à 8 rayons ou plus, et 12 sous 6 rayons. Les lignes des bancs 19 et 20 partent rangées en deux faisceaux ordonnés
+aucune traversée, aucun boyau dans un autre ; 93 courbes à 6 rayons ou plus, dont 44 à 8 rayons ou plus, et 13 sous 6 rayons. Les lignes des bancs 19 et 20 partent rangées en deux faisceaux ordonnés
 (`nappes.js`), liées et gainées ; chaque boyau porte son circuit (`etiqueter`), lu par l'outil « Circuits ». Lignes de coincement
 et de centreurs en 1/4 po, les autres selon l'orifice. Le gros boyau d'air du mât part du dessous de l'anneau 23,
 pend en U, passe dans une bride boulonnée au flanc du mât puis se couche sur la première glissière ; cette bride est supposée
@@ -70,3 +70,11 @@ quatre orifices sur le vérin d'appui 38 ; commande de charge du bloc 13 de pous
 
 Audit (`scripts/audit-raccords.mjs`) : F09 garde quatre bouts « LIBRE », sans défaut : le boyau 23 finit sur la bride de F11 et les
 trois boyaux 17 sur le collecteur 8 de F08, deux pièces d'autres feuilles. Tous sont raccordés dans F04.
+
+## Tour 3
+- `finitions.js` (vues d'ensemble de la 5200 et de la 2500 seulement) : cordons de soudure du mât, du réservoir et de l'actionneur
+  rotatif, intérieur sombre des tubes ouverts de la glissière, 18 boulons dans les trous des barres 26. F08 dessine ces trous vides :
+  les boulons sont supposés.
+- Gros boyau d'air : bride à deux coquilles sur le rail arrière (supposée ; le manuel ne montre pas de support à cet endroit).
+- Embouts : écrous et douilles agrandis, zinc terni plus clair. Faisceaux de la cloison : légers croisements entre voisins.
+- `trajets.js` recalculé en entier, sauf `refoul-2` (repris du tour 2 : le nouveau traversait une pièce) et le début de `asp-71` (mêlé à l'ancien tracé). F04 : 1 279 686 triangles.

@@ -13,7 +13,7 @@ Captures des pages F02 à F05 dans `/mnt/project-files/dessins-ith/captures/` (R
 
 - F03 : cotes hors-tout 3928,05 x 1541,45 (2056,25 aux manivelles) x 2018,22 mm ; timon → essieu 2653,45 mm ;
   essieu → arrière 1274,60 mm ; voie 1463,23 mm ; moteur 1000 V 50 Hz 75 HP ; 700 pi³/min à 90 psi ;
-  350 psi max ; 4600 lb vide ; S/N 7582-07-98.
+  350 psi max ; 4600 lb vide ; numéro de série sur la plaque (non publié).
 - F04 : cadre 5000084, plancher 5000082, vérins 3112815 + manivelles 3110908, essieu 5000205,
   moyeux 35270204-2, pneus 5002608, timon, œil 0100100, cales 5000189, boîtier de commande 0300030-ASS.
 - F05 : admission 5000020, boyaux tressés, bloc booster, volant, garde moteur/compresseur, support,

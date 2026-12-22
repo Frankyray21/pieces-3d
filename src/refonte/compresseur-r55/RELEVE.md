@@ -18,6 +18,7 @@ Aucune page de plan n'est dans le dépôt : `pages/P01.webp` est un rendu de l'a
 | Garde-courroie | 50 × 24, grille devant le volant | relevée sur la vue générale |
 | Réservoir | Ø 16, bout arrière | relevé sur la vue générale |
 | Roue Ø 27, sol à 28 1/2 sous le plancher, timon de 43 | | supposés |
+| Plancher en deux feuilles larmées, joint soudé à x = −0,9 ; passage usé côté ligne d'air | | supposés |
 | Bloc à trois cylindres en W, moteur, ligne d'air | aspect décrit d'après la photo de terrain | formes supposées |
 
 Corrigé par rapport à l'ancien modèle : ventre à 13 1/8 (hors tout respecté), courroies et volant dans le garde (ils
@@ -34,9 +35,39 @@ procédure d'entretien (tresse inox claire, douilles serties noires, coudes 45°
 |---|---|---|
 | Refoulement | bout droit du collecteur avant → coude de la vanne ; il pend entre les deux | 3/4 po, supposée (seule grosseur écrite : 3446039 du surcompresseur) |
 | Air au réservoir | té de la ligne d'air → bossage de côté du réservoir, coude 45° | 3/4 po, supposée |
-| Admission | adaptateur 45° du filtre → collecteur arrière, au plancher derrière le moteur, sous l'arbre | annelé 3 po |
+| Admission | adaptateur 45° du filtre → tubulure du collecteur arrière, en crosse puis au-dessus du bout d'arbre du moteur (avant : au plancher, contre le garde) | annelé 3 po |
 | Câble du moteur | boîte à bornes → trous des deux tablettes → boîtier électrique, presse-étoupe aux deux bouts | |
 | Câble du solénoïde | actionneur → poutre et tablettes → boîtier électrique, presse-étoupe aux deux bouts | |
 
-Tubes des manomètres : raccords à compression aux deux bouts. Courroies : bandes fermées, matière « courroie », pour que l'audit
+Tubes des manomètres : quatre, raccords à compression aux deux bouts ; deux au réservoir, un à la pression d'huile du carter, un à la
+température du refoulement (affectation et trajets supposés). Courroies : bandes fermées, matière « courroie », pour que l'audit
 ne les prenne plus pour des boyaux.
+
+## Ronde 2 (22 décembre 2026)
+
+- Saleté : `poussiere` à 0,25 et hauteur de saleté propre à chaque sommet (`Lot.fin`, `_r55/lot.js`) : boue au bas des roues et
+  du châssis, dépôts du plancher contre les rives et au pied des pièces, passage plus clair, huile sur le bloc. Vérifié en cliché.
+- Bloc : cylindres plus gros, ailettes plus espacées sur un fût sombre, collecteurs à 14,1 po de l'axe : supposé.
+- Cordons : coins des rives et des ceintures, ceintures aux montants, bouts des poutres : place logique, non relevée sur plan.
+
+## Ronde 2, tour 2 (22 décembre 2026)
+
+- Roues : le modèle portait les pneus à 74 1/2 po de large. Les cotes écrites ne le permettent pas (hors tout 57, structure
+  56 3/4, arbre d'essieu 56 1/8 d'un bout à l'autre) : les roues logent donc sous le plancher, entre le ventre (38) et les
+  rives (55), comme au surcompresseur. Déduits : voie 46 1/2, pneu de 6 1/2 po de large (7 au tour 2), aile basse des rives coupée au droit des
+  roues. Le chapeau de moyeu finit à 28 1/16 de l'axe, au bout de l'arbre. Les cotes ne se contredisent plus.
+- Admission : réducteur et coude remontés, crosse à 6 po du plancher, rayon de cintrage de l'audit respecté ; trajet toujours supposé.
+- Câble du solénoïde : colliers vissés sous l'aile de la poutre de côté (ils étaient 1 po à côté, dans le vide).
+- Saleté : plus de voile de poussière ; boue franche au bas des rives (`hauteurChassis`), dépôts en relief dans les angles du
+  plancher et au pied des pièces (`Lot.depot`, `Lot.pied`), huile en coulures et en flaques sous le bloc. Emplacements supposés.
+- Cordons : vagues couchées, largeur un peu inégale (`Lot.soude`) ; grain de fonte plus marqué sur le bloc et le moteur.
+
+## Ronde 2, tour 3 (22 décembre 2026)
+
+- Passage de roue : pas de découpe dans la rive. La rive de 9 po relevée est droite et la roue loge derrière ; une arche serait
+  inventée. La boue ne monte plus en vague au-dessus du pneu : bande mince au bas de la rive. Pneu à 1/2 po de la rive (supposé).
+- Rouges : quatre peintures de lustre différent (tôle, tube, dessus, pièce achetée) et voile de poussière sur les dessus. Supposé.
+- Huile : une seule coulée, du regard du bloc à la flaque du plancher, en passant par la semelle et le support ; les taches isolées
+  sont retirées. Emplacement supposé.
+- Dépôts : bord rongé par un grain, largeur et épaisseur variables. Cordons ajoutés autour des tablettes et au pied des goussets,
+  place logique, non relevée sur plan. Vérifié en cliché.

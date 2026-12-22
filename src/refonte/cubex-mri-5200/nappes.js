@@ -27,8 +27,13 @@ export function ordonner(centre, r, lignes) {
   const pl = places(n, r), Rm = Math.max(...pl.map((q) => Math.hypot(...q))), ordre = lignes.map((_, i) => i);
   const cout = (i, j) => Math.hypot(((but[i][0] - m[0]) / e[0]) * Rm - pl[j][0], ((but[i][1] - m[1]) / (e[1] || 1)) * Rm * 0.75 - pl[j][1]) ** 2;
   for (let tour = 0; tour < 30; tour++) { let mieux = false; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (cout(i, ordre[j]) + cout(j, ordre[i]) < cout(i, ordre[i]) + cout(j, ordre[j]) - 1e-9) { [ordre[i], ordre[j]] = [ordre[j], ordre[i]]; mieux = true; } if (!mieux) break; }
+  // croisements légers : dans la dernière portée, quelques voisins échangent leur place (l'un passe sur l'autre) puis
+  // reviennent à leur trou ; un vrai faisceau n'arrive jamais rangé comme un peigne
+  const autre = ordre.slice();
+  for (let i = 0; i + 1 < n; i += 3) { [autre[i], autre[i + 1]] = [autre[i + 1], autre[i]]; }
   lignes.forEach((l, i) => {
-    const [x, y] = pl[ordre[i]], q = P.map((p, k) => p.clone().addScaledVector(U[k], x).addScaledVector(W[k], y));
+    const A0 = pl[ordre[i]], A1 = pl[autre[i]], deg = (t) => { const s = Math.min(1, Math.max(0, t)); return s * s * (3 - 2 * s); };
+    const q = P.map((p, k) => { const f = deg((k / N - 0.55) / 0.22), o = autre[i] === ordre[i] ? 0 : Math.sin(Math.PI * f) * r * 0.9 * (autre[i] > ordre[i] ? 1 : -1); return p.clone().addScaledVector(U[k], A0[0] + (A1[0] - A0[0]) * f + o).addScaledVector(W[k], A0[1] + (A1[1] - A0[1]) * f); });
     let k0 = 0, dm = 1e9; P.forEach((p, k) => { const d = p.distanceTo(V(l.entree)); if (d < dm) { dm = d; k0 = k; } });
     const bt = (e2, k) => e2.p.clone().addScaledVector(e2.d, k * l.b.r), pts = [bt(l.A, 0), bt(l.A, 3.4), bt(l.A, 7), ...l.depart.map(V), ...q.slice(k0), bt(l.B, 9), bt(l.B, 3.4), bt(l.B, 0)];
     // même pas partout, puis lissage : bouts tenus dans l'axe des raccords

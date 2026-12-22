@@ -3,7 +3,7 @@
 Modèle fait à neuf avec Opus 5.6, à partir du manuel (sous-ensembles de `../cubex-mri-5200/`) et de douze photos de la machine.
 
 ## Pose (`pose.js`)
-- Mât basculé de 20° (haut vers la machine), vérins de bascule et leviers recalculés ; support poussé de 0,2 m à droite.
+- Mât basculé de 28° (haut vers la machine ; 20° aux tours 1 et 2), vérins de bascule et leviers recalculés ; support poussé de 0,2 m à droite.
 - Tête au bas de la course que permet le vérin d'avance du modèle de type (0,615 m sous sa pose d'origine).
 - Tables du pied fermées de 56,6° autour des axes 21 (photos 1 et 12 ; le dessin F15 les montre ouvertes) : l'alésage des
   fourrures tombe à 2 mm de l'axe du mandrin. Vérins de table refaits à cette course ; vérin d'appui au sol ; console et trépied devant la machine, tournés de 45°.
@@ -34,3 +34,12 @@ Objets du chantier : madriers sous le pied, boyaux bleu et crème d'alimentation
 ## Boyaux
 Chaque boyau porte son circuit (`etiquette` et `duDistributeur` de `boyaux.js`), lu par l'outil « Circuits ».
 Audit : 99 boyaux, 198 bouts raccordés sur 198, aucune traversée.
+
+## Tour 3
+- Bascule du mât : caméra calée sur des points du châssis (`scripts/photo-vue.mjs`). Photo 1 : 21 à 32° selon les points retenus ;
+  photo 2 : 27 à 31° ; photo 3 inexploitable. Retenu : 28°, à ± 4° près (écart des points : 5 à 20 pixels).
+- Gros boyau d'air : texture sans couture, trois rubans et quatre colliers à vis (place exacte supposée).
+- Bout des tourillons : moyeu gris, rondelles et boulon. Boyaux blancs : caoutchouc noir blanchi, sans anneaux.
+- Pied du mât : parois d'acier brun, capots rouges, charnons noirs de graisse, entailles polies.
+- `alleger` (`gaines.js`) : moins d'anneaux là où une gaine file droit. F04 : 1 295 086 triangles.
+- Boulons des barres 26, soudures et tubes sombres : voir le relevé de la 5200 (`finitions.js`).

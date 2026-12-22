@@ -9,6 +9,7 @@ import { F14, F15, F16, F17 } from './mat.js';
 import { F18 } from './tete.js';
 import { F04 } from './general.js';
 import { M } from './outils.js';
+import { ZINCS } from './embouts.js';
 import { avecPatine } from '../_patine/index.js';
 
 /** Boyaux tressés dessinés dans les feuilles : étiquettes de l'outil « Circuits ». */
@@ -26,7 +27,10 @@ const F09T = { 14: { red: M.noirSupport }, 19: { red: M.noirSupport }, 21: { fon
 
 export default {
   // Machine neuve et un peu sale : peinture intacte.
-  F04: avecPatine(teint(F04, (r) => ({ 8: { black: M.noirLaque }, 2: { tolePercee: M.grisPanier } })[r]), { cle: '5200', etat: 'neuve' }), F05: teint(F05, JAUNE), F06: teint(F06, JAUNE),
+  F04: avecPatine(teint(F04, (r) => ({ 8: { black: M.noirLaque }, 2: { tolePercee: M.grisPanier } })[r]), { cle: '5200', etat: 'neuve',
+    // Trois noirs qui se distinguent : tôle laquée froide et brillante, caoutchouc gris mat, fonte et carter bruns et ternes.
+    matieres: { ...ZINCS, black: { couleur: 0x2a2c2f, rugosite: 0.4, lustre: 0.9, charge: 0.85 }, noirBras: { couleur: 0x282b30 }, noirSupport: { couleur: 0x222529, rugosite: 0.35 }, hose: { couleur: 0x343431, rugosite: 0.88 }, rubber: { couleur: 0x33322e, rugosite: 0.9 },
+      blackCast: { couleur: 0x37322d, rugosite: 0.68, metal: 0.45 }, noirCarter: { couleur: 0x2b2723, rugosite: 0.9, brillant: 0.3 } } }), F05: teint(F05, JAUNE), F06: teint(F06, JAUNE),
   F07: (api, o) => F07(api, { seul: true, ...o }),      // la page F07 dessine un seul moteur (liste : quantités des deux chenilles)
   F08: teint(F08, (r) => F08T[r], null, 'F08'), F09: teint(F09, (r) => F09T[r], { facade: true }, 'F09'), F10, F11, F12, F13, F14, F15, F16, F17, F18,
 };

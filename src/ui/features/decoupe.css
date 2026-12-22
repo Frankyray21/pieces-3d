@@ -14,3 +14,7 @@
 @media (max-width: 720px) {
   .decoupe-bar { left: 8px; right: 8px; bottom: 8px; }
 }
+/* Scène étroite : les fonctions de la vue sont en rangée en bas ; le panneau se pose au-dessus. */
+@container stage (max-width: 719px) {
+  #stage.has-dock .decoupe-bar { bottom: calc(var(--dock-h, 0px) + 14px); }
+}

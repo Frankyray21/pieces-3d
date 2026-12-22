@@ -4,12 +4,24 @@ import { withFinish } from '../../viewer/materials.js';
 import { S as S0, G, T, imprime } from '../cubex-mri-5200/outils.js';
 import { extrude } from './tole.js';
 export * from '../cubex-mri-5200/outils.js';
+export { fondre, geoDe } from './fusion.js';
 export * from './cotes.js';
 export { prise, prisePosee, brancher, gaine } from './raccords.js';
 export { corde as cordePesante, raccord as raccordPose } from './raccords.js';
 
 /** Formes communes, avec les tôles chanfreinées de la LP12 (tole.js). */
 export const S = { ...S0, extrude };
+// Formes demandées plusieurs fois aux mêmes cotes (écrous, tiges, platines) : une seule géométrie, posée autant de fois qu'il faut.
+const FORMES = new Map();
+for (const nom of ['lathe', 'box', 'cyl', 'ring', 'nut', 'bolt', 'weldRing', 'shell', 'spring', 'gear', 'torus', 'boltSet']) {
+  const f = S0[nom];
+  S[nom] = (...a) => {
+    const q = S0.setQuality(1); S0.setQuality(q);
+    // Machine entière : un écrou en six-pans chanfreiné, sans son taraudage caché par la vis.
+    if (nom === 'nut' && q < 1) { const [d, h, m, o] = a, R = d * 0.577; return S.lathe([[0, -h / 2], [R * 0.9, -h / 2], [R, -h * 0.4], [R, h * 0.4], [R * 0.9, h / 2], [0, h / 2]], m, { ...o, seg: 6 }); }
+    const c = `${nom}${q}${JSON.stringify(a.map((x) => x?.uuid ?? x))}`; let o = FORMES.get(c); if (!o) FORMES.set(c, (o = f(...a))); return o.clone();
+  };
+}
 const Q = Math.PI / 2;
 /** Tôle découpée d'épaisseur ep : tz selon Z (profil x, y), tx selon X (profil z, y), ty selon Y (profil x, z). */
 export const tz = (pts, ep, m = 'red', { z = 0, trous = [], bevel = 0 } = {}) => T(extrude(pts, ep, m, { holes: trous, bevel }), [0, 0, z]);

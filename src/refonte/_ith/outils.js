@@ -12,19 +12,21 @@ export const MM = 0.001, PO = 0.0254, PI = Math.PI, TAU = 2 * PI;
 
 // ------------------------------------------------------------------ matières (teintes des images du catalogue)
 const metal = (n, color, metalness, roughness, fin, o) => () => withFinish(nom(new THREE.MeshStandardMaterial({ color, metalness, roughness }), n), fin, o);
-const laque = (n, color, roughness, fin = 'plastic') => () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.3, clearcoatRoughness: 0.4 }), n), fin);
+const laque = (n, color, roughness, fin = 'plastic', o = null) => () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.3, clearcoatRoughness: 0.4 }), n), fin, o);
 function nom(m, n) { m.name = n; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }
+// caoutchouc moulé : teinte et lustre un peu inégaux à l'échelle de la pièce, grain de moule
+const GOMME = { tint: 0.16, rough: 0.34, fine: 0.03, fs: 34, cs: 17, wave: 0.002 };
 const DEF = {
-  olive: metal('olive', 0x5d5b4c, 0.88, 0.34, 'oxide', { tint: 0.16, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.2 }), // bruni huilé (DiscovOre, Arrow 3S)
-  bruni: metal('bruni', 0x48494b, 0.85, 0.38, 'oxide', { tint: 0.14, rough: 0.3, wave: 0.001, fine: 0.015, env: 2.2 }), // bruni noir (Excore, OWL)
-  noir: metal('noir', 0x37383a, 0.72, 0.42, 'oxide', { tint: 0.14, rough: 0.28, wave: 0.001, fine: 0.015, env: 2.1 }),
-  grisBleu: metal('grisBleu', 0x7c8790, 0.85, 0.4, 'machined', { tint: 0.1, rough: 0.24, wave: 0.001 }), // corps Excore (dessins)
-  usine: metal('usine', 0xb4b4b0, 0.95, 0.32, 'machined', { tint: 0.09, rough: 0.24, wave: 0.001 }), // acier usiné clair
-  acier: metal('acier', 0x8d8e90, 0.92, 0.37, 'machined', { tint: 0.1, rough: 0.24, wave: 0.001 }),
-  acierFonce: metal('acierFonce', 0x64666a, 0.88, 0.4, 'machined', { tint: 0.12, rough: 0.24, wave: 0.001 }),
+  olive: metal('olive', 0x57574d, 0.9, 0.2, 'oxide', { tint: 0.14, rough: 0.2, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }), // bruni huilé (DiscovOre, Arrow 3S)
+  bruni: metal('bruni', 0x4b4c50, 0.9, 0.19, 'oxide', { tint: 0.14, rough: 0.2, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.3 }), // bruni noir (Excore, OWL)
+  noir: metal('noir', 0x3f4045, 0.88, 0.2, 'oxide', { tint: 0.14, rough: 0.2, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }),
+  grisBleu: metal('grisBleu', 0x7c8790, 0.85, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }), // corps Excore (dessins)
+  usine: metal('usine', 0xb4b4b0, 0.95, 0.32, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }), // acier usiné clair
+  acier: metal('acier', 0x8d8e90, 0.92, 0.37, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }),
+  acierFonce: metal('acierFonce', 0x64666a, 0.88, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }),
   inox: metal('inox', 0xcaccce, 1, 0.24, 'machined', { tint: 0.05, rough: 0.16, wave: 0.001 }),
   poli: metal('poli', 0xd4d6d8, 1, 0.1, 'chrome'), // billes
-  filetHuile: metal('filetHuile', 0x77756f, 0.92, 0.3, 'machined', { tint: 0.12, rough: 0.2, wave: 0.001, tache: 0.1 }),
+  filetHuile: metal('filetHuile', 0x6b6963, 0.88, 0.46, 'machined', { tint: 0.24, rough: 0.35, wave: 0.0005, fine: 0.012, cs: 6.1, tache: 0.8, env: 1.5 }),
   ressort: metal('ressort', 0x8e9092, 0.92, 0.33, 'machined', { tint: 0.08, rough: 0.2, wave: 0.001 }),
   zingueJaune: metal('zingueJaune', 0xc9a24c, 0.95, 0.33, 'machined', { tint: 0.14, rough: 0.2, wave: 0.001 }), // écrous dorés
   laiton: metal('laiton', 0xc99f4a, 1, 0.3, 'machined'),
@@ -34,11 +36,11 @@ const DEF = {
   carbure: metal('carbure', 0xa9acae, 0.95, 0.26, 'chrome'),
   matrice: metal('matrice', 0xb59a62, 0.8, 0.6, 'cast', { fine: 0.1 }), // matrice diamantée frittée
   vertRessort: laque('vertRessort', 0x1f8a4c, 0.38),
-  jauneClapet: laque('caoutchoucJaune', 0xe4bd17, 0.45), // clapets d'arrêt jaunes
-  noirClapet: laque('caoutchoucNoir', 0x1d1e1f, 0.5),
-  bleuJoint: laque('caoutchoucBleu', 0x2342b8, 0.42), // joints de propulsion DiscovOre
-  jauneJoint: laque('caoutchoucJauneJoint', 0xd2a41c, 0.45), // joints Excore souterrains
-  rougeJoint: laque('caoutchoucRouge', 0xcc2a22, 0.42), // joints OWL souterrains
+  jauneClapet: laque('caoutchoucJaune', 0xe4bd17, 0.45, 'plastic', GOMME), // clapets d'arrêt jaunes
+  noirClapet: laque('caoutchoucNoir', 0x1d1e1f, 0.5, 'plastic', GOMME),
+  bleuJoint: laque('caoutchoucBleu', 0x2342b8, 0.42, 'plastic', GOMME), // joints de propulsion DiscovOre
+  jauneJoint: laque('caoutchoucJauneJoint', 0xd2a41c, 0.45, 'plastic', GOMME), // joints Excore souterrains
+  rougeJoint: laque('caoutchoucRouge', 0xcc2a22, 0.42, 'plastic', GOMME), // joints OWL souterrains
   teflon: laque('plastiqueTeflon', 0xe9e7df, 0.5),
   joint: laque('rubberJoint', 0x202122, 0.6, 'rubber'),
   jaune: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0xe0b01c, roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.3 }), 'jauneEpiroc'), 'paint'),
@@ -60,7 +62,7 @@ class Sac { // triangles à normales données, orientés d'après la normale
     const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
     if (cx * cx + cy * cy + cz * cz < 1e-26) return;
     if (cx * (na[0] + nb[0] + nc[0]) + cy * (na[1] + nb[1] + nc[1]) + cz * (na[2] + nb[2] + nc[2]) < 0) { [b, c] = [c, b]; [nb, nc] = [nc, nb]; }
-    this.p.push(...a, ...b, ...c); this.n.push(...na, ...nb, ...nc);
+    this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.n.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]);
   }
   quad(a, b, c, d, na, nb = na, nc = na, nd = na) { this.tri(a, b, c, na, nb, nc); this.tri(a, c, d, na, nc, nd); }
   geo() {
@@ -250,6 +252,27 @@ export function perce(ext, int, trous, m = 'acier', { seg = 72 } = {}) {
 }
 const Nr2 = (nx, nt, a) => [nx, -nt * Math.sin(a), nt * Math.cos(a)]; // axiale + tangentielle
 
+/**
+ * Arête cassée autour des trous d'une paroi lisse de rayon R : fine couronne de largeur l posée au bord de chaque contour, dont la
+ * normale penche vers le vide. C'est elle qui rend un trou lisible sur une pièce noire. x0, x1 : bouts de la paroi.
+ */
+export function aretesTrous(trous, R, m, { l = 0.0006, x0 = -1e9, x1 = 1e9 } = {}) {
+  const s = new Sac(), r = R + 0.00007; // au-dessus de la flèche des facettes de la paroi
+  for (const c of trous) {
+    const aire = c.reduce((t, p, i) => { const q = c[(i + 1) % c.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0), sg = Math.sign(aire), n = c.length;
+    const nor = (i) => { const p = c[(i + n) % n], q = c[(i + 1 + n) % n], dx = q[0] - p[0], ds = (q[1] - p[1]) * R, d = Math.hypot(dx, ds) || 1; return [(sg * ds) / d, (-sg * dx) / d]; };
+    const pts = c.map((p, i) => { const a = nor(i - 1), b = nor(i), v = [a[0] + b[0], a[1] + b[1]], k = Math.max(0.5, (v[0] * v[0] + v[1] * v[1]) / 2); return { p, v: [v[0] / k, v[1] / k] }; });
+    for (let i = 0; i < n; i++) {
+      const A = pts[i], B = pts[(i + 1) % n];
+      if (Math.min(A.p[0], B.p[0]) < x0 + l || Math.max(A.p[0], B.p[0]) > x1 - l) continue;
+      const q = (o, k) => P(o.p[0] + o.v[0] * l * k, r, o.p[1] + (o.v[1] * l * k) / R), N = (o) => { const a = o.p[1], d = Math.hypot(...o.v) || 1, e = [o.v[0] / d, o.v[1] / d]; return [-e[0] * 0.7, 0.71 * Math.cos(a) + e[1] * 0.7 * Math.sin(a), 0.71 * Math.sin(a) - e[1] * 0.7 * Math.cos(a)]; };
+      s.quad(q(A, 0), q(A, 1), q(B, 1), q(B, 0), N(A), N(A), N(B), N(B));
+    }
+  }
+  const g = s.geo(); g.userData.sansAretes = true;
+  return maille(g, m);
+}
+
 // ------------------------------------------------------------------ filets, ressorts, goupilles
 /**
  * Vrai filet en hélice (à droite), posé sur une âme : de x0 à x1, rayon au sommet R en x0 (R + (x1-x0)*cone en x1),
@@ -273,7 +296,8 @@ export function filet(x0, x1, R, { pas = 0.008, prof = 0.0012, cone = 0, interne
       s.quad(P(p[0], p[1], a), P(q[0], q[1], a), P(u[0], u[1], b), P(v[0], v[1], b), Nr(nx, nr, a), Nr(nx, nr, a), Nr(nx, nr, b), Nr(nx, nr, b));
     }
   }
-  return maille(s.geo(), m);
+  const g = s.geo(); g.userData.sansAretes = true;
+  return maille(g, m);
 }
 /** Ressort de compression à spires d'extrémité jointives et meulées, de x0 à x1. R : rayon moyen, f : rayon du fil. */
 export function ressort(x0, x1, R, f, spires, m = 'ressort', { rad = 10, tour: pt = 28 } = {}) {
@@ -303,6 +327,21 @@ export function tourner(o, axe) {
   if (o.userData.hasInterior) g.userData.hasInterior = true;
   if (axe === 'y') g.rotation.z = PI / 2; else if (axe === '-y') g.rotation.z = -PI / 2; else if (axe === 'z') g.rotation.y = -PI / 2; else if (axe === '-z') g.rotation.y = PI / 2; else if (axe === '-x') g.rotation.y = PI;
   return g;
+}
+/**
+ * Bande moletée en croix, de x0 à x1, sommets au rayon R : pointes de diamant en relief vrai (n sur le tour, pas tiré de n,
+ * nombre entier de rangs), donc régulières et sans moiré de texture. prof : creux, au rayon R - prof (âme de la pièce).
+ */
+export function moletage(x0, x1, R, { n = 48, prof = 0.0005, m = 'acier' } = {}) {
+  const s = new Sac(), da = TAU / n, rangs = Math.max(1, Math.round((x1 - x0) / (da * R))), dx = (x1 - x0) / rangs, r = R - prof;
+  for (let j = 0; j <= rangs * 2; j++) for (let k = 0; k < n; k++) {
+    const x = x0 + (j * dx) / 2, a = (k + (j % 2) / 2) * da, g = Math.max(x0, x - dx / 2), d = Math.min(x1, x + dx / 2), c = P(x, R, a);
+    const pts = [P(g, r, a), P(x, r, a + da / 2), P(d, r, a), P(x, r, a - da / 2)];
+    pts.forEach((p, i) => { const q = pts[(i + 1) % 4], u = [0, 1, 2].map((t) => p[t] - c[t]), v = [0, 1, 2].map((t) => q[t] - c[t]);
+      let w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...w) || 1, e = w[1] * c[1] + w[2] * c[2] < 0 ? -1 / l : 1 / l; w = w.map((t) => t * e); s.tri(c, p, q, w, w, w); });
+  }
+  const g = s.geo(); g.userData.sansAretes = true;
+  return maille(g, m);
 }
 /** Bille. */
 export const bille = (r, m = 'poli', pos = [0, 0, 0]) => { const g = maille(new THREE.SphereGeometry(r, 40, 28), m); g.position.set(...pos); return g; };
@@ -360,7 +399,7 @@ export function radial(o, x, r, a) {
 export function marque(texte, x, R, a, h, { couleur = 'rgba(214,214,206,.8)', police = '600 {h}px Arial, sans-serif', dessin = null, l = null, retourne = false } = {}) {
   const g = new THREE.Group();
   if (typeof document === 'undefined') return g;
-  const H = dessin ? 256 : 96, c = document.createElement('canvas'), k = c.getContext('2d'), f = police.replace('{h}', H * 0.78);
+  const H = dessin ? 256 : 160, c = document.createElement('canvas'), k = c.getContext('2d'), f = police.replace('{h}', H * 0.78);
   k.font = f;
   const L = l ?? ((k.measureText(texte).width + 16) / H) * h;
   c.height = H; c.width = Math.min(4096, Math.ceil((L / h) * H));
@@ -378,6 +417,96 @@ export function marque(texte, x, R, a, h, { couleur = 'rgba(214,214,206,.8)', po
 
 // ------------------------------------------------------------------ assemblage
 export const pose = (o, p = [0, 0, 0], rot = null) => S.at(o, p, rot);
+// Usure de l'atelier : arêtes vives polies par les clés et le frottement, un peu de graisse, acier terni par endroits.
+// L'attribut aUsure (x, y, z : distance aux arêtes convexes du triangle, w : hauteur) nourrit le shader commun
+// (viewer/usure-shader.js), réglé pour des machines : les distances sont multipliées par LOUPE pour un outil de 5 à 10 cm.
+const LOUPE = 15, SANS = /^(poli|laiton|cuivre|bronze|carbure|matrice|fonte)/;
+function aretes(g) {
+  const p = g.attributes.position.array, n = g.attributes.normal.array, nv = p.length / 3, nt = nv / 3, out = new Uint16Array(nv * 4).fill(65535);
+  g.setAttribute('aUsure', new THREE.BufferAttribute(out, 4, true));
+  if (nt > 80000) return;
+  const ids = new Uint32Array(nv), sommets = new Map(), bords = new Map();
+  for (let v = 0, o = 0; v < nv; v++, o += 3) { // soudure à 0,13 mm
+    const c = (Math.round(p[o] * 7700) + 131072) * 68719476736 + (Math.round(p[o + 1] * 7700) + 131072) * 262144 + (Math.round(p[o + 2] * 7700) + 131072);
+    let i = sommets.get(c); if (i === undefined) sommets.set(c, (i = sommets.size)); ids[v] = i;
+  }
+  const N = sommets.size;
+  for (let v = 0; v < nv; v++) { // demi-arête opposée au sommet v
+    const t = v - (v % 3), a = ids[t + ((v + 1) % 3)], b = ids[t + ((v + 2) % 3)];
+    if (a === b) continue;
+    const c = a < b ? a * N + b : b * N + a, l = bords.get(c);
+    if (l === undefined) bords.set(c, v); else if (typeof l === 'number') bords.set(c, [l, v]); else l.push(v);
+  }
+  const face = (t) => { const o = t * 9, a = p[o + 3] - p[o], b = p[o + 4] - p[o + 1], c = p[o + 5] - p[o + 2], d = p[o + 6] - p[o], e = p[o + 7] - p[o + 1], f = p[o + 8] - p[o + 2]; return [b * f - c * e, c * d - a * f, a * e - b * d]; };
+  const vif = new Uint8Array(nv), sur = new Uint8Array(N), larg = new Float32Array(nv);
+  for (const l of bords.values()) {
+    if (typeof l === 'number') continue; // bord libre : raccord de bandes, pas une arête
+    const pareils = (v, u) => n[v * 3] * n[u * 3] + n[v * 3 + 1] * n[u * 3 + 1] + n[v * 3 + 2] * n[u * 3 + 2] > 0.64; // moins de 50° : filet, gorge douce, plat ou chanfrein, jamais poli
+    if (l.some((v, i) => l.some((u, j) => j > i && pareils(v, u)))) continue; // surface continue (ou deux tronçons bout à bout)
+    for (const v of l) {
+      const t = (v / 3) | 0, q = t * 3 + ((v + 1) % 3), r = t * 3 + ((v + 2) % 3), f = face(t), aire = Math.hypot(...f) || 1;
+      let ok = false;
+      for (const u of l) {
+        if (((u / 3) | 0) === t) continue;
+        const d = ((p[u * 3] - p[q * 3]) * f[0] + (p[u * 3 + 1] - p[q * 3 + 1]) * f[1] + (p[u * 3 + 2] - p[q * 3 + 2]) * f[2]) / aire;
+        if (d < -2e-5) ok = true; // convexe
+      }
+      if (ok) { vif[v] = 1; larg[v] = aire / (Math.hypot(p[r * 3] - p[q * 3], p[r * 3 + 1] - p[q * 3 + 1], p[r * 3 + 2] - p[q * 3 + 2]) || 1); sur[ids[q]] = sur[ids[r]] = 1; }
+    }
+  }
+  const ech = (d) => Math.min(1, (d * LOUPE) / 2) * 65535;
+  for (let t = 0; t < nv; t += 3) {
+    let libre = [0, 1, 2].filter((k) => !vif[t + k]);
+    for (let k = 0; k < 3; k++) if (vif[t + k]) { out[(t + ((k + 1) % 3)) * 4 + k] = out[(t + ((k + 2) % 3)) * 4 + k] = 0; out[(t + k) * 4 + k] = ech(larg[t + k]); }
+    for (let k = 0; k < 3 && libre.length; k++) { // sommet posé sur une arête que ce triangle ne borde pas
+      if (!sur[ids[t + k]] || vif[t + ((k + 1) % 3)] || vif[t + ((k + 2) % 3)]) continue;
+      const c = libre.pop(), face2 = vif[t + k] ? ech(larg[t + k]) : -1; // bande entre deux arêtes : vraie distance
+      for (let j = 0; j < 3; j++) out[(t + j) * 4 + c] = j === k ? 0 : face2 >= 0 ? face2 : ech(Math.hypot(p[(t + j) * 3] - p[(t + k) * 3], p[(t + j) * 3 + 1] - p[(t + k) * 3 + 1], p[(t + j) * 3 + 2] - p[(t + k) * 3 + 2]));
+    }
+  }
+}
+// Retouches du shader commun pour un outil neuf de quelques centimètres :
+const RETOUCHES = [
+  // ni rouille ni coulées ;
+  ['float tache = ', 'float tache = 0.0 * '], ['float coulee = ', 'float coulee = 0.0 * '],
+  // phosphate et acier restent satinés : le reflet garde un bord net ;
+  ['usRug = mix( usRug, 0.55, 0.6 * usV );', `usRug = mix( usRug, 0.36, 0.15 );
+  // paroi tournée vers l'axe de la pièce (alésage, fond de trou) : elle ne voit presque pas le ciel, elle reste sombre ;
+  float usCreux = smoothstep( 0.25, 0.8, - dot( normalize( sN.yz + 1e-5 ), normalize( sP.yz + 1e-5 ) ) ) * ( 1.0 - smoothstep( 0.6, 0.9, abs( sN.x ) ) );
+  diffuseColor.rgb *= 1.0 - 0.72 * usCreux; usRug = mix( usRug, 0.7, usCreux );`],
+  // poli d'arête : quelques touches de largeur inégale (0,1 à 0,4 mm), jamais un trait continu ;
+  ['float poli = ( 1.0 - smoothstep( 0.0, 0.006 + 0.012 * nM, dBord ) ) * usFace * usV;', `float usTou = usB( sP, sW, 37.0, 0.21 ) * 0.6 + usB( sP, sW, 121.0, 0.67 ) * 0.4;
+  float poli = smoothstep( 0.5, 0.72, usTou ) * ( 1.0 - smoothstep( 0.0, 0.0015 + 0.006 * usTou, dBord ) ) * usFace * usV;`],
+  ['vec3( 0.55, 0.54, 0.52 ), poli * 0.8 );', 'min( diffuseColor.rgb * 2.4 + 0.03, vec3( 0.5 ) ), poli * 0.6 );'],
+  ['usRug = mix( usRug, 0.2, poli );', 'usRug = mix( usRug, 0.26, poli * 0.6 );'],
+  // faces de bout (normale selon X) : stries d'outil concentriques autour de l'axe de la pièce.
+  ['vec2 uFX = sP.zy * sF,', 'float sRay = length( sP.yz ); vec2 sRad = sP.zy / max( sRay, 1e-5 );\nvec2 uFX = vec2( sRay * sF.x * 1.3, sP.y * sF.y * 0.25 ),'],
+  ['float sBlot = ', 'fX.rg = 0.5 + ( fX.r - 0.5 ) * sRad;\nfloat sBlot = '],
+];
+const usees = new Map();
+/** Matière d'une pièce : acier usé et un peu gras, de teinte et de lustre légèrement différents d'une pièce à l'autre. */
+function patine(m, graine) {
+  if (!(m.metalness >= 0.5) || m.map || m.transparent || SANS.test(m.name) || !m.userData.fin || m.userData.usee) return m;
+  const k = Math.abs(graine) % 4, c = `${m.uuid}|${k}`;
+  if (!usees.has(c)) {
+    const v = m.clone(), f = m.userData.fin; v.name = m.name;
+    v.color.multiplyScalar([1.0, 1.1, 0.92, 1.04][k]); v.roughness = m.roughness * [1, 0.9, 1.12, 1.05][k];
+    withFinish(v, typeof f === 'string' ? f : 'machined', { ...(typeof f === 'string' ? {} : f), usure: { v: [1, [0.3, 0.12, 0.45, 0.2][k], 0, 0.55] } });
+    // outil neuf : ni rouille ni coulées ; graisse et arêtes seulement
+    const avant = v.onBeforeCompile, cle = v.customProgramCacheKey();
+    v.onBeforeCompile = (sh) => {
+      avant(sh);
+      let f = sh.fragmentShader;
+      for (const [a, b] of RETOUCHES) { if (!f.includes(a)) console.warn('usure ITH : ligne introuvable', a); f = f.replace(a, b); }
+      sh.fragmentShader = f;
+    };
+    v.customProgramCacheKey = () => `${cle}-ith3`;
+    v.userData.usee = true;
+    usees.set(c, v);
+  }
+  return usees.get(c);
+}
+
 /** Groupe → un maillage par matière (moins d'appels de dessin). À faire pour chaque pièce avant api.part. */
 export function fondre(...objs) {
   const src = new THREE.Group(); src.add(...objs.flat(3).filter(Boolean)); src.updateMatrixWorld(true);
@@ -387,13 +516,20 @@ export function fondre(...objs) {
     if (!o.isMesh) return;
     if (o.material.map) { const c = o.clone(); c.matrix.copy(o.matrixWorld); c.matrix.decompose(c.position, c.quaternion, c.scale); out.add(c); return; }
     const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aUsure'].includes(k)) g.deleteAttribute(k);
     if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    const lisse = o.geometry.userData.sansAretes || o.geometry.index; // filets et sphères : pas d'arête à chercher
+    if (lisse && !g.attributes.aUsure) g.setAttribute('aUsure', new THREE.BufferAttribute(new Uint16Array(g.attributes.position.count * 4).fill(65535), 4, true));
     g.applyMatrix4(o.matrixWorld);
     if (!par.has(o.material)) par.set(o.material, []);
     par.get(o.material).push(g);
   });
-  for (const [m, l] of par) { const g = l.length === 1 ? l[0] : mergeGeometries(l, false); g.userData.edgeAngle = 40; out.add(new THREE.Mesh(g, m)); }
+  for (const [m, tout] of par) {
+    const nus = tout.filter((g) => !g.attributes.aUsure), l = tout.filter((g) => g.attributes.aUsure);
+    if (nus.length) { const g = nus.length === 1 ? nus[0] : mergeGeometries(nus, false); aretes(g); l.push(g); }
+    const g = l.length === 1 ? l[0] : mergeGeometries(l, false), p = g.attributes.position; g.userData = { edgeAngle: 40 };
+    out.add(new THREE.Mesh(g, patine(m, Math.round((p.getX(0) + p.getX(p.count >> 1)) * 3e3) + p.count / 3)));
+  }
   return out;
 }
 
@@ -404,10 +540,11 @@ export function fondre(...objs) {
  * de l'axe (ou de ordre), la rangée axe ('A') restant sur y = 0, les autres empilées au-dessus ou au-dessous selon la liste
  * (du haut vers le bas). suit : repère d'une pièce déjà ajoutée qu'on accompagne, avec dec: [dx, dy, dz] depuis elle.
  */
-export function eclate(api) {
+export function eclate(api, tourne = 0) { // tourne : l'outil entier roulé sur son axe (rad), pour montrer la même face que la planche
   const l = [];
   return {
     part(ref, obj, { rang = 'A', ordre = null, suit = null, dec = [0, 0, 0], ...opts } = {}) {
+      if (tourne) { const g = new THREE.Group(); g.add(obj); g.rotation.x = tourne; if (obj.userData.hasInterior) g.userData.hasInterior = true; obj = g; }
       obj.updateMatrixWorld(true);
       const e = { ref: String(ref), obj, rang, ordre, suit, dec, opts, b: new THREE.Box3().setFromObject(obj) };
       l.push(e);

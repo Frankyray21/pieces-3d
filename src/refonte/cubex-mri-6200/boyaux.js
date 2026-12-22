@@ -3,8 +3,9 @@
 // place (gauche) sert les stabilisateurs, la glissière, l'appui et l'extension du mât. Les orifices sont au dos des bancs, face à
 // face au milieu du plateau : de là, les boyaux du mât passent en nappe sur le peigne du cadre avant, les autres se couchent
 // sur la plaque, bridés.
-import { S, THREE, G, T, rr, ty, tz, vis, bloc, tourne, versAxe, V, PI, rad, C, MAT, mm, CONSOLE, consoleBas, consoleHaut, priseBanc, dirBanc, prisePompe, priseTete, priseAir, priseAvance, priseAppui, priseExtension, priseRetenue, priseCentreur, priseCollecteur, priseEau, priseTrans, priseTransP, priseTransT, PRISE_COFFRET, priseSortieAir, PLAQUE, POSE, COLLECTEUR } from './organes.js';
+import { S, THREE, G, T, ty, soud, vis, bloc, tourne, versAxe, V, PI, rad, C, MAT, mm, CONSOLE, consoleBas, consoleHaut, priseBanc, dirBanc, prisePompe, priseTete, priseAir, priseAvance, priseAppui, priseExtension, priseRetenue, priseCentreur, priseCollecteur, priseEau, priseTrans, priseTransP, priseTransT, PRISE_COFFRET, priseSortieAir, PLAQUE, POSE, COLLECTEUR } from './organes.js';
 import { prise, raccord, corde, gaine } from '../_commun/raccords.js';
+import { surLigne, sangle } from './sangle.js';
 import TRACES from './traces.js';
 
 const R4 = 0.0083, R5 = 0.009, R6 = 0.01;          // rayons extérieurs : 1/4 à 5/16, 3/8, 3/8 à 1/2 po
@@ -49,12 +50,19 @@ function peigne(x, l, y0, { ep = 0.02, m = 'zinc' } = {}) {
   for (const [z, y, r] of l) g.add(T(S.shell(r + 0.0028, r, ep, m, { axis: 'x', seg: 18 }), [x, y, z]), T(S.box(ep * 0.7, Math.max(0.002, y - r - y0), r * 0.9, m), [x, (y0 + y - r) / 2, z]));
   return g.add(vis([[x, y0, z0 + 0.009], [x, y0, z1 - 0.009]], 0.0079));
 }
-/** Lien : ruban noir serré autour d'un paquet de boyaux. */
-const lien = (p, d, R, L = 0.018) => { const g = G(S.shell(R + 0.0018, R, L, 'rubber', { seg: 20 })); versAxe(p, d).decompose(g.position, g.quaternion, g.scale); return G(g); };
 /** Bouchon mâle à six pans sur un orifice libre. */
 const bouchon = (q, r) => { const g = G(T(S.nut(2.5 * r, 0.9 * r, 'zinc'), [0, 0.45 * r, 0]), T(S.cyl(0.8 * r, 0.7 * r, 'zinc', { seg: 14 }), [0, 1.2 * r, 0])); versAxe(q.p, q.d).decompose(g.position, g.quaternion, g.scale); return G(g); };
 /** Bride double vissée à la plaque : deux colliers côte à côte sur une patte. */
 const bride = (x, z) => G(T(S.box(0.016, 0.0022, 0.07, 'zinc', { r: 0.0008 }), [x, HP + 0.0011, z]), ...[1, -1].flatMap((s) => [T(S.shell(R4 + 0.0024, R4 + 0.0002, 0.014, 'zinc', { axis: 'x', seg: 18 }), [x, HP + R4, z + s * 0.009]), T(S.nut(0.0095, 0.005, 'zinc'), [x, HP + 0.0045, z + s * 0.027])]));
+/** Collier à deux demi-coquilles sur garniture de caoutchouc, oreilles boulonnées, patin ; pied : du boyau vers la tôle. */
+function collierLarge({ p, d }, r, pied, { h = 0.004, m = 'zinc', sous = [] } = {}) {
+  const Yv = V(pied).normalize().negate(), X = d.clone(); Yv.addScaledVector(X, -Yv.dot(X)).normalize(); const L = 0.036;
+  const g = G(T(S.shell(r + 0.004, r - 0.0004, L + 0.008, 'rubber', { axis: 'x', seg: 30 }), [0, 0, 0]), T(S.shell(r + 0.0085, r + 0.0036, L, m, { axis: 'x', seg: 30 }), [0, 0, 0]), T(S.box(L + 0.012, h, 2 * r + 0.075, m, { r: 0.001 }), [0, -r - 0.004 - h / 2, 0]));
+  for (const z of [-1, 1]) g.add(T(S.box(L, 0.005, 0.03, m, { r: 0.001 }), [0, 0.0035, z * (r + 0.019)]), T(S.box(L, r + 0.004, 0.012, m, { r: 0.001 }), [0, -r / 2 - 0.001, z * (r + 0.014)]), vis([[0, 0.006, z * (r + 0.022)]], 0.0095));
+  if (sous.length) g.add(...sous);
+  g.applyMatrix4(new THREE.Matrix4().makeBasis(X, Yv, new THREE.Vector3().crossVectors(X, Yv)).setPosition(p));
+  return G(g);
+}
 const etiqueter = (m, [id, nom, de, a]) => { Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: a }); return m; };
 
 /**
@@ -95,8 +103,8 @@ function faisceau(lignes, r, A, B, { gaineDe = 0.06, gaineA = 0.94, ...o } = {})
 }
 /** Boyau entre deux prises : raccords aux deux bouts, corde pesante entre les deux, circuit étiqueté. */
 function simple(A, B, r, circuit, { versA = null, versB = null, raccordA = {}, raccordB = {}, mat = 'hose', matRaccord = 'zinc', radial = r > 0.0125 ? 12 : 8, pas = r > 0.0125 ? 2.1 : 3, ...o } = {}) {
-  const a = raccord(A, r, { vers: versA, mat: matRaccord, ...raccordA }), b = raccord(B, r, { vers: versB, mat: matRaccord, ...raccordB });
-  return G(etiqueter(gaine(ligne(circuit[0] + (circuit[4] || ''), a, b, r, o), r, mat, { radial, pas }), circuit), a.objet, b.objet);
+  const a = raccord(A, r, { vers: versA, mat: matRaccord, ...raccordA }), b = raccord(B, r, { vers: versB, mat: matRaccord, ...raccordB }), l = ligne(circuit[0] + (circuit[4] || ''), a, b, r, o);
+  const g = G(etiqueter(gaine(l, r, mat, { radial, pas }), circuit), a.objet, b.objet); g.userData.ligne = l; return g;
 }
 
 // ------------------------------------------------------------------ volumes que les boyaux contournent
@@ -155,34 +163,48 @@ export function boyauxMat() {
   g.add(peigne(XE, VE.ret.map((z) => [z, YE + 0.026, R4]), YE + 0.005), peigne(XE, [...VE.ext, ...VE.app].map((z) => [z, YE + 0.026, R6]), YE + 0.005), peigne(XE, VE.cen.map((z) => [z, YE + 0.026, R4]), YE + 0.005));
   CONSOLE.forEach(([x, z]) => g.add(traversee(mm([x, 1.985, z]), [0, 1, 0], R6)));
   // ---- platine → moteurs de rotation, en anse à gauche du mât (photo de la tête)
-  const dt = [...POUTRES, ...CHARIOT, ...TETE];
-  L.slice(0, 4).forEach(({ id, nom, t }, j) => {
-    const q = priseTete[t], z = q.p.z, dr = j > 1, k = j % 2;
-    g.add(simple(consoleHaut(j), q, R6, [id, nom, 'Platine de jonction du mât', dr ? 'Moteur de rotation droit' : 'Moteur de rotation gauche'], { versA: [0.8, 1, dr ? 0.1 : -0.2], versB: [0, 1, 0], via: [mm([0.1, 2.2 + (j % 2 ? 0 : 0.05), CONSOLE[j][1] + (dr ? 0.04 : -0.02)]), mm([0.34, dr ? 2.36 + k * 0.03 : 2.27 + k * 0.03, dr ? -0.24 : -0.36]), mm([0.6, dr ? 2.3 : 2.17, dr ? z - 0.1 : z - 0.03])], mou: 1.0, raide: 0.9, courbe: 22, boites: dt }));
+  // Rotation en 1/2 po, plus grosse que l'avance : une seule courbe, liée en paquet au-dessus de la platine, qui s'ouvre vers les
+  // moteurs et y redescend droit. Les deux du moteur droit passent par-dessus le joint tournant, un peu plus haut.
+  const RT = 0.0115, PQ = [[0.016, -0.016], [0.016, 0.016], [-0.016, -0.016], [-0.016, 0.016]], lt = L.slice(0, 4).map(({ id, nom, t }, j) => {
+    const q = priseTete[t], dr = j > 1, k = j % 2, [px, pz] = PQ[j], [cx, cz] = CONSOLE[j], z = q.p.z;
+    const m = simple(consoleHaut(j), q, RT, [id, nom, 'Platine de jonction du mât', dr ? 'Moteur de rotation droit' : 'Moteur de rotation gauche'], { versB: [0, 1, 0], fixe: true, mat: k ? C.boyauMat : 'hose', via: dr
+      ? [mm([0.03 + px, 2.27 - pz, -0.4 + pz]), mm([0.17 + px, 2.42 - pz, -0.345 + pz]), mm([0.36, 2.475 + k * 0.022, -0.14 + pz]), mm([0.52 + k * 0.012, 2.40 + k * 0.03, 0.08 + (z - 0.2) * 0.8]), mm([0.645, 2.2, z - 0.004])]
+      : [mm([0.03 + px, 2.27 - pz, -0.4 + pz]), mm([0.17 + px, 2.395 - pz, -0.355 + pz]), mm([0.36, 2.40 + k * 0.024, -0.3 + pz * 0.8]), mm([0.545 + k * 0.012, 2.26 + k * 0.03, z - 0.03]), mm([0.648, 2.08, z - 0.004])] });
+    g.add(m); return m.userData.ligne;
   });
+  g.add(sangle(lt.map((q) => [q, RT]), mm([0.045, 2.29, -0.39]), 0.024));
   // ---- platine → vérin d'avance
   g.add(simple(consoleHaut(4), priseAvance[1], R5, ['av-a', L[4].nom, 'Platine de jonction du mât', "Vérin d'avance, haut"], { versA: [0.8, 1, 0.25], versB: [0, 1, 0], via: [mm([0.13, 2.24, -0.29]), mm([0.17, 2.32, -0.14])], mou: 1.0, raide: 0.8, courbe: 20, boites: [...POUTRES, ...CHARIOT] }));
   g.add(simple(consoleHaut(5), priseAvance[0], R5, ['av-b', L[5].nom, 'Platine de jonction du mât', "Vérin d'avance, bas"], { versA: [0.35, 0.3, -1], versB: [0, 0, -1], via: [mm([0.03, 2.08, -0.58]), mm([0.09, 1.98, -0.6]), mm([0.12, 1.82, -0.6]), mm([0.12, 1.68, -0.6]), mm([0.13, 1.4, -0.54]), mm([0.16, 1.12, -0.36])], mou: 1.03, boites: [...POUTRES, ...CHARIOT] }));
   // ---- tables : plaque de retenue (deux vérins à gauche), fourrure de centrage (à droite)
+  // Retenue : bridée au flanc de la poutre gauche, puis couchée vers sa table. Centrage et bas de l'appui : sanglés au fût du vérin d'appui.
+  const cF = [0, 1].map((j) => [3.715 + j * 0.02, 0.86, -0.3435]), AP = [X0 - 0.07, 0.51], RS = 0.0505;
+  const cS = (k) => { const a = rad([82, 102, 126][k]), R = RS + 0.003 + (k === 2 ? R6 : R4); return [AP[0] + R * Math.cos(a), 0.8, AP[1] + R * Math.sin(a)]; };
+  g.add(bloc(3.70, 3.75, 0.848, 0.872, -0.3322, -0.3262, 'zinc', 0.0008), ...cF.map((c) => T(S.shell(R4 + 0.0026, R4, 0.02, 'zinc', { seg: 18 }), c)), vis([[3.725, 0.86, -0.3322]], 0.0079, { axis: '-z' }));
+  g.add(T(S.shell(RS + 0.0026, RS, 0.018, 'zinc', { seg: 40 }), [AP[0], 0.8, AP[1]]), ...[0, 1, 2].map((k) => T(S.shell((k === 2 ? R6 : R4) + 0.0026, k === 2 ? R6 : R4, 0.018, 'zinc', { seg: 18 }), cS(k))));
   ['a', 'b'].forEach((v, j) => {
     const q = te(priseRetenue(-1, j), priseRetenue(1, j).p.clone().sub(priseRetenue(-1, j).p), R4), V1 = v.toUpperCase(), id = `ret-${v}`, nom = `Plaque de retenue, voie ${V1}`, w = q.cote.d.clone().negate(); g.add(q.o);
-    g.add(simple(priseBanc(1, 1, v), q.axe, R4, [id, nom, `${fr}, tranche 2`, 'Table gauche, vérin de retenue'], { via: [dos(1, 1, v), [2.1, 0.93, 0.2 - j * 0.02], [2.4, 0.97, 0.1 - j * 0.018], [XP, Y2 - 0.006, VOIE.ret[1 - j] - 0.012], [XE, YE + 0.026, VE.ret[j]], [3.4, 1.1, -0.6 - j * 0.02], [3.68, 1.0, -0.64 - j * 0.02], [3.95, 0.82, -0.5], [4.09, 0.68, -0.28 + j * 0.03]], colliers: [[XP, Y2 - 0.006, VOIE.ret[1 - j] - 0.012], [XE, YE + 0.026, VE.ret[j]]], mou: 1.005, boites: AVANT }));
+    g.add(simple(priseBanc(1, 1, v), q.axe, R4, [id, nom, `${fr}, tranche 2`, 'Table gauche, vérin de retenue'], { via: [dos(1, 1, v), [2.1, 0.93, 0.2 - j * 0.02], [2.4, 0.97, 0.1 - j * 0.018], [XP, Y2 - 0.006, VOIE.ret[1 - j] - 0.012], [XE, YE + 0.026, VE.ret[j]], [3.34, 1.06, -0.44 - j * 0.012], [3.52, 1.03, -0.425 - j * 0.004], [3.66, 0.985, -0.372 - j * 0.004], cF[j], [3.74 + j * 0.02, 0.68, -0.35], [3.83 + j * 0.02, 0.555, -0.37 + j * 0.012], [3.95, 0.515, -0.345 + j * 0.02]], versB: [-0.8, 0.1, -0.6], colliers: [[XP, Y2 - 0.006, VOIE.ret[1 - j] - 0.012], [XE, YE + 0.026, VE.ret[j]], cF[j]], mou: 1.005, boites: AVANT }));
     g.add(simple(q.cote, priseRetenue(1, j), R4, [id, nom, 'Vérin de retenue intérieur', 'Vérin de retenue extérieur', '-pont'], { versB: w, mou: 1.02 }));
-    g.add(simple(priseBanc(1, 3, v), priseCentreur(j), R4, [`cen-${v}`, `Fourrure de centrage, voie ${V1}`, `${fr}, tranche 4`, 'Table droite, vérin de centrage'], { via: [dos(1, 3, v), [2.12, 1.0, 0.25 - j * 0.02], [2.4, 1.0, 0.2 - j * 0.018], [XP, Y1, VOIE.cen[j]], [XE, YE + 0.026, VE.cen[j]], [3.35, 1.09, 0.66 - j * 0.02], [3.66, 0.95, 0.68 - j * 0.02], [3.86, 0.78, 0.6 - j * 0.02], [4.05, 0.68, 0.42 - j * 0.02], [4.19, 0.64, 0.27 - j * 0.03]], colliers: [[XP, Y1, VOIE.cen[j]], [XE, YE + 0.026, VE.cen[j]]], mou: 1.005, boites: AVANT }));
+    g.add(simple(priseBanc(1, 3, v), priseCentreur(j), R4, [`cen-${v}`, `Fourrure de centrage, voie ${V1}`, `${fr}, tranche 4`, 'Table droite, vérin de centrage'], { via: [dos(1, 3, v), [2.12, 1.0, 0.25 - j * 0.02], [2.4, 1.0, 0.2 - j * 0.018], [XP, Y1, VOIE.cen[j]], [XE, YE + 0.026, VE.cen[j]], [3.33, 1.09, 0.56 + j * 0.018], [3.52, 1.05, 0.592 + j * 0.012], cS(j ? 1 : 0), [3.665 + j * 0.02, 0.64, 0.64], [3.74 + j * 0.02, 0.53, 0.628], [3.86 + j * 0.01, 0.465, 0.545 - j * 0.012], [4.0, 0.443, 0.43 - j * 0.02]], versB: [-0.75, 0.1, 0.66], colliers: [[XP, Y1, VOIE.cen[j]], [XE, YE + 0.026, VE.cen[j]], cS(j ? 1 : 0)], mou: 1.005, boites: AVANT }));
     // ---- banc de mise en place → vérin d'extension et vérin d'appui du mât
     const col = (n) => [[XP, Y1, VOIE[n][j]], [XE, YE + 0.026, VE[n][j]]], [e0, e1] = col('ext'), [a0, a1] = col('app');
     g.add(simple(priseBanc(0, 5, v), priseExtension[j], R6, [`ext-${v}`, `Extension du mât, voie ${V1}`, `${ms}, tranche 6`, "Vérin d'extension du mât"], { versB: j ? [-1, 0, 0] : [0, 1, 0], via: [dos(0, 5, v), [2.2, 1.03, -0.16 + j * 0.02], [2.42, 1.0, -0.08 + j * 0.02], e0, e1, ...(j ? [[3.25, 1.2, 0.54]] : [[3.38, 1.1, 0.58], [3.47, 1.0, 0.585]])], colliers: [e0, e1], mou: 1.005, boites: AVANT }));
     g.add(simple(priseBanc(0, 4, v), priseAppui[j], R6, [`app-${v}`, `Vérin d'appui, voie ${V1}`, `${ms}, tranche 5`, "Vérin d'appui du mât"], j
       ? { versB: [0, 0, 1], via: [dos(0, 4, v), [2.2, 0.97, -0.14], [2.42, 0.98, -0.02], a0, a1, [3.4, 1.12, 0.62], [3.62, 1.35, 0.6], [3.646, 1.6, 0.58], [3.646, 2.5, 0.58], [3.66, 2.85, 0.635], [3.74, 3.0, 0.63]], colliers: [a0, a1, mm([-0.07, 1.55, 0.5715]), mm([-0.07, 2.4, 0.5715])], mou: 1.003, boites: AVANT }
-      : { versB: [0, 0, 1], via: [dos(0, 4, v), [2.2, 0.97, -0.16], [2.42, 0.98, -0.04], a0, a1, [3.35, 1.09, 0.64], [3.62, 0.9, 0.71], [3.76, 0.56, 0.72]], colliers: [a0, a1], mou: 1.005, boites: AVANT }));
+      : { versB: [0, 0, 1], via: [dos(0, 4, v), [2.2, 0.97, -0.16], [2.42, 0.98, -0.04], a0, a1, [3.32, 1.12, 0.5], [3.48, 1.13, 0.585], [3.585, 1.0, 0.59], cS(2), [3.63, 0.62, 0.63], [3.66, 0.46, 0.668], [3.735, 0.385, 0.665]], colliers: [a0, a1, cS(2)], mou: 1.005, boites: AVANT }));
   });
   for (const y of [1.55, 2.4]) g.add(T(S.shell(0.0545, 0.0506, 0.014, 'zinc', { seg: 40 }), mm([-0.07, y, 0.51])), T(S.shell(R6 + 0.003, R6, 0.014, 'zinc', { seg: 18 }), mm([-0.07, y, 0.5715])));
   // ---- air comprimé : arrivée sur la plaque → anneau de la platine 23 → joint tournant de la tête (boucle grise)
   // La boucle grise part de la sortie du filtre à air (F11 rep. 7), longe le bord gauche de la plaque, puis monte au mât (départ supposé)
-  const cAir = mm([-0.17, 1.58, -0.368]), bA = [[1.15, HP + 0.024, -0.8], [1.98, HP + 0.024, -0.8]];
-  g.add(simple(priseSortieAir(), priseAir(), 0.024, ['air', 'Air comprimé', 'Filtre à air du réservoir', 'Joint tournant de la tête'], { mat: C.air, via: [[0.52, 1.1, -0.72], [0.68, 0.87, -0.79], [0.85, 0.84, -0.8], ...bA, [2.3, 0.85, -0.8], [2.55, 0.98, -0.8], [2.8, 1.06, -0.84], [3.08, 1.03, -0.8], [3.34, 1.1, -0.66], mm([-0.23, 1.34, -0.42]), cAir, mm([-0.13, 1.83, -0.47]), mm([-0.075, 1.985, -0.56]), mm([-0.03, 2.2, -0.62]), mm([0.17, 2.45, -0.68]), mm([0.5, 2.26, -0.6])], mou: 1.015, radial: 16, courbe: 11, boites: [...AVANT, ...CHARIOT], colliers: [...bA, cAir, mm([-0.075, 1.985, -0.56])], raide: 0.3 }));
-  for (const [x, , z] of bA) g.add(peigne(x, [[z, HP + 0.024, 0.024]], HP + 0.0022));
-  g.add(T(S.shell(0.0275, 0.0243, 0.03, 'zinc', { seg: 26 }), cAir), bloc(cAir[0] - 0.012, cAir[0] + 0.012, cAir[1] - 0.015, cAir[1] + 0.015, -0.346, -0.325, 'zinc'));
+  // À plat sur la plaque dans deux colliers, il monte d'un trait au coin du cadre avant, bridé là, puis rejoint l'anneau de la platine
+  // par l'extérieur du faisceau et retombe d'une seule arche sur le joint tournant.
+  const RA = 0.024, yA = HP + RA + 0.0105, bA = [[1.12, yA, -0.785], [1.95, yA, -0.785]], bC = [2.76, 1.13, -0.79], bM = mm([-0.075, 1.985, -0.56]);
+  const air = simple(priseSortieAir(), priseAir(), RA, ['air', 'Air comprimé', 'Filtre à air du réservoir', 'Joint tournant de la tête'], { mat: C.air, fixe: true, via: [[0.52, 1.1, -0.715], [0.66, 0.89, -0.765], [0.84, yA + 0.004, -0.785], [0.98, yA, -0.785], ...bA, [2.12, yA + 0.004, -0.785], [2.32, 0.862, -0.787], [2.54, 1.01, -0.79], bC, [2.98, 1.185, -0.782], [3.22, 1.27, -0.75], [3.43, 1.43, -0.69], [3.57, 1.73, -0.615], bM, mm([-0.052, 2.13, -0.563]), mm([0.03, 2.33, -0.575]), mm([0.19, 2.44, -0.56]), mm([0.36, 2.39, -0.5]), mm([0.47, 2.21, -0.4])], radial: 16 });
+  g.add(air); const lA = air.userData.ligne;
+  for (const c of bA) g.add(collierLarge(surLigne(lA, c), RA, [0, -1, 0]));
+  // Chaise soudée sur la traverse haute du cadre avant : selle dans l'axe du boyau, deux joues jusqu'à la traverse (forme supposée)
+  { const q = surLigne(lA, bC), y = -RA - 0.008; g.add(collierLarge(q, RA, [0, -1, 0], { sous: [bloc(-0.03, 0.03, y - 0.008, y, -0.066, 0.066, 'red', 0.001), ...[-1, 1].flatMap((k) => [bloc(-0.026, 0.026, y - 0.055, y - 0.006, k * 0.04 - 0.004, k * 0.04 + 0.004, 'red', 0.001), soud([[-0.025, y - 0.0095, k * 0.046], [0.025, y - 0.0095, k * 0.046]], 0.006)])] })); }
   return g;
 }
 
@@ -204,11 +226,13 @@ export function boyauxRaccordement({ RESERVOIR: RS, STABILISATEURS: ST, GLISSIER
   [['gauche', 'a', 0.34], ['droite', 'b', -0.34]].forEach(([k, v, z]) => { const c = [2.4, HP + R4, z > 0 ? 0.1 : -0.13]; g.add(simple(priseBanc(0, 1, v), GLS[k], R4, [`gli-${v}`, `Translation du mât, voie ${v.toUpperCase()}`, `${ms}, tranche 2`, 'Vérin de translation de la glissière'], { via: z > 0 ? [dos(0, 1, v, 0.1, 0.04), [2.12, 0.8, -0.13], c, [2.55, 0.83, 0.3], [2.7, 0.88, 0.4]] : [dos(0, 1, v, 0.1, 0.04), [2.2, 0.79, -0.2], c, [2.55, 0.81, -0.3], [2.7, 0.88, -0.4]], colliers: [c], mou: 1.0, boites: PLATEAU })); });
   // ---- stabilisateurs : une tranche par vérin
   const st = (k, i, nom, via, vers, col = () => []) => ['haut', 'bas'].forEach((h, j) => {
-    const dst = ST[k][h]; g.add(simple(priseBanc(0, i, j ? 'b' : 'a'), dst, R4, [`stab-${k}-${h}`, `Stabilisateur ${nom}, ${j ? 'montée' : 'descente'}`, `${ms}, tranche ${i + 1}`, `Vérin stabilisateur ${nom}`], { versB: vers, via: [dos(0, i, j ? 'b' : 'a', 0.1, 0.04), ...via(j)], colliers: col(j), mou: 1.0, boites: PLATEAU }));
+    const dst = ST[k][h]; g.add(simple(priseBanc(0, i, j ? 'b' : 'a'), dst, R4, [`stab-${k}-${h}`, `Stabilisateur ${nom}, ${j ? 'montée' : 'descente'}`, `${ms}, tranche ${i + 1}`, `Vérin stabilisateur ${nom}`], { versB: j && k.startsWith('avant') ? [0, 1, 0] : vers, via: [dos(0, i, j ? 'b' : 'a', 0.1, 0.04), ...via(j)], colliers: col(j), mou: 1.0, boites: PLATEAU, fixe: j === 1 && k.startsWith('avant') }));
   });
+  // Avant : les deux boyaux vont ensemble, au-dessus de la chenille, au vérin ; celui du bas tombe droit derrière le fût, dehors, sur un coude.
+  const avant = (s, j) => (j ? [[2.58, 0.803, s * 0.82], [2.69, 0.822, s * 0.95], [2.785, 0.795, s * 1.028], [2.829, 0.72, s * 1.046], [2.838, 0.58, s * 1.037], [2.8385, 0.48, s * 1.035]] : [[2.6, 0.803, s * 0.85], [2.7, 0.845, s * 0.985]]);
   const zD = (j) => -0.171 - j * 0.018, zG = (j) => 0.132 + j * 0.018;
-  st('avantD', 0, 'avant gauche', (j) => [[2.2, 0.79, -0.21 - j * 0.018], [2.4, HP + R4, zD(j)], [2.5, 0.79, -0.42 + j * 0.018], [2.6, 0.8, -0.85 + j * 0.02], ...(j ? [[2.68, 0.72, -0.98], [2.7, 0.45, -1.02]] : [[2.7, 0.83, -0.99]])], null, (j) => [[2.4, HP + R4, zD(j)]]);
-  st('avantG', 2, 'avant droit', (j) => [[2.14, 0.8, -0.1 + j * 0.018], [2.4, HP + R4, zG(j)], [2.47, 0.79, 0.45], [2.58, 0.8, 0.84 - j * 0.02], ...(j ? [[2.68, 0.72, 0.98], [2.7, 0.45, 1.02]] : [[2.7, 0.83, 0.99]])], null, (j) => [[2.4, HP + R4, zG(j)]]);
+  st('avantD', 0, 'avant gauche', (j) => [[2.2, 0.79, -0.21 - j * 0.018], [2.4, HP + R4, zD(j)], [2.5, 0.79, -0.42 + j * 0.018], ...avant(-1, j)], null, (j) => [[2.4, HP + R4, zD(j)]]);
+  st('avantG', 2, 'avant droit', (j) => [[2.14, 0.8, -0.1 + j * 0.018], [2.4, HP + R4, zG(j)], [2.47, 0.79, 0.45], ...avant(1, j)], null, (j) => [[2.4, HP + R4, zG(j)]]);
   g.add(peigne(2.4, [-0.189, -0.171, -0.13].map((z) => [z, HP + R4, R4]), HP + 0.0022), peigne(2.4, [0.1, 0.132, 0.15].map((z) => [z, HP + R4, R4]), HP + 0.0022));
   const attache = (s) => [0.345, 0.655, s * 0.6905];   // le boyau du bas est lié au fût du vérin
   const tour = (s, j) => (j ? [[0.7, 0.8, s * 0.745], [0.58, 0.815, s * 0.745], [0.44, 0.78, s * 0.735], attache(s), [0.265, 0.45, s * 0.68]] : [[0.7, 0.8, s * 0.735], [0.6, 0.83, s * 0.74], [0.42, 0.82, s * 0.76], [0.27, 0.76, s * 0.775]]);

@@ -7,7 +7,7 @@ import { prise } from '../_commun/raccords.js';
 export const SOL = 0.02;                       // le modèle de type est relevé de 20 mm dans la vue d'ensemble
 const DEG = Math.PI / 180;
 export const POSE = {
-  bascule: 20 * DEG,                           // inclinaison totale du mât (le haut vers la machine)
+  bascule: 28 * DEG,                           // inclinaison totale du mât (le haut vers la machine)
   cote: 0.2,                                   // support poussé vers la droite sur sa glissière
   chariot: -0.615,                             // tête au bas de la course du vérin d'avance
   monte: -0.012,                               // mât descendu dans sa table d'extension ; le vérin d'appui porte au sol
