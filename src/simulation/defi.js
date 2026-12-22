@@ -282,6 +282,7 @@ export function installerDefi(racine) {
     };
     avant.suivi?.click();
     D.mettrePause(true);
+    D.carte?.(true);
     racine.classList.add('defi-actif');
     couche = document.createElement('div');
     couche.className = 'df';
@@ -302,6 +303,7 @@ export function installerDefi(racine) {
     racine.classList.remove('defi-actif');
     if (D && avant) {
       D.mettrePause(avant.pause);
+      D.carte?.(false);
       if (avant.cible) D.sc.allerA(avant.pos, avant.cible, false, 1);
       else D.allerVue(D.m.vues[D.m.vueDepart]);
       if (avant.suivi?.getAttribute('aria-pressed') === 'false') avant.suivi.click();

@@ -267,6 +267,7 @@ export function installerJeu(racine) {
     cycle = { points: 0, terminees: 0, quizBons: 0, quizTotal: 0, badges: [] };
     pauseAvant = S.enPause();
     S.mettrePause(true);
+    S.carte?.(true);
     focusAvant = document.activeElement;
     const nomM = MACHINES[id]?.modele || MACHINES[id]?.titre || '';
     bilan.innerHTML = `
@@ -291,7 +292,7 @@ export function installerJeu(racine) {
   function fermerBilan() {
     if (bilan.hidden) return;
     bilan.hidden = true;
-    if (S) S.mettrePause(pauseAvant);
+    if (S) { S.mettrePause(pauseAvant); S.carte?.(false); }
     if (focusAvant?.isConnected) focusAvant.focus(); else racine.querySelector('#lecture')?.focus();
   }
   bilan.addEventListener('click', (ev) => {

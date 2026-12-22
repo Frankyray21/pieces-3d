@@ -66,6 +66,8 @@ export function creerVoix() {
   return {
     surDisponible,
     get actif() { return actif; },
+    /** Vrai tant qu'il reste quelque chose à dire. */
+    get parle() { return !!enCours || file.length > 0; },
     basculer(on = !actif) { actif = on && !!voix; if (!actif) taire(); return actif; },
     /** Lit le texte (coupe la lecture précédente). */
     dire(texte) {

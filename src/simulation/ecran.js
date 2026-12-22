@@ -623,9 +623,18 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- affichage de l'étape
 
   let etapeAff = -1;
+  // Question du quiz, défi ou bilan à l'écran : la voix se tait, et l'étape qui vient est lue une fois la carte fermée.
+  let carteOuverte = false, etapeADire = false;
   function direEtape() {
+    etapeADire = carteOuverte;
+    if (carteOuverte) return;
     const E = m.etapes[m.etape];
     voix.dire(`${E.titre}. ${E.texte}`);
+  }
+  function carte(on) {
+    carteOuverte = on || !carteQuiz.hidden;
+    if (on) { etapeADire ||= voix.parle; voix.taire(); } // (lecture coupée : reprise du début de l'étape)
+    else if (etapeADire) direEtape();
   }
   function majEtape() {
     etapeAff = m.etape;
@@ -813,6 +822,7 @@ function monter(app, id, options, relancer) {
     $('#quizSuite').hidden = true;
     $('#quizPasser').hidden = false;
     carteQuiz.hidden = false;
+    carte(true);
     $('#quizChoix button').focus();
   }
   $('#quizChoix').addEventListener('click', (ev) => {
@@ -830,7 +840,7 @@ function monter(app, id, options, relancer) {
     $('#quizPasser').hidden = true;
     $('#quizSuite').focus();
   });
-  const fermerQuiz = () => { if (carteQuiz.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true }); carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; };
+  const fermerQuiz = () => { if (carteQuiz.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true }); carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; carte(false); };
   $('#quizSuite').addEventListener('click', fermerQuiz);
   $('#quizPasser').addEventListener('click', fermerQuiz);
   // essais automatisés : poser la question k de la fin de l'étape i ; rang affiché de la bonne réponse
@@ -964,6 +974,7 @@ function monter(app, id, options, relancer) {
     enPause: () => pause,
     // (une pause de plus, bilan ou défi, garde l'attente du pas à pas : « Continuer » reprend l'étape au lieu de la sauter)
     mettrePause(on) { pause = !!on; if (!pause) enAttente = false; majLecture(); },
+    carte, // une carte s'ouvre par-dessus l'écran ou se referme : la voix se tait pendant ce temps
     aller, vue, allerVue,
     get demo() { return demo; },
     get coupe() { return coupe; },
