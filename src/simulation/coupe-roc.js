@@ -267,7 +267,7 @@ export function creerRoc(ctx) {
   vec2 uvG = vMapUv * ${(1 / GRANDE).toFixed(4)};
   float gA = texture2D( grandeRoc, uvG ).r, gB = texture2D( grandeRoc, uvG * 3.0 + vec2( 0.37, 0.61 ) ).r;
   float gC = texture2D( grandeRoc, uvG + vec2( 0.53, 0.19 ) ).r - 0.5;
-  diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.333 ) ) * 0.35 + 0.075 ), diffuseColor.rgb, 0.6 ); // cristaux adoucis : la roche autour reste un fond, la carotte se détache
+  diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.333 ) ) * 0.4 + 0.07 ), diffuseColor.rgb, 0.4 ); // cristaux adoucis : la roche autour reste un fond, la carotte se détache
   diffuseColor.rgb *= ( 0.91 + 0.12 * gA + 0.06 * gB ) * vec3( 1.0 + 0.06 * gC, 1.0, 1.0 - 0.06 * gC );
 }
 #endif`);
