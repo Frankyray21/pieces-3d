@@ -55,7 +55,7 @@ const P01 = (api) => {
   api.part(12, api.sub('P07'), [0, 0.6, 0]);
   p(11, grp(bte(XC0 + 0.01, YC1 + 0.001, 0.6, XC0 + 0.09, YC1 + 0.005, 0.71, 'rouge', 0.001), bte(XC0 + 0.018, YC1 + 0.005, 0.625, XC0 + 0.072, YC1 + 0.026, 0.685, 'rouge', 0.003), boulons([[XC0 + 0.075, YC1 + 0.005, 0.612], [XC0 + 0.075, YC1 + 0.005, 0.698]], 0.0079, 0.015, 'y')), [-0.15, 0.4, 0]);
   p(15, grp(cintre([[XC0 + 0.09, 1.5, ZC + 0.002], [XC0 + 0.09, 1.5, ZC - 0.075], [XC0 + 0.09, 0.88, ZC - 0.075], [XC0 + 0.09, 0.88, ZC + 0.002]], 0.0205, 'vertMenthe', 0.05), ...[0.88, 1.5].map((y) => S.ring(0.034, 0.02, 0.006, M('vertMenthe'), { axis: 'z', pos: [XC0 + 0.09, y, ZC - 0.004] }))), [-0.35, 0, -0.2]);
-  p(27, grp(S.shell(0.052, 0.049, 0.32, M('rouge'), { pos: [-1.0, YH + 0.19, 0.2], seg: 32 }).rotateZ(0).translateX(0), S.plate(0.17, 0.17, 0.005, M('rouge'), { r: 0.01, holes: [[0, 0, 0.05]] }).translateX(-0.985).translateY(YH + 0.004).translateZ(0.2)), [0, 0.65, -0.1]);
+  p(27, grp(S.shell(0.052, 0.049, 0.32, M('rouge'), { pos: [-1.012, YH + 0.18, 0.2], seg: 32 }).rotateZ(0.156), S.plate(0.17, 0.17, 0.005, M('rouge'), { r: 0.01, holes: [[0, 0, 0.05]] }).translateX(-0.985).translateY(YH + 0.004).translateZ(0.2)), [0, 0.65, -0.1]);
   p(8, grp(S.lathe([[0.066, YH + 0.006], [0.07, YH + 0.006], [0.07, YH + 0.014], [0.06, YH + 0.02], [0.063, YH + 0.028], [0.054, YH + 0.034], [0.057, YH + 0.042], [0.053, YH + 0.046], [0.05, YH + 0.046]], M('rubber'), { seg: 36, pos: [-0.99, 0, 0.2] })), [0, 0.45, -0.15]);
   // 20 : coupe-batterie dans l'ouverture du flanc droit ; 22 : équerre de l'arrêt d'urgence du flanc gauche
   p(20, grp(bte(-0.79, 0.775, 0.66, -0.64, 0.95, 0.664, 'zinc', 0.001), bte(-0.75, 0.82, 0.664, -0.68, 0.9, 0.692, 'plastic', 0.004), S.lathe([[0, 0], [0.018, 0], [0.018, 0.008], [0.008, 0.01], [0.008, 0.018], [0, 0.018]], M('red'), { axis: 'z', seg: 28, pos: [-0.715, 0.86, 0.692] }), bte(-0.722, 0.835, 0.702, -0.708, 0.885, 0.712, 'red', 0.003)), [0, 0, 0.55]);
@@ -107,5 +107,5 @@ export default { P01, P02, P03, P04, P05, P06, P07, P08, P09, P10, P11, P12, P13
 export const refonte = {
   date: '2026-12-22',
   sources: 'photos de la machine (vues de côté, de face, arrière et détails), nomenclature du manuel de pièces DA201, fiche publique du Hiab T-CLX 018',
-  usure: { vue: 'P01', options: { neuve: true, solY: 0 } },
+  usure: { vue: 'P01', options: { neuve: true, solY: 0, poussiere: 0.25 } },
 };

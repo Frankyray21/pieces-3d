@@ -64,7 +64,7 @@ function refroidisseur() {
   const x0 = XC0, x1 = XC1, z0 = ZC, z1 = ZM + 0.003, y0 = 0.802, y1 = YC1, t = 0.004, cz = (z0 + z1) / 2, cy = 1.175, R = 0.243, g = [];
   // face arrière : cadre à bord rond, rosace ajourée en fentes, trois pastilles pleines en biais
   g.push(tole('zy', rect(z0, y0, z1, y1, 0.012), x0, t, 'rouge', [cercle(cz, cy, R, 72)]));
-  const fa = at(grp(fentes([cercle(0, 0, R + 0.002, 72)], { pasY: 0.0132, plein: 0.0058, pasX: 0.034 })), [x0 - 0.0008, cy, cz], [0, -Math.PI / 2, 0]); g.push(fa);
+  const fa = at(grp(fentes([cercle(0, 0, R + 0.002, 72)], { e: 0.0015, pasY: 0.0132, plein: 0.004, pasX: 0.034 })), [x0 - 0.0008, cy, cz], [0, -Math.PI / 2, 0]); g.push(fa);
   for (const k of [-1, 0, 1]) g.push(cyl(0.069, 0.003, 'rouge', 'x', [x0 - 0.001, cy + k * 0.076, cz + k * 0.142], { seg: 48 }));
   // caisson : dessus, dessous, joue gauche, arêtes arrondies ; flanc droit ajouré « MRI »
   g.push(bte(x0, y1 - t, z0, x1, y1, z1, 'rouge', 0.0015), bte(x0, y0, z0, x1, y0 + t, z1, 'rouge'), bte(x0, y0, z0, x1, y1, z0 + t, 'rouge', 0.0015), ...[z0 + 0.004, z1 - 0.004].map((z) => S.rod([x0 + 0.004, y1 - 0.004, z], [x1, y1 - 0.004, z], 0.0055, M('rouge'))), S.rod([x0 + 0.002, y1 - 0.004, z0 + 0.004], [x0 + 0.002, y1 - 0.004, z1 - 0.004], 0.0055, M('rouge')));
@@ -73,8 +73,11 @@ function refroidisseur() {
   for (const c of 'MRI') { const L = LETTRES[c]; polys.push([L.c.map(([a, b]) => [x + a * K * 0.86, b * H]), L.t && L.t.map(([a, b]) => [x + a * K * 0.86, b * H])]); x += L.l * K * 0.86 + 0.026; }
   const dx = (x1 - x0 - x) / 2 + 0.01 - 0.095, tr = polys.map(([c]) => c.map(([a, b]) => [xl + dx + a, yl + b]));
   g.push(tole('xy', rect(x0, y0, x1, y1, 0.008), z1 + t / 2, t, 'rouge', tr));
-  const gr = fentes(tr, { pasY: 0.0125, plein: 0.0058, pasX: 0.034 }); gr.position.z = z1 + t - 0.0006; g.push(gr);
+  const gr = fentes(tr, { e: 0.0012, pasY: 0.0125, plein: 0.0034, pasX: 0.034 }); gr.position.z = z1 + t - 0.0006; g.push(gr);
   const trou = polys[1][1].map(([a, b]) => [xl + dx + a, yl + b]); g.push(tole('xy', trou, z1 + t / 2 + 0.0002, t, 'rouge'));
+  // garniture intérieure sombre et fond avant du caisson
+  g.push(bte(x1 - 0.004, y0, z0, x1, y1, z1, 'noirChassis'), bte(x0 + 0.005, y0 + t, z0 + t, x1 - 0.004, y1 - t - 0.001, z0 + t + 0.002, 'noirChassis'), bte(x0 + 0.005, y1 - t - 0.007, z0 + t, x1 - 0.004, y1 - t - 0.005, z1 - 0.002, 'noirChassis'), bte(x0 + 0.005, y0 + t, z0 + t, x1 - 0.004, y0 + t + 0.002, z1 - 0.002, 'noirChassis'),
+    bte(x0 + 0.28, 1.0, z1 - 0.05, x1 - 0.005, 1.35, z1 - 0.048, 'noirChassis'), bte(x0 + 0.01, 1.0, z1 - 0.012, x0 + 0.2, 1.35, z1 - 0.01, 'noirChassis'));
   // faisceau, buse, ventilateur visible derrière la rosace
   g.push(bte(x0 + 0.2, y0 + 0.03, z0 + 0.03, x0 + 0.27, y1 - 0.03, z1 - 0.03, 'noirChassis'), ...Array.from({ length: 26 }, (_, i) => bte(x0 + 0.198, y0 + 0.045 + i * 0.0255, z0 + 0.04, x0 + 0.2, y0 + 0.049 + i * 0.0255, z1 - 0.04, 'castAlu')));
   g.push(S.shell(R + 0.015, R + 0.011, 0.07, M('noirChassis'), { axis: 'x', pos: [x0 + 0.15, cy, cz], seg: 48 }), cyl(0.05, 0.05, 'zinc', 'x', [x0 + 0.13, cy, cz]));
@@ -220,7 +223,7 @@ export const P28 = (api) => {
   // --- boîte de jonction de la grue, poste de translation et son capot
   p(35, grp(bte(-0.68, YH + 0.004, 0.02, -0.56, YH + 0.1, 0.16, 'grey', 0.006), bte(-0.685, YH + 0.094, 0.015, -0.555, YH + 0.108, 0.165, 'grey', 0.004), boulons([[-0.672, 0.028], [-0.568, 0.028], [-0.672, 0.152], [-0.568, 0.152]].map(([x, z]) => [x, YH + 0.108, z]), 0.005, 0.01, 'y'), cyl(0.012, 0.024, 'plastic', 'x', [-0.545, YH + 0.05, 0.09], { seg: 6 }), boyau([[-0.54, YH + 0.05, 0.09], [-0.5, YH + 0.045, 0.1], [-0.44, YH + 0.012, 0.13], [-0.39, YH - 0.04, 0.16], [-0.378, 1.42, 0.19], [-0.375, 1.2, 0.2]], 0.0075)), [0, 0.4, 0]);
   p(37, grp(bte(-1.075, 1.6, -0.36, -1.01, 1.665, -0.07, 'galva', 0.003), bte(-1.045, YH, -0.33, -1.035, 1.605, -0.1, 'galva', 0.001), ...[0, 1, 2, 3].map((i) => grp(S.ring(0.0145, 0.009, 0.006, M('zinc'), { axis: 'x', seg: 6, pos: [-1.078, 1.633, -0.32 + i * 0.07] }), S.lathe([[0, 0], [0.011, 0], [0.0135, 0.006], [0.0125, 0.02], [0, 0.022]], M('redDark'), { axis: '-x', seg: 24, pos: [-1.08, 1.633, -0.32 + i * 0.07] })))), [-0.25, 0.4, 0]);
-  p(44, grp(bte(-1.09, 1.668, -0.368, -1.0, 1.671, -0.062, 'rougeMRI', 0.001), bte(-1.003, 1.6, -0.368, -1.0, 1.671, -0.062, 'rougeMRI', 0.001)), [-0.1, 0.6, 0]);
+  p(44, grp(bte(-1.09, 1.668, -0.368, -1.0, 1.671, -0.062, 'rouge', 0.001), bte(-1.003, 1.6, -0.368, -1.0, 1.671, -0.062, 'rouge', 0.001)), [-0.1, 0.6, 0]);
   // --- marquages : flanc gauche « DA201 » et « SANDVIK », plaque des leviers de grue, étiquettes
   const g0 = (o, x, y, z) => at(grp(o), [x, y, z], [0, Math.PI, 0]);
   p(46, grp(g0(texte(0.2, 0.062, 'DA201', { police: '900 {h}px Impact, "Arial Narrow", Arial, sans-serif', etire: 1.25 }), -0.975, 1.28, -ZM - 0.0052), g0(texte(0.53, 0.086, 'SANDVIK', { police: '900 {h}px Arial, Helvetica, sans-serif', etire: 1.3 }), -0.765, 0.895, -ZM - 0.0052)), [0, 0, -0.55]);

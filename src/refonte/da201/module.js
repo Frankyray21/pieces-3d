@@ -55,16 +55,16 @@ export const P10 = (api) => {
   const etiq = deco(0.3, 0.028, (g, W, H) => { g.fillStyle = '#e8e6de'; g.fillRect(0, 0, W, H); g.strokeStyle = '#333'; g.lineWidth = 0.8; for (let i = 0; i < 7; i++) { const x = 18 + i * 42; g.strokeRect(x, 8, 12, 9); g.beginPath(); g.moveTo(x + 6, 4); g.lineTo(x + 6, 24); g.moveTo(x + 2, 7); g.lineTo(x + 6, 3); g.lineTo(x + 10, 7); g.stroke(); } }, { fond: '#e8e6de' });
   const rond = (dessin, r = 0.022) => deco(r * 2, r * 2, (g, W, H) => { g.save(); g.beginPath(); dessin(g, W, H); g.restore(); }, { ppm: 5000 });
   p(18, grp(
-    plan(grp(S.extrude(rect(-larg / 2, -L / 2, larg / 2, L / 2, 0.006), 0.005, M('rougeMRI'), { holes: fent }), bte(-larg / 2, -L / 2, -0.022, larg / 2, -L / 2 + 0.004, 0, 'rougeMRI', 0.001),
+    plan(grp(S.extrude(rect(-larg / 2, -L / 2, larg / 2, L / 2, 0.006), 0.005, M('rouge'), { holes: fent }), bte(-larg / 2, -L / 2, -0.022, larg / 2, -L / 2 + 0.004, 0, 'rouge', 0.001),
       at(etiq, [0.03, 0.022, 0.0031]),
       at(rond((g, W, H) => { g.moveTo(W / 2, 2); g.lineTo(W - 2, H - 5); g.lineTo(2, H - 5); g.closePath(); g.fillStyle = '#e7b91c'; g.fill(); g.lineWidth = 2; g.strokeStyle = '#111'; g.stroke(); g.fillStyle = '#111'; g.font = '900 22px Arial'; g.textAlign = 'center'; g.fillText('!', W / 2, H - 10); }), [-0.04, -0.032, 0.0031]),
       at(rond((g, W, H) => { g.arc(W / 2, H / 2, W / 2 - 1, 0, 7); g.fillStyle = '#4f9cc9'; g.fill(); g.fillStyle = '#fff'; g.fillRect(12, 12, 20, 20); g.fillStyle = '#4f9cc9'; g.fillRect(15, 16, 14, 1.6); g.fillRect(15, 21, 14, 1.6); g.fillRect(15, 26, 14, 1.6); }), [0.02, -0.032, 0.0031]),
       at(rond((g, W, H) => { g.arc(W / 2, H / 2, W / 2 - 2, 0, 7); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#c4201c'; g.stroke(); g.beginPath(); g.moveTo(9, 9); g.lineTo(W - 9, H - 9); g.stroke(); g.fillStyle = '#222'; g.fillRect(14, 20, 17, 5); }), [0.08, -0.032, 0.0031]),
       boulons([[-larg / 2 + 0.03, L / 2 - 0.02, 0.0025], [larg / 2 - 0.03, L / 2 - 0.02, 0.0025], [-larg / 2 + 0.03, -L / 2 + 0.03, 0.0025], [larg / 2 - 0.03, -L / 2 + 0.03, 0.0025]], 0.0063, 0.012, 'z'))),
-    bte(-1.1, YH - 0.03, zc0 + 0.004, XM0 + 0.175, YH - 0.024, zc1 - 0.004, 'rougeMRI'), bte(-1.034, 1.36, zc0, -1.03, YH, zc1, 'rouge'),
+    bte(-1.1, YH - 0.03, zc0 + 0.004, XM0 + 0.175, YH - 0.024, zc1 - 0.004, 'rouge'), bte(-1.034, 1.36, zc0, -1.03, YH, zc1, 'rouge'),
     // arceau plat au-dessus des leviers et grand arceau tubulaire
-    cintre([[-1.12, 1.52, zc0 + 0.105], [-1.17, 1.665, zc0 + 0.075], [-1.17, 1.665, zc1 - 0.035], [-1.12, 1.52, zc1 - 0.005]], 0.011, 'rougeMRI', 0.03),
-    cintre([[-1.02, 1.5, zc0 + 0.03], [-1.03, 1.735, zc0 + 0.03], [-1.03, 1.735, 0.11], [-1.02, 1.55, 0.13]], 0.0165, 'rougeMRI', 0.06),
+    cintre([[-1.12, 1.52, zc0 + 0.105], [-1.17, 1.665, zc0 + 0.075], [-1.17, 1.665, zc1 - 0.035], [-1.12, 1.52, zc1 - 0.005]], 0.011, 'rouge', 0.03),
+    cintre([[-1.02, 1.5, zc0 + 0.03], [-1.03, 1.735, zc0 + 0.03], [-1.03, 1.735, 0.11], [-1.02, 1.55, 0.13]], 0.0165, 'rouge', 0.06),
   ), [-0.25, 0.3, 0]);
   serie(api, 10, fus(tole('xy', conge([[-1.275, 1.36], [-1.265, 1.385], [-1.1, 1.548], [-1.035, 1.548], [-1.035, 1.36]], 0.006), 0, 0.004)), [[0, 0, zc0], [0, 0, zc1]], (q) => [-0.2, 0.2, q[2] < -0.3 ? -0.15 : 0.15]);
   // mains courantes vertes : poteau gauche recourbé, poignée droite contre le refroidisseur
@@ -73,7 +73,7 @@ export const P10 = (api) => {
     ...[0.86, 0.905].map((y) => bte(xr - 0.03, y, zl + 0.02, xr + 0.03, y + 0.008, zl + 0.075, 'vertMenthe', 0.002)), bte(xr - 0.03, 0.86, zl + 0.067, xr + 0.03, 0.913, zl + 0.075, 'vertMenthe', 0.002),
   ), [-0.45, 0, -0.1]);
   p(3, grp(tole('xy', conge([[-1.295, 1.5], [-1.215, 1.5], [-1.215, 1.64], [-1.295, 1.64]], 0.038, 7), zl + 0.13, 0.011, 'vertMenthe'), boulons([[-1.255, 1.535, zl + 0.1245], [-1.255, 1.605, zl + 0.1245]], 0.0127, 0.03, '-z')), [-0.3, 0.2, -0.3]);
-  p(15, grp(bte(-1.29, 1.49, zl + 0.137, -1.02, 1.56, zl + 0.149, 'rougeMRI', 0.002)), [-0.2, 0.25, -0.2]);
+  p(15, grp(bte(-1.29, 1.49, zl + 0.137, -1.02, 1.56, zl + 0.149, 'rouge', 0.002)), [-0.2, 0.25, -0.2]);
   p(4, grp(S.torus(0.016, 0.004, M('zinc'), { axis: 'x', pos: [xr, 1.43, zl + 0.036] }), bte(xr - 0.006, 1.42, zl + 0.018, xr + 0.006, 1.44, zl + 0.03, 'vertMenthe')), [-0.55, 0.15, 0]);
   // chaîne de sécurité galvanisée : elle pend du crochet du poteau gauche à la poignée droite
   const mail = (() => { const P = []; for (let i = 0; i < 16; i++) { const a = (i / 16) * 2 * Math.PI; P.push([Math.cos(a) * 0.0085 + Math.sign(Math.cos(a)) * 0.0075, Math.sin(a) * 0.0085, 0]); } return S.tube(P, 0.0026, M('zinc'), { closed: true, seg: 18, radial: 6 }); })();
@@ -190,10 +190,10 @@ export const P06 = (api) => {
 const TX = -0.8, TZ = 0.42;
 export const P07 = (api) => {
   const p = (r, o, e, k) => api.part(r, fus(o), e, k), yt = 2.3;
-  p(2, grp(cyl(0.0215, yt - YH, 'rougeMRI', 'y', [TX, (yt + YH) / 2, TZ]), S.plate(0.11, 0.11, 0.01, M('rougeMRI'), { r: 0.012 }).translateX(TX).translateY(YH + 0.005).translateZ(TZ), S.weldRing(0.023, 0.006, M('rougeMRI'), { pos: [TX, YH + 0.011, TZ] }), boulons([-0.04, 0.04].flatMap((a) => [-0.04, 0.04].map((b) => [TX + a, YH + 0.01, TZ + b])), 0.0095, 0.02, 'y')), [0, 0, 0]);
-  p(3, grp(cyl(0.029, 0.045, 'rougeMRI', 'y', [TX, yt - 0.012, TZ]), ...[-1, 1].map((s) => tole('xy', conge([[TX - 0.028, yt + 0.005], [TX + 0.028, yt + 0.005], [TX + 0.028, yt + 0.075], [TX - 0.028, yt + 0.075]], 0.015), TZ + s * 0.028, 0.008, 'rougeMRI')), bte(TX - 0.028, yt + 0.003, TZ - 0.03, TX + 0.028, yt + 0.012, TZ + 0.03, 'rougeMRI', 0.002)), [0, 0.18, 0]);
+  p(2, grp(cyl(0.0215, yt - YH, 'rouge', 'y', [TX, (yt + YH) / 2, TZ]), S.plate(0.11, 0.11, 0.01, M('rouge'), { r: 0.012 }).translateX(TX).translateY(YH + 0.005).translateZ(TZ), S.weldRing(0.023, 0.006, M('rouge'), { pos: [TX, YH + 0.011, TZ] }), boulons([-0.04, 0.04].flatMap((a) => [-0.04, 0.04].map((b) => [TX + a, YH + 0.01, TZ + b])), 0.0095, 0.02, 'y')), [0, 0, 0]);
+  p(3, grp(cyl(0.029, 0.045, 'rouge', 'y', [TX, yt - 0.012, TZ]), ...[-1, 1].map((s) => tole('xy', conge([[TX - 0.028, yt + 0.005], [TX + 0.028, yt + 0.005], [TX + 0.028, yt + 0.075], [TX - 0.028, yt + 0.075]], 0.015), TZ + s * 0.028, 0.008, 'rouge')), bte(TX - 0.028, yt + 0.003, TZ - 0.03, TX + 0.028, yt + 0.012, TZ + 0.03, 'rouge', 0.002)), [0, 0.18, 0]);
   const inc = (o) => { const g = grp(o); g.position.set(TX, yt + 0.05, TZ); g.rotation.z = -0.12; return g; };
-  p(4, inc(grp(cyl(0.0063, 0.09, 'zinc', 'z', [0, 0, 0]), ...[-1, 1].map((s) => cyl(0.0115, 0.008, 'zinc', 'z', [0, 0, s * 0.037], { seg: 6 })), ...[-1, 1].map((s) => bte(-0.02, -0.018, s * 0.013, 0.02, 0.04, s * 0.021, 'rougeMRI', 0.003)), bte(-0.05, 0.036, -0.045, 0.05, 0.043, 0.045, 'rougeMRI', 0.002))), [0, 0.32, 0]);
+  p(4, inc(grp(cyl(0.0063, 0.09, 'zinc', 'z', [0, 0, 0]), ...[-1, 1].map((s) => cyl(0.0115, 0.008, 'zinc', 'z', [0, 0, s * 0.037], { seg: 6 })), ...[-1, 1].map((s) => bte(-0.02, -0.018, s * 0.013, 0.02, 0.04, s * 0.021, 'rouge', 0.003)), bte(-0.05, 0.036, -0.045, 0.05, 0.043, 0.045, 'rouge', 0.002))), [0, 0.32, 0]);
   // capot : boîte de tôle ouverte vers l'avant, bec coupé en biais
   const jo = conge([[-0.17, 0.045], [0.12, 0.045], [0.19, 0.115], [0.15, 0.2], [-0.17, 0.2]], 0.006);
   p(1, inc(grp(...[-1, 1].map((s) => tole('xy', jo, s * 0.094, 0.003, 'rouge')), bte(-0.17, 0.198, -0.095, 0.15, 0.201, 0.095, 'rouge'), bte(-0.17, 0.045, -0.095, 0.12, 0.048, 0.095, 'rouge'), bte(-0.171, 0.045, -0.095, -0.168, 0.2, 0.095, 'rouge'), ...[0.0465, 0.1995].map((y) => S.rod([-0.169, y, -0.0935], [-0.169, y, 0.0935], 0.003, M('rouge'))))), [0, 0.55, 0]);

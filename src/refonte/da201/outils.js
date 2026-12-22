@@ -242,7 +242,8 @@ export function perforee(w, h, pas = 0.0125, rt = 0.0045, m = 'rouge') {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
   g.userData.edgeAngle = 180;
-  return new THREE.Mesh(g, M(m));
+  // fond sombre à 35 mm derrière la grille : l'intérieur du capot reste dans le noir, comme sur les photos
+  return grp(new THREE.Mesh(g, M(m)), S.box(w - 0.004, h - 0.004, 0.001, M('noirChassis')).translateZ(-0.035));
 }
 /** Barreaux d'une découpe en fentes horizontales décalées (plan XY) : polys = contours de la découpe. */
 export function fentes(polys, { pasY = 0.0135, plein = 0.0055, pasX = 0.036, ame = 0.007, m = 'rouge', e = 0.003 } = {}) {
