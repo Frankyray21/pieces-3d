@@ -54,6 +54,22 @@ function assouplir(p, r, sol) {
 }
 const cadre = (l) => [Math.min(...l.map((v) => v.x)), Math.max(...l.map((v) => v.x)), Math.min(...l.map((v) => v.z)), Math.max(...l.map((v) => v.z))];
 
+/** Emprise d'une boîte, droite ou tournée autour de Z. */
+const etendue = (b) => {
+  if (!b.b) return b;
+  const [x0, x1, y0, y1, z0, z1] = b.b, C = Math.cos(b.a), Q = Math.sin(b.a), X = [], Y = [];
+  for (const x of [x0, x1]) for (const y of [y0, y1]) { X.push(b.c[0] + (x - b.c[0]) * C - (y - b.c[1]) * Q); Y.push(b.c[1] + (x - b.c[0]) * Q + (y - b.c[1]) * C); }
+  return [Math.min(...X), Math.max(...X), Math.min(...Y), Math.max(...Y), z0, z1];
+};
+/** corde() plus rapide : seulement les obstacles près du tracé, boîtes non tournées simplifiées, moins de tours. */
+function cordeVite(A, B, r, { boites = [], via = [], ...o }) {
+  const P = [V(A.p), V(B.p), ...via.map(V)], m = 0.22, bas = ['x', 'y', 'z'].map((c) => Math.min(...P.map((p) => p[c])) - m), hau = ['x', 'y', 'z'].map((c) => Math.max(...P.map((p) => p[c])) + m);
+  bas[1] -= 0.35;
+  const pts = []; { const q = [P[0], ...P.slice(2), P[1]]; for (let i = 0; i + 1 < q.length; i++) { const n = Math.ceil(q[i].distanceTo(q[i + 1]) / 0.1); for (let j = 0; j <= n; j++) pts.push(q[i].clone().lerp(q[i + 1], j / n)); } }
+  const pres = boites.filter((b) => { const e = etendue(b); if (e[0] > hau[0] || e[1] < bas[0] || e[2] > hau[1] || e[3] < bas[1] || e[4] > hau[2] || e[5] < bas[2]) return false; return pts.some((p) => p.x > e[0] - m && p.x < e[1] + m && p.z > e[4] - m && p.z < e[5] + m && p.y > e[2] - m && p.y < e[3] + 0.6); }).map((b) => (b.b && Math.abs(b.a) < 1e-6 ? b.b : b));
+  return corde(A, B, r, { tours: 200, pas: Math.max(0.034, r * 2.4), ...o, via, boites: pres });
+}
+
 /** Poseur de boyaux : même usage que brancher(), mais chaque boyau passe par-dessus ceux déjà posés. */
 export function poseur({ boites = [], sol = 0, mat = 'hose' } = {}) {
   const poses = [], racine = new THREE.Group();
@@ -70,7 +86,7 @@ export function poseur({ boites = [], sol = 0, mat = 'hose' } = {}) {
   };
   const mener = (A, B, r, { via = [], versA = null, versB = null, raccordA = {}, raccordB = {}, circuit = null, matiere: m, enjambe, boites: plus = [], vers, ...o } = {}) => {
     const a1 = raccord(A, r, { vers: versA, ...raccordA }), b1 = raccord(B, r, { vers: versB, ...raccordB });
-    return coucher(corde(a1, b1, r, { via, boites: [...boites, ...plus], sol, ...o }), r, { a1, b1, matiere: m, circuit, enjambe, vers });
+    return coucher(cordeVite(a1, b1, r, { via, boites: [...boites, ...plus], sol, ...o }), r, { a1, b1, matiere: m, circuit, enjambe, vers });
   };
   return { racine, poses, mener, coucher, boites, sol };
 }
@@ -156,10 +172,12 @@ export function rabattreCapot(objet) {
  *   faisceau  null : rotation et mandrin sans gaine ; sinon { plaque: [x, y, z] mm (support), via: [[x, y, z] mm, repère de la tête]
  *             (boucle derrière le moteur), attache: [x, y, z] mm (mât) ou null : point lié, par défaut contre la plaque passe-boyaux, corps: [[x, y, z] mm, repère du support] (passage le long de la poutre), gaine: [f0, f1]
  *             fraction gainée, mou, ruban: couleur } ;
+ *   capuchons sorties du bloc de longeron laissées ouvertes (l'unité peut y brancher un boyau : place.bloc.sortie(nom)) ;
  *   boites    obstacles en plus ; matieres : { NOM: matière du boyau }.
+ * place.mener(NOM, prise, prise, rayon, via, circuit, options) pose un boyau de plus de la même façon.
  * Rend { console, groupe, boyaux (THREE.Group), pieces, poseur, orifices, boites, O }.
  */
-export function placeStm(api, pose, F, { console: pc = CONSOLE0, groupe: pg = GROUPE0, via = {}, mou = {}, sans = [], bloc = 0.93, faisceau = {}, boites = [], matieres = {} } = {}) {
+export function placeStm(api, pose, F, { console: pc = CONSOLE0, groupe: pg = GROUPE0, via = {}, mou = {}, sans = [], bloc = 0.93, faisceau = {}, boites = [], matieres = {}, capuchons = ['WATER_PUMP', 'SETUP_1', 'SETUP_2'] } = {}) {
   const O = outilsPose(pose), C = poser(api, 'P078', pc.p, pc.ry), G = poser(api, 'P068', pg.p, pg.ry), or = orifices(F), hors = new Set(sans);
   const BF = boitesForeuse(pose);
   const T = (b, g) => ({ b: [b[0] + g, b[1] + g, ...b.slice(2)], c: BF.at(-1).c, a: O.a }), gm = -O.p.relevage * k;
@@ -205,7 +223,7 @@ export function placeStm(api, pose, F, { console: pc = CONSOLE0, groupe: pg = GR
     const A = C.orif(n), B = bl.entree(n), nom = { WATER_PUMP: 'Pompe à eau', WIRE_LINE: 'Treuil de câble', PRESSION_3: 'Pression 3', SETUP_1: 'Setup 1', SETUP_2: 'Setup 2' }[n];
     mene(n, A, B, A.r, sol(A, B, 0.2 - i * 0.075, B.p.x + 0.02), ['auxiliaires', nom, 'Console', 'Bloc de raccords du traîneau'], { versA: [A.d.x, -1.2, A.d.z], raccordA: { coude: 45 } });
   });
-  for (const n of ['WATER_PUMP', 'SETUP_1', 'SETUP_2']) pieces.add(capuchon(bl.sortie(n), 0.013));
+  for (const n of capuchons) pieces.add(capuchon(bl.sortie(n), 0.013));
   // Bloc → moteur du treuil.
   {
     const A = bl.sortie('WIRE_LINE'), B = o1('TREUIL_A');
@@ -221,7 +239,7 @@ export function placeStm(api, pose, F, { console: pc = CONSOLE0, groupe: pg = GR
     const tete = (q) => O.m(O.tete(q)), sup = (q) => O.m(O.support(q));
     // Ligne centrale du faisceau, puis chaque boyau à sa place autour d'elle.
     const A0 = { p: ma.p.clone().add(mb.p).multiplyScalar(0.5).lerp(ma.p, 0.8), d: ma.d }, B0 = pq.entree('ROT_A'); B0.p.copy(V(sup([f.plaque[0] + 5, f.plaque[1], f.plaque[2]])));
-    const c = corde(A0, B0, f.R, { via: [...f.via.map(tete), ...f.corps.map(sup)], boites: BO, sol: 0, mou: f.mou, colliers: f.attache ? [O.m(O.mat(f.attache))] : [], courbe: 3.6, pas: 0.05, raide: 0.5 });
+    const c = cordeVite(A0, B0, f.R, { via: [...f.via.map(tete), ...f.corps.map(sup)], boites: BO, sol: 0, mou: f.mou, colliers: f.attache ? [O.m(O.mat(f.attache))] : [], courbe: 3.6, pas: 0.05, raide: 0.5 });
     const i0 = Math.round(f.gaine[0] * (c.length - 1)), i1 = Math.round(f.gaine[1] * (c.length - 1)), milieu = c.slice(i0, i1 + 1);
     pieces.add(rubanSpirale(milieu, f.R - 0.003, { couleur: f.ruban }));
     const tg = milieu.map((_, i) => milieu[Math.min(i + 1, milieu.length - 1)].clone().sub(milieu[Math.max(0, i - 1)]).normalize());
@@ -229,7 +247,7 @@ export function placeStm(api, pose, F, { console: pc = CONSOLE0, groupe: pg = GR
     const lien = (A, B, r, u, w, o = {}) => {
       const pts = milieu.map((q, i) => q.clone().addScaledVector(cote[i], u).addScaledVector(haut[i], w));
       const a1 = raccord(A, r), b1 = raccord(B, r), d0 = tg[0].clone().negate(), d1 = tg.at(-1).clone();
-      const s1 = corde(a1, { p: pts[0], d: d0 }, r, { boites: BO, sol: 0, courbe: 12, mou: 1.05, ...o }), s2 = corde({ p: pts.at(-1), d: d1 }, b1, r, { sol: 0, courbe: 8, mou: 1.01 });
+      const s1 = cordeVite(a1, { p: pts[0], d: d0 }, r, { boites: BO, sol: 0, courbe: 12, mou: O.p.incl < 15 ? 1.05 : 1.12, ...o }), s2 = cordeVite({ p: pts.at(-1), d: d1 }, b1, r, { sol: 0, courbe: 8, mou: 1.01 });
       return { l: [...s1.slice(0, -1), ...pts.slice(1, -1), ...s2.slice(1)], a1, b1 };
     };
     const bas = (n) => pq.sortie(n), rot = ['rotation'];
@@ -264,6 +282,6 @@ export function placeStm(api, pose, F, { console: pc = CONSOLE0, groupe: pg = GR
     else mene(n, A, B, 0.0165, [[A.p.x + 0.3, A.p.y - 0.06, A.p.z * 0.8], [(A.p.x + B.p.x) / 2, 0.12, -0.2 + i * 0.12], [B.p.x + 0.05, B.p.y - 0.42, -0.2 + i * 0.1]], ['avance', `Avance ${i ? 'B' : 'A'}`, 'Sélecteur mât / treuil DF10', 'Vérin d’avance'], { courbe: 9 });
   });
   const boyaux = new THREE.Group(); boyaux.add(pieces, P.racine);
-  return { console: C, groupe: G, boyaux, pieces, poseur: P, orifices: or, boites: BO, O, bloc: bl, sens };
+  return { console: C, groupe: G, boyaux, pieces, poseur: P, orifices: or, boites: BO, O, bloc: bl, sens, mener: mene };
 }
 export { k };
