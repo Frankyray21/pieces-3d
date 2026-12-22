@@ -628,8 +628,6 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     }
   }
   let precRegl = null, sensRegl = 0;
-  /** Le wireline (câble) se tend : deux flèches d'effort qui grandissent, de part et d'autre de lui (w : 0 → 1). */
-  const cableTendu = (w, x, l) => deux(x, 0.085, x - l * (0.6 + 0.9 * w), 0.085, EFFORT, { a: entre(w, 0.01, 0.12), devant: R.trou, gros: 1 + 1.1 * w });
   /** Coupe du trou : o : état du cycle et places des ensembles ; dl : demi-largeur vue (m). */
   function scenesTrou(o, dl) {
     const k = o.k, x = o.xVue, vue = o.vue;
@@ -677,6 +675,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       chocs(o.xCollet - 0.9, R.extI, avanceEclat(k, COUPS.repart, 0.0009), { force: 0.3, a: 0.8, gros: 18 }); // celui du tube vide y entre
     }
   }
+
+  /** Le wireline (câble) se tend : deux flèches d'effort qui grandissent, de part et d'autre de lui (w : 0 → 1). */
+  const cableTendu = (w, x, l) => deux(x, 0.085, x - l * (0.6 + 0.9 * w), 0.085, EFFORT, { a: entre(w, 0.01, 0.12), devant: R.trou, gros: 1 + 1.1 * w });
 
   // ---------------------------------------------------------------- à chaque image
   const vu = { idee: undefined };
