@@ -162,6 +162,7 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
   }
   function majBarre(force = false) {
     const P = partie(), D = def();
+    if (force) majVeille(); // la démonstration commence, s'arrête, se met en pause ou en repart
     majVisibleMission();
     if (etat === 'arret') { barre.hidden = true; return; }
     const ids = suite?.ids || [];
@@ -592,6 +593,21 @@ export function creerDemonstration({ eris, guide, partie, def, scenarios = () =>
     gele = g;
     figer(g);
   }
+  // Écran gardé allumé pendant que la démonstration joue : personne ne touche l'appareil, qui se mettait en veille, et la
+  // page cachée met la partie en pause. En pause ou à l'arrêt, la veille normale revient. Le navigateur retire ce verrou de
+  // lui-même quand la page passe à l'arrière-plan : il est redemandé à son retour. Refusé (batterie faible) ou absent :
+  // l'écran s'éteint comme d'habitude.
+  let veille = null; // verrou demandé (promesse)
+  function majVeille() {
+    const oui = etat !== 'arret' && !pauseU && document.visibilityState !== 'hidden' && !!navigator.wakeLock;
+    if (oui === !!veille) return;
+    const v = oui ? navigator.wakeLock.request('screen') : veille;
+    veille = oui ? v : null;
+    if (!oui) { v.then((x) => x.release()).catch(() => {}); return; }
+    const perdu = () => { if (veille === v) veille = null; };
+    v.then((x) => x.addEventListener('release', perdu), perdu);
+  }
+  document.addEventListener('visibilitychange', majVeille);
   /** Scénario suivant d'une démonstration complète. */
   function suivant() {
     const id = transition.id;
