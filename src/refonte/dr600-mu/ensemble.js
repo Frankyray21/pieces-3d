@@ -29,5 +29,5 @@ export function P002(api) {
   poser('I', 'P027', [0.3, 0, 0.8], { quality: 0.8 }, [2.95, 0, 1.5], [0, 0.25, 0]);
   part('T', timon(), [-1.3, 0, 0]);
   api.add(brasEcran(), [-1.1, 0.35, 0.4]);
-  return { view: { dir: [-0.42, 0.26, 0.9], cadre: { min: [-2.3, 0, -0.9], max: [3.25, 2.5, 1.2] } } };
+  return { view: { dir: [-0.42, 0.26, 0.9], cadre: { min: [-4.2, 0, -0.9], max: [3.25, 2.5, 1.2] } } };
 }

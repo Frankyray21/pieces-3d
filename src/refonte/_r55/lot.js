@@ -5,9 +5,12 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as S from '../../viewer/shapes.js';
 import { withFinish } from '../../viewer/materials.js';
+import { prise as orifice, raccord, corde } from '../_commun/raccords.js';
 
 export const PO = 0.0254;
 export const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+/** Orifice, en pouces : centre de sa face d'appui et direction de sortie. */
+export const prise = (p, d) => orifice(p.map((v) => v * PO), d);
 
 // ------------------------------------------------------------------ matières
 const peinture = (color, o = {}, r = {}) => withFinish(new THREE.MeshPhysicalMaterial({
@@ -22,16 +25,16 @@ function tresseInox() {
     const a = ((i + j) / 16) % 1, b = ((i - j + N) / 16) % 1;
     const dessus = (Math.floor((i + j) / 16) + Math.floor((i - j + N) / 16)) % 2 === 0;
     const t = dessus ? a : b, u = dessus ? b : a;
-    const fils = 0.62 + 0.38 * Math.abs(Math.sin(t * Math.PI * 4));              // quatre fils par mèche
-    const bord = Math.min(1, Math.min(t, 1 - t) * 7 + 0.16) * (0.8 + 0.2 * Math.sin(u * Math.PI));
-    const c = 215 * fils * bord;
-    px.set([c, c * 0.985, c * 0.95, 255], (j * N + i) * 4);
+    const fils = 0.66 + 0.34 * Math.abs(Math.sin(t * Math.PI * 4));              // quatre fils par mèche
+    const bord = Math.min(1, Math.min(t, 1 - t) * 6 + 0.1) * (0.74 + 0.26 * Math.sin(u * Math.PI));
+    const c = 245 * fils * bord;
+    px.set([c * 0.955, c * 0.965, c * 0.975, 255], (j * N + i) * 4);
   }
   const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
-  return new THREE.MeshStandardMaterial({ map: t, metalness: 0.7, roughness: 0.42 });
+  return new THREE.MeshStandardMaterial({ map: t, bumpMap: t, bumpScale: 1.2, metalness: 0.82, roughness: 0.36 });
 }
 
 const FABRIQUE = {
@@ -56,6 +59,8 @@ const FABRIQUE = {
   larmee: () => metal(0x777a7b, 0.85, 0.46, 'machined', { tint: 0.14, rough: 0.3, stretch: 1 }),
   caoutchouc: () => metal(0x232426, 0, 0.74, 'rubber'),
   gomme: () => metal(0x252423, 0, 0.9, 'rubber'),
+  courroie: () => metal(0x1f2022, 0, 0.7, 'rubber'),
+  douille: () => metal(0x232427, 0.45, 0.42, 'machined'),                       // douilles serties noires des boyaux tressés
   plastique: () => metal(0x202124, 0, 0.48, 'plastic'),
   creux: () => metal(0x0c0d0e, 0, 0.95, 'plastic'),
   blanc: () => peinture(0xe9e7de, { clearcoat: 0.2 }),
@@ -242,23 +247,77 @@ export class Lot {
   /** Tuyau rigide cintré. */
   tuyau(mt, pts, r, rb = r * 2.2, radial = 16) { return this.geo(mt, balai(cintre(pts, rb), r, radial)); }
 
-  /** Boyau à tresse inox, douilles serties et écrous tournants aux deux bouts. */
-  boyauTresse(pts, r) {
-    const P = souple(pts, 0.7), g = balai(P, r, 18), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / (r * 1.6), uv.getY(i) * 4);
-    this.geo('tresse', g);
-    this._embouts(P, r, 'inox');
-    return this;
-  }
-
-  /** Boyau de caoutchouc annelé (admission) ou lisse (annele = 0), avec colliers aux bouts. */
-  boyau(pts, r, annele = 0) {
-    const P = souple(pts, annele ? 0.14 : 0.8);
-    this.geo('caoutchouc', balai(P, annele ? (s) => r + annele * Math.sin((s / 0.62) * Math.PI * 2) : r, annele ? 16 : 14));
+  /**
+   * Boyau branché entre deux prises : raccords de la bibliothèque commune (adaptateur, écrou, coude au besoin, douille) et
+   * corde pesante. r : rayon extérieur (po). tresse : tresse inox à douilles noires (photo des boyaux haute température des
+   * compresseurs) ; sinon caoutchouc. via, colliers, boites : en pouces ; autres options : voir corde().
+   */
+  flexible(A, B, r, { tresse = true, versA = null, versB = null, raccordA = {}, raccordB = {}, radial = 18, ...o } = {}) {
+    const R = r * PO, a = raccord(A, R, { vers: versA, ...raccordA }), b = raccord(B, R, { vers: versB, ...raccordB });
+    for (const e of [a, b]) { if (tresse) e.objet.children.at(-1).material = M('douille'); this.obj(e.objet); }
+    const P = this._corde(a, b, r, o), g = balai(souple(P, Math.min(0.7, r)), r, radial), uv = g.attributes.uv;
+    if (tresse) for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / (r * 1.6), uv.getY(i) * 4);
+    this.geo(tresse ? 'tresse' : 'caoutchouc', g);
     return P;
   }
 
-  /** Câble électrique avec presse-étoupe aux bouts. */
+  /**
+   * Tracé d'un boyau (po) : corde pesante de la bibliothèque commune ; arc : boyau court et raide, courbe douce sans pendre,
+   * dont les tangentes aux deux bouts valent arc fois la distance entre eux (2/3 : demi-cercle).
+   */
+  _corde(a, b, r, { via = [], colliers = [], boites = [], sol = 0, arc = null, ...o } = {}) {
+    if (arc) {
+      const A = a.p.clone().divideScalar(PO), B = b.p.clone().divideScalar(PO), d = A.distanceTo(B), [ka, kb] = [].concat(arc, arc);
+      const u = A.clone().addScaledVector(a.d, r * 1.2), w = B.clone().addScaledVector(b.d, r * 1.2);
+      return [A, ...new THREE.CubicBezierCurve3(u, u.clone().addScaledVector(a.d, d * ka), w.clone().addScaledVector(b.d, d * kb), w).getPoints(28), B];
+    }
+    const m = (l) => l.map((v) => v * PO), boite = (q) => (q.b ? { b: m(q.b), c: m(q.c), a: q.a } : m(q));
+    return corde(a, b, r * PO, { via: via.map(m), colliers: colliers.map(m), boites: boites.map(boite), sol: sol === null ? null : sol * PO, courbe: 7, ...o }).map((p) => p.divideScalar(PO));
+  }
+
+  /** Câble électrique entre deux prises : presse-étoupe en laiton vissé à chaque bout, câble qui pend. */
+  cordon(A, B, r, o = {}) {
+    const bout = (q) => {
+      const p = q.p.clone().divideScalar(PO);
+      this._oriente(p, p.clone().add(q.d), () => {
+        this.six('laiton', r * 3.6, r * 1.5, 'y', 0, r * 0.75, 0);
+        this.t('laiton', [[0, r * 1.5], [r * 1.7, r * 1.5], [r * 1.6, r * 2.5], [r * 1.12, r * 3.1], [0, r * 3.1]], 'y', 0, 0, 0, 16);
+      });
+      return { p: q.p.clone().addScaledVector(q.d, r * 2.2 * PO), d: q.d };
+    };
+    const P = this._corde(bout(A), bout(B), r, { courbe: 8, ...o });
+    this.geo('caoutchouc', balai(souple(P, Math.max(0.5, r)), r, 10));
+    return P;
+  }
+
+  /** Boyau annelé d'admission : manchettes lisses emmanchées sur deux bouts de tube, serrées par des colliers à vis. */
+  annele(A, B, r, { amp = 0.11, onde = 0.62, manchette = 2.3, ...o } = {}) {
+    const dep = (q) => ({ p: q.p.clone().addScaledVector(q.d, -1.7 * PO), d: q.d });
+    const P = souple(this._corde(dep(A), dep(B), r, { courbe: 5, ...o }), 0.14), n = P.length - 1, pas = P[0].distanceTo(P[1]);
+    this.geo('caoutchouc', balai(P, (s) => {
+      const d = Math.min(s, n * pas - s) - manchette;
+      return r + (d < 0 ? amp * 0.9 : amp * Math.sin((d / onde) * Math.PI * 2) * Math.min(1, d / onde) + amp * 0.9 * Math.max(0, 1 - d / onde));
+    }, 16));
+    const k = Math.round(0.95 / pas);
+    for (const [i, j] of [[k, k + 3], [n - k, n - k - 3]]) this._oriente(P[i], P[j], () => {
+      this.t('inox', [[r, -0.27], [r + 0.17, -0.27], [r + 0.17, 0.27], [r, 0.27]], 'y', 0, 0, 0, 36);
+      this.b('inox', 0.42, 0.58, 1.0, r + 0.3, 0, 0, 0.1); this.six('boulon', 0.42, 0.4, 'z', r + 0.32, 0, 0.62);
+    });
+    return P;
+  }
+
+  /** Raccord à compression en laiton au bout d'un petit tube (p : face d'appui, d : direction du tube). */
+  compression(p, d, r) {
+    const a = v3(...p);
+    this._oriente(a, a.clone().add(v3(...d)), () => {
+      this.six('laiton', r * 4.6, r * 2.4, 'y', 0, r * 1.2, 0);
+      this.t('laiton', [[0, r * 2.4], [r * 1.5, r * 2.4], [r * 1.5, r * 3.2], [0, r * 3.2]], 'y', 0, 0, 0, 14);
+      this.six('laiton', r * 4.2, r * 2.2, 'y', 0, r * 4.3, 0);
+    });
+    return this;
+  }
+
+  /** Câble électrique avec presse-étoupe aux bouts, sur un tracé donné. */
   cable(pts, r) {
     const P = souple(pts, 0.9);
     this.geo('caoutchouc', balai(P, r, 10));
@@ -273,17 +332,6 @@ export class Lot {
     const q = new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), b.clone().sub(a).normalize());
     const e = new THREE.Euler().setFromQuaternion(q);
     return this.dans([a.x, a.y, a.z], [e.x, e.y, e.z], fn);
-  }
-
-  _embouts(P, r, mt) {
-    const R = r * 1.22;
-    for (const [a, b] of [[P[0], P[2]], [P[P.length - 1], P[P.length - 3]]]) this._oriente(a, b, () => {
-      this.six(mt, r * 2.7, r * 1.1, 'y', 0, r * 0.2, 0);
-      const prof = [[0, r * 0.7], [r * 0.85, r * 0.7], [r * 0.85, r], [R, r * 1.05]];
-      for (let k = 0; k < 4; k++) { const y = r * (1.4 + k * 0.45); prof.push([R, y], [R * 0.94, y + r * 0.08], [R * 0.94, y + r * 0.2], [R, y + r * 0.28]); }
-      prof.push([R, r * 3.2], [r * 1.02, r * 3.35], [0, r * 3.35]);
-      this.t(mt, prof, 'y', 0, 0, 0, 20);
-    });
   }
 
   /** Groupe fini, posé pour que le sol soit à y = 0 (sol : hauteur du sol dans le repère du lot, po). */

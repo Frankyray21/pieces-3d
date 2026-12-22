@@ -20,7 +20,18 @@ Repère : X vers la tête, Y vers le haut, Z vers le côté des portes ; origine
 
 Supposé : couleurs (manuel en noir et blanc), matières des plaquettes, profondeur des pièces vues d'un seul côté, moteur
 diesel et moteur électrique (formes générales), nombre de dents non écrit, place du support d'écran 42 et du collier 18,
-timon FA006 (sans page de pièces), place du pied d'écran au sol. Aucun boyau : le manuel n'en montre pas.
+timon FA006 (sans page de pièces), place du pied d'écran au sol.
+
+Boyaux : le manuel n'en montre que sur deux pièces (audit de P002 : 8 bouts, 8 corrects).
+
+| Boyau | De → à | Source |
+|---|---|---|
+| Durites du moteur Hatz (deux) | cuve haute et cuve basse du radiateur → boîtier à mi-hauteur, côté +X ; embouts lisses, deux colliers à vis par bout | page 3, rep. 2 |
+| Air de suralimentation | gros tube, de la cuve haute par-dessus la culasse ; manchons à colliers | page 3, rep. 2 ; bout côté moteur supposé |
+| Graissage de la tête (deux) | haut de la transmission → té sur la cage du roulement supérieur → raccord coudé de la plaque avant | page 16, rep. 4, et couverture ; grosseur 1/4 po mesurée |
+
+Vérins, treuil, chariot et pied d'écran : aucun boyau dans le manuel ; orifices laissés nus, comme sur ses vues. Tête de filtre 34 et
+valve 36 : le manuel y montre des coudes ouverts, sans boyau ; rien n'est branché.
 
 Dessinés dans le manuel sans repère, ajoutés sans numéro : bras pivotant de l'écran (couverture), carter de la tête
 (page 18), mors et bagues (pages 19 et 20 ; ils suivent l'adaptateur 10 et la plaque 36).

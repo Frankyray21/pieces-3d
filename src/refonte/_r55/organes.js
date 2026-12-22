@@ -2,7 +2,7 @@
 // (35270204-2), moteurs à carcasse ventilée, cylindres à ailettes, cuves, robinetterie. Cotes en pouces.
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { M, PO, imprime, rect, arrondi, cintre, balai } from './lot.js';
+import { M, PO, imprime, rect, arrondi, cintre } from './lot.js';
 
 const TAU = Math.PI * 2;
 
@@ -206,15 +206,23 @@ export function volant(L, mt, R, n, z, pas = 0.62) {
   }
 }
 
-/** Courroies tendues entre deux poulies d'axe Z (centres et rayons), n brins au même pas. */
+/** Courroies trapézoïdales 3V tendues entre deux poulies d'axe Z (centres et rayons), n brins au même pas. */
 export function courroies(L, a, ra, b, rb, n, z, pas = 0.62) {
   const dx = b[0] - a[0], dy = b[1] - a[1], D = Math.hypot(dx, dy), t0 = Math.atan2(dy, dx), f = Math.acos((ra - rb) / D);
-  const P = [];
-  const arc = (c, r, q0, q1, m) => { for (let i = 0; i <= m; i++) { const q = q0 + ((q1 - q0) * i) / m; P.push(new THREE.Vector3(c[0] + Math.cos(q) * r, c[1] + Math.sin(q) * r, 0)); } };
+  const P = [];                                                              // [x, y, direction vers l'extérieur]
+  const arc = (c, r, q0, q1, m) => { for (let i = 0; i <= m; i++) { const q = q0 + ((q1 - q0) * i) / m; P.push([c[0] + Math.cos(q) * r, c[1] + Math.sin(q) * r, Math.cos(q), Math.sin(q)]); } };
   arc(a, ra, t0 + f, t0 + TAU - f, 40);
   arc(b, rb, t0 - f, t0 + f, 14);
-  P.push(P[0].clone());
-  for (let k = 0; k < n; k++) L.geo('caoutchouc', balai(P, 0.23, 6), [0, 0, z + (k - (n - 1) / 2) * pas]);
+  const sec = [[0.17, -0.19], [0.17, 0.19], [-0.14, 0.12], [-0.14, -0.12]];   // section : dos large, au ras de la jante
+  const pos = [], nor = [], idx = [], N = P.length;
+  sec.forEach((u, k) => {
+    const w = sec[(k + 1) % 4], l = Math.hypot(w[0] - u[0], w[1] - u[1]), nr = (w[1] - u[1]) / l, nz = -(w[0] - u[0]) / l, base = pos.length / 3;
+    P.forEach(([x, y, c, s]) => { for (const q of [u, w]) { pos.push(x + c * q[0], y + s * q[0], q[1]); nor.push(c * nr, s * nr, nz); } });
+    for (let i = 0; i < N; i++) { const p = base + i * 2, q = base + ((i + 1) % N) * 2; idx.push(p, q, q + 1, p, q + 1, p + 1); }
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx);
+  for (let k = 0; k < n; k++) L.geo('courroie', g.clone(), [0, 0, z + (k - (n - 1) / 2) * pas]);
 }
 
 // ------------------------------------------------------------------ cylindres de compresseur
