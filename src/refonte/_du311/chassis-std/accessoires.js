@@ -65,6 +65,6 @@ export function cableCan() {
   const debut = [[2.09, 1.03, 2.56], [2.09, 0.86, 2.47], [2.16, 0.42, 2.42], [2.27, 0.10, 2.44], [2.42, 0.009, 2.52], [2.62, 0.009, 2.56]], f = pts.at(-1);
   const q = [...debut, ...pts, [f[0] - 0.12, 0.03, f[2] - 0.10], [f[0] - 0.24, 0.0135, f[2] - 0.12]];
   const b = q.at(-1), a = q.at(-2), d = V(b).sub(V(a)).normalize(), fin = V(b).addScaledVector(d, 0.05).toArray();
-  return G(S.tube(q, r, 'hose', { seg: 330, radial: 6 }), S.rod(b, fin, 0.0125, 'steel', 14), S.rod(debut[0], [2.09, 1.075, 2.575], 0.012, 'steel', 14));
+  return G(S.tube(q, r, 'black', { seg: 330, radial: 6 }), S.rod(b, fin, 0.0125, 'steel', 14), S.rod(debut[0], [2.09, 1.075, 2.575], 0.012, 'steel', 14));
 }
 

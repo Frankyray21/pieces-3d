@@ -9,7 +9,7 @@ const memo = {}, une = (k, f) => (memo[k] ??= f());
 const poseGeo = (g, p, d) => { const o = new THREE.Mesh(g, mat('zinc')); versAxe(p, d).decompose(o.position, o.quaternion, o.scale); return G(o); };
 /** 6 : raccord droit tournant 1/8 NPT, L = 0,030. */
 const six = (s, y0, y1) => S.lathe([[0.004, y0], [s * 0.55, y0], [s * 0.55, y1], [0.004, y1]], 'zinc', { seg: 6 });
-const gDroit = (ens) => ens ? une('droitE', () => geoDe(six(0.0111, 0, 0.007), six(0.0143, 0.0125, 0.0285))) : une('droit', () => geoDe(S.lathe([[0.0048, -0.006], [0.0052, 0]], 'zinc', { seg: 12 }), S.nut(0.0111, 0.007, 'zinc', { pos: [0, 0.0035, 0] }), S.lathe([[0.005, 0.007], [0.005, 0.012]], 'zinc', { seg: 12 }), S.nut(0.0143, 0.016, 'zinc', { pos: [0, 0.0205, 0] }), S.lathe([[0.0066, 0.0285], [0.0066, 0.03], [0.0045, 0.03]], 'zinc', { seg: 12 })));
+const gDroit = (ens) => ens ? une('droitE', () => geoDe(six(0.0111, 0, 0.0126), six(0.0143, 0.0125, 0.0285))) : une('droit', () => geoDe(S.lathe([[0.0048, -0.006], [0.0052, 0]], 'zinc', { seg: 12 }), S.nut(0.0111, 0.007, 'zinc', { pos: [0, 0.0035, 0] }), S.lathe([[0.005, 0.007], [0.005, 0.012]], 'zinc', { seg: 12 }), S.nut(0.0143, 0.016, 'zinc', { pos: [0, 0.0205, 0] }), S.lathe([[0.0066, 0.0285], [0.0066, 0.03], [0.0045, 0.03]], 'zinc', { seg: 12 })));
 /** Raccord coudé tournant (90 ou 45°) : bout mâle en p, vissé dans la pièce (sens de sortie d), écrou tournant vers v. */
 function coude(p, d, v, L = 0.013, ens = false) {
   const A = V(p), D = V(d).normalize(), W = V(v).normalize(), K = A.clone().addScaledVector(D, L), c = new THREE.QuadraticBezierCurve3(A.clone().addScaledVector(D, 0.003), K, K.clone().addScaledVector(W, 0.012));

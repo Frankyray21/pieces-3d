@@ -45,8 +45,8 @@ const dans = (x, y, z, b) => x > b[0] && x < b[1] && y > b[2] && y < b[3] && z >
 const H = new Float32Array(N).fill(9); // distance au boyau déjà posé le plus proche (moins son rayon)
 const cout = (c, r) => {
   const d = D[c] - r, h = H[c] - r, x = cx(c), y = cy(c), z = cz(c); let w = 1;
-  if (d < 0.003) w += d < -0.6 * r ? 90 : 35; else if (d < 0.009) w += 9; else if (d < 0.018) w += 1.5; else if (D[c] > 0.035 + r) w += Math.min(3.2, 0.4 + (D[c] - 0.035 - r) * 32);
-  if (h < 0.001) w += h < -0.5 * r ? 50 : 14; else if (h < 0.03) w = Math.max(0.6, w * 0.6);
+  if (d < 0.003) w += d < -0.6 * r ? 420 : 170; else if (d < 0.009) w += 9; else if (d < 0.018) w += 1.5; else if (D[c] > 0.035 + r) w += Math.min(3.2, 0.4 + (D[c] - 0.035 - r) * 32);
+  if (h < 0.001) w += h < -0.5 * r ? 110 : 30; else if (h < 0.03) w = Math.max(0.6, w * 0.6);
   if (Math.abs(z) > 0.9) w += 4; if (y < 0.22) w += 6; if (y > 1.95 && x < 3) w += 2; if (x > 4.0) w += 0.6; if (ROUES.some((b) => dans(x, y, z, b))) w += 90;
   return w;
 };
