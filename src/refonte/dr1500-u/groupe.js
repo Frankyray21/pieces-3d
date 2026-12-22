@@ -45,26 +45,35 @@ function chassis() {
   t([0.43, 0.11, W], [0.43, HT - T, W]);
   for (const x of [X1, X0]) t([x, Y, -W], [x, Y, W]);
   t([X0, 0.6, -W], [X0, 0.6, W]);
-  for (const x of [X1 - 0.02, 0.45, -0.2, -0.62, X0 + 0.02]) g.push(pave(x - 0.02, x + 0.02, 0.055, 0.095, -0.34, 0.34, R));
+  for (const x of [X1 - 0.02, 0.45, 0.18, -0.2, -0.62, X0 + 0.02]) g.push(pave(x - 0.02, x + 0.02, 0.07, 0.11, -0.345, 0.345, R));
   // Joints de rive en caoutchouc noir sur les trois cadres (p. 7) : posés sur la traverse, sous la tôle des capots, ils
   // suivent l'arrondi et finissent noyés dans les lisses. Ce ne sont pas des boyaux.
   t([XM, Y, -W], [XM, Y, W]);
   const yj = 1.1395, zj = 0.5005, Rj = 0.0545, arc = (x, s) => [0, 14, 28, 42, 56, 68].map((d) => { const a = (d * Math.PI) / 180; return [x, yj - Rj + Math.cos(a) * Rj, s * (zj + Math.sin(a) * Rj)]; });
   for (const x of [X1, XM, X0]) g.push(jonc([...arc(x, -1).reverse(), [x, yj, -0.25], [x, yj, 0], [x, yj, 0.25], ...arc(x, 1)], 0.018, 'rubber', { radial: 12 }));
   // Dessous du moteur et des pompes ; cadre de la boîte électrique ; rails du réservoir.
-  g.push(tole(rect(0.24, -0.27, 0.86, 0.36, 0.01), 0.0127, R, { plan: 'xz', c: 0.1165, holes: [[0.34, -0.17, 0.011], [0.34, 0.26, 0.011], [0.72, -0.17, 0.011], [0.72, 0.26, 0.011]] }));
+  // Berceau du moteur : la tôle percée pose sur les traverses et sur les deux longerons, soudée à leurs rives.
+  g.push(tole(rect(0.14, -0.375, 0.86, 0.375, 0.01), 0.0127, R, { plan: 'xz', c: 0.1163, holes: [[0.34, -0.17, 0.011], [0.34, 0.26, 0.011], [0.72, -0.17, 0.011], [0.72, 0.26, 0.011]] }));
+  for (const s of [-1, 1]) g.push(S.weld([[0.15, 0.1115, s * 0.377], [0.85, 0.1115, s * 0.377]], 0.009, R));
+  // Lisse basse du cadre du boîtier électrique (p. 7) : ses montants y tiennent, elle repose sur le berceau et la traverse.
+  t([0.16, 0.139, -0.265], [X1, 0.139, -0.265], T, 0.034);
+  for (const x of [0.18, X1]) for (const d of [-1, 1]) g.push(S.weld([[x - 0.02, 0.157, -0.265 + d * 0.021], [x + 0.02, 0.157, -0.265 + d * 0.021]], 0.007, R));
+  // Pied des montants sur les longerons.
+  for (const s of [-1, 1]) for (const x of [X1, XM, X0, ...(s > 0 ? [0.43] : [])]) for (const d of [-1, 1]) g.push(S.weld([[x + d * 0.021, 0.112, s * (W - 0.019)], [x + d * 0.021, 0.112, s * (W + 0.019)]], 0.008, R), ...(d < 0 ? [S.weld([[x - 0.02, 0.112, s * (W - 0.0215)], [x + 0.02, 0.112, s * (W - 0.0215)]], 0.008, R)] : []));
   t([X1 - 0.02, 0.56, -0.265], [XM, 0.56, -0.265]); t([X1, 0.56, -W], [X1, 0.56, -0.245]); t([XM, 0.56, -W], [XM, 0.56, 0.0]);
-  for (const x of [X1 - 0.0, 0.18]) t([x, 0.11, -0.265], [x, HT - T, -0.265]);
+  for (const x of [X1 - 0.0, 0.18]) t([x, 0.15, -0.265], [x, HT - T, -0.265]);
   t([X1, Y, -0.265], [XM - 0.02, Y, -0.265]);
   t([XM - 0.05, 0.62, -W + 0.02], [X0 + 0.02, 0.62, -W + 0.02]); t([XM - 0.05, 0.62, 0.13], [X0 + 0.02, 0.62, 0.13]); t([XM, 0.62, -W], [XM, 0.62, W]);
   t([XM, Y, 0.2], [X0, Y, 0.2], T, 0.03);
   // Plaque des passe-cloisons, à trous, et plaque basse à quatre bossages.
   const P = PRISES;
-  g.push(tole(rect(0.235, 0.64, 0.53, 1.04, 0.01), EP_HAUT, R, { plan: 'zy', c: XP, holes: [...P.valve.map(([, y, z]) => [z, y, 0.0125]), ...[0.455, 0.375, 0.295].map((z) => [z, 0.96, 0.0125]), [0.255, 0.7, 0.006], [0.505, 0.7, 0.006]] }));
+  g.push(tole(rect(0.195, 0.64, 0.53, 1.06, 0.01), EP_HAUT, R, { plan: 'zy', c: XP, holes: [...P.valve.map(([, y, z]) => [z, y, 0.0125]), ...[0.455, 0.375, 0.295].map((z) => [z, 0.945, 0.0125]), [0.255, 0.7, 0.006], [0.49, 0.7, 0.006]] }));
+  // Dedans sombre du groupe, vu par les trous libres de la plaque et par l'éclair découpé des deux bouts.
+  g.push(pave(XP + 0.012, XP + 0.0135, 0.92, 0.97, 0.27, 0.48, MAT.noirMat), pave(XP + 0.012, XP + 0.0135, 0.688, 0.712, 0.24, 0.505, MAT.noirMat));
+  g.push(pave(X0 - 0.014, X0 - 0.0125, 0.73, 0.98, -0.27, -0.13, MAT.noirMat), pave(X1 + 0.0125, X1 + 0.014, 0.67, 0.92, -0.045, 0.09, MAT.noirMat), pave(X1 - 0.046, X1 - 0.0445, 0.77, 1.02, -0.292, -0.225, MAT.noirMat));
   g.push(tole(rect(0.33, 0.2, 0.53, 0.55, 0.01), EP_BAS, R, { plan: 'zy', c: XP, holes: [[P.A[2], P.A[1], 0.021], [P.B[2], P.B[1], 0.021], [P.drain[2], P.drain[1], 0.014]] }));
   // Tôle support du petit refroidisseur et fenêtre du dessous.
   g.push(tole(rect(X1 - 0.32, 0.16, X1 - 0.02, 0.5, 0.01), 0.004, R, { c: W - 0.03, holes: [rect(X1 - 0.29, 0.2, X1 - 0.06, 0.45, 0.01)] }));
-  for (const s of [-1, 1]) g.push(S.weld([[X1 - 0.02, 0.112, s * W - s * 0.022], [X1 + 0.02, 0.112, s * W - s * 0.022]], 0.006, R));
   return fusion(...g);
 }
 /** Refroidisseur : faisceau d'ailettes, collecteurs, cadre et ventilateurs à grille (axe Z). */
@@ -170,7 +179,7 @@ export function P007(api, { branche = false } = {}) {
 /** Éclair découpé des plaques de bout ; origine au centre. */
 const eclair = (z, y, k) => [[-0.03, 0.105], [0.05, 0.095], [0.022, 0.035], [0.055, 0.03], [0.012, -0.03], [0.045, -0.035], [-0.012, -0.12], [0.002, -0.05], [-0.032, -0.045], [-0.005, 0.01], [-0.045, 0.015]].map(([a, b]) => [z + a * k, y + b]);
 export function P008(api) {
-  const t = 0.003, zf = W + T / 2 + 0.0055, hy = 1.055, xf = X1 + T / 2 + 0.004, g = 'red';
+  const t = 0.0045, zf = W + T / 2 + 0.0055, hy = 1.055, xf = X1 + T / 2 + 0.004, g = 'red';
   const tete = (x, y, z, ax) => { const o = fusion(at(S.cyl(0.0085, 0.0045, 'zinc', { seg: 6 }), [0, 0.0023, 0]), at(S.cyl(0.0105, 0.0012, 'zinc', { seg: 16 }), [0, 0.0006, 0])); return ax === 'x' ? vx(o, x > 0 ? 1 : -1, [x, y, z]) : ax === 'y' ? at(o, [x, y, z]) : vz(o, z > 0 ? 1 : -1, [x, y, z]); };
   const bout = (x, contour, holes, vis) => group(fusion(tole(contour, t, g, { plan: 'zy', c: x, holes }), ...vis.map(([z, y]) => tete(x + Math.sign(x) * t / 2, y, z, 'x'))));
   const B = W + 0.02, rr = 0.075;
