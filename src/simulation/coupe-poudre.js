@@ -12,7 +12,7 @@ const TOUR = 2 * Math.PI, V = 0.42; // u par seconde : l'eau remonte (comme coup
 const COURSE = 1.1; // u : longueur montrée, de la face vers le collet
 
 export function creerPoudre({ R, basse }) {
-  const u = { uT: { value: 0 }, uPhi: { value: 0 }, uTors: { value: 0 }, uOp: { value: 0 }, uAides: { value: 1 } }, o = new THREE.Group();
+  const u = { uT: { value: 0 }, uPhi: { value: 0 }, uTors: { value: 0 }, uOp: { value: 0 }, uAides: { value: 1 } }, o = new THREE.Group(), dessins = [];
   const nuanceur = (vertexShader, fragmentShader, ordre, g) => {
     g.instanceCount = PASSAGES.n;
     g.setAttribute('aP', new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: PASSAGES.n }, (_, p) => p)), 1));
@@ -23,8 +23,7 @@ const float RT = ${R.trou.toFixed(5)}, C = ${COURSE.toFixed(3)}, PAS = ${(TOUR /
 ${vertexShader}`, fragmentShader: `varying vec2 vP; varying float vA; varying float vN; varying vec2 vQ;
 ${fragmentShader}` }));
     m.frustumCulled = false; m.raycast = () => {}; m.renderOrder = ordre; m.userData.entier = true; // (par-dessus l'eau et le verre)
-    o.add(m);
-    return m;
+    o.add(m); dessins.push(m);
   };
   // la traînée : une bande couchée sur la bit, qui s'élargit et se défait
   const nS = basse ? 20 : 36, nW = 6, pos = [], idx = [];
@@ -79,6 +78,6 @@ void main() {
       u.uPhi.value = phi % TOUR; u.uTors.value = -omega / V;
       u.uT.value = (u.uT.value + dt * V) % (64 * COURSE);
     },
-    liberer() { for (const m of o.children) { m.geometry.dispose(); m.material.dispose(); } },
+    liberer() { for (const m of dessins) { m.geometry.dispose(); m.material.dispose(); } }, // (pas o.children : la coupe y a mis ses pivots)
   };
 }
