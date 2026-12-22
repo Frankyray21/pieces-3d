@@ -1528,12 +1528,16 @@ async function demarrer() {
     if (!e.td) train_.push(t('tete_libre'));
     else if (e.td.casse) train_.push(t('joint_casse'));
     if (eris.s.spline) train_.push(t('cannelure'));
-    // mode SETUP : angles du mât, mêmes valeurs que les cadrans de l'écran ERIS (leurs chiffres font 6 à 7 px sur un
-    // portable ou un téléphone, et les étapes demandent 90° et −90°) ; ailleurs, profondeur et tiges
-    const deg = (x) => `${(Math.abs(x) < 0.05 ? 0 : x).toFixed(1).replace('-', '−').replace('.', en() ? '.' : ',')}°`;
-    const S = eris.s;
-    const html = `${S.power && S.mode === 'setup'
-      ? `<span><i>Dump</i><b>${deg(S.dump <= 90 ? S.dump : S.dump - 180)}</b></span><span><i>Swing</i><b>${deg(S.swing)}</b></span>`
+    // valeurs que l'écran ERIS de la couche affiche et que l'étape demande de lire ou de régler, avec leurs noms de l'écran
+    // (ses chiffres font 6 à 7 px sur un portable, 2 px sur un téléphone) : mode SETUP, angles du mât (90° et −90°) ;
+    // couche Hole, profondeur visée ; couche Carousel/Water, débit d'eau. Les cadrans de pression n'ont pas de chiffres à
+    // l'écran : rien à répéter ici. Ailleurs, profondeur et tiges.
+    const nb = (x) => x.toFixed(1).replace('-', '−').replace('.', en() ? '.' : ',');
+    const deg = (x) => `${nb(Math.abs(x) < 0.05 ? 0 : x)}°`, pi = (x) => `${nb(x)} ${en() ? 'ft' : 'pi'}`;
+    const S = eris.s, couche = S.power ? eris.couche() : null, cases = (l) => l.map(([n, v]) => `<span><i>${n}</i><b>${v}</b></span>`).join('');
+    const html = `${S.power && S.mode === 'setup' ? cases([['Dump', deg(S.dump <= 90 ? S.dump : S.dump - 180)], ['Swing', deg(S.swing)]])
+      : couche === 'hole' ? cases([['Preset Depth', pi(S.preset)], ['Actual Depth', pi(S.profondeur)]])
+      : couche === 'carousel-water' ? cases([['Water Flow', `${Math.round(S.debitEau)} %`], [esc(t('profondeur')), pi(d / PI_M)]])
       : `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
       <span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}
       <span class="cyc" title="${esc(train_.join(' · '))}"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;

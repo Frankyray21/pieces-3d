@@ -61,7 +61,11 @@ export function creerConsole(el, eris, { alarmes, img, apresAction = () => {}, s
   let t0Q = 0, modeAvantQ = null;
   let verrouTram = false, t05 = 0;   // Tram Enable verrouillé enfoncé (clic de souris, appui bref sur 5)
   /** Écran ERIS agrandi (on) ou à sa taille normale ; il se réduit par ⤢, Échap ou en repliant la console. */
-  const agrandir = (on) => { boite.classList.toggle('grand', !!on); maj(true); };
+  const agrandir = (on) => {
+    boite.classList.toggle('grand', !!on);
+    document.body.classList.toggle('eris-grand', !!on);   // écran bas : les manettes s'écartent de part et d'autre (sim.css, eris-entre)
+    maj(true);
+  };
 
   // ------------------------------------------------------------------ boutons
   // Arrêt d'urgence : l'enfoncer est immédiat ; le relâcher se fait en le tournant ou en le tirant (p. 46), donc par un

@@ -107,7 +107,7 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 /* tablette et téléphone : bandeau d'état dans la console, sous la ligne d'état de l'écran (mise-en-page.js) */
 .ce-centre #etat { position: static; z-index: auto; max-width: none; flex-wrap: nowrap; justify-content: center; gap: 4px; }
 .ce-centre #etat span { padding: 2px 7px; min-width: 0; text-align: left; flex: none; }
-.ce-centre #etat i { font-size: 9.5px; }
+.ce-centre #etat i { font-size: 10.5px; }
 /* valeurs sur une ligne ; la case du train prend la largeur qui reste et passe sur trois lignes de hauteur fixe (la
    console ne change pas de hauteur avec le texte), pour se lire en entier ; texte entier au survol (main.js, majEtat) */
 .ce-centre #etat b { font-size: 13.5px; white-space: nowrap; }
@@ -280,6 +280,37 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   background: #1d2025; border: 1px solid #3a4049; box-shadow: 0 10px 30px #000a;
 }
 .ce-ecran.grand { z-index: 5; width: min(900px, calc(100vw - 20px), var(--l-ecran-max, 900px)); } /* par-dessus le bouton de la console */
+/* agrandi, ses textes prennent un huitième de plus que sur la copie d'écran du manuel : au moins le double de l'écran
+   normal sur un portable de 1560 × 590, où l'écran agrandi est 1,8 fois plus large */
+.ce-ecran.grand .er { font-size: 1.75cqw; }
+.ce-ecran.grand .er-clock { font-size: 2.95cqw; }
+.ce-ecran.grand .er-box, .ce-ecran.grand .er-horn { font-size: 1.8cqw; }
+.ce-ecran.grand .er-note { font-size: 1.75cqw; }
+.ce-ecran.grand .er-pwd p, .ce-ecran.grand .er-pwd span { font-size: 1.6cqw; }
+.ce-ecran.grand .er-ticker { font-size: 1.5cqw; }
+.ce-ecran.grand .er-carrier { font-size: 1.3cqw; }
+.ce-ecran.grand .er-vmm { font-size: 1.05cqw; }
+.ce-ecran.grand .er-date, .ce-ecran.grand .er-fields { font-size: 1.5cqw; }
+.ce-ecran.grand .er-modes, .ce-ecran.grand .er-list, .ce-ecran.grand .er-dial, .ce-ecran.grand .er-alarms ol, .ce-ecran.grand .er-water { font-size: 1.65cqw; }
+.ce-ecran.grand .er-list { gap: 0.1cqw; line-height: 1.12; } /* lignes serrées : la liste ne monte pas sur les noms des axes */
+.ce-ecran.grand .er-lb, .ce-ecran.grand .er-col, .ce-ecran.grand .er-alarms > b { font-size: 1.55cqw; }
+.ce-ecran.grand .er-g-u { font-size: 1.35cqw; }
+.ce-ecran.grand .er-g-l { font-size: 1.25cqw; }
+.ce-ecran.grand .er-stages span, .ce-ecran.grand .er-diag > div, .ce-ecran.grand .er-pill { font-size: 1.25cqw; }
+.ce-ecran.grand .ce-ecran-in.fr .er-list { font-size: 1.47cqw; gap: 0.1cqw; }
+.ce-ecran.grand .ce-ecran-in.fr .er-lb { font-size: 1.52cqw; line-height: 1.06; }
+.ce-ecran.grand .er-top { white-space: nowrap; }
+.ce-ecran.grand .ce-ecran-in.fr .er-top { left: 33%; gap: 1.2cqw; } .ce-ecran.grand .ce-ecran-in.fr .er-modes { gap: 1.3cqw; letter-spacing: 0; }
+/* écran bas (portable de 590 px) : agrandi, il prend la hauteur de la page entre les deux manettes, qui s'écartent et
+   restent entières ; le message de la console passe dans son bandeau (mise-en-page.js, eris-entre) */
+body.eris-entre .ce-ecran.grand { position: fixed; z-index: 7; top: calc(var(--haut-demo, 0px) + 8px); right: auto; bottom: auto; left: calc(50% + 51px); transform: translateX(-50%); width: var(--l-ecran-entre); }
+body.eris-entre .ce-ecran.grand .ce-ecran-barre { min-height: 36px; }
+body.eris-entre.eris-grand .ce { grid-template-columns: auto minmax(0, 1fr) var(--l-ecran-entre) minmax(0, 1fr); }
+body.eris-entre.eris-grand .ce-b, body.eris-entre.eris-grand .ce-ax { font-family: var(--f-display); font-size: 13.5px; letter-spacing: 0.01em; }
+body.eris-entre.eris-grand .ce-msg {
+  position: fixed; z-index: 8; top: calc(var(--haut-demo, 0px) + 14px); left: calc(50% + 51px - var(--l-ecran-entre) / 2 + 76px); width: calc(var(--l-ecran-entre) - 310px);
+  min-height: 0; max-height: 34px; overflow: hidden; font-size: 13px; text-align: left; pointer-events: none;
+}
 .ce-ecran-barre { display: flex; align-items: center; gap: 8px; padding: 0 2px 5px; font: 600 12px var(--f-display); letter-spacing: 0.1em; color: #8d96a1; }
 .ce-ecran-barre b { margin-right: auto; }
 /* témoin orange des signaux de déplacement (p. 30) : allumé fixe pendant le déplacement, sans animation */
@@ -304,6 +335,7 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 .ce-ecran-in.fr .er-list { bottom: 2%; gap: 0.2cqw; font-size: 1.3cqw; }
 .ce-ecran-in.fr .er-left { justify-items: start; } .ce-ecran-in.fr .er-right { justify-items: end; } /* chaque ligne à la largeur de son texte */
 .ce-ecran-in.fr .er-list li { white-space: normal; max-width: 13.5cqw; line-height: 1.08; }
+.ce-ecran.grand .ce-ecran-in.fr .er-list li { max-width: 14cqw; }
 .ce-trad { font: 400 11px var(--f-body); letter-spacing: 0; color: var(--doux); display: flex; gap: 4px; align-items: center; }
 
 /* ---------------------------------------------------------------- petits écrans */
@@ -371,6 +403,10 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
      (cibles de 44 px) sans défiler (classe action : mise-en-page.js) */
   #mission.action { max-height: 46%; }
 }
+/* téléphone debout : agrandi, l'écran ERIS prend toute la largeur, en haut de la page */
+@media (max-width: 600px) and (orientation: portrait) {
+  .ce-ecran.grand { position: fixed; z-index: 7; top: max(6px, env(safe-area-inset-top)); bottom: auto; width: calc(100vw - 20px); }
+}
 /* Téléphone en portrait : barre plus serrée, panneaux plus petits pour garder la vue 3D. */
 @media (max-width: 600px) {
   #barre { gap: 4px; padding: 6px 8px; padding-top: max(6px, env(safe-area-inset-top)); padding-left: max(8px, env(safe-area-inset-left)); padding-right: max(8px, env(safe-area-inset-right)); }
@@ -423,6 +459,17 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .ce { grid-template-rows: minmax(0, 1fr); }
   .ce-manette { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
   .ce-pad { min-height: 48px; }
+}
+/* Écran bas d'ordinateur (portable de 590 px de haut) : le bandeau d'état est dans la console, sous le message
+   (mise-en-page.js). La ligne des touches du clavier lui laisse la place pendant un scénario et dès qu'un message paraît :
+   la bulle donne la touche de chaque geste, l'Aide les donne toutes. */
+@media (min-width: 901px) and (max-height: 760px) {
+  .ce-centre #etat { gap: 6px; }
+  .ce-centre #etat span { padding: 3px 10px; }
+  .ce-centre #etat i { font-size: 10.5px; } .ce-centre #etat b { font-size: 16px; }
+  .ce-centre #etat .cyc b { font-size: 12.5px; height: 2.3em; -webkit-line-clamp: 2; }
+  .ce-msg:empty { display: none; }
+  #app:has(#mission:not([hidden])) .ce-cles, .ce-msg:not(:empty) ~ .ce-cles { display: none; }
 }
 /* Écrans étroits : « Configuration » ou « Compressor » ne tenaient dans leur bouton qu'à 7 px (console.js, ajusterLibelles).
    Police étroite, plus grande à largeur égale ; en portrait, les six boutons passent sur trois rangées de deux, dans

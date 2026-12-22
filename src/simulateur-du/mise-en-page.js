@@ -1,9 +1,12 @@
 // Mise en page du simulateur selon l'écran de l'appareil. Rien ici ne touche à la simulation.
 // - Écran ERIS : sa largeur est bornée pour qu'il tienne entre la barre du haut et la console (rapport 16/10),
-//   à sa taille normale comme agrandi (variables CSS --h-barre, --h-vue et --l-ecran-max).
-// - Tablette et téléphone (≤ 900 px) : le bandeau d'état passe dans la console (il ne flotte plus sous l'écran
-//   ERIS) ; le choix de la pénétration, Son, Aide, Code QR, la langue et la case « libellés en français » passent
-//   dans le tiroir des réglages (☰). Les éléments sont déplacés, jamais copiés : chacun garde ses écouteurs.
+//   à sa taille normale comme agrandi (variables CSS --h-barre, --h-vue et --l-ecran-max) ; agrandi sur un écran bas
+//   d'ordinateur, il prend la hauteur de la page entre les deux manettes (eris-entre, --l-ecran-entre).
+// - Tablette et téléphone (≤ 900 px) : le choix de la pénétration, Son, Aide, Code QR, la langue et la case « libellés
+//   en français » passent dans le tiroir des réglages (☰). Les éléments sont déplacés, jamais copiés : chacun garde
+//   ses écouteurs.
+// - Tablette, téléphone et portable à l'écran bas : le bandeau d'état passe dans la console ; rien ne flotte sur le mât
+//   ni entre le mât et le toit.
 // - Panneau de mission : étape en cours gardée visible, zone d'action (cause d'alarme, liste d'inspection,
 //   alerte) dépliée et montrée, étape en cours rappelée sous le titre quand le panneau est replié.
 // - Portrait : messages (toasts) sous le panneau de mission ; message de la console tronqué signalé par un fondu.
@@ -11,6 +14,8 @@ import { t, en } from './i18n.js';
 
 const $ = (s) => document.querySelector(s);
 const PETIT = matchMedia('(max-width: 900px)');
+/** Écran bas d'ordinateur (portable de 590 px de haut) : la vue 3D n'a qu'environ 400 px. */
+const BAS = matchMedia('(min-width: 901px) and (max-height: 760px)');
 
 export function creerMiseEnPage() {
   const racine = document.documentElement;
@@ -26,13 +31,23 @@ export function creerMiseEnPage() {
     if (boite?.offsetHeight && ecran?.offsetHeight) cadre = boite.offsetHeight - ecran.offsetHeight;
     // 6 px sous la barre, 10 px au-dessus de la console ; largeur = hauteur de l'écran × 1,6 + marges et bordure
     const place = vue.clientHeight - hBarre - 16 - cadre;
-    racine.style.setProperty('--l-ecran-max', `${Math.max(140, Math.floor(place * 1.6 + 14))}px`);
+    const dessus = Math.max(140, Math.floor(place * 1.6 + 14));
+    racine.style.setProperty('--l-ecran-max', `${dessus}px`);
+    // Agrandi au-dessus de la console, l'écran ne gagnerait presque rien sur un écran bas (470 à 499 px de large pour
+    // 1560 × 590). S'il y gagne, il prend alors la hauteur de la page entre les deux manettes : elles s'écartent sur les
+    // côtés (250 px au moins chacune) et restent entières, l'arrêt d'urgence aussi (sim.css, eris-entre). 136 px :
+    // colonne de l'arrêt d'urgence, marges et écarts de la console.
+    const haut = $('#demo-barre')?.offsetHeight || 0;
+    const entre = Math.floor(Math.min((window.innerHeight - haut - 24 - cadre) * 1.6 + 14, window.innerWidth - 2 * 250 - 136));
+    racine.style.setProperty('--haut-demo', `${haut}px`);
+    racine.style.setProperty('--l-ecran-entre', `${entre}px`);
+    document.body.classList.toggle('eris-entre', !PETIT.matches && entre > Math.min(900, dessus) * 1.15);
     placerEtat();
   }
 
-  // ---------------------------------------------------------------- bandeau d'état sur un écran bas (ordinateur)
-  // Le bandeau flotte en haut à droite et l'écran ERIS monte du bas à droite : sur un écran bas (portable de 590 px),
-  // l'écran ERIS monterait jusque sous le bandeau et le cacherait. Le bandeau passe alors à gauche de l'écran ERIS ;
+  // ---------------------------------------------------------------- bandeau d'état sur la vue 3D (ordinateur, tablette en paysage)
+  // Le bandeau flotte en haut à droite et l'écran ERIS monte du bas à droite : si l'écran ERIS montait jusque sous le
+  // bandeau, il le cacherait. Le bandeau passe alors à gauche de l'écran ERIS ;
   // s'il n'y a pas la place (panneau de mission à gauche), c'est l'écran ERIS qui se réduit pour rester sous le bandeau.
   // Jamais l'un sur l'autre. Écran ERIS agrandi : il passe par-dessus tout, au choix de l'opérateur.
   function placerEtat() {
@@ -100,7 +115,9 @@ export function creerMiseEnPage() {
     .map((e) => ({ e, parent: e.parentNode, suivant: e.nextSibling }));
   function placer() {
     const petit = PETIT.matches;
-    if (petit) centre.appendChild(etat); else vue.insertBefore(etat, toasts);
+    // écran bas : au-dessus de la vue, les cases couvraient le haut du mât, là où l'on surveille le toit ; dans la
+    // console, elles sont entre les deux manettes, sous le message
+    if (petit || BAS.matches) { if (etat.parentNode !== centre) centre.insertBefore(etat, $('#ce-cles')); } else vue.insertBefore(etat, toasts);
     if (petit) for (const r of reglages) corps.appendChild(r.e);
     else for (const r of [...reglages].reverse()) r.parent.insertBefore(r.e, r.suivant);
     if (!petit) tiroir.hidden = true;
@@ -115,6 +132,7 @@ export function creerMiseEnPage() {
   new MutationObserver(() => btnTiroir.setAttribute('aria-expanded', String(!tiroir.hidden)))
     .observe(tiroir, { attributes: true, attributeFilter: ['hidden'] });
   PETIT.addEventListener('change', placer);
+  BAS.addEventListener('change', placer);
   placer();
 
   // ---------------------------------------------------------------- panneau de mission
