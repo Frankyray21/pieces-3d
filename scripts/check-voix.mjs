@@ -50,9 +50,9 @@ for (const [ou, l] of Object.entries(textes)) {
 
 // La file, avec une voix d'essai : finir() termine la phrase en cours.
 {
-  let dites = [], u = null, voulu = 0, armes = [];
+  let dites = [], u = null, voulu = 0, armes = [], surCache = null;
   const synth = { getVoices: () => [{ lang: 'fr-CA' }], speak: (x) => { u = x; dites.push(x.texte); }, cancel: () => { u = null; }, addEventListener() {}, removeEventListener() {}, get speaking() { return !!u; } };
-  Object.assign(globalThis, { window: { speechSynthesis: synth }, document: { addEventListener() {}, removeEventListener() {} }, SpeechSynthesisUtterance: class { constructor(texte) { this.texte = texte; } } });
+  Object.assign(globalThis, { window: { speechSynthesis: synth }, document: { hidden: false, addEventListener(_, f) { surCache = f; }, removeEventListener() {} }, SpeechSynthesisUtterance: class { constructor(texte) { this.texte = texte; } } });
   const vraie = globalThis.setTimeout;
   globalThis.setTimeout = (f, ms) => { armes.push(f); voulu = ms; return armes.length; };
   const { creerVoix } = await import('../src/simulation/voix.js?file'), finir = () => { const x = u; u = null; x?.onend?.({}); }, vider = () => { for (let k = 0; k < 30 && u; k++) finir(); };
@@ -74,6 +74,8 @@ for (const [ou, l] of Object.entries(textes)) {
   finir(); V.ligne('Elle répond de nouveau.'); verifie(V.ligneEn === 2, 'une phrase finie : la scène attend de nouveau la voix'); vider();
   V.ligne('Voix en ligne, sans réseau.'); const avant = V.ligneEn, refus = u; u = null; refus.onerror({}); V.ligne('La suivante.');
   verifie(avant === 2 && V.ligneEn === null && u?.texte === 'La suivante.', 'voix refusée (hors ligne) : la ligne n\'est pas comptée comme dite, les yeux la lisent', `${V.ligneEn}`); vider();
+  dites = []; V.ligne('Ligne coupée par un appel.'); document.hidden = true; surCache(); const cachee = u; document.hidden = false; surCache();
+  verifie(!cachee && u?.texte === 'Ligne coupée par un appel.' && V.ligneEn === 2, 'page cachée au milieu d\'une ligne : silence, puis elle est redite au retour', dites.join(' | ')); vider();
   globalThis.setTimeout = vraie;
 }
 verifie(!/\(\?<[=!]/.test(lire('voix.js')), 'expressions régulières sans regard en arrière (iPadOS 15)');
