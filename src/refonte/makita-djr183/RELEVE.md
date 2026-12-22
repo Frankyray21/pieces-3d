@@ -7,13 +7,16 @@ Sources : P01 (photo de trois quarts, sans batterie) et P02 (vue de côté, avec
   publiée comprend la batterie). Axe du coulisseau à 126 px.
 - **Mesuré sur P02** : profils haut et bas du corps, bouche du nez en creux, limites nez/carter/arrière, cadre et panneau du
   flanc, ouïes, patte du levier, bouton, poignée (axe à 44°, 44 mm de haut), bande, dessus de l'embase, manchon, patin
-  (88 mm de haut).
+  (88 mm de haut, tôle de 2 mm à bords pliés, bas recourbé de 14 mm), collerette du nez (9 mm, en saillie, arête franche),
+  relief du carter autour du cadre.
 - **Mesuré sur P01** : ergot bleu, jupe turquoise en équerre, médaillon du dessus de l'embase, inclinaison de l'embase :
-  **32° environ, arrière relevé** (P01 et P02 concordent ; la fiche dit 15°, à corriger dans data.json).
-- **Supposé** : largeurs (carter 64 mm, nez 57 mm, poignée 35 mm, embase 76 mm), lame de 6 po, boulon du patin, lampe,
+  **32° environ, arrière relevé** (P01 et P02 concordent ; fiche corrigée, elle disait 15°).
+- **Supposé** : largeurs (carter 64 mm, nez 51 mm, collerette 66 mm, patin 44 mm, poignée 35 mm, embase 76 mm), lame de 6 po, boulon du patin, lampe,
   levier de sécurité, forme de la gâchette, dessous de l'embase (glissières, bornier), flanc opposé symétrique.
 - **Absent** : l'intérieur, la batterie, la clé ; la marque n'est pas écrite (demande de François). Le marquage de la lame,
   illisible, est suggéré par des traits.
+- **Matières** : grain du surmoulage au dixième de millimètre, plastique satiné, poussière dans les joints et les creux (par
+  sommet, d'après la forme), arêtes frottées ; aucune image copiée.
 
 Scènes P02 et P03 : bois, avance, cadence ralentie, sciure et chutes sont des mises en scène. L'interface lue par
 `src/ui/features/decoupe.js` est `view.decoupe` = { surface, rayon, apercu, couper, exemple, neuve, avancer, occupe, message }.

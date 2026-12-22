@@ -16,8 +16,11 @@ export const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const fond = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - (h * h * k) / 4; };
 export const croise = (a, b, k) => -fond(-a, -b, k);
 
-/** Courbe y(x) par des points, sans dépassement (cubique monotone), tabulée tous les 0,25 mm. */
-export function courbe(pts) {
+/**
+ * Courbe y(x) par des points, sans dépassement (cubique monotone), tabulée tous les 0,25 mm. lisse (mm) : fond les
+ * raccords, pour que la courbure soit continue et que les reflets filent sans vague le long du moulage.
+ */
+export function courbe(pts, lisse = 0) {
   const n = pts.length, d = [], m = [];
   for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
   for (let i = 0; i < n; i++) m.push(i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : (2 * d[i - 1] * d[i]) / (d[i - 1] + d[i]));
@@ -30,6 +33,17 @@ export function courbe(pts) {
     T[j] = pts[k][1] * a * a * (1 + 2 * t) + pts[k + 1][1] * t * t * (3 - 2 * t) + h * m[k] * t * a * a - h * m[k + 1] * a * t * t;
   }
   T[N + 1] = T[N];
+  const w = Math.round(lisse * 4);
+  if (w > 0) for (let q = 0; q < 3; q++) {
+    const S = Float64Array.from(T);
+    for (let j = 0; j <= N; j++) {
+      const h = Math.min(w, j, N - j); // fenêtre rétrécie aux bouts : les extrémités ne bougent pas
+      let v = 0;
+      for (let i = -h; i <= h; i++) v += S[j + i];
+      T[j] = v / (2 * h + 1);
+    }
+    T[N + 1] = T[N];
+  }
   return (x) => { const u = borne((x - x0) * 4, 0, N), i = Math.floor(u); return T[i] + (T[i + 1] - T[i]) * (u - i); };
 }
 
@@ -109,7 +123,7 @@ function poser(f, p, max) {
  * Maille la surface f = 0 dans la boîte [min, max] au pas donné. miroir : f est symétrique en z ; seule la moitié
  * z ≥ 0 est maillée (bord net en z = 0), à compléter par miroir().
  */
-export function mailler(f, min, max, pas, { miroir: demi = false } = {}) {
+export function mailler(f, min, max, pas, { miroir: demi = false, vif = false } = {}) {
   const lo = [...min], F = demi ? (x, y, z) => f(x, y, Math.abs(z)) : f;
   if (demi) lo[2] = -1.5 * pas;
   const [nx, ny, nz] = [0, 1, 2].map((i) => Math.ceil((max[i] - lo[i]) / pas) + 1);
@@ -136,6 +150,23 @@ export function mailler(f, min, max, pas, { miroir: demi = false } = {}) {
       const u = v[a] / (v[a] - v[b]);
       for (let c = 0; c < 3; c++) q[c] += C[a][c] + (C[b][c] - C[a][c]) * u;
       m++;
+    }
+    // Cellule traversée par une arête vive (la surface n'y est pas plane) : le sommet glisse jusqu'à l'arête.
+    let c = q.map((x) => x / m);
+    const moyenne = v.reduce((s, x) => s + x, 0) / 8;
+    if (vif && Math.abs(F(lo[0] + (i + 0.5) * pas, lo[1] + (j + 0.5) * pas, lo[2] + (k + 0.5) * pas) - moyenne) > 0.045 * pas) {
+      const H = [];
+      for (const [a, b] of A) if ((v[a] < 0) !== (v[b] < 0)) {
+        const u = v[a] / (v[a] - v[b]), h = [0, 1, 2].map((e) => C[a][e] + (C[b][e] - C[a][e]) * u);
+        const P = poser(F, [lo[0] + (i + h[0]) * pas, lo[1] + (j + h[1]) * pas, lo[2] + (k + h[2]) * pas], pas * 0.3);
+        H.push([(P[0] - lo[0]) / pas - i, (P[1] - lo[1]) / pas - j, (P[2] - lo[2]) / pas - k, ...gradient(F, ...P)]);
+      }
+      for (let e = 0; e < 14; e++) {
+        const d = [0, 0, 0];
+        for (const h of H) { const t = (c[0] - h[0]) * h[3] + (c[1] - h[1]) * h[4] + (c[2] - h[2]) * h[5]; for (let o = 0; o < 3; o++) d[o] -= (t * h[3 + o]) / H.length; }
+        c = c.map((x, o) => borne(x + 1.4 * d[o], -0.05, 1.05));
+      }
+      q[0] = c[0] * m; q[1] = c[1] * m; q[2] = c[2] * m;
     }
     const w = poser(F, [lo[0] + (i + q[0] / m) * pas, lo[1] + (j + q[1] / m) * pas, lo[2] + (k + q[2] / m) * pas], pas * 0.5);
     ids[at(i, j, k)] = p.length / 3;
@@ -216,19 +247,21 @@ export function extraire(M, s) {
 }
 
 /** Raffine les arêtes plus longues que lim près de la ligne g = 0 (petits détails : ouïes, coins de plaque). */
-export function raffiner(M, g, lim = 1, passes = 2) {
+export function raffiner(M, g, lim = 1, passes = 2, angle = 0, ou = null) {
   for (let k = 0; k < passes; k++) {
     const p = M.p.slice(), n = M.n.slice(), t = [], cache = new Map();
     const v = [];
-    for (let i = 0; i < p.length; i += 3) v.push(Math.abs(g(p[i], p[i + 1], p[i + 2])));
+    const ca = Math.cos(angle);
+    if (!angle) for (let i = 0; i < p.length; i += 3) v.push(Math.abs(g(p[i], p[i + 1], p[i + 2])));
+    const vise = (a, b, l) => (angle ? n[a * 3] * n[b * 3] + n[a * 3 + 1] * n[b * 3 + 1] + n[a * 3 + 2] * n[b * 3 + 2] < ca && (!ou || ou(p[a * 3], p[a * 3 + 1], p[a * 3 + 2])) : Math.min(v[a], v[b]) < 0.55 * l);
     const milieu = (a, b) => {
       const cle = a < b ? a * 1e7 + b : b * 1e7 + a;
       if (cache.has(cle)) return cache.get(cle);
       const l = Math.hypot(p[a * 3] - p[b * 3], p[a * 3 + 1] - p[b * 3 + 1], p[a * 3 + 2] - p[b * 3 + 2]);
       let id = -1;
-      if (l > lim && Math.min(v[a], v[b]) < l) {
+      if (l > lim && vise(a, b, l)) {
         const q = [0, 1, 2].map((c) => (p[a * 3 + c] + p[b * 3 + c]) / 2);
-        poser(M.f, q, 0.3);
+        poser(M.f, q, angle ? l * 0.35 : 0.3);
         if (p[a * 3 + 2] === 0 && p[b * 3 + 2] === 0) q[2] = 0;
         id = p.length / 3; p.push(...q); n.push(...gradient(M.f, ...q).slice(0, 3));
       }
@@ -247,6 +280,9 @@ export function raffiner(M, g, lim = 1, passes = 2) {
   }
   return M;
 }
+
+/** ou(x, y, z) : zone visée. Raffine là où la surface tourne de plus de a radians d'un sommet à l'autre : congés et arêtes nets, plats économes. */
+export const affiner = (M, a = 0.2, lim = 0.6, passes = 3, ou = null) => raffiner(M, null, lim, passes, a, ou);
 
 /** Fond d'un trou : le morceau descendu de h millimètres, avec sa paroi. */
 export const enfoncer = (M, h) => relief(M, () => 99, -h, 0, -h);
@@ -284,7 +320,7 @@ export function paroi(M, ep) {
 /** Relief d'un morceau : surface décalée de off, bord arrondi sur r (d = distance au bord, positive dedans), flanc rentré. */
 function relief(M, d, off, r, flanc) {
   if (r > 0) for (const k of r > 0.95 ? [0.3 * r, r] : [r * 0.8]) M = fendre(M, d, k);
-  const p = M.p.slice(), n = M.n.slice(), N = p.length / 3;
+  const p = M.p.slice(), n = M.n.slice(), N = p.length / 3, sale = new Array(N).fill(0);
   const e = 0.1;
   for (let i = 0; i < N; i++) {
     const o = i * 3, x = M.p[o], y = M.p[o + 1], z = M.p[o + 2], a = [M.n[o], M.n[o + 1], M.n[o + 2]];
@@ -292,6 +328,7 @@ function relief(M, d, off, r, flanc) {
     if (r > 0) {
       const u = borne(d(x, y, z) / r);
       if (u < 1) {
+        sale[i] = 1 - u;
         h -= r * (1 - Math.sqrt(1 - (1 - u) ** 2));
         const g = [d(x + e, y, z) - d(x - e, y, z), d(x, y + e, z) - d(x, y - e, z), d(x, y, z + e) - d(x, y, z - e)];
         const s = g[0] * a[0] + g[1] * a[1] + g[2] * a[2];
@@ -315,11 +352,11 @@ function relief(M, d, off, r, flanc) {
     for (const v of [a, b]) for (const bas of [0, 1]) for (let c = 0; c < 3; c++) q.push(p[v * 3 + c] - (bas ? M.n[v * 3 + c] * flanc : 0));
     const u = [q[6] - q[0], q[7] - q[1], q[8] - q[2]], w = [q[3] - q[0], q[4] - q[1], q[5] - q[2]];
     const m = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]], l = Math.hypot(...m) || 1;
-    p.push(...q);
+    p.push(...q); sale.push(0.45, 0.8, 0.45, 0.8);
     for (let k = 0; k < 4; k++) n.push(m[0] / l, m[1] / l, m[2] / l);
     t.push(c0, c0 + 1, c0 + 2, c0 + 2, c0 + 1, c0 + 3);
   }
-  return { p, n, t, f: M.f };
+  return { p, n, t, sale, f: M.f };
 }
 
 /**
@@ -334,29 +371,81 @@ export function decouper(M, regions, reste = {}) {
     const morceau = extraire(S, 1);
     M = extraire(S, -1);
     if (morceau.t.length) out[R.nom] = relief(morceau, (x, y, z) => { let v = R.d(x, y, z); for (const g of avant) v = Math.min(v, -g(x, y, z)); return v; }, R.off ?? 0, R.r ?? 0.6, R.flanc ?? 2);
-    if (!R.uni) faits.push(R.d); // uni : même surface que les voisins, sans joint
+    if (R.uni || !morceau.t.length) continue; // uni : même surface que les voisins, sans joint
+    // Loin du morceau, inutile de mesurer la distance à son contour.
+    const a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < morceau.p.length; i++) { const c = i % 3; a[c] = Math.min(a[c], morceau.p[i] - 4); b[c] = Math.max(b[c], morceau.p[i] + 4); }
+    faits.push((x, y, z) => (x < a[0] || x > b[0] || y < a[1] || y > b[1] || z < a[2] || z > b[2] ? -4 : R.d(x, y, z)));
   }
   out.reste = relief(M, (x, y, z) => { let v = 1e3; for (const g of faits) v = Math.min(v, -g(x, y, z)); return v; }, reste.off ?? 0, reste.r ?? 0.6, reste.flanc ?? 2);
   return out;
 }
 
+/**
+ * Saleté par sommet (0 à 1) : au bord des morceaux, dans les joints, et là où la surface est creuse ; brouillée le long
+ * du joint, jamais en plein panneau. Négative sur les arêtes saillantes, là où la main et l'établi frottent.
+ */
+function encrasser(M) {
+  const out = new Float32Array(M.p.length / 3), h = 2.2, e = 0.08;
+  for (let i = 0; i < out.length; i++) {
+    const o = i * 3, [x, y, z] = [M.p[o], M.p[o + 1], M.p[o + 2]], [a, b, c] = [M.n[o], M.n[o + 1], M.n[o + 2]];
+    let creux = 0;
+    if (M.f && !(M.sale?.[i] > 0.7)) {
+      const v0 = M.f(x, y, z), g = (M.f(x + a * e, y + b * e, z + c * e) - v0) / e;
+      if (g > 0.2) creux = 1.05 - (M.f(x + a * h, y + b * h, z + c * h) - v0) / (h * g), creux = creux > 0.25 ? (creux - 0.25) * 1.3 : creux < -0.35 ? Math.max(-1, (creux + 0.35) * 1.5) : 0;
+    }
+    const brouille = 0.62 + 0.38 * Math.sin(0.41 * x + 1.7 * Math.sin(0.23 * y + 0.3 * z)) * Math.sin(0.37 * y - 0.29 * z + 0.8);
+    out[i] = creux < 0 && !(M.sale?.[i] > 0) ? creux : borne(Math.max(M.sale?.[i] || 0, creux)) * brouille;
+  }
+  return out;
+}
+
 /** Géométrie three.js (mètres) d'un ou plusieurs morceaux. cotes : [1], [−1] ou [1, −1] (flanc +Z, −Z, les deux). */
 export function geometrie(morceaux, cotes = [1, -1]) {
-  const P = [], N = [], T = [];
+  const P = [], N = [], T = [], A = [], doux = [];
   for (const M of [morceaux].flat().filter(Boolean)) for (const s of cotes) {
-    const b = P.length / 3;
+    if (M.doux) doux.push([T.length, T.length + M.t.length]);
+    const b = P.length / 3, sale = (M.crasse ||= encrasser(M));
+    for (const v of sale) A.push(v);
     for (let i = 0; i < M.p.length; i += 3) { P.push(M.p[i] * MM, M.p[i + 1] * MM, M.p[i + 2] * MM * s); N.push(M.n[i], M.n[i + 1], M.n[i + 2] * s); }
     for (let i = 0; i < M.t.length; i += 3) T.push(b + M.t[i], b + M.t[i + (s > 0 ? 1 : 2)], b + M.t[i + (s > 0 ? 2 : 1)]);
   }
   const g = new THREE.BufferGeometry();
+  // Arêtes vives : un sommet dont la normale s'écarte trop d'une facette est dédoublé, avec la normale de la facette.
+  for (let i = 0; i < T.length; i += 3) {
+    if (doux.some(([x, y]) => i >= x && i < y)) continue; // relief arrondi (stries)
+    const [a, b, c] = [T[i] * 3, T[i + 1] * 3, T[i + 2] * 3];
+    const u = [P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], w = [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]];
+    const m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], l = Math.hypot(...m);
+    if (l < 1e-12) continue;
+    for (let k = 0; k < 3; k++) {
+      const o = T[i + k] * 3;
+      if ((N[o] * m[0] + N[o + 1] * m[1] + N[o + 2] * m[2]) / l > 0.82) continue;
+      T[i + k] = P.length / 3;
+      P.push(P[o], P[o + 1], P[o + 2]); N.push(m[0] / l, m[1] / l, m[2] / l); A.push(A[o / 3]);
+    }
+  }
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute('aSale', new THREE.Float32BufferAttribute(A, 1));
   g.setIndex(T);
   return g;
 }
 
+/** Couleur par sommet d'après la saleté : poussière claire sur la gomme noire, crasse brune sur le plastique vif. */
+function teindre(geo, [r, v, b, usure]) {
+  if (geo.attributes.color) return;
+  const n = geo.attributes.position.count, C = new Float32Array(n * 3).fill(1), a = geo.attributes.aSale;
+  if (a) for (let i = 0; i < n; i++) {
+    const s = a.getX(i), u = Math.max(0, s), w = 1 + usure * Math.max(0, -s);
+    C[i * 3] = w * (1 + (r - 1) * u); C[i * 3 + 1] = w * (1 + (v - 1) * u); C[i * 3 + 2] = w * (1 + (b - 1) * u);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(C, 3));
+}
+
 /** Maillage d'une coque (sans contours dessinés : la surface est lisse). */
 export function piece(geo, matiere) {
+  if (matiere.vertexColors) teindre(geo, matiere.userData.crasse);
   const m = new THREE.Mesh(geo, matiere);
   m.userData.noEdges = true;
   return m;
@@ -394,25 +483,64 @@ export function tour(profil, seg = 48) {
 }
 export const fusion = (...g) => mergeGeometries(g.flat().map((x) => { const y = x.index ? x.toNonIndexed() : x; for (const k of Object.keys(y.attributes)) if (k !== 'position' && k !== 'normal') y.deleteAttribute(k); return y; }));
 
-// ------------------------------------------------------------------ matières
+// ------------------------------------------------------------------ inscriptions
 
+/** Triangles d'un contour plein, avec ses trous. */
+export function aplat(pts, ...trous) {
+  const v = (L) => L.map(([x, y]) => new THREE.Vector2(x, y)), tous = [pts, ...trous].flat();
+  return THREE.ShapeUtils.triangulateShape(v(pts), trous.map(v)).map((t) => t.map((i) => tous[i]));
+}
+/** Encre posée sur le flanc d'une pièce : triangles [x, y] (mm), hauteur z(x, y) (mm), face visible du côté cote. */
+export function encre(triangles, z, cote = 1, off = 0.06) {
+  const P = [], N = [];
+  let L = triangles;
+  for (let k = 0; k < 4; k++) { // l'encre épouse le galbe : pas de grand triangle
+    const S = [];
+    for (const t of L) {
+      const d = [0, 1, 2].map((i) => Math.hypot(t[i][0] - t[(i + 1) % 3][0], t[i][1] - t[(i + 1) % 3][1])), i = d.indexOf(Math.max(...d));
+      if (d[i] < 2.4) { S.push(t); continue; }
+      const [a, b, c] = [t[i], t[(i + 1) % 3], t[(i + 2) % 3]], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      S.push([a, m, c], [m, b, c]);
+    }
+    L = S;
+  }
+  for (const t of L) {
+    const s = (t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[1][1] - t[0][1]) * (t[2][0] - t[0][0]);
+    for (const p of s * cote > 0 ? t : [t[0], t[2], t[1]]) {
+      const h = z(p[0], p[1]), e = 0.4, n = [-(z(p[0] + e, p[1]) - z(p[0] - e, p[1])) / (2 * e), -(z(p[0], p[1] + e) - z(p[0], p[1] - e)) / (2 * e), 1], l = Math.hypot(...n);
+      P.push(p[0] * MM, p[1] * MM, (h + off) * cote * MM); N.push(n[0] / l, n[1] / l, cote / l);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  return g;
+}
+
+// ------------------------------------------------------------------ matières
+//
+// Grain à l'échelle de l'outil : le motif de bruit du catalogue (tuile de 1/fs mètre) est serré jusqu'au dixième de
+// millimètre. Le surmoulage est grenu et mat, le plastique tendu et satiné, la fonte peinte entre les deux.
 const M = new Map();
-const matiere = (nom, o, fin, reg) => {
+const matiere = (nom, o, fin, reg, crasse) => {
   if (!M.has(nom)) {
-    const m = withFinish(new THREE.MeshPhysicalMaterial({ metalness: 0, side: THREE.DoubleSide, ...o }), fin, reg);
+    const m = withFinish(new THREE.MeshPhysicalMaterial({ metalness: 0, side: THREE.DoubleSide, vertexColors: !!crasse, ...o }), fin, { tache: 0.35, ...reg });
     m.name = `scies-${nom}`;
+    if (crasse) m.userData.crasse = crasse;
     M.set(nom, m);
   }
   return M.get(nom);
 };
+const BRUN = [0.42, 0.4, 0.37, 0.12], POUSSIERE = [2.9, 2.65, 2.3, 0.35];
 export const MAT = {
-  turquoise: () => matiere('turquoise', { color: 0x1b7583, roughness: 0.42, specularIntensity: 0.7, clearcoat: 0.18, clearcoatRoughness: 0.4 }, 'plastic', { fine: 0.02, wave: 0.002 }),
-  rouge: () => matiere('rouge', { color: 0xbd151b, roughness: 0.4, specularIntensity: 0.7, clearcoat: 0.18, clearcoatRoughness: 0.4 }, 'plastic', { fine: 0.02, wave: 0.002 }),
-  gomme: () => matiere('gomme', { color: 0x2b2c2e, roughness: 0.72, specularIntensity: 0.5 }, 'rubber', { fine: 0.05, wave: 0.003, tint: 0.05 }),
-  noir: () => matiere('noir', { color: 0x1d1e20, roughness: 0.45, specularIntensity: 0.6 }, 'plastic', { fine: 0.02, wave: 0.002 }),
-  creux: () => matiere('creux', { color: 0x08090a, roughness: 0.95, specularIntensity: 0.1 }, 'plastic', { fine: 0.02, wave: 0 }),
-  lame: () => matiere('lame', { color: 0x2a7f8c, metalness: 0.3, roughness: 0.38, specularIntensity: 0.9 }, 'paintSatin', { fine: 0.01, wave: 0.002 }),
-  tole: () => matiere('tole', { color: 0x232427, metalness: 0.25, roughness: 0.5, specularIntensity: 0.7 }, 'paintSatin', { fine: 0.01, wave: 0.001 }),
-  nez: () => matiere('nez', { color: 0x9a9da0, metalness: 0.55, roughness: 0.46 }, 'cast', { fine: 0.02, wave: 0.003 }),
-  bleu: () => matiere('bleu', { color: 0x3b46b4, roughness: 0.4, specularIntensity: 0.7 }, 'plastic', { fine: 0.02, wave: 0.002 }),
+  turquoise: () => matiere('turquoise', { color: 0x1f7e8d, roughness: 0.5, specularIntensity: 0.75 }, 'plastic', { fine: 0.05, wave: 0, fs: 210, cs: 9, rough: 0.35, tint: 0.09 }, BRUN),
+  rouge: () => matiere('rouge', { color: 0xbd151b, roughness: 0.46, specularIntensity: 0.75 }, 'plastic', { fine: 0.045, wave: 0, fs: 210, cs: 9, rough: 0.35, tint: 0.08 }, BRUN),
+  gomme: () => matiere('gomme', { color: 0x2f3033, roughness: 0.8, specularIntensity: 0.5 }, 'rubber', { fine: 0.28, wave: 0, fs: 170, cs: 7, rough: 0.3, tint: 0.3 }, POUSSIERE),
+  noir: () => matiere('noir', { color: 0x1d1e20, roughness: 0.42, specularIntensity: 0.7 }, 'plastic', { fine: 0.03, wave: 0, fs: 240, cs: 9, rough: 0.4, tint: 0.1 }, POUSSIERE),
+  creux: () => matiere('creux', { color: 0x08090a, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -6, roughness: 0.95, specularIntensity: 0.1 }, 'plastic', { fine: 0.02, wave: 0 }),
+  lame: () => matiere('lame', { color: 0x2a8593, metalness: 0.25, roughness: 0.36, specularIntensity: 0.9 }, 'paintSatin', { fine: 0.02, wave: 0, fs: 190, cs: 11, rough: 0.5, tint: 0.12, large: 0 }),
+  encre: () => matiere('encre', { color: 0xe8e8e4, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, specularIntensity: 0.6 }, 'plastic', { fine: 0.03, wave: 0, fs: 210, cs: 30, rough: 0.2, tint: 0.12 }),
+  tole: () => matiere('tole', { color: 0x232427, metalness: 0.25, roughness: 0.45, specularIntensity: 0.8 }, 'paintSatin', { fine: 0.05, wave: 0, fs: 170, cs: 11, rough: 0.5, tint: 0.2, large: 0 }),
+  nez: () => matiere('nez', { color: 0xa3a6a9, metalness: 0.55, roughness: 0.44 }, 'cast', { fine: 0.035, wave: 0, fs: 300, cs: 8, rough: 0.35, tint: 0.1 }),
+  bleu: () => matiere('bleu', { color: 0x3b46b4, roughness: 0.4, specularIntensity: 0.7 }, 'plastic', { fine: 0.03, wave: 0, fs: 210, rough: 0.3 }),
 };
