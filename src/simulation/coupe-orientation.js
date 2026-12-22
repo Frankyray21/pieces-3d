@@ -241,10 +241,16 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
    * haut : −1, tout le reste (rond) est mis en miroir haut-bas pour que « au-dessus du trou » reste en haut de l'écran.
    */
   const pivots = [];
-  const _liste = [];
-  function monter(racine, a, h) {
-    _liste.length = 0;
-    const voir = (o, entier) => { for (const c of o.children) { if (c.userData.pivotCoupe) { voir(c.children[0], !entier); continue; } const e = c.userData.entier ? true : c.userData.demi ? false : entier; if (e !== entier) _liste.push(c); if (!c.userData.verre) voir(c, e); } };
+  let nMonter = 0;
+  function monter(racine, a, h, nouvelles = false) {
+    if (nouvelles || nMonter++ % 90 === 0) chercher(racine); // (pas à chaque image : une fois et demie par seconde environ)
+    racine.scale.y = h;
+    for (const p of pivots) { p.rotation.x = p.userData.pivotCoupe > 0 ? h * a : -a; p.scale.y = h; }
+  }
+  /** Un pivot pour chaque pièce entière pas encore montée (et l'inverse pour une demi-forme accrochée à une pièce entière). */
+  function chercher(racine) {
+    const _liste = [];
+    const voir = (o, entier) => { for (const c of o.children) { if (c.userData.pivotCoupe) { voir(c.children[0], !entier); continue; } const e = c.userData.entier ? true : c.userData.demi || c.geometry?.userData.demi ? false : entier; if (e !== entier) _liste.push(c); if (!c.userData.verre) voir(c, e); } };
     voir(racine, false);
     for (const o of _liste) {
       const p = new THREE.Group(), sens = o.userData.entier ? 1 : -1;
@@ -252,8 +258,6 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
       o.parent.add(p); p.add(o);
       pivots.push(p);
     }
-    racine.scale.y = h;
-    for (const p of pivots) { p.rotation.x = p.userData.pivotCoupe > 0 ? h * a : -a; p.scale.y = h; }
   }
 
   // ---------------------------------------------------------------- gestes

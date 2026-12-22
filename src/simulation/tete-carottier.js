@@ -1098,10 +1098,13 @@ export function creerTete({ serie = 'BQ' } = {}) {
   groupe.add(pivotVue);
   pivotVue.add(train);
   eau.userData.demi = true;
+  const demis = [];
+  let nCote = 0;
   function cote(a, haut = 1, sigma = haut) {
+    if (nCote++ % 180 === 0) { demis.length = 0; tete.traverse((o) => { if (o.userData.demi) demis.push(o); }); } // (pas à chaque image)
     groupe.scale.y = pivotVue.scale.y = haut;
     pivotVue.rotation.x = haut * a;
-    tete.traverse((o) => { if (o.userData.demi) { o.rotation.x = a; o.scale.y = haut; } });
+    for (const o of demis) { o.rotation.x = a; o.scale.y = haut; }
     cle.position.y = Y_CLE * sigma; contre.position.y = Y_CONTRE * sigma; ciel.position.y = sigma;
     scene.environmentRotation.z = ((1 - sigma) * Math.PI) / 2;
   }

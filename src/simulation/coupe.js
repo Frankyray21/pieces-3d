@@ -347,7 +347,7 @@ function demiAnneau(rI, rE, x0, x1, mat, seg = 32) {
     bord[2 * i + 1] = (p.getX(i) - x0) / (x1 - x0);
   }
   g.setAttribute('aBord', new THREE.BufferAttribute(bord, 2));
-  g.userData.demi = true; // (moitié z < 0 : coupe.js poserMiroirs)
+  g.userData.demi = true; // (moitié z < 0 : coupe-orientation.js, monter)
   // parois courbes (alésage et dehors) : normales lisses, vers l'axe ou vers le dehors (l'extrusion les donne par facette).
   // Le trait orange de la pièce qui bouge (lisere.js) se pose là où la surface fuit le regard, au bord de la coupe : sur
   // des facettes de 11°, la dernière ne fuyait jamais assez et le tube n'avait pas de trait.
@@ -902,7 +902,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // programmes des pièces du catalogue (et de leurs plans de coupe) compilés avant de les montrer, toutes à la fois,
         // cachées comprises : pas d'à-coup à l'image suivante ni quand une pièce apparaît dans la séquence (prechauffe.js)
         if (renderer) prechauffer(renderer, scene, camera);
-        vueLibre.monter(tout, coteVu.a, coteVu.haut); // (pièces ajoutées)
+        vueLibre.monter(tout, coteVu.a, coteVu.haut, true); // (pièces ajoutées)
         piecesPretes = true;
       }).catch((err) => console.error(err));
     }
