@@ -70,7 +70,7 @@ const IDEES = {
     [COUPS.ferme, 'Valves (soupapes) fermées : la pression monte', 'L\'aiguille monte : on arrête.'],
   ],
   leve: [
-    ['Rotation arrêtée, on lève un peu les rods (tiges)', 'Tout monte, sauf l\'inner tube.'],
+    ['Rotation et pompe arrêtées, on lève les rods (tiges)', 'Tout monte, sauf l\'inner tube.'],
     [0.04, 'Le tube reste, le ressort se comprime', 'Le core (carotte), pris dans le roc, retient le tube.'],
   ],
   casse: [

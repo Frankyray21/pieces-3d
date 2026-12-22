@@ -40,6 +40,7 @@ import { creerCarotte } from './coupe-carotte.js';
 import { creerEauFond, milieuCouronne, sectionsEcart, salir } from './coupe-eau.js'; // (circuit de l'eau au bas du carottier, en volume)
 import { XB_CASSURE, creerCassure } from './coupe-cassure.js';
 import { COUPS, VITESSES, arriveePhrase, avanceA, morceauA, motTrajet, poserRythme, presDuCoup, reposeBit, tempsA } from './coupe-coups.js';
+import { LEVEE, eauSousBit } from './coupe-prise.js'; // (dernière étape : la bit levée, puis reposée)
 import { FORCE_HACHURES } from '../viewer/materials.js';
 import { creerVerre } from './coupe-verre.js';
 import { PX_CSS, VERRE, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } from './coupe-tranches.js';
@@ -49,7 +50,7 @@ import { DUREE_FORAGE, FIN_PIECES, PASSE_FORAGE, PASSE_OUVERTE, avantFace, creer
 import { ROLES, PRIO_ARRETS, arretsPieces, bordsRond, zonesRond } from './coupe-pieces.js'; // (à quoi sert chaque pièce, arrêts du bouton « Pièces »)
 import { creerAides } from './coupe-pedago.js';
 import { creerSonsCoupe } from './coupe-sons.js';
-import { finDePasse, creerPrise, LEVEE, eauSousBit } from './coupe-prise.js';
+import { finDePasse, creerPrise } from './coupe-prise.js';
 import { creerNoms, bordsCylindre, ancreDouble, dansPhrase, deuxLangues, lierNoms } from './coupe-noms.js';
 import { creerVisee, pieceTrou, piecesDuNom } from './coupe-visee.js'; // (le point d'un nom : sur sa pièce, vue de la caméra)
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
@@ -2660,7 +2661,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (piston) uE.uVient.value.set(vient.x - xP, -1e6);
     }
     dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau });
-    eauSousBit(eauDort, recul > 1e-3 && !piston && !uDort.uVif.value.y ? visEau * (1 - e) * (1 - bitVue * bitPleine) : 0, carottier.position.x, R.trou, R.extI * 1.02);
     // le même circuit en volume (coupe-eau.js) ; rend : coupe vue de face ? sinon, ou couronne entière, la nappe du plan de
     // coupe passe derrière les pièces qui la cachent
     const deFace = eauFond.maj({
@@ -2668,6 +2668,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       loin: 1 - (sq?.ecart?.serre ?? 0), xVue: xVueC - carottier.position.x, collet: mEau.material.uniforms.uCollet.value, bout: mEau.material.uniforms.uCollet.value, vient,
     });
     for (const m of [eau, eauPiston, eauBleue, eauPistonBleue, eauBleueSur]) m.material.depthTest = !deFace;
+    eauSousBit(eauDort, recul > 1e-3 && !piston && !uDort.uVif.value.y ? visEau * (1 - e) * (1 - bitVue * bitPleine) : 0, carottier.position.x, R.trou, R.extI * 1.02);
 
     // [accroche A12] fond du trou, couronne, prise : leur mise à jour à cette image
     etat.debit = debit; etat.bit = bitVue; etat.basPres = sq && !teteOn && (sq.c.vue === 'fond' || sq.c.vue === 'pres' || sq.c.bas != null) ? 1 : 0; etat.fente = sansCarotte && (bitVue > 0 || eclatee); fondTrou.maj(etat); couronneM.maj(etat); prise.maj(etat);
@@ -2898,7 +2899,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       }
       // [accroche A13] (nom de main, posé sur l'arrache-carotte du bas allongé ; ancreNom de coupe-prise.js non utilisé)
       if (sq?.c.vue === 'pres' && k >= COUPS.casse && k < 0.075) items.unshift({ nom: 'Core (carotte)', verbe: 'casse !', x: XB_CASSURE, xs: [0, -0.05, -0.1, -0.15, -0.2].map((d) => XB_CASSURE + d), y: R.carotte * 0.96, choc: true });
-      if (sq?.c.id === 'reprise' && sq.u >= COUPS.touche && sq.u < COUPS.touche + 0.08) items.unshift({ ...tigesBit(), nom: 'Bit (couronne)', verbe: 'touche le roc', info: false, choc: true, prio: 0 });
       // trajets dans les tiges : le mot du coup, sur le tube qui part, sort ou entre ; la lance où l'overshot arrive ; ce qui
       // retient la carotte
       const mt = sq && k != null && motTrajet(sq.c.id, k);
@@ -2907,13 +2907,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         for (let i = items.length; i--;) if (/tube int/i.test(items[i].nom)) items.splice(i, 1);
         items.unshift({ nom: mt.objet === 'tv' ? MOB.tv[0] : MOB.ti[0], verbe: mt.mot, x: xT, xs: [0, -0.4, 0.4, -0.8, 0.8].map((d) => xT + d), y: R.intD * 0.5, choc: true }); // (à mi-rayon : sur la tête, plus mince que le tube, comme sur le tube)
       }
+      // dernière étape : un seul nom, de la bit levée à la bit qui descend, puis le mot du coup
+      if (sq?.c.id === 'reprise' && sq.u >= COUPS.touche && sq.u < COUPS.touche + 0.08) items.unshift({ ...tigesBit(), nom: 'Bit (couronne)', verbe: 'touche le roc', info: false, choc: true, prio: 0 });
+      if (sq?.c.id === 'reprise' && sq.u < COUPS.touche && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit());
       // câble tendu, ou pompe ouverte, avant que le tube parte : ce qu'on regarde, sans verbe
       if (tendu) items.push({ nom: MOB.overshot[0], verbe: '', x: overshot.position.x - 0.4, xs: [-0.4, -0.8, -0.2].map((d) => overshot.position.x + d), y: 0, info: true }, { nom: MOB.ti[0], verbe: '', x: TI.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TI.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
       else if (sq?.c.id === 'pompe' && k < COUPS.pousse) items.push({ nom: MOB.tv[0], verbe: '', x: TV.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TV.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
       if (sq?.c.objet === 'ov' && k > COUPS.voit) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
       if (sq?.c.objet === 'ti' && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
       if (sq?.c.vue === 'pres' && seqJoue() && !(k >= 0.0655 && k < 0.0695) && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit()); // (même nom quand elles s'arrêtent ; au coup, l'éclat prend sa place : le nom revenait un instant dans « On revoit »)
-      if (sq?.c.id === 'reprise' && sq.u < COUPS.touche && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit()); // (dernière étape : un seul nom, de la bit levée à la bit qui descend)
       if (sq?.c.vue === 'pres') { // l'arrache-carotte, pièce du chapitre : toujours nommé (ancres le long de sa section, loin des flèches qui le serrent)
         const eA = basCat?.fixes[0].parts[1] && etendueTrou(basCat.fixes[0].parts[1]), xL = TI.g.position.x + xEcart - 0.03 * ALLONGE;
         items.push({ nom: 'Core lifter (arrache-carotte)', verbe: casse > 0.5 ? 'retient le core' : 'serre le core', x: xL, xs: eA ? [0.86, 0.94, 0.78, 0.7, 0.12, 0.2].map((f) => mixage(eA.x0, eA.x1, f)) : null, y: R.carotte * 1.03, info: true, prio: -0.5 }); // (rayon : dans l'épaisseur de la bague, B et N ; sa boîte, tournée, est trop haute)

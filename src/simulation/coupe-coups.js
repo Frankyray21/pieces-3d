@@ -49,7 +49,7 @@ export const ecraseSoupapes = (passe) => entre(passe, 0.96, 1);
 /** Étape 9 : les tiges montent et le ressort de la tête s'écrase (0 → 1), jusqu'à l'arrêt net (COUPS.fond). */
 export const ecraseRessort = (k) => Math.min(1, Math.max(0, (k - 0.005) / (COUPS.fond - 0.005))) ** 1.4;
 /** Étape 13 : le câble tire la lance et la latch retracting case (douille), qui rentre les verrous (0 → 1). */
-export const tireDouille = (k) => entre(k, 0.36, 0.395);
+export const tireDouille = (k) => entre(k, 0.3635, 0.395);
 /** Chapitre de l'écart (u), dans l'ordre de la vidéo Fordia (0:35, 0:45, 0:52) : l'écart au fond, puis, de ECART_U[0] à
  *  ECART_U[1], son réglage à la surface (vue « Tête », pompe et rotation arrêtées), puis l'écart plus petit au fond. */
 export const ECART_U = [0.4, 0.74];
