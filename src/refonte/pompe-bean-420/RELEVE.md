@@ -13,11 +13,15 @@ arrondis 2A), blocs de bout du refoulement (6,57 à 9,9 po de haut), clapets, cu
 **Écarts corrigés par rapport à l'ancien modèle** : brides de culasse penchées dans le bon sens (du bas côté arbre vers le
 haut côté borgne : photo de la page 7 et vue TIME, suivies ; la figure 6 du même manuel les dessine à l'inverse) ; plaque signalétique et ses deux vis (21, 28) sur la paroi avant du carter, où les flèches
 de la figure 2B les montrent ; robinet de niveau à 2,6 po de l'axe, côté borgne ; bouchon de remplissage bleu comme la photo.
-La fiche (`data.json`) dit encore que les vis 28 tiennent la plaque de visite et que la plaque 21 est sur le dessus.
 
 **Supposé** : denture (calculée), flasques du vilebrequin, répartition des cales 13, hauteur des vis 29 du milieu de chaque
-côté, vis du piston, orifice d'aspiration resté ouvert (celui du milieu, comme la photo), texte de la plaque non reproduit,
+côté, vis du piston, orifice d'aspiration resté ouvert (celui du milieu, comme la photo), texte de la plaque illisible sur la photo (seuls nom, ville et modèle, écrits au manuel, sont repris),
 nervures intérieures du dessous simplifiées. Les blancs du collecteur et du dessus reprennent la photo et la figure 2A.
 
-Contrôle : une copie de `scripts/check-pompe-bean-420.mjs` dirigée vers ce modèle donne tout conforme ; le script du dépôt
-vise encore `src/models/`.
+**Ronde 2**
+- Cadre du berceau d'une seule coulée et plaque de visite plus courte (figure 2A) : graisseurs dégagés, plus de lignes parasites.
+- Goujons lisses entre la fonte et la bride, filetés au bout seulement (photo) ; vrai trou de centre au bout de l'arbre.
+- Hauteur des brides de clapet gardée : la figure 3 et la photo laissent bien près de 1/2 po de goujon sous la bride.
+- Émail brillant à grain de fonte, crasse aux joints, peinture usée sur les arêtes et la visserie : `src/refonte/_eau/patine.js`.
+
+Contrôle : `node scripts/check-pompe-bean-420.mjs` vise maintenant ce modèle, 104 mesures conformes.

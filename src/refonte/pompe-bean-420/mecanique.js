@@ -2,10 +2,12 @@
 // garnitures de tige, paliers, couvercle arrière embouti.
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { IN, arrondi, rect, cercle, enveloppe, geoCoulee as C, geoTour as T, geoPans, geoVis, enPouces, filet, piece, retourner, po } from '../_eau/outils.js';
+import { IN, arrondi, rect, cercle, enveloppe, geoCoulee as C, geoTour as T, geoPans, geoVis, enPouces, filet, piece, retourner, decalque, po } from '../_eau/outils.js';
 import { COTE, RELEVE, CY, XV, AR, ZC, DENTURE, BIELLE, PALIER, BOITIER, FACE_ENTRAINEMENT, NEZ, CALAGE, maneton, xPied, rad } from './cotes.js';
 import { bati, X_AVANT } from './bati.js';
-import { BLEU, BLEU_L } from './matieres.js';
+import { mat, withFinish } from '../../viewer/materials.js';
+import { BLEU, BLEU_L, PAPIER } from './matieres.js';
+const PLAQUE = withFinish(mat('zinc').clone(), 'machined', { tint: 0.03 }); PLAQUE.name = 'bean-plaque-alu'; PLAQUE.color.set(0x9da3ab); PLAQUE.roughness = 0.45;
 
 const B = RELEVE.bati, ZROUE = -1.5, X1 = B.x1;
 
@@ -24,12 +26,12 @@ function arbre() {
   const ent = []; const a0 = Math.asin(w / 2 / r);
   for (let i = 0; i <= 44; i++) { const a = a0 + ((2 * Math.PI - 2 * a0) * i) / 44; ent.push([r * Math.cos(a), r * Math.sin(a)]); }
   ent.push([r - w / 2, -w / 2], [r - w / 2, w / 2]);
-  const g = [C(ent.map(([x, y]) => [x + AR.x, y + AR.y]), -AR.bout, -AR.bout + L, { r: 0.045, seg: 2 })];
+  const g = [C(ent.map(([x, y]) => [x + AR.x, y + AR.y]), -AR.bout, -AR.bout + L, { trous: [[AR.x, AR.y, 0.12]], r: 0.045, seg: 2 })];
   const z0 = -AR.bout + L - 0.001;
   g.push(T([[0, z0], [r, z0], [r, -5.55], [0.68, -5.5], [0.68, -4.8], [0.78, -4.75], [0.78, -2.1], [0, -2.1]], { axe: 'z', pos: [AR.x, AR.y, 0], seg: 40 }));
   g.push(T([[0, -0.9], [0.78, -0.9], [0.78, 4.75], [0.68, 4.8], [0.68, 5.46], [0, 5.46]], { axe: 'z', pos: [AR.x, AR.y, 0], seg: 40 }));
   const pig = S.gear((DENTURE.pignon - 0.125) * IN, (DENTURE.pignon + 0.1) * IN, DENTURE.z1, 1.25 * IN, 'steel', { axis: 'z', pos: po(AR.x, AR.y, ZROUE) });
-  return S.group(piece('steel', g, enPouces(pig)), piece('blackOxide', T([[0, 0.002], [0.13, 0.002], [0.13, 0], [0, 0]], { axe: '-z', pos: [AR.x, AR.y, -AR.bout], seg: 18 })));
+  return S.group(piece('steel', g, enPouces(pig)), piece('steel', T([[0, 0.3], [0.05, 0.27], [0.121, 0.13], [0.121, 0.02]], { axe: 'z', pos: [AR.x, AR.y, -AR.bout], seg: 20 })));
 }
 /** Bielle dans son repère : maneton à l'origine, pied vers −X, puis posée. */
 function bielle(z, i) {
@@ -138,16 +140,16 @@ export function P02(api, opts = {}) {
     const g10 = [T([[0.42, 5.42], [0.98, 5.42], [1.02, 5.46], [1.02, 5.64], [0.98, 5.68], [0.42, 5.68], [0.42, 5.42]], p)];
     for (let k = 0; k < 12; k++) g10.push(C(rect(-0.13, 0.13, 0.98, 1.09), 5.44, 5.66, { axe: 'x', r: 0.02, seg: 1 }).rotateX((k * Math.PI) / 6).translate(0, CY, z));
     put('10', piece('brass', g10), [-0.06, 0.2, e]);
-    put('11', piece('cream', T([[0.5, 6.6], [0.98, 6.6], [0.98, 6.66], [0.5, 6.66], [0.5, 6.6]], p)), [-0.03, 0.14, e]);
-    put('22', piece('brass', T([[0, 6.3], [0.1, 6.3], [0.1, 7.0], [0, 7.0]], { pos: [6.36, 0, z], seg: 14 }), geoPans(0.44, 6.98, 7.13, { pos: [6.36, 0, z] }), T([[0, 7.13], [0.12, 7.13], [0.12, 7.2], [0.17, 7.24], [0.17, 7.33], [0.1, 7.39], [0, 7.4]], { pos: [6.36, 0, z], seg: 18 })), [0, 0.35, e]);
+    put('11', piece(PAPIER, T([[0.5, 6.6], [0.98, 6.6], [0.98, 6.66], [0.5, 6.66], [0.5, 6.6]], p)), [-0.03, 0.14, e]);
+    put('22', piece('brass', T([[0, 6.3], [0.1, 6.3], [0.1, 7.0], [0, 7.0]], { pos: [6.37, 0, z], seg: 14 }), geoPans(0.4, 7.02, 7.17, { pos: [6.37, 0, z] }), T([[0, 7.13], [0.12, 7.13], [0.12, 7.2], [0.17, 7.24], [0.17, 7.33], [0.1, 7.39], [0, 7.4]], { pos: [6.37, 0, z], seg: 18 })), [0, 0.35, e]);
   });
   let n = 0;
   for (const s of [-1, 1]) {
     const axe = s > 0 ? 'z' : '-z', f = [0, 0, s * 0.3], zp = B.z + PALIER.jeu + PALIER.bride;
     put('12', boitierPalier(s), f);
-    put('14', joint(bridePalier(0.38, 2.31), s, B.z, B.z + 0.015, [XV, CY, 1.96], 'cream'), [0, 0, s * 0.2]);
+    put('14', joint(bridePalier(0.35, 2.28), s, B.z, B.z + 0.015, [XV, CY, 1.96], PAPIER), [0, 0, s * 0.2]);
     // Cinq cales au total : trois d'un côté, deux de l'autre (répartition supposée).
-    for (let k = 0; k < (s < 0 ? 3 : 2); k++, n++) put('13', joint(bridePalier(0.38, 2.31), s, B.z + 0.016 + k * 0.014, B.z + 0.028 + k * 0.014, [XV, CY, 1.96], 'brass'), [0, 0, s * (0.23 + k * 0.012)]);
+    for (let k = 0; k < (s < 0 ? 3 : 2); k++, n++) put('13', joint(bridePalier(0.35, 2.28), s, B.z + 0.016 + k * 0.014, B.z + 0.028 + k * 0.014, [XV, CY, 1.96], 'brass'), [0, 0, s * (0.23 + k * 0.012)]);
     const pal = { axe, pos: [XV, CY, 0], seg: 40 };
     put('24', piece('steel', T([[1.42, 4.2], [1.71, 4.2], [1.71, 4.9], [1.3, 4.9], [1.42, 4.2]], pal)), [0, 0, s * 0.42]);
     const g23 = [T([[0.79, 4.02], [1.02, 4.02], [0.95, 4.95], [0.79, 4.95], [0.79, 4.02]], pal)];
@@ -156,21 +158,31 @@ export function P02(api, opts = {}) {
     put('34', piece(BLEU_L, geoVis(0.5, 0.75, axe, [XV, CY, s * zp])), [0, 0, s * 0.36]);
     for (const a of PALIER.angles) put('27', piece(BLEU_L, geoVis(0.375, 0.75, axe, [XV + PALIER.r * Math.cos(rad(a)), CY + PALIER.r * Math.sin(rad(a)), s * (zp + 0.03)])), [0, 0, s * 0.36]);
     put(s < 0 ? '17' : '18', boitierArbre(s), f);
-    put('20', joint(brideArbre(0.36, 1.28), s, B.z, B.z + BOITIER.joint, [AR.x, AR.y, 1.22], 'cream'), [0, 0, s * 0.22]);
+    put('20', joint(brideArbre(0.33, 1.25), s, B.z, B.z + BOITIER.joint, [AR.x, AR.y, 1.22], PAPIER), [0, 0, s * 0.22]);
     put('25', S.bearing(1.22 * IN, 0.69 * IN, 0.64 * IN, 'steel', { axis: 'z', pos: po(AR.x, AR.y, s * 5.14) }), [0, 0, s * 0.42]);
     // Option entrainement : sur le tube à l'eau, les vis de la cloche remplacent les trois vis du côté de l'arbre.
     if (!(opts.entrainement && s < 0)) for (const a of BOITIER.angles) put('27', piece(BLEU_L, geoVis(0.375, 0.75, axe, [AR.x + BOITIER.r * Math.cos(rad(a)), AR.y + BOITIER.r * Math.sin(rad(a)), s * FACE_ENTRAINEMENT])), [0, 0, s * 0.36]);
     put('32', piece(BLEU_L, geoPans(0.56, B.z, B.z + 0.3, { n: 4, axe, pos: [16.85, 1.38, 0] }), T([[0, B.z - 0.2], [0.42, B.z - 0.2], [0.42, B.z + 0.06], [0, B.z + 0.06]], { axe, pos: [16.85, 1.38, 0], seg: 24 })), [0, -0.05, s * 0.15]);
   }
-  put('16', piece('cream', C(rect(-5.8, 5.8, 0.31, 10.23, 0.45), X1, X0, { axe: 'x', trous: [rect(-4.95, 4.95, 0.95, 9.5, 0.5)], r: 0 })), [0.2, 0, 0]);
+  put('16', piece(PAPIER, C(rect(-5.8, 5.8, 0.31, 10.23, 0.45), X1, X0, { axe: 'x', trous: [rect(-4.95, 4.95, 0.95, 9.5, 0.5)], r: 0 })), [0.2, 0, 0]);
   put('15', couvercle(), [0.3, 0, 0]);
   for (const [z, y] of VIS_COUVERCLE) put('29', piece(BLEU_L, geoVis(0.375, 0.5, 'x', [X0 + TC, y, z])), [0.4, 0, 0]);
   put('19', robinet(), [0.42, 0, 0]);
   put('33', bouchon(), [0, 0.2, 0]);
-  put('31', piece(BLEU_L, C(rect(4.0, 6.02, -4.15, 4.15, 0.12), 7.4, 7.47, { axe: 'y', r: 0.02, seg: 1 })), [0, 0.42, 0]);
+  const g31 = C(rect(4.11, 5.82, -3.98, 3.98, 0.1), 7.3, 7.37, { axe: 'y', r: 0.02, seg: 2 }).applyMatrix4(new THREE.Matrix4().set(1, 0, 0, 0, 0.045, 1, 0, -0.045 * 3.99, 0, 0, 1, 0, 0, 0, 0, 1));
+  put('31', piece(BLEU_L, g31), [0, 0.42, 0]);
   // Plaque signalétique et ses deux vis, sur la paroi avant du carter (repères 21 et 28 de la figure 2B, photo page 7).
-  const pl = S.nameplate(3.9 * IN, 1.55 * IN); pl.rotation.y = -Math.PI / 2; pl.position.set(...po(X_AVANT, 8.25, 0));
-  put('21', S.group(pl), [-0.09, 0.1, 0]);
+  // Aluminium gravé ; seuls le nom du fabricant et le modèle, écrits au manuel, sont repris : le reste est illisible sur la photo.
+  const pl = piece(PLAQUE, C(rect(-1.95, 1.95, 7.475, 9.025, 0.07), X_AVANT - 0.05, X_AVANT, { axe: 'x', r: 0.012, seg: 1 }));
+  const tx = decalque('bean-plaque', 3.8, 1.45, (c) => {
+    c.strokeStyle = c.fillStyle = 'rgba(38,42,50,.62)'; c.lineWidth = 0.014; c.textAlign = 'center';
+    c.strokeRect(0.09, 0.09, 3.62, 1.27);
+    c.font = '600 .24px Arial, Helvetica, sans-serif'; c.fillText('AMERICAN MANUFACTURING', 1.9, 0.46, 2.9);
+    c.font = '500 .15px Arial, Helvetica, sans-serif'; c.fillText('ST. JOSEPH, MINNESOTA', 1.9, 0.7, 2);
+    c.font = '700 .26px Arial, Helvetica, sans-serif'; c.fillText('AL0918B', 1.9, 1.13);
+  });
+  tx.rotation.y = -Math.PI / 2; tx.position.set(...po(X_AVANT - 0.053, 8.25, 0));
+  put('21', S.group(pl, tx), [-0.09, 0.1, 0]);
   for (const s of [-1, 1]) put('28', piece('steel', T([[0, 0], [0.16, 0], [0.13, 0.07], [0.06, 0.1], [0, 0.1]], { axe: '-x', pos: [X_AVANT - 0.05, 8.25, s * 1.83], seg: 18, pli: 0.7 })), [-0.13, 0.1, 0]);
   return { view: { dir: [-0.75, 0.6, -1] } };
 }

@@ -54,8 +54,10 @@ function siege(z, y) {
 }
 /** Goujon 1/2-13 : lisse au milieu, fileté aux bouts, axe x (vers l'avant) ou y. */
 function goujon(a, b, axe, pos) {
-  const r = 0.25, L = b - a, f0 = Math.min(1.1, L * 0.4), bas = filet(r, 0.05, f0), haut = filet(r, L - f0, L - 0.05);
-  return piece(BLEU_L, T([[0, 0], [r - 0.05, 0], ...bas, [r - 0.02, f0 + 0.02], [r - 0.02, L - f0 - 0.02], ...haut, [r - 0.05, L], [0, L]], { axe, pos: axe === 'y' ? [pos[0], a, pos[2]] : [a, pos[1], pos[2]], seg: 10, pli: 0.3 }));
+  // Un seul bout fileté se voit (sous l'écrou) ; l'autre est vissé dans la fonte. Entre les deux, le corps lisse de la photo.
+  const r = 0.25, L = b - a, f0 = 0.66, f = filet(r, 0.04, f0, 1 / 13).map(([q, y]) => [q === r ? r : r - 0.034, y]);
+  const g = T([[0, L], [r - 0.012, L], [r - 0.012, f0 + 0.03], ...f.reverse(), [r - 0.06, 0], [0, 0]].map(([q, y]) => [q, L - y]), { axe: axe === 'y' ? 'y' : '-x', pos: [0, 0, 0], seg: 18, pli: 0.55 });
+  return piece(BLEU_L, axe === 'y' ? g.translate(pos[0], a, pos[2]) : g.translate(b, pos[1], pos[2]));
 }
 /** Écrou 1/2-13 chanfreiné. */
 const ecrou = (axe, pos, h = 0.437) => piece(BLEU_L, geoPans(0.75, 0, h, { axe, pos }));
