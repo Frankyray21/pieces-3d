@@ -11,7 +11,7 @@
 // Un toucher sans glisser sélectionne la pièce, comme ailleurs sur le site ;
 // glisser hors de la carte fait tourner la vue, comme d'habitude.
 import * as THREE from 'three';
-import { poser, ANGLE, VOLET } from '../../models/carte-forage-dd/index.js';
+import { poser, ANGLE, VOLET } from '../../refonte/carte-forage-dd/index.js';
 import { lire } from './carte-forage/lecture.js';
 import './carte-forage.css';
 
