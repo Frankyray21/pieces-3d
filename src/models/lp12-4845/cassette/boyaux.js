@@ -230,26 +230,42 @@ function collier(api, p, dir, r) {
   return oriente(g, p, dir);
 }
 
-/** Lien de serrage noir autour d'un groupe de boyaux (rayon englobant r), en p, axe dir. */
-function lien(api, p, dir, r) {
-  const { S } = api;
-  const g = S.group(S.ring(r + 0.003, r, 0.008, 'plastic', { seg: 20 }));
-  g.add(S.at(S.box(0.01, 0.008, 0.008, 'plastic'), [r + 0.006, 0, 0]));
-  return oriente(g, p, dir);
-}
-
 /**
- * Lien de serrage serré autour d'une nappe aplatie de boyaux (ellipse de demi-axes ry selon y et rz selon z), en p,
- * le long de x : dans les couloirs étroits (entre le flanc du cadre et le caisson), le lien épouse la nappe.
+ * Lien de serrage noir serré sur les boyaux de g qui passent à moins de R de p dans le plan de normale dir : ruban de 8 mm tendu
+ * sur l'enveloppe de leurs coupes (il suit donc les tracés calculés). À poser après les boyaux.
  */
-function lienNappe(api, p, ry, rz) {
-  const { S } = api;
-  const anneau = S.ring(1.03, 1, 0.008, 'plastic', { seg: 28 });
-  anneau.scale.set(ry, 1, rz);
-  const g = S.group(anneau, S.at(S.box(0.01, 0.008, 0.008, 'plastic'), [ry + 0.006, 0, 0]));
-  g.rotation.z = Math.PI / 2;
-  g.position.set(...p);
-  return g;
+function lien(api, g, p, dir, R) {
+  const { S } = api, n = new THREE.Vector3(...dir).normalize(), o = new THREE.Vector3(...p);
+  const a = new THREE.Vector3(0, 1, 0).cross(n); if (a.lengthSq() < 0.01) a.set(1, 0, 0); a.normalize();
+  const b = n.clone().cross(a), C = [], q = new THREE.Vector3(), v = new THREE.Vector3();
+  g.traverse((m) => {
+    const t = m.userData.trace; if (!t || !m.isMesh) return;
+    const c = new THREE.CatmullRomCurve3(t.pts.map((w) => new THREE.Vector3(...w)), false, 'centripetal'), N = 16 * (t.pts.length - 1);
+    for (let i = 0, s0 = 0; i <= N; i++) {
+      c.getPoint(i / N, q); const s1 = v.copy(q).sub(o).dot(n);
+      if (i && s0 * s1 <= 0 && v.length() < R) C.push([v.dot(a), v.dot(b), t.r]);
+      s0 = s1;
+    }
+  });
+  if (C.length < 2) return S.group();
+  // Enveloppe convexe des cercles (ruban : bord intérieur sur les boyaux, 2 mm d'épaisseur).
+  const P = C.flatMap(([x, y, r]) => Array.from({ length: 18 }, (_, k) => [x + r * Math.cos(k * Math.PI / 9), y + r * Math.sin(k * Math.PI / 9)])).sort((u, w) => u[0] - w[0] || u[1] - w[1]);
+  const tour = (l) => { const h = []; for (const w of l) { while (h.length > 1 && (h.at(-1)[0] - h.at(-2)[0]) * (w[1] - h.at(-2)[1]) - (h.at(-1)[1] - h.at(-2)[1]) * (w[0] - h.at(-2)[0]) <= 1e-9) h.pop(); h.push(w); } return h.slice(0, -1); };
+  const H = [...tour(P), ...tour([...P].reverse())], cx = H.reduce((e, w) => e + w[0], 0) / H.length, cy = H.reduce((e, w) => e + w[1], 0) / H.length;
+  const pos = [], idx = [], K = H.length;
+  H.forEach(([x, y], i) => {
+    const [x0, y0] = H[(i + K - 1) % K], [x1, y1] = H[(i + 1) % K], l = Math.hypot(x1 - x0, y1 - y0) || 1, nx = (y1 - y0) / l, ny = (x0 - x1) / l;
+    for (const [e, w] of [[-0.0005, -0.004], [0.002, -0.004], [0.002, 0.004], [-0.0005, 0.004]]) { v.copy(o).addScaledVector(a, x + nx * e).addScaledVector(b, y + ny * e).addScaledVector(n, w); pos.push(v.x, v.y, v.z); }
+    for (let k = 0; k < 4; k++) { const e = 4 * i + k, f = 4 * i + (k + 1) % 4, e1 = 4 * ((i + 1) % K) + k, f1 = 4 * ((i + 1) % K) + (k + 1) % 4; idx.push(e, e1, f, f, e1, f1); }
+  });
+  let geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo = geo.toNonIndexed(); geo.computeVertexNormals();
+  const m = S.box(0.01, 0.01, 0.01, 'plastic'); m.geometry.dispose(); m.geometry = geo;
+  // Tête du lien, au point le plus haut.
+  const s = H.reduce((e, w) => (a.y * w[0] + b.y * w[1] > a.y * e[0] + b.y * e[1] ? w : e)), k = Math.hypot(s[0] - cx, s[1] - cy) || 1;
+  const tete = S.at(S.box(0.012, 0.006, 0.01, 'plastic'), [0, 0, 0]);
+  tete.position.copy(o).addScaledVector(a, s[0] + 0.004 * (s[0] - cx) / k).addScaledVector(b, s[1] + 0.004 * (s[1] - cy) / k);
+  tete.quaternion.setFromUnitVectors(Yv, v.set(0, 0, 0).addScaledVector(a, (s[0] - cx) / k).addScaledVector(b, (s[1] - cy) / k).normalize());
+  return S.group(m, tete);
 }
 
 /** Point du boyau à une fraction de sa longueur et sa tangente (pour poser colliers et liens). */
@@ -402,7 +418,7 @@ export function boyauxCassette(api) {
   }
   // Liens du faisceau dans le couloir.
   // (nappe aplatie entre le flanc du cadre, z ≈ 0,47, et le caisson rouge, z = 0,62)
-  for (const x of [0.9, 1.3]) g.add(lienNappe(api, [x, 0.528, 0.549], 0.11, 0.062));
+  for (const x of [0.9, 1.3]) g.add(lien(api, g, [x, 0.528, 0.549], [1, 0, 0], 0.17));
 
   // ---- 7. Eau (plan P002). Le refoulement de la triplex (« TO HOLE ») va d'un seul tenant du té inox à la broche
   // (boyauxTete). Alimentation : boyau à collier de la douille cannelée au plancher ; il attend la conduite d'eau du
@@ -553,7 +569,7 @@ export function boyauxTete(api, opts = {}) {
   // et de la plaque, file vers l'arrière au-dessus de la tablette du garde-boue droit, en dehors de la remontée des
   // boyaux d'avance et de l'eau, puis redescend vers le bloc.
   R('prise DRAIN T3 → bloc drain', prisePlaque('drainF', -1), priseDe([2.55, 1.32, 0.57], [1, 0, 0]), [[3.9, 1.16, 0.74], [3.5, 1.19, 0.785], [3.1, 1.19, 0.78], [2.95, 1.22, 0.7], [2.8, 1.29, 0.6]], 0.017, { gaine: 'protec' });
-  for (const x of [2.6, 3.2]) g.add(lienNappe(api, [x, x < 3 ? 0.37 : 0.325, 0.56], 0.038, 0.062));
+  for (const x of [2.6, 3.2]) g.add(lien(api, g, [x, x < 3 ? 0.37 : 0.325, 0.56], [1, 0, 0], 0.13));
   if (opts.suite) { opts.suite(g, B); POSE = ''; return g; }
 
   // ---- Gros faisceau sous gaine spiralée (ph16, ph17) : de la face avant de la plaque, sous le boîtier et le
@@ -591,7 +607,7 @@ export function boyauxTete(api, opts = {}) {
       R(`tête : ${nom}`, prisePlaque(pr, 1), port, [...dans.slice(0, -1), sortie, ...mid], r, { versB: vers });
     });
   }
-  g.add(lien(api, add(E, [0.03, 0.04, 0]), [0, 1, 0], 0.05));
+  { const dE = unit(sub(E, faisceau[faisceau.length - 2])); g.add(lien(api, g, add(E, mul(dE, 0.03)), dE, 0.08)); }
 
   // ---- Avance : deux boyaux 1 po sous PROTEC de la plaque (FEED F / M) vers les orifices du vérin d'avance, sous le
   // boîtier puis le long de la face de la table du mât (au-dessus du treillis), vers l'arrière.
@@ -756,6 +772,6 @@ function chaine(api, a, b, d) {
 
 // Orifices, bouts et outils de tracé, pour les boyaux de la position de forage (boyaux-forage.js, vue F001).
 export const ORIFICES = { MOT22, CHUCK, CLAMP, BROCHE, VFEED, QPL, T20, EAU: PM.triplex_refoulement, CHEMIN_EAU };
-export const OUTILS = { boyau, relier, priseDe, prisePlaque, collier, lien, lienNappe, oriente, adaptateur, coude, chaine, sertis, prise, surCourbe };
+export const OUTILS = { boyau, relier, priseDe, prisePlaque, collier, lien, oriente, adaptateur, coude, chaine, sertis, prise, surCourbe };
 // Orifices du bras en transport (boyaux internes du bras, retracés pour la position de forage dans boyaux-forage.js).
 export const ORIFICES_BRAS = { HAUT_1B, YGI8, SWIVEL, SELECT, YGI9, DIR_YGI9, PASSAGE, DIR_TETE_Y, ZB, orificesVerin, cheminBanc: CHEMIN_BANC, banc: (k, c) => PP[`banc.${k + 1}.${c}`], tete, w };

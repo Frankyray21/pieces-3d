@@ -177,7 +177,7 @@ export function boyauxTeteForage(api, K) {
       lignes.forEach(([nom, pr, port, r, [du, dv], apres]) => {
         R(`tête : ${nom}`, U.prisePlaque(pr, 1), port, [...decale(du, dv, 0.07, 1), ...apres(port.p, port.d)], r);
       });
-      g.add(U.lien(api, add(E, mul(dE, 0.06)), dE, 0.06));
+      g.add(U.lien(api, g, add(E, mul(dE, 0.06)), dE, 0.09));
 
       // ---- Avance (FEED F / M, 1 po sous PROTEC) et eau : contre la gaine (avance sur son flanc, eau sur son dos), tenus
       // par des liens, jusqu'au dessus du support ; là, ils la quittent et descendent devant la glissière, côté table du mât, vers leurs orifices.
@@ -201,7 +201,7 @@ export function boyauxTeteForage(api, K) {
         const fin = [[5.65, 1.93, -1.0], [5.7, 1.75, -1.28], [5.66, 1.45, -1.33]];
         R('eau triplex → broche (injection)', O.EAU, BROCHE, [...debut, ...le_long, ...fin], 0.015);
       }
-      for (const t of [tF * 0.45, tF * 0.8]) { const c = cadre(t); g.add(U.lien(api, c.p, c.d, 0.13)); }
+      for (const t of [tF * 0.45, tF * 0.8]) { const c = cadre(t); g.add(U.lien(api, g, c.p, c.d, 0.2)); }
       boyauxBras(api, g, K);
     },
   });
