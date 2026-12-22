@@ -18,7 +18,9 @@ const STD = {
   y0: 0.504, y1: -0.374, tete: 0.293, haut: 0.128, oreille: 0.262, fente: 0.117, yf: 0.504 - 0.723, rail: 0.036,
   fen: [0.339, 0.064, 0.083],
   larges: { y: -0.2785, z: 0.1865, h: 0.166, w: 0.116 }, etroits: { y: 0.325, z: 0.1895, h: 0.168, w: 0.072 },
-  chape: { y: 0.031, z: 0.12, L: 0.366, H: 0.183, t: 0.034, trous: [0.138, 0.1, -0.098, -0.138], oblong: [0.112, 0.07] },
+  recul: 0.0091, // gorge des coulisseaux à x -0,0779 (coupe B-B de P080)
+  chape: { y: 0.031, z: 0.133, L: 0.366, H: 0.1982, t: 0.0316, lum: -0.156, trous: [0.138, 0.1, -0.098, -0.138], oblong: [0.112, 0.07] },
+  support: [[0.117, 0.371], [0.117, 0.271], [-0.138, 0.271]], // vis du support de boucle P104-6
   plus: [[0.17, 0.155], [0.145, 0.155], [-0.13, 0.155], [-0.155, 0.155]],
 };
 const sym = (l) => [...l, ...l.slice().reverse().map(([z, y, r]) => [-z, y, r])];
@@ -43,6 +45,7 @@ export function plaque(v) {
     const libres = [];
     for (const s of [-1, 1]) { for (const y of yT) libres.push([s * Z_FIX, y, 0.0082]); for (const [y, z] of c.plus) libres.push([s * z, y, 0.0075]); }
     if (!tvk) for (const s of [-1, 1]) for (const [z, y] of [[0.262, 0.47], [0.262, 0.42], [0.2, 0.475]]) libres.push([s * z, y, 0.008]);
+    for (const [z, y] of c.support || []) libres.push([z, y, 0.0068]);
     const o = [tole('x', cont, -EP / 2, EP, M.rouge, [...trous, ...libres])];
     for (const s of [-1, 1]) {
       // barre de bord où se vissent les boîtiers, soudée sur la face avant
@@ -72,11 +75,11 @@ export function plaque(v) {
       }
     }
     // ---- coulisseaux en V, équerres d'appui, boîtiers et leurs vis
-    const xl = -EP - 0.004;
+    const rc = c.recul || 0, xg = -EP - 0.004, xl = xg - rc; // roues : coulisseau plus épais, gorge et dos reculés
     for (const s of [-1, 1]) {
       const Z = (d) => s * (W - d), dz = s;
-      p1(N.coul, tole('y', [[xl - 0.002, Z(0.0075)], [xl - 0.002, Z(0.0555)], [xl - 0.013, Z(0.0555)], [xl - 0.033, Z(0.03)], [xl - 0.053, Z(0.0555)], [xl - 0.0645, Z(0.0555)], [xl - 0.0645, Z(0.0075)]], yr, LR, M.guide), [0, 0, dz * 0.09]);
-      p1(N.dos, tole('y', [[xl + 0.004, Z(0.0005)], [xl + 0.004, Z(0.05)], [xl - 0.0015, Z(0.05)], [xl - 0.0015, Z(0.0068)], [xl - 0.0645, Z(0.0068)], [xl - 0.0645, Z(0.0005)]], yr, LR, 'steel'), [0, 0, dz * 0.17]);
+      p1(N.coul, tole('y', [[xg - 0.002, Z(0.0075)], [xg - 0.002, Z(0.0555)], [xl - 0.013, Z(0.0555)], [xl - 0.033, Z(0.03)], [xl - 0.053, Z(0.0555)], [xl - 0.0645, Z(0.0555)], [xl - 0.0645, Z(0.0075)]], yr, LR, M.guide), [0, 0, dz * 0.09]);
+      p1(N.dos, tole('y', [[xg + 0.004, Z(0.0005)], [xg + 0.004, Z(0.05)], [xg - 0.0015, Z(0.05)], [xg - 0.0015, Z(0.0068)], [xl - 0.0645, Z(0.0068)], [xl - 0.0645, Z(0.0005)]], yr, LR, 'steel'), [0, 0, dz * 0.17]);
       const y0 = yr - LR / 2, y1 = yr + LR / 2, xa = 0.031, xb = xl - 0.084, ze = tvk ? 0.0205 : 0.0195;
       const zf = W + 0.0005 + ze;
       const yC = [0.231, 0, -0.231].map((y) => yr + y), xC = xl - 0.033, yB = [0.308, 0.206, 0.103, 0, -0.103, -0.206, -0.308].map((y) => yr + y), xB = (i) => (i % 2 ? 0.0145 : -0.0165);
@@ -113,7 +116,7 @@ export function plaque(v) {
     const h = c.chape, x1 = -EP, x0 = -EP - h.H;
     for (const s of [-1, 1]) {
       const z = s * h.z, d = [-0.3, 0, 0];
-      const b = tole('z', conge([[x0, h.y - h.L / 2 + (tvk ? 0.012 : 0)], [x1, h.y - h.L / 2], [x1, h.y + h.L / 2], [x0, h.y + h.L / 2 - (tvk ? 0.012 : 0)]], 0.006, 3), z, h.t, M.rouge, [conge([[-h.oblong[1] / 2, -h.oblong[0] / 2], [h.oblong[1] / 2, -h.oblong[0] / 2], [h.oblong[1] / 2, h.oblong[0] / 2], [-h.oblong[1] / 2, h.oblong[0] / 2]].map(([a, y]) => [x0 + 0.095 + a, h.y + y]), h.oblong[1] * 0.49, e ? 4 : 9)]);
+      const b = tole('z', conge([[x0, h.y - h.L / 2 + (tvk ? 0.012 : 0)], [x1, h.y - h.L / 2], [x1, h.y + h.L / 2], [x0, h.y + h.L / 2 - (tvk ? 0.012 : 0)]], 0.006, 3), z, h.t, M.rouge, [conge([[-h.oblong[1] / 2, -h.oblong[0] / 2], [h.oblong[1] / 2, -h.oblong[0] / 2], [h.oblong[1] / 2, h.oblong[0] / 2], [-h.oblong[1] / 2, h.oblong[0] / 2]].map(([a, y]) => [(h.lum ?? x0 + 0.095) + a, h.y + y]), h.oblong[1] * 0.49, e ? 4 : 9)]);
       p1(N.chape, G(b), d);
       for (const y of h.trous) {
         const q = [x0, h.y + y, z];

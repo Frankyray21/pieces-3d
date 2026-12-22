@@ -105,8 +105,8 @@ export function P126(api, opts = {}) {
   const tube = (a, b, r = 0.0084) => S.rod(a, b, r, 'zinc', 14);
   const male = (P, d) => ({ o: vers(S.lathe([[0.0084, 0], [0.0072, 0.002], [0.0072, 0.0105], [0.0062, 0.0118], [0.0044, 0.0165], [0.0036, 0.0165], [0.0036, 0.005], [0, 0.005]], 'zinc', { seg: 14 }), P, d), q: { p: P.map((v, i) => v + d[i] * 0.0165), d } });
   // 2 : té tournant sur CSP, branches le long de Z ; 3 : coude tournant sur T, sortie vers le bas
-  { const [x, y, z] = q.CSP.p, y0 = y - 0.0165, a = male([x, y0 + 0.036, z - 0.0155], [0, 0, -1]), b = male([x, y0 + 0.036, z + 0.0155], [0, 0, 1]);
-    p('2', [vers(S.nut(0.019, 0.014, 'zinc', { pos: [0, 0.0105, 0] }), [x, y0, z], [0, 1, 0]), tube([x, y0 + 0.016, z], [x, y0 + 0.036, z]), tube([x, y0 + 0.036, z - 0.0155], [x, y0 + 0.036, z + 0.0155]), a.o, b.o], [0, 0.1, 0]); delete q.CSP; q.CSP1 = a.q; q.CSP2 = b.q; }
+  { const [x, y, z] = q.CSP.p, y0 = y - 0.0165, t = [0.8, 0, 0.6], P = (k) => [x + k * t[0], y0 + 0.036, z + k * t[2]], a = male(P(-0.0155), t.map((v) => -v)), b = male(P(0.0155), t); // branches tournées : la sortie de droite passe à côté du raccord CSR2
+    p('2', [vers(S.nut(0.019, 0.014, 'zinc', { pos: [0, 0.0105, 0] }), [x, y0, z], [0, 1, 0]), tube([x, y0 + 0.016, z], [x, y0 + 0.036, z]), tube(P(-0.0155), P(0.0155)), a.o, b.o], [0, 0.1, 0]); delete q.CSP; q.CSP1 = a.q; q.CSP2 = b.q; }
   { const [x, y, z] = q.T.p, z0 = z - 0.0165, a = male([x, y - 0.0155, z0 + 0.034], [0, -1, 0]);
     p('3', [vers(S.nut(0.019, 0.014, 'zinc', { pos: [0, 0.0105, 0] }), [x, y, z0], [0, 0, 1]), tube([x, y, z0 + 0.016], [x, y, z0 + 0.034]), S.ball(0.0092, 'zinc', { pos: [x, y, z0 + 0.034] }), tube([x, y, z0 + 0.034], [x, y - 0.0155, z0 + 0.034]), a.o], [0, 0, 0.1]); q.T = a.q; }
   const v = [[0.86, 0.08], [0.06, 0.96]].map(([z, y]) => boul(0.0095, 0.1334, [-X, Y - y * 2 * Y, -Z + z * 2 * Z], [-1, 0, 0], [['p', 0.0024]]));

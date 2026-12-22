@@ -228,15 +228,16 @@ export function P046(api, { ensemble: e = false, sansFourche = false } = {}) {
   const haut = []; for (let i = 0; i <= n; i++) { const t = i / n, z = 0.31 + 0.294 * t; haut.push([z, 0.05 - 0.093 * t - 0.028 * Math.sin(PI * t)]); }
   o.push(tx([[-0.156, -0.056], [0, -0.056], [0.43, yb], [0.604, yb], ...haut.slice().reverse(), [0.054, 0.095], [-0.156, 0.095]], ep, R, { x: ep / 2, bevel: e ? 0 : 0.0008, trous: [conge([[0.34, -0.092], [0.56, -0.125], [0.575, -0.065], [0.45, -0.045], [0.345, -0.004]], 0.014, 4), ...[[0.117, 0.023], [0.117, -0.023], [-0.117, 0.023], [-0.117, -0.023]].map(([z, y]) => [z, y, 0.0102])] }));
   o.push(ty(conge([[0.0015, -0.156], [0.062, -0.156, 0.012], [0.062, 0.054, 0.012], [0.0015, 0.054]], 0, 4), ep, R, { y: 0.095 - ep / 2, trous: [[0.036, -0.12, 0.0068], [0.036, 0.02, 0.0068]] }));
-  // côté extérieur à fenêtre, plancher à trous, tablette rainurée et son retour
-  o.push(tz(conge([[0, yb], [0.25, yb], [0.25, -0.135], [0.02, -0.043], [0, -0.043]], 0, 3), ep, R, { z: 0.604 - ep / 2, trous: [conge([[0.03, -0.14], [0.17, -0.14], [0.16, -0.12], [0.04, -0.07], [0.03, -0.07]], 0.008, 3)] }));
-  const zf = [0.545, 0.4985, 0.458, 0.4155, 0.369];
-  o.push(ty(conge([[0.002, 0.285], [0.19, 0.285], [0.25, 0.4], [0.25, 0.745, 0.01], [0.15, 0.745, 0.01], [0.15, 0.606], [0.002, 0.606]], 0, 3), ep, R, { y: yb - ep / 2, bevel: e ? 0 : 0.0008, trous: [...zf.map((z, i) => [0.117, z, i === 2 ? 0.0075 : 0.0138]), [0.067, 0.437, 0.01], ...[0.187, 0.225].map((x) => { const c = []; for (const [z0, a] of [[0.7, 0], [0.64, 180]]) for (let i = 0; i <= 6; i++) { const t = rad(a + i * 30); c.push([x + Math.cos(t) * 0.0068, z0 + Math.sin(t) * 0.0068]); } return c; })] }));
-  o.push(tx([[0.4, yb], [0.745, yb], [0.745, yb - 0.05], [0.4, yb - 0.035]], ep, R, { x: 0.25 - ep / 2 }));
+  // plancher à trous, plat puis relevé vers l'avant (relu sur P032 et P034 : +0,113 m sur 0,236 m), rebord ; côté extérieur à fenêtre
+  const zf = [0.545, 0.4985, 0.458, 0.4155, 0.369], XP = 0.137, XT = 0.373, YT = yb + 0.113, pente = Math.atan2(YT - yb, XT - XP), Lp = Math.hypot(XT - XP, YT - yb), rampe = (x) => yb + ((x - XP) * (YT - yb)) / (XT - XP), nR = [-Math.sin(pente), Math.cos(pente), 0];
+  o.push(tz(conge([[0, yb], [XP, yb], [XT - 0.004, YT - 0.002], [XT - 0.004, -0.045, 0.006], [0, -0.043]], 0, 3), ep, R, { z: 0.604 - ep / 2, trous: [conge([[0.03, yb + 0.03], [0.135, yb + 0.03], [0.27, yb + 0.095], [0.03, yb + 0.095]], 0.01, 3)] }));
+  o.push(ty([[0.002, 0.285], [XP + 0.002, 0.285], [XP + 0.002, 0.606], [0.002, 0.606]], ep, R, { y: yb - ep / 2, bevel: e ? 0 : 0.0008, trous: [...zf.map((z, i) => [0.117, z, i === 2 ? 0.0075 : 0.0138]), [0.067, 0.437, 0.01]] }));
+  o.push(T(G(ty(conge([[0, 0.285], [Lp, 0.345], [Lp, 0.645, 0.012], [Lp * 0.45, 0.645, 0.012], [Lp * 0.3, 0.606, 0.01], [0, 0.606]], 0, 3), ep, R, { y: -ep / 2, bevel: e ? 0 : 0.0008, trous: [0.306, 0.344].map((x) => rr(0.014, 0.05, 0.0068, 4, (x - XP) / Math.cos(pente), 0.49)) })), [XP, yb, 0], [0, 0, pente]));
+  o.push(tx(conge([[0.345, YT], [0.645, YT], [0.645, YT - 0.042, 0.01], [0.345, YT - 0.03, 0.01]], 0, 3), ep, R, { x: XT - ep / 2 }));
   // gousset courbe du dessous et nervure
   const gs = [[0, 0]]; for (let i = 0; i <= n; i++) { const t = i / n; gs.push([0.445 * t, 0.012 + 0.125 * t * t + 0.02 * t]); } gs.push([0.445, 0]);
   { const u = new THREE.Vector3(0, -0.112, 0.43).normalize(), w = new THREE.Vector3(1, 0, 0), h = tz(gs, ep, R); h.applyMatrix4(new THREE.Matrix4().makeBasis(u, w, new THREE.Vector3().crossVectors(u, w)).setPosition(0.002, -0.0605, 0)); o.push(h); }
-  o.push(tz([[0.008, -0.12], [0.008, 0.045], [0.02, 0.045], [0.18, -0.16], [0.18, yb], [0.12, yb]], ep, R, { z: 0.292 }));
+  o.push(tz([[0.008, -0.12], [0.008, 0.045], [0.02, 0.045], [0.135, -0.15], [0.135, yb], [0.1, yb]], ep, R, { z: 0.292 }));
   // bloc de retenue du câble anti-fouet
   o.push(bloc(0.02, 0.05, yb, yb + 0.028, 0.53, 0.575, R, 0.002), S.cyl(0.0068, 0.0008, 'black', { seg: 14, pos: [0.035, yb + 0.0283, 0.553] }));
   o.push(bloc(0.02, 0.05, yb, yb + 0.028, 0.345, 0.375, R, 0.002), S.cyl(0.0068, 0.0008, 'black', { seg: 14, pos: [0.035, yb + 0.0283, 0.36] }));
@@ -248,9 +249,10 @@ export function P046(api, { ensemble: e = false, sansFourche = false } = {}) {
   { const c = pose('6', 0.117, zf[2], 6, 0); prises.tete5 = c.devant; prises.boucle5 = c.derriere; }
   { const c = pose('7', 0.067, 0.437, 8, 0, undefined, [0, 0, -1]); /* derrière la rangée, comme au dessin : sa sortie longe les gros coudes par l'arrière */ prises.boucle6 = c.derriere; p('9', ori(capuchon(D[8]), avance(c.devant.p, [0, 1, 0], -0.001), [0, 1, 0]), [0, 0.1, 0]); }
   // support du raccord tournant : tube, voile plié, nervure, pied
-  const xs = 0.206, ya = yb + 0.14, z0 = 0.62, z1 = 0.72, T2 = [];
-  T2.push(bague(0.037, 0.0298, z0, z1, R, 'z', [xs, ya, 0], e ? 18 : 36), tz([[xs - 0.034, yb + 0.006], [xs + 0.034, yb + 0.006], [xs + 0.034, ya - 0.012], [xs - 0.034, ya - 0.012]], ep, R, { z: z1 - 0.012 }), ty(rr(0.08, 0.09, 0.01, 4, xs, 0.672), ep, R, { y: yb + ep / 2, trous: [[0.187, 0.66, 0.0068], [0.225, 0.66, 0.0068]] }), tx([[z1 - 0.018, yb + ep], [z1 - 0.018, ya - 0.03], [z0 + 0.01, ya - 0.034], [z0 + 0.02, yb + ep]].map(([z, y]) => [z, y]), ep, R, { x: xs }));
-  if (!e) T2.push(soud([[xs - 0.03, yb + ep + 0.001, z1 - 0.019], [xs + 0.03, yb + ep + 0.001, z1 - 0.019]], 0.006));
+  const xs = 0.372, ya = yb + 0.236, z0 = 0.44, z1 = 0.54, xf = 0.325, yf = rampe(xf), T2 = [];
+  T2.push(bague(0.037, 0.0298, z0, z1, R, 'z', [xs, ya, 0], e ? 18 : 36), T(G(ty(rr(0.08, 0.09, 0.01, 4, 0, 0), ep, R, { y: ep / 2, trous: [[-0.0211, 0, 0.0068], [0.0211, 0, 0.0068]] })), [xf, yf, 0.49], [0, 0, pente]));
+  T2.push(tz([[xf - 0.036, rampe(xf - 0.036) + 0.006], [xf + 0.036, rampe(xf + 0.036) + 0.006], [xs + 0.034, ya - 0.012], [xs - 0.034, ya - 0.012]], ep, R, { z: z1 - 0.012 }), tx([[z1 - 0.018, rampe(xs) + ep], [z1 - 0.018, ya - 0.03], [z0 + 0.01, ya - 0.034], [z0 + 0.03, rampe(xs) + ep]], ep, R, { x: xs }));
+  if (!e) T2.push(soud([[xf - 0.034, rampe(xf - 0.034) + ep + 0.001, z1 - 0.019], [xf + 0.034, rampe(xf + 0.034) + ep + 0.001, z1 - 0.019]], 0.006));
   p('2', T2, [0, 0.12, 0]);
   // vers −Z : adaptateur droit JIC 32 ; vers +Z : raccord 2 po, plaque anti-fouet, coude tournant d'air
   p('10', ori(droit32(e, 0.028), [xs, ya, z0 - 0.0005], [0, 0, -1]), [0, 0.12, -0.14]); prises.airTete = prise([xs, ya, z0 - 0.0005 - L32], [0, 0, -1]);
@@ -268,7 +270,7 @@ export function P046(api, { ensemble: e = false, sansFourche = false } = {}) {
   let k = 0;
   const v13 = (q, dir, L, ecl) => { const b = boulon(q, dir, 0.0127, 0.0445, { e }); p('13', b.vis, ecl.map((c) => c * 1.5), k); p('16', b.rond, ecl.map((c) => c * 1.3), k); const f = avance(q, dir, L); p('16', rondelle(f, dir, 0.0127, e), [0, -0.1, 0], 1); p('18', ecrou(avance(f, dir, 0.0025), dir, 0.0127), [0, -0.14, 0], k); k++; };
   if (!sansFourche) { v13([0.036, 0.1045, -0.12], [0, -1, 0], 0.019, [0, 0.16, 0]); v13([0.036, 0.1045, 0.02], [0, -1, 0], 0.019, [0, 0.16, 0]); }
-  v13([0.187, yb + ep, 0.66], [0, -1, 0], 0.019, [0, 0.16, 0]); v13([0.225, yb + ep, 0.66], [0, -1, 0], 0.019, [0, 0.16, 0]);
+  for (const x of [-0.0211, 0.0211]) v13([xf + x * Math.cos(pente) + nR[0] * ep, yf + x * Math.sin(pente) + nR[1] * ep, 0.49], nR.map((v) => -v), 0.019, [0, 0.16, 0]);
   [0.553, 0.36].forEach((z, i) => { const b = boulon([0.05, yb + 0.014, z], [-1, 0, 0], 0.0127, 0.0318, { e, jeu: 0.0095 }); p('12', b.vis, [0.16, 0, 0], i); p('19', T(S.nut(0.019, 0.008, 'zinc', { axis: 'x' }), [0.0545, yb + 0.014, z]), [0.09, 0, 0], i); p('15', rondelle([0.0585, yb + 0.014, z], [1, 0, 0], 0.0127, e), [0.12, 0, 0], i); });
   [[0.117, 0.023], [0.117, -0.023], [-0.117, 0.023], [-0.117, -0.023]].forEach(([z, y], i) => { const b = boulon([ep, y, z], [-1, 0, 0], 0.01905, 0.0445, { e, rond: 0.003 }); p('14', b.vis, [0.22, 0, 0], i); p('17', b.rond, [0.17, 0, 0], i); });
   return { view: { dir: [1, 0.6, -0.8], prises } };

@@ -17,7 +17,7 @@ export function P032(api, opts = {}) {
   }
   const haut = (n, d) => (P[n] ? P[n].p.toArray().map((v, i) => v + d[i]) : null);
   const c1 = [[haut('P138.AIR', [0.012, 0.11, 0]), haut('P046.airTete', [0, 0.10, 0.15]), [0.05, 0.05, 0]], [haut('P046.airTete', [0.03, 0.10, 0.15]), haut('P156.airHaut', [0.09, 0.02, 0]), [0.12, -0.1, 0.1]], [haut('P156.airHaut', [0.08, 0.03, 0.02]), haut('P156.airBas', [0.09, 0, 0.02]), [0.09, 0, 0.05]], [haut('P156.airBas', [0.08, -0.01, 0.02]), haut('P152.PA', [0.06, 0, 0.0]), [0.05, -0.05, 0.05]]];
-  const air = P['P138.AIR'] || prise([0.04, 2.91, 0], [1, 0, 0]), c = coudeAir(air, [0, -0.371, 0.9285], e);
+  const air = P['P138.AIR'] || prise([0.04, 2.91, 0], [1, 0, 0]), c = coudeAir(air, [0, -0.325, 0.9457], e);
   api.part('28', entretoise(e), [0.45, 0.3, 0]); api.part('31', arretEmerillon(e), [0.45, 1.05, 0]); api.part('27', gardeBride(e), [-0.2, 0.5, 0]);
   api.part('4', boiteCapteurs(e), [-0.3, 0.3, -0.7]); api.part('26', collierFaisceau(e, 1.8934), [-0.5, 0.2, -0.5]);
   for (const s of [-1, 1]) { const q = rallonge(e); q.position.set(-0.615, 0.113, s * 0.4925); api.part('8', q, [0, -0.9, 0.8 * s], { noLabel: s > 0 }); }

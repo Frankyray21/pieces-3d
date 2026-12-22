@@ -9,7 +9,7 @@ import { coudeAir } from './pieces.js';
 import * as R from './reseau.js';
 
 const f = (v) => Math.round(v * 1e4) / 1e4, f6 = (v) => Math.round(v * 1e6) / 1e6, out = {}, choix = process.argv.slice(2);
-buildProcedural({ ...B, X: (api) => { const P = prisesMat(api); for (const [n, o] of Object.entries(P)) for (const [k, q] of Object.entries(o)) out[`${n}.${k}`] = q; out.coude43 = coudeAir(P.P138.AIR, [0, -0.371, 0.9285], true).q; return {}; } }, 'X');
+buildProcedural({ ...B, X: (api) => { const P = prisesMat(api); for (const [n, o] of Object.entries(P)) for (const [k, q] of Object.entries(o)) out[`${n}.${k}`] = q; out.coude43 = coudeAir(P.P138.AIR, [0, -0.325, 0.9457], true).q; return {}; } }, 'X');
 const prises = Object.fromEntries(Object.entries(out).map(([k, q]) => [k, [...q.p.toArray(), ...q.d.toArray()].map(f6)]));
 Object.keys(R.PRISES).forEach((k) => delete R.PRISES[k]); Object.assign(R.PRISES, out);
 const points = { ...DATA.points }, ids = new Set(R.LIENS.map((l) => l.id)), t0 = Date.now();

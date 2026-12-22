@@ -5,26 +5,27 @@ import { prise } from '../../_commun/raccords.js';
 import { D, ori, male, boulon, ecrou, antifouet, droit32, L32, cable, avance } from '../mat-tvk/commun.js';
 
 const R = M.rouge;
-export const TETE = { y: 2.549, xPlaque: -0.42, xPatte: -0.2177 };
+/** y : milieu de la plaque de tête ; yt : plan de joint de la tête, une rangée de trous (44,45 mm) plus bas, relu au calque de P032 et P034. */
+export const TETE = { y: 2.549, yt: 2.549 - 0.04445, xPlaque: -0.42, xPatte: -0.2177 };
 
 /** 28 : entretoise entre la plaque P134 et les pattes de la tête : deux brides, deux joues, nervures, vis dans les trous du bas. */
 export function entretoise(e) {
-  const x0 = TETE.xPlaque, x1 = TETE.xPatte, y = TETE.y, o = [], ya = y - 0.182, yb = y + 0.075, t = 0.0254;
+  const x0 = TETE.xPlaque, x1 = TETE.xPatte, y = TETE.y, o = [], ya = y - 0.182, yb = y + 0.075, t = 0.0254, yt = TETE.yt, yta = yt - 0.182, ytb = yt + 0.075;
   o.push(tole('x', rect(-0.235, ya, 0.235, yb, 0.014), x0 + t / 2, t, R, [rect(-0.075, ya + 0.06, 0.075, yb - 0.05, 0.03)]));
   for (const s of [-1, 1]) {
-    o.push(tole('x', rect(s * 0.117 + 0.045 * 1 - 0.034, yb - 0.01, s * 0.117 + 0.045 + 0.034, 2.745, 0.01), x1 - t / 2, t, R)); // patte où se visse la cloison P046
-    o.push(tole('x', rect(s * 0.183 - 0.047, ya, s * 0.183 + 0.047, yb, 0.012), x1 - t / 2, t, R));
-    o.push(tole('z', [[x0 + t, ya + 0.008], [x1 - t, ya + 0.008], [x1 - t, yb - 0.008], [x0 + t, yb - 0.008]], s * 0.149, 0.0191, R));
+    o.push(tole('x', rect(s * 0.117 + 0.045 * 1 - 0.034, ytb - 0.01, s * 0.117 + 0.045 + 0.034, 2.745 - 0.04445, 0.01), x1 - t / 2, t, R)); // patte où se visse la cloison P046
+    o.push(tole('x', rect(s * 0.183 - 0.047, yta, s * 0.183 + 0.047, ytb, 0.012), x1 - t / 2, t, R));
+    o.push(tole('z', [[x0 + t, ya + 0.008], [x1 - t, yta + 0.008], [x1 - t, ytb - 0.008], [x0 + t, yb - 0.008]], s * 0.149, 0.0191, R));
   }
-  o.push(tole('y', conge([[x0 + t, -0.14], [x1 - t, -0.14], [x1 - t, -0.12], [x0 + 0.07, -0.05], [x0 + 0.07, 0.05], [x1 - t, 0.12], [x1 - t, 0.14], [x0 + t, 0.14]], 0.012, 3), yb - 0.016, 0.0127, R));
+  o.push(tole('y', conge([[x0 + t, -0.14], [x1 - t, -0.14], [x1 - t, -0.12], [x0 + 0.07, -0.05], [x0 + 0.07, 0.05], [x1 - t, 0.12], [x1 - t, 0.14], [x0 + t, 0.14]], 0.012, 3), ytb - 0.016, 0.0127, R));
   o.push(tole('y', conge([[x0 + t, -0.14], [x1 - t, -0.14], [x1 - t, -0.12], [x0 + 0.07, -0.05], [x0 + 0.07, 0.05], [x1 - t, 0.12], [x1 - t, 0.14], [x0 + t, 0.14]], 0.012, 3), ya + 0.016, 0.0127, R));
   for (const s of [-1, 1]) for (const dy of [-0.1595, -0.1151, -0.0706, -0.0262, 0.0183]) o.push(boulon([x0 + t, y + dy, s * 0.183], [-1, 0, 0], 0.01905, 0.057, { e, rond: 0.003 }).vis);
-  if (!e) for (const s of [-1, 1]) o.push(soud([[x0 + t + 0.001, ya + 0.012, s * 0.1597], [x0 + t + 0.001, yb - 0.012, s * 0.1597]], 0.009, R), soud([[x1 - t - 0.001, ya + 0.012, s * 0.1597], [x1 - t - 0.001, yb - 0.012, s * 0.1597]], 0.009, R));
+  if (!e) for (const s of [-1, 1]) o.push(soud([[x0 + t + 0.001, ya + 0.012, s * 0.1597], [x0 + t + 0.001, yb - 0.012, s * 0.1597]], 0.009, R), soud([[x1 - t - 0.001, yta + 0.012, s * 0.1597], [x1 - t - 0.001, ytb - 0.012, s * 0.1597]], 0.009, R));
   return fondre(o);
 }
 /** 31 : tôle pliée qui empêche l'émerillon de tourner : vissée sur la patte haute de la cloison P046, son échancrure tient le carré. */
 export function arretEmerillon(e) {
-  const y0 = 2.795 + 0.0049, yh = TETE.y + 0.36, t = 0.0095, o = [], zc = -0.006;
+  const y0 = 2.795 - 0.04445 + 0.0049, yh = TETE.yt + 0.36, t = 0.0095, o = [], zc = -0.006;
   o.push(P(tz(pliage([[-0.2145, y0], [-0.1475, y0], [-0.1475, yh], [-0.1, yh]], t, 0.012), 0.186, R), [0, 0, zc]));
   for (const s of [-1, 1]) o.push(bloc(-0.104, 0.034, yh - t / 2, yh + t / 2, ...[s * 0.0465, s * 0.07].sort((a, b) => a - b), R, e ? 0 : 0.002));
   o.push(bloc(-0.104, -0.045, yh - t / 2, yh + t / 2, -0.07, 0.07, R, 0));
