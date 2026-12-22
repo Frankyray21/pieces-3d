@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { CSS2DRenderer, CSS2DObject } from 'three/examples/jsm/renderers/CSS2DRenderer.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
-import { applyState, CRAIE, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
+import { applyState, CRAIE, PHOTO, preparerBois, sectionPlane, edgeMaterial, setEdgeColor } from './materials.js';
 import { preparerRouille } from './usure.js';
 import { featureEdges } from './shapes.js';
 import { disposeObject } from './assembly.js';
@@ -46,8 +46,8 @@ vec3 CustomToneMapping( vec3 color ) {
   float x = min( color.r, min( color.g, color.b ) );
   color -= ${PIED.toFixed(2)} * ( x < 0.08 ? x - 6.25 * x * x : 0.04 );
   float peak = max( color.r, max( color.g, color.b ) );
-  if ( peak < 0.72 ) return color;
-  float newPeak = 1.0 - 0.0784 / ( peak - 0.44 );
+  if ( peak < 0.6 ) return color;
+  float newPeak = 1.0 - 0.16 / ( peak - 0.2 );
   color *= newPeak / peak;
   return mix( color, vec3( newPeak ), 1.0 - 1.0 / ( 0.2 * ( peak - newPeak ) + 1.0 ) );
 }`);
@@ -102,7 +102,14 @@ function studioEnvironment(renderer, cfg = STUDIO) {
   for (const [w, h, k, az, el, tint = [1, 1, 1]] of cfg.boxes) {
     const g = new THREE.Group();
     const col2 = new THREE.Color(k * tint[0], k * tint[1], k * tint[2]);
-    g.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col2, side: THREE.DoubleSide })));
+    // Toile plus claire au centre (l'ampoule est derrière) : dans une tôle plane, le reflet se dégrade au lieu d'un aplat.
+    const toile = new THREE.PlaneGeometry(w, h, 12, 12), q = toile.attributes.position, tc = [];
+    for (let i = 0; i < q.count; i++) {
+      const u = (2 * q.getX(i)) / w, v = (2 * q.getY(i)) / h, f = 0.5 + 1.12 * (1 - u * u) * (1 - v * v);
+      tc.push(f, f, f);
+    }
+    toile.setAttribute('color', new THREE.Float32BufferAttribute(tc, 3));
+    g.add(new THREE.Mesh(toile, new THREE.MeshBasicMaterial({ color: col2, vertexColors: true, side: THREE.DoubleSide })));
     const halo = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.2, h * 1.12), new THREE.MeshBasicMaterial({ color: col2.clone().multiplyScalar(0.3), side: THREE.DoubleSide }));
     halo.position.z = -0.05;
     g.add(halo);
@@ -223,9 +230,11 @@ const COMPOSITE = {
       float depth = texture2D(tDepth, vUv).x;
       // Occlusion seulement sur les pièces opaques, plafonnée : un simple
       // ombrage de creux, jamais une tache sombre.
-      float ao = depth < 1.0 && c.a > 0.9 ? mix(1.0, max(texture2D(tAO, vUv).r, 0.55), aoStrength) : 1.0;
+      float ao = depth < 1.0 && c.a > 0.9 ? max(texture2D(tAO, vUv).r, 0.35) : 1.0;
+      // Teinte brune : ce qui se dépose dans un angle rentrant (crasse, vieille graisse), pas une ombre.
+      vec3 creux = mix(vec3(1.0), mix(vec3(0.42, 0.37, 0.32), vec3(1.0), ao), aoStrength);
       vec3 rgb = c.a > 0.0001 ? c.rgb / c.a : vec3(0.0);
-      rgb = TONE_FN(rgb * ao);
+      rgb = TONE_FN(rgb * creux);
       if (edgeStrength > 0.0 && depth < 1.0 && c.a > 0.9) {
         rgb = mix(rgb, edgeColor, silhouette(depth) * edgeStrength);
       }
@@ -319,6 +328,7 @@ export class Viewer {
     scene.add(this.key);
     for (const l of [this.fill, this.bounce, this.rim]) scene.add(l, l.target);
     CRAIE.value = 1; // peintures un peu ternies (materials.js)
+    PHOTO.value = 1; // vernis net, reflets qui ne brûlent pas, usure aux arêtes (materials.js, usure-shader.js)
     this.setLook({ tone: 'doux', exposure: 1 }); // exposition ajustée au thème
 
     this.grid = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), gridMaterial());
@@ -683,10 +693,12 @@ export class Viewer {
   }
 
   /**
-   * Rendu de tons et exposition. tone : 'doux' | 'neutral' | 'agx' | 'aces'.
+   * Rendu de tons et exposition. tone : 'doux' | 'neutral' | 'agx' | 'aces' ; photo : vernis et usure de la fiche
+   * pièce (1) ou des simulateurs (0), voir PHOTO dans materials.js.
    * Appliqué au rendu direct comme à la composition finale.
    */
-  setLook({ tone = this._tone || 'doux', exposure = this.renderer.toneMappingExposure } = {}) {
+  setLook({ tone = this._tone || 'doux', exposure = this.renderer.toneMappingExposure, photo = PHOTO.value } = {}) {
+    PHOTO.value = photo;
     const [tm, fn] = TONE[tone] || TONE.doux;
     this._tone = tone;
     this.renderer.toneMapping = tm;
@@ -1640,7 +1652,7 @@ export class Viewer {
       const p = this._ensurePost();
       const u = p.quad.material.uniforms;
       u.toneMappingExposure.value = r.toneMappingExposure;
-      u.aoStrength.value = useAO ? 0.5 : 0;
+      u.aoStrength.value = useAO ? 0.85 : 0;
       u.edgeStrength.value = this.edgesVisible ? 0.85 : 0;
       u.cameraNear.value = this.camera.near;
       u.cameraFar.value = this.camera.far;

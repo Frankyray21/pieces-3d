@@ -50,40 +50,50 @@ function orient(obj, axis) {
 export function creaseNormals(geometry, crease = 0.5) {
   const geo = geometry.index ? geometry.toNonIndexed() : geometry;
   const pos = geo.attributes.position.array;
-  const nv = pos.length / 3, nf = nv / 3, q = 2e4;
-  const key = new Float64Array(nv);
-  for (let i = 0; i < nv; i++) {
-    key[i] = (Math.round(pos[i * 3] * q) * 2097152 + Math.round(pos[i * 3 + 1] * q)) * 2097152 + Math.round(pos[i * 3 + 2] * q);
+  const nv = pos.length / 3, nf = nv / 3;
+  // Sommets confondus (à 0,05 mm près) : table de hachage en tableaux typés, sans un objet par sommet (un modèle
+  // de machine passe ici des centaines de milliers de coins).
+  let cap = 16;
+  while (cap < nv * 2) cap *= 2;
+  const table = new Int32Array(cap), groupe = new Int32Array(nv), q = new Int32Array(nv * 3);
+  let ng = 0;
+  const debut = new Int32Array(nv + 1);
+  for (let i = 0, j = 0; i < nv; i++, j += 3) {
+    const x = q[j] = Math.round(pos[j] * 2e4), y = q[j + 1] = Math.round(pos[j + 1] * 2e4), z = q[j + 2] = Math.round(pos[j + 2] * 2e4);
+    let h = (Math.imul(x, 73856093) ^ Math.imul(y, 19349663) ^ Math.imul(z, 83492791));
+    h = (h ^ (h >>> 15)) & (cap - 1);
+    for (;; h = (h + 1) & (cap - 1)) {
+      const k = table[h] - 1;             // 0 : case libre ; sinon premier sommet du groupe, plus 1
+      if (k < 0) { table[h] = i + 1; groupe[i] = ng++; break; }
+      if (q[k * 3] === x && q[k * 3 + 1] === y && q[k * 3 + 2] === z) { groupe[i] = groupe[k]; break; }
+    }
+    debut[groupe[i] + 1]++;
   }
+  for (let g = 0; g < ng; g++) debut[g + 1] += debut[g];
+  const faces = new Int32Array(nv), rang = debut.slice(0, ng);
+  for (let i = 0; i < nv; i++) faces[rang[groupe[i]]++] = (i / 3) | 0;
   const fw = new Float32Array(nf * 3); // normale × aire
   const fn = new Float32Array(nf * 3); // normale unitaire
-  const at = new Map();
-  for (let f = 0; f < nf; f++) {
-    const a = f * 9;
+  for (let f = 0, a = 0; f < nf; f++, a += 9) {
     const ux = pos[a + 3] - pos[a], uy = pos[a + 4] - pos[a + 1], uz = pos[a + 5] - pos[a + 2];
     const vx = pos[a + 6] - pos[a], vy = pos[a + 7] - pos[a + 1], vz = pos[a + 8] - pos[a + 2];
     const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
-    const l = Math.hypot(x, y, z) || 1;
-    fw.set([x, y, z], f * 3);
-    fn.set([x / l, y / l, z / l], f * 3);
-    for (let k = 0; k < 3; k++) {
-      const id = key[f * 3 + k];
-      const list = at.get(id);
-      if (list) list.push(f); else at.set(id, [f]);
-    }
+    const l = Math.sqrt(x * x + y * y + z * z) || 1, j = f * 3;
+    fw[j] = x; fw[j + 1] = y; fw[j + 2] = z;
+    fn[j] = x / l; fn[j + 1] = y / l; fn[j + 2] = z / l;
   }
   const cos = Math.cos(crease);
   const out = new Float32Array(nv * 3);
-  for (let i = 0; i < nv; i++) {
-    const f = (i / 3) | 0;
+  for (let i = 0, j = 0; i < nv; i++, j += 3) {
+    const f = ((i / 3) | 0) * 3, nx = fn[f], ny = fn[f + 1], nz = fn[f + 2];
     let x = 0, y = 0, z = 0;
-    for (const g of at.get(key[i])) {
-      if (fn[f * 3] * fn[g * 3] + fn[f * 3 + 1] * fn[g * 3 + 1] + fn[f * 3 + 2] * fn[g * 3 + 2] < cos) continue;
-      x += fw[g * 3]; y += fw[g * 3 + 1]; z += fw[g * 3 + 2];
+    for (let k = debut[groupe[i]], fin = debut[groupe[i] + 1]; k < fin; k++) {
+      const g = faces[k] * 3;
+      if (nx * fn[g] + ny * fn[g + 1] + nz * fn[g + 2] < cos) continue;
+      x += fw[g]; y += fw[g + 1]; z += fw[g + 2];
     }
-    const l = Math.hypot(x, y, z);
-    if (l > 0) out.set([x / l, y / l, z / l], i * 3);
-    else out.set([fn[f * 3], fn[f * 3 + 1], fn[f * 3 + 2]], i * 3);
+    const l = Math.sqrt(x * x + y * y + z * z);
+    if (l > 0) { out[j] = x / l; out[j + 1] = y / l; out[j + 2] = z / l; } else { out[j] = nx; out[j + 1] = ny; out[j + 2] = nz; }
   }
   geo.setAttribute('normal', new THREE.BufferAttribute(out, 3));
   return geo;

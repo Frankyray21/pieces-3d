@@ -193,9 +193,10 @@ if ( usNu > 0.5 ) {
   usRug = mix( usRug, 0.55, 0.6 * usV );
 }
 if ( usCaou > 0.5 ) {
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.03, 0.029 ), 0.35 );
-  usRug = max( usRug, 0.85 );
-  usCC = 0.0;
+  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.03, 0.03, 0.029 ), 0.35 * ( 1.0 - 0.6 * uPhoto * usNeuf ) );
+  // (fiche pièce, machine neuve : une gomme propre reste satinée ; ternie par plaques, là où la main et la poussière passent)
+  usRug = mix( max( usRug, 0.85 ), clamp( usRug * ( 0.86 + 0.5 * ( nM - 0.4 ) ), 0.4, 0.9 ), uPhoto * usNeuf );
+  usCC = 0.6 * uPhoto * usNeuf;
 }
 // Gomme de pneu en service (type 3) : gomme ternie, gris brunâtre par plaques ; arêtes des barrettes frottées sur le roc
 // (gris clair mat, éraflures fines), petites entailles claires semées sur la gomme.
@@ -218,9 +219,9 @@ float eBord = 1.0 - smoothstep( 0.0, 0.005 + 0.014 * nM, dBord );
 float chF = eBord * 0.95 + ( nC - 0.5 ) * 0.7 + ( nT - 0.5 ) * 0.35;
 // (en plein panneau : regroupés par zones et de tailles inégales, pas semés partout)
 float chP = nC * 0.5 + nF * 0.12 + nM * 0.35 + nT * 0.35 + ( nL - 0.5 ) * 0.35 - 0.05;
-float chPan = smoothstep( 0.92, 0.95, chP ) * 0.9;
+float chPan = smoothstep( 0.92 + 0.05 * uPhoto, 0.95 + 0.05 * uPhoto, chP ) * 0.9;
 float eclat = max( smoothstep( 0.5, 0.54, chF ), chPan ) * usFace * ( 1.0 - usCaou ) * usV;
-float anneau = ( max( smoothstep( 0.46, 0.5, chF ), smoothstep( 0.89, 0.92, chP ) ) * usFace * ( 1.0 - usCaou ) ) * usV - eclat;
+float anneau = ( max( smoothstep( 0.46, 0.5, chF ), smoothstep( 0.89 + 0.05 * uPhoto, 0.92 + 0.05 * uPhoto, chP ) ) * usFace * ( 1.0 - usCaou ) ) * usV - eclat;
 float frot = uUsure.z;
 float vieux = smoothstep( 0.45, 0.65, nM * 0.6 + nL * 0.6 - 0.1 ) * ( 1.0 - frot );
 vec3 acierNu = vec3( 0.2, 0.193, 0.183 ) * ( 0.85 + 0.3 * nT );
@@ -235,13 +236,15 @@ if ( usPeint > 0.5 ) {
 }
 if ( usNu > 0.5 ) {
   // Arêtes de l'acier nu : polies et claires là où ça frotte, sinon rouille légère dans les creux.
-  float poli = ( 1.0 - smoothstep( 0.0, 0.006 + 0.012 * nM, dBord ) ) * usFace * usV;
-  diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.55, 0.54, 0.52 ), poli * 0.8 );
-  usRug = mix( usRug, 0.2, poli );
+  // (fiche pièce : un fil de 1 à 4 mm, interrompu ; sur 6 à 18 mm, une tête de vis entière virait au blanc)
+  float poli = ( 1.0 - smoothstep( 0.0, mix( 0.006 + 0.012 * nM, 0.001 + 0.003 * nC, uPhoto ), dBord ) ) * usFace * usV
+    * mix( 1.0, 0.25 + 0.75 * smoothstep( 0.36, 0.58, nC * 0.6 + nM * 0.4 ), uPhoto * ( 1.0 - uUsure.z ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.55, 0.54, 0.52 ), vec3( 0.4, 0.39, 0.37 ), uPhoto ), poli * 0.8 );
+  usRug = mix( usRug, mix( 0.2, 0.32, uPhoto ), poli );
 }
 
 // 4. Rouille légère : petites taches et coulées sous les arêtes (peinture et acier nu).
-float tache = smoothstep( 0.9, 0.95, nC * 0.6 + nM * 0.55 - 0.05 + ( nT - 0.5 ) * 0.2 ) * ( 1.0 - usCaou ) * usFace * usV;
+float tache = smoothstep( 0.9 - 0.02 * uPhoto, 0.95 + 0.09 * uPhoto, nC * 0.6 + nM * 0.55 - 0.05 + ( nT - 0.5 ) * mix( 0.2, 0.34, uPhoto ) ) * ( 1.0 - usCaou ) * usFace * usV;
 float coulee = smoothstep( 0.72, 0.8, texture2D( uSurfTex, vec2( ( sP.x + sP.z ) * 6.0, sP.y * 0.35 ) + 0.47 ).b ) * vert
   * smoothstep( 0.55, 0.75, nL ) * ( 1.0 - usCaou ) * 0.55 * usV;
 diffuseColor.rgb = mix( diffuseColor.rgb, rouille, max( tache, coulee * 0.6 ) );
@@ -299,7 +302,7 @@ diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.13, 0.128, 0.124 ) * usTon, po
 usRug = mix( usRug, 0.9, pous );
 usCC *= 1.0 - pous;
 // 8 b. Voile épais de poussière de roc pâle (usPoudre) : sur tout, bien plus épais sur les dessus, mince sur l'huile.
-float poudre = clamp( usPoudre * ( 0.3 + 0.6 * dessus ) * mix( smoothstep( 0.2, 0.6, usFond + ( nT - 0.5 ) * 0.4 ), min( 1.35 * usVoile, 1.0 ), 0.5 + 0.5 * dessus ), 0.0, 0.85 )
+float poudre = clamp( usPoudre * ( mix( 0.3, 0.06, uPhoto ) + mix( 0.6, 0.84, uPhoto ) * dessus ) * mix( smoothstep( 0.2, 0.6, usFond + ( nT - 0.5 ) * 0.4 ), min( 1.35 * usVoile, 1.0 ), 0.5 + 0.5 * dessus ), 0.0, 0.85 )
   * ( 1.0 - 0.7 * huile ) * usFace * salFond;
 diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.21, 0.205, 0.195 ) * usTon, poudre );
 usRug = mix( usRug, 0.92, poudre );
@@ -411,4 +414,4 @@ export const USURE_METAL = /* glsl */`
 if ( usMet >= 0.0 ) metalnessFactor = usMet;`;
 export const USURE_CC = /* glsl */`
   material.clearcoat *= clamp( usCC, 0.0, 1.0 );
-  material.clearcoatRoughness = max( material.clearcoatRoughness, 0.35 );`;
+  material.clearcoatRoughness = max( material.clearcoatRoughness, mix( 0.35, mix( 0.26, 0.15, usNeuf ), uPhoto ) );`;
