@@ -234,7 +234,7 @@ export const QUIZ = {
     [DD_COMMUN.reprise, SECU.porteOuverte, SECU.pourquoiLoin],
     [DD_COMMUN.course2, CAROTTIER.ecart, CAROTTIER.ecartTendre, CAROTTIER.plein, CAROTTIER.alesoir],
     // la coupe de la DR montre aussi la fin de passe et la remontée au câble pendant l'ajout de tige (fond().retrait)
-    [DD_COMMUN.ajout, CAROTTIER.arrache, CAROTTIER.overshot, CAROTTIER.replient, CAROTTIER.raccord, CAROTTIER.pose],
+    [DD_COMMUN.ajout, SECU.cable, SECU.entrer, CAROTTIER.arrache, CAROTTIER.overshot, CAROTTIER.replient, CAROTTIER.raccord, CAROTTIER.pose],
   ],
   'cubex-mri-5200': [
     {
