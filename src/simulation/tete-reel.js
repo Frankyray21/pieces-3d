@@ -93,7 +93,7 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
       t.matrixAutoUpdate = false; t.frustumCulled = false; t.raycast = () => {};
       t.visible = u.train; // (train toujours coupé : son programme est prêt dès la compilation d'essai)
       t.matrix.copy(m.matrixWorld);
-      t.userData.verre = true; // (jamais touchée ni soulignée, comme le verre)
+      t.userData.verre = t.userData.tranche = true; // (jamais touchée ni soulignée, comme le verre)
       m.userData.aTranche = true;
       scene.add(t);
       posees.add(mt);
@@ -140,7 +140,8 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
   }
   return {
     S, etat, pieces, maj, modeles: (b) => avecFormes(b, S), studio: studioTete,
-    get tranches() { return tranches.length; },
+    /** Tranches des pièces ouvertes : [{ mesh, t }] (aides visuelles). */
+    tranches,
     /** Appoint (lampe basse) : sa hauteur suit le sens de l'image (tete-carottier.js cote). */
     get appoint() { return appoint; },
     /** Matières et textures à libérer avec la scène (libererScene en fait autant pour ce qui est encore dedans). */

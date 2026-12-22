@@ -490,6 +490,8 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   return {
     pivot, tenir, poser, monter, vueDepart, saisir, explore, vueRapide, deplier, glisser,
     get rayon() { return rayonVu; },
+    /** Tour de la vue : a (rad), angle des pièces dans le repère de la coupe ; haut (±1), sens de son axe y à l'écran. */
+    get tour() { return { a: aCoupe, haut }; },
     get prise() { return !!prise; },
     /** Boîtes du repère et de ses vues rapides, dans le repère des noms (aucun nom dessous). */
     rects() { const l = [rectDans(repere)]; if (!vues.hidden) l.push(rectDans(vues)); return l; },
