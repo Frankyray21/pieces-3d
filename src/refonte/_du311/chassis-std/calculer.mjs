@@ -36,6 +36,12 @@ const proche = new Int32Array(N).fill(-1), D = new Float32Array(N).fill(9);
 { const file = []; for (let s = 0; s < S.length; s += 3) { const c = idx(S[s], S[s + 1], S[s + 2]); if (c < 0) continue; const d = Math.hypot(S[s] - cx(c), S[s + 1] - cy(c), S[s + 2] - cz(c)); if (d < D[c]) { if (proche[c] < 0) file.push(c); D[c] = d; proche[c] = s; } }
   for (let h = 0; h < file.length; h++) { const c = file[h]; if (D[c] > 0.14) continue; const x = cx(c), y = cy(c), z = cz(c), s = proche[c];
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) { if (!a && !b && !e) continue; const n = idx(x + a * PAS, y + b * PAS, z + e * PAS); if (n < 0) continue; const d = Math.hypot(S[s] - cx(n), S[s + 1] - cy(n), S[s + 2] - cz(n)); if (d < D[n] - 1e-6) { D[n] = d; proche[n] = s; file.push(n); } } } }
+// dedans des pièces pleines ou fermées, sans prise : interdit (la surface seule ne le dit pas)
+{ const lab = new Int32Array(N), file = new Int32Array(N), utiles = new Set(LIENS.flatMap((l) => [l.a, l.b]).flatMap((k) => { const q = P[k] || P[k.split('/')[0]]; return [0.03, 0.06, 0.1].map((t) => { const p = V(q.p).addScaledVector(V(q.d), t); return idx(p.x, p.y, p.z); }); })); let n = 0, pleins = 0;
+  for (let c0 = 0; c0 < N; c0++) { if (lab[c0] || D[c0] < 0.0115) continue; n++; let h = 0, t = 0, sert = c0 === 0; lab[c0] = n; file[t++] = c0;
+    while (h < t) { const c = file[h++]; if (utiles.has(c)) sert = true; const z = c % NZ, y = Math.floor(c / SY) % NY, x = Math.floor(c / SX); for (const [ok, e] of [[z > 0, -1], [z < NZ - 1, 1], [y > 0, -SY], [y < NY - 1, SY], [x > 0, -SX], [x < NX - 1, SX]]) if (ok && !lab[c + e] && D[c + e] >= 0.0115) { lab[c + e] = n; file[t++] = c + e; } }
+    if (!sert && t < 60000) { for (let i = 0; i < t; i++) D[file[i]] = 0; pleins += t; } }
+  dire(`${n} volumes, ${pleins} cellules pleines`); }
 // tous les points de surface, rangés par cellule : distance exacte pour le dernier assouplissement et le bilan
 const tete = new Int32Array(N + 1), rang = new Int32Array(S.length / 3); { const ou = new Int32Array(S.length / 3); for (let s = 0; s < ou.length; s++) { ou[s] = idx(S[3 * s], S[3 * s + 1], S[3 * s + 2]); if (ou[s] >= 0) tete[ou[s] + 1]++; } for (let c = 0; c < N; c++) tete[c + 1] += tete[c]; const pl = tete.slice(); for (let s = 0; s < ou.length; s++) if (ou[s] >= 0) rang[pl[ou[s]]++] = 3 * s; }
 const exact = (q, large = 0.02) => { let m = 1e9, r = -1; const i0 = Math.ceil(large / PAS); for (let a = -i0; a <= i0; a++) for (let b = -i0; b <= i0; b++) for (let e = -i0; e <= i0; e++) { const c = idx(q.x + a * PAS, q.y + b * PAS, q.z + e * PAS); if (c < 0) continue; for (let k = tete[c]; k < tete[c + 1]; k++) { const s = rang[k], x = S[s] - q.x, y = S[s + 1] - q.y, z = S[s + 2] - q.z, l = x * x + y * y + z * z; if (l < m) { m = l; r = s; } } } return r; };
@@ -104,23 +110,25 @@ dire(`${lot.length} chemins`);
 if (CACHE) writeFileSync(CACHE, JSON.stringify(Object.fromEntries(lot.map((b) => [cle(b.l), { va: b.va, vb: b.vb, na: b.na, nb: b.nb, c: b.c, pts: b.pts.map((p) => p.toArray().map(f4)) }]))));
 // --------------------------------------------------------------- assouplissement
 const v = new V3(), mm = new V3();
-for (const b of lot) {
+const courber = (b) => {
   const { r } = b, tetes = [b.a.p, b.a.fin], bouts = [b.b.fin, b.b.p]; let q = b.pts; for (let t = 0; t < 3; t++) q = q.map((p, i) => (i && i < q.length - 1 ? p.clone().multiplyScalar(2).add(q[i - 1]).add(q[i + 1]).multiplyScalar(0.25) : p));
   const c = new THREE.CatmullRomCurve3([...tetes, ...q.filter((_, i) => i % 2 === 0 || i === q.length - 1), ...bouts].filter((p, i, t) => !i || p.distanceTo(t[i - 1]) > 0.004), false, 'centripetal'), L = c.getLength();
   b.courbe = r > 0.03 ? 4.4 : r > 0.018 ? 5 : r > 0.014 ? 6 : 8; b.c = c; b.L = L;
-}
+};
+lot.forEach(courber);
 /** Points du boyau à l'écart voulu ; bouts tenus dans l'axe des douilles. */
 function decouper(b, pas) {
   b.n = Math.max(8, Math.round(b.c.getLength() / pas)); b.seg = b.c.getLength() / b.n; b.p = b.c.getSpacedPoints(b.n); b.o = b.p.map((p) => p.clone()); b.fixe = new Set([0, b.n]);
   const k = Math.max(1, Math.round((3.8 * b.r) / b.seg)); b.kt = k; for (let j = 1; j <= k; j++) { b.p[j].copy(b.a.p).addScaledVector(b.a.d, b.seg * j); b.p[b.n - j].copy(b.b.p).addScaledVector(b.b.d, b.seg * j); b.fixe.add(j); b.fixe.add(b.n - j); }
 }
 // du plus lâche au plus serré : les grandes courbes d'abord, puis l'écart exact aux pièces
-for (const [ech, TOURS, rappel] of [[4.5, 200, 0.06], [2.6, 240, 0.025], [1.5, 620, 0]]) { lot.forEach((b) => { decouper(b, Math.min(0.08, Math.max(0.0135, ech * b.r))); }); assouplir(TOURS, rappel, ech); lot.forEach((b) => { b.c = new THREE.CatmullRomCurve3(b.p.map((p) => p.clone()), false, 'centripetal'); }); }
+const TOUS2 = lot; let lotA = lot; const phases = (l) => { for (const [ech, TOURS, rappel] of l) { lotA.forEach((b) => { decouper(b, Math.min(0.08, Math.max(0.0135, ech * b.r))); }); assouplir(TOURS, rappel, ech); lotA.forEach((b) => { b.c = new THREE.CatmullRomCurve3(b.p.map((p) => p.clone()), false, 'centripetal'); }); } };
+phases([[4.5, 200, 0.06], [2.6, 240, 0.025], [1.5, 620, 0]]);
 function assouplir(TOURS, rappel, ech) {
 
 for (let it = 0; it < TOURS; it++) {
   const fin2 = it > TOURS - 60;
-  for (const b of lot) {
+  for (const b of lotA) {
     if (it % 8 === 0) b.reel = b.p.reduce((x, q, i) => (i ? x + q.distanceTo(b.p[i - 1]) : 0), 0) / b.n;
     const { p, n, r, fixe } = b, seg = Math.min(b.reel, b.seg * 1.04), tm = b.kt, w = rappel * (1 - it / TOURS);
     for (let i = 2; i <= n - 2; i++) if (!fixe.has(i)) { mm.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).multiplyScalar(1 / 6); p[i].lerp(mm, ech < 2 && it > TOURS - 90 ? 0.7 : 0.8).lerp(b.o[i], w); }
@@ -137,15 +145,31 @@ for (let it = 0; it < TOURS; it++) {
     }
   }
   if (it > 40 && it < TOURS - 45) { // écart entre boyaux
-    const T0 = 0.07, g = new Map(); lot.forEach((b, i) => b.p.forEach((q, j) => { const k = Math.floor((q.x + 5) / T0) * 1e6 + Math.floor((q.y + 5) / T0) * 1e3 + Math.floor((q.z + 5) / T0); const e = g.get(k); if (e) e.push(i, j); else g.set(k, [i, j]); }));
+    const T0 = 0.07, g = new Map(); lotA.forEach((b, i) => b.p.forEach((q, j) => { const k = Math.floor((q.x + 5) / T0) * 1e6 + Math.floor((q.y + 5) / T0) * 1e3 + Math.floor((q.z + 5) / T0); const e = g.get(k); if (e) e.push(i, j); else g.set(k, [i, j]); }));
     for (const [k, e] of g) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
       const h = g.get(k + a * 1e6 + b * 1e3 + c); if (!h) continue;
-      for (let x = 0; x < e.length; x += 2) for (let y = 0; y < h.length; y += 2) { if (h[y] <= e[x]) continue; const A = lot[e[x]], C = lot[h[y]], q = A.p[e[x + 1]], s = C.p[h[y + 1]]; v.copy(q).sub(s); const l = v.length() || 1e-5, d = (A.r + C.r) * 1.05 + 0.001; if (l >= d) continue; const f = A.fixe.has(e[x + 1]), u = C.fixe.has(h[y + 1]); if (f && u) continue; const w = ((d - l) / l) * 0.45; if (!f) q.addScaledVector(v, u ? 2 * w : w); if (!u) s.addScaledVector(v, f ? -2 * w : -w); }
+      for (let x = 0; x < e.length; x += 2) for (let y = 0; y < h.length; y += 2) { if (h[y] <= e[x]) continue; const A = lotA[e[x]], C = lotA[h[y]], q = A.p[e[x + 1]], s = C.p[h[y + 1]]; v.copy(q).sub(s); const l = v.length() || 1e-5, d = (A.r + C.r) * 1.05 + 0.001; if (l >= d) continue; const f = A.fixe.has(e[x + 1]), u = C.fixe.has(h[y + 1]); if (f && u) continue; const w = ((d - l) / l) * 0.45; if (!f) q.addScaledVector(v, u ? 2 * w : w); if (!u) s.addScaledVector(v, f ? -2 * w : -w); }
     }
   }
 }
 }
 dire('assouplis');
+/** Note d'un boyau : enfoncement (mm) et plis sous quatre rayons ; 0 = bon. */
+function noter(b) { let pire = 9, pli = 9; b.p.forEach((q, i) => { if (b.fixe.has(i)) return; const s = exact(q, b.r + 0.004); if (s >= 0) pire = Math.min(pire, Math.hypot(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]) - b.r); if (i > 1 && i < b.n - 1) { const an = v.copy(q).sub(b.p[i - 2]).angleTo(mm.copy(b.p[i + 2]).sub(q)); pli = Math.min(pli, (2 * b.seg) / Math.max(an, 1e-4) / b.r); } }); return Math.max(0, -pire - 0.0015) * 1000 + Math.max(0, 4.1 - pli) * 4; }
+// reprises : les boyaux encore serrés cherchent un autre chemin, plus au large, les autres en place ; le meilleur essai est gardé
+for (let tour = 1; tour <= +(process.env.REPRISES || 3); tour++) {
+  const etat = (b) => ({ a: b.a, b: b.b, va: b.va, vb: b.vb, na: b.na, nb: b.nb, p: b.p.map((q) => q.clone()), n: b.n, seg: b.seg, fixe: b.fixe, kt: b.kt, c: b.c, note: noter(b) });
+  const avant = new Map(TOUS2.map((b) => [b, etat(b)])), mal = TOUS2.filter((b) => avant.get(b).note > 0); dire(`reprise ${tour} : ${mal.length} boyaux, note ${mal.reduce((s, b) => s + avant.get(b).note, 0).toFixed(0)}`);
+  H.fill(9); for (const { l } of ordre) for (const k of [l.a, l.b]) marquer([V(P[k].p).addScaledVector(P[k].d, 0.02), V(P[k].p).addScaledVector(P[k].d, 0.045)], RB[l.t] * 1.3); for (const b of TOUS2) if (!mal.includes(b)) marquer(b.p, b.r);
+  for (const b of mal) {
+    const { l, r } = b, large = r + 0.004 + 0.004 * tour, DA = departs(P[l.a], large, l.va, V(l.via?.[0] || P[l.b].p)), DB = departs(P[l.b], large, l.vb, V(l.via?.at(-1) || P[l.a].p)), re = (d, q) => ({ ...d, b: bout(q, r, d.v, d.nue) });
+    let de = DA, da, db; const pts = []; for (const s of [...(l.via || []).map((p) => [{ a: V(p), c: idx(...p), w: 0 }]), DB]) { const x = chemin(de, s, large); da ??= x.da; db = x.db; pts.push(...x.p); de = [{ ...s[0], a: x.p.at(-1), c: x.db.c, w: 0 }]; }
+    Object.assign(b, { a: re(da, P[l.a]).b, b: re(db, P[l.b]).b, va: da.v, vb: db.v, na: da.nue, nb: db.nue, pts }); courber(b); marquer(pts, r);
+  }
+  lotA = mal; phases([[4.5, 200, 0.06]]); lotA = TOUS2; phases([[2.6, 160, 0.03], [1.5, 520, 0]]);
+  for (const b of mal) { const e = avant.get(b); if (noter(b) > e.note) Object.assign(b, e); }
+}
+dire(`note finale ${TOUS2.reduce((s, b) => s + noter(b), 0).toFixed(0)}`);
 // --------------------------------------------------------------- écriture et bilan
 const boyaux = {}, bilan = [];
 for (const { l } of LIENS.map((l) => ({ l }))) {

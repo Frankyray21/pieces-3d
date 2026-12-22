@@ -15,7 +15,7 @@ export function noeud({ p, dirs }, r) {
 }
 /** Un boyau calculé, d'une vraie prise à l'autre. */
 export function boyau(id) {
-  const x = DATA.boyaux[id], r = DATA.rayons[x.t], a = bout(pr(x.a), r, x.va, x.na, r < 0.02), b = bout(pr(x.b), r, x.vb, x.nb, r < 0.02), q = lire(x.p); q[0] = a.p; q[q.length - 1] = b.p;
+  const x = DATA.boyaux[id], r = DATA.rayons[x.t], a = bout(pr(x.a), r, x.va, x.na, true), b = bout(pr(x.b), r, x.vb, x.nb, true), q = lire(x.p); q[0] = a.p; q[q.length - 1] = b.p;
   const L = q.reduce((s, p, i) => (i ? s + p.distanceTo(q[i - 1]) : 0), 0), g = gaine(q, r, 'hose', { radial: r > 0.03 ? 11 : r > 0.014 ? 8 : 6, pas: Math.max(3, L / r / 48) });
   const [de, vers] = id.split('>'); Object.assign(g.userData, { circuit: `du-${x.c}`, circuitLabel: DATA.circuits[x.c] || x.c, circuitFrom: de, circuitTo: vers });
   return { gaine: g, bouts: [...a.objet, ...b.objet] };

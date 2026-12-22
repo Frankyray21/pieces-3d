@@ -52,7 +52,7 @@ export const P430 = (api, o = {}) => {
     const h = vers(a.toArray(), b.clone().sub(a).normalize().toArray(), fondre(g)); h.traverse((c) => { if (c.isMesh) Object.assign(c.userData, { circuit: 'air-hp', circuitLabel: 'Air comprimé', circuitFrom: 'Collecteur de refoulement', circuitTo: 'Refroidisseur final' }); }); api.part('1', h, [0.2, 0.35, 0.1]); }
   // 3 : départ d'air comprimé, 2 po x 28 po, du clapet au tuyau du châssis porteur (P292)
   const dep = o.porteur || prise([-2.765, 1.147, -0.096], Y1), jd = o.porteur ? { o: G(), q: { p: V(dep.p), d: V(dep.d).normalize() } } : coudeJic(dep.p.toArray(), Y1, Z_, 32, 32, { a: 0.058, b: 0.06 });
-  api.part('3', lien(C.air_sortie, jd.q, 0.0335, { via: [[-2.825, 1.31, -0.452]], ...circ('air-hp', 'Air comprimé vers le réservoir avant', 'Refroidisseur final', 'Tuyau 2 po du châssis') }), [0.35, -0.1, -0.2]);
+  api.part('3', lien(C.air_sortie, jd.q, 0.0335, { via: o.porteur ? [[-2.835, 1.45, -0.302]] : [[-2.825, 1.31, -0.452]], ...circ('air-hp', 'Air comprimé vers le réservoir avant', 'Refroidisseur final', 'Tuyau 2 po du châssis') }), [0.35, -0.1, -0.2]);
   api.add(jd.o); if (!l && !o.porteur) api.add(fondre(vers(dep.p.toArray(), Y_, hexa(0.075, 0.0, 0.022, Z), cylY(0.03, 0.02, 0.05, FM, 24)))); // coude et bout du tuyau du porteur (P292)
   // 7 et 8 : tôle pliée à lumières et collier du tuyau de 3 1/2 po de la sortie du filtre
   const pz = 0.47, xp = -2.803, yp = 1.637;
@@ -87,7 +87,7 @@ function liaisons(api, l, { A, B, C, D, E, F, H, I, J, W }) {
   // commande : filtre d'air, actionneur de la vanne papillon et purge automatique
   const kb = coudeTournant(A.amont_bas.p.toArray(), Y_, Z1, 6); L.push(kb.o);
   b(kb.q, H.filtre_arrivee, 6, [[-3.463, 1.488, 0.84], [-3.53, 1.18, 0.835], [-3.533, 1.0, 0.818], [-3.525, 0.93, 0.822]], pil); b(H.filtre_depart_2, A.actionneur_orifice_1, 6, [[-3.392, 0.925, 0.82]], pil);
-  b(H.filtre_depart_1, H.pilote_p, 6, [[-3.27, 0.86, 0.82], [-3.255, 1.0, 0.818], [-3.30, 1.16, 0.842]], pil); b(A.separateur_cote, H.purge_arrivee, 6, [[-3.62, 1.24, 0.91], [-3.50, 1.42, 0.90]], pil);
+  b(H.filtre_depart_1, H.pilote_p, 6, [[-3.27, 0.86, 0.82], [-3.255, 1.0, 0.818], [-3.30, 1.16, 0.835], [-3.355, 1.19, 0.842]], pil); b(A.separateur_cote, H.purge_arrivee, 6, [[-3.62, 1.24, 0.845], [-3.52, 1.42, 0.848]], pil);
   b(J.decharge, J.lecture, 6, [[-3.55, 0.80, 0.712], [-3.75, 0.77, 0.704], [-3.835, 0.715, 0.703]], der);
   // surpresseur : signal du collecteur, électrovanne, sélecteur, pilotes
   b(D.signal, E.signal_arrivee, 6, [[-3.655, 1.46, 0.338], [-3.665, 1.36, 0.30], [-3.65, 1.24, 0.18], [-3.63, 0.94, -0.05], [-3.62, 0.86, -0.42], [-3.60, 0.90, -0.72], [-3.54, 0.80, -0.85]], pil); b(E.vers_solenoide, E.pression_manometre, 6, [[-3.65, 0.68, -0.86]], pil);
@@ -96,7 +96,7 @@ function liaisons(api, l, { A, B, C, D, E, F, H, I, J, W }) {
   // lectures : manomètres, pressostat, bloc de capteurs
   b(A.aval_haut, I.amont, 6, [[-3.307, 1.760, 0.827], [-3.24, 1.835, 0.79], [-3.05, 1.85, 0.66], [-2.76, 1.825, 0.48], [-2.70, 1.766, 0.438]], mes); b(I.aval_lecture, E.air_arrivee, 6, [[-2.89, 1.50, 0.52], [-2.78, 1.00, 0.42], [-2.74, 0.90, 0.33], [-2.735, 0.62, 0.12], [-2.78, 0.50, -0.30], [-2.837, 0.497, -0.655], [-3.00, 0.46, -0.80], [-3.30, 0.455, -0.76]], mes);
   b(E.air_manometre, F.filtre_sortie, 6, [[-3.50, 0.60, -0.82], [-3.655, 0.80, -0.808], [-3.665, 0.96, -0.805], [-3.72, 1.20, -0.74], [-3.75, 1.45, -0.54]], mes); b(E.huile_manometre, F.huile, 6, [[-3.42, 0.56, -0.84], [-3.64, 0.78, -0.84], [-3.665, 0.96, -0.838], [-3.74, 1.16, -0.80], [-3.75, 1.38, -0.68]], mes);
-  b(E.solenoide_arrivee, F.air_forage, 6, [[-3.79, 0.80, -0.56], [-3.825, 0.92, -0.45], [-3.81, 1.06, -0.42], [-3.755, 1.30, -0.43], [-3.735, 1.41, -0.50]], mes); b(A.amont_haut, F.filtre_entree, 6, [[-3.50, 1.83, 0.66], [-3.60, 1.80, 0.12], [-3.59, 1.78, -0.30], [-3.585, 1.70, -0.62], [-3.66, 1.64, -0.77]], mes);
+  b(E.solenoide_arrivee, F.air_forage, 6, [[-3.79, 0.80, -0.56], [-3.825, 0.92, -0.45], [-3.81, 1.06, -0.42], [-3.755, 1.30, -0.43], [-3.735, 1.41, -0.50]], mes); b(A.amont_haut, F.filtre_entree, 6, [[-3.50, 1.83, 0.66], [-3.64, 1.80, 0.12], [-3.65, 1.79, -0.20], [-3.59, 1.76, -0.42], [-3.575, 1.72, -0.62], [-3.585, 1.66, -0.79]], mes);
   b(B.huile_3, E.huile_arrivee, 6, [[-3.46, 1.06, -0.12], [-3.495, 0.93, -0.16], [-3.47, 0.80, -0.20], [-3.425, 0.56, -0.43], [-3.32, 0.485, -0.57], [-3.227, 0.497, -0.655], [-3.262, 0.482, -0.714]], k('huile-surpresseur', "Pression d'huile du surpresseur", 'Pompe à huile', 'Capteur et manomètre'));
   L.push(G(bouchonJic(B.huile_1, 6), bouchonJic(B.huile_2, 6)));
   // capillaire du thermomètre : du collecteur au grand cadran
