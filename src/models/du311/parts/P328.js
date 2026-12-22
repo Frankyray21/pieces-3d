@@ -80,7 +80,7 @@ export default function P328(api) {
     fr.push(box(0.16, 0.18, 2 * (OUT.z - ZP), 'grey', { pos: [x, YR0 + 0.1, 0] }));
     for (const s of [-1, 1]) {
       // Chaise : platine de 14 × 12 po percée (8 boulons 1 po), contre la platine du stabilisateur.
-      const ch = K.plate(0.36, 0.32, 0.025, 'grey', { holes: [-1, 1].flatMap((a) => [0.415, 0.488, 0.56, 0.632].map((y) => [a * 5 * IN, y - (OUT.y + 0.52) + 0.0, 0.015])), seg: 10 });
+      const ch = K.plate(0.36, 0.32, 0.025, 'grey', { holes: [-1, 1].flatMap((a) => [0.415, 0.488, 0.56, 0.632].map((y) => [a * 5 * IN, y - 0.52, 0.015])), seg: 10 });
       ch.rotation.x = R90;
       ch.position.set(x, OUT.y + 0.52, s * (OUT.z - ZP - 0.0125));
       fr.push(ch);
@@ -112,6 +112,8 @@ export default function P328(api) {
   // stabilisateurs avant (les deux blocs de la vue du dessus, page 328).
   const ySiege = PIVOT[1] - 0.13;
   for (const s of [-1, 1]) fr.push(box(0.36, ySiege - YR1, 0.11, 'grey', { pos: [PIVOT[0], (ySiege + YR1) / 2, s * ZPALIER] }));
+  // (oreilles soudées à leurs bouts pour les vis de calage 49, détail B de la page 330)
+  for (const s of [-1, 1]) for (const sx of [-1, 1]) fr.push(box(0.025, 0.095, 0.1, 'grey', { r: 0.004, pos: [PIVOT[0] + sx * 0.1925, ySiege - 0.0025, s * ZPALIER] }));
   P('47', merged(fr, 'grey'), [0, -0.25, 0]);
 
   // 8 — bagues Connex 2 1/2 × 2 3/4 × 1 1/4 dans les pattes du pied de mât
@@ -148,10 +150,12 @@ export default function P328(api) {
       P('50', K.washer(1 * IN, 'zinc', { axis: '-y', pos: [OUT.xf + dx, y - 0.075, z], seg: 10 }), [0, -0.12, 0]);
       P('51', K.hex(1.5 * IN, 0.86 * IN, 'zinc', { pos: [OUT.xf + dx, y - 0.093, z] }), [0, -0.18, 0]);
     }
+    // Vis de calage à tête carrée 49 : dans les oreilles des sièges de palier, elles poussent sur les bouts du palier ;
+    // contre-écrou 52 à l'intérieur (détail B, page 330).
     for (const sx of [-1, 1]) {
-      const xe = OUT.xf + sx * 0.19;
-      P('49', at(group(box(0.022, 0.022, 0.022, 'zinc', { pos: [0, 0.011 + 0.08, 0] }), cyl(0.0127, 0.1, 'zinc', { seg: 10, pos: [0, 0.04, 0] })), [xe, y + 0.02, z], [0, 0, -sx * R90]), [sx * 0.15, 0, 0]);
-      P('52', K.hex(1.5 * IN, 0.55 * IN, 'zinc', { axis: sx > 0 ? 'x' : '-x', pos: [xe + sx * 0.012, y + 0.02, z] }), [sx * 0.09, 0, 0]);
+      const xe = PIVOT[0] + sx * 0.17, ye = ySiege + 0.022, ze = s * ZPALIER;
+      P('49', at(group(box(0.022, 0.022, 0.022, 'zinc', { pos: [0, 0.011 + 0.08, 0] }), cyl(0.0127, 0.1, 'zinc', { seg: 10, pos: [0, 0.04, 0] })), [xe, ye, ze], [0, 0, -sx * R90]), [sx * 0.15, 0, 0]);
+      P('52', K.hex(1.5 * IN, 0.55 * IN, 'zinc', { axis: sx > 0 ? 'x' : '-x', pos: [xe + sx * 0.0005, ye, ze] }), [sx * 0.09, 0, 0]);
     }
   }
   // Barres de bridage (partie de la poutre) : sous les vis 48.
