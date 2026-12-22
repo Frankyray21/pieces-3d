@@ -78,9 +78,10 @@ export const P222 = (api, opts = {}) => {
   return { view: { dir: [1, 0.6, -1], prises: { boyau6a: prise(H1, [0, 1, 0]), boyau6b: prise(H2, [1, 0, 0]), airChaud: prise(F1, dF1.toArray()), airRefroidi: prise(F2, [0, -1, 0]), eauEntree: prise(c10.p.toArray(), c10.d.toArray()), eauSortie: prise([X, Y, ZT - 0.18 - rj * 1.95], [0, 0, -1]), eauPointeau: prise(c11.p.toArray(), c11.d.toArray()) } } };
 };
 
-/** P224 : origine sur l'axe de la calandre, au milieu ; axe selon X, boîte à eau à raccords vers +X (avant), huile sur le dessus. */
+/** P224 : opts.versCentre : té 8 et coude 6 vissés tournés vers l'axe de la machine (-Z), le longeron 4/30/39 passant à 2 cm de la calandre.
+ * Origine sur l'axe de la calandre, au milieu ; axe selon X, boîte à eau à raccords vers +X (avant), huile sur le dessus. */
 export const P224 = (api, opts = {}) => {
-  const pt = atelier(api, opts), ens = !!opts.ensemble, n = ens ? 30 : 64, m = 'black', R = 0.074, RF = 0.108, xb = [-0.15, 0.1], L = 0.215;
+  const pt = atelier(api, opts), ens = !!opts.ensemble, n = ens ? 30 : 64, m = 'black', s3 = opts.versCentre ? -1 : 1, R = 0.074, RF = 0.108, xb = [-0.15, 0.1], L = 0.215;
   const g = [S.lathe([[0, -L + 0.012], [RF - 0.004, -L + 0.012], [RF, -L + 0.016], [RF, -L + 0.026], [RF - 0.004, -L + 0.03], [0.088, -L + 0.031], [R + 0.004, -L + 0.05], [R, -L + 0.06], [R, L - 0.05], [R + 0.004, L - 0.046], [RF - 0.004, L - 0.045], [RF, L - 0.041], [RF, L - 0.031], [RF - 0.004, L - 0.027], [0, L - 0.027]], m, { axis: 'x', seg: n }),
     S.lathe([[0, L - 0.026], [RF - 0.004, L - 0.026], [RF, L - 0.022], [RF, L - 0.014], [RF - 0.004, L - 0.01], [0.077, L - 0.009], [0.07, L - 0.002], [0.06, L + 0.012], [0.045, L + 0.018], [0, L + 0.018]], m, { axis: 'x', seg: n }), S.lathe([[RF - 0.004, L - 0.0268], [RF - 0.004, L - 0.0258]], 'rubber', { axis: 'x', seg: n }),
     S.lathe([[0, -L - 0.012], [0.05, -L - 0.01], [0.068, 0.002 - L], [0.077, -L + 0.004], [RF - 0.004, -L + 0.004], [RF, -L + 0.006], [RF, -L + 0.0105], [0, -L + 0.0112]], m, { axis: 'x', seg: n })];
@@ -96,12 +97,12 @@ export const P224 = (api, opts = {}) => {
   const x = xb[0], yb = 0.103;
   pt(9, G(cylD([x, yb - 0.01, 0], [0, 1, 0], 0.0225, 0.02, 'zinc', 24), plein6([x, yb, 0], [0, 1, 0], 0.057, 0.034)), [0, 0.08, 0]);
   const yt = yb + 0.034;
-  pt(8, G(cylD([x, yt - 0.01, 0], [0, 1, 0], 0.0205, 0.022, 'zinc', 24), pave(x - 0.024, x + 0.024, yt + 0.008, yt + 0.078, -0.024, 0.024, 'zinc', 0.005), rond([x, yt + 0.072, 0], [0, 1, 0], [[0, 0], [0.028, 0], [0.028, 0.012], [0.026, 0.014], [0, 0.014]], 'zinc', 28), rond([x, yt + 0.042, 0.02], [0, 0, 1], [[0, 0], [0.028, 0], [0.028, 0.02], [0.026, 0.022], [0, 0.022]], 'zinc', 28)), [0, 0.16, 0]);
+  pt(8, G(cylD([x, yt - 0.01, 0], [0, 1, 0], 0.0205, 0.022, 'zinc', 24), pave(x - 0.024, x + 0.024, yt + 0.008, yt + 0.078, -0.024, 0.024, 'zinc', 0.005), rond([x, yt + 0.072, 0], [0, 1, 0], [[0, 0], [0.028, 0], [0.028, 0.012], [0.026, 0.014], [0, 0.014]], 'zinc', 28), rond([x, yt + 0.042, s3 * 0.02], [0, 0, s3], [[0, 0], [0.028, 0], [0.028, 0.02], [0.026, 0.022], [0, 0.022]], 'zinc', 28)), [0, 0.16, 0]);
   const y7 = yt + 0.086;
   pt(7, G(plein6([x, y7, 0], [0, 1, 0], 0.047, 0.018)), [0, 0.24, 0]);
   pt(2, sonde([x, y7 + 0.018, 0], [0, 1, 0], [-0.55, 0, 0.83]), [0, 0.32, 0]);
-  const c3 = coudeJ([x, yt + 0.042, 0.042], [0, 0, 1], [0, -0.7, 0.72], 0.0178, { h: 2.2 }); pt(3, c3.o, [0, 0.16, 0.12]);
-  const c6 = coudeJ([xb[1], yb, 0], [0, 1, 0], [0, 0, 1], 0.0195, { h: 2.4 }); pt(6, c6.o, [0, 0.12, 0]);
+  const c3 = coudeJ([x, yt + 0.042, s3 * 0.042], [0, 0, s3], [0, -0.7, s3 * 0.72], 0.0178, { h: 2.2 }); pt(3, c3.o, [0, 0.16, 0.12]);
+  const c6 = coudeJ([xb[1], yb, 0], [0, 1, 0], [0, 0, s3], 0.0195, { h: 2.4 }); pt(6, c6.o, [0, 0.12, 0]);
   const c4 = coudeJ([L + 0.028, -0.018, 0.034], [1, 0, 0], [0.12, -0.12, 1], 0.0142, { h: 2.3 }); pt(4, c4.o, [0.1, 0, 0]);
   pt(5, jic([L + 0.028, 0.018, -0.034], [1, 0, 0], 0.0142), [0.1, 0, 0]);
   const o = (c) => prise(c.p.toArray(), c.d.toArray());

@@ -180,7 +180,7 @@ export const P212 = (api, o = {}) => {
     return { o: fondre(g), p: plus(fin, s, 0.008), d: s, fin: plus(fin, s, 0.03) };
   };
   const a1 = adapt(F.reservoirD, T25, 0.0318, [0, -1, 0], 0.105, 0.085), a3 = adapt(F.pompe1, T25, 0.0318, [-0.707, 0.707, 0], 0.075, 0.045);
-  const a2 = adapt(F.pompe2, T2, 0.0254, [0, 0.98, -0.2], 0.125, 0.12), a5a = adapt(F.reservoirAv, T25, 0.0254, [0, -0.42, 0.9], 0.11, 0.1);
+  const a2 = adapt(F.pompe2, T2, 0.0254, o.coude2 || [0, 0.98, -0.2], 0.125, 0.12), a5a = adapt(F.reservoirAv, T25, 0.0254, [0, -0.42, 0.9], 0.11, 0.1);
   const a5b = adapt(F.reservoirG, T25, 0.0254, [1, 0, 0], 0.09, 0.09), a4 = adapt(F.pompeDiesel, T2, 0.0254, null, 0.06, 0.05);
   const E = { a1: [0, 0.2, 0.2], a3: [-0.16, 0, 0.16], a2: [0.16, -0.12, 0.1], a5a: [0.2, 0.12, 0], a5b: [-0.1, 0.15, -0.2], a4: [0.2, -0.1, 0] };
   api.part('1', a1.o, E.a1); api.part('2', a2.o, E.a2); api.part('3', a3.o, E.a3); api.part('4', a4.o, E.a4); api.part('5', a5a.o, E.a5a); api.part('5', a5b.o, E.a5b);
