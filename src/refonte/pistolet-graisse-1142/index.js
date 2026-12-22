@@ -56,12 +56,13 @@ const zincMat = () => unie('gun-zinc-mat', 0xb7babc, { metal: 0.92, rug: 0.42, f
 const aciers = () => unie('gun-acier', 0xb0b2b3, { metal: 1, rug: 0.25, fini: 'machined' });
 const sombre = () => unie('gun-acier-sombre', 0x6b6e72, { metal: 0.9, rug: 0.4, fini: 'machined' });
 const fonte = () => unie('gun-fonte', 0xb9bbba, { metal: 0.75, rug: 0.5, fini: 'cast', reglages: { fine: 0.075, fs: 60, tint: 0.14 }, vertexColors: true });
+const F1 = rvb(196, 198, 200), F2 = rvb(150, 152, 155), F3 = rvb(66, 60, 54), F4 = rvb(224, 225, 226);
 /** Collet : fonte zinguée, crasse grasse au bord du corps et au pied de la tête, chocs clairs sur l'arête. */
 const collier = () => cuire('gun-collet', (p, [g, m]) => {
   const f = grain(p.i, p.j), f2 = grain(p.i * 2 + 9, p.j * 3 + 100), { x0, x1, r } = COLLET, dehors = p.r > CORPS.r + 1 ? 1 : 0;
-  let c = fondre(rvb(196, 198, 200), rvb(150, 152, 155), borne(doux(0.3, 0.75, g) * 0.7 + 0.3 * f)), ro = 0.44 + 0.1 * f + 0.1 * m, me = 0.9;
-  const cr = borne((pres(p.y, x0, 2.4) * 1.1 + (dehors && p.y > 0 ? pres(p.r, 25.4, 1.6) * 0.8 : 0)) * (0.5 + f + (m - 0.4))) + (1 - dehors) * (p.y > 0 ? 0 : 0.4); c = fondre(c, rvb(66, 60, 54), borne(cr) * 0.85); ro = mel(ro, 0.6, borne(cr)); me = mel(me, 0.3, borne(cr));
-  const ch = doux(0.5, 0.62, pres(p.y, x0 + 2.6, 1.6) * 0.7 * (0.4 + f + m)); c = fondre(c, rvb(224, 225, 226), ch); ro = mel(ro, 0.28, ch);
+  let c = fondre(F1, F2, borne(doux(0.3, 0.75, g) * 0.7 + 0.3 * f)), ro = 0.44 + 0.1 * f + 0.1 * m, me = 0.9;
+  const cr = borne((pres(p.y, x0, 2.4) * 1.1 + (dehors && p.y > 0 ? pres(p.r, 25.4, 1.6) * 0.8 : 0)) * (0.5 + f + (m - 0.4))) + (1 - dehors) * (p.y > 0 ? 0 : 0.4); c = fondre(c, F3, borne(cr) * 0.85); ro = mel(ro, 0.6, borne(cr)); me = mel(me, 0.3, borne(cr));
+  const ch = doux(0.5, 0.62, pres(p.y, x0 + 2.6, 1.6) * 0.7 * (0.4 + f + m)); c = fondre(c, F4, ch); ro = mel(ro, 0.28, ch);
   return texel(c, ro, me, 0.02 * f2 + 0.012 * f - 0.05 * ch);
 }, { w: 1024, h: 384, fini: 'cast', reglages: { fine: 0.015, tint: 0.03, rough: 0.06 }, champs: (p) => [fbm(p.x, p.y, p.z, 0.07, 4), fbm(p.x, p.y, p.z, 0.3, 3)] });
 const fonteT = () => unie('gun-fonte-usinee', 0xb9bbba, { metal: 0.8, rug: 0.46, fini: 'cast', reglages: { fine: 0.05, fs: 60, tint: 0.1 } });
