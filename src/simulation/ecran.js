@@ -108,6 +108,7 @@ function monter(app, id, options, relancer) {
   const M = MACHINES[id];
   document.title = `${M.titre} · Simulation`;
   const tactile = matchMedia('(pointer: coarse)').matches;
+  const objectif = `<strong>À apprendre :</strong> ${esc(M.objectif[0])}. <strong>Pour vérifier :</strong> ${esc(M.objectif[1])}.`;
   app.innerHTML = `
   <div class="sm-sim">
     <div class="sm-vue" id="vue"></div>
@@ -145,7 +146,7 @@ function monter(app, id, options, relancer) {
         <p id="etTexte"></p>
         <p class="sm-phase" id="etPhase" aria-live="polite" hidden></p>
         <p class="sm-consigne" id="etConsigne" role="status" hidden><strong>Consigne de sécurité</strong><span id="etConsigneTxt"></span></p>
-        <p class="sm-attente" id="attente" hidden>Fin de l'étape : <strong>Suivant</strong> pour continuer.</p>
+        <p class="sm-attente" id="attente" hidden>Étape <span id="attenteNum"></span> finie : <strong>Suivant</strong> pour continuer.</p>
         <i class="sm-etape-jauge" aria-hidden="true"><b id="etJauge"></b></i>
       </div>
       <ol class="sm-frise" id="frise" aria-label="Étapes du cycle"></ol>
@@ -227,6 +228,7 @@ function monter(app, id, options, relancer) {
 
     <div class="sm-aide" id="aide" role="dialog" aria-modal="true" aria-labelledby="aideTitre" hidden>
       <div class="sm-aide-carte">
+        <p class="sm-aide-objectif">${objectif}</p>
         <h2 id="aideTitre">Regarder la machine</h2>
         <ul class="sm-gestes">
           <li><b>${tactile ? 'Tourner' : 'Regarder'}</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec le clic gauche : on tourne sur place. Molette enfoncée : tourner autour d\'un point'}</span></li>
@@ -236,13 +238,15 @@ function monter(app, id, options, relancer) {
         </ul>
         <h3>Raccourcis clavier</h3>
         <dl class="sm-touches">${RACCOURCIS.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
-        <button type="button" class="sm-btn primaire" data-fermer>Compris</button>
+        <p class="sm-aide-quiz" data-offre>Quiz : une question à la fin de chaque étape. Il se coupe dans les Réglages.</p>
+        <div class="sm-aide-choix"><button type="button" class="sm-btn primaire" data-fermer>Compris</button><button type="button" class="sm-btn" data-fermer data-offre data-quiz>Avec le quiz</button></div>
       </div>
     </div>
 
     <div class="sm-chargement" id="chargement" style="--image: url('${esc(new URL(M.image, document.baseURI).href)}')">
       <div class="sm-chargement-carte">
         <strong class="sm-chargement-titre">${esc(M.titre)}</strong>
+        <p class="sm-chargement-objectif">${objectif}</p>
         <div class="sm-jauge" role="progressbar" aria-label="Chargement de la simulation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chJaugeBarre"><i id="chJauge"></i></div>
         <p id="chTexte" aria-live="polite">Chargement…</p>
         <a class="sm-chargement-retour" href="#">Retour aux simulations</a>
@@ -490,6 +494,7 @@ function monter(app, id, options, relancer) {
   function ouvrirAide(on = aide.hidden) {
     if (on !== aide.hidden) return;
     if (on) { ouvrirReglages(false); retourFocus = document.activeElement; }
+    aide.querySelectorAll('[data-offre]').forEach((x) => { x.hidden = quizOn || !QUIZ[id]; }); // quiz offert tant qu'il est coupé
     aide.hidden = !on;
     isoler(on);
     if (on) aide.querySelector('[data-fermer]').focus(); else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
@@ -498,7 +503,7 @@ function monter(app, id, options, relancer) {
   panneau.querySelector('[data-fermer]').addEventListener('click', () => ouvrirReglages(false));
   voile.addEventListener('click', () => ouvrirReglages(false));
   // l'aide se ferme d'un geste : toucher à côté de la carte
-  aide.addEventListener('click', (ev) => { if (!ev.target.closest('.sm-aide-carte') || ev.target.closest('[data-fermer]')) ouvrirAide(false); });
+  aide.addEventListener('click', (ev) => { if (ev.target.closest('[data-quiz]')) $('#quiz').click(); if (!ev.target.closest('.sm-aide-carte') || ev.target.closest('[data-fermer]')) ouvrirAide(false); });
   $('#regAide').addEventListener('click', () => ouvrirAide(true));
 
   // choix en boutons radio (qualité, profondeur) : les flèches passent d'un choix à l'autre, Espace ou Entrée choisit
@@ -623,9 +628,20 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- affichage de l'étape
 
   let etapeAff = -1;
+  // Question du quiz, défi ou bilan à l'écran : la voix laisse l'étape (elle lit la question ou la situation), et l'étape
+  // qui vient est lue une fois la carte fermée.
+  let carteOuverte = false, etapeADire = false;
   function direEtape() {
+    etapeADire = carteOuverte;
+    if (carteOuverte) return;
     const E = m.etapes[m.etape];
     voix.dire(`${E.titre}. ${E.texte}`);
+  }
+  function carte(on) {
+    carteOuverte = on || !carteQuiz.hidden;
+    if (on) etapeADire ||= voix.parle; // (lecture coupée : reprise du début de l'étape)
+    voix.taire(); // l'étape à l'ouverture ; la question ou la situation du défi à la fermeture
+    if (!on && etapeADire) direEtape();
   }
   function majEtape() {
     etapeAff = m.etape;
@@ -644,7 +660,8 @@ function monter(app, id, options, relancer) {
   // Ligne « en ce moment » : sous-étape en cours d'une longue manœuvre (machine.phase(), facultatif).
   let phaseAff = null;
   function majPhase() {
-    const ph = (typeof m.phase === 'function' && m.phase()) || null;
+    // machine sans phase() (Cubex) : texte de l'étape replié (téléphone), sa phrase courte reste lisible
+    const ph = (typeof m.phase === 'function' ? m.phase() : !$('#etape').classList.contains('deplie') && m.etapes[m.etape].court) || null;
     if (ph === phaseAff) return;
     phaseAff = ph;
     const el = $('#etPhase');
@@ -653,9 +670,11 @@ function monter(app, id, options, relancer) {
   }
 
   // Consigne de sécurité en cours (machine.consigne(), facultatif) : bandeau dans l'étape.
-  let consigneAff = null;
+  let consigneAff = null, consigneLue = null; // affichée ; dernière lue à voix haute
   function majConsigne() {
     const c = (typeof m.consigne === 'function' && m.consigne()) || null;
+    if (!c) consigneLue = null;
+    else if (c !== consigneLue && voix.actif && !pause && !carteOuverte) { consigneLue = c; voix.consigne(`Consigne de sécurité : ${c}`); }
     if (c === consigneAff) return;
     consigneAff = c;
     $('#etConsigne').hidden = !c;
@@ -743,7 +762,7 @@ function monter(app, id, options, relancer) {
     if (m.etape !== avant) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
       if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
-      if (pasAPas) { pause = true; enAttente = true; majLecture(); }
+      if (pasAPas) { pause = true; enAttente = true; $('#attenteNum').textContent = avant + 1; majLecture(); }
       if (quizOn && !demo && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
       if (demo) etapeDemo();
       emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
@@ -791,7 +810,7 @@ function monter(app, id, options, relancer) {
     $('#quiz').setAttribute('aria-checked', String(quizOn));
     $('#quiz').addEventListener('click', () => { quizOn = !quizOn; ecrire(CLE_QUIZ, quizOn ? '1' : null); $('#quiz').setAttribute('aria-checked', String(quizOn)); });
   }
-  let quizPause = false, Qc = null; // lecture qui tournait avant la question (elle reprend après), question posée
+  let quizPause = false, Qc = null, etQ = 0; // lecture qui tournait avant la question (elle reprend après), question posée, son étape
   // Plusieurs questions par étape (quiz.js) : elles viennent dans un ordre mélangé, sans en répéter une avant d'avoir
   // posé toutes celles de l'étape. Les choix sont aussi mélangés à l'affichage (data-k garde leur rang dans quiz.js).
   const melanger = (l) => { for (let a = l.length - 1; a > 0; a--) { const b = Math.floor(Math.random() * (a + 1)); [l[a], l[b]] = [l[b], l[a]]; } return l; };
@@ -804,6 +823,7 @@ function monter(app, id, options, relancer) {
   }
   function poserQuestion(i, k) {
     const Q = (Qc = questionDe(i, k));
+    etQ = i;
     quizPause = !pause;
     pause = true; majLecture();
     $('#quizEtape').textContent = `fin de l'étape ${i + 1} : ${m.etapes[i].titre}`;
@@ -813,6 +833,8 @@ function monter(app, id, options, relancer) {
     $('#quizSuite').hidden = true;
     $('#quizPasser').hidden = false;
     carteQuiz.hidden = false;
+    carte(true);
+    voix.dire(`${Q.q} ${[...$$('#quizChoix button')].map((b, j) => `Choix ${j + 1} : ${b.textContent}.`).join(' ')}`);
     $('#quizChoix button').focus();
   }
   $('#quizChoix').addEventListener('click', (ev) => {
@@ -822,15 +844,18 @@ function monter(app, id, options, relancer) {
     const k = Number(b.dataset.k);
     $$('#quizChoix button').forEach((x) => { const j = Number(x.dataset.k); x.disabled = true; x.classList.toggle('bonne', j === Q.bonne); x.classList.toggle('mauvaise', j === k && k !== Q.bonne); });
     const p = $('#quizPourquoi');
-    p.innerHTML = `<strong>${k === Q.bonne ? 'Bonne réponse.' : 'Pas tout à fait.'}</strong> ${esc(Q.pourquoi)}`
+    const verdict = k === Q.bonne ? 'Bonne réponse.' : Q.danger ? 'Non, c\'est dangereux : une pièce en mouvement peut blesser gravement ou tuer.' : 'Pas tout à fait.';
+    p.innerHTML = `<strong>${verdict}</strong> ${esc(Q.pourquoi)}`
+      + (Q.source ? `<small class="sm-quiz-source">Source : ${esc(Q.source)}</small>` : '')
       + (Q.aValider ? '<small class="sm-quiz-avalider">Question ajoutée, à valider par le formateur.</small>' : '');
-    emettre('quiz', { bonne: k === Q.bonne, question: Q.q });
+    voix.dire(`${verdict} ${k === Q.bonne ? '' : `La bonne réponse : ${Q.choix[Q.bonne]}.`} ${Q.pourquoi}`);
+    emettre('quiz', { bonne: k === Q.bonne, question: Q.q, reponse: Q.choix[Q.bonne], etape: etQ });
     p.hidden = false;
     $('#quizSuite').hidden = false;
     $('#quizPasser').hidden = true;
     $('#quizSuite').focus();
   });
-  const fermerQuiz = () => { if (carteQuiz.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true }); carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; };
+  const fermerQuiz = () => { if (carteQuiz.contains(document.activeElement)) $('#lecture').focus({ preventScroll: true }); carteQuiz.hidden = true; if (quizPause) { pause = false; majLecture(); } quizPause = false; carte(false); };
   $('#quizSuite').addEventListener('click', fermerQuiz);
   $('#quizPasser').addEventListener('click', fermerQuiz);
   // essais automatisés : poser la question k de la fin de l'étape i ; rang affiché de la bonne réponse
@@ -881,7 +906,7 @@ function monter(app, id, options, relancer) {
     if (on) {
       ouvrirReglages(false);
       masquer(false);
-      carteQuiz.hidden = true;
+      if (!carteQuiz.hidden) fermerQuiz();
       pasAPas = false; repete = null; enAttente = false; pause = false;
       majSuivi(false);
       demoT = 0; demoVue = 0;
@@ -911,7 +936,10 @@ function monter(app, id, options, relancer) {
     });
     const bCoupe = $('#coupe');
     bCoupe.hidden = false;
-    const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); };
+    // petit écran (téléphone, tablette debout) : dans la petite fenêtre, la barre et le texte cachent le dessin ; elle
+    // s'ouvre agrandie (sauf en démo : la scène reste visible)
+    const coupeSerree = matchMedia('(max-width: 720px), (max-height: 500px), (max-width: 1024px) and (orientation: portrait)');
+    const majCoupe = (on) => { coupe.ouvrir(on); if (on && !demo && !coupe.grande && coupeSerree.matches) coupe.agrandir(true); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); };
     // Réglages : profondeur du trou au départ (recharge la simulation)
     $('#profLigne').hidden = false;
     $$('[data-prof]').forEach((b) => {
@@ -964,6 +992,8 @@ function monter(app, id, options, relancer) {
     enPause: () => pause,
     // (une pause de plus, bilan ou défi, garde l'attente du pas à pas : « Continuer » reprend l'étape au lieu de la sauter)
     mettrePause(on) { pause = !!on; if (!pause) enAttente = false; majLecture(); },
+    carte, // une carte s'ouvre par-dessus l'écran ou se referme : la voix laisse l'étape pendant ce temps
+    lire: (texte) => voix.dire(texte), // lu à voix haute si la voix est active (situation du défi) ; vide : silence
     aller, vue, allerVue,
     get demo() { return demo; },
     get coupe() { return coupe; },

@@ -262,7 +262,10 @@
 .sm-touches dt { flex: none; min-width: 54px; }
 .sm-touches dd { margin: 0; color: #c3ccd6; }
 .sm-touches kbd { display: inline-block; min-width: 28px; padding: 3px 7px; border-radius: 6px; border: 1px solid #4a5b6d; border-bottom-width: 2px; background: #1b2430; font: 500 12.5px/1.2 'IBM Plex Mono', ui-monospace, monospace; text-align: center; }
-.sm-aide .primaire { width: 100%; min-height: var(--pouce); margin-top: 20px; font-size: 15px; }
+.sm-aide-objectif { margin: 0 0 16px; font-size: 15px; line-height: 1.4; }
+.sm-aide-quiz { margin: 18px 0 0; font-size: 15px; line-height: 1.4; }
+.sm-aide-choix { display: flex; gap: 8px; margin-top: 14px; }
+.sm-aide-choix .sm-btn { flex: 1; justify-content: center; min-height: var(--pouce); font-size: 15px; }
 
 /* ------------------------------------------------------------ chargement */
 .sm-chargement {
@@ -273,6 +276,7 @@
 .sm-chargement.fini { opacity: 0; pointer-events: none; }
 .sm-chargement-carte { position: relative; width: min(420px, 100%); text-align: center; }
 .sm-chargement-titre { display: block; margin-bottom: 18px; font: 700 34px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; text-shadow: 0 2px 14px rgba(0, 0, 0, .7); }
+.sm-chargement-objectif { margin: 0 0 18px; font-size: 16px; line-height: 1.4; color: #dbe3ea; }
 .sm-jauge { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .sm-jauge i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 #chTexte { margin: 12px 0 0; color: #c3ccd6; font-size: 14px; }
@@ -325,7 +329,7 @@
   .sm-etape #etTexte { padding: 0 8px; font-size: 13.5px; }
   .sm-etape .sm-attente { padding: 0 8px; margin-top: 2px; }
   .sm-etape .sm-phase { padding: 0 8px; margin-top: 0; font-size: 13px; }
-  .sm-etape .sm-consigne { margin: 4px 8px 0; font-size: 12.5px; }
+  .sm-etape .sm-consigne { margin: 4px 8px 0; font-size: 14px; }
   .sm-parole { max-width: 190px; font-size: 13.5px; }
   .sm-etape-jauge { display: block; }
 
@@ -357,7 +361,7 @@
   .sm-chargement-titre { font-size: 28px; }
 }
 /* téléphone sans clavier : les raccourcis n'ont pas lieu d'être */
-@media (max-width: 720px) and (pointer: coarse) {
+@media (max-width: 720px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse) {
   .sm-aide h3, .sm-touches { display: none; }
 }
 
@@ -372,6 +376,8 @@
   .sm-mesures, .sm-mesures.large { left: auto; right: calc(190px + var(--sd)); width: max(180px, calc(100vw - min(340px, 40vw) - 212px - var(--sg) - var(--sd))); }
   .sm-mesures-liste { max-height: calc(100dvh - 122px - var(--sh) - var(--sb)); }
   .sm-etape { max-height: calc(100dvh - 72px - var(--sh) - var(--sb)); overflow-y: auto; }
+  .sm-etape .sm-consigne { font-size: 12.5px; }
+  .sm-aide-objectif { display: none; } /* déjà lu au chargement */
   .avec-coupe .sm-mesures-liste { max-height: calc(100dvh - 256px - var(--sh) - var(--sb)); }
   .sm-panneau { left: auto; right: calc(12px + var(--sd)); width: 380px; max-height: calc(100% - 12px); }
 }
@@ -411,7 +417,9 @@
 }
 @container coupe (max-width: 430px) {
   .sm-coupe-tete { gap: 3px; padding-left: 4px; }
-  .sm-coupe-tete strong { display: none; } /* téléphone : la place va aux boutons (le panneau garde son nom, aria-label) */
+  .sm-coupe.gros.grande .sm-coupe-tete { gap: 3px; } /* la croix reste sur la ligne des cases à cocher */
+  .sm-coupe-tete .sm-coupe-montrer .sm-btn { padding: 0 4px; }
+  .sm-coupe-tete strong, .sm-coupe .sm-coupe-tete > span { display: none; } /* téléphone : la place va aux boutons (le panneau garde son nom, aria-label) */
   .sm-coupe-montrer { flex: 1; }
 }
 .sm-coupe-tete strong { font: 700 16px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
@@ -764,7 +772,8 @@
 .sm-quiz-choix .sm-btn.bonne { opacity: 1; border-color: #3fbf6f; background: rgba(63, 191, 111, .18); }
 .sm-quiz-choix .sm-btn.mauvaise { opacity: 1; border-color: #e0533f; background: rgba(224, 83, 63, .18); }
 .sm-quiz-pourquoi { margin: 12px 0 0; font-size: 14.5px; line-height: 1.4; color: #d5dde5; }
-.sm-quiz-avalider { display: block; margin-top: 6px; font-size: 12.5px; font-style: italic; color: var(--muted); }
+.sm-quiz-avalider, .sm-quiz-source { display: block; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.sm-quiz-avalider { font-style: italic; }
 .sm-quiz-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
 .sm-lien-note { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
 .sm-lien-note input { width: 100%; margin-top: 4px; padding: 6px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: 12px; }

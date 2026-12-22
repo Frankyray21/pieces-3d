@@ -147,9 +147,12 @@
 .df-stats dt { color: var(--muted); font-size: 12.5px; }
 .df-stats dd { margin: 2px 0 0; font: 700 22px/1.1 'Barlow Condensed', sans-serif; font-variant-numeric: tabular-nums; }
 .df-badge { display: flex; align-items: center; gap: 8px; color: var(--bon); font-weight: 600; }
-.df-rappel { padding: 10px 14px; border-radius: 10px; background: var(--accent-doux); }
-.df-rappel p { color: var(--accent); font: 700 14px/1.3 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .06em; }
-.df-rappel ul { margin: 4px 0 0; padding-left: 18px; color: #ffe3cf; font-size: 14px; }
+.df-rappel, .df-revoir { padding: 10px 14px; border-radius: 10px; background: var(--accent-doux); }
+.df-revoir { background: none; border: 1px solid var(--accent); }
+.df-rappel p, .df-revoir p { color: var(--accent); font: 700 14px/1.3 'Barlow Condensed', sans-serif; text-transform: uppercase; letter-spacing: .06em; }
+.df-rappel ul, .df-revoir ul { margin: 4px 0 0; padding-left: 18px; color: #ffe3cf; font-size: 14px; }
+.df-revoir li + li { margin-top: 6px; }
+.df-revoir b { display: block; color: var(--ink); }
 
 /* tablette et téléphone : textes et cibles plus grands */
 @media (pointer: coarse) {
@@ -224,6 +227,7 @@
   .df-ordre { font-size: 42px; }
   .df-stats { grid-template-columns: repeat(4, 1fr); }
   .df-rappel { display: none; }
+  .df-revoir { order: 1; } /* sous les boutons, qui restent visibles */
   .df-choix-btn { min-height: 48px; }
 }
 
