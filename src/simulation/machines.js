@@ -7,12 +7,14 @@
 //   reperes ([libellé, valeur], tirés du module de la machine : ETAPES, constantes, commentaires d'en-tête),
 //   optionsAide ({ clé: précision sous l'interrupteur }), cat (catégorie choisie en tête de l'accueil : 'dd' ou 'ith').
 //   accroche et reperes ne sont plus montrés par l'accueil (allégé à la demande de François, 2026-12-12).
+//   objectif : [ce qu'on apprend, comment on le vérifie], écrit au chargement et dans l'aide (ecran.js).
 import { fichier } from './outils.js';
 
 export const MACHINES = {
   'stm-1500': {
     charger: () => import('./stm-1500.js'),
     titre: 'Foreuse au diamant STM-1500',
+    objectif: ['l\'ordre des étapes pour forer une tige, et quand l\'aide-foreur peut entrer dans l\'enceinte', 'le quiz et le défi sécurité'],
     image: fichier('vignettes/stm-1500.webp'),
     cat: 'dd', famille: 'Foreuse au diamant', modele: 'STM-1500', lieu: 'Plancher de forage',
     accroche: 'Mât basculé à −30° : deux courses de l\'avance par tige, puis ajout de tige par l\'arrière de la broche.',
@@ -23,6 +25,7 @@ export const MACHINES = {
   'dr1500-u': {
     charger: () => import('./dr1500.js'),
     titre: 'Foreuse au diamant DR1500-U',
+    objectif: ['l\'ordre des étapes pour forer une tige, et quand l\'aide-foreur peut entrer dans l\'enceinte', 'le quiz et le défi sécurité'],
     image: fichier('vignettes/dr1500-u.webp'),
     cat: 'dd', famille: 'Foreuse au diamant', modele: 'DR1500-U', lieu: 'Plancher de forage',
     accroche: 'Tête XBH à 900 tr/min sur un mât basculé à −30° : deux courses de 60 po par tige, ajout par l\'arrière.',
@@ -33,6 +36,7 @@ export const MACHINES = {
   'cubex-mri-5200': {
     charger: () => import('./cubex-5200.js'),
     titre: 'Cubex MRI 5200 : forage ITH',
+    objectif: ['l\'ordre des étapes pour forer et ajouter une tige, et quand s\'approcher du mât', 'le quiz'],
     image: fichier('vignettes/cubex-mri-5200.webp'),
     cat: 'ith', famille: 'Foreuse fond-de-trou (ITH)', modele: 'Cubex MRI 5200', lieu: 'Galerie de mine',
     accroche: 'Forage vers le bas : le marteau frappe au fond du trou, l\'air et l\'eau remontent les déblais au collet, puis une tige s\'ajoute.',

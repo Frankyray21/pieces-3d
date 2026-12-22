@@ -262,7 +262,10 @@
 .sm-touches dt { flex: none; min-width: 54px; }
 .sm-touches dd { margin: 0; color: #c3ccd6; }
 .sm-touches kbd { display: inline-block; min-width: 28px; padding: 3px 7px; border-radius: 6px; border: 1px solid #4a5b6d; border-bottom-width: 2px; background: #1b2430; font: 500 12.5px/1.2 'IBM Plex Mono', ui-monospace, monospace; text-align: center; }
-.sm-aide .primaire { width: 100%; min-height: var(--pouce); margin-top: 20px; font-size: 15px; }
+.sm-aide-objectif { margin: 0 0 16px; font-size: 15px; line-height: 1.4; }
+.sm-aide-quiz { margin: 18px 0 0; font-size: 15px; line-height: 1.4; }
+.sm-aide-choix { display: flex; gap: 8px; margin-top: 14px; }
+.sm-aide-choix .sm-btn { flex: 1; justify-content: center; min-height: var(--pouce); font-size: 15px; }
 
 /* ------------------------------------------------------------ chargement */
 .sm-chargement {
@@ -273,6 +276,7 @@
 .sm-chargement.fini { opacity: 0; pointer-events: none; }
 .sm-chargement-carte { position: relative; width: min(420px, 100%); text-align: center; }
 .sm-chargement-titre { display: block; margin-bottom: 18px; font: 700 34px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; text-shadow: 0 2px 14px rgba(0, 0, 0, .7); }
+.sm-chargement-objectif { margin: 0 0 18px; font-size: 16px; line-height: 1.4; color: #dbe3ea; }
 .sm-jauge { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, .14); overflow: hidden; }
 .sm-jauge i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
 #chTexte { margin: 12px 0 0; color: #c3ccd6; font-size: 14px; }
@@ -373,6 +377,7 @@
   .sm-mesures-liste { max-height: calc(100dvh - 122px - var(--sh) - var(--sb)); }
   .sm-etape { max-height: calc(100dvh - 72px - var(--sh) - var(--sb)); overflow-y: auto; }
   .sm-etape .sm-consigne { font-size: 12.5px; }
+  .sm-aide-objectif { display: none; } /* déjà lu au chargement */
   .avec-coupe .sm-mesures-liste { max-height: calc(100dvh - 256px - var(--sh) - var(--sb)); }
   .sm-panneau { left: auto; right: calc(12px + var(--sd)); width: 380px; max-height: calc(100% - 12px); }
 }

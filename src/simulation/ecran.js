@@ -108,6 +108,7 @@ function monter(app, id, options, relancer) {
   const M = MACHINES[id];
   document.title = `${M.titre} · Simulation`;
   const tactile = matchMedia('(pointer: coarse)').matches;
+  const objectif = `<strong>À apprendre :</strong> ${esc(M.objectif[0])}. <strong>Pour vérifier :</strong> ${esc(M.objectif[1])}.`;
   app.innerHTML = `
   <div class="sm-sim">
     <div class="sm-vue" id="vue"></div>
@@ -227,6 +228,7 @@ function monter(app, id, options, relancer) {
 
     <div class="sm-aide" id="aide" role="dialog" aria-modal="true" aria-labelledby="aideTitre" hidden>
       <div class="sm-aide-carte">
+        <p class="sm-aide-objectif">${objectif}</p>
         <h2 id="aideTitre">Regarder la machine</h2>
         <ul class="sm-gestes">
           <li><b>${tactile ? 'Tourner' : 'Regarder'}</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec le clic gauche : on tourne sur place. Molette enfoncée : tourner autour d\'un point'}</span></li>
@@ -236,13 +238,15 @@ function monter(app, id, options, relancer) {
         </ul>
         <h3>Raccourcis clavier</h3>
         <dl class="sm-touches">${RACCOURCIS.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
-        <button type="button" class="sm-btn primaire" data-fermer>Compris</button>
+        <p class="sm-aide-quiz" data-offre>Quiz : une question à la fin de chaque étape. Il se coupe dans les Réglages.</p>
+        <div class="sm-aide-choix"><button type="button" class="sm-btn primaire" data-fermer>Compris</button><button type="button" class="sm-btn" data-fermer data-offre data-quiz>Avec le quiz</button></div>
       </div>
     </div>
 
     <div class="sm-chargement" id="chargement" style="--image: url('${esc(new URL(M.image, document.baseURI).href)}')">
       <div class="sm-chargement-carte">
         <strong class="sm-chargement-titre">${esc(M.titre)}</strong>
+        <p class="sm-chargement-objectif">${objectif}</p>
         <div class="sm-jauge" role="progressbar" aria-label="Chargement de la simulation" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="chJaugeBarre"><i id="chJauge"></i></div>
         <p id="chTexte" aria-live="polite">Chargement…</p>
         <a class="sm-chargement-retour" href="#">Retour aux simulations</a>
@@ -490,6 +494,7 @@ function monter(app, id, options, relancer) {
   function ouvrirAide(on = aide.hidden) {
     if (on !== aide.hidden) return;
     if (on) { ouvrirReglages(false); retourFocus = document.activeElement; }
+    aide.querySelectorAll('[data-offre]').forEach((x) => { x.hidden = quizOn || !QUIZ[id]; }); // quiz offert tant qu'il est coupé
     aide.hidden = !on;
     isoler(on);
     if (on) aide.querySelector('[data-fermer]').focus(); else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
@@ -498,7 +503,7 @@ function monter(app, id, options, relancer) {
   panneau.querySelector('[data-fermer]').addEventListener('click', () => ouvrirReglages(false));
   voile.addEventListener('click', () => ouvrirReglages(false));
   // l'aide se ferme d'un geste : toucher à côté de la carte
-  aide.addEventListener('click', (ev) => { if (!ev.target.closest('.sm-aide-carte') || ev.target.closest('[data-fermer]')) ouvrirAide(false); });
+  aide.addEventListener('click', (ev) => { if (ev.target.closest('[data-quiz]')) $('#quiz').click(); if (!ev.target.closest('.sm-aide-carte') || ev.target.closest('[data-fermer]')) ouvrirAide(false); });
   $('#regAide').addEventListener('click', () => ouvrirAide(true));
 
   // choix en boutons radio (qualité, profondeur) : les flèches passent d'un choix à l'autre, Espace ou Entrée choisit
