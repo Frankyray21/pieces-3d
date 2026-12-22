@@ -721,7 +721,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
     if (vue === 'ti' && o.xOv != null) {
       const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
-      fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1), bord: bouge });
+      fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1), bord: bouge || o.enSeq }); // (en séquence, l'effort se voit toujours avant le départ)
       if (o.xBague != null) frappe('decolle', k, COUPS.decolle, 0.0075, o.xBague, R.extI * 0.9, PART);
     }
     if (vue === 'tv' && o.xTV != null) {
