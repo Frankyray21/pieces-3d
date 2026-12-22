@@ -197,7 +197,8 @@ export function trace(b) {
   }
   if (b.points) return [p(e.a, 0), p(e.a, k), ...b.points, p(e.b, k), p(e.b, 0)];
   if (!t) return corde(e.a, e.b, b.r, { via: b.via || [], sol: false, tours: 60 }).map((v) => v.toArray());
-  return [p(e.a, 0), p(e.a, k), ...t.map((v) => v.map((x) => x / 1000)), p(e.b, k), p(e.b, 0)];
+  const hors = (q, v) => new THREE.Vector3(...v).sub(q.p).length() > 5.4 * b.r;   // les nœuds tenus dans la douille sont repris des raccords
+  return [p(e.a, 0), p(e.a, k), ...t.map((v) => v.map((x) => x / 1000)).filter((v) => hors(e.a, v) && hors(e.b, v)), p(e.b, k), p(e.b, 0)];
 }
 /** Tous les boyaux. raccords : true pour ne construire que les raccords, tés et traversées (calcul des trajets). */
 export function boyaux({ raccords = false } = {}) {
