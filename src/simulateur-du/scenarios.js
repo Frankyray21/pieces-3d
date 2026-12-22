@@ -190,6 +190,13 @@ const SANS_KLAXON = { id: 'sans-klaxon', pts: 25, repete: true, max: 2, page: 16
 // télécommande et câble posés au sol devant le trou : le pilote arrête la foreuse avant de les toucher (obstacle)
 const PAROI = { id: 'paroi', pts: 20, page: 161, t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true,
   geste: e('S’arrêter avant, s’éloigner de la paroi ou de l’obstacle dans l’autre sens, braquer, puis repartir.', 'Stop before it, move away from the wall or obstacle, steer, then go on.') };
+// vérification de la zone (inspection-zone.js) : l'aide est sur le trajet et l'apprenant dit la voie libre
+const ZONE_MANQUE = { id: 'zone-manque', pts: 25, repete: true, max: 2, evt: 'zone-manque', page: 161,
+  t: e('Voie dite libre alors que quelqu’un est sur le trajet (p. 161, étape 4 ; p. 39)', 'Way said to be clear while someone is standing in it (p. 161, step 4; p. 39)'),
+  geste: e('Regarder devant et derrière la foreuse, faire écarter la personne, puis regarder de nouveau.', 'Look in front of and behind the rig, have the person move away, then look again.') };
+const ZONE_FAUX = { id: 'zone-faux', pts: 5, repete: true, max: 2, evt: 'zone-faux', page: 161,
+  t: e('Personne ou obstacle signalé où il n’y a rien', 'Person or obstacle reported where there is nothing'),
+  geste: e('Regarder d’abord tout le trajet de ce côté, puis répondre.', 'First look along the whole way on that side, then answer.') };
 const MAT_DRESSE = { id: 'mat-dresse', pts: 40, page: 161, t: e('Déplacement avec le mât dressé (p. 161)', 'Tramming with the mast raised (p. 161)'), evt: 'mat-dresse',
   geste: e('Coucher le mât sur son support avant de rouler : SETUP, couche Feed, Dump Down.', 'Lay the mast on its support before tramming: SETUP, Feed layer, Dump Down.') };
 const VERROU = { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 };
@@ -312,9 +319,10 @@ export const SCENARIOS = [
       'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Hold Tram Enable (bottom button of the left joystick, or key 5; with the mouse, a click locks it) during the whole move and pull the right joystick: the unit comes towards you; released, tramming stops.'),
     depart: 'transport', console: 'pret',
     etapes: [
-      // zone : bouton du panneau de la mission à cette étape (main.js, ctx.zoneLibre : numéro d'ordre de la vérification
-      // parmi les événements, ctx.quand) ; l'avertissement compte s'il suit la vérification (p. 161, étapes 4 puis 7)
-      { zone: true, t: e('Vérifier que la zone est exempte de personnes et d’obstacles (p. 161, étape 4 ; p. 39), et le câble de 600 V déroulé, hors du passage des roues (p. 169, 228)', 'Check that the area is clear of people and obstacles (p. 161, step 4; p. 39), and that the 600 V cable is unwound and out of the way of the wheels (p. 169, 228)'), ok: (c) => !!c.zoneLibre, page: 161 },
+      // zone : boutons du panneau de la mission à cette étape, un par côté à regarder (inspection-zone.js ; main.js,
+      // ctx.zoneLibre : numéro d'ordre de la vérification parmi les événements, ctx.quand) ; l'avertissement compte s'il
+      // suit la vérification (p. 161, étapes 4 puis 7)
+      { zone: true, t: e('Vérifier que la zone est exempte de personnes et d’obstacles, devant et derrière la foreuse (p. 161, étape 4 ; p. 39), et le câble de 600 V déroulé, hors du passage des roues (p. 169, 228)', 'Check that the area is clear of people and obstacles, in front of and behind the rig (p. 161, step 4; p. 39), and that the 600 V cable is unwound and out of the way of the wheels (p. 169, 228)'), ok: (c) => !!c.zoneLibre, page: 161 },
       { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 125 ; p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 125; p. 161, step 7)'), ok: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0), page: 161 },
       { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
       { t: e('Maintenir Tram Enable (bouton du bas de la manette gauche ou touche 5)', 'Hold Tram Enable (bottom button of the left joystick or key 5)'), ok: (c) => c.s.tramEnable, page: 138 },
@@ -322,7 +330,7 @@ export const SCENARIOS = [
       { t: e('Relâcher Tram Enable : les pointeurs disparaissent, le déplacement est désactivé', 'Release Tram Enable: the pointers disappear, tramming is disabled'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
     ],
     fautes: [
-      SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
+      ZONE_MANQUE, ZONE_FAUX, SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
     ],
   },
   {
@@ -531,7 +539,7 @@ export const SCENARIOS = [
         geste: e('D’abord Compressor et Hydraulic Pump (SYSTEM, couche Start), ensuite l’interrupteur de la console.', 'First Compressor and Hydraulic Pump (SYSTEM, Start layer), then the console switch.') },
       { id: 'stab-avant-mat', pts: 20, page: 101, t: e('Stabilisateurs relevés avant que le mât soit couché : ils soutiennent la foreuse et la gardent de niveau (p. 101, 168)', 'Outriggers raised before the mast was laid down: they support the rig and keep it level (p. 101, 168)'),
         geste: e('Coucher d’abord le mât sur son support (Dump Down), puis relever les stabilisateurs.', 'Lay the mast on its support first (Dump Down), then raise the outriggers.'), veille: (c) => c.v('tilt') < 70 * DEG && STABS.some((b) => c.v(b) > 0.05) },
-      SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
+      ZONE_MANQUE, ZONE_FAUX, SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
     ],
   },
   {

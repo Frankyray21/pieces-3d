@@ -36,6 +36,7 @@ import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
 import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, PANNES, creerPartie } from './scenarios.js';
+import { creerZone, tirerCote, repondreZone, COTES, FICHES_ZONE, REPONSES_ZONE, PLACES_ZONE, MESSAGES_ZONE } from './inspection-zone.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
 import { repeindre } from './peinture.js';
@@ -448,7 +449,8 @@ async function demarrer() {
   });
 
   /** Lance un scénario. panne : n° d'alarme imposé par le formateur (scénario « alarme » ; sinon tirée au hasard). */
-  function lancer(id, { panne = null } = {}) {
+  /** panne : alarme imposée ; cote : où l'aide est sur le trajet ('devant', 'derriere', null), sinon tiré au hasard. */
+  function lancer(id, { panne = null, cote } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     if (versPistolet) { versPistolet = null; t1SuitCamera = false; }   // le foreur qui allait au pistolet revient au poste (placerTravailleurs)
     sortirMarche(vueCourante, true);
@@ -464,6 +466,7 @@ async function demarrer() {
     ctx.eauMine = def?.console !== 'eteint';
     ctx.signale = false;
     ctx.zoneLibre = 0;
+    ctx.zone = PLACES_ZONE[id] ? creerZone(T2 ? (cote === undefined ? tirerCote() : cote) : null) : null;
     ctx.insp = { faits: 0, rendu: false, decisions: {}, defauts: new Set() };
     ctx.panne = { declenchee: false, corrigee: false, def: null, t: 6 + Math.random() * 8, impose: panne, erreurs: 0, faux: new Set() };
     compMain = eris.s.compresseur;
@@ -507,6 +510,11 @@ async function demarrer() {
     eris.s.message = null;
     poserAccessoires();
     placerTravailleurs(!!def?.intrusion);
+    if (ctx.zone?.qui) {
+      // l'aide est resté sur le trajet (zone à vérifier, inspection-zone.js), tourné vers la foreuse
+      const [x, z] = PLACES_ZONE[id][ctx.zone.qui].ou;
+      placer(T2, { x: CIBLE.x + x, z: CIBLE.z + z, vers: [pilote.etat.pose.x, 0] }, 'debout');
+    }
     // eau et déblais du trou en cours : repartent de zéro avec un nouveau trou
     decor.uniforms.uEauActif.value = 0; decor.uniforms.uDeblaisActif.value = 0;
     majSolActif();
@@ -533,6 +541,8 @@ async function demarrer() {
     const comp = eris.s.compresseur;
     if (comp && !compMain && !ctx.eauMine) partie.evenement({ type: 'comp-sans-eau' });
     compMain = comp;
+    // l'aide qu'on a fait écarter est sorti du trajet : ce côté est à regarder de nouveau
+    if (ctx.zone?.part && !gT2.occupe()) { ctx.zone.sorti(); direZone('sorti'); majMission(true); }
     if (def.panne) {
       const P = ctx.panne;
       if (!P.declenchee && train.E.trou && prof > 1.2) {
@@ -708,6 +718,7 @@ async function demarrer() {
   function remplirPoint(p) {
     pointOuvert = p;
     if (p.vanne) { remplirVanne(p); return; }
+    if (p.zone) { remplirZone(p.zone); return; }
     const ko = ctx.insp.defauts.has(p.id);
     const f = $('#point');
     f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(p.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
@@ -718,6 +729,33 @@ async function demarrer() {
       ctx.insp.decisions[p.id] = b.dataset.dec;
       ctx.insp.faits = Object.keys(ctx.insp.decisions).length;
       f.hidden = true;
+      majMission(true);
+      rendreFocus();
+    }));
+  }
+  // zone à vérifier avant de rouler (p. 161, étape 4 ; inspection-zone.js) : la caméra se place à l'avant ou à l'arrière
+  // de la foreuse, à hauteur d'yeux ; la fiche demande ce qu'on voit, sans le dire
+  const direZone = (quoi) => { const [x, ton] = MESSAGES_ZONE[quoi]; toast(t(x), ton); };
+  function regarderZone(cote) {
+    const s = cote === 'devant' ? 1 : -1, x0 = s * 4.9;
+    allerA(model.root.localToWorld(new THREE.Vector3(x0, 1.75, 1.35)), model.root.localToWorld(new THREE.Vector3(x0 + s * 9, 0.95, 0)));
+    remplirPoint({ zone: cote });
+    ouvrirFenetre('point');
+    majFicheOuverte();
+  }
+  function remplirZone(cote) {
+    const f = $('#point'), F = FICHES_ZONE[cote];
+    f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(F.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
+      <p class="obs">${esc(t(F.obs))}</p>
+      <p class="note">${esc(t('page'))} 161, 39</p>
+      <div class="btns"><button class="btn ok" data-zone="libre">${esc(t(REPONSES_ZONE.libre))}</button><button class="btn ko" data-zone="ecarter">${esc(t(REPONSES_ZONE.ecarter))}</button></div>`;
+    f.querySelectorAll('[data-zone]').forEach((b) => b.addEventListener('click', () => {
+      const r = repondreZone(ctx, partie, cote, b.dataset.zone);
+      f.hidden = true;
+      if (r === 'part') gT2.faire([{ marche: PLACES_ZONE[def.id][cote].chemin.map(([x, z]) => [CIBLE.x + x, CIBLE.z + z]), v: 1.2, fin: 'debout', regard: new THREE.Vector3(pilote.etat.pose.x, 0, 0) }]);
+      if (MESSAGES_ZONE[r]) direZone(r);
+      if (ctx.zoneLibre) { toast(t('zone_libre_ok'), 'ok'); vue('operateur'); }
+      partie.pas(0);
       majMission(true);
       rendreFocus();
     }));
@@ -1007,6 +1045,13 @@ async function demarrer() {
         if (g.sel === '#m-vanne') {
           return ctx.eauMine ? null : { id: 'vanne', fenetre: 'point', etapes: [clic('#m-vanne'), clic('#point [data-vanne]', LIRE_FICHE)], fin: () => vue('operateur') };
         }
+        // zone : regarder le côté suivant, répondre ce qu'on y voit ; l'aide s'écarte : attendre qu'il soit sorti
+        if (g.sel === '#m-zone') {
+          const Z = ctx.zone, cote = Z?.suivant();
+          if (!cote || Z.part) return null;
+          const occupe = Z.occupe(cote);
+          return { id: `zone-${cote}-${occupe}`, fenetre: 'point', etapes: [clic('#m-zone'), clic(`#point [data-zone="${occupe ? 'ecarter' : 'libre'}"]`, LIRE_FICHE)] };
+        }
         if (g.sel === '#m-extra .diag') return { id: 'cause', etapes: [clic('#m-extra [data-cause="0"]', LIRE_FICHE)] };
         return { id: g.sel, etapes: [clic(g.sel)] };
       },
@@ -1281,8 +1326,12 @@ async function demarrer() {
       extra = `<div class="diag"><b>${en() ? 'Alarm' : 'Alarme'} ${P.n} — ${en() ? 'what is the cause?' : 'quelle est la cause ?'}</b>${ctx.panne.ordre.map((i) => { const faux = ctx.panne.faux.has(i); return `<button class="btn petit${faux ? ' faux' : ''}" data-cause="${i}"${faux ? ' disabled' : ''}>${faux ? '✖ ' : ''}${esc(t(choix[i].x))}</button>`; }).join('')}</div>`;
     }
     // vanne d'eau de la mine (scénario de démarrage) : accès au repère depuis le panneau
-    // zone exempte de personnes et d'obstacles (déplacement, p. 161, étape 4) : bouton à l'étape qui la demande
-    if (def.etapes[partie.etape]?.zone && !ctx.zoneLibre) extra = `<button class="btn" id="m-zone">${esc(t('zone_libre'))}</button>`;
+    // zone exempte de personnes et d'obstacles (p. 161, étape 4) : un bouton par côté à l'étape qui la demande, celui du
+    // côté à regarder d'abord (m-zone)
+    if (def.etapes[partie.etape]?.zone && !ctx.zoneLibre) {
+      const suivant = ctx.zone.suivant();
+      extra = COTES.map((c) => `<button class="btn" id="m-zone${c === suivant ? '' : `-${c}`}" data-cote="${c}">${ctx.zone.vus.has(c) ? '✔ ' : ''}${esc(t(FICHES_ZONE[c].bouton))}</button>`).join(' ');
+    }
     if (def.vanneEau) extra = `<button class="btn petit" id="m-vanne">${ctx.eauMine ? '✔ ' : ''}${esc(t(VANNE.t))}</button>`;
     if (def.panne && ctx.panne.corrigee) extra = `<p class="ok-txt">✔ ${esc(t(ctx.panne.def.correctif))}</p>`;
     // rien n'annonce le travailleur avant l'arrêt d'urgence (c'est la réaction qui est évaluée) ; après, une ligne neutre
@@ -1314,7 +1363,7 @@ async function demarrer() {
       majMission(true);
     }));
     $('#m-vanne')?.addEventListener('click', () => ouvrirPoint(VANNE));
-    $('#m-zone')?.addEventListener('click', () => { ctx.zoneLibre = ++ctx.seq; toast(t('zone_libre_ok'), 'ok'); partie.pas(0); majMission(true); });
+    $('#m-extra').querySelectorAll('[data-cote]').forEach((b) => b.addEventListener('click', () => regarderZone(b.dataset.cote)));
     $('#m-signaler')?.addEventListener('click', () => { ctx.signale = true; toast(t('signale_ok'), 'ok'); partie.pas(0); majMission(true); });
     miseEnPage.mission(partie, def);
   }

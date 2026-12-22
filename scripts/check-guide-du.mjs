@@ -33,6 +33,7 @@ const { creerPilote } = await import('../src/simulateur-du/pilote.js');
 const { creerGuide } = await import('../src/simulateur-du/guide.js');
 const { construitGalerie } = await import('../src/simulateur-du/decor/galerie.js');
 const { SCENARIOS, creerPartie } = await import('../src/simulateur-du/scenarios.js');
+const { creerZone, repondreZone } = await import('../src/simulateur-du/inspection-zone.js');
 
 // après les imports : sans fenêtre, qualite.js garde ses réglages par défaut (comme check-train.mjs)
 globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: false }) };
@@ -70,7 +71,7 @@ const postes = ({ x, z }) => ({
 });
 
 /** Machine, console et partie neuves pour un scénario ; mêmes départs que la page (main.js, lancer). */
-function lancer(id) {
+function lancer(id, { cote = null } = {}) {
   const { model, rig, plant, scene, CIBLE, hauteurToit } = machine311();
   const def = SCENARIOS.find((x) => x.id === id);
   const eris = createSim(), s = eris.s;
@@ -124,14 +125,16 @@ function lancer(id) {
     ecartLateral: () => { if (cibleZ.v === null) cibleZ.v = axe().z + 0.15; return cibleZ.v - axe().z; },
     sol: () => groundClearance(rig, 'ext'),
     contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
-    klaxon: false, klaxonDepuisArret: false, eauMine: true, zoneLibre: 0, insp: {}, panne: {}, intrusion: {},
+    klaxon: false, klaxonDepuisArret: false, eauMine: true, zoneLibre: 0, zone: creerZone(cote), insp: {}, panne: {}, intrusion: {},
   };
   if (def.depart === 'forage-en-cours') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
   const partie = creerPartie(def, ctx);
   // panne et intrusion : ce que la page (main.js, surveillerScenario) en fait et que les étapes lisent, sans travailleur
-  let tMonde = 6;
+  let tMonde = 6, tAide = 0;
   const monde = (dt) => {
     const P = ctx.panne, I = ctx.intrusion;
+    // l'aide qu'on fait écarter met quelques secondes à sortir du trajet
+    if (ctx.zone.part && (tAide += dt) > 6) ctx.zone.sorti();
     if (def.panne && !P.declenchee && (tMonde -= dt) <= 0) { P.declenchee = true; eris.alarme(def.essai ?? 17); s.lock = false; }
     if (def.intrusion) {
       if (!I.declenchee && s.estop) I.tot = true;
@@ -189,7 +192,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
           case 'relacher': stick(g.side, 0, 0); break;
           case 'axe': { const on = !g.bref || tG % 0.85 < 0.3; stick(g.side, on ? g.x : 0, on ? g.y : 0, g.lent); break; }
           case 'tp': stick('R', g.x, g.y); if (tG > 0.9 && coup) eris.bouton('R', g.id); break;
-          case 'ui': if (g.sel.includes('diag')) ctx.panne.corrigee = true; else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') ctx.zoneLibre = ++ctx.seq; else return `étape ${etape + 1} : ${g.sel}`; break;
+          case 'ui': if (g.sel.includes('diag')) ctx.panne.corrigee = true; else if (g.sel === '#m-signaler') ctx.signale = true; else if (g.sel === '#m-zone') { const Z = ctx.zone, k = Z.suivant(); if (k && !Z.part) repondreZone(ctx, partie, k, Z.occupe(k) ? 'ecarter' : 'libre'); } else return `étape ${etape + 1} : ${g.sel}`; break;
           default: return `étape ${etape + 1} : geste hors console ${g.k}`;
         }
       }
@@ -269,6 +272,13 @@ cas.push(
   { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
   { nom: 'arrêt d’urgence avant que personne ne vienne', id: 'urgence', incident: estop((B) => B.partie.temps > 2) },
   { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(6), (B) => B.s.air && B.s.eau)) },
+  // l'aide est resté sur le trajet (p. 161, étape 4) : la bulle le fait écarter ; dit libre trop vite, la zone reste à vérifier
+  { nom: 'l’aide devant la foreuse', id: 'deplacer', cote: 'devant', propre: true },
+  { nom: 'l’aide derrière la foreuse, voie dite libre', id: 'deplacer', cote: 'derriere', faute: 'zone-manque', incident: (B) => {
+    if (!B.ctx.zone.vus.has('devant')) return false;
+    if (repondreZone(B.ctx, B.partie, 'derriere', 'libre') !== 'manque' || B.ctx.zoneLibre) throw new Error('zone validée avec l’aide derrière la foreuse');
+    return true;
+  } },
   // repli : ce qui abîme ou déstabilise la foreuse coûte des points ; mât décentré ou avance trop rentrée, la bulle répare
   { nom: 'arrêt d’urgence au lieu des boutons', id: 'replier', incident: estop(a(13)), faute: 'estop', echec: true },
   { nom: 'console éteinte avant le compresseur et la pompe', id: 'replier', incident: faire(a(13), (B) => B.eris.power()), faute: 'console-avant', echec: true },
@@ -397,7 +407,7 @@ for (const [i, c] of cas.entries()) {
     }
   }
   joues++;
-  const B = c.t ? lancerT(c.id, c) : lancer(c.id);
+  const B = c.t ? lancerT(c.id, c) : lancer(c.id, c);
   const r = suivre(B, { incident: c.incident });
   // faute : celle que la fausse manœuvre doit faire compter ; echec : elle ne doit pas laisser réussir
   const bon = r === 'fini' && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute)) && !(c.echec && B.partie.reussi);

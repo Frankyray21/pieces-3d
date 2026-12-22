@@ -17,6 +17,7 @@
 import { BOUTON, T, MODES } from '../ui/features/prise-en-main/eris.js';
 import { TIGE, MARTEAU } from './train.js';
 import { PIED_LEVE, STABS, stabHaut, trouDegage, REGLAGES, chargeBonne, rotationBonne, quartFait } from './scenarios.js';
+import { FICHES_ZONE } from './inspection-zone.js';
 import { t, en } from './i18n.js';
 import './guide.css';
 
@@ -49,6 +50,14 @@ const R = (side) => ({ k: 'relacher', side });
 const P = (on = true) => ({ k: 'power', on });
 const ES = (on, o = {}) => ({ k: 'estop', on, ...o });
 const UI = (sel, texte, o = {}) => ({ k: 'ui', sel, texte, ...o });
+/** Zone à vérifier avant de rouler (p. 161, étape 4) : le côté à regarder, ou l'aide à attendre pendant qu'il s'écarte
+ *  (inspection-zone.js). note : ce que l'étape ajoute. */
+const ZONE = (note) => UI('#m-zone', (c) => {
+  if (c.zone?.part) return e('L’aide s’écarte du trajet : attendre qu’il soit sorti, puis regarder de nouveau de ce côté.', 'The helper is moving out of the way: wait until the way is clear, then look again on this side.');
+  const F = FICHES_ZONE[c.zone?.suivant() || 'devant'];
+  return e(`Panneau de la mission, bouton « ${F.bouton.fr} » : bien regarder, puis répondre. Quelqu’un dans le passage : le faire écarter (p. 161, étape 4). ${note.fr}`,
+    `Mission panel, “${F.bouton.en}” button: look carefully, then answer. Someone in the way: have them move (p. 161, step 4). ${note.en}`);
+});
 /** Avertisseur avant une reprise du déplacement : porteur arrêté depuis ARRET_DEPART s ou plus (pilote.js) sans
  *  klaxon depuis son dernier départ, hors du marquage (sur le marquage, l'étape se termine). But de garde : revérifié
  *  à chaque calcul, même après que la séquence l'a dépassé. */
@@ -241,8 +250,8 @@ export const GUIDES = {
     // déplacement est un but de garde : passé sur le marquage sans s'y arrêter, la bulle le propose de nouveau.
     // Reprise après un arrêt (ARRET_DEPART s ou plus, pilote.js) : avertir de nouveau avant de bouger (p. 161,
     // étape 7 ; faute « sans-klaxon ») ; Horn est dans SYSTEM, couche Start, puis retour en mode TRAM (but de garde)
-    // p. 161, étape 4 : vérifier que la zone est exempte de personnes et d'obstacles (bouton du panneau de la mission)
-    [UI('#m-zone', e('Regarder autour de la foreuse et sur le trajet : personne ni obstacle (p. 161, étape 4). Câble de 600 V : déroulé avant de partir (p. 228) ; ne jamais rouler dessus (p. 169). Puis bouton « Zone vérifiée » du panneau de la mission.', 'Look around the rig and along the way: no people or obstacles (p. 161, step 4). 600 V cable: unwound before moving off (p. 228); never drive over it (p. 169). Then the “Area checked” button in the mission panel.'))],
+    // p. 161, étape 4 : vérifier que la zone est exempte de personnes et d'obstacles (boutons du panneau de la mission)
+    [ZONE(e('Câble de 600 V : déroulé avant de partir (p. 228) ; ne jamais rouler dessus (p. 169).', '600 V cable: unwound before moving off (p. 228); never drive over it (p. 169).'))],
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [M('tram')],
     [B('tram-enable', true)],
@@ -333,7 +342,7 @@ export const GUIDES = {
     [...COUCHER, R('L'), R('R')],
     [...COUCHER, ...parCote('front-outrigger-up', 'out', stabHaut, { jusqua: J.releve })],
     [...DEPLACEMENT],
-    [UI('#m-zone', e('Regarder autour de la foreuse et surtout derrière elle, là où elle va reculer : personne ni obstacle (p. 161, étape 4). Puis bouton « Zone vérifiée » du panneau de la mission.', 'Look around the rig and above all behind it, where it is going to back up: no people or obstacles (p. 161, step 4). Then the “Area checked” button in the mission panel.'))],
+    [ZONE(e('La foreuse va reculer : bien regarder derrière elle.', 'The rig is going to back up: look carefully behind it.'))],
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [...DEPLACEMENT, KLAXON_RECUL, B('tram-enable', true), A('tram-reverse', { garde: true, fait: trouDegage, jusqua: J.degage }), R('R')],
     [R('R'), B('tram-enable', false)],
@@ -396,7 +405,7 @@ function fait(G, c) {
 function resoudre(G, c, prof = 0) {
   const s = c.s, eris = c.eris;
   if (prof > 6) return null;
-  if (G.k === 'insp' || G.k === 'ui') return { ...G };
+  if (G.k === 'insp' || G.k === 'ui') return { ...G, texte: selon(G.texte, c) };
   if (G.k === 'power' && G.on === false) return s.power ? { k: 'power', on: false } : null;
   if (G.k === 'power') return s.power ? null : { k: 'power' };
   if (!s.power) return { k: 'power' };
