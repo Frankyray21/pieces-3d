@@ -17,7 +17,7 @@ const PASSES = +(process.argv[2] || 6), ESSAIS = +(process.argv[3] || 2500), V3 
 const m = buildProcedural(B, 'P010', { ensemble: true, lev: 0, brut: true }); m.root.updateMatrixWorld(true);
 const pose = monterAvant.pose, F = [];
 const lire = (a, d = [0, 0, 0]) => { const q = []; for (let i = 0; i < a.length; i += 3) q.push(new V3(a[i] + d[0], a[i + 1] + d[1], a[i + 2] + d[2])); return q; };
-for (const [id, x] of Object.entries(DATA.boyaux)) F.push({ id, r: RB[x.t], src: 'c', brut: lire(x.p), nappe: /(^|>)[mc]\d+/.test(id) }); // nappes de nappes.mjs : elles gardent leur rang
+for (const [id, x] of Object.entries(DATA.boyaux)) F.push({ id, r: RB[x.t], src: 'c', brut: lire(x.p), nappe: /(^|>)[mc]\d+|^P322.sortieAir/.test(id) }); // nappes de nappes.mjs : elles gardent leur rang
 for (const l of LAV) if (!REMPLACE.has(l.id)) F.push({ id: l.id, r: RAV[l.t], src: 'a', brut: lire(DAV.points[l.id], pose), doux: /^P058|^P032/.test(l.id) });
 // ------------------------------------------------ pièces : points de surface en cellules de 2 cm
 const H = 0.02, cle = (x, y, z) => ((Math.floor(x / H) + 400) * 1048576) + ((Math.floor(y / H) + 100) * 1024) + Math.floor(z / H) + 200, NU = new Map(), vu = new Set(); let np = 0;
