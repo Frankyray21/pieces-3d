@@ -177,6 +177,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
     let main = false;
     if (!fait) { const r = incident(B, { stick }); if (r === true) fait = true; else if (r === 'main') main = true; }
     const vu = guide.evaluer(), g = main ? null : vu; // la bulle suit aussi la fausse manœuvre
+    if (partie.etape === 0 && vu?.avant && vu.avant === B.def.avis) B.averti = true; // avertissement du manuel, première étape
     if (partie.etape !== etape) { etape = partie.etape; tE = 0; if (VERBEUX) console.log(`    étape ${etape + 1} (${t.toFixed(0)} s) ${B.def.etapes[etape]?.t.fr.slice(0, 80)}`); }
     tE += DT;
     if (tE > 260) return `étape ${etape + 1} : toujours pas faite après 260 s, geste ${JSON.stringify(g && { k: g.k, id: g.id, ids: g.ids, m: g.m, side: g.side })}, ${pilote.etat.msg?.texte || ''}`;
@@ -513,7 +514,7 @@ for (const [i, c] of cas.entries()) {
   // faute : celle que la fausse manœuvre doit faire compter ; echec : elle ne doit pas laisser réussir
   // bulle suivie à la lettre : elle fait aussi reprendre les réglages de forage après un arrêt
   const oubli = c.faute !== 'reglages-oublies' && B.partie.fautes.some((f) => f.id === 'reglages-oublies');
-  const bon = r === 'fini' && !oubli && (!c.fin || c.fin(B)) && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute)) && !(c.echec && B.partie.reussi);
+  const bon = r === 'fini' && !oubli && (!B.def.avis || B.averti) && (!c.fin || c.fin(B)) && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute)) && !(c.echec && B.partie.reussi);
   if (!bon) echecs++;
   console.log(`${bon ? '✓' : '✕'} ${c.id} — ${c.nom} : ${r}, note ${B.partie.note ?? '-'}, ${B.partie.temps.toFixed(0)} s${B.partie.fautes.length ? `, fautes ${B.partie.fautes.map((f) => f.id).join(' ')}` : ''}`);
 }

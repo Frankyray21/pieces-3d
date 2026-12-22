@@ -696,8 +696,12 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     try { localStorage.setItem(CLE, on ? 'on' : 'off'); } catch (err) { /* rien */ }
   }
 
-  /** Geste courant (null : rien à commander). */
+  /** Geste courant (null : rien à commander). Première étape : l'avertissement du scénario passe devant (scenarios.js, avis). */
   function calculer() {
+    const g = prochain(), avis = partie()?.etape === 0 && def()?.avis;
+    return g && avis && !g.avant ? { ...g, avant: avis } : g;
+  }
+  function prochain() {
     const P = partie(), D = def();
     if (!P || !D || P.fini) return null;
     const etapes = guides[D.id];

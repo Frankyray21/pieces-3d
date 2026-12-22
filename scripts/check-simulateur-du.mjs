@@ -71,6 +71,11 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     verifier(A_VOIR[p.id]?.length, `point ${p.id} : endroit à voir (inspection-defauts.js)`);
   }
   verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 5, 'préparer le poste : les cinq points peuvent être à corriger');
+  // avertissements en tête des procédures (p. 155, 167, 200, 232) : dits au début, FR/EN, page citée, une phrase ou deux
+  for (const [id, p] of [['mise-en-place', 155], ['forer', 232], ['ajouter', 200], ['remonter', 200], ['replier', 155]]) {
+    const { avis } = SCENARIOS.find((x) => x.id === id);
+    verifier(bilingue(avis ?? {}) && ['fr', 'en'].every((l) => new RegExp(`\\b${p}\\)`).test(avis[l]) && avis[l].length < 150), `${id} : avertissement FR/EN avec la page ${p}`);
+  }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
   // travail après une alarme (p. 47 à 50) : circuit connu, boutons et messages FR/EN ; l'air et l'huile se purgent (p. 48)
   for (const p of PANNES) verifier(['eau', 'air', 'huile', 'electrique'].includes(p.circuit), `alarme ${p.n} : circuit « ${p.circuit} »`);

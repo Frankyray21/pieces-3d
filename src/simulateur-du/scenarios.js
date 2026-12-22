@@ -136,6 +136,14 @@ export const PANNES = [
 
 const e = (fr, en) => ({ fr, en });
 
+// Avertissements que le manuel met en tête de ses procédures (champ avis d'un scénario) : au début de la mission et dans
+// la bulle de la première étape (guide.js)
+const AVIS = {
+  mat: e('Avant de bouger le mât : vérifier qu’il n’y a ni personne ni obstacle sur son passage (p. 39, 155).', 'Before moving the mast: check that nobody and nothing is in its path (p. 39, 155).'),
+  rotation: e('Ne jamais toucher ni tenir une pièce qui tourne (p. 232). Rotation en marche : personne dans la zone de danger (p. 167).', 'Never touch or hold a rotating part (p. 232). Rotation on: nobody in the danger zone (p. 167).'),
+  tiges: e('Risque d’être happé ou écrasé par la tête ou le carrousel : personne dans la zone de danger pendant toute la manœuvre (p. 200).', 'Risk of being caught or crushed by the head or the carousel: nobody in the danger zone during the whole operation (p. 200).'),
+};
+
 // Mât dressé : Dump à 90 à l'écran (U139 : aiguille vers le bas), à 1,5° près ; Dump Up ou Dump Down tenu sur l'une
 // des manettes (le mât bouge encore)
 const matVertical = (c) => Math.abs(c.v('tilt')) < 1.5 * DEG;
@@ -359,7 +367,7 @@ export const SCENARIOS = [
       'The rig is near the hole. Lower the outriggers, stand the mast up, swing it to the requested side-to-side angle (Swing), centre it on the marking with Mast Slide, bring the mast foot to the ground, then set the left and right stingers on the floor and the back (roof).'),
     // swingCible : angle côte à côte du trou (rad, signe de roll), tiré à chaque lancement (main.js) : le manuel
     // permet le trou angulaire, position « côte à côte » réglée par le pivotement du mât (p. 171, 4.4.8, étape 3)
-    depart: 'sur-cible', console: 'pret', swingCible: 0,
+    depart: 'sur-cible', console: 'pret', swingCible: 0, avis: AVIS.mat,
     etapes: [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
       // stabilisateurs avant gauche et droit séparés (p. 104 et 118), mêmes libellés sur les deux manettes (figure U140) :
@@ -430,7 +438,7 @@ export const SCENARIOS = [
     // réglages de la console laissés par le trou précédent (elle les garde : p. 145, 146 et 202, remarque de l'étape 15)
     reglages: { debitEau: 20, pulldown: 30, holdback: 0, rotationVitesse: 90 },
     // presetCible : profondeur du trou à forer (pi), réglée dans Hole Configuration (p. 137 ; départ de la console à 40)
-    depart: 'forage', console: 'pret', presetCible: 36,
+    depart: 'forage', console: 'pret', presetCible: 36, avis: AVIS.rotation,
     etapes: [
       // p. 137 : nommer le trou, définir la profondeur à forer (manette gauche : champ, puis valeur)
       { t: e('SYSTEM, couche Hole Configuration : régler Preset Depth à 36 pi (manette gauche)', 'SYSTEM, Hole Configuration layer: set Preset Depth to 36 ft (left joystick)'), ok: (c) => c.s.preset === c.def?.presetCible, page: 137 },
@@ -467,7 +475,7 @@ export const SCENARIOS = [
     titre: e('Ajouter une tige', 'Add a drill rod'),
     desc: e('Le marteau est foré sur toute la course, méplats alignés sur la plaque, eau et air coupés ; la tige 1 attend dans les pinces du bras. L’ajouter avec la plaque coulissante, le bras et Makeup/Breakout, puis reprendre le forage jusqu’en fin de course.',
       'The hammer has been drilled down the full stroke, flats aligned with the slip plate, water and air off; rod 1 waits in the arm clamp. Add it with the slip plate, the arm and Makeup/Breakout, then resume drilling to the end of the stroke.'),
-    depart: 'fin-marteau', console: 'pret',
+    depart: 'fin-marteau', console: 'pret', avis: AVIS.tiges,
     // réglages du marteau (« Amorcer le trou et forer le marteau »), que la foreuse reprend (p. 233, étape 22)
     reglages: { debitEau: 44, pulldown: 9, holdback: 0, rotationVitesse: 70 },
     etapes: [
@@ -506,7 +514,7 @@ export const SCENARIOS = [
     desc: e('Le trou est foré : marteau et deux tiges dans le trou, méplats de la tige 2 alignés sur la plaque, rotation arrêtée, eau et air encore ouverts (le trou se rince), forage manuel actif. Couper l’eau puis l’air, désactiver le forage manuel, désaccoupler chaque tige avec la rotation inverse et le piston cannelé, la ranger au carrousel, remonter le marteau dans le centreur, puis rentrer les élindes.',
       'The hole is drilled: hammer and two rods in the hole, rod 2 flats aligned with the slip plate, rotation stopped, water and air still on (the hole is being flushed), Manual Drilling on. Turn off the water then the air, turn Manual Drilling off, break out each rod with reverse rotation and the spline piston, store it in the carousel, raise the hammer into the centralizer, then retract the stingers.'),
     // départ : état laissé par la p. 204, étapes 1-2 (méplats alignés, rotation arrêtée, trou rincé ; main.js)
-    depart: 'fore', tiges: 2, console: 'pret',
+    depart: 'fore', tiges: 2, console: 'pret', avis: AVIS.tiges,
     etapes: [
       { t: e('Couper l’eau, puis l’air (p. 204, étapes 2-3)', 'Turn off the water, then the air (p. 204, steps 2-3)'), ok: (c) => !c.s.eau && !c.s.air && !c.s.collar, page: 204 },
       { t: e('Mode DRILL, forage manuel désactivé (p. 204, étape 4)', 'DRILL mode, Manual Drilling off (p. 204, step 4)'), ok: (c) => c.s.mode === 'drill' && !c.s.manual && !c.s.accrafeed, page: 204 },
@@ -537,7 +545,7 @@ export const SCENARIOS = [
     titre: e('Replier et finir le quart', 'Pack up and end the shift'),
     desc: e('Le trou est fini, le train de tiges est rangé, l’eau et l’air sont coupés. Rentrer les élindes, relever le pied du mât, coucher le mât sur son support, relever les stabilisateurs. Vérifier la zone, avertir, puis reculer pour dégager le trou. Stationner : stabilisateurs au sol, compresseur et pompe arrêtés avec leur bouton, console éteinte. Suivre d’abord les règles de stationnement de la mine (p. 176). Sur la machine, il reste l’interrupteur principal et le coupe-batterie (p. 177, étapes 8 et 9).',
       'The hole is finished, the drill string is stored, water and air are off. Retract the stingers, raise the mast foot, lay the mast on its support, raise the outriggers. Check the area, warn people, then back up to clear the hole. Park: outriggers down, compressor and pump stopped with their own buttons, console off. The mine’s parking rules come first (p. 176). On the rig itself, the main switch and the battery disconnect are left to do (p. 177, steps 8 and 9).'),
-    depart: 'train-range', tiges: 2, console: 'pret',
+    depart: 'train-range', tiges: 2, console: 'pret', avis: AVIS.mat,
     etapes: [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
       { t: e('Couche Stinger : rentrer les deux élindes supérieures (chaque manette mène celle de son côté)', 'Stinger layer: retract both upper stingers (each joystick drives the one on its side)'), ok: (c) => c.v('stingUpL') < 0.02 && c.v('stingUpR') < 0.02, page: 176 },
