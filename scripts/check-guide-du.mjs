@@ -5,7 +5,9 @@
 //   - une fausse manœuvre courante est faite en cours de route (mât poussé trop loin, Drill Lock coupé, arrêt
 //     d'urgence, air ou eau coupés, train relevé trop haut) : la bulle ramène l'apprenant, le scénario se termine quand même.
 //
-// Usage : node scripts/check-guide-du.mjs [-v] [-t] [nom du cas]     (-t : DU311-T seulement)
+// Usage : node scripts/check-guide-du.mjs [-v] [-t] [--part=1/4] [nom du cas]
+//   -t : DU311-T seulement ; --part=1/4 : le premier quart des parcours (plusieurs parts lancées ensemble vont plus vite) ;
+//   nom du cas : lui seul, ou tous ceux qui contiennent « texte » avec ~texte
 import { registerHooks } from 'node:module';
 // feuilles de style importées par les modules (vite) : vides ici
 registerHooks({ load: (url, ctx, suite) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : suite(url, ctx)) });
@@ -38,6 +40,7 @@ globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: false
 const VERBEUX = process.argv.includes('-v');
 const T_SEULE = process.argv.includes('-t');
 const SEUL = process.argv.slice(2).find((a) => !a.startsWith('-'));
+const [PART, PARTS] = (process.argv.find((a) => a.startsWith('--part='))?.slice(7) || '1/1').split('/').map(Number);
 const DEG = Math.PI / 180, DT = 0.05;
 let echecs = 0;
 
@@ -227,6 +230,10 @@ cas.push(
   { nom: 'tête relevée au-delà de STAGE 1', id: 'remonter', incident: tenir((B) => { if (!a(10)(B)) return false; if (B.s.makeup) B.eris.bouton('R', 'makeup-breakout'); return true; }, 'feed-reverse', 0.8) },
   { nom: 'marteau relevé trop haut au-dessus des méplats', id: 'forer', incident: tenir(a(14), 'feed-reverse', 1.5) },
   { nom: 'arrêt d’urgence en fin de course', id: 'forer', incident: estop(a(13)) },
+  // bouton de forage appuyé par erreur pendant un vissage ou un dévissage : la bulle le fait relâcher
+  ...[['ajouter', 6], ['ajouter', 8], ['remonter', 9], ['remonter', 14]].flatMap(([id, k]) => ['accrafeed', 'manual-drilling']
+    .map((b) => ({ nom: `${b} par erreur, étape ${k}`, id, incident: faire(a(k), (B) => B.eris.bouton('R', b)) }))),
+  { nom: 'manual-drilling par erreur, étape 3', id: 'ajouter', incident: faire(a(3), (B) => B.eris.bouton('R', 'manual-drilling')) },
   { nom: 'débit d’eau à 0 % : forage à sec', id: 'forer', incident: faire(a(7), (B) => { B.s.debitEau = 0; }), faute: 'a-sec' },
   { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
   { nom: 'arrêt d’urgence avant que personne ne vienne', id: 'urgence', incident: estop((B) => B.partie.temps > 2) },
@@ -247,7 +254,7 @@ function rouler(id, P = {}) {
   for (let t = 0; t < 3; t += DT) { eris.stick(side, sx, sy); eris.tick(DT); pilote.pas(DT); }
   return { d: Math.hypot(pilote.etat.pose.x - x, pilote.etat.pose.z - z), ev, msg: pilote.etat.msg?.texte ?? '' };
 }
-if (!SEUL || SEUL === 'rouler') {
+if (SEUL ? SEUL === 'rouler' : PART === 1 && !T_SEULE) {
   for (const [nom, r, ok] of [
     ['mât couché', rouler('deplacer'), (q) => q.d > 0.5 && !q.ev.includes('mat-dresse') && !q.ev.includes('il-drive')],
     ['mât dressé, élindes rentrées', rouler('mise-en-place', { tilt: 20 * DEG }), (q) => q.ev.filter((x) => x === 'mat-dresse').length === 1 && /p\. 161/.test(q.msg)],
@@ -266,8 +273,10 @@ const outils = { a, et, tenir, faire, estop, pousser, sensDe, DEG };
 cas.push(...casT(outils));
 let lancerT = null;
 
-for (const c of cas) {
-  if (SEUL && c.nom !== SEUL) continue;
+let joues = 0;
+for (const [i, c] of cas.entries()) {
+  if (i % PARTS !== PART - 1) continue;
+  if (SEUL && c.nom !== SEUL && !(SEUL.startsWith('~') && c.nom.includes(SEUL.slice(1)))) continue;
   if (c.t && !lancerT) {
     lancerT = await preparerT();
     const msg = messageAuSol(lancerT), utile = /rentrer un peu l’avance/.test(msg);
@@ -278,6 +287,7 @@ for (const c of cas) {
       console.log(`${m.ok ? '✓' : '✕'} DU311-T, place du mât au poste de forage : ${m.nom}, avance ${(m.avance * 100).toFixed(1)} cm, ${(m.toit * 100).toFixed(1)} cm sous le toit, ${(m.sol * 100).toFixed(1)} cm au-dessus du sol`);
     }
   }
+  joues++;
   const B = c.t ? lancerT(c.id, c) : lancer(c.id);
   const r = suivre(B, { incident: c.incident });
   // faute : celle que la fausse manœuvre doit faire compter
@@ -285,5 +295,5 @@ for (const c of cas) {
   if (!bon) echecs++;
   console.log(`${bon ? '✓' : '✕'} ${c.id} — ${c.nom} : ${r}, note ${B.partie.note ?? '-'}, ${B.partie.temps.toFixed(0)} s${B.partie.fautes.length ? `, fautes ${B.partie.fautes.map((f) => f.id).join(' ')}` : ''}`);
 }
-console.log(echecs ? `✕ ${echecs} cas en échec` : `✓ bulle d’aide : ${cas.length} parcours menés au bout`);
+console.log(echecs ? `✕ ${echecs} cas en échec` : `✓ bulle d’aide : ${joues} parcours menés au bout`);
 process.exit(echecs ? 1 : 0);

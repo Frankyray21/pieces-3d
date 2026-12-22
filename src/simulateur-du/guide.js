@@ -370,6 +370,9 @@ function resoudre(G, c, prof = 0) {
     const mk = ids.some((i) => i === 'makeup' || i === 'breakout');
     const av = ids.some((i) => R_AVANT.has(i));
     if (av && s.lock && G.k === 'axe') return resoudre(B('drill-lock', false), c, prof + 1);
+    // Makeup et Breakout ne prennent la manette que Drill Lock, Accrafeed et Manual Drilling coupés (eris.js, axes)
+    const tient = mk && (s.lock ? 'drill-lock' : s.accrafeed ? 'accrafeed' : s.manual ? 'manual-drilling' : null);
+    if (tient) return resoudre(B(tient, false), c, prof + 1);
     if (mk && !s.makeup) return resoudre(B('makeup-breakout', true), c, prof + 1);
     if (av && s.makeup && !s.manual && !s.accrafeed) return resoudre(B('makeup-breakout', false), c, prof + 1);
   }
