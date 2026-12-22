@@ -28,6 +28,7 @@ const tableaux = (eq) => lire(eq, 'donnees').groupes.flatMap((g) => g.tableaux |
 for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
   const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));
   verifie(l.every((r) => r?.[1] === 'UM-079-100A-12 HH' && r[3] === 'FOOT CLAMP BOYLES'), `${eq} : le serre-tiges de pied porte le numéro de la page 1.0, UM-079-100A-12 HH`);
+  verifie(/ne pas souder sur la tête/.test(A.P048.note) && /appeler Usinage Marcotte/.test(A.P052.note) && /Ne jamais utiliser sans eau/.test(A.P029.note), `${eq} : avertissements imprimés dits à la tête, au mandrin (page 2.4) et à l'émerillon d'eau (page 1.16)`);
 }
 
 // ---------------------------------------------------------------- chiffre clé du poids (Cubex 5200, planche F03)
