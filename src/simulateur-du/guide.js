@@ -354,6 +354,9 @@ export const GUIDES = {
     [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
     [G_LOCK, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
+    // angles relus après la première tige (p. 242, étape 5) : la touche Mode seulement, le mât ne bouge pas
+    [{ ...M('setup'), garde: true, note: e('Première tige forée : relire les angles du mât, qui s’affichent en mode SETUP (p. 242).', 'First rod drilled: read the mast angles again; they show in SETUP mode (p. 242).') }],
+    [{ ...M('drill'), garde: true, note: e('Lire Dump et Swing à l’écran. S’ils avaient changé : remonter le train et relever l’avance, puis réaligner (p. 238). Inchangés : continuer.', 'Read Dump and Swing on the screen. Had they changed: pull the string and lift the feed, then realign (p. 238). Unchanged: carry on.') }],
   ],
   remonter: [
     [M('drill'), B('water', false), B('drill-air', false), B('collar-air', false)],

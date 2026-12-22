@@ -508,8 +508,8 @@ export const SCENARIOS = [
   {
     id: 'ajouter', page: 200, icone: '🔩',
     titre: e('Ajouter une tige', 'Add a drill rod'),
-    desc: e('Le marteau est foré sur toute la course, méplats alignés sur la plaque, eau et air coupés ; la tige 1 attend dans les pinces du bras. L’ajouter avec la plaque coulissante, le bras et Makeup/Breakout, puis reprendre le forage jusqu’en fin de course.',
-      'The hammer has been drilled down the full stroke, flats aligned with the slip plate, water and air off; rod 1 waits in the arm clamp. Add it with the slip plate, the arm and Makeup/Breakout, then resume drilling to the end of the stroke.'),
+    desc: e('Le marteau est foré sur toute la course, méplats alignés sur la plaque, eau et air coupés ; la tige 1 attend dans les pinces du bras. L’ajouter avec la plaque coulissante, le bras et Makeup/Breakout, reprendre le forage jusqu’en fin de course, puis relire les angles du mât.',
+      'The hammer has been drilled down the full stroke, flats aligned with the slip plate, water and air off; rod 1 waits in the arm clamp. Add it with the slip plate, the arm and Makeup/Breakout, resume drilling to the end of the stroke, then read the mast angles again.'),
     depart: 'fin-marteau', console: 'pret', avis: AVIS.tiges,
     // réglages du marteau (« Amorcer le trou et forer le marteau »), que la foreuse reprend (p. 233, étape 22)
     reglages: { debitEau: 44, pulldown: 9, holdback: 0, rotationVitesse: 70 },
@@ -533,6 +533,10 @@ export const SCENARIOS = [
       { t: e('Air de forage, eau ; rotation et avance jusqu’au contact : percussion', 'Drill air, water; rotation and feed down to contact: percussion'), ok: (c) => c.e.percussion && c.s.air && c.s.eau, page: 202 },
       { t: e('Drill Lock, puis forer jusqu’en fin de course', 'Drill Lock, then drill to the end of the stroke'), ok: (c) => c.vu('fin-course'), page: 234 },
       { t: e('Désactiver Drill Lock : l’avance recule pendant deux secondes', 'Turn Drill Lock off: the feed backs off for two seconds'), ok: (c) => !c.s.lock && c.apres('recul', 'fin-course') && c.train.E.recul === 0, page: 233 },
+      // p. 242, étapes 4 et 5 : angles vérifiés une fois le trou positionné, puis de nouveau après la première tige. Ils
+      // s'affichent en mode SETUP (U139). Trou dévié : avance relevée du trou avant de réaligner (p. 238)
+      { t: e('Première tige forée : mode SETUP, relire les angles Dump et Swing à l’écran, sans bouger le mât (p. 242, étape 5)', 'First rod drilled: SETUP mode, read the Dump and Swing angles on the screen again, without moving the mast (p. 242, step 5)'), ok: (c) => c.s.mode === 'setup', page: 242 },
+      { t: e('Angles inchangés : revenir au mode DRILL pour la tige suivante. S’ils avaient changé : remonter le train et relever l’avance du trou, puis réaligner (p. 238) ; le mât ne bouge jamais avec le train dans le trou (p. 171)', 'Angles unchanged: go back to DRILL mode for the next rod. Had they changed: pull the string and lift the feed off the hole, then realign (p. 238); the mast never moves with the string in the hole (p. 171)'), ok: (c) => c.s.mode === 'drill', page: 238 },
     ],
     fautes: [F.chargee, F.chute, F.aSec, F.tropPoids, F.jointLache, F.cannelure, F.eauAir, F.eauAvantAir, F.manoeuvre, F.matTrain, F.toit, F.estop,
       // guidage jugé au début du vissage du raccordement final (tige 1 sur le marteau), pas après coup : les pinces,
