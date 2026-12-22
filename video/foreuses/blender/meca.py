@@ -24,11 +24,34 @@ def huile(n,c,f=.85):
 hP,hR=huile('huileP',OR),huile('huileR',BL)
 acier=simple('acierP',(.62,.62,.63),1.,.22); fonce=simple('fonce',(.10,.105,.115),.9,.36); laiton=simple('laitonP',(.80,.52,.20),1.,.25); cuivre=simple('cuivre',CU,1.,.3)
 x=N('parObjet'); oc=x.a('ObjectInfo').outputs['Color']; mObj=x.p(Base_Color=(.02,.02,.02),Emission_Color=oc,Emission_Strength=.95)
+def usinee(x,rep,sec):
+    """Face de coupe usinée. On voit le dos de la paroi du fond : le point où le regard traverse le plan de coupe est recalculé, puis strié et éclairé."""
+    bpy.context.view_layer.update(); W=rep.matrix_world; O=W.translation; ax=[W.to_3x3().col[i].normalized() for i in range(3)]
+    def vm(op,*q):
+        n=x.a('VectorMath',operation=op)
+        for i,z in enumerate(q):
+            if isinstance(z,(int,float)): n.inputs['Scale'].default_value=z
+            elif isinstance(z,(tuple,list,V)): n.inputs[i].default_value=tuple(z)
+            else: x.l.new(z,n.inputs[i])
+        return n.outputs['Value' if op=='DOT_PRODUCT' else 'Vector']
+    g=x.a('NewGeometry'); P,I=vm('SUBTRACT',g.outputs['Position'],tuple(O)),g.outputs['Incoming']; py,pz,iy,iz=[vm('DOT_PRODUCT',q,tuple(a)) for q in(P,I) for a in ax[1:]]
+    t=lambda p,i,s: x.M('MULTIPLY',x.M('DIVIDE',x.M('MULTIPLY',p,-1.),i),x.M('GREATER_THAN' if s else 'LESS_THAN',p,0.)); ty,tz=t(py,iy,1),t(pz,iz,0); tm=x.M('MAXIMUM',x.M('MAXIMUM',ty,tz),0.)
+    n_=x.a('VectorMath',operation='SCALE'); x.l.new(I,n_.inputs[0]); x.set(n_,'Scale',tm); q=vm('ADD',P,n_.outputs['Vector']); face=x.M('GREATER_THAN',ty,tz)
+    al=x.a('ObjectInfo').outputs['Random']; k=x.a('CombineXYZ'); x.set(k,0,vm('DOT_PRODUCT',q,tuple(ax[0]))); x.set(k,1,x.M('ADD',vm('DOT_PRODUCT',q,tuple(ax[1])),vm('DOT_PRODUCT',q,tuple(ax[2])))); x.set(k,2,x.M('MULTIPLY',al,9.))
+    mp=x.a('Mapping'); x.set(mp,0,k.outputs[0]); mp.inputs['Scale'].default_value=(1500,26,1); st=x.noise(mp.outputs[0],1.,2); ta=x.noise(k.outputs[0],24,4)
+    mv=x.a('Mix',data_type='VECTOR'); x.l.new(face,mv.inputs[0]); mv.inputs[4].default_value=tuple(ax[2]); mv.inputs[5].default_value=tuple(-ax[1]); no=mv.outputs[1]
+    b=x.a('VectorMath',operation='SCALE'); b.inputs[0].default_value=tuple(ax[0]); x.set(b,'Scale',x.M('MULTIPLY_ADD',st,.34,-.17)); no=vm('NORMALIZE',vm('ADD',no,b.outputs['Vector'])); neg=vm('SCALE',I,-1.); rf=vm('REFLECT',neg,no)
+    lob=lambda d,e: x.M('POWER',x.M('MAXIMUM',vm('DOT_PRODUCT',rf,tuple(V(d).normalized())),0.),e)
+    f=x.M('ADD',x.M('ADD',.085,x.M('MULTIPLY',lob((-.35,-.75,.55),3.),.50)),x.M('ADD',x.M('MULTIPLY',lob((.55,-.25,.80),7.),.60),x.M('MULTIPLY',lob((-.75,-.35,.1),6.),.22)))
+    f=x.M('MULTIPLY',f,x.M('MULTIPLY',x.M('MULTIPLY_ADD',al,.42,.70),x.M('MULTIPLY',x.M('MULTIPLY_ADD',st,.5,.75),x.M('MULTIPLY_ADD',ta,.7,.62)))); mx=max(sec); e=x.a('Emission'); e.inputs[0].default_value=(*[z/mx for z in sec],1) if mx>.7 else (.93,.96,1.,1); x.set(e,1,f); return e
 def coupe(m,rep=None,sec=(.42,.48,.58),fo=.36):
     """Copie du matériau dont le quart avant (y<0 et z>0 dans le repère donné) est enlevé ; l'intérieur du métal est peint en couleur de coupe."""
     k=m.copy(); k.name=m.name+'_c'; t=k.node_tree; x=N.__new__(N); x.m=k; x.t=t; x.n=t.nodes; x.l=t.links; x.o=next(n for n in x.n if n.type=='OUTPUT_MATERIAL'); s=x.o.inputs[0].links[0].from_socket
     tc=x.a('TexCoord'); tc.object=rep; sp=x.a('SeparateXYZ'); x.set(sp,0,tc.outputs['Object']); q=x.M('MULTIPLY',x.M('LESS_THAN',sp.outputs[1],0.),x.M('GREATER_THAN',sp.outputs[2],0.))
-    e=x.a('Emission'); e.inputs[0].default_value=(*sec,1); e.inputs[1].default_value=fo; g=x.a('NewGeometry'); a=x.a('MixShader'); x.set(a,0,g.outputs['Backfacing']); x.l.new(s,a.inputs[1]); x.l.new(e.outputs[0],a.inputs[2])
+    
+    if fo<.9 and rep: e=usinee(x,rep,sec)
+    else: e=x.a('Emission'); e.inputs[0].default_value=(*sec,1); e.inputs[1].default_value=fo
+    g=x.a('NewGeometry'); a=x.a('MixShader'); x.set(a,0,g.outputs['Backfacing']); x.l.new(s,a.inputs[1]); x.l.new(e.outputs[0],a.inputs[2])
     tr=x.a('BsdfTransparent'); b=x.a('MixShader'); x.set(b,0,q); x.l.new(a.outputs[0],b.inputs[1]); x.l.new(tr.outputs[0],b.inputs[2]); x.l.new(b.outputs[0],x.o.inputs[0]); return k
 def peint(o,m): o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index',np.zeros(len(o.data.polygons),np.int32))
 # ---------------------------------------------------------------- formes et mouvements
