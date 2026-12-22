@@ -37,7 +37,7 @@ import { COUPS, jourCasse, pousseVerrous, eclatVerrous, avanceReglage, SERRE } f
 import { sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
-import { creerEauTete } from './eau-tete.js';
+import { construireEauTete } from './eau-tete.js';
 import { GOUTTE } from './eau-front.js'; // (chapitre 4)
 import { matiereCarotte, geometrieCarotte, poserGranite } from './coupe-lithologie.js';
 import { POSE } from './pression-eau.js';
@@ -46,6 +46,7 @@ import { P009, P021 } from '../models/epiroc-ith/barrels.js';
 import { P010, P022, profilLance, DESSOUS_LANCE } from '../models/epiroc-ith/heads.js';
 import { P017, P032, CLIQUET } from '../models/epiroc-ith/overshots.js';
 import { teteVraie, profilLanceVraie } from './tete-vraie.js';
+import { page, forcer } from './tete-etale.js'; // (construction étalée : un « yield » rend la main au navigateur)
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
@@ -121,7 +122,9 @@ const BOUGE = 0xff8a00; // pièce qui bouge : orange (même teinte que la sélec
  * Construit la vue. serie : 'BQ' ou 'NQ'. Renvoie { scene, groupe, cadre, etiquettes, sousTitre, environnement(renderer),
  * maj(e, dt, dtReel) → { texte, allume, bouge, centre, largeur, plan }, oublier(eauAussi), entiere(on), lecon(n), detruire() }.
  */
-export function creerTete({ serie = 'BQ', basse = false } = {}) {
+export function creerTete(options) { const g = construireTete(options); let r; do r = g.next(); while (!r.done); return r.value; } // (d'un coup)
+/** La même, par petits morceaux (générateur) : la coupe la construit au repos, sans figer l'image (etaler, tete-etale.js). */
+export function* construireTete({ serie = 'BQ', basse = false } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
   const Z = SIZES[P.taille];
   const D = Z.D;
@@ -137,8 +140,13 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
 
   // ------------------------------------------------------------------ pièces du catalogue
   const reel = creerReel({ basse }), S = reel.S; // formes fines, vraies matières, tranches et ombres de contact (tete-reel.js)
+  yield;
   const V = teteVraie(P.taille); // tête aux cotes des planches P010, P022 et son mécanisme (tete-vraie.js)
-  const modele = buildProcedural(reel.modeles({ P009, P021, P010, P022, P017, P032, [P.tete]: V.construire }), P.carottier);
+  // la tête et l'overshot, pièce par pièce ; du carottier, on ne garde que des cotes : formes légères du catalogue
+  const modeles = reel.modeles({ P010, P022, P017, P032, [P.tete]: V.construire });
+  const pTete = yield* page(modeles, P.tete), pOvershot = yield* page(modeles, P.overshot);
+  const modele = buildProcedural({ P009, P021, [P.tete]: pTete, [P.overshot]: pOvershot }, P.carottier, { quality: 0.2 });
+  yield;
   const train = modele.root; // repère du carottier : axe X, collet vers +X (comme le catalogue)
   train.updateMatrixWorld(true);
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
@@ -257,6 +265,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   raccordVN.userData.haut = lc1 - PIN; // (eau-tete.js : l'alésage des tiges commence ici)
   const tige = lat([[rodI, lc1 - PIN], ...th(pinR, lc1 - PIN, lc1), [rodO, lc1], [rodO, lc1 + 3.05], [rodI, lc1 + 3.05]], 'blackOxide');
   gTrain.add(bagueN, exterieur, raccordA, raccordVN, tige);
+  yield* forcer(gTrain);
 
   // ------------------------------------------------------------------ tête : groupes qui bougent
   // Tube intérieur : haut fileté du catalogue + 3 m de tube ; il suit le bas de la tête (bouchon, boîtier).
@@ -283,6 +292,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   }
   carotte.position.x = xHautCarotte;
   carotte.scale.x = 3.0;
+  yield; yield* forcer(interieur);
   const gCarotte = new THREE.Group();
   gCarotte.add(carotte);
   train.add(interieur, gCarotte);
@@ -421,7 +431,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const vBas = pile[0].a0, vHaut = pile[pile.length - 1].a1;
   // l'eau remplit le vide entre les pièces (eau-tete.js) ; cotes du vide, repère de la tête (loc)
   const bout = (o, r) => { const b = boite(o); return [loc(b.min.x), loc(b.max.x), r ?? b.max.y]; };
-  const eauT = creerEauTete({
+  yield;
+  const eauT = yield* construireEauTete({
     basse,
     cotes: {
       D, rodI, otI, itO, lance: loc(tLance), corpsBas: loc(lb0), rRaccord: rLc, rLogement: pinR, epaule: Z.shoulder / 2,
@@ -431,6 +442,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       boitier: loc(boite(T('boitier')[0]).max.x), bouchon: loc(boite(T('bouchon')[0]).max.x), rBouchon: Math.max(...T('bouchon').map((o) => boite(o).max.y)),
     },
   });
+  yield;
   tete.add(eauT.groupe);
   train.add(eauT.dort); // l'eau qui dort reste dans les tiges quand la tête s'en va
   let rendu = null; // moteur de rendu (posé par environnement) : taille du dessin à l'écran
@@ -662,7 +674,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
    *  avant. Sans cela, ces variantes compilaient leurs programmes pendant la première image où elles paraissaient
    *  (premier affichage de la vue, premier trait orange : à-coup). (Essai : la géométrie des arêtes vives n'est pas
    *  faite ici, le programme n'en dépend pas ; elle l'est au premier soulignement, comme avant.) */
-  function preparer(rendre) {
+  function preparer(rendre, seule = null) { // (seule : cette passe-là seulement ; rend leur nombre)
     const etats = (u) => {
       const coupes = u.train ? [true] : u.coque ? [false, true] : [false];
       const vus = u.id && !FINES.has(u.id) ? ['base', 'select'] : ['base'];
@@ -674,12 +686,32 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     const n = Math.max(...listes.map((l) => l.length));
     try {
       for (let k = 0; k < n; k++) {
+        if (seule != null && k !== seule) continue;
         unites.forEach((u, i) => { const [e, c] = listes[i][k % listes[i].length]; u.cle = ''; poser(u, e, c, true); });
         rendre();
       }
     } finally {
       for (const [m, [mat, g]] of avant) { m.material = mat; m.geometry = g; }
       unites.forEach((u, i) => { u.cle = cles[i]; });
+    }
+    return n;
+  }
+  /** La même préparation, par petits morceaux : faire(objets) reçoit huit maillages à la fois dans une de leurs variantes, puis tout revient
+   *  comme avant et la main est rendue (yield) : l'image peut se dessiner entre deux. Une variante déjà vue n'est pas refaite. */
+  function* preparerEtale(faire, paquet = 8) {
+    const vus = new Set(), dedans = new Set(), autres = [];
+    for (const u of unites) for (const o of u.objs) o.traverse((m) => dedans.add(m));
+    scene.traverse((m) => { if ((m.isMesh || m.isLine || m.isPoints) && !dedans.has(m)) autres.push(m); });
+    for (let i = 0; i < autres.length; i += paquet) { faire(autres.slice(i, i + paquet)); yield; }
+    for (let k = 0, n = 1; k < n; k++) {
+      let l = null;
+      for (let i = 0; !l || i < l.length; i += paquet) {
+        n = preparer(() => {
+          if (!l) { l = []; for (const m of dedans) { const cle = `${m.id}:${[].concat(m.material || []).map((x) => x.uuid)}`; if ((m.isMesh || m.isLine) && !vus.has(cle)) { vus.add(cle); l.push(m); } } }
+          if (l.length) faire(l.slice(i, i + paquet));
+        }, k);
+        yield;
+      }
     }
   }
   // Vue « Transparence » (coupe-verre.js) : la moitié avant de ce qui est ouvert (train, coques) n'est pas enlevée, elle
@@ -693,7 +725,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       verre.ajouter(m, { plan: planVerre, teinte: m.material.color.clone().lerp(new THREE.Color(0xdfe7ee), 0.55), rang: u.train ? 2 : 1, racine: scene, vu: () => u.train || estOuverte(u.coque) });
     });
   }
-  reel.pieces(unites, { scene, train, tete, repere: groupe, cle, contre, ouverte: (u) => estOuverte(u.coque) }); // (règle aussi les lampes)
+  yield;
+  yield* reel.pieces(unites, { scene, train, tete, repere: groupe, cle, contre, ouverte: (u) => estOuverte(u.coque) }); // (règle aussi les lampes)
   // bague indicatrice qui se déforme autour de la bille (la maille et sa tranche)
   const maillesIndic = [];
   indic.traverse((m) => { if (m.isMesh) maillesIndic.push(m); });
@@ -1139,7 +1172,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     },
     sousTitre: `Tête Excore ${P.taille} du catalogue (Epiroc, ${P.pages}) · coupe · double-clic sur une pièce : voir dedans`,
     environnement, studio: reel.studio, // (studio : reflets refaits si la carte graphique est rendue, coupe.js)
-    preparer,
+    preparer, preparerEtale,
     maj(e, dt, dtReel) { cote(0, 1, cle.position.y / Y_CLE); return maj(e, dt, dtReel); }, // (mouvements mesurés sans le tour de la vue)
     /** Trajet de l'eau (eau-tete.js) : etapes [{ id, nom, en, x, r, tau }] (x, r : repère de la tête, objet eau.repere),
      *  front() → { tau, part (0 → 1), id (étape où passe le front lumineux) }. */

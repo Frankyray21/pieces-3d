@@ -31,7 +31,8 @@ import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
 import { creerEauDort, creerPetitesFleches, marquerPieces, GABARIT_PIECES } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
 import { creerFront, creerPas } from './eau-front.js'; // (la pompe part : l'eau arrive, puis la pièce bouge)
 import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
-import { lancerProgrammes, prechauffer, preparerArrivees, programmesPrets } from './prechauffe.js';
+import { envoyerFormes, lancerProgrammes, prechauffer, prechaufferObjets, preparerArrivees, programmesPrets } from './prechauffe.js';
+import { ATTENDRE, etaler } from './tete-etale.js'; // (gros travaux par petits morceaux, quand rien d'autre ne presse)
 // coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
 import { ECART_U, avanceReglage, SERRE, DEPART_U } from './coupe-coups.js'; // (écart, roulements)
 import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
@@ -980,6 +981,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         if (renderer) prechauffer(renderer, scene, camera);
         vueLibre.monter(tout, coteVu.a, coteVu.haut, true); // (pièces ajoutées)
         piecesPretes = true;
+        if (!ctx.basse) chargerTete().catch((err) => console.error(err)); // (au repos, par petits morceaux : prête avant le clic « Séquence » ; téléphone : au clic seulement)
       }).catch((err) => console.error(err));
     }
     return chargementPieces;
@@ -1192,31 +1194,35 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // ---------------------------------------------------------------- noms des pièces (vue éclatée)
   const NOM_PIECE = Object.fromEntries(PIECES.map((p) => [p.id, p.nom]));
-  let finirTete = null; // fin de la préparation de ses programmes
+  let travailTete = null; // sa construction et sa préparation en cours (etaler) ; finir() : tout de suite
+  /** Vue de la tête, par petits morceaux (elle figeait l'image une seconde et demie) : ses pièces, ses programmes (lancés à côté, toutes les
+   *  variantes de matières : tete-carottier.js preparer), ses formes envoyées à la carte graphique, puis un dessin de préparation. */
+  function* monterTete(mod) {
+    TT = yield* mod.construireTete({ serie, basse: qualite?.niveau === 'basse' });
+    groupeTete.add(TT.groupe);
+    TT.scene.add(groupeTete);
+    etTete = TT.etiquettes;
+    TT.entiere(entiere);
+    taille();
+    teteRatee = false;
+    if (!renderer) return TT;
+    yield;
+    TT.environnement(renderer);
+    yield;
+    aides.tete(TT);
+    yield* TT.preparerEtale((l) => { aides.envelopper(); lancerProgrammes(renderer, TT.scene, camera, l); });
+    yield* envoyerFormes(renderer, TT.scene, camera);
+    while (!programmesPrets(renderer)) if (yield ATTENDRE) break; // (pressé : la vue s'ouvre, on n'attend plus)
+    yield* TT.preparerEtale((l) => { aides.envelopper(); prechaufferObjets(renderer, TT.scene, camera, l); });
+    return TT;
+  }
   /** Charge la vue de la tête (une fois) : pièces du catalogue, noms, cadrage. */
   function chargerTete() {
     if (!chargementTete) {
-      chargementTete = import('./tete-carottier.js').then(async (mod) => {
+      chargementTete = import('./tete-carottier.js').then((mod) => {
         if (detruit) return null;
-        TT = mod.creerTete({ serie, basse: qualite?.niveau === 'basse' });
-        groupeTete.add(TT.groupe);
-        TT.scene.add(groupeTete);
-        etTete = TT.etiquettes;
-        TT.entiere(entiere);
-        if (renderer) {
-          TT.environnement(renderer);
-          // tous ses programmes, pièces cachées comprises (prechauffe.js), et toutes les variantes de matières de ses pièces
-          // (coque entière ou ouverte, soulignée d'un trait orange ou non : tete-carottier.js preparer)
-          aides.tete(TT);
-          // (lancés sans les attendre : la vue « Pièces » du chapitre 1 continue ; fini quand ils sont prêts, ou dès qu'on en a besoin : maj)
-          let lances = false;
-          TT.preparer(() => { aides.envelopper(); lances = lancerProgrammes(renderer, TT.scene, camera); });
-          finirTete = () => { finirTete = null; TT.preparer(() => { aides.envelopper(); prechauffer(renderer, TT.scene, camera); }); };
-          if (!lances) finirTete();
-        }
-        taille();
-        teteRatee = false;
-        return TT;
+        travailTete = etaler(monterTete(mod));
+        return travailTete.promesse;
       }).catch((err) => { // (réseau coupé, nouvelle version publiée) la séquence continue sans la tête ; la prochaine vue « Tête » réessaie
         chargementTete = null; teteRatee = true;
         majBarre();
@@ -2311,7 +2317,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (repos.dort(enMarche)) return;
     if (seq?.pause) f = { ...f, ...(trouPause ||= { profondeur: f.profondeur, tiges: f.tiges }) }; else trouPause = null; // (la foreuse cachée derrière tourne encore : son trou ne réveille pas la vue)
     if (aTailler) taille();
-    if (finirTete && (teteOn || programmesPrets(renderer))) finirTete();
+    if (teteOn && travailTete && !travailTete.fini) travailTete.finir(); // (la vue s'ouvre avant la fin de sa préparation : le reste d'un coup)
     const now = performance.now() / 1000, dtReel = tReel ? Math.min(repos.auRepos ? 0.3 : 0.1, now - tReel) : 0;
     tReel = now; dtNoms = dtReel;
     relireTailles();
@@ -3361,6 +3367,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     nomTige,
     detruire() {
       detruit = true;
+      travailTete?.arreter();
       arreterContexte?.(); repos.detruire(); finesse.detruire();
       eauFond.liberer(); eauDort.geometry.dispose(); eauDort.material.dispose(); filEau.liberer();
       ro?.disconnect();

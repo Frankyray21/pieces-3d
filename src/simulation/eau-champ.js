@@ -22,7 +22,7 @@ const borne = (v, a, b) => Math.max(a, Math.min(b, v));
  * parcours (s) entre les abscisses entree et sortie (vitesses adoucies : le vrai rapport, jusqu'à 18 fois,
  * ferait des traînées trop rapides ; ici 2,6 fois au plus : valeur non validée, à l'œil).
  */
-export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pas, entree, sortie, duree = 6 }) {
+export function* champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pas, entree, sortie, duree = 6 }) {
   const nx = Math.ceil((x1 - x0) / pas), nr = Math.ceil(rMax / pas), N = nx * nr;
   const X = (i) => x0 + (i + 0.5) * pas, R = (j) => (j + 0.5) * pas;
   const polys = solides.map((p) => {
@@ -43,7 +43,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   };
   // ---------------- cases mouillées, reliées à l'entrée
   const eau = new Uint8Array(N), k = new Float32Array(N);
-  for (let i = 0; i < nx; i++) for (let j = 0; j < nr; j++) if (!plein(X(i), R(j))) eau[i * nr + j] = 1;
+  for (let i = 0; i < nx; i++) { if (i % 40 === 0) yield; for (let j = 0; j < nr; j++) if (!plein(X(i), R(j))) eau[i * nr + j] = 1; } // (yield : la main est rendue au navigateur, tete-etale.js)
   const file = [];
   for (let j = 0; j < nr; j++) if (eau[(nx - 1) * nr + j]) { eau[(nx - 1) * nr + j] = 2; file.push((nx - 1) * nr + j); }
   while (file.length) {
@@ -81,6 +81,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   }
   // Cholesky dans l'enveloppe de la bande, puis descente et remontée
   for (let i = 0; i < N; i++) {
+    if (i % 1500 === 0) yield;
     const di = deb[i], bi = i * lb + i;
     for (let j = di; j <= i; j++) {
       const bj = j * lb + j;
@@ -92,6 +93,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   for (let i = 0; i < N; i++) { let s = phi[i]; for (let m = deb[i]; m < i; m++) s -= L[i * lb + i - m] * phi[m]; phi[i] = s / L[i * lb]; }
   for (let i = N - 1; i >= 0; i--) { phi[i] /= L[i * lb]; const p = phi[i]; for (let m = deb[i]; m < i; m++) phi[m] -= L[i * lb + i - m] * p; }
 
+  yield;
   // ---------------- débits : v (fonction de courant), vitesse de chaque case
   const fx = new Float64Array(N), v = new Float32Array(N), ux = new Float32Array(N), ur = new Float32Array(N); // fx : débit entre i et i + 1
   for (let i = 0; i < nx - 1; i++) for (let j = 0; j < nr; j++) { const n = i * nr + j; fx[n] = (j + 0.5) * g(k[n], k[n + nr]) * (phi[n + nr] - phi[n]); }
@@ -142,6 +144,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   const s = duree / (tX(sortie) - tX(entree)), tE = tX(entree); // échelle : duree s de l'entrée à la sortie (tau = 0 à l'entrée)
   for (const o of etages) { o.t0 = (o.t0 - tE) * s; o.t = (o.t - tE) * s; o.v /= s; }
 
+  yield;
   // ---------------- champs, prolongés de quelques cases dans l'acier (interpolation propre au bord)
   const tau = new Float32Array(N), vie = new Float32Array(N), bon = new Uint8Array(N);
   const uPhi = (p) => { let a = 0, b = etages.length - 1; while (a < b) { const m = (a + b) >> 1; if (etages[m].phi <= p) b = m; else a = m + 1; } return Math.exp(lU[a]); };
@@ -170,7 +173,9 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
   };
   for (const { p, a, b } of polys) {
     if (b < x0 || a > x1) continue;
+    yield;
     for (let q = 0; q < p.length; q++) {
+      if (q % 24 === 23) yield;
       let [xa, ra] = p[q], [xb, rb] = p[(q + 1) % p.length];
       const l = Math.hypot(xb - xa, rb - ra);
       if (l < 1e-9) continue;
@@ -188,6 +193,7 @@ export function champEau({ solides, barrages = [], freins = [], x0, x1, rMax, pa
       }
     }
   }
+  yield;
   // ---------------- textures. Demi-flottants (filtrés partout) : tau y est mis en écart à une droite, pour garder sa finesse
   const pente = (etages[etages.length - 1].t - etages[0].t0) / (x1 - x0), tMilieu = (etages[etages.length - 1].t + etages[0].t0) / 2, xMilieu = (x0 + x1) / 2;
   const H = THREE.DataUtils.toHalfFloat, d1 = new Uint16Array(N * 4);
