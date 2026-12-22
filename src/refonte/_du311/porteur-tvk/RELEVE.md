@@ -80,3 +80,6 @@ P382 (-2,671 ; 1,141 ; -0,565), corps vers -Z.
 Aucun boyau dans les listes de la famille : l'audit trouve 0 boyau, 0 bout, donc rien à y prouver. Contrôle fait à la place :
 rayon lancé vers le nez de chaque prise de P328. Deux prises ont peu de place devant elles : `air_graisse_ev_sortie2` (58 mm, un
 poteau) et `pression_P2` (14 cm, la tôle de dessus) ; y prévoir une sortie coudée.
+
+## Retouches au montage (chassis-tvk)
+- P332 posé à y = 0 (`levee` allonge la course) ; platine de P330 posée sur le châssis ; place de P382 (câble d'antenne) revue.

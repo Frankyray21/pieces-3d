@@ -34,3 +34,6 @@ P260 956 px/m, P186 204 px/m.
 - Tracé de la mise à l'air ; boyau de remplissage plus court que les 43,5 po de la liste.
 - Éléments filtrants internes non modélisés ; plaques signalétiques génériques.
 - Coffret de commande (P260 n° 6) dans P260 seule. P252 : boîte simple tant que la famille soupapes manque.
+
+## Retouches au montage (chassis-tvk)
+- P222 : `boyaux6` et `sansAir` remplacent le boyau rép. 6 débranché par celui du montage ; prises `boyau6a`, `boyau6b`.

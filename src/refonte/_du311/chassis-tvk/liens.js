@@ -21,10 +21,10 @@ const L = (c, ou) => (a, b, t, o = {}) => LIENS.push({ id: `${a}>${b}`, a, b, t,
 const paire = (f, a, b, t, o) => { f(a[0], b[0], t, o); f(a[1], b[1], t, o); };
 // --- gros boyaux d'abord : ils prennent la meilleure place
 let l = L('air', 'P222'); l('P274.refoulement', 'P222.boyau6a', 32, { va: 0, vb: 0 }); l('P222.boyau6b', 'P392.entree2', 32, { va: 0, vb: 0 });
-l = L('air', 'P392'); l('P308.sortie', 'P392.boyau3', 32, { va: 0, vb: 0 });
+l = L('air', 'P392'); l('P308.sortie', 'P392.boyau3', 32);
 l = L('air', 'P032'); l('P322.sortieAir', 'P156.airBas', 32, { via: [[1.75, 0.62, 0.62], [2.05, 0.42, 0.80]], va: 0, vb: 0 });
 l = L('p1', 'c'); l('P272.sortie100', 'P350.entree1', 16); l('P350.sortie1', 'P346.P', 16); l('P346.P1', 'P194.P', 12); l('P346.P2', 'P214.P', 12); l('P346.P3', '14.a', 12); l('14.b', 'P192.P', 12); l('14.c', 'P196.P', 12);
-l = L('p2', 'c'); l('P272.sortie74', 'P350.entree2', 16); l('P350.sortie2', 'P190.P', 16);
+l = L('p2', 'c'); l('P272.sortie74', 'P350.entree2', 16, { via: [[-1.9, 0.92, 0.60]] }); l('P350.sortie2', 'P190.P', 16);
 l = L('pd', 'c'); l('P242.pompeRefoulement1', 'P350.arret_A/1', 12); l('P242.pompeRefoulement2', 'P350.arret_A/2', 12); paire(l, ['P350.arret_B/1', 'P350.arret_B/2'], ['P350.pont1', 'P350.pont2'], 12);
 l = L('ret', 'c'); l('P376.T', 'P224.huileEntree', 20); l('P224.huileSortie', 'P378.retour_te', 20); l('P194.T', 'P376.T2', 16); l('P192.T', 'P376.T1', 16); l('P196.T', 'P376.T3', 12); l('P190.T', 'P376.T4', 12); l('P388.T', 'P376.T5', 12);
 l('P214.T', 'P256.refroidisseurHaut', 16); l('P256.refroidisseurBas', 'P378.retour', 16);
@@ -49,10 +49,10 @@ l = L('mat', 'P088'); MAT.forEach(([b, t], i) => l(`c${i + 1}`, b, t));
 l = L('mat', 'P090'); for (let i = 1; i <= 12; i++) l(`m${i + 14}`, `k${i}`, 6);
 // --- pilotage, drains
 l = L('ls', 'c'); l('P194.LS', 'P358.entree3', 6); l('P192.LS', 'P358.entree1', 6); l('P196.LS', 'P358.entree2', 6); l('P388.LS', 'P358.entree4', 6); l('P358.sortie1', 'P386.LS_forage', 6); l('P214.LS', 'P386.LS_translation', 6); l('P386.sortie', 'P252.2a', 6); l('P252.1', 'P208.LS1', 6); l('P252.3', 'P204.selecteur_pompe_1', 6); l('P190.LS', 'P204.selecteur_pompe_2', 6); l('P204.selecteur_pompe_3', 'P208.LS2', 6);
-l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('m5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
+l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16, { va: [0, 1, 0] }); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('m5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
 l = L('rem', 'c'); l('P350.remplissage', 'P378.remplissage', 8);
 // --- eau
-l = L('eau', 'c'); l('P366.versPompe', 'P224.eauEntree', 16); l('P224.eauSortie', 'P222.eauEntree', 16); l('P222.eauSortie', 'P326.entreeEau', 12); l('P326.vers3voies', 'P324.pompe', 8); l('P324.forage', 'P322.entreeEau1', 8); l('P324.lavage', 'P238.alimentation', 8); l('P326.retourMine', 'P366.derivation', 8);
+l = L('eau', 'c'); l('P366.versPompe', 'P224.eauEntree', 16, { via: [[-2.4, 0.86, -0.32]] }); l('P224.eauSortie', 'P222.eauEntree', 16); l('P222.eauSortie', 'P326.entreeEau', 12); l('P326.vers3voies', 'P324.pompe', 8); l('P324.forage', 'P322.entreeEau1', 8); l('P324.lavage', 'P238.alimentation', 8); l('P326.retourMine', 'P366.derivation', 8);
 // --- air de commande, graisse, mesures
 l = L('airp', 'c'); l('P392.air8', 'P270.pilote1', 8); l('P270.decharge1', 'P226.navette_1', 6); l('P270.pilote2', 'P226.v1_P', 6); l('P226.navette_2', 'P282.decharge_milieu/1', 6); l('P282.decharge_milieu/2', 'P282.decharge_gauche', 6); l('P226.v1_A', 'P282.decharge_droite', 6);
 l('P312.sortie', 'P360.air_entree', 6); l('P360.air_regle', 'P360.ev_entree', 6); l('P360.ev_sortie', 'P368.air', 6); l('P360.ev_sortie2', 'P368.air2', 6);

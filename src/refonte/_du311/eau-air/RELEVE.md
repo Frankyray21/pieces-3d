@@ -47,3 +47,6 @@ compresseur. Bouchon posé sur la feuille seule, absent en vue de machine.
 - P326 : second orifice d'admission montré bouché. P338 : gaine de l'électrovanne tournée à l'opposé du moteur.
 - P474 : la plaque d'angle en trait fantôme n'est pas dans la liste, donc absente.
 - Matières et couleurs d'après la désignation et les ensembles déjà faits ; corps de pompe noir, culasse inox.
+
+## Retouches au montage (chassis-tvk)
+- P392 : `boyau3` et `sansAir` remplacent le boyau rép. 3 débranché par celui du montage ; prise `boyau3`.

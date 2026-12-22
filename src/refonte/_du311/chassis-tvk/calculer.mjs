@@ -112,7 +112,7 @@ function decouper(b, pas) {
   const k = Math.max(1, Math.round((3.8 * b.r) / b.seg)); b.kt = k; for (let j = 1; j <= k; j++) { b.p[j].copy(b.a.p).addScaledVector(b.a.d, b.seg * j); b.p[b.n - j].copy(b.b.p).addScaledVector(b.b.d, b.seg * j); b.fixe.add(j); b.fixe.add(b.n - j); }
 }
 // du plus lâche au plus serré : les grandes courbes d'abord, puis l'écart exact aux pièces
-for (const [ech, TOURS, rappel] of [[4.5, 260, 0.03], [2.6, 260, 0.008], [1.5, 380, 0]]) { lot.forEach((b) => { decouper(b, Math.min(0.08, Math.max(0.0135, ech * b.r))); }); assouplir(TOURS, rappel, ech); lot.forEach((b) => { b.c = new THREE.CatmullRomCurve3(b.p.map((p) => p.clone()), false, 'centripetal'); }); }
+for (const [ech, TOURS, rappel] of [[4.5, 200, 0.06], [2.6, 240, 0.025], [1.5, 460, 0]]) { lot.forEach((b) => { decouper(b, Math.min(0.08, Math.max(0.0135, ech * b.r))); }); assouplir(TOURS, rappel, ech); lot.forEach((b) => { b.c = new THREE.CatmullRomCurve3(b.p.map((p) => p.clone()), false, 'centripetal'); }); }
 function assouplir(TOURS, rappel, ech) {
 
 for (let it = 0; it < TOURS; it++) {
@@ -120,14 +120,14 @@ for (let it = 0; it < TOURS; it++) {
   for (const b of lot) {
     if (it % 8 === 0) b.reel = b.p.reduce((x, q, i) => (i ? x + q.distanceTo(b.p[i - 1]) : 0), 0) / b.n;
     const { p, n, r, fixe } = b, seg = Math.min(b.reel, b.seg * 1.04), tm = b.kt, w = rappel * (1 - it / TOURS);
-    for (let i = 2; i <= n - 2; i++) if (!fixe.has(i)) { mm.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).multiplyScalar(1 / 6); p[i].lerp(mm, ech < 2 && it > TOURS - 90 ? 0.5 : 0.8).lerp(b.o[i], w); }
+    for (let i = 2; i <= n - 2; i++) if (!fixe.has(i)) { mm.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(4).sub(p[i - 2]).sub(p[i + 2]).multiplyScalar(1 / 6); p[i].lerp(mm, ech < 2 && it > TOURS - 90 ? 0.7 : 0.8).lerp(b.o[i], w); }
     // points également espacés, départ dans l'axe du raccord
     for (let i = tm + 1; i < n - tm; i++) { mm.copy(p[i + 1]).sub(p[i - 1]); const l2 = mm.lengthSq() || 1e-9; v.copy(p[i - 1]).add(p[i + 1]).multiplyScalar(0.5).sub(p[i]); p[i].addScaledVector(mm, (v.dot(mm) / l2) * 0.6); }
     for (const [c, s, d] of [[tm, 1, b.a.d], [n - tm, -1, b.b.d]]) for (const [j, w2] of [[1, 0.75], [2, 0.4], [3, 0.2]]) { const q = p[c + s * j], u = q.distanceTo(p[c]); q.lerp(mm.copy(p[c]).addScaledVector(d, u), w2 * (it > 20 ? 1 : 0.4)); }
     // longueur réelle des chaînons, puis rayon de courbure minimal
     for (const e of [2, 3, 5, 8, 3, 2]) { if (e > n) continue; const s = seg * 0.97, an = (e * s) / (2 * b.courbe * r); if (an > 1.3) continue; const c0 = 2 * b.courbe * r * Math.sin(an); for (let i = 0; i + e <= n; i++) { v.copy(p[i + e]).sub(p[i]); const l = v.length() || 1e-6; if (l >= c0) continue; const f = fixe.has(i), h = fixe.has(i + e); if (f && h) continue; const q = ((c0 - l) / l) * (f || h ? 0.8 : 0.4); if (!f) p[i].addScaledVector(v, -q); if (!h) p[i + e].addScaledVector(v, q); } }
     for (let i = 1; i < n; i++) if (!fixe.has(i)) {
-      const q = p[i], c = idx(q.x, q.y, q.z); if (c < 0 || proche[c] < 0) continue; const s = ech < 2 && D[c] < r + 0.03 ? exact(q, r + 0.004) : proche[c]; if (s < 0) continue; v.set(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]); const l = v.length() || 1e-5, vise = r + (it < TOURS - 60 ? (r > 0.014 ? 0.010 : 0.006) : 0.0045);
+      const q = p[i], c = idx(q.x, q.y, q.z); if (c < 0 || proche[c] < 0) continue; const s = ech < 2 && D[c] < r + 0.03 ? exact(q, r + 0.004) : proche[c]; if (s < 0) continue; v.set(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]); const l = v.length() || 1e-5, vise = r + (it < TOURS - 60 ? (r > 0.014 ? 0.010 : 0.006) : 0.0035);
       if (l < vise) q.addScaledVector(v, ((vise - l) / l) * 1);
       for (const [k, B2] of CHENILLES.entries()) if (dans(q.x, q.y, q.z, B2)) { const u = [[q.y - (B2[3] + 0.01), 'y', B2[3] + 0.01], [k ? B2[5] - q.z : q.z - B2[4], 'z', k ? B2[5] + 0.005 : B2[4] - 0.005]].sort((x, y) => Math.abs(x[0]) - Math.abs(y[0]))[0]; q[u[1]] += (u[2] - q[u[1]]) * 0.6; }
     }
