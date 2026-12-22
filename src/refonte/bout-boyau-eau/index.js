@@ -146,7 +146,7 @@ function manchon() {
 /** 6. Pare-chocs : gros bourrelet de caoutchouc au nez du manchon. */
 function pareChocs() {
   const { r, h } = PC;
-  return tour(conges([[nezPC, 0.6], [12.5, 0, 0.8], [r - 5, 0, 5.5], [r, h * 0.5, 5.8], [r - 3, h + 1, 3.4], [18.9, h - 1.2, 1], [18.7, 8], [17, 2.95], [nezPC, 2.95], [nezPC, 0.6]], 9), gomme('pare-chocs'), { seg: 96 });
+  return tour(conges([[nezPC, 0.6], [12.5, 0, 0.8], [r - 5, 0, 5.5], [r, h * 0.5, 5.8], [r - 3, h + 1, 3.4], [19.9, h - 1.2, 0.6], [19.1, 8], [17.4, 2.85], [nezPC, 2.85], [nezPC, 0.6]], 9), gomme('pare-chocs'), { seg: 96 });
 }
 const nezPC = 9.4;
 

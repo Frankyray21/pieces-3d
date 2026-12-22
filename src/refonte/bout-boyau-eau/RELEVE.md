@@ -12,3 +12,5 @@ Source unique : photo de la buse fournie par le client (`pages/P01.webp`), prise
 - **Supposé** : boyau de 1 po (donne l'échelle) ; nombre de stries (68 et 104) ; pas du filet (11 1/2 au pouce) ; intérieur
   (passage, pointeau, bras, joint torique) ; réglage (demi-tour, 2,5 mm) ; jet (filet Ø 9 mm, cône de 70°) ; boyau Ø 38 mm de P02,
   montré coupé.
+- **Raccords** : l'audit de P02 signale 1 bout LIBRE : c'est le bout coupé du boyau (amorce de démonstration, tranche et âme visibles) ;
+  la photo ne montre ni sa longueur ni ce qui l'alimente. L'autre bout est pris sur l'embout cannelé.
