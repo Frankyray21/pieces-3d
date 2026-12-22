@@ -1062,6 +1062,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // place, adoucie : voir bandeEau)
   const V_EAU = 1.1, A_EAU = (R.extI + R.intD) * (R.extI - R.intD);
   const V_TIGES = V_EAU * Math.sqrt(1 - (R.intD / R.extI) ** 2); // (bandeEau : la place des tiges, comparée à celle entre les tubes)
+  const DEPASSE = 0.9; // les tiges dépassent du collet d'autant (xCollet, plus bas) : l'eau de la foreuse y est déjà
   const V_PISTON = 0.35; // m/s : l'eau qui avance vers la tête du tube vide pompé (valeur non validée, réglée à l'œil)
   const R_TIGE = R.extI; // alésage des tiges (dessin : R.extI × 1,02)
   const eau = new THREE.Mesh(new THREE.BufferGeometry(), matiereEau());
@@ -2502,7 +2503,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const piston = sq?.eauTiges != null || (k != null && k < 0.86 && TV.g.visible); // tube vide en route : la bille ferme la tête
     // la pompe part : l'eau vive arrive à la bille ou à la bit, puis remonte (eau-front.js) ; ensuite elle est partout
     const xTrou = xVueC - carottier.position.x, demiVue = _v.set(xVueC, 0, 0).applyMatrix4(tout.matrixWorld).distanceTo(camera.position) / camera.projectionMatrix.elements[0];
-    const vient = frontEau.maj(Object.assign(departPompe(sq), { debit, opacite: fluxEau.opacite, dt: Math.min(dt, 1.5 * dtReel), saut: saut0, de: Math.max(xTrou - demiVue, trou.collet - 0.9 - carottier.position.x), a: piston ? xBilleVide() : 0, ferme: piston }));
+    const vient = frontEau.maj(Object.assign(departPompe(sq), { debit, opacite: fluxEau.opacite, dt: Math.min(dt, 1.5 * dtReel), saut: saut0, de: Math.max(xTrou - demiVue, trou.collet - DEPASSE - carottier.position.x), a: piston ? xBilleVide() : 0, ferme: piston }));
     const visEau = vient.force * (1 - e);
     const bleue = true; // bleue partout, en direct et le long des tiges aussi (François, 2026-12-20 : comme la vidéo Fordia)
     const mEau = piston ? (bleue ? eauPistonBleue : eauPiston) : bleue ? eauBleue : eau;
@@ -2528,7 +2529,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // collet (rien au-dessus) et bout loin de l'eau : le collet pendant les trajets, sinon le bout des tiges dessinées
       const collet = trou.collet - carottier.position.x;
       uE.uCollet.value = collet - xP;
-      uE.uLoin.value = collet - 0.9 - xP; // (jusqu'au bout des tiges : l'eau de la foreuse arrive par là ; le retour, lui, déborde au collet)
+      uE.uLoin.value = collet - DEPASSE - xP; // (jusqu'au bout des tiges : l'eau de la foreuse arrive par là ; le retour, lui, déborde au collet)
       if (piston) uE.uVient.value.set(vient.x - xP, -1e6);
     }
     dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau });
@@ -2831,10 +2832,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   function dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau }) {
     const xC = carottier.position.x, sec = uDort.uSec.value, metal = uDort.uMetal.value, haut = -L_TUBE + 0.02;
     const voile = transparence ? 1 : 0.6; // (Transparent éteint : plus pâle, les pièces coupées restent lisibles ; valeur non validée)
-    const a = (1 - e) * (piston ? 1 : 1 - fluxEau.opacite) * voile, vive = piston || xTrou - 1.4 * demiVue < haut ? visEau : 0; // (vue du bas du trou : pas de tiges à remplir)
+    const a = (1 - e) * (1 - bitVue * bitPleine) * (piston ? 1 : 1 - fluxEau.opacite) * voile, vive = piston || xTrou - 1.4 * demiVue < haut ? visEau : 0; // (vue du bas du trou : pas de tiges à remplir)
     uDort.uOpacite.value = a; eauDort.visible = a > 0.004 || vive > 0.004;
     uDort.uVif.value.set(Math.min(vient.x, piston ? xBilleVide() : haut), vive * (transparence ? 1 : 0.85)); uDort.uEclat.value.set(vient.xEclat, vient.eclat);
-    uDort.uBout.value = trou.collet - 0.9 - xC;
+    uDort.uBout.value = trou.collet - DEPASSE - xC;
     eauBleue.material.uniforms.uPlein.value = vive; eauPistonBleue.material.uniforms.uPlein.value = 2; eauPistonBleue.material.uniforms.uNappe.value = transparence ? 0 : 0.5;
     eauDort.material.stencilFuncMask = transparence ? GABARIT_BAS : GABARIT_BAS | GABARIT_PIECES; // (Transparent éteint : pas sur la coupe des pièces)
     // surface de l'eau : horizontale, au bas du collet (le trou descend : l'eau déborderait là)

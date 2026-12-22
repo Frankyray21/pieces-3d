@@ -47,7 +47,7 @@ const IDEES = {
     [0.47, 'Les thrust bearings (roulements) séparent les deux', 'Leurs billes roulent entre ce qui tourne et ce qui ne tourne pas.'],
   ],
   eau: [
-    ['L\'eau de la pompe descend dans les rods (tiges)', 'Suis la goutte : elle va jusqu\'à la bit (couronne).'],
+    ['L\'eau de la pompe descend dans les rods (tiges)', 'Suis la goutte : elle doit traverser la tête.'],
     [0.2, 'Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
     [GOUTTE.entre, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
