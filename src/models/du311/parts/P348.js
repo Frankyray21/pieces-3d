@@ -46,7 +46,7 @@ export default function P348(api) {
   }
   api.part('3', merged(links, 'zinc'), [0, -0.05, 0]);
 
-  // 2 — gaine thermorétractable 1 po rétractée : tube noir suivant la chaîne,
+  // 2 — gaine thermorétractable 1 po rétractée (gaine de chaîne, pas un boyau : bouts ouverts normaux) : tube noir suivant la chaîne,
   // légères ondulations au droit des maillons, bouts arrondis.
   const pts = [];
   for (let k = 0; k <= 24; k++) {

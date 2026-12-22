@@ -116,8 +116,8 @@ export default function P014(api) {
     const n = [Math.sin(a), Math.cos(a), 0];
     put('31', drain(133), [AVANT.reservoir[0] + 0.1778 * n[0], AVANT.reservoir[1] + 0.1778 * n[1], 0.1], n, 0.2);
   }
-  // Pompe à eau (Ø 0.16, axe X) : flanc +Z.
-  put('48', { ...drain(134), w: 0.065, h: 0.03 }, [AVANT.pompe[0], AVANT.pompe[1], AVANT.pompe[2] + 0.08], [0, 0, 1], 0.2);
+  // Pompe à eau (Ø 0.16, axe Z) : flanc +X.
+  put('48', { ...drain(134), w: 0.065, h: 0.03 }, [AVANT.pompe[0] + 0.08, AVANT.pompe[1], AVANT.pompe[2]], [1, 0, 0], 0.2);
 
   // ---------------------------------------------------------------- organes divers
   // 45 — purge de la circulation inverse : face +Z de la purge manuelle 23.

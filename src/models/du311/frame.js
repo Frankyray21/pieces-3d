@@ -16,6 +16,7 @@
 // étiquettes (P014, P020) suivent AVANT.
 import { pourEnsemble, tasser } from './parts/_ensemble.js';
 import { CACHEES } from './parts/_cachees.js';
+import { LR } from './parts/_moteur_surpresseur.js';
 
 const DECK = 0.69;
 
@@ -29,7 +30,8 @@ export const AVANT = {
   banc3: [0.71, 0.99, 0.26], // forage, 6 sections, sur le support 5 (à droite)
   banc1: [1.44, 0.96, 0.48], // forage, 1 section, sur le support 3 (sections le long de X)
   reservoir: [1.6, 0.48, 0], // réservoir d'air 32, Ø 14 po, axe Z, dans le ventre de la poutre
-  pompe: [1.62, DECK + 0.12, 0.02], // pompe à eau 29
+  pompe: [0.9, DECK + 0.12, -0.61], // pompe à eau 29, à gauche sur le pont (page 186), moteur vers l'extérieur
+  brideAir: [1.66, 1.028, 0.404], // bride de la tuyauterie d'air 27 (vers +Z), où se branche le boyau 46 de l'avance
   purge: [1.33, DECK + 0.05, 0.15], // purge manuelle 23
   enrouleurLance: [-0.42, 1.372, 0.6], // enrouleur de lance de lavage 21 (semelle)
   groupe: [-1.08, 1.12, 0.715], // groupe de pompage 9 : axe du moteur, face d'accouplement
@@ -38,6 +40,14 @@ export const AVANT = {
   moteur: [0.515, DECK, -0.38], // moteur 75 HP 31 : milieu du socle
   vanneAir: [-1.3, 1.87, 0.47], // vanne 3 voies de l'admission d'air (25)
 };
+
+/** Mâle -32 posé sur la bride d'air 27 (axe +Y, face de la bride à y = 0, épaulement à y = MALE_BRIDE) : contre-bride serrée par les demi-brides 21. */
+export const MALE_BRIDE = 0.046;
+const maleBride = ({ S }) => S.group(
+  S.plate(0.1, 0.1, 0.016, 'steel', { pos: [0, 0.008, 0], holes: [[0, 0, 0.026]] }),
+  S.nut(0.0699, 0.026, 'zinc', { pos: [0, 0.029, 0] }),
+  S.cyl(0.0305, 0.03, 'zinc', { pos: [0, 0.057, 0], seg: 20 }),
+);
 
 export function P186(api) {
   const { box, cyl, ring, tube, lathe, fitting, gauge, enclosure, valveBank, bolt, boltSet, merged, at, group } = api.S;
@@ -90,7 +100,8 @@ export function P186(api) {
   }
   // 31 — moteur 75 HP du surpresseur, poulie dans le carter de courroies ; 32 — réservoir d'air en travers dans le
   // ventre de la poutre (vues des pages 186 et 392)
-  P('31', at(detail('P390', 0.5), AVANT.moteur, [0, PI, 0]), UP(0.3, -0.35, 1.0));
+  // (courroies tendues jusqu'à la poulie du surpresseur, dans le carter)
+  P('31', at(detail('P390', 0.5, { poulie: { y: AVANT.surpresseur[1] - AVANT.moteur[1], z: AVANT.moteur[2] - AVANT.surpresseur[2], r: LR.sheaveR - 0.008, dx: 0.036 } }), AVANT.moteur, [0, PI, 0]), UP(0.3, -0.35, 1.0));
   P('32', at(detail('P392', 0.5, {}, ['3', '7', '11']), [AVANT.reservoir[0], AVANT.reservoir[1] - 0.19, 0], [0, R90, 0]), UP(0.6, 0, 0.2));
 
   // 16 refroidisseur d'huile, 15 refroidisseur final, 14 té de distribution, 21 enrouleur de lance de lavage
@@ -150,16 +161,19 @@ export function P186(api) {
     at(box(0.3, 0.06, 0.08, 'steel'), [0, 0, 0]),
     ...[-0.1, 0, 0.1].map((x) => at(cyl(0.012, 0.06, 'steel'), [x, 0.06, 0])),
   ).translateX(1.45).translateY(DECK + 0.03).translateZ(-0.13), UP(0.2, 0.1, 1.0));
+  // 27 — fiche P322, en travers au-dessus du réservoir : la vanne et son vérin à gauche, la bride à droite. Sur la bride,
+  // le mâle -32 du boyau 46. Son flexible 9 (vers le coude 7 du réservoir) et ceux des fiches P222 (6) et P392 (3) ne
+  // sont pas dessinés ici : la page 186 ne montre pas leur parcours.
   P('27', group(
-    tube([[1.33, DECK + 0.22, 0.66], [1.55, DECK + 0.22, 0.66], [1.55, DECK + 0.02, 0.66]], 0.03, 'steel', { sharp: true, seg: 4 }),
-    at(box(0.1, 0.1, 0.1, 'red', { r: 0.008 }), [1.44, DECK + 0.22, 0.66]),
+    at(detail('P322', 0.5, {}, ['9']), AVANT.brideAir, [0, -R90, 0]),
+    at(maleBride(api), AVANT.brideAir, [R90, 0, 0]),
   ), UP(0.35, 0.3, 0.6));
   P('34', at(box(0.08, 0.06, 0.06, 'steel', { r: 0.006 }), [1.385, DECK + 0.03, 0.735]), UP(0.4, 0.2, 0.6));
   P('29', group(
     at(cyl(0.08, 0.2, 'blue', { axis: 'x' }), [0, 0, 0]),
     at(cyl(0.09, 0.08, 'darkSteel', { axis: 'x' }), [0.15, 0, 0]),
     at(box(0.3, 0.03, 0.18, 'grey'), [0.05, -0.1, 0]),
-  ).translateX(AVANT.pompe[0]).translateY(AVANT.pompe[1]).translateZ(AVANT.pompe[2]), UP(0.2, 0.25, 0.7));
+  ).translateX(AVANT.pompe[0]).translateY(AVANT.pompe[1]).translateZ(AVANT.pompe[2]).rotateY(R90), UP(0.2, -0.25, 0.7));
   P('28', group(
     at(box(0.08, 0.08, 0.08, 'brass'), [0, 0, 0]),
     at(cyl(0.008, 0.08, 'steel'), [0, 0.07, 0]),
@@ -170,7 +184,7 @@ export function P186(api) {
   // au bout gauche de la marche, enrouleur derrière le stabilisateur), 5 attelage, 8 support de transformateur,
   // 20 porte-fiche de l'enrouleur de câble
   P('12', at(detail('P218', 0.35), [-1.78, 1.12, 0.52]), UP(-0.3, 0.2, 0.9));
-  P('26', at(detail('P318', 0.4), [-1.98, 0.32, -0.69], [0, PI, 0]), [-0.4, 0, -0.5]);
+  P('26', at(detail('P318', 0.4), [-2.11, 0.32, -0.69], [0, PI, 0]), [-0.4, 0, -0.5]);
   // 5 — chape d'attelage : platine boulonnée au bord arrière de la marche, deux oreilles, broche
   P('5', group(
     merged([

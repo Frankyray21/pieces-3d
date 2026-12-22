@@ -2,10 +2,10 @@
 // ASSEMBLY », repère 7 de l'ensemble moteur diesel P242. Caisson soudé (5) en
 // tôle, quatre pattes de fixation percées au pied des joues d'extrémité ; sur
 // le dessus : piquage de remplissage 2 po coiffé du coude 2 po (8), d'où part
-// le boyau de remplissage 2 po × 43 1/2 po (9) vers le goulot déporté (support
-// P242 rep. 12, non dessiné) que ferme le bouchon (1) ; piquage 2 po fermé par
-// la réduction 2 × 3/8 NPT (12) portant le raccord cannelé (13) du boyau
-// d'évent 3/8 × 48 po (2) ; bride annulaire soudée sous la plaque de
+// le boyau de remplissage 2 po × 43 1/2 po (9) vers le goulot déporté (P242
+// rep. 12) que ferme le bouchon (1) ; piquage 2 po fermé par la réduction
+// 2 × 3/8 NPT (12) portant le raccord cannelé (13) du boyau d'évent
+// 3/8 × 48 po (2) ; bride annulaire soudée sous la plaque de
 // visite (4) — joint (6), huit vis 1/4-20 × 1/2 (14) et rondelles plates (15)
 // — qui porte la jauge VDO 0-99 Ω à tube (3), le tube plongeur 3/8 po
 // d'aspiration (7) sous le raccord 3/8 NPT-JIC -06 (11) et le retour
@@ -14,16 +14,22 @@
 // des pattes sur le châssis) ; X le long du réservoir (+X vers la plaque de
 // visite, -X vers le coude de remplissage), Y vers le haut, +Z vers la grande
 // face visible de la page 250. Dessus du réservoir à y = 0.483.
-// Encombrement ≈ 1.07 (X, de -0.70 au bout du boyau 9 à 0.43) × 0.95 (Y,
-// jusqu'au bouchon) × 0.43 (Z) m ; caisson seul 0.813 × 0.483 × 0.432 m.
+// Encombrement ≈ 1.18 (X, de -0.77 au goulot à 0.43) × 0.92 (Y, jusqu'au
+// bouchon) × 1.17 (Z) m ; caisson seul 0.813 × 0.483 × 0.432 m.
 // Cotes : visserie, boyaux (diamètre, longueur) et raccords d'après la liste ;
 // caisson (32 × 19 × 17 po, ≈ 170 L) et positions des piquages estimés d'après
-// les proportions de la page 250 (rien n'est coté). Le goulot et son support
-// (P242 rep. 12) ne sont pas représentés : le boyau 9 et le bouchon 1 sont
-// tracés jusqu'à un goulot supposé à 0.27 m au-delà du bout -X, 0.95 m de haut ;
-// boyaux 2 et 9 sans dessin : tracés estimés, longueurs de la liste.
+// les proportions de la page 250 (rien n'est coté).
+// Goulot : page 242, il est dessiné en travers du réservoir, bouchon du côté de
+// la grande face (+Z), l'axe descendant de 15° vers le boyau, avec un petit tube
+// au dos de sa collerette, lu comme le piquage de l'évent. Le coude 8 sortant
+// vers -X (pages 242 et 250), les deux boyaux tournent donc d'un quart de tour ;
+// NECK est la place où ils ont ensemble leur longueur de liste sans se plier.
+// Sur cette fiche seule, leurs bouts côté goulot restent libres : la pièce qui
+// les reçoit est le repère 12 de P242. Aucun collier ne figure dans la liste.
 
 import { ACC, IN } from './_moteur_surpresseur.js';
+import { boyau } from './_boyaux.js';
+import { mat } from '../../../viewer/materials.js';
 
 const I = (v) => v * IN;
 const L = I(32), H = I(19), W = I(17), T = I(0.1345); // caisson, tôle 10 ga
@@ -31,7 +37,11 @@ const L = I(32), H = I(19), W = I(17), T = I(0.1345); // caisson, tôle 10 ga
 const FILL = [-0.32, 0], VENT = [-0.18, -0.045], COVER = [0.2, -0.02];
 const RC = I(3.75); // rayon extérieur de la plaque de visite (Ø 7 1/2 po)
 const BC = I(3.25); // cercle des vis 1/4-20
-const NECK = [-0.67, 0.95, 0]; // bout du goulot de remplissage déporté (estimé)
+// Goulot déporté : p bout côté boyau 9, u axe vers le bouchon, l longueur jusqu'à la collerette, r rayon du tube ;
+// v bout du piquage d'évent.
+const PENTE = Math.PI / 12, U = [0, Math.sin(PENTE), Math.cos(PENTE)], N = [0, Math.cos(PENTE), -Math.sin(PENTE)];
+const PN = [-0.72, 0.8, 0.73], LN = I(4.4);
+const NECK = { p: PN, u: U, n: N, l: LN, r: I(1), v: PN.map((c, k) => c + U[k] * (LN - I(1.6)) + N[k] * I(1.63)), rv: I(0.2) };
 
 export const TANK250 = { size: [L, H, W], fill: FILL, cover: COVER, neck: NECK };
 
@@ -150,53 +160,50 @@ export default function P250(api) {
   P('13', at(barb, [VENT[0], yB, VENT[1]]), [0, 0.2, 0]);
 
   // ------------------------------------------------------------ 2 — boyau d'évent 3/8 × 48 po
-  // Monte le long du boyau de remplissage jusqu'au goulot, bout libre
-  // recourbé vers le bas (col de cygne) ; longueur de la liste ajustée par la
-  // flèche du tracé.
-  const ventPath = (k) => [
-    [VENT[0], yB + I(0.75), VENT[1]], [VENT[0], yB + I(2.5), VENT[1]], [VENT[0] - 0.08, H + 0.12, VENT[1] - 0.03 - k],
-    [NECK[0] + 0.2, NECK[1] - 0.25, -0.06 - k * 0.5], [NECK[0] + 0.06, NECK[1] - 0.04, -0.06], [NECK[0] + 0.02, NECK[1] + 0.02, -0.06], [NECK[0] - 0.01, NECK[1] - 0.04, -0.06],
-  ];
-  const fit = (mk, len) => {
-    let lo = 0, hi = 0.5;
-    for (let i = 0; i < 30; i++) {
-      const k = (lo + hi) / 2;
-      const c = new THREE.CatmullRomCurve3(mk(k).map((p) => new THREE.Vector3(...p)), false, 'centripetal');
-      if (c.getLength() < len) lo = k; else hi = k;
-    }
-    return mk(lo);
-  };
-  P('2', tube(fit(ventPath, I(48)), I(0.33), 'hose', { ends: 'none', radial: 10, seg: 80 }), [0, 0.12, -0.12]);
+  // Enfilé jusqu'au six-pans du raccord cannelé 13, il monte et rejoint le petit piquage du goulot.
+  const contre = U.map((c) => -c); // sens dans lequel les deux boyaux quittent le goulot
+  const sur = (q, t) => q.map((c, k) => c + U[k] * t);
+  P('2', boyau('P250.2', { p: [VENT[0], yB + I(0.31), VENT[1]], d: [0, 1, 0] }, { p: sur(NECK.v, I(0.9)), d: contre }, I(0.32), {
+    nuA: true, nuB: true, long: I(48), raideur: 0.3,
+    via: [[VENT[0] - 0.02, 0.78, VENT[1] + 0.02], [-0.36, 0.86, 0.16], [-0.62, 0.85, 0.45]],
+  }), [0, 0.12, -0.12]);
 
   // ------------------------------------------------------------ 8 — coude 2 po
-  // Coude coulé : fût Ø 2 3/8 vissé dans le piquage, corps cintré, sortie
-  // vers -X à bourrelet pour le boyau 9.
-  const yF = H + I(1.0);
-  const R8 = od2 / 2;
-  const elbowY = I(2.6); // axe de la sortie, au-dessus du piquage
-  const elbow = merged([
-    lathe([[R8 * 0.6, -I(0.8)], [R8 * 0.97, -I(0.8)], ...thread(R8 * 0.97, -I(0.78), 0, { r1: R8, maxTurns: 6 }).slice(1), [R8 * 1.1, 0], [R8 * 1.1, I(1.0)], [R8 * 0.85, I(1.0)]], 'castIron', { seg: 28 }),
-    tube([[0, I(0.9), 0], [0, elbowY - R8 * 1.2, 0], [-R8 * 0.35, elbowY - R8 * 0.35, 0], [-R8 * 1.2, elbowY, 0], [-R8 * 1.2 - I(1.6), elbowY, 0]], R8 * 1.08, 'castIron', { seg: 24, radial: 20, ends: 'none', tension: 0.2 }),
-    lathe([[R8 * 0.85, 0], [R8 * 1.04, 0], [R8 * 1.1, I(0.25)], [R8 * 0.98, I(0.4)], [R8 * 0.98, I(1.2)], [R8 * 0.85, I(1.2)]], 'castIron', { seg: 28, axis: '-x', pos: [-R8 * 1.2 - I(1.6), elbowY, 0] }),
-  ], 'castIron');
-  P('8', at(elbow, [FILL[0], yF, FILL[1]]), [0, 0.18, 0]);
-  const out8 = [FILL[0] - R8 * 1.2 - I(1.6) - I(0.9), yF + I(2.6), FILL[1]];
+  // Tuyau 2 po coupé d'onglet et soudé (page 250) : fût vissé dans le piquage, sortie droite vers -X.
+  const yF = H + I(1.0), R8 = od2 / 2, yS = yF + I(2.6), xS = FILL[0] - I(4.1);
+  const onglet = [], idx = [], nb = 30;
+  for (let k = 0; k <= nb; k++) {
+    const a = (k / nb) * Math.PI * 2, c = Math.cos(a) * R8, z = Math.sin(a) * R8;
+    onglet.push([c, yF, z], [c, yS + c, z], [c, yS + c, z], [xS - FILL[0], yS + c, z]);
+    if (k) for (const b of [0, 2]) { const p = 4 * (k - 1) + b; idx.push(p, p + 1, p + 5, p, p + 5, p + 4); }
+  }
+  const gC = new THREE.BufferGeometry();
+  gC.setAttribute('position', new THREE.Float32BufferAttribute(onglet.flat(), 3));
+  gC.setIndex(idx);
+  gC.computeVertexNormals();
+  const tuyau = new THREE.Mesh(gC, mat('zinc'));
+  P('8', at(group(
+    tuyau,
+    merged([
+      lathe([[R8 * 0.6, yF - I(0.8)], [R8 * 0.97, yF - I(0.8)], ...thread(R8 * 0.97, yF - I(0.78), yF, { r1: R8, maxTurns: 6 }).slice(1), [R8, yF + 0.001]], 'zinc', { seg: 28 }),
+      weld(Array.from({ length: nb }, (_, k) => { const a = (k / nb) * Math.PI * 2; return [Math.cos(a) * R8, yS + Math.cos(a) * R8, Math.sin(a) * R8]; }), I(0.16), 'zinc', { closed: true }),
+    ], 'zinc'),
+  ), [FILL[0], 0, FILL[1]]), [0, 0.18, 0]);
 
   // ------------------------------------------------------------ 9 — boyau de remplissage 2 po × 43 1/2 po
-  // Enfilé sur la sortie du coude, il s'éloigne vers -X puis remonte au
-  // goulot déporté ; bouts renforcés (bagues de la toile).
+  // Enfilé de 1 1/4 po sur la sortie du coude et sur le goulot.
   const rh = I(1.0) + I(0.25); // Ø ext. 2 1/2 po
-  const fillPath = (k) => [
-    [out8[0] + I(0.5), out8[1], out8[2]], [out8[0] - 0.08, out8[1], out8[2]], [out8[0] - 0.22 - k * 0.3, out8[1] + 0.06, 0.02 + k * 0.4],
-    [NECK[0] + 0.02, NECK[1] - 0.3, 0.01], [NECK[0], NECK[1] - 0.12, 0], [NECK[0], NECK[1] - I(0.5), 0],
-  ];
-  const fp = fit(fillPath, I(43.5));
-  const hoseFill = tube(fp, rh, 'hose', { ends: 'none', radial: 18, seg: 90 });
-  P('9', group(hoseFill), [-0.08, 0.15, 0.12]);
+  P('9', group(
+    boyau('P250.9', { p: [xS + I(1.25), yS, FILL[1]], d: [-1, 0, 0] }, { p: sur(NECK.p, I(1.25)), d: contre }, rh, {
+      nuA: true, nuB: true, long: I(43.5), raideur: 0.5, radial: 18,
+      via: [[-0.6, yS + 0.01, 0.03], [-0.71, yS + 0.05, 0.2], [-0.72, yS + 0.14, 0.45]],
+    }),
+    at(ring(rh, R8 * 0.99, 0.003, 'black', { axis: 'x' }), [xS + I(1.25), yS, FILL[1]]),
+  ), [-0.08, 0.15, 0.12]);
 
   // ------------------------------------------------------------ 1 — bouchon de remplissage
   // Bouchon à baïonnette Ø 3 1/4 po, poignée en pont, chaînette d'attache
-  // repliée ; posé sur le goulot (bout du boyau 9).
+  // repliée ; posé sur la collerette du goulot.
   const cap = group(
     merged([
       lathe([[0, 0], [I(1.45), 0], [I(1.62), I(0.12)], [I(1.62), I(0.55)], [I(1.5), I(0.68)], [0, I(0.7)]], 'black', { seg: 36 }),
@@ -204,7 +211,7 @@ export default function P250(api) {
     ], 'black'),
     merged([lathe([[I(1.2), -I(0.6)], [I(1.3), -I(0.6)], [I(1.3), 0], [I(1.2), 0]], 'zinc', { seg: 28 }), tube([[I(1.62), I(0.3), 0], [I(1.9), I(0.1), 0], [I(2.0), -I(0.5), I(0.2)]], I(0.04), 'zinc', { ends: 'none', radial: 6, seg: 8 })], 'zinc'),
   );
-  P('1', at(cap, [NECK[0], NECK[1], 0]), [0, 0.12, 0]);
+  P('1', at(group(cap), sur(NECK.p, NECK.l), [Math.PI / 2 - PENTE, 0, 0]), [0, 0.05, 0.12]);
 
   return { view: { dir: [0.8, 0.7, 1.2] } };
 }

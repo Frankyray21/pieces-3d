@@ -568,9 +568,10 @@ export function splitFlange(api, dash, code = 61, { material = 'zinc', bolts = t
   const f = j518(dash, code);
   const y0 = f.hc, gap = 0.0008;
   const half = (s) => {
-    const xl = f.L / 2 + f.d * 1.05, zo = f.W / 2 + f.d * 1.05;
+    const xl = f.L / 2 + f.d * 1.05, rc = f.rn + 0.0006;
+    let zo = f.W / 2 + f.d * 1.05;
+    if (zo < gap + rc + 0.002) zo = gap + rc + 0.005; // gros collets (-20 et plus) : la demi-bride en fait le tour
     const sh = new THREE.Shape();
-    const rc = f.rn + 0.0006;
     sh.moveTo(-xl, gap);
     sh.lineTo(-rc, gap);
     for (let i = 1; i < 16; i++) {

@@ -26,10 +26,11 @@
 // d'air (adaptateur 13) vers le bas derrière la culasse centrale.
 // Encombrement ≈ 0.62 (X) × 0.92 (Y) × 0.85 (Z) m.
 import { LR, ACC, IN } from './_moteur_surpresseur.js';
+import { boyau, prise } from './_boyaux.js';
 
 export default function P280(api) {
   const { THREE, S } = api;
-  const { box, cyl, lathe, plate, bolt, washer, torus, hose, gauge, merged, at, group } = S;
+  const { box, cyl, lathe, plate, bolt, washer, torus, merged, at, group } = S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const YP = 0.305, XF = 0.074; // brides de culasse (repère de cylindre)
 
@@ -57,8 +58,9 @@ export default function P280(api) {
       P('23', onCyl(i, at(washer(0.0135, 0.007, 0.0025, 'blackOxide', { axis: 'x' }), [XB + 0.00125, YP, z])), [0.16, ...out(i, 0.08).slice(1)]);
       P('21', onCyl(i, at(bolt(0.5 * IN, 3 * IN, 'blackOxide', { axis: 'x', head: 'socket' }), [XB + 0.0025, YP, z])), [0.22, ...out(i, 0.08).slice(1)]);
     }
-    // 10 — coude 90° ORB/JIC -24 vissé dans la face +X du bloc, embout vers +Y du cylindre.
-    const el = ACC.orient(api, ACC.elbow(S, { a: 24, aType: 'orb' }), [XB, YP, 0.012], [1, 0, 0], [0, 1, 0]);
+    // 10 — coude 90° ORB/JIC -24 vissé dans la face +X du bloc, embout à la verticale (pages 274 et 280).
+    const br = [0, Math.cos(LR.cyl[i].a), -Math.sin(LR.cyl[i].a)];
+    const el = ACC.orient(api, ACC.elbow(S, { a: 24, aType: 'orb' }), [XB, YP, 0.012], [1, 0, 0], br);
     P('10', onCyl(i, el), [0.2, ...out(i, 0.16).slice(1)]);
   }
 
@@ -102,13 +104,13 @@ export default function P280(api) {
   // coudes 12 (vers −X) qui reçoivent les flexibles 19 ; bras +Z : mamelon
   // 18, té 17 dans l'axe, réduction 14 + doigt de gant 2 + thermomètre 3 en
   // bout, adaptateur de sortie 13 sur la branche du té, vers −X.
-  const E3 = 0.012; // engagement d'un filet NPT
+  const E3 = 0.019; // engagement d'un filet NPT 2 po
   const el16 = ACC.pipeElbow(S, 32, { forged: true });
   const A16 = el16.userData.a;
   const XC = tips[1][0] - 0.02 - A16; // axe vertical de la descente
   P('15', ACC.orient(api, ACC.hexBushing(S, 32, 24), [tips[1][0] - 0.02 + 0.006, YP, 0], [1, 0, 0], [0, 1, 0]), [-0.25, 0.08, 0]);
   P('16', ACC.orient(api, el16, [XC, YP, 0], [-1, 0, 0], [0, -1, 0]), [-0.3, 0.05, 0]);
-  const L18 = 0.075;
+  const L18 = 0.051; // mamelon court : la croix se tient à 13 cm sous l'axe du coude 16 (vue de côté, page 280)
   const y18 = YP - A16 + E3;
   P('18', ACC.orient(api, ACC.nipple(S, 32, L18, 'darkSteel', { sch: 80 }), [XC, y18, 0], [0, -1, 0], [1, 0, 0]), [-0.3, -0.02, 0]);
   const cross = ACC.pipeTee(S, 32, { cross: true });
@@ -134,25 +136,27 @@ export default function P280(api) {
   const zB = ZT + A17;
   P('14', ACC.orient(api, ACC.hexBushing(S, 32, 8), [XC, YC, zB], [0, 0, 1], [1, 0, 0]), [-0.3, -0.1, 0.28]);
   P('2', ACC.orient(api, lathe([[0, -0.064], [0.0055, -0.064], [0.0065, -0.06], [0.0065, -0.01], [0.009, -0.006], [0.009, 0], [0.012, 0], [0.012, 0.012], [0.006, 0.016], [0, 0.016]], 'steel', { seg: 16 }), [XC, YC, zB + 0.011], [0, 0, 1], [1, 0, 0]), [-0.3, -0.1, 0.36]);
-  P('3', group(
-    at(cyl(0.004, 0.03, 'steel', { axis: 'z', seg: 10 }), [XC, YC, zB + 0.04]),
-    at(gauge(0.032, { axis: 'z' }), [XC, YC + 0.032, zB + 0.06]),
-  ), [-0.3, -0.1, 0.45]);
+  // 3 — thermomètre à cadran monté par le dos, dans l'axe du doigt de gant (page 280), au ras du flexible 19.
+  P('3', at(group(
+    lathe([[0, -0.012], [0.007, -0.012], [0.007, -0.006], [0.024, -0.006], [0.027, -0.003], [0.027, 0.006], [0.0245, 0.0075], [0.0235, 0.005], [0, 0.005]], 'chrome', { axis: 'z', seg: 28 }),
+    cyl(0.0236, 0.001, 'white', { axis: 'z', seg: 28, pos: [0, 0, 0.0055] }),
+    merged(Array.from({ length: 11 }, (_, i) => { const a = ((-135 + i * 27) * Math.PI) / 180; const m = box(i % 2 ? 0.0006 : 0.0011, i % 2 ? 0.0025 : 0.004, 0.0004, 'black'); return at(m, [Math.sin(a) * 0.0195, Math.cos(a) * 0.0195, 0.0062], [0, 0, -a]); }), 'black'),
+    at(box(0.0011, 0.019, 0.0005, 'red'), [0.004, 0.0052, 0.0066], [0, 0, -0.65]),
+  ), [XC, YC, zB + 0.038]), [-0.3, -0.1, 0.45]);
   P('13', ACC.orient(api, ACC.straight(S, { a: 32, b: 32 }), [XC - A17, YC, ZT], [-1, 0, 0], [0, 1, 0]), [-0.45, -0.1, 0.2]);
 
   // ---------------------------------------------------------------- 19 — flexibles JIC 34 po
-  // Boucles en U à peu près horizontales, à la hauteur des brides : des
-  // raccords 7 des culasses latérales vers −X, au-delà de la croix, puis
-  // retour sur les coudes 12 (bras −Z de la croix pour le cylindre −60°,
-  // bras bas pour le cylindre +60°).
+  // Boucles en U à peu près horizontales, à la hauteur des brides (page 280) : des raccords 7 des culasses latérales
+  // vers −X, au-delà de la croix, puis retour sur les coudes 12 (bras −Z de la croix pour le cylindre −60°, bras bas
+  // pour le cylindre +60°). Écrous tournants vissés sur les cônes JIC -24 ; rayon de courbure du dessin, 5 rayons.
+  const R19 = 0.024, col = (t) => prise([t[0] + 0.036, t[1], t[2]], [-1, 0, 0]);
   [[0, 1], [2, 0]].forEach(([i, k]) => {
-    const a = tips[i], b = elbTips[k];
-    const xm = XC - 0.25;
-    const pts = [
-      a, [a[0] - 0.06, a[1], a[2]], [xm, (a[1] + b[1]) / 2 + 0.02, a[2] * 0.8],
-      [xm - 0.04, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [b[0] - 0.12, b[1], b[2]], [b[0] - 0.05, b[1], b[2]], b,
-    ];
-    P('19', hose(pts, 0.019), [-0.3, 0.05, (i === 0 ? -1 : 1) * 0.2]);
+    const a = tips[i], b = elbTips[k], s = i === 0 ? -1 : 1;
+    P('19', boyau(`P280.19${'ab'[k]}`, col(a), col(b), R19, {
+      raccordA: { adapt: false }, raccordB: { adapt: false }, long: 0.66, courbe: 5.5,
+      via: [[XC - 0.32, a[1] + 0.01, a[2] + s * 0.03], [XC - 0.42, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [XC - 0.32, b[1], b[2] - s * 0.02]],
+      circuit: [`air-refoulement-${i}`, `Air refoulé, cylindre ${i ? '+60°' : '−60°'}`, '7', '12'],
+    }), [-0.3, 0.05, s * 0.2]);
   });
 
   void plate; void merged;
