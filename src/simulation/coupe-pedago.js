@@ -582,6 +582,35 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
 
   // ---------------------------------------------------------------- ce que montre chaque moment
   const vus = {}; // couleurs présentes à l'image (légende)
+  // Légende : une couleur vue (VUE s, en marche) y reste jusqu'à la fin de l'étape, quatre au plus (une seule ligne) ; la cinquième
+  // prend la place d'une couleur partie de l'image, sinon de « fixe » (la légende changeait 78 fois en 20 étapes ; critique du 2026-12-22)
+  // Nouvelle étape : celle d'avant reste écrite NEUVE s, le temps de voir les couleurs de la nouvelle, puis change d'un coup
+  const dite = [], vuesDe = {}, VUE = 0.3, NEUVE = 0.9; // (s ; valeurs non validées, à l'œil)
+  let etapeDite = '', tDite = 0, jouee = false, idee = null, phrase = '';
+  function suivreLegende(etape, dt, arret) {
+    if (etape !== etapeDite) { etapeDite = etape; tDite = 0; jouee = false; for (const c in vuesDe) vuesDe[c] = 0; }
+    if (!arret) jouee = true;
+    else if (!jouee) { dite.length = 0; for (const [c] of LEGENDE) if (vus[c] && dite.length < 4) dite.push(c); return; } // (étape ouverte en pause : ce qu'on voit, rien d'autre)
+    if (tDite < NEUVE && !arret) {
+      tDite += dt;
+      for (const [c] of LEGENDE) if (vus[c]) vuesDe[c] = (vuesDe[c] || 0) + dt;
+      if (dite.length && tDite < NEUVE) return;
+      dite.length = 0; tDite = NEUVE;
+      for (const [c] of LEGENDE) if (vuesDe[c] > 0 && dite.length < 4) dite.push(c);
+      return;
+    }
+    for (const [c] of LEGENDE) {
+      if (!vus[c]) { vuesDe[c] = 0; continue; }
+      if (dite.includes(c) || ((vuesDe[c] = (vuesDe[c] || 0) + dt) < VUE && !arret)) continue;
+      if (dite.length >= 4) {
+        let i = dite.findIndex((x) => !vus[x]);
+        if (i < 0) i = c === 'fixe' ? -1 : dite.indexOf('fixe');
+        if (i < 0) continue;
+        dite.splice(i, 1);
+      }
+      dite.push(c);
+    }
+  }
   let phase = 0, tourneTete = false;
   /** Vue « Tête » : r = résultat de TT.maj ; o : état du cycle. */
   function scenesTete(r, o) {
@@ -823,20 +852,21 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (idee) { elPhrase.textContent = insecable(idee[0]); elPourquoi.textContent = insecable(idee[1]); }
     }
     vus.eau = !o.eclatee && (o.vueT ? o.debit : o.vu) > 0.05; vus.dort = o.vueT ? !!o.r.dort : !!o.dort; vus.boue = !!o.boue && !o.eclatee;
-    if (motFixe.vu || LEGENDE.reduce((q, [c]) => q + (vus[c] ? 1 : 0), 0) > 4) vus.fixe = false; // (déjà écrit à côté du signe ; ou cinq couleurs : une deuxième ligne, qui cachait la bit)
+    if (motFixe.vu) vus.fixe = false; // (déjà écrit à côté du signe)
+    suivreLegende(`${o.chap}|${o.enSeq}`, o.dtReel, !(o.dt > 0));
     let n = 0;
-    for (const [c] of LEGENDE) { const on = actif && !!vus[c]; if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
+    for (const [c] of LEGENDE) { const on = actif && dite.includes(c); if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
     if (elLegende.hidden === n > 0) elLegende.hidden = n === 0;
     if (tourneTete) TT.pedago.tourner(phase); // le temps du rendu (apres)
   }
   /** Juste après le rendu : les pièces de la tête reprennent leur place (noms et mouvements sont calculés sans rotation). */
   function apres() { if (tourneTete) { TT.pedago.tourner(0); tourneTete = false; } }
   /** Places à laisser libres : légende, flèches et signes de l'image (repère des calques des noms). */
-  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b })));
+  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b, trait: 2 })));
   function liberer() {
     for (const v of variantes.values()) v.dispose();
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }
     variantes.clear(); lot.length = 0; nomDe.clear(); mailles.clear();
   }
-  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, get secousse() { return secousse; }, coup, basse };
+  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, /** La phrase montrée et sa ligne du dessous. */ get phrase() { if (vu.idee !== idee) { idee = vu.idee; phrase = idee ? idee.join(' ') : ''; } return phrase; }, get secousse() { return secousse; }, coup, basse };
 }
