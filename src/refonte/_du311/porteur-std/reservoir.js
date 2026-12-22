@@ -2,7 +2,7 @@
 import { S, THREE, G, T, V, PI, fondre, tole, conge, rr, bague, rosace, trousC, soud, prise, PF, bouchonNoye, poser, pastilles, M as MM, lot, boulon, rond } from './base.js';
 import { visCreuse, tz } from '../outils.js';
 // Origine : milieu du dessous. Long selon Z (0,73), large selon X (0,573) ; cote « remplissage » en haut du dessin : z négatif.
-export const RZ = { L: 0.73, l: 0.573, h: 0.307, pose: [-2.335, 0.925, 0] };
+export const RZ = { L: 0.73, l: 0.573, h: 0.307, pose: [-1.6, 0.785, -0.037] };
 const E = 504, xx = (p) => (p - 411.5) / E, zz = (p) => (p - 1431) / E, H = RZ.h;
 const JA = [xx(315), zz(1279.5)];
 /** P226 : disque de caoutchouc percé, cinq douilles taraudées noyées. Ø 0,112, épaisseur 0,0255. */

@@ -181,7 +181,7 @@ export function essieu(sens, { e = false, tourillon = false } = {}) {
     // trompette : poutre à coins ronds sous la bride du châssis, puis bride de moyeu
     o.push(hss([0, 0, s * 0.42], [0, 0, s * 0.7], 0.165, 0.172, F, { r: 0.04 }));
     o.push(S.lathe([[0, s * 0.7], [0.1, s * 0.7], [0.1, s * 0.72], [0.14, s * 0.735], [0.19, s * 0.745], [0.19, s * 0.775], [0.15, s * 0.785], [0.135, s * (ZE + ZV - 0.028)], [0, s * (ZE + ZV - 0.028)]], F, { axis: 'z', seg: sg }));
-    o.push(PF(S.lathe([[0, -0.02], [0.013, -0.02], [0.013, 0], [0.0075, 0], [0.007, -0.003], [0, -0.003]], F, { seg: 16 }), PORTS_ESSIEU[s > 0 ? 0 : 1], [0, 1, 0]));
+    for (const dx of [-0.02, 0.02]) o.push(PF(S.lathe([[0, -0.02], [0.013, -0.02], [0.013, 0], [0.0075, 0], [0.007, -0.003], [0, -0.003]], F, { seg: 16 }), [dx, 0.166, s * 0.196], [0, 1, 0]));
   }
   // bouchons de remplissage et de niveau
   o.push(PF(bouchon(12), [-0.166, 0.02, 0.04], [-1, 0, 0]), PF(bouchon(12), [0, -0.162, 0], [0, -1, 0]));

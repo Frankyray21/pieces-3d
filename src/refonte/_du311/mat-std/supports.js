@@ -79,10 +79,10 @@ export function P100(api, { ensemble: e = false } = {}) {
 }
 
 // ---------------------------------------------------------------- rampe de levage (P076)
-/** Deux blocs identiques, l'un au-dessus de l'autre comme sur la planche. Origine : dessous du bloc du bas, milieu ; corne du côté −X. */
-export function P076(api, { ensemble: e = false } = {}) {
+/** Deux blocs identiques, l'un au-dessus de l'autre comme sur la planche (ecart : hauteur entre les deux, 1,632 dans le carrousel). Origine : dessous du bloc du bas, milieu ; corne du côté −X. */
+export function P076(api, { ensemble: e = false, ecart = 0.15 } = {}) {
   alleger(e); const p = poseur(api), n = e ? 8 : 20, b = e ? 0 : 0.0016, H = 0.065;
-  [0, 1].forEach((i) => { const y0 = i * 0.15, up = i ? 1 : -1; // bloc du bas : vis posées par le dessus ; bloc du haut : par le dessous
+  [0, 1].forEach((i) => { const y0 = i * ecart, up = i ? 1 : -1; // bloc du bas : vis posées par le dessus ; bloc du haut : par le dessous
     const c = [[-0.045, 0], [0.045, 0]]; for (let k = 0; k <= n; k++) { const t = (k / n) * (PI / 2); c.push([0.045 - Math.sin(t) * 0.075, 0.048 - Math.cos(t) * 0.044]); } c.push([-0.045, 0.048]);
     p('1', [ty(rr(0.058, 0.09, 0.008), H, R, { y: y0 + H / 2, bevel: b, trous: [[0, -0.022, 0.0102], [0, 0.022, 0.0102]] }), tx(c.map(([z, y]) => [z, y + y0 + H - 0.0005]), 0.0075, R, { x: -0.025, bevel: e ? 0 : 0.0008 }), ...(e ? [] : [soud([[-0.0205, y0 + H, -0.04], [-0.0205, y0 + H, 0.04]], 0.005)])], [0, i ? 0.05 : -0.05, 0], i);
     [-0.022, 0.022].forEach((z, j) => { const w = boulon([0, i ? y0 : y0 + H, z], [0, up, 0], 0.0191, 0.0889, { e }); p('2', w.vis, [0, (i ? -0.02 : 0.06), 0], i * 2 + j); p('3', w.rond, [0, i ? 0.0 : 0.03, 0], i * 2 + j); });

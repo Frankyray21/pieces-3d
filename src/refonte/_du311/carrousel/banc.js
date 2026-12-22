@@ -82,7 +82,7 @@ function P140(api, o = {}) {
   const A = atelier(api, o), lg = etat.leger, yv = 0.152, zv = -0.034, W = 0.338, xm = XB + EP, haut = [0, 0.32, 0];
   // 1 : étrier en U ; ailes vers l'avant, plaque percée pour le distributeur (jours de réglage et lumières de refroidissement)
   { const t = EP, x0 = XB + t / 2, x1 = 0.0725, fz = fixations(N).map((q) => inv(q)), tr = [];
-    if (!lg) { for (let i = 0; i < 4; i++) tr.push(obl(-0.12, 0.088 + i * 0.043, 0.046, 0.0085)); for (const [z, y] of [[0.0, 0.235], [0.036, 0.21], [-0.03, 0.18], [0.03, 0.163], [-0.004, 0.147], [0.045, 0.132], [0.012, 0.11], [-0.032, 0.1], [0.05, 0.085], [0.0, 0.07]]) tr.push([z, y, 0.0092]); for (const [, y, z] of fz) tr.push([z + zv, y + yv, 0.0048]); }
+    { for (let i = 0; i < 4; i++) tr.push(obl(-0.12, 0.088 + i * 0.043, 0.046, 0.0085)); for (const [z, y] of [[0.0, 0.235], [0.036, 0.21], [-0.03, 0.18], [0.03, 0.163], [-0.004, 0.147], [0.045, 0.132], [0.012, 0.11], [-0.032, 0.1], [0.05, 0.085], [0.0, 0.07]]) tr.push([z, y, 0.0092]); if (!lg) for (const [, y, z] of fz) tr.push([z + zv, y + yv, 0.0048]); }
     const p = [plis([[x1, HE - t / 2], [x0, HE - t / 2], [x0, HE - 0.05]], t, W, 0, 0.014), plis([[x0, 0.05], [x0, t / 2], [x1, t / 2]], t, W, 0, 0.014), tx([[-W / 2, 0.0499], [W / 2, 0.0499], [W / 2, HE - 0.0499], [-W / 2, HE - 0.0499]], t, R, { x: x0, trous: tr, bevel: lg ? 0 : 0.0005 })];
     if (!lg) for (const [x, z] of FIXB) p.push(S.cyl(0.0068, 0.0004, 'black', { seg: 16, pos: [x, t + 0.0001, z] }));
     A('1', p, [-0.12, 0, 0]); }
@@ -104,7 +104,7 @@ function P140(api, o = {}) {
   const yb = YP + 0.0016, b9 = [-0.185, 0.185].flatMap((u) => [-0.1185, 0.1185].map((z) => visser(0.0064, 0.0127, [XC + u, yb, z], [0, 1, 0], 0.0014)));
   A.n('9', b9.map((x) => x.v), [0, 0.36, 0]); A.n('16', b9.map((x) => x.w), [0, 0.34, 0]);
   { const x0 = -0.036, x1 = 0.372, zc = 0.1785, y0 = YP, y1 = YP + 0.186, t = 0.0032, m = (x0 + x1) / 2, p = [];
-    p.push(ty(conge([[x0, -zc], [x1, -zc], [x1, zc], [x0, zc]].reverse().map((q) => [...q, 0.003]), 0, 3), t, R, { y: y1 - t / 2, trous: lg ? [] : [obl(m, 0, 0.17, 0.056), obl(x0 + 0.05, 0, 0.085, 0.0105, true), obl(x1 - 0.05, 0, 0.085, 0.0105, true)] }));
+    p.push(ty(conge([[x0, -zc], [x1, -zc], [x1, zc], [x0, zc]].reverse().map((q) => [...q, 0.003]), 0, 3), t, R, { y: y1 - t / 2, trous: [obl(m, 0, 0.17, 0.056), obl(x0 + 0.05, 0, 0.085, 0.0105, true), obl(x1 - 0.05, 0, 0.085, 0.0105, true)] }));
     for (const s of [-1, 1]) p.push(tz([[x0, y0 + t], [x1, y0 + t], [x1, y1 - t], [x0, y1 - t]], t, R, { z: s * (zc - t / 2), trous: [obl(m, (y0 + y1) / 2 + 0.01, 0.205, 0.0375)] }), ty(conge([[x0, zc - t], [x1, zc - t], [x1, zc + 0.024, 0.014], [x1 - 0.05, zc + 0.024, 0.01], [x1 - 0.062, zc + 0.004, 0.004], [x0 + 0.062, zc + 0.004, 0.004], [x0 + 0.05, zc + 0.024, 0.01], [x0, zc + 0.024, 0.014]].map(([a, b, r]) => [a, s * b, r || 0]), 0, 4), t, R, { y: y0 + t / 2 }));
     p.push(tx([[-zc + t, y0 + 0.001], [zc - t, y0 + 0.001], [zc - t, y1 - t], [-zc + t, y1 - t]], t, R, { x: x0 + t / 2, trous: [obl(0, (y0 + y1) / 2 + 0.01, 0.15, 0.0375)] }));
     A('4', p, [0, 0.62, 0]);
