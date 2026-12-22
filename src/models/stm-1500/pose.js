@@ -11,8 +11,8 @@
 // — câble du treuil refait dans la pose : du guide-câble du treuil (P042) au réa bas, réa haut, rouleau du guide de
 //   tiges ;
 // — jambes UM-064-400D (page 1.10), d'un ancrage du traîneau à un ancrage de la poutre, en repère 14 de P010 ;
-// — boyaux de la foreuse tendus entre deux corps (userData.skin de drill.js) : tracé refait, chaque bout suit son
-//   corps, la partie libre passe de l'un à l'autre.
+// — boyaux de la foreuse tendus entre deux corps (userData.branche de drill.js, ou userData.skin) : raccords posés avec
+//   leur corps, tracé refait entre les deux ; boyaux du moteur du treuil rebranchés quand le treuil est avancé.
 // Les pièces gardent leurs repères (sélection, liste, contrôle des quantités) : seule leur position change.
 //
 // Usage, dans le builder P010 d'une unité (src/models/<unité>/index.js) :
@@ -27,6 +27,7 @@ import * as THREE from 'three';
 import { resolve, pose, REST } from './rig.js';
 import { MECA } from './drill.js';
 import { cableGuide, tangente, arcPts } from './winch.js';
+import { boyauBranche } from './boyaux-machine.js';
 import REFS from './refs.js';
 
 const DEG = Math.PI / 180;
@@ -112,9 +113,10 @@ export function foreusePosee(api, builders, reglages = {}) {
   racine.updateMatrixWorld(true);
   const repos = new Map();
   racine.traverse((o) => repos.set(o, o.matrixWorld.clone()));
-  const cables = [], peaux = [];
+  const cables = [], peaux = [], branches = [];
   racine.traverse((o) => {
-    if (o.userData.skin) (o.userData.skin.a === 'Cable' ? cables : peaux).push(o);
+    if (o.userData.branche) branches.push(o);
+    else if (o.userData.skin) (o.userData.skin.a === 'Cable' ? cables : peaux).push(o);
   });
   const ordre = [];
   racine.traverse((o) => { if (o !== racine && o.userData.body && J.has(o.userData.body)) ordre.push(o); });
@@ -130,6 +132,8 @@ export function foreusePosee(api, builders, reglages = {}) {
 
   // Boyaux entre deux corps : ligne centrale refaite, bouts rigides avec leur corps, partie libre interpolée.
   for (const t of peaux) refaireBoyau(t, J, repos.get(t));
+  // Boyaux branchés (boyaux-machine.js) : raccords posés avec leur corps, courbe refaite entre les deux.
+  for (const t of branches) refaireBranche(t, J, (v.treuilAvance || 0) > 0.01);
   // Câble du treuil : recalculé dans la pose.
   for (const c of cables) refaireCable(c, J, rallonge, v.treuilAvance || 0);
 
@@ -270,6 +274,23 @@ function refaireBoyau(t, J, Mrepos) {
     e.geometry = geo;
   }
   retuber(t, pts);
+}
+
+/**
+ * Boyau branché (userData.branche) refait dans la pose : chaque prise et chaque point de passage suit son corps, puis le
+ * boyau est retracé, sans pli. glisse : treuil avancé sous le support (autres coudes, autre chemin s'il y en a un).
+ */
+function refaireBranche(t, J, glisse) {
+  t.updateMatrixWorld(true);
+  const b = { ...t.userData.branche, ...((glisse && t.userData.branche.glisse) || {}) };
+  const inv = new THREE.Matrix4().copy(t.matrixWorld).invert();
+  const M = (c) => inv.clone().multiply(J.get(c || 'Traineau') || new THREE.Matrix4());
+  const bout = (q) => ({ ...q, p: new THREE.Vector3(...q.p).applyMatrix4(M(q.corps)), d: new THREE.Vector3(...q.d).transformDirection(M(q.corps)), vers: q.vers ? new THREE.Vector3(...q.vers).transformDirection(M(q.corps)) : null });
+  const via = b.via.map(([x, y, z, c]) => new THREE.Vector3(x, y, z).applyMatrix4(M(c)));
+  const n = boyauBranche(bout(b.A), bout(b.B), b.r, { via, long: b.long, mat: b.mat, matRaccord: b.matRaccord, radial: b.radial });
+  t.geometry.dispose(); t.geometry = n.geometry;
+  const e = t.children.find((c) => c.userData.isTubeEnds);
+  if (e) { e.geometry.dispose(); e.geometry = n.children[0].geometry; }
 }
 
 /**

@@ -11,6 +11,8 @@
 // ras du plancher (couleurs par sommet, matière propre à ces boyaux : la matière commune « hose » ne change pas).
 import * as THREE from 'three';
 import { tirage, spirale, spiraleMat } from '../cubex5200-2500/boyau-reel.js';
+import { raccord } from '../../refonte/_commun/raccords.js';
+import { fondu } from './boyaux-machine.js';
 
 const PAS = 0.02; // échantillonnage des tracés (m)
 const GARDE = 0.002; // jeu entre le boyau et le plancher
@@ -68,22 +70,37 @@ class Pile {
  * coudes : tours de lissage des coudes au sol (moins : le tracé serre de plus près celui qui contourne une pièce) ; mou :
  * ampleur de l'ondulation (1 par défaut) ;
  * libre : le dernier bout n'est pas un raccord mais traîne au sol (il se pose comme le reste) ;
+ * tenir : { p, d, l, net } tronçon tenu droit (raccord de cloison) ; net(point) vrai : tracé à garder presque tel quel ;
  * soi : le boyau est lové, il repose aussi sur ses propres tours (points posés plus de 40 cm avant lui).
  */
-function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260, soi = false } = {}) {
+function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260, soi = false, tenir = null } = {}) {
   const ech = echantillonner(pts), n = ech.length;
   const P = new Float64Array(n * 3), Q = new Float64Array(n * 3);
   ech.forEach((q, k) => q.toArray(P, k * 3));
   const s = new Float64Array(n);
   for (let k = 1; k < n; k++) s[k] = s[k - 1] + ech[k].distanceTo(ech[k - 1]);
-  const L = s[n - 1], tenu = (k) => s[k] <= fixe || (!libre && s[k] >= L - fixe);
+  // Bout droit dans l'axe du raccord jusqu'au bout de la douille (7 rayons) : le boyau tourne après, jamais dedans.
+  const tete = Math.max(fixe, 6.9 * r), dA = pts[1].clone().sub(pts[0]).normalize(), dB = pts[pts.length - 2].clone().sub(pts[pts.length - 1]).normalize();
+  // tenir { p, d, l } : tronçon tenu droit sur l'axe (p, d) à ± l (union de cloison d'une plaque à raccords).
+  const pris = new Set();
+  if (tenir) ech.forEach((q, k) => { const v = q.clone().sub(tenir.p), u = v.dot(tenir.d); if (Math.abs(u) <= tenir.l && v.addScaledVector(tenir.d, -u).length() < 0.05) { q.copy(tenir.p).addScaledVector(tenir.d, u); pris.add(k); } });
+  const L = s[n - 1], tenu = (k) => s[k] <= tete || (!libre && s[k] >= L - tete) || pris.has(k);
+  for (let k = 1; k < n - 1; k++) {
+    if (s[k] <= tete) ech[k].copy(pts[0]).addScaledVector(dA, s[k]);
+    else if (!libre && s[k] >= L - tete) ech[k].copy(pts[pts.length - 1]).addScaledVector(dB, L - s[k]);
+    ech[k].toArray(P, k * 3);
+  }
   const bas = r + GARDE;
   const sol = ech.map((q, k) => !tenu(k) && q.y < r + 0.06);
+  // tenir.net(q) : tracé déjà courbe à cet endroit (demi-tour), lissé dix fois moins que le reste, qui l'écraserait.
+  const net = new Set(); if (tenir?.net) ech.forEach((q, k) => { if (tenir.net(q)) net.add(k); });
+  let passe = 0;
   const lisser = (tours, cond) => {
     for (let t = 0; t < tours; t++) {
+      passe++;
       Q.set(P);
       for (let k = 1; k < n - 1; k++) {
-        if (tenu(k) || (cond && !cond(k))) continue;
+        if (tenu(k) || (cond && !cond(k)) || (passe % 10 && net.has(k))) continue;
         for (let c = 0; c < 3; c++) { const i = k * 3 + c; P[i] = 0.5 * Q[i] + 0.25 * (Q[i - 3] + Q[i + 3]); }
         if (P[k * 3 + 1] < bas) P[k * 3 + 1] = bas;
       }
@@ -124,8 +141,60 @@ function poser(pts, r, pile, { mou = 1, fixe = 0.08, libre = false, coudes = 260
       }
     }
   }
+  sortir(P, n, r, tenu, 1); if (!libre) sortir(P, n, r, tenu, -1);
+  deplier(P, n, r, tenu, bas);
   pile.ajouter(P, n, r);
   return Array.from({ length: n }, (_, k) => new THREE.Vector3(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]));
+}
+
+/** Bout libre, posé au sol : droit sur la longueur de l'embout, sinon le boyau lové perce sa douille ; elle repose au sol. */
+function boutDroit(pts, r) {
+  const n = pts.length, m = Math.ceil((8 * r) / PAS), c = n - 1 - m;
+  if (c < 4) return;
+  const t = pts[c].clone().sub(pts[c - 3]).normalize(), E = pts[c].clone().addScaledVector(t, m * PAS);
+  E.y = Math.max(pts[c].y, 1.45 * r + GARDE);
+  for (let j = 1; j <= m; j++) pts[c + j].copy(pts[c]).lerp(E, j / m);
+}
+
+/** Quitte la douille dans l'axe : cubique entre le bout tenu et le boyau 18 rayons plus loin (sens 1 : départ, -1 : arrivée). */
+function sortir(P, n, r, tenu, sens) {
+  let i = sens > 0 ? 0 : n - 1; while (i > 0 && i < n - 1 && tenu(i + sens)) i += sens;
+  if (sens > 0 && i === 0) i = 1; if (sens < 0 && i === n - 1) i = n - 2;
+  const W = Math.min(Math.floor(n / 3), Math.max(6, Math.round((18 * r) / PAS))), f = i + sens * W;
+  if (f < 4 || f > n - 5) return;
+  const g = (k) => new THREE.Vector3(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
+  const a = g(i), b = g(f), da = a.clone().sub(g(i - sens)).normalize(), db = g(f + 3 * sens).sub(g(f - 3 * sens)).normalize();
+  // Longueur des tangentes : celle d'un arc de cercle qui tourne du même angle (virage régulier, sans pointe au départ).
+  const th = Math.max(0.2, da.angleTo(db)), L = a.distanceTo(b) * Math.min(1.6, (2 * Math.tan(th / 4)) / Math.sin(th / 2));
+  for (let k = 1; k < W; k++) {
+    const t = k / W, t2 = t * t, t3 = t2 * t, j = (i + sens * k) * 3;
+    a.clone().multiplyScalar(2 * t3 - 3 * t2 + 1).addScaledVector(da, (t3 - 2 * t2 + t) * L).addScaledVector(b, 3 * t2 - 2 * t3).addScaledVector(db, (t3 - t2) * L).toArray(P, j);
+    if (P[j + 1] < r + GARDE) P[j + 1] = r + GARDE;
+  }
+}
+
+/**
+ * Efface les plis : là où la courbe serre plus de 6,5 rayons, les points voisins prennent la forme d'une poutre qui fléchit
+ * (différences quatrièmes), encastrée dans l'axe du raccord quand il est proche.
+ */
+function deplier(P, n, r, tenu, bas) {
+  const lim = Math.min(0.5, PAS / (6.5 * r)), a = new THREE.Vector3(), b = new THREE.Vector3();
+  const m = Math.max(5, Math.round((9 * r) / PAS));
+  for (let t = 0; t < 500; t++) {
+    let plis = 0;
+    for (let k = 1; k < n - 1; k++) {
+      const i = k * 3;
+      a.set(P[i] - P[i - 3], P[i + 1] - P[i - 2], P[i + 2] - P[i - 1]); b.set(P[i + 3] - P[i], P[i + 4] - P[i + 1], P[i + 5] - P[i + 2]);
+      if (a.angleTo(b) < lim) continue;
+      plis++;
+      for (let j = Math.max(2, k - m); j <= Math.min(n - 3, k + m); j++) {
+        if (tenu(j)) continue;
+        for (let c = 0; c < 3; c++) { const q = j * 3 + c; P[q] += 0.85 * ((4 * (P[q - 3] + P[q + 3]) - P[q - 6] - P[q + 6]) / 6 - P[q]); }
+        if (P[j * 3 + 1] < bas) P[j * 3 + 1] = bas;
+      }
+    }
+    if (!plis) break;
+  }
 }
 
 /** Routeur de boyaux : chaque boyau est posé par-dessus les précédents. */
@@ -145,10 +214,23 @@ export function routeur(api) {
   /** Boyau suivant un tracé complet (points d'un bout à l'autre). */
   const suivre = (trace, r, options) => {
     const pts = poser(trace, r, pile, options);
+    if (options?.libre) boutDroit(pts, r);
     const L = pts.length * PAS;
-    // Un point de courbe tous les 4 cm : assez pour le tracé, la courbe reste lisse.
-    const pc = pts.filter((_, k) => k % 2 === 0 || k === pts.length - 1);
-    const t = tube(pc.map((q) => q.toArray()), r, 'hose', { seg: Math.ceil(L / (r < 0.012 ? 0.025 : 0.03)), radial: r < 0.012 ? 12 : 18 });
+    // Embouts : écrou tournant vissé sur le raccord de la pièce, col, douille sertie où entre le boyau (outil commun).
+    // options.serti = [début, fin] : le coupleur de la pièce porte déjà la douille du boyau (coupleur(), console-arriere.js),
+    // le boyau y entre de 8 mm, sans second embout à la suite.
+    const n = pts.length, axe = (i, j) => pts[j].clone().sub(pts[i]).normalize();
+    const [a, b] = [[0, 4], [n - 1, n - 5]].map(([i, j], k) => {
+      const d = axe(i, j);
+      return options?.serti?.[k] ? { objet: null, p: pts[i].clone().addScaledVector(d, -0.008), d } : raccord({ p: pts[i].clone().addScaledVector(d, -0.35 * r), d }, r, { adapt: false });
+    });
+    // Un point de courbe tous les 4 cm (2 cm près des bouts, où le boyau tourne le plus) : la courbe reste lisse. Le boyau
+    // commence dans ses douilles.
+    const dedans = (q, k) => (k < 12 && q.clone().sub(a.p).dot(a.d) < 0.012) || (k > n - 13 && q.clone().sub(b.p).dot(b.d) < 0.012);
+    const pc = [a.p, ...pts.filter((q, k) => (k % 2 === 0 || k < 24 || k > n - 25) && !dedans(q, k)), b.p];
+    const t = tube(pc.map((q) => q.toArray()), r, 'hose', { seg: Math.ceil(L / (r < 0.012 ? 0.025 : 0.03)), radial: r < 0.012 ? 12 : 18, ends: 'none' });
+    const embouts = [a.objet, b.objet].filter(Boolean);
+    if (embouts.length) { const e = fondu(...embouts); e.userData.isTubeEnds = true; t.add(e); }
     t.userData.hose = { pts, r };
     return t;
   };
