@@ -369,9 +369,9 @@ void main() {
  * Eau de la vue « Tête ». cotes : voir vuidesTete ; basse : téléphone (grille plus grosse, moins de pas dans l'épaisseur).
  * Rend { groupe (à mettre dans la tête), maj(etat), etapes, front(), champ, liberer() }.
  */
-export function creerEauTete({ cotes, basse = false }) {
+export function* construireEauTete({ cotes, basse = false }) { // (générateur : construction étalée, tete-etale.js)
   const { D } = cotes, V = vuidesTete(cotes);
-  const F = champEau({
+  const F = yield* champEau({
     ...V, x0: -0.7 * D, x1: cotes.lance + 1.3 * D, rMax: cotes.rLogement + 0.035 * D, pas: D / (basse ? 46 : 62),
     entree: cotes.lance + 0.7 * D, sortie: -0.3 * D, duree: DUREE,
   });

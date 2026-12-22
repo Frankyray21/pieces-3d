@@ -718,6 +718,7 @@ function monter(app, id, options, relancer) {
   // ---------------------------------------------------------------- affichage de l'étape
 
   let etapeAff = -1;
+  const jaugeAff = { p: '', etape: -1 };
   // Question du quiz, défi ou bilan à l'écran : la voix laisse l'étape (elle lit la question ou la situation), et l'étape
   // qui vient est lue une fois la carte fermée.
   let carteOuverte = false, etapeADire = false;
@@ -958,8 +959,11 @@ function monter(app, id, options, relancer) {
     majConsigne();
     majParole();
     direIdee();
-    boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
-    $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;
+    if (p.toFixed(3) !== jaugeAff.p || etapeAff !== jaugeAff.etape) { // (écrite seulement quand elle change)
+      jaugeAff.p = p.toFixed(3); jaugeAff.etape = etapeAff;
+      boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${jaugeAff.p})`);
+      $('#etJauge').style.transform = `scaleX(${jaugeAff.p})`;
+    }
     tHud -= dt;
     if (tHud <= 0) { tHud = 0.25; majMesures(); if (sons.actif && m.suivre) oreille.machine = m.suivre(); }
   });

@@ -31,7 +31,8 @@ import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
 import { creerEauDort, creerPetitesFleches, marquerPieces, GABARIT_PIECES } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
 import { creerFront, creerPas, ARRET_POMPE, pompeQuiArrete } from './eau-front.js'; // (la pompe part : l'eau arrive, puis la pièce bouge)
 import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
-import { lancerProgrammes, prechauffer, preparerArrivees, programmesPrets } from './prechauffe.js';
+import { envoyerFormes, lancerProgrammes, prechauffer, prechaufferObjets, preparerArrivees, programmesPrets } from './prechauffe.js';
+import { ATTENDRE, etaler } from './tete-etale.js'; // (gros travaux par petits morceaux, quand rien d'autre ne presse)
 // coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
 import { ECART_U, avanceReglage, ecrouDesserre, DEPART_U } from './coupe-coups.js'; // (écart, roulements)
 import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
@@ -55,6 +56,7 @@ import { creerCerne } from './coupe-cerne.js';
 import { creerNoms, bordsCylindre, ancreDouble, dansPhrase, deuxLangues, lierNoms } from './coupe-noms.js';
 import { citer, creerMarque, ROLES_TETE } from './noms-phrase.js';
 import { creerVisee, pieceTrou, piecesDuNom } from './coupe-visee.js'; // (le point d'un nom : sur sa pièce, vue de la caméra)
+import { rangerTout } from './coupe-rayon.js';
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { creerCable } from './coupe-cable.js';
 import { COLLET, FREIN, PROF_SEQUENCE, T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, cadrerSuivi, creerTrou, dureeTrajet, fuiteBit, glisser, hauteurVue, passageCollet, presenterEnsembles, retardCamera, sortirInterieur } from './coupe-trajet.js';
@@ -68,8 +70,9 @@ import { creerLever } from './coupe-lever.js'; // (« Lever », vue « Bit » ou
 import { creerPoudre } from './coupe-poudre.js'; // (« Bit » entière : la poudre de roc sort avec l'eau)
 import { creerOrientation } from './coupe-orientation.js';
 import { imageDeCoupe } from './coupe-image.js';
-import { creerFinesse, creerRepos, refaireReflets, surContexte } from './coupe-fluide.js';
+import { creerFinesse, creerNettete, creerRepos, refaireReflets, surContexte } from './coupe-fluide.js';
 import { creerCadence, creerMarques } from './coupe-reperes.js';
+import { placer, placerVus } from './coupe-places.js';
 import { creerOmbre, menue } from './coupe-ombre.js';
 
 // Dimensions en mm (série Q à câble) : trou, tube extérieur, tube intérieur, carotte.
@@ -552,8 +555,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const PR_COUPE = Math.min(typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, qualite?.dpr || 2);
   // fluidité (coupe-fluide.js) : plus rien n'est redessiné en pause ; coupe agrandie trop lente : un cran de finesse de moins
   const repos = creerRepos((on) => panneau.classList.toggle('au-repos', on)); // (au-repos : la boucle ralentit aussi, scene.js)
-  const finesse = creerFinesse({ depart: PR_COUPE, auto: true, poser(pr) { renderer.setPixelRatio(pr); toileVide = true; repos.reveiller(); } });
+  const finesse = creerFinesse({ depart: PR_COUPE, auto: true, poser(pr) { renderer.setPixelRatio(pr); toileVide = true; repos.reveiller(); },
+    dernier() { const o = soleil.shadow; if (!o.map) return; o.mapSize.multiplyScalar(0.5); o.map.dispose(); o.map = null; o.needsUpdate = true; repos.reveiller(); } }); // (quatre fois moins de points à calculer ; aucun programme refait)
+  const nettete = creerNettete({ ecran: typeof devicePixelRatio === 'number' ? devicePixelRatio : 1, leger: qualite?.niveau === 'basse' }); // image nette à l'arrêt
   let trouPause = null; // Séquence en pause : trou de la foreuse (profondeur, tiges) gardé tel quel
+  /** Dessine S ; ses places viennent de placer (coupe-places.js) : seulement ce qui a bougé. */
+  const rendreScene = (S) => { placerVus(S); S.matrixWorldAutoUpdate = false; renderer.render(S, camera); S.matrixWorldAutoUpdate = true; };
   let toileVide = false; // toile effacée par un changement de taille, pas encore redessinée : pas de fondu depuis elle
   let arreterContexte = null;
   const scene = new THREE.Scene();
@@ -871,12 +878,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const teinteVerre = (c) => c.clone().lerp(new THREE.Color(0xdfe7ee), 0.55);
   for (const o of [ext, tiges, train, alesoir, couronne, bague, ...joints]) verre.ajouter(o, { miroir: true, rang: 2 });
   for (const T of [TI, TV]) for (const o of [T.tube, T.arrache]) verre.ajouter(o, { miroir: true, rang: 1 });
-  let chargementPieces = null, piecesPretes = false, detruit = false, basCat = null;
+  let chargementPieces = null, travailPieces = null, piecesPretes = false, detruit = false, basCat = null;
   function chargerPieces() {
     if (!chargementPieces) {
       chargementPieces = import('./tete-carottier.js').then(async (mod) => {
         if (detruit) return;
-        const C = mod.piecesCoupe({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.79 });
+        travailPieces = etaler(mod.construirePieces({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.79 }), { attente: 60 }); // (par petits morceaux : elle figeait l'image une seconde)
+        const C = await travailPieces.promesse;
+        if (detruit || !C) return;
         // une pièce : agrandie (diamètres), matières propres (sens des hachures alterné d'une pièce à l'autre), coupée ;
         // creux : relief du creux (relief-coupe.js) des pièces creuses autour de l'axe du trou (raccords, couronne,
         // alésoir, boîtier d'arrache-carotte), comme les tubes simples qu'elles remplacent : occlusion du ciel, et ombre
@@ -939,6 +948,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // leurs programmes d'abord, sans arrêter l'image : la coupe continue avec les formes simples (comme pour la vue « Tête »)
         await preparerArrivees(renderer, scene, camera, [[TI.g, tetes[0]], [TV.g, tetes[1]], [overshot, echOv], [carottier, hautEch], [couronne, basEch?.couronne], [alesoir, basEch?.alesoir], [TI.arrache, basEch?.fixes[0]], [TV.arrache, basEch?.fixes[1]]], () => habillerAides(B), () => detruit);
         if (detruit) return;
+        // leurs formes, envoyées à la carte graphique par petits paquets (17 Mo partaient d'un coup)
+        travailPieces = etaler((function* () { for (const g of [...tetes, echOv, hautEch, ...(basEch ? [basEch.couronne, basEch.alesoir, ...basEch.fixes] : [])]) if (g) yield* envoyerFormes(renderer, g, camera); })(), { attente: 60 });
+        await travailPieces.promesse;
+        if (detruit) return;
         [TI, TV].forEach((T, i) => {
           const mats = [];
           tetes[i].traverse((o) => { if (o.isMesh && !mats.includes(o.material)) mats.push(o.material); });
@@ -993,6 +1006,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         if (renderer) prechauffer(renderer, scene, camera);
         vueLibre.monter(tout, coteVu.a, coteVu.haut, true); // (pièces ajoutées)
         piecesPretes = true;
+        travailPieces = etaler(rangerTout(tout)); // (rayons des noms, coupe-rayon.js)
+        if (!ctx.basse) chargerTete().catch((err) => console.error(err)); // (au repos, par petits morceaux : prête avant le clic « Séquence » ; téléphone : au clic seulement)
       }).catch((err) => console.error(err));
     }
     return chargementPieces;
@@ -1029,7 +1044,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     hautEch.userData.piece = 'raccords';
     carottier.add(hautEch);
     MATS_MOB.tiges.push(...matsDe(hautEch));
-    tourneCat.push(H.groupe);
+    tourneCat.push(H.groupe); H.groupe.userData.ombre = 'ronde'; // (coupe-ombre.js)
     L_EXT = -xc(K.lc1); // premier joint de tige : haut du raccord de verrouillage
     hautCat = true;
     xRaccords = xc((K.lr1 + K.lc1) / 2);
@@ -1050,7 +1065,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     alesoir.add(basEch.alesoir);
     matCouronne.visible = false; // formes simples de la couronne et de l'alésoir (et leurs moitiés avant)
     MATS_MOB.tiges.push(...matsDe(basEch.couronne), ...matsDe(basEch.alesoir));
-    tourneCat.push(B.couronne.groupe, B.alesoir.groupe);
+    tourneCat.push(B.couronne.groupe, B.alesoir.groupe); B.couronne.groupe.userData.ombre = 'tourne'; B.alesoir.groupe.userData.ombre = 'ronde';
     const E = B.exterieur, I = B.interieur, A = ALLONGE; // (cotes depuis la face de la couronne, allongées)
     PAROIS.ext = [-E.plein * A, -E.bas * A, E.rFilet * AGRANDI]; PAROIS.int = [-I.plein * A, -I.bas * A, I.rFilet * AGRANDI];
     refaire(ext, demiAnneau(R.extI, R.extD, xHautExt, -E.plein * A, matExt).geometry,
@@ -1207,31 +1222,37 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // ---------------------------------------------------------------- noms des pièces (vue éclatée)
   const NOM_PIECE = Object.fromEntries(PIECES.map((p) => [p.id, p.nom]));
   const ENSEMBLE_DE = { exterieur: ['exterieur', 'raccords', 'bague'], interieur: ['interieur', 'tete'] }; // (chapitre 1 : « Outer tube » nomme l'ensemble, son point peut tomber sur les raccords)
-  let finirTete = null; // fin de la préparation de ses programmes
+  let travailTete = null; // sa construction et sa préparation en cours (etaler) ; finir() : tout de suite
+  /** Vue de la tête, par petits morceaux (elle figeait l'image une seconde et demie) : ses pièces, ses programmes (lancés à côté, toutes les
+   *  variantes de matières : tete-carottier.js preparer), ses formes envoyées à la carte graphique, puis un dessin de préparation. */
+  function* monterTete(mod) {
+    TT = yield* mod.construireTete({ serie, basse: qualite?.niveau === 'basse' });
+    groupeTete.add(TT.groupe);
+    TT.scene.add(groupeTete);
+    etTete = TT.etiquettes;
+    TT.entiere(entiere);
+    taille();
+    teteRatee = false;
+    if (!renderer) return TT;
+    yield;
+    TT.environnement(renderer);
+    yield;
+    aides.tete(TT);
+    yield* TT.preparerEtale((l) => { aides.envelopper(); lancerProgrammes(renderer, TT.scene, camera, l); });
+    yield* envoyerFormes(renderer, TT.scene, camera);
+    yield* attendreProgrammes(); // (pressé : la vue s'ouvre, on n'attend plus)
+    yield* TT.preparerEtale((l) => { aides.envelopper(); prechaufferObjets(renderer, TT.scene, camera, l); });
+    if (!(yield)) yield* rangerTout(TT.groupe); // (rayons des noms, coupe-rayon.js ; pressé : au premier nom)
+    return TT;
+  }
   /** Charge la vue de la tête (une fois) : pièces du catalogue, noms, cadrage. */
   function chargerTete() {
     if (!chargementTete) {
       chargementTete = import('./tete-carottier.js').then(async (mod) => {
+        await ouverture; // (la carte graphique d'abord)
         if (detruit) return null;
-        TT = mod.creerTete({ serie, basse: qualite?.niveau === 'basse' });
-        groupeTete.add(TT.groupe);
-        TT.scene.add(groupeTete);
-        etTete = TT.etiquettes;
-        TT.entiere(entiere);
-        if (renderer) {
-          TT.environnement(renderer);
-          // tous ses programmes, pièces cachées comprises (prechauffe.js), et toutes les variantes de matières de ses pièces
-          // (coque entière ou ouverte, soulignée d'un trait orange ou non : tete-carottier.js preparer)
-          aides.tete(TT);
-          // (lancés sans les attendre : la vue « Pièces » du chapitre 1 continue ; fini quand ils sont prêts, ou dès qu'on en a besoin : maj)
-          let lances = false;
-          TT.preparer(() => { aides.envelopper(); lances = lancerProgrammes(renderer, TT.scene, camera); });
-          finirTete = () => { finirTete = null; TT.preparer(() => { aides.envelopper(); prechauffer(renderer, TT.scene, camera); }); };
-          if (!lances) finirTete();
-        }
-        taille();
-        teteRatee = false;
-        return TT;
+        travailTete = etaler(monterTete(mod));
+        return travailTete.promesse;
       }).catch((err) => { // (réseau coupé, nouvelle version publiée) la séquence continue sans la tête ; la prochaine vue « Tête » réessaie
         chargementTete = null; teteRatee = true;
         majBarre();
@@ -1418,7 +1439,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   let presTete = NaN; // 0 → 1 : de plus près (le tube extérieur sort un peu du cadre), pour une petite pièce (bille)
   function cadrerTete(largeur) {
     const { x0, x1, demi } = TT.cadre;
-    groupeTete.updateMatrixWorld(true);
+    placer(groupeTete);
     groupeTete.localToWorld(viseTete.set((x0 + x1) / 2, 0, 0));
     const dT = Math.max((largeur / 2) / tanH, (demi * mixage(1.75, 0.95, presTete || 0)) / tanV) * 1.04;
     camTete.set(viseTete.x, viseTete.y + dT * 0.06, dT);
@@ -1541,8 +1562,34 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     fondu.de = null; voile.hidden = true; // pas de fondu depuis une image d'avant la fermeture
     if (!on && descente) descendre(false);
     if (!on && seq) { seq.pause = true; majBarre(); } // rouverte, la coupe reprend au même chapitre
-    let premiere = false;
-    if (on && !renderer) {
+    if (on && !renderer && !travailOuverture) preparerOuverture();
+    if (on) { taille(); panneau.classList.remove('explore'); } // (l'aide des gestes revient à chaque ouverture)
+    return on;
+  }
+  // Première ouverture : le panneau se peint dès le clic, avec ses boutons ; la carte graphique, les reflets, le granite et les programmes viennent
+  // après, par morceaux (avant : tout dans le clic, l'écran restait figé sans rien montrer). La coupe se dessine quand tout est prêt.
+  let travailOuverture = null, ouverture = null, dessinable = false; // ouverture : promesse, la carte graphique est prête
+  function preparerOuverture() {
+    const avis = document.createElement('p');
+    avis.setAttribute('role', 'status');
+    avis.style.cssText = 'position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center;color:#e9eef4;font-weight:600;pointer-events:none';
+    avis.textContent = 'Préparation de la coupe…';
+    vue.append(avis);
+    travailOuverture = { arreter() { this.fin = true; } };
+    let parti = false, prete = null;
+    ouverture = new Promise((ok) => { prete = ok; });
+    const partir = () => {
+      if (parti || travailOuverture.fin) return;
+      parti = true;
+      travailOuverture = etaler(demarrer(), { ms: 12, attente: 30 });
+      travailOuverture.promesse.then(prete, (err) => { console.error(err); if (!renderer) travailOuverture = null; }).finally(() => avis.remove()); // (raté : le prochain clic réessaie)
+    };
+    requestAnimationFrame(() => setTimeout(partir, 0)); setTimeout(partir, 250); // (onglet caché : pas d'image, on part quand même)
+  }
+  /** Attend les programmes lancés, sans figer la page ; au plus 8 s (comme preparerArrivees). */
+  function* attendreProgrammes() { const t0 = performance.now(); while (!programmesPrets(renderer) && performance.now() - t0 < 8000) if (yield ATTENDRE) return; }
+  function* demarrer() {
+    {
       // (stencil : les pièces du bas du carottier y marquent leur place, l'eau bleue y passe plus discrète)
       renderer = new THREE.WebGLRenderer({ canvas: toileRendu, antialias: true, alpha: true, preserveDrawingBuffer: true, stencil: true });
       renderer.setPixelRatio(PR_COUPE);
@@ -1551,26 +1598,37 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       renderer.localClippingEnabled = true;
       renderer.setOpaqueSort(trierPleines);
       if (ombres) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+      yield;
       // reflets de l'acier (pièce éclairée floue), et le granite : avant la première image (sinon tout se recompile)
       const pm = new THREE.PMREMGenerator(renderer), salle = new RoomEnvironment();
       scene.environment = pm.fromScene(salle, 0.04).texture;
       arreterContexte = surContexte(toileRendu, vue, contexteRendu);
       scene.environmentIntensity = 0.25;
+      yield;
       // reflets du studio du catalogue (pièces du catalogue, vue « Tête ») préparés tout de suite, avant que pm ne
       // libère ses programmes de flou : ils servent aux deux (rien à recompiler quand les pièces arrivent)
       studioCatalogue(renderer);
       pm.dispose(); salle.dispose();
       ctx.renderer = renderer; ctx.environnement = scene.environment; // (modules de la coupe)
-      dessinerRoc();
-      chargerPieces(); // tête du tube intérieur et overshot du catalogue
-      ro?.observe(vue);
-      premiere = true;
     }
-    if (on) { taille(); panneau.classList.remove('explore'); } // (l'aide des gestes revient à chaque ouverture)
-    // première ouverture : tous les programmes de la coupe (pièces cachées et moitiés avant comprises) compilés d'un
-    // coup, avant la première image, plutôt qu'au fil de la séquence (prechauffe.js)
-    if (premiere) { habillerAides(); releverSimples(); prechauffer(renderer, scene, camera); }
-    return on;
+    yield;
+    dessinerRoc();
+    ro?.observe(vue);
+    taille();
+    yield;
+    // tous les programmes de la coupe (pièces cachées et moitiés avant comprises) compilés avant la première image, plutôt qu'au fil de la
+    // séquence (prechauffe.js) : lancés ensemble, attendus sans figer la page, puis un dessin de préparation
+    habillerAides(); releverSimples();
+    lancerProgrammes(renderer, scene, camera);
+    yield* envoyerFormes(renderer, scene, camera);
+    yield* attendreProgrammes();
+    const objets = [];
+    scene.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints) objets.push(o); });
+    for (let i = 0; i < objets.length; i += 8) { prechaufferObjets(renderer, scene, camera, objets.slice(i, i + 8)); yield; }
+    prechauffer(renderer, scene, camera);
+    dessinable = true;
+    repos.reveiller();
+    chargerPieces(); // tête du tube intérieur et overshot du catalogue
   }
   panneau.querySelector('[data-fermer]').addEventListener('click', () => { ouvrir(false); panneau.dispatchEvent(new CustomEvent('fermee', { bubbles: true })); });
   /** Carte graphique rendue après une veille : reflets refaits (sinon bille noire, aciers presque noirs), programmes aussi. */
@@ -1578,6 +1636,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const pm = new THREE.PMREMGenerator(renderer), salle = new RoomEnvironment();
     refaireReflets(renderer, [[scene.environment, () => pm.fromScene(salle, 0.04).texture], [studioCatalogue(renderer), () => studioCatalogue(renderer)], [TT?.scene.environment, () => TT.studio(renderer)]]);
     pm.dispose(); salle.dispose();
+    nettete.interdire();
     prechauffer(renderer, scene, camera);
     TT?.preparer(() => { aides.envelopper(); prechauffer(renderer, TT.scene, camera); });
     repos.reveiller();
@@ -2437,16 +2496,24 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const opacite = (o, a) => o.traverse((c) => { if (c.material) { c.material.opacity = a; c.visible = a > 0.01 || c.isGroup; } });
 
   function maj(dt, f) {
-    if (!ouvert || !renderer) return;
+    if (!ouvert || !dessinable) return;
     // en pause : rien n'a bougé, rien à calculer ni à dessiner (coupe-fluide.js ; la vue « Pièces » se présente aussi en pause)
     const enMarche = seq ? !(seq.pause || seq.attend) : dt > 0 || (!!descente && !descente.pause) || (eclatee && (visite.enRoute || (introPieces && tEclat < T_SORTIE))) || lever.joue;
     if (dt > 0) introPieces = false;
     enPause = !(dt > 0);
     finesse.image(grande && (enMarche || repos.geste));
-    if (repos.dort(enMarche)) return;
+    nettete.mesurer(enMarche || repos.geste);
+    // image nette à l'arrêt (coupe-fluide.js creerNettete) : une image entière, tout de suite, à sa nouvelle finesse ; au réveil, la finesse d'avant
+    const fine = !nettete.on && !enMarche && repos.auRepos && voile.hidden ? nettete.voulue(vueL, vueH, finesse.etat.finesse) : 0;
+    if (!fine && repos.dort(enMarche)) return;
+    if (fine || (nettete.on && !repos.auRepos)) {
+      voilePret = !fine && voile.hidden && copierToile(); // (changer de taille vide la toile : son image, gardée au cas où un fondu commence)
+      if (!fine) nettete.lacher(repos.seul);
+      nettete.on = !!fine; renderer.setPixelRatio(fine || finesse.etat.finesse); tContours = 0;
+    }
     if (seq?.pause) f = { ...f, ...(trouPause ||= { profondeur: f.profondeur, tiges: f.tiges }) }; else trouPause = null; // (la foreuse cachée derrière tourne encore : son trou ne réveille pas la vue)
     if (aTailler) taille();
-    if (finirTete && (teteOn || programmesPrets(renderer))) finirTete();
+    if (teteOn && travailTete && !travailTete.fini) travailTete.finir(); // (la vue s'ouvre avant la fin de sa préparation : le reste d'un coup)
     const now = performance.now() / 1000, dtReel = tReel ? Math.min(repos.auRepos ? 0.3 : 0.1, now - tReel) : 0;
     tReel = now; dtNoms = dtReel;
     relireTailles();
@@ -2491,7 +2558,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     matCouronne.map.offset.x = angle;
     for (const g of tourneCat) g.rotation.x = -angle * 2 * Math.PI; // couronne et alésoir du catalogue : ils tournent
     // ----- descente : la caméra suit l'axe du trou du collet (x = −profondeur) jusqu'au cadrage du fond
-    tout.updateMatrixWorld(true);
+    placer(tout);
     let uD = 1, xD = 0, decal = 0;
     cadrerBase(sq || eclatee || couronneOn || descente ? 0 : boutDirect(f.retrait), dtReel); // le bas, ou la tête (coupe-trajet.js)
     const xFin = tout.worldToLocal(_q.copy(vise0)).x;
@@ -2971,7 +3038,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // fondu enchaîné : la coupe passe à la vue « Tête » (autre scène) ou l'inverse : l'image d'avant s'efface
     const sceneVue = vueT ? 'tete' : 'trou';
     if (fondu.de && fondu.de !== sceneVue) commencerFondu(); else avancerFondu(dtReel);
-    fondu.de = sceneVue;
+    fondu.de = sceneVue; voilePret = false;
     // trait orange (coupe et vue « Tête »), traits de contour et hachures des coupes : même largeur et même pas à l'écran,
     // quelle que soit la finesse du rendu
     const pr = renderer.getPixelRatio();
@@ -2995,8 +3062,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!vueT && (!transparence || eauBleue.visible || eauDort.visible || couronneOn || now - tContours > 0.25)) { contours.maj(renderer, !transparence || (couronneOn && bitPleine < 0.01)); tContours = transparence ? now : 0; } // (couronne ouverte : tranches bordées d'un trait fin)
     if (bitEntiere) contours.objets[0].visible = false; // (bit fermée : rien n'est coupé, pas de trait blanc au fond de ses waterways)
     for (const m of simples) m.transparent = m.opacity < 0.999 || !m.depthWrite;
-    if (repos.aDessiner(renderer, vueT ? TT.scene : scene, camera, enMarche)) {
-      if (vueT) TT.rendre(() => renderer.render(TT.scene, camera)); else renderer.render(scene, camera);
+    if (repos.aDessiner(renderer, vueT ? TT.scene : scene, camera, enMarche, fine ? 2 : nettete.on ? 1 : 0)) {
+      if (vueT) TT.rendre(() => rendreScene(TT.scene)); else rendreScene(scene);
       toileVide = false;
     }
     aides.apres();
@@ -3133,7 +3200,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         const x = xNom(id), bord = (s) => aLEcran(x, s * r, 0, l, h), p = bord(haut ? 1 : -1); // les deux bords de la pièce : le trait part du plus proche du nom
         if (p) liste.push({ cle: id, nom: NOM_PIECE[id], cote: haut ? 1 : -1, etat: mots[id] ? mots[id][0] : l < 520 ? '' : ROLES[id], genre: mots[id]?.[1], icone: { choc: 'choc', bouge: 'fl' }[mots[id]?.[1]], ang: sortie.sens > 0 || (sortie.jour > 0 && tP > 5) ? 180 : 0, piece: sq?.E && ENSEMBLE_DE[id] || piecesDuNom(NOM_PIECE[id]), prio: mots[id] ? 0 : 1 + (cadreP.arret ? PRIO_ARRETS[cadreP.arret] : PRIO_PIECES).indexOf(id), pts: [ancreDouble({ ...p, m: 0 }, bord(haut ? -1 : 1))] });
       };
-      tout.updateMatrixWorld(true);
+      placer(tout);
       if (rang) for (const [id, y, r, f, cote] of [['exterieur', rang, R.extD, 0.3, 1], ['interieur', 0, R.intD, 0.84, -1], ['overshot', -rang, R.intD * 0.7, -0.7, 1]]) { // trois rangs : un nom par ensemble, côté libre
         const p = aLEcran(cadreP.x + f * cadreP.demi, y + r, 0, l, h);
         if (p) liste.push({ cle: id, nom: NOM_PIECE[id], cote, etat: l < 520 ? '' : ROLES[id], prio: 1, pts: [ancreDouble({ ...p, m: 0 }, aLEcran(cadreP.x + f * cadreP.demi, y - r, 0, l, h))] });
@@ -3230,16 +3297,21 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  (léger sur téléphone), puis le voile s'efface. fondu.fige : avance figée (essais, captures). */
   const T_FONDU = 0.5; // s (valeur non validée)
   const fondu = { de: null, t: 0, fige: null };
+  let voilePret = false; // copie déjà faite : la toile vient de changer de taille (sortie de l'image nette)
   function commencerFondu() {
+    if (!voilePret && !copierToile()) return;
+    fondu.t = 0;
+    voile.hidden = false;
+    avancerFondu(0);
+  }
+  function copierToile() {
     const l = vueL, h = vueH;
-    if (!l || !h || !toileRendu.width || toileVide) return;
+    if (!l || !h || !toileRendu.width || toileVide) return false;
     if (voile.width !== l || voile.height !== h) { voile.width = l; voile.height = h; }
     const cx = voile.getContext('2d');
     cx.clearRect(0, 0, l, h);
     cx.drawImage(toileRendu, 0, 0, l, h);
-    fondu.t = 0;
-    voile.hidden = false;
-    avancerFondu(0);
+    return true;
   }
   function avancerFondu(dtR) {
     if (voile.hidden) return;
@@ -3255,7 +3327,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Vue « Tête » : noms des pièces dont on parle ou qui bougent (pose : coupe-noms.js). */
   function nommerTete() {
     const l = lVue(), h = hVue();
-    groupeTete.updateMatrixWorld(true);
+    placer(groupeTete);
     const vus = [], groupes = new Map(); // ensemble qui bouge d'un bloc → la pièce qui en porte le nom
     const dite = seq ? aides.phrase : ''; // (ce que la phrase cite se demande toujours, tant qu'elle est là)
     for (const t of etTete) {
@@ -3433,7 +3505,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       return { programmes: i.programs?.length ?? 0, textures: i.memory.textures, geometries: i.memory.geometries, appels: i.render.calls, triangles: i.render.triangles };
     },
     /** Fluidité (essais) : finesse du rendu et repos ; toujoursDessiner(true) : redessinée sans arrêt, même en pause (mesures). */
-    get fluidite() { return { ...finesse.etat, repos: repos.auRepos }; },
+    get fluidite() { return { ...finesse.etat, repos: repos.auRepos, ...nettete.etat }; },
+    nettete: nettete.forcer, // image nette à l'arrêt : true, toujours ; false, jamais ; null, selon la vitesse (essais)
     toujoursDessiner: repos.toujours,
     /** État de la coupe à la dernière image (copie ; essais). */
     get etatFond() { return { ...etat }; },
@@ -3550,6 +3623,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     nomTige,
     detruire() {
       detruit = true;
+      travailTete?.arreter(); travailPieces?.arreter(); travailOuverture?.arreter();
       arreterContexte?.(); repos.detruire(); finesse.detruire();
       eauFond.liberer(); eauDort.geometry.dispose(); eauDort.material.dispose(); filEau.liberer();
       ro?.disconnect();

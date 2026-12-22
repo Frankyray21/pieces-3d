@@ -65,13 +65,14 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
    * Pièces de la vue : unites = [{ objs, coque, train }] (tete-carottier.js). Fait la tranche des pièces qui s'ouvrent et
    * les inscrit dans les ombres de contact. ouverte(u) : la pièce est-elle ouverte à cette image.
    */
-  function pieces(unites, o) {
+  function* pieces(unites, o) { // (générateur : la main est rendue après chaque pièce)
     ({ scene, train, tete, repere, cle: lampe } = o);
     appoint = eclairer(scene, o.cle, o.contre);
     scene.updateMatrixWorld(true);
     const inv = train.matrixWorld.clone().invert(), m4 = new THREE.Matrix4();
     let n = 0;
-    for (const u of unites) for (const obj of u.objs) obj.traverse((m) => {
+    yield;
+    for (const u of unites) for (const obj of u.objs) { yield; obj.traverse((m) => {
       if (!m.isMesh) return;
       const ouvrable = u.train || !!u.coque, vu = () => u.train || (!!u.coque && o.ouverte(u));
       const C = m.userData.profilAxe;
@@ -99,7 +100,7 @@ export function creerReel({ basse = false, rayon = 0.045, avant = 0.25, apres = 
       scene.add(t);
       posees.add(mt);
       tranches.push({ mesh: m, t, vu, rond, a0: 0, quand: 0 });
-    });
+    }); }
     for (const u of unites) for (const obj of u.objs) if (u.train) etat(obj, 'base', true);
   }
   const _v = new THREE.Vector3(), _i = new THREE.Matrix4(), _A = new THREE.Matrix4(), _T = new THREE.Matrix4(), _r = new THREE.Matrix4();

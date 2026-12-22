@@ -8,7 +8,7 @@
 
 // calme : temps dessiné après la dernière commande ; relire : au repos, la coupe relit son état quatre fois par seconde ;
 // filet : une image quand même deux fois par seconde, si un changement échappait au relevé (jamais d'écran figé) ; ms
-const REPOS = { calme: 1000, relire: 250, filet: 500 };
+const REPOS = { calme: 1000, relire: 250, filet: 500, filetNet: 5000 }; // filetNet : le même, quand l'image à l'écran est la nette (quatre fois plus de pixels)
 const ECART = 2e-5; // plus petit changement qui compte (unités de la scène : bien moins d'un pixel)
 const GESTES = ['pointerdown', 'pointerup', 'pointercancel', 'wheel', 'touchstart', 'touchmove', 'keydown', 'keyup', 'click', 'dblclick', 'input', 'change', 'resize', 'focus', 'fullscreenchange'];
 
@@ -20,7 +20,7 @@ const GESTES = ['pointerdown', 'pointerup', 'pointercancel', 'wheel', 'touchstar
  * lumières) est relu et comparé à celui de l'image à l'écran, quoi qui l'ait changé. surRepos(on) : début et fin du repos.
  */
 export function creerRepos(surRepos = () => {}) {
-  let tReveil = performance.now(), tRepere = 0, tRelu = 0, tVu = 0, tGeste = -1e9, au = false, force = false;
+  let tReveil = performance.now(), tRepere = 0, tRelu = 0, tVu = 0, tGeste = -1e9, au = false, force = false, seul = false;
   let T = new Float64Array(16384), R = new Float64Array(16384), n = 0, nR = -1;
   // réglages en temps réel, même en pause (flèches qui coulent) : arrêtés pendant le repos, sinon chaque image du filet les ferait sauter
   const reels = new Map(); // réglage → sa valeur sur l'image à l'écran
@@ -31,7 +31,7 @@ export function creerRepos(surRepos = () => {}) {
     if (on) for (const u of reels.keys()) reels.set(u, u.value); else arreterReels();
     surRepos(on);
   };
-  const reveiller = () => { tReveil = performance.now(); nR = -1; dormir(false); };
+  const reveiller = () => { tReveil = performance.now(); nR = -1; seul = false; dormir(false); };
   const surGeste = () => { tGeste = performance.now(); reveiller(); };
   const surPointeur = (ev) => { if (ev.buttons || ev.pointerType === 'touch') surGeste(); }; // (survol seul : rien ne change dans la vue)
   for (const g of GESTES) window.addEventListener(g, surGeste, { capture: true, passive: true });
@@ -107,14 +107,16 @@ export function creerRepos(surRepos = () => {}) {
       tRelu = t;
       return false;
     },
-    aDessiner(rendu, scene, camera, joue) {
+    /** nette : 1, l'image nette est à l'écran ; 2, c'est elle qu'on va dessiner : elle devient le repère du repos (creerNettete). */
+    aDessiner(rendu, scene, camera, joue, nette = 0) {
       const t = performance.now();
+      if (nette === 2 && au) { arreterReels(); relever(rendu, scene, camera); [T, R] = [R, T]; nR = n; tVu = tRelu = tRepere = t; return true; }
       if (joue || force || t - tReveil < REPOS.calme || (!au && nR >= 0 && t - tRepere < REPOS.relire)) { tVu = t; return true; }
       relever(rendu, scene, camera);
       const meme = pareil();
-      if (au && meme && t - tVu < REPOS.filet) return false;
+      if (au && meme && t - tVu < (nette ? REPOS.filetNet : REPOS.filet)) return false;
       if (!meme) { // il bouge encore : ce relevé sert de repère ; au repos, il réveille la coupe
-        if (au) reveiller();
+        if (au) { reveiller(); seul = true; }
         [T, R] = [R, T]; nR = n; tRepere = t;
       } else if (au) arreterReels(); else dormir(true); // deux relevés pareils à un quart de seconde : cette image-ci, puis plus rien
       tVu = tRelu = t;
@@ -123,6 +125,8 @@ export function creerRepos(surRepos = () => {}) {
     /** Une commande à la main vient d'arriver (glisser, molette, clavier) : la vue doit suivre la main. */
     get geste() { return performance.now() - tGeste < 400; },
     get auRepos() { return au; },
+    /** Réveillé sans commande : l'image montrée au repos n'était plus la bonne. */
+    get seul() { return seul; },
     /** Dessine sans arrêt, même en pause (on), ou reprend la règle (off) : essais, mesures. */
     toujours(on = true) { force = !!on; reveiller(); return force; },
     /** Chaque commande de l'objet donné (window.__sim.coupe) réveille la coupe. maj : appelée à chaque image. */
@@ -157,10 +161,11 @@ const CRANS = [1.25, 1, 0.9, 0.8, 0.7]; // pixels du rendu par pixel de la page,
  * Longtemps rapides (qualité Automatique) : un cran de plus, après 8 s, ou après une minute s'il a été quitté pour une lenteur
  * moyenne : cet essai-là n'a lieu qu'une fois, pas d'aller-retour qui se voie. Après trois rechutes, on ne remonte plus. Les
  * noms, en HTML, restent nets ; traits et hachures gardent leur largeur (réglés en pixels de la page).
+ * Au dernier cran, encore trop lente (plus de 40 ms) : dernier() une seule fois (coupe.js : carte d'ombre deux fois moins fine).
  * depart : finesse de départ ; auto : peut remonter ; poser(finesse).
  * image(compte) : au début de chaque image ; compte : l'image d'avant a été dessinée et mesure bien la vitesse de la coupe.
  */
-export function creerFinesse({ depart, auto, poser }) {
+export function creerFinesse({ depart, auto, poser, dernier = null }) {
   const crans = [depart, ...CRANS.filter((x) => x < depart * 0.95)];
   let i = 0, tPrec = 0, attente = FIN.depart, duree = 0, somme = 0, nb = 0, dureeH = 0, sommeH = 0, nbH = 0, rechutes = 0, depuisHausse = Infinity;
   let essai = 0, vain = 0; // ms par image avant le cran qu'on vient de descendre (0 : rien à vérifier), et là où descendre n'a rien donné
@@ -178,7 +183,7 @@ export function creerFinesse({ depart, auto, poser }) {
       const x = Math.min(ecoule, 250); // (un arrêt isolé, comme l'arrivée d'une pièce, ne compte que pour un quart de seconde)
       depuisHausse += x;
       if (attente > 0) { attente -= x; return; }
-      if (i < crans.length - 1 || essai) {
+      if (i < crans.length - 1 || essai || dernier) {
         duree += x; somme += x; nb++;
         if (duree >= FIN.fenetre && nb >= FIN.images) {
           const moy = somme / nb, avant = essai;
@@ -189,6 +194,7 @@ export function creerFinesse({ depart, auto, poser }) {
             if (depuisHausse < FIN.rechute) rechutes = doux[i] ? FIN.rechutes : rechutes + 1;
             essai = moy; changer(i + 1); return;
           }
+          if (i === crans.length - 1 && dernier && moy > FIN.lente) { const d = dernier; dernier = null; d(); }
         }
       }
       if (!auto || !i || rechutes >= FIN.rechutes) return;
@@ -200,6 +206,44 @@ export function creerFinesse({ depart, auto, poser }) {
     },
     get etat() { return { finesse: crans[i], cran: i, crans: crans.slice(), rechutes, auto }; },
     detruire() { document.removeEventListener('visibilitychange', surVisible); },
+  };
+}
+
+// ---------------------------------------------------------------- image nette à l'arrêt
+
+// vite, lente : temps moyen d'une image (ms). Images rapides : à l'arrêt, deux pixels calculés par pixel de la page (bords lisses, petits détails lisibles,
+// aussi sur le projecteur) ; moins rapides : la finesse de l'écran seulement ; très lentes (pas de carte graphique) : rien. pixels : pas plus
+// qu'un écran 4K. gain : au moins 10 % de finesse en plus, sinon rien. (Valeurs non validées.)
+const NET = { vite: 22, lente: 120, fois: 2, pixels: 8.3e6, gain: 1.1 };
+
+/**
+ * Image nette à l'arrêt : en pause, la coupe n'est plus redessinée (creerRepos) ; sa dernière image peut donc être bien plus fine que celles
+ * qui bougent. Une seule image, dessinée d'un coup avec sa nouvelle taille ; au réveil, la finesse fluide revient dans la même image. Traits,
+ * hachures et flèches gardent leur largeur (réglés en pixels de la page). ecran : pixels de l'écran par pixel de la page ; leger : téléphone.
+ */
+export function creerNettete({ ecran, leger }) {
+  let tPrec = 0, moy = NaN, forcee = null, interdite = false, ratees = 0;
+  return {
+    on: false, // l'image à l'écran est la nette
+    /** Au début de chaque image ; compte : la coupe bouge, le temps écoulé mesure sa vitesse. */
+    mesurer(compte) {
+      const t = performance.now();
+      if (compte && tPrec) { const x = Math.min(t - tPrec, 250); moy = moy > 0 ? moy + (x - moy) * 0.08 : x; }
+      tPrec = compte ? t : 0;
+    },
+    /** Finesse à prendre à l'arrêt, ou 0 : rien à gagner. l, h : taille de la vue (px) ; fluide : finesse du moment. */
+    voulue(l, h, fluide) {
+      if (interdite || forcee === false || !l || !h || !(forcee || moy < NET.lente)) return 0;
+      const pr = Math.min(forcee || (moy < NET.vite && !leger) ? Math.max(ecran, NET.fois) : Math.min(ecran, 2), Math.sqrt(NET.pixels / (l * h)));
+      return pr > fluide * NET.gain ? pr : 0;
+    },
+    /** true : toujours ; false : jamais ; null : selon la vitesse (essais). */
+    forcer(v = null) { forcee = v; return v; },
+    /** Fin de l'image nette ; seul : la vue s'est réveillée d'elle-même. Deux fois de suite : plus d'image nette, sinon la finesse changerait sans arrêt. */
+    lacher(seul) { ratees = seul ? ratees + 1 : 0; if (ratees > 1) interdite = true; },
+    /** Carte graphique perdue une fois : plus d'image nette. */
+    interdire() { interdite = true; },
+    get etat() { return { nette: this.on, moyenne: Math.round(moy), forcee, interdite }; },
   };
 }
 

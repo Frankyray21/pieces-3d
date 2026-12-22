@@ -242,6 +242,27 @@ export function uvParoi(g, r, ox = 0) {
   return g;
 }
 
+/** Voile (Transparent : roc à 13 %, paroi à 20 %) : le petit relief du granite n'y change pas un demi-ton, mais ses lectures de texture se payaient
+ *  sur presque tout l'écran. Sous VOILE, il n'est plus calculé, et l'ombre reçue se lit en quatre points au lieu de dix-sept (même programme :
+ *  l'opacité est un réglage). */
+export const VOILE = 0.25;
+export const reliefDuVoile = THREE.ShaderChunk.normal_fragment_maps.replace('normal = perturbNormalArb(', `if ( opacity > ${VOILE.toFixed(2)} ) normal = perturbNormalArb(`);
+
+export const ombreDuVoile = { // (à la place de getShadow de three : même carte, bord d'un point au lieu de trois)
+  pars: `#include <shadowmap_pars_fragment>
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+float ombreVoile( sampler2D carte, vec2 taille, float force, float biais, float rayon, vec4 c ) {
+  if ( opacity > ${VOILE.toFixed(2)} ) return getShadow( carte, taille, force, biais, rayon, c );
+  c.xyz /= c.w; c.z += biais;
+  if ( c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0 ) return 1.0;
+  vec2 t = 1.0 / taille, f = fract( c.xy * taille + 0.5 ), p = c.xy - f * t;
+  return mix( 1.0, mix( mix( texture2DCompare( carte, p, c.z ), texture2DCompare( carte, p + vec2( t.x, 0.0 ), c.z ), f.x ),
+    mix( texture2DCompare( carte, p + vec2( 0.0, t.y ), c.z ), texture2DCompare( carte, p + t, c.z ), f.x ), f.y ), force );
+}
+#endif`,
+  lampes: THREE.ShaderChunk.lights_fragment_begin.replace('getShadow( directionalShadowMap[ i ]', 'ombreVoile( directionalShadowMap[ i ]'),
+};
+
 /** Le roc de la coupe : textures du granite (dessinées à la première ouverture), matière du roc coupé et du fond de la
  *  galerie. ctx : contexte de la coupe (coupe.js, accroche A1) ; servent ici ctx.qualite (finesse du granite) et
  *  ctx.renderer (anisotropie, posé avant la première ouverture). */
@@ -270,9 +291,10 @@ export function creerRoc(ctx) {
   diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.333 ) ) * 0.4 + 0.07 ), diffuseColor.rgb, 0.4 ); // cristaux adoucis : la roche autour reste un fond, la carotte se détache
   diffuseColor.rgb *= ( 0.91 + 0.12 * gA + 0.06 * gB ) * vec3( 1.0 + 0.06 * gC, 1.0, 1.0 - 0.06 * gC );
 }
-#endif`);
+#endif`)
+        .replace('#include <normal_fragment_maps>', reliefDuVoile);
     };
-    matRoc.customProgramCacheKey = function () { return cleAvant.call(this) + '|roc-grande'; };
+    matRoc.customProgramCacheKey = function () { return cleAvant.call(this) + '|roc-grande-voile'; };
   }
   const matGalerie = new THREE.MeshStandardMaterial({ color: 0x625f5e, roughness: 0.95, vertexColors: true, bumpScale: 1.5 });
   function dessiner() {

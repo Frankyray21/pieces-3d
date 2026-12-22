@@ -323,7 +323,7 @@ export function creerOmbrage({ x0, x1, rayon, basse = false }) {
       // axe de la pièce (son Y) le long de l'axe du train : x = a·y + b ; rayon × s
       p.a = e[4]; p.b = e[12] - dx; p.s = Math.hypot(e[1], e[2]) || Math.hypot(e[9], e[10]);
       p.o = p.ouverte ? p.ouverte() : false;
-      k += `${Math.round(p.a * 500)},${Math.round(p.b * 5000)},${Math.round(p.s * 200)}${p.o ? 'o' : ''};`;
+      k += `${Math.round(p.a * 500)},${Math.round(p.b * 1250)},${Math.round(p.s * 200)}${p.o ? 'o' : ''};`;
     }
     if (k === cle) return;
     cle = k;
