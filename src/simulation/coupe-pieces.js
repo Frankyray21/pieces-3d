@@ -31,6 +31,8 @@ export const PRIO_ARRETS = [null, ['overshot', 'tete', 'raccords', 'exterieur'],
 const doux = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15) + 10));
 // fin de chaque arrêt et durée du trajet vers le suivant (s ; valeurs non validées, à l'œil : 4 s se lisent)
 const VERS = [[1.2, 1.8], [7, 1.8], [12.8, 2.6]];
+/** Arrivée au dernier arrêt, la bit (s). */
+export const T_BIT = VERS[2][0] + VERS[2][1];
 
 const Q = { x: 0, large: 0, passe: 0, arret: 0 };
 /** Bouton « Pièces » (t : s depuis que l'overshot a remis le tube) : tout le carottier un instant, puis trois arrêts de près :
@@ -54,10 +56,11 @@ export function arretsPieces(t, pres, ...v) {
 }
 
 /** Bords d'un rond à l'écran (bit vue de face), pour poser les noms autour (coupe-noms.js : bords) ; c, b : son centre et un
- *  point de son bord dans le calque des noms (null : hors de la vue). */
+ *  point de son bord dans le calque des noms (null : hors de la vue). Seuls les deux bouts d'un nom sont lus : au milieu du
+ *  rond, son bord compte partout comme son sommet, sinon un nom le mordrait entre ses deux bouts. */
 export function bordsRond(c, b) {
   if (!c || !b) return null;
-  const r = Math.hypot(b.x - c.x, b.y - c.y), h = (x) => Math.sqrt(Math.max(0, r * r - (x - c.x) * (x - c.x)));
+  const r = Math.hypot(b.x - c.x, b.y - c.y), h = (x) => (Math.abs(x - c.x) < 0.75 * r ? r : Math.sqrt(Math.max(0, r * r - (x - c.x) * (x - c.x))));
   return { haut: (x) => (Math.abs(x - c.x) < r ? c.y - h(x) : 1e9), bas: (x) => (Math.abs(x - c.x) < r ? c.y + h(x) : -1e9) };
 }
 

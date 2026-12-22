@@ -19,7 +19,7 @@
 // Les coordonnées de texture de ces pièces sont nulles : tout est calculé dans le repère de la pièce (il tourne avec
 // elle), en mètres réels. Tailles et teintes : valeurs non validées, à l'œil (diamants de 0,45 à 0,75 mm).
 import * as THREE from 'three';
-import { PASSAGES } from './couronne-detail.js';
+import { PASSAGES, fendre } from './couronne-detail.js';
 
 const ROLES = { couronne: 1, alesoir: 0, fixe: 2 };
 const MATRICE = 'charcoal';
@@ -311,6 +311,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
 
   /** Cotes de la couronne (couronne-detail.js affinerBas : rayons, haut du corps), pour la matière. */
   let fentes = [], tourne = false;
+  const OUVERTE = 1.02, REPOS = 0.985 / OUVERTE, lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)); // (échelles de la bague : ECHELLES_ARRACHE, tete-carottier.js)
   function cotes(c) { if (c) { uCotes.value.set(c.rI, c.rE, c.bit1, 0); fentes = c.fentes; } }
 
   // bruit 64 × 64, raccordé aux bords : r grain doux (somme de deux octaves lissées), g rugosité, b phase des traces,
@@ -361,6 +362,14 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
     uVue.value = Math.max(etat.bit || 0, etat.basPres || 0); // (bas du carottier vu de près : même finesse)
     // fente de l'arrache-carotte tournée vers l'œil : devant quand il est entier, au fond quand il est ouvert
     if (tourne !== !!etat.fente) { tourne = !!etat.fente; for (const m of fentes) m.rotateY(Math.PI); } // (demi-tour autour de l'axe de la pièce)
+    // bague fendue : sans carotte, elle est au repos, un peu refermée ; la carotte qui la traverse l'écarte, elle glisse autour ;
+    // puis elle serre (etat.prise, coupe-prise.js). Sa fente suit (tube plein : fentes[0] ; tube vide : fentes[1], sans carotte)
+    for (let i = 0; i < fentes.length; i++) {
+      const haut = etat.xBasCarotte - etat.lgCarotte; // (bout du haut de la carotte)
+      const dedans = i || etat.vide ? 0 : lisse((-0.4 - haut) / 0.16), e = i ? REPOS : REPOS + (1 - REPOS) * Math.max(dedans, etat.prise?.serre ?? 0);
+      if (fentes[i].scale.x !== e) fentes[i].scale.set(e, 1, e);
+      fendre(fentes[i].geometry, e * (i ? OUVERTE : etat.prise?.echelle ?? OUVERTE));
+    }
   }
 
   function liberer() {
