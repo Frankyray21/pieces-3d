@@ -83,6 +83,34 @@ const METAL = /* glsl */`
   metalnessFactor *= 1.0 - 0.85 * sale;
   roughnessFactor = clamp( mix( roughnessFactor, 0.86, sale ), 0.12, 1.0 );`;
 
+const FORGE = /* glsl */`
+  // Acier forgé, bruni et gras, manipulé (clé à tube) : peau de forge fine et inégale, film d'huile qui lustre par
+  // endroits, arêtes usées d'un bout à l'autre mais jamais pareil, faces portantes striées dans le sens du frottement.
+  float nL = tbN( TBA * tP / 42.0, 8u ).x, nM = tbT( tP / 9.0, 12u ).x;
+  float peau = 0.35 * g2 + 0.5 * g3 + 0.9 * g4, rude = 0.35 + 1.3 * smoothstep( 0.25, 0.75, nM );
+  pente = ( n2.yzw * 0.22 * v2 + n3.yzw * 0.42 * v3 + ( n4.yzw * TBA ) * 0.6 * v4 ) * uTb2.x * rude;
+  diffuseColor.rgb *= 1.0 + uTb.x * ( 0.32 * ( n1.x - 0.5 ) + 0.25 * ( nM - 0.5 ) + peau );
+  float huile = smoothstep( 0.3, 0.72, 0.45 * nL + 0.55 * n1.x + 0.25 * ( nM - 0.5 ) );
+  roughnessFactor += 0.1 - 0.2 * huile + 0.16 * g2 + 0.2 * g3 + 0.25 * g4;
+  diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * uTbRouille, smoothstep( 0.15, 0.9, 0.5 * nL + 0.5 * nM + 0.35 * vMat.y ) * uTb2.z );
+  float piq = smoothstep( 0.72, 0.86, n4.x * 0.6 + n3.x * 0.4 + 0.45 * ( nM - 0.55 ) ) * v4 * uTb2.y;
+  diffuseColor.rgb *= 1.0 - 0.35 * piq; roughnessFactor += 0.15 * piq;
+  // Arête : le filet clair s'élargit et se resserre, sans jamais finir net.
+  float pas = clamp( 0.5 + 1.1 * ( nL - 0.5 ) + 0.8 * ( n1.x - 0.5 ) + 0.5 * ( nM - 0.5 ), 0.0, 1.0 ), seuil = 0.72 - 0.42 * pas;
+  float vif = smoothstep( seuil, seuil + 0.4, vMat.x + 0.15 * g2 + 0.2 * g3 + 0.2 * g4 ) * ( 0.25 + 0.75 * pas ) * uTb.z;
+  // Frottement : stries fines autour du tube ou le long du manche (jamais en travers).
+  float st = ( tbN( vec3( tP.x * 0.12, tP.y * 0.12, tP.z * 3.2 ), 14u ).x - 0.5 ) * ( 1.0 - smoothstep( 0.15, 0.5, tPx ) );
+  float poli = clamp( vMat.z * ( 0.88 + 0.3 * ( nM - 0.5 ) + 0.5 * st + 0.2 * g3 ), 0.0, 1.0 ), clair = max( vif, poli );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uTbNu * ( 1.0 + uTb.x * ( 0.5 * peau + 0.5 * st ) ), clair * 0.75 );
+  roughnessFactor = mix( roughnessFactor, 0.33 + 0.12 * g3 + 0.15 * g4 + 0.18 * st, clair * 0.8 );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uTbNu, min( raie, 1.0 ) * smoothstep( 0.35, 0.65, nL ) * 0.5 );
+  pente *= 1.0 - 0.65 * clair;
+  // Graisse et poussière tassées dans les angles et contre les joints : sombres, fondues.
+  float sale = smoothstep( 0.2, 1.0, vMat.y * ( 1.05 + 0.6 * ( nM - 0.5 ) + 0.35 * g2 + 0.3 * g3 + 0.3 * g4 ) ) * uTb.y * ( 1.0 - 0.8 * vif );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uTbSale * ( 1.0 + 0.8 * g3 + 0.8 * g4 ), 0.85 * sale );
+  metalnessFactor *= 1.0 - 0.8 * sale;
+  roughnessFactor = clamp( mix( roughnessFactor, 0.72 + 0.3 * g3, sale ), 0.16, 1.0 );`;
+
 const PEINT = /* glsl */`
   // Peinture (barre le long de x). vMat.z dit où l'on frotte : jusqu'à 0,7, seules les arêtes s'usent, par passages
   // étirés le long de la barre ; au-delà (bout de la poignée), tout le tour est à nu.
@@ -124,10 +152,10 @@ const coul = (c) => ({ value: new THREE.Color(c) });
 /**
  * Donne à une matière (déjà passée par withFinish) son grain au millimètre. Réglages : grain, crasse, arete, raies,
  * relief, piq, tache (0 à 1 environ), biais (sens des rayures et des traits d'outil, 0 : au hasard, sans traits),
- * nu, sale, rouille (couleurs ; pour un métal, rouille multiplie la teinte sous les taches grasses), peinte.
+ * nu, sale, rouille (couleurs ; pour un métal, rouille multiplie la teinte sous les taches grasses), peinte, forge (clé à tube).
  */
 export function grainer(m, reglages = {}) {
-  const r = { grain: 0.5, crasse: 0.9, arete: 1, raies: 0.6, relief: 0.05, piq: 0.6, tache: 0.5, biais: 0, nu: 0xbdb8b0, sale: 0x3a2f26, rouille: 0xb49a82, peinte: false, ...reglages };
+  const r = { grain: 0.5, crasse: 0.9, arete: 1, raies: 0.6, relief: 0.05, piq: 0.6, tache: 0.5, biais: 0, nu: 0xbdb8b0, sale: 0x3a2f26, rouille: 0xb49a82, peinte: false, forge: false, ...reglages };
   const u = {
     uTb: { value: new THREE.Vector4(r.grain, r.crasse, r.arete, r.raies) }, uTb2: { value: new THREE.Vector4(r.relief, r.piq, r.tache, r.biais) },
     uTbNu: coul(r.nu), uTbSale: coul(r.sale), uTbRouille: coul(r.rouille),
@@ -144,14 +172,14 @@ export function grainer(m, reglages = {}) {
       .replace('vSurfP = position;', 'vSurfP = position;\nvMat = aMat;');
     shader.fragmentShader = shader.fragmentShader
       .replace('// Pente 3D (repère pièce)', `${PARS}\n// Pente 3D (repère pièce)`)
-      .replace('#include <normal_fragment_begin>', `${COMMUN}${r.peinte ? PEINT : METAL}${FIN}\n#include <normal_fragment_begin>`)
+      .replace('#include <normal_fragment_begin>', `${COMMUN}${r.peinte ? PEINT : r.forge ? FORGE : METAL}${FIN}\n#include <normal_fragment_begin>`)
       .replace('#include <lights_physical_fragment>', `#include <lights_physical_fragment>
 #ifdef USE_CLEARCOAT
   material.clearcoat *= tbCC;
 #endif`);
   };
   Object.defineProperty(m, 'onBeforeCompile', { configurable: true, get: () => suite, set: (f) => { programme = f; } });
-  const cleSuite = () => `${cle.call(m)}${actif() ? `-tube${r.peinte ? '-peint' : ''}` : ''}`;
+  const cleSuite = () => `${cle.call(m)}${actif() ? `-tube${r.peinte ? '-peint' : r.forge ? '-forge' : ''}` : ''}`;
   Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, get: () => cleSuite, set: (f) => { cle = f; } });
   const clone = m.clone;
   m.clone = function () { return grainer(clone.call(m), r); };
