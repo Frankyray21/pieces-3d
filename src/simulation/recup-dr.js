@@ -340,8 +340,12 @@ export function creerRecupDR(ctx) {
   // (→ pose) ; tube vide pris (→ prise, dep), rapporté (→ vide), au mât à rebours (→ vCouche, vDresse, vSol, axe),
   // glisse dans les tiges (→ enfile). Nouvelle tige prise au rack et vissée à la main (RT). Signe du foreur (PO.s2),
   // sortie, porte verrouillée (R2) : la tête recule le long de la tige et la serre.
-  const ARRET = 3;
-  const RC = { mandrin: 2.5 };
+  // Fin de passe : tête reculée un peu, mandrin fermé (LEV) : elle lève les tiges, la carotte casse au fond (coupe du trou
+  // au même moment) ; le serre-tiges (dr1500.js, T_SERRE) les retient levées jusqu'à ce que le tube vide soit verrouillé, puis
+  // la tête les redescend (LEV2), comme à la STM-1500. Levée de 4 cm et durées : valeurs d'aspect, non validées.
+  const LEVEE = 0.04, LEV = [2, 3.5];
+  const ARRET = 5.6;
+  const RC = { mandrin: 4.4 };
   RC.ov0 = ARRET + 0.5;
   Object.assign(RC, { ov1: RC.ov0 + 2, desc: RC.ov0 + 6.5, acc: RC.ov0 + 8, mont: RC.ov0 + 13.5, sort: RC.ov0 + 15.5 });
   const PO = { e2: RC.sort + 0.5 };
@@ -396,7 +400,10 @@ export function creerRecupDR(ctx) {
   const DR = R2 - T0_AJOUT;
   const tA = (t) => (t < R2 ? Math.min(t, T0_AJOUT) : t - DR);
   const VISSE = ctx.VISSE, POMPE = [ctx.T_TRAIN + 0.4 + DR, ctx.T_TRAIN + 4.4 + DR];
-  const D_AJOUT = POMPE[1] + 2.5;
+  const LEV2 = [POMPE[1] + 1.2, POMPE[1] + 2.7];
+  const D_AJOUT = LEV2[1] + 1.2;
+  /** Levée des tiges (m) à l'instant t de l'étape 5. */
+  const leveTiges = (t) => LEVEE * lisse((t - LEV[0]) / (LEV[1] - LEV[0])) * (1 - lisse((t - LEV2[0]) / (LEV2[1] - LEV2[0])));
 
   /** Aide-foreur et porte à l'étape 5 (b : enc.etat()), comme enceinteA de la STM-1500. */
   function enceinte4(t, b) {
@@ -1971,7 +1978,8 @@ export function creerRecupDR(ctx) {
 
   // ------------------------------------------------------------ textes
   const PHASES = [
-    [RC.ov0, 'Fin de la course : rotation arrêtée, eau coupée ; le serre-tiges retient les tiges, le mandrin (chuck) s\'ouvre.'],
+    [LEV[1] + 0.1, 'Fin de passe (end of run) : rotation arrêtée, eau coupée ; la tête lève un peu les tiges (rods) : la carotte (core) casse au fond.'],
+    [RC.ov0, 'Le serre-tiges retient les tiges levées, le mandrin (chuck) s\'ouvre.'],
     [RC.ov1, 'L\'overshot pendu côté foreuse revient dans l\'axe, derrière le mandrin.'],
     [RC.desc, 'L\'overshot descend dans le train de tiges (rod string) au bout du câble (wireline), par son poids.'],
     [RC.acc, 'Au fond, il accroche la lance (spearhead) du tube intérieur (inner tube) plein.'],
@@ -2014,8 +2022,8 @@ export function creerRecupDR(ctx) {
   const AJOUT = [
     [R2 + 5.1, 'Porte fermée et verrouillée : la tête recule au bout de sa course (stroke), le long de la tige.'],
     [ctx.T_TRAIN + DR, 'Le mandrin se ferme sur la nouvelle tige et la rotation, lente, serre le joint ; le serre-tiges retient le train.'],
-    [POMPE[1], 'L\'eau pousse le tube vide jusqu\'au fond, où il se verrouille.'],
-    [Infinity, 'La course suivante peut commencer.'],
+    [LEV2[0] - 0.4, 'L\'eau pousse le tube vide jusqu\'au fond, où il se verrouille.'],
+    [Infinity, 'Serre-tiges ouvert : la tête redescend les tiges (rods), la couronne (bit) revient au fond. La course suivante peut commencer.'],
   ];
   const MANUT = {
     entre: 'Treuil arrêté et voyant rouge : aucune fonction hydraulique ne marche pendant que l\'aide-foreur est dans l\'enceinte.',
@@ -2099,7 +2107,7 @@ export function creerRecupDR(ctx) {
 
   chargerCatalogue();
   return {
-    RC, PO, RT, R2, DR, POMPE, D_AJOUT, tA, T0_AJOUT, ARRET, tigeM, tigesRack, rangT,
+    RC, PO, RT, R2, DR, POMPE, LEV, LEV2, leveTiges, D_AJOUT, tA, T0_AJOUT, ARRET, tigeM, tigesRack, rangT,
     enceinte4, vidage, vidEnCours, poserRecup, poserAide, phase, consigne, phaseVidage, consigneVidage, treuil,
     recupVu, overshot, tubePlein, tubeVide, cable, TUBE_L, OV_L, L_TETE, R_TUBE, X_CROISE, P_COIN, F_SOL, C_HANCHE,
     posteT: POSTE_T, sortieAide: S_AJOUT, entreeAide: E_TUBE,
