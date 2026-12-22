@@ -100,7 +100,19 @@ export const retardCamera = (d) => d * Math.exp(-((d / 2.4) ** 2));
 export function cadreFuyant(x0, x1, tanR) {
   const a1 = 1.44, a0 = a1 - 2 * Math.atan(0.9 * tanR), z = (x1 - x0) / (Math.tan(a1) - Math.tan(a0));
   const cam = x0 - z * Math.tan(a0), dx = -z * Math.tan((a0 + a1) / 2);
-  return { vise: cam - dx, dx, y: 0.2 * Math.hypot(dx, z), z };
+  return { vise: cam - dx, dx, y: 0.02 * Math.hypot(dx, z), z }; // (y : presque à la hauteur du trou ; plus haut, le fond, plus loin, montait dans l'image et le trou avait l'air de monter)
+}
+const lisseInv = (f) => 0.5 - Math.sin(Math.asin(1 - 2 * f) / 3); // (l'inverse de lisse)
+/** Au collet : le bas du tube plein quitte le bout des tiges à u = dehors, celui du tube vide y entre à u = repart. */
+export const COLLET = { dehors: 0.4, repart: 0.65 };
+/** Au collet, à l'avance u du chapitre : place du bout de la lance du tube plein qui sort (ti), puis du tube vide qui entre
+ *  (tv) ; null : hors du cadre. x : collet ; lg : du bas du tube au bout de sa lance ; hors : du collet au bord du cadre (il part
+ *  et arrive par là : rien n'apparaît d'un coup) ; bout : ce que les tiges dépassent du collet (unités). Minutage à l'œil. */
+export function passageCollet(u, x, lg, hors, bout) {
+  const plein = x + 0.5, vide = x + 0.3, loin = x - hors - lg, ras = x - bout - lg;
+  const u1 = 0.02 + (COLLET.dehors - 0.02) / lisseInv((plein - ras) / (plein - loin));
+  const s = lisseInv((ras - loin) / (vide - loin)), u0 = (COLLET.repart - 0.98 * s) / (1 - s);
+  return { ti: u < u1 ? mixage(plein, loin, lisse((u - 0.02) / (u1 - 0.02))) : null, tv: u > u0 ? mixage(loin, vide, lisse((u - u0) / (0.98 - u0))) : null };
 }
 /** Séquence : profondeur la plus petite (m). Machine au collet (0 m) : le carottier de 3,7 m était montré dans la galerie. */
 export const PROF_SEQUENCE = 10;
@@ -113,10 +125,10 @@ export const PROF_SEQUENCE = 10;
  *  puis la lance où il arrive. */
 export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5) {
   const cles = objet === 'ti'
-    ? [[0, 1, 0], [DEPART.ti + 0.07, 1, 0], [0.36, lgTete, 0], [0.6, lg - 1.1, 0], [0.65, lg - 1.1, 0], [0.75, relLarge, 1], [0.86, relLarge, 1], [0.97, 0.4, 0], [1, 0.4, 0]]
+    ? [[0, 1, 0], [DEPART.ti + 0.07, 1, 0], [0.36, lgTete, 0], [0.6, lg - 1.1, 0], [0.65, lg - 1.1, 0], [0.75, relLarge, 1], [0.86, relLarge, 1], [0.97, 0.1, 0.1], [1, 0.1, 0.1]]
     : objet === 'tv'
       ? [[0, 1.4, 0], [DEPART.tv + 0.05, 1.4, 0], [0.45, 1.5, 0.25], [0.72, 1.5, 0.25], [0.86, 1.4, 0], [1, 1.4, 0]]
-      : [[0, -0.9, 0], [0.14, -0.9, 0], [0.27, -0.9, 0.2], [0.6, -0.9, 0.2], [0.74, -0.7, 0.06], [0.9, 0.55, 0.06], [1, 0.55, 0.06]];
+      : [[0, 0.2, 0.16], [0.09, 0.2, 0.16], [0.2, -0.9, 0.08], [0.3, -0.9, 0.2], [0.6, -0.9, 0.2], [0.72, -0.6, 0.12], [0.86, 0.75, 0.16], [1, 0.75, 0.16]];
   const [rel, large] = clesDouces(cles, u);
   return { rel, large };
 }

@@ -23,7 +23,7 @@ export const COUPS = {
   // trajets dans les tiges (k ; départs : DEPART, coupe-trajet.js)
   voit: 0.192, // l'overshot ralentit : la lance est là
   decolle: 0.476, // le câble est tendu : le tube plein quitte la bague d'appui
-  dehors: 0.668, repart: 0.673, // le bas du tube plein sort des tiges ; celui du tube vide y entre
+  dehors: 0.668, repart: 0.673, // (u : COLLET, coupe-trajet.js) le bas du tube plein sort des tiges ; celui du tube vide y entre
   pousse: 0.7124, // la pompe est ouverte, l'eau pousse sur la bille : le tube vide part
   sort: 0.9055, // k : les verrous partent…
   clac: 0.9073, // … et sont sortis sous le raccord

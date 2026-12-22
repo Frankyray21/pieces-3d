@@ -45,7 +45,7 @@ import { creerAides } from './coupe-pedago.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { creerNoms, bordsCylindre, ancreDouble, deuxLangues, lierNoms } from './coupe-noms.js';
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
-import { PROF_SEQUENCE, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, creerTrou, dureeTrajet, longer, longerPieces, retardCamera, sortirInterieur } from './coupe-trajet.js';
+import { PROF_SEQUENCE, T_SORTIE, avanceTrajet, boutDirect, cadreFuyant, creerTrou, dureeTrajet, longer, longerPieces, passageCollet, retardCamera, sortirInterieur } from './coupe-trajet.js';
 import './coupe-trajet.css';
 import { creerRegle } from './coupe-regle.js';
 import { creerOrientation } from './coupe-orientation.js';
@@ -1166,6 +1166,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // Règle de lecture (coupe-regle.js) : tout le tube de 3 m à l'échelle, sa carotte et le cadre de la caméra ; glisser le
   // cadre déplace la vue le long du trou (déplacement ajouté au cadrage de base, comme un clic droit)
   const _r = new THREE.Vector3();
+  let enFuite = 0; // part du cadrage en perspective, tout le tube (cadreFuyant, coupe-trajet.js)
   let regleX = 0, regleSens = 1; // place du tube montré par la règle (unités) ; côté de la couronne à l'écran
   const regle = creerRegle(vue, { R, L_TUBE, ech: ALLONGE, aller(x) {
     if (teteOn) return;
@@ -1175,8 +1176,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const T = TV.g.visible ? TV : TI.g.visible ? TI : null, d = _r.setFromMatrixColumn(camera.matrixWorld, 0).dot(AXE_TROU);
     if (Math.abs(d) > 0.15) regleSens = Math.sign(d);
     regleX = T && !vueT ? T.g.position.x : 0;
-    const xc = vueT ? X_LANCE + (centreTete - TT.cadre.x0 - 0.02) * ALLONGE : tout.worldToLocal(_r.copy(pivot)).x - regleX;
-    const demi = vueT ? (largeurTete / 2) * ALLONGE * (tanR / tanH) : (vueLibre.rayon * tanR) / camera.zoom;
+    let xc = vueT ? X_LANCE + (centreTete - TT.cadre.x0 - 0.02) * ALLONGE : tout.worldToLocal(_r.copy(pivot)).x - regleX;
+    let demi = vueT ? (largeurTete / 2) * ALLONGE * (tanR / tanH) : (vueLibre.rayon * tanR) / camera.zoom;
+    if (enFuite && !vueT && !vueLibre.prise) { xc = mixage(xc, X_LANCE / 2, enFuite); demi = mixage(demi, 1 - X_LANCE / 2, enFuite); } // (en perspective : tout le tube est dans le cadre)
     const loin = xc + demi < X_LANCE - 0.35 ? trou.sous(X_LANCE + regleX) - trou.sous(xc + regleX) : 0; // (m)
     regle.maj(T && !cachee && { l: lVue(), g: echTexte, sens: regleSens, xLance: X_LANCE, xc, demi, carotte, sans: sansCarotte, vide: T === TV, loin: loin > 1 ? `la caméra est ${fmt(loin, 0)} m plus haut` : '' });
     regle.acceler(xIci != null && trou.abrege(xIci) ? `à ${fmt(Math.max(0, trou.sous(xIci)), 0)} m du collar (collet)` : null);
@@ -1778,7 +1780,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (c.objet === 'ov') { // du collet jusqu'au-dessus de la tête (la vue « Tête » prend la suite)
         // (arrivée : où le chapitre suivant le reprend, à mi-chemin de sa descente en direct ; caméra : sur le bas du
         // overshot, allongé comme la tête, valeurs à l'œil)
-        const nez = mixage(-P - 0.5, X_LANCE - 1.5, w);
+        const nez = mixage(-P - 0.5, X_LANCE - 1, w);
         s.pos.ov = nez - 0.02;
         s.cam = suit(nez, 0.8);
         s.objX = nez;
@@ -1800,12 +1802,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         s.eauTiges = lance;
         s.eau = 0.8;
       } else { // collet : le tube plein sort par le haut des tiges, puis le tube vide y entre
-        const sort = entre(u, 0.02, 0.5), rentre = entre(u, 0.56, 0.98); // (3 m de tube à sortir : 6 unités par seconde au plus)
-        const lgTube = -X_LANCE; // du bas du tube intérieur au bout de la lance (tête allongée)
-        const lanceTI = mixage(-P + 0.5, -P - 4.4 - lgTube, sort); // sorti : son bas hors du cadre
-        s.pos.ti = sort < 1 ? lanceTI - X_LANCE : null;
-        s.pos.ov = sort < 1 ? lanceTI : null;
-        s.pos.tv = rentre > 0 ? mixage(-P - 4.4 - lgTube, -P + 0.3, rentre) - X_LANCE : null;
+        // (le tube part et arrive par le bord du cadre, coupe-trajet.js)
+        const q = passageCollet(u, -P, -X_LANCE, 1.5 + 5.2 * tanR * Math.max(1, Math.pow(Math.tan(0.52) / tanH, 0.8)), 0.9);
+        s.pos.ti = q.ti == null ? null : q.ti - X_LANCE;
+        s.pos.ov = q.ti;
+        s.pos.tv = q.tv == null ? null : q.tv - X_LANCE;
         s.cam = { x: -P + mixage(0.6, -1, entre(u, 0, 0.12)), d: mixage(1.25, 1.7, entre(u, 0, 0.12)) }; // le bout des tiges et la carotte qui en sort
       }
     }
@@ -2487,6 +2488,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // cadrage de base : le fond du trou ; vue éclatée : caméra reculée et remontée vers les pièces écartées ;
     // descente : de près le long du trou, puis on rejoint le cadrage du fond. L'exploration s'ajoute par-dessus.
     let largeP = 0; // part du cadrage en perspective
+    enFuite = sq?.cam?.fuite ? sq.cam.reel : 0;
     if (e > 0.001) { // vue « Pièces » : tout le carottier assemblé, du haut de l'overshot à la couronne, au milieu du cadre
       const x0 = X_LANCE - OV_ECART - Math.min(ovHaut, OV_VU) - 0.1, x1 = 0.12;
       const pres = 1.05 * base.hv * tanR / tanV / 2; // demi-largeur vue, de près
@@ -2496,7 +2498,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       cadreP.x = q.x; cadreP.demi = dP * tanR; cadreP.passe = q.passe;
       // tout l'ensemble : en perspective (à plat, un fil au milieu du vide) ; vu du bout de l'overshot, puis, à la fin, de celui de la couronne
       const F = cadreFuyant(0, x1 - x0, tanR), fin = tPieces > 0.6 * T_PIECES;
-      largeP = q.large;
+      largeP = q.large; enFuite = Math.max(enFuite, q.large * e);
       _v.set(q.x + ((fin ? x1 - F.vise : x0 + F.vise) - (x0 + x1) / 2) * q.large, 0, 0).applyMatrix4(tout.matrixWorld); // (le trou penche : place prise le long de son axe)
       _c.set(0.035 * dP, 0.2 * dP, dP).lerp(_p.set(fin ? -F.dx : F.dx, F.y, F.z).applyQuaternion(tout.quaternion), q.large).add(_v);
       _c.lerpVectors(cam0, _c, e); _v.lerpVectors(vise0, _v, e);
@@ -2814,7 +2816,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const l = lVue(), h = hVue(), vus = [];
     // (places dans le trou montré, coupe-trajet.js ; rien dans la partie abrégée ; portee : demi-largeur vue, unités)
     vus.push([trou.collet, 'Collar (collet)', '', -1]);
-    vus.push([trou.collet - 1.7, 'Drift (galerie)', 'zone', -1], [trou.collet + 1.5, 'Rock (roc)', 'zone', -1]); // (de quel côté est la foreuse)
+    vus.push([trou.collet - 2.2, 'Drift (galerie)', 'zone', -1], [trou.collet + 1.5, 'Rock (roc)', 'zone', -1]); // (de quel côté est la foreuse)
     for (let m = 1; m <= Math.round(carotte * L_TUBE_M); m++) vus.push([TI.g.position.x - m * ALLONGE, `${m} m de core`, 'tige carotte', 1]);
     for (const [x, m] of trou.metres(xCam, portee, prof)) vus.push([x, `${m} m`, '', -1]);
     vus.push([0, `Fond ${fmt(prof)} m`, 'fond', -1]);
@@ -2825,7 +2827,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // un numéro de tige peut se poser ailleurs que le milieu de sa tige : il glisse le long d'elle pour laisser passer un
       // nom (ou pour entrer dans la vue) ; un repère de profondeur reste à sa place
       let s = null, place = null, ax = 0, ay = 0;
-      for (const d of cl === 'tige' ? GLISSE_TIGE : [0]) {
+      for (const d of cl === 'tige' || cl === 'zone' ? GLISSE_TIGE : [0]) {
         _p.set(x + d, cote * (R.trou + 0.02), 0).applyMatrix4(tout.matrixWorld).project(camera); // bord du trou, sur la tranche
         ax = ((_p.x + 1) / 2) * l; ay = ((1 - _p.y) / 2) * h;
         if (_p.z > 1 || ax < 2 || ax > l - 2 || ay < 2 || ay > h - 2) continue; // ancre hors de la vue
