@@ -54,7 +54,7 @@ export function bati() {
   // Bride arrière.
   g.push(C(lat(5.98, 0.12, 10.42, 0.5), B.bride, B.x1, { axe: 'x', trous: [rect(-4.95, 4.95, 0.95, 9.5, 0.5)], r: 0.09 }));
   // Goulotte de remplissage, à congé de fonderie.
-  g.push(geoTour([[1.62, H - 0.04], [1.38, H + 0.05], [1.24, H + 0.18], [1.18, H + 0.34], [1.18, 10.44], [1.12, 10.5], [0.9, 10.5], [0.9, H - 0.4]], { pos: [XV - 0.03, 0, 0], seg: 40, pli: 0.6 }));
+  g.push(geoTour([[1.62, H - 0.04], [1.34, H + 0.03], [1.23, H + 0.1], [1.19, H + 0.2], [1.19, 10.2], [1.13, 10.26], [0.9, 10.26], [0.9, H - 0.4]], { pos: [XV - 0.03, 0, 0], seg: 40, pli: 0.6 }));
   const corps = S.group(piece(BLEU, g));
   // Trous taraudés 1/2-13 des pattes : pastilles sombres (dessous).
   const f = COTE.fixation, fix = [[f.avant.x, f.avant.z], [f.avant.x, -f.avant.z], [f.arriere.x, f.arriere.z], [f.arriere.x, -f.arriere.z], [f.arriere.x, 0]];

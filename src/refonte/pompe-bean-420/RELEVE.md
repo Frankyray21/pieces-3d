@@ -15,7 +15,7 @@ haut côté borgne : photo de la page 7 et vue TIME, suivies ; la figure 6 du m�
 de la figure 2B les montrent ; robinet de niveau à 2,6 po de l'axe, côté borgne ; bouchon de remplissage bleu comme la photo.
 
 **Supposé** : denture (calculée), flasques du vilebrequin, répartition des cales 13, hauteur des vis 29 du milieu de chaque
-côté, vis du piston, orifice d'aspiration resté ouvert (celui du milieu, comme la photo), texte de la plaque illisible sur la photo (seuls nom, ville et modèle, écrits au manuel, sont repris),
+côté, vis du piston, orifice d'aspiration resté ouvert (celui du milieu, comme la photo), texte de la plaque illisible sur la photo (seuls nom, ville et modèle, écrits au manuel, sont repris ; les cases gravées restent vides),
 nervures intérieures du dessous simplifiées. Les blancs du collecteur et du dessus reprennent la photo et la figure 2A.
 
 **Ronde 2**
@@ -23,5 +23,12 @@ nervures intérieures du dessous simplifiées. Les blancs du collecteur et du de
 - Goujons lisses entre la fonte et la bride, filetés au bout seulement (photo) ; vrai trou de centre au bout de l'arbre.
 - Hauteur des brides de clapet gardée : la figure 3 et la photo laissent bien près de 1/2 po de goujon sous la bride.
 - Émail brillant à grain de fonte, crasse aux joints, peinture usée sur les arêtes et la visserie : `src/refonte/_eau/patine.js`.
+
+**Ronde 2, tour 2**
+- Bloc hydraulique plaqué contre la bride du bâti : la photo de la page 7 montre un simple trait sombre. Les figures 3 et 7 dessinent
+  un jour d'environ 0,3 po à cet endroit ; la photo est suivie (`bloc.x1` : 3,65 → 3,943 po), les chemises ne se voient plus.
+- Bouchon : chapeau bombé plus large que la goulotte, col fileté visible dessous (photo, sommet de la figure 7 gardé).
+- Plaque agrandie (4,5 × 1,75 po, estimée sur la photo), aluminium clair, gravure lisible.
+- Crasse fondue et rare dans les creux, grain de fonte régulier, plus d'éclats ocre sur la visserie neuve.
 
 Contrôle : `node scripts/check-pompe-bean-420.mjs` vise maintenant ce modèle, 104 mesures conformes.

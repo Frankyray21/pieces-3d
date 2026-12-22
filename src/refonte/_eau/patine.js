@@ -5,6 +5,7 @@
 //   d'elle, seulement la poussière et l'usure).
 // Chaque matière peut porter userData.patine = { crasse, usure, grain, vernis, tole } (voir REGLAGES).
 import * as THREE from 'three';
+import { withFinish } from '../../viewer/materials.js';
 
 const REGLAGES = { crasse: 1, usure: 0, grain: 0, vernis: 0, tole: 0 };
 
@@ -17,16 +18,15 @@ uniform vec3 uPatO;   // coin de la boîte (m)
 uniform vec4 uPatR;   // crasse, usure, grain de fonte, tôle à coulures
 uniform float uPatV;  // rugosité du vernis (0 : inchangée)
 float paH( float n ) { return fract( sin( n * 91.345 + 7.13 ) * 47453.5453 ); }
-// Coulures d'eau séchées sous le rebord : filets de largeur, de longueur et de force inégales. c : (travers, hauteur sous le bord).
+// Rares coulures d'eau séchées sous le rebord : voile mince, bords fondus, qui s'efface vers le bas. c : (travers, hauteur
+// sous le bord).
 float paCoule( vec2 c, float pasC, float seuil, float g ) {
   float k = floor( c.x / pasC ), s = 0.0;
   for ( float i = -1.0; i <= 1.0; i ++ ) {
-    float n = k + i + g, h = paH( n ), l = 0.05 + 0.5 * paH( n + 0.3 ) * paH( n + 0.6 );
-    float x = c.x - ( k + i + 0.5 + 0.7 * ( paH( n + 0.8 ) - 0.5 ) ) * pasC - 0.0009 * sin( c.y * 17.0 + h * 40.0 ) - 0.0005 * sin( c.y * 61.0 + h * 17.0 );
-    float w = ( 0.0012 + 0.0034 * paH( n + 0.2 ) ) * ( 1.0 + 0.5 * smoothstep( l * 0.8, l, c.y ) ), px = max( fwidth( c.x ), 1e-5 );
-    float bord = smoothstep( w + px, w, abs( x ) );
-    // Trace minérale : plus pâle au bord du filet et à son bout qu'en son milieu.
-    s = max( s, step( seuil, h ) * bord * ( 0.72 + 0.28 * smoothstep( w * 0.4, w, abs( x ) ) ) * smoothstep( l + 0.004, l - 0.004, c.y ) * ( 0.35 + 0.65 * smoothstep( 0.0, l, c.y ) ) * ( 0.35 + 0.65 * paH( n + 0.5 ) ) );
+    float n = k + i + g, h = paH( n ), l = 0.05 + 0.24 * paH( n + 0.3 );
+    float x = c.x - ( k + i + 0.5 + 0.7 * ( paH( n + 0.8 ) - 0.5 ) ) * pasC - 0.0012 * sin( c.y * 13.0 + h * 40.0 ) - 0.0004 * sin( c.y * 61.0 + h * 17.0 );
+    float w = ( 0.003 + 0.005 * paH( n + 0.2 ) ) * ( 1.0 - 0.45 * smoothstep( 0.0, l, c.y ) );
+    s = max( s, step( seuil, h ) * exp( - x * x / ( w * w ) ) * smoothstep( l, l * 0.25, c.y ) * smoothstep( 0.0, 0.012, c.y ) * ( 0.4 + 0.6 * paH( n + 0.5 ) ) );
   }
   return s;
 }`;
@@ -43,18 +43,17 @@ float paCC = 1.0;
   // Creux : surface des voisines, lue devant la face ; le grain fin décide point par point, pas un dégradé.
   float c1 = texture( uPatS, vPat + pN * uPatT.w / uPatT.xyz ).r;
   float cr = clamp( c1 * 1.9, 0.0, 1.6 );
-  float d = smoothstep( 0.42, 0.72, cr * 0.62 + ( g2 - 0.5 ) * 0.42 + ( g3 - 0.5 ) * 0.5 + ( g1 - 0.5 ) * 0.62 ) * smoothstep( 0.1, 0.35, cr );
-  float ds = smoothstep( 0.75, 1.1, cr + ( g2 - 0.5 ) * 0.6 + ( g1 - 0.5 ) * 0.4 );
-  vec3 cSec = vec3( 0.135, 0.118, 0.096 ) * ( 0.7 + 0.6 * g1 ), cGras = vec3( 0.036, 0.031, 0.025 ) * ( 0.7 + 0.7 * g1 );
-  if ( uPatR.w > 0.0 ) cGras = cSec * 0.55; // sur le noir, la crasse des joints est une poussière brune
+  // Dépôt fondu : fort au fond du creux, nul à son bord, présent par endroits seulement ; le grain ne fait que le nuancer.
+  float d = smoothstep( 0.72, 1.4, cr ) * ( 0.06 + 0.94 * smoothstep( 0.42, 0.68, g3 ) ) * ( 0.8 + 0.4 * g1 );
+  vec3 cSec = vec3( 0.12, 0.108, 0.092 ), cGras = vec3( 0.03, 0.027, 0.024 );
+  if ( uPatR.w > 0.0 ) cGras = cSec * 0.5; // sur le noir, la crasse des joints est une poussière brune
   float kC = uPatR.x;
-  diffuseColor.rgb = mix( diffuseColor.rgb, mix( cGras, cSec, 0.35 + 0.6 * pH ), clamp( d * 0.66 * kC, 0.0, 0.9 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, cGras, clamp( ds * ( 0.5 - 0.25 * pH ) * kC, 0.0, 0.9 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( cGras, cSec, 0.25 + 0.6 * pH ), clamp( d * 0.62 * kC, 0.0, 0.8 ) );
   float sale = clamp( d * kC, 0.0, 1.0 );
-  // Poussière fine des dessus : voile mince, essuyé par endroits, et grains isolés nets.
-  float po = pH * pH * kC * ( 0.03 + 0.2 * smoothstep( 0.45, 0.75, g1 ) * smoothstep( 0.3, 0.7, g3 ) + 0.5 * smoothstep( 0.80, 0.87, g1 ) * smoothstep( 0.45, 0.7, g2 ) );
+  // Poussière fine des dessus : voile mince, un peu plus dense au pied des parois, sans îlots.
+  float po = pH * pH * pH * kC * ( 0.04 + 0.02 * g3 + 0.03 * g1 + 0.12 * smoothstep( 0.05, 0.7, cr ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.2, 0.188, 0.168 ), clamp( po, 0.0, 0.6 ) );
-  sale = max( sale, po );
+  sale = max( sale * 0.7, po );
   // Arrondis saillants (courbure de la normale) : film plus mince et lustré, rares éclats au métal.
   float kv = 0.0;
   #ifndef FLAT_SHADED
@@ -70,33 +69,34 @@ float paCC = 1.0;
   ar *= 1.0 - 0.8 * clamp( cr, 0.0, 1.0 );
   float kU = uPatR.y;
   if ( kU > 0.0 ) {
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.35 + 0.012, ar * 0.4 * min( kU, 1.0 ) * ( 0.4 + g2 ) );
-    float e = smoothstep( 0.0, 0.03, ar * ( 0.42 + 0.2 * kU ) + ( g2 - 0.5 ) * 0.62 + ( g3 - 0.5 ) * 0.5 + ( g1 - 0.5 ) * 0.16 - 0.615 ) * step( 0.2, ar );
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.35 + 0.012, ar * 0.3 * min( kU, 1.0 ) );
+    float e = smoothstep( 0.0, 0.03, ar * ( 0.42 + 0.2 * kU ) + ( g2 - 0.5 ) * 0.62 + ( g3 - 0.5 ) * 0.5 + ( g1 - 0.5 ) * 0.16 - 0.615 ) * step( 0.2, ar ) * step( 0.45, kU );
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.23, 0.22, 0.205 ) * ( 0.75 + 0.5 * g1 ), e );
     roughnessFactor = mix( roughnessFactor, 0.42, e ); metalnessFactor = mix( metalnessFactor, 0.75, e ); paCC *= 1.0 - e;
   }
   // Fonte : grain de sable net, laque inégale.
   if ( uPatR.z > 0.0 ) {
-    vec4 b1 = texture2D( uSurfTex, pq * 52.0 + 0.53 ), b2 = texture2D( uSurfTex, mat2( 0.8, 0.6, -0.6, 0.8 ) * pq * 23.0 + 0.19 );
-    vec2 s = ( b1.rg - 0.5 ) * 0.7 + ( b2.rg - 0.5 ) * 0.5; s *= uPatR.z * ( 0.25 + 1.5 * smoothstep( 0.3, 0.75, g3 ) );
+    vec4 b1 = texture2D( uSurfTex, pq * 41.0 + 0.53 ), b2 = texture2D( uSurfTex, mat2( 0.8, 0.6, -0.6, 0.8 ) * pq * 23.0 + 0.19 );
+    vec2 s = ( b1.rg - 0.5 ) * 0.7 + ( b2.rg - 0.5 ) * 0.5; s *= smoothstep( 0.0, 0.7, abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) ) * uPatR.z * ( 0.8 + 0.5 * smoothstep( 0.35, 0.7, g3 ) );
     vec3 sG = pA.x > pA.y && pA.x > pA.z ? vec3( 0.0, s.y, s.x ) : ( pA.y > pA.z ? vec3( s.x, 0.0, s.y ) : vec3( s, 0.0 ) );
     sDelta -= mat3( viewMatrix ) * uPatM * sG;
-    diffuseColor.rgb *= 0.9 + 0.2 * g2;
+    diffuseColor.rgb *= 0.95 + 0.1 * g2;
   }
-  // Tôle peinte du bac : eau séchée sous le rebord, éclaboussures au bas, frottements horizontaux.
+  // Tôle peinte du bac : eau séchée sous le rebord, poussière au bas.
   if ( uPatR.w > 0.0 ) {
     float mur = 1.0 - smoothstep( 0.2, 0.4, pA.y ), y = pM.y + uPatO.y, tr = pA.x > pA.z ? pM.z : pM.x + 7.0, cote = pA.x > pA.z ? sign( pN.x ) * 13.0 : sign( pN.z ) * 29.0;
     vec2 q = vec2( tr, uPatR.w - y );
-    float co = ( q.y > 0.0 ? max( paCoule( q, 0.031, 0.58, cote ) * 0.8, paCoule( q + vec2( 0.013, 0.0 ), 0.083, 0.45, cote + 50.0 ) ) : 0.0 ) * mur;
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.24, 0.228, 0.205 ), co * 0.34 );
-    float br = texture2D( uSurfTex, vec2( tr * 2.1, 0.33 ) ).b, bas = exp( - max( y - 0.095, 0.0 ) / ( 0.035 + 0.13 * br ) );
-    float pb = mur * ( bas * ( 0.3 + 0.55 * smoothstep( 0.3, 0.7, g2 * 0.6 + g1 * 0.4 ) ) ) * ( y < 0.095 ? 0.3 : 1.0 ) + mur * ( 0.7 * smoothstep( 0.78, 0.83, g2 ) * exp( - max( y - 0.095, 0.0 ) / 0.15 ) + 0.02 + 0.08 * smoothstep( 0.5, 0.8, g1 ) );
+    float co = ( q.y > 0.0 ? paCoule( q, 0.17, 0.62, cote ) : 0.0 ) * mur;
+    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.24, 0.228, 0.205 ), co * 0.22 );
+    float br = texture2D( uSurfTex, vec2( tr * 2.1, 0.33 ) ).b, bas = exp( - max( y - 0.095, 0.0 ) / ( 0.05 + 0.05 * br ) );
+    float pb = mur * ( bas * ( 0.35 + 0.3 * g2 ) ) * ( y < 0.095 ? 0.3 : 1.0 ) + mur * 0.03;
     diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.165, 0.152, 0.13 ), clamp( pb, 0.0, 0.8 ) );
-    float ra = smoothstep( 0.86, 0.9, texture2D( uSurfTex, vec2( tr * 1.1 + y * 0.07, y * 47.0 + tr * 0.9 ) ).a ) * smoothstep( 0.6, 0.72, texture2D( uSurfTex, vec2( tr, y ) * 1.7 + 0.21 ).b );
-    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.5 + 0.045, ra * 0.55 * mur );
     sale = max( sale, max( co * 0.5, pb ) );
-    roughnessFactor *= 0.8 + 0.4 * g3;
+    roughnessFactor *= 0.92 + 0.16 * g3;
   }
+  // Face rasante : reflet du vernis adouci, sinon les chants ronds se hachent de blanc.
+  float rasant = smoothstep( 0.05, 0.45, abs( dot( normalize( vNormal ), normalize( vViewPosition ) ) ) );
+  paCC *= 0.2 + 0.8 * rasant; roughnessFactor = max( roughnessFactor, mix( 0.6, 0.0, rasant ) );
   // Métal nu : lustre inégal, mains et chiffon.
   if ( metalnessFactor > 0.5 ) { roughnessFactor *= 0.82 + 0.3 * g3 + 0.12 * g1; diffuseColor.rgb *= 0.86 + 0.2 * g2; }
   roughnessFactor = clamp( mix( roughnessFactor, 0.92, clamp( sale * 1.2, 0.0, 1.0 ) ), 0.03, 1.0 );
@@ -109,6 +109,8 @@ const vues = new Map();
 let nVol = 0;
 /** Matière patinée (gardée en mémoire) : la matière de base, plus la lecture du volume. */
 function matiere(base, vol, rot) {
+  // Une copie (clone) perd le programme de sa finition : le remettre, sinon le nuanceur ne compile pas.
+  if (!Object.hasOwn(base, 'onBeforeCompile')) { const f = base.userData.fin; withFinish(base, typeof f === 'string' ? f : base.metalness >= 0.5 ? 'machined' : 'paint', typeof f === 'object' ? { ...f } : null); }
   const cle = `${base.uuid}|${vol.id}|${rot.cle}`;
   if (vues.has(cle)) return vues.get(cle);
   const R = { ...REGLAGES, ...base.userData.patine }, v = base.clone(), us = !!base.userData.fin?.usure;
@@ -121,7 +123,7 @@ function matiere(base, vol, rot) {
       .replace('#include <normal_fragment_begin>', CORPS)
       .replace('#include <lights_fragment_begin>', `#ifdef USE_CLEARCOAT
   material.clearcoat *= paCC;
-  if ( uPatV > 0.0 ) material.clearcoatRoughness = clamp( uPatV * ( 0.75 + 0.8 * texture2D( uSurfTex, vPat.xy * uPatT.xy * 3.1 + vPat.z * uPatT.z * 2.3 ).b ), 0.03, 1.0 );
+  if ( uPatV > 0.0 ) material.clearcoatRoughness = clamp( uPatV * ( 0.9 + 0.3 * texture2D( uSurfTex, vPat.xy * uPatT.xy * 3.1 + vPat.z * uPatT.z * 2.3 ).b ), 0.03, 1.0 );
 #endif
 #include <lights_fragment_begin>`);
   };

@@ -7,7 +7,7 @@ import { COTE, RELEVE, CY, XV, AR, ZC, DENTURE, BIELLE, PALIER, BOITIER, FACE_EN
 import { bati, X_AVANT } from './bati.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 import { BLEU, BLEU_L, PAPIER } from './matieres.js';
-const PLAQUE = withFinish(mat('zinc').clone(), 'machined', { tint: 0.03 }); PLAQUE.name = 'bean-plaque-alu'; PLAQUE.color.set(0x9da3ab); PLAQUE.roughness = 0.45;
+const PLAQUE = withFinish(mat('zinc').clone(), 'machined', { tint: 0.03 }); PLAQUE.name = 'bean-plaque-alu'; PLAQUE.color.set(0xd3d7dc); PLAQUE.roughness = 0.5; PLAQUE.metalness = 0.35; PLAQUE.userData.patine = { crasse: 0.3 };
 
 const B = RELEVE.bati, ZROUE = -1.5, X1 = B.x1;
 
@@ -113,11 +113,10 @@ function robinet() {
     T([[0, 2.98], [0.07, 2.98], [0.07, 3.05], [0.11, 3.08], [0.11, 3.66], [0.08, 3.7], [0, 3.7]], { pos: [x + 0.56, 0, 2.6], seg: 16 }),
     C(arrondi([[x + 0.5, 3.68], [x + 0.62, 3.68], [x + 0.72, 3.84], [x + 1.04, 3.86], [x + 1.04, 3.95], [x + 0.6, 3.95]], 0.04), 2.53, 2.67, { r: 0.03, seg: 2 }));
 }
+/** Bouchon de remplissage (photo) : chapeau bombé à bord rond, plus large que la goulotte, au-dessus d'un col fileté. */
 function bouchon() {
-  const p = { pos: [XV - 0.03, 0, 0], seg: 48 }, g = [T([[0, 10.5], [1.2, 10.5], [1.2, 10.76], [1.17, 10.8], [1.13, 10.9], [1.0, 10.96], [0.6, 10.99], [0, 11]], { ...p, pli: 0.7 }), T([[0, 9.9], ...filet(0.88, 9.95, 10.5, 1 / 8), [0, 10.5]], p)];
-  // Moletage droit du bord.
-  for (let i = 0; i < 48; i++) g.push(new THREE.BoxGeometry(0.05, 0.22, 0.05).toNonIndexed().rotateY(Math.PI / 4).translate(1.195, 10.63, 0).rotateY((i / 48) * 2 * Math.PI).translate(XV - 0.03, 0, 0));
-  return piece(BLEU_L, g);
+  const p = { pos: [XV - 0.03, 0, 0], seg: 48 };
+  return piece(BLEU_L, T([[0, 10.52], [1.16, 10.52], [1.24, 10.55], [1.28, 10.63], [1.28, 10.72], [1.25, 10.81], [1.17, 10.88], [1.0, 10.935], [0.6, 10.98], [0, 11]], { ...p, pli: 0.9 }), T([[0, 9.9], ...filet(0.88, 9.95, 10.54, 1 / 8), [0, 10.54]], p));
 }
 
 export function P02(api, opts = {}) {
@@ -173,16 +172,18 @@ export function P02(api, opts = {}) {
   put('31', piece(BLEU_L, g31), [0, 0.42, 0]);
   // Plaque signalétique et ses deux vis, sur la paroi avant du carter (repères 21 et 28 de la figure 2B, photo page 7).
   // Aluminium gravé ; seuls le nom du fabricant et le modèle, écrits au manuel, sont repris : le reste est illisible sur la photo.
-  const pl = piece(PLAQUE, C(rect(-1.95, 1.95, 7.475, 9.025, 0.07), X_AVANT - 0.05, X_AVANT, { axe: 'x', r: 0.012, seg: 1 }));
-  const tx = decalque('bean-plaque', 3.8, 1.45, (c) => {
-    c.strokeStyle = c.fillStyle = 'rgba(38,42,50,.62)'; c.lineWidth = 0.014; c.textAlign = 'center';
-    c.strokeRect(0.09, 0.09, 3.62, 1.27);
-    c.font = '600 .24px Arial, Helvetica, sans-serif'; c.fillText('AMERICAN MANUFACTURING', 1.9, 0.46, 2.9);
-    c.font = '500 .15px Arial, Helvetica, sans-serif'; c.fillText('ST. JOSEPH, MINNESOTA', 1.9, 0.7, 2);
-    c.font = '700 .26px Arial, Helvetica, sans-serif'; c.fillText('AL0918B', 1.9, 1.13);
+  const pl = piece(PLAQUE, C(rect(-2.25, 2.25, 7.3, 9.05, 0.07), X_AVANT - 0.05, X_AVANT, { axe: 'x', r: 0.012, seg: 1 }));
+  const tx = decalque('bean-plaque', 4.4, 1.65, (c) => {
+    c.strokeStyle = c.fillStyle = 'rgba(24,27,33,.9)'; c.lineWidth = 0.014; c.textAlign = 'center';
+    c.strokeRect(0.08, 0.08, 4.24, 1.49);
+    c.font = '700 .25px Arial, Helvetica, sans-serif'; c.fillText('AMERICAN MANUFACTURING', 2.2, 0.39, 3.5);
+    c.font = '600 .15px Arial, Helvetica, sans-serif'; c.fillText('ST. JOSEPH, MINNESOTA', 2.2, 0.6, 2.4);
+    c.font = '700 .3px Arial, Helvetica, sans-serif'; c.fillText('AL0918B', 1.12, 1.24);
+    // Cases gravées, laissées vides : ce qu'elles portent est illisible sur la photo.
+    c.strokeRect(0.24, 0.78, 1.76, 0.64); for (const y of [0.78, 1.12]) c.strokeRect(2.16, y, 2.0, 0.3);
   });
-  tx.rotation.y = -Math.PI / 2; tx.position.set(...po(X_AVANT - 0.053, 8.25, 0));
+  tx.rotation.y = -Math.PI / 2; tx.position.set(...po(X_AVANT - 0.053, 8.175, 0));
   put('21', S.group(pl, tx), [-0.09, 0.1, 0]);
-  for (const s of [-1, 1]) put('28', piece('steel', T([[0, 0], [0.16, 0], [0.13, 0.07], [0.06, 0.1], [0, 0.1]], { axe: '-x', pos: [X_AVANT - 0.05, 8.25, s * 1.83], seg: 18, pli: 0.7 })), [-0.13, 0.1, 0]);
+  for (const s of [-1, 1]) put('28', piece('steel', T([[0, 0], [0.13, 0], [0.11, 0.05], [0.05, 0.075], [0, 0.075]], { axe: '-x', pos: [X_AVANT - 0.05, 8.175, s * 2.1], seg: 18, pli: 0.7 })), [-0.13, 0.1, 0]);
   return { view: { dir: [-0.75, 0.6, -1] } };
 }
