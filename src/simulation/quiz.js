@@ -187,7 +187,7 @@ const CAROTTIER = {
   },
   // source : Séquence, chapitre « L'arrache-carotte casse la carotte » (Fordia 1:16 et 1:23)
   arrache: {
-    q: 'Fin de passe : on lève les tiges. Quelle pièce serre le core (carotte) et le casse au fond\u00a0?',
+    q: 'Fin de passe : on lève les tiges. Quelle pièce serre et casse le core (carotte) au fond\u00a0?',
     choix: ['Le core lifter (arrache-carotte)', 'La landing ring (bague d\'appui)', 'Les latches (verrous) de la tête'],
     bonne: 0,
     pourquoi: 'Cette bague fendue serre la carotte quand les tiges montent.',
