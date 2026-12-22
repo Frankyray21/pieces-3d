@@ -7,6 +7,7 @@
 import { BUTS } from '../guide.js';
 import { GARDE_STAB } from '../../sim/du311-t.js';
 import { AVANCE } from './scenarios-t.js';
+import { REPLI } from './pilote-t.js';
 
 const { B, A, M, C, R, P, ES, J } = BUTS;
 const e = (fr, en) => ({ fr, en });
@@ -21,6 +22,7 @@ const AVANCE_MAX = AVANCE + 0.02;
 const JT = {
   avance: e('jusqu’à 10 cm à « Avance » dans le bandeau d’état', 'until “Feed” reads 10 cm in the status bar'),
   piedLibre: e('jusqu’à 11 cm à « Avance » dans le bandeau d’état : l’avance est trop sortie, le pied du mât touche le sol avant la verticale', 'until “Feed” reads 11 cm in the status bar: the feed is out too far, the mast foot reaches the ground before the mast is upright'),
+  avanceSortie: e('jusqu’à 10 cm à « Avance » dans le bandeau d’état : avance rentrée, le haut du mât toucherait le toit en se couchant', 'until “Feed” reads 10 cm in the status bar: with the feed retracted, the top of the mast would hit the back (roof) as it lies down'),
   toitLibre: e('pour abaisser le haut du mât, qui touche le toit', 'to lower the top of the mast, which is touching the back (roof)'),
   marquage10: e('jusqu’à moins de 10 cm du marquage (« Axe ↔ marquage » dans le bandeau)', 'to within 10 cm of the marking (“Axis ↔ marking” in the status bar)'),
   milieu: e('jusqu’au milieu (glissière à 0 cm dans le bandeau)', 'to the middle (slide at 0 cm in the status bar)'),
@@ -75,6 +77,41 @@ const dresser = (o = {}) => [
   A((c) => (c.v('tilt') < 0 ? 'dump-down' : 'dump-up'), { ...o, fait: droit, jusqua: J.dump }),
 ];
 const balancer = (c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise');
+const recentrer = (c) => (c.v('shift') > 0 ? 'mast-slide-right' : 'mast-slide-left');
+
+// Fausses manœuvres : la machine refuse le geste de l'étape tant que ceci n'est pas remis en ordre (pilote-t.js,
+// bloque) ou il serait fait dans une pose dangereuse. Buts de garde : sans eux, la bulle et la démonstration
+// demanderaient sans fin un geste que la machine refuse.
+const estCouche = (c) => c.v('tilt') > 89.5 * DEG;
+/** Élinde sortie trop tôt : en appui, elle bloque le mât ; sortie, elle empêche de le coucher et de rouler. */
+const ELINDES = [
+  A('upper-stinger-in', { garde: true, fait: (c) => c.v('stingUp') < 0.01, jusqua: JT.rentre }),
+  A('lower-stinger-in', { garde: true, fait: (c) => c.v('stingDn') < 0.01, jusqua: JT.rentre }),
+];
+/** Stabilisateurs relevés trop tôt : les reposer. sauf(c) : pose où ils peuvent rester relevés. */
+const stabilisateurs = (sauf = () => false) => [
+  A('front-outrigger-down', { garde: true, fait: (c) => sauf(c) || c.v('outF') <= AU_SOL, jusqua: J.sol }),
+  A('rear-outrigger-down', { garde: true, fait: (c) => sauf(c) || c.v('outR') <= AU_SOL, jusqua: J.sol }),
+];
+/** Mât balancé : son pied, de travers, touche le sol et bloque la suite. Couché à plus de 45°, il ne se balance pas. */
+const APLOMB = A(balancer, { garde: true, lent: true, fait: (c) => c.v('tilt') > REPLI || Math.abs(c.v('roll')) < VISE_SWING, jusqua: J.swing });
+/** Mât en train de se dresser, ou dressé : élindes rentrées, stabilisateurs au sol, balancement à zéro. */
+const MISE_EN_PLACE = [...ELINDES, ...stabilisateurs(), APLOMB];
+/** Coucher le mât : au-dessus de 45°, il est déjà sur le porteur (ni balancement ni glissière) ; en dessous, centré,
+ *  élindes rentrées et avance gardée sortie, sinon son sommet touche le toit en passant. */
+const COUCHER = [
+  ...ELINDES, APLOMB,
+  A(recentrer, { garde: true, lent: true, fait: (c) => c.v('tilt') > REPLI || Math.abs(c.v('shift')) < 0.007, jusqua: JT.milieu }),
+  A('feed-extend', { garde: true, fait: (c) => c.v('tilt') > REPLI || c.v('ext') <= -AVANCE_MIN, jusqua: JT.avanceSortie }),
+  A('dump-down', { garde: true, fait: estCouche, jusqua: JT.couche }),
+];
+/** Pose de transport : mât couché, avance rentrée, stabilisateurs relevés. */
+const TRANSPORT = [
+  ...COUCHER,
+  A('feed-retract', { garde: true, fait: (c) => c.v('ext') > -0.01, jusqua: JT.fond }),
+  A('rear-outrigger-up', { garde: true, fait: (c) => c.v('outR') >= -0.005, jusqua: JT.releve }),
+  A('front-outrigger-up', { garde: true, fait: (c) => c.v('outF') >= -0.005, jusqua: JT.releve }),
+];
 
 export const GUIDES_T = {
   't-demarrer': [
@@ -86,21 +123,21 @@ export const GUIDES_T = {
     [B('tram-enable', true)],
     // l'étape est faite dès 30 cm ; la bulle (et la démonstration) mène l'axe à la hauteur du marquage (5 cm) : la
     // glissière ne rattrapera ensuite que l'écart de côté
-    [B('tram-enable', true), A(conduire, { fait: (c) => c.surCible(0.3) && Math.abs(c.ecartMachine().av) < 0.05, jusqua: J.marquage }), R('R')],
-    [R('R'), B('tram-enable', false)],
+    [...TRANSPORT, B('tram-enable', true), A(conduire, { fait: (c) => c.surCible(0.3) && Math.abs(c.ecartMachine().av) < 0.05, jusqua: J.marquage }), R('R')],
+    // axe reparti à plus de 30 cm du marquage avant de relâcher : y revenir d'abord
+    [...TRANSPORT, A(conduire, { garde: true, fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R'), B('tram-enable', false)],
   ],
   't-mise-en-place': [
     [M('setup')],
     [A('front-outrigger-down', { fait: (c) => c.v('outF') <= AU_SOL, jusqua: J.sol })],
     [A('rear-outrigger-down', { fait: (c) => c.v('outR') <= AU_SOL, jusqua: J.sol })],
-    [A('feed-extend', { fait: (c) => c.v('ext') <= -AVANCE, jusqua: JT.avance })],
+    [...MISE_EN_PLACE, A('feed-extend', { fait: (c) => c.v('ext') <= -AVANCE, jusqua: JT.avance })],
     // le mât arrêté dans la fenêtre de 1,5° (scenarios-t.js), puis la manette relâchée
-    [...dresser(), R('L'), R('R')],
+    [...MISE_EN_PLACE, ...dresser(), R('L'), R('R')],
     // l'étape demande aussi le mât d'aplomb : s'il a dépassé la verticale à l'étape d'avant, on l'y ramène d'abord
-    [...dresser({ lent: true }),
-      A(balancer, { lent: true, fait: (c) => Math.abs(c.v('roll')) < VISE_SWING, jusqua: J.swing }),
+    [...MISE_EN_PLACE, ...dresser({ lent: true }),
       A((c) => (c.ecartMachine().cote > 0 ? 'mast-slide-left' : 'mast-slide-right'), { lent: true, fait: (c) => c.surCible(0.08), jusqua: JT.marquage10 }), R('R')],
-    [A('feed-extend', { jusqua: J.sol })],
+    [...MISE_EN_PLACE, A('feed-extend', { jusqua: J.sol })],
     [A('lower-stinger-out', { fait: (c) => c.contact('stingDn'), jusqua: J.sol })],
     [A('upper-stinger-out', { fait: (c) => c.contact('stingUp'), jusqua: J.toit })],
   ],
@@ -108,15 +145,15 @@ export const GUIDES_T = {
     [M('setup')],
     [A('upper-stinger-in', { fait: (c) => c.v('stingUp') < 0.01, jusqua: JT.rentre })],
     [A('lower-stinger-in', { fait: (c) => c.v('stingDn') < 0.01, jusqua: JT.rentre })],
-    [A(balancer, { lent: true, fait: (c) => Math.abs(c.v('roll')) < VISE_SWING, jusqua: J.swing }),
-      A((c) => (c.v('shift') > 0 ? 'mast-slide-right' : 'mast-slide-left'), { lent: true, fait: (c) => Math.abs(c.v('shift')) < 0.007, jusqua: JT.milieu }), R('R')],
-    [A('dump-down', { jusqua: JT.couche })],
-    [A('feed-retract', { jusqua: JT.fond })],
-    [A('rear-outrigger-up', { jusqua: JT.releve })],
-    [A('front-outrigger-up', { jusqua: JT.releve })],
+    [...MISE_EN_PLACE,
+      A(recentrer, { lent: true, fait: (c) => Math.abs(c.v('shift')) < 0.007, jusqua: JT.milieu }), R('R')],
+    [...stabilisateurs((c) => c.v('tilt') > 70 * DEG), ...COUCHER],
+    [...COUCHER, A('feed-retract', { jusqua: JT.fond })],
+    [...COUCHER, A('rear-outrigger-up', { jusqua: JT.releve })],
+    [...TRANSPORT],
   ],
   't-urgence': [
-    [B('horn', undefined, { fait: (c) => c.klaxon }), M('tram'), B('tram-enable', true), A(conduire, { fait: (c) => c.intrusion.declenchee })],
+    [...TRANSPORT, B('horn', undefined, { fait: (c) => c.klaxon }), M('tram'), B('tram-enable', true), A(conduire, { fait: (c) => c.intrusion.declenchee })],
     // C'est la réaction qui est évaluée (faute critique au-delà de 4 s) : ni anneau ni bulle d'eux-mêmes, seulement
     // sur demande (« ? »), comme pour la DU311.
     [ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],

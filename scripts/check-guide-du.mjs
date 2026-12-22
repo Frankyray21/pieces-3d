@@ -1,11 +1,11 @@
 // Contrôle de la bulle d'aide et de la démonstration du simulateur DU, sans navigateur : un opérateur virtuel suit à
 // la lettre le geste que la bulle demande (guide.js, evaluer(), le même que joue la démonstration), sur la vraie
-// console ERIS, le vrai pilote et le vrai train de tiges.
+// console ERIS, le vrai pilote et le vrai train de tiges ; DU311 sur roues, puis DU311-T sur chenilles.
 //   - chaque scénario joué ainsi va jusqu'au bout, réussi ;
 //   - une fausse manœuvre courante est faite en cours de route (mât poussé trop loin, Drill Lock coupé, arrêt
 //     d'urgence, air ou eau coupés, train relevé trop haut) : la bulle ramène l'apprenant, le scénario se termine quand même.
 //
-// Usage : node scripts/check-guide-du.mjs [-v] [nom du cas]
+// Usage : node scripts/check-guide-du.mjs [-v] [-t] [nom du cas]     (-t : DU311-T seulement)
 import { registerHooks } from 'node:module';
 // feuilles de style importées par les modules (vite) : vides ici
 registerHooks({ load: (url, ctx, suite) => (url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : suite(url, ctx)) });
@@ -36,25 +36,33 @@ const { SCENARIOS, creerPartie } = await import('../src/simulateur-du/scenarios.
 globalThis.window = { addEventListener() {}, matchMedia: () => ({ matches: false }) };
 
 const VERBEUX = process.argv.includes('-v');
-const SEUL = process.argv.slice(2).find((a) => a !== '-v');
+const T_SEULE = process.argv.includes('-t');
+const SEUL = process.argv.slice(2).find((a) => !a.startsWith('-'));
 const DEG = Math.PI / 180, DT = 0.05;
 let echecs = 0;
 
-const model = buildProcedural(builders, 'P010');
-const rig = new Rig(model.root, { bodies: BODIES, rules: RULES }, shapes);
-const plant = createPlant(rig);
-const scene = new THREE.Scene();
-scene.add(model.root);
-// galerie de la page (scene.js : profil, toit de 4,0 m sous les élindes), sol plat ; marquage comme main.js
-rig.set('tilt', 0); rig.apply();
-const CIBLE = { x: 9, z: creerPilote({ rig, plant, train: { E: {} }, eris: createSim(), model }).axeForage().point.z + 0.15 };
-const { hauteurToit } = construitGalerie({ pas: 0.1, toitMin: 0,
-  PROFIL: { W: 2.8, Ybas: -0.3, Yepaule: 3.35, Yclef: 4.35, x0: -22, x1: 22, e: 2.6 },
-  calages: [{ x0: CIBLE.x - 0.68, x1: CIBLE.x + 0.1, z0: CIBLE.z - 0.25, z1: CIBLE.z + 0.95, y: 4.0, fondu: 0.3 },
-    { x0: CIBLE.x - 0.9, x1: CIBLE.x - 0.05, z0: CIBLE.z - 1.6, z1: CIBLE.z - 0.75, y: 4.0, fondu: 0.3 }] });
+/** Machine et galerie de la DU311 sur roues, construites une fois, au premier parcours qui en a besoin. */
+let M311 = null;
+function machine311() {
+  if (M311) return M311;
+  const model = buildProcedural(builders, 'P010');
+  const rig = new Rig(model.root, { bodies: BODIES, rules: RULES }, shapes);
+  const plant = createPlant(rig);
+  const scene = new THREE.Scene();
+  scene.add(model.root);
+  // galerie de la page (scene.js : profil, toit de 4,0 m sous les élindes), sol plat ; marquage comme main.js
+  rig.set('tilt', 0); rig.apply();
+  const CIBLE = { x: 9, z: creerPilote({ rig, plant, train: { E: {} }, eris: createSim(), model }).axeForage().point.z + 0.15 };
+  const { hauteurToit } = construitGalerie({ pas: 0.1, toitMin: 0,
+    PROFIL: { W: 2.8, Ybas: -0.3, Yepaule: 3.35, Yclef: 4.35, x0: -22, x1: 22, e: 2.6 },
+    calages: [{ x0: CIBLE.x - 0.68, x1: CIBLE.x + 0.1, z0: CIBLE.z - 0.25, z1: CIBLE.z + 0.95, y: 4.0, fondu: 0.3 },
+      { x0: CIBLE.x - 0.9, x1: CIBLE.x - 0.05, z0: CIBLE.z - 1.6, z1: CIBLE.z - 0.75, y: 4.0, fondu: 0.3 }] });
+  return (M311 = { model, rig, plant, scene, CIBLE, hauteurToit });
+}
 
 /** Machine, console et partie neuves pour un scénario ; mêmes départs que la page (main.js, lancer). */
 function lancer(id) {
+  const { model, rig, plant, scene, CIBLE, hauteurToit } = machine311();
   const def = SCENARIOS.find((x) => x.id === id);
   const eris = createSim(), s = eris.s;
   let pilote = null;
@@ -116,7 +124,7 @@ function lancer(id) {
     partie.evenement(e);
   });
   const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def });
-  return { def, eris, s, train, pilote, ctx, partie, guide, monde };
+  return { def, eris, s, train, pilote, ctx, partie, guide, monde, rig };
 }
 
 /**
@@ -124,7 +132,7 @@ function lancer(id) {
  * Résultat : 'fini', ou la raison du blocage (aucun geste demandé, ou le même geste sans effet).
  */
 function suivre(B, { max = 1500, incident = null } = {}) {
-  const { eris, s, guide, partie, pilote, ctx, train } = B;
+  const { eris, s, guide, partie, pilote, ctx, train, rig } = B;
   let cle = '', tG = 0, rien = 0, etape = -1, tE = 0, fait = !incident;
   const stick = (side, x, y, lent) => {
     if (s[side].x !== x || s[side].y !== y) eris.stick(side, x, y);
@@ -162,7 +170,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
     eris.tick(DT);
     const bouge = pilote.pas(DT);
     rien = bouge ? 0 : rien + DT; // (forage verrouillé : rien à demander, la machine travaille)
-    ctx.e = train.etat();
+    if (train) ctx.e = train.etat();
     B.monde(DT);
     partie.pas(DT);
     if (bouge || rig.dirty) rig.apply();
@@ -224,9 +232,23 @@ cas.push(
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
 );
 
+if (T_SEULE) cas.length = 0;
+// ---------------------------------------------------------------- DU311-T
+const { preparerT, casT, placeDuMat } = await import('./check-guide-du-t.mjs');
+const outils = { a, et, tenir, faire, estop, pousser, sensDe, DEG };
+cas.push(...casT(outils));
+let lancerT = null;
+
 for (const c of cas) {
   if (SEUL && c.nom !== SEUL) continue;
-  const B = lancer(c.id);
+  if (c.t && !lancerT) {
+    lancerT = await preparerT();
+    for (const m of await placeDuMat(lancerT)) {
+      if (!m.ok) echecs++;
+      console.log(`${m.ok ? '✓' : '✕'} DU311-T, place du mât au poste de forage : ${m.nom}, avance ${(m.avance * 100).toFixed(1)} cm, ${(m.toit * 100).toFixed(1)} cm sous le toit, ${(m.sol * 100).toFixed(1)} cm au-dessus du sol`);
+    }
+  }
+  const B = c.t ? lancerT(c.id, c) : lancer(c.id);
   const r = suivre(B, { incident: c.incident });
   const bon = r === 'fini' && (!c.propre || (B.partie.reussi && !B.partie.fautes.length));
   if (!bon) echecs++;
