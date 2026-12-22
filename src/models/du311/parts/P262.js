@@ -25,7 +25,7 @@
 import { ENG, IN } from './_moteur_surpresseur.js';
 import { banjo, boyau } from './_boyaux.js';
 
-export default function P262(api) {
+export default function P262(api, { chassis = false } = {}) {
   const { box, cyl, lathe, plate, extrude, bolt, nut, washer, merged, at, group } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const F = ENG.filters;
@@ -69,7 +69,7 @@ export default function P262(api) {
   // fermés par les bouchons 4 (page 262) — dix joints 3 en tout avec ceux des deux œils du moteur.
   const orifices = [
     { c: [HX - 0.004, HT + 0.009, HZ], d: [0, 1, 0], axis: 'y', s: [0.12, 0, 1] },
-    { c: [HX, YO, HZ + RB], d: [0, 0, 1], axis: 'z', s: [0.3, -1, 0] },
+    { c: [HX, YO, HZ + RB], d: [0, 0, 1], axis: 'z', s: chassis ? [1, -0.25, 0] : [0.3, -1, 0] },
   ];
   for (const o of orifices) {
     P('3', seal(suite(o.c, o.d, TJ / 2), o.axis), suite([0, 0, 0], o.d, 0.03));
@@ -90,13 +90,17 @@ export default function P262(api) {
   });
 
   // 1 — flexibles de gazole 3 pi, œil de banjo serti à chaque bout : ils contournent le bout de la cornière, passent
-  // entre les flexibles d'huile et le bloc, puis remontent à la console (page 256, vue assemblée).
-  const via = [
+  // entre les flexibles d'huile et le bloc, puis remontent à la console (page 256, vue assemblée). Dans le châssis,
+  // le filtre est au-dessus du longeron gauche : ils passent par-dessus avant de redescendre vers le bloc.
+  const via = chassis ? [
+    [[-0.025, 0.202, 0.5], [0.03, 0.17, 0.53], [0.12, 0.09, 0.49], [0.19, 0.01, 0.41], [0.245, -0.09, 0.32], [0.26, -0.15, 0.275]],
+    [[0.04, 0.125, 0.485], [0.12, 0.075, 0.45], [0.18, 0, 0.385], [0.22, -0.09, 0.31], [0.23, -0.13, 0.275]],
+  ] : [
     [[-0.02, 0.16, 0.51], [0.03, -0.04, 0.49], [0.13, -0.19, 0.38], [0.27, -0.21, 0.29]],
     [[-0.01, 0.03, 0.47], [0.06, -0.1, 0.42], [0.16, -0.16, 0.32]],
   ];
   orifices.forEach((o, k) => P('1', group(
-    boyau(`P262.1${'ab'[k]}`, o.oeil, moteur[1 - k], R1, {
+    boyau(`P262.1${'ab'[k]}${chassis ? 'm' : ''}`, o.oeil, moteur[1 - k], R1, {
       nuA: true, nuB: true, via: via[k],
       circuit: [`gazole-filtre-${k ? 'aspiration' : 'sortie'}`, `Gazole, ${k ? 'moteur vers filtre' : 'filtre vers injection'}`, k ? '7' : '9', k ? '9' : '7'],
     }), o.oeil.objet, moteur[1 - k].objet), [0.05, 0, 0.1]));

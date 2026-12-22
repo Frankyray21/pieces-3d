@@ -266,7 +266,7 @@ export default function P412(api) {
     { n: 'mi-ar', f: m(-1.5, 0.38, -0.05), t: [0, -1, 0], d: [1, 0, 0], u: [0, 0, -1] }, // milieu arrière, sous le panneau électrique, vers l'avant
   ].map((b) => ({ ...b, d: V(b.d).normalize(), t: V(b.t), u: V(b.u).normalize(), p: V(b.f).addScaledVector(V(b.t), 0.022) }));
   // Té ou croix : bras cylindriques vers chaque orifice, noyau rond.
-  const te = (p, dirs, mat) => merged([torus(0.006, 0.0125, mat), ...dirs.map((d) => { const c = cyl(0.0155, C0, mat, { seg: 16 }); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(d)); c.position.copy(V(d).multiplyScalar(C0 / 2)); return c; })], mat).translateX(p[0]).translateY(p[1]).translateZ(p[2]);
+  const te = (p, dirs, mat) => merged([lathe([[0, -0.0185], [0.0107, -0.0151], [0.0174, -0.0063], [0.0174, 0.0063], [0.0107, 0.0151], [0, 0.0185]], mat, { seg: 14 }), ...dirs.map((d) => { const c = cyl(0.0155, C0, mat, { seg: 16 }); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(d)); c.position.copy(V(d).multiplyScalar(C0 / 2)); return c; })], mat).translateX(p[0]).translateY(p[1]).translateZ(p[2]);
   const port = (p, d) => prise(V(p).addScaledVector(V(d), C0), d);
   const CX = m(-0.5, 0.445, 0.36), TA = m(1.22, 0.615, 0.387), TM = m(-0.15, 0.4, -0.05), TR = m(-0.985, 1.12, 0.441);
   const X = [1, 0, 0], Xm = [-1, 0, 0], Yp = [0, 1, 0], Ym = [0, -1, 0], Z = [0, 0, 1], Zm = [0, 0, -1];

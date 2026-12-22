@@ -35,7 +35,7 @@ export default function P242(api, opts = {}) {
   const YS = ENG.mountY - 0.041;
 
   // ---------------------------------------------------------------- 11 — moteur équipé
-  P('11', api.sub('P256'), [0, 0.35, 0]);
+  P('11', api.sub('P256', { chassis: !!CH }), [0, 0.35, 0]);
   // 5 — plots antivibratoires sous les supports de pattes (P256 rep. 17).
   for (const [x, z] of ENG.feet) P('5', at(api.sub('P248'), [x, YS, z]), [0, 0, Math.sign(z) * 0.3]);
 

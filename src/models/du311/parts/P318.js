@@ -14,8 +14,8 @@
 //   (5 = P320) boulonné par sa semelle sur l'âme (vis H 1/2-13 × 1 po, 11,
 //   et rondelles Grower, 15, ×4), tambour d'axe horizontal (Z), guide en
 //   haut ; coude 1/2 NPT → JIC -06 (7) sur le joint tournant de l'enrouleur.
-// Le flexible de 50 pi vient avec P320 (note 1), son brin libre retombe à
-// l'extérieur de l'enrouleur ; la buse n'est pas dessinée (note 2) ; le flexible pompe → enrouleur n'est pas listé.
+// Le flexible de 50 pi vient avec P320 (note 1), son brin libre retombe
+// devant l'enrouleur ; la buse n'est pas dessinée (note 2) ; le flexible pompe → enrouleur n'est pas listé.
 // Repère : origine au centre de la face inférieure de la semelle du support
 // de seau ; Y vers le haut ; dosseret du support vers -Z (côté cadre) ;
 // support d'enrouleur à x = -0.6 (tube du cadre d'axe Z à x = -0.55,

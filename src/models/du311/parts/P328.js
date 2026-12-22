@@ -253,7 +253,11 @@ export default function P328(api) {
     const rot = travers ? [0, -R90, 0] : null;
     const dos = z > 0 && !travers ? 1 : -1; // dos du caisson vers l'extérieur de la machine
     const br = [box(w, 0.01, d + 0.06, 'grey', { pos: [0, 0.005, 0] }), box(w, h, 0.006, 'grey', { pos: [0, h / 2, dos * d / 2] })];
-    for (const s of [-1, 1]) br.push(box(0.006, h, d, 'grey', { pos: [s * (w / 2 - 0.003), h / 2, 0] }));
+    // Joues ; le support 5 est ouvert à droite, sur un retour de pli (page 328) : les flexibles d'air du surpresseur y passent.
+    for (const s of [-1, 1]) {
+      const l = rb === '5' && s > 0 ? 0.035 : d;
+      br.push(box(0.006, h, l, 'grey', { pos: [s * (w / 2 - 0.003), h / 2, dos * (d - l) / 2] }));
+    }
     P(rb, at(merged(br, 'grey'), [x, DECK, z], rot), [0, 0.25, 0]);
     const cuts = Array.from({ length: n }, (_, i) => [-w / 2 + 0.04 + 0.025 + i * 0.05, 0, 0.016, 0.07]);
     const cv = K.plate(w, 0.12, 0.004, 'grey', { cutouts: cuts });

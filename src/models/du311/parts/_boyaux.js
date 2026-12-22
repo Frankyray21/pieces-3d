@@ -28,9 +28,9 @@ export const priseEn = (q, pos = [0, 0, 0], rot = [0, 0, 0]) => prisePosee(q, ne
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
 const fin = (o) => { o.traverse((m) => { if (m.isMesh) m.geometry.userData.fin = true; }); return o; };
 
-/** Raccord commun seul (bout de tube, bouchon tenu par son écrou…), à pleine finesse quelle que soit la vue. */
+/** Raccord commun seul (bout de tube, bouchon tenu par son écrou…), à pleine finesse quelle que soit la vue (petits : 0,9). */
 export function embout(q, r, o = {}) {
-  const q0 = S.setQuality(1);
+  const q0 = S.setQuality(r < 0.0095 ? 0.9 : 1);
   const e = raccord(q, r, o);
   S.setQuality(q0);
   fin(e.objet);

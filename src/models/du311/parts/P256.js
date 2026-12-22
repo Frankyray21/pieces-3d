@@ -27,7 +27,8 @@
 // proportions des pages 256-258.
 import { ENG, IN } from './_moteur_surpresseur.js';
 
-export default function P256(api) {
+// opts.chassis : moteur posé dans le châssis (P186), les conduites de gazole passent par-dessus le longeron gauche.
+export default function P256(api, { chassis = false } = {}) {
   const { box, cyl, lathe, shell, plate, extrude, tube, hose, cable, bolt, nut, washer, fitting, merged, at, group } = api.S;
   const P = (ref, obj, e) => api.part(ref, obj, e);
   const bx = (x0, x1, y0, y1, z0, z1, mat, r = 0) => box(x1 - x0, y1 - y0, z1 - z0, mat, { r, pos: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2] });
@@ -37,7 +38,7 @@ export default function P256(api) {
 
   // ---------------------------------------------------------------- sous-assemblages
   P('6', api.sub('P260', { remoteFilters: true }), [0, 0, 0]);
-  P('10', api.sub('P262'), [0, 0, 0.35]);
+  P('10', api.sub('P262', { chassis }), [0, 0, 0.35]);
   P('11', api.sub('P266'), [-0.6, 0.15, -0.25]);
   P('13', api.sub('P268'), [0, 0.45, 0]);
 

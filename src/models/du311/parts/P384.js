@@ -163,7 +163,8 @@ export default function P384(api) {
     ...ext(-GX), [-0.075, -0.1, 0.09], [-0.08, 0.0, 0.1], [-0.06, 0.06, 0.112], [-0.052, 0.074, 0.112], [-0.052, 0.074, Z3[1] + 0.001],
   ], 15 * IN, { move: [5], dir: [-1, 0, 0], max: 0.035 });
   // Lignes en pouces (quantité = longueur) : un tronçon de 1 po par unité,
-  // bout à bout le long du tracé (check-models compte un objet par unité).
+  // bout à bout le long du tracé (check-models compte un objet par unité). L'audit des raccords prend chaque
+  // tronçon, et les gaines 20 et 21, pour un boyau à bouts libres : faux défauts, les câbles vont du presse-étoupe à la prise.
   const inches = (pts, n, r, mat) => {
     const c = new THREE.CatmullRomCurve3(pts.map((q) => new THREE.Vector3(...q)));
     return Array.from({ length: n }, (_, i) => tube([0, 0.5, 1].map((k) => c.getPointAt((i + k) / n).toArray()), r, mat, { seg: 2, radial: 5, ends: 'none' }));

@@ -10,7 +10,7 @@
 // fermé par le capuchon noir de la photo (la buse vient avec la pompe de P318
 // et n'est pas dessinée, note 2 de la page 318).
 // opts.debout : enrouleur boulonné sur une âme verticale (P318), guide vers le
-// haut ; le brin libre retombe alors du côté opposé à la semelle.
+// haut ; le brin libre, court, retombe alors du côté opposé à la semelle.
 // Repère : origine au centre de la face inférieure de la semelle ; Y normal à
 // la semelle (vers le tambour) ; +X le long de l'axe du tambour, du support
 // vers le joint tournant ; -Z côté guide-flexible. Axe du tambour à y = 0.3,
@@ -101,9 +101,9 @@ export default function P320(api, { debout = false } = {}) {
     S.nut(0.0175, 0.008, 'zinc', { pos: [0.042, -0.034, 0] }),
   ).translateX(XB + 0.018).translateY(HY));
   // Brin libre : de la dernière spire au raccord 1, tenu entre les rouleaux du guide, il pend selon la pesanteur.
-  const cle = debout ? 'P320.3h' : 'P320.3', bout = debout ? [0, gc[1] + 0.2, 0.02] : [0, gc[1] - 0.24, -0.44];
+  const cle = debout ? 'P320.3h' : 'P320.3', bout = debout ? [0, gc[1] + 0.155, gc[2] + 0.02] : [0, gc[1] - 0.24, -0.44];
   const via = debout
-    ? [[0, HY + Rt + 0.01, -0.1], gc, [0, gc[1] + 0.03, gc[2] - 0.1], [0, gc[1] + 0.12, gc[2] - 0.14], [0, gc[1] + 0.19, gc[2] - 0.05]]
+    ? [[0, HY + Rt + 0.01, -0.1], gc, [0, gc[1] + 0.012, gc[2] - 0.09], [0, gc[1] + 0.08, gc[2] - 0.135], [0, gc[1] + 0.145, gc[2] - 0.09]]
     : [[0, HY + Rt + 0.01, -0.1], gc, [0, gc[1] - 0.02, gc[2] - 0.09], [0, gc[1] - 0.1, gc[2] - 0.155]];
   const brin = boyau(cle, { p: [0, HY + Rt, 0.02], d: [0, 0, -1] }, { p: bout, d: debout ? [0, 0, -1] : [0, 1, 0] }, rh, {
     nuA: true, raccordB: { adapt: false }, via, tenus: [gc], raideur: 0.6, bas: debout ? [0, 0, 1] : [0, -1, 0],

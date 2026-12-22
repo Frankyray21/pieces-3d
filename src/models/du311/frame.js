@@ -184,7 +184,7 @@ export function P186(api) {
   // au bout gauche de la marche, enrouleur derrière le stabilisateur), 5 attelage, 8 support de transformateur,
   // 20 porte-fiche de l'enrouleur de câble
   P('12', at(detail('P218', 0.35), [-1.78, 1.12, 0.52]), UP(-0.3, 0.2, 0.9));
-  P('26', at(detail('P318', 0.4), [-1.98, 0.32, -0.69], [0, PI, 0]), [-0.4, 0, -0.5]);
+  P('26', at(detail('P318', 0.4), [-2.11, 0.32, -0.69], [0, PI, 0]), [-0.4, 0, -0.5]);
   // 5 — chape d'attelage : platine boulonnée au bord arrière de la marche, deux oreilles, broche
   P('5', group(
     merged([
