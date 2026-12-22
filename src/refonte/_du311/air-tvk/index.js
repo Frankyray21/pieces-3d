@@ -11,7 +11,7 @@ import { P274 } from './ensemble.js';
 /** Vue de la machine entière : mêmes formes, moins de facettes ; la qualité d'avant est rétablie. */
 const leger = (b) => (api, o = {}) => {
   if (!o.ensemble) return b(api, o);
-  const q = S.setQuality(0.3), e = ETAT.leger; ETAT.leger = true;
+  const q = S.setQuality(0.4), e = ETAT.leger; ETAT.leger = true;
   try { return b(api, o); } finally { S.setQuality(q); ETAT.leger = e; }
 };
 const tous = (l) => Object.fromEntries(Object.entries(l).map(([k, b]) => [k, leger(b)]));

@@ -25,6 +25,8 @@ au bout des tubes D7 et D8 du mât, car les orifices MA du clapet portent les bo
 - Cloison : P088.5 vers P056 valve1/2 ; P088.10 vers le sélecteur P152 PA/PB ; P152 S vers P162 puis P126 PA/PB (P054.6). P060 9 et 10 : EB, EA.
 
 ## Suppositions
+- P162 et unions PA, PB, T à z = −0,47 et −0,52 : à leur ancienne place, elles étaient dans la tôle de P024. Dans la machine (P010), les boyaux P054 3, 5, 6,
+  P058 14, P064 11 à 16 et 21 à 24, P084 4 et 12 suivent les tracés de `chassis-tvk/boyaux.data.js`.
 - Boyaux des stingers entre les deux côtés (G1/G2, D1/D2) : non prouvés, le schéma montre un tiroir par stinger.
 - Tés des cales debout, alors que le dessin les couche le long des vérins. Raccords rapides de P060 : 1/4 NPT au kit, 3/8 au schéma.
 - P054, P088 et P090 : « NO ILLUSTRATION AVAILABLE ». Trajets déduits des longueurs, des tailles et de la logique hydraulique.

@@ -24,7 +24,8 @@ const rnd=(a,b)=>a+Math.random()*(b-a);
 let out=readFileSync(FICHIER,'utf8');
 for(const id of ids){const x=DATA.boyaux[id],r=RB[x.t],pa={p:x.a.slice(0,3),d:x.a.slice(3)},pb={p:x.b.slice(0,3),d:x.b.slice(3)};
  const box=new THREE.Box3().setFromPoints([V(pa.p),V(pb.p)]).expandByScalar(+process.env.M||0.6);box.min.y+=LEV;box.max.y+=LEV;const G=nuage(new Set([id,...faits]),box);
- const E=(p,cur)=>{const L=[null,cur];const d=V(p.d);for(const v of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(Math.abs(d.dot(V(v)))<0.75)L.push(v);return L.map(v=>({v,b:bout(p,r,v,p===pa?x.na:x.nb)}));};
+ const nu=x.c==='asp',bn=(p)=>({p:V(p.p),d:V(p.d).normalize(),fin:V(p.p).addScaledVector(V(p.d).normalize(),0.02)}); // aspiration de P212 : bout cannelé, sans raccord
+ const E=(p,cur)=>{if(nu)return[{v:null,b:bn(p)}];const L=[null,cur];const d=V(p.d);for(const v of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]])if(Math.abs(d.dot(V(v)))<0.75)L.push(v);return L.map(v=>({v,b:bout(p,r,v,p===pa?x.na:x.nb)}));};
  const EA=E(pa,x.va),EB=E(pb,x.vb);
  const memo=new Map(),cl=(p)=>{const k=`${Math.round(p.x*400)},${Math.round(p.y*400)},${Math.round(p.z*400)}`;let v=memo.get(k);if(v===undefined)memo.set(k,v=dist(G,p,r+0.006));return v;};
  const trajet=(g)=>{const a=EA[g.a].b,b=EB[g.b].b,P=[a.fin],T=[a.d.clone()];if(g.m)for(const c of g.m){P.push(V(c.p));T.push(V(c.t).normalize());}P.push(b.fin);T.push(b.d.clone().negate());const pts=[];for(let i=1;i<P.length;i++){const L=P[i].distanceTo(P[i-1]),c=new THREE.CubicBezierCurve3(P[i-1],P[i-1].clone().addScaledVector(T[i-1],L*g.h[2*i-2]),P[i].clone().addScaledVector(T[i],-L*g.h[2*i-1]),P[i]);const n=Math.max(4,Math.ceil(L*1.3/(0.6*r)));for(let k=i>1?1:0;k<=n;k++)pts.push(c.getPoint(k/n));}return {a,b,pts};};
@@ -36,9 +37,9 @@ for(const id of ids){const x=DATA.boyaux[id],r=RB[x.t],pa={p:x.a.slice(0,3),d:x.
  while(Date.now()<fin){let g;if(top.length>30&&Math.random()<0.85){const s=top[Math.floor(Math.random()**2*top.length)].g;g=structuredClone(s);const f=10**rnd(-2.5,-0.7);if(Math.random()<0.1)g.a=Math.floor(rnd(0,EA.length));if(Math.random()<0.1)g.b=Math.floor(rnd(0,EB.length));g.h=g.h.map(h=>Math.min(1,Math.max(0.15,h+rnd(-f,f)*2)));for(const c of g.m){c.p=c.p.map(v=>v+rnd(-f,f));c.t=c.t.map(v=>v+rnd(-f,f)*3);}}
   else {const n=Math.floor(rnd(0,3));g={a:Math.floor(rnd(0,EA.length)),b:Math.floor(rnd(0,EB.length)),m:Array.from({length:n},pt),h:Array.from({length:2*n+2},()=>rnd(0.25,0.6))};}
   const n=note(g);if(top.length<60||n.s<top.at(-1).s){top.push({s:n.s,g,n});top.sort((a,b)=>a.s-b.s);if(top.length>60)top.pop();}}
- const lu=[];for(let i=0;i<x.p.length;i+=3)lu.push(V(x.p.slice(i,i+3)));const a0=bout(pa,r,x.va,x.na),b0=bout(pb,r,x.vb,x.nb),av=note({a:a0,b:b0,pts:new THREE.CatmullRomCurve3(lu.slice(1,-1),false,'centripetal').getSpacedPoints(Math.max(8,Math.ceil(lu.length*2)))});
+ const lu=[];for(let i=0;i<x.p.length;i+=3)lu.push(V(x.p.slice(i,i+3)));const a0=nu?bn(pa):bout(pa,r,x.va,x.na),b0=nu?bn(pb):bout(pb,r,x.vb,x.nb),av=note({a:a0,b:b0,pts:new THREE.CatmullRomCurve3(lu.slice(1,-1),false,'centripetal').getSpacedPoints(Math.max(8,Math.ceil(lu.length*2)))});
  best=top[0];const dit=(n)=>`pli ${n.rm.toFixed(1)} dans ${(n.pire*1000).toFixed(1)} mm, ${n.L.toFixed(2)} m, note ${n.s.toFixed(2)}`;console.log(id,'| avant',dit(av),'| après',dit(best.n));
- if(!(best.s<av.s)||x.nu){continue;}
+ if(!(best.s<av.s)){continue;}
  const {pts}=trajet(best.g);
  const y={...x,va:EA[best.g.a].v??null,vb:EB[best.g.b].v??null,p:[pts[0],...pts.filter((_,i)=>i%2===0||i===pts.length-1),pts.at(-1)].flatMap(p=>p.toArray().map(v=>+v.toFixed(4)))};
  y.p.splice(0,3,...EA[best.g.a].b.p.toArray().map(v=>+v.toFixed(4)));y.p.splice(-3,3,...EB[best.g.b].b.p.toArray().map(v=>+v.toFixed(4)));
