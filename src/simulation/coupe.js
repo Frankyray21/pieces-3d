@@ -2858,7 +2858,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       place('arrache', R.intD, false);
       place('couronne', R.trou, true);
       if (cadreP.arret === 3) { place('boitier', R.intD, false); place('alesoir', R.trou, true); }
-      nomsPieces.poser(liste, { l, h, zones: zonesVue(), max: rang ? 3 : maxNoms(), bords: bordsDe(tout, R.trou), dt: dtReel, vite: nomsVite, sujet: seq?.i });
+      nomsPieces.poser(liste, { l, h, zones: zonesVue(), max: maxNoms(), bords: bordsDe(tout, R.trou), dt: dtReel, vite: nomsVite, sujet: seq?.i });
     }
   }
   /** L'eau qui dort (eau-dort.js) : partout où l'eau ne coule pas. Tube vide pompé : eau vive jusqu'à la bille, elle dort plus bas ;
