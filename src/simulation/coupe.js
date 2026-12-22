@@ -2419,7 +2419,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const [a, b, f] = etendue[id], lo = Math.max(a, cadreP.x - 0.97 * cadreP.demi), hi = Math.min(b, cadreP.x + 0.97 * cadreP.demi);
       return hi - lo > 0.05 ? borne(cadreP.x + f * cadreP.demi, lo + 0.1 * (hi - lo), hi - 0.1 * (hi - lo)) : null;
     };
-    const nomme = (id) => eclatee && ordre.includes(id) && e > 0.6 && xNom(id) != null && (bitPleine < 0.5 || !['arrache', 'boitier'].includes(id)) && (cadreP.passe > 0 || !['raccords', 'arrache', 'carotte'].includes(id)) && !(id === 'carotte' && sansCarotte);
+    const xFerme = etendue.alesoir?.[0] ?? -1.7; // (bit fermée : rien n'est nommé dans l'alésoir ni dans la bit)
+    const nomme = (id) => eclatee && ordre.includes(id) && e > 0.6 && xNom(id) != null && (bitPleine < 0.5 || !['arrache', 'boitier', 'interieur', 'carotte'].includes(id) || xNom(id) < xFerme) && (cadreP.passe > 0 || !['raccords', 'arrache', 'carotte'].includes(id)) && !(id === 'carotte' && sansCarotte);
     for (const m of matsOvershot) allume(m, NOMMEE, on('overshot'));
     allume(cableOv.material, NOMMEE, on('overshot'));
     for (const m of TI.matsTete) allume(m, NOMMEE, on('tete'));
