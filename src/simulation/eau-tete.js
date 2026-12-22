@@ -455,9 +455,9 @@ export function creerEauTete({ cotes, basse = false }) {
       if (!groupe.visible) return;
       const u = uniforms, BC = BOUCLE_EAU * PERIODE;
       if (e.parcours != null) { // la goutte part de l'entrée au début du chapitre (à un pas de flèches près : les flèches ne sautent pas)
-        const t0 = etapes[0].tau - 0.1, pf = PAS_FLECHES * PERIODE;
-        parcours0 ??= u.uT.value + Math.round(((((t0 - u.uT.value) % BC) + BC) % BC) / pf) * pf ;
-        u.uT.value = (parcours0 + e.parcours * BC * 0.985) % (2000 * PERIODE);
+        const t0 = etapes[0].tau + 0.02, pf = PAS_FLECHES * PERIODE, tour = etapes[etapes.length - 1].tau - etapes[0].tau; // (jusqu'entre les tubes, sans recommencer)
+        parcours0 ??= u.uT.value + Math.ceil(((((t0 - u.uT.value) % BC) + BC) % BC) / pf) * pf ;
+        u.uT.value = (parcours0 + e.parcours * tour) % (2000 * PERIODE);
       } else {
         parcours0 = null;
         u.uT.value = (u.uT.value + e.dt * coulant * (1 + 1.6 * (e.elan || 0))) % (2000 * PERIODE);

@@ -69,7 +69,7 @@ void main() {
   float a = uOpacite * sous * smoothstep(uDe - uDoux, uDe + uDoux, vP.x);
   if (a < 0.004) discard;
   float t = r / (r < uAlesage ? uAlesage : vBord), ep = sqrt(max(1.0 - t * t, 0.0)); // épaisseur d'eau derrière le plan, jusqu'au fond du tube
-  vec3 c = mix(mix(uClair, uProfond, ep), mix(uVifClair, uVifProfond, ep), uVif.y * (1.0 - smoothstep(uVif.x - uDoux, uVif.x + uDoux, vP.x)));
+  vec3 c = mix(mix(uClair, uProfond, ep), mix(uVifClair, uVifProfond, ep), r < uAlesage ? uVif.y * (1.0 - smoothstep(uVif.x - uDoux, uVif.x + uDoux, vP.x)) : 0.0);
   c = mix(uClair * 1.9, c, clamp((uSurface - vHaut) / px / 2.5, 0.0, 1.0)); // un trait clair à la surface
   gl_FragColor = vec4(c, a * mix(0.82, 1.0, ep) * ${OPACITE.toFixed(2)});
   #include <tonemapping_fragment>

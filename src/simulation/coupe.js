@@ -1102,7 +1102,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     chemin.forEach((q, i) => { if (q[0] < lance + 0.004 && q[0] > bille + 0.012) S.push({ ...passageTete([q[0] * ALLONGE, ...q.slice(1)], i, x0), v: V_PISTON }); });
     S.push({ ...passageTete([(bille + 0.007) * ALLONGE, 0.002, 0.0115, 1], 1, x0), v: V_PISTON }); // contre la bille
     eauPiston.geometry.dispose();
-    eauPiston.geometry = eauPistonBleue.geometry = bandeEau(S, { z: Z_EAU, origine: 1 }).geometrie;
+    const B = bandeEau(S, { z: Z_EAU, origine: 1 });
+    eauPiston.geometry = eauPistonBleue.geometry = B.geometrie;
+    eauPistonBleue.material.uniforms.uSans.value.set(B.tau[1] - 0.02, B.tau[2]); // (pas de flèche là où l'eau s'ouvre autour de la lance : elle s'y cassait)
   }
   function construireEau(chemin, monte = null, ecart = 0.003) {
     const x0 = -L_TUBE + 0.02; // bas du bouchon : haut du tube intérieur
