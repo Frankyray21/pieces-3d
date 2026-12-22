@@ -715,7 +715,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       frappe('casse', k, COUPS.casse, 0.0022, o.xCassure, 0, CASSE); // la carotte casse au fond
     }
     const loin = 0.34 * dl;
-    if (vue === 'ov' && o.xOv != null) fleche(o.xOv + o.ovBouche + 0.04 * dl, 0, o.xOv + o.ovBouche + 0.04 * dl + loin, 0, 1, BOUGE, { devant: R.extI, gros: 1.4 });
+    if (vue === 'ov' && o.xOv != null) { // l'overshot descend ; la flèche raccourcit à l'approche de la lance, sans la couvrir
+      const x0 = o.xOv + o.ovBouche + 0.04 * dl, j = o.xTI + o.xLance - 0.04 * dl - x0;
+      if (j > 0) fleche(x0, 0, x0 + Math.min(loin, j), 0, 1, BOUGE, { a: entre(j / dl, 0.06, 0.16), devant: R.extI, gros: 1.4 });
+    }
     // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
     if (vue === 'ti' && o.xOv != null) {
       const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
