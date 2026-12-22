@@ -414,7 +414,7 @@
      {
       "link": "P023",
       "pseudo": true,
-      "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+      "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH vissé à plat sur sa plaque, câble tendu le long du flanc +Z du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
      }
     ],
     [
@@ -1957,7 +1957,7 @@
      }
     ]
    ],
-   "note": "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc −Z du mât (côté console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH sur son support à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur)."
+   "note": "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc +Z du mât (côté opposé à la console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH vissé à plat sur sa plaque à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur)."
   },
   "P024": {
    "title": "Control box for safety switch",
@@ -2140,7 +2140,7 @@
      }
     ]
    ],
-   "note": "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Posé sur son support UM-064-907GG au bout arrière du flanc −Z du mât, œil tourné vers l'avant ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté."
+   "note": "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Vu ici avec son support UM-064-907GG ; sur la foreuse, il est vissé à plat sur la plaque du flanc +Z du mât (pages 1.13 et 1.13.2), œil tourné vers l'avant, et ce support, qui porte la serrure du garde-corps, n'est pas monté ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté."
   },
   "P027": {
    "title": "Drill rotative platform",

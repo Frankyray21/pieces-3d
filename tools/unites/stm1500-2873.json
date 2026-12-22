@@ -215,7 +215,7 @@
           {
             "link": "P023",
             "pseudo": true,
-            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH vissé à plat sur sa plaque, câble tendu le long du flanc +Z du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
           }
         ],
         [

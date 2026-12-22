@@ -51,10 +51,19 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
 - Bouchés, faute de boyau au manuel ou de coupleur connu : refoulement de la pompe N (bleu 12, bloc 66 de la pompe à eau et du malaxeur), LS de
   la pompe A11 (vert), sorties WATER PUMP, MUD MIX, SETUP 1 et 2 de la console, sortie d'eau du bas, coude 2501-06-04 du mandrin, bouts des
   tiges du vérin d'avance, raccord 2404-12-12 du support de l'interrupteur.
+- Quatre boyaux de la tête (rotation A et B, mandrin, eau) en faisceau, tenus à la plaque passe-boyaux à huit trous du flanc −Z (page 1.3 ; vue par
+  la tranche, cette plaque a l'air d'une tige pointue). ROTATION B garde un petit coude à la sangle (rayon de 3 fois celui du boyau, à l'audit).
+- Arrêt d'urgence : interrupteur vissé à plat sur sa plaque du flanc +Z, presse-étoupe dans l'encoche, câble jusqu'à la plaque UM-064-960G sous
+  les vis du pied (pages 1.13 et 1.13.2, photos d'unités). Le support UM-064-907GG porte la serrure du garde-corps : dans P025 seulement.
+- Lettrage « STM - 1500 » et logo UM de la couverture : machine de type seulement (`lettrage()`), pas sur les quatre unités.
+- Garde-corps non posé : retiré à la demande de l'utilisateur ; la couverture montre aussi une autre révision que la page 1.13 (peinture bleue,
+  garde différent, pas d'arrêt à câble visible).
+- Diagonales de la poutre tracées d'une âme à l'autre et cordons aux bouts des traverses.
 - Audit des raccords, deux faux défauts gardés : ROTATION A sur la tête (LIBRE : l'embout coudé à chaînette et le coude 290T sont plus longs que la
   fenêtre de l'outil) ; câble coupé du coffret de sécurité dans P079 et P084 seules (la page 4.6 le dessine coupé).
 
 ## Supposé
+- Les deux sangles du faisceau de tête et la boucle de réserve au-dessus. Lettrage du flanc −Z : une seule photo d'unité en montre un bout.
 - Chemin des boyaux, au sol comme sur la machine : aucune page ne le dessine. Écart entre la foreuse, la console et le groupe : non coté.
 - Bascule : les deux vérins en parallèle, tés sur le bloc du vérin droit (le schéma ne montre qu'une paire de lignes). Vannes des sélecteurs
   à z ±226. INCL. A et WIRE LINE vers le sélecteur 26A, INCL. B vers le mandrin : le schéma donne des couleurs, pas ces étiquettes.

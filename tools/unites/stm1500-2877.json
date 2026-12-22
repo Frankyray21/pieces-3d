@@ -57,7 +57,7 @@
   "solY": 0,
   "assemblages": {
     "P010": {
-      "note": "Foreuse de l'unité MRI 2877, posée comme sur ses photos : mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon d'eau retiré (une tige est dans le mandrin) ; peinture ternie, rouille et graisse relevées sur les photos. Glissières de la poutre polies à nu par le passage de la table (acier brillant à droite, gras à gauche). Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc −Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel.",
+      "note": "Foreuse de l'unité MRI 2877, posée comme sur ses photos : mât basculé d'environ 37° (pied vers le bas) et relevé en bout de course, rallonge du kit de poulie sortie, câble du treuil sur les deux réas, jambes UM-064-400D posées entre le traîneau et le mât, émerillon d'eau retiré (une tige est dans le mandrin) ; peinture ternie, rouille et graisse relevées sur les photos. Glissières de la poutre polies à nu par le passage de la table (acier brillant à droite, gras à gauche). Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés ; de la page 1.13, seul l'arrêt d'urgence à câble (page 1.13.2) est posé, sur le flanc +Z du mât ; le vérin d'avance UM-064-100Z (page 1.11) est dans la poutre ; attelage non posé. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel.",
       "parts": [
         [
           "1",
@@ -231,7 +231,7 @@
           {
             "link": "P023",
             "pseudo": true,
-            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
+            "note": "En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH vissé à plat sur sa plaque, câble tendu le long du flanc +Z du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé n'est pas monté (retiré du modèle à la demande de l'utilisateur)."
           }
         ],
         [

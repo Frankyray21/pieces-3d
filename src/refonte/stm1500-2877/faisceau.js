@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { prise, raccord, gaine } from '../_commun/raccords.js';
 import { trace, boitesDe } from '../stm-1500/pose-boyau.js';
 import { RAYON } from '../stm-1500/foreuse/boyaux.js';
+import { BOUT_ARRET } from '../stm-1500/foreuse/mat.js';
 import { outilsPose, obstacles, k } from '../_machines/stm.js';
 import { capuchon, VERS_26A } from '../_machines/stm-place.js';
 import { filin } from '../_machines/stm-mat.js';
@@ -67,11 +68,11 @@ export function faisceau(pose, W) {
 }
 
 /** Fil de l'arrêt d'urgence (photos 1 à 3) : de l'interrupteur au bout du mât, une boucle, retour sous l'aile basse, puis au sol. */
-export function cableInterrupteur(pose, dx) {
+export function cableInterrupteur(pose) {
   const { traineau, support } = obstacles(pose, { inverse: true }), boites = [...traineau, ...support];
-  const O = outilsPose(pose), M = (q) => O.m(O.mat(q)), r = 0.0085, A = prise(M([1395 + 379 + dx, 858, 352]), O.dir([1, 0, 0])), B = prise([-0.35, 0.016, -2.2], [0.2, 0, 1]);
+  const O = outilsPose(pose), M = (q) => O.m(O.mat(q)), r = 0.0085, A = prise(M(BOUT_ARRET), O.dir([1, 0, 0])), B = prise([-0.35, 0.016, -2.2], [0.2, 0, 1]);
   const a1 = raccord(A, r), b1 = raccord(B, r), D = V(O.dir([-0.75, -0.16, -0.62])).normalize(), S0 = V(M([1540, 636, 195]));
-  const l = [[1720, 905, 330], [1900, 900, 296], [2080, 860, 290], [2230, 830, 296], [2310, 770, 292], [2270, 700, 288], [2120, 672, 286], [1850, 664, 288], [1660, 655, 270]].map(M).map(V);
+  const l = [[1640, 846, 275], [1760, 868, 285], [1900, 900, 296], [2080, 860, 290], [2230, 830, 296], [2310, 770, 292], [2270, 700, 288], [2120, 672, 286], [1850, 664, 288], [1660, 655, 270]].map(M).map(V);
   const s = trace(`${ID}/ARRET`, { p: S0, d: D }, b1, r, { via: [M([1400, 590, 0]), [0.6, 1.0, -0.4], [0.6, 0.5, -0.62], [0.42, 0.02, -0.95], [-0.1, 0.02, -1.5]], mou: 1.03, courbe: 8, boites, souple: 6 });
   const g = new THREE.Group(); g.add(gaine([a1.p, a1.p.clone().addScaledVector(a1.d, 0.03), ...l, ...s], r, 'hose', { pas: 2.6 }), a1.objet, b1.objet, capuchon(B, r));
   return g;
