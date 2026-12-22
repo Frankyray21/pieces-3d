@@ -12,6 +12,8 @@
 
 - Axe de la molette et ressort : absents, comme le dit la fiche.
 - Fini « chromé, piqué de rouille » : écrit, P001. Dessin des piqûres et des rayures : `src/refonte/_molette/matiere.js`.
+- Rouille : posée par l'attribut `aCreux` (pied des parois, fenêtre de la molette, pied des lettres), découpée par le grain de la
+  carte (`rouiller()`), plus quelques familles de piqûres. Sa place exacte est supposée. Reflets : `atelier()`, même fichier.
 - Masse calculée : 0,80 kg (corps 0,66, mâchoire 0,12, molette 0,03), contre 0,65 kg sur la page P001, qui est la masse de
   l'ancien maillage et non une donnée de catalogue.
 - La page P001 (image) et le fichier `unreal/` décrivent encore l'ancien modèle d'OpenGameArt.

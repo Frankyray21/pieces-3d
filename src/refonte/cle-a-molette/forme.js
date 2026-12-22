@@ -77,12 +77,12 @@ export function corps() {
   // La crasse tient au pied de la nervure et dans la fenêtre de la molette.
   const teinte = (x, y, z) => { const u = L / 2 - z, r = dr(u, -x), a = abs(y); return (1 - (0.2 + 0.3 * lisse(-3.2, -0.9, r)) * lisse(-0.2, -1.2, r) * (a < AME + 0.9 ? 1 : 0)) * (u > 205 && fen(x, z) > 0.2 && a < demi(u, versPQ(u, -x)[0]) - 0.8 ? 0.5 : 1); };
   // Grille couchée le long du manche : ses lignes suivent la nervure et les flancs, qui se resserrent vers la tête. Une paroi
-  // reste ainsi dans la même rangée de mailles d'un bout à l'autre, et son reflet file droit.
-  const ecart = (z) => flanc(min(max(L / 2 - z, 0), 194)) - flanc(88), pince = (x) => lisse(0, 6.5, abs(x)) * Math.sign(x), couche = (x, z) => x + ecart(z) * pince(x);
+  // reste ainsi dans la même rangée de mailles d'un bout à l'autre, et son reflet file droit. La tête garde une grille droite.
+  const ecart = (z) => (flanc(min(max(L / 2 - z, 0), 194)) - flanc(88)) * lisse(-L / 2 + 78, -L / 2 + 106, z), pince = (x) => lisse(0, 6.5, abs(x)) * Math.sign(x), couche = (x, z) => x + ecart(z) * pince(x);
   const X = axe([[-42, 0.95], [-15.2, 0.62], [-7.2, 0.95], [7.2, 0.62], [15.2, 0.95], [40, 1]]), Y = axe([[-10, 0.94], [10, 1]]);
-  const Z = axe([[-L / 2 - 1.5, 0.9], [-70, 1], [-50, 1.6], [-30, 5], [104, 2], [111, 0.95], [L / 2 + 1.5, 1]]);
+  const Z = axe([[-L / 2 - 1.5, 0.9], [-70, 1], [-50, 0.95], [-32, 5], [104, 2], [111, 0.95], [L / 2 + 1.5, 1]]);
   const par = (g) => (typeof g === 'function' ? (x, z) => g(couche(x, z), z) : g);
-  const geo = mailler((x, y, z) => f(couche(x, z), y, z), X, Y, Z, { ombre: 0.62, aretes: aretes.map((a) => ({ ...a, d: par(a.d), h: par(a.h), r: par(a.r) })), teinte: (x, y, z) => teinte(couche(x, z), y, z) });
+  const geo = mailler((x, y, z) => f(couche(x, z), y, z), X, Y, Z, { ombre: 0.62, brute: f, couche, aretes: aretes.map((a) => ({ ...a, d: par(a.d), h: par(a.h), r: par(a.r) })), teinte: (x, y, z) => teinte(couche(x, z), y, z) });
   const P = geo.attributes.position, N = geo.attributes.normal, n = new THREE.Vector3(), e = 0.01;
   for (let i = 0; i < P.count; i++) {
     const x = P.getX(i) * 1000, z = P.getZ(i) * 1000, dx = (couche(x + e, z) - couche(x - e, z)) / (2 * e), dz = (couche(x, z + e) - couche(x, z - e)) / (2 * e), nx = N.getX(i) / dx;

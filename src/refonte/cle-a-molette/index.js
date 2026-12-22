@@ -3,7 +3,7 @@
 // L'axe de la molette et son ressort restent absents : la fiche dit qu'ils ne sont pas montrés.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
-import { acier, projeter } from '../_molette/matiere.js';
+import { acier, atelier, projeter, rouiller } from '../_molette/matiere.js';
 import { AME, D_MOLETTE, EPAIS, L, LARGEUR, OUVERTURE, OUVRE, VIS, corps, machoire, molette, tour, versUV } from './forme.js';
 import { relief } from '../_molette/marque.js';
 
@@ -13,13 +13,13 @@ export const refonte = {
 };
 
 const matieres = new Map(); let cartes = null;
-/** Acier forgé chromé, rayé et piqué de rouille (P001) ; la couleur des sommets assombrit les creux, où la crasse reste. */
-function chrome(nom = 'chrome_outil', params = {}) {
+/** Acier forgé chromé, un peu rayé et piqué (P001) ; la rouille se loge dans les creux, avec la crasse. */
+export function chrome(nom = 'chrome_outil', params = {}) {
   if (!matieres.has(nom)) {
-    cartes ??= acier({ graine: 11, rayures: 800, piqures: 1500, voile: 0.7, relief: 0.8 });
-    const m = new THREE.MeshStandardMaterial({ color: 0xe6e7e7, metalness: 1, roughness: 0.34, vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...cartes, ...params });
+    cartes ??= acier({ graine: 11, rayures: 170, piqures: 300, voile: 0.35, relief: 0.35 });
+    const m = new THREE.MeshStandardMaterial({ color: 0xe6e7e7, metalness: 1, roughness: 0.24, envMap: atelier(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1, ...cartes, ...params });
     m.name = nom;
-    matieres.set(nom, withFinish(m, 'chrome', { env: 2.25, fine: 0.006, wave: 0.006, rough: 0.1, tint: 0.05, fs: 60, cs: 14, tache: 0.7 }));
+    matieres.set(nom, rouiller(withFinish(m, 'chrome', { env: 1, fine: 0, wave: 0.0015, rough: 0.05, tint: 0.02, fs: 60, cs: 9, tache: 0.3 })));
   }
   return matieres.get(nom);
 }
@@ -47,7 +47,7 @@ export function pieces(ouverture = OUVERTURE / 1000) {
     c.add(h);
   }
   const mo = piece('machoire', G.machoire); mo.position.copy(OUVRE).multiplyScalar(ouverture);
-  const vis = piece('molette', G.molette, chrome('chrome_molette', { roughness: 0.4 })), [u, v] = versUV(VIS.p, VIS.q), ax = OUVRE;
+  const vis = piece('molette', G.molette, chrome('chrome_molette', { roughness: 0.32 })), [u, v] = versUV(VIS.p, VIS.q), ax = OUVRE;
   // Axe de la vis sur le sens de l'ouverture ; X local vers la crémaillère, pour que le filet tombe dans les dents.
   const y = new THREE.Vector3(0, 1, 0), x = new THREE.Vector3().crossVectors(y, ax);
   vis.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, ax));

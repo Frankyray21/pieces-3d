@@ -82,13 +82,15 @@ export function axe(zones) {
  * aretes : arrondis entre une face à plat (|y| = h) et une paroi droite, [{ d, h, r, creux }] : d(x, z) distance dans le
  * plan, négative du côté de la face ; les sommets sont rangés sur les deux bords de l'arrondi (reflet net, sans
  * dentelure). teinte(x, y, z) : facteur de couleur.
+ * Grille couchée : si f lit x à travers couche(x, z), donner aussi brute, la même pièce sans détour ; les creux se mesurent
+ * alors en vrais millimètres.
  * La grille doit déborder la pièce de plus d'une cellule de chaque côté, sinon la peau reste ouverte.
  */
-export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } = {}) {
+export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null, brute = f, couche = null } = {}) {
   const nx = X.length, ny = Y.length, nz = Z.length, V = new Float32Array(nx * ny * nz), id = (i, j, k) => (i * nz + k) * ny + j;
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) V[id(i, j, k)] = f(X[i], Y[j], Z[k]);
-  const grad = (x, y, z) => {
-    const h = 0.02, a = f(x + h, y - h, z - h), b = f(x - h, y - h, z + h), c = f(x - h, y + h, z - h), d = f(x + h, y + h, z + h);
+  const grad = (x, y, z, F = f) => {
+    const h = 0.02, a = F(x + h, y - h, z - h), b = F(x - h, y - h, z + h), c = F(x - h, y + h, z - h), d = F(x + h, y + h, z + h);
     const gx = a - b - c + d, gy = -a - b + c + d, gz = -a + b - c + d, l = hypot(gx, gy, gz) || 1;
     return [gx / l, gy / l, gz / l];
   };
@@ -109,7 +111,7 @@ export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } 
     vus.set(cle, h);
     return h;
   };
-  const P = [], N = [], C = [], sommet = new Int32Array(nx * ny * nz).fill(-1);
+  const P = [], N = [], C = [], K = [], sommet = new Int32Array(nx * ny * nz).fill(-1);
   const poser = (i, j, k) => {
     let s = 0; for (let c = 0; c < 8; c++) if (V[id(i + (c & 1), j + ((c >> 1) & 1), k + (c >> 2))] < 0) s |= 1 << c;
     if (s === 0 || s === 255) return;
@@ -148,7 +150,10 @@ export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } 
     sommet[id(i, j, k)] = P.length / 3;
     P.push(x / 1000, y / 1000, z / 1000); N.push(n[0], n[1], n[2]);
     // Creux : la surface voisine est plus proche que si la face était seule.
-    let o = 0; for (const l of [0.7, 1.8, 4]) o += max(0, 1 - f(x + n[0] * l, y + n[1] * l, z + n[2] * l) / l) / 3;
+    const X0 = couche ? couche(x, z) : x, n0 = couche ? grad(X0, y, z, brute) : n;
+    let o = 0; for (const l of [0.7, 1.8, 4]) o += max(0, 1 - brute(X0 + n0[0] * l, y + n0[1] * l, z + n0[2] * l) / l) / 3;
+    // Humidité : elle reste au plus profond des creux, plus ou moins selon l'endroit (attribut lu par rouiller()).
+    K.push(min(1, o * 1.9) * (0.62 + 0.38 * Math.sin(x * 0.13 + z * 0.09 + 1.7 * Math.sin(z * 0.045 + 0.8))));
     const t = (1 - ombre * min(1, o * 1.6)) * (teinte ? teinte(x, y, z) : 1);
     C.push(t, t * (0.985 + 0.015 * t), t * (0.95 + 0.05 * t));
   };
@@ -171,6 +176,7 @@ export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } 
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
   geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+  geo.setAttribute('aCreux', new THREE.Float32BufferAttribute(K, 1));
   geo.setIndex(I);
   geo.userData.edgeAngle = 179; // l'arrondi de forge se lit à ses reflets : pas de contour tracé
   geo.userData.cm3 = volume(geo);
