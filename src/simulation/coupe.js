@@ -2531,7 +2531,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     planPrise.constant = transparence && !sansCarotte ? 100 : 0;
     lampeFace.intensity = 2.4 * bitVue;
     FORCE_HACHURES.value = transparence ? 0 : 1;
-    majAides(sq, f, { k, passe, fore, dt, dtReel, vueT, eclatee: e > 0.5, nomme: ordre.find(on) ?? null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05 }); // aides visuelles (coupe-pedago.js)
+    majAides(sq, f, { k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: ordre.find(on) ?? null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05 }); // aides visuelles (coupe-pedago.js)
     if (vueT) { TT.transparence(transparence); TT.sansCarotte(sansCarotte); } else verre.maj(transparence);
     if (!vueT) contours.maj(renderer); // contours des sections du bas (recalculés si la pièce a tourné)
     if (vueT) TT.rendre(() => renderer.render(TT.scene, camera)); else renderer.render(scene, camera);

@@ -359,7 +359,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   let prVu = 1, echVu = 1;
   /** Flèche de (x0, r0) à (x1, r1) : r rayon, cote : 1 au-dessus de l'axe à l'écran, −1 au-dessous (fixe : dans le plan
    *  de coupe, haut et bas de la pièce ; verrous, cliquets). devant : m, passe devant les pièces. */
-  function fleche(x0, r0, x1, r1, cote, coul, { a = 1, bute = false, devant = 0, gros = 1, fixe = false } = {}) {
+  function fleche(x0, r0, x1, r1, cote, coul, { a = 1, bute = false, devant = 0, gros = 1, fixe = false, libre = true } = {}) {
     const { A, max } = S.fleches;
     if (a < 0.02 || S.nF >= max) return;
     if (r0 === r1) { // le long de l'axe : entière dans la vue, la pointe à sa place si possible
@@ -369,7 +369,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if ((x1 - x0) * s < 0.6 * lg) { x0 = s > 0 ? xMin : xMax; x1 = x0 + 0.6 * lg * s; }
     }
     const uy = fixe ? 1 : _u.y, uz = fixe ? 0 : _u.z, i = S.nF++;
-    if (a > 0.5) placer(x0, cote * r0 * uy, cote * r0 * uz, x1, cote * r1 * uy, cote * r1 * uz);
+    if (a > 0.5 && libre) placer(x0, cote * r0 * uy, cote * r0 * uz, x1, cote * r1 * uy, cote * r1 * uz);
     A.iA.setXYZW(i, x0, cote * r0 * uy, cote * r0 * uz, gros);
     A.iB.setXYZW(i, x1, cote * r1 * uy, cote * r1 * uz, devant);
     A.iC.setXYZW(i, ...coul[1], a);
@@ -443,8 +443,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     else if (plan === 'plein' || plan === 'plein-verre') {
       const a = entre(o.passe, 0.962, 0.975), c = etendue('carotte'), s = etendue('soupapes'), b = etendue('boitier');
       if (c) fleche(c.x0 + 0.095 * K, 0, c.x0 + 0.006 * K, 0, 1, EFFORT, { a, devant: D, gros: 1.5 }); // la carotte pousse le bouchon
-      if (b && s) deux(b.x0 + 0.05 * K, 0.36 * D, b.x0 + 0.004 * K, 0.36 * D, EFFORT, { a, devant: 0.7 * D }); // le boîtier écrase les soupapes
-      if (s) deux((s.x0 + s.x1) / 2, 0.16 * D, (s.x0 + s.x1) / 2, 0.46 * D, BOUGE, { a: entre(o.passe, 0.97, 0.985), devant: D }); // elles gonflent
+      if (b && s) deux(b.x0 + 0.05 * K, 0.36 * D, b.x0 + 0.004 * K, 0.36 * D, EFFORT, { a, devant: 0.7 * D, libre: false }); // le boîtier écrase les soupapes
+      if (s) deux((s.x0 + s.x1) / 2, 0.16 * D, (s.x0 + s.x1) / 2, 0.46 * D, BOUGE, { a: entre(o.passe, 0.97, 0.985), devant: D, libre: false }); // elles gonflent
     } else if (plan === 'retrait') {
       const a = entre(k, 0.004, 0.012) * (1 - entre(k, 0.09, 0.097)), x = r.centre, y = (G.otI + G.otO) / 2;
       for (const dx of [-0.085, 0.045]) deux(x + (dx + 0.03) * K, y, x + (dx - 0.03) * K, y, BOUGE, { a, devant: 0.4 * D, gros: 1.1 });
@@ -489,17 +489,17 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       const xL = o.xTI + o.xEcart - 0.03 * ALLONGE; // l'arrache-carotte
       // il serre la carotte ; les tiges montent, puis la couronne tire sur le boîtier : la force passe par elle
       const serre = entre(k, 0.006, 0.014) * (1 - entre(k, 0.074, 0.08)), leve = entre(k, 0.024, 0.03) * (1 - entre(k, 0.088, 0.096)), tire = entre(k, 0.056, 0.061) * (1 - entre(k, 0.088, 0.096));
-      deux(xL, R.intD * 1.02, xL, R.carotte * 0.72, EFFORT, { a: serre, devant: R.trou, gros: 1.15 });
+      deux(xL, R.extD, xL, R.carotte * 0.66, EFFORT, { a: serre, devant: R.trou, gros: 1.1 });
       deux(o.xCar - 0.5 * dl - 0.3 + 0.16 * dl, (R.extI + R.extD) / 2, o.xCar - 0.5 * dl - 0.3 - 0.16 * dl, (R.extI + R.extD) / 2, leve > tire ? BOUGE : EFFORT, { a: leve, devant: R.trou, gros: 1.15 });
-      deux(o.xCar - 0.03 * ALLONGE + 0.06 * dl, R.extD * 0.99, o.xCar - 0.03 * ALLONGE - 0.16 * dl, R.extD * 0.99, EFFORT, { a: tire, devant: R.trou, gros: 1.15 });
+      deux(o.xCar - 0.03 * ALLONGE + 0.14 * dl, R.extD * 0.99, o.xCar - 0.03 * ALLONGE - 0.07 * dl, R.extD * 0.99, EFFORT, { a: tire, devant: R.trou, gros: 1.15 });
     }
     const loin = 0.34 * dl;
     if (vue === 'ov' && o.xOv != null) fleche(o.xOv + o.ovBouche + 0.04 * dl, 0, o.xOv + o.ovBouche + 0.04 * dl + loin, 0, 1, BOUGE, { devant: R.extI, gros: 1.4 });
     if (vue === 'ti' && o.xOv != null) fleche(o.xOv - 0.12 * dl, 0, o.xOv - 0.12 * dl - loin, 0, 1, EFFORT, { devant: R.trou, gros: 1.4 });
     if (vue === 'tv' && o.xTV != null) fleche(o.xTV + o.xLance - 0.03 * dl - loin, 0, o.xTV + o.xLance - 0.03 * dl, 0, 1, EFFORT, { devant: R.trou, gros: 1.4 });
     if (vue === 'collet' && o.xCollet != null) {
-      if (o.xOv != null && o.sort > 0.02 && o.sort < 0.98) fleche(o.xCollet + 0.5 * dl, 1.5 * R.trou, o.xCollet + 0.5 * dl - loin, 1.5 * R.trou, 1, BOUGE, { devant: R.trou, gros: 1.4 });
-      else if (o.rentre > 0.02 && o.rentre < 0.98) fleche(o.xCollet + 0.2 * dl, 1.5 * R.trou, o.xCollet + 0.2 * dl + loin, 1.5 * R.trou, 1, BOUGE, { devant: R.trou, gros: 1.4 });
+      if (o.xOv != null && o.sort > 0.02 && o.sort < 0.98) fleche(o.xCollet + 0.12 * dl + loin, 0, o.xCollet + 0.12 * dl, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
+      else if (o.rentre > 0.02 && o.rentre < 0.98) fleche(o.xCollet + 0.12 * dl, 0, o.xCollet + 0.12 * dl + loin, 0, 1, BOUGE, { devant: R.trou, gros: 1.4 });
     }
   }
 
@@ -563,7 +563,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       panneau.classList.toggle('avec-idee', !!idee);
       if (idee) { elPhrase.textContent = idee[0]; elPourquoi.textContent = idee[1]; }
     }
-    vus.eau = !!o.bleue; vus.boue = !!o.boue;
+    vus.eau = o.vueT ? o.debit > 0.05 : !!o.bleue; vus.boue = !!o.boue;
     let n = 0;
     for (const [c] of LEGENDE) { const on = actif && !!vus[c]; if (on) n++; if (lignes[c].hidden === on) lignes[c].hidden = !on; }
     if (elLegende.hidden === n > 0) elLegende.hidden = n === 0;
