@@ -39,6 +39,8 @@ export function ligneAuDoigt(ligne) {
   ligne.addEventListener('pointermove', (ev) => { if (ev.pointerId === doigt) viser(ev); });
   ligne.addEventListener('pointerup', (ev) => { if (ev.pointerId === doigt) { lache = performance.now(); finir(true); } });
   ligne.addEventListener('pointercancel', (ev) => { if (ev.pointerId === doigt) finir(false); });
+  // choisie à la souris, l'étape rend le clavier : sinon son nom restait affiché sur la ligne dès la première touche
+  ligne.addEventListener('click', (ev) => { if (ev.detail) ev.target.closest('button')?.blur(); });
   // le clic que le navigateur envoie après le toucher vise le bouton sous le doigt, pas toujours celui qu'on a montré : ignoré
   ligne.addEventListener('click', (ev) => { if (!laisser && performance.now() - lache < 700) { ev.stopPropagation(); ev.preventDefault(); } }, true);
 }

@@ -2,14 +2,18 @@
    le seul coin où l'outil ne passe jamais (il descend vers la droite). « Tête entière » est à sa gauche, sur la
    même rangée (--carte : sa place) ; les marques « Ralenti » et « Accéléré », dans l'autre coin ; « Vue de départ » et les vues rapides dessous, quand la vue a été changée. */
 .sm-coupe { --kc: calc(1 + (var(--ech, 1) - 1) * .8); --carte: calc(126px * var(--kc)); }
-/* vue de l'autre côté : l'outil monte vers la droite, la petite carte passe dans le coin de gauche (comme la règle, à droite) */
+/* vue de l'autre côté : l'outil monte vers la droite, la petite carte passe dans le coin de gauche (comme la règle, à droite) ; pas tant que
+   ses vues rapides sont ouvertes : elles quittaient la souris */
 @container coupe (min-width: 761px) {
-  .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) { --carte: 0px; }
-  .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) > .sm-repere { right: auto; left: var(--marge); justify-items: start; }
-  .sm-coupe .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])) > :is(.sm-coupe-ralenti, .sm-accelere) { left: calc(var(--marge) + 126px * var(--kc)); }
+  .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])):not(:has(.sm-repere-vues:not([hidden]))) { --carte: 0px; }
+  .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])):not(:has(.sm-repere-vues:not([hidden]))) > .sm-repere { right: auto; left: var(--marge); justify-items: start; }
+  .sm-coupe .sm-coupe-vue:has(> .sm-regle.droite:not([hidden])):not(:has(.sm-repere-vues:not([hidden]))) > :is(.sm-coupe-ralenti, .sm-accelere) { left: calc(var(--marge) + 126px * var(--kc)); }
 }
+/* nom de pièce sous la souris : on peut le cliquer, la caméra s'en approche */
+.sm-coupe-vue.sur-nom { cursor: pointer; }
+.sm-coupe-noms > span.vise { box-shadow: 0 0 0 2px #ffb366; }
 .sm-coupe-vue:focus { outline: none; }
-.sm-coupe-vue:focus-visible { outline: 2px solid #ffb366; outline-offset: -2px; }
+.sm-coupe-vue:focus-visible:not(.souris) { outline: 2px solid #ffb366; outline-offset: -2px; }
 .sm-repere { position: absolute; right: var(--marge); top: var(--marge); z-index: 2; display: grid; justify-items: end; gap: 6px; cursor: default; }
 .sm-repere-axe { order: -1; }
 .sm-coupe-depart { width: auto; padding: 0 12px 0 9px; gap: .45em; background: rgba(13, 17, 22, .8); border-color: rgba(255, 179, 102, .6); font-size: calc(13.5px * (1 + (var(--ech, 1) - 1) * .6)); }
@@ -23,7 +27,9 @@
 .sm-repere-axe:focus-visible { outline: 2px solid #ffb366; outline-offset: 2px; }
 .sm-repere-axe svg { display: block; width: 100%; height: auto; margin: 0 0 calc(-2px * var(--kc)); overflow: visible; }
 .sm-repere-nom { font: 600 calc(14px * var(--kc))/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; }
-.sm-repere:has(.sm-coupe-depart[hidden]) .sm-repere-axe:not(:hover, :focus-visible, [aria-expanded="true"]) .sm-repere-nom { display: none; } /* vue de départ : « Face » n'apprend rien */
+/* vue de départ : « Face » n'apprend rien ; la carte dit ce qu'elle ouvre */
+.sm-repere:has(.sm-coupe-depart[hidden]) .sm-repere-axe:not([aria-expanded="true"]) .sm-repere-nom { font-size: 0; }
+.sm-repere:has(.sm-coupe-depart[hidden]) .sm-repere-axe:not([aria-expanded="true"]) .sm-repere-nom::before { content: attr(data-repos) ' ▾'; font-size: calc(14px * var(--kc)); }
 .sm-rp-tube { fill: none; stroke: #b9c2cb; stroke-width: 2; stroke-linecap: round; }
 .sm-rp-collet { fill: #56636f; stroke: #dfe6ee; stroke-width: 2; }
 .sm-rp-fond { fill: #ff8a00; stroke: #2a1604; stroke-width: 1.5; }
