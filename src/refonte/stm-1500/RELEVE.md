@@ -52,7 +52,7 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
   la pompe A11 (vert), sorties WATER PUMP, MUD MIX, SETUP 1 et 2 de la console, sortie d'eau du bas, coude 2501-06-04 du mandrin, bouts des
   tiges du vérin d'avance, raccord 2404-12-12 du support de l'interrupteur.
 - Quatre boyaux de la tête (rotation A et B, mandrin, eau) en faisceau, tenus à la plaque passe-boyaux à huit trous du flanc −Z (page 1.3 ; vue par
-  la tranche, cette plaque a l'air d'une tige pointue). ROTATION B garde un petit coude à la sangle (rayon de 3 fois celui du boyau, à l'audit).
+  la tranche, cette plaque a l'air d'une tige pointue). ROTATION B garde un petit coude à la sangle (rayon de 4 fois celui du boyau).
 - Arrêt d'urgence : interrupteur vissé à plat sur sa plaque du flanc +Z, presse-étoupe dans l'encoche, câble jusqu'à la plaque UM-064-960G sous
   les vis du pied (pages 1.13 et 1.13.2, photos d'unités). Le support UM-064-907GG porte la serrure du garde-corps : dans P025 seulement.
 - Lettrage « STM - 1500 » et logo UM de la couverture : machine de type seulement (`lettrage()`), pas sur les quatre unités.
@@ -61,6 +61,14 @@ Branchements d'après le schéma hydraulique de la page 4.14 (`pages/P096.webp`)
 - Diagonales de la poutre tracées d'une âme à l'autre et cordons aux bouts des traverses.
 - Audit des raccords, deux faux défauts gardés : ROTATION A sur la tête (LIBRE : l'embout coudé à chaînette et le coude 290T sont plus longs que la
   fenêtre de l'outil) ; câble coupé du coffret de sécurité dans P079 et P084 seules (la page 4.6 le dessine coupé).
+
+- Pose des boyaux (`pose-boyau.js`) : lame élastique pesante entre deux raccords, avec raideur, frottement au plancher, obstacles à arêtes rondes ;
+  un boyau déjà posé est enjambé. Rayon visé 8 r, `trace()` réessaie sous 7 r. `toron()` donne à chaque boyau d'un tas son chemin, qui croise les
+  autres. `alleger()` espace les points sans créer d'angle. `refaire-traces.mjs` affiche le rayon mini de chaque tracé et l'endroit. P068 et P078
+  gardent leurs tracés d'avant.
+- Plancher : aucun sommet de boyau sous le dessus des madriers (y = 0) dans P002, pour le type et les quatre unités ; le plus bas est à 0,6 mm au-dessus.
+- PRESSION 3 (Ø 30) et RETOUR (Ø 56) contournent le coin de la console en grand arc : ils semblaient s'enfoncer dans le plancher, une épingle
+  derrière la console les cachait.
 
 ## Supposé
 - Les deux sangles du faisceau de tête et la boucle de réserve au-dessus. Lettrage du flanc −Z : une seule photo d'unité en montre un bout.

@@ -7,6 +7,7 @@ import { mat } from '../../viewer/materials.js';
 import { prise } from '../_commun/raccords.js';
 import { RAYON } from '../stm-1500/foreuse/boyaux.js';
 import { orifices, orificesMoteur, outilsPose } from '../_machines/stm.js';
+import { toron } from '../stm-1500/pose-boyau.js';
 import { placeStm, capuchon, VERS_26A } from '../_machines/stm-place.js';
 import { gaineFaisceau } from '../_machines/gaines.js';
 import { bouchonsAttache, manchons, inscriptions, bride } from './details.js';
@@ -73,8 +74,9 @@ function eau(api, W) {
   if (!bouchon) throw new Error('2884 : bouchon de la sortie d\'eau du bas introuvable'); bouchon.removeFromParent();
   const dev = (P, d, h, c = 0) => [P.p[0] + P.d[0] * d + P.d[2] * c, h, P.p[2] + P.d[2] * d - P.d[0] * c], y = 0.03;
   const haut = prise(T([-237, 1404, -436]), [0, 1, 0]), bas = prise(T([-237, 1098, -436]), [0, -1, 0]);
-  W.mener('EAU_haut', haut, H, r, { versA: [0, 0.2, -1], via: [T([-250, 1300, -640]), T([-240, 700, -700]), [-0.98, 0.05, -0.9], [-0.62, y, -1.35], [-0.42, y, -1.95], [0.0, y, -2.6], [0.1, y, -3.25], [0.5, y, -3.8], [1.0, y, -3.75], dev(H, 0.72, y, -0.36), dev(H, 0.42, 0.15, -0.12), dev(H, 0.22, 0.42, -0.02)], mou: 1.02, mat: JAUNE(), circuit: ['eau-refroidisseur', 'Eau du refroidisseur (haut) : console', "Console : bloc d'eau, sortie du haut", 'Refroidisseur de la tête, tête du haut'] });
-  W.mener('EAU_bas', bas, B, r, { via: [T([-245, 800, -560]), [-1.02, 0.16, -0.75], [-0.82, y, -1.12], [-0.3, y, -1.5], [-0.05, y, -2.15], [-0.16, y, -2.8], [0.25, y, -3.4], [0.75, y, -3.45], [1.15, y, -3.55], dev(B, 0.6, y, -0.2), dev(B, 0.36, 0.09, -0.08), dev(B, 0.2, 0.26)], mou: 1.02, mat: JAUNE(), circuit: ['eau-refroidisseur', 'Eau du refroidisseur (bas) : console', "Console : bloc d'eau, sortie du bas", 'Refroidisseur de la tête, tête du bas'] });
+  const JAUNES = [[-0.86, -1.2], [-0.5, -1.7], [-0.15, -2.3], [0.15, -2.9], [0.65, -3.35], [1.25, -3.42]]; // ensemble, en se croisant (60900, 60902)
+  W.mener('EAU_haut', haut, H, r, { versA: [0, 0.2, -1], via: [T([-250, 1300, -640]), T([-240, 700, -700]), [-1.04, 0.1, -0.86], ...toron(JAUNES, 0, { ecart: 0.09 }), dev(H, 0.5, 0.08, -0.05), dev(H, 0.24, 0.42)], mou: 1.02, mat: JAUNE(), circuit: ['eau-refroidisseur', 'Eau du refroidisseur (haut) : console', "Console : bloc d'eau, sortie du haut", 'Refroidisseur de la tête, tête du haut'] });
+  W.mener('EAU_bas', bas, B, r, { via: [T([-245, 800, -560]), [-1.06, 0.12, -0.76], ...toron(JAUNES, 2, { ecart: 0.09 }), dev(B, 0.5, 0.05, 0.04), dev(B, 0.22, 0.26)], mou: 1.02, mat: JAUNE(), circuit: ['eau-refroidisseur', 'Eau du refroidisseur (bas) : console', "Console : bloc d'eau, sortie du bas", 'Refroidisseur de la tête, tête du bas'] });
 }
 let JAU = null;
 const JAUNE = () => { if (!JAU) { JAU = mat('hose').clone(); JAU.name = 'caoutchouc-jaune'; } return JAU; };
@@ -88,19 +90,21 @@ export function place(api, F) {
   /** Point à d mètres devant le coupleur c du dos de la console, à la hauteur h. */
   const av = (c, d, h, cote = 0) => { const q = C.an(c); return [q.p[0] + q.d[0] * d + q.d[2] * cote, h, q.p[2] + q.d[2] * d - q.d[0] * cote]; };
   // Console → plaque : au plancher, puis en gerbe à l'avant du support jusqu'aux trous de la plaque (60901). x : où le boyau monte.
-  const monte = (z, x, h) => [[x + 0.1, y, z - 0.75], [x - 0.06, 0.1, z - 0.52], [x - 0.09, 0.42, z - 0.35], [x, h - 0.08, z - 0.12]];
-  [['ROT_A', 'rotA', RR, 0.0, 0], ['ROT_B', 'rotB', RR, -0.02, 1], ['MANDRIN', 'mandrin', RP, -0.13, 2], ['AVANCE_A', 'avA', RV, -0.24, 3], ['AVANCE_B', 'avB', RV, -0.26, 4]].forEach(([n, trou, r, x, i]) => {
+  const POUTRE = [...obs.poutre, ...obs.tete];   // sans le gabarit plein du support : ces boyaux passent entre ses traverses et son bord
+  const monte = (z, x, h) => [[x + 0.02, 0.05, -1.08], [x - 0.1, 0.28, -0.88], [x - 0.14, 0.52, -0.76], [x - 0.1, h - 0.08, -0.66], [x + 0.03, h + 0.01, (z - 0.62) / 2]];
+  const TAS = [[1.18, -2.42], [0.72, -2.2], [0.34, -1.85], [0.1, -1.45], [-0.04, -1.15]], PIED = [[1.12, -2.45], [0.6, -2.25], [0.1, -1.9], [-0.35, -1.45], [-0.6, -1.0]]; // axes du tas au plancher
+  [['ROT_A', 'rotA', RR, 0, 0], ['ROT_B', 'rotB', RR, 0.05, 1], ['MANDRIN', 'mandrin', RP, -0.04, 2], ['AVANCE_A', 'avA', RV, -0.14, 3], ['AVANCE_B', 'avB', RV, -0.1, 4]].forEach(([n, trou, r, x, i]) => {
     const [z, h] = TROUS[trou].map((v) => v / 1000), c = L[n][0], p = C.an(c).p;
-    W.ligne(n, plaque(trou, -1), r, { vers: `${PL}, puis ${L[n][4]}`, boites: HAUT, mou: 1.03, courbe: 10, via: [av(c, 0.3, p[1] * 0.5), av(c, 0.6, y), [0.95 - i * 0.07, y, -2.35 + i * 0.09], [0.4 - i * 0.07, y, -1.85 + i * 0.07], ...monte(z, x, h)] });
+    W.ligne(n, plaque(trou, -1), r, { vers: `${PL}, puis ${L[n][4]}`, boites: POUTRE, mou: 1.03, courbe: 10, via: [av(c, 0.28, p[1] * 0.75), av(c, 0.58, 0.04), ...toron(TAS, i, { ecart: 0.12 }), ...monte(z, x, h)] });
   });
   // Pilote du moteur (ligne 6, jaune, du schéma) : de la plaque à la console ; coupleur SETUP 2 supposé.
   { const [z, h] = TROUS.drain.map((v) => v / 1000);
-    W.mener('DRAIN', plaque('drain', -1), C.an('SETUP_2'), RP, { boites: HAUT, mou: 1.04, via: [...monte(z, -0.16, h).reverse(), [0.0, y, -1.75], [0.5, y, -2.0], [0.95, y, -2.55], av('SETUP_2', 0.66, y, 0.1), av('SETUP_2', 0.42, 0.25), av('SETUP_2', 0.25, 0.75)], circuit: ['drain', 'Petite ligne du moteur de rotation : plaque passe-boyaux → console', PL, 'Console : coupleur SETUP 2 (supposé)'] }); }
+    W.mener('DRAIN', plaque('drain', -1), C.an('SETUP_2'), RP, { boites: POUTRE, poids: 1.6, mou: 1.04, via: [...monte(z, -0.08, h).reverse(), ...toron(TAS, 5, { ecart: 0.12 }).reverse(), av('SETUP_2', 0.6, 0.12), av('SETUP_2', 0.42, 0.45), av('SETUP_2', 0.25, 0.82)], circuit: ['drain', 'Petite ligne du moteur de rotation : plaque passe-boyaux → console', PL, 'Console : coupleur SETUP 2 (supposé)'] }); }
   // Console → sélecteur gauche (26A) : par-dessus le patin, devant le poteau avant.
-  W.ligne('INCL_A', orif('DF1_1_-1'), RAYON[8], { ...VERS_26A.INCL_A, via: [av('INCL_A', 0.3, 0.2), av('INCL_A', 0.6, y), [0.8, y, -2.75], [0.1, y, -2.3], [-0.4, y, -1.6], [-0.56, y, -1.05], ...VERS_26A.INCL_A.via.slice(-6)] });
-  W.ligne('WIRE_LINE', orif('DF1_0_-1'), RAYON[10], { ...VERS_26A.WIRE_LINE, via: [av('WIRE_LINE', 0.25, 0.9), av('WIRE_LINE', 0.38, 0.4), av('WIRE_LINE', 0.6, y), [0.75, y, -2.6], [0.0, y, -2.15], [-0.52, y, -1.5], [-0.68, y, -0.98], ...VERS_26A.WIRE_LINE.via.slice(-5)] });
+  W.ligne('INCL_A', orif('DF1_1_-1'), RAYON[8], { ...VERS_26A.INCL_A, via: [av('INCL_A', 0.28, 0.26), av('INCL_A', 0.58, 0.04), ...toron(PIED, 6), ...VERS_26A.INCL_A.via.slice(-7)] });
+  W.ligne('WIRE_LINE', orif('DF1_0_-1'), RAYON[10], { ...VERS_26A.WIRE_LINE, via: [av('WIRE_LINE', 0.25, 0.9), av('WIRE_LINE', 0.38, 0.4), av('WIRE_LINE', 0.6, 0.06), ...toron(PIED, 7), ...VERS_26A.WIRE_LINE.via.slice(-6)] });
   // Console → serre-tiges : même orifice que sur l'unité 2873 (dessus du corps).
-  W.ligne('SERRE', prise(O.m(O.mat([-515, 1383, 0])), [0, 1, 0]), RAYON[8], { boites: HAUT, versB: [0.1, 0, -1], via: [av('SETUP_1', 0.25, 0.8), av('SETUP_1', 0.4, 0.3), av('SETUP_1', 0.7, y), [0.6, y, -3.0], [-0.3, y, -2.7], [-1.0, y, -2.0], [-1.45, y, -1.3], [-1.55, 0.25, -0.86], [-1.47, 0.85, -0.6], [-1.43, 1.3, -0.4], [-1.429, 1.46, -0.2]] });
+  W.ligne('SERRE', prise(O.m(O.mat([-515, 1383, 0])), [0, 1, 0]), RAYON[8], { boites: HAUT, versB: [0.1, 0, -1], via: [av('SETUP_1', 0.25, 0.8), av('SETUP_1', 0.4, 0.3), av('SETUP_1', 0.62, 0.05), ...toron([[1.1, -2.5], [0.5, -2.35], [-0.1, -2.05], [-0.7, -1.65], [-1.2, -1.25]], 8), [-1.5, 0.15, -0.92], [-1.5, 0.85, -0.6], [-1.43, 1.3, -0.4], [-1.429, 1.46, -0.2]] });
   // WATER PUMP OUT et MUD MIX OUT : bouchés à la console (la pompe à eau et le malaxeur ne sont pas sur la place).
   eau(api, W);
   // Boyaux noirs, gras et boueux, raccords brunis (60901, 60903), groupe et console compris.

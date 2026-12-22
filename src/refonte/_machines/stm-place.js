@@ -14,7 +14,7 @@
 import * as THREE from 'three';
 import { mat as matiere } from '../../viewer/materials.js';
 import { prise } from '../_commun/raccords.js';
-import { poseur } from '../stm-1500/pose-boyau.js';
+import { poseur, toron } from '../stm-1500/pose-boyau.js';
 import { PLACE, poserMachine, liaisonsGroupe, males } from '../stm-1500/foreuse/ensemble.js';
 import { bout } from '../stm-1500/foreuse/boyaux.js';
 import { outilsPose, orifices, orificesMoteur, obstacles, k } from './stm.js';
@@ -90,12 +90,16 @@ const LIGNES = {
   SERRE: ['SETUP_1', 'serre-tiges', 'Serre-tiges : console → serre-tiges du pied', 'SETUP 1', 'Serre-tiges Boyles, dessus du corps'],
 };
 
+/** Axe du tas au plancher, du dos de la console (place du modèle de type) vers le pied de la foreuse. */
+export const VERS_PIED = [[0.95, -1.9], [0.62, -1.62], [0.15, -1.42], [-0.28, -1.18], [-0.56, -0.98]];
 /** Chemins de la console (à la place du modèle de type) au sélecteur gauche (26A) : par-dessus le patin, devant le poteau avant. */
 export const VERS_26A = {
-  INCL_A: { versB: [-0.75, 0.66, 0], courbe: 13, via: [[0.81, 0.26, -2.46], [0.78, 0.12, -2.12], [0.62, 0.03, -1.95], [0.35, 0.03, -1.75], [0, 0.03, -1.45], [-0.4, 0.03, -1.0], [-0.56, 0.1, -0.74], [-0.63, 0.175, -0.46], [-0.63, 0.19, -0.27], [-0.6, 0.25, -0.1], [-0.53, 0.33, 0.04], [-0.44, 0.32, 0.115]] },
-  WIRE_LINE: { versB: [-1, 0, 0], via: [[1.08, 0.98, -2.52], [1.035, 0.6, -2.44], [1.035, 0.12, -2.3], [0.98, 0.03, -2.0], [0.75, 0.03, -1.6], [0.4, 0.03, -1.35], [-0.05, 0.03, -1.12], [-0.45, 0.03, -0.85], [-0.68, 0.08, -0.66], [-0.72, 0.17, -0.42], [-0.72, 0.16, -0.15], [-0.66, 0.15, 0.06], [-0.53, 0.17, 0.11]] },
+  INCL_A: { versB: [-0.75, 0.66, 0], courbe: 13, via: [[0.81, 0.27, -2.5], [0.79, 0.04, -2.2], ...toron(VERS_PIED, 0), [-0.58, 0.08, -0.74], [-0.62, 0.185, -0.46], [-0.63, 0.19, -0.27], [-0.6, 0.25, -0.1], [-0.53, 0.33, 0.04], [-0.44, 0.32, 0.115]] },
+  WIRE_LINE: { versB: [-1, 0, 0], via: [[1.08, 0.98, -2.52], [1.03, 0.65, -2.36], [0.98, 0.2, -2.12], ...toron(VERS_PIED, 1), [-0.68, 0.08, -0.7], [-0.71, 0.185, -0.42], [-0.72, 0.16, -0.15], [-0.66, 0.15, 0.06], [-0.53, 0.17, 0.11]] },
 };
 
+/** Boyaux des coupleurs du haut de la console : ils tombent presque droit au plancher. */
+const TOMBANTS = new Set(['WIRE_LINE', 'SERRE']);
 /**
  * Pose la console et le groupe, et les relie.
  *   cle       identifiant de l'unité, préfixe de ses tracés ;
@@ -131,7 +135,7 @@ export function placeStm(api, pose, F, { cle, console: pc = PLACE.console, group
   const P = poseur(cle, { ajouter: (o) => (boyaux.add(o), o), courbe: 10, mou: 1.01, souple: 6, mat, boites: fixes });
   if (G.poses) P.poses.push(...G.poses);
   // Raccord selon la prise : déjà mâle (moteur, console, foreuse) ou orifice nu.
-  const mener = (nom, A, B, r, { raccordA, raccordB, ...o } = {}) => P.mener(nom, A, B, r, { raccordA: { ...(A.male || A.nom ? bout(A) : {}), ...raccordA }, raccordB: { ...(B.male || B.nom ? bout(B) : {}), ...raccordB }, ...o });
+  const mener = (nom, A, B, r, { raccordA, raccordB, ...o } = {}) => P.mener(nom, A, B, r, { ...(TOMBANTS.has(nom) ? { poids: 1.6 } : {}), raccordA: { ...(A.male || A.nom ? bout(A) : {}), ...raccordA }, raccordB: { ...(B.male || B.nom ? bout(B) : {}), ...raccordB }, ...o });
   if (relier) relier(mener, G, C);
   const nommes = orifices(F);
   const orif = (nom, cote = 0) => { const q = (nommes[nom] || []).find((x) => !cote || Math.sign(x.p.z) === cote); if (!q) throw new Error(`orifice introuvable : ${nom}`); return { p: q.p.toArray(), d: q.d.toArray(), nom }; };
