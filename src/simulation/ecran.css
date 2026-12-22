@@ -415,7 +415,8 @@
   .sm-coupe-montrer { flex: 1; }
 }
 .sm-coupe-tete strong { font: 700 16px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
-.sm-coupe-tete span { flex: 1; min-width: 0; color: #c3ccd5; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* sous-titre (échelle, série) : deux lignes au besoin, plutôt que coupé par « … » */
+.sm-coupe-tete > span { flex: 1; min-width: 0; color: #c3ccd5; font-size: 12.5px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
 .sm-coupe-vue { position: relative; aspect-ratio: 2.3; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .sm-coupe-vue:active { cursor: grabbing; }
 .sm-coupe-vue canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
