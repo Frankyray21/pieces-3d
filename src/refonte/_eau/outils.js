@@ -59,8 +59,10 @@ export function decale(pts, d) {
 export function geoCoulee(pts, w0, w1, { axe = 'z', trous = [], r = 0.1, seg = 3, pli = 0.6 } = {}) {
   const su = axe === 'x' ? -1 : 1, sv = axe === 'y' ? -1 : 1;
   const V2 = ([u, v]) => new THREE.Vector2(u * su, v * sv);
-  const f = new THREE.Shape(pts.map(V2));
-  for (const t of trous) f.holes.push(new THREE.Path((Array.isArray(t[0]) ? t : cercle(t[0], t[1], t[2], t[2] > 0.6 ? 34 : 14)).map(V2)));
+  // Sens de parcours imposé (contour direct, trous inverses) : sinon three.js retourne les parois des trous.
+  const sens = (l, direct) => (THREE.ShapeUtils.area(l) > 0 === direct ? l : l.reverse());
+  const f = new THREE.Shape(sens(pts.map(V2), true));
+  for (const t of trous) f.holes.push(new THREE.Path(sens((Array.isArray(t[0]) ? t : cercle(t[0], t[1], t[2], t[2] > 0.6 ? 34 : 14)).map(V2), false)));
   const b = Math.min(r, (w1 - w0) * 0.49);
   let g = new THREE.ExtrudeGeometry(f, { depth: w1 - w0 - 2 * b, bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: seg });
   g.translate(0, 0, w0 + b);

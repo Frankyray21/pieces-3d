@@ -11,7 +11,7 @@ arrière (figure 7), murets et plancher en creux (2B), cuve, brides de palier et
 arrondis 2A), blocs de bout du refoulement (6,57 à 9,9 po de haut), clapets, culasses, pistons et sièges (figure 3).
 
 **Écarts corrigés par rapport à l'ancien modèle** : brides de culasse penchées dans le bon sens (du bas côté arbre vers le
-haut côté borgne, photo page 7) ; plaque signalétique et ses deux vis (21, 28) sur la paroi avant du carter, où les flèches
+haut côté borgne : photo de la page 7 et vue TIME, suivies ; la figure 6 du même manuel les dessine à l'inverse) ; plaque signalétique et ses deux vis (21, 28) sur la paroi avant du carter, où les flèches
 de la figure 2B les montrent ; robinet de niveau à 2,6 po de l'axe, côté borgne ; bouchon de remplissage bleu comme la photo.
 La fiche (`data.json`) dit encore que les vis 28 tiennent la plaque de visite et que la plaque 21 est sur le dessus.
 
