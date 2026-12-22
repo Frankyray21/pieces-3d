@@ -21,7 +21,7 @@ const sol = () => {
 };
 
 const P002 = (api) => {
-  const F = api.sub('P010', { quality: 0.7 });
+  const F = api.sub('P010', { quality: 0.6 });
   api.part('1', F);
   const W = place(api, F);
   plaquesJaunes(W.console.o);
