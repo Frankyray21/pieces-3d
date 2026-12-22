@@ -205,10 +205,10 @@ PSEUDO_NOTES = {
                        "câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé "
                        "n'est pas monté (retiré du modèle à la demande de l'utilisateur)."),
     # Pages que l'index du manuel classe avec la foreuse, sans ligne dans une liste : la ligne ajoutée y mène.
-    ('P010', 'P027'): "Option : la page 1.03 montre la foreuse posée dessus. Elle a sa page en 3D ; elle n'est pas montée ici.",
-    ('P010', 'P034'): "Appareil séparé, sur sa propre base. Il a sa page en 3D ; il n'est pas posé ici.",
-    ('P010', 'P036'): "Appareil séparé, sur ses propres patins. Elle a sa page en 3D ; elle n'est pas posée ici.",
-    ('P023', 'P024'): "Comprise dans UM-064-1300SS (repère 14). Elle a sa page en 3D ; elle n'est pas posée ici.",
+    ('P010', 'P027'): "Option : la page 1.03 montre la foreuse posée dessus. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D.",
+    ('P010', 'P034'): "Appareil séparé, sur sa propre base. Sa page donne le dessin du manuel et la liste ; il n'est pas en 3D.",
+    ('P010', 'P036'): "Appareil séparé, sur ses propres patins. Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D.",
+    ('P023', 'P024'): "Comprise dans UM-064-1300SS (repère 14). Sa page donne le dessin du manuel et la liste ; elle n'est pas en 3D.",
 }
 
 # ------------------------------------------------------------------ transcriptions à la main
