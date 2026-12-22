@@ -65,13 +65,14 @@ function courroies(P1, R1) {
 
 /** Rangs d'un banc et ses orifices (repère local, vers l'arrière) : colonnes A et B de sept rangs, P et T au pied, P2 en tête. */
 export const rang = (i) => 0.985 + 0.0545 * (i + 0.5);
+const XL = -0.103;                // leviers en façade (option facade), à gauche du coffret
 const XB = 0.045, ZB = -0.168;   // milieu du corps (les leviers sortent des modules de gauche), face arrière
 export const orifice = (c, i = 0) => ({ A: [XB - 0.026, rang(i), ZB], B: [XB + 0.026, rang(i), ZB], P: [XB - 0.029, 0.96, ZB], T: [XB + 0.029, 0.96, ZB], P2: [XB, 1.391, ZB], LS: [XB, 0.96, ZB] })[c];
 /**
  * Banc de distribution vertical : n tranches PVG. Photo de l'arrière : les orifices A et B sont sur la face opposée aux
  * leviers, les modules à levier (deux bouchons) sur le flanc gauche, les modules électriques en pointe sur le flanc droit.
  */
-function banc(n, vides = []) {
+function banc(n, vides = [], facade = false) {
   const g = G(), h = 0.0545, y0 = 0.985, m = 'blackCast';
   g.add(T(S.box(0.118, 0.05, 0.13, m, { r: 0.004 }), [XB, 0.9595, -0.09]), T(S.box(0.118, 0.05, 0.13, m, { r: 0.004 }), [XB, y0 + h * n + 0.0255, -0.09]));
   g.add(bloc(XB - 0.054, XB + 0.054, 0.936, y0 + h * n + 0.049, ZB, -0.154, m, 0.002));
@@ -85,6 +86,11 @@ function banc(n, vides = []) {
     g.add(T(S.box(0.044, 0.036, 0.078, m, { r: 0.006 }), [XB - 0.079, y, -0.08]), T(S.box(0.03, 0.012, 0.05, m, { r: 0.003 }), [XB - 0.07, y + 0.014, -0.125], [0.7, 0, 0]));
     for (const z of [-0.063, -0.092]) g.add(T(S.nut(0.013, 0.009, 'darkSteel', { axis: 'x' }), [XB - 0.104, y, z]));
     if (vides.includes(i)) continue;
+    if (facade) { // photo du banc : rotule derrière la fente, tige zinguée, longue poignée noire ; chacun pend à sa façon, à gauche du coffret
+      const a = (i < 2 ? 0.1 + 0.08 * i : 0.3) + 0.05 * Math.sin(i * 2.3 + n), l = 0.03 * Math.sin(i * 1.7 + 1);
+      leviers.add(barre([XB - 0.1, y, -0.05], [XL, y, -0.05], 0.007, 'darkSteel', 12), T(G(T(S.cyl(0.0105, 0.055, m, { axis: 'z', seg: 14 }), [0, 0, -0.018]), barre([0, 0, 0.005], [0, 0, 0.115], 0.005, 'zinc', 10), P(tourne([[0, 0], [0.0085, 0.001], [0.011, 0.012], [0.0125, 0.05], [0.0145, 0.092], [0.0125, 0.102], [0, 0.104]], 'plastic', 'y', undefined, 18), [0, 0, 0.108], [PI / 2, 0, 0])), [XL, y, -0.02], [a, l, 0]));
+      continue;
+    }
     leviers.add(T(G(T(S.box(0.012, 0.024, 0.04, m, { r: 0.004 }), [0, 0, -0.012]), T(S.cyl(0.009, 0.018, 'darkSteel', { axis: 'x', seg: 14 }), [0, 0, -0.018]), barre([0, 0, 0.004], [0, 0.014, 0.095], 0.004, 'zinc', 8), P(tourne([[0, 0], [0.007, 0], [0.0095, 0.01], [0.0115, 0.055], [0.009, 0.066], [0, 0.067]], 'plastic', 'y', undefined, 14), [0, 0.0135, 0.092], [PI / 2 - 0.16, 0, 0])), [-0.03, y, -0.015]));
   }
   g.add(leviers);
@@ -92,12 +98,16 @@ function banc(n, vides = []) {
 }
 /** Support en C (tôle pliée de 8 mm) ; façade percée de trous oblongs aux leviers, étiquettes blanches des photos. */
 export const Y0 = 0.926, Y1 = 1.454;
-function support(noms) {
+function support(noms, facade = false) {
   const larg = 0.36, x0 = -0.15;
-  const fentes = noms.map((_, i) => rr(0.05, 0.022, 0.01, 4, -0.03, 0.985 + 0.0545 * (i + 0.5) + 0.002).reverse());
+  const fentes = noms.map((_, i) => rr(facade ? 0.062 : 0.05, 0.022, 0.01, 4, facade ? XL : -0.03, 0.985 + 0.0545 * (i + 0.5) + (facade ? -0.008 : 0.002)).reverse());
   const f = G(tz(rr(larg, Y1 - Y0 - 0.02, 0.003, 1, x0 + larg / 2, (Y0 + Y1) / 2), 0.008, 'red', { z: 0.002, trous: [...fentes, [0.12, 1.4, 0.012], [0.165, 1.4, 0.012], [0.12, 1.355, 0.012]] }),
     tx(pliage([[-0.2, Y0 + 0.004], [0.002, Y0 + 0.004], [0.002, Y0 + 0.02]], 0.008, 0.012), larg, 'red', { x: x0 + larg / 2 }), tx(pliage([[-0.2, Y1 - 0.004], [0.002, Y1 - 0.004], [0.002, Y1 - 0.02]], 0.008, 0.012), larg, 'red', { x: x0 + larg / 2 }),
     vis([[x0 + 0.03, Y0 + 0.008, -0.17], [x0 + larg - 0.03, Y0 + 0.008, -0.17], [x0 + 0.03, Y0 + 0.008, -0.04], [x0 + larg - 0.03, Y0 + 0.008, -0.04]], 0.0127));
+  if (facade) { // étiquettes gravées vissées au-dessus de chaque fente (photo du banc)
+    noms.forEach((n, i) => { if (!n) return; const y = 0.985 + 0.0545 * (i + 0.5) + 0.0165; f.add(T(S.box(0.08, 0.0145, 0.0012, 'white'), [XL, y, 0.0066]), T(texte(n, 0.0785, 0.0135, { cadre: false }), [XL, y, 0.0076]), ...[-1, 1].map((s) => T(S.cyl(0.002, 0.0012, 'darkSteel', { axis: 'z', seg: 8 }), [XL + s * 0.036, y, 0.0078]))); });
+    return f;
+  }
   noms.forEach((n, i) => { if (!n) return; const y = 0.985 + 0.0545 * (i + 0.5) + 0.0225; f.add(T(S.box(0.086, 0.0155, 0.0015, 'white'), [-0.095, y - 0.02, 0.0068]), T(texte(n, 0.084, 0.0145), [-0.095, y - 0.02, 0.0079])); });
   return f;
 }
@@ -129,7 +139,8 @@ function plaque() {
   return g;
 }
 
-export const F09 = (api, { aspiration = true, boyaux = true } = {}) => {
+/** facade : leviers et étiquettes à gauche des coffrets, comme sur la photo du banc et le dessin (modèle de type). */
+export const F09 = (api, { aspiration = true, boyaux = true, facade = false } = {}) => {
   const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt);
   pt(1, plaque(), [0, 0, 0], { labelAt: [-1.2, 0.85, -0.7] });
   api.part('F10', api.sub('F10'), [0.35, 0.3, 0.1]);   // avant les boyaux : F10 fixe les orifices des pompes
@@ -163,12 +174,12 @@ export const F09 = (api, { aspiration = true, boyaux = true } = {}) => {
   if (boyaux) pt(17, refoulement({ raccords: boyaux === 'raccords' }), [0.1, 1.15, 0.35]);
   // Bancs : mise en place (19, 20, 10, 18) et forage (14, 16, 9, 11 à 13)
   const SETUP = ['TRACK', 'SLIDE', 'DUMP', 'SWING', 'STINGER', 'FEED EXT.', ''].map(() => ''), FORAGE = ['FEED', 'SLIP PLATE', 'AIR', 'CENTRALIZER', 'WATER PUMP', 'FAST FEED', 'ROTATION'];
-  pt(19, poseBanc(0, support(SETUP)), [-0.35, 0.35, 0.35]);
-  pt(20, poseBanc(0, banc(7)), [-0.5, 0.55, 0.1]);
+  pt(19, poseBanc(0, support(SETUP, facade)), [-0.35, 0.35, 0.35]);
+  pt(20, poseBanc(0, banc(7, [], facade)), [-0.5, 0.55, 0.1]);
   pt(10, poseBanc(0, T(coffret('SETUP J.B.'), COFFRET)), [-0.35, 0.35, 0.85]);
   for (const x of [-0.1, 0.02]) pt(18, poseBanc(0, T(rexroth(), [x, Y1, -0.09])), [-0.35, 0.75, 0.3], { noLabel: x > 0 });
-  pt(14, poseBanc(1, support(FORAGE)), [0.05, 0.35, 0.45]);
-  pt(16, poseBanc(1, banc(7)), [-0.1, 0.55, 0.2]);
+  pt(14, poseBanc(1, support(FORAGE, facade)), [0.05, 0.35, 0.45]);
+  pt(16, poseBanc(1, banc(7, [], facade)), [-0.1, 0.55, 0.2]);
   pt(9, poseBanc(1, T(coffret('DRILLING J.B.'), COFFRET)), [0.05, 0.35, 0.95]);
   for (const [i, x] of [-0.09, 0.055].entries()) {
     const o = { noLabel: i > 0 };
