@@ -18,6 +18,9 @@ const mixage = (a, b, k) => a + (b - a) * k;
 const V_TRAJET = 7;
 /** Durée d'un trajet dans les tiges (s), selon la profondeur (m) : 150 m → 17 s (valeurs non validées, à l'œil). */
 export const dureeTrajet = (prof) => Math.max(10, Math.min(26, 8 + 0.06 * prof));
+/** Durée d'un trajet de la séquence (s) : le temps des tiges, plus celui de ce qu'on montre avant et pendant (le câble qui se
+ *  tend, les 3 m de carotte, le bas du tube vide, le freinage). 150 m → 20, 26 et 24 s ; 300 m → 27, 32 et 30 s. À l'œil. */
+export const dureeVol = (objet, prof) => ({ ov: 7.7, ti: 13.3, tv: 12.8 })[objet] + ({ ov: 0.75, ti: 0.72, tv: 0.65 })[objet] * dureeTrajet(prof);
 
 /** Trou montré. ech : unités par mètre ; rod : longueur d'une tige (unités). */
 export function creerTrou({ ech, rod }) {
