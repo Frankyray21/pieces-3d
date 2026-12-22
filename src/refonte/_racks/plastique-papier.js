@@ -1,8 +1,8 @@
 // Papier imprimé manipulé (carte de forage, fiche d'inspection) : deux faces et leur tranche d'après une même déformation ;
-// les faces sont les pages du PDF publiées, nettes. La saleté est posée sur l'image, dans les marges et là où la main tient la
-// feuille (doigts gras, coins ternis) ; le texte reste lisible. Les plis sont dans la forme, jamais dessinés sur l'imprimé.
+// les faces sont les pages du PDF publiées, nettes. La trace d'usage est très légère : bords et coins à peine
+// ternis, pli un peu usé ; aucune empreinte dessinée ; le texte reste lisible. Les plis sont dans la forme, jamais dessinés sur l'imprimé.
 import * as THREE from 'three';
-import { hasard, toile, bruit, lisse, voile, frottis } from './plastique.js';
+import { hasard, toile, bruit, lisse, voile } from './plastique.js';
 
 // Texture chargée après coup : la visionneuse (rendu à la demande) doit redessiner.
 const redessiner = () => window.dispatchEvent(new Event('pieces3d:redessiner'));
@@ -31,31 +31,16 @@ function niveaux(image) {
     W = Math.max(1, W >> 1); H = Math.max(1, H >> 1);
   }
 }
-/** Empreinte de doigt gras : ovale de crêtes courbes, inégalement appuyé. x, y (px), r demi-hauteur, a angle. */
-function doigt(g, h, x, y, r, a, f) {
-  g.save(); g.translate(x, y); g.rotate(a); g.scale(0.72, 1);
-  const d = g.createRadialGradient(0, 0, r * 0.1, 0, 0, r); d.addColorStop(0, `rgba(96,86,72,${f * 0.7})`); d.addColorStop(0.55, `rgba(96,86,72,${f * 0.4})`); d.addColorStop(1, 'rgba(96,86,72,0)');
-  g.fillStyle = d; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.beginPath(); g.arc(0, 0, r * 0.95, 0, 7); g.clip();
-  const cx = r * 0.15 * (h() - 0.5), cy = r * 0.35; g.lineWidth = r * 0.045;
-  for (let k = 1; k < 17; k++) for (let i = 0; i < 26; i++) { const t = (i / 26) * 6.283, R = r * 0.085 * k; if (h() < 0.55) continue; g.strokeStyle = `rgba(70,60,48,${f * 0.35 * h()})`; g.beginPath(); g.ellipse(cx, cy, R, R * 1.25, 0, t, t + 0.25); g.stroke(); }
-  g.restore();
-}
-/** Saleté d'une page tenue à la main : doigts sur les bords libres et le bas, coins ternis, poussière fine frottée. moities : feuille pliée. */
+/** Usage très léger d'une page tenue à la main : bords et coins à peine ternis, pli un peu usé. moities : feuille pliée. */
 function salir(image, graine, moities) {
-  const c = document.createElement('canvas'), L = c.width = image.width, H = c.height = image.height, g = c.getContext('2d'), h = hasard(graine), K = H / 215.9; // px par mm
+  const c = document.createElement('canvas'), L = c.width = image.width, H = c.height = image.height, g = c.getContext('2d'), K = H / 215.9; // px par mm
   g.drawImage(image, 0, 0); g.globalCompositeOperation = 'multiply';
   const W = moities ? L / 2 : L, n = moities ? 2 : 1;
-  voile(g, L, H, [150, 138, 118], (u, v, b) => {
+  voile(g, L, H, [176, 166, 148], (u, v, b) => {
     const x = (u * n) % 1, s = moities ? (u < 0.5 ? x : 1 - x) : Math.min(x, 1 - x), d = Math.min(s * W / K, v * 215.9, (1 - v) * 215.9); // distance au bord libre, mm
     const coin = Math.hypot(Math.min(s * W / K, 60), Math.min(v * 215.9, (1 - v) * 215.9, 60)), pliure = moities ? Math.abs(u - 0.5) * L / K : 99;
-    return (0.25 + 0.75 * lisse(0.3, 0.85, b)) * (0.13 * lisse(5, 0, d) + 0.2 * lisse(22, 0, coin)) + 0.05 * lisse(0.5, 0.8, b) + 0.4 * (0.3 + b) * lisse(1, 0, pliure);
+    return (0.25 + 0.75 * lisse(0.3, 0.85, b)) * (0.08 * lisse(4, 0, d) + 0.1 * lisse(18, 0, coin)) + 0.4 * (0.3 + b) * lisse(1, 0, pliure);
   }, { graine, p: 14, q: 20, o: 6, l: 1024, h: 1024 });
-  for (let m = 0; m < n; m++) { // pouce sur le bord libre, deux ou trois doigts au bas, un frottement
-    const libre = moities ? (m ? L - 9 * K : 9 * K) : (h() < 0.5 ? 9 * K : L - 9 * K), sens = libre < L / 2 ? 1 : -1;
-    doigt(g, h, libre - 1.5 * K * sens, H * (0.62 + 0.1 * h()), 10 * K, sens * 1.25, 0.26); doigt(g, h, libre - 3 * K * sens, H * (0.76 + 0.05 * h()), 8.5 * K, sens * 1.1, 0.15);
-    for (let i = 0; i < 2; i++) doigt(g, h, W * m + W * (0.3 + 0.5 * h()), H - (4 + 4 * h()) * K, 8 * K, 0.5 * (h() - 0.5), 0.15);
-  }
-  frottis(g, L, H, 6 * n, 16 * K, '130,122,110', { graine: graine + 1, force: 0.2, e: 0.25 * K, penche: 0.6 });
   g.globalCompositeOperation = 'source-over';
   return c;
 }
@@ -120,12 +105,12 @@ export function feuille({ w, h, t, eq, recto, verso, forme, pli = 0, graine = 1,
     o.name = nom; o.userData.noEdges = true; o.userData.sommets = Float32Array.from(pos);
     g.add(o);
   };
-  // Papier mat : presque aucun reflet.
+  // Papier mat : presque aucun reflet ; l'image éclaire un peu d'elle-même, pour que le blanc reste blanc du côté opposé à la lumière.
   const mat = (plus) => new THREE.MeshPhysicalMaterial({ color: 0xf3f7ff, vertexColors: true, roughness: 0.96, specularIntensity: 0.25, metalness: 0, ...plus });
   const A = face(1), B = face(-1);
   for (const [nom, page0, f] of [['recto', recto, A], ['verso', verso, B]]) {
     const map = page(eq, ...page0), grain = relief(); if (grain) grain.repeat.set(3, 4.6);
-    ajoute(nom, f, mat(map ? { map, bumpMap: grain, bumpScale: 0.25 } : {}));
+    ajoute(nom, f, mat(map ? { map, bumpMap: grain, bumpScale: 0.12, emissive: 0xfffaf2, emissiveMap: map, emissiveIntensity: 0.27 } : {}));
   }
   // Tranche : pourtour fermé, sauf au pli ; blanche et mate, un peu grisée par les mains.
   const tour = []; for (let i = 0; i <= n; i++) tour.push(i); for (let j = 1; j <= m; j++) tour.push(j * (n + 1) + n); for (let i = n - 1; i >= 0; i--) tour.push(m * (n + 1) + i); for (let j = m - 1; j >= 0; j--) tour.push(j * (n + 1));
