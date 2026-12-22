@@ -111,6 +111,6 @@ export function noteEconomie(on) {
   if (!note || eco) return;
   eco = document.createElement('small');
   eco.id = 'qualEco';
-  eco.textContent = 'Batterie faible : la simulation se dessine 30 fois par seconde au plus pour économiser la batterie (branchez l\'appareil pour revenir à la normale).';
+  eco.textContent = 'Batterie faible : la simulation se dessine 30 fois par seconde au plus pour économiser la batterie (branche l\'appareil pour revenir à la normale).';
   note.after(eco);
 }

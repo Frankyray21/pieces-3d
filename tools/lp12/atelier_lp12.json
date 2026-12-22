@@ -2330,6 +2330,23 @@
    {
     "sheet": "P183",
     "box": [
+     0.2335,
+     0.6514,
+     0.23,
+     0.0205
+    ],
+    "kind": "couple",
+    "en": "TORQUE TO 428 ft.lb (580 Nm). DO NOT LUBRICATE OR DEGREASE",
+    "fr": "Vis M20 des moteurs de roue : serrer à 428 lbf·pi (580 N·m). Ne pas lubrifier ni dégraisser.",
+    "items": [
+     "3",
+     "4",
+     "5"
+    ]
+   },
+   {
+    "sheet": "P183",
+    "box": [
      0.5935,
      0.3195,
      0.2288,
@@ -2337,7 +2354,7 @@
     ],
     "kind": "couple",
     "en": "TORQUE TO 428 ft.lb (580 Nm). DO NOT LUBRICATE OR DEGREASE",
-    "fr": "Serrer à 428 lbf·pi (580 N·m). Ne pas lubrifier ni dégraisser.",
+    "fr": "Valeur douteuse pour ces vis de 3/8 po des couvercles : le dessin répète ici les 428 lbf·pi (580 N·m) des vis M20. Ailleurs, le manuel donne 35 lbf·pi (47 N·m) pour des vis de 3/8 po (pages P189 et P207). À faire confirmer avant de serrer.",
     "items": [
      "8",
      "9",

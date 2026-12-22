@@ -63,7 +63,7 @@ export function accueil(app) {
   <main class="sm-accueil">
     <div class="intro">
       <h1>Simulation</h1>
-      <p class="lede">Choisissez le type de forage.</p>
+      <p class="lede">Choisis le type de forage.</p>
     </div>
     <nav class="sm-choix" aria-label="Type de forage">${Object.entries(CATEGORIES).map(([k, c]) => `<button type="button" data-choix="${k}" aria-pressed="false">
       <img src="${esc(c.image)}" alt="" width="1200" height="800" decoding="async">

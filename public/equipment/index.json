@@ -284,7 +284,6 @@
       "category": "Outils de carottage au câble",
       "thumbnail": "equipment/epiroc-ith/thumbnail.webp",
       "extras": [
-        "bulles",
         "donnees",
         "entretien",
         "consignes",

@@ -9,8 +9,11 @@
 //     lifter) au plancher, le redresse sur son bout, le couche vers la porte, le prend à la hanche (jamais plus haut) ;
 //   - il le porte à la hanche jusqu'à la table à carottes, le pose dans la bracket du coffre ; il rapporte le tube vide
 //     par le même chemin à rebours, le remet dans l'axe : il glisse dans les tiges par son poids ;
-//   - le foreur lui fait signe de sortir ; porte fermée et verrouillée, la nouvelle tige est ajoutée ; l'eau pousse le
-//     tube vide au fond ; pendant la course suivante, il vide le tube plein sur la bracket (vidage-carotte.js).
+//   - toujours porte ouverte et hydraulique bloquée, il prend une tige (rod) debout au rack, l'amène au mât par le chemin
+//     du tube vide, un bout toujours sur un appui, et la visse à la main sur le train, comme à la STM-1500 ;
+//   - le foreur lui fait signe de sortir ; porte fermée et verrouillée, la tête recule le long de la tige et le mandrin la
+//     serre ; l'eau pousse le tube vide au fond ; pendant la course suivante, il vide le tube plein sur la bracket
+//     (vidage-carotte.js).
 // Tube intérieur, tête et overshot NQ du Catalogue équipement 3D (tete-carottier.js, P021/P022/P032), comme la coupe du
 // trou de la DR (coupe.js, carottier NQ) : pas des pièces du manuel de la foreuse, ajoutés pour montrer le forage.
 // Valeurs de positions et de durées : valeurs d'aspect, non validées.
@@ -109,7 +112,8 @@ class CableVif {
 /**
  * ctx : { machine, gB (assise basculée), gAv (mât avancé sur l'assise, de avance m le long de l'axe), vivant, decor, qualite, compiler, porte, enc (creerEnceinte), aide, foreur, e (état
  * du cycle), AXIS_Y, X_ARRIERE, ROD_L, ROD_R, X_COLLET, cableFixe (points du câble du treuil, repère du mât, du tambour
- * à la poulie arrière #2 compris), cableMat, teteMonde(out), enceinteA(etape, t, b), solA(x, z) }
+ * à la poulie arrière #2 compris), cableMat, teteMonde(out), enceinteA(etape, t, b), solA(x, z), geoTige (tige : bout
+ * femelle en x = 0, bout mâle en ROD_L), matTige, VISSE et T_TRAIN (serrage de la tige par la tête, temps tA) }
  */
 export function creerRecupDR(ctx) {
   const { machine, gB, vivant, decor, qualite, compiler, porte, enc, aide, foreur, e, AXIS_Y, X_ARRIERE, ROD_L, ROD_R, X_COLLET } = ctx;
@@ -334,9 +338,14 @@ export function creerRecupDR(ctx) {
   // PO.tube), décroche (→ decr), tire le tube à la main (→ main) ; au mât (sortieMat) : bas au plancher (→ sol), tube
   // redressé (→ dresse), couché vers la porte (→ couche), pris à la hanche (→ bas) ; porté (→ arr), posé dans la bracket
   // (→ pose) ; tube vide pris (→ prise, dep), rapporté (→ vide), au mât à rebours (→ vCouche, vDresse, vSol, axe),
-  // glisse dans les tiges (→ enfile). Signe du foreur (PO.s2), sortie, porte verrouillée (R2) : ajout de tige.
-  const ARRET = 3;
-  const RC = { mandrin: 2.5 };
+  // glisse dans les tiges (→ enfile). Nouvelle tige prise au rack et vissée à la main (RT). Signe du foreur (PO.s2),
+  // sortie, porte verrouillée (R2) : la tête recule le long de la tige et la serre.
+  // Fin de passe : tête reculée un peu, mandrin fermé (LEV) : elle lève les tiges, la carotte casse au fond (coupe du trou
+  // au même moment) ; le serre-tiges (dr1500.js, T_SERRE) les retient levées jusqu'à ce que le tube vide soit verrouillé, puis
+  // la tête les redescend (LEV2), comme à la STM-1500. Levée de 4 cm et durées : valeurs d'aspect, non validées.
+  const LEVEE = 0.04, LEV = [2, 3.5];
+  const ARRET = 5.6;
+  const RC = { mandrin: 4.4 };
   RC.ov0 = ARRET + 0.5;
   Object.assign(RC, { ov1: RC.ov0 + 2, desc: RC.ov0 + 6.5, acc: RC.ov0 + 8, mont: RC.ov0 + 13.5, sort: RC.ov0 + 15.5 });
   const PO = { e2: RC.sort + 0.5 };
@@ -367,15 +376,34 @@ export function creerRecupDR(ctx) {
   Object.assign(RC, { vSol: RC.vDresse + 2.2 });
   Object.assign(RC, { axe: RC.vSol + 4.6 });
   RC.enfile = RC.axe + 2.4;
-  PO.s2 = RC.enfile + 0.8; // tube vide dans les tiges : signe du foreur
+  // Nouvelle tige (rod), comme à la STM-1500 : tout est encore arrêté, porte ouverte, hydraulique bloquée (avant, elle
+  // arrivait toute seule derrière la tête, porte verrouillée). Il descend au rack (→ arrive), la prend debout (→ prise),
+  // la tire vers lui (→ tire), la bascule vers la porte, bout mâle au plancher (→ bascule), amène ce bout devant le mât
+  // (→ couche). De là elle suit le chemin du tube vide (sMat, D_T plus tard ; → axe) ; il engage le filet (→ engage), la
+  // visse à la main (→ visse) et la lâche (→ fin). Durées non validées.
+  const RT = { dep: RC.enfile + 0.5 };
+  RT.arrive = RT.dep + 4.2;
+  RT.prise = RT.arrive + 1.0;
+  RT.tire = RT.prise + 1.6;
+  RT.bascule = RT.tire + 3.0;
+  RT.couche = RT.bascule + 3.6;
+  const D_T = RT.couche - RC.vCouche;
+  RT.axe = RC.axe + D_T;
+  RT.engage = RT.axe + 0.9;
+  RT.visse = RT.engage + 4.2;
+  RT.fin = RT.visse + 0.9;
+  PO.s2 = RT.fin; // tige vissée à la main : signe du foreur
   const R2 = PO.s2 + S_AJOUT.duree + 0.6; // la tête recule
-  // ajout de tige d'avant (temps T de l'ancienne chronologie : tête reculée de 3 à 8 s, tige neuve de 8 à 20,5 s,
-  // mandrin refermé à 23 s) : il attend R2 ; l'eau pousse le tube vide au fond (POMPE)
+  // fin de l'ajout (temps T = tA(t) : tête reculée de 3 à 8 s le long de la tige, mandrin refermé, serrage VISSE, tige
+  // comptée dans le train à T_TRAIN) : elle attend R2 ; puis l'eau pousse le tube vide au fond (POMPE)
   const T0_AJOUT = 2.9;
   const DR = R2 - T0_AJOUT;
   const tA = (t) => (t < R2 ? Math.min(t, T0_AJOUT) : t - DR);
-  const POMPE = [21 + DR, 25 + DR];
-  const D_AJOUT = POMPE[1] + 2.5;
+  const VISSE = ctx.VISSE, POMPE = [ctx.T_TRAIN + 0.4 + DR, ctx.T_TRAIN + 4.4 + DR];
+  const LEV2 = [POMPE[1] + 1.2, POMPE[1] + 2.7];
+  const D_AJOUT = LEV2[1] + 1.2;
+  /** Levée des tiges (m) à l'instant t de l'étape 5. */
+  const leveTiges = (t) => LEVEE * lisse((t - LEV[0]) / (LEV[1] - LEV[0])) * (1 - lisse((t - LEV2[0]) / (LEV2[1] - LEV2[0])));
 
   /** Aide-foreur et porte à l'étape 5 (b : enc.etat()), comme enceinteA de la STM-1500. */
   function enceinte4(t, b) {
@@ -397,7 +425,7 @@ export function creerRecupDR(ctx) {
     if (t < PO.tube) return bloc(E_TUBE, PO.e2, d);
     d += E_TUBE.dTotal;
     if (t < PO.s2) return dans(d);
-    return bloc(S_AJOUT, PO.s2, d + pasTubes() + 2 * (D_TIR.length() + D_VAXE.length()));
+    return bloc(S_AJOUT, PO.s2, d + pasTubes() + 2 * (D_TIR.length() + D_VAXE.length()) + pasTige(rangT()));
   }
 
   // ------------------------------------------------------------ overshot écarté (pendu au câble, côté foreuse)
@@ -616,6 +644,99 @@ export function creerRecupDR(ctx) {
     const sS = (k) => (k < kc ? (0.25 * k) / kc : 0.25 + (0.75 * (k - kc)) / (1 - kc)), sV = (k) => (k < kv ? (0.25 * k) / kv : 0.25 + (0.75 * (k - kv)) / (1 - kv));
     if (T < RC.bas) return T < RC.sol ? sS(seg(RC.main, RC.sol)) : T < RC.dresse ? 1 + seg(RC.sol, RC.dresse) : T < RC.couche ? 2 + seg(RC.dresse, RC.couche) : 3 + seg(RC.couche, RC.bas);
     return T < RC.vCouche ? 4 - seg(RC.vide, RC.vCouche) : T < RC.vDresse ? 3 - seg(RC.vCouche, RC.vDresse) : T < RC.vSol ? 2 - seg(RC.vDresse, RC.vSol) : sV(1 - seg(RC.vSol, RC.axe));
+  }
+
+  // ------------------------------------------------------------ nouvelle tige (rod) : du rack au mât, vissée à la main
+  // N_RACK tiges libres, debout au plancher dans les creux du premier rang du rack, bout mâle en bas, comme la rod suivante
+  // de la STM-1500 (stm-1500.js, B_RK, U_RK : relevés sur le décor). Celle de rang n sert au n-ième ajout ; une fois serrée
+  // par la tête, elle fait partie du train (dr1500.js, e.tiges) : le rack se vide, rien n'apparaît ni ne disparaît.
+  // La tige couchée du support porte la swivel : elle n'est pas prise ici.
+  const N_RACK = 12, TIGES0 = e.tiges;
+  const B_RK = new THREE.Vector3(0.885, SOL + 0.008, -1.311), PAS_RK = new THREE.Vector3(0.07, 0, -0.0018), U_RK = new THREE.Vector3(-0.006, 1, -0.152).normalize();
+  // tirée à la verticale en Z_RT (couloir entre la marche et le support), basculée à A_BT de l'horizontale, puis couchée
+  // comme le tube vide (W_COUCHE : pente A_CT, lacet L_CT ; bout mâle en F_SOL). Valeurs d'aspect, non validées.
+  const Z_RT = -1.1, A_BT = (40 * Math.PI) / 180, A_CT = Math.asin(W_Y), L_CT = Math.atan2(_hz.z, -_hz.x);
+  const DY_T = ROD_R - R_TUBE; // la tige est plus grosse que le tube : son axe passe plus haut sur les mêmes appuis
+  const JEU_T = [X_TIRE, 0.012, 0.003]; // bout mâle derrière le train : amenée dans l'axe, filet engagé, vissée à la main
+  const N_VIS = 8; // coups de main du vissage, une main après l'autre
+  /** Vrai quand la tige ajoutée est comptée dans le train (dr1500.js). */
+  const auTrain = () => e.etape === 4 && e.tiges !== Math.round(e.profondeur / ROD_L);
+  const modR = (n) => ((n % N_RACK) + N_RACK) % N_RACK;
+  /** Rang de la tige de l'étape 5 en cours. */
+  const rangT = () => modR(e.tiges - TIGES0 - (auTrain() ? 1 : 0));
+  const tigeM = { matrix: new THREE.Matrix4(), long: ROD_L }; // comme les tubes : bout mâle à l'origine, x vers l'avant
+  const lon = (o) => o.long ?? TUBE_L;
+  const _tU = new THREE.Vector3(), _tQ = new THREE.Quaternion(), _tR = new THREE.Matrix4(), _tS = new THREE.Vector3(1, 1, 1);
+  const G_T = { b: new THREE.Vector3(), al: Math.PI / 2, la: 0, k1: 0, k2: 0, k3: 0, k4: 0 };
+  /** Tige de rang n avant le mât (T < RT.couche) : bout mâle b, pente al, lacet la, avancement des gestes. */
+  function gesteTige(T, n) {
+    const u = (a, b) => lisse((T - a) / (b - a)), g = G_T;
+    g.k1 = u(RT.prise, RT.tire); g.k2 = u(RT.tire, RT.bascule); g.k3 = u(RT.bascule, RT.bascule + 2.4); g.k4 = u(RT.bascule + 2.0, RT.couche);
+    g.al = mix(mix(Math.PI / 2, A_BT, g.k2), A_CT, g.k3); g.la = L_CT * g.k4;
+    g.b.copy(B_RK).addScaledVector(PAS_RK, n);
+    g.b.x = mix(mix(g.b.x, B_RK.x, g.k2), F_SOL.x, g.k3);
+    g.b.z = mix(mix(g.b.z, Z_RT, g.k1), F_SOL.z, g.k4);
+    g.b.y = mix(Math.max(B_RK.y, SOL + ROD_R * Math.cos(g.al)), F_SOL.y + DY_T, g.k4);
+    return g;
+  }
+  /** Pose de tigeM : bout mâle en b, u vers le bout femelle, tournée de a autour de son axe. */
+  function placerTige(b, u, a = 0) {
+    tigeM.matrix.compose(b, _tQ.setFromUnitVectors(AX, _iD.copy(u).negate()).multiply(Q_MAT), _tS);
+    if (a) tigeM.matrix.multiply(_tR.makeRotationX(a));
+  }
+  /** Vissage à la main à l'instant T : coup en cours j (0 → N_VIS), avancement ph du coup, part totale k (0 → 1). */
+  const _vm = { j: 0, ph: 0, k: 0 };
+  function visseMain(T) {
+    const tau = borne((T - RT.engage) / (RT.visse - RT.engage)) * N_VIS;
+    _vm.j = Math.min(N_VIS - 1, Math.floor(tau)); _vm.ph = lisse(tau - _vm.j); _vm.k = (_vm.j + _vm.ph) / N_VIS;
+    return _vm;
+  }
+  /** Angle fait à la main : un tour et ce qu'il faut pour finir à l'angle du train (elle en fait ensuite partie). */
+  const angleMain = () => 2 * Math.PI + ((e.angleTige % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  /** Jeu entre le bout mâle et le train (m). */
+  const jeuTige = (T) => (T < RT.engage ? mix(JEU_T[0], JEU_T[1], lisse((T - RT.axe) / (RT.engage - RT.axe))) : mix(JEU_T[1], JEU_T[2], visseMain(T).k)) * (1 - lisse((tA(T) - VISSE[0]) / (VISSE[1] - VISSE[0])));
+  /** Tige de rang n à l'instant T de l'étape 5, dans tigeM. */
+  function etatTige(T, n) {
+    if (T < RT.couche) {
+      const g = gesteTige(T, n);
+      if (g.k1 < 1) _tU.lerpVectors(U_RK, HAUT, g.k1).normalize();
+      else _tU.set(-Math.cos(g.al) * Math.cos(g.la), Math.sin(g.al), Math.cos(g.al) * Math.sin(g.la));
+      return placerTige(g.b, _tU);
+    }
+    if (T < RT.axe) { // au mât : le chemin du tube vide
+      const s = sMat(T - D_T);
+      sortieMat(s, e.tige, _iC, _iQ, true);
+      _iC.addScaledVector(_tU.set(1, 0, 0).applyQuaternion(_iQ), TUBE_L / 2);
+      _iC.y += DY_T * lisse(s / 0.25);
+      return placerTige(_iC, _tU.negate());
+    }
+    // dans l'axe (inclinée comme le tube vide en arrivant : retour plié du flasque du kit), engagée, vissée
+    const b = incl(e.tige - X_TIRE) * (1 - lisse((T - RT.axe) / (RT.engage + 1 - RT.axe)));
+    _iL.crossVectors(AX, HAUT).normalize();
+    _tU.copy(AX).addScaledVector(_iL, b).normalize();
+    axe(X_PIV, _iC).addScaledVector(_tU, e.tige - jeuTige(T) - X_PIV);
+    placerTige(_iC, _tU.negate(), angleMain() * visseMain(T).k + 2 * Math.PI * lisse((tA(T) - VISSE[0]) / (VISSE[1] - VISSE[0])));
+  }
+  /** Part de la tige arrivée dans l'axe (le câble s'écarte de son épaisseur : occupe). */
+  const tigeAxe = (T) => (e.etape !== 4 || auTrain() || T < RT.couche ? 0 : T >= RT.axe ? 1 : 1 - lisse(sMat(T - D_T) / 0.2));
+  const tigesRack = new THREE.InstancedMesh(ctx.geoTige, ctx.matTige, N_RACK);
+  tigesRack.name = 'tiges-rack';
+  tigesRack.castShadow = true;
+  tigesRack.frustumCulled = false;
+  recup.add(tigesRack);
+  const _ti = new THREE.Matrix4(), BOUT_F = new THREE.Matrix4().makeTranslation(-ROD_L, 0, 0);
+  let rangPose = -1;
+  /** Tiges du rack, dont celle que l'aide-foreur a en mains. */
+  function poserTiges(T) {
+    const n = modR(e.tiges - TIGES0), libre = e.etape === 4 && !auTrain();
+    if (!libre && n === rangPose) return;
+    rangPose = libre ? -1 : n;
+    tigesRack.count = N_RACK - n; // (rangées à l'envers : les tiges parties sont les dernières de la liste)
+    for (let i = n; i < N_RACK; i++) {
+      if (libre && i === n) { etatTige(T, n); _ti.copy(tigeM.matrix); } else _ti.compose(_iC.copy(B_RK).addScaledVector(PAS_RK, i), _tQ.setFromUnitVectors(AX, _tU.copy(U_RK).negate()).multiply(Q_MAT), _tS);
+      tigesRack.setMatrixAt(N_RACK - 1 - i, _ti.multiply(BOUT_F));
+    }
+    tigesRack.instanceMatrix.needsUpdate = true;
   }
 
   // ------------------------------------------------------------ transport à la hanche, table à carottes
@@ -854,6 +975,60 @@ export function creerRecupDR(ctx) {
   const DPAS_A = PAS_MAT - pasA[N_PAS], DPAS_R = PAS_VMAT - pasR[N_PAS];
   const pasTubes = () => { const pT = pasTable(); return PAS_MAT + PAS_VMAT + L_ALLER + L_RETOUR + pT.b + pT.w + pT.v; };
 
+  // Nouvelle tige : ses places du poste au rack (devant la tige de rang n), puis à côté d'elle jusqu'à P_H (→ RT.couche) ;
+  // au mât, celles du tube vide. Passage par le haut du plancher secondaire, puis la marche, entre le garde-corps et
+  // le mât (valeurs d'aspect, non validées).
+  const CH_RT = [];
+  const cheminRT = (n) => (CH_RT[n] ??= courbe([POSTE_T, new THREE.Vector3(POSTE_T.x + 0.02, 0, -0.05), new THREE.Vector3(POSTE_T.x + 0.06, 0, -0.52), new THREE.Vector3(B_RK.x - DX_RT + PAS_RK.x * n, 0, -0.98)]));
+  // il est à gauche de la tige debout (un peu plus qu'à la STM-1500), et s'en écarte encore en la tirant vers lui : elle
+  // passe à droite de sa tête et de son genou plié, sans les toucher
+  const DX_RT = 0.22, ECART_RT = 0.05;
+  // prises sur la tige (m du bout mâle ; gauche, plus haut, puis droite) ; pendant qu'il la tire vers lui, puis pendant la
+  // bascule, les mains glissent l'une après l'autre jusqu'aux deux côtés du milieu, comme à la STM-1500 (GLISSE_RK) :
+  // [main, début, fin (part du geste), geste (0 : tirer, 1 : basculer), prise d'arrivée]
+  const PRISE_RT = [0.98, 0.75], GLISSE_RT = [[0, 0, 0.35, 0, 1.35], [1, 0.35, 0.72, 0, 1.1], [1, 0.05, 0.47, 1, 1.2], [0, 0.5, 0.92, 1, 1.85]];
+  const partGl = (t, g) => ((g[3] ? (t - RT.tire) / (RT.bascule - RT.tire) : (t - RT.prise) / (RT.tire - RT.prise)) - g[1]) / (g[2] - g[1]);
+  const priseRT = (i, t) => { let d = PRISE_RT[i]; for (const g of GLISSE_RT) if (g[0] === i) d = mix(d, g[4], lisse(partGl(t, g))); return d; };
+  const desserreRT = (i, t) => { for (const g of GLISSE_RT) { const k = partGl(t, g); if (g[0] === i && k > 0 && k < 1) return 1 - 0.5 * Math.sin(Math.PI * k); } return 1; };
+  /** Place et cap de l'aide-foreur de RT.dep à RT.couche (tige de rang n). */
+  function placeTige(t, n, out) {
+    const p = out.p;
+    if (t < RT.prise) {
+      const k = marche(t, RT.dep + 0.4, RT.arrive, 0.7), ch = cheminRT(n);
+      ch.getPointAt(k, p); p.y = 0;
+      ch.getTangentAt(Math.min(0.999, Math.max(0.001, k)), _pT);
+      out.cap = mix(Math.atan2(_pT.x, _pT.z), Math.PI, lisse((t - RT.arrive + 0.9) / 1.1)) * lisse((t - RT.dep) / 1.0);
+      return out;
+    }
+    const g = gesteTige(t, n), dm = mix((priseRT(0, t) + priseRT(1, t)) / 2, TUBE_L / 2, g.k3); // milieu de ses mains
+    p.set(g.b.x - dm * Math.cos(g.al) * Math.cos(g.la) - (DX_RT + ECART_RT * lisse((t - RT.prise) / 1.0)) * (1 - g.k2), 0,
+      mix(-0.98, -0.86, g.k1) + g.k4 * (F_SOL.z - Z_RT) + dm * Math.cos(g.al) * Math.sin(g.la) + 0.01 * g.k4);
+    out.cap = mix(Math.PI, 2 * Math.PI + capM(3, true), g.k4);
+    return out;
+  }
+  const TAB_RT = [];
+  /** Pas faits de RT.dep à t (longueur du chemin et quarts de tour), par rang de tige. */
+  function pasRT(t, n) {
+    const N = Math.ceil((RT.couche - RT.dep) * 30);
+    let tab = TAB_RT[n];
+    if (!tab) {
+      tab = TAB_RT[n] = [0];
+      const a = { p: new THREE.Vector3(), cap: 0 }, b = { p: new THREE.Vector3(), cap: 0 };
+      placeTige(RT.dep, n, a);
+      for (let i = 1; i <= N; i++) {
+        placeTige(RT.dep + ((RT.couche - RT.dep) * i) / N, n, b);
+        tab.push(tab[i - 1] + a.p.distanceTo(b.p) + TOUR * Math.abs(b.cap - a.cap));
+        a.p.copy(b.p); a.cap = b.cap;
+      }
+    }
+    const f = borne((t - RT.dep) / (RT.couche - RT.dep)) * N, i = Math.min(N - 1, Math.floor(f));
+    return mix(tab[i], tab[i + 1], f - i);
+  }
+  /** Pas faits au mât avec la tige, de s = 3 (P_H) à s (comptés comme ceux du tube vide). */
+  const pasMT = (s) => pasM(3, pasR) + DPAS_R - pasM(s, pasR) - DPAS_R * lisse((s - 1) / 2);
+  /** Pas faits pour toute la tige, du départ du poste au retour au poste. */
+  const pasTige = (n) => pasRT(RT.couche, n) + pasMT(0) + 2 * D_VAXE.length();
+
   // ------------------------------------------------------------ pose des tubes, de l'overshot et du câble
   const _rm = new THREE.Matrix4(), _rc = new THREE.Vector3(), _rq = new THREE.Quaternion(), _vb = new THREE.Vector3(), _vb2 = new THREE.Vector3();
   const recupVu = { ov: false, tube: null };
@@ -906,9 +1081,8 @@ export function creerRecupDR(ctx) {
   const _fin = new THREE.Vector3(), _tg = new THREE.Vector2();
   /** Rayon de ce qui occupe l'axe des tiges au croisement du câble (0 : rien) : le câble s'écarte de son épaisseur. */
   function occupe(tubes) {
-    let r = 0;
+    let r = ROD_R * tigeAxe(e.t); // (nouvelle tige : elle passe toujours au croisement, il s'écarte à mesure qu'elle arrive)
     if (e.tige <= X_CROISE + 0.02) r = ROD_R;
-    if (e.neuve && Math.abs(e.neuve.y) < 0.08 && e.neuve.x <= X_CROISE + 0.02 && e.neuve.x + ROD_L >= X_CROISE - 0.02) r = ROD_R;
     for (const x of tubes) if (x !== null && x - TUBE_L <= X_CROISE + 0.03 && x >= X_CROISE - 0.03) r = Math.max(r, R_TUBE);
     return r;
   }
@@ -949,6 +1123,7 @@ export function creerRecupDR(ctx) {
   function poserRecup(T) {
     const bout = e.tige;
     const r = etatRecup(T);
+    poserTiges(T);
     recupVu.ov = false; recupVu.tube = null;
     // overshot : pendu au câble (côté foreuse), sinon dans l'axe tant qu'il n'est pas dans les tiges
     let fin = _vb2;
@@ -1025,7 +1200,8 @@ export function creerRecupDR(ctx) {
   // début des paliers au mât (aller : descente sur la marche, puis au plancher, pied gauche d'abord, le second 0,1 s
   // avant le palier, sinon pic de 8 cm au pied droit ; retour : montée sur le plancher secondaire, pied droit d'abord, 0,04 s avant ;
   // la montée sur la marche tombe d'elle-même dans son palier, un premierPas y faisait sauter le pied). Valeurs d'aspect.
-  const PIEDS_PALIER = [[RC.main + tempsS(S_A0, DUR_A), 0], [RC.main + tempsS(S_B0, DUR_A) - 0.1, 0], [RC.axe - tempsS(S_A1, DUR_R) - 0.04, 1]];
+  const PIEDS_PALIER = [[RC.main + tempsS(S_A0, DUR_A), 0], [RC.main + tempsS(S_B0, DUR_A) - 0.1, 0], [RC.axe - tempsS(S_A1, DUR_R) - 0.04, 1],
+    [RT.couche, 0], [RT.axe - tempsS(S_A1, DUR_R) - 0.04, 1]]; // (nouvelle tige : comme le tube vide)
   let dVid = 0, hVid = 0, vidPrec = false, dPrec = null, hPrec = 0, tpPrec = 0, tDepPrec = null, tvPrec = null;
   // Regard au sol avant l'ouverture de la porte de la clôture (comme pour la STM-1500 ; le plancher est plat ici) : quand
   // son trajet y passe dans les 2,7 s qui viennent, il baisse la tête vers le sol, 1 à 1,5 m devant ses pieds, environ une
@@ -1127,9 +1303,24 @@ export function creerRecupDR(ctx) {
     }
     d += PAS_VMAT;
     // (pied avant resté sur le plancher secondaire : il finit un peu en retrait, puis revient au poste en glissant le tube)
-    k = lisse((t - RC.axe) / (RC.enfile - RC.axe));
-    p.copy(POSTE_T).addScaledVector(D_VAXE, 1 - k); out.cap = 0; out.d = d + D_VAXE.length() * (1 + k);
-    return out;
+    const enAxe = (a, b2) => {
+      k = lisse((t - a) / (b2 - a));
+      p.copy(POSTE_T).addScaledVector(D_VAXE, 1 - k); out.cap = 0; out.d = d + D_VAXE.length() * (1 + k);
+      return out;
+    };
+    if (t < RT.dep) return enAxe(RC.axe, RC.enfile);
+    d += 2 * D_VAXE.length();
+    const n = rangT();
+    if (t < RT.couche) { placeTige(t, n, out); out.d = d + pasRT(t, n); return out; } // nouvelle tige : au rack, puis devant le mât
+    d += pasRT(RT.couche, n);
+    if (t < RT.axe) { // au mât, comme avec le tube vide
+      const sm = Math.min(3, sMat(t - D_T));
+      placeM(sm, p, true); p.z += 0.09 * Math.min(lisse((sm - 0.8) / 0.3), lisse((2.3 - sm) / 0.3)); out.cap = 2 * Math.PI + capM(sm, true); out.d = d + pasMT(sm);
+      if (sm < 1) { p.addScaledVector(D_VAXE, lisse(1 - sm)); out.d += D_VAXE.length() * lisse(1 - sm); }
+      return out;
+    }
+    d += pasMT(0);
+    return enAxe(RT.axe, RT.engage + 1);
   }
   const _pA = new THREE.Vector3(), _pF = new THREE.Vector3(), _pD = new THREE.Vector3();
   // (vague 6c) portée des mains au mât : épaule–poignet visé ≤ PORTEE (bras de 0,54 m : coude ≈ 150°) ; part de la
@@ -1141,7 +1332,7 @@ export function creerRecupDR(ctx) {
   /** Distance (m) de l'axe du tube aux deux cuisses (hanche → genou). */
   function cuisses(J, tube) {
     const el = tube.matrix.elements;
-    _rO.set(el[12], el[13], el[14]); _rX.set(el[0], el[1], el[2]).normalize().multiplyScalar(-TUBE_L);
+    _rO.set(el[12], el[13], el[14]); _rX.set(el[0], el[1], el[2]).normalize().multiplyScalar(-lon(tube));
     let d = 9;
     for (let i = 0; i < 2; i++) d = Math.min(d, distSeg(_rO, _rX, J.hanche[i], J.genou[i]));
     return d;
@@ -1158,7 +1349,8 @@ export function creerRecupDR(ctx) {
   function porteeMat(t) {
     if (e.etape !== 4 || !_ta.b.dedans) return 0;
     if (t > RC.decr && t < RC.couche) return Math.min(lisse((t - RC.decr) / 0.3), 1 - lisse((t - RC.couche + 0.4) / 0.4));
-    if (t > RC.vCouche && t < PO.s2) return Math.min(lisse((t - RC.vCouche) / 0.4), 1 - lisse((t - PO.s2 + 0.3) / 0.3));
+    if (t > RC.vCouche && t < RT.dep) return Math.min(lisse((t - RC.vCouche) / 0.4), 1 - lisse((t - RT.dep + 0.3) / 0.3));
+    if (t > RT.couche && t < PO.s2) return Math.min(lisse((t - RT.couche) / 0.4), 1 - lisse((t - PO.s2 + 0.3) / 0.3)); // (nouvelle tige, de même)
     return 0;
   }
   function pres(tube, q, out) {
@@ -1171,6 +1363,8 @@ export function creerRecupDR(ctx) {
   /** Genoux pliés (0 → 1) pendant H : au plus bas quand le bout quitte le plancher (tube plein) ou s'y pose (tube vide). */
   function baisseAide(t) {
     if (e.etape !== 4 || !_ta.b.dedans) return 0;
+    if (t >= RT.bascule && t < RT.couche) return BS_P * lisse((t - RT.couche + 0.8) / 0.8); // (nouvelle tige : comme le tube vide)
+    if (t >= RT.couche && t < RC.vSol + D_T) return BS_P * lisse((sMat(t - D_T) - 1) / 0.2);
     if (!((t >= RC.sol && t < RC.bas) || (t >= RC.vide && t < RC.vSol))) return 0;
     // (pendant P, genoux un peu fléchis : BS_P)
     const sm = sMat(t), h = sm - 3;
@@ -1208,6 +1402,7 @@ export function creerRecupDR(ctx) {
   // non validée
   const PORT_TOR = 0.12;
   const _hW = [new THREE.Vector3(), new THREE.Vector3()], _hP = [new THREE.Vector3(), new THREE.Vector3()], _hG = new THREE.Vector3();
+  const MAIN_VIS = [0.1, 0.26]; // prises sur la tige dans l'axe (m du bout mâle ; gauche côté tête, droite ; valeurs non validées)
   const _aT = new THREE.Vector3(), _hV = [new THREE.Vector3(), new THREE.Vector3()], _tW = [new THREE.Vector3(), new THREE.Vector3()], _tP = [new THREE.Vector3(), new THREE.Vector3()];
   const D_MH = 0.7; // fondu des mains entre la sortie au mât et la hanche (s, valeur non validée)
 
@@ -1265,14 +1460,15 @@ export function creerRecupDR(ctx) {
     // le pied prévu au bord du dessus ne compte pas sa pente adoucie (sinon le bassin descendait de 30 cm pour un pas
     // de 10 cm, comme pour descendre une marche, et les mains passaient au-dessus des épaules)
     // (tout le temps passé au mât : la remise dans l'axe passe aussi au bord du dessus ; plus bas, solBout = solA)
-    const auBout = e.etape === 4 && _ta.b.dedans && t > PO.tube && (t < RC.bas || (t > RC.vide && t < PO.s2));
+    const auBout = e.etape === 4 && _ta.b.dedans && t > PO.tube && (t < RC.bas || (t > RC.vide && t < RT.dep + 1.5) || (t > RT.couche && t < PO.s2));
     allure(_ta.p, _ta.cap, _ta.d, vPas, auBout ? solBout : solA, pasAide, _aDir.lengthSq() > 1e-6 ? _aDir.normalize() : null, rho);
     vidPrec = vid; dPrec = _ta.d; hPrec = pasAide.t; tpPrec = temps;
     regardSol(t, _ta.p, _aDir, dep / (t + 0.12 - tm), _af.set(Math.sin(_ta.cap), 0, Math.cos(_ta.cap)));
     // tirage et tube vide guidé dans les tiges : le bassin s'avance vers le tube au-dessus de l'avant des pieds (pieds
     // posés, ils ne bougent pas), coudes fléchis au lieu de bras tendus, comme à la STM-1500 (AVANCE_T)
-    if (e.etape === 4 && _ta.b.dedans && ((t > RC.decr && t < RC.main) || (t > RC.axe && t < PO.s2))) {
-      const kv = t < RC.main ? Math.min(lisse((t - RC.decr) / 0.7), lisse((RC.main - t) / 0.5)) : Math.min(lisse((t - RC.axe) / 0.25), lisse((PO.s2 - t) / 0.5));
+    if (e.etape === 4 && _ta.b.dedans && ((t > RC.decr && t < RC.main) || (t > RC.axe && t < RT.dep) || (t > RT.axe && t < PO.s2))) {
+      const kv = t < RC.main ? Math.min(lisse((t - RC.decr) / 0.7), lisse((RC.main - t) / 0.5))
+        : t < RT.dep ? Math.min(lisse((t - RC.axe) / 0.25), lisse((RT.dep - t) / 0.5)) : Math.min(lisse((t - RT.axe) / 0.25), lisse((PO.s2 - t) / 0.5));
       pasAide.centre.addScaledVector(_af, AVANCE_T * kv);
     }
     const wH = versHancheMat(t);
@@ -1298,7 +1494,7 @@ export function creerRecupDR(ctx) {
     // pieds posés, jusqu'à PORTEE (au plus 0,1 m) ; les mains travaillent près du tronc (valeurs non validées)
     const wR = porteeMat(t);
     if (wR > 0) {
-      const J = aide.articulations, tube = t < RC.bas ? tubePlein : tubeVide;
+      const J = aide.articulations, tube = t < RC.bas ? tubePlein : t < RT.dep ? tubeVide : tigeM;
       _rC0.copy(pasAide.centre);
       const tp0 = poseAide.tournePlus, tm0 = tourneMains(), dc0 = cuisses(J, tube);
       // (le tronc tourne de lui-même vers les mains, vues du bassin : torsion gardée telle qu'avant le déplacement)
@@ -1383,10 +1579,10 @@ export function creerRecupDR(ctx) {
       _aq.copy(poitrine).addScaledVector(haut, -0.18 - 0.12 * wPal).addScaledVector(f, 0.15 * lisse((s - 0.6) / 0.4));
       // (pendant S, le bas du tube passe devant lui : il le guide près du bout, puis ses mains glissent vers le milieu)
       const kS = lisse((s - 0.55) / 0.35);
-      const dC = mix(0.2, Math.max(0.25, Math.min(TUBE_L - 0.35, -_ad.subVectors(_aq, _aL.set(el[12], el[13], el[14])).dot(_ah2))), kS);
+      const dC = mix(0.2, Math.max(0.25, Math.min(lon(tube) - 0.35, -_ad.subVectors(_aq, _aL.set(el[12], el[13], el[14])).dot(_ah2))), kS);
       // mains à 0,5 m au plus sous les épaules (le long du tube qui monte) : bras pliés (valeur non validée)
       const pente = -_ah2.y, dMin = pente > 0.05 ? (Math.min(epA[0].y, epA[1].y) - 0.5 - el[13]) / pente : 0;
-      for (let i = 0; i < 2; i++) mains[i] = serrer(i, surBas(tube, Math.min(TUBE_L - 0.1, Math.max(dMin + (i ? 0 : 0.16), dC + (i ? mix(-0.02, -0.08, kS) : mix(0.16, 0.24, kS)))), mainsA[i]), _ah2);
+      for (let i = 0; i < 2; i++) mains[i] = serrer(i, surBas(tube, Math.min(lon(tube) - 0.1, Math.max(dMin + (i ? 0 : 0.16), dC + (i ? mix(-0.02, -0.08, kS) : mix(0.16, 0.24, kS)))), mainsA[i]), _ah2);
       // (bout du portage du côté de la table : les prises d'avant, d'où partent celles de la pose par bascule)
       if (s >= 4 && (iH ? t > (RC.bas + RC.arr) / 2 : t < (RC.dep + RC.vide) / 2)) {
         for (let i = 0; i < 2; i++) tenir(tube, i, i === iH ? 0.02 : 0.35, i === iH ? -0.5 : -0.45, i === iH ? 0 : 0.45);
@@ -1408,7 +1604,7 @@ export function creerRecupDR(ctx) {
     // regard au mât : le bas du tube qui descend, puis le haut du tube qui pivote ; pendant H, la porte (aller, comme le
     // portage) ou le plancher où il pose le bout (retour)
     const regardMat = (tube, s, aller) => {
-      regard.copy(sortieBas).lerp(surBas(tube, TUBE_L - 0.5, _aR), lisse((s - 0.9) / 0.4));
+      regard.copy(sortieBas).lerp(surBas(tube, lon(tube) - 0.5, _aR), lisse((s - 0.9) / 0.4));
       if (aller) regard.lerp(PORTE_M, lisse((s - 3) / 0.7)); else regard.lerp(F_SOL, lisse((s - 2.7) / 0.5));
       // tube arrêté, il change de niveau : il regarde où il pose les pieds (marche, plancher secondaire ou plancher)
       const wP = Math.max(fondu(s, S_A0, S_A1, 0.05), fondu(s, S_B0, S_B1, 0.05));
@@ -1638,6 +1834,56 @@ export function creerRecupDR(ctx) {
         }
       }
       axe(bout - 0.6, regard);
+    } else if (t < RT.couche) { // nouvelle tige : au rack, il la prend, la tire vers lui, la bascule et l'amène au mât
+      const n = rangT();
+      etatTige(t, n);
+      const w = lisse((t - RT.arrive + 0.5) / 1.2), kf = lisse((t - RT.prise + 0.5) / 0.5);
+      if (w > 0) {
+        for (let i = 0; i < 2; i++) {
+          const pt = surBas(tigeM, priseRT(i, t), mainsA[i]);
+          prisesA[i].point.copy(pt); prisesA[i].axe.copy(axeTube(tigeM, _ah2)); prises[i] = prisesA[i];
+          _ad.subVectors(poitrine, pt); _ad.addScaledVector(_ah2, -_ad.dot(_ah2)).normalize(); // (poignet d'équerre sur la tige)
+          mains[i] = pt.addScaledVector(_ad, 0.17 - 0.095 * kf);
+          poids[i] = w; serre[i] = kf * desserreRT(i, t);
+        }
+        const kM = lisse((t - RT.bascule) / 1.4); // la tige baisse : vers les prises du tube vide au mât
+        if (kM > 0) {
+          for (let i = 0; i < 2; i++) { _hW[i].copy(mains[i]); _hP[i].copy(prisesA[i].point); }
+          mainsMat(tigeM, 3, 0);
+          for (let i = 0; i < 2; i++) { mains[i].lerp(_hW[i], 1 - kM); prisesA[i].point.lerp(_hP[i], 1 - kM); serre[i] = 1 - 0.4 * Math.sin(Math.PI * kM); }
+        }
+      }
+      // son chemin (les marches), la tige qu'il va prendre, son bout femelle qui descend, le bout mâle qu'il pose au mât
+      devant(regard); regard.y = mix(regard.y, SOL, lisse((t - RT.dep - 0.3) / 0.6));
+      regard.lerp(surBas(tigeM, 1.3, _aR), lisse((t - RT.arrive + 1.0) / 1.0));
+      regard.lerp(surBas(tigeM, ROD_L - 0.3, _aR), lisse((t - RT.tire) / 0.8));
+      regard.lerp(surBas(tigeM, 0.1, _aR), lisse((t - RT.bascule) / 0.8));
+    } else if (t < RT.axe) { // au mât, comme le tube vide
+      const sm = sMat(t - D_T);
+      etatTige(t, rangT());
+      mainsMat(tigeM, sm, 0);
+      if (sm < 0.3) {
+        const a = 1 - lisse(sm / 0.3);
+        for (let i = 0; i < 2; i++) {
+          _aG2.copy(prisesA[i].point).lerp(surBas(tigeM, MAIN_VIS[i], _ac), a);
+          mains[i] = serrer(i, mainsA[i].copy(_aG2), axeTube(tigeM, _ah2));
+        }
+      }
+      regardMat(tigeM, sm, false);
+    } else if (t < PO.s2) { // dans l'axe : il l'engage, la visse une main après l'autre, puis la lâche
+      const v = visseMain(t), dA = angleMain() / N_VIS, bas = lisse((t - RT.axe) / 0.4), kt = Math.min(lisse((t - RT.engage + 0.4) / 0.4), 1 - lisse((t - RT.visse) / 0.4));
+      etatTige(t, rangT());
+      for (let i = 0; i < 2; i++) {
+        const tourne = v.j % 2 === i, th = dA * (tourne ? v.ph - 0.5 : 0.5 - v.ph) * kt; // (une main la roule, l'autre se replace)
+        const pt = surBas(tigeM, MAIN_VIS[i], mainsA[i]);
+        prisesA[i].point.copy(pt); prisesA[i].axe.copy(AX); prises[i] = prisesA[i];
+        _ad.copy(poitrine).addScaledVector(haut, -0.3 * bas).sub(pt).normalize().applyAxisAngle(AX, th); // prise par en dessous
+        const lache = lisse((t - RT.visse) / 0.3), ouvre = tourne ? 0 : Math.sin(Math.PI * v.ph) * kt;
+        mains[i] = pt.addScaledVector(_ad, 0.075 + 0.02 * ouvre + 0.06 * lache);
+        serre[i] = (1 - 0.6 * ouvre) * (1 - lache);
+        poids[i] = 1 - lisse((t - RT.visse - 0.15) / 0.7);
+      }
+      axe(bout - 0.15, regard).lerp(ctx.teteMonde(_aR), lisse((t - RT.visse - 0.2) / 0.5));
     } else ctx.teteMonde(regard);
     // avant la porte de la clôture : le sol devant ses pieds (regardSol), sauf s'il tient la porte, regarde le foreur ou
     // porte un tube (regardPortage regarde déjà la porte)
@@ -1663,6 +1909,12 @@ export function creerRecupDR(ctx) {
       const wB = 1 - lisse((t - RC.dep) / 0.6);
       poseAide.plie += _plB.plie * wB; poseAide.penchePlus += _plB.penche * wB;
     }
+    if (e.etape === 4 && b.dedans && t > RT.dep && t < RT.couche) { // nouvelle tige : il plie les genoux pour la prendre
+      // (appuyée au rack, ses mains vont loin devant), puis un peu à la fin de la bascule (comme à la STM-1500)
+      const kp = Math.min(lisse((t - RT.arrive + 0.4) / 1.0), 1 - lisse((t - RT.prise - 0.35) / 0.9));
+      const kb = Math.min(lisse((t - RT.bascule + 1.0) / 0.6), 1 - lisse((t - RT.bascule - 0.3) / 0.8));
+      poseAide.plie += 0.18 * kp + 0.1 * kb; poseAide.penchePlus += 0.2 * kp + 0.12 * kb;
+    }
     // portage à la hanche : dos droit, torsion modérée vers le tube, léger contrepoids (moindre avec le tube vide)
     let wP = 0, sP = 0;
     // (en 0,7 s au mât ; à la table, cette tenue continue : bloc « à la table », plus bas, comme la STM-1500)
@@ -1678,6 +1930,8 @@ export function creerRecupDR(ctx) {
     if (e.etape === 4 && b.dedans && ((t >= RC.main && t < RC.bas) || (t >= RC.vide && t < RC.axe))) {
       const w = t < RC.bas ? Math.min(lisse((t - RC.main) / 0.5), 1 - lisse((t - RC.bas + 0.6) / 0.6)) : Math.min(lisse((t - RC.vide) / 0.35), 1 - lisse((t - RC.axe + 0.5) / 0.5));
       poseAide.tournePlus -= (t < RC.bas ? K_TORS : K_TORS_V * lisse((t - RC.vCouche) / 0.6)) * w * tourneMains();
+    } else if (e.etape === 4 && b.dedans && t >= RT.couche && t < RT.axe) { // nouvelle tige : comme le tube vide
+      poseAide.tournePlus -= K_TORS_V * Math.min(lisse((t - RT.couche) / 0.6), 1 - lisse((t - RT.axe + 0.5) / 0.5)) * tourneMains();
     }
     const wD = 1 - lisse((Math.abs(_ta.p.x - PORTE_M.x) - 0.4) / 0.6); // dans la porte : épaule rentrée vers le tube
     poseAide.inclineLat = (PORT_DOS[2] * sP * (1 - wD) - PORT_DOS[4] * Math.sign(sP) * wD) * wP;
@@ -1724,7 +1978,8 @@ export function creerRecupDR(ctx) {
 
   // ------------------------------------------------------------ textes
   const PHASES = [
-    [RC.ov0, 'Fin de la course : rotation arrêtée, eau coupée ; le serre-tiges retient les tiges, le mandrin (chuck) s\'ouvre.'],
+    [LEV[1] + 0.1, 'Fin de passe (end of run) : rotation arrêtée, eau coupée ; la tête lève un peu les tiges (rods) : la carotte (core) casse au fond.'],
+    [RC.ov0, 'Le serre-tiges retient les tiges levées, le mandrin (chuck) s\'ouvre.'],
     [RC.ov1, 'L\'overshot pendu côté foreuse revient dans l\'axe, derrière le mandrin.'],
     [RC.desc, 'L\'overshot descend dans le train de tiges (rod string) au bout du câble (wireline), par son poids.'],
     [RC.acc, 'Au fond, il accroche la lance (spearhead) du tube intérieur (inner tube) plein.'],
@@ -1754,21 +2009,29 @@ export function creerRecupDR(ctx) {
     [RC.axe - tempsS(S_A0, DUR_R), 'Tube arrêté : il monte sur le plancher secondaire.'],
     [RC.axe, 'Il appuie le tube à l\'arrière du mât, puis le remet dans l\'axe.'],
     [RC.enfile, 'Il engage le bout du tube vide dans les tiges et le lâche : il glisse par son poids (trou descendant).'],
-    [PO.s2, 'Tube vide dans les tiges : il attend le signe du foreur.'],
+    [RT.arrive + 0.2, 'Tube vide dans les tiges. Porte ouverte, hydraulique bloquée : il descend chercher une nouvelle tige (rod) au rack.'],
+    [RT.tire, 'Au rack, il prend la tige debout à deux mains et la tire vers lui, bout mâle (pin) au plancher.'],
+    [RT.bascule, 'Il la bascule vers la porte : le bout mâle reste au plancher, ses mains glissent vers le milieu.'],
+    [RT.couche, 'Il amène le bout mâle devant le mât, les mains de part et d\'autre du milieu.'],
+    [RT.axe - tempsS(S_B1, DUR_R), 'Au mât, bout au plancher, il fait pivoter la tige vers le mât, comme le tube vide.'],
+    [RT.axe - tempsS(S_A0, DUR_R), 'Il monte sur la marche, puis sur le plancher secondaire ; la tige ne bouge pas quand il change de niveau.'],
+    [RT.axe, 'Il appuie la tige à l\'arrière du mât, lève le bout mâle et la met dans l\'axe, derrière le mandrin.'],
+    [RT.visse, 'Il engage le filet et la visse à la main sur le train de tiges (rod string), que le serre-tiges retient.'],
+    [PO.s2, 'Tige vissée à la main : il la lâche et attend le signe du foreur.'],
   ];
   const AJOUT = [
     [R2 + 5.1, 'Porte fermée et verrouillée : la tête recule au bout de sa course (stroke), le long de la tige.'],
-    [R2 + 8.1, 'La nouvelle tige (rod) est amenée derrière la tête.'],
-    [R2 + 13.1, 'Elle est enfilée par l\'arrière du mandrin et de la broche creuse (hollow spindle).'],
-    [R2 + 17.6, 'Le mandrin se ferme et la rotation, lente, la visse sur le train de tiges (rod string), que le serre-tiges retient.'],
-    [POMPE[1], 'L\'eau pousse le tube vide jusqu\'au fond, où il se verrouille.'],
-    [Infinity, 'La course suivante peut commencer.'],
+    [ctx.T_TRAIN + DR, 'Le mandrin se ferme sur la nouvelle tige et la rotation, lente, serre le joint ; le serre-tiges retient le train.'],
+    [LEV2[0] - 0.4, 'L\'eau pousse le tube vide jusqu\'au fond, où il se verrouille.'],
+    [Infinity, 'Serre-tiges ouvert : la tête redescend les tiges (rods), la couronne (bit) revient au fond. La course suivante peut commencer.'],
   ];
   const MANUT = {
     entre: 'Treuil arrêté et voyant rouge : aucune fonction hydraulique ne marche pendant que l\'aide-foreur est dans l\'enceinte.',
     doigts: 'Mains hors de la bouche de l\'overshot et des cliquets ; l\'overshot décroché reste pendu au câble.',
     tirage: 'Tube plein : plus de 45 kg (100 lb). Coudes pliés, mains sous les épaules, une prise courte à la fois.',
     remise: 'Tube vide dans l\'axe : mains sous les épaules, doigts hors du bout des tiges.',
+    tige: 'Tige (rod) : un bout toujours sur un appui, dos droit, genoux pliés, mains sous les épaules ; jamais au-dessus de la tête.',
+    visse: 'Tige dans l\'axe : mains sous les épaules, doigts hors du joint. Porte ouverte : le mandrin et la rotation sont bloqués.',
     dos: 'Tube plein : plus de 45 kg (100 lb). Bout au plancher ; tube arrêté pour changer de niveau ; il tourne avec ses pieds ; genoux pliés, dos droit ; jamais au-dessus de la tête.',
     dosVide: 'Tube vide : tube arrêté pour changer de niveau ; dos droit, genoux pliés, jamais au-dessus de la tête.',
     port: 'Tube plein : plus de 45 kg (100 lb). Porté contre la hanche, dos droit, jamais au-dessus de la tête.',
@@ -1790,6 +2053,8 @@ export function creerRecupDR(ctx) {
     if (t >= PO.tube && t < RC.decr) return MANUT.doigts;
     if (t >= RC.decr && t < RC.main) return MANUT.tirage;
     if (t >= RC.axe && t < RC.enfile) return MANUT.remise;
+    if (t >= RT.arrive && t < RT.axe) return MANUT.tige;
+    if (t >= RT.axe && t < PO.s2) return MANUT.visse;
     if (t >= RC.bas && t < RC.arr) return MANUT.port; // portage à la hanche
     if (t >= RC.dep && t < RC.vide) return MANUT.portVide;
     if (t >= RC.arr && t < RC.dansY) return MANUT.bascule; // bascule devant le coffre : le haut monte au creux du Y (2 m)
@@ -1842,7 +2107,7 @@ export function creerRecupDR(ctx) {
 
   chargerCatalogue();
   return {
-    RC, PO, R2, DR, POMPE, D_AJOUT, tA, T0_AJOUT, ARRET,
+    RC, PO, RT, R2, DR, POMPE, LEV, LEV2, leveTiges, D_AJOUT, tA, T0_AJOUT, ARRET, tigeM, tigesRack, rangT,
     enceinte4, vidage, vidEnCours, poserRecup, poserAide, phase, consigne, phaseVidage, consigneVidage, treuil,
     recupVu, overshot, tubePlein, tubeVide, cable, TUBE_L, OV_L, L_TETE, R_TUBE, X_CROISE, P_COIN, F_SOL, C_HANCHE,
     posteT: POSTE_T, sortieAide: S_AJOUT, entreeAide: E_TUBE,
