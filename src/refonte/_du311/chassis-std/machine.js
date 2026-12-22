@@ -3,7 +3,7 @@ import { G, PI, poser } from '../outils.js';
 import { COUDE35, CHARIOT, EXT, MAT } from './montage.js';
 import { reseau } from './reseau.js';
 import { simplifier } from '../chassis-tvk/simplifier.js';
-import { panneauArriere, coffretAvant, roueSecours, eris, cableCan } from './accessoires.js';
+import { panneauArriere, coffretAvant, roueSecours, eris, cableCan, cablesP374 } from './accessoires.js';
 
 /** Lettrage et étiquettes (P020 vers P022) : places lues sur U046, U099, U105 ; [numéro, place, tour, repère]. */
 const deux = (n, x, y, z, r) => [[n, [x, y, z], [0, 0, 0], r], [n, [x, y, -z], [0, PI, 0], r]];
@@ -23,6 +23,7 @@ export function P010(api, opts = {}) {
   part('1', G(panneauArriere(), coffretAvant()), [-1.6, 0, 0]);
   part('3', roueSecours(), [0, 0, 0.6]); part('5', eris(), [0, 0, 0.6]); part('4', cableCan(), [0, 0, 0.6]);
   part('7', poser(api, 'P012', [0, 0, 0], null, e), [0, 0.8, 0]); part('12', poser(api, 'P020', [0, 0, 0], null, { ...e, poses: COLLES }), [0, 0, 0]);
+  tout.push(api.add(G(cablesP374())));
   if (!opts.sansBoyaux) tout.push(api.add(reseau('m')));
   if (!opts.brut) {
     const garde = (k) => k.userData.circuit || /hose|boyau/i.test(k.material.name || ''), faits = new WeakSet(), reste = (k) => garde(k) || faits.has(k.geometry);

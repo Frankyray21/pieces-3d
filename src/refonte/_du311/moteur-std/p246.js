@@ -49,7 +49,7 @@ export const P246 = (api, opts = {}) => {
   br.forEach(([o, u, nom, ecl], i) => { const f = i < 2 ? bride(o.p, o.d, u, 0.019, 0.0111) : bride(o.p, o.d, u, 0.0165, 0.0095, { e1: 0.022, e2: 0.0118 }); pt(74, f.o, ecl, { noLabel: i > 0 }); q[nom] = f.q; });
   pt(15, aspiration(e), [0.3, 0, -0.62]); pt(73, bride(ASP.p, ASP.d, UP, 0.032, 0.0127, { e1: 0.0389, e2: 0.0214, h: 0.024 }).o, [0.2, 0, -0.62]); q.aspiration = prise(FASP.p, FASP.d);
   fit(68, droit(plus(REF.p, REF.d, 0.012), REF.d, 12), 'pompe60_P', [-0.25, 0, -0.62]); pt(72, bride(REF.p, REF.d, UP, 0.0185, 0.0095, { e1: 0.0262, e2: 0.0131, h: 0.016 }).o, [-0.14, 0, -0.62]);
-  fit(57, coudeP([-1.60, 1.637, -0.82], UP, [-0.3, 0, -1], 16), 'pompe60_drain', [0, 0.14, -0.62]); fit(57, coudeP([PG.hS[0], PG.hS[1], PG.hS[2]], BAS, [0.4, 0, 1], 16), 'pompeEng_S', [0.2, -0.1, 0], { noLabel: true });
+  fit(57, coudeP([-1.60, 1.637, -0.82], UP, [-1, 0, 0], 16), 'pompe60_drain', [0, 0.14, -0.62]); fit(57, coudeP([PG.hS[0], PG.hS[1], PG.hS[2]], BAS, [0.4, 0, 1], 16), 'pompeEng_S', [0.2, -0.1, 0], { noLabel: true });
   fit(56, coudeP([-1.60, 1.413, -0.585], BAS, [0.3, 0, -1], 12), 'pompe90_drainBas', [0, -0.12, -0.3]);
   fit(58, coudeP([X + 0.103, 1.505, -0.45], [1, 0, 0], BAS, 20), 'pompe90_gavage', [0.14, 0, -0.3]);
   fit(67, droit([-1.517, 1.609, -0.485], UP, 16), 'pompe90_drain', [0, 0.14, -0.3]); pt(71, plein6([X + 0.045, 1.598, -0.40], UP, 0.027, 0.011, 'zinc'), [0.04, 0.14, -0.3]);

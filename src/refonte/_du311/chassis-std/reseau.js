@@ -19,7 +19,9 @@ export function boyau(id) {
   const x = DATA.boyaux[id], r = DATA.rayons[x.t], a = bout(pr(x.a), r, x.va, x.na, true), b = bout(pr(x.b), r, x.vb, x.nb, true), q = lire(x.p); q[0] = a.p; q[q.length - 1] = b.p;
   const g = gaine(q, r, r > 0.03 ? 12 : r > 0.014 ? 9 : 7);
   const [de, vers] = id.split('>'); Object.assign(g.userData, { circuit: `du-${x.c}`, circuitLabel: DATA.circuits[x.c] || x.c, circuitFrom: de, circuitTo: vers });
-  return { gaine: g, bouts: [...a.objet, ...b.objet] };
+  // collet du nez pris dans l'écrou : ferme le jour entre l'écrou tournant et le filet mâle
+  const collet = (q0, nue) => { if (nue) return []; const o = S.lathe([[0.55 * r, -0.35 * r], [1.2 * r, -0.35 * r]], 'zinc', { seg: 6 }); versAxe(q0.p, q0.d).decompose(o.position, o.quaternion, o.scale); return [o]; };
+  return { gaine: g, bouts: [...a.objet, ...b.objet, ...collet(pr(x.a), x.na), ...collet(pr(x.b), x.nb)] };
 }
 /** Sangles des faisceaux (courroies P020-7), contour et sens calculés par attacher.mjs : une bande de 16 mm, bords fermés. */
 function sangles(ou) {

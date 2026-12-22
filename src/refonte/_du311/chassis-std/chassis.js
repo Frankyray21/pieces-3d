@@ -31,7 +31,7 @@ function coudeAir(api) {
   api.part('1', T(fondre(S.lathe([[0.0245, 0], [0.0355, 0], [0.0355, 0.0095], [0.032, 0.012], [0.032, 0.02], [0.041, 0.022], [0.041, 0.052], [0.038, 0.055], [0.0245, 0.055]], 'zinc', { seg: 6 }), S.lathe([[0.0245, 0], [0.0355, 0], [0.0355, 0.0095], [0.032, 0.02]], 'zinc', { seg: n })), p), [0, 0.15, -0.05]);
   api.part('36', bague(0.0301, 0.0245, y + 0.045, y + 0.082, 'zinc', 'y', [p[0], 0, p[2]], n), [0, 0.28, -0.1]);
   const d = COUDE35.d, c = [p[0], y + 0.094, p[2]], b = COUDE35.p, r = (q, u) => suivant(bague(0.0425, 0.0301, -0.026, 0, 'zinc', 'y', [0, 0, 0], n), q, u);
-  api.part('35', fondre(tuyau([[c[0], y + 0.07, c[2]], c, [b[0], b[1] - d[1] * 0.006, b[2] - d[2] * 0.006]], 0.0375, 'zinc', { rc: 0.03, radial: 18 }), r([c[0], y + 0.068, c[2]], [0, -1, 0]), r(b, d)), [0, 0.42, -0.2]);
+  api.part('35', fondre(tuyau([[c[0], y + 0.07, c[2]], c, [b[0] - d[0] * 0.006, b[1] - d[1] * 0.006, b[2] - d[2] * 0.006]], 0.0375, 'zinc', { rc: 0.03, radial: 18 }), r([c[0], y + 0.068, c[2]], [0, -1, 0]), r(b, d)), [0, 0.42, -0.2]);
 }
 /** 37 : boyau de 2 po × 38 po à brides, entre les deux tuyaux d'air du porteur (P292), par-dessus l'articulation. */
 function boyau37() {
