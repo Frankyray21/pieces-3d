@@ -892,7 +892,7 @@ function monter(app, id, options, relancer) {
     if (on) {
       ouvrirReglages(false);
       masquer(false);
-      carteQuiz.hidden = true;
+      if (!carteQuiz.hidden) fermerQuiz();
       pasAPas = false; repete = null; enAttente = false; pause = false;
       majSuivi(false);
       demoT = 0; demoVue = 0;
