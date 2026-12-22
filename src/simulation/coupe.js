@@ -2508,7 +2508,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (e > 0.001) { // vue « Pièces » : tout le carottier assemblé, du haut de l'overshot à la couronne, au milieu du cadre
       const x0 = X_LANCE - OV_ECART - Math.min(ovHaut, OV_VU) - 0.1, x1 = 0.12;
       const pres = 1.05 * base.hv * tanR / tanV / 2; // demi-largeur vue, de près
-      const q = longerPieces(tPieces, T_PIECES, x0, x1, pres); // tout, puis de près le long des pièces, puis tout (coupe-trajet.js)
+      const q = longerPieces(tPieces, T_PIECES, x0, x1, pres, vue.clientWidth < 760); // tout, puis de près le long des pièces, puis tout (coupe-trajet.js)
       const dP = Math.exp(mixage(Math.log(pres / tanR), Math.log((x1 - x0 + 1.5) / 2 / tanR), q.large));
       cadreP.x = q.x; cadreP.demi = dP * tanR; cadreP.passe = q.passe;
       _v.set(q.x, 0, 0).applyMatrix4(tout.matrixWorld); // (le trou penche : place prise le long de son axe)

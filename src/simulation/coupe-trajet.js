@@ -96,10 +96,11 @@ export function longer(objet, u, lg, lgTete) {
 
 /** Vue « Pièces » (t : s depuis l'ouverture ; T : durée du passage) : d'abord tout le carottier, de l'overshot à la
  *  couronne ; puis la caméra s'approche et longe les pièces, du haut vers la couronne ; puis tout, de nouveau.
- *  x0, x1 : bouts de l'ensemble (unités) ; demi : demi-largeur vue de près. Rend { x, large (1 : tout), passe (0 : pas encore, 1 : on longe, 2 : fini) }. */
-export function longerPieces(t, T, x0, x1, demi) {
+ *  x0, x1 : bouts de l'ensemble (unités) ; demi : demi-largeur vue de près ; petit : petit écran
+ *  (30 unités n'y seraient qu'un fil : on finit de près, sur la couronne). Rend { x, large (1 : tout), passe (0 : pas encore, 1 : on longe, 2 : fini) }. */
+export function longerPieces(t, T, x0, x1, demi, petit = false) {
   const m = (x0 + x1) / 2, a = Math.min(m, x0 + 0.62 * demi), b = Math.max(m, x1 - 0.62 * demi);
-  const cles = [[0, m, 1], [0.14, m, 1], [0.26, a, 0], [0.31, a, 0], [0.76, b, 0], [0.86, b, 0], [1, m, 1]];
+  const cles = [[0, m, 1], [0.14, m, 1], [0.26, a, 0], [0.31, a, 0], [0.76, b, 0], [0.86, b, 0], petit ? [1, b, 0] : [1, m, 1]];
   const u = Math.min(1, t / T), [x, large] = clesDouces(cles, u);
   return { x, large, passe: u < 0.2 ? 0 : u < 0.93 ? 1 : 2 };
 }
