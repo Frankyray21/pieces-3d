@@ -362,30 +362,46 @@ export default {
       if (eq && !indexes.has(eq.id)) { indexes.set(eq.id, buildIndex(eq)); state.set(eq.id, 'ready'); }
     };
     let loadingAll = null;
+    let enCours = false; // listes de pièces pas encore toutes arrivées : « rien trouvé » n'est pas encore vrai
+    /** Listes de pièces de tous les équipements, quatre à la fois (réseau lent : une par une, l'attente se comptait en minutes). */
     const loadAll = () => {
       if (loadingAll) return loadingAll;
-      loadingAll = (async () => {
-        for (const e of cherchables(ctx.index)) {
-          if (state.has(e.id) && state.get(e.id) !== 'error') continue; // en erreur : redemandé
-          if (baseDe(e)) continue; // listes du modèle de base : déjà indexées avec lui
-          state.set(e.id, 'loading');
-          try {
-            const res = await fetch(`equipment/${e.id}/data.json`);
-            if (!res.ok) throw new Error(String(res.status));
-            const data = await res.json();
-            if (!indexes.has(e.id)) indexes.set(e.id, buildIndex(prepare(data)));
-            state.set(e.id, 'ready');
-          } catch (err) {
-            state.set(e.id, 'error');
-            console.warn(`[recherche] ${e.id} : données non chargées`, err);
+      // Unité du registre : listes de son modèle de base, déjà indexées avec lui. En erreur : redemandé.
+      const file = cherchables(ctx.index).filter((e) => !baseDe(e) && (!state.has(e.id) || state.get(e.id) === 'error'));
+      for (const e of file) state.set(e.id, 'loading');
+      const ouvrier = async () => {
+        while (file.length) {
+          const e = file.shift();
+          if (!indexes.has(e.id)) {
+            try {
+              const res = await fetch(`equipment/${e.id}/data.json`);
+              if (!res.ok) throw new Error(String(res.status));
+              const data = await res.json();
+              if (!indexes.has(e.id)) indexes.set(e.id, buildIndex(prepare(data)));
+              state.set(e.id, 'ready');
+            } catch (err) {
+              state.set(e.id, 'error');
+              console.warn(`[recherche] ${e.id} : données non chargées`, err);
+            }
           }
-          if (!pop.hidden) render();
+          redessine();
           await new Promise((r) => setTimeout(r, 0)); // laisse respirer la page entre deux équipements
         }
-      })().finally(() => { if ([...state.values()].includes('error')) loadingAll = null; }); // réseau revenu : nouvel essai à la prochaine ouverture
+      };
+      enCours = !!file.length;
+      loadingAll = Promise.all([1, 2, 3, 4].map(ouvrier)).finally(() => {
+        enCours = false;
+        redessine();
+        if ([...state.values()].includes('error')) loadingAll = null; // réseau revenu : nouvel essai à la prochaine ouverture
+      });
       return loadingAll;
     };
-    ctx.on('equipment', () => { ensureCurrent(); if (!pop.hidden) render(); });
+    let prevu = 0;
+    /** Une liste est arrivée : résultats redessinés (quatre fois par seconde au plus), sans bouger ce qu'on regarde. */
+    const redessine = () => {
+      prevu ||= setTimeout(() => { prevu = 0; if (!pop.hidden) render(true); }, 250);
+    };
+    ctx.on('equipment', () => { ensureCurrent(); if (!pop.hidden) render(true); });
 
     // ---------------------------------------------------------------- recherche
     const LIMITS = { eq: 8, part: 30, asm: 12, page: 10 }; // eq : les 8 foreuses du catalogue pour « foreuse »
@@ -560,9 +576,13 @@ export default {
       return chips + (e.uses.length > max ? `<span class="rch-more">+ ${e.uses.length - max} autre${e.uses.length - max > 1 ? 's' : ''}</span>` : '');
     };
 
-    function render() {
+    /** Même résultat d'un rendu à l'autre (les entrées de l'index ne changent pas ; celles des machines sont refaites). */
+    const meme = (a, b) => (a.more || b.more ? a.more === b.more : a.use === b.use && (a.e === b.e || (a.e.kind === 'eq' && b.e.kind === 'eq' && a.e.eq === b.e.eq)));
+    /** suite : même requête, des listes viennent d'arriver ; l'option choisie et le défilement restent où ils sont. */
+    function render(suite = false) {
       ensureCurrent();
       const q = field().value;
+      const garde = suite && q === lastQ && (list.scrollTop > 0 || active !== ordre[0]) ? { option: flat[active], top: list.scrollTop } : null;
       const t0 = performance.now();
       flat = [];
       ordre = [];
@@ -583,7 +603,7 @@ export default {
       if (q !== lastQ) Object.keys(more).forEach((k) => { more[k] = 0; });
       let { P, out, total } = find(q);
       let corrigee = null; // rien trouvé, un mot mal tapé : résultats du mot le plus proche, annoncés comme tels
-      if (!Object.values(total).some(Boolean)) {
+      if (!Object.values(total).some(Boolean) && !enCours) {
         const c = corrige(q);
         const r = c && find(c);
         if (r && Object.values(r.total).some(Boolean)) { corrigee = c; ({ P, out, total } = r); }
@@ -670,6 +690,7 @@ export default {
       const all = order.flatMap((k) => html[k]).join('');
       // Navigation au clavier dans l'ordre affiché.
       list.innerHTML = (all && corrigee ? `<div class="rch-corr" role="presentation">Rien trouvé pour « ${esc(q)} ». Voici « <b>${esc(corrigee)}</b> » :</div>` : '') + all
+        || (enCours ? `<div class="rch-empty">Recherche en cours de « ${esc(q)} » : des listes de pièces arrivent encore.</div>` : '')
         || `<div class="rch-empty">Rien trouvé pour « ${esc(q)} ». Essayez un numéro partiel, un autre mot de la description ou « réf 12 » pour un repère de schéma.</div>`;
       const shown = [...list.querySelectorAll('.rch-opt')].map((o) => +o.dataset.i);
       ordre = shown;
@@ -682,20 +703,21 @@ export default {
         list.scrollTop = after.top;
         setActive(next, true);
       } else {
-        if (shown.length) setActive(shown[0], false); // sans défilement : pas de mise en page forcée à chaque frappe
-        list.scrollTop = 0;
+        const rang = garde?.option ? flat.findIndex((r) => meme(r, garde.option)) : -1;
+        if (shown.length) setActive(rang >= 0 ? rang : shown[0], false); // sans défilement : pas de mise en page forcée à chaque frappe
+        list.scrollTop = garde ? garde.top : 0;
       }
       updateStatus(performance.now() - t0);
       setExpanded(true);
     }
     function updateStatus(ms) {
-      const total = cherchables(ctx.index).length;
-      const ready = [...state.values()].filter((s) => s === 'ready').length;
-      const loading = [...state.values()].some((s) => s === 'loading');
-      const err = [...state.values()].filter((s) => s === 'error').length;
+      const tous = cherchables(ctx.index);
+      const etat = (e) => state.get(baseDe(e) || e.id); // unité du registre : listes de son modèle de base
+      const ready = tous.filter((e) => etat(e) === 'ready').length;
+      const err = tous.filter((e) => etat(e) === 'error').length;
       // Hors ligne, les équipements non gardés par le service worker manquent : c'est normal, on le dit ainsi.
       const manque = navigator.onLine === false ? `${err} non gardé${err > 1 ? 's' : ''} hors ligne` : `${err} indisponible${err > 1 ? 's' : ''}`;
-      status.textContent = `${loading ? `Chargement du catalogue : ${ready}/${total}…` : `${ready} équipement${ready > 1 ? 's' : ''} indexé${ready > 1 ? 's' : ''}`}${err ? ` · ${manque}` : ''}`;
+      status.textContent = `${enCours ? `Chargement du catalogue : ${ready + err}/${tous.length}…` : `${ready} équipement${ready > 1 ? 's' : ''} indexé${ready > 1 ? 's' : ''}`}${err ? ` · ${manque}` : ''}`;
       pop.dataset.ms = ms.toFixed(1);
     }
     function setExpanded(on) {
@@ -743,8 +765,7 @@ export default {
       // Plein écran : le champ de l'en-tête est recouvert (inert), la saisie passe au champ de la couche.
       if (full) inner.focus();
       else if (focus && document.activeElement !== input) input.focus();
-      if (field().value !== lastQ || !list.childElementCount) render();
-      else updateStatus(0);
+      render(true); // même requête : des listes ont pu arriver pendant que la fenêtre était fermée
     }
     function close({ blur = true, fromHistory = false, refocus = false } = {}) {
       if (pop.hidden) return;
