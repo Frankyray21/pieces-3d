@@ -11,7 +11,7 @@ import { prise } from '../_commun/raccords.js';
 import { POSE, SOL, duMat, duChariot, dirMat, priseMat, priseChariot, priseFixe, mMat, fixe, surTableFermee, dirTableFermee } from './pose.js';
 import { PIED20, tete20, offset20 } from './pied.js';
 import { orifice, pression, retour, versArriere } from './bancs.js';
-import { mener, faisceau, spirale, ruban, te, bouchon, departBoyaux, pendre } from './gaines.js';
+import { mener, faisceau, spirale, ruban, te, bouchon, departBoyaux, sangle } from './gaines.js';
 
 /** Étiquette d'un boyau, lue par l'outil « Circuits » : circuit commun à l'aller et au retour, nom, départ, arrivée. */
 export const etiquette = (g, id, nom, de, a) => { const m = g.children[0]; Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: a }); return g; };
@@ -72,7 +72,10 @@ function cable() {
 export const DECAL = 0.1;      // coffrets écartés des leviers, comme sur la photo du banc
 
 // ---------------------------------------------------------------- 14 : bancs, faisceau châssis-mât, tête, pied du mât
-const R = 0.0095, AIR_U = [[0.72, 0.9, -0.9], [1.05, 0.75, -0.97], [1.45, 0.58, -0.95], [1.8, 0.65, -0.8], [2.05, 1.0, -0.55]];
+const R = 0.0095;
+// Gros boyau d'air (photos 3, 10 et 12) : il monte de la vanne le long de la jambe avant du toit, où il est sanglé, passe
+// au-dessus du châssis, se couche contre le faisceau du mât, puis pend en large U jusqu'à la tête, bien au-dessus du sol.
+const AIR = [[0.445, 1.06, -0.8], [0.475, 1.2, -0.72], [0.53, 1.36, -0.585], [0.57, 1.5, -0.515], [0.605, 1.65, -0.505], [0.665, 1.79, -0.54], [0.775, 1.87, -0.61], [0.905, 1.83, -0.7], [1.02, 1.7, -0.78], [1.13, 1.545, -0.84], [1.27, 1.4, -0.875], [1.44, 1.265, -0.89], [1.63, 1.18, -0.87], [1.83, 1.16, -0.8], [2.02, 1.225, -0.69], [2.18, 1.37, -0.53], [2.265, 1.545, -0.36]];
 export function boyauxPhotos() {
   const g = G();
   // --- faisceau A : banc de forage (et tables) → derrière la pompe, par-dessus les rails, → mât
@@ -80,11 +83,15 @@ export function boyauxPhotos() {
   const lignes = [];      // [orifice du banc, départ, arrivée, passages près du mât, sorte]
   const con = (x, z, dessus) => priseMat([x, 1.985 + (dessus ? 0.0065 : -0.0065), z], [0, dessus ? 1 : -1, 0]);
   const TROUS = [[-0.045, -0.4], [-0.045, -0.47], [-0.09, -0.4], [-0.09, -0.47]];
-  [[1, 6, 0], [1, 6, 1], [1, 5, 0], [1, 5, 1]].forEach(([k, i, b], n) => { const [x, z] = TROUS[n]; lignes.push([k, i, b, con(x, z, false), mat2([[-0.28 + n * 0.01, 1.58, -0.56], [x - 0.05, 1.68, z - 0.03]]), 'vert']); });
+  [[1, 6, 0], [1, 6, 1], [1, 5, 0], [1, 5, 1]].forEach(([k, i, b], n) => { const [x, z] = TROUS[n]; lignes.push([k, i, b, con(x, z, false), mat2([[-0.28 + n * 0.01, 1.58, -0.56], [x - 0.05, 1.68, z - 0.03]]), 'blanc', 0.0115]); });
   // vérin d'avance : boyaux blancs le long du flanc gauche du mât (orifices du fût)
   const av = (y) => priseChariot([0.0935, y, -0.035], [1, 0, 0]);
-  lignes.push([1, 0, 0, av(2.16), mat2([[-0.27, 1.62, -0.5], [-0.13, 1.72, -0.4], [0.03, 1.68, -0.37], [0.15, 1.62, -0.33], [0.24, 1.57, -0.2]]), 'blanc']);
-  lignes.push([1, 0, 1, av(1.06), mat2([[-0.27, 1.5, -0.5], [-0.14, 1.25, -0.4], [-0.03, 0.95, -0.375], [0.04, 0.7, -0.385], [0.17, 0.655, -0.33], [0.235, 0.52, -0.2]]), 'blanc']);
+  // ils montent avec ceux de la rotation : par l'anneau de la console 23, en boucle, puis dans le col gainé du chariot (photos 1 et 12)
+  const col = [[0.215, 1.3, -0.45], [0.2, 1.45, -0.455], [0.16, 1.66, -0.465], [0.125, 1.86, -0.47]], fc = faisceau(mat2(col), [0.0125, 0.0125, 0.0125, 0.0125, 0.0125, 0.0125], { tour: 0.1, pas: 0.08 });
+  const parAnneau = (i, h, dz) => mat2([[-0.265, 1.55, -0.6], [-0.15 + i * 0.022, 1.74, -0.58], [-0.082 + i * 0.018, 1.86, -0.562], [-0.078 + i * 0.018, 1.92, -0.56], [-0.0835 + i * 0.018, 1.955, -0.56], [-0.0835 + i * 0.018, 1.985, -0.56], [-0.0835 + i * 0.018, 2.015, -0.56], [-0.085 + i * 0.02, 2.06, -0.56], [-0.075 + i * 0.024, 2.16, -0.558], [-0.035 + i * 0.015, h - 0.09, -0.55 + dz], [0.05 + i * 0.015, h, -0.535 + dz], [0.135 + i * 0.02, h - 0.1, -0.51 + dz], [0.15 + i * 0.012, 2.06, -0.48]]);
+  const n0 = fc[0].length;
+  lignes.push([1, 0, 0, av(2.16), [...parAnneau(0, 2.6, 0), ...fc[4].slice(Math.round(n0 * 0.22)).reverse(), ...mat2([[0.225, 1.38, -0.4], [0.25, 1.375, -0.27], [0.245, 1.45, -0.12]])], 'blanc', 0.0088]);
+  lignes.push([1, 0, 1, av(1.06), [...parAnneau(1, 2.36, -0.03), ...fc[5].slice(Math.round(n0 * 0.1)).reverse(), ...mat2([[0.265, 1.24, -0.36], [0.285, 1.12, -0.285], [0.275, 0.95, -0.27], [0.255, 0.72, -0.245], [0.245, 0.53, -0.14]])], 'blanc', 0.0088]);
   // pied du mât : tables (F15, 20), centreurs (8), plaque de retenue (6) ; un té sur l'orifice gauche, un pont vers la droite
   const tU = [0.891, 0.454], nV = [0.454, -0.891], uv = (u, v, s) => [0.62 + u * tU[1] + v * nV[1], s * (0.505 + u * tU[0] + v * nV[0])];
   const ferme = (u, v, y, s) => { const [x, z] = uv(u, v, s); return surTableFermee([x, y, z], s); };   // tables fermées sous la tête
@@ -112,11 +119,11 @@ export function boyauxPhotos() {
     lignes.push([0, 5, b, t.cote, mat2([[-0.29, 1.42, -0.55], [-0.24 + b * 0.022, 1.12, -0.5], [-0.25 + b * 0.024, 0.8, -0.52], [-0.26 + b * 0.024, 0.48, -0.55], [-0.2 + b * 0.02, 0.3 + b * 0.02, -0.5]]), 'vert', 0.0072]);
     pont(t.droit, u, [[-0.3, 0.33 - b * 0.03, -0.42], [-0.42 - b * 0.03, 0.42 + b * 0.05, -0.25], [-0.44 - b * 0.03, 0.45 + b * 0.05, 0.05], [-0.42 - b * 0.03, 0.42 + b * 0.05, 0.27], [-0.3, 0.33 - b * 0.03, 0.42]], 5, 'noir');
   }
-  const f = faisceau(cheminA, lignes.map(() => R), { tour: 0.35 });
+  const f = faisceau(cheminA, lignes.map(() => 0.0105), { tour: 0.35 });
   // Les boyaux du pied (plus nombreux) au cœur, ceux de la console autour.
   const ou = (k, i) => (!k ? 'Vérins de table 20' : ['Vérin d\'avance 3', 'Vérins de retenue 6', '', 'Vérins des centreurs 8', '', 'Console de jonction 23', 'Console de jonction 23'][i]);
   lignes.forEach(([k, i, b, fin, via, sorte, r], n) => g.add(duDistributeur(mener(orifice(k, i, b), fin, r || R, [...chute(k, i, b), ...(k ? [] : [[-0.92, 0.925, 0.17], [-0.62, 0.925, 0.15]]), ...f[n], ...via], { sorte }), k, i, b, ou(k, i))));
-  for (const [a, b, r] of [[3, 5, 0.045], [11, 14, 0.046]]) g.add(spirale(cheminA.slice(a, b + 1), r));
+  for (const [a, b, r] of [[3, 5, 0.05], [11, 14, 0.052]]) g.add(spirale(cheminA.slice(a, b + 1), r));
   g.add(...pied);
   // --- commande de la vanne d'air (levier AIR) et moteur de la pompe à eau (levier WATER PUMP)
   for (const b of [0, 1]) {
@@ -145,15 +152,16 @@ export function boyauxPhotos() {
       : [[0.76, 1.79 - k * 0.04, -0.24 - k * 0.02], [0.68, 1.6 - k * 0.04, -0.4 - k * 0.02], [0.44, 1.5 - k * 0.03, -0.51]];
     g.add(etiquette(mener(priseChariot([p[0] + 0.0015, p[1], p[2]], [1, 0, 0]), priseChariot([x, y7 - 0.006, z], [0, -1, 0]), 0.0125, ch(via), { sorte: loin ? 'vert' : 'blanc', versA: loin ? [-0.342 * 0.2, 1, -0.05] : null, versB: dirMat([0.75, -0.7, -0.15]), droit: 5.5 }), 'rotation', 'Rotation', 'Support de boyaux 7 du chariot', `Moteur de rotation ${i + 1}`));
   });
-  const col = [[0.215, 1.3, -0.45], [0.2, 1.45, -0.455], [0.16, 1.66, -0.465], [0.125, 1.86, -0.47]], fc = faisceau(mat2(col), [0.0125, 0.0125, 0.0125, 0.0125], { tour: 0.1, pas: 0.08 });
-  sup.forEach(([x, z], i) => { const [cx, cz] = TROUS[i], h = 2.36 + (i % 2) * 0.07 + (i >> 1) * 0.03, e = 0.03 * (i - 1.5);
-    g.add(etiquette(mener(priseChariot([x, y7 + 0.006, z], [0, 1, 0]), con(cx, cz, true), 0.0125, [...fc[i], ...mat2([[0.13 + e, 2.05, -0.47 + e], [0.145 + e, h - 0.1, -0.48 + e * 1.4], [0.05 + e * 0.6, h, -0.47 + e], [-0.045 + e * 0.4, h - 0.1, (-0.46 + cz) / 2]])], { sorte: 'blanc', droit: 5 }), 'rotation', 'Rotation', 'Console de jonction 23', 'Support de boyaux 7 du chariot')); });
-  g.add(spirale(mat2(col), 0.036), ruban(mat2([[0.128, 1.84, -0.47], [0.122, 1.9, -0.47]]), 0.037));
-  // --- gros boyau d'air : clapet de la vanne d'air principale → joint tournant de la tête ; il passe devant la chenille et
-  // pend en U de tout son poids, plus bas que ses deux raccords (photo 12)
+  // boucles inégales : chacune a sa longueur, elles s'écartent en gerbe au-dessus de la gaine (photo 1)
+  const LIBRE = [[2.5, -0.012, 0.035], [2.66, 0.03, -0.012], [2.38, -0.03, 0.012], [2.57, 0.012, -0.05]];
+  sup.forEach(([x, z], i) => { const [cx, cz] = TROUS[i], [h, dx, dz] = LIBRE[i];
+    g.add(etiquette(mener(priseChariot([x, y7 + 0.006, z], [0, 1, 0]), con(cx, cz, true), 0.0125, [...fc[i], ...mat2([[0.12 + dx * 0.5, 2.03, -0.47 + dz * 0.6], [0.15 + dx, h - 0.16, -0.475 + dz * 1.3], [0.115 + dx, h - 0.04, -0.47 + dz * 1.5], [0.045 + dx * 0.8, h, -0.46 + dz * 1.3], [-0.03 + dx * 0.5, h - 0.05, (-0.46 + cz) / 2 + dz], [cx + 0.012, h - 0.2, cz + dz * 0.3]])], { sorte: 'blanc', droit: 5 }), 'rotation', 'Rotation', 'Console de jonction 23', 'Support de boyaux 7 du chariot')); });
+  g.add(spirale(mat2([[0.198, 1.47, -0.4555], [0.16, 1.66, -0.465], [0.13, 1.84, -0.47], [0.116, 1.97, -0.472]]), 0.0475), ruban(mat2([[0.119, 1.95, -0.472], [0.112, 2.01, -0.472]]), 0.049));
+  // --- gros boyau d'air : clapet de la vanne d'air principale → joint tournant de la tête ; parcours : AIR
   const sw = priseChariot([0.522, 2.035, -0.11], [0, 0, -1]);
-  const nip = T(S.cyl(0.0135, 0.06, 'zinc', { seg: 18 }), [0, 0.03, 0]), gn = G(nip); gn.position.copy(duChariot([0.522, 2.035, -0.058])); gn.quaternion.setFromUnitVectors(v3([0, 1, 0]), dirMat([0, 0, -1]));
-  g.add(gn, etiquette(pendre(priseFixe([0.425, 0.905, -0.716], [0, 0, -1]), sw, 0.027, { sorte: 'noir', versA: [0.9, 0.1, -0.42], sol: 0.12, mou: 1.12, radial: 18, via: AIR_U }), 'air-forage', 'Air de forage', 'Clapet de la vanne d\'air principale', 'Raccord tournant de la tête'));
+  const nip = T(S.cyl(0.021, 0.06, 'zinc', { seg: 18 }), [0, 0.03, 0]), gn = G(nip); gn.position.copy(duChariot([0.522, 2.035, -0.058])); gn.quaternion.setFromUnitVectors(v3([0, 1, 0]), dirMat([0, 0, -1]));
+  g.add(gn, etiquette(mener(priseFixe([0.425, 0.905, -0.716], [0, 0, -1]), sw, 0.027, AIR, { sorte: 'noir', versA: [0.15, 1, 0], droit: 3.4, radial: 18, tenue: 0.12, onde: 0 }), 'air-forage', 'Air de forage', 'Clapet de la vanne d\'air principale', 'Raccord tournant de la tête'));
+  g.add(sangle(AIR[3], [0.2, 1, 0.1], 0.027, [0.535, 1.5, -0.462]), sangle(AIR[10], [1, -0.9, -0.15], 0.027, [1.25, 1.43, -0.78]));
   return g;
 }
 /** Orifices du vérin d'extension (6) de cette machine : fût au pied du mât, tige en haut (photos). */

@@ -3,12 +3,14 @@
 import * as THREE from 'three';
 import { S, G, T, P, PI, V, M, fondre, verin, tourne, tx, conge, tuyau } from '../cubex-mri-5200/outils.js';
 import { F04 as F04type, alleger } from '../cubex-mri-5200/general.js';
-import { ballon } from '../cubex-mri-5200/plancher.js';
+import { ballon, BO } from '../cubex-mri-5200/plancher.js';
 import { peinture, repeindre, pieces, retirer } from '../_machines/peinture.js';
 import { POSE, SOL, PIV, DELTA, mSupport, mMat, duMat, appliquer, deplacer, mTable } from './pose.js';
 import { renfortTable, verinTable } from './pied.js';
 import { banc, versArriere } from './bancs.js';
 import { boyauxMachine, boyauxPhotos, boyauxBras, DECAL, EXT } from './boyaux.js';
+import { toitUse, grille, partager } from './tolerie.js';
+import { complements } from './complements.js';
 import { cage, silencieux, leviers, ecussons, ecussonCuve } from './ajouts.js';
 
 const cyl = (x, y0, y1, z, r, m = 'red', seg = 32) => T(S.cyl(r, y1 - y0, m, { seg }), [x, (y0 + y1) / 2, z]);
@@ -27,9 +29,18 @@ const PE = () => {
     longeron: peinture('longeron-rouille', 'black', 0x74442b, null, { roughness: 0.88, clearcoat: 0 }),
     creme: peinture('roue-folle-creme', 'lightGrey', 0xd6c699, null, { roughness: 0.75, clearcoat: 0.05 }),
     mat: peinture('rouge-mat', 'red', 0x8e3632, null, { roughness: 0.82, clearcoat: 0.03 }),
-    pied: peinture('brun-pied', 'red', 0x5c3a31, null, { roughness: 0.85, clearcoat: 0.02 }),
-    // acier poli par la tête et noir de graisse : lisse et luisant ; l'émission très faible le garde hors de l'usure (pas de rouille ni d'éclats)
-    guide: peinture('acier-gras', 'steel', 0x67615a, null, { metalness: 0.72, roughness: 0.24, emissive: new THREE.Color(0x0b0906), emissiveIntensity: 1 }),
+    // pied du mât (photos 1 et 12) : tables et cadres d'acier usé brun, vérins au rouge passé, mâchoires polies, axes graissés
+    pied: peinture('acier-use-pied', 'steel', 0x6e5a4e, null, { metalness: 0.55, roughness: 0.6 }),
+    reste: peinture('rouge-use-pied', 'red', 0x8b2a26, null, { roughness: 0.7, clearcoat: 0.08 }),
+    poli: peinture('acier-poli-pied', 'steel', 0xa7a49d, null, { metalness: 0.88, roughness: 0.3 }),
+    grasNoir: peinture('gras-noir', 'black', 0x17140f, null, { metalness: 0.2, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.25 }),
+    dessous: peinture('dessous-toit', 'black', 0x1d1c1a, null, { roughness: 0.95, clearcoat: 0 }),
+    grille: peinture('grille-ouverte', 'steel', 0x5d5a54, null, { metalness: 0.5, roughness: 0.66 }),
+    poulie: peinture('poulie-sombre', 'blackCast', 0x232120, null, { roughness: 0.85 }),
+    filtre: peinture('filtre-gris', 'lightGrey', 0x8c8f90, null, { roughness: 0.6, clearcoat: 0.1 }),
+    armoire: peinture('armoire-noire', 'black', 0x1f2022, null, { roughness: 0.55, clearcoat: 0.25 }),
+    // barres polies par le chariot sous un film d'huile : reflet doré (photo 1) ; l'émission très faible les garde hors de l'usure
+    guide: peinture('acier-dore', 'steel', 0xa8956e, null, { metalness: 0.95, roughness: 0.2, emissive: new THREE.Color(0x0b0906), emissiveIntensity: 1 }),
   };
 };
 const tous = (o, f) => o.traverse((m) => { if (m.isMesh) f(m); });
@@ -104,6 +115,17 @@ function plancher(api) {
 }
 const banc0 = () => { const b = banc(0); const g = new THREE.Group(); g.add(b); b.position.y -= SOL; return g; };
 
+/** Matières du pied, pièce par pièce (repères de F15). */
+function habillerPied(o, C) {
+  const r = o.userData.partRef;
+  if (['12', '26'].includes(r)) repeindre(o, { red: C.pied, lightGrey: C.reste, black: C.grasNoir });
+  else if (['1', '3', '14', '17', '27', '5', '7', '10'].includes(r)) repeindre(o, { red: C.poli, grey: C.poli, zinc: C.poli });
+  else if (r === '21') repeindre(o, { steel: C.poli, zinc: C.grasNoir });
+  else if (['6', '8'].includes(r)) repeindre(o, { black: C.reste, red: C.reste });
+  else if (r === '20') repeindre(o, { red: C.reste, black: C.grasNoir });
+  else repeindre(o, { red: C.reste });
+}
+
 export const F04 = (api) => {
   const C = PE(), ici = new Map();
   const poser = (ref, o, e, opt) => api.part(ref, o, e, opt), haut = (o) => T(G(o), [0, SOL, 0]);
@@ -120,7 +142,12 @@ export const F04 = (api) => {
   for (const o of pieces(f8, '25')) repeindre(o, { black: C.pale, noirBras: C.pale });
   poser(5, haut(f8), [0, 0, 0], { labelAt: [0.55, 0.45, 0.52] });
   const f9 = repeindre(plancher(api), R);
-  for (const o of pieces(f9, '29')) repeindre(o, { black: C.rouge, noirCarter: C.rouge });
+  for (const o of pieces(f9, '29')) {
+    repeindre(o, { black: C.rouge, noirCarter: C.rouge });
+    for (const m of [...o.children]) if (m.material.name === 'lightGrey') o.remove(m);
+    o.add(grille([BO.x + 0.005, 1.155], 0.209, -0.8445, C.grille));
+  }
+  for (const o of pieces(f9, '24')) repeindre(o, Object.fromEntries(['red', 'rouge-2500', 'blackCast', 'fonteRouge', 'lightGrey', 'steel', 'castAlu'].map((k) => [k, C.poulie])));
   for (const o of pieces(f9, '21')) repeindre(o, { fonteNoire: M.fonteR });
   for (const o of pieces(f9, '9', '10')) repeindre(o, { lightGrey: C.coffret });
   for (const o of pieces(f9, 'F10')) repeindre(o, { blue: C.moteur, fonteBleue: C.moteur });
@@ -128,14 +155,18 @@ export const F04 = (api) => {
   // Panier, attelage, console : pièces du modèle de type, prises dans sa vue d'ensemble (après F09 : elle en lit les orifices)
   const relais = { ...api, part: (ref, o) => { ici.set(String(ref), o); return o; }, sub: () => new THREE.Group() };
   F04type(relais);
-  poser('F13', haut(repeindre(api.sub('F13'), { ...R, black: C.toit })), [0, 1.6, 0], { labelAt: [-0.6, 1.7, 0.3] });
+  const f13 = repeindre(api.sub('F13'), R);
+  toitUse(f13, pieces, C.toit, C.dessous);
+  poser('F13', haut(f13), [0, 1.6, 0], { labelAt: [-0.6, 1.7, 0.3] });
   const f11 = repeindre(api.sub('F11'), { red: C.vif });
+  for (const o of pieces(f11, '7')) repeindre(o, { [C.vif.name]: C.filtre });                                    // photo 10 : un filtre gris, un noir
+  for (const o of pieces(f11, '18')) for (const m of [...o.children]) if (m.material.name === 'lightGrey') { m.material = C.armoire; partager(m, (c) => c.x < -2.5515, C.coffret); }   // armoire noire, porte claire (photo 3)
   for (const o of pieces(f11, '26')) { repeindre(o, { black: C.vif }); for (const m of [...o.children]) if (m.userData.imprime || m.material?.map) o.remove(m); const q = ecussonCuve(); q.position.y -= SOL; o.add(q); }
   poser(3, haut(f11), [-1.0, 0.45, 0], { labelAt: [-1.75, 1.3, 0.5] });
   const m14 = mat(api), corps = pieces(m14, '4')[0];
   // corps du mât terni par la boue et la poussière, tables et mâchoires du pied brunes ; tête, vérins et appui restent rouges
   corps.updateMatrixWorld(true);
-  const bas = new THREE.Box3(); for (const o of corps.children) if (o.userData.partRef && o.userData.partRef !== 'M' && bas.setFromObject(o).max.y < 0.75) repeindre(o, { red: C.pied });
+  const bas = new THREE.Box3(); for (const o of corps.children) if (o.userData.partRef && o.userData.partRef !== 'M' && bas.setFromObject(o).max.y < 0.75) habillerPied(o, C);
   for (const o of pieces(corps, 'M')) repeindre(o, { red: C.mat });
   for (const o of pieces(m14, 'F16', '1', '2', '3')) repeindre(o, { red: C.vif });
   const f14 = repeindre(m14, { ...R, acierGuide: C.guide }), g14 = G(f14);
@@ -146,7 +177,7 @@ export const F04 = (api) => {
   poser(8, repeindre(ici.get('8'), { black: C.rouge, noirLaque: C.rouge }), [0, 1.3, -0.5], { labelAt: [-0.55, 1.66, -0.78] });
   // console devant la machine, tournée vers elle
   for (const [ref, y] of [['6', 0], ['7', 0.826]]) { const o = repeindre(ici.get(ref), R); o.position.set(POSE.console.x, y, POSE.console.z); o.rotation.y = POSE.console.rot; poser(ref, o, [0, y ? 0.35 : 0, 0.35], { labelAt: y ? [POSE.console.x, 0.95, POSE.console.z] : [POSE.console.x + 0.22, 0.45, POSE.console.z + 0.2] }); }
-  poser(9, boyauxMachine(), [0, 0.4, 0.9], { labelAt: [-0.9, 0.95, 0.78] });
+  poser(9, G(boyauxMachine(), complements()), [0, 0.4, 0.9], { labelAt: [-0.9, 0.95, 0.78] });
   poser(11, cage(), [-1.5, 0, 0.3], { labelAt: [-2.6, 0.6, 0.7] });
   poser(12, silencieux(), [0, 0.7, -0.6], { labelAt: [-1.14, 1.85, -0.78] });
   poser(13, repeindre(leviers(), R), [0.05, 0.35, 0.6], { labelAt: [-0.5, 1.2, 0.72] });

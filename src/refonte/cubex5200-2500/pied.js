@@ -11,9 +11,9 @@ const TOURNE = Math.atan2(-0.891, 0.454);
 const aT = (o, u, y, v) => { const [x, z] = uv(u, v); return T(G(o), [x, y, z], [0, TOURNE, 0]); };
 
 export function renfortTable(s) {
-  const m = 'red', g = G();
+  const m = 'lightGrey', g = G();       // general.js : fourreaux graissés, cadres au rouge usé, tables d'acier brun
   // fourreau de l'axe d'articulation : gros tube à collet boulonné, levé au-dessus de la table (le plus haut des deux côtés)
-  g.add(tourne([[0, 0.386], [0.072, 0.386], [0.074, 0.39], [0.074, 0.432], [0.07, 0.437], [0.05, 0.437], [0.05, 0.612], [0.047, 0.616], [0.036, 0.616], [0.036, 0.56], [0, 0.56]], m, 'y', [0.1, 0, 0.347], 40),
+  g.add(tourne([[0, 0.386], [0.072, 0.386], [0.074, 0.39], [0.074, 0.432], [0.07, 0.437], [0.05, 0.437], [0.05, 0.612], [0.047, 0.616], [0.036, 0.616], [0.036, 0.56], [0, 0.56]], 'black', 'y', [0.1, 0, 0.347], 40),
     vis([0, 1, 2, 3].map((k) => [0.1 + 0.061 * Math.cos(k * PI / 2 + 0.6), 0.437, 0.347 + 0.061 * Math.sin(k * PI / 2 + 0.6)]), 0.0095, { axis: 'y', rondelle: false }));
   // cadre de protection des vérins : deux longerons sur chant, deux traverses boulonnées
   for (const u of [-0.205, 0.185]) g.add(aT(S.box(0.012, 0.1, 0.27, m, { r: 0.002 }), u, Y1 + 0.05, 0.215), aT(T(S.box(0.044, 0.01, 0.27, m, { r: 0.002 }), [Math.sign(u) * -0.016, 0, 0]), u, Y1 + 0.005, 0.215));

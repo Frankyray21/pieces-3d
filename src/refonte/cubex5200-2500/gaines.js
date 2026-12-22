@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
 import { S, G, T, M } from '../cubex-mri-5200/outils.js';
-import { raccord, brancher, prise } from '../_commun/raccords.js';
+import { corde, prise } from '../_commun/raccords.js';
+import { raccord } from '../cubex-mri-5200/embouts.js';
 
 const V = (p) => (p.isVector3 ? p.clone() : new THREE.Vector3(...p));
 const alea = (g) => { let s = (g * 2654435761) >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; };
@@ -51,7 +52,7 @@ let rang = 0;
 /** Remet le tirage au départ : même faisceau à chaque construction. */
 export const departBoyaux = () => { rang = 0; };
 /** Texture à la bonne échelle le long de la gaine, tournée au hasard autour d'elle. */
-function habiller(m) {
+export function habiller(m) {
   const L = m.geometry.parameters.path.getLength(), uv = m.geometry.attributes.uv, r = alea(++rang * 31 + 5), a = r(), b = r();
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * L) / TX + a, uv.getY(i) + b);
   m.userData.noEdges = true;
@@ -90,8 +91,15 @@ export function mener(A, B, r, via, { sorte = 'vert', versA = null, versB = null
 }
 /** Boyau lourd posé par simulation (brancher), avec la même gaine. */
 export function pendre(A, B, r, o = {}) {
-  const g = brancher(A, B, r, { ...o, mat: o.sorte === 'tresse' ? M.tresse : caoutchouc(o.sorte || 'vert') });
-  habiller(g.children[0]);
+  const a = raccord(A, r, { vers: o.versA }), b = raccord(B, r, { vers: o.versB }), p = corde(a, b, r, o), g = new THREE.Group();
+  g.add(tube(p, r, o.sorte === 'tresse' ? M.tresse : o.sorte || 'vert', o.radial), a.objet, b.objet);
+  return g;
+}
+/** Sangle serrée autour d'un boyau (ou d'un faisceau) en p, dans l'axe d ; patte : point de la pièce qui la tient. */
+export function sangle(p, d, R, patte = null) {
+  const P = V(p), D = V(d).normalize(), g = new THREE.Group(), Y = new THREE.Vector3(0, 1, 0), o = S.ring(R + 0.003, R - 0.001, 0.02, 'darkSteel', { seg: 24 });
+  o.position.copy(P); o.quaternion.setFromUnitVectors(Y, D); g.add(o);
+  if (patte) { const Q = V(patte), e = Q.clone().sub(P), l = e.length(), t = S.box(0.018, l - R, 0.005, 'darkSteel'); t.position.copy(P).addScaledVector(e, (R + (l - R) / 2) / l); t.quaternion.setFromUnitVectors(Y, e.normalize()); g.add(t); }
   return g;
 }
 /** Passages d'un faisceau de n boyaux le long d'un chemin : [points du boyau 0, du boyau 1, …], torsadés lentement. */
@@ -110,7 +118,7 @@ export function faisceau(chemin, rayons, { tour = 0.5, serre = 1.06, pas = 0.11 
   return out;
 }
 /** Gaine de protection en spirale de plastique autour d'un faisceau (photos : col de la tête, pied du mât, faisceau du châssis). */
-export function spirale(chemin, R, { pas = 0.018, radial = 10, creux = 0.045 } = {}) {
+export function spirale(chemin, R, { pas = 0.024, radial = 10, creux = 0.075 } = {}) {
   const c = new THREE.CatmullRomCurve3(chemin.map(V), false, 'centripetal'), L = c.getLength(), n = Math.round((L / pas) * 5), g = new THREE.TubeGeometry(c, n, R, radial, false), P = g.attributes.position, N = g.attributes.normal;
   for (let i = 0; i <= n; i++) for (let j = 0; j <= radial; j++) {
     const v = i * (radial + 1) + j, f = (((i / n) * L) / pas + j / radial) % 1, h = f < 0.14 ? -creux : f > 0.86 ? -creux * 0.4 : creux * 0.25 * Math.sin(f * Math.PI), u = 1 + 0.1 * Math.sin((i / n) * L * 23 + j);

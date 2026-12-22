@@ -64,7 +64,7 @@ const CIRCUITS = [
   [/^(dech|pil)/, 'marche-vide', 'Marche à vide du compresseur', 'Valve 18', 'Déchargeurs des culasses'], [/^piston/, 'piston', 'Piston à cannelures', 'Valve 18', 'Coude 5 de la tête'], [/^refoul/, 'refoulement', 'Refoulement du compresseur', 'Culasses', 'Collecteur 8'],
   [/^huile-comp/, 'pression-huile', "Pression d'huile du compresseur", 'Couvercle du compresseur', 'Transmetteurs 5 du toit'], [/^huile/, 'huile-marteau', 'Huile du marteau', 'Lubrificateur 15 et pompe 20', "Conduite d'air de forage"], [/^air-/, 'air-pilote', 'Air de commande', "Réservoir d'air et air de mine", 'Transmetteurs 5 et valves 18'],
 ];
-const etiqueter = (m, id) => { const c = CIRCUITS.find(([re]) => re.test(id)); if (c) Object.assign(m.userData, { circuit: c[1], circuitLabel: c[2], circuitFrom: c[3], circuitTo: c[4] }); return m; };
+export const etiqueter = (m, id) => { const c = CIRCUITS.find(([re]) => re.test(id)); if (c) Object.assign(m.userData, { circuit: c[1], circuitLabel: c[2], circuitFrom: c[3], circuitTo: c[4] }); return m; };
 
 let memo = null;
 /** Axes des deux faisceaux : sous les pompes, devant le moteur, par-dessus la vanne 4 et le rail, puis en crosse vers la plaque. */

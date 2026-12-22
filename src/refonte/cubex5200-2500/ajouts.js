@@ -30,7 +30,7 @@ const VANNE_EAU = [-2.301, 0.875, -0.605], VANNE_AIR = [-2.513, 1.49, -0.7];
 // ---------------------------------------------------------------- 12 : silencieux d'air sur le tuyau vertical de la vanne trois voies
 export function silencieux() {
   const x = -1.139, y = 1.558 + SOL, z = -0.782, brut = peinture('acier-kaki', 'steel', 0x7d7a68, null, { metalness: 0.35, roughness: 0.72 }), g = G();
-  const pot = tourne([[0, 0.205], [0.132, 0.205], [0.1365, 0.2], [0.1365, 0.0], [0.1335, 0.0], [0.1335, 0.196], [0, 0.196]], brut, 'y', undefined, 64);
+  const pot = tourne([[0, 0.205], [0.132, 0.205], [0.1365, 0.2], [0.1365, 0.0], [0.1335, 0.0], [0.1335, 0.196], [0, 0.196]], brut, 'y', undefined, 44);
   g.add(T(pot, [x, y + 0.155, z]), T(S.cyl(0.0302, 0.25, brut, { seg: 28 }), [x, y + 0.215, z]), T(S.nut(0.074, 0.03, brut), [x, y + 0.11, z]), T(S.weldRing(0.1365, 0.004, brut), [x, y + 0.355, z]));
   for (let i = 0; i < 7; i++) g.add(T(S.torus(0.0305, 0.0012, brut), [x, y + 0.128 + i * 0.004, z]));
   // boyau tressé 2 po en U, du bas de la vanne au tuyau du réservoir
@@ -51,7 +51,7 @@ export function leviers() {
   const cables = [[-0.007, 0.01, [[-0.165, 1.44, 0.035], [-0.185, 1.28, 0.06], [-0.178, 1.12, 0.07], [-0.19, 1.05, 0.06]], [-0.2, 1.0, 0.045], [0.1, 1, 0], 'creme'], [-0.002, -0.011, [[-0.18, 1.45, -0.02], [-0.215, 1.35, -0.04], [-0.222, 1.2, -0.05]], [-0.222, 1.06, -0.06], [0, 1, 0], 'noir']];
   for (const [dy, dz, via, fin, d, sorte] of cables) {
     const A = V(surBanc(1, [-0.07, y - 0.006 + dy, z + dz])), D = V(dirBanc(-1, 0, 0)), q = V(surBanc(1, fin));
-    g.add(versY(G(T(S.nut(0.0155, 0.009, 'zinc'), [0, 0.0045, 0]), T(S.spring(0.0068, 0.0017, 0.05, 9, 'darkSteel', { axis: 'y' }), [0, 0.034, 0]), T(S.nut(0.0135, 0.007, 'zinc'), [0, 0.061, 0])), A, D));
+    g.add(versY(G(T(S.nut(0.0155, 0.009, 'zinc'), [0, 0.0045, 0]), T(S.spring(0.0068, 0.0017, 0.05, 9, 'darkSteel', { axis: 'y', perTurn: 12, radial: 5 }), [0, 0.034, 0]), T(S.nut(0.0135, 0.007, 'zinc'), [0, 0.061, 0])), A, D));
     g.add(etiquette(mener(prise(A.clone().addScaledVector(D, 0.012), D), prise(q, dirBanc(...d)), 0.0044, via.map((p) => surBanc(1, p)), { sorte, droit: 11 }), 'commande', 'Câbles de commande', 'Transmetteur du banc 16', 'Connecteur du support'));
     // connecteur moulé au bas du câble, tenu au support du banc
     g.add(versY(G(T(S.cyl(0.0098, 0.05, 'plastic', { seg: 16 }), [0, -0.025, 0]), T(S.cyl(0.0118, 0.016, 'zinc', { seg: 16 }), [0, -0.05, 0])), q, dirBanc(...d)));
