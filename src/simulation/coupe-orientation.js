@@ -357,6 +357,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     const p = doigts.get(ev.pointerId);
     if (!p) return;
     ev.preventDefault();
+    if (geste !== 'attente' && (trajet || !prise)) saisir(); // (chapitre changé pendant le geste : la main garde la caméra)
     if (geste === 'deux') {
       const av = milieu();
       p.x = ev.clientX; p.y = ev.clientY;
@@ -484,7 +485,7 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     get rayon() { return rayonVu; },
     get prise() { return !!prise; },
     /** Boîtes du repère et de ses vues rapides, dans le repère des noms (aucun nom dessous). */
-    rects() { const l = [rectDans(repere)]; return l; },
+    rects() { const l = [rectDans(repere)]; if (!vues.hidden) l.push(rectDans(vues)); return l; },
     /** Réglages posés d'un coup (essais) : { lacet, tangage, zoom, decal: [x, y, z] }. */
     explorer(o = {}) {
       if (trajet) finir();
