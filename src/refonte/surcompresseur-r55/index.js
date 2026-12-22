@@ -1,0 +1,398 @@
+// Surcompresseur R-55 Booster (Cubex / Machines Roger International), refait à neuf par Opus 5.6 d'après les cotes et la
+// liste de pièces des pages F03 à F05 du manuel P15125-MRI. Relevé : RELEVE.md. Un repère de la liste P01 = une pièce.
+// Cotes en pouces ; +X = timon et boîtier de commande ; côté −Z = garde-courroie ; Y = 0 au dessus du plancher.
+import * as THREE from 'three';
+import { Lot, PO, imprime, rentre, balai, souple } from '../_r55/lot.js';
+import { manometre, plaqueSignal, roue, verin, moteur, volant, courroies, cylindre, cuve, berceau, soupape, vanne, manchon, filtre, griffes, poteau, oreille, oeil, rect, arrondi } from '../_r55/organes.js';
+
+export const refonte = {
+  date: '2026-12-22',
+  sources: 'Manuel P15125-MRI, pages F03 (cotes hors tout, vues), F04 et F05 (vues éclatées, listes) ; cotes intérieures mesurées à l\'échelle ou estimées',
+  usure: { vue: 'P01', options: { neuve: true, poussiere: 0.25 } },
+};
+
+const mm = (v) => v / 25.4;
+const ESS = -3;                                  // essieu
+const XR = -46.25, XF = 46.25;                   // cage
+const BOUT = ESS + mm(2653.45);                  // bout de l'œil : 2653,45 mm devant l'essieu (F03)
+const ARR = ESS - mm(1274.6);                    // bout arrière : 1274,60 mm derrière l'essieu (F03)
+const ZS = mm(1541.45) / 2;                      // cadre de 1541,45 mm (F03)
+const ZM = mm(2056.25) / 2;                      // 2056,25 mm aux manivelles (F03)
+const SOL = -27.75;                              // plancher à 705 mm du sol (mesuré)
+const H = mm(2018.22) + SOL;                     // toit à 2018,22 mm du sol (F03)
+const XH = XF - 14;                              // début du capot incliné
+const VENTRE = -13, VZ = 15.5;                   // caisson bas entre les roues (vue de bout)
+const MX = 18, MY = 11.5, MZ = 1;                // moteur
+const BX = -14, BY = 11.5, BZ = -2;              // vilebrequin
+const ZG = -21;                                  // plan des courroies
+const TX = [-38, -21], TY = 17.5, TZ = 14, TR = 8.25;   // réservoir
+
+function rive(L, a, b, y0, y1, ep, mt = 'rouge') {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  L.b(mt, l, y1 - y0, ep, (a[0] + b[0]) / 2, (y0 + y1) / 2, (a[1] + b[1]) / 2, 0.09, [0, -Math.atan2(b[1] - a[1], b[0] - a[0]), 0]);
+}
+
+function plancher() {
+  const L = new Lot(), c = [[XR, -ZS], [XF, -ZS], [XF, ZS], [XR, ZS]];
+  c.forEach((p, i) => { const q = c[(i + 1) % 4], k = (r) => [r[0] - Math.sign(r[0]) * 0.19, r[1] - Math.sign(r[1]) * 0.19]; rive(L, k(p), k(q), -3.5, 0.02, 0.375); });
+  for (const s of [-1, 1]) { L.b('rouge', XF - XR - 0.8, 0.3, 2, 0, -3.35, s * (ZS - 1.3), 0.07); L.soude([[XR + 0.4, 0.03, s * (ZS - 0.4)], [XF - 0.4, 0.03, s * (ZS - 0.4)]], 0.26); }
+  const vid = []; for (const x of [-42, -2, 32]) for (const z of [-26.4, 26.4]) vid.push([x, z, 0.75]);
+  L.dalle('rouge', c.map(([x, z]) => [x * 0.993, z * 0.99]), 0.375, 0.02, vid);
+  for (const x of [-34, -18, 14, 30]) for (const s of [-1, 1]) L.b('rouge', 0.4, 2.8, 13.6, x, -1.8, s * 22.6, 0.06);
+  // Caisson bas aux bouts relevés, cordons aux plis.
+  const v = [[XR + 2, -3.4], [XR + 8, VENTRE], [XF - 8, VENTRE], [XF - 2, -3.4]];
+  L.tole('rouge', [...v, [XF - 2, -0.4], [XR + 2, -0.4]], 2 * VZ, 0, 0, 0, null, [], 0.12);
+  for (const s of [-1, 1]) L.soude(v.map(([x, y]) => [x, y, s * (VZ + 0.1)]), 0.3);
+  // Fourreau du timon : tube carré, collet de renfort, trou de goupille.
+  L.b('rouge', 28, 5.4, 5.4, XF - 13.4, -6.25, 0, 0.35);
+  L.b('rouge', 1.2, 6.2, 6.2, XF + 0.2, -6.25, 0, 0.25);
+  return L.fin(SOL);
+}
+
+function cadre() {
+  const L = new Lot(), z = ZS - 1.5, xs = [XR + 1.5, -20, 4, 29, XF - 1.5];
+  for (const x of xs) for (const s of [-1, 1]) poteau(L, x, s * z, 0, x > XF - 2 ? H - 9.6 : H - 3.1, 3, x > XF - 2 ? [0.12] : [0.12, H - 3.1]);
+  const lisse = (a, b, y, d = 3, h = 3) => {                                 // tube entre deux points du plan, soudé aux bouts
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]), r = -Math.atan2(b[1] - a[1], b[0] - a[0]);
+    L.dans([(a[0] + b[0]) / 2, y, (a[1] + b[1]) / 2], [0, r, 0], () => {
+      L.b('rouge', l, h, d, 0, 0, 0, 0.32);
+      for (const e of [-1, 1]) L.soude([[e * (l / 2), -h / 2, -d / 2], [e * (l / 2), h / 2, -d / 2], [e * (l / 2), h / 2, d / 2], [e * (l / 2), -h / 2, d / 2], [e * (l / 2), -h / 2, -d / 2]], 0.28);
+    });
+  };
+  for (const s of [-1, 1]) {
+    lisse([XR, s * z], [XH, s * z], H - 1.7);
+    for (let i = 0; i < 4; i++) lisse([xs[i] + 1.5, s * z], [xs[i + 1] - 1.5, s * z], 25.2);           // lisse à mi-hauteur, coupée aux montants
+    const a = [XH, H - 1.7], b = [XF - 1.5, H - 9.8];
+    L.b('rouge', Math.hypot(b[0] - a[0], b[1] - a[1]) + 2.2, 3, 3, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, s * z, 0.32, [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]);
+  }
+  lisse([XR + 1.5, -z + 1.5], [XR + 1.5, z - 1.5], H - 1.7);
+  lisse([XR + 1.5, -z + 1.5], [XR + 1.5, z - 1.5], 25.2);
+  lisse([XH - 1.5, -z + 1.5], [XH - 1.5, z - 1.5], H - 1.7);
+  lisse([XF - 1.5, -z + 1.5], [XF - 1.5, z - 1.5], H - 11.2);
+  for (const x of [-4, 14]) lisse([x, -z + 1.5], [x, z - 1.5], 25.4, 2, 2);                            // appuis de l'admission et des filtres
+  for (const x of [-4, 14]) for (const s of [-1, 1]) L.b('rouge', 3, 2, 0.3, x, 25.4, s * (z - 1.62), 0.05);
+  // Plats qui portent le bloc de distribution, entre la lisse et le haut.
+  for (const x of [-39.4, -26.2]) L.b('rouge', 2, H - 29.6, 0.3, x, (H + 23.4) / 2, -z + 3.2, 0.06);
+  for (const x of [-39.4, -26.2]) for (const y of [26.4, H - 3]) L.b('rouge', 2, 0.3, 2, x, y, -z + 2.2, 0.05);
+  // Goussets au pied des montants d'angle.
+  const g = [[0, 0], [8.5, 0], [8.5, 0.6], [0.7, 14], [0, 14]];
+  for (const s of [-1, 1]) {
+    L.tole('rouge', g, 0.375, XR + 3, 0.02, s * z); L.tole('rouge', g, 0.375, XF - 3, 0.02, s * z, [0, Math.PI, 0]);
+    L.soude([[XR + 3.05, 0.2, s * (z + 0.24)], [XR + 3.05, 14, s * (z + 0.24)]], 0.26); L.soude([[XF - 3.05, 0.2, s * (z + 0.24)], [XF - 3.05, 14, s * (z + 0.24)]], 0.26);
+    // Oreilles de levage aux bouts (vue de côté F03).
+    L.dans([XR, H - 3, s * (z - 2.4)], [0, Math.PI, 0], () => oreille(L, 'rouge')); L.dans([XF, H - 12.4, s * (z - 2.4)], null, () => oreille(L, 'rouge'));
+  }
+  L.dans([-32.4, 25.2, ZS + 0.02], null, () => plaqueSignal(L, 5.6, 2.7, ['CUBEX / MRI R-55 BOOSTER', '700 PI³/MIN À 90 PSI', '350 PSI MAX · 1000 V 50 HZ', '75 HP · 4 600 LB']));
+  return L.fin(SOL);
+}
+
+function toit() {
+  const L = new Lot(), y = H - 0.18, z = ZS + 0.35;
+  const l = XH - XR + 0.6;
+  L.b('rouge', l, 0.16, 2 * z, (XR + XH) / 2 - 0.3, y + 0.08, 0, 0.05);
+  const a = [XH, y + 0.08], b = [XF + 0.7, H - 8.9], d = Math.hypot(b[0] - a[0], b[1] - a[1]), t = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  L.b('rouge', d, 0.16, 2 * z, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0, 0.05, [0, 0, t]);
+  for (const s of [-1, 1]) {
+    L.b('rouge', l, 1.5, 0.16, (XR + XH) / 2 - 0.3, y - 0.67, s * z, 0.05);
+    L.dans([a[0], a[1], s * z], [0, 0, t], () => L.b('rouge', d, 1.5, 0.16, d / 2, -0.75, 0, 0.05));
+  }
+  L.b('rouge', 0.16, 1.5, 2 * z, XR - 0.62, y - 0.67, 0, 0.05);
+  L.dans([b[0], b[1], 0], null, () => L.b('rouge', 0.16, 1.3, 2 * z, 0, -0.6, 0, 0.05));
+  L.soude([[XH, y + 0.17, -z + 0.2], [XH, y + 0.17, z - 0.2]], 0.24);
+  const vis = [];
+  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) vis.push([XR + 4 + i * 17.8, y + 0.16, s * (ZS - 1.6)]);
+  L.vis(vis, 0.5, 'y');
+  L.dans([a[0], a[1], 0], [0, 0, t], () => L.vis([0.25, 0.8].flatMap((u) => [-1, 1].map((s) => [d * u, 0.08, s * (ZS - 1.6)])), 0.5, 'y'));
+  return L.fin(SOL);
+}
+
+function verins() {
+  const L = new Lot(), tours = [0.3, -0.7, 0.9, 2.4], zv = ZS + 2.15;
+  let i = 0;
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) L.dans([sx * (XF - 3), 0, sz * zv], [0, (-sz * Math.PI) / 2, 0], () => {
+    verin(L, { sol: SOL, bas: -6, haut: 17.5, mt: 'rouge', portee: ZM - zv, manivelle: 'rouge', tour: tours[i++] });
+    L.b('rouge', 0.5, 5.6, 6, -1.8, -1.6, 0, 0.1);                            // plaque boulonnée sur la rive du plancher
+    L.b('rouge', 0.5, 3, 4.6, -1.8, 13.6, 0, 0.1);
+    L.vis([[-1.55, -2.8, -2.4], [-1.55, -2.8, 2.4], [-1.55, 0.3, -2.4], [-1.55, 0.3, 2.4]], 0.5, 'x');
+    for (const s of [-1, 1]) L.soude([[-1.52, -4.2, s * 1.55], [-1.52, 1, s * 1.55]], 0.28);
+  });
+  return L.fin(SOL);
+}
+
+function commande() {
+  const L = new Lot(), w = 34, h = 40, d = 9;
+  // Façade vers l'extérieur (+X) ; repère local : x = largeur, z = profondeur.
+  L.dans([XF - 7.6, 1.4 + h / 2, 0], [0, Math.PI / 2, 0], () => {
+    L.b('gris', w, h, d, 0, 0, -0.3, 0.25);
+    L.b('caoutchouc', w - 1, h - 1, 0.15, 0, 0, d / 2 - 0.25);
+    L.b('gris', w - 0.3, h - 0.3, 0.7, 0, 0, d / 2 + 0.2, 0.18);
+    const zf = d / 2 + 0.55;
+    // Ouïes verticales de la porte (vue isométrique F03) : fente et lèvre emboutie.
+    for (let k = 0; k < 12; k++) {
+      const x = -12.4 + k * 2.05;
+      L.b('creux', 0.34, 25.5, 0.04, x, -1.5, zf + 0.005, 0.0);
+      L.b('gris', 0.42, 25.9, 0.5, x + 0.36, -1.5, zf + 0.08, 0.16);
+    }
+    // Charnières, serrures, sectionneur à poignée cadenassable.
+    for (const y of [-15, 0, 15]) { L.c('acier', 0.33, 3, 'y', -w / 2 - 0.12, y, d / 2 + 0.1, { seg: 16 }); L.b('acier', 1.3, 2.6, 0.12, -w / 2 + 0.8, y, zf + 0.03, 0.03); }
+    for (const y of [-14, 14]) { L.c('acier', 0.75, 0.35, 'z', w / 2 - 1.7, y, zf + 0.1, { seg: 24 }); L.b('plastique', 0.5, 2.2, 0.55, w / 2 - 1.7, y, zf + 0.45, 0.16); }
+    L.b('plastique', 3.4, 5.4, 0.45, w / 2 - 3.2, 3.2, zf + 0.18, 0.2);
+    L.t('rougeVif', [[0, 0], [1.05, 0], [1.05, 0.5], [0.8, 0.75], [0, 0.75]], 'z', w / 2 - 3.2, 3.6, zf + 0.35, 28);
+    L.b('rougeVif', 0.7, 3.3, 0.65, w / 2 - 3.2, 2.7, zf + 1.25, 0.2);
+    L.dans([0, 15.6, zf], null, () => plaqueSignal(L, 7, 3, ['BOÎTIER DE COMMANDE', '0300030-ASS', '1000 V · 50 HZ · 75 HP']));
+    for (const x of [-12, 12]) { L.b('gris', 2.6, 1.6, d - 1, x, -h / 2 - 0.6, -0.3, 0.12); }
+    L.vis([[-15.6, h / 2, 2.8], [15.6, h / 2, 2.8], [-15.6, h / 2, -3], [15.6, h / 2, -3]], 0.4, 'y');
+  });
+  return L.fin(SOL);
+}
+
+function moteur75() {
+  const L = new Lot();
+  for (const s of [-1, 1]) {                                                 // glissières de tension
+    const z = MZ + s * 8.4;
+    L.b('acier', 23, 0.35, 4, MX, 0.25, z, 0.06);
+    for (const e of [-1, 1]) L.b('acier', 23, 0.95, 0.35, MX, 0.85, z + e * 1.75, 0.06);
+    L.c('boulon', 0.34, 5, 'x', MX + 11, 1, z, { seg: 12 }); L.six('boulon', 0.95, 0.55, 'x', MX + 13.2, 1, z);
+  }
+  L.dans([MX, MY, MZ], null, () => {
+    moteur(L, 'bleu', { R: 7.8, lg: 21, hp: 10.15, ail: 1.7, sortie: 12, rp: 4.2, gorges: 3, zp: ZG - MZ });
+    L.dans([0, 0, 0], [0, 0, 2.5], () => { L.b('bleu', 1.8, 3.4, 5.2, 8.8, 0, 3, 0.12); L.dans([9.71, 0, 3], [0, Math.PI / 2, 0], () => L.dans([0, 0, 0], [0, 0, Math.PI], () => plaqueSignal(L, 4.8, 3, ['MOTEUR 2000100', '75 HP · 3 PHASES', '1000 V · 50 HZ']))); });
+  });
+  courroies(L, [BX, BY], 9.85, [MX, MY], 4.05, 3, ZG);
+  // Câble 1000 V : boîtier de commande → plancher → boîte à bornes, sans tension.
+  L.cable([[34.1, 8, 10], [31.8, 7.6, 10.4], [30.4, 3.4, 12], [29.6, 0.75, 15.4], [27, 0.7, 18.6], [23.6, 0.75, 20.4], [20.6, 2.6, 20.8], [21.6, 9, 20.6], [23.2, 17, 17.6], [23.8, 22, 10], [23.6, 23, 4.6], [21.4, 23.1, 3.2]], 0.52);
+  return L.fin(SOL);
+}
+
+function support() {
+  const L = new Lot();
+  L.b('noirFonte', 20, 0.6, 17, BX, 2.5, BZ, 0.12);
+  for (const s of [-1, 1]) { L.b('noirFonte', 20, 2.2, 0.5, BX, 1.15, BZ + s * 7, 0.08); L.b('noirFonte', 21, 0.4, 3, BX, 0.24, BZ + s * 7.6, 0.08); L.b('noirFonte', 0.5, 2.2, 14, BX + s * 8, 1.15, BZ, 0.08); }
+  L.vis([-1, 1].flatMap((a) => [-1, 1].map((b) => [BX + a * 9.2, 0.44, BZ + b * 8.6])), 0.6, 'y');
+  return L.fin(SOL);
+}
+
+/** Bloc à deux cylindres en V ; admission en +Z (boyau de 2 po), refoulement en −Z. */
+function bloc() {
+  const L = new Lot(), A = 0.7, m = 'noirFonte';
+  L.dans([BX, BY, BZ], null, () => {
+    L.tole(m, arrondi([[-8, -8.4, 0.9], [8, -8.4, 0.9], [8, -1.4, 1], [7.7, 1.55, 0.4], [0.9, 7.2, 0.5], [-0.9, 7.2, 0.5], [-7.7, 1.55, 0.4], [-8, -1.4, 1]]), 11.6, 0, 0, 0, null, [], 0.5);
+    L.b(m, 17.6, 1, 12.8, 0, -8.2, 0, 0.3);
+    L.vis([-1, 1].flatMap((a) => [-1, 1].map((b) => [a * 8.1, -7.7, b * 5.3])), 0.6, 'y');
+    for (const s of [-1, 1]) {
+      L.t(m, [[0, 0], [5.8, 0], [5.8, 0.5], [5.3, 0.75], [3.2, 0.95], [2.8, 1.7], [0, 1.7]], s > 0 ? 'z' : '-z', 0, -1.2, s * 6.25, 44);
+      L.vis(Array.from({ length: 10 }, (_, k) => { const a = (k / 10) * 6.283; return [Math.cos(a) * 5.2, -1.2 + Math.sin(a) * 5.2, s * 6.8]; }), 0.42, s > 0 ? 'z' : '-z');
+    }
+    L.t('chrome', [[0, 0], [1.05, 0], [1.05, 0.3], [0.8, 0.42], [0.75, 0.2], [0, 0.2]], 'z', 5.6, -6.3, 6.25, 28);
+    L.c('jaune', 0.72, 0.05, 'z', 5.6, -6.3, 6.5);
+    L.six('acier', 1.1, 0.6, 'z', -5.6, -7, 6.6);
+    L.t('plastique', [[0, 0], [0.55, 0], [0.55, 1.1], [1.0, 1.2], [1.0, 2.3], [0.75, 2.5], [0, 2.5]], 'x', 8, -3, 3, 20);
+    L.dans([0, 4.3, 6.27], null, () => plaqueSignal(L, 4, 1.9, ['3110805-ASS', '350 PSI MAX', 'VÉRIFIER L\'HUILE']));
+    for (const a of [-A, A]) L.dans([0, 0, 0], [0, 0, -a], () => {
+      cylindre(L, m, { r0: 6, n: 11, p: 0.52, d: 4.7, alesage: 3.1, rond: true, culasse: 2.4 });
+      for (const s of [-1, 1]) { L.b(m, 3.2, 1.8, 0.6, 0, 14, s * 4.75, 0.15); L.c(m, s > 0 ? 1.3 : 0.9, 1.6, 'z', 0, 14, s * 5.6, { seg: 24 }); L.vis([[-1.25, 14, s * 5.05], [1.25, 14, s * 5.05]], 0.36, s > 0 ? 'z' : '-z'); }
+    });
+    const p = (a, r, z) => [Math.sin(a) * r, Math.cos(a) * r, z];
+    // Collecteur d'admission en Y et collecteur de refoulement.
+    L.tuyau(m, [p(-A, 14, 6.4), [-4.2, 11.6, 6.4], [4.2, 11.6, 6.4], p(A, 14, 6.4)], 1.25, 1.6, 20);
+    for (const s of [-1, 1]) { const q = p(s * A, 14, 6.3); L.obj(ballon(1.36), q); }
+    L.tuyau(m, [[0, 11.6, 6.4], [0, 13.4, 6.4], [-2.6, 13.4, 6.4]], 1.25, 1.5, 20); L.six('acier', 3.1, 0.9, 'x', -2.7, 13.4, 6.4);
+    L.tuyau('galva', [p(A, 14, -6.2), [4.6, 12.2, -6.2], [-4.6, 12.2, -6.2], p(-A, 14, -6.2)], 0.72, 1.2, 16);
+    for (const s of [-1, 1]) L.obj(ballon(0.82, 'galva'), p(s * A, 14, -6.2));
+    L.c('acier', 1.35, 11, 'z', 0, 0, -12.6, { seg: 24 });
+  });
+  L.dans([BX, BY, 0], null, () => volant(L, 'noirFonte', 10, 3, ZG));
+  return L.fin(SOL);
+}
+const ballon = (r, mt = 'noirFonte') => new Lot().doux(mt, Array.from({ length: 11 }, (_, i) => [Math.max(0.001, Math.sin((i / 10) * Math.PI) * r), -Math.cos((i / 10) * Math.PI) * r]), 'y', 0, 0, 0, 20).fin(0);
+
+function garde() {
+  const L = new Lot(), z0 = ZG - 3.4, z1 = ZG + 2.6, xa = BX - 12.6, xb = MX + 7.4;
+  const ext = arrondi([[xa, 0.6, 9], [xb, 0.6, 5.4], [xb, 21, 6], [BX + 8, 25.6, 10], [xa, 25.6, 11.4]], 14);
+  L.tole('noir', ext, 0.14, 0, 0, z0);
+  L.tole('noir', ext, z1 - z0, 0, 0, (z0 + z1) / 2, null, [rentre(ext, 0.16)]);
+  L.tole('noir', ext, 0.14, 0, 0, z1, null, [rentre(ext, 1.2)]);
+  // Couvercle rapporté boulonné sur le pourtour, disque gris devant le volant.
+  L.tole('noir', rentre(ext, 0.55), 0.12, 0, 0, z0 - 0.1);
+  const r1 = rentre(ext, 1.15), vis = [];
+  let acc = 0; for (let i = 1; i < r1.length; i++) { const d = Math.hypot(r1[i][0] - r1[i - 1][0], r1[i][1] - r1[i - 1][1]); acc += d; if (acc > 9) { acc = 0; vis.push([r1[i][0], r1[i][1], z0 - 0.16]); } }
+  for (const x of [-4, 10]) { vis.push([x, 1.8, z0 - 0.16]); }
+  L.vis(vis, 0.36, '-z');
+  L.t('gris', [[0, 0], [8.5, 0], [8.5, 0.12], [8.2, 0.3], [7.9, 0.34], [7.7, 0.2], [1.6, 0.2], [1.4, 0.34], [0, 0.34]], '-z', BX, BY, z0 - 0.15, 64);
+  L.vis(Array.from({ length: 6 }, (_, k) => [BX + Math.cos((k / 6) * 6.283 + 0.5) * 6.9, BY + Math.sin((k / 6) * 6.283 + 0.5) * 6.9, z0 - 0.35]), 0.36, '-z');
+  for (const x of [BX - 4, MX]) { L.b('noir', 3, 0.3, 3, x, 0.2, z1 + 1.2, 0.05); L.b('noir', 3, 3, 0.3, x, 1.5, z1 + 0.2, 0.05); L.vis([[x, 0.35, z1 + 1.5]], 0.45, 'y'); }
+  return L.fin(SOL);
+}
+
+function reservoir() {
+  const L = new Lot(), [xa, xb] = TX;
+  cuve(L, 'rouge', xa, xb, TY, TZ, TR);
+  for (const x of [xa + 3.4, xb - 3.4]) berceau(L, 'rouge', x, TY, TZ, TR, 11.5);
+  L.dans([xa + 5, TY + TR - 0.1, TZ], null, () => soupape(L));                                          // soupape 3118885
+  // Manomètre sur sa colonnette.
+  L.c('galva', 0.36, 3, 'y', -29.5, TY + TR + 1.2, TZ, { seg: 14 }); L.six('laiton', 1.1, 0.6, 'y', -29.5, TY + TR + 0.7, TZ);
+  L.dans([-29.5, TY + TR + 4.2, TZ], [0, 0, 0], () => { manometre(L, 1.55, 0.62, 'psi', 600); L.t('acier', [[0, -0.7], [1.4, -0.7], [1.55, -0.45], [1.55, 0.02], [0, 0.02]], 'z', 0, 0, 0, 32); });
+  L.tuyau('galva', [[-23.4, TY + TR + 0.6, TZ], [-23.4, 28.2, TZ], [-23.4, 28.2, TZ - 2]], 0.6, 0.9);
+  // Purge.
+  L.c('galva', 0.45, 1.8, 'y', -30, TY - TR - 0.5, TZ, { seg: 16 }); vanne(L, 0.75, 'z', [-30, TY - TR - 1.6, TZ + 0.6]);
+  // Bossages : entrée du refoulement, prise de côté, plaque.
+  L.t('rouge', [[0, 0], [1.3, 0], [1.15, 1.2], [0, 1.2]], 'y', -23.4, TY + TR - 0.35, TZ, 24);
+  L.t('rouge', [[0, 0], [1.3, 0], [1.15, 1.2], [0, 1.2]], '-z', -32, TY, TZ - TR + 0.3, 24);
+  L.dans([0, TY, TZ], [-0.35, 0, 0], () => L.dans([-29.5, 0, TR + 0.12], null, () => { L.b('rouge', 5, 3, 0.5, 0, 0, -0.2, 0.08); plaqueSignal(L, 4.6, 2.6, ['RÉSERVOIR D\'AIR', '3141029', '350 PSI MAX']); }));
+  return L.fin(SOL);
+}
+
+function vannes() {
+  const L = new Lot();
+  // Sortie 2 po vers la foreuse : bossage, tuyau, vanne 3302310, demi-raccord à griffes au bout arrière (F03).
+  L.t('galva', [[0, 0], [1.75, 0], [1.6, 1.4], [0, 1.4]], '-x', TX[0] - 3.2, TY, TZ, 28);
+  L.c('galva', 1.19, 6.4, 'x', -44.4, TY, TZ, { seg: 24 });
+  vanne(L, 2.0, 'x', [-47.8, TY, TZ], [0, Math.PI, 0]);
+  L.dans([ARR + 3.1, TY, TZ], null, () => griffes(L));
+  // Vanne 1 po 3110813-1 sur le réservoir : coude et bouchon.
+  L.t('rouge', [[0, 0], [1.05, 0], [0.95, 1], [0, 1]], 'y', -26.2, TY + TR - 0.75, TZ + 3, 24);
+  L.tuyau('galva', [[-26.2, TY + TR, TZ + 3], [-26.2, TY + TR + 2.4, TZ + 3], [-26.2, TY + TR + 2.4, TZ + 5.4]], 0.62, 0.9);
+  vanne(L, 1.0, 'z', [-26.2, TY + TR + 2.4, TZ + 6.4], [0, Math.PI, 0]);
+  L.six('galva', 1.5, 0.7, 'z', -26.2, TY + TR + 2.4, TZ + 7.9);
+  return L.fin(SOL);
+}
+
+function admission() {
+  const L = new Lot(), Y = 32, Z = 5, fz = -ZS + 6.6, YF = 38.6;
+  // Long cylindre noir à bout conique 5000020 (F05 rep. 1), couché sur deux traverses.
+  L.t('noir', [[0, -15.2], [1.4, -15.2], [1.4, -14.2], [3.35, -8.6], [3.35, 20.6], [0, 20.6]], 'x', 0, Y, Z, 52);
+  L.t('noir', [[0, 20.4], [3.75, 20.4], [3.75, 21.1], [3.4, 21.3], [0, 21.4]], 'x', 0, Y, Z, 52);
+  L.soudeRond(3.36, 0.3, 'x', -8.6, Y, Z, 'noir'); L.soudeRond(3.36, 0.3, 'x', 20.3, Y, Z, 'noir');
+  L.vis(Array.from({ length: 8 }, (_, k) => [21.28, Y + Math.cos(k * 0.785) * 2.9, Z + Math.sin(k * 0.785) * 2.9]), 0.3, 'x');
+  for (const x of [-4, 14]) {
+    L.t('acier', [[3.36, -0.6], [3.5, -0.6], [3.5, 0.6], [3.36, 0.6], [3.36, -0.6]], 'x', x, Y, Z, 48);
+    L.b('acier', 2, 0.25, 9, x, Y - 3.4, Z, 0.05); L.vis([[x, Y - 3.27, Z - 3.9], [x, Y - 3.27, Z + 3.9]], 0.4, 'y');
+    L.b('rouge', 2, Y - 3.5 - 26.4, 6, x, (Y - 3.5 + 26.4) / 2, Z, 0.1);
+  }
+  // Arrivée du réseau 2 po au bout arrière, puis les deux filtres à tête rouge (vue de côté F03).
+  L.dans([ARR + 3.1, YF, -10], null, () => griffes(L));
+  L.tuyau('galva', [[ARR + 2.6, YF, -10], [-1.5, YF, -10], [-1.5, YF, fz], [4, YF, fz]], 1.0, 2.2, 20);
+  for (const x of [-44.7]) { L.b('rouge', 2.4, 0.3, 2.4, x, YF - 1.3, -10, 0.05); L.b('rouge', 2, YF - 28, 0.3, x, (YF + 25.4) / 2, -10, 0.05); L.tore('acier', 1.12, 0.14, 'x', x, YF, -10); }
+  manchon(L, 1.0, 'x', -30, YF, -10, 1.9); manchon(L, 1.0, 'x', -8, YF, -10, 1.9);
+  L.dans([-1.5, YF, -10], null, () => { L.c('galva', 1.32, 1, 'x', -2.4, 0, 0); L.c('galva', 1.32, 1, 'z', 0, 0, -2.4); });
+  L.dans([-1.5, YF, fz], null, () => { L.c('galva', 1.32, 1, 'z', 0, 0, 2.4); L.c('galva', 1.32, 1, 'x', 2.4, 0, 0); });
+  for (const x of [6.6, 13.4]) {
+    L.dans([x, YF, fz], [0, Math.PI, 0], () => filtre(L, { tete: 'rougeVif', cuve: 'alu', r: 1.75, h: 9.2 }));
+    L.b('rouge', 3, 0.25, 6.4, x, YF + 1.75, fz - 1.9, 0.05); L.vis([[x - 1, YF + 1.88, fz], [x + 1, YF + 1.88, fz]], 0.32, 'y');
+  }
+  L.b('rouge', 13, 0.3, 2.4, 10, YF + 1.8, fz - 4.4, 0.05); for (const x of [5.4, 14.6]) L.b('rouge', 1.6, H - YF - 4.8, 0.25, x, (H - 3.2 + YF + 1.8) / 2, fz - 5, 0.05);
+  L.c('galva', 1.0, 4, 'x', 10, YF, fz, { seg: 20 });
+  L.tuyau('galva', [[15.8, YF, fz], [24.8, YF, fz], [24.8, YF, Z], [24.8, Y, Z], [21.2, Y, Z]], 1.0, 2.2, 20);
+  manchon(L, 1.0, 'x', 19.6, YF, fz, 1.9); manchon(L, 1.0, 'z', 24.8, YF, -8, 1.9);
+  // Boyau tressé 2 po × 20 po (3446026) : bout conique → collecteur ; 3/4 po (3446039) : refoulement → réservoir.
+  const yp = BY + 13.4, xp = BX - 3.4, zp = BZ + 6.4;                        // prise du collecteur du bloc, vers l'arrière
+  L.boyauTresse([[-15, Y, Z], [-16.6, Y, Z], [-19.4, Y - 0.8, Z - 0.1], [-21.0, (Y + yp) / 2, (Z + zp) / 2], [-20.2, yp + 0.9, zp], [xp - 1.4, yp + 0.05, zp], [xp, yp, zp]], 1.12);
+  const a = 0.7, rx = BX - Math.sin(a) * 14, ry = BY + Math.cos(a) * 14, rz = BZ - 6.2;
+  L.boyauTresse([[rx, ry, rz - 0.6], [rx - 0.2, ry + 0.2, rz - 2.6], [rx - 3, ry - 0.6, rz - 4.4], [rx - 6.2, ry - 2.6, rz - 1.6], [-30.4, 19.6, -2], [-30.2, 24, 4.4], [-26.4, 27.4, 8.6], [-24, 28.1, 10.4], [-23.4, 28.2, 12]], 0.56);
+  return L.fin(SOL);
+}
+
+function distribution() {
+  const L = new Lot(), x = -32.8, y = 38, z = -ZS + 3.2;
+  // Bloc 3113075 percé d'orifices vers l'extérieur (vue de côté F03), sur sa tôle.
+  L.b('rouge', 15.4, 10, 0.3, x, y, z + 1.7, 0.08);
+  L.b('rouge', 11.4, 7.6, 3.4, x, y, z - 0.15, 0.22);
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+    const px = x - 3.7 + i * 3.7, py = y - 1.8 + j * 3.6;
+    if ((i + j) % 3 === 2) L.obj(ferme(), [px, py, z - 1.85]);
+    else { L.t('acier', [[0.62, 0], [0.98, 0], [0.98, 0.14], [0.62, 0.14], [0.62, 0]], '-z', px, py, z - 1.84, 28); L.c('creux', 0.62, 0.05, 'z', px, py, z - 1.87, { seg: 24 }); }
+  }
+  L.vis([-1, 1].flatMap((a) => [-1, 1].map((b) => [x + a * 6.7, y + b * 4.2, z + 1.55])), 0.4, '-z');
+  L.vis([-1, 1].flatMap((a) => [-1, 1].map((b) => [x + a * 5.1, y + b * 3.2, z - 1.85])), 0.34, '-z');
+  // Régulateur de pression d'eau 3110860 : corps, cloche à ressort, vis de réglage, manomètre.
+  const rx = -22.4;
+  L.tuyau('galva', [[x + 5.6, y, z], [rx - 1.6, y, z]], 0.52, 0.3, 14); L.six('laiton', 1.5, 0.7, 'x', x + 6.1, y, z);
+  L.t('laiton', [[0, -1.5], [0.9, -1.5], [1.2, -1.1], [1.2, 1.1], [1.75, 1.3], [1.75, 1.75], [1.3, 1.9], [1.05, 3.9], [0.7, 4.3], [0, 4.3]], 'y', rx, y, z, 32);
+  for (const s of [-1, 1]) L.six('laiton', 1.7, 0.9, 'x', rx + s * 1.5, y, z);
+  L.c('boulon', 0.22, 1.6, 'y', rx, y + 4.9, z, { seg: 12 }); L.six('boulon', 0.8, 0.3, 'y', rx, y + 4.6, z);
+  L.dans([rx, y - 0.1, z - 2.1], [0, Math.PI, 0], () => { L.t('chrome', [[0, -0.5], [1.1, -0.5], [1.15, 0], [0, 0]], 'z', 0, 0, 0, 28); manometre(L, 1.1, 0.4, 'psi', 200); L.c('laiton', 0.3, 1.2, 'z', 0, 0, -1); });
+  L.c('galva', 0.5, 1.4, 'x', rx + 2.4, y, z, { seg: 18 }); L.six('galva', 1.3, 0.6, 'x', rx + 3.2, y, z);
+  // Boyau 3/4 po : dessous du bloc → prise de côté du réservoir, en pendant.
+  L.boyauTresse([[x, y - 3.8, z], [x, y - 6, z + 0.1], [x + 0.2, 26, z + 3.6], [x + 0.4, 16.5, -18.4], [x + 0.6, 10.6, -11.4], [x + 0.7, 10.6, -4.4], [-32, 14.6, 1.6], [-32, 17, 3.2], [-32, TY, 4.9]], 0.56);
+  return L.fin(SOL);
+}
+const ferme = () => { const l = new Lot(); l.t('acier', [[0, 0], [0.95, 0], [0.95, 0.25], [0.8, 0.35], [0, 0.35]], '-z', 0, 0, 0, 24); l.b('creux', 0.5, 0.5, 0.03, 0, 0, -0.36); return l.fin(0); };
+
+function extincteur() {
+  const L = new Lot(), x = 27.6, z = ZS - 5.6;
+  L.doux('rougeVif', [[0.001, 0.9], [2.0, 0.9], [2.3, 1.15], [2.35, 1.5], [2.35, 14.2], [2.15, 15.2], [1.6, 16.1], [0.8, 16.6], [0.7, 16.9], [0.001, 16.9]], 'y', x, 0, z, 44);
+  L.t('chrome', [[0, 16.8], [0.62, 16.8], [0.62, 17.4], [0.85, 17.5], [0.85, 18.5], [0.5, 18.8], [0, 18.8]], 'y', x, 0, z, 24);
+  L.b('plastique', 3.6, 0.32, 0.75, x + 1.3, 18.7, z, 0.12, [0, 0, -0.08]); L.b('plastique', 3.8, 0.32, 0.75, x + 1.3, 19.8, z, 0.12, [0, 0, 0.16]);
+  L.tore('acier', 0.42, 0.05, 'x', x, 19.2, z + 0.85); L.c('jaune', 0.42, 0.25, 'z', x - 0.1, 17.9, z + 0.9, { seg: 18 });
+  L.geo('caoutchouc', tuyauExt(x, z));
+  L.b('acier', 5.2, 0.3, 5.2, x, 0.3, z, 0.06); L.t('acier', [[2.4, 0.4], [2.6, 0.4], [2.6, 1.8], [2.4, 1.8], [2.4, 0.4]], 'y', x, 0, z, 40);
+  L.t('acier', [[2.36, 10.6], [2.5, 10.6], [2.5, 11.6], [2.36, 11.6], [2.36, 10.6]], 'y', x, 0, z, 40);
+  L.b('acier', 1.2, 14, 0.22, x + 2.2, 7.2, z + 2.3, 0.04, [0, 0.78, 0]);
+  const et = imprime(3.2, 4.6, (c, w, h) => {
+    c.fillStyle = '#f2efe6'; c.fillRect(0, 0, w, h); c.fillStyle = '#b5161a'; c.fillRect(0, 0, w, h * 0.24); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `800 ${h * 0.12}px Arial, sans-serif`; c.fillText('EXTINCTEUR', w / 2, h * 0.125, w * 0.9); c.fillStyle = '#1a1b1d'; c.font = `800 ${h * 0.2}px Arial, sans-serif`; c.fillText('ABC', w / 2, h * 0.42);
+    c.font = `${h * 0.075}px Arial, sans-serif`; ['POUDRE POLYVALENTE', '1. TIRER LA GOUPILLE', '2. VISER LA BASE', '3. SERRER LA POIGNÉE'].forEach((t, i) => c.fillText(t, w / 2, h * (0.6 + i * 0.1), w * 0.9));
+  }, { px: 384 });
+  if (et) { et.geometry.dispose(); const g = new THREE.CylinderGeometry(2.365 * PO, 2.365 * PO, 4.6 * PO, 20, 1, true, -0.68, 1.36); et.geometry = g; L.libre(et, [x, 6.6, z], [0, 0, 0]); }
+  return L.fin(SOL);
+}
+const tuyauExt = (x, z) => balai(souple([[x - 0.7, 18, z], [x - 2.2, 17.6, z + 0.2], [x - 3.0, 15.6, z + 0.4], [x - 2.9, 11, z + 0.4], [x - 2.75, 7, z + 0.3], [x - 2.7, 5.4, z + 0.3]], 0.4), (s) => (s > 11.4 ? 0.42 : 0.29), 12);
+
+function essieu() {
+  const L = new Lot(), R = 11.75, W = 8.5, y = SOL + R, zc = mm(1463.23) / 2 - W / 2;
+  L.b('rouge', 4, 4, 2 * zc - 7, ESS, y, 0, 0.35);
+  for (const s of [-1, 1]) {
+    L.b('rouge', 10, 0.5, 5, ESS, VENTRE - 0.2, s * 11.5, 0.1);
+    for (const d of [-1, 1]) L.tole('rouge', [[-4.4, 0], [4.4, 0], [2.4, -3], [-2.4, -3]], 0.375, ESS, VENTRE - 0.4, s * 11.5 + d * 1.8);
+    L.vis([-1, 1].flatMap((a) => [-1, 1].map((b) => [ESS + a * 4.2, VENTRE - 0.45, s * 11.5 + b * 1.7])), 0.55, '-y');
+    L.t('rouge', [[0, 0], [2.8, 0], [2.8, 0.5], [1.9, 0.9], [1.3, 1.2], [1.2, 3.2], [0, 3.2]], s > 0 ? 'z' : '-z', ESS, y, s * (zc - 3.6), 32);
+    L.dans([ESS, y, s * zc], [0, s > 0 ? 0 : Math.PI, 0.4 * s], () => roue(L, R, W, 7.4, { n: 24, goujons: 6 }));
+  }
+  return L.fin(SOL);
+}
+
+function timon() {
+  const L = new Lot(), y = -6.25, x1 = BOUT - 3.35 - 6 - 1.5;
+  L.b('rouge', x1 - XF + 20, 4, 4, (x1 + XF - 20) / 2, y, 0, 0.35);
+  L.b('rouge', 0.75, 6, 6, x1 + 0.37, y, 0, 0.12); L.b('acier', 0.75, 6, 6, x1 + 1.12, y, 0, 0.12);
+  L.soude([[x1 - 0.05, y + 2.05, -2.05], [x1 - 0.05, y + 2.05, 2.05], [x1 - 0.05, y - 2.05, 2.05], [x1 - 0.05, y - 2.05, -2.05], [x1 - 0.05, y + 2.05, -2.05]], 0.34);
+  L.vis([-1, 1].flatMap((u) => [-1, 1].map((w) => [x1 + 1.5, y + u * 2.25, w * 2.25])), 0.6, 'x');
+  L.dans([x1 + 1.5, y, 0], null, () => oeil(L, 6, 2.45, 0.9));
+  // Goupille du fourreau et son anneau.
+  L.c('acier', 0.5, 7.4, 'z', XF - 4.4, y, 0.3, { seg: 18 }); L.c('acier', 0.8, 0.35, 'z', XF - 4.4, y, 4.1, { seg: 20 });
+  L.tore('acier', 0.95, 0.14, 'x', XF - 4.4, y - 0.8, 4.5);
+  return L.fin(SOL);
+}
+
+function cales() {
+  const L = new Lot(), zc = mm(1463.23) / 2 - 4.25;
+  for (const s of [-1, 1]) L.dans([ESS + s * 4.5, SOL, zc], [0, s > 0 ? 0 : Math.PI, 0], () => {
+    L.tole('caoutchouc', arrondi([[0, 0, 0.1], [8, 0, 0.3], [8, 5.6, 0.7], [6.4, 5.7, 0.6], [3.6, 3.3, 5], [0.6, 0.9, 0.3], [0, 0.6, 0.1]]), 6.4, 0, 0, 0, null, [[6.5, 2.2, 0.7]], 0.12);
+    for (let k = 0; k < 5; k++) L.b('caoutchouc', 0.35, 0.22, 6.2, 1.2 + k * 1.15, 1.45 + k * 0.92, 0, 0.05, [0, 0, 0.68]);
+  });
+  return L.fin(SOL);
+}
+
+export default {
+  P01(api) {
+    const e = (x, y, z) => [x * PO, y * PO, z * PO];
+    api.part('1', plancher(), e(0, -14, 0));
+    api.part('2', cadre(), e(0, 0, 0));
+    api.part('3', toit(), e(0, 30, 0));
+    api.part('4', verins(), e(0, 0, 0));
+    api.part('5', commande(), e(56, 0, 0));
+    api.part('6', moteur75(), e(12, 0, 62));
+    api.part('7', support(), e(0, 5, 0));
+    api.part('8', bloc(), e(-6, 84, 0));
+    api.part('9', garde(), e(0, 0, -44));
+    api.part('10', reservoir(), e(-50, 0, 14));
+    api.part('11', vannes(), e(-66, 0, 14));
+    api.part('12', admission(), e(0, 102, 0));
+    api.part('13', distribution(), e(-14, 0, -40));
+    api.part('14', extincteur(), e(20, 0, 34));
+    api.part('15', essieu(), e(0, -30, 0));
+    api.part('16', timon(), e(30, 0, 0));
+    api.part('17', cales(), e(0, 0, 30));
+    return { view: { dir: [0.95, 0.5, 1] } };
+  },
+};

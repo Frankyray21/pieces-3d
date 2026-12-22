@@ -1,0 +1,312 @@
+// Atelier commun des deux compresseurs R-55 (refaits à neuf par Opus 5.6) : cotes en pouces, comme les plans, et un
+// « lot » par repère, qui range chaque forme par matière et ne donne à la fin qu'un maillage par matière.
+// Repère des machines : X = longueur (+X vers le timon), Y = hauteur (0 = dessus du plancher), Z = largeur.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import * as S from '../../viewer/shapes.js';
+import { withFinish } from '../../viewer/materials.js';
+
+export const PO = 0.0254;
+export const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
+
+// ------------------------------------------------------------------ matières
+const peinture = (color, o = {}, r = {}) => withFinish(new THREE.MeshPhysicalMaterial({
+  color, metalness: 0, roughness: 0.44, clearcoat: 0.5, clearcoatRoughness: 0.24, specularIntensity: 1, ...o,
+}), 'paint', { tint: 0.13, rough: 0.28, wave: 0.008, ...r });
+const metal = (color, metalness, roughness, fin, r = {}) => withFinish(new THREE.MeshStandardMaterial({ color, metalness, roughness }), fin, r);
+
+/** Tresse d'acier inoxydable : fils croisés en losange, dessinés dans une petite texture (lisible aussi dans Node). */
+function tresseInox() {
+  const N = 64, px = new Uint8Array(N * N * 4);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+    const a = ((i + j) / 16) % 1, b = ((i - j + N) / 16) % 1;
+    const dessus = (Math.floor((i + j) / 16) + Math.floor((i - j + N) / 16)) % 2 === 0;
+    const t = dessus ? a : b, u = dessus ? b : a;
+    const fils = 0.62 + 0.38 * Math.abs(Math.sin(t * Math.PI * 4));              // quatre fils par mèche
+    const bord = Math.min(1, Math.min(t, 1 - t) * 7 + 0.16) * (0.8 + 0.2 * Math.sin(u * Math.PI));
+    const c = 215 * fils * bord;
+    px.set([c, c * 0.985, c * 0.95, 255], (j * N + i) * 4);
+  }
+  const t = new THREE.DataTexture(px, N, N, THREE.RGBAFormat);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.generateMipmaps = true; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  return new THREE.MeshStandardMaterial({ map: t, metalness: 0.7, roughness: 0.42 });
+}
+
+const FABRIQUE = {
+  rouge: () => peinture(0x9f1216),
+  rougeBloc: () => peinture(0x8d120f, { roughness: 0.36, clearcoat: 0.65 }, { fine: 0.06, tint: 0.2 }),   // fonte peinte
+  jaune: () => peinture(0xe9b00c),
+  gris: () => peinture(0xa7abae, { clearcoat: 0.25 }),
+  vertMoteur: () => peinture(0x5c6a60, { roughness: 0.55, clearcoat: 0.25 }, { fine: 0.04 }),
+  bleu: () => peinture(0x1c548c, { clearcoat: 0.45 }, { fine: 0.035 }),
+  noir: () => peinture(0x2b2c2f, { roughness: 0.42, clearcoat: 0.55 }, { env: 1.6 }),
+  noirFonte: () => peinture(0x303236, { roughness: 0.55, clearcoat: 0.2 }, { env: 1.7, fine: 0.09 }),
+  charbon: () => peinture(0x3b3e42, { roughness: 0.55, clearcoat: 0.2 }, { env: 1.5 }),
+  acier: () => metal(0x8b8e91, 0.9, 0.42, 'machined'),
+  boulon: () => metal(0x9a9b98, 0.95, 0.4, 'machined'),
+  fonte: () => metal(0x55585b, 0.55, 0.6, 'cast'),
+  galva: () => metal(0xaeb3b6, 0.88, 0.5, 'galva'),
+  galvaPeint: () => metal(0xa9aeb2, 0.55, 0.5, 'galva'),
+  inox: () => metal(0xbcbcb8, 0.95, 0.32, 'machined'),
+  alu: () => metal(0xb4b7b9, 0.8, 0.5, 'cast', { fine: 0.05 }),
+  laiton: () => metal(0xc49a48, 1, 0.33, 'machined'),
+  chrome: () => metal(0xd5d8da, 1, 0.12, 'chrome'),
+  larmee: () => metal(0x777a7b, 0.85, 0.46, 'machined', { tint: 0.14, rough: 0.3, stretch: 1 }),
+  caoutchouc: () => metal(0x232426, 0, 0.74, 'rubber'),
+  gomme: () => metal(0x252423, 0, 0.9, 'rubber'),
+  plastique: () => metal(0x202124, 0, 0.48, 'plastic'),
+  creux: () => metal(0x0c0d0e, 0, 0.95, 'plastic'),
+  blanc: () => peinture(0xe9e7de, { clearcoat: 0.2 }),
+  rougeVif: () => peinture(0xc4161a),
+  bleuVif: () => peinture(0x1f56b0),
+  tresse: tresseInox,
+};
+const faites = new Map();
+/** Matière partagée par les deux machines, faite à la première demande. */
+export function M(nom) {
+  if (typeof nom !== 'string') return nom;
+  if (!faites.has(nom)) {
+    const m = FABRIQUE[nom]();
+    m.name = nom === 'gomme' || nom === 'caoutchouc' ? `caoutchouc-${nom}` : nom === 'plastique' || nom === 'creux' ? `plastique-${nom}` : `r55-${nom}`;
+    faites.set(nom, m);
+  }
+  return faites.get(nom);
+}
+
+// ------------------------------------------------------------------ chemins et balayages (pouces)
+const vec = (p) => (p instanceof THREE.Vector3 ? p : v3(...p));
+
+/** Tuyau cintré : ligne brisée dont chaque angle est arrondi au rayon rb. */
+export function cintre(points, rb = 1.5, pas = 9) {
+  const P = points.map(vec), out = [P[0].clone()];
+  for (let i = 1; i < P.length - 1; i++) {
+    const a = P[i - 1].clone().sub(P[i]), b = P[i + 1].clone().sub(P[i]);
+    const la = a.length(), lb = b.length(); a.normalize(); b.normalize();
+    const ang = Math.acos(THREE.MathUtils.clamp(a.dot(b), -1, 1));
+    if (Math.PI - ang < 0.02) { out.push(P[i].clone()); continue; }
+    const r = Math.min(rb, Math.min(la, lb) * 0.48 * Math.tan(ang / 2)), d = r / Math.tan(ang / 2);
+    const c = P[i].clone().addScaledVector(a.clone().add(b).normalize(), r / Math.sin(ang / 2));
+    const p0 = P[i].clone().addScaledVector(a, d).sub(c), p1 = P[i].clone().addScaledVector(b, d).sub(c);
+    const axe = p0.clone().cross(p1).normalize(), tour = p0.angleTo(p1);
+    for (let k = 0; k <= pas; k++) out.push(p0.clone().applyAxisAngle(axe, (tour * k) / pas).add(c));
+  }
+  out.push(P[P.length - 1].clone());
+  return out;
+}
+
+/** Boyau souple : courbe sans boucle, points à pas régulier (po). */
+export function souple(points, pas = 0.6) {
+  const c = new THREE.CatmullRomCurve3(points.map(vec), false, 'centripetal');
+  return c.getSpacedPoints(Math.max(8, Math.round(c.getLength() / pas)));
+}
+
+/** Balayage d'un cercle (rayon constant ou fonction de l'abscisse) le long de points rapprochés ; UV en pouces. */
+export function balai(P, rayon, radial = 14) {
+  const rf = typeof rayon === 'function' ? rayon : () => rayon;
+  const n = P.length, pos = [], nor = [], uv = [], idx = [];
+  const T = P.map((p, i) => P[Math.min(i + 1, n - 1)].clone().sub(P[Math.max(i - 1, 0)]).normalize());
+  const u = v3(0, 1, 0); if (Math.abs(T[0].y) > 0.9) u.set(1, 0, 0);
+  u.addScaledVector(T[0], -u.dot(T[0])).normalize();
+  const q = new THREE.Quaternion(), w = v3(), d = v3();
+  let s = 0;
+  for (let i = 0; i < n; i++) {
+    if (i) { s += P[i].distanceTo(P[i - 1]); u.applyQuaternion(q.setFromUnitVectors(T[i - 1], T[i])).addScaledVector(T[i], -u.dot(T[i])).normalize(); }
+    w.crossVectors(T[i], u);
+    const r = rf(s, i), pente = (rf(s + 0.02, i) - rf(s - 0.02, i)) / 0.04;
+    for (let j = 0; j <= radial; j++) {
+      const a = (j / radial) * Math.PI * 2;
+      d.copy(u).multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a));
+      pos.push(P[i].x + d.x * r, P[i].y + d.y * r, P[i].z + d.z * r);
+      d.addScaledVector(T[i], -pente).normalize();
+      nor.push(d.x, d.y, d.z);
+      uv.push(s, j / radial);
+      if (i && j) { const k = i * (radial + 1) + j, m = k - radial - 1; idx.push(m - 1, m, k, m - 1, k, k - 1); }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Contour convexe rentré de d (sens antihoraire). */
+export function rentre(pts, d) {
+  const n = pts.length;
+  return pts.map((p, i) => {
+    const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n];
+    const n1 = [-(p[1] - a[1]), p[0] - a[0]], n2 = [-(b[1] - p[1]), b[0] - p[0]];
+    const l1 = Math.hypot(...n1) || 1, l2 = Math.hypot(...n2) || 1;
+    const nx = n1[0] / l1 + n2[0] / l2, ny = n1[1] / l1 + n2[1] / l2, l = (nx * nx + ny * ny) / 2 || 1;
+    return [p[0] + (nx * d) / l, p[1] + (ny * d) / l];
+  });
+}
+
+/** Contour à coins arrondis : points [x, y, rayon]. */
+export function arrondi(pts, pas = 7) {
+  const n = pts.length, out = [];
+  pts.forEach((p, i) => {
+    const r = p[2] || 0;
+    if (!r) { out.push([p[0], p[1]]); return; }
+    const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n];
+    const c = cintre([[a[0], a[1], 0], [p[0], p[1], 0], [b[0], b[1], 0]], r, pas).slice(1, -1);
+    c.forEach((q) => out.push([q.x, q.y]));
+  });
+  return out;
+}
+export const rect = (x0, y0, x1, y1, r = 0) => arrondi([[x0, y0, r], [x1, y0, r], [x1, y1, r], [x0, y1, r]]);
+
+// ------------------------------------------------------------------ lot
+const E = new THREE.Euler(), Q = new THREE.Quaternion();
+const matrice = (p = [0, 0, 0], r = [0, 0, 0]) => new THREE.Matrix4().compose(v3(p[0] * PO, p[1] * PO, p[2] * PO), Q.setFromEuler(E.set(...r)).clone(), v3(1, 1, 1));
+
+export class Lot {
+  constructor() { this.m = new THREE.Matrix4(); this.geos = new Map(); this.libres = []; }
+
+  /** Dessine fn dans un repère déplacé (po) et tourné (rad). */
+  dans(pos, rot, fn) {
+    const avant = this.m;
+    this.m = avant.clone().multiply(matrice(pos, rot || undefined));
+    fn(this);
+    this.m = avant;
+    return this;
+  }
+
+  _range(matiere, g) {
+    for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+    const n = g.attributes.position.count;
+    if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
+    if (!g.index) g.setIndex(Array.from({ length: n }, (_, i) => i));
+    g.morphAttributes = {}; g.clearGroups();
+    const l = this.geos.get(matiere);
+    if (l) l.push(g); else this.geos.set(matiere, [g]);
+  }
+
+  /** Géométrie déjà en pouces. */
+  geo(matiere, g, pos, rot) {
+    g.scale(PO, PO, PO);
+    this._range(M(matiere), g.applyMatrix4(this.m.clone().multiply(matrice(pos, rot || undefined))));
+    return this;
+  }
+
+  /** Objet de shapes.js (mètres), posé en pouces ; matieres : remplace les matières par nom. */
+  obj(o, pos, rot, matieres = null) {
+    const base = this.m.clone().multiply(matrice(pos, rot || undefined));
+    o.updateMatrixWorld(true);
+    o.traverse((c) => {
+      if (!c.isMesh) return;
+      this._range(matieres?.[c.material.name] ? M(matieres[c.material.name]) : c.material, c.geometry.clone().applyMatrix4(base.clone().multiply(c.matrixWorld)));
+    });
+    return this;
+  }
+
+  /** Objet gardé à part (étiquette imprimée) ; null accepté. */
+  libre(o, pos, rot) {
+    if (!o) return this;
+    this.m.clone().multiply(matrice(pos, rot || undefined)).decompose(o.position, o.quaternion, o.scale);
+    this.libres.push(o);
+    return this;
+  }
+
+  /** Bloc w × h × d ; r : arrondi. */
+  b(mt, w, h, d, x = 0, y = 0, z = 0, r = 0, rot = null) { return this.obj(S.box(w * PO, h * PO, d * PO, M(mt), { r: r * PO }), [x, y, z], rot); }
+  /** Cylindre d'axe donné. */
+  c(mt, r, len, axis, x = 0, y = 0, z = 0, o = {}) { return this.obj(S.cyl(r * PO, len * PO, M(mt), { axis, seg: o.seg || 28, ...(o.r2 != null ? { r2: o.r2 * PO } : {}) }), [x, y, z]); }
+  /** Pièce tournée, profil [[r, long de l'axe], …]. */
+  t(mt, prof, axis, x = 0, y = 0, z = 0, seg = 36) { return this.obj(S.lathe(prof.map(([r, a]) => [r * PO, a * PO]), M(mt), { axis, seg }), [x, y, z]); }
+  /** Pièce tournée à flancs doux (pneu, fond bombé). */
+  doux(mt, prof, axis, x = 0, y = 0, z = 0, seg = 48) {
+    const g = new THREE.LatheGeometry(prof.map(([r, a]) => new THREE.Vector2(r, a)), seg);
+    if (axis === 'z') g.rotateX(Math.PI / 2); else if (axis === 'x') g.rotateZ(-Math.PI / 2);
+    return this.geo(mt, g, [x, y, z]);
+  }
+  /** Tôle découpée (contour XY), épaisseur selon Z centrée ; trous : [x, y, r] ou contours. */
+  tole(mt, pts, ep, x = 0, y = 0, z = 0, rot = null, trous = [], biseau = 0) {
+    const k = (h) => (Array.isArray(h[0]) ? h.map(([a, b]) => [a * PO, b * PO]) : h.map((a) => a * PO));
+    return this.obj(S.extrude(pts.map(([a, b]) => [a * PO, b * PO]), ep * PO, M(mt), { holes: trous.map(k), bevel: biseau * PO }), [x, y, z], rot);
+  }
+  /** Tôle horizontale, contour en plan [x, z] ; y = dessus. */
+  dalle(mt, pts, ep, y, trous = []) {
+    return this.tole(mt, pts.map(([x, z]) => [x, -z]), ep, 0, y - ep / 2, 0, [-Math.PI / 2, 0, 0], trous.map((h) => (Array.isArray(h[0]) ? h.map(([x, z]) => [x, -z]) : [h[0], -h[1], h[2]])));
+  }
+  /** Têtes de boulons à rondelles, posées aux points, vers l'axe donné. */
+  vis(pts, d, axis, mt = 'boulon', head = 'hex') { return this.obj(S.boltSet(pts.map((p) => p.map((a) => a * PO)), d * PO, d * 0.6 * PO, M(mt), { axis, head })); }
+  six(mt, plats, h, axis, x, y, z) { return this.obj(S.cyl((plats / 2 / Math.cos(Math.PI / 6)) * PO, h * PO, M(mt), { axis, seg: 6 }), [x, y, z]); }
+  tore(mt, R, r, axis, x, y, z) { return this.obj(S.torus(R * PO, r * PO, M(mt), { axis }), [x, y, z]); }
+  /** Cordon de soudure. */
+  soude(pts, l = 0.24, mt = 'rouge') { return this.obj(S.weld(pts.map((p) => p.map((a) => a * PO)), l * PO, M(mt))); }
+  soudeRond(R, l, axis, x, y, z, mt = 'rouge') { return this.obj(S.weldRing(R * PO, l * PO, M(mt), { axis }), [x, y, z]); }
+  /** Tuyau rigide cintré. */
+  tuyau(mt, pts, r, rb = r * 2.2, radial = 16) { return this.geo(mt, balai(cintre(pts, rb), r, radial)); }
+
+  /** Boyau à tresse inox, douilles serties et écrous tournants aux deux bouts. */
+  boyauTresse(pts, r) {
+    const P = souple(pts, 0.7), g = balai(P, r, 18), uv = g.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / (r * 1.6), uv.getY(i) * 4);
+    this.geo('tresse', g);
+    this._embouts(P, r, 'inox');
+    return this;
+  }
+
+  /** Boyau de caoutchouc annelé (admission) ou lisse (annele = 0), avec colliers aux bouts. */
+  boyau(pts, r, annele = 0) {
+    const P = souple(pts, annele ? 0.14 : 0.8);
+    this.geo('caoutchouc', balai(P, annele ? (s) => r + annele * Math.sin((s / 0.62) * Math.PI * 2) : r, annele ? 16 : 14));
+    return P;
+  }
+
+  /** Câble électrique avec presse-étoupe aux bouts. */
+  cable(pts, r) {
+    const P = souple(pts, 0.9);
+    this.geo('caoutchouc', balai(P, r, 10));
+    for (const [a, b] of [[P[0], P[2]], [P[P.length - 1], P[P.length - 3]]]) this._oriente(a, b, () => {
+      this.six('laiton', r * 3.6, r * 1.6, 'y', 0, r * 0.8, 0);
+      this.t('laiton', [[0, r * 1.6], [r * 1.6, r * 1.6], [r * 1.5, r * 2.6], [r * 1.1, r * 3.2], [0, r * 3.2]], 'y', 0, 0, 0, 16);
+    });
+    return this;
+  }
+
+  _oriente(a, b, fn) {
+    const q = new THREE.Quaternion().setFromUnitVectors(v3(0, 1, 0), b.clone().sub(a).normalize());
+    const e = new THREE.Euler().setFromQuaternion(q);
+    return this.dans([a.x, a.y, a.z], [e.x, e.y, e.z], fn);
+  }
+
+  _embouts(P, r, mt) {
+    const R = r * 1.22;
+    for (const [a, b] of [[P[0], P[2]], [P[P.length - 1], P[P.length - 3]]]) this._oriente(a, b, () => {
+      this.six(mt, r * 2.7, r * 1.1, 'y', 0, r * 0.2, 0);
+      const prof = [[0, r * 0.7], [r * 0.85, r * 0.7], [r * 0.85, r], [R, r * 1.05]];
+      for (let k = 0; k < 4; k++) { const y = r * (1.4 + k * 0.45); prof.push([R, y], [R * 0.94, y + r * 0.08], [R * 0.94, y + r * 0.2], [R, y + r * 0.28]); }
+      prof.push([R, r * 3.2], [r * 1.02, r * 3.35], [0, r * 3.35]);
+      this.t(mt, prof, 'y', 0, 0, 0, 20);
+    });
+  }
+
+  /** Groupe fini, posé pour que le sol soit à y = 0 (sol : hauteur du sol dans le repère du lot, po). */
+  fin(sol) {
+    const g = new THREE.Group();
+    for (const [m, l] of this.geos) g.add(new THREE.Mesh(l.length > 1 ? mergeGeometries(l, false) : l[0], m));
+    for (const o of this.libres) g.add(o);
+    g.position.y = -sol * PO;
+    return g;
+  }
+}
+
+// ------------------------------------------------------------------ étiquettes imprimées
+/** Plaque imprimée (plan face à +Z) dessinée par fn(ctx, w, h) ; null dans Node (pas d'images hors du navigateur). */
+export function imprime(w, h, fn, { px = 512, transparent = false, rugosite = 0.5, metal: mtl = 0 } = {}) {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = px; c.height = Math.round((px * h) / w);
+  const x = c.getContext('2d');
+  fn(x, c.width, c.height);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * PO, h * PO), new THREE.MeshStandardMaterial({ map: t, transparent, roughness: rugosite, metalness: mtl, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+  m.userData.noEdges = true;
+  return m;
+}
