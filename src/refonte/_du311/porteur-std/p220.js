@@ -12,6 +12,7 @@ export function P220(api, opts = {}) {
   part('7', pc, [0, 0, 0]);
   part('1', sousOuBoite(api, 'P224', RZ.pose, null, opts, [RZ.l, RZ.h, RZ.L], [0, RZ.h / 2, 0]), [-0.9, 0.35, 0]);
   part('2', bo('P228'), [0.5, 0.6, 0]); part('12', bo('P326'), [0.1, 0.8, 0]); part('3', bo('P234'), [0, 0, 1.0]); part('4', bo('P240'), [-0.3, 1.5, 0]); part('5', mo, [-0.3, 0.8, 0]); part('6', bo('P278'), [0.3, 1.2, -0.3]);
+  // P512 : 8 (CX030934) part de l'orifice B du moteur, 9 (CX030935) de l'orifice A
   // boyaux n° 16 : moteur de translation vers la pompe (8, 9) ; pompe vers le filtre (10, 11)
   const pp = prisesDe(pc), pm = prisesDe(mo), manque = [], q = (n) => { if (pm[n]) return pm[n]; manque.push(ATTENDUS[n]); return ATTENDUS[n]; };
   const br = (o) => ({ p: V(o.p).addScaledVector(V(o.d), 0.0145), d: V(o.d) }), A = br(pp.moteur_A), B = br(pp.moteur_B);
@@ -19,8 +20,8 @@ export function P220(api, opts = {}) {
   const boites = [[-2.1, -1.12, 0.3, 0.83, -0.6, 0.6], [-1.31, -1.19, 0.8, 1.5, -0.27, -0.14], [-1.31, -1.19, 0.8, 1.5, 0.19, 0.33], [-2.2, -1.0, 0.8, 1.29, -0.98, -0.62]];
   const o = { sol: false, tours: e ? 120 : 260, mou: 1.0, boites };
   const tuy = [
-    ['8', A, q('pompe_A'), { ...o, versA: [-1, 0.5, 0], versB: [-1, 0, 0], via: [[-0.98, 0.92, -0.08], [-1.25, 0.95, -0.06], [-1.6, 0.92, -0.05], [-1.84, 1.02, -0.05], [-1.86, 1.2, -0.05]] }],
-    ['9', B, q('pompe_B'), { ...o, versA: [-1, 0.5, 0], versB: [-1, 0, 0], via: [[-0.98, 0.92, 0.1], [-1.25, 0.9, 0.06], [-1.62, 0.87, 0.06], [-1.86, 1.1, 0.01]] }],
+    ['8', B, q('pompe_A'), { ...o, versA: [-1, 0.5, 0], versB: [-1, 0, 0], via: [[-0.98, 0.92, 0.1], [-1.25, 0.97, 0.06], [-1.6, 0.92, -0.05], [-1.84, 1.02, -0.05], [-1.86, 1.2, -0.05]] }],
+    ['9', A, q('pompe_B'), { ...o, versA: [-1, 0.5, 0], versB: [-1, 0, 0], via: [[-0.98, 0.92, -0.08], [-1.25, 0.9, -0.06], [-1.62, 0.87, 0.06], [-1.86, 1.1, 0.01]] }],
     ['10', q('pompe_C'), q('filtre_C'), { ...o, via: [[-1.75, 1.36, -0.8], [-1.96, 1.36, -0.86], [-2.17, 1.36, -0.8]] }], ['11', q('pompe_D'), q('filtre_D'), { ...o, versA: [-1, 0, 0] }],
   ];
   for (const [r, a, b, k] of tuy) part(r, brancher(a, b, 0.019, k), [0, 0.45, 0]);
