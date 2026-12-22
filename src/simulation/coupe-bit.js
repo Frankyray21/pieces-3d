@@ -22,8 +22,9 @@ const SEULE = 2, OUVRE = [4.2, 6.2];
 const SOUS_LIFTER = 0.0115, VITESSE = 0.0185;
 /** Durée du chapitre (s) et passe à sa fin (coupe.js : CHAPITRES). */
 export const DUREE_FORAGE = 15, PASSE_FORAGE = +(SOUS_LIFTER + VITESSE * (DUREE_FORAGE - OUVRE[1])).toFixed(3);
-/** Passe où la bit est ouverte : la phrase change (coupe-pedago.js) ; passes où l'effort de poussée se montre puis s'efface. */
-export const PASSE_OUVERTE = SOUS_LIFTER, PASSE_POUSSE = [0.0006, 0.003, 0.0095, SOUS_LIFTER];
+/** Passe où la bit est ouverte : la phrase change (coupe-pedago.js) ; passes où l'effort de poussée se montre puis s'efface (pendant
+ *  que la bit s'ouvre : avant, ses noms ; après, la carotte). */
+export const PASSE_OUVERTE = SOUS_LIFTER, PASSE_POUSSE = [0.0062, 0.0078, 0.0102, SOUS_LIFTER];
 const D = { passe: 0, fore: false, eau: 0, arrive: 0, bit: 1 };
 /** t : s depuis le début du chapitre. Rend (toujours le même objet) { passe, fore (elle coupe), eau (0 à 1), arrive (0 à 1 :
  *  le roc et la carotte arrivent à la face), bit (1 : bit de près, entière ; 0 : ouverte) }. */
@@ -50,7 +51,7 @@ export function creerEntree() {
   };
 }
 /** Avance de la carotte devant la face pendant qu'elle arrive (u). */
-export const avantFace = (arrive) => 0.32 * (1 - arrive) * (1 - arrive);
+export const avantFace = (arrive) => 0.1 * (1 - arrive) * (1 - arrive);
 
 // ---------------------------------------------------------------- bouton « Pièces », dernier arrêt
 const LIRE = 4, TOURNE = 2.6; // s : la bit ouverte se lit, puis la caméra tourne vers sa face

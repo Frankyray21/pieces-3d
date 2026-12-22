@@ -1972,6 +1972,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     return _f1.z > 1 || Math.abs(_f1.x) > 0.985 || Math.abs(_f1.y) > 0.97 ? null : { x: ((_f1.x + 1) / 2) * l, y: ((1 - _f1.y) / 2) * h, m: x };
   };
   const deBout = () => (bitVue > 0.6 && kFace > 0.5) || pivotBit.w > 0.9; // (bit vue de face)
+  const vueBasse = () => hVue() < 330, partFace = () => (vueBasse() ? 0.6 : 0.68); // (de face, part de la hauteur : les noms tiennent à côté)
   /** Noms des pièces de la coupe du trou : celles qui bougent (flèche dans le sens du mouvement vu à l'écran), celles dont on
    *  parle, puis les noms facultatifs s'il reste de la place. items : [{ nom, verbe, x (ancre, repère du trou), xs (autres
    *  ancres possibles), y et z (hauteur et profondeur de l'ancre, 0 : axe), sens (±1), rot (rotation), info (sans mouvement), prio (nom
@@ -1992,7 +1993,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       _f2.set(x0 + (it.sens || 1) * 0.05, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       const rot = it.rot || /^tourne/.test(verbe), eauQui = /^eau\b|\beau\b.*(sort|descend|passe)/i.test(`${it.nom} ${verbe}`);
       liste.push({
-        nom: it.nom, etat: verbe, pts, prio: it.choc ? -1 : it.prio || (it.info ? 0.5 : 0), // (le mot du coup d'abord)
+        nom: it.nom, etat: verbe, pts, cote: it.cote, prio: it.choc ? -1 : it.prio || (it.info ? 0.5 : 0), // (le mot du coup d'abord)
         genre: it.choc ? 'choc' : eauQui ? 'eau' : rot || !it.info ? 'bouge' : '', icone: it.choc ? 'choc' : rot ? 'rot' : /^ne tourne/.test(verbe) ? 'fixe' : it.info ? '' : 'fl',
         ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI,
       });
@@ -2035,7 +2036,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Vue « Couronne » : les noms du cadrage montré et à quoi sert chaque pièce (ROLES, coupe-pieces.js ; pas au téléphone) ;
    *  ancres dans le repère du trou, le nom le plus important d'abord. */
   function nommerCouronne(items, tourne, fore, dt) {
-    const xB = carottier.position.x, A = ALLONGE, T = tubeAuFond(), fx = (T && basCat?.fixes[T === TV ? 1 : 0].parts) || [], large = lVue() >= 520;
+    const xB = carottier.position.x, A = ALLONGE, T = tubeAuFond(), fx = (T && basCat?.fixes[T === TV ? 1 : 0].parts) || [], large = lVue() >= 520 && !(vueBasse() && (kFace > 0.5 || pivotBit.w > 0.5));
     // ancres : [y, z] ; bas : même pièce, bord du bas de l'écran (nom posé dessous) ; xs : autres places le long du trou ;
     // points : autres points de la pièce [x, y, z]
     const nom = (n, id, verbe, xs, [y, z = 0], bas = null, points = null) => items.push({ nom: n, verbe: verbe || (large ? ROLES[id] || '' : ''), x: xs[0], xs, y, z, bas, points, info: true, ici: 16, prio: items.length + 1 });
@@ -2065,12 +2066,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (large) nom('Reaming shell (alésoir)', 'alesoir', '', long(basCat?.alesoir.parts[0], xB - 0.125 * A, [0.5, 0.65, 0.8]), [R.trou * 0.95]); // (téléphone : la place va au core lifter)
     } else { // entière : du côté de la caméra (57° de part et d'autre de son regard), au bord du haut ou du bas de l'écran
       tout.worldToLocal(_xv.copy(camera.position));
-      const fc = Math.atan2(_xv.z, _xv.y), y2 = (t) => _xv.set(xB, R.trou * Math.cos(t), R.trou * Math.sin(t)).applyMatrix4(tout.matrixWorld).project(camera).y;
+      const devant = _xv.x > xB, fc = Math.atan2(_xv.z, _xv.y), y2 = (t) => _xv.set(xB, R.trou * Math.cos(t), R.trou * Math.sin(t)).applyMatrix4(tout.matrixWorld).project(camera).y;
       const s = y2(fc + 1) > y2(fc - 1) ? 1 : -1, en = (r, c) => [r * Math.cos(fc + c * s), r * Math.sin(fc + c * s)];
       const sur = (n, id, verbe, x, r, demi, points) => { const [h, b] = [en(R.trou * r, 1), en(R.trou * r, -1)].map((p) => (demi == null ? p : cale(p, demi))); nom(n, id, verbe, x, h, b, points); };
       sur('Bit (couronne)', 'couronne', bit, [xB - 0.045 * A, xB - 0.055 * A, xB - 0.035 * A], 0.96);
       sur('Waterways (passages d\'eau)', 'passages', eau, [xB - 0.004 * A], 0.97, 0);
-      sur('Impregnated matrix (diamants dans la matrice)', 'matrice', '', [xB - 0.016 * A], 0.98, 0.5, [2.75, 3.5].map((c) => [xB, ...cale(en(R.trou * 0.93, c), 0.5)])); // (et au bord de la face, du côté vide de l'écran)
+      sur('Impregnated matrix (diamants dans la matrice)', 'matrice', '', [xB - 0.016 * A], 0.98, 0.5, (devant ? [2.75, 3.5] : []).map((c) => [xB, ...cale(en(R.trou * 0.93, c), 0.5)])); // (et au bord de la face, du côté vide de l'écran)
       sur('Reaming shell (alésoir)', 'alesoir', '', [xB - 0.125 * A, xB - 0.115 * A, xB - 0.135 * A, xB - 0.1 * A], 0.97);
     }
   }
@@ -2630,7 +2631,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       _c.set(0.035 * dP, 0.2 * dP, dP).lerp(_p.set(fin ? -F.dx : F.dx, F.y, F.z).applyQuaternion(tout.quaternion), gP).add(_v);
       _c.lerpVectors(cam0, _c, e); _v.lerpVectors(vise0, _v, e);
       const wF = pivotBit.maj(!sq && cadreP.arret === 3 ? tPieces : null, dtReel, vueLibre.prise); // (dernier arrêt : elle tourne vers la face de la bit)
-      if (wF > 0) versFace(_c, _v, wF, _q.set(0, 0, 0).applyMatrix4(tout.matrixWorld), _n.set(1, 0, 0.001).normalize().applyQuaternion(tout.quaternion), R.trou / (0.68 * Math.min(tanH, tanV)));
+      if (wF > 0) versFace(_c, _v, wF, _q.set(0, 0, 0).applyMatrix4(tout.matrixWorld), _n.set(1, 0, 0.001).normalize().applyQuaternion(tout.quaternion), R.trou / (partFace() * Math.min(tanH, tanV)));
     } else { _c.copy(cam0); _v.copy(vise0); pivotBit.maj(null); }
     // objectif de la caméra : long pour la vue de base et la vue « Pièces » (presque à plat : les 30 unités du carottier ne
     // se déforment pas dans une fenêtre très large), 1 pour les trajets
@@ -2667,7 +2668,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const v3 = (e, ou, fa) => mixage(mixage(e, ou, o), fa, a); // entière, ouverte, de face (cadrages à l'œil)
       const cote = couronneOn ? borne(1 - 3 * (1 - tanH / Math.tan(0.52)), 0, 1) : 0; // (vue large : la phrase clé est à gauche ; téléphone : au-dessus)
       _q.set(xB - v3(0.17 + 0.25 * cote, 0.42 + 0.1 * cote, 0), 0, 0).applyMatrix4(tout.matrixWorld); _q.y -= v3(0.06, 0.09, 0) * cote * K_TROU;
-      _p.copy(_q).add(_n.set(v3(0.7, 0.36, 1), v3(0.2, 0.16, 0), v3(0.68, 0.92, 0.001)).normalize().applyQuaternion(tout.quaternion).multiplyScalar(v3(2.75 * K_TROU * etroit, 2.4 * K_TROU * etroit, (R.trou * 1.5) / (0.68 * Math.min(tanH, tanV)))));
+      _p.copy(_q).add(_n.set(v3(0.7, 0.36, 1), v3(0.2, 0.16, 0), v3(0.68, 0.92, 0.001)).normalize().applyQuaternion(tout.quaternion).multiplyScalar(v3(2.75 * K_TROU * etroit, 2.4 * K_TROU * etroit, (R.trou * 1.5) / (partFace() * Math.min(tanH, tanV)))));
       _c.lerp(_p, bitVue); _v.lerp(_q, bitVue); zoomVoulu = mixage(zoomVoulu, 1.5, bitVue);
     }
     if (vueT) { // cadrage de la tête : largeur voulue, glissé le long de son axe vers le centre voulu
@@ -2745,8 +2746,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const yMob = (ids) => (ids.includes('tiges') ? (R.extI + R.extD) / 2 : ids.includes('carotte') || ids.includes('overshot') ? 0 : (R.intI + R.intD) / 2);
       const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.ids.join() === 'overshot' ? b.b - 0.75 : b.b), y: yMob(b.ids), sens: b.sens }));
       if (bitVue > 0.6) {
-        if (sq?.arrive !== 0) nommerCouronne(items, (f.rpm || 0) > 30 && k == null, fore, dt); // (chapitre 2 : d'abord la bit seule, sans noms)
-      } else if ((f.rpm || 0) > 30 && k == null && !basEcart) items.push({ nom: 'Rods and bit (tiges et couronne)', verbe: 'tournent', x: borne(xVueC - (sq?.cam?.noms ? 0.35 : 0), xCollet, -0.1), y: (R.extI + R.extD) / 2, rot: true }); // (sur la paroi du tube extérieur : la carotte, elle, ne tourne pas)
+        if (sq?.arrive !== 0 && !(sq?.bit < 0.98)) nommerCouronne(items, (f.rpm || 0) > 30 && k == null, fore, dt); // (chapitre 2 : sans noms tant que la bit est seule et pendant qu'elle s'ouvre)
+      } else if ((f.rpm || 0) > 30 && k == null && !basEcart) items.push({ nom: 'Rods and bit (tiges et couronne)', verbe: 'tournent', x: borne(xVueC - (sq?.cam?.noms ? 0.35 : 0), xCollet, -0.1), y: (R.extI + R.extD) / 2, rot: true, cote: sq?.c.id === 'forage' ? -1 : 1 }); // (sur la paroi du tube extérieur : la carotte, elle, ne tourne pas)
       // tube vide pompé : la bille, assise sur la bague indicatrice du côté de la lance, bouche le passage dans la tête
       if (TV.cat && TV.g.visible && k >= 0.68 && k < POSE.cede && !(sq?.cam?.reel > 0.2)) items.push({ nom: 'Ball (bille)', verbe: 'bouche le passage', x: TV.g.position.x + TV.teteCat.position.x - TV.cat.xBille * ALLONGE, info: true });
       // séquence, vue de près du fond : la pièce dont on parle (sans mouvement propre)

@@ -321,7 +321,7 @@ void main() {
   function maj({ pres, face, pleine, carotte, arrive = 1, avant = 0, coupe, x }) {
     bout.visible = carotte && arrive > 0; // (toujours : vue de bout, la carotte paraissait creuse)
     bout.position.x = 0.001 + avant;
-    matBout.opacity = Math.min(1, arrive * 2.5);
+    matBout.opacity = arrive * arrive * (3 - 2 * arrive); // (elle se fond dans la bouche de la bit)
     roc.visible = face > 0.01;
     matRoc.opacity = face;
     const v = Math.max(coupe ? pres * pleine : 0, 0.9 * face);
