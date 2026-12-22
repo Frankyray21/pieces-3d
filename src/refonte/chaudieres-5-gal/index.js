@@ -15,7 +15,7 @@ export const SAVON = 35;
 export const ETIQUETTE = { large: 190, haut: 125, y: 48 };
 const R = (y) => SEAU.dBas / 2 + ((SEAU.dHaut - SEAU.dBas) / 2) * (y / SEAU.haut);
 const DESSUS = SEAU.haut + COUVERCLE.dessus - 4;
-const DEMI = (COUVERCLE.d + 20) / 2;
+const DEMI = (COUVERCLE.d + 32) / 2;     // les anses ne touchent pas le seau voisin
 
 // ------------------------------------------------------------------ matières
 
@@ -266,13 +266,13 @@ function guenille() {
 const pose = (o, x, y = 0, z = 0) => { o.position.set(x * MM, y * MM, z * MM); return o; };
 export function P01(api) {
   const tourne = (o, a) => { o.rotation.y = a; return o; };
-  api.part('1', tourne(pose(seau('savon', { graine: 1 }), -DEMI), 0.36), [0, 0, 0], { labelAt: [-R(150) * MM, 0.15, 0] });
+  api.part('1', tourne(pose(seau('savon', { graine: 1 }), -DEMI), 0.28), [0, 0, 0], { labelAt: [-R(150) * MM, 0.15, 0] });
   api.part('2', tourne(pose(seau('degraisseur', { graine: 2, phase: 0.4 }), DEMI), 0.26), [0, 0, 0], { labelAt: [R(150) * MM, 0.15, 0] });
   for (const s of [-1, 1]) {
     api.part('3', pose(couvercle({ graine: s + 3 }), s * DEMI), [0, 0.14, 0], { labelAt: [0, (DESSUS + 2) * MM, s < 0 ? 0 : (COUVERCLE.d / 2 - 12) * MM] });
     const a = anse(), p = a.userData.poignee;
     // Anses rabattues vers l'avant, chacune tournée un peu, comme on les laisse.
-    api.part('4', tourne(pose(a, s * DEMI), s < 0 ? 0.36 : 0.26), [0, 0, 0.14], { labelAt: [0.12, p[1] + 0.05, p[2] * 0.75] });
+    api.part('4', tourne(pose(a, s * DEMI), s < 0 ? 0.28 : 0.26), [0, 0, 0.14], { labelAt: [0.12, p[1] + 0.05, p[2] * 0.75] });
   }
   api.part('5', pose(coupee(), DEMI + 3, DESSUS, -2), [0, 0.3, 0], { labelAt: [0, 0.06, R(60) * MM] });
   api.part('6', pose(savon(), DEMI + 3, DESSUS, -2), [0, 0.42, 0], { labelAt: [-0.07, (Y0 + SAVON) * MM, 0.06] });
