@@ -24,7 +24,7 @@ import { installerEtiquettes } from './etiquettes.js';
 import { creerCoupe } from './coupe.js';
 import { creerRetour, nomVue, OPTION_VUE, optionsVue, ouvrirVue, toucheCoupe } from './coupe-commandes.js';
 import { QUIZ } from './quiz.js';
-import { creerLecture } from './lecture.js';
+import { creerLecture, creerRappel } from './lecture.js';
 import { installerCouches } from './couches.js';
 
 /* global __VERSION__, __VERSION_DATE__ */
@@ -171,6 +171,7 @@ function monter(app, id, options, relancer) {
         <p id="etTexte"></p>
         <p class="sm-phase" id="etPhase" aria-live="polite" hidden></p>
         <p class="sm-consigne" id="etConsigne" role="status" hidden><strong>Consigne de sécurité</strong><span id="etConsigneTxt"></span></p>
+        <p class="sm-consigne avant" id="etConsigneAvant" hidden><strong>Rappel</strong><span id="etConsigneAvantTxt"></span></p>
         <p class="sm-attente" id="attente" hidden>Étape <span id="attenteNum"></span> finie : <strong>Suivant</strong> pour continuer.</p>
         <i class="sm-etape-jauge" aria-hidden="true"><b id="etJauge"></b></i>
       </div>
@@ -787,7 +788,6 @@ function monter(app, id, options, relancer) {
           libre: !m.estForage?.() && !(bruit.rotation > 0.15) && !(bruit.treuil > 0.05) && !enMarche,
         });
       }
-      saut = false;
       ph = fil.ligne;
       if (fil.arret !== attendAff) {
         attendAff = fil.arret;
@@ -814,16 +814,17 @@ function monter(app, id, options, relancer) {
     });
   }
 
-  // Consigne de sécurité en cours (machine.consigne(), facultatif) : bandeau dans l'étape.
-  let consigneAff = null, consigneLue = null; // affichée ; dernière lue à voix haute
-  function majConsigne() {
+  // Consigne de sécurité en cours (machine.consigne(), facultatif) : bandeau dans l'étape. Celle qu'elle remplace avant la fin
+  // de sa lecture reste dessous, « Rappel », le temps qui lui manque (lecture.js).
+  const consignes = creerRappel();
+  let consigneLue = null, hautAff = null, basAff = null; // dernière lue à voix haute ; textes à l'écran
+  function majConsigne(dt, saute) {
     const c = (typeof m.consigne === 'function' && m.consigne()) || null;
     if (!c) consigneLue = null;
     else if (c !== consigneLue && voix.actif && !pause && !carteOuverte) { consigneLue = c; voix.consigne(`Consigne de sécurité : ${c}`); }
-    if (c === consigneAff) return;
-    consigneAff = c;
-    $('#etConsigne').hidden = !c;
-    $('#etConsigneTxt').textContent = c || '';
+    const { haut, bas } = consignes.maj(dt, c, { saute, montree: !masquee && !(coupe?.ouvert && coupe.grande), yeux: aide.hidden && panneau.hidden && !carteOuverte });
+    if (haut !== hautAff) { hautAff = haut; $('#etConsigne').hidden = !haut; $('#etConsigneTxt').textContent = haut || ''; }
+    if (bas !== basAff) { basAff = bas; $('#etConsigneAvant').hidden = !bas; $('#etConsigneAvantTxt').textContent = bas || ''; }
   }
   // Ce que dit un personnage (machine.parole(), facultatif) : bulle au-dessus de sa tête, et dite à voix haute quand le
   // son ou la lecture des étapes est en marche.
@@ -935,10 +936,11 @@ function monter(app, id, options, relancer) {
     sons.maj(arret ? silence : bruit, dt, oreille);
     sc.trembler(arret ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
-    const p = reprise && m.progression ? m.progression() : 0;
+    const p = reprise && m.progression ? m.progression() : 0, saute = saut;
     majPhase(dt, p, bruit);
+    saut = false;
     if (vueAuto && (m.etape !== 0 || bruit.rotation > 0.15)) { vueAuto = false; allerVue(m.vues[m.vueDepart]); emettre('vue', { cle: m.vueDepart, auto: true }); }
-    majConsigne();
+    majConsigne(dt, saute);
     majParole();
     direIdee();
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);

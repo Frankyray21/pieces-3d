@@ -132,6 +132,10 @@
 }
 .sm-etape .sm-consigne::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: repeating-linear-gradient(-45deg, #f2c200 0 5px, #16140d 5px 10px); }
 .sm-etape .sm-consigne strong { display: block; margin-bottom: 1px; color: #ffd166; font: 700 14px/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+/* consigne remplacée avant la fin de sa lecture : elle reste sous la nouvelle, plus discrète, le temps qui lui manque */
+.sm-etape .sm-consigne.avant { margin-top: 4px; background: rgba(255, 209, 102, .05); color: #d8caa4; }
+.sm-etape .sm-consigne.avant::before { opacity: .45; }
+.sm-etape .sm-consigne.avant strong { display: inline; margin-right: 6px; }
 /* ce que dit un personnage : bulle au-dessus de sa tête (placée par l'écran à chaque image) ; au-dessus des panneaux
    (z-index 5) : la consigne dite reste lisible les quelques secondes où elle est affichée */
 .sm-parole {
@@ -392,6 +396,8 @@
   .sm-mesures, .sm-mesures.large { left: auto; right: calc(190px + var(--sd)); width: max(180px, calc(100vw - min(340px, 40vw) - 212px - var(--sg) - var(--sd))); }
   .sm-mesures-liste { max-height: calc(100dvh - 122px - var(--sh) - var(--sb)); }
   .sm-etape { max-height: calc(100dvh - 72px - var(--sh) - var(--sb)); overflow-y: auto; }
+  /* deux consignes à la fois : la carte s'élargit (mesures repliées), les deux se lisent sans faire défiler */
+  .sm-sim.tc.tc-compact:not(.avec-coupe):has(.sm-mesures.replie) .sm-etape:has(#etConsigneAvant:not([hidden])) { grid-column: 1 / 3; width: min(100%, 480px); }
   .sm-aide-objectif { display: none; } /* déjà lu au chargement */
   .avec-coupe .sm-mesures-liste { max-height: calc(100dvh - 256px - var(--sh) - var(--sb)); }
   .sm-panneau { left: auto; right: calc(12px + var(--sd)); width: 380px; max-height: calc(100% - 12px); }
