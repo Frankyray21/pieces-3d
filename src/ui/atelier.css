@@ -347,6 +347,21 @@ body.page-open .workspace .resizer { display: none; }
   #stage .proc-bar-actions .tbtn span { display: none; }
 }
 
+/* Fenêtre basse de plus de 900 px (grand téléphone couché, petite fenêtre) : la scène, entre deux colonnes, est trop
+   étroite pour porter la fiche ; en volet bas, elle ne laissait qu'une bande de la machine. La fiche prend la place de la
+   liste des pièces (elle revient quand on la ferme), la machine garde sa partie de la scène sur toute sa hauteur. */
+@media (min-width: 901px) and (max-width: 1400px) and (max-height: 560px) {
+  .workspace:has(> .stage.side-open:not(.proc-on)) { grid-template-columns: var(--rail-w) minmax(0, 1fr); }
+  .workspace:has(> .stage.side-open:not(.proc-on)) > .panel, .workspace:has(> .stage.side-open:not(.proc-on)) > .resizer:last-of-type { display: none; }
+  #stage.side-open:not(.proc-on) .sidepanel {
+    top: 8px; right: 8px; bottom: 8px; left: auto; width: min(var(--side-w), 50% - 8px); height: auto;
+  }
+  /* Fil d'Ariane, outils et dock à gauche de la fiche, qui prend toute la hauteur. */
+  #stage.side-open:not(.proc-on) :is(.tools, .dock) { right: calc(min(var(--side-w), 50% - 8px) + 16px); }
+  #stage.side-open:not(.proc-on) .sysx-crumbs { max-width: calc(50% - 12px); }
+  #stage.side-open:not(.proc-on) .docview { padding-right: calc(min(var(--side-w), 50% - 8px) + 24px); padding-bottom: 16px; }
+}
+
 /* ---------------------------------------------------------------- dock « Atelier » (fonctions de la vue 3D)
    Toutes les fonctions au même endroit : colonne de grands boutons (pictogramme + nom) au bord gauche de la scène,
    sous la barre de la vue ; rangée qui défile en bas sur une scène étroite (téléphone, tablette en portrait). */
