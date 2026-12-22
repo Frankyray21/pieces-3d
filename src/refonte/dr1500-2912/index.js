@@ -7,18 +7,27 @@ import { montage } from '../dr1500-u/boyles.js';
 import { SELLE, SERRE_X, AXE, TREUIL, TABLE } from '../dr1500-u/cotes.js';
 import { peinture, repeindre, pieces, user } from '../_machines/peinture.js';
 import { POSE, poser, dir } from './pose.js';
-import { assise, frame, verin, axeVerin, patte, gousset, patteGalet } from './structure.js';
+import { assise, frame, verin, axeVerin, patte, gousset, patteGalet, matUnite } from './structure.js';
+import { treuil as treuilUnite } from './treuil.js';
+import { fusion } from '../dr1500-u/_outils.js';
 import { place } from './place.js';
 
 // ------------------------------------------------------------------ peintures lues sur les photos
-const ROUGE = () => peinture('rouge-2912', 'red', 0xd1474f, { rust: 0.012, rs: 7, rz: 0.9, re: 0.6, rh: 1, rc: 0.6 });
-const ROSE = () => peinture('rouge-2912-poudre', 'red', 0xc6656b, { rust: 0.015, rs: 7, rz: 0.9, re: 0.6, rh: 1, rc: 0.6 });
-const CARTER = () => peinture('rouge-2912-carter', 'red', 0xb5363f, { rust: 0.008, rs: 8, rz: 0.5, re: 0.4, rh: 1, rc: 0.5 });
+// Rouge franc de la glissière ; tôles du kit et de l'ancrage passées, plus ternes ; l'usure de la vue les écaille aux arêtes.
+const ROUGE = () => peinture('rouge-2912', 'red', 0xc41a1f, null);
+const ROSE = () => peinture('rouge-2912-poudre', 'red', 0xad3a40, null);
+const CARTER = () => peinture('rouge-2912-carter', 'red', 0xa92a30, { rust: 0.006, rs: 8, rz: 0.6, re: 0.5, rh: 0.8, rc: 0.5 });
+const BRUN = () => peinture('brun-2912-fond', 'black', 0x4a3a2c, { rust: 0.3, rs: 5, rz: 0.6, re: 0.5, rh: 1, rc: 0 }, { roughness: 0.9, clearcoat: 0, metalness: 0 });
+const GRAS = () => peinture('noir-2912-graisse', 'black', 0x1b1916, null, { roughness: 0.6, clearcoat: 0.15, metalness: 0 });
+const LAITON = () => peinture('bronze-2912', 'steel', 0x8c7647, null, { roughness: 0.5 });
+const VIS = () => peinture('zinc-2912-vis', 'zinc', 0x6e675c, null, { roughness: 0.68 });
 const GRIS = () => peinture('gris-2912-assise', 'black', 0x646d78, null, { roughness: 0.62, clearcoat: 0.1, metalness: 0 });
 const NOIR = () => peinture('noir-2912-frame', 'black', 0x4a4947, null, { roughness: 0.85, clearcoat: 0, metalness: 0 });
 const TREUILN = () => peinture('noir-2912-treuil', 'black', 0x3a3938, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
 const ENCRASSE = () => peinture('noir-2912-encrasse', 'black', 0x262625, null, { roughness: 0.7, clearcoat: 0.1, metalness: 0 });
 const USE = () => peinture('gris-2912-moteur', 'black', 0x53524f, null, { roughness: 0.8, clearcoat: 0, metalness: 0 });
+/** Boulonnerie jaune et bronzes de la machine neuve : ternis par la graisse et la boue. */
+const ternir = (o) => repeindre(o, { 'dr-zinc-jaune': VIS(), 'dr-bronze': LAITON() });
 /** Repeint tout sauf la boulonnerie zinguée. */
 const toutEn = (o, m, garde = /zinc|bronze|chrome|rubber|ressort/) => { o.traverse((q) => { if (!q.isMesh) return; const f = (x) => (garde.test(x.name) ? x : m); q.material = Array.isArray(q.material) ? q.material.map(f) : f(q.material); }); return o; };
 const decaler = (o, dx, dy = 0, dz = 0) => { for (const q of [o.position, o.userData.basePos]) if (q) { q.x += dx; q.y += dy; q.z += dz; } return o; };
@@ -54,7 +63,8 @@ function deplacer(piece, choix, dx) {
 }
 
 /** Foreuse de l'unité (p. 2), mât basculé. */
-export function P002(api) {
+export function P002(brut) {
+  const api = { ...brut, part: (ref, o, ...x) => brut.part(ref, ternir(o), ...x) };
   const R = ROUGE(), mat = (o) => repeindre(o, { red: R });
   api.part(13, repeindre(frame(), { red: NOIR() }), [0, 0, 0]);
   for (const s of [-1, 1]) {
@@ -63,15 +73,16 @@ export function P002(api) {
     api.part(8, mat(patte(s)), [-0.2, 0, s * 0.4], { noLabel: s > 0 });
   }
   api.part(7, poser('assise', repeindre(user(api.sub('P003', { unite: true }), { graisse: 0.4 }), { red: GRIS() })), dir([0, 0.2, 0]));
-  const treuil = api.sub('P014');
-  for (const p of treuil.children) repeindre(p, { red: p.userData.partRef === '20' ? CARTER() : TREUILN() });
-  const t = new THREE.Group(); t.add(treuil); t.position.set(TREUIL.x, TREUIL.y + POSE.treuil, 0);
-  api.part(14, t, [-0.5, 0, 0]);
+  const tr = treuilUnite(api);
+  for (const p of tr.children[0].children) { repeindre(p, { red: p.userData.partRef === '20' ? CARTER() : TREUILN(), zinc: VIS() }); }
+  tr.position.set(TREUIL.x, TREUIL.y + POSE.treuil, 0);
+  api.part(14, tr, [-0.5, 0, 0]);
   // Mât, plaque d'ancrage, serre-tiges et kit de poulie : glissés avec le mât.
   const m4 = mat(api.sub('P004'));
   for (const p of pieces(m4, 8)) etirer(p, -0.17, -POSE.recul);
-  api.part(5, poser('mat', user(m4, { graisse: 0.6 })), dir([0, 0.5, 0]));
-  api.part(9, poser('mat', repeindre(ancrage(), { red: ROSE() })), dir([0.5, 0.5, 0]));
+  m4.add(fusion(...matUnite({ brun: BRUN(), gras: GRAS() })));
+  api.part(5, poser('mat', user(m4, { graisse: 0.15, frotte: 1 })), dir([0, 0.5, 0]));
+  api.part(9, poser('mat', user(repeindre(ancrage(), { red: ROSE() }), { graisse: 0.1, frotte: 0.6 })), dir([0.5, 0.5, 0]));
   const sel = api.sub('P025'); sel.position.set(SELLE.x, SELLE.y, 0);
   api.part(16, poser('mat', mat(sel)), dir([0.2, 0.8, 0]));
   montage.machine = true;
@@ -81,7 +92,7 @@ export function P002(api) {
   const k = api.sub('P006'); k.scale.z = -1; k.position.x = -POSE.kit;
   // Plaque penchée de 7° de plus vers l'arrière autour de son axe de bascule.
   const kk = new THREE.Group(); { const c = [-3.72 - POSE.kit, 0.9], a = POSE.penche; k.position.set(k.position.x - c[0], -c[1], 0); kk.add(k); kk.position.set(c[0], c[1], 0); kk.rotation.z = a; }
-  api.part(6, poser('mat', repeindre(kk, { red: ROSE() }), repeindre(gousset(), { red: R })), dir([-0.5, 0.5, 0]));
+  api.part(6, poser('mat', user(repeindre(kk, { red: ROSE() }), { frotte: 0.7 }), user(repeindre(gousset(), { red: R }), { frotte: 0.7 })), dir([-0.5, 0.5, 0]));
   api.add(poser('mat', repeindre(patteGalet(), { red: ROSE() }))).name = 'Patte à galet du câble (hors manuel, photos)';
   // Table et tête reculées ; mandrin noir devant le carter, moteur et transmission encrassés derrière.
   // La tête est à l'arrière de la table : oreilles, blocs d'appui et boulons à œil la suivent.
@@ -90,7 +101,7 @@ export function P002(api) {
     if (p.userData.partRef === '7') decaler(p, -POSE.tete);
     if (p.userData.partRef === '1') deplacer(p, (x, y, z) => y > y1 + 0.0005 && x < -0.56 && x > -0.9 && Math.abs(z) < 0.33, -POSE.tete);
   }
-  api.part(3, poser('table', user(tb, { graisse: 0.6 })), dir([0, 0.75, 0]));
+  api.part(3, poser('table', user(tb, { graisse: 0.2, frotte: 1 })), dir([0, 0.75, 0]));
   const h = api.sub('P012');
   for (const p of h.children) {
     if (p.userData.partRef === 'p18') { p.position.x = -0.556; p.rotation.set(0, 0, -Math.PI / 2); toutEn(p, ENCRASSE()); if (p.userData.basePos) p.userData.basePos.copy(p.position); if (p.userData.explode) p.userData.explode.x *= -1; }
@@ -98,7 +109,7 @@ export function P002(api) {
     else repeindre(p, { red: R });
   }
   h.position.set(-POSE.tete, AXE, 0);
-  api.part(2, poser('table', user(h, { graisse: 0.5 })), dir([0, 1.1, 0]));
+  api.part(2, poser('table', user(h, { graisse: 0.3, frotte: 0.6 })), dir([0, 1.1, 0]));
   const io = mat(blocIO()); io.position.x -= POSE.tete;
   api.part(1, poser('table', io), dir([0, 1.45, 0]));
   return { view: { dir: [-0.35, 0.3, -1] } };

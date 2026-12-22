@@ -2,6 +2,7 @@
 // tilt courts, pattes d'extension posées au plancher, gousset du kit de poulie, patte à galet du câble.
 import { S, THREE, PO, MAT, arrondi, rect, tole, pave, fusion, miroirZ, cylE, loft } from '../dr1500-u/_outils.js';
 import { PIVOT } from '../dr1500-u/cotes.js';
+import { prise } from '../_commun/raccords.js';
 import { POSE, PX, PXR, VERIN, PATTE, pt } from './pose.js';
 
 const { at, group } = S;
@@ -101,8 +102,12 @@ export function verin(s) {
   g.push(S.box(0.07, 0.045, 0.04, F, { r: 0.004, pos: [0.085, -0.058, 0] }));
   // Tube d'acier du bloc de valve au haut du fût.
   g.push(S.tube([[0.12, -0.062, 0], [0.15, -0.064, 0], [f - 0.09, -0.062, 0], [f - 0.03, -0.062, 0], [f - 0.018, -0.052, 0], [f - 0.018, -0.044, 0]], 0.0048, 'zinc', { seg: 30, ends: 'none', radial: 8, tension: 0.2 }), at(S.cyl(0.0095, 0.016, 'zinc', { seg: 6 }), [f - 0.018, -0.054, 0]), at(S.cyl(0.0095, 0.016, 'zinc', { axis: 'x', seg: 6 }), [0.126, -0.062, 0]));
-  for (const z of [-0.011, 0.011]) g.push(at(S.cyl(0.0085, 0.012, 'zinc', { axis: 'y', seg: 6 }), [0.085, -0.086, z]));
   return at(group(fusion(...g)), a, [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]);
+}
+/** Les deux orifices du bloc du vérin de tilt, sur sa face tournée vers le treuil (la photo montre les boyaux de ce côté). */
+export function orificeVerin(s, j) {
+  const a = [...VERIN.bas, s * VERIN.z], b = hautVerin(s), t = Math.atan2(b[1] - a[1], b[0] - a[0]), u = 0.067 + j * 0.036, v = -0.058;
+  return prise([a[0] + u * Math.cos(t) - v * Math.sin(t), a[1] + u * Math.sin(t) + v * Math.cos(t), a[2] - s * 0.02], [0, 0, -s]);
 }
 /** Axe du pied du vérin. */
 export const axeVerin = (s) => at(fusion(S.cyl(0.0159, 0.105, 'steel', { axis: 'z', seg: 28 }), at(S.cyl(0.021, 0.007, 'steel', { axis: 'z', seg: 24 }), [0, 0, s * 0.054]), at(S.cyl(0.003, 0.05, 'zinc', { axis: 'y', seg: 8 }), [0, 0, s * -0.048])), [...VERIN.bas, s * VERIN.z]);
@@ -151,4 +156,22 @@ export function teteLevage() {
   g.push(at(S.cyl(0.0058, 0.04, 'steel', { axis: 'z', seg: 14 }), [0, 0.045, 0]), S.lathe([[0, 0], [0.011, 0.003], [0.013, 0.02], [0.009, 0.05], [0, 0.05]], 'darkSteel', { seg: 20 }));
   g.push(at(S.cyl(0.0125, 0.05, 'steel', { axis: 'x', seg: 20 }), [0.05, 0.47, 0]), at(S.cyl(0.018, 0.022, 'zinc', { axis: 'x', seg: 6 }), [0.07, 0.47, 0]), at(S.ring(0.016, 0.009, 0.02, 'zinc', { axis: 'x', seg: 24 }), [0.09, 0.47, 0]));
   return fusion(...g);
+}
+
+/** Compléments du mât lus sur les photos : fond en tôle brune (dessous-glissiere), lumières du flanc, graisse noire des rainures. */
+export function matUnite({ brun, gras }) {
+  const g = [pave(-3.64, -0.27, 0.7885, 0.7945, -0.132, 0.132, brun)], n = 90, x0 = -3.6, x1 = -0.1;
+  for (const s of [-1, 1]) {
+    for (const x of [-0.34, -0.82, -1.44, -1.94, -2.55]) { const m = S.extrude(rect(x - 0.032, 0.922, x + 0.032, 0.944, 0.008), 0.0012, MAT.noirMat); m.position.z = s * 0.2076; g.push(m); }
+    // Cordon de graisse et de boue dans la rainure du bas et sous la semelle du haut : largeur inégale, interrompu.
+    for (const [y, h, d] of [[0.829, 0.013, 1], [1.016, 0.010, -1]]) {
+      const large = (x) => h * Math.max(0, 0.55 + 0.45 * Math.sin(x * 3.1 + s) + 0.4 * Math.sin(x * 9.7 + d) + 0.22 * Math.sin(x * 31 + 2 * s));
+      for (let i = 0; i < n; i++) {
+        const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n, la = large(a), lb = large(b);
+        if (la + lb < 0.004) continue;
+        const m = S.extrude([[a, y], [b, y], [b, y + d * (lb + 0.0005)], [a, y + d * (la + 0.0005)]], 0.0012, gras); m.position.z = s * 0.1988; g.push(m);
+      }
+    }
+  }
+  return g;
 }
