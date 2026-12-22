@@ -53,7 +53,9 @@ export function poserBoyaux(B, liste, cordes, ref) {
     if (h.ref !== ref || !cordes[h.nom]) continue;
     B.add(null, bout(h, 'a').objet, bout(h, 'b').objet);
     // Contre-écrou des passe-cloisons du plancher.
-    for (const q of [h.a, h.b]) if (q.cloison) B.add(null, S.at(S.nut(3.1 * h.r, 0.008, 'zinc'), [q.p.x, q.p.y - 0.004, q.p.z]));
+    for (const q of [h.a, h.b]) if (q.cloison) B.add(null, S.at(S.nut(3.1 * h.r, 0.008, 'zinc'), [q.p.x, q.p.y - Math.sign(q.d.y) * 0.004, q.p.z]));
+    // Rallonge à six pans entre l'orifice b et son coude, là où le coude toucherait la pièce voisine.
+    if (h.rallonge) { const o = S.at(S.nut(2.4 * h.r, h.rallonge + 0.002, 'zinc'), [0, 0, 0]), d = V(h.b.d); o.quaternion.setFromUnitVectors(Y, d); o.position.copy(V(h.b.p)).addScaledVector(d, -h.rallonge / 2); B.add(null, o); }
     const m = gaine(cordes[h.nom], h.r, gaines(h.gaine || 'noir'), { radial: h.r > 0.02 ? 16 : h.r > 0.0125 ? 12 : 9 });
     B.soft(null, m);
     if (h.gaine || h.cable || h.r > 0.02) continue;
