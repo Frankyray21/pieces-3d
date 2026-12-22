@@ -12,7 +12,7 @@
 // (satiné, il prend les reflets : sa courbure se lit), avec les fines traces circulaires laissées par la couronne et
 // l'alésoir (relief seul, fixes sur le roc : elles défilent avec lui).
 import * as THREE from 'three';
-import { TUILE } from './coupe-roc.js';
+import { TUILE, ombreDuVoile, reliefDuVoile } from './coupe-roc.js';
 import { COULEURS_EAU } from './eau-forage.js';
 
 // Dépôt de boue de roc (sludge) au fond du trou, du côté bas, quand la pompe est arrêtée ; l'eau l'emporte quand elle
@@ -64,6 +64,8 @@ export function creerFond(ctx) {
     diffuseColor.rgb *= kFond;
     totalEmissiveRadiance *= kFond;
   }`);
+    // (voile, Transparent : ni relief ni ombre fine, coupe-roc.js)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_maps>', reliefDuVoile).replace('#include <shadowmap_pars_fragment>', ombreDuVoile.pars).replace('#include <lights_fragment_begin>', ombreDuVoile.lampes);
     sh.uniforms.tRaies = uRaies;
     sh.uniforms.uRepRaies = uRepRaies;
     sh.uniforms.uForceRaies = uForceRaies;
@@ -80,7 +82,7 @@ vec4 hParoi(vec2 st) {
 }
 vec2 dHdxy_fwd`));
   };
-  matParoi.customProgramCacheKey = () => 'paroi-raies-saignee-loin';
+  matParoi.customProgramCacheKey = () => 'paroi-raies-saignee-loin-voile';
   relief.preparer(matParoi, creuxParoi, { toujours: true, plancher: PAROI.plancher });
 
   // fond de la saignée : rainures concentriques (relief, 2e jeu de coordonnées) sur le granite ; opaque (le groupe de la

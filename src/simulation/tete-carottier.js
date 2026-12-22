@@ -47,6 +47,7 @@ import { P010, P022, profilLance, DESSOUS_LANCE } from '../models/epiroc-ith/hea
 import { P017, P032, CLIQUET } from '../models/epiroc-ith/overshots.js';
 import { teteVraie, profilLanceVraie } from './tete-vraie.js';
 import { page, forcer } from './tete-etale.js'; // (construction étalée : un « yield » rend la main au navigateur)
+import { placer } from './coupe-places.js';
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
@@ -770,7 +771,7 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
   function mouvements(dt) {
     if (!(dt > 0)) return; // en pause : on garde les pièces qui bougeaient
     horloge += dt;
-    groupe.updateMatrixWorld(true);
+    placer(groupe);
     const axiaux = []; // pièces qui glissent le long de l'axe (regroupées ensuite par vitesse)
     for (const t of etiquettes) {
       if (!visibleDans(t.obj)) { precPos.delete(t.id); continue; }
@@ -1091,7 +1092,7 @@ export function* construireTete({ serie = 'BQ', basse = false } = {}) {
     if (eauT.dort) eauT.dort.visible = !aSec; // (à la surface, tête sèche ; remise ensuite : elle restait cachée jusqu'à la fin de la séquence)
 
     // ---------------- cliquets coupés à l'alésage (plans dans le repère du monde)
-    groupe.updateMatrixWorld(true);
+    placer(groupe);
     for (const [, { local, monde }] of planesCliquet) monde.copy(local).applyMatrix4(ov.matrixWorld);
 
     if (dt > 0) vecu += Math.min(0.1, dtReel ?? dt);
