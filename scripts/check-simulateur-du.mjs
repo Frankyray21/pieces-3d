@@ -86,6 +86,10 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   for (const x of [replier.desc, stationner?.t ?? {}]) verifier(/frein de stationnement[^.]*p\. 177, étape 3/.test(x.fr) && /parking brake[^.]*p\. 177, step 3/.test(x.en), `replier : frein de stationnement nommé avec sa page (« ${x.fr} »)`);
   verifier(stationner?.t.fr.indexOf('frein') < stationner?.t.fr.indexOf('stabilisateurs'), 'replier : le frein vient avant les stabilisateurs (p. 177, étapes 3 et 4)');
   verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 5, 'préparer le poste : les cinq points peuvent être à corriger');
+  // sol et toit vérifiés avant de caler et de dresser le mât (p. 168, 35) : au menu comme au catalogue (simulation.js)
+  const poste = SCENARIOS.find((x) => x.id === 'preparer'), cat = fs.readFileSync(new URL('src/ui/features/simulation.js', R), 'utf8').match(/const SCENARIOS_DU = \[[^;]*\];/)[0];
+  verifier(IDS.indexOf('deplacer') < IDS.indexOf('preparer') && IDS.indexOf('preparer') < IDS.indexOf('mise-en-place') && poste.depart === 'au-trou' && /mât couché, stabilisateurs relevés/.test(poste.desc.fr) && /mast down, outriggers up/.test(poste.desc.en), 'préparer le poste : entre « Déplacer » et « Mettre le mât en place », foreuse au trou, mât couché');
+  verifier(cat.indexOf('Déplacer') < cat.indexOf('préparer le poste') && cat.indexOf('préparer le poste') < cat.indexOf('Mettre le mât en place') && cat.indexOf('Mettre le mât en place') < cat.indexOf('Amorcer'), 'catalogue : les scénarios du simulateur DU dans l’ordre du menu');
   // avertissements en tête des procédures (p. 155, 167, 200, 232) : dits au début, FR/EN, page citée, une phrase ou deux
   for (const [id, p] of [['mise-en-place', 155], ['forer', 232], ['ajouter', 200], ['remonter', 200], ['replier', 155]]) {
     const { avis } = SCENARIOS.find((x) => x.id === id);

@@ -484,6 +484,8 @@ async function demarrer() {
     ctx.quand = new Map(); ctx.seq = 0; ctx.rangees = [];
     const depart = def?.depart || 'transport';
     if (depart === 'transport') poseTransport(CIBLE.x - AXE0.x - 13);
+    // arrivée au trou, mât couché et stabilisateurs relevés (« Préparer le poste de forage »)
+    if (depart === 'au-trou') poseTransport(CIBLE.x - AXE0.x, 'transport', CIBLE.z - AXE0.z);
     // près du trou : écart le long de la galerie (±0,15 m) et sur le côté (0,10 à 0,25 m, d'un côté ou de l'autre),
     // rattrapé par le glissement du mât (Mast Slide, course de −0,267 à +0,495 m) ; angle côte à côte du trou tiré
     // entre 3 et 5° d'un côté ou de l'autre (Swing, p. 171, 4.4.8, étape 3)

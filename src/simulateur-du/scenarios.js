@@ -83,9 +83,9 @@ export const POINTS_INSPECTION = [
     regle: { fr: 'Si un test de freinage échoue : ne pas rouler, prévenir la maintenance.', en: 'If a brake test fails: do not tram, inform maintenance.' } },
 ];
 
-// Préparation du poste, machine en place, avant de forer (p. 167-168 ; p. 33, 35, 187, 218 et 232) : mêmes fiches que
+// Préparation du poste, foreuse arrivée au trou, avant de la caler (p. 167-168 ; p. 33, 35, 187, 218 et 232) : mêmes fiches que
 // l'inspection. Rien de tout cela ne se lit sur la foreuse : la fiche rapporte ce qu'on apprend en vérifiant (l'aide, la
-// barre à écailler, le rapport de sautage, l'accès, le réservoir). Positions dans le repère de la machine (depart 'forage').
+// barre à écailler, le rapport de sautage, l'accès, le réservoir). Positions dans le repère de la machine (depart 'au-trou').
 export const POINTS_PREPARATION = [
   // critique : utilisation interdite sans protection (p. 35) ; auditive et oculaire en permanence au forage (p. 232)
   { id: 'epi', ou: [8.9, 1.75, 1.9], vue: [6.9, 2.0, 0.5], page: 33, critique: true,
@@ -95,7 +95,7 @@ export const POINTS_PREPARATION = [
   // critique : surface mal écaillée ou non soutenue, utilisation interdite (p. 35)
   { id: 'terrain', ou: [6.3, 2.2, 0], vue: [11.3, 1.9, 0.2], page: 168, critique: true,
     t: { fr: 'Terrain : toit, parois et sol', en: 'Ground: back (roof), walls and floor' },
-    ok: { fr: 'Écaillage fait, toit et parois soutenus. Sol ferme et plat sous les stabilisateurs, pas de gros morceaux de roche.', en: 'Scaling done, back and walls supported. Firm, flat floor under the outriggers, no large pieces of rock.' },
+    ok: { fr: 'Écaillage fait, toit et parois soutenus. Sol ferme et plat à la place des stabilisateurs, pas de gros morceaux de roche.', en: 'Scaling done, back and walls supported. Firm, flat floor where the outriggers will stand, no large pieces of rock.' },
     ko: { fr: 'La barre à écailler fait bouger un bloc au toit, au-dessus du poste : l’écaillage n’est pas fini (p. 35).', en: 'The scaling bar moves a block in the back above the work area: scaling is not finished (p. 35).' } },
   // critique : forer dans un trou qui n'a pas explosé occasionne la mort ou de graves blessures (p. 167)
   { id: 'trous-rates', ou: [6.2, 0.25, 0.1], vue: [7.9, 1.8, 1.3], page: 167, critique: true,
@@ -389,10 +389,32 @@ export const SCENARIOS = [
     ],
   },
   {
+    // foreuse arrivée au trou, avant de caler et de dresser le mât : sol et toit vérifiés d'abord (p. 168 : les
+    // stabilisateurs se posent sur un sol ferme ; p. 35), panneaux affichés à l'arrivée (p. 168, 4.4.2). Mêmes fiches que
+    // l'inspection, sur la personne, le terrain et les explosifs (p. 167)
+    id: 'preparer', page: 168, icone: '🦺',
+    titre: e('Préparer le poste de forage', 'Prepare the drilling site'),
+    desc: e('La foreuse est arrivée au trou : mât couché, stabilisateurs relevés. Avant de caler la foreuse et de dresser le mât, vérifier la zone de travail et les protections : ouvrir chaque fiche, lire ce que la vérification a donné, puis dire si c’est en ordre ou à corriger.',
+      'The rig has reached the hole: mast down, outriggers up. Before lowering the outriggers and raising the mast, check the work area and the protective equipment: open each card, read what the check showed, then say whether it is in order or needs fixing.'),
+    depart: 'au-trou', console: 'pret', inspection: true, points: POINTS_PREPARATION, defauts: [1, 2],
+    reponses: { ok: e('En ordre', 'In order'), ko: e('À corriger d’abord', 'Fix first') },
+    etapes: [
+      { t: e('Vérifier les protections, le terrain, les trous ratés, les panneaux et le lubrifiant du marteau (repères ou liste)', 'Check the protective equipment, the ground, misfires, the signs and the hammer lubricant (markers or list)'), ok: (c) => c.insp.faits >= POINTS_PREPARATION.length, page: 168 },
+      { t: e('Rendre la liste : tout est en ordre, ou ce qu’il faut corriger est signalé', 'Hand in the list: everything is in order, or what must be fixed is reported'), ok: (c) => c.insp.rendu, page: 168 },
+    ],
+    fautes: [
+      { id: 'prep-danger', pts: 25, repete: true, critique: true, evt: 'insp-manque', page: 167, si: (c, ev) => !!ev.critique,
+        t: e('Danger pas signalé : ne pas installer la foreuse, ne pas forer (trou raté : p. 167 ; terrain et protections : p. 35)', 'Danger not reported: do not set up the rig, do not drill (misfire: p. 167; ground and protective equipment: p. 35)') },
+      { id: 'prep-oubli', pts: 25, repete: true, evt: 'insp-manque', page: 168, si: (c, ev) => !ev.critique,
+        t: e('Oubli pas signalé : à corriger d’abord', 'Omission not reported: fix it first') },
+      { id: 'insp-faux', pts: 10, repete: true, page: 168, t: e('Point en ordre signalé à corriger', 'Point in order reported as needing a fix'), evt: 'insp-faux' },
+    ],
+  },
+  {
     id: 'mise-en-place', page: 139, icone: '📐',
     titre: e('Mettre le mât en place', 'Set up the mast'),
-    desc: e('La foreuse est près du trou. Abaisser les stabilisateurs, dresser le mât, le pivoter à l’angle côte à côte demandé (Swing), le centrer sur le marquage par le glissement (Mast Slide), amener le pied du mât au sol, puis caler les élindes gauche et droite au sol et au toit.',
-      'The rig is near the hole. Lower the outriggers, stand the mast up, swing it to the requested side-to-side angle (Swing), centre it on the marking with Mast Slide, bring the mast foot to the ground, then set the left and right stingers on the floor and the back (roof).'),
+    desc: e('Sol et toit vérifiés, la foreuse est près du trou. Abaisser les stabilisateurs, dresser le mât, le pivoter à l’angle côte à côte demandé (Swing), le centrer sur le marquage par le glissement (Mast Slide), amener le pied du mât au sol, puis caler les élindes gauche et droite au sol et au toit.',
+      'Ground and back (roof) checked, the rig is near the hole. Lower the outriggers, stand the mast up, swing it to the requested side-to-side angle (Swing), centre it on the marking with Mast Slide, bring the mast foot to the ground, then set the left and right stingers on the floor and the back (roof).'),
     // swingCible : angle côte à côte du trou (rad, signe de roll), tiré à chaque lancement (main.js) : le manuel
     // permet le trou angulaire, position « côte à côte » réglée par le pivotement du mât (p. 171, 4.4.8, étape 3)
     depart: 'sur-cible', console: 'pret', swingCible: 0, avis: AVIS.mat,
@@ -436,26 +458,6 @@ export const SCENARIOS = [
       { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c),
         geste: e('Couche Feed : Dump Up ou Dump Down jusqu’à 90° à l’écran, puis relâcher.', 'Feed layer: Dump Up or Dump Down to 90° on the screen, then release.') },
       VERROU,
-    ],
-  },
-  {
-    // avant de forer (p. 167-168) : mêmes fiches que l'inspection, sur la personne, le terrain et les explosifs
-    id: 'preparer', page: 168, icone: '🦺',
-    titre: e('Préparer le poste de forage', 'Prepare the drilling site'),
-    desc: e('Foreuse en place, rien n’est encore foré. Avant de forer, vérifier la zone de travail et les protections : ouvrir chaque fiche, lire ce que la vérification a donné, puis dire si c’est en ordre ou à corriger.',
-      'Rig in place, nothing drilled yet. Before drilling, check the work area and the protective equipment: open each card, read what the check showed, then say whether it is in order or needs fixing.'),
-    depart: 'forage', console: 'pret', inspection: true, points: POINTS_PREPARATION, defauts: [1, 2],
-    reponses: { ok: e('En ordre', 'In order'), ko: e('À corriger avant de forer', 'Fix before drilling') },
-    etapes: [
-      { t: e('Vérifier les protections, le terrain, les trous ratés, les panneaux et le lubrifiant du marteau (repères ou liste)', 'Check the protective equipment, the ground, misfires, the signs and the hammer lubricant (markers or list)'), ok: (c) => c.insp.faits >= POINTS_PREPARATION.length, page: 168 },
-      { t: e('Rendre la liste : tout est en ordre, ou ce qu’il faut corriger est signalé', 'Hand in the list: everything is in order, or what must be fixed is reported'), ok: (c) => c.insp.rendu, page: 168 },
-    ],
-    fautes: [
-      { id: 'prep-danger', pts: 25, repete: true, critique: true, evt: 'insp-manque', page: 167, si: (c, ev) => !!ev.critique,
-        t: e('Danger pas signalé avant de forer : ne pas forer (trou raté : p. 167 ; terrain et protections : p. 35)', 'Danger not reported before drilling: do not drill (misfire: p. 167; ground and protective equipment: p. 35)') },
-      { id: 'prep-oubli', pts: 25, repete: true, evt: 'insp-manque', page: 168, si: (c, ev) => !ev.critique,
-        t: e('Oubli pas signalé avant de forer : à corriger d’abord', 'Omission not reported before drilling: fix it first') },
-      { id: 'insp-faux', pts: 10, repete: true, page: 168, t: e('Point en ordre signalé à corriger', 'Point in order reported as needing a fix'), evt: 'insp-faux' },
     ],
   },
   {

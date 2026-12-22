@@ -299,7 +299,7 @@ export const GUIDES = {
     parCote('upper-stinger-out', 'stingUp', appuye, { jusqua: J.toit }),
   ],
   preparer: [
-    [{ k: 'insp', texte: e('Ouvrir chaque point : repère orange « ? » ou ligne de la liste. Lire la fiche, puis choisir « En ordre » ou « À corriger avant de forer ».', 'Open each point: orange “?” marker or line of the list. Read the card, then choose “In order” or “Fix before drilling”.') }],
+    [{ k: 'insp', texte: e('Ouvrir chaque point : repère orange « ? » ou ligne de la liste. Lire la fiche, puis choisir « En ordre » ou « À corriger d’abord ».', 'Open each point: orange “?” marker or line of the list. Read the card, then choose “In order” or “Fix first”.') }],
     [UI('#insp-rendre', e('Rendre la liste : bouton « Rendre la liste » du panneau de la mission.', 'Hand in the list: “Hand in the checklist” button in the mission panel.'))],
   ],
   forer: [
