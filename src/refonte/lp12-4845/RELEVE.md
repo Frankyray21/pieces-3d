@@ -18,7 +18,6 @@ de la fiche `docs/unites/lp12-4845.md` et des encombrements relevés autrefois s
 - `tole.js` : tôles chanfreinées (tous les profils extrudés du dossier passent par elle). `soudure.js` : cordons de soudure.
 - `habillage.js` : entoure chaque vue ; étiquette les boyaux (`SANS`), réunit les circuits et préfixe par `lp-` ceux que la légende
   de l'outil Circuits prendrait pour ceux d'une autre machine.
-- `porteur/cuisson.js` : pose l'attribut d'usure plus vite que la vue commune, mêmes valeurs. À reprendre si `viewer/usure.js` change.
 - `porteur/boyaux-formes.js` : gaine de textile plissée et boyaux de la tête.
 - Contrôle : `scripts/audit-raccords.mjs --eq lp12-4845 P001` puis `F001` : 444 bouts sur 444, rien d'autre.
 
