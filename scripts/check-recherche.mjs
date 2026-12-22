@@ -39,7 +39,8 @@ try {
   const indexes = new Map(equipment.filter((e) => !e.unite?.base).map((e) => [e.id, buildIndex(prepare(lis(e.id, 'data.json')))]));
   const pieces = (q) => chercher(q, { indexes, index: equipment, more: { part: 1e6 } }).out.part;
   const toutes = [...indexes.values()].flatMap((ix) => ix.parts);
-  for (const [q, autant] of [['oring', 'o-ring'], ['O ring', 'o-ring'], ['whipcheck', 'whip check'], ['checkvalve', 'check valve'], ['foret', 'bit'], ['trépan', 'bit'], ['taillant', 'bit'], ['collant', 'decal']]) {
+  for (const [q, autant] of [['oring', 'o-ring'], ['O ring', 'o-ring'], ['whipcheck', 'whip check'], ['checkvalve', 'check valve'], ['foret', 'bit'], ['trépan', 'bit'], ['taillant', 'bit'], ['collant', 'decal'],
+    ['n° 55-0200', '55-0200'], ['P/N 55-0200', '55-0200']]) {
     const [a, b] = [q, autant].map((x) => new Set(pieces(x).map((r) => r.e)));
     verifie(a.size > 0 && a.size === b.size && [...a].every((e) => b.has(e)), `« ${q} » : les mêmes pièces que « ${autant} » (${a.size} et ${b.size})`);
   }

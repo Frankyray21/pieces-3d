@@ -159,7 +159,10 @@ function traductions(w, typing = false) {
 
 /** Requête analysée : mots, numéro normalisé, repère demandé. */
 function parse(q) {
-  const raw = fold(q).trim();
+  // « n° 55-0200 », « P/N 55-0200 », « réf 55-0200 » : le numéro seul (cinq chiffres et plus ; « réf 12 » reste un repère).
+  const tel = fold(q).trim();
+  const numero = /^(?:p\s*\/\s*n|n\s*[°º]|no\.?|numero|piece|ref(?:erence)?\.?|#)\s*:?\s*([a-z]{0,5}[\d\s.-].*)$/.exec(tel)?.[1];
+  const raw = numero && numero.replace(/\D/g, '').length >= 5 ? numero : tel;
   const propre = ECRITURES.reduce((t, [de, vers]) => t.replace(de, vers), raw);
   let words = propre.split(/[^a-z0-9#]+/).filter(Boolean);
   let ref = null;
@@ -174,7 +177,7 @@ function parse(q) {
   const last = words.length - 1;
   return {
     raw,
-    qn: normPn(q),
+    qn: normPn(raw),
     pageNum,
     ref,
     // Les mots courts doivent être complets : 2 lettres ou moins (sauf le dernier, en cours de frappe), et 3 lettres au
