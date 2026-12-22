@@ -867,12 +867,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const teinteVerre = (c) => c.clone().lerp(new THREE.Color(0xdfe7ee), 0.55);
   for (const o of [ext, tiges, train, alesoir, couronne, bague, ...joints]) verre.ajouter(o, { miroir: true, rang: 2 });
   for (const T of [TI, TV]) for (const o of [T.tube, T.arrache]) verre.ajouter(o, { miroir: true, rang: 1 });
-  let chargementPieces = null, piecesPretes = false, detruit = false, basCat = null;
+  let chargementPieces = null, travailPieces = null, piecesPretes = false, detruit = false, basCat = null;
   function chargerPieces() {
     if (!chargementPieces) {
       chargementPieces = import('./tete-carottier.js').then(async (mod) => {
         if (detruit) return;
-        const C = mod.piecesCoupe({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.9 });
+        travailPieces = etaler(mod.construirePieces({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.9 }), { attente: 60 }); // (par petits morceaux : elle figeait l'image une seconde)
+        const C = await travailPieces.promesse;
+        if (detruit || !C) return;
         // une pièce : agrandie (diamètres), matières propres (sens des hachures alterné d'une pièce à l'autre), coupée ;
         // creux : relief du creux (relief-coupe.js) des pièces creuses autour de l'axe du trou (raccords, couronne,
         // alésoir, boîtier d'arrache-carotte), comme les tubes simples qu'elles remplacent : occlusion du ciel, et ombre
@@ -933,6 +935,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         if (detruit) return;
         // leurs programmes d'abord, sans arrêter l'image : la coupe continue avec les formes simples (comme pour la vue « Tête »)
         await preparerArrivees(renderer, scene, camera, [[TI.g, tetes[0]], [TV.g, tetes[1]], [overshot, echOv], [carottier, hautEch], [couronne, basEch?.couronne], [alesoir, basEch?.alesoir], [TI.arrache, basEch?.fixes[0]], [TV.arrache, basEch?.fixes[1]]], () => habillerAides(B), () => detruit);
+        if (detruit) return;
+        // leurs formes, envoyées à la carte graphique par petits paquets (17 Mo partaient d'un coup)
+        travailPieces = etaler((function* () { for (const g of [...tetes, echOv, hautEch, ...(basEch ? [basEch.couronne, basEch.alesoir, ...basEch.fixes] : [])]) if (g) yield* envoyerFormes(renderer, g, camera); })(), { attente: 60 });
+        await travailPieces.promesse;
         if (detruit) return;
         [TI, TV].forEach((T, i) => {
           const mats = [];
@@ -1559,11 +1565,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       renderer.localClippingEnabled = true;
       renderer.setOpaqueSort(trierPleines);
       if (ombres) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
+      yield;
       // reflets de l'acier (pièce éclairée floue), et le granite : avant la première image (sinon tout se recompile)
       const pm = new THREE.PMREMGenerator(renderer), salle = new RoomEnvironment();
       scene.environment = pm.fromScene(salle, 0.04).texture;
       arreterContexte = surContexte(toileRendu, vue, contexteRendu);
       scene.environmentIntensity = 0.25;
+      yield;
       // reflets du studio du catalogue (pièces du catalogue, vue « Tête ») préparés tout de suite, avant que pm ne
       // libère ses programmes de flou : ils servent aux deux (rien à recompiler quand les pièces arrivent)
       studioCatalogue(renderer);
@@ -1581,6 +1589,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     lancerProgrammes(renderer, scene, camera);
     yield* envoyerFormes(renderer, scene, camera);
     while (!programmesPrets(renderer)) if (yield ATTENDRE) break;
+    const objets = [];
+    scene.traverse((o) => { if (o.isMesh || o.isLine || o.isPoints) objets.push(o); });
+    for (let i = 0; i < objets.length; i += 8) { prechaufferObjets(renderer, scene, camera, objets.slice(i, i + 8)); yield; }
     prechauffer(renderer, scene, camera);
     dessinable = true;
     repos.reveiller();
@@ -2357,6 +2368,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!fine && repos.dort(enMarche)) return;
     if (fine || (nettete.on && !repos.auRepos)) {
       voilePret = voile.hidden && copierToile(); // (changer de taille vide la toile : son image, gardée pour un fondu)
+      if (!fine) nettete.lacher(repos.seul);
       nettete.on = !!fine; renderer.setPixelRatio(fine || finesse.etat.finesse); tContours = 0;
     }
     if (seq?.pause) f = { ...f, ...(trouPause ||= { profondeur: f.profondeur, tiges: f.tiges }) }; else trouPause = null; // (la foreuse cachée derrière tourne encore : son trou ne réveille pas la vue)
@@ -3417,7 +3429,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     nomTige,
     detruire() {
       detruit = true;
-      travailTete?.arreter(); travailOuverture?.arreter();
+      travailTete?.arreter(); travailPieces?.arreter(); travailOuverture?.arreter();
       arreterContexte?.(); repos.detruire(); finesse.detruire();
       eauFond.liberer(); eauDort.geometry.dispose(); eauDort.material.dispose(); filEau.liberer();
       ro?.disconnect();

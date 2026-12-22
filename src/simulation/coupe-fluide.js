@@ -20,7 +20,7 @@ const GESTES = ['pointerdown', 'pointerup', 'pointercancel', 'wheel', 'touchstar
  * lumières) est relu et comparé à celui de l'image à l'écran, quoi qui l'ait changé. surRepos(on) : début et fin du repos.
  */
 export function creerRepos(surRepos = () => {}) {
-  let tReveil = performance.now(), tRepere = 0, tRelu = 0, tVu = 0, tGeste = -1e9, au = false, force = false;
+  let tReveil = performance.now(), tRepere = 0, tRelu = 0, tVu = 0, tGeste = -1e9, au = false, force = false, seul = false;
   let T = new Float64Array(16384), R = new Float64Array(16384), n = 0, nR = -1;
   // réglages en temps réel, même en pause (flèches qui coulent) : arrêtés pendant le repos, sinon chaque image du filet les ferait sauter
   const reels = new Map(); // réglage → sa valeur sur l'image à l'écran
@@ -31,7 +31,7 @@ export function creerRepos(surRepos = () => {}) {
     if (on) for (const u of reels.keys()) reels.set(u, u.value); else arreterReels();
     surRepos(on);
   };
-  const reveiller = () => { tReveil = performance.now(); nR = -1; dormir(false); };
+  const reveiller = () => { tReveil = performance.now(); nR = -1; seul = false; dormir(false); };
   const surGeste = () => { tGeste = performance.now(); reveiller(); };
   const surPointeur = (ev) => { if (ev.buttons || ev.pointerType === 'touch') surGeste(); }; // (survol seul : rien ne change dans la vue)
   for (const g of GESTES) window.addEventListener(g, surGeste, { capture: true, passive: true });
@@ -116,7 +116,7 @@ export function creerRepos(surRepos = () => {}) {
       const meme = pareil();
       if (au && meme && t - tVu < (nette ? REPOS.filetNet : REPOS.filet)) return false;
       if (!meme) { // il bouge encore : ce relevé sert de repère ; au repos, il réveille la coupe
-        if (au) reveiller();
+        if (au) { reveiller(); seul = true; }
         [T, R] = [R, T]; nR = n; tRepere = t;
       } else if (au) arreterReels(); else dormir(true); // deux relevés pareils à un quart de seconde : cette image-ci, puis plus rien
       tVu = tRelu = t;
@@ -125,6 +125,8 @@ export function creerRepos(surRepos = () => {}) {
     /** Une commande à la main vient d'arriver (glisser, molette, clavier) : la vue doit suivre la main. */
     get geste() { return performance.now() - tGeste < 400; },
     get auRepos() { return au; },
+    /** Réveillé sans commande : l'image montrée au repos n'était plus la bonne. */
+    get seul() { return seul; },
     /** Dessine sans arrêt, même en pause (on), ou reprend la règle (off) : essais, mesures. */
     toujours(on = true) { force = !!on; reveiller(); return force; },
     /** Chaque commande de l'objet donné (window.__sim.coupe) réveille la coupe. maj : appelée à chaque image. */
@@ -220,7 +222,7 @@ const NET = { vite: 22, lente: 120, fois: 2, pixels: 8.3e6, gain: 1.1 };
  * hachures et flèches gardent leur largeur (réglés en pixels de la page). ecran : pixels de l'écran par pixel de la page ; leger : téléphone.
  */
 export function creerNettete({ ecran, leger }) {
-  let tPrec = 0, moy = NaN, forcee = null, interdite = false;
+  let tPrec = 0, moy = NaN, forcee = null, interdite = false, ratees = 0;
   return {
     on: false, // l'image à l'écran est la nette
     /** Au début de chaque image ; compte : la coupe bouge, le temps écoulé mesure sa vitesse. */
@@ -237,6 +239,8 @@ export function creerNettete({ ecran, leger }) {
     },
     /** true : toujours ; false : jamais ; null : selon la vitesse (essais). */
     forcer(v = null) { forcee = v; return v; },
+    /** Fin de l'image nette ; seul : la vue s'est réveillée d'elle-même. Deux fois de suite : plus d'image nette, sinon la finesse changerait sans arrêt. */
+    lacher(seul) { ratees = seul ? ratees + 1 : 0; if (ratees > 1) interdite = true; },
     /** Carte graphique perdue une fois : plus d'image nette. */
     interdire() { interdite = true; },
     get etat() { return { nette: this.on, moyenne: Math.round(moy), forcee, interdite }; },

@@ -1620,7 +1620,9 @@ function basCarottier(modele, parRef, boite, P, Z) {
  * raccord de verrouillage, où les verrous s'ouvrent ; null si seules) } ;
  * chaque tête donne aussi chemin : le chemin de l'eau dans la tête posée (cheminTete, x au-dessus du bas du bouchon).
  */
-export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}) {
+export function piecesCoupe(options) { const g = construirePieces(options); let r; do r = g.next(); while (!r.done); return r.value; }
+/** Les mêmes, par petits morceaux (générateur) : la coupe les construit sans figer l'image (etaler, tete-etale.js). */
+export function* construirePieces({ serie = 'BQ', qualite = 0.6, seules = false } = {}) {
   const P = PAGES[serie] || PAGES.BQ;
   const Z = SIZES[P.taille];
   const D = Z.D, dO = P.d, rodI = Z.rod[1] / 2;
@@ -1630,6 +1632,8 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
   // tête et overshot en formes fines (tete-formes.js) ; la foreuse et le bas du carottier gardent celles du catalogue
   const V = seules ? null : teteVraie(P.taille); // tête aux cotes des planches (tete-vraie.js) ; la foreuse garde celle du catalogue
   if (V) Object.assign(builders, modelesFins({ [P.tete]: V.construire, P017, P032 }, qualite));
+  const pageTete = builders[P.tete];
+  if (!seules) for (const id of [P.tete, P.overshot]) builders[id] = yield* page({ ...builders }, id, qualite); // (pièce par pièce, d'avance)
   let tete1, ov, bague = null, bas = null, lgLc = 0.2;
   if (seules) {
     tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
@@ -1656,7 +1660,9 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     }
   }
   // tube vide : une deuxième tête, seule
-  const tete2 = buildProcedural(builders, tete1.name, { quality: qualite }).root;
+  yield;
+  const tete2 = buildProcedural(seules ? builders : { [P.tete]: yield* page({ [P.tete]: pageTete }, P.tete, qualite) }, tete1.name, { quality: qualite }).root;
+  yield;
 
   let A = null, xPivotV = 0; // angles et axe des verrous (les mêmes pour les deux têtes)
   // verrous ouverts : dans le logement sous le raccord de verrouillage (bec au rayon du fond de la boîte du raccord

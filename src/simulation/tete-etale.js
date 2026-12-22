@@ -4,6 +4,7 @@
 //  - forcer, page : calcule ces formes une par une ; un « yield » rend la main entre deux ;
 //  - etaler : fait avancer un générateur par petites tranches, quand le navigateur est libre ; finir() le termine d'un coup.
 import * as THREE from 'three';
+import { setQuality } from '../viewer/shapes.js';
 
 const VIDE = new THREE.BufferGeometry(), differes = new WeakMap(); // (maillage → ce qui fait sa forme)
 /** Maillage dont la forme sera faite par faire() à la première lecture (ou remplacée, si on lui en donne une avant). */
@@ -14,20 +15,23 @@ export function differer(matiere, faire) {
   Object.defineProperty(m, 'geometry', { configurable: true, enumerable: true, get() { fixer(faire()); return m.geometry; }, set: fixer });
   return m;
 }
-/** Calcule les formes encore à faire sous racine, une par une (faire.partie : une grosse forme, partie par partie). */
-export function* forcer(racine) {
+/** faire() avec la finesse q des formes du catalogue (comme buildProcedural), rétablie après. */
+function sous(q, faire) { if (!(q < 1)) return faire(); const avant = setQuality(q); try { return faire(); } finally { setQuality(avant); } }
+/** Calcule les formes encore à faire sous racine, une par une (faire.partie : une grosse forme, partie par partie) ; q : finesse des formes. */
+export function* forcer(racine, q = 1) {
   const l = [];
   racine.traverse((o) => { if (differes.has(o)) l.push(o); });
-  for (const m of l) { while (differes.get(m)?.partie?.()) yield; if (differes.has(m)) yield m.geometry; }
+  const partie = (m) => sous(q, () => differes.get(m)?.partie?.());
+  for (const m of l) { while (partie(m)) yield; if (differes.has(m)) yield sous(q, () => m.geometry); }
 }
 /** Une page du catalogue construite pièce par pièce. Rend un constructeur (comme ceux du catalogue) qui repose d'un coup les pièces
- *  déjà faites : à donner à buildProcedural à la place de la page. */
-export function* page(modeles, id) {
+ *  déjà faites (une seule fois) : à donner à buildProcedural à la place de la page. q : finesse des formes. */
+export function* page(modeles, id, q = 1) {
   const racine = new THREE.Group(), poses = [];
   const poser = (quoi) => (...a) => { const o = a[quoi === 'part' ? 1 : 0]; poses.push([quoi, a]); racine.add(o); return o; };
-  const meta = modeles[id]({ THREE, part: poser('part'), add: poser('add') }, {});
+  const meta = sous(q, () => modeles[id]({ THREE, part: poser('part'), add: poser('add') }, {}));
   yield;
-  yield* forcer(racine);
+  yield* forcer(racine, q);
   return (api) => { for (const [quoi, a] of poses) api[quoi](...a); return meta; };
 }
 
