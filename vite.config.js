@@ -17,8 +17,8 @@ function dateVersion() {
 
 // Hors ligne : écrit dist/sw.js (source src/hors-ligne/service-worker.js) avec la liste des fichiers gardés sur
 // l'appareil : la page, son code, ses styles et ses polices, la liste des équipements et, pour chaque équipement de la vitrine
-// (foreuses DD et ITH, compresseurs) et chaque unité réelle du registre, son image, ses données (.json) et son modèle
-// 3D (.glb, .bin ; rien pour une machine refaite à neuf, src/refonte : elle est dans le code).
+// (foreuses DD et ITH, compresseurs) et chaque unité réelle du registre, son image, ses données (.json), les images de sa
+// prise en main et son modèle 3D (.glb, .bin ; rien pour une machine refaite à neuf, src/refonte : elle est dans le code).
 // Écrit aussi dist/manuels.json : ce qui se garde sur demande, une machine à la fois (src/hors-ligne/manuels.js), soit
 // les pages de ses manuels et les maillages du modèle CAO (21 Mo) : { machines: { <id>: { pages, octets, dossiers:
 // { pages: « P001.webp:<empreinte> P002.webp:… » } } } }.
@@ -57,6 +57,7 @@ function horsLigne(numero) {
         const refaite = existsSync(resolve(RACINE, 'src/refonte', id, 'index.js'));
         publics.push(
           ...dossier(`equipment/${id}`, refaite ? /(\.json|^vitrine\.webp|^thumbnail\.webp)$/ : /(\.json|\.glb|^vitrine\.webp|^thumbnail\.webp)$/),
+          ...dossier(`equipment/${id}/prise-en-main`, /\.webp$/),
           ...(refaite ? [] : dossier(`equipment/${id}/stl`, /\.bin$/)),
         );
         const m = { pages: 0, octets: 0, dossiers: {} };
