@@ -39,7 +39,7 @@
   ],
   [
    "Rendu",
-   "Machine neuve et un peu sale : peinture intacte, voile de poussière sur les dessus, boue au bas des roues et du châssis, dépôts au plancher contre les rives et les pièces"
+   "Machine neuve et un peu sale : peinture intacte, boue séchée au bas des roues et du châssis, dépôts au plancher dans l'angle des rives et au pied des pièces, huile sous le bloc"
   ],
   [
    "Simulation (choix à confirmer)",
@@ -203,7 +203,7 @@
      1,
      "ADMISSION D'AIR (DÉTAIL A)",
      {
-      "note": "Filtre et réducteur fixés sur la plaque de 14 5/16 po (4 trous Ø 0,3437). Le boyau d'admission annelé passe au-dessus du moteur et rejoint la tubulure du bloc (trajet supposé). Source : FRAME/35290000.pdf (détail A). Sans plan de détail : position et volume relevés, forme supposée.",
+      "note": "Filtre et réducteur fixés sur la plaque de 14 5/16 po (4 trous Ø 0,3437). Le boyau d'admission annelé remonte en crosse courte, passe au-dessus du moteur et rejoint la tubulure du bloc (trajet supposé). Source : FRAME/35290000.pdf (détail A). Sans plan de détail : position et volume relevés, forme supposée.",
       "pnText": "Adapteur 45° 4546S, connecteur 8346-202"
      }
     ],
@@ -213,7 +213,7 @@
      1,
      "ESSIEU ASSEMBLÉ",
      {
-      "note": "Arbre soudé de 56 1/8 po. Le diamètre des roues (27 po) est estimé : le plan de la roue 3115010 n'est pas dans le dossier. Matière : Shaft 3110110-10, roues 3115010 (x2), hubs 35270204-2 (x2). Poids : 1155,8 lb. Source : ESSIEUX ASSEMBLER/3110110-ASS.pdf. Sans plan de détail : position et volume relevés, forme supposée.",
+      "note": "Arbre soudé de 56 1/8 po d'un bout à l'autre. Avec un hors tout de 57 po, les roues logent sous le plancher, entre le ventre et les rives ; voie (46 1/2 po) et largeur des pneus (7 po) déduites. Le diamètre des roues (27 po) est estimé : le plan de la roue 3115010 n'est pas dans le dossier. Matière : Shaft 3110110-10, roues 3115010 (x2), hubs 35270204-2 (x2). Poids : 1155,8 lb. Source : ESSIEUX ASSEMBLER/3110110-ASS.pdf. Sans plan de détail : position et volume relevés, forme supposée.",
       "pnText": "3110110-ASS"
      }
     ],

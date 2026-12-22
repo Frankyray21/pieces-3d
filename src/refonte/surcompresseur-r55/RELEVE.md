@@ -40,3 +40,10 @@ Bloc de distribution : la vue de côté F03 montre six orifices ; bouchons filet
   contour sont de F03 et F05, le reste est supposé.
 - Boîtier de commande : étiquette « Danger 1000 V » (tension écrite, F03), larmier et panneaux de côté vissés supposés.
 - Cylindre d'admission : cordons en long supposés.
+
+## Ronde 2, tour 2 (22 décembre 2026)
+
+- Saleté et cordons : comme le compresseur (`_r55/lot.js`). Plancher : tôle peinte franche, dépôts dans les angles seulement.
+- Cylindres : fonte un peu plus claire que le carter, ailettes plus espacées, fût sombre, pour lire le V ; teinte supposée.
+- Ouïes du boîtier : lames embouties à rebord, bouts fermés, ouvertes d'un seul côté ; nombre et place d'après F03, profil supposé.
+- Tuyaux galvanisés : coudes filetés à collets et filets apparents (`coude`, `ligneFiletee`) au lieu de tubes cintrés.

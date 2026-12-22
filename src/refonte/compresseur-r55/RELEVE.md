@@ -49,3 +49,15 @@ ne les prenne plus pour des boyaux.
   du châssis, dépôts du plancher contre les rives et au pied des pièces, passage plus clair, huile sur le bloc. Vérifié en cliché.
 - Bloc : cylindres plus gros, ailettes plus espacées sur un fût sombre, collecteurs à 14,1 po de l'axe : supposé.
 - Cordons : coins des rives et des ceintures, ceintures aux montants, bouts des poutres : place logique, non relevée sur plan.
+
+## Ronde 2, tour 2 (22 décembre 2026)
+
+- Roues : le modèle portait les pneus à 74 1/2 po de large. Les cotes écrites ne le permettent pas (hors tout 57, structure
+  56 3/4, arbre d'essieu 56 1/8 d'un bout à l'autre) : les roues logent donc sous le plancher, entre le ventre (38) et les
+  rives (55), comme au surcompresseur. Déduits : voie 46 1/2, pneu de 7 po de large, aile basse des rives coupée au droit des
+  roues. Le chapeau de moyeu finit à 28 1/16 de l'axe, au bout de l'arbre. Les cotes ne se contredisent plus.
+- Admission : réducteur et coude remontés, crosse à 6 po du plancher, rayon de cintrage de l'audit respecté ; trajet toujours supposé.
+- Câble du solénoïde : colliers vissés sous l'aile de la poutre de côté (ils étaient 1 po à côté, dans le vide).
+- Saleté : plus de voile de poussière ; boue franche au bas des rives (`hauteurChassis`), dépôts en relief dans les angles du
+  plancher et au pied des pièces (`Lot.depot`, `Lot.pied`), huile en coulures et en flaques sous le bloc. Emplacements supposés.
+- Cordons : vagues couchées, largeur un peu inégale (`Lot.soude`) ; grain de fonte plus marqué sur le bloc et le moteur.

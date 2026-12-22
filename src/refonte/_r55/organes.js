@@ -296,6 +296,23 @@ export function manchon(L, r, axis, x, y, z, long = 2) {
   prof.push([0, long / 2 + 0.9]);
   L.t('acier', prof, axis, x, y, z, 24);
 }
+/** Coude fileté en fonte malléable galvanisée au point p, entre les directions a et b (vers les tuyaux) ; r : rayon du tuyau. */
+export function coude(L, p, a, b, r) {
+  const P = new THREE.Vector3(...p), A = new THREE.Vector3(...a).normalize(), B = new THREE.Vector3(...b).normalize(), l = r * 2.1;
+  const q = (d, k) => P.clone().addScaledVector(d, k).toArray();
+  L.tuyau('galva', [q(A, l), p, q(B, l)], r * 1.3, r * 1.55, 24);
+  for (const d of [A, B]) L._oriente(P, P.clone().add(d), () => {
+    L.t('galva', [[r * 0.9, l * 0.66], [r * 1.3, l * 0.66], [r * 1.56, l * 0.74], [r * 1.6, l * 0.8], [r * 1.6, l * 1.14], [r * 1.52, l * 1.2], [r * 0.95, l * 1.2]], 'y', 0, 0, 0, 32);
+    const f = [[r * 0.9, l * 1.18]]; for (let k = 0; k <= 8; k++) f.push([r * (k % 2 ? 1.0 : 1.055), l * 1.2 + k * r * 0.07]); f.push([r * 0.9, l * 1.2 + r * 0.58]);
+    L.t('acier', f, 'y', 0, 0, 0, 24);                                       // filets apparents
+  });
+}
+/** Ligne de tuyaux filetés : tuyaux droits, un coude vissé à chaque angle. */
+export function ligneFiletee(L, pts, r) {
+  const P = pts.map((p) => new THREE.Vector3(...p));
+  for (let i = 1; i < P.length; i++) L.tuyau('galva', [P[i - 1].toArray(), P[i].toArray()], r, 1, 24);
+  for (let i = 1; i < P.length - 1; i++) coude(L, pts[i], P[i - 1].clone().sub(P[i]).toArray(), P[i + 1].clone().sub(P[i]).toArray(), r);
+}
 /** Filtre d'air comprimé : tête, bague, cuve et purge ; passage selon X, origine au centre de la tête. */
 export function filtre(L, { tete = 'jaune', cuve: mc = 'alu', r = 1.85, h = 12, marque = null }) {
   L.b(tete, r * 2.7, 3.2, r * 2.5, 0, 0, 0, 0.55);
