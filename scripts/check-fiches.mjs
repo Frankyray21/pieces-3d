@@ -207,6 +207,13 @@ for (const eq of avec('donnees')) {
   verifie(filtres.length === 12 && !muets.length && !inconnus.length, `cubex-mri-5200 : ${filtres.length} filtres, chacun dit quand le changer ou le vérifier (ou que la fiche ne le dit pas), numéros du manuel${muets.length ? ` ; sans consigne : ${muets.join(', ')}` : ''}${inconnus.length ? ` ; numéro inconnu : ${inconnus.join(', ')}` : ''}`);
 }
 
+// ---------------------------------------------------------------- avant d'ouvrir un filtre (Cubex 5200) : le mât s'appuie foreuse en marche
+{
+  const n = lire('cubex-mri-5200', 'entretien').note.find((t) => /Avant d'ouvrir un filtre/.test(t)) || '';
+  const rangs = ['tiges sorties du trou, mât appuyé, tables ouvertes', 'arrêt à la console', 'cadenassé', 'essai de démarrage', 'Vider', 'bouger chaque levier'].map((m) => n.indexOf(m));
+  verifie(n.startsWith("Avant d'arrêter : ") && rangs.every((r, i) => r > (i ? rangs[i - 1] : 0)), 'cubex-mri-5200 : tiges sorties, mât appuyé et tables ouvertes viennent avant l\'arrêt et le cadenassage');
+}
+
 // ---------------------------------------------------------------- prise en main du DU311 (console ERIS) : missions rejouées
 {
   const d = lire('du311-std', 'prise-en-main');
