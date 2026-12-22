@@ -114,7 +114,7 @@ function profil(h, entier) {
 }
 
 /** Repères 1, 2 et 11 : seau entier, renfort et bossage des pivots, étiquette. */
-function seau(cle, { usee = true, graine = 1, phase = 0 } = {}) {
+function seau(cle, { usee = true, graine = 1, phase = 0, angle = 0 } = {}) {
   const P = profil(SEAU.haut, true), M = blanc(usee ? (graine % 2 ? 'a' : 'b') : 'huile', usee ? 100 + graine * 10 : 400, usee ? -0.05 : -0.45);
   const h = P.map(([r, y]) => [r, y, Math.min(0.999, y / 400 + (r < 1 ? 0.03 : 0))]);
   const interieur = P.findIndex(([r, y], i) => i > 30 && y >= SEAU.haut - 0.01 && r < R(SEAU.haut)); // passage au dedans
@@ -137,7 +137,7 @@ function seau(cle, { usee = true, graine = 1, phase = 0 } = {}) {
     if (s < 0) b.rotation.y = Math.PI;
     g.add(b);
   }
-  const e = etiquette(cle, usee); g.add(e);
+  const e = etiquette(cle, usee); e.rotation.y = angle; g.add(e); // l'étiquette peut être ailleurs qu'entre les pivots
   g.userData.hasInterior = true;
   return g;
 }
@@ -266,13 +266,13 @@ function guenille() {
 const pose = (o, x, y = 0, z = 0) => { o.position.set(x * MM, y * MM, z * MM); return o; };
 export function P01(api) {
   const tourne = (o, a) => { o.rotation.y = a; return o; };
-  api.part('1', tourne(pose(seau('savon', { graine: 1 }), -DEMI), 0.2), [0, 0, 0], { labelAt: [-R(150) * MM, 0.15, 0] });
+  api.part('1', tourne(pose(seau('savon', { graine: 1 }), -DEMI), 0.36), [0, 0, 0], { labelAt: [-R(150) * MM, 0.15, 0] });
   api.part('2', tourne(pose(seau('degraisseur', { graine: 2, phase: 0.4 }), DEMI), 0.26), [0, 0, 0], { labelAt: [R(150) * MM, 0.15, 0] });
   for (const s of [-1, 1]) {
     api.part('3', pose(couvercle({ graine: s + 3 }), s * DEMI), [0, 0.14, 0], { labelAt: [0, (DESSUS + 2) * MM, s < 0 ? 0 : (COUVERCLE.d / 2 - 12) * MM] });
     const a = anse(), p = a.userData.poignee;
     // Anses rabattues vers l'avant, chacune tournée un peu, comme on les laisse.
-    api.part('4', tourne(pose(a, s * DEMI), s < 0 ? 0.2 : 0.26), [0, 0, 0.14], { labelAt: [0.12, p[1] + 0.05, p[2] * 0.75] });
+    api.part('4', tourne(pose(a, s * DEMI), s < 0 ? 0.36 : 0.26), [0, 0, 0.14], { labelAt: [0.12, p[1] + 0.05, p[2] * 0.75] });
   }
   api.part('5', pose(coupee(), DEMI + 3, DESSUS, -2), [0, 0.3, 0], { labelAt: [0, 0.06, R(60) * MM] });
   api.part('6', pose(savon(), DEMI + 3, DESSUS, -2), [0, 0.42, 0], { labelAt: [-0.07, (Y0 + SAVON) * MM, 0.06] });
@@ -282,7 +282,7 @@ export function P01(api) {
 
 /** Demande du client : bac de rétention avec au plus 5 chaudières d'huile ; 3 au fond, 2 devant, en quinconce. */
 export function places() {
-  const pas = COUVERCLE.d + 4, dz = Math.sqrt(pas * pas - (pas / 2) ** 2) / 2;
+  const pas = 326, dz = Math.sqrt(pas * pas - (pas / 2) ** 2) / 2;
   return [[-pas, -dz], [0, -dz], [pas, -dz], [-pas / 2, dz], [pas / 2, dz]];
 }
 export function P02(api) {
@@ -291,12 +291,14 @@ export function P02(api) {
   api.part('9', caillebotis(), [0, 0.12, 0], { labelAt: [(-CAILLEBOTIS.L / 2 + 30) * MM, y0 * MM, 0.2] });
   api.part('10', affiche(), [0, 0, 0.1], { labelAt: [0.15, 0.122, HORS_TOUT.P / 2 * MM] });
   places().forEach(([x, z], i) => {
-    const s = pose(seau('huile', { usee: false, phase: i * 0.21 }), x, y0, z), lacet = 0.36 + [0.06, -0.04, -0.12, 0.05, -0.09][i];
-    s.rotation.y = lacet;
-    api.part('11', s, [0, 0.25, 0], { labelAt: [0, 0.15, R(150) * MM] });
+    // Étiquette vers l'observateur ; anse rabattue dans un creux entre les voisines (jeu contrôlé : 4 mm au moins).
+    const vers = 0.36 + [0.06, -0.04, -0.12, 0.05, -0.09][i], tour = [215, 290, 145, 330, 30][i] * Math.PI / 180;
+    const s = pose(seau('huile', { usee: false, phase: i * 0.21, angle: vers - tour }), x, y0, z);
+    s.rotation.y = tour;
+    api.part('11', s, [0, 0.25, 0], { labelAt: [Math.sin(vers - tour) * R(150) * MM, 0.15, Math.cos(vers - tour) * R(150) * MM] });
     api.part('3', pose(couvercle({ usee: false, graine: i }), x, y0, z), [0, 0.4, 0], { labelAt: [0, DESSUS * MM, 0] });
     const a = pose(anse(), x, y0, z), p = a.userData.poignee;
-    a.rotation.y = lacet + (z < 0 ? Math.PI : 0);
+    a.rotation.y = tour;
     api.part('4', a, [0, 0.25, z < 0 ? -0.1 : 0.1], { labelAt: p });
   });
   return { view: { dir: [0.4, 0.55, 0.75], section: { axis: 'z', pos: 0.5 } } };

@@ -10,3 +10,5 @@
   sur papier vert pâle à bandeau et fruit orange (photo), huile (aucune photo). Placées sous la poignée pour rester lisibles.
 - **P02**, demande du client : bac de rétention, 5 chaudières d'huile au plus ; bac, caillebotis et affiche de
   `bac-retention-100l` refait. Les seaux d'huile sont presque propres.
+- **P02, placement** : entraxe de 326 mm (au lieu de 315), anses tournées dans les creux du quinconce : aucune ne touche une
+  chaudière voisine (jeu calculé : 4,9 mm au plus serré).
