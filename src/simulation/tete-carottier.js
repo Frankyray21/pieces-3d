@@ -997,7 +997,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     // sur place (desserré, puis resserré)
     const R_ = e.reglage, rg = R_?.tete ? R_.reglage : 0;
     gBas.position.x = dz - rg;
-    tournerAxe(broche, R_?.tete ? -R_.tours * 2 * Math.PI : 0, -rg);
+    tournerAxe(broche, (-rg / PAS_ECROU) * 2 * Math.PI, -rg); // (même filet que le contre-écrou)
     tournerAxe(ecrouBas, 0, -rg);
     tournerAxe(ecrou, R_?.tete ? -R_.ecrou * 2.5 * Math.PI : 0, R_?.tete ? -R_.ecrou * 1.25 * PAS_ECROU : 0); // 1 tour 1/4 (valeur non validée) : il s'éloigne du corps, vers la couronne
     gLance.position.x = glisse;

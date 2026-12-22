@@ -181,7 +181,7 @@ const ICONE_RALENTI = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidd
 //    on resserre l'écrou ;
 // 3) retour au fond, de tout près : « roc tendre et friable » : l'écart est plus petit (0:52). Coupures : ECART_U.
 const REGLAGE_BROCHE = 0.004; // m : course de la broche montrée dans la tête (valeur non validée)
-const PAS_BROCHE = 0.002; // m par tour : pas du filet de la broche (valeur non validée)
+const PAS_BROCHE = 0.00282; // m par tour : pas du filet de la broche, celui du contre-écrou (tete-carottier.js PAS_ECROU : 7/8-9 UNC en B ; valeur non validée)
 // distance de la caméra (soit la largeur vue) aux trois cadrages du bas du carottier : de loin, de côté sur tout le bas,
 // de tout près sur l'écart (valeurs non validées, à l'œil ; BQ, × K_TROU en NQ)
 const D_ECART = [0.34, 0.3, 0.075]; // (bas du carottier allongé ×7, vraies proportions : cadrages plus larges)
