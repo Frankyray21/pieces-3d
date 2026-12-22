@@ -211,7 +211,7 @@ export function creerMiseEnPage() {
     // zone d'action nouvelle (cause d'alarme, liste d'inspection, alerte, bouton de l'étape : zone vérifiée, vanne,
     // signalement) : panneau déplié, zone montrée
     const extra = $('#m-extra').firstElementChild;
-    const cle = !extra ? '' : /^m-(zone|vanne|signaler|corriger|cadenas|purger|retirer)\b/.test(extra.id) ? `#${extra.id}`
+    const cle = !extra ? '' : /^m-(zone|vanne|signaler|corriger|cadenas|purger|retirer|feu-viser|feu-signaler)\b/.test(extra.id) ? `#${extra.id}`
       : /\b(diag|insp-liste|alerte)\b/.test(extra.className) ? extra.className : '';
     // question de la cause d'alarme : en paysage sur téléphone, le panneau descend alors sur la console (sim.css)
     m.classList.toggle('action', /\bdiag\b/.test(cle));

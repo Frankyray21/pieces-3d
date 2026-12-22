@@ -29,6 +29,7 @@ const PIECES_BOOSTER = { v_huile: ['8'], v_boyaux: ['11'], cadenas: ['5'], sect:
 
 const ACCES_CUBEX = 'Dans le jeu : bouton « Simuler les équipements » de l\'accueil, bouton « Simuler » de la visite libre, ou toucher un compresseur dans la scène.';
 
+const INCENDIE = 'Réagir quand la foreuse prend feu';   // DU311 sur roues seulement
 /** Ce que jouent les scénarios du simulateur DU, dans son ordre (titres : src/simulateur-du/scenarios.js). */
 const SCENARIOS_DU = [
   'Inspection avant démarrage et démarrage de la console ERIS',
@@ -38,6 +39,7 @@ const SCENARIOS_DU = [
   'Replier et finir le quart : coucher le mât, dégager le trou, stationner, éteindre la console',
   'Dégager un trou qui se bloque',
   'Réagir à une alarme, arrêt d\'urgence',
+  INCENDIE,
 ];
 
 // Fiches « Simulation interactive » : une par équipement simulé.
@@ -93,7 +95,7 @@ export const FICHES = {
   du311: {
     jeu: `${SIM_DU}?modele=du311t`, nomJeu: 'Simulateur opérateur des foreuses Sandvik DU', version: 'DU311-T sur chenilles',
     resume: 'Simulateur d\'opérateur de la Sandvik DU311-T sur chenilles : console ERIS, déplacement, mise en place du mât et forage, avec scénarios guidés et démonstration.',
-    points: SCENARIOS_DU,
+    points: SCENARIOS_DU.filter((x) => x !== INCENDIE),
     acces: 'Le simulateur s\'ouvre dans le navigateur (ordinateur, tablette, téléphone) et fonctionne aussi hors ligne.',
   },
 };
