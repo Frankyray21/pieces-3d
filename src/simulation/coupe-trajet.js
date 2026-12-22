@@ -106,6 +106,21 @@ export function longerPieces(t, T, x0, x1, demi, petit = false) {
   return { x, large, passe: u < 0.2 ? 0 : u < 0.93 ? 1 : 2 };
 }
 
+/** Vue « Pièces » : avant de longer les pièces, l'overshot vient accrocher la tête (vue de près), sort l'inner tube d'un
+ *  mètre pendant que l'outer tube reste (la caméra recule), le remet et repart. t : s depuis le début de la vue ; rend
+ *  { pres (1 : caméra sur la tête), jour (1 : overshot au repos, au-dessus ; 0 : accroché), sort (0 → 1), sens (1 : il sort,
+ *  −1 : il revient, 0), replie (verrous rentrés, 0 → 1), clac (éclat : 0 → 1, sinon −1), tient } (temps à l'œil, valeurs non
+ *  validées). */
+export const T_SORTIE = 10;
+const T_CLAC = 3.15;
+export function sortirInterieur(t) {
+  const e = (a, b) => lisse((t - a) / (b - a));
+  return {
+    pres: e(0.8, 2.2) - e(4.3, 6), jour: 1 - e(1.8, 3.2) + e(8.8, 9.8), sort: e(4.2, 6) - e(7, 8.4), sens: t > 4.2 && t < 6 ? 1 : t > 7 && t < 8.4 ? -1 : 0,
+    replie: e(3.6, 4.2) - e(8.4, 8.8), clac: t >= T_CLAC && t < T_CLAC + 0.8 ? (t - T_CLAC) / 0.8 : -1, tient: t >= T_CLAC && t < 8.8,
+  };
+}
+
 /** En direct (sans séquence) : bout du carottier où se passe l'action. 0 : le bas (couronne, carotte qui monte) ; 1 : la
  *  tête (overshot qui descend et accroche, tube plein qui passe, tube vide qui arrive et se verrouille). k : moment de la
  *  fin de passe (null pendant le forage). */
