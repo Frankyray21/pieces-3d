@@ -272,6 +272,9 @@ const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop
 
 /** Charge sur le taillant et rotation sous Drill Lock (p. 233, étape 13 ; p. 183 et 184). */
 const REGLER_CHARGE = A((c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : 'pulldown-increase'), { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
+/** Retenue poussée trop loin : elle compense l'abaissement et l'avance ne descend plus (p. 253). En rendre. */
+const G_RETENUE = A('holdback-decrease', { garde: true, lent: true, bref: true, jusqua: J.charge,
+  fait: (c) => !(c.s.holdback > 0) || c.e.chargeReglee >= REGLAGES.charge * (1 - REGLAGES.pres) });
 const REGLER_TOURS = A((c) => (c.e.rpmReglee > REGLAGES.rpm[1] ? 'rotation-decrease' : 'rotation-increase'), { lent: true, bref: true, fait: rotationBonne, jusqua: J.tours });
 
 // Mât sorti de l'aplomb (Dump) pendant qu'on le centre ou qu'on pose son pied : 90° d'abord
@@ -339,9 +342,9 @@ export const GUIDES = {
     [B('collar-air', true)],
     [G_MANUEL, G_COLLIER, B('water', true), A('water-flow-increase', { fait: (c) => c.s.debitEau >= REGLAGES.eau, jusqua: J.debit })],
     [G_MANUEL, A('pulldown-decrease', { fait: (c) => c.s.pulldown <= REGLAGES.faible, jusqua: J.faible }), R('L')],
-    [G_MANUEL, G_COLLIER, G_EAU, A('feed-forward', { lent: true, jusqua: J.roc })],
+    [G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A('feed-forward', { lent: true, jusqua: J.roc })],
     [B('reset-hole-depth', undefined, { fait: (c) => c.e.resetAuRoc })],
-    [G_MANUEL, G_COLLIER, G_EAU, A(AVANT, { lent: true, jusqua: J.collier })],
+    [G_MANUEL, G_COLLIER, G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.collier })],
     [B('drill-air', true)],
     [TP(AVANT, 'drill-lock'), R('R')],
     // réglages sous Drill Lock (p. 233, étape 13) : la manette droite relâchée d'abord, elle y règle la rotation
@@ -374,8 +377,8 @@ export const GUIDES = {
     [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
     // retenue poussée trop loin, la charge descend sous celle conseillée : on en rend un peu
     [G_MANUEL, A((c) => (c.s.holdback > 0 && c.e.chargeReglee < REGLAGES.charge ? 'holdback-decrease' : 'holdback-increase'), { lent: true, bref: true, fait: (c) => c.s.holdback > 0 && chargeBonne(c), jusqua: J.retenue }), R('L')],
-    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
-    [G_LOCK, R('R')],
+    [G_MANUEL, G_AIR, G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.contact })],
+    [G_LOCK, G_RETENUE, R('R')],
     [G_RECUL, R('R'), B('drill-lock', false)],
   ],
   remonter: [
@@ -412,8 +415,8 @@ export const GUIDES = {
         note: e('Les débris diminuent et la pression de rotation monte : le trou se bloque (p. 240, 241).', 'The cuttings decrease and the rotation pressure rises: the hole is blocking up (p. 240, 241).') })],
     [A(['rotation-forward', 'feed-reverse'], { lent: true, jusqua: J.decolle })],
     [A('rotation-forward', { jusqua: J.nettoie })],
-    [G_MANUEL, G_AIR, G_EAU, A(AVANT, { lent: true, jusqua: J.contact })],
-    [TP(AVANT, 'drill-lock', { garde: true }), R('R')],
+    [G_MANUEL, G_AIR, G_EAU, G_RETENUE, A(AVANT, { lent: true, jusqua: J.contact })],
+    [TP(AVANT, 'drill-lock', { garde: true }), G_RETENUE, R('R')],
   ],
   alarme: [
     [],

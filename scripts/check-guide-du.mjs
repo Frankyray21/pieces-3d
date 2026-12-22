@@ -294,6 +294,9 @@ cas.push(
   { nom: 'arrêt d’urgence pendant le réglage de la rotation', id: 'forer', incident: estop(a(14)) },
   { nom: 'fin de course sans régler le poids ni la rotation', id: 'forer', incident: (B) => (B.ctx.vu('fin-course') ? true : a(13)(B) && B.s.lock ? 'main' : false), faute: 'reglages-oublies' },
   { nom: 'retenue poussée trop loin', id: 'ajouter', incident: faire(a(11), (B) => { B.s.holdback = 12; }) },
+  // retenue tenue trop longtemps : elle compense l'abaissement, l'avance ne descend plus (p. 253) ; la bulle en fait rendre
+  { nom: 'retenue tenue 1,5 s', id: 'ajouter', propre: true, incident: tenir((B) => { if (!a(11)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'holdback-increase', 1.5) },
+  { nom: 'retenue tenue 1,5 s', id: 'blocage', propre: true, incident: tenir((B) => { if (!a(4)(B)) return false; B.s.couche.drill = 'pulldown-holdback'; return true; }, 'holdback-increase', 1.5) },
   // console éteinte en route : la bulle fait remettre la machine en marche, puis l'air avant de rincer (étape 18)
   { nom: 'console éteinte avant que personne ne vienne', id: 'urgence', incident: faire((B) => B.partie.temps > 2, (B) => B.eris.power()) },
   // arrêt d'urgence, puis console éteinte : à toute étape la bulle remet la machine en marche, même où il ne reste qu'à attendre
