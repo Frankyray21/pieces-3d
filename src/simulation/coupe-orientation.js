@@ -150,17 +150,25 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     rejoindre(etat(), 0, true);
   }
 
-  /** Distance de la caméra au plus près : elle reste hors des tiges et de la couronne (cylindre autour de l'axe, jusqu'au
-   *  bout du trou). P : point visé, d : direction vers la caméra, r : distance voulue. */
-  function hors(P, d, r) {
+  /** Caméra tenue hors des tiges et de la couronne : si p est dedans, elle ressort de côté, au plus court (cylindre fermé
+   *  d'une demi-boule devant la couronne : rien ne saute en passant d'un côté à l'autre). Rend l'écart entre elle et les tiges. */
+  function sortir(p) {
+    const R = trou.rayon * 1.12;
+    _o.copy(p).addScaledVector(trou.axe, -Math.min(p.dot(trou.axe), trou.bout - 0.3 * trou.rayon));
+    const l = _o.length();
+    if (l >= R) return l - trou.rayon;
+    if (l < 1e-6) _o.set(0, 1e-6, 0);
+    p.addScaledVector(_o, R / Math.max(l, 1e-6) - 1);
+    return R - trou.rayon;
+  }
+  /** Distance au point visé P où la caméra, dans la direction d, sort des tiges (0 : elle n'y est jamais). */
+  function sortie(P, d) {
     const R = trou.rayon * 1.12, px = P.dot(trou.axe), dx = d.dot(trou.axe);
     _o.copy(P).addScaledVector(trou.axe, -px); _p.copy(d).addScaledVector(trou.axe, -dx);
-    const A = _p.lengthSq(), B = _o.dot(_p), C = _o.lengthSq() - R * R;
-    let t0 = -Infinity, t1 = Infinity;
-    if (A > 1e-6) { const D = B * B - A * C; if (D <= 0) return r; t0 = (-B - Math.sqrt(D)) / A; t1 = (-B + Math.sqrt(D)) / A; } else if (C > 0) return r;
-    const xb = trou.bout + 0.5 * trou.rayon;
-    if (dx > 1e-6) t1 = Math.min(t1, (xb - px) / dx); else if (dx < -1e-6) t0 = Math.max(t0, (xb - px) / dx); else if (px > xb) return r;
-    return r > t0 && r < t1 ? t1 : r;
+    const A = _p.lengthSq(), B = _o.dot(_p), D = B * B - A * (_o.lengthSq() - R * R);
+    if (A < 1e-6 || D <= 0) return 0;
+    const t = (-B + Math.sqrt(D)) / A, xb = trou.bout + 0.82 * trou.rayon;
+    return dx > 1e-6 ? Math.min(t, Math.max(0, (xb - px) / dx)) : t;
   }
 
   /** Pose la caméra : cadrage de base (c, v) puis rotation, zoom et déplacement voulus par l'utilisateur ; repère de la coupe. */
@@ -203,16 +211,14 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     orienter(montre, q);
     dir.set(0, 0, 1).applyQuaternion(q);
     _n.copy(v).add(montre.decal);
-    const r = base.r * montre.zoom;
-    rayonVu = hors(_n, dir, r);
-    if (rayonVu > r * 1.0001) { const z = rayonVu / base.r; montre.zoom = z; if (voulu.zoom < z && !trajet) voulu.zoom = z; }
-    pos.copy(_n).addScaledVector(dir, rayonVu);
+    rayonVu = base.r * montre.zoom;
+    const ecart = sortir(pos.copy(_n).addScaledVector(dir, rayonVu));
     // dans le repère de la coupe : tourné autour de l'axe du trou
     _q.setFromAxisAngle(trou.axe, aCoupe);
     pivot.copy(_n).applyQuaternion(_q);
     camera.position.copy(pos).applyQuaternion(_q);
     camera.quaternion.copy(_q).multiply(q);
-    const proche = borne(rayonVu * 0.02, 0.003, 0.1); // de très près : plan de coupe avant rapproché
+    const proche = borne(Math.min(rayonVu * 0.02, ecart * 0.6), 0.003, 0.1); // de très près : plan de coupe avant rapproché
     const loin = Math.max(40, rayonVu * 4); // de loin : tout reste dans le champ
     if (Math.abs(proche - camera.near) > 1e-4 || loin !== camera.far) { camera.near = proche; camera.far = loin; camera.updateProjectionMatrix(); }
     // haut de l'écran dans la coupe : de l'autre côté du trou, l'image est tournée d'un demi-tour ; les noms, posés au-dessus
@@ -287,12 +293,13 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
   function zoomVers(cx, cy, s) {
     const d = rayon(cx, cy);
     if (s < 1) profondeur(d);
-    const av = voulu.zoom;
-    voulu.zoom = bornerZoom(av * s);
+    direction(montre, _d);
+    const av = voulu.zoom, z = bornerZoom(av * s);
+    const au = s < 1 ? sortie(_n.copy(base.v).add(voulu.decal), _d) / base.r : 0; // au plus près : devant les tiges
+    voulu.zoom = au > z ? Math.min(av, au) : z;
     const k = voulu.zoom / av;
     if (Math.abs(k - 1) < 1e-6) return;
     // point sous le pointeur, dans le plan du point visé : il ne bouge pas à l'écran
-    direction(montre, _d);
     const l = (base.r * av) / -d.dot(_d);
     _p.copy(_d).multiplyScalar(base.r * av).addScaledVector(d, l); // du point visé au point pointé
     voulu.decal.addScaledVector(_p, 1 - k);
