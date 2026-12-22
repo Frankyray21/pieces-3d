@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { creaseNormals } from '../../viewer/shapes.js';
-import { MM, TAU, borne, doux, mel, teinte, fbm, bruit, conges, tour, hexa, cuire, unie } from '../_graisse/outils.js';
+import { MM, TAU, borne, doux, mel, fondre, texel, rvb, fbm, bruit, grain, rayure, normales, matiereTextures, conges, tour, hexa, cuire, unie } from '../_graisse/outils.js';
 import { lisse, cylindre, nervure, couler } from '../_graisse/fonte.js';
 
 const RAD = Math.PI / 180;
@@ -18,6 +18,7 @@ const A = [52, 62], C = [58, 14], INCL = 4 * RAD;                 // axes du lev
 const LEV = { long: 316, l: 23, haut: 10.5, bas: -16.5, t: 2, r: 9.5, B: [36, -9] }; // repère du levier : u vers la poignée, v vers le dessus
 const PISTON = { r: 4.75, course: 15.9 };
 const SORTIE = { x: 50, y: -12 };
+const TIGETTE = { r: 2.7, x1: 75, y: 0.5, z: 9.5 };                  // petite tige couchée de la tête (relevée sur la photo)
 const RALLONGE = [[42, -12], [57, -12], [140, -10, 26], [186.7, -19.6]];
 
 const G = (...o) => { const g = new THREE.Group(); g.add(...o.flat()); return g; };
@@ -36,43 +37,62 @@ const TH = (() => { let a = 0, b = -45 * RAD; for (let i = 0; i < 40; i++) { con
 const bout = (th) => { const e = etat(th), [x, y] = uv(LEV.long, 1), dx = x - A[0], dy = y - A[1]; return [e.A[0] + dx * Math.cos(th) - dy * Math.sin(th), e.A[1] + dx * Math.sin(th) + dy * Math.cos(th)]; };
 
 // ------------------------------------------------------------------ matières
-/** Peinture bleu-gris du corps et noire de la poignée : satinée, un peu de graisse et de poussière, éraflures fines. */
-const peinture = (nom, base, { sale = 0.3, use = () => 0, w = 512, h = 512 } = {}) => cuire(`gun-${nom}`, (p) => {
-  const g = fbm(p.x, p.y * 0.35, p.z, 0.05, 4), m = fbm(p.x, p.y, p.z, 0.35, 3), fin = bruit(p.x * 1.7, p.y * 1.7, p.z * 1.7);
-  let c = teinte(base, base.map((v) => v * 0.72), doux(0.35, 0.7, g) * 0.6);
-  const t = doux(0.52, 0.82, g * 0.5 + m * 0.5) * sale; c = teinte(c, [128, 122, 112], t);
-  const u = borne(use(p) * doux(0.42, 0.62, m)); c = teinte(c, [168, 168, 166], u);
-  return [c[0] * (0.97 + 0.06 * fin), c[1] * (0.97 + 0.06 * fin), c[2] * (0.97 + 0.06 * fin), 0.38 + 0.35 * t, u * 0.85];
-}, { w, h, fini: 'paint', reglages: { large: 0, craie: 0 }, params: { clearcoat: 0.45, clearcoatRoughness: 0.28 } });
-const zinc = () => unie('gun-zinc', 0xc3c6c8, { metal: 0.95, rug: 0.36, fini: 'machined' });
-const zincMat = () => unie('gun-zinc-mat', 0xb7babc, { metal: 0.9, rug: 0.46, fini: 'machined' });
+const POUSSIERE = rvb(136, 130, 119), GRAS = rvb(30, 29, 28), NU = rvb(176, 177, 176);
+/**
+ * Peinture satinée du corps et de la poignée : ton égal, rayures fines en long, poussière au creux des gorges et contre les
+ * pièces (creux), éclats à bord net sur les arêtes seulement (use), film gras sombre près de la tête (gras).
+ */
+const peinture = (nom, base, { creux = () => 0, use = () => 0, gras = () => 0, w = 512, h = 512 } = {}) => { const B = rvb(...base), S = rvb(...base.map((v) => v * 0.8)), C = rvb(...base.map((v) => v * 1.45 + 14)); return cuire(`gun-${nom}`, (p, [g, m]) => {
+  const { i, j } = p, f = grain(i, j), f2 = grain(j * 2 + 71, i * 2 + 13), ry = rayure(j / 10 + 40, i * 3), ry2 = rayure(j / 22 + 200, i * 5 + 77);
+  let c = fondre(B, S, borne(doux(0.3, 0.75, g) * 0.35 + 0.1 * f)), ro = 0.4 + 0.05 * f + 0.1 * (m - 0.5), me = 0, h = 0.0012 * f2;
+  const ra = doux(0.72, 0.95, ry) * doux(0.5, 0.62, m) * 0.6 + doux(0.74, 0.95, ry2) * doux(0.48, 0.6, g) * 0.5; c = fondre(c, C, ra * 0.32); ro += 0.12 * ra; h -= ra * 0.01;
+  const gr = borne(gras(p) * (0.55 + 0.7 * f + (m - 0.5) * 2)); c = fondre(c, GRAS, gr * 0.38); ro = mel(ro, 0.24, gr);
+  const po = borne(creux(p) * (0.5 + 0.8 * f + (m - 0.4) * 1.5) + 0.3 * doux(0.72, 0.95, f2) * doux(0.42, 0.62, g)); c = fondre(c, POUSSIERE, po * 0.72); ro = mel(ro, 0.85, po);
+  const u = doux(0.5, 0.58, use(p) * (0.45 + 0.9 * (m - 0.2) + 0.55 * f)); c = fondre(c, NU, u); ro = mel(ro, 0.38, u); me = u * 0.9; h -= u * 0.04;
+  return texel(c, ro, me, h);
+}, { w, h, fini: 'paint', reglages: { large: 0, craie: 0, fine: 0.012, tint: 0.02, rough: 0.05 }, params: { clearcoat: 0.3, clearcoatRoughness: 0.3 }, champs: (p) => [fbm(p.x, p.y * 0.3, p.z, 0.06, 4), fbm(p.x, p.y * 0.8, p.z, 0.22, 3)], ech: 8 }); };
+const zinc = () => unie('gun-zinc', 0xc3c6c8, { metal: 0.95, rug: 0.32, fini: 'machined', reglages: { stretch: 3, tint: 0.07, rough: 0.22 } });
+const zincMat = () => unie('gun-zinc-mat', 0xb7babc, { metal: 0.92, rug: 0.42, fini: 'machined', reglages: { stretch: 2, fs: 14, tint: 0.12, rough: 0.28 } });
 const aciers = () => unie('gun-acier', 0xb0b2b3, { metal: 1, rug: 0.25, fini: 'machined' });
 const sombre = () => unie('gun-acier-sombre', 0x6b6e72, { metal: 0.9, rug: 0.4, fini: 'machined' });
-const fonte = () => unie('gun-fonte', 0xb9bbba, { metal: 0.75, rug: 0.5, fini: 'cast', reglages: { fine: 0.06 }, vertexColors: true });
-const fonteT = () => unie('gun-fonte-usinee', 0xb9bbba, { metal: 0.8, rug: 0.46, fini: 'cast', reglages: { fine: 0.05 } });
+const fonte = () => unie('gun-fonte', 0xb9bbba, { metal: 0.75, rug: 0.5, fini: 'cast', reglages: { fine: 0.075, fs: 60, tint: 0.14 }, vertexColors: true });
+/** Collet : fonte zinguée, crasse grasse au bord du corps et au pied de la tête, chocs clairs sur l'arête. */
+const collier = () => cuire('gun-collet', (p, [g, m]) => {
+  const f = grain(p.i, p.j), f2 = grain(p.i * 2 + 9, p.j * 3 + 100), { x0, x1, r } = COLLET, dehors = p.r > CORPS.r + 1 ? 1 : 0;
+  let c = fondre(rvb(196, 198, 200), rvb(150, 152, 155), borne(doux(0.3, 0.75, g) * 0.7 + 0.3 * f)), ro = 0.44 + 0.1 * f + 0.1 * m, me = 0.9;
+  const cr = borne((pres(p.y, x0, 2.4) * 1.1 + (dehors && p.y > 0 ? pres(p.r, 25.4, 1.6) * 0.8 : 0)) * (0.5 + f + (m - 0.4))) + (1 - dehors) * (p.y > 0 ? 0 : 0.4); c = fondre(c, rvb(66, 60, 54), borne(cr) * 0.85); ro = mel(ro, 0.6, borne(cr)); me = mel(me, 0.3, borne(cr));
+  const ch = doux(0.5, 0.62, pres(p.y, x0 + 2.6, 1.6) * 0.7 * (0.4 + f + m)); c = fondre(c, rvb(224, 225, 226), ch); ro = mel(ro, 0.28, ch);
+  return texel(c, ro, me, 0.02 * f2 + 0.012 * f - 0.05 * ch);
+}, { w: 1024, h: 384, fini: 'cast', reglages: { fine: 0.015, tint: 0.03, rough: 0.06 }, champs: (p) => [fbm(p.x, p.y, p.z, 0.07, 4), fbm(p.x, p.y, p.z, 0.3, 3)] });
+const fonteT = () => unie('gun-fonte-usinee', 0xb9bbba, { metal: 0.8, rug: 0.46, fini: 'cast', reglages: { fine: 0.05, fs: 60, tint: 0.1 } });
 
 // ------------------------------------------------------------------ pièces
 
 /** 1. Tête de pompe : collet taraudé et corps coulé (tour du piston, nervure et oreille de la biellette, bossages). */
 function tete() {
   const { r, x0, x1 } = COLLET, bx = B0[0];
-  const collet = sX(tour(conges([[CORPS.r + 0.1, x0], [r - 0.6, x0, 0.8], [r, x0 + 1.6, 1], [r, x1 - 4, 4.5], [r - 6, x1 - 0.4, 3], [18, x1 + 0.6], [18, x1 - 8], [CORPS.r + 0.1, x1 - 8], [CORPS.r + 0.1, x0]]), fonteT(), { seg: 128 }));
+  const collet = sX(tour(conges([[CORPS.r + 0.1, x0], [r - 0.6, x0, 0.8], [r, x0 + 1.6, 1], [r, x1 - 4, 4.5], [r - 5.5, x1 - 0.2, 3], [24, x1 + 2.6, 2], [18, x1 + 2.8], [18, x1 - 8], [CORPS.r + 0.1, x1 - 8], [CORPS.r + 0.1, x0]]), collier(), { seg: 128 }));
   // Distances : disque avant bombé, noyau, tour du piston, nervure, oreille, sortie, bossage du bouchon.
   const vol = [
     cylindre([-2, 0, 0], [x1 + 3, 0, 0], 25, 3), cylindre([0, -3, 0], [24, -3, 0], 14, 4),
     cylindre([bx, 0, 0], [bx, 44, 0], 9, 1), nervure([bx + 2, 20], [C[0], C[1]], 14, 5.5, 4),
-    cylindre([C[0], C[1], -10.6], [C[0], C[1], 10.6], 7.6, 0.8), cylindre([10, SORTIE.y, 0], [SORTIE.x, SORTIE.y, 0], 8, 1.2),
+    cylindre([C[0], C[1], -10.6], [C[0], C[1], 10.6], 7.6, 0.8), cylindre([10, SORTIE.y, 0], [SORTIE.x - 6, SORTIE.y, 0], 8, 1.2),
+    cylindre([16, TIGETTE.y, TIGETTE.z], [46, TIGETTE.y, TIGETTE.z], TIGETTE.r + 1.9, 0.9),
     cylindre([0, -26, 0], [x1 + 6, -26, 0], 7.6, 0.8),
   ];
-  const plein = (x, y, z) => { let d = vol[0](x, y, z); for (let i = 1; i < vol.length; i++) d = lisse(d, vol[i](x, y, z), i === 4 ? 4 : 6); return d; };
+  const plein = (x, y, z) => { let d = vol[0](x, y, z); for (let i = 1; i < vol.length; i++) d = lisse(d, vol[i](x, y, z), i === 4 ? 2.5 : i === 0 ? 5 : 3.6); return d; };
   const vide = [cylindre([bx, 3, 0], [bx, 60, 0], PISTON.r + 0.35, 0), cylindre([bx, SORTIE.y, 0], [bx, 8, 0], 2.4, 0), cylindre([bx, SORTIE.y, 0], [70, SORTIE.y, 0], 2.4, 0), cylindre([-10, 6, 0], [bx, 6, 0], 3.2, 0), cylindre([-10, 0, 0], [3, 0, 0], 11, 0)];
   const f = (x, y, z) => { let d = plein(x, y, z); for (const v of vide) d = Math.max(d, -v(x, y, z)); return d; };
-  const creux = (x, y, z) => { let s = 1e9; for (const v of vol) s = Math.min(s, v(x, y, z)); return borne(s / 1.1) * 0.75; };
-  const coule = couler(f, [-4, -38, -30], [70, 48, 30], 1.25, fonte(), creux);
+  const creux = (x, y, z) => { let s = 1e9; for (const v of vol) s = Math.min(s, v(x, y, z)); return borne(s / 0.7) * 0.9 + 0.35 * doux(3, 0, Math.abs(x - x1 - 1)) * doux(20, 27, Math.hypot(y, z)); };
+  const coule = couler(f, [-4, -38, -30], [70, 48, 30], 1, fonte(), creux);
   // Dessus de la tour, usiné, et son joint autour du piston.
   const dessus = tour(conges([[PISTON.r + 0.1, 43], [8.2, 43], [8.2, 44.4, 0.5], [6.6, 44.6], [6.4, 44], [PISTON.r + 0.1, 44]]), zincMat(), { seg: 48 });
   dessus.position.x = bx * MM;
-  const g = G(collet, coule, dessus);
+  // Embase à pans au bout du bossage de sortie, et petite tige ronde couchée au-dessus, sous l'œil de la biellette (photo ; rôle non lisible).
+  const embase = sX(hexa(17.5, SORTIE.x - 7, SORTIE.x + 0.4, 4, zincMat(), { cb: 0.8, ch: 1.1, phase: 0.2 })); embase.position.y = SORTIE.y * MM;
+  const t = TIGETTE, tigette = sX(tour(conges([[0, 44], [t.r, 44], [t.r, t.x1, 0.7], [0, t.x1]]), aciers(), { seg: 32 }));
+  tigette.position.set(0, t.y * MM, t.z * MM);
+  const g = G(collet, coule, dessus, embase, tigette);
   g.userData.hasInterior = true;
   return g;
 }
@@ -95,25 +115,68 @@ function levier() {
   const us = [-17, -12, -6, 0, 20, 60, 110, 140, 155, 164]; for (let u = 167; u <= 206; u += 3) us.push(u); us.push(240, 280, LEV.long - 1.2, LEV.long);
   const pos = [], uvs = [], n = 40;
   // Bout avant coupé en biais : le dessus dépasse le dessous. Poignée ébavurée au bout.
-  const sec = (iu, off) => section(us[iu], off + (iu === us.length - 1 && !off ? 0.5 : 0)).map(([z, v]) => [-(us[iu] + 9.5 * borne((LEV.haut - v) / 27) * doux(0, -17, us[iu])), v, z]);
-  const q = (a, b, c, d) => { for (const p of [a, c, b, a, d, c]) { pos.push(p[0] * MM, p[1] * MM, p[2] * MM); uvs.push(0, 0); } };
+  const sec = (iu, off) => section(us[iu], off + (iu === us.length - 1 && !off ? 0.5 : 0)).map(([z, v], i) => [-(us[iu] + 9.5 * borne((LEV.haut - v) / 27) * doux(0, -17, us[iu])), v, z, i / n]);
+  // UV : u le long du levier, v le long de la section (dehors et dedans). Un point porte son rang sur la section.
+  const q = (a, b, c, d) => { for (const p of [a, c, b, a, d, c]) { pos.push(p[0] * MM, p[1] * MM, p[2] * MM); uvs.push((-p[0] - U0) / (LEV.long - U0), p[3]); } };
   const N = us.length, E = us.map((_, iu) => sec(iu, 0)), I = us.map((_, iu) => sec(iu, LEV.t));
   for (let k = 0; k < N - 1; k++) {
     for (let i = 0; i < n; i++) { q(E[k][i], E[k][i + 1], E[k + 1][i + 1], E[k + 1][i]); q(I[k][i], I[k + 1][i], I[k + 1][i + 1], I[k][i + 1]); }
     q(E[k][0], E[k + 1][0], I[k + 1][0], I[k][0]); q(E[k][n], I[k][n], I[k + 1][n], E[k + 1][n]);
   }
   for (let i = 0; i < n; i++) { q(E[0][i], I[0][i], I[0][i + 1], E[0][i + 1]); q(E[N - 1][i], E[N - 1][i + 1], I[N - 1][i + 1], I[N - 1][i]); }
-  const tole = nette(pos, uvs, zinc());
-  // Inscriptions : « LINCOLN » (10 mm), « CAUTION » et ses lignes illisibles, en relief de 0,4 mm.
-  const z = LEV.l / 2, traits = [...lettres('LINCOLN', -162, -7.5, 11, 9.2), ...lettres('CAUTION', -84, 2.2, 4.2, 4.6)];
-  for (const [y, a, b] of [[-1.6, -84, -52], [-4.6, -84, -56]]) for (let x = a; x < b; x += 4.6) traits.push([[x, y], [x + 1.6 + 1.8 * bruit(x, y, 1), y]]);
-  const geos = traits.map((t) => { const r = t[0][0] > -90 ? 0.34 : 0.85, g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(t.map(([x, y]) => new THREE.Vector3(x * MM, y * MM, 0)), false, 'catmullrom', 0.0), Math.max(2, (t.length - 1) * 3), r * MM, 6); g.scale(1, 1, 0.75); g.translate(0, 0, z * MM); return g; });
-  const texte = fusion(geos, zincMat());
-  return G(tole, texte);
+  return G(nette(pos, uvs, matLevier()));
 }
-/** Lettres bâton en lignes : case de largeur 1, hauteur 1. */
-const ABC = { L: [[[0, 1], [0, 0], [0.8, 0]]], I: [[[0.4, 0], [0.4, 1]]], N: [[[0, 0], [0, 1], [0.8, 0], [0.8, 1]]], C: [[[0.8, 0.85], [0.6, 1], [0.2, 1], [0, 0.8], [0, 0.2], [0.2, 0], [0.6, 0], [0.8, 0.15]]], O: [[[0.4, 1], [0.1, 0.92], [0, 0.6], [0, 0.4], [0.1, 0.08], [0.4, 0], [0.7, 0.08], [0.8, 0.4], [0.8, 0.6], [0.7, 0.92], [0.4, 1]]], A: [[[0, 0], [0.4, 1], [0.8, 0]], [[0.15, 0.35], [0.65, 0.35]]], U: [[[0, 1], [0, 0.2], [0.2, 0], [0.6, 0], [0.8, 0.2], [0.8, 1]]], T: [[[0, 1], [0.8, 1]], [[0.4, 1], [0.4, 0]]] };
-const lettres = (mot, x0, y0, h, pas) => [...mot].flatMap((c, i) => ABC[c].map((t) => t.map(([x, y]) => [x0 + i * pas + x * pas * 0.86, y0 + y * h])));
+const U0 = -17;
+/** Lettres bâton en lignes : case de largeur 1, hauteur 1 ; arcs lissés. */
+const arc = (a, b) => Array.from({ length: 21 }, (_, i) => { const t = (a + (b - a) * i / 20) * RAD; return [0.4 + 0.4 * Math.sign(Math.cos(t)) * Math.abs(Math.cos(t)) ** 0.8, 0.5 + 0.5 * Math.sign(Math.sin(t)) * Math.abs(Math.sin(t)) ** 0.8]; });
+const ABC = { L: [[[0, 1], [0, 0], [0.75, 0]]], I: [[[0.4, 0], [0.4, 1]]], N: [[[0, 0], [0, 1], [0.8, 0], [0.8, 1]]], C: [arc(42, 318)], O: [arc(0, 360)], A: [[[0, 0], [0.4, 1], [0.8, 0]], [[0.14, 0.33], [0.66, 0.33]]], U: [[[0, 1], [0, 0.3], [0.12, 0.08], [0.3, 0], [0.5, 0], [0.68, 0.08], [0.8, 0.3], [0.8, 1]]], T: [[[0, 1], [0.8, 1]], [[0.4, 1], [0.4, 0]]] };
+const LARG = { L: 0.72, I: 0.04 };
+/** Mot de hauteur h, lettres de largeur l et d'écart e (mm), à partir de (x0, y0). */
+const lettres = (mot, x0, y0, h, l, e) => { let X = x0; return [...mot].flatMap((c) => { const t = ABC[c].map((q) => q.map(([x, y]) => [X + (c === 'I' ? 0.02 : x) * l, y0 + y * h])); X += (LARG[c] ?? 0.8) * l + e; return t; }); };
+/** Lignes sous « CAUTION », illisibles sur la photo : traits serrés sans texte, de la hauteur d'une lettre. */
+function illisible(y, a, b, h) {
+  const t = []; for (let x = a, k = 0; x < b; x += 1.75, k++) { const r = (n) => bruit(k * 3.7 + n, y * 1.9, n * 2.3); if (r(1) > 0.72) continue;
+    t.push([[x, y], [x, y + h]]); if (r(2) > 0.4) t.push([[x, y + h], [x + 0.95, y + h]]); if (r(3) > 0.45) t.push([[x, y], [x + 0.95, y]]); if (r(4) > 0.5) t.push([[x + 0.95, y], [x + 0.95, y + h]]); }
+  return t;
+}
+/** Traits d'un marquage en segments [x0, y0, x1, y1]. */
+const segments = (traits) => traits.flatMap((t) => t.slice(1).map((b, i) => [...t[i], ...b]));
+/** Tôle zinguée du levier : marquages estampés, rayures en long, crasse aux axes et sous les bords, poignée polie par la main. */
+let mLev = null;
+function matLevier() {
+  if (mLev) return mLev;
+  const w = 2048, h = 512, c = new Uint8Array(w * h * 4), o = new Uint8Array(w * h * 4), rl = new Float32Array(w * h), W = LEV.long - U0, H = 75;
+  const seg = [[segments(lettres('LINCOLN', -162, -9, 11, 8.4, 3.2)), 0.95, 0.5], [segments(lettres('CAUTION', -84, 2.6, 4.2, 3.9, 1.7)), 0.42, 0.26], [segments([...illisible(-1.4, -84, -52, 2), ...illisible(-4.8, -84, -56, 2)]), 0.2, 0.13]];
+  const boites = seg.map(([s]) => { const b = [1e9, -1e9, 1e9, -1e9]; for (const [x, y, X, Y] of s) { b[0] = Math.min(b[0], x, X); b[1] = Math.max(b[1], x, X); b[2] = Math.min(b[2], y, Y); b[3] = Math.max(b[3], y, Y); } return [b[0] - 3, b[1] + 3, b[2] - 3, b[3] + 3]; });
+  const CL = rvb(204, 206, 209), FO = rvb(166, 169, 174), RA = rvb(232, 233, 234), R = 3.6, droit = LEV.haut - R - LEV.bas - 1, arcL = R * Math.PI / 2, plat = LEV.l - 2 * R, T = 2 * droit + 2 * arcL + plat, nw = 129, nh = 33, F = new Float32Array(nw * nh * 2);
+  for (let j = 0; j < nh; j++) for (let i = 0; i < nw; i++) { const u = (i / (nw - 1)) * W, s = (j / (nh - 1)) * H; F[(j * nw + i) * 2] = fbm(u * 0.5, s, 3, 0.09, 4); F[(j * nw + i) * 2 + 1] = fbm(u, s, 50, 0.24, 3); }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const u = U0 + ((i + 0.5) / w) * W, s = ((j + 0.5) / h) * T, a = (i / w) * (nw - 1), b = (j / h) * (nh - 1), i0 = a | 0, j0 = b | 0, fa = a - i0, fb = b - j0, k = (j0 * nw + i0) * 2, L = nw * 2;
+    const g = (F[k] * (1 - fa) + F[k + 2] * fa) * (1 - fb) + (F[k + L] * (1 - fa) + F[k + L + 2] * fa) * fb, m = (F[k + 1] * (1 - fa) + F[k + 3] * fa) * (1 - fb) + (F[k + L + 1] * (1 - fa) + F[k + L + 3] * fa) * fb;
+    const f = grain(i, j), f2 = grain(i * 2 + 60, j * 2 + 31), ry = rayure(i / 16 + 100, j * 3 + 9), ry2 = rayure(i / 40, j * 5 + 300);
+    // Position sur le flanc : v hauteur dans le repère du levier, droite : flanc de la photo (+z).
+    const s1 = droit + 2 * arcL + plat, droite = s > s1 - 1, v = s < droit ? LEV.bas + 1 + s : droite ? LEV.haut - R - (s - s1) : LEV.haut, poignee = doux(175, 206, u);
+    let q = fondre(CL, FO, borne(doux(0.3, 0.72, g) * 0.8 + 0.22 * f)), ro = 0.33 + 0.12 * (g - 0.4) + 0.06 * f - 0.08 * poignee, me = 0.94, z = 0.0035 * f2;
+    const ra = borne(doux(0.66, 0.95, ry) * doux(0.45, 0.62, m) * 0.7 + doux(0.7, 0.95, ry2) * 0.45 * doux(0.42, 0.6, g)); q = fondre(q, RA, ra * 0.4); ro += 0.12 * ra; z -= ra * 0.008;
+    let sale = 0;
+    if (!poignee) { // axes et bords du profilé
+      const dA = Math.hypot(u, v), dB = Math.hypot(u - LEV.B[0], v - LEV.B[1]);
+      sale = Math.max(doux(11.5, 6.5, dA), doux(9.5, 5, dB)) * 0.9 + 0.75 * doux(2.6, 0, v - LEV.bas) + 0.5 * doux(5, 0, u - U0);
+      if (droite) for (let n = 0; n < 3; n++) {
+        const B = boites[n], x = -u; if (x < B[0] || x > B[1] || v < B[2] || v > B[3]) continue;
+        let d = 9; for (const [x0, y0, X, Y] of seg[n][0]) { const ex = X - x0, ey = Y - y0, t = borne(((x - x0) * ex + (v - y0) * ey) / (ex * ex + ey * ey)), e = (x - x0 - ex * t) ** 2 + (v - y0 - ey * t) ** 2; if (e < d) d = e; }
+        d = Math.sqrt(d); const l = seg[n][1]; z += seg[n][2] * doux(l * 1.55, l * 0.55, d);
+        sale = Math.max(sale, 0.62 * pres(d, l * 1.6, l * 0.75)); q = fondre(q, RA, 0.35 * doux(l * 0.8, l * 0.3, d)); // creux du trait encrassé, dessus frotté
+      }
+    } else sale = 0.5 * poignee * doux(0.52, 0.72, m) + 0.6 * doux(5, 0, LEV.long - u);
+    sale = borne(sale * (0.55 + 0.6 * f + (m - 0.4) * 1.2) + 0.22 * doux(0.6, 0.95, f2) * doux(0.45, 0.65, g)); q = fondre(q, rvb2, sale * 0.75); ro = mel(ro, 0.62, sale); me = mel(me, 0.35, sale);
+    const e = (j * w + i) * 4; c[e] = q[0]; c[e + 1] = q[1]; c[e + 2] = q[2]; c[e + 3] = 255; o[e] = 255; o[e + 1] = borne(ro) * 255; o[e + 2] = borne(me) * 255; o[e + 3] = 255; rl[j * w + i] = z;
+  }
+  mLev = matiereTextures('gun-levier', c, o, w, h, 'machined', { stretch: 1, fine: 0.006, tint: 0.02, rough: 0.05 }, {});
+  mLev.normalMap = normales(rl, w, h, () => W, H);
+  return mLev;
+}
+const rvb2 = rvb(74, 68, 60);
 
 /** Normales vives au-delà de 0,6 rad ; sommets soudés. */
 function nette(pos, uvs, m) {
@@ -152,20 +215,20 @@ function bouchon6() {
   const x = COLLET.x1 + 6, h = sX(hexa(11.1, x + 0.8, x + 8, 0.01, sombre(), { cb: 0.4, ch: 1.2 })), j = sX(tour(conges([[0, x], [6.4, x, 0.3], [6.4, x + 1, 0.3], [0, x + 1]]), aciers(), { seg: 40 }));
   const g = G(h, j); g.position.y = -26 * MM; return G(g);
 }
-const BLEU = [66, 77, 100];
+const BLEU = [61, 69, 92];
 /** 7. Corps : tube roulé à gorges, bords roulés. */
 function reservoir() {
   const { r, tole, x0, gorges } = CORPS, ext = [[r - tole, x0], [r, x0]];
   gorges.forEach((g) => { for (let k = -4; k <= 4; k++) ext.push([r - 0.75 * (0.5 + 0.5 * Math.cos((k / 4) * Math.PI)), g + k * 0.65]); });
   ext.push([r, -23], [r, 0], [r - tole, 0], [r - tole, x0]);
-  const g = G(sX(tour(ext, peinture('corps', BLEU, { sale: 0.35, use: (p) => pres(p.y, -23, 2) * 0.8 + pres(p.y, x0 + 7, 1.6) * 0.5, w: 512, h: 768 }), { seg: 128 })));
+  const g = G(sX(tour(ext, peinture('corps', BLEU, { creux: (p) => gorges.reduce((s, g) => Math.max(s, pres(p.y, g, 1.9)), 0) * 0.8 + pres(p.y, COLLET.x0, 2.2) * 0.7 + pres(p.y, CAP.x1, 2) * 0.8, gras: (p) => doux(-62, -24, p.y) * 0.75, use: (p) => pres(p.y, COLLET.x0 - 0.5, 2.6) * 0.95 + gorges.reduce((s, g) => Math.max(s, pres(Math.abs(p.y - g), 2.7, 0.5)), 0) * 0.55, w: 1024, h: 1280 }), { seg: 128 })));
   g.userData.hasInterior = true; return g;
 }
 /** 8. Bouchon arrière : jupe à bord roulé, puis cône jusqu'au passage de la tige (photo). */
 function cap() {
   const { r, x0, x1 } = CAP;
   const g = G(sX(tour(conges([[TIGE.r + 0.6, x0], [10.5, x0, 1], [12, x0 + 1.5, 2], [r - 2.5, x0 + 12.5, 5], [r - 0.4, x0 + 15.5, 1.5], [r - 0.4, x1 - 3, 0.8], [r + 0.6, x1 - 2, 1], [r + 0.4, x1, 0.8], [r - 1.6, x1, 0.3], [CORPS.r + 0.1, x0 + 17], [CORPS.r - 3, x0 + 15], [10, x0 + 2.4], [TIGE.r + 0.6, x0 + 2.4], [TIGE.r + 0.6, x0]]),
-    peinture('cap', BLEU, { sale: 0.4, use: (p) => pres(p.y, x1 - 1.6, 1.4) + pres(p.y, x0, 1.2) * 0.8, w: 512, h: 256 }), { seg: 128 })));
+    peinture('cap', BLEU, { creux: (p) => pres(p.y, x0 + 14, 1.8) * 0.7 + pres(p.y, x1 - 3.4, 1.2) * 0.8 + (p.r < 12 && p.y < x0 + 2 ? 0.6 : 0), use: (p) => pres(p.y, x1 - 1, 1.5) * 0.95 + pres(p.y, x0 + 0.4, 0.8) * 0.8, w: 1024, h: 384 }), { seg: 128 })));
   g.userData.hasInterior = true; return g;
 }
 /** 9. Tige du poussoir et poignée en T. */
@@ -176,7 +239,7 @@ function tige() {
   te.position.x = xT * MM; te.rotation.x = Math.PI / 2;
   return G(t, moyeu, te);
 }
-const noir = (n) => peinture(`noir-${n}`, [44, 45, 49], { sale: 0.35, use: (p) => pres(Math.abs(p.y), TIGE.long / 2, 1.6), w: 256, h: 128 });
+const noir = (n) => peinture(`noir-${n}`, [44, 45, 49], { creux: () => 0.12, use: (p) => pres(Math.abs(p.y), TIGE.long / 2 - 0.6, 1.8) * 0.95, w: 512, h: 256 });
 const aciersNoir = () => unie('gun-tige', 0x55585c, { metal: 0.9, rug: 0.32, fini: 'machined' });
 /** 10. Poussoir : coupelle de cuir entre deux rondelles, écrou au bout. */
 function poussoir() {

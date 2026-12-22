@@ -130,6 +130,9 @@ function grains() {
 /** Grain au texel (i, j) d'une image dont la largeur est un multiple de 512 : net, sans raccord. */
 export const grain = (i, j) => (carreau || grains())[((j & 511) << 9) + (i & 511)];
 
+/** Grain étiré : x peut être fractionnaire (interpolé), j entier. Donne des rayures ou un brossage. */
+export const rayure = (x, j) => { const i = Math.floor(x), f = x - i; return grain(i, j) * (1 - f) + grain(i + 1, j) * f; };
+
 /**
  * Matière cuite sur le développé d'une pièce tournée : cuire(nom, fn, options) → à donner à tour(). fn(p, q) reçoit
  * { x, y, z, a, r, i, j } en mm (point du profil, hors moletage ; i, j : texel) et rend [r, v, b (0-255), rugosité, métal, relief].
