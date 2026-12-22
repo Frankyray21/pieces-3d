@@ -16,6 +16,8 @@
 // à z = −0.38 (carrier.js), coffret au milieu en x = −0.36, y = 1.245, porte
 // vers l'extérieur (−Z) ; antenne en (−0.30, toit, −0.475) (repère 21 de
 // carrier.js, cabine M.cab de layout.js).
+// Audit des raccords : les bouts signalés sur 4/22 (câble coupé en segments d'un pouce, un par unité de la
+// liste) et 4/20 (gaine) sont des coupes de comptage de du311/parts/P384.js, pas des câbles débranchés.
 import { M } from '../layout.js';
 import { IN, boltAt, orient, front } from './_frontb.js';
 import { DCU } from '../../du311/parts/P384.js';
