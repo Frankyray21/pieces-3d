@@ -17,13 +17,14 @@
 import { corps, recalerSiSeul } from '../recalage.js'; // cotes du corps (recalage : voir recalage.js)
 import * as THREE from 'three';
 import { RAIL, ESSIEU_AR, inch } from '../dim.js';
+import { flexible } from '../cassette/souple.js';
 
 const I = inch;
 const RF = 0.0065; // flexible -4
 
 export default function P201(api) {
   const { S } = api;
-  const { at, group, cyl, ball, ring, box, hose } = S;
+  const { at, group, cyl, ball, ring, box } = S;
   const V3 = (p) => new THREE.Vector3(...p);
   const oriente = (obj, dir) => { obj.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V3(dir).normalize()); return obj; };
 
@@ -64,20 +65,22 @@ export default function P201(api) {
   // [point, sens de sortie horizontal] : vérins gauche et droit (sur l'axe de pied), tourillons arrière et avant.
   // Pieds des vérins : œils de fond à x = −0,68 (chapes du cadre, VERINS de P187) ; tourillons : bouts extérieurs
   // des axes d'oscillation de P181 (plaques à x = −2,39 et −1,37, axe à y = 0,80).
-  const YV = RAIL - 0.06 + 0.07, YE = 0.8 - I(0.68);
+  // (graisseur des axes d'oscillation au centre de leur bout : coude vissé dans la plaque d'arrêt, sortie vers le haut
+  // pour le flexible 8 qui descend du pont, vers le bas pour le 9 qui vient du fond du caisson)
+  const YV = RAIL - 0.06 + 0.07;
   const points = [
-    { p: [corps(-0.68), YV, -0.3], sortie: [-1, 0, 0] },
-    { p: [corps(-0.68), YV, 0.3], sortie: [-1, 0, 0] },
-    { p: [-2.398, YE, 0], sortie: [-1, 0, 0] },
-    { p: [-1.362, YE, 0], sortie: [1, 0, 0] },
+    { p: [corps(-0.68), YV, -0.3], axe: [0, 1, 0], sortie: [-1, 0, 0] },
+    { p: [corps(-0.68), YV, 0.3], axe: [0, 1, 0], sortie: [-1, 0, 0] },
+    { p: [-2.38, 0.8, 0], axe: [-1, 0, 0], sortie: [0, 1, 0] },
+    { p: [-1.38, 0.8, 0], axe: [1, 0, 0], sortie: [0, -1, 0] },
   ];
-  const arrivees = points.map(({ p, sortie }) => {
+  const arrivees = points.map(({ p, axe, sortie }) => {
     const c = coude();
     const g = group(c);
     g.position.set(...p);
-    g.rotation.y = Math.atan2(-sortie[2], sortie[0]);
+    g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(sortie), V3(axe), V3(sortie).cross(V3(axe))));
     api.part('2', g, [0, 0.12, 0]);
-    return { bout: [p[0] + sortie[0] * I(0.72), p[1] + I(0.68), p[2] + sortie[2] * I(0.72)], sortie };
+    return { bout: p.map((v, i) => v + axe[i] * I(0.68) + sortie[i] * I(0.72)), sortie };
   });
   const prolonge = (a, d, k = 0.04) => [a[0] + d[0] * k, a[1] + d[1] * k, a[2] + d[2] * k];
 
@@ -85,27 +88,27 @@ export default function P201(api) {
   // 7 (36 po) : graisseur → pied du vérin gauche, boucle de dilatation sous la tôle.
   {
     const a = departs[2], b = arrivees[0].bout;
-    api.part('7', hose([a, prolonge(a, [-1, 0, 0]), [-0.5, 0.9, -0.17], [-0.7, 0.875, -0.225], [-0.84, 0.862, -0.232], [-0.93, 0.84, -0.24], // (à l'intérieur du vérin, sous les raccords de P187)
-      prolonge(b, arrivees[0].sortie, 0.05), b], RF), [-0.1, 0.15, -0.1]);
+    api.part('7', flexible(S, [a, prolonge(a, [-1, 0, 0]), [-0.5, 0.9, -0.17], [-0.7, 0.875, -0.225], [-0.84, 0.862, -0.232], [-0.93, 0.84, -0.24], // (à l'intérieur du vérin, sous les raccords de P187)
+      prolonge(b, arrivees[0].sortie, 0.05), b], RF, { cle: 'P201 7' }), [-0.1, 0.15, -0.1]);
   }
   // 10 (84 po) : graisseur → collier sur le dessus du caisson → pied du vérin droit.
   const C = [-0.55, 0.9725, 0.02]; // passage dans le collier, sous la tôle de dessus de l'avant du cadre (flexible selon z)
   {
     const a = departs[0], b = arrivees[1].bout;
-    api.part('10', hose([a, prolonge(a, [-1, 0, 0]), [-0.48, 0.9, -0.1], [C[0], C[1] - 0.004, C[2] - 0.06], [C[0], C[1], C[2]], [C[0], C[1] - 0.004, C[2] + 0.06],
-      [-0.62, 0.92, 0.18], [-0.8, 0.875, 0.27], prolonge(b, arrivees[1].sortie, 0.06), b], RF), [-0.1, 0.2, 0.15]);
+    api.part('10', flexible(S, [a, prolonge(a, [-1, 0, 0]), [-0.48, 0.9, -0.1], [C[0], C[1] - 0.004, C[2] - 0.06], [C[0], C[1], C[2]], [C[0], C[1] - 0.004, C[2] + 0.06],
+      [-0.62, 0.92, 0.18], [-0.8, 0.875, 0.27], prolonge(b, arrivees[1].sortie, 0.06), b], RF, { cle: 'P201 10', garde: [4] }), [-0.1, 0.2, 0.15]);
   }
   // 8 (70 po) : graisseur → tourillon arrière ; 9 (70 po) : graisseur → tourillon avant (dans le caisson).
   // 8 : par-dessus le pont, à gauche du moteur, puis par le trou du pont derrière la traverse porte-axe arrière ;
   // 9 : sous les vérins, le long du fond du caisson, jusqu'au bout avant de l'axe d'oscillation avant.
   {
     const a = departs[1], b = arrivees[2].bout;
-    api.part('8', hose([a, prolonge(a, [-1, 0, 0]), [-0.6, 0.86, -0.16], [-0.8, 0.965, -0.2], [-1.5, 0.965, -0.2], [-2.3, 0.965, -0.16],
-      [-2.45, 0.96, -0.1], [-2.45, 0.9, -0.1], prolonge(b, arrivees[2].sortie, 0.06), b], RF), [-0.1, 0.25, -0.2]);
+    api.part('8', flexible(S, [a, prolonge(a, [-1, 0, 0]), [-0.6, 0.86, -0.16], [-0.8, 0.965, -0.2], [-1.5, 0.965, -0.2], [-2.3, 0.965, -0.16],
+      [-2.45, 0.96, -0.1], [-2.45, 0.9, -0.1], prolonge(b, arrivees[2].sortie, 0.06), b], RF, { cle: 'P201 8' }), [-0.1, 0.25, -0.2]);
   }
   {
     const a = departs[3], b = arrivees[3].bout;
-    api.part('9', hose([a, prolonge(a, [-1, 0, 0]), [-0.55, 0.66, -0.14], [-1.0, 0.62, -0.12], [-1.24, 0.7, -0.05], prolonge(b, arrivees[3].sortie, 0.08), b], RF), [-0.1, 0.25, -0.3]);
+    api.part('9', flexible(S, [a, prolonge(a, [-1, 0, 0]), [-0.55, 0.66, -0.14], [-1.0, 0.62, -0.12], [-1.24, 0.7, -0.05], prolonge(b, arrivees[3].sortie, 0.08), b], RF, { cle: 'P201 9' }), [-0.1, 0.25, -0.3]);
   }
 
   // ---------------------------------------------------------------- 4 / 5 / 6 — collier « P », vis 3/8 × 3/4, rondelle Grower

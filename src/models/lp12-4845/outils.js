@@ -123,6 +123,7 @@ export function gaine(api, pts, r) {
   // Tube de plastique sans embouts (les boyaux qu'elle porte sont dessinés à part), sur la même courbe que les spires.
   const boyau = S.hose(pts, r, { material: 'plastic' });
   boyau.children.filter((c) => c.userData.isTubeEnds).forEach((c) => boyau.remove(c));
+  boyau.userData.trace = { pts, r, fourreau: true };
   const g = S.group(boyau);
   const courbe = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
   const n = Math.max(6, Math.round(courbe.getLength() / (r * 0.9)));

@@ -9,6 +9,7 @@
 // (Ø 95 × 160 mm, photo ph04) et séparateur d'eau à bol transparent (Ø 95 × 190 mm, estimé). Cheminement estimé.
 import * as THREE from 'three';
 import { sousOu } from '../outils.js';
+import { assouplir, gaine } from '../cassette/souple.js';
 import { MOT } from './P031.js';
 import { wormClamp } from '../../du311-std/parts/_engine.js';
 
@@ -93,9 +94,11 @@ export default function P033(api) {
   // 2 — boyau à carburant 5/8 po (aspiration, 12 pi) : réservoir → séparateur → filtre du moteur.
   const tankOut = [asp[0] + xb + I(1.4), yb, asp[2]];
   const sepIn = [sep[0] - 0.09, sep[1] + 0.03, sep[2]], sepOut = [sep[0] + 0.09, sep[1] + 0.03, sep[2]];
-  const engIn = [MOT.fuelIn[0], MOT.fuelIn[1], MOT.fuelIn[2] + 0.03];
+  const engIn = [MOT.fuelIn[0], MOT.fuelIn[1], MOT.fuelIn[2] - 0.008]; // (enfilé sur l'embout cannelé du moteur)
   const r2 = I(0.45);
-  const tuyau = (pts, r) => S.tube(pts, r, 'hose', { ends: 'none', radial: 12 });
+  // (boyaux enfilés sur des embouts cannelés et serrés par les colliers 6 et 7)
+  let rang = 0;
+  const tuyau = (pts, r) => gaine(assouplir(pts, r, { tete: 2.4 * r, courbure: 6, cle: `P033 ${++rang}` }), r, 'hose', { radial: 12 });
   api.part('2', group(
     tuyau([tankOut, [tankOut[0] + 0.04, tankOut[1], tankOut[2] - 0.035], [tankOut[0] + 0.065, tankOut[1] - 0.004, 0.5], [sepIn[0] - 0.1, sepIn[1], 0.49], [sepIn[0] - 0.04, sepIn[1], sepIn[2]], sepIn], r2), // (contourne le bout arrière du flanc du capot moteur)
     tuyau([sepOut, [sepOut[0] + 0.07, sepOut[1], sepOut[2]], [-1.95, 1.42, 0.42], [-1.89, 1.52, 0.36], [engIn[0], engIn[1], engIn[2] + 0.05], engIn], r2),
@@ -107,7 +110,7 @@ export default function P033(api) {
   api.part('7', collier(D2, [tankOut[0] - 0.012, tankOut[1], tankOut[2]], [1, 0, 0]), [0.05, 0.12, 0]);
   api.part('7', collier(D2, [sepIn[0] - 0.012, sepIn[1], sepIn[2]], [1, 0, 0]), [-0.05, 0.12, 0]);
   api.part('7', collier(D2, [sepOut[0] + 0.012, sepOut[1], sepOut[2]], [1, 0, 0]), [0.05, 0.12, 0]);
-  api.part('7', collier(D2, [engIn[0], engIn[1], engIn[2] + 0.015], [0, 0, 1]), [0, 0.12, 0.06]);
+  api.part('7', collier(D2, [engIn[0], engIn[1], engIn[2] + 0.014], [0, 0, 1]), [0, 0.12, 0.06]);
 
   // 5 — boyau de retour 3/4 po (96 po) : culasse → raccord cannelé du réservoir (à l'extérieur de l'alternateur P067) ;
   //     6 — colliers (×2) aux deux bouts.

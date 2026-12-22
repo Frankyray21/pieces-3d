@@ -40,6 +40,7 @@ import { inch, ROUE, RAIL, ESSIEU_AV } from '../dim.js';
 import { AR } from './P028.js';
 import { ESSIEU_CORPS as ESSIEU_AR, recalerSiSeul } from '../recalage.js'; // essieu arrière en cotes du corps (recalage : voir recalage.js)
 import { sousOu, sansRefs, sansAjouts } from '../outils.js';
+import { assouplir, tubeSouple } from '../cassette/souple.js';
 import { MOT } from './P127.js';
 import { ZM, poseMoteur, moteurSecours } from './P181.js';
 import { POSE2444 } from './P143.js';
@@ -144,19 +145,21 @@ export default function P117(api) {
   };
 
   // ------------------------------------------------------------------ boyaux
-  const longueurs = [];
+  const longueurs = [], rang = {};
   /** Boyau ref de taille dash, du bout A au bout B (chacun { tip, dir } sortant de l'orifice), par les points via. */
   const boyau = (ref, dash, A, B, via = [], e = [0, 0.15, 0]) => {
     const r = RB[dash];
     const k = r * 5.2;
-    const pts = [A.tip, add(A.tip, A.dir, A.k ?? k), ...via, add(B.tip, B.dir, B.k ?? k), B.tip];
-    const c = new THREE.CatmullRomCurve3(pts.map(V), false, 'centripetal');
-    const lg = c.getLength();
+    // (droit dans la douille à chaque bout, puis courbe d'au moins huit rayons : voir cassette/souple.js)
+    rang[ref] = (rang[ref] || 0) + 1;
+    const pts = assouplir([A.tip, add(A.tip, A.dir, A.k ?? k), ...via, add(B.tip, B.dir, B.k ?? k), B.tip], r, { tete: Math.min(r * 5, 0.072), cle: `P117 ${ref}.${rang[ref]}` });
+    const { geo, courbe: c, L: lg } = tubeSouple(pts, r, { radial: 9 });
     longueurs.push([ref, Math.round(lg / 0.0254)]);
-    // Flexible allégé (une soixantaine de boyaux) : tube à 10 pans, embouts sertis simplifiés (écrou six-pans, douille).
+    // Flexible allégé (une soixantaine de boyaux) : tube à 9 pans, embouts sertis simplifiés (écrou six-pans, douille).
     const h = S.tube([[0, 0, 0], [0, 0.1, 0]], r, 'hose', { ends: 'none', seg: 2, radial: 10 });
     h.geometry.dispose();
-    h.geometry = new THREE.TubeGeometry(c, Math.max(10, Math.min(36, Math.round(lg / 0.05))), r, 9, false);
+    h.geometry = geo;
+    h.userData.trace = { cle: pts.infos.cle, pts, r, infos: pts.infos };
     const emb = [];
     for (const [t, sg] of [[0, 1], [1, -1]]) {
       const d = c.getTangentAt(t).multiplyScalar(sg).toArray();

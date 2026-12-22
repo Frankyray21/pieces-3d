@@ -203,6 +203,7 @@ export function moteurC44(api) {
     anneau.position.set(x, 0.45, z);
     yel.push(anneau);
   }
+  // (reniflard : son bout bas est libre, il s'ouvre à l'air sous le carter)
   const reniflard = S.hose([[0.32, 0.535, 0.1], [0.3, 0.52, 0.17], [0.28, 0.3, 0.2], [0.25, 0.0, 0.2]], 0.009);
   const plaque = at(S.nameplate(0.1, 0.045), [0.42, 0.5, -0.123]);
   plaque.rotation.y = Math.PI;

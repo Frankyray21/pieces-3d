@@ -13,10 +13,10 @@
 //     Continental à liseré rouge, gaine spiralée de l'aspiration, colliers à vis, liens) ; ph13, ph14, ph16 à ph21
 //     (tête : gros faisceau sous gaine spiralée qui boucle sous la tête du côté droit, nappe de boyaux nus et
 //     PROTEC du côté gauche sous le bras, chaînes de retenue, boyaux du boîtier de rotation) ;
-//   - orifices : exports PORTS de moteur-pompes.js, refroidisseur.js et panneau.js, bouts des boyaux que ces
-//     organes arrêtent, et orifices relevés sur les modèles du bras et du mât (P004, P008, P009, P010, P014,
-//     P022, P023, P024 : moteurs orbitaux, blocs de contre-pilotage, swivel, sélecteur, vérins, moteur de
-//     rotation, serre-tiges, mandrin).
+//   - orifices : exports PRISES de moteur-pompes.js, refroidisseur.js et panneau.js, et orifices relevés sur les
+//     modèles du bras et du mât (P004, P008, P009, P010, P014, P022, P023, P024 : moteurs orbitaux, blocs de
+//     contre-pilotage, swivel, sélecteur, vérins, moteur de rotation, serre-tiges, mandrin) ; chaque boyau est
+//     d'un seul tenant, d'un orifice à l'autre, et son tracé définitif est dans trajets.js (voir souple.js).
 // Cotes : diamètres extérieurs des boyaux d'après la taille du plan (boyau 2 tresses : 1 po ≈ Ø 44 mm sous gaine,
 // 3/4 po ≈ Ø 34, 1/2 po ≈ Ø 26, 3/8 po ≈ Ø 20) ; cheminements relevés sur les photos à l'échelle des organes,
 // estimés là où aucune photo ne montre le passage (dessous du plancher, intérieur du cadre).
@@ -26,7 +26,7 @@ import { M } from '../outils.js';
 import { PRISES as PM } from './moteur-pompes.js';
 import { PRISES as PR } from './refroidisseur.js';
 import { PRISES as PP, CHEMIN_BANC, GAINES } from './panneau.js';
-import { assouplir, branche, prise as priseDe } from './souple.js';
+import { assouplir, branche, tubeSouple, prise as priseDe } from './souple.js';
 import { SEL } from '../parts/P004.js';
 
 const YD = CASSETTE.y;               // dessus du plancher gris de la cassette
@@ -140,16 +140,9 @@ function matRouge() {
 
 const longueur = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal').getLength();
 
-/** Tube sur une courbe centripète (raccords sertis aux deux bouts si ends). */
-function tubeCourbe(pts, r, material, { radial = 10, ends = true, pas = 1.8, endMaterial = 'steel' } = {}) {
-  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
-  const L = curve.getLength();
-  const n = Math.max(10, Math.min(160, Math.round(L / Math.max(r * pas, 0.012))));
-  const geo = new THREE.TubeGeometry(curve, n, r, radial, false);
-  const m = new THREE.Mesh(geo, typeof material === 'string' ? undefined : material);
-  m.userData.materialName = typeof material === 'string' ? material : undefined;
-  return { curve, mesh: m, L, ends, endMaterial };
-}
+/** Vue F001 : ses tracés sont rangés à part dans trajets.js. */
+let POSE = '';
+const cleDe = (nom) => nom + POSE;
 
 /**
  * Raccord serti (jupe moletée et écrou tournant six-pans) au bout d'un boyau, de rayon r, posé en p, la jupe
@@ -173,21 +166,20 @@ function sertis(api, p, dir, r, mat = 'steel') {
 function boyau(api, nom, pts0, r, { gaine = 'nu', raccords = [true, true], radial, courbure, brut = false, fourreau = false } = {}) {
   const { S } = api;
   // (tracé assoupli : au moins huit rayons de courbure, droit dans l'axe du raccord aux deux bouts, voir souple.js)
-  const pts = brut ? pts0 : assouplir(pts0, r, { tete: Math.max(4.6, 5 * (gaine === 'protec' ? 0.85 : 1)) * r, courbure: courbure ?? (gaine === 'spirale' ? 4.9 : 8.5) });
+  const pts = brut ? pts0 : assouplir(pts0, r, { tete: Math.max(4.6, 5 * (gaine === 'protec' ? 0.85 : 1)) * r, courbure: courbure ?? (gaine === 'spirale' ? 4.9 : 8.5), cle: fourreau ? '' : cleDe(nom) });
   const g = S.group();
   const L = longueur(pts);
   const rad = radial ?? (r < 0.011 ? 8 : r < 0.02 ? 10 : 12);
   const mat = gaine === 'protec' ? matProtec(L) : fourreau ? 'plastic' : gaine === 'spirale' ? 'hose' : r >= 0.01 ? matNu() : 'hose';
-  const t = tubeCourbe(pts, r, mat, { radial: rad });
-  const m = S.tube(pts, r, typeof mat === 'string' ? mat : 'hose', { seg: t.mesh.geometry.parameters.tubularSegments, radial: rad, ends: 'none' });
-  // S.tube suit une Catmull-Rom « catmullrom » : on lui donne la géométrie centripète calculée ci-dessus.
+  const t = tubeSouple(pts, r, { radial: rad });
+  const m = S.tube([pts[0], pts.at(-1)], r, typeof mat === 'string' ? mat : 'hose', { seg: 1, radial: 3, ends: 'none' });
   m.geometry.dispose();
-  m.geometry = t.mesh.geometry;
+  m.geometry = t.geo;
   if (typeof mat !== 'string') m.material = mat;
-  m.userData.trace = { nom, pts, r: gaine === 'spirale' ? r * 1.2 : r };
+  m.userData.trace = { nom, cle: pts.infos?.cle || '', pts, r: gaine === 'spirale' ? r * 1.2 : r, infos: pts.infos, fourreau };
   g.add(m);
-  if (gaine === 'spirale') g.add(spirale(api, t.curve, r));
-  const c = t.curve;
+  if (gaine === 'spirale') g.add(spirale(api, t.courbe, r));
+  const c = t.courbe;
   const rr = gaine === 'protec' ? r * 0.85 : r;
   if (raccords[0]) g.add(sertis(api, c.getPointAt(0).toArray(), c.getTangentAt(0).toArray(), rr));
   if (raccords[1]) g.add(sertis(api, c.getPointAt(1).toArray(), c.getTangentAt(1).multiplyScalar(-1).toArray(), rr));
@@ -199,7 +191,7 @@ function boyau(api, nom, pts0, r, { gaine = 'nu', raccords = [true, true], radia
  * au besoin (versA, versB : direction voulue à la sortie) et douille sertie à chaque bout, boyau dans l'axe.
  */
 function relier(api, nom, A, B, via, r, { gaine = 'nu', radial, ...o } = {}) {
-  const { pts, objets } = branche(A, B, via, r, { rr: gaine === 'nu' ? r : r * 0.85, ...o });
+  const { pts, objets } = branche(A, B, via, r, { rr: gaine === 'nu' ? r : r * 0.85, cle: cleDe(nom), ...o });
   const g = boyau(api, nom, pts, r, { gaine, raccords: [false, false], radial, brut: true });
   g.add(...objets);
   return g;
@@ -339,7 +331,7 @@ export function boyauxCassette(api) {
   // la pompe au manchon de la face arrière du réservoir le plus près de l'axe (aspiration1) ; deux colliers à chaque bout.
   {
     const a = PM.p2_aspiration.p.toArray(), b = PR.aspiration1.p.toArray();
-    const pts = assouplir([add(a, [0, 0, 0.012]), add(a, [0, 0, -0.1]), [a[0] + 0.1, a[1] - 0.008, 0.36], [1.1, 1.066, 0.265], [1.45, 1.064, 0.3], [1.68, 1.12, 0.46], [b[0] - 0.12, b[1], b[2]], [b[0] + 0.026, b[1], b[2]]], 0.041, { tete: 0.07 });
+    const pts = assouplir([add(a, [0, 0, 0.012]), add(a, [0, 0, -0.1]), [a[0] + 0.1, a[1] - 0.008, 0.36], [1.1, 1.066, 0.265], [1.45, 1.064, 0.3], [1.68, 1.12, 0.46], [b[0] - 0.12, b[1], b[2]], [b[0] + 0.026, b[1], b[2]]], 0.041, { tete: 0.07, cle: 'aspiration P44' });
     g.add(boyau(api, 'aspiration P44', pts, 0.041, { raccords: [false, false], radial: 16, brut: true }));
     // Liseré rouge du boyau Continental sur le dessus.
     const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
@@ -509,6 +501,7 @@ export function boyauxTete(api, opts = {}) {
   // opts.suite (vue F001, position de forage) : la plaque et les lignes de la cassette jusqu'à la plaque sont
   // dessinées comme en transport, puis opts.suite(g, B) trace le reste pour la pose ; sans option : transport.
   const { S } = api;
+  POSE = opts.suite ? ' (forage)' : '';
   const g = S.group();
   g.name = 'boyaux-tete';
   g.userData.l24 = true;
@@ -558,7 +551,7 @@ export function boyauxTete(api, opts = {}) {
   // boyaux d'avance et de l'eau, puis redescend vers le bloc.
   R('prise DRAIN T3 → bloc drain', prisePlaque('drainF', -1), priseDe([2.55, 1.32, 0.57], [1, 0, 0]), [[3.9, 1.16, 0.74], [3.5, 1.19, 0.785], [3.1, 1.19, 0.78], [2.95, 1.22, 0.7], [2.8, 1.29, 0.6]], 0.017, { gaine: 'protec' });
   for (const x of [2.6, 3.2]) g.add(lienNappe(api, [x, x < 3 ? 0.37 : 0.325, 0.56], 0.038, 0.062));
-  if (opts.suite) { opts.suite(g, B); return g; }
+  if (opts.suite) { opts.suite(g, B); POSE = ''; return g; }
 
   // ---- Gros faisceau sous gaine spiralée (ph16, ph17) : de la face avant de la plaque, sous le boîtier et le
   // moteur de rotation, il boucle devant la tête près du sol et remonte sur le flanc droit, où les boyaux se

@@ -26,6 +26,7 @@ import { corps, recalerSiSeul } from '../recalage.js';
 import * as THREE from 'three';
 import { inch } from '../dim.js';
 import { sousOu, sansAjouts } from '../outils.js';
+import { flexible } from '../cassette/souple.js';
 import { POSE3848 } from './P155.js';
 import { RES3848 } from './P157.js';
 
@@ -176,10 +177,8 @@ export default function P083(api) {
   };
 
   /** Flexible entre deux sorties de raccord (points intermédiaires facultatifs). */
-  const flex = (a, b, mids, n, k = 0.035) => {
-    const pts = [a.p, add(a.p, a.d, k), ...mids, add(b.p, b.d, k), b.p];
-    return S.hose(pts, RF[n]);
-  };
+  let rang = 0;
+  const flex = (a, b, mids, n, k = 0.035) => flexible(S, [a.p, add(a.p, a.d, k), ...mids, add(b.p, b.d, k), b.p], RF[n], { cle: `P083 ${++rang}` });
 
   // ------------------------------------------------------------ 1 — pompe à cylindrée variable (P087)
   const P = HYD.pompe;
