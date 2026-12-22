@@ -9,7 +9,7 @@ import { FILTRES } from './toit.js';
 import { ACT, EQUI } from './chassis.js';
 import { uv, APPUI } from './mat.js';
 import { PM, AXE } from './tete.js';
-import { TRAJETS } from './trajets.js';
+import { TRAJETS, FAISCEAUX } from './trajets.js';
 
 export const MONTE = 0.09;   // mât relevé de 90 mm sur sa table d'extension : son pied ne touche pas le sol
 export const mm = ([x, y, z]) => duMat([x, y + MONTE, z]);
@@ -86,7 +86,7 @@ export function reseau() {
   // pivotement : actionneur rotatif 15
   AB.forEach((c, j) => { const s = j ? 1 : -1, p = duMat([ACT[0] - 0.126, ACT[1] + s * 0.515, -0.008]); b(`swing-${c}`, Or(0, c, 0), prise(p, dirMat(ar)), R10, s > 0 ? { versB: bas } : {}); });
   // glissière : vérin 1
-  AB.forEach((c, j) => b(`slide-${c}`, Or(0, c, 1), prise([0.873, 0.874, j ? -0.415 : 0.405], haut), R8, j ? {} : {}));
+  AB.forEach((c, j) => b(`slide-${c}`, Or(0, c, 1), prise([0.873, 0.874, j ? -0.415 : 0.405], haut), R8, { versB: ar }));
   // basculement : valves d'équilibrage 14, celle de gauche en té vers celle de droite
   const equi = (s, i) => { const [y, dz] = EQUI[i], c = Math.cos(0.065), q = Math.sin(0.065); return prise([1.074 - 0.024 * c - y * q, 1.17 - 0.024 * q + y * c, -0.008 + s * 0.255 + dz], [-c, -q, 0]); };
   AB.forEach((c, j) => { const [a, d] = T1(equi(-1, j), R6, ar, j ? haut : bas); b(`dump-${c}`, Or(0, c, 2), a, R6); b(`dump2-${c}`, d, equi(1, j), R6); });
@@ -105,15 +105,15 @@ export function reseau() {
   // avance (lente au rang 0, rapide au rang 5 : té avant la cloison) et rotation (rang 6), par la plaque 20, la console 23 et le support 7
   const con = (x, z, r) => { const p = mm([x, 1.985, z]); return cloison(O, p, dirMat(haut), r, 0.0127); }, sup = (x, z, r) => cloison(O, mm([x, 1.803, z]), dirMat(haut), r, 0.0095);
   AB.forEach((c, j) => {
-    const [dev, der] = h20(j, R10), [a, d] = T1(der, R10, der.d.toArray(), trou(20, 0, 0).n.map((_, i) => new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 0, 1), 0).toArray()[i]));
-    b(`avance-l-${c}`, Or(1, c, 0), d, R8); b(`avance-r-${c}`, Or(1, c, 5), a, R8);
-    const [h, l] = con(-0.095, j ? -0.47 : -0.4, R10), [h7, l7] = sup(0.18, j ? -0.48 : -0.4, R10);
-    b(`avance-c-${c}`, dev, l, R10); b(`avance-b-${c}`, h, h7, R10, { via: BOUCLE(0, j) });
+    const [dev, der] = h20(j, R10), [a, d] = T1(der, R10, der.d.toArray(), [0, 0, 1]);
+    b(`avance-l-${c}`, Or(1, c, 0), d, R8, { versB: der.d.toArray() }); b(`avance-r-${c}`, Or(1, c, 5), a, R8);
+    const [h, l] = con(-0.04, j ? -0.47 : -0.4, R10), [h7, l7] = sup(0.18, j ? -0.48 : -0.4, R10);
+    b(`avance-c-${c}`, dev, l, R10); b(`avance-b-${c}`, h, h7, R10, { points: BOUCLE(0, j) });
     b(`avance-v-${c}`, l7, surMat([0.098, j ? 2.16 : 1.06, -0.035], av, true), R10);
   });
   AB.forEach((c, j) => {
-    const [dev, der] = h20(2 + j, R12), [h, l] = con(-0.04, j ? -0.47 : -0.4, R12), [h7, l7] = sup(0.238, j ? -0.485 : -0.41, R12);
-    b(`rot-${c}`, Or(1, c, 6), der, R12); b(`rot-c-${c}`, dev, l, R12); b(`rot-b-${c}`, h, h7, R12, { via: BOUCLE(1, j) });
+    const [dev, der] = h20(2 + j, R12), [h, l] = con(-0.095, j ? -0.47 : -0.4, R12), [h7, l7] = sup(0.238, j ? -0.485 : -0.41, R12);
+    b(`rot-${c}`, Or(1, c, 6), der, R12); b(`rot-c-${c}`, dev, l, R12); b(`rot-b-${c}`, h, h7, R12, { points: BOUCLE(1, j) });
     // moteurs en parallèle (photo) : du moteur de droite, par-dessus le raccord tournant, à un té sur celui de gauche, puis en U dans le support 7
     const m = (i) => surMat(PM[i].p, av, true), [u, d] = T1(m(j ? 2 : 3), R10, dirMat(haut), dirMat(bas));
     b(`rot-m-${c}`, m(j ? 1 : 0), u, R10, { versA: dirMat(haut), via: [mm([0.655, 2.075 - j * 0.045, 0])] });
@@ -123,7 +123,7 @@ export function reseau() {
   AB.forEach((c, j) => b(`eau-${c}`, Or(1, c, 4), prise([-1.6, 1.49 + (j ? -0.017 : 0.017), 0.077 + (j ? -0.008 : 0.008)], av), R6));
   AB.forEach((c, j) => { const [a, d] = T1(prise([0.47, 1.052, -0.42 + (j ? -0.012 : 0.012)], av), R4, av, haut); b(`air-${c}`, Or(1, c, 2), a, R4); b(`air2-${c}`, d, prise([-1.093, 1.558 + (j ? 0.012 : -0.012), -0.627], av), R4); });
   // valves Rexroth 18 : alimentées par la tête du banc 20 ; marche à vide (déchargeurs des culasses) et piston à cannelures du compresseur
-  const rex = (i, h) => prise(duBanc(0, [[-0.1, 0.02][i], Y1 + (h ? 0.053 : 0.026), -0.123]), ar20), [q1, q2] = T1(Or(0, 'P2'), R6, an20, haut);
+  const rex = (i, h) => prise(duBanc(0, [[-0.1, 0.02][i], Y1 + (h ? 0.053 : 0.026), -0.123]), ar20), [q1, q2] = T1(Or(0, 'P2'), R6, an20, ar20);
   b('pil-1', q1, rex(0, 0), R4); b('pil-2', q2, rex(1, 0), R4);
   const tC = prise(surTete(TETES[1], [0.03, 0.1085, 0.03]), haut), [u1, u2, u3] = T1(tC, R4, ar, av, [0, 0, 1]);
   b('dech-1', u1, prise(surTete(TETES[0], [0.03, 0.1085, 0.03]), [-Math.sin(TETES[0].a), Math.cos(TETES[0].a), 0]), R4);
@@ -135,13 +135,25 @@ export function reseau() {
   // ---- manomètres : bloc de transmetteurs 5 (F13)
   // ---- air de forage 2 po : clapet 2 → anneau de la console 23 → raccord tournant (photo : grande boucle à gauche du mât)
   const an = cloison(O, mm([-0.075, 1.985, -0.56]), dirMat(haut), 0.026, 0.062);
-  b('air-forage-1', male([0.425, 0.905, -0.713], ext), an[0], 0.0285, { via: [[0.75, 0.95, -0.86], mm([-0.33, 2.33, -0.66])], courbe: 7 });
+  b('air-forage-1', male([0.425, 0.905, -0.713], ext), an[0], 0.0285, { via: [[0.78, 1.04, -0.87], mm([-0.33, 2.33, -0.66])], courbe: 7 });
   b('air-forage-2', an[1], surMat([AXE, 2.035, -0.083], ext, true), 0.0285, { courbe: 7, via: [mm([0.28, 1.12, -0.78])], mou: 1.06 });
   memo = { L, O };
   return memo;
 }
-/** Boucle de course au-dessus de la console 23 : les quatre boyaux montent de chaque côté dans la même gaine (photo). */
-const BOUCLE = (k, j) => { const z = -0.4 - j * 0.075, e = k * 0.05; return [mm([-0.085 + e * 0.7, 2.3, z - 0.01]), mm([0.07, 2.56 - 0.0 - (1 - k) * -0.0 - k * 0.055, z - 0.01]), mm([0.2 - (k ? 0.0 : -0.03) , 2.3, z])]; };
+/**
+ * Boucle de course au-dessus de la console 23 : les quatre boyaux montent serrés dans une gaine spirale depuis le support 7,
+ * puis passent par-dessus et redescendent dans la console (photo de la tête). k : 0 avance (dedans), 1 rotation (dehors).
+ */
+const GAINE7 = [0.209, -0.44];
+function BOUCLE(k, j) {
+  const xs = k ? 0.238 : 0.18, zs = k ? (j ? -0.485 : -0.41) : (j ? -0.48 : -0.4), xb = GAINE7[0] + (k ? 0.0145 : -0.0135), zb = GAINE7[1] + (j ? -0.0145 : 0.0145), xc = k ? -0.095 : -0.04, zc = j ? -0.47 : -0.4, y0 = 2.33, R = (xb - xc) / 2;
+  const o = [[xc, 2.09, zc], [xc, 2.2, zc]];
+  for (let i = 0; i <= 8; i++) { const a = (Math.PI * i) / 8, t = i / 8; o.push([xc + R - R * Math.cos(a), y0 + R * Math.sin(a) * 1.04, zc + (zb - zc) * t]); }
+  o.push([xb, 2.24, zb], [xb, 2.13, zb], [xb + (xs - xb) * 0.55, 2.0, zb + (zs - zb) * 0.55], [xs, 1.925, zs]);
+  return o.map(mm);
+}
+/** Points où les boyaux voisins sont liés en faisceau (ruban noir des photos) ; R : portée. */
+export const LIENS = [];
 export const liste = () => reseau().L;
 
 /** Raccords d'un boyau : adaptateur sauf sur un bout mâle ; coude vers versA / versB. */
@@ -152,6 +164,7 @@ export function bouts(b) {
 /** Suite de points d'un boyau : trajet calculé, bouts repris sur les raccords. */
 export function trace(b) {
   const e = bouts(b), t = TRAJETS[b.id], k = 3.4 * b.r, p = (q, l) => q.p.clone().addScaledVector(q.d, l).toArray();
+  if (b.points) return [p(e.a, 0), p(e.a, k), ...b.points, p(e.b, k), p(e.b, 0)];
   if (!t) return corde(e.a, e.b, b.r, { via: b.via || [], sol: false, tours: 60 }).map((v) => v.toArray());
   return [p(e.a, 0), p(e.a, k), ...t.map((v) => v.map((x) => x / 1000)), p(e.b, k), p(e.b, 0)];
 }
