@@ -430,6 +430,8 @@ cas.push(
     .map(([id, k]) => ({ nom: `Spline Piston par erreur, étape ${k}`, id, propre: true, incident: faire(a(k), (B) => B.eris.bouton('R', 'spline-piston')) })),
   { nom: 'rotation inverse trop longue', id: 'remonter', faute: 'quart-tour', incident: tenir(a(4), 'rotation-reverse', 1.2) },
   { nom: 'console éteinte, bras sur la tige', id: 'remonter', propre: true, incident: faire(et(a(8), (B) => B.ctx.e.bras < 0.01), (B) => B.eris.power()) },
+  // carrousel arrêté entre deux alvéoles : il refuserait le bras et la tige, la bulle finit d'abord de le tourner
+  ...['ajouter', 'remonter'].map((id) => ({ nom: 'console éteinte, carrousel en rotation', id, propre: true, incident: faire((B) => Math.abs(B.ctx.v('carousel') - B.ctx.train.E.carCible) > 0.05, (B) => B.eris.power()) })),
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
 );
 // ---------------------------------------------------------------- déplacement de la DU311 : mât et élindes (p. 161)

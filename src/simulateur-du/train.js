@@ -1342,7 +1342,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       bras: v('clamp') / CLAMP_STROKE, guide: E.c, spline: E.spline, stage: stage(), percussion: E.percussion,
       profondeur: profondeur(), collet: !!E.trou?.collet, trou: !!E.trou, surFond: E.surFond, resetAuRoc: E.resetAuRoc,
       tigesTrou: dansLeTrou(), carrousel: items.filter((it) => it.lieu === 'poche').length, transfert: transfert(),
-      alveolePleine: pleine(transfert()), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
+      alveolePleine: pleine(transfert()), carIndexe: indexe(), marteauRange: chaine().includes(marteau) && marteau.y >= HAMMER_STOW - 0.01,
       rpm: E.rpm, taux: E.taux, recul: E.recul, ajuste: !!E.ajuste,
       // réglages de la console traduits : charge que l'avance mettrait sur le taillant (N), rotation de Drill Lock (tr/min)
       chargeReglee: E.chargeReglee, rpmReglee: E.rpmReglee,

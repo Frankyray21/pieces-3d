@@ -109,6 +109,9 @@ const versMeplats = (id, si0) => (c) => ({ 1: 'feed-forward', '-1': 'feed-revers
 const versStage1 = (h, si0) => (c) => (c.e.stage === 1 ? si0 : (c.e.axe.find((x) => x.id === h)?.y ?? -9) > c.train.geometrie.RAMPE ? 'feed-forward' : 'feed-reverse');
 const contact = (c) => !!c.train.E.refus?.has?.('contact');
 const carrouselTourne = (c) => Math.abs(c.v('carousel') - c.train.E.carCible) > 1e-4;
+/** Alvéole vide au transfert avant d'y ranger la tige : un carrousel arrêté entre deux alvéoles (pompe ou console coupée
+ *  pendant qu'il tournait) refuserait le bras. */
+const ALVEOLE_VIDE = (h) => A('carousel-rotate-out', { bref: true, enCours: carrouselTourne, fait: (c) => c.rangees.includes(h) || (c.e.carIndexe && !c.e.alveolePleine) });
 const AVANT = ['rotation-forward', 'feed-forward'];
 const DEG = Math.PI / 180;
 const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
@@ -242,7 +245,7 @@ function cycle(h, b) {
       A('breakout', { piston: false, fait: (c) => !c.e.td, jusqua: J.devisse }),
       B('makeup-breakout', false),
       A('feed-reverse', { fait: (c) => c.e.stage === 2, jusqua: J.stage2 })],
-    [A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }), A('clamp-open', { fait: (c) => c.rangees.includes(h) })],
+    [ALVEOLE_VIDE(h), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }), A('clamp-open', { fait: (c) => c.rangees.includes(h) })],
     [A('feed-forward', { fait: (c) => contact(c) || c.s.makeup, jusqua: J.contact }), B('makeup-breakout', true),
       A('makeup', { fait: (c) => c.e.td?.id === b && c.e.td.eng >= 1, jusqua: J.visse })],
   ];
@@ -373,7 +376,7 @@ export const GUIDES = {
     // pinces refermées à vide au carrousel (alvéole vide) : les rouvrir avant de tourner le carrousel ; une tige déjà
     // prise (n'importe laquelle) termine l'étape
     [B('makeup-breakout', false), A('clamp-open', { fait: (c) => c.e.o >= 1 || (c.e.bras > 0.99 && (c.e.pinceSur > 1 || c.e.o >= 0.45)) }), A('arm-out', { fait: (c) => c.e.bras > 0.999, jusqua: J.sorti }),
-      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || c.e.alveolePleine }), A('clamp-close')],
+      A('carousel-rotate-in', { bref: true, enCours: carrouselTourne, fait: (c) => c.e.pinceSur > 1 || (c.e.carIndexe && c.e.alveolePleine) }), A('clamp-close')],
     [B('manual-drilling', true), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee, jusqua: J.soulager }), A('slip-out')],
     // retenue poussée trop loin, la charge descend sous celle conseillée : on en rend un peu
     [G_MANUEL, A((c) => (c.s.holdback > 0 && c.e.chargeReglee < REGLAGES.charge ? 'holdback-decrease' : 'holdback-increase'), { lent: true, bref: true, fait: (c) => c.s.holdback > 0 && chargeBonne(c), jusqua: J.retenue }), R('L')],
