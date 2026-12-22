@@ -74,6 +74,12 @@ for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 's
   verifie(/20[\s ,]?800/.test(JSON.stringify(c)), `Cubex 5200 : poids de la machine ${JSON.stringify(c)} (20 800 lb à vide, F03)`);
 }
 
+// ---------------------------------------------------------------- épaisseur de la plaque principale (Cubex 6200, dessin 10071401, F08)
+for (const eq of ['cubex-mri-6200', 'cubex6200-2819']) {
+  const d = lire(eq, 'data'), fiche = d.specs.map((s) => s[1]).join(' ');
+  verifie(/Plaque principale[^.]*66 po, 1 po d'épaisseur/.test(fiche) && !/66 po et 7\/8 po/.test(fiche) && Object.values(d.assemblies).some((a) => /Tôle de 1 po \(dessin 10071401\)/.test(a.note)), `${eq} : la plaque principale fait 1 po partout (dessin 10071401, F08)`);
+}
+
 // ---------------------------------------------------------------- systèmes (Cubex 5200, planches F05 à F07)
 {
   const s = lire('cubex-mri-5200', 'systemes').assemblages;
