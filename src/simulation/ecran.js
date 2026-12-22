@@ -229,7 +229,7 @@ function monter(app, id, options, relancer) {
       <div class="sm-aide-carte">
         <h2 id="aideTitre">Regarder la machine</h2>
         <ul class="sm-gestes">
-          <li><b>Tourner</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec la souris'}</span></li>
+          <li><b>${tactile ? 'Tourner' : 'Regarder'}</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec le clic gauche : on tourne sur place. Molette enfoncée : tourner autour d\'un point'}</span></li>
           <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris, vers l\'endroit pointé ; elle continue d\'avancer tout près'}</span></li>
           <li><b>Déplacer</b><span>${tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit, ou W A S D au clavier'}</span></li>
           <li><b>Étapes</b><span>${tactile ? 'Toucher' : 'Cliquer'} une étape pour y revenir ; Pas à pas s'arrête à la fin de chaque étape</span></li>
