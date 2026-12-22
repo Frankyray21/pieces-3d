@@ -686,3 +686,14 @@ body.en-marche #mission { max-height: max(96px, calc(100% - 330px)); }
   #barre > .lien, #barre > .titre, #btn-menu { order: 0; }
   #barre > :not(.lien):not(.titre):not(#btn-menu):not(#btn-marche):not(#btn-arroser) { order: 2; }
 }
+/* téléphone debout, en marche : tout se lit. « Revenir à la télécommande » passe à droite du bouton de la console (au-dessus
+   de lui, il poussait l'état de la zone sous la barre), l'état garde la largeur des flèches, et le panneau de mission replié
+   se range à droite d'eux au lieu de passer dessous. Pistolet de lavage en main, ce panneau s'efface : c'est la place du
+   viseur et des boutons du pistolet (lavage.css) ; il revient dès qu'on le pose. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #marche { bottom: 56px; }
+  .mr-etat { max-width: 122px; padding: 3px 8px; line-height: 1.2; }
+  .mr-sortir { position: absolute; left: 82px; bottom: -46px; min-height: 44px; max-width: none; white-space: nowrap; }
+  body.en-marche #mission.plie:not(.action) { left: 140px; right: max(10px, env(safe-area-inset-right)); width: auto; max-height: calc(100% - var(--h-barre, 50px) - 74px); }
+  body.lv-en-main :is(.mr-sortir, #mission.plie:not(.action)) { display: none; }
+}
