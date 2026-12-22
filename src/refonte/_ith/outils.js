@@ -12,16 +12,18 @@ export const MM = 0.001, PO = 0.0254, PI = Math.PI, TAU = 2 * PI;
 
 // ------------------------------------------------------------------ matières (teintes des images du catalogue)
 const metal = (n, color, metalness, roughness, fin, o) => () => withFinish(nom(new THREE.MeshStandardMaterial({ color, metalness, roughness }), n), fin, o);
-const laque = (n, color, roughness, fin = 'plastic') => () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.3, clearcoatRoughness: 0.4 }), n), fin);
+const laque = (n, color, roughness, fin = 'plastic', o = null) => () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.3, clearcoatRoughness: 0.4 }), n), fin, o);
 function nom(m, n) { m.name = n; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }
+// caoutchouc moulé : teinte et lustre un peu inégaux à l'échelle de la pièce, grain de moule
+const GOMME = { tint: 0.16, rough: 0.34, fine: 0.03, fs: 34, cs: 17, wave: 0.002 };
 const DEF = {
-  olive: metal('olive', 0x55544a, 0.88, 0.36, 'oxide', { tint: 0.3, rough: 0.5, wave: 0.0005, fine: 0.012, cs: 6.3, env: 2.1 }), // bruni huilé (DiscovOre, Arrow 3S)
-  bruni: metal('bruni', 0x48494b, 0.85, 0.38, 'oxide', { tint: 0.28, rough: 0.5, wave: 0.0005, fine: 0.012, cs: 6.3, env: 2.2 }), // bruni noir (Excore, OWL)
-  noir: metal('noir', 0x37383a, 0.72, 0.42, 'oxide', { tint: 0.28, rough: 0.48, wave: 0.0005, fine: 0.012, cs: 6.3, env: 2.1 }),
-  grisBleu: metal('grisBleu', 0x7c8790, 0.85, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.018, stretch: 9, cs: 5.7, tache: 0.8 }), // corps Excore (dessins)
-  usine: metal('usine', 0xb4b4b0, 0.95, 0.32, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.018, stretch: 9, cs: 5.7, tache: 0.8 }), // acier usiné clair
-  acier: metal('acier', 0x8d8e90, 0.92, 0.37, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.018, stretch: 9, cs: 5.7, tache: 0.8 }),
-  acierFonce: metal('acierFonce', 0x64666a, 0.88, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.018, stretch: 9, cs: 5.7, tache: 0.8 }),
+  olive: metal('olive', 0x4a4a42, 0.88, 0.3, 'oxide', { tint: 0.2, rough: 0.28, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }), // bruni huilé (DiscovOre, Arrow 3S)
+  bruni: metal('bruni', 0x3f4043, 0.86, 0.3, 'oxide', { tint: 0.2, rough: 0.28, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.3 }), // bruni noir (Excore, OWL)
+  noir: metal('noir', 0x313235, 0.78, 0.33, 'oxide', { tint: 0.2, rough: 0.28, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }),
+  grisBleu: metal('grisBleu', 0x7c8790, 0.85, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }), // corps Excore (dessins)
+  usine: metal('usine', 0xb4b4b0, 0.95, 0.32, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }), // acier usiné clair
+  acier: metal('acier', 0x8d8e90, 0.92, 0.37, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }),
+  acierFonce: metal('acierFonce', 0x64666a, 0.88, 0.4, 'machined', { tint: 0.22, rough: 0.42, wave: 0.0005, fine: 0.011, fs: 16, stretch: 4.5, cs: 5.7, tache: 0.8 }),
   inox: metal('inox', 0xcaccce, 1, 0.24, 'machined', { tint: 0.05, rough: 0.16, wave: 0.001 }),
   poli: metal('poli', 0xd4d6d8, 1, 0.1, 'chrome'), // billes
   filetHuile: metal('filetHuile', 0x6b6963, 0.88, 0.46, 'machined', { tint: 0.24, rough: 0.35, wave: 0.0005, fine: 0.012, cs: 6.1, tache: 0.8, env: 1.5 }),
@@ -34,11 +36,11 @@ const DEF = {
   carbure: metal('carbure', 0xa9acae, 0.95, 0.26, 'chrome'),
   matrice: metal('matrice', 0xb59a62, 0.8, 0.6, 'cast', { fine: 0.1 }), // matrice diamantée frittée
   vertRessort: laque('vertRessort', 0x1f8a4c, 0.38),
-  jauneClapet: laque('caoutchoucJaune', 0xe4bd17, 0.45), // clapets d'arrêt jaunes
-  noirClapet: laque('caoutchoucNoir', 0x1d1e1f, 0.5),
-  bleuJoint: laque('caoutchoucBleu', 0x2342b8, 0.42), // joints de propulsion DiscovOre
-  jauneJoint: laque('caoutchoucJauneJoint', 0xd2a41c, 0.45), // joints Excore souterrains
-  rougeJoint: laque('caoutchoucRouge', 0xcc2a22, 0.42), // joints OWL souterrains
+  jauneClapet: laque('caoutchoucJaune', 0xe4bd17, 0.45, 'plastic', GOMME), // clapets d'arrêt jaunes
+  noirClapet: laque('caoutchoucNoir', 0x1d1e1f, 0.5, 'plastic', GOMME),
+  bleuJoint: laque('caoutchoucBleu', 0x2342b8, 0.42, 'plastic', GOMME), // joints de propulsion DiscovOre
+  jauneJoint: laque('caoutchoucJauneJoint', 0xd2a41c, 0.45, 'plastic', GOMME), // joints Excore souterrains
+  rougeJoint: laque('caoutchoucRouge', 0xcc2a22, 0.42, 'plastic', GOMME), // joints OWL souterrains
   teflon: laque('plastiqueTeflon', 0xe9e7df, 0.5),
   joint: laque('rubberJoint', 0x202122, 0.6, 'rubber'),
   jaune: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0xe0b01c, roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.3 }), 'jauneEpiroc'), 'paint'),
@@ -305,6 +307,21 @@ export function tourner(o, axe) {
   if (axe === 'y') g.rotation.z = PI / 2; else if (axe === '-y') g.rotation.z = -PI / 2; else if (axe === 'z') g.rotation.y = -PI / 2; else if (axe === '-z') g.rotation.y = PI / 2; else if (axe === '-x') g.rotation.y = PI;
   return g;
 }
+/**
+ * Bande moletée en croix, de x0 à x1, sommets au rayon R : pointes de diamant en relief vrai (n sur le tour, pas tiré de n,
+ * nombre entier de rangs), donc régulières et sans moiré de texture. prof : creux, au rayon R - prof (âme de la pièce).
+ */
+export function moletage(x0, x1, R, { n = 48, prof = 0.0005, m = 'acier' } = {}) {
+  const s = new Sac(), da = TAU / n, rangs = Math.max(1, Math.round((x1 - x0) / (da * R))), dx = (x1 - x0) / rangs, r = R - prof;
+  for (let j = 0; j <= rangs * 2; j++) for (let k = 0; k < n; k++) {
+    const x = x0 + (j * dx) / 2, a = (k + (j % 2) / 2) * da, g = Math.max(x0, x - dx / 2), d = Math.min(x1, x + dx / 2), c = P(x, R, a);
+    const pts = [P(g, r, a), P(x, r, a + da / 2), P(d, r, a), P(x, r, a - da / 2)];
+    pts.forEach((p, i) => { const q = pts[(i + 1) % 4], u = [0, 1, 2].map((t) => p[t] - c[t]), v = [0, 1, 2].map((t) => q[t] - c[t]);
+      let w = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; const l = Math.hypot(...w) || 1, e = w[1] * c[1] + w[2] * c[2] < 0 ? -1 / l : 1 / l; w = w.map((t) => t * e); s.tri(c, p, q, w, w, w); });
+  }
+  const g = s.geo(); g.userData.sansAretes = true;
+  return maille(g, m);
+}
 /** Bille. */
 export const bille = (r, m = 'poli', pos = [0, 0, 0]) => { const g = maille(new THREE.SphereGeometry(r, 40, 28), m); g.position.set(...pos); return g; };
 /** Prisme six-pans (surplat sp) de x0 à x1, chanfreiné à 30°, percé de ri (0 : plein). */
@@ -403,7 +420,7 @@ function aretes(g) {
   const vif = new Uint8Array(nv), sur = new Uint8Array(N), larg = new Float32Array(nv);
   for (const l of bords.values()) {
     if (typeof l === 'number') continue; // bord libre : raccord de bandes, pas une arête
-    const pareils = (v, u) => n[v * 3] * n[u * 3] + n[v * 3 + 1] * n[u * 3 + 1] + n[v * 3 + 2] * n[u * 3 + 2] > 0.93;
+    const pareils = (v, u) => n[v * 3] * n[u * 3] + n[v * 3 + 1] * n[u * 3 + 1] + n[v * 3 + 2] * n[u * 3 + 2] > 0.64; // moins de 50° : filet, gorge douce, plat ou chanfrein, jamais poli
     if (l.some((v, i) => l.some((u, j) => j > i && pareils(v, u)))) continue; // surface continue (ou deux tronçons bout à bout)
     for (const v of l) {
       const t = (v / 3) | 0, q = t * 3 + ((v + 1) % 3), r = t * 3 + ((v + 2) % 3), f = face(t), aire = Math.hypot(...f) || 1;
@@ -427,6 +444,21 @@ function aretes(g) {
     }
   }
 }
+// Retouches du shader commun pour un outil neuf de quelques centimètres :
+const RETOUCHES = [
+  // ni rouille ni coulées ;
+  ['float tache = ', 'float tache = 0.0 * '], ['float coulee = ', 'float coulee = 0.0 * '],
+  // phosphate et acier restent satinés : le reflet garde un bord net ;
+  ['usRug = mix( usRug, 0.55, 0.6 * usV );', 'usRug = mix( usRug, 0.45, 0.2 );'],
+  // poli d'arête : quelques touches de largeur inégale (0,1 à 0,4 mm), jamais un trait continu ;
+  ['float poli = ( 1.0 - smoothstep( 0.0, 0.006 + 0.012 * nM, dBord ) ) * usFace * usV;', `float usTou = usB( sP, sW, 37.0, 0.21 ) * 0.6 + usB( sP, sW, 121.0, 0.67 ) * 0.4;
+  float poli = smoothstep( 0.5, 0.72, usTou ) * ( 1.0 - smoothstep( 0.0, 0.0015 + 0.006 * usTou, dBord ) ) * usFace * usV;`],
+  ['vec3( 0.55, 0.54, 0.52 ), poli * 0.8 );', 'min( diffuseColor.rgb * 2.4 + 0.03, vec3( 0.5 ) ), poli * 0.6 );'],
+  ['usRug = mix( usRug, 0.2, poli );', 'usRug = mix( usRug, 0.26, poli * 0.6 );'],
+  // faces de bout (normale selon X) : stries d'outil concentriques autour de l'axe de la pièce.
+  ['vec2 uFX = sP.zy * sF,', 'float sRay = length( sP.yz ); vec2 sRad = sP.zy / max( sRay, 1e-5 );\nvec2 uFX = vec2( sRay * sF.x * 1.3, sP.y * sF.y * 0.25 ),'],
+  ['float sBlot = ', 'fX.rg = 0.5 + ( fX.r - 0.5 ) * sRad;\nfloat sBlot = '],
+];
 const usees = new Map();
 /** Matière d'une pièce : acier usé et un peu gras, de teinte et de lustre légèrement différents d'une pièce à l'autre. */
 function patine(m, graine) {
@@ -438,8 +470,13 @@ function patine(m, graine) {
     withFinish(v, typeof f === 'string' ? f : 'machined', { ...(typeof f === 'string' ? {} : f), usure: { v: [1, [0.3, 0.12, 0.45, 0.2][k], 0, 0.55] } });
     // outil neuf : ni rouille ni coulées ; graisse et arêtes seulement
     const avant = v.onBeforeCompile, cle = v.customProgramCacheKey();
-    v.onBeforeCompile = (sh) => { avant(sh); sh.fragmentShader = sh.fragmentShader.replace('float tache = ', 'float tache = 0.0 * ').replace('float coulee = ', 'float coulee = 0.0 * '); };
-    v.customProgramCacheKey = () => `${cle}-ith`;
+    v.onBeforeCompile = (sh) => {
+      avant(sh);
+      let f = sh.fragmentShader;
+      for (const [a, b] of RETOUCHES) { if (!f.includes(a)) console.warn('usure ITH : ligne introuvable', a); f = f.replace(a, b); }
+      sh.fragmentShader = f;
+    };
+    v.customProgramCacheKey = () => `${cle}-ith2`;
     v.userData.usee = true;
     usees.set(c, v);
   }

@@ -49,16 +49,17 @@ function matDecor(m) { // volutes noires sur acier poli, « DiscovOre » près d
   if (decor) return decor;
   const W = 1536, H = 768, c = document.createElement('canvas'); c.width = W; c.height = H;
   const g = c.getContext('2d'), im = g.createImageData(W, H), d = im.data;
-  // Encre marbrée de la photo p. 5 : filets fins couchés dans l'axe, qui s'enroulent autour de quelques tourbillons.
-  const an = (a) => Math.atan2(Math.sin(a), Math.cos(a)), tb = [[1.6, 1.2, 1.5], [3.1, 4.4, -1.7], [5.3, 2.2, 1.3], [6.6, 5.4, -1.5], [8.7, 0.7, 1.6], [10.4, 3.6, -1.4], [12.1, 5.7, 1.5], [13.9, 1.9, -1.8], [15.6, 4.3, 1.4]];
+  // Encre marbrée de la photo p. 5 : filets coulés, étirés dans l'axe, d'épaisseur inégale, enroulés autour de tourbillons amples.
+  const { sin, cos, exp, atan2 } = Math, tb = [[1.2, 1, 2.2, 1.1], [2.9, 3.9, -2.6, 0.9], [4.6, 5.6, 1.9, 1], [5.6, 2.1, -2.3, 1.2], [7.6, 4.6, 2.5, 0.9], [8.9, 1.2, -1.9, 1.1], [10.4, 3.2, 2.3, 1], [11.8, 5.4, -2.2, 1]];
   for (let j = 0; j < H; j++) {
     const v = (j / H) * TAU;
     for (let i = 0; i < W; i++) {
-      let p = (i / W) * 17, q = v;
-      for (const [x0, v0, f] of tb) { const dx = p - x0, dv = an(q - v0), r2 = dx * dx + dv * dv * 1.4; if (r2 < 9) { const w = f * Math.exp(-r2 * 0.85), c = Math.cos(w), s = Math.sin(w); p = x0 + dx * c - dv * s; q = v0 + dv * c + dx * s; } }
-      p += 0.3 * Math.sin(2 * q + 0.9 * p); q += 0.42 * Math.sin(0.83 * p + Math.sin(q)) + 0.17 * Math.sin(2.3 * p + 2 * q) + 0.06 * Math.sin(6.1 * p - 3 * q);
-      const s = Math.sin(11 * q + 1.3 * Math.sin(1.7 * p + q)) + 0.55 * Math.sin(23 * q + 2.1 * p) + 0.3 * Math.sin(3 * q - 1.9 * p);
-      const t = Math.min(1, Math.max(0, (s - 0.12) * 1.5)), o = 0.5 + 0.5 * Math.sin(1.1 * p - 2 * q), n = (j * W + i) * 4;
+      let p = (i / W) * 13, q = v;
+      p += 0.5 * sin(q + 0.7 * p); q += 0.55 * sin(0.55 * p + 1) + 0.35 * sin(0.9 * p - q);
+      for (const [x0, v0, f, l] of tb) { const dx = p - x0, dv = atan2(sin(q - v0), cos(q - v0)), r2 = (dx * dx * 0.55 + dv * dv) / (l * l); if (r2 < 6) { const w = f * exp(-r2 * 1.3), c = cos(w), s = sin(w); p = x0 + dx * c - dv * s; q += dv * c + dx * s - dv; } }
+      p += 0.25 * sin(2 * q + 1.1 * p); q += 0.16 * sin(1.7 * p + 2 * q);
+      const s = sin(14 * q + 1.1 * sin(0.8 * p + q)) + 0.8 * sin(27 * q + 1.3 * p + sin(2 * q)) + 0.3 * sin(4 * q - 0.9 * p);
+      const t = Math.min(1, Math.max(0, (s - 0.12) * 2)), o = 0.5 + 0.5 * sin(1.1 * p - 2 * q), n = (j * W + i) * 4;
       d[n] = 20 + t * (152 + 34 * o); d[n + 1] = 19 + t * (149 + 30 * o); d[n + 2] = 17 + t * (128 + 22 * o); d[n + 3] = 255;
     }
   }
@@ -199,14 +200,14 @@ function chapeau(q) {
     g.push(femelle(1, 32, 33.3, { pas: 4 }), sixpans(24 * MM, 34 * MM, 34 * MM, 9 * MM, m), femelle(c - thc, c - 1, thr));
     return fondre(g);
   }
-  // B et N : cylindre lisse, rainures inclinées fines (planche : 6 en N, 4 en B), trou de rinçage
-  const e = 2.6, n = fam === 'N' ? 6 : 4, xt = fam === 'N' ? 60 : 44, rr = fam === 'N' ? 4.6 : 4.2, g0 = xt + (fam === 'N' ? 13 : 20), g1 = c - (fam === 'N' ? 32 : 28), rb = R - 3.5;
-  const ext = [[0, R - 1], [1, R], [c - 1, R], [c, R - 1]], larg = 4, dev = fam === 'N' ? 17 : 9;
+  // B et N : cylindre lisse, rainures inclinées fines (six ; planche P007 : deux voisines à environ 60°, fond d'acier clair), trou de rinçage
+  const e = 2.6, n = 6, nt = fam === 'N' ? 3 : 4, xt = fam === 'N' ? 60 : 44, rr = fam === 'N' ? 4.6 : 4.2, g0 = xt + (fam === 'N' ? 13 : 20), g1 = c - (fam === 'N' ? 32 : 28), rb = R - 3.5;
+  const ext = [[0, R - 1], [1, R], [c - 1, R], [c, R - 1]], larg = fam === 'N' ? 3.4 : 2.6, dev = fam === 'N' ? 17 : 9;
   const rain = tous(n, (a) => decoupe([[g0, -larg / 2 - dev / 2], [g1, -larg / 2 + dev / 2], [g1 + 2, dev / 2], [g1, larg / 2 + dev / 2], [g0, larg / 2 - dev / 2], [g0 - 2, -dev / 2]].map(([u, s]) => [u * MM, -s * MM]), a, R * MM), PI / 2);
-  const trs = tous(fam === 'N' ? 3 : 4, (a) => tr(xt, a, rr, R), PI / 2);
+  const trs = tous(nt, (a) => tr(xt, a, rr, R), PI / 2);
   g.push(PC(ext, [[0, R - e], [c, R - e]], [...rain, ...trs], m), PC([[0, R - e], [c, R - e]], [[0, rb], [32, rb], [32.01, 9], [xt - rr - 4, 9], [xt - rr - 3.99, thr + 0.1], [c, thr + 0.1]], trs, m));
   g.push(femelle(1, 30, rb - 0.1, { pas: 4 }), femelle(c - thc, c - 1, thr));
-  g.push(tb(g0 - 4, g1 + 4, R - e + 0.06, R - e - 0.4, 'acierFonce', 0.05, 72));
+  g.push(tb(g0 - 4, g1 + 4, R - 1.5, R - e - 0.4, 'usine', 0.05, 72));
   if (fam === 'N') g.push(sixpans(22 * MM, 32 * MM, 28 * MM, 8 * MM, 'acier'), ...tous(3, (a) => bouchonGraisse(xt, R - 4.5, a), PI / 2)); else g.push(tb(24, 32, 15, 9, m, 1));
   return fondre(g);
 }

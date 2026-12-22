@@ -34,3 +34,8 @@ Sources : planches éclatées, photos des têtes assemblées p. 5 (OWL L-Latch e
   boîtier souterrain B et N ouverte du côté des goupilles (surface : dessus et dessous, photo p. 5) ; « FORDIA » doré devant la goupille haute.
 - Butée au-dessus du palier : cage extérieure pleine (photos : aucune bille visible). Billes gardées dedans, en coupe.
 - Supposé : quatre passages d'eau égaux au corps inférieur (la planche n'en montre qu'un ou deux à la fois).
+
+## Ronde 2, tour 2 (22 décembre 2026)
+- « FORDIA » (souterraines) agrandi à l'échelle de la photo p. 63 (capitales d'environ 0,2 diamètre), doré pâle. La seconde ligne et le petit
+  signe au-dessus sont illisibles sur la photo : non reproduits.
+- Épaule de la base 5 arrondie et en retrait dans l'échancrure du boîtier (têtes B et N), d'après la photo p. 63 ; retrait de 5 mm mesuré à l'œil.
