@@ -1,0 +1,125 @@
+// Tôlerie du tube à l'eau (plan 1524010812) et flotte (plan 152042600). Formes en pouces, repère du bac.
+import * as S from '../../viewer/shapes.js';
+import { mat, withFinish } from '../../viewer/materials.js';
+import { arrondi, rect, enveloppe, geoCoulee as C, geoTour as To, geoPans, geoVis, filet, piece, po } from '../_eau/outils.js';
+import { T, RI, L, D, PIED, HAUT, REBORD, TRAV, AJOUR, BARRE, MANCHON, BRIDE, FLOTTE as F, EMBASE, POSE_POMPE, TROUS_POMPE } from './cotes.js';
+
+/** Peinture noire (demande du client), satinée, assez claire pour lire plis et cordons. */
+export const NOIR = withFinish(mat('black').clone(), 'paintDark', { fine: 0.02, wave: 0.012, cs: 1.1, rough: 0.28, tint: 0.12, env: 2 });
+NOIR.name = 'tube-eau-noir'; NOIR.color.set(0x3b3d41); NOIR.roughness = 0.46; NOIR.clearcoat = 0.6; NOIR.clearcoatRoughness = 0.3;
+
+const RE = RI + T; // rayon extérieur
+/** Contour d'une tôle pliée : ligne de sa face, épaisseur vers la gauche (g = 1) ou la droite (−1) du parcours. */
+export function pliee(l, g = 1) {
+  const n = l.length, dir = (i) => { const u = [l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]], k = Math.hypot(...u); return [u[0] / k, u[1] / k]; };
+  const A = [], B = [];
+  for (let i = 0; i < n; i++) {
+    const a = dir(Math.max(0, i - 1)), b = dir(Math.min(n - 2, i)), na = [-a[1] * g, a[0] * g], nb = [-b[1] * g, b[0] * g];
+    const bout = i === 0 || i === n - 1, m = bout ? (i ? na : nb) : [na[0] + nb[0], na[1] + nb[1]];
+    const dedans = !bout && (a[0] * b[1] - a[1] * b[0]) * g > 0; // l'épaisseur est du côté intérieur du pli
+    A.push([...l[i], bout ? 0 : dedans ? RE : RI]); B.push([l[i][0] + m[0] * T, l[i][1] + m[1] * T, bout ? 0 : dedans ? RI : RE]);
+  }
+  return arrondi([...A, ...B.reverse()], 0, 5);
+}
+/** Cordon de soudure (hors cotes et hors masse) : lignes brisées en pouces, largeur 3/16 po. */
+export function cordons(lignes, matiere = NOIR, w = 0.2) {
+  const m = S.merged(lignes.map((l) => S.weld(l.map((p) => po(...p)), w * 0.0254)), matiere);
+  m.userData.soudure = true; m.userData.noEdges = true; return m;
+}
+const rond = (R, axe, c, n = 26) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * 2 * Math.PI, u = R * Math.cos(a), v = R * Math.sin(a); return axe === 'x' ? [c[0], c[1] + u, c[2] + v] : [c[0] + u, c[1] + v, c[2]]; });
+const Y0 = PIED.h, H = HAUT;
+
+/** Plaque 1 : fond et grandes faces d'un seul pli, rebords repliés. */
+export function plaque1() {
+  const w = REBORD.w, h = H - REBORD.h;
+  return piece(NOIR, C(pliee([[w, h], [w, H], [0, H], [0, Y0], [D, Y0], [D, H], [D - w, H], [D - w, h]]), T, L - T, { axe: 'x', r: 0.018, seg: 1 }));
+}
+/** Bout (plaques 2 et 3) : panneau à oreilles, rebord plié entre les retombées de la plaque 1. x : face extérieure ; s : vers l'intérieur. */
+export function bout(s, trous) {
+  const x0 = s > 0 ? 0 : L, w = REBORD.w, X = (a, b) => (s > 0 ? [a, b] : [L - b, L - a]), g = [];
+  const yp = H - 0.6, pan = arrondi([[T, Y0 + T, RI], [D - T, Y0 + T, RI], [D - T, H - T, RI], [D - w + 0.02, H - T], [D - w + 0.02, yp], [w - 0.02, yp], [w - 0.02, H - T], [T, H - T, RI]]);
+  g.push(C(pan, ...X(0, T), { axe: 'x', trous, r: 0 }));
+  g.push(C(pliee([[x0, yp], [x0, H], [x0 + s * w, H], [x0 + s * w, H - REBORD.h]], -s), w, D - w, { r: 0 }));
+  const xc = x0 + s * 0.1, xi = x0 + s * (T + 0.04), e = 0.1, i = T + 0.06;
+  // Joint d'angle ouvert avec la plaque 1, soudé des deux côtés ; retombées soudées bout à bout.
+  const lignes = [[[xc, H - 0.35, e], [xc, Y0 + 0.4, e], [xc, Y0 + e, 0.4], [xc, Y0 + e, D - 0.4], [xc, Y0 + 0.4, D - e], [xc, H - 0.35, D - e]],
+    [[xi, H - 1.4, i], [xi, Y0 + i + 0.1, i], [xi, Y0 + i, i + 0.1], [xi, Y0 + i, D - i - 0.1], [xi, Y0 + i + 0.1, D - i], [xi, H - 1.4, D - i]]];
+  for (const z of [w, D - w]) lignes.push([[x0 + s * 0.3, H - 0.03, z], [x0 + s * (w - 0.3), H - 0.03, z]], [[x0 + s * (w - 0.02), H - 0.25, z], [x0 + s * (w - 0.02), H - REBORD.h, z]]);
+  return S.group(piece(NOIR, g), cordons(lignes));
+}
+/** Traverse 4 : oméga ouvert vers le haut, fond ajouré, flancs prolongés en pattes sous les rebords. */
+export function traverse() {
+  const { x0, x1, xc } = TRAV, bas = H - TRAV.creux, w = REBORD.w, g = [], xf = TRAV.aile + T + RE;
+  for (const s of [1, -1]) {
+    const o = s > 0 ? x0 : x1, X = (d) => o + s * d;
+    g.push(C(pliee([[X(0), H], [X(TRAV.aile + T), H], [X(TRAV.aile + T), bas + T], [X(xf), bas + T]], -s), w, D - w, { r: 0 }));
+    for (const [a, b, c] of [[T, w, 1], [D - w, D - T, -1]]) {
+      g.push(C(pliee([[X(TRAV.aile + T), H - REBORD.h], [X(TRAV.aile + T), bas + T], [X(xf), bas + T]], -s), a, b, { r: 0 }));
+      const z = c > 0 ? (v) => T + v : (v) => D - T - v, e = s > 0 ? [X(TRAV.aile), X(TRAV.aile + T)] : [X(TRAV.aile + T), X(TRAV.aile)];
+      g.push(C(arrondi([[z(0), H - REBORD.h], [z(w - 2 * T), H - REBORD.h], [z(w - 2 * T), H - T, 0.1], [z(0), H - T, RI]]), ...e, { axe: 'x', r: 0 }));
+    }
+  }
+  // Fond : croix de bandes de 1 po, six ajours, six trous de Ø 2 po (relevés sur le plan).
+  const { a, b, r } = AJOUR, N = Math.hypot(a, b) / 2, zc = D / 2, tr = [];
+  for (const s of [-1, 1]) {
+    tr.push(arrondi([[xc - a + N / b, zc + s * b], [xc + a - N / b, zc + s * b], [xc, zc + (s * N) / a]], r));
+    for (const t of [-1, 1]) tr.push(arrondi([[xc + t * a, zc + s * 0.5], [xc + (t * (a * 0.5 + N)) / b, zc + s * 0.5], [xc + t * a, zc + s * (b - N / a)]], r));
+    for (const k of [-1, 0, 1]) tr.push([xc + k * AJOUR.trou.pas, s < 0 ? AJOUR.trou.bord : D - AJOUR.trou.bord, 1]);
+  }
+  g.push(C(rect(x0 + xf, x1 - xf, T, D - T), bas, bas + T, { axe: 'y', trous: tr, r: 0 }));
+  const l = [];
+  for (const z of [w + 0.05, D - w - 0.05]) for (const [p, q] of [[x0, x0 + 0.95], [x1 - 0.95, x1]]) l.push([[p, H - 0.02, z], [q, H - 0.02, z]]);
+  for (const z of [T + 0.05, D - T - 0.05]) l.push([[x0 + 1.4, bas + T + 0.04, z], [x1 - 1.4, bas + T + 0.04, z]]);
+  return S.group(piece(NOIR, g), cordons(l));
+}
+export function barre(z) {
+  const h = BARRE.len / 2, c = TRAV.xc, pts = enveloppe([[c - h + 0.5, z, 0.5], [c + h - 0.5, z, 0.5]], 40);
+  return piece(NOIR, C(pts, H, H + T, { axe: 'y', trous: [-1, 1].map((s) => [c + s * (h - BARRE.trou.bout), z, BARRE.trou.d / 2]), r: 0.02, seg: 1 }));
+}
+export function pied(x) {
+  const c = [];
+  for (const [xx, s] of [[x, -1], [x + PIED.w, 1]]) c.push([[xx + s * 0.05, Y0 - 0.05, 0.1], [xx + s * 0.05, Y0 - 0.05, D - 0.1]]);
+  return S.group(piece(NOIR, C(pliee([[x, Y0], [x, 0], [x + PIED.w, 0], [x + PIED.w, Y0]], 1), 0, D, { r: 0.018, seg: 1 })), cordons(c));
+}
+/** Demi-manchon inox 1 po NPT femelle, soudé au bout gauche. */
+export function manchon(z) {
+  const p = { axe: 'x', pos: [0, MANCHON.y, z], seg: 32 }, R = MANCHON.od / 2;
+  return S.group(piece('inox', To([[0.6, -MANCHON.len], [R - 0.05, -MANCHON.len], [R, -MANCHON.len + 0.04], [R, 0], [0.6, 0], ...filet(0.61, 0, MANCHON.len, 1 / 11.5).slice(1, -1).map(([r, y]) => [r + 0.02, -y])], p)), cordons([rond(R + 0.05, 'x', [-0.05, MANCHON.y, z])], 'steel', 0.17));
+}
+/** Bride à souder 2 po NPT, une au bas de chaque bout. */
+export function bride(s) {
+  const x = s < 0 ? 0 : L, p = { axe: s < 0 ? '-x' : 'x', pos: [x, BRIDE.y, BRIDE.z], seg: 40 }, R = BRIDE.od / 2, e = BRIDE.len;
+  return S.group(piece(NOIR, To([[1.14, -T], [BRIDE.trou / 2 - 0.01, -T], [BRIDE.trou / 2 - 0.01, 0.002], [R, 0.002], [R, e * 0.45], [R - 0.12, e * 0.8], [R - 0.28, e], [1.2, e], ...filet(1.14, 0, e + T - 0.04, 1 / 11.5).slice(1, -1).map(([r, y]) => [r + 0.03, e - 0.03 - y]), [1.14, -T]], p)), cordons([rond(R + 0.04, 'x', [x + s * 0.05, BRIDE.y, BRIDE.z], 40).filter(([, y]) => y > Y0 + 0.06)], NOIR, 0.17));
+}
+/** Embase de la pompe : cadre en tube de 2 × 1 × 1/8 po, plaque de 3/8 po percée au gabarit de la pompe. */
+export function embase(matiere) {
+  const y0 = POSE_POMPE.fond, { w, h, t } = EMBASE.tube, x0 = TRAV.xc - EMBASE.large / 2, x1 = x0 + EMBASE.large, y1 = y0 + h, g = [];
+  const tube = (a0, a1) => ({ pts: rect(a0, a1, y0, y1, 0.18, 4), trous: [rect(a0 + t, a1 - t, y0 + t, y1 - t, 0.08, 3)] });
+  const zz = BARRE.z.map((z) => [z - w / 2, z + w / 2]);
+  for (const [a, b] of zz) { const q = tube(a, b); g.push(piece(matiere, C(q.pts, x0, x1, { axe: 'x', trous: q.trous, r: 0.01, seg: 1 }))); }
+  for (const s of [-1, 1]) { const c = TRAV.xc + s * EMBASE.longeron, q = tube(c - w / 2, c + w / 2); g.push(piece(matiere, C(q.pts, zz[0][1], zz[1][0], { trous: q.trous, r: 0.01, seg: 1 }))); }
+  const pz = [BARRE.z[0] + 0.5 + EMBASE.jeu, BARRE.z[1] - 0.5 - EMBASE.jeu];
+  g.push(piece(matiere, C(rect(x0, x1, ...pz, 0.1), y1, y1 + EMBASE.plaque, { axe: 'y', trous: TROUS_POMPE.map(([x, z]) => [x, z, EMBASE.boulon.trou / 2]), r: 0.03, seg: 2 })));
+  g.push(cordons(pz.map((z, i) => [[x0 + 0.3, y1 + 0.02, z + (i ? 0.03 : -0.03)], [x1 - 0.3, y1 + 0.02, z + (i ? 0.03 : -0.03)]]), matiere, 0.12));
+  return S.group(g);
+}
+
+/** Corps soudé de la flotte ; l'ordre cylindre, joue avant, joue arrière, bras est lu par le contrôle. */
+export function corpsFlotte() {
+  const j = F.joue, b = F.bras, zA = -j.t, zB = -j.t - F.len, R = F.d / 2;
+  const goutte = enveloppe([[0, 0, j.d / 2], [b.x, b.y, j.r]], 72), carre = (o, r) => rect(b.x - o, b.x + o, b.y - o, b.y + o, r, 4);
+  const joue = (z) => piece(NOIR, C(goutte, z - j.t, z, { trous: [carre(b.w / 2 + 0.01, 0.12)], r: 0.018, seg: 1 }));
+  return S.group(
+    piece(NOIR, To([[R - F.t, zB], [R, zB], [R, zA], [R - F.t, zA], [R - F.t, zB]], { axe: 'z', seg: 64 })),
+    joue(0), joue(zB),
+    piece(NOIR, C(carre(b.w / 2, 0.14), b.avant - b.len, b.avant, { trous: [carre(b.w / 2 - b.t, 0.05)], r: 0.012, seg: 1 })),
+    // Raccord évasé soudé au centre de la joue avant, sous le capuchon.
+    piece('zinc', geoPans(0.5625, 0, 0.26, { axe: 'z' }), To([[0, 0.2], [0.2, 0.2], [0.2, 0.42], [0, 0.42]], { axe: 'z', seg: 18 })),
+    cordons([rond(R + 0.04, 'z', [0, 0, zA - 0.04], 60), rond(R + 0.04, 'z', [0, 0, zB + 0.04], 60)], NOIR, 0.13),
+    cordons([0.04, -j.t - 0.04, zB + 0.04, zB - j.t - 0.04].map((z) => { const o = 0.53, q = [[-o, -o], [o, -o], [o, o], [-o, o], [-o, -o]]; return q.map(([u, v]) => [b.x + u, b.y + v, z]); }), NOIR, 0.12),
+  );
+}
+export const boulonFlotte = (i) => piece('zinc', geoVis(0.375, 1.25, 'y', [F.bras.x, F.bras.y + F.bras.w / 2, F.bras.avant - F.bras.len + F.bout[i]]));
+export const capuchon = () => piece('zinc', geoPans(0.5625, 0.3, 0.68, { axe: 'z' }), To([[0, 0.66], [0.25, 0.66], [0.245, 0.73], [0.2, 0.82], [0.11, 0.885], [0, 0.9]], { axe: 'z', seg: 24, pli: 0.8 }));
+export const boulonBarre = (x, z) => piece('zinc', geoVis(0.25, 0.5, 'y', [x, HAUT + T, z]));
+export const boulonPompe = (x, z) => piece('zinc', geoVis(EMBASE.boulon.d, EMBASE.boulon.len, '-y', [x, POSE_POMPE.fond + EMBASE.tube.h, z], true));
