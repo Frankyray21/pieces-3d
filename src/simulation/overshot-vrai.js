@@ -379,13 +379,15 @@ const faites = {};
 /**
  * Overshot d'une taille ('B' ou 'N' ; null pour les autres : pas de planche relevée ici) :
  *   construire : constructeur de la page ; d : unité des cotes des cliquets (m : 40 mm en B ; overshots.js CLIQUET) ;
- *   butee : angle (rad) des cliquets fermés, cornes contre la goupille ; attaches : points d'attache des noms [x, y] (m) ;
+ *   butee : angle (rad) des cliquets fermés ; jeu : du dessous de la tête de la lance au haut des becs fermés (m ; le chanfrein du
+ *   dessous, dans le cou, en prend 0,5 mm : ils portent la tête à 0,1 mm près, valeur non validée) ; attaches : points d'attache des noms [x, y] (m) ;
  *   cable : chemin du câble dans les manchons et l'œil (coupe-cable.js).
  */
 export const overshotVrai = (taille) => (COTES[taille] ? (faites[taille] ||= {
   construire: (api) => construire(api, taille),
   d: 0.04 * COTES[taille].k,
   butee: COTES[taille].butee,
+  jeu: 0.0006,
   attaches: { overshot: [0.165 * COTES[taille].k, -0.72 * COTES[taille].cou * MM] },
   cable: CABLE,
 }) : null);

@@ -378,7 +378,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     return 0;
   };
   // Bouche de l'overshot quand les cliquets tiennent la lance : pointe juste sous la tête de la lance, dans le cou.
-  const xBoucheTient = tLance - DESSOUS_LANCE - 0.001 - X_BEC;
+  const xBoucheTient = tLance - DESSOUS_LANCE - Ov.jeu - X_BEC;
   const A_TIENT = angleCliquet(R_COU + 0.0004);
   const A_FERME = Ov.butee; // (cornes des cliquets contre la goupille)
   // Cliquets : matériaux propres, coupés aussi à l'alésage (ils sont plus larges que la place dans le catalogue).
@@ -1733,7 +1733,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     };
     // la lance tenue : pointe des crochets juste sous la tête de la lance, dans le cou, à 1 mm (comme creerTete ; valeur
     // non validée) ; la bouche dépasse alors le bout de la lance de « bouche » vers la couronne
-    const bouche = DESSOUS_LANCE + 0.001 + X_BEC;
+    const bouche = DESSOUS_LANCE + (Ov?.jeu ?? 0.001) + X_BEC;
     const haut = (assemblage.userData.view?.anchors?.top ?? boite(assemblage).max.x) - bouche;
     assemblage.rotation.z = Math.PI; // câble vers le collet (−X)
     assemblage.position.x = bouche;
