@@ -64,16 +64,16 @@ export function tracesTete(J, { repli, dessus = false, plaque = 0.98, contour = 
     const fl_ = ligne(repli), y = fl_.y + dy, z = fl_.z + dz, B = ligne(plaque), ep = ecarte(plaque, plaque), yp = B.y + dy * ep, zp = B.z + dz * ep;
     // Drain : son coude sort vers le flanc +Z (le bloc incliné du moteur barre l'arrière), puis le boyau recule, en dehors
     // des boyaux de rotation quand ils se replient derrière la tête.
+    // Sortie droite de la longueur de l'embout, puis quart de tour de onze rayons.
     const depart = k === 2
-      ? dessus ? [p, [p[0], p[1], p[2] + 0.06], [p[0] - 0.02, p[1] + 0.005, p[2] + 0.13], [p[0] - 0.15, p[1] + 0.02, p[2] + 0.15]]
-        : [p, [p[0], p[1], p[2] + 0.06], [p[0] - 0.03, p[1] + 0.002, p[2] + 0.13], [p[0] - 0.13, p[1], p[2] + 0.18]]
+      ? [p, [p[0], p[1], p[2] + 0.075], ...[30, 60, 90].map((g) => (g * Math.PI) / 180).map((g) => [p[0] - 0.12 * (1 - Math.cos(g)), p[1] + (dessus ? 0.012 * Math.sin(g) : 0), p[2] + 0.075 + 0.12 * Math.sin(g)])]
       : [p, [p[0] + n[0] * 0.06, p[1] + n[1] * 0.06, p[2]], [p[0] + n[0] * 0.16, p[1] + n[1] * 0.16, p[2]]];
     const boucle = [];
     if (dessus) {
       // Couchés sur le longeron +Z de la poutre, puis repli par-dessus son bord.
       const yt = BEAM.top + 0.012 + [r, r, 0.044 + r, 0.044 + r][k], zt = [0.24, 0.195, 0.235, 0.205][k]; // B en dedans : les deux gros se replient sans se croiser
       const x0 = Math.min(p[0] - 0.55, p[0] + n[0] * 0.5);
-      boucle.push([p[0] - 0.34, p[1] * 0.55 + yt * 0.45 + (k === 3 ? 0.07 : 0), (p[2] + zt) / 2 + 0.02]);
+      boucle.push(k === 2 ? [p[0] - 0.4, p[1] * 0.45 + yt * 0.55, (p[2] + zt) / 2 + 0.06] : [p[0] - 0.34, p[1] * 0.55 + yt * 0.45 + (k === 3 ? 0.07 : 0), (p[2] + zt) / 2 + 0.02]);
       for (let x = x0; x > repli + 0.12; x -= 0.14) boucle.push([x, yt, zt]);
       // Repli par-dessus le bord : demi-tour ouvert vers l'extérieur, de la poutre au support (rayon de six fois celui du boyau).
       const b = [0, 0, -0.03, 0.05][k], xc = repli - 0.06 - b, zc = 0.5 + dz, R = (zc - zt) / 2;
@@ -197,7 +197,7 @@ export function boyauxDeLaTete(reglages) {
       g.position.copy(a);
       return g;
     };
-    const petits = [2, 3].map((k) => suivre(traces[k].pts.map(V), traces[k].r, { mou: 0.5, coudes: 120, tenir: tenirPlaque(k, plaque, dessus ? repli : null) }));
+    const petits = [2, 3].map((k) => suivre(traces[k].pts.map(V), traces[k].r, { mou: 0.5, coudes: 120, serti: [true, false], tenir: tenirPlaque(k, plaque, dessus ? repli : null) }));
     petits.forEach((t, k) => Object.assign(t.userData, CIRCUIT_TETE[k]));
     objets.push(blocTete(api, BLOC_AVANT));
     // Gaine : tout le flanc (et le repli) ; couché sur la poutre, un second tronçon avant le repli.

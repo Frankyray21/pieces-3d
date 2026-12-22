@@ -54,8 +54,8 @@ export function tracesFaisceau(J, { departs = [-1.6, -1.72, -1.2, -1.28], couche
   const tete = [
     [pA, [pA[0] + nx * 0.06, pA[1] + ny * 0.06, pA[2]], [pA[0] + nx * 0.16, pA[1] + ny * 0.16, pA[2] - 0.005], [pA[0] - 0.3, 1.33, 0.49], [pA[0] - 0.42, 1.21, 0.42], [pA[0] - 0.52, 1.07, 0.3]],
     [pB, [pB[0] + nx * 0.06, pB[1] + ny * 0.06, pB[2]], [pB[0] + nx * 0.16, pB[1] + ny * 0.16, pB[2] + 0.002], [-0.7, 1.3, 0.195], [-0.83, 1.19, 0.193], [-0.95, 1.06, 0.19]],
-    // Drain : il sort vers le flanc +Z, recule par-dessus le coude de rotation A, puis redescend sur la poutre.
-    [RACCORD_DRAIN, [RACCORD_DRAIN[0], RACCORD_DRAIN[1], RACCORD_DRAIN[2] + 0.06], [RACCORD_DRAIN[0] - 0.02, RACCORD_DRAIN[1] + 0.012, RACCORD_DRAIN[2] + 0.12], [-0.33, 1.47, 0.53], [-0.55, 1.45, 0.47], [-0.76, 1.33, 0.4], [-0.92, 1.19, 0.33], [-1.02, 1.085, 0.272]],
+    // Drain : il sort vers le flanc +Z (droit sur la longueur de l'embout, puis quart de tour de onze rayons), recule par-dessus le coude de rotation A, puis redescend sur la poutre.
+    [RACCORD_DRAIN, [RACCORD_DRAIN[0], RACCORD_DRAIN[1], RACCORD_DRAIN[2] + 0.075], ...[30, 60, 90].map((g) => (g * Math.PI) / 180).map((g) => [RACCORD_DRAIN[0] - 0.12 * (1 - Math.cos(g)), RACCORD_DRAIN[1] + 0.014 * Math.sin(g), RACCORD_DRAIN[2] + 0.075 + 0.12 * Math.sin(g)]), [-0.33, 1.47, 0.53], [-0.55, 1.45, 0.47], [-0.76, 1.33, 0.4], [-0.92, 1.19, 0.33], [-1.02, 1.085, 0.272]],
     // Mandrin : vers l'arrière au-dessus du mandrin et de la broche, puis vers le longeron +Z derrière le moteur.
     [RACCORD_MANDRIN, [RACCORD_MANDRIN[0] - 0.015, RACCORD_MANDRIN[1] + 0.003, 0], [-0.05, 1.45, 0.02], [-0.3, 1.47, 0.06], [-0.56, 1.42, 0.12], [-0.76, 1.36, 0.17], [-0.96, 1.2, 0.19], [-1.08, 1.1, 0.196]],
   ];
@@ -116,7 +116,7 @@ export function boyauxHorsManuel(ligne, reglages, { gaines = false } = {}) {
     const t = tracesFaisceau(J, reglages);
     const objets = [2, 3].map((k) => {
       const { r } = t[k];
-      const tb = suivre(t[k].pts.map((p) => new api.THREE.Vector3(...p)), r);
+      const tb = suivre(t[k].pts.map((p) => new api.THREE.Vector3(...p)), r, { serti: [true, false] });
       finir([tb]);
       Object.assign(tb.userData, CIRCUIT_TETE[k - 2]);
       return k === 2 ? group(tb, blocTete(api, BLOC)) : tb;

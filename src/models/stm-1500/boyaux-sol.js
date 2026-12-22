@@ -155,7 +155,8 @@ function sortir(P, n, r, tenu, sens) {
   if (f < 4 || f > n - 5) return;
   const g = (k) => new THREE.Vector3(P[k * 3], P[k * 3 + 1], P[k * 3 + 2]);
   const a = g(i), b = g(f), da = a.clone().sub(g(i - sens)).normalize(), db = g(f + 3 * sens).sub(g(f - 3 * sens)).normalize();
-  const L = a.distanceTo(b) * 1.12;
+  // Longueur des tangentes : celle d'un arc de cercle qui tourne du même angle (virage régulier, sans pointe au départ).
+  const th = Math.max(0.2, da.angleTo(db)), L = a.distanceTo(b) * Math.min(1.6, (2 * Math.tan(th / 4)) / Math.sin(th / 2));
   for (let k = 1; k < W; k++) {
     const t = k / W, t2 = t * t, t3 = t2 * t, j = (i + sens * k) * 3;
     a.clone().multiplyScalar(2 * t3 - 3 * t2 + 1).addScaledVector(da, (t3 - 2 * t2 + t) * L).addScaledVector(b, 3 * t2 - 2 * t3).addScaledVector(db, (t3 - t2) * L).toArray(P, j);
@@ -206,13 +207,20 @@ export function routeur(api) {
     const pts = poser(trace, r, pile, options);
     const L = pts.length * PAS;
     // Embouts : écrou tournant vissé sur le raccord de la pièce, col, douille sertie où entre le boyau (outil commun).
+    // options.serti = [début, fin] : le coupleur de la pièce porte déjà la douille du boyau (coupleur(), console-arriere.js),
+    // le boyau y entre de 8 mm, sans second embout à la suite.
     const n = pts.length, axe = (i, j) => pts[j].clone().sub(pts[i]).normalize();
-    const [a, b] = [[0, 4], [n - 1, n - 5]].map(([i, j]) => { const d = axe(i, j); return raccord({ p: pts[i].clone().addScaledVector(d, -0.35 * r), d }, r, { adapt: false }); });
-    // Un point de courbe tous les 4 cm : assez pour le tracé, la courbe reste lisse. Le boyau commence dans ses douilles.
+    const [a, b] = [[0, 4], [n - 1, n - 5]].map(([i, j], k) => {
+      const d = axe(i, j);
+      return options?.serti?.[k] ? { objet: null, p: pts[i].clone().addScaledVector(d, -0.008), d } : raccord({ p: pts[i].clone().addScaledVector(d, -0.35 * r), d }, r, { adapt: false });
+    });
+    // Un point de courbe tous les 4 cm (2 cm près des bouts, où le boyau tourne le plus) : la courbe reste lisse. Le boyau
+    // commence dans ses douilles.
     const dedans = (q, k) => (k < 12 && q.clone().sub(a.p).dot(a.d) < 0.012) || (k > n - 13 && q.clone().sub(b.p).dot(b.d) < 0.012);
-    const pc = [a.p, ...pts.filter((q, k) => k % 2 === 0 && !dedans(q, k)), b.p];
+    const pc = [a.p, ...pts.filter((q, k) => (k % 2 === 0 || k < 24 || k > n - 25) && !dedans(q, k)), b.p];
     const t = tube(pc.map((q) => q.toArray()), r, 'hose', { seg: Math.ceil(L / (r < 0.012 ? 0.025 : 0.03)), radial: r < 0.012 ? 12 : 18, ends: 'none' });
-    const e = fondu(a.objet, b.objet); e.userData.isTubeEnds = true; t.add(e);
+    const embouts = [a.objet, b.objet].filter(Boolean);
+    if (embouts.length) { const e = fondu(...embouts); e.userData.isTubeEnds = true; t.add(e); }
     t.userData.hose = { pts, r };
     return t;
   };

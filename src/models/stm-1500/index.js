@@ -62,16 +62,16 @@ function P002(api) {
   const cBack = D(cons, CON_BACK_N);
   // Groupe → console : pression (1 po), retour, drain, chacun sur son raccord, par les tracés imposés des deux
   // appareils (voies imbriquées, sans croisement). Pas de câble de commande : le manuel n'en montre aucun.
-  PP_VIA.forEach((via, i) => { const t = run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017, { coudes: 110, mou: 0.6 }); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
+  PP_VIA.forEach((via, i) => { const t = run({ via: CON_PACK_VIA[2 - i].map((q) => W(cons, q)) }, { via: via.map((q) => W(pack, q)) }, i === 0 ? 0.022 : 0.017, { coudes: 110, mou: 0.6, serti: [true, false] }); if (i < 2) gainer(t); hoses.push(circ(t, ...PACK_CIRC[i])); });
   // Console → tête : rotation A et B (1 po), par-dessus le bout arrière de la poutre jusqu'aux coudes du moteur.
-  const rot = HEAD_VIA.map((via, i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: via.map((q) => W(drill, q)) }, 0.022));
+  const rot = HEAD_VIA.map((via, i) => run({ p: W(cons, CON_ROT[i]), n: cBack }, { via: via.map((q) => W(drill, q)) }, 0.022, { serti: [true, false] }));
   rot.forEach((t, i) => circ(t, i ? 'rotation-b' : 'rotation-a', `Rotation ${'AB'[i]} : console → moteur de la tête`,
     `Console : traversée arrière de la rotation ${'AB'[i]} (plaque CA11 « ROTATION A & B »)`, `Tête : coude 290T de l'orifice ${'AB'[i]} du moteur de rotation`));
   rot.forEach(gainer); // gros boyaux sous gaine tressée (photos)
   hoses.push(...rot);
   // Console → raccords avant des deux sélecteurs mât / treuil du traîneau (tracés imposés : par-dessus le longeron
   // gauche, devant les poteaux avant).
-  SLED_VIA.forEach((via, i) => hoses.push(circ(run({ p: W(cons, CON_SLED[i]), n: cBack }, { via: via.map((q) => W(drill, q)) }, 0.016), ...SLED_CIRC[i])));
+  SLED_VIA.forEach((via, i) => hoses.push(circ(run({ p: W(cons, CON_SLED[i]), n: cBack }, { via: via.map((q) => W(drill, q)) }, 0.016, { serti: [true, false] }), ...SLED_CIRC[i])));
   // Eau : traversée de la console → entrée axiale au bout de l'émerillon (raccord tourné vers l'arrière), montée côté
   // console devant les boyaux de rotation, passage au-dessus du flanc −Z de la poutre, arrivée dans l'axe de la broche.
   const [sx, sy, sz] = SWIVEL_PORT, wr = 0.02, x0 = sx - 0.16;

@@ -175,7 +175,7 @@ const R_HAUT = 0.016, R_SETUP = 0.008;
 const BAGUES_HAUT = [['red', 'green'], null, null, ['safety']];
 const OUVERT_HAUT = 1;
 const longCoupleur = (k) => 0.012 + 0.07 * k + 0.046;
-const SETUP = [[-0.255, 0.83], [-0.3, 0.765]];
+const SETUP = [[-0.255, 0.83], [-0.3, 0.765]], LONG_SETUP = 0.5; // petits coupleurs 3/8 po, deux fois plus courts que les gros
 const SETUP_N = [0, -0.5, -Math.sqrt(0.75)];
 
 /** Objet construit selon +Y posé au point p, son axe tourné selon la direction n (unitaire). */
@@ -203,7 +203,7 @@ const coupleursHaut = () => {
 export function raccordsDos() {
   const haut = coupleursHaut().map(([x, y], i) => ({ p: [x, y, Z0 - 0.0015 - longCoupleur(1.2)], n: [0, 0, -1], r: R_HAUT,
     nom: ['WATER PUMP OUT', 'MUD MIX OUT', 'WIRE LINE', 'PRESSION 3'][i] }));
-  const L = longCoupleur(1);
+  const L = longCoupleur(LONG_SETUP);
   const setup = SETUP.map(([x, y], i) => ({ p: [x + SETUP_N[0] * L, y + SETUP_N[1] * L, Z0 - 0.001 + SETUP_N[2] * L], n: SETUP_N, r: R_SETUP, nom: `SETUP ${i + 1}` }));
   return [...haut.filter((_, i) => i !== OUVERT_HAUT), ...setup];
 }
@@ -239,7 +239,8 @@ export function boyauxDos(api, { run, W, D, cons, cible, long = 1.4, branchement
     const via = (a3.y > sol.y + 0.05 ? [pose, sol, a3, a2, a1, p] : [pose, a2, a1, p]);
     // Raccord dont l'autre bout est connu (branchements[nom] = { p, n, vers } : orifice, monde ; ou { via, vers } : points du sol à l'orifice) : le boyau y va.
     const br = branchements[c.nom];
-    const t = br ? run({ via }, br.via ? { via: br.via } : { p: br.p, n: br.n, out: 0.35 }, c.r) : run({ via }, { via: [fin] }, c.r);
+    const serti = [true, !!br]; // coupleurs fermés du dos et du bloc du traîneau : la douille y est déjà
+    const t = br ? run({ via }, br.via ? { via: br.via } : { p: br.p, n: br.n, out: 0.35 }, c.r, { serti }) : run({ via }, { via: [fin] }, c.r, { serti });
     if (c.r === R_HAUT) gainer(t);
     t.userData.circuit = 'console-dos';
     t.userData.circuitLabel = br ? `Raccord ${c.nom} → ${br.vers}` : `Raccord ${c.nom} → bouchon au sol`;
@@ -323,7 +324,7 @@ export function arriereConsole(api, z0) {
   marques.push(at(marquage(api, 'raccords', R.w - 0.004), [R.x, R.y, z0 - 0.0017], [0, PI, 0]));
 
   // Deux coupleurs de réglage « SETUP » sur le bord -X du panneau bas, inclinés vers le bas, étiquette à côté.
-  out.setup = group(...SETUP.map(([x, y], i) => poser(coupleur(api, R_SETUP, { bague: ['red', 'safety'][i] }), [x, y, z0 - 0.001], SETUP_N)));
+  out.setup = group(...SETUP.map(([x, y], i) => poser(coupleur(api, R_SETUP, { bague: ['red', 'safety'][i], long: LONG_SETUP }), [x, y, z0 - 0.001], SETUP_N)));
   marques.push(at(marquage(api, 'setup', 0.075), [-0.29, 0.86, z0 - 0.002], [0, PI, 0]));
   out.marquages = group(...marques);
   return out;
