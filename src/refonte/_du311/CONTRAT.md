@@ -19,13 +19,15 @@ Jamais une boîte nue là où le dessin montre une forme. Les PROPORTIONS d'abor
   son origine : centre de sa face ou de son axe de montage. Dire l'origine en une ligne en tête du builder.
 - Mât, tête, centreurs, bras, carrousel : mât vertical, Y le long du trou ; l'axe de forage est DEVANT le mât (+X) ; les deux
   stingers sont de part et d'autre (±Z). Origine de la tête : sur l'axe de la broche. Origine des centreurs : sur l'axe du trou.
+- Roues : P292, P228, P234, P240, P246, P278, P326 (enfants de P220) et P220 sont bâtis DIRECTEMENT dans le repère de la machine, posés à [0,0,0].
+  Cotes du châssis qui les reçoit : `porteur-std/RELEVE.md`.
 - Machine complète : y = 0 au sol, z = 0 dans l'axe ; TVK, x = 0 au milieu des chenilles ; roues, x = 0 au milieu des essieux
-  (essieux à x = ±1,51, pneus 12.00-20 de 1,12 m).
+  (essieux à x = ±1,605, pneus 12.00-20 de Ø 1,092 m : mesurés sur P296 et P298, cotes sûres).
 
 ## Relever les cotes
 Les vues du manuel sont des isométries VRAIES : une longueur parallèle à X, Y ou Z mesure `pixels / (0,8165 × échelle)`, un
 diamètre se lit sur le GRAND axe de son ellipse avec `pixels / échelle`. Échelle de P010 (page pleine grandeur, 1556 × 2200) :
-183 px/m sur la TVK (149 px/m le long des axes), 137 px/m sur la version à roues (112 px/m). Les autres feuilles ont chacune la
+183 px/m sur la TVK (149 px/m le long des axes), 130 px/m sur la version à roues (106 px/m). Les autres feuilles ont chacune la
 leur : la tirer d'une cote connue (diamètre et course de vérin, filetage, tube, dimension de la désignation, pièce normalisée).
 - `python3 src/refonte/_du311/outils/page.py <eq> <page> /tmp/x.png [x0,y0,x1,y1]` : page agrandie, quadrillée en pixels.
 - `node src/refonte/_du311/outils/calque.mjs --eq … --vue P0xx --page P0xx --port … --points "x,y,z@px,py;…" --az 45|135|225|315`
