@@ -12,8 +12,10 @@ export const MM = 0.001, PO = 0.0254, PI = Math.PI, TAU = 2 * PI;
 
 // ------------------------------------------------------------------ matières (teintes des images du catalogue)
 const metal = (n, color, metalness, roughness, fin, o) => () => withFinish(nom(new THREE.MeshStandardMaterial({ color, metalness, roughness }), n), fin, o);
-const laque = (n, color, roughness, fin = 'plastic') => () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.3, clearcoatRoughness: 0.4 }), n), fin);
+const laque = (n, color, roughness, fin = 'plastic', o = null) => () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.3, clearcoatRoughness: 0.4 }), n), fin, o);
 function nom(m, n) { m.name = n; m.polygonOffset = true; m.polygonOffsetFactor = 1; m.polygonOffsetUnits = 1; return m; }
+// caoutchouc moulé : teinte et lustre un peu inégaux à l'échelle de la pièce, grain de moule
+const GOMME = { tint: 0.16, rough: 0.34, fine: 0.03, fs: 34, cs: 17, wave: 0.002 };
 const DEF = {
   olive: metal('olive', 0x4a4a42, 0.88, 0.3, 'oxide', { tint: 0.2, rough: 0.28, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.2 }), // bruni huilé (DiscovOre, Arrow 3S)
   bruni: metal('bruni', 0x3f4043, 0.86, 0.3, 'oxide', { tint: 0.2, rough: 0.28, wave: 0.0004, fine: 0.009, fs: 24, stretch: 2.5, cs: 6.3, env: 2.3 }), // bruni noir (Excore, OWL)
@@ -34,11 +36,11 @@ const DEF = {
   carbure: metal('carbure', 0xa9acae, 0.95, 0.26, 'chrome'),
   matrice: metal('matrice', 0xb59a62, 0.8, 0.6, 'cast', { fine: 0.1 }), // matrice diamantée frittée
   vertRessort: laque('vertRessort', 0x1f8a4c, 0.38),
-  jauneClapet: laque('caoutchoucJaune', 0xe4bd17, 0.45), // clapets d'arrêt jaunes
-  noirClapet: laque('caoutchoucNoir', 0x1d1e1f, 0.5),
-  bleuJoint: laque('caoutchoucBleu', 0x2342b8, 0.42), // joints de propulsion DiscovOre
-  jauneJoint: laque('caoutchoucJauneJoint', 0xd2a41c, 0.45), // joints Excore souterrains
-  rougeJoint: laque('caoutchoucRouge', 0xcc2a22, 0.42), // joints OWL souterrains
+  jauneClapet: laque('caoutchoucJaune', 0xe4bd17, 0.45, 'plastic', GOMME), // clapets d'arrêt jaunes
+  noirClapet: laque('caoutchoucNoir', 0x1d1e1f, 0.5, 'plastic', GOMME),
+  bleuJoint: laque('caoutchoucBleu', 0x2342b8, 0.42, 'plastic', GOMME), // joints de propulsion DiscovOre
+  jauneJoint: laque('caoutchoucJauneJoint', 0xd2a41c, 0.45, 'plastic', GOMME), // joints Excore souterrains
+  rougeJoint: laque('caoutchoucRouge', 0xcc2a22, 0.42, 'plastic', GOMME), // joints OWL souterrains
   teflon: laque('plastiqueTeflon', 0xe9e7df, 0.5),
   joint: laque('rubberJoint', 0x202122, 0.6, 'rubber'),
   jaune: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0xe0b01c, roughness: 0.48, clearcoat: 0.4, clearcoatRoughness: 0.3 }), 'jauneEpiroc'), 'paint'),
