@@ -603,7 +603,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   {
     // blocs hauts : ils remplissent aussi la fenêtre agrandie d'un téléphone en hauteur ; longs : le roc remplit le
     // cadre de chaque côté (avant, on voyait le fond gris au-delà de la couronne et du bout des tiges)
-    // (longs et hauts : tout le carottier, 30 unités, tient dans le cadre ; PORTEE_ROC : voir maj)
+    // (longs et hauts : tout le carottier, 30 unités, tient dans le cadre ; ils suivent la caméra, voir decal dans maj)
     const P = 0.55, H = 26, XG = X_FIN - 50, XD = 45, L = XD - XG, xm = (XG + XD) / 2;
     // blocs au-dessus et au-dessous du trou, coupés au plan z = 0 ; bout du trou (roc pas encore foré) à droite
     const haut = new THREE.Mesh(uvMetres(new THREE.BoxGeometry(L, H, P), xm, R.trou + H / 2), matRoc);
@@ -1158,14 +1158,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     voulu.decal.copy(AXE_TROU).multiplyScalar(x + regleX - tout.worldToLocal(_x.copy(pivot).sub(montre.decal)).x);
     panneau.classList.add('explore');
   } });
-  function majRegle(vueT, carotte, xIci, nTiges) {
+  function majRegle(vueT, carotte, xIci, nTiges, cachee = false) {
     const T = TI.g.visible ? TI : TV.g.visible ? TV : null, d = _x.setFromMatrixColumn(camera.matrixWorld, 0).dot(AXE_TROU);
     if (Math.abs(d) > 0.15) regleSens = Math.sign(d);
     regleX = T && !vueT ? T.g.position.x : 0;
     const xc = vueT ? X_LANCE + (centreTete - TT.cadre.x0 - 0.02) * ALLONGE : tout.worldToLocal(_x.copy(pivot)).x - regleX;
     const demi = vueT ? (largeurTete / 2) * ALLONGE * (tanR / tanH) : (_sph.radius * tanR) / camera.zoom;
     const loin = xc + demi < X_LANCE - 0.35 ? trou.sous(X_LANCE + regleX) - trou.sous(xc + regleX) : 0; // (m)
-    regle.maj(T && { l: lVue(), g: echTexte, sens: regleSens, xLance: X_LANCE, xc, demi, carotte, vide: T === TV, loin: loin > 1 ? `la caméra est ${fmt(loin, 0)} m plus haut` : '' });
+    regle.maj(T && !cachee && { l: lVue(), g: echTexte, sens: regleSens, xLance: X_LANCE, xc, demi, carotte, vide: T === TV, loin: loin > 1 ? `la caméra est ${fmt(loin, 0)} m plus haut` : '' });
     regle.acceler(xIci != null && trou.abrege(xIci) ? `${fmt(Math.max(0, trou.sous(xIci)), 0)} m · tige ${Math.min(nTiges, trou.tige(xIci))}/${nTiges}` : null);
   }
 
@@ -2568,7 +2568,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (Math.abs(camera.zoom - zoomVoulu) > 1e-4) { camera.zoom = zoomVoulu; camera.updateProjectionMatrix(); }
     poserCamera(_c, _v, dtReel);
     if (ombres && !vueT) suivreOmbre(e);
-    majRegle(vueT, (e > 0.5 ? 1 : passe) * L_TUBE, xIci, nTiges);
+    majRegle(vueT, (e > 0.5 ? 1 : passe) * L_TUBE, xIci, nTiges, sq?.c.vue === 'pres' || (!!sq?.ecart && !sq.ecart.tete)); // (de tout près sur le bas : pas de règle, elle couvrirait les pièces)
     if (descente && uD >= 1) {
       const sens = descente.sens;
       prochainSens = -sens;
