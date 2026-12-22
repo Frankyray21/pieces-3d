@@ -1979,23 +1979,25 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  ancres possibles), y et z (hauteur et profondeur de l'ancre, 0 : axe), sens (±1), rot (rotation), info (sans mouvement), prio (nom
    *  facultatif, par priorité croissante) }] ; haut : écart au trou (plus grand pendant un trajet : les numéros des tiges
    *  passent dessous) ; enPlus : rectangles à laisser libres. Pose : coupe-noms.js. */
+  const suivie = (p, x, s, l, h) => { if (p && s?.length) p.pointe = aLEcran(x, s[0], s[1], l, h); return p; }; // (s : [y, z] du point qui tourne avec la bit, nommerCouronne)
   function nommerBouge(items, haut, enPlus = []) {
     const l = lVue(), h = hVue(), liste = [];
     for (const it of items) {
       if (it.libre && seqJoue() && dansPhrase(it.nom, aides.phrase) < 0) continue; // (en marche : la pièce du chapitre et celles de la phrase, pas les autres)
       const pts = [], n0 = (it.xs || [it.x]).length;
       for (const [i, x] of (it.xs || [it.x]).entries()) {
-        const p = aLEcran(x, it.y || 0, it.z || 0, l, h); // (et le bord d'en face de la pièce, pour un nom posé de l'autre côté)
-        if (p) pts.push({ k: i, ...ancreDouble(p, it.bas ? aLEcran(x, it.bas[0], it.bas[1] || 0, l, h) : it.y && !it.z ? aLEcran(x, -it.y, 0, l, h) : null) });
+        const p = suivie(aLEcran(x, it.y || 0, it.z || 0, l, h), x, it.suit, l, h); // (et le bord d'en face de la pièce, pour un nom posé de l'autre côté)
+        if (p && it.choc) p.x = borne(p.x, 24, l - 24); // (le tube sort de la vue : le mot du coup reste au bord, le temps d'être lu)
+        if (p) pts.push({ k: i, ...ancreDouble(p, it.bas ? suivie(aLEcran(x, it.bas[0], it.bas[1] || 0, l, h), x, it.bas.slice(2), l, h) : it.y && !it.z ? aLEcran(x, -it.y, 0, l, h) : null) });
       }
-      for (const [i, q] of (it.points || []).entries()) { const p = aLEcran(...q, l, h); if (p) pts.push({ ...p, m: p.m + 10 * (i + 1), k: n0 + i }); }
+      for (const [i, q] of (it.points || []).entries()) { const p = suivie(aLEcran(q[0], q[1], q[2], l, h), q[0], q.slice(3), l, h); if (p) pts.push({ ...p, m: p.m + 10 * (i + 1), k: n0 + i }); }
       if (!pts.length) continue;
       const x0 = it.xs ? it.xs[0] : it.x, verbe = it.verbe || '';
       _f1.set(x0, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       _f2.set(x0 + (it.sens || 1) * 0.05, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       const rot = it.rot || /^tourne/.test(verbe), eauQui = /^eau\b|\beau\b.*(sort|descend|passe)/i.test(`${it.nom} ${verbe}`);
       liste.push({
-        nom: it.nom, etat: verbe, pts, piece: it.piece || piecesDuNom(it.nom), prio: it.choc ? -1 : it.prio || (it.info ? 0.5 : 0), // (le mot du coup d'abord)
+        nom: it.nom, etat: verbe, pts, enPlus: it.enPlus, piece: it.piece || piecesDuNom(it.nom), prio: it.choc ? -1 : it.prio || (it.info ? 0.5 : 0), // (le mot du coup d'abord)
         genre: it.choc ? 'choc' : eauQui ? 'eau' : rot || !it.info ? 'bouge' : '', icone: it.choc ? 'choc' : rot ? 'rot' : /^ne tourne/.test(verbe) ? 'fixe' : it.info ? '' : 'fl',
         ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI,
       });
@@ -2040,13 +2042,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const xB = carottier.position.x, A = ALLONGE, T = tubeAuFond(), fx = (T && basCat?.fixes[T === TV ? 1 : 0].parts) || [], large = lVue() >= 520;
     // ancres : [y, z] ; bas : même pièce, bord du bas de l'écran (nom posé dessous) ; xs : autres places le long du trou ;
     // points : autres points de la pièce [x, y, z]
-    const nom = (n, id, verbe, xs, [y, z = 0], bas = null, points = null) => items.push({ nom: n, verbe: verbe || (large ? ROLES[id] || '' : ''), x: xs[0], xs, y, z, bas, points, info: true, ici: 16, prio: items.length + 1 });
+    const nom = (n, id, verbe, xs, [y, z = 0, ...suit], bas = null, points = null) => items.push({ nom: n, verbe: verbe || (large ? ROLES[id] || '' : ''), x: xs[0], xs, y, z, suit, bas, points, info: true, ici: 16, prio: items.length + 1 });
     const long = (o, repli, fs = [0.5]) => { const e = o && etendueTrou(o); return e ? fs.map((f) => mixage(e.x0, e.x1, f)) : [repli]; };
     const bit = tourne ? (large ? 'tourne, coupe le roc' : 'tourne') : '', eau = fore ? 'l\'eau sort' : '';
     // 8 passages d'eau, un tous les 45° : bit arrêtée (ou image en pause) à n'importe quel angle, l'ancre va sur le plus proche (demi 0) ou au
-    // milieu entre deux (demi 0,5 : la matrice)
+    // milieu entre deux (demi 0,5 : la matrice) ; bit qui tourne : le nom reste sur l'ancre fixe, son point suit ce passage (3e et 4e valeurs)
     const { a, haut } = vueLibre.tour, t0 = haut * (a - angle * 2 * Math.PI), pas = Math.PI / 4;
-    const cale = ([y, z], demi) => { if (tourne && dt) return [y, z]; const r = Math.hypot(y, z), t = t0 + (Math.round((Math.atan2(z, y) - t0) / pas - demi) + demi) * pas; return [r * Math.cos(t), r * Math.sin(t)]; };
+    const cale = ([y, z], demi) => { const r = Math.hypot(y, z), t = t0 + (Math.round((Math.atan2(z, y) - t0) / pas - demi) + demi) * pas, c = [r * Math.cos(t), r * Math.sin(t)]; return tourne && dt ? [y, z, ...c] : c; };
     if (kFace > 0.5) { // de face : z < 0 à droite de l'écran ; ancres vers les bords, les noms autour de la bit
       const r = (R.carotte + R.trou) / 2, en = (t, q = r) => [q * Math.sin(t), -q * Math.cos(t)]; // (t : 0 à droite, π/2 en haut)
       nom('Waterways (passages d\'eau)', 'passages', eau, [xB], cale(en(0.35, R.trou * 0.93), 0), cale(en(-0.35, R.trou * 0.93), 0)); // (nom dessus : point du haut ; dessous : point du bas)
@@ -2109,7 +2111,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!B || !TI.g.visible) return;
     const vx = bornesVue();
     if (!vx) return;
-    const court = lVue() < 520;
+    const court = lVue() < 520, pres = seqJoue() && CHAPITRES[seq.i]?.vue === 'pres'; // (pres : la couronne y a déjà son nom, « Rods and bit »)
     const deja = (debut) => items.some((it) => deuxLangues(it.nom)[1].startsWith(debut)); // (d'après le nom français)
     const fx = B.fixes[0].parts;
     const mTr = (e) => (e ? [Math.max(e.x0, vx[0]), Math.min(e.x1, vx[1])] : null); // partie vue de la pièce
@@ -2132,19 +2134,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const eAl = etendueTrou(B.alesoir.parts[0]), eC = etendueTrou(B.couronne.groupe); // (alésoir seul, sans le stabilisateur)
     const xTube1 = eB ? eB.x0 : null; // haut du boîtier : le tube intérieur simple commence là
     const ancres = {
-      boitier: eB && !bougeMob.has('ti') && !deja('boîtier') && dans(fx[0], ancre(eB, 0.45), entre(R.carotte, R.intD, [0.5, 0.3, 0.7, 0.15, 0.85])),
+      boitier: eB && (pres || !bougeMob.has('ti')) && !deja('boîtier') && dans(fx[0], ancre(eB, 0.45), entre(R.carotte, R.intD, [0.5, 0.3, 0.7, 0.15, 0.85])),
       arrache: eA && !deja('arrache-carotte') && dans(fx[1], ancre(eA, 0.5), entre(R.carotte, eA.y1, [0.5, 0.3, 0.7, 0.15, 0.85])),
       alesoir: eAl && !deja('alésoir') && dans(B.alesoir.parts[0], ancre(eAl, 0.35), entre(R.extI, R.trou, [0.25, 0.12, 0.4, 0.55, 0.7])),
       interieur: xTube1 != null && !deja('tube intérieur') && [ancre({ x0: xTube1 - 1.5, x1: xTube1 }, 0.7), (R.intI + R.intD) / 2],
       exterieur: eAl && !deja('tube extérieur') && [ancre({ x0: eAl.x0 - 1.5, x1: eAl.x0 }, 0.6), (R.extI + R.extD) / 2],
       arretoir: eR && !deja('arrêtoir') && dans(fx[2], ancre(eR, 0.5), entre(R.carotte, eR.y1, [0.7, 0.5, 0.85, 0.3])),
       carotte: !deja('carotte') && TI.carotte.visible && [ancre({ x0: TI.g.position.x + TI.carotte.position.x + 0.05, x1: eC ? eC.x0 : vx[1] }, 0.3)?.filter((x) => ![eA, eR].some((q) => q && x > q.x0 - 0.02 && x < q.x1 + 0.02)), R.carotte * 0.55], // (jamais où le core lifter ou l'arrêtoir le cachent)
-      couronne: eC && !deja('couronne') && dans(B.couronne.groupe, ancre(eC, 0.6), entre(R.carotte, R.trou, [0.5, 0.3, 0.7, 0.15, 0.85])),
+      couronne: eC && !pres && !deja('couronne') && dans(B.couronne.groupe, ancre(eC, 0.6), entre(R.carotte, R.trou, [0.5, 0.3, 0.7, 0.15, 0.85])),
     };
     NOMS_BAS.forEach(([id, long, nomCourt], i) => {
       const a = ancres[id];
       if (!a || a[0] == null) return;
-      items.push({ nom: (court && nomCourt) || long, verbe: !seq && lVue() >= 800 ? ROLES[id] || '' : '', x: a[0][0], xs: a[0], y: a[1], info: true, ici: 16, prio: i + 1, libre: i > 3 }); // (libre : en marche, seulement si la phrase en parle)
+      items.push({ nom: (court && nomCourt) || long, verbe: !seq && lVue() >= 800 ? ROLES[id] || '' : '', x: a[0][0], xs: a[0], y: a[1], info: true, ici: 16, prio: i + 1, enPlus: true, libre: i > 3 }); // (libre : en marche, seulement si la phrase en parle)
     });
   }
   /** Place de la cote de l'écart à l'écran (rectangle à laisser libre aux noms), ou null si elle n'est pas montrée. */
@@ -2155,7 +2157,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const r = 0.98 * R.intD, A = P(xEcart + TI.g.position.x, r), B = P(xEcart + ecartEau * ALLONGE + carottier.position.x, r);
     const C = P(xEcart + TI.g.position.x, r - 0.012), L = borne(Math.hypot(C[0] - A[0], C[1] - A[1]), 30, 110);
     // (traits, pointes et mot de la cote : jusqu'à L + 30 px vers l'axe du trou, 40 px de part et d'autre ; 150 px du côté d'où vient l'eau)
-    return { x0: Math.min(A[0], B[0]) - 150, x1: Math.max(A[0], B[0]) + 40, y0: Math.min(A[1], B[1]) - 12, y1: Math.max(A[1], B[1]) + L + 30 };
+    return { x0: Math.min(A[0], B[0]) - 150, x1: Math.max(A[0], B[0]) + 40, y0: Math.min(A[1], B[1]) - 12, y1: Math.max(A[1], B[1]) + L + 30, trait: 2 }; // (un trait peut la croiser s'il le faut : celui de l'épaulement, dont le point est au bord)
   }
   /** Cote de l'écart du tube intérieur (chapitre de l'écart, vu de près) : deux traits orange, l'un sur le bas du boîtier
    *  d'arrache-carotte, l'autre sur l'épaulement intérieur de la couronne, deux pointes qui les serrent et un mot, sans
@@ -2734,9 +2736,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (mob) {
       // trait jusqu'à la paroi du tube extérieur (tiges), du tube intérieur, ou jusqu'à l'axe (carotte, overshot)
       const yMob = (ids) => (ids.includes('tiges') ? (R.extI + R.extD) / 2 : ids.includes('carotte') || ids.includes('overshot') ? 0 : (R.intI + R.intD) / 2);
-      const items = [...bougeMob.values()].map((b) => { const xs = [0, -0.3, 0.3, -0.8, 0.8].map((d) => borne(xVueC + d, b.a, b.ids.join() === 'overshot' ? b.b - 0.75 : b.b)); const y = yMob(b.ids), pres = sq?.c.vue === 'pres' && b.ids.join() === 'tiges', xB = carottier.position.x; // (de près au fond, des tiges on ne voit que la bit)
-        if (pres) return { nom: 'Rods and bit (tiges et couronne)', verbe: b.verbe, x: xB - 0.08, xs: [-0.08, -0.15, -0.05, -0.22].map((d) => xB + d), y: (R.carotte + R.trou) / 2, sens: b.sens, piece: ['couronne'] };
-        return { nom: b.nom, verbe: b.verbe, x: xs[0], xs, y, sens: b.sens, points: [(R.intI + R.intD) / 2, R.carotte * 0.6, R.intD * 0.5].filter((q) => q !== y && b.ids.length > 1).flatMap((q) => xs.slice(0, 3).map((x) => [x, q, 0])) }; });
+      const tigesBit = (b) => { const xs = [-0.08, -0.15, -0.05, -0.22].map((d) => carottier.position.x + d); return { nom: 'Rods and bit (tiges et couronne)', verbe: b?.verbe || '', x: xs[0], xs, y: (R.carotte + R.trou) / 2, sens: b?.sens, info: !b, piece: ['couronne'], prio: b ? 0 : 0.4 }; };
+      const items = [...bougeMob.values()].map((b) => { const xs = [0, -0.3, 0.3, -0.8, 0.8].map((d) => borne(xVueC + d, b.a, b.ids.join() === 'overshot' ? b.b - 0.75 : b.b)); const y = yMob(b.ids);
+        if (sq?.c.vue === 'pres' && b.ids.includes('tiges')) return tigesBit(b); // (de près au fond, des tiges on ne voit que la bit)
+        return { nom: b.nom, verbe: b.verbe, x: xs[0], xs, y, sens: b.sens, points: [(R.intI + R.intD) / 2, R.carotte * 0.6, R.intD * 0.5].filter((q) => q !== y && (b.ids.length > 1 || /^t[iv]$/.test(b.ids[0]))).flatMap((q) => xs.slice(0, 3).map((x) => [x, q, 0])) }; });
       if (bitVue > 0.6) {
         nommerCouronne(items, (f.rpm || 0) > 30 && k == null, fore, dt);
       } else if ((f.rpm || 0) > 30 && k == null && !basEcart) { // ce qui tourne : la bit et la paroi du tube extérieur, ou les tiges plus haut (la carotte, elle, ne tourne pas) ; chacune si on la voit
@@ -2784,9 +2787,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       else if (sq?.c.id === 'pompe' && k < COUPS.pousse) items.push({ nom: MOB.tv[0], verbe: '', x: TV.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TV.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
       if (sq?.c.objet === 'ov' && k > COUPS.voit) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
       if (sq?.c.objet === 'ti' && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
+      if (sq?.c.vue === 'pres' && seqJoue() && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit()); // (même nom quand elles s'arrêtent)
       if (sq?.c.vue === 'pres') { // l'arrache-carotte, pièce du chapitre : toujours nommé (ancres le long de sa section, loin des flèches qui le serrent)
         const eA = basCat?.fixes[0].parts[1] && etendueTrou(basCat.fixes[0].parts[1]), xL = TI.g.position.x + xEcart - 0.03 * ALLONGE;
-        items.push({ nom: 'Core lifter (arrache-carotte)', verbe: casse > 0.5 ? 'a serré et cassé le core' : 'serre le core', x: xL, xs: eA ? [0.86, 0.94, 0.78, 0.7, 0.12, 0.2].map((f) => mixage(eA.x0, eA.x1, f)) : null, y: (R.carotte + (eA ? eA.y1 : R.intD)) / 2, info: true, prio: 0.2 });
+        items.push({ nom: 'Core lifter (arrache-carotte)', verbe: casse > 0.5 ? 'a serré et cassé le core' : 'serre le core', x: xL, xs: eA ? [0.86, 0.94, 0.78, 0.7, 0.12, 0.2].map((f) => mixage(eA.x0, eA.x1, f)) : null, y: (R.carotte + (eA ? eA.y1 : R.intD)) / 2, info: true, prio: -0.5 });
       }
       // de près au fond (chapitre de l'écart, de côté et de tout près ; cassure de la carotte) : les autres pièces du bas
       // du carottier, nommées seulement s'il reste une place libre, sans cacher l'écart ni sa cote
@@ -2825,9 +2829,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         mots.overshot = sortie.sens ? [sortie.sens > 0 ? 'tire' : 'redescend', 'bouge'] : sortie.sort > 0.5 ? ['tient le tube', ''] : tP < 5 ? ['clac ! accroché', 'choc'] : ['le remet en place', ''];
         if (sortie.sens) mots.interieur = [sortie.sens > 0 ? 'sort' : 'revient', 'bouge'];
         if (sortie.sort > 0.05) mots.exterieur = ['reste dans le trou', ''];
-      } else if (sortie.jour > 0 && sortie.jour < 1) mots.overshot = [tP < 5 ? 'descend' : 'repart', 'bouge'];
+      } else if (sortie.jour > (tP < 5 ? 0.3 : 0) && sortie.jour < 1) mots.overshot = [tP < 5 ? 'descend' : 'repart', 'bouge'];
       const place = (id, r, haut) => {
-        if (!nomme(id)) return;
+        if (!nomme(id) || (seqJoue() && seq.i === 0 && seq.t < 1.4)) return; // (premier chapitre : la caméra part au bout d'une seconde)
         const x = xNom(id), bord = (s) => aLEcran(x, s * r, 0, l, h), p = bord(haut ? 1 : -1); // les deux bords de la pièce : le trait part du plus proche du nom
         if (p) liste.push({ cle: id, nom: NOM_PIECE[id], cote: haut ? 1 : -1, etat: mots[id]?.[0] || (l < 520 ? '' : ROLES[id]), genre: mots[id]?.[1], icone: { choc: 'choc', bouge: 'fl' }[mots[id]?.[1]], ang: sortie.sens > 0 || (sortie.jour > 0 && tP > 5) ? 180 : 0, piece: piecesDuNom(NOM_PIECE[id]), prio: mots[id] ? 0 : 1 + (cadreP.arret ? PRIO_ARRETS[cadreP.arret] : PRIO_PIECES).indexOf(id), pts: [ancreDouble({ ...p, m: 0 }, bord(haut ? -1 : 1))] });
       };
@@ -2922,19 +2926,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     for (const t of etTete) {
       const b = bougeTete.get(t.id);
       if (!(b || allumesTete.has(t.id) || infoTete?.[t.id]) || !visibleDans(t.obj)) continue;
-      t.obj.localToWorld(_v.copy(t.p));
+      const pts = [[t.p, t.q, t.m], ...t.autres].map(([p, q, m], k) => { const a = aLEcranTete(t.obj, p, l, h); return a && { ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }; }).filter(Boolean);
+      if (!pts.length) continue;
+      if (pts[0].k) pts.sort((a, b) => Math.abs(a.x - l / 2) - Math.abs(b.x - l / 2)); // (pièce longue dont le point habituel est hors de la vue : le plus près du milieu)
+      t.obj.localToWorld(_v.copy(pts[0].p));
       if (b) TT.groupe.localToWorld(TT.groupe.worldToLocal(_f1.copy(_v)).add(_f2.set(b.dx, b.dy, 0).multiplyScalar(0.004))).project(camera);
       _v.project(camera);
-      if (_v.z > 1 || Math.abs(_v.x) > 0.985 || Math.abs(_v.y) > 0.97) continue;
       const v = {
-        t, b, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h, autre: null,
+        t, b, pts, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h,
         ang: b ? (Math.atan2(-(_f1.y - _v.y) * h, (_f1.x - _v.x) * l) * 180) / Math.PI : 0,
       };
       const dMilieu = Math.abs(_v.x) + 0.5 * Math.abs(_v.y);
-      if (t.q) { // bord d'en face de la pièce, pour un nom posé de l'autre côté
-        t.qObj.localToWorld(_f2.copy(t.q)).project(camera);
-        if (_f2.z < 1 && Math.abs(_f2.x) < 0.985 && Math.abs(_f2.y) < 0.97) v.autre = { x: ((_f2.x + 1) / 2) * l, y: ((1 - _f2.y) / 2) * h };
-      }
       if (b?.groupe) { // ensemble : un seul nom, sur une de ses pièces (choisie plus bas)
         const d = dMilieu;
         if (!groupes.has(b.groupe)) groupes.set(b.groupe, []);
@@ -2949,17 +2951,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     for (const cands of groupes.values()) {
       const citees = PORTEURS.find(([r]) => r.test(cands[0].v.b.groupe))?.[1], cite = (c) => (!citees || citees.includes(c.v.t.id) ? 0 : 1); // (le point sur une pièce que ce nom cite : « Rods… », pas sur les valves)
       cands.sort((a, b) => cite(a) - cite(b) || priorite(a.v.t.id) - priorite(b.v.t.id) || a.d - b.d);
-      const libre = (c) => seuls.every((x) => Math.abs(x - c.v.x) > 80), avant = cands.find((c) => c.v.t.id === porteurs.get(c.v.b.groupe)); // (il reste sur la même pièce)
-      const v = (avant && libre(avant) ? avant : cands.find(libre) || avant || cands[0]).v;
+      const bons = cands.filter((c) => !cite(c)), choix = bons.length ? bons : cands;
+      const libre = (c) => seuls.every((x) => Math.abs(x - c.v.x) > 80), avant = choix.find((c) => c.v.t.id === porteurs.get(c.v.b.groupe)); // (il reste sur la même pièce)
+      const v = (avant && libre(avant) ? avant : choix.find(libre) || avant || choix[0]).v;
       porteurs.set(v.b.groupe, v.t.id);
+      if (v.b.seul && nomsDeTete.montre(v.t.id)) v.b = { ...v.b, groupe: null, verbe: v.b.seul }; // (sa pièce est déjà nommée : elle garde son nom, avec son mot)
       vus.push(v);
       for (const c of cands) if (c.v !== v && allumesTete.has(c.v.t.id) && nomsDeTete.montre(c.v.t.id)) vus.push({ ...c.v, b: null }); // (déjà nommée, et l'explication en parle : son nom reste)
     }
-    const items = vus.map(({ t, b, x, y, ang, autre }) => {
+    const items = vus.map(({ t, b, ang, pts }) => {
       const info = b ? null : infoTete?.[t.id], etat = b ? b.verbe : info?.verbe || '';
       const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
       return {
-        cle: t.id, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: info?.nom && t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id], pts: [{ k: 0, ...ancreDouble({ x, y, m: 0 }, autre) }, ...t.autres.map(([p, q], i) => { const a = aLEcranTete(t.obj, p, l, h); return a && { ...ancreDouble({ ...a, m: i + 1 }, q && aLEcranTete(t.qObj, q, l, h)), k: i + 1 }; }).filter(Boolean)],
+        cle: b?.groupe || t.id, enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: t.id === 'overshot' ? ['overshot', 'cliquets'] : [t.id], pts,
         genre: b?.genre === 'choc' || b?.genre === 'eau' ? b.genre : b || info?.rot ? 'bouge' : '', icone: b ? { choc: 'choc', rot: 'rot' }[b.genre] || 'fl' : info?.rot ? 'rot' : /^ne (tourne|bouge)/.test(etat) ? 'fixe' : '',
         prio: b?.genre === 'choc' ? -1 : info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9), // (le mot du coup d'abord)
       };

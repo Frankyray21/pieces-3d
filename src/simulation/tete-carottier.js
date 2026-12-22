@@ -528,8 +528,11 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     const face = id === 'verrous' ? T('verrous').find((v) => v !== verrouHaut) : id === 'cliquets' ? PIECES.cliquets.find((c) => c !== cliquetHaut) : null;
     if (face || !SEULES.has(id)) { t.qObj = face || obj; t.q = t.qObj.worldToLocal(_w.set(x, -y, 0).applyMatrix4(repere.matrixWorld).clone()); }
     // autres points le long de la pièce [point, point d'en face] : pour quand le premier est caché (coupe-visee.js)
+    // (pièce plus longue que la vue, comme le tube extérieur : tous les quelques centimètres, pour en avoir un à l'écran)
     const b = boite(obj), lg = b.max.x - b.min.x, pt = (o, xa, ya) => o.worldToLocal(_w.set(xa, ya, 0).applyMatrix4(repere.matrixWorld).clone());
-    t.autres = repere === ov ? [] : [0.25, -0.25, 0.42, -0.42].map((d) => x + d * lg).filter((xa) => xa > b.min.x && xa < b.max.x).map((xa) => [pt(obj, xa, y), t.q ? pt(t.qObj, xa, -y) : null]);
+    const ds = lg > 0.4 ? [0.05, 0.1, 0.16, 0.23, 0.31, 0.4, 0.5, 0.6].flatMap((d) => [d, -d]) : [0.25 * lg, -0.25 * lg, 0.42 * lg, -0.42 * lg];
+    t.m = x;
+    t.autres = repere === ov ? [] : ds.map((d) => x + d).filter((xa) => xa > b.min.x + 0.01 && xa < b.max.x - 0.01).map((xa) => [pt(obj, xa, y), t.q ? pt(t.qObj, xa, -y) : null, xa]);
     return t;
   });
 
@@ -709,7 +712,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     [['tige', 'interieur'], 'Rods, head and inner tube (tiges, tête et tube intérieur)', true],
     [['overshot', 'carotte'], 'Overshot, head, inner tube, core (overshot, tête, tube intérieur et carotte)', true],
     [['overshot', 'interieur'], 'Overshot, head and inner tube (overshot, tête et tube intérieur)', true],
-    [['tige', 'lance'], 'Rods, outer tube, top of head (tiges, tube extérieur et haut de la tête)', true],
+    [['tige', 'lance'], 'Rods and top of head (tiges et haut de la tête)', true],
     [['tige'], 'Rods and outer tube (tiges et tube extérieur)', true],
     [['overshot', 'lance'], 'Overshot, spearhead and case (overshot, lance et douille)', true],
     [['interieur', 'lance'], 'Head and inner tube (tête et tube intérieur)', true],
@@ -765,7 +768,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       const E = ids.length >= 2 ? ENSEMBLES.find(([req]) => req.every((r) => ids.includes(r))) : null;
       if (E) {
         const verbe = v0 > 0 ? (E[2] ? 'descendent' : 'descend') : (E[2] ? 'montent' : 'monte');
-        for (const [, b] of bloc) { b.groupe = E[1]; b.verbe = verbe; }
+        for (const [, b] of bloc) { b.seul = b.verbe; b.groupe = E[1]; b.verbe = verbe; } // (seul : le mot de la pièce nommée à part)
       }
       i = j;
     }
@@ -860,7 +863,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         ? `L'inner tube (tube intérieur) s'appuie sur l'épaulement dans la bit (couronne) : la force des rods (tiges) passe par la bit et casse le core (carotte). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser un core B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour un core B ; pas de chiffre pour un core ${P.taille}, plus gros.`}`
         : 'Fin de la run (passe) : on lève les rods (tiges) et l\'outer tube (tube extérieur). L\'inner tube (tube intérieur), retenu par le core (carotte), reste en place : les shut-off valves (soupapes) se rouvrent, puis le compression spring (ressort de compression) s\'écrase entre l\'écrou du bas et le roulement, jusqu\'à ce que l\'inner tube s\'appuie sur l\'épaulement dans la bit (couronne).';
       // le bas du tube touche l'épaulement de la couronne : le ressort est écrasé, la couronne porte le tube
-      if (k >= COUPS.fond && k < 0.0675) contacts.push(['ressort', k < 0.0605 ? 'écrasé !' : 'écrasé', -1, 0, k < 0.0605 ? 'choc' : ''], ['bouchon', 'appuyé dans la bit', 1, 0, '', 'Inner tube (tube intérieur)']);
+      if (k >= COUPS.fond && k < 0.0675) contacts.push(['ressort', k < 0.0605 ? 'écrasé !' : 'écrasé', -1, 0, k < 0.0605 ? 'choc' : ''], ['interieur', 'appuyé dans la bit', 1, 0]);
       centre = X_RESSORT - Math.min(h, DV + TR); largeur = 0.3; plan = 'retrait'; // (la caméra reste avec le tube : ce sont les tiges qui montent)
     } else if (k < 0.66) {
       h = RECUL;
