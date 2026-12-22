@@ -30,7 +30,7 @@ const TAU = 2 * Math.PI;
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
 
-// Idée clé (4 à 9 mots) et « pourquoi » de chaque chapitre, par id de chapitre (comme COURTS de coupe.js) ; à plusieurs
+// Idée clé (3 à 9 mots) et « pourquoi » de chaque chapitre, par id de chapitre (comme COURTS de coupe.js) ; à plusieurs
 // temps : [[idée, pourquoi], [moment, idée, pourquoi], …], moment dans l'unité du chapitre (COUPS, coupe-coups.js). Textes
 // de l'agent « metier » (faits.md, vérifiés : vidéo Fordia « Core barrel », Epiroc, brevet US5020612).
 const IDEES = {
@@ -45,46 +45,47 @@ const IDEES = {
     [0.42, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier et monte dans l\'inner tube (tube intérieur).'],
   ],
   roulements: [
-    ['Les rods (tiges) partent, l\'inner tube reste immobile', 'Un tube qui tournerait casserait et userait le core (carotte).'],
-    [0.47, 'Les thrust bearings (roulements) séparent les deux', 'Leurs billes roulent entre ce qui tourne et ce qui ne tourne pas.'],
+    ['Les rods (tiges) tournent, pas l\'inner tube', 'Sinon, il userait le core (carotte).'],
+    [0.47, 'Les thrust bearings (roulements) les séparent', 'Les billes roulent, pas le tube.'],
   ],
   eau: [
     ['Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
     [0.32, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
   ],
   ecart: [
-    ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit : la bit (couronne) chauffe. Trop grand : le core (carotte) est lavé.'],
+    ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit, la bit (couronne) chauffe ; trop grand, le core est lavé.'],
     [ECART_U[0], 'À la surface, le spindle (broche) règle le gap (écart)', 'On desserre le lock nut (contre-écrou), on tourne, on resserre.'],
-    [ECART_U[1], 'Roc tendre : un gap (écart) plus petit', 'Moins d\'eau touche le core (carotte) : il est moins lavé.'],
+    [ECART_U[1], 'Roc tendre : un gap (écart) plus petit', 'L\'eau lave moins le core (carotte).'],
   ],
   verrous: [
-    ['Latches (verrous) sortis : ils tiennent le tube en place', 'Un ressort les garde sortis sous le locking coupling (raccord).'],
-    [0.28, 'Le core (carotte) pousse, les latches (verrous) bloquent', 'Sans eux, le tube remonterait dans les rods (tiges).'],
+    ['Les latches (verrous) tiennent le tube', 'Un ressort les garde sortis.'],
+    [0.15, 'Le tube veut remonter : les latches bloquent', 'Le core (carotte), en entrant, le pousse vers le haut.'],
   ],
-  appui: ['La landing ring (bague d\'appui) porte le tube', 'Le landing shoulder (épaulement) repose dessus, à la bonne hauteur.'],
+  appui: ['La landing ring (bague d\'appui) porte le tube', 'Le landing shoulder (épaulement) repose dessus.'],
   plein: [
-    ['Tube plein : le core (carotte) pousse et écrase les valves', 'Les shut-off valves (soupapes) gonflent vers la paroi.'],
-    [COUPS.ferme, 'Valves (soupapes) fermées : la pression monte', 'Le foreur le voit au cadran : il arrête la run (passe).'],
+    ['Tube plein : le core (carotte) pousse le tube', 'Le tube écrase les shut-off valves (soupapes) : elles s\'élargissent.'],
+    [COUPS.ferme, 'Valves (soupapes) fermées : la pression monte', 'L\'aiguille monte : on arrête.'],
   ],
   leve: [
-    ['Rotation arrêtée, on lève un peu les rods (tiges)', 'Le core (carotte), encore pris dans le roc, retient le tube.'],
-    [COUPS.fond, 'Le tube s\'appuie dans la bit (couronne)', 'Le ressort est écrasé : la bit va tirer à la place de la tête.'],
+    ['Rotation arrêtée, on lève un peu les rods (tiges)', 'Tout monte, sauf l\'inner tube.'],
+    [0.037, 'Le tube reste, le ressort se comprime', 'Le core (carotte), pris dans le roc, retient le tube.'],
   ],
   casse: [
-    ['Le core lifter (arrache-carotte) serre, on tire', 'Bague fendue dans un cône : plus on tire, plus elle serre.'],
-    [COUPS.casse, 'Le core (carotte) casse au fond', 'La force passe par la bit (couronne), pas par la tête.'],
+    ['Le core lifter (arrache-carotte) serre, on tire', 'Dans son cône, plus on tire, plus il serre.'],
+    [0.05, 'Le tube s\'appuie dans la bit (couronne)', 'La bit tire, pas la tête.'], // (on le voit ici : l'étape 9 montre la tête, 3 m plus haut)
+    [COUPS.casse, 'Le core (carotte) casse au fond', 'Le core lifter le garde dans le tube.'],
   ],
   descend: [
     ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
     [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein.'],
   ],
   accroche: [
-    ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône ; leur ressort les referme.'],
-    [COUPS.accroche, 'Accroché : l\'overshot tient le tube', 'Les lifting dogs (cliquets) sont refermés sous la tête de la lance.'],
+    ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône.'],
+    [COUPS.accroche, 'Accroché : l\'overshot tient le tube', 'Un ressort referme les lifting dogs.'],
   ],
   replie: [
-    ['Le câble tire, les latches (verrous) se replient', 'La latch retracting case (douille) monte d\'abord et les rentre.'],
-    [COUPS.libre, 'Libéré : le tube peut monter', 'Les latches (verrous) ne touchent plus le locking coupling (raccord).'],
+    ['Le câble tire, les latches (verrous) se replient', 'La latch retracting case (douille) les rentre.'],
+    [COUPS.libre, 'Libéré : le tube peut monter', 'Plus rien ne le retient.'],
   ],
   remonte: [
     ['Le wireline (câble) tire plus fort', 'Il porte le tube et ses 3 m de core (carotte).'],
@@ -100,21 +101,22 @@ const IDEES = {
     [COUPS.pousse, 'La pompe pousse le tube vide vers le fond', 'Son poids aide ; à plat ou en montant, la pompe seule.'],
   ],
   arrive: [
-    ['Le tube vide arrive, poussé par l\'eau', 'La ball (bille) bouche la tête : l\'eau pousse au lieu de passer.'],
-    [COUPS.toc, 'La landing ring (bague) l\'arrête net', 'Le landing shoulder (épaulement) est plus large que son trou.'],
+    ['Le tube vide arrive, poussé par l\'eau', 'La ball (bille) bouche la tête : l\'eau pousse.'],
+    [COUPS.toc, 'La landing ring (bague) l\'arrête net', 'Le landing shoulder (épaulement) bute.'],
   ],
   pression: [
     ['La pression monte : le tube est posé', 'La ball (bille) bouche la bushing (bague indicatrice), qui résiste.'],
     [POSE.cede, 'La ball (bille) passe d\'un coup : l\'eau repasse', 'La pression retombe : le foreur le voit au cadran.'],
   ],
   verrouille: [
-    ['Les latches (verrous) sortent sous le raccord', 'Le latch piston (piston) et son ressort les poussent dehors.'],
-    [0.93, 'Le core (carotte) pousse, les latches (verrous) bloquent', 'Mal verrouillé, le tube remonterait dans les rods (tiges).'],
-    [0.955, 'Verrouillé : maintenant, on peut forer', 'Les rods (tiges) redescendent, la bit (couronne) revient au fond.'],
+    ['Les latches (verrous) sortent sous le raccord', 'Un ressort les pousse dehors.'],
+    [COUPS.clac, 'Verrouillé : le tube ne peut plus remonter', 'Sinon, il remonterait pendant le forage.'],
+    [0.955, 'Maintenant, on peut forer', 'La bit (couronne) redescend au fond.'],
   ],
   reprise: [
-    ['Nouvelle run (passe) : l\'eau d\'abord', 'Couper à sec brûle la bit (couronne).'],
-    [COUPS.tourne, 'L\'eau coule : on tourne, puis on avance', 'Le core (carotte) entre dans le tube vide.'],
+    ['Nouvelle run (passe) : d\'abord l\'eau', 'À sec, la bit (couronne) brûle.'],
+    [COUPS.tourne - 0.14, 'Puis la rotation', 'La bit tourne, sans avancer.'],
+    [COUPS.avance - 0.14, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
   ],
   // vue « Couronne » : une phrase par cadrage ; bit-vide : le tube intérieur est remonté avec son arrache-carotte
   'bit-entiere': ['La bit (couronne) coupe, l\'eau sort la poudre de roc', 'L\'eau passe par les waterways (passages d\'eau) et refroidit la bit.'],
@@ -127,11 +129,12 @@ const IDEES = {
 /** Espaces qui ne se coupent pas devant « : », « ; », « ! » et « ? » (sinon la ligne suivante commence par eux). */
 const insecable = (t) => t.replace(/ ([:;!?»])/g, '\u00a0$1');
 
-/** Idée à montrer au moment v : l'entrée elle-même, ou, si elle a plusieurs temps, celle du moment. */
-function ideeA(e, v) {
+/** Idée à montrer au moment v : l'entrée elle-même, ou, si elle a plusieurs temps, celle du moment. Séquence : venue(m), la phrase
+ *  du moment m est arrivée (coupe-coups.js arriveePhrase : après l'éclat, et une seule fois quand le coup est revu). */
+function ideeA(e, v, venue) {
   if (!e || typeof e[0] === 'string') return e || null;
   let r = e[0];
-  for (let i = 1; i < e.length; i++) if (v != null && v >= e[i][0]) r = e[i];
+  for (let i = 1; i < e.length; i++) if (venue ? venue(e[i][0]) : v != null && v >= e[i][0]) r = e[i];
   if (!r.dite) r.dite = typeof r[0] === 'number' ? r.slice(1) : r;
   return r.dite;
 }
@@ -620,11 +623,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (i && q) choc((i.x0 + i.x1) / 2, 0, 1, q.eclat, { gros: 84, force: 0.7, libre: 0 }); // la bague cède, la bille passe d'un coup
     } else if (plan === 'verrouille') {
       const v = verrous();
-      // le ressort pousse, de plus en plus fort, puis les verrous partent d'un coup ; ensuite, la carotte pousse et ils butent
-      if (v && k < COUPS.bute) for (const s of [1, -1]) fleche(v.x0 + 0.014 * K, 0.2 * D, v.x0 + 0.014 * K, (0.34 + 0.28 * entre(k, 0.9025, COUPS.clac)) * D, s, k < COUPS.sort ? EFFORT : BOUGE, { a: entre(k, 0.901, 0.903) * (1 - entre(k, 0.9085, 0.9105)), devant: D, fixe: true });
+      // le ressort pousse, de plus en plus fort, puis les verrous partent d'un coup
+      if (v) for (const s of [1, -1]) fleche(v.x0 + 0.014 * K, 0.2 * D, v.x0 + 0.014 * K, (0.34 + 0.28 * entre(k, 0.9025, COUPS.clac)) * D, s, k < COUPS.sort ? EFFORT : BOUGE, { a: entre(k, 0.901, 0.903) * (1 - entre(k, 0.9085, 0.9105)), devant: D, fixe: true });
       chocVerrous(avanceEclat(k, COUPS.clac, 0.0026));
-      bloque(r.pousse);
-      chocVerrous(avanceEclat(k, COUPS.bute, 0.0042), { force: 0.8 });
     }
   }
   let precRegl = null, sensRegl = 0;
@@ -707,7 +708,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
-    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
+    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment, o.venue) : null; // (écart, en direct : la vue « Tête » montre le réglage)
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;

@@ -38,7 +38,7 @@ import { creerFond } from './coupe-fond.js';
 import { creerCarotte } from './coupe-carotte.js';
 import { creerEauFond, milieuCouronne, sectionsEcart, salir } from './coupe-eau.js'; // (circuit de l'eau au bas du carottier, en volume)
 import { XB_CASSURE, creerCassure } from './coupe-cassure.js';
-import { COUPS, VITESSES, avanceA, morceauA, motTrajet, poserRythme, presDuCoup, tempsA } from './coupe-coups.js';
+import { COUPS, VITESSES, arriveePhrase, avanceA, morceauA, motTrajet, poserRythme, presDuCoup, tempsA } from './coupe-coups.js';
 import { FORCE_HACHURES } from '../viewer/materials.js';
 import { creerVerre } from './coupe-verre.js';
 import { PX_CSS, VERRE, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } from './coupe-tranches.js';
@@ -140,7 +140,7 @@ const CHAPITRES = [
     id: 'descend', titre: 'L\'overshot descend dans les rods (tiges)', fordia: '1:47', vue: 'suivi', objet: 'ov', d: 'T', k: [0.12, 0.22],
     texte: 'L\'overshot descend dans les rods (tiges) au bout du wireline (câble). Overshot de surface : il descend par son poids dans un trou descendant. Trou à plat ou montant : overshot souterrain, poussé par l\'eau de la pompe.',
   },
-  { id: 'accroche', titre: 'L\'overshot accroche la spearhead (lance)', fordia: '2:09', vue: 'tete', d: 8, k: [0.22, 0.36] },
+  { id: 'accroche', titre: 'L\'overshot accroche la spearhead (lance)', fordia: '2:09', vue: 'tete', d: 8, k: [0.278, 0.36] }, // (k 0,278 : l'overshot est où l'étape 11 l'a laissé, 15 cm au-dessus de sa place)
   { id: 'replie', titre: 'Les latches (verrous) se replient : la tête est libérée', fordia: '2:09', vue: 'tete', d: 8, k: [0.36, 0.4195] },
   {
     id: 'remonte', titre: 'L\'inner tube (tube intérieur) plein remonte au bout du wireline (câble)', fordia: '2:09', vue: 'suivi', objet: 'ti', d: 'T', k: [0.43, 0.66],
@@ -157,7 +157,7 @@ const CHAPITRES = [
   { id: 'arrive', titre: 'Le tube vide arrive à la landing ring (bague d\'appui)', fordia: '2:51', vue: 'tete', d: 11, k: [0.8, 0.86] },
   { id: 'pression', titre: 'Posé : le coup de pression de la landing indicator bushing (bague indicatrice)', fordia: '2:51 et 3:13', vue: 'tete', d: 9, k: [0.86, 0.9] },
   { id: 'verrouille', titre: 'Les latches (verrous) sortent : le tube est verrouillé', fordia: '2:51 et 3:03', vue: 'tete', d: 12, k: [0.9, 1] },
-  { id: 'reprise', titre: 'Le forage reprend avec le tube vide', fordia: '0:23', vue: 'fond', d: 12, fore: true, passe: [0, 0.18] },
+  { id: 'reprise', titre: 'Le forage reprend avec le tube vide', fordia: '0:23', vue: 'fond', d: 15, fore: true, passe: [0, 0.13] },
 ];
 // Rythme des chapitres (coupe-coups.js) : le temps ralentit autour du coup de l'étape, avec la marque « Ralenti » à l'écran
 // et la caméra un peu plus près ; le chapitre dure plus longtemps (la barre d'avancement en tient compte).
@@ -240,7 +240,7 @@ const I_POMPE = CHAPITRES.findIndex((c) => c.objet === 'tv');
 const I_POSE = CHAPITRES.findIndex((c) => c.k && c.k[0] <= 0.885 && c.k[1] > 0.885);
 const I_REPRISE = CHAPITRES.length - 1 - [...CHAPITRES].reverse().findIndex((c) => c.fore && c.passe?.[0] === 0);
 const I_DERNIER_K = CHAPITRES.length - 1 - [...CHAPITRES].reverse().findIndex((c) => c.k);
-const PASSE_PLEIN = 0.955, PASSE_REPRISE = 0.18; // comme les chapitres « Tube plein » (passe 0,955 → 1) et « reprend » (0 → 0,18)
+const PASSE_PLEIN = 0.955, PASSE_REPRISE = 0.18; // comme le chapitre « Tube plein » (passe 0,955 → 1), et un peu plus que « reprend » (0 → 0,13)
 /** Trapèze de vitesse (accélère, vitesse constante, ralentit ; a : part du temps pour accélérer) : u (0 → 1) → position. */
 function trapeze(u, a = 0.2) {
   u = u <= 0 ? 0 : u >= 1 ? 1 : u;
@@ -1610,6 +1610,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Durée réelle d'un chapitre (s), son avance u (0 à 1) au temps t (s), et l'inverse (coupe-coups.js : ralentis compris). */
   const dureeChap = (c) => (c.rythme ? c.d : dureeContenu(c));
   const uDe = (c, t) => avanceA(c, t, dureeContenu(c)), tDe = (c, u) => tempsA(c, u, dureeContenu(c));
+  /** La phrase du moment m est-elle arrivée dans l'étape en cours ? (coupe-pedago.js ideeA) */
+  const phraseVenue = (m) => { const c = CHAPITRES[seq.i]; return seq.t >= arriveePhrase(c, m, dureeContenu(c)) - 1e-6; };
   /** Lance la séquence (on) au chapitre i, ou l'arrête (la vue reste où elle est). */
   function sequence(on = !seq, i = 0) {
     if (!on && !seq) return false;
@@ -1823,7 +1825,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // et l'arrache-carotte et monte dans le tube intérieur ; ses pièces sont nommées (demande de François, 2026-12-20 :
     // « on ne voit pas les pièces » ; large : part du cadrage de base ; valeurs non validées, à l'œil)
     if (c.vue === 'fond') {
-      const w = entre(u, 0.2, 0.42), etroit = 1 - Math.min(1, tanH / Math.tan(0.52));
+      const w = c.bit ? entre(u, 0.2, 0.42) : entre(u, 0.1, 0.3), etroit = 1 - Math.min(1, tanH / Math.tan(0.52)); // (chapitre 20 : arrivée avant que la rotation parte)
       // (chapitre 2 : d'abord la couronne entière qui coupe le roc, vue de trois quarts, puis elle s'ouvre)
       s.cam = { x: -0.7 + 0.2 * etroit, y: 0.005, d: 0.66 * K_TROU, face: 0.6, zoom: 3, large: c.bit ? 0 : 1 - w, bit: c.bit ? 1 - entre(u, 0.32, 0.48) : 0, noms: c.bit ? u > 0.5 : w > 0.9 };
     }
@@ -2618,14 +2620,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // indicatrice. Pendant ces moments (et le pompage du tube vide), le cadran est mis en avant avec sa courbe.
     const P = pressionDe(k, passe, debit), psi = P.psi;
     psiEau = psi; debitEau = debit;
-    const haute = psi > PSI_EAU * 1.25 || P.ferme > 0.02;
-    const etatEau = psi < 1 ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute : arrêter la passe'
-      : P.ferme > 0.02 ? 'Monte ↑' : P.retombe ? 'Retombe ↓ : posé' : P.pic > 0.02 ? 'Coup de pression ↑'
+    const haute = psi > PSI_EAU * 1.25 || P.monte;
+    const etatEau = psi < 1 || (k != null && k < 0.1 && debit < 0.9) ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute : arrêter la passe'
+      : P.monte ? 'Monte ↑' : P.retombe ? 'Retombe ↓ : posé' : P.pic > 0.02 ? 'Coup de pression ↑'
         : piston ? 'Pompage\u00a0: normale' : 'Normale';
     cadranA('pression', psi / PSI_CADRAN, 1, etatEau, haute);
     const iTrace = sq ? (seq.i === I_PLEIN || seq.i === I_POMPE || seq.i === I_POSE ? seq.i : null) : null;
     cadranTrace(iTrace, sq?.u ?? 0);
-    if (!sq) cadrans.pression.el.classList.toggle('focus', P.ferme > 0.02 || P.pic > 0.02);
+    if (!sq) cadrans.pression.el.classList.toggle('focus', (P.ferme > 0.02 && psi > 1) || P.pic > 0.02);
 
     // cadrage de base : le fond du trou ; vue éclatée : caméra reculée et remontée vers les pièces écartées ;
     // descente : de près le long du trou, puis on rejoint le cadrage du fond. L'exploration s'ajoute par-dessus.
@@ -2719,7 +2721,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       descendre(false);
       if (sens < 0 && !vueLibre.prise) auCollet?.('arrivee'); // arrivé au collet : la vue principale montre la place de travail
     }
-    montrerRalenti(sq?.marque || '');
+    montrerRalenti(sq?.marque || (sq && fore && sq.c.vue === 'fond' && (sq.c.id !== 'reprise' || sq.u >= COUPS.avance) ? 'a' : '')); // (a : des décimètres forés en quelques secondes)
     // fondu enchaîné : la coupe passe à la vue « Tête » (autre scène) ou l'inverse : l'image d'avant s'efface
     const sceneVue = vueT ? 'tete' : 'trou';
     if (fondu.de && fondu.de !== sceneVue) commencerFondu(); else avancerFondu(dtReel);
@@ -2887,15 +2889,19 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     uDort.uVif.value.set(xB, bleue ? 1 : 0); uDort.uDe.value = bleue ? -1e6 : xB;
   }
   function mixage(a, b, k) { return a + (b - a) * k; }
-  /** Marque « Ralenti » (séquence, coup de l'étape), en haut de la vue ; on ne touche au document que si ça change. */
+  /** Marque du temps (séquence) : « Ralenti » au coup de l'étape, « On revoit », « Accéléré » pendant le forage, en haut de la vue ; on
+   *  ne touche au document que si ça change. */
+  const MARQUES = { r: 'Ralenti', v: 'On revoit', d: 'On revoit', a: 'Accéléré' }; // (d : étape 10, revu de plus bas, à la même vitesse)
   let ralentiVu = '';
   function montrerRalenti(marque) {
     if (marque === ralentiVu) return;
     ralentiVu = marque;
     marqueRalenti.classList.toggle('visible', !!marque);
     if (!marque) return; // (le texte reste pendant qu'elle s'efface)
-    marqueRalenti.querySelector('span').textContent = marque === 'v' ? 'On revoit' : 'Ralenti';
-    marqueRalenti.querySelector('small').textContent = `×${String(marque === 'v' ? 0.1 : VITESSES.r).replace('.', ',')}`;
+    const el = marqueRalenti.querySelector('small');
+    marqueRalenti.querySelector('span').textContent = MARQUES[marque];
+    el.hidden = !VITESSES[marque];
+    if (!el.hidden) el.textContent = `×${String(marque === 'v' ? 0.1 : VITESSES.r).replace('.', ',')}`;
   }
   /** Coup : l'image tremble un peu (px à l'écran ; en pause et pour qui préfère moins de mouvement : non). */
   const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -3089,7 +3095,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       xBague: bague.geometry.boundingBox?.min.x ?? (bague.geometry.computeBoundingBox(), bague.geometry.boundingBox.min.x), xBille: TV.cat ? TV.g.position.x + TV.teteCat.position.x - TV.cat.xBille * ALLONGE : null,
       ovBouche, xLance: X_LANCE, xEcart, xCollet: trou.collet, xBasCar: TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x, lgCar: TI.carotte.scale.x,
       carotte: TI.carotte.visible, boue: o.fore && (f.eau || 0) > 0 && !o.vueT, sort: c?.vue === 'collet' ? entre(u, 0.05, 0.4) : 0, rentre: c?.vue === 'collet' ? entre(u, 0.62, 0.97) : 0,
-      sonne: !!sons?.actif, // (coupe-sons.js)
+      sonne: !!sons?.actif, venue: sq?.c.k || sq?.c.rythme ? phraseVenue : null, // (coupe-sons.js ; phrase de l'étape)
     });
   }
 
