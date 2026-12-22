@@ -385,10 +385,10 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     vus.bouge = true;
   }
   /** Signe fixe « ne tourne pas » (rotation barrée), répété autour de la pièce. */
-  function immobile(x, r, { a = 1, n = 3, gros = 4.4 } = {}) {
+  function immobile(x, r, { a = 1, n = 4, gros = 4.4 } = {}) {
     const { A, max } = S.anneaux;
     if (a < 0.02 || S.nA >= max) return;
-    // un des signes regarde la caméra (à 120° près) : sa place autour de l'axe ne suit la caméra que par bonds d'un cran
+    // 4 signes autour de la pièce : il y en a toujours un presque face à la caméra (45° au plus), et ils ne bougent pas
     const c = Math.atan2(_cam.z, _cam.y), pas = TAU / n, cran = Math.round((c - Math.PI / 2) / pas) * pas + Math.PI / 2;
     A.iA.setXYZW(S.nA, x, r, cran - 0.5 * pas, n); A.iB.setXYZW(S.nA++, 1, 1, a, gros);
     const cy = r * Math.cos(cran), cz = r * Math.sin(cran), e = 0.45 * r;
