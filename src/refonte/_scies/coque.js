@@ -248,6 +248,39 @@ export function raffiner(M, g, lim = 1, passes = 2) {
   return M;
 }
 
+/** Fond d'un trou : le morceau descendu de h millimètres, avec sa paroi. */
+export const enfoncer = (M, h) => relief(M, () => 99, -h, 0, -h);
+
+/** Raffine tout un morceau à lim millimètres et le repose sur la surface g (stries d'une poignée, moletage). */
+export function reposer(M, g, lim, passes = 2) {
+  M = raffiner(M, () => 0, lim, passes);
+  const p = M.p.slice(), n = [];
+  for (let i = 0; i < p.length; i += 3) {
+    const q = poser(g, [p[i], p[i + 1], p[i + 2]], 0.6);
+    if (p[i + 2] === 0) q[2] = 0;
+    p[i] = q[0]; p[i + 1] = q[1]; p[i + 2] = q[2]; n.push(...gradient(g, ...q).slice(0, 3));
+  }
+  return { p, n, t: M.t, f: g };
+}
+/** Paroi intérieure d'une demi-coque : la surface rentrée de ep, retournée, et la tranche du plan de joint. */
+export function paroi(M, ep) {
+  const p = [], n = [], t = [];
+  for (let i = 0; i < M.p.length; i++) { p.push(M.p[i] - M.n[i] * ep); n.push(-M.n[i]); }
+  for (let i = 2; i < p.length; i += 3) if (M.p[i] === 0) p[i] = 0;
+  for (let i = 0; i < M.t.length; i += 3) t.push(M.t[i], M.t[i + 2], M.t[i + 1]);
+  const bord = new Map();
+  for (let i = 0; i < M.t.length; i += 3) for (let k = 0; k < 3; k++) {
+    const a = M.t[i + k], b = M.t[i + (k + 1) % 3], inv = b * 1e7 + a;
+    if (bord.has(inv)) bord.delete(inv); else bord.set(a * 1e7 + b, [a, b]);
+  }
+  for (const [a, b] of bord.values()) {
+    const plat = M.p[a * 3 + 2] === 0 && M.p[b * 3 + 2] === 0, c = p.length / 3, v = plat ? [0, 0, -1] : [-M.n[a * 3 + 1], M.n[a * 3], 0];
+    for (const k of [a, b]) for (const s of [0, 1]) { for (let j = 0; j < 3; j++) p.push(M.p[k * 3 + j] - M.n[k * 3 + j] * (s ? ep : 0.35 * ep)); n.push(...v); }
+    t.push(c, c + 2, c + 1, c + 2, c + 3, c + 1);
+  }
+  return { p, n, t, f: M.f };
+}
+
 /** Relief d'un morceau : surface décalée de off, bord arrondi sur r (d = distance au bord, positive dedans), flanc rentré. */
 function relief(M, d, off, r, flanc) {
   if (r > 0) for (const k of r > 0.95 ? [0.3 * r, r] : [r * 0.8]) M = fendre(M, d, k);
@@ -301,7 +334,7 @@ export function decouper(M, regions, reste = {}) {
     const morceau = extraire(S, 1);
     M = extraire(S, -1);
     if (morceau.t.length) out[R.nom] = relief(morceau, (x, y, z) => { let v = R.d(x, y, z); for (const g of avant) v = Math.min(v, -g(x, y, z)); return v; }, R.off ?? 0, R.r ?? 0.6, R.flanc ?? 2);
-    faits.push(R.d);
+    if (!R.uni) faits.push(R.d); // uni : même surface que les voisins, sans joint
   }
   out.reste = relief(M, (x, y, z) => { let v = 1e3; for (const g of faits) v = Math.min(v, -g(x, y, z)); return v; }, reste.off ?? 0, reste.r ?? 0.6, reste.flanc ?? 2);
   return out;
@@ -374,11 +407,12 @@ const matiere = (nom, o, fin, reg) => {
 };
 export const MAT = {
   turquoise: () => matiere('turquoise', { color: 0x1b7583, roughness: 0.42, specularIntensity: 0.7, clearcoat: 0.18, clearcoatRoughness: 0.4 }, 'plastic', { fine: 0.02, wave: 0.002 }),
-  rouge: () => matiere('rouge', { color: 0xc8161d, roughness: 0.4, specularIntensity: 0.7, clearcoat: 0.18, clearcoatRoughness: 0.4 }, 'plastic', { fine: 0.02, wave: 0.002 }),
+  rouge: () => matiere('rouge', { color: 0xbd151b, roughness: 0.4, specularIntensity: 0.7, clearcoat: 0.18, clearcoatRoughness: 0.4 }, 'plastic', { fine: 0.02, wave: 0.002 }),
   gomme: () => matiere('gomme', { color: 0x2b2c2e, roughness: 0.72, specularIntensity: 0.5 }, 'rubber', { fine: 0.05, wave: 0.003, tint: 0.05 }),
   noir: () => matiere('noir', { color: 0x1d1e20, roughness: 0.45, specularIntensity: 0.6 }, 'plastic', { fine: 0.02, wave: 0.002 }),
   creux: () => matiere('creux', { color: 0x08090a, roughness: 0.95, specularIntensity: 0.1 }, 'plastic', { fine: 0.02, wave: 0 }),
   lame: () => matiere('lame', { color: 0x2a7f8c, metalness: 0.3, roughness: 0.38, specularIntensity: 0.9 }, 'paintSatin', { fine: 0.01, wave: 0.002 }),
   tole: () => matiere('tole', { color: 0x232427, metalness: 0.25, roughness: 0.5, specularIntensity: 0.7 }, 'paintSatin', { fine: 0.01, wave: 0.001 }),
+  nez: () => matiere('nez', { color: 0x9a9da0, metalness: 0.55, roughness: 0.46 }, 'cast', { fine: 0.02, wave: 0.003 }),
   bleu: () => matiere('bleu', { color: 0x3b46b4, roughness: 0.4, specularIntensity: 0.7 }, 'plastic', { fine: 0.02, wave: 0.002 }),
 };

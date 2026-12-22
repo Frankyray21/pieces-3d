@@ -159,7 +159,7 @@ const gachette = (x, y, z) => croise(-contourGachette(x, y), Math.abs(z) - 9.5, 
 let G = null;
 function geometries() {
   if (G) return G;
-  const M = mailler(coque, [24, -146, 0], [392, 50, 42], 3.6, { miroir: true });
+  const M = mailler(coque, [24, -146, 0], [392, 50, 42], 3.7, { miroir: true });
   const D = decouper(M, [
     { nom: 'loge', d: (x, y, z) => (x > 285 ? LOGE(x, y, z) : -50), off: 0, r: 0, flanc: 0.5 },
     { nom: 'ouies', d: flanc((x, y) => (x > 125 && x < 262 && y > -28 && y < 18 ? OUIES(x, y) : -20)), off: -1.6, r: 0, flanc: 0.2, fin: 1.4 },
