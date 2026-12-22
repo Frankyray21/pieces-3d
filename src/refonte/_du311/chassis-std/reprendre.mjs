@@ -133,7 +133,7 @@ if (!isMainThread) {
     const suivant = (w, i) => { const d = defauts(); let bid = null, bs = -1; for (const [id, s0] of motif.length ? [...B.keys()].filter((k) => motif.some((r) => r.test(k))).map((k) => [k, (d.get(k) || 0) + 0.1]) : [...d, ...[...force].map((k) => [k, 50])]) { if ([...encours.values()].includes(id)) continue; const n = vu.get(id) || 0; if (n > (motif.length ? 2 : 7)) continue; const s = (s0 + 1) / (1 + 2.5 * n) * (0.7 + 0.6 * Math.random()); if (s > bs) { bs = s; bid = id; } }
       if (!bid || Date.now() > butoir) { encours.delete(i); if (++finis === NO) ok(); return; } encours.set(i, bid); vu.set(bid, (vu.get(bid) || 0) + 1); w.postMessage({ maj: [...enAttente[i].values()], id: bid, essais: 2 + 2 * vu.get(bid) }); enAttente[i].clear(); };
     W.forEach((w, i) => { w.on('error', (e) => { console.log(e); process.exit(1); }); w.on('message', (r) => { const a = B.get(r.id), prixDe = (b) => { let s = b.j.seul; for (const o of B.values()) if (o.id !== b.id) { const c = croise(b, o); if (c) s += prix(b, o, c); } return s; }; const b = nu(r.b); b.j = juger(b);
-      if (prixDe(b) < prixDe(a) - 0.01) { B.set(r.id, b); lier(b); gagne++; force.delete(r.id); enAttente.forEach((e) => e.set(r.id, nu(b))); } if (Date.now() - der > 45000) { der = Date.now(); bilan(false); ecrire(); } suivant(w, i); }); suivant(w, i); });
+      if (prixDe(b) < prixDe(a) - 0.01) { B.set(r.id, b); lier(b); gagne++; force.delete(r.id); enAttente.forEach((e) => e.set(r.id, nu(b))); } if (Date.now() - der > 60000) { der = Date.now(); bilan(false); if (process.env.SUIVRE) ecrire(); } suivant(w, i); }); suivant(w, i); });
   });
   ecrire(); dire(`${gagne} boyaux repris`); bilan(true); process.exit(0);
 }
