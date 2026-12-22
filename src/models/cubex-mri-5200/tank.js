@@ -662,7 +662,7 @@ const RX = -0.25, RZ = -0.14;
 // Ligne d'air 2" (côté -Z) et ligne d'eau 1".
 const YA = 0.8, ZA = -0.695, YWL = 0.14, ZWL = -0.69;
 
-export function F11(api) {
+export function F11(api, opts = {}) { // opts.raccords (unité 2500) : boyaux 32 et 33 à grand rayon, câbles des phares sur presse-étoupe
   const P = (ref, g, e) => api.part(ref, g, e);
 
   // 36 — Réservoir : enveloppe pliée creuse, flancs soudés (flanc -Z débordant),
@@ -964,7 +964,8 @@ export function F11(api) {
     const B = bag();
     splitBloc(B, [x, YA, ZA], { rp: 0.031, w: 0.1, hh: 0.05, len: 0.075 });
     if (x > 0) {
-      // Manchon noir après le filtre à air, coude caoutchouc (vers le bas, comme au dessin) et colliers.
+      // Manchon noir après le filtre à air, coude caoutchouc moulé (vers le bas, comme au dessin) et colliers : son rayon
+      // serré (moins de deux rayons) est celui de la pièce, ce n'est pas un boyau plié.
       B.add('black', xf(toAxis(cyl(0.03, 0.12, { seg: 24 }), 'x'), [0.23, YA, ZA]));
       B.soft('~hose', pipe([[0.285, YA, ZA], [0.37, YA, ZA], [0.37, YA - 0.11, ZA]], 0.036, 0.06, 18));
       B.add('steel', xf(toAxis(ring(0.04, 0.036, 0.012, 24), 'x'), [0.3, YA, ZA]));
@@ -1102,8 +1103,8 @@ export function F11(api) {
     B.add('steel', bolt([0.285, yc, z0 - 0.006], [0, 0, -1], 0.008), bolt([0.285, yc, z1 + 0.006], [0, 0, 1], 0.008));
     // Boyaux du moteur hydraulique (orifices A / B) : sous la tablette, puis devant son chant.
     const m1 = [0.335 + 0.077, 0.712, 0.15 - 0.322], m2 = [0.335 + 0.077, 0.712, 0.15 - 0.356];
-    hose(B, ports[0], [0, 0, -1], m1, [1, 0, 0], [[0.45, 0.525, 0.08], [0.5, 0.565, -0.14]], 0.0105);
-    hose(B, ports[1], [0, 0, -1], m2, [1, 0, 0], [[0.51, 0.525, 0.07], [0.53, 0.565, -0.17]], 0.0105);
+    hose(B, ports[0], [0, 0, -1], m1, [1, 0, 0], opts.raccords ? [[0.445, 0.516, 0.1], [0.51, 0.535, -0.05], [0.545, 0.6, -0.145], [0.545, 0.65, -0.17], [0.529, 0.696, -0.172]] : [[0.45, 0.525, 0.08], [0.5, 0.565, -0.14]], 0.0105);
+    hose(B, ports[1], [0, 0, -1], m2, [1, 0, 0], opts.raccords ? [[0.505, 0.516, 0.09], [0.548, 0.535, -0.08], [0.568, 0.585, -0.18], [0.568, 0.634, -0.205], [0.545, 0.689, -0.206]] : [[0.51, 0.525, 0.07], [0.53, 0.565, -0.17]], 0.0105);
     P('32', B.group(), [0.5, -0.12, 0.14]);
   }
   {
@@ -1120,8 +1121,8 @@ export function F11(api) {
     for (const s of [-1, 1]) B.add('steel', S(capScrew([0.02, s * 0.0285, 0], [0, s, 0], 0.005)));
     const pt = (z) => V3([0.028, 0, z]).applyEuler(new THREE.Euler(...ROT_S)).add(V3(onS(VA.y, VA.z)));
     // Entrée par devant le refroidisseur ; sortie en boucle vers la valve 12 sous la culasse.
-    hose(B, [0.37, YWL, ZWL], [1, 0, 0], pt(-0.056), [0, 0, -1], [[0.56, 0.16, -0.45], [0.58, 0.2, -0.12], [0.52, 0.25, 0.04], [0.42, 0.29, 0.07]], 0.012);
-    hose(B, pt(0.056), [0, 0, 1], [0.55, 0.535, 0.15], [0, -1, 0], [[0.44, 0.37, 0.42], [0.54, 0.43, 0.29]], 0.011);
+    hose(B, [0.37, YWL, ZWL], [1, 0, 0], pt(-0.056), [0, 0, -1], opts.raccords ? [[0.56, 0.16, -0.45], [0.57, 0.2, -0.17], [0.5, 0.25, -0.05], [0.39, 0.3, 0.04]] : [[0.56, 0.16, -0.45], [0.58, 0.2, -0.12], [0.52, 0.25, 0.04], [0.42, 0.29, 0.07]], 0.012);
+    hose(B, pt(0.056), [0, 0, 1], [0.55, 0.535, 0.15], [0, -1, 0], opts.raccords ? [[0.39, 0.33, 0.4], [0.5, 0.36, 0.42], [0.555, 0.385, 0.32], [0.551, 0.398, 0.205], [0.55, 0.4136, 0.166]] : [[0.44, 0.37, 0.42], [0.54, 0.43, 0.29]], 0.011);
     P('33', B.group(), [0.33, 0.12, 0]);
   }
   {
@@ -1172,7 +1173,8 @@ export function F11(api) {
       B.add('steel', xf(toAxis(revolve([[0, 0], [0.0028, 0], [0.0024, 0.0012, true], [0, 0.0016]], 8), 'x'), [0.033, y + Math.sin(a) * 0.0425, z + Math.cos(a) * 0.0425]));
     }
     B.add('black', gland([-0.03, y, z], [-1, 0, 0], 0.012));
-    cable(B, [[-0.036, y, z], [-0.06, y - 0.01, z], [-0.075, H + 0.02, z + 0.03], [-0.12, H + 0.006, z + 0.06]], 0.004);
+    cable(B, [[-0.036, y, z], [-0.06, y - 0.01, z], [-0.075, H + 0.02, z + 0.03], ...(opts.raccords ? [[-0.1, H + 0.022, z + 0.05], [-0.12, H + 0.016, z + 0.06], [-0.124, H + 0.004, z + 0.062]] : [[-0.12, H + 0.006, z + 0.06]])], 0.004);
+    if (opts.raccords) B.add('black', gland([-0.124, H, z + 0.062], [0, 1, 0], 0.011));
     P('15', B.group(), [0.25, 0.32, z * 0.25]);
   }
 

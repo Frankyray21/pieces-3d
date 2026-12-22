@@ -123,7 +123,7 @@ function F14(api, opts = {}) {
       for (const x of [cx - 0.52, cx + 0.52]) p.add(S.at(S.cyl(0.065, 0.06, 'red', { axis: 'x' }), [x, 0, 0]));
       p.add(S.at(S.cyl(0.074, 0.07, 'red', { axis: 'x' }), [cx, 0, 0]));
       // Bossages des deux orifices (les raccords sont dans boyaux-liste.js).
-      for (const x of AVANCE.xs) p.add(S.at(S.cyl(0.016, AVANCE.y - 0.05, 'red'), [x, (AVANCE.y + 0.05) / 2, 0]));
+      for (const [x] of AVANCE) p.add(S.at(S.cyl(0.016, 0.02, 'red'), [x, 0.06, 0]));
     }
   }
   return meta;
@@ -136,7 +136,7 @@ function F04(api, opts = {}) {
   const boyaux = !opts.sansBoyaux;
   const { bascule: a, chariot: dx } = POSE;
   const pieces = [];
-  const sub = (id, o = {}) => api.sub(id, id === 'F08' ? { ...o, bascule: a, cote: POSE.cote } : id === 'F14' ? { ...o, chariot: dx } : o);
+  const sub = (id, o = {}) => api.sub(id, id === 'F08' ? { ...o, bascule: a, cote: POSE.cote } : id === 'F14' ? { ...o, chariot: dx } : /^F(05|09|11|13)$/.test(id) ? { ...o, raccords: true } : o);
   const meta = base.F04(apiQuiNote(api, pieces, sub), { usee: false });
   let mat = null;
   for (const p of pieces) {

@@ -1,21 +1,31 @@
 // Boyaux et raccords de la Cubex 5200 (fiche CAO) : le modèle CAO ForceTech n'a presque pas
 // de tuyauterie hydraulique ; les boyaux sont ajoutés d'après le schéma hydraulique F19 et le
 // schéma pneumatique F21 du manuel. Orifices sondés sur la géométrie CAO et trajets calculés
-// sans interférence par scripts/boyaux-cao.py (boyaux-trajets.js).
-import { flexReel } from '../cubex5200-2500/boyau-reel.js';
+// sans interférence par scripts/boyaux-cao.py (boyaux-trajets.js) ; raccords et cordes lourdes :
+// boyaux-liste.js et boyaux.calcul.mjs (boyaux-cordes.js).
+import * as THREE from 'three';
 import { KIT } from '../cubex-mri-5200/tank.js';
+import { mat } from '../../viewer/materials.js';
+import * as S from '../../viewer/shapes.js';
+import { gaine } from '../../refonte/_commun/raccords.js';
 import { BOYAUX } from './boyaux-trajets.js';
+import { LISTE, bout } from './boyaux-liste.js';
+import { CORDES } from './boyaux-cordes.js';
 
-// Gaine et embouts par catégorie : caoutchouc lisse (hydraulique), aspiration et air en
-// caoutchouc plus mat, embouts sertis zingués (photos de terrain).
-const GAINE = { hydraulique: 'hose', mat: 'hose', drain: 'hose', eau: 'hose', aspiration: 'rubber', air: 'rubber' };
+// Gaine par catégorie : caoutchouc lisse (hydraulique), aspiration et air en caoutchouc plus mat (photos de terrain).
+const GAINE = { aspiration: 'rubber', air: 'rubber' };
 
 export { BOYAUX };
 
-/** Un boyau : gaine le long du trajet et embouts sertis aux deux orifices. */
+/** Un boyau : raccords aux deux orifices (boyaux-liste.js) et gaine le long de sa corde (boyaux-cordes.js). */
 export function boyau(t) {
-  const B = KIT.bag();
-  flexReel(B, t.a, t.da, t.b, t.db, t.mid, t.r, { cover: GAINE[t.cat] || 'hose', fit: 'zinc', k: t.k ?? 1.5, facettes: 14, pas: 0.02 });
+  const B = KIT.bag(), h = LISTE.find((x) => x.nom === t.nom), pts = CORDES[t.nom];
+  B.add(null, bout(h, 'a').objet, bout(h, 'b').objet);
+  if (h.embase) { // embase à six pans sous le raccord
+    const q = h[h.embase], o = S.nut(3.6 * h.r, 0.012, 'zinc');
+    o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), q.d); o.position.copy(q.p).addScaledVector(q.d, -0.005); B.add(null, o);
+  }
+  if (pts) B.soft(null, gaine(pts, h.r, mat(GAINE[t.cat] || 'hose'), { radial: h.r > 0.02 ? 16 : h.r > 0.0125 ? 14 : 12 }));
   const g = B.group();
   g.name = t.nom;
   return g;

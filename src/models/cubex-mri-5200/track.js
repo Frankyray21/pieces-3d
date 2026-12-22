@@ -762,7 +762,10 @@ export function F05(api, opts = {}) {
   // Repère F07 tourné de -90° autour de Y : (x, y, z) local → (sx - z, Y0 + y, zM + x).
   const f7 = [sx - F07_OUT[2], Y0 + F07_OUT[1], zM + F07_OUT[0]];
   // Le raccord 7 pointe vers le moyeu, juste au-dessus du frein : courte boucle jusqu'à l'orifice.
-  const hp = hoseParts([
+  // opts.raccords (unité 2500) : boucle de six rayons, le boyau sort dans l'axe de ses deux embouts.
+  const hp = hoseParts(opts.raccords ? [
+    [-0.032, 0.12, -0.262], [-0.032, 0.12, -0.235], [-0.028, 0.13, -0.207], [-0.022, 0.155, -0.197], [-0.015, 0.18, -0.207], [-0.008, 0.19, -0.232], [-0.002, 0.18, -0.257], [0, 0.155, -0.268], [0, 0.122, -0.27],
+  ].map(([x, y, z]) => [sx + x, Y0 + y, z]) : [
     [f7[0], f7[1], f7[2] + 0.003], [f7[0] + 0.001, f7[1] + 0.008, f7[2] + 0.021], [sx - 0.022, Y0 + 0.165, -0.238],
     [sx - 0.006, Y0 + 0.18, -0.256], [sx, Y0 + 0.16, brakePort[2]], [sx, brakePort[1] + 0.036, brakePort[2]],
   ], 0.0055);

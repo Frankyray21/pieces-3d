@@ -794,7 +794,7 @@ function bellLoft(K, xs, y) {
 
 // ================================================================== F09
 
-export function F09(api) {
+export function F09(api, opts = {}) { // opts.raccords (unité 2500) : câbles des boîtes 9 et 10 d'aplomb dans leurs passe-fils
   const K = kit(api);
   const { S, G, M } = K;
   const P = (ref, obj, e) => api.part(ref, obj, e);
@@ -904,8 +904,8 @@ export function F09(api) {
   P('19', cSupport(K, x19, zc), [0, 0.3, 0.6]);
   P('20', valveBank(K, x19, zc, 6), [0, 0.75, 0.6]);
   // 9 / 10 — boîtes de jonction électriques sur le bord droit, porte vers l'extérieur (+Z).
-  P('9', junctionBox(K, x14 + 0.03, 0.6), [0, 0.25, 1.0]);
-  P('10', junctionBox(K, x19 + 0.04, 0.6), [0, 0.25, 1.0]);
+  P('9', junctionBox(K, x14 + 0.03, 0.6, opts.raccords), [0, 0.25, 1.0]);
+  P('10', junctionBox(K, x19 + 0.04, 0.6, opts.raccords), [0, 0.25, 1.0]);
   // 11-13 — manifolds retenue/descente (×2) sur le support de forage : bloc, cartouche, bobine.
   [x14 - 0.07, x14 + 0.06].forEach((x) => {
     const z = zc - 0.06;
@@ -1213,7 +1213,7 @@ function valveBank(K, x, zc, n) {
 }
 
 /** Boîte de jonction (porte vers +Z, bord droit) sur pieds en cornière ; câbles plongeant au plancher. */
-function junctionBox(K, x, z) {
+function junctionBox(K, x, z, raccords) {
   const { S, G } = K;
   const g = new THREE.Group();
   const e = S.enclosure(0.3, 0.36, 0.14, 'grey');
@@ -1228,7 +1228,8 @@ function junctionBox(K, x, z) {
   b.add('black', G.xf(G.box(0.28, 0.006, 0.03, 0.002), [x, 0.067, z - 0.045]));
   // Câbles sous gaine : des presse-étoupes vers les passe-fils du plancher.
   for (const dx of [-0.075, 0, 0.075]) {
-    const pts = [[x + dx, 0.06, z], [x + dx, 0.035, z - 0.005], [x + dx * 0.8, 0.012, z - 0.03], [x + dx * 0.6, 0.0, z - 0.075]];
+    const pts = raccords ? [[x + dx, 0.075, z], [x + dx, 0.045, z - 0.003], [x + dx * 0.9, 0.028, z - 0.025], [x + dx * 0.7, 0.028, z - 0.06], [x + dx * 0.6, 0.012, z - 0.074], [x + dx * 0.6, -0.012, z - 0.075]]
+      : [[x + dx, 0.06, z], [x + dx, 0.035, z - 0.005], [x + dx * 0.8, 0.012, z - 0.03], [x + dx * 0.6, 0.0, z - 0.075]];
     cab.add('rubber', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(K.V3), false, 'centripetal'), 16, 0.0065, 8));
     b.add('black', G.xf(G.ring(0.016, 0.007, 0.006, 16), [x + dx * 0.6, 0.003, z - 0.075]));
   }
