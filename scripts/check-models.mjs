@@ -31,7 +31,9 @@ const quality = Number(value('--quality')) || 1;
 // --from P064 : seulement les assemblages à partir de cette page (ordre des numéros).
 const from = value('--from');
 // Repères en double dans une liste : la 3D de la première ligne suffit (voir src/data/equipment.js).
-const { default: builders } = await import(`../src/models/${eq}/index.js`);
+// Modèle refait à neuf (src/refonte/<eq>/) s'il existe ; --ancien : celui de src/models/.
+const refait = !flag('--ancien') && existsSync(new URL(`../src/refonte/${eq}/index.js`, import.meta.url));
+const { default: builders } = await import(`../src/${refait ? 'refonte' : 'models'}/${eq}/index.js`);
 if (builders.preload) await builders.preload();
 const data = JSON.parse(readFileSync(new URL(`../public/equipment/${eq}/data.json`, import.meta.url), 'utf8'));
 const only = args;
@@ -43,7 +45,7 @@ let failed = false;
 // (même pas encore inscrit dans parts/index.js) remplace le builder du même
 // numéro, pour les assemblages contrôlés et tous leurs sous-assemblages.
 const partsDir = new URL(`../src/models/${eq}/parts/`, import.meta.url);
-if (existsSync(partsDir)) {
+if (!refait && existsSync(partsDir)) {
   const want = new Set();
   const walk = (id) => {
     if (want.has(id) || !data.assemblies[id]) return;

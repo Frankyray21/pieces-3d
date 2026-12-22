@@ -8,6 +8,7 @@
 // (« Position de forage », vuesDe de src/data/registre.js) et, quand l'unité a un modèle de base, « Modèle du manuel ». Même langage visuel que le catalogue des équipements (classes de vitrine.css), rangement
 // par secteur dès qu'il y en a plus d'un. Accès : bouton « Registre » de l'en-tête (ici), section de l'accueil
 // (renderCatalogue, src/main.js), lien de la page « #equipements » et barre de la vue « équipement seul » (vitrine.js).
+import { mentionRefonte } from '../../data/refonte.js';
 import './registre.css';
 import { unites, numeroDe, typeDe, secteurDe, vuesDe } from '../../data/registre.js';
 
@@ -40,6 +41,7 @@ export default {
           <h3 class="registre-numero">${esc(numeroDe(e))}</h3>
           <p class="registre-type">${esc(type)}</p>
           <p class="vitrine-fab">${esc(e.manufacturer)}</p>
+          ${mentionRefonte(e.id)}
           <div class="vitrine-acces">
             <a class="btn primary" href="${esc(voir)}">${icon('cube', { size: 16 })} Voir la machine</a>
             ${vuesDe(e).map((v) => `<a class="btn" href="${esc(ctx.hashFor(v.adresse || v.id, e.id))}">${esc(v.nom)}</a>`).join('')}

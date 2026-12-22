@@ -10,6 +10,7 @@ import { icon } from './icons.js';
 import { systems, systemTiles, refPath, rootChildren } from './systems.js';
 import { esc } from './host.js';
 import { identifiant } from '../data/registre.js';
+import { mentionRefonte } from '../data/refonte.js';
 
 /**
  * Vrai si le chemin de repères mène à un sous-ensemble posé dans la vue 3D de
@@ -121,6 +122,7 @@ export function renderEquipmentHome(eq, { has3d, badge, slot, top }) {
       <div class="eqh-id">
         <span class="kicker">${esc(eq.manufacturer)} · ${esc(eq.category)}</span>
         <h2>${esc(eq.name)}</h2>
+        ${mentionRefonte(eq.id)}
         <span class="sub">${eq.serial ? `${esc(identifiant(eq, true))} · ` : ''}${esc(eq.document.title || '')}${eq.document.date ? ` · ${esc(eq.document.date)}` : ''}</span>
       </div>
       <div class="eqh-actions">

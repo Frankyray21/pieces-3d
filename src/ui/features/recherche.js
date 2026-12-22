@@ -17,6 +17,7 @@
 // listes : ses pièces, assemblages et pages ne sont donc pas indexés (ils doubleraient ceux du modèle), sauf quand
 // l'unité est l'équipement affiché, et alors c'est son modèle de base qui cède la place.
 
+import { buildersRefaits, idsRefaits } from '../../data/refonte.js';
 import './recherche.css';
 import { systemOf } from '../systems.js';
 import { SECTEURS } from '../../data/vitrine.js';
@@ -39,6 +40,7 @@ const motsUnite = (e) => (estUnite(e) ? [numeroDe(e), typeDe(e), 'registre unite
 const MODS = import.meta.glob('../../models/*/index.js', { eager: true });
 const MODELS = {};
 for (const [file, m] of Object.entries(MODS)) MODELS[file.split('/')[3]] = m.default || {};
+for (const id of idsRefaits()) MODELS[id] = buildersRefaits(id);
 
 // ------------------------------------------------------------------ texte
 
