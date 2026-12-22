@@ -41,7 +41,7 @@ const feutre = (nom, points) => toile(nom, 1024, 1024, (g, L, H) => {
   if (points) for (let j = 0; j < 24; j++) for (let i = 0; i < 24; i++) { const x = (i + (j % 2 ? 0.5 : 0)) * L / 24 + 8, y = (j + 0.5) * H / 24; g.fillStyle = 'rgba(50,48,50,.78)'; g.beginPath(); g.ellipse(x, y, 4.6, 3.4, 0.4, 0, 7); g.fill(); g.fillStyle = 'rgba(236,236,234,.5)'; g.beginPath(); g.ellipse(x + 1, y + 5, 4.4, 1.6, 0.4, 0, 7); g.fill(); }
 }, { repete: true });
 const matFeutre = (nom, points) => unique(nom, () => { const map = toile('x2', 1, 1, () => {}) && feutre(`img-${nom}`, points); return new THREE.MeshStandardMaterial({ color: 0xffffff, ...(map ? { map, bumpMap: map, bumpScale: 1.6 } : { color: 0xa6a6a4 }), roughness: 0.96, metalness: 0, vertexColors: true }); });
-const nitrile = () => moule('gant-nitrile', { color: 0x35957a, roughness: 0.5, clearcoat: 0.12, side: THREE.DoubleSide }, { fine: 0.09, fs: 60, wave: 0.03, cs: 9 });
+const nitrile = () => moule('gant-nitrile', { color: 0x3fa587, roughness: 0.56, clearcoat: 0.08 }, { fine: 0.09, fs: 60, wave: 0.03, cs: 9 });
 const sacNoir = () => moule('sac-noir', { color: 0x1b1c1f, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.22 }, { fine: 0.02, wave: 0.09, cs: 6 });
 
 // ------------------------------------------------------------------ baril
@@ -184,29 +184,51 @@ function sacs(y0) {
   return new THREE.Group().add(maille(mergeGeometries(geos), sacNoir()));
 }
 
-/** Repère 8 : gant de nitrile à plat : paume, cinq doigts un peu repliés, manchette à bourrelet. */
-function gant(gauche, graine) {
+/** Repère 8 : gant de nitrile vide : paume et doigts encore galbés, manchette creuse, ouverte au poignet. dessus : celui qui passe par-dessus l'autre. */
+function gant(gauche, graine, dessus) {
   const h = hasard(graine), s = gauche ? -1 : 1;
-  // Capsules aplaties : [x0, z0, x1, z1, rayon0, rayon1] ; doigts vers −z.
-  const D = [[-31, -62, -40 - 6 * h(), -128, 13, 11], [-11, -68, -13 - 5 * h(), -145, 13, 11], [11, -67, 13 + 5 * h(), -139, 13, 11], [32, -58, 40 + 6 * h(), -113, 12, 10], [-34, -6, -70 - 6 * h(), -62, 14, 10.5]];
-  const cap = (x, z, [ax, az, bx, bz, r0, r1]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) - (r0 + (r1 - r0) * t); };
+  // Doigts vers −z : [x0, z0, x1, z1, rayon0, rayon1].
+  const D = [[-30, -52, -39 - 6 * h(), -122, 12.5, 10], [-10, -58, -13 - 5 * h(), -143, 12.5, 10.5], [11, -57, 13 + 5 * h(), -136, 12.5, 10.5], [31, -48, 40 + 6 * h(), -108, 11.5, 9], [-32, 4, -70 - 6 * h(), -56, 14, 10.5]];
   const min = (a, b, k) => { const q = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - q * q * k * 0.25; };
-  const br = bruit(graine + 5, 6, 6, 3), plis = (x, z) => 4.5 * (br(x / 160 + 0.5, z / 340 + 0.5) - 0.5) + 0.8 * Math.sin(z * 0.16 + 0.06 * x) * lisse(10, 60, z);
-  const bosse = (x, z) => 5.5 * Math.max(0, 1 - Math.abs(z + 95) / 60) ** 2; // les doigts se relèvent un peu
-  const f = (X, y, z) => {
-    const x = X * s;
-    let d = min(cap(x, z, [0, -42, 0, 6, 38, 42]), cap(x, z, [0, 0, 0, 62, 41, 34]), 14);
-    for (const q of D) d = min(d, cap(x, z, q), 5);
-    // Manchette évasée, coupée net, bourrelet au bord.
-    const man = Math.max(Math.abs(x + 2) - (37 + 13 * lisse(40, 165, z)), Math.abs(z - 105) - 65); d = min(d, man, 16);
-    const e = 3.4 + 1.3 * lisse(-4, -14, d) + (z > 163 ? 0.9 : 0), Y = y - 6 - plis(x, z) * 0.6 - bosse(x, z);
-    const w = Math.max(0, d + 5); // bord arrondi
-    return Math.hypot(w, Y * 1.35) - 5 + (Math.abs(Y) > e && d < -5 ? Math.abs(Y) - e : 0) * 0.2;
+  const br = bruit(graine + 5, 7, 9, 3), Z = 172, croise = (z) => lisse(-52, -8, z) * (1 - lisse(92, 140, z));
+  const demi = (z) => (z < 40 ? 13 - 3 * lisse(-50, -90, z) : 13 + 4 * lisse(110, Z, z)) - 5 * croise(z); // demi-hauteur, écrasée où les gants se croisent
+  const plis = (x, z) => 3 * (br(x / 170 + 0.5, z / 350 + 0.5) - 0.5) + lisse(0, 40, z) * (0.9 * Math.sin(z * 0.2 + 0.05 * x) + 0.6 * Math.sin(z * 0.37 - 0.09 * x));
+  const large = (z) => 37 + 13 * lisse(30, Z, z) + (z > Z - 5 ? 1.4 : 0); // évasée, bourrelet au bord
+  const ellipse = (x, y, a, b) => { const q = Math.hypot(x / a, y / b), g = Math.hypot(x / (a * a), y / (b * b)); return q < 0.02 ? -b : (q * (q - 1)) / g; };
+  const cap = (x, y, z, [ax, az, bx, bz, r0, r1]) => { const dx = bx - ax, dz = bz - az, t = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t, y) - (r0 + (r1 - r0) * t); };
+  const f = (X, y0, z) => {
+    const x = X * s, hh = demi(z), y = y0 - hh - 1.5 - plis(x, z) - (dessus ? 17.5 * croise(z) + 5 * lisse(110, Z, z) : 0);
+    const bout = lisse(-70, -150, z), yd = (y + 3 * bout) * 1.18; // doigts : presque ronds, bouts qui retombent
+    let d = ellipse(x, y, 41 - 3 * lisse(-10, 40, z), hh); d = Math.max(d, -62 - z, z - 60) ;
+    for (const q of D) d = min(d, cap(x, yd, z, q), 7);
+    const a = large(z), man = Math.max(ellipse(x + 1, y, a, hh + (z > Z - 5 ? 1.2 : 0)), 20 - z, z - Z);
+    return min(d, man, 10);
   };
-  const geo = corpsChamp(f, [-100, -3, -172], [100, 24, 182], 3, { ton: (p) => 0.82 + 0.18 * lisse(2, 9, p[1]) });
+  const plein = corpsChamp(f, [-104, -6, -164], [104, dessus ? 56 : 40, 182], 3, { ton: (p) => 0.84 + 0.16 * lisse(2, 12, p[1]) });
+  // Le poignet est ouvert : bout plein retiré, puis doublure rentrée de 1,2 mm, retournée et plus sombre vers le fond.
+  const P = plein.attributes.position, N = plein.attributes.normal, C = plein.attributes.color, I = plein.index.array, n = P.count, dehors = [], dedans = [];
+  for (let i = 0; i < I.length; i += 3) {
+    const t = [I[i], I[i + 1], I[i + 2]], z = t.map((k) => P.getZ(k) / MM);
+    if (Math.min(...z) > Z - 1.6) continue;
+    dehors.push(...t); if (Math.min(...z) > 40) dedans.push(t[0] + n, t[2] + n, t[1] + n);
+  }
+  // Bord net : les sommets de l'ouverture (arêtes d'un seul triangle) sont ramenés dans le plan du poignet.
+  const aretes = new Map(), bord = new Set();
+  for (let i = 0; i < dehors.length; i += 3) for (let c = 0; c < 3; c++) { const x = dehors[i + c], y = dehors[i + (c + 1) % 3], k = Math.min(x, y) * n + Math.max(x, y); aretes.set(k, (aretes.get(k) || 0) + 1); }
+  for (const [k, m] of aretes) if (m === 1) { bord.add(k % n); bord.add(Math.floor(k / n)); }
+  for (const k of bord) if (P.getZ(k) > (Z - 8) * MM) P.setZ(k, Z * MM);
+  const pos = new Float32Array(6 * n), nor = new Float32Array(6 * n), col = new Float32Array(6 * n);
+  pos.set(P.array); nor.set(N.array); col.set(C.array);
+  for (let k = 0; k < n; k++) {
+    const z = P.getZ(k) / MM, e = 1.2 * lisse(Z - 1, Z - 9, z) * MM, q = 3 * (n + k), ton = 0.36 + 0.44 * lisse(50, Z, z);
+    for (let c = 0; c < 3; c++) { pos[q + c] = P.array[3 * k + c] - e * N.array[3 * k + c]; nor[q + c] = -N.array[3 * k + c]; col[q + c] = ton; }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(4 * n), 2)); geo.setIndex([...dehors, ...dedans]);
   return maille(geo, nitrile());
 }
-const paireDe = (y, gauche, ry, x, z, incl) => { const m = gant(gauche, gauche ? 71 : 83); m.rotation.set(incl, ry, 0); m.position.set(x * MM, y * MM, z * MM); return new THREE.Group().add(m); };
+const paireDe = (y, gauche, ry, x, z) => { const m = gant(gauche, gauche ? 71 : 83, gauche); m.rotation.y = ry; m.position.set(x * MM, y * MM, z * MM); return new THREE.Group().add(m); };
 
 /** Repère 9 : sachet transparent : notice pliée et tube de mastic à bouchon rouge (photo). */
 function sachet(y0) {
@@ -231,7 +253,7 @@ function sachet(y0) {
 }
 
 export function P01(api) {
-  const H = BARIL.hCouvercle * MM, N = RANGEMENT, y5 = BARIL.fond + 4, y6 = y5 + 4 * N.boudin, y7 = y6 + N.feuilles + 1, y9 = y7 + N.sacs + 6, y8 = y9 + 14;
+  const H = BARIL.hCouvercle * MM, N = RANGEMENT, y5 = BARIL.fond + 4, y6 = y5 + 4 * N.boudin, y7 = y6 + N.feuilles + 1, y9 = y7 + N.sacs + 6, y8 = y9 + 18;
   api.part('1', baril(), [0, 0, 0], { labelAt: [-0.155, 0.2, 0.158] });
   api.part('2', couvercle(), [0, 0.42, 0], { labelAt: [0, H - 0.01, 0] });
   api.part('3', cerceau(), [0, 0.2, 0], { labelAt: [BARIL.rCerceau * MM, H - 0.012, 0] });
@@ -240,9 +262,9 @@ export function P01(api) {
   api.part('6', feuilles(y6), [0.56, -y6 * MM, 0.12]);
   api.part('7', sacs(y7), [0.02, -y7 * MM, 0.52], { labelAt: [0.13, y7 * MM, 0.09] });
   api.part('9', sachet(y9), [0.02, -(y7 - 3) * MM, 0.52]);
-  const auSol = -y8 + N.feuilles + 10; // éclaté : gants posés sur la pile, comme sur la photo
-  api.part('8', paireDe(y8, false, 0.5, -30, 6, 0), [0.56, auSol * MM, 0.12], { noLabel: true });
-  api.part('8', paireDe(y8 + 11, true, -0.42, 34, -4, 0), [0.56, auSol * MM, 0.12]);
+  const auSol = -y8 + N.feuilles + 1.5; // éclaté : gants posés sur la pile, comme sur la photo
+  api.part('8', paireDe(y8, false, 1.52, -14, -10), [0.56, auSol * MM, 0.12], { noLabel: true });
+  api.part('8', paireDe(y8, true, 0.8, -14, -18), [0.56, auSol * MM, 0.12]);
   return { view: { dir: [0.2, 0.3, 0.93], section: { axis: 'x', pos: 0.5 } } };
 }
 
