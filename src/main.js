@@ -254,14 +254,15 @@ async function init() {
     exitFullscreen: () => { if (fullscreenEl() || document.body.classList.contains('stage-full')) toggleFullscreen(); },
   });
   host.ctx.registerRoute('apercu', (ctx) => showEquipmentHome(ctx));
-  // Échap (une couche à la fois, voir host.js) : visionneuse des pages, sélection, scène en plein écran.
+  // Échap (une couche à la fois, voir host.js) : avis, visionneuse des pages, sélection, scène en plein écran.
+  host.ctx.ui.onEscape(() => { if ($('#avis').hidden) return false; hideNotice(); return true; }, 130);
   host.ctx.ui.onEscape(() => { if ($('#modal').hidden) return false; closePage(); return true; }, 100);
   host.ctx.ui.onEscape(() => { if (!S.selected) return false; select(null); return true; }, 40);
   host.ctx.ui.onEscape(() => { if (!document.body.classList.contains('stage-full')) return false; toggleFullscreen(); return true; }, 20);
   try {
     S.index = await loadIndex();
   } catch (err) {
-    loadError(err);
+    loadError(err, null, () => location.reload());
     return;
   }
   await host.loadFeatures(FEATURES);
@@ -269,12 +270,20 @@ async function init() {
   route();
 }
 
-function loadError(err) {
+/**
+ * Chargement manqué : un avis reste à l'écran, par-dessus l'accueil comme par-dessus la machine déjà ouverte, avec
+ * « Réessayer ». nom : la machine demandée (null : la liste des équipements elle-même).
+ */
+function loadError(err, nom, recommence) {
+  console.warn('[catalogue] chargement manqué', err);
+  const quoi = nom ? `« ${nom} »` : 'La liste des équipements';
   const texte = navigator.onLine === false
-    ? 'Pas de réseau, et cet équipement n’a pas encore été ouvert sur cet appareil. Ouvrez-le une fois avec du réseau : il restera ensuite consultable hors ligne.'
-    : `${err.message}. Vérifiez le réseau, puis rouvrez cet équipement.`;
-  $('#panel').innerHTML = `<div class="phead"><h1>Chargement impossible</h1><p class="sub">${esc(texte)}</p></div>`;
-  if (narrow()) toast(texte, 6000); // téléphone : la liste n'est pas toujours à l'écran
+    ? `Pas de réseau, et ${nom ? quoi : 'la liste des équipements'} n’est pas sur cet appareil. À ouvrir une fois avec du réseau : ce sera ensuite consultable sans réseau.`
+    : `${quoi} n’a pas pu se charger. Vérifiez le réseau, puis réessayez.`;
+  // Lien direct : aucune machine derrière l'avis. L'accueil s'affiche, plutôt qu'une scène vide.
+  if (S.index.length && !S.view && !host.pageOpen && $('#catalogue').hidden) showHome();
+  failedHash = location.hash;
+  showNotice(texte, [{ texte: 'Réessayer', fait: recommence, principal: true }], { reseau: true });
 }
 
 // Adresse : « #F05 » pour le premier équipement du catalogue (liens existants),
@@ -288,6 +297,7 @@ function hashFor(token, id = S.eq.id) {
 // une page liée à l'adresse qui n'est pas la première entrée se ferme par un
 // retour d'historique (Retour, Échap), sans empiler d'entrée.
 let lastIdx = -1;
+let failedHash = null; // adresse d'une machine qui n'a pas pu se charger (loadError)
 function stampHistory() {
   let idx = history.state?.idx;
   if (idx == null) {
@@ -297,30 +307,80 @@ function stampHistory() {
   lastIdx = idx;
 }
 
+/** Adresse demandée (« id.jeton »), décodée ; mal écrite (« #% »), elle est lue telle quelle. */
+function addressToken() {
+  const h = location.hash.replace(/^#/, '');
+  try { return decodeURIComponent(h); } catch { return h; }
+}
+
+/** Accueil montré ou caché. */
+function showCatalogue(on) {
+  $('#catalogue').hidden = !on;
+}
+
+/** Accueil : la liste des équipements. Il ne dépend des données d'aucune machine. */
+function showHome() {
+  host.hidePage();
+  showCatalogue(true);
+  document.title = 'Catalogue équipement 3D';
+  renderCatalogue();
+}
+
+/** Adresse d'aucune machine (lien mal copié, machine renommée) : l'accueil, et un avis qui nomme l'adresse. */
+function unknownAddress(raw) {
+  showHome();
+  // « stm1500.P002 » : même identifiant, aux tirets et majuscules près → la bonne adresse est proposée.
+  const [, id = raw, reste = ''] = /^([^./]+)(?:[./](.*))?$/.exec(raw) || [];
+  const net = (x) => x.toLowerCase().replace(/[^a-z0-9]/g, '');
+  const proche = net(id) && S.index.find((e) => net(e.id) === net(id));
+  showNotice(`Adresse introuvable : « ${raw.slice(0, 60)} ». ${proche ? 'Voici peut-être la bonne :' : 'Choisissez un équipement dans la liste.'}`,
+    proche ? [{ texte: proche.name, fait: () => navigate(`#${proche.id}.${reste || 'equipement'}`), principal: true }] : []);
+}
+
 async function route() {
   // Adresse d'un équipement sans vue (#cubex-mri-5200, lien partagé) : la machine entière (vue « équipement seul »),
   // au lieu de la vue d'ensemble du premier équipement de la liste.
-  const nu = decodeURIComponent(location.hash.replace(/^#/, ''));
-  if (nu && S.index.some((e) => e.id === nu)) { location.replace(`#${nu}.equipement`); return; }
+  const raw = addressToken();
+  if (raw && S.index.some((e) => e.id === raw)) { location.replace(`#${raw}.equipement`); return; }
   stampHistory();
+  hideNotice();
+  failedHash = null;
   // Visionneuse des pages ouverte : l'adresse change (Retour, lien) ; elle se ferme.
   if (!$('#modal').hidden) closePage();
-  const raw = decodeURIComponent(location.hash.replace(/^#/, ''));
   const m = /^([^./]+)[./](.*)$/.exec(raw);
   const known = !!m && S.index.some((e) => e.id === m[1]);
-  const id = known ? m[1] : S.index[0].id;
   const token = known ? m[2] : raw;
   const tour = ++routeToken;
-  if (S.eq?.id !== id) {
+  // Page d'accueil (adresse sans « # ») : la liste des équipements, tout de suite.
+  if (raw === '' || token === 'catalogue') {
+    showHome();
+    host.bus.emit('route', { hash: location.hash, equipmentId: S.eq?.id ?? null, token: 'catalogue', view: null });
+    return;
+  }
+  if (m && !known) { unknownAddress(raw); return; }
+  // Adresse sans machine (« #F05 », liens d'avant ; « #registre ») : celle du premier équipement de la liste.
+  const id = known ? m[1] : S.index[0].id;
+  let charge = S.eq;
+  if (charge?.id !== id) {
+    const nom = S.index.find((e) => e.id === id)?.name || id;
+    // Réseau lent : l'appareil dit ce qu'il fait, au lieu de rester immobile après le toucher.
+    const lent = setTimeout(() => { if (tour === routeToken) showNotice(`Chargement : ${nom}…`, [], { attente: true }); }, 500);
     try {
       // Données complémentaires déclarées par l'index (bulles, données, entretien, procédures), avec la liste.
-      const [eq] = await Promise.all([loadEquipment(id), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [])]);
-      if (tour !== routeToken) return; // autre adresse demandée pendant le chargement
-      S.eq = eq;
+      [charge] = await Promise.all([loadEquipment(id), loadExtras(id, S.index.find((e) => e.id === id)?.extras || [])]);
     } catch (err) {
-      if (tour === routeToken) loadError(err);
+      if (tour !== routeToken) return;
+      if (known || host.routes.has(token)) loadError(err, nom, route);
+      else unknownAddress(raw);
       return;
-    }
+    } finally { clearTimeout(lent); }
+    if (tour !== routeToken) return; // autre adresse demandée pendant le chargement
+    hideNotice();
+  }
+  const vue = charge.assemblies.has(token) || charge.documents.has(token);
+  if (!vue && !known && token !== 'controle' && !host.routes.has(token)) { unknownAddress(raw); return; }
+  if (S.eq !== charge) {
+    S.eq = charge;
     // Pages non publiées (version allégée) : pas d'adresse d'image.
     const url = S.eq.pageUrl;
     S.eq.pageUrl = (sheet) => (pageMissing(id, sheet) ? null : url(sheet));
@@ -343,21 +403,29 @@ async function route() {
   }
   const eq = S.eq;
   const info = { hash: location.hash, equipmentId: eq.id, token };
-  // Page d'accueil (adresse sans « # ») : la liste des équipements.
-  const home = raw === '' || token === 'catalogue';
-  $('#catalogue').hidden = !home;
-  const featureRoute = !home && host.routes.has(token);
+  showCatalogue(false);
+  const featureRoute = host.routes.has(token);
   if (!featureRoute) host.hidePage();
-  if (home) { document.title = 'Catalogue équipement 3D'; renderCatalogue(); host.bus.emit('route', { ...info, token: 'catalogue', view: null }); return; }
+  let avis = null; // adresse de la machine, mais d'aucune de ses planches ni de ses pages : dit une fois la vue montrée
   if (featureRoute) {
     // Page d'une fonction (ou page de l'équipement) : affichée tout de suite. Sans vue en
     // place (lien direct), la vue d'ensemble n'est construite qu'à la fermeture de la page.
     await host.runRoute(token, info);
+    // Page que cette machine n'a pas (« #dr600-mu.utilisation ») : sa vue d'ensemble, au lieu d'un écran vide.
+    if (tour === routeToken && !host.pageOpen && location.hash === info.hash) avis = [`${eq.name} n’a pas de page « ${token} ».`];
   } else if (token === 'controle') await openIssues();
   else if (eq.assemblies.has(token)) await openAssembly(token);
   else if (eq.documents.has(token)) openDocument(token);
-  else await openAssembly(eq.root);
+  else if (eq.sheetTitles[token]) {
+    avis = [`La page ${token} n’a pas de vue 3D.`, [{ texte: `Voir la page ${token}`, fait: () => openPage(token), principal: true }]];
+  } else avis = [`Planche ${token.slice(0, 40)} introuvable pour ${eq.name}.`];
+  if (avis) {
+    if (!S.view) await openAssembly(eq.root);
+    // L'adresse affichée devient celle de la vue montrée.
+    if (tour === routeToken) history.replaceState(history.state, '', `#${hashFor(S.view.id)}`);
+  }
   if (tour !== routeToken) return; // autre adresse demandée entre-temps : elle s'annonce elle-même
+  if (avis) showNotice(...avis);
   host.bus.emit('route', { ...info, view: S.view ? { ...S.view } : null });
 }
 
@@ -674,7 +742,10 @@ async function openAssembly(id, { select: selPath = null } = {}) {
       S.stepsVideo = null;
       for (const s of ['#viewport', '#tools', '#titleblock', '#hint']) $(s).hidden = true;
       showSheets(asm.sheets || (asm.page ? [asm.page] : []));
-      toast('Vue 3D non chargée. Vérifiez le réseau, puis rouvrez cet assemblage.', 6000);
+      showNotice(`${navigator.onLine === false
+        ? 'Vue 3D non gardée sur cet appareil. À ouvrir une fois avec du réseau, avant de descendre.'
+        : 'Vue 3D non chargée. Vérifiez le réseau, puis réessayez.'} La liste des pièces reste consultable.`,
+      [{ texte: 'Réessayer', fait: () => openAssembly(id), principal: true }], { reseau: true });
     }
     $('#loading').hidden = true;
     renderTitleblock(asm); // avant le cadrage, qui évite le cartouche
@@ -1468,6 +1539,9 @@ function bindChrome() {
   bindSteps();
   bindFullscreen();
   document.addEventListener('click', (e) => {
+    // Même carte touchée de nouveau après un chargement manqué : l'adresse n'a pas changé, le navigateur ne signale
+    // rien ; la machine est redemandée ici.
+    if (failedHash && e.target.closest('a[href]')?.getAttribute('href') === failedHash) { e.preventDefault(); route(); return; }
     const g = e.target.closest('[data-go]');
     if (g) {
       e.preventDefault();
@@ -1542,6 +1616,37 @@ function bindChrome() {
   $('#sec-flip').addEventListener('click', () => setSection({ flip: !S.section.flip }));
   $('#sec-scope').addEventListener('click', () => setSection({ scope: S.section.scope === 'selection' ? 'all' : 'selection' }));
 }
+
+/**
+ * Avis : reste à l'écran, par-dessus l'accueil, les pages et la scène, jusqu'à « Fermer », Échap ou l'adresse suivante
+ * (chargement manqué, adresse introuvable). boutons : [{ texte, fait, principal }]. attente : travail en cours, sans
+ * bouton ; reseau : le retour du réseau est annoncé dans l'avis.
+ */
+let noticeOpener = null;
+let noticeNet = false;
+function showNotice(texte, boutons = [], { attente = false, reseau = false } = {}) {
+  const a = $('#avis');
+  if (a.hidden) noticeOpener = document.activeElement;
+  noticeNet = reseau;
+  a.setAttribute('role', attente ? 'status' : 'alert');
+  a.classList.toggle('attente', attente);
+  a.innerHTML = `<p>${esc(texte)}</p>${attente ? '' : `<div class="avis-boutons">${boutons.map((b, i) => `<button type="button" class="btn ${b.principal ? 'primary' : ''}" data-avis="${i}">${esc(b.texte)}</button>`).join('')}<button type="button" class="btn" data-avis="fermer">Fermer</button></div>`}`;
+  a.hidden = false;
+  a.querySelectorAll('[data-avis]').forEach((b) => b.addEventListener('click', () => { hideNotice(); boutons[b.dataset.avis]?.fait(); }));
+  document.body.style.setProperty('--avis-h', `${a.offsetHeight + 10}px`); // le message bref se place au-dessus
+  a.querySelector('button')?.focus({ preventScroll: true });
+}
+function hideNotice() {
+  const a = $('#avis');
+  if (a.hidden) return;
+  const focus = a.contains(document.activeElement);
+  a.hidden = true;
+  noticeNet = false;
+  document.body.style.removeProperty('--avis-h');
+  if (focus && noticeOpener?.isConnected && noticeOpener !== document.body) noticeOpener.focus?.({ preventScroll: true });
+  noticeOpener = null;
+}
+window.addEventListener('online', () => { if (noticeNet) $('#avis p').textContent = 'Le réseau est revenu. Vous pouvez réessayer.'; });
 
 let toastTimer;
 function toast(msg, ms = 2200) {
