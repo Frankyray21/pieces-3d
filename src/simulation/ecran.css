@@ -47,7 +47,7 @@
 .sm-version { align-self: center; color: var(--muted); font: 500 13px/1 'IBM Plex Mono', ui-monospace, monospace; white-space: nowrap; text-shadow: 0 1px 8px rgba(0, 0, 0, .6); }
 .sm-titre span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sm-titre strong .sm-famille { color: inherit; font-size: inherit; }
-@media (max-width: 900px) { .sm-titre strong .sm-famille { display: none; } } /* le modèle reste lisible */
+@media (max-width: 1000px) { .sm-titre strong .sm-famille { display: none; } } /* le modèle reste lisible */
 .sm-barre-outils { margin-left: auto; display: flex; gap: 8px; }
 .sm-barre-outils .sm-btn { min-height: var(--pouce); }
 .sm-barre-outils .sm-icone { width: var(--pouce); }
