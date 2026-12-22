@@ -1203,6 +1203,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!renderer || !l || !h) return;
     echTexte = Math.round(Math.max(1, Math.min(2, l / 1050, h / 330)) * 50) / 50;
     panneau.style.setProperty('--ech', echTexte);
+    panneau.style.setProperty('--geste', `${aideGeste.offsetHeight}px`); // la règle se pose au-dessus de l'aide des gestes (deux lignes sur un téléphone)
     renderer.setSize(l, h, false);
     camera.aspect = l / h;
     // fenêtre très large (agrandie) : champ horizontal limité à ±30°, sinon la perspective déforme le carottier

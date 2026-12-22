@@ -1,7 +1,7 @@
 /* Coupe du trou : règle de lecture (coupe-regle.js), le tube intérieur de 10 pi à l'échelle avec sa carotte, et le cadre
    de ce que la caméra regarde ; marque « Accéléré » des trajets. Tailles grossies avec la vue (--ech, posé par coupe.js). */
 .sm-regle {
-  position: absolute; z-index: 1; left: 8px; bottom: calc(12px + 20px * var(--ech, 1)); padding: calc(3px * var(--ech, 1)) calc(7px * var(--ech, 1)) calc(2px * var(--ech, 1));
+  position: absolute; z-index: 1; left: 8px; bottom: calc(10px + var(--geste, 20px)); padding: calc(3px * var(--ech, 1)) calc(7px * var(--ech, 1)) calc(2px * var(--ech, 1));
   border-radius: calc(6px * var(--ech, 1)); background: rgba(13, 17, 22, .74); color: #e9eef3; cursor: ew-resize; touch-action: none; transition: bottom .4s;
 }
 .sm-coupe.explore .sm-regle { bottom: 8px; }
