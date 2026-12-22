@@ -49,13 +49,12 @@ const passe = (k) => [1, 2, 4, 8].map((i) => { const [z, y] = CHEMIN[i], a = CHE
 /** Milieu de la boucle entre les entretoises, pour garder l'arc du dessin. */
 const arc = (k) => { const x = (y) => XM104 + TROUS[k][0] + dX(y) + M6.XA; return [3, 5, 6, 7].map((i) => ({ i, p: [x(CHEMIN[i][1]), CHEMIN[i][1] + 1.801, CHEMIN[i][0] + M6.ZS] })); };
 const boucle = (k) => { const s = passe(k), m = arc(k); return { tunnel: [s[0], s[1], { p: m[0].p }, s[2], { p: m[1].p }, { p: m[2].p }, { p: m[3].p }, s[3]] }; };
-L('rotation', 'P104.boucle1', 'teA', 12, boucle(4)); L('rotation', 'P104.boucle2', 'teB', 12, boucle(3)); L('rotation', 'teAx', 'mA', 12); L('rotation', 'teBx', 'mB', 12);
-L('avance', 'P104.boucle3', 'P070.bloc1', 8, boucle(1)); L('avance', 'P104.boucle4', 'P070.bloc2', 8, boucle(5));
+L('rotation', 'P104.boucle1', 'teA', 12, boucle(3)); L('rotation', 'P104.boucle2', 'teB', 12, boucle(2)); L('rotation', 'teAx', 'mA', 12); L('rotation', 'teBx', 'mB', 12);
+L('avance', 'P104.boucle3', 'P070.bloc1', 8, boucle(0)); L('avance', 'P104.boucle4', 'P070.bloc2', 8, boucle(1));
 L('avance', 'P104.derive1', 'P058.hautDehors', 8); L('avance', 'P058.hautDedans', 'P070.haut', 8); L('avance', 'P104.derive2', 'P070.bas', 8);
-L('air', 'P104.boucle5', 'haut', 6, boucle(2));
+L('air', 'P104.boucle5', 'haut', 6, boucle(4));
 for (const s of ['D', 'G']) for (const h of ['Haut', 'Bas']) L('stingers', `P064${s}.bloc${h}`, `P064${s}.tete${h}`, 6);
 ['R1', 'E1', 'R2', 'E2'].forEach((n, i) => L('stingers', `P058.G${i + 1}`, `P064G.${n}`, 6));
-L('centreurs', 'P058.G9', 'P092.PA', 6); L('centreurs', 'P058.G10', 'P092.PB', 6);
 L('centreurs', 'P092.E1', 'P032.morsDfond', 6); L('centreurs', 'P092.E2', 'P032.morsDtige', 6); L('centreurs', 'P092.R1', 'P032.morsGfond', 6); L('centreurs', 'P092.R2', 'P032.morsGtige', 6);
 L('cales', 'r_male1', 'P074.valve1', 6); L('cales', 'r_femelle2', 'P074.valve2', 6); L('cales', 'P074.cyl1', 'fondE', 6); L('cales', 'P074.cyl2', 'tigeE', 6);
 for (const n of ['fond', 'tige']) { L('cales', `${n}Ar`, `P032.calesAr${n}`, 6); L('cales', `${n}Av`, `P032.calesAv${n}`, 6); }
@@ -73,8 +72,13 @@ export const nomDe = (n) => n.replace('.', ' ').replace('_', ' ');
 
 // ---------------------------------------------------------------- pose
 const memo = {};
-/** Bout allégé : mêmes cotes que raccord(), moins de facettes. */
+/** Collet entre le six-pans du mâle et l'écrou tournant : le raccord porte sans jour. */
+const collet = (q, r, e) => ori(S.cyl(1.02 * r, 0.75 * r, 'zinc', { seg: e ? 8 : 16, pos: [0, -0.02 * r, 0] }), q.p.toArray(), q.d.toArray());
+/** Bout d'un boyau ; allégé (e) : mêmes cotes que raccord(), moins de facettes. */
 export function bout(q, r, vers, coudeA, adapt, e) {
+  const b = bout0(q, r, vers, coudeA, adapt, e); if (!adapt) b.objet = G(b.objet, collet(q, r, e)); return b;
+}
+function bout0(q, r, vers, coudeA, adapt, e) {
   if (!e || vers) return raccord(q, r, { vers, coude: vers ? coudeA : 0, adapt });
   const g = (memo[`${r}${adapt}`] ||= (() => { const b = adapt ? 0.95 * r : 0, n = 8, y = b + 1.5 * r; return [fondre([S.lathe([[adapt ? 1.2 * r : 0.6 * r, 0], [1.4 * r, b], [1.4 * r, b + 0.95 * r], [0.7 * r, b + 1.5 * r]], 'zinc', { seg: 6 }), S.lathe([[0.7 * r, y - 0.2 * r], [0.66 * r, y + 0.45 * r], [1.34 * r, y + 0.8 * r], [1.34 * r, y + 5.2 * r], [0.95 * r, y + 5.3 * r], [0.95 * r, y + 3.5 * r]], 'zinc', { seg: n })]), y + 1.8 * r]; })());
   return { objet: ori(g[0].clone(), q.p.toArray(), q.d.toArray()), p: q.p.clone().addScaledVector(q.d, g[1]), d: q.d.clone() };

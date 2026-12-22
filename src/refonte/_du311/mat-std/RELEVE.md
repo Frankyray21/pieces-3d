@@ -22,10 +22,11 @@ Barres de guidage : y 0,256 à 3,172, treize vis au pas de 254 mm. Vérin : axe 
 | P102 | −0,067 ; 1,742 ; 0,4157 | |
 | P104 (avec P106) | −0,4065 ; 1,801 ; 0,5006 | P106 à +0,52 ; −0,135 ; +0,1295 |
 | P138 | 0,04 ; 3,127 ; 0 | face AIR de l'émerillon |
-| P108 carrousel | axe du barillet x −0,12 ; z −0,74 | ± 4 cm, lu sur P028 ; rayon ≈ 0,30 |
-| P140 banc de soupapes | −0,28 ; 2,82 ; −0,732 | dessus à y ≈ 2,98 ; ± 3 cm |
-| P074 bloc | −0,55 ; 0,15 ; 0,29 | ESTIMÉ ; trous de la barre à chapes z 0,288, y 0,066 et 0,129 |
-| P092 bloc | −0,5 ; 0,33 à 0,40 ; 0,05 à 0,10 | ESTIMÉ sur P030 |
+| P108 carrousel (P088, P090) | −0,144 ; 0,357 ; −0,740 | sans rotation ; vérifié au calque de P028 et P030 ; `mors: false` quand P088 est posé |
+| P140 banc de soupapes | −0,482 ; 2,457 ; −0,673 | = (−0,338 ; 2,100 ; 0,067) dans P108 |
+| P074 bloc | −0,5588 ; 0,130 ; 0,280 | rotation Z = −π/2, contre la barre à chapes ; relu sur P030, ± 2 cm |
+| P092 bloc | −0,503 ; 0,232 ; −0,070 | relu sur P030 (u et hauteur sûrs, profondeur ± 3 cm) |
+| P076 rampes | 0,0265 ; 0,517 ; −0,4775 | sur la joue de l'ouverture du carrousel, `ecart: 1,632` ; ± 3 cm |
 
 Face arrière qui reçoit P160 : nu arrière des montants x −0,779 ; barres arrière x −0,779 à −0,70, pointe x −0,739, z ±0,259, y 0,26 à 3,176.
 Appuis du carrousel (`APPUIS`) : plan z −0,350, x −0,71 à −0,404, y 0,25 à 0,677 et 2,066 à 2,493. Barre à chapes : x −0,559 à −0,584, y 0,101, z ±0,3805.
@@ -33,22 +34,19 @@ Appuis du carrousel (`APPUIS`) : plan z −0,350, x −0,71 à −0,404, y 0,25 
 ## Prises (`view.prises`)
 - P058 : G1 à G11, D1 à D11 (du haut vers le bas ; option `bouchons`), hautDehors, hautDedans (−8), capteur.
 - P070 : haut (−8, vers +Z), bas, bloc1, bloc2, tourillonG, tourillonD. P064 : teteHaut, teteBas, blocHaut, blocBas, R1, R2, E1, E2.
-- P104 : boucle1 à boucle7, derive1, derive2, bas1 à bas7, airHaut, airBas. P106 : haut, bas, derive1, derive2.
+- P104 : boucle1 à boucle7, derive1, derive2, bas1 à bas7, airHaut, airBas, eau, graisse (clapets de P106). P106 : haut, bas, derive1, derive2.
 - P138 : air (émerillon), bas (coude de P106). P100 : collier, bride. P102 : cable. P078 : capteur.
 
 Boyaux compris : P070 repère 17, P138 repère 3. P104 et P098 n'en listent aucun : leurs raccords finissent sur des prises.
 P138 seul est donné LIBRE aux deux bouts par l'audit (il n'a que ses propres raccords) ; posé avec P104, son bas est branché, son haut attend la tête.
 Le boyau dessiné dans P058 (haut du vérin vers le passage 8) n'est pas dans la liste : le brancher au montage de P070 `haut` à P058 `hautDedans`.
 
-## Écarts constatés avec P062 (famille tete), d'après la coupe B-B de P080
-- Gorge des coulisseaux : dessin x −0,0779 depuis la face avant de la plaque ; tete −0,0688 (9 mm d'écart). En z, ça colle (0,2645 pour une barre à 0,2593).
-- Lumière des chapes : dessin x −0,156 ; tete −0,120 (36 mm trop en avant). Dos de chape : dessin −0,230 ; tete −0,215.
-- Chapes en z : dessin, centre 0,133, épaisseur 0,0316 (0,117 à 0,149) ; tete 0,12 et 0,034, qui touche le collier du vérin (demi-largeur 0,116).
-- P062 devrait porter les trois trous du support P104-6 : (z 0,117 ; y 0,371 et 0,271), (z −0,138 ; y 0,271), repère de P062.
+## P062 (famille tete)
+Les écarts relevés sur la coupe B-B de P080 sont corrigés dans P062 : gorge des coulisseaux à x −0,0779, chapes à z ±0,133, trois trous du support P104-6.
 
 ## Supposé ou faible
-- P076 : cotes à l'œil (planche sans échelle) ; place sur la machine non trouvée.
-- P104 : grosseurs et ordre des trous d'entretoise, direction des coudes sous la tablette, forme exacte du support haut 6 et des sellettes.
+- P076 : cotes à l'œil (planche sans échelle) ; place sur le carrousel déduite des deux bulles 11 de P028.
+- P104 : grosseurs des trous d'entretoise (leur ordre, 8-8-12-12-6-8-6, est celui des raccords de la tablette), direction des coudes sous la tablette, forme exacte du support haut 6 et des sellettes.
 - P070 : passage du boyau 17 autour du collier ; dimensions des joints. P064 : intérieur et joints.
 - P100 : plis et poignée relevés sur une seule vue. P078 : visserie de l'aimant.
 - Lignes « kit » (P064-13, P070-22) : point repère seulement ; leurs joints sont modélisés un à un.

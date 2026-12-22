@@ -6,7 +6,7 @@ import { yTourillon } from '../mat-std/verins.js';
 export const YT = 2.766; // plan de joint de la tête, haut de course
 /** [repère, feuille, nom, position, rotation, options] */
 export const PLACES = [
-  ['5', 'P058', 'P058', M.P058, null, { bouchons: ['G5', 'G6', 'G7', 'G8', 'G11', 'D5', 'D6', 'D7', 'D8', 'D11'] }], // tubes sans usage ici : bouchonnés
+  ['5', 'P058', 'P058', M.P058, null, { bouchons: [5, 6, 7, 8, 9, 10, 11].flatMap((i) => [`G${i}`, `D${i}`]) }], // tubes sans usage ici : bouchonnés
   ['17', 'P098', 'P098', M.P098],
   ['8', 'P068', 'P068', M.P068],
   ['1', 'P032', 'P032', M.P032],

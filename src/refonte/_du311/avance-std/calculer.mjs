@@ -44,7 +44,7 @@ const dedans = (p) => { const x = Math.round((p.x - O[0]) / H), y = Math.round((
 const libre = (p) => { const k = dedans(p); if (k < 0) return { d: 0.09, i: -1 }; const i = pres[k]; return i < 0 ? { d: 0.09, i } : { d: Math.hypot(p.x - pts[i], p.y - pts[i + 1], p.z - pts[i + 2]), i }; };
 /** Zones interdites : trou de forage et course de la tête, barillet et ses tiges, plaque de mât derrière le cadre. */
 const AX = [-0.144, -0.74];
-const interdit = (x, y, z) => (x > -0.27 && x < 0.2 && Math.abs(z) < 0.27 && y > 0.3 && y < 2.56) || (Math.hypot(x, z) < 0.17 && y < 0.35) || (Math.hypot(x - AX[0], z - AX[1]) < 0.31 && y > 0.38 && y < 2.36) || (x < -0.8 && Math.abs(z) < 0.33);
+const interdit = (x, y, z) => (x > -0.36 && x < 0.2 && Math.abs(z) < 0.37 && y > 0.56 && y < 2.45) || (x > -0.24 && x < 0.2 && Math.abs(z) < 0.27 && y > 0.3 && y < 2.56) || (Math.hypot(x, z) < 0.17 && y < 0.35) || (Math.hypot(x - AX[0], z - AX[1]) < 0.31 && y > 0.38 && y < 2.36) || (x < -0.8 && Math.abs(z) < 0.33);
 // ---------------------------------------------------------------- 2. passages
 const G2 = 0.02, n2 = N.map((v) => v >> 1), c2 = (x, y, z) => (x * n2[1] + y) * n2[2] + z, dGaine = new Float32Array(n2[0] * n2[1] * n2[2]).fill(1);
 const pose = (p, r) => { for (const q of p) { const [cx, cy, cz] = [q.x - O[0], q.y - O[1], q.z - O[2]].map((v) => Math.round(v / G2)); for (let x = cx - 4; x <= cx + 4; x++) for (let y = cy - 4; y <= cy + 4; y++) for (let z = cz - 4; z <= cz + 4; z++) { if (x < 0 || y < 0 || z < 0 || x >= n2[0] || y >= n2[1] || z >= n2[2]) continue; const d = Math.hypot(O[0] + x * G2 - q.x, O[1] + y * G2 - q.y, O[2] + z * G2 - q.z) - r, k = c2(x, y, z); if (d < dGaine[k]) dGaine[k] = d; } } };
@@ -71,7 +71,7 @@ function chemin(S, F, r) {
   const tas = [], push = (f, k) => { let i = tas.length; tas.push([f, k]); while (i) { const j = (i - 1) >> 1; if (tas[j][0] <= tas[i][0]) break; [tas[i], tas[j]] = [tas[j], tas[i]]; i = j; } }, pop = () => { const a = tas[0], b = tas.pop(); if (tas.length) { tas[0] = b; let i = 0; for (;;) { let j = 2 * i + 1; if (j >= tas.length) break; if (j + 1 < tas.length && tas[j + 1][0] < tas[j][0]) j++; if (tas[i][0] <= tas[j][0]) break; [tas[i], tas[j]] = [tas[j], tas[i]]; i = j; } } return a; };
   const ar = (p) => [p.x - O[0], p.y - O[1], p.z - O[2]].map((v) => Math.round(v / G2)), but = new Map(), dep = new Map();
   for (const f of F) { const c = ar(f.tete), k = c2(...c); if (!but.has(k) || but.get(k).prix > f.prix) but.set(k, f); }
-  const B0 = [...but.values()].map((f) => f.tete), h = (x, y, z) => { let m = 9; for (const b of B0) m = Math.min(m, Math.hypot(O[0] + x * G2 - b.x, O[1] + y * G2 - b.y, O[2] + z * G2 - b.z)); return m * 0.68; };
+  const B0 = [...but.values()].map((f) => f.tete), h = (x, y, z) => { let m = 9; for (const b of B0) m = Math.min(m, Math.hypot(O[0] + x * G2 - b.x, O[1] + y * G2 - b.y, O[2] + z * G2 - b.z)); return m * 0.58; };
   for (const s of S) { const c = ar(s.tete), k = c2(...c); if (s.prix < ouvert[k]) { ouvert[k] = s.prix; dep.set(k, s); push(s.prix + h(...c), k); } }
   let fin = null, mf = 1e9;
   while (tas.length) {
@@ -82,7 +82,7 @@ function chemin(S, F, r) {
     for (const [dx, dy, dz, l] of VOIS) {
       const X = x + dx, Y = y + dy, Z = z + dz; if (X < 1 || Y < 1 || Z < 1 || X >= n2[0] - 1 || Y >= n2[1] - 1 || Z >= n2[2] - 1) continue; const j = c2(X, Y, Z); if (clos[j]) continue;
       const D = dist[cel(X * 2, Y * 2, Z * 2)], g = dGaine[j], wx = O[0] + X * G2, wy = O[1] + Y * G2, wz = O[2] + Z * G2;
-      let m = 0.7; if (D < r + 0.004) m += 14 + (r + 0.004 - D) * 900; if (g < r + 0.001) m += 8 + (r - g) * 250; else if (g < r + 0.022) m -= 0.02; else m += 0.12;
+      let m = 0.7; if (D < r + 0.004) m += 50 + (r + 0.004 - D) * 3000; if (g < r + 0.001) m += 8 + (r - g) * 250; else if (g < r + 0.022) m -= 0.12; else m += 0.12;
       if (D > 0.05) m += 0.35; if (interdit(wx, wy, wz)) m += 12;
       const cs = (dx * dx0 + dy * dy0 + dz * dz0) / (n0 * Math.hypot(dx, dy, dz)), c = ouvert[k] + l * m + (cs > 0.99 ? 0 : cs > 0.65 ? 0.012 : cs > 0.4 ? 0.05 : 0.2);
       if (c < ouvert[j]) { ouvert[j] = c; vient[j] = k; push(c + h(X, Y, Z), j); }
@@ -93,9 +93,11 @@ function chemin(S, F, r) {
   return null;
 }
 const point = (p, d) => ({ vers: null, ang: 0, prix: 0, p, d, tete: p });
-const lot = {};
+const lot = {}, gaines = {};
+const reposer = (sauf) => { dGaine.fill(1); for (const [k, L] of Object.entries(gaines)) if (k !== sauf) for (const [p, r] of L) pose(p, r); };
 const ordre = [...LIENS].sort((a, b) => (b.opt.tunnel ? 1 : 0) - (a.opt.tunnel ? 1 : 0) || P[a.a].p.distanceTo(P[a.b].p) - P[b.a].p.distanceTo(P[b.b].p));
-for (const l of ordre) {
+for (const tour of [0, 1, 2]) for (const l of ordre) {
+  if (tour) reposer(l.id); // chacun cherche de nouveau, les autres en place
   const r = RB[l.t], A = bouts(P[l.a], r, NU.test(l.a)), Z = bouts(P[l.b], r, NU.test(l.b)); let s, f, via = [], tenus = [], prix = 0;
   if (l.opt.tunnel) { // la boucle : bouts cherchés, milieu tenu par les entretoises
     const T = l.opt.tunnel, a = T[0], z = T.at(-1), av = V(a.p).addScaledVector(V(a.d), -0.07), ap = V(z.p).addScaledVector(V(z.d), 0.05);
@@ -103,8 +105,8 @@ for (const l of ordre) {
   } else { const c = chemin(A, Z, r); if (!c) { dit('PAS DE CHEMIN', l.id); continue; } s = c.s; f = c.f; via = c.l.slice(1, -1); prix = c.prix; }
   lot[l.id] = { l, r, s, f, via, tenus };
   const L = [s.p, s.tete, ...via, f.tete, f.p], ech = []; for (let i = 1; i < L.length; i++) { const n = Math.ceil(L[i].distanceTo(L[i - 1]) / 0.01); for (let k = 0; k < n; k++) ech.push(L[i - 1].clone().lerp(L[i], k / n)); }
-  pose(ech, r); for (const [q, x] of [[P[l.a], s], [P[l.b], f]]) pose([0.2, 0.5, 0.8].map((t) => q.p.clone().lerp(x.tete, t)), 1.3 * r);
-  dit(l.id.padEnd(12), `${l.a} → ${l.b}`.padEnd(42), `${couloir(L).toFixed(2)} m`, `prix ${prix.toFixed(2)}`, `bouts ${s.ang} ${f.ang}`, s.pire < 0 || f.pire < 0 ? `BOUT SERRÉ ${[s.pire, f.pire].map((v) => ((v ?? 0) * 1000).toFixed(0))}` : '');
+  gaines[l.id] = [[ech, r], ...[[P[l.a], s], [P[l.b], f]].map(([q, x]) => [[0.2, 0.5, 0.8].map((t) => q.p.clone().lerp(x.tete, t)), 1.3 * r])]; if (!tour) for (const [p, x] of gaines[l.id]) pose(p, x);
+  if (tour === 2) dit(l.id.padEnd(12), `${l.a} → ${l.b}`.padEnd(42), `${couloir(L).toFixed(2)} m`, `prix ${prix.toFixed(2)}`, `bouts ${s.ang} ${f.ang}`, s.pire < 0 || f.pire < 0 ? `BOUT SERRÉ ${[s.pire, f.pire].map((v) => ((v ?? 0) * 1000).toFixed(0))}` : '');
 }
 // ---------------------------------------------------------------- 3. tension de tous les boyaux ensemble
 function tendre(b) {
