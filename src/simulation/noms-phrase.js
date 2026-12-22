@@ -15,13 +15,14 @@ export function citer(items, phrase, vue, lieux) {
   let v = null;
   for (const [nom, ou] of lieux) {
     if (!dites.has(nom)) dites.set(nom, dansPhrase(nom, phrase) >= 0);
-    if (!dites.get(nom) || items.some((it) => dansPhrase(nom, it.nom) >= 0)) continue; // (déjà nommée, seule ou avec d'autres)
+    if (!dites.get(nom) || items.some((it) => it.xs?.length !== 0 && dansPhrase(nom, it.nom) >= 0)) continue; // (déjà nommée, seule ou avec d'autres)
     const q = ou();
     if (!q || !(v ||= vue())) continue;
     const [a, b, y, plus] = q, x0 = Math.max(a, v[0]), lg = Math.min(b, v[1]) - x0;
     if (lg < 0.02 * (v[1] - v[0])) continue; // (hors de la vue)
-    const xs = PLACES.map((f) => x0 + f * lg);
-    items.push({ nom, verbe: '', x: xs[0], xs, y, info: true, ...plus });
+    const { duBout, ...reste } = plus || {}; // (duBout : pièce qui s'allonge, le core pendant le forage ; ses points se comptent depuis son bout fixe)
+    const xs = duBout ? [0.3, 0.45, 0.2, 0.65, 0.9].map((d) => Math.max(x0, x0 + lg - d)) : PLACES.map((f) => x0 + f * lg);
+    items.push({ nom, verbe: '', x: xs[0], xs, y, info: true, ...reste });
   }
 }
 

@@ -377,7 +377,7 @@ export function creerNoms(calque) {
     for (const it of items) if (it.genre === 'choc') { coup ||= it.pts.length > 0; it.prio = -9; } else if (phrase) {
       if (!rangs.has(it.nom)) rangs.set(it.nom, dansPhrase(it.nom, phrase));
       const r = rangs.get(it.nom);
-      if (r >= 0) it.prio = -1 + 0.001 * Math.min(r, 400) + 0.01 * Math.min(it.prio || 0, 20);
+      if (it.etape) it.prio = -2; else if (r >= 0) it.prio = -1 + 0.001 * Math.min(r, 400) + 0.01 * Math.min(it.prio || 0, 20); // (etape : la pièce de l'étape, toujours la première)
     }
     items.sort((p, q) => (p.prio || 0) - (q.prio || 0)); // (les pièces de la phrase d'abord, dans l'ordre où elle les dit)
     let neuf = vite ? -1 : 0; // noms neufs à cette image : un seul en marche
