@@ -772,7 +772,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   /** Juste après le rendu : les pièces de la tête reprennent leur place (noms et mouvements sont calculés sans rotation). */
   function apres() { if (tourneTete) { TT.pedago.tourner(0); tourneTete = false; } }
   /** Places à laisser libres : légende, flèches et signes de l'image (repère des calques des noms). */
-  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b })));
+  const rects = () => [elLegende].filter((e) => !e.hidden && e.offsetWidth > 0).map((e) => rectDans(e)).concat(places.slice(0, nPlaces).map((b) => ({ ...b, trait: 2 })));
   function liberer() {
     for (const v of variantes.values()) v.dispose();
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }

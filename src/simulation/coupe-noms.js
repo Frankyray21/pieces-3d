@@ -80,7 +80,7 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
  *  (degrés, icône 'fl'), prio (0 : le plus important), cote (1 : plutôt au-dessus, −1 : au-dessous), pts : ancres possibles
  *  [{ x, y, m, bas }] (px du calque ; m : place le long de la pièce, pour garder la même d'une image à l'autre ; bas :
  *  { x, y }, ancre d'un nom posé dessous) }].
- *  o : { l, h (calque), zones (rectangles interdits ; trait: false : un trait peut passer dessus), max (noms à la fois), bords (bordsCylindre), ecart (au bord du dessin,
+ *  o : { l, h (calque), zones (rectangles interdits ; trait: false : un trait peut passer dessus ; trait: 2 : s'il le faut (flèche)), max (noms à la fois), bords (bordsCylindre), ecart (au bord du dessin,
  *  px), dt (s), vite (image arrêtée : tout de suite, sans attendre), sujet (étape montrée : quand elle change, rien n'est gardé),
  *  reste (s avant la fin de l'étape), phrase (la phrase de l'étape : ses pièces d'abord), voir (it, ancre) → vrai si la caméra
  *  voit bien sa pièce à ce point (coupe-visee.js) ; un nom dont aucune ancre n'est vue ne se montre pas }. */
@@ -93,7 +93,10 @@ const ATTENDRE = 0.3, GARDER = 1.3, TENIR = 0.7, TENIR_COUP = 1.2, REVENIR = 1.6
 // le mot du coup ; un nom qui vient de changer de place la garde au moins PLACE s (quitte à toucher un voisin de SERRES px) ; une place
 // à plus de LOIN (largeur de vue) : il s'y rallume au lieu d'y filer ; changer de côté coûte COTE. TRAVERSE : part du carottier qu'un
 // trait peut traverser (à l'œil). RAYONS : ancres vérifiées par image, en marche ; REVOIR : s avant de revérifier la même
+const CROISE = 4; // coût d'un trait qui croise une flèche (sans lui, la pièce qu'on tire n'avait pas de nom : ses flèches sont dessus)
 const VOL = 0.4, PLACE = 0.8, SERRES = 12, LOIN = 0.14, COTE = 12, TRAVERSE = 0.72, RAYONS = 1, REVOIR = 0.9;
+// un nom qui n'est plus demandé finit son temps de lecture à sa dernière place, sauf si sa pièce y filait (GLISSE, largeurs de vue par seconde)
+const GLISSE = 0.03;
 
 // ------------------------------------------------------------------ la pièce de la phrase d'abord
 // (« core » dans « core lifter » ou « core barrel » n'est pas le core : suites qui font un autre terme)
@@ -124,7 +127,7 @@ export function creerNoms(calque) {
   let image = 0, vite = true, sujetVu;
   let L = 0, H = 0, etroit = false, bords = null, ecart = 9, horloge = 0, repos = 0, revu = 0, vol = -9, nVol = 0;
   const vites = [], rangs = new Map(); // rangs : place de chaque nom dans la phrase
-  let phraseVue = null, rayons = 0;
+  let phraseVue = null, rayons = 0, tCoup = -9;
 
   if (typeof document !== 'undefined') document.fonts?.ready.then(() => { for (const n of noms.values()) n.w = 0; }); // police arrivée après coup : tailles à relire
 
@@ -136,7 +139,7 @@ export function creerNoms(calque) {
       const el = document.createElement('span');
       el.innerHTML = '<b></b><small></small><em><i></i><u></u></em>';
       calque.appendChild(el);
-      n = { cle, el, b: el.children[0], fr: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '', image: -9, depuis: 0, tEtat: -9, de: -9, parti: -9, tPlace: -9, px: 0, py: 0, vues: [] };
+      n = { cle, el, b: el.children[0], fr: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '', image: -9, depuis: 0, tEtat: -9, de: -9, parti: -9, tPlace: -9, px: 0, py: 0, vit: 0, vues: [] };
       n.ic = n.em.firstChild; n.mot = n.em.lastChild;
       noms.set(cle, n);
     }
@@ -168,7 +171,7 @@ export function creerNoms(calque) {
     if (b.x0 < MARGE - 1 || b.x1 > L - MARGE + 1 || b.y0 < MARGE - 1 || b.y1 > H - MARGE + 1) return false;
     if (a.x < b.x0 + 5 || a.x > b.x1 - 5 || (cote > 0 ? a.y - b.y1 : b.y0 - a.y) < court) return false;
     const t = trait(a, b, cote);
-    for (const z of zones) if (touche(b, z, m) || (!choc && z.trait !== false && touche(t, z, m * 0.5))) return false;
+    for (const z of zones) if (touche(b, z, m) || (!choc && z.trait !== false && z.trait !== 2 && touche(t, z, m * 0.5))) return false;
     for (const q of poses) if (touche(b, q.b, m) || touche(t, q.b, m) || touche(b, q.t, m) || (m > TOLERE && touche(t, q.t, 5))) return false;
     return true;
   }
@@ -228,6 +231,7 @@ export function creerNoms(calque) {
           if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? COTE : 0);
           if (mieux && c >= mieux.c) continue;
           if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN, n.it.genre === 'choc')) continue;
+          if (n.it.genre !== 'choc') { const t = trait(a, b, cote); for (const z of zones) if (z.trait === 2 && touche(t, z, 0)) c += CROISE; if (mieux && c >= mieux.c) continue; }
           mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1) - b.y1 : y0 - bord(x0, x1, a, -1), y: y0, m: a.m } };
         }
       }
@@ -312,7 +316,8 @@ export function creerNoms(calque) {
     }
     bords = b;
     const liste = [], deja = new Set(), enVol = !vite && horloge - vol < 0.12;
-    let coup = false; // un mot du coup à cette image : une place de plus
+    let coup = false; // un mot du coup à cette image : une place de plus, et aucun nom neuf ne le dérange pendant qu'on le lit (TENIR_COUP)
+    if (!items.some((it) => it.genre === 'choc' && it.pts.length)) tCoup = -9; else if (tCoup < 0) tCoup = horloge;
     vites.length = 0;
     for (const it of items) {
       if (!it.pts.length || deja.has(it.cle || it.nom)) continue;
@@ -324,11 +329,11 @@ export function creerNoms(calque) {
       const n = ecrire(it);
       const p0 = it.pts[0];
       const pasEcran = Math.hypot(p0.x - n.px, p0.y - n.py);
-      if (n.image === image - 1 && dt > 0) vites.push(pasEcran / dt);
+      if (n.image === image - 1 && dt > 0) vites.push(n.vit = pasEcran / dt);
       if (n.image !== image - 1 || pasEcran > FILE * L * dt) n.depuis = horloge; // (demandé sans arrêt, et sans bouger à l'écran, depuis)
       n.image = image; n.px = p0.x; n.py = p0.y;
       if (enVol && it.genre !== 'choc') continue;
-      if (!n.vu && !vite && it.genre !== 'choc' && (fin || horloge - n.depuis < ATTENDRE || horloge - n.parti < REVENIR)) continue;
+      if (!n.vu && !vite && it.genre !== 'choc' && (fin || horloge - tCoup < TENIR_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < REVENIR)) continue;
       if (voir && it.piece) {
         const ok = ancresVues(n, it, voir);
         if (ok?.length) it.pts = ok; else if (it.genre !== 'choc') continue; // (sa pièce est cachée : pas de nom ; le mot du coup, lui, se montre toujours)
@@ -347,12 +352,12 @@ export function creerNoms(calque) {
     vites.sort((p, q) => p - q);
     nVol = vites.length > 1 && vites[(vites.length - 1) >> 1] > VOL * L ? nVol + 1 : 0;
     if (nVol > 1) vol = horloge;
-    if (garde && !enVol) for (const n of noms.values()) if (n.vu && !deja.has(n.cle) && horloge - n.de < GARDER) { // (à sa dernière place ; son mot, lui, s'en va : le mouvement est fini)
+    if (garde && !enVol) for (const n of noms.values()) if (n.vu && !deja.has(n.cle) && horloge - n.de < GARDER && n.vit < GLISSE * L) { // (à sa dernière place ; son mot, lui, s'en va : le mouvement est fini)
       if (n.cls === 'bouge' && n.etat && (coup || horloge - n.tEtat > TENIR)) ecrire({ ...n.it, etat: '', genre: '', icone: '' }, true);
       deja.add(n.cle); n.saut = false; liste.push(n);
     }
     aPoser = liste;
-    const poids = (n) => (n.it.prio || 0) - (n.vu ? (horloge - n.de < GARDER ? 3 : 0.6) : 0);
+    const poids = (n) => (n.it.prio || 0) - (n.vu ? (horloge - n.de < GARDER ? 5 : 0.6) : 0); // (un nom qu'on n'a pas eu le temps de lire garde sa place)
     liste.sort((p, q) => poids(p) - poids(q));
     if (coup) max++;
     // 1. garder les places d'avant qui tiennent encore ; 2. replacer les autres ; un nom important sans place : un moins important
@@ -361,8 +366,9 @@ export function creerNoms(calque) {
     const reste = [];
     for (const n of liste) {
       if (n.vu && n.place && !n.saut && poses.length < max) {
+        // (montré : son trait peut croiser une flèche ou un éclat qui arrive ; il ne s'en va pas pour ça)
         const bn = boite(n, n.place, n.a), neuf = !vite && horloge - n.tPlace < PLACE;
-        if (!traverse(n, n.a, n.place.cote) && tient(bn, n.a, n.place.cote, poses, zones, neuf ? -SERRES : TOLERE, neuf ? 2 : 5, n.it.genre === 'choc')) { n.place.m = n.a.m; poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; }
+        if (!traverse(n, n.a, n.place.cote) && tient(bn, n.a, n.place.cote, poses, zones, neuf ? -SERRES : TOLERE, neuf ? 2 : 5, true)) { n.place.m = n.a.m; poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; }
       }
       reste.push(n);
     }
@@ -375,7 +381,7 @@ export function creerNoms(calque) {
       if (r) { poses.push(r); continue; }
       const autres = fort ? ceder(n, poses, zones, max) : null;
       if (autres) { poses = autres; continue; }
-      if (n.vu && n.place && !n.saut) { const bn = boite(n, n.place, n.a); if (tient(bn, n.a, n.place.cote, poses, zones, -SERRES, 2)) { poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; } }
+      if (n.vu && n.place && !n.saut) { const bn = boite(n, n.place, n.a); if (tient(bn, n.a, n.place.cote, poses, zones, -SERRES, 2, true)) { poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; } }
       n.refus = horloge;
     }
     // image arrêtée depuis un moment : une disposition nettement meilleure est adoptée, une fois (en marche, un nom ne bouge pas pour si peu)
@@ -423,6 +429,8 @@ export function creerNoms(calque) {
     poser,
     rects,
     /** Noms montrés (essais) : [{ cle, nom, bouge, place, trait }]. */
+    /** Noms demandés mais pas montrés, et pourquoi (essais). */
+    get manques() { return [...noms.values()].filter((n) => !n.vu && n.image === image).map((n) => `${n.txt} (${n.vues.length && n.vues.every((v) => !v?.ok) ? 'caché' : horloge - n.refus < 1 ? 'pas de place' : 'en trop, ou attend'}, prio ${(n.it.prio || 0).toFixed(2)})`); },
     /** Ce nom (sa clé) est-il montré ? */
     montre: (cle) => !!noms.get(cle)?.vu,
     /** Noms montrés, avec leur ancre et la pièce attendue (contrôle : coupe-visee.js). */
