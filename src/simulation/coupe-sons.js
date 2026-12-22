@@ -58,6 +58,9 @@ function etabli({ ctx, vers, bruit, t }, { h, d, a }, fini) {
 
 // ------------------------------------------------------------------ les sons
 // (toujours un médium entre 300 et 2000 Hz : un portable ou un projecteur ne rend pas les graves)
+// Force de tous les coups : un peu sous la porte de la clôture qui se ferme (sons.js), le plus fort des sons de manœuvre ;
+// on les entend bien, ils ne font sursauter personne en classe (mesuré à la sortie, compresseur compris).
+const FORCE = 0.68;
 export const SONS = {
   // acier sur acier : deux becs qui battent à 11 ms, une courte sonnerie, le tube qui répond
   clac(E) {
@@ -73,10 +76,10 @@ export const SONS = {
   },
   // masse d'acier qui se pose et s'arrête net : sourd et lourd, presque sans sonnerie
   toc(E) {
-    E.note(0, 104, 0.34, 0.052, { f2: 66, m: 0.004 });
+    E.note(0, 104, 0.3, 0.052, { f2: 66, m: 0.004 });
     E.note(0, 208, 0.25, 0.034, { f2: 150, m: 0.004 });
-    E.note(0, 415, 0.22, 0.024, { f2: 360 });
-    E.note(0, 640, 0.11, 0.017, { f2: 590 });
+    E.note(0, 415, 0.27, 0.025, { f2: 360 });
+    E.note(0, 640, 0.15, 0.018, { f2: 590 });
     E.note(0, 905, 0.04, 0.022);
     E.souffle(0, 'lowpass', 900, 0.7, 0.42, 0.01, { m: 0.003 });
     E.souffle(0.012, 'lowpass', 260, 0.7, 0.16, 0.05, { m: 0.012 });
@@ -101,7 +104,7 @@ export const SONS = {
   },
   // la bille force sa bague et passe : « pop », la note monte comme un bouchon qui saute ; un peu d'eau la suit
   pop(E) {
-    E.note(0, 250, 0.42, 0.024, { f2: 640, T: 0.05 });
+    E.note(0, 285, 0.42, 0.024, { f2: 780, T: 0.05 });
     E.note(0, 120, 0.17, 0.028, { f2: 82 });
     E.souffle(0, 'bandpass', 950, 0.9, 0.34, 0.007);
     E.souffle(0.02, 'bandpass', 1600, 0.8, 0.12, 0.045, { f2: 750, m: 0.03 });
@@ -142,20 +145,20 @@ export const SONS = {
 const COUPS_SONORES = {
   ensembles: [[0, 'clac']], // l'overshot accroche la tête
   forage: [[0, 'coup']],
-  roulements: [[0, 'siege']],
-  eau: [[0, 'eau']],
-  ecart: [[0, 'butee', { a: 0.7 }]],
+  roulements: [[0, 'coup', { a: 0.8 }]],
+  eau: [[0, 'caoutchouc', { a: 0.6, h: 1.12 }]], // l'eau bute sur l'épaulement posé : un coup mou, son bruit s'éteint
+  ecart: [[0, 'butee', { a: 0.7, h: 1.2 }]], // le contre-écrou resserré
   verrous: [[0, 'butee']], // la carotte pousse, ils retiennent
   appui: [[0, 'toc', { a: 0.7 }]], // l'épaulement porte
   plein: [[COUPS.ferme, 'caoutchouc']],
-  leve: [[COUPS.fond, 'toc', { a: 0.8 }]], // le tube s'appuie dans la couronne
+  leve: [[COUPS.fond, 'toc', { a: 0.85 }]], // le tube s'appuie dans la couronne, ressort écrasé
   casse: [[COUPS.casse, 'craque']],
-  descend: [[0, 'toc', { a: 0.7 }]],
+  descend: [[0, 'toc', { a: 0.6, h: 1.1 }]],
   accroche: [[COUPS.accroche, 'clac']],
   replie: [[COUPS.libre, 'clac', { a: 0.7, h: 1.12 }]], // rentrés : un clac plus léger
-  remonte: [[0, 'clac', { a: 0.6 }]],
-  surface: [[0, 'toc', { a: 0.7 }]],
-  pompe: [[0, 'eau']],
+  remonte: [[0, 'toc', { a: 0.7, h: 1.15 }]], // le tube plein quitte la bague d'appui
+  surface: [[0.668, 'clac', { a: 0.55, h: 0.88 }], [0.673, 'toc', { a: 0.55, h: 1.2 }]], // il sort des tiges ; le tube vide y entre
+  pompe: [[0, 'eau', { a: 1.4 }]], // l'eau pousse le tube vide
   arrive: [[COUPS.toc, 'toc']],
   pression: [[POSE.cede, 'pop']],
   verrouille: [[COUPS.clac, 'clac'], [COUPS.bute, 'butee']],
@@ -185,7 +188,7 @@ export function creerSonsCoupe(sons) {
     if (!S) return null;
     const [hm, dm] = LENT[marque] || LENT[''];
     vivants++;
-    (SONS[nom] || SONS.coup)(etabli(S, { a: a * alea(0.07), h: h * hm * alea(0.02), d: d * dm * alea(0.05) }, () => { vivants--; }));
+    (SONS[nom] || SONS.coup)(etabli(S, { a: FORCE * a * alea(0.07), h: h * hm * alea(0.02), d: d * dm * alea(0.05) }, () => { vivants--; }));
     return S.t;
   }
   function sonDe(chap, v) {
