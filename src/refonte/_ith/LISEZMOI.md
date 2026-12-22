@@ -48,3 +48,9 @@ polies, un peu de graisse, teinte et lustre légèrement différents d'une pièc
   plats et chanfreins n'en reçoivent plus. Phosphates (`olive`, `bruni`, `noir`) plus lisses, reflet net. Faces de bout (normale selon X) :
   stries concentriques autour de l'axe X de la pièce, donc construire une pièce tournée centrée sur y = z = 0. Brossage deux fois moins étiré.
 - `moletage(x0, x1, R, { n, prof, m })` : bande moletée en croix, pointes en vrai relief, nombre entier de rangs (pas de moiré).
+
+## Bouts des filets et des parois minces
+- `filet()` et `brin()` (fil, toron) ferment eux-mêmes leurs deux bouts jusque dans la matière : arrêter un filet au pied du chanfrein,
+  sur une âme au ras du fond de filet, jamais au-dessus du vide (on le verrait de dos).
+- `perce()` réduit ensemble les chanfreins du dehors et de l'alésage quand ils se croisent sur une paroi mince ; ailleurs, passer les deux
+  profils par `bouts(ext, int)`, sinon la face du bout regarde vers l'intérieur.
