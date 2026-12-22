@@ -12,7 +12,7 @@
 //     lieux    [{ c: [x, y, z], k: [1, 1, 1], r, t }] (m) : k pèse les axes (0 = plan ou droite) ;
 //              t : 0 joint sale (et rouillé), 1 plaque de boue séchée, 2 frotté par la main ou par une pièce
 import * as THREE from 'three';
-import { outil } from '../../models/patine-outils.js';
+import { outil, preparer } from '../../models/patine-outils.js';
 
 const N = 10;
 const PARS = /* glsl */`
@@ -67,7 +67,7 @@ if ( gl_FrontFacing ) {
   vec4 b1 = vNd( vQ * uVSens * fB ), b2 = vNd( vQ * uVSens * fB * 0.23 + 4.1 );
   float bro = ( ( b1.w - 0.5 ) * kB + ( b2.w - 0.5 ) * 0.7 ) * uVB.x;
   // Teinte : seconde couleur mêlée jusqu'au grain ; matité inégale.
-  float mb = smoothstep( 0.34, 0.66, n1 * 0.45 + n2 * 0.4 + n3 * 0.15 );
+  float mb = smoothstep( 0.24, 0.76, n1 * 0.28 + n2 * 0.42 + n3 * 0.3 );
   diffuseColor.rgb = mix( diffuseColor.rgb, uVCoul2, mb * uVA.w );
   diffuseColor.rgb *= 1.0 + bro * 0.5 + ( n3 - 0.5 ) * 0.22;
   roughnessFactor *= 1.0 + uVB.y * ( ( n1 - 0.5 ) * 0.9 + ( n2 - 0.5 ) * 0.9 + ( n3 - 0.5 ) * 0.5 ) + bro * 0.6;
@@ -112,12 +112,13 @@ if ( gl_FrontFacing ) {
   vec3 cT = uVTerre * ( 0.7 + 0.6 * n3 ) * ( 0.85 + 0.3 * n2 );
   diffuseColor.rgb = mix( diffuseColor.rgb, cT, po ); metalnessFactor *= 1.0 - po; roughnessFactor = mix( roughnessFactor, 0.95, po ); patCC *= 1.0 - min( 1.0, po * 1.5 );
   // Boue séchée : plaque au bord écaillé, craquelée, plus claire au milieu.
-  float cB = jB + ( n1 - 0.5 ) * 0.9 + ( n2 - 0.5 ) * 0.75;
-  float bo = smoothstep( 0.2, 0.25, cB ) * step( 0.001, jB );
-  float ha = smoothstep( -0.15, 0.25, cB ) * smoothstep( 0.0, 0.2, jB ) * ( 1.0 - bo ) * ( 0.4 + 0.6 * n3 );
-  float cr = 1.0 - smoothstep( 0.0, 0.035, abs( n2 - 0.5 ) );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uVBoue * 0.6, ha * 0.55 );
-  diffuseColor.rgb = mix( diffuseColor.rgb, uVBoue * ( 0.6 + 0.55 * n2 + 0.35 * n3 ) * ( 1.0 - 0.35 * cr ), bo * 0.93 );
+  float n4 = jB > 0.0 ? vF( vQ + 9.1, uVA.x * 2.6, vPx ) : 0.5;
+  float cB = jB * 1.15 + ( n4 - 0.5 ) * 1.15 + ( n2 - 0.5 ) * 0.7 + ( n3 - 0.5 ) * 0.22;
+  float bo = smoothstep( 0.4, 0.47, cB ) * step( 0.001, jB );
+  float ha = smoothstep( 0.0, 0.45, cB ) * smoothstep( 0.0, 0.35, jB ) * ( 1.0 - bo ) * ( 0.35 + 0.9 * n3 );
+  float cr = ( 1.0 - smoothstep( 0.0, 0.02, abs( n4 - 0.5 - 0.3 * ( n2 - 0.5 ) ) ) ) * 0.5 + 0.8 * ( 1.0 - smoothstep( 0.47, 0.56, cB ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uVBoue * 0.55, clamp( ha * 0.6, 0.0, 1.0 ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, uVBoue * ( 0.35 + 0.8 * n2 + 0.55 * n3 ) * ( 1.0 - 0.3 * cr ), bo * ( 0.72 + 0.26 * n2 ) );
   metalnessFactor *= 1.0 - bo; roughnessFactor = mix( roughnessFactor, 0.96, max( bo, ha ) ); patCC *= 1.0 - max( bo, ha );
   // Relief : grain et brossage (pente), éclats en creux.
   vec3 vG = ( g1.xyz + ( g2.xyz * vRot ) * 0.6 ) * uVA.y * kG * ( 1.0 + 1.6 * max( sa, bo ) ) + uVSens * b1.xyz * uVB.x * 0.05 * kB;
@@ -158,7 +159,7 @@ function attacher(m, p) {
 }
 const faites = new Set();
 export function vrai(nom, base, params, fini, reglages, v = {}) {
-  const m = outil(nom, base, params, fini, { tint: 0, large: 0, craie: 0, wave: 0, rough: 0.05, fine: 0, ...reglages }, { arete: 0, eclats: 0, eraflures: 0, poussiere: 0, crasse: 0 });
+  const m = outil(nom, base, params, fini, { tint: 0, large: 0, craie: 0, wave: 0, rough: 0.05, fine: 0, ...reglages }, { arete: 0, eclats: 0, eraflures: 0, poussiere: 0, crasse: 0, f: 0.02 });
   if (!faites.has(m)) { faites.add(m); attacher(m, { ...DEF, ...v }); m.needsUpdate = true; }
   return m;
 }
@@ -184,3 +185,39 @@ export function congeSoude(n, coin, { rides = 40, seg = 9, bombe = 0.16, graine 
     return out;
   });
 }
+
+/**
+ * La patine ne donne à un triangle que ses propres arêtes ; son voisin, dans la même face plane, l'ignore, d'où un bord en
+ * dents de scie. Ici, chaque triangle reçoit aussi la distance à l'arête de son voisin (même face, donc même mesure).
+ */
+function etendre(g) {
+  if (!g.attributes.aVif || g.userData.etendu) return;
+  g.userData.etendu = true;
+  const p = g.attributes.position.array, nv = p.length / 3, nt = nv / 3, ids = new Uint32Array(nv), vus = new Map();
+  for (let v = 0; v < nv; v++) {
+    const k = `${Math.round(p[v * 3] * 2e4)},${Math.round(p[v * 3 + 1] * 2e4)},${Math.round(p[v * 3 + 2] * 2e4)}`;
+    let id = vus.get(k); if (id === undefined) vus.set(k, (id = vus.size)); ids[v] = id;
+  }
+  const bords = new Map(), cle = (a, b) => (a < b ? a * 67108864 + b : b * 67108864 + a);
+  const bout = (t, k) => [t * 3 + ((k + 1) % 3), t * 3 + ((k + 2) % 3)];
+  for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) { const [a, b] = bout(t, k); if (ids[a] === ids[b]) continue; const c = cle(ids[a], ids[b]), l = bords.get(c); if (l) l.push(t * 3 + k); else bords.set(c, [t * 3 + k]); }
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), Q = new THREE.Vector3();
+  for (const nom of ['aVif', 'aCreux']) {
+    const d = g.attributes[nom].array, o = d.slice(), libre = (t, k) => o[t * 9 + k] < -8 && o[t * 9 + 3 + k] < -8 && o[t * 9 + 6 + k] < -8;
+    for (let t = 0; t < nt; t++) for (let k = 0; k < 3; k++) {
+      if (!libre(t, k)) continue;
+      const [a, b] = bout(t, k), l = bords.get(cle(ids[a], ids[b])); let mieux = Infinity;
+      for (const u3 of l || []) {
+        const u = Math.floor(u3 / 3); if (u === t) continue;
+        for (let m = 0; m < 3; m++) {
+          if (libre(u, m)) continue;
+          const [e, f] = bout(u, m); A.fromArray(p, e * 3); B.fromArray(p, f * 3).sub(A); const lon = B.length(); B.divideScalar(lon || 1);
+          const r = [0, 1, 2].map((j) => { Q.fromArray(p, (t * 3 + j) * 3).sub(A); return Q.addScaledVector(B, -Math.min(lon, Math.max(0, Q.dot(B)))).length(); }), som = r[0] + r[1] + r[2];
+          if (som < mieux) { mieux = som; for (let j = 0; j < 3; j++) d[(t * 3 + j) * 3 + k] = 1 - r[j] / 0.02; }
+        }
+      }
+    }
+  }
+}
+/** Page dont chaque pièce est préparée (arêtes, creux) au moment où elle est posée. */
+export const avecVrai = (builder) => (api, ...reste) => builder({ ...api, part: (ref, obj, ...r) => { preparer(obj); obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh) etendre(o.geometry); }); return api.part(ref, obj, ...r); } }, ...reste);

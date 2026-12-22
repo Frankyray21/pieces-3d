@@ -5,9 +5,8 @@
 // bague en acier nu. Repère en pouces : X le long de l'axe (0 au bout ouvert du tube), Y vers le haut (0 au bas de la
 // plaque), Z en travers ; le plan Z = 0 est celui de la coupe A-A.
 import * as THREE from 'three';
-import { avecPatine } from '../../models/patine-outils.js'; // matière seulement
 import { arc, grille, piece, rond, tour } from '../_serrage/formes.js';
-import { congeSoude, vrai } from '../_serrage/vrai.js';
+import { avecVrai, congeSoude, vrai } from '../_serrage/vrai.js';
 
 const PO = 0.0254, TAU = Math.PI * 2, AXE = 2;
 const TUBE = { od: 2.715, id: 2.375, l: 16.25 };
@@ -117,5 +116,5 @@ function P01(api) {
   return { view: { dir: [0.55, 0.4, 1], section: { axis: 'z', pos: 0.5 } } };
 }
 
-export default { P01: avecPatine(P01), P02: avecPatine(P02) };
+export default { P01: avecVrai(P01), P02: avecVrai(P02) };
 export const refonte = { date: '2026-12-22', sources: 'plans 15222420, 15222405 et 3760014504 de Machines Roger International' };
