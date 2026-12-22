@@ -108,6 +108,9 @@ const FRAG = /* glsl */`
   #else
     float bord = 2.0;
   #endif
+  // Sur une face ronde, un long triangle sur deux ne touche la rive que par sa pointe : la distance au bord y saute d'une facette à
+  // l'autre et dessine des dents. Les effets larges (encrassement, mains) n'y suivent donc que les plis.
+  float plat = 1.0 - smoothstep( 0.6, 2.0, length( fwidth( normalize( vPtN ) ) ) / max( px, 1e-5 ) );
   // Encombrement à 3,6 et 8,5 cm devant la face : zéro au milieu d'une tôle, un au fond d'un pli.
   vec3 V = ( P - uPtMin ) * uPtInv;
   vec4 v1 = texture( uPtVol, V + pN * uPtInv * 0.036 ), v2 = texture( uPtVol, V + pN * uPtInv * 0.085 );
@@ -147,7 +150,7 @@ const FRAG = /* glsl */`
 
   // Encrassement gras des vieilles peintures : film brun foncé, bord mangé par le grain ; il part des plis et du bas des faces.
   if ( uPtFin.z > 0.0 && nu < 0.5 ) {
-    float tr1 = texture( uPtBruit, vec3( s * 0.7 + t * 0.3, t * 6.0 + s, u * 6.0 ) + 0.63 ).b, pres = max( exp( - bord * 9.0 ) * step( bord, 0.9 ), creux );   // traînées dans l'axe, serrées vers les bords et les plis
+    float tr1 = texture( uPtBruit, vec3( s * 0.7 + t * 0.3, t * 6.0 + s, u * 6.0 ) + 0.63 ).b, pres = max( exp( - bord * 9.0 ) * step( bord, 0.9 ) * plat, creux );   // traînées dans l'axe, serrées vers les bords et les plis
     float en = tr1 * 0.24 + nM * 0.18 + nF * 0.24 + nL * 0.22 + nG * 0.12 + 0.26 * pres + 0.07 * smoothstep( 0.1, -0.8, pN.y );
     float ks = 0.86 - 0.3 * uPtFin.z, ke = smoothstep( ks - 0.1 - 0.1 * flou, ks + 0.08 + 0.1 * flou, en ) * face;
     col = mix( col, col * vec3( 0.36, 0.48, 0.46 ) + vec3( 0.011, 0.008, 0.0055 ) * ( 0.6 + 0.8 * nG ), 0.85 * ke ); ru = mix( ru, 0.5 + 0.3 * nF, ke ); ptVernis *= 1.0 - 0.75 * ke;
@@ -155,7 +158,7 @@ const FRAG = /* glsl */`
 
   // Mains, gants et frottements : traces sombres et mates le long des chants, au bord des trous ; la peinture reste dessous.
   if ( uPtC.w > 0.0 && nu < 0.5 ) {
-    float pr = exp( - bord * 22.0 ) * step( bord, 0.5 ), ma = ptT( 0.8 - 0.42 * pr - 0.05 * uPtC.w, 0.05 + 0.1 * flou, nM * 0.35 + nF * 0.4 + nL * 0.25 );
+    float pr = exp( - bord * 22.0 ) * step( bord, 0.5 ) * plat, ma = ptT( 0.8 - 0.42 * pr - 0.05 * uPtC.w, 0.05 + 0.1 * flou, nM * 0.35 + nF * 0.4 + nL * 0.25 );
     float tr = texture( uPtBruit, vec3( dot( P, vec3( 0.55, 0.75, 0.37 ) ) * 3.1, dot( P, vec3( -0.8, 0.36, 0.48 ) ) * 29.0, dot( P, vec3( 0.23, -0.56, 0.8 ) ) * 29.0 ) ).a;
     ma *= uPtC.w * ( 0.35 + 0.65 * ptT( 0.5, 0.12 + 0.3 * flou, tr * 0.7 + nG * 0.3 ) ) * face;
     col = mix( col, col * 0.46 + vec3( 0.012, 0.0095, 0.0075 ), clamp( ma, 0.0, 0.75 ) ); ru = mix( ru, 0.62, ma ); ptVernis *= 1.0 - 0.7 * ma;

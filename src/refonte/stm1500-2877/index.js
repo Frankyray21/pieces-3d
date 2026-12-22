@@ -66,7 +66,7 @@ const P002 = (api) => {
   place.boyaux.add(capuchon(place.console.an('EAU'), RAYON[16]));   // aucun boyau d'eau : émerillon non monté
   api.part('2', place.groupe.o, [0.9, 0, -0.6]);
   api.part('3', place.console.o, [0, 0, -0.5]);
-  api.part('4', teindre(plancher({ x0: -1.34, x1: 5.6, z0: -6.1, z1: 2.1, eau: 1, graine: 7 }), BOIS), [0, -0.3, 0]);
+  api.part('4', teindre(plancher({ x0: -2.6, x1: 5.6, z0: -6.1, z1: 2.1, eau: 1, graine: 7 }), BOIS), [0, -0.3, 0]);
   api.part('5', tigeEnPlace(POSE, M), [0, 0.5, 0]);
   api.part('6', tolePerforee(POSE, M.tole), [0, 0.4, 0]);
   const f = faisceau(POSE, place);
