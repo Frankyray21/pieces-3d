@@ -35,7 +35,7 @@ function crampons(n) {
 }
 const pneu = () => copie('pneu', () => {
   const d = [[0.262, -0.1], [0.29, -0.118], [0.318, -0.122], [0.33, -0.128], [0.37, -0.147], [0.402, -0.1535], [0.462, -0.1535], [0.5, -0.149], [0.52, -0.142], [RB - 0.003, -0.12], [RB, -0.08], [RB, 0]];
-  return fondre(tourne([...d, ...d.slice(0, -1).reverse().map(([r, z]) => [r, -z])], C.pneu, 'z', null, 72), crampons(21));
+  return fondre(tourne([...d, ...d.slice(0, -1).reverse().map(([r, z]) => [r, -z])], C.pneu, 'z', null, 56), crampons(21));
 });
 const jante = () => copie('jante', () => {
   // Jante noire : photos d'atelier de l'unité.

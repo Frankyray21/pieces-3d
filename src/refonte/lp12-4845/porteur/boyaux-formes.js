@@ -1,6 +1,6 @@
 // Formes des boyaux vers la tête : tube sur points calculés, gaine de textile plissée, liens.
 import { S, G, THREE, fondre } from '../commun.js';
-import { habille } from '../raccords.js';
+import { habille, gaine } from '../raccords.js';
 import { mat as matiere, withFinish } from '../../../viewer/materials.js';
 
 const V3 = THREE.Vector3, Y = new V3(0, 1, 0);
@@ -17,41 +17,20 @@ const matGaine = () => (MG ||= (() => {
 })());
 const matLien = () => (MB ||= Object.assign(new THREE.MeshStandardMaterial({ color: 0x191919, metalness: 0, roughness: 0.5 }), { name: 'lienPlastique' }));
 
-/** Ajoute un anneau dans les coudes marqués, sur la courbe qui passe par les points voisins. */
-function affiner(P0, r, an = 0.24) {
-  const P = [P0[0]], n = P0.length, T = P0.map((p, i) => { const a = P0[Math.max(0, i - 1)], b = P0[Math.min(n - 1, i + 1)], u = p.clone().sub(a), v = b.clone().sub(p), lu = u.length() || 1, lv = v.length() || 1; return i && i < n - 1 ? u.multiplyScalar(lv / lu).add(v.multiplyScalar(lu / lv)).normalize() : b.clone().sub(a).normalize(); });
-  for (let i = 1; i < n; i++) {
-    const l = P0[i].distanceTo(P0[i - 1]), a = T[i].angleTo(T[i - 1]), k = Math.min(5, Math.max(1, Math.ceil(a / an)), Math.max(1, Math.floor(l / (0.5 * r))));
-    for (let j = 1; j < k; j++) { const t = j / k, t2 = t * t, t3 = t2 * t; P.push(P0[i - 1].clone().multiplyScalar(2 * t3 - 3 * t2 + 1).addScaledVector(T[i - 1], (t3 - 2 * t2 + t) * l).addScaledVector(P0[i], 3 * t2 - 2 * t3).addScaledVector(T[i], (t3 - t2) * l)); }
-    P.push(P0[i]);
-  }
-  return P;
-}
 /** Repère qui suit l'axe sans tourner. */
 export function reperes(A) { let u = null; const n = A.length; return A.map((p, i) => { const t = A[Math.min(n - 1, i + 1)].clone().sub(A[Math.max(0, i - 1)]).normalize(); u ||= Math.abs(t.y) > 0.9 ? new V3(1, 0, 0) : Y.clone(); u = u.clone().addScaledVector(t, -u.dot(t)).normalize(); return { p, t, u, w: t.clone().cross(u) }; }); }
 function maillage(pos, nor, I, uv, mat) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(I); g.userData.edgeAngle = 70;
   const m = new THREE.Mesh(g, mat); m.userData.noEdges = true; return m;
 }
-/** Retire les anneaux inutiles des bouts droits (moins de 5° cumulés, 14 rayons au plus). */
-function degraisser(P, r) {
-  if (P.length < 4) return P; const o = [P[0]], d = (a, b) => b.clone().sub(a).normalize(); let t = d(P[0], P[1]), k = 0;
-  for (let i = 1; i < P.length - 1; i++) { const u = d(P[i], P[i + 1]); if (u.dot(t) < 0.9962 || P[i + 1].distanceTo(P[k]) > 14 * r) { o.push(P[i]); k = i; t = u; } }
-  o.push(P[P.length - 1]); return o;
-}
-/** Boyau ouvert à ses deux bouts (les douilles les ferment). */
-export function tube(P0, r) {
-  const F = reperes(affiner(degraisser(P0, r), r)), seg = r > 0.0125 ? 10 : 7, pos = [], nor = [], I = [];
-  F.forEach(({ p, u, w }, i) => { for (let j = 0; j < seg; j++) { const a = (j / seg) * 2 * Math.PI, k = u.clone().multiplyScalar(Math.cos(a)).addScaledVector(w, Math.sin(a)); pos.push(p.x + k.x * r, p.y + k.y * r, p.z + k.z * r); nor.push(k.x, k.y, k.z); }
-    if (i) for (let j = 0; j < seg; j++) { const a = (i - 1) * seg + j, b = (i - 1) * seg + ((j + 1) % seg), c = a + seg, d = b + seg; I.push(a, b, c, c, b, d); } });
-  return maillage(pos, nor, I, null, matiere('hose'));
-}
+/** Boyau ouvert à ses deux bouts (les douilles les ferment) : anneaux selon la courbure (raccords.js). */
+export const tube = (P0, r) => gaine(P0, r, 'hose', { radial: r > 0.0125 ? 10 : 7, leger: true });
 /**
  * Couette : gaine de textile passée sur les boyaux (photos au front). Elle est trop longue : elle se tasse en plis de travers,
  * inégaux, plus serrés au creux des coudes ; un lien de plastique la ferme à chaque bout. Jamais plus grosse que r + ep.
  */
 export function gaineTressee(A, r, ep) {
-  const c = new THREE.CatmullRomCurve3(A, false, 'centripetal'), L = c.getLength(), n = Math.round(L / 0.0095), F = reperes(c.getSpacedPoints(n)), seg = 26, M = seg + 1, pos = [], uv = [], I = [];
+  const c = new THREE.CatmullRomCurve3(A, false, 'centripetal'), L = c.getLength(), n = Math.round(L / 0.0112), F = reperes(c.getSpacedPoints(n)), seg = 24, M = seg + 1, pos = [], uv = [], I = [];
   let g0 = 4845; const hasard = () => { g0 = (g0 * 16807) % 2147483647; return g0 / 2147483647; };
   // Plis : place, penché (amplitude et sens), hauteur, largeur ; certains ne font qu'une partie du tour.
   const plis = []; for (let x = 0.03; x < L - 0.03; x += 0.02 + 0.036 * hasard() ** 1.4) plis.push({ x, k: 0.005 + 0.02 * hasard(), f: 6.28 * hasard(), h: 0.0035 + 0.0055 * hasard(), l: 0.007 + 0.009 * hasard(), part: hasard() < 0.45 ? 0.35 + 0.65 * hasard() : 0, o: 6.28 * hasard() });

@@ -21,9 +21,9 @@ const support = () => fondre(
   T(S.box(0.05, 0.022, 0.003, 'zinc', { r: 0.001 }), [0, 0.1565, 0.1], [0.02 - PI / 2, 0, 0]),
 );
 /** Arbre-moyeu : plateau de roue à dix goujons, tourillons et cannelures. */
-const arbre = () => fondre(
+const arbre = (leger) => fondre(
   Rz([[0, 0.262], [0.004, 0.262], [0.006, 0.2645], [0.012, 0.2645], [0.0135, 0.266], [0.083, 0.266], [0.085, 0.271], [0.088, 0.271], [0.09, 0.262], [0.096, 0.262], [0.148, 0.262], [0.15, 0.26], [0.15, 0.238], [0.148, 0.236], [0.122, 0.234], [0.115, 0.222], [0.115, 0.205], [0.084, 0.2], [0.084, 0.142], [0.066, 0.12], [0.0655, 0.0], [0.055, -0.004], [0.055, -0.008], [0, -0.008]], F(), 38),
-  T(S.gear(0.046, 0.051, 30, 0.028, 'steel', { axis: 'z' }), [0, 0, -0.021]),
+  ...(leger ? [] : [T(S.gear(0.046, 0.051, 30, 0.028, 'steel', { axis: 'z' }), [0, 0, -0.021])]),   // cannelures dans le moteur
 );
 /** Roulement à rouleaux coniques : cuvette, cône, rouleaux, cage. s : sens du cône. */
 function roulement(ro, ri, z0, z1, n, s) {
@@ -134,7 +134,7 @@ const sections = {
   P125: blocCylindres(true), P135: blocCylindres(false),
   P127: (api, o = {}) => {
     api.part('1005', support(), [0, 0, -0.14]);
-    api.part('1105', arbre(), [0, 0, 0.14]);
+    api.part('1105', arbre(o.leger), [0, 0, 0.14]);
     if (o.leger) { api.part('9150', goujons()); return {}; }
     api.part('1205', roulement(0.119, 0.084, 0.145, 0.191, 24, 1), [0, 0, 0.02]);
     api.part('1305', roulement(0.104, 0.0655, 0.005, 0.045, 22, -1), [0, 0, -0.3]);

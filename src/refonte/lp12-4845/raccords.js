@@ -18,7 +18,7 @@ export function gaine(points, r, mat = 'hose', { radial = r > 0.0125 ? 12 : 9, l
   F.push(c.getPoint(1));
   // Pointes de courbure entre deux points du tracé : adoucies (déplacement de l'ordre du millimètre), bouts intacts.
   for (let k = 0; k < 6; k++) { const Q = F.map((p, i) => (i < 3 || i > F.length - 4 ? p : p.clone().multiplyScalar(0.5).addScaledVector(F[i - 1], 0.25).addScaledVector(F[i + 1], 0.25))); Q.forEach((q, i) => { F[i] = q; }); }
-  const m = F.length, T = F.map((_, i) => F[Math.min(m - 1, i + 1)].clone().sub(F[Math.max(0, i - 1)]).normalize()), seuil = Math.cos(leger ? 0.21 : 0.155), garde = [0];
+  const m = F.length, T = F.map((_, i) => F[Math.min(m - 1, i + 1)].clone().sub(F[Math.max(0, i - 1)]).normalize()), seuil = Math.cos(leger ? 0.24 : 0.155), garde = [0];
   let dernier = 0, long = 0;
   for (let i = 1; i < m - 1; i++) { long += F[i].distanceTo(F[i - 1]); const w0 = T[i + 1].dot(T[dernier]); if (w0 < seuil || long > 14 * r || Math.sqrt(Math.max(0, 2 - 2 * w0)) * long > 0.55 * r) { garde.push(i); dernier = i; long = 0; } }
   garde.push(m - 1);

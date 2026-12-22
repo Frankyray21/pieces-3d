@@ -34,9 +34,11 @@ function tete(api, r, pose, { m, leger }) {
   for (const [y, z] of cour(18, 0.129, 0)) p(r.ressort, G(T(S.spring(0.0155, 0.0033, 0.127, 9, N.usine, { axis: 'x', perTurn: 12, radial: 5 }), [0.162, y, z])), [0.1, 0, 0]);
 }
 
+/** Collets du corps (dessin P022 : deux bourrelets de part et d'autre du fût), chanfreinés : ils prennent la lumière. */
 /** Corps percé de 18 logements de ressorts : couronne extrudée (fermée dans les vues d'ensemble). */
-const barillet = (x0, x1, m, leger) => leger ? bague(0.106, 0.1535, x0, x1, m)
-  : tx(arc(0, 0, 0.1535, 0, 350, 35), x1 - x0, m, { x: (x0 + x1) / 2, trous: [arc(0, 0, 0.1058, 0, 340, 17), ...cour(18, 0.129, 0).map(([y, z]) => [z, y, 0.0205])] });
+const collet = (x0, x1, m) => [x0, x1 - 0.017].map((a) => tour([[0.1505, a], [0.1532, a], [0.1548, a + 0.0016], [0.1548, a + 0.0154], [0.1532, a + 0.017], [0.1505, a + 0.017], [0.1505, a]], m));
+const barillet = (x0, x1, m, leger) => leger ? fondre(bague(0.106, 0.1515, x0, x1, m), ...collet(x0, x1, m))
+  : fondre(...collet(x0, x1, m), tx(arc(0, 0, 0.1515, 0, 350, 35), x1 - x0, m, { x: (x0 + x1) / 2, trous: [arc(0, 0, 0.1058, 0, 340, 17), ...cour(18, 0.129, 0).map(([y, z]) => [z, y, 0.0205])] }));
 
 export function P022(api, o = {}) { return allege(o.leger, () => P022x(api, o)); }
 function P022x(api, { rouge = false, leger = false } = {}) {
