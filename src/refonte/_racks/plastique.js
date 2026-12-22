@@ -59,7 +59,9 @@ export const rect = (L, P) => [[-L / 2, -P / 2], [L / 2, -P / 2], [L / 2, P / 2]
  */
 export function peau(lignes, { ferme = true, ton = null, pli = 0.6, inverse = false, u0 = 0 } = {}) {
   const N = lignes[0].pts.length, M = ferme ? N + 1 : N, pos = [], uv = [], col = [], idx = [];
-  let ref = lignes[0].pts, l = [0];
+  let l = [0];
+  const longueur = (q) => q.reduce((t, b, i) => { const c = q[(i || q.length) - 1]; return t + Math.hypot(b[0] - c[0], b[1] - c[1], b[2] - c[2]); }, 0);
+  const ref = lignes.reduce((m, { pts }) => { const t = longueur(pts); return t > m[0] ? [t, pts] : m; }, [0, lignes[0].pts])[1]; // la plus longue ligne donne u
   for (let i = 1; i < M; i++) { const a = ref[i - 1], b = ref[i % N]; l.push(l[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])); }
   const tot = l[M - 1] || 1;
   lignes.forEach(({ pts, v }, j) => {
@@ -106,7 +108,7 @@ export function tour(profil, { seg = 96, dr = null, ton = null, pli = 0.6, u0 = 
   return peau(profil.map(([r, y, vv], k) => ({
     v: vv ?? v[k] / L,
     pts: Array.from({ length: seg }, (_, i) => { const a = (-i / seg) * Math.PI * 2, d = dr ? dr(a, k, r, y) : [0, 0], R = Math.max(0, r + d[0]); return [R * Math.sin(a), y + d[1], R * Math.cos(a)]; }),
-  })), { ton: ton && ((p, i, j) => ton(p, (-i / seg) * Math.PI * 2, j)), pli, inverse: true, u0 });
+  })), { ton: ton && ((p, i, j) => ton(p, (-i / seg) * Math.PI * 2, j)), pli, u0 });
 }
 
 /** Arrondit un profil [r, y, rayon?] : les points donnés avec un rayon deviennent des congés de n segments. */
