@@ -1,6 +1,7 @@
 // P03 : manipulateur de tiges RHS, dans le repère de la glissière (s = X depuis le flasque avant, axe du forage à Y = Z = 0).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
+import { prise, prisePosee, male, presseEtoupe } from './boyaux.js';
 import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, boyau, fil, chute, gaineSpirale, raccord, collier, plaqueMain, plaqueLevage, traits, texte } from './base.js';
 
 const { at, group, box, cyl } = S;
@@ -258,7 +259,10 @@ export default function P03(api, opts = {}) {
   const inv = T.clone(), mond = (p) => V3(p).applyMatrix4(inv), dmond = (d) => V3(d).transformDirection(inv), of = { g: pes.toArray() };
   const depart = [2.0, YB - 0.24, ZB + 0.076], sup = new THREE.Group();
   const pb = [0, 1].map((i) => raccord(sup, [1.945 + i * 0.045, YB - 0.245, ZB + 0.075], [0, 0, 1], 0.024, [1, 0.1, 0.4]));
-    const arrivee = [0, 1].map((i) => raccord(sup, [1.93 + i * 0.05, YB - 0.34, ZB - 0.005], [0, -1, 0], 0.028)), entreeFil = raccord(sup, [1.885, YB - 0.34, ZB + 0.03], [0, -1, 0], 0.016);
+  // dessous du support : raccords mâles des flexibles de la foreuse et presse-étoupe du câble (P17)
+  const bas = [0, 1].map((i) => male(prise([1.93 + i * 0.05, YB - 0.34, ZB - 0.005], [0, -1, 0]), 0.0125)), pf = presseEtoupe(prise([1.885, YB - 0.34, ZB + 0.03], [0, -1, 0]), 0.0075);
+  sup.add(...bas.map((m) => m.objet), pf.objet);
+  const arrivee = bas.map((m) => m.q), entreeFil = { p: pf.p, d: pf.d };
   const arr = [[2.27, -0.29, 0.735], [2.27, -0.25, 0.72]];
   hf.add(sup);
   arr.forEach((q, i) => { const r = raccord(h, [2.302, q[1], q[2] - 0.03], [-1, 0, 0], 0.022); arr[i] = r; });
@@ -270,5 +274,5 @@ export default function P03(api, opts = {}) {
   if (!opts.sansTige) api.part('T', fondre(tigeN(1.255)), [0.2, 0.1, -0.5]);
 
   // arrivée des flexibles de la foreuse au support (P17)
-  return { view: { dir: [0.75, 0.75, 1.15], anchors: { arrivee, cable: entreeFil, dir: [0, -1, 0], ge: co.userData.ge } } };
+  return { view: { dir: [0.75, 0.75, 1.15], anchors: { arrivee, cable: entreeFil, ge: co.userData.ge } } };
 }

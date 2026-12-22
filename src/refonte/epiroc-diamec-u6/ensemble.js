@@ -2,13 +2,15 @@
 // puissance du côté droit (zone A de la figure 4.1.1), commandes du côté gauche, hors de la zone de danger (5.1).
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { M, V3, fondre, boyau, fil, gaineSpirale, collier } from './base.js';
-import { liaisonRHS } from './foreuse.js';
+import { M, V3, fondre } from './base.js';
+import { liaisonRHS, CAPOT } from './foreuse.js';
+import { monter, presseEtoupe, filer, portee, pont, toron, gaineSpiralee, semis } from './boyaux.js';
+import { gaine } from '../_commun/raccords.js';
 
 const PU = [1.72, 0, -1.72], TB = [1.55, 0, 1.75], BM = [-1.6, 0, 1.45];
 
 export default function P01(api) {
-  const f = api.sub('P02', { pose: 'plat', sansRHS: true }), { capot: C, R } = f.userData.view.anchors;
+  const f = api.sub('P02', { pose: 'plat', sansRHS: true }), { R } = f.userData.view.anchors;
   const h = api.sub('P03', {}), anc = h.userData.view.anchors;
   h.applyMatrix4(R.glissiere);
   const pu = api.sub('P04'); pu.position.set(...PU);
@@ -21,23 +23,22 @@ export default function P01(api) {
   api.part('5', bm, [-0.4, 0, 0.6]);
 
   const g = new THREE.Group();
-  const p = Object.fromEntries(pu.userData.view.anchors.ports.map((q) => [q.k, { p: V3(q.p).add(V3(PU)), d: q.d }]));
-  // faisceau principal : sort de la cloison, tombe au sol, passe sur la lisse du patin et monte au capot des vannes
-  const E1 = V3([0.47, 0.12, -1.42]), E2 = V3([0.29, 0.36, -0.385]), d1 = V3([-1, -0.35, 0.05]), d2 = V3([1, -0.28, -0.12]);
-  // (gaine raide : grands rayons ; tracé posé au sol puis sur la lisse, sans boucle libre)
-  const tronc = [E1, [0.34, 0.075, -1.415], [0.215, 0.055, -1.33], [0.165, 0.055, -1.18], [0.195, 0.057, -1.02], [0.27, 0.075, -0.87], [0.35, 0.125, -0.74], [0.415, 0.2, -0.62], [0.455, 0.255, -0.52], [0.44, 0.31, -0.425], [0.375, 0.345, -0.39], E2];
-  g.add(gaineSpirale(tronc, 0.053, M.gaine, 0.06));
-  const lies = [['P1', 0, 0.019], ['T', 1, 0.019], ['LS', 2, 0.008], ['eau1', null, 0.0125]];
-  lies.forEach(([k, i, r], n) => {
-    const a = n * 1.57 + 0.6, o = V3([0, Math.cos(a) * 0.022, Math.sin(a) * 0.022]);
-    g.add(boyau(p[k].p, [-1, 0, 0], E1.clone().add(o), d1.clone().negate(), r, { mou: 0.1, sol: 0 }));
-    const q = i == null ? V3([-0.008 + 0.018, 0.29, -0.36]) : V3(C[i].p);
-    g.add(boyau(E2.clone().add(o), d2.clone().negate(), q, [1, 0, 0], r, { mou: 0.12, sol: 0.2 }));
+  // faisceau principal, sous gaine jaune : pression, retour, commande de cylindrée, eau et câble, chacun d'un seul tenant de la
+  // cloison du groupe à la plaque du capot ; il tombe au sol, contourne la lisse du patin par le côté droit et remonte.
+  const P = Object.fromEntries(Object.entries(pu.userData.view.anchors.ports).map(([k, q]) => [k, { p: V3(q.p).add(V3(PU)), d: V3(q.d) }]));
+  const dC = V3([0, -0.6, -0.8]), brins = [['P1', 0.019, 'P1'], ['T', 0.019, 'T'], ['LS', 0.007, 'LS'], ['eau', 0.0125, 'eau1']].map(([c, r, k]) => ({ r, a: monter(CAPOT[c], r, { vers: dC }), b: monter(P[k], r, { adapt: false }) }));
+  const pe = presseEtoupe(CAPOT.cablePU, 0.01), ca = { p: V3([0.104, 0.327, -0.64]), d: dC };
+  brins.push({ r: 0.01, a: ca, b: P.cable });
+  const axe = portee({ p: [0.075, 0.4164, -0.6948], d: dC }, { p: [0.77, 0.42, -1.46], d: [-1, 0, 0] }, 0.024, { courbe: 9, mou: 1.02, sol: 0.024, via: [[0.13, 0.16, -0.88], [0.18, 0.055, -1.06], [0.3, 0.05, -1.27], [0.46, 0.1, -1.4], [0.62, 0.3, -1.455]] });
+  const T = toron(semis(axe, 0.024), brins, { t0: 0.2, t1: 0.78 });
+  g.add(gaineSpiralee(T.coeur, T.R, M.gaine, { pas: 0.04 }));
+  brins.forEach((q, i) => {
+    g.add(gaine(i < 4 ? T.lignes[i] : [...pont(pe, { p: ca.p, d: dC.clone().negate() }, 0.02, 0.45), ...T.lignes[i].slice(1)], q.r, i < 4 ? 'hose' : 'rubber'));
+    if (q.a.objet) g.add(q.a.objet); if (q.b.objet) g.add(q.b.objet);
   });
-  g.add(fil([PU[0] - 0.79, 0.25, PU[2] + 0.12], [-1, 0, 0], E1.clone().add(V3([0, -0.03, 0.01])), d1.clone().negate(), 0.01, { mou: 0.1, sol: 0 }));
-  g.add(collier(E1, d1, 0.05, 'plastic'), collier(E2, d2, 0.05, 'plastic'));
+  g.add(pe.objet);
   // flexibles et câble du manipulateur
-  g.add(liaisonRHS(R, C, anc));
+  g.add(liaisonRHS(R, anc));
   // câble du tableau de bord : surplus lové au sol, puis sous la glissière jusqu'au capot
   tb.updateMatrix(); bm.updateMatrix();
   const cT = V3(tb.userData.view.anchors.cable).applyMatrix4(tb.matrix), cB = V3(bm.userData.view.anchors.cable).applyMatrix4(bm.matrix);

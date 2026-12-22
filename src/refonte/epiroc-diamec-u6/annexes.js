@@ -1,7 +1,8 @@
 // P04 groupe de puissance PU6E, P05 tableau de bord RCS, P06 commande à deux mains et pédale. Posés à y = 0, centrés.
 import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
-import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, boyau, fil, raccord, traits, arretUrgence } from './base.js';
+import { M, V3, fondre, arrondi, toleXY, toleZY, oblong, rect, vis, tubeRectX, boyau, fil, traits, arretUrgence } from './base.js';
+import { prise, male, presseEtoupe } from './boyaux.js';
 
 const { at, group, box, cyl } = S;
 const J = M.jaune, G = M.gris, P = M.grisPale;
@@ -124,17 +125,16 @@ function moteurE() {
   g.add(vis([[-0.24, -0.17], [0.24, -0.17], [-0.24, 0.22], [0.24, 0.22]].map(([z, d]) => [0.751, y + d, z]), 0.012, 'x'), box(0.05, 0.13, 0.03, G, { r: 0.003, pos: [0.76, 0.5, -0.32] }));
   return fondre(g);
 }
-/** Raccordement de cloison ; renvoie les bouts des coupleurs (userData.ports) : P1, T, LS, WD, CI, CO, eau. */
-export const PORTS_PU = [];
+/** Raccordement de cloison : raccords mâles (userData.ports[k] : prise à visser avec adapt : false) et presse-étoupe du câble. */
 function cloison() {
-  const g = new THREE.Group(), x = -0.86, z = 0.27, ports = [];
+  const g = new THREE.Group(), x = -0.86, z = 0.27, ports = {};
   g.add(toleZY(rect(-0.075, -0.2, 0.075, 0.2).map(([a, b]) => [z + a, 0.4 + b, 0.006]), 0.01, 'galva', { x, trous: [[z - 0.06, 0.585, 0.006], [z + 0.06, 0.585, 0.006]] }), box(0.09, 0.03, 0.03, G, { pos: [x + 0.045, 0.59, z] }), box(0.09, 0.03, 0.03, G, { pos: [x + 0.045, 0.21, z] }), vis([[x - 0.005, 0.585, z - 0.06], [x - 0.005, 0.585, z + 0.06], [x - 0.005, 0.215, z - 0.06], [x - 0.005, 0.215, z + 0.06]], 0.012, '-x'));
-  for (const [y, dz, d, k] of [[0.53, -0.035, 0.05, 'P1'], [0.45, -0.035, 0.05, 'T'], [0.53, 0.035, 0.026, 'LS'], [0.47, 0.035, 0.026, 'WD'], [0.37, -0.038, 0.036, 'CI'], [0.37, 0.03, 0.036, 'CO'], [0.29, -0.035, 0.036, 'eau1'], [0.29, 0.03, 0.036, 'eau2']]) {
-    const p = raccord(g, [x - 0.005, y, z + dz], [-1, 0, 0], d);
-    ports.push({ k, p, d });
-    g.add(box(0.001, 0.008, 0.022, M.encre, { pos: [x - 0.0056, y + d * 0.62 + 0.006, z + dz] }));
-    if (k === 'CI' || k === 'CO' || k === 'eau2' || k === 'WD') g.add(cyl(d * 0.6, d * 0.5, 'plastic', { axis: 'x', pos: [p.x + d * 0.05, p.y, p.z], seg: 20 }));
+  // WD, CI, CO et la seconde prise d'eau ne servent pas ici : bouchonnés
+  for (const [y, dz, r, k, libre] of [[0.53, -0.035, 0.019, 'P1'], [0.45, -0.035, 0.019, 'T'], [0.53, 0.035, 0.007, 'LS'], [0.47, 0.035, 0.009, 'WD', 1], [0.37, -0.038, 0.0125, 'CI', 1], [0.37, 0.03, 0.0125, 'CO', 1], [0.29, -0.035, 0.0125, 'eau1'], [0.29, 0.03, 0.0125, 'eau2', 1]]) {
+    const m = male(prise([x - 0.005, y, z + dz], [-1, 0, 0]), r, { bouchon: !!libre });
+    g.add(m.objet, box(0.001, 0.008, 0.022, M.encre, { pos: [x - 0.0056, y + r * 1.4 + 0.009, z + dz] })); ports[k] = m.q;
   }
+  const pe = presseEtoupe(prise([x - 0.005, 0.237, z], [-1, 0, 0]), 0.01); g.add(pe.objet); ports.cable = { p: pe.p, d: pe.d };
   const f = fondre(g); f.userData.ports = ports; return f;
 }
 export function P04(api) {
