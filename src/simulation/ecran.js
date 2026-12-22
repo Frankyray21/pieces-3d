@@ -412,6 +412,7 @@ function monter(app, id, options, relancer) {
   function aller(i) {
     if (!reprise) return;
     m.allerEtape(i);
+    coupe?.sauter?.(); // (l'eau de la coupe : d'un coup elle aussi)
     if (repete !== null) repete = m.etape;
     enAttente = false;
     majLecture();
