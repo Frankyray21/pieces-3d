@@ -1571,8 +1571,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   let travailOuverture = null, ouverture = null, dessinable = false; // ouverture : promesse, la carte graphique est prête
   function preparerOuverture() {
     const avis = document.createElement('p');
+    avis.className = 'sm-prepare'; // (la mini-carte, pas encore calculée, reste cachée dessous : coupe-orientation.css)
     avis.setAttribute('role', 'status');
-    avis.style.cssText = 'position:absolute;inset:0;margin:0;display:grid;place-content:center;text-align:center;color:#e9eef4;font-weight:600;pointer-events:none';
     avis.textContent = 'Préparation de la coupe…';
     vue.append(avis);
     travailOuverture = { arreter() { this.fin = true; } };
@@ -1582,7 +1582,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (parti || travailOuverture.fin) return;
       parti = true;
       travailOuverture = etaler(demarrer(), { ms: 12, attente: 30 });
-      travailOuverture.promesse.then(prete, (err) => { console.error(err); if (!renderer) travailOuverture = null; }).finally(() => avis.remove()); // (raté : le prochain clic réessaie)
+      travailOuverture.promesse.then(prete, (err) => { console.error(err); if (!renderer) travailOuverture = null; }).finally(() => requestAnimationFrame(() => requestAnimationFrame(() => avis.remove()))); // (raté : le prochain clic réessaie ; enlevé une fois la première image faite)
     };
     requestAnimationFrame(() => setTimeout(partir, 0)); setTimeout(partir, 250); // (onglet caché : pas d'image, on part quand même)
   }
