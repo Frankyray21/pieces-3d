@@ -11,18 +11,19 @@ import B from '../../du311/index.js';
 import { surfaces } from './voxels.mjs';
 import { toutesPrises } from './montage.js';
 import { prisesTe14 } from './chassis.js';
-import { LIENS, TES, RB } from './liens.js';
+import { LIENS, MAT, TES, RB } from './liens.js';
 import { bout, te } from './reseau.js';
-import { JOINTS } from '../avance-tvk/reseau.js';
-import { cloison } from '../mat-tvk/commun.js';
-import { monterAvant } from './machine.js';
+import { toutes } from '../avance-tvk/reseau.js';
+import { monterAvant, passages } from './machine.js';
 
 const t0 = Date.now(), dire = (...a) => console.log(((Date.now() - t0) / 1000).toFixed(1).padStart(5), ...a), V3 = THREE.Vector3;
 const V = (a) => (a.isVector3 ? a.clone() : new V3(...a)), f4 = (v) => Math.round(v * 1e4) / 1e4;
-const m = buildProcedural(B, 'P010', { ensemble: true, sansBoyaux: true, lev: 0 }); m.root.updateMatrixWorld(true);
-const vieux = []; m.root.traverse((o) => { if (o.userData.partRef === '46' && o.parent?.userData.assemblyId === 'P032') vieux.push(o); }); vieux.forEach((o) => o.clear());
+const m = buildProcedural(B, 'P010', { ensemble: true, sansBoyaux: true, cloisons: true, lev: 0, brut: true }); m.root.updateMatrixWorld(true);
+m.root.traverse((o) => { if (o.userData.assemblyId === 'P032') for (const p of o.userData.parts) if (['46', '20', '21'].includes(p.userData.partRef)) (p.userData.parts || [p]).forEach((x) => x.clear()); });
 const P = toutesPrises(m.root); for (const [k, q] of Object.entries(prisesTe14())) P[k] = { p: V(q.p), d: V(q.d), male: true };
-const pose = V(monterAvant.pose); JOINTS.forEach((p, i) => { const j = cloison(p, [1, 0, 0], 6, 0.0064, { e: true }); P[`j${i + 1}`] = { p: V(j.derriere.p).add(pose), d: V(j.derriere.d), male: true }; });
+const pose = V(monterAvant.pose), { cloisons, joints } = passages(), ml = (q) => ({ p: V(q.p), d: V(q.d), male: true });
+cloisons.forEach((c, i) => { P[`c${i + 1}`] = ml(c.devant); P[`m${i + 1}`] = ml(c.derriere); }); joints.forEach((c, i) => { P[`k${i + 1}`] = ml(c.devant); P[`j${i + 1}`] = ml(c.derriere); });
+for (const [b] of MAT) { const q = toutes()[b]; P[b] = { p: V(q.p).add(pose), d: V(q.d), male: !/^P162/.test(b) }; }
 // --------------------------------------------------------------- volumes
 const PAS = 0.02, X0 = -3.7, Y0 = 0, Z0 = -1.24, NX = 335, NY = 145, NZ = 124, N = NX * NY * NZ, SX = NY * NZ, SY = NZ;
 const idx = (x, y, z) => { const i = Math.floor((x - X0) / PAS), j = Math.floor((y - Y0) / PAS), k = Math.floor((z - Z0) / PAS); return i < 0 || j < 0 || k < 0 || i >= NX || j >= NY || k >= NZ ? -1 : i * SX + j * SY + k; };
@@ -35,15 +36,18 @@ const proche = new Int32Array(N).fill(-1), D = new Float32Array(N).fill(9);
 { const file = []; for (let s = 0; s < S.length; s += 3) { const c = idx(S[s], S[s + 1], S[s + 2]); if (c < 0) continue; const d = Math.hypot(S[s] - cx(c), S[s + 1] - cy(c), S[s + 2] - cz(c)); if (d < D[c]) { if (proche[c] < 0) file.push(c); D[c] = d; proche[c] = s; } }
   for (let h = 0; h < file.length; h++) { const c = file[h]; if (D[c] > 0.14) continue; const x = cx(c), y = cy(c), z = cz(c), s = proche[c];
     for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let e = -1; e <= 1; e++) { if (!a && !b && !e) continue; const n = idx(x + a * PAS, y + b * PAS, z + e * PAS); if (n < 0) continue; const d = Math.hypot(S[s] - cx(n), S[s + 1] - cy(n), S[s + 2] - cz(n)); if (d < D[n] - 1e-6) { D[n] = d; proche[n] = s; file.push(n); } } } }
+// tous les points de surface, rangés par cellule : distance exacte pour le dernier assouplissement et le bilan
+const tete = new Int32Array(N + 1), rang = new Int32Array(S.length / 3); { const ou = new Int32Array(S.length / 3); for (let s = 0; s < ou.length; s++) { ou[s] = idx(S[3 * s], S[3 * s + 1], S[3 * s + 2]); if (ou[s] >= 0) tete[ou[s] + 1]++; } for (let c = 0; c < N; c++) tete[c + 1] += tete[c]; const pl = tete.slice(); for (let s = 0; s < ou.length; s++) if (ou[s] >= 0) rang[pl[ou[s]]++] = 3 * s; }
+const exact = (q, large = 0.02) => { let m = 1e9, r = -1; const i0 = Math.ceil(large / PAS); for (let a = -i0; a <= i0; a++) for (let b = -i0; b <= i0; b++) for (let e = -i0; e <= i0; e++) { const c = idx(q.x + a * PAS, q.y + b * PAS, q.z + e * PAS); if (c < 0) continue; for (let k = tete[c]; k < tete[c + 1]; k++) { const s = rang[k], x = S[s] - q.x, y = S[s + 1] - q.y, z = S[s + 2] - q.z, l = x * x + y * y + z * z; if (l < m) { m = l; r = s; } } } return r; };
 dire(`${S.length / 3} points de surface`);
 const CHENILLES = [[-1.95, 1.95, 0, 0.8, 0.46, 1.0], [-1.95, 1.95, 0, 0.8, -1.0, -0.46]];
 const dans = (x, y, z, b) => x > b[0] && x < b[1] && y > b[2] && y < b[3] && z > b[4] && z < b[5];
 const H = new Float32Array(N).fill(9); // distance au boyau déjà posé le plus proche (moins son rayon)
 const cout = (c, r) => {
   const d = D[c] - r, h = H[c] - r, x = cx(c), y = cy(c), z = cz(c); let w = 1;
-  if (d < 0.003) w += d < -0.6 * r ? 90 : 35; else if (d < 0.012) w += 2; else if (D[c] > 0.035 + r) w += Math.min(3.2, 0.4 + (D[c] - 0.035 - r) * 32);
+  if (d < 0.003) w += d < -0.6 * r ? 90 : 35; else if (d < 0.009) w += 9; else if (d < 0.018) w += 1.5; else if (D[c] > 0.035 + r) w += Math.min(3.2, 0.4 + (D[c] - 0.035 - r) * 32);
   if (h < 0.001) w += h < -0.5 * r ? 50 : 14; else if (h < 0.03) w = Math.max(0.6, w * 0.6);
-  if (Math.abs(z) > 0.98) w += 4; if (y < 0.22) w += 6; if (y > 1.95) w += 2; if (dans(x, y, z, CHENILLES[0]) || dans(x, y, z, CHENILLES[1])) w += 90;
+  if (Math.abs(z) > 0.9) w += 4; if (y < 0.22) w += 6; if (y > 1.95) w += 2; if (dans(x, y, z, CHENILLES[0]) || dans(x, y, z, CHENILLES[1])) w += 90;
   return w;
 };
 // --------------------------------------------------------------- départs : droit, ou coude vers un axe
@@ -108,8 +112,8 @@ function decouper(b, pas) {
   const k = Math.max(1, Math.round((3.8 * b.r) / b.seg)); b.kt = k; for (let j = 1; j <= k; j++) { b.p[j].copy(b.a.p).addScaledVector(b.a.d, b.seg * j); b.p[b.n - j].copy(b.b.p).addScaledVector(b.b.d, b.seg * j); b.fixe.add(j); b.fixe.add(b.n - j); }
 }
 // du plus lâche au plus serré : les grandes courbes d'abord, puis l'écart exact aux pièces
-for (const [ech, TOURS, rappel] of [[4.5, 260, 0.03], [2.6, 260, 0.008], [1.5, 260, 0]]) { lot.forEach((b) => { decouper(b, Math.min(0.08, Math.max(0.0135, ech * b.r))); }); assouplir(TOURS, rappel); lot.forEach((b) => { b.c = new THREE.CatmullRomCurve3(b.p.map((p) => p.clone()), false, 'centripetal'); }); }
-function assouplir(TOURS, rappel) {
+for (const [ech, TOURS, rappel] of [[4.5, 260, 0.03], [2.6, 260, 0.008], [1.5, 380, 0]]) { lot.forEach((b) => { decouper(b, Math.min(0.08, Math.max(0.0135, ech * b.r))); }); assouplir(TOURS, rappel, ech); lot.forEach((b) => { b.c = new THREE.CatmullRomCurve3(b.p.map((p) => p.clone()), false, 'centripetal'); }); }
+function assouplir(TOURS, rappel, ech) {
 
 for (let it = 0; it < TOURS; it++) {
   const fin2 = it > TOURS - 60;
@@ -123,12 +127,12 @@ for (let it = 0; it < TOURS; it++) {
     // longueur réelle des chaînons, puis rayon de courbure minimal
     for (const e of [2, 3, 5, 8, 3, 2]) { if (e > n) continue; const s = seg * 0.97, an = (e * s) / (2 * b.courbe * r); if (an > 1.3) continue; const c0 = 2 * b.courbe * r * Math.sin(an); for (let i = 0; i + e <= n; i++) { v.copy(p[i + e]).sub(p[i]); const l = v.length() || 1e-6; if (l >= c0) continue; const f = fixe.has(i), h = fixe.has(i + e); if (f && h) continue; const q = ((c0 - l) / l) * (f || h ? 0.8 : 0.4); if (!f) p[i].addScaledVector(v, -q); if (!h) p[i + e].addScaledVector(v, q); } }
     for (let i = 1; i < n; i++) if (!fixe.has(i)) {
-      const q = p[i], c = idx(q.x, q.y, q.z); if (c < 0 || proche[c] < 0) continue; const s = proche[c]; v.set(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]); const l = v.length() || 1e-5, vise = r + (it < TOURS - 60 ? 0.006 : 0.002);
-      if (l < vise) q.addScaledVector(v, ((vise - l) / l) * (fin2 ? 0.25 : 0.6));
+      const q = p[i], c = idx(q.x, q.y, q.z); if (c < 0 || proche[c] < 0) continue; const s = ech < 2 && D[c] < r + 0.03 ? exact(q, r + 0.004) : proche[c]; if (s < 0) continue; v.set(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]); const l = v.length() || 1e-5, vise = r + (it < TOURS - 60 ? (r > 0.014 ? 0.010 : 0.006) : 0.003);
+      if (l < vise) q.addScaledVector(v, ((vise - l) / l) * (fin2 ? 0.7 : 1));
       for (const [k, B2] of CHENILLES.entries()) if (dans(q.x, q.y, q.z, B2)) { const u = [[q.y - (B2[3] + 0.01), 'y', B2[3] + 0.01], [k ? B2[5] - q.z : q.z - B2[4], 'z', k ? B2[5] + 0.005 : B2[4] - 0.005]].sort((x, y) => Math.abs(x[0]) - Math.abs(y[0]))[0]; q[u[1]] += (u[2] - q[u[1]]) * 0.6; }
     }
   }
-  if (it > 40 && it < TOURS - 6) { // écart entre boyaux
+  if (it > 40 && it < TOURS - 45) { // écart entre boyaux
     const T0 = 0.07, g = new Map(); lot.forEach((b, i) => b.p.forEach((q, j) => { const k = Math.floor((q.x + 5) / T0) * 1e6 + Math.floor((q.y + 5) / T0) * 1e3 + Math.floor((q.z + 5) / T0); const e = g.get(k); if (e) e.push(i, j); else g.set(k, [i, j]); }));
     for (const [k, e] of g) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
       const h = g.get(k + a * 1e6 + b * 1e3 + c); if (!h) continue;
@@ -143,7 +147,7 @@ const boyaux = {}, bilan = [];
 for (const { l } of LIENS.map((l) => ({ l }))) {
   const b = lot.find((x) => x.l === l), a4 = (q) => [...V(q.p).toArray(), ...V(q.d).toArray()].map(f4), p = []; b.p.forEach((q, i) => { if (i % 2 === 0 || i === b.n || b.fixe.has(i)) p.push(...q.toArray().map(f4)); });
   boyaux[l.id] = { ou: l.ou, c: l.c, t: l.t, a: a4(P[l.a]), b: a4(P[l.b]), va: b.va, vb: b.vb, na: b.na, nb: b.nb, p };
-  let pire = 9, ou = null, pli = 1e9; b.p.forEach((q, i) => { if (b.fixe.has(i)) return; const c = idx(q.x, q.y, q.z), s = c < 0 ? -1 : proche[c]; if (s >= 0) { const d = Math.hypot(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]) - b.r; if (d < pire) { pire = d; ou = q; } } if (i > 1 && i < b.n - 1) { const an = v.copy(q).sub(b.p[i - 2]).angleTo(mm.copy(b.p[i + 2]).sub(q)); pli = Math.min(pli, (2 * b.seg) / Math.max(an, 1e-4) / b.r); } });
+  let pire = 9, ou = null, pli = 1e9; b.p.forEach((q, i) => { if (b.fixe.has(i)) return; const s = exact(q, b.r + 0.004); if (s >= 0) { const d = Math.hypot(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]) - b.r; if (d < pire) { pire = d; ou = q; } } if (i > 1 && i < b.n - 1) { const an = v.copy(q).sub(b.p[i - 2]).angleTo(mm.copy(b.p[i + 2]).sub(q)); pli = Math.min(pli, (2 * b.seg) / Math.max(an, 1e-4) / b.r); } });
   const long = b.p.reduce((s, q, i) => (i ? s + q.distanceTo(b.p[i - 1]) : 0), 0); bilan.push({ id: l.id, pire, ou, pli, long, c: b.c, droit: V(P[l.a].p).distanceTo(V(P[l.b].p)) });
 }
 const ouTe = (k) => (LIENS.find((l) => l.a.startsWith(`${k}/`) || l.b.startsWith(`${k}/`))?.ou === 'm' ? 'm' : 'c');

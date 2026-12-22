@@ -22,11 +22,12 @@ function fusionner(g, pas) {
   return o;
 }
 /** Allège tous les maillages d'un objet déjà posé. garder(mesh) : maillages laissés tels quels. */
+// Zinc et laiton (raccords) : deux fois moins, les boyaux s'y vissent.
 export function simplifier(racine, pas = 0.0035, garder = () => false) {
   const vus = new Map();
   racine.traverse((m) => {
     if (!m.isMesh || garder(m) || m.material?.map || Array.isArray(m.material)) return; const g = m.geometry; let r = vus.get(g);
-    if (r === undefined) { r = fusionner(g, pas); vus.set(g, r); }
+    if (r === undefined) { r = fusionner(g, /zinc|brass/i.test(m.material.name || '') ? pas * 0.5 : pas); vus.set(g, r); }
     if (r) m.geometry = r;
   });
 }

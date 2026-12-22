@@ -8,12 +8,15 @@ export const CIRCUITS = {
   gli: 'Glissière : coulissement, pivot, bascule', ext: "Extension de l'avance", jam: 'Stabilisateurs de la machine', trans: 'Translation des chenilles', act: "Vanne d'air de forage (actionneur)",
   air: 'Air haute pression', airp: 'Air de commande et décharge', eau: 'Eau', pe: "Pompe à eau (moteur hydraulique)", gr: 'Graisse', mes: 'Mesure (capteurs et manomètres)', rem: 'Remplissage du réservoir',
 };
+/** Bouts de P088 côté mât, dans l'ordre des passe-cloisons (avance-tvk/reseau.js). */
+export const MAT = [...[1, 2, 3, 4].map((i) => [`P156.bas${i}`, 12]), ...['P156.bas5', 'P042.VB1', 'P042.VB2', 'P042.MB1', 'P042.MB2', 'P130.G3', 'P130.G4', 'P130.G5', 'P130.G6', 'P130.G7', 'P130.G8', 'P150.2A', 'P150.2B', 'P150.3A', 'P150.3B', 'h1', 'h2', 'h3', 'h4', 'P162.femelle1', 'P162.male2', 'hT'].map((b) => [b, 6])];
 /** Tés tournants vissés sur un orifice : [prise, grosseur, sorties]. */
 export const TES = [
   ['P374.1', 6, [[-1, 0, 0], [1, 0, 0]]], ['P350.arret_A', 12, [[1, 0, 0], [0, 1, 0]]], ['P350.arret_B', 12, null], ['P282.decharge_milieu', 6, [[0, 0, 1], [0, 0, -1]], 'f'],
   ['P176G.A', 6, null], ['P176G.B', 6, null], ['P368.graisse', 6, null], ['P204.selecteur_1', 6, null],
 ];
 export const LIENS = [];
+// « mN » / « cN » : passe-cloison N, côté machine / côté mât ; « jN » / « kN » : joint JIC N, côté machine / côté cloison.
 const L = (c, ou) => (a, b, t, o = {}) => LIENS.push({ id: `${a}>${b}`, a, b, t, c, ou, ...o });
 const paire = (f, a, b, t, o) => { f(a[0], b[0], t, o); f(a[1], b[1], t, o); };
 // --- gros boyaux d'abord : ils prennent la meilleure place
@@ -30,23 +33,26 @@ l = L('trans', 'c'); paire(l, ['P214.A5', 'P214.B5'], ['P364.V1', 'P364.V2'], 12
 paire(l, ['P364.C1', 'P364.C2'], ['P344.B_g', 'P344.A_g'], 12); paire(l, ['P362.C1', 'P362.C2'], ['P344.A_d', 'P344.B_d'], 12); l('P374.1/1', 'P344.frein_g', 6); l('P374.1/2', 'P344.frein_d', 6); l('P344.pilote_g', 'P344.pilote_d', 6); l('P214.jauge', 'P374.3', 6);
 l = L('jam', 'c'); [['1', 'AVG'], ['2', 'AVD'], ['3', 'ARG'], ['4', 'ARD']].forEach(([n, k]) => paire(l, [`P214.A${n}`, `P214.B${n}`], [`P332${k}.E`, `P332${k}.R`], 6));
 // --- bancs de forage vers la cloison, la glissière et les organes
-l = L('rot', 'm'); paire(l, ['P194.A1', 'P194.B1'], ['P032.cloison1', 'P032.cloison2'], 12);
-l = L('av', 'm'); l('P190.A1', 'P032.cloison3', 12); l('P236.verin', 'P032.cloison4', 12); l = L('av', 'c'); l('P190.B1', 'P236.pompe', 12); l('P236.pilote', 'P204.selecteur_2', 6); l('P236.drain', 'P376.T6', 6);
+l = L('rot', 'm'); paire(l, ['P194.A1', 'P194.B1'], ['m1', 'm2'], 12);
+l = L('av', 'm'); l('P190.A1', 'm3', 12); l('P236.verin', 'm4', 12); l = L('av', 'c'); l('P190.B1', 'P236.pompe', 12); l('P236.pilote', 'P204.selecteur_2', 6); l('P236.drain', 'P376.T6', 6);
 l('P190.LSB1', 'P204.forage_inverse_1', 6); l('P190.LSA1', 'P204.forage_inverse_3', 6); l('P204.forage_inverse_2', 'P204.avance_rapide_2', 6); l('P204.avance_rapide_1', 'P204.tirage_flanc', 6); l('P204.selecteur_3', 'P204.verrou_retenue_2', 6); l('P204.verrou_retenue_3', 'P204.retenue_te1', 6);
 l = L('pe', 'c'); paire(l, ['P194.A2', 'P194.B2'], ['P326.moteurA', 'P326.moteurB'], 8);
-l = L('mors', 'm'); paire(l, ['P194.A3', 'P194.B3'], ['j10', 'j11'], 8); paire(l, ['P194.A4', 'P194.B4'], ['P032.cloison14', 'j1'], 6); paire(l, ['P194.A5', 'P194.B5'], ['P032.cloison8', 'P032.cloison9'], 6);
+l = L('mors', 'm'); paire(l, ['P194.A3', 'P194.B3'], ['j10', 'j11'], 8); paire(l, ['P194.A4', 'P194.B4'], ['m14', 'j1'], 6); paire(l, ['P194.A5', 'P194.B5'], ['m8', 'm9'], 6);
 l = L('act', 'c'); paire(l, ['P194.A6', 'P194.B6'], ['P322.ouvrir', 'P322.fermer'], 6);
-l = L('sting', 'm'); paire(l, ['P192.A1', 'P192.B1'], ['j2', 'j3'], 6); paire(l, ['P192.A2', 'P192.B2'], ['j4', 'j5'], 6); paire(l, ['P192.A3', 'P192.B3'], ['P032.cloison10', 'P032.cloison11'], 6); paire(l, ['P192.A4', 'P192.B4'], ['P032.cloison12', 'P032.cloison13'], 6);
-l = L('ext', 'm'); paire(l, ['P192.A5', 'P192.B5'], ['P032.cloison6', 'P032.cloison7'], 6); paire(l, ['P032.P042_MA1', 'P032.P042_VA1'], ['P028G.fond', 'P028G.tige'], 6); paire(l, ['P032.P042_MA2', 'P032.P042_VA2'], ['P028D.fond', 'P028D.tige'], 6);
+l = L('sting', 'm'); paire(l, ['P192.A1', 'P192.B1'], ['j2', 'j3'], 6); paire(l, ['P192.A2', 'P192.B2'], ['j4', 'j5'], 6); paire(l, ['P192.A3', 'P192.B3'], ['m10', 'm11'], 6); paire(l, ['P192.A4', 'P192.B4'], ['m12', 'm13'], 6);
+l = L('ext', 'm'); paire(l, ['P192.A5', 'P192.B5'], ['m6', 'm7'], 6); paire(l, ['P032.P042_MA1', 'P032.P042_VA1'], ['P028G.fond', 'P028G.tige'], 6); paire(l, ['P032.P042_MA2', 'P032.P042_VA2'], ['P028D.fond', 'P028D.tige'], 6);
 l = L('gli', 'm'); paire(l, ['P192.A6', 'P192.B6'], ['P168.act_basG1', 'P168.act_basD1'], 6); paire(l, ['P192.A7', 'P192.B7'], ['P168.coul_bas_sortie', 'P168.coul_bas_rentree'], 6); paire(l, ['P178B.sortie1', 'P178B.rentree1'], ['P178H.sortie1', 'P178H.rentree1'], 6);
 paire(l, ['P192.A8', 'P192.B8'], ['P176G.A/1', 'P176G.B/1'], 6); paire(l, ['P176G.A/2', 'P176G.B/2'], ['P176D.A', 'P176D.B'], 6);
 l = L('bras', 'm'); paire(l, ['P196.A1', 'P196.B1'], ['j6', 'j7'], 6); paire(l, ['P196.A2', 'P196.B2'], ['j8', 'j9'], 6);
+// --- P088 (26 boyaux) et P090 (12) : la cloison est posée sur le châssis, leurs tracés sont refaits jusqu'au mât
+l = L('mat', 'P088'); MAT.forEach(([b, t], i) => l(`c${i + 1}`, b, t));
+l = L('mat', 'P090'); for (let i = 1; i <= 12; i++) l(`m${i + 14}`, `k${i}`, 6);
 // --- pilotage, drains
 l = L('ls', 'c'); l('P194.LS', 'P358.entree3', 6); l('P192.LS', 'P358.entree1', 6); l('P196.LS', 'P358.entree2', 6); l('P388.LS', 'P358.entree4', 6); l('P358.sortie1', 'P386.LS_forage', 6); l('P214.LS', 'P386.LS_translation', 6); l('P386.sortie', 'P252.2a', 6); l('P252.1', 'P208.LS1', 6); l('P252.3', 'P204.selecteur_pompe_1', 6); l('P190.LS', 'P204.selecteur_pompe_2', 6); l('P204.selecteur_pompe_3', 'P208.LS2', 6);
-l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('P032.cloison5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
+l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('m5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
 l = L('rem', 'c'); l('P350.remplissage', 'P378.remplissage', 8);
 // --- eau
-l = L('eau', 'c'); l('P366.versPompe', 'P224.eauEntree', 16); l('P224.eauSortie', 'P222.eauEntree', 16); l('P222.eauSortie', 'P326.entreeEau', 16); l('P326.vers3voies', 'P324.pompe', 8); l('P324.forage', 'P322.entreeEau1', 8); l('P324.lavage', 'P238.alimentation', 8); l('P326.retourMine', 'P366.derivation', 8);
+l = L('eau', 'c'); l('P366.versPompe', 'P224.eauEntree', 16); l('P224.eauSortie', 'P222.eauEntree', 16); l('P222.eauSortie', 'P326.entreeEau', 12); l('P326.vers3voies', 'P324.pompe', 8); l('P324.forage', 'P322.entreeEau1', 8); l('P324.lavage', 'P238.alimentation', 8); l('P326.retourMine', 'P366.derivation', 8);
 // --- air de commande, graisse, mesures
 l = L('airp', 'c'); l('P392.air8', 'P270.pilote1', 8); l('P270.decharge1', 'P226.navette_1', 6); l('P270.pilote2', 'P226.v1_P', 6); l('P226.navette_2', 'P282.decharge_milieu/1', 6); l('P282.decharge_milieu/2', 'P282.decharge_gauche', 6); l('P226.v1_A', 'P282.decharge_droite', 6);
 l('P312.sortie', 'P360.air_entree', 6); l('P360.air_regle', 'P360.ev_entree', 6); l('P360.ev_sortie', 'P368.air', 6); l('P360.ev_sortie2', 'P368.air2', 6);
