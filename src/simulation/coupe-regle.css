@@ -27,5 +27,6 @@
 /* mètres de carotte posés sur la carotte qui remonte (reperesProf de coupe.js) */
 .sm-coupe-prof span.carotte { border-left-color: #e3cdbd; color: #f6e6da; background: rgba(58, 40, 28, .86); font-weight: 700; }
 .sm-coupe-prof span.carotte::after { background: #e3cdbd; }
+.sm-coupe.vue-tete .sm-accelere { top: calc(48px * var(--ech, 1)); } /* sous le bouton « Tête entière » */
 /* téléphone : sous l'idée clé, qui prend toute la largeur (--idee : sa hauteur) */
 @container coupe (max-width: 760px) { .sm-accelere { right: auto; left: 6px; top: calc(var(--idee, 0px) + 12px); } }

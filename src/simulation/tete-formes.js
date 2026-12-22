@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import * as S from '../viewer/shapes.js';
 import { mat } from '../viewer/materials.js';
+import { profilIndicateur } from './tete-bille.js';
 
 const PI = Math.PI, TAU = 2 * PI, TAN30 = Math.tan(PI / 6), COS30 = Math.cos(PI / 6);
 const JEU_FILET = 0.0001; // jeu entre un filet mâle et sa femelle (m, valeur non validée : un trait fin dans la coupe)
@@ -476,8 +477,12 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
   return { ...S, lathe, slotted, roundHole, ring, washer, cyl, spring, nut, ball, extrude, bolt, bearing, torus, box, fitting };
 }
 
-/** Modèles du catalogue (builders) construits avec les formes F (formesFines) au lieu de shapes.js. */
-export const avecFormes = (builders, F) => Object.fromEntries(Object.entries(builders).map(([id, b]) => [id, (api, o) => b({ ...api, S: F }, o)]));
+/** Modèles du catalogue (builders) construits avec les formes F (formesFines) au lieu de shapes.js ; bague indicatrice et
+ *  alésage de sa bille aux cotes de tete-bille.js. */
+export const avecFormes = (builders, F) => {
+  const G = { ...F, lathe: (P, nom, o) => F.lathe(profilIndicateur(P, nom), nom, o) };
+  return Object.fromEntries(Object.entries(builders).map(([id, b]) => [id, (api, o) => b({ ...api, S: G }, o)]));
+};
 
 // ------------------------------------------------------------------ tranche d'une pièce coupée
 

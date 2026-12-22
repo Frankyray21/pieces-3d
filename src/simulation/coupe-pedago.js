@@ -17,6 +17,7 @@
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
 import { esc } from './outils.js';
+import { POSE } from './pression-eau.js';
 
 const PROTO = THREE.Material.prototype;
 const TAU = 2 * Math.PI;
@@ -41,12 +42,24 @@ const IDEES = {
   'Les verrous se replient : la tête est libérée': ['Le câble tire, les verrous se replient', 'La douille monte d\'abord et rentre les verrous.'],
   'Le tube plein remonte au bout du câble': ['Le câble remonte le tube, pas les tiges', 'On évite de dévisser toutes les tiges à chaque passe.'],
   'À la surface : vider le tube, en renvoyer un vide': ['Un tube se vide, l\'autre repart', 'Deux tubes intérieurs : la foreuse attend moins.'],
-  'Le tube vide est pompé jusqu\'au fond': ['L\'eau pousse le tube vide vers le fond', 'À plat ou en montant, son poids ne suffit pas.'],
-  'Le tube vide arrive à la bague d\'appui': ['L\'épaulement touche la bague : arrêt net', 'L\'épaulement est plus large que le trou de la bague.'],
-  'Posé : le coup de pression de l\'indicateur': ['Coup de pression : le tube est posé', 'La bille bouche la bague, puis la force et passe.'],
+  'Le tube vide est pompé jusqu\'au fond': ['L\'eau pousse le tube vide vers le fond', 'La bille bouche la tête : l\'eau pousse au lieu de passer.'],
+  'Le tube vide arrive à la bague d\'appui': ['L\'épaulement touche la bague : arrêt net', 'L\'épaulement est plus large que le trou de la bague d\'appui.'],
+  'Posé : le coup de pression de l\'indicateur': [
+    ['La pression monte : le tube est arrivé', 'La bille bouche la bague indicatrice, qui résiste.'],
+    [POSE.cede, 'La bille passe d\'un coup : le tube est posé', 'La pression retombe : le foreur le voit au cadran.'],
+  ],
   'Les verrous s\'ouvrent : le tube est verrouillé': ['Verrous ouverts : maintenant, on peut forer', 'Mal verrouillé, le tube remonterait dans les tiges.'],
   'Le forage reprend avec le tube vide': ['Nouvelle passe : l\'eau d\'abord, puis on fore', 'Couper à sec brûle la couronne.'],
 };
+
+/** Idée à montrer à k : l'entrée elle-même, ou, si elle a plusieurs temps ([idée, [k, idée], …]), celle du moment. */
+function ideeA(e, k) {
+  if (!e || typeof e[0] === 'string') return e || null;
+  let r = e[0];
+  for (let i = 1; i < e.length; i++) if (k >= e[i][0]) r = e[i];
+  if (!r.dite) r.dite = typeof r[0] === 'number' ? r.slice(1) : r;
+  return r.dite;
+}
 
 // Pièces mises en lumière : poids de 0 (recule) à 1 (vraies couleurs). Vue « Tête » : par plan (sinon, les pièces dont
 // parle l'explication, r.allume) ; coupe : par titre de chapitre. Valeurs à l'œil.
@@ -464,11 +477,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       if (e && !pose) fleche(e.x0 - 0.07 * K, 0, e.x0 - 0.006 * K, 0, 1, BOUGE, { devant: 1.2 * D, gros: 1.4 });
       if (pose) porte(entre(k, 0.85, 0.852));
     } else if (plan === 'pose') {
-      const b = etendue('bille'), passe = entre(k, 0.885, 0.9), a = entre(k, 0.86, 0.866) * (1 - entre(passe, 0.5, 0.9));
-      if (b) {
-        for (const c of [1, -1]) fleche(b.x0 - 0.05 * K, 0.15 * D, b.x0 - 0.002 * K, 0.1 * D, c, EFFORT, { a, devant: 0.6 * D, gros: 1.15 });
-        fleche(b.x1 + 0.002 * K, 0, b.x1 + 0.034 * K, 0, 1, BOUGE, { a: entre(passe, 0.15, 0.4), devant: 0.8 * D, gros: 1.15 });
-      }
+      // l'eau pousse sur la bille, de plus en plus fort ; plus rien dès qu'elle a passé
+      const b = etendue('bille'), q = r.bille;
+      if (b && q) for (const c of [1, -1]) fleche(b.x0 - (0.022 + 0.022 * q.force) * K, 0.15 * D, b.x0 - 0.0015 * K, 0.1 * D, c, EFFORT, { a: entre(q.force, 0.05, 0.3) * (1 - entre(q.passe, 0, 0.3)), devant: 0.6 * D, gros: 0.8 + 0.5 * q.force });
     } else if (plan === 'verrouille') {
       const v = verrous();
       if (v && k < 0.93) for (const s of [1, -1]) fleche(v.x0 + 0.014 * K, 0.2 * D, v.x0 + 0.014 * K, 0.62 * D, s, BOUGE, { a: entre(k, 0.901, 0.905) * (1 - entre(k, 0.924, 0.93)), devant: D, fixe: true });
@@ -505,7 +516,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   }
 
   // ---------------------------------------------------------------- à chaque image
-  const vu = { titre: undefined, idee: false };
+  const vu = { idee: undefined };
   const VIDE = {};
   /** Pose le poids de chaque pièce d'une scène, en douceur. poids : null (tout dans la lumière) ou { pièce: 0 à 1 }. */
   function eclairer(Sc, poids, a) {
@@ -530,7 +541,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     S.nF = S.nA = nPlaces = 0; prVu = o.pr; echVu = o.ech;
     tourneTete = false;
     if (o.vueT) envelopper();
-    const idee = actif && o.titre ? IDEES[o.titre] : null;
+    const idee = actif && o.titre ? ideeA(IDEES[o.titre], o.k) : null;
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;
@@ -558,8 +569,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       }
     }
     // écran : idée clé (à la place de la ligne du pied) et légende
-    if (o.titre !== vu.titre || !!idee !== vu.idee) {
-      vu.titre = o.titre; vu.idee = !!idee;
+    if (idee !== vu.idee) {
+      vu.idee = idee;
       elIdee.hidden = !idee;
       panneau.classList.toggle('avec-idee', !!idee);
       if (idee) { elPhrase.textContent = idee[0]; elPourquoi.textContent = idee[1]; }

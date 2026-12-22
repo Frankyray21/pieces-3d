@@ -52,6 +52,7 @@ export function vuidesTete(C) {
   const rc1 = u1 + 0.75, b0 = rc1 - 0.55, b1 = rc1 + 0.62, t = b1 + 0.95, sh = C.epaule / D;
   const boite = ([a, b, r]) => [[a, 0], [a, r], [b, r], [b, 0]];
   const H = 2 * D; // plus haut que la grille
+  const al = C.rAlesage / D, tr = C.rTrou / D; // alésage autour de la bille, trou de la bague indicatrice (tete-bille.js)
   const xA = -1, xB = C.lance + 1;
   const bille = Array.from({ length: 33 }, (_, i) => { const a = (Math.PI * i) / 32; return [C.bille + C.rBille * Math.cos(a), C.rBille * Math.sin(a)]; });
   const solides = [
@@ -66,7 +67,7 @@ export function vuidesTete(C) {
     d([[u0 + 0.32, 0], [u0 + 0.32, 0.07], [u0 + 0.45, 0.07], [u0 + 0.45, 0.25], [u0 + 0.6, 0.25], [u0 + 0.6, 0.14], [u0 + 1.1, 0.14], [u0 + 1.1, 0]]), // vis et guide du ressort
     d([[lb1 - 0.02, 0.42], [lb1 - 0.02, sh - 0.06], [lb1 + 0.06, sh], [lb1 + 0.4, sh], [lb1 + 0.43, sh - 0.03], [lb1 + 0.43, 0.42]]), // épaulement
     // corps inférieur : au-dessus de ses trous d'eau, avec la bague indicatrice ; puis dessous, avec la broche
-    d([[lb0 + 0.625, 0.28], [lb0 + 0.625, 0.46], [lb1 - 0.35, 0.46], [lb1 - 0.3, 0.42], [lb1 + 0.02, 0.43], [lb1 + 0.02, 0.36], [lb1 + 0.42, 0.36], [lb1 + 0.42, 0.28], [lb1 + 0.12, 0.27], [lb1 + 0.12, 0.13], [lb1 - 0.2, 0.13], [lb1 - 0.2, 0.28]]),
+    d([[lb0 + 0.625, al], [lb0 + 0.625, 0.46], [lb1 - 0.35, 0.46], [lb1 - 0.3, 0.42], [lb1 + 0.02, 0.43], [lb1 + 0.02, 0.36], [lb1 + 0.42, 0.36], [lb1 + 0.42, al], [lb1 + 0.12, al], [lb1 + 0.12, tr], [lb1 - 0.2, tr], [lb1 - 0.2, al]]),
     d([[lb0, 0], [lb0, 0.4], [lb0 + 0.06, 0.46], [lb0 + 0.475, 0.46], [lb0 + 0.475, 0.1975], [lb0 + 0.445, 0.16], [lb0 + 0.7, 0.16], [lb0 + 0.75, 0.12], [lb0 + 0.75, 0]]),
     bille,
     ...C.pile.map(boite), // contre-écrou, soupapes, rondelles, butée, broche
@@ -80,7 +81,7 @@ export function vuidesTete(C) {
     // points des étapes (x, r)
     points: {
       tiges: [(t + 0.45) * D, 0.3 * D], lance: [(b1 + 0.3) * D, 0.36 * D], douille: [(rc1 - 0.45) * D, 0.53 * D], fenetres: [(lw1 - 0.25) * D, 0.44 * D],
-      corps: [(lw0 - 0.55) * D, 0.31 * D], indicatrice: [(lb1 - 0.04) * D, 0.07 * D], bille: [C.bille, (C.rBille + 0.28 * D) / 2], trous: [(lb0 + 0.55) * D, 0.4 * D],
+      corps: [(lw0 - 0.55) * D, 0.31 * D], indicatrice: [(lb1 - 0.04) * D, 0.07 * D], bille: [C.bille, (C.rBille + C.rAlesage) / 2], trous: [(lb0 + 0.55) * D, 0.4 * D],
       soupapes: [(C.pileBas + C.pileHaut) / 2, 0.51 * D], tubes: [-0.02, (C.itO + C.otI) / 2],
     },
   };
@@ -387,7 +388,7 @@ export function creerEauTete({ cotes, basse = false }) {
   // ---------------- étapes du trajet, pour les noms et les explications
   const etapes = ETAPES_EAU.map(([id, nom, en]) => { const [x, r] = V.points[id]; return { id, x, r, nom, en, tau: F.tauA(x, r) }; });
   const TAU_SOUPAPE = F.tauA(cotes.pileHaut, 0.51 * D), TAU_FIN = F.tauA(-0.5 * D, rV) + 40;
-  const TAU_BILLE = F.tauA(cotes.billeHaut + 0.55 * cotes.rBille, 0.2 * D);
+  const rFront = Math.min(0.2 * D, 0.8 * cotes.rTrou), tauBille = (x) => F.tauA(x + 0.55 * cotes.rBille, rFront); // front de l'eau contre la bille
   const CACHE = [F.tauA(cotes.bille + 0.6 * D, 0.2 * D), etapes.find((q) => q.id === 'trous').tau + 0.14]; // du haut du corps inférieur à la sortie de ses trous
   const pompeVu = debitVu(), coulantVu = debitVu(); // pompe (eau montrée) ; débit après les soupapes (traînées)
   let saut = true;
@@ -406,7 +407,7 @@ export function creerEauTete({ cotes, basse = false }) {
     /**
      * e : debit (0 → 1, pompe) ; dt ; dtReel ; visible (tête montrée) ; place (tube en place ou qui arrive) ; soupape (0 → 1 :
      * fermée) ; vide (tube vide, la bille ferme la tête) ; posee (arrivée sur la bague d'appui) ; passe (0 → 1 : la bille
-     * traverse la bague indicatrice) ; monte (m : tête au-dessus de sa place) ; entiere (rien d'ouvert) ; voile (l'eau devant les pièces
+     * traverse la bague indicatrice ; xBille : où elle est, repère de la tête ; elan : 0 → 1, l'eau part d'un coup derrière elle) ; monte (m : tête au-dessus de sa place) ; entiere (rien d'ouvert) ; voile (l'eau devant les pièces
      * rondes, derrière le verre) ; corpsFerme (corps inférieur entier) ; rendu (moteur de rendu).
      */
     maj(e) {
@@ -419,17 +420,17 @@ export function creerEauTete({ cotes, basse = false }) {
       groupe.visible = e.place && e.visible && pompeVu.opacite > 0.004;
       if (!groupe.visible) return;
       const u = uniforms;
-      u.uT.value = (u.uT.value + e.dt * coulant) % (2000 * PERIODE);
+      u.uT.value = (u.uT.value + e.dt * coulant * (1 + 1.6 * (e.elan || 0))) % (2000 * PERIODE);
       u.uTemps.value = (u.uTemps.value + (e.dt > 0 ? e.dtReel : 0)) % 1000;
       u.uOpacite.value = pompeVu.opacite;
       u.uTrainees.value = pompe > 0 ? 1 : 0; // arrêtées, les flèches restent : elles montrent où l'eau pousse
       u.uFront.value = Math.min(1, coulant * 1.4);
       u.uRMax.value = e.monte > 0.004 ? cotes.rodI : 1; // tête dans les tiges : pas de logement des verrous autour d'elle
-      u.uCreux.value.set(cotes.bille, e.vide && e.passe < 0.5 ? cotes.rBille * 1.05 : 0);
+      u.uCreux.value.set(cotes.bille, e.vide && e.passe < 0.55 ? cotes.rBille * 1.05 : 0);
       voile.visible = e.voile;
       fleches.material.uniforms.uCache.value.set(e.corpsFerme ? CACHE[0] : 1e9, CACHE[1]);
       if (e.vide) { // front de l'eau : sur la bille, puis il descend jusqu'au bout quand elle est passée
-        u.uCoupure.value = ouvre >= 1 ? TAU_FIN : mix(TAU_BILLE, F.tB + 1, ouvre);
+        u.uCoupure.value = ouvre >= 1 ? TAU_FIN : mix(tauBille(e.xBille ?? cotes.billeHaut), F.tB + 1, ouvre);
         u.uCoupureA.value = 0;
         u.uTasse.value = (1 - entre(e.passe, 0.4, 0.8)) * (e.posee ? 1 : 0.6);
         u.uTasseL.value = 0.9;

@@ -43,7 +43,7 @@ import { affinerBas, creerReperes, boutonsCadrage } from './couronne-detail.js';
 import { creerAides } from './coupe-pedago.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { creerNoms, bordsCylindre, ancreDouble } from './coupe-noms.js';
-import { PSI_EAU, debitDe, pressionDe } from './pression-eau.js';
+import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { creerTrou, dureeTrajet, longer, longerPieces, boutDirect } from './coupe-trajet.js';
 import { creerRegle } from './coupe-regle.js';
 import { creerOrientation } from './coupe-orientation.js';
@@ -158,7 +158,7 @@ const RALENTIS = {
   'L\'overshot accroche la lance': [0.8, 1], // k 0,332 à 0,36 : les cliquets passent sur la lance et se referment
   'Les verrous se replient : la tête est libérée': [0, 0.45], // k 0,36 à 0,392 : la douille monte, les verrous se replient
   'Le tube vide arrive à la bague d\'appui': [0.7, 0.95], // k 0,842 à 0,857 : l'épaulement touche la bague d'appui (0,85), arrêt net
-  'Posé : le coup de pression de l\'indicateur': [0.55, 1], // k 0,882 à 0,9 : la bille force la bague indicatrice
+  'Posé : le coup de pression de l\'indicateur': [0.56, 0.78], // k 0,8824 à 0,8912 : la bague résiste, la bille passe (k 0,8855), l'eau repart
   'Les verrous s\'ouvrent : le tube est verrouillé': [0.02, 0.55], // k 0,902 à 0,955 : les verrous s'ouvrent, puis butent sous le raccord
 };
 for (const c of CHAPITRES) if (RALENTIS[c.titre]) c.ralenti = RALENTIS[c.titre];
@@ -912,6 +912,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         }
         fermeEau = 0;
         construireEau(C.tetes[0].chemin, B?.monte ?? null, B?.ecart); // l'eau suit le chemin de la vraie tête (et du vrai bas)
+        C.tetes[1].poser({ alesage: true, pose: 0.7 });
+        eauJusquaBille(C.tetes[1].chemin, C.tetes[1].longueur, C.tetes[1].xBille);
         cheminEau = C.tetes[0].chemin; monteEau = B?.monte ?? null; ecartEau = B?.ecart ?? 0.003;
         courseArrache = B?.prise?.course ?? 0;
         if (B) xEcart = -(0.012 + B.monte) * ALLONGE; // bas du boîtier d'arrache-carotte (comme construireEau, allongé)
@@ -1066,6 +1068,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  rayons réels, × AGRANDI ici), sinon celui des formes simples de la tête. monte, ecart : remontée du boîtier
    *  d'arrache-carotte et écart du tube intérieur sous lui (m en vraie grandeur, bas du carottier du catalogue,
    *  piecesCoupe ; × ALLONGE ici). */
+  const W_TETE = 0.02;
+  /** Section du passage de l'eau dans la tête (ligne i de son chemin : cheminTete, x allongé) ; x0 : bas du bouchon. */
+  function passageTete([x, r0, r1, dans], i, x0) {
+    let a = i ? r0 * AGRANDI : 0, b = i ? r1 * AGRANDI : R_TIGE;
+    if (dans > 0 && b - a < W_TETE) { const m = Math.max((a + b) / 2, W_TETE / 2); a = m - W_TETE / 2; b = m + W_TETE / 2; }
+    return { a: [x0 - x, a], b: [x0 - x, b], dans };
+  }
+  /** Tube vide pompé : l'eau qui le pousse remplit aussi le haut de sa tête, jusqu'à la bille (ball) qui la bouche.
+   *  chemin : celui de l'eau dans la tête ; lance, bille : leur hauteur au-dessus du bas du bouchon (m, cotes réelles). */
+  function eauJusquaBille(chemin, lance, bille) {
+    const x0 = lance * ALLONGE + 0.005, S = [{ a: [-1, 0], b: [-1, R_TIGE], v: V_PISTON, loin: true }, { a: [0, 0], b: [0, R_TIGE], v: V_PISTON }]; // (origine : 5 mm au-dessus du bout de la lance)
+    chemin.forEach((q, i) => { if (q[0] < lance + 0.004 && q[0] > bille + 0.012) S.push({ ...passageTete([q[0] * ALLONGE, ...q.slice(1)], i, x0), v: V_PISTON }); });
+    S.push({ ...passageTete([(bille + 0.007) * ALLONGE, 0.002, 0.0115, 1], 1, x0), v: V_PISTON }); // contre la bille
+    eauPiston.geometry.dispose();
+    eauPiston.geometry = eauPistonBleue.geometry = bandeEau(S, { z: Z_EAU, origine: 1 }).geometrie;
+  }
   function construireEau(chemin, monte = null, ecart = 0.003) {
     const x0 = -L_TUBE + 0.02; // bas du bouchon : haut du tube intérieur
     const ch = chemin?.map((q) => [...q]) || [ // (copie : cotes allongées plus bas) ; formes simples : autour de la lance et du corps des verrous, dans le corps, sous l'épaulement
@@ -1080,12 +1098,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // tête : son chemin (le premier point, dans les tiges, prend tout l'alésage) ; passages de la tête d'au moins 2 cm
     // de large dans la coupe (à peine 3 mm dans la vraie tête : autour de la bille, par exemple), pour qu'on suive l'eau
     // (valeur non validée ; la vue « Tête » montre les vrais passages)
-    const W_TETE = 0.02;
-    ch.forEach(([x, r0, r1, dans], i) => {
-      let a = i ? r0 * AGRANDI : 0, b = i ? r1 * AGRANDI : R_TIGE;
-      if (dans > 0 && b - a < W_TETE) { const m = Math.max((a + b) / 2, W_TETE / 2); a = m - W_TETE / 2; b = m + W_TETE / 2; }
-      S.push({ a: [x0 - x, a], b: [x0 - x, b], dans });
-    });
+    ch.forEach((q, i) => S.push(passageTete(q, i, x0)));
     // entre les tubes, puis le bas : écart du tube intérieur sous le boîtier d'arrache-carotte, passages d'eau de la
     // couronne (la face), remontée le long de la paroi (ligne milieu et demi-largeur ; place réelle du dessin)
     const rm = (R.intD + R.extI) / 2, h = (R.extI - R.intD) / 2;
@@ -1269,11 +1282,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     cam0.set(base.x + 0.05 * d, yAxe + 0.2 * d, d);
   }
   /** Caméra de la vue « Tête » pour une largeur visible (m) : assez loin aussi pour laisser la place des noms. */
+  let presTete = NaN; // 0 → 1 : de plus près (le tube extérieur sort un peu du cadre), pour une petite pièce (bille)
   function cadrerTete(largeur) {
     const { x0, x1, demi } = TT.cadre;
     groupeTete.updateMatrixWorld(true);
     groupeTete.localToWorld(viseTete.set((x0 + x1) / 2, 0, 0));
-    const dT = Math.max((largeur / 2) / tanH, (demi * 1.75) / tanV) * 1.04;
+    const dT = Math.max((largeur / 2) / tanH, (demi * mixage(1.75, 0.95, presTete || 0)) / tanV) * 1.04;
     camTete.set(viseTete.x, viseTete.y + dT * 0.06, dT);
   }
   const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { aTailler = true; }) : null;
@@ -1465,7 +1479,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     ecrireSousTitre(on ? (TT ? TT.sousTitre : 'Tête du tube intérieur : chargement des pièces du catalogue…') : SOUS_TITRE);
     panneau.classList.toggle('vue-tete', on);
     if (on && !TT) chargerTete().then(() => { if (teteOn && TT) ecrireSousTitre(TT.sousTitre); }).catch((err) => { console.error(err); sousTitre.textContent = 'Tête : chargement impossible'; });
-    largeurTete = NaN; centreTete = NaN; planTete = null;
+    largeurTete = NaN; presTete = NaN; centreTete = NaN; planTete = null;
     vueDepart();
     return on;
   }
@@ -2166,7 +2180,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const glisse = (TI.cat?.course ?? 0) * ALLONGE * rentre; // lance (spearhead) tirée par l'overshot : elle monte avec lui
     TV.g.visible = tvVisible;
     TV.g.position.x = xTV - recul;
-    TV.cat?.poser({ alesage: xTV < -0.001 }); // tube vide pompé : verrous qui frottent dans les tiges ; posé : ouverts
+    TV.cat?.poser({ alesage: xTV < -0.001, pose: k ?? (sq?.pos?.tv != null ? 0.7 : null) }); // tube vide pompé : verrous qui frottent dans les tiges, bille avant la bague indicatrice ; posé : verrous ouverts, bille passée
     TV.carotte.scale.x = 0.0001;
     overshot.visible = xOv != null && !eclatee;
     if (xOv != null) overshot.position.x = xOv - recul - glisse;
@@ -2373,7 +2387,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // ----- vue « Tête » : la tête suit le même cycle (fin de passe, overshot, tube vide), son texte remplace celui du trou
     const vueT = teteOn && !!TT;
     if (vueT) {
-      const r = TT.maj({ k, passe, debit, angle, fore, lecon: sq?.lecon ?? null, reglage: sq?.ecart ?? null }, dt, dtReel);
+      const r = TT.maj({ k, passe, debit, angle, fore, lecon: sq?.lecon ?? null, reglage: sq?.ecart ?? null, aides: aides.actif }, dt, dtReel);
       allumesTete = r.allume; rAides = r;
       bougeTete = r.bouge || bougeTete;
       // leçon des roulements : ce qui tourne avec les tiges, et ce qui ne tourne pas (la vue ne montre pas la rotation)
@@ -2384,6 +2398,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       planTete = r.plan; cibleTete = r.centre;
       centreTete = Number.isNaN(centreTete) ? r.centre : centreTete + (r.centre - centreTete) * doux;
       largeurTete = Number.isNaN(largeurTete) ? r.largeur : largeurTete + (r.largeur - largeurTete) * doux;
+      presTete = Number.isNaN(presTete) ? r.pres : presTete + (r.pres - presTete) * doux;
       if (r.texte && texte.textContent !== r.texte) texte.textContent = r.texte;
     }
 
@@ -2521,6 +2536,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (bitVue > 0.6) {
         nommerCouronne(items, (f.rpm || 0) > 30 && k == null, fore);
       } else if ((f.rpm || 0) > 30 && k == null && !basEcart) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC - (sq?.cam?.noms ? 0.35 : 0), xCollet, -0.1), y: (R.extI + R.extD) / 2, rot: true }); // (sur la paroi du tube extérieur : la carotte, elle, ne tourne pas)
+      // tube vide pompé : la bille, assise sur la bague indicatrice du côté de la lance, bouche le passage dans la tête
+      if (TV.cat && TV.g.visible && k >= 0.68 && k < POSE.cede && !(sq?.cam?.reel > 0.2)) items.push({ nom: 'Bille (ball)', verbe: 'bouche le passage', x: TV.g.position.x + TV.teteCat.position.x - TV.cat.xBille * ALLONGE, info: true });
       // séquence, vue de près du fond : la pièce dont on parle (sans mouvement propre)
       // chapitre de l'écart, bas du carottier : les pièces dont on parle et le chemin de l'eau (de loin, puis de près sur
       // l'écart ; ancres dans le repère du trou, à l'œil)
@@ -2814,9 +2831,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     vueRapide: vueLibre.vueRapide,
     vuesRapides: vueLibre.deplier,
     /** Vue « Tête » : cadrage posé d'un coup à la prochaine image, sans glisser (essais, saut d'étape). */
-    recadrer() { centreTete = NaN; largeurTete = NaN; planTete = null; },
+    recadrer() { centreTete = NaN; largeurTete = NaN; presTete = NaN; planTete = null; },
     /** Vue « Tête », pendant le forage : explication n tout de suite, cadrage posé d'un coup (essais, vidéo explicative). */
-    teteLecon(n) { TT?.lecon(n); centreTete = NaN; largeurTete = NaN; planTete = null; },
+    teteLecon(n) { TT?.lecon(n); centreTete = NaN; largeurTete = NaN; presTete = NaN; planTete = null; },
     /** Séquence : la lancer (au chapitre i, compté de 0) ou l'arrêter. */
     sequence,
     get enSequence() { return !!seq; },
@@ -2833,7 +2850,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       seq.tr = null;
       seq.gros = null; // caméra du ralenti posée d'un coup aussi
       vueLibre.dUnCoup();
-      centreTete = NaN; largeurTete = NaN; planTete = null;
+      centreTete = NaN; largeurTete = NaN; presTete = NaN; planTete = null;
       majBarre();
       return CHAPITRES[seq.i];
     },
