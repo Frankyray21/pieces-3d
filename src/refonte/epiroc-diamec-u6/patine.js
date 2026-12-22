@@ -51,13 +51,13 @@ if ( gl_FrontFacing ) {
   float pR = max( patE( pQ, 0.21, 0.42, pPx ), 0.75 * patE( pQ * mat2( 0.8, 0.6, -0.6, 0.8 ) + 3.7, 0.12, 0.3, pPx ) ) * smoothstep( 0.0, 0.004, dBord );
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.45 + 0.2, 0.75 * pR );
   roughnessFactor = mix( roughnessFactor, 0.62, 0.7 * pR );
-  // poussière de roc : semis de fines projections, dense au ras du sol ; poudre égale sur les dessus, essuyée près des arêtes ;
-  // coulures étroites sur les flancs ; dessous gris
-  float pB = 1.0 - smoothstep( 0.0, 0.85, haut + 0.1 * b1.x );
+  // poussière de roc : voile continu au ras du sol (au-dessous d'un demi-mètre) ; poudre égale sur les dessus, essuyée près des arêtes ;
+  // rares coulures étroites sur les flancs (les autres partent d'une pièce : coulure() de base.js) ; dessous gris
+  float pB = 1.0 - smoothstep( 0.0, 0.52, haut + 0.05 * b1.x );
   float pG = smoothstep( -0.03, 0.13, b3.y + 0.7 * b2.y + 0.16 * pB - 0.05 );
-  float pD = pB * pB * ( 0.24 + 0.55 * pG ) + 0.1 * pG * vert * ( 1.0 - smoothstep( 0.4, 1.5, haut ) );
+  float pD = pB * pB * ( 0.5 + 0.35 * b2.y + 0.25 * b1.y );
   pD = max( pD, smoothstep( 0.6, 0.97, dessus ) * smoothstep( 0.002, 0.03, dBord ) * ( 0.16 + 0.36 * pG + 0.3 * b2.y ) );
-  pD = max( pD, 0.4 * vert * patC( pQ, 0.085, 0.32, pPx ) );
+  pD = max( pD, 0.4 * vert * patC( pQ, 0.085, 0.07, pPx ) );
   pD = max( pD, 0.32 * dessous * ( 0.7 + b2.y ) );
   pD = clamp( pD * uPat.z, 0.0, 0.6 ) * ( 1.0 - 0.65 * pA );
   diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.16, 0.148, 0.128 ) * ( 1.0 + 0.6 * b2.y ), pD );

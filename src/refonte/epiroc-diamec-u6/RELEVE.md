@@ -32,13 +32,19 @@ Repère : X le long du forage, le trou vers −X ; Y vers le haut ; Z vers la ga
 | Bout avant du pivot du bras : manchon jaune lisse à fond plat, Ø 131 × 92 mm (les ailettes sombres d'avant étaient une mauvaise lecture du disque noir de P03) | P13 (vue 3D et vue de dessus), P01 | vérifié, mesuré sur la vue de dessus ; P03 n'en montre que le fond, dessiné en noir |
 | Tôle extérieure du chariot : grande fenêtre et douze vis en cercle | P01 | vérifié ; place le long du chariot supposée (en P01 elle est derrière la place du commutateur, qui la cacherait) |
 | Berceau du support de tige (F) : demi-lune grise qui coiffe la tige par-dessus, rebords, lèvre côté libre, joue à trois vis | P03, P13 | vérifié (P13 vue de dessus : il cache la tige) ; rayon calé sur la tige N |
-| Poutrelle du RHS : plat rapporté coupé en deux crochets près de l'avant, puis trois rainures ; le vérin de translation n'est pas visible | P01, P03 | vérifié ; cotes supposées |
+| Poutrelle du RHS : âme extérieure fendue presque jusqu'aux bouts, ferrure en H à chaque bout ; dans la fente, le vérin de translation : tige claire à l'avant, fût jaune ensuite | P11 (tige et fût bien visibles), P01, P03 | vérifié (corrige « vérin non visible ») ; places mesurées sur P11, à ± 5 cm ; largeur de fente et diamètres supposés |
+| Manchon du bout avant du bras : bord chanfreiné, couvercle à joint, sans vis | P01, P11, P13 (aucune vis visible) | forme vérifiée ; chanfrein et joint supposés |
+| Préhenseurs : brides jumelles vers la tige, entretoise sur le vérin, platine de renfort, galet gris à moyeu, bielle grise et sa chape | P03, P11, P13 | présence vérifiée ; cotes supposées |
+| Plaques du RHS : levage et écrasement sur la console et la poutrelle ; « MAX 100 kg » sous la console, car P11 la vise d'un trait pointillé (face cachée) | P11 | vérifié ; grandeur supposée |
+| Ressort de la poulie supérieure : de la queue du bras à une patte de la traverse | P02 | vérifié ; cotes supposées |
+| Écran du pupitre : dalle bleue unie | P05 | vérifié |
+| Cordons du patin : autour des bouts de traverse et de la tôle du pont tournant | formes de P01 | supposé |
 | Pompes A et B : corps à pans, bride carrée, coude d'aspiration, bride à quatre vis ; réservoir au-dessus | P14 | vérifié ; grandeur mesurée au large de l'ouverture |
 | Pédale | manuel RHS 7.3 (texte) et photo du client (data.json) | gardée ; absente des 16 pages publiées |
 | Grilles de protection (P02, P07, P09, P12) | demande du client notée dans data.json | volontairement non modélisées |
-| Jaune : tôle voilée, pièce moulée grenue (boîte, mandrin, porte-tige, plateau, fourreau) | | supposé (nature des pièces lue sur les formes) |
+| Trois jaunes : tôle pliée lustrée ; pièce moulée mate et grenue (boîte, mandrin, porte-tige, plateau, bossages, tête du bras) ; pièce tournée satinée (fourreau, brides, manchon, fûts) | | supposé (nature des pièces lue sur les formes) |
 | Vis : petites brunies (P01, P03 les montrent sombres), grosses zinguées | | supposé |
-| Saleté : poudre sur les dessus, coulures étroites, éraflures, projections au ras du sol (`patine.js`) ; crasse au pied des vis et dans les cordons (`base.js`) ; tubes coulissants polis, sans voile | | supposé : machine neuve un peu sale |
+| Saleté : voile continu sous 0,5 m, dépôts nets au pied des tôles, des joints, des rails et des cordons (`depot`), coulures sous les loquets et les joints du groupe (`coulure`), éraflures ; crasse au pied des vis | | supposé : machine neuve un peu sale |
 
 ## Boyaux et câbles
 
