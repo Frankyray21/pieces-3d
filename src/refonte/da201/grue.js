@@ -130,10 +130,10 @@ export const P18 = (api) => {
   // couronne SE9B : carter, anneau tournant, vis sans fin et moteur
   const w = ZG + 0.17, ym = y1 + 0.052;
   p(2, grp(
-    S.lathe([[0.075, y1], [0.152, y1], [0.158, y1 + 0.006], [0.158, y1 + 0.082], [0.152, y1 + 0.088], [0.13, y1 + 0.09], [0.075, y1 + 0.09]], M('blackCast'), { seg: 64, pos: [XG, 0, ZG] }),
-    S.lathe([[0.072, y1 + 0.09], [0.128, y1 + 0.09], [0.13, y1 + 0.094], [0.13, y2 - 0.003], [0.127, y2], [0.072, y2]], M('steel'), { seg: 64, pos: [XG, 0, ZG] }), S.torus(0.13, 0.0035, M('rubber'), { pos: [XG, y1 + 0.092, ZG] }),
+    S.lathe([[0.075, y1], [0.152, y1], [0.158, y1 + 0.006], [0.158, y1 + 0.082], [0.152, y1 + 0.088], [0.13, y1 + 0.09], [0.075, y1 + 0.09], [0.075, y1]], M('blackCast'), { seg: 64, pos: [XG, 0, ZG] }),
+    S.lathe([[0.072, y1 + 0.09], [0.128, y1 + 0.09], [0.13, y1 + 0.094], [0.13, y2 - 0.003], [0.127, y2], [0.072, y2], [0.072, y1 + 0.09]], M('steel'), { seg: 64, pos: [XG, 0, ZG] }), S.torus(0.13, 0.0035, M('rubber'), { pos: [XG, y1 + 0.092, ZG] }),
     cyl(0.047, 0.32, 'blackCast', 'x', [XG, ym, w]), bte(XG - 0.12, y1 + 0.006, ZG + 0.06, XG + 0.12, y1 + 0.084, w, 'blackCast', 0.01), ...[-1, 1].map((s) => cyl(0.056, 0.016, 'blackCast', 'x', [XG + s * 0.155, ym, w])),
-    boulons([0, 1, 2, 3].map((i) => [XG + 0.163, ym + Math.cos(i * 1.571 + 0.785) * 0.045, w + Math.sin(i * 1.571 + 0.785) * 0.045]), 0.008, 0.01, 'x', 'zinc'),
+    boulons([0, 1, 2, 3].map((i) => [XG + 0.163, ym + Math.cos(i * 1.571 + 0.785) * 0.045, w + Math.sin(i * 1.571 + 0.785) * 0.045]), 0.008, 0.01, 'x', 'zinc', 0.0117),
     cyl(0.042, 0.12, 'noirGrue', 'x', [XG - 0.225, ym, w]), cyl(0.045, 0.03, 'noirGrue', 'x', [XG - 0.3, ym, w]), bte(XG - 0.312, ym - 0.042, w + 0.02, XG - 0.27, ym + 0.042, w + 0.055, 'noirGrue', 0.004),
     S.ball(0.004, M('zinc'), { pos: [XG + 0.05, ym + 0.049, w] }),
   ), [0, 0, 0]);
