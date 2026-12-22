@@ -392,7 +392,6 @@
   .sm-mesures, .sm-mesures.large { left: auto; right: calc(190px + var(--sd)); width: max(180px, calc(100vw - min(340px, 40vw) - 212px - var(--sg) - var(--sd))); }
   .sm-mesures-liste { max-height: calc(100dvh - 122px - var(--sh) - var(--sb)); }
   .sm-etape { max-height: calc(100dvh - 72px - var(--sh) - var(--sb)); overflow-y: auto; }
-  .sm-etape .sm-consigne { font-size: 12.5px; }
   .sm-aide-objectif { display: none; } /* déjà lu au chargement */
   .avec-coupe .sm-mesures-liste { max-height: calc(100dvh - 256px - var(--sh) - var(--sb)); }
   .sm-panneau { left: auto; right: calc(12px + var(--sd)); width: 380px; max-height: calc(100% - 12px); }
