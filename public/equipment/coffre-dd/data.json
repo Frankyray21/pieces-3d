@@ -91,7 +91,7 @@
     "P04",
     "P05"
    ],
-   "note": "Modèle 3D aux cotes du dessin 087 « Coffre à outil ITH » (M.R.I. Inc., D. Côté, juin 2011) : tôles du plan de coupes, trois vues et détails 1 à 3. Le dessin ne donne ni l'épaisseur des tôles ni le détail des pentures (estimés) ; le montage du pivot de la barre de verrouillage (repères 1 à 3 du détail 3) est interprété. Peinture d'après les photos : rouge à l'extérieur, blanc à l'intérieur. La vue éclatée sépare les tôles et dégage les tablettes. Le support de tube D-D (dessin 0102803) est posé sur le dessus, à gauche ; sa position exacte n'est pas cotée. La boîte à clés (dessin Foresco C16062863) est posée vers le bas du côté gauche, d'après une photo ; sa position exacte n'est pas cotée.",
+   "note": "Modèle 3D aux cotes du dessin 087 « Coffre à outil ITH » (M.R.I. Inc., D. Côté, juin 2011) : tôles du plan de coupes, trois vues et détails 1 à 3. Le dessin ne donne ni l'épaisseur des tôles ni le détail des pentures (estimés) ; la barre de verrouillage pivote sur la porte droite, au trou de 1/2 po du détail 3 (vue de face et photo du coffre ouvert) ; l'usage des plaques 2 et 3, percées pour un cadenas, est déduit. Peinture d'après les photos : rouge à l'extérieur, blanc à l'intérieur. La vue éclatée sépare les tôles et dégage les tablettes. Le support de tube D-D (dessin 0102803) est posé sur le dessus, à gauche ; sa position exacte n'est pas cotée. La boîte à clés (dessin Foresco C16062863) est posée vers le bas du côté gauche, d'après une photo ; sa position exacte n'est pas cotée.",
    "parts": [
     [
      "1",
@@ -136,7 +136,7 @@
      2,
      "PORTE : tôle de 24 × 39 po",
      {
-      "note": "38 5/8 po le long de la pente sur la vue de côté."
+      "note": "38 5/8 po le long de la pente sur la vue de côté. La porte gauche porte le plat qui couvre le joint sur toute la hauteur, visible sur la photo du coffre fermé (P02) et absent du dessin 087 : environ 1 1/4 po de large et 3/8 po de relief, estimés d'après son ombre."
      }
     ],
     [
@@ -203,10 +203,10 @@
      "14",
      "",
      1,
-     "Barre de verrouillage (détail 3) : plat de 13 × 1 1/2 × 3/8 po à fente de 1/2 po, poignée en tige de 3/4 po de 6 × 3 po",
+     "Barre de verrouillage (détail 3) : plat de 13 × 1 1/2 × 3/8 po, trou de 1/2 po à 4 po du bout droit, poignée en tige de 3/4 po de 6 × 3 po",
      {
       "pnText": "Détail 3",
-      "note": "Tourne à plat sur la porte gauche autour du boulon de son bout gauche : fermée, elle chevauche le joint ; tournée de 180°, elle libère les portes."
+      "note": "Tourne à plat autour du boulon de la porte droite, sous sa poignée : fermée, son bout gauche descend dans le fer angle de la porte gauche ; levée, elle reste sur la porte droite et libère les portes. L'ovale de la vue de dessus du détail 3 est la poignée vue de dessus (6 po, tige de 3/4 po, pattes en cercles cachés), pas une fente."
      }
     ],
     [
@@ -215,7 +215,7 @@
      1,
      "Fer angle 1/4 po, 2 × 2 po, aile de 3/4 po (repère 1 du détail 3)",
      {
-      "note": "Interprété comme l'appui de la barre fermée, sur la porte gauche à 3 po du joint (vue de face)."
+      "note": "Aile soudée à la porte gauche sous la barre, à 3 po du joint (vue de face) : la barre fermée repose dedans. Aile montrée plus longue que 3/4 po, parce que la barre passe devant le plat du joint, absent du dessin."
      }
     ],
     [
@@ -224,7 +224,7 @@
      1,
      "Plaque 1/4 po, 1 1/2 × 1 1/2 po, trou de 3/8 po (repère 2 du détail 3)",
      {
-      "note": "Interprétée comme la plaque de retenue sur la barre, au pivot."
+      "note": "Debout sur le bout gauche de la barre, à fleur de son bord du bas (vues du détail 3) : son trou tombe devant celui de la plaque 3. Usage déduit : passage du cadenas."
      }
     ],
     [
@@ -233,7 +233,7 @@
      1,
      "Plaque 1/4 po, 1 1/2 × 2 po, trou de 3/8 po (repère 3 du détail 3)",
      {
-      "note": "Interprétée comme la plaque d'appui soudée à la porte gauche, sous le bout de la barre, au pivot."
+      "note": "Debout sur la porte gauche, juste sous la barre fermée (vue de face, repères 2 et 3 ensemble). Hauteur du trou non cotée : alignée sur celui de la plaque 2."
      }
     ],
     [
@@ -259,9 +259,9 @@
      "24",
      "",
      1,
-     "Boulon de 3/8 po : pivot de la barre de verrouillage, sur la porte gauche",
+     "Boulon de 1/2 po : pivot de la barre de verrouillage, sur la porte droite",
      {
-      "note": "Le détail 3 cote les trous de 3/8 po sans détailler le boulon."
+      "note": "Le détail 3 cote le trou de 1/2 po à 4 po du bout de la barre, soit 2 1/2 po à droite du joint, sans détailler le boulon ; bague d'écartement supposée."
      }
     ],
     [
@@ -289,7 +289,7 @@
      1,
      "Marteau",
      {
-      "note": "Liste de matériel du coffre 629. Aucun dessin : forme générique, dimensions estimées. Suspendu dans la boîte à clés, comme sur la photo."
+      "note": "Liste de matériel du coffre 629. Aucun dessin ni aucune page de ce document ne le montre : forme générique, dimensions estimées. Suspendu dans la boîte à clés, d'après une photo du coffre."
      }
     ],
     [
@@ -298,7 +298,7 @@
      1,
      "Masse de 10 lbs",
      {
-      "note": "Liste de matériel du coffre 629. Aucun dessin : forme générique, dimensions estimées. Suspendue au crochet du côté gauche."
+      "note": "Liste de matériel du coffre 629. Aucun dessin ni aucune page de ce document ne la montre : forme générique, dimensions estimées. Suspendue au crochet du côté gauche."
      }
     ]
    ]
@@ -313,7 +313,7 @@
     "P04",
     "P05"
    ],
-   "note": "Modèle 3D aux cotes du dessin 087 « Coffre à outil ITH » (M.R.I. Inc., D. Côté, juin 2011) : tôles du plan de coupes, trois vues et détails 1 à 3. Le dessin ne donne ni l'épaisseur des tôles ni le détail des pentures (estimés) ; le montage du pivot de la barre de verrouillage (repères 1 à 3 du détail 3) est interprété. Peinture d'après les photos : rouge à l'extérieur, blanc à l'intérieur. Le tiroir, le panier et le support à crochets sont des ajouts visibles sur la photo du coffre ouvert, absents du dessin (dimensions estimées). Contenu : premières pièces de la liste de matériel du coffre 629 en calibre N (repères 30 à 35 : deux têtes Excore, l'overshot pump-in, core lifters, core lifter cases, stop rings, landing ring), reprises du catalogue Epiroc et placées de façon plausible, puis marteau et masses de 2 et 10 lb (repères 36 à 38, formes génériques) ; le reste de la liste n'est pas encore modélisé. Le support de tube D-D (dessin 0102803) est posé sur le dessus, à gauche ; sa position exacte n'est pas cotée. La boîte à clés (dessin Foresco C16062863) est posée vers le bas du côté gauche, d'après une photo ; sa position exacte n'est pas cotée.",
+   "note": "Modèle 3D aux cotes du dessin 087 « Coffre à outil ITH » (M.R.I. Inc., D. Côté, juin 2011) : tôles du plan de coupes, trois vues et détails 1 à 3. Le dessin ne donne ni l'épaisseur des tôles ni le détail des pentures (estimés) ; la barre de verrouillage pivote sur la porte droite, au trou de 1/2 po du détail 3 (vue de face et photo du coffre ouvert) ; l'usage des plaques 2 et 3, percées pour un cadenas, est déduit. Peinture d'après les photos : rouge à l'extérieur, blanc à l'intérieur. Le tiroir, le panier et le support à crochets sont des ajouts visibles sur la photo du coffre ouvert, absents du dessin (dimensions estimées). Contenu : premières pièces de la liste de matériel du coffre 629 en calibre N (repères 30 à 35 : deux têtes Excore, l'overshot pump-in, core lifters, core lifter cases, stop rings, landing ring), reprises du catalogue Epiroc et placées de façon plausible, puis marteau et masses de 2 et 10 lb (repères 36 à 38, formes génériques) ; le reste de la liste n'est pas encore modélisé. Le support de tube D-D (dessin 0102803) est posé sur le dessus, à gauche ; sa position exacte n'est pas cotée. La boîte à clés (dessin Foresco C16062863) est posée vers le bas du côté gauche, d'après une photo ; sa position exacte n'est pas cotée.",
    "parts": [
     [
      "1",
@@ -358,7 +358,7 @@
      2,
      "PORTE : tôle de 24 × 39 po",
      {
-      "note": "38 5/8 po le long de la pente sur la vue de côté."
+      "note": "38 5/8 po le long de la pente sur la vue de côté. La porte gauche porte le plat qui couvre le joint sur toute la hauteur, visible sur la photo du coffre fermé (P02) et absent du dessin 087 : environ 1 1/4 po de large et 3/8 po de relief, estimés d'après son ombre."
      }
     ],
     [
@@ -425,10 +425,10 @@
      "14",
      "",
      1,
-     "Barre de verrouillage (détail 3) : plat de 13 × 1 1/2 × 3/8 po à fente de 1/2 po, poignée en tige de 3/4 po de 6 × 3 po",
+     "Barre de verrouillage (détail 3) : plat de 13 × 1 1/2 × 3/8 po, trou de 1/2 po à 4 po du bout droit, poignée en tige de 3/4 po de 6 × 3 po",
      {
       "pnText": "Détail 3",
-      "note": "Tourne à plat sur la porte gauche autour du boulon de son bout gauche : fermée, elle chevauche le joint ; tournée de 180°, elle libère les portes."
+      "note": "Tourne à plat autour du boulon de la porte droite, sous sa poignée : fermée, son bout gauche descend dans le fer angle de la porte gauche ; levée, elle reste sur la porte droite et libère les portes. L'ovale de la vue de dessus du détail 3 est la poignée vue de dessus (6 po, tige de 3/4 po, pattes en cercles cachés), pas une fente."
      }
     ],
     [
@@ -437,7 +437,7 @@
      1,
      "Fer angle 1/4 po, 2 × 2 po, aile de 3/4 po (repère 1 du détail 3)",
      {
-      "note": "Interprété comme l'appui de la barre fermée, sur la porte gauche à 3 po du joint (vue de face)."
+      "note": "Aile soudée à la porte gauche sous la barre, à 3 po du joint (vue de face) : la barre fermée repose dedans. Aile montrée plus longue que 3/4 po, parce que la barre passe devant le plat du joint, absent du dessin."
      }
     ],
     [
@@ -446,7 +446,7 @@
      1,
      "Plaque 1/4 po, 1 1/2 × 1 1/2 po, trou de 3/8 po (repère 2 du détail 3)",
      {
-      "note": "Interprétée comme la plaque de retenue sur la barre, au pivot."
+      "note": "Debout sur le bout gauche de la barre, à fleur de son bord du bas (vues du détail 3) : son trou tombe devant celui de la plaque 3. Usage déduit : passage du cadenas."
      }
     ],
     [
@@ -455,7 +455,7 @@
      1,
      "Plaque 1/4 po, 1 1/2 × 2 po, trou de 3/8 po (repère 3 du détail 3)",
      {
-      "note": "Interprétée comme la plaque d'appui soudée à la porte gauche, sous le bout de la barre, au pivot."
+      "note": "Debout sur la porte gauche, juste sous la barre fermée (vue de face, repères 2 et 3 ensemble). Hauteur du trou non cotée : alignée sur celui de la plaque 2."
      }
     ],
     [
@@ -517,9 +517,9 @@
      "24",
      "",
      1,
-     "Boulon de 3/8 po : pivot de la barre de verrouillage, sur la porte gauche",
+     "Boulon de 1/2 po : pivot de la barre de verrouillage, sur la porte droite",
      {
-      "note": "Le détail 3 cote les trous de 3/8 po sans détailler le boulon."
+      "note": "Le détail 3 cote le trou de 1/2 po à 4 po du bout de la barre, soit 2 1/2 po à droite du joint, sans détailler le boulon ; bague d'écartement supposée."
      }
     ],
     [
@@ -601,7 +601,7 @@
      1,
      "Marteau",
      {
-      "note": "Liste de matériel du coffre 629. Aucun dessin : forme générique, dimensions estimées. Suspendu dans la boîte à clés, comme sur la photo."
+      "note": "Liste de matériel du coffre 629. Aucun dessin ni aucune page de ce document ne le montre : forme générique, dimensions estimées. Suspendu dans la boîte à clés, d'après une photo du coffre."
      }
     ],
     [
@@ -610,7 +610,7 @@
      1,
      "Masse de 10 lbs",
      {
-      "note": "Liste de matériel du coffre 629. Aucun dessin : forme générique, dimensions estimées. Suspendue au crochet du côté gauche."
+      "note": "Liste de matériel du coffre 629. Aucun dessin ni aucune page de ce document ne la montre : forme générique, dimensions estimées. Suspendue au crochet du côté gauche."
      }
     ],
     [
