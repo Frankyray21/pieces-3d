@@ -260,6 +260,7 @@ ${voile || pas <= 9 ? '  float fond = 0.0;' : `  vec3 q1 = p + dir * 0.3 * uRayo
 const FLECHE = {
   vertexShader: `${UNIFORMES}${GLSL_TRAJET}
 attribute vec2 aFl;
+uniform float uButeF; // (les flèches s'arrêtent devant la bille ; l'eau, elle, la touche)
 uniform float uDebut;
 uniform float uPas;
 uniform vec2 uEcran;
@@ -280,7 +281,7 @@ vec3 lieu(float t, out float larg) {
 vec2 ecran(vec3 p) { vec4 c = projectionMatrix * modelViewMatrix * vec4(p, 1.0); return c.xy / max(c.w, 1e-6) * 0.5 * uEcran; }
 void main() {
   vLueur = step(aFl.x, -0.5);
-  float e = uDebut + uPas * (aFl.x + fract(uT / uPas)), t = e, a = uCoupure - uTasseL, h = ${SERRE}.0 * uTasse / uTasseL;
+  float e = uDebut + uPas * (aFl.x + fract(uT / uPas)), t = e, a = uButeF - uTasseL, h = ${SERRE}.0 * uTasse / uTasseL;
   if (h > 1e-4 && e > a) t = a + (sqrt(1.0 + 4.0 * h * (e - a)) - 1.0) / (2.0 * h); // flèches serrées contre l'obstacle
   // lueur du front : un tour en BOUCLE_EAU périodes, de l'entrée à la sortie
   if (vLueur > 0.5) t = uLueur.x + mod(uT - uLueur.x - 0.25, ${BOUCLE_EAU}.0 * uPeriode);
@@ -303,12 +304,12 @@ void main() {
   c.z = cv.z / cv.w * c.w;
   c.xy += o / (0.5 * uEcran) * c.w;
   gl_Position = c;
-  vA = uOpacite * uTrainees * (1.0 - uPale) * (t > uCoupure - 0.02 ? uCoupureA : 1.0) * smoothstep(0.0, 1.0, aFl.x + fract(uT / uPas));
+  vA = uOpacite * uTrainees * (1.0 - uPale) * (t > uButeF - 0.02 ? uCoupureA : 1.0) * smoothstep(0.0, 1.0, aFl.x + fract(uT / uPas));
   if (t > uCache.x && t < uCache.y) vA = 0.0;
   // au-dessus de la lance, deux flèches l'une sur l'autre : elles s'effacent le temps de s'écarter (sinon, un sablier)
   float kS = 1.0 - smoothstep(uSepare.x, uSepare.y, trajet(t).x);
   if (vLueur < 0.5) vA *= 1.0 - smoothstep(0.02, 0.12, kS) * (1.0 - smoothstep(0.6, 0.8, kS));
-  if (vLueur > 0.5) vA = uOpacite * uFront * (1.0 - uPale) * (t > uCoupure ? uCoupureA : 1.0) * (1.0 - smoothstep(uLueur.y, uLueur.y + 0.3, t)) * smoothstep(uLueur.x, uLueur.x + 0.3, t);
+  if (vLueur > 0.5) vA = uOpacite * uFront * (1.0 - uPale) * (t > uButeF ? uCoupureA : 1.0) * (1.0 - smoothstep(uLueur.y, uLueur.y + 0.3, t)) * smoothstep(uLueur.x, uLueur.x + 0.3, t);
 }`,
   fragmentShader: `${UNIFORMES}
 varying vec2 vQ;
@@ -393,7 +394,7 @@ export function creerEauTete({ cotes, basse = false }) {
   gF.setAttribute('aFl', new THREE.InstancedBufferAttribute(iF, 2));
   gF.instanceCount = 2 * nF + 2;
   const fleches = new THREE.Mesh(gF, matiere(FLECHE, {
-    uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 19) }, uCache: { value: new THREE.Vector2(1e9, 1e9) },
+    uButeF: { value: 1e9 }, uDebut: { value: debut }, uPas: { value: PF }, uTaille: { value: new THREE.Vector2(7, 19) }, uCache: { value: new THREE.Vector2(1e9, 1e9) },
     uLueur: { value: new THREE.Vector2(F.tauA(cotes.lance + 0.7 * D, 0.01), F.tauA(-0.4 * D, rV)) },
     uSepare: { value: new THREE.Vector2(cotes.lance - 0.25 * D, cotes.lance + 0.5 * D) },
   }));
@@ -456,7 +457,7 @@ export function creerEauTete({ cotes, basse = false }) {
       const u = uniforms, BC = BOUCLE_EAU * PERIODE;
       if (e.parcours != null) { // la goutte part de l'entrée au début du chapitre (à un pas de flèches près : les flèches ne sautent pas)
         const t0 = etapes[0].tau + 0.02, pf = PAS_FLECHES * PERIODE, tour = etapes[etapes.length - 1].tau - etapes[0].tau; // (jusqu'entre les tubes, sans recommencer)
-        parcours0 ??= u.uT.value + Math.ceil(((((t0 - u.uT.value) % BC) + BC) % BC) / pf) * pf ;
+        parcours0 ??= u.uT.value + Math.ceil(((((t0 - u.uT.value) % BC) + BC) % BC) / pf) * pf;
         u.uT.value = (parcours0 + e.parcours * tour) % (2000 * PERIODE);
       } else {
         parcours0 = null;
@@ -472,11 +473,12 @@ export function creerEauTete({ cotes, basse = false }) {
       fleches.material.uniforms.uCache.value.set(e.corpsFerme ? CACHE[0] : 1e9, CACHE[1]);
       if (e.vide) { // front de l'eau : sur la bille, puis il descend jusqu'au bout quand elle est passée
         u.uCoupure.value = ouvre >= 1 ? TAU_FIN : mix(tauBille(e.xBille ?? cotes.billeHaut), F.tB + 1, ouvre);
+        fleches.material.uniforms.uButeF.value = ouvre >= 1 ? TAU_FIN : mix(F.tauA((e.xBille ?? cotes.billeHaut) + 1.1 * cotes.rBille, rFront), F.tB + 1, ouvre);
         u.uCoupureA.value = 0;
         u.uTasse.value = (1 - entre(e.passe, 0.4, 0.8)) * (e.posee ? 1 : 0.6);
         u.uTasseL.value = 0.9;
       } else {
-        u.uCoupure.value = TAU_SOUPAPE;
+        u.uCoupure.value = fleches.material.uniforms.uButeF.value = TAU_SOUPAPE;
         u.uCoupureA.value = 1 - entre(e.soupape, 0.7, 1); // (l'eau passe tant que les soupapes ne touchent pas la paroi ; derrière elles, ensuite, elle dort)
         u.uTasse.value = entre(e.soupape, 0.2, 0.9);
         u.uTasseL.value = 0.9;

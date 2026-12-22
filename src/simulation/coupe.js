@@ -2692,6 +2692,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const xQ = (monte ? TI : TV).g.position.x - xC, va = eauDort.visible && !eclatee && (monte || piston) ? 1 : 0;
     filEau.maj({ a: va, dt, sens: 1, x0: xQ + (monte ? X_LANCE - 0.3 : 0.05), x1: monte ? xQ + 0.7 : -0.05, r: monte ? (R.intD + R.extI) / 2 : R.extI * 0.5, xVue: xVueC - xC, demi: D / camera.projectionMatrix.elements[0], rendu: renderer });
     if (!eauDort.visible) return;
+    const pF = eauDort.geometry.attributes.position; // (tiges levées : jusqu'au fond du trou)
+    if (Math.abs(pF.getX(2) + xC) > 1e-4) { pF.setX(2, -xC); pF.setX(3, -xC); pF.needsUpdate = true; }
     [TI, TV].forEach((T, i) => { // au sec : le dedans du tube intérieur et du boîtier des roulements
       const x = T.g.position.x - xC;
       sec[i].set(x - L_TUBE - 0.62, x, T.g.visible ? R.intI + 0.3 * (R.intD - R.intI) : 0, 0);
