@@ -66,6 +66,39 @@ export const POINTS_INSPECTION = [
     ko: { fr: 'Sangle de la ceinture effilochée ; la boucle ne se verrouille pas.', en: 'Belt strap frayed; the buckle does not latch.' } },
 ];
 
+// Préparation du poste, machine en place, avant de forer (p. 167-168 ; p. 33, 35, 187, 218 et 232) : mêmes fiches que
+// l'inspection. Rien de tout cela ne se lit sur la foreuse : la fiche rapporte ce qu'on apprend en vérifiant (l'aide, la
+// barre à écailler, le rapport de sautage, l'accès, le réservoir). Positions dans le repère de la machine (depart 'forage').
+export const POINTS_PREPARATION = [
+  // critique : utilisation interdite sans protection (p. 35) ; auditive et oculaire en permanence au forage (p. 232)
+  { id: 'epi', ou: [8.9, 1.95, 1.9], vue: [6.9, 1.7, 0.5], page: 33, critique: true,
+    t: { fr: 'Équipement de protection : vous et l’aide', en: 'Protective equipment: you and the helper' },
+    ok: { fr: 'Vous et l’aide portez tout : casque, lunettes, protection des oreilles, appareil respiratoire, gants, chaussures et vêtements de sécurité visibles.', en: 'You and the helper wear everything: hard hat, glasses, hearing protection, respirator, gloves, safety shoes and high-visibility clothing.' },
+    ko: { fr: 'L’aide vous dit qu’il a oublié sa protection des oreilles. La machine dépasse 80 dB(A) (p. 187).', en: 'The helper tells you the hearing protection was left behind. The rig exceeds 80 dB(A) (p. 187).' } },
+  // critique : surface mal écaillée ou non soutenue, utilisation interdite (p. 35)
+  { id: 'terrain', ou: [6.3, 3.3, -0.4], vue: [8.6, 1.7, 0.9], page: 168, critique: true,
+    t: { fr: 'Terrain : toit, parois et sol', en: 'Ground: back (roof), walls and floor' },
+    ok: { fr: 'Écaillage fait, toit et parois soutenus. Sol ferme et plat sous les stabilisateurs, pas de gros morceaux de roche.', en: 'Scaling done, back and walls supported. Firm, flat floor under the outriggers, no large pieces of rock.' },
+    ko: { fr: 'La barre à écailler fait bouger un bloc au toit, au-dessus du poste : l’écaillage n’est pas fini (p. 35).', en: 'The scaling bar moves a block in the back above the work area: scaling is not finished (p. 35).' } },
+  // critique : forer dans un trou qui n'a pas explosé occasionne la mort ou de graves blessures (p. 167)
+  { id: 'trous-rates', ou: [6.2, 0.25, 0.1], vue: [7.9, 1.8, 1.3], page: 167, critique: true,
+    t: { fr: 'Trous ratés et explosifs', en: 'Misfires and explosives' },
+    ok: { fr: 'Rapport de sautage lu et sol visité : aucun trou raté. Aucun trou chargé pendant le forage.', en: 'Blast report read and floor checked: no misfire. No hole loaded while drilling.' },
+    ko: { fr: 'Le rapport de sautage signale un trou qui n’a pas explosé, près du marquage.', en: 'The blast report mentions a hole that did not fire, near the marking.' } },
+  { id: 'panneaux', ou: [-7.5, 1.7, -0.9], vue: [-5.2, 2.0, 0.9], page: 168,
+    t: { fr: 'Panneaux à l’accès de la zone', en: 'Signs at the access to the area' },
+    ok: { fr: 'À l’accès, les panneaux de la mine sont affichés : câble traînant de 600 V, équipement commandé à distance.', en: 'At the access, the mine’s signs are posted: 600 V trailing cable, remotely controlled equipment.' },
+    ko: { fr: 'Vous revenez de l’accès : aucun panneau n’annonce le câble de 600 V ni la foreuse commandée à distance.', en: 'You are back from the access: no sign warns of the 600 V cable or of the remotely controlled rig.' } },
+  // réservoir de graisse ou d'huile du marteau (P356) : compléter dès que le niveau passe sous le regard central (p. 218)
+  { id: 'huile-marteau', asm: 'P356', vue: [1.0, 1.7, -2.4], page: 218,
+    t: { fr: 'Lubrifiant du marteau', en: 'Hammer lubricant' },
+    ok: { fr: 'Réservoir : le niveau se voit au regard central, aucune fuite.', en: 'Tank: the level shows in the centre sight glass, no leak.' },
+    ko: { fr: 'Réservoir : le niveau est passé sous le regard central. Le marteau serait mal lubrifié (p. 187).', en: 'Tank: the level has dropped below the centre sight glass. The hammer would be poorly lubricated (p. 187).' } },
+];
+/** Points d'une liste de contrôle : ceux du scénario (points), sinon l'inspection avant démarrage. */
+export const pointsDe = (def) => def?.points || POINTS_INSPECTION;
+export const TOUS_POINTS = [...POINTS_INSPECTION, ...POINTS_PREPARATION];
+
 // Alarmes tirées au hasard pour le scénario des pannes (numéro, cause à reconnaître, leurres, correctif, ce qui
 // s'arrête et qu'il faut redémarrer). Les leurres sont, si possible, des causes d'alarmes du manuel qui ont le même
 // effet sur la machine (p. 132 à 134) : l'effet seul ne désigne pas la cause, il faut lire l'alarme. Correctifs tirés
@@ -333,6 +366,26 @@ export const SCENARIOS = [
       { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c),
         geste: e('Couche Feed : Dump Up ou Dump Down jusqu’à 90° à l’écran, puis relâcher.', 'Feed layer: Dump Up or Dump Down to 90° on the screen, then release.') },
       VERROU,
+    ],
+  },
+  {
+    // avant de forer (p. 167-168) : mêmes fiches que l'inspection, sur la personne, le terrain et les explosifs
+    id: 'preparer', page: 168, icone: '🦺',
+    titre: e('Préparer le poste de forage', 'Prepare the drilling site'),
+    desc: e('Foreuse en place, rien n’est encore foré. Avant de forer, vérifier la zone de travail et les protections : ouvrir chaque fiche, lire ce que la vérification a donné, puis dire si c’est en ordre ou à corriger.',
+      'Rig in place, nothing drilled yet. Before drilling, check the work area and the protective equipment: open each card, read what the check showed, then say whether it is in order or needs fixing.'),
+    depart: 'forage', console: 'pret', inspection: true, points: POINTS_PREPARATION, defauts: [1, 2],
+    reponses: { ok: e('En ordre', 'In order'), ko: e('À corriger avant de forer', 'Fix before drilling') },
+    etapes: [
+      { t: e('Vérifier les protections, le terrain, les trous ratés, les panneaux et le lubrifiant du marteau (repères ou liste)', 'Check the protective equipment, the ground, misfires, the signs and the hammer lubricant (markers or list)'), ok: (c) => c.insp.faits >= POINTS_PREPARATION.length, page: 168 },
+      { t: e('Rendre la liste : tout est en ordre, ou ce qu’il faut corriger est signalé', 'Hand in the list: everything is in order, or what must be fixed is reported'), ok: (c) => c.insp.rendu, page: 168 },
+    ],
+    fautes: [
+      { id: 'prep-danger', pts: 25, repete: true, critique: true, evt: 'insp-manque', page: 167, si: (c, ev) => !!ev.critique,
+        t: e('Danger pas signalé avant de forer : ne pas forer (trou raté : p. 167 ; terrain et protections : p. 35)', 'Danger not reported before drilling: do not drill (misfire: p. 167; ground and protective equipment: p. 35)') },
+      { id: 'prep-oubli', pts: 25, repete: true, evt: 'insp-manque', page: 168, si: (c, ev) => !ev.critique,
+        t: e('Oubli pas signalé avant de forer : à corriger d’abord', 'Omission not reported before drilling: fix it first') },
+      { id: 'insp-faux', pts: 10, repete: true, page: 168, t: e('Point en ordre signalé à corriger', 'Point in order reported as needing a fix'), evt: 'insp-faux' },
     ],
   },
   {

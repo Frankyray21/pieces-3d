@@ -35,7 +35,7 @@ import { creerMarche } from './marche.js';
 import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
-import { SCENARIOS, IDS, POINTS_INSPECTION, PANNES, creerPartie } from './scenarios.js';
+import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, PANNES, creerPartie } from './scenarios.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
 import { repeindre } from './peinture.js';
@@ -501,8 +501,8 @@ async function demarrer() {
     eris.s.couche.drill = null;
     ctx.e = train.etat();
     if (def?.inspection) {
-      const ids = POINTS_INSPECTION.map((p) => p.id).sort(() => Math.random() - 0.5);
-      ctx.insp.defauts = new Set(ids.slice(0, 2 + Math.floor(Math.random() * 2)));
+      const ids = pointsDe(def).map((p) => p.id).sort(() => Math.random() - 0.5), [n0, n1] = def.defauts || [2, 3];
+      ctx.insp.defauts = new Set(ids.slice(0, n0 + Math.floor(Math.random() * (n1 - n0 + 1))));
     }
     eris.s.message = null;
     poserAccessoires();
@@ -614,7 +614,7 @@ async function demarrer() {
   // cliquable du scénario de démarrage (def.vanneEau), comme les points d'inspection ; ouverte, elle le reste
   const VANNE = { id: 'vanne-eau', asm: 'P474', vue: [-3.3, 1.7, 2.3], page: 169, vanne: true,
     t: { fr: 'Arrivée d’eau de la mine : vanne d’entrée de l’unité', en: 'Mine water inlet: unit inlet valve' } };
-  const marques = [...POINTS_INSPECTION, VANNE].map((p) => {
+  const marques = [...TOUS_POINTS, VANNE].map((p) => {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'insp-m'; b.hidden = true; b.dataset.id = p.id; b.title = t(p.t);
     b.setAttribute('aria-label', t(p.t));
@@ -642,7 +642,7 @@ async function demarrer() {
     for (const m of marques) m.b.classList.toggle('ouvert', ouverte && m.p === pointOuvert);
   }
   new MutationObserver(majFicheOuverte).observe($('#point'), { attributes: true, attributeFilter: ['hidden'] });
-  function marquesInspection(on) { marques.forEach((m) => { m.b.hidden = m.p.vanne ? !def?.vanneEau : !on; }); }
+  function marquesInspection(on) { marques.forEach((m) => { m.b.hidden = m.p.vanne ? !def?.vanneEau : !on || !pointsDe(def).includes(m.p); }); }
   // position de chaque point gardée tant que la machine ne bouge pas (versionPose) ; le DOM n'est écrit que s'il change
   let versionPose = 0;
   const _q = new THREE.Vector3();
@@ -713,7 +713,7 @@ async function demarrer() {
     f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(p.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
       <p class="obs">${esc(t(ko ? p.ko : p.ok))}</p>
       <p class="note">${esc(t('page'))} ${p.page}</p>
-      <div class="btns"><button class="btn ok" data-dec="ok">${esc(t('conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t('defaut'))}</button></div>`;
+      <div class="btns"><button class="btn ok" data-dec="ok">${esc(t(def?.reponses?.ok || 'conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t(def?.reponses?.ko || 'defaut'))}</button></div>`;
     f.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => {
       ctx.insp.decisions[p.id] = b.dataset.dec;
       ctx.insp.faits = Object.keys(ctx.insp.decisions).length;
@@ -739,7 +739,7 @@ async function demarrer() {
     });
   }
   function rendreListe() {
-    for (const p of POINTS_INSPECTION) {
+    for (const p of pointsDe(def)) {
       const ko = ctx.insp.defauts.has(p.id), dit = ctx.insp.decisions[p.id] === 'ko';
       // critique : dispositif de sécurité (p. 39, § 2.5.2) ; le bilan nomme le point (detail)
       if (ko && !dit) partie.evenement({ type: 'insp-manque', id: p.id, critique: !!p.critique });
@@ -989,7 +989,7 @@ async function demarrer() {
       // un point d'inspection : son repère sur la machine (ou sa ligne dans la liste), puis la réponse que demande
       // l'observation lue sur la fiche
       insp: () => {
-        const pt = POINTS_INSPECTION.find((x) => !ctx.insp.decisions[x.id]);
+        const pt = pointsDe(def).find((x) => !ctx.insp.decisions[x.id]);
         if (!pt) return null;
         if ($('#mission').classList.contains('plie')) $('#m-plier').click();
         const rep = marques.find((m) => m.p === pt)?.b;
@@ -1270,8 +1270,8 @@ async function demarrer() {
     if (def.inspection) {
       // liste rendue : à côté de la réponse donnée, la réponse attendue (✔ conforme, ✖ défaut)
       const attendu = (p) => (ctx.insp.rendu ? ` <small class="attendu">${esc(t('insp_attendu'))} ${ctx.insp.defauts.has(p.id) ? '✖' : '✔'}</small>` : '');
-      extra = `<div class="insp-liste">${POINTS_INSPECTION.map((p) => { const d = ctx.insp.decisions[p.id]; return `<button class="insp-l ${d || ''}" data-pt="${p.id}">${d === 'ok' ? '✔' : d === 'ko' ? '✖' : '○'} ${esc(t(p.t))}${attendu(p)}</button>`; }).join('')}</div>
-        ${ctx.insp.faits >= POINTS_INSPECTION.length && !ctx.insp.rendu ? `<button class="btn" id="insp-rendre">${en() ? 'Hand in the checklist' : 'Rendre la liste'}</button>` : ''}`;
+      extra = `<div class="insp-liste">${pointsDe(def).map((p) => { const d = ctx.insp.decisions[p.id]; return `<button class="insp-l ${d || ''}" data-pt="${p.id}">${d === 'ok' ? '✔' : d === 'ko' ? '✖' : '○'} ${esc(t(p.t))}${attendu(p)}</button>`; }).join('')}</div>
+        ${ctx.insp.faits >= pointsDe(def).length && !ctx.insp.rendu ? `<button class="btn" id="insp-rendre">${en() ? 'Hand in the checklist' : 'Rendre la liste'}</button>` : ''}`;
     }
     if (def.panne && ctx.panne.declenchee && !ctx.panne.corrigee && eris.s.mode === 'system' && eris.couche() === 'error') {
       const P = ctx.panne.def;
@@ -1303,7 +1303,7 @@ async function demarrer() {
     // sous le titre, pour que l'apprenant le voie sans faire défiler la liste des étapes
     $('#m-extra').classList.toggle('tete', /\bid="m-(zone|vanne|signaler)"/.test(extra));
     $('#m-fautes').innerHTML = fautes ? `<ul>${fautes}</ul>` : '';
-    $('#m-extra').querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => ouvrirPoint(POINTS_INSPECTION.find((p) => p.id === b.dataset.pt))));
+    $('#m-extra').querySelectorAll('[data-pt]').forEach((b) => b.addEventListener('click', () => ouvrirPoint(TOUS_POINTS.find((p) => p.id === b.dataset.pt))));
     $('#insp-rendre')?.addEventListener('click', () => { rendreListe(); partie.pas(0); });
     $('#m-extra').querySelectorAll('[data-cause]').forEach((b) => b.addEventListener('click', () => {
       if (b.dataset.cause === '0') { ctx.panne.corrigee = true; toast(t(ctx.panne.def.correctif), 'ok'); } else {

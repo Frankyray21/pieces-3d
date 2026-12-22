@@ -24,7 +24,7 @@ globalThis.localStorage = memoire();
 globalThis.document = { documentElement: {} };
 
 const R = new URL('../', import.meta.url);
-const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
+const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, TOUS_POINTS, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
 const I = await import(new URL('src/simulateur-du/i18n.js', R));
 const { T, createSim } = await import(new URL('src/ui/features/prise-en-main/eris.js', R));
@@ -57,9 +57,10 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     c.evenement({ type: 'operateur-zone' }); c.pas(0.1);
     verifier(c.fini && !c.reussi && c.fautes.some((f) => f.critique), `${def.id} : faute critique → échoué`);
   }
-  for (const p of POINTS_INSPECTION) verifier(bilingue(p.t) && bilingue(p.ok) && bilingue(p.ko) && (p.ou || p.part || p.asm) && p.vue, `point d'inspection ${p.id} : textes FR/EN, position et vue`);
+  verifier(new Set(TOUS_POINTS.map((p) => p.id)).size === TOUS_POINTS.length, 'points des listes de contrôle : un nom par point (bilan.js les cherche par nom)');
+  for (const p of TOUS_POINTS) verifier(bilingue(p.t) && bilingue(p.ok) && bilingue(p.ko) && (p.ou || p.part || p.asm) && p.vue && Number.isFinite(p.page), `point de contrôle ${p.id} : textes FR/EN, position, vue et page`);
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
-  if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${POINTS_INSPECTION.length} points d'inspection, ${PANNES.length} alarmes`);
+  if (echecs === e0) console.log(`✓ scénarios : ${SCENARIOS.length} scénarios FR/EN, 100 et réussi étapes faites, abandon et faute critique ; ${TOUS_POINTS.length} points de contrôle, ${PANNES.length} alarmes`);
 }
 
 // ---------------------------------------------------------------- progression et historique

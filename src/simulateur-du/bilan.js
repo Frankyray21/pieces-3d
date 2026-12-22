@@ -3,7 +3,7 @@
 // fautes avec le geste juste, la page, l'étape et l'heure, règle de réussite, puis les boutons (Recommencer en premier
 // tant que le scénario n'est pas réussi). Rend du HTML, sans toucher à la page : check-simulateur-du.mjs le contrôle.
 import { t, en } from './i18n.js';
-import { POINTS_INSPECTION } from './scenarios.js';
+import { TOUS_POINTS } from './scenarios.js';
 
 const esc = (v) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const mmss = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, '0')}`;
@@ -35,7 +35,7 @@ export function grouper(fautes) {
 function ligne(f, def) {
   const geste = f.geste ? t(f.geste) : '';
   // point d'inspection en cause : ce qu'on y voyait (défaut manqué, ou pièce conforme signalée à tort) et sa page
-  const q = f.detail && POINTS_INSPECTION.find((x) => x.id === f.detail);
+  const q = f.detail && TOUS_POINTS.find((x) => x.id === f.detail);
   const cite = (n) => new RegExp(`\\bp\\. ?${n}\\b`).test(`${t(f.t)} ${geste}`);
   const infos = [f.page && !cite(f.page) ? page(f.page) : '', f.etape ? t('etape_no', Math.min(f.etape, def.etapes.length)) : '', f.temps.map(mmss).join(', ')].filter(Boolean);
   return `<li>−${f.pts} ${esc(t(f.t))}${f.temps.length > 1 ? ` (× ${f.temps.length})` : ''}${f.critique ? ' ⛔' : ''} <small>${esc(infos.join(' · '))}</small>${
