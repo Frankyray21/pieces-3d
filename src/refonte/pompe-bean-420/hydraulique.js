@@ -29,7 +29,7 @@ function boite() {
   for (const z of [-4.5, -1.5, 1.5, 4.5]) g.push(C(rect(z - 0.33, z + 0.33, 5.95, 6.95, 0.28), BL.x0 - 0.13, BL.x0 + 0.1, { axe: 'x', r: 0.1 }));
   const o = S.group(piece(BLEU, g));
   // Intérieur taraudé des trois aspirations.
-  o.add(piece('castIron', ZC.map((z) => T([[0.9, 3.05], [0.9, 2.1], ...filet(0.985, 0, 0.82, 1 / 11.5).map(([r, y]) => [r, 2.1 - y]), [0.99, K.y0 + 0.01]], { pos: [0, 0, z], seg: 24, pli: 0.2 })), ZC.map((z) => T([[0, 3.04], [0.95, 3.04]].reverse(), { pos: [0, 0, z], seg: 28 }))));
+  o.add(piece('castIron', ZC.map((z) => T([[0.9, 3.05], [0.9, 2.1], ...filet(0.985, 0, 0.82, 1 / 11.5).map(([r, y]) => [r, 2.1 - y]), [0.99, K.y0 + 0.01]], { pos: [0, 0, z], seg: 24, pli: 0.2 })), ZC.map((z) => T([[0, 3.04], [0.95, 3.04]], { pos: [0, 0, z], seg: 28 }))));
   // Marquage blanc du collecteur (photo de la page 7), lu depuis les culasses.
   const t = decalque('bean-collecteur', 10.2, 1.5, (c) => {
     c.fillStyle = 'rgba(240,244,248,.95)'; c.textAlign = 'center'; c.font = '700 .74px "Myriad Pro", Arial, Helvetica, sans-serif';
@@ -37,10 +37,11 @@ function boite() {
     c.font = '400 .33px "Myriad Pro", Arial, Helvetica, sans-serif'; c.fillText('www.american-manufacturing.com', 7.7, 0.5, 4.3);
   });
   t.rotation.y = -Math.PI / 2; t.position.set(...po(-Q.x - 0.006, 8.18, 0)); o.add(t);
-  // En dernier : les deux orifices de refoulement, 1 po NPT (le contrôle les lit là).
+  // En dernier : les deux orifices de refoulement, 1 po NPT (le contrôle les lit là). Taraudage en anneau plein, son dehors
+  // noyé dans le bloc : au ras de l'arrondi de l'orifice, on en voyait l'envers.
   for (const s of [-1, 1]) {
     const f = filet(0.575, 0, 0.69, 1 / 11.5).map(([r, y]) => [r + 0.045, y]);
-    o.add(piece('castIron', T([[0, 0.72], [0.6, 0.72], ...f.reverse(), [0.67, 0], [0.7, 0]], { axe: s > 0 ? '-z' : 'z', pos: [0, COTE.refoulement, s * BT.z], seg: 30, pli: 0.2 })));
+    o.add(piece('castIron', T([[0, 0.72], [0.6, 0.72], ...f.reverse(), [0.67, 0], [0.7, 0], [0.7, 0.74], [0, 0.74]], { axe: s > 0 ? '-z' : 'z', pos: [0, COTE.refoulement, s * BT.z], seg: 30, pli: 0.2 })));
   }
   o.userData.hasInterior = true;
   return o;
