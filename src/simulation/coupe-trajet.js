@@ -192,14 +192,14 @@ export const boutDirect = (k) => (k != null && k >= 0.1 ? 1 : 0);
  *  carottier jusqu'à sa tête (tout entier, il n'était qu'un fil au milieu du vide) ; là, les trois ensembles s'écartent sur
  *  trois rangs (outer tube en haut, inner tube au milieu, overshot en bas) et rentrent l'un dans l'autre. Après : on longe la
  *  carotte jusqu'à la bit. Temps (s) à l'œil, non validés. */
-export const T_RANGS = 11, T_ENSEMBLES = T_RANGS + T_SORTIE + 7.5;
+export const T_RANGS = 11, T_ENSEMBLES = T_RANGS + T_SORTIE + 7; // (28 s : la durée du chapitre, CHAPITRES, coupe.js)
 /** t : s depuis le début du chapitre ; xLance : bout de la lance ; pres : demi-largeur vue de près (unités). Rend { bit (1 :
  *  caméra sur la bit), rang (0 → 1 : trois rangs), tours (1 : la bit tourne), x, large (0 : de près, 1 : tout), passe (comme
  *  arretsPieces, coupe-pieces.js), seuls (noms permis, ou null) }. */
 export function presenterEnsembles(t, xLance, pres) {
   const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, xR = xLance + 0.1, xP = xLance + 0.2 * pres;
   const [x, large] = clesDouces([[0, xR, 0], [T + 0.6, xR, 0], [T + 1.8, xP, 0], [T + 4.2, xP, 0], [T + 6, xLance - 4.1, 0.25],
-    [T + 8.4, xLance - 4.1, 0.25], [T + 10, xLance + 0.4 * pres, 0], [T_ENSEMBLES - 1.2, -0.9, -0.3], [T_ENSEMBLES, -0.9, -0.3]], t);
+    [T + 8.4, xLance - 4.1, 0.25], [T + 10, xLance + 0.4 * pres, 0], [T_ENSEMBLES - 1, -0.9, -0.3], [T_ENSEMBLES, -0.9, -0.3]], t);
   return {
     bit: 1 - e(1.5, 5.4), rang: e(5, 6.4) - e(T - 1.2, T), tours: 1 - e(3, 4), x, large, passe: t < 4.6 ? 2 : t < T + 9 ? 0 : 1,
     seuls: t < 4.6 ? ['couronne'] : t < T + 0.4 ? ['overshot', 'interieur', 'exterieur'] : null,

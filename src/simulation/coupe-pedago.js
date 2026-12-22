@@ -19,11 +19,11 @@
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
 import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
+import { FREIN, T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
 import { IDEES_VUES } from './coupe-pieces.js';
-import { FREIN, T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 
 const PROTO = THREE.Material.prototype;
 const TAU = 2 * Math.PI;
@@ -628,6 +628,8 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     }
   }
   let precRegl = null, sensRegl = 0;
+  /** Le wireline (câble) se tend : deux flèches d'effort qui grandissent, de part et d'autre de lui (w : 0 → 1). */
+  const cableTendu = (w, x, l) => deux(x, 0.085, x - l * (0.6 + 0.9 * w), 0.085, EFFORT, { a: entre(w, 0.01, 0.12), devant: R.trou, gros: 1 + 1.1 * w });
   /** Coupe du trou : o : état du cycle et places des ensembles ; dl : demi-largeur vue (m). */
   function scenesTrou(o, dl) {
     const k = o.k, x = o.xVue, vue = o.vue;
@@ -658,9 +660,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     }
     // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
     if (vue === 'ti' && o.xOv != null) {
+      if (o.xOv - x > 3) { cableTendu(entre(k, 0.434, COUPS.decolle), x + 0.2 * dl, loin); return; } // (la caméra est sur le câble)
       const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
-      if (o.xOv - x > 4) deux(x + 0.2 * dl, 0.085, x + 0.2 * dl - loin * (0.6 + 0.9 * w), 0.085, EFFORT, { a: entre(w, 0.01, 0.12), devant: R.trou, gros: 1 + 1.1 * w }); // la caméra est sur le câble : il se tend
-      else fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
+      fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
       if (o.xBague != null) chocs(o.xBague, R.extI * 0.9, avanceEclat(k, COUPS.decolle, 0.0075), { force: 0.45, a: 0.9 });
     }
     if (vue === 'tv' && o.xTV != null) {

@@ -7,8 +7,8 @@
 //   4. la phrase du haut change : ce que ça donne (IDEES, coupe-pedago.js : une phrase par temps).
 // Moments et morceaux sont dans l'unité du chapitre : k (fin de passe et remontée), passe (le tube se remplit) ou, pour les
 // autres, u (0 à 1 dans le chapitre). Valeurs non validées, réglées à l'œil.
-import * as THREE from 'three';
 import { COLLET, DEPART } from './coupe-trajet.js';
+import * as THREE from 'three';
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
 const entre = (k, a, b) => lisse((k - a) / (b - a));
