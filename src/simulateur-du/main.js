@@ -63,9 +63,9 @@ const etapeChargement = (k) => { if (prog) prog.value = k; };
 async function demarrer() {
   // ---------------------------------------------------------------- travailleurs (téléchargement en parallèle)
   // Les mêmes travailleurs que la visite du plancher DD et le jeu du chantier Cubex : T1, le foreur, à la télécommande ;
-  // T2, l'aide. Le fichier (6 Mo) se télécharge pendant que la foreuse se construit.
+  // T2, l'aide. Le fichier (6 Mo ; 1,4 Mo au téléphone et sur tablette, qualite.js) se télécharge pendant que la foreuse se construit.
   let chargeT = 0;
-  const atelier = creerAtelier('modeles/T1_Travailleur.glb', { onProgres: (k) => { chargeT = k; } });
+  const atelier = creerAtelier(QUALITE.travailleur, { onProgres: (k) => { chargeT = k; } });
   const pT1 = atelier.travailleur('Foreur', { mobile: MOBILE, lampe: QUALITE.R.lampesCasque }).catch((e) => { console.warn('travailleur T1', e); return null; });
   const pT2 = pT1.then(() => atelier.travailleur('Aide', { t2: true, mobile: MOBILE, lampe: QUALITE.R.lampesCasque })).catch((e) => { console.warn('travailleur T2', e); return null; });
 
