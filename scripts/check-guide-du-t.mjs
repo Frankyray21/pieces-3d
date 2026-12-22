@@ -21,7 +21,9 @@ const V3 = THREE.Vector3;
 export async function preparerT() {
   const { creerChenilles } = await import('../src/simulateur-du/t/chenilles.js');
   const { creerPiloteT } = await import('../src/simulateur-du/t/pilote-t.js');
-  const { SCENARIOS_T, TOIT_POSTE } = await import('../src/simulateur-du/t/scenarios-t.js');
+  const { SCENARIOS_T } = await import('../src/simulateur-du/t/scenarios-t.js');
+  const { galerieDuPoste } = await import('../src/simulateur-du/t/poste-t.js');
+  const { PROFIL, profilReleve } = await import('../src/simulateur-du/scene.js');
   const { GUIDES_T } = await import('../src/simulateur-du/t/guides-t.js');
   // machine : comme construireMachine (t/main-t.js), sans tranches ni qualité
   const model = buildProcedural(builders, 'P010');
@@ -41,10 +43,8 @@ export async function preparerT() {
   new THREE.Scene().add(model.root);
 
   const AXE_X = rep.axe.a[0], CIBLE = new V3(9, 0, 0);
-  const EL = rep.toit.map((p) => p.p), xEl = EL.length ? EL[0][0] - AXE_X : -0.465, zEl = EL.length ? Math.max(...EL.map((p) => Math.abs(p[2]))) : 0.4;
-  const { hauteurToit } = construitGalerie({ pas: 0.1, toitMin: 0,
-    PROFIL: { W: 2.8, Ybas: -0.3, Yepaule: 3.35, Yclef: 4.35, x0: -22, x1: 22, e: 2.6 },
-    calages: [{ x0: CIBLE.x + xEl - 0.25, x1: CIBLE.x + xEl + 0.25, z0: CIBLE.z - zEl - 0.25, z1: CIBLE.z + zEl + 0.25, y: TOIT_POSTE, fondu: 0.3 }] });
+  const poste = galerieDuPoste({ rig, env, axeX: AXE_X, cible: CIBLE, elindes: rep.toit.map((p) => p.p), PROFIL });
+  const { hauteurToit } = construitGalerie({ pas: 0.1, toitMin: 0, PROFIL: profilReleve(poste.releve), calages: poste.calages });
   // télécommande, câble et foreur (t/main-t.js : setObstacles, OU_TELECOMMANDE, OU_CABLE, POSTE)
   const FIXES = [{ x: CIBLE.x + 4.0, z: 1.7, r: 0.5, quoi: 'obstacle' }, { x: CIBLE.x + 4.6, z: 2.2, r: 0.45, quoi: 'obstacle' }, { x: CIBLE.x + 4.45, z: 1.9, r: 0.55, quoi: 'personne' }];
 
@@ -125,8 +125,8 @@ export async function preparerT() {
 }
 
 /** Place du mât au poste de forage : avec l'avance que demande l'étape 4, il se dresse d'une traite sans toucher le toit
- *  ni le sol ; mis en place, il se couche sans toucher le toit. À refaire quand le modèle de la foreuse change (son
- *  déflecteur a déjà descendu le pied du mât de 25 cm) : TOIT_POSTE et AVANCE (t/scenarios-t.js). */
+ *  ni le sol ; mis en place, il se couche sans toucher le toit. La voûte suit le haut du mât (t/poste-t.js), pas son
+ *  pied : si le modèle change en bas (déflecteur P036), c'est AVANCE (t/scenarios-t.js) qui est à refaire. */
 export async function placeDuMat(lancerT) {
   const { AVANCE } = await import('../src/simulateur-du/t/scenarios-t.js');
   const essai = (id, cote, decale, ext, fin) => {

@@ -21,7 +21,7 @@ import { createPlant } from '../../sim/plant.js';
 import * as DT from '../../sim/du311-t.js';
 import { enveloppes } from '../../sim/enveloppe.js';
 import { createSim, T } from '../../ui/features/prise-en-main/eris.js';
-import { creerScene, creerMarque, GALERIE, MOBILE } from '../scene.js';
+import { creerScene, creerMarque, GALERIE, MOBILE, PROFIL } from '../scene.js';
 import { fusionnerMachine, figerMatrices, libererApresEnvoi } from '../fusion.js';
 import { construireParTranches, userParTranches, tranches, uneImage } from '../chargement.js';
 import { QUALITE, creerQualite, NIVEAUX } from '../qualite.js';
@@ -42,7 +42,8 @@ import { menuModeles, stockageModele, effacerProgression } from '../modeles.js';
 import { repeindre } from '../peinture.js';
 import { creerChenilles } from './chenilles.js';
 import { creerPiloteT, REPLI } from './pilote-t.js';
-import { SCENARIOS_T, IDS_T, TOIT_POSTE } from './scenarios-t.js';
+import { SCENARIOS_T, IDS_T } from './scenarios-t.js';
+import { galerieDuPoste } from './poste-t.js';
 import { GUIDES_T } from './guides-t.js';
 
 const DEG = Math.PI / 180;
@@ -200,13 +201,11 @@ export async function demarrerT() {
   const AIDE_REPOS = { x: CIBLE.x + 5.75, z: CIBLE.z - 2.35, vers: [CIBLE.x + 5.4, CIBLE.z - 1.9] };
   const AIDE_PAROI = { x: CIBLE.x - 3.4, z: -2.2, vers: [CIBLE.x - 3.4, 0] };
   const TRAVERSEE = [[AIDE_PAROI.x, -1.1], [AIDE_PAROI.x, 0.15]];
-  // Toit calé à TOIT_POSTE sur l'appui des deux élindes supérieures (à 0,465 m derrière l'axe de forage, à ± 0,4 m) ;
-  // ailleurs, la voûte naturelle. Le mât est contrôlé sur ce toit maillé et sur la gaine de ventilation.
-  const ELINDES = rep.toit.map((p) => p.p);
-  const xEl = ELINDES.length ? ELINDES[0][0] - AXE_X : -0.465, zEl = ELINDES.length ? Math.max(...ELINDES.map((p) => Math.abs(p[2]))) : 0.4;
+  // Voûte à la hauteur que demande le mât qui se dresse, toit calé sur l'appui des élindes supérieures (poste-t.js). Le
+  // mât est contrôlé sur ce toit maillé et sur la gaine de ventilation.
   const decor = await sc.construireDecor({
     cible: CIBLE, collets: COLLETS, postes: [[CIBLE.x, CIBLE.z], [POSTE.x, POSTE.z]], urlModeles: 'modeles/',
-    calages: [{ x0: CIBLE.x + xEl - 0.25, x1: CIBLE.x + xEl + 0.25, z0: CIBLE.z - zEl - 0.25, z1: CIBLE.z + zEl + 0.25, y: TOIT_POSTE, fondu: 0.3 }],
+    ...galerieDuPoste({ rig, env, axeX: AXE_X, cible: CIBLE, elindes: rep.toit.map((p) => p.p), PROFIL }),
     // pas de roche où se tient l'aide, ni sur sa traversée
     eviter: [{ x: AIDE_REPOS.x, z: AIDE_REPOS.z, r: 0.7 }, { x: AIDE_PAROI.x, z: AIDE_PAROI.z, r: 0.9 }, { x: AIDE_PAROI.x, z: -1.1, r: 0.9 }],
     progres: (k) => etapeChargement(0.45 + 0.25 * k),

@@ -12,12 +12,12 @@ const DEG = Math.PI / 180;
 const e = (fr, en) => ({ fr, en });
 /** Stabilisateur posé au sol (à 5 mm près). */
 const AU_SOL = -GARDE_STAB + 0.005;
-/** Toit du poste de forage (m), au-dessus des élindes supérieures : la hauteur naturelle de la voûte à cet endroit.
- *  Mesuré avec le déflecteur du manuel (P036), dont le bas est à 11 cm du sol mât dressé, avance rentrée : sous
- *  4,3 m, aucune sortie d'avance ne laissait passer à la fois le haut du mât sous le toit et son pied au-dessus du sol. */
+/** Toit au-dessus des élindes supérieures (m) dans la galerie nominale ; il monte avec la voûte quand le mât qui se
+ *  dresse demande plus de place (poste-t.js). */
 export const TOIT_POSTE = 4.32;
-/** Sortie de l'avance (m) demandée avant de dresser le mât. Mesuré au poste de forage : sous 9,5 cm, le haut du mât
- *  touche le toit en se dressant ; au-delà de 16 cm, son pied touche le sol à plus de 1,5° de la verticale. */
+/** Sortie de l'avance (m) demandée avant de dresser le mât. La voûte est à la mesure de cette avance (poste-t.js) : avance
+ *  rentrée, le haut du mât touche le toit en se dressant ; au-delà de 16 cm, son pied touche le sol à plus de 1,5° de la
+ *  verticale. */
 export const AVANCE = 0.10;
 
 // page : celle que la même faute cite sur la DU311 (scenarios.js) ; geste : ce qu'il fallait faire (bilan.js). Relever les
