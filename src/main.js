@@ -284,7 +284,8 @@ function loadError(err, nom, recommence) {
     ? `Pas de réseau, et ${nom ? quoi : 'la liste des équipements'} n’est pas sur cet appareil. À ouvrir une fois avec du réseau : ce sera ensuite consultable sans réseau.`
     : `${quoi} n’a pas pu se charger. Vérifiez le réseau, puis réessayez.`;
   // Lien direct : aucune machine derrière l'avis. L'accueil s'affiche, plutôt qu'une scène vide.
-  if (S.index.length && !S.view && !host.pageOpen && $('#catalogue').hidden) showHome();
+  if (S.index.length && !S.view && !host.pageOpen && ($('#catalogue').hidden || $('#demarrage'))) showHome();
+  $('#demarrage')?.remove(); // liste des équipements non reçue : l'avis dit quoi faire
   failedHash = location.hash;
   showNotice(texte, [{ texte: 'Réessayer', fait: recommence, principal: true }], { reseau: true });
 }
