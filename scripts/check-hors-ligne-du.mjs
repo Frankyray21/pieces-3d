@@ -4,9 +4,12 @@
 //   - première ouverture au téléphone : sous MAX_TELEPHONE, tout compris ;
 //   - appareil équipé avant les versions allégées, ou niveau de qualité changé sans réseau : l'autre version du fichier est
 //     rendue (la galerie garde son travailleur et sa gaine), et rien de ce que la page demande ne manque ;
-//   - passage d'une version à l'autre : seuls les fichiers qui manquent sont téléchargés, un seul cache reste.
+//   - passage d'une version à l'autre : seuls les fichiers qui manquent sont téléchargés, un seul cache reste ;
+//   - page ouverte depuis le catalogue, première préparation coupée (réseau perdu) : elle reprend au retour du réseau
+//     (hors-ligne.js, joué avec un navigateur simulé).
 // Usage : npm run build && node scripts/check-hors-ligne-du.mjs [dossier du build, dist par défaut]
 import { readFileSync, existsSync } from 'node:fs';
+import { registerHooks } from 'node:module';
 import { resolve } from 'node:path';
 import vm from 'node:vm';
 
@@ -70,6 +73,36 @@ ancien.enLigne = false;
 verifier(await demander('modeles/T1_Travailleur_leger.glb') === taille('modeles/T1_Travailleur.glb'), 'téléphone déjà équipé, sans réseau : la version complète est rendue');
 ancien.enLigne = true; demander = await ancien.installer('sw.js?leger');
 verifier(ancien.telecharges.length === LEGERS.length && ancien.nombre() === 1 && !COMPLETS.some((p) => ancien.fichiers().includes(p)), `puis allégé : ${ancien.telecharges.length} fichiers téléchargés (${Mo(poids(ancien))} Mo), les complets effacés`);
+
+// page ouverte depuis le catalogue : son service worker (portée du site) la couvre aussi, et le navigateur le rend quand le
+// simulateur n'a pas (ou plus) le sien
+registerHooks({ load: (url, ctx, suite) => { const r = suite(url, ctx); return url.endsWith('/hors-ligne.js') ? { ...r, source: String(r.source).replaceAll('import.meta.env.PROD', 'true') } : r; } });
+const cible = (o = {}) => { const L = {}; return Object.assign(o, { addEventListener: (n, f) => { (L[n] ||= []).push(f); }, emettre: (n, e = {}) => { for (const f of L[n] || []) f(e); } }); };
+const inscrits = new Map([[SITE, cible({ scope: SITE, active: {}, installing: null, update: async () => {} })]]), poses = [];
+const conteneur = cible({
+  controller: { scriptURL: `${SITE}sw.js` }, startMessages() {},
+  register: async (script) => {
+    const w = cible({ state: 'installing', scriptURL: BASE + script });
+    inscrits.set(BASE, cible({ scope: BASE, active: null, installing: w, update: async () => {} })); poses.push(w);
+    return inscrits.get(BASE);
+  },
+  getRegistration: async () => inscrits.get(BASE) || inscrits.get(SITE),
+});
+const etatQR = { dataset: {}, textContent: '' };
+globalThis.location = { search: '', href: BASE };
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+globalThis.document = cible({ visibilityState: 'visible', documentElement: {}, querySelector: (s) => (s === '#qr-etat' ? etatQR : null) });
+const { horsLigne } = await import('../src/simulateur-du/hors-ligne.js');
+// (après l'import : sans fenêtre, qualite.js garde ses réglages par défaut)
+globalThis.window = cible();
+Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { onLine: true, serviceWorker: conteneur, storage: { persist: async () => true, persisted: async () => true } } });
+const souffle = () => new Promise((r) => { setTimeout(r, 20); });
+horsLigne({ toast: () => {}, version: '1' }); await souffle();
+inscrits.delete(BASE); poses[0].state = 'redundant'; poses[0].emettre('statechange'); // réseau coupé en route
+globalThis.window.emettre('online'); await souffle();
+verifier(poses.length === 2 && etatQR.dataset.t !== 'hl_pret', `ouvert depuis le catalogue, préparation coupée : reprise au retour du réseau (${poses.length} installations)`);
+conteneur.emettre('message', { data: { type: 'du-sim-pret', version: '1' } });
+verifier(etatQR.dataset.t === 'hl_pret', 'puis « prêt hors ligne »');
 
 console.log(echecs ? `\n${echecs} échec(s).` : '\nHors ligne du simulateur DU : tout est bon.');
 process.exit(echecs ? 1 : 0);

@@ -286,6 +286,11 @@ cas.push(
   { nom: 'arrêt d’urgence pendant le réglage de la rotation', id: 'forer', incident: estop(a(14)) },
   { nom: 'fin de course sans régler le poids ni la rotation', id: 'forer', incident: (B) => (B.ctx.vu('fin-course') ? true : a(13)(B) && B.s.lock ? 'main' : false), faute: 'reglages-oublies' },
   { nom: 'retenue poussée trop loin', id: 'ajouter', incident: faire(a(11), (B) => { B.s.holdback = 12; }) },
+  // console éteinte en route : la bulle fait remettre la machine en marche, puis l'air avant de rincer (étape 18)
+  { nom: 'console éteinte avant que personne ne vienne', id: 'urgence', incident: faire((B) => B.partie.temps > 2, (B) => B.eris.power()) },
+  { nom: 'console éteinte avant de rincer le trou', id: 'forer', incident: faire(a(17), (B) => B.eris.power()) },
+  // stabilisateurs posés avant de rouler : la foreuse refuse ; la bulle les fait relever
+  { nom: 'stabilisateurs abaissés avant de partir', id: 'deplacer', incident: tenir((B) => { if (!a(5)(B)) return false; Object.assign(B.s, { mode: 'setup', modeKey: false }); B.s.couche.setup = 'outrigger'; return true; }, 'front-outrigger-down', 2) },
   // bouton de forage appuyé par erreur pendant un vissage ou un dévissage : la bulle le fait relâcher
   ...[['ajouter', 6], ['ajouter', 8], ['remonter', 9], ['remonter', 14]].flatMap(([id, k]) => ['accrafeed', 'manual-drilling']
     .map((b) => ({ nom: `${b} par erreur, étape ${k}`, id, incident: faire(a(k), (B) => B.eris.bouton('R', b)) }))),

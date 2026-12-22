@@ -40,7 +40,7 @@ const MARGE_PX = 3;
 const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, #marche button';
 // Ce qu'elle évite (poids par pixel couvert) : textes à lire, puis panneaux. L'écran ERIS et le milieu de la vue 3D (le
 // mât) sont pesés à part (zonesMolles).
-const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
+const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['.m-pied', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
 
 // ------------------------------------------------------------------ buts
 
@@ -277,7 +277,8 @@ export const GUIDES = {
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [M('tram')],
     [B('tram-enable', true)],
-    [KLAXON_REPRISE, B('tram-enable', true), A((c) => ((c.ecartCible?.() ?? -1) > 0 ? 'tram-reverse' : 'tram-forward'), { garde: true, fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R')],
+    // stabilisateurs abaissés (la foreuse refuse de rouler) ou mât dressé par erreur : la position de déplacement d'abord (p. 161)
+    [...DEPLACEMENT, KLAXON_REPRISE, B('tram-enable', true), A((c) => ((c.ecartCible?.() ?? -1) > 0 ? 'tram-reverse' : 'tram-forward'), { garde: true, fait: (c) => c.surCible(0.3), jusqua: J.marquage }), R('R')],
     [R('R'), B('tram-enable', false)],
   ],
   'mise-en-place': [
@@ -404,9 +405,9 @@ export const GUIDES = {
   urgence: [
     // C'est la réaction qui est évaluée (faute critique « lent » au-delà de 4 s, qui termine le scénario) : ni anneau
     // ni bulle d'elles-mêmes, pour ne pas désigner le bouton à la place de l'apprenant ; seulement sur demande (« ? »).
-    // Arrêt d'urgence fait d'avance, sans danger (faute « estop », main.js : intrusion.tot) : la personne ne vient que la
-    // machine en marche ; la remettre en marche d'abord (bouton relâché, alarme réinitialisée, pompe).
-    [B('hydraulic-pump', true, { garde: true, fait: (c) => !c.intrusion.tot || c.intrusion.declenchee || c.s.pompe }), ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
+    // Machine arrêtée avant que personne ne vienne (arrêt d'urgence sans danger, console éteinte, pompe coupée) : la
+    // personne ne vient que la machine en marche (main.js, surveillerScenario) ; la remettre en marche d'abord.
+    [B('hydraulic-pump', true, { garde: true, fait: (c) => c.intrusion.declenchee || c.s.pompe }), ES(true, { note: e('Dès qu’une personne entre dans la zone de danger.', 'As soon as a person enters the danger zone.'), discret: true })],
     [ES(false, { attendre: (c) => !c.intrusion.degagee })],
     [C('error'), B('reset', undefined, { fait: (c) => !c.s.alarmes.length })],
     [B('hydraulic-pump', true), B('compressor', true)],
@@ -690,7 +691,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
 
   // état de la séquence de l'étape en cours
   let cleEtape = '', ptr = 0, cleGeste = '', depuis = 0, force = false, dernierHtml = '';
-  let geste = null, affiche = null, cibles = [];
+  let geste = null, affiche = null, cibles = [], pointVu = '';
 
   function sauver(on) {
     actif = on;
@@ -740,16 +741,16 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     }
     return out;
   };
-  /** Partie visible d'un conteneur qui défile : sous l'en-tête collant du panneau de la mission. */
-  const fenetreDe = (p) => {
+  /** Partie visible, pour el, d'un conteneur qui défile : entre l'en-tête et les boutons collants du panneau de la mission. */
+  const fenetreDe = (p, el) => {
     const r = p.getBoundingClientRect();
     // (au téléphone, panneau replié : le titre est une colonne à gauche, il ne cache rien)
-    const t = p.id === 'mission' && p.querySelector('.m-tete'), tete = t && getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0;
-    return { l: r.left, t: r.top + tete, r: r.right, b: r.bottom };
+    const colle = (sel) => { const x = p.id === 'mission' && p.querySelector(sel); return x && !x.contains(el) && getComputedStyle(x).position === 'sticky' ? x.offsetHeight : 0; };
+    return { l: r.left, t: r.top + colle('.m-tete'), r: r.right, b: r.bottom - colle('.m-pied') };
   };
   /** Élément rogné par un conteneur qui défile (moins de la moitié de sa hauteur ou de sa largeur y est visible). */
   const rogne = (el, r) => defilants(el).some((p) => {
-    const f = fenetreDe(p);
+    const f = fenetreDe(p, el);
     return Math.min(r.bottom, f.b) - Math.max(r.top, f.t) < r.height / 2 || Math.min(r.right, f.r) - Math.max(r.left, f.l) < r.width / 2;
   });
   const visible = (el) => {
@@ -761,7 +762,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   const amener = (el) => {
     const p = defilants(el)[0];
     if (!p) return;
-    const f = fenetreDe(p), r = el.getBoundingClientRect(), m = 6;
+    const f = fenetreDe(p, el), r = el.getBoundingClientRect(), m = 6;
     if (r.top < f.t + m) p.scrollTop -= f.t + m - r.top;
     else if (r.bottom > f.b - m) p.scrollTop += Math.min(r.bottom - (f.b - m), r.top - (f.t + m));
   };
@@ -1070,6 +1071,16 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
       const vues = cs.els.filter((el) => !sousEris(el));
       if (vues.length) cs = { els: vues, pad: cs.pad && !sousEris(pad(cs.pad.side)) ? cs.pad : null };
       else { gg = { k: 'eris' }; cs = { els: [q('#ce-taille')], pad: null }; }
+    }
+    // points à ouvrir, aucun repère à l'écran : chaque nouveau point est amené une fois dans la partie visible de la
+    // liste ; liste repliée avec le panneau (téléphone), montrer d'abord comment la déplier
+    const ligne = g.k === 'insp' && cs.els[0]?.matches('.insp-l') ? cs.els[0] : null;
+    const depliee = !!ligne?.getClientRects().length;
+    if (depliee && ligne.dataset.pt !== pointVu) amener(ligne);
+    pointVu = depliee ? ligne.dataset.pt : '';
+    if (ligne && !depliee) {
+      gg = UI('#m-plier', e('Ouvrir la liste des points : flèche à gauche de l’étape.', 'Open the list of points: arrow to the left of the step.'));
+      cs = cibler(gg);
     }
     // console repliée (ou commande cachée) : montrer d'abord le bouton « Console »
     const dansConsole = cs.els[0] && cs.els[0].closest('#console');

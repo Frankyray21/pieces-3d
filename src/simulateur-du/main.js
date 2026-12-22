@@ -454,8 +454,9 @@ async function demarrer() {
   });
 
   /** Lance un scénario. panne : n° d'alarme imposé par le formateur (scénario « alarme » ; sinon tirée au hasard). */
-  /** panne : alarme imposée ; cote : où l'aide est sur le trajet ('devant', 'derriere', null), sinon tiré au hasard. */
-  function lancer(id, { panne = null, cote } = {}) {
+  /** panne : alarme imposée ; meme : alarme à redonner (reprise à une étape) ; cote : où l'aide est sur le trajet
+   *  ('devant', 'derriere', null), sinon tiré au hasard. */
+  function lancer(id, { panne = null, meme = null, cote } = {}) {
     // un scénario repart du poste : l'opérateur qui marchait revient à la télécommande (placerTravailleurs)
     if (versPistolet) { versPistolet = null; t1SuitCamera = false; }   // le foreur qui allait au pistolet revient au poste (placerTravailleurs)
     sortirMarche(vueCourante, true);
@@ -476,6 +477,7 @@ async function demarrer() {
     ctx.panne = { ...nouvellePanne(), t: 6 + Math.random() * 8, impose: panne };
     compMain = eris.s.compresseur;
     ctx.intrusion = { declenchee: false, presente: false, arret: false, degagee: false, t0: 0, t: 6 + Math.random() * 8, fin: 0 };
+    ctx.panne.meme = meme;
     if (def?.preset) eris.s.preset = def.preset;
     // eau, abaissement et rotation laissés par le trou précédent (scenarios.js, reglages)
     if (def?.reglages) Object.assign(eris.s, def.reglages);
@@ -562,7 +564,7 @@ async function demarrer() {
           let prec = null;
           try { prec = Number(sessionStorage.getItem('du-sim-alarme')) || null; } catch { /* stockage indisponible */ }
           const choix = PANNES.filter((x) => x.n !== prec);
-          P.def = PANNES.find((x) => x.n === P.impose) || choix[Math.floor(Math.random() * choix.length)];
+          P.def = P.meme || PANNES.find((x) => x.n === P.impose) || choix[Math.floor(Math.random() * choix.length)];
           try { sessionStorage.setItem('du-sim-alarme', String(P.def.n)); } catch { /* stockage indisponible */ }
           P.declenchee = true;
           eris.alarme(P.def.n);
@@ -587,12 +589,12 @@ async function demarrer() {
       const dAxe = () => (T2 ? Math.hypot(T2.position.x - axeMonde().x, T2.position.z - axeMonde().z) : 9);
       // le compte à rebours court tant que la machine est en marche (pompe hydraulique, arrêt d'urgence relâché,
       // aucune alarme), percussion ou non : la percussion s'arrête d'elle-même en fin de course (Drill Lock), le
-      // travailleur doit venir quand même. Un arrêt d'urgence fait d'avance (faute « estop ») arrête la pompe : le
-      // travailleur vient une fois la machine remise en marche (Reset, pompe ; ligne neutre du panneau, reprise_attente),
-      // à toute profondeur
+      // travailleur doit venir quand même. Machine arrêtée avant qu'il ne vienne (arrêt d'urgence sans danger, faute
+      // « estop » ; console éteinte ; pompe coupée) : il vient une fois la machine remise en marche (ligne neutre du
+      // panneau, reprise_attente ou reprise_arret), à toute profondeur
       const enMarche = eris.s.pompe && !eris.s.estop && !eris.s.alarmes.length;
-      if (!I.declenchee && eris.s.estop && !I.tot) { I.tot = true; majMission(true); }
-      if (!I.declenchee && train.E.trou && (prof > 1.0 || I.tot) && enMarche) {
+      if (!I.declenchee && !enMarche && !I.coupe) { I.coupe = true; majMission(true); }
+      if (!I.declenchee && train.E.trou && (prof > 1.0 || I.coupe) && enMarche) {
         I.t -= dt;
         if (I.t <= 0) {
           if (!T2) {
@@ -671,19 +673,21 @@ async function demarrer() {
     if (!def?.inspection && !def?.vanneEau) return;
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
     const places = [];
-    // repère sous le panneau de mission, sous l'écran ERIS ou sous un bouton de la page (au téléphone, toucher ce repère
-    // ouvrait le menu) : masqué, pour que chaque repère affiché soit cliquable (la liste du panneau donne accès à tous)
+    // repère sous le panneau de mission, sous l'écran ERIS ou sous la barre du haut (au téléphone, toucher ce repère
+    // ouvrait le menu, ou ne faisait rien sous le titre) : masqué, pour que chaque repère affiché soit cliquable (la liste
+    // du panneau donne accès à tous)
     const cv = renderer.domElement.getBoundingClientRect();
-    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre button, #barre a')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
+    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre > *')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
     const ecart = matchMedia('(pointer: coarse)').matches ? 46 : 36; // repères de 34 px, 44 px sur écran tactile (sim.css)
+    const dansVue = (a, c) => a > 11 && a < w - 11 && c > 11 && c < h - 11; // disque du repère (22 px) entier à l'écran
     for (const m of marques) {
       if (m.b.hidden) continue;
       if (m.v !== versionPose) { m.pt = posPoint(m.p); m.v = versionPose; }
       const q = _q.copy(m.pt).project(camera);
-      const vis = q.z < 1 && Math.abs(q.x) < 1.05 && Math.abs(q.y) < 1.05;
       let x = (q.x + 1) / 2 * w, y = (1 - q.y) / 2 * h;
+      const vis = q.z < 1 && dansVue(x, y);
       const sousPanneau = (a, c) => dessus.some((r) => cv.left + a > r.left && cv.left + a < r.right && cv.top + c > r.top && cv.top + c < r.bottom);
-      const libre = (a, c) => !sousPanneau(a, c) && places.every(([u, v]) => Math.hypot(a - u, c - v) >= ecart);
+      const libre = (a, c) => dansVue(a, c) && !sousPanneau(a, c) && places.every(([u, v]) => Math.hypot(a - u, c - v) >= ecart);
       // repère qui en touche un autre : il va à la place libre la plus proche, d'abord juste à côté du repère touché,
       // puis sur des cercles de plus en plus grands autour de son point, pour que chacun reste cliquable
       if (vis && !sousPanneau(x, y) && !libre(x, y)) {
@@ -1056,7 +1060,8 @@ async function demarrer() {
     eris, guide, partie: () => partie, def: () => def,
     scenarios: () => SCENARIOS,
     // scénario des alarmes : l'alarme choisie par le formateur dans le menu, comme pour le scénario joué
-    lancer: (id) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null }),
+    // « Reprendre à cette étape » : la même alarme que celle en cours, pas une autre tirée au hasard
+    lancer: (id, { reprise = false } = {}) => lancer(id, { panne: id === 'alarme' ? Number(alarmeChoisie) || null : null, meme: reprise ? ctx.panne.def : null }),
     figer: (on) => { if (on) pauses.add('demo'); else { pauses.delete('demo'); last = performance.now(); } rendu.demander(); },
     // (t1Rentre n'est remis à faux que par vue() ou retourT1() : sans cela, tout geste ultérieur du foreur, comme son
     // signe à l'intrus, passerait pour un retour à pied)
@@ -1396,8 +1401,10 @@ async function demarrer() {
     }
     // rien n'annonce le travailleur avant l'arrêt d'urgence (c'est la réaction qui est évaluée) ; après, une ligne neutre
     if (def.intrusion && ctx.intrusion.arret && !ctx.intrusion.degagee) extra = `<p class="note">${esc(t('arret_attente'))}</p>`;
-    // arrêt d'urgence enfoncé sans danger (faute « estop ») : remettre la machine en marche pour reprendre le travail
-    if (def.intrusion && ctx.intrusion.tot && !ctx.intrusion.declenchee && !(eris.s.pompe && !eris.s.estop && !eris.s.alarmes.length)) extra = `<p class="note">${esc(t('reprise_attente'))}</p>`;
+    // machine arrêtée sans danger (arrêt d'urgence, faute « estop » ; console éteinte, pompe coupée) : la remettre en marche
+    // pour reprendre le travail
+    const alerte = eris.s.estop || eris.s.alarmes.length;
+    if (def.intrusion && ctx.intrusion.coupe && !ctx.intrusion.declenchee && !(eris.s.pompe && !alerte)) extra = `<p class="note">${esc(t(alerte ? 'reprise_attente' : 'reprise_arret'))}</p>`;
     // dernière étape : signaler le quasi-accident au superviseur (p. 32)
     if (def.intrusion && ctx.intrusion.arret && partie.etape === def.etapes.length - 1 && !ctx.signale) extra = `<button class="btn" id="m-signaler">${esc(t('signaler'))}</button>`;
     const fautes = partie.fautes.map((f) => `<li>−${f.pts} ${esc(t(f.t))}</li>`).join('');
