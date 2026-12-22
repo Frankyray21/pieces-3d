@@ -741,6 +741,7 @@
   .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-lire { grid-template-columns: minmax(0, 1fr) auto; column-gap: 22px; align-items: center; }
   .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-etape { display: block; }
   .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-titre { display: grid; justify-items: center; gap: 4px; }
+  .sm-coupe.grande.en-sequence.avec-idee.deplie .sm-coupe-titre { min-width: calc(168px * var(--t, 1)); } /* (la place de « 3,01 / 3,05 m forés » : la ligne garde sa largeur) */
   .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-suite { margin: 0; padding: 0; }
   .sm-coupe.grande.en-sequence.avec-idee .sm-coupe-texte { grid-column: 1 / -1; }
   .sm-coupe.en-sequence .sm-cadran, .sm-coupe.en-sequence .sm-cadran.focus { grid-template-columns: auto auto auto; grid-template-areas: "trace legende cadran"; gap: 0 12px; align-items: center; }
