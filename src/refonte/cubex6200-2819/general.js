@@ -13,8 +13,8 @@ import * as ajouts from './ajouts.js';
 import * as boyaux from './boyaux.js';
 
 const CH = { k: 0.93, x: 1.979, y: 0.0214, z: 0.05 };               // chenilles : même pose que la 6200 de type
-const terne = (o) => repeindre(o, { red: C.rouge, black: C.bati, zinc: C.acierB });
-const sombre = (o) => repeindre(o, { red: C.bati, black: C.bati, zinc: C.acierB, 'mat-6200': C.bati });
+const terne = (o) => repeindre(o, { red: C.rouge, black: C.bati, zinc: C.boulon });
+const sombre = (o) => repeindre(o, { red: C.bati, black: C.bati, zinc: C.boulon, 'mat-6200': C.bati });
 /** Les plaques crème de l'unité (31) remplacent l'autocollant noir de la 6200 de type. */
 const sansLogo = (o) => { const l = []; o.traverse((q) => { if (q.isMesh && /logo-6200/.test(q.material.name + q.name)) l.push(q); }); for (const q of l) q.removeFromParent(); return o; };
 /** Une pièce posée par son dessous : centre (x, z), hauteur y. */
@@ -41,8 +41,8 @@ function repetees(api) {
   const un = (ref, o, e, i) => api.part(ref, o, e, { noLabel: i > 0 });
   // Vérins arrière plus écartés que sur la 6200 de type : la conduite grise passe entre eux et le réservoir (photo 10). Console supposée.
   stabilisateurs().forEach((o, i) => {
-    const s = i % 2 ? -1 : 1, g = G(T(G(repeindre(o, { black: C.vif, red: C.vif, zinc: C.acierB })), [h3[0], h3[1], i < 2 ? s * DZ_STAB : 0])), x = STAB[0], z0 = s * 0.49, z1 = s * (DZ_STAB + 0.52);
-    if (i < 2) for (const y of [0.56, 0.7]) g.add(T(fondre(G(bloc(x - 0.09, x + 0.09, y, y + 0.02, Math.min(z0, z1), Math.max(z0, z1), C.rouge, 0.003), vis([[x - 0.06, y + 0.02, z0 + s * 0.05], [x + 0.06, y + 0.02, z0 + s * 0.05]], 0.016, { m: C.acierB }))), [0, h, 0]));
+    const s = i % 2 ? -1 : 1, g = G(T(G(repeindre(o, { black: C.vif, red: C.vif, zinc: C.boulon })), [h3[0], h3[1], i < 2 ? s * DZ_STAB : 0])), x = STAB[0], z0 = s * 0.49, z1 = s * (DZ_STAB + 0.52);
+    if (i < 2) for (const y of [0.56, 0.7]) g.add(T(fondre(G(bloc(x - 0.09, x + 0.09, y, y + 0.02, Math.min(z0, z1), Math.max(z0, z1), C.rouge, 0.003), vis([[x - 0.06, y + 0.02, z0 + s * 0.05], [x + 0.06, y + 0.02, z0 + s * 0.05]], 0.016, { m: C.boulon }))), [0, h, 0]));
     un('10', g, [i < 2 ? -0.4 : 0.6, 0, s * 1.1], i);
   });
   [1, -1].forEach((s, i) => un('F05', T(G(T(G(terne(api.sub('F05', { cote: s, quality: 0.8 }))), [CH.x, CH.y, s * CH.z], null, CH.k)), h3), [0, -0.5, s * 0.9], i));
