@@ -310,6 +310,20 @@ cas.push(
     if (repondreZone(B.ctx, B.partie, 'derriere', 'libre') !== 'manque' || B.ctx.zoneLibre) throw new Error('zone validée avec l’aide derrière la foreuse');
     return true;
   } },
+  // rouler avant d'avoir vérifié la zone (p. 161, étape 4) : la vérification faite après coup ne l'efface pas
+  { nom: 'trajet fait avant de vérifier la zone', id: 'deplacer', faute: 'sans-zone', incident: (() => {
+    let n = 0;
+    return (B, { stick }) => {
+      const { s, eris, ctx } = B;
+      if (!n++) { eris.bouton('R', 'horn'); return 'main'; }
+      if (s.mode !== 'tram') Object.assign(s, { mode: 'tram', modeKey: false });
+      eris.tramEnable(true);
+      if (ctx.ecartCible() < -9) { stick(...sensDe(B, 'tram-forward')); return 'main'; }
+      stick('L', 0, 0); stick('R', 0, 0); eris.tramEnable(false);
+      if (B.partie.etape) throw new Error('zone validée sans être vérifiée');
+      return true;
+    };
+  })() },
   // repli : ce qui abîme ou déstabilise la foreuse coûte des points ; mât décentré ou avance trop rentrée, la bulle répare
   { nom: 'arrêt d’urgence au lieu des boutons', id: 'replier', incident: estop(a(13)), faute: 'estop', echec: true },
   { nom: 'console éteinte avant le compresseur et la pompe', id: 'replier', incident: faire(a(13), (B) => B.eris.power()), faute: 'console-avant', echec: true },

@@ -197,6 +197,10 @@ export const PERSONNE = { id: 'personne', pts: 100, critique: true, page: 39, ev
 // précédé d'un avertissement (p. 161, étapes 7-8) ; le manuel ne donne pas de délai depuis le klaxon
 const SANS_KLAXON = { id: 'sans-klaxon', pts: 25, repete: true, max: 2, page: 161, t: e('Départ sans avertir (Horn, p. 161, étape 7)', 'Moving off without warning (Horn, p. 161, step 7)'), evt: 'depart', si: (c) => !c.klaxonDepuisArret,
   geste: e('Avant chaque départ : SYSTEM, couche Start, Horn.', 'Before each start: SYSTEM, Start layer, Horn.') };
+// la vérification de la zone vient avant de rouler (p. 161, étape 4) : faite une fois arrivé, elle ne protège personne
+const SANS_ZONE = { id: 'sans-zone', pts: 25, page: 161, evt: 'depart', si: (c) => !c.zoneLibre,
+  t: e('Départ sans avoir vérifié la zone autour de la foreuse (p. 161, étape 4 ; p. 39)', 'Moving off without checking the area around the rig (p. 161, step 4; p. 39)'),
+  geste: e('Avant de rouler : regarder devant et derrière la foreuse, faire écarter toute personne, puis klaxonner.', 'Before moving: look in front of and behind the rig, have anyone there move away, then sound the horn.') };
 // télécommande et câble posés au sol devant le trou : le pilote arrête la foreuse avant de les toucher (obstacle)
 const PAROI = { id: 'paroi', pts: 20, page: 161, t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true,
   geste: e('S’arrêter avant, s’éloigner de la paroi ou de l’obstacle dans l’autre sens, braquer, puis repartir.', 'Stop before it, move away from the wall or obstacle, steer, then go on.') };
@@ -340,7 +344,7 @@ export const SCENARIOS = [
       { t: e('Relâcher Tram Enable : les pointeurs disparaissent, le déplacement est désactivé', 'Release Tram Enable: the pointers disappear, tramming is disabled'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
     ],
     fautes: [
-      ZONE_MANQUE, ZONE_FAUX, SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
+      ZONE_MANQUE, ZONE_FAUX, SANS_ZONE, SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
     ],
   },
   {
@@ -549,7 +553,7 @@ export const SCENARIOS = [
         geste: e('D’abord Compressor et Hydraulic Pump (SYSTEM, couche Start), ensuite l’interrupteur de la console.', 'First Compressor and Hydraulic Pump (SYSTEM, Start layer), then the console switch.') },
       { id: 'stab-avant-mat', pts: 20, page: 101, t: e('Stabilisateurs relevés avant que le mât soit couché : ils soutiennent la foreuse et la gardent de niveau (p. 101, 168)', 'Outriggers raised before the mast was laid down: they support the rig and keep it level (p. 101, 168)'),
         geste: e('Coucher d’abord le mât sur son support (Dump Down), puis relever les stabilisateurs.', 'Lay the mast on its support first (Dump Down), then raise the outriggers.'), veille: (c) => c.v('tilt') < 70 * DEG && STABS.some((b) => c.v(b) > 0.05) },
-      ZONE_MANQUE, ZONE_FAUX, SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
+      ZONE_MANQUE, ZONE_FAUX, SANS_ZONE, SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
     ],
   },
   {
