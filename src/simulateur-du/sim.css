@@ -358,8 +358,9 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   #mission.action { position: fixed; z-index: 7; left: calc(max(10px, env(safe-area-inset-left)) + 80px); max-height: calc(100dvh - var(--h-barre, 50px) - 16px); }
   /* messages entre le panneau de mission (à gauche) et l'écran ERIS (à droite) */
   #toasts { left: calc(max(10px, env(safe-area-inset-left)) + min(370px, calc(100vw - 20px)) + 10px); right: calc(max(10px, env(safe-area-inset-right)) + min(300px, 40vw, var(--l-ecran-max, 300px)) + 10px); width: auto; transform: none; }
-  /* question de la cause d'alarme (panneau descendu sur la console) : messages à sa droite, pas sur ses réponses */
-  #mission.action:not([hidden]) ~ #toasts { left: calc(max(10px, env(safe-area-inset-left)) + 80px + min(370px, calc(100vw - 20px)) + 10px); }
+  /* question de la cause d'alarme (panneau descendu sur la console) : messages à sa droite, pas sur ses réponses ; ils
+     vont jusqu'au bord, par-dessus l'écran ERIS, sinon il ne reste qu'environ 110 px et le texte sort par le haut */
+  #mission.action:not([hidden]) ~ #toasts { left: calc(max(10px, env(safe-area-inset-left)) + 80px + min(370px, calc(100vw - 20px)) + 10px); right: max(10px, env(safe-area-inset-right)); }
   body.console-pliee .ce-msg { display: none; }
 }
 @media (max-width: 900px) and (orientation: portrait) {
