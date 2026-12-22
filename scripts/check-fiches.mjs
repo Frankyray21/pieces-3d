@@ -40,4 +40,16 @@ for (const eq of avec('donnees')) {
   if (lignes.length || points.length) verifie(!faux.length, `${eq} : ${lignes.length} filtres aux données techniques, ${points.length} à l'entretien, aucune valve ni cartouche${faux.length ? ` : ${faux.join(' ; ')}` : ''}`);
 }
 
+// ---------------------------------------------------------------- plancher de foreuse : cotes de la 3D (PRO-DD-ST-003)
+{
+  const { cotes } = await import('../src/refonte/plancher-dd/cotes.js');
+  const lues = cotes().map((g) => {
+    const texte = g.children.map((o) => o.userData.dimText).find(Boolean), m = texte?.match(/(\d+) (po|pi)\b/);
+    return m && g.children[0].geometry ? { texte, etapes: g.userData.stepOnly, dit: Number(m[1]) * (m[2] === 'pi' ? 12 : 1), mesure: g.children[0].geometry.parameters.height / 0.0254 } : null;
+  }).filter((c) => c?.mesure);
+  const faux = lues.filter((c) => Math.abs(c.dit - c.mesure) > (c.texte.includes('≈') ? 2 : 0.6));
+  verifie(!faux.length && lues.some((c) => c.dit === 72 && c.etapes.includes(18)), `plancher : ${lues.length} cotes de la 3D mesurent ce que dit leur texte (72 × 32 po à l'étape 18)${faux.map((c) => ` ; « ${c.texte} » mesure ${c.mesure.toFixed(1)} po`).join('')}`);
+  verifie(/côté sans marche doit obligatoirement avoir un garde-corps fixé solidement/.test(lire('plancher-dd', 'data').assemblies.P17.note), 'plancher secondaire : le garde-corps obligatoire d\'un côté sans marche est dit (page 17, point 1b)');
+}
+
 process.exit(failed ? 1 : 0);
