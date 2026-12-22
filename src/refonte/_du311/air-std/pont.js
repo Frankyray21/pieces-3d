@@ -51,9 +51,9 @@ export const P430 = (api, o = {}) => {
     g.add(S.lathe([[0.036, 0.05], [0.036, L - 0.05]], M.tresse, { seg: fa(36) }), fl(1), fl(-1));
     const h = vers(a.toArray(), b.clone().sub(a).normalize().toArray(), fondre(g)); h.traverse((c) => { if (c.isMesh) Object.assign(c.userData, { circuit: 'air-hp', circuitLabel: 'Air comprimé', circuitFrom: 'Collecteur de refoulement', circuitTo: 'Refroidisseur final' }); }); api.part('1', h, [0.2, 0.35, 0.1]); }
   // 3 : départ d'air comprimé, 2 po x 28 po, du clapet au tuyau du châssis porteur (P292)
-  const dep = prise([-2.765, 1.147, -0.096], Y1), jd = coudeJic(dep.p.toArray(), Y1, Z_, 32, 32, { a: 0.058, b: 0.06 });
+  const dep = o.porteur || prise([-2.765, 1.147, -0.096], Y1), jd = o.porteur ? { o: G(), q: { p: V(dep.p), d: V(dep.d).normalize() } } : coudeJic(dep.p.toArray(), Y1, Z_, 32, 32, { a: 0.058, b: 0.06 });
   api.part('3', lien(C.air_sortie, jd.q, 0.0335, { via: [[-2.825, 1.31, -0.452]], ...circ('air-hp', 'Air comprimé vers le réservoir avant', 'Refroidisseur final', 'Tuyau 2 po du châssis') }), [0.35, -0.1, -0.2]);
-  api.add(jd.o); if (!l) api.add(fondre(vers(dep.p.toArray(), Y_, hexa(0.075, 0.0, 0.022, Z), cylY(0.03, 0.02, 0.05, FM, 24)))); // coude et bout du tuyau du porteur (P292)
+  api.add(jd.o); if (!l && !o.porteur) api.add(fondre(vers(dep.p.toArray(), Y_, hexa(0.075, 0.0, 0.022, Z), cylY(0.03, 0.02, 0.05, FM, 24)))); // coude et bout du tuyau du porteur (P292)
   // 7 et 8 : tôle pliée à lumières et collier du tuyau de 3 1/2 po de la sortie du filtre
   const pz = 0.47, xp = -2.803, yp = 1.637;
   api.part('7', fondre(tz(conge([[xp - 0.075, yp - 0.075, 0.012], [xp + 0.035, yp - 0.075], [xp + 0.095, yp - 0.03], [xp + 0.095, yp + 0.075, 0.012], [xp - 0.075, yp + 0.075, 0.012]], 0), 0.01, 'rougeMRI', { z: pz, trous: [[xp, yp, 0.0452], [xp - 0.055, yp + 0.055, 0.0055], [xp - 0.055, yp - 0.055, 0.0055]] })), [0.1, 0.2, 0.1]);
@@ -109,7 +109,7 @@ const ouBoite = (api, id, o, b) => { try { return poser(api, id, [0, 0, 0], null
   return h ? fondre(bloc(x0, x1, y0, y1, z0, z0 + k, 'grey'), bloc(x0, x1, y0, y1, z1 - k, z1, 'grey'), bloc(x0, x0 + k, y0, y1, z0, z1, 'grey'), bloc(x1 - k, x1, y0, y1, z0, z1, 'grey')) : fondre(bloc(x0, x1, y0, y0 + k, z0, z1, 'grey'), bloc(x0, x1, y1 - k, y1, z0, z1, 'grey'), bloc(x0, x0 + k, y0, y1, z0, z1, 'grey'), bloc(x1 - k, x1, y0, y1, z0, z1, 'grey')); } };
 export const P420 = (api, o = {}) => {
   api.part('1', chassis(), [0, -0.9, 0]);
-  const s = poser(api, 'P430', [0, 0, 0], null, { ensemble: !!o.ensemble }); api.part('3', s, [0, 0, 0]);
+  const s = poser(api, 'P430', [0, 0, 0], null, { ensemble: !!o.ensemble, porteur: o.porteur }); api.part('3', s, [0, 0, 0]);
   api.part('2', ouBoite(api, 'P422', o, [-3.98, -2.70, 1.905, 1.925, -0.90, 0.90]), [0, 0.9, 0]);
   api.part('4', ouBoite(api, 'P488', o, [-3.38, -2.70, 0.42, 0.90, -0.925, -0.905]), [0, -0.45, 0]);
   return { view: { prises: prisesDe(s) } };
@@ -135,7 +135,7 @@ function devidoir() {
 export const REEL = [-3.37, 1.205, 0.535];
 export const P416 = (api, o = {}) => {
   const l = !!o.ensemble, pr = {};
-  const p7 = poser(api, 'P420', [0, 0, 0], null, { ensemble: l }); api.part('7', p7, [0, 0, 0]); Object.assign(pr, prisesDe(p7));
+  const p7 = poser(api, 'P420', [0, 0, 0], null, { ensemble: l, porteur: o.porteur }); api.part('7', p7, [0, 0, 0]); Object.assign(pr, prisesDe(p7));
   // 3 : moteur 75 HP (même moteur que P390), arbre vers la poulie du côté gauche
   let mo = null; const faux = { part: (r, x) => { if (r === '5') mo = x; return x; }, add: (x) => x, sub: (id, q) => api.sub(id, q) }, v = P390(faux, o);
   const gm = T(G(mo), PL.moteur, R90); api.part('3', gm, [0, -0.7, 0.3]); gm.updateMatrixWorld(true); { const e = v.view.prises.elec; pr.moteur_elec = prise(V(e.p).applyMatrix4(gm.matrixWorld), V(e.d).transformDirection(gm.matrixWorld)); }

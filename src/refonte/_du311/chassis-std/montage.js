@@ -11,7 +11,7 @@ export const P208L = [
   ['7', 'P220', [0, 0, 0], null, [0, 0, 0]],
   ['3', 'P214', [0, 0, 0], null, [0, -0.7, 0]],
   ['4', 'P216', [0, 0, 0], null, [1.3, 0.1, 0]],
-  ['5', 'P218', [0.553, 0.62, -0.95], null, [0.1, -0.2, -1.6]],
+  ['5', 'P218', [0.758, 0.615, -0.856], null, [0.5, -0.2, -1.2]],
   ['8', 'P332', ...av('P332'), [0.9, 0.9, 0]],
   ['9', 'P334', ...av('P334'), [0.5, 1.5, 0]],
   ['11', 'P338', ...av('P338'), [0.9, 1.3, 0.4]],
@@ -36,6 +36,8 @@ export const P208L = [
   ['33', 'P408', ...av('P408'), [0, 1.2, 0.9]],
   ['34', 'P410', [-0.28, 0.98, 0.75], null, [0.2, 0.9, 0.7]],
 ];
+/** 35 : sortie du coude à 45° au bout du tuyau d'air arrière (P292) ; le boyau rép. 3 de P430 s'y visse. */
+export const COUDE35 = { p: [-2.765, 1.147 + 0.128, -0.096 - 0.04], d: [0, Math.SQRT1_2, -Math.SQRT1_2] };
 /** Pivot de la glissière : dos de P180 (x −1,42) contre la plaque avant du porteur (x 1,993) ; hauteur lue sur P164. */
 export const PIVOT = [3.413, 0.905, 0];
 const pv = (x, y, z) => [PIVOT[0] + x, PIVOT[1] + y, PIVOT[2] + z];
@@ -67,3 +69,5 @@ export function toutesPrises(racine) {
   }
   return q;
 }
+/** Mât : axe de forage devant la plaque P156 ; x fixé par les gorges (0,852 devant le plateau du chariot), y par la sortie du vérin P158. */
+export const CHARIOT = [PIVOT[0] + 0.644, PIVOT[1] + 0.8725, 0], EXT = 0.86, MAT = [CHARIOT[0] + 0.852, CHARIOT[1] - 0.794 + 69.25 * 0.0254 - 3.225 + EXT, 0];
