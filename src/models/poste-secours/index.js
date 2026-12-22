@@ -304,7 +304,7 @@ function blanc() {
   return teinte('blanc-sali', { map, color: map ? 0xd3d8db : 0xd3d5d2, roughness: 0.46 });
 }
 /** Chant de coupe d'une feuille de plastique : il laisse passer la lumière, jamais gris foncé (photo). */
-const chant = () => teinte('blanc-chant', { color: 0xd4d8d8, roughness: 0.6, emissive: 0x66686a, emissiveIntensity: 0.5 });
+const chant = () => teinte('blanc-chant', { color: 0xdcdcd4, roughness: 0.6, emissive: 0xb4b2a6, emissiveIntensity: 0.5 });
 /** Façade : plastique translucide laiteux, pas du verre (photo). */
 const plexi = () => teinte('facade-laiteuse', { color: 0xe9eceb, roughness: 0.32, transparent: true, opacity: 0.4, depthWrite: false });
 
