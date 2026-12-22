@@ -411,7 +411,7 @@
 }
 @container coupe (max-width: 430px) {
   .sm-coupe-tete { gap: 3px; padding-left: 4px; }
-  .sm-coupe-tete strong { display: none; } /* téléphone : la place va aux boutons (le panneau garde son nom, aria-label) */
+  .sm-coupe-tete strong, .sm-coupe .sm-coupe-tete > span { display: none; } /* téléphone : la place va aux boutons (le panneau garde son nom, aria-label) */
   .sm-coupe-montrer { flex: 1; }
 }
 .sm-coupe-tete strong { font: 700 16px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
