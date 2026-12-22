@@ -44,7 +44,9 @@ textures de `salissure.js`, passer par `npx @gltf-transform/cli optimize` avec `
   démonstration au doigt ; la pièce qui porte la commande de l'étape s'allume sur le modèle 3D.
 
 Logique : `src/ui/features/simulation/machines.js`, copie sans changement de `js/equipements/machines.js` du jeu
-(version 80, à garder identique : quand le jeu le corrige, recopier le fichier sous l'en-tête). Meilleurs scores :
+(version 80 et le correctif 7796640, à garder identique : quand le jeu le corrige, recopier le fichier sous l'en-tête, et
+reprendre dans `action()` de `simulation.js` ce qui change dans `js/equipements/simulateur.js` du jeu : la note en dépend).
+Meilleurs scores :
 `localStorage` `pieces3d.scoresEquipements.v1`. Le panneau suit celui du jeu : une étape défaite (cadenas retiré,
 sectionneur remis à ON) ramène à cette étape, la panne demande l'essai de démarrage, une vérification se refuse machine en
 marche, sans cadenas ou sous pression, et le bon bouton ne s'entoure qu'après une erreur ou avec « Montrer le bouton ».

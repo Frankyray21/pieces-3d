@@ -110,6 +110,35 @@ try {
     verifie(P.dits.some((d) => /machine cadenassée en attendant le mécanicien/.test(d)) && PARFAIT.test(P.bilan() || ''), `panne jouée dans l'ordre : « machine cadenassée » est dit une fois que c'est vrai (${dit})`);
   }
 
+  // ---------------------------------------------------------------- panne : réarmer est une faute, à chaud comme à froid ; obéir à un message n'en est pas une
+  {
+    const { MACHINES: [R] } = await vite.ssrLoadModule('/src/ui/features/simulation/machines.js');
+    const { agir } = R; let etat = null; R.agir = (s, ...reste) => { etat = s; return agir.call(R, s, ...reste); };
+    const enMarche = (titre) => { const P = panneau('compresseur-r55'); P.lance('Démarrer et mettre en pression', '▶ Démonstration'); P.fini(); P.suivant(); P.lance(titre, 'Jouer'); return P; };
+    const vide = (P) => { for (let n = 0; n < 600 && etat.p >= 1; n++) P.attend(1); };
+    const panne = (attente, gestes) => {
+      const P = enMarche('Panne : haute température'), dit = [];
+      for (let n = 0; n < 600 && !etat.defaut; n++) P.attend(1);
+      P.attend(attente); const T = Math.round(etat.T);
+      for (const c of gestes) dit.push(P.appuie(c));
+      for (const c of ['arret', 'sortie']) { P.appuie(c); P.attend(4); }
+      for (const c of ['sect', 'cadenas', 'purge']) P.appuie(c);
+      vide(P); P.appuie('demarrer'); P.appuie('signaler');
+      return { T, dit, bilan: P.bilan() || `BLOQUÉ : ${P.etape()}` };
+    };
+    const temoin = panne(0, []).bilan; verifie(PARFAIT.test(temoin), `panne : compresseur arrêté par l'alarme, cadenassé, vidé, essayé et signalé, sans faute${PARFAIT.test(temoin) ? '' : ` (${temoin})`}`);
+    for (const [attente, gestes] of [[0, ['rearmer', 'demarrer']], [0, ['demarrer']], [20, ['rearmer']]]) {
+      const { T, dit, bilan } = panne(attente, gestes);
+      verifie(/: 75 \/ 100 \| À retenir : \| Réarmer ou redémarrer sans connaître la cause[^|]*$/.test(bilan) && dit.every((d) => /^⚠ Réarmer ou redémarrer.*Cadenassez, puis avisez le superviseur/.test(d)), `panne, ${T} °C, ${gestes.join(' puis ')} : une faute grave, une seule, et le message dit quoi faire (${bilan.split(' | ')[0]} ; « ${dit.at(-1)} »)`);
+    }
+    const P = enMarche('Arrêter et cadenasser');
+    verifie(/^Moteur en marche : arrêtez d'abord avec le bouton Arrêt/.test(P.appuie('cadenas')), `cadenas demandé moteur en marche : le message dit l'Arrêt d'abord (« ${P.dits.at(-1)} »)`);
+    P.appuie('sortie'); P.attend(4); for (const c of ['urgence', 'sect', 'cadenas', 'purge']) P.appuie(c);
+    vide(P); const dit = P.appuie('demarrer'); P.appuie('urgence'); P.appuie('demarrer');
+    verifie(/^Arrêt d'urgence enfoncé : tirez-le d'abord/.test(dit) && /\| À retenir : \| Hors de l'ordre : « Arrêt d'urgence » avant « Arrêter avec le bouton Arrêt »\.$/.test(P.bilan() || ''), `tirer l'arrêt d'urgence quand le message le demande n'est pas compté (${P.bilan() || `BLOQUÉ : ${P.etape()}`})`);
+    R.agir = agir;
+  }
+
   // ---------------------------------------------------------------- vérifications, arrêt d'urgence oublié, bouton entouré
   {
     const P = panneau('surcompresseur-r55'); P.lance('Démarrer et alimenter la foreuse', '▶ Démonstration'); P.fini(); P.suivant();
