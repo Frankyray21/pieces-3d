@@ -19,6 +19,7 @@ Source : plan d'assemblage soudé 0102806 (échelle 1:8, 4 vues), nomenclature e
 | 36 po | de niveau | 31,9 po | 27,2 po |
 
   La clé de 36 po basculerait seule : elle est montrée tenue de niveau dans la chape du haut, comme le dit la note.
-- **Cordons** : vrais filets aux pattes du plan (1/2 po au pied du montant, 1/4 po ailleurs) ; vagues irrégulières supposées.
+- **Cordons** : filets presque plats aux pattes du plan (1/2 po au pied du montant, 1/4 po ailleurs), fondus dans les deux tôles ;
+  vagues de 1/16 à 1/8 po, basses et de pas inégal (supposées).
   Le coin ouvert du pli est rempli par un cordon qui suit l'angle (supposé : la vue de dessus montre l'onglet, sans symbole).
-- **Matières** : `../_cles/matiere.js` (bruits calculés, sans image).
+- **Matières** : `../_cles/matiere.js` (bruits calculés, sans image) ; laque lisse, usure aux deux sièges de la traverse où la clé porte (P002 à P004).

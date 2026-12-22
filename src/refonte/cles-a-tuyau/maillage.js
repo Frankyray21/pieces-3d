@@ -46,12 +46,18 @@ export function mailler(f, X, Y, Z, ombre, expo = ombre * 0.8) {
   const nx = X.length, ny = Y.length, nz = Z.length, id = (i, j, k) => (k * ny + j) * nx + i;
   const V = new Float32Array(nx * ny * nz);
   // Pièces symétriques de part et d'autre de z = 0 : une moitié calculée, l'autre recopiée ; Z en dernier (contours en mémoire).
-  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) for (let k = 0; 2 * k < nz; k++) V[id(i, j, k)] = V[id(i, j, nz - 1 - k)] = f(X[i], Y[j], Z[k]);
+  // Par blocs de 4 : loin de la surface, une seule valeur au centre suffit.
+  const B = 4, moitie = Math.ceil(nz / 2), marge = 0.35 * ombre;
+  for (let j0 = 0; j0 < ny; j0 += B) for (let i0 = 0; i0 < nx; i0 += B) for (let k0 = 0; k0 < moitie; k0 += B) {
+    const j1 = Math.min(ny, j0 + B) - 1, i1 = Math.min(nx, i0 + B) - 1, k1 = Math.min(moitie, k0 + B) - 1;
+    const v0 = f((X[i0] + X[i1]) / 2, (Y[j0] + Y[j1]) / 2, (Z[k0] + Z[k1]) / 2);
+    const loin = Math.abs(v0) > 1.1 * Math.hypot(X[i1] - X[i0], Y[j1] - Y[j0], Z[k1] - Z[k0]) / 2 + marge;
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) V[id(i, j, k)] = V[id(i, j, nz - 1 - k)] = loin ? v0 : f(X[i], Y[j], Z[k]);
+  }
   const e = 1e-5, sommet = new Int32Array(nx * ny * nz).fill(-1), P = [], N = [], C = [], I = [];
-  const grad = (x, y, z) => {
-    const g = [f(x + e, y, z) - f(x - e, y, z), f(x, y + e, z) - f(x, y - e, z), f(x, y, z + e) - f(x, y, z - e)];
-    const l = Math.hypot(...g) || 1;
-    return [g[0] / l, g[1] / l, g[2] / l, l / (2 * e)];
+  const grad = (x, y, z) => {   // pente (unitaire), sa raideur et la distance au point
+    const v = f(x, y, z), a = f(x, y, z + e) - v, b = f(x + e, y, z) - v, c = f(x, y + e, z) - v, l = Math.sqrt(a * a + b * b + c * c) || 1;
+    return [b / l, c / l, a / l, l / e, v];
   };
   const AR = [];
   for (let c = 0; c < 8; c++) for (const b of [1, 2, 4]) if (!(c & b)) AR.push([c, c | b]);
@@ -71,7 +77,7 @@ export function mailler(f, X, Y, Z, ombre, expo = ombre * 0.8) {
     const o = [...p], lim = [xs[1] - xs[0], ys[1] - ys[0], zs[1] - zs[0]];
     for (let it = 0; it < 3; it++) {
       g = grad(...p);
-      const d = f(...p) / Math.max(g[3], 0.3);
+      const d = g[4] / Math.max(g[3], 0.3);
       p = p.map((q, m) => borne(q - g[m] * d, o[m] - lim[m] * 0.6, o[m] + lim[m] * 0.6));
     }
     g = grad(...p);
@@ -109,6 +115,32 @@ export function geometrie(P, I, N = null, C = null) {
   g.setAttribute('aEtat', new THREE.Float32BufferAttribute(C || new Float32Array(P.length), 3));
   g.userData.edgeAngle = 180;
   return g;
+}
+
+/**
+ * Pièce forgée ou découpée : contour fermé [[x, y], …] épaissi à ±h, arêtes arrondies au rayon r en `seg` pas. Normales
+ * exactes ; coins francs au-delà de 35°. L'arrondi est noté « exposé » (l'usure s'y met), les faces non.
+ */
+export function forger(contour, h, r, seg = 3) {
+  let c = contour.filter((p, i) => { const q = contour[(i + 1) % contour.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 1e-6; });
+  if (THREE.ShapeUtils.area(c.map(([x, y]) => new THREE.Vector2(x, y))) < 0) c = [...c].reverse();
+  const n = c.length, P = [], N = [], E = [], I = [], nor = c.map((a, i) => { const b = c[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; });
+  const som = c.map((p, i) => {
+    const u = nor[(i + n - 1) % n], v = nor[i], q = u[0] * v[0] + u[1] * v[1], m = [(u[0] + v[0]) / (1 + q), (u[1] + v[1]) / (1 + q)], l = Math.hypot(...m), d = [m[0] / l, m[1] / l];
+    return { p, m, u: q > 0.82 ? d : u, v: q > 0.82 ? d : v };
+  });
+  const tours = [];
+  for (let j = 0; j <= seg; j++) tours.push(-Math.PI / 2 + (j / seg) * (Math.PI / 2));
+  for (let j = 0; j <= seg; j++) tours.push((j / seg) * (Math.PI / 2));
+  const mettre = (s, a, w, z) => { const co = Math.cos(a), si = Math.sin(a); P.push(s.p[0] - s.m[0] * r * (1 - co), s.p[1] - s.m[1] * r * (1 - co), z * (h - r) + r * si); N.push(w[0] * co, w[1] * co, si); E.push(0, 1.0 * Math.sin(2 * Math.abs(a)), 0); };
+  for (let i = 0; i < n; i++) {
+    const A = som[i], B = som[(i + 1) % n], b = P.length / 3;
+    tours.forEach((a, j) => { const z = j <= seg ? -1 : 1; mettre(A, a, A.v, z); mettre(B, a, B.u, z); });
+    for (let j = 0; j < tours.length - 1; j++) { const k = b + 2 * j; I.push(k, k + 1, k + 3, k, k + 3, k + 2); }
+  }
+  const plat = som.map((s) => new THREE.Vector2(s.p[0] - s.m[0] * r, s.p[1] - s.m[1] * r)), T = THREE.ShapeUtils.triangulateShape(plat, []);
+  for (const s of [1, -1]) { const b = P.length / 3; for (const q of plat) { P.push(q.x, q.y, s * h); N.push(0, 0, s); E.push(0, 0, 0); } for (const [a, d, e] of T) I.push(...(s > 0 ? [b + a, b + d, b + e] : [b + a, b + e, b + d])); }
+  return geometrie(P, I, N, E).toNonIndexed();
 }
 
 /** Volume (m³) et moment du premier ordre d'un maillage fermé. */
