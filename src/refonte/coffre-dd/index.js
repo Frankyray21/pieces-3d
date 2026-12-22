@@ -35,7 +35,7 @@ const points = (a, b, n, l, m, s = 0.006) => {
 function cote(s) {
   const o = S.extrude([[-D / 2, Y0], [D / 2, Y0], [D / 2, YK], [ZT, H], [-D / 2, H]], T, ROUGE);
   o.rotation.y = -PI / 2;
-  const x = s * (W / 2 - T / 2), e = 0.0003, X = s * (W / 2 - e), c = 0.0085, i = s * (W / 2 - T - 0.001);
+  const x = s * (W / 2 - T / 2), e = 0.0009, X = s * (W / 2 - e), c = 0.006, i = s * (W / 2 - T - 0.001);
   const f = D / 2 - e, b = -D / 2 + e, dedans = Y0 + T + 0.001;
   return fus(bicolore(pose(o, [x, 0, 0]), [s, 0, 0], ROUGE, BLANC),
     cordon([X, Y0 + 0.004, f], [X, YK - 0.004, f], ROUGE, c), cordon([X, Y0 + 0.004, b], [X, H - 0.004, b], ROUGE, c), cordon([X, H - e, b + 0.004], [X, H - e, ZT - 0.006], ROUGE, c),
@@ -49,7 +49,7 @@ function dessus() {
   const z = ZT - T / 2 - 0.0008;
   const o = pliee([[-D / 2 + T, H - T / 2], [z, H - T / 2, 0.005], [z, H - 1.5 * IN]], T, WI, ROUGE);
   // Cordons courts le long du bord avant (photo du coffre ouvert).
-  return fus(bicolore(o, [0, 1, 0], ROUGE, BLANC, 0.2), points([-WI / 2 + 0.05, H - 0.0005, ZT - 0.0045], [WI / 2 - 0.05, H - 0.0005, ZT - 0.0045], 8, 0.055, ROUGE, 0.007));
+  return fus(bicolore(o, [0, 1, 0], ROUGE, BLANC, 0.2), points([-WI / 2 + 0.05, H - 0.0027, ZT - 0.0035], [WI / 2 - 0.05, H - 0.0027, ZT - 0.0035], 8, 0.055, ROUGE, 0.006));
 }
 /** Tube de base 4 × 4 × 1/4 le long de Z, bouts ouverts, soudé sous le fond. */
 function tubeBase() {

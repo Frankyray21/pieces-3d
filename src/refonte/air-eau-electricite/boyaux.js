@@ -131,7 +131,7 @@ function ligne(c, a, k, G, D, { cote = 1 } = {}) {
   const poseB = (q, p, cap) => auSol(p.toArray(), cap, q.L, q.r, q.kappa, { yBout: yA, droit: 0.075 * k + 0.02, bosses: [[sB, q.r + 2.1 * rc, 0.012], ...(q.bosses || [])] });
   const lG = poseB(G, pG, a + Math.PI), lD = poseB(D, pD, a);
   // Longueur engagée dans le collier comprise ; le tube va de gauche à droite, l'inscription vers l'avant.
-  const bG = souple([...lG].reverse(), G.r, G.m, { tuile: G.tuile || 2, boue: [G.base, G.r * 1.7], graine: G.graine || 1, torsion: G.torsion ?? 1, radial: G.radial || 28, pas: 0.022 }), bD = souple(lD, D.r, D.m, { tuile: D.tuile || 2, boue: [D.base, D.r * 1.7], graine: D.graine || 2, torsion: D.torsion ?? 1, radial: D.radial || 28, pas: 0.022 });
+  const bG = souple([...lG].reverse(), G.r, G.m, { tuile: G.tuile || 2, boue: [G.base, G.r * 1.7], graine: G.graine || 1, torsion: G.torsion ?? 1, film: G.film ?? 1, radial: G.radial || 28, pas: 0.022 }), bD = souple(lD, D.r, D.m, { tuile: D.tuile || 2, boue: [D.base, D.r * 1.7], graine: D.graine || 2, torsion: D.torsion ?? 1, film: D.film ?? 1, radial: D.radial || 28, pas: 0.022 });
   const fin = (l) => ({ p: l.at(-1), d: l.at(-1).clone().sub(l.at(-4)).setY(0).normalize() });
   const fG = fin(lG), fD = fin(lD), sous = (l) => { const i = Math.round(sB / (l[1].distanceTo(l[0]) || 0.02)); return { p: l[i], d: l[i - 1].clone().sub(l[i + 1]).normalize() }; };
   return {
@@ -147,14 +147,14 @@ const ec = (v, l, h = 0.05) => [v.x * l, h, v.z * l];
 /** Air comprimé : ligne basse pression jaune, ligne haute pression après le boyau tressé 800 °F. */
 export function P01(api) {
   const { jaune, hp, tresse } = R_BOYAU;
-  const J = { r: jaune, m: 'boyau-jaune', L: 4, base: 0xa68a34 };
+  const J = { r: jaune, m: 'boyau-jaune', L: 4, base: 0xd2a922, film: 0.65 };
   const l1 = ligne([0.27, -0.1], 0.16, 1, { ...J, graine: 1, kappa: somme(onde(1, 0.7), vir(0.75, 0.4, 0.5), vir(1.75, 0.8, -0.95), vir(2.8, 0.6, 2.1)) }, { ...J, graine: 6, kappa: somme(onde(2, 0.7), vir(1.0, 0.6, -0.95), vir(2.35, 0.65, 2.7), vir(3.45, 0.4, -1.0)) });
   api.part('1', l1.bG, ec(l1.ax, -0.14, 0)); api.part('1', l1.bD, ec(l1.ax, 0.14, 0));
   // Gaine spiralée : du whip check au premier mètre ; elle porte le boyau à 8 mm du sol.
   const rs = hp + 0.0095, s0 = 0.33, s1 = 1.33;
   const l2 = ligne([-1.35, 0.72], -0.12, 1,
     { r: tresse, m: 'tresse-inox', L: 1.5, base: 0x8f8b83, tuile: 0.17, torsion: 0, graine: 3, kappa: somme(onde(5, 0.45), vir(0.95, 0.5, -1.2)) },
-    { r: hp, m: 'boyau-hp', L: 4, base: 0x2b2a29, graine: 4, kappa: somme(onde(3, 0.75), vir(1.75, 0.5, 1.0), vir(3.0, 0.85, -2.1)), bosses: [[(s0 + s1) / 2, rs, (s1 - s0) / 2]] }, { cote: -1 });
+    { r: hp, m: 'boyau-hp', L: 4, film: 0.45, base: 0x2b2a29, graine: 4, kappa: somme(onde(3, 0.75), vir(1.75, 0.5, 1.0), vir(3.0, 0.85, -2.1)), bosses: [[(s0 + s1) / 2, rs, (s1 - s0) / 2]] }, { cote: -1 });
   api.part('4', l2.bG, ec(l2.ax, -0.14, 0)); api.part('2', l2.bD, ec(l2.ax, 0.14, 0));
   const c = new THREE.CatmullRomCurve3(l2.lD, false, 'centripetal'), Lt = c.getLength(), pts = [];
   for (let i = 0; i <= 40; i++) pts.push(c.getPointAt((s0 + ((s1 - s0) * i) / 40) / Lt));
@@ -174,7 +174,7 @@ export function P01(api) {
 
 /** Eau : deux tronçons de 1 po ; posés en lacets irréguliers. */
 export function P02(api) {
-  const E = { r: R_BOYAU.eau, m: 'boyau-eau', L: 4, base: 0x2b2a29, radial: 22 };
+  const E = { r: R_BOYAU.eau, m: 'boyau-eau', L: 4, base: 0x2b2a29, film: 0.45, radial: 22 };
   const l = ligne([-0.1, 0], 0.1, K1, { ...E, graine: 5, kappa: somme(onde(7, 1.3), vir(1.2, 0.5, -0.55), vir(2.7, 0.6, -4.3)) }, { ...E, graine: 8, kappa: somme(onde(4, 1.3), vir(0.7, 0.45, 0.75), vir(1.6, 0.5, -0.9), vir(2.6, 0.5, -3.7), vir(3.6, 0.3, 1.4)) });
   api.part('1', l.bG, ec(l.ax, -0.1, 0)); api.part('1', l.bD, ec(l.ax, 0.1, 0));
   const e = (v, d) => ec(v, d, 0);

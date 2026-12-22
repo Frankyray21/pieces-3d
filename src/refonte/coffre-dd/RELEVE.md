@@ -38,3 +38,6 @@ note « Fermer les bouts » du dessin 087.
 **Ronde 2** : poussière au pied, coulures courtes et dessus voilés, par un bruit calculé, sans texture répétée ; cordons à écailles.
 Masses et marteau (36 à 38) : ils viennent de la « liste de matériel du coffre 629 » citée par data.json ; aucune page P01 à P05 ne
 les montre. Le crochet (26) est une demande du client. Gardés, à confirmer.
+
+**Ronde 3** : coulures retirées (aucune sur P02) ; tôles gondolées, passes de peinture inégales, plages ternies et peau d'orange ;
+cordons des coins et du bord avant enfoncés dans l'angle : ils ne découpent plus la silhouette.

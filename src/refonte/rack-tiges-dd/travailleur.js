@@ -77,8 +77,8 @@ const nappe = (nu, nv, m, f, o) => new Nappe(nu, nv, m, o).poser(f).mesh;
 class Gaine {
   constructor(long, rayons, plis, clair, bandes) {
     Object.assign(this, { long, rayons, plis, clair });
-    this.etoffe = new Nappe(32, 100, orange(), { couleurs: true });
-    this.bandes = bandes.flatMap((y) => [[y, 0.027, 0.0036, jaune()], [y, 0.0145, 0.0062, argent()]].map(([c, d, e, m]) => ({ c, d, e, n: new Nappe(32, 6, m, { couleurs: true }) })));
+    this.etoffe = new Nappe(26, 80, orange(), { couleurs: true });
+    this.bandes = bandes.flatMap((y) => [[y, 0.027, 0.0036, jaune()], [y, 0.0145, 0.0062, argent()]].map(([c, d, e, m]) => ({ c, d, e, n: new Nappe(26, 4, m, { couleurs: true }) })));
     this.objets = [this.etoffe.mesh, ...this.bandes.map((b) => b.n.mesh)];
   }
   /** pts : points de passage ; genre : rang du point de l'articulation (coude, genou) ; vers : côté où elle pointe. */
@@ -152,10 +152,10 @@ function tronc(rang, a, plus, o) {
 /** Bandes cousues sur le tronc : ceintures (y) et bretelles (x, face). */
 function bandesTronc() {
   const L = [], de = [[0.027, 0.0044, jaune()], [0.0145, 0.0068, argent()]];
-  for (const y of [0.13, 0.325]) for (const [d, e, m] of de) L.push(nappe(108, 6, m, (u, v, o) => tronc(rangDe(y + (2 * v - 1) * d), u * 2 * Math.PI, v === 0 || v === 1 ? e - 0.0022 : e, o) * 0.6 + 0.4, { couleurs: true }));
+  for (const y of [0.13, 0.325]) for (const [d, e, m] of de) L.push(nappe(84, 4, m, (u, v, o) => tronc(rangDe(y + (2 * v - 1) * d), u * 2 * Math.PI, v === 0 || v === 1 ? e - 0.0022 : e, o) * 0.6 + 0.4, { couleurs: true }));
   for (const s of [-1, 1]) for (const f of [-1, 1]) for (const [d, e, m] of de) {
     const t = V(0, 0, 0), angle = (r, x) => { let a = 0.02, b = Math.PI - 0.02; for (let i = 0; i < 26; i++) { const c = (a + b) / 2; tronc(r, f * c, 0, t); if (t.x > x) a = c; else b = c; } return f * a; };
-    L.push(nappe(6, 40, m, (u, v, o) => { const y = 0.35 + 0.162 * v, r = rangDe(y), b = u === 0 || u === 1; return tronc(r, angle(r, s * (0.105 - 0.012 * v) + (2 * u - 1) * d), b ? e - 0.0022 : e, o) * 0.6 + 0.4; }, { ferme: false, couleurs: true }));
+    L.push(nappe(4, 32, m, (u, v, o) => { const y = 0.35 + 0.162 * v, r = rangDe(y), b = u === 0 || u === 1; return tronc(r, angle(r, s * (0.105 - 0.012 * v) + (2 * u - 1) * d), b ? e - 0.0022 : e, o) * 0.6 + 0.4; }, { ferme: false, couleurs: true }));
   }
   return L;
 }
@@ -186,7 +186,7 @@ function tete(S) {
   const oreille = (s) => { const g = S.group(S.tube([[0, 0.022, 0.006], [0.004, 0.024, 0.016], [0.007, 0.012, 0.023], [0.006, -0.006, 0.019], [0.003, -0.02, 0.008]], 0.0048, peau(), { seg: 16, radial: 8 }), nappe(14, 6, peau(), (u, v, o) => { const a = u * 2 * Math.PI, r = Math.sin(v * Math.PI); o.set(s * 0.004 * Math.cos(v * Math.PI), Math.cos(a) * r * 0.02, 0.01 + Math.sin(a) * r * 0.012); })); g.scale.x = s; return S.at(g, [s * 0.071, 0.113, 0.002]); };
   const temple = (s) => { lunette(0.62, s > 0 ? yeux + D : yeux - D, p); return S.tube([[p.x, p.y, p.z], [s * 0.0835, 0.133, -0.015], [s * 0.081, 0.13, 0.014], [s * 0.076, 0.116, 0.026]], 0.0024, 'black', { seg: 14, radial: 6 }); };
   const g = S.group(
-    nappe(64, 56, peau(), (u, v, o) => visage(-0.03 + 0.22 * v, u * 2 * Math.PI, 0, o)),
+    nappe(48, 46, peau(), (u, v, o) => visage(-0.03 + 0.22 * v, u * 2 * Math.PI, 0, o)),
     nappe(30, 14, poil(), (u, v, o) => { const a = -0.12 + u * (Math.PI + 0.24), y = 0.075 + 0.1 * v + 0.028 * (1 - v) * Math.abs(Math.cos(a)) ** 3; visage(y, a, v === 0 || u === 0 || u === 1 ? -0.002 : 0.0045, o); }, { ferme: false }),
     oreille(-1), oreille(1), casque,
     nappe(32, 8, verre(), (u, v, o) => lunette(v, yeux + (2 * u - 1) * D, o), { ferme: false }),
@@ -202,7 +202,7 @@ function tete(S) {
 function main(S, s) {
   const axe = new THREE.CatmullRomCurve3([[0, 0.082, 0.004], [0, 0.045, 0.012], [0, 0.0, 0.021], [0, -0.03, 0.014], [0, -0.041, -0.006], [0, -0.03, -0.026], [0, -0.008, -0.031]].map((p) => V(...p)), false, 'centripetal');
   const T = [[0, 0.031, 0.021], [0.25, 0.041, 0.018], [0.5, 0.044, 0.0165], [0.68, 0.043, 0.0145], [0.85, 0.041, 0.0135], [0.96, 0.038, 0.0115], [1, 0.02, 0.003]];
-  const paume = nappe(56, 34, gant(), (u, v, o) => {
+  const paume = nappe(44, 28, gant(), (u, v, o) => {
     const a = u * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), c = axe.getPoint(v), t = axe.getTangent(v), n = V(0, -t.z, t.y), w = interp(T, v, 1), e = interp(T, v, 2), k = (Math.abs(ca) ** 3 + Math.abs(sa) ** 3) ** (-1 / 3);
     const x = ca * k * w, doigt = doux(0.44, 0.6, v) * Math.min(1, Math.abs((((x / w + 1) * 2) % 1) - 0.5) * 2) ** 5 * (Math.abs(x) < w * 0.9 ? 1 : 0);
     const jointure = 0.0024 * cloche(v, 0.5, 0.05) * Math.cos(((x / w + 1) * 2 - 0.5) * 2 * Math.PI) * Math.max(0, -sa), bout = v > 0.8 ? 0.004 * Math.abs(x / w - 0.15) : 0;
@@ -219,13 +219,13 @@ function main(S, s) {
 function botte(S) {
   const demi = (z) => interp([[-0.2, 0.02], [-0.192, 0.034], [-0.165, 0.046], [-0.11, 0.0525], [-0.03, 0.044], [0.04, 0.038], [0.075, 0.034], [0.088, 0.02]].map(([a, b]) => [a, b]), z, 1);
   const haut = (z) => interp([[-0.2, 0.036], [-0.18, 0.066], [-0.14, 0.079], [-0.1, 0.088], [-0.05, 0.112], [-0.01, 0.142], [0.05, 0.15], [0.088, 0.14]], z, 1);
-  const pied = nappe(30, 44, cuir(), (u, v, o) => { // sections le long du pied, du bout au talon
+  const pied = nappe(26, 34, cuir(), (u, v, o) => { // sections le long du pied, du bout au talon
     const z = -0.2 + 0.288 * (0.5 - 0.5 * Math.cos(Math.PI * v)), a = u * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), h = haut(z), w = demi(z) * (v === 0 || v === 1 ? 0.05 : 1), y0 = 0.02;
     const embout = 0.0022 * doux(-0.128, -0.134, z), pl = 0.0018 * bourrelet(z * 190) * cloche(z, -0.09, 0.03) * Math.max(0, sa);
     o.set(Math.sign(ca) * Math.abs(ca) ** 0.8 * (w + embout), y0 + (h - y0) * (0.5 + 0.5 * Math.sign(sa) * Math.abs(sa) ** (sa > 0 ? 0.9 : 0.35)) * (v === 0 ? 0.5 : 1) + pl + embout * Math.max(0, sa), z);
   });
   const tige = nappe(28, 12, cuir(), (u, v, o) => { const a = u * 2 * Math.PI, y = 0.095 + 0.11 * v, l = [[0.095, 0.04, 0.062, 0.022], [0.14, 0.044, 0.056, 0.022], [0.205, 0.052, 0.062, 0.016]], p = 0.0016 * bourrelet(y * 120 + Math.sin(a)); o.set(Math.cos(a) * (interp(l, y, 1) + p), y, interp(l, y, 3) + Math.sin(a) * (interp(l, y, 2) + p)); });
-  const contour = (y0, y1, e, z0, z1) => nappe(56, 5, semelle(), (u, v, o) => { // galette suivant le contour du pied
+  const contour = (y0, y1, e, z0, z1) => nappe(42, 5, semelle(), (u, v, o) => { // galette suivant le contour du pied
     const a = u * 2 * Math.PI, z = z0 + (z1 - z0) * (0.5 - 0.5 * Math.cos(a)), j = Math.round(v * 5), w = (demi(Math.min(0.086, Math.max(-0.198, z))) + e) * Math.min(1, Math.abs(Math.sin(a)) ** 0.35);
     const [k, y] = [[0, y0], [0.97, y0], [1, y0 + 0.002], [1, y1 - 0.0015], [0.97, y1], [0, y1]][j]; o.set(Math.sign(Math.sin(a)) * w * k, y, (z0 + z1) / 2 + (z - (z0 + z1) / 2) * (k ? k : 0));
   });
@@ -236,7 +236,7 @@ function botte(S) {
 // ------------------------------------------------------------------ assemblage et pose
 export function travailleur(S, pose = {}) {
   const g = S.group(), t = tete(S);
-  const buste = S.group(nappe(108, 112, orange(), (u, v, o) => tronc(v * (TRONC.length - 1), u * 2 * Math.PI, 0, o), { couleurs: true }), ...bandesTronc(),
+  const buste = S.group(nappe(80, 84, orange(), (u, v, o) => tronc(v * (TRONC.length - 1), u * 2 * Math.PI, 0, o), { couleurs: true }), ...bandesTronc(),
     nappe(4, 96, etoffe('rackn-zip', { color: 0x3a3532, roughness: 0.6, side: THREE.DoubleSide }), (u, v, o) => { const r = rangDe(-0.02 + 0.6 * v); tronc(r, -Math.PI / 2 + (u - 0.5) * 0.075, u === 0 || u === 1 ? 0.0026 : 0.0042, o); }, { ferme: false }), t);
   g.add(buste);
   const bras = [-1, 1].map((s) => { const m = manche(s * 1.7 + 2), gt = main(S, s); g.add(...m.objets, gt); return { m, gt }; });
