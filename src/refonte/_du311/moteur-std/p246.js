@@ -48,17 +48,19 @@ export const P246 = (api, opts = {}) => {
   // code 62 : 57 x 27,8 mm d'entraxe
   br.forEach(([o, u, nom, ecl], i) => { const f = i < 2 ? bride(o.p, o.d, u, 0.019, 0.0111) : bride(o.p, o.d, u, 0.0165, 0.0095, { e1: 0.022, e2: 0.0118 }); pt(74, f.o, ecl, { noLabel: i > 0 }); q[nom] = f.q; });
   pt(15, aspiration(e), [0.3, 0, -0.62]); pt(73, bride(ASP.p, ASP.d, UP, 0.032, 0.0127, { e1: 0.0389, e2: 0.0214, h: 0.024 }).o, [0.2, 0, -0.62]); q.aspiration = prise(FASP.p, FASP.d);
-  fit(68, droit(plus(REF.p, REF.d, 0.012), REF.d, 16), 'pompe60_P', [-0.25, 0, -0.62]); pt(72, bride(REF.p, REF.d, UP, 0.0185, 0.0095, { e1: 0.0262, e2: 0.0131, h: 0.016 }).o, [-0.14, 0, -0.62]);
+  fit(68, droit(plus(REF.p, REF.d, 0.012), REF.d, 12), 'pompe60_P', [-0.25, 0, -0.62]); pt(72, bride(REF.p, REF.d, UP, 0.0185, 0.0095, { e1: 0.0262, e2: 0.0131, h: 0.016 }).o, [-0.14, 0, -0.62]);
   fit(57, coudeP([-1.60, 1.637, -0.82], UP, [-0.3, 0, -1], 16), 'pompe60_drain', [0, 0.14, -0.62]); fit(57, coudeP([PG.hS[0], PG.hS[1], PG.hS[2]], BAS, [0.4, 0, 1], 16), 'pompeEng_S', [0.2, -0.1, 0], { noLabel: true });
-  fit(56, coudeP([X + 0.03, 1.413, -0.44], BAS, [0.3, 0, -1], 12), 'pompe90_drainBas', [0, -0.12, -0.3]);
+  fit(56, coudeP([-1.60, 1.413, -0.585], BAS, [0.3, 0, -1], 12), 'pompe90_drainBas', [0, -0.12, -0.3]);
   fit(58, coudeP([X + 0.103, 1.505, -0.45], [1, 0, 0], BAS, 20), 'pompe90_gavage', [0.14, 0, -0.3]);
-  fit(67, droit([X - 0.02, 1.603, -0.40], UP, 12), 'pompe90_drain', [0, 0.14, -0.3]); pt(71, plein6([X + 0.045, 1.598, -0.40], UP, 0.027, 0.011, 'zinc'), [0.04, 0.14, -0.3]);
+  fit(67, droit([-1.517, 1.604, -0.485], UP, 16), 'pompe90_drain', [0, 0.14, -0.3]); pt(71, plein6([X + 0.045, 1.598, -0.40], UP, 0.027, 0.011, 'zinc'), [0.04, 0.14, -0.3]);
   // petits orifices de commande : pompe de 90 cm3 et pompe de 60 cm3
-  [[[-1.655, 1.632, -0.555], UP], [[-1.655, 1.632, -0.605], UP]].forEach(([p, d], i) => fit(60, droit(p, d, 6), `pompe90_X${i + 1}`, [0, 0.12, -0.3], { noLabel: i > 0 }));
+  [[[-1.546, 1.62, -0.596], UP], [[-1.654, 1.62, -0.596], UP]].forEach(([p, d], i) => fit(60, droit(p, d, 6), `pompe90_X${i + 1}`, [0, 0.12, -0.3], { noLabel: i > 0 }));
   fit(60, droit([-1.511, 1.622, -0.83], [1, 0, 0], 6), 'pompe60_LS', [0.12, 0.04, -0.62], { noLabel: true });
-  [[[-1.466, 1.575, -0.60], [1, 0, 0]], [[-1.52, 1.632, -0.555], UP], [[-1.70, 1.42, -0.60], [-1, 0, 0]], [[-1.665, 1.422, -0.66], [0, -1, 0]], [[-1.60, 1.434, -0.71], BAS]].forEach(([p, d], i) => fit(62, droit(p, d, 4), `pompe_M${i + 1}`, [d[0] * 0.12, d[1] * 0.12, -0.45], { noLabel: i > 0 }));
-  { const g = [-1.777, 1.455, -0.41], d = [-1, 0, 0]; pt(26, rond(plus(g, d, 0.0), d, [[0, 0], [0.0045, 0], [0.0045, 0.005], [0, 0.005]], 'brass', 12), [-0.2, 0, -0.3], { cache: true }); fit(64, droit(plus(g, d, 0.001), d, 4), 'pompe90_pilote', [-0.14, 0, -0.3]);
-    const a = droit([-1.777, 1.555, -0.47], d, 4), r1 = droit(plus(a.q.p.toArray(), d, -0.001), d, 6), c = coudeP(plus(r1.q.p.toArray(), d, -0.001), d, BAS, 6); pt(17, a.o, [-0.14, 0, -0.3]); pt(45, r1.o, [-0.18, 0, -0.3]); fit(43, c, 'pompe90_commande', [-0.22, 0, -0.3]); }
+  [[[-1.466, 1.575, -0.60], [1, 0, 0]], [[-1.69, 1.606, -0.484], UP], [[-1.777, 1.419, -0.455], [-1, 0, 0]], [[-1.777, 1.591, -0.455], [-1, 0, 0]], [[-1.60, 1.434, -0.71], BAS]].forEach(([p, d], i) => fit(62, droit(p, d, 6), `pompe_M${i + 1}`, [d[0] * 0.12, d[1] * 0.12, -0.45], { noLabel: i > 0 }));
+  { const g = [-1.531, 1.62, -0.552], u = UP, d = [-1, 0, 0]; pt(26, rond(g, u, [[0, 0], [0.0045, 0], [0.0045, 0.005], [0, 0.005]], 'brass', 12), [-0.2, 0, -0.3], { cache: true }); fit(64, droit(plus(g, u, 0.001), u, 6), 'pompe90_pilote', [0, 0.14, -0.3]);
+    const a = droit([-1.705, 1.588, -0.556], d, 4), r1 = droit(plus(a.q.p.toArray(), d, -0.001), d, 6), c = coudeP(plus(r1.q.p.toArray(), d, -0.001), d, UP, 6); pt(17, a.o, [-0.14, 0, -0.3]); pt(45, r1.o, [-0.18, 0, -0.3]); fit(43, c, 'pompe90_commande', [-0.22, 0, -0.3]); }
+  // noms des orifices de la pompe de 90 cm3 d'après P506 ; les anciens noms restent
+  Object.assign(q, { pompe90_MA: q.pompe90_X1, pompe90_MB: q.pompe90_X2, pompe90_G: q.pompe90_pilote, pompe90_T2: q.pompe90_drain, pompe90_Fe: q.pompe90_drainBas, pompe90_Fa: prise([-1.655, 1.413, -0.585], BAS), pompe90_S: q.pompe90_gavage, pompe90_PS: q.pompe_M2, pompe90_piloteX1: q.pompe_M3, pompe90_piloteX2: q.pompe_M4, pompe90_Z: q.pompe90_commande });
   // pompe à engrenages du ventilateur
   pt(6, pompeEngrenages(e), [0.25, 0, 0]); fit(53, coude45(PG.hP, UP, [0.4, 0, 1], 12), 'pompeEng_P', [0.2, 0.12, 0]);
 
@@ -67,18 +69,16 @@ export const P246 = (api, opts = {}) => {
   ['DRAIN', 'PILOTE', 'P1', 'P2', 'P3'].forEach((k, i) => { const o = prisesDe(c4)[k] || {}; const s = { DRAIN: [0, 0, 1], PILOTE: [0, 0, -1], P1: [0, 0, -1], P2: [0, 0, -1], P3: [-1, 0, 0] }[k]; fit(54, coudeP(o.p, o.d, s, 6), `translation_${k}`, [-0.24, 0, 0], { noLabel: i > 0 }); });
   const r = raccordsSurp(), nn = (i) => ({ noLabel: i > 0 });
   [r.s2A, r.s2B].forEach((f, i) => pt(63, f.o, [-0.1, 0, 0], nn(i)));
-  pt(24, clapet(en260(-0.06, 0.099, -0.03), [-1, 0, 0], 0.05, 0.012), [-0.3, 0, 0]);
   pile(80, [[-0.055, 1.448], [0.055, 1.448], [-0.055, 1.253], [0.055, 1.253]].map(([a, y]) => [[-2.2955 + a, y, -0.606], [0, 0, 1]]), 0.0127, 0.032, [88, 92], [-0.2, 0, 0.1]);
   pile(80, [[-2.158, -0.775], [-2.158, -0.70], [-2.434, -0.775], [-2.434, -0.70]].map(([x, z]) => [[x, 1.1005, z], UP]), 0.0127, 0.032, [88, 92], [-0.2, -0.1, 0]);
 
   // ---------------------------------------------------------------- distributeur P262 (23)
   const c23 = poser(api, 'P262', ...POSE.P262, sub); pt(23, c23, [0.35, 0.15, 0], { brut: true });
-  let k65 = 0; for (const k of [1, 2, 4, 5]) for (const c of ['A', 'B']) { const o = prisesDe(c23)[c + k]; fit(65, droit(o.p, o.d, 8), `distributeur_${c}${k}`, [0.24, 0.15, 0], nn(k65++)); }
+  let k65 = 0; for (const k of [1, 2, 4, 5]) for (const c of ['A', 'B']) { const o = prisesDe(c23)[c + k]; fit(65, droit(o.p, o.d, 6), `distributeur_${c}${k}`, [0.24, 0.15, 0], nn(k65++)); }
   pt(66, r.A3.o, [0.24, 0.15, 0]); pt(66, r.B3.o, [0.24, 0.15, 0], nn(1));
-  ['LS', 'LX'].forEach((k, i) => { const o = prisesDe(c23)[k]; fit(61, droit(o.p, o.d, 4), `distributeur_${k}`, [0.35, 0.15 + (i ? -0.08 : 0.08), 0.05], nn(i)); });
+  ['LS', 'LX'].forEach((k, i) => { const o = prisesDe(c23)[k]; fit(61, droit(o.p, o.d, 6), `distributeur_${k}`, [0.35, 0.15 + (i ? -0.08 : 0.08), 0.05], nn(i)); });
   fit(67, droit(en262(-0.107, 0.13, -0.036), [-1, 0, 0], 12), 'distributeur_P', [0.24, 0.2, 0], nn(1)); pt(67, r.T1.o, [0.24, 0.2, 0], nn(2));
   pt(46, r.tv.o, [0.2, 0.24, 0]); q.distributeur_T = r.tv.q[1]; pt(42, r.rv.o, [0.2, 0.3, 0]);
-  pt(25, clapet(en262(-0.055, 0.1715, 0.0), UP, 0.05, 0.0125), [0.35, 0.28, 0]);
 
   // ---------------------------------------------------------------- surpression de la translation : bloc 21, plaque 40, multiplicateur 16
   pt(21, blocSurp(e), [0, 0.3, -0.45]); pt(40, [tz(conge([[-1.662, 1.763], [-1.526, 1.763], [-1.526, 2.044], [-1.662, 2.044]], 0.006, 3), 0.0065, RG, { z: -0.67, trous: [[-1.562, 2.02, 0.007], [-1.628, 2.02, 0.007], ...[-1.62, -1.568].flatMap((x) => [1.79, 1.91].map((y) => [x, y, 0.0052]))] }), pave(-1.662, -1.526, 1.988, 1.9945, -0.7455, -0.667, RG, 0.001), tz(conge([[-1.662, 1.988], [-1.526, 1.988], [-1.526, 2.044], [-1.662, 2.044]], 0.006, 3), 0.0065, RG, { z: -0.7423, trous: [[-1.562, 2.02, 0.007], [-1.628, 2.02, 0.007]] })], [0, 0.42, -0.3]);
@@ -108,11 +108,11 @@ export const P246 = (api, opts = {}) => {
   // raccords des filtres : coudes n° 12 aux quatre orifices
   const pf = [prisesDe(F1), prisesDe(F2)], c59 = (o, s, nom, ecl, i) => fit(59, coudeP(o.p, o.d, s, 12), nom, ecl, nn(i));
   c59(pf[0].entree, BAS, 'filtre1_E', [0, 0.1, -0.35], 0); c59(pf[0].sortie, BAS, 'filtre1_S', [-0.2, 0.1, -0.35], 1); c59(pf[1].entree, [0.3, -1, 0], 'filtre2_E', [-0.05, 0.1, 0.25], 1);
-  const s2 = c59(pf[1].sortie, BAS, null, [-0.05, 0.1, 0.42], 1), t2 = te(plus(s2.q.p.toArray(), s2.q.d.toArray(), -0.002), [0, -1, 0], [1, 0, 0], 12); pt(46, t2.o, [-0.05, 0.02, 0.45], nn(1)); q.filtre2_S = t2.q[1];
-  { const w = t2.q[0], d = w.d.toArray(), g = plus(w.p.toArray(), d, -0.002), a = G(plein6(g, d, 0.032, 0.02, 'zinc'), cylD(plus(g, d, 0.02), d, 0.0105, 0.012, 'zinc', 16)), k = plus(g, d, 0.026); pt(51, a, [0.05, 0.02, 0.45]); pt(47, coudeP(k, d, BAS, 12).o, [0.12, 0.02, 0.45]); q.filtre2_a = coudeP(k, d, BAS, 12).q;
-    const p2 = plus(t2.b[1].toArray(), [0, 0, 0], 0); void p2; }
-  // refroidisseur : second adaptateur tournant et mamelon à l'entrée de la tête de retour
-  { const w = q.retour_E, d = w.d.toArray(), g = plus(w.p.toArray(), d, -0.002); pt(51, G(plein6(g, d, 0.04, 0.022, 'zinc'), cylD(plus(g, d, 0.022), d, 0.0135, 0.012, 'zinc', 16)), [-0.25, 0.2, 0.05], nn(1)); const f = droit(plus(g, d, 0.028), d, 16); fit(49, f, 'retour_E', [-0.25, 0.28, 0.05]); }
+  const s2 = c59(pf[1].sortie, BAS, null, [-0.05, 0.1, 0.42], 1), t2 = te(plus(s2.q.p.toArray(), s2.q.d.toArray(), -0.002), [0, -1, 0], [1, 0, 0], 12); pt(46, t2.o, [-0.05, 0.02, 0.45], nn(1)); 
+  // P256 et P506 : branche de côté = clapet 24 et coude 47 (avance, boyau 101) ; branche du bas = 51, clapet 25 et 49 (collecteur de pression, boyau 91)
+  const s51 = (w, ecl, i) => { const d = w.d.toArray(), g = plus(w.p.toArray(), d, -0.002); pt(51, G(plein6(g, d, 0.032, 0.02, 'zinc'), cylD(plus(g, d, 0.02), d, 0.0105, 0.012, 'zinc', 16)), ecl, nn(i)); return [plus(g, d, 0.03), d]; };
+  { const [g, d] = s51(t2.q[0], [0.02, 0.02, 0.45], 0); pt(24, clapet(g, d, 0.06, 0.0165), [0.05, 0.02, 0.45]); const k = coudeP(plus(g, d, 0.062), d, BAS, 12); pt(47, k.o, [0.12, 0.02, 0.45]); q.filtre2_a = k.q; }
+  { const [g, d] = s51(t2.q[1], [-0.05, -0.05, 0.45], 1); pt(25, clapet(g, d, 0.06, 0.0165), [-0.05, -0.11, 0.45]); fit(49, droit(plus(g, d, 0.062), d, 12), 'filtre2_S', [-0.05, -0.17, 0.45]); }
 
   // ---------------------------------------------------------------- étriers du tube de l'auvent : 1/2 po, traversant les deux oreilles
   const tra = [[-1.562, 2.02, -0.667], [-1.628, 2.02, -0.667], [-1.777, 2.022, -0.667], [-1.843, 2.022, -0.667], [-2.242, 2.022, 0.7484], [-2.112, 2.022, 0.7484]];
