@@ -150,10 +150,23 @@ NOTES = {
     'P012': "Liste de débit (matériaux, longueur et largeur en pouces).",
     'P023': "En 3D : l'arrêt d'urgence à câble seulement, à sa place sur le flanc +Z du mât (côté opposé à la console) : plaque d'attache UM-064-960G à l'avant, câble UM-064-925G tendu sur la longueur du mât, interrupteur XY2-CH vissé à plat sur sa plaque à l'arrière. Le garde-corps grillagé, son interrupteur de porte et sa visserie ne sont pas montés (retirés du modèle à la demande de l'utilisateur).",
     'P025': "Interrupteur d'arrêt d'urgence à câble Telemecanique (Schneider Electric) XY2-CH, « H7 » sur l'étiquette (référence actuelle probable : XY2CH13250H7) : corps jaune, couvercle bleu, bouton de réarmement et deux fenêtres (tension du câble, état des contacts : vert réarmé, jaune déclenché). Vu ici avec son support UM-064-907GG ; sur la foreuse, il est vissé à plat sur la plaque du flanc +Z du mât (pages 1.13 et 1.13.2), œil tourné vers l'avant, et ce support, qui porte la serrure du garde-corps, n'est pas monté ; câble UM-064-925G tendu jusqu'à la plaque UM-064-960G près du pied. Presse-étoupe TSRC10 et raccords 2404-8-8 et 5406-12-8 au bout arrière. L'interrupteur du garde-corps (UM-102-1860AA, en bas de la page) n'est pas monté.",
+    'P028': "Réglage (page 1.15). 1. Mettre la tête et le vérin supérieur en bout de course ; le dessin montre les deux vérins d'avance complètement rentrés. 2. Desserrer l'écrou JN1. 3. Visser ou dévisser l'œil PREMM-16-1 jusqu'à ce que l'axe FTD-148-595D glisse dans le support FTD-148-800K ; pour pouvoir tourner l'œil, éloigner la tête du serre-tiges de pied. 4. Serrer l'écrou JN1. 5. Bloquer l'axe avec la goupille HP1000.",
     'P029': "Ne jamais utiliser sans eau (avertissement imprimé sur la page 1.16). Le manuel donne deux assemblages : UM-106-100AA-SC (surface compacte) et UM-106-10011-UG (sous terre compacte) ; dessin UM-106-100AAA. La foreuse étant souterraine, c'est le second qui est retenu.",
     'P042': "Treuil en position haute (page 8.0 : 642 mm hors tout), câble enroulé sur le tambour. Les listes des pages 8.1 à 8.4 valent pour les versions gauche et droite (UM-032-100A_L et _R) : une machine porte un tambour, une transmission par chaîne 80 et un moteur White ; côté transmissions comme sur la foreuse (page 1.01). Le cadre « option underground » de la page 8.0 (hors liste) n'est pas monté.",
     'P048': "À respecter (page 2.4) : ne pas souder sur la tête lorsqu'elle est assemblée ; chaîne à maillon riveté ou soudé seulement ; avant de refermer, mettre de la silicone (« silicone haute » au manuel) sans créer de débordement. Pour l'installation du mandrin, appeler Usinage Marcotte inc.",
     'P052': "À respecter (page 2.4) : pour l'installation du mandrin, appeler Usinage Marcotte inc. Ne pas souder sur la tête lorsqu'elle est assemblée.",
+}
+
+# Note d'un document (affichée au-dessus de sa liste). P043 et P044 : textes et tableaux rouges et bleus des deux dessins.
+DOC_NOTES = {
+    'P043': "Treuil réglé pour forer vers le haut. Bon passage du câble (« GOOD ») : le guide-câble est du côté où le câble sort. Mauvais passage (« NO GOOD », barré en rouge) : le guide est de l'autre côté, le câble passe par-dessus le tambour et se replie. De 10° à 40° (P043) : dévisser et enlever le boulon n° 1, abaisser le capot (« MOTION VIEW »), l'ajuster, puis revisser le boulon. Trou n° 10 pour 10°, n° 9 pour 20°, n° 8 pour 30°, n° 7 pour 40°. De 50° à 70° (P044) : dévisser tous les boulons et enlever les bras du haut UM-032-116F ; retourner les bras du bas UM-032-115F et mettre leur trou du bas sur le trou du haut (capot). Trou n° 9 pour 50°, n° 8 pour 60°, n° 7 pour 70°. Les trous sont numérotés au détail B.",
+}
+# Notes propres à une ligne, à la suite de son repère hydraulique s'il y en a un, et pages à ouvrir (boutons « Voir Pxxx »).
+ROW_NOTES = {
+    'P041': {pn: "Réglage des bras selon l'angle de forage : pages P043 et P044." for pn in ('UM-032-115F', 'UM-032-116F')},
+}
+SEE = {
+    'P041': {pn: ['P043', 'P044'] for pn in ('UM-032-115F', 'UM-032-116F')},
 }
 
 # Treuil UM-032-100A (pages 8.1 à 8.4) : les listes valent pour les versions gauche et droite
@@ -448,6 +461,10 @@ for aid, (title, fr, pn, sheets) in ASM.items():
         if (aid, r['pn']) in NOT_DRAWN:
             extra['note'] = 'Non dessiné sur les pages de la console (4.1 à 4.4) : pas de 3D.'
             extra['no3d'] = True
+        if r['pn'] in ROW_NOTES.get(aid, {}):
+            extra['note'] = ' '.join(filter(None, [extra.get('note'), ROW_NOTES[aid][r['pn']]]))
+        if r['pn'] in SEE.get(aid, {}):
+            extra['see'] = SEE[aid][r['pn']]
         n3d = DRAWN.get(aid, {}).get(r['pn'])
         if n3d is not None and n3d != r['qty']:
             extra['qty3d'] = n3d
@@ -478,7 +495,8 @@ for did, title, fr, sheets, parts in DOCS:
     if parts is None:
         parts = [[str(i), r['pn'], r['qty'], r['desc']] for i, r in enumerate(clean(did, RAW.get(str(int(did[1:])), [])), 1)]
         parts = [[p[0], p[1], p[2], p[3]] for p in parts]
-    documents.append({'id': did, 'title': title, 'titleFr': fr, 'sheets': sheets, 'columns': ['ref', 'pn', 'qty', 'desc'], 'parts': parts})
+    documents.append({'id': did, 'title': title, 'titleFr': fr, 'sheets': sheets, 'columns': ['ref', 'pn', 'qty', 'desc'], 'parts': parts,
+                      **({'note': DOC_NOTES[did]} if did in DOC_NOTES else {})})
 
 data = {
     'id': 'stm-1500',

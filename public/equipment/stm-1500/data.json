@@ -2258,7 +2258,8 @@
      1,
      "ROD END 1-14 UNF"
     ]
-   ]
+   ],
+   "note": "Réglage (page 1.15). 1. Mettre la tête et le vérin supérieur en bout de course ; le dessin montre les deux vérins d'avance complètement rentrés. 2. Desserrer l'écrou JN1. 3. Visser ou dévisser l'œil PREMM-16-1 jusqu'à ce que l'axe FTD-148-595D glisse dans le support FTD-148-800K ; pour pouvoir tourner l'œil, éloigner la tête du serre-tiges de pied. 4. Serrer l'écrou JN1. 5. Bloquer l'axe avec la goupille HP1000."
   },
   "P029": {
    "title": "Water swivel assembly",
@@ -3314,13 +3315,27 @@
      "3",
      "UM-032-115F",
      2,
-     "LOWER ARM"
+     "LOWER ARM",
+     {
+      "note": "Réglage des bras selon l'angle de forage : pages P043 et P044.",
+      "see": [
+       "P043",
+       "P044"
+      ]
+     }
     ],
     [
      "4",
      "UM-032-116F",
      2,
-     "UPPER ARM"
+     "UPPER ARM",
+     {
+      "note": "Réglage des bras selon l'angle de forage : pages P043 et P044.",
+      "see": [
+       "P043",
+       "P044"
+      ]
+     }
     ],
     [
      "5",
@@ -6142,7 +6157,8 @@
      2,
      "UPPER ARM"
     ]
-   ]
+   ],
+   "note": "Treuil réglé pour forer vers le haut. Bon passage du câble (« GOOD ») : le guide-câble est du côté où le câble sort. Mauvais passage (« NO GOOD », barré en rouge) : le guide est de l'autre côté, le câble passe par-dessus le tambour et se replie. De 10° à 40° (P043) : dévisser et enlever le boulon n° 1, abaisser le capot (« MOTION VIEW »), l'ajuster, puis revisser le boulon. Trou n° 10 pour 10°, n° 9 pour 20°, n° 8 pour 30°, n° 7 pour 40°. De 50° à 70° (P044) : dévisser tous les boulons et enlever les bras du haut UM-032-116F ; retourner les bras du bas UM-032-115F et mettre leur trou du bas sur le trou du haut (capot). Trou n° 9 pour 50°, n° 8 pour 60°, n° 7 pour 70°. Les trous sont numérotés au détail B."
   },
   {
    "id": "P053",

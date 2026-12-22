@@ -70,11 +70,22 @@ for (const eq of ['stm-1500', 'lp12-4845', 'cubex-mri-5200', 'dr600-mu', 'du311'
 }
 
 // ---------------------------------------------------------------- serre-tiges de pied (STM-1500, page 1.0) et ses 4 unités
-for (const eq of ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885']) {
+const STM = ['stm-1500', 'stm1500-2873', 'stm1500-2877', 'stm1500-2884', 'stm1500-2885'];
+for (const eq of STM) {
   const A = lire(eq, 'data').assemblies, l = ['P010', 'P013'].map((p) => A[p].parts.find((r) => /FOOT CLAMP BOYLES/.test(r[3])));
   verifie(l.every((r) => r?.[1] === 'UM-079-100A-12 HH' && r[3] === 'FOOT CLAMP BOYLES'), `${eq} : le serre-tiges de pied porte le numéro de la page 1.0, UM-079-100A-12 HH`);
   verifie(/ne pas souder sur la tête/.test(A.P048.note) && /appeler Usinage Marcotte/.test(A.P052.note) && /Ne jamais utiliser sans eau/.test(A.P029.note), `${eq} : avertissements imprimés dits à la tête, au mandrin (page 2.4) et à l'émerillon d'eau (page 1.16)`);
 }
+
+// ---------------------------------------------------------------- réglages imprimés en anglais, dits en français (STM-1500, page 1.15, P043 et P044)
+for (const eq of STM) {
+  const d = lire(eq, 'data'), oeil = d.assemblies.P028.note || '', bras = d.documents.find((x) => x.id === 'P043').note || '';
+  const trous = [10, 20, 30, 40, 50, 60, 70].map((a) => bras.match(new RegExp(`n° (\\d+) pour ${a}°`))?.[1]).join();
+  verifie(/Bon passage[^.]* du côté où le câble sort\. Mauvais passage[^.]* par-dessus le tambour/.test(bras) && trous === '10,9,8,7,9,8,7', `${eq} : bras du treuil, bon passage du câble et trou de chaque angle, 10° à 70° (${trous || 'aucun'})`);
+  verifie(/2\. Desserrer l'écrou JN1\. 3\. [^.]*éloigner la tête du serre-tiges de pied\. 4\. Serrer l'écrou JN1\. 5\. .*HP1000/.test(oeil), `${eq} : œil du vérin supérieur, les cinq étapes de la page 1.15, tête éloignée du serre-tiges à l'étape 3`);
+  verifie(d.assemblies.P041.parts.filter((r) => /^UM-032-11[56]F$/.test(r[1])).every((r) => r[4]?.see?.join() === 'P043,P044'), `${eq} : les bras du treuil (P041) ouvrent leurs pages de réglage`);
+}
+verifie(lire('stm-1500', 'procedures').procedures.find((p) => p.id === 'tete').steps.filter((e) => /^Mandrin/.test(e.title)).every((e) => /appeler Usinage Marcotte inc\. \(page 2\.4\)/.test(e.text)), 'STM-1500 : la procédure de la tête dit d\'appeler Usinage Marcotte pour installer le mandrin');
 
 // ---------------------------------------------------------------- chiffre clé du poids (Cubex 5200, planche F03)
 {
