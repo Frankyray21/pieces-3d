@@ -5,7 +5,7 @@ import { IN, FT, B66, P3, P8, L, SEC, DECK, Z0, Z1, MUR, HAUTE, SERREE, planche,
 import { LASERS } from './etapes.js';
 import { bois, coins } from './bois.js';
 import { dessin, hasard } from './textures.js';
-import { zMur, xFront, solVu } from './roc.js';
+import { zMur, xFront, solVu, massif } from './roc.js';
 import { salir } from '../../models/plancher-dd/matieres.js'; // saleté seulement, aucune géométrie
 
 const V = (...a) => new THREE.Vector3(...a);
@@ -56,7 +56,11 @@ export function barricade(S, x) {
   for (const p of [a, b]) { const s = Math.sign(p.z); g.add(S.box(0.09, 0.09, 0.008, 'galva', { pos: [x, yc, p.z + s * 0.012] }), S.torus(0.022, 0.005, 'galva', { axis: 'x', pos: [x, yc, p.z - s * 0.012] }), S.bolt(0.012, 0.03, 'galva', { axis: 'z', pos: [x + 0.03, yc + 0.03, p.z] })); }
   const ordre = ['forage', 'attention', 'fumer', 'autorise', 'attention', 'forage'], tot = ordre.reduce((n, k) => n + PANNEAUX[k].l, 0) + 0.04 * 5; let z = tot / 2;
   ordre.forEach((k, i) => { const { l, h } = PANNEAUX[k], p = panneau(S, k), c = z - l / 2; p.position.set(x, y(c) - 0.02 - h / 2, c); p.rotation.set((hasard(i, 3) - 0.5) * 0.03, (hasard(i, 5) - 0.5) * 0.1, (hasard(i, 7) - 0.5) * 0.06); g.add(p); z -= l + 0.04; });
-  for (const s of [-1, 1]) { const xs = x + 1.1, ys = sol(xs, s * MUR) + 1.55, m = mural(S); let zz = MUR + 0.4; for (const dx of [-0.2, 0, 0.2]) for (const dy of [-0.18, 0, 0.18]) zz = Math.min(zz, Math.abs(zMur(s, xs + dx, ys + dy))); m.position.set(xs, ys, s * (zz - 0.22)); m.rotation.y = -s * 0.35; g.add(m, S.rod([xs - 0.03, ys + 0.1, s * (zz - 0.2)], [xs - 0.07, ys + 0.12, s * (zz + 0.25)], 0.008, 'galva'), S.rod([xs - 0.03, ys - 0.12, s * (zz - 0.2)], [xs - 0.07, ys - 0.1, s * (zz + 0.25)], 0.008, 'galva')); }
+  for (const s of [-1, 1]) { const xs = x + 0.8, ys = sol(xs, s * MUR) + 1.55, m = mural(S); let zz = MUR + 0.4;
+    for (let dx = -0.3; dx < 0.31; dx += 0.06) for (let dy = -0.24; dy < 0.25; dy += 0.06) zz = Math.min(zz, Math.abs(zMur(s, xs + dx, ys + dy)));
+    // Panneau tourné vers l'entrée ; deux tiges, du roc au dos du panneau, côté paroi.
+    m.position.set(xs, ys, s * (zz - 0.31)); m.rotation.y = -s * 0.35; g.add(m, ...[-0.11, 0.1].map((d) => S.rod([xs - 0.066, ys + d, s * (zz - 0.13)], [xs - 0.11, ys + d + 0.02, s * (zz + 0.3)], 0.008, 'galva'))); }
+  g.add(...massif(x - 0.4, x + 1.25)); // la paroi coupée garde le roc où le câble et le panneau sont ancrés
   return g;
 }
 

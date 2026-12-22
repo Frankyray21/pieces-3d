@@ -191,7 +191,7 @@
      "G",
      "",
      null,
-     "Galerie (contexte : sol de roche concassée, murs coupés, front de taille avec les fonds de trous)",
+     "Galerie (contexte : sol de roche concassée, paroi du côté de la caméra coupée, sauf le massif où la barricade est ancrée, front de taille avec les fonds de trous)",
      {
       "pseudo": true
      }
@@ -561,7 +561,7 @@
     "P14",
     "P15"
    ],
-   "note": "Plancher plus haut que 12 po : marches de 16 po de profondeur (2 × 3 × 8), 48 po de large (36 à 60 po), hauteur de marche d'environ 9 po (12 po au plus). Deux marches, donc mains courantes (étape 16).",
+   "note": "Plancher plus haut que 12 po : marches de 16 po de profondeur (2 × 3 × 8), 48 po de large (36 à 60 po), hauteur de marche d'environ 9 po (12 po au plus). Deux marches, donc mains courantes (étape 16). Vis des marches et des poteaux : placées d'après la photo de la page 14, leur nombre n'est pas écrit dans la procédure.",
    "parts": [
     [
      "1",
