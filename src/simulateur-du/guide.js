@@ -372,7 +372,8 @@ export const GUIDES = {
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [...DEPLACEMENT, KLAXON_RECUL, B('tram-enable', true), A('tram-reverse', { garde: true, fait: trouDegage, jusqua: J.degage }), R('R')],
     [R('R'), B('tram-enable', false)],
-    [...parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }), A('rear-outrigger-down', { fait: (c) => STABS.every((b) => enBas(c, b)), jusqua: J.sol })],
+    // frein de stationnement (p. 177, étape 3) : un bouton de la cabine, rappelé avant les stabilisateurs (étape 4)
+    [...parCote('front-outrigger-down', 'out', enBas, { garde: true, jusqua: J.sol, note: e('Sur la machine, le frein de stationnement se serre d’abord (p. 177, étape 3).', 'On the rig, the parking brake is applied first (p. 177, step 3).') }), A('rear-outrigger-down', { fait: (c) => STABS.every((b) => enBas(c, b)), jusqua: J.sol })],
     [SANS_ALARME, B('compressor', false)],
     [SANS_ALARME, B('compressor', false), B('hydraulic-pump', false)],
     [P(false)],

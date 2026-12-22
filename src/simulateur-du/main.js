@@ -763,7 +763,8 @@ async function demarrer() {
     // elle dit ce qu'il fallait voir, et la réponse reste
     const vu = p.voir && dit;
     f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(p.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
-      <p class="obs">${vu ? `<b>${esc(t(VERDICT[dit === etat ? 'juste' : 'faux']))}</b> ` : ''}${esc(t(p.voir && !dit ? p.voir : p[etat]))}</p>
+      <p class="obs">${vu ? `<b>${esc(t(VERDICT[dit === etat ? 'juste' : 'faux']))}</b> ` : ''}${esc(t(p.voir && !dit ? p.voir : p[etat]))}</p>${p.regle ? `
+      <p class="obs">${esc(t(p.regle))}</p>` : ''}
       <p class="note">${esc(t('page'))} ${p.page}</p>
       <div class="btns">${vu ? `<button class="btn" data-ferme="point">${esc(t(VERDICT.suite))}</button>`
     : `<button class="btn ok" data-dec="ok">${esc(t(def?.reponses?.ok || 'conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t(def?.reponses?.ko || 'defaut'))}</button>`}</div>`;

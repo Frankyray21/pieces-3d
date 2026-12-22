@@ -70,6 +70,13 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     verifier(bilingue(p.voir) && ['fr', 'en'].every((l) => p.voir[l] !== p.ok[l] && p.voir[l] !== p.ko[l]) && !/défaut|fuite|flaque|manqu|ouvert|cuivre|rouge|vert\b/i.test(p.voir.fr) && !/defect|leak|puddle|missing|open|copper|\bred\b|green/i.test(p.voir.en), `point ${p.id} : la fiche dit quoi regarder, sans nommer ce qu'on y voit`);
     verifier(A_VOIR[p.id]?.length, `point ${p.id} : endroit à voir (inspection-defauts.js)`);
   }
+  // freins, direction, alarme de recul (p. 156, 164, 165) : essais rapportés, dispositif critique, règle de la p. 165 ;
+  // frein de stationnement nommé à « Replier », avant les stabilisateurs (p. 177, étapes 3 et 4)
+  const freins = POINTS_INSPECTION.find((p) => p.id === 'freins');
+  verifier(freins?.critique && freins.page === 165 && bilingue(freins.regle ?? {}) && /ne pas rouler.*maintenance/.test(freins.regle.fr) && /do not tram.*maintenance/.test(freins.regle.en), 'inspection : freins, direction et alarme de recul, avec la règle de la p. 165');
+  const replier = SCENARIOS.find((x) => x.id === 'replier'), stationner = replier.etapes.find((x) => /^Stationner/.test(x.t.fr));
+  for (const x of [replier.desc, stationner?.t ?? {}]) verifier(/frein de stationnement[^.]*p\. 177, étape 3/.test(x.fr) && /parking brake[^.]*p\. 177, step 3/.test(x.en), `replier : frein de stationnement nommé avec sa page (« ${x.fr} »)`);
+  verifier(stationner?.t.fr.indexOf('frein') < stationner?.t.fr.indexOf('stabilisateurs'), 'replier : le frein vient avant les stabilisateurs (p. 177, étapes 3 et 4)');
   verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 5, 'préparer le poste : les cinq points peuvent être à corriger');
   // avertissements en tête des procédures (p. 155, 167, 200, 232) : dits au début, FR/EN, page citée, une phrase ou deux
   for (const [id, p] of [['mise-en-place', 155], ['forer', 232], ['ajouter', 200], ['remonter', 200], ['replier', 155]]) {

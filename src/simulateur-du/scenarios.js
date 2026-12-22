@@ -71,6 +71,13 @@ export const POINTS_INSPECTION = [
     t: { fr: 'Siège de l’opérateur et ceinture de sécurité', en: 'Operator seat and seat belt' },
     ok: { fr: 'Sangle de la ceinture en bon état, la boucle se verrouille et se déverrouille.', en: 'Belt strap in good condition, the buckle latches and releases.' },
     ko: { fr: 'Sangle de la ceinture effilochée ; la boucle ne se verrouille pas.', en: 'Belt strap frayed; the buckle does not latch.' } },
+  // critique : un test de freinage échoué, le porteur ne s'utilise pas (p. 165). La conduite depuis la cabine n'est pas
+  // simulée : la fiche rapporte les essais (p. 156 et 164 ; étiquette de la p. 165) et la règle (regle). Repère sur le pupitre
+  { id: 'freins', ou: [-0.26, 1.68, 0.12], vue: [-0.5, 2.0, -1.7], page: 165, critique: true,
+    t: { fr: 'Freins, direction, alarme de recul', en: 'Brakes, steering, backup alarm' },
+    ok: { fr: 'Tests des trois freins (service, stationnement, urgence), moteur à 1 800 tr/min : la foreuse n’a pas bougé. La direction répond, l’alarme de recul sonne.', en: 'Tests of the three brakes (service, parking, emergency), engine at 1,800 rpm: the rig did not move. The steering responds, the backup alarm sounds.' },
+    ko: { fr: 'Test du frein de stationnement, moteur à 1 800 tr/min : la foreuse avance. La direction répond, l’alarme de recul sonne.', en: 'Parking brake test, engine at 1,800 rpm: the rig moves forward. The steering responds, the backup alarm sounds.' },
+    regle: { fr: 'Si un test de freinage échoue : ne pas rouler, prévenir la maintenance.', en: 'If a brake test fails: do not tram, inform maintenance.' } },
 ];
 
 // Préparation du poste, machine en place, avant de forer (p. 167-168 ; p. 33, 35, 187, 218 et 232) : mêmes fiches que
@@ -302,10 +309,10 @@ export const SCENARIOS = [
       { t: e('Rendre la liste de contrôle', 'Hand in the checklist'), ok: (c) => c.insp.rendu, page: 156 },
     ],
     fautes: [
-      // dispositif de sécurité ou garde-fou défectueux, câble de 600 V à nu : la machine ne doit pas être utilisée (p. 39,
-      // § 2.5.1 et 2.5.2 ; p. 155 : tous les éléments de la liste corrects avant de démarrer)
+      // dispositif de sécurité ou garde-fou défectueux, frein qui ne tient pas (p. 165), câble de 600 V à nu : la machine ne
+      // doit pas être utilisée (p. 39, § 2.5.1 et 2.5.2 ; p. 155 : tous les éléments de la liste corrects avant de démarrer)
       { id: 'insp-manque-securite', pts: 25, repete: true, critique: true, evt: 'insp-manque', page: 39, si: (c, ev) => !!ev.critique,
-        t: e('Défaut dangereux non signalé (dispositif de sécurité, garde-fou ou câble de 600 V) : ne pas démarrer la machine (p. 39 et 155)', 'Dangerous defect not reported (safety device, guard or 600 V cable): do not start the rig (p. 39 and 155)') },
+        t: e('Défaut dangereux non signalé (dispositif de sécurité, garde-fou, freins ou câble de 600 V) : ne pas démarrer la machine (p. 39 et 155)', 'Dangerous defect not reported (safety device, guard, brakes or 600 V cable): do not start the rig (p. 39 and 155)') },
       { id: 'insp-manque', pts: 25, repete: true, evt: 'insp-manque', page: 35, si: (c, ev) => !ev.critique,
         t: e('Défaut non signalé : ne pas démarrer la machine avec un défaut (p. 35 et 155) ; signaler à la maintenance (p. 250)', 'Defect not reported: do not start the rig with a defect (p. 35 and 155); report to maintenance (p. 250)') },
       { id: 'insp-faux', pts: 10, repete: true, page: 155, t: e('Point conforme signalé en défaut', 'OK point reported as defective'), evt: 'insp-faux' },
@@ -554,8 +561,8 @@ export const SCENARIOS = [
     // stationnement (p. 176-177) et arrêt par les boutons (p. 171, étape 6 ; p. 121)
     id: 'replier', page: 176, icone: '📦',
     titre: e('Replier et finir le quart', 'Pack up and end the shift'),
-    desc: e('Le trou est fini, le train de tiges est rangé, l’eau et l’air sont coupés. Rentrer les élindes, relever le pied du mât, coucher le mât sur son support, relever les stabilisateurs. Vérifier la zone, avertir, puis reculer pour dégager le trou. Stationner : stabilisateurs au sol, compresseur et pompe arrêtés avec leur bouton, console éteinte. Suivre d’abord les règles de stationnement de la mine (p. 176). Sur la machine, il reste l’interrupteur principal et le coupe-batterie (p. 177, étapes 8 et 9).',
-      'The hole is finished, the drill string is stored, water and air are off. Retract the stingers, raise the mast foot, lay the mast on its support, raise the outriggers. Check the area, warn people, then back up to clear the hole. Park: outriggers down, compressor and pump stopped with their own buttons, console off. The mine’s parking rules come first (p. 176). On the rig itself, the main switch and the battery disconnect are left to do (p. 177, steps 8 and 9).'),
+    desc: e('Le trou est fini, le train de tiges est rangé, l’eau et l’air sont coupés. Rentrer les élindes, relever le pied du mât, coucher le mât sur son support, relever les stabilisateurs. Vérifier la zone, avertir, puis reculer pour dégager le trou. Stationner : stabilisateurs au sol, compresseur et pompe arrêtés avec leur bouton, console éteinte. Suivre d’abord les règles de stationnement de la mine (p. 176). Sur la machine elle-même : frein de stationnement serré dès l’arrêt, avant les stabilisateurs (p. 177, étape 3) ; à la fin, l’interrupteur principal et le coupe-batterie (étapes 8 et 9).',
+      'The hole is finished, the drill string is stored, water and air are off. Retract the stingers, raise the mast foot, lay the mast on its support, raise the outriggers. Check the area, warn people, then back up to clear the hole. Park: outriggers down, compressor and pump stopped with their own buttons, console off. The mine’s parking rules come first (p. 176). On the rig itself: parking brake applied as soon as it has stopped, before the outriggers (p. 177, step 3); at the end, the main switch and the battery disconnect (steps 8 and 9).'),
     depart: 'train-range', tiges: 2, console: 'pret', avis: AVIS.mat,
     etapes: [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
@@ -569,7 +576,8 @@ export const SCENARIOS = [
       { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 161, step 7)'), ok: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0), page: 161 },
       { t: e('Mode TRAM, Tram Enable tenu : reculer (Tram Reverse) pour dégager le trou, à l’écart de la circulation (p. 177, étape 1)', 'TRAM mode, Tram Enable held: back up (Tram Reverse) to clear the hole, away from traffic (p. 177, step 1)'), ok: (c) => trouDegage(c) && c.pilote.matPose(), page: 177 },
       { t: e('Relâcher Tram Enable : le déplacement est désactivé', 'Release Tram Enable: tramming is disabled'), ok: (c) => !c.s.tramEnable && Math.abs(c.etat.mouvement) < 0.02, page: 138 },
-      { t: e('Stationner : mode SETUP, couche Outrigger, abaisser les quatre stabilisateurs (p. 177, étape 4)', 'Park: SETUP mode, Outrigger layer, lower all four outriggers (p. 177, step 4)'), ok: (c) => STABS.every((b) => c.v(b) < 0.02), page: 177 },
+      // le frein de stationnement est un bouton du tableau de bord de la cabine (p. 163, 164), pas de la télécommande : dit, pas simulé
+      { t: e('Stationner : sur la machine, frein de stationnement serré d’abord (p. 177, étape 3 ; pas simulé). Puis mode SETUP, couche Outrigger : abaisser les quatre stabilisateurs (étape 4)', 'Park: on the rig, parking brake applied first (p. 177, step 3; not simulated). Then SETUP mode, Outrigger layer: lower all four outriggers (step 4)'), ok: (c) => STABS.every((b) => c.v(b) < 0.02), page: 177 },
       { t: e('Arrêter le compresseur avec son bouton (SYSTEM, couche Start, Compressor), pas avec l’arrêt d’urgence (p. 171, étape 6)', 'Stop the compressor with its own button (SYSTEM, Start layer, Compressor), not with the emergency stop (p. 171, step 6)'), ok: (c) => sansUrgence(c) && !c.s.compresseur, page: 171 },
       { t: e('Arrêter la pompe hydraulique avec son bouton (Hydraulic Pump)', 'Stop the hydraulic pump with its own button (Hydraulic Pump)'), ok: (c) => sansUrgence(c) && !c.s.compresseur && !c.s.pompe, page: 171 },
       { t: e('Éteindre la console (interrupteur marche/arrêt)', 'Turn the console off (on/off switch)'), ok: (c) => !c.s.power && !c.s.estop, page: 121 },
