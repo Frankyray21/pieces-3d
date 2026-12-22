@@ -7,6 +7,7 @@
 // (rendu sans la grille), recul de la caméra si la machine touche un bord, puis recadrage 3:2 avec marge et
 // réduction à 1170 x 780 (scripts/vitrine-recadre.py, Python + Pillow).
 // Vignettes des listes (public/equipment/<id>/thumbnail.webp, 780 x 520), même cadrage : NOM=thumbnail.webp.
+// Équipement dont la vue d'ensemble est une mise en scène (scie posée sur une planche) : VUE=P01 montre cette page-là.
 // Playwright n'est pas une dépendance du projet : variable PW = chemin du paquet installé
 // (ex. PW=$(npm root -g)/playwright).
 import { createRequire } from 'node:module';
@@ -22,6 +23,7 @@ const ids = process.argv.slice(2);
 if (!ids.length) { console.error('usage : node scripts/vitrine-capture.mjs <id> [<id> ...]'); process.exit(1); }
 const W = 1800, H = 1200;
 const NOM = process.env.NOM || 'vitrine.webp';
+const VUE = process.env.VUE || 'equipement';
 mkdirSync(`${racine}scratch/vitrine`, { recursive: true });
 
 const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
@@ -29,8 +31,8 @@ for (const id of ids) {
   const out = `${racine}scratch/vitrine/${id}.png`;
   const p = await b.newPage({ viewport: { width: W, height: H } });
   p.on('pageerror', (e) => console.log('ERR', e.message));
-  await p.goto(`${base}/#${id}.equipement`, { waitUntil: 'networkidle' });
-  await p.waitForFunction(() => document.body.classList.contains('vitrine-seul') && window.viewer?.model, null, { timeout: 120000 });
+  await p.goto(`${base}/#${id}.${VUE}`, { waitUntil: 'networkidle' });
+  await p.waitForFunction((seul) => (!seul || document.body.classList.contains('vitrine-seul')) && window.viewer?.model, VUE === 'equipement', { timeout: 120000 });
   await p.waitForTimeout(6000);
   // Masque tout ce qui recouvre la scène (barre, étiquettes, panneaux).
   await p.evaluate(() => {
