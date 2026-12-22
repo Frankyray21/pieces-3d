@@ -2675,8 +2675,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         s.classList.toggle('serre', petit);
         s.classList.toggle('bas', !haut);
         s.classList.add('allume');
-        const xa = ((_q.x + 1) / 2) * l, w = s.offsetWidth;
-        liste.push({ s, haut, xa, ya: ((1 - _q.y) / 2) * h, yb: ((1 - _p.y) / 2) * h, w, px: Math.max(4, Math.min(l - w - 2, xa - 6)) });
+        // le nom part de son trait du côté où le carottier, qui penche, s'éloigne de lui (g : vers la gauche)
+        const xa = ((_q.x + 1) / 2) * l, w = s.offsetWidth, g = haut ? regleSens < 0 : regleSens > 0;
+        liste.push({ s, haut, g, xa, ya: ((1 - _q.y) / 2) * h, yb: ((1 - _p.y) / 2) * h, w, px: Math.max(4, Math.min(l - w - 2, g ? xa - w + 9 : xa - 6)) });
       };
       tout.updateMatrixWorld(true);
       place('overshot', R.intD * 0.6, false);
@@ -2691,7 +2692,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // couvre pas non plus le trait d'un autre)
       const RANG = petit ? 20 : 26, H_NOM = petit ? 18 : 22, faits = regle.visibles().map((o) => ({ boite: rectDans(o), trait: rectDans(o) }));
       // de droite à gauche : un nom part de son trait vers la droite, le trait du suivant, plus à gauche, ne le traverse pas
-      for (const n of liste.sort((a, b) => b.xa - a.xa)) {
+      // (noms qui partent vers la gauche : l'inverse)
+      for (const n of liste.sort((a, b) => a.g - b.g || (a.g ? a.xa - b.xa : b.xa - a.xa))) {
         const sg = n.haut ? -1 : 1;
         const touche = (p, q) => p.x0 < q.x1 + 4 && q.x0 < p.x1 + 4 && p.y0 < q.y1 + 2 && q.y0 < p.y1 + 2;
         let py = 0, boite = null, trait = null, repli = null; // repli : place libre, mais un trait croise un nom
