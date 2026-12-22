@@ -871,6 +871,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   function placerBulle(els, g) {
     const W = window.innerWidth, H = window.innerHeight, m = 8, gap = 12, tel = TELEPHONE.matches;
     const boite = (el, k = 0) => { const r = el.getBoundingClientRect(); return { l: r.left - k, t: r.top - k, r: r.right + k, b: r.bottom + k }; };
+    // démonstration : son bandeau passe devant la bulle (demonstration.css), elle commence donc sous lui
+    const bandeau = demoActif && q('#demo-barre'), mh = bandeau && visible(bandeau) ? Math.max(m, boite(bandeau).b + 4) : m;
     const ancres = els.filter(visible).map((el) => boite(el, 4));
     // commande hors de vue (panneau défilé par l'apprenant) : pas de bulle posée au hasard
     if (!ancres.length) { bulle.hidden = true; return; }
@@ -898,14 +900,14 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
         if (!mieux || score < mieux.score) mieux = { score, dur: dur + couvre, gene, cote_, x, y, cx, cy };
       };
       const clampX = (x) => Math.max(m, Math.min(W - bw - m, x));
-      const clampY = (y) => Math.max(m, Math.min(H - bh - m, y));
+      const clampY = (y) => Math.max(mh, Math.min(H - bh - m, y));
       const pas = (a0, a1) => Array.from({ length: 9 }, (_, i) => a0 + ((a1 - a0) * i) / 8);
-      const grille = (fin, d) => { const L = []; for (let v = m; v < fin; v += d) L.push(v); L.push(Math.max(m, fin)); return L; };
-      const X = grille(W - bw - m, tel ? 12 : 24), Y = grille(H - bh - m, tel ? 4 : 16);
+      const grille = (deb, fin, d) => { const L = []; for (let v = deb; v < fin; v += d) L.push(v); L.push(Math.max(deb, fin)); return L; };
+      const X = grille(m, W - bw - m, tel ? 12 : 24), Y = grille(mh, H - bh - m, tel ? 4 : 16);
       ancres.forEach((r, i) => {
         const [cx, cy] = milieu(r);
         for (const [cote_, y, rang] of [['haut', r.t - gap - bh, 0], ['bas', r.b + gap, 1]]) {
-          if (y < m - 0.5 || y + bh > H - m + 0.5) continue;
+          if (y < mh - 0.5 || y + bh > H - m + 0.5) continue;
           for (const x of pas(cx - bw + 28, cx - 28)) essayer(cote_, clampX(x), y, r, i, rang);
         }
         for (const [cote_, x, rang] of [['gauche', r.l - gap - bw, 2], ['droite', r.r + gap, 2]]) {
@@ -918,13 +920,13 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
       return mieux;
     };
     const plat = (A) => `${Math.round(A.l)},${Math.round(A.t)},${Math.round(A.r)},${Math.round(A.b)}`;
-    const cle = JSON.stringify(g), sig = [W, H, dernierHtml.length, ...ancres.map(plat), '|', ...[...dures, ...molles].map(([A, w]) => `${plat(A)}*${w}`)].join(';');
+    const cle = JSON.stringify(g), sig = [W, H, mh, dernierHtml.length, ...ancres.map(plat), '|', ...[...dures, ...molles].map(([A, w]) => `${plat(A)}*${w}`)].join(';');
     let mieux = null;
     if (placee?.cle === cle && placee.W === W && placee.H === H) {
       if (placee.sig === sig) { mieux = placee; former(mieux.forme); } else {
         // même geste (un message paraît, une valeur change) : la bulle reste où elle est, si rien d'important n'est couvert
         const [bw, bh] = former(placee.forme), B = { l: placee.x, t: placee.y, r: placee.x + bw, b: placee.y + bh }, [cx, cy] = milieu(ancres[0]);
-        if (!somme(B, dures) && !ancres.some((A) => aire(B, A)) && somme(B, molles) < placee.gene + 9000 && B.r <= W - m + 1 && B.b <= H - m + 1) mieux = { ...placee, sig, cx, cy };
+        if (!somme(B, dures) && !ancres.some((A) => aire(B, A)) && somme(B, molles) < placee.gene + 9000 && B.t >= mh - 1 && B.r <= W - m + 1 && B.b <= H - m + 1) mieux = { ...placee, sig, cx, cy };
       }
     }
     if (!mieux) {
