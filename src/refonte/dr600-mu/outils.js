@@ -14,7 +14,7 @@ const matiere = (nom, p, fin) => {
   return fin ? withFinish(m, fin) : m;
 };
 // Jaune DR Fabrication (le manuel de pièces est en noir et blanc ; jaune des photos du manuel d'opération).
-export const JAUNE = matiere('jauneDR', { color: 0xefba0e, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.24 }, 'paint');
+export const JAUNE = matiere('jauneDR', { color: 0xf8c40a, roughness: 0.46, clearcoat: 0.5, clearcoatRoughness: 0.24 }, 'paint');
 // Noir satiné des châssis, tables et supports : moins verni que le noir de la palette.
 export const NOIR = matiere('noirDR', { color: 0x2b2c2f, roughness: 0.58, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintDark');
 export const TEFLON = matiere('teflon', { color: 0xe6e3d8, roughness: 0.6 }, 'plastic');
