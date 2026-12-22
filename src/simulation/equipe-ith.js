@@ -173,7 +173,7 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
   const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe, mobile, compiler });
   const foreur = creerPersonnage({ nom: 'foreur', lampe, mobile, compiler });
   objet.add(aide.objet, foreur.objet);
-  let arrive = false; // l'aide-foreur est chargé (il arrive après la foreuse)
+  let arrive = false; // l'aide-foreur est chargé (attendu avant la première image : cubex-5200.js, pret)
   Promise.resolve(aide.pret).then(() => { arrive = true; }, () => {});
   const pas = { pieds: [new THREE.Vector3(), new THREE.Vector3()], centre: new THREE.Vector3(), bob: 0, phase: 0, ampleur: 0, t: 0 };
   const pose = { pieds: pas.pieds, centre: pas.centre, cap: 0, bob: 0, mains: [null, null], poids: [0, 0], prises: [null, null], serre: [1, 1], regard: new THREE.Vector3(), balance: pas, souffle: 0, pencheMax: 0.22, plie: 0 };
@@ -278,5 +278,5 @@ export function creerEquipe({ qualite, compiler, collet, tige, filet, foreur: po
     foreur.poser(poseF);
     garnir(rang + 1);
   }
-  return { objet, fin, duree: T1.duree, poser, NB, get arrive() { return arrive; } };
+  return { objet, fin, duree: T1.duree, poser, NB, pret: Promise.all([aide.pret, foreur.pret]), get arrive() { return arrive; } };
 }

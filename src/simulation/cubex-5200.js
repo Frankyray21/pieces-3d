@@ -34,6 +34,7 @@ import { KIT } from '../models/cubex-mri-5200/tank.js';
 import { flex, prise } from '../models/cubex-mri-5200/raccords.js';
 import { TRAJETS } from '../models/cubex-mri-5200/raccords-trajets.js';
 import { BoyauSouple } from './boyau-souple.js';
+import { equipeAttendue } from './personnage.js';
 import { creerEquipe, angleTige, QUARTS } from './equipe-ith.js';
 
 const L = TIGE.longueurs[5] / 1000; // tige de 5 pi
@@ -269,8 +270,9 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
   // Équipe (equipe-ith.js) : hauteurs de la nouvelle tige au-dessus de la tige retenue, dans le repère du monde.
   const yMat = (x) => x - yColletMat;
   const ENGAGE = VISSE - (QUARTS / 4) * PAS; // ce qui reste à visser après les quarts de tour à la main (m)
+  const attente = equipeAttendue(compiler); // (foreur et aide-foreur : là dès la première image)
   const equipe = creerEquipe({
-    qualite, compiler, collet: pCollet, tige: rodHaut,
+    qualite, compiler: attente.compiler, collet: pCollet, tige: rodHaut,
     filet: { pose: yMat(X_JOINT + LIBRE), contact: yMat(X_JOINT + VISSE), engage: yMat(X_JOINT + ENGAGE) },
     foreur: POSTE,
   });
@@ -520,6 +522,8 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
 
   const reste = {}; // fractions de particules reportées d'une image à l'autre
   const vise = new THREE.Vector3(), vCollet = new THREE.Vector3(), vJet = new THREE.Vector3();
+  progres(1, 'Arrivée du foreur et de l\'aide-foreur');
+  await attente.attendre(equipe);
   return {
     objet: machine,
     galerie: { largeur: 6.2, hauteur: 4.4, longueur: 16, x0: -8, front: null, construire: galerieIth, collet: [pCollet.x, pCollet.z], matieres: await matieres },

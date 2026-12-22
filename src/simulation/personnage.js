@@ -641,6 +641,26 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
 }
 
 /**
+ * Équipe attendue pendant le chargement de la simulation : le foreur et l'aide-foreur sont à leur place dès la première
+ * image (avant, ils apparaissaient plusieurs secondes après, foreuse déjà en marche). Rend { compiler, attendre } :
+ * compiler (scene.js preparer) va à creerPersonnage ; il ne sert plus qu'à un modèle en retard, car la préparation de la
+ * scène, juste après charger(), compile celui qui est déjà là. attendre(...gens) finit quand leurs modèles sont là ou ont
+ * échoué (fichier manquant, hors ligne) ; réseau bloqué : au plus `max` secondes, puis la simulation s'ouvre sans eux.
+ */
+export function equipeAttendue(compiler, max = 60) {
+  let tard = false;
+  return {
+    compiler: compiler && ((o) => (tard ? compiler(o) : null)),
+    async attendre(...gens) {
+      let minuterie = 0;
+      await Promise.race([Promise.all(gens.map((g) => g.pret)), new Promise((r) => { minuterie = setTimeout(r, max * 1000); })]);
+      clearTimeout(minuterie);
+      tard = true;
+    },
+  };
+}
+
+/**
  * Personnage détaillé. t2 : l'aide (barbe, casque orange) ; lampe : faisceau de la lampe de casque ; mobile : appareil
  * modeste (dents cachées) ; compiler(o) : promesse qui compile d'avance les matériaux du modèle (scene.js preparer),
  * pour qu'il apparaisse sans arrêter l'image. Renvoie { objet, poser(e), articulations (repère du parent), mesures,

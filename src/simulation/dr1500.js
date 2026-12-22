@@ -42,7 +42,7 @@ import { BoyauSouple, tubeFixe, retirerDans } from './boyau-souple.js';
 import { gainer, gainerModele } from './gaine.js';
 import { telecommandeDR } from './console-commandes.js';
 import { telecommandeVivante, LEVIERS_DR } from './telecommande-dr.js';
-import { creerPersonnage, allure } from './personnage.js';
+import { creerPersonnage, equipeAttendue, allure } from './personnage.js';
 import { creerChaise } from './chaise-foreur.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
@@ -378,7 +378,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   const _tm = new THREE.Vector3();
   const teteMonde = (out) => machine.localToWorld(out.copy(_tm.set(TABLE.x - e.p, AXIS_Y, 0).applyMatrix4(mAv)));
 
-  const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
+  const attente = equipeAttendue(compiler); // (foreur et aide-foreur : là dès la première image)
+  const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler: attente.compiler });
   vivant.add(aide.objet);
   // Aide-foreur : pas, mains (porte, overshot, tubes, vidage) et regard dans recup-dr.js (poserAide), d'après la STM-1500 ;
   // pieds sur le plancher de bois ou le plancher secondaire (solPl).
@@ -393,7 +394,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
   // Porte non verrouillée ou aide-foreur dans l'enceinte : aucune main sur les leviers (règle de la place de forage ;
   // à valider par François) : il les lâche juste avant que l'aide-foreur tire le verrou, pose les mains sur les cuisses,
   // se redresse, et ne les reprend qu'au voyant vert (reposA).
-  const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
+  const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler: attente.compiler });
   vivant.add(foreur.objet);
   // derrière la télécommande, face à +x (POSTE_F : place debout d'origine ; assis, il est sur la chaise ci-dessous)
   const POSTE_F = new THREE.Vector3(-4.44, 0, 1.61), CAP_F = Math.PI / 2;
@@ -858,6 +859,8 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
 
   const tete = new THREE.Vector3(), _parole = new THREE.Vector3(), _vB = new THREE.Vector3();
   const sortie = new THREE.Vector3(fx0 - 0.02, COLLET.y, 0);
+  progres(1, 'Arrivée du foreur et de l\'aide-foreur');
+  await attente.attendre(aide, foreur);
   return {
     decor,
     objet: tout,

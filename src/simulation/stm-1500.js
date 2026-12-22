@@ -37,7 +37,7 @@ import { consoleSTM } from './console-stm.js';
 import { BoyauSouple, tubeFixe, retirerDans, obstacleBoite, obstacleCanal, obstacleRelief, obstacleBoyau, obstacleCapsules } from './boyau-souple.js';
 import { gainer, gainerModele } from './gaine.js';
 import { debitDe, pressionDe } from './pression-eau.js';
-import { creerPersonnage, allure, premierPas } from './personnage.js';
+import { creerPersonnage, equipeAttendue, allure, premierPas } from './personnage.js';
 import { porteCloture } from './porte-cloture.js';
 import { creerEnceinte } from './enceinte.js';
 import { creerRetourEau } from './retour-eau.js';
@@ -1031,7 +1031,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // le bout mâle dans la tête et la tige forée et la visse à la main ; le foreur lui fait signe de sortir ; porte
   // fermée et verrouillée, le foreur serre le joint à la rotation et la tête recule le long de la rod swivel. Sa pose
   // ne dépend que de l'étape et du temps de l'étape.
-  const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
+  const attente = equipeAttendue(compiler); // (foreur et aide-foreur : là dès la première image)
+  const aide = creerPersonnage({ nom: 'aide-foreur', t2: true, lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler: attente.compiler });
   vivant.add(aide.objet);
   const PLATEFORME = { x0: -0.4, x1: 1.47, z0: -0.16, z1: 0.6, y: 0.459 };
   const SOL_PL = 0.227; // dessus du plancher de bois
@@ -2484,7 +2485,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // Porte non verrouillée ou aide-foreur dans l'enceinte : aucune main sur les commandes (règle de la place de forage ;
   // à valider par François) : il les lâche juste avant que l'aide-foreur tire le verrou, pose les mains sur les cuisses,
   // et ne les reprend qu'au voyant vert (reposA).
-  const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler });
+  const foreur = creerPersonnage({ nom: 'foreur', lampe: qualite.niveau === 'haute', mobile: qualite.niveau === 'basse', compiler: attente.compiler });
   vivant.add(foreur.objet);
   const POSTE_F = new THREE.Vector3(-4.38, 0, 1.62), CAP_F = Math.PI / 2; // face à la console (vers +x)
   // chaise : centre (x, z), dessus de l'assise, bassin devant son centre. Assise basse, bottes à plat sur le plancher
@@ -3673,6 +3674,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const _pG = new THREE.Vector3(), _vG = new THREE.Vector3();
   const tout = new THREE.Group();
   tout.add(machine, vivant);
+  progres(1, 'Arrivée du foreur et de l\'aide-foreur');
+  await attente.attendre(aide, foreur);
   // pièces du catalogue du tube intérieur et de l'overshot : après l'apparition de la scène (voir chargerCatalogue)
   chargerCatalogue().catch((err) => console.warn('Pièces du catalogue (tube intérieur) non chargées', err));
   return {
