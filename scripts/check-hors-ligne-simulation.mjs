@@ -9,7 +9,9 @@
 //  - appareil préparé par une version du site d'avant ces copies : même chose ;
 //  - page gardée sans ses fichiers, ou vieil onglet : secourir() (ou le secours écrit dans la page, beta-k7r2q9/index.html,
 //    quand le code n'arrive pas du tout) rouvre une version complète, sans tourner en rond ;
-//  - l'accueil ne dit « Prête » ou « s'ouvrent quand même » que si c'est vrai.
+//  - l'accueil ne dit « Prête » ou « s'ouvrent quand même » que si c'est vrai ;
+//  - serveur qui répond « Vary: Origin » (la page demande son code avec cet en-tête, fetch() sans) et service worker qui
+//    range la même réponse après la page : le code gardé répond quand même à la page.
 //
 // Usage : node scripts/check-hors-ligne-simulation.mjs [racine du dépôt à contrôler]
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -45,19 +47,28 @@ const FICHIERS = (v) => JSON.parse(version(v)['beta-k7r2q9/hors-ligne.json']).fi
 
 // ---------------------------------------------------------------- appareil : réseau, caches, service workers, page
 
+/** Cache du navigateur : une copie marquée « Vary: X » ne répond qu'à une demande qui a le même en-tête X. */
 class Cache {
-  m = new Map();
-  cle(q) { return new URL(typeof q === 'string' ? q : q.url, PAGE).href.split('#')[0]; }
-  async match(q) { const r = this.m.get(this.cle(q)); return r ? r.clone() : undefined; }
-  async put(q, r) { if (r.bodyUsed) throw new TypeError('corps déjà lu'); this.m.set(this.cle(q), r); }
-  async delete(q) { return this.m.delete(this.cle(q)); }
-  async keys() { return [...this.m.keys()].map((url) => ({ url })); }
+  l = []; // { url, entetes de la demande, r }
+  trouver(q, { ignoreVary = false } = {}) {
+    const url = new URL(typeof q === 'string' ? q : q.url, PAGE).href.split('#')[0], h = q.headers || new Headers();
+    return this.l.filter((x) => x.url === url && (ignoreVary || (x.r.headers.get('vary') || '').split(',').every((k) => !k.trim() || h.get(k.trim()) === x.h.get(k.trim()))));
+  }
+  async match(q, o) { return this.trouver(q, o)[0]?.r.clone(); }
+  async put(q, r) {
+    if (r.bodyUsed) throw new TypeError('corps déjà lu');
+    const vieux = this.trouver(q);
+    this.l = [...this.l.filter((x) => !vieux.includes(x)), { url: new URL(typeof q === 'string' ? q : q.url, PAGE).href.split('#')[0], h: q.headers || new Headers(), r }];
+  }
+  async delete(q, o) { const vieux = this.trouver(q, o); this.l = this.l.filter((x) => !vieux.includes(x)); return vieux.length > 0; }
+  async keys() { return this.l.map((x) => ({ url: x.url, headers: x.h })); }
 }
 class Demande {
   constructor(u, o = {}) { this.url = new URL(typeof u === 'string' ? u : u.url, PAGE).href; this.mode = o.mode || 'cors'; this.method = 'GET'; this.headers = new Headers(o.headers); }
 }
 
-function appareil(site) {
+/** `vary` : en-tête Vary du serveur ; `retard` : le service worker finit de ranger une réponse après la page (ms). */
+function appareil(site, { vary = 'Accept-Encoding', retard = 0 } = {}) {
   const tous = new Map(), local = new Map(), session = new Map(), enregistrements = new Map();
   const A = { site, coupe: false, bloque: null, telecharges: [], recharges: 0 };
   const caches = {
@@ -68,14 +79,18 @@ function appareil(site) {
     const chemin = new URL(typeof q === 'string' ? q : q.url, PAGE).pathname.replace('/pieces-3d/', '');
     if (A.coupe || A.bloque?.(chemin)) throw new TypeError('Failed to fetch');
     A.telecharges.push(chemin);
-    return chemin in A.site ? new Response(A.site[chemin], { headers: { Vary: 'Accept-Encoding' } }) : new Response('404', { status: 404 });
+    return chemin in A.site ? new Response(A.site[chemin], { headers: { Vary: vary } }) : new Response('404', { status: 404 });
   };
   // service worker du site : le vrai fichier, avec une petite liste
   async function installerSite() {
     const ec = {}, moi = { location: { href: `${O}sw.js` }, addEventListener: (t, f) => { ec[t] = f; }, skipWaiting: async () => {}, clients: { claim: async () => {}, matchAll: async () => [] } };
     const source = readFileSync(join(RACINE, 'src/hors-ligne/service-worker.js'), 'utf8')
       .replace('__VERSION_SW__', '"1"').replace('__EMPREINTE_SW__', '"x"').replace('__FICHIERS_SW__', JSON.stringify([['index.html', sha(A.site['index.html'])]]));
-    vm.runInNewContext(source, { self: moi, caches, fetch: reseau, Request: Demande, Response, URL, Map, Object, JSON, Promise, Array, Uint8Array, setTimeout, console, crypto: webcrypto });
+    const lents = !retard ? caches : { ...caches, open: async (n) => { // rangements tardifs
+      const c = await caches.open(n);
+      return { match: (...a) => c.match(...a), keys: () => c.keys(), delete: (...a) => c.delete(...a), put: async (q, r) => { await new Promise((ok) => { setTimeout(ok, retard); }); return c.put(q, r); } };
+    } };
+    vm.runInNewContext(source, { self: moi, caches: lents, fetch: reseau, Request: Demande, Response, URL, Map, Object, JSON, Promise, Array, Uint8Array, setTimeout, console, crypto: webcrypto });
     for (const t of ['install', 'activate']) { let p; ec[t]({ waitUntil: (x) => { p = x; } }); await p; }
     return ec;
   }
@@ -96,6 +111,8 @@ function appareil(site) {
     if (sw?.active) sw.fetch({ request: req, respondWith: (x) => { p = x; } });
     return p || reseau(req);
   };
+  /** Code et styles, comme la page les demande (type=module, crossorigin) : avec l'en-tête Origin. */
+  const code_ = (u) => demander(u, /\.(js|css)$/.test(u) ? { headers: { Origin: new URL(O).origin } } : {});
   let n = 0;
   /** Ouvre la page comme un navigateur : la page (service worker ou réseau), son code, puis le module. `fermee` : fermée avant que le code parte. */
   A.ouvrir = async ({ fermee = false } = {}) => {
@@ -104,7 +121,7 @@ function appareil(site) {
     await new Promise((ok) => { setTimeout(ok, 0); });
     if (fermee) return null;
     const session_ = { getItem: (k) => session.get(k) ?? null, setItem: (k, v) => session.set(k, v) };
-    if (!(await demander(new URL(code, PAGE).href).catch(() => null))?.ok) { // code absent : le secours écrit dans la page
+    if (!(await code_(new URL(code, PAGE).href).catch(() => null))?.ok) { // code absent : le secours écrit dans la page
       const etat = {}; let erreur = null;
       vm.runInNewContext(SECOURS, {
         addEventListener: (_, f) => { erreur = f; }, window: {}, document: { getElementById: () => ({ set innerHTML(t) { etat.txt = t; } }) }, caches, sessionStorage: session_, Date, Promise, Number, String,
@@ -136,14 +153,14 @@ function appareil(site) {
     return { code, mod, etat, attendre, preparer: async () => { etat.clic(); await mod.entretenir(); await mod.entretenir(); }, get v() { return code.match(/simulation-(\w+)\.js/)[1]; } };
   };
   /** Sans réseau, tous les fichiers de cette version répondent-ils ? */
-  A.manquent = async (v) => { const non = []; for (const u of FICHIERS(v)) if (!(await demander(u).catch(() => null))?.ok) non.push(u.replace(O, '')); return non; };
+  A.manquent = async (v) => { const non = []; for (const u of FICHIERS(v)) if (!(await code_(u).catch(() => null))?.ok) non.push(u.replace(O, '')); return non; };
   A.gardes = async () => (await (await caches.open('pieces-3d-catalogue-consultes')).keys()).map((q) => q.url.replace(O, ''));
   A.duPret = () => !!enregistrements.get(`${O}simulateur-du/`)?.active;
   A.ancien = async (v) => { // préparation d'avant : la page sous deux clés, les fichiers, l'empreinte ; aucune copie de secours
     await enregistrer(`${O}sw.js`, { scope: O });
     while (!enregistrements.get(O).active) await new Promise((ok) => { setTimeout(ok, 5); });
     const c = await caches.open('pieces-3d-catalogue-consultes');
-    for (const u of FICHIERS(v)) await c.put(u, await reseau(u));
+    for (const u of FICHIERS(v)) await c.put(new Demande(u), await reseau(u));
     await c.put(`${PAGE}index.html`, await reseau(PAGE));
     local.set('sim-hors-ligne', sha(A.site['beta-k7r2q9/hors-ligne.json']));
   };
@@ -226,6 +243,20 @@ async function sousTerre(A, v, nom) {
   const p = await A.ouvrir();
   A.oublierSecours();
   verifie(!await p.mod.secourir(), 'page à jour, fichier en panne : pas de rechargement');
+}
+
+{ // serveur « Vary: Origin », service worker qui range après la page : appareil neuf, puis préparé par une version d'avant
+  const A = appareil(version('v1'), { vary: 'Accept-Encoding, Origin', retard: 4 });
+  await (await A.ouvrir()).preparer();
+  await sousTerre(A, 'v1', 'Vary: Origin, appareil neuf préparé');
+  A.site = version('v2');
+  await A.ouvrir();
+  await sousTerre(A, 'v2', 'Vary: Origin, nouvelle version');
+  const B = appareil(version('v1'), { vary: 'Accept-Encoding, Origin', retard: 4 });
+  await B.ancien('v1');
+  B.site = version('v2');
+  await B.ouvrir();
+  await sousTerre(B, 'v2', 'Vary: Origin, préparé par une ancienne version du site');
 }
 
 rmSync(DOSSIER, { recursive: true, force: true });

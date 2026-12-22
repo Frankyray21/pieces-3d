@@ -111,6 +111,25 @@ async function manquants(cache, liste, contenu = false) {
  *  d'octets (Range), ici le fichier entier. */
 const duReseau = (url) => fetch(url, { cache: 'no-store', headers: { Range: 'bytes=0-' } });
 
+/** Range un fichier sans en-tête Vary : la page demande son code et ses styles avec un en-tête (Origin) que les demandes
+ *  d'ici n'ont pas, et une copie marquée « Vary: Origin » ne lui serait pas resservie. */
+async function ranger(cache, url, corps, entetes) {
+  const h = new Headers(entetes);
+  for (const k of ['vary', 'content-range']) h.delete(k);
+  await cache.put(url, new Response(corps, { headers: h }));
+}
+
+/** Le service worker range aussi, tel quel, ce qu'il voit passer, parfois par-dessus la copie de telecharger(). Refait
+ *  sans réseau les copies de code que la page ne pourrait pas relire ; rend leur nombre. */
+async function reparer(cache, liste) {
+  let n = 0;
+  for (const f of liste.fichiers) {
+    const r = /\.(js|css)$/.test(f) && await cache.match(adresse(f));
+    if (r && /origin/i.test(r.headers.get('vary') || '')) { await ranger(cache, adresse(f), await r.arrayBuffer(), r.headers); n++; }
+  }
+  return n;
+}
+
 /** Télécharge un fichier de la liste et le range ; lève une erreur s'il n'est pas arrivé, ou pas dans la bonne version. */
 async function telecharger(cache, f, liste) {
   const url = adresse(f), e = liste.empreintes?.[f];
@@ -121,11 +140,7 @@ async function telecharger(cache, f, liste) {
     if (corps && await empreinte(corps) !== e) throw new Error(`${f} : contenu d'une autre version`);
   }
   if (!corps) throw new Error(`${f} : ${brut.status}`);
-  // copie sans en-tête Vary : la page demande ses modules avec d'autres en-têtes (Origin) que ce fetch, et le cache
-  // refuserait alors de les resservir
-  const h = new Headers(brut.headers);
-  for (const k of ['vary', 'content-range']) h.delete(k);
-  await cache.put(url, new Response(corps, { headers: h }));
+  await ranger(cache, url, corps, brut.headers);
 }
 
 /** Tout est arrivé : la nouvelle version devient celle qui s'ouvre sans réseau, puis les fichiers des versions plus
@@ -233,7 +248,7 @@ async function faire({ demande, depart }) {
     : 'Prête : les simulations 3D s\'ouvrent sans réseau sur cet appareil. Le simulateur DU : ouvre-le une fois avec du réseau.', { pret: true });
   if (!demande) {
     if (!deja) { montrer('Pour t\'en servir sous terre : prépare l\'appareil une fois, avec du réseau.', { bouton: PREPARER }); return; }
-    if (aJour && (du || economie) && await enMarche(SITE)) { fini(du); return; }
+    if (aJour && (du || economie) && await enMarche(SITE)) { await reparer(cache, liste); fini(du); return; }
     if (economie) {
       montrer('Une nouvelle version est publiée. La version d\'avant s\'ouvre encore sans réseau.', { bouton: 'Mettre à jour' });
       return;
@@ -284,6 +299,7 @@ async function faire({ demande, depart }) {
   }
   // les service workers finissent de ranger leurs fichiers (catalogue, simulateur DU) : prête seulement quand le premier marche
   montrer('Dernière étape : mise en place. Garde cette page ouverte…', { avance: 1 });
+  await reparer(cache, liste);
   if (!await installe(reg)) { reessayer(); montrer('La mise en place n\'a pas pu se terminer. Réessaie avec un meilleur réseau.', { bouton: 'Réessayer' }); return; }
   fini(du || await enregistrer(SIMULATEUR_DU).then(installe).catch(() => false));
 }
@@ -296,6 +312,7 @@ async function sansReseau(cache, prete, ouverture = false) {
     return;
   }
   const complete = !!prete?.liste && await enMarche(SITE) && !(await manquants(cache, prete.liste)).length;
+  if (prete?.liste) await reparer(cache, prete.liste);
   if (ouverture && (complete || !prete.liste) && recharger()) return;
   if (complete) montrer(`Sans réseau : les simulations 3D${await enMarche(SIMULATEUR_DU) ? ' et le simulateur DU' : ''} s'ouvrent quand même.`, { pret: true });
   else montrer('Sans réseau : il manque des copies sur cet appareil. Ouvre cette page avec du réseau pour les reprendre.');
@@ -321,7 +338,8 @@ export async function secourir() {
     const ici = codeOuvert(), publiee = await listePubliee();
     if (publiee) return !publiee.liste.fichiers.includes(ici) && recharger();
     const cache = await caches.open(CACHE), prete = await copiePreparee(cache);
-    if (!prete || prete.html.includes(ici)) return false;
+    if (!prete) return false;
+    if (prete.html.includes(ici)) return !!prete.liste && await reparer(cache, prete.liste) > 0 && recharger();
     await poser(cache, prete.html);
     return recharger();
   } catch { return false; }
