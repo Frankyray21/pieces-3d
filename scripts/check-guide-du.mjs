@@ -320,6 +320,8 @@ cas.push(
     if (intervenir(B.ctx, B.partie, 'cadenas') !== 'marche') throw new Error('verrou posé compresseur en marche');
     if (intervenir(B.ctx, B.partie, 'corriger') !== 'sans-cadenas' || B.ctx.panne.corrigee) throw new Error('travail fait sur une foreuse pas cadenassée');
   }) },
+  // console éteinte, compresseur et pompe en marche (p. 171, étape 6) : tout s'arrête, mais le bilan le dit
+  { nom: 'console éteinte au lieu des boutons', id: 'alarme', alarme: 23, faute: 'console-avant', incident: faire(et(a(5), (B) => B.s.pompe), (B) => { B.eris.power(); if (B.s.power) throw new Error('console encore allumée'); }) },
   { nom: 'faire corriger sans purger l’huile', id: 'alarme', alarme: 16, faute: 'sans-purge', incident: faire((B) => B.ctx.panne.cadenas, (B) => {
     if (intervenir(B.ctx, B.partie, 'corriger') !== 'sans-purge' || B.ctx.panne.corrigee) throw new Error('travail fait sur un circuit sous pression');
   }) },

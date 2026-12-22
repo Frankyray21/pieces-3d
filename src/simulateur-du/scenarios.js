@@ -261,6 +261,10 @@ const F = {
   // même règle partout où l'étape ne le demande pas (p. 46 : « ne constitue pas une procédure d'arrêt standard »)
   estop: { id: 'estop', pts: 10, evt: 'estop', page: 44, t: e('Arrêt d’urgence sans danger : il sert en cas d’urgence, pas à arrêter la machine (p. 44, 46)', 'Emergency stop with no danger: it is for emergencies, not for stopping the machine (p. 44, 46)'),
     geste: e('Sans danger, relâcher les manettes et désactiver Drill Lock.', 'With no danger, release the joysticks and turn Drill Lock off.') },
+  // p. 171, étape 6 : le compresseur et la pompe s'arrêtent avec leur bouton, l'interrupteur de la console vient après
+  consoleAvant: { id: 'console-avant', pts: 10, evt: 'eteinte', page: 171, si: (c, ev) => ev.compresseur || ev.pompe,
+    t: e('Console éteinte avant d’arrêter le compresseur et la pompe (p. 171, étape 6)', 'Console turned off before stopping the compressor and the pump (p. 171, step 6)'),
+    geste: e('D’abord Compressor et Hydraulic Pump (SYSTEM, couche Start), ensuite l’interrupteur de la console.', 'First Compressor and Hydraulic Pump (SYSTEM, Start layer), then the console switch.') },
   // eau ouverte sans air vers le marteau (p. 217 : toujours activer l'air avant de mettre la pompe à eau en marche)
   eauAvantAir: { id: 'eau-avant-air', pts: 10, evt: 'eau-avant-air', page: 217,
     t: e('Eau ouverte avant l’air : toujours activer l’air d’abord (p. 217)', 'Water turned on before the air: always turn the air on first (p. 217)') },
@@ -608,9 +612,7 @@ export const SCENARIOS = [
       { id: 'estop', pts: 35, evt: 'estop', page: 171,
         t: e('Arrêt d’urgence utilisé pour arrêter la foreuse sans danger : il abîme le compresseur (p. 171, étape 6 ; p. 46)', 'Emergency stop used to stop the rig with no danger: it damages the compressor (p. 171, step 6; p. 46)'),
         geste: e('Arrêter le compresseur, puis la pompe, chacun avec son bouton : SYSTEM, couche Start, Compressor et Hydraulic Pump.', 'Stop the compressor, then the pump, each with its own button: SYSTEM, Start layer, Compressor and Hydraulic Pump.') },
-      { id: 'console-avant', pts: 35, evt: 'eteinte', page: 171, si: (c, ev) => ev.compresseur || ev.pompe,
-        t: e('Console éteinte avant d’arrêter le compresseur et la pompe (p. 171, étape 6)', 'Console turned off before stopping the compressor and the pump (p. 171, step 6)'),
-        geste: e('D’abord Compressor et Hydraulic Pump (SYSTEM, couche Start), ensuite l’interrupteur de la console.', 'First Compressor and Hydraulic Pump (SYSTEM, Start layer), then the console switch.') },
+      { ...F.consoleAvant, pts: 35 },
       { id: 'stab-avant-mat', pts: 20, page: 101, t: e('Stabilisateurs relevés avant que le mât soit couché : ils soutiennent la foreuse et la gardent de niveau (p. 101, 168)', 'Outriggers raised before the mast was laid down: they support the rig and keep it level (p. 101, 168)'),
         geste: e('Coucher d’abord le mât sur son support (Dump Down), puis relever les stabilisateurs.', 'Lay the mast on its support first (Dump Down), then raise the outriggers.'), veille: (c) => c.v('tilt') < 70 * DEG && STABS.some((b) => c.v(b) > 0.05) },
       ZONE_MANQUE, ZONE_FAUX, SANS_ZONE, SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
@@ -694,6 +696,7 @@ export const SCENARIOS = [
       // reprise : air avant l'eau (p. 217) ; à l'arrêt, eau coupée avant l'air (p. 204)
       F.eauAvantAir, F.eauAir,
       F.matTrain,
+      F.consoleAvant,
       { ...F.estop, geste: e('Arrêter avec les boutons : eau, air, puis Compressor et Hydraulic Pump (SYSTEM, couche Start).', 'Stop with the buttons: water, air, then Compressor and Hydraulic Pump (SYSTEM, Start layer).') },
     ],
   },
