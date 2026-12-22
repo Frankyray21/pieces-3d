@@ -293,10 +293,12 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   for (const role of ['bouchon', 'graisseur', 'boitier', 'butees']) for (const o of T(role)) gBas.attach(o);
   gBas.attach(interieur);
   gBas.attach(gCarotte);
-  // Lance, base, douille de rétraction et leurs goupilles : glissent ensemble quand l'overshot tire.
-  const gLance = new THREE.Group();
-  tete.add(gLance);
-  for (const role of ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance', 'douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase', 'piston']) { // (piston : lié à la douille par la goupille du milieu)
+  // Lance, base, douille de rétraction et leurs goupilles : glissent ensemble quand l'overshot tire. La lance et sa base montent
+  // d'abord seules, jusqu'à ce que le bas de leur lumière prenne la goupille haute, qui tire la douille (gTire, V.jeuLance).
+  const gLance = new THREE.Group(), gTire = new THREE.Group();
+  tete.add(gLance, gTire);
+  for (const role of ['lance', 'goupilleLance', 'ressortCran', 'cran', 'baseLance']) for (const o of T(role)) gTire.attach(o);
+  for (const role of ['douille', 'goupilleDouille', 'goupillesDouille', 'goupilleBase', 'piston']) { // (piston : lié à la douille par la goupille du milieu)
     if (P.T[role]) for (const o of T(role)) gLance.attach(o);
   }
   // Verrous : chacun tourne autour de sa goupille.
@@ -501,6 +503,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   ];
 
   const X_BUTEES = cx(T('butees')); // (mesuré ici, pièces à leur place : la caméra s'en approche dans la première explication)
+  const X_ECROU = cx(T('ecrou')) - 0.004 * K_D; // (le contre-écrou et le jour qui s'ouvre au-dessus)
 
   // chemin de l'eau, en trois temps, sur la pièce où passe son front (étapes : ETAPES_EAU, eau-tete.js)
   const [ENTRE_EAU, TRAVERSE, RESSORT] = [['corpsHaut', 'l\'eau entre'], ['indicatrice', 'l\'eau traverse'], ['corpsBas', 'l\'eau ressort']];
@@ -809,8 +812,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     const ouvrir = (...ids) => ids.forEach((i) => ouverts.add(i)); // coques ouvertes pour voir ce qu'elles cachent
     let texte = '', centre = (tLance + h0) / 2, largeur = (1.05 * (tLance - h0)) / K_D, plan = 'repos', u = e.u ?? null; // (toute la tête)
     // h : tiges levées ; dz : tube intérieur poussé (+) ou tiré (−) par rapport à la tête ; monte : tête remontée par le
-    // câble ; glisse : lance et douille tirées ; aV : angle des verrous ; xBouche : bouche de l'overshot (null : caché)
-    let h = 0, dz = 0, monte = 0, glisse = 0, aV = A_OUVERT, xBouche = null, aC = A_FERME, plein = true, bl = null, pres = 0, pousse = 0;
+    // câble ; glisse : lance et douille tirées (seule : la lance, avant sa goupille) ; aV : angle des verrous ; xBouche : bouche de l'overshot (null : caché)
+    let h = 0, dz = 0, monte = 0, glisse = 0, seule = 0, aV = A_OUVERT, xBouche = null, aC = A_FERME, plein = true, bl = null, pres = 0, pousse = 0;
     let visibleTete = true, cale = false; // cale : la tête est arrêtée par un contact (« bloqués ! », « toc ! », « clac ! »)
     contacts.length = 0;
     if (k == null) {
@@ -837,7 +840,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           if (u >= GOUTTE.bute && u < GOUTTE.entre) contacts.push(['epaulement', u < GOUTTE.ferme ? 'l\'eau bute !' : 'ferme le tour', 1, 0, u < GOUTTE.ferme ? 'choc' : '']);
         }
         if (n === 2 && e.reglage?.tete) { // à la surface : le contre-écrou resserré bloque la broche, l'écart est réglé
-          const v = avanceReglage(u);
+          const v = avanceReglage(u), w = Math.max(1 - entre(v, 0.27, 0.36), entre(v, 0.7, 0.78)); // (de près quand on desserre l'écrou, et quand on le resserre)
+          centre = mix(centre, X_ECROU, w); largeur = mix(largeur, 0.15, w);
           if (v >= SERRE) contacts.push(['ecrou', 'clac ! réglé', 0, 1, 'choc']);
         }
         if (n === 0) { // d'abord ce qui tourne et ce qui ne tourne pas, puis de près sur les roulements, entre les deux
@@ -897,11 +901,11 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
         centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
       } else {
-        glisse = V.course * entre(k, 0.36, 0.395);
+        seule = V.jeuLance * entre(k, 0.36, 0.3645); glisse = V.course * entre(k, 0.3635, 0.395);
         // la tête et le tube plein remontent ; ils passent devant la bague d'appui et sortent du cadre (séquence : libérée, la
         // tête attend sur sa bague ; c'est l'étape suivante qui la fait décoller)
         monte = (e.u != null ? 0 : 0.06) * entre(k, 0.395, 0.42) + 3.6 * entre(k, 0.42, 0.6);
-        xBouche = xBoucheTient + glisse;
+        xBouche = xBoucheTient + glisse + seule;
         aV = V.angle(glisse); // le bas des fenêtres de la douille referme les verrous
         if (k < 0.42) {
           allume('douille', 'verrous', 'raccordV', k < 0.395 ? 'corpsHaut' : 'bague'); // (raccord : la phrase « Libéré » en parle) corps des verrous : nommé dans la vidéo Fordia
@@ -1000,7 +1004,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     tournerAxe(broche, (-rg / PAS_ECROU) * 2 * Math.PI, -rg); // (même filet que le contre-écrou)
     tournerAxe(ecrouBas, 0, -rg);
     tournerAxe(ecrou, R_?.tete ? -R_.ecrou * 2.5 * Math.PI : 0, R_?.tete ? -R_.ecrou * 1.25 * PAS_ECROU : 0); // 1 tour 1/4 (valeur non validée) : il s'éloigne du corps, vers la couronne
-    gLance.position.x = glisse;
+    gLance.position.x = glisse; gTire.position.x = glisse + seule;
     for (const v of verrous) v.rotation.z = -v.userData.s * aV;
     // le piston monte avec la douille (gLance) ; son ressort s'écrase contre le guide, vissé au bout du col
     etirer(ressortP, loc(bRessortP.min.x), loc(bRessortP.max.x), loc(bRessortP.min.x) + glisse, loc(bRessortP.max.x), pRessortP);

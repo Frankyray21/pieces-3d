@@ -18,6 +18,7 @@ import { cotesIndicateur } from './tete-bille.js';
 
 const MM = 0.001, PI = Math.PI, F = PI / 2, HAUT = 3 * F, BAS = F; // (angles de paroi : 0 = vers l'œil ; voir shapes.slotted, axe X)
 const max = Math.max;
+const JEU_LANCE = 3; // mm dont la lance et sa base montent seules avant que le bas de la lumière prenne la goupille haute (valeur non validée, à l'œil)
 
 /** Cotes en mm (r : rayon), mêmes noms que la table TA du catalogue refait. */
 const TA = {
@@ -113,11 +114,11 @@ function fiche(taille) {
     pose('2', goup(5.55, 25.4, piv, 0, petit, 'y'));
     pose('3', S.spring(4.7 * MM, 0.7 * MM, 24 * MM, 11, 'steel', { axis: 'x', pos: [(piv + 33.1) * MM, 0, 0] }));
     pose('4', lat([[piv + 10.3, 0], [piv + 10.7, 0.9], [piv + 16.8, 6.7], [piv + 26.8, 6.7], [piv + 27.3, 6.2], [piv + 27.3, 5.6], [piv + 20, 5.6], [piv + 20, 0]], petit));
-    { // base de la lance : corps creux dans la douille, langue à cran en V ; la goupille haute porte au bas de ses lumières : c'est par là que le câble tire la douille
+    { // base de la lance : corps creux dans la douille, langue à cran en V ; la goupille haute, au bas de ses lumières, est le maillon par où le câble tire la douille (jeu : JEU_LANCE)
       const [b0, b1, col] = t.base, r = t.Ric - 0.4, xg = X + t.haut, gh = t.g.haut[0];
       const langue = S.extrude([[-14, -12.6], [1, -12.6], [16, -8], [16, -6], [9.6, 0], [16, 6], [16, 8], [1, 12.6], [-14, 12.6]].map(([a, b]) => [(piv + a) * MM, b * MM]), 14.2 * MM, clair);
       const g = S.group(langue); g.rotation.x = F;
-      pose('5', S.group(fendu(r, r * 0.72, X + b0, X + b1 - 5, [0, PI].flatMap((a) => oblong(a, 2 * gh + 0.6, xg - gh - 0.3, X + b1 - 8, gh + 0.3, r)), clair),
+      pose('5', S.group(fendu(r, r * 0.72, X + b0, X + b1 - 5, [0, PI].flatMap((a) => oblong(a, 2 * gh + 0.6, xg - gh - 0.3 - JEU_LANCE, X + b1 - 8, gh + 0.3, r)), clair),
         lat([[X + b1 - 6.2, 0], [X + b1 - 6.2, r], [X + b1, r], [X + b1, 13.5], [X + b1 + col, 13.5], [X + b1 + col, 0]], clair), g));
     }
     // douille : fenêtres des verrous, trous des goupilles, gueule ouverte devant et derrière pour la lance
@@ -199,7 +200,7 @@ function fiche(taille) {
   return {
     construire,
     // verrou : contour en unités D, comme PROFIL_VERROU ; replié au plus : replie
-    profilVerrou: contour.map(([u, w]) => [u / D, w / D]), course: t.course * MM, angle, leve, ouvert, replie,
+    profilVerrou: contour.map(([u, w]) => [u / D, w / D]), course: t.course * MM, jeuLance: JEU_LANCE * MM, angle, leve, ouvert, replie,
     recess: 28 * k * MM, // bas du logement des verrous, au-dessus de leur axe
     rBague: rBague * MM, collet: [t.ax.col * MM, (t.ax.rc - 0.4) * MM], // collerette de la broche : longueur, rayon
     douille1: (X + t.L) * MM, bEpaule: Te * MM, X: X * MM,

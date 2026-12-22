@@ -884,7 +884,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
             const cle = `${o.material.uuid}:${sens}:${part}:${coque}`;
             if (!faites.has(cle)) {
               const mc = matCatalogue(o.material, role === 'couronne' || role === 'alesoir' ? planBit : role === 'fixe' && !(part > 0) ? planBoitier : entoure(role, part, coque) ? planCoupe : role === 'fixe' ? planPrise : planDedans, sens, tout.rotation.z, role, part); // (part : teinte, sens et pas des hachures de la tranche)
-              if (role === 'overshot' && o.material.color?.getHex() === 0xcfd2d5) Object.assign(mc, { metalness: 0.95, roughness: 0.38, clearcoat: 0 }).color.setHex(0xb2b6ba); // cliquets : acier usiné comme dans la vue « Tête » (acierClair, tete-matieres.js), pas la peinture gris clair du catalogue
+              if (role === 'overshot' && o.material.color?.getHex() === 0xcfd2d5) Object.assign(mc, { metalness: 0.45, roughness: 0.48, clearcoat: 0 }).color.setHex(0xb2b6ba); // cliquets : acier usiné comme dans la vue « Tête » (acierClair, tete-matieres.js), pas la peinture gris clair du catalogue
               couronneM.detail(mc, role, o.material, part); // [accroche A5] (avant le relief et le trait orange)
               if (creux && mc.isMeshStandardMaterial) relief.preparer(mc, creux);
               const m = lisereBouge(mc, 0, { trait: true }); // trait orange quand elle bouge

@@ -210,13 +210,15 @@ export function creerMatieres(ombrage = null) {
   return { de, get toutes() { return [...faites.values()]; } };
 }
 
+// verrous dans le trou : sous le dôme sombre de son studio, un acier trop miroir y paraissait noir (valeurs à l'œil)
+const AU_TROU = { verrou: { m: 0.45, r: 0.48 }, verrouN: { m: 0.45, r: 0.48 } };
 const auTrou = new Map();
 /** Les mêmes teintes dans la coupe du trou (tete-reel.js modelesFins) : le programme du catalogue (relief de l'acier usiné), que
  *  coupe.js copie pour chaque pièce ; un nom de la palette du catalogue passe tel quel. */
 export function matiereTrou(nom) {
   if (!DE_TETE.has(nom)) return nom;
   if (!auTrou.has(nom)) {
-    const d = MATIERES[nom], m = withFinish(new THREE.MeshStandardMaterial({ color: d.c, metalness: d.m, roughness: d.r }), 'machined');
+    const d = { ...MATIERES[nom], ...AU_TROU[nom] }, m = withFinish(new THREE.MeshStandardMaterial({ color: d.c, metalness: d.m, roughness: d.r }), 'machined');
     m.name = nom;
     auTrou.set(nom, m);
   }
