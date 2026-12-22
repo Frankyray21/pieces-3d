@@ -178,6 +178,9 @@ const LENT = { '': [1, 1], r: [0.91, 1.2], v: [0.8, 1.5] };
 // cachée) ou petite (on la voit à côté) ; séquence arrêtée : plus rien derrière la grande coupe.
 const MACHINE_CACHEE = 0.15, MACHINE_VUE = 0.5;
 const RIEN = [], NEUTRE = [0, 'coup'];
+// Téléphone, tablette : le coup se sent aussi dans la main, son coupé ou non (ms, valeurs non validées) ; les bruits mous, non.
+const VIBRE = { clac: 30, toc: 35, craque: 25, pop: 25, butee: 20 };
+const auDoigt = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : { matches: false };
 
 /** sons : creerSons() (sons.js), ou rien (essais sans son). */
 export function creerSonsCoupe(sons) {
@@ -216,7 +219,8 @@ export function creerSonsCoupe(sons) {
       // en marche et sans saut : le même chapitre, juste un peu plus loin que l'image d'avant
       if (dt > 0 && chap === avant.chap && (t == null) === (avant.t == null) && (t != null ? t > avant.t && t - avant.t < 0.15 : Math.abs(v - avant.v) < 0.01)) {
         if (e >= 0 && (avant.e < 0 || e < avant.e)) { // un éclat part
-          const x = sonDe(chap, v);
+          const x = sonDe(chap, v), ms = VIBRE[coup.son || x[1]];
+          if (ms && auDoigt.matches) try { navigator.vibrate?.(ms); } catch { /* refusé par le navigateur */ }
           noter(coup.son || x[1], coup.son ? undefined : x[2], chap, v, t, marque);
         }
         for (const x of SANS_ECLAT[chap] || RIEN) if (avant.v < x[0] && v >= x[0]) noter(x[1], x[2], chap, v, t, marque);

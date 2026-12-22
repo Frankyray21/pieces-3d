@@ -340,13 +340,14 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   bouton.className = 'sm-btn sm-coupe-btn';
   bouton.dataset.aides = '';
   bouton.textContent = 'Aides';
-  bouton.title = 'Idée clé, flèches et pièce mise en lumière : montrer ou masquer';
+  bouton.title = 'Noms, flèches et phrases : montrer, ou cacher pour interroger la classe';
   bouton.setAttribute('aria-pressed', 'true');
   panneau.querySelector('.sm-coupe-montrer').appendChild(bouton);
   let actif = true;
   function montrer(on = !actif) {
     actif = !!on;
     bouton.setAttribute('aria-pressed', String(actif));
+    panneau.classList.toggle('sans-aides', !actif); // (décoché : dessin nu ; ce qui se cache : coupe-commandes.css)
     return actif;
   }
   bouton.addEventListener('click', () => montrer());
@@ -695,7 +696,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
-    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
+    const idee = o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;

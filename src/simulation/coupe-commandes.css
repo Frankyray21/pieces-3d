@@ -1,0 +1,43 @@
+/* Coupe du trou : ce que montrent ses commandes (coupe-commandes.js), devant une classe, à la souris ou à la télécommande.
+   Chargé après ecran.css, dont il change au plus quelques règles. */
+
+/* « Séquence 12/20 » : l'étape où le bouton ramène (chiffres de même largeur : la rangée ne tremble pas d'une étape à l'autre) */
+.sm-seq-n { white-space: pre; font-weight: 600; font-variant-numeric: tabular-nums; opacity: .92; }
+.sm-seq-n:empty { display: none; }
+
+/* bouton « Trou » : la rangée tient à 1240 px sans le titre, que le bouton dit déjà */
+@container coupe (max-width: 1300px) { .sm-coupe .sm-coupe-tete strong { display: none; } }
+
+/* coupe agrandie : la foreuse est cachée derrière, ses commandes à elle aussi (vues, suivi, étiquettes, pas à pas, répétition) ;
+   « Masquer l'interface » n'y laissait qu'une bande noire */
+.sm-sim:has(.sm-coupe.grande:not([hidden])) :is(#vues, .tc-menu, .tc-menu-btn, #suivre, #etiquettes, #pasapas, #repeter, #masquer, .tc-vues, .tc-rubrique:has(+ .tc-vues)) { display: none; }
+
+/* « Aides » décoché : le dessin nu, pour interroger la classe. Tout garde sa place (visibility) : rien ne bouge quand les noms
+   reviennent. Restent le numéro de l'étape, le cadran, « Ralenti » et la consigne quand la séquence attend. */
+.sm-coupe.sans-aides :is(.sm-coupe-noms, .sm-coupe-prof, .sm-coupe-cote, .sm-goutte, .sm-aides, .sm-regle, .sm-coupe-geste, .sm-aides-idee, .sm-coupe-cle, .sm-coupe-texte, .sm-coupe-ph, .sm-coupe-titre strong, .sm-coupe-etq, .sm-seq-info > strong > span, .sm-seq-info:not(.dit) > small) { visibility: hidden !important; }
+.sm-coupe.sans-aides.avec-idee:not(.en-sequence) .sm-seq { visibility: hidden; }
+
+/* « Revoir le coup » (étapes qui ont un ralenti ; ailleurs, sa place reste vide : « Pas à pas » ne bouge pas) */
+.sm-seq-revoir { gap: .45em; }
+.sm-seq-revoir.sans { visibility: hidden; }
+@container coupe (max-width: 1100px) { .sm-seq-revoir span { display: none; } .sm-seq-revoir { width: var(--h-btn, 36px); padding: 0; } }
+
+/* téléphone : « Pas à pas » en toutes lettres (seul, son icône se lisait « piste suivante ») */
+@container coupe (max-width: 620px) { .sm-seq .sm-seq-pas { width: auto; padding: 0 10px; } .sm-seq .sm-seq-pas span { display: inline; } }
+@media (pointer: coarse) { @container coupe (max-width: 1100px) { .sm-seq-revoir { width: var(--pouce); } } }
+
+/* page du catalogue des pièces montrées (vues « Head » et « Pièces »), à côté de « Détails » */
+.sm-coupe-cat { display: none; margin-left: auto; color: #9fb0c0; font-size: calc(13px * var(--t, 1)); white-space: nowrap; }
+.sm-coupe-cat a { margin-left: .5em; color: #ffc48f; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.sm-coupe-cat a:hover { color: #fff; }
+.sm-coupe:is([data-ici="tete"], [data-ici="eclatee"]) .sm-coupe-cat { display: inline; }
+.sm-coupe[data-ici="tete"] .sm-coupe-cat a + a { display: none; }
+.sm-coupe:is([data-ici="tete"], [data-ici="eclatee"]) .sm-coupe-cat + .sm-coupe-suite { margin-left: calc(16px * var(--t, 1)); }
+@container coupe (max-width: 760px) { .sm-coupe .sm-coupe-cat { display: none; } .sm-coupe .sm-coupe-cat + .sm-coupe-suite { margin-left: auto; } }
+
+/* pointeur de salle : coupe agrandie sur un grand écran, un anneau orange que les élèves suivent au projecteur (56 px, valeur à
+   l'œil) ; pendant qu'on glisse, une main */
+@media (pointer: fine) and (min-width: 1000px) {
+  .sm-coupe.grande .sm-coupe-vue { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cg fill='none'%3E%3Ccircle cx='28' cy='28' r='23' stroke='%230b0e12' stroke-opacity='.8' stroke-width='8'/%3E%3Ccircle cx='28' cy='28' r='23' stroke='%23ff8a00' stroke-width='4.5'/%3E%3C/g%3E%3Ccircle cx='28' cy='28' r='3.4' fill='%23ff8a00' stroke='%230b0e12' stroke-width='1.6'/%3E%3C/svg%3E") 28 28, grab; }
+  .sm-coupe.grande .sm-coupe-vue:active { cursor: grabbing; }
+}
