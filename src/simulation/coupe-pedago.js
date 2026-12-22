@@ -19,6 +19,7 @@
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
 import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
+import { T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
@@ -34,8 +35,10 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 // de l'agent « metier » (faits.md, vérifiés : vidéo Fordia « Core barrel », Epiroc, brevet US5020612).
 const IDEES = {
   ensembles: [
-    ['L\'overshot sort l\'inner tube, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
-    [0.355, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'un dans l\'autre, sur le même axe.'],
+    ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
+    [4.4 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot le sort.'],
+    [T_RANGS / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
+    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
@@ -73,7 +76,7 @@ const IDEES = {
   ],
   descend: [
     ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
-    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein : l\'overshot va l\'accrocher.'],
+    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein.'],
   ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône ; leur ressort les referme.'],
@@ -84,16 +87,17 @@ const IDEES = {
     [COUPS.libre, 'Libéré : le tube peut monter', 'Les latches (verrous) ne touchent plus le locking coupling (raccord).'],
   ],
   remonte: [
-    ['Le wireline (câble) se tend', 'Il porte le tube et ses 3 m de core (carotte).'],
+    ['Le wireline (câble) tire plus fort', 'Il porte le tube et ses 3 m de core (carotte).'],
     [COUPS.decolle, 'Le wireline (câble) remonte le tube, pas les rods (tiges)', 'On évite de dévisser toutes les tiges à chaque run (passe).'],
   ],
   surface: [
-    ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'On le vide sur la core table (table à carottes).'],
-    [0.671, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
+    ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Il apporte les 3 m de core (carotte).'],
+    [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le tient dans le tube.'],
+    [COUPS.repart, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
   pompe: [
     ['La pompe s\'ouvre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
-    [COUPS.pousse, 'L\'eau pousse le tube vide vers le fond', 'À plat ou en montant, son poids ne suffit pas.'],
+    [COUPS.pousse, 'La pompe pousse le tube vide vers le fond', 'Son poids aide ; à plat ou en montant, la pompe seule.'],
   ],
   arrive: [
     ['Le tube vide arrive, poussé par l\'eau', 'La ball (bille) bouche la tête : l\'eau pousse au lieu de passer.'],
@@ -648,9 +652,13 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       choc(o.xCassure, 0, 1, avanceEclat(k, COUPS.casse, 0.0022), { gros: 50, force: 1 }); // la carotte casse au fond
     }
     const loin = 0.34 * dl;
-    if (vue === 'ov' && o.xOv != null) fleche(o.xOv + o.ovBouche + 0.04 * dl, 0, o.xOv + o.ovBouche + 0.04 * dl + loin, 0, 1, BOUGE, { devant: R.extI, gros: 1.4 });
+    if (vue === 'ov' && o.xOv != null) { // l'overshot descend ; la flèche raccourcit à l'approche de la lance, sans la couvrir
+      const x0 = o.xOv + o.ovBouche + 0.04 * dl, j = o.xTI + o.xLance - 0.04 * dl - x0;
+      if (j > 0) fleche(x0, 0, x0 + Math.min(loin, j), 0, 1, BOUGE, { a: entre(j / dl, 0.06, 0.16), devant: R.extI, gros: 1.4 });
+    }
     // tube plein, tube vide : l'effort grandit (le câble se tend, l'eau pousse), puis le tube part d'un coup
     if (vue === 'ti' && o.xOv != null) {
+      if (o.xOv - x > 3) { cableTendu(entre(k, 0.434, COUPS.decolle), x + 0.2 * dl, loin); return; } // (la caméra est sur le câble)
       const w = entre(k, 0.434, COUPS.decolle), bouge = k >= COUPS.decolle;
       fleche(o.xOv - 0.1 * dl, 0, o.xOv - 0.1 * dl - loin * (0.55 + 0.6 * w), 0, 1, bouge ? BOUGE : EFFORT, { a: bouge ? 1 : entre(w, 0.01, 0.2), devant: R.trou, gros: 1 + 0.8 * w * (bouge ? 0.5 : 1) });
       if (o.xBague != null) chocs(o.xBague, R.extI * 0.9, avanceEclat(k, COUPS.decolle, 0.0075), { force: 0.45, a: 0.9 });
@@ -667,6 +675,9 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       chocs(o.xCollet - 0.9, R.extI, avanceEclat(k, COUPS.repart, 0.0009), { force: 0.3, a: 0.8, gros: 18 }); // celui du tube vide y entre
     }
   }
+
+  /** Le wireline (câble) se tend : deux flèches d'effort qui grandissent, de part et d'autre de lui (w : 0 → 1). */
+  const cableTendu = (w, x, l) => deux(x, 0.085, x - l * (0.6 + 0.9 * w), 0.085, EFFORT, { a: entre(w, 0.01, 0.12), devant: R.trou, gros: 1 + 1.1 * w });
 
   // ---------------------------------------------------------------- à chaque image
   const vu = { idee: undefined };
@@ -685,6 +696,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
    * carotte, bleue, boue, sort, rentre, large, ecran (Vector2 : taille du dessin), pr }.
    */
   function maj(o) {
+    if (o.chap === 'ensembles') o.moment += T_RANGS / T_ENSEMBLES; // (compté depuis le début du chapitre, pas depuis la venue de l'overshot)
     for (const c in vus) vus[c] = false;
     const a = 1 - Math.exp(-o.dtReel * 5), l = vue.clientWidth;
     communs.uW.value = o.pr * Math.max(3.2, Math.min(12, l * 0.0048));

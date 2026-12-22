@@ -7,6 +7,7 @@
 //   4. la phrase du haut change : ce que ça donne (IDEES, coupe-pedago.js : une phrase par temps).
 // Moments et morceaux sont dans l'unité du chapitre : k (fin de passe et remontée), passe (le tube se remplit) ou, pour les
 // autres, u (0 à 1 dans le chapitre). Valeurs non validées, réglées à l'œil.
+import { COLLET, DEPART } from './coupe-trajet.js';
 import * as THREE from 'three';
 
 const lisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k));
@@ -20,11 +21,11 @@ export const COUPS = {
   passeLance: 0.354, accroche: 0.3546, // k : la tête de la lance est passée, les cliquets se referment dessous
   libre: 0.3945, // k : les verrous sont rentrés, la tête est libre
   toc: 0.85, // k : l'épaulement touche la bague d'appui
-  // trajets dans les tiges (k ; départs : DEPART, coupe-trajet.js)
-  voit: 0.192, // l'overshot ralentit : la lance est là
-  decolle: 0.476, // le câble est tendu : le tube plein quitte la bague d'appui
-  dehors: 0.668, repart: 0.673, // (u : COLLET, coupe-trajet.js) le bas du tube plein sort des tiges ; celui du tube vide y entre
-  pousse: 0.7124, // la pompe est ouverte, l'eau pousse sur la bille : le tube vide part
+  // trajets dans les tiges (k de chaque chapitre : CHAPITRES, coupe.js ; départs et arrêts : DEPART et COLLET, coupe-trajet.js)
+  voit: 0.198, // l'overshot freine : la lance est dans l'image, juste devant lui
+  decolle: 0.43 + 0.23 * DEPART.ti, // le câble est tendu : le tube plein quitte la bague d'appui
+  dehors: 0.66 + 0.02 * COLLET.dehors, trophee: 0.66 + 0.02 * (COLLET.dehors + 0.035), repart: 0.66 + 0.02 * COLLET.repart, // le bas du tube plein sort des tiges ; la caméra est au bout cassé de la carotte ; on voit le tube vide ; il y entre
+  pousse: 0.68 + 0.12 * DEPART.tv, // la pompe est ouverte, l'eau pousse sur la bille : le tube vide part
   sort: 0.9055, // k : les verrous partent…
   clac: 0.9073, // … et sont sortis sous le raccord
   bute: 0.9366, // k : poussés vers le haut, ils butent sous le raccord
@@ -47,7 +48,7 @@ export const eclatVerrous = (u) => { for (const [a, d] of [[BUTE_U[0], 0.07], [B
 export const avanceEclat = (v, a, d) => (v != null && v >= a && v < a + d ? (v - a) / d : -1);
 
 /** Mots des coups pendant les trajets : [moment et durée (k), ensemble (ti : tube plein, tv : tube vide), mot]. */
-const MOTS = { remonte: [[COUPS.decolle, 0.012, 'ti', 'décolle !']], surface: [[COUPS.dehors, 0.0014, 'ti', 'dehors !'], [COUPS.repart, 0.0014, 'tv', 'repart !']], pompe: [[COUPS.pousse, 0.0075, 'tv', 'part !']] };
+const MOTS = { remonte: [[COUPS.decolle, 0.012, 'ti', 'décolle !']], surface: [[COUPS.dehors, 0.0012, 'ti', 'dehors !'], [COUPS.repart, 0.0014, 'tv', 'repart !']], pompe: [[COUPS.pousse, 0.0075, 'tv', 'part !']] };
 /** Mot du coup d'un trajet au moment k : { objet, mot }, ou null. */
 export function motTrajet(id, k) {
   const m = MOTS[id]?.find(([a, d]) => k >= a && k < a + d);
