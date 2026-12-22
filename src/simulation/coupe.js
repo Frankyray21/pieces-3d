@@ -42,6 +42,7 @@ import { PX_CSS, VERRE, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } f
 import { creerCouronne } from './coupe-couronne.js';
 import { affinerBas, creerReperes, boutonsCadrage } from './couronne-detail.js';
 import { creerAides } from './coupe-pedago.js';
+import { creerSonsCoupe } from './coupe-sons.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { creerNoms, bordsCylindre, ancreDouble, deuxLangues, lierNoms } from './coupe-noms.js';
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
@@ -358,9 +359,9 @@ function demiAnneau(rI, rE, x0, x1, mat, seg = 32) {
 /**
  * auCollet(quand) : appelé quand la caméra part du collet pour descendre (quand = 'depart') et quand elle y arrive en
  * remontant (quand = 'arrivee') : l'écran montre alors la place de travail au collet (vue principale).
- * qualite : réglages de l'appareil (scene.js appareil()) : ombres et finesse du roc.
+ * qualite : réglages de l'appareil (scene.js appareil()) : ombres et finesse du roc. sons : sons de la simulation (sons.js).
  */
-export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = null, qualite = null } = {}) {
+export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = null, qualite = null, sons = null } = {}) {
   const S = SERIES[serie];
   const TAILLE = serie[0]; // taille de la carotte et des tiges : B (BQ) ou N (NQ)
   const r = (mm) => (mm / 2000) * AGRANDI;
@@ -2580,6 +2581,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (vueT) TT.rendre(() => renderer.render(TT.scene, camera)); else renderer.render(scene, camera);
     aides.apres();
     trembler(dt > 0 ? aides.secousse : 0, now);
+    bruits.maj(aides.coup, { dt, t: seq ? seq.t : null, marque: sq?.marque, grande, arret: !!seq && (seq.pause || seq.fini || seq.attend) }); // le bruit du coup (coupe-sons.js)
 
     // noms des pièces qui bougent (coupe du trou), et la rotation des tiges pendant le forage
     calqueBouge.hidden = !mob;
@@ -2852,6 +2854,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // aides visuelles (coupe-pedago.js) : idée clé dans la vue, pièce mise en lumière, flèches ; pièces de la coupe par nom
   const aides = creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans });
+  const bruits = creerSonsCoupe(sons);
   const habillerAides = (B = null) => {
     TV.g.userData.prefixe = 'v:'; // (tube vide : ses pièces à part)
     aides.habiller([['exterieur', ext], ['tiges', tiges], ['tiges', train], ['alesoir', alesoir], ['couronne', couronne], ['bague', bague], ...joints.map((j) => ['raccords', j]),
@@ -2868,7 +2871,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     renderer.getDrawingBufferSize(ecranAides);
     aides.maj({
       ...o, vue, pr, tour: vueLibre.tour, ech: echTexte, enSeq: !!sq, chap: couronneOn ? `bit-${!TI.g.visible ? 'vide' : bitFace ? 'face' : bitOuverte ? 'ouverte' : 'entiere'}` : C ? C.id : null, moment, xCassure: XB_CASSURE, rpm: f.rpm || 0, ecran: ecranAides,
-      r: o.vueT ? rAides : null, reglage: sq?.ecart?.reglage ?? null, tours: sq?.ecart?.tours ?? 0,
+      sonne: !!sons?.actif, r: o.vueT ? rAides : null, reglage: sq?.ecart?.reglage ?? null, tours: sq?.ecart?.tours ?? 0,
       bit: bitVue, xVue: x, large: sq?.cam?.large || 0, xCar: carottier.position.x, xTI: TI.g.position.x, xTV: TV.g.position.x, xOv: overshot.visible ? overshot.position.x : null,
       ovBouche, xLance: X_LANCE, xEcart, xCollet: trou.collet, xBasCar: TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x, lgCar: TI.carotte.scale.x,
       carotte: TI.carotte.visible, boue: o.fore && (f.eau || 0) > 0 && !o.vueT, sort: c?.vue === 'collet' ? entre(u, 0.05, 0.4) : 0, rentre: c?.vue === 'collet' ? entre(u, 0.62, 0.97) : 0,
@@ -2879,6 +2882,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     panneau,
     /** Aides visuelles montrées (on) ou masquées (coupe-pedago.js). */
     aides: aides.montrer,
+    /** Bruits des coups (coupe-sons.js) et éclat de cette image (essais). */
+    bruits, get coup() { return { ...aides.coup }; },
     get ouvert() { return ouvert; },
     /** Mesures du rendu à la dernière image (essais, budgets des chantiers) : programmes, textures, géométries, appels de
      *  dessin, triangles ; null avant la première ouverture. */

@@ -459,10 +459,12 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
   }
   const deux = (x0, r0, x1, r1, coul, o) => { fleche(x0, r0, x1, r1, 1, coul, o); fleche(x0, r0, x1, r1, -1, coul, o); };
   let secousse = 0; // le plus fort des coups de cette image (0 à 1)
+  const coup = { e: -1, son: null, chap: null, v: null }; // l'éclat le plus jeune de cette image (−1 : aucun) : coupe-sons.js
   /** Coup : un éclat part du contact, en x, au rayon r, du côté cote (comme fleche) ; e : son avance (0 → 1, sinon rien) ;
    *  gros : rayon à l'écran, en demi-largeurs de flèche ; force : l'image tremble d'autant ; libre : part de ce rayon où aucun
-   *  nom ne se pose (0 : pas de place gardée). */
-  function choc(x, r, cote, e, { gros = 22, fixe = false, force = 0.6, a = 1, libre = 0.18 } = {}) {
+   *  nom ne se pose (0 : pas de place gardée) ; son : son bruit (coupe-sons.js ; sans lui, celui du chapitre). */
+  function choc(x, r, cote, e, { gros = 22, fixe = false, force = 0.6, a = 1, libre = 0.18, son = null } = {}) {
+    if (e >= 0 && e < 1 && (coup.e < 0 || e < coup.e)) { coup.e = e; coup.son = son; }
     const { A, max } = S.eclats, uy = fixe ? tour.haut * Math.cos(tour.a) : _u.y, uz = fixe ? Math.sin(tour.a) : _u.z;
     if (libre) garder(x, cote * r * uy, cote * r * uz, (libre * gros * communs.uW.value) / prVu);
     if (!(e >= 0 && e < 1) || S.nE >= max) return;
@@ -645,10 +647,11 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     phase = (phase + Math.min(o.rpm / 60, TOURS_VUS) * o.dt * TAU) % TAU;
     S = o.vueT ? TETE : TROU;
     S.nF = S.nA = S.nE = nPlaces = secousse = 0; prVu = o.pr; echVu = o.ech;
+    coup.e = -1; coup.son = null; coup.chap = o.chap; coup.v = o.moment;
     tourneTete = false;
     if (o.vueT) envelopper();
     const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.moment) : null;
-    if (actif) {
+    if (actif || o.sonne) { // (aides masquées et son allumé : les coups sont cherchés, rien n'est montré)
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;
       orienter(repereVu);
@@ -660,6 +663,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         scenesTrou(o, (d * Math.tan((camera.fov * Math.PI) / 360) * Math.min(camera.aspect, 2.7)) / camera.zoom);
       }
     }
+    if (!actif) { S.nF = S.nA = S.nE = nPlaces = secousse = 0; tourneTete = false; }
     // projecteur : vue « Tête », les pièces dont on parle ; coupe, celles du chapitre ; « Pièces », celle qu'on nomme
     let poids = null;
     if (actif && o.vueT) {
@@ -700,5 +704,5 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     for (const Sc of [TROU, TETE]) if (Sc) for (const T of [Sc.fleches, Sc.anneaux, Sc.eclats]) { T.objet.geometry.dispose(); T.objet.material.dispose(); }
     variantes.clear(); lot.length = 0; nomDe.clear(); mailles.clear();
   }
-  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, get secousse() { return secousse; }, basse };
+  return { habiller, tete, envelopper, maj, apres, rects, montrer, liberer, get actif() { return actif; }, get secousse() { return secousse; }, coup, basse };
 }
