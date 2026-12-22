@@ -88,8 +88,11 @@ export function horsLigne({ toast, version = null, nouvelle = null }) {
     return reg;
   });
   enregistrer().catch(() => { if (!pret) dire('hl_echec'); });
-  // nouvelle version publiée : vérifiée aussi au retour du réseau et quand la page revient au premier plan
-  const verifier = () => sw.getRegistration().then((reg) => (reg ? reg.update() : enregistrer())).catch(() => {});
+  // nouvelle version publiée : vérifiée aussi au retour du réseau et quand la page revient au premier plan.
+  // Une première installation ratée efface l'enregistrement du simulateur : getRegistration rend alors celui du
+  // catalogue, dont la portée couvre aussi cette page. Le nôtre est à refaire, sinon la préparation ne reprend jamais.
+  const portee = new URL('./', location.href).href;
+  const verifier = () => sw.getRegistration().then((reg) => (reg?.scope === portee ? reg.update() : enregistrer())).catch(() => {});
   window.addEventListener('online', verifier);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') verifier(); });
 }
