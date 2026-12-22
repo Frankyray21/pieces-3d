@@ -4,13 +4,17 @@ import * as THREE from 'three';
 import * as S from '../../viewer/shapes.js';
 import { usureCubex } from '../../viewer/usure.js';
 import POMPE from '../pompe-bean-420/index.js';
+import { patiner } from '../_eau/patine.js';
+import { mat, withFinish } from '../../viewer/materials.js';
 import { IN } from '../_eau/outils.js';
 import { T, L, D, BARRE, PIED, MANCHON, BRIDE, FLOTTE, POSE_FLOTTE, POSE_POMPE, TROUS_POMPE, BOULONS_BARRES } from './cotes.js';
-import { plaque1, bout, traverse, barre, pied, manchon, bride, embase, corpsFlotte, boulonFlotte, capuchon, boulonBarre, boulonPompe } from './bac.js';
+import { NOIR_BAC, plaque1, bout, traverse, barre, pied, manchon, bride, embase, corpsFlotte, boulonFlotte, capuchon, boulonBarre, boulonPompe } from './bac.js';
 import { P03, geometrieCircuit } from './circuit.js';
 
 export * from './cotes.js';
 export { P03, geometrieCircuit };
+/** Gris de l'embase proposée, pour la distinguer du bac. */
+const GRIS = withFinish(mat('grey').clone(), 'paintSatin', { env: 1.5 }); GRIS.name = 'embase-gris'; GRIS.color.set(0x868b90); GRIS.userData.patine = { vernis: 0.25, usure: 0.8, grain: 0.04 };
 
 /** Flotte, dans la position de la vue du plan : cylindre selon X, bras à 45° au-dessus, capuchon vers +X. */
 export function P02(api) {
@@ -38,12 +42,16 @@ export function P01(api) {
   // Flotte : bras à l'horizontale, vis-à-vis du premier raccord de 1 po (position supposée).
   const b = FLOTTE.bras, f = S.at(S.group(api.sub('P02')), [0, 0, 0], [Math.PI / 4, 0, 0]);
   put('10', place(f, T + POSE_FLOTTE.bout + b.len - b.avant, MANCHON.y - b.x, POSE_FLOTTE.z - b.y), [-0.25, 0.5, 0.4]);
-  put('12', place(embase('grey')), [0, 0.52, 0]);
+  put('12', place(embase(GRIS)), [0, 0.52, 0]);
   for (const [x, z] of TROUS_POMPE) put('13', place(boulonPompe(x, z)), [0, 0.4, 0]);
-  put('11', place(S.group(api.sub('B01', { entrainement: true })), POSE_POMPE.x, POSE_POMPE.y, POSE_POMPE.z), [0, 1.05, 0]);
+  const pompe = S.group(api.sub('B01', { entrainement: true }));
+  put('11', place(pompe, POSE_POMPE.x, POSE_POMPE.y, POSE_POMPE.z), [0, 1.05, 0]);
   const c = api.part('14', api.sub('P03'), [0, 0, 0]);
   // Neuf et un peu sale : boue au pied du bac et des boyaux, poussière sur les dessus, gras à la pompe.
-  usureCubex(c.parent, { neuve: true, solY: -0.05, graisse: 0.2 });
+  // Les grandes tôles ont leur propre saleté (patine.js) ; le reste reçoit d'abord l'usure commune du site.
+  c.parent.children.forEach((o) => { let tole = false; o.traverse((q) => { tole ||= q.material === NOIR_BAC; }); if (!tole) usureCubex(o, { neuve: true, solY: -0.05, graisse: 0.12, reference: c.parent }); });
+  patiner(pompe, { pas: 0.005 }); // la pompe à sa maille, puis le reste
+  patiner(c.parent, { pas: 0.008, zone: new THREE.Box3(new THREE.Vector3(-0.62, 0, -0.5), new THREE.Vector3(0.6, 1.22, 0.5)) });
   return { view: { dir: [-0.75, 0.8, 1] } };
 }
 

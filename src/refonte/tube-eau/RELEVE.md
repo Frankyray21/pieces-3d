@@ -16,14 +16,20 @@ bride de vidange 3,6875 po.
   montage indicatif, dimensions choisies d'après la photo TIME et la figure 6 ;
 - teinte noire du bac : demande du client, pas une donnée du plan.
 
-**Contrôle** : une copie de `scripts/check-tube-eau.mjs` dirigée vers ce modèle donne 63 mesures conformes ; le script du
-dépôt vise encore `src/models/`. Masse calculée : bac 444,5 lb environ (cartouche 443,9), flotte 8,8 lb (cartouche 8,9).
+**Contrôle** : `node scripts/check-tube-eau.mjs` (63 mesures) et `node scripts/check-pompe-bean-420.mjs` (104) visent maintenant ce
+modèle, tout conforme. Masse calculée : bac 444,5 lb (cartouche 443,9), flotte 8,8 lb (cartouche 8,9).
 
-**Bouts LIBRE de l'audit des raccords, voulus** (P01 : 6 ; P03 seule : 7)
-- repère 7, pression : raccord rapide capuchonné au sol, le groupe hydraulique ne fait pas partie de l'équipement ;
-- repère 7, retour : même raison ;
-- repère 8, drain : même raison, vers le réservoir hydraulique ;
+**Ronde 2**
+- Drain (8) : sort vers l'arrière par-dessus le moteur, puis retombe en arc large (rayon d'au moins quinze rayons de boyau visé).
+- Retour de la soupape (12) : la photo TIME montre la soupape sans boyau et la figure 6 n'en montre pas non plus ; la section 4.4
+  demande seulement un retour au réservoir, jamais à l'aspiration. Le boyau descend donc au fond du bac et s'y couche, bout coupé
+  droit, à l'écart de la crépine. Tracé supposé, aucune pièce ajoutée.
+- Coins du haut soudés d'un bord à l'autre (plus de fente), cordons inégaux ; coulures sous le rebord, poussière au pied, crasse
+  aux joints : `src/refonte/_eau/patine.js`.
+
+**Bouts LIBRE de l'audit des raccords, voulus** (P01 : 5 ; P03 seule : 7)
+- repère 7, pression et retour ; repère 8, drain : raccords rapides capuchonnés au sol, le groupe hydraulique n'est pas compris ;
 - repère 16, refoulement : raccord rapide capuchonné au sol, la foreuse ne fait pas partie de l'équipement ;
 - repère 22, arrivée d'eau : raccord rapide capuchonné au sol, le réseau d'eau ne fait pas partie de l'équipement ;
-- repère 12, retour de la soupape : bout serti qui se déverse dans le bac, sans raccord à y visser ;
-- repère 22 au bac, dans P03 seulement : le demi-manchon qui le reçoit appartient à la page P01, où ce bout est correct.
+- P03 seulement : repère 12, qui repose sur le fond du bac (page P01), et repère 22 au bac, dont le demi-manchon est aussi en P01.
+- P01 compte le bout du repère 12 comme « ok » parce qu'il touche le fond : c'est un bout ouvert, sans raccord.

@@ -6,7 +6,10 @@ import { T, RI, L, D, PIED, HAUT, REBORD, TRAV, AJOUR, BARRE, MANCHON, BRIDE, FL
 
 /** Peinture noire (demande du client), satinée, assez claire pour lire plis et cordons. */
 export const NOIR = withFinish(mat('black').clone(), 'paintDark', { fine: 0.02, wave: 0.012, cs: 1.1, rough: 0.28, tint: 0.12, env: 2 });
-NOIR.name = 'tube-eau-noir'; NOIR.color.set(0x3b3d41); NOIR.roughness = 0.46; NOIR.clearcoat = 0.6; NOIR.clearcoatRoughness = 0.3;
+NOIR.name = 'tube-eau-noir'; NOIR.color.set(0x2f3135); NOIR.roughness = 0.46; NOIR.clearcoat = 1; NOIR.clearcoatRoughness = 0.2; NOIR.userData.patine = { vernis: 0.2, usure: 0.6, grain: 0.03 };
+/** Grandes tôles du bac : coulures sous le rebord, éclaboussures au pied. */
+export const NOIR_BAC = withFinish(NOIR.clone(), 'paintDark', { fine: 0.014, wave: 0.002, cs: 0.8, rough: 0.12, tint: 0.05, env: 2.4, large: 0.05, craie: 0.02, tache: 0.4 });
+NOIR_BAC.name = 'tube-eau-noir-tole'; NOIR_BAC.userData.patine = { vernis: 0.17, usure: 0.6, grain: 0.03, tole: 33.9375 * 0.0254 };
 
 const RE = RI + T; // rayon extérieur
 /** Contour d'une tôle pliée : ligne de sa face, épaisseur vers la gauche (g = 1) ou la droite (−1) du parcours. */
@@ -21,9 +24,23 @@ export function pliee(l, g = 1) {
   }
   return arrondi([...A, ...B.reverse()], 0, 5);
 }
+/** Cordon fait à la main : largeur, hauteur et pas des vagues inégaux, reprises d'arc tous les 15 à 25 cm. */
+function cordon(pts, l, matiere, graine) {
+  const o = S.weld(pts, l, matiere), g = o.geometry || o.children[0].geometry, p = g.attributes.position, R = 7, n = p.count / R;
+  const h = (k) => { const v = Math.sin(k * 127.1 + graine * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const lent = (i, pas) => { const a = Math.floor(i / pas), t = i / pas - a, u = t * t * (3 - 2 * t); return h(a + pas * 7) * (1 - u) + h(a + 1 + pas * 7) * u; };
+  let reprise = 60 + 40 * h(3), depuis = 0;
+  for (let i = 0; i < n; i++) {
+    const c = [0, 0, 0]; for (let j = 0; j < R - 1; j++) { c[0] += p.getX(i * R + j) / (R - 1); c[1] += p.getY(i * R + j) / (R - 1); c[2] += p.getZ(i * R + j) / (R - 1); }
+    if (depuis++ > reprise) { depuis = 0; reprise = 55 + 60 * h(i); }
+    const k = (0.86 + 0.26 * lent(i, 9) + 0.12 * (h(i) - 0.5)) * (depuis < 3 && i > 3 && i < n - 3 ? 1.2 : 1);
+    for (let j = 0; j < R; j++) { const q = i * R + j; p.setXYZ(q, c[0] + (p.getX(q) - c[0]) * k, c[1] + (p.getY(q) - c[1]) * k, c[2] + (p.getZ(q) - c[2]) * k); }
+  }
+  g.computeVertexNormals(); return o;
+}
 /** Cordon de soudure (hors cotes et hors masse) : lignes brisées en pouces, largeur 3/16 po. */
 export function cordons(lignes, matiere = NOIR, w = 0.2) {
-  const m = S.merged(lignes.map((l) => S.weld(l.map((p) => po(...p)), w * 0.0254)), matiere);
+  const m = S.merged(lignes.map((l, i) => cordon(l.map((p) => po(...p)), w * 0.0254, matiere, i)), matiere);
   m.userData.soudure = true; m.userData.noEdges = true; return m;
 }
 const rond = (R, axe, c, n = 26) => Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * 2 * Math.PI, u = R * Math.cos(a), v = R * Math.sin(a); return axe === 'x' ? [c[0], c[1] + u, c[2] + v] : [c[0] + u, c[1] + v, c[2]]; });
@@ -32,20 +49,21 @@ const Y0 = PIED.h, H = HAUT;
 /** Plaque 1 : fond et grandes faces d'un seul pli, rebords repliés. */
 export function plaque1() {
   const w = REBORD.w, h = H - REBORD.h;
-  return piece(NOIR, C(pliee([[w, h], [w, H], [0, H], [0, Y0], [D, Y0], [D, H], [D - w, H], [D - w, h]]), T, L - T, { axe: 'x', r: 0.018, seg: 1 }));
+  return piece(NOIR_BAC, C(pliee([[w, h], [w, H], [0, H], [0, Y0], [D, Y0], [D, H], [D - w, H], [D - w, h]]), T, L - T, { axe: 'x', r: 0.018, seg: 1 }));
 }
 /** Bout (plaques 2 et 3) : panneau à oreilles, rebord plié entre les retombées de la plaque 1. x : face extérieure ; s : vers l'intérieur. */
 export function bout(s, trous) {
   const x0 = s > 0 ? 0 : L, w = REBORD.w, X = (a, b) => (s > 0 ? [a, b] : [L - b, L - a]), g = [];
   const yp = H - 0.6, pan = arrondi([[T, Y0 + T, RI], [D - T, Y0 + T, RI], [D - T, H - T, RI], [D - w + 0.02, H - T], [D - w + 0.02, yp], [w - 0.02, yp], [w - 0.02, H - T], [T, H - T, RI]]);
   g.push(C(pan, ...X(0, T), { axe: 'x', trous, r: 0 }));
-  g.push(C(pliee([[x0, yp], [x0, H], [x0 + s * w, H], [x0 + s * w, H - REBORD.h]], -s), w, D - w, { r: 0 }));
-  const xc = x0 + s * 0.1, xi = x0 + s * (T + 0.04), e = 0.1, i = T + 0.06;
+  g.push(C(pliee([[x0, yp - 0.012], [x0, H], [x0 + s * w, H], [x0 + s * w, H - REBORD.h]], -s), w, D - w, { r: 0 }));
+  const xc = x0 + s * 0.07, xi = x0 + s * (T + 0.04), e = 0.07, i = T + 0.06;
   // Joint d'angle ouvert avec la plaque 1, soudé des deux côtés ; retombées soudées bout à bout.
   const lignes = [[[xc, H - 0.35, e], [xc, Y0 + 0.4, e], [xc, Y0 + e, 0.4], [xc, Y0 + e, D - 0.4], [xc, Y0 + 0.4, D - e], [xc, H - 0.35, D - e]],
     [[xi, H - 1.4, i], [xi, Y0 + i + 0.1, i], [xi, Y0 + i, i + 0.1], [xi, Y0 + i, D - i - 0.1], [xi, Y0 + i + 0.1, D - i], [xi, H - 1.4, D - i]]];
-  for (const z of [w, D - w]) lignes.push([[x0 + s * 0.3, H - 0.03, z], [x0 + s * (w - 0.3), H - 0.03, z]], [[x0 + s * (w - 0.02), H - 0.25, z], [x0 + s * (w - 0.02), H - REBORD.h, z]]);
-  return S.group(piece(NOIR, g), cordons(lignes));
+  // Coins du haut : joint rempli d'un bord à l'autre, tournant avec le pli du rebord.
+  const coins = [w, D - w].map((z) => [[x0 + s * 0.02, H - 0.42, z], [x0 + s * 0.1, H - 0.16, z], [x0 + s * 0.3, H - 0.1, z], [x0 + s * (w - 0.32), H - 0.1, z], [x0 + s * (w - 0.1), H - 0.2, z], [x0 + s * (w - 0.07), H - REBORD.h, z]]);
+  return S.group(piece(NOIR_BAC, g), cordons(lignes, NOIR, 0.32), cordons(coins, NOIR, 0.32));
 }
 /** Traverse 4 : oméga ouvert vers le haut, fond ajouré, flancs prolongés en pattes sous les rebords. */
 export function traverse() {
@@ -79,7 +97,7 @@ export function barre(z) {
 export function pied(x) {
   const c = [];
   for (const [xx, s] of [[x, -1], [x + PIED.w, 1]]) c.push([[xx + s * 0.05, Y0 - 0.05, 0.1], [xx + s * 0.05, Y0 - 0.05, D - 0.1]]);
-  return S.group(piece(NOIR, C(pliee([[x, Y0], [x, 0], [x + PIED.w, 0], [x + PIED.w, Y0]], 1), 0, D, { r: 0.018, seg: 1 })), cordons(c));
+  return S.group(piece(NOIR_BAC, C(pliee([[x, Y0], [x, 0], [x + PIED.w, 0], [x + PIED.w, Y0]], 1), 0, D, { r: 0.018, seg: 1 })), cordons(c));
 }
 /** Demi-manchon inox 1 po NPT femelle, soudé au bout gauche. */
 export function manchon(z) {

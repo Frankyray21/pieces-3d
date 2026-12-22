@@ -10,9 +10,9 @@
 // Usage : node scripts/check-pompe-bean-420.mjs
 import * as THREE from 'three';
 import { buildProcedural } from '../src/viewer/assembly.js';
-import builders, { COTE, RELEVE, DENTURE } from '../src/models/pompe-bean-420/index.js';
-import bac, { POSE_POMPE, EMBASE, TROUS_POMPE, D, L, PIED, T as TOLE, TRAV, geometrieCircuit } from '../src/models/tube-eau/index.js';
-import { PALIER } from '../src/models/pompe-bean-420/index.js';
+import builders, { COTE, RELEVE, DENTURE } from '../src/refonte/pompe-bean-420/index.js';
+import bac, { POSE_POMPE, EMBASE, TROUS_POMPE, D, L, PIED, T as TOLE, TRAV, geometrieCircuit } from '../src/refonte/tube-eau/index.js';
+import { PALIER } from '../src/refonte/pompe-bean-420/index.js';
 
 const IN = 0.0254;
 const meca = buildProcedural(builders, 'P02');

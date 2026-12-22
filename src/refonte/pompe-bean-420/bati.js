@@ -29,8 +29,6 @@ export function bati() {
     g.push(deformer(C(av, ...z(-0.42, 0), { trous: [[8.6, 7.03, 0.15]], r: 0.09 }), (v) => { v.z += s * tz(v.x); }));
     // Patte avant (4,3 à 5,9 po, effilée).
     g.push(C(arrondi([[4.02, 3.3], [4.28, 0, 0.08], [5.91, 0, 0.08], [6.62, 2.62, 0.45], [7.4, 2.95], [7.4, 3.3]]), ...z(3.58, 5.02), { r: 0.1 }));
-    // Côtés pleins du berceau, sous les bouts de la plaque de visite.
-    g.push(C(rect(4.8, 5.95, 5.6, 7.38), ...z(3.9, 4.75), { r: 0.02, seg: 1 }));
     // Pattes arrière sous la bride.
     g.push(C(arrondi([[16.87, 0], [18.33, 0], [18.33, 1.1], [15.9, 1.1]], 0.06), ...z(3.36, 5.2), { r: 0.08 }));
   }
@@ -43,7 +41,9 @@ export function bati() {
   g.push(C(lat(4.8, 3.12, 7.28, 0.05), 4.34, 4.9, { axe: 'x', trous: trous(1.13), r: 0.03, seg: 1 }));
   g.push(C(lat(4.95, 3.1, 6.97, 0.05), 5.85, 6.92, { axe: 'x', trous: trous(1.0), r: 0.04, seg: 1 }));
   // Plancher haut en creux entre les murets (deux niveaux, coupe 2B), fond.
-  g.push(C(arrondi([[5.85, 7.4, 0.05], [6.08, 7.4, 0.05], [6.13, 6.98, 0.12], [7.55, 6.98, 0.1], [7.75, 6.84, 0.1], [9.95, 6.84], [9.95, 6.45], [5.85, 6.6]]), -4.95, 4.95, { r: 0.02, seg: 1 }));
+  // Cadre du berceau, d'une seule coulée autour de son ouverture (figure 2A), en pente comme les murets ; la plaque le couvre.
+  g.push(deformer(C(rect(3.99, 5.99, -4.72, 4.72), 6.7, 7.3, { axe: 'y', trous: [rect(4.6, 5.55, -3.7, 3.7, 0.15)], r: 0.035, seg: 2 }), (v) => { v.y += 0.045 * (v.x - 3.99); }));
+  g.push(C(arrondi([[5.9, 6.99], [7.55, 6.98, 0.1], [7.75, 6.84, 0.1], [9.95, 6.84], [9.95, 6.45], [5.9, 6.6]]), -4.95, 4.95, { r: 0.02, seg: 1 }));
   g.push(C(arrondi([[4.4, 3.02], [7.1, 2.88], [14.4, 2.58], [14.4, 2.85], [7.1, 3.2], [4.4, 3.3]]), -4.8, 4.8, { r: 0.02, seg: 1 }));
   // Congés au pied des murets et de la paroi avant du carter.
   const conge = (n = 5) => [[0, 0], ...Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI / 2; return [0.28 * (1 - Math.sin(a)), 0.28 * (1 - Math.cos(a))]; })];
