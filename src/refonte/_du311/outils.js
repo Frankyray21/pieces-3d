@@ -33,6 +33,8 @@ export const M = {
   caoutchouc: 'rubber', plastique: 'plastic', moteurBleu: 'blue', grisElec: 'grey', blanc: 'white',
   /** Fonte peinte du même rouge, plus mate et grenue que la tôle. */
   get fonteR() { return matiere('fonteRougeDU', { color: 0xc23c1c, metalness: 0, roughness: 0.62, clearcoat: 0.22, clearcoatRoughness: 0.45 }, 'paint', { fine: 0.07, wave: 0.015 }); },
+  /** Fût de vérin : tube étiré, peinture tendue et brillante, un ton plus clair que la tôle poudreuse du châssis. */
+  get fut() { return matiere('futRougeDU', { color: 0xdd4f22, metalness: 0, roughness: 0.3, clearcoat: 0.75, clearcoatRoughness: 0.18 }, 'paint', { fine: 0.02, wave: 0.03 }); },
   /** Patins et maillons de chenille : acier trempé bruni, poli aux arêtes. */
   get chenille() { return matiere('acierChenille', { color: 0x6b6056, metalness: 0.75, roughness: 0.52 }, 'cast', { fine: 0.06, tint: 0.16 }); },
   /** Barres de guidage rectifiées ; plaques d'usure en polymère. */

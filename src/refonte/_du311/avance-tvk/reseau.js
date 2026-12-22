@@ -240,7 +240,7 @@ export function boyau(l, t = toutes(), { e = false, calculer = false } = {}) {
   pts = DATA.points[l.id]; if (!pts) throw new Error(`Trajet à calculer (calculer.mjs) : ${l.id}`);
   const q = []; for (let i = 0; i < pts.length; i += 3) q.push(new THREE.Vector3(pts[i], pts[i + 1], pts[i + 2])); q[0] = a.p; q[q.length - 1] = b.p;
   const L1 = q.reduce((s, p, i) => (i ? s + p.distanceTo(q[i - 1]) : 0), 0), m = e ? gaine(q, r, 'hose', { radial: r > 0.02 ? 9 : 6, pas: Math.max(3.4, L1 / (r * 40)) }) : gaine(q, r, 'hose', { radial: r > 0.0125 ? 12 : 9 });
-  return { g: G(m, a.objet, b.objet) };
+  m.userData.boyau = l.id; return { g: G(m, a.objet, b.objet) }; // boyau : identifiant, pour chassis-tvk/polir.mjs
 }
 /** Axe d'un boyau, tiré des données (contacts.mjs). */
 export const axe = (l, t = toutes()) => { const P = DATA.points[l.id], p = [t[l.a].p.clone()]; for (let i = 0; i < P.length; i += 3) p.push(new THREE.Vector3(P[i], P[i + 1], P[i + 2])); p.push(t[l.b].p.clone()); return { p }; };

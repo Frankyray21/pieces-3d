@@ -54,9 +54,9 @@ const H = new Float32Array(N).fill(9); // distance au boyau déjà posé le plus
 const HIST = new Float32Array(N);
 const cout = (c, r) => {
   const d = (DEDANS[c] ? -D[c] : D[c]) - r, h = H[c] - r, x = cx(c), y = cy(c), z = cz(c); let w = 1 + HIST[c];
-  if (d < 0.003) w += d < -0.6 * r ? 160 : 45; else if (d < 0.009) w += 9; else if (d < 0.018) w += 1.5; else if (D[c] > 0.035 + r) w += Math.min(3.2, 0.4 + (D[c] - 0.035 - r) * 32);
+  if (d < 0.003) w += d < -0.6 * r ? 160 : 45; else if (d < 0.009) w += 9; else if (d < 0.018) w += 1.5; else if (D[c] > 0.035 + r) w += Math.min(9, 0.4 + (D[c] - 0.035 - r) * 60); // un boyau va couché sur la tôle, pas en l'air
   if (h < 0.001) w += h < -0.5 * r ? 70 : 22; else if (h < 0.03) w = Math.max(0.6, w * 0.6);
-  if (Math.abs(z) > 0.9) w += 4; if (y < 0.22) w += 6; if (y > 1.95) w += 2; if (dans(x, y, z, CHENILLES[0]) || dans(x, y, z, CHENILLES[1])) w += 90;
+  if (Math.abs(z) > 0.88) w += 14; if (y < 0.22) w += 6; if (y > 1.55) w += Math.min(8, (y - 1.55) * 16); if (dans(x, y, z, CHENILLES[0]) || dans(x, y, z, CHENILLES[1])) w += 90;
   return w;
 };
 // --------------------------------------------------------------- départs : droit, ou coude vers un axe
@@ -78,7 +78,7 @@ function chemin(DA, DB, r) {
   G.fill(1e9); FAIT.fill(0); const hk = [], hv = []; let nb = 0;
   const pousser = (c, k) => { let i = nb++; while (i) { const p = (i - 1) >> 1; if (hk[p] <= k) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; } hk[i] = k; hv[i] = c; };
   const tirer = () => { const v = hv[0], k = hk[--nb], c = hv[nb]; let i = 0; for (;;) { let s = 2 * i + 1; if (s >= nb) break; if (s + 1 < nb && hk[s + 1] < hk[s]) s++; if (hk[s] >= k) break; hk[i] = hk[s]; hv[i] = hv[s]; i = s; } hk[i] = k; hv[i] = c; return v; };
-  const but = DB[0].a, heur = (c) => Math.max(0, Math.hypot(cx(c) - but.x, cy(c) - but.y, cz(c) - but.z) - 0.15) * 2.2, fins = new Map(); let best = 1e9, bf = null;
+  const but = DB[0].a, heur = (c) => Math.max(0, Math.hypot(cx(c) - but.x, cy(c) - but.y, cz(c) - but.z) - 0.15) * 1.3, fins = new Map(); let best = 1e9, bf = null;
   DA.forEach((d) => { if (d.w < G[d.c]) { G[d.c] = d.w; DE[d.c] = -1; d.src = true; pousser(d.c, d.w + heur(d.c)); } }); DB.forEach((d) => { const e = fins.get(d.c); if (!e || d.w < e.w) fins.set(d.c, d); });
   while (nb) {
     const k0 = hk[0], c = tirer(); if (FAIT[c]) continue; if (k0 >= best) break; FAIT[c] = 1; const e = fins.get(c); if (e && G[c] + e.w < best) { best = G[c] + e.w; bf = e; }

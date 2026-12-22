@@ -16,11 +16,11 @@ export const trousPlaque = (T) => [-1, 1].flatMap((s) => Array.from({ length: 7 
 /** Tube extérieur, couvercle, plaque, goussets, bossage du capteur. */
 export function fut(T, { capteur = false, ens = false, g1 = 0.337, g2 = 0.337, lisse = 0.0575 } = {}) {
   const R = M.rouge, B = T - LT, seg = ens ? 24 : 56, o = [];
-  o.push(tourne([[lisse, B], [RT - 0.002, B], [RT, B + 0.002], [RT, T - 0.0015], [RT - 0.0015, T], [RT - EPT, T], [RT - EPT, T - 0.045]], R, 'y', undefined, seg));
+  o.push(tourne([[lisse, B], [RT - 0.002, B], [RT, B + 0.002], [RT, T - 0.0015], [RT - 0.0015, T], [RT - EPT, T], [RT - EPT, T - 0.045]], M.fut, 'y', undefined, seg));
   if (!ens) o.push(tourne([[RT - EPT, T - 0.045], [RT - EPT, B + 0.13], [lisse, B + 0.12], [lisse, B]], M.acier, 'y', undefined, seg));
   // Couvercle emmanché, dépasse du tube
-  o.push(tourne([[0.058, T - 0.007], [0.058, T + DEC - 0.0015], [0.0565, T + DEC], [0.0275, T + DEC], [0.0265, T + DEC - 0.001], [0.0265, T - 0.007]], R, 'y', undefined, seg));
-  o.push(S.torus(0.059, 0.0016, R, { axis: 'y', pos: [0, T + 0.0006, 0] }));
+  o.push(tourne([[0.058, T - 0.007], [0.058, T + DEC - 0.0015], [0.0565, T + DEC], [0.0275, T + DEC], [0.0265, T + DEC - 0.001], [0.0265, T - 0.007]], M.fut, 'y', undefined, seg));
+  o.push(S.torus(0.059, 0.0016, M.fut, { axis: 'y', pos: [0, T + 0.0006, 0] }));
   // Plaque : coins vifs cassés, quatorze trous, deux boutonnières de soudure
   const y1 = T + 0.072, y0 = y1 - HP, ob = (a, b) => rr(0.019, a - b, 0.0092, 6, 0, (a + b) / 2);
   o.push(tz(conge([[-LP / 2, y0], [LP / 2, y0], [LP / 2, y1], [-LP / 2, y1]], 0.003, 2), 0.0095, R, { z: -FIX + 0.00475, bevel: ens ? 0 : 0.0008, trous: [...(ens ? [] : trousPlaque(T).map(([x, y]) => [x, y, 0.0087])), ob(T + 0.037, T - 0.125), ob(T - 0.157, T - 0.319)] }));

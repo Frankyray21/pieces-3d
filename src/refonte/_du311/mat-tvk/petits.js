@@ -1,6 +1,6 @@
 // Sous-ensembles du mât : stingers P164, supports P118 P120 P122, blocs P042 P148 P150 P152, transducteur P040, cloison de la boucle P046,
 // graissage P048, arrêt d'urgence P154, boucle P156, raccords rapides P160 P162 (et P096 P390 de la version à roues).
-import { THREE, G, T, P, V, PI, rad, fondre, bague, disque, tx, ty, tz, rr, arc, conge, pliage,  soud, tuyau, torique, visDir, texte, imprime, circlip } from '../outils.js';
+import { THREE, G, T, P, V, PI, rad, fondre, bague, disque, tx, ty, tz, rr, arc, conge, pliage,  soud, tuyau, torique, visDir, texte, imprime, circlip, M } from '../outils.js';
 import { prise } from '../../_commun/raccords.js';
 import { S, bloc, alleger, D, MAT, ori, male, hexa, droit, coude, cloison, cloison90, capuchon, ecrouT, collier4, ecrousCollier, LC, boulon, ecrou, rondelle, cable, antifouet, droit32, L32, poseur, avance } from './commun.js';
 
@@ -12,13 +12,13 @@ const cercle = (cx, cy, r, n = 32) => arc(cx, cy, r, 0, 360, n).slice(0, -1);
 export const HS = 1.379;
 export function P164(api, { ensemble: e = false } = {}) {
   alleger(e); const p = poseur(api), n = e ? 24 : 48, Rt = 0.0508, Re = 0.0381, prises = {};
-  const c = [S.lathe([[0, -0.0715], [0.0493, -0.0715], [Rt, -0.069], [Rt, 0.069], [0.0493, 0.0715], [0, 0.0715]], R, { seg: n })];
+  const c = [S.lathe([[0, -0.0715], [0.0493, -0.0715], [Rt, -0.069], [Rt, 0.069], [0.0493, 0.0715], [0, 0.0715]], M.fut, { seg: n })];
   for (const s of [-1, 1]) {
     const Y = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)];
-    c.push(bague(Rt - 0.001, 0.0445, ...Y(0.0715, 0.0775), R, 'y', [0, 0, 0], n), bague(Rt, 0.0445, ...Y(0.0775, HS - 0.105), R, 'y', [0, 0, 0], n));
-    c.push(bague(0.0562, Rt - 0.0005, ...Y(1.131, 1.1437), R, 'y', [0, 0, 0], n));                       // bagues d'appui des supports
-    if (!e) for (const y of [0.0745, 1.1305, 1.1442]) c.push(S.weldRing(0.0512, 0.004, R, { pos: [0, s * y, 0] }));
-    c.push(S.lathe([[0.012, 0.04], [0.014, 0.05], [0.014, 0.0655], [0.013, 0.067], [0.0075, 0.067], [0.0075, 0.058], [0, 0.058]], R, { axis: 'z', seg: 20, pos: [0, s * (HS - 0.15), 0] }), S.cyl(0.0074, 0.0006, 'black', { axis: 'z', seg: 16, pos: [0, s * (HS - 0.15), 0.0586] }));
+    c.push(bague(Rt - 0.001, 0.0445, ...Y(0.0715, 0.0775), M.fut, 'y', [0, 0, 0], n), bague(Rt, 0.0445, ...Y(0.0775, HS - 0.105), M.fut, 'y', [0, 0, 0], n));
+    c.push(bague(0.0562, Rt - 0.0005, ...Y(1.131, 1.1437), M.fut, 'y', [0, 0, 0], n));                       // bagues d'appui des supports
+    if (!e) for (const y of [0.0745, 1.1305, 1.1442]) c.push(S.weldRing(0.0512, 0.004, M.fut, { pos: [0, s * y, 0] }));
+    c.push(S.lathe([[0.012, 0.04], [0.014, 0.05], [0.014, 0.0655], [0.013, 0.067], [0.0075, 0.067], [0.0075, 0.058], [0, 0.058]], M.fut, { axis: 'z', seg: 20, pos: [0, s * (HS - 0.15), 0] }), S.cyl(0.0074, 0.0006, 'black', { axis: 'z', seg: 16, pos: [0, s * (HS - 0.15), 0.0586] }));
     prises[s > 0 ? 'teteHaut' : 'teteBas'] = prise([0, s * (HS - 0.15), 0.067], [0, 0, 1]);
     // méplat usiné et orifice du fond, face +Z du bloc
     c.push(bloc(-0.024, 0.024, ...Y(0.004, 0.066), 0.0435, 0.0462, 'steel', 0.0006));
@@ -29,7 +29,7 @@ export function P164(api, { ensemble: e = false } = {}) {
   [1, -1].forEach((s, i) => {
     const Y = (a, b) => [Math.min(s * a, s * b), Math.max(s * a, s * b)], yi = e ? HS - 0.06 : 0.11;
     p('5', [T(S.cyl(Re, HS + 0.064 - yi, 'chrome', { seg: n }), [0, (s * (HS + 0.064 + yi)) / 2, 0]), ...[-1, 1].map((k) => bloc(k * 0.0318, k * 0.0384, ...Y(HS + 0.028, HS + 0.055), -0.021, 0.021, 'steel', 0.0008))], [0, s * 1.0, 0], i);
-    const t = [bague(0.0584, 0.0383, ...Y(HS - 0.11, HS), R, 'y', [0, 0, 0], n), bague(0.0445, 0.0381, ...Y(HS, HS + 0.0025), 'rubber', 'y', [0, 0, 0], n)];
+    const t = [bague(0.0584, 0.0383, ...Y(HS - 0.11, HS), M.fut, 'y', [0, 0, 0], n), bague(0.0445, 0.0381, ...Y(HS, HS + 0.0025), 'rubber', 'y', [0, 0, 0], n)];
     if (!e) for (const y of [0.021, 0.048]) t.push(S.cyl(0.0032, 0.001, 'black', { axis: 'z', seg: 12, pos: [0, s * (HS - 0.11 + y), 0.0583] }));
     p('7', t, [0, s * 0.42, 0], i);
     if (!e) p('3', T(S.cyl(0.0031, 0.008, 'black', { axis: 'z', seg: 10 }), [0, s * (HS - 0.089), 0.0545]), [0, s * 0.42, 0.08], i);
@@ -61,15 +61,15 @@ export function support(type) {
     // bras découpé et sa demi-coquille ; le chapeau est l'autre moitié
     const bras = [[0.0944, 0.0004], [0.0944, -0.037], [0.054, -0.105, 0.02], [0.044, -0.138, 0.02], [0.044, -(ZP - 0.0254)], [-0.044, -(ZP - 0.0254)], [-0.044, -0.138, 0.02], [-0.054, -0.105, 0.02], [-0.0944, -0.037], [-0.0944, 0.0004]];
     const demi = (s) => arc(0, 0, al, s > 0 ? 180 : 360, s > 0 ? 0 : 180, n / 2).map(([x, z]) => [x, z]);
-    o.push(ty([...conge(bras, 0, 4), ...arc(0, 0, al, 180, 360, n / 2).map(([x, z]) => [x, z + 0.0004])], eb, R, { y: -eb / 2, bevel: b, trous: e ? [] : [[0, -0.082, 0.0128], ...[-1, 1].flatMap((s) => [[s * 0.057, -0.075, 0.0042], [s * 0.066, -0.097 + 0.02, 0.0042]].slice(0, 1)), [-0.045, -0.097, 0.0042], [0.045, -0.097, 0.0042]] }));
-    o.push(ty([[-0.0944, 0.0016], [-0.0944, 0.0775], [0.0944, 0.0775], [0.0944, 0.0016], ...arc(0, 0, al, 0, 180, n / 2).map(([x, z]) => [x, z + 0.0016])], eb, R, { y: -eb / 2, bevel: b }));
+    o.push(ty([...conge(bras, 0, 4), ...arc(0, 0, al, 180, 360, n / 2).map(([x, z]) => [x, z + 0.0004])], eb, M.fonteR, { y: -eb / 2, bevel: b, trous: e ? [] : [[0, -0.082, 0.0128], ...[-1, 1].flatMap((s) => [[s * 0.057, -0.075, 0.0042], [s * 0.066, -0.097 + 0.02, 0.0042]].slice(0, 1)), [-0.045, -0.097, 0.0042], [0.045, -0.097, 0.0042]] }));
+    o.push(ty([[-0.0944, 0.0016], [-0.0944, 0.0775], [0.0944, 0.0775], [0.0944, 0.0016], ...arc(0, 0, al, 0, 180, n / 2).map(([x, z]) => [x, z + 0.0016])], eb, M.fonteR, { y: -eb / 2, bevel: b }));
     // platine, nervure et cordons
     const zp = -(ZP - 0.0127);
-    o.push(tz(conge([[-0.048, pl.haut - pl.h], [0.048, pl.haut - pl.h], [0.048, pl.haut, 0.008], [-0.048, pl.haut, 0.008]], 0, 3), 0.0254, R, { z: zp, bevel: b }));
-    o.push(tx([[-0.106, 0], [-(ZP - 0.0254), 0], [-(ZP - 0.0254), pl.haut - 0.012], [-0.106, 0.008]], 0.019, R, { x: 0, bevel: e ? 0 : 0.001 }));
+    o.push(tz(conge([[-0.048, pl.haut - pl.h], [0.048, pl.haut - pl.h], [0.048, pl.haut, 0.008], [-0.048, pl.haut, 0.008]], 0, 3), 0.0254, M.fonteR, { z: zp, bevel: b }));
+    o.push(tx([[-0.106, 0], [-(ZP - 0.0254), 0], [-(ZP - 0.0254), pl.haut - 0.012], [-0.106, 0.008]], 0.019, M.fonteR, { x: 0, bevel: e ? 0 : 0.001 }));
     if (!e) o.push(soud([[-0.044, 0.002, -(ZP - 0.0264)], [0.044, 0.002, -(ZP - 0.0264)]], 0.01), soud([[0.045, 0, -(ZP - 0.0264)], [0.045, -eb, -(ZP - 0.0264)]], 0.01), soud([[-0.045, 0, -(ZP - 0.0264)], [-0.045, -eb, -(ZP - 0.0264)]], 0.01), soud([[0.0105, 0.001, -0.11], [0.0105, 0.001, -0.25]], 0.007), soud([[-0.0105, 0.001, -0.11], [-0.0105, 0.001, -0.25]], 0.007));
-    if (oreille) o.push(ty([[0.088, -0.02], [0.1, -0.02], [0.13, -0.075], ...arc(0.124, -0.043, 0.032, -80, 85, 12), [0.088, 0.02]], 0.027, R, { y: -0.0375, bevel: b, trous: [[0.124, -0.043, 0.013]] }));
-    if (!court && !e) o.push(tx([[-0.15, -eb], [-(ZP - 0.0254), -eb], [-(ZP - 0.0254), pl.haut - pl.h + 0.01]], 0.019, R, { x: 0 }));
+    if (oreille) o.push(ty([[0.088, -0.02], [0.1, -0.02], [0.13, -0.075], ...arc(0.124, -0.043, 0.032, -80, 85, 12), [0.088, 0.02]], 0.027, M.fonteR, { y: -0.0375, bevel: b, trous: [[0.124, -0.043, 0.013]] }));
+    if (!court && !e) o.push(tx([[-0.15, -eb], [-(ZP - 0.0254), -eb], [-(ZP - 0.0254), pl.haut - pl.h + 0.01]], 0.019, M.fonteR, { x: 0 }));
     p('1', o, [0, 0, 0]);
     let k = 0; const v = [];
     for (const x of [-0.034, 0.034]) for (const y of court ? pl.b : pl.b) v.push([x, y, -(ZP - 0.0254)]);
