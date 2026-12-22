@@ -866,7 +866,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!chargementPieces) {
       chargementPieces = import('./tete-carottier.js').then(async (mod) => {
         if (detruit) return;
-        const C = mod.piecesCoupe({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.9 });
+        const C = mod.piecesCoupe({ serie, qualite: qualite?.niveau === 'basse' ? 0.55 : 0.79 });
         // une pièce : agrandie (diamètres), matières propres (sens des hachures alterné d'une pièce à l'autre), coupée ;
         // creux : relief du creux (relief-coupe.js) des pièces creuses autour de l'axe du trou (raccords, couronne,
         // alésoir, boîtier d'arrache-carotte), comme les tubes simples qu'elles remplacent : occlusion du ciel, et ombre
