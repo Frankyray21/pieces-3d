@@ -445,7 +445,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     _pe.copy(_q).addScaledVector(_t, 0.07); // bout de l'embout serti : départ du boyau
     _g.copy(GUIDE_EAU).applyMatrix4(mMat).applyMatrix4(machine.matrix);
     _ax.set(1, 0, 0).transformDirection(mMat).transformDirection(machine.matrix); // vers l'avant, le long du mât
-    const derriere = _dr.subVectors(_pe, _g).dot(_ax) < 0 ? 1 : 0; // émerillon derrière le guide : boyau droit
+    // émerillon derrière le guide : boyau droit (en 25 cm de course : d'un coup, toute la hose sautait de 24 cm)
+    const derriere = 1 - lisse(_dr.subVectors(_pe, _g).dot(_ax) / 0.25);
     const w = Math.max(enleve, derriere);
     eauBoyau.droit = w;
     _gi.lerpVectors(_g, _pe, w);
@@ -558,7 +559,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // elles prennent la place des formes simples. Vraies couleurs du catalogue, éclairées par la scène (pas de lumière
   // ajoutée). Cliquets de l'overshot rognés au diamètre de l'alésage des tiges (ils sont dessinés plus larges dans le
   // catalogue, comme le note tete-carottier.js) : ils ne traversent pas la tige quand il y descend.
-  const catalogue = { tetes: null, ov: null, replie: [false, false] };
+  const catalogue = { tetes: null, ov: null, replie: [0, 0] };
   const tache = (f) => new Promise((ok) => {
     const lancer = () => { try { ok(f()); } catch (err) { ok(null); console.warn('Pièces du catalogue (tube intérieur) :', err); } };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(lancer, { timeout: 3000 }); else setTimeout(lancer, 200);
@@ -627,14 +628,16 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     overshot.add(C.overshot.groupe);
     catalogue.tetes = C.tetes;
     catalogue.ov = C.overshot;
-    catalogue.replie = [false, false];
+    catalogue.replie = [0, 0];
   }
   /** Tête du catalogue du tube i : lance tirée et verrous repliés (tenue par l'overshot), ou verrous ouverts. */
   function poserTete(i, replie) {
     if (!catalogue.tetes || catalogue.replie[i] === replie) return;
     catalogue.replie[i] = replie;
-    catalogue.tetes[i].poser(replie ? { replie: 1 } : {});
+    catalogue.tetes[i].poser({ replie });
   }
+  /** Part des verrous repliés (0 → 1) : ils se replient et se rouvrent en un quart de seconde, pas d'un coup (valeur d'aspect). */
+  const verrousReplies = (T) => (e.etape === 4 ? Math.max(0, Math.min(1, (T - RC.acc) / 0.25, (RC.man - T) / 0.25)) : 0);
   // Repères le long de l'axe des tiges (x du repère du mât) : collet, câble posé sur le col du diabolo, overshot pendu
   // au bout du câble devant le diabolo, lance du tube quand l'overshot arrive au diabolo.
   const X_COLLET = ROD.x0 + COLLET.distanceTo(a0);
@@ -974,8 +977,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     // attend sur la table (celui qui a été vidé au cycle précédent)
     tubeVide.visible = false;
     // tête du tube plein tenue par l'overshot : lance tirée, verrous repliés ; sinon (et tube vide) verrous ouverts
-    poserTete(0, e.etape === 4 && T >= RC.acc && T < RC.man);
-    poserTete(1, false);
+    poserTete(0, verrousReplies(T));
+    poserTete(1, 0);
     if (e.etape !== 4) {
       tubePlein.visible = true;
       recupVu.tube = tubePlein;

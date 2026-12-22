@@ -203,7 +203,7 @@ export function creerRecupDR(ctx) {
   gAv.add(cable.objet); // (poulies sur le mât avancé ; le treuil, lui, reste sur l'assise : voir « fixe »)
 
   // Pièces du catalogue (têtes NQ des deux tubes, overshot NQ) : chargées après l'apparition de la scène, comme à la STM
-  const catalogue = { tetes: null, ov: null, replie: [false, false] };
+  const catalogue = { tetes: null, ov: null, replie: [0, 0] };
   const tache = (f) => new Promise((ok) => {
     const lancer = () => { try { ok(f()); } catch (err) { ok(null); console.warn('Pièces du catalogue (tube intérieur NQ) :', err); } };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(lancer, { timeout: 3000 }); else setTimeout(lancer, 200);
@@ -267,13 +267,15 @@ export function creerRecupDR(ctx) {
     overshot.add(C.overshot.groupe);
     catalogue.tetes = C.tetes;
     catalogue.ov = C.overshot;
-    catalogue.replie = [false, false];
+    catalogue.replie = [0, 0];
   }
   function poserTete(i, replie) {
     if (!catalogue.tetes || catalogue.replie[i] === replie) return;
     catalogue.replie[i] = replie;
-    catalogue.tetes[i].poser(replie ? { replie: 1 } : {});
+    catalogue.tetes[i].poser({ replie });
   }
+  /** Part des verrous repliés (0 → 1) : ils se replient et se rouvrent en un quart de seconde, pas d'un coup (valeur d'aspect). */
+  const verrousReplies = (T) => (e.etape === 4 ? Math.max(0, Math.min(1, (T - RC.acc) / 0.25, (RC.man - T) / 0.25)) : 0);
 
   // ------------------------------------------------------------ enceinte, vidage, chronologie de l'étape 5
   // Postes de l'aide-foreur (monde, x et z ; hauteur : plancher secondaire, solA) : sur le plancher haut, derrière la
@@ -566,6 +568,10 @@ export function creerRecupDR(ctx) {
       _tA.subVectors(out, b).normalize();
       _uA.crossVectors(AX, _tA).normalize();
       if (_uA.y < 0) _uA.negate();
+      // (tube presque dans l'axe : la normale passe d'un côté du bord à l'autre ; il passe par-dessus le bord, au lieu de
+      // changer de côté d'une image à l'autre : 6 cm d'un coup pour le tube, 5 cm pour la nouvelle tige)
+      const w = lisse(_uA.y / 0.3);
+      _uA.multiplyScalar(w); _uA.y += 1 - w; _uA.normalize();
       out.copy(E_APPUI).addScaledVector(_uA, R_TUBE);
     }
     return out;
@@ -1082,8 +1088,12 @@ export function creerRecupDR(ctx) {
   /** Rayon de ce qui occupe l'axe des tiges au croisement du câble (0 : rien) : le câble s'écarte de son épaisseur. */
   function occupe(tubes) {
     let r = ROD_R * tigeAxe(e.t); // (nouvelle tige : elle passe toujours au croisement, il s'écarte à mesure qu'elle arrive)
-    if (e.tige <= X_CROISE + 0.02) r = ROD_R;
-    for (const x of tubes) if (x !== null && x - TUBE_L <= X_CROISE + 0.03 && x >= X_CROISE - 0.03) r = Math.max(r, R_TUBE);
+    // (tige ou tube qui arrive au croisement ou qui en sort : le câble s'écarte et revient en quelques centimètres de
+    // course, au lieu de sauter de 2,4 à 2,8 cm d'une image à l'autre)
+    r = Math.max(r, ROD_R * (1 - lisse((e.tige - X_CROISE - 0.02) / 0.15)));
+    for (const x of tubes) if (x !== null) r = Math.max(r, R_TUBE * Math.min(lisse((x - X_CROISE + 0.18) / 0.15), lisse((X_CROISE + 0.18 - (x - TUBE_L)) / 0.15)));
+    // (tube qui quitte l'axe sur le côté, ou qui y revient, au mât)
+    if (e.etape === 4 && ((e.t >= RC.main && e.t < RC.sol) || (e.t >= RC.vSol && e.t < RC.axe))) r = Math.max(r, R_TUBE * (1 - lisse(sMat(e.t) / 0.2)));
     return r;
   }
   function poserCable(finMonde, tubes) {
@@ -1094,8 +1104,8 @@ export function creerRecupDR(ctx) {
     if (!fixe.length) pt(T_AR.x, T_AR.y, 0);
     // tangente commune, écartée vers +z (entre l'axe et le flasque du kit) quand une tige ou le tube y passe
     const r = occupe(tubes);
-    if (r > 0) {
-      const dz = r + CABLE_R + 0.002;
+    {
+      const dz = r + (CABLE_R + 0.002) * Math.min(1, r / 0.01);
       for (const [dy, k] of [[-0.14, 0.15], [-0.06, 0.85], [0, 1], [0.06, 0.85], [0.14, 0.15]]) {
         const y = AXIS_Y + dy, kk = (y - T_AR.y) / (T_AV.y - T_AR.y);
         pt(mix(T_AR.x, T_AV.x, kk), y, dz * k);
@@ -1136,8 +1146,8 @@ export function creerRecupDR(ctx) {
     recupVu.ov = overshot.visible;
     if (catalogue.ov && libOv !== r.lib) { catalogue.ov.poser(0, r.lib); libOv = r.lib; }
     tubeVide.visible = false;
-    poserTete(0, e.etape === 4 && T >= RC.acc && T < RC.man);
-    poserTete(1, false);
+    poserTete(0, verrousReplies(T));
+    poserTete(1, 0);
     const tubesAxe = [];
     if (e.etape !== 4) {
       tubePlein.visible = true;
