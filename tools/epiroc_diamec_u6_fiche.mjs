@@ -10,6 +10,9 @@ const fr = (v, n = 0) => (v + 1e-9).toFixed(n).replace('.', ',');
 const mm = (v) => `${fr(v * 1000).replace(/\B(?=(\d{3})+$)/g, ' ')} mm`;
 const SANS = 'Sans repère sur la figure du manuel : repère ajouté.';
 const EST = 'Relevé sur les figures.';
+// Page P14 : « Poids 1150 kg 2315 lb ». 1 150 kg font 2 535 lb, 2 315 lb font 1 050 kg : le manuel se contredit.
+const POIDS_PU6E = '1 150 kg (2 535 lb)';
+const POIDS_DOUTEUX = 'Le manuel imprime aussi 2 315 lb (1 050 kg) : prendre la valeur la plus lourde pour le levage, vérifier la plaque.';
 const SANS_COTE = 'Le manuel ne donne aucune cote : grandeur estimée.';
 const L = (ref, qty, desc, note = '', extra = {}) => [String(ref), '', qty, desc, { ...(extra.pseudo ? {} : { pnText: 'non publié' }), ...(note ? { note } : {}), ...extra }];
 
@@ -41,7 +44,7 @@ const data = {
     ['Rallonge de mât', `Tubes télescopiques : glissière et rallonge de 3,5 à 4,5 m en tout (7,5 m avec les tubes de 5 m en option) ; étais en tubes de 3 m, Ø 49 à 50 mm. Modélisé : tubes de ${mm(COTE.tubeEtai)}`],
     ['Capacité de forage (à la verticale, vers le bas)', 'A : 1 300 m ; B : 1 000 m ; N : 750 m ; H : 450 m (indicatif)'],
     ['Poids (engin complet, flexibles compris)', '1800 Smart 6 : 1 950 kg (rotation A-N), 2 050 kg (rotation B-H). 850 Smart 6 : 1 850 et 1 950 kg'],
-    ['Groupe de puissance PU6E', `Électrique, 90 kW (121 cv) à 1 450 tr/min ; pompe principale 200 L/min à 315 bar, pompe de service 65 L/min à 240 bar ; ${mm(COTE.pu6e.A)} × ${mm(COTE.pu6e.C)} × ${mm(COTE.pu6e.B)} ; 1 150 kg`],
+    ['Groupe de puissance PU6E', `Électrique, 90 kW (121 cv) à 1 450 tr/min ; pompe principale 200 L/min à 315 bar, pompe de service 65 L/min à 240 bar ; ${mm(COTE.pu6e.A)} × ${mm(COTE.pu6e.C)} × ${mm(COTE.pu6e.B)} ; ${POIDS_PU6E}, à vérifier sur la plaque`],
     ['Manipulateur de tiges RHS', 'Pour les tiges de la série O d\'Epiroc, calibres A, B, N et H ; charge de levage maximale du bras : 100 kg (220 lb) ; masse d\'environ 600 kg (1 323 lb) ; fixé à la glissière par 10 vis M16 ; plateau tournant : ± 15° à l\'horizontale par rapport au patin'],
     ['Zone de danger du RHS (5.1)', 'A = 2 m (6,6 pi), B = 5 m (16,4 pi), C = 1 m (3,3 pi) ; prévoir un dégagement de 6 m derrière la machine'],
     ['Arrêts d\'urgence', 'Bouton sur le tableau de bord, bouton sur la commande bimanuelle, câble d\'arrêt d\'urgence le long du bras du manipulateur (en plus de ceux de la machine et du groupe de puissance)'],
@@ -52,7 +55,7 @@ const data = {
   weights: [
     ['Foreuse 1800 Smart 6, rotation A-N', '1 950 kg (4 299 lb)'],
     ['Manipulateur de tiges RHS', 'environ 600 kg (1 323 lb)'],
-    ['Groupe de puissance PU6E', '1 150 kg'],
+    ['Groupe de puissance PU6E', `${POIDS_PU6E}. ${POIDS_DOUTEUX}`],
     ['Dispositif de rotation 80CC A-N', '162 kg (357 lb)'],
     ['Palan de travail au câble, sans câble', '120 kg (265 lb)'],
   ],
@@ -85,7 +88,7 @@ const data = {
       parts: [
         L(1, 1, 'UNITÉ DE FORAGE Diamec Smart 6 (drilling unit)', 'Patin, pont tournant, positionneur, châssis de glissière 1800, dispositif de rotation, porte-tige, palan, capot des vannes.', { link: 'P02', pseudo: true }),
         L(2, 1, 'MANIPULATEUR DE TIGES RHS (rod handling system)', 'Environ 600 kg ; 100 kg au plus au bras. Montré avec une tige de calibre N de 3 m.', { link: 'P03', pseudo: true }),
-        L(3, 1, 'GROUPE DE PUISSANCE ÉLECTRIQUE PU6E (power unit)', '90 kW ; 1 150 kg. Place et orientation indicatives (zone A de la figure 4.1.1).', { link: 'P04', pseudo: true }),
+        L(3, 1, 'GROUPE DE PUISSANCE ÉLECTRIQUE PU6E (power unit)', `90 kW ; ${POIDS_PU6E}, à vérifier sur la plaque. Place et orientation indicatives (zone A de la figure 4.1.1).`, { link: 'P04', pseudo: true }),
         L(4, 1, 'TABLEAU DE BORD RCS sur pied (operator panel)', 'Place indicative (zone B de la figure 4.1.1).', { link: 'P05', pseudo: true }),
         L(5, 1, 'PANNEAU DE COMMANDE À DEUX MAINS et pédale (two-hand control, pedal)', 'À placer hors de la zone de danger, la pédale à portée du pied.', { link: 'P06', pseudo: true }),
         L(6, 1, 'FLEXIBLES ET CÂBLES DE LIAISON entre les unités', `${SANS} Faisceau sous gaine spiralée jaune de la foreuse à la cloison du groupe de puissance (pression P1, retour T, LS, eau, câble), câble du tableau de bord (lové au sol), câble de la commande bimanuelle jusqu'au support de raccordement du manipulateur, flexibles RHP1 et RHT1 et câble du manipulateur. Parcours et longueurs indicatifs. Toujours raccorder la tresse de mise à la terre avant les flexibles hydrauliques (Sécurité).`, { pseudo: true }),
@@ -140,7 +143,7 @@ const data = {
       titleFr: 'Groupe de puissance électrique PU6E',
       pn: '',
       sheets: ['P04', 'P14', 'P16'],
-      note: `Repères A et B de la figure 2.4.1 ; châssis et carrosserie sans repère. Encombrement publié : ${mm(COTE.pu6e.A)} × ${mm(COTE.pu6e.C)} × ${mm(COTE.pu6e.B)}, 1 150 kg. Par le bout ouvert, on voit le réservoir et les deux pompes en tandem de la figure 9.14 (principale, puis de service). Le refroidisseur, caché, n'est pas modélisé. Formes relevées sur les figures 2.4.1 et 9.14.`,
+      note: `Repères A et B de la figure 2.4.1 ; châssis et carrosserie sans repère. Encombrement publié : ${mm(COTE.pu6e.A)} × ${mm(COTE.pu6e.C)} × ${mm(COTE.pu6e.B)}, ${POIDS_PU6E}. ${POIDS_DOUTEUX} Par le bout ouvert, on voit le réservoir et les deux pompes en tandem de la figure 9.14 (principale, puis de service). Le refroidisseur, caché, n'est pas modélisé. Formes relevées sur les figures 2.4.1 et 9.14.`,
       parts: [
         L('A', 1, 'TABLEAU DE DÉMARREUR (starter panel)', 'Six voyants (alimentation, température du moteur, ordre des phases, niveau d\'huile bas, température d\'huile, réarmement de l\'arrêt d\'urgence) et quatre commandes (démarrage et arrêt du moteur, interrupteur principal, démarrage à distance, RCS) : section 3.2. Symboles non reproduits.'),
         L('B', 1, 'MOTEUR ÉLECTRIQUE (electric motor)', '90 kW (121 cv) à 1 450 tr/min. La figure dit « moteurs électriques » ; un seul est montré. Doit tourner en sens horaire vu du côté du ventilateur.'),
