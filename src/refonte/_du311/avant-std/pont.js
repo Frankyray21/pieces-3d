@@ -16,8 +16,8 @@ export function P332(api, opts = {}) {
     patte(tg[0], 1), patte(tg[1], 1), patte(tg[2], -1), patte(tg[3], -1), e ? null : soud([[xp, 0.003, -0.5], [xp, 0.003, 0.5]], 0.004, R)), [0, 0, 0]);
   // ---- 1 goupilles à dégagement rapide, poignée en T
   tg.forEach((p, i) => part('1', T(fondre(S.cyl(0.0063, 0.06, 'steel', { seg: 14, pos: [0, -0.024, 0] }), S.lathe([[0, 0.005], [0.0105, 0.005], [0.0115, 0.009], [0.009, 0.016], [0.0075, 0.034], [0, 0.034]], 'zinc', { seg: 20 }), S.cyl(0.0062, 0.05, 'zinc', { axis: 'z', seg: 14, pos: [0, 0.038, 0] }), S.cyl(0.003, 0.004, 'steel', { seg: 10, pos: [0, 0.046, 0] }), S.sphere ? S.sphere(0.0022, 'steel', { pos: [0.006, -0.046, 0] }) : null), [p[0], 0, p[1]]), [0, 0.18, 0], { noLabel: i > 0 }));
-  // ---- 6 bavette de caoutchouc, pincée sous le feuillard 3
-  part('6', tole('x', conge([[-0.59, -0.012, 0.01], [0.59, -0.012, 0.01], [0.59, -0.41, 0.015], [0.06, -0.41], [0.055, -0.465, 0.015], [-0.055, -0.465, 0.015], [-0.06, -0.41], [-0.59, -0.41, 0.015]], 0), xp + 0.0033, 0.0062, 'rubber', zb.map((z) => [z, ys, 0.0055])), [0.12, 0, 0]);
+  // ---- 6 bavette de caoutchouc, pincée sous le feuillard 3 ; bas relevé de 5 cm au passage des gros boyaux de retour et d'eau (supposé)
+  part('6', tole('x', conge([[-0.59, -0.012, 0.01], [0.59, -0.012, 0.01], [0.59, -0.41, 0.015], [0.06, -0.41], [0.055, -0.465, 0.015], [-0.055, -0.465, 0.015], [-0.06, -0.41], [-0.25, -0.41], [-0.26, -0.36, 0.02], [-0.47, -0.36, 0.02], [-0.48, -0.41], [-0.59, -0.41, 0.015]], 0), xp + 0.0033, 0.0062, 'rubber', zb.map((z) => [z, ys, 0.0055])), [0.12, 0, 0]);
   part('3', tole('x', conge([[-0.45, ys - 0.019, 0.006], [0.45, ys - 0.019, 0.006], [0.45, ys + 0.019, 0.006], [-0.45, ys + 0.019, 0.006]], 0), xp + 0.0097, 0.0062, R, zb.map((z) => [z, ys, 0.0055])), [0.22, 0, 0]);
   // ---- 5 tapis avant entre les bras, 4 plats de retenue, 7 tiges filetées et 2 goupilles à double anneau
   const y5 = 0.97 - O332[1], d = [[1.755, 0.462], [1.945, 0.462], [1.945, 0.282], [2.056, 0.282], [2.398, 0.427], [2.398, 0.482], [2.69, 0.482], [2.69, 0.267], [2.967, 0.267]], q = c([...d, ...d.map(([x, z]) => [x, -z]).reverse()]);

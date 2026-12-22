@@ -59,6 +59,13 @@ export function eris() {
   pied.push(S.rod([0, H - 0.015, -0.08], [0, 0.012, -0.36], 0.0155, 'steel', 12), S.rod([0, 0.03, -0.354], [0, 0, -0.364], 0.021, 'rubber', 12), S.rod([-0.25, 0.36, 0.262], [0.25, 0.36, 0.262], 0.009, 'steel', 10), S.rod([0, H - 0.06, -0.09], [0, 0.36, 0.262], 0.011, 'steel', 10), S.nut(0.022, 0.014, 'steel', { pos: [0, 0.372, 0.262] }));
   return T(G(tete, fondre(...pied)), [2.06, 0, 2.69], [0, PI / 2, 0]);
 }
+/** Câbles du boîtier P374 : du connecteur au dessous du flanc de la cabine, tenus au panneau par deux colliers (trajet supposé). */
+export function cablesP374() {
+  const o = [], z = -0.634;
+  for (const [x, x1] of [[-0.29, -0.335], [-0.41, -0.365]]) o.push(S.tube([[x, 1.42, -0.62], [x, 1.385, -0.622], [x1, 1.30, z], [x1, 1.10, z], [x1, 0.985, z], [x1, 0.965, -0.612], [x1, 0.99, -0.592], [x1, 1.12, -0.59]], 0.0045, 'black', { seg: 40, radial: 6 }));
+  for (const y of [1.29, 1.08]) o.push(S.box(0.046, 0.014, 0.018, 'black', { r: 0.003, pos: [-0.35, y, -0.633] }), S.bolt(0.0064, 0.012, 'zinc', { axis: '-z', pos: [-0.35, y, -0.642] }));
+  return fondre(...o);
+}
 /** Câble CAN de 50 pi (15,2 m) : Ø 14 mm, sept tours lovés au sol, un bout au pupitre, connecteur rond à l'autre. */
 export function cableCan() {
   const r = 0.007, c = [3.1, 2.64], R0 = 0.34, pts = [], n = 6.6 * 24;

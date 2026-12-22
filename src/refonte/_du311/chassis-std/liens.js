@@ -38,7 +38,7 @@ l = L('ret', 'P506'); l('P292.colT_refroidisseur', 'P240.pivot_haut', 16, '104')
 l = L('ret', 'P506', D, 'le tube 37 de P240 est lu, pas le numéro du bout qui le relie au refroidisseur'); l('P270.sortie', 'P240.tube_bas', 16);
 // articulation : même nom des deux côtés (P326, tableau des seize noms)
 for (const [c, n, t, rep] of [['ls', 'ev3_pompe100', 6, '25'], ['ls', 'lx_ls', 6, '25'], ['ls', 'ev2_ev1', 6, '25'], ['airp', 'air_mine', 6, '25'], ['ret', 'desaeration', 6, '25'], ['frein', 'frein_service', 6, '25'], ['frein', 'frein_stationnement', 6, '25'], ['frein', 'frein_transmission', 6, '25'],
-  ['p74', 'pression_avance', 12, '100'], ['p100', 'pression', 12, '89'], ['eau', 'eau', 16, '113'], ['ret', 'retour', 16, '102'], ['ret', 'reservoirs', 16, '102']]) L(c, 'P506, P326')(`P326.equerre_av_${n}`, `P326.cloison_ar_${n}`, t, rep, { articulation: true });
+  ['p74', 'pression_avance', 12, '100'], ['p100', 'pression', 12, '89'], ['eau', 'eau', 16, '113'], ['ret', 'retour', 16, '102'], ['ret', 'reservoirs', 16, '102']]) L(c, 'P506, P326')(`P326.equerre_av_${n}`, `P326.cloison_ar_${n}`, t, rep, { articulation: true, ...(/^(desaeration|reservoirs)$/.test(n) ? { deja: 'P326 (retraces.js)' } : {}) });
 
 // ================================================================ porteur : P508 (feuille 2)
 l = L('dir', 'P508'); l('P246.distributeur_A1', 'P292.soupape_g_droit', 6, '67'); l('P246.distributeur_B1', 'P292.soupape_d_droit', 6, '66'); l('P292.soupape_g_cote', 'P292.soupape_d_cote', 6, '20');

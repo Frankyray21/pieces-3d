@@ -110,7 +110,7 @@ export function P292(api, opts = {}) {
   [-1, 1].forEach((s, i) => {
     const z = (s * (0.62 + ZP(1015))) / 2, w = ZP(1015) - 0.62, bas = V([XB(1275), YB(903), z]), a = Math.atan2(dv.y, dv.x);
     const pl = (d0, d1, ep, off, m, l = w, r = 0.02) => { const c = bas.clone().addScaledVector(dv, (d0 + d1) / 2).addScaledVector(nv, off); const o = S.extrude(rr(d1 - d0, l, r, 3), ep, m); const g = G(o); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(dv, V([0, 0, 1]), dv.clone().cross(V([0, 0, 1])))); g.position.copy(c); return g; }; void a;
-    un('48', pl(-0.055, 0.262, 0.0095, -0.0085, 'rubber', w - 0.012), [-0.4, -0.12, s * 0.3], { noLabel: i > 0 });
+    un('48', pl(-0.055, 0.218, 0.0095, -0.0085, 'rubber', w - 0.012), [-0.4, -0.12, s * 0.3], { noLabel: i > 0 });
     un('49', pl(-0.05, -0.012, 0.0065, -0.0165, R, w - 0.03, 0.002), [-0.45, -0.2, s * 0.3], { noLabel: i > 0 });
     for (const d of [-0.125, -0.042, 0.042, 0.125]) bo88.push([bas.clone().addScaledVector(dv, -0.031).addScaledVector(nv, 0.0035).add(V([0, 0, d])).toArray(), nv.toArray()]);
   });
