@@ -419,6 +419,8 @@ export function creerCassure(ctx) {
     racine.visible = op > 0.005;
     racineDessus.visible = ouverte; // (avant la cassure, le dessus est caché dans la colonne)
     for (const mp of [matRacine, matCassureRacine, matRacineFond]) mp.opacity = op;
+    matRacineFond.opacity = op * (etat.voileRoc ?? 1); // (roche en voile, vue « Transparence »)
+    matRacineFond.depthWrite = !(etat.voileRoc < 1);
     for (const mp of [matRacine, matCassureRacine]) { mp.emissive.copy(m.emissive); mp.emissiveIntensity = m.emissiveIntensity; }
     // dessus de la souche : caché dans la colonne tant que la racine et la bande la ferment
     dessus.visible = !(op > 0.999 && montre && !ouverte);

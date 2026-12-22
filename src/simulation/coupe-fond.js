@@ -84,7 +84,7 @@ vec2 dHdxy_fwd`));
 
   // fond de la saignée : rainures concentriques (relief, 2e jeu de coordonnées) sur le granite ; opaque (le groupe de la
   // souche est caché, jamais effacé)
-  const matSaignee = new THREE.MeshStandardMaterial({ color: 0x9c9690, roughness: PAROI.rugosite, bumpScale: 3 });
+  const matSaignee = new THREE.MeshStandardMaterial({ color: 0x9c9690, roughness: PAROI.rugosite, bumpScale: 3, transparent: true });
 
   /** Fond de la saignée (moitié z ≤ 0, plan x = 0, du flanc de la souche à la paroi) : roc et rainures concentriques
    *  (relief en 2e jeu de coordonnées : uv1, du centre au bord). */

@@ -359,7 +359,7 @@
 @container coupe (max-width: 860px) {
   .sm-coupe-tete { flex-wrap: wrap; row-gap: 2px; }
   .sm-coupe-modes { order: 5; flex: 1 1 100%; padding: 0 0 2px; }
-  .sm-coupe-modes .sm-btn { flex: 1 1 0; min-width: 0; padding: 0 6px; }
+  .sm-coupe-modes .sm-btn { flex: 1 1 auto; min-width: 0; padding: 0 6px; }
 }
 .sm-coupe-tete strong { font: 700 16px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .03em; }
 .sm-coupe-tete span { flex: 1; min-width: 0; color: #c3ccd5; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

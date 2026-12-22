@@ -546,11 +546,34 @@ function finOf(m) {
 // la pièce éclaircie (les aciers sombres restent lisibles), hachures à 45° dont
 // le sens alterne d'un matériau à l'autre pour séparer les pièces voisines. La
 // couleur est calculée en linéaire puis passe par le même rendu de tons.
+/** GLSL : acier coupé à la scie puis usiné (Simulation, vue « Transparence ») au point q du plan de coupe : traits d'outil
+ *  presque droits, en travers de x, de pas p, et légers nuages. Rend une clarté autour de 1 ; les traits s'effacent quand ils
+ *  deviennent plus fins qu'un pixel. (Aspect à l'œil, valeurs non validées.) */
+export const GLSL_USINE = `
+float hachU(float n) { return fract(sin(n * 91.3458) * 47453.5453); }
+float bruitU(float x) { float i = floor(x), f = fract(x); return mix(hachU(i), hachU(i + 1.0), f * f * (3.0 - 2.0 * f)); }
+float usineAcier(vec2 q, float p) {
+  float t = (q.x + 0.18 * q.y + 1.6 * q.y * q.y) / p, w = fwidth(t);
+  float traits = (bruitU(t) - 0.5) * (1.0 - smoothstep(0.35, 0.9, w)) + 0.7 * (bruitU(t * 0.23 + 7.0) - 0.5) * (1.0 - smoothstep(0.35, 0.9, w * 0.23));
+  float nuages = bruitU(q.x / (p * 60.0) + 3.0 * bruitU(q.y / (p * 40.0))) - 0.5;
+  return 1.0 + 0.22 * traits + 0.10 * nuages;
+}
+`;
 const capShader = (dir) => `#include <dithering_fragment>
   if (!gl_FrontFacing) {
-    float hatch = step(0.72, fract((gl_FragCoord.x ${dir > 0 ? '+' : '-'} gl_FragCoord.y) * 0.12 / uPasHachures));
-    vec3 cap = mix(diffuseColor.rgb, vec3(1.0), 0.45);
+    float hatch = step(0.72, fract((gl_FragCoord.x ${dir > 0 ? '+' : '-'} gl_FragCoord.y) * 0.12 / uPasHachures)) * uForceHachures;
+    vec3 cap = mix(diffuseColor.rgb, vec3(1.0), mix(0.22, 0.45, uForceHachures));
     vec4 capColor = vec4(mix(cap, cap * 0.4, hatch), 1.0);
+    if (uForceHachures < 0.5) {
+      // acier : la peinture et l'oxyde noir ne sont qu'en surface, la tranche est à nu ; laiton, caoutchouc : leur couleur
+      vec3 rCap = transpose(mat3(viewMatrix)) * -vViewPosition;
+      vec2 qCap = cameraPosition.xy + rCap.xy * (-cameraPosition.z / (abs(rCap.z) > 1e-6 ? rCap.z : -1e-6)) - vOrigCap;
+      #ifdef STANDARD
+        float hautC = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), basC = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+        capColor.rgb = mix(capColor.rgb, vec3(0.40, 0.41, 0.42), step(0.25, metalnessFactor) * step(hautC - basC, 0.25 * hautC + 0.01));
+      #endif
+      capColor.rgb *= usineAcier(qCap, 0.00035);
+    }
     #if defined( TONE_MAPPING )
       capColor.rgb = toneMapping(capColor.rgb);
     #endif
@@ -563,6 +586,9 @@ const capShader = (dir) => `#include <dithering_fragment>
  * (sinon, deux fois plus serrées, elles se fondent en gris clair).
  */
 export const PAS_HACHURES = { value: 1 };
+/** Force des hachures : 1 (défaut), coupe hachurée et éclaircie ; 0, tranche unie, proche de la vraie couleur de la pièce
+ *  (Simulation, vue « Transparence » : la moitié avant y est en verre, pas enlevée). */
+export const FORCE_HACHURES = { value: 1 };
 
 /** Programme du matériau : relief de surface (si finition) et capuchon de coupe (sens des hachures dir). */
 function setupProgram(m, cap, dir = 1) {
@@ -572,9 +598,13 @@ function setupProgram(m, cap, dir = 1) {
     if (fin) injectSurface(shader, fin);
     if (cap) {
       shader.uniforms.uPasHachures = PAS_HACHURES;
+      shader.uniforms.uForceHachures = FORCE_HACHURES;
       shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform float uPasHachures;')
+        .replace('#include <common>', `#include <common>\nuniform float uPasHachures;\nuniform float uForceHachures;\nvarying vec2 vOrigCap;\n${GLSL_USINE}`)
         .replace('#include <dithering_fragment>', capShader(dir));
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vOrigCap;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\n  vOrigCap = modelMatrix[3].xy;');
     }
   };
   const key = `${fin ? `surf${fin.grain ? '-grain' : ''}${fin.large || fin.craie ? '-large' : ''}${fin.fleur ? '-fleur' : ''}${fin.roche ? '-roche' : ''}${fin.rust ? '-rust' : ''}${fin.wear ? '-wear' : ''}${fin.usure ? '-usure' : ''}` : ''}${cap ? `-section-cap-${dir}` : ''}`;
