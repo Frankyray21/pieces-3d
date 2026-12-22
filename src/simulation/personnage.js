@@ -120,7 +120,7 @@ const ACC_PIED = 55, ACC_LEVE = 30, ACC_BASSIN = 28, ACC_TRONC = 45, ACC_MAIN = 
 // Genou, coude : membre presque tendu, 5 mm de plus entre la hanche et la cheville plient le genou de 3 cm ; en une image,
 // il claquait vers l'avant ou l'arrière (de 4 à 11 cm). La flexion change de vitesse d'au plus ACC_PLI (rad/s²) ; pendant
 // ces quelques images, le bout du membre est au plus à JEU_PLI (m) de sa place.
-const ACC_PLI = 230, JEU_PLI = 0.009;
+const ACC_PLI = 230, JEU_PLI = 0.009, ACC_GENOU = 170, JEU_GENOU = 0.012; // (jeu : écart du bout du membre toléré quelques images, m)
 const EPAULE_VERS = 0.05; // m : épaule qui s'avance vers une prise un peu trop loin (valeur d'aspect, non validée)
 const suivi = () => ({ x: new THREE.Vector3(), v: new THREE.Vector3(), c: new THREE.Vector3(), x0: new THREE.Vector3(), v0: new THREE.Vector3(), c0: new THREE.Vector3(), ok: false, ok0: false });
 /** Nouvel instant : l'état d'avant devient la référence (une pose redemandée au même instant redonne le même résultat). */
@@ -140,13 +140,13 @@ function suivre(r, c, dt, acc, vmax = Infinity) {
 
 /** Cible c d'un membre (racine a, segments l1 et l2) ramenée le long du membre pour que son articulation ne claque pas. */
 const _sp = new THREE.Vector3();
-function plier(r, a, c, l1, l2, dt) {
+function plier(r, a, c, l1, l2, dt, jeu = JEU_PLI, acc = ACC_PLI) {
   _sp.subVectors(c, a);
   const L0 = _sp.length(), L = Math.min(Math.max(L0, Math.abs(l1 - l2) + 1e-3), l1 + l2 - 1e-4);
   const angle = (x) => Math.acos(Math.max(-1, Math.min(1, (x * x - l1 * l1 - l2 * l2) / (2 * l1 * l2))));
-  let q = suivre(r, _se.set(angle(L), 0, 0).clone(), dt, ACC_PLI).x;
+  let q = suivre(r, _se.set(angle(L), 0, 0).clone(), dt, acc).x;
   let M = Math.sqrt(l1 * l1 + l2 * l2 + 2 * l1 * l2 * Math.cos(Math.max(0, q)));
-  if (Math.abs(M - L) > JEU_PLI || q < 0) { M = Math.min(Math.max(M, L - JEU_PLI), Math.min(L + JEU_PLI, l1 + l2 - 1e-4)); q = angle(M); r.x.x = q; if (dt > 0) r.v.x = (q - r.x0.x) / dt; }
+  if (Math.abs(M - L) > jeu || q < 0) { M = Math.min(Math.max(M, L - jeu), Math.min(L + jeu, l1 + l2 - 1e-4)); q = angle(M); r.x.x = q; if (dt > 0) r.v.x = (q - r.x0.x) / dt; }
   if (L0 > 1e-6 && Math.abs(M - L) > 1e-6) c.copy(a).addScaledVector(_sp, M / L0);
 }
 
@@ -659,9 +659,10 @@ export function allure(p, cap, d, v, sol, out, dir = null, rho = null) {
       }
       if (Math.abs(x - Pa.s.x.x) + Math.abs(yp - Pa.h.x.y) + Math.abs(z - Pa.s.x.z) + Math.abs(th - Pa.r.x.x) > 1e-6) {
         x = Pa.s.x.x; yp = Pa.h.x.y; z = Pa.s.x.z; th = Pa.r.x.x; ort = Pa.r.x.y;
-        // (jamais sous le sol qui est sous lui : arrivé au sol, il s'arrête)
+        // (jamais sous le sol qui est sous lui : arrivé au sol, ou encore au-dessus du bord d'une marche, il s'arrête ;
+        // sol qui monte sous un pied déjà trop bas : il remonte en quelques images)
         const bas = (sd ? solPied(sd, x, z, yaw, false) : sol(x, z)) + (th >= 0 ? TALON * Math.sin(th) + CHEVILLE * Math.cos(th) : H_PLANTE + PLANTE * Math.sin(-th) + (CHEVILLE - H_PLANTE) * Math.cos(th));
-        if (yp < bas) { yp = Pa.h.x.y = Math.min(bas, yp + 0.015); if (Pa.h.v.y < 0) Pa.h.v.y = 0; }
+        if (yp < bas) { yp = Pa.h.x.y = Pa.by0 >= bas - 0.005 ? bas : Math.min(bas, yp + 0.015); if (Pa.h.v.y < 0) Pa.h.v.y = 0; }
         if (Pa.mode === 1) { Pa.x = x; Pa.z = z; Pa.hy = yp; }
         df = 0;
         if (th > 0) df = TALON * Math.cos(th) - CHEVILLE * Math.sin(th) - TALON;
@@ -1413,7 +1414,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
       const ap = bal?.capPieds ? 0.65 * borne(angleRamene(bal.capPieds[i] - capM), -1.2, 1.2) : 0;
       const ca = Math.cos(ap), sa = Math.sin(ap);
       pole.set(s * 0.12 * ca + sa, 0, -s * 0.12 * sa + ca);
-      plier(sansSaut.genoux[i], Th, cible, L.cuisse[i], L.jambe[i], dts);
+      plier(sansSaut.genoux[i], Th, cible, L.cuisse[i], L.jambe[i], dts, JEU_GENOU, ACC_GENOU);
       ik2(Th, cible, L.cuisse[i], L.jambe[i], pole, Kn, An);
       _h.crossVectors(_n, _d);
       repere(_e.subVectors(Kn, Th), _h, D['thigh' + c]).multiply(F0['thigh' + c]);

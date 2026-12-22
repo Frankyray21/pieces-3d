@@ -1206,7 +1206,7 @@ export function creerRecupDR(ctx) {
 
   // Passage de l'étape 5 au vidage (comme la STM-1500, e.dVid et PIED_VID) : pas faits (dVid)
   // continués, pied qui part le premier fixé (premierPas) ; sans cela les pieds sautaient au départ (12 à 13 cm)
-  // (étape 5 : pied droit d'abord, quel que soit le chemin fait avant ; les paliers au mât sont réglés pour ce départ)
+  // (étape 5 : mêmes pas à chaque cycle, quel que soit le chemin fait avant ; les paliers au mât sont réglés pour eux)
   const PIED_VID = 1, PIED_DEP = 0, PIED_R2 = 0, PIED_E5 = 1;
   // début des paliers au mât (aller : descente sur la marche, puis au plancher, pied gauche d'abord, le second 0,1 s
   // avant le palier, sinon pic de 8 cm au pied droit ; retour : montée sur le plancher secondaire, pied droit d'abord, 0,04 s avant ;
