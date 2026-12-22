@@ -112,6 +112,7 @@ const carrouselTourne = (c) => Math.abs(c.v('carousel') - c.train.E.carCible) > 
 const AVANT = ['rotation-forward', 'feed-forward'];
 const DEG = Math.PI / 180;
 const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
+const JEU_DUMP = 1.3 * DEG; // aplomb à reprendre au-delà
 const swingCible = (c) => c.def?.swingCible ?? 0;
 
 // Swing vers l'angle demandé et glissement du mât vers le marquage (« Mettre le mât en place »). Buts de garde : tolérances
@@ -178,11 +179,12 @@ const SOUTENUE = [
   ...parCote('front-outrigger-down', 'out', (c, b) => c.v('tilt') > 70 * DEG || enBas(c, b), { garde: true, jusqua: J.sol }),
   A('rear-outrigger-down', { garde: true, fait: (c) => c.v('tilt') > 70 * DEG || (enBas(c, 'jackL') && enBas(c, 'jackR')), jusqua: J.sol }),
 ];
+// avance trop rentrée : le haut du mât toucherait le toit en se couchant ou en se dressant (9 cm de garde à 30 cm, mesuré)
+const G_TOIT = A('feed-extend', { garde: true, fait: (c) => pose(c) || c.v('ext') <= 0.31, jusqua: J.toitLibre });
 const COUCHER = [
   ...RENTREES, ...SOUTENUE,
   A('feed-retract', { garde: true, fait: (c) => c.v('ext') >= PIED_LEVE, jusqua: J.pied }),
-  // avance trop rentrée : le haut du mât toucherait le toit en se couchant (9 cm de garde à 30 cm, mesuré)
-  A('feed-extend', { garde: true, fait: (c) => pose(c) || c.v('ext') <= 0.31, jusqua: J.toitLibre }),
+  G_TOIT,
   A((c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise'), { garde: true, lent: true, bref: true, fait: (c) => pose(c) || Math.abs(c.v('roll')) < 0.3 * DEG, jusqua: J.centre }),
   A((c) => (c.v('shift') > 0 ? 'mast-slide-right' : 'mast-slide-left'), { garde: true, lent: true, bref: true, fait: (c) => pose(c) || Math.abs(c.v('shift')) < 0.005, jusqua: J.glissiere }),
   A('dump-down', { garde: true, fait: pose, jusqua: J.support }),
@@ -270,6 +272,9 @@ const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop
 const REGLER_CHARGE = A((c) => (c.e.chargeReglee > REGLAGES.charge ? 'pulldown-decrease' : 'pulldown-increase'), { lent: true, bref: true, fait: chargeBonne, jusqua: J.charge });
 const REGLER_TOURS = A((c) => (c.e.rpmReglee > REGLAGES.rpm[1] ? 'rotation-decrease' : 'rotation-increase'), { lent: true, bref: true, fait: rotationBonne, jusqua: J.tours });
 
+// Mât sorti de l'aplomb (Dump) pendant qu'on le centre ou qu'on pose son pied : 90° d'abord
+const versAplomb = (c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down');
+const G_DUMP = A(versAplomb, { garde: true, fait: (c) => Math.abs(c.v('tilt')) < JEU_DUMP, jusqua: J.dump });
 const G_SWING = A(versSwing, { garde: true, lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < JEU_FIN.swing, jusqua: J.swing });
 const G_GLISSE = A(versMarquage, { garde: true, lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= JEU_FIN.axe, jusqua: J.glisse });
 
@@ -306,15 +311,15 @@ export const GUIDES = {
     parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }),
     [A('rear-outrigger-down', { jusqua: J.sol })],
     // le mât arrêté dans la fenêtre de 1,5° (scenarios.js, matVertical), puis la manette relâchée ; dépassé, on revient
-    [A((c) => (c.v('tilt') > 0 ? 'dump-up' : 'dump-down'), { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
+    [G_TOIT, A(versAplomb, { fait: (c) => Math.abs(c.v('tilt')) < VISE_DUMP, jusqua: J.dump }), R('L'), R('R')],
     // sens qui mène roll vers l'angle demandé (def.swingCible ; pilote.js, AXE : Swing Clockwise fait baisser roll,
     // Counterclockwise le fait monter)
     [A(versSwing, { lent: true, fait: (c) => Math.abs(c.v('roll') - swingCible(c)) < VISE_SWING, jusqua: J.swing }), R('L'), R('R')],
     // glissement du mât vers le marquage (pilote.js, AXE : Mast Slide Left fait monter shift, qui déplace l'axe vers
     // +z dans le repère de la machine) ; ecartLateral : marquage − axe, en z (main.js)
-    // Swing ou centrage dérangé avant que les élindes soient calées : la bulle le fait reprendre (but de garde)
-    [G_SWING, A(versMarquage, { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
-    [G_SWING, G_GLISSE, A('feed-extend', { jusqua: J.sol })],
+    // aplomb, Swing ou centrage dérangé avant que les élindes soient calées : la bulle le fait reprendre (but de garde)
+    [G_DUMP, G_SWING, A(versMarquage, { lent: true, fait: (c) => Math.abs(c.ecartLateral?.() ?? 1) <= 0.04, jusqua: J.glisse }), R('R')],
+    [G_DUMP, G_SWING, G_GLISSE, A('feed-extend', { jusqua: J.sol })],
     parCote('lower-stinger-out', 'stingDn', appuye, { jusqua: J.sol }),
     parCote('upper-stinger-out', 'stingUp', appuye, { jusqua: J.toit }),
   ],

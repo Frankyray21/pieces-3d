@@ -189,6 +189,8 @@ export function casT({ a, et, tenir, faire, estop, pousser, sensDe }) {
     T('t-mise-en-place', 'stabilisateurs arrière relevés avant de dresser le mât', jusqua(a(5), 'setup', 'outrigger', 'rear-outrigger-up', (B) => v(B, 'outR') > -0.005)),
     T('t-mise-en-place', 'mât balancé en le dressant', jusqua(et(a(5), (B) => v(B, 'tilt') < 0.5), 'setup', 'feed', 'swing-counterclockwise', (B) => Math.abs(v(B, 'roll')) > 0.1, 4)),
     T('t-mise-en-place', 'mât balancé avant de le centrer', jusqua(a(6), 'setup', 'feed', 'swing-clockwise', (B) => Math.abs(v(B, 'roll')) > 0.12, 4)),
+    T('t-mise-en-place', 'Dump Down par erreur en centrant le mât', tenir((() => { let t = 0; return (B) => a(6)(B) && (t += 0.05) > 1; })(), 'dump-down', 1), { propre: true }),
+    T('t-mise-en-place', 'Dump Down par erreur en posant le pied', tenir(a(7), 'dump-down', 1), { propre: true }),
     T('t-mise-en-place', 'mât glissé du mauvais côté', jusqua(a(6), 'setup', 'feed', 'mast-slide-right', (B) => v(B, 'shift') < -0.2)),
     T('t-mise-en-place', 'arrêt d’urgence en dressant le mât', estop(et(a(5), (B) => v(B, 'tilt') < 0.8))),
     T('t-mise-en-place', 'console éteinte en dressant le mât', faire(et(a(5), (B) => v(B, 'tilt') < 0.8), (B) => B.eris.power())),

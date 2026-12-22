@@ -345,6 +345,9 @@ cas.push(
   // travers à la fin, la faute donne l'écart
   { nom: 'mât balancé avant de poser le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'swing-clockwise', 1.2) },
   { nom: 'mât glissé avant de poser le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'mast-slide-left', 1.2) },
+  { nom: 'Dump Down par erreur en centrant le mât', id: 'mise-en-place', propre: true, incident: tenir(a(6), 'dump-down', 1) },
+  { nom: 'Dump Down par erreur en posant le pied', id: 'mise-en-place', propre: true, incident: tenir(a(7), 'dump-down', 1) },
+  { nom: 'avance rentrée en dressant le mât', id: 'mise-en-place', incident: tenir(et(a(4), (B) => B.ctx.v('tilt') < 1.2), 'feed-retract', 2.6) },
   { nom: 'mât glissé pendant la pose des élindes', id: 'mise-en-place', faute: 'axe-cote', incident: tenir((B) => { if (!a(8)(B)) return false; B.eris.bouton('L', 'feed'); return true; }, 'mast-slide-right', 1.2),
     fin: (B) => / : ([6-9]|\d\d) cm/.test(B.partie.fautes.find((f) => f.id === 'axe-cote')?.t.fr) },
   { nom: 'mât balancé, puis pied posé sans relire Swing', id: 'mise-en-place', faute: 'swing-fin', echec: true, incident: (() => {
