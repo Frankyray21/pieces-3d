@@ -18,18 +18,36 @@ function enleve(m, p) {
   for (const q of l) if (q.distanceToPoint(p) < 0) n++;
   return m.clipIntersection ? n === l.length : n > 0;
 }
+// La carotte est étirée dans son nuanceur (coupe-carotte.js : sommets en vraie longueur, arrêtés à uFin, ramenés à 0..1) : visée
+// comme un cylindre de longueur 1 dans son repère
+const _inv = new THREE.Matrix4(), _r = new THREE.Ray();
+function viserCarotte(o) {
+  _r.copy(rayon.ray).applyMatrix4(_inv.copy(o.matrixWorld).invert()); // (direction normée par Ray : t en unités locales)
+  const { origin: p, direction: d } = _r, R = o.geometry.boundingBox.max.y, a = d.y * d.y + d.z * d.z, b = p.y * d.y + p.z * d.z, q = b * b - a * (p.y * p.y + p.z * p.z - R * R);
+  if (q < 0 || a < 1e-9) return;
+  for (const t of [(-b - Math.sqrt(q)) / a, (-b + Math.sqrt(q)) / a]) {
+    const x = p.x + t * d.x;
+    if (t <= 0 || x < 0 || x > 1) continue;
+    const point = _r.at(t, new THREE.Vector3()).applyMatrix4(o.matrixWorld);
+    touches.push({ object: o, point, distance: point.distanceTo(rayon.ray.origin), face: null });
+    return;
+  }
+}
 function visiter(o) {
   if (!o.visible) return;
   if (o.isMesh && !o.userData.verre && !o.userData.contour && !o.userData.pasVise) {
     const m = o.material;
     if (Array.isArray(m) ? m.some(solide) : solide(m)) {
       if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); // (écarte tout de suite les pièces loin du rayon)
-      lot.length = 0;
-      if (Array.isArray(m)) lot.push(...m); else lot.push(m);
-      const faces = lot.map((x) => x.side);
-      for (const x of lot) x.side = THREE.DoubleSide;
-      o.raycast(rayon, touches);
-      lot.forEach((x, i) => { x.side = faces[i]; });
+      if (m.userData?.roc?.uFin.value > 0) viserCarotte(o);
+      else {
+        lot.length = 0;
+        if (Array.isArray(m)) lot.push(...m); else lot.push(m);
+        const faces = lot.map((x) => x.side);
+        for (const x of lot) x.side = THREE.DoubleSide;
+        o.raycast(rayon, touches);
+        lot.forEach((x, i) => { x.side = faces[i]; });
+      }
     }
   }
   for (const c of o.children) visiter(c);
@@ -57,7 +75,7 @@ export function pieceTrou(o) {
 // nom écrit → pièces où son point peut tomber (termes anglais ; un nom sans pièce, comme « Kerf » ou l'eau, n'est pas contrôlé)
 const PIECES_DE = [
   [/\bcase\b/, 'boitier'], [/core lifter(?! case)/, 'arrache'], [/stop ring/, 'arretoir'], [/reaming shell/, 'alesoir'],
-  [/\bbit\b|waterways|matrix|inner shoulder/, 'couronne'], [/full inner tube|empty inner tube|tubes/, 'interieur boitier arrache arretoir tete'], [/inner tube/, 'interieur'], [/outer tube|tubes/, 'exterieur'],
+  [/\bbit\b|waterways|matrix|inner shoulder/, 'couronne'], [/full inner tube|empty inner tube|tubes/, 'boitier arrache arretoir tete carotte'], [/inner tube|tubes/, 'interieur'], [/outer tube|tubes/, 'exterieur'],
   [/\brods?\b/, 'tiges raccords exterieur'], [/couplings?/, 'raccords'], [/landing ring/, 'bague'], [/overshot/, 'overshot'], [/head|spearhead|\bball\b|latches/, 'tete'],
   [/\bcore\b(?! (?:lifter|barrel))/, 'carotte'],
 ], _pieces = new Map();

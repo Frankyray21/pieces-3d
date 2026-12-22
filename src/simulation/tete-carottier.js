@@ -101,7 +101,7 @@ const NOMS = {
   interieur: 'Inner tube (tube intérieur)',
   tige: 'Drill rod (tige)',
   carotte: 'Core (carotte)',
-  overshot: 'Overshot Excore II (au bout du câble)',
+  overshot: 'Overshot (au bout du câble)', // (le même nom que dans la coupe)
   cliquets: 'Lifting dogs (cliquets de l\'overshot)',
   axeCliquets: 'Pivot pin (axe des cliquets)',
   ressortCliquets: 'Dog spring (ressort des cliquets)',
@@ -527,6 +527,9 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     // (verrous, cliquets : le même point sur la pièce d'en face, qui bouge de son côté)
     const face = id === 'verrous' ? T('verrous').find((v) => v !== verrouHaut) : id === 'cliquets' ? PIECES.cliquets.find((c) => c !== cliquetHaut) : null;
     if (face || !SEULES.has(id)) { t.qObj = face || obj; t.q = t.qObj.worldToLocal(_w.set(x, -y, 0).applyMatrix4(repere.matrixWorld).clone()); }
+    // autres points le long de la pièce [point, point d'en face] : pour quand le premier est caché (coupe-visee.js)
+    const b = boite(obj), lg = b.max.x - b.min.x, pt = (o, xa, ya) => o.worldToLocal(_w.set(xa, ya, 0).applyMatrix4(repere.matrixWorld).clone());
+    t.autres = repere === ov ? [] : [0.25, -0.25, 0.42, -0.42].map((d) => x + d * lg).filter((xa) => xa > b.min.x && xa < b.max.x).map((xa) => [pt(obj, xa, y), t.q ? pt(t.qObj, xa, -y) : null]);
     return t;
   });
 
@@ -1050,7 +1053,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
 
     if (dt > 0) vecu += Math.min(0.1, dtReel ?? dt);
     mouvements(dt);
-    if (cale) for (const [id, b] of bouge) if (id !== 'bille' && /^(monte|descend)/.test(b.verbe)) bouge.delete(id); // (arrêtée par un contact : jamais deux verbes contraires)
+    if (cale) for (const [id, b] of bouge) if (id !== 'bille' && /^(monte|descend|se referment)/.test(b.verbe)) bouge.delete(id); // (arrêtée par un contact : jamais deux verbes contraires)
     // pièces qui se touchent ou qu'on pousse sans qu'elles se déplacent assez pour compter « en mouvement » (bague
     // d'appui qui arrête le tube, verrous qui butent, piston qui pousse) : orange, flèche et mot quand même
     for (const [id, verbe, dx, dy, genre, bloc = null] of contacts) bouge.set(id, { dx, dy, verbe, t: vecu, groupe: bloc, vx: 0, genre }); // (bloc : nom montré à la place de celui de la pièce)

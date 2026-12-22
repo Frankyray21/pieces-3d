@@ -2770,7 +2770,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (mt) {
         const T = mt.objet === 'tv' ? TV.g : TI.g, xT = sq.c.vue === 'collet' ? Math.min(T.position.x + xEcart - 0.5, trou.collet - 1.4) : T.position.x + X_LANCE + 2.2;
         for (let i = items.length; i--;) if (/tube int/i.test(items[i].nom)) items.splice(i, 1);
-        items.unshift({ nom: mt.objet === 'tv' ? MOB.tv[0] : MOB.ti[0], verbe: mt.mot, x: xT, xs: [0, -0.4, 0.4, -0.8, 0.8].map((d) => xT + d), y: (R.intI + R.intD) / 2, choc: true });
+        items.unshift({ nom: mt.objet === 'tv' ? MOB.tv[0] : MOB.ti[0], verbe: mt.mot, x: xT, xs: [0, -0.4, 0.4, -0.8, 0.8].map((d) => xT + d), y: R.intD * 0.5, choc: true }); // (à mi-rayon : sur la tête, plus mince que le tube, comme sur le tube)
       }
       if (sq?.c.objet === 'ov' && k > COUPS.voit) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
       if (sq?.c.objet === 'ti' && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
@@ -2802,7 +2802,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
     // noms des pièces de la tête dont on parle ; s'ils se chevauchent, on les étage (trait jusqu'à la pièce)
     nomsTete.classList.toggle('visibles', vueT);
-    if (vueT) nommerTete(); else goutte.cacher();
+    if (vueT) nommerTete(); else { goutte.cacher(); if (nomsTete.childElementCount) nomsDeTete.vider(); } // (rien de la tête ne reste écrit sous la coupe)
 
     // noms des pièces (vue éclatée)
     noms.classList.toggle('visibles', eclatee && e > 0.6);
@@ -2819,7 +2819,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const place = (id, r, haut) => {
         if (!nomme(id)) return;
         const x = xNom(id), bord = (s) => aLEcran(x, s * r, 0, l, h), p = bord(haut ? 1 : -1); // les deux bords de la pièce : le trait part du plus proche du nom
-        if (p) liste.push({ cle: id, nom: NOM_PIECE[id], cote: haut ? 1 : -1, etat: mots[id]?.[0] || (l < 520 ? '' : ROLES[id]), genre: mots[id]?.[1], icone: { choc: 'choc', bouge: 'fl' }[mots[id]?.[1]], ang: sortie.sens > 0 || (sortie.jour > 0 && tP > 5) ? 180 : 0, prio: mots[id] ? 0 : 1 + (cadreP.arret ? PRIO_ARRETS[cadreP.arret] : PRIO_PIECES).indexOf(id), pts: [ancreDouble({ ...p, m: 0 }, bord(haut ? -1 : 1))] });
+        if (p) liste.push({ cle: id, nom: NOM_PIECE[id], cote: haut ? 1 : -1, etat: mots[id]?.[0] || (l < 520 ? '' : ROLES[id]), genre: mots[id]?.[1], icone: { choc: 'choc', bouge: 'fl' }[mots[id]?.[1]], ang: sortie.sens > 0 || (sortie.jour > 0 && tP > 5) ? 180 : 0, piece: piecesDuNom(NOM_PIECE[id]), prio: mots[id] ? 0 : 1 + (cadreP.arret ? PRIO_ARRETS[cadreP.arret] : PRIO_PIECES).indexOf(id), pts: [ancreDouble({ ...p, m: 0 }, bord(haut ? -1 : 1))] });
       };
       tout.updateMatrixWorld(true);
       place('overshot', R.intD * 0.6, false);
@@ -2901,6 +2901,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     voile.style.opacity = (1 - lisse(p)).toFixed(3);
   }
   const visibleDans = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const aLEcranTete = (o, p, l, h) => { o.localToWorld(_v.copy(p)).project(camera); return _v.z > 1 || Math.abs(_v.x) > 0.985 || Math.abs(_v.y) > 0.97 ? null : { x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h }; };
   const porteurs = new Map(); // ensemble qui bouge d'un bloc → pièce qui porte son nom
   /** Vue « Tête » : noms des pièces dont on parle ou qui bougent (pose : coupe-noms.js). */
   function nommerTete() {
@@ -2940,12 +2941,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const v = (avant && libre(avant) ? avant : cands.find(libre) || avant || cands[0]).v;
       porteurs.set(v.b.groupe, v.t.id);
       vus.push(v);
+      for (const c of cands) if (c.v !== v && allumesTete.has(c.v.t.id) && nomsDeTete.montre(c.v.t.id)) vus.push({ ...c.v, b: null }); // (déjà nommée, et l'explication en parle : son nom reste)
     }
     const items = vus.map(({ t, b, x, y, ang, autre }) => {
       const info = b ? null : infoTete?.[t.id], etat = b ? b.verbe : info?.verbe || '';
       const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
       return {
-        cle: b?.groupe || t.id, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: info?.nom && t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id], pts: [ancreDouble({ x, y, m: 0 }, autre)],
+        cle: !b?.groupe || b.groupe === t.nom ? t.id : b.groupe, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: info?.nom && t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id], pts: [{ k: 0, ...ancreDouble({ x, y, m: 0 }, autre) }, ...t.autres.map(([p, q], i) => { const a = aLEcranTete(t.obj, p, l, h); return a && { ...ancreDouble({ ...a, m: i + 1 }, q && aLEcranTete(t.qObj, q, l, h)), k: i + 1 }; }).filter(Boolean)],
         genre: b?.genre === 'choc' || b?.genre === 'eau' ? b.genre : b || info?.rot ? 'bouge' : '', icone: b ? { choc: 'choc', rot: 'rot' }[b.genre] || 'fl' : info?.rot ? 'rot' : /^ne (tourne|bouge)/.test(etat) ? 'fixe' : '',
         prio: b?.genre === 'choc' ? -1 : info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9), // (le mot du coup d'abord)
       };
