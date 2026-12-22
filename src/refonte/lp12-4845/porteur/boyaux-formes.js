@@ -1,5 +1,6 @@
 // Formes des boyaux vers la tête : tube sur points calculés, gaine tressée et sa spirale « queue de cochon », liens.
 import { S, G, THREE, fondre } from '../commun.js';
+import { habille } from '../raccords.js';
 import { mat as matiere } from '../../../viewer/materials.js';
 
 const V3 = THREE.Vector3, Y = new V3(0, 1, 0);
@@ -77,19 +78,5 @@ export function lien(p, d, axes, portee, large = 0.007) {
   const o = G(maillage(pos, nor, I, null, matLien())), t = H[0], tete = S.box(large * 1.3, 0.005, large * 1.1, matLien()); tete.position.copy(p).addScaledVector(u, t[0]).addScaledVector(w, t[1]).addScaledVector(u, Math.sign(t[0] - cx) * 0.002); o.add(tete); return o;
 }
 
-const legers = new Map();
-/**
- * Petits raccords : mêmes cotes et mêmes places que _commun/raccords.js, avec moins de facettes.
- * Les morceaux se suivent dans l'ordre : adaptateur (sauf mâle déjà posé), écrou tournant, coude, douille sertie.
- */
-export function alleger(objet, r, adapt = true) {
-  const gros = r > 0.0125 ? 4 : 0;   // gros raccords : un peu plus de facettes
-  const geo = (k, f) => { const c = `${k}${r}`; if (!legers.has(c)) { let g; const o = f(); o.updateMatrixWorld(true); o.traverse((m) => { if (m.isMesh) g = m.geometry.clone().applyMatrix4(m.matrixWorld); }); legers.set(c, g); } return legers.get(c); };
-  const l = (pts, seg) => S.lathe(pts.map(([x, y]) => [x * r, y * r]), 'zinc', { seg: seg > 6 ? seg + gros : seg }), six = (s, h, y) => l([[s * 0.42, y - h / 2], [s * 0.577, y - h * 0.36], [s * 0.577, y + h * 0.36], [s * 0.42, y + h / 2]], 6);
-  const A = () => fondre(l([[1.22, -0.06], [1.22, 0.12]], 8), six(2.35, 0.8, 0.5), l([[0.84, 0.85], [0.76, 1.06], [0.76, 1.4]], 6));
-  const E = () => fondre(six(2.5, 0.95, 0.48), l([[1.12, 0.88], [1.12, 1.25], [0.7, 1.5], [0, 1.5]], 8));
-  const D = () => fondre(l([[0.66, -0.15], [0.66, 0.45], [1.24, 0.7], [1.34, 0.85], [1.34, 1.9], [1.21, 2.08], [1.34, 2.3], [1.34, 3.5], [1.21, 3.68], [1.34, 3.9], [1.34, 5.2], [0.98, 5.3], [0.98, 3.9]], 8));
-  const m = objet.children, n = m.length; let i = 0;
-  if (adapt) m[i++].geometry = geo('a', A); m[i].geometry = geo('e', E); m[n - 1].geometry = geo('d', D);
-  return objet;
-}
+/** Petits raccords de la machine entière : mêmes places, moins de facettes (raccords.js). */
+export const alleger = (objet, r, adapt = true) => habille(objet, r, adapt, true);

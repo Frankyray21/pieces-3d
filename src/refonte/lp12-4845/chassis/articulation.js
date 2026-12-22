@@ -1,7 +1,7 @@
 // P197 axes d'articulation, P199 goupille de verrouillage, P201 graissage des axes. Coupe A-A de la page 172 (19 px/po),
 // recalée sur les chapes du dessin coté 628-2450 : l'articulation est à 0,94 m et 0,43 m du sol. Repère de P028.
 import { THREE, S, G, T, C, fondre, tourne, PI, PO, RAIL, prise } from '../commun.js';
-import { raccord, corde, gaine } from '../../_commun/raccords.js';
+import { raccord, corde, gaine } from '../raccords.js';
 import { S as SL } from '../roulage/pieces.js';
 import { p, enPlan, copie } from './outils.js';
 import { CHAPES } from './avant.js';

@@ -1,11 +1,20 @@
 // Outils communs de la BTI LP12 refaite : formes et matières de la vague 1, raccords, cotes, insertion des sous-ensembles.
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
-import { S, G, T, imprime } from '../cubex-mri-5200/outils.js';
+import { S as S0, G, T, imprime } from '../cubex-mri-5200/outils.js';
+import { extrude } from './tole.js';
 export * from '../cubex-mri-5200/outils.js';
 export * from './cotes.js';
-export { prise, prisePosee, brancher, gaine } from '../_commun/raccords.js';
-export { corde as cordePesante, raccord as raccordPose } from '../_commun/raccords.js';
+export { prise, prisePosee, brancher, gaine } from './raccords.js';
+export { corde as cordePesante, raccord as raccordPose } from './raccords.js';
+
+/** Formes communes, avec les tôles chanfreinées de la LP12 (tole.js). */
+export const S = { ...S0, extrude };
+const Q = Math.PI / 2;
+/** Tôle découpée d'épaisseur ep : tz selon Z (profil x, y), tx selon X (profil z, y), ty selon Y (profil x, z). */
+export const tz = (pts, ep, m = 'red', { z = 0, trous = [], bevel = 0 } = {}) => T(extrude(pts, ep, m, { holes: trous, bevel }), [0, 0, z]);
+export const tx = (pts, ep, m = 'red', { x = 0, trous = [], bevel = 0 } = {}) => T(extrude(pts, ep, m, { holes: trous, bevel }), [x, 0, 0], [0, -Q, 0]);
+export const ty = (pts, ep, m = 'red', { y = 0, trous = [], bevel = 0 } = {}) => T(extrude(pts, ep, m, { holes: trous, bevel }), [0, y, 0], [Q, 0, 0]);
 
 const cache = new Map();
 const mat = (nom, p, fin, reg) => {
