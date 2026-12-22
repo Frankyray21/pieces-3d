@@ -14,5 +14,5 @@ export default { F04, F05, F06, F07, F08, F09, F10, F11, F12, F13, F14, F15, F16
 export const refonte = {
   date: '2026-12-22',
   sources: 'Manuel P15125-MRI (pages F01 à F18), photos de la machine, fiche technique 5200, modèle SolidWorks CUBEX5200 REF (cotes)',
-  usure: { vue: 'F04', options: { neuve: true } },
+  usure: { vue: 'F04', options: { neuve: true, poussiere: 0.25 } },
 };

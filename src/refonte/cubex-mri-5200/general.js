@@ -7,7 +7,8 @@ import { ASPI } from './reservoir.js';
 import { FILTRES } from './toit.js';
 import { PM } from './tete.js';
 
-const SOL = 0.02;
+const SOL = 0.02, MONTE = 0.09;   // mât relevé de 90 mm sur sa table d'extension : son pied ne touche pas le sol
+const mm = ([x, y, z]) => duMat([x, y + MONTE, z]);
 /** Tôle perforée de trous oblongs en quinconce (photos du panier), plan XY. */
 function tolePerforee(x0, x1, y0, y1, z, m) {
   const f = new THREE.Shape([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((p) => new THREE.Vector2(...p)));
@@ -139,16 +140,16 @@ function boyaux() {
   g.add(boyauPts([...dep(R1.p, R1.d, [0, 0.08]), [0.245, 1.4, 0.5], [0.2, 1.51, 0.36], [0.1, 1.545, 0.22], ...dep(a.p, a.d, [0.07, 0])], 0.0165, { radial: 12 }));
   g.add(boyauPts([...dep(R2.p, R2.d, [0, 0.07]), [0.215, 1.36, 0.68], [0.24, 1.49, 0.45], [0.14, 1.53, 0.12], [-0.02, 1.55, 0.12], ...dep(b.p, b.d, [0.06, 0])], 0.0125, { radial: 12 }));
   const pB = (k, i, z, l) => { const y = 0.985 + 0.0545 * (i + 0.5); return l.map((e) => duBanc(k, [0.088 + e, y, z])); };
-  g.add(boyauPts([...dep(c.p, c.d, [0, 0.06]), [-0.19, 1.5, 0.52], [-0.24, 1.4, 0.5], ...pB(1, 6, -0.055, [0.07, 0])], 0.0125, { radial: 12 }));
+  g.add(boyauPts([...dep(c.p, c.d, [0, 0.06]), [-0.185, 1.48, 0.44], [-0.225, 1.37, 0.375], ...pB(1, 6, -0.055, [0.07, 0])], 0.0125, { radial: 12 }));
   g.add(boyauPts([...dep(d.p, d.d, [0, 0.05]), [-0.3, 1.5, 0.36], [-0.45, 1.42, 0.27], [-0.65, 1.38, 0.3], [-0.77, 1.35, 0.4], ...pB(0, 6, -0.055, [0.06, 0])], 0.0125, { radial: 12 }));
-  // toron du banc de forage au mât : derrière le banc, sous la pompe, par-dessus le rail, jusqu'à la console 23
-  const br = (i) => { const x = -0.045 - (i % 3) * 0.03, z = -0.4 - Math.floor(i / 3) * 0.045; return { bas: duMat([x, 1.975, z]), avant: duMat([x - 0.01, 1.86, z]) }; };
+  // toron du banc de forage au mât : derrière le banc, sous la pompe, au bord du plancher, par-dessus
+  // le longeron et le rail, couché sur l'équerre à boyaux du support (F08, 20 et 21), jusqu'à la console 23
+  const br = (i) => { const x = -0.045 - (i % 3) * 0.03, z = -0.4 - Math.floor(i / 3) * 0.045; return { bas: mm([x, 1.975, z]), avant: mm([x - 0.01, 1.86, z]) }; };
   const N = 7, bouts = [];
   for (let i = 0; i < N; i++) bouts.push([[...pB(1, i % 6, i < 6 ? -0.115 : -0.055, [0, 0.05])], [br(i).avant, br(i).bas]]);
-  const t = toron([[-0.24, 0.98, 0.33], [-0.16, 0.885, 0.36], [0.08, 0.872, 0.4], [0.36, 0.875, 0.36], [0.56, 0.99, 0.28], [0.7, 1.135, 0.12], [0.76, 1.16, -0.18], [0.9, 1.16, -0.45], [1.14, 1.2, -0.56], [1.4, 1.4, -0.565], [1.58, 1.66, -0.5]], N, 0.0095, bouts);
-  g.add(t.g, gaine(t.c, 0.12, 0.034), gaine(t.c, 0.4, 0.034), gaine(t.c, 0.8, 0.034));
+  const t = toron([[-0.24, 0.98, 0.33], [-0.16, 0.885, 0.36], [0.08, 0.878, 0.42], [0.32, 0.878, 0.36], [0.448, 0.88, 0.2], [0.475, 0.89, 0.03], [0.545, 0.955, -0.14], [0.562, 0.972, -0.33], [0.592, 1.008, -0.535], [0.63, 1.1, -0.6], [0.7, 1.168, -0.595], [0.83, 1.27, -0.575], [1.0, 1.385, -0.575], [1.16, 1.4, -0.58], [1.36, 1.45, -0.575], [1.55, 1.63, -0.53]], N, 0.0095, bouts);
+  g.add(t.g, gaine(t.c, 0.12, 0.034), gaine(t.c, 0.36, 0.034), gaine(t.c, 0.6, 0.034), gaine(t.c, 0.8, 0.034));
   // moteurs de rotation → support 7 du chariot → console 23 : la boucle pend entre le chariot et le mât
-  const mm = (p) => duMat(p);
   PM.forEach(({ p }, i) => {
     const loin = i < 2, k = i % 2, j = i, pts = [mm(p), mm([p[0] + 0.045, p[1], p[2]])];
     if (loin) pts.push(mm([0.69, 1.86, 0.2 + k * 0.024]), mm([0.67 + k * 0.022, 1.945, 0.1]), mm([0.655 + k * 0.022, 1.965, 0]), mm([0.63 + k * 0.02, 1.96, -0.12]));
@@ -163,7 +164,7 @@ function boyaux() {
 function cable() {
   const [x, , z] = CONS, y = HT + 0.05, fin = duBanc(0, [COFFRET[0] - 0.168, COFFRET[1] - 0.12, COFFRET[2] + 0.05]), av = duBanc(0, [COFFRET[0] - 0.24, COFFRET[1] - 0.14, COFFRET[2] + 0.05]);
   const s = -SOL + 0.0075;
-  const o = boyauPts([[x, y, z - 0.215], [x, y - 0.02, z - 0.27], [x - 0.02, y - 0.35, z - 0.31], [x - 0.05, 0.16, z - 0.33], [x - 0.12, s, z - 0.38], [x - 0.3, s, z - 0.33], [x - 0.48, s, z - 0.16], [x - 0.72, s, z - 0.12], [x - 0.86, s, z - 0.3], [x - 0.74, s, z - 0.5], [x - 0.6, s + 0.012, z - 0.36], [x - 0.68, s, z - 0.14], [x - 0.95, s, z - 0.14], [x - 1.08, s, z - 0.42], [x - 1.0, 0.03, 1.0], [-1.33, 0.36, 0.925], [-1.33, 0.72, 0.895], [-1.31, 0.8, 0.83], [-1.27, 0.86, 0.79], [-1.22, 0.96, 0.76], av, fin], 0.0075, { m: 'rubber', bouts: false, radial: 8, pas: 4 });
+  const o = boyauPts([[x, y, z - 0.215], [x, y - 0.02, z - 0.27], [x - 0.02, y - 0.35, z - 0.31], [x - 0.04, 0.17, z - 0.32], [x - 0.055, 0.045, z - 0.335], [x - 0.085, s + 0.006, z - 0.355], [x - 0.15, s, z - 0.375], [x - 0.3, s, z - 0.33], [x - 0.48, s, z - 0.16], [x - 0.72, s, z - 0.12], [x - 0.86, s, z - 0.3], [x - 0.74, s, z - 0.5], [x - 0.6, s + 0.012, z - 0.36], [x - 0.68, s, z - 0.14], [x - 0.95, s, z - 0.14], [x - 1.07, s, z - 0.4], [x - 1.05, s + 0.004, z - 0.55], [x - 1.0, 0.04, 1.03], [x - 0.985, 0.13, 0.965], [-1.33, 0.36, 0.925], [-1.33, 0.74, 0.895], [-1.31, 0.835, 0.868], [-1.27, 0.868, 0.81], [-1.22, 0.96, 0.76], av, fin], 0.0075, { m: 'rubber', bouts: false, radial: 8, pas: 4 });
   return o;
 }
 
@@ -177,12 +178,12 @@ export const F04 = (api) => {
   sub(4, 'F09', [0, 0.75, 0], { aspiration: false }, { labelAt: [0.3, 0.86, 0.7] });
   sub('F13', 'F13', [0, 1.6, 0], {}, { labelAt: [-0.6, 1.7, 0.3] });
   sub(3, 'F11', [-1.0, 0.45, 0], {}, { labelAt: [-1.75, 1.3, 0.5] });
-  api.part('F14', T(G(api.sub('F14')), [PIED[0], SOL, 0], [0, 0, INCL]), [1.3, 0, 0], { labelAt: [1.75, 2.9, 0.2] });
+  api.part('F14', T(G(api.sub('F14', { monte: MONTE })), [PIED[0], SOL, 0], [0, 0, INCL]), [1.3, 0, 0], { labelAt: [1.75, 2.9, 0.2] });
   pt(2, panier(), [-2.0, 0.25, 0], { labelAt: [-2.6, 1.5, 0.55] });
   pt(1, attelage(), [-2.6, 0.1, 0]);
   pt(8, ballon(), [0, 1.3, -0.5], { labelAt: [-0.55, 1.66, -0.78] });
   api.part(6, T(fondre(pied()), CONS), [0, 0, 0.35], { labelAt: [CONS[0] + 0.22, 0.45, CONS[2] + 0.2] });
   api.part(7, T(fondre(pupitre()), [CONS[0], HT + 0.006, CONS[2]]), [0, 0.35, 0.35], { labelAt: [CONS[0], HT + 0.13, CONS[2]] });
   api.part(9, haut(fondre(G(boyaux(), cable()))), [0, 0.4, 0.9], { labelAt: [1.5, 1.6, -0.55] });
-  return { view: { dir: [0.95, 0.42, 1.1], cadre: { min: [-3.06, 0, -0.9], max: [2.6, 3.25, 1.2] } } };
+  return { view: { dir: [0.95, 0.42, 1.1], cadre: { min: [-2.45, 0.25, -0.75], max: [2.15, 2.95, 1.0] } } };
 };

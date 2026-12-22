@@ -274,11 +274,12 @@ export const F17 = (api, { leger = false } = {}) => {
 };
 
 // ============================================================ F14 : mât et tables assemblés
-export const F14 = (api) => {
-  const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt);
-  api.part(4, api.sub('F15', { sub: true }), [0, 0, 0], { labelAt: [0, 2.6, -0.3] });
-  api.part('F16', api.sub('F16', { leger: true }), [0.55, 0, 0], { labelAt: [0.15, 2.05, -0.3] });
-  api.part(1, api.sub('F18', { leger: true }), [1.0, 0, 0], { labelAt: [0.7, 1.65, 0] });
+/** monte : course du vérin d'extension (le mât coulisse dans la table F17, fixée à l'actionneur). */
+export const F14 = (api, { monte = 0 } = {}) => {
+  const h = (o) => T(G(o), [0, monte, 0]), pt = (ref, o, e, opt) => api.part(ref, h(fondre(o)), e, opt);
+  api.part(4, h(api.sub('F15', { sub: true })), [0, 0, 0], { labelAt: [0, 2.6, -0.3] });
+  api.part('F16', h(api.sub('F16', { leger: true })), [0.55, 0, 0], { labelAt: [0.15, 2.05, -0.3] });
+  api.part(1, h(api.sub('F18', { leger: true })), [1.0, 0, 0], { labelAt: [0.7, 1.65, 0] });
   api.part(5, api.sub('F17', { leger: true }), [-0.5, 0, 0], { labelAt: [-0.24, 1.25, -0.35] });
   // 2 : fourche d'arrêt du raccord tournant, prise sous deux boulons de la tête
   pt(2, G(bloc(0.34, 0.352, 1.742, 1.79, -0.17, 0.17, 'red', 0.002), bloc(0.352, 0.372, 1.75, 2.08, -0.03, 0.03, 'red', 0.003), ty(conge([[0.352, -0.045], [0.43, -0.075, 0.01], [0.6, -0.075, 0.01], [0.6, -0.04, 0.004], [0.482, -0.036, 0.004], [0.482, 0.036, 0.004], [0.6, 0.04, 0.004], [0.6, 0.075, 0.01], [0.43, 0.075, 0.01], [0.352, 0.045]], 0), 0.0127, 'red', { y: 2.045 }), soud([[0.374, 2.037, -0.03], [0.374, 2.037, 0.03]], 0.007)), [1.0, 0.45, 0]);
@@ -287,6 +288,6 @@ export const F14 = (api) => {
   pt(3, G(tourne([[0, 0.985], [0.094, 0.985], [0.1, 0.991], [0.1, 1.02], [0.098, 1.022], [0.098, 2.195], [0.1, 2.197], [0.1, 2.232], [0.094, 2.238], [0, 2.238]], 'red', 'y', [x, 0, 0], 52), T(S.box(0.062, 0.062, 0.31, 'red', { r: 0.006 }), [x, 1.66, 0]), cyl(x, 0.35, 0.986, 0, 0.0505, 'chrome', 40), cyl(x, 2.237, 2.59, 0, 0.0505, 'chrome', 40), cyl(x, 2.572, 2.594, 0, 0.0545, 'steel', 40), cyl(x, 2.59, 3.1, 0, 0.0255, 'chrome', 32), cyl(x, 0.327, 0.36, 0, 0.034, 'steel', 32), T(S.nut(0.075, 0.03, 'zinc'), [x, 0.3, 0]), cyl(x, 3.045, 3.1, 0, 0.055, 'steel', 40), ...[1.06, 2.16].map((y) => G(T(S.cyl(0.016, 0.03, 'red', { axis: 'x', seg: 18 }), [x + 0.105, y, -0.035]), T(S.nut(0.03, 0.016, 'zinc', { axis: 'x' }), [x + 0.125, y, -0.035])))), [0.28, 0, 0], { labelAt: [0.06, 1.1, 0] });
   // 6 : vérin d'extension : chape du fût sur la table F17, chape de tige sur l'oreille du pied
   const xe = -0.2345, ze = 0.46, ch = (m) => G(...[1, -1].map((s) => T(tx(conge([[-0.021, -0.06], [0.021, -0.06], [0.021, 0.021, 0.02], [-0.021, 0.021, 0.02]]), 0.012, m, { trous: [[0, 0, 0.0132]] }), [s * 0.02, 0, 0])), T(S.box(0.052, 0.018, 0.042, m, { r: 0.002 }), [0, -0.062, 0]), T(S.cyl(0.0128, 0.075, 'zinc', { axis: 'x', seg: 20 }), [0, 0, 0]), T(S.cyl(0.018, 0.006, 'zinc', { axis: 'x', seg: 20 }), [-0.0405, 0, 0]));
-  pt(6, G(T(ch('red'), [xe, 1.952, ze]), T(ch('zinc'), [xe, 0.155, ze], [PI, 0, 0]), tourne([[0, 0.98], [0.036, 0.98], [0.041, 0.984], [0.041, 1.02], [0.038, 1.024], [0.038, 1.87], [0.034, 1.878], [0, 1.878]], 'red', 'y', [xe, 0, ze], 36), cyl(xe, 0.22, 0.982, ze, 0.019, 'chrome', 28), ...[1.05, 1.83].map((y) => G(T(S.cyl(0.011, 0.02, 'red', { axis: 'z', seg: 14 }), [xe, y, ze + 0.044]), T(S.nut(0.022, 0.014, 'zinc', { axis: 'z' }), [xe, y, ze + 0.06])))), [-0.5, -0.05, 0.4]);
+  pt(6, G(T(ch('red'), [xe, 1.952 - monte, ze]), T(ch('zinc'), [xe, 0.155, ze], [PI, 0, 0]), tourne([[0, 0.98], [0.036, 0.98], [0.041, 0.984], [0.041, 1.02], [0.038, 1.024], [0.038, 1.87], [0.034, 1.878], [0, 1.878]], 'red', 'y', [xe, -monte, ze], 36), cyl(xe, 0.22, 0.982 - monte, ze, 0.019, 'chrome', 28), ...[1.05 - monte, 1.83 - monte].map((y) => G(T(S.cyl(0.011, 0.02, 'red', { axis: 'z', seg: 14 }), [xe, y, ze + 0.044]), T(S.nut(0.022, 0.014, 'zinc', { axis: 'z' }), [xe, y, ze + 0.06])))), [-0.5, -0.05, 0.4]);
   return { view: { dir: [1, 0.3, 0.75] } };
 };
