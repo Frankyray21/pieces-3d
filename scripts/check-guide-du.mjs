@@ -307,7 +307,7 @@ cas.push(
   ...[['ajouter', 6], ['ajouter', 8], ['remonter', 9], ['remonter', 14]].flatMap(([id, k]) => ['accrafeed', 'manual-drilling']
     .map((b) => ({ nom: `${b} par erreur, étape ${k}`, id, incident: faire(a(k), (B) => B.eris.bouton('R', b)) }))),
   // angles relus après la première tige (p. 242, étape 5) : le mât, lui, ne bouge pas avec le train dans le trou (p. 171)
-  { nom: 'mât pivoté en relisant les angles', id: 'ajouter', faute: 'mat-train', echec: true, incident: tenir(a(16), 'swing-clockwise', 0.5) },
+  { nom: 'mât pivoté en relisant les angles', id: 'ajouter', faute: 'mat-train', echec: true, incident: pousser(a(16), (B) => { if (B.s.modeKey) B.eris.modeKey(false); return [sensDe(B, 'swing-clockwise')]; }, 0.5) },
   { nom: 'manual-drilling par erreur, étape 3', id: 'ajouter', incident: faire(a(3), (B) => B.eris.bouton('R', 'manual-drilling')) },
   { nom: 'débit d’eau à 0 % : forage à sec', id: 'forer', incident: faire(a(8), (B) => { B.s.debitEau = 0; }), faute: 'a-sec' },
   { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
