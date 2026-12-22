@@ -57,7 +57,9 @@ function corps() {
 
 // ---- tables : plan (z, x) relevé tables ouvertes ; u le long de la face d'accouplement, v vers l'intérieur de la table
 const C = [0.505, 0.62], tU = [0.891, 0.454], nV = [0.454, -0.891];
-const uv = (u, v) => [C[1] + u * tU[1] + v * nV[1], C[0] + u * tU[0] + v * nV[0]];   // (x, z)
+/** Hauteurs des orifices du vérin d'appui double : tige basse (rentrée, sortie), tige haute (sortie, rentrée). */
+export const APPUI = [0.3, 1.52, 1.72, 2.97];
+export const uv = (u, v) => [C[1] + u * tU[1] + v * nV[1], C[0] + u * tU[0] + v * nV[0]];   // (x, z)
 /** Pose d'un objet dessiné en (X = u, Y, Z = v) dans la table. */
 const aT = (o, u, y, v, ry = 0) => { const [x, z] = uv(u, v); return T(G(o), [x, y, z], [0, Math.atan2(-tU[0], tU[1]) + ry, 0]); };
 const dansBore = ([x, z]) => Math.hypot(x - C[1], z - C[0]) < 0.088;
@@ -101,10 +103,10 @@ function table(gauche) {
   return g;
 }
 /** Petit vérin noir à six pans arrondis (réf. 6, 8), de l'œil arrière (v1) vers la chape (v0). */
-function petitVerin(L, R, r) {
+function petitVerin(L, R, r, cote = 0) {
   return G(tourne([[0, 0.022], [R * 0.9, 0.022], [R, 0.026], [R, L * 0.62], [R * 0.86, L * 0.64], [r * 1.5, L * 0.64], [r * 1.5, L * 0.66], [0, L * 0.66]], 'black', 'y', undefined, 26), T(S.cyl(r, L * 0.3, 'chrome', { seg: 18 }), [0, L * 0.78, 0]), T(S.ring(0.0135, 0.0066, 0.022, 'black', { axis: 'x', seg: 22 }), [0, 0.004, 0]), T(S.box(0.02, 0.02, 0.022, 'black'), [0, 0.018, 0]),
     ...[1, -1].map((s) => T(tx(conge([[-0.012, -0.03], [0.012, -0.03], [0.012, 0.012, 0.011], [-0.012, 0.012, 0.011]]), 0.007, 'zinc', { x: 0, trous: [[0, 0, 0.0066]] }), [s * 0.012, L, 0])), T(S.box(0.031, 0.012, 0.024, 'zinc'), [0, L - 0.034, 0]),
-    ...[0.09 / 0.3, 0.5].map((k) => T(S.nut(0.016, 0.012, 'zinc', { axis: 'z' }), [0, L * (0.1 + k * 0.9), R + 0.004])));
+    ...[0.09 / 0.3, 0.5].map((k) => T(S.nut(0.016, 0.012, 'zinc', { axis: cote ? 'x' : 'z' }), [cote * (R + 0.004), L * (0.1 + k * 0.9), cote ? 0 : R + 0.004])));
 }
 const axe12 = (L) => geoDe(T(S.cyl(0.0063, L, 'zinc', { seg: 14 }), [0, -L / 2, 0]), T(S.cyl(0.0095, 0.005, 'zinc', { seg: 18 }), [0, 0.0025, 0]));
 const bague = (R, r, L) => geoDe(S.ring(R, r, L, 'brass', { seg: 22 }));
@@ -127,7 +129,7 @@ export const F15 = (api, { sub = false } = {}) => {
     pt(21, w(G(cyl(PIV.x, -0.003, 0.395, PIV.z, 0.0215, 'steel', 28), T(S.nut(0.075, 0.024, 'zinc'), [PIV.x, -0.013, PIV.z]), T(S.nut(0.073, 0.036, 'zinc'), [PIV.x, 0.367, PIV.z]), T(S.cyl(0.0035, 0.09, 'steel', { axis: 'x', seg: 8 }), [PIV.x, 0.38, PIV.z]))), e(0.1, -0.55, 0.12), { noLabel: s < 0 });
     // vérin de table (20), axes 14 et 17 / 27, bagues 15, 16, 18, 19, 28
     const A = [-0.157, 0.14], Bt = [0.016, 0.395], ex = (y, k = 1) => e(-0.32 * k, y, 0.12);
-    const v = G(); { const L = Math.hypot(Bt[0] - A[0], Bt[1] - A[1]), g = G(T(S.cyl(0.031, L * 0.6, 'black', { seg: 30 }), [0, L * 0.38, 0]), T(S.cyl(0.034, 0.02, 'black', { seg: 30 }), [0, L * 0.68, 0]), T(S.cyl(0.0145, L * 0.3, 'chrome', { seg: 20 }), [0, L * 0.8, 0]), T(S.ring(0.026, 0.0165, 0.05, 'black', { axis: 'x', seg: 26 }), [0, 0, 0]), T(S.ring(0.026, 0.0165, 0.055, 'steel', { axis: 'x', seg: 26 }), [0, L, 0]), ...[0.2, 0.6].map((k) => G(T(S.nut(0.022, 0.014, 'zinc', { axis: 'x' }), [0.036, L * k, 0])))); versAxe([A[0], 0.23, A[1]], [Bt[0] - A[0], 0, Bt[1] - A[1]]).decompose(g.position, g.quaternion, g.scale); v.add(g); }
+    const v = G(); { const L = Math.hypot(Bt[0] - A[0], Bt[1] - A[1]), g = G(T(S.cyl(0.031, L * 0.6, 'black', { seg: 30 }), [0, L * 0.38, 0]), T(S.cyl(0.034, 0.02, 'black', { seg: 30 }), [0, L * 0.68, 0]), T(S.cyl(0.0145, L * 0.3, 'chrome', { seg: 20 }), [0, L * 0.8, 0]), T(S.ring(0.026, 0.0165, 0.05, 'black', { axis: 'x', seg: 26 }), [0, 0, 0]), T(S.ring(0.026, 0.0165, 0.055, 'steel', { axis: 'x', seg: 26 }), [0, L, 0]), ...[]); versAxe([A[0], 0.23, A[1]], [Bt[0] - A[0], 0, Bt[1] - A[1]]).decompose(g.position, g.quaternion, g.scale); v.add(g, ...[0.2, 0.6].map((k) => T(S.nut(0.022, 0.014, 'zinc'), [A[0] + (Bt[0] - A[0]) * k, 0.266, A[1] + (Bt[1] - A[1]) * k]))); }
     pt(20, w(v), ex(0), { noLabel: s < 0 });
     pt(14, w(G(cyl(Bt[0], 0.168, 0.297, Bt[1], 0.0128, 'zinc', 20), cyl(Bt[0], 0.294, 0.302, Bt[1], 0.0185, 'zinc', 20))), ex(0.42), { noLabel: s < 0 });
     pt(15, w(T(new THREE.Mesh(bague(0.0163, 0.013, 0.036), S.box(1, 1, 1, 'brass').material), [Bt[0], 0.24, Bt[1]])), ex(0.3), { noLabel: s < 0 });
@@ -147,7 +149,7 @@ export const F15 = (api, { sub = false } = {}) => {
       pt(1, w(aT(retenue(0.047), 0, 0.299, 0.07)), e(0.65, 0.35, 0.45));
       for (const k of [1, -1]) {
         const y = 0.3445, u = k * 0.118, vA = 0.318, Ls = 0.2;
-        pt(6, w(aT(T(petitVerin(Ls, 0.019, 0.008), [0, 0, 0], [-PI / 2, 0, 0]), u, y - 0.023 + 0.023, vA)), e(0.4, 0.6, 0.45), { noLabel: k < 0 });
+        pt(6, w(aT(T(petitVerin(Ls, 0.019, 0.008, -k), [0, 0, 0], [-PI / 2, 0, 0]), u, y - 0.023 + 0.023, vA)), e(0.4, 0.6, 0.45), { noLabel: k < 0 });
         pt(9, w(aT(T(new THREE.Mesh(bague(0.0092, 0.0066, 0.022), S.box(1, 1, 1, 'brass').material), [0, 0, 0], [0, 0, PI / 2]), u, y, vA - 0.004)), e(0.4, 0.75, 0.45), { noLabel: k < 0 });
         const gc = axe12(0.026);
         for (const [r5, v3] of [[10, vA - 0.003], [5, vA - Ls]]) for (const q of [1, -1]) pt(r5, w(aT(T(new THREE.Mesh(gc, S.box(1, 1, 1, 'zinc').material), [q * 0.0265, 0, 0], [0, 0, -q * PI / 2]), u, y, v3)), e(0.4, 0.68, 0.45), { noLabel: k < 0 || q < 0 });
@@ -159,10 +161,10 @@ export const F15 = (api, { sub = false } = {}) => {
     for (const k of [0, 1]) pt(4, T(fourrure(0.0715), [0.3 + k * 0.35, 0.054, 1.5]), [0, 0, 0.15], { noLabel: k > 0 });
   }
   // console de jonction des boyaux (23)
-  pt(23, G(bloc(-0.13, -0.01, 1.9, 2.06, -0.262, -0.252, 'red', 0.002), ty(conge([[-0.115, -0.26], [-0.025, -0.26], [-0.02, -0.43], [-0.045, -0.54], [-0.105, -0.54], [-0.115, -0.43]], 0.004), 0.0127, 'red', { y: 1.985, trous: [[-0.045, -0.4, 0.012], [-0.09, -0.4, 0.007], [-0.045, -0.47, 0.012], [-0.09, -0.47, 0.007]] }), T(S.shell(0.038, 0.027, 0.062, 'red', { seg: 32 }), [-0.075, 1.985, -0.56]), vis([[-0.11, 1.92, -0.262], [-0.03, 1.92, -0.262], [-0.11, 2.045, -0.262], [-0.03, 2.045, -0.262]], 0.0127, { axis: '-z' })), [0, 0, -0.35]);
+  pt(23, G(bloc(-0.13, -0.01, 1.9, 2.06, -0.262, -0.252, 'red', 0.002), ty(conge([[-0.115, -0.26], [-0.025, -0.26], [-0.02, -0.43], [-0.045, -0.54], [-0.105, -0.54], [-0.115, -0.43]], 0.004), 0.0127, 'red', { y: 1.985, trous: [[-0.04, -0.4, 0.013], [-0.095, -0.4, 0.011], [-0.04, -0.47, 0.013], [-0.095, -0.47, 0.011]] }), T(S.shell(0.038, 0.027, 0.062, 'red', { seg: 32 }), [-0.075, 1.985, -0.56]), vis([[-0.11, 1.92, -0.262], [-0.03, 1.92, -0.262], [-0.11, 2.045, -0.262], [-0.03, 2.045, -0.262]], 0.0127, { axis: '-z' })), [0, 0, -0.35]);
   // vérin d'appui « stinger » (38), demi-colliers (41), boulons 36, rondelles 39, écrous 40
   const zs = 0.51, xs = -0.07;
-  pt(38, G(tourne([[0, 0.255], [0.047, 0.255], [0.0505, 0.26], [0.0505, 3.015], [0.047, 3.02], [0, 3.02]], 'red', 'y', [xs, 0, zs], 44), cyl(xs, 0.13, 0.256, zs, 0.031, 'chrome', 36), cyl(xs, 3.019, 3.14, zs, 0.031, 'chrome', 36), ...[0.44, 2.782].map((y) => cyl(xs, y - 0.004, y + 0.004, zs, 0.064, 'red', 44)), ...[0.3, 2.97].map((y) => G(T(S.cyl(0.014, 0.02, 'red', { axis: 'x', seg: 18 }), [xs + 0.055, y, zs]), T(S.nut(0.026, 0.014, 'zinc', { axis: 'x' }), [xs + 0.07, y, zs]))), T(S.weldRing(0.0505, 0.004, 'red'), [xs, 0.436, zs]), T(S.weldRing(0.0505, 0.004, 'red'), [xs, 2.777, zs])), [0, 0, 0.45], { labelAt: [xs, 1.5, zs + 0.05] });
+  pt(38, G(tourne([[0, 0.255], [0.047, 0.255], [0.0505, 0.26], [0.0505, 3.015], [0.047, 3.02], [0, 3.02]], 'red', 'y', [xs, 0, zs], 44), cyl(xs, 0.13, 0.256, zs, 0.031, 'chrome', 36), cyl(xs, 3.019, 3.14, zs, 0.031, 'chrome', 36), ...[0.44, 2.782].map((y) => cyl(xs, y - 0.004, y + 0.004, zs, 0.064, 'red', 44)), ...APPUI.map((y) => G(T(S.cyl(0.014, 0.02, 'red', { axis: 'x', seg: 18 }), [xs + 0.055, y, zs]), T(S.nut(0.026, 0.014, 'zinc', { axis: 'x' }), [xs + 0.07, y, zs]))), T(S.weldRing(0.0505, 0.004, 'red'), [xs, 0.436, zs]), T(S.weldRing(0.0505, 0.004, 'red'), [xs, 2.777, zs])), [0, 0, 0.45], { labelAt: [xs, 1.5, zs + 0.05] });
   const mB = [], mR = [], mE = [];
   for (const y of [0.468, 2.755]) {
     pt(41, ty([[0.03, 0.512], [0.03, 0.592], [-0.17, 0.592], [-0.17, 0.512], ...arc(xs, 0.51, 0.0515, 180, 0, 14)], 0.036, 'red', { y, bevel: 0.002 }), [0, 0, 0.75], { noLabel: y > 1 });

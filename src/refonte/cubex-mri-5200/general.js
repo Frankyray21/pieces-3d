@@ -2,13 +2,9 @@
 // Le sol du modèle SolidWorks est à -0,02 m : toute la machine est relevée d'autant.
 import { S, THREE, M, G, T, P, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, corde, versAxe, barre, imprime, autocollant, INCL, PIED, duMat } from './outils.js';
 import { ballon, duBanc, COFFRET } from './plancher.js';
-import { PORTS } from './moteur.js';
-import { ASPI } from './reservoir.js';
-import { FILTRES } from './toit.js';
-import { PM } from './tete.js';
+import { boyaux, MONTE } from './boyaux.js';
 
-const SOL = 0.02, MONTE = 0.09;   // mât relevé de 90 mm sur sa table d'extension : son pied ne touche pas le sol
-const mm = ([x, y, z]) => duMat([x, y + MONTE, z]);
+const SOL = 0.02;
 /** Tôle perforée de trous oblongs en quinconce (photos du panier), plan XY. */
 function tolePerforee(x0, x1, y0, y1, z, m) {
   const f = new THREE.Shape([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((p) => new THREE.Vector2(...p)));
@@ -111,55 +107,6 @@ function pupitre() {
   return g;
 }
 
-// ---- boyaux
-/** Toron : n boyaux suivant un même chemin, torsadés lentement ; bouts[i] : [points du départ, points de l'arrivée]. */
-function toron(chemin, n, r, bouts, { tour = 0.9, m = 'hose' } = {}) {
-  const c = new THREE.CatmullRomCurve3(chemin.map(V), false, 'centripetal'), K = Math.max(8, Math.round(c.getLength() / 0.12)), g = G();
-  let ref = new THREE.Vector3(0, 1, 0); const reperes = [];
-  for (let k = 0; k <= K; k++) { const t = c.getTangentAt(k / K); ref = ref.clone().addScaledVector(t, -ref.dot(t)); if (ref.length() < 0.05) ref.set(1, 0, 0).addScaledVector(t, -t.x); ref.normalize(); reperes.push([c.getPointAt(k / K), ref.clone(), new THREE.Vector3().crossVectors(t, ref)]); }
-  for (let i = 0; i < n; i++) {
-    const coeur = n > 6 && i === n - 1, N = coeur ? 1 : n > 6 ? n - 1 : n, R = coeur ? 0 : n === 2 ? r * 1.08 : Math.max(r * 1.06 / Math.sin(PI / N), 0);
-    const p = reperes.map(([q, u, v], k) => { const a = (i / N) * 2 * PI + (k / K) * tour * 2 * PI + 0.25 * Math.sin(k * 0.8 + i * 2.1); const e = R * (1 + 0.1 * Math.sin(k * 1.3 + i)); return q.clone().addScaledVector(u, Math.cos(a) * e).addScaledVector(v, Math.sin(a) * e); });
-    g.add(boyauPts([...bouts[i][0], ...p, ...bouts[i][1]], r, { m, radial: 9, pas: 2.8 }));
-  }
-  return { g, c };
-}
-/** Gaine nouée autour d'un toron (photos : ruban enroulé). */
-function gaine(c, u, R, L = 0.1) { const o = tourne([[R * 0.8, -L / 2], [R, -L / 2 + 0.004], [R * 1.05, -L / 4], [R * 0.98, 0], [R * 1.05, L / 4], [R, L / 2 - 0.004], [R * 0.8, L / 2]], 'rubber', 'y', undefined, 20), g = G(o); versAxe(c.getPointAt(u), c.getTangentAt(u)).decompose(g.position, g.quaternion, g.scale); return g; }
-const dep = (p, d, l) => { const q = V(p), u = V(d).normalize(); return l.map((k) => q.clone().addScaledVector(u, k)); };
-
-function boyaux() {
-  const g = G();
-  // aspirations : des vannes 1 et 31 du réservoir aux deux pompes, posées sur le plancher devant les bancs
-  const A = PORTS.aspi71, B = PORTS.aspi28;
-  g.add(boyauPts([...dep(ASPI.a, [1, 0, 0], [0, 0.09]), [-1.32, 0.9, 0.765], [-1.1, 0.878, 0.79], [-0.75, 0.876, 0.785], [-0.42, 0.876, 0.79], [-0.2, 0.9, 0.775], ...dep(A.p, A.d, [0.13, 0.0])], 0.0315, { radial: 16 }));
-  g.add(boyauPts([...dep(ASPI.b, [1, 0, 0], [0, 0.07]), [-1.36, 0.95, 0.66], [-1.2, 0.945, 0.755], [-0.9, 0.931, 0.79], [-0.55, 0.929, 0.78], [-0.28, 0.93, 0.8], [-0.12, 0.965, 0.84], ...dep(B.p, B.d, [0.1, 0.0])], 0.022, { radial: 14 }));
-  // refoulements : pompes → filtres haute pression du toit → bancs (photo 1)
-  const F = (i, s) => { const [x, z] = FILTRES[i], c = Math.cos(rad(55)), q = Math.sin(rad(55)); return { p: [x + s * 0.083 * c, 1.567, z - s * 0.083 * q], d: [s * c, 0, -s * q] }; };
-  const R1 = PORTS.ref71, R2 = PORTS.ref28, a = F(1, 1), b = F(0, 1), c = F(1, -1), d = F(0, -1);
-  g.add(boyauPts([...dep(R1.p, R1.d, [0, 0.08]), [0.245, 1.4, 0.5], [0.2, 1.51, 0.36], [0.1, 1.545, 0.22], ...dep(a.p, a.d, [0.07, 0])], 0.0165, { radial: 12 }));
-  g.add(boyauPts([...dep(R2.p, R2.d, [0, 0.07]), [0.215, 1.36, 0.68], [0.24, 1.49, 0.45], [0.14, 1.53, 0.12], [-0.02, 1.55, 0.12], ...dep(b.p, b.d, [0.06, 0])], 0.0125, { radial: 12 }));
-  const pB = (k, i, z, l) => { const y = 0.985 + 0.0545 * (i + 0.5); return l.map((e) => duBanc(k, [0.088 + e, y, z])); };
-  g.add(boyauPts([...dep(c.p, c.d, [0, 0.06]), [-0.185, 1.48, 0.44], [-0.225, 1.37, 0.375], ...pB(1, 6, -0.055, [0.07, 0])], 0.0125, { radial: 12 }));
-  g.add(boyauPts([...dep(d.p, d.d, [0, 0.05]), [-0.3, 1.5, 0.36], [-0.45, 1.42, 0.27], [-0.65, 1.38, 0.3], [-0.77, 1.35, 0.4], ...pB(0, 6, -0.055, [0.06, 0])], 0.0125, { radial: 12 }));
-  // toron du banc de forage au mât : derrière le banc, sous la pompe, au bord du plancher, par-dessus
-  // le longeron et le rail, couché sur l'équerre à boyaux du support (F08, 20 et 21), jusqu'à la console 23
-  const br = (i) => { const x = -0.045 - (i % 3) * 0.03, z = -0.4 - Math.floor(i / 3) * 0.045; return { bas: mm([x, 1.975, z]), avant: mm([x - 0.01, 1.86, z]) }; };
-  const N = 7, bouts = [];
-  for (let i = 0; i < N; i++) bouts.push([[...pB(1, i % 6, i < 6 ? -0.115 : -0.055, [0, 0.05])], [br(i).avant, br(i).bas]]);
-  const t = toron([[-0.24, 0.98, 0.33], [-0.16, 0.885, 0.36], [0.08, 0.878, 0.42], [0.32, 0.878, 0.36], [0.448, 0.88, 0.2], [0.475, 0.89, 0.03], [0.545, 0.955, -0.14], [0.562, 0.972, -0.33], [0.592, 1.008, -0.535], [0.63, 1.1, -0.6], [0.7, 1.168, -0.595], [0.83, 1.27, -0.575], [1.0, 1.385, -0.575], [1.16, 1.4, -0.58], [1.36, 1.45, -0.575], [1.55, 1.63, -0.53]], N, 0.0095, bouts);
-  g.add(t.g, gaine(t.c, 0.12, 0.034), gaine(t.c, 0.36, 0.034), gaine(t.c, 0.6, 0.034), gaine(t.c, 0.8, 0.034));
-  // moteurs de rotation → support 7 du chariot → console 23 : la boucle pend entre le chariot et le mât
-  PM.forEach(({ p }, i) => {
-    const loin = i < 2, k = i % 2, j = i, pts = [mm(p), mm([p[0] + 0.045, p[1], p[2]])];
-    if (loin) pts.push(mm([0.69, 1.86, 0.2 + k * 0.024]), mm([0.67 + k * 0.022, 1.945, 0.1]), mm([0.655 + k * 0.022, 1.965, 0]), mm([0.63 + k * 0.02, 1.96, -0.12]));
-    else pts.push(mm([0.69, 1.83, p[2] - 0.01]), mm([0.65, 1.9, p[2] - 0.05]));
-    const sx = 0.18 + (j % 2) * 0.058, sz = -0.4 - (j >> 1) * 0.08;
-    pts.push(mm([0.46, 1.985 + k * 0.012, -0.33 - j * 0.012]), mm([0.3, 1.95, -0.39 - j * 0.016]), mm([sx, 1.86, sz]), mm([sx, 1.76, sz]), mm([sx - 0.01, 1.58 - j * 0.02, sz - 0.03]), mm([sx - 0.09, 1.47 - j * 0.022, sz - 0.03]), mm([-0.03, 1.55 - j * 0.02, -0.49 - (j % 2) * 0.03]), mm([-0.055 - (j % 2) * 0.03, 1.74, -0.47 - (j >> 1) * 0.03]), mm([-0.05 - (j % 2) * 0.03, 1.972, -0.4 - (j >> 1) * 0.05 - 0.045]));
-    g.add(boyauPts(pts, 0.0115, { radial: 10 }));
-  });
-  return g;
-}
 /** Câble de la console : prise arrière du pupitre, boucle au sol, par-dessus la chenille, coffret 10. */
 function cable() {
   const [x, , z] = CONS, y = HT + 0.05, fin = duBanc(0, [COFFRET[0] - 0.168, COFFRET[1] - 0.12, COFFRET[2] + 0.05]), av = duBanc(0, [COFFRET[0] - 0.24, COFFRET[1] - 0.14, COFFRET[2] + 0.05]);
@@ -168,7 +115,7 @@ function cable() {
   return o;
 }
 
-export const F04 = (api) => {
+export const F04 = (api, { boyaux: mode = true } = {}) => {
   const haut = (o) => T(G(o), [0, SOL, 0]);
   const pt = (ref, o, e, opt) => api.part(ref, haut(fondre(o)), e, opt);
   const sub = (ref, id, e, o, opt) => api.part(ref, haut(api.sub(id, o)), e, opt);
@@ -184,6 +131,6 @@ export const F04 = (api) => {
   pt(8, ballon(), [0, 1.3, -0.5], { labelAt: [-0.55, 1.66, -0.78] });
   api.part(6, T(fondre(pied()), CONS), [0, 0, 0.35], { labelAt: [CONS[0] + 0.22, 0.45, CONS[2] + 0.2] });
   api.part(7, T(fondre(pupitre()), [CONS[0], HT + 0.006, CONS[2]]), [0, 0.35, 0.35], { labelAt: [CONS[0], HT + 0.13, CONS[2]] });
-  api.part(9, haut(fondre(G(boyaux(), cable()))), [0, 0.4, 0.9], { labelAt: [1.5, 1.6, -0.55] });
+  api.part(9, haut(fondre(G(boyaux({ raccords: mode === 'raccords' }), cable()))), [0, 0.4, 0.9], { labelAt: [1.5, 1.6, -0.55] });
   return { view: { dir: [0.95, 0.42, 1.1], cadre: { min: [-2.45, 0.25, -0.75], max: [2.15, 2.95, 1.0] } } };
 };
