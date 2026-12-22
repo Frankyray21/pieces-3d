@@ -143,10 +143,11 @@ function bandeau() {
  * le reste de la page) ; opts.info(texte) : nom de la commande survolée ; opts.surCible(cible) : remplace l'action
  * des commandes touchées (découverte de la console) ; opts.plein : élément mis en plein écran (par défaut, la vue) ;
  * opts.reserve() : hauteur en px, en bas de la vue, couverte par des panneaux posés dessus (la console se cadre au-dessus) ;
- * opts.commandes : flèches et étiquettes des manettes posées sur la vue (commandes3d.js), place gardée sur les côtés.
- * Retourne { ecran (élément HTML de l'écran), positionBouton(), recentrer(), recadrer(), arreter() }.
+ * opts.commandes : flèches et étiquettes des manettes posées sur la vue (commandes3d.js), place gardée sur les côtés ;
+ * opts.muet() : vrai pendant le défi, le survol ne dit pas le nom de la commande (ce serait la réponse).
+ * Retourne { ecran (élément HTML de l'écran), positionBouton(), designer(), recentrer(), recadrer(), arreter() }.
  */
-export function creerConsole3D(conteneur, sim, { agir = () => {}, info = () => {}, surCible = null, plein = conteneur, reserve = () => 0, commandes = false } = {}) {
+export function creerConsole3D(conteneur, sim, { agir = () => {}, info = () => {}, surCible = null, plein = conteneur, reserve = () => 0, commandes = false, muet = () => false } = {}) {
   const materiaux = {
     orange: mat(ORANGE, { roughness: 0.45 }), noir: mat(NOIR, { roughness: 0.8 }), caoutchouc: mat(0x151515, { roughness: 0.9 }),
     poignee: mat(0x202226, { roughness: 0.6 }), acier: mat(ACIER, { metalness: 0.6, roughness: 0.4 }),
@@ -198,6 +199,12 @@ export function creerConsole3D(conteneur, sim, { agir = () => {}, info = () => {
   bulle.className = 'c3-tip';
   bulle.hidden = true;
   conteneur.appendChild(bulle);
+  // Commande désignée (designer) : cadre vert et nom posés sur la vue.
+  const marque = document.createElement('div');
+  marque.className = 'c3-ici';
+  marque.hidden = true;
+  conteneur.appendChild(marque);
+  let designee = null; // { coins (repère du monde), fin (ms) }
 
   scene.add(new THREE.HemisphereLight(0xffffff, 0x404048, 1.6));
   const soleil = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -406,7 +413,7 @@ export function creerConsole3D(conteneur, sim, { agir = () => {}, info = () => {
     if (ev.buttons) return;
     const c = viser(ev);
     renderer.domElement.style.cursor = c ? (c.type === 'manette' ? 'grab' : 'pointer') : '';
-    if (c) {
+    if (c && !muet()) {
       const r = conteneur.getBoundingClientRect();
       let nom = c.nom;
       if (c.type === 'bouton') {
@@ -529,6 +536,26 @@ export function creerConsole3D(conteneur, sim, { agir = () => {}, info = () => {
   ro.observe(conteneur);
   taille();
 
+  /** Cadre de la commande désignée, replacé à chaque image (la vue peut tourner), retiré à la fin du délai. */
+  const majMarque = () => {
+    if (!designee) return;
+    if (performance.now() > designee.fin) { designee = null; marque.hidden = true; return; }
+    const pts = designee.coins.map((q) => ecranPx(q.clone()));
+    const xs = pts.map((p) => p.x);
+    const ys = pts.map((p) => p.y);
+    const W = conteneur.clientWidth;
+    const H = conteneur.clientHeight;
+    const [x0, y0] = [Math.max(Math.min(...xs) - 6, 2), Math.max(Math.min(...ys) - 6, 2)];
+    const [x1, y1] = [Math.min(Math.max(...xs) + 6, W - 2), Math.min(Math.max(...ys) + 6, H - 2)];
+    Object.assign(marque.style, { left: `${x0}px`, top: `${y0}px`, width: `${x1 - x0}px`, height: `${y1 - y0}px` });
+    marque.hidden = false;
+    // Le nom reste dans la vue : décalé près des côtés, au-dessus du cadre quand il n'y a plus de place dessous.
+    const nom = marque.firstChild;
+    const demi = nom.offsetWidth / 2 + 4;
+    nom.style.left = `${Math.min(Math.max((x0 + x1) / 2, demi), W - demi) - x0 - 3}px`;
+    marque.classList.toggle('haut', y1 + nom.offsetHeight + 10 > H);
+  };
+
   const v = new THREE.Vector3();
   const normale = new THREE.Vector3();
   let raf = 0;
@@ -561,6 +588,7 @@ export function creerConsole3D(conteneur, sim, { agir = () => {}, info = () => {
     renderer.render(scene, camera);
     css.render(scene, camera);
     cmd?.maj();
+    majMarque();
     raf = requestAnimationFrame(boucle);
   };
   raf = requestAnimationFrame(boucle);
@@ -573,6 +601,18 @@ export function creerConsole3D(conteneur, sim, { agir = () => {}, info = () => {
       if (!b) return null;
       const w = b.getWorldPosition(new THREE.Vector3()).project(camera);
       return { x: (w.x + 1) / 2 * conteneur.clientWidth, y: (1 - w.y) / 2 * conteneur.clientHeight };
+    },
+    /** Montre une commande sur la vue pendant 5 s : type et côté de sa cible (« manette », 'L'), nom écrit dessous ; null : plus rien. */
+    designer(type, side, nom) {
+      const prises = cibles.filter((m) => m.material === PRISE && m.userData.cible.type === type && m.userData.cible.side === side);
+      racine.updateMatrixWorld(true);
+      designee = { fin: performance.now() + 5000, coins: prises.flatMap((m) => {
+        m.geometry.computeBoundingBox();
+        const { min, max } = m.geometry.boundingBox;
+        return [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z) => new THREE.Vector3(x, y, z).applyMatrix4(m.matrixWorld))));
+      }) };
+      if (!designee.coins.length) { designee = null; marque.hidden = true; return; }
+      marque.replaceChildren(Object.assign(document.createElement('span'), { textContent: nom }));
     },
     recentrer() { vueModifiee = false; cadrer(); cmd?.replacer(); },
     /** Recadre (panneaux posés sur la vue changés de taille), sauf si l'on a tourné ou zoomé la vue soi-même. */

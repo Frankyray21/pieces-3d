@@ -183,12 +183,14 @@ export default {
         const vus = new Set();
         // Console 3D : chaque commande touchée vaut le repère correspondant de la figure.
         const REPERE = { power: 1, manette: (c) => (c.side === 'L' ? 2 : 3), estop: 4, ext: 5, bouton: (c) => (c.side === 'L' ? 2 : 3) };
+        const COMMANDE = { 1: ['power'], 2: ['manette', 'L'], 3: ['manette', 'R'], 4: ['estop'], 5: ['ext'] }; // et l'inverse : repère → commande de la console 3D
         let c3 = null;
         const ouvrir3d = () => {
           if (c3 || u.vueConsole === 'fig') return;
           try {
             c3 = creerConsole3D(body.querySelector('.pem-c3 .pem-3d'), createSim(), {
               plein: body.querySelector('.pem-two'),
+              muet: () => mode === 'defi',
               surCible: (c) => { const r = REPERE[c.type]; if (r != null) choisir(typeof r === 'function' ? r(c) : r, null); },
             });
             c3.ecran.addEventListener('click', () => choisir(0, null));
@@ -245,9 +247,17 @@ export default {
             dot.classList.add(ok ? 'ok' : 'ko');
             setTimeout(() => dot.classList.remove('ok', 'ko'), 700);
           }
+          c3?.designer(null); // marque de la question d'avant
           if (ok) q.score += 1;
-          // La console 3D ne montre pas les numéros : la réponse nomme la commande touchée et celle qu'il fallait trouver.
-          q.retour = { ok, t: ok ? `Exact : ${bonne.nom}.` : `Non : vous avez touché « ${pts.find((x) => x.n === n).nom} ». « ${bonne.nom} » est le repère ${bonne.n || 'É'} de la figure du manuel.` };
+          else {
+            // La bonne commande est montrée en vert là où on la cherchait : cadre et nom sur la console 3D, point de la figure.
+            const [type, side] = COMMANDE[bonne.n] || [];
+            if (type) c3?.designer(type, side, bonne.nom);
+            const point = body.querySelector(`.pem-dot[data-n="${bonne.n}"]`);
+            point?.classList.add('ok');
+            setTimeout(() => point?.classList.remove('ok'), 5000);
+          }
+          q.retour = { ok, t: ok ? `Exact : ${bonne.nom}.` : `Non : vous avez touché « ${pts.find((x) => x.n === n).nom} ». « ${bonne.nom} » est montré en vert ${u.vueConsole === 'fig' ? 'sur la figure' : 'sur la console'} (repère ${bonne.n || 'É'} de la figure du manuel).` };
           q.i += 1;
           defi();
         }
