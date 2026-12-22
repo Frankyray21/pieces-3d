@@ -3081,9 +3081,10 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const l = lVue(), h = hVue();
     groupeTete.updateMatrixWorld(true);
     const vus = [], groupes = new Map(); // ensemble qui bouge d'un bloc → la pièce qui en porte le nom
+    const dite = seq ? aides.phrase : ''; // (ce que la phrase cite se demande toujours, tant qu'elle est là)
     for (const t of etTete) {
       const b = bougeTete.get(t.id);
-      if (!(b || allumesTete.has(t.id) || infoTete?.[t.id]) || !visibleDans(t.obj)) continue;
+      if (!(b || allumesTete.has(t.id) || infoTete?.[t.id] || (dite && dansPhrase(t.nom, dite) >= 0)) || !visibleDans(t.obj)) continue;
       const pts = []; // (son point, puis d'autres le long d'elle ; six au plus dans la vue)
       for (let k = 0; k <= t.autres.length && pts.length < 6; k++) { const [p, q, m] = k ? t.autres[k - 1] : [t.p, t.q, t.m], a = aLEcranTete(t.obj, p, l, h); if (a) pts.push({ ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }); }
       if (!pts.length) continue;
@@ -3114,7 +3115,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const libre = (c) => seuls.every((x) => Math.abs(x - c.v.x) > 80), avant = choix.find((c) => c.v.t.id === porteurs.get(c.v.b.groupe)); // (il reste sur la même pièce)
       const v = (avant && libre(avant) ? avant : choix.find(libre) || avant || choix[0]).v;
       porteurs.set(v.b.groupe, v.t.id);
-      if (v.b.seul && nomsDeTete.montre(v.t.id)) v.b = { ...v.b, groupe: null, verbe: v.b.seul }; // (sa pièce est déjà nommée : elle garde son nom, avec son mot)
+      if (v.b.seul && !/^Rods/.test(v.b.groupe) && nomsDeTete.montre(v.t.id)) v.b = { ...v.b, groupe: null, verbe: v.b.seul }; // (sa pièce est déjà nommée : elle garde son nom, avec son mot ; pas le raccord, vissé dans les tiges : il ne descend pas seul)
       vus.push(v);
       for (const c of cands) if (c.v !== v && allumesTete.has(c.v.t.id) && nomsDeTete.montre(c.v.t.id)) vus.push({ ...c.v, b: null }); // (déjà nommée, et l'explication en parle : son nom reste)
     }
@@ -3122,7 +3123,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const info = b ? null : infoTete?.[t.id], etat = b ? b.verbe : info?.verbe || '';
       const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
       return {
-        cle: b?.seul && b.groupe ? b.groupe : t.id, enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: t.id === 'overshot' ? ['overshot', 'cliquets'] : t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id], pts,
+        cle: b?.seul && b.groupe ? b.groupe : t.id, enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id], pts,
         genre: b?.genre === 'choc' || b?.genre === 'eau' ? b.genre : b || info?.rot ? 'bouge' : '', icone: b ? { choc: 'choc', rot: 'rot' }[b.genre] || 'fl' : info?.rot ? 'rot' : /^ne (tourne|bouge)/.test(etat) ? 'fixe' : '',
         prio: b?.genre === 'choc' ? -1 : info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9), // (le mot du coup d'abord)
       };
@@ -3144,6 +3145,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     const zG = goutte.maj({ on: aides.actif && planTete === 'lecon1' && seq?.i === 3, eau: TT.eau, camera, l, h, bords: bordsDe(TT.groupe, TT.cadre.demi), zones, dt: dtNoms }); // étapes du chemin de l'eau
     if (zG) zones.push(zG);
+    if (zG) for (let i = items.length; i--;) if (!items[i].etat) items.splice(i, 1); // (la goutte : sa carte bleue dit déjà le nom de la pièce ; restent les noms qui portent un mot)
     nomsDeTete.poser(items, { l, h, zones, max: maxNoms(), bords: bordsDe(TT.groupe, TT.cadre.demi * 1.04), dt: dtNoms, vite: nomsVite, ...deLEtape(), voir: voirTete });
   }
   /** Repères pendant la descente et la remontée, sur la paroi coupée : collet, profondeur (chaque mètre, ou tous les

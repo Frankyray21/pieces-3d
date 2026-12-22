@@ -892,7 +892,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         ouvrir('overshot'); // les cliquets sont dans la tête de l'overshot
         texte = 'Les lifting dogs (cliquets de levage) de l\'overshot, des crochets qui pivotent sur leur pivot pin (axe), glissent sur le cône de la spearhead (lance), s\'écartent, puis leur dog spring (ressort) les referme sous sa tête : l\'overshot tient la tête de l\'inner tube (tube intérieur).';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, COUPS.passeLance));
-        if (k > 0.346 && k < COUPS.accroche) contacts.push(['cliquets', 's\'écartent', 0, 1]); // (jusqu'au « clac ! » : pas d'étiquette vide entre les deux)
+        // (« s'écartent » s'arrête avant que les flèches changent de sens ; « se referment » ne s'écrit que dans la reprise lente, coupe-noms.js : TENIR)
+        if (k > 0.346 && k < COUPS.passeLance - 0.0006) contacts.push(['cliquets', 's\'écartent', 0, 1]); else if (k >= COUPS.passeLance - 0.0006 && k < COUPS.accroche) contacts.push(['cliquets', 'se referment', 0, -1]);
         cale = k >= COUPS.passeLance;
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
         centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
@@ -907,6 +908,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           allume('douille', 'verrous', 'raccordV', k < 0.395 ? 'corpsHaut' : 'bague'); // (raccord : la phrase « Libéré » en parle) corps des verrous : nommé dans la vidéo Fordia
           ouvrir('douille', 'corpsHaut', 'overshot');
           texte = 'Le câble tire la spearhead (lance) : la base de lance et la latch retracting case (douille de rétraction) montent et replient les latches (verrous). Libérée du locking coupling (raccord de verrouillage), la tête quitte la landing ring (bague d\'appui).';
+          if (k > 0.362 && k < COUPS.libre) contacts.push(['douille', 'rentre les verrous', -1, 0]); // (la pièce de la phrase : nommée seule tant qu'elle les pousse)
           if (k >= COUPS.libre) contacts.push(['verrous', k < 0.401 ? 'libérés !' : 'libérés', 0, -1, k < 0.401 ? 'choc' : '']);
           else if (Math.abs(aV - A_OUVERT) > 0.02) contacts.push(['verrous', 'se replient', 0, -1]); // (jusqu'au coup, même quand ils ralentissent)
           // (la lance qu'on tire et les verrous dans la même image ; au coup, de plus près, les verrous ; puis la bague d'appui que la tête quitte)
@@ -962,7 +964,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         centre = lr1 + 0.015 * K_D + (e.u != null ? 0 : Math.max(0, monte - 0.06 * K_D));
         largeur = 0.17 + Math.min(0.13, Math.max(0, monte - 0.06 * K_D));
         plan = 'arrive';
-        if (pose) contacts.push(['epaulement', k < 0.8528 ? 'toc ! posé' : 'posé', 1, 0, k < 0.8528 ? 'choc' : ''], ['bague', 'l\'arrête net', -1, 0]);
+        if (pose) contacts.push(['bague', k < 0.8528 ? 'toc ! arrêté' : 'l\'arrête net', -1, 0, k < 0.8528 ? 'choc' : ''], ['epaulement', 'posé', 1, 0]); // (le coup se lit sur la bague : c'est elle que dit la phrase)
       } else if (k < 0.9) {
         allume('bille', 'indicatrice', ...(bl.force > 0.25 || bl.passe > 0 ? [] : ['epaulement', 'bague']));
         ouvrir('corpsBas', 'epaulement', 'corpsHaut', 'douille', 'indicatrice'); // (l'eau qui pousse sur la bille se voit)
