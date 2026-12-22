@@ -70,6 +70,7 @@ export function axe(zones) {
  * aretes : arrondis entre une face à plat (|y| = h) et une paroi droite, [{ d, h, r, creux }] : d(x, z) distance dans le
  * plan, négative du côté de la face ; les sommets sont rangés sur les deux bords de l'arrondi (reflet net, sans
  * dentelure). teinte(x, y, z) : facteur de couleur.
+ * La grille doit déborder la pièce de plus d'une cellule de chaque côté, sinon la peau reste ouverte.
  */
 export function mailler(f, X, Y, Z, { ombre = 0.5, aretes = [], teinte = null } = {}) {
   const nx = X.length, ny = Y.length, nz = Z.length, V = new Float32Array(nx * ny * nz), id = (i, j, k) => (i * nz + k) * ny + j;
