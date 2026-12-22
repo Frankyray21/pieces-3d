@@ -25,11 +25,12 @@ const N_PASSAGES = 8, DEMI_PASSAGE = 0.09, H_PASSAGE = 0.009;
 // boue de roc : gris-brun.
 export const EAU_PROPRE = COULEURS_EAU.bleu, EAU_CLAIRE = new THREE.Color(0x9fb0ba);
 export const EAU_SALE = new THREE.Color(0x8c7458), EAU_SALE_VIVE = new THREE.Color(0xd8c3a2);
-const VIF_PROPRE = new THREE.Color(0x8fd0ff), VIF_CLAIR = new THREE.Color(0xf2f7fa);
+const VIF_PROPRE = new THREE.Color(0x63bcff), VIF_CLAIR = new THREE.Color(0xf2f7fa);
 
 // Vitesses à l'écran (unités de scène par seconde, débit plein ; valeurs non validées, à l'œil) : même temps entre deux
 // traînées partout, donc plus serrées là où l'eau va moins vite ; les débris montent moins vite que l'eau.
-const V_DESCEND = 0.9, V_REMONTE = 0.42, V_DEBRIS = 0.24, PERIODE = 0.85;
+const V_DESCEND = 0.9, V_REMONTE = 0.45, V_DEBRIS = 0.27, PERIODE = 0.85;
+const BOUCLE = 64 * 17; // s : l'horloge de l'eau revient à zéro sans saut (bruits de 64 cases, 1280 périodes)
 const TORSION_MAX = 1.4; // rad/s : au-delà, l'eau suit la couronne sans tourner plus vite à l'écran (lisible)
 const PRES = 1.3; // unités de scène : sur cette longueur, l'eau garde la trace des passages de la couronne (panaches)
 
@@ -74,6 +75,22 @@ export const adoucirSections = (S, n = 4) => adoucirMilieu(S.map((q) => [...q.a,
 export function salir(m) {
   m.uniforms.uBoue = { value: EAU_SALE }; m.uniforms.uBoueVive = { value: EAU_SALE_VIVE };
   m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('mix(uBleu, uBoue, 0.7)', 'uBoue').replace('0.6 * vBoue', '0.9 * vBoue'); };
+}
+
+/** Écart du tube intérieur dans le plan de coupe (repère du carottier, à l'écran) : bords a (boîtier d'arrache-carotte, puis
+ *  carotte) et b (tube extérieur, puis épaulement intérieur de la couronne, un cône). Chaque section coupe l'eau bien en
+ *  travers : les flèches passent l'écart sans se casser. xB : bas du boîtier. */
+export function sectionsEcart({ R, ALLONGE, xB }) {
+  const bI = R.carotte * 1.02, r0 = R.intD * 0.98, rC = R.carotte + 0.002, A = ALLONGE;
+  const cone = (x) => bI + (R.extI - bI) * Math.min(1, Math.max(0, (-x / A - 0.03) / 0.015));
+  const xG = Math.min(xB, -(0.03 + (0.015 * (r0 - bI)) / (R.extI - bI)) * A - 0.0028); // (écart jamais nul)
+  const s = (dxa, ra, dxb) => ({ a: [xG + dxa, ra], b: [xG + dxb, Math.max(cone(xG + dxb), ra + 0.0008)] });
+  const baisse = (k) => r0 + (rC - r0) * k;
+  return adoucirSections([
+    { a: [-0.075 * A, R.intD], b: [-0.075 * A, R.extI] }, { a: [xG - 0.12, r0], b: [xG - 0.12, R.extI] }, s(-0.05, r0, -0.047), s(-0.018, r0, -0.013),
+    s(-0.0008, r0, 0.006), s(0.0012, baisse(0.3), 0.014), s(0.005, baisse(0.68), 0.022), s(0.014, baisse(0.94), 0.031), s(0.03, rC, 0.045),
+    { a: [-0.031 * A, rC], b: [-0.0305 * A, bI + 0.0035] }, { a: [-0.026 * A, rC], b: [-0.026 * A, rC + 0.006] },
+  ]);
 }
 
 /** Bas du circuit dans le plan de coupe, de la carotte à la paroi (ligne milieu, repère du carottier, à l'écran) : le long de
@@ -183,9 +200,9 @@ void main() {
     float dg = fwidth(vTau) / ${PERIODE.toFixed(3)};
     float traine = pow(1.0 - g, 2.2) * smoothstep(0.0, 0.02 + 1.5 * dg, g) * (1.0 - smoothstep(0.2, 0.5, dg));
     float nappe = 1.0 - exp(-0.085 * epais);
-    float fil = filet * (0.16 + 0.6 * traine) * (1.0 - smoothstep(0.25, 0.7, w));
+    float fil = filet * (0.2 + 0.55 * traine) * (1.0 - smoothstep(0.25, 0.7, w));
     a = 1.0 - (1.0 - nappe) * (1.0 - fil);
-    col = mix(uPropre, uVif, clamp(0.12 + 0.75 * traine * filet, 0.0, 1.0));
+    col = mix(uPropre, uVif, clamp(0.25 + 0.7 * traine * filet, 0.0, 1.0));
   } else {
     // ---- sortie par les passages de la couronne, face, remontée
     float s = max(vS, 0.0);
@@ -201,16 +218,13 @@ void main() {
     float nuage = 0.65 * n1 + 0.35 * n2; // volutes de boue, étirées dans le sens de l'eau
     // l'eau se charge : bleue au fond du passage, brune une fois sortie
     float sale = smoothstep(0.07, 0.46, s + 0.14 * (nuage - 0.5)) * uCharge;
-    // traînées qui montent (tête claire en aval)
-    float NL = 24.0, ql = vAngle * NL - uTors * 0.35 * s * NL / ${TOUR.toFixed(4)}, nl = floor(ql);
-    float g = fract((uT - vTau) / ${PERIODE.toFixed(3)} + h2(vec2(mod(nl, NL), 9.0)));
-    float dg = fwidth(vTau) / ${PERIODE.toFixed(3)};
-    float dl = abs(fract(ql) - 0.5) * 2.0;
-    float traine = pow(1.0 - g, 2.4) * smoothstep(0.0, 0.03 + 1.5 * dg, g) * (1.0 - smoothstep(0.25, 0.75 + fwidth(ql), dl)) * (1.0 - smoothstep(0.2, 0.5, dg));
+    // filets clairs, longs et fins, dans le sens de l'eau
+    float traine = smoothstep(0.56, 0.86, bruit(vec2(vAngle * 64.0 - uTors * 0.35 * s * 64.0 / ${TOUR.toFixed(4)}, t * 2.0 + 3.0), 64.0) * 0.8 + 0.2 * nuage)
+      * (1.0 - smoothstep(0.35, 0.9, fwidth(vAngle) * 64.0)) * (1.0 - smoothstep(0.35, 0.9, fwidth(vTau) * 2.0));
     float plein = mix(1.0, pan, prox);
     float force = mix(0.22, 1.5, prox * (1.0 - 0.72 * smoothstep(0.08, 0.75, s)));
     float nappe = 1.0 - exp(-force * (0.55 + 0.9 * nuage) * min(epais, 3.5) * 0.9);
-    a = 1.0 - (1.0 - nappe * plein) * (1.0 - 0.42 * traine * plein);
+    a = 1.0 - (1.0 - nappe * plein) * (1.0 - 0.3 * traine * plein);
     if (vFilm > 0.5) {
       // film sur la face de coupe : très mince entre la couronne et le roc, l'eau y file des passages vers la paroi
       float spir = 0.5 + 0.5 * sin(ang * 6.2832 * 3.0 + vTau * 9.0 - uT * 5.0);
@@ -285,7 +299,7 @@ void main() {
   // deux groupes : près de la couronne (ils sortent des passages) et plus haut, dans une fenêtre qui suit la caméra
   // (densité constante par unité de longueur, quel que soit le tube).
   const FENETRE = 5; // unités de scène couvertes par les grains loin de la couronne
-  const nPres = basse ? 70 : 190, nLoin = Math.round(FENETRE * (basse ? 22 : 64));
+  const nPres = basse ? 240 : 800, nLoin = Math.round(FENETRE * (basse ? 50 : 170));
   const gD = new THREE.BufferGeometry();
   {
     let graine = 7;
@@ -340,9 +354,9 @@ void main() {
   vA = a * uDebris * uOpacite * mix(1.0, uDevant, devant) * step(uCollet, x) * step(uLoin, x);
   vec4 mv = modelViewMatrix * vec4(p3, 1.0);
   gl_Position = vA > 0.01 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
-  // 8 à 19 mm à l'écran (1 à 3 mm de roc, agrandis 7 fois : plus gros que la vraie boue, pour qu'on les voie ; valeur non
-  // validée, à l'œil), jamais sous 2 pixels
-  gl_PointSize = clamp((0.0075 + 0.0115 * aG.z * aG.z) * uEch / max(-mv.z, 0.01), 2.2 * uPx, 30.0 * uPx);
+  // 4 à 11 mm à l'écran : poudre et petits éclats, moins de 2 mm de roc agrandis 7 fois (une couronne imprégnée fait une
+  // poudre fine ; valeur non validée), jamais sous 1,6 pixel
+  gl_PointSize = clamp((0.0035 + 0.0075 * aG.z * aG.z * aG.z) * uEch / max(-mv.z, 0.01), 1.6 * uPx, 22.0 * uPx);
 }`,
     fragmentShader: `varying float vA;
 varying vec4 vG;
@@ -358,7 +372,7 @@ void main() {
   }
   float a = vA * (1.0 - smoothstep(0.82, 1.0, d));
   if (a < 0.02) discard;
-  vec3 c = vG.w < 0.4 ? vec3(0.60, 0.55, 0.49) : vG.w < 0.7 ? vec3(0.80, 0.72, 0.60) : vG.w < 0.86 ? vec3(0.62, 0.42, 0.34) : vec3(0.16, 0.145, 0.13);
+  vec3 c = vG.w < 0.4 ? vec3(0.34, 0.30, 0.25) : vG.w < 0.62 ? vec3(0.60, 0.53, 0.44) : vG.w < 0.8 ? vec3(0.42, 0.27, 0.21) : vec3(0.10, 0.09, 0.08);
   gl_FragColor = vec4(c * mix(0.55, 1.15, l), a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -478,7 +492,7 @@ void main() {
     objet.worldToLocal(_a.setFromMatrixPosition(temoin.matrixWorld)); objet.worldToLocal(temoin.localToWorld(_b.set(0, 0, -1))).sub(_a);
     communs.uFerme.value.set(_b.y, _b.z).normalize();
     const dt = Math.min(e.dt, 1.5 * Math.max(dr, 1 / 120)) * e.debit, omega = Math.min(TOUR * (e.tours || 0), TORSION_MAX);
-    communs.uT.value = (communs.uT.value + dt) % (64 * 11 * 5 * PERIODE); // (les bruits ont 64 cases : aucun saut)
+    communs.uT.value = (communs.uT.value + dt) % BOUCLE;
     matGrains.uniforms.uTD.value += dt * V_DEBRIS;
     const uF = matFleches.uniforms;
     uF.uTF.value = (uF.uTF.value + dt * V_DESCEND) % (PAS_FLECHE * N_FLECHES * 500);
