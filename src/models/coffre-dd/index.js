@@ -78,6 +78,13 @@ function rougeSali() {
   }
   for (let i = 0; i < 110; i++) { const cx = r() * w, y0 = Y(0.25 + 1.2 * r()), l = h * (0.03 + 0.2 * r() ** 2), g = x.createLinearGradient(0, y0, 0, y0 + l); g.addColorStop(0, `rgba(168,150,138,${0.05 + 0.14 * r()})`); g.addColorStop(1, 'rgba(168,150,138,0)'); x.fillStyle = g; x.fillRect(cx, y0, 1.5 + 5 * r(), l); }
   const BOUES = ['124,117,105', '106,99,88', '142,135,122'];
+  // Tubes de base, au ras du sol : presque tout le rouge est sous la boue séchée.
+  for (const [c, k, al] of [[x, '112,103,91', 0.5], [q, '232,232,232', 0.7]]) {
+    const g = c.createLinearGradient(0, Y(0.105), 0, Y(0.02));
+    g.addColorStop(0, `rgba(${k},0)`); g.addColorStop(0.35, `rgba(${k},${al * 0.6})`); g.addColorStop(1, `rgba(${k},${al})`);
+    c.fillStyle = g; c.fillRect(0, Y(0.105), w, h);
+  }
+  for (let i = 0; i < 260; i++) tache(r() * w, Y(0.09 * r()), 12 + 50 * r(), 6 + 20 * r(), BOUES[i % 3], 0.25 + 0.45 * r(), 1);
   for (let i = 0; i < 420; i++) tache(r() * w, Y(0.1 + 0.075 * r() ** 1.6), 10 + 46 * r(), 6 + 22 * r(), BOUES[i % 3], 0.2 + 0.4 * r(), 1);
   for (let i = 0; i < 6500; i++) {
     const y = 0.1 - 0.13 * Math.log(1 - 0.985 * r()), cx = r() * w, d = 0.7 + 4.2 * r() ** 4 * (y < 0.35 ? 1 : 0.6), al = (0.25 + 0.55 * r()) * Math.min(1, 0.35 / y);

@@ -158,6 +158,7 @@ function carteChantier() {
   for (let i = 0; i < 4200; i++) { x.fillStyle = `rgba(${BOUES[i % 3]},${0.15 + 0.45 * r()})`; const d = 0.5 + 2.6 * r() ** 5; x.beginPath(); x.ellipse(r() * n, r() * n, d * (0.8 + 0.7 * r()), d, 0, 0, 7); x.fill(); }
   return (PAS = { map: texture(c, true) });
 }
+
 export function boisChantier(k = 0) {
   k = Math.floor(k) % BOIS.length;
   return matiere(`bois-chantier-${k}`, { color: BOIS[k], roughness: 0.88 }, 'wood', { tint: 0.12 }, () => {
@@ -197,7 +198,7 @@ export function solRoc() {
       const t1 = TABLE[(c.id + 333) % (TB * TB)], t2 = TABLE[(d.id + 333) % (TB * TB)];
       const gros = rampe(0.62, 0.7, t1) * rampe(0.03, 0.2, c.bord) * (1 - boue * 0.75), petit = rampe(0.45, 0.55, t2) * rampe(0.02, 0.22, d.bord) * (1 - boue * 0.7) * (1 - gros);
       const h = 0.02 * gros * (1 - c.r) + 0.007 * petit * (1 - d.r) + 0.004 * fin + 0.0015 * g;
-      const l = 78 + 16 * (fin - 0.5) + 18 * (g - 0.5) + gros * (18 + 50 * (t1 - 0.62) / 0.38) + petit * (8 + 34 * (t2 - 0.5)) - boue * 8;
+      const l = 78 + 16 * (fin - 0.5) + 18 * (g - 0.5) + gros * (12 + 30 * (t1 - 0.62) / 0.38) + petit * (5 + 20 * (t2 - 0.5)) - boue * 8;
       return [l * 1.03, l, l * 0.95, h];
     }, 1);
   });

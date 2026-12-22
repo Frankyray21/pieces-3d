@@ -25,8 +25,8 @@
 // qu'on les voit sur la photo.
 //
 // Audit des raccords (scripts/audit-raccords.mjs) : pas de boyau ici. Le câble entre directement dans les fiches, dont le
-// corps de caoutchouc moulé sert de presse-étoupe (« SANS RACCORD »), et ses deux amorces finissent par une coupe nette
-// (« LIBRE ») : c'est voulu.
+// corps de caoutchouc moulé sert de presse-étoupe (deux « SANS RACCORD ») ; ses deux amorces finissent par une coupe
+// nette, conducteurs visibles, parce que la photo coupe le câble : c'est voulu.
 //
 // Repère, en millimètres : y vers le haut, 0 à la face inférieure de la bague
 // d'accouplement (épaulement de la fiche mâle), x vers la droite de la photo,
