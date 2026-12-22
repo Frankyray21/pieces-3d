@@ -38,12 +38,21 @@ Les batteries, sans repère à la nomenclature, sont montrées sans étiquette d
 - **Vérifié sur photo** : creux des patins remplis de boue pâle, arêtes polies, cadre sombre sous un voile de boue, rouille en
   points ; gros manchon de l'ombilical et trois descentes du bras en gaine spiralée ; douilles serties lisses et zinc terni ;
   rosace sombre avec ventilateur et trois pastilles ; niche du poste avec jauge et interrupteur à manette rouge.
-- **Supposé** : cotes de la niche et de l'interrupteur (absent de la nomenclature), longueur de la lèvre des patins, pas des
+- **Supposé** : cotes de la niche et de l'interrupteur (absent de la nomenclature), longueur de la lèvre des patins, pas moyen des
   gaines (72 et 85 mm), place exacte des dépôts. Saleté volontairement plus légère que sur les photos (machine neuve).
 - **Document contre photo** : le dessus rouge du panneau d'alimentation est le couvercle de la vue d'ensemble (P28, 43,
   « COVER, MAIN POWER PANEL ») ; un bord orangé se voit au-dessus de l'armoire inox. Il reste rouge.
 - **Outil « Circuits »** : seuls les lots nommés par la liste P25 sont étiquetés, 34 (fonctions lues sur la plaque des leviers,
   ordre des sections supposé) et 36 (ombilical). Module, chenilles et stabilisateurs : tracés supposés, sans étiquette.
+
+### Tour 2
+
+- **Vérifié sur photo** : boue séchée en épaisseur sur le dos du capot, le longeron et les patins du bas ; moyeu de réducteur moulé
+  gris clair avec son inscription en cercle ; galets gris sous le longeron ; marchepied en dents de scie ; gaine en bande épaisse à
+  joint creux, bouts coupés net ; pince encrassée de graisse ; grilles perforées bordées de métal plein ; passages de fourches à lèvre.
+- **Supposé** : relief exact de la boue (tiré d'un bruit fixe), pas irrégulier des gaines (± 17 %), épaisseur des flasques de la pince
+  (17,5 mm), diamètre des lèvres roulées (13 à 17 mm), boucle à cliquet de la sangle, balancement de chaque boyau de la boucle du bras.
+- Saleté : plaques à bord franc (seuil sur un bruit fractal) au bas des tôles, dans les coins et sous les rebords ; plus de nuages.
 
 ## Circuit hydraulique (`circuit.js`)
 

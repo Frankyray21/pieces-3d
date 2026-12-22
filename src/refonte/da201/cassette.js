@@ -1,6 +1,6 @@
 // P11 : cassette de tiges, le grand cadre rouge amovible posé entre les guides du plateau (passages de fourches dessous,
 // oreilles de levage dessus, râteliers à encoches dedans), et sa charge : 16 tiges de 3 1/2 po × 5 pi.
-import { S, M, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon, soud, gaine, THREE } from './outils.js';
+import { S, M, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon, soud, cintre, grp, THREE } from './outils.js';
 
 export const X0 = -0.25, X1 = 1.43, Z = 0.74, Y0 = 0.765, Y1 = 1.387;   // encombrement (photo de côté)
 const F = 0.045, D = 0.0889, PASZ = 0.118;
@@ -52,19 +52,21 @@ export const P11 = (api) => {
     // semelle du haut, repliée au-dessus des montants
     for (const [a, b] of [[X0 - 0.01, 0.145], [1.005, 1.44]]) {
       c.push(bte(a, Y1 - 0.002, s * (Z + 0.012), b, Y1 + 0.011, s * (Z - 0.075), 'rouge', 0.003));
-      c.push(soud([[a + 0.01, Y1 - 0.004, zx], [b - 0.01, Y1 - 0.004, zx]], 0.008));
+      c.push(barre([a + 0.002, Y1 + 0.0035, s * (Z + 0.012)], [b - 0.002, Y1 + 0.0035, s * (Z + 0.012)], 0.0085, 'rouge', 12));   // bord roulé
+      c.push(soud([[a + 0.01, Y1 - 0.004, zx], [b - 0.01, Y1 - 0.004, zx]], 0.009));
     }
     // cadres des passages de fourches (bord plié)
     for (const [a, b] of [[0.192, 0.405], [0.689, 0.911]]) {
       c.push(bte(a, Y0, zx, a + 0.01, 0.826, s * (Z - 0.12), 'rouge', 0.003), bte(b - 0.01, Y0, zx, b, 0.826, s * (Z - 0.12), 'rouge', 0.003));
       c.push(tole('xy', conge([[a - 0.012, Y0], [a - 0.012, 0.838, 0.024], [b + 0.012, 0.838, 0.024], [b + 0.012, Y0], [b, Y0], [b, 0.826, 0.014], [a, 0.826, 0.014], [a, Y0]], 0), s * (Z + 0.004), 0.01));
+      c.push(cintre([[a - 0.006, Y0, s * (Z + 0.009)], [a - 0.006, 0.832, s * (Z + 0.009)], [b + 0.006, 0.832, s * (Z + 0.009)], [b + 0.006, Y0, s * (Z + 0.009)]], 0.0065, 'rouge', 0.022, 8));   // lèvre roulée du passage
     }
     // oreilles de levage boulonnées en haut des montants
     for (const x of [0.055, 1.09]) {
       c.push(tole('xy', conge([[x - 0.055, 1.38], [x - 0.052, 1.3], [x - 0.022, 1.268, 0.02], [x + 0.022, 1.268, 0.02], [x + 0.052, 1.3], [x + 0.055, 1.38]], 0.008), s * (Z + 0.0065), 0.013, 'galva', [[x, 1.294, 0.011]]));
     }
     // équerres boulonnées au milieu des montants
-    for (const x of [0.075, 1.045]) c.push(bte(x - 0.038, 1.035, zx, x + 0.038, 1.135, s * (Z + 0.008), 'rouge', 0.002), tole('zy', conge([[s * (Z + 0.008), 1.045], [s * (Z + 0.008), 1.125], [s * (Z + 0.045), 1.105], [s * (Z + 0.03), 1.045]], 0.006), x + 0.03, 0.008));
+    for (const x of [0.075, 1.045]) c.push(bte(x - 0.038, 1.035, zx, x + 0.038, 1.135, s * (Z + 0.008), 'rouge', 0.002), tole('zy', conge([[s * (Z + 0.008), 1.045], [s * (Z + 0.008), 1.125], [s * (Z + 0.045), 1.105], [s * (Z + 0.03), 1.045]], 0.006), x + 0.03, 0.008), soud([[x + 0.0245, 1.047, s * (Z + 0.0085)], [x + 0.0245, 1.122, s * (Z + 0.0085)]], 0.006), soud([[x - 0.036, 1.0345, s * (Z + 0.001)], [x + 0.036, 1.0345, s * (Z + 0.001)]], 0.006));
   }
   // --- murs avant et arrière pleins, semelle et pli de raidissement
   const mur = conge([[-Z + 0.01, 0.8], [Z - 0.01, 0.8], [Z - 0.01, Y1], [-Z + 0.01, Y1]], 0);
@@ -116,10 +118,16 @@ export const P11 = (api) => {
   serie(api, 5, r38, dec(p38, 0.0011), ec(0.24));
   serie(api, 7, e38, dec(p38, -0.026), ec(0.12));
   // --- sangle d'arrimage 3 po, par-dessus la charge, bouclée aux flancs
-  const yT = TIGES_Y + 0.068 + D / 2 + 0.003, sx = 0.33, ep = 0.0035;
-  const ligne = [[Z - 0.025, 0.93], [Z - 0.03, 1.04], [0.6, yT - 0.012], [0.578, yT], [0.2, yT], [0.08, yT - 0.045], [-0.08, yT - 0.045], [-0.2, yT], [-0.578, yT], [-0.6, yT - 0.012], [-Z + 0.03, 1.04], [-Z + 0.025, 0.93]];
-  const ruban = [...ligne, ...ligne.slice().reverse().map(([z, y]) => [z * (Math.abs(z) > 0.59 ? 1 + ep / 0.6 : 1), y + ep])];
-  api.part(1, fus(tole('zy', ruban, sx, 0.075, 'sangle'), ...[1, -1].map((s) => bte(sx - 0.045, 0.915, s * (Z - 0.032), sx + 0.045, 0.94, s * (Z - 0.02), 'zinc', 0.003)),
-    bte(sx - 0.042, 1.0, Z - 0.05, sx + 0.042, 1.075, Z - 0.032, 'zinc', 0.004), barre([sx - 0.05, 1.045, Z - 0.056], [sx + 0.05, 1.045, Z - 0.056], 0.007, 'zinc')), [0, 0.4, 0]);
+  // elle porte sur chaque tige du dessus, plonge un peu entre deux et file tendue de la dernière vers son ancrage
+  const yH = TIGES_Y + Math.sqrt(D * D - (PASZ / 2) ** 2), sx = 0.33, ep = 0.0035, re = D / 2 + 0.001, haut = Z1.map((z) => z + PASZ / 2), za = Z - 0.0285, ya = 0.93, zd = haut[3];
+  const dz = za - zd, dy = ya - yH, al = Math.atan2(dy, dz) + Math.acos((re + ep / 2) / Math.hypot(dz, dy)), demi = [];
+  demi.push([0, yH + re - 0.02], [0.09, yH + re - 0.016]);
+  haut.forEach((z, i) => { for (const a of i < 3 ? [i ? 100 : 104, 90, 80] : [100, 90, 75, 60, 45, 30, 15]) { const t = (a * Math.PI) / 180; if (i < 3 || t > al + 0.05) demi.push([z + Math.cos(t) * re, yH + Math.sin(t) * re]); } if (i < 3) demi.push([z + PASZ / 2, yH + re - 0.0065]); });
+  demi.push([zd + Math.cos(al) * re, yH + Math.sin(al) * re], [za, ya]);
+  const dessous = [...demi.slice(1).reverse().map(([z, y]) => [-z, y]), ...demi], nrm = dessous.map((p, i) => { const a = dessous[Math.max(0, i - 1)], b = dessous[Math.min(dessous.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; });
+  const ruban = tole('zy', [...dessous, ...dessous.map(([z, y], i) => [z + nrm[i][0] * ep, y + nrm[i][1] * ep]).reverse()], sx, 0.075, 'sangle');
+  api.part(1, fus(ruban, ...[1, -1].map((s) => bte(sx - 0.045, 0.915, s * (Z - 0.032), sx + 0.045, 0.94, s * (Z - 0.02), 'zinc', 0.003)),
+    // boucle à cliquet, couchée sur le brin tendu
+    (() => { const k = 0.42, c = demi.at(-2), g = new THREE.Group(); g.add(bte(-0.042, -0.04, 0.003, 0.042, 0.04, 0.018, 'zinc', 0.004), bte(-0.03, -0.055, 0.016, 0.03, 0.03, 0.021, 'zincTerni', 0.002), barre([-0.05, 0.008, 0.022], [0.05, 0.008, 0.022], 0.007, 'zinc')); g.rotation.x = -(Math.PI / 2 - Math.atan2(c[1] - ya, za - c[0])); g.position.set(sx, ya + (c[1] - ya) * k, za + (c[0] - za) * k); return grp(g); })()), [0, 0.4, 0]);
   return { view: { dir: [0.75, 0.75, 1.1] } };
 };
