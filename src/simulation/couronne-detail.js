@@ -155,12 +155,17 @@ function geoArrache({ rIn, rOut, y0, y1, basse }) {
   for (let j = 1; j < n; j++) pr.push([rOut[j], y0 + j * h]);
   pr.push([rOut[n - 1], y1 - c], [rOut[n - 1] - c, y1], [rIn + c, y1], [rIn, y1 - c]);
   const m = pr.length;
+  // normales : une par morceau du profil ; aux raccords entre les gradins du cône (4 à 2 + n), leur moyenne : un cône lisse,
+  // pas trois bagues
+  const nor = pr.map(([ra, ya], i) => { const [rb, yb] = pr[(i + 1) % m], l = Math.hypot(rb - ra, yb - ya) || 1; return [(yb - ya) / l, -(rb - ra) / l]; });
+  const normaleA = (k, i) => { if (k < 4 || k > 2 + n) return nor[i]; const a = nor[k - 1], b = nor[k], l = Math.hypot(a[0] + b[0], a[1] + b[1]); return [(a[0] + b[0]) / l, (a[1] + b[1]) / l]; };
   for (let i = 0; i < m; i++) {
     const [ra, ya] = pr[i], [rb, yb] = pr[(i + 1) % m], l = Math.hypot(rb - ra, yb - ya);
     if (l < 1e-8) continue;
+    const na = normaleA(i, i), nb = normaleA((i + 1) % m, i);
     let av = null;
     for (let j = 0; j <= seg; j++) {
-      const t = fente / 2 + (j / seg) * (TOUR - fente), v = [M.p(ra, t, ya, (yb - ya) / l, -(rb - ra) / l), M.p(rb, t, yb, (yb - ya) / l, -(rb - ra) / l)];
+      const t = fente / 2 + (j / seg) * (TOUR - fente), v = [M.p(ra, t, ya, na[0], na[1]), M.p(rb, t, yb, nb[0], nb[1])];
       if (av) M.quad(av[0], v[0], v[1], av[1]);
       av = v;
     }

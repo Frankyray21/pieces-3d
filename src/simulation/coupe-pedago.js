@@ -22,6 +22,7 @@ import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
+import { IDEES_VUES } from './coupe-pieces.js';
 
 const PROTO = THREE.Material.prototype;
 const TAU = 2 * Math.PI;
@@ -116,6 +117,7 @@ const IDEES = {
   'bit-ouverte': ['Le core lifter (arrache-carotte) laisse entrer le core', 'Bague fendue dans un cône : quand on lève, elle descend et serre le core (carotte).'],
   'bit-face': ['On coupe l\'anneau, on garde le centre', 'La matrice s\'use et découvre de nouveaux diamants.'],
   'bit-vide': ['L\'inner tube est remonté avec le core (carotte)', 'Le core lifter (arrache-carotte) et son boîtier sont partis avec lui.'],
+  ...IDEES_VUES,
 };
 
 /** Espaces qui ne se coupent pas devant « : », « ; », « ! » et « ? » (sinon la ligne suivante commence par eux). */
