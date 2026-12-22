@@ -33,7 +33,7 @@ function bati(e) {
   A(T(G(S.box(lp, t, ZE - zi - 0.004 - t, R)), [(f1[0] + f2[0]) / 2, (f1[1] + f2[1]) / 2, (ZE + zi) / 2], [0, 0, Math.atan2(f2[1] - f1[1], f2[0] - f1[0])]));
   // fond et dessus du coffre des batteries, tablette des blocs hydrauliques, équerre des prises de pression
   for (const y of [yB + 0.004, SEM - 0.004]) A(tole('y', [[xB, zb], [-0.254, zb], [-0.254, ZE - 0.116], [xC, ZE - t], [xB, ZE - t]], y, 0.008, R));
-  A(tole('y', [[-0.98, ZS(440)], [-0.98, ZE - t], [-0.42, ZE - t], [-0.29, 0.9], [-0.29, ZS(440)]], TAB - 0.0024, t, R));
+  A(tole('y', [[-0.98, ZS(440)], [-0.98, ZE - t], [-0.42, ZE - t], [-0.29, 0.9], [-0.29, ZS(440)]], TAB - 0.0024, t, R, [conge([[-0.71, 0.752], [-0.505, 0.752], [-0.505, 0.812], [-0.71, 0.812]], 0.012, n)])); // lumière de passage des boyaux derrière les blocs : supposée, cachée par les portes
   // niche du coupe-batterie
   const x0 = XS(928), x1 = XS(1019), y0 = YS(1408), y1 = YS(1293), zn = ZS(488);
   A(tole('z', rect(x0, y0, x1, y1), zn, t, R), tole('x', rect(zn, y0 + 0.02, ZE - t, y1), x0, t, R), tole('x', rect(zn, y0 + 0.02, ZE - t, y1), x1, t, R), tole('y', rect(x0, zn, x1, ZE - t), y1, t, R), T(G(S.box(x1 - x0, t, ZE - zn, R)), [(x0 + x1) / 2, y0 + 0.012, (ZE + zn) / 2], [0.12, 0, 0]));
