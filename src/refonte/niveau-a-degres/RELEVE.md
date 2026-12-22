@@ -23,3 +23,6 @@ plein, règle de base sur toute la longueur.
 
 Supposé : épaisseur de 25 mm, dos plat, rainures des règles au dos, bande aimantée (6 × 1,5 mm), saillie de la molette et son
 entraînement, longueur de la bulle.
+
+Ronde 3 : ABS sans texture répétée ; boue séchée en plaques irrégulières entre les crans, projections de tailles et de teintes
+variées, cadran terni et taché (P01). Emplacement exact des taches supposé.
