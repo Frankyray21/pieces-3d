@@ -13,7 +13,19 @@
 
 /* coupe agrandie : la foreuse est cachée derrière, ses commandes à elle aussi (vues, suivi, étiquettes, pas à pas, répétition) ;
    « Masquer l'interface » n'y laissait qu'une bande noire */
-.sm-sim:has(.sm-coupe.grande:not([hidden])) :is(#vues, .tc-menu, .tc-menu-btn, #suivre, #etiquettes, #pasapas, #repeter, #masquer, .tc-vues, .tc-rubrique:has(+ .tc-vues)) { display: none; }
+.sm-sim:has(.sm-coupe.grande:not([hidden])) :is(#vues, .tc-menu, .tc-menu-btn, #suivre, #etiquettes, #pasapas, #repeter, #masquer, .tc-vues, .tc-rubrique:has(+ .tc-vues), .sm-lecture [data-nav]) { display: none; }
+
+/* séquence : « Glisser : tourner », dans l'en-tête s'il est assez large ; sinon en bas du dessin, jusqu'au premier geste */
+@container coupe (max-width: 1300px) {
+  .sm-coupe.en-sequence .sm-coupe-tete > span { visibility: hidden; }
+  .sm-coupe.en-sequence:not(.explore) .sm-coupe-geste { opacity: 1; }
+  .sm-coupe.en-sequence:not(.explore) .sm-coupe-vue { --geste: inherit; }
+}
+/* › à la fin de la séquence : il n'y a plus rien après */
+.sm-seq [data-seq]:disabled { opacity: .38; cursor: default; }
+/* vue « Head » : rien à glisser sur la règle, son cadre n'est donc pas orange */
+.sm-coupe.vue-tete .sm-regle .cadre { fill: rgba(200, 210, 220, .1); stroke: #8d99a5; }
+.sm-coupe.vue-tete .sm-regle .fleche { stroke: #8d99a5; }
 
 /* « Aides » décoché : le dessin nu, pour interroger la classe. Tout garde sa place (opacity, visibility) : rien ne bouge quand
    les noms reviennent. Restent le numéro de l'étape, le cadran, « Ralenti » et la consigne quand la séquence attend. */

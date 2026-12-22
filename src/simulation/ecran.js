@@ -102,7 +102,7 @@ const RACCOURCIS = [
 ];
 // aide « ? » quand la coupe agrandie cache la foreuse : ses gestes et ses touches à elle
 const GESTES_COUPE = (tactile) => [
-  ['Tourner', tactile ? 'Glisser un doigt' : 'Glisser : on fait le tour complet'],
+  ['Tourner', `${tactile ? 'Glisser un doigt' : 'Glisser, ou ↑ ↓'} : le tour complet ; l'angle reste d'une étape à l'autre`],
   ['Zoomer', tactile ? 'Pincer avec deux doigts' : 'Molette, vers l\'endroit pointé'],
   ['Déplacer', tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'],
   ['Ouvrir', `${tactile ? 'Deux touchers' : 'Double-clic'} sur une pièce de la head (tête)`],
@@ -545,6 +545,11 @@ function monter(app, id, options, relancer) {
 
   const panneau = $('#panReglages'), aide = $('#aide'), voile = $('#voile');
   let retourFocus = null, pauseAvantAide = false;
+  // « ? » et Réglages couvrent la coupe : la séquence (ou la descente) attend qu'on les ferme, puis repart si elle jouait
+  let coupeAttend = false;
+  function couvrirCoupe(on) {
+    if (on && coupeJoue() && !coupe.enPause) { coupeAttend = true; coupe.pauserSequence(true); } else if (!on && coupeAttend) { coupeAttend = false; coupe.pauserSequence(false); }
+  }
   // sous un panneau ouvert, le reste de l'écran ne prend ni le clavier ni le lecteur d'écran
   const isoler = (on) => ['.sm-barre', '#mesures', '#cycle', '#afficher', '.sm-coupe', '.et-calque', '.sm-demo'].forEach((q) => { const el = $(q); if (el) el.inert = on; });
   function ouvrirReglages(on = panneau.hidden) {
@@ -552,6 +557,7 @@ function monter(app, id, options, relancer) {
     if (on) retourFocus = document.activeElement;
     panneau.hidden = !on;
     voile.hidden = !on;
+    couvrirCoupe(on);
     isoler(on);
     $('#reglages').setAttribute('aria-expanded', String(on));
     if (on) panneau.querySelector('[data-fermer]').focus(); else retourFocus?.focus?.();
@@ -568,6 +574,7 @@ function monter(app, id, options, relancer) {
     // comme elle était
     if (on) pauseAvantAide = pause;
     pause = on || pauseAvantAide;
+    couvrirCoupe(on);
     majLecture();
     isoler(on);
     // (preventScroll : la carte s'ouvre sur son début, même quand elle est plus haute que l'écran)
@@ -863,6 +870,7 @@ function monter(app, id, options, relancer) {
       else if (!carteQuiz.hidden) fermerQuiz();
       else if (masquee) masquer(false);
       else if (demo) basculerDemo(false);
+      else if (coupe?.ouvert && coupe.vuesOuvertes) coupe.vuesRapides(false);
       else if (coupe?.ouvert && coupe.grande) coupe.agrandir(false);
       else return;
       ev.preventDefault();
@@ -871,12 +879,13 @@ function monter(app, id, options, relancer) {
     if (k === '?') { ev.preventDefault(); ouvrirAide(); return; }
     if (!aide.hidden || !panneau.hidden || !carteQuiz.hidden) return; // les touches restent aux boutons du panneau
     if (k === ' ' && parTab && t?.closest?.('button')) return;
+    const enSeq = coupeJoue() && coupe.enSequence; // (petite fenêtre aussi : ces touches mènent la séquence, comme Espace ; les ‹ › de l'écran, la foreuse)
     const fait = () => ev.preventDefault(), cachee = coupeCache(); // (foreuse cachée par la coupe agrandie : ses touches à elle se taisent)
     // dans une carte (quiz, réglages), Espace actionne le bouton en focus : la lecture ne repart pas derrière
     if (k === ' ' && t?.closest?.('[role="dialog"] button')) return;
     if (k === ' ' || k === 'Spacebar') { fait(); basculerLecture(); }
-    else if (k === 'ArrowLeft' || k === 'PageUp') { fait(); precedente(); } // (Page précédente, Page suivante : télécommande de présentation)
-    else if (k === 'ArrowRight' || k === 'PageDown') { fait(); suivante(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { fait(); if (enSeq) coupe.voisin(-1); else precedente(); } // (Page précédente, Page suivante : télécommande de présentation)
+    else if (k === 'ArrowRight' || k === 'PageDown') { fait(); if (enSeq) coupe.voisin(1); else suivante(); }
     else if (k === 'p' || k === 'P') { fait(); if (coupe?.ouvert && coupe.enSequence) coupe.pasAPas(); else if (reprise && !cachee) basculerPas(); }
     else if (/^[1-9]$/.test(k)) { if (cles[Number(k) - 1]) { fait(); vue(cles[Number(k) - 1]); } }
     else if (k === 't' || k === 'T') { if (!bSuivre.hidden && !cachee) { fait(); bSuivre.click(); } }
@@ -925,7 +934,7 @@ function monter(app, id, options, relancer) {
     poserVisible(t);
     if (!arret) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
-    if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { coupe.saisir(); coupe.explorer(camLien); camLien = null; } // (vue prête)
+    if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { coupe.saisir(camLien.zoom === 1 && !camLien.decal.some(Boolean)); coupe.explorer(camLien); camLien = null; } // (vue prête ; seulement tournée : la séquence la suit)
     if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
     fx.maj(arret ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
@@ -1068,6 +1077,7 @@ function monter(app, id, options, relancer) {
       pasAPas = false; repete = null; enAttente = false; pause = false;
       majSuivi(false);
       demoT = 0; demoVue = 0;
+      if (coupe?.grande) coupe.agrandir(false); // (agrandie, elle cachait la démo)
       allerVue(m.vues[m.vueDepart]);
       if (coupe && !coupe.ouvert) $('#coupe').click();
       etapeDemo();
