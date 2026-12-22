@@ -21,6 +21,7 @@ import { blocTete, versBloc, CIRCUIT_TETE } from '../stm-1500/boyaux-photo.js';
 import { pointPose } from '../stm-1500/pose.js';
 import { BEAM } from '../stm-1500/layout.js';
 import * as THREE from 'three';
+import { mat, withFinish } from '../../viewer/materials.js';
 
 const HX = MECA.headX, HB = MECA.axisY - SPY; // milieu de la tête, face d'appui de la tête (repère du mât au repos)
 // Bouts des coudes (repère du mât au repos) et sortie : coude de drain du moteur (P048, à x −0,59 de la tête, sur
@@ -100,9 +101,8 @@ export function tracesFaisceau(J, { departs = [-1.6, -1.72, -1.2, -1.28], couche
     const j = k - 2, w = 0.08 * j;
     const loin = k < 2 ? [[c, fl, -0.75 - 0.06 * k]] : [...versBloc(BLOC, j, fl).reverse(), [BLOC - 0.45, fl, -1.13 - w], [-1.3, fl, -1.1 - w], [c + 0.25, fl, -0.92 - w], [c, fl, -0.5]];
     const sol = [...loin, [c, fl, F[2]], [F[0] - 0.35, fl, F[2]]];
-    const gaine = [...debut.slice(2), dessus[0]].map(P); // du coude à l'arrivée sur la poutre (gaines de la 2885)
     const pts = [...sol, F, ...chute.reverse(), E, ...passe.slice().reverse().map(P), ...dessus.slice().reverse().map(P), ...debut.slice().reverse().map(P)];
-    return { pts, r, gaine };
+    return { pts, r };
   });
 }
 
@@ -111,7 +111,7 @@ export function tracesFaisceau(J, { departs = [-1.6, -1.72, -1.2, -1.28], couche
  * tracesFaisceau), au repère `ligne` de la vue d'ensemble. Renvoie la fonction `ajouts` de vueEnsembleUnite.
  */
 export function boyauxHorsManuel(ligne, reglages, { gaines = false } = {}) {
-  return (api, { J, suivre, finir }) => {
+  return (api, { J, rot, suivre, finir }) => {
     const { group } = api.S;
     const t = tracesFaisceau(J, reglages);
     const objets = [2, 3].map((k) => {
@@ -123,31 +123,52 @@ export function boyauxHorsManuel(ligne, reglages, { gaines = false } = {}) {
     });
     objets.forEach((o) => api.part(ligne, o, [0, 0.3, 0.6]));
     // Gaines des boyaux de rotation : avec les boyaux du manuel (sans ligne propre).
-    if (gaines) api.add(gainesRotation(api, J, reglages));
+    if (gaines) api.add(gainesRotation(api, J, rot));
   };
+}
+
+// Plastique gris des gaines annelées : le nom en « plastique » le range avec les plastiques pour l'usure (usure.js), sans
+// éclats d'acier en dents de scie au bord du tube comme sur une peinture.
+let ANNELE = null;
+function plastiqueAnnele() {
+  if (!ANNELE) {
+    const m = mat('plastic').clone();
+    m.name = 'plastique-annele';
+    m.color.setHex(0x9da2a8);
+    m.roughness = 0.6;
+    ANNELE = withFinish(m, 'plastic');
+  }
+  return ANNELE;
 }
 
 /**
  * Gaines de protection annelées sur les deux boyaux de rotation, du coude du moteur au début du flanc de la poutre
  * (unité 2885 : tete-glissiere, vue-ensemble). Rangées avec les lignes hors manuel du faisceau.
- * Exception de l'audit des raccords : « traverse » sur ces deux boyaux, c'est le boyau logé dans sa gaine.
  */
-export function gainesRotation(api, J, reglages) {
+export function gainesRotation(api, J, rot) {
   const { tube, group, at, torus } = api.S;
-  const V = api.THREE.Vector3;
-  return group(...tracesFaisceau(J, reglages).slice(0, 2).map(({ gaine }) => {
-    const c = new api.THREE.CatmullRomCurve3(gaine.map((q) => new V(...q)));
+  const V = api.THREE.Vector3, inv = J.get('Mat').clone().invert(), R = 0.031;
+  return group(...rot.slice(0, 2).map((t) => {
+    // La gaine suit le boyau posé, du bout de sa douille jusqu'à l'arrivée sur la poutre (elle toucherait le longeron).
+    const { pts, r } = t.userData.hose, suite = [];
+    for (let k = pts.length - 2, s = 0; k > 0 && s < 1.4; k--) {
+      s += pts[k].distanceTo(pts[k + 1]);
+      if (s < 7 * r) continue;
+      if (pts[k].clone().applyMatrix4(inv).y < BEAM.top + R + 0.006) break;
+      suite.push(pts[k].clone());
+    }
+    const c = new api.THREE.CatmullRomCurve3(suite);
     const L = c.getLength(), n = Math.ceil(L / 0.03);
-    const pts = c.getSpacedPoints(n).map((q) => q.toArray());
-    // Gaine (Ø 64 mm) et ses annelures tous les 6 cm.
+    const trace = c.getSpacedPoints(n).map((q) => q.toArray());
+    // Gaine (Ø 62 mm) et ses annelures tous les 6 cm.
     const anneaux = [];
     for (let k = 1; k < n; k += 2) {
-      const p = c.getPointAt(k / n), t = c.getTangentAt(k / n);
-      const a = torus(0.031, 0.004, 'grey', { axis: 'z' });
-      a.quaternion.setFromUnitVectors(new V(0, 0, 1), t);
+      const p = c.getPointAt(k / n), d = c.getTangentAt(k / n);
+      const a = torus(R, 0.004, plastiqueAnnele(), { axis: 'z' });
+      a.quaternion.setFromUnitVectors(new V(0, 0, 1), d);
       anneaux.push(at(a, p.toArray()));
     }
-    return group(tube(pts, 0.031, 'grey', { seg: n * 2 }), ...anneaux);
+    return group(tube(trace, R, plastiqueAnnele(), { seg: n * 2 }), ...anneaux);
   }));
 }
 
