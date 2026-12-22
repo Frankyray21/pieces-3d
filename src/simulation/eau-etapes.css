@@ -1,5 +1,5 @@
 /* « Suis la goutte » (eau-etapes.js) : la goutte, un trait et l'étiquette de l'étape, sous le dessin ; mêmes tailles que les noms */
-.sm-goutte { position: absolute; left: 0; top: 0; width: calc(100% / var(--ech, 1)); height: calc(100% / var(--ech, 1)); transform: scale(var(--ech, 1)); transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity .25s; }
+.sm-goutte { position: absolute; left: 0; top: 0; width: calc(100% / var(--ech, 1)); height: calc(100% / var(--ech, 1)); transform: scale(var(--ech, 1)); transform-origin: 0 0; pointer-events: none; opacity: 0; transition: opacity .25s; overflow: clip; }
 .sm-goutte.vu { opacity: 1; }
 .sm-goutte p {
   position: absolute; left: 0; top: 0; width: max-content; margin: 0; padding: 4px 10px 4px 6px; box-sizing: border-box; display: grid; grid-template-columns: auto auto; align-items: center; column-gap: 9px;

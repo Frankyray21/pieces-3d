@@ -224,7 +224,7 @@ const CAROTTIER = {
     choix: ['La pression monte, puis retombe', 'Le bruit du tube sur la couronne', 'Le même temps d\'attente chaque fois'],
     bonne: 0,
     pourquoi: 'Ce coup de pression dit que la ball (bille) a passé la bague indicatrice.',
-    source: FORDIA('2:51'),
+    source: FORDIA('3:13'),
   },
 };
 

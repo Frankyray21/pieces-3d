@@ -18,7 +18,7 @@ export const ROLES = {
   arrache: 'retient le core',
   boitier: 'porte le core\u00a0lifter',
   arretoir: 'arrête le core\u00a0lifter',
-  epaulement: 'le boîtier s\'y appuie',
+  epaulement: 'appui quand on\u00a0lève',
   alesoir: 'garde le diamètre',
   couronne: 'coupe le roc',
   matrice: 'tient les diamants',

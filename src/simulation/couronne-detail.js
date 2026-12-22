@@ -290,8 +290,8 @@ void main() {
   /** pres : vue de la couronne (0 à 1) ; face : vue de face (0 à 1) ; pleine : couronne entière (0 à 1) ; carotte :
    *  montrée et encore attachée ; coupe : la couronne tourne et coupe ; x : place de la face. */
   function maj({ pres, face, pleine, carotte, coupe, x }) {
-    bout.visible = pres > 0.02 && carotte;
-    matBout.opacity = Math.min(1, pres * 1.5);
+    bout.visible = carotte; // (toujours : vue de bout, la carotte paraissait creuse)
+    matBout.opacity = 1;
     roc.visible = face > 0.01;
     matRoc.opacity = face;
     const v = Math.max(coupe ? pres * pleine : 0, 0.9 * face);
