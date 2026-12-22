@@ -29,7 +29,7 @@ import { creerRelief } from './relief-coupe.js';
 import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
 import { creerEauDort, creerPetitesFleches, marquerPieces, GABARIT_PIECES } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
-import { creerFront, creerPas } from './eau-front.js'; // (la pompe part : l'eau arrive, puis la pièce bouge)
+import { creerFront, creerPas, ARRET_POMPE, pompeQuiArrete } from './eau-front.js'; // (la pompe part : l'eau arrive, puis la pièce bouge)
 import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
 import { lancerProgrammes, prechauffer, preparerArrivees, programmesPrets } from './prechauffe.js';
 // coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
@@ -476,22 +476,22 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // fois (48 points), puis on ne redessine que la partie passée
   const trace = { el: panneau.querySelector('.sm-trace'), cle: null, pts: [], n: -1 };
   trace.tout = trace.el.querySelector('.sm-trace-tout'); trace.fait = trace.el.querySelector('.sm-trace-fait'); trace.pt = trace.el.querySelector('.sm-trace-pt');
-  function cadranTrace(i, u) {
+  function cadranTrace(i, u) { // (étape 9 : seulement l'arrêt de la pompe, un instant)
     const c = cadrans.pression;
     c.el.classList.toggle('focus', i != null);
     if (i == null) return;
-    const ch = CHAPITRES[i];
+    const ch = CHAPITRES[i], arret = ch.id === 'leve', part = arret ? ARRET_POMPE[1] * 1.3 : 1;
     if (trace.cle !== i) {
       trace.cle = i; trace.n = -1;
       trace.pts = Array.from({ length: 49 }, (_, j) => {
-        const uj = j / 48, kj = ch.k ? ch.k[0] + (ch.k[1] - ch.k[0]) * uj : null;
+        const uj = (j / 48) * part, kj = ch.k ? ch.k[0] + (ch.k[1] - ch.k[0]) * uj : null;
         const pj = ch.passe ? ch.passe[0] + (ch.passe[1] - ch.passe[0]) * uj : 1;
-        const eau = kj == null && (ch.fore || ch.lecon != null) ? 1 : 0;
-        return `${(2 + 92 * uj).toFixed(1)} ${TRACE_Y(pressionDe(kj, pj, debitDe(kj, eau)).psi / PSI_CADRAN)}`;
+        const eau = arret ? pompeQuiArrete(uj) : kj == null && (ch.fore || ch.lecon != null) ? 1 : 0;
+        return `${(2 + (92 * j) / 48).toFixed(1)} ${TRACE_Y(pressionDe(kj, pj, debitDe(kj, eau)).psi / PSI_CADRAN)}`;
       });
       trace.tout.setAttribute('d', `M${trace.pts.join('L')}`);
     }
-    const n = Math.max(0, Math.min(48, Math.round(u * 48)));
+    const n = Math.max(0, Math.min(48, Math.round((u / part) * 48)));
     if (n === trace.n) return;
     trace.n = n;
     trace.fait.setAttribute('d', `M${trace.pts.slice(0, n + 1).join('L')}`);
@@ -958,7 +958,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         basCat = B || null; // (noms des pièces du bas)
         // contour de leur section (couronne, alésoir, boîtier d'arrache-carotte, arrache-carotte, arrêtoir) : après
         // monterBas (ses traits ne sont pas des matières des pièces), avant la compilation d'essai
-        if (basEch) for (const g of [basEch.couronne, basEch.alesoir, ...basEch.fixes]) g.traverse((o) => { if (o.isMesh && !o.userData.contour) contours.ajouter(o); });
+        const rainures = new Set(); // stabilisateur : l'eau passe dans ses 16 rainures, sa coupe ne la barre pas
+        B?.alesoir.parts[1]?.traverse((o) => rainures.add(o));
+        if (basEch) for (const g of [basEch.couronne, basEch.alesoir, ...basEch.fixes]) g.traverse((o) => { if (o.isMesh && !o.userData.contour) contours.ajouter(o, rainures.has(o)); });
         // moitiés avant en verre, teintées de la vraie couleur de la pièce (après monterHaut et monterBas : ce ne sont pas des
         // matières des pièces), avant la compilation d'essai
         const vitrer = (g, rang, face, plan = planCoupe, devant = planVerre, vu = null) => { const l = []; g.traverse((o) => { if (o.isMesh && !o.userData.verre && o.material.clippingPlanes?.includes(plan)) l.push(o); }); for (const o of l) verre.ajouter(o, { vu, plan: [devant, ...o.material.clippingPlanes.slice(1)], teinte: face ? (o.material.name === 'charcoal' ? o.material.color : o.material.color.clone().lerp(new THREE.Color(0xdfe7ee), 0.8)) : teinteVerre(o.material.color), face: face && o.material.name !== 'charcoal' ? undefined : face, rang }); };
@@ -1892,6 +1894,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (c.k) { s.k = mixage(c.k[0], c.k[1], u); s.passe = 1; } // (fin de passe : tube plein, 3 m de carotte, même en arrivant droit au chapitre)
     if (c.passe) s.passe = mixage(c.passe[0], c.passe[1], u);
     if (c.fore || c.lecon != null) { s.fore = true; s.rpm = 560; s.eau = 1; }
+    if (c.id === 'leve') s.eau = pompeQuiArrete(u); // la pompe s'arrête : l'aiguille retombe, l'eau fonce ; puis seulement, on lève
     if (c.id === 'roulements') s.rpm *= entre(u, DEPART_U, DEPART_U + 0.03); // les tiges partent, le tube reste immobile
     if (c.id === 'forage') { const D = debutForage(u * DUREE_FORAGE); s.passe = D.passe; s.fore = D.fore; s.eau = D.eau; s.arrive = D.arrive; s.bit = D.bit; } // la bit seule d'abord (coupe-bit.js)
     if (c.id === 'reprise') { // l'eau coule depuis l'étape 16 (même débit : debitDe) ; la bit redescend et touche le roc, puis on tourne, puis on avance
@@ -2691,7 +2694,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       uE.uLoin.value = collet - DEPASSE - xP; // (jusqu'au bout des tiges : l'eau de la foreuse arrive par là ; le retour, lui, déborde au collet)
       if (piston) uE.uVient.value.set(vient.x - xP, -1e6);
     }
-    dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau });
+    dormir({ piston, e, k, sq, dt, dtReel, saut: saut0, xTrou, demiVue, vient, visEau });
     // le même circuit en volume (coupe-eau.js) ; rend : coupe vue de face ? sinon, ou couronne entière, la nappe du plan de
     // coupe passe derrière les pièces qui la cachent
     const deFace = eauFond.maj({
@@ -2745,7 +2748,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       : P.monte ? 'Monte ↑' : P.retombe ? 'Retombe ↓ : posé' : P.pic > 0.02 ? 'Coup de pression ↑'
         : 'Normale';
     cadranA('pression', psi / PSI_CADRAN, 1, etatEau, haute);
-    const iTrace = sq ? (seq.i === I_PLEIN || seq.i === I_POMPE || seq.i === I_POSE ? seq.i : null) : null;
+    const iTrace = sq ? (seq.i === I_PLEIN || seq.i === I_POMPE || seq.i === I_POSE || (sq.c.id === 'leve' && sq.u < ARRET_POMPE[1] * 1.3) ? seq.i : null) : null;
     cadranTrace(iTrace, sq?.u ?? 0);
     if (!sq) cadrans.pression.el.classList.toggle('focus', (P.ferme > 0.02 && psi > 1) || P.pic > 0.02);
 
@@ -2989,7 +2992,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
     // noms des pièces de la tête dont on parle ; s'ils se chevauchent, on les étage (trait jusqu'à la pièce)
     nomsTete.classList.toggle('visibles', vueT);
-    if (vueT) nommerTete(); else { goutte.cacher(); if (nomsTete.childElementCount) nomsDeTete.vider(); } // (rien de la tête ne reste écrit sous la coupe)
+    if (vueT) nommerTete(); else { goutte.fond(aides.actif && sq?.ecart && !sq.ecart.tete ? { u: sq.u, eau: eauFond, camera, l: lVue(), h: hVue() } : null); if (nomsTete.childElementCount) nomsDeTete.vider(); } // (rien de la tête ne reste écrit sous la coupe)
     marquer(!seq || eclatee ? null : vueT ? nomsDeTete : mob ? nomsCoupe : null); // (le même trait sous le mot de la phrase et sous le nom)
 
     // noms des pièces (vue éclatée)
@@ -3044,10 +3047,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     eFront.part = c?.id === 'pompe' ? tDe(c, (COUPS.pousse - c.k[0]) / (c.k[1] - c.k[0])) - t0 : null;
     return eFront;
   }
-  function dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau }) {
+  let dortVu = 1; // (la pompe part : l'eau qui dort reste, l'eau vive arrive dedans ; elle s'efface quand le front a fini son tour)
+  function dormir({ piston, e, k, sq, dt, dtReel, saut, xTrou, demiVue, vient, visEau }) {
     const xC = carottier.position.x, sec = uDort.uSec.value, metal = uDort.uMetal.value, haut = -L_TUBE + 0.02;
+    const court = vient.x < 1e5 || vient.y > -1e5, but = piston || court ? 1 : 1 - fluxEau.opacite;
+    dortVu = saut || but >= dortVu ? but : Math.max(but, dortVu - dtReel / 0.4);
     const voile = transparence ? 1 : 0.6; // (Transparent éteint : plus pâle, les pièces coupées restent lisibles ; valeur non validée)
-    const a = (1 - e) * (1 - bitVue * bitPleine) * (piston ? 1 : 1 - fluxEau.opacite) * voile, vive = piston || xTrou - 1.4 * demiVue < haut ? visEau : 0; // (vue du bas du trou : pas de tiges à remplir)
+    const a = (1 - e) * (1 - bitVue * bitPleine) * dortVu * voile, vive = piston || xTrou - 1.4 * demiVue < haut ? visEau : 0; // (vue du bas du trou : pas de tiges à remplir)
     uDort.uOpacite.value = a; eauDort.visible = a > 0.004 || vive > 0.004;
     uDort.uVif.value.set(Math.min(vient.x, piston ? xBilleVide() : haut), vive * (transparence ? 1 : 0.85)); uDort.uEclat.value.set(vient.xEclat, vient.eclat);
     uDort.uBout.value = trou.collet - DEPASSE - xC;
@@ -3070,7 +3076,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (Math.abs(pF.getX(2) + xC) > 1e-4) { pF.setX(2, -xC); pF.setX(3, -xC); pF.needsUpdate = true; }
     [TI, TV].forEach((T, i) => { // au sec : le dedans du tube intérieur et du boîtier des roulements
       const x = T.g.position.x - xC;
-      sec[i].set(x - L_TUBE - 0.62, x, T.g.visible ? R.intI + 0.3 * (R.intD - R.intI) : 0, 0);
+      sec[i].set(x - L_TUBE - 0.62, x + xEcart, T.g.visible ? R.intI + 0.3 * (R.intD - R.intI) : 0, 0); // (jusqu'au bas du boîtier : l'eau le touche)
       const [a1, b1, r1] = PAROIS.int, vu = T.g.visible ? 1 : -1; // (r1 < r0 : rien)
       metal[2 * i + 2].set(x - L_TUBE + 0.02, x + a1, R.intI, vu * R.intD); metal[2 * i + 3].set(x + a1, x + b1, R.intI, vu * r1);
     });

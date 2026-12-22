@@ -16,9 +16,12 @@ import { GABARIT_BAS } from './coupe-tranches.js';
 
 const TOUR = 2 * Math.PI, PAS_PASSAGE = TOUR / PASSAGES.n;
 // chemin des flèches, vue de 2,3 unités de large (de plus près, tout ralentit d'autant : même pas à l'écran) : unités de
-// scène parcourues pendant qu'un passage remplace le précédent, à la descente et au retour (l'eau remonte moins vite) ; et
+// scène parcourues pendant qu'un passage remplace le précédent, à la descente (le retour : retourRelatif) ; et
 // la traversée du passage, le temps qu'il est ouvert (valeurs non validées, à l'œil)
-const PAS_DESCEND = 0.83, PAS_REMONTE = 0.42, OUVRE = 0.1, TRAVERSE = 0.055, LARGE = 2.3;
+const PAS_DESCEND = 0.83, OUVRE = 0.1, TRAVERSE = 0.055, LARGE = 2.3;
+/** Vitesse du retour le long du tube extérieur, comparée à la descente entre les deux tubes : même débit, donc l'inverse de la place
+ *  (0,84 en BQ, 1,36 en NQ ; calcul de faits.md : 1,3 à 1,9 m/s contre 1,5 à 2,3 en BQ). */
+export const retourRelatif = (R) => (R.extI ** 2 - R.intD ** 2) / (R.trou ** 2 - R.extD ** 2);
 const N = 12; // flèches par bord, au plus (une sur deux est cachée hors du très gros plan ; 3 par bord se voient)
 const SANS_ROTATION = 0.72; // passages par seconde comptés quand la bit ne tourne pas : l'eau avance quand même
 const FILM = 0.0045; // u : film le long de la carotte, 2 à 3 pixels dans une vue de 1240 pixels (hors échelle, à l'œil)
@@ -27,7 +30,7 @@ export const RELAIS = [-HAUT_BANDE + 0.02, -HAUT_BANDE + 0.14]; // x : l'une s'e
 const lisse = (a, b, v) => THREE.MathUtils.smoothstep(v, a, b);
 
 export function creerJets({ R, ALLONGE, communs }) {
-  const C = R.carotte, T = R.trou, W = R.trou - R.extD;
+  const C = R.carotte, T = R.trou, W = R.trou - R.extD, PAS_REMONTE = PAS_DESCEND * retourRelatif(R);
   const uT = { value: 0 }, uPhase = { value: 0 }, uPas = { value: PAS_REMONTE }, uPuffs = { value: 0 }, uPlan = { value: 1 };
   const uEcran = { value: new THREE.Vector2(1, 1) }, uGrand = { value: 1 };
 
@@ -77,14 +80,14 @@ void main() {
     a = (0.62 + 0.3 * n) * (1.0 - smoothstep(0.005, 0.0085, x));
   } else { // contre la paroi : brune, elle remonte ; chaque passage d'eau y laisse une bouffée plus chargée
     float s = max(-x, 0.0), k = (r - ${(T - W).toFixed(5)}) / ${W.toFixed(5)};
-    n = 0.65 * bruit(vec2(k * 4.0 + 33.0, x * 10.0 + uTJ * 3.0)) + 0.35 * bruit(vec2(k * 9.0 + 71.0, x * 26.6667 + uTJ * 8.0));
+    n = 0.65 * bruit(vec2(k * 4.0 + 33.0, x * 10.0 + uTJ * 5.0)) + 0.35 * bruit(vec2(k * 9.0 + 71.0, x * 26.6667 + uTJ * 13.0));
     float b = abs(fract(uPhase - s / uPas + 0.5) - 0.5);
     float bouffee = uPuffs * (1.0 - smoothstep(0.1, 0.45, b)) * exp(-1.3 * s);
     sale = 1.0;
     a = min(1.0, 0.86 + 0.14 * bouffee) * smoothstep(0.0, 0.22, k) * smoothstep(${RELAIS[0].toFixed(3)}, ${RELAIS[1].toFixed(3)}, x);
     n = clamp(n - 0.32 * bouffee, 0.0, 1.0);
     // poudre de roc : des grains fins, pas des éclats
-    vec2 g = vec2(k * 3.0, x * 60.0 + uTJ * 18.0), c = floor(g), d = (fract(g) - 0.5 - 0.5 * (vec2(h2(c + 3.0), h2(c + 17.0)) - 0.5)) * vec2(${(W / 3).toFixed(5)}, ${(1 / 60).toFixed(5)});
+    vec2 g = vec2(k * 3.0, x * 60.0 + uTJ * 30.0), c = floor(g), d = (fract(g) - 0.5 - 0.5 * (vec2(h2(c + 3.0), h2(c + 17.0)) - 0.5)) * vec2(${(W / 3).toFixed(5)}, ${(1 / 60).toFixed(5)});
     float px = fwidth(x) + fwidth(r), gr = (1.0 - smoothstep(0.0011, 0.0011 + px, length(d))) * step(0.45, h2(vec2(c.x + 7.0, mod(c.y, 64.0)))) * (1.0 - smoothstep(0.0025, 0.005, px));
     n = mix(n, h2(vec2(mod(c.y, 64.0), c.x + 2.0)) > 0.5 ? 1.5 : -0.5, 0.55 * gr);
   }
@@ -237,5 +240,5 @@ void main() {
     fleches.visible = n > 0;
     iP.needsUpdate = iB.needsUpdate = true;
   }
-  return { objets, chemin, maj, uEcran, liberer() { for (const o of objets) { o.geometry.dispose(); o.material.dispose(); } } };
+  return { objets, chemin, maj, uEcran, lieu: point, liberer() { for (const o of objets) { o.geometry.dispose(); o.material.dispose(); } } };
 }
