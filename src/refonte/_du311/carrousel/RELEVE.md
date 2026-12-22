@@ -36,3 +36,4 @@ sur le bloc, PA et PB = alimentation, CSR1, CSR2 et CSP = vérins des bras, CLP 
 ## Supposé
 Phase des étoiles et des brides ; forme des plaques d'usure et des pinces (repère 13, sans feuille propre) ; place des colliers P108-3 et -5 ;
 place des trois raccords en Y, des contacts et bouchons de P150 (listés, non dessinés) ; intérieur du vérin P122.
+- Montage dans P028 : place confirmée au calque sur P028, P030 et P010. Montant 2 du cadre et ses platines à z = −0,268 (6,8 cm plus en arrière qu'au premier relevé). Les jours du capot et de l'étrier de P140 restent percés en vue d'ensemble.
