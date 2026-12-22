@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { withFinish } from '../../viewer/materials.js';
-import { MM, tour, conges, peau, maille, moule, toile, voile, eraflures, frottis, ruissellement, texte, imprime, unique, lisse, hasard, bruit, corpsChamp, versDehors, arrondir, rect } from '../_racks/plastique.js';
+import { MM, tour, conges, peau, maille, moule, toile, voile, eraflures, griffes, taches, ruissellement, texte, imprime, unique, lisse, hasard, bruit, corpsChamp, versDehors, arrondir, rect } from '../_racks/plastique.js';
 
 const IN = 25.4;
 export const BARIL = { h: 29.5 * IN, hCouvercle: 29.875 * IN, r: 18.75 * IN / 2, rCerceau: 18.125 * IN / 2, paroi: 3, fond: 4 };
@@ -14,23 +14,28 @@ export const ETIQUETTE = { large: 250, haut: 150, y: 455 };
 export const RANGEMENT = { boudin: 72, feuilles: 360, sacs: 20 };
 
 /** Rayon extérieur de la paroi à la hauteur y (corps presque droit sous la ceinture, P01). */
-const Rc = (y) => (y < PIED ? 215 + (y / PIED) * 5 : y < CEINTURE[0] ? 225.5 + 4 * ((y - PIED) / (CEINTURE[0] - PIED)) : 231.5);
+const Rc = (y) => (y < PIED ? 215 + (y / PIED) * 5 : y < CEINTURE[0] ? 226 + 6 * ((y - PIED) / (CEINTURE[0] - PIED)) : 231.5);
 
 // ------------------------------------------------------------------ matières
 
 const saleBleu = () => toile('baril-bleu', 2048, 1024, (g, L, H) => {
   g.fillStyle = '#1b68ba'; g.fillRect(0, 0, L, H);
   const v0 = (y) => y / BARIL.h * 0.99, pli = (v, y, w) => Math.exp(-(((v - v0(y)) / w) ** 2)), gris = [170, 170, 166];
-  // Poussière du plancher : dense au ras du sol, bord haut inégal ; déposée sur le dessus de la ceinture et de l'épaule, dans le pli du pied.
-  voile(g, L, H, gris, (u, v, n) => 0.7 * lisse(0.015 + 0.13 * n, 0, v) + 0.05 * lisse(0.4, 0.8, n), { graine: 201, p: 44, q: 4, o: 5, l: 2048, h: 512 });
-  voile(g, L, H, gris, (u, v, n) => lisse(0.35, 0.7, n) * (0.24 * pli(v, CEINTURE[1] + 5, 0.005) + 0.14 * pli(v, 700, 0.012) + 0.4 * pli(v, PIED + 1, 0.007)), { graine: 203, p: 30, q: 6, o: 6, l: 2048, h: 512 });
-  ruissellement(g, L, H, gris, v0(CEINTURE[0]), { graine: 208, long: 0.34, force: 0.16, seuil: 0.56, paquets: 6 });
-  // Raclures : la ceinture porte contre les autres barils, le pied contre le plancher ; quelques-unes au ventre. Bleu blanchi, jamais blanc.
-  frottis(g, L, H, 22, 110, '132,174,220', { graine: 206, force: 0.55, e: 1.7, penche: 0.12, zone: (u, v) => (Math.abs(v - v0(589)) < 0.032 ? 1 : 0) });
-  frottis(g, L, H, 14, 100, '124,166,212', { graine: 207, force: 0.45, e: 1.6, penche: 0.3, zone: (u, v) => (v < 0.1 ? 1 : v < 0.45 ? 0.12 : 0) });
+  // Poussière du plancher : film qui monte du sol, bord haut inégal et nuageux ; posée sur le dessus de la ceinture et de l'épaule.
+  voile(g, L, H, gris, (u, v, n) => 0.62 * lisse(0.03 + 0.12 * n, 0, v) * (0.35 + 0.65 * n), { graine: 201, p: 26, q: 14, o: 6, l: 2048, h: 1024 });
+  voile(g, L, H, gris, (u, v, n) => 0.05 + 0.2 * lisse(0.42, 0.78, n) * lisse(v0(540), v0(140), v), { graine: 202, p: 5, q: 3, o: 5, l: 1024, h: 512 }); // film mince sur le ventre, essuyé par places
+  voile(g, L, H, gris, (u, v, n) => lisse(0.35, 0.7, n) * (0.24 * pli(v, CEINTURE[1] + 5, 0.005) + 0.14 * pli(v, 700, 0.012) + 0.16 * pli(v, PIED + 4, 0.009)), { graine: 203, p: 30, q: 16, o: 6, l: 2048, h: 512 });
+  ruissellement(g, L, H, gris, v0(CEINTURE[0]), { graine: 208, long: 0.3, force: 0.12, seuil: 0.58, paquets: 5 });
+  // Boue sèche : taches franches, rares au ventre, plus nombreuses au pied (photo du chantier, en bien plus propre).
+  taches(g, L, H, [164, 156, 138], (u, v) => 0.58 * lisse(v0(170), 0, v) + 0.3 * lisse(v0(430), v0(60), v), { graine: 209, p: 30, q: 16, force: 0.36, bord: 0.06 });
+  // Griffes isolées : bleu blanchi là où le baril porte (ceinture, pied), quelques-unes au ventre.
+  griffes(g, L, H, 26, 150, '142,180,224', { graine: 206, force: 0.5, e: 2, zone: (u, v) => (Math.abs(v - v0(589)) < 0.032 ? 1 : 0.02) });
+  griffes(g, L, H, 34, 190, '128,170,216', { graine: 207, force: 0.42, e: 1.9, zone: (u, v) => (v < 0.1 ? 0.7 : v < 0.73 ? 0.35 : 0.08) });
 }, { repete: true });
 const bleu = () => moule('baril-pehd-bleu', { ...(saleBleu() ? { map: saleBleu(), color: 0xffffff } : { color: 0x1766b8 }), roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.35, emissive: 0x021226, emissiveIntensity: 0.6 }, { fine: 0.03, wave: 0.03, cs: 1.6 });
 const galva = () => unique('cerceau-galva', () => withFinish(new THREE.MeshStandardMaterial({ color: 0xc3c7ca, metalness: 0.95, roughness: 0.34 }), 'machined', { stretch: 1, rough: 0.3, tint: 0.08 }));
+
+const galvaLevier = () => unique('levier-galva', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x9ea4a9, metalness: 0.85, roughness: 0.46 }), 'machined', { stretch: 1, rough: 0.3, tint: 0.1 }));
 
 /** Feutre de polypropylène gris : fibres soufflées ; points de soudure pour les feuilles. */
 const feutre = (nom, points) => toile(nom, 1024, 1024, (g, L, H) => {
@@ -51,7 +56,7 @@ const sacNoir = () => moule('sac-noir', { color: 0x1b1c1f, roughness: 0.3, clear
 function baril() {
   const h = BARIL.h, [c0, c1] = CEINTURE, t = BARIL.paroi;
   const ext = conges([
-    [0, 5], [182, 5, 4], [192, 0, 3], [204, 0, 7], [214, 14, 14], [219.6, PIED - 4, 3], [225.6, PIED + 6, 4], [Rc(c0 - 6), c0 - 7, 5], [BARIL.r, c0 + 2, 6], [BARIL.r, c1 - 3, 6], [231.6, c1 + 5, 5], [231, 688, 11], [219, 706, 9], [214, 715, 4], [214, 722, 2],
+    [0, 5], [182, 5, 4], [192, 0, 3], [204, 0, 7], [214, 14, 14], [219.6, PIED - 4, 3], [225.8, PIED + 7, 5], [226.4, 121, 2], [227.3, 124, 1.5], [227.3, 127, 1.5], [226.6, 130, 2], [Rc(c0 - 12), c0 - 12, 9], [BARIL.r, c0 + 3, 9], [BARIL.r, c1 - 4, 9], [231.8, c1 + 9, 9], [231, 688, 11], [219, 706, 9], [214, 715, 4], [214, 722, 2],
     [221, 724, 1.5], [221, 729, 1.5], [215, 731, 2], [215, h, 1.5],
   ], 6);
   const int = conges([[215 - t, h, 1], [215 - t, 713, 6], [217, 703, 9], [228, 686, 10], [228.6, c1 + 5, 5], [BARIL.r - t, c1 - 3, 5], [BARIL.r - t, c0 + 2, 5], [Rc(c0 - 6) - t, c0 - 7, 5], [222.6, PIED + 7, 5], [216.6, PIED - 4, 3], [211, 16, 12], [201, BARIL.fond + 3, 6], [0, BARIL.fond + 3]], 6);
@@ -62,7 +67,7 @@ function baril() {
     ton: (p, a, j) => {
       if (j >= ext.length) return 0.5 + 0.28 * lisse(300, h, p[1]);
       const c = (y, w, f) => f * Math.exp(-(((p[1] - y) / w) ** 2));
-      return 1 - c(PIED + 1, 6, 0.3) - c(c0 - 9, 5, 0.26) - c(c1 + 8, 5, 0.16) - c(716, 7, 0.34) - 0.22 * (1 - lisse(0, 18, p[1])) + 0.05 * lisse(c0, c0 + 8, p[1]) * (1 - lisse(c1 - 8, c1, p[1]));
+      return 1 - c(PIED + 1, 6, 0.2) - c(c0 - 12, 6, 0.07) - c(c1 + 9, 5, 0.05) - c(716, 7, 0.34) - 0.22 * (1 - lisse(0, 18, p[1]));
     },
   }), bleu()));
   g.userData.hasInterior = true;
@@ -83,7 +88,7 @@ function cerceau() {
   const r = BARIL.rCerceau, y1 = BARIL.hCouvercle + 1.4, y0 = y1 - 32, n = 180, ouvert = 0.0001;
   const S = conges([[212, y1 - 0.2], [214, y1, 0.6], [r - 5, y1, 4], [r, y1 - 6, 4], [r - 1.3, (y0 + y1) / 2, 14], [r, y0 + 6, 4], [r - 5, y0, 4], [218, y0 + 3], [218.6, y0 + 4.4], [r - 6, y0 + 1.6, 3], [r - 1.8, y0 + 7, 3], [r - 3, (y0 + y1) / 2, 12], [r - 1.8, y1 - 7, 3], [r - 6, y1 - 1.6, 3], [212, y1 - 1.6]], 4);
   const lignes = Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI + ouvert + (i / n) * (2 * Math.PI - 2 * ouvert); return { v: 0, pts: S.map(([R, y]) => [R * Math.sin(a), y, R * Math.cos(a)]) }; });
-  const ym = (y0 + y1) / 2, geos = [peau(lignes, { pli: 0.6 })];
+  const ym = (y0 + y1) / 2, anneau = peau(lignes, { pli: 0.6 }), geos = [];
   // Plaque cintrée le long du cerceau : section [R, demi-hauteur] à coins ronds ; bouts arrondis dans le plan de la plaque.
   const plaque = (a0, a1, R0, R1, hh, rb = 6, m = 40) => peau(Array.from({ length: m + 1 }, (_, i) => {
     const t = (1 - Math.cos(Math.PI * i / m)) / 2, a = Math.PI + a0 + (a1 - a0) * t, d = Math.min(t, 1 - t) * (a1 - a0) * R1, k = d < rb ? Math.sqrt(Math.max(0, 1 - (1 - d / rb) ** 2)) : 1, H = Math.max(0.3, hh - rb + rb * k);
@@ -93,13 +98,13 @@ function cerceau() {
   const rivet = (a, dy, R, rr = 3) => { const g = tour([[rr, 0], [rr * 0.92, 1], [rr * 0.6, 1.8], [0, 2.1]], { seg: 14 }); g.rotateX(Math.PI / 2); g.rotateY(Math.PI + a); g.translate(R * Math.sin(Math.PI + a) * MM, (ym + dy) * MM, R * Math.cos(Math.PI + a) * MM); return g; };
   // Levier : tôle de 2 mm pliée en U (dos et deux joues), oeil au pivot, bout relevé ; pattes rivées de part et d'autre de la fente.
   geos.push(plaque(-0.21, -0.012, r - 0.6, r + 2.2, 12), plaque(0.012, 0.2, r - 0.6, r + 2.2, 12)); // pattes
-  geos.push(plaque(0.02, 0.62, r + 7.5, r + 9.5, 11, 9)); // dos du levier
-  const joue = (s) => { const g = peau(Array.from({ length: 37 }, (_, i) => { const t = i / 36, a = Math.PI + 0.058 + 0.52 * t, R0 = i % 36 ? r + 2.4 + 3.6 * lisse(0.45, 1, t) : r + 9.1, y = ym + s * 10.2; return { v: 0, pts: arrondir([[R0, y - 0.9], [r + 9.2, y - 0.9], [r + 9.2, y + 0.9], [R0, y + 0.9]], 0.5, 1).map(([R, q]) => [R * Math.sin(a), q, R * Math.cos(a)]) }; }), { pli: 0.6 }); return g; };
+  geos.push(plaque(0.02, 0.62, r + 10, r + 12, 11.5, 9), plaque(0.13, 0.54, r + 11, r + 13.6, 3.2, 3)); // dos du levier et sa nervure
+  const joue = (s) => { const g = peau(Array.from({ length: 37 }, (_, i) => { const t = i / 36, a = Math.PI + 0.058 + 0.52 * t, R0 = i % 36 ? r + 2.4 + 3.6 * lisse(0.45, 1, t) : r + 11.6, y = ym + s * 10.6; return { v: 0, pts: arrondir([[R0, y - 0.9], [r + 11.7, y - 0.9], [r + 11.7, y + 0.9], [R0, y + 0.9]], 0.5, 1).map(([R, q]) => [R * Math.sin(a), q, R * Math.cos(a)]) }; }), { pli: 0.6 }); return g; };
   geos.push(joue(-1), joue(1));
   geos.push(plaque(-0.13, 0.13, r + 3.4, r + 5.6, 6.5, 4)); // biellette de tirage
-  geos.push(pion(-0.12, r + 4.5, 13, 3.6), pion(0.09, r + 5.6, 13.4, 3.4));
+  geos.push(pion(-0.12, r + 4.5, 13, 3.6), pion(0.09, r + 7, 14, 3.6));
   for (const [a, dy] of [[-0.185, -6], [-0.185, 6], [-0.05, -7.5], [-0.05, 7.5], [0.05, 0]]) geos.push(rivet(a, dy, r + 2));
-  return new THREE.Group().add(maille(mergeGeometries(geos.map(versDehors)), galva()));
+  return new THREE.Group().add(maille(versDehors(anneau), galva()), maille(mergeGeometries(geos.map(versDehors)), galvaLevier()));
 }
 
 const dessinEtiquette = () => toile('zenith-etiquette', 1750, 1050, (g, L, H) => {
