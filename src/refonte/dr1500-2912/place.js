@@ -35,9 +35,9 @@ export function place(api, { CARTER }) {
   const R = CARTER();
   api.part(1, api.sub('P002', { quality: 0.6 }), [0, 0, 0], { labelAt: [-1.2, 1.7, 0] });
   const poserSur = (o, q) => { const g = new THREE.Group(); g.add(o); g.position.set(...q.p); g.rotation.y = q.a; return g; };
-  api.part(2, poserSur(user(repeindre(api.sub('P007', { quality: 0.6 }), { red: R }), { graisse: 0.15, haut: 0.8 }), PLACE.groupe), [-0.6, 0, -0.6]);
-  api.part(3, poserSur(user(fermer(repeindre(api.sub('P009', { quality: 0.6 }), { red: R })), { graisse: 0.1, haut: 0.8 }), PLACE.water), [0.6, 0, -0.8]);
-  api.part(4, poserSur(api.sub('P026', { quality: 0.8 }), PLACE.console), [0, 0, 0.6]);
+  api.part(2, poserSur(user(repeindre(api.sub('P007', { quality: 0.6, branche: true }), { red: R }), { graisse: 0.15, haut: 0.8 }), PLACE.groupe), [-0.6, 0, -0.6]);
+  api.part(3, poserSur(user(fermer(repeindre(api.sub('P009', { quality: 0.6, branche: true }), { red: R })), { graisse: 0.1, haut: 0.8 }), PLACE.water), [0.6, 0, -0.8]);
+  api.part(4, poserSur(api.sub('P026', { quality: 0.8, cable: false }), PLACE.console), [0, 0, 0.6]);
   // Bois grisé par la boue séchée, plus terne que les planches des autres places.
   const sol = plancher({ x0: -8.6, x1: 2.0, z0: -8.0, z1: 2.0, sens: 'x', eau: 0.9, graine: 12 });
   sol.traverse((m) => { if (m.material?.name === 'planches-place') { m.material = (BOIS ??= Object.assign(m.material.clone(), { name: 'planches-2912' })); BOIS.color.setHex(0xcfd5de); BOIS.roughness = 0.62; } });

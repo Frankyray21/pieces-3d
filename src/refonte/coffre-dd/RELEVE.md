@@ -21,7 +21,7 @@ charbon redessiné en tracés nets (l'image logo.png n'a que des pixels grossis)
 3/4) : il est lu comme la poignée vue de dessus, avec un trou de 1/2 po dessous, et non comme une fente (texte de data.json).
 Les plaques 2 et 3 (trous de 3/8 po) pourraient être des oreilles de cadenas ; le montage au pivot de data.json est gardé.
 
-Outils 30 à 35 : pièces de `src/models/epiroc-ith` par `reuse`, comme l'ancien coffre ; cet équipement n'est pas encore refait.
+Outils 30 à 35 : pièces de `src/refonte/epiroc-ith` par `reuse`.
 
 **Seconde passe** : teinte relevée sur les parties à l'ombre de la photo du coffre fermé (le soleil brûle le reste). Usure des
 arêtes, voile des tôles et poussière du bas : supposés, dosés pour un coffre neuf et un peu sale. Plat du joint : épaisseur de

@@ -5,13 +5,12 @@ import { S, THREE, PI, pose, fus, arrondi, rect, pliee, emboutie, dense, bicolor
 import { avecPatine } from '../../models/patine-outils.js';
 import { salir } from '../../models/plancher-dd/matieres.js';
 import { reuse } from '../../models/reuse.js';
-import epiroc from '../../models/epiroc-ith/index.js';
+import epiroc from '../epiroc-ith/index.js';
 import { IN, W, D, Y0, H, YK, ZT, T, TILT, L, ZB, ROUGE, BLANC, BLANC_M, autocollant } from './commun.js';
 import { situer } from './peinture.js';
 import { P03, P04, masse, marteau, crochet } from './pieces.js';
 
-// Outils de la liste de matériel (repères 30 à 35) : pièces du catalogue Epiroc, prises là où le site les prend
-// aujourd'hui (src/models/epiroc-ith) ; à rediriger vers src/refonte/epiroc-ith quand cet équipement sera refait.
+// Outils de la liste de matériel (repères 30 à 35) : pièces du catalogue Epiroc refait (src/refonte/epiroc-ith).
 const EPIROC = reuse(epiroc, { E076: 'P076', E077: 'P077', E080: 'P080', E098: 'P098', E100: 'P100', E096: 'P096' });
 
 const WI = W - 2 * T; // largeur entre les côtés

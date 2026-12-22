@@ -7,6 +7,7 @@ import { PORTS } from '../cubex-mri-5200/moteur.js';
 import { PM } from '../cubex-mri-5200/tete.js';
 import { withFinish, mat } from '../../viewer/materials.js';
 import { prise, prisePosee } from '../_commun/raccords.js';
+import { banc } from './banc.js';
 
 const mats = new Map();
 function teinte(nom, color, fin = 'paintDark', o = {}) {
@@ -127,8 +128,8 @@ export function priseBanc(k, i, voie) {
 export const PRISE_COFFRET = () => prisePosee(prise([COFFRET[0] + 0.02, COFFRET[1] - 0.175, COFFRET[2] + 0.055], [0, -1, 0]), POSE[0]);
 /** Organes de F09 de la 5200, pris un par un et reposés. */
 export function bancs() {
-  const pris = new Map(), VEUT = { 19: 0, 20: 0, 10: 0, 18: 0, 14: 1, 16: 1, 9: 1, 11: 1, 12: 1, 13: 1 };
-  F09({ part(ref, o) { if (ref in VEUT) { if (!pris.has(ref)) pris.set(ref, []); pris.get(ref).push(o); } return o; }, sub: () => new THREE.Group() }, { aspiration: false });
+  const pris = new Map(), VEUT = { 19: 0, 10: 0, 18: 0, 14: 1, 9: 1, 11: 1, 12: 1, 13: 1 };   // 20 et 16 : banc.js
+  F09({ part(ref, o) { if (ref in VEUT) { if (!pris.has(ref)) pris.set(ref, []); pris.get(ref).push(o); } return o; }, sub: () => new THREE.Group() }, { aspiration: false, boyaux: false });
   const out = {};
   for (const [ref, l] of pris) {
     const k = VEUT[ref];
@@ -138,6 +139,7 @@ export function bancs() {
       return fondre(g);
     });
   }
+  for (const [ref, k] of [[20, 0], [16, 1]]) { const g = G(banc(7)); g.matrixAutoUpdate = false; g.matrix.copy(POSE[k]); out[ref] = [fondre(g)]; }
   return out;
 }
 

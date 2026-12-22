@@ -1,15 +1,17 @@
 // Boyaux et câbles de l'unité 2912. Photos : faisceau noir gainé qui part de l'arrière du moteur de la tête, passe derrière
 // le mât, pend en boucle dessous puis se couche au sol ; tas de boyaux derrière la foreuse. Orifices : ceux du manuel.
 // L'itinéraire au sol entre la foreuse et le groupe est supposé (il passe derrière la console, hors champ de la photo).
-import { S, THREE, fusion } from '../dr1500-u/_outils.js';
+import { S, THREE, fusion, traversee } from '../dr1500-u/_outils.js';
 import { MOTEUR } from '../dr1500-u/tete.js';
-import { PASSE, GOULOTTE } from '../dr1500-u/structure.js';
+import { PLAQUE } from '../dr1500-u/structure.js';
 import { PRISES } from '../dr1500-u/groupe.js';
 import { EAU } from '../dr1500-u/waterpack.js';
+import { CABLE } from '../dr1500-u/console.js';
+import { bride, BRIDE, fiche, FICHE } from '../dr1500-u/boyaux.js';
 import { POULIE, TREUIL } from '../dr1500-u/cotes.js';
 import { prise, brancher, corde, gaine, raccord } from '../_commun/raccords.js';
 import { gaineFaisceau } from '../_machines/gaines.js';
-import { POSE, M, pt } from './pose.js';
+import { POSE, M, pt, poser } from './pose.js';
 import { GALET, teteLevage } from './structure.js';
 
 const { at, group } = S;
@@ -34,21 +36,18 @@ function auSol(d, r, g, ampl, axe = NAPPE, haut = 0) {
 }
 
 function faisceauTete(G) {
-  const T = M.table.clone().multiply(new THREE.Matrix4().makeTranslation(-POSE.tete, 0, 0)), out = [], f = 0.024;
-  const bride = () => fusion(S.box(0.082, f, 0.074, 'zinc', { r: 0.004, pos: [0, f / 2, 0] }), ...[-1, 1].flatMap((a) => [-1, 1].map((b) => at(S.bolt(0.0095, 0.012, 'zinc'), [a * 0.03, f, b * 0.027]))));
-  const o = { A: poseeSur(T, MOTEUR.A, [0, 1, 0]), B: poseeSur(T, MOTEUR.B, [0, 0, 1]), D: poseeSur(T, MOTEUR.D, [0, 0, 1]) };
-  for (const k of ['A', 'B']) out.push(surPrise(bride(), o[k]));
+  const T = M.table.clone().multiply(new THREE.Matrix4().makeTranslation(-POSE.tete, 0, 0)), out = [], f = BRIDE;
+  const o = Object.fromEntries(['A', 'B', 'D'].map((k) => [k, poseeSur(T, MOTEUR[k].p, MOTEUR[k].d)]));
+  for (const k of ['A', 'B']) out.push(bride(o[k]));
   const sur = (q, h) => prise(q.p.clone().addScaledVector(q.d, h), q.d), arr = new THREE.Vector3(-1, 0, 0).transformDirection(M.mat);
-  const X = (q) => prise(new THREE.Vector3(...q).applyMatrix4(G), new THREE.Vector3(-1, 0, 0).transformDirection(G));
-  const bout = (p, k, r) => X([p[0] + 0.004 - k * 0.15, p[1], p[2]]);
   // Boucle du faisceau, lue sur vue-ensemble : bas de la boucle vers x −2,1, y 1,16.
   const trajet = [pt('mat', [-2.94, 1.55, 0.49]), pt('mat', [-3.05, 1.46, 0.49]), pt('mat', [-3.10, 1.28, 0.47]), pt('mat', [-3.07, 1.05, 0.42]), [-2.31, 1.42, 0.35], [-2.24, 1.25, 0.27], [-2.09, 1.18, 0.26], [-1.95, 1.21, 0.36], [-1.88, 1.30, 0.47], [-1.93, 1.27, 0.60], [-2.02, 1.08, 0.69], [-2.07, 0.78, 0.73], [-2.10, 0.45, 0.78], [-2.14, 0.20, 0.87], [-2.24, 0.075, 0.96], [-2.42, 0.052, 0.95], [-2.6, 0.05, 0.85]];
   const via = (d, r, g) => auSol(d, r, g, 0.035).slice(3);
-  const L = [['dr-rotation-a', 'Rotation A, 1 po', 'A', PRISES.A, 0.035, R1, 0.06, 1.3, 'orifice A de la pompe hydrostatique'], ['dr-rotation-b', 'Rotation B, 1 po', 'B', PRISES.B, 0.035, R1, 0.13, 1.45, 'orifice B de la pompe hydrostatique'], ['dr-drain', 'Drain, 3/4 po', 'D', PRISES.drain, 0.024, R34, 0.2, 1.7, 'retour de drain, plaque basse']];
+  const L = [['dr-rotation-a', 'Rotation A, 1 po', 'A', PRISES.A, R1, 0.06, 1.3, 'orifice A de la pompe hydrostatique'], ['dr-rotation-b', 'Rotation B, 1 po', 'B', PRISES.B, R1, 0.13, 1.45, 'orifice B de la pompe hydrostatique'], ['dr-drain', 'Drain, 3/4 po', 'D', PRISES.drain, R34, 0.2, 1.7, 'retour de drain, plaque basse']];
   out.push(gaineFaisceau({
     trajet, boites: BOITES, rubans: [[0.0, 0.93]], ruban: { largeur: 0.05, pas: 0.046 }, mouBouts: 1.03,
-    boyaux: L.map(([id, nom, k, p, ad, r, d, g, de]) => ({
-      A: k === 'D' ? o.D : sur(o[k], f), B: bout(p, ad, r), r, versA: arr, viaB: via(d, r, g), raccordB: { adapt: false }, matRaccord: 'zinc',
+    boyaux: L.map(([id, nom, k, p, r, d, g, de]) => ({
+      A: k === 'D' ? o.D : sur(o[k], f), B: poseeSur(G, p, [-1, 0, 0]), r, versA: arr, viaB: via(d, r, g), matRaccord: 'zinc',
       circuit: [id, nom, `Tête : ${k === 'D' ? 'drain du moteur' : `orifice ${k} du moteur`}`, `Groupe : ${de}`],
     })),
   }));
@@ -59,10 +58,11 @@ function boyauxValve(G) {
   const out = [], D = new THREE.Vector3(-1, 0, 0);
   const ecart = [-0.07, -0.095, -0.17, -0.197, -0.29, 0.28];
   const cote = PRISES.valve.map((p, i) => ({ p, i })).sort((a, b) => a.p[2] - b.p[2] || a.p[1] - b.p[1]);
+  const trous = [...PLAQUE.demiPouce].sort((a, b) => a[0] - b[0]), xp = PLAQUE.x + 0.02;   // goulotte avancée de 2 cm (index.js)
   for (let k = 0; k < 6; k++) {
-    const { p, i } = cote[k], [z, y, rt] = PASSE[k], x0 = GOULOTTE.x0 + 0.02 - 0.0055;
-    const A = poseeSur(M.assise, [x0 - 0.004, y, z], D.toArray()), B = poseeSur(G, [p[0] + 0.004 - 0.003, p[1], p[2]], D.toArray());
-    out.push(surPrise(S.ring(rt * 1.28, 0.0085, 0.006, 'zinc', { pos: [0, -0.001, 0], seg: 24 }), A));
+    const { p, i } = cote[k], [z, y] = trous[k];
+    const A = poseeSur(M.assise, [xp, y, z], D.toArray()), B = poseeSur(G, p, D.toArray());
+    out.push(poser('assise', at(traversee(R12, PLAQUE.ep, D.toArray()), [xp, y, z])));
     const a = A.p, sol = auSol(ecart[k], R12, 2.2 + (k >> 1) * 2.3 + (k % 2) * 0.12, 0.05, NAPPE, k > 3 ? 0.012 : 0);
     // Le mou du dernier est lové devant la nappe, à côté de la patte (vue-ensemble).
     if (k === 5) {
@@ -71,10 +71,10 @@ function boyauxValve(G) {
     }
     const chute = [[a.x - 0.3, a.y - 0.02, a.z + 0.05 + k * 0.012], [a.x - 0.5, a.y - 0.4, a.z + 0.22 + k * 0.02], [a.x - 0.62, 0.32, a.z + 0.36 + k * 0.015]];
     const circuit = ['dr-bloc-io', `Boyau 1/2 po n° ${k + 1}`, 'Foreuse : plaque passe-cloison de la goulotte (affectation supposée)', `Groupe : orifice de travail ${i + 1} de la valve directionnelle M4-12-3`];
-    if (k < 5) out.push(brancher(A, B, R12, { via: [...chute, ...sol], tours: 240, boites: BOITES, mou: 1.012 + (k % 3) * 0.006, raccordB: { adapt: false }, circuit }));
+    if (k < 5) out.push(brancher(A, B, R12, { via: [...chute, ...sol], tours: 240, boites: BOITES, mou: 1.012 + (k % 3) * 0.006, circuit }));
     else {
       // Celui-ci fait deux tours au sol : tracé posé, bouts en corde, assez de sections pour rester rond.
-      const q = sol.map((v) => new THREE.Vector3(...v)), n = q.length, x = raccord(A, R12), y = raccord(B, R12, { adapt: false }), o = { boites: BOITES, mou: 1.02 };
+      const q = sol.map((v) => new THREE.Vector3(...v)), n = q.length, x = raccord(A, R12), y = raccord(B, R12), o = { boites: BOITES, mou: 1.02 };
       const p = [...corde(x, { p: q[0], d: q[0].clone().sub(q[1]) }, R12, { via: [[a.x - 0.3, a.y + 0.02, a.z + 0.06], [a.x - 0.56, a.y - 0.25, a.z + 0.18], [a.x - 0.68, 0.36, a.z + 0.36]], ...o, mou: 1.01, pas: 0.07 }), ...q.slice(1), ...corde({ p: q[n - 1], d: q[n - 1].clone().sub(q[n - 2]) }, y, R12, o).slice(1)];
       const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p, false, 'centripetal'), 460, R12, 9, false), S.box(0.01, 0.01, 0.01, 'hose').material);
       m.userData = { noEdges: true, circuit: circuit[0], circuitLabel: circuit[1], circuitFrom: circuit[2], circuitTo: circuit[3] };
@@ -86,29 +86,26 @@ function boyauxValve(G) {
 
 const spire = (c, r0, r1, a0, n, y) => { const m = Math.round(Math.abs(n) * 12); return Array.from({ length: m + 1 }, (_, i) => { const u = i / m, a = a0 + n * 2 * Math.PI * u, r = r0 + (r1 - r0) * u + 0.012 * Math.sin(i * 2.3); return [c[0] + Math.cos(a) * r, y + Math.abs(n) * u * 0.026, c[1] + Math.sin(a) * r]; }); };
 
-/** Eau : du débitmètre au sol ; l'autre bout, sans arrivée au manuel, est lové et bouchonné. */
+/** Eau : du refoulement de la pompe KF40 au sol ; l'autre bout, sans arrivée au manuel, est lové et bouchonné. */
 function eau(W) {
-  const A = poseeSur(W, [EAU[0], EAU[1], EAU[2] + 0.03], [0, 0, 1]), c = [A.p.x + 1.0, A.p.z + 0.95], r = R1;
+  const A = poseeSur(W, EAU.p, EAU.d), avant = new THREE.Vector3(0, -0.55, 0.83).transformDirection(W).toArray(), c = [A.p.x + 1.0, A.p.z + 0.95], r = R1;
   const fin = prise([c[0] - 0.05, r * 1.4, c[1] - 0.02], [0.2, 0, -1]);
-  const g = brancher(A, fin, r, { mat: 'rubber', matRaccord: 'brass', via: [[A.p.x + 0.26, 0.5, A.p.z + 0.03], [A.p.x + 0.36, 0.06, A.p.z + 0.1], ...spire(c, 0.42, 0.3, -1.9, 1.6, r)], mou: 1.0, sol: 0, circuit: ['dr-eau', 'Boyau d\'eau', 'Waterpack : sortie du débitmètre', 'Au sol, bouchonné : aucun raccord d\'eau de la foreuse au manuel'] });
+  const g = brancher(A, fin, r, { mat: 'rubber', matRaccord: 'brass', versA: avant, via: [[A.p.x + 0.26, 0.5, A.p.z + 0.03], [A.p.x + 0.36, 0.06, A.p.z + 0.1], ...spire(c, 0.42, 0.3, -1.9, 1.6, r)], mou: 1.0, sol: 0, circuit: ['dr-eau', 'Boyau d\'eau', 'Waterpack : refoulement de la pompe KF40', 'Au sol, bouchonné : aucun raccord d\'eau de la foreuse au manuel'] });
   const bouchon = surPrise(fusion(S.cyl(r * 1.25, 0.022, 'brass', { seg: 6, pos: [0, -0.005, 0] }), S.cyl(r * 0.7, 0.018, 'brass', { seg: 4, pos: [0, -0.02, 0] })), fin);
   return [g, bouchon];
 }
 
 /** Gros câble de la console : il pend derrière elle, son mou est lové au sol, puis il va à la prise du coffret du groupe. */
 function commande(C, G) {
-  const V = (m, p) => new THREE.Vector3(...p).applyMatrix4(m), a = V(C, [-0.2, 0.4, -0.28]), q = poseeSur(G, PRISES.plug, [1, 0, 0]);
+  const V = (m, p) => new THREE.Vector3(...p).applyMatrix4(m), A = poseeSur(C, CABLE.p, CABLE.d), a = A.p, q = poseeSur(G, PRISES.plug, [1, 0, 0]);
   const c = V(C, [-0.16, 0, -0.66]), au = Math.atan2(a.z - c.z, a.x - c.x);
-  const B = { p: q.p.clone().addScaledVector(q.d, 0.112), d: q.d };
+  const B = { p: q.p.clone().addScaledVector(q.d, FICHE), d: q.d };
   const derriere = [[-0.75, -0.98], [0.1, -0.95], [0.9, -0.92], [1.3, -0.78]].map(([x, z]) => V(G, [x, RC, z]).toArray());
   const sol = [...spire([c.x, c.z], 0.25, 0.2, au + 1.15, 2.4, RC + 0.003), ...derriere].map((v) => new THREE.Vector3(...v)), n = sol.length;
-  const p = [...corde({ p: a, d: new THREE.Vector3(0, -1, 0) }, { p: sol[0], d: sol[0].clone().sub(sol[1]) }, RC, { mou: 1.04, courbe: 7 }), ...sol.slice(1),
+  const p = [...corde(A, { p: sol[0], d: sol[0].clone().sub(sol[1]) }, RC, { via: [V(C, [-0.18, 0.74, -0.35]).toArray(), V(C, [-0.18, 0.3, -0.38]).toArray()], mou: 1.02, courbe: 7 }), ...sol.slice(1),
     ...corde({ p: sol[n - 1], d: sol[n - 1].clone().sub(sol[n - 2]) }, B, RC, { via: [V(G, [1.42, 0.12, -0.55]).toArray(), V(G, [1.4, 0.6, -0.42]).toArray()], mou: 1.0 }).slice(1)];
-  const m = gaine(p, RC, 'rubber'); Object.assign(m.userData, { circuit: 'dr-commande', circuitLabel: 'Câble de commande', circuitFrom: 'Console : gros câble noir, dos du boîtier', circuitTo: 'Groupe : prise du coffret électrique' });
-  const fiche = fusion(S.lathe([[0, 0], [0.043, 0], [0.043, 0.02], [0.036, 0.026], [0.034, 0.075], [0.024, 0.09], [0.022, 0.12], [0.0145, 0.126], [0, 0.126]], 'black', { seg: 28 }), S.ring(0.05, 0.04, 0.022, 'zinc', { seg: 28, pos: [0, 0.012, 0] }));
-  // Manchon de rallonge derrière la console, presse-étoupe au dos de la fiche.
-  const manchon = surPrise(S.ring(0.021, RC, 0.06, 'black', { seg: 24 }), { p: a, d: new THREE.Vector3(0, 1, 0) });
-  return [m, manchon, surPrise(fiche, q), surPrise(S.ring(0.025, RC, 0.03, 'black', { seg: 24, pos: [0, 0.128, 0] }), q)];
+  const m = gaine(p, RC, 'rubber'); Object.assign(m.userData, { circuit: 'dr-commande', circuitLabel: 'Câble de commande', circuitFrom: 'Console : presse-étoupe au dos du boîtier', circuitTo: 'Groupe : prise du coffret électrique' });
+  return [m, fiche(q)];
 }
 
 /** Câble du treuil : tambour, poulie du bas, poulie du haut, galet de la patte, puis tête de levage posée au plancher. */

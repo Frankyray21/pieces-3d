@@ -25,6 +25,11 @@ Repère : X vers le mât, Y vers le haut, Z positif à droite (réservoir de lub
 - Bagues de console du mât (platine 23) : six passages supposés, un par boyau.
 - La tige s'arrête au niveau du sol.
 
+## Bancs de valves
+
+- `banc.js` : banc à orifices sur le flanc, celui pour lequel les lignes ont été tracées. La 5200 refaite a depuis ses
+  orifices A et B au dos (photo de l'arrière) : reprendre ici ce banc et ses tracés (`orifice()` de plancher.js).
+
 ## Laissé sans boyau
 
 - Vérin de fermeture des tables (orifices 20), vérin de centrage gauche (8) et moteurs de chenille : raccordement

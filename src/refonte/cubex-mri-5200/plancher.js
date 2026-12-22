@@ -160,7 +160,7 @@ export const F09 = (api, { aspiration = true, boyaux = true } = {}) => {
   pt(27, T(G(ty(pl, 0.115, 'lightGrey', { trous: [[0, 0, 0.068]] }), T(S.ring(0.117, 0.066, 0.005, 'plastic'), [0, 0.058, 0]), T(S.ring(0.117, 0.066, 0.005, 'plastic'), [0, -0.058, 0])), [xv, yf + 0.068, zv]), [-0.45, 1.6, -0.55]);
   pt(23, boyauPts([[xv, 1.465, zv], [xv, 1.36, zv], [xv - 0.02, 1.23, zv + 0.006], [xv - 0.11, 1.125, zv + 0.025], [xv - 0.25, 1.098, zv + 0.05], [xv - 0.4, 1.165, zv + 0.075], [xv - 0.5, 1.3, zv + 0.09], [-1.668, 1.413, -0.688]], 0.031, { m: M.tresse, radial: 16 }), [-0.75, 0.3, -0.35]);
   // 17 boyau tressé 1 1/2 po : refoulement des trois culasses vers le collecteur 8 du châssis, sous le plancher
-  pt(17, refoulement({ raccords: boyaux === 'raccords' }), [0.1, 1.15, 0.35]);
+  if (boyaux) pt(17, refoulement({ raccords: boyaux === 'raccords' }), [0.1, 1.15, 0.35]);
   // Bancs : mise en place (19, 20, 10, 18) et forage (14, 16, 9, 11 à 13)
   const SETUP = ['TRACK', 'SLIDE', 'DUMP', 'SWING', 'STINGER', 'FEED EXT.', ''].map(() => ''), FORAGE = ['FEED', 'SLIP PLATE', 'AIR', 'CENTRALIZER', 'WATER PUMP', 'FAST FEED', 'ROTATION'];
   pt(19, poseBanc(0, support(SETUP)), [-0.35, 0.35, 0.35]);
