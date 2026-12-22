@@ -185,7 +185,7 @@ function ecart(a, b, max) {
 }
 /** Mot du vocabulaire (Map mot → nombre d'entrées) le plus proche d'un mot mal tapé, ou null : une faute dans un mot
  * de 4 à 7 lettres, deux au-delà ; même première lettre d'abord, puis mot entier, puis mot le plus courant. */
-function motProche(w, vocab) {
+export function motProche(w, vocab) {
   const max = w.length >= 8 ? 2 : 1;
   let best = null;
   for (const [m, n] of vocab) {
