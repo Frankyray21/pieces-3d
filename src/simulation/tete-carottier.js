@@ -35,6 +35,7 @@ import { applyState, sectionPlane, PAS_HACHURES } from '../viewer/materials.js';
 import * as S from '../viewer/shapes.js';
 import { lisereBouge, geometrieAretes, REMPLI_BOUGE_TETE, LISERE_TRAIT, LARGEUR_TRAIT, TRAIT_PX } from './lisere.js';
 import { creerEauTete } from './eau-tete.js';
+import { matiereCarotte, geometrieCarotte, poserGranite } from './coupe-lithologie.js';
 import { SIZES } from '../models/epiroc-ith/common.js';
 import { P009, P021 } from '../models/epiroc-ith/barrels.js';
 import { P010, P022 } from '../models/epiroc-ith/heads.js';
@@ -108,32 +109,6 @@ const FINES = new Set(['ressort', 'ressortPiston', 'butees']); // pièces trop f
 // pièces à faces planes (profils extrudés) : sans bord courbe, le trait se pose sur leurs arêtes vives (geometrieAretes)
 const ARETES = new Set(['verrous', 'cliquets']);
 const BOUGE = 0xff8a00; // pièce qui bouge : orange (même teinte que la sélection du catalogue)
-
-/** Texture de roc pour la carotte (gris moucheté). */
-function texRoc() {
-  if (typeof document === 'undefined') return null;
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 256;
-  const x = c.getContext('2d');
-  // granite, comme la carotte de la coupe du trou : cristaux serrés, feldspath pâle et rosé, quartz gris, mica noir
-  x.fillStyle = '#b3aaa3'; x.fillRect(0, 0, 512, 256);
-  const teintes = ['#cfc8c0', '#c2b9b1', '#b79c90', '#c4aba0', '#9a9793', '#87837f', '#d8d2cb', '#4a4744', '#3a3836'];
-  for (let i = 0; i < 5200; i++) {
-    const a = Math.random() * 512, b = Math.random() * 256, r = 2 + Math.random() * 5, n = 5 + Math.floor(Math.random() * 3), d = Math.random() * 6;
-    x.fillStyle = teintes[Math.floor(Math.random() ** 1.15 * teintes.length)];
-    // (redessiné de l'autre côté des bords : la texture se répète sans couture)
-    for (const [da, db] of [[0, 0], [a < 8 ? 512 : a > 504 ? -512 : 0, b < 8 ? 256 : b > 248 ? -256 : 0]]) {
-      x.beginPath();
-      for (let k = 0; k < n; k++) { const t = d + (k / n) * 2 * Math.PI, q = r * (0.65 + 0.35 * Math.sin(k * 2.4 + d)); x.lineTo(a + da + q * Math.cos(t), b + db + q * Math.sin(t)); }
-      x.fill();
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(1, 18);
-  return t;
-}
 
 /**
  * Construit la vue. serie : 'BQ' ou 'NQ'. Renvoie { scene, groupe, cadre, etiquettes, sousTitre, environnement(renderer),
@@ -278,27 +253,22 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   const interieur = lat([[itI, h0 - 3.05], [itO, h0 - 3.05], [itO, h0], [pinI, h0], ...th(pinI, h0, h0 + 0.58 * D, { chamferBottom: false }), [itI, h0 + 0.58 * D]], 'lightGrey');
   // Carotte : roc dans le tube intérieur ; son haut bute sous le bouchon quand le tube est plein.
   const xHautCarotte = h0 + 0.58 * D; // haut du filet du tube intérieur, sous l'épaulement intérieur du bouchon
-  // Carotte entière (pièce interne : on ne la coupe pas), en roc moucheté sans hachures : on la distingue tout de suite
-  // de l'acier. Deux moitiés de cylindre (arrière et avant), plus la face plane du milieu, cachée dedans.
-  const roc = texRoc(), rocFace = roc?.clone();
-  if (roc) { roc.repeat.set(1, 200); rocFace.repeat.set(20, 1); rocFace.needsUpdate = true; }
+  // Carotte entière (pièce interne : on ne la coupe pas) : la même roche que dans la coupe du trou (coupe-lithologie.js),
+  // 3 m en morceaux ; sa géométrie part du haut vers le fond (x), à l'inverse du repère d'ici : retournée.
+  const L_CAROTTE = 3.0;
+  poserGranite();
   // carotte qui bouge : sa couleur de roc et un trait orange fin au bord (lisere.js)
-  const matRoc = (map, etat) => {
-    const m = new THREE.MeshStandardMaterial({
-      color: etat === 'mark' ? 0xa8e6df : map ? 0xffffff : 0x8a827b, map, roughness: 0.92, metalness: 0,
-      emissive: etat === 'mark' ? COULEUR : etat === 'select' ? BOUGE : 0x000000, emissiveIntensity: etat === 'base' ? 0 : etat === 'select' ? REMPLI_BOUGE_TETE : 0.3,
-    });
+  const matRoc = (etat) => {
+    const m = matiereCarotte({ R: rCarotte, emissive: etat === 'mark' ? COULEUR : etat === 'select' ? BOUGE : 0x000000, emissiveIntensity: etat === 'base' ? 0 : etat === 'select' ? REMPLI_BOUGE_TETE : 0.3 });
     return etat === 'select' ? lisereBouge(m, LISERE_TRAIT, { trait: true }) : m;
   };
   let carotteOtee = false;
   const carotte = new THREE.Group();
-  for (const [geo, map] of [
-    [new THREE.CylinderGeometry(rCarotte, rCarotte, 1, 24, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).translate(-0.5, 0, 0), roc],
-    [new THREE.CylinderGeometry(rCarotte, rCarotte, 1, 24, 1, false, -Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).translate(-0.5, 0, 0), roc],
-    [new THREE.PlaneGeometry(1, 2 * rCarotte).translate(-0.5, 0, 0), rocFace],
-  ]) {
-    const m = new THREE.Mesh(geo, matRoc(map, 'base'));
-    m.userData.mats = { base: m.material, mark: matRoc(map, 'mark'), select: matRoc(map, 'select') };
+  {
+    const m = new THREE.Mesh(geometrieCarotte({ R: rCarotte, L: L_CAROTTE, cotes: 64 }), matRoc('base'));
+    m.rotation.y = Math.PI;
+    m.scale.x = 1 / L_CAROTTE; // (carotte.scale.x = 3 : vraie longueur)
+    m.userData.mats = { base: m.material, mark: matRoc('mark'), select: matRoc('select') };
     carotte.add(m);
   }
   carotte.position.x = xHautCarotte;
