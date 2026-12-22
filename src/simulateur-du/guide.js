@@ -256,6 +256,8 @@ const G_MANUEL = B('manual-drilling', true, { garde: true });
 const G_COLLIER = B('collar-air', true, { garde: true, fait: (c) => c.s.collar || c.s.air });
 const G_AIR = B('drill-air', true, { garde: true });
 const G_EAU = B('water', true, { garde: true });
+/** Là où il ne reste qu'à attendre, aucun geste ne ramène à la pompe hydraulique arrêtée (resoudre). */
+const G_POMPE = B('hydraulic-pump', true, { garde: true });
 const fore = (c) => c.vu('fin-course');
 /** Drill Lock tenu jusqu'en fin de course : coupé avant, il se remet. */
 const G_LOCK = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || fore(c) });
@@ -351,7 +353,7 @@ export const GUIDES = {
     [A('feed-reverse', { lent: true, bref: true, jusqua: J.meplats })],
     // p. 200 : rotation arrêtée, air encore ouvert, taillant décollé du fond (le trou se rince) ; air coupé en route
     // (console éteinte, arrêt d'urgence) : la bulle le fait remettre
-    [{ ...G_AIR, fait: (c) => c.s.air || c.s.collar }, R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
+    [G_POMPE, { ...G_AIR, fait: (c) => c.s.air || c.s.collar }, R('R'), A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.surFond, jusqua: J.rincer })],
     [B('water', false), B('drill-air', false), B('collar-air', false)],
   ],
   ajouter: [

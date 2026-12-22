@@ -296,6 +296,11 @@ cas.push(
   { nom: 'retenue poussée trop loin', id: 'ajouter', incident: faire(a(11), (B) => { B.s.holdback = 12; }) },
   // console éteinte en route : la bulle fait remettre la machine en marche, puis l'air avant de rincer (étape 18)
   { nom: 'console éteinte avant que personne ne vienne', id: 'urgence', incident: faire((B) => B.partie.temps > 2, (B) => B.eris.power()) },
+  // arrêt d'urgence, puis console éteinte : à toute étape la bulle remet la machine en marche, même où il ne reste qu'à attendre
+  ...[3, 8, 11, 13, 16, 18].map((k) => ({ nom: `arrêt d’urgence puis console éteinte, étape ${k}`, id: 'forer', incident: (() => {
+    let n = 0;
+    return (B) => { if (!n && !a(k)(B)) return false; if (!n++) B.eris.estop(true); if (n < 0.5 / DT) return 'main'; B.eris.power(); return true; };
+  })() })),
   { nom: 'console éteinte avant de rincer le trou', id: 'forer', incident: faire(a(17), (B) => B.eris.power()) },
   // stabilisateurs posés avant de rouler : la foreuse refuse ; la bulle les fait relever
   { nom: 'stabilisateurs abaissés avant de partir', id: 'deplacer', incident: tenir((B) => { if (!a(5)(B)) return false; Object.assign(B.s, { mode: 'setup', modeKey: false }); B.s.couche.setup = 'outrigger'; return true; }, 'front-outrigger-down', 2) },
