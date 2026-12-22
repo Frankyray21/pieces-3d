@@ -2,11 +2,20 @@
 // matière, tubes carrés, boyaux posés. Unités : mètres ; PO convertit les pouces des dessins.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import * as S from '../../viewer/shapes.js';
+import * as S0 from '../../viewer/shapes.js';
 import { mat, withFinish } from '../../viewer/materials.js';
 
 export const PO = 0.0254;
-export { S, THREE };
+/** Bibliothèque du site ; lathe() remet d'abord le profil dans le bon sens (matière vers l'axe, faces vers l'extérieur). */
+export const S = {
+  ...S0,
+  lathe(profil, material, opts) {
+    let a = 0;
+    profil.forEach(([r, y], i) => { const [r2, y2] = profil[(i + 1) % profil.length]; a += r * y2 - r2 * y; });
+    return S0.lathe(a < 0 ? [...profil].reverse() : profil, material, opts);
+  },
+};
+export { THREE };
 const { at, group } = S;
 
 // ------------------------------------------------------------------ matières
@@ -311,7 +320,8 @@ export function loft(sections, material, { lisse = 0.35 } = {}) {
     const uv = v.map((p) => (k === 0 ? new THREE.Vector2(p.y, p.z) : k === 1 ? new THREE.Vector2(p.z, p.x) : new THREE.Vector2(p.x, p.y)));
     const direct = THREE.ShapeUtils.area(uv) > 0;
     for (const f of THREE.ShapeUtils.triangulateShape(uv, [])) {
-      const w = direct === (nor.getComponent(k) > 0) ? f : [f[0], f[2], f[1]];
+      const [a, b, c] = f.map((q) => uv[q]);
+      const w = ((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y) > 0) === direct ? f : [f[0], f[2], f[1]];
       tri(...(inv ? [w[0], w[2], w[1]] : w).map((q) => S0[q]));
     }
   }
