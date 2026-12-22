@@ -1585,7 +1585,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     bDescente.textContent = s > 0 ? 'Descendre' : 'Remonter';
     bDescente.title = s > 0
       ? 'Descendre la caméra du collet jusqu\'au fond du trou, le long des tiges'
-      : 'Remonter la caméra le long des tiges jusqu\'au collet, puis voir la place de travail';
+      : 'Remonter la caméra le long des tiges, du fond jusqu\'au collet';
   }
   function descendre(on = !descente, sens = prochainSens) {
     if (on) voirCouronne(false);
