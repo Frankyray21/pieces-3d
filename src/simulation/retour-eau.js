@@ -13,6 +13,7 @@
 // changent pendant le forage (opacité, teinte, décalage des textures) : rien ne recompile, aucune lumière ajoutée.
 // Aspect (teintes, vitesses, taux de gouttes, temps d'égouttage) : valeurs non validées, réglées à l'œil.
 import * as THREE from 'three';
+import { horsOcclusion } from './faisceaux.js';
 
 // Teintes (avant le rendu) : boue qui coule (gris roc clair, comme la boue de la coupe, eau-forage.js) et roc mouillé
 // (sombre) ; valeurs non validées
@@ -52,6 +53,7 @@ function textureFilets({ n = 11, ecart0 = 0.12, ecart1 = 0.8, bords = 0, fin = 0
   const c = document.createElement('canvas');
   c.width = 128; c.height = 512;
   const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); // alphaMap lit le vert : fond noir, sinon les dégradés sont perdus
   x.filter = 'blur(1px)'; // bords fondus (ignoré là où ce n'est pas pris en charge)
   for (let k = 0; k < n; k++) {
     const x0 = 64 + (Math.random() - 0.5) * 128 * ecart0;
@@ -77,6 +79,7 @@ function textureCollerette() {
   const c = document.createElement('canvas');
   c.width = 128; c.height = 64;
   const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); // alphaMap lit le vert : fond noir, sinon les dégradés sont perdus
   for (let u = 0; u < 128; u++) {
     const a = (u / 128) * Math.PI * 2; // 0 : +z, π/2 : haut (repère de l'anneau)
     const bas = Math.max(0, -Math.sin(a)); // 1 en bas
@@ -99,6 +102,7 @@ function textureNappe() {
   const c = document.createElement('canvas');
   c.width = c.height = 128;
   const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); // alphaMap lit le vert : fond noir, sinon les dégradés sont perdus
   for (let k = 0; k < 26; k++) {
     const v = Math.random() ** 1.4, cx = 64 + (Math.random() - 0.5) * (40 + 60 * v), cy = 6 + v * 112, r = 12 + Math.random() * 22;
     const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
@@ -113,10 +117,12 @@ function textureImpact() {
   const c = document.createElement('canvas');
   c.width = 64; c.height = 32;
   const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.fillRect(0, 0, c.width, c.height); // alphaMap lit le vert : fond noir, sinon les dégradés sont perdus
+  let r = 0.75;
   for (let u = 0; u < 64; u++) {
-    const r = 0.55 + 0.45 * Math.random();
+    r = Math.min(1, Math.max(0.5, r + (Math.random() - 0.5) * 0.14)); // bord qui ondule doucement, pas en étoile
     const g = x.createLinearGradient(0, 0, 0, 32);
-    g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(r * 0.6, 'rgba(255,255,255,0.6)'); g.addColorStop(r, 'rgba(255,255,255,0)');
+    g.addColorStop(0, 'rgba(255,255,255,0.85)'); g.addColorStop(r * 0.45, 'rgba(255,255,255,0.4)'); g.addColorStop(r, 'rgba(255,255,255,0)');
     x.fillStyle = g; x.fillRect(u, 0, 1, 32);
   }
   const t = new THREE.CanvasTexture(c);
@@ -133,14 +139,14 @@ function textureImpact() {
 function matiereJet(tChute) {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uV: { value: 0.2 }, uT: { value: tChute }, uQ: { value: 8e-4 }, uTemps: { value: 0 }, uDebit: { value: 0 },
+      uV: { value: 0.2 }, uT: { value: tChute }, uQ: { value: 8e-4 }, uTemps: { value: 0 }, uDebit: { value: 0 }, uFront: { value: 1 },
       // eau de retour : laiteuse, grise de poudre de roc, presque opaque (teintes non validées)
       uCorps: { value: new THREE.Color(0x8d887e) }, uReflet: { value: new THREE.Color(0xe6e3dc) },
       ...THREE.UniformsLib.fog,
     },
     vertexShader: `
       uniform float uV, uT, uQ, uTemps;
-      varying float vS, vA; varying vec3 vN, vVue;
+      varying float vS; varying vec2 vC; varying vec3 vN, vVue;
       #include <fog_pars_vertex>
       void main() {
         float s = position.x, t = s * uT;
@@ -151,25 +157,26 @@ function matiereJet(tChute) {
         // Nappe large et mince à la lèvre, filet presque rond ensuite.
         float r = sqrt(uQ / (3.1416 * sqrt(uV * uV + 96.2 * t * t)));
         float f = smoothstep(0.0, 0.2, s);
-        float rw = r * mix(1.8, 1.0, f);
-        float rt = r * mix(0.56, 1.0, f);
+        float rw = r * mix(1.45, 1.0, f);
+        float rt = r * mix(0.7, 1.0, f);
         // ondulation qui grandit en tombant (le filet se tord avant de se déchirer)
-        float o = s * s;
-        float dz = o * 0.016 * sin(uTemps * 11.0 - s * 17.0) + o * 0.007 * sin(uTemps * 23.0 - s * 41.0);
-        float dx = o * 0.010 * sin(uTemps * 9.0 - s * 13.0 + 1.7);
+        // (s = temps de chute / uT : un pli porté par l'eau garde s − temps / uT ; ralenti à 0,6 pour l'œil)
+        float o = s * s, u = s - 0.6 * uTemps / uT;
+        float dz = o * 0.016 * sin(-u * 17.0) + o * 0.007 * sin(-u * 41.0);
+        float dx = o * 0.010 * sin(-u * 13.0 + 1.7);
         vec3 p = vec3(c + nn * (position.y * rt) + vec2(dx, 0.0), position.z * rw + dz);
         vec3 n = normalize(vec3(nn * (position.y * rw), position.z * rt));
         vec4 pm = modelMatrix * vec4(p, 1.0);
         vN = normalize(mat3(modelMatrix) * n);
         vVue = cameraPosition - pm.xyz;
-        vS = s; vA = atan(position.z, position.y);
+        vS = s; vC = position.yz;
         vec4 mvPosition = viewMatrix * pm;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
       }`,
     fragmentShader: `
-      uniform float uTemps, uDebit, uT; uniform vec3 uCorps, uReflet;
-      varying float vS, vA; varying vec3 vN, vVue;
+      uniform float uTemps, uDebit, uT, uFront; uniform vec3 uCorps, uReflet;
+      varying float vS; varying vec2 vC; varying vec3 vN, vVue;
       #include <fog_pars_fragment>
       float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float bruit(vec2 p) {
@@ -178,17 +185,19 @@ function matiereJet(tChute) {
       }
       void main() {
         vec3 N = normalize(vN), V = normalize(vVue);
-        float fr = pow(1.0 - abs(dot(N, V)), 2.0);
-        // l'eau accélère en tombant : les motifs défilent selon la distance parcourue (∝ s²)
-        float d = vS * vS * 9.0 - uTemps * 3.2;
+        float k = max(0.0, 1.0 - abs(dot(N, V))), fr = k * k;
+        float vA = abs(atan(vC.y, vC.x)); // angle autour du jet, sans couture
+        // motifs portés par l'eau : ils descendent avec elle et s'étirent vers le bas, où elle va plus vite
+        float d = (vS - 0.6 * uTemps / uT) * 9.0;
         float n1 = bruit(vec2(vA * 1.3, d * 2.2));
-        float n2 = bruit(vec2(vA * 3.1 + 5.0, d * 6.5));
-        vec3 col = uCorps * (0.7 + 0.4 * n1) + uReflet * (0.3 * fr + 0.4 * smoothstep(0.7, 0.92, n2));
+        float n2 = bruit(vec2(vA * 5.0 + 5.0, d * 1.6)); // reflets étirés le long de la chute, pas des pois
+        vec3 col = uCorps * (0.7 + 0.4 * n1) + uReflet * (0.3 * fr + 0.28 * smoothstep(0.62, 0.95, n2));
         float a = 0.8 + 0.2 * fr;
         // déchirure : des trous s'ouvrent dans le bas du jet, de plus en plus
         float dech = smoothstep(0.5, 1.0, vS);
         a *= 1.0 - smoothstep(0.62 - 0.5 * dech, 0.8 - 0.5 * dech, n1 * 0.55 + n2 * 0.45) * step(0.001, dech);
-        a *= uDebit * (1.0 - smoothstep(0.93, 1.0, vS));
+        // l'eau naît dans la bouche (pas de bord de tube visible) et le jet descend du trou quand la pompe repart
+        a *= uDebit * (1.0 - smoothstep(0.93, 1.0, vS)) * smoothstep(0.0, 0.02, vS) * (1.0 - smoothstep(uFront - 0.06, uFront, vS));
         if (a < 0.01) discard;
         gl_FragColor = vec4(col, min(1.0, a));
         #include <tonemapping_fragment>
@@ -309,7 +318,7 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
 
   // Collerette autour des tiges au collet : l'eau qui remplit la bouche et en déborde (repère : anneau dans le plan du
   // front, tourné vers la galerie)
-  const R0 = rTige * 1.02, R1 = rTrou * 1.7;
+  const R0 = rTige * 1.02, R1 = rTrou * 1.3; // à peine plus large que le trou : de l'eau, pas un bout de tuyau
   const geoC = new THREE.RingGeometry(R0, R1, 40, 2);
   const pc = geoC.attributes.position, uc = geoC.attributes.uv;
   for (let i = 0; i < pc.count; i++) {
@@ -332,14 +341,15 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
     if (h) solJet = parent.worldToLocal(h.point.clone()).y;
   }
   const yLevre = collet.y - rTrou * ell * 0.9, hJet = Math.max(0.1, yLevre - solJet), tChute = Math.sqrt(2 * hJet / 9.81);
-  const jet = new THREE.Mesh(geometrieJet(), matiereJet(tChute));
+  // hors de la passe d'occlusion ambiante : elle redessine sans le nuanceur et verrait un cylindre de 1 m
+  const jet = horsOcclusion(new THREE.Mesh(geometrieJet(), matiereJet(tChute)));
   jet.frustumCulled = false; // forme calculée dans le nuanceur
   jet.renderOrder = 3;
   jet.visible = false;
   const jetG = new THREE.Group();
   jetG.add(jet);
   jetG.rotation.y = Math.PI; // x du groupe vers la galerie (−x du parent)
-  jetG.position.set(xCollet - 0.004, yLevre, collet.z);
+  jetG.position.set(xCollet + 0.006, yLevre, collet.z); // départ juste derrière la surface du roc
 
   // Couronne d'impact : l'eau qui s'écrase et s'étale là où le jet touche le sol (suit le point de chute)
   const RI = 0.085;
@@ -357,10 +367,15 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
   const face = new THREE.Mesh(geoF, matiere(textureFilets({ n: 5, ecart0: 0.12, ecart1: 0.45, fin: 0.1 }), trainees, H / 0.45, LF / 0.2));
   face.renderOrder = 2;
 
-  // Eau sur le plancher : du pied du front vers la flaque (le haut de la texture est au front)
-  const LP = 0.9, WP = 0.6;
-  const geoP = new THREE.PlaneGeometry(WP, LP, 20, 20).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2).translate(front - LP / 2 - 0.02, sol + 0.007, collet.z);
+  // Eau au pied du front : film sombre et luisant au fond, là où le jet tombe (rigole entre le plancher et le roc).
+  // Les sommets qui toucheraient plus haut (bord du plancher, roc) restent au fond, cachés dans le plein : pas de
+  // feuille tendue comme une bâche entre deux hauteurs.
+  const LP = 0.5, WP = 1.1;
+  const geoP = new THREE.PlaneGeometry(WP, LP, 22, 12).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2).translate(xCollet - 0.02 - LP / 2, solJet + 0.007, collet.z);
   draper(geoP, sols, Ybas, 0.008);
+  { const P = geoP.attributes.position;
+    for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - solJet) > 0.05) P.setY(i, solJet + 0.007);
+    geoP.computeVertexNormals(); }
   const plancher = new THREE.Mesh(geoP, matiere(textureNappe(), trainees, LP / 0.6, WP / 0.5));
   plancher.renderOrder = 2;
 
@@ -371,13 +386,13 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
     // k : opacité de l'eau qui coule ; mouille : opacité du roc mouillé ; teinte : jusqu'où la boue claire monte
     // (plancher : film d'eau boueuse plus mince et plus sombre que les filets du front)
     { m: coll, k: 0.55, mouille: 0.45, teinte: 0.45 }, // eau qui déborde de la bouche : sombre, pas une rondelle claire
-    { m: face, k: 0.38, mouille: 0.4, teinte: 0.6 }, // peu d'eau colle au roc : le gros part dans le jet
-    { m: plancher, k: 0.42, mouille: 0.32, teinte: 0.22 }, // film sombre et luisant, pas des bandes claires
+    { m: face, k: 0.45, mouille: 0.45, teinte: 0.55 }, // peu d'eau colle au roc : le gros part dans le jet
+    { m: plancher, k: 0.7, mouille: 0.55, teinte: 0.2 }, // film sombre et luisant, pas des bandes claires
   ];
 
   // État : retour (eau qui revient au collet, en retard sur la pompe : le trou se vide après l'arrêt), flux des
   // textures (s), gouttes en reste
-  let retour = 0, flux = 0, gouttes = 0, projetees = 0, flaqueV = 0, temps = 0, eclats = 0, embruns = 0;
+  let tete = 1.2, retour = 0, flux = 0, gouttes = 0, projetees = 0, flaqueV = 0, temps = 0, eclats = 0, embruns = 0;
   const _p = new THREE.Vector3(), _v = new THREE.Vector3();
   // vitesse du repère de la foreuse vers le monde (même norme)
   const vMonde = (v, M) => { const l = v.length(); return v.transformDirection(M).multiplyScalar(l); };
@@ -397,10 +412,11 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
     const U = jet.material.uniforms, v = vitesseJet();
     U.uDebit.value = Math.min(1, j * 3); U.uV.value = v; U.uTemps.value = temps;
     U.uQ.value = 8e-4 * (0.15 + 0.85 * j); // débit montré à pleine pompe (valeur non validée) ; pompe réduite : jet plus mince
+    U.uFront.value = tete;
     jet.visible = j > 0;
     // couronne d'impact au point de chute
-    impact.position.x = xCollet - 0.004 - v * tChute;
-    impact.material.opacity = 0.7 * j;
+    impact.position.x = xCollet + 0.006 - v * tChute;
+    impact.material.opacity = 0.85 * j * (tete > 1 ? 1 : 0);
     impact.material.color.lerpColors(MOUILLE, BOUE_VIVE, 0.75);
     impact.visible = j > 0;
     impact.scale.setScalar(0.6 + 0.4 * j);
@@ -422,6 +438,8 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
     plancher.material.map.offset.y = flux * (LP / 0.45) / LP * 0.6;
     impact.material.map.offset.y = -flux * 5; // l'eau s'écarte du point de chute
     temps += dt; if (temps > 600) temps -= 600;
+    // tête du jet : part du trou quand l'eau revient et met le temps de chute à toucher le sol
+    tete = retour > 0.15 ? Math.min(1.2, tete + dt / tChute) : 0;
     poser(flaqueV);
     if (!fx) return;
     const M = parent.matrixWorld;
@@ -445,14 +463,14 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
       _p.set(xCollet - 0.015, yLevre, collet.z + dz * 0.5).applyMatrix4(M);
       fx.emettre('goutte', 1, _p, vMonde(_v.set(-0.03, -0.15, 0), M), 0.04);
     }
-    if (!jet.visible) return;
+    if (!jet.visible || tete < 1) return;
     const v = vitesseJet(), force = Math.min(1, Math.max(0, (retour - 0.15) / 0.6));
     // gouttes qui se détachent du bas du jet, là où il se déchire (elles gardent la vitesse de l'eau)
     embruns += dt * 26 * force;
     while (embruns >= 1) {
       embruns -= 1;
       const t = tChute * (0.55 + 0.4 * Math.random());
-      _p.set(xCollet - 0.004 - v * t, yLevre - 4.905 * t * t, collet.z + (Math.random() - 0.5) * 0.03).applyMatrix4(M);
+      _p.set(xCollet + 0.006 - v * t, yLevre - 4.905 * t * t, collet.z + (Math.random() - 0.5) * 0.03).applyMatrix4(M);
       fx.emettre('eau', 1, _p, vMonde(_v.set(-v, -9.81 * t, 0), M), 0.12);
     }
     // éclaboussures en couronne là où le jet frappe le sol : beaucoup de petites gouttes, basses et rapides
@@ -460,7 +478,7 @@ export function creerRetourEau(parent, { front, collet, rTige, rTrou = 0.045, ax
     while (eclats >= 1) {
       eclats -= 1;
       const a = Math.random() * Math.PI * 2, vr = 0.25 + Math.random() * 0.55;
-      _p.set(xCollet - 0.004 - v * tChute + Math.cos(a) * 0.02, solJet + 0.02, collet.z + Math.sin(a) * 0.02).applyMatrix4(M);
+      _p.set(xCollet + 0.006 - v * tChute + Math.cos(a) * 0.02, solJet + 0.02, collet.z + Math.sin(a) * 0.02).applyMatrix4(M);
       fx.emettre(Math.random() < 0.3 ? 'boue' : 'eau', 1, _p, vMonde(_v.set(Math.cos(a) * vr - 0.1, 0.35 + Math.random() * 0.75, Math.sin(a) * vr), M), 0.06);
     }
   }

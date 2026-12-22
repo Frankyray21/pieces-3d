@@ -286,6 +286,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   const cf = document.createElement('canvas');
   cf.width = cf.height = 256;
   const xf = cf.getContext('2d');
+  xf.fillStyle = '#000'; xf.fillRect(0, 0, 256, 256); // alphaMap lit le vert : fond noir, sinon le bord fondu est perdu
   for (let k = 0; k < 14; k++) {
     const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 50, cx = 128 + Math.cos(a) * r * 0.6, cy = 128 + Math.sin(a) * r * 0.6;
     const gr = xf.createRadialGradient(cx, cy, 0, cx, cy, 40 + Math.random() * 40);
@@ -3339,6 +3340,8 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     poserForeur(temps, dt);
     if (window.__essaiSim) window.__stmDbg = { e, ROD, ROD_L, S, mat: mat.clone(), machine: machine.matrix.clone(), tete: bTete.clone().applyMatrix4(groupes.get('Tete').matrix).applyMatrix4(machine.matrix), em: new THREE.Vector3().copy(cEm).applyMatrix4(groupes.get('Emerillon').matrix).applyMatrix4(machine.matrix), aide: _ta.p.clone(), L: eauBoyau.L };
     flaque.scale.set(0.15 + e.flaque * 0.75, 0.1 + e.flaque * 0.55, 1);
+    // elle s'étale sur le plancher, vers l'arrière : son bord reste au bord du plancher, sans flotter sur la rigole
+    flaque.position.x = FRONT - 0.36 - flaque.scale.x * 0.8;
     decor.humidite(e.humid, e.brume);
     retourEau.poser(e.flaque);
   }
