@@ -41,13 +41,15 @@ const tete = new Int32Array(N + 1), rang = new Int32Array(S.length / 3); { const
 const exact = (q, large = 0.02) => { let m = 1e9, r = -1; const i0 = Math.ceil(large / PAS); for (let a = -i0; a <= i0; a++) for (let b = -i0; b <= i0; b++) for (let e = -i0; e <= i0; e++) { const c = idx(q.x + a * PAS, q.y + b * PAS, q.z + e * PAS); if (c < 0) continue; for (let k = tete[c]; k < tete[c + 1]; k++) { const s = rang[k], x = S[s] - q.x, y = S[s + 1] - q.y, z = S[s + 2] - q.z, l = x * x + y * y + z * z; if (l < m) { m = l; r = s; } } } return r; };
 dire(`${S.length / 3} points de surface`);
 const ROUES = [1.605, -1.605].flatMap((x) => [1, -1].map((c) => [x - 0.60, x + 0.60, 0, 1.14, c > 0 ? 0.72 : -1.1, c > 0 ? 1.1 : -0.72]));
+// dehors des capots et du couvercle des bancs : interdit, repoussé vers l'intérieur [volume, axe, valeur]
+const DEHORS = [[[0.95, 1.95, 1.503, 1.64, -0.86, 0.86], 'y', 1.498], [[-3.75, -1.05, 2.055, 2.4, -0.9, 0.9], 'y', 2.05], ...[1, -1].map((c) => [[-4, -1.05, 1.05, 2.1, c > 0 ? 0.888 : -1.3, c > 0 ? 1.3 : -0.888], 'z', c * 0.883])];
 const dans = (x, y, z, b) => x > b[0] && x < b[1] && y > b[2] && y < b[3] && z > b[4] && z < b[5];
 const H = new Float32Array(N).fill(9); // distance au boyau déjà posé le plus proche (moins son rayon)
 const cout = (c, r) => {
   const d = D[c] - r, h = H[c] - r, x = cx(c), y = cy(c), z = cz(c); let w = 1;
   if (d < 0.003) w += d < -0.6 * r ? 420 : 170; else if (d < 0.009) w += 9; else if (d < 0.018) w += 1.5; else if (D[c] > 0.035 + r) w += Math.min(3.2, 0.4 + (D[c] - 0.035 - r) * 32);
   if (h < 0.001) w += h < -0.5 * r ? 110 : 30; else if (h < 0.03) w = Math.max(0.6, w * 0.6);
-  if (Math.abs(z) > 0.9) w += 4; if (y < 0.22) w += 6; if (y > 1.95 && x < 3) w += 2; if (x > 4.0) w += 0.6; if (ROUES.some((b) => dans(x, y, z, b))) w += 90;
+  if (Math.abs(z) > 0.9) w += 4; if (y < 0.22) w += 6; if (y > 1.95 && x < 3) w += 2; if (x > 4.0) w += 0.6; if (ROUES.some((b) => dans(x, y, z, b)) || DEHORS.some(([b]) => dans(x, y, z, b))) w += 300;
   return w;
 };
 // --------------------------------------------------------------- départs : droit, ou coude vers un axe
@@ -56,7 +58,7 @@ function departs(q, r, force, vers) {
   const l = [], nue = !q.male;
   for (const v of force ? [force] : force === 0 ? [null] : [null, ...AXES.filter((a) => Math.abs(V(a).dot(q.d)) < 0.5)]) {
     const b = bout(q, r, v, nue), a = b.fin.clone().addScaledVector(b.d, 4 * r); let w = (v ? 0.55 : 0) + 0.25 * (1 - vers.clone().sub(a).normalize().dot(b.d));
-    for (let i = 0; i <= 8; i++) { const p = b.p.clone().lerp(a.clone().addScaledVector(b.d, 0.02), i / 8), c = idx(p.x, p.y, p.z); if (c < 0) { w += 9; continue; } const d = D[c] - r; if (d < 0) w += Math.min(1, -d / r) * 0.12; if (H[c] < r) w += 0.15; if (ROUES.some((b) => dans(p.x, p.y, p.z, b))) w += 0.05; }
+    for (let i = 0; i <= 8; i++) { const p = b.p.clone().lerp(a.clone().addScaledVector(b.d, 0.02), i / 8), c = idx(p.x, p.y, p.z); if (c < 0) { w += 9; continue; } const d = D[c] - r; if (d < 0) w += Math.min(1, -d / r) * 0.12; if (H[c] < r) w += 0.15; if (ROUES.some((b) => dans(p.x, p.y, p.z, b))) w += 0.05; if (DEHORS.some(([b]) => dans(p.x, p.y, p.z, b))) w += 0.4; }
     l.push({ v, nue, b, a, w, c: idx(a.x, a.y, a.z) });
   }
   return l.filter((x) => x.c >= 0);
@@ -113,7 +115,7 @@ function decouper(b, pas) {
   const k = Math.max(1, Math.round((3.8 * b.r) / b.seg)); b.kt = k; for (let j = 1; j <= k; j++) { b.p[j].copy(b.a.p).addScaledVector(b.a.d, b.seg * j); b.p[b.n - j].copy(b.b.p).addScaledVector(b.b.d, b.seg * j); b.fixe.add(j); b.fixe.add(b.n - j); }
 }
 // du plus lâche au plus serré : les grandes courbes d'abord, puis l'écart exact aux pièces
-for (const [ech, TOURS, rappel] of [[4.5, 200, 0.06], [2.6, 240, 0.025], [1.5, 460, 0]]) { lot.forEach((b) => { decouper(b, Math.min(0.08, Math.max(0.0135, ech * b.r))); }); assouplir(TOURS, rappel, ech); lot.forEach((b) => { b.c = new THREE.CatmullRomCurve3(b.p.map((p) => p.clone()), false, 'centripetal'); }); }
+for (const [ech, TOURS, rappel] of [[4.5, 200, 0.06], [2.6, 240, 0.025], [1.5, 620, 0]]) { lot.forEach((b) => { decouper(b, Math.min(0.08, Math.max(0.0135, ech * b.r))); }); assouplir(TOURS, rappel, ech); lot.forEach((b) => { b.c = new THREE.CatmullRomCurve3(b.p.map((p) => p.clone()), false, 'centripetal'); }); }
 function assouplir(TOURS, rappel, ech) {
 
 for (let it = 0; it < TOURS; it++) {
@@ -130,6 +132,7 @@ for (let it = 0; it < TOURS; it++) {
     for (let i = 1; i < n; i++) if (!fixe.has(i)) {
       const q = p[i], c = idx(q.x, q.y, q.z); if (c < 0 || proche[c] < 0) continue; const s = ech < 2 && D[c] < r + 0.03 ? exact(q, r + 0.004) : proche[c]; if (s < 0) continue; v.set(q.x - S[s], q.y - S[s + 1], q.z - S[s + 2]); const l = v.length() || 1e-5, vise = r + (it < TOURS - 60 ? (r > 0.014 ? 0.010 : 0.006) : 0.0035);
       if (l < vise) q.addScaledVector(v, ((vise - l) / l) * 1);
+      for (const [B2, axe, val] of DEHORS) if (dans(q.x, q.y, q.z, B2)) q[axe] += (val - q[axe]) * 0.6;
       for (const B2 of ROUES) if (dans(q.x, q.y, q.z, B2)) { const k = B2[4] < 0, u = [[q.y - (B2[3] + 0.01), 'y', B2[3] + 0.01], [k ? B2[5] - q.z : q.z - B2[4], 'z', k ? B2[5] + 0.005 : B2[4] - 0.005]].sort((x, y) => Math.abs(x[0]) - Math.abs(y[0]))[0]; q[u[1]] += (u[2] - q[u[1]]) * 0.6; }
     }
   }

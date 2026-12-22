@@ -9,16 +9,17 @@ import { DATA } from './boyaux.data.js';
 
 const memo = {}, R = (p, seg) => S.lathe(p, 'zinc', { seg });
 /** Bout allégé (mêmes cotes que raccord() de _commun) : { objet, p, d, tete } ; vers : direction du coude à 90 ou 45 degrés. */
-export function bout(q, r, vers = null, nue = false) {
+export function bout(q, r, vers = null, nue = false, leger = false) { // leger : même encombrement, moitié moins de facettes
+  const cl = leger ? 'l' : '';
   const n = r > 0.02 ? 14 : r > 0.012 ? 10 : 8, p0 = V(q.p), d0 = V(q.d).normalize(), b = nue ? 0.95 * r : 0;
-  const tete = memo[`t${r}${nue}`] ||= fondre(nue ? R([[1.2 * r, -0.04 * r], [1.2 * r, 0.1 * r], [1.36 * r, 0.12 * r], [1.36 * r, 0.85 * r], [0.8 * r, 0.95 * r], [0.8 * r, 1.2 * r]], 6) : null, R([[0.5 * r, b], [1.44 * r, b + 0.02 * r], [1.44 * r, b + 0.95 * r], [1.1 * r, b + 1.0 * r], [1.1 * r, b + 1.3 * r], [0.6 * r, b + 1.5 * r]], 6));
-  const douille = memo[`d${r}`] ||= fondre(R([[0.66 * r, -0.3 * r], [0.66 * r, 0.5 * r], [1.3 * r, 0.75 * r], [1.34 * r, 2.4 * r], [1.24 * r, 2.5 * r], [1.24 * r, 2.8 * r], [1.34 * r, 2.9 * r], [1.34 * r, 5.2 * r], [0.97 * r, 5.3 * r], [0.97 * r, 3.6 * r]], n));
+  const tete = memo[`t${r}${nue}${cl}`] ||= leger ? fondre(nue ? R([[1.2 * r, -0.04 * r], [1.36 * r, 0.12 * r], [1.36 * r, 0.85 * r], [0.8 * r, 1.2 * r]], 6) : null, R([[0.5 * r, b], [1.44 * r, b + 0.02 * r], [1.44 * r, b + 0.95 * r], [1.1 * r, b + 1.0 * r], [0.6 * r, b + 1.5 * r]], 6)) : fondre(nue ? R([[1.2 * r, -0.04 * r], [1.2 * r, 0.1 * r], [1.36 * r, 0.12 * r], [1.36 * r, 0.85 * r], [0.8 * r, 0.95 * r], [0.8 * r, 1.2 * r]], 6) : null, R([[0.5 * r, b], [1.44 * r, b + 0.02 * r], [1.44 * r, b + 0.95 * r], [1.1 * r, b + 1.0 * r], [1.1 * r, b + 1.3 * r], [0.6 * r, b + 1.5 * r]], 6));
+  const douille = memo[`d${r}${cl}`] ||= leger ? fondre(R([[0.66 * r, -0.3 * r], [1.32 * r, 0.75 * r], [1.24 * r, 2.65 * r], [1.34 * r, 2.9 * r], [1.34 * r, 5.2 * r], [0.97 * r, 5.3 * r], [0.97 * r, 3.6 * r]], n)) : fondre(R([[0.66 * r, -0.3 * r], [0.66 * r, 0.5 * r], [1.3 * r, 0.75 * r], [1.34 * r, 2.4 * r], [1.24 * r, 2.5 * r], [1.24 * r, 2.8 * r], [1.34 * r, 2.9 * r], [1.34 * r, 5.2 * r], [0.97 * r, 5.3 * r], [0.97 * r, 3.6 * r]], n));
   const o = [ori(tete.clone(), p0.toArray(), d0.toArray())]; let p = p0.clone().addScaledVector(d0, b + 1.5 * r), d = d0.clone();
   if (vers) {
     const W = V(vers).normalize(), A = d0.angleTo(W), N = W.clone().addScaledVector(d0, -W.dot(d0)).normalize(), C = 2.4 * r, pts = [p.clone().addScaledVector(d0, -0.25 * r)];
-    for (let i = 0; i <= 6; i++) { const t = (A * i) / 6; pts.push(p.clone().addScaledVector(d0, C * Math.sin(t)).addScaledVector(N, C * (1 - Math.cos(t)))); }
+    const k = leger ? 4 : 6; for (let i = 0; i <= k; i++) { const t = (A * i) / k; pts.push(p.clone().addScaledVector(d0, C * Math.sin(t)).addScaledVector(N, C * (1 - Math.cos(t)))); }
     d = W; p = pts.at(-1).clone().addScaledVector(d, 0.3 * r); pts.push(p.clone());
-    o.push(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), 9, 0.66 * r, n > 8 ? 10 : 7, false), mat('zinc')));
+    o.push(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'centripetal'), leger ? 6 : 9, 0.66 * r, n > 8 ? (leger ? 8 : 10) : leger ? 6 : 7, false), mat('zinc')));
   }
   o.push(ori(douille.clone(), p.toArray(), d.toArray()));
   return { objet: o, p: p.clone().addScaledVector(d, 1.8 * r), d, fin: p.clone().addScaledVector(d, 5.3 * r) };

@@ -13,7 +13,7 @@ const L = [
   ['P276', '4', 0, 'P276.mH', 'P276.cH', 8, 'trans'], ['P276', '5', 0, 'P276.c2A', 'P276.s2A', 8, 'trans'], ['P276', '5', 1, 'P276.c2B', 'P276.s2B', 8, 'trans'],
   ['P326', null, 0, 'P326.desaeration', 'P326.cloison_av_desaeration', 6, 'ret'], ['P326', null, 1, 'P326.reservoirs', 'P326.cloison_av_reservoirs', 16, 'ret'], ['P326', null, 2, 'P326.cloison_ar_desaeration', 'P326.equerre_av_desaeration', 6, 'ret'], ['P326', null, 3, 'P326.cloison_ar_reservoirs', 'P326.equerre_av_reservoirs', 16, 'ret'],
 ];
-export const RETRACES = L.map(([, , , a, b, t, c]) => ({ id: `${a}>${b}`, a, b, t, c, ou: 'r', va: 0, vb: 0 }));
+export const RETRACES = L.map(([f, , , a, b, t, c]) => ({ id: `${a}>${b}`, a, b, t, c, ou: 'r', ...(f === 'P326' ? { va: 0, vb: 0 } : {}) }));
 /** Prises de ces boyaux qui ne sont pas dans view.prises. P : prises de la machine. */
 export function prisesRetraces(P) {
   const r = raccordsSurp(), k = { A3: r.A3, cA: r.c.A, B3: r.B3, cB: r.c.B, cIN: r.c.IN, mIN: r.i44.IN, mR: r.i44.R, T2: r.red[1], T1: r.red[0], rv: r.rv, mH: r.i44.H, cH: r.c.H, c2A: r.c.s2A, s2A: r.s2A, c2B: r.c.s2B, s2B: r.s2B };
