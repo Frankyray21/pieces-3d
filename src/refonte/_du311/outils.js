@@ -3,9 +3,23 @@
 // Boyaux branchés : TOUJOURS src/refonte/_commun/raccords.js (prise, brancher), jamais boyau()/S.hose d'ici.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import * as S from '../../viewer/shapes.js';
+import * as formes from '../../viewer/shapes.js';
 import { mat, matBoyau, withFinish } from '../../viewer/materials.js';
 
+/**
+ * Sens d'un profil de tour [[r, y], …] : la matière doit rester à gauche du parcours, sinon la pièce se voit par le dedans.
+ * Un profil fermé (boucle, ou qui part de l'axe et y revient) écrit à l'endroit ou à l'envers (cote qui descend, symétrique
+ * par « s * y ») est remis dans le bon sens ; une peau ouverte, dont le côté est un choix, reste telle quelle.
+ */
+export function sensTour(p) {
+  const n = p.length, a = p[0], b = p[n - 1];
+  if (n < 3 || !((a[0] < 1e-6 && b[0] < 1e-6) || Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6)) return p;
+  let s = 0;
+  for (let i = 0; i < n; i++) { const u = p[i], v = p[(i + 1) % n]; s += u[0] * v[1] - v[0] * u[1]; }
+  return s < 0 ? [...p].reverse() : p;
+}
+/** Formes communes, avec un tour qui ne sort jamais une pièce à l'envers. */
+const S = { ...formes, lathe: (profil, m, o) => formes.lathe(sensTour(profil), m, o) };
 export { S, THREE };
 export const PI = Math.PI;
 export const rad = (d) => (d * PI) / 180;
