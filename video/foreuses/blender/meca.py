@@ -1,6 +1,6 @@
-# Plans « comment ça marche » de la STM-1500 : films/stm-1500-meca.blend (images 49 à 504 de la version 2)
+# Plans « comment ça marche » de la STM-1500 : films/stm-1500-long.blend (1 248 images, 52 s : deux angles par mécanisme)
 #   blender -b --factory-startup -P meca.py -- stm-1500
-# Les pièces viennent des éclatés du manuel (P069 moteur et pompes, P010 foreuse, P048 tête, P052 mandrin, P021 vérin d'avance).
+# Les pièces viennent des éclatés du manuel (P069 moteur et pompes, P010 foreuse, P048 tête, P052 mandrin, P021 vérin d'avance, P042 treuil).
 # Ce que le manuel ne dessine pas (dedans du moteur, des pompes, de la boîte de vitesses) est un schéma de principe.
 import os,sys
 R=os.path.dirname(os.path.abspath(__file__)); S=open(R+'/film.py',encoding='utf-8').read()
@@ -8,7 +8,7 @@ c1=S.index('mRoche=roche('); c2=S.index('# matériau des machines'); c3=S.index(
 exec(compile(S[:c1].replace('__file__','R+"/x"')+S[c2:c3],'film.py','exec'))
 def bout(a,b): i=S.index(a); return S[i:S.index(b,i)]
 exec(bout('def courbes(o):',"f0,f1=PLANS['B']")); exec(bout('def ease(t)','def secousse'))
-PLANS=dict(M1=(49,144),M2=(145,240),M3=(241,336),M4=(337,432),M5=(433,504))
+PLANS=dict(M1=(1,216),M2=(217,456),M3=(457,648),M4=(649,888),M5=(889,1056),M6=(1057,1248)); K1,K2,K4=216/96,240/96,240/96
 exec(bout('def aire(','froid,chaud=')); froid=(.72,.84,1.)
 OR,BL,CU=(1.,.30,.02),(.03,.30,1.),(.75,.32,.14)
 col={p:coll(p) for p in PLANS}
@@ -24,11 +24,11 @@ def huile(n,c,f=.85):
 hP,hR=huile('huileP',OR),huile('huileR',BL)
 acier=simple('acierP',(.62,.62,.63),1.,.22); fonce=simple('fonce',(.10,.105,.115),.9,.36); laiton=simple('laitonP',(.80,.52,.20),1.,.25); cuivre=simple('cuivre',CU,1.,.3)
 x=N('parObjet'); oc=x.a('ObjectInfo').outputs['Color']; mObj=x.p(Base_Color=(.02,.02,.02),Emission_Color=oc,Emission_Strength=.95)
-def coupe(m,rep=None,sec=(.42,.48,.58)):
+def coupe(m,rep=None,sec=(.42,.48,.58),fo=.36):
     """Copie du matériau dont le quart avant (y<0 et z>0 dans le repère donné) est enlevé ; l'intérieur du métal est peint en couleur de coupe."""
     k=m.copy(); k.name=m.name+'_c'; t=k.node_tree; x=N.__new__(N); x.m=k; x.t=t; x.n=t.nodes; x.l=t.links; x.o=next(n for n in x.n if n.type=='OUTPUT_MATERIAL'); s=x.o.inputs[0].links[0].from_socket
     tc=x.a('TexCoord'); tc.object=rep; sp=x.a('SeparateXYZ'); x.set(sp,0,tc.outputs['Object']); q=x.M('MULTIPLY',x.M('LESS_THAN',sp.outputs[1],0.),x.M('GREATER_THAN',sp.outputs[2],0.))
-    e=x.a('Emission'); e.inputs[0].default_value=(*sec,1); e.inputs[1].default_value=.36; g=x.a('NewGeometry'); a=x.a('MixShader'); x.set(a,0,g.outputs['Backfacing']); x.l.new(s,a.inputs[1]); x.l.new(e.outputs[0],a.inputs[2])
+    e=x.a('Emission'); e.inputs[0].default_value=(*sec,1); e.inputs[1].default_value=fo; g=x.a('NewGeometry'); a=x.a('MixShader'); x.set(a,0,g.outputs['Backfacing']); x.l.new(s,a.inputs[1]); x.l.new(e.outputs[0],a.inputs[2])
     tr=x.a('BsdfTransparent'); b=x.a('MixShader'); x.set(b,0,q); x.l.new(a.outputs[0],b.inputs[1]); x.l.new(tr.outputs[0],b.inputs[2]); x.l.new(b.outputs[0],x.o.inputs[0]); return k
 def peint(o,m): o.data.materials.clear(); o.data.materials.append(m); o.data.polygons.foreach_set('material_index',np.zeros(len(o.data.polygons),np.int32))
 # ---------------------------------------------------------------- formes et mouvements
@@ -69,8 +69,6 @@ def lot(nom,c,garde=None):
 def fini():
     for m in list(bpy.data.materials):
         if '~' in m.name and not m.get('ok'): habille(m)
-ancres={p:[] for p in PLANS}
-def ancre(p,t,sous_,o,dec=(0,0,0),d=(1,1),a=0): ancres[p].append(dict(t=t,s=sous_,o=o.name if o else None,p=list(dec),d=d,a=a))
 print('M1',flush=True)
 # ================================================================ M1 : moteur électrique, accouplement, trois pompes à pistons
 c=col['M1']; g=lot('stm-pompes',c); fini(); Z=.28; a0,b0=PLANS['M1']
@@ -102,7 +100,7 @@ for i in range(36):
         o=cyl(f'bobine{i}',x0,x1,.0085,c,mBo,10); o.location=(0,.150*math.cos(a),Z+.150*math.sin(a))
 for xx in(-.855,-.185):
     bpy.ops.mesh.primitive_torus_add(major_radius=.150,minor_radius=.024,major_segments=72,minor_segments=14,rotation=(0,math.pi/2,0),location=(xx,0,0)); o=bpy.context.object; [q.objects.unlink(o) for q in list(o.users_collection)]; link(o,c); bpy.ops.object.transform_apply(location=True,rotation=True); o.data.materials.append(mBo); o.location.z=Z
-tour(arb,a0,b0,0,1.6)
+tour(arb,a0,b0,0,1.6*K1)
 def pompe(n,x0,L,e,tr):
     """Pompe à pistons axiaux : plateau incliné fixe, barillet à neuf pistons entraîné par l'arbre."""
     Rp=.050*e; rp=.0125*e; an=math.radians(17); xp=x0+.075*e+.02; bL=.085*e; xb=xp+.052*e
@@ -116,14 +114,13 @@ def pompe(n,x0,L,e,tr):
         p=tourne(f'{n}p{i}',[(-.008*e,0),(-.006*e,.011*e),(.002*e,.012*e),(.006*e,.007*e),(.014*e,rp*.8),(.018*e,rp),(.075*e,rp),(.075*e,0)],c,acier,20); sous(p,arb); p.location=(xp,py,pz)
         h=cyl(f'{n}h{i}',0,1,rp*.98,c,mObj,16); sous(h,arb); P.append((p,h,a,py,pz))
     for f in range(a0-1,b0+2):
-        th=(f-a0+1)/(b0-a0+2)*1.6*2*math.pi
+        th=(f-a0+1)/(b0-a0+2)*1.6*K1*2*math.pi
         for p,h,a,py,pz in P:
             zz=Rp*math.sin(a+th); dx=.006*e+math.tan(an)*zz; p.location=(xp+dx,py,pz); p.keyframe_insert('location',index=0,frame=f)
             xf=xp+dx+.075*e; h.location=(xf,py,pz); h.scale=(max(.002,xb+bL-xf),1,1); h.keyframe_insert('location',index=0,frame=f); h.keyframe_insert('scale',index=0,frame=f)
             mo=math.cos(a+th)>0; h.color=(*(OR if mo else BL),1); h.keyframe_insert('color',frame=f)
     return xp
 x1=pompe('A',.235,.34,1.02,0); x2=pompe('B',.565,.2,.70,0); x3=pompe('C',.765,.2,.70,0)
-ancre('M1','MOTEUR ÉLECTRIQUE','125 HP · 575 V · 1 780 tr/min',None,(-.52,0,Z+.32),(-1,1),58); ancre('M1','ACCOUPLEMENT','',None,(.03,-.05,Z+.13),(1,1),78); ancre('M1','POMPE A11VO130','pistons axiaux',None,(.38,0,Z+.13),(1,1),92); ancre('M1','2 × A10VO45','montées en tandem',None,(.80,0,Z+.08),(-1,1),104)
 print('M2',flush=True)
 # ================================================================ M2 : le circuit d'huile de la machine entière
 c=col['M2']; g=lot('stm-1500',c); fini(); solide=lambda r: r.startswith('2/29/') and r.split('/')[2] in('17','21','22','27','13') or r in('1/9','1/17') or r.startswith('1/4/9') or r=='1/18/18'
@@ -178,14 +175,13 @@ on=x.M('MULTIPLY',x.ramp(x.M('SUBTRACT',tps.outputs[0],d_),(0.,0.),(.25,1.)),ok_
 b_=x.M('POWER',x.M('MULTIPLY_ADD',x.M('SINE',x.M('MULTIPLY',x.M('SUBTRACT',d_,x.M('MULTIPLY',ph.outputs[0],sg)),17.)),.5,.5),3.)
 cc=x.mix(rt_,OR,BL); tete_=x.M('MULTIPLY',on,on_e); mFl=x.p(Base_Color=(.012,.012,.014),Roughness=.35,Emission_Color=x.mix(tete_,cc,(1,.9,.7)),Emission_Strength=x.M('ADD',x.M('MULTIPLY',on,x.M('MULTIPLY_ADD',b_,1.5,.32)),x.M('MULTIPLY',tete_,4.)))
 a0,b0=PLANS['M2']
-for s_,ks in((tps.outputs[0],((a0,0.),(a0+8,.3),(b0-22,14.),(b0,16.))),(ph.outputs[0],((a0,0.),(b0,4.6)))):
+for s_,ks in((tps.outputs[0],((a0,0.),(a0+10,.3),(a0+175,14.),(b0,19.))),(ph.outputs[0],((a0,0.),(b0,4.6*K2)))):
     for f,v in ks: s_.default_value=v; s_.keyframe_insert('default_value',frame=f)
 interp(x.t,'LINEAR')
 for o,A,B,C_ in champ.values():
     for n_,v in(('dist',A),('retour',B),('boyau',C_)): t=o.data.attributes.new(n_,'FLOAT','POINT'); t.data.foreach_set('value',v)
     peint(o,mFl)
 tv=vide('tambour',(1.76,0,.34),c,(0,0,0))
-ancre('M2','GROUPE HYDRAULIQUE','réservoir de 110 gal US',None,(3.6,4.5,1.35),(1,1),152); ancre('M2','CONSOLE','les distributeurs dirigent l’huile',None,(1.,3.25,1.45),(1,1),174); ancre('M2','FOREUSE','rotation, avance, mandrin, treuil',None,(-.45,.2,1.75),(-1,1),198)
 print('M3',flush=True)
 # ================================================================ M3 : vérin d'avance, tubes fendus, tête qui descend
 c=col['M3']; g=lot('stm-foreuse',c); fini(); a0,b0=PLANS['M3']
@@ -197,7 +193,7 @@ def tous(o,rep):
 _cp={}
 def cp(m,rep):
     k=(m.name,rep.name)
-    if k not in _cp: _cp[k]=coupe(m,rep)
+    if k not in _cp: _cp[k]=coupe(m,rep,*((tuple(q*.9 for q in OR),1.) if m is hP else (tuple(q*.9 for q in BL),1.) if m is hR else ()))
     return _cp[k]
 for r,l in g.items():
     t,*q=r.split('/'); q=q[0] if q else ''
@@ -218,7 +214,7 @@ for r,l in g.items():
         else: peint(o,F2)
         if t in('1','4','5','18','12','19','14','13') and len(o.data.vertices)<600: o.hide_render=True; o['cache']=1
 st1,st2=.50,.25  # courses montrées : tube central sur les tiges, fût sur le tube central
-ks=lambda v:((a0-1,v),(a0+10,v),(b0-6,0.),(b0+1,0.))
+ks=lambda v:((a0-1,v),(a0+14,v),(b0-10,0.),(b0+1,0.))
 cles(tubc,'location',[(f,(v,0,0)) for f,v in ks(st1)]); cles(char,'location',[(f,(v,0,0)) for f,v in ks(st1+st2)])
 def chambre(n,ri,re,xa_,xb_,m):
     """Huile entre deux abscisses mobiles (fonctions de l'image)."""
@@ -232,8 +228,7 @@ chambre('exP',.0512,.0632,lambda:cx()-.118,lambda:tx()+.226,cp(hP,repV)); chambr
 ti=vide('tiges',(0,0,1.235),c); sous(ti,char); o=tube('tigeF',-2.6,1.55,.0349,.030,c,acier); sous(o,ti)
 for xx in(-1.6,-.05+1.45): sous(tube('jt',xx-.045,xx+.045,.0354,.030,c,laiton),ti)
 for q in range(3): o=mesh('trait',[(xx,.0352*math.cos(q*2.09+d),.0352*math.sin(q*2.09+d)) for xx in(-2.5,-1.7) for d in(-.12,0,.12)],[(0,1,4,3),(1,2,5,4)],c,laiton); sous(o,ti)
-tour(ti,a0,b0,0,5)
-ancre('M3','VÉRIN D’AVANCE','deux tubes l’un dans l’autre',None,(.55,-.05,.80),(1,-1),252); ancre('M3','HUILE SOUS PRESSION','elle pousse la tête vers le trou',None,(.25,-.045,.88),(-1,-1),272); ancre('M3','HUILE DE RETOUR','',None,(1.12,-.045,.86),(1,-1),290)
+tour(ti,a0,b0,0,10)
 print('M4',flush=True)
 # ================================================================ M4 : la tête, du moteur hydraulique à la broche
 c=col['M4']; g=lot('stm-tete',c); fini(); a0,b0=PLANS['M4']; Y0,YE,ZE,ZM=1.235,.349,1.270,1.290
@@ -250,7 +245,7 @@ for r,l in g.items():
         elif t in('2','4','56','58','17'): peint(o,F1)
         elif t in('35',): y=np.mean([v.co.y for v in o.data.vertices]); peint(o,hP if y>YE else hR)
         else: o.hide_render=True; o['cache']=1
-n1=1.15; tour(bro,a0,b0,0,n1); tour(ent,a0,b0,0,2*n1)
+n1=1.15*K4; tour(bro,a0,b0,0,n1); tour(ent,a0,b0,0,2*n1)
 # chaîne triple : maillons sur la trajectoire autour des deux pignons (26 et 13 dents)
 R1,R2=.101,.051; dy,dz=YE,ZE-Y0; Dc=math.hypot(dy,dz); th=math.atan2(dz,dy); al=math.acos((R1-R2)/Dc); pt=[]
 def arcp(cy_,cz_,r,A,B):
@@ -296,56 +291,127 @@ for f in range(a0-1,b0+2):
         for z_ in('location','rotation_quaternion'): p.keyframe_insert(z_,frame=f); h.keyframe_insert(z_,frame=f)
         h.keyframe_insert('scale',frame=f); h.keyframe_insert('color',frame=f)
 o=tube('tigeT',-1.6,1.9,.0349,.030,c,acier); sous(o,bro)
-ancre('M4','MOTEUR A6VM160','l’huile pousse sept pistons',None,(.56,YE,ZM+.12),(1,1),346); ancre('M4','TRANSMISSION FUNK','4 vitesses',None,(.16,YE,ZE+.20),(1,1),364); ancre('M4','CHAÎNE TRIPLE','pignons de 13 et 26 dents : vitesse ÷ 2',None,(-.09,.18,Y0+.115),(-1,1),382); ancre('M4','BROCHE','1 200 tr/min max',None,(-.30,0,Y0+.05),(-1,-1),400)
 print('M5',flush=True)
 # ================================================================ M5 : le mandrin serre la tige
 c=col['M5']; hors=('2','4','5','6','7','8','9'); g=lot('stm-mandrin',c,lambda r:r not in hors); g2=lot('stm-tete',c,lambda r:r.split('/')[0] in('37','46')); fini(); a0,b0=PLANS['M5']
 man=vide('mandrin',(0,0,Y0),c); repM=vide('repM',(0,0,Y0),c); bol=vide('bolM',(0,0,0),c); sous(bol,man)
-MOB={'12','21','24','33','16','30','26','27','28','29','31','25','18','32'}
-bpy.context.view_layer.update()
+MOB={'21','24','16','30','26','27','28','29','31','25','18','32'}
+resE=None; bpy.context.view_layer.update()
 for r,l in [*g.items(),*g2.items()]:
     for o in l:
         if r=='33': peint(o,bpy.data.materials.get('ressort') or simple('ressort',(.05,.55,.16),.3,.35))
         if r!='3': tous(o,repM)
-        if r=='3': # trois mors séparés : chacun glisse sur le cône
-            me=o.data; bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT')
-            G3={}
-            for m_ in bpy.context.selected_objects:
-                w=np.empty(len(m_.data.vertices)*3); m_.data.vertices.foreach_get('co',w); q_=w.reshape(-1,3).mean(0); an=math.atan2(q_[2]-Y0,q_[1]); print('mors',m_.name,len(m_.data.vertices),round(math.degrees(an)),flush=True); G3.setdefault(round(math.degrees(an)/120-.25)%3,[]).append((m_,an))
-            for k_,lst in G3.items():
-                an=lst[0][1]
-                for m_,_ in lst:
-                    peint(m_,laiton); sous(m_,man,True); e=V((0,math.cos(an),math.sin(an)))*.011
-                    for f,u in((a0-1,1.),(a0+20,1.),(a0+32,0.),(b0+1,0.)): m_.location=e*u; m_.keyframe_insert('location',frame=f)
-            continue
+        if r in('3','12'): o.hide_render=True; o['cache']=1; continue # refaits plus bas d'après la coupe A-A
+        if r=='33': # ressorts : appuyés sur le corps, écrasés quand l'huile ouvre le mandrin
+            if resE is None: resE=sous(vide('ressorts',(min(v.co.x for v in o.data.vertices),0,0),c),man); LR=max(v.co.x for v in o.data.vertices)-resE.location.x
+            sous(o,resE,True); continue
         if r in('37','46'): sous(o,man,True); continue
         sous(o,bol if r in MOB else man,True)
-cles(bol,'location',[(a0-1,(.016,0,0)),(a0+20,(.016,0,0)),(a0+32,(0,0,0)),(b0+1,(0,0,0))])
-ch=tube('huileM',0,1,.134,.106,c,cp(hP,repM),60); sous(ch,man); ch.location=(.109,0,0)
-cles(ch,'scale',[(a0-1,(.038,1,1)),(a0+20,(.038,1,1)),(a0+32,(.022,1,1)),(b0+1,(.022,1,1))])
+# sens lu sur la coupe A-A : les ressorts poussent le bol vers le chapeau (+x), son cône referme les mors ; l'huile tire le bol à l'opposé
+KC=.0155; cles(bol,'location',[(a0-1,(-KC,0,0)),(a0+50,(-KC,0,0)),(a0+66,(0,0,0)),(b0+1,(0,0,0))]); cles(resE,'scale',[(a0-1,(1-KC/LR,1,1)),(a0+50,(1-KC/LR,1,1)),(a0+66,(1,1,1)),(b0+1,(1,1,1))])
+def usine(n,base,rug,sens=1.,gr=.05):
+    """Acier usiné : fines stries de tour, taches d'huile, petites rayures."""
+    x=N(n); o=x.a('TexCoord').outputs['Object']; mp=x.a('Mapping'); x.set(mp,0,o); mp.inputs['Scale'].default_value=(900*sens,14,14); st=x.noise(mp.outputs[0],1.,2); ta=x.noise(o,55,4); fi=x.noise(o,420,3)
+    b=x.a('Bump'); b.inputs['Strength'].default_value=gr; b.inputs['Distance'].default_value=.0004; x.set(b,'Height',x.M('ADD',st,x.M('MULTIPLY',fi,.35)))
+    return x.p(Base_Color=x.mix(x.ramp(ta,(.35,0.),(.68,1.)),tuple(q*.62 for q in base),base),Metallic=1.,Roughness=x.M('ADD',x.M('MULTIPLY_ADD',st,.16,rug-.08),x.M('MULTIPLY',ta,.10)),Normal=b.outputs[0])
+mJ,mCb,mBol=usine('mors',(.50,.505,.52),.30,1.,.10),usine('carbure',(.17,.175,.19),.26,.6,.05),usine('bol',(.44,.45,.47),.27,1.,.06)
+Xu=lambda u:.413-u; cone=lambda u:.0800-(u-.062)*math.tan(math.radians(12.6))
+o=tourne('bol',[(Xu(u),q) for u,q in((.050,.084),(.046,.112),(.052,.134),(.064,.134),(.068,.106),(.072,.101),(.142,.101),(.142,cone(.142)),(.140,cone(.140)-.0006),(.060,cone(.060)),(.050,.084))],c,cp(mBol,repM),96); sous(o,bol)
+def morceau(n,prof,a,da,m,k=44):
+    """Secteur de révolution fermé : profil (x, r, matière) balayé de a-da à a+da."""
+    an=np.linspace(a-da,a+da,k); q=len(prof); v=[(p[0],p[1]*math.cos(t),p[1]*math.sin(t)) for t in an for p in prof]; f=[(i*q+j,i*q+(j+1)%q,(i+1)*q+(j+1)%q,(i+1)*q+j) for i in range(k-1) for j in range(q)]; mi=[prof[j][2] for i in range(k-1) for j in range(q)]; f+=[tuple(range(q))[::-1],tuple((k-1)*q+j for j in range(q))]; mi+=[0,0]
+    me=bpy.data.meshes.new(n); me.from_pydata(v,[],f); [me.materials.append(z) for z in m]; me.polygons.foreach_set('material_index',mi); me.polygons.foreach_set('use_smooth',[True]*len(f)); me.update(); import bmesh; bm=bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(me); bm.free()
+    o=link(bpy.data.objects.new(n,me),c); w=o.modifiers.new('w','EDGE_SPLIT'); w.split_angle=math.radians(24); return o
+UA,UB,RI=.066,.132,.0366; pr=[(Xu(UA),RI+.0035,0),(Xu(UA),cone(UA)-.0032,0),(Xu(UA+.0014),cone(UA+.0014)-.0010,0)]
+for u,dp in((.083,0),(.0836,-.0016),(.0862,-.0016),(.0868,0),(.108,0),(.1086,-.0016),(.1112,-.0016),(.1118,0)): pr.append((Xu(u),cone(u)-.0008+dp,0)) # deux gorges de graissage
+pr+=[(Xu(UB-.0014),cone(UB-.0014)-.0010,0),(Xu(UB),cone(UB)-.0030,0),(Xu(UB),RI+.0035,0),(Xu(UB-.003),RI+.0004,0)]; no=20; pg=(UB-UA-.010)/no
+for i in range(no): u=UB-.005-i*pg; pr+=[(Xu(u),RI+.0002,1),(Xu(u-.15*pg),RI-.0014,1),(Xu(u-.45*pg),RI-.0014,1),(Xu(u-.9*pg),RI+.0002,1)] # denture de serrage
+pr.append((Xu(UA+.003),RI+.0004,0))
+for q in range(3):
+    a=math.radians(90+q*120); o=morceau(f'mors{q}',pr,a,math.radians(51),(mJ,mCb)); sous(o,man); e=V((0,math.cos(a),math.sin(a)))*.0036
+    for f,u in((a0-1,1.),(a0+50,1.),(a0+66,0.),(b0+1,0.)): o.location=e*u; o.keyframe_insert('location',frame=f)
+ch=tube('huileM',-1,0,.1195,.1072,c,cp(hP,repM),60); sous(ch,man); ch.location=(.153,0,0) # huile entre l'épaulement du cylindre et le piston
+cles(ch,'scale',[(a0-1,(KC,1,1)),(a0+50,(KC,1,1)),(a0+66,(.0004,1,1)),(b0+1,(.0004,1,1))])
 tg=vide('tigeM',(0,0,Y0),c); o=tube('tigeN',-1.7,1.5,.0349,.030,c,acier); sous(o,tg)
 for q in range(4): o=mesh('trait',[(xx,.0352*math.cos(q*1.57+d),.0352*math.sin(q*1.57+d)) for xx in(.43,1.3) for d in(-.14,0,.14)],[(0,1,4,3),(1,2,5,4)],c,laiton); sous(o,tg)
-cles(tg,'location',[(a0-1,(.42,0,Y0)),(a0+16,(0,0,Y0)),(b0+1,(0,0,Y0))])
+cles(tg,'location',[(a0-1,(.42,0,Y0)),(a0+42,(0,0,Y0)),(b0+1,(0,0,Y0))])
 for o in(man,tg):
-    for f,n in((a0+34,0.),(b0+1,.55)): o.rotation_euler.x=n*2*math.pi; o.keyframe_insert('rotation_euler',index=0,frame=f)
-ancre('M5','MORS','trois mors coniques',None,(.31,-.05,Y0+.03),(1,1),442); ancre('M5','18 RESSORTS','',None,(.24,-.06,Y0+.105),(-1,1),452); ancre('M5','PISTON','l’huile le pousse : les mors s’ouvrent',None,(.135,-.005,Y0+.120),(-1,1),462)
+    for f,n in((a0+72,0.),(b0+1,.95)): o.rotation_euler.x=n*2*math.pi; o.keyframe_insert('rotation_euler',index=0,frame=f)
+print('M6',flush=True)
+# ================================================================ M6 : le treuil à câble, du moteur White au guide-câble
+c=col['M6']; g=lot('stm-treuil',c); fini(); a0,b0=PLANS['M6']; TX,TZ,MX,MZ=.546,.245,.186,.168; ca,sa=math.cos(math.radians(40.9)),math.sin(math.radians(40.9)); VX,VZ=TX+.4*ca,TZ+.4*sa; q90=(0,0,-math.pi/2)
+tam,mtr,vm,gui=vide('tambour',(TX,0,TZ),c,q90),vide('moteurT',(MX,0,MZ),c,q90),vide('visMere',(VX,0,VZ),c,q90),vide('guide',(0,0,0),c)
+x=N('cable'); o_=x.a('TexCoord').outputs['Object']; mCab=x.p(Base_Color=x.mix(x.noise(o_,160,2),(.05,.05,.055),(.62,.61,.58)),Metallic=1.,Roughness=.32)
+for r,l in g.items():
+    for o in l:
+        if r=='9': # tambour ; l'amorce de câble du modèle est remplacée par un brin qui suit le guide
+            bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=1e-5); bpy.ops.mesh.separate(type='LOOSE'); bpy.ops.object.mode_set(mode='OBJECT')
+            for m_ in list(bpy.context.selected_objects):
+                w=np.empty(len(m_.data.vertices)*3); m_.data.vertices.foreach_get('co',w); w=w.reshape(-1,3); rr=np.hypot(w[:,0]-TX,w[:,2]-TZ).max(); print('tambour',m_.name,len(w),round(float(rr),3),flush=True)
+                if rr>.26: m_.hide_render=True; m_['cache']=1; continue
+                if .13<rr<.16: peint(m_,mCab)
+                sous(m_,tam,True)
+        elif r in('12','14','21','24/2','24/4','24/6'): sous(o,tam,True)
+        elif r in('11','15','22'): sous(o,mtr,True)
+        elif r in('25/5','24/3','24/5'): sous(o,vm,True)
+        elif r in('16','24/8'): o.hide_render=True; o['cache']=1
+        elif r.startswith('25/') and r[3:] in('16','17','18','19','20','21','22','23','24'): sous(o,gui,True)
+        elif r in('18','17'): peint(o,F1)
+        elif r in('25/1','25/2','10','23/2','23/6','24/1','24/7','23/8'): peint(o,F2)
+        elif r in('8','25/3','25/4','13'): peint(o,F1)
+nT=3.2; nV=nT*11/70; tour(tam,a0,b0,0,nT); tour(mtr,a0,b0,0,2*nT); tour(vm,a0,b0,0,nV); dG=nV*.0447
+def chaine(n,cx1,cz1,r1,cx2,cz2,r2,y_,pas,e,h,rl,nt):
+    """Chaîne à rouleaux dans le plan x-z autour de deux pignons ; nt tours du pignon 1."""
+    dx,dz=cx2-cx1,cz2-cz1; D_=math.hypot(dx,dz); th=math.atan2(dz,dx); al=math.acos((r1-r2)/D_); p=[(cx1+r1*math.cos(a),cz1+r1*math.sin(a)) for a in np.linspace(th+al,th+2*math.pi-al,300)]+[(cx2+r2*math.cos(a),cz2+r2*math.sin(a)) for a in np.linspace(th-al,th+al,300)]; p.append(p[0]); p=np.array(p); cu=np.r_[0,np.cumsum(np.hypot(*np.diff(p,axis=0).T))]; L_=cu[-1]; k_=2*round(L_/pas/2); pm_=L_/k_; dd=[]
+    for ty in(0,1):
+        v,f=[],[]
+        for s in(-1,1):
+            yy=s*(e*.62 if ty else e); a=np.linspace(-np.pi/2,np.pi/2,10); q=[(pm_/2+h*math.cos(t),h*math.sin(t)) for t in a]+[(-pm_/2-h*math.cos(t),-h*math.sin(t)) for t in a]; m=len(q); b=len(v); v+=[(yy+w*e*.12,u,z) for w in(-1,1) for u,z in q]; f+=[tuple(b+i for i in range(m))[::-1],tuple(b+m+i for i in range(m))]+[(b+i,b+(i+1)%m,b+m+(i+1)%m,b+m+i) for i in range(m)]
+        b=len(v); v+=[(s*e,-pm_/2+rl*math.cos(i/12*6.283),rl*math.sin(i/12*6.283)) for s in(-1,1) for i in range(12)]; f+=[(b+i,b+(i+1)%12,b+12+(i+1)%12,b+12+i) for i in range(12)]
+        me=bpy.data.meshes.new(n+str(ty)); me.from_pydata(v,[],f); me.materials.append(mpl); dd.append(me)
+    P_=lambda s:(np.interp(s%L_,cu,p[:,0]),np.interp(s%L_,cu,p[:,1])); print(n,k_,round(pm_*1000,2),flush=True); rep=vide(n+'R',(0,y_,0),c,q90)
+    for i in range(k_):
+        o=sous(link(bpy.data.objects.new(f'{n}_{i}',dd[i%2]),c),rep); pa=None
+        for f in range(a0-1,b0+2):
+            s=i*pm_+(f-a0+1)/(b0-a0+2)*nt*2*math.pi*r1; u1,w1_=P_(s); u2,w2=P_(s+pm_); an=math.atan2(w2-w1_,u2-u1)
+            while pa is not None and an-pa>math.pi: an-=2*math.pi
+            while pa is not None and an-pa<-math.pi: an+=2*math.pi
+            pa=an; o.location=(0,(u1+u2)/2,(w1_+w2)/2); o.rotation_euler=(an,0,0); o.keyframe_insert('location',frame=f); o.keyframe_insert('rotation_euler',frame=f)
+        interp(o,'LINEAR')
+chaine('ch80',TX,TZ,.1134,MX,MZ,.057,-.262,.0254,.0125,.0115,.0079,nT); chaine('ch35',VX,VZ,.1062,TX,TZ,.0169,-.434,.009525,.0045,.0043,.0025,nV)
+# brin de câble : tangent au tambour, entre les rouleaux du guide, puis vers la poulie du mât
+y0g=.10; cles(gui,'location',[(a0-1,(0,y0g,0)),(b0+1,(0,y0g-dG,0))],'LINEAR'); rT,pg=.149,V((.36,0,.122)); al=math.atan2(pg.z,pg.x)+math.acos(rT/math.hypot(pg.x,pg.z)); pt_=V((rT*math.cos(al),0,rT*math.sin(al))); cap_=lambda v:V((TX+v.x*ca-v.z*sa,0,TZ+v.x*sa+v.z*ca)); A_=cap_(pt_); B_=cap_(pg); u=(B_-A_).normalized(); br=cyl('brin',0,3.2,.0032,c,mCab,12); br.rotation_mode='QUATERNION'; br.rotation_quaternion=u.to_track_quat('X','Z')
+cles(br,'location',[(a0-1,A_+V((0,y0g,0))),(b0+1,A_+V((0,y0g-dG,0)))],'LINEAR')
+# moteur White à rouleaux : rotor à six lobes qui orbite dans sept rouleaux (schéma)
+ym=-.140; e_=.0035; rep=vide('gerotor',(MX,ym,MZ),c,q90); fix=[]
+for i in range(7):
+    a=i/7*6.283; o=cyl(f'rl{i}',-.016,.016,.0085,c,acier,18); sous(o,rep); o.location=(0,.0405*math.cos(a),.0405*math.sin(a)); h=cyl(f'po{i}',-.013,.013,.0082,c,mObj,16); sous(h,rep); a+=6.283/14; h.location=(0,.0375*math.cos(a),.0375*math.sin(a)); fix.append((h,a))
+sous(tube('stat',-.017,.017,.056,.047,c,fonce,56),rep); an=np.linspace(0,2*np.pi,120,endpoint=False); ra=.0305+.0034*np.cos(6*an); v=[(s*.015,q*math.cos(a),q*math.sin(a)) for s in(-1,1) for q,a in zip(ra,an)]; me=bpy.data.meshes.new('rotorW'); me.from_pydata(v,[],[tuple(range(120))[::-1],tuple(range(120,240))]+[(i,(i+1)%120,120+(i+1)%120,120+i) for i in range(120)]); me.materials.append(laiton); ro_=link(bpy.data.objects.new('rotorW',me),c); sous(ro_,rep)
+for f in range(a0-1,b0+2):
+    t=(f-a0+1)/(b0-a0+2)*2*nT*2*math.pi; ro_.location=(0,e_*math.cos(-6*t),e_*math.sin(-6*t)); ro_.rotation_euler=(t,0,0); ro_.keyframe_insert('location',frame=f); ro_.keyframe_insert('rotation_euler',frame=f)
+    for h,a in fix: h.color=(*(OR if math.sin(a+6*t)>0 else BL),1); h.keyframe_insert('color',frame=f)
+interp(ro_,'LINEAR'); sous(cyl('arbreW',-.03,.19,.0125,c,acier),mtr)
 # ---------------------------------------------------------------- décor, lumières, caméras
 exec(bout("x=N('miroir')",'bpy.ops.mesh.primitive_torus_add').replace('cVide','cVide'))
 w=bpy.data.worlds.new('noir'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.0012,.0016,.0026,1)
 def trio(p,t,e,k=1.,cote=1):
     t=V(t); aire('cle'+p,t+V((-.9*k,-1.7*k,1.5*k)),t,.9*k,.5*k,e,(1,.96,.9),(p,)); aire('bordO'+p,t+V((1.6*k*cote,1.3*k,.8*k)),t,.35*k,1.6*k,e*(.29 if p in('M1','M2') else 1.3),(1,.42,.10),(p,)); aire('bordB'+p,t+V((-1.6*k*cote,1.2*k,1.0*k)),t,.35*k,1.6*k,e*(.72 if p in('M1','M2') else 1.2),(.25,.55,1.),(p,)); aire('haut'+p,t+V((0,-.1,2.2*k)),t,2.2*k,.5*k,e*.8,froid,(p,))
-trio('M1',(.1,0,.28),40,1.1); trio('M2',(1.5,2.,1.),420,3.2); trio('M3',(.2,0,1.),70,1.3); trio('M4',(.1,.17,1.25),34,.9); trio('M5',(.25,0,Y0),16,.62)
+trio('M1',(.1,0,.28),40,1.1); trio('M2',(1.5,2.,1.),420,3.2); trio('M3',(.2,0,1.),70,1.3); trio('M4',(.1,.17,1.25),34,.9); trio('M5',(.25,0,Y0),16,.62); trio('M6',(.5,0,.35),38,1.0)
 def lerpc(P0,P1,T0,T1,l0,l1,arc=0.):
     P0,P1,T0,T1=map(V,(P0,P1,T0,T1))
     def g(t,f): e=ease(t)*.75+t*.25; return P0.lerp(P1,e)+V((0,-1,.35))*arc*math.sin(math.pi*e),T0.lerp(T1,e),l0+(l1-l0)*e,0.
     return g
 foc=lambda p,q,f:(q-p).length
-for p,g_,fs in(('M1',lerpc((-1.55,-1.35,.95),(1.02,-.80,.62),(-.55,0,.30),(.56,0,.27),32,42,.25),4.),
-               ('M2',lerpc((7.0,.9,2.3),(-2.9,-2.7,1.5),(3.2,4.2,.7),(.55,.7,.95),27,26,.6),8.),
-               ('M3',lerpc((1.45,-1.75,1.40),(-.62,-1.50,1.06),(.62,0,.98),(-.02,0,.98),33,33,.1),5.6),
-               ('M4',lerpc((1.55,-.75,1.95),(-1.25,-.72,1.62),(.42,.30,1.28),(-.02,.12,1.25),38,40,.25),5.6),
-               ('M5',lerpc((.98,-.92,1.66),(.62,-.66,1.50),(.28,0,1.235),(.27,0,1.25),44,50),5.6)):
-    k=cam(p,g_,foc); k.data.dof.aperture_fstop=fs
+SUITE=(('M1',132,lerpc((-1.55,-1.35,.95),(1.02,-.80,.62),(-.55,0,.30),(.56,0,.27),32,42,.25),4.), ('M1',216,lerpc((.98,-.34,.56),(.02,-.52,.44),(.52,0,.28),(.36,0,.28),48,52),5.6),
+  ('M2',146,lerpc((7.0,.9,2.3),(-2.9,-2.7,1.5),(3.2,4.2,.7),(.55,.7,.95),27,26,.6),8.), ('M2',240,lerpc((-2.2,-2.9,.7),(1.5,-2.9,2.5),(.1,.3,.7),(-.1,.1,1.05),30,34),8.),
+  ('M3',108,lerpc((1.45,-1.75,1.40),(.30,-1.70,1.12),(.62,0,.98),(.25,0,.98),33,33,.1),5.6), ('M3',192,lerpc((1.35,-1.12,1.12),(-.62,-1.02,.90),(.78,0,.90),(-.05,0,.90),40,40),5.6),
+  ('M4',138,lerpc((1.55,-.75,1.95),(-1.25,-.72,1.62),(.42,.30,1.28),(-.02,.12,1.25),38,40,.25),5.6), ('M4',240,lerpc((1.15,1.10,1.75),(-.42,1.22,1.62),(.42,.35,1.27),(.02,.22,1.25),44,44),5.6),
+  ('M5',92,lerpc((.98,-.92,1.66),(.62,-.66,1.50),(.28,0,1.235),(.27,0,1.25),44,50),5.6), ('M5',168,lerpc((.80,-.40,1.46),(.16,-.60,1.52),(.30,-.01,1.250),(.27,-.01,1.255),58,50),5.6),
+  ('M6',100,lerpc((-.75,-1.50,.95),(.50,-1.66,1.0),(.40,-.1,.31),(.57,-.1,.36),40,38),5.6), ('M6',192,lerpc((1.75,-.95,1.05),(1.10,.75,1.25),(.70,0,.40),(.66,0,.38),38,38,.0),5.6))
+PL0=PLANS; av={}
+for k_,(p,n_,g_,fs) in enumerate(SUITE):
+    a=PL0[p][0]; nom=f'{p}{"ab"[p in av]}'; PLANS={nom:(a+av.get(p,0),a+n_-1)}; av[p]=n_; k=cam(nom,g_,foc); k.data.dof.aperture_fstop=fs
+PLANS=PL0
 def montre(o,p):
     if o.get('cache'): return
     for n,(a,b) in PLANS.items(): o.hide_render=n!=p; o.keyframe_insert('hide_render',frame=a)
@@ -355,20 +421,6 @@ def montre(o,p):
 for p,c in col.items():
     for o in c.objects:
         if o.type=='MESH': montre(o,p)
-exec(bout('r=sc.render; r.engine',"# repères des libellés")); sc.frame_start=49; sc.frame_end=504; cy.transparent_max_bounces=48; cy.max_bounces=8
-# place à l'écran de chaque libellé, image par image
-from bpy_extras.object_utils import world_to_camera_view as wv
-sorti={}
-for p,(a,b) in PLANS.items():
-    cm=bpy.data.objects[p]; L=ancres[p]
-    for q in L: q['xy']=[]
-    for f in range(a,b+1):
-        sc.frame_set(f)
-        for q in L:
-            w_=V(q['p']); 
-            if p=='M3' and q['t']!='HUILE DE RETOUR': w_=w_+V((tubc.location.x*.6,0,0))
-            v=wv(sc,cm,w_); q['xy'].append([round(v.x,4),round(1-v.y,4)])
-    sorti[p]=dict(a=a,b=b,l=L)
-json.dump(sorti,open(R+'/films/stm-1500-meca.json','w',encoding='utf-8'),ensure_ascii=False)
-bpy.ops.wm.save_as_mainfile(filepath=f'{R}/films/stm-1500-meca.blend',compress=False)
+exec(bout('r=sc.render; r.engine',"# repères des libellés")); sc.frame_start=1; sc.frame_end=1248; cy.transparent_max_bounces=48; cy.max_bounces=8
+bpy.ops.wm.save_as_mainfile(filepath=f'{R}/films/stm-1500-long.blend',compress=False)
 print('FIN',len(bpy.data.objects),flush=True)

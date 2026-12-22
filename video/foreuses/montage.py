@@ -1,6 +1,6 @@
 # Montage d'un film : étalonnage, halo, textes et compteurs incrustés, musique.
 #   python3 montage.py <id> images.mp4 musique.wav sortie.mp4 [image,image… → planche d'essai au lieu du film]
-import sys, subprocess, math, numpy as np, cv2, json
+import os, sys, subprocess, math, numpy as np, cv2, json
 from PIL import Image, ImageDraw, ImageFont
 W,H,FPS,N=1920,1080,24,720; POL='/tmp/pol/b%d.ttf'
 ID,SRC,WAV,OUT=sys.argv[1:5]; ESSAI=[int(q) for q in sys.argv[5].split(',')] if len(sys.argv)>5 else None
@@ -16,6 +16,7 @@ F={ # nom, fabricant, fiche (données du catalogue), couleur, pièces du modèle
 'du311-std':('DU311','SANDVIK',['Groupe de pompage · 60 HP, 575 V','Diesel Mercedes 904 · 174 HP','Avance de 6 pi, carrousel de tiges','Tête de rotation RH6230-A'],(255,85,200),7607,0)}
 NOM,FAB,FICHE,COL,NP,REF=F[ID]; ITH=ID.startswith(('cubex','du')); LT=20. if ITH else (21. if ID=='stm-1500' else 24.)
 C=np.array(COL[::-1],np.float32)  # BGR
+TXT=os.environ.get('SANS_TEXTE')!='1'   # SANS_TEXTE=1 : animation seule, ni titre ni compteur
 def pol(w,t): return ImageFont.truetype(POL%w,t)
 def lisse(a,b,x): t=min(1,max(0,(x-a)/(b-a))); return t*t*(3-2*t)
 def texte(s,f,esp=0):
@@ -32,7 +33,7 @@ def T(s,w,t,esp=0):
     return CACHE[k]
 def pose(im,m,x,y,col,a,larg=1.):
     """Pose un masque à (x, y), opacité a, découvert de gauche à droite sur la fraction larg."""
-    if a<=0 or larg<=0: return
+    if a<=0 or larg<=0 or not TXT: return
     x,y=int(round(x)),int(round(y)); h,w=m.shape; w=max(1,int(w*min(1,larg))); x0,y0=max(0,x),max(0,y); x1,y1=min(W,x+w),min(H,y+h)
     if x1<=x0 or y1<=y0: return
     r=im[y0:y1,x0:x1].astype(np.float32); k=(m[y0-y:y1-y,x0-x:x1-x].astype(np.float32)*(a/255))[...,None]; im[y0:y1,x0:x1]=(r*(1-k)+np.asarray(col,np.float32)*k).astype(np.uint8)
@@ -44,11 +45,12 @@ def poseO(im,m,x,y,col,a,larg=1.):
     pose(im,OMB[k][0],x-24,y-22,(0,0,0),a*.72,larg); pose(im,m,x,y,col,a,larg)
 def trait(im,x0,y0,x1,y1,col,a):
     x0,x1,y0,y1=[int(round(v)) for v in(x0,x1,y0,y1)]
-    if a<=0 or x1<=x0 or y1<=y0: return
+    if a<=0 or x1<=x0 or y1<=y0 or not TXT: return
     r=im[y0:y1,x0:x1].astype(np.float32); im[y0:y1,x0:x1]=(r*(1-a)+np.asarray(col,np.float32)*a).astype(np.uint8)
 BL=(245,248,250)
 yy,xx=np.mgrid[0:H,0:W].astype(np.float32); rr=((xx/W-.5)**2*1.1+(yy/H-.5)**2*1.25); VIG=(np.clip(1.06-rr*.95,.45,1.0)*256).astype(np.uint16)[...,None]
 BAS=np.clip((yy-H*.52)/(H*.48),0,1)**1.3; GAU=np.clip(1-xx/(W*.44),0,1)**1.4
+if not TXT: BAS*=0; GAU*=0
 g=np.random.default_rng(1); GRAIN=[cv2.resize(g.normal(0,3.0,(H//2*1,W//2*1)).astype(np.float32),(W,H),interpolation=cv2.INTER_LINEAR)[...,None].astype(np.int16) for _ in range(6)]
 # courbe : noirs plus denses, un peu de contraste
 x=np.arange(256)/255.; LUT=np.clip(((x**1.10)*(1-.30)+.30*(x*x*(3-2*x)))*1.05*255,0,255).astype(np.uint8)
@@ -98,7 +100,7 @@ def image(im,f):
         q=lisse(612,628,f); m=T(FAB,500,46,16); pose(im,m,(W-m.shape[1])/2,H*.845,COL[::-1],q)
         q=lisse(634,650,f); s='CATALOGUE ÉQUIPEMENT 3D'+('  ·  MODÈLE 3D FAIT PAR OPUS 5.6' if REF else ''); m=T(s,500,28,6); pose(im,m,(W-m.shape[1])/2,H*.912,(215,220,225),q*.9)
     # éclairs, fondus, grain
-    e=max(.9*math.exp(-(f-241)/2.2) if f>=241 else 0,1.*math.exp(-(f-553)/3.) if f>=553 else 0,.7*math.exp(-(f-600)/2.) if f>=600 else 0,.8*lisse(544,552,f) if f<=552 else 0)
+    e=max(.9*math.exp(-(f-241)/2.2) if f>=241 else 0,1.*math.exp(-(f-553)/3.) if f>=553 else 0,.7*math.exp(-(f-600)/2.) if f>=600 and TXT else 0,.8*lisse(544,552,f) if f<=552 else 0)
     if e>.02: im=cv2.add(cv2.convertScaleAbs(im,alpha=1+.5*e),np.broadcast_to(((255-(255-C)*.45)*e*.8).astype(np.uint8),im.shape).copy())   # éclair ajouté, sans voile gris
     v=lisse(0,14,f)*(1-lisse(700,719,f))
     im=np.clip(im.astype(np.int16)+GRAIN[f%6],0,255).astype(np.uint8)
