@@ -40,7 +40,7 @@ export function faisceau(pose, place) {
   const s = place.bloc.sortie('PRESSION_3');
   const petits = [
     mene('DRAIN', drain, prise([-0.1, 0.019, -2.35], [0.35, 0, 1]), [[660, 1540, -350], [860, 1500, -335], [1100, 1300, -270]], [[0.2, sol, -1.7]], ['drain', 'Drain du moteur de rotation', 'Moteur de rotation', 'Bout non visible sur les photos'], { versA: O.dir([1, 0, 0]) }),
-    mene('MANDRIN', mandrin, s, [[420, 1445, -30], [650, 1480, -110], [900, 1420, -180], [1120, 1250, -200]], [[s.p.x, 0.78, s.p.z - 0.01], [s.p.x, 0.6, s.p.z]], ['mandrin', 'Ouverture du mandrin', 'Mandrin', 'Bloc de raccords du traîneau'], { mou2: 1, tenus: [[s.p.x, 0.78, s.p.z - 0.01], [s.p.x, 0.62, s.p.z]] }),
+    mene('MANDRIN', mandrin, s, [[420, 1445, -30], [650, 1480, -110], [900, 1420, -180], [1120, 1250, -200]], [[s.p.x, 0.78, s.p.z - 0.01], [s.p.x, 0.6, s.p.z]], ['mandrin', 'Ouverture du mandrin', 'Mandrin', 'Bloc de raccords du traîneau'], { mou2: 0.92, tenus: [[s.p.x, 0.78, s.p.z - 0.01], [s.p.x, 0.62, s.p.z]] }),
   ];
   petits[0].add(capuchon(prise([-0.1, 0.019, -2.35], [0.35, 0, 1]), 0.0125));
   // Cordelette nouée autour du paquet (photo-4).

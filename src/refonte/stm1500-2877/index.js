@@ -36,11 +36,11 @@ const P010 = (api) => {
       return o;
     },
   });
-  // Attelage des jambes serré sous la poutre (page 1.10), avec le repère 14.
+  // Attelage des jambes serré sous la poutre (page 1.10).
   const at = new THREE.Group();
   attelage({ ...api, S: api.S, part: (_, o) => { at.add(o); return o; }, add: (o) => { at.add(o); return o; } }, (o) => { const g = new THREE.Group(); g.add(o); return g; }, { ze: ZJ });
   const p = new THREE.Group(); p.add(repeindre(at, M.peintures[2])); at.rotation.z = O.a; at.position.set(...O.m(O.mat(HAUT)));
-  api.part('14', p, [0.1, -0.2, 0], { noLabel: true });
+  api.add(p);
   api.add(cableTreuil(POSE, { fin: [2512, 1235] }));
   api.add(glissieresPolies(POSE, { claire: M.rail, grasse: M.gras, x0: POSE.avance + 500 }));
   return vue;
@@ -48,9 +48,9 @@ const P010 = (api) => {
 const DX19 = -230;
 
 const P002 = (api) => {
-  const M = matieres(), F = api.sub('P010');
+  const M = matieres(), F = api.sub('P010', { quality: 0.7 });
   api.part('1', F, [0, 0, 0.6]);
-  const place = placeStm(api, POSE, F, { groupe: { p: [3.75, 0, -3.35], ry: Math.PI / 2 }, faisceau: null, sans: ['ROT_A', 'ROT_B', 'T_MANDRIN'], via: { T_TREUIL: [[1.08, 0.34, -0.42], [1.3, 0.2, -0.4], [1.55, 0.2, -0.385], [1.76, 0.32, -0.33], [1.95, 0.52, -0.27]] }, mou: { T_TREUIL: 1.0 }, boites: [[1.5, 1.87, 0.1, 0.9, -0.24, -0.14]] });
+  const place = placeStm(api, POSE, F, { groupe: { p: [3.75, 0, -3.35], ry: Math.PI / 2 }, faisceau: null, sans: ['ROT_A', 'ROT_B', 'T_MANDRIN'], via: { T_TREUIL: [[1.0, 0.37, -0.45], [1.18, 0.33, -0.46], [1.36, 0.22, -0.41], [1.55, 0.2, -0.385], [1.76, 0.32, -0.33], [1.95, 0.52, -0.27]] }, mou: { T_TREUIL: 1.0 }, boites: [[1.5, 1.87, 0.1, 0.9, -0.24, -0.14], [-1, 1.95, 0, 0.03, -0.535, -0.43]] });
   api.part('2', place.groupe.o, [0.9, 0, -0.6]);
   api.part('3', place.console.o, [0, 0, -0.5]);
   api.part('4', boisMouille(plancher({ x0: -1.34, x1: 4.9, z0: -5.2, z1: 2.1, eau: 1, graine: 7 })), [0, -0.3, 0]);

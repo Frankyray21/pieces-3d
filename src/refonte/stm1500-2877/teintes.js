@@ -7,9 +7,9 @@ export const matieres = () => {
   const noir = peinture('noir-2877', 'blackCast', 0x2c251e, { rust: 0.3, rs: 7, rz: 0.8, re: 0.7, rh: 0.7, rc: 0.4 }, { clearcoat: 0, roughness: 0.78 });
   const capot = peinture('noir-2877-treuil', 'blackCast', 0x33291f, { rust: 0.36, rs: 6, rz: 0.75, re: 0.7, rh: 0.9, rc: 0.65 }, { clearcoat: 0, roughness: 0.76 });
   const jambe = peinture('rouille-2877-jambes', 'blackCast', 0x57443b, { rust: 0.42, rs: 7, rz: 0.6, re: 0.5, rh: 0.5, rc: 0.45 }, { clearcoat: 0, roughness: 0.8 });
-  const rail = peinture('glissiere-2877-claire', 'steel', 0x9ea1a2, null, { roughness: 0.36 }), gras = peinture('glissiere-2877-grasse', 'darkSteel', 0x45443f, null, { roughness: 0.55 });
+  const rail = peinture('glissiere-2877-claire', 'steel', 0xb4b7b9, null, { roughness: 0.31 }), gras = peinture('glissiere-2877-grasse', 'darkSteel', 0x45443f, null, { roughness: 0.55 });
   const tole = peinture('tole-2877', 'steel', 0x8a5a34, null, { metalness: 0.15, roughness: 0.85 });
-  const tige = peinture('tige-2877', 'steel', 0x5a4a3b, null, { metalness: 0.45, roughness: 0.62 }), tube = peinture('tube-2877', 'steel', 0xb4b3ab, null, { roughness: 0.42 });
+  const tige = peinture('tige-2877', 'steel', 0x67573f, null, { metalness: 0.45, roughness: 0.62 }), tube = peinture('tube-2877', 'steel', 0xb4b3ab, null, { roughness: 0.42 });
   const rouge = (m) => ({ red: m, redDark: m, umBlue: m });
   const n = { black: noir, blackCast: noir, charcoal: noir };
   return {
