@@ -9,3 +9,4 @@
 @container coupe (max-width: 520px) { .sm-coupe .sm-aides-legende { padding: 0; gap: 3px 4px; } .sm-coupe .sm-aides-legende li { padding: 4px 9px; } }
 /* étape 5 : l'écart d'avant le réglage, en trait pâle à côté du nouveau (coterEcart, coupe.js) */
 .sm-coupe-cote path.avant { stroke: #ffd3a3; stroke-width: 2; stroke-dasharray: 5 5; opacity: .9; }
+.sm-coupe-cote text.avant { fill: #ffd3a3; font-weight: 600; font-size: 14px; }

@@ -236,7 +236,7 @@ void main() {
   vec3 d = b - a; float L = max(length(d), 1e-6); d /= L;
   vec3 mi = 0.5 * (a + b);
   vec3 n = cross(d, normalize(-mi)); n /= max(length(n), 1e-4);
-  float w = uW * iA.w * -mi.z / (projectionMatrix[1][1] * 0.5 * uEcran.y); // demi-largeur du fût (m)
+  float w0 = uW * iA.w * -mi.z / (projectionMatrix[1][1] * 0.5 * uEcran.y), w = min(w0, L / 7.0); // demi-largeur du fût (m) ; une flèche courte reste une flèche : elle s'affine
   vL = L / w;
   float x = mix(-1.0, vL + 1.0 + 2.0 * mod(iE.w, 2.0), position.x);
   vP = vec2(x, position.y * 3.8);
@@ -245,7 +245,7 @@ void main() {
   // profondeur prise un peu plus près de la caméra : la flèche passe devant la pièce qu'elle montre
   vec4 q = projectionMatrix * vec4(p * (1.0 - min(iB.w / max(length(p), 1e-4), 0.9)), 1.0);
   gl_Position.z = q.z / q.w * gl_Position.w;
-  vC = vec4(iC.rgb, iC.a * (iE.w > 3.5 ? 1.0 : smoothstep(4.0, 7.0, vL))); vE = iE;
+  vC = vec4(iC.rgb, iC.a * (iE.w > 3.5 ? 1.0 : smoothstep(1.8, 3.2, L / w0))); vE = iE;
 }`,
     fragmentShader: `uniform float uT;
 varying vec2 vP; varying float vL; varying vec4 vC; varying vec4 vE;
@@ -734,12 +734,13 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       // et sa goupille, la goupille tire la douille, la douille pousse les verrous. Une étincelle là où chaque maillon prend le suivant.
       const g = etendue('goupille7'), b = etendue('baseLance'), d = etendue('douille'), v = verrous(), libre = k >= COUPS.libre;
       const w1 = entre(k, 0.36, 0.366), w2 = entre(r.tire, 0.02, 0.3), w3 = entre(r.replie, 0.01, 0.25), part = 1 - entre(k, COUPS.libre - 0.0006, COUPS.libre);
-      const x1 = g ? g.x0 - 0.0015 * K : b?.x1; // (la flèche part de la goupille : on la voit tirer)
-      if (x1 != null) fleche(x1, 0, x1 - (0.03 + 0.012 * w1) * K, 0, 1, libre ? BOUGE : EFFORT, { a: libre ? 1 : w1, devant: 1.2 * D, gros: 1 + 0.7 * w1 });
+      // (l'effort s'arrête à la goupille 7, dans le bas de la lumière de la base : on les voit se toucher)
+      if (b && !libre) fleche(b.x1 - 0.001 * K, 0, g ? g.x1 + 0.0015 * K : b.x1 - 0.034 * K, 0, 1, EFFORT, { a: w1, devant: 1.2 * D, gros: 1 + 0.7 * w1 });
+      else if (b) fleche(b.x1 - 0.002 * K, 0, b.x1 - 0.036 * K, 0, 1, BOUGE, { a: 1, devant: 1.2 * D, gros: 1.3 });
       if (g) etincelle((g.x0 + g.x1) / 2, 0, r.tire, 0.004, 0.2);
       if (d && v) {
         const xf = d.x1 - (K > 1.1 ? 0.0635 : 0.0589), rd = 0.44 * D; // bas des fenêtres de la douille (depuis son bas, tete-vraie.js fiche : e0), milieu de sa paroi
-        deux(xf + (0.022 + 0.026 * w3) * K, rd, xf + 0.0015 * K, rd, EFFORT, { a: w2 * part, devant: 0.6 * D, gros: 0.7 + 0.7 * w3, fixe: true });
+        deux(xf + (0.024 + 0.022 * w3) * K, rd, xf + 0.004 * K, rd, EFFORT, { a: w2 * part, devant: 0.6 * D, gros: 0.7 + 0.5 * w3, fixe: true }); // (la pointe s'arrête avant le bord : on le voit toucher le verrou)
         for (const s of [1, -1]) etincelle(xf, s * rd, r.replie, 0.004, 0.2, true);
         // les becs rentrent : la flèche part du bec, pas du dehors
         for (const s of [1, -1]) fleche(v.x0 + 0.013 * K, 0.55 * D, v.x0 + 0.013 * K, 0.2 * D, s, BOUGE, { a: w3 * part, devant: D, gros: 1.15, fixe: true });
@@ -785,20 +786,21 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       else if (pres && o.ouverte) immobile(xa - 0.25, o.carotte ? R.carotte * 1.012 : R.intI, { mot: -1 }); // (à gauche de l'anneau : à droite, l'arrache-carotte)
     }
     if (vue === 'pres' && k != null) {
-      // 1. le tube monte (orange) ; la bague, tenue par la carotte, reste : dans le boîtier, elle descend (en pointillé, sa place de départ) ;
+      // 1. le tube extérieur monte (orange) ; la bague, tenue par la carotte, reste : dans le boîtier, elle descend (en pointillé, sa place de départ) ;
       // 2. le cône du boîtier la serre : l'effort part du carottier, pas du roc, et sa pointe s'arrête à la bague (cernée d'orange : coupe.js) ;
-      // 3. le tube s'appuie dans la couronne : elle tire (flèches dehors, dans le voile du roc : le contact et la couronne restent dégagés).
+      // 3. le tube s'appuie dans la couronne : au même endroit, la flèche orange devient un effort (il ne monte plus, il tire), puis, la carotte
+      //    cassée, elle redevient orange. Rien sur la couronne : on voit le contact.
       const L = o.lifter, w = entre(k, 0.055, COUPS.casse), loinB = entre(k, 0.048, 0.063); // w : la traction grandit jusqu'à la cassure ; loinB : la caméra a reculé (etatSequence)
-      const serre = entre(k, 0.012, 0.022) * (1 - entre(k, 0.074, 0.08)), tire = entre(k, COUPS.fond - 0.002, COUPS.fond + 0.001) * (1 - entre(k, COUPS.casse - 0.0003, COUPS.casse));
+      const serre = entre(k, 0.012, 0.022) * (1 - entre(k, 0.074, 0.08)), tire = entre(k, COUPS.fond - 0.0008, COUPS.fond + 0.0004) * (1 - entre(k, COUPS.casse - 0.0003, COUPS.casse));
       const leve = entre(k, 0.0055, 0.009) * (1 - entre(k, COUPS.fond - 0.0025, COUPS.fond - 0.0005)) + entre(k, 0.0675, 0.0695) * (1 - entre(k, 0.088, 0.096));
       const xl = x - (0.8 - 0.55 * loinB) * dl, re = (R.extI + R.extD) / 2;
-      deux(xl + 0.14 * dl, re, xl - 0.14 * dl, re, BOUGE, { a: leve, devant: R.trou, gros: 1.15 });
+      if (tire > 0.02) deux(xl + 0.14 * dl, re, xl - (0.14 + 0.05 * w) * dl, re, EFFORT, { a: tire, devant: R.trou, gros: 1.15 + 0.6 * w });
+      else deux(xl + 0.14 * dl, re, xl - 0.14 * dl, re, BOUGE, { a: leve, devant: R.trou, gros: 1.15 });
       if (L) {
         const xm = (L.x0 + L.x1) / 2, rm = (L.r0 + L.r1) / 2;
         pointille(L.x0 - L.dx, L.r0 * L.s, L.x0, L.r0 * L.s, entre(k, 0.0055, 0.0075) * (1 - entre(k, 0.05, 0.056)));
         deux(xm, R.extD, xm, rm + 0.004, EFFORT, { a: serre, devant: R.trou, gros: 1.05 + 0.5 * w });
       }
-      deux(o.xCar + (0.02 + 0.06 * w) * dl, R.trou * 1.3, o.xCar - (0.16 + 0.1 * w) * dl, R.trou * 1.3, EFFORT, { a: tire, devant: R.trou, gros: 1 + 0.6 * w });
       frappe('casse', k, COUPS.casse, 0.0022, o.xCassure, 0, CASSE); // la carotte casse au fond
     }
     const loin = 0.34 * dl;

@@ -415,7 +415,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-agrandir aria-pressed="false" aria-label="Agrandir la coupe du trou" title="Agrandir la fenêtre">${ICONE.agrandir}</button>
       <button type="button" class="sm-btn sm-icone sm-coupe-btn" data-fermer aria-label="Fermer la coupe du trou"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
     </div>
-    <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-prof" aria-hidden="true"></div><div class="sm-coupe-noms" aria-hidden="true"></div><div class="sm-coupe-noms sm-tete-noms" aria-hidden="true"></div><div class="sm-coupe-noms sm-coupe-bouge visibles" aria-hidden="true"></div><svg class="sm-coupe-cote" aria-hidden="true" style="display:none"><path/><path class="avant"/><text></text></svg>
+    <div class="sm-coupe-vue"><canvas></canvas><div class="sm-coupe-prof" aria-hidden="true"></div><div class="sm-coupe-noms" aria-hidden="true"></div><div class="sm-coupe-noms sm-tete-noms" aria-hidden="true"></div><div class="sm-coupe-noms sm-coupe-bouge visibles" aria-hidden="true"></div><svg class="sm-coupe-cote" aria-hidden="true" style="display:none"><path/><path class="avant"/><text class="avant"></text><text></text></svg>
       <p class="sm-coupe-geste" aria-hidden="true"></p>
       <p class="sm-coupe-ralenti" aria-hidden="true">${ICONE_RALENTI}<span>Ralenti</span> <small></small></p>
       <button type="button" class="sm-btn sm-coupe-btn sm-coupe-entiere" data-entiere aria-pressed="false" hidden title="Voir la tête entière, sans la couper : seuls les rods (tiges) et l'outer tube (tube extérieur) autour restent ouverts">Tête entière</button>
@@ -2300,6 +2300,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       + `M${pt(B, f, 20)}L${pt(B, f, 2)}M${pt(B, f - 5, 8)}L${pt(B, f, 2)}L${pt(B, f + 5, 8)}`);
     const V = avant == null ? null : P(avant, r), de = V ? (V[0] - A[0]) * v[0] + (V[1] - A[1]) * v[1] : 0; // (de : de combien le boîtier est descendu, à l'écran)
     cote.children[1].setAttribute('d', V && de < -3 ? `M${pt(A, -7, de)}L${pt(A, L + 6, de)}M${pt(A, L + 2, de)}L${pt(A, L + 2, -1)}` : '');
+    const ta = cote.children[2], dit = V && de < -26 ? 'before (avant)' : '';
+    if (ta.textContent !== dit) ta.textContent = dit;
+    if (dit) { ta.setAttribute('x', (A[0] - 20 * u[0] + de * v[0]).toFixed(1)); ta.setAttribute('y', (A[1] - 20 * u[1] + de * v[1]).toFixed(1)); }
     const t = cote.lastChild, M = [(A[0] + B[0]) / 2 + (L + 15) * u[0], (A[1] + B[1]) / 2 + (L + 15) * u[1]];
     if (t.textContent !== mot) t.textContent = mot;
     t.setAttribute('x', M[0].toFixed(1)); t.setAttribute('y', M[1].toFixed(1));
