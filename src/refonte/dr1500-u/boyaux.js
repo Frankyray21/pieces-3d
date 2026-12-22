@@ -54,9 +54,9 @@ export function sangle({ p, t }, tubes) {
   return g;
 }
 
-/** Gaine étiquetée pour l'outil « Circuits », salie près du sol. */
+/** Gaine étiquetée pour l'outil « Circuits » ; sa poussière suit sa vraie hauteur (matieres.js). */
 export function poser(points, r, matiere, [circuit, circuitLabel, circuitFrom, circuitTo], opts = {}) {
   const m = gaine(points, r, matiere, opts);
-  Object.assign(m.userData, { circuit, circuitLabel, circuitFrom, circuitTo, hautUsure: opts.haut ?? 0.4 });
+  Object.assign(m.userData, { circuit, circuitLabel, circuitFrom, circuitTo });
   return m;
 }

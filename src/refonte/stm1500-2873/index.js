@@ -1,7 +1,9 @@
 // STM-1500, unité MRI 2873 : machine réelle refaite à neuf par Opus 5.6 d'après ses photos (RELEVE.md).
 import * as THREE from 'three';
 import { base, foreusePosee, tige, outilsPose, prise, k } from '../_machines/stm.js';
-import { plancher } from '../_machines/plancher.js';
+import { plancher, teindre } from '../_machines/plancher.js';
+import { avecPatine } from '../_machines/patine.js';
+import { PATINE, PATINE_PLACE, BOIS } from './patine.js';
 import { rabattreCapot } from '../_machines/stm-place.js';
 import { ajouterTraces } from '../stm-1500/pose-boyau.js';
 import TRACES from './traces.js';
@@ -29,8 +31,6 @@ let noirs = null, jaunes = null;
 /** Boyaux noirs peu poussiéreux : la boue ne tient qu'au ras du plancher. */
 const propre = (g) => g.traverse((o) => { if (o.isMesh && /^(boyau|ruban)/.test(o.material.name)) { o.userData.hautUsure = 0.7; o.userData.usureProfil = { graisse: 0.9 }; } });
 
-let bois = null;
-const PLANCHES = (m) => (bois ??= Object.assign(m.clone(), { name: 'planches-2873', color: new THREE.Color(0xc4b39c), roughness: 0.6 }));
 
 const P010 = (api) => {
   const C = teintes(), rouges = { red: C.ROUGE, umBlue: C.ROUGE, redDark: C.ROUGE };
@@ -40,7 +40,7 @@ const P010 = (api) => {
     usure: { 1: { graisse: 0.95, haut: 0.42 }, 4: { graisse: 0.8 }, 16: { graisse: 0.6 }, 2: { graisse: 0.25, frotte: 0.4 }, 11: { graisse: 0.3, frotte: 0.3 }, 5: { graisse: 0.35 }, 18: { graisse: 0.6 } },
     // Treuil juste derrière le tube de fourche arrière : ses boyaux passent par-dessus les deux tubes, puis par-dessus son bâti.
     boyaux: { cle: 'stm1500-2873', mat: NOIRS(), finir: (g) => { propre(g); echelleBoyaux(g); }, viaA: { via: [[-0.2, 0.3, 0.33], [0.05, 0.2, 0.3], [0.3, 0.22, 0.27], [0.46, 0.36, 0.2]], versB: [-1, 0, 0.1] }, viaB: { via: [[-0.12, 0.2, 0.31], [0.12, 0.16, 0.24], [0.33, 0.2, 0.16], [0.47, 0.4, 0.06], [0.6, 0.48, 0.02]], versB: [-0.35, 0, -1] } },
-    retouche: (ref, o) => { if (ref === '4') rabattreCapot(o); if (ref === '1') o.add(boutsFourche(C.NOIR)); if (ref === '3') return piedAFentes(o, C.ROUGE, fini); },
+    retouche: (ref, o) => { if (ref === '4') rabattreCapot(o); if (ref === '1') o.add(boutsFourche(C.NOIR)); if (ref === '3') return piedAFentes(o, C.ROUGE); },
   });
   return { ...r, view: { dir: [-0.3, 0.42, 1] } };
 };
@@ -60,10 +60,8 @@ const P002 = (api) => {
   poserConsoleSystem(W.console.o); repeindre(W.groupe.o, { red: C.ROUGE_GROUPE }); poserPorte(W.groupe.o, C.ROUGE_GROUPE); user(W.groupe.o, { graisse: 0.4 });
   api.part('2', W.groupe.o); api.part('3', W.console.o); api.add(W.boyaux); api.add(a);
   // Madriers bruns, mouillés et boueux.
-  const sol = plancher({ x0: -2.1, x1: 5.7, z0: -5.4, z1: 1.6, eau: 1, graine: 3 });
-  sol.traverse((o) => { if (o.isMesh && o.material.name === 'planches-place') o.material = PLANCHES(o.material); });
-  api.part('4', sol);
+  api.part('4', teindre(plancher({ x0: -2.1, x1: 5.7, z0: -5.4, z1: 1.6, eau: 1, graine: 3 }), BOIS));
   return { view: { dir: [-0.3, 0.42, 1] } };
 };
-export default { ...base, P002, P010 };
+export default { ...base, P002: avecPatine(P002, PATINE_PLACE, ['2', '3']), P010: avecPatine(P010, PATINE(POSE)) };
 export const refonte = { date: '2026-12-22', sources: "Photos de la machine réelle, manuel FBRA-002" };

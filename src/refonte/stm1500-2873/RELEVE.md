@@ -35,6 +35,7 @@ Le schéma donne des couleurs, pas les étiquettes de la console : les coupleurs
 Bloc d'eau à trois voies de la console (UM-020-643P, page 4.3) : sortie du haut → boyau gris derrière la broche ; sortie du bas → embout du haut
 du refroidisseur ; té tournant 6602-16-16-16, tourné vers l'extérieur → embout du bas du refroidisseur. Les trois sont supposés : sur 60915 les
 deux jaunes filent au ras du sol, ensemble, vers l'arrière, et leur bout est hors champ. SETUP 2, WATER PUMP et MUD MIX : bouchés, sans destination.
+Boucle autour du groupe : PRESSION et RETOUR sortent du côté opposé à la console ; ils longent le châssis, serrés, et contournent le bout du moteur.
 Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refonte/stm-1500/refaire-traces.mjs --eq stm1500-2873 --tout`.
 
 **Supposé**
@@ -46,4 +47,9 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
   (bâti de 813 × 700, tambour Ø 496) ne peut pas y être : ses longerons recouperaient les tubes de fourche (x 197 à 413 mm) et les poteaux
   (x 428 à 540). Il est donc posé à la place libre la plus avancée. Une photo du dessous du support, de près, trancherait.
 
-**Raccords, exceptions** : aucune ; aucun bout libre.
+**Raccords, exceptions** : aucune ; aucun bout libre. Raccords ternis (trois gris mats), ceux de la console et du groupe compris : usure de la console
+et du groupe supposée la même. Gaine de la tête : elle retombe sous la glissière et pend en S (60918).
+
+## Patine
+Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : foreuse presque neuve, rouge vif : crasse aux plis et aux boulons, traces de gants autour du trou et sur les chants de la plaque de pied, éraflures (60909, 60915, 60917) ; traîneau et treuil noirs gras et humides ; la crasse va au groupe (60921, 60923) : film gras le long des bords, poussière sur les plats, éclats ; madriers bruns presque noirs, luisants par plages, à taches d'huile. Réglages : `patine.js`.
+Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

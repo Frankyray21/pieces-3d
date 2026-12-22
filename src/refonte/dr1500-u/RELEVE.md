@@ -47,7 +47,9 @@ Tracés au sol : cordes lourdes lâchées sur les pièces par `_tomber-boyaux.mj
 si une prise, une pièce ou une place bouge.
 
 Sangles noires des deux faisceaux (descente de la goulotte, descente de la tête) : supposées, demandées pour tenir les boyaux.
-Écarts des boyaux dans la nappe : table `ECARTS` de `_tomber-boyaux.mjs`.
+Nappe (tour suivant) : une seule trajectoire d'arcs et de droites, rayons de 0,4 m et plus, à plat au sol ; chaque boyau a sa voie
+(table `VOIES`) et n'en change qu'une ou deux fois. Mou lové devant le groupe : quatre boyaux y font un tour de plus. Courbure la
+plus serrée : 8,5 rayons (rotation A, sous son raccord). Tracé supposé, comme toute la place de travail.
 
 ## Ronde 2 (22 décembre 2026), relu sur les pages 1, 2, 7 et 8
 
@@ -60,6 +62,17 @@ Sangles noires des deux faisceaux (descente de la goulotte, descente de la tête
   s'arrêter un peu avant le longeron −Z, porté par les traverses : elle le rejoint ici (choix demandé).
 - « Zigzag » des panneaux de bout : c'est l'éclair découpé des repères 2 et 9 (p. 8), complet ; un fond noir mat derrière lui
   figure le dedans sombre du groupe. Les trois trous hauts de la plaque des passe-cloisons sont libres au dessin (p. 7).
+
+## Finitions (`matieres.js`)
+
+- Le manuel ne donne aucune couleur ni aucun fini de peinture (dessins au trait) : le rouge vient du client. Mât, assise, traîneau,
+  tête, groupe et waterpack gardent ce rouge, avec un lustre, un grain et une salissure propres à chacun (**supposé**).
+- Treuil X-Spec en noir satiné : gris foncé sur le dessin de son fabricant (p. 14), noir sur la seule DR1500-U photographiée (unité
+  2912) ; sa pièce 20 reste rouge, comme là-bas (**supposé** pour la machine neuve).
+- Bandes d'usure du mât (repère 2, « PL USURE MÂT », p. 4) en acier poli en long ; axes, tourillons et paliers en acier usiné.
+- Seule étiquette du manuel sur la machine : la plaque près du treuil (couverture). Aucun autocollant ajouté.
+- Salissure : calcul au fragment, plus dense vers le sol, dans l'angle patin et flanc et sur les dessus, essuyée aux arêtes ; sans tache.
+  Elle ne joue que sur la machine neuve (vue P001), pas sur les feuilles ni sur l'unité 2912.
 
 ## Exceptions de l'audit des raccords
 

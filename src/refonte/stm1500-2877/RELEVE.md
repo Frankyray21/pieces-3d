@@ -46,6 +46,8 @@ Tige (repère du mât, axe y 1 235) : rubans bleus à 1 410 et 2 030, tube clair
 Le schéma donne des couleurs, pas les étiquettes de la console : les coupleurs marqués « supposé » sont un choix. Chemins au sol : supposés.
 Les quatre boyaux de tête suivent la poutre, la boucle et la chute des photos. EAU : capuchon (aucun boyau visible). Autres coupleurs : bouchés, comme
 les entrées GUARD et SPEED 1 de la boîte d'arrêt.
+La boucle est calculée comme un boyau pesant entre deux sangles, courte, basse et couchée vers le dehors (photos 4 et 5). Rayon mini : 5,1 r
+(rotation B, près de la tête) ; fil d'arrêt : 3,9 r. Au sol : 6,7 r et plus.
 Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refonte/stm-1500/refaire-traces.mjs --eq stm1500-2877 --tout`.
 
 ## Supposé
@@ -55,3 +57,7 @@ Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refon
 
 ## Raccords : exceptions
 Aucune : les deux bouts de chaque boyau et de chaque fil sont branchés.
+
+## Patine
+Couche de `_machines/patine.js` (volume des plis, pieds, coulures et huile de `_patine/volume.js` ; elle remplace l'usure du site sur les peintures) : rouge foncé encrassé, graisse brune sur le chariot, le support et le mandrin, châssis en acier brun-noir gras, glissières en acier strié et gras, madriers brun-jaune mouillés à miettes de boue (photos 1 à 5). Réglages : `teintes.js`.
+Dosages réglés à l'œil d'après les photos ; console et groupe : même état que la foreuse, supposé là où aucune photo ne les montre.

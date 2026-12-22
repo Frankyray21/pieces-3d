@@ -1,6 +1,7 @@
 // Matières usées de l'unité 2884 (photos 60901 à 60903) : boyaux noirs et gras tachés de boue séchée, raccords brunis, boue sur les longerons.
 import * as THREE from 'three';
 import { mat } from '../../viewer/materials.js';
+import { outilsPose } from '../_machines/stm.js';
 
 const C = (h) => new THREE.Color(h);
 const lisse = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -86,3 +87,28 @@ export function boue(plages, pas = 0.009, ep = 0.007) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setIndex(F); g.computeVertexNormals();
   const o = new THREE.Mesh(g, matBoue()); o.userData.noEdges = true; return o;
 }
+
+// ------------------------------------------------------------------ patine (60900 à 60902)
+/** Tête presque toute rouge vif, moteur beige taché, poutre et table sombres, châssis en acier brun-noir gras, boue sur les plats du bas. */
+export const PATINE = (pose) => {
+  const O = outilsPose(pose), P = (q, r) => [...O.m(O.tete(q)), r], M = (q, r) => [...O.m(O.mat(q)), r];
+  return {
+    cle: '2884', axe: [1, 0, 0],
+    foyers: [P([-50, 1235, 0], 0.27), P([420, 1235, 0], 0.2), P([200, 1290, -330], 0.25), M([-600, 1235, 0], 0.3), [0, 0.45, 0, 0.45], P([200, 1000, 0], 0.36)],
+    defaut: { creux: 0.9, dessus: 0.8, poussiere: 0x5f5342, fine: 0.4, encrasse: 0.5, graisse: 0.8, aretes: 0.6, eraflures: 0.5, ecailles: 0.28, sousPeinture: 0x4a3326, coulures: 0.85, lustre: 0.9, terni: 0.85, mains: 0.6 },
+    pieces: {
+      // Tête rouge vif : poussière aux plis et sur les dessus, quelques coulures de graisse (60901, 60902).
+      9: { encrasse: 0.12, creux: 0.85, dessus: 0.6, fine: 0.14, poussiere: 0x6b6152, ecailles: 0.05, coulures: 0.8, eraflures: 0.25, aretes: 0.5, graisse: 0.55, mains: 0.35 }, 11: { dessus: 0.85, eraflures: 0.8, aretes: 0.8 }, 2: { dessus: 0.85, coulures: 1, graisse: 0.7, mains: 0.8 },
+      1: { boue: 0.95, hautBoue: 0.36, teinteBoue: 0x584a37, dessus: 0.8, poussiere: 0x51452f, aretes: 0.9, mains: 0 }, 4: { boue: 0.8, hautBoue: 0.4, teinteBoue: 0x584a37, dessus: 0.8, poussiere: 0x51452f, mains: 0 }, 5: { boue: 0.75, hautBoue: 0.8, teinteBoue: 0x584a37, mains: 0 }, 18: { boue: 0.6, hautBoue: 0.6, teinteBoue: 0x584a37 },
+      10: { ecailles: 0.5, sousPeinture: 0x6a3f1e, dessus: 0.6 }, 3: { ecailles: 0.36, sousPeinture: 0x5e3b25 },
+    },
+    matieres: { '2884-moteur': { fine: 0.6, encrasse: 0.85 } },   // moteur beige taché de graisse (60901)
+    sauf: /^(chrome|boue)/,
+  };
+};
+export const PATINE_PLACE = {
+  cle: '2884-place', defaut: { creux: 0.95, dessus: 0.9, poussiere: 0x685c4a, fine: 0.9, encrasse: 0.6, boue: 0.9, hautBoue: 0.28, teinteBoue: 0x584a37, aretes: 0.7, eraflures: 0.55, ecailles: 0.34, sousPeinture: 0x432f25, coulures: 0.9, lustre: 0.85, terni: 0.6, mains: 0.8 },
+  pieces: { 3: { ecailles: 0.14, dessus: 0.75, fine: 0.5 } }, sauf: /^chrome/,
+};
+/** Larges madriers brun-roux, mouillés, à miettes de boue écrasées (60900 à 60902). */
+export const BOIS = { nom: 'planches-2884', teinte: 0x745234, uni: 0.72, clarte: 0.76, contraste: 0.8, passage: 0.45, crasse: 0x40301f, eau: 0.85, taches: 0.6, boue: 0.4, ocre: 0x75562f, rugosite: 0.8 };
