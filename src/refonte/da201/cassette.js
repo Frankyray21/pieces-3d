@@ -19,12 +19,12 @@ function tige(m) {
 }
 export function charge() {
   const g = [], x = (X0 + X1) / 2 - 0.035;
-  const mats = ['tigeA', 'tigeB', 'tigeC'].map(tige);
+  const mats = Array.from({ length: 16 }, (_, i) => tige(`tige${i}`));
   let k = 0;
   for (const s of [1, -1]) for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) {
     const z = s * (Z1[i] + (r ? PASZ / 2 : 0)), y = TIGES_Y + r * Math.sqrt(D * D - (PASZ / 2) ** 2);
     const t = new THREE.Group();
-    t.add(mats[(k * 7 + r) % 3].clone());
+    t.add(mats[k]);
     t.userData.hasInterior = true;
     at(t, [x + ((k * 37) % 11 - 5) * 0.0022, y, z], [k * 1.3, 0, 0]);
     k++;
@@ -90,6 +90,13 @@ export const P11 = (api) => {
       c.push(tole('zy', o.map(([z, y]) => [s * z, y]), x, 0.0127));
       c.push(bte(x - 0.035, 0.788, s * 0.07, x + 0.035, 0.798, s * 0.67, 'rouge', 0.002));
     }
+  }
+  // --- cordons d'angle : flancs sur les murs, râteliers sur le fond, cadres de fourches (soudures peintes, bien lisibles)
+  for (const s of [1, -1]) {
+    for (const [x, d] of [[X0 + 0.02 - 0.006, -1], [1.4 + 0.006, 1]]) c.push(soud([[x, 0.81, s * (Z - 0.012)], [x, 1.375, s * (Z - 0.012)]], 0.009));
+    c.push(soud([[X0 + 0.03, 0.79, s * (Z - 0.014)], [1.385, 0.79, s * (Z - 0.014)]], 0.009));
+    for (const x of [X0 + 0.16, 0.548, 1.27]) for (const k of [-1, 1]) c.push(soud([[x + k * 0.0075, 0.8, s * 0.075], [x + k * 0.0075, 0.8, s * 0.665]], 0.007), soud([[x + k * 0.0075, 0.8, s * 0.669], [x + k * 0.0075, 1.07, s * 0.669]], 0.006));
+    for (const [a, b] of [[0.192, 0.405], [0.689, 0.911]]) c.push(soud([[a - 0.012, 0.775, s * (Z + 0.001)], [a - 0.012, 0.826, s * (Z + 0.001)], [a, 0.8385, s * (Z + 0.001)], [b, 0.8385, s * (Z + 0.001)], [b + 0.012, 0.826, s * (Z + 0.001)], [b + 0.012, 0.775, s * (Z + 0.001)]], 0.006));
   }
   api.part(2, fus(...c), [0, 0, 0]);
   // --- boulonnerie : oreilles (3/4 po) et équerres (3/8 po)

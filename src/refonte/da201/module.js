@@ -45,10 +45,14 @@ export const P10 = (api) => {
   p(2, grp(tole('zy', rect(-ZM + 0.004, YP, ZM - 0.004, yb - 0.004, 0.006), XM1 - t / 2, t, 'rouge', [rect(0.18, 0.95, 0.5, 1.3, 0.01), rect(-0.678, 0.802, -0.38, 0.985, 0.016)]), tole('zy', rect(-0.6805, 0.7995, -0.3775, 0.9875, 0.018), XM1 - t / 2, 0.012, 'rubber', [rect(-0.675, 0.805, -0.383, 0.982, 0.014)]), vis([-0.7, -0.35, 0, 0.35, 0.7].flatMap((z) => [0.77, 1.43].map((y) => [XM1, y, z])), 'x')), [0.4, 0, 0]);
   // mur arrière devant la plateforme : trappe des jauges
   const xw = XM0 - 0.002;
-  p(6, grp(tole('zy', rect(-ZM + 0.002, 0.8, ZC - 0.004, 1.335, 0.004), xw, t, 'rouge', [rect(-0.09, 0.98, 0.085, 1.16, 0.004)]), bte(XM0 + 0.04, 0.96, -0.1, XM0 + 0.042, 1.18, 0.095, 'rouge'),
+  p(6, grp(tole('zy', rect(-ZM + 0.002, 0.8, ZC - 0.004, 1.335, 0.004), xw, t, 'rouge', [rect(-0.1, 0.965, 0.088, 1.17, 0.004)]),
+    // niche : fond et quatre joues en retrait de 55 mm
+    bte(XM0 + 0.053, 0.96, -0.105, XM0 + 0.056, 1.175, 0.093, 'rouge'), ...[[-0.105, -0.102], [0.09, 0.093]].map(([a, b]) => bte(XM0, 0.96, a, XM0 + 0.055, 1.175, b, 'rouge')), bte(XM0, 0.96, -0.105, XM0 + 0.055, 0.963, 0.093, 'rouge'), bte(XM0, 1.172, -0.105, XM0 + 0.055, 1.175, 0.093, 'rouge'),
+    // interrupteur à manette rouge, à droite de la jauge ; quatre vis de sa plaque dessous
+    bte(XM0 + 0.03, 1.075, 0.012, XM0 + 0.054, 1.15, 0.074, 'plastic', 0.004), bte(XM0 + 0.012, 1.07, 0.034, XM0 + 0.03, 1.145, 0.053, 'redDark', 0.006), ...[1.025, 1.048].flatMap((y) => [0.025, 0.06].map((z) => cyl(0.004, 0.004, 'zinc', 'x', [XM0 + 0.052, y, z], { seg: 6 }))),
     bte(xw - 0.012, 1.335, -0.52, xw + 0.04, 1.36, ZC - 0.01, 'rouge', 0.003), vis([[-0.45, 1.348], [-0.05, 1.348]].map(([z, y]) => [xw - 0.012, y, z]), '-x'), vis([[-0.7, 0.83], [-0.7, 1.3], [0.07, 0.83], [0.07, 1.27], [-0.3, 0.83]].map(([z, y]) => [xw - t / 2, y, z]), '-x'),
     // jauge de niveau dans la trappe
-    bte(XM0 + 0.026, 0.995, -0.062, XM0 + 0.04, 1.145, -0.04, 'zinc', 0.003), bte(XM0 + 0.0235, 1.02, -0.057, XM0 + 0.027, 1.12, -0.045, 'safety', 0.002)), [-0.35, 0, 0]);
+    bte(XM0 + 0.036, 1.0, -0.072, XM0 + 0.053, 1.15, -0.05, 'zinc', 0.004), bte(XM0 + 0.0335, 1.045, -0.0665, XM0 + 0.037, 1.112, -0.0555, 'safety', 0.002)), [-0.35, 0, 0]);
   // pupitre incliné : tôle des leviers (fentes), joues, arceau de garde
   const pen = Math.atan2(0.17, 0.17), L = 0.24, zc0 = -0.525, zc1 = -0.03, larg = zc1 - zc0;
   const fent = Array.from({ length: 7 }, (_, i) => rect(-larg / 2 + 0.135 + i * 0.048, L / 2 - 0.075, -larg / 2 + 0.148 + i * 0.048, L / 2 - 0.028, 0.005));

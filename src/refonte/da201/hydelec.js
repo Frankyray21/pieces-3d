@@ -5,7 +5,7 @@ import { pt, YB } from './grue.js';
 import { ZG, XS, ZS } from './avant.js';
 import { XM1, ZM, YH, XC0, XC1, ZC, YC1, LEVIERS, RESV, POSE_PHARE_TOUR } from './module.js';
 import { circuits, zH, CLOISON, surCloison, D34, D38 } from './circuit.js';
-import { cable } from './flexible.js';
+import { cable, lot as enLot } from './flexible.js';
 
 const picto = (w, h, fond, f, ppm = 5000) => deco(w, h, f, { fond, ppm });
 
@@ -58,15 +58,15 @@ export const P09 = (api) => {
 // ------------------------------------------------------------------ P25
 /** Coupleur rapide (axe −Z, sortie vers la gauche de la machine) : d = diamètre nominal. */
 const coupleur = (d, femelle) => femelle
-  ? grp(cyl(d * 0.62, d * 0.7, 'zinc', 'z', [0, 0, -d * 0.4], { seg: 6 }), cyl(d * 0.72, d * 1.7, 'steel', 'z', [0, 0, -d * 1.55]), S.ring(d * 0.8, d * 0.6, d * 0.35, M('steel'), { axis: 'z', pos: [0, 0, -d * 1.25] }), S.ring(d * 0.8, d * 0.6, d * 0.2, M('steel'), { axis: 'z', pos: [0, 0, -d * 2.0] }), S.ring(d * 0.7, d * 0.45, d * 0.05, M('rubber'), { axis: 'z', pos: [0, 0, -d * 2.42] }))
-  : grp(cyl(d * 0.62, d * 0.7, 'zinc', 'z', [0, 0, -d * 0.4], { seg: 6 }), cyl(d * 0.6, d * 0.8, 'steel', 'z', [0, 0, -d * 1.1]), cyl(d * 0.66, d * 0.16, 'steel', 'z', [0, 0, -d * 1.45]), cyl(d * 0.47, d * 0.8, 'steel', 'z', [0, 0, -d * 1.85]));
+  ? grp(cyl(d * 0.62, d * 0.7, 'zincTerni', 'z', [0, 0, -d * 0.4], { seg: 6 }), cyl(d * 0.72, d * 1.7, 'zincTerni', 'z', [0, 0, -d * 1.55]), S.ring(d * 0.8, d * 0.6, d * 0.35, M('zincTerni'), { axis: 'z', pos: [0, 0, -d * 1.25] }), S.ring(d * 0.8, d * 0.6, d * 0.2, M('zincTerni'), { axis: 'z', pos: [0, 0, -d * 2.0] }), S.ring(d * 0.7, d * 0.45, d * 0.05, M('rubber'), { axis: 'z', pos: [0, 0, -d * 2.42] }))
+  : grp(cyl(d * 0.62, d * 0.7, 'zincTerni', 'z', [0, 0, -d * 0.4], { seg: 6 }), cyl(d * 0.6, d * 0.8, 'zincTerni', 'z', [0, 0, -d * 1.1]), cyl(d * 0.66, d * 0.16, 'zincTerni', 'z', [0, 0, -d * 1.45]), cyl(d * 0.47, d * 0.8, 'zincTerni', 'z', [0, 0, -d * 1.85]));
 /** Face perforée du refroidisseur et lettres MRI ajourées. */
 function refroidisseur() {
   const x0 = XC0, x1 = XC1, z0 = ZC, z1 = ZM + 0.003, y0 = 0.802, y1 = YC1, t = 0.004, cz = (z0 + z1) / 2, cy = 1.175, R = 0.243, g = [];
   // face arrière : cadre à bord rond, rosace ajourée en fentes, trois pastilles pleines en biais
   g.push(tole('zy', rect(z0, y0, z1, y1, 0.012), x0, t, 'rouge', [cercle(cz, cy, R, 72)]));
-  const fa = at(grp(fentes([cercle(0, 0, R + 0.002, 72)], { e: 0.0015, pasY: 0.0132, plein: 0.004, pasX: 0.034 })), [x0 - 0.0008, cy, cz], [0, -Math.PI / 2, 0]); g.push(fa);
-  for (const k of [-1, 0, 1]) g.push(cyl(0.069, 0.003, 'rouge', 'x', [x0 - 0.001, cy + k * 0.076, cz + k * 0.142], { seg: 48 }));
+  const fa = at(grp(fentes([cercle(0, 0, R + 0.002, 72)], { e: 0.0015, pasY: 0.0142, plein: 0.0036, pasX: 0.046, ame: 0.005 })), [x0 - 0.0008, cy, cz], [0, -Math.PI / 2, 0]); g.push(fa);
+  for (const k of [-1, 0, 1]) g.push(cyl(0.0695, 0.005, 'rouge', 'x', [x0 - 0.0035, cy + k * 0.076, cz + k * 0.142], { seg: 48 }));
   // caisson : dessus, dessous, joue gauche, arêtes arrondies ; flanc droit ajouré « MRI »
   g.push(bte(x0, y1 - t, z0, x1, y1, z1, 'rouge', 0.0015), bte(x0, y0, z0, x1, y0 + t, z1, 'rouge'), bte(x0, y0, z0, x1, y1, z0 + t, 'rouge', 0.0015), ...[z0 + 0.004, z1 - 0.004].map((z) => S.rod([x0 + 0.004, y1 - 0.004, z], [x1, y1 - 0.004, z], 0.0055, M('rouge'))), S.rod([x0 + 0.002, y1 - 0.004, z0 + 0.004], [x0 + 0.002, y1 - 0.004, z1 - 0.004], 0.0055, M('rouge')));
   const H = 0.225, K = 0.31, polys = [], xl = x0 + 0.095, yl = 1.055; let x = 0;
@@ -74,17 +74,17 @@ function refroidisseur() {
   for (const c of 'MRI') { const L = LETTRES[c]; polys.push([L.c.map(([a, b]) => [x + a * K * 0.86, b * H]), L.t && L.t.map(([a, b]) => [x + a * K * 0.86, b * H])]); x += L.l * K * 0.86 + 0.026; }
   const dx = (x1 - x0 - x) / 2 + 0.01 - 0.095, tr = polys.map(([c]) => c.map(([a, b]) => [xl + dx + a, yl + b]));
   g.push(tole('xy', rect(x0, y0, x1, y1, 0.008), z1 + t / 2, t, 'rouge', tr));
-  const gr = fentes(tr, { e: 0.0012, pasY: 0.0125, plein: 0.0034, pasX: 0.034 }); gr.position.z = z1 + t - 0.0006; g.push(gr);
+  const gr = fentes(tr, { e: 0.0012, pasY: 0.0132, plein: 0.0034, pasX: 0.044, ame: 0.005 }); gr.position.z = z1 + t - 0.0006; g.push(gr);
   const trou = polys[1][1].map(([a, b]) => [xl + dx + a, yl + b]); g.push(tole('xy', trou, z1 + t / 2 + 0.0002, t, 'rouge'));
   // garniture intérieure sombre et fond avant du caisson
-  g.push(bte(x1 - 0.004, y0, z0, x1, y1, z1, 'noirChassis'), bte(x0 + 0.005, y0 + t, z0 + t, x1 - 0.004, y1 - t - 0.001, z0 + t + 0.002, 'noirChassis'), bte(x0 + 0.005, y1 - t - 0.007, z0 + t, x1 - 0.004, y1 - t - 0.005, z1 - 0.002, 'noirChassis'), bte(x0 + 0.005, y0 + t, z0 + t, x1 - 0.004, y0 + t + 0.002, z1 - 0.002, 'noirChassis'),
-    bte(x0 + 0.28, 1.0, z1 - 0.05, x1 - 0.005, 1.35, z1 - 0.048, 'noirChassis'), bte(x0 + 0.01, 1.0, z1 - 0.012, x0 + 0.2, 1.35, z1 - 0.01, 'noirChassis'));
+  g.push(bte(x1 - 0.004, y0, z0, x1, y1, z1, 'noirFond'), bte(x0 + 0.005, y0 + t, z0 + t, x1 - 0.004, y1 - t - 0.001, z0 + t + 0.002, 'noirFond'), bte(x0 + 0.005, y1 - t - 0.007, z0 + t, x1 - 0.004, y1 - t - 0.005, z1 - 0.002, 'noirFond'), bte(x0 + 0.005, y0 + t, z0 + t, x1 - 0.004, y0 + t + 0.002, z1 - 0.002, 'noirFond'),
+    bte(x0 + 0.28, 1.0, z1 - 0.05, x1 - 0.005, 1.35, z1 - 0.048, 'noirFond'), bte(x0 + 0.005, y0 + t, z1 - 0.012, x0 + 0.2, y1 - t - 0.005, z1 - 0.01, 'noirFond'));
   // faisceau, buse, ventilateur visible derrière la rosace
-  g.push(bte(x0 + 0.2, y0 + 0.03, z0 + 0.03, x0 + 0.27, y1 - 0.03, z1 - 0.03, 'noirChassis'), ...Array.from({ length: 26 }, (_, i) => bte(x0 + 0.198, y0 + 0.045 + i * 0.0255, z0 + 0.04, x0 + 0.2, y0 + 0.049 + i * 0.0255, z1 - 0.04, 'castAlu')));
+  g.push(bte(x0 + 0.2, y0 + 0.03, z0 + 0.03, x0 + 0.27, y1 - 0.03, z1 - 0.03, 'noirFond'), ...Array.from({ length: 26 }, (_, i) => bte(x0 + 0.198, y0 + 0.045 + i * 0.0255, z0 + 0.04, x0 + 0.2, y0 + 0.049 + i * 0.0255, z1 - 0.04, 'castAlu')));
   g.push(S.shell(R + 0.015, R + 0.011, 0.07, M('noirChassis'), { axis: 'x', pos: [x0 + 0.15, cy, cz], seg: 48 }), cyl(0.05, 0.05, 'zinc', 'x', [x0 + 0.13, cy, cz]));
-  for (let i = 0; i < 8; i++) { const o = S.box(0.004, 0.18, 0.085, M('noirChassis'), { r: 0.001 }); o.rotation.y = 0.6; o.position.y = 0.135; const h = grp(o); h.position.set(x0 + 0.14, cy, cz); h.rotation.x = i * Math.PI / 4; g.push(h); }
-  for (const r of [0.07, 0.12, 0.17, 0.22]) g.push(S.torus(r, 0.0018, M('zinc'), { axis: 'x', pos: [x0 + 0.075, cy, cz] }));
-  for (let i = 0; i < 12; i++) g.push(barre([x0 + 0.077, cy, cz], [x0 + 0.077, cy + Math.cos(i * 0.5236) * 0.225, cz + Math.sin(i * 0.5236) * 0.225], 0.0015, 'zinc', 6));
+  for (let i = 0; i < 8; i++) { const o = S.box(0.004, 0.18, 0.085, M('castAlu'), { r: 0.001 }); o.rotation.y = 0.6; o.position.y = 0.135; const h = grp(o); h.position.set(x0 + 0.14, cy, cz); h.rotation.x = i * Math.PI / 4; g.push(h); }
+  for (const r of [0.07, 0.12, 0.17, 0.22]) g.push(S.torus(r, 0.0018, M('zincTerni'), { axis: 'x', pos: [x0 + 0.075, cy, cz] }));
+  for (let i = 0; i < 12; i++) g.push(barre([x0 + 0.077, cy, cz], [x0 + 0.077, cy + Math.cos(i * 0.5236) * 0.225, cz + Math.sin(i * 0.5236) * 0.225], 0.0015, 'zincTerni', 6));
   // collecteurs et raccords du faisceau, vis de façade
   g.push(boulons([[y0 + 0.025, z0 + 0.03], [y0 + 0.025, cz], [y0 + 0.025, z1 - 0.03], [y1 - 0.03, z0 + 0.03], [y1 - 0.03, cz], [y1 - 0.03, z1 - 0.03], [cy, z0 + 0.025], [cy, z1 - 0.025]].map(([y, z]) => [x0 - t / 2, y, z]), 0.0095, 0.02, '-x'));
   g.push(boulons([[x0 + 0.04, y0 + 0.03], [(x0 + x1) / 2, y0 + 0.03], [x1 - 0.04, y0 + 0.03], [x0 + 0.04, y1 - 0.03], [(x0 + x1) / 2, y1 - 0.03], [x1 - 0.04, y1 - 0.03], [x0 + 0.03, 1.17], [x1 - 0.02, 1.17]].map(([a, y]) => [a, y, z1 + t]), 0.0095, 0.02, 'z'));
@@ -146,8 +146,8 @@ export const P25 = (api, { monte } = {}) => {
 
   // --- 34 : boyaux du bras et de la pince ; 36 : faisceau ombilical (tracés et prises : circuit.js)
   const lot = circuits(!!monte);
-  p(34, grp(...lot.bras.map((x) => x.objet), ...lot.bras.gaines), [0.15, 0.35, 0.35], { labelAt: [0.9, 2.05, 0.3] });
-  p(36, grp(...lot.ombilical.map((x) => x.objet)), [0, 0, -0.6]);
+  api.part(34, enLot(lot.bras, ...lot.bras.gaines), [0.15, 0.35, 0.35], { labelAt: [0.9, 2.05, 0.3] });
+  api.part(36, enLot(lot.ombilical), [0, 0, -0.6]);
   // circuit principal du module : la nomenclature ne le détaille pas, il reste donc sans repère
   const mod = fus(...lot.module.map((x) => x.objet)); mod.userData.lot = 'module'; api.add(mod);
   if (!monte) api.add(fus(...[...lot.bras, ...lot.ombilical].flatMap((l) => l.bouts.map((b) => b.q)).filter((q) => q.p.x < 1.8 && q.p.x > 0 || q.p.x > 1.92).map((q) => gabarit(q)), gabarit({ p: surCloison([0, 0.005], 0.0045), d: CLOISON.n }, 0.13, 0.009)));
