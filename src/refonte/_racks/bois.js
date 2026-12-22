@@ -242,20 +242,22 @@ export function fondAlu(pin, pan) {
  * Bois d'une pièce prise dans un tronc : fn(x, y, z) → [r, g, b], z le long du fil (cotes en mm). Cernes : cylindres
  * autour d'un cœur à la distance donnée, qui ondulent un peu ; bois de printemps pâle, trait de bois d'été.
  */
-export function essence(g, { cerne = 2.4, coeur = 60, pale = [231, 204, 160], ete = [188, 134, 78], angle = alea(g, 1) * 6.28, noeud = null, bleui = 0 } = {}) {
+export function essence(g, { cerne = 2.4, coeur = 60, pale = [231, 204, 160], ete = [188, 134, 78], angle = alea(g, 1) * 6.28, noeud = null, bleui = 0, printemps = 0.35 } = {}) {
   const cx = Math.cos(angle) * coeur, cy = Math.sin(angle) * coeur, o = g * 13.7;
-  const { z: nz = 0, a: na = 0, r: nr = 2.5 } = noeud || {}; // nœud : cote le long du fil, direction depuis le cœur, rayon (mm)
+  const { z: nz = 0, a: na = 0, r: nr = 2.5, de = 0 } = noeud || {}; // nœud : cote le long du fil, direction depuis le cœur, rayon, départ (mm)
   return (x, y, z, bout = false) => {
     let dx = x - cx + 1.6 * (bruit(z * 0.012 + o, 3) - 0.5) * coeur * 0.05, dy = y - cy + 1.6 * (bruit(z * 0.012 + o, 9) - 0.5) * coeur * 0.05;
     let r = Math.hypot(dx, dy) + 1.1 * (bruit(z * 0.03 + o, (x + y) * 0.1 + 5) - 0.5), n = 0;
     if (noeud) {
-      const t = dx * -Math.sin(na) + dy * Math.cos(na), q = Math.hypot(t, z - nz), s = dx * Math.cos(na) + dy * Math.sin(na) > 0;
-      if (s) { r += cerne * 1.7 * Math.exp(-((q / (nr * 2.1)) ** 2)); n = 1 - rampe(nr * 0.75, nr, q); if (n > 0) r = r * (1 - n) + q * 1.3 * n; }
+      const t = dx * -Math.sin(na) + dy * Math.cos(na), q = Math.hypot(t, z - nz), s = dx * Math.cos(na) + dy * Math.sin(na);
+      if (s > 0) { r += cerne * 1.7 * Math.exp(-((q / (nr * 2.1)) ** 2)); n = (1 - rampe(nr * 0.75, nr, q)) * (de ? rampe(de, de + 5, s) : 1); if (n > 0) r = r * (1 - n) + q * 1.3 * n; }
     }
     const t = r / cerne + 0.5 * bruit(r / cerne * 0.7, o), f = t - Math.floor(t), force = 0.55 + 0.6 * alea(Math.floor(t), g);
-    let e = rampe(0.35, 0.86, f) * (1 - rampe(0.93, 1, f)) * force;
+    let e = rampe(printemps, 0.86, f) * (1 - rampe(0.93, 1, f)) * force;
     const a = Math.atan2(dy, dx) * coeur;
-    const fib = bout ? bruit(x * 7 + o, y * 7) : bruit((x + y * 1.3) * 6 + o, z * 0.16), fib2 = bout ? bruit(x * 2.2, y * 2.2 + o) : bruit((x - y) * 2.3 + o, z * 0.05 + 40);
+    // Fibres : décalées d'une veine à l'autre, pour qu'aucune ligne ne se voie en travers du fil.
+    const k1 = (x + y * 1.3) * 6 + o, k2 = (x - y) * 2.3 + o, d1 = 40 * bruit(k1 * 0.37, o), d2 = 40 * bruit(k2 * 0.41, o + 9);
+    const fib = bout ? bruit(x * 7 + o, y * 7) : bruit(k1, z * 0.16 + d1), fib2 = bout ? bruit(x * 2.2, y * 2.2 + o) : bruit(k2, z * 0.05 + d2);
     e = Math.min(1, e * (bout ? 0.85 : 1));
     const l = 1 + 0.1 * (fib - 0.5) + 0.12 * (fib2 - 0.5) + 0.05 * (bruit(a * 0.05, z * 0.004 + o) - 0.5);
     const c = [0, 1, 2].map((i) => (pale[i] + (ete[i] - pale[i]) * e) * l);
