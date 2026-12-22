@@ -18,6 +18,7 @@
 //  - maj(o) à chaque image, après la caméra et avant le rendu ; apres() juste après le rendu ;
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
+import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
@@ -40,14 +41,17 @@ const IDEES = {
     [0.42, 'La bit (couronne) tourne, le core (carotte) ne tourne pas', 'Le centre reste entier et monte dans l\'inner tube (tube intérieur).'],
   ],
   roulements: [
-    ['Les rods (tiges) tournent, l\'inner tube reste immobile', 'Un tube qui tournerait casserait et userait le core (carotte).'],
+    ['Les rods (tiges) partent, l\'inner tube reste immobile', 'Un tube qui tournerait casserait et userait le core (carotte).'],
     [0.47, 'Les thrust bearings (roulements) séparent les deux', 'Leurs billes roulent entre ce qui tourne et ce qui ne tourne pas.'],
   ],
-  eau: ['L\'eau traverse la tête, puis descend entre les tubes', 'Le landing shoulder (épaulement) posé ferme le passage autour de la tête.'],
+  eau: [
+    ['Le landing shoulder (épaulement) barre la route à l\'eau', 'Posé sur sa bague, il ferme le tour de la tête.'],
+    [0.32, 'L\'eau traverse la tête, puis descend entre les tubes', 'C\'est son seul chemin vers la bit (couronne).'],
+  ],
   ecart: [
-    ['Le spindle (broche) règle l\'inner tube gap (écart)', 'À la surface : on desserre le lock nut (contre-écrou), on tourne, on resserre.'],
-    [0.3, 'Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit : la bit (couronne) chauffe. Trop grand : le core (carotte) est lavé.'],
-    [0.77, 'Roc tendre : un gap (écart) plus petit', 'Moins d\'eau touche le core (carotte) : il est moins lavé.'],
+    ['Un petit gap (écart) laisse sortir l\'eau au fond', 'Trop petit : la bit (couronne) chauffe. Trop grand : le core (carotte) est lavé.'],
+    [ECART_U[0], 'À la surface, le spindle (broche) règle le gap (écart)', 'On desserre le lock nut (contre-écrou), on tourne, on resserre.'],
+    [ECART_U[1], 'Roc tendre : un gap (écart) plus petit', 'Moins d\'eau touche le core (carotte) : il est moins lavé.'],
   ],
   verrous: [
     ['Latches (verrous) sortis : ils tiennent le tube en place', 'Un ressort les garde sortis sous le locking coupling (raccord).'],
@@ -523,8 +527,17 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         tourne(e.x0 - 0.022 * K, G.rCorps * 1.05, phase, { a, gros: 1.15 }); // le haut de la tête
         tourne(b.x1 + 0.012 * K, G.otO * 1.09, phase, { a, gros: 1.15 }); // le tube extérieur, vissé aux tiges
         immobile(b.x0 + 0.42 * (b.x1 - b.x0), G.rBouchon + 0.0004);
+        const c = etendue('butees'), w = a * entre(r.u ?? 0, 0.45, 0.55); // les billes roulent entre les deux, à mi-vitesse
+        if (c) for (const x of [c.x0, c.x1]) tourne(x + (x === c.x0 ? 0.004 : -0.004) * K, 0.34 * D, phase / 2, { a: w, n: 4, gros: 0.6 });
       }
-    } else if (plan === 'lecon2' && o.reglage) {
+    } else if (plan === 'lecon1' && r.u != null && o.enSeq) {
+      // l'eau descend autour de la tête, pousse sur l'épaulement et bute : il ferme le tour ; elle passera par le dedans
+      const e = etendue('epaulement'), w = entre(r.u, 0.02, 0.1);
+      if (e) {
+        deux(e.x0 - (0.03 + 0.05 * w) * K, 0.94 * G.sh, e.x0 - 0.003 * K, 0.94 * G.sh, EFFORT, { a: entre(w, 0.05, 0.4) * (1 - entre(r.u, 0.29, 0.34)), devant: 0.5 * D, gros: 0.8 + 0.5 * w, bute: r.u > 0.09, libre: false });
+        chocs(e.x0, 0.94 * G.sh, avanceEclat(r.u, 0.09, 0.07), { force: 0.35, a: 0.8, gros: 18 });
+      }
+    } else if (plan === 'lecon2' && o.reglage != null) {
       // la broche tourne et descend (ou remonte) : l'écart se règle
       const v = o.reglage - (precRegl ?? o.reglage);
       if (o.dt > 0) { sensRegl = Math.abs(v) > 1e-7 ? Math.sign(v) : 0; precRegl = o.reglage; }
@@ -533,6 +546,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
         tourne(s.x1 + 0.004 * K, 0.36 * D, -o.tours * TAU, { n: 2, sens: -sensRegl });
         deux(s.x1 + (sensRegl > 0 ? 0.006 : 0.05) * K, 0.62 * D, s.x1 + (sensRegl > 0 ? 0.05 : 0.006) * K, 0.62 * D, BOUGE, { devant: D });
       }
+      if (e) choc((e.x0 + e.x1) / 2, 0, 1, avanceEclat(avanceReglage(r.u ?? 0), SERRE, 0.14), { gros: 44, force: 0.5 }); // l'écrou resserré bloque la broche
     } else if (plan === 'lecon3') { bloque(r.pousse); chocVerrous(eclatVerrous(r.u ?? -1)); }
     else if (plan === 'lecon4') { porte(entre(r.u ?? 1, 0.12, 0.4)); chocs(xAppui(), 0.92 * G.sh, avanceEclat(r.u, 0.4, 0.1), { force: 0.3, a: 0.8 }); }
     else if (plan === 'plein' || plan === 'plein-verre') {
@@ -548,6 +562,12 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     } else if (plan === 'retrait') {
       const a = entre(k, 0.004, 0.012) * (1 - entre(k, 0.09, 0.097)), x = r.centre, y = (G.otI + G.otO) / 2;
       for (const dx of [-0.085, 0.045]) deux(x + (dx + 0.03) * K, y, x + (dx - 0.03) * K, y, BOUGE, { a, devant: 0.4 * D, gros: 1.1 });
+      // la broche monte avec les tiges, le tube reste : le ressort s'écrase, de plus en plus fort ; puis le tube s'appuie dans la couronne
+      const s = etendue('ressort'), w = entre(k, 0.03, COUPS.fond);
+      if (s) {
+        fleche(s.x1 + (0.03 + 0.05 * w) * K, 0, s.x1 + 0.008 * K, 0, 1, EFFORT, { a: entre(w, 0.03, 0.25) * (1 - entre(k, 0.068, 0.075)), devant: D, gros: 1 + 0.9 * w, bute: k >= COUPS.fond });
+        chocs((s.x0 + s.x1) / 2, 0.25 * D, avanceEclat(k, COUPS.fond, 0.0024), { force: 0.9, gros: 26 });
+      }
     } else if (plan === 'overshot') {
       const ov = etendue('cliquets'), l = etendue('lance');
       if (ov && l) { const j = l.x0 - ov.x1; fleche(ov.x1 + 0.004 * K, 0, ov.x1 + Math.min(0.055 * K, j - 0.004 * K), 0, 1, BOUGE, { a: entre(j / K, 0.02, 0.05), devant: D, gros: 1.3 }); }
@@ -647,7 +667,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     S.nF = S.nA = S.nE = nPlaces = secousse = 0; prVu = o.pr; echVu = o.ech;
     tourneTete = false;
     if (o.vueT) envelopper();
-    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.moment) : null;
+    const idee = actif && o.chap ? ideeA(IDEES[o.chap], o.chap === 'ecart' && o.vueT ? ECART_U[0] : o.moment) : null; // (écart, en direct : la vue « Tête » montre le réglage)
     if (actif) {
       communs.uEcran.value.copy(o.ecran);
       repereVu = o.vueT ? TT.groupe : tout; tour = o.tour;

@@ -25,6 +25,14 @@ export const COUPS = {
   bute: 0.9366, // k : poussés vers le haut, ils butent sous le raccord
   eau: 0.02, tourne: 0.32, avance: 0.44, // u du dernier chapitre : la pompe, puis la rotation, puis l'avance
 };
+/** Chapitre de l'écart (u), dans l'ordre de la vidéo Fordia (0:35, 0:45, 0:52) : l'écart au fond, puis, de ECART_U[0] à
+ *  ECART_U[1], son réglage à la surface (vue « Tête », pompe et rotation arrêtées), puis l'écart plus petit au fond. */
+export const ECART_U = [0.4, 0.74];
+/** Avance (0 à 1) dans le réglage à la surface, et moment où le contre-écrou est resserré. */
+export const avanceReglage = (u) => (u - ECART_U[0]) / (ECART_U[1] - ECART_U[0]);
+export const SERRE = 0.88;
+/** Leçon des roulements (u) : les tiges partent. */
+export const DEPART_U = 0.13;
 /** Leçon des verrous (u) : la carotte pousse le tube vers le haut deux fois, la deuxième au ralenti (0 → 1). */
 export const pousseVerrous = (u) => entre(u, 0.28, 0.36) * (1 - entre(u, 0.46, 0.5)) + entre(u, 0.62, 0.7) * (1 - entre(u, 0.88, 0.94));
 const BUTE_U = [0.326, 0.666]; // où ils butent, à chaque poussée
@@ -39,9 +47,11 @@ export const VITESSES = { r: 0.3, v: 0.12 };
 // Morceaux d'un chapitre : [de, à, durée (s), marque] ; les autres chapitres avancent à vitesse égale. Un morceau peut
 // revenir en arrière (la bille, revue plus lentement : l'image d'avant s'efface dans la nouvelle, coupe.js).
 const RYTHMES = {
+  roulements: [[0, 0.13, 1.7], [0.13, 0.45, 3.6], [0.45, 1, 5.2]],
+  ecart: [[0, 0.4, 11.6], [0.4, 0.685, 7.4], [0.685, 0.715, 1.9, 'r'], [0.715, 0.74, 1], [0.74, 1, 6.6]],
   verrous: [[0, 0.28, 2.6], [0.28, 0.5, 2.4], [0.5, 0.62, 1], [0.62, 0.88, 4, 'r'], [0.88, 1, 1.6]],
   appui: [[0, 0.3, 2], [0.3, 0.6, 3, 'r'], [0.6, 1, 3]],
-  plein: [[0.955, 0.964, 1.2], [0.964, 0.972, 2.2], [0.972, 0.988, 4.6, 'r'], [0.988, 0.9935, 2, 'r'], [0.9935, 1, 4]],
+  plein: [[0.964, 0.972, 2.6], [0.972, 0.988, 4.6, 'r'], [0.988, 0.9935, 2, 'r'], [0.9935, 1, 4]],
   leve: [[0, 0.005, 0.6], [0.005, 0.03, 3], [0.03, 0.055, 2.8], [0.055, 0.0595, 1.8, 'r'], [0.0595, 0.066, 3]],
   casse: [[0.005, 0.024, 3], [0.024, 0.056, 3.2], [0.056, 0.0655, 3, 'r'], [0.0655, 0.0695, 1.6, 'r'], [0.0695, 0.1, 3.5]],
   accroche: [[0.22, 0.325, 4.2], [0.325, 0.34, 1.2], [0.34, 0.354, 4, 'r'], [0.354, 0.36, 2.5]],
