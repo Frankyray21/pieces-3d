@@ -74,12 +74,12 @@ export function cuir({ graine = 5, cellule = 11, eraflures = 260 } = {}) {
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     const k = j * N + i, x = ((i + 5 * W[k]) / N) * c, y = ((j - 5 * W[(k + 33333) % n]) / N) * c, ix = floor(x), iy = floor(y); let d1 = 9, d2 = 9, id = 0;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = ((iy + b + c) % c) * c + ((ix + a + c) % c), dx = ix + a + px[q] - x, dy = iy + b + py[q] - y, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; id = q; } else if (d < d2) d2 = d; }
-    const s = min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 3.2), sillon = 1 - s, e = min(1, E[k]), po = max(0, min(1, 0.3 + 1.3 * F[k])), t = (0.86 + 0.09 * ph[id] + 0.1 * F[k] + 0.07 * G[k]) * (1 - 0.3 * sillon) + 0.3 * e;
-    H[k] = 0.75 * s + 0.35 * ph[id] + 0.16 * G[k] - 0.35 * e;
+    const s = min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 3.2), sillon = 1 - s, e = min(1, E[k]), po = max(0, min(1, 0.3 + 1.3 * F[k])), t = (0.88 + 0.05 * ph[id] + 0.12 * F[k] + 0.1 * G[k]) * (1 - 0.17 * sillon * (0.5 + F[k])) + 0.3 * e;
+    H[k] = (0.5 + 0.5 * F[k]) * s + 0.2 * ph[id] + 0.3 * G[k] - 0.35 * e;
     const g = 0.1 * po * (0.5 + sillon);                                        // poussière grise, surtout dans les sillons
     D[k * 4] = oct(t * (1 - g) + 0.62 * g); D[k * 4 + 1] = oct(t * (1 - g) + 0.62 * g + 0.02 * g); D[k * 4 + 2] = oct(t * (1 - g) + 0.66 * g); D[k * 4 + 3] = 255;
     O[k * 4 + 1] = oct(0.7 + 0.2 * sillon + 0.12 * F[k] + 0.15 * po + 0.1 * e); O[k * 4 + 2] = 0; O[k * 4 + 3] = 255;
   }
   const orm = texture(O);
-  return { map: texture(D, true), roughnessMap: orm, normalMap: normales(H, 0.55) };
+  return { map: texture(D, true), roughnessMap: orm, normalMap: normales(H, 0.5) };
 }

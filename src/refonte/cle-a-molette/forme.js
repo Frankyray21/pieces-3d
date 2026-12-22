@@ -118,8 +118,8 @@ export function machoire() {
 
 // ------------------------------------------------------------------ molette : filet en hélice, axe le long de Z
 export function molette() {
-  const R = D_MOLETTE / 2, n = 80, pos = [], nor = [], col = [], I = [];
-  const m = 74, z0 = -VIS.l / 2, dz = VIS.l / m, creux = 2.5;
+  const R = D_MOLETTE / 2, n = 60, pos = [], nor = [], col = [], I = [];
+  const m = 62, z0 = -VIS.l / 2, dz = VIS.l / m, creux = 2.5;
   const rayon = (a, z) => {
     let e = z / PAS - a / (2 * PI); e = abs(e - Math.round(e)) * PAS;              // 0 au milieu du filet
     const r = R - creux * lisse(1.0, 2.0, e);
