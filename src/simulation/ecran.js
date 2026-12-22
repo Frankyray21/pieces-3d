@@ -913,6 +913,7 @@ function monter(app, id, options, relancer) {
     coupe = creerCoupe(app.querySelector('.sm-sim'), {
       serie: m.carottier,
       qualite,
+      sons,
       auCollet: (quand) => {
         if (m.vues.collet) allerVue(m.vues.collet);
         if (quand === 'arrivee') majCoupe(false);
