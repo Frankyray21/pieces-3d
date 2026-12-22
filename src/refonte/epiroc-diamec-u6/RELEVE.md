@@ -19,6 +19,7 @@ Repère : X le long du forage, le trou vers −X ; Y vers le haut ; Z vers la ga
 | RHS : poutrelle 2 860 mm à 490 mm de l'axe ; axe du bras à 720 mm ; tubes à 270 et 470 mm ; préhenseurs à s = 1,99 et 2,39 m ; support de tige à s = 3,86 m | | mesurée, P13 |
 | RHS : hauteurs (tubes au niveau de l'axe, barre −80 mm, pivot −370 mm, poutrelle −500 mm) | | mesurée, P01 (vue oblique) |
 | Pupitre, commande à deux mains, pédale | | supposée (figures P05, P06 sans cote) |
+| Tracés des boyaux et des câbles, place du groupe et des deux pupitres autour du patin | | supposés (non cotés ; zones de la figure 4.1.1) |
 
 Écarts entre documents : à l'échelle du patin, la longueur hors tout de la figure 9.1 donne 4,3 m et non 3,8 m (tubes
 télescopiques, figure commune aux deux châssis). Le patin de P02/P07 (bouts en tube rond, 0,9 m) n'est pas celui de la
