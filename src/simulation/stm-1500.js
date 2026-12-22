@@ -2712,10 +2712,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
   // caisse puis poussée à sa place ; il va au tube vide, le prend et part vers la porte (→ dep) ; il le rapporte (→ vide).
   // Les instants du geste sont dans pose-table.js (P, depuis RC.arr) ; ceux d'ici gardent les durées du cycle
   Object.assign(RC, { arr: RC.bas + D_ALLER });
-  Object.assign(RC, { bascule: RC.arr + 2.2, dansY: RC.arr + 3.4 });
-  Object.assign(RC, { baisse: RC.dansY + 2.4 });
-  Object.assign(RC, { caisse: RC.baisse + 2.8, pose: RC.baisse + 4.2 });
-  Object.assign(RC, { prise: RC.pose + 2.6, dep: RC.pose + 5.6 });
+  // (7e vague c : 18,6 s au lieu de 15,6 ; dep − arr = P.fin de pose-table.js)
+  Object.assign(RC, { bascule: RC.arr + 2.5, dansY: RC.arr + 5.1 });
+  Object.assign(RC, { baisse: RC.dansY + 1.5 });
+  Object.assign(RC, { caisse: RC.baisse + 4.7, pose: RC.baisse + 7.0 });
+  Object.assign(RC, { prise: RC.pose + 2.0, dep: RC.pose + 5.0 });
   // au mât, même chemin à l'envers : bout sur la plateforme (→ vCouche), redressé (→ vDresse), il se tourne vers le tube et
   // l'appuie sur le diabolo (→ vSol), monte le bas dans l'axe (→ axe), l'enfile dans les tiges (→ enfile)
   Object.assign(RC, { vide: RC.dep + D_RETOUR });
@@ -3451,10 +3452,11 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     [RC.bas, 'Le tube contre la hanche, dos droit, il se relève : la lance descend, le bas du tube quitte le plancher. Il s\'arrête, puis il part.'],
     [T_PORTE[0], 'Il porte le tube plein sous le bras droit, contre la hanche, et passe la porte de la clôture.'],
     [RC.arr, 'Il continue jusqu\'à la table à carottes (core table), le tube toujours à la hanche.'],
-    [RC.arr + TB.f1, 'Il se tourne vers le coffre, descend la lance (spearhead) au plancher, tout doucement, puis monte le haut devant la bracket.'],
+    [RC.arr + TB.touche[1], 'Pieds fixes, le tube pivote sur sa hanche : la lance (spearhead) descend au plancher, tout doucement.'],
+    [RC.arr + TB.f1, 'Main droite dessous, il se tourne avec ses pieds, puis amène le haut du tube devant la bracket.'],
     [RC.arr + TB.va[1], 'Il enfile le haut du tube dans le creux du Y : le tube repose sur le plancher et sur la bracket.'],
     [RC.arr + TB.bord[1], 'Pieds écartés, genoux pliés, dos droit, mains sous le tube : il lève la lance avec les jambes, puis avance et la pose sur le bord de la caisse.'],
-    [RC.arr + TB.lache + 0.6, 'Cuisses contre la table, il pousse la lance en appui sur la caisse : le tube plein est posé dans la bracket, tête (backend) sur la caisse.'],
+    [RC.arr + TB.lache + 0.6, 'Cuisses contre la table, il pousse la lance en appui sur la caisse, une main sur le bord : le tube plein est dans la bracket, tête (backend) sur la caisse.'],
     [RC.dep, 'Il prend le tube vide, couché sur la caisse le long du coffre, et le ramène à la hanche.'],
     [T_PORTE[1], 'Il rapporte le tube vide sous le bras gauche, contre la hanche.'],
     [RC.vide, 'Il repasse la porte de la clôture et revient au mât.'],
