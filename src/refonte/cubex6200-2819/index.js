@@ -3,8 +3,8 @@ import base from '../cubex-mri-6200/index.js';
 import { P01 as general } from './general.js';
 import { avecPatine } from '../_patine/index.js';
 
-// En service, très poussiéreuse (photos).
-const P01 = avecPatine(general, { cle: '2819', etat: 'service', poussiere: 1 });
+// En service, très poussiéreuse (photos) ; bâti et mât : rouge sombre encore franc sur les faces debout (photos 3, 7 et 10).
+const P01 = avecPatine(general, { cle: '2819', etat: 'service', poussiere: 1, matieres: { 'bati-2819': { couleur: 0x792523 }, 'rouge-2819': { couleur: 0xa31c1e }, 'table-2819': { couleur: 0x6e342e } } });
 
 export default { ...base, P01 };
 export const refonte = { date: '2026-12-22', sources: 'Photos de la machine (13), fiche du mât Orion ; dessins MRI de 2021 pour la 6200 de type' };

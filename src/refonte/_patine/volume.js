@@ -2,7 +2,8 @@
 //   bruit()  : texture 3D de bruit (une seule pour tout le site), lue en coordonnées de la machine, donc sans couture
 //              ni reprise du même dessin d'une tôle à l'autre ;
 //   Volume   : la machine en petits cubes. R = encombrement autour du point (plis, pieds de tôle, tours de boulon),
-//              G = eau sale qui descend de ce qui dépasse (boulons, raccords, rebords).
+//              G = eau sale qui descend de quelques points (boulons, raccords, rebords), longueurs inégales ;
+//              B = à plat, proximité de ce qui se dresse à la même hauteur ; A = huile autour des raccords de boyaux.
 // Rien ici ne demande de carte graphique : tout se calcule aussi dans node.
 import * as THREE from 'three';
 
@@ -47,7 +48,7 @@ export function bruit() {
   return (BRUIT = t);
 }
 
-const CUBES = 2.2e6;   // au plus (2 octets par cube)
+const CUBES = 1.9e6;   // au plus (4 octets par cube)
 export class Volume {
   /** boite : THREE.Box3 de la machine, dans son repère. */
   constructor(boite) {
@@ -55,11 +56,11 @@ export class Volume {
     this.pas = Math.max(0.022, Math.cbrt((t.x * t.y * t.z) / CUBES));
     this.min = boite.min.clone().addScalar(-0.12);
     this.nx = Math.ceil(t.x / this.pas) + 1; this.ny = Math.ceil(t.y / this.pas) + 1; this.nz = Math.ceil(t.z / this.pas) + 1;
-    this.plein = new Uint8Array(this.nx * this.ny * this.nz);
+    this.plein = new Uint8Array(this.nx * this.ny * this.nz); this.marques = new Uint8Array(this.plein.length); this.marque = 0;
   }
   point(x, y, z) {
     const i = ((x - this.min.x) / this.pas) | 0, j = ((y - this.min.y) / this.pas) | 0, k = ((z - this.min.z) / this.pas) | 0;
-    if (i >= 0 && j >= 0 && k >= 0 && i < this.nx && j < this.ny && k < this.nz) this.plein[(k * this.ny + j) * this.nx + i] = 1;
+    if (i >= 0 && j >= 0 && k >= 0 && i < this.nx && j < this.ny && k < this.nz) { const o = (k * this.ny + j) * this.nx + i; this.plein[o] = 1; this.marques[o] |= this.marque; }
   }
   /** Triangle : semé à un point par cube environ (un petit triangle : un seul point ; rare : une fois sur quatre). */
   triangle(p, a, b, c, rare) {
@@ -79,28 +80,47 @@ export class Volume {
       if (ix) this.triangle(p, ix[q] * 3, ix[q + 1] * 3, ix[q + 2] * 3, rare); else this.triangle(p, q * 3, q * 3 + 3, q * 3 + 6, rare);
     }
   }
-  /** Texture RG : encombrement lissé, coulures. */
+  /** Texture RGBA : encombrement lissé, coulures, pied des pièces, huile. */
   texture() {
-    const { nx, ny, nz, plein } = this, nxy = nx * ny, n = plein.length, d = new Uint8Array(n * 2);
+    const { nx, ny, nz, plein, marques } = this, nxy = nx * ny, n = plein.length, d = new Uint8Array(n * 4);
     // Encombrement : moyenne sur 3 cubes dans chaque direction (sommes de 0 à 27).
     let a = plein, b = new Uint8Array(n);
     for (const pas of [1, nx, nxy]) {
       for (let i = pas; i < n - pas; i++) b[i] = a[i - pas] + a[i] + a[i + pas];
-      a = b; b = new Uint8Array(n);
+      a = b; b = pas === nxy ? null : new Uint8Array(n);
     }
-    for (let i = 0; i < n; i++) d[i * 2] = a[i] * 9;
-    // Coulures : de haut en bas, chaque cube libre sous un cube plein reçoit un filet, plus ou moins chargé, qui s'épuise.
-    const perte = Math.exp(-this.pas / 0.34);
+    // Pied des pièces : 255 dans le plein, qui s'éteint sur 0,1 m à plat ; huile : née où une pièce de métal touche un boyau.
+    const pied = new Uint8Array(n), huile = new Uint8Array(n), sources = [];
+    for (let i = 0; i < n; i++) if (plein[i]) pied[i] = 255;
+    for (let i = nxy; i < n - nxy; i++) if ((marques[i] & 4) && ((marques[i] | marques[i - 1] | marques[i + 1] | marques[i - nx] | marques[i + nx] | marques[i - nxy] | marques[i + nxy]) & 2) && (((i * 2654435761) >>> 0) & 255) < 90) sources.push(i);
+    const table = (l) => Uint8Array.from({ length: 256 }, (_, v) => v * Math.exp(-this.pas / l));
+    const balayer = (t, pas, avant, arriere) => {
+      if (avant) for (let i = pas; i < n; i++) { const v = avant[t[i - pas]]; if (v > t[i]) t[i] = v; }
+      if (arriere) for (let i = n - pas - 1; i >= 0; i--) { const v = arriere[t[i + pas]]; if (v > t[i]) t[i] = v; }
+    };
+    const tp = table(0.085);
+    for (const pas of [1, nxy]) balayer(pied, pas, tp, tp);
+    const R = Math.ceil(0.12 / this.pas), B = Math.ceil(0.3 / this.pas), pochoir = [];   // tache ronde, qui file vers le bas
+    for (let z = -R; z <= R; z++) for (let y = -B; y <= R; y++) for (let x = -R; x <= R; x++) {
+      const v = 255 * Math.exp(-this.pas * (Math.hypot(x, z) / 0.05 + (y > 0 ? y / 0.05 : -y / 0.2)));
+      if (v > 25) pochoir.push([z * nxy + y * nx + x, v]);
+    }
+    for (const i of sources) for (const [e, v] of pochoir) if (v > huile[i + e]) huile[i + e] = v;
+    for (let i = 0, o = 0; i < n; i++, o += 4) { d[o] = a[i] * 9; d[o + 2] = pied[i]; d[o + 3] = huile[i]; }
+    // Coulures : une petite pièce sur huit, un rebord sur soixante ; chacune a sa charge et sa longueur (4 cm à 0,5 m).
     for (let k = 0; k < nz; k++) for (let i = 0; i < nx; i++) {
-      let f = 0;
+      let f = 0, perte = 0;
       for (let j = ny - 1; j >= 0; j--) {
         const o = k * nxy + j * nx + i;
-        if (plein[o]) { f = ((((i * 73856093) ^ (j * 19349663) ^ (k * 83492791)) >>> 4) & 255) / 255; f = 0.65 + 0.35 * f; }
-        else { f *= perte; d[o * 2 + 1] = f * 255; }
+        if (plein[o]) {
+          let h = Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791); h = Math.imul(h ^ (h >>> 13), 1540483477); h ^= h >>> 15;
+          const libre = j > 0 && !plein[o - nx];
+          if (libre && (h & 255) < (marques[o] & 4 ? 32 : 4)) { f = 0.7 + 0.3 * (((h >>> 8) & 255) / 255); const l = ((h >>> 16) & 255) / 255; perte = Math.exp(-this.pas / (0.04 + 0.42 * l * l)); } else if (!plein[o - nx]) f = 0;
+        } else if (f > 0.02) { f *= perte; d[o * 4 + 1] = f * 255; }
       }
     }
     const t = new THREE.Data3DTexture(d, nx, ny, nz);
-    t.format = THREE.RGFormat; t.type = THREE.UnsignedByteType; t.unpackAlignment = 1;
+    t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType;
     t.magFilter = t.minFilter = THREE.LinearFilter; t.colorSpace = THREE.NoColorSpace; t.needsUpdate = true;
     return t;
   }
