@@ -77,7 +77,7 @@ function adoucir(pts, r, { tours = 60, tenue = 0.05, onde = 0.0035 } = {}) {
 }
 function tube(p, r, m, radial) {
   const c = new THREE.CatmullRomCurve3(p, false, 'centripetal');
-  return habiller(new THREE.Mesh(new THREE.TubeGeometry(c, p.length - 1, r, radial ?? (r > 0.02 ? 16 : r > 0.0125 ? 12 : 9), false), typeof m === 'string' ? caoutchouc(m) : m));
+  return habiller(new THREE.Mesh(new THREE.TubeGeometry(c, p.length - 1, r, radial ?? (r > 0.02 ? 16 : r > 0.0125 ? 12 : 8), false), typeof m === 'string' ? caoutchouc(m) : m));
 }
 /** Boyau mené par des points de passage entre deux orifices ; bouts : longueur droite à la sortie (en rayons). */
 export function mener(A, B, r, via, { sorte = 'vert', versA = null, versB = null, matR = 'zinc', droit = 7, radial, tenue, tours, onde, circuit = null } = {}) {
@@ -110,10 +110,10 @@ export function faisceau(chemin, rayons, { tour = 0.5, serre = 1.06, pas = 0.11 
   return out;
 }
 /** Gaine de protection en spirale de plastique autour d'un faisceau (photos : col de la tête, pied du mât, faisceau du châssis). */
-export function spirale(chemin, R, { pas = 0.03, radial = 14, creux = 0.1 } = {}) {
+export function spirale(chemin, R, { pas = 0.018, radial = 10, creux = 0.045 } = {}) {
   const c = new THREE.CatmullRomCurve3(chemin.map(V), false, 'centripetal'), L = c.getLength(), n = Math.round((L / pas) * 5), g = new THREE.TubeGeometry(c, n, R, radial, false), P = g.attributes.position, N = g.attributes.normal;
   for (let i = 0; i <= n; i++) for (let j = 0; j <= radial; j++) {
-    const v = i * (radial + 1) + j, f = (((i / n) * L) / pas + j / radial) % 1, h = f < 0.14 ? -creux : f > 0.86 ? -creux * 0.4 : creux * 0.25 * Math.sin(f * Math.PI), u = 1 + 0.05 * Math.sin((i / n) * L * 23 + j);
+    const v = i * (radial + 1) + j, f = (((i / n) * L) / pas + j / radial) % 1, h = f < 0.14 ? -creux : f > 0.86 ? -creux * 0.4 : creux * 0.25 * Math.sin(f * Math.PI), u = 1 + 0.1 * Math.sin((i / n) * L * 23 + j);
     P.setXYZ(v, P.getX(v) + N.getX(v) * R * h * u, P.getY(v) + N.getY(v) * R * h * u, P.getZ(v) + N.getZ(v) * R * h * u);
   }
   g.computeVertexNormals();
@@ -123,16 +123,18 @@ export function spirale(chemin, R, { pas = 0.03, radial = 14, creux = 0.1 } = {}
   return m;
 }
 /** Ruban noir enroulé autour d'un faisceau. */
-export const ruban = (chemin, R) => spirale(chemin, R, { pas: 0.022, creux: 0.05 });
+export const ruban = (chemin, R) => spirale(chemin, R, { pas: 0.02, creux: 0.03 });
+/** Écrou à six pans, chanfreins compris, en peu de facettes. */
+const six = (s, h) => S.lathe([[0, -h / 2], [s * 0.5, -h / 2], [s * 0.577, -h * 0.36], [s * 0.577, h * 0.36], [s * 0.5, h / 2], [0, h / 2]], 'zinc', { seg: 6 });
 /** Té posé sur un orifice : { objet, droit, cote } ; e : direction de la sortie de côté. */
 export function te(q0, e, r, haut = 0) {
   const g = new THREE.Group(), d = V(q0.d).normalize(), E = V(e).normalize(), poser = (o, p, dir) => { const w = new THREE.Group(); w.add(o); w.position.copy(p); w.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir); g.add(w); };
   E.addScaledVector(d, -E.dot(d)).normalize();
   // rallonge droite sous le té, quand une pièce voisine gêne la sortie de côté
   const q = { p: q0.p.clone().addScaledVector(d, haut) };
-  if (haut) poser(G(T(S.cyl(0.85 * r, haut, 'zinc', { seg: 14 }), [0, haut / 2, 0]), T(S.nut(2.35 * r, 0.8 * r, 'zinc'), [0, 0.4 * r, 0])), q0.p, d);
+  if (haut) poser(G(T(S.cyl(0.85 * r, haut, 'zinc', { seg: 14 }), [0, haut / 2, 0]), T(six(2.35 * r, 0.8 * r), [0, 0.4 * r, 0])), q0.p, d);
   const c = q.p.clone().addScaledVector(d, 2.3 * r);
-  poser(T(S.nut(2.35 * r, 0.9 * r, 'zinc'), [0, 0.45 * r, 0]), q.p, d);
+  poser(T(six(2.35 * r, 0.9 * r), [0, 0.45 * r, 0]), q.p, d);
   poser(T(S.cyl(0.85 * r, 3.5 * r, 'zinc', { seg: 14 }), [0, 1.75 * r, 0]), q.p, d);
   poser(S.cyl(1.15 * r, 1.9 * r, 'zinc', { seg: 14 }), c, d);
   poser(T(S.cyl(0.85 * r, 1.6 * r, 'zinc', { seg: 14 }), [0, 0.8 * r, 0]), c, E);
@@ -140,7 +142,7 @@ export function te(q0, e, r, haut = 0) {
 }
 /** Bouchon posé sur un orifice non utilisé. */
 export function bouchon(q, r) {
-  const g = G(T(S.nut(2.35 * r, 0.9 * r, 'zinc'), [0, 0.45 * r, 0]), T(S.cyl(0.95 * r, 0.7 * r, 'zinc', { seg: 14 }), [0, 1.2 * r, 0]), T(S.nut(1.3 * r, 0.8 * r, 'zinc'), [0, 1.9 * r, 0]));
+  const g = G(T(six(2.35 * r, 0.9 * r), [0, 0.45 * r, 0]), T(S.cyl(0.95 * r, 0.7 * r, 'zinc', { seg: 14 }), [0, 1.2 * r, 0]), T(six(1.3 * r, 0.8 * r), [0, 1.9 * r, 0]));
   g.position.copy(q.p); g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), V(q.d).normalize());
   return g;
 }
