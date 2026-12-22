@@ -208,22 +208,28 @@ const OMBRE = new MeshStandardMaterial({ color: 0x0a0909, roughness: 1, emissive
 OMBRE.name = 'black';
 
 /** Porte : tôle de 24 × 39 po ; un liseré noir sous la tôle marque le jeu avec la caisse. */
-function door(S, s) {
+function door(S, s, fermee) {
   const jx = 0.0025, x = (-s * (DW + jx)) / 2, w = DW - jx, h = L - 2 * JEU;
+  // Fond noir des jeux : à l'écran et porte fermée seulement. Ouverte, la porte n'a pas de joint (photo du coffre ouvert).
+  const noir = fermee && typeof document !== 'undefined', r = noir ? 0.03 : 0.004;
   const g = S.group(
     S.box(w, h, T / 2, ROUGE, { pos: [x, L / 2, (3 * T) / 4] }),
-    S.box(DW - 0.03, L - 0.03, T / 2, 'white', { pos: [(-s * DW) / 2, L / 2, T / 4] }),
+    S.box(w - r, h - r, T / 2, 'white', { pos: [x, L / 2, T / 4] }),
   );
-  for (const y of [0.0075, L - 0.0075]) g.add(S.box(DW - 0.002, 0.0145, 0.0011, OMBRE, { pos: [(-s * DW) / 2, y, 0.0009] }));
-  g.add(S.box(0.0145, L - 0.03, 0.0011, OMBRE, { pos: [-s * 0.0078, L / 2, 0.0009] }));
+  if (noir) {
+    for (const y of [0.0075, L - 0.0075]) g.add(S.box(DW - 0.002, 0.0145, 0.0011, OMBRE, { pos: [(-s * DW) / 2, y, 0.0009] }));
+    g.add(S.box(0.0145, L - 0.03, 0.0011, OMBRE, { pos: [-s * 0.0078, L / 2, 0.0009] }));
+  }
   // Couvre-joint : plat de 1 1/4 × 1/4 po soudé au bord de la porte droite, sur toute la hauteur, qui recouvre
   // l'autre porte (visible sur la photo du coffre fermé ; épaisseur supposée, sous la barre de verrouillage).
   if (s > 0) {
     const xc = -W / 2 + 0.125 * IN, l = L - 0.012, zc = T + 0.12 * IN;
     g.add(S.box(1.25 * IN, l, 0.24 * IN, ROUGE, { pos: [xc, L / 2, zc], r: 0.002 }));
     // Bord libre : ombre du jeu sur la porte gauche ; bord soudé : cordon par bouts de 3 po.
-    g.add(S.box(0.0045, l, 0.0012, OMBRE, { pos: [xc - 0.625 * IN - 0.0012, L / 2, T + 0.0004] }));
-    for (const y of [0.0075, L - 0.0075]) g.add(S.box(0.05, 0.0145, 0.0011, OMBRE, { pos: [-W / 2, y, 0.0007] }));
+    if (noir) {
+      g.add(S.box(0.0045, l, 0.0012, OMBRE, { pos: [xc - 0.625 * IN - 0.0012, L / 2, T + 0.0004] }));
+      for (const y of [0.0075, L - 0.0075]) g.add(S.box(0.05, 0.0145, 0.0011, OMBRE, { pos: [-W / 2, y, 0.0007] }));
+    }
     for (let k = 0; k < 6; k++) { const y0 = 0.05 + (k * (l - 0.17)) / 5; g.add(S.weld([[xc + 0.625 * IN + 0.0012, y0, T + 0.0012], [xc + 0.625 * IN + 0.0012, y0 + 3 * IN, T + 0.0012]], 0.006, ROUGE)); }
   }
   return g;
@@ -535,7 +541,7 @@ export function build(api, open, extras) {
   for (const s of [-1, 1]) {
     const a = open[s < 0 ? 0 : 1];
     const dx = s * (0.3 + 0.3 * Math.sin(a));
-    put('6', onDoor(door(S, s), s, a), out(0.7, dx));
+    put('6', onDoor(door(S, s, !a), s, a), out(0.7, dx));
     put('13', onDoor(handle(S, s), s, a), out(1.0, dx));
     for (const y of [5 * IN, L - 5 * IN]) put('11', onDoor(hinge(S, s, y, a), s, 0), [s * 0.8, 0, 0]);
   }
