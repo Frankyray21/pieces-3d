@@ -8,6 +8,7 @@ import { PORTS } from '../cubex-mri-5200/moteur.js';
 import { PM } from '../cubex-mri-5200/tete.js';
 import { withFinish, mat } from '../../viewer/materials.js';
 import { prise, prisePosee } from '../_commun/raccords.js';
+import { chromer } from './chrome.js';
 
 const mats = new Map();
 function teinte(nom, color, fin = 'paintDark', o = {}) {
@@ -17,6 +18,7 @@ function teinte(nom, color, fin = 'paintDark', o = {}) {
 export const C = {
   get air() { return teinte('boyauAirGris', 0x8f8f88, 'rubber', { roughness: 0.7, clearcoat: 0.1 }); },
   get spirale() { return teinte('gaineSpirale', 0x26282a, 'plastic', { roughness: 0.68, clearcoat: 0 }); },
+  get boyauMat() { return teinte('boyau-mat-6200', 0x3a3b3c, 'rubber', { roughness: 0.82, clearcoat: 0 }); },
   get jaune() { return teinte('tigeJaune', 0xd6ab16, 'paint'); },
 };
 /** Change la matière des maillages d'après son nom. */
@@ -71,7 +73,7 @@ export function mat6200(api) {
   g.traverse((q) => { if (q.userData.assemblyId === 'F15') fermer(q); });
   const b = fondre(berceau()); b.position.set(-MAT.x, MAT.monte - MAT.y, 0); g.add(b);
   g.position.set(MAT.x, MAT.y - MAT.monte, 0);
-  return g;
+  return chromer(g);
 }
 /** Berceau : tôle de 1 po boulonnée aux platines des quatre patins de la glissière, bride ronde de la table du mât, voiles. */
 export function berceau() {

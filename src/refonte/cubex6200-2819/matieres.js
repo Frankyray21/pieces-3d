@@ -20,16 +20,19 @@ export const C = {
   get tole() { return peinture('tole-usee-2819', 'redRust', 0x9a8a86, R(0.4, 9), { roughness: 0.6, clearcoat: 0 }); },
   get canard() { return peinture('bleu-vert-2819', 'redRust', 0x2f6c74, R(0.35, 8), { roughness: 0.6, clearcoat: 0.1 }); },
   get acierB() { return peinture('acier-brun-2819', 'castIron', 0x6b5f54); },
-  // Embouts et boulons clairs (photos 4 et 5), couronne du pivot en fonte, tige mouillée et luisante (photo 1)
+  // Embouts et boulons clairs (photos 4 et 5), couronne du pivot en fonte ; la tige a son image à elle (orion.js)
   get embout() { return peinture('embout-2819', 'zinc', 0xb0aba0, null, { roughness: 0.4 }); },
   get boulon() { return peinture('boulon-2819', 'zinc', 0x9a958a, null, { roughness: 0.45 }); },
   get fonte() { return peinture('fonte-2819', 'castIron', 0x55585a); },
-  get tige() { return peinture('tige-2819', 'chrome', 0x4e3523, null, { metalness: 0.6, roughness: 0.27 }); },
+  get soudure() { return peinture('soudure-2819', 'redRust', 0xb07d72, R(0.25, 6), { roughness: 0.5, clearcoat: 0 }); },
   get boyau() { return peinture('boyau-noir-2819', 'hose', 0x343433, null, { roughness: 0.72, clearcoat: 0.08 }); },
   get boyauP() { return peinture('boyau-poudreux-2819', 'hose', 0x5d5b57, null, { roughness: 0.85, clearcoat: 0 }); },
   get boyauB() { return peinture('boyau-blanc-2819', 'hose', 0xc4bda8, null, { roughness: 0.8, clearcoat: 0 }); },
-  get boyauG() { return peinture('boyau-gris-2819', 'hose', 0x8d9294, null, { roughness: 0.8, clearcoat: 0 }); },
-  get cable() { return peinture('cable-gris-2819', 'plastic', 0x74787a, null, { roughness: 0.75 }); },
+  // Nappe du distributeur (photos 4 à 6) : caoutchouc neuf, tresse d'acier apparente, gris clair passé
+  get boyauN() { return peinture('boyau-neuf-2819', 'hose', 0x1f2021, null, { roughness: 0.5, clearcoat: 0.25 }); },
+  get tresse() { return peinture('tresse-2819', 'zinc', 0x8a8c8b, null, { roughness: 0.5, metalness: 0.65 }); },
+  get boyauG() { return peinture('boyau-gris-2819', 'hose', 0x6a6c69, null, { roughness: 0.8, clearcoat: 0 }); },
+  get cable() { return peinture('cable-gris-2819', 'plastic', 0x6b6d6b, null, { roughness: 0.75 }); },
   get cableN() { return peinture('cable-noir-2819', 'plastic', 0x2d2d2c, null, { roughness: 0.75 }); },
 };
 /** Un morceau : repère de la liste, objet, déplacement en vue éclatée, options d'api.part. */

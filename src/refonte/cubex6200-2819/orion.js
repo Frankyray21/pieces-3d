@@ -24,15 +24,18 @@ function bati() {
   for (const s of CU) {
     // Âme pleine (photo 8), ailes larges coupées en biseau en haut, joue extérieure qui ferme le caisson, épaule en tôle.
     g.add(tz([[XR + 0.02, 0.02], [XV - 0.02, 0.02], [XV - 0.02, H - 0.03], [XR + 0.02, H - 0.03]], 0.019, m, { z: s * ZA, trous: [...[0.95, 1.95, 2.95].map((y) => [-0.066, y, 0.032]), conge(JOUR, 0.02).reverse()] }));
-    for (const x of [XR + 0.012, XV - 0.012]) g.add(tx([[s * (ZA - 0.012), 0.02], [s * ZE, 0.02], [s * ZE, H - EP], [s * 0.292, H - 0.03], [s * (ZA - 0.012), H - 0.03]], 0.024, m, { x }));
-    g.add(tx([[s * ZE, H - EP], [s * 0.292, H - 0.024], [s * 0.274, H - 0.024], [s * (ZE - 0.016), H - EP - 0.01]], XV - XR - 0.004, m, { x: (XV + XR) / 2 }), soud([[XR - 0.001, H - EP, s * ZE], [XR - 0.001, H - 0.03, s * 0.293]], 0.006, m));
+    for (const x of [XR + 0.012, XV - 0.012]) g.add(tx([[s * (ZA - 0.012), 0.02], [s * ZE, 0.02], [s * ZE, H - EP], [s * 0.292, H - 0.03], [s * (ZA - 0.012), H - 0.03]], 0.024, m, { x, bevel: 0.0035 }));
+    // Cordons continus entre la joue et les ailes, devant et derrière ; reprise sur chaque diaphragme
+    for (const [y0, y1] of [[0.86, 1.24], [1.51, 1.94], [2.21, 2.69], [2.96, 3.29]]) g.add(soud([[XV - 0.022, y0, s * 0.3815], [XV - 0.022, y1, s * 0.3815]], 0.0085, C.soudure));
+    for (const y of [3.52, YTC, 4.15]) g.add(soud([[XR + 0.03, y + 0.009, s * 0.377], [XV - 0.03, y + 0.009, s * 0.377]], 0.0095, C.soudure));
+    g.add(tx([[s * ZE, H - EP], [s * 0.292, H - 0.024], [s * 0.274, H - 0.024], [s * (ZE - 0.016), H - EP - 0.01]], XV - XR - 0.004, m, { x: (XV + XR) / 2 }), soud([[XR - 0.001, H - EP, s * ZE], [XR - 0.001, H - 0.03, s * 0.293]], 0.0095, C.soudure));
     g.add(bloc(XR + 0.02, XV - 0.02, 0.45, 3.3, s * 0.366, s * 0.38, m, 0.003));
     for (const y of [0.45, 3.3]) g.add(bloc(XR + 0.02, XV - 0.02, y - 0.008, y + 0.008, s * ZA, s * 0.386, m));
     for (const y of [3.52, YTC, 4.15]) g.add(bloc(XR + 0.02, XV - 0.02, y - 0.007, y + 0.007, s * ZA, s * 0.38, m));
-    for (const [y0, y1] of [[0.55, 0.85], [1.25, 1.5], [1.95, 2.2], [2.7, 2.95]]) g.add(soud([[XV - 0.022, y0, s * 0.3815], [XV - 0.022, y1, s * 0.3815]], 0.007, m), soud([[XR + 0.026, y0, s * 0.3815], [XR + 0.026, y1, s * 0.3815]], 0.007, m));
+    for (const [y0, y1] of [[0.55, 0.85], [1.25, 1.5], [1.95, 2.2], [2.7, 2.95]]) g.add(soud([[XV - 0.022, y0, s * 0.3815], [XV - 0.022, y1, s * 0.3815]], 0.011, C.soudure), soud([[XR + 0.026, y0, s * 0.3815], [XR + 0.026, y1, s * 0.3815]], 0.011, C.soudure));
     // Platines boulonnées sur la joue
     for (const y of [0.78, 2.32]) g.add(bloc(-0.15, 0.02, y - 0.09, y + 0.09, s * 0.38, s * 0.39, m, 0.003), vis(CU.flatMap((a) => CU.map((b) => [-0.065 + a * 0.06, y + b * 0.065, s * 0.39])), 0.0127, { axis: s > 0 ? 'z' : '-z', m: C.boulon }));
-    for (const x of [XR - 0.001, XV + 0.001]) g.add(soud([[x, H - 0.51, s * 0.266], [x, H - 0.255, s * 0.139]], 0.006, m));
+    for (const x of [XR - 0.001, XV + 0.001]) g.add(soud([[x, H - 0.51, s * 0.266], [x, H - 0.255, s * 0.139]], 0.0095, C.soudure));
     // Manille de levage au coin arrière
     g.add(tz(conge([[XR - 0.07, H - 0.5, 0.03], [XR + 0.004, H - 0.52], [XR + 0.004, H - 0.34], [XR - 0.07, H - 0.4, 0.03]]), 0.02, m, { z: s * 0.35, trous: [[XR - 0.04, H - 0.445, 0.013]] }));
     g.add(T(G(T(S.torus(0.04, 0.009, C.acierB, { axis: 'z' }), [0, -0.045, 0]), T(S.cyl(0.011, 0.075, C.acierB, { axis: 'z', seg: 14 }), [0, 0, 0]), T(S.nut(0.024, 0.014, C.boulon, { axis: 'z' }), [0, 0, 0.04])), [XR - 0.04, H - 0.445, s * 0.35], [0, 0, s * 0.1]));
@@ -47,7 +50,7 @@ function bati() {
   // Traverses arrière en tube
   for (const [y0, y1] of [[0.5, 0.68], [1.98, 2.12], [3.12, 3.3]]) {
     g.add(bloc(XR + 0.026, XR + 0.14, y0, y1, -0.282, 0.282, m, 0.012));
-    for (const s of CU) g.add(soud([[XR + 0.03, y0, s * 0.277], [XR + 0.136, y0, s * 0.277]], 0.008, m), soud([[XR + 0.142, y0 + 0.01, s * 0.277], [XR + 0.142, y1 - 0.01, s * 0.277]], 0.008, m));
+    for (const s of CU) g.add(soud([[XR + 0.03, y0, s * 0.277], [XR + 0.136, y0, s * 0.277]], 0.013, C.soudure), soud([[XR + 0.142, y0 + 0.01, s * 0.277], [XR + 0.142, y1 - 0.01, s * 0.277]], 0.013, C.soudure));
   }
   return g;
 }
@@ -81,7 +84,7 @@ function chariot() {
     g.add(ty([[XV + 0.004, s * 0.366], [XV + 0.038, s * 0.366], [XV + 0.07, s * 0.334], [XV + 0.07, s * 0.276], [xp - 0.015, s * 0.276], [xp - 0.015, s * 0.416], [XV + 0.004, s * 0.416]], y1 - y0 - 0.02, C.beige, { y: YC }));
     for (const y of [y0 - 0.004, y1 + 0.004]) g.add(bloc(XV + 0.075, xp + 0.012, y - 0.004, y + 0.004, s * 0.27, s * 0.435, m), bloc(0.04, XV + 0.075, y - 0.004, y + 0.004, s * 0.396, s * 0.435, m), vis([[xp - 0.02, 0.3], [xp - 0.02, 0.41], [0.06, 0.415]].map(([x, z]) => [x, y + (y > YC ? 0.004 : -0.004), s * z]), 0.0127, { axis: y > YC ? 'y' : '-y' }));
     for (const y of [YC + 0.24, YC - 0.24]) g.add(tuyau([[0.13, y - 0.13, s * 0.436], [0.13, y - 0.13, s * 0.51], [0.13, y + 0.13, s * 0.51], [0.13, y + 0.13, s * 0.436]], 0.0075, m, { rc: 0.035, radial: 10 }));
-    g.add(soud([[xp - 0.017, y0 + 0.02, s * 0.441], [xp - 0.017, y1 - 0.02, s * 0.441]], 0.007, m));
+    g.add(soud([[xp - 0.017, y0 + 0.02, s * 0.441], [xp - 0.017, y1 - 0.02, s * 0.441]], 0.011, C.soudure));
   }
   // Molettes crantées et leurs vis de réglage (photo 1, coin haut)
   for (const [z, y] of mol) {
@@ -153,7 +156,7 @@ function tables() {
   const contour = conge([[-0.235, -0.42], [0.66, -0.42, 0.03], [0.8, -0.34, 0.03], [0.8, 0.27, 0.03], [0.62, 0.38, 0.03], [-0.235, 0.38]]);
   g.add(ty(contour, 0.03, m, { y: DESSUS - 0.015, trous: [[X, 0, 0.085, 36]], bevel: 0.002 }));
   for (const z of [-0.31, -0.15, 0.08, 0.24]) g.add(tx([[z - 0.032, 0.36], [z + 0.032, 0.36], [z + 0.032, 0.295], [z - 0.032, 0.295]], 0.016, m, { x: 0.788, trous: [[z, 0.322, 0.0115]] }));
-  g.add(soud([[0.802, DESSUS - 0.028, -0.3], [0.802, DESSUS - 0.028, 0.24]], 0.006, m));
+  g.add(soud([[0.802, DESSUS - 0.028, -0.3], [0.802, DESSUS - 0.028, 0.24]], 0.0095, C.soudure));
   // Centreur fixe : bague usée, bride à quatre boulons
   g.add(T(S.ring(0.125, 0.067, 0.03, m, { seg: 44 }), [X, DESSUS + 0.014, 0]), T(S.ring(0.097, 0.064, 0.05, C.patine, { seg: 44 }), [X, DESSUS + 0.045, 0]), vis([45, 135, 225, 315].map((a) => [X + 0.111 * Math.cos(rad(a)), DESSUS + 0.03, 0.111 * Math.sin(rad(a))]), 0.0143, { m: C.boulon }));
   // Étrier courbe du mors, de la tige vers la droite, et son pivot debout devant la tige
@@ -200,7 +203,7 @@ function appui() {
 }
 /** Plaque de jonction des boyaux, flanc gauche du mât : traversées de cloison (z négatif). */
 /** Orifices du flanc gauche : [x, y, rayon du boyau], trois grosseurs (photos 1, 8 et 11). */
-export const DOS = [[-0.17, 2.34, 0.0195], [-0.105, 2.3, 0.0155], [-0.05, 2.36, 0.0115], [0.0, 2.3, 0.0155], [-0.12, 2.39, 0.0155]];
+export const DOS = [[-0.175, 2.335, 0.0225], [-0.105, 2.295, 0.0155], [-0.045, 2.36, 0.0125], [0.01, 2.3, 0.0175], [-0.115, 2.4, 0.0195]];
 const YJ = 1.62, JX = [-0.1, -0.035, 0.03];
 function jonction() {
   const m = C.bati, g = G(bloc(-0.16, 0.09, YJ - 0.09, YJ + 0.09, -0.392, -0.38, m, 0.003), bloc(-0.15, 0.08, YJ - 0.007, YJ + 0.007, -0.58, -0.39, m, 0.003), tx([[-0.392, YJ - 0.006], [-0.55, YJ - 0.006], [-0.392, YJ - 0.09]], 0.01, m, { x: -0.148 }), tx([[-0.392, YJ - 0.006], [-0.55, YJ - 0.006], [-0.392, YJ - 0.09]], 0.01, m, { x: 0.078 }));
@@ -219,7 +222,7 @@ function extension(montee) {
     g.add(vis([-0.4, -0.24, -0.08, 0.08, 0.24, 0.4].map((d) => [XR + 0.05, y + d, s * 0.424]), 0.0159, { axis: 'x', m: C.boulon }));
   }
   // Boîtier sur son poteau, au dos du mât, un peu à droite (photos 6, 8, 10 et 12) : contenu non visible
-  g.add(bloc(x0 - 0.15, x0 + 0.004, y + 0.3, y + 0.63, 0.06, 0.2, m, 0.006), T(S.box(0.25, 0.07, 0.34, m, { r: 0.008 }), [x0 - 0.1, y + 0.665, 0.13], [0, 0, 0.12]), T(S.box(0.262, 0.012, 0.352, C.tole, { r: 0.003 }), [x0 - 0.105, y + 0.705, 0.13], [0, 0, 0.12]), vis([0.36, 0.44].flatMap((d) => [[x0 - 0.151, y + d, 0.09], [x0 - 0.151, y + d, 0.17]]), 0.0127, { axis: '-x', m: C.boulon }), soud([[x0 - 0.004, y + 0.31, 0.057], [x0 - 0.004, y + 0.455, 0.057]], 0.006, m));
+  g.add(bloc(x0 - 0.15, x0 + 0.004, y + 0.3, y + 0.63, 0.06, 0.2, m, 0.006), T(S.box(0.25, 0.07, 0.34, m, { r: 0.008 }), [x0 - 0.1, y + 0.665, 0.13], [0, 0, 0.12]), T(S.box(0.262, 0.012, 0.352, C.tole, { r: 0.003 }), [x0 - 0.105, y + 0.705, 0.13], [0, 0, 0.12]), vis([0.36, 0.44].flatMap((d) => [[x0 - 0.151, y + d, 0.09], [x0 - 0.151, y + d, 0.17]]), 0.0127, { axis: '-x', m: C.boulon }), soud([[x0 - 0.004, y + 0.31, 0.057], [x0 - 0.004, y + 0.455, 0.057]], 0.0095, C.soudure));
   const xe = x0 - 0.005, ze = 0.505, bas = 0.15, haut = y + 0.36;
   g.add(bloc(xe - 0.02, xe + 0.02, haut - 0.05, haut + 0.05, 0.44, ze + 0.03, m, 0.006), bloc(xe - 0.02, xe + 0.02, bas - 0.05, bas + 0.05, 0.33, ze + 0.03, C.table, 0.006));
   g.add(cyl(xe, bas + 0.32, haut - 0.03, ze, 0.041, C.fut, 32), cyl(xe, bas + 0.04, bas + 0.33, ze, 0.021, 'chrome', 24), T(S.cyl(0.015, 0.09, 'zinc', { axis: 'x', seg: 18 }), [xe, haut, ze]), T(S.cyl(0.015, 0.09, 'zinc', { axis: 'x', seg: 18 }), [xe, bas, ze]), T(S.ring(0.03, 0.014, 0.036, C.fut, { axis: 'x' }), [xe - 0.035, haut, ze]), T(S.ring(0.03, 0.014, 0.036, C.acierB, { axis: 'x' }), [xe - 0.035, bas, ze]));
@@ -254,17 +257,37 @@ export function matOrion(api, { incl = MAT.incl, montee = MONTEE } = {}) {
   const p = V([0, H * 0.75, -0.4]).applyMatrix4(poseMat(incl, montee));
   return [piece('F14', G(g), [1.3, 0, 0], { labelAt: p.toArray() })];
 }
+/** Acier rouillé et mouillé : rayures longues, inégales, coulées sombres, rouille avivée par plaques (photo 1). Image calculée. */
+let ROUILLE = null;
+function acierMouille() {
+  if (ROUILLE) return ROUILLE;
+  const W = 192, H1 = 1024, c = new Uint8Array(W * H1 * 4), q = new Uint8Array(W * H1 * 4);
+  const h = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }, l = (t) => t * t * (3 - 2 * t);
+  const b = (u, v, nu, nv, k) => { const x = u * nu, y = v * nv, i = Math.floor(x), j = Math.floor(y), a = l(x - i), e = l(y - j), g = (m) => ((m % nu) + nu) % nu; return (h(g(i), j, k) * (1 - a) + h(g(i + 1), j, k) * a) * (1 - e) + (h(g(i), j + 1, k) * (1 - a) + h(g(i + 1), j + 1, k) * a) * e; };
+  const mix = (a, d, t) => a.map((x, i) => x + (d[i] - x) * t), lim = (t) => Math.max(0, Math.min(1, t));
+  for (let y = 0; y < H1; y++) for (let x = 0; x < W; x++) {
+    const v = y / H1, u = (x / W + 0.05 * (b(0.3, v, 1, 5, 9) - 0.5) + 1) % 1, i = 4 * (y * W + x);
+    const large = b(u, v, 5, 7, 1), fil = 0.5 * b(u, v, 34, 9, 2) + 0.3 * b(u, v, 70, 22, 3) + 0.2 * b(u, v, 96, 90, 4), coule = lim((b(u, v, 9, 3, 5) - 0.56) * 5), nu = lim((b(u, v, 26, 6, 6) * 0.6 + b(u, v, 80, 40, 7) * 0.4 - 0.62) * 7);
+    let t = mix([70, 44, 27], [128, 80, 44], lim(large * 0.75 + fil * 0.6 - 0.2)); t = mix(t, [44, 29, 20], coule * 0.75); t = mix(t, [146, 128, 110], nu * 0.6);
+    const g = 0.86 + 0.28 * b(u, v, 120, 300, 8);
+    c[i] = Math.min(255, t[0] * g); c[i + 1] = Math.min(255, t[1] * g); c[i + 2] = Math.min(255, t[2] * g); c[i + 3] = 255;
+    q[i] = 255; q[i + 1] = 255 * lim(0.2 + 0.42 * fil * (1 - coule * 0.7) + 0.1 * large - 0.1 * nu); q[i + 2] = 255 * lim(0.35 + 0.5 * nu); q[i + 3] = 255;
+  }
+  const tex = (d, srgb) => { const o = new THREE.DataTexture(d, W, H1); if (srgb) o.colorSpace = THREE.SRGBColorSpace; o.wrapS = THREE.RepeatWrapping; o.wrapT = THREE.RepeatWrapping; o.magFilter = THREE.LinearFilter; o.minFilter = THREE.LinearMipmapLinearFilter; o.generateMipmaps = true; o.anisotropy = 4; o.needsUpdate = true; return o; };
+  const f = tex(q); ROUILLE = new THREE.MeshStandardMaterial({ map: tex(c, true), roughnessMap: f, metalnessMap: f, metalness: 1, roughness: 1 }); ROUILLE.name = 'acier-mouille-2819';
+  return ROUILLE;
+}
 /** 13 : tige de forage, de la tête jusque dans le trou ; joints tous les 6 pi, brune et mouillée. */
 export function tige(api, { incl = MAT.incl, montee = MONTEE, fond = 0.15 } = {}) {
-  const m = C.tige, g = G(), haut = BAS_TETE, r = 0.057, bas = -(montee - SOL) - fond, L = 1.829;
-  for (let y = haut; y > bas; y -= L) {
+  const m = acierMouille(), g = G(), haut = BAS_TETE, r = 0.057, bas = -(montee - SOL) - fond, L = 1.829;
+  const tube = (y0, y1, R, k) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(R, R, y1 - y0, 44, 1, true), m), uv = o.geometry.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) + k * 0.37, (uv.getY(i) * (y1 - y0)) / 1.9 + k * 0.29); return T(G(o), [AXE, (y0 + y1) / 2, 0]); };
+  for (let y = haut, k = 0; y > bas; y -= L, k++) {
     const b = Math.max(bas, y - L);
-    // Fines stries annulaires sur toute la longueur (photo 1)
-    const st = []; for (let q = b + 0.02, k = 0; q < y - 0.15; q += 0.009, k++) st.push([r - (k % 2 ? 0.0004 + 0.0002 * Math.sin(k * 1.7) : 0), q]);
-    g.add(tourne([[0, b], [r - 0.004, b], [r, b + 0.004], ...st, [r, y - 0.135], [r + 0.0025, y - 0.13], [r + 0.0025, y - 0.03], [r - 0.002, y - 0.026], [r - 0.002, y]], m, 'y', [AXE, 0, 0], 32));
-    g.add(cyl(AXE, y - 0.105, y - 0.045, 0, r + 0.0032, C.acierB, 32));
+    // Corps droit et lisse ; manchon du joint à peine plus gros, épaulements et gorge
+    g.add(tube(b + 0.003, y - 0.135, r, k), tube(y - 0.13, y - 0.03, r + 0.0025, k + 3));
+    g.add(tourne([[0, b], [r - 0.003, b], [r, b + 0.0032]], C.acierB, 'y', [AXE, 0, 0], 44), tourne([[r - 0.0002, y - 0.1355], [r + 0.0025, y - 0.1295]], C.acierB, 'y', [AXE, 0, 0], 44), tourne([[r + 0.0025, y - 0.0305], [r - 0.002, y - 0.026], [r - 0.002, y]], C.acierB, 'y', [AXE, 0, 0], 44));
   }
-  const o = user(fondre(g), { haut: 2, graisse: 0.5 });   // mouillée : sans poussière jusque dans le trou
+  const o = user(g, { haut: 2, graisse: 0.5 });   // mouillée : sans poussière jusque dans le trou
   o.userData.patine = { gras: 0, boue: 0 };
   const h = G(o); poseMat(incl, montee).decompose(h.position, h.quaternion, h.scale);
   return [piece('13', G(h), [2.1, 0, 0])];
