@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { createServer } from 'vite';
 
 const RACINE = join(import.meta.dirname, '..');
+globalThis.location ??= { search: '', hash: '', href: 'http://localhost/' }; // lu par src/data/refonte.js, absent de Node
 const vite = await createServer({
   root: RACINE, configFile: false, appType: 'custom', logLevel: 'error', cacheDir: join(tmpdir(), 'pieces-3d-check-recherche'),
   server: { middlewareMode: true, hmr: false, ws: false, watch: null }, optimizeDeps: { noDiscovery: true, include: [] },
