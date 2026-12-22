@@ -46,7 +46,7 @@ export function emerillon(api, { ensemble = false } = {}) {
     api.part('22', S.at(visH(0.0095, 0.0445), [x, Y(783) + 0.0024, z]), [0, 0.38, 0], { noLabel: i > 0 });
   });
   // 3 grand tube : carré de 80 mm à angles abattus, alésé, entrée d'air de 2 po
-  const c = R(719), ch = 0.0115, carre = [[-c, -c + ch], [-c + ch, -c], [c - ch, -c], [c, -c + ch], [c, c - ch], [c - ch, c], [-c + ch, c], [-c, c - ch]].map(([x, z]) => [x, z]);
+  const c = R(719), ch = 0.009, carre = [[-c, -c + ch], [-c + ch, -c], [c - ch, -c], [c, -c + ch], [c, c - ch], [c - ch, c], [-c + ch, c], [-c, c - ch]].map(([x, z]) => [x, z]);
   const rt = 0.0293, t3 = [];
   const yh = Y(418), yb = Y(765);
   {
@@ -56,7 +56,7 @@ export function emerillon(api, { ensemble = false } = {}) {
     t3.push(B(637, 684, 446, 418, F, 40), S.at(bague(rt + 0.002, rt, 0, 0.028, 'steel', 'x', [0, 0, 0], 36), [c - 0.0285, Y(558), 0]));
     if (!e) t3.push(T([[684, 1146], [709, 1146], [713, 1140], [713, 766], [684, 766], [684, 1146]], 'steel', 56));
   }
-  t3.push(surAxe(G(S.lathe([[rt, 0.0003], [rt * 1.13, 0.0003], [rt * 1.1, 0.0016], [rt, 0.0016]], 'steel', { seg: 36 }), S.cyl(rt * 0.985, 0.0006, 'black', { seg: 36, pos: [0, e ? -0.02 : -0.034, 0] })), [c, Y(558), 0], [1, 0, 0]));
+  t3.push(surAxe(G(S.lathe([[rt, 0.0003], [rt * 1.05, 0.0003], [rt * 1.04, 0.0009], [rt, 0.0009]], 'steel', { seg: 36 }), S.cyl(rt * 0.985, 0.0006, 'black', { seg: 36, pos: [0, e ? -0.02 : -0.034, 0] })), [c, Y(558), 0], [1, 0, 0]));
   api.part('3', fondre(t3), [0, 0.42, 0]);
   // 5 petit tube, 23 écrou, 26 rondelle-frein
   api.part('5', e ? T([[569, 418], [569, 345], [574, 342], [602, 342]], 'steel', 24) : T([[616, 1323], [630, 1323], [632, 1320], [632, 1145], [635, 1140], [635, 440], [634, 415], [634, 346], [630, 342], [621, 351], [621, 390], [616, 392], [616, 1323]], 'steel', 32), [0, 0.8, 0]);
