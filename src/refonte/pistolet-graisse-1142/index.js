@@ -1,0 +1,273 @@
+// Pistolet à graisse à levier Lincoln 1142 : refait à neuf par Opus 5.6 d'après la photo du produit (P01), les cotes de
+// la page P02 et la fiche. Voir RELEVE.md. P01 : le pistolet vide, comme sur la photo ; P02 : levier animé.
+//
+// Repère, en millimètres : x le long de l'axe du corps, vers la tête (0 au bout avant du corps) ; y vers le levier.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { creaseNormals } from '../../viewer/shapes.js';
+import { MM, TAU, borne, doux, mel, teinte, fbm, bruit, conges, tour, hexa, cuire, unie } from '../_graisse/outils.js';
+import { lisse, cylindre, nervure, couler } from '../_graisse/fonte.js';
+
+const RAD = Math.PI / 180;
+// ------------------------------------------------------------------ cotes (mm ; page P02 et fiche)
+const CORPS = { r: 28.5, tole: 0.8, x0: -278, gorges: [-258, -252, -140, -134] };
+const CAP = { r: 30.5, x0: -296, x1: -272 };
+const TIGE = { r: 4.75, xT: -326, long: 60, rT: 6.5 };
+const COLLET = { r: 34, x0: -22, x1: 6 };
+const A = [52, 62], C = [58, 14], INCL = 4 * RAD;                 // axes du levier et de la biellette, pente du levier
+const LEV = { long: 316, l: 23, haut: 10.5, bas: -16.5, t: 2, r: 9.5, B: [36, -9] }; // repère du levier : u vers la poignée, v vers le dessus
+const PISTON = { r: 4.75, course: 15.9 };
+const SORTIE = { x: 50, y: -12 };
+const RALLONGE = [[42, -12], [57, -12], [140, -10, 26], [186.7, -19.6]];
+
+const G = (...o) => { const g = new THREE.Group(); g.add(...o.flat()); return g; };
+const sX = (o) => { o.rotation.z = -Math.PI / 2; return o; }; // pièce tournée autour de Y → axe X
+const pres = (v, c, l) => borne(1 - Math.abs(v - c) / l);
+
+// ------------------------------------------------------------------ cinématique
+const uv = (u, v) => { const c = Math.cos(INCL), s = Math.sin(INCL); return [A[0] - u * c + v * s, A[1] + u * s + v * c]; };
+const B0 = uv(...LEV.B), Lb = Math.hypot(A[0] - C[0], A[1] - C[1]);
+/** Levier tourné de th (rad, négatif : poignée levée). Le piston reste sur la verticale de B, la biellette garde sa longueur. */
+function etat(th) {
+  const dx = A[0] - B0[0], dy = A[1] - B0[1], c = Math.cos(th), s = Math.sin(th), ax = B0[0] + dx * c - dy * s, ay = C[1] + Math.sqrt(Lb * Lb - (ax - C[0]) ** 2);
+  return { A: [ax, ay], monte: ay - (dx * s + dy * c) - B0[1], biellette: Math.atan2(ay - C[1], ax - C[0]) - Math.atan2(A[1] - C[1], A[0] - C[0]) };
+}
+const TH = (() => { let a = 0, b = -45 * RAD; for (let i = 0; i < 40; i++) { const m = (a + b) / 2; if (etat(m).monte < PISTON.course) a = m; else b = m; } return a; })();
+const bout = (th) => { const e = etat(th), [x, y] = uv(LEV.long, 1), dx = x - A[0], dy = y - A[1]; return [e.A[0] + dx * Math.cos(th) - dy * Math.sin(th), e.A[1] + dx * Math.sin(th) + dy * Math.cos(th)]; };
+
+// ------------------------------------------------------------------ matières
+/** Peinture bleu-gris du corps et noire de la poignée : satinée, un peu de graisse et de poussière, éraflures fines. */
+const peinture = (nom, base, { sale = 0.3, use = () => 0, w = 512, h = 512 } = {}) => cuire(`gun-${nom}`, (p) => {
+  const g = fbm(p.x, p.y * 0.35, p.z, 0.05, 4), m = fbm(p.x, p.y, p.z, 0.35, 3), fin = bruit(p.x * 1.7, p.y * 1.7, p.z * 1.7);
+  let c = teinte(base, base.map((v) => v * 0.72), doux(0.35, 0.7, g) * 0.6);
+  const t = doux(0.52, 0.82, g * 0.5 + m * 0.5) * sale; c = teinte(c, [128, 122, 112], t);
+  const u = borne(use(p) * doux(0.42, 0.62, m)); c = teinte(c, [168, 168, 166], u);
+  return [c[0] * (0.97 + 0.06 * fin), c[1] * (0.97 + 0.06 * fin), c[2] * (0.97 + 0.06 * fin), 0.38 + 0.35 * t, u * 0.85];
+}, { w, h, fini: 'paint', reglages: { large: 0, craie: 0 }, params: { clearcoat: 0.45, clearcoatRoughness: 0.28 } });
+const zinc = () => unie('gun-zinc', 0xc3c6c8, { metal: 0.95, rug: 0.36, fini: 'machined' });
+const zincMat = () => unie('gun-zinc-mat', 0xb7babc, { metal: 0.9, rug: 0.46, fini: 'machined' });
+const aciers = () => unie('gun-acier', 0xb0b2b3, { metal: 1, rug: 0.25, fini: 'machined' });
+const sombre = () => unie('gun-acier-sombre', 0x6b6e72, { metal: 0.9, rug: 0.4, fini: 'machined' });
+const fonte = () => unie('gun-fonte', 0xb9bbba, { metal: 0.75, rug: 0.5, fini: 'cast', reglages: { fine: 0.06 }, vertexColors: true });
+const fonteT = () => unie('gun-fonte-usinee', 0xb9bbba, { metal: 0.8, rug: 0.46, fini: 'cast', reglages: { fine: 0.05 } });
+
+// ------------------------------------------------------------------ pièces
+
+/** 1. Tête de pompe : collet taraudé et corps coulé (tour du piston, nervure et oreille de la biellette, bossages). */
+function tete() {
+  const { r, x0, x1 } = COLLET, bx = B0[0];
+  const collet = sX(tour(conges([[CORPS.r + 0.1, x0], [r - 0.6, x0, 0.8], [r, x0 + 1.6, 1], [r, x1 - 4, 4.5], [r - 6, x1 - 0.4, 3], [18, x1 + 0.6], [18, x1 - 8], [CORPS.r + 0.1, x1 - 8], [CORPS.r + 0.1, x0]]), fonteT(), { seg: 128 }));
+  // Distances : disque avant bombé, noyau, tour du piston, nervure, oreille, sortie, bossage du bouchon.
+  const vol = [
+    cylindre([-2, 0, 0], [x1 + 3, 0, 0], 25, 3), cylindre([0, -3, 0], [24, -3, 0], 14, 4),
+    cylindre([bx, 0, 0], [bx, 44, 0], 9, 1), nervure([bx + 2, 20], [C[0], C[1]], 14, 5.5, 4),
+    cylindre([C[0], C[1], -10.6], [C[0], C[1], 10.6], 7.6, 0.8), cylindre([10, SORTIE.y, 0], [SORTIE.x, SORTIE.y, 0], 8, 1.2),
+    cylindre([0, -26, 0], [x1 + 6, -26, 0], 7.6, 0.8),
+  ];
+  const plein = (x, y, z) => { let d = vol[0](x, y, z); for (let i = 1; i < vol.length; i++) d = lisse(d, vol[i](x, y, z), i === 4 ? 4 : 6); return d; };
+  const vide = [cylindre([bx, 3, 0], [bx, 60, 0], PISTON.r + 0.35, 0), cylindre([bx, SORTIE.y, 0], [bx, 8, 0], 2.4, 0), cylindre([bx, SORTIE.y, 0], [70, SORTIE.y, 0], 2.4, 0), cylindre([-10, 6, 0], [bx, 6, 0], 3.2, 0), cylindre([-10, 0, 0], [3, 0, 0], 11, 0)];
+  const f = (x, y, z) => { let d = plein(x, y, z); for (const v of vide) d = Math.max(d, -v(x, y, z)); return d; };
+  const creux = (x, y, z) => { let s = 1e9; for (const v of vol) s = Math.min(s, v(x, y, z)); return borne(s / 1.1) * 0.75; };
+  const coule = couler(f, [-4, -38, -30], [70, 48, 30], 1.25, fonte(), creux);
+  // Dessus de la tour, usiné, et son joint autour du piston.
+  const dessus = tour(conges([[PISTON.r + 0.1, 43], [8.2, 43], [8.2, 44.4, 0.5], [6.6, 44.6], [6.4, 44], [PISTON.r + 0.1, 44]]), zincMat(), { seg: 48 });
+  dessus.position.x = bx * MM;
+  const g = G(collet, coule, dessus);
+  g.userData.hasInterior = true;
+  return g;
+}
+
+/** Section du levier au point u : profil en U ouvert vers le corps, qui se roule en poignée tubulaire. n points, sens gauche → dessus → droite. */
+function section(u, off) {
+  const k = doux(164, 206, u), n = 40, out = [], { l, haut, bas, r } = LEV, w = l / 2 - off, R = 3.6 - off;
+  const h = haut - off, b = bas + 1.2 * doux(120, 0, u) - 0.5 * doux(140, 164, u);
+  const droit = h - R - b, plat = 2 * (w - R), arc = R * Math.PI / 2, T = 2 * droit + 2 * arc + plat;
+  for (let i = 0; i <= n; i++) {
+    let s = (i / n) * T, z, v;
+    if (s <= droit) { z = -w; v = b + s; } else if ((s -= droit) <= arc) { const a = s / R; z = -w + R - R * Math.cos(a); v = h - R + R * Math.sin(a); } else if ((s -= arc) <= plat) { z = -w + R + s; v = h; } else if ((s -= plat) <= arc) { const a = s / R; z = w - R + R * Math.sin(a); v = h - R + R * Math.cos(a); } else { z = w; v = h - R - (s - arc); }
+    const a = -Math.PI + 0.08 + (i / n) * (TAU - 0.16), q = r - off; // cercle à joint ouvert dessous
+    out.push([mel(z, q * Math.sin(a), k), mel(v, haut - r + q * Math.cos(a), k)]);
+  }
+  return out;
+}
+/** 2. Levier embouti d'une seule tôle ; inscriptions en relief sur le flanc de la photo. */
+function levier() {
+  const us = [-17, -12, -6, 0, 20, 60, 110, 140, 155, 164]; for (let u = 167; u <= 206; u += 3) us.push(u); us.push(240, 280, LEV.long - 1.2, LEV.long);
+  const pos = [], uvs = [], n = 40;
+  // Bout avant coupé en biais : le dessus dépasse le dessous. Poignée ébavurée au bout.
+  const sec = (iu, off) => section(us[iu], off + (iu === us.length - 1 && !off ? 0.5 : 0)).map(([z, v]) => [-(us[iu] + 9.5 * borne((LEV.haut - v) / 27) * doux(0, -17, us[iu])), v, z]);
+  const q = (a, b, c, d) => { for (const p of [a, c, b, a, d, c]) { pos.push(p[0] * MM, p[1] * MM, p[2] * MM); uvs.push(0, 0); } };
+  const N = us.length, E = us.map((_, iu) => sec(iu, 0)), I = us.map((_, iu) => sec(iu, LEV.t));
+  for (let k = 0; k < N - 1; k++) {
+    for (let i = 0; i < n; i++) { q(E[k][i], E[k][i + 1], E[k + 1][i + 1], E[k + 1][i]); q(I[k][i], I[k + 1][i], I[k + 1][i + 1], I[k][i + 1]); }
+    q(E[k][0], E[k + 1][0], I[k + 1][0], I[k][0]); q(E[k][n], I[k][n], I[k + 1][n], E[k + 1][n]);
+  }
+  for (let i = 0; i < n; i++) { q(E[0][i], I[0][i], I[0][i + 1], E[0][i + 1]); q(E[N - 1][i], E[N - 1][i + 1], I[N - 1][i + 1], I[N - 1][i]); }
+  const tole = nette(pos, uvs, zinc());
+  // Inscriptions : « LINCOLN » (10 mm), « CAUTION » et ses lignes illisibles, en relief de 0,4 mm.
+  const z = LEV.l / 2, traits = [...lettres('LINCOLN', -162, -7.5, 11, 9.2), ...lettres('CAUTION', -84, 2.2, 4.2, 4.6)];
+  for (const [y, a, b] of [[-1.6, -84, -52], [-4.6, -84, -56]]) for (let x = a; x < b; x += 4.6) traits.push([[x, y], [x + 1.6 + 1.8 * bruit(x, y, 1), y]]);
+  const geos = traits.map((t) => { const r = t[0][0] > -90 ? 0.34 : 0.85, g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(t.map(([x, y]) => new THREE.Vector3(x * MM, y * MM, 0)), false, 'catmullrom', 0.0), Math.max(2, (t.length - 1) * 3), r * MM, 6); g.scale(1, 1, 0.75); g.translate(0, 0, z * MM); return g; });
+  const texte = fusion(geos, zincMat());
+  return G(tole, texte);
+}
+/** Lettres bâton en lignes : case de largeur 1, hauteur 1. */
+const ABC = { L: [[[0, 1], [0, 0], [0.8, 0]]], I: [[[0.4, 0], [0.4, 1]]], N: [[[0, 0], [0, 1], [0.8, 0], [0.8, 1]]], C: [[[0.8, 0.85], [0.6, 1], [0.2, 1], [0, 0.8], [0, 0.2], [0.2, 0], [0.6, 0], [0.8, 0.15]]], O: [[[0.4, 1], [0.1, 0.92], [0, 0.6], [0, 0.4], [0.1, 0.08], [0.4, 0], [0.7, 0.08], [0.8, 0.4], [0.8, 0.6], [0.7, 0.92], [0.4, 1]]], A: [[[0, 0], [0.4, 1], [0.8, 0]], [[0.15, 0.35], [0.65, 0.35]]], U: [[[0, 1], [0, 0.2], [0.2, 0], [0.6, 0], [0.8, 0.2], [0.8, 1]]], T: [[[0, 1], [0.8, 1]], [[0.4, 1], [0.4, 0]]] };
+const lettres = (mot, x0, y0, h, pas) => [...mot].flatMap((c, i) => ABC[c].map((t) => t.map(([x, y]) => [x0 + i * pas + x * pas * 0.86, y0 + y * h])));
+
+/** Normales vives au-delà de 0,6 rad ; sommets soudés. */
+function nette(pos, uvs, m) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute(new Float32Array(pos.length), 3));
+  const o = new THREE.Mesh(creaseNormals(g, 0.6), m); o.userData.noEdges = true; return o;
+}
+const fusion = (gs, m) => { const o = new THREE.Mesh(mergeGeometries(gs, false), m); o.userData.noEdges = true; return o; };
+
+/** 3. Flasque de biellette : tôle découpée, œils ronds, taille légèrement pincée. Origine en C, vers A. */
+function flasque() {
+  const s = new THREE.Shape(), r = 7.6, w = 5.6, a = Math.acos(w / r);
+  s.absarc(0, 0, r, Math.PI / 2 + a * 0.75, TAU + Math.PI / 2 - a * 0.75, false); // bas (C)
+  s.quadraticCurveTo(w, Lb / 2, r * Math.sin(a * 0.75), Lb - r * Math.cos(a * 0.75));
+  s.absarc(0, Lb, r, -Math.PI / 2 + a * 0.75, Math.PI * 1.5 - a * 0.75, false);
+  s.quadraticCurveTo(-w, Lb / 2, -r * Math.sin(a * 0.75), r * Math.cos(a * 0.75));
+  for (const y of [0, Lb]) { const h = new THREE.Path(); h.absarc(0, y, 3.3, 0, TAU, true); s.holes.push(h); }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1.7, bevelEnabled: true, bevelSize: 0.35, bevelThickness: 0.35, bevelOffset: -0.35, bevelSegments: 2, curveSegments: 32 });
+  g.translate(0, 0, -0.85); g.scale(MM, MM, MM);
+  const o = new THREE.Mesh(creaseNormals(g, 0.5), zincMat()); o.userData.noEdges = true;
+  o.rotation.z = Math.atan2(A[1] - C[1], A[0] - C[0]) - Math.PI / 2;
+  return o;
+}
+/** 5. Axe rivé : tête bombée d'un côté, bout matté de l'autre. d : demi-longueur entre les faces serrées. */
+function axe(d) {
+  const p = tour(conges([[0, -d - 1.5], [2.2, -d - 1.5, 0.6], [4.2, -d - 1.2, 0.8], [4.4, -d], [3.17, -d], [3.17, d], [4.9, d], [4.9, d + 1, 1], [3.6, d + 1.9, 1.5], [1.6, d + 2], [1.2, d + 1.6], [0, d + 1.6]]), aciers(), { seg: 40 });
+  p.rotation.x = Math.PI / 2;
+  return G(p);
+}
+/** 4. Piston : tige trempée et tenon percé, pris dans le levier. Origine en B. */
+function piston() {
+  const bas = 5 - B0[1], tige = tour(conges([[0, bas], [PISTON.r - 0.6, bas], [PISTON.r, bas + 0.8], [PISTON.r, -7.5], [PISTON.r, 0], [PISTON.r, 3], [3.4, 5.6, 2], [0, 6]]), aciers(), { seg: 40 });
+  return G(tige);
+}
+/** 6. Bouchon six pans, axe X, sur son bossage. */
+function bouchon6() {
+  const x = COLLET.x1 + 6, h = sX(hexa(11.1, x + 0.8, x + 8, 0.01, sombre(), { cb: 0.4, ch: 1.2 })), j = sX(tour(conges([[0, x], [6.4, x, 0.3], [6.4, x + 1, 0.3], [0, x + 1]]), aciers(), { seg: 40 }));
+  const g = G(h, j); g.position.y = -26 * MM; return G(g);
+}
+const BLEU = [66, 77, 100];
+/** 7. Corps : tube roulé à gorges, bords roulés. */
+function reservoir() {
+  const { r, tole, x0, gorges } = CORPS, ext = [[r - tole, x0], [r, x0]];
+  gorges.forEach((g) => { for (let k = -4; k <= 4; k++) ext.push([r - 0.75 * (0.5 + 0.5 * Math.cos((k / 4) * Math.PI)), g + k * 0.65]); });
+  ext.push([r, -23], [r, 0], [r - tole, 0], [r - tole, x0]);
+  const g = G(sX(tour(ext, peinture('corps', BLEU, { sale: 0.35, use: (p) => pres(p.y, -23, 2) * 0.8 + pres(p.y, x0 + 7, 1.6) * 0.5, w: 512, h: 768 }), { seg: 128 })));
+  g.userData.hasInterior = true; return g;
+}
+/** 8. Bouchon arrière : jupe à bord roulé, puis cône jusqu'au passage de la tige (photo). */
+function cap() {
+  const { r, x0, x1 } = CAP;
+  const g = G(sX(tour(conges([[TIGE.r + 0.6, x0], [10.5, x0, 1], [12, x0 + 1.5, 2], [r - 2.5, x0 + 12.5, 5], [r - 0.4, x0 + 15.5, 1.5], [r - 0.4, x1 - 3, 0.8], [r + 0.6, x1 - 2, 1], [r + 0.4, x1, 0.8], [r - 1.6, x1, 0.3], [CORPS.r + 0.1, x0 + 17], [CORPS.r - 3, x0 + 15], [10, x0 + 2.4], [TIGE.r + 0.6, x0 + 2.4], [TIGE.r + 0.6, x0]]),
+    peinture('cap', BLEU, { sale: 0.4, use: (p) => pres(p.y, x1 - 1.6, 1.4) + pres(p.y, x0, 1.2) * 0.8, w: 512, h: 256 }), { seg: 128 })));
+  g.userData.hasInterior = true; return g;
+}
+/** 9. Tige du poussoir et poignée en T. */
+function tige() {
+  const { r, xT, long, rT } = TIGE, t = sX(tour([[0, xT], [r, xT], [r, -12], [3.2, -11.5], [3.2, 1], [0, 1.4]], aciersNoir(), { seg: 40 }));
+  const moyeu = sX(tour(conges([[r, xT + 3], [7.4, xT + 4, 1], [6.6, xT + 11, 1.2], [r, xT + 12]]), noir('moyeu'), { seg: 40 }));
+  const h = long / 2, te = tour(conges([[0, -h], [rT - 0.2, -h, 1.4], [rT, -h + 3], [rT, h - 3], [rT - 0.2, h, 1.4], [0, h]]), noir('te'), { seg: 48 });
+  te.position.x = xT * MM; te.rotation.x = Math.PI / 2;
+  return G(t, moyeu, te);
+}
+const noir = (n) => peinture(`noir-${n}`, [44, 45, 49], { sale: 0.35, use: (p) => pres(Math.abs(p.y), TIGE.long / 2, 1.6), w: 256, h: 128 });
+const aciersNoir = () => unie('gun-tige', 0x55585c, { metal: 0.9, rug: 0.32, fini: 'machined' });
+/** 10. Poussoir : coupelle de cuir entre deux rondelles, écrou au bout. */
+function poussoir() {
+  const cuir = unie('gun-cuir', 0x6a4a30, { rug: 0.75, fini: 'rubber' }), x = -6;
+  const g = G(
+    sX(tour(conges([[4, x - 1.5], [24.5, x - 1.5, 2], [27.4, x - 12, 0.4], [27.6, x - 12], [27.6, x - 1, 3], [24, x + 1, 1], [4, x + 1]]), cuir, { seg: 72 })),
+    sX(tour(conges([[3.3, x - 3], [20, x - 3, 0.5], [20, x - 1.5], [3.3, x - 1.5], [3.3, x - 3]]), zincMat(), { seg: 60 })), sX(tour(conges([[3.3, x + 1], [21, x + 1], [21, x + 2.4, 0.5], [3.3, x + 2.4], [3.3, x + 1]]), zincMat(), { seg: 60 })),
+    sX(hexa(11, x + 2.4, x + 6.2, 3.2, zinc(), { cb: 0.6, ch: 0.8 })));
+  g.userData.hasInterior = true; return g;
+}
+/** 11. Ressort : spires mortes aux deux bouts. */
+function ressort() {
+  const a = CAP.x0 + 17.5, b = -18, n = 16; // entre le fond du bouchon et la coupelle
+  class H extends THREE.Curve { getPoint(t, v = new THREE.Vector3()) { const x = mel(a, b, borne((t - 0.05) / 0.9)), q = t * n * TAU; return v.set(x * MM, 23 * MM * Math.cos(q), 23 * MM * Math.sin(q)); } }
+  const o = new THREE.Mesh(new THREE.TubeGeometry(new H(), n * 26, 0.8 * MM, 7), aciers()); o.userData.noEdges = true; return G(o);
+}
+/** Axe de la rallonge, coudes en arcs. */
+const axeR = () => conges(RALLONGE, 10).map(([x, y]) => new THREE.Vector3(x * MM, y * MM, 0));
+/** 12. Rallonge rigide : tube zingué cintré, bouts filetés. */
+function rallonge() {
+  const path = new THREE.CurvePath(), p = axeR(); for (let i = 0; i < p.length - 1; i++) path.add(new THREE.LineCurve3(p[i], p[i + 1]));
+  const c = new THREE.CatmullRomCurve3(path.getSpacedPoints(60)), g = new THREE.TubeGeometry(c, 90, 3.95 * MM, 28), o = new THREE.Mesh(g, zinc()); o.userData.noEdges = true;
+  // Collet au ras du bossage de sortie : le tube y entre vissé.
+  const col = sX(tour(conges([[3.9, SORTIE.x - 0.5], [5.6, SORTIE.x - 0.5], [5.6, SORTIE.x + 1.4, 0.8], [3.9, SORTIE.x + 2]]), sombre(), { seg: 40 })); col.position.y = SORTIE.y * MM;
+  return G(o, col);
+}
+/** 13. Coupleur : six pans, corps, nez à quatre mâchoires fendues et bouche du graisseur. Origine au bout de la rallonge. */
+function coupleur() {
+  const nez = [], n = 14; for (let i = 0; i <= n; i++) nez.push([7.5 - 2.4 * doux(0.45, 1, i / n), 22 + 11.4 * (i / n)]);
+  const fente = (a) => doux(0.13, 0.09, Math.abs((((a + Math.PI / 4) % (Math.PI / 2)) + Math.PI / 2) % (Math.PI / 2) - Math.PI / 4));
+  const g = G(
+    tour(conges([[3.9, -2.5], [6, -2.5, 0.6], [6.2, 0.2], [3.9, 0.2]]), zincMat(), { seg: 40 }),
+    hexa(14.3, 0, 12, 3.8, zincMat(), { cb: 1, ch: 1 }),
+    tour(conges([[3.8, 12], [6.7, 12], [6.7, 13.4, 0.4], [7.5, 14.2, 0.4], [7.5, 20.6, 0.5], [6.8, 21.2, 0.3], [6.8, 22]]), sombre(), { seg: 56 }),
+    tour([...nez, [4.6, 34], [3.4, 33.6], [3.4, 27], [0, 26]], sombre(), { seg: 160, pli: 0.7, rayon: (a, r, y) => (y > 23.5 && r > 3.5 ? mel(r, 3.5, fente(a) * doux(23.5, 24.5, y)) : r) }));
+  g.userData.hasInterior = true; return g;
+}
+
+// ------------------------------------------------------------------ assemblage
+/** Pose les treize pièces ; rend poser(th) : levier, biellette, piston et axes suivent. */
+function assembler(api) {
+  const part = (ref, o, ex, at) => api.part(ref, G(o), ex, at ? { labelAt: at.map((v) => v * MM) } : {});
+  part('1', tete(), [0, 0, 0], [30, 6, 14]);
+  const lev = levier(), pis = piston(), f = [flasque(), flasque()].map((o) => G(o)), ax = [axe(13.6), axe(11.5), axe(13.6)];
+  const pl = part('2', lev, [0, 0.09, 0]);
+  f.forEach((o, i) => { o.position.z = (i ? -1 : 1) * 12.55 * MM; part('3', o, [0.02, 0.03, (i ? -1 : 1) * 0.05]); });
+  part('4', pis, [0, 0.05, 0]);
+  ax.forEach((o, i) => part('5', o, [0, [0.09, 0.09, 0][i], 0.09]));
+  part('6', bouchon6(), [0.04, -0.03, 0.02], [18, -26, 6]);
+  part('7', reservoir(), [-0.05, 0, 0], [-190, 0, CORPS.r]);
+  part('8', cap(), [-0.09, 0, 0], [-280, 0, CAP.r]);
+  part('9', tige(), [-0.13, 0, 0], [TIGE.xT, 0, 30]);
+  part('10', poussoir(), [-0.05, -0.09, 0], [-6, -27, 0]);
+  part('11', ressort(), [-0.05, -0.09, 0], [-150, -23, 0]);
+  part('12', rallonge(), [0.05, 0, 0], [100, -11, 4]);
+  const p = axeR(), d = p[p.length - 1].clone().sub(p[p.length - 2]).normalize(), cg = coupleur(); cg.position.copy(p[p.length - 1]); cg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+  part('13', cg, [0.09, 0, 0], [203, -23, 7]);
+  const poser = (th) => {
+    const e = etat(th), by = B0[1] + e.monte;
+    lev.position.set(e.A[0] * MM, e.A[1] * MM, 0); lev.rotation.z = th - INCL;
+    pis.position.set(B0[0] * MM, by * MM, 0);
+    f.forEach((o) => { o.position.x = C[0] * MM; o.position.y = C[1] * MM; o.rotation.z = e.biellette; });
+    [e.A, [B0[0], by], C].forEach((q, i) => { ax[i].position.x = q[0] * MM; ax[i].position.y = q[1] * MM; });
+  };
+  poser(0);
+  // Bulle du levier au milieu de sa face.
+  const m = uv(100, -2); pl.userData.labelAt = new THREE.Vector3(m[0] * MM, m[1] * MM, 12 * MM);
+  return poser;
+}
+
+export function P01(api) {
+  assembler(api);
+  return { view: { dir: [0.15, 0.35, 1], section: { axis: 'z', pos: 0.5 } } };
+}
+
+const fr = (v, n = 0) => v.toFixed(n).replace('.', ',');
+const b0 = bout(0), b1 = bout(TH), COURSE = Math.hypot(b1[0] - b0[0], b1[1] - b0[1]), RAPPORT = COURSE / PISTON.course, FORCE = 68.95 * Math.PI * PISTON.r ** 2;
+/** Étapes de P02 : textes et chiffres de la fiche, calculés sur la cinématique du modèle. */
+export const STEPS = [
+  { label: 'Départ', title: 'Levier rabattu, piston au fond', text: `Le pistolet tel qu'il est rangé (comme sur la photo) : le levier est rabattu contre le corps et le piston de pompe est au fond de sa tour, dans la tête. Le bout du levier (axe A) est tenu par la biellette, articulée sur la tête (axe C) ; le piston est accroché au levier par l'axe B, ${fr(Math.hypot(...LEV.B))} mm plus loin.` },
+  { title: 'Lever le levier : le piston aspire', text: `On lève la poignée de ${fr(-TH / RAD)}° (son bout monte d'environ ${fr(COURSE)} mm). Le levier bascule presque autour de l'axe A, que la biellette tient en place : le piston remonte de ${fr(PISTON.course, 1)} mm dans sa tour. Le ressort du poussoir pousse alors la graisse du corps sous le piston.` },
+  { title: 'Rabattre le levier : le piston refoule', text: `En rabattant la poignée contre le corps, le piston redescend de ${fr(PISTON.course, 1)} mm et chasse environ 1,1 cm³ de graisse (28 coups à l'once, donnée publiée) par le clapet de la tête, la rallonge et le coupleur. Rapport de levier moyen de ${fr(RAPPORT, 1)} à 1 : pour 10 000 psi sous le piston (${fr(FORCE / 1000, 1)} kN), il faut environ ${fr(FORCE / RAPPORT / 9.81)} kg sur la poignée.` },
+];
+
+/** P02 : le même pistolet, levier animé en trois temps (repos, levé, rabattu). */
+export function P02(api) {
+  const poser = assembler(api), k = [0, 0], s = (u) => u * u * (3 - 2 * u);
+  k.forEach((_, i) => { const g = new THREE.Group(); g.userData.stepAnim = { step: i + 1, delay: 300, dur: 2200, update: (v) => { k[i] = v; poser(TH * (s(k[0]) - s(k[1]))); } }; api.add(g); });
+  const cam = { pos: [-0.01, 0.15, 0.56], tgt: [-0.05, 0.05, 0] };
+  return { view: { dir: [0.07, 0.16, 1], steps: STEPS.map((e) => ({ ...e, cam })), stepsAuto: true } };
+}
+
+export default { P01, P02 };
+export const refonte = { date: '2026-12-22', sources: 'photo du produit fournie par le client (P01), page de cotes P02 et données publiées de la fiche' };
