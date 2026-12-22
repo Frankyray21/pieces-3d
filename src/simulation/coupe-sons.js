@@ -58,8 +58,9 @@ function etabli({ ctx, vers, bruit, t }, { h, d, a }, fini) {
 
 // ------------------------------------------------------------------ les sons
 // (toujours un médium entre 300 et 2000 Hz : un portable ou un projecteur ne rend pas les graves)
-// Force de tous les coups : un peu sous la porte de la clôture qui se ferme (sons.js), le plus fort des sons de manœuvre ;
-// on les entend bien, ils ne font sursauter personne en classe (mesuré à la sortie, compresseur compris).
+// Force de tous les coups : aucun ne dépasse la porte de la clôture qui se ferme (sons.js : le plus fort des sons de manœuvre),
+// pour ne faire sursauter personne en classe. Mesuré à la sortie, compresseur compris : −24 à −27 dBA (la porte : −24 ; le
+// forage : −28, et −45 derrière la grande coupe), crêtes sous −3,5 dBFS.
 const FORCE = 0.68;
 export const SONS = {
   // acier sur acier : deux becs qui battent à 11 ms, une courte sonnerie, le tube qui répond
