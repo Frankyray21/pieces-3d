@@ -1,0 +1,22 @@
+# Relevé : P054, P096, P060, P061, P094, P104, P105
+
+« Mesuré » : pixels de la planche ÷ un diamètre connu. Le catalogue ne donne presque aucune cote.
+
+- **P054 / P096 (taille N)** : Ø 73 mm (norme N, supposé pour le raccord) ; mesuré : hauteur 275 mm sans languette, filet mâle 44,
+  bande 137 à 202, languette + 14, cordons soudés 3 rangs × 6, hex de 52 à 192. Pas de filet 8,47 mm : mesuré sur la photo et norme
+  NQ. Supposé : nombre de rainures (4), filet femelle (caché), épaisseur.
+- **P060 (taille HW)** : tubage 114,3 × 101,6 mm (norme DCDMA), tricône 3 7/8 po (écrit), goupilles 1/2, 3/8, 1/4 × 2 3/4 et
+  3/8 × 1 1/4 (écrit), vis 3/8-16. Mesuré : tous les corps, trous, lames et cliquets ; l'écart des goupilles 4 et 5 (148 mm) tombe
+  juste sur celui des lumières du corps 10. Le ressort 17 est en travers, entre les lames 14. Supposé : position en long du tubage
+  sur l'outil (le tricône dépasse le sabot de 184 mm), logements intérieurs du raccord 20, filets API et de tubage.
+- **P061 (taille NW)** : tube pilote 73,8 mm, vis 3/8 × 1 1/2 et 3/8 × 3/4, goupille 1/4 × 2, bille 3/4 (écrit). Le reste mesuré.
+  Le haut du dessin est le bas du trou (la pression vient du côté de la bille). Pointe des couteaux à R 46 (plage écrite : 76,2 à
+  95,2 mm de diamètre). Supposé : filets, alésages, place de la vis 4 (sur le méplat de la tige 2). La liste du BW compte 2 repères 3,
+  celles du NW et du HW 3 : la 3D suit le dessin (3), d'où l'écart signalé par check-models, déjà là avec l'ancien modèle.
+- **P094** : proportions mesurées sur la vue en perspective ; échelle supposée (tube Ø 26 mm, collerettes 55 et 70 mm selon les tiges
+  B et N). Extracteur : tige 1/2 po supposée, le reste à l'échelle de la tige.
+- **P105** : raccord Ø 45,5 mm (trou de 48 mm écrit), vis M8 × 20, goupille 5 × 26, entretoise 22 × 15 × 1 (écrit), le reste mesuré.
+  Roulements 15 × 32 × 9 et butée 15 × 32 × 12 : supposés, déduits de l'entretoise. Repère 14 : la liste en compte 2, le dessin un
+  seul cylindre ; modélisé en deux moitiés emboîtées qui donnent la silhouette du dessin.
+- **P104** : trou 48 et carotte 35,3 mm (écrit) ; tubes 46,2 × 40,9 et 39 × 35,8 mm calculés d'après les masses au mètre ; filets AWJ
+  supposés (5 au pouce, conique). Longueurs rompues comme au dessin. Couronne et aléseur : dessinés sans repère, donc sans bulle.
