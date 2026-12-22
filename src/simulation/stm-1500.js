@@ -3541,7 +3541,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     doigts: 'Mains sur le tube : jamais les doigts entre le tube et l\'arrière de la tête, ni contre le diabolo (roller).',
     dos: 'Dos droit, plie les genoux, jamais au-dessus de la tête. Tube plein : plus de 45 kg (100 lb).',
     dosVide: 'Tube vide : dos droit, plie les genoux, jamais au-dessus de la tête.',
-    carotte: 'Paume à plat pour retenir la carotte, jamais les doigts dans le bout ouvert du tube.',
+    carotte: 'Doigts jamais devant la bouche du tube, ni entre la carotte (core) et la caisse.',
     rodPort: 'Rod swivel : genoux pliés pour la soulever, portée devant soi, jamais au-dessus de la tête.',
     rodRack: 'Rod du rack : tirée vers soi, basculée bout mâle au plancher, portée à plat à hauteur des hanches, jamais au-dessus de la tête.',
     rod: 'Mains sur la rod : jamais les doigts entre la rod et le diabolo (roller), ni dans l\'arrière de la tête (mandrin, chuck).',

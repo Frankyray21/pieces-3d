@@ -1045,6 +1045,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   coudes: [Vector3|null, Vector3|null] (facultatif : côté du pli du coude imposé, repère du parent ; longueur de 0 à 1 :
    *   sa part, le reste étant le côté habituel ; bras qui passe au-dessus d'une poutre ; avec brasNaturel, le coude naturel cède
    *   cette part),
+   *   mainDirecte: booléen (facultatif : la main qui prend ou lâche tourne toujours par le plus court chemin, sauf presque
+   *   demi-tour ; sinon elle peut faire le grand tour, poignet cassé à 170° en chemin),
    *   centre: Vector3 (facultatif : bassin au-dessus de ce point au lieu du milieu des chevilles ; allure l'écrit),
    *   assis: Vector3 (facultatif : bassin posé à ce point, sur une chaise ; les jambes vont de là aux pieds) }.
    */
@@ -1393,7 +1395,7 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
             const th = 2 * Math.acos(Math.min(1, _q3.w)), sh = Math.sqrt(Math.max(1e-12, 1 - _q3.w * _q3.w));
             _w.set(_q3.x / sh, _q3.y / sh, _q3.z / sh);
             _q3.setFromAxisAngle(_w, kp * th).multiply(Dh);
-            if (suite) {
+            if (suite && !(e.mainDirecte && th < 2.7)) {
               _q4.setFromAxisAngle(_w, kp * (th - 2 * Math.PI)).multiply(Dh);
               if (Math.abs(_q4.dot(qMain[i])) > Math.abs(_q3.dot(qMain[i]))) _q3.copy(_q4);
             }

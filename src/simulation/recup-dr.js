@@ -1604,7 +1604,7 @@ export function creerRecupDR(ctx) {
     videTable: 'Tube vide : dos droit, genoux pliés, mains sous les épaules ; il se tourne avec ses pieds, à petits pas.',
     port: 'Tube plein : plus de 45 kg (100 lb). Sous le bras, contre la hanche : une main dessous, l\'autre devant ; dos droit, coudes près du corps.',
     portVide: 'Tube vide sous le bras, une main dessous, l\'autre devant : regarde ton chemin et le cadre de la porte.',
-    carotte: 'Sur la bracket : la carotte sort par gravité, sans changer l\'ordre ; un bloc de profondeur à chaque course.',
+    carotte: 'Doigts jamais devant la bouche du tube, ni entre la carotte (core) et la caisse.',
     bascule: 'Pieds placés d\'abord : la lance descend au plancher sans choc, puis le haut va au Y ; mains sous les épaules.',
     leve: 'Tube plein : plus de 45 kg (100 lb). Pieds écartés et fixes, genoux pliés, dos droit, mains dessous : ce sont les jambes qui lèvent.',
     pousse: 'La lance sur le bord de la caisse, puis poussée en appui : cuisses contre la table, doigts hors du bord.',
@@ -1639,12 +1639,9 @@ export function creerRecupDR(ctx) {
     ['L\'aide-foreur (helper) va vider', 'L\'aide-foreur (helper) va à la table vider le tube plein posé sur la bracket du coffre.'],
     ['Il décroche les deux clés', 'Il décroche les deux clés à tube (tube wrenches) et les porte basses.'],
     ['Il pose les clés au joint :', 'Clés au joint : la gauche sur la tête (backend), la droite sur le tube.'],
-    ['La clé de la tête retient', 'La clé de la tête retient ; il pousse celle du tube vers le bas : la tête décolle.'],
-    ['Il dévisse la tête', 'Il dévisse la tête (backend) à la main, par demi-tours ; le boîtier d\'arrache-carotte (core lifter case) reste en place.'],
-    ['La tête sort du filet', 'La tête sort du filet : la main droite bouche le tube, la gauche pose la tête (backend) dans la rangée avant de la caisse.'],
-    ['Il revisse la tête', 'Il revisse la tête (backend) à la main, par demi-tours.'],
+    ['La clé de la tête (backend) retient', 'La clé de la tête (backend) retient ; il tire celle du tube vers le bas : la tête décolle.'],
     ['Il reprend les deux clés', 'Il reprend les deux clés à tube et les porte basses.'],
-    ['La clé du tube retient', 'La clé du tube retient ; il pousse celle de la tête vers le bas : la tête est serrée.'],
+    ['Cette fois la clé du tube retient', 'La clé du tube retient ; il tire celle de la tête (backend) vers le bas : la tête est serrée.'],
   ];
   const phaseVidage = () => {
     if (!vidEnCours() || e.tv >= vidage.DUREE) return null;
