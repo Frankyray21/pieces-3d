@@ -25,20 +25,40 @@ Boyaux : lecture des schémas dans `SCHEMA.md` et `liens.js`, tracé par `calcul
 - **Reprise** : `T=<min> OUVRIERS=4 ESSAIS=3 node …/reprendre.mjs ['<motif>']` déroute les boyaux gênés un par un contre tous les autres et écrit `boyaux.data.js` ;
   `reprendre.mjs bilan` ne fait que mesurer. Ensuite, toujours `node …/attacher.mjs` (sangles des faisceaux, `attaches.data.js`). `contacts.mjs` compte les contacts.
   `calculer.mjs` écraserait toutes ces reprises : ne plus le lancer sans repasser `reprendre.mjs`.
-- Bilan de `reprendre.mjs` (troisième passe) : 19 croisements (12 mm au pire, dont 11 de moins de 5 mm entre voisins d'une nappe), 17 passages dans une pièce, 18 coudes sous 3,9 r.
-- Audit de P010 : 378 boyaux, 756 bouts, 740 raccordés, 13 LIBRE, 3 DÉSAXÉ, 7 PLI, 0 TRAVERSE (5 avant). Ce qui reste signalé :
-  - LIBRE, onze bouts de la pièce 11 : la gaine s'arrête à la sertissure d'un raccord coudé ou d'un té que l'outil ne suit pas ; la prise est sur sa pièce (`verifier-liens-std.mjs` : aucun écart).
-    Vérifié au sommet près pour les tés de frein avant (1,625 et 1,585 ; 0,757 ; −0,245) : raccord de −0,156 à −0,277, gaine dedans.
-  - LIBRE 9/7/3 (−3,374 ; 0,761 ; 0,705) : dans la feuille P430, non repris.
-  - DÉSAXÉ 21 mm, P276 rép. 4 : l'outil prend l'axe du coude et non celui de la sertissure (même tracé que ses voisins, prise partagée avec P246 par `raccordsSurp`).
-  - DÉSAXÉ 6 et 7 mm, P410 L8 et P196 L4 : tubes de graissage de 4 mm vissés dans un œil dont l'outil lit l'axe.
-- À reprendre : P380.drain_100 (16 mm dans la cloche du moteur électrique), P368.sortie_ar_12 (15), P292.ventilateur_3 (13, poteau du capot), P246.filtre2_a (11).
+- Bilan de `reprendre.mjs` (quatrième passe) : 7 croisements (19 avant ; 25 mm au pire, P366.T_depart contre P398.A6), 23 passages dans une pièce (autant qu'avant), 20 coudes sous 3,9 r (18 avant : prix de la nappe refaite).
+- Audit de P010 : 378 boyaux, 756 bouts, 744 raccordés, 10 LIBRE, 2 DÉSAXÉ, 7 PLI, 0 TRAVERSE. `simplifier` (`machine.js`) grossit les pièces cachées ; ne pas y mettre P416, l'audit y perd cinq raccords.
+- **Preuve au sommet près** : `node src/refonte/_du311/outils/preuve-bouts.mjs du311-std P010 "x,y,z;…" 14` suit les morceaux du bout de la gaine jusqu'à une pièce de la machine et donne chaque jeu.
+  Un jeu de 1 à 2 mm est celui du nez mâle dans l'écrou tournant (l'écrou le recouvre).
+
+  | Bout LIBRE (x ; y ; z) | rayon | plus grand jeu de la chaîne | pièce atteinte |
+  |---|---|---|---|
+  | −1,335 ; 1,371 ; −0,450 | 24 | 0,0 (**8,0 avant**, bossage ajouté) | pompe de 90 cm3, P246 |
+  | −0,582 ; 0,789 ; −0,287 | 19 | 1,5 (collet dans l'écrou) | P284 |
+  | −2,133 ; 1,489 ; 0,153 | 15 | 0,6 | moteur du ventilateur, P246 |
+  | 1,625 et 1,585 ; 0,757 ; −0,245 | 9 | 0,2 | essieu avant, P292 |
+  | −0,941 ; 0,910 ; 0,666 | 9 | 0,4 | P234 |
+  | −0,835 ; 1,184 ; 0,740 | 9 | 1,3 jusqu'à l'accumulateur ; **13,8 entre son collier et le cadre, non corrigé** | P234 |
+  | −0,250 ; 1,141 ; 0,724 | 9 | 0,5 | P234 |
+  | 1,407 ; 1,287 ; −0,471 | 19 | 1,7 (dans l'écrou) | P392 |
+  | −3,374 ; 0,761 ; 0,705 | 9 | 0,0 jusqu'au groupe de laiton de P462 | P462 |
+  | *plus LIBRE* : 1,410 ; 0,830 ; −0,056 | 9 | 1,3 (dans l'écrou) | pompe, P334 |
+  | *plus LIBRE* : 0,776 ; 0,450 ; −0,745 | 9 | 1,3 (**6,8 avant**, manchon ajouté) | pompe à graisse, P356 |
+  | *plus LIBRE* : 1,353 ; 1,417 ; 0,686 | 9 | 1,3 (**3,7 avant**, bossage de jauge) | P402 |
+  | *plus LIBRE* : −1,784 ; 1,419 ; −0,455 | 9 | 0,0 (**3,2 avant**, bossage) | pompe de 90 cm3, P246 |
+
+  Sur les 756 bouts, d'autres jeux restent, mesurés et non repris : P470 (raccords de zinc à 8 mm du bloc), tés des cales de P028 (> 20 mm, tenus par leurs boyaux seulement), G4 et D4 de P168 (6 mm), P174 et P178 (3 à 4 mm).
+- DÉSAXÉ 21 mm, P276 rép. 4 : l'outil prend l'axe du coude et non celui de la sertissure. DÉSAXÉ 8 mm, P196 L4 : tube de graissage de 4 mm vissé dans un œil dont l'outil lit l'axe.
+- À reprendre : P380.drain_100 (15 mm dans la cloche du moteur électrique), P292.ventilateur_3 (12, poteau du capot) : aucun détour trouvé en quatre passes ; il faut déplacer une prise.
+  P350.aspiration_haut plie à 2,1 r. Sortis des pièces : P246.filtre2_a et P368.sortie_ar_12 (qui croise maintenant P326.desaeration, 11 mm).
 - Supposé : sangles, tracé des câbles de P374 et de la sonde P218 (`accessoires.js`), encoche de la tablette de P234 pour P238, bavette P332/6 relevée, P382 avancé de 3,5 cm.
 
 ## Nappes tracées à la main (`nappes.js`, écrites par `nappes.mjs`)
-- Bancs P398 et P402 vers les plaques de P168, puis P168 vers P028 : chaque boyau garde son rang et sa colonne d'un bout à l'autre (U046, U099).
-  Deux boucles communes sous le chariot : les stingers en bas, rotation et avance en haut. Ordre des passe-cloisons choisi pour cela (`SCHEMA.md`).
-- Boyau bleu d'air de forage : une grande boucle libre sous le berceau (U046). Quelques gros boyaux y sont aussi, pour ne pas mordre le pont, la bavette ou un réservoir.
+- Bancs P398 et P402 vers les plaques de P168, puis P168 vers P028. La nappe repose sur la bavette (deux couches, axe le plus bas y ≈ 0,975) puis monte au cadre ;
+  chaque banc sert les passe-cloisons de son côté (`SCHEMA.md`). `tracer.js` : courbes et écartement mutuel ; aucun croisement dans les nappes.
+- **Gros faisceau noir** (`faisceau.js`, `gaineNoire` de `reseau.js`), d'après U046 : gaine de nylon de 106 mm autour de dix boyaux (huit de stingers, deux d'avance), à côté du boyau bleu.
+  Diamètre et contenu **supposés** ; elle s'arrête à y ≈ 1,24 alors que la photo la montre plus haut le long du mât.
+- Boyau bleu d'air de forage : U libre sous le berceau, plus bas (axe à y = 0,20) et dissymétrique, toile mate, marquage en traits discrets (texte illisible sur les photos).
+- Grosseurs des boyaux : celles des comptes de P170 (23 × n° 6, 6 × n° 8, 4 × n° 12) ; rien d'autre n'est inventé pour les varier.
 - `reprendre.mjs` ne touche pas aux boyaux marqués `nappe`. Si une prise bouge : `reprendre.mjs`, `nappes.mjs`, `attacher.mjs`, dans cet ordre.
 - Té FA01007 des freins (P292 rép. 71) : écrou tournant sur la branche, sorties à l'horizontale ; avant, deux boyaux montaient dans le réservoir de carburant.
   Point de graissage L6 de P410 reculé de 12 cm sur la même traverse, hors du réservoir.

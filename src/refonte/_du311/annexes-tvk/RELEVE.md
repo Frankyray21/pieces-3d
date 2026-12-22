@@ -40,7 +40,7 @@ Prises P1, P2, S1, S2 : plaquettes à bride (P272 et P212 s'y vissent), pas de b
 - P232 : place et cotes lues sur P186 et P232 ; capots 2, 8 et 9 les moins sûrs (en partie cachés).
 - P238 : embase posée en bas comme sur la feuille ; boyau entier sur la bobine. P382 : trajet du câble d'antenne.
 - P384 : porte ouverte dans sa propre feuille pour montrer la platine, fermée ailleurs ; raccord en Y et bouchons (11 à 16) absents du dessin, placés sous le connecteur 3 voies.
-- Couleurs : moteur TVK gris, moteur WEG bleu (roues), pompes noires ; pas de photo de ces pièces.
+- Couleurs : moteur TVK gris, moteur WEG noir (roues ; aucun bleu dans la baie sur U011, U046, U099, teinte supposée), pompes noires ; pas de photo de ces pièces.
 
 ## Retouches au montage (chassis-tvk)
 - `brides` (pompage) : brides de P212 tournées vers les vrais orifices ; prises de coffrets, organes et dévidoir ajoutées ou réorientées.

@@ -107,7 +107,7 @@ const D74 = { R: 0.085, yj: -0.122, yp: -YP2, ye: -0.235, X: X2, vp: [0.0524, 0.
 function groupe(std) {
   return (api, o = {}) => {
     const l = !!o.ensemble, y1 = BRIDE_POMPE, y2 = BRIDE_POMPE - PAS_POMPE;
-    api.part('4', fondre(moteur(l, std ? 'blue' : 'grey', std ? 'z' : 'x', std)), [0, 0.5, 0]);
+    api.part('4', fondre(moteur(l, std ? 'black' : 'grey', std ? 'z' : 'x', std)), [0, 0.5, 0]);
     // lanterne : deux brides, tube à deux regards, goussets de soudure
     const g = G(ty(rr(0.356, 0.356, 0.1779, 14), 0.018, 'rougeMRI', { y: -0.009, trous: [[0, 0, 0.09], ...trousC(4, 0.1397, 0.0085, PI / 4)] }), S.lathe([[0.088, -0.18], [0.105, -0.18], [0.105, -0.017], [0.088, -0.017], [0.088, -0.18]], 'rougeMRI', { seg: l ? 28 : 56 }));
     const bp = []; for (let i = 0; i < 48; i++) { const a = (i / 48) * 2 * PI; bp.push([Math.max(-0.112, Math.min(0.112, Math.cos(a) * 0.123)), Math.sin(a) * 0.123]); }

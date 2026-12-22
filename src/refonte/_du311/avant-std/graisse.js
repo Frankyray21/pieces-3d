@@ -9,7 +9,8 @@ export function P356(api, opts = {}) {
   const o1 = poser(api, 'P358', [0, 0, 0], null, opts); part('1', o1, [0, 0.15, 0]); pr.niveau = prisesDe(o1).niveau;
   // ---- 2 pompe à graisse sous le réservoir, ses trois coudes 11
   const po = formes(POMPE, api, opts, ['2', '3', '4']);
-  part('2', fondre(po.o['2'], po.o['3']), [0, -0.16, 0]);
+  // manchon de sortie : ferme le trou de l'écrou autour du coude (6 mm de vide relevés par outils/preuve-bouts.mjs)
+  part('2', fondre(po.o['2'], po.o['3'], S.cyl(0.0146, 0.0345, N, { axis: 'x', seg: 16, pos: [0.18725, -0.1, 0] })), [0, -0.16, 0]);
   let n11 = 0; const k11 = () => ({ noLabel: n11++ > 0 });
   po.o['4'].forEach((x, i) => part('11', x, [[0.1, -0.16, 0], [-0.1, -0.16, 0], [0, -0.16, 0.1]][i], k11()));
   pr.graisse = { ...po.prises.graisse, taille: 6 }; pr.pompe_air = { ...po.prises.air, taille: 6 }; pr.pompe_air2 = { ...po.prises.air2, taille: 6 };
