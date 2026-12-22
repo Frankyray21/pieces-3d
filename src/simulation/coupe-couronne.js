@@ -80,6 +80,9 @@ varying mat3 vCourM;`;
     diffuseColor.rgb *= 1.0 + 0.2 * cG;
     roughnessFactor = clamp( roughnessFactor + 0.36 * ( dot( cW, vec3( gX.g, gY.g, gZ.g ) ) - 0.5 ), 0.05, 1.0 );
     float cR = length( cP.xz ); // rayon réel
+    // poudre de métal frittée, un peu usée par le roc : gris moyen (le charbon du catalogue cachait les diamants et les
+    // passages ; valeur non validée, à l'œil)
+    diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 3.0, uCourRole );
     float cPasse = 0.0; // dans un passage d'eau (0 à 1)
     if ( uCourRole > 0.5 ) {
       // passages d'eau : distance angulaire au milieu du passage le plus proche ; plus sombres vers le fond (9 mm)
@@ -108,7 +111,7 @@ varying mat3 vCourM;`;
     float cDia = step( ${SEUIL_DIAMANT.toFixed(3)}, cH.w ) * ( 1.0 - smoothstep( 0.2 - cPx, 0.2 + cPx, cRd ) ) * ( 1.0 - smoothstep( 0.5, 1.0, cPx ) ) * ( 1.0 - cPasse );
     vec3 cFacette = normalize( vCourM * normalize( cN + 1.4 * ( cH.xyz - 0.5 ) ) );
     normal = normalize( mix( normal, cFacette * faceDirection, cDia ) );
-    diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.26, 0.27, 0.28 ), cDia );
+    diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.26, 0.27, 0.28 ), vec3( 0.95, 0.93, 0.86 ), uCourRole ), cDia );
     roughnessFactor = mix( roughnessFactor, 0.15, cDia );
     metalnessFactor = mix( metalnessFactor, 0.0, cDia );
     #endif

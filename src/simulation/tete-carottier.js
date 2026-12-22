@@ -289,6 +289,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     });
     return etat === 'select' ? lisereBouge(m, LISERE_TRAIT, { trait: true }) : m;
   };
+  let carotteOtee = false;
   const carotte = new THREE.Group();
   for (const [geo, map] of [
     [new THREE.CylinderGeometry(rCarotte, rCarotte, 1, 24, 1, false, Math.PI / 2, Math.PI).rotateZ(Math.PI / 2).translate(-0.5, 0, 0), roc],
@@ -551,6 +552,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
   const cle = new THREE.DirectionalLight(0xffffff, 1.7);
   cle.position.set(-0.6, 1.2, 1.6);
   scene.add(cle);
+  let coteOuvert = 1;
   const contre = new THREE.DirectionalLight(0xf2efe9, 0.5); // neutre (il était bleuté)
   contre.position.set(0.8, -0.6, -1);
   scene.add(contre);
@@ -1000,7 +1002,7 @@ export function creerTete({ serie = 'BQ' } = {}) {
     indic.scale.y = indic.scale.z = bombe;
     // carotte : son haut arrive sous le bouchon quand le tube est plein (passe 0,96) ; tube vide : pas de carotte
     const xHaut = xHautCarotte - (1 - Math.min(1, passe / 0.96)) * 3.0;
-    carotte.visible = plein && (k != null || xHaut > h0 - 0.75);
+    carotte.visible = plein && !carotteOtee && (k != null || xHaut > h0 - 0.75);
     carotte.position.x = k != null ? xHautCarotte : xHaut;
     carotte.scale.x = 3.0;
 
@@ -1111,6 +1113,16 @@ export function creerTete({ serie = 'BQ' } = {}) {
      *  remplirait tout entières, ils paraîtraient orange) ; leur nom orange, la flèche et le mot suffisent. */
     soulignable: (id) => !FINES.has(id),
     /** Vue « Transparence » : verre des moitiés avant, à cette image (après maj, avant le rendu). */
+    /** Côté ouvert (1 : z > 0 ; −1 : l'autre côté, la caméra a fait le tour) : plan de coupe, verre et lumières. */
+    cote(c) {
+      coteOuvert = c;
+      planVerre.normal.z = c;
+      cle.position.z = c * Math.abs(cle.position.z); contre.position.z = -c * Math.abs(contre.position.z);
+    },
+    /** Rendu : le plan de coupe est celui du catalogue (partagé), retourné seulement le temps de l'image. */
+    rendre(f) { const z = sectionPlane.normal.z; sectionPlane.normal.z = -coteOuvert; try { f(); } finally { sectionPlane.normal.z = z; } },
+    /** Carotte (core) enlevée (on) : on voit l'intérieur du tube. */
+    sansCarotte(on) { carotteOtee = !!on; },
     transparence(on) { enVerre = on; verre.maj(on); },
     /** Bouton « Tête entière » : on = aucune coque ouverte (seul le train autour est coupé). */
     entiere(on = !entier) { entier = !!on; inverses.clear(); return entier; },

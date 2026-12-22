@@ -846,6 +846,10 @@ function monter(app, id, options, relancer) {
     if (coupe?.ouvert && !opts.includes('coupe')) opts.push('coupe');
     if (coupe?.ouvert && coupe.grande && !opts.includes('grande')) opts.push('grande');
     if (coupe?.ouvert && coupe.vueTete && !coupe.enSequence && !opts.includes('tete')) opts.push('tete');
+    // vue « Couronne » : l'état du moment remplace celui du lien d'origine
+    for (const o of ['couronne', 'ouverte', 'sanscarotte']) { const i = opts.indexOf(o); if (i >= 0) opts.splice(i, 1); }
+    if (coupe?.ouvert && coupe.vueCouronne) opts.push('couronne', ...(coupe.couronneOuverte ? ['ouverte'] : []));
+    if (coupe?.ouvert && !coupe.avecCarotte) opts.push('sanscarotte');
     if (coupe?.ouvert && coupe.enSequence) opts.push(coupe.chapitreEnCours > 1 ? `chap${coupe.chapitreEnCours}` : 'sequence');
     if (m.fond && profDepart !== PROF_DEFAUT && !opts.some((o) => /^prof\d+$/.test(o))) opts.push(`prof${profDepart}`);
     const url = new URL(location.href);
@@ -931,10 +935,12 @@ function monter(app, id, options, relancer) {
     hCycle();
     const oChap = options.map((o) => /^chap(\d+)$/.exec(o)).find(Boolean);
     const oSeq = options.includes('sequence') || !!oChap;
-    if (options.includes('coupe') || options.includes('tete') || oSeq) majCoupe(true);
+    if (options.includes('coupe') || options.includes('tete') || options.includes('couronne') || oSeq) majCoupe(true);
     if (options.includes('grande')) coupe.agrandir(true);
     if (options.includes('tete') && !oSeq) coupe.tete(true);
     if (oSeq) coupe.sequence(true, oChap ? Number(oChap[1]) - 1 : 0);
+    if (options.includes('couronne') && !oSeq) { coupe.couronne(true); if (options.includes('ouverte')) coupe.ouvrirCouronne(true); }
+    if (options.includes('sanscarotte')) coupe.carotte(false);
     majDefile();
   }
   // adresse …#stm-1500+etape3 : ouvre directement l'étape 3 ; …+demo : lance le mode démo
