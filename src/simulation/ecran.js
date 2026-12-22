@@ -145,7 +145,7 @@ function monter(app, id, options, relancer) {
         <p id="etTexte"></p>
         <p class="sm-phase" id="etPhase" aria-live="polite" hidden></p>
         <p class="sm-consigne" id="etConsigne" role="status" hidden><strong>Consigne de sécurité</strong><span id="etConsigneTxt"></span></p>
-        <p class="sm-attente" id="attente" hidden>Fin de l'étape : <strong>Suivant</strong> pour continuer.</p>
+        <p class="sm-attente" id="attente" hidden>Étape <span id="attenteNum"></span> finie : <strong>Suivant</strong> pour continuer.</p>
         <i class="sm-etape-jauge" aria-hidden="true"><b id="etJauge"></b></i>
       </div>
       <ol class="sm-frise" id="frise" aria-label="Étapes du cycle"></ol>
@@ -752,7 +752,7 @@ function monter(app, id, options, relancer) {
     if (m.etape !== avant) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
       if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
-      if (pasAPas) { pause = true; enAttente = true; majLecture(); }
+      if (pasAPas) { pause = true; enAttente = true; $('#attenteNum').textContent = avant + 1; majLecture(); }
       if (quizOn && !demo && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
       if (demo) etapeDemo();
       emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
