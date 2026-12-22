@@ -19,7 +19,7 @@ const TOUR = 2 * Math.PI, PAS_PASSAGE = TOUR / PASSAGES.n;
 // scène parcourues pendant qu'un passage remplace le précédent, à la descente et au retour (l'eau remonte moins vite) ; et
 // la traversée du passage, le temps qu'il est ouvert (valeurs non validées, à l'œil)
 const PAS_DESCEND = 0.83, PAS_REMONTE = 0.42, OUVRE = 0.1, TRAVERSE = 0.055, LARGE = 2.3;
-const N = 8; // flèches par bord, au plus (une sur deux est cachée hors du très gros plan)
+const N = 12; // flèches par bord, au plus (une sur deux est cachée hors du très gros plan ; 3 par bord se voient)
 const SANS_ROTATION = 0.72; // passages par seconde comptés quand la bit ne tourne pas : l'eau avance quand même
 const HAUT_BANDE = 1.0; // unités : hauteur de la bande brune de ce module ; plus haut, la nappe du plan de coupe prend la suite
 export const RELAIS = [-HAUT_BANDE + 0.02, -HAUT_BANDE + 0.14]; // x : l'une s'efface dans l'autre
@@ -85,7 +85,7 @@ void main() {
     // poudre de roc : des grains fins, pas des éclats
     vec2 g = vec2(k * 3.0, x * 60.0 + uTJ * 18.0), c = floor(g), d = (fract(g) - 0.5 - 0.5 * (vec2(h2(c + 3.0), h2(c + 17.0)) - 0.5)) * vec2(${(W / 3).toFixed(5)}, ${(1 / 60).toFixed(5)});
     float px = fwidth(x) + fwidth(r), gr = (1.0 - smoothstep(0.0011, 0.0011 + px, length(d))) * step(0.45, h2(vec2(c.x + 7.0, mod(c.y, 64.0)))) * (1.0 - smoothstep(0.0025, 0.005, px));
-    n = mix(n, h2(vec2(mod(c.y, 64.0), c.x + 2.0)) > 0.5 ? 1.5 : -0.5, 0.75 * gr);
+    n = mix(n, h2(vec2(mod(c.y, 64.0), c.x + 2.0)) > 0.5 ? 1.5 : -0.5, 0.55 * gr);
   }
   float monte = 1.0 - smoothstep(uMonte - 0.25, uMonte, max(-x, 0.0)); // au départ, le brun monte depuis la face
   sale *= uCharge * monte;
@@ -144,9 +144,9 @@ void main() {
   vec2 pc = c.xy / c.w * 0.5 * uEcran, dir = e.xy / e.w * 0.5 * uEcran - pc;
   float l = length(dir);
   dir = l > 1e-4 ? dir / l : vec2(1.0, 0.0);
-  float t = clamp(l * 0.95, 9.0 * uGrand * uPx, 15.0 * uGrand * uPx); // demi-longueur (pixels)
+  float t = clamp(l * 0.95, 10.0 * uGrand * uPx, 17.0 * uGrand * uPx); // demi-longueur (pixels)
   vQ = position.xy; vB = iB;
-  vec2 o = (dir * position.x + vec2(-dir.y, dir.x) * position.y * 0.86) * t * 1.25;
+  vec2 o = (dir * position.x + vec2(-dir.y, dir.x) * position.y * 0.68) * t * 1.25;
   gl_Position = vec4((pc + o) / (0.5 * uEcran) * c.w, c.zw);
 }`,
     fragmentShader: `uniform vec3 uPropre;
@@ -197,7 +197,7 @@ void main() {
 
   /**
    * dt : temps de l'eau (débit compris) ; dtReel ; saut ; phase : passages d'eau passés dans le plan de coupe (entier : un
-   * passage y est) ; pas : ce que la bit vient de tourner, en passages (0 : arrêtée, ou trop vite pour l'œil) ; large : largeur vue (unités) ; pres : 1, vue du
+   * passage y est) ; pas : ce que la bit vient de tourner, en passages (0 : arrêtée, ou trop vite pour l'œil) ; large : largeur vue (unités) ; xVue : milieu de la vue ; pres : 1, vue du
    * bas du carottier ; plan : 0 à 1, coupe ouverte ; bleue ; serre : très gros plan sur l'écart ; debit ; px.
    */
   function maj(e) {
@@ -214,15 +214,17 @@ void main() {
     uGrand.value = THREE.MathUtils.clamp(uEcran.value.x / e.px / 1200, 0.85, 1.45);
     // passage ouvert ? (angle entre le plan de coupe et le passage le plus proche)
     const dA = Math.abs(e.phase - Math.round(e.phase)) * PAS_PASSAGE, ouvert = 1 - lisse(0.8 * PASSAGES.demi, 1.15 * PASSAGES.demi, dA);
-    const t0 = (0.62 * LARGE) / PAS_DESCEND, t1 = (0.62 * LARGE) / PAS_REMONTE, A = iP.array, B = iB.array;
+    const loin = Math.min(1.75, 0.55 * e.large - e.xVue), t0 = OUVRE + loin / (k * PAS_DESCEND), t1 = OUVRE + loin / (k * PAS_REMONTE), A = iP.array, B = iB.array;
     let n = 0;
     for (let i = Math.ceil(q - t1); i <= Math.floor(q + t0) && n < 2 * N; i++) {
-      const t = q - i, s = place(t, k), as = Math.abs(s);
-      let a = lisse(-t0, -t0 + 0.25, t) * (1 - lisse(t1 - 0.5, t1, t)) * (i % 2 ? e.serre : 1) * force;
+      const s = place(q - i, k), as = Math.abs(s);
+      let a = (i % 2 ? e.serre : 1) * force;
       a *= Math.max(ouvert, lisse(s < 0 ? 0.045 : 0.036, 0.075, as)); // matrice pleine : pas de flèche au travers
       if (a < 0.01) continue;
       point(s);
       const x = _p[0], r = _p[1], b = _p[2];
+      a *= lisse(-1.75, -1.5, x) * (1 - lisse(0.42, 0.52, Math.abs(x - e.xVue) / e.large)); // dans la vue, près de la bit
+      if (a < 0.01) continue;
       point(s + 0.012);
       const dx = _p[0] - x, dr = _p[1] - r, l = Math.hypot(dx, dr) || 1;
       const boue = b * communs.uCharge.value * (1 - lisse(communs.uMonte.value - 0.25, communs.uMonte.value, Math.max(-x, 0)));
