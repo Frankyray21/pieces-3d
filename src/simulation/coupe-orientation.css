@@ -3,23 +3,24 @@
 .sm-coupe-vue:focus { outline: none; }
 .sm-coupe-vue:focus-visible { outline: 2px solid #ffb366; outline-offset: -2px; }
 .sm-repere {
-  position: absolute; right: 6px; bottom: 6px; z-index: 2; display: grid; grid-template-columns: auto auto; justify-items: end; align-items: end; gap: 6px;
+  position: absolute; right: var(--marge); bottom: var(--marge); z-index: 2; display: grid; grid-template-columns: auto auto; justify-items: end; align-items: end; gap: 6px;
   cursor: default;
 }
 .sm-coupe-depart { grid-column: 1 / -1; width: auto; padding: 0 12px 0 9px; gap: .45em; background: rgba(13, 17, 22, .8); border-color: rgba(255, 179, 102, .6); font-size: calc(13.5px * (1 + (var(--ech, 1) - 1) * .6)); }
+.sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: auto; } /* (« Vue de départ » en mots : les boutons à icône sont carrés) */
 .sm-repere-axe {
   display: grid; justify-items: center; gap: 0; margin: 0; padding: 3px 6px 4px; min-width: 44px; min-height: 44px;
   border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; background: rgba(13, 17, 22, .62); color: #dfe6ee; cursor: pointer;
 }
 .sm-repere-axe:hover, .sm-repere-axe[aria-expanded="true"] { background: rgba(13, 17, 22, .86); border-color: rgba(255, 179, 102, .6); }
 .sm-repere-axe:focus-visible { outline: 2px solid #ffb366; outline-offset: 2px; }
-.sm-repere-axe svg { display: block; width: calc(104px * (1 + (var(--ech, 1) - 1) * .5)); height: auto; overflow: visible; }
-.sm-repere-nom { font: 600 calc(13px * (1 + (var(--ech, 1) - 1) * .6))/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; }
+.sm-repere-axe svg { display: block; width: calc(112px * (1 + (var(--ech, 1) - 1) * .6)); height: auto; overflow: visible; }
+.sm-repere-nom { font: 600 calc(14px * (1 + (var(--ech, 1) - 1) * .8))/1.2 'IBM Plex Sans', system-ui, sans-serif; white-space: nowrap; }
 .sm-rp-tube { fill: none; stroke: #b9c2cb; stroke-width: 2; stroke-linecap: round; }
 .sm-rp-collet { fill: #56636f; stroke: #dfe6ee; stroke-width: 2; }
 .sm-rp-fond { fill: #ff8a00; stroke: #2a1604; stroke-width: 1.5; }
 .sm-rp-tc, .sm-rp-tf {
-  font: 600 13px/1 'IBM Plex Sans', system-ui, sans-serif; text-anchor: middle; fill: #dfe6ee; paint-order: stroke; stroke: rgba(13, 17, 22, .85); stroke-width: 3px;
+  font: 700 18px/1 'IBM Plex Sans', system-ui, sans-serif; text-anchor: middle; fill: #eef2f6; paint-order: stroke; stroke: rgba(13, 17, 22, .85); stroke-width: 3px;
 }
 .sm-rp-tf { fill: #ffb366; }
 .sm-repere-vues { display: grid; grid-template-columns: repeat(3, auto); gap: 5px; padding: 5px; border-radius: 9px; background: rgba(13, 17, 22, .8); }
@@ -29,7 +30,7 @@
 /* petite fenêtre et téléphone : replié en un bouton de 44 px, sans mots */
 @container coupe (max-width: 640px) {
   .sm-repere { display: flex; align-items: flex-end; }
-  .sm-coupe-depart { padding: 0; }
+  .sm-coupe .sm-coupe-vue .sm-repere .sm-coupe-btn.sm-coupe-depart { width: var(--h-btn, 44px); padding: 0; }
   .sm-coupe-depart span { display: none; }
   .sm-repere-axe { width: 44px; height: 44px; padding: 2px; align-content: center; }
   .sm-repere-axe svg { width: 38px; }
