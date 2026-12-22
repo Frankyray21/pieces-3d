@@ -60,14 +60,14 @@ function bruit(graine) {
  */
 export function manchon(voie, R, s0, s1, { graine = 1, plis = 0.05, trous = [], mat, radial = 18, pas = 0.014, section = null, plat = 0, boue = 0.8 } = {}) {
   const n = Math.max(4, Math.round((s1 - s0) / pas)), b = bruit(graine), P = [], F = [], K = [], bas = new THREE.Vector3(0, -1, 0), d = new THREE.Vector3(), H = [];
-  const trou = (s, a) => trous.reduce((m, [c, q, l, w]) => { const x = (s - c) / l, y = Math.atan2(Math.sin(a - q), Math.cos(a - q)) / (w * Math.sqrt(Math.max(0.03, 1 - x * x))); return Math.abs(x) >= 1 ? m : Math.min(m, Math.abs(y) + 0.22 * b(s * 9, 0.7) + 0.16 * Math.sin(s * 143 + q) + 0.1 * Math.sin(s * 331 + 2 * q)); }, 9);
+  const trou = (s, a) => trous.reduce((m, [c, q, l, w]) => { const x = (s - c) / l, y = Math.atan2(Math.sin(a - q), Math.cos(a - q)) / (w * Math.sqrt(Math.max(0.03, 1 - x * x))); return Math.abs(x) >= 1 ? m : Math.min(m, Math.abs(y) + 0.16 * b(s * 6, 0.7) + 0.05 * Math.sin(s * 74 + q)); }, 9);
   for (let i = 0; i <= n; i++) {
     const s = s0 + ((s1 - s0) * i) / n, q = voie.en(s), q2 = voie.en(Math.min(voie.L, s + 0.05)), k = q2.t.clone().sub(q.t).multiplyScalar(20), courbe = k.length();   // 1/m
     const bout = Math.min(1, Math.min(s - s0, s1 - s) / 0.05);
     for (let j = 0; j < radial; j++) {
       const a = (j / radial) * 2 * Math.PI; d.copy(q.u).multiplyScalar(Math.cos(a)).addScaledVector(q.v, Math.sin(a));
-      const creux = courbe > 0.05 ? Math.max(0, d.dot(k) / courbe) : 0, e = trou(s, a), rel = e < 1.7 ? (1.7 - Math.max(1, e)) * 0.16 : 0;
-      const pli = plis * b(s, a), ride = creux * Math.min(0.12, courbe * 0.03) * Math.sin(s * 210 + 1.4 * b(s * 2, a) * 3); K.push(...Array(3).fill(Math.max(0.35, 0.95 + pli * 5 + ride * 4)));
+      const creux = courbe > 0.05 ? Math.max(0, d.dot(k) / courbe) : 0, e = trou(s, a), rel = e < 1.7 ? (1.7 - Math.max(1, e)) * 0.10 : 0;
+      const pli = plis * b(s, a), ride = creux * Math.min(0.075, courbe * 0.022) * Math.sin(s * 150 + 1.4 * b(s * 2, a) * 3); K.push(...Array(3).fill(Math.max(0.35, 0.95 + pli * 5 + ride * 4)));
       const aplat = 1 - plat * d.y * d.y + plat * 0.7 * (1 - d.y * d.y);
       const r = (section ? section(s, a, q) : R) * aplat * (1 + pli + 0.05 * Math.max(0, d.dot(bas)) + ride - 0.05 * (1 - bout) + rel);
       H.push(e); P.push(q.p.x + d.x * r, q.p.y + d.y * r, q.p.z + d.z * r);
