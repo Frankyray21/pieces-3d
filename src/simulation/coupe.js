@@ -2541,7 +2541,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.b), y: yMob(b.ids), sens: b.sens }));
       if (bitVue > 0.6) {
         const xB = carottier.position.x;
-        items.push({ nom: 'Couronne (bit)', verbe: (f.rpm || 0) > 30 && k == null ? 'tourne et coupe (montrée au ralenti)' : '', x: xB - 0.3, y: R.trou * 0.95, info: true, ici: 16 });
+        items.push({ nom: 'Couronne (bit)', verbe: (f.rpm || 0) > 30 && k == null ? 'tourne' : '', x: xB - 0.46, y: R.trou * 0.95, info: true, ici: 16 });
         items.push({ nom: 'Diamants dans la matrice (impregnated matrix)', verbe: '', x: xB - 0.12, y: R.trou * 0.97, info: true, ici: 16 });
         items.push({ nom: 'Passages d\'eau (waterways)', verbe: fore ? 'l\'eau sort' : '', x: xB - 0.02, y: R.trou * 0.97, info: true, ici: 16 });
       } else if ((f.rpm || 0) > 30 && k == null && !basEcart) items.push({ nom: 'Tiges et couronne (rods, bit)', verbe: 'tournent', x: borne(xVueC - (sq?.cam?.noms ? 0.35 : 0), xCollet, -0.1), y: (R.extI + R.extD) / 2, rot: true }); // (sur la paroi du tube extérieur : la carotte, elle, ne tourne pas)
@@ -2571,11 +2571,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // de près au fond (chapitre de l'écart, de côté et de tout près ; cassure de la carotte) : les autres pièces du bas
       // du carottier, nommées seulement s'il reste une place libre, sans cacher l'écart ni sa cote
       const libres = [];
-      if ((basEcart && basEcart.pres >= 0.5) || sq?.cam?.noms || couronneOn || (!sq && !descente && basVuDePres())) {
+      if ((basEcart && basEcart.pres >= 0.5) || sq?.cam?.noms || (couronneOn && bitPleine < 0.5) || (!sq && !descente && basVuDePres())) {
         nommerBas(items);
         const rc = rectCoteEcart(basEcart && basEcart.pres > 0.6);
         if (rc) libres.push(rc);
       }
+      if (couronneOn) libres.push(rectDans(bOuvrir)); // (aucun nom sous le bouton)
       nommerBouge(items, trajet ? 40 : 12, libres);
     }
     // cote orange de l'écart (de côté et de près) : entre le bas du boîtier et l'épaulement intérieur de la couronne
