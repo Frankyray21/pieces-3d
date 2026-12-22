@@ -475,6 +475,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const bTete = panneau.querySelector('[data-tete]');
   const sousTitre = panneau.querySelector('.sm-coupe-tete span');
   const SOUS_TITRE = sousTitre.textContent;
+  /** Sous-titre court dans l'en-tête ; le texte entier (pages du catalogue, gestes) reste dans l'infobulle. */
+  const ecrireSousTitre = (t) => { sousTitre.textContent = t.replace(/ \([^)]*\)/, '').split(' · ').slice(0, 3).join(' · '); sousTitre.title = t; };
   const nomsTete = panneau.querySelector('.sm-tete-noms');
   const bDescente = panneau.querySelector('[data-descente]');
   const bAgrandir = panneau.querySelector('[data-agrandir]');
@@ -1514,9 +1516,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (eclatee) { eclatee = false; bEclatee.setAttribute('aria-pressed', 'false'); }
       if (descente) descendre(false);
     }
-    sousTitre.textContent = on ? (TT ? TT.sousTitre : 'Tête du tube intérieur (backend) : chargement des pièces du catalogue…') : SOUS_TITRE;
+    ecrireSousTitre(on ? (TT ? TT.sousTitre : 'Tête du tube intérieur : chargement des pièces du catalogue…') : SOUS_TITRE);
     panneau.classList.toggle('vue-tete', on);
-    if (on && !TT) chargerTete().then(() => { TT?.cote(coteOuvert); if (teteOn && TT) sousTitre.textContent = TT.sousTitre; }).catch((err) => { console.error(err); sousTitre.textContent = 'Tête : chargement impossible'; });
+    if (on && !TT) chargerTete().then(() => { TT?.cote(coteOuvert); if (teteOn && TT) ecrireSousTitre(TT.sousTitre); }).catch((err) => { console.error(err); sousTitre.textContent = 'Tête : chargement impossible'; });
     largeurTete = NaN; centreTete = NaN; planTete = null;
     vueDepart();
     return on;
