@@ -975,8 +975,9 @@ async function demarrer() {
       insp: () => {
         const pt = POINTS_INSPECTION.find((x) => !ctx.insp.decisions[x.id]);
         if (!pt) return null;
-        if ($('#mission').classList.contains('plie')) $('#m-plier').click();
         const rep = marques.find((m) => m.p === pt)?.b;
+        // panneau replié et repère caché : la liste est dépliée pour y montrer la ligne du point
+        if ($('#mission').classList.contains('plie') && (!rep || rep.hidden || rep.style.display === 'none')) $('#m-plier').click();
         const premier = !ctx.insp.faits;
         return { id: pt.id, fenetre: 'point', etapes: [
           { el: () => (rep && !rep.hidden && rep.style.display !== 'none' ? rep : $(`#m-extra [data-pt="${pt.id}"]`)), lire: premier ? undefined : 1.3 },
@@ -986,7 +987,8 @@ async function demarrer() {
       // bouton du panneau de la mission : vanne d'eau (puis « Ouvrir la vanne » sur sa fiche), cause de l'alarme
       // (la bonne, lue à l'écran Error), zone vérifiée, liste rendue, quasi-accident signalé
       ui: (g) => {
-        if ($('#mission').classList.contains('plie')) $('#m-plier').click();
+        // panneau replié : déplié si le bouton ne s'y voit pas (au téléphone, l'action reste montrée sous l'étape)
+        if ($('#mission').classList.contains('plie') && !$(g.sel)?.getClientRects().length) $('#m-plier').click();
         const clic = (sel, lire) => ({ el: () => $(sel), lire });
         if (g.sel === '#m-vanne') {
           return ctx.eauMine ? null : { id: 'vanne', fenetre: 'point', etapes: [clic('#m-vanne'), clic('#point [data-vanne]', LIRE_FICHE)], fin: () => vue('operateur') };
@@ -1262,7 +1264,9 @@ async function demarrer() {
       const choix = [{ x: P.cause, bon: true }, ...P.faux.map((x) => ({ x, bon: false }))];
       if (!ctx.panne.ordre) ctx.panne.ordre = choix.map((_, i) => i).sort(() => Math.random() - 0.5);
       // une cause choisie à tort reste marquée ✖ et ne se choisit plus
-      extra = `<div class="diag"><b>${en() ? 'Alarm' : 'Alarme'} ${P.n} — ${en() ? 'what is the cause?' : 'quelle est la cause ?'}</b>${ctx.panne.ordre.map((i) => { const faux = ctx.panne.faux.has(i); return `<button class="btn petit${faux ? ' faux' : ''}" data-cause="${i}"${faux ? ' disabled' : ''}>${faux ? '✖ ' : ''}${esc(t(choix[i].x))}</button>`; }).join('')}</div>`;
+      // nom de l'alarme dans la question : au téléphone, le panneau ou l'écran ERIS réduit ne le montrent pas ailleurs
+      const nomAl = alarmes.get(P.n), nomA = (en() && nomAl?.nom_en) || nomAl?.nom || '';
+      extra = `<div class="diag"><b>${en() ? 'Alarm' : 'Alarme'} ${P.n}${nomA ? ` (${esc(nomA)})` : ''}${en() ? ': what is the cause?' : ' : quelle est la cause ?'}</b>${ctx.panne.ordre.map((i) => { const faux = ctx.panne.faux.has(i); return `<button class="btn petit${faux ? ' faux' : ''}" data-cause="${i}"${faux ? ' disabled' : ''}>${faux ? '✖ ' : ''}${esc(t(choix[i].x)).replace(/(\d) (?=°)/g, '$1\u00a0')}</button>`; }).join('')}</div>`;
     }
     // vanne d'eau de la mine (scénario de démarrage) : accès au repère depuis le panneau
     // zone exempte de personnes et d'obstacles (déplacement, p. 161, étape 4) : bouton tant qu'elle n'est pas vérifiée
