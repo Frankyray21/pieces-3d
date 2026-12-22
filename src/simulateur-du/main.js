@@ -1677,8 +1677,8 @@ async function demarrer() {
       : couche === 'hole' ? cases([['Preset Depth', pi(S.preset)], ['Actual Depth', pi(S.profondeur)]])
       : couche === 'carousel-water' ? cases([['Water Flow', `${Math.round(S.debitEau)} %`], [esc(t('profondeur')), pi(d / PI_M)]])
       : `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
-      ${poids ? `<span><i>${esc(t({ fr: 'Abaissement', en: 'Pulldown' }))}</i><b>${Math.round(S.pulldown)} %</b><small>${nbN(e.chargeReglee)}</small></span>`
-    : rot ? `<span><i>${esc(t({ fr: 'Pression rotation', en: 'Rotation pressure' }))}</i><b>${Math.round((e.pRot * 14.5038) / 10) * 10} psi</b></span>`
+      ${rot ? `<span><i>${esc(t({ fr: 'Pression rotation', en: 'Rotation pressure' }))}</i><b>${Math.round((e.pRot * 14.5038) / 10) * 10} psi</b></span>`
+    : poids ? `<span><i>${esc(t({ fr: 'Abaissement', en: 'Pulldown' }))}</i><b>${Math.round(S.pulldown)} %</b><small>${nbN(e.chargeReglee)}</small></span>`
     : `<span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}`}
       <span class="cyc" title="${esc(train_.join(' · '))}"><i>${esc(t('train'))}</i><b>${esc(train_.slice(0, 3).join(' · ') || '—')}</b></span>`;
     if (html !== dernierEtat) { dernierEtat = html; $('#etat').innerHTML = html; }
