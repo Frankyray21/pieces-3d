@@ -48,7 +48,7 @@ export const ROLES_TETE = {
 export function creerMarque(panneau) {
   const G = ['info', 'bouge', 'choc', 'eau'], H = typeof CSS !== 'undefined' && CSS.highlights && window.Highlight ? {} : null;
   if (!H) return () => {};
-  for (const g of G) CSS.highlights.set(`sm-nom-${g}`, H[g] = new Highlight());
+  for (const g of G) CSS.highlights.set(`sm-nom-${g}`, H[g] = new window.Highlight());
   let vue = null, version = -1, el = null, textes = ['', ''];
   return (noms) => {
     el ||= panneau.querySelector('.sm-aides-idee');
@@ -67,7 +67,7 @@ export function creerMarque(panneau) {
       for (const { nom, genre } of l) {
         const m = motDans(nom, net);
         if (!m) continue;
-        const r = new Range();
+        const r = document.createRange();
         r.setStart(t, ou[m[0]]); r.setEnd(t, ou[m[0] + m[1] - 1] + 1);
         H[genre].add(r);
       }

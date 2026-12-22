@@ -317,7 +317,7 @@ export function creerNoms(calque) {
     const bon = (k, p) => { // vue ? (null : pas encore vérifiée)
       let v = n.vues[k];
       const vieux = !v || horloge - v.t > REVOIR * (v.ok ? 1 : v.non < 2 ? 0.25 : 0.6) * (n.vu && !vite && n.k !== k ? 4 : 1); // (nom montré : surtout l'ancre dont il se sert)
-      if (vieux && (vite ? rayons < 40 : rayons < RAYONS) && !(ok.length && !v)) {
+      if (vieux && (vite ? rayons < 40 : rayons < RAYONS) && (v || !ok.length || n.vu || horloge - n.refus < 1)) { // (les autres points de la pièce : pour un nom montré, ou resté sans place)
         rayons++;
         const vu = voir(it, p);
         v = n.vues[k] = { ok: vu, t: horloge, non: vu ? 0 : (v?.non || 0) + 1 };
@@ -392,7 +392,11 @@ export function creerNoms(calque) {
       n.image = image; n.px = p0.x; n.py = p0.y;
       if (enVol && it.genre !== 'choc') continue;
       if (!n.vu && !vite && it.genre !== 'choc') {
-        if (neuf > 0 || horloge - tNeuf < NEUF || finDans < lire(n) || horloge - tCoup < TENIR_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < (dite ? 0.5 : REVENIR) || horloge - n.refus < 0.5 || p0.x < BORD * L || p0.x > (1 - BORD) * L) { if (dite) attend.push(n); continue; }
+        if (neuf > 0 || horloge - tNeuf < NEUF || finDans < lire(n) || horloge - tCoup < TENIR_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < (dite ? 0.5 : REVENIR) || horloge - n.refus < 0.5 || p0.x < BORD * L || p0.x > (1 - BORD) * L) {
+          if (dite) attend.push(n);
+          if (voir && it.piece && horloge - n.refus < 0.5) ancresVues(n, it, voir); // (restée sans place : ses autres points se vérifient en attendant)
+          continue;
+        }
         if (it.enPlus && !dite && (horloge - n.depuis < (nVus >= max - 1 ? 2.5 : 1.2) || horloge - n.parti < 6)) continue; // (nom en plus : il laisse une place à la pièce qui va bouger, et une fois parti il ne revient pas)
       }
       if (voir && it.piece) {
@@ -434,7 +438,7 @@ export function creerNoms(calque) {
       }
       reste.push(n);
     }
-    const tout = !poses.length || reste.filter((n) => n.vu && n.saut).length > poses.length;
+    const tout = (!poses.length && !reste.some((n) => n.vu && n.place && !n.saut)) || reste.filter((n) => n.vu && n.saut).length > poses.length; // (des noms montrés, tous un peu gênés : chacun se serre ou glisse, on ne repose pas tout)
     if (!tout) for (const n of reste) {
       const fort = n.it.genre === 'choc' || (n.it.prio || 0) <= 0 || n === liste[0];
       if (poses.length >= max) { if (!fort) break; const moins = poses.reduce((q, p) => ((p.n.it.prio || 0) > (q.n.it.prio || 0) ? p : q)); if ((moins.n.it.prio || 0) <= (n.it.prio || 0) || (n.it.genre !== 'choc' && horloge - moins.n.de < lire(moins.n))) continue; poses = poses.filter((p) => p !== moins); }
