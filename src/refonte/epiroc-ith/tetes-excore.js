@@ -45,9 +45,9 @@ function perce(ext, int, trous, m, o) {
     for (let i = 0; i < P.count; i += 3) {
       const ny = N.getY(i), nz = N.getZ(i), y0 = P.getY(i), z0 = P.getZ(i), d0 = Math.hypot(y0, z0);
       if (Math.abs(ny * y0 + nz * z0) > 0.12 * d0 || Math.abs(N.getX(i)) > 0.9999) continue; // paroi de perçage seulement
-      for (const [x, a, r, R, cote] of ronds) {
+      for (const [x, a, r, R, cote, cs = 0] of ronds) {
         const v = [i, i + 1, i + 2].map((k) => { const b = Math.atan2(P.getZ(k), P.getY(k)) - a, s = Math.atan2(Math.sin(b), Math.cos(b)); return [P.getX(k) - x, s * R, a + s]; });
-        if (!v.every(([dx, ds]) => Math.abs(Math.hypot(dx, ds) - r) < 0.04 * r && dx * cote > -0.05 * r)) continue;
+        if (!v.every(([dx, ds]) => Math.abs(Math.hypot(dx, ds) - r) < 0.04 * r && dx * cote > -0.05 * r && ds * cs > -0.05 * r)) continue;
         v.forEach(([dx, ds, b], k) => { const l = Math.hypot(dx, ds); N.setXYZ(i + k, -dx / l, (ds / l) * Math.sin(b), (-ds / l) * Math.cos(b)); });
         break;
       }
@@ -57,7 +57,8 @@ function perce(ext, int, trous, m, o) {
 }
 const trou = (x, a, r, R, n = r < 5 ? 16 : 22) => Object.assign(O.trou(x * MM, a, r * MM, R * MM, n), { ronds: [[x * MM, a, r * MM, R * MM, 0]] });
 const lumiere = (x0, x1, a, l, R, c) => Object.assign(O.lumiere(x0 * MM, x1 * MM, a, l * MM, R * MM, c === undefined ? undefined : c * MM),
-  { ronds: c === undefined ? [[(x0 + l / 2) * MM, a, (l / 2) * MM, R * MM, -1], [(x1 - l / 2) * MM, a, (l / 2) * MM, R * MM, 1]] : [] });
+  { ronds: c === undefined ? [[(x0 + l / 2) * MM, a, (l / 2) * MM, R * MM, -1], [(x1 - l / 2) * MM, a, (l / 2) * MM, R * MM, 1]]
+    : [-1, 1].flatMap((i) => [-1, 1].map((j) => [(i < 0 ? x0 + c : x1 - c) * MM, a + (j * (l / 2 - c)) / R, c * MM, R * MM, i, j])) });
 const filet = (x0, x1, R, pas, prof, o = {}) => O.filet(x0 * MM, x1 * MM, R * MM, { pas: pas * MM, prof: prof * MM, seg: 40, ...o });
 const goup = (r, L, x, y, m, axe = 'z', o = {}) => fondre(pose(droit(O.goupille(r * MM, L * MM, m, { axe, ...o })), [x * MM, y * MM, 0]));
 
