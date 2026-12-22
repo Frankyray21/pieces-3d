@@ -548,10 +548,10 @@ export function creerOrientation({ vue, panneau, camera, bDepart, ouvrirSous, re
     else { sensLacet(); voulu.lacet -= f[0] * PAS_CLAVIER * envers; voulu.tangage += f[1] * PAS_CLAVIER; }
     return true;
   }
-  let parSouris = false; // la vue a le clavier par un clic (pas par Tab) : pendant la séquence, ← et → restent aux étapes
+  let parSouris = false; // la vue a le clavier par un clic (pas par Tab) : ← et → restent aux étapes en séquence, et coupe agrandie tant qu'on ne tient pas la vue
   const surTouche = (ev) => {
     if (ev.altKey || ev.metaKey || ev.target !== vue) return;
-    if (parSouris && enSequence() && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) return;
+    if (parSouris && (enSequence() || (!prise && panneau.classList.contains('grande'))) && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) return;
     if (!touche(ev.key, ev.shiftKey || ev.ctrlKey)) return;
     ev.preventDefault(); ev.stopPropagation(); // (ailleurs, les flèches changent l'étape de la machine)
   };
