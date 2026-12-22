@@ -1218,6 +1218,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   } });
   function majRegle(vueT, carotte, xIci, nTiges, cachee = false) {
     cachee ||= !!seq && (CHAPITRES[seq.i]?.id === 'ecart' || CHAPITRES[seq.i]?.id === 'roulements'); // (à la surface et aux roulements, elle ne dit rien)
+    cachee ||= !!seq && CHAPITRES[seq.i]?.id === 'ensembles' && seq.t < T_RANGS; // (la bit, puis les trois rangs : la place va aux noms)
     const T = TV.g.visible ? TV : TI.g.visible ? TI : null, d = _r.setFromMatrixColumn(camera.matrixWorld, 0).dot(AXE_TROU);
     if (Math.abs(d) > 0.15) regleSens = Math.sign(d);
     regleX = T && !vueT ? T.g.position.x : 0;
@@ -1852,9 +1853,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // caméra le long du tube : rel sous le bout de la lance ; large : tout le tube dans le cadre, objectif long (à plat)
       const lgT = -X_LANCE, suit = (x, dn) => {
         const F = c.objet === 'ti' ? cadreFuyant(-2.2, lgT + 0.5, tanR) : null; // (le tube plein entier, en perspective ; la flèche du câble reste dans le cadre)
-        const q = longer(c.objet, u, lgT, lgT - L_TUBE, F?.vise, ovHaut), dG = (Math.min(lgT + 4, 0.034 * vue.clientWidth) / 2) / tanR / 2.8;
+        const q = longer(c.objet, u, lgT, lgT - L_TUBE, F?.vise), dG = (Math.min(lgT + 4, 0.034 * vue.clientWidth) / 2) / tanR / 2.8;
         dn *= borne((1.8 * tanV) / tanR, 0.72, 1); // (fenêtre très large : plus près, la tête y tient encore)
-        return { x: x + q.rel, d: Math.exp(mixage(Math.log(dn), Math.log(dG), q.large)), bas: q.bas, reel: q.large, face: 0.3 * q.large, zoom: F ? 1 : 1 + 2 * q.large, fuite: F };
+        return { x: x + q.rel - (q.cable || 0) * (ovHaut + 0.35), d: Math.exp(mixage(Math.log(dn), Math.log(dG), q.large)), bas: q.bas, reel: q.large, face: 0.3 * q.large, zoom: F ? 1 : 1 + 2 * q.large, fuite: F };
       };
       s.pos = {};
       if (c.objet === 'ov') { // du collet jusqu'au-dessus de la tête (la vue « Tête » prend la suite)
@@ -2416,7 +2417,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // (pièces du catalogue : leur vraie couleur, pas de teinte ; leur nom dit ce qu'elles sont)
     const allume = (m, c, on) => { const v = on && !m.userData.catalogue; m.emissive?.set(v ? c : 0x000000); m.emissiveIntensity = v ? 0.3 : 0; };
     const ordre = ['overshot', 'tete', 'interieur', 'exterieur', ...(hautCat ? ['raccords'] : []), 'arrache', 'couronne', 'carotte', ...(cadreP.arret === 3 && basCat ? ['boitier', 'alesoir'] : [])];
-    // la caméra longe les pièces (presenterEnsembles, coupe-trajet.js ; arretsPieces) : seules celles qu'elle voit sont nommées ; au début, de
+    // la caméra longe les pièces (longerPieces, coupe-trajet.js) : seules celles qu'elle voit sont nommées ; au début, de
     // loin, les ensembles seulement ; à la fin, toutes. Elles gardent leur vraie couleur (rien d'allumé)
     const tPieces = Math.max(0, tP - T_SORTIE);
     const on = () => false;
@@ -2710,7 +2711,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     poserCamera(_c, _v, dtReel);
     if (ombres && !vueT) suivreOmbre(e);
     vueLibre.ici(e > 0.5 ? null : sq?.ecart?.tete ? 0 : borne(trou.sous(vueT ? X_LANCE : xVueC) / prof, 0, 1)); // (repère : « ici » ; le réglage de l'écart se fait à la surface)
-    majRegle(vueT, (e > 0.5 ? 1 : passe) * L_TUBE, xIci, nTiges, couronneOn || sq?.c.vue === 'pres' || (!!sq?.E && tP < 0) || (!!sq?.ecart && !sq.ecart.tete)); // (de tout près sur le bas : pas de règle, elle couvrirait les pièces)
+    majRegle(vueT, (e > 0.5 ? 1 : passe) * L_TUBE, xIci, nTiges, couronneOn || sq?.c.vue === 'pres' || (!!sq?.ecart && !sq.ecart.tete)); // (de tout près sur le bas : pas de règle, elle couvrirait les pièces)
     if (descente && uD >= 1) {
       const sens = descente.sens;
       prochainSens = -sens;

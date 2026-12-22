@@ -148,23 +148,23 @@ export const PROF_SEQUENCE = 10;
 const VERS_BAS = [0.31, 0.42, 0.54, 0.65];
 const tresLisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15) + 10));
 /** Caméra qui longe le tube pendant un trajet (séquence). objet : ti (tube plein qui remonte), tv (tube vide pompé), ov
- *  (overshot qui descend) ; lg : du bout de la lance à la couronne, lgTete : la tête, ovHaut : l'overshot (unités). Rend { rel (place
- *  visée sous le bout de la lance), large (0 : de près ; 1 : tout le tube dans le cadre) }. Minutage à l'œil, non validé.
+ *  (overshot qui descend) ; lg : du bout de la lance à la couronne, lgTete : la tête (unités). Rend { rel (place visée sous le
+ *  bout de la lance), large (0 : de près ; 1 : tout le tube dans le cadre), cable (1 : sur le câble, au-dessus de l'overshot),
+ *  bas (1 : au bas du tube vide) }. Minutage à l'œil, non validé.
  *  ti : le câble qui se tend, puis on glisse le long de l'overshot jusqu'à la tête, qui décolle ; les 3 m de carotte défilent
  *  jusqu'à l'arrache-carotte ; on recule pour voir le tube entier pendant la partie abrégée ; on finit sur la tête, au collet.
  *  tv : la tête, la bille et l'eau qui pousse ; puis le bas du tube, l'eau sort devant ; retour à la bille. ov : l'overshot,
  *  puis la lance où il arrive : la caméra regarde devant lui pour qu'on la voie venir. */
-export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5, ovHaut = 8.8) {
+export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5) {
   if (objet === 'tv') {
     const [a, b, c, d] = VERS_BAS, w = tresLisse((u - a) / (b - a)) - tresLisse((u - c) / (d - c)), l = lisse((u - 0.66) / 0.1) - lisse((u - 0.8) / 0.12);
     return { rel: mixage(1.4, lg + 0.1, w), large: 2.3 * w * (1 - w) + 0.2 * l, bas: w };
   }
-  const cable = -(ovHaut + 0.35);
   const cles = objet === 'ti'
-    ? [[0, cable, 0], [0.115, cable, 0], [DEPART.ti - 0.025, 1, 0], [DEPART.ti + 0.06, 1, 0], [0.4, lgTete, 0], [0.62, lg - 1.1, 0], [0.67, lg - 1.1, 0], [0.76, relLarge, 1], [0.87, relLarge, 1], [0.97, 0.1, 0.1], [1, 0.1, 0.1]]
+    ? [[0, 0, 0, 1], [0.115, 0, 0, 1], [DEPART.ti - 0.025, 1, 0, 0], [DEPART.ti + 0.06, 1, 0, 0], [0.4, lgTete, 0, 0], [0.62, lg - 1.1, 0, 0], [0.67, lg - 1.1, 0, 0], [0.76, relLarge, 1, 0], [0.87, relLarge, 1, 0], [0.97, 0.1, 0.1, 0], [1, 0.1, 0.1, 0]]
     : [[0, 0.2, 0.16], [0.09, 0.2, 0.16], [0.2, -0.9, 0.08], [0.3, -0.9, 0.2], [0.52, -0.9, 0.2], [FREIN.u, 1.5, 0.26], [0.88, 1.5, 0.26], [1, 0.95, 0.16]];
-  const [rel, large] = clesDouces(cles, u);
-  return { rel, large };
+  const [rel, large, cable = 0] = clesDouces(cles, u);
+  return { rel, large, cable };
 }
 
 /** Vue « Pièces » : avant de longer les pièces, l'overshot vient accrocher la tête (vue de près), sort l'inner tube d'un
