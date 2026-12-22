@@ -1542,7 +1542,8 @@ async function demarrer() {
     if (e.plaque === 'engagee') train_.push(t('plaque_engagee'));
     if (e.pinceSur !== null) train_.push(t(e.pince === 'serree' ? 'pinces_serrees' : e.pince === 'guide' ? 'pinces_guide' : 'pinces_ouvertes'));
     if (!e.td) train_.push(t('tete_libre'));
-    else if (e.td.casse) train_.push(t('joint_casse'));
+    // rotation inverse du cassage, de 60 à 90° (p. 205, étape 5) : la manette ne dit pas l'angle
+    else if (e.td.casse) train_.push(`${t('joint_casse')} ${Math.round(e.td.quart / DEG)}°`);
     if (eris.s.spline) train_.push(t('cannelure'));
     // mode SETUP : angles du mât, mêmes valeurs que les cadrans de l'écran ERIS (leurs chiffres font 6 à 7 px sur un
     // portable ou un téléphone, et les étapes demandent 90° et −90°) ; ailleurs, profondeur et tiges

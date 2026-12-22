@@ -16,7 +16,7 @@
 // l'état voulu) sont résolus d'après l'état de la console ERIS, comme l'écran les affiche.
 import { BOUTON, T, MODES } from '../ui/features/prise-en-main/eris.js';
 import { TIGE, MARTEAU } from './train.js';
-import { PIED_LEVE, STABS, stabHaut, trouDegage, REGLAGES, chargeBonne, rotationBonne } from './scenarios.js';
+import { PIED_LEVE, STABS, stabHaut, trouDegage, REGLAGES, chargeBonne, rotationBonne, quartFait } from './scenarios.js';
 import { t, en } from './i18n.js';
 import './guide.css';
 
@@ -125,7 +125,7 @@ const J = {
   devisse: e('jusqu’à ce que le joint soit dévissé', 'until the joint is unscrewed'),
   stage2: e('jusqu’à STAGE 2 dans le bandeau', 'until STAGE 2 shows in the status bar'),
   stage1: e('jusqu’à STAGE 1 dans le bandeau', 'until STAGE 1 shows in the status bar'),
-  quart: e('60 à 90° : pas plus d’un quart de tour', '60 to 90°: no more than a quarter turn'),
+  quart: e('de 60 à 90° dans le bandeau : pas plus d’un quart de tour', 'until the status bar reads 60 to 90°: no more than a quarter turn'),
   declic: e('lentement, jusqu’au déclic', 'slowly, until the click'),
   soulager: e('à peine, juste pour soulager la plaque', 'only slightly, just to take the weight off the plate'),
   axe: e('jusqu’à ce que la tige soit sur l’axe de forage', 'until the rod is on the drill axis'),
@@ -173,7 +173,8 @@ const DEPLACEMENT = [
 function cycle(h, b) {
   return [
     [A('slip-in', { fait: (c) => c.e.plaqueSur === h })],
-    [A('rotation-reverse', { lent: true, bref: true, fait: (c) => !!c.e.td?.casse, jusqua: J.quart })],
+    // piston cannelé engagé trop tôt : il bloque le joint de la tête, le désengager pour finir la rotation
+    [B('spline-piston', false, { fait: (c) => !c.s.spline || quartFait(c) }), A('rotation-reverse', { lent: true, bref: true, fait: quartFait, jusqua: J.quart })],
     [B('spline-piston', true), A('rotation-reverse', { lent: true, bref: true, fait: (c) => c.e.spline, jusqua: J.declic })],
     [A('feed-reverse', { lent: true, bref: true, fait: (c) => !c.e.chargee || c.e.plaqueSur !== h, jusqua: J.soulager }),
       A('slip-out', { fait: (c) => c.e.plaqueSur !== h }),

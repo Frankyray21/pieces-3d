@@ -141,6 +141,7 @@ function lancer(id) {
     }
   };
   pilote.on((e) => {
+    if (VERBEUX && e.type === 'verrou') console.log(`      ! refus ${e.cle}`);
     if (e.type === 'klaxon') ctx.klaxon = ctx.klaxonDepuisArret = true;
     ctx.quand.set(e.type, ++ctx.seq);
     if (e.type === 'separe') ctx.quand.set(`separe-${e.joint}`, ctx.seq);
@@ -276,6 +277,21 @@ cas.push(
   { nom: 'mât glissé avant de le coucher', id: 'replier', incident: tenir(a(5), 'mast-slide-left', 0.8) },
   { nom: 'avance trop rentrée avant de coucher le mât', id: 'replier', incident: tenir(a(5), 'feed-retract', 5) },
   { nom: 'départ sans avertir', id: 'replier', incident: tenir((B) => { if (!a(8)(B)) return false; Object.assign(B.s, { mode: 'tram', modeKey: false }); B.eris.tramEnable(true); return true; }, 'tram-reverse', 1), faute: 'sans-klaxon' },
+  // joint cassé dès 15° : l'étape attend 60° (p. 205, étape 5)
+  { nom: 'rotation inverse trop courte : joint cassé avant 60°', id: 'remonter', incident: (() => {
+    let n = 0;
+    return (B, { stick }) => {
+      if (!a(4)(B) && !n) return false;
+      const { td } = B.ctx.e;
+      stick('L', 0, 0);
+      if (!td?.casse) { stick('R', ...sensDe(B, 'rotation-reverse').slice(1), true); return 'main'; }
+      stick('R', 0, 0);
+      if (++n < 0.5 / DT) return 'main';
+      if (td.quart < 60 * DEG && B.partie.etape !== 3) throw new Error(`étape 4 validée à ${(td.quart / DEG).toFixed(0)}°`);
+      B.dit = `joint cassé à ${(td.quart / DEG).toFixed(0)}°, étape ${B.partie.etape + 1}`;
+      return true;
+    };
+  })() },
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
 );
 // ---------------------------------------------------------------- déplacement de la DU311 : mât et élindes (p. 161)

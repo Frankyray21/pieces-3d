@@ -1222,7 +1222,7 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   function etat() {
     const ch = chaine();
     return {
-      f: v('feed'), td: E.td ? { id: E.td.item.id, eng: E.td.eng, casse: E.td.casse } : null,
+      f: v('feed'), td: E.td ? { id: E.td.item.id, eng: E.td.eng, casse: E.td.casse, quart: E.td.casse ? E.td.quart : E.td.rupt || 0 } : null, // quart : rotation inverse depuis le joint serré (rad)
       chaine: ch.map((it) => it.id), axe: E.axe.map((it) => ({ id: it.id, y: it.y, bas: it.bas && { ...it.bas } })),
       plaque: E.plaqueSur ? 'engagee' : v('slip') >= rig.bodies.get('slip').max - 1e-4 ? 'ouverte' : E.plaqueBute ? 'bute' : 'fermee',
       plaqueSur: E.plaqueSur?.id ?? null, aligne: meplatsAlignes(aLaPlaque()), chargee: !!E.plaqueSur && haut(E.plaqueSur) < JOINT + LEVE,

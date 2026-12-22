@@ -98,6 +98,10 @@ const e = (fr, en) => ({ fr, en });
 const matVertical = (c) => Math.abs(c.v('tilt')) < 1.5 * DEG;
 const dumpTenu = (c) => ['L', 'R'].some((k) => c.pilote.fonctionsAxe(k).some((f) => f.startsWith('dump')));
 
+// Joint de la tête cassé par une rotation inverse d'au moins 60° (p. 205, étape 5 : de 60 à 90°, pas plus d'un quart de
+// tour ; au-delà, faute « quart-tour »). Le joint cède avant, à 15° (train.js, RUPT) : casser ne suffit pas.
+export const quartFait = (c) => !!c.e.td?.casse && c.e.td.quart >= 60 * DEG;
+
 // « Replier et finir le quart ». Pied du mât décollé du sol : avance rentrée de 15 cm au moins, où le cadre pose à plat
 // sur le support (du311-std.js, tiltAppui) ; foreuse reculée de 3 m : trou, déblais et eau dégagés devant elle. Valeurs du
 // simulateur : le manuel n'en donne pas.
@@ -420,7 +424,7 @@ export const SCENARIOS = [
       { t: e('Couper l’eau, puis l’air (p. 204, étapes 2-3)', 'Turn off the water, then the air (p. 204, steps 2-3)'), ok: (c) => !c.s.eau && !c.s.air && !c.s.collar, page: 204 },
       { t: e('Mode DRILL, forage manuel désactivé (p. 204, étape 4)', 'DRILL mode, Manual Drilling off (p. 204, step 4)'), ok: (c) => c.s.mode === 'drill' && !c.s.manual && !c.s.accrafeed, page: 204 },
       { t: e('Plaque coulissante engagée sur les méplats de la tige 2 (Slip In)', 'Slip plate engaged on the flats of rod 2 (Slip In)'), ok: (c) => c.e.plaqueSur === 2, page: 204 },
-      { t: e('Rotation inverse de 60 à 90° (pas plus d’un quart de tour) : joint de la tête cassé', 'Reverse rotation of 60 to 90° (no more than a quarter turn): head joint broken'), ok: (c) => !!c.e.td?.casse, page: 205 },
+      { t: e('Rotation inverse de 60 à 90° (pas plus d’un quart de tour) : joint de la tête cassé', 'Reverse rotation of 60 to 90° (no more than a quarter turn): head joint broken'), ok: quartFait, page: 205 },
       { t: e('Engager le piston cannelé (Spline Piston) : un déclic', 'Engage the spline piston (Spline Piston): a click'), ok: (c) => c.e.spline, page: 205 },
       { t: e('Dégager la plaque, relever le train jusqu’aux méplats de la tige 1, réengager la plaque', 'Slip Out, raise the string to the flats of rod 1, Slip In again'), ok: (c) => c.e.plaqueSur === 1, page: 206 },
       { t: e('Pinces ouvertes, alvéole vide au transfert (Carousel Rotate Out)', 'Clamp open, empty slot at the transfer position (Carousel Rotate Out)'), ok: (c) => c.e.pinceSur === null && c.e.o >= 1 && !c.e.alveolePleine, page: 206 },
