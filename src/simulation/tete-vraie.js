@@ -230,7 +230,7 @@ function fiche(taille) {
         freins: [],
         points: {
           tiges: [(pointe + 20) * MM, 0.3 * Z.D], lance: [(piv + 50) * MM, 0.42 * Z.D], douille: [(X + 150) * MM, (t.Rc + rodI * 0.98) / 2 * MM], fenetres: [(X + e0 + 14 * k) * MM, (t.Ric + 1) * MM],
-          corps: [(X + 14) * MM, 0.5 * c.ri * MM], indicatrice: [(q + 6) * MM, 0.07 * Z.D], bille: [Q.bille, (Q.rBille + Q.rAlesage) / 2], trous: [xt * MM, (al + t.rbas) / 2 * MM],
+          corps: [(X + 14) * MM, 0.5 * c.ri * MM], indicatrice: [(q + 6) * MM, 0.07 * Z.D], bille: [Q.bille + 0.8 * Q.rBille, 0.8 * Q.rBille], trous: [xt * MM, (al + t.rbas) / 2 * MM],
           soupapes: [(Q.pileBas + Q.pileHaut) / 2, (Q.rRaccord + t.Rcap * MM) / 2], tubes: [-0.02, (Q.itO + Q.otI) / 2],
         },
       };

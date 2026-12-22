@@ -1281,10 +1281,10 @@ function piecesParRepere(assemblage) {
 /** Angles des verrous (rad, tournés vers l'axe) : ouverts (bec au rayon rOuvert : dans le logement sous le raccord de
  *  verrouillage, ou contre l'alésage des tiges pour la tête seule de la foreuse), frottant dans les tiges (tube vide
  *  pompé), repliés par la douille de rétraction. yo : écart de l'axe du verrou (en D). Même calcul que creerTete. */
-function anglesVerrous(yo, D, rAlesage, rOuvert = rAlesage - 0.0003) {
+function anglesVerrous(yo, D, rAlesage, rOuvert = rAlesage - 0.0003, profil = PROFIL_VERROU) {
   const rayon = (th, quel = 'max') => {
     let r = quel === 'max' ? -Infinity : Infinity;
-    for (const [u, v] of PROFIL_VERROU) {
+    for (const [u, v] of profil) {
       const y = (yo + v * Math.cos(th) - u * Math.sin(th)) * D;
       r = quel === 'max' ? Math.max(r, y) : Math.min(r, y);
     }
@@ -1303,7 +1303,7 @@ function anglesVerrous(yo, D, rAlesage, rOuvert = rAlesage - 0.0003) {
   let replie = quand(Math.max(0.5 * D, rAlesage * 0.98 - 0.0008));
   for (let a = replie; a > alesage; a -= 0.002) if (rayon(a, 'min') > 0.0004) { replie = a; break; } // les deux verrous ne se touchent pas
   // haut du bec (face qui porte sous le raccord de verrouillage), verrou ouvert : au-dessus de l'axe du verrou (en m)
-  const hautBec = Math.max(...PROFIL_VERROU.map(([u, v]) => (u * Math.cos(ouvert) + v * Math.sin(ouvert)) * D));
+  const hautBec = Math.max(...profil.map(([u, v]) => (u * Math.cos(ouvert) + v * Math.sin(ouvert)) * D));
   return { ouvert, alesage, replie, hautBec };
 }
 
@@ -1334,7 +1334,7 @@ const carottierFerme = (builder) => (api, o) => builder({ ...api, S: { ...api.S,
  * formes simples (boîte du tube extérieur et bague d'appui, filet mâle de la tige dans la boîte du raccord de
  * verrouillage).
  */
-function hautCarottier(Z, bague, xPivot, hautBec, lgLc) {
+function hautCarottier(Z, bague, xPivot, hautBec, lgLc, V) {
   const D = Z.D;
   const [rodO, rodI] = Z.rod.map((v) => v / 2);
   const [otO] = Z.outer.map((v) => v / 2);
@@ -1345,7 +1345,7 @@ function hautCarottier(Z, bague, xPivot, hautBec, lgLc) {
   const lr1 = bague.haut, lr0 = bague.bas, ot1 = lr1 + PIN; // bague d'appui au fond de la boîte du tube extérieur
   const lcBas = xPivot + hautBec + 0.0005; // bout du filet mâle du raccord de verrouillage : 0,5 mm au-dessus des becs
   const lc0 = lcBas + PIN, lc1 = lc0 + lgLc;
-  const logement = xPivot + 0.85 * D; // bas du logement des verrous (comme creerTete ; valeur non validée)
+  const logement = xPivot + V.recess; // bas du logement des verrous (comme creerTete ; valeur non validée)
   // Raccord d'adaptation : filet mâle dans le tube extérieur (sur la bague d'appui), boîte en haut (raccord de
   // verrouillage), logement des verrous au rayon du fond de la boîte, sous le bout du raccord de verrouillage.
   const raccordA = lat([[rodI, lr1], ...th(pinO, lr1, ot1), [otO, ot1], [otO, lc0 - 0.003], [otO * 0.97, lc0], ...boxTh(pinR, lcBas, lc0), [pinR, lcBas], [pinR, logement], [rodI, logement - 0.003]], 'gunmetal');
@@ -1361,7 +1361,7 @@ function hautCarottier(Z, bague, xPivot, hautBec, lgLc) {
   groupe.add(assemblage);
   return {
     groupe, parts: [raccordA, raccordV], raccordA, raccordV,
-    cotes: { lr0, lr1, ot1, logement, lcBas, lc0, lc1, tige: lc1 - PIN, rFiletTube: pinO, rFiletTige: pinR, rBague: [(Z.shoulder / 2) * 0.9, pinO * 0.98], rLogement: pinR, rLc },
+    cotes: { lr0, lr1, ot1, logement, lcBas, lc0, lc1, tige: lc1 - PIN, rFiletTube: pinO, rFiletTige: pinR, rBague: [V.rBague, pinO * 0.98], rLogement: pinR, rLc },
   };
 }
 
@@ -1573,7 +1573,8 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
   const parRef = (map, ref) => [].concat(ref).flatMap((r) => map.get(String(r)) || []);
   const builders = { P009, P021, P010, P022, P017, P032 };
   // tête et overshot en formes fines (tete-formes.js) ; la foreuse et le bas du carottier gardent celles du catalogue
-  if (!seules) Object.assign(builders, modelesFins({ P010, P022, P017, P032 }, qualite));
+  const V = seules ? null : teteVraie(P.taille); // tête aux cotes des planches (tete-vraie.js) ; la foreuse garde celle du catalogue
+  if (V) Object.assign(builders, modelesFins({ [P.tete]: V.construire, P017, P032 }, qualite));
   let tete1, ov, bague = null, bas = null, lgLc = 0.2;
   if (seules) {
     tete1 = buildProcedural(builders, P.tete, { quality: qualite }).root;
@@ -1619,15 +1620,15 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     if (!seules) asseoirBille(bille, T('broche')[0]);
     const bInd = boite(T('indicatrice')[0]), bBi = boite(bille), pBille = bille.position.x, siege = (bBi.min.x + bBi.max.x) / 2;
     const INDICATEUR = { assise: placeAssise(bInd.max.x), siege, bas: bInd.min.x }; // (tete-bille.js)
-    const chemin = cheminTete(T, Z, boite, 0); // eau dans la tête posée (repère de la tête, avant le demi-tour)
+    const chemin = V ? V.chemin(0, Z.outer[1] / 2) : cheminTete(T, Z, boite, 0); // eau dans la tête posée (repère de la tête, avant le demi-tour)
     const tLance = boite(T('lance')[0]).max.x;
     const bAxe = boite(T('axesVerrous')[0]);
     const xPivot = (bAxe.min.x + bAxe.max.x) / 2, yo = Math.abs((bAxe.min.y + bAxe.max.y) / 2) / D;
-    A ||= anglesVerrous(yo, D, rodI, rOuvert);
+    A ||= anglesVerrous(yo, D, rodI, rOuvert, V?.profilVerrou);
     xPivotV = xPivot;
     const gLance = new THREE.Group();
     assemblage.add(gLance);
-    for (const role of ROLES_LANCE) for (const o of T(role)) gLance.attach(o);
+    for (const role of V ? [...ROLES_LANCE, 'piston'] : ROLES_LANCE) for (const o of T(role)) gLance.attach(o);
     // verrous : chacun tourne autour de sa goupille
     const verrous = T('verrous').map((v) => {
       const b = boite(v);
@@ -1644,7 +1645,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
     assemblage.rotation.z = Math.PI; // lance vers le collet (−X), comme la coupe
     const groupe = new THREE.Group();
     groupe.add(assemblage);
-    const course = 0.45 * D; // course de la douille de rétraction (valeur non validée, voir l'en-tête)
+    const course = V ? V.course : 0.45 * D; // course de la douille de rétraction (valeur non validée, voir l'en-tête)
     return {
       groupe, longueur: tLance, course, parts: assemblage.userData.parts, chemin,
       // pièces qui en cachent d'autres (vue « Transparence » : moitié avant en verre) ; l'épaulement et la bague indicatrice
@@ -1659,9 +1660,15 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
       poser({ replie = 0, alesage = false, pose = null } = {}) {
         bille.position.x = pBille + (pose == null ? 0 : cheminBille(pose, INDICATEUR).x - siege);
         const a0 = alesage ? A.alesage : mix(A.alesage, A.ouvert, pose == null ? 1 : ouvreVerrous(pose));
-        const aV = mix(a0, A.replie, entre(replie, 0.2, 1));
+        const leve = V ? Math.max(course * replie, V.leve(a0)) : course * replie; // (V : piston lié à la douille, tenu levé par les verrous)
+        const aV = V ? Math.max(a0, V.angle(leve)) : mix(a0, A.replie, entre(replie, 0.2, 1));
         for (const v of verrous) v.rotation.z = -v.userData.s * aV;
-        gLance.position.x = course * replie;
+        gLance.position.x = leve;
+        if (V) { // ressort écrasé contre son guide par le piston qui monte
+          ressortP.scale.x = 1 - leve / (bRP.max.x - bRP.min.x);
+          ressortP.position.x = bRP.max.x + (pRP - bRP.max.x) * ressortP.scale.x;
+          return;
+        }
         // piston repoussé par les verrous qui se replient (course 0,35 D, valeur non validée) ; son ressort s'écrase
         const p = 0.35 * D * Math.max(0, Math.min(1, (aV - a0) / (A.replie - a0)));
         piston.position.x = pPiston - p;
@@ -1688,7 +1695,7 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
       piv.attach(c);
       return piv;
     });
-    const PROFIL_LANCE = profilLance(D), { X_POINTE: xPointe, X_BEC, L_BEC, angle, serre } = becCliquet(dO);
+    const PROFIL_LANCE = seules ? profilLance(D) : profilLanceVraie(D), { X_POINTE: xPointe, X_BEC, L_BEC, angle, serre } = becCliquet(dO);
     const A_FERME = CLIQUET.butee, ressortsC = parRef(refO, P.O.ressort);
     // rayon de la lance à xR du bout de la lance (vers le collet : +)
     const rLance = (xR) => {
@@ -1739,6 +1746,6 @@ export function piecesCoupe({ serie = 'BQ', qualite = 0.6, seules = false } = {}
 
   const tetes = [tete(tete1), tete(tete2)];
   // raccords d'adaptation et de verrouillage au-dessus de la bague d'appui (null si seules)
-  const haut = bague ? hautCarottier(Z, bague, xPivotV, A.hautBec, lgLc) : null;
+  const haut = bague ? hautCarottier(Z, bague, xPivotV, A.hautBec, lgLc, V) : null;
   return { tetes, overshot: overshot(ov), bague, bas, haut };
 }
