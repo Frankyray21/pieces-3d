@@ -1240,12 +1240,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Légende des couleurs (coupe-pedago.js) : à côté de la règle si elle est à gauche (--regle : sa largeur, --regle-h : sa hauteur). En séquence, la
    *  règle qui s'efface garde sa place : la légende ne saute pas. */
   function placerLegende() {
-    const el = regle.el, k = `${el.hidden}|${el.className}|${echTexte}|${vueL}|${!!seq}|${el.textContent.length}`;
+    const el = regle.el, k = `${el.hidden}|${el.className}|${echTexte}|${vueL}|${!!seq}|${el.textContent.length}|${aideGeste.textContent.length}`;
     if (k === regleVue) return;
     regleVue = k;
-    const la = !/droite/.test(el.className) && (seq || !(el.hidden || /efface/.test(el.className))), [l, h] = la ? regle.place(lVue(), echTexte) : [-10, -8];
-    panneau.style.setProperty('--regle', `${l + 10}px`);
+    const [l, h] = seq || !(el.hidden || /efface/.test(el.className)) ? regle.place(lVue(), echTexte) : [-10, -8];
+    panneau.style.setProperty('--regle', `${/droite/.test(el.className) ? 0 : l + 10}px`);
     panneau.style.setProperty('--regle-h', `${h + 8}px`);
+    panneau.style.setProperty('--geste', `${aideGeste.offsetHeight}px`); // la règle se pose au-dessus de l'aide des gestes (deux lignes sur un téléphone)
   }
 
   // ---------------------------------------------------------------- état
@@ -1321,7 +1322,6 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (cadre !== cadreVu || Math.abs(ech - echTexte) > 0.05) { cadreVu = cadre; echTexte = ech; }
     panneau.classList.toggle('gros', grande || ecran > 1900);
     panneau.style.setProperty('--ech', echTexte);
-    panneau.style.setProperty('--geste', `${aideGeste.offsetHeight}px`); // la règle se pose au-dessus de l'aide des gestes (deux lignes sur un téléphone)
     if (dessin !== `${l}x${h}`) { dessin = `${l}x${h}`; renderer.setSize(l, h, false); toileVide = true; repos.reveiller(); }
     camera.aspect = l / h;
     // fenêtre très large (agrandie) : champ horizontal limité à ±30°, sinon la perspective déforme le carottier
