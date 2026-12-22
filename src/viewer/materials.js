@@ -274,12 +274,17 @@ vec3 sW = pow( abs( sN ), vec3( 4.0 ) );
 sW /= ( sW.x + sW.y + sW.z + 1e-5 );
 vec3 sP = vSurfP;
 vec2 sF = vec2( uSurfFreq.x * uSurfFreq.z, uSurfFreq.x );
-vec4 fX = texture2D( uSurfTex, sP.zy * sF );
-vec4 fY = texture2D( uSurfTex, sP.xz * sF );
-vec4 fZ = texture2D( uSurfTex, sP.xy * sF );
-vec4 cX = texture2D( uSurfTex, sP.zy * uSurfFreq.y + 0.31 );
-vec4 cY = texture2D( uSurfTex, sP.xz * uSurfFreq.y + 0.57 );
-vec4 cZ = texture2D( uSurfTex, sP.xy * uSurfFreq.y + 0.13 );
+// (un plan qui compte pour moins de 2 % n'est pas lu : sur un tube, deux à quatre lectures au lieu de six ; coordonnées
+// calculées hors des tests : la finesse lue reste juste au bord)
+vec2 uFX = sP.zy * sF, uFY = sP.xz * sF, uFZ = sP.xy * sF;
+vec2 uCX = sP.zy * uSurfFreq.y + 0.31, uCY = sP.xz * uSurfFreq.y + 0.57, uCZ = sP.xy * uSurfFreq.y + 0.13;
+vec4 fX = vec4( 0.5 ), fY = fX, fZ = fX, cX = fX, cY = fX, cZ = fX;
+#ifndef SURF_LUE
+#define SURF_LUE true // (une matière peut s'en passer, de loin : coupe-couronne.js)
+#endif
+if ( SURF_LUE && sW.x > 0.02 ) { fX = texture2D( uSurfTex, uFX ); cX = texture2D( uSurfTex, uCX ); }
+if ( SURF_LUE && sW.y > 0.02 ) { fY = texture2D( uSurfTex, uFY ); cY = texture2D( uSurfTex, uCY ); }
+if ( SURF_LUE && sW.z > 0.02 ) { fZ = texture2D( uSurfTex, uFZ ); cZ = texture2D( uSurfTex, uCZ ); }
 float sBlot = ( dot( sW, vec3( cX.b, cY.b, cZ.b ) ) - 0.5 ) * uSurfTache;
 float sGrain = dot( sW, vec3( fX.a, fY.a, fZ.a ) ) - 0.5;
 vec3 sGradO = surfGrad( fX, fY, fZ, sW ) * uSurfAmp.x + surfGrad( cX, cY, cZ, sW ) * uSurfAmp.y;

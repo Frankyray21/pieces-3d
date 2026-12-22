@@ -22,7 +22,7 @@ const DD_COMMUN = {
     q: 'Dans la coupe du trou, pourquoi le tube intérieur ne tourne-t-il pas avec les tiges\u00a0?',
     choix: ['Il est vissé au roc, au fond du trou', 'Les roulements de sa tête le laissent immobile', 'La rotation est arrêtée pendant le forage'],
     bonne: 1,
-    pourquoi: 'Seuls le tube extérieur et la couronne tournent : la carotte reste entière.',
+    pourquoi: 'Les tiges, le tube extérieur et la couronne tournent ; les thrust bearings (roulements) laissent le tube immobile.',
   },
   ajout: {
     q: 'Une passe de 3,05 m donne 2,90 m de carotte. Quelle est la récupération\u00a0?',
@@ -84,7 +84,7 @@ const SECU = {
   },
   // source : consigne de François (2026-12-16) : pendant la remontée au câble, l'aide-foreur sort et ferme la porte
   cable: {
-    q: 'Le treuil remonte le tube intérieur (inner tube) au bout du câble (wireline). Où est l\'aide-foreur\u00a0?',
+    q: 'Le treuil remonte l\'inner tube (tube intérieur) au bout du wireline (câble). Où est l\'aide-foreur\u00a0?',
     choix: ['Dehors, porte fermée et verrouillée', 'Près de la tête, pour guider le câble', 'Dans l\'enceinte, porte ouverte'],
     bonne: 0,
     pourquoi: 'Pendant la remontée au câble, l\'aide-foreur sort et ferme la porte.',
@@ -105,88 +105,87 @@ const SECU = {
 const CAROTTIER = {
   // source : vue « Tête », leçon des verrous ; Séquence, chapitre « Les verrous tiennent le tube en place » (Fordia 3:03)
   verrous: {
-    q: 'Dans la coupe du trou, à quoi servent les verrous (latches) de la tête pendant le forage\u00a0?',
+    q: 'Dans la coupe du trou, à quoi servent les latches (verrous) de la tête pendant le forage\u00a0?',
     choix: ['Ils empêchent le tube intérieur de remonter', 'Ils font tourner le tube intérieur', 'Ils cassent la carotte à la fin de la passe'],
     bonne: 0,
-    pourquoi: 'Ouverts sous le raccord de verrouillage (locking coupling), ils tiennent le tube au fond.',
+    pourquoi: 'Sortis sous le locking coupling (raccord de verrouillage), ils tiennent le tube au fond.',
   },
   // source : vue « Tête », tube vide qui arrive puis se verrouille (Fordia 3:03)
   raccord: {
-    q: 'Le tube vide arrive au fond. Sous quelle pièce ses verrous (latches) s\'ouvrent-ils pour le tenir\u00a0?',
-    choix: ['Le raccord de verrouillage (locking coupling)', 'La couronne diamantée (bit), au fond du trou', 'Le boîtier de l\'arrache-carotte (core lifter case)'],
+    q: 'Le tube vide arrive au fond. Sous quelle pièce ses latches (verrous) sortent-ils pour le tenir\u00a0?',
+    choix: ['Le locking coupling (raccord de verrouillage)', 'La bit (couronne diamantée), au fond du trou', 'Le core lifter case (boîtier de l\'arrache-carotte)'],
     bonne: 0,
-    pourquoi: 'Les verrous s\'ouvrent sous le bout du raccord : le tube ne peut plus remonter.',
+    pourquoi: 'Les verrous sortent sous le bout du raccord : le tube ne peut plus remonter.',
   },
   // source : vue « Tête », leçon de la bague d'appui (Fordia 2:51) ; texte de la remontée (la bague reste en place)
   bague: {
-    q: 'Dans la coupe du trou, qu\'est-ce qui porte le tube intérieur (inner tube) au fond\u00a0?',
-    choix: ['La bague d\'appui (landing ring), sous la tête', 'Les verrous (latches), accrochés au roc', 'La carotte (core), qui le soutient par-dessous'],
+    q: 'Dans la coupe du trou, qu\'est-ce qui porte l\'inner tube (tube intérieur) au fond\u00a0?',
+    choix: ['La landing ring (bague d\'appui), sous la tête', 'Les latches (verrous), accrochés au roc', 'Le core (carotte), qui le soutient par-dessous'],
     bonne: 0,
     pourquoi: 'L\'épaulement de la tête se pose sur la bague d\'appui.',
   },
   // source : vue « Tête », leçon du chemin de l'eau (Fordia 0:35) ; texte de la coupe (l'eau circule)
   eau: {
-    q: 'Dans le carottier, par où passe l\'eau de forage pour aller à la couronne (bit)\u00a0?',
+    q: 'Dans le carottier, par où passe l\'eau de forage pour aller à la bit (couronne)\u00a0?',
     choix: ['Entre le tube intérieur et le tube extérieur', 'Dans le tube intérieur, avec la carotte', 'Entre le tube extérieur et la paroi du trou'],
     bonne: 0,
     pourquoi: 'L\'eau traverse la tête, descend entre les deux tubes et refroidit la couronne.',
   },
   // source : vue « Tête », leçon de l'écart (Fordia 0:45 et 0:52)
   ecart: {
-    q: 'Qu\'est-ce qui règle l\'écart du tube intérieur (inner tube gap) dans la couronne\u00a0?',
-    choix: ['Le vissage de la broche (spindle) de la tête', 'La pression d\'eau donnée par la pompe', 'La vitesse de rotation des tiges'],
+    q: 'Qu\'est-ce qui règle l\'inner tube gap (écart du tube intérieur) dans la couronne\u00a0?',
+    choix: ['Le vissage du spindle (broche) de la tête', 'La pression d\'eau donnée par la pompe', 'La vitesse de rotation des tiges'],
     bonne: 0,
-    pourquoi: 'La broche porte le tube intérieur ; le contre-écrou (lock nut) la bloque.',
+    pourquoi: 'La broche porte le tube intérieur ; le lock nut (contre-écrou) la bloque.',
   },
   // source : vue « Tête », leçon de l'écart (« roc tendre ou friable : écart plus petit, sinon l'eau lave la carotte »)
   ecartTendre: {
-    q: 'Dans un roc tendre ou friable, comment règle-t-on l\'écart du tube intérieur (inner tube gap)\u00a0?',
+    q: 'Dans un roc tendre ou friable, comment règle-t-on l\'inner tube gap (écart du tube intérieur)\u00a0?',
     choix: ['Plus petit, sinon l\'eau lave la carotte', 'Plus grand, pour laisser passer plus d\'eau', 'Comme dans le roc dur : ça ne change rien'],
     bonne: 0,
-    pourquoi: 'Avec un petit écart, l\'eau ne lave pas la carotte avant qu\'elle entre dans le tube.',
+    pourquoi: 'Avec un petit écart, l\'eau lave moins la carotte avant qu\'elle entre dans le tube.',
   },
   // source : vue « Tête », tube plein ; Séquence, chapitre « Tube plein : les soupapes ferment, la pression monte » (Fordia 1:03)
   plein: {
     q: 'En fin de passe, la pression d\'eau monte au manomètre. Que veut dire ce signal\u00a0?',
     choix: ['Le tube est plein : on arrête la passe', 'L\'eau est coupée : on ouvre la vanne', 'La couronne glisse : on tourne plus vite'],
     bonne: 0,
-    pourquoi: 'Tube plein, les soupapes d\'arrêt (shut-off valves) bouchent le passage de l\'eau.',
+    pourquoi: 'Tube plein, les shut-off valves (soupapes d\'arrêt) bouchent le passage de l\'eau.',
   },
-  // à valider : le rôle de l'alésoir n'est écrit ni dans l'app ni dans une consigne de François (le catalogue ne
-  // décrit que sa forme : bandes diamantées, entre la couronne et le tube extérieur)
+  // source : Boart Longyear, « Bits Catalog » (2009), p. 14 ; Epiroc, « Extending core bit life », p. 13 : l'alésoir garde le
+  // trou au bon diamètre quand la couronne s'use
   alesoir: {
-    q: 'Dans la coupe du trou, à quoi sert l\'alésoir (reaming shell), entre la couronne et le tube extérieur\u00a0?',
+    q: 'Dans la coupe du trou, à quoi sert le reaming shell (alésoir), entre la couronne et le tube extérieur\u00a0?',
     choix: ['Il garde le trou à son diamètre', 'Il casse la carotte en fin de passe', 'Il retient le tube intérieur au fond'],
     bonne: 0,
     pourquoi: 'Ses bandes diamantées frottent la paroi pendant que la couronne s\'use.',
-    aValider: true,
   },
   // source : Séquence, chapitre « L'arrache-carotte casse la carotte » (Fordia 1:16 et 1:23)
   arrache: {
-    q: 'Fin de passe : on lève les tiges. Quelle pièce serre la carotte (core) et la casse au fond\u00a0?',
-    choix: ['L\'arrache-carotte (core lifter)', 'La bague d\'appui (landing ring)', 'Les verrous (latches) de la tête'],
+    q: 'Fin de passe : on lève les tiges. Quelle pièce serre le core (carotte) et le casse au fond\u00a0?',
+    choix: ['Le core lifter (arrache-carotte)', 'La landing ring (bague d\'appui)', 'Les latches (verrous) de la tête'],
     bonne: 0,
     pourquoi: 'Cette bague fendue serre la carotte quand les tiges montent.',
   },
   // source : vue « Tête », overshot qui accroche la lance ; repère « Overshot » de la STM-1500 (Fordia 2:09)
   overshot: {
     q: 'Au fond des tiges, comment l\'overshot accroche-t-il la tête du tube intérieur\u00a0?',
-    choix: ['Ses cliquets se referment sous la lance (spearhead)', 'Il se visse sur la tête du tube intérieur', 'Il pousse la tête jusqu\'à la couronne (bit)'],
+    choix: ['Ses cliquets se referment sous la spearhead (lance)', 'Il se visse sur la tête du tube intérieur', 'Il pousse la tête jusqu\'à la bit (couronne)'],
     bonne: 0,
-    pourquoi: 'Les cliquets de levage (lifting dogs) s\'écartent sur la lance, puis la saisissent.',
+    pourquoi: 'Les lifting dogs (cliquets de levage) s\'écartent sur la lance, puis la saisissent.',
   },
   // source : vue « Tête », le câble tire la lance ; Séquence, chapitre « Les verrous se replient » (Fordia 2:09)
   replient: {
-    q: 'Le câble tire sur la lance (spearhead). Qu\'arrive-t-il aux verrous (latches)\u00a0?',
-    choix: ['Ils se replient : la tête est libérée', 'Ils restent ouverts : la tête reste au fond', 'Ils s\'ouvrent plus et serrent la carotte'],
+    q: 'Le câble tire sur la spearhead (lance). Qu\'arrive-t-il aux latches (verrous)\u00a0?',
+    choix: ['Ils se replient : la tête est libérée', 'Ils restent sortis : la tête reste au fond', 'Ils sortent plus et serrent la carotte'],
     bonne: 0,
-    pourquoi: 'La douille de rétraction (latch retracting case) monte et les replie.',
+    pourquoi: 'La latch retracting case (douille de rétraction) monte et les replie.',
   },
   // source : texte de l'étape 5 de la STM-1500 (« L'eau pousse le tube vide au fond ») ; Séquence, chapitre « Le tube
   // vide est pompé jusqu'au fond » (Fordia 2:45)
   pompe: {
     q: 'Comment le tube intérieur vide descend-il jusqu\'au fond du trou\u00a0?',
-    choix: ['L\'eau de la pompe le pousse (pumping in)', 'L\'overshot le descend au bout du câble', 'Le foreur le pousse avec la nouvelle tige'],
+    choix: ['Pumping in : l\'eau de la pompe le pousse', 'Il se visse dans les tiges en tournant', 'Le foreur le pousse avec la nouvelle tige'],
     bonne: 0,
     pourquoi: 'L\'eau ne traverse pas la tête : elle la pousse comme un piston.',
   },
@@ -195,7 +194,7 @@ const CAROTTIER = {
     q: 'Le tube vide arrive au fond. Comment le foreur sait-il qu\'il est posé\u00a0?',
     choix: ['La pression monte, puis retombe', 'Le bruit du tube sur la couronne', 'Le même temps d\'attente chaque fois'],
     bonne: 0,
-    pourquoi: 'Ce coup de pression dit que la bille (ball) a passé la bague indicatrice.',
+    pourquoi: 'Ce coup de pression dit que la ball (bille) a passé la bague indicatrice.',
   },
 };
 
@@ -253,7 +252,7 @@ export const QUIZ = {
       q: 'Sur la Cubex, par où l\'eau entre-t-elle dans le train de tiges qui tourne\u00a0?',
       choix: ['Par la swivel d\'eau de la tête', 'Par les vérins des tables', 'Par le collet du trou'],
       bonne: 0,
-      pourquoi: 'La swivel d\'eau (water swivel) laisse tourner les tiges pendant que l\'eau entre.',
+      pourquoi: 'La water swivel (swivel d\'eau) laisse tourner les tiges pendant que l\'eau entre.',
     }, {
       // source : texte de l'étape « Forage » et de l'étiquette « Swivel d'eau » ; rôle de l'eau (abattre la
       // poussière) : non écrit au manuel, à valider
@@ -270,8 +269,8 @@ export const QUIZ = {
       pourquoi: 'La frappe cesse et l\'air chasse les déblais avant l\'ajout de tige.',
     },
     [{
-      q: 'Quand on ferme les tables, que prennent les plaques de retenue (slip plates)\u00a0?',
-      choix: ['Le raccord de tête (saver sub)', 'Les méplats de la tige sous le joint', 'Le corps du marteau fond-de-trou'],
+      q: 'Quand on ferme les tables, que prennent les slip plates (plaques de retenue)\u00a0?',
+      choix: ['Le saver sub (raccord de tête)', 'Les méplats de la tige sous le joint', 'Le corps du marteau fond-de-trou'],
       bonne: 1,
       pourquoi: 'Elles retiennent la tige pendant le dévissage.',
     }, {
@@ -279,10 +278,10 @@ export const QUIZ = {
       q: 'Qu\'est-ce qui ouvre et referme les tables de la Cubex\u00a0?',
       choix: ['La tête de rotation', 'Les vérins des tables', 'L\'air du marteau'],
       bonne: 1,
-      pourquoi: 'Deux vérins hydrauliques (tab cylinders) font bouger les tables.',
+      pourquoi: 'Deux tab cylinders (vérins hydrauliques) font bouger les tables.',
     }],
     {
-      q: 'Dans quel sens tourne la tête pour dévisser le raccord de tête (saver sub)\u00a0?',
+      q: 'Dans quel sens tourne la tête pour dévisser le saver sub (raccord de tête)\u00a0?',
       choix: ['À droite', 'À gauche', 'Elle ne tourne pas'],
       bonne: 1,
       pourquoi: 'À gauche pour dévisser, à droite pour visser et pour forer.',
@@ -297,7 +296,7 @@ export const QUIZ = {
       q: 'Au vissage de la nouvelle tige, qu\'est-ce qui se visse en premier\u00a0?',
       choix: ['La nouvelle tige sur le train de tiges', 'Le raccord de tête dans la nouvelle tige', 'Le marteau au bout de la nouvelle tige'],
       bonne: 1,
-      pourquoi: 'Le raccord de tête (saver sub) d\'abord, puis la tige sur le train.',
+      pourquoi: 'Le saver sub (raccord de tête) d\'abord, puis la tige sur le train.',
     },
     {
       q: 'Avant de reprendre le forage, que faut-il faire\u00a0?',

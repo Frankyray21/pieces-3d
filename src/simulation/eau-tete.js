@@ -50,7 +50,13 @@ export function vuidesTete(C) {
   const { D } = C, d = (pts) => pts.map(([x, r]) => [x * D, r * D]);
   const lb0 = C.corpsBas / D, lb1 = lb0 + 1.7, u0 = lb1 + 0.43, lw0 = u0 + 1.45, lw1 = u0 + 2.95, u1 = u0 + 3.25;
   const rc1 = u1 + 0.75, b0 = rc1 - 0.55, b1 = rc1 + 0.62, t = b1 + 0.95, sh = C.epaule / D;
-  const boite = ([a, b, r]) => [[a, 0], [a, r], [b, r], [b, 0]];
+  /** Contour d'une pièce de la pile ; soupapes (les larges, parmi les premières) : bord rond, comme elles sont dessinées
+   *  (un bord carré laissait des carrés noirs dans l'eau autour d'elles). */
+  const boite = ([a, b, r], i) => {
+    if (!(i < 4) || r < 0.4 * D) return [[a, 0], [a, r], [b, r], [b, 0]];
+    const k = (b - a) / 2, m = (a + b) / 2;
+    return [[a, 0], ...Array.from({ length: 13 }, (_, j) => { const t = Math.PI * (1 - j / 12); return [m + k * Math.cos(t), r - k + k * Math.sin(t)]; }), [b, 0]];
+  };
   const H = 2 * D; // plus haut que la grille
   const al = C.rAlesage / D, tr = C.rTrou / D; // alésage autour de la bille, trou de la bague indicatrice (tete-bille.js)
   const xA = -1, xB = C.lance + 1;
@@ -162,7 +168,7 @@ void main() {
   float r = length(p.yz);
   vec4 c = champ(vec2(p.x, r));
   // tube vide : la bille est au-dessus de la bague indicatrice ; sa place habituelle, dessous, est pleine d'eau
-  float creux = uCreux.y - length(vec2(p.x - uCreux.x, r));
+  float creux = uCreux.y > 0.0 ? uCreux.y + 2.0 * uGrille.y - length(vec2(p.x - uCreux.x, r)) : -1.0;
   if (creux > 0.0) { c.x = max(c.x, creux); c.y = max(c.y, uCoupure + 0.01); c.w = 0.0; }
   float tau = c.y, vie = c.w;
   vec4 tr = trajet(tau);
@@ -180,7 +186,8 @@ void main() {
 ${voile ? '  ep = 0.25;' : `  float t = 0.0, dt = 0.035 * uRayon;
   for (int k = 0; k < ${pas}; k++) {
     vec3 q = p + dir * (t + 0.5 * dt);
-    vu *= smoothstep(-0.6, 0.4, paroi(vec2(q.x, length(q.yz))) / uGrille.y);
+    float pq = paroi(vec2(q.x, length(q.yz))); if (uCreux.y > 0.0) pq = max(pq, uCreux.y + 2.0 * uGrille.y - length(q - vec3(uCreux.x, 0.0, 0.0))); // (rien autour du creux de la bille)
+    vu *= smoothstep(-0.6, 0.4, pq / uGrille.y);
     ep += dt * vu;
     t += dt;
     dt *= ${(pas > 9 ? 1.24 : 1.42).toFixed(2)};
@@ -216,9 +223,11 @@ ${voile || pas <= 9 ? '  float fond = 0.0;' : `  vec3 q1 = p + dir * 0.3 * uRayo
   float g = fract((uT - tau - retard) / (${BOUCLE_EAU}.0 * uPeriode));
   float front = uFront * vie * exp(-9.0 * g) * smoothstep(0.0, 0.05, g) * mix(1.15, 0.62, smoothstep(14.0, 70.0, largPx / uPx));
   // relief doux : l'eau bombe un peu contre les parois ; lampe en haut à gauche
-  vec2 gd = vec2(dFdx(c.x), dFdy(c.x));
+  vec2 q0 = vec2(p.x, r), hx = vec2(uGrille.y, 0.0), hr = hx.yx; // pente lue dans la carte (une maille de part et d'autre), pas d'un bloc de 2 × 2 pixels à l'autre
+  vec2 gd = vec2(paroi(q0 + hx) - paroi(q0 - hx), sign(p.y) * (paroi(q0 + hr) - paroi(q0 - hr))) / (2.0 * uGrille.y);
+  float pn = length(gd);
   gd /= max(length(gd), 1e-9);
-  float bombe = 1.0 - smoothstep(0.0, min(0.42 * tr.z, 0.0042), d);
+  float bombe = (1.0 - smoothstep(0.0, min(0.42 * tr.z, 0.0042), d)) * smoothstep(0.25, 0.9, pn);
   vec3 n = normalize(vec3(-gd * bombe * 0.95, 1.0));
   float lum = dot(n, vec3(-0.22, 0.72, 0.66));
   float eclat = smoothstep(0.86, 1.0, lum) * bombe;

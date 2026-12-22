@@ -1,11 +1,12 @@
 /* Coupe du trou (coupe-orientation.js) : repère d'orientation (axe du trou, sens de la vue) et vues rapides, en bas à droite
-   de la vue, à gauche du bouton « vue de départ ». */
+   de la vue, et bouton « Vue de départ » au-dessus (à côté sur un petit écran), quand la vue a été changée. */
 .sm-coupe-vue:focus { outline: none; }
 .sm-coupe-vue:focus-visible { outline: 2px solid #ffb366; outline-offset: -2px; }
 .sm-repere {
-  position: absolute; right: 50px; bottom: 6px; z-index: 2; display: flex; align-items: flex-end; gap: 6px;
+  position: absolute; right: 6px; bottom: 6px; z-index: 2; display: grid; grid-template-columns: auto auto; justify-items: end; align-items: end; gap: 6px;
   cursor: default;
 }
+.sm-coupe-depart { grid-column: 1 / -1; width: auto; padding: 0 12px 0 9px; gap: .45em; background: rgba(13, 17, 22, .8); border-color: rgba(255, 179, 102, .6); font-size: calc(13.5px * (1 + (var(--ech, 1) - 1) * .6)); }
 .sm-repere-axe {
   display: grid; justify-items: center; gap: 0; margin: 0; padding: 3px 6px 4px; min-width: 44px; min-height: 44px;
   border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px; background: rgba(13, 17, 22, .62); color: #dfe6ee; cursor: pointer;
@@ -24,13 +25,16 @@
 .sm-repere-vues { display: grid; grid-template-columns: repeat(3, auto); gap: 5px; padding: 5px; border-radius: 9px; background: rgba(13, 17, 22, .8); }
 .sm-repere-vues[hidden], .sm-repere-vues [hidden] { display: none; }
 .sm-repere-vues .sm-btn { min-height: 36px; padding: 0 12px; font-size: calc(13.5px * (1 + (var(--ech, 1) - 1) * .6)); }
-@media (pointer: coarse) { .sm-repere { right: 56px; } .sm-repere-vues .sm-btn { min-height: 44px; min-width: 56px; } }
+@media (pointer: coarse) { .sm-repere-vues .sm-btn { min-height: 44px; min-width: 56px; } }
 /* petite fenêtre et téléphone : replié en un bouton de 44 px, sans mots */
 @container coupe (max-width: 640px) {
+  .sm-repere { display: flex; align-items: flex-end; }
+  .sm-coupe-depart { padding: 0; }
+  .sm-coupe-depart span { display: none; }
   .sm-repere-axe { width: 44px; height: 44px; padding: 2px; align-content: center; }
   .sm-repere-axe svg { width: 38px; }
   .sm-repere-axe .sm-rp-tc, .sm-repere-axe .sm-rp-tf, .sm-repere-nom { display: none; }
   .sm-repere-axe .sm-rp-tube { stroke-width: 5; }
-  .sm-repere-vues { position: absolute; right: -50px; bottom: 50px; }
+  .sm-repere-vues { position: absolute; right: 0; bottom: 50px; }
   .sm-coupe .sm-coupe-geste { max-width: calc(100% - 118px); }
 }

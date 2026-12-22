@@ -40,11 +40,11 @@ const PRES = 1.3; // unités de scène : sur cette longueur, l'eau garde la trac
 export function etapesEau({ R, ALLONGE, xB = -0.041 * ALLONGE, ecart = 0.003 * ALLONGE }) {
   const rEntre = (R.intD + R.extI) / 2, rRetour = (R.extD + R.trou) / 2;
   return [
-    { id: 'descente', x: -1.5, r: rEntre, sens: 1, nom: 'Eau propre (clean water)', verbe: 'descend entre les deux tubes', fr: 'L\'eau propre descend entre les deux tubes', en: 'Clean water goes down between the tubes' },
-    { id: 'ecart', x: xB + ecart / 2, r: 0.98 * R.intD, sens: 1, nom: 'Écart du tube intérieur (inner tube gap)', verbe: 'l\'eau y passe', fr: 'Elle passe l\'écart du tube intérieur', en: 'It passes the inner tube gap' },
-    { id: 'carotte', x: -0.017 * ALLONGE, r: 1.01 * R.carotte, sens: 1, nom: 'Carotte (core)', verbe: 'l\'eau la longe', fr: 'Elle longe la carotte', en: 'It runs along the core' },
-    { id: 'couronne', x: -0.0045 * ALLONGE, r: (R.carotte + R.trou) / 2, sens: 0, nom: 'Passages d\'eau (waterways)', verbe: 'l\'eau refroidit la couronne', fr: 'Elle sort par les passages d\'eau : elle refroidit la couronne et ramasse les débris', en: 'It leaves through the waterways: it cools the bit and picks up the cuttings' },
-    { id: 'remontee', x: -0.9, r: rRetour, sens: -1, nom: 'Boue de roc (cuttings, sludge)', verbe: 'remonte le long de la paroi', fr: 'Elle remonte le long de la paroi, chargée de boue de roc', en: 'It goes back up along the hole wall, loaded with cuttings' },
+    { id: 'descente', x: -1.5, r: rEntre, sens: 1, nom: 'Clean water (eau propre)', verbe: 'descend entre les deux tubes', fr: 'L\'eau propre descend entre les deux tubes', en: 'Clean water goes down between the tubes' },
+    { id: 'ecart', x: xB + ecart / 2, r: 0.98 * R.intD, sens: 1, nom: 'Inner tube gap (écart du tube intérieur)', verbe: 'l\'eau y passe', fr: 'Elle passe l\'écart du tube intérieur', en: 'It passes the inner tube gap' },
+    { id: 'carotte', x: -0.017 * ALLONGE, r: 1.01 * R.carotte, sens: 1, nom: 'Core (carotte)', verbe: 'l\'eau la longe', fr: 'Elle longe la carotte', en: 'It runs along the core' },
+    { id: 'couronne', x: -0.0045 * ALLONGE, r: (R.carotte + R.trou) / 2, sens: 0, nom: 'Waterways (passages d\'eau)', verbe: 'l\'eau refroidit la couronne', fr: 'Elle sort par les passages d\'eau : elle refroidit la couronne et ramasse les débris', en: 'It leaves through the waterways: it cools the bit and picks up the cuttings' },
+    { id: 'remontee', x: -0.9, r: rRetour, sens: -1, nom: 'Cuttings, sludge (boue de roc)', verbe: 'remonte le long de la paroi', fr: 'Elle remonte le long de la paroi, chargée de boue de roc', en: 'It goes back up along the hole wall, loaded with cuttings' },
   ];
 }
 
@@ -204,7 +204,7 @@ void main() {
     const float NF = 16.0;
     float q = vAngle * NF, n = floor(q), d = abs(fract(q) - 0.5) * 2.0;
     float w = max(fwidth(q) * 2.0, 0.0);
-    float filet = 1.0 - smoothstep(0.1, 0.42 + w, d);
+    float filet = (1.0 - smoothstep(0.1, 0.42 + w, d)) * mix(1.0, 1.0 - smoothstep(0.2, 0.55, nv), devant); // (vue de face, l'eau devant la carotte ne la raie pas)
     float g = fract((uT - vTau) / ${PERIODE.toFixed(3)} + h2(vec2(n, 3.0))); // 0 : tête de la traînée, 1 : bout de sa traîne
     float dg = fwidth(vTau) / ${PERIODE.toFixed(3)};
     float traine = pow(1.0 - g, 2.2) * smoothstep(0.0, 0.02 + 1.5 * dg, g) * (1.0 - smoothstep(0.2, 0.5, dg));

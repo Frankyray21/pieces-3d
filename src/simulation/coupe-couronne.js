@@ -52,6 +52,8 @@ varying vec3 vCourP;
 varying vec3 vCourN;
 varying mat3 vCourM;
 varying vec3 vCourO;
+// grain du catalogue (materials.js) : lu dans la vue de près seulement ; ailleurs, il ne change pas un pixel
+#define SURF_LUE ( uCourVue > 0.0 )
 vec3 courLueur = vec3( 0.0 );
 vec4 courHasard( vec2 p ) {
   vec4 q = fract( vec4( p.xyx, p.y ) * vec4( 0.1031, 0.1030, 0.0973, 0.1099 ) + 0.37 );
@@ -102,13 +104,20 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
     float cAng = atan( cP.x, cP.z );
     vec3 cDx = fwidth( cP );
     float cPx = max( length( cDx ) * 0.6, 1e-7 ); // m par pixel
+`;
+  // grain (cB) et larges nuages (cG), en trois plans ; un plan qui compte pour moins de 2 % n'est pas lu (coordonnées
+  // calculées hors des tests : la finesse lue reste juste au bord)
+  const GRAIN_F = /* glsl */`
+    vec4 cB = vec4( 0.0 ), cG = vec4( 0.0 );
     vec3 cW = pow( abs( cN ), vec3( 4.0 ) ); cW /= cW.x + cW.y + cW.z + 1e-5;
-    vec4 cB = cW.x * texture2D( uCourBruit, cP.zy * ${f(1 / (PAS_GRAIN * N_BRUIT), 2)} ) + cW.y * texture2D( uCourBruit, cP.xz * ${f(1 / (PAS_GRAIN * N_BRUIT), 2)} ) + cW.z * texture2D( uCourBruit, cP.xy * ${f(1 / (PAS_GRAIN * N_BRUIT), 2)} );
-    vec4 cG = cW.x * texture2D( uCourBruit, cP.zy * 11.0 ) + cW.y * texture2D( uCourBruit, cP.xz * 11.0 ) + cW.z * texture2D( uCourBruit, cP.xy * 11.0 );`;
+    vec3 cPb = cP * ${f(1 / (PAS_GRAIN * N_BRUIT), 2)}, cPg = cP * 11.0;
+    if ( cW.x > 0.02 ) { cB += cW.x * texture2D( uCourBruit, cPb.zy ); cG += cW.x * texture2D( uCourBruit, cPg.zy ); }
+    if ( cW.y > 0.02 ) { cB += cW.y * texture2D( uCourBruit, cPb.xz ); cG += cW.y * texture2D( uCourBruit, cPg.xz ); }
+    if ( cW.z > 0.02 ) { cB += cW.z * texture2D( uCourBruit, cPb.xy ); cG += cW.z * texture2D( uCourBruit, cPg.xy ); }`;
 
   // ---- matrice diamantée (couronne : uCourRole 1 ; plages de l'alésoir : 0)
   const MATRICE_F = /* glsl */`
-  if ( gl_FrontFacing ) {${BRUIT_F}
+  if ( gl_FrontFacing ) {${BRUIT_F}${GRAIN_F}
     float cRI = uCourCotes.x, cRE = uCourCotes.y, cRm = 0.5 * ( cRI + cRE ), cHw = 0.5 * ( cRE - cRI );
     vec3 nB = cN;
     float cPasse = 0.0, cFace = 0.0, cFond = 0.0, cS = 0.0, cRg = cR, cMur = 0.0;
@@ -219,7 +228,8 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
     float tour = cTr * ( 1.0 - abs( cN.y ) );
     vec3 acier = vec3( 0.50, 0.505, 0.51 );
     if ( uCourPart < 0.5 && uCourRole > 0.5 && uCourRole < 1.5 ) {
-      // corps de la couronne : peinture au dehors seulement ; acier tourné au dedans, dans le filet et au joint
+      // corps de la couronne : peinture au dehors seulement ; acier tourné au dedans, dans le filet et au joint (seule
+      // pièce d'acier qui se sert du grain : les six lectures étaient faites pour toutes)${GRAIN_F}
       float use = smoothstep( 0.0, 0.0016, cP.y - ${f(HM)} ) * smoothstep( 0.0, 0.0022, uCourCotes.z - 0.0042 - cP.y );
       float eraf = texture2D( uCourBruit, vec2( cAng * 0.159155, cP.y * 58.0 ) ).r; // rayures le long de la rotation
       float eclat = smoothstep( 0.30, 0.42, use * ( 0.62 + 0.9 * ( cG.r - 0.25 ) ) + 0.10 * ( cB.r - 0.5 ) );
@@ -348,7 +358,7 @@ vec3 courCristal( float t ) { return mix( vec3( 0.23, 0.215, 0.15 ), vec3( 0.80,
 
   /** etat.bit : vue de la couronne (0 à 1) ; etat.fente : fente de l'arrache-carotte côté gardé. */
   function maj(etat) {
-    uVue.value = etat.bit || 0;
+    uVue.value = Math.max(etat.bit || 0, etat.basPres || 0); // (bas du carottier vu de près : même finesse)
     // fente de l'arrache-carotte tournée vers l'œil : devant quand il est entier, au fond quand il est ouvert
     if (tourne !== !!etat.fente) { tourne = !!etat.fente; for (const m of fentes) m.rotateY(Math.PI); } // (demi-tour autour de l'axe de la pièce)
   }
