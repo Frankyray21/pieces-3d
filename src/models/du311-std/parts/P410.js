@@ -15,44 +15,51 @@
 // avant et arrière de l'essieu arrière, L7 et L8 axes supérieur et inférieur
 // de l'articulation (flancs des chapes arrière).
 // Repère machine (layout.js), posé à l'identité par P208 : bloc sur la paroi
-// droite de la cabine (z = 0.98), près de l'articulation (vue de côté de la
-// page 410) : x = −0.30, milieu à y = 1.20, graisseurs vers l'extérieur
-// (+Z). Points graissés d'après les axes de carrier.js (vérins de direction
-// à x = −0.95 et 0.45, z = ±0.62 ; articulation à x = 0 ; essieu arrière à
-// x = −1.63). Châssis arrière (sans étiquette), sauf les coudes des axes avant
+// droite de la cabine (z = 0.95), près de l'articulation (vue de côté de la
+// page 410) : x = −0.38, milieu à y = 1.20, graisseurs vers l'extérieur
+// (+Z). Points graissés sur les pièces de P292 (axes des vérins de direction
+// à x = −0.96, z = ±0.38 et x = 0.09, z = ±0.27 ; articulation à x = 0 ;
+// essieu arrière à x = −1.63). Châssis arrière (sans étiquette), sauf les coudes des axes avant
 // (corps « front ») et les flexibles L2 et L4 (souples, flex).
-import { M } from '../layout.js';
 import { IN, boltAt, orient, orientPoint, greaseNipple18, swivelStraight18, swivelElbow18, nptPlug18, front } from './_frontb.js';
 import { flex } from '../layout.js';
+import { V3, arrondi, reprise } from './_boyaux.js';
 
 const BW = 1.0 * IN, BH = 9.0 * IN, SP = 0.5 * IN;
-const XB = -0.3, YB = 1.2, ZW = M.cab.z1; // milieu du bloc (x, y), paroi de la cabine
+const XB = -0.38, YB = 1.2, ZW = 0.95; // milieu du bloc (x, y), paroi droite de la cabine (avant le pan coupé)
 const ZC = ZW + SP + BW / 2; // axe du bloc (z)
 const YS = Array.from({ length: 8 }, (_, k) => YB + (3.5 - k) * 0.0229); // voies, de haut en bas (L1 en haut)
 const YBOLT = [YB + 0.1029, YB - 0.1029];
 
 // Points graissés : position de l'orifice, normale (sortie de l'orifice), côté de la sortie du coude, châssis avant ?
 const PTS = [
-  { p: [-0.95, 0.775, 0.62], d: [0, 1, 0], s: [0, 0, 1] }, // L1 axe arrière du vérin de direction droit
-  { p: [0.45, 0.775, 0.62], d: [0, 1, 0], s: [-1, 0, 0], f: true }, // L2 axe avant du vérin droit
-  { p: [-0.95, 0.775, -0.62], d: [0, 1, 0], s: [1, 0, 0] }, // L3 axe arrière du vérin gauche
-  { p: [0.45, 0.775, -0.62], d: [0, 1, 0], s: [-1, 0, 0], f: true }, // L4 axe avant du vérin gauche
-  { p: [-1.46, 0.69, 0.1], d: [0, 1, 0], s: [1, 0, 0] }, // L5 axe d'oscillation avant de l'essieu arrière
-  { p: [-1.95, 0.69, -0.15], d: [0, 1, 0], s: [1, 0, 0] }, // L6 axe d'oscillation arrière
-  { p: [-0.02, 0.9, 0.18], d: [0, 0, 1], s: [-1, 0, 0] }, // L7 axe supérieur de l'articulation
-  { p: [-0.02, 0.52, 0.18], d: [0, 0, 1], s: [-1, 0, 0] }, // L8 axe inférieur
+  { p: [-0.96, 0.708, 0.38], d: [0, 1, 0], s: [1, 0, 0] }, // L1 axe arrière du vérin de direction droit (dessus de l'axe)
+  { p: [0.09, 0.708, 0.27], d: [0, 1, 0], s: [-0.3, 0, 1], f: true }, // L2 axe avant du vérin droit
+  { p: [-0.96, 0.708, -0.38], d: [0, 1, 0], s: [1, 0, 0] }, // L3 axe arrière du vérin gauche
+  { p: [0.09, 0.708, -0.27], d: [0, 1, 0], s: [-0.4, 0, 1], f: true }, // L4 axe avant du vérin gauche
+  { p: [-1.46, 0.69, 0.0905], d: [0, 0, 1], s: [0, -1, 0] }, // L5 axe d'oscillation avant de l'essieu arrière
+  { p: [-1.87, 0.69, 0.053], d: [0, 0, 1], s: [1, 0, 0] }, // L6 axe d'oscillation arrière
+  { p: [-0.017, 0.9, 0.151], d: [0, 0, 1], s: [0, 1, 0] }, // L7 axe supérieur de l'articulation
+  { p: [-0.016, 0.52, 0.157], d: [0, 0, 1], s: [0, 1, 0] }, // L8 axe inférieur
 ];
-// Points de passage des flexibles (après la descente le long de la paroi).
+// Points de passage des flexibles après la nappe (devant la boîte à outils, puis derrière elle, sous la cabine) :
+// longerons, axes et arbres évités.
 const VIA = [
-  [[-0.7, 0.86, 0.76], [-0.9, 0.83, 0.68]],
-  [[-0.05, 0.86, 0.68], [0.22, 0.82, 0.68]],
-  [[-0.6, 0.86, 0.6], [-0.72, 0.84, 0.0], [-0.88, 0.83, -0.56]],
-  [[-0.45, 0.75, 0.55], [-0.45, 0.72, -0.5], [-0.1, 0.77, -0.67], [0.22, 0.79, -0.67]],
-  [[-0.8, 0.8, 0.6], [-1.3, 0.75, 0.35], [-1.42, 0.73, 0.15]],
-  [[-0.85, 0.79, 0.64], [-1.5, 0.75, 0.4], [-1.88, 0.74, 0.0]],
-  [[-0.32, 0.93, 0.62], [-0.14, 0.9, 0.3]],
-  [[-0.36, 0.8, 0.62], [-0.16, 0.56, 0.32]],
+  [[-0.33, 0.788, 0.432]],
+  [],
+  [[-0.258, 0.908, 0.432], [-0.318, 1.004, -0.108], [-0.594, 1.004, -0.252], [-0.762, 0.92, -0.384]],
+  [[-0.162, 0.824, 0.516], [-0.018, 0.745, -0.096]],
+  [[-0.234, 0.884, 0.636], [-0.882, 0.836, 0.612], [-1.35, 0.704, 0.492], [-1.455, 0.6, 0.24]],
+  [[-0.234, 0.874, 0.636], [-0.798, 0.68, 0.528], [-1.35, 0.668, 0.504], [-1.6, 0.672, 0.3], [-1.76, 0.69, 0.16]],
+  [[-0.1, 1.02, 0.6], [-0.03, 0.965, 0.3]],
+  [[-0.055, 0.86, 0.552], [-0.03, 0.62, 0.24]],
 ];
+// Nappe commune : sortie vers l'arrière, descente devant la paroi, retour sous le bloc, puis coin avant de la boîte à
+// outils. La voie du haut (L1) descend à l'extérieur et passe dessous.
+const nappe = (y, k) => {
+  const x = XB - BW / 2 - 0.05 - 0.009 * (7 - k), yb = 1.018 - 0.009 * (7 - k);
+  return [[x, y, ZC], [x, yb + 0.052, ZC + 0.02], [-0.135, yb + 0.052, ZC + 0.02], [-0.148, yb, 0.72]];
+};
 
 export default function P410(api) {
   const { S } = api;
@@ -92,19 +99,16 @@ export default function P410(api) {
     const el = swivelElbow18(api);
     P('5', F(orient(api, el.obj, q.p, q.d, q.s), q.f), q.d.map((v) => v * 0.05));
     const end = orientPoint(api, el.out, q.p, q.d, q.s);
-    // Descente en nappe le long de la paroi (voie du haut à l'extérieur), puis sous la cabine.
-    const xk = XB - 0.045 - 0.009 * (7 - k);
-    const lead = [xk + 0.006, y, ZC];
-    const down = [xk, y - 0.03, ZC];
-    const low = [xk, 0.96, ZC - 0.004 * k];
-    const tail = [end[0] + q.s[0] * 0.02, end[1] + q.s[1] * 0.02, end[2] + q.s[2] * 0.02];
-    const pts = [start, lead, down, low, ...VIA[k], tail, end];
+    // Départ dans l'axe du raccord 6, nappe, passage propre à la voie, arrivée dans l'axe du coude 5 (rayon de 4 cm).
+    const loin = (d) => end.map((v, i) => v + q.s[i] * d);
+    const pts = arrondi([start, ...nappe(y, k), ...VIA[k], loin(0.05), end], 0.04, 0.025).map((p) => p.toArray());
     const ref = `L${k + 1}`;
     if (q.f) {
-      const bodies = pts.map((p) => (p[0] > 0.05 ? 'front' : 'chassis'));
-      P(ref, flex(S, pts, bodies, 0.0045, 'hose', { seg: 90 }), [0, -0.05, 0]);
+      // les derniers points suivent l'axe du vérin (châssis avant), le milieu reste libre
+      const f = [...Array.from({ length: 27 }, (_, i) => i * 0.026), 0.72, 0.77, 0.88, 0.94, 0.975, 1], pp = reprise(pts.map(V3), f);
+      P(ref, flex(S, pp.map((p) => p.toArray()), f.map((v) => (v > 0.85 ? 'front' : 'chassis')), 0.0045, 'hose', { seg: 130, radial: 7 }), [0, -0.05, 0]);
     } else {
-      P(ref, S.hose(pts, 0.0045), [0, -0.05, 0]);
+      P(ref, S.tube(pts, 0.0045, 'hose', { seg: 130, radial: 7 }), [0, -0.05, 0]);
     }
   });
   return { view: { dir: [0.6, 0.5, 1.1] } };

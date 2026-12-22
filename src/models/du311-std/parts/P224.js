@@ -20,6 +20,7 @@
 // proportions des vues de la page 224 ; châssis arrière (aucune étiquette).
 import { u, cabHw, prism } from './_cab.js';
 import { GASKET } from './P226.js';
+import { arrondi, cannele } from './_boyaux.js';
 
 export const FUEL = { x: -0.75, y: 0.58, z: 0, X: 0.5, Y: 0.35, Z: 0.7 };
 
@@ -142,9 +143,11 @@ export default function P224(api) {
   P('14', ckPlug(u(0.83), [X0 - 0.1, Y0 + 0.24, Z0 - Z / 2 - 0.012], [-Math.PI / 2, 0, 0]), [0, 0, -0.1]);
 
   // ---------------------------------------------------------------- 6 — boyau de remplissage 2 po ; 1 — bouchon ; 7 — boyau d'évent
-  const NECK = [-0.1, 0.92, 0.56]; // pied du goulot (en avant de la cabine, côté droit)
+  const NECK = [-0.1, 1.06, 0.56]; // pied du goulot (en avant de la cabine, côté droit)
   const ro = u(1.25);
-  const fill = tube([[FILL[0], yT + 0.03, FILL[1]], [FILL[0], yT + 0.06, FILL[1]], [-0.42, 0.985, 0.33], [-0.22, 0.97, 0.48], [NECK[0] - 0.03, NECK[1] - 0.03, NECK[2]], [NECK[0], NECK[1] - 0.01, NECK[2]], [NECK[0], NECK[1] + 0.04, NECK[2]]], ro, 'hose', { seg: 60, radial: 16, ends: 'none' });
+  // Entre la tôle du châssis (0.97) et le plancher de la cabine (1.035) : le boyau de 2 1/2 po de diamètre passe juste,
+  // d'où la courbe serrée au départ ; il remonte ensuite dans le goulot.
+  const fill = tube(arrondi([[FILL[0], yT + 0.03, FILL[1]], [FILL[0], 1.0025, FILL[1]], [NECK[0], 1.0025, NECK[2]], [NECK[0], NECK[1] + 0.04, NECK[2]]], [0.045, 0.097], 0.03).map((p) => p.toArray()), ro, 'hose', { seg: 60, radial: 16, ends: 'none' });
   const bands = merged([[FILL[0], yT + 0.015, FILL[1]], [NECK[0], NECK[1] + 0.025, NECK[2]]].map((p) => at(S.ring(ro + 0.004, ro - 0.002, 0.012, 'zinc', { seg: 24 }), p)), 'zinc');
   P('6', group(fill, bands), [0.1, 0.12, 0.1]);
   // Goulot (tube 2 po sur patte soudée au châssis avant de la cabine) et bouchon à clapet.
@@ -155,7 +158,9 @@ export default function P224(api) {
   );
   cap.position.set(NECK[0], NECK[1] + 0.1, NECK[2]);
   P('1', cap, [0, 0.2, 0]);
-  const vent = tube([[VENT[0], yT + 0.025, VENT[1]], [VENT[0], yT + 0.06, VENT[1]], [-0.45, 0.99, 0.2], [-0.25, 0.98, 0.42], [-0.13, 0.98, 0.52], [NECK[0] + 0.035, NECK[1] + 0.12, NECK[2] - 0.01], [NECK[0] + 0.05, NECK[1] + 0.07, NECK[2] - 0.03]], u(0.31), 'hose', { seg: 60, radial: 8, ends: 'none' });
+  // Évent : embout cannelé au flanc du goulot.
+  const c7 = cannele({ p: [NECK[0] - 0.0215, NECK[1] + 0.074, NECK[2] - 0.0215], d: [-0.7, 0, -0.714] }, u(0.31), { mat: 'zinc' });
+  const vent = group(tube(arrondi([[VENT[0], yT + 0.025, VENT[1]], [VENT[0], yT + 0.078, VENT[1]], [-0.27, 1.0, 0.36], c7.p.clone().addScaledVector(c7.d, 0.07), c7.p], 0.06, 0.02).map((p) => p.toArray()), u(0.31), 'hose', { seg: 60, radial: 8, ends: 'none' }), c7.objet);
   P('7', vent, [0.1, 0.18, 0.05]);
   void prism;
   return { view: { dir: [1, 0.9, 1.1] } };

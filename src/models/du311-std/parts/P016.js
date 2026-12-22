@@ -27,6 +27,7 @@
 import { M, body, flex } from '../layout.js';
 import { jicAdapter, jicElbow, splitWasher } from '../../du311/parts/_avance_b.js';
 import { EOL } from './P014.js';
+import { V3, arrondi, prise, raccord, reprise } from './_boyaux.js';
 
 const FT = M.frameTop;
 
@@ -39,17 +40,23 @@ const ACT = [
 ];
 const TANK = [-4.12, FT, 0.6]; // pied du réservoir de poudre
 const CART = [-2.92, FT + 0.01, 0.74]; // pied de la cartouche de gaz
-const TEE = [-3.32, 1.1, 0.46]; // té de distribution
-// Tés union : avant (châssis avant), milieu (sous la cabine), arrière (compartiment moteur).
-const UT = { front: [0.36, 0.93, -0.3], mid: [-0.85, 0.93, 0.3], rear: [-2.62, 1.5, 0.35] };
-// Buses : position, direction du jet, té qui l'alimente, châssis avant.
+const TEE = [-3.36, 1.03, 0.84]; // té de distribution, posé sur l'aile de la rive droite du pont arrière
+// Tés union 1/2 po. Schéma de la page 16 : celui du flexible 30 (arrière) nourrit 35 et 36, celui du 32 (moteur) 37 et
+// 38, celui du 31 (châssis avant) 33 et 34. y = sens de l'axe de la branche vers le corps, x = axe du passage.
+const UT = {
+  arriere: { p: [-2.8, 1.75, 0.7], y: [0, 1, 0], x: [1, 0, 0] }, // entre le pont arrière et le capot : 30 monte dans la branche
+  moteur: { p: [-2.24, 1.87, 0.66], y: [0, 0, 1], x: [1, 0, 0] }, // au-dessus du radiateur : 32 par l'arrière, 37 par la branche
+  avant: { p: [0.55, 1.09, -0.39], y: [0, -1, 0], x: [1, 0, 0] }, // au-dessus du châssis avant : 31 par l'arrière
+};
+// Buses : position, direction du jet, côté d'où arrive le flexible (sortie du coude 40), point de fixation de la patte,
+// châssis avant.
 const NOZ = [
-  { p: [-2.66, 1.86, -0.55], d: [0, -1, 0], t: 'rear' },
-  { p: [-2.66, 1.86, 0.62], d: [0, -0.4, -1], t: 'rear' },
-  { p: [-3.02, 1.74, 0.74], d: [-1, -0.3, 0], t: 'mid' },
-  { p: [-0.6, 0.94, -0.18], d: [0, -1, 0], t: 'mid' },
-  { p: [0.62, 0.99, -0.3], d: [0, -1, 0], t: 'front', f: true },
-  { p: [1.02, 0.95, -0.42], d: [0, -0.2, 1], t: 'front', f: true },
+  { p: [-2.3, 1.85, 0.1], d: [0, -1, 0], v: [0, 0, 1], s: [-2.324, 1.948, 0.1] }, // 37 — haut arrière du moteur, vers le bas (toit du capot)
+  { p: [-2.36, 1.84, 0.5], d: [0, -0.2, -1], v: [-1, 0, 0], s: [-2.36, 1.948, 0.512] }, // 36 — haut arrière du moteur, en travers
+  { p: [-3.06, 1.86, 0.4], d: [-1, -0.3, 0], v: [0, 0, 1], s: [-3.045, 1.935, 0.4] }, // 35 — avant du pont arrière, vers le surpresseur
+  { p: [-1.2, 1.0, -0.1], d: [0, -1, 0], v: [0, 0, 1], s: [-1.2, 1.089, -0.126] }, // 38 — milieu bas, à l'arrière de la cabine
+  { p: [0.82, 1.13, -0.42], d: [0, -1, 0], v: [-1, 0, 0], s: [0.82, 1.21, -0.463], f: true }, // 33 — châssis avant (portique)
+  { p: [1.0, 1.13, -0.37], d: [0, -0.5, 1], v: [-1, 0, 0], s: [1.02, 1.21, -0.463], f: true }, // 34 — châssis avant, en travers
 ];
 
 export default function P016(api) {
@@ -156,8 +163,30 @@ export default function P016(api) {
   // 22, 23, 24 — raccord, flexible 1/4 po et coude : gaz de la cartouche vers le réservoir
   const gIn = [TANK[0] + 0.13, TANK[1] + 0.52, TANK[2]];
   P('22', along(jicAdapter(S, THREE, 4, { npt: true }), [1, 0, 0], [CART[0] - 0.035, cy + 0.395, CART[2]]).rotateZ(Math.PI), [-0.05, 0.1, 0]);
-  P('23', hose([[CART[0] - 0.06, cy + 0.395, CART[2]], [CART[0] - 0.3, cy + 0.5, CART[2] - 0.05], [-3.6, 1.62, 0.66], [gIn[0] + 0.12, gIn[1] + 0.05, gIn[2]], [gIn[0] + 0.03, gIn[1], gIn[2]]], 0.006), [0, 0.12, 0]);
-  P('24', along(jicElbow(S, THREE, 4), [-1, 0, 0], [gIn[0] + 0.012, gIn[1], gIn[2]]), [0.06, 0.06, 0]);
+  // Prise sur un bout mâle JIC -n : l'écrou du flexible couvre le filet (n = 4, 8 ou 12).
+  const male = (o, y, x, n, bout = [0, 1, 0]) => {
+    const rj = { 4: 0.2185, 8: 0.375, 12: 0.531 }[n] * 0.0254, a = rj * 2.5 + 0.0015, B = 2 * rj;
+    const Yv = new THREE.Vector3(...y).normalize(), Xv = new THREE.Vector3(...(x || [0, 0, 1])); Xv.addScaledVector(Yv, -Xv.dot(Yv)).normalize();
+    const pt = (u, v) => new THREE.Vector3(...o).addScaledVector(Xv, u).addScaledVector(Yv, v);
+    if (bout[0]) return prise(pt(bout[0] * (B + 0.8 * rj), 0.62 * B), Xv.clone().multiplyScalar(bout[0])); // passage ou nez du coude
+    if (bout[1] > 0) return prise(pt(0, 0.42 * a + 0.8 * rj), Yv); // adaptateur droit
+    return prise(pt(0, -0.35 * a - 0.6 * rj), Yv.clone().negate()); // branche du té
+  };
+  const cadre = (obj, p, y, x) => {
+    const Yv = new THREE.Vector3(...y).normalize(), Xv = new THREE.Vector3(...x); Xv.addScaledVector(Yv, -Xv.dot(Yv)).normalize();
+    obj.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xv, Yv, new THREE.Vector3().crossVectors(Xv, Yv)));
+    obj.position.set(...p);
+    return obj;
+  };
+  // Boyau entre deux prises : raccord complet aux deux bouts, sortie droite, angles arrondis à huit rayons.
+  const boyau = (A, B, r, via = [], { corps = null, seg = 90 } = {}) => {
+    const e = [A, B].map((k) => raccord(k, r, { adapt: false })), k = e.map((x) => x.p.clone().addScaledVector(x.d, 4.6 * r));
+    const pts = arrondi([e[0].p, k[0], ...via, k[1], e[1].p], 8 * r, 0.03).map((p) => p.toArray());
+    return { e, pts, objet: corps ? null : group(S.tube(pts, r, 'hose', { seg, radial: 9, ends: 'none' }), e[0].objet, e[1].objet) };
+  };
+  const o22 = [CART[0] - 0.035, cy + 0.395, CART[2]], o24 = [gIn[0] + 0.012, gIn[1], gIn[2]];
+  P('23', boyau(male(o22, [-1, 0, 0], null, 4), male(o24, [1, 0, 0], [0, 1, 0], 4, [1, 0, 0]), 0.0062, [[CART[0] - 0.2, cy + 0.42, CART[2] - 0.02], [gIn[0] + 0.03, gIn[1] + 0.16, gIn[2]]]).objet, [0, 0.12, 0]);
+  P('24', cadre(jicElbow(S, THREE, 4), o24, [1, 0, 0], [0, 1, 0]), [0.06, 0.06, 0]);
 
   // 25 — réservoir de poudre (fond bombé, bouchon de remplissage, sortie au pied) et son support
   const tk = lathe([[0, 0.02], [0.08, 0.02], [0.115, 0.05], [0.125, 0.09], [0.125, 0.5], [0.115, 0.55], [0.08, 0.585], [0.045, 0.6], [0.045, 0.63], [0.055, 0.63], [0.055, 0.665], [0, 0.665]], 'red', { seg: 40 });
@@ -179,48 +208,54 @@ export default function P016(api) {
   // 26, 27 — raccords 3/4 et flexible 3/4 po : sortie du réservoir vers le té de distribution
   const tOut = [TANK[0] + 0.15, TANK[1] + 0.06, TANK[2]];
   P('26', along(jicAdapter(S, THREE, 12, { npt: true }), [1, 0, 0], tOut), [0.08, 0, 0]);
-  P('26', along(jicAdapter(S, THREE, 12, { npt: true }), [1, 0, 0], [TEE[0] - 0.07, TEE[1], TEE[2]]), [-0.08, 0, 0]);
-  P('27', hose([[tOut[0] + 0.06, tOut[1], tOut[2]], [-3.9, 1.04, 0.58], [-3.6, 1.06, 0.5], [TEE[0] - 0.11, TEE[1], TEE[2]]], 0.014), [0, 0.1, 0]);
+  P('26', along(jicAdapter(S, THREE, 12, { npt: true }), [-1, 0, 0], [TEE[0] - 0.045, TEE[1], TEE[2]]), [-0.08, 0, 0]);
+  P('27', boyau(male(tOut, [1, 0, 0], null, 12), male([TEE[0] - 0.045, TEE[1], TEE[2]], [-1, 0, 0], null, 12), 0.015, [[-3.78, 1.045, 0.62], [-3.58, 1.035, 0.82]]).objet, [0, 0.1, 0]);
   // 28 — té de distribution ; 29 — mamelons hexagonaux (trois sorties)
   P('28', at(group(box(0.05, 0.05, 0.05, 'brass', { r: 0.004 }), at(cyl(0.018, 0.08, 'brass', { axis: 'x', seg: 16 }), [0, 0, 0])), TEE), [0, 0.15, 0]);
   const teeOuts = [[1, 0, 0], [0, 0, -1], [0, 1, 0]];
   teeOuts.forEach((d) => P('29', along(jicAdapter(S, THREE, 8, { npt: true }), d, [TEE[0] + d[0] * 0.03, TEE[1] + d[1] * 0.03, TEE[2] + d[2] * 0.03]), d.map((v) => v * 0.1)));
 
-  // 39 — tés union JIC (avant, milieu, arrière)
-  const ut = (k, f) => F(at(jicElbow(S, THREE, 8, { tee: true }), UT[k]), f);
-  P('39', ut('front', true), [0, -0.1, 0]);
-  P('39', ut('mid', false), [0, -0.1, 0]);
-  P('39', ut('rear', false), [0, 0.1, 0]);
+  // 39 — tés union JIC (châssis avant, moteur, arrière)
+  for (const k of ['avant', 'moteur', 'arriere']) P('39', F(cadre(jicElbow(S, THREE, 8, { tee: true }), UT[k].p, UT[k].y, UT[k].x), k === 'avant'), [0, 0.1, 0]);
+  const t8 = (k, bout) => male(UT[k].p, UT[k].y, UT[k].x, 8, bout), AR = [-1, 0, 0], AV = [1, 0, 0], BR = [0, -1, 0];
+  const s8 = (i) => male([0, 1, 2].map((j) => TEE[j] + teeOuts[i][j] * 0.025), teeOuts[i], null, 8);
+  // 40 — coude de buse : tige dans la buse, nez vers le flexible
+  const nez = (n) => { const d = new THREE.Vector3(...n.d).normalize(), o = new THREE.Vector3(...n.p).addScaledVector(d, -0.035).toArray(), y = d.negate().toArray(); return { o, y, prise: male(o, y, n.v, 8, [1, 0, 0]) }; };
 
   // 30–38 — flexibles 1/2 po : du té de distribution aux tés union (30 à 32), des tés aux buses (33 à 38)
-  const H = (pts) => hose(pts, 0.0095);
-  const out = (d) => [TEE[0] + d[0] * 0.06, TEE[1] + d[1] * 0.06, TEE[2] + d[2] * 0.06];
-  P('30', H([out(teeOuts[1]), [-3.3, 1.02, 0.2], [-2.0, 0.96, 0.35], [UT.mid[0] - 0.05, UT.mid[1], UT.mid[2]]]), [0, -0.1, 0]);
-  // 31 — vers le té avant : passe l'articulation (flexible souple)
-  P('31', flex(S, [out(teeOuts[0]), [-2.5, 0.96, 0.1], [-0.9, 0.92, -0.2], [0.0, 0.9, -0.3], [UT.front[0] - 0.05, UT.front[1], UT.front[2]]],
-    ['chassis', 'chassis', 'chassis', 'front', 'front'], 0.0095, 'hose', { seg: 48 }), [0, -0.1, 0]);
-  P('32', H([out(teeOuts[2]), [-3.2, 1.35, 0.45], [-2.9, 1.5, 0.4], [UT.rear[0] - 0.05, UT.rear[1], UT.rear[2]]]), [0, 0.1, 0]);
-  // (buses hautes : le flexible reste sous la tôle du capot)
-  const toNozzle = (n) => {
-    const t = UT[n.t];
-    const e = [n.p[0] - n.d[0] * 0.05, n.p[1] - n.d[1] * 0.05, n.p[2] - n.d[2] * 0.05];
-    const mid = [(t[0] + e[0]) / 2, n.p[1] > 1.8 ? n.p[1] - 0.06 : Math.max(t[1], e[1]) + 0.04, (t[2] + e[2]) / 2];
-    return F(H([[t[0] + 0.04, t[1], t[2]], mid, e]), n.f);
-  };
-  const order = [[4, '33'], [5, '34'], [2, '35'], [3, '36'], [0, '37'], [1, '38']];
-  order.forEach(([i, ref]) => P(ref, toNozzle(NOZ[i]), [0, 0.08, 0]));
+  const R8 = 0.0105, H = (A, B, via, f) => F(boyau(A, B, R8, via).objet, f);
+  P('30', H(s8(1), t8('arriere', BR), [[-3.34, 1.07, 0.655], [-2.8, 1.5, 0.7]]), [0, 0.1, 0]);
+  // 31 — vers le té avant : sous le châssis arrière, puis passe l'articulation (flexible souple)
+  {
+    const L = boyau(s8(0), t8('avant', AR), R8, [[-3.17, 1.0, 0.9], [-2.79, 0.62, 0.915], [-2.65, 0.68, 0.7], [-2.25, 0.65, 0.34], [-1.65, 0.8, 0.2], [-1.17, 0.94, -0.2], [-0.93, 0.985, -0.28], [-0.75, 0.91, -0.42], [-0.35, 0.85, -0.42], [0.27, 1.085, -0.42]], { corps: true });
+    const f = [...Array.from({ length: 34 }, (_, i) => (i / 33) * 0.71), 0.74, 0.77, 0.9, 0.93, 0.96, 1], pp = reprise(L.pts.map(V3), f);
+    P('31', group(flex(S, pp.map((p) => p.toArray()), f.map((v) => (v > 0.85 ? 'front' : 'chassis')), R8, 'hose', { seg: 200, radial: 9, ends: 'none' }), L.e[0].objet, F(L.e[1].objet, true)), [0, -0.1, 0]);
+  }
+  P('32', H(s8(2), t8('moteur', AR), [[-3.36, 1.24, 0.84], [-2.74, 1.875, 0.84], [-2.52, 1.875, 0.66]]), [0, 0.1, 0]);
+  const buse = (ref, A, i, via) => P(ref, H(A, nez(NOZ[i]).prise, via, NOZ[i].f), [0, 0.08, 0]);
+  buse('33', t8('avant', AV), 4, []);
+  buse('34', t8('avant', BR), 5, [[0.55, 1.245, -0.385], [0.7, 1.215, -0.34], [0.86, 1.16, -0.345]]);
+  buse('35', t8('arriere', AR), 2, [[-3.025, 1.79, 0.7]]);
+  buse('36', t8('arriere', AV), 1, [[-2.62, 1.83, 0.66]]);
+  buse('37', t8('moteur', BR), 0, []);
+  buse('38', t8('moteur', AV), 3, [[-2.08, 1.82, 0.72], [-1.46, 1.225, 0.54], [-1.27, 1.12, 0.28]]);
 
   // 40 — coudes 90° FNPT-JIC ; 42 — supports de buse ; 41 — rondelles frein ; 43 — buses V-1/2
   NOZ.forEach((n) => {
     const d = new THREE.Vector3(...n.d).normalize();
     const p = new THREE.Vector3(...n.p);
     const e = p.clone().addScaledVector(d, -0.035);
-    P('40', F(along(jicElbow(S, THREE, 8), n.d.map((v) => -v), e.toArray()), n.f), n.d.map((v) => -v * 0.08));
+    P('40', F(cadre(jicElbow(S, THREE, 8), nez(n).o, nez(n).y, n.v), n.f), n.d.map((v) => -v * 0.08));
     // support : équerre percée, fixée au châssis ou au capot
     const br = group(box(0.05, 0.004, 0.05, 'zinc'), at(box(0.004, 0.05, 0.05, 'zinc'), [-0.025, -0.025, 0]));
     br.quaternion.copy(q(n.d));
     br.position.copy(p.clone().addScaledVector(d, -0.012));
-    P('42', F(br, n.f), n.d.map((v) => -v * 0.12));
+    // patte plate de l'équerre jusqu'à la tôle ou au cadre qui la porte
+    const c = br.position, u = new THREE.Vector3(...n.s).sub(c), w = u.clone().addScaledVector(d, -u.dot(d)).normalize().multiplyScalar(0.022).add(c), l = new THREE.Vector3(...n.s).sub(w);
+    const patte = box(0.03, l.length() + 0.002, 0.004, 'zinc');
+    patte.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), l.clone().normalize());
+    patte.position.copy(w).addScaledVector(l, 0.5);
+    P('42', F(group(br, patte), n.f), n.d.map((v) => -v * 0.12));
     for (const s of [-1, 1]) {
       const w = splitWasher(S, THREE, 0.5);
       w.quaternion.copy(q(n.d));
