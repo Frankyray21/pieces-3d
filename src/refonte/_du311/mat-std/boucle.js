@@ -48,11 +48,12 @@ export function P106(api, { ensemble: e = false } = {}) {
 }
 
 // ---------------------------------------------------------------- boucle de boyaux (P104)
-const DZ = 0.083, XM104 = 0.3165;
+export const DZ = 0.083, XM104 = 0.3165;
 /** Chemin commun des boyaux et des câbles, plan (Z, Y) du repère de P104 ; dX écarte en montant (la boucle passe devant la tête). */
 export const CHEMIN = [[0.0375, -0.06], [0.0125, 0.5], [0.028, 1.032], [-0.03, 1.375], [-0.16, 1.506], [-0.325, 1.53], [-0.5076, 1.5], [-0.57, 1.45], [-0.643, 1.371], [-0.665, 1.335]];
-const dX = (y) => 0.068 * Math.min(1, Math.max(0, (y - 0.1) / 0.9));
-const TROUS = [[-0.103, 0.007], [-0.078, 0.0095], [-0.052, 0.0075], [-0.019, 0.0135], [0.019, 0.0135], [0.054, 0.0095], [0.083, 0.0095]];
+export const dX = (y) => 0.068 * Math.min(1, Math.max(0, (y - 0.1) / 0.9));
+/** Sept passages, dans le même ordre que les raccords de la tablette (8, 8, 12, 12, 6, 8, 6) : deux boyaux n° 6, trois n° 8, deux n° 12, au rayon extérieur des boyaux posés par avance-std. */
+export const TROUS = [[-0.083, 0.0102], [-0.054, 0.0102], [-0.019, 0.0152], [0.019, 0.0152], [0.052, 0.0092], [0.078, 0.0102], [0.103, 0.0092]];
 /** Entretoise en deux demi-barres : longueur selon X, boyaux selon Y, joint dans le plan z = 0. */
 function entretoise(e, L = 0.285) {
   const q = [], cb = 0.1285, tr = [[-cb, 0.0066], ...TROUS, [cb, 0.0066]], n = e ? 4 : 10;
@@ -77,7 +78,7 @@ export function P104(api, { ensemble: e = false } = {}) {
   // ---- chemin
   const pt = (x, [z, y]) => [x + dX(y), y, z], tang = (i) => { const a = CHEMIN[i - 1], c = CHEMIN[Math.min(CHEMIN.length - 1, i + 1)]; return V([0, c[1] - a[1], c[0] - a[0]]).normalize(); };
   // 4 trois entretoises, livrées avec leurs six vis ; 14, 20 et 24 : les six vis de l'entretoise d'extrémité
-  const VX = [-0.1155, -0.0385, 0, 0.0385, 0.0685, 0.109];
+  const VX = [-0.109, -0.0685, -0.0385, 0, 0.0385, 0.1155];
   [1, 2, 4].forEach((i, j) => { const t = tang(i), c = pt(XM104, CHEMIN[i]), q = entretoise(e);
     for (const x of VX) { q.push(ori(hexa(0.0098, 0.005), [x, 0, 0.0225], [0, 0, 1]), ori(hexa(0.0098, 0.0065), [x, 0, -0.0225], [0, 0, -1])); if (!e) q.push(S.cyl(0.0038, 0.004, 'zinc', { axis: 'z', seg: 10, pos: [x, 0, -0.031] })); }
     p('4', ori(q, c, t.toArray(), [1, 0, 0]), [0.12, 0, 0], j); });

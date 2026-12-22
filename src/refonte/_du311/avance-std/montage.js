@@ -6,7 +6,7 @@ import { yTourillon } from '../mat-std/verins.js';
 export const YT = 2.766; // plan de joint de la tête, haut de course
 /** [repère, feuille, nom, position, rotation, options] */
 export const PLACES = [
-  ['5', 'P058', 'P058', M.P058, null, { bouchons: ['G5', 'G6', 'G7', 'G8', 'G11', 'D5', 'D6', 'D7', 'D8', 'D11'] }], // tubes sans usage ici : bouchonnés
+  ['5', 'P058', 'P058', M.P058, null, { bouchons: [5, 6, 7, 8, 9, 10, 11].flatMap((i) => [`G${i}`, `D${i}`]) }], // tubes sans usage ici : bouchonnés
   ['17', 'P098', 'P098', M.P098],
   ['8', 'P068', 'P068', M.P068],
   ['1', 'P032', 'P032', M.P032],
@@ -28,13 +28,16 @@ export const PLACES = [
   ['13', 'P088', 'P088', M.P108, null, { monte: true }],
   ['14', 'P090', 'P090', M.P108],
   ['11', 'P076', 'P076', M.P076, [0, -(57 * PI) / 180, 0], { ecart: 1.632 }],
+  ['16', 'P096', 'P096', [-0.655, 0.36, 0.345], [0, PI / 2, 0], { accouple: true }],
   ['24', 'P140', 'P140', M.P140],
 ];
 /** Raccords de la famille centreur : la prise est au bout du cône ; on la ramène au collet, l'écrou tournant couvre le mâle. */
 export const caler = (f, q) => { if (['P074', 'P092', 'P032'].includes(f)) q.p.addScaledVector(q.d, -0.0115); return q; };
+/** Bout du petit tube de l'émerillon, où arrive l'air du piston cannelé (dessin de P050). */
+export const completer = (P) => { const q = P['P050.AIR']; P['P050.haut'] = { p: q.p.clone().set(0, YT + 0.435, 0), d: q.d.clone().set(0, 1, 0) }; return P; };
 /** Prises de toutes les feuilles posées : { 'P070.haut': {p, d} }. */
 export function prisesMat(api) {
   const out = {};
   for (const [, f, nom, pos, r, o] of PLACES) for (const [k, q] of Object.entries(prisesDe(poser(api, f, pos, r || null, { ...(o || {}), ensemble: true })))) out[`${nom}.${k}`] = caler(f, q);
-  return out;
+  return completer(out);
 }
