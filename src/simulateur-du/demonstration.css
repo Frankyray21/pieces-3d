@@ -12,9 +12,8 @@ body.demo #app { grid-template-rows: auto 1fr auto; }
 /* la barre du haut n'a plus l'encoche de l'écran au-dessus d'elle */
 body.demo #barre { padding-top: 8px; }
 .dm-titre { display: flex; align-items: center; gap: 8px; flex: none; font: 600 17px/1 var(--f-display, sans-serif); letter-spacing: 0.06em; text-transform: uppercase; color: var(--orange-2, #ffb46b); }
-.dm-titre i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange, #e8761c); box-shadow: 0 0 0 0 rgba(232, 118, 28, 0.7); animation: dm-pouls 1.4s ease-out infinite; }
-#demo-barre.pause .dm-titre i { animation: none; background: var(--jaune, #f1c232); }
-@keyframes dm-pouls { to { box-shadow: 0 0 0 9px rgba(232, 118, 28, 0); } }
+.dm-titre i { width: 10px; height: 10px; border-radius: 50%; background: var(--orange, #e8761c); box-shadow: 0 0 0 3px rgba(232, 118, 28, 0.35); } /* allumé fixe : pas de boucle d'animation */
+#demo-barre.pause .dm-titre i { background: var(--jaune, #f1c232); box-shadow: none; }
 .dm-texte { flex: 1; min-width: 0; font-size: 13.5px; line-height: 1.25; }
 /* parts du texte selon la largeur : .dm-long retirée sur téléphone, .dm-court seulement sur téléphone ; titre court
    (« Démonstration ») sur tablette, où « Scénario 3/5 » dit déjà que c'est la démonstration complète */

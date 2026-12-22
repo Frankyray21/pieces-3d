@@ -359,6 +359,11 @@ export class Viewer {
     this.resizeObserver.observe(container);
     this.resize();
 
+    // Contexte WebGL perdu puis rendu par le navigateur (retour d'une autre application sur un téléphone, mémoire
+    // graphique reprise). three recharge géométries et textures, mais pas les reflets du studio, dessinés par la carte
+    // graphique : sans eux les métaux restent noirs, et une vue immobile ne serait jamais redessinée.
+    renderer.domElement.addEventListener('webglcontextrestored', () => this.setStudio(this._studio));
+
     renderer.setAnimationLoop((time) => this._tick(time));
   }
 
@@ -696,6 +701,7 @@ export class Viewer {
 
   /** Studio d'éclairage d'ambiance (reflets) : configuration et intensité. */
   setStudio(cfg = STUDIO, intensity = this.scene.environmentIntensity) {
+    this._studio = cfg;
     this.scene.environment?.dispose();
     this.scene.environment = studioEnvironment(this.renderer, cfg);
     this.scene.environmentIntensity = intensity;
@@ -1805,6 +1811,7 @@ export class Viewer {
     this.overlay.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); });
     this.scene.environment?.dispose();
     this.renderer.dispose();
+    this.renderer.forceContextLoss(); // rend le contexte WebGL tout de suite (le navigateur en limite le nombre)
     this.container.innerHTML = '';
   }
 }

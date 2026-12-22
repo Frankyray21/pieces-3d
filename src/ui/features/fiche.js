@@ -12,10 +12,30 @@
 // La fiche se pose par-dessus le panneau d'un mode (circuits, entretien,
 // procédure, sous-ensemble isolé : sidePanel.open({ over: true })) : le mode
 // reste actif, et revient quand la fiche se ferme (×, « ‹ », Échap).
-import { normPn, sizeGroups } from '../../data/equipment.js';
+import { isPnText, normPn, sizeGroups } from '../../data/equipment.js';
 import './fiche.css';
 
 const OWNER = 'fiche';
+
+/** Copie un texte : presse-papiers du navigateur ; s'il est refusé, zone de texte sélectionnée (page sans https, WebView). */
+async function copier(texte) {
+  try {
+    await navigator.clipboard.writeText(texte);
+    return true;
+  } catch { /* deuxième moyen ci-dessous */ }
+  const zone = document.createElement('textarea');
+  zone.value = texte;
+  zone.setAttribute('readonly', '');
+  zone.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  const avant = document.activeElement;
+  document.body.append(zone);
+  zone.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
+  zone.remove();
+  avant?.focus?.({ preventScroll: true });
+  return ok;
+}
 
 // ------------------------------------------------------------------ module
 
@@ -120,9 +140,10 @@ export default {
         ? `<span class="fiche-sub">${row.qty3d} dessinée${row.qty3d > 1 ? 's' : ''} (posée${row.qty3d > 1 ? 's' : ''} en 3D)</span>` : '';
       // Numéros : un par taille (regroupés), sinon le numéro ou le texte du catalogue.
       const sizes = row.sizes ? sizeGroups(row) : null;
+      const copie = (v) => (isPnText(v) || v === row.pn ? `<button type="button" class="fiche-copie" data-fiche-copie="${esc(v)}" title="Copier le numéro" aria-label="Copier le numéro ${esc(v)}">${icon('copier', { size: 15 })}<span>Copier</span></button>` : '');
       const pnHtml = sizes?.length
-        ? `<div class="fiche-sizes">${sizes.map(([v, ss]) => `<div><span class="fiche-sz">${esc(ss.join(' · '))}</span><span class="mono">${esc(v === '-' ? '—' : v)}</span></div>`).join('')}</div>`
-        : `<div class="fiche-pn mono">${esc(row.pnText || row.pn || (row.nss ? 'Non vendu séparément' : '—'))}</div>`;
+        ? `<div class="fiche-sizes">${sizes.map(([v, ss]) => `<div><span class="fiche-sz">${esc(ss.join(' · '))}</span><span class="mono">${esc(v === '-' ? '—' : v)}</span>${copie(v)}</div>`).join('')}</div>`
+        : `<div class="fiche-num"><span class="fiche-pn mono">${esc(row.pnText || row.pn || (row.nss ? 'Non vendu séparément' : '—'))}</span>${row.pn && !row.pnText ? copie(row.pn) : ''}</div>`;
       // Groupes depuis l'assemblage affiché : chaque maillon sélectionne le groupe dans la vue.
       const asm = ctx.assembly;
       const groupes = path.length > 1 && asm ? path.slice(0, -1).map((_, i) => {
@@ -213,9 +234,12 @@ export default {
         ${pageSec}`;
       el.querySelector('.fiche-thumb img')?.addEventListener('error', (ev) => ev.target.closest('.fiche-thumb')?.remove());
       el.addEventListener('click', (ev) => {
-        const t = ev.target.closest('[data-fiche-draw], [data-fiche-act], [data-fiche-sel], [data-fiche-row]');
+        const t = ev.target.closest('[data-fiche-draw], [data-fiche-act], [data-fiche-sel], [data-fiche-row], [data-fiche-copie]');
         if (!t) return;
-        if (t.hasAttribute('data-fiche-draw')) showDrawing(row);
+        if (t.dataset.ficheCopie) {
+          const n = t.dataset.ficheCopie;
+          copier(n).then((ok) => ctx.toast(ok ? `Numéro copié : ${n}` : 'Copie refusée par l\'appareil : gardez le doigt sur le numéro pour le sélectionner.', ok ? 2200 : 5000));
+        } else if (t.hasAttribute('data-fiche-draw')) showDrawing(row);
         else if (t.dataset.ficheSel) ctx.viewer.select(t.dataset.ficheSel);
         else if (t.dataset.ficheRow) ctx.openRow(t.dataset.ficheRow);
         else if (t.dataset.ficheAct === 'group') ctx.viewer.toggleGroup(path);

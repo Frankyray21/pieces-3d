@@ -315,6 +315,7 @@ export function lire(el, { ouverte = false } = {}) {
       // PDF) sont partagées avec la vue 3D du site et restent chargées.
       scene.traverse((o) => { o.geometry?.dispose(); if (o.material && !Array.isArray(o.material)) o.material.dispose(); });
       renderer.dispose();
+      renderer.forceContextLoss(); // rend le contexte WebGL tout de suite : au-delà d'une dizaine, la vue 3D du site perd le sien
     },
   };
 }

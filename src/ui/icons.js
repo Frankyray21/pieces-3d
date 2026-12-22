@@ -16,6 +16,7 @@ const P = {
   // Loupe : recherche.
   recherche: '<circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5.6 5.6"/>',
   // Page du manuel.
+  copier: '<rect x="8.4" y="8.4" width="12" height="12.4" rx="1.6"/><path d="M15.6 8.4V3.6H3.6V16h4.8"/>',
   page: '<path d="M6 2.8h8.4L18.8 7v14.2H6Z"/><path d="M14.4 2.8V7h4.4M9 11h6.6M9 14h6.6M9 17h4.2"/>',
   // Cube : 3D, assemblage.
   cube: '<path d="M12 2.8 3.8 7.3v9.4l8.2 4.5 8.2-4.5V7.3Z"/><path d="m3.8 7.3 8.2 4.5 8.2-4.5M12 11.8v9.4"/>',

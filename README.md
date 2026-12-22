@@ -4,6 +4,11 @@ Plateforme qui transforme les manuels de pièces (PDF) en modèles 3D
 interactifs avec vue éclatée, pour visualiser l'équipement et identifier les
 pièces (numéro, quantité, page du manuel).
 
+**Modèles refaits à neuf (décembre 2026).** Presque tous les modèles du catalogue ont été refaits à partir des documents de
+référence, dans `src/refonte/<id>/` (voir `src/refonte/README.md`) ; ils portent la mention « Modèle 3D fait par Opus 5.6 ».
+Leurs cotes, leurs sources et ce qui reste supposé sont dans `src/refonte/<id>/RELEVE.md`. Les descriptions ci-dessous
+parlent souvent de l'ancien modèle (`src/models/<id>/`), que les simulateurs utilisent encore.
+
 Équipements :
 
 - **Air, eau et électricité de la place de travail ITH Cubex**

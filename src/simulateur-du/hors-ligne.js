@@ -26,7 +26,10 @@ export function horsLigne({ toast, version = null, nouvelle = null }) {
   const sw = navigator.serviceWorker;
   if (!sw) { dire('hl_impossible'); return; } // navigateur sans service worker (navigation privée, adresse http…)
 
-  let pret = !!sw.controller;
+  // la page peut être servie par un autre service worker que le sien : celui du catalogue (adresse au-dessus) tient toute
+  // page ouverte depuis lui, et ne garde rien du simulateur ; l'appareil n'est alors pas prêt
+  const mien = (w) => !!w && new URL(w.scriptURL).pathname === new URL('sw.js', location.href).pathname;
+  let pret = mien(sw.controller);
   // copie gardée : demander au navigateur de ne pas l'effacer quand l'appareil manque de place (une seule fois,
   // l'appareil prêt ; refusé sans rien changer là où le navigateur décide seul)
   let persistance = false;

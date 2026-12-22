@@ -142,6 +142,9 @@ export const INFO = {
   accelDefaut: 10,
 };
 
+const CONSIGNE_MAT = 'Pièce en mouvement : personne entre la console et le mât, ni à moins de 1,5 m du mât, de tous les côtés (PRO-OP-ITH-004, point 15).';
+const CONSIGNE_TIGE = 'Avant de manipuler une tige : rotation arrêtée, foreuse au neutre (PRO-OP-ITH-004, point 22). Personne n\'actionne les contrôles pendant ce temps (PRO-OP-ITH-001).';
+
 export async function charger({ qualite, pause, progres, compiler = null }) {
   const matieres = chargerMatieres(qualite); // images de la galerie, pendant la construction de la foreuse
   matieres.catch(() => {}); // (l'échec est rendu plus bas, à l'attente)
@@ -243,15 +246,24 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
 
   // ---------------------------------------------------------------- cycle
 
+  // court : phrase montrée quand le texte est replié (téléphone)
   const ETAPES = [
-    { titre: 'Mise en marche', texte: 'Air (350 psi) et eau ouverts, rotation à droite : le marteau fond-de-trou (ITH) se pose au fond et commence à frapper.' },
-    { titre: 'Forage', texte: 'Tables ouvertes : 40 tr/min, environ 28 coups par seconde (valeurs non validées). L\'air remonte les déblais au collet ; l\'eau de la swivel les mouille.' },
-    { titre: 'Soufflage', texte: 'La tête remonte de quelques centimètres : la frappe cesse et l\'air nettoie le fond du trou.' },
-    { titre: 'Fermer les tables', texte: 'Rotation, air et eau arrêtés. Les plaques de retenue (slip plates) des tables prennent les méplats de la tige, sous le joint.' },
-    { titre: 'Dévisser le raccord de tête', texte: 'La tête tourne à gauche : le raccord de tête (saver sub) se dévisse de la tige retenue par les tables. La tête remonte.' },
-    { titre: 'Ajouter une tige', texte: 'Foreuse au neutre. L\'aide-foreur pose la tige de 5 pi sur la tige retenue par les tables et l\'engage à la main.' },
-    { titre: 'Visser', texte: 'L\'aide-foreur s\'est éloigné. Rotation à droite : le raccord de tête (saver sub) se visse sur la nouvelle tige, puis la tige sur le train.' },
-    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent, le forage reprend.' },
+    { titre: 'Mise en marche', texte: 'Air (350 psi) et eau ouverts, rotation à droite : le marteau fond-de-trou (ITH) se pose au fond et commence à frapper.',
+      court: 'Air et eau ouverts : le marteau se pose au fond et frappe.' },
+    { titre: 'Forage', texte: 'Tables ouvertes : 40 tr/min, environ 28 coups par seconde (valeurs non validées). L\'air remonte les déblais au collet ; l\'eau de la swivel les mouille.',
+      court: 'Le marteau fore ; l\'air remonte les déblais au collet.' },
+    { titre: 'Soufflage', texte: 'La tête remonte de quelques centimètres : la frappe cesse et l\'air nettoie le fond du trou.',
+      court: 'La tête remonte un peu : l\'air nettoie le fond du trou.' },
+    { titre: 'Fermer les tables', texte: 'Rotation, air et eau arrêtés. Les plaques de retenue (slip plates) des tables prennent les méplats de la tige, sous le joint.',
+      court: 'Tout s\'arrête ; les tables retiennent la tige.' },
+    { titre: 'Dévisser le raccord de tête', texte: 'La tête tourne à gauche : le raccord de tête (saver sub) se dévisse de la tige retenue par les tables. La tête remonte.',
+      court: 'Rotation à gauche : le raccord de tête se dévisse de la tige.' },
+    { titre: 'Ajouter une tige', texte: 'Foreuse au neutre. L\'aide-foreur pose la tige de 5 pi sur la tige retenue par les tables et l\'engage à la main.',
+      court: 'Foreuse au neutre : l\'aide-foreur pose la tige et l\'engage à la main.' },
+    { titre: 'Visser', texte: 'L\'aide-foreur s\'est éloigné. Rotation à droite : le raccord de tête (saver sub) se visse sur la nouvelle tige, puis la tige sur le train.',
+      court: 'L\'aide-foreur s\'est éloigné : rotation à droite, la tige se visse.' },
+    { titre: 'Ouvrir les tables', texte: 'Les tables s\'ouvrent : le train de tiges est libre. L\'air et l\'eau reviennent, le forage reprend.',
+      court: 'Les tables s\'ouvrent : le train de tiges est libre.' },
   ];
 
   // Équipe (equipe-ith.js) : hauteurs de la nouvelle tige au-dessus de la tige retenue, dans le repère du monde.
@@ -553,17 +565,20 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     tremblement() { return e.frappe * 0.0016; },
     mesures() {
       return [
-        ['Profondeur', `${(e.profondeur).toFixed(2)} m`],
+        ['Profondeur', `${e.profondeur.toFixed(2).replace('.', ',')} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(Math.abs(e.rpm))} tr/min${e.rpm < -1 ? ' (gauche)' : ''}`, Math.abs(e.rpm) > 0.5],
         ['Frappe', e.frappe > 0.5 ? `${FRAPPE} coups/s` : 'arrêt', e.frappe > 0.5],
-        ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2)} m/min` : '—', e.etape === 1],
+        ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2).replace('.', ',')} m/min` : '—', e.etape === 1],
         ['Air', e.air > 0.1 ? `${Math.round(350 * Math.min(1, e.air))} psi` : 'fermé'], // manuel du surcompresseur P15125-MRI (F03 : 350 psi)
         // eau d'injection (pompe à eau F12, swivel d'eau F18) : pas de débit au manuel, seulement ouverte ou fermée
         ['Eau', e.eau > 0.5 ? 'ouverte' : 'fermée'],
         ['Tables', e.ouverture > 0.95 ? 'ouvertes' : e.ouverture < 0.05 ? 'fermées' : 'en mouvement'],
       ];
     },
+    // Consignes de sécurité (bandeau de l'écran), d'après PRO-OP-ITH-004, points 15 et 22, et PRO-OP-ITH-001, règles
+    // générales (mêmes sources que equipe-ith.js et le jeu Chantier Cubex ITH)
+    consigne() { return e.etape === 5 ? CONSIGNE_TIGE : CONSIGNE_MAT; },
     get etape() { return e.etape; },
     estForage() { return e.etape <= 2; }, // air du marteau ouvert (mise en marche, forage, soufflage)
     reperes() { return REPERES; },

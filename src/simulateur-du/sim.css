@@ -188,6 +188,14 @@ button:focus-visible, a:focus-visible, .fenetre:focus-visible, [role=application
 .res-note { font: 700 44px/1 var(--f-display); } .res-note small { font-size: 18px; color: var(--doux); }
 .res-tete small { font: 500 12px var(--f-mono); color: var(--doux); }
 .res-fautes { padding-left: 18px; color: #ff8d7a; }
+/* bilan (bilan.js) : faute en rouge, ce qu'il fallait faire en clair dessous */
+.res-fautes li + li, .res-reste li + li { margin-top: 6px; }
+.res-fautes small, .res-reste small { color: var(--doux); }
+.res-geste { display: block; margin-top: 1px; color: var(--texte); }
+.res-geste b { color: #9ee3b6; }
+.res-arret { margin: 8px 0; padding: 7px 10px; border-left: 3px solid var(--rouge); background: #2a1210; border-radius: 0 8px 8px 0; }
+.res-raisons { margin: 8px 0; padding-left: 18px; font-weight: 600; }
+.res-reste { padding-left: 24px; }
 
 /* repères d'inspection */
 /* repères d'inspection : un anneau translucide de 20 px au milieu d'une cible cliquable transparente (34 px, 44 px au
@@ -242,7 +250,7 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 /* colonnes égales même si un mot est plus large (min 0) : les boutons d'une manette ne débordent jamais sur l'autre */
 .ce-tete { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
 .ce-b {
-  min-height: 26px; padding: 2px 4px; border-radius: 6px; border: 1px solid #3a4049; background: #2a2f36; font: 600 10.5px/1.05 var(--f-body); color: #d8dde3; cursor: pointer;
+  min-height: 26px; padding: 2px 4px; border-radius: 6px; border: 1px solid #3a4049; background: #2a2f36; font: 600 12px/1.05 var(--f-body); color: #d8dde3; cursor: pointer;
   /* libellé entier : coupure entre les mots (ou après « / ») ; police réduite par console.js si un mot ne tient pas */
   white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual;
   /* commandes tenues (touche Mode, Tram Enable) : un second doigt sur la manette ne doit pas annuler l'appui */
@@ -259,12 +267,12 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
 .ce-pad.on { border-color: var(--orange); }
 .ce-pad.mode { border-color: var(--jaune); }
 .ce-pouce { position: absolute; left: 30%; top: 30%; width: 40%; height: 40%; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #555c66, #1b1e22); box-shadow: 0 3px 8px #000c; transition: transform .08s; pointer-events: none; }
-.ce-ax { position: absolute; font: 600 9.5px/1 var(--f-body); color: #ffb46b; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; }
+.ce-ax { position: absolute; font: 600 12px/1 var(--f-body); color: #ffb46b; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; }
 .ce-u { top: 3px; left: 50%; transform: translateX(-50%); }
 .ce-d { bottom: 3px; left: 50%; transform: translateX(-50%); }
 /* libellés des côtés : de part et d'autre du pouce, ils peuvent déborder du cercle vers l'extérieur ; coupure entre les
    mots seulement, jamais tronqués (console.js : ajusterLibelles réduit la police si un mot ne tient pas) */
-.ce-l, .ce-r { top: 50%; transform: translateY(-50%); width: max-content; max-width: 30%; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; font-size: 10px; line-height: 1.05; }
+.ce-l, .ce-r { top: 50%; transform: translateY(-50%); width: max-content; max-width: 30%; white-space: normal; overflow-wrap: normal; word-break: normal; hyphens: manual; line-height: 1.05; }
 .ce-l { right: calc(70% + 2px); text-align: right; } .ce-r { left: calc(70% + 2px); text-align: left; }
 .ce-ecran {
   position: absolute; z-index: 4; right: max(10px, env(safe-area-inset-right)); bottom: calc(100% + 10px); width: min(clamp(300px, 31vw, 560px), var(--l-ecran-max, 560px));
@@ -350,8 +358,9 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   #mission.action { position: fixed; z-index: 7; left: calc(max(10px, env(safe-area-inset-left)) + 80px); max-height: calc(100dvh - var(--h-barre, 50px) - 16px); }
   /* messages entre le panneau de mission (à gauche) et l'écran ERIS (à droite) */
   #toasts { left: calc(max(10px, env(safe-area-inset-left)) + min(370px, calc(100vw - 20px)) + 10px); right: calc(max(10px, env(safe-area-inset-right)) + min(300px, 40vw, var(--l-ecran-max, 300px)) + 10px); width: auto; transform: none; }
-  /* question de la cause d'alarme (panneau descendu sur la console) : messages à sa droite, pas sur ses réponses */
-  #mission.action:not([hidden]) ~ #toasts { left: calc(max(10px, env(safe-area-inset-left)) + 80px + min(370px, calc(100vw - 20px)) + 10px); }
+  /* question de la cause d'alarme (panneau descendu sur la console) : messages à sa droite, pas sur ses réponses ; ils
+     vont jusqu'au bord, par-dessus l'écran ERIS, sinon il ne reste qu'environ 110 px et le texte sort par le haut */
+  #mission.action:not([hidden]) ~ #toasts { left: calc(max(10px, env(safe-area-inset-left)) + 80px + min(370px, calc(100vw - 20px)) + 10px); right: max(10px, env(safe-area-inset-right)); }
   body.console-pliee .ce-msg { display: none; }
 }
 @media (max-width: 900px) and (orientation: portrait) {
@@ -408,6 +417,40 @@ body.console-pliee .ce-estop { width: 64px; height: 64px; }
   .ce-b { min-height: 32px; }
 }
 @media (pointer: coarse) and (min-width: 901px) and (min-height: 800px) { :root { --console-h: clamp(190px, 30vh, 260px); } }
+/* console de hauteur fixe (plus de 900 px de large) : quand des boutons passent sur trois lignes (SYSTEM, Hole
+   Configuration, en français), la manette rapetisse au lieu de pousser ses libellés du bas hors de l'écran */
+@media (min-width: 901px) {
+  .ce { grid-template-rows: minmax(0, 1fr); }
+  .ce-manette { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .ce-pad { min-height: 48px; }
+}
+/* Écrans étroits : « Configuration » ou « Compressor » ne tenaient dans leur bouton qu'à 7 px (console.js, ajusterLibelles).
+   Police étroite, plus grande à largeur égale ; en portrait, les six boutons passent sur trois rangées de deux, dans
+   l'ordre de la tête de la manette (rangée du haut, rangée du milieu, puis bouton du bas et bouton du côté) ; en
+   paysage, les manettes prennent la largeur que le message et l'état (228 px) n'utilisent pas, et la rangée garde la
+   hauteur de la console : le message prend ce qui reste (il défile s'il est plus long), le bas des manettes (Dump Up,
+   Feed Reverse, Tram Forward…) reste à l'écran. */
+@media (max-width: 900px) and (orientation: landscape), (max-width: 560px) {
+  .ce-b { padding: 1px 2px; font: 600 11px/1 var(--f-display); letter-spacing: 0.01em; }
+  .ce-ax, .ce-l, .ce-r { font: 600 11px/1.05 var(--f-display); letter-spacing: 0.01em; }
+  /* bandeau d'état : les valeurs de la DU311-T (Dump, avance, axe ↔ marquage : quatre cases) tiennent dans la colonne
+     (228 px) ; l'état en toutes lettres, qui sortait de l'écran avec elles, s'efface */
+  .ce-centre #etat span { padding: 2px 5px; }
+  .ce-centre #etat small { font: 600 10.5px var(--f-display); }
+  .ce-centre #etat:has(> span:nth-child(4)) .cyc { display: none; }
+}
+@media (max-width: 900px) and (orientation: landscape) {
+  .ce { grid-template-columns: auto minmax(0, 1fr) minmax(228px, 1.1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); height: max(44vh, 160px); }
+  .ce-centre { grid-template-rows: minmax(0, 1fr) auto auto; align-content: stretch; gap: 4px; min-height: 0; }
+  .ce-msg { height: auto; min-height: 0; }
+  .ce-manette { grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
+  .ce-pad { min-height: 48px; }
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .ce-tete { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ce-b { font-size: 12.5px; }
+}
+@media (pointer: coarse) and (max-width: 560px) and (orientation: portrait) { .ce-b { min-height: clamp(36px, 5.5dvh, 44px); } }
 /* manettes de 104 px sur téléphone (la vue 3D garde sa place), plus grandes sur tablette */
 @media (pointer: coarse) and (max-width: 900px) and (orientation: portrait) { .ce-pad { height: clamp(104px, calc(22vh - 80px), 150px); } }
 

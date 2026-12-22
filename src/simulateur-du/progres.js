@@ -11,11 +11,13 @@ const VIDE = { getItem: () => null, setItem() {}, removeItem() {} };
 function stockage() { try { return window.localStorage || VIDE; } catch (e) { return VIDE; } }
 const lireJSON = (s, k) => { try { return JSON.parse(s.getItem(k) || 'null'); } catch (e) { return null; } };
 
-/** Ajoute un résultat au tableau m (modifié et rendu) : meilleure note, réussi une fois au moins, nombre d'essais. */
+/** Ajoute un résultat au tableau m (modifié et rendu) : meilleure note (des essais réussis, s'il y en a), réussi une fois au moins, nombre d'essais. */
 export function noter(m, id, score, reussi) {
   const a = m[id] || { score: 0, reussi: false, essais: 0 };
   const n = Math.max(0, Math.min(100, Math.round(Number(score) || 0)));
-  m[id] = { score: Math.max(a.score, n), reussi: a.reussi || !!reussi, essais: a.essais + 1 };
+  // un essai réussi l'emporte sur un raté mieux noté (faute critique) : ✔ va avec la note de l'essai réussi
+  const mieux = !!reussi === a.reussi ? Math.max(a.score, n) : reussi ? n : a.score;
+  m[id] = { score: mieux, reussi: a.reussi || !!reussi, essais: a.essais + 1 };
   return m;
 }
 
@@ -61,15 +63,17 @@ export function garder(id, score, reussi, ids, s = stockage()) {
 }
 
 /** Ajoute un essai en tête de l'historique (date, scénario, note, réussi, temps en secondes) ; 30 essais au plus.
- * À appeler après garder() : la reprise de lire() ne lit l'historique que si la progression n'existe pas encore. */
+ * À appeler après garder() : la reprise de lire() ne lit l'historique que si la progression n'existe pas encore.
+ * aide : la bulle « Comment faire » a montré un geste pendant l'essai (null : non connu, essais d'avant). */
 export const HISTO_MAX = 30;
-export function ajouterHistorique(id, score, reussi, temps, s = stockage(), date = new Date()) {
+export function ajouterHistorique(id, score, reussi, temps, s = stockage(), date = new Date(), aide = null) {
   const h = lireJSON(s, HISTO);
   const liste = Array.isArray(h) ? h.filter((x) => x && typeof x === 'object') : [];
   liste.unshift({
     date: date.toISOString(), id,
     score: Math.max(0, Math.min(100, Math.round(Number(score) || 0))),
     reussi: !!reussi, temps: Math.max(0, Math.round(Number(temps) || 0)),
+    ...(aide === null ? {} : { aide: !!aide }),
   });
   liste.length = Math.min(liste.length, HISTO_MAX);
   try { s.setItem(HISTO, JSON.stringify(liste)); } catch (e) {}
@@ -83,7 +87,7 @@ export function historique(ids, s = stockage()) {
   return h.filter((x) => x && typeof x === 'object' && ids.includes(x.id)).map((x) => ({
     date: String(x.date || ''), id: x.id,
     score: ancienAbandon(x) ? 0 : Math.max(0, Math.min(100, Math.round(Number(x.score) || 0))), reussi: !!x.reussi,
-    temps: Math.max(0, Math.round(Number(x.temps) || 0)),
+    temps: Math.max(0, Math.round(Number(x.temps) || 0)), aide: typeof x.aide === 'boolean' ? x.aide : null,
   }));
 }
 

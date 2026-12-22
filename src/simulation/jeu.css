@@ -84,6 +84,12 @@
 .jeu-bilan-chiffres dd { margin: 0; font: 500 22px/1.1 'IBM Plex Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
 .jeu-bilan-chiffres dd small { display: block; margin-top: 3px; color: var(--muted); font: 400 12px/1.2 'IBM Plex Sans', system-ui, sans-serif; }
 .jeu-bilan-chiffres div:first-child dd { color: var(--accent); }
+.jeu-bilan-revoir { margin: 12px 0 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.jeu-bilan-revoir p { margin: 0; color: var(--accent); font: 700 15px/1.2 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: .05em; }
+.jeu-bilan-revoir ul { margin: 0; padding: 0; list-style: none; }
+.jeu-bilan-revoir li { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 10px; margin-top: 8px; font-size: 14.5px; line-height: 1.35; color: #d5dde5; }
+.jeu-bilan-revoir .sm-btn { min-height: var(--pouce, 44px); padding: 0 12px; font-size: 14px; }
+.jeu-bilan-revoir strong { display: block; color: var(--ink); }
 .jeu-bilan-badges { margin: 12px 0 0; font-size: 14.5px; line-height: 1.6; }
 .jeu-bilan-badges strong { display: inline-block; margin-right: 6px; padding: 1px 9px; border-radius: 999px; background: rgba(255, 124, 36, .16); border: 1px solid var(--accent); font-size: 13.5px; }
 .jeu-bilan-total { margin: 12px 0 0; font-size: 14.5px; color: #d5dde5; }
