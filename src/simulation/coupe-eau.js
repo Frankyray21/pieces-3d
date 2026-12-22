@@ -28,7 +28,7 @@ const PARTAGE = { uCharge: { value: 1 }, uMonte: { value: 1e3 }, uOuvert: { valu
 // Couleurs (valeurs non validées, à l'œil) : eau propre bleue ; en direct, grise claire (François, 2026-12-17) ; chargée de
 // boue de roc : gris-brun.
 export const EAU_PROPRE = COULEURS_EAU.bleu, EAU_CLAIRE = new THREE.Color(0x9fb0ba);
-export const EAU_SALE = new THREE.Color(0x8c7458), EAU_SALE_VIVE = new THREE.Color(0xbba27f);
+export const EAU_SALE = new THREE.Color(0x8a6a48), EAU_SALE_VIVE = new THREE.Color(0xbf9d70);
 // entre les deux : gris-vert (le mélange direct du bleu et du brun tirait sur le mauve)
 export const EAU_TROUBLE = new THREE.Color(0x6f8a88);
 const VIF_PROPRE = new THREE.Color(0x63bcff), VIF_CLAIR = new THREE.Color(0xb4c6d2); // (pas blanc : dans la légende, blanc veut dire « ne bouge pas »)
@@ -252,7 +252,7 @@ void main() {
     float traine = smoothstep(0.56, 0.86, bruit(vec2(vAngle * 64.0 - uTors * 0.35 * min(s, 2.0) * 64.0 / ${TOUR.toFixed(4)}, t * 2.0 + 3.0), 64.0) * 0.8 + 0.2 * nuage)
       * (1.0 - smoothstep(0.35, 0.9, fwidth(vAngle) * 64.0)) * (1.0 - smoothstep(0.35, 0.9, fwidth(vTau) * 2.0));
     float plein = mix(1.0, pan, prox);
-    float force = mix(0.3, 1.7, prox * (1.0 - 0.6 * smoothstep(0.08, 0.75, s)));
+    float force = mix(0.3, 1.1, prox * (1.0 - 0.45 * smoothstep(0.08, 0.75, s))); // (la bit reste bien visible dessous)
     float nappe = 1.0 - exp(-force * (0.55 + 0.9 * nuage) * min(epais, 3.5) * 0.9);
     a = 1.0 - (1.0 - nappe * plein) * (1.0 - 0.22 * traine * plein);
     if (vFilm > 0.5) {
