@@ -2,8 +2,9 @@
 // Tout est emboîté pour vrai : couronne ⟵ alésoir ⟵ tube extérieur ⟵ raccord d'adaptation ⟵ raccord de verrouillage ⟵ tige, filets
 // mâles et femelles en hélice décalés d'un demi-pas ; la bague d'atterrissage serrée au fond de la boîte du tube extérieur porte
 // l'épaulement de la tête, dont les cliquets butent sous le raccord de verrouillage. La longueur du raccord d'adaptation et celle
-// du tube extérieur découlent donc de la tête (view.anchors). Cotes et sources : RELEVE-carottiers.md.
-import { THREE, S, PI, TAU, M, maille, perce, filet, lumiere, trou, decoupe, rupture, marque, pose, fondre, eclate, adoucir, tourner, TAILLES, CORPS, EPAULEMENT } from '../_ith/outils.js';
+// du tube extérieur découlent donc de la tête (view.anchors). Les pièces sont ensuite présentées comme sur la page : le train
+// extérieur, le train intérieur et les outils côte à côte, désemboîtés (`planche`). Cotes et sources : RELEVE-carottiers.md.
+import { THREE, S, PI, TAU, M, maille, perce, filet, lumiere, trou, decoupe, rupture, marque, pose, fondre, adoucir, tourner, TAILLES, CORPS, EPAULEMENT } from '../_ith/outils.js';
 
 // ------------------------------------------------------------------ cotes par série (m)
 const J = 0.00012; // jeu radial d'un filet monté
@@ -59,8 +60,8 @@ const maleHaut = (F, j) => { const r = j.R - j.prof, b = r + j.L * (j.cone || 0)
 const filetHaut = (F, j, m = 'filetHuile') => { const d = j.d ?? 0.0025, k = j.cone || 0; return filet(F + d, F + j.L - 0.0015, j.R + d * k, { pas: j.pas, prof: j.prof, cone: k, m }); };
 const boiteBas = (F, j, ri, fond = 0.001) => [[F, j.R + J + 0.001], [F + 0.001, j.R + J], [F + j.L + fond, j.R + J], [F + j.L + fond, ri]];
 const filetFemBas = (F, j, m = 'filetHuile') => filet(F + 0.0025 + j.pas / 2, F + j.L - 0.001, j.R - j.prof + J, { pas: j.pas, prof: j.prof, interne: true, m });
-const bordBas = (F, r, c = 0.0008) => [[F, r - c], [F + c, r]];
-const bordHaut = (F, r, c = 0.0008) => [[F - c, r], [F, r - c]];
+const bordBas = (F, r, c = 0.0016) => [[F, r - c], [F + c, r]];
+const bordHaut = (F, r, c = 0.0016) => [[F - c, r], [F, r - c]];
 
 /**
  * Paroi à section variable : re(a, x) et ri(a, x) rayons extérieur et intérieur, xs abscisses, as angles (0 à 2 pi, premier
@@ -102,21 +103,6 @@ function angles(n, f0, f1, plein = 5) {
   return [...new Set(out.map((a) => +a.toFixed(6)))].sort((a, b) => a - b).concat(out.reduce((m, a) => Math.min(m, a), 9) + TAU);
 }
 const dansMotif = (a, n, f0, f1) => { const f = (((a / TAU) * n) % 1 + 1) % 1; return f > f0 + 0.004 && f < f1 - 0.004; };
-/** Pastille bombée (carbure soudé) sur une paroi de rayon R. */
-function pastille(x, a, L, l, R, h) {
-  const nu = 20, nr = 5, pos = [], idx = [];
-  for (let j = 0; j <= nr; j++) for (let i = 0; i < nu; i++) {
-    const t = (i * TAU) / nu, q = j / nr, c = Math.cos(t), s = Math.sin(t), k = q / Math.pow(Math.abs(c) ** 4 + Math.abs(s) ** 4, 0.25);
-    const r = R - 0.0002 + h * Math.pow(1 - q ** 3, 0.6) * (1 + 0.12 * q * q * Math.sin(3 * t + x * 900)), b = a + (s * k * l) / 2 / R;
-    pos.push(x + (c * k * L) / 2, r * Math.cos(b), r * Math.sin(b));
-  }
-  for (let j = 0; j < nr; j++) for (let i = 0; i < nu; i++) { const p = j * nu + i, q = j * nu + ((i + 1) % nu); idx.push(p, q, p + nu, q, q + nu, p + nu); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-  let n = g.attributes.normal; const p = g.attributes.position; // vers l'extérieur
-  if (n.getY(nu) * p.getY(nu) + n.getZ(nu) * p.getZ(nu) < 0) { g.setIndex(idx.map((_, i) => idx[i - (i % 3) + [0, 2, 1][i % 3]])); g.computeVertexNormals(); n = g.attributes.normal; }
-  for (let i = 0; i < nu; i++) n.setXYZ(i, 0, Math.cos(a), Math.sin(a));
-  return maille(g, 'carbure');
-}
 /** Contours des cassures de la vue rompue. DiscovOre : grande dent ; Excore : éclair oblique. */
 function cassure(x, sens, R, genre) {
   if (genre === 'dent') return rupture(x, sens, { n: 3, h: R * 0.42 });
@@ -134,6 +120,15 @@ function rompu(ext, int, xc, e, genre, m) {
 
 // ------------------------------------------------------------------ pièces du train extérieur
 let grille = null; // matrice imprégnée : gris bronze, du même grain que la planche
+const cloneM = new Map();
+/** Matière du lot, reteintée pour les planches de carottiers (le grain de la matière d'origine est gardé). */
+function teinte(nom, base, color, metalness, roughness) {
+  if (!cloneM.has(nom)) { const b = M(base), m = b.clone(); m.color.set(color); m.metalness = metalness; m.roughness = roughness; m.name = nom; m.onBeforeCompile = b.onBeforeCompile; m.customProgramCacheKey = b.customProgramCacheKey; cloneM.set(nom, m); }
+  return cloneM.get(nom);
+}
+const tubeGris = () => teinte('tubeGrisOWL', 'bruni', 0x98a0a8, 0.55, 0.42); // tubes OWL : gris bleuté mat de la planche
+const corpsGris = () => teinte('manchonGrisOWL', 'bruni', 0x8b8b89, 0.5, 0.56); // raccord de verrouillage OWL
+const noirMat = () => teinte('noirMatOWL', 'noir', 0x34353a, 0.5, 0.42); // alésoir et raccord OWL
 const segment = () => (grille ??= (() => { const m = M('matrice').clone(); m.color.set(0x9d988c); m.metalness = 0.75; m.roughness = 0.52; m.name = 'matriceImpregnee'; m.onBeforeCompile = M('matrice').onBeforeCompile; m.customProgramCacheKey = M('matrice').customProgramCacheKey; return m; })());
 let peauM = null; // plaquettes de l'alésoir : même matrice, plus sombre (dessins gris foncé)
 const peau = () => (peauM ??= (() => { const b = segment(), m = b.clone(); m.color.set(0x77736a); m.name = 'matriceAlesoir'; m.onBeforeCompile = b.onBeforeCompile; m.customProgramCacheKey = b.customProgramCacheKey; return m; })());
@@ -153,7 +148,7 @@ function couronne(c, { m = 'noir', etiquette = false } = {}) {
   const x1 = hc + c.trou * 0.3, creux = (a, x) => (dansMotif(a, n, 0.0001, lv / ((TAU / n) * ro)) ? Math.max(0, 1 - ((x - xb) / (x1 - xb)) ** 2) * 0.0013 : 0);
   void rig;
   g.push(paroi([xb, xb + (x1 - xb) * 0.35, xb + (x1 - xb) * 0.7, x1], as, (a, x) => rm + (ro - 0.0002 - rm) * Math.max(0, 1 - (x - xb) / (x1 - xb)) - creux(a, x), (a, x) => (x < fond ? c.carotte + 0.0004 : rc), m, () => a0));
-  g.push(creuxDe([[x1, rm], ...bordHaut(F, rm)], [[x1, Math.min(rc, c.JE.R)], ...boiteHaut(F, c.JE, rc, 0.0015)], m), filetFem(F, c.JE));
+  g.push(creuxDe([[x1, rm], ...bordHaut(F, rm)], [[x1, Math.min(rc, c.JE.R)], ...boiteHaut(F, c.JE, rc, 0.0015)], m), filetFem(F, c.JE, m));
   // portée intérieure où s'arrête la veine d'eau
   // diamants affleurants
   g.push(diamants(c, ro, n));
@@ -173,15 +168,20 @@ function diamants(c, ro, n) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
   return maille(g, 'carbure');
 }
-/** Alésoir : épaulement bas en F0 (mâle dans la couronne), boîte en F1. genre : 'bague' (RS++), 'stries' ou 'spires'. */
+/** Alésoir : épaulement bas en F0 (mâle dans la couronne), boîte en F1. genre : 'uni' (DiscovOre, OWL), 'stries' ou 'spires' (Excore). */
 function alesoir(c, F0, F1, { m, genre }) {
-  const [R, Ri] = c.ext, L = F1 - F0, rd = c.trou, xa = F0 + L * (genre === 'bague' ? 0.13 : 0.16), xb = F0 + L * (genre === 'stries' ? 0.38 : 0.52), g = [];
-  g.push(creuxDe([...maleBas(F0, c.JE), ...bordBas(F0, R), [xa, R]], [[F0 - c.JE.L, Ri + 0.001], [F0 - c.JE.L + 0.001, Ri], [xa, Ri]], m), filetBas(F0, c.JE));
-  g.push(creuxDe([[xb, R], ...bordHaut(F1, R)], [[xb, Ri], ...boiteHaut(F1, c.JE, Ri, c.stab + 0.001)], m), filetFem(F1, c.JE));
-  const n = { bague: 12, stries: 40, spires: 6 }[genre], w = { bague: 0.86, stries: 0.6, spires: 0.66 }[genre], t = { bague: 0, stries: 0.55, spires: 0.75 }[genre];
-  const pas = 0.0016, xs = [xa, xa + pas, xa + pas, ...Array.from({ length: t ? 12 : 1 }, (_, i, q = t ? 13 : 2) => xa + pas + ((xb - xa - 2 * pas) * (i + 1)) / q), xb - pas, xb - pas, xb];
+  const [R, Ri] = c.ext, L = F1 - F0, rd = c.trou, xa = F0 + L * (genre === 'uni' ? 0.012 : 0.16), xb = F0 + L * (genre === 'uni' ? 0.4 : genre === 'stries' ? 0.38 : 0.52), g = [];
+  if (genre === 'uni') { // P018, P043 : corps lisse, bande basse à peine plus grosse, raccordée par un petit cône
+    const a = F1 - 0.0022;
+    g.push(creuxDe([...maleBas(F0, c.JE), [F0, R - 0.001], [F0 + 0.0022, rd], [xb - 0.0035, rd], [xb, R], [a, R], [F1, R - 0.0018]], [[F0 - c.JE.L, Ri + 0.001], [F0 - c.JE.L + 0.001, Ri], ...boiteHaut(F1, c.JE, Ri, c.stab + 0.001)], m, { seg: 96 }), filetBas(F0, c.JE, m), filetFem(F1, c.JE, m));
+    return fondre(g);
+  }
+  g.push(creuxDe([...maleBas(F0, c.JE), ...bordBas(F0, R), [xa, R]], [[F0 - c.JE.L, Ri + 0.001], [F0 - c.JE.L + 0.001, Ri], [xa, Ri]], m), filetBas(F0, c.JE, m));
+  g.push(creuxDe([[xb, R], ...bordHaut(F1, R)], [[xb, Ri], ...boiteHaut(F1, c.JE, Ri, c.stab + 0.001)], m), filetFem(F1, c.JE, m));
+  const n = { stries: 40, spires: 6 }[genre], w = { stries: 0.6, spires: 0.66 }[genre], t = { stries: 0.55, spires: 0.75 }[genre];
+  const pas = 0.0016, xs = [xa, xa + pas, xa + pas, ...Array.from({ length: 12 }, (_, i) => xa + pas + ((xb - xa - 2 * pas) * (i + 1)) / 13), xb - pas, xb - pas, xb];
   const haut = (x) => (x <= xa || x >= xb ? 0 : 1);
-  const base = genre === 'bague' ? R + 0.0007 : R - (genre === 'stries' ? 0 : 0.0004);
+  const base = R - (genre === 'stries' ? 0 : 0.0004);
   const as = angles(n, 0.0001, w, genre === 'stries' ? 1 : 4);
   g.push(paroi(xs, as, (a, x) => (haut(x) ? (dansMotif(a, n, 0.0001, w) ? rd : base) : R), () => Ri, m, (x) => ((x - xa) / R) * t));
   // plaquettes : peau imprégnée de diamant sur le dessus de chaque plot
@@ -205,12 +205,12 @@ function bagueAtterrissage(c, x1, m) {
 }
 function tubeExterieur(c, F0, F1, { m, genre, xc }) {
   const [R, Ri] = c.ext, ext = [...maleBas(F0, c.JE), ...bordBas(F0, R), ...bordHaut(F1, R)], int = [[F0 - c.JE.L, Ri + 0.001], [F0 - c.JE.L + 0.001, Ri], ...boiteHaut(F1, c.JE, Ri, c.bague + 0.0002)];
-  return fondre(genre ? rompu(ext, int, xc, 0.03, genre, m) : creuxDe(ext, int, m, { seg: 96 }), filetBas(F0, c.JE), filetFem(F1, c.JE));
+  return fondre(genre ? rompu(ext, int, xc, 0.03, genre, m) : creuxDe(ext, int, m, { seg: 96 }), filetBas(F0, c.JE, m), filetFem(F1, c.JE, m));
 }
 /** Raccord d'adaptation : la chambre des cliquets, entre la bague d'atterrissage et le bout du raccord de verrouillage. */
 function adaptation(c, F0, F1, xch, { m, rLatch = 0 }) { // rLatch : cliquets sortis, la chambre s'élargit au besoin sous le filet
   const [R, Ri] = c.ext, rc = Math.min(R - 0.0012, Math.max(c.JE.R + J, rLatch + 0.0003));
-  return fondre(creuxDe([...maleBas(F0, c.JE), ...bordBas(F0, R), ...bordHaut(F1, R)], [[F0 - c.JE.L, Ri + 0.0008], [F0 - c.JE.L + 0.0008, Ri], [Math.max(xch, F0 + 0.006), Ri], [Math.max(xch, F0 + 0.006) + 0.002, rc], [F1 - c.JE.L - 0.0006, rc], [F1 - c.JE.L, c.JE.R + J], ...boiteHaut(F1, c.JE, Ri).slice(2)], m, { seg: 80 }), filetBas(F0, c.JE), filetFem(F1, c.JE));
+  return fondre(creuxDe([...maleBas(F0, c.JE), ...bordBas(F0, R), ...bordHaut(F1, R)], [[F0 - c.JE.L, Ri + 0.0008], [F0 - c.JE.L + 0.0008, Ri], [Math.max(xch, F0 + 0.006), Ri], [Math.max(xch, F0 + 0.006) + 0.002, rc], [F1 - c.JE.L - 0.0006, rc], [F1 - c.JE.L, c.JE.R + J], ...boiteHaut(F1, c.JE, Ri).slice(2)], m, { seg: 80 }), filetBas(F0, c.JE, m), filetFem(F1, c.JE, m));
 }
 /** Raccord de verrouillage : bout mâle où butent les cliquets, languette d'entraînement (tang) en surface, boîte de tige en haut. */
 function verrouillage(c, F0, F1, { m, genre, languette }) {
@@ -220,23 +220,29 @@ function verrouillage(c, F0, F1, { m, genre, languette }) {
   const p0 = F0 - c.JE.L - (languette ? Lt : 0), rr = c.JE.R - c.JE.prof;
   const ext = [[p0, rr - 0.0008], [p0 + 0.0008, rr], [F0, rr], ...bordBas(F0, R), [xa, R]], int = [[p0, Ri + 0.0008], [p0 + 0.0008, Ri], [xa, Ri]];
   const X = F0 - c.JE.L, coupe = [[p0 - 0.05, aT - da / 2 + TAU], [X, aT - da / 2 + TAU], [X, aT + da / 2], [p0 - 0.05, aT + da / 2]];
-  g.push(languette ? perce(ext, int, [coupe], m) : creuxDe(ext, int, m), filetBas(F0, c.JE));
-  g.push(creuxDe([[xb, R], ...bordHaut(F1, R)], [[xb, Ri], ...boiteHaut(F1, c.JT, Ri)], m), filetFem(F1, c.JT));
+  g.push(languette ? perce(ext, int, [coupe], m) : creuxDe(ext, int, m), filetBas(F0, c.JE, m));
+  g.push(creuxDe([[xb, R], ...bordHaut(F1, R)], [[xb, Ri], ...boiteHaut(F1, c.JT, Ri)], m), filetFem(F1, c.JT, m));
   if (genre === 'pleine' || genre === 'cannelee') { // corps plein trou : longues cannelures peu profondes, raccordées en sifflet
     const n = genre === 'pleine' ? 4 : 6, w = 0.2, as = angles(n, 0.0001, w, 5), pr = genre === 'pleine' ? 0.0017 : 0.0009, sf = L * 0.1, xs = [...Array.from({ length: 7 }, (_, i) => xa + (sf * i) / 6), ...Array.from({ length: 7 }, (_, i) => xb - sf + (sf * i) / 6)];
     g.push(paroi(xs, as, (a, x) => { const f = ((a / TAU) * n) % 1; if (!(f > 0.004 && f < w - 0.004)) return R; const t = Math.min(1, Math.min(x - xa, xb - x) / (L * 0.1)); return R - pr * Math.max(0, Math.sin((t * PI) / 2)); }, () => Ri, m, () => 0.55));
   } else if (genre === 'lignes') { // deux filets de repère au tour
     const q = 0.0009, xl = [F0 + L * 0.19, F1 - L * 0.17];
     g.push(creuxDe([[xa, R], ...xl.flatMap((x) => [[x - q, R], [x, R - 0.0007], [x + q, R]]), [xb, R]], [[xa, Ri], [xb, Ri]], m));
-  } else { // carbure soudé : pastilles en quinconce
-    g.push(creuxDe([[xa, R], [xb, R]], [[xa, Ri], [xb, Ri]], m));
-    for (let i = 0; i < 4; i++) for (let k = 0; k < 6; k++) g.push(pastille(xa + (xb - xa) * (0.13 + i * 0.245) + (k % 2) * L * 0.05, (k * TAU) / 6 + 0.2, L * 0.13, R * 0.42, R, Math.min(0.0013, c.trou - R)));
+  } else { // P043 : larges patins rapportés au diamètre du trou, en quinconce, quatre étages
+    const n = 12, w = 0.86, as = angles(n, 0.0001, w, 2), ch = 0.0012, etages = 4, l = (xb - xa) / etages, xs = [xa], rp = c.trou - 0.0002;
+    for (let i = 0; i < etages; i++) { const a = xa + l * (i + 0.05), b = xa + l * (i + 0.95); xs.push(a, a + ch, b - ch, b); }
+    xs.push(xb);
+    g.push(paroi(xs, as, (a, x, k) => {
+      const e = Math.floor((k - 1) / 4), q = (k - 1) % 4; // étage, et rang de l'abscisse dans le patin
+      if (k === 0 || k === xs.length - 1 || q === 0 || q === 3 || !dansMotif(a, n, 0.0001, w)) return R;
+      return (Math.floor((a / TAU) * n + 1e-6) + e) % 2 ? R : rp;
+    }, () => Ri, m));
   }
   return fondre(g);
 }
 function tigeRompue(c, F0, F1, { m, genre }) {
   const [R, Ri] = c.tige, ext = [...maleBas(F0, c.JT), ...bordBas(F0, R), ...bordHaut(F1, R)], int = [[F0 - c.JT.L, Ri + 0.0008], [F0 - c.JT.L + 0.0008, Ri], ...boiteHaut(F1, c.JT, Ri)];
-  return fondre(rompu(ext, int, F0 + (F1 - F0) * 0.55, 0.03, genre, m), filetBas(F0, c.JT), filetFem(F1, c.JT));
+  return fondre(rompu(ext, int, F0 + (F1 - F0) * 0.55, 0.03, genre, m), filetBas(F0, c.JT, m), filetFem(F1, c.JT, m));
 }
 /** Adaptateur de tige : mâle de tige en bas (épaulement F0), mâle réduit rh en haut (AW, BW ou NW). */
 const JR = { // filets réduits (rayon au sommet), 3 ou 4 filets au pouce
@@ -246,14 +252,14 @@ const JR = { // filets réduits (rayon au sommet), 3 ou 4 filets au pouce
 function adaptateurTige(c, F0, L, j, { m }) {
   const R = c.tige[0], Rb = c.JT.R - c.JT.prof, F1 = F0 + L, ri = Math.min(j.ri, Rb - 0.008);
   const ext = [...maleBas(F0, c.JT), ...bordBas(F0, R), ...(j.ro < R - 0.002 ? [[F1 - (R - j.ro) - 0.001, R], [F1, j.ro]] : bordHaut(F1, Math.max(R, j.ro))), ...maleHaut(F1, j)];
-  return fondre(creuxDe(ext, [[F0 - c.JT.L, Rb - 0.0055], [F0 - c.JT.L * 0.3, Rb - 0.0055], [F0 + L * 0.2, ri], [F1 + j.L - 0.001, ri], [F1 + j.L, ri + 0.001]], m), filetBas(F0, c.JT), filetHaut(F1, j));
+  return fondre(creuxDe(ext, [[F0 - c.JT.L, Rb - 0.0055], [F0 - c.JT.L * 0.3, Rb - 0.0055], [F0 + L * 0.2, ri], [F1 + j.L - 0.001, ri], [F1 + j.L, ri + 0.001]], m), filetBas(F0, c.JT, m), filetHaut(F1, j));
 }
 
 // ------------------------------------------------------------------ train intérieur
 function boitier(c, x0, m) { // boîtier d'extracteur : cône, gorge d'arrêtoir, boîte filetée ; bout bas en x0
   const F = x0 + c.boitier, R = c.int[0], p = c.pos, ri = c.carotte + 0.0009;
   return fondre(creuxDe([[x0, R - 0.0016], [x0 + 0.0016, R], [x0 + 0.004, R], [x0 + 0.0046, R - 0.0005], [x0 + 0.0056, R - 0.0005], [x0 + 0.0062, R], ...bordHaut(F, R, 0.0005)],
-    [[x0, ri + 0.0008], [x0 + 0.0008, ri], [p.cone0, ri], [p.cone0, p.rc0], [p.cone1, p.rc1], [p.g0, p.rc1], [p.g0, p.rg], [p.g1, p.rg], [p.g1, Math.min(p.rc1, c.JI.R)], ...boiteHaut(F, c.JI, Math.min(p.rc1, c.JI.R)).slice(1)], m, { seg: 80 }), filetFem(F, c.JI));
+    [[x0, ri + 0.0008], [x0 + 0.0008, ri], [p.cone0, ri], [p.cone0, p.rc0], [p.cone1, p.rc1], [p.g0, p.rc1], [p.g0, p.rg], [p.g1, p.rg], [p.g1, Math.min(p.rc1, c.JI.R)], ...boiteHaut(F, c.JI, Math.min(p.rc1, c.JI.R)).slice(1)], m, { seg: 80 }), filetFem(F, c.JI, m));
 }
 /** Extracteur de carotte : bague conique fendue, dents intérieures en long ; 'crans' : créneaux par le haut (type slotted). */
 function extracteur(c, m, crans) {
@@ -271,7 +277,7 @@ function arretoir(c, m) { // jonc fendu logé dans sa gorge
 const filetGlisse = (c, F1, h) => (h.L && c.int[1] - h.R > 0.0001 ? filet(F1 - h.L + 0.001, F1 - 0.001, h.R, { pas: 0.0042, prof: c.int[1] - h.R, interne: true }) : null);
 function tubeInterieur(c, F0, F1, { m, genre, xc, h }) { // h : filet du haut, dans le chapeau de la tête (ou l'adaptateur)
   const [R, Ri] = c.int, ext = [...maleBas(F0, c.JI), ...bordBas(F0, R, 0.0005), ...bordHaut(F1, R, 0.0005), ...(h.male ? [] : maleHaut(F1, h))], ih = Math.min(Ri, Math.max(h.R - h.prof - 0.0022, (h.noyau || 0) + 0.0003)), int = [[F0 - c.JI.L, Ri + 0.0005], [F0 - c.JI.L + 0.0008, Ri], ...(h.male ? [...(h.L && h.R > Ri ? [[F1 - h.L - 0.001, Ri], [F1 - h.L - 0.001, h.R]] : []), [F1 - 0.0008, Math.max(Ri, h.L ? h.R : 0)], [F1, Math.max(Ri, h.L ? h.R : 0) + 0.0008]] : [[F1 - 0.012, Ri], [F1 - 0.003, ih], [F1 + h.L - 0.0008, ih], [F1 + h.L, ih + 0.0005]])];
-  return fondre(genre ? rompu(ext, int, xc, 0.024, genre, m) : creuxDe(ext, int, m, { seg: 96 }), filetBas(F0, c.JI), h.male ? filetGlisse(c, F1, h) : filetHaut(F1, h));
+  return fondre(genre ? rompu(ext, int, xc, 0.024, genre, m) : creuxDe(ext, int, m, { seg: 96 }), filetBas(F0, c.JI, m), h.male ? filetGlisse(c, F1, h) : filetHaut(F1, h, m));
 }
 function tubeFendu(c, x0, x1, { m, genre, xc }) { // deux demi-coquilles : fentes fines aux deux joints
   const [R, Ri] = c.fendu, fente = (a) => lumiere(x0 - 0.05, x1 + 0.05, a, 0.0004, R, 0.0001), cou = (l) => l;
@@ -281,12 +287,12 @@ function tubeFendu(c, x0, x1, { m, genre, xc }) { // deux demi-coquilles : fente
 }
 function adaptateurTriple(c, F0, F1, m, h) { // manchon : boîte sur le tube intérieur, mâle dans le chapeau
   const [R, Ri] = c.int, ih = Math.min(Ri, Math.max(h.R - h.prof - 0.0022, (h.noyau || 0) + 0.0003));
-  return fondre(creuxDe([...bordBas(F0, R, 0.0005), ...bordHaut(F1, R, 0.0005), ...(h.male ? [] : maleHaut(F1, h))], [...boiteBas(F0, c.JI, Ri), ...(h.male ? [...(h.L && h.R > Ri ? [[F1 - h.L - 0.001, Ri], [F1 - h.L - 0.001, h.R]] : []), [F1 - 0.0008, Math.max(Ri, h.L ? h.R : 0)], [F1, Math.max(Ri, h.L ? h.R : 0) + 0.0008]] : [[F1 - 0.006, Ri], [F1 - 0.001, ih], [F1 + h.L - 0.0006, ih], [F1 + h.L, ih + 0.0006]])], m), filetFemBas(F0, c.JI), h.male ? filetGlisse(c, F1, h) : filetHaut(F1, h));
+  return fondre(creuxDe([...bordBas(F0, R, 0.0005), ...bordHaut(F1, R, 0.0005), ...(h.male ? [] : maleHaut(F1, h))], [...boiteBas(F0, c.JI, Ri), ...(h.male ? [...(h.L && h.R > Ri ? [[F1 - h.L - 0.001, Ri], [F1 - h.L - 0.001, h.R]] : []), [F1 - 0.0008, Math.max(Ri, h.L ? h.R : 0)], [F1, Math.max(Ri, h.L ? h.R : 0) + 0.0008]] : [[F1 - 0.006, Ri], [F1 - 0.001, ih], [F1 + h.L - 0.0006, ih], [F1 + h.L, ih + 0.0006]])], m), filetFemBas(F0, c.JI, m), h.male ? filetGlisse(c, F1, h) : filetHaut(F1, h, m));
 }
 /** Piston d'éjection posé sur le tube fendu (jupe dedans), joint torique, et bouchon enfilé dans son trou. x : haut du tube fendu. */
 function piston(c, x) {
   const R = c.int[1] - 0.0004, rj = c.fendu[1] - 0.0002, h = c.int[0] * 0.42, t = 0.0011, rt = 0.0055;
-  const corps = fondre(tour([[x - h * 0.8, rj - 0.003], [x - h * 0.8, rj - 0.0008], [x - h * 0.8 + 0.0008, rj], [x + 0.0001, rj], [x + 0.0001, R - 0.0005], [x + 0.0006, R], [x + h * 0.32 - t, R], [x + h * 0.32 - t, R - 1.5 * t], [x + h * 0.32 + t, R - 1.5 * t], [x + h * 0.32 + t, R], [x + h * 0.7 - 0.0006, R], [x + h * 0.7, R - 0.0006], [x + h * 0.7, R - 0.004], [x + h * 0.25, R - 0.0055], [x + h * 0.25, rt], [x - h * 0.05, rt], [x - h * 0.05, rj - 0.003]], 'usine', { creux: true, seg: 72 }));
+  const corps = fondre(tour([[x - h * 0.8, rj - 0.003], [x - h * 0.8, rj - 0.0008], [x - h * 0.8 + 0.0008, rj], [x + 0.0001, rj], [x + 0.0001, R - 0.0005], [x + 0.0006, R], [x + h * 0.32 - t, R], [x + h * 0.32 - t, R - 1.5 * t], [x + h * 0.32 + t, R - 1.5 * t], [x + h * 0.32 + t, R], [x + h * 0.7 - 0.0006, R], [x + h * 0.7, R - 0.0006], [x + h * 0.7, R - 0.004], [x + h * 0.25, R - 0.0055], [x + h * 0.25, rt], [x - h * 0.05, rt], [x - h * 0.05, rj - 0.003]], argent(), { creux: true, seg: 72 }));
   const tore = fondre(maille(new THREE.TorusGeometry(R - t * 0.75 + 0.0002, t, 14, 90).rotateY(PI / 2).translate(x + h * 0.32, 0, 0), 'joint'));
   const L = c.triple * 0.86, xt = x + h * 0.25 + L * 0.55, bouchon = fondre(tour(adoucir([[x - h * 0.62, 0], [x - h * 0.62, 0.0078, 0.0008], [x - h * 0.07, 0.0078, 0.0004], [x - h * 0.07, 0.0036], [xt, 0.0036], [xt, 0.0058, 0.0006], [xt + 0.004, 0.0058, 0.0006], [xt + 0.0055, 0.0036, 0.0008], [xt + 0.0065, 0.005, 0.002], [xt + 0.013, 0.0066, 0.005], [xt + 0.018, 0.003, 0.002], [xt + 0.0185, 0]], 0), 'inox', { seg: 40 }));
   return { corps, tore, bouchon };
@@ -296,10 +302,10 @@ function piston(c, x) {
 /** Bouchon de levage BNHP : boîte NW ouverte vers le bas en x = 0, corps tournant, anneau plat vers +X. */
 function bouchonLevage(genre) {
   const j = JR.NW, R = 0.0385, L = 0.165, g = [], as = angles(4, 0.0001, 0.16, 6);
-  g.push(creuxDe([[0, R - (genre === 'dent' ? 0.006 : 0.001)], [genre === 'dent' ? 0.009 : 0.001, R], [0.03, R]], [...boiteBas(0, { ...j, L: 0.026 }, j.R + J).slice(0, 3)], 'usine'));
-  g.push(paroi(Array.from({ length: 15 }, (_, i) => 0.03 + (i * 0.09) / 14), as, (a, x) => { const f = ((a / TAU) * 4) % 1; return genre === 'dent' && f > 0.004 && f < 0.156 ? R - 0.0035 * Math.min(1, Math.min(x - 0.03, 0.12 - x) / 0.006) : R; }, (a, x) => (x < 0.05 ? j.R + J : 0.02), 'usine', () => 0.9));
+  g.push(creuxDe([[0, R - (genre === 'dent' ? 0.006 : 0.001)], [genre === 'dent' ? 0.009 : 0.001, R], [0.03, R]], [...boiteBas(0, { ...j, L: 0.026 }, j.R + J).slice(0, 3)], argent()));
+  g.push(paroi(Array.from({ length: 15 }, (_, i) => 0.03 + (i * 0.09) / 14), as, (a, x) => { const f = ((a / TAU) * 4) % 1; return genre === 'dent' && f > 0.004 && f < 0.156 ? R - 0.0035 * Math.min(1, Math.min(x - 0.03, 0.12 - x) / 0.006) : R; }, (a, x) => (x < 0.05 ? j.R + J : 0.02), argent(), () => 0.9));
   g.push(filetFemBas(0, j));
-  g.push(tour(adoucir([[0.12, 0], [0.12, R], [L - 0.006, R, 0.003], [L, R - 0.007, 0.002], [L, 0.0205], [L + 0.001, 0.0205], [L + 0.001, 0]], 0), 'usine'));
+  g.push(tour(adoucir([[0.12, 0], [0.12, R], [L - 0.006, R, 0.003], [L, R - 0.007, 0.002], [L, 0.0205], [L + 0.001, 0.0205], [L + 0.001, 0]], 0), argent()));
   g.push(tour([[L - 0.02, 0], [L - 0.02, 0.0195], [L + 0.004, 0.0195], [L + 0.012, 0.0165], [L + 0.03, 0.0165], [L + 0.03, 0]], 'inox'));
   // anneau plat, trou décentré vers l'axe de levage
   const s = new THREE.Shape(); s.absellipse(0, 0, 0.047, 0.044, 0, TAU); const t = new THREE.Path(); t.absellipse(0.003, 0, 0.0245, 0.021, 0, TAU, true); s.holes.push(t);
@@ -310,14 +316,14 @@ function bouchonLevage(genre) {
 /** Trousse de dimension du presse-étoupe (réduction, joint, rondelle, jonc), autour du nez du corps P100 (rayon 14,05 mm) : épaulement en x = F. */
 function trousse(c, F, m) {
   const R = c.tige[0] + 0.0006, h = 0.0225, L = 0.0435, j = { ...c.JT, L }, rt = 0.01415, x0 = F - L;
-  return fondre(perce([...maleBas(F, j), ...bordBas(F, R, 0.001), ...bordHaut(F + h, R, 0.0012)], [[x0, rt + 0.0008], [x0 + 0.0008, rt], [F + h - 0.0008, rt], [F + h, rt + 0.0008]], [trou(F + h * 0.5, PI * 0.35, 0.0035, R), trou(F + h * 0.5, PI * 1.35, 0.0035, R)], m, { seg: 96 }), filetBas(F, j),
+  return fondre(perce([...maleBas(F, j), ...bordBas(F, R, 0.001), ...bordHaut(F + h, R, 0.0012)], [[x0, rt + 0.0008], [x0 + 0.0008, rt], [F + h - 0.0008, rt], [F + h, rt + 0.0008]], [trou(F + h * 0.5, PI * 0.35, 0.0035, R), trou(F + h * 0.5, PI * 1.35, 0.0035, R)], m, { seg: 96 }), filetBas(F, j, m),
     tube(x0 - 0.0016, x0 - 0.0001, 0.017, 0.0141, 'usine', { c: 0.0002 }), tube(x0 - 0.0034, x0 - 0.0018, 0.0165, 0.0131, 'ressort', { c: 0.0002 }));
 }
 /** Adaptateur dessiné entre l'émerillon Pro 18+ et la tige : six-pans, filet de tige, boîte conique pour le bout mâle de l'émerillon (P098). */
 function adaptateurPro(c, F0, m) {
   const R = c.tige[0], L = R * 1.55, F1 = F0 + L, rf = 0.01735, sp = R * 1.78, Rb = c.JT.R - c.JT.prof, xb = F1 - 0.0345, a6 = angles(6, 0.0001, 0.5, 8), xh = F0 + L * 0.3;
   const hex = (a) => Math.min(R, sp / 2 / Math.cos((((a / TAU) * 6 + 0.5) % 1 - 0.5) * (TAU / 6)));
-  return { L, o: fondre(creuxDe([...maleBas(F0, c.JT), ...bordBas(F0, R), [xh - 0.002, R], [xh, sp / 2]], [[F0 - c.JT.L, 0.0095], [xh, 0.0095]], m), filetBas(F0, c.JT),
+  return { L, o: fondre(creuxDe([...maleBas(F0, c.JT), ...bordBas(F0, R), [xh - 0.002, R], [xh, sp / 2]], [[F0 - c.JT.L, 0.0095], [xh, 0.0095]], m), filetBas(F0, c.JT, m),
     paroi([xh, xb, xb, F1 - 0.0025, F1 - 0.0025, F1], a6, (a, x) => (x > F1 - 0.001 ? Math.min(hex(a), sp / 2 * 0.98) : hex(a)), (a, x, i) => (i < 2 ? 0.0095 : rf - (F1 - x) / 32), m),
     filet(F1 - 0.031 + 0.002115, F1 - 0.0012, rf - 0.0014 - 0.0289 / 32, { pas: 0.00423, prof: 0.0013, cone: 1 / 32, interne: true })) };
 }
@@ -379,10 +385,50 @@ function ajuster(c, t, a, p) {
   return out;
 }
 
+/** Teintes des planches d'ensemble : têtes, overshots et émerillons y sont argentés (P018, P076), même s'ils sont bruns ou jaunes à leur page. */
+const argent = () => teinte('argentPlanche', 'usine', 0xd6d7da, 0.72, 0.38);
+const ARGENT = { usine: 'usine', olive: 'usine', bruni: 'usine', bruniNuit: 'usine', grisBleu: 'usine', acierFonce: 'usine', noirArrow: 'usine', jauneEpiroc: 'usine', raccordZingueJaune: 'usine', acier: 'usine', cuivre: 'inox', noir: 'usine', boitierGrave: 'usine' };
+const repeindre = (o) => o.traverse((q) => {
+  if (!q.isMesh) return;
+  const f = (m) => (ARGENT[m.name] ? (ARGENT[m.name] === 'usine' ? argent() : M(ARGENT[m.name])) : m);
+  q.material = Array.isArray(q.material) ? q.material.map(f) : f(q.material);
+});
+
+/**
+ * Pose des pièces comme sur la page : des files parallèles, chaque file du bas (couronne) vers le haut. Tout est construit le long
+ * de X ; portrait : la planche est redressée (X vers le haut), comme au catalogue. files : { voie, cale: 'bas' | 'haut' | 'centre'
+ * ou repère à longer, pieces: [[repère, objet], …] }. L'éclaté écarte encore les pièces et les files.
+ */
+function planche(api, files, { portrait, jeu, marge }) {
+  const lots = files.map((f) => ({ ...f, pieces: f.pieces.filter(([r, o]) => r && o).map(([ref, o]) => { o.updateMatrixWorld(true); return { ref, o, b: boite(o) }; }) })).filter((f) => f.pieces.length);
+  const place = (g, mg) => {
+    for (const f of lots) f.L = f.pieces.reduce((t, e) => t + e.b.max.x - e.b.min.x, 0) + g * (f.pieces.length - 1);
+    const Lm = Math.max(...lots.map((f) => f.L)), ou = new Map(), voies = [...new Set(lots.map((f) => f.voie))].sort((a, b) => a - b), Y = {};
+    let y = 0;
+    voies.forEach((v, i) => {
+      const e = lots.filter((f) => f.voie === v).flatMap((f) => f.pieces), h = Math.max(...e.map((q) => q.b.max.y)), b = Math.min(...e.map((q) => q.b.min.y));
+      if (i) y -= mg + h;
+      Y[v] = y; y += b;
+    });
+    for (const f of lots) {
+      let x = f.cale === 'haut' ? Lm - f.L : f.cale === 'centre' ? (Lm - f.L) / 2 : 0;
+      const v = ou.get(f.cale); if (v) x = v.c - f.L / 2;
+      for (const e of f.pieces) { const l = e.b.max.x - e.b.min.x; ou.set(e.ref, { c: x + l / 2 }); e[g === jeu ? 'p0' : 'p1'] = [x - e.b.min.x, Y[f.voie], 0]; x += l + g; }
+    }
+  };
+  place(jeu, marge); place(jeu * 3.2, marge * 1.7);
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), portrait ? PI / 2 : 0), V = (a) => new THREE.Vector3(...a);
+  for (const f of lots) for (const e of f.pieces) {
+    const d = V(e.p1).sub(V(e.p0)).applyQuaternion(q);
+    e.o.position.add(V(e.p0)).applyQuaternion(q); e.o.quaternion.premultiply(q);
+    api.part(e.ref, e.o, [d.x, d.y, d.z]);
+  }
+  return lots.flatMap((f) => f.pieces.map((e) => e.o));
+}
+
 function carottier(p) {
-  return (api) => {
-    const c = cotes(p.serie, p.triple), r = p.reps, E = eclate(api), pl = (ref, o, opts) => { if (ref) { E.part(ref, o, opts); E.objets.push(o); } return o; }, st = p.style;
-    E.objets = [];
+  const vue = (api, { portrait = false } = {}) => {
+    const c = cotes(p.serie, p.triple), r = p.reps, st = Object.fromEntries(Object.entries(p.style).map(([k, v]) => [k, typeof v === 'function' ? v() : v])), owl = !!p.long, ext = [], int = [], fend = [], leve = [], over = [];
     // position du boîtier dans la couronne et logement de l'extracteur
     c.xBoitier = c.trou * 0.42 + 0.0085;
     { const x = c.xBoitier, R = c.int[0], ro = R - 0.0016, F = x + c.boitier, g1 = F - c.JI.L - 0.0045, L = c.boitier - c.JI.L - 0.0045 - 0.0018;
@@ -394,80 +440,92 @@ function carottier(p) {
     const a = { shoulder: 0.44, latch: 0.62, top: 0.9, ...t.a }, j = ajuster(c, t, a, p), hLatch = j.latchTop;
     c.aTang = j.aTang; api.jauge?.(c, a, j);
     const F1c = c.xBoitier + c.boitier, Ltube = p.long ?? 0.42, F1i = F1c + Ltube, xT = F1i + (p.triple && p.reps.fenduAda ? c.triple : 0) - (j.h.male ? j.h.L : 0);
-    const F0 = c.couronne, Fa = F0 + c.alesoir, Fo = xT + j.portee + c.JE.L, Fv = Math.max(xT + hLatch + 0.0012 + c.JE.L, Fo + c.JE.L * 2.2), Fr = Fv + c.verrou, Ft = Fr + Math.max(c.tigeV, xT + a.top - Fr + 0.06);
-    // train extérieur
-    if (r.bit) pl(r.bit, couronne(c, { m: st.couronne, etiquette: st.etiquette }));
-    pl(r.ales, alesoir(c, F0, Fa, { m: st.alesoir, genre: st.genreAles }));
-    pl(r.stab, stabilisateur(c, Fa - c.JE.L - c.stab - 0.0002, st.stab));
-    pl(r.ext, tubeExterieur(c, Fa, Fo, { m: st.tubeExt, genre: p.long ? null : st.cassure, xc: Fa + (Fo - Fa) * 0.42 }));
-    pl(r.bague, bagueAtterrissage(c, Fo - c.JE.L, st.bague));
-    pl(r.adapt, adaptation(c, Fo, Fv, xT + j.latchBas - 0.012, { m: st.adapt, rLatch: j.rLatch }));
-    pl(r.verrou, verrouillage(c, Fv, Fr, { m: st.verrou, genre: st.genreVerrou, languette: st.languette }));
-    if (r.tige) pl(r.tige, tigeRompue(c, Fr, Ft, { m: st.tige, genre: st.cassure }));
+    // Le tube extérieur OWL (dessiné entier) a la longueur que lui donne la tête ; les tubes rompus, la longueur du dessin (5,5 diamètres).
+    const F0 = c.couronne, Fa = F0 + c.alesoir, Lr = c.ext[0] * 11, Fo = owl ? xT + j.portee + c.JE.L : Fa + Lr, xe = Fo - j.portee - c.JE.L; // xe : origine de la tête posée dans ce train
+    const Fv = Math.max(xe + hLatch + 0.0012 + c.JE.L, Fo + c.JE.L * 2.2), Fr = Fv + c.verrou, Ft = Fr + Lr, met = (file, ref, o) => { if (ref) file.push([ref, o]); return o; };
+    // train extérieur, de la couronne à l'émerillon
+    if (r.bit) met(ext, r.bit, couronne(c, { m: st.couronne, etiquette: st.etiquette }));
+    met(ext, r.ales, alesoir(c, F0, Fa, { m: st.alesoir, genre: st.genreAles }));
+    met(ext, r.stab, stabilisateur(c, Fa - c.JE.L - c.stab - 0.0002, st.stab));
+    met(ext, r.ext, tubeExterieur(c, Fa, Fo, { m: st.tubeExt, genre: owl ? null : st.cassure, xc: Fa + (Fo - Fa) * 0.5 }));
+    met(ext, r.bague, bagueAtterrissage(c, Fo - c.JE.L, st.bague));
+    met(ext, r.adapt, adaptation(c, Fo, Fv, xe + j.latchBas - 0.012, { m: st.adapt, rLatch: j.rLatch }));
+    met(ext, r.verrou, verrouillage(c, Fv, Fr, { m: st.verrou, genre: st.genreVerrou, languette: st.languette }));
+    if (r.tige) met(ext, r.tige, tigeRompue(c, Fr, Ft, { m: st.tige, genre: st.cassure }));
+    // émerillon et son adaptateur, vissés l'un sur l'autre dans l'ordre du dessin
+    if (r.ws) {
+      if (r.sb && !st.etiquette) met(ext, r.ws, adaptateurPro(c, 0, st.adaptateur).o); // dessiné sur les planches DiscovOre seulement
+      if (r.wsa) met(ext, r.wsa, adaptateurTige(c, 0, c.tige[0] * 2.0, JR[p.filetWS], { m: st.adaptateur }));
+      const w = sousAss(api, p.ws, () => fondre(tube(0, 0.16, 0.045, 0.02, 'usine')));
+      repeindre(w.o); met(ext, r.ws, w.o);
+    }
     // train intérieur
-    pl(r.boitier, boitier(c, c.xBoitier, st.boitier), { rang: 'T', ordre: 0 });
-    pl(r.extr, extracteur(c, st.extr, st.crans), { rang: 'T' });
-    pl(r.arret, arretoir(c, st.arret), { rang: 'T' });
-    pl(r.int, tubeInterieur(c, F1c, F1i, { m: st.tubeInt, genre: p.long ? null : st.cassure, xc: F1c + Ltube * 0.33, h: r.fendu ? c.JI : j.h }), { rang: 'T' });
+    met(int, r.boitier, boitier(c, c.xBoitier, st.boitier));
+    met(int, r.extr, extracteur(c, st.extr, st.crans));
+    met(int, r.arret, arretoir(c, st.arret));
+    met(int, r.int, tubeInterieur(c, F1c, F1i, { m: st.tubeInt, genre: owl ? null : st.cassure, xc: F1c + Ltube * 0.5, h: r.fendu ? c.JI : j.h }));
     if (r.fendu) {
       const x1 = F1i + 0.002, ps = piston(c, x1);
-      pl(r.fendu, tubeFendu(c, c.pos.g1 + 0.0004, x1, { m: st.tubeInt, genre: st.cassure, xc: F1c + Ltube * 0.7 }), { rang: 'S' });
-      pl(r.piston, ps.corps, { rang: 'T', ordre: F1i + 0.03 });
-      pl(r.joint, ps.tore, { rang: 'T', ordre: F1i + 0.031 });
-      pl(r.bouchon, ps.bouchon, { rang: 'T', ordre: F1i + 0.032 });
-      pl(r.fenduAda, adaptateurTriple(c, F1i, xT, 'usine', j.h), { rang: 'T', ordre: F1i + 0.033 });
+      met(fend, r.fendu, tubeFendu(c, x1 - (F1i - F1c), x1, { m: st.tubeInt, genre: st.cassure, xc: x1 - (F1i - F1c) / 2 }));
+      met(int, r.piston, ps.corps); met(int, r.joint, ps.tore); met(int, r.bouchon, ps.bouchon);
+      met(int, r.fenduAda, adaptateurTriple(c, F1i, xT, argent(), j.h));
     }
-    // goupille de sûreté de la tête DiscovOre : retirée avant la descente, posée à côté du raccord comme sur le dessin
-    if (p.goupille) for (const q of t.o.userData.parts || []) if (q.userData.partRef === p.goupille) { q.position.y -= c.trou + 0.05; q.userData.basePos?.copy(q.position); }
-    t.o.position.x = xT; pl(r.tete, t.o, { rang: 'T' });
-    const R = c.trou, haut = R + 0.075;
-    // émerillon et son adaptateur
-    let xh = Ft, yws = 0; // yws : dessus de l'émerillon, raccord d'eau compris
-    if (r.ws) {
-      const j = r.wsa ? JR[p.filetWS] : null, La = c.tige[0] * 2.0;
-      if (r.sb) { const q = adaptateurPro(c, Ft, 'bruni'); pl(r.ws, q.o); xh = Ft + q.L; }
-      if (r.wsa) { pl(r.wsa, adaptateurTige(c, Ft, La, j, { m: st.adaptateur })); xh = Ft + La; }
-      const w = sousAss(api, p.ws, () => fondre(tube(0, 0.16, 0.045, r.wsa ? j.R + J : 0.02, 'usine')));
-      w.o.position.x = xh - (w.a.seat ?? 0); yws = boite(w.o).max.y; pl(r.ws, w.o);
-    }
-    // seconde rangée : outils qui prennent la place de l'émerillon ou descendent dans les tiges, posés à côté
-    let xd = null;
+    // goupille de sûreté de la tête DiscovOre : à gauche de son trou, pointe vers la tête, comme sur le dessin
+    if (p.goupille) for (const q of t.o.userData.parts || []) if (q.userData.partRef === p.goupille) { q.position.y += CORPS[p.serie] / 2 + 0.034; q.userData.basePos?.copy(q.position); }
+    if (!owl) repeindre(t.o);
+    met(int, r.tete, t.o);
+    // outils : bouchon de levage ou presse-étoupe, outil de chargement, repêcheur
     if (r.hp) {
-      const La = c.tige[0] * 2.0, X = Ft - 0.05, bl = bouchonLevage(st.cassure), yh = Math.max(haut + 0.01, yws + 0.02 - boite(bl).min.y);
-      pl(r.hpa, pose(adaptateurTige(c, X, La, JR.NW, { m: st.adaptateur }), [0, yh, 0]), { rang: 'H', ordre: 9 });
-      pl(r.hp, pose(bl, [X + La, yh, 0]), { rang: 'H', ordre: 10 });
-      xd = X - c.JT.L;
+      met(leve, r.hpa, adaptateurTige(c, 0, c.tige[0] * 2.0, JR.NW, { m: st.adaptateur }));
+      met(leve, r.hp, bouchonLevage(st.cassure));
     }
     if (r.sb) {
-      const w = sousAss(api, 'P100', () => fondre(barre(-0.009, 0.25, 0.014, 'usine'))), X = Ft - 0.02, y = haut + 0.02;
+      const w = sousAss(api, 'P100', () => fondre(barre(-0.009, 0.25, 0.014, 'usine')));
       // la trousse de dimension (repères 10 à 14 de la P100) est ici une ligne à part, à la taille de la tige
       if (w.o.userData.parts) { const ote = w.o.userData.parts.filter((q) => +q.userData.partRef >= 10); w.o.userData.parts = w.o.userData.parts.filter((q) => !ote.includes(q)); w.o.remove(...ote); }
-      w.o.position.set(X - (w.a.seat ?? 0.0435), y, 0);
-      pl(r.dk, pose(trousse(c, X, st.adaptateur), [0, y, 0]), { rang: 'H', ordre: 9 });
-      pl(r.sb, w.o, { rang: 'H', ordre: 10 });
-      xd = X - c.JT.L;
+      repeindre(w.o);
+      met(leve, r.dk, trousse(c, 0, st.adaptateur)); met(leve, r.sb, w.o);
     }
+    if (r.charge) { const w = sousAss(api, p.charge, () => fondre(barre(0, 0.3, 0.03, 'acier'))); w.o.quaternion.premultiply(new THREE.Quaternion(0, 0, 1, 0)); w.o.position.applyAxisAngle(new THREE.Vector3(0, 0, 1), PI); int.unshift([r.charge, w.o]); } // cloche vers le bas, comme sur la P064
     if (r.over) {
-      const w = sousAss(api, p.over, () => fondre(barre(0, 0.9, CORPS[p.serie] / 2, 'acier'))), b = boite(w.o);
-      w.o.position.set((xd ?? xT + a.top) - 0.06 - b.max.x, c.trou + 0.022 - b.min.y, 0); pl(r.over, w.o, { rang: 'H', ordre: 1 });
+      const w = sousAss(api, p.over, () => fondre(barre(0, 0.9, CORPS[p.serie] / 2, 'acier'))), sauf = OVER[p.over] || {}, P = w.o.userData.parts;
+      if (P) {
+        const ote = P.filter((q) => q.userData.partRef === sauf.ote); // adaptateur de série P, non dessiné sur les planches N et H
+        w.o.userData.parts = P.filter((q) => !ote.includes(q)); w.o.remove(...ote);
+        for (const q of w.o.userData.parts) if (q.userData.partRef === sauf.outil) outilEngage(q, CORPS[p.serie] / 2, w.a.mouth || 0); else repeindre(q);
+      } else repeindre(w.o);
+      met(over, r.over, w.o);
     }
-    if (r.charge) {
-      const w = sousAss(api, p.charge, () => fondre(barre(0, 0.3, 0.03, 'acier'))), b = boite(w.o);
-      w.o.position.set(Fa + 0.05 - b.min.x, c.trou + 0.022 - b.min.y, 0); pl(r.charge, w.o, { rang: 'H', ordre: 0 });
-    }
-    E.poser(r.fendu ? ['H', 'A', 'T', 'S'] : r.over ? ['H', 'A', 'T'] : ['A', 'T'], { ecart: 0.022 });
+    const D = c.ext[0] * 2, files = owl
+      ? [{ voie: 0, cale: 'centre', pieces: int }, { voie: 1, cale: 'centre', pieces: ext }]
+      : [{ voie: 0, cale: 'bas', pieces: ext }, { voie: 1, cale: 'haut', pieces: leve }, { voie: 1, cale: r.int, pieces: fend }, { voie: 2, cale: 'bas', pieces: int }, { voie: 3, cale: 'haut', pieces: over }];
+    files.sort((a, b) => (a.cale === r.int) - (b.cale === r.int)); // la file qui longe un repère se pose en dernier
+    const objets = planche(api, files, { portrait, jeu: D * 0.36, marge: owl ? D * 1.5 : D * 0.6 });
     // coupe du site exactement dans l'axe (raccords latéraux des émerillons : boîte pas toujours centrée)
-    const z = E.objets.reduce((q, o) => q.union(boite(o)), new THREE.Box3());
-    return { view: { dir: [0.12, 0.38, 1], section: { axis: 'z', pos: +(-z.min.z / (z.max.z - z.min.z)).toFixed(4) } } };
+    const z = objets.reduce((q, o) => q.union(boite(o)), new THREE.Box3());
+    return { view: { dir: [0.1, 0.36, 1], section: { axis: 'z', pos: +(-z.min.z / (z.max.z - z.min.z)).toFixed(4) } } };
   };
+  vue.responsive = true;
+  return vue;
+}
+/** Overshots Arrow : repère de l'adaptateur P à retirer (planches N et H) et repère de l'outil de déblocage. */
+const OVER = { P016: { outil: '21' }, P030: { ote: '23', outil: '22' }, P047: { ote: '23', outil: '22' }, P051: { outil: '22' } };
+/** Outil de déblocage engagé en travers du corps, sa poignée à gauche et un peu plus bas, comme sur la P018. */
+function outilEngage(q, R) {
+  q.updateMatrixWorld(true);
+  const b = boite(q), y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2, g = new THREE.Vector3(-b.min.x, -y, -z); // pointe ramenée à l'origine
+  const rot = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), PI / 2 + 0.22);
+  q.position.add(g).applyQuaternion(rot).add(new THREE.Vector3(0.17, R * 0.15, 0)); q.quaternion.premultiply(rot);
+  q.userData.basePos?.copy(q.position);
 }
 
 // ------------------------------------------------------------------ styles des planches
-const DISCO = { cassure: 'dent', couronne: 'acierFonce', alesoir: 'acierFonce', genreAles: 'bague', stab: 'usine', bague: 'usine', tubeExt: 'acierFonce', adapt: 'acierFonce', verrou: 'acierFonce', genreVerrou: 'pleine', languette: true, tige: 'acierFonce', adaptateur: 'acierFonce', boitier: 'usine', extr: 'usine', arret: 'usine', tubeInt: 'acierFonce', crans: null };
+const gris = () => teinte('grisPlanche', 'bruni', 0x7d8087, 0.6, 0.46), sombre = () => teinte('sombrePlanche', 'bruni', 0x65676a, 0.58, 0.48); // tubes DiscovOre (P018) et Excore (P009)
+const DISCO = { cassure: 'dent', couronne: gris, alesoir: gris, genreAles: 'uni', stab: argent, bague: argent, tubeExt: gris, adapt: gris, verrou: gris, genreVerrou: 'pleine', languette: true, tige: gris, adaptateur: gris, boitier: argent, extr: argent, arret: argent, tubeInt: gris, crans: null };
 const DISCO_U = { ...DISCO, genreVerrou: 'cannelee', languette: false };
-const EXCORE = { cassure: 'eclair', etiquette: true, couronne: 'bruni', alesoir: 'bruni', genreAles: 'stries', stab: 'usine', bague: 'usine', tubeExt: 'bruni', adapt: 'bruni', verrou: 'bruni', genreVerrou: 'lignes', languette: true, tige: 'bruni', adaptateur: 'bruni', boitier: 'usine', extr: 'usine', arret: 'usine', tubeInt: 'noir', crans: 'fin' };
-const EXCORE_U = { ...EXCORE, genreAles: 'spires', genreVerrou: 'cannelee', languette: false, tubeExt: 'acierFonce', adapt: 'acierFonce', verrou: 'acierFonce', tige: 'acierFonce', adaptateur: 'usine', tubeInt: 'bruni' };
-const OWL = { cassure: 'dent', alesoir: 'noir', genreAles: 'bague', stab: 'bronze', bague: 'noir', tubeExt: 'acier', adapt: 'noir', verrou: 'acier', genreVerrou: 'carbure', languette: true, boitier: 'noir', extr: 'noir', arret: 'usine', tubeInt: 'acier', crans: 'large' };
+const EXCORE = { cassure: 'eclair', etiquette: true, couronne: sombre, alesoir: sombre, genreAles: 'stries', stab: argent, bague: argent, tubeExt: sombre, adapt: sombre, verrou: sombre, genreVerrou: 'lignes', languette: true, tige: sombre, adaptateur: sombre, boitier: argent, extr: argent, arret: argent, tubeInt: sombre, crans: 'fin' };
+const EXCORE_U = { ...EXCORE, genreAles: 'spires', genreVerrou: 'cannelee', languette: false, adaptateur: argent };
+const OWL = { cassure: 'dent', alesoir: noirMat, genreAles: 'uni', stab: 'bronze', bague: 'noir', tubeExt: tubeGris, adapt: noirMat, verrou: corpsGris, genreVerrou: 'carbure', languette: true, boitier: 'noir', extr: 'noir', arret: 'usine', tubeInt: tubeGris, crans: 'large' };
 // repères par famille de planches
 const R_DISCO = (triple) => ({ bit: 'Bit', ales: 'Rshell', ext: '4', bague: '3', adapt: '2', verrou: '1', tige: 'Rod', tete: 'B', over: 'C', int: '5', ws: 'WS', wsa: 'WSA', hp: 'HP', hpa: 'HPA', ...(triple ? { stab: '11', fendu: '6', fenduAda: '7', bouchon: '8', piston: '9', joint: '10', arret: '12', extr: '13', boitier: '14' } : { stab: '6', arret: '7', extr: '8', boitier: '9' }) });
 const R_DISCO_U = { bit: 'Bit', ales: 'Rshell', stab: '6', ext: '4', bague: '3', adapt: '2', verrou: '1', tige: 'Rod', tete: 'B', over: 'C', charge: 'D', int: '5', arret: '7', extr: '8', boitier: '9', ws: 'WS', sb: 'SB', dk: 'DK' };
