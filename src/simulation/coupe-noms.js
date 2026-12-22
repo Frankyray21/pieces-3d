@@ -85,7 +85,7 @@ export function bordsCylindre(camera, obj, x, r, l, h) {
  *  px), dt (s), vite (image arrêtée : tout de suite, sans attendre), sujet (étape montrée : quand elle change, rien n'est gardé),
  *  reste (s avant la fin de l'étape), phrase (la phrase de l'étape : ses pièces d'abord), voir (it, ancre) → vrai si la caméra
  *  voit bien sa pièce à ce point (coupe-visee.js) ; un nom dont aucune ancre n'est vue ne se montre pas ; file : la caméra file
- *  (vue « Pièces », où l'ancre glisse avec elle) : pas de nom neuf }. */
+ *  (vue « Pièces », où l'ancre glisse avec elle) : pas de nom neuf, cadence (s entre deux noms neufs) }. */
 // en marche (s, à l'œil), pour que rien ne clignote : un nom demandé un instant seulement ne se montre pas (ATTENDRE) ; montré,
 // il reste le temps d'être lu (lire), son mot aussi (TENIR ; le mot du coup : TENIR_COUP) ; parti, il ne revient pas tout de suite
 // (REVENIR ; une pièce de la phrase, plus tôt) ; aucun nouveau nom à la fin d'une étape s'il n'a pas le temps d'être lu ; deux noms
@@ -385,7 +385,7 @@ export function creerNoms(calque) {
     return null;
   }
 
-  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false } = {}) {
+  function poser(items, { l, h, zones = [], max = 6, bords: b = null, ecart: e = 9, dt = 0.016, vite: v = false, sujet, reste: finDans = 1e9, phrase = '', voir = null, file = false, cadence = NEUF } = {}) {
     horloge += dt; ecart = e; vite = v; image++; rayons = 0;
     const garde = !vite && sujet === sujetVu;
     if (sujet !== sujetVu) { sujetVu = sujet; tNeuf = -9; for (const n of noms.values()) n.parti = -9; }
@@ -420,7 +420,7 @@ export function creerNoms(calque) {
       n.image = image; n.px = p0.x; n.py = p0.y;
       if (enVol && it.genre !== 'choc') continue;
       if (!n.vu && !vite && it.genre !== 'choc') {
-        if (neuf > 0 || horloge - tNeuf < NEUF || finDans < lire(n) || horloge - tCoup < TENIR_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < (dite ? 0.5 : REVENIR) || horloge - n.refus < 0.5 || p0.x < BORD * L || p0.x > (1 - BORD) * L) {
+        if (neuf > 0 || horloge - tNeuf < cadence || finDans < lire(n) || horloge - tCoup < TENIR_COUP || horloge - n.depuis < ATTENDRE || horloge - n.parti < (dite ? 0.5 : REVENIR) || horloge - n.refus < 0.5 || p0.x < BORD * L || p0.x > (1 - BORD) * L) {
           if (dite) attend.push(n);
           if (voir && it.piece && horloge - n.refus < 0.5) ancresVues(n, it, voir); // (restée sans place : ses autres points se vérifient en attendant)
           continue;

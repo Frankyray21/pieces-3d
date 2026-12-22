@@ -1390,7 +1390,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const visee = creerVisee(camera), pieceTete = (o) => TT?.pieceDe(o) || null;
   const voirTrou = (it, p) => visee.voit(tout, it.piece, p, lVue(), hVue(), pieceTrou), voirTete = (it, p) => visee.voit(TT.groupe, it.piece, p, lVue(), hVue(), pieceTete);
   /** Ce que toutes les poses de noms ont en commun : la phrase de l'étape, et ce qu'il en reste (s). */
-  const deLEtape = () => ({ sujet: seq?.i, phrase: seq ? aides.phrase : '', reste: seqJoue() ? dureeChap(CHAPITRES[seq.i]) - seq.t : 1e9 });
+  const deLEtape = () => ({ sujet: seq?.i, phrase: seq ? aides.phrase : '', reste: seqJoue() ? dureeChap(CHAPITRES[seq.i]) - seq.t : 1e9, cadence: seq ? undefined : 0.15 }); // (cadence : hors séquence, on a cliqué pour voir les noms : l'un après l'autre, mais vite)
   // Taille relue au début de l'image suivante, juste avant son rendu : setSize efface le canevas, et entre deux images la vue
   // restait vide. Les textes grossissent avec la vue, et la hauteur de la vue change avec eux (barres du haut et du bas) :
   // seuil, sinon à certaines tailles de fenêtre l'un et l'autre changeaient sans fin.
