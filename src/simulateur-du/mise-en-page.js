@@ -178,7 +178,7 @@ export function creerMiseEnPage() {
     panneau.classList.remove('descend');
     panneau.classList.toggle('descend', TELEPHONE.matches && !!$('#m-extra.tete #m-zone') && panneau.clientHeight > 0 && panneau.scrollHeight > panneau.clientHeight - 20);
   }
-  window.addEventListener('resize', descendre);
+  window.addEventListener('resize', () => { descendre(); rappeler(); });
   /** Hauteur que les boutons collés au bas du panneau couvrent (0 : panneau replié). */
   const pied = () => { const p = $('#mission .m-pied'); return p && getComputedStyle(p).position === 'sticky' ? p.offsetHeight : 0; };
   /** Fait défiler le panneau (lui seul, pas la page) pour montrer el sous l'en-tête collant, s'il n'y est pas déjà.
@@ -189,6 +189,14 @@ export function creerMiseEnPage() {
     const haut = mr.top + ($('#mission .m-tete')?.offsetHeight || 0) + marge;
     if (r.top >= haut && r.bottom <= mr.bottom - pied() - bas) return; // déjà visible
     m.scrollTop = Math.max(0, m.scrollTop + r.top - haut);
+  }
+  /** Rappel de l'étape en cours juste sous le titre (sim.css, rappel) quand elle ne tient plus au-dessus des boutons du
+   *  bas : la zone d'action, en tête du panneau, la pousse ; au lancement, c'est une longue description (écran bas). */
+  function rappeler() {
+    const li = $('#m-etapes li.cours'), lancement = etapeVue === 0 && !TELEPHONE.matches;
+    panneau.classList.remove('rappel');
+    const cachee = !!li && li.offsetTop + li.offsetHeight > panneau.clientHeight - pied() - 30;
+    panneau.classList.toggle('rappel', /\b(diag|insp-liste|alerte)\b/.test(extraVu) || (cachee && (!!extraVu || lancement)));
   }
   /** À appeler après chaque mise à jour du panneau (main.js, majMission). */
   function mission(partie, def) {
@@ -223,11 +231,9 @@ export function creerMiseEnPage() {
       // étape suivante : le panneau ne défile que si elle sort de sa zone visible
       if (cle) m.scrollTop = 0; else if (enCours) montrer(m, enCours, 30, 30);
     }
-    // l'action est en tête du panneau : si l'étape en cours n'y tient plus avec elle, son rappel se met sous le titre
-    descendre();
-    m.classList.remove('rappel');
-    m.classList.toggle('rappel', !!cle && (/\b(diag|insp-liste|alerte)\b/.test(cle) || (!!enCours && enCours.offsetTop + enCours.offsetHeight > m.clientHeight - pied() - 30)));
     extraVu = cle; etapeVue = partie.etape;
+    descendre();
+    rappeler();
   }
 
   // ---------------------------------------------------------------- textes (changement de langue)
