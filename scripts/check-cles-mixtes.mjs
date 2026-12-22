@@ -1,61 +1,56 @@
-// Contrôle chiffré des clés mixtes (src/models/cles-mixtes) : chaque grandeur est mesurée sur son maillage
-// final et comparée aux cotes publiées (SPECS de forme.js) — longueur hors tout, largeur et épaisseur de la
-// tête à fourche, ouverture de la fourche, largeur, épaisseur, cote sur plats et inclinaison de l'œil, masse.
+// Contrôle chiffré des clés mixtes refaites (src/refonte/cles-mixtes) : chaque grandeur est mesurée sur son maillage
+// final et comparée aux cotes publiées (page P001) : longueur hors tout, largeur et épaisseur de la tête à fourche,
+// ouverture et parallélisme de la fourche, largeur, épaisseur, cote sur plats et inclinaison de l'œil, masse, manche.
 // Usage : node scripts/check-cles-mixtes.mjs
-import { base, shape, nominal, SPECS, SIZES, IN, TILT } from '../src/models/cles-mixtes/forme.js';
+import { COTES, FOURCHE, GRANDEURS, IN, INCLINAISON, JEU, cotes, forge, nominale, pans } from '../src/refonte/cles-mixtes/forme.js';
+import { volume } from '../src/refonte/_molette/solide.js';
 
-const LB = 0.45359237, m = base(), O = m.open, E = m.eye;
-const cj = Math.cos(O.jaw), sj = Math.sin(O.jaw), ct = Math.cos(E.tilt), st = Math.sin(E.tilt);
-// Sommets repérés sur le maillage de base : plats des mâchoires (face du dessus), pointes des 12 pans, anneau de l'œil.
-const plats = [[], []], pointes = [], anneau = [], tete = [];
-for (let i = 0; i < m.n; i++) {
-  const x = m.P[i * 3], y = m.P[i * 3 + 1], z = m.P[i * 3 + 2];
-  if (z < -0.125) tete.push(i);
-  const dx = x - O.c[0], dz = z - O.c[1], v = dx * cj - dz * sj, u = dx * sj + dz * cj;
-  if (u < 5e-4 && y > O.thick / 2 - 3e-4 && Math.abs(Math.abs(v) - O.opening / 2) < 5e-5) plats[v > 0 ? 0 : 1].push(i);
-  const ex = x - E.c[0], ey = y - E.c[1], ez = z - E.c[2], q = ez * ct + ey * st, h = -ez * st + ey * ct, r = Math.hypot(ex, q);
-  if (z > 0.12 && r < 0.0141 && Math.abs(h) < 0.012) pointes.push(i);
-  if (z > 0.126 && r <= E.rOut + 2e-4) anneau.push(i);
-}
-if (plats[0].length < 2 || plats[1].length < 2 || pointes.length < 48) throw new Error(`repères introuvables sur le maillage de base (${plats.map((p) => p.length)} plats, ${pointes.length} pointes)`);
-
+const LB = 0.45359237, RHO = 7.85e-3; // kg/cm³
 let failed = 0, count = 0;
-const check = (size, name, got, want, tol, unit) => {
+const check = (g, nom, mesure, voulu, tol, unite) => {
   count++;
-  if (Math.abs(got - want) <= tol) return;
+  if (Math.abs(mesure - voulu) <= tol) return; // (NaN : échec)
   failed++;
-  console.log(`✕ ${size} po — ${name} : ${got.toFixed(3)} ${unit}, attendu ${want.toFixed(3)} ± ${tol} ${unit}`);
+  console.log(`✕ ${g} — ${nom} : ${mesure.toFixed(4)} ${unite}, attendu ${voulu.toFixed(3)} ± ${tol} ${unite}`);
 };
-for (const size of SIZES) {
-  const s = SPECS[size], w = shape(size), P = w.P, S = nominal(size);
-  const ext = (ids, f) => { let a = 1e9, b = -1e9; for (const i of ids) { const v = f(i); a = Math.min(a, v); b = Math.max(b, v); } return b - a; };
-  const all = Array.from({ length: m.n }, (_, i) => i);
-  check(size, 'longueur hors tout', ext(all, (i) => P[i * 3 + 2]) / IN, s.L, 0.005, 'po');
-  check(size, 'largeur de la tête à fourche', ext(tete, (i) => P[i * 3]) / IN, s.W, 0.005, 'po');
-  check(size, 'épaisseur de la tête à fourche', ext(tete, (i) => P[i * 3 + 1]) / IN, s.T, 0.005, 'po');
-  // ouverture : distance entre les deux plats, mesurée perpendiculairement au premier
-  const [a, b] = [plats[0][0], plats[0].reduce((best, i) => (Math.hypot(P[i * 3] - P[plats[0][0] * 3], P[i * 3 + 2] - P[plats[0][0] * 3 + 2]) > Math.hypot(P[best * 3] - P[plats[0][0] * 3], P[best * 3 + 2] - P[plats[0][0] * 3 + 2]) ? i : best), plats[0][0])];
-  const tx = P[b * 3] - P[a * 3], tz = P[b * 3 + 2] - P[a * 3 + 2], tl = Math.hypot(tx, tz), nx = tz / tl, nz = -tx / tl;
-  const d = (i) => (P[i * 3] - P[a * 3]) * nx + (P[i * 3 + 2] - P[a * 3 + 2]) * nz;
-  const ouverture = Math.abs(plats[1].reduce((sum, i) => sum + d(i), 0) / plats[1].length);
-  check(size, 'ouverture de la fourche', ouverture / IN, S * m.jeu, 0.002, 'po');
-  // les plats du modèle d'origine s'écartent de 0,13 % de l'ouverture d'un bout à l'autre : tolérance de 0,2 %
-  check(size, 'parallélisme des mâchoires', (ext(plats[1], d) / ouverture) * 100, 0, 0.2, "% de l'ouverture");
-  // œil : plan ajusté aux deux couronnes de pointes, puis rayon autour de leur centre
-  const c = [0, 1, 2].map((k) => pointes.reduce((sum, i) => sum + P[i * 3 + k], 0) / pointes.length);
-  const c1 = Math.cos(TILT), s1 = Math.sin(TILT);
-  const loc = (i) => { const x = P[i * 3] - c[0], y = P[i * 3 + 1] - c[1], z = P[i * 3 + 2] - c[2]; return [x, z * c1 + y * s1, -z * s1 + y * c1]; };
-  const rMoy = pointes.reduce((sum, i) => sum + Math.hypot(loc(i)[0], loc(i)[1]), 0) / pointes.length;
-  check(size, 'cote sur plats de l\'œil', (2 * Math.cos(Math.PI / 12) * rMoy) / IN, S * m.jeu, 0.002, 'po');
-  check(size, 'largeur de l\'œil', ext(anneau, (i) => P[i * 3]) / IN, s.Wb, 0.005, 'po');
-  check(size, 'épaisseur de l\'œil (perpendiculaire à l\'anneau)', ext(anneau, (i) => loc(i)[2]) / IN, s.Tb, 0.005, 'po');
-  // inclinaison : pente des pointes de la couronne du haut
-  const haut = pointes.filter((i) => loc(i)[2] > 0), mz = haut.reduce((sum, i) => sum + P[i * 3 + 2], 0) / haut.length, my = haut.reduce((sum, i) => sum + P[i * 3 + 1], 0) / haut.length;
-  let sn = 0, sd = 0; for (const i of haut) { sn += (P[i * 3 + 2] - mz) * (P[i * 3 + 1] - my); sd += (P[i * 3 + 2] - mz) ** 2; }
-  check(size, 'inclinaison de l\'œil', (Math.atan(sn / sd) * 180) / Math.PI, 15, 0.1, '°');
-  check(size, 'poids', w.kg / LB, s.lb, 0.002, 'lb');
-  // manche (section calculée) : pas plus épais que la tête à fourche
-  check(size, 'épaisseur du manche, au plus celle de la tête', Math.max(w.manche.tc / IN - s.T, 0), 0, 1e-9, 'po');
+const etendue = (pts, f) => { let a = Infinity, b = -Infinity; for (const p of pts) { const v = f(p); a = Math.min(a, v); b = Math.max(b, v); } return b - a; };
+const sommets = (geo) => { const P = geo.attributes.position.array, out = []; for (let i = 0; i < P.length; i += 3) out.push([P[i] * 1000, P[i + 1] * 1000, P[i + 2] * 1000]); return out; }; // mm
+for (const g of GRANDEURS) {
+  const [, L, W, T, Wb, Tb, lb] = COTES[g], c = cotes(g), S = nominale(g), peau = forge(c), oeil = pans(c), F = sommets(peau), O = sommets(oeil);
+  const tete = F.filter((p) => p[2] < c.zf + c.R);
+  check(g, 'longueur hors tout', etendue([...F, ...O], (p) => p[2]) / IN, L, 0.005, 'po');
+  check(g, 'largeur de la tête à fourche', etendue(tete, (p) => p[0]) / IN, W, 0.005, 'po');
+  check(g, 'épaisseur de la tête à fourche', etendue(tete, (p) => p[1]) / IN, T, 0.005, 'po');
+  // Ouverture : les deux plats des mâchoires (sommets de la paroi, devant le centre de l'écrou, hors arrondi des becs),
+  // distance mesurée perpendiculairement au premier.
+  const cf = Math.cos(FOURCHE), sf = Math.sin(FOURCHE), plats = [[], []];
+  for (const p of F) { const a = (p[2] - c.zf) * cf - p[0] * sf, b = (p[2] - c.zf) * sf + p[0] * cf; if (a < 0.02 * c.S && a > -0.6 * c.S && p[1] > 0 && Math.abs(Math.abs(b) - c.w / 2) < 0.002 * c.S) plats[b > 0 ? 0 : 1].push(p); }
+  if (plats[0].length < 2 || plats[1].length < 2) throw new Error(`${g} : plats de la fourche introuvables`);
+  const a = plats[0][0], b = plats[0].reduce((m, p) => (Math.hypot(p[0] - a[0], p[2] - a[2]) > Math.hypot(m[0] - a[0], m[2] - a[2]) ? p : m), a);
+  const tx = b[0] - a[0], tz = b[2] - a[2], tl = Math.hypot(tx, tz), d = (p) => ((p[0] - a[0]) * tz - (p[2] - a[2]) * tx) / tl;
+  const ouverture = Math.abs(plats[1].reduce((s, p) => s + d(p), 0) / plats[1].length);
+  check(g, 'ouverture de la fourche', ouverture / IN, S * JEU, 0.002, 'po');
+  check(g, 'parallélisme des mâchoires', (etendue(plats[1], d) / ouverture) * 100, 0, 0.2, "% de l'ouverture");
+  // Œil : pointes rentrantes des 12 pans (haut et bas), rayon autour de leur centre, dans le plan de l'anneau.
+  const c1 = Math.cos(INCLINAISON), s1 = Math.sin(INCLINAISON), rel = (p, o) => { const y = p[1] - o[1], z = p[2] - o[2]; return [p[0] - o[0], z * c1 + y * s1, -z * s1 + y * c1]; };
+  const o0 = [0, 1, 2].map((k) => { const v = O.map((p) => p[k]); return (Math.min(...v) + Math.max(...v)) / 2; }), rMin = Math.min(...O.map((p) => Math.hypot(...rel(p, o0).slice(0, 2))));
+  const pointes = O.filter((p) => { const q = rel(p, o0); return Math.hypot(q[0], q[1]) < rMin * 1.0005 && Math.abs(q[2]) > c.Tb * 0.2; });
+  if (pointes.length < 24) throw new Error(`${g} : pointes des 12 pans introuvables (${pointes.length})`);
+  const o = [0, 1, 2].map((k) => pointes.reduce((s, p) => s + p[k], 0) / pointes.length), loc = (p) => rel(p, o);
+  const rMoy = pointes.reduce((s, p) => s + Math.hypot(loc(p)[0], loc(p)[1]), 0) / pointes.length;
+  const anneau = F.filter((p) => { const q = loc(p); return q[1] > -0.2 * c.Ro && Math.hypot(q[0], q[1]) < c.Ro + 0.2; });
+  check(g, "cote sur plats de l'œil", (2 * Math.cos(Math.PI / 12) * rMoy) / IN, S * JEU, 0.002, 'po');
+  check(g, "largeur de l'œil", etendue(anneau, (p) => p[0]) / IN, Wb, 0.005, 'po');
+  check(g, "épaisseur de l'œil (perpendiculaire à l'anneau)", etendue(anneau, (p) => loc(p)[2]) / IN, Tb, 0.005, 'po');
+  // Inclinaison : pente des pointes de la couronne du haut.
+  const haut = pointes.filter((p) => loc(p)[2] > 0), mz = haut.reduce((s, p) => s + p[2], 0) / haut.length, my = haut.reduce((s, p) => s + p[1], 0) / haut.length;
+  let sn = 0, sd = 0; for (const p of haut) { sn += (p[2] - mz) * (p[1] - my); sd += (p[2] - mz) ** 2; }
+  check(g, "inclinaison de l'œil", (Math.atan(sn / sd) * 180) / Math.PI, 15, 0.1, '°');
+  check(g, 'poids', ((volume(peau) + volume(oeil)) * RHO) / LB, lb, 0.002, 'lb');
+  // Manche : pas plus épais que la tête à fourche.
+  const zm = (c.zf + c.zp) / 2, manche = F.filter((p) => p[2] > zm - 0.1 * c.L && p[2] < zm + 0.1 * c.L);
+  check(g, 'épaisseur du manche, au plus celle de la tête', Math.max(etendue(manche, (p) => p[1]) / IN - T, 0), 0, 1e-9, 'po');
+  if (process.argv.includes('--manche')) console.log(`${g} : manche ${etendue(manche, (p) => p[0]).toFixed(1)} × ${etendue(manche, (p) => p[1]).toFixed(1)} mm`);
 }
-console.log(failed ? `✕ ${failed} mesure(s) hors tolérance sur ${count}` : `✓ ${SIZES.length} clés, ${count} mesures conformes aux cotes publiées`);
+console.log(failed ? `✕ ${failed} mesure(s) hors tolérance sur ${count}` : `✓ ${GRANDEURS.length} clés, ${count} mesures conformes aux cotes publiées`);
 process.exit(failed ? 1 : 0);

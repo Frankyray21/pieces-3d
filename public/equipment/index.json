@@ -118,7 +118,7 @@
       "manufacturer": "Gray Tools (cotes publiées)",
       "category": "Outils à main",
       "thumbnail": "equipment/cles-mixtes/thumbnail.webp",
-      "status": "Seize grandeurs (1/4 à 1 1/4 po) ajustées aux cotes publiées par le fabricant : longueur hors tout, largeur et épaisseur de la fourche et de l'œil, poids ; fourche et 12 pans à la grandeur nominale, œil incliné de 15° ; modèle et textures de Poly Haven (CC0)"
+      "status": "Seize grandeurs (1/4 à 1 1/4 po) modélisées à neuf aux cotes publiées par le fabricant : longueur hors tout, largeur et épaisseur de la fourche et de l'œil, poids ; fourche et 12 pans à la grandeur nominale, œil incliné de 15° ; section du manche calculée sur le poids, angle de la fourche et congés supposés"
     },
     {
       "id": "coffre-dd",
