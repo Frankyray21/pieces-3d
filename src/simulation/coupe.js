@@ -2641,7 +2641,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     for (const ms of Object.values(MATS_MOB)) for (const m of ms) if (m.userData.lisere) m.userData.lisere.value = 0;
     // un ensemble qui bouge en bloc : le trait suit sa coque, pas chaque petite pièce dedans ; à la casse, sur l'arrache-carotte seul (c'est lui qui serre)
     if (appuiVu != null) soulignesCoupe = [];
-    cerne.cerner(basCat, appuiVu != null && appuiVu > 0.007 && appuiVu < 0.08);
+    cerne.cerner(basCat, mob && k > 0.007 && k < 0.08 && (!sq || sq.c.vue === 'pres')); // (en direct aussi)
     for (const id of soulignesCoupe) for (const m of MATS_MOB[id]) if (m.userData.lisere) m.userData.lisere.value = m.userData.dedans ? 0 : LISERE_TRAIT;
 
     // ----- eau : descend dans les tiges, traverse la tête, descend entre les tubes, passe sous la couronne et remonte le
