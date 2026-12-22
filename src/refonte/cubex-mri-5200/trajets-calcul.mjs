@@ -1,6 +1,7 @@
 // Calcul des trajets de boyaux (hors ligne ; le navigateur ne lit que trajets.js).
 //   node src/refonte/cubex-mri-5200/trajets-calcul.mjs [motif] : recalcule tous les boyaux, ou ceux dont l'identifiant contient le motif.
 //   … --raidir [motif] : garde les trajets en place et ne fait que les assouplir (dernière étape).
+//   Le boyau « piston » est attaché à l'air de forage : si celui-ci change, refaire « ^piston$ » seul, en dernier.
 //   … --controle : n'écrit rien ; relève, sur les courbes dessinées, les boyaux qui coupent une pièce, s'y enfoncent ou se rentrent dedans.
 // 1. machine sans boyaux, mais avec tous les raccords : champ de distance (cellules de 12,5 mm) ;
 // 2. chemin le plus court de raccord à raccord, qui longe les tôles et les boyaux déjà posés (faisceaux) ;
@@ -190,14 +191,14 @@ function lelong(b) {
   const l1 = suivre([...t1.q].reverse(), t1.o).reverse(), l2 = suivre(t2.q, t2.o); return [...l1.slice(7), ...l2.slice(0, -8)];
 }
 for (const b of aFaire) {
-  if (RAIDIR && !b.suit && TRAJETS[b.id]) {
+  if (RAIDIR && TRAJETS[b.id]) {
     const e = bouts(b), pas = Math.max(0.018, 1.7 * b.r); let p = entre(trace(b), pas), ok = true;
     for (let essai = 0; essai < 5; essai++) { // un tronçon qui coupe une tôle est repris par le calcul de chemin
       let i0 = -1, i1 = -1; for (let i = 3; i < p.length - 5; i++) { const l = voisins(...p[i], 0.04); if (l?.length && coupe(...p[i], ...p[i + 1], l)) { if (i0 < 0) i0 = i; if (i - i0 < 24) i1 = i; } }
       if (i0 < 0) break; const a = Math.max(3, i0 - 8 - 3 * essai), z = Math.min(p.length - 4, i1 + 9 + 3 * essai), c = chemin(p[a], p[z], b.r, { large: 0.3 }); dit(b.id, 'repris de', p[a].map((v) => v.toFixed(2)).join(','), 'à', p[z].map((v) => v.toFixed(2)).join(','), c ? '' : 'SANS PASSAGE'); if (!c) { ok = false; continue; }
       ok = true; p = echL([...p.slice(0, a + 1), ...c.slice(1, -1), ...p.slice(z)], pas);
     }
-    cordes.push({ b, e, fixe: false, p: Float64Array.from(p.flat()), n: p.length, ok }); continue;
+    cordes.push({ b, e, fixe: false, p: Float64Array.from(p.flat()), n: p.length, ok, attache: b.suit ? lelong(b) : null }); continue;
   }
   const e = bouts(b), ka = (b.droitA ?? 5.6) * b.r, kb = (b.droitB ?? 5.6) * b.r, A1 = vers(e.a.p, e.a.d, ka), B1 = vers(e.b.p, e.b.d, kb), pas = [A1, ...(b.via || []), B1], pts = [vers(e.a.p, e.a.d, 0)]; let ok = true;
   for (let i = 0; i < pas.length - 1; i++) { const c = chemin(pas[i], pas[i + 1], b.r, b); if (!c) { ok = false; const di = (q) => `${q.map((v) => v.toFixed(3)).join(',')} jeu ${(libre[ia(...cel(q))] * 1000).toFixed(0)}`; dit(b.id, 'de', di(pas[i]), 'à', di(pas[i + 1])); perdus.push(`${b.id} (étape ${i + 1})`); pts.push(pas[i], pas[i + 1]); continue; } if (!i) pts.push(A1); pts.push(...c.slice(i ? 1 : 2, i === pas.length - 2 ? -2 : undefined)); }
@@ -250,7 +251,8 @@ for (let t = RAIDIR ? TOURS : 0; t < TOURS + RAIDE; t++) {
         const i = i0 + s0 * j; if (i < 0 || i >= n || tenu[i]) break; const R = courbe * r, sa = j * lib, lim = R * (1 - Math.cos(Math.min(1.5, sa / R))), axm = R * Math.sin(Math.min(1.5, sa / R)), v = [0, 1, 2].map((k) => p[3 * i + k] - p[3 * i0 + k]), dd = [q.d.x, q.d.y, q.d.z], ax = v[0] * dd[0] + v[1] * dd[1] + v[2] * dd[2], la = v.map((x, k) => x - ax * dd[k]), l = Math.hypot(...la);
         if (l > lim) for (let k = 0; k < 3; k++) p[3 * i + k] = p[3 * i0 + k] + dd[k] * Math.max(ax, axm) + (la[k] * lim) / l;
       }
-      for (let i = 0; i < n; i++) { if (tenu[i]) continue; const a = 3 * i, dx = p[a] - c.av[a], dy = p[a + 1] - c.av[a + 1], dz = p[a + 2] - c.av[a + 2], l = Math.hypot(dx, dy, dz), m = 0.35 * r; if (l > m) { p[a] = c.av[a] + (dx * m) / l; p[a + 1] = c.av[a + 1] + (dy * m) / l; p[a + 2] = c.av[a + 2] + (dz * m) / l; } if (!b.sous && p[a + 1] < 0.8445 + r && p[a + 1] > 0.78 && p[a] > -1.36 && p[a] < 0.46 && Math.abs(p[a + 2] + 0.005) < 0.82) p[a + 1] = 0.8445 + r; if (c.tri[i]) ecarter(p, a, r * 1.03 + 0.0006, c.tri[i]); }
+      for (let i = 0; i < n; i++) { if (tenu[i]) continue; const a = 3 * i, dx = p[a] - c.av[a], dy = p[a + 1] - c.av[a + 1], dz = p[a + 2] - c.av[a + 2], l = Math.hypot(dx, dy, dz), m = 0.35 * r; if (l > m) { p[a] = c.av[a] + (dx * m) / l; p[a + 1] = c.av[a + 1] + (dy * m) / l; p[a + 2] = c.av[a + 2] + (dz * m) / l; } if (!b.sous && p[a + 1] < 0.8445 + r && p[a + 1] > 0.78 && p[a] > -1.36 && p[a] < 0.46 && Math.abs(p[a + 2] + 0.005) < 0.82) p[a + 1] = 0.8445 + r; const zm = (b.gabarit ?? 0.878) - r; p[a + 2] = Math.max(-zm, Math.min(zm, p[a + 2]));   // largeur hors tout 1,762 m
+        if (c.tri[i]) ecarter(p, a, r * 1.03 + 0.0006, c.tri[i]); }
     }
   }
   if (t > 40) { lier(); if (!debut) lier(); }
