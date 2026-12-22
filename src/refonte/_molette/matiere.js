@@ -25,60 +25,120 @@ function normales(H, force) {
 }
 /** Coordonnées de matière : chaque triangle est projeté sur le plan qu'il regarde ; mm : côté du carreau ; d : décalage. */
 export function projeter(geo, mm = 100, d = [0, 0]) {
-  const P = geo.attributes.position.array, V = geo.attributes.normal.array, C = geo.attributes.color.array, I = geo.index.array, pos = [], nor = [], col = [], uv = [], J = new (P.length / 3 > 21000 ? Uint32Array : Uint16Array)(I.length), vus = new Int32Array(P.length).fill(-1), k = 1000 / mm;
+  const P = geo.attributes.position.array, V = geo.attributes.normal.array, C = geo.attributes.color.array, K = geo.attributes.aCreux?.array, kr = [], I = geo.index.array, pos = [], nor = [], col = [], uv = [], J = new (P.length / 3 > 21000 ? Uint32Array : Uint16Array)(I.length), vus = new Int32Array(P.length).fill(-1), k = 1000 / mm;
   for (let t = 0; t < I.length; t += 3) {
     const n = [0, 1, 2].map((c) => abs(V[I[t] * 3 + c] + V[I[t + 1] * 3 + c] + V[I[t + 2] * 3 + c])), ax = n[1] > n[0] * 0.8 && n[1] > n[2] * 0.8 ? 1 : n[0] > n[2] ? 0 : 2;
     for (let s = 0; s < 3; s++) {
       const i = I[t + s], c = i * 3 + ax;
-      if (vus[c] < 0) { vus[c] = pos.length / 3; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; pos.push(x, y, z); nor.push(V[i * 3], V[i * 3 + 1], V[i * 3 + 2]); col.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); uv.push(...(ax === 1 ? [x * k + d[0], z * k + d[1]] : ax === 0 ? [y * k + d[0] + 0.31, z * k + d[1] + 0.17] : [x * k + d[0] + 0.73, y * k + d[1] + 0.59])); }
+      if (vus[c] < 0) { vus[c] = pos.length / 3; const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; pos.push(x, y, z); nor.push(V[i * 3], V[i * 3 + 1], V[i * 3 + 2]); col.push(C[i * 3], C[i * 3 + 1], C[i * 3 + 2]); if (K) kr.push(K[i]); uv.push(...(ax === 1 ? [x * k + d[0], z * k + d[1]] : ax === 0 ? [y * k + d[0] + 0.31, z * k + d[1] + 0.17] : [x * k + d[0] + 0.73, y * k + d[1] + 0.59])); }
       J[t + s] = vus[c];
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (K) g.setAttribute('aCreux', new THREE.Float32BufferAttribute(kr, 1));
   g.setIndex(new THREE.BufferAttribute(J, 1)); Object.assign(g.userData, geo.userData); g.computeBoundingBox();
   return g;
 }
 
 /**
- * Acier chromé qui a servi. rayures : nombre ; piqures : nombre de points de rouille ; voile : pellicule de poussière grasse
- * (0 à 1). Le roughness du matériau multiplie la carte (0,5 = chrome nu).
+ * Acier chromé qui a servi. rayures : nombre, surtout le long de l'outil et rassemblées par endroits ; piqures : nombre de
+ * points de rouille, en familles ; voile : pellicule grasse (0 à 1). Le roughness du matériau multiplie la carte (0,42 =
+ * chrome nu). Le rouge de la carte de rugosité porte le grain de rouille que rouiller() lit dans les creux.
  */
-export function acier({ graine = 1, rayures = 900, piqures = 0, voile = 0.5, relief = 1 } = {}) {
-  const r = hasard(graine), n = N * N, H = new Float32Array(n), R = new Float32Array(n), F = new Float32Array(n), G = new Float32Array(n), S = new Float32Array(n), Z = new Float32Array(n);
-  bruit(F, 5, 0.7, r); bruit(F, 13, 0.5, r); bruit(F, 41, 0.4, r); bruit(F, 140, 0.4, r); bruit(G, 512, 0.6, r); bruit(G, 256, 0.6, r);
-  for (let i = 0; i < rayures; i++) { const v = r() ** 3, l = 25 + 260 * r() * r(); trait(R, r() * N, r() * N, l, r() * PI * 2, (r() - 0.5) * 0.006, 0.25 + 0.75 * v); }
+export function acier({ graine = 1, rayures = 300, piqures = 0, voile = 0.3, relief = 1 } = {}) {
+  const r = hasard(graine), n = N * N, H = new Float32Array(n), R = new Float32Array(n), F = new Float32Array(n), G = new Float32Array(n), S = new Float32Array(n), Z = new Float32Array(n), Q = new Float32Array(n);
+  bruit(F, 3, 0.8, r); bruit(F, 7, 0.5, r); bruit(F, 17, 0.2, r); bruit(G, 512, 0.6, r); bruit(G, 256, 0.6, r);
   bruit(Z, 4, 1, r); bruit(Z, 9, 0.7, r); bruit(Z, 23, 0.4, r);
+  bruit(Q, 14, 0.55, r); bruit(Q, 37, 0.45, r); bruit(Q, 96, 0.4, r); bruit(Q, 256, 0.35, r); bruit(Q, 512, 0.25, r);
+  // Rayures : dans le sens de l'outil (v), de longueurs très inégales, presque toutes à peine visibles.
+  for (let i = 0; i < rayures; i++) {
+    let x = r() * N, y = r() * N; for (let t = 0; t < 4 && Z[floor(y) * N + floor(x)] > -0.1; t++) { x = r() * N; y = r() * N; }
+    trait(R, x, y, 12 + 520 * r() ** 4, PI / 2 + (r() + r() + r() - 1.5) * (r() < 0.25 ? 2.2 : 0.5), (r() - 0.5) * 0.008, 0.12 + 0.6 * r() ** 5);
+  }
   for (let i = 0; i < piqures; i++) {
-    let x = r() * N, y = r() * N; for (let t = 0; t < 7 && Z[floor(y) * N + floor(x)] < 0.26; t++) { x = r() * N; y = r() * N; }
-    const a = 0.6 + 3.2 * r() ** 5, e = 0.7 + 0.6 * r(), b = floor(a * 2.2 + 2), g0 = r() * 6;
-    for (let j = -b; j <= b; j++) for (let k = -b; k <= b; k++) { const t = Math.atan2(j, k), d = hypot(k * e, j / e) / (a * (1 + 0.22 * sin(3 * t + g0) + 0.15 * sin(5 * t + 2 * g0))), q = ((floor(y) + j) & M) * N + ((floor(x) + k) & M); const v = d < 1 ? 1 : max(0, 1.9 - d) * 0.32; if (v > S[q]) S[q] = v; }
+    let x = r() * N, y = r() * N; for (let t = 0; t < 12 && Z[floor(y) * N + floor(x)] < 0.42; t++) { x = r() * N; y = r() * N; }
+    const a = 0.35 + 1.5 * r() ** 4, e = 0.7 + 0.6 * r(), b = floor(a * 4 + 2), g0 = r() * 6, f = 0.5 + 0.5 * r();
+    for (let j = -b; j <= b; j++) for (let k = -b; k <= b; k++) { const t = Math.atan2(j, k), d = hypot(k * e, j / e) / (a * (1 + 0.22 * sin(3 * t + g0) + 0.15 * sin(5 * t + 2 * g0))), q = ((floor(y) + j) & M) * N + ((floor(x) + k) & M), v = f * (d < 0.6 ? 1 : max(0, min(1, 1.5 - d) * 0.8, 0.22 * (1 - d / 4))); if (v > S[q]) S[q] = v; }
   }
   const D = new Uint8ClampedArray(n * 4), O = new Uint8ClampedArray(n * 4);
   for (let k = 0; k < n; k++) {
-    const film = voile * max(0, min(1, 0.42 + F[k] * 1.5 + G[k] * 0.5)), rs = S[k], ry = min(1, R[k]), t = 0.985 - 0.13 * film + 0.03 * G[k] - 0.1 * ry, w = 0.85 + G[k];
-    D[k * 4] = 255 * (t * (1 - rs) + rs * 0.42 * w); D[k * 4 + 1] = 255 * (t * (1 - 0.012 * film) * (1 - rs) + rs * 0.27 * w); D[k * 4 + 2] = 255 * (t * (1 - 0.05 * film) * (1 - rs) + rs * 0.18 * w); D[k * 4 + 3] = 255;
-    O[k * 4 + 1] = 255 * (min(1, 0.42 + 0.42 * film + 0.35 * ry + 0.12 * G[k] + 0.6 * rs)); O[k * 4 + 2] = 255 * (1 - 0.12 * film - 0.85 * rs); O[k * 4 + 3] = 255;
-    H[k] = 0.08 * G[k] - 0.5 * ry - 0.85 * rs;
+    const film = voile * max(0, min(1, 0.4 + F[k])), rs = S[k], ry = min(1, R[k]), t = 0.99 - 0.1 * film + 0.012 * G[k] - 0.05 * ry, w = 0.85 + G[k];
+    D[k * 4] = 255 * (t * (1 - rs) + rs * 0.36 * w); D[k * 4 + 1] = 255 * (t * (1 - 0.01 * film) * (1 - rs) + rs * 0.25 * w); D[k * 4 + 2] = 255 * (t * (1 - 0.035 * film) * (1 - rs) + rs * 0.18 * w); D[k * 4 + 3] = 255;
+    O[k * 4] = 255 * (0.5 + 0.75 * Q[k]); O[k * 4 + 1] = 255 * min(1, 0.42 + 0.3 * film + 0.3 * ry + 0.04 * G[k] + 0.58 * rs); O[k * 4 + 2] = 255 * (1 - 0.06 * film - 0.9 * rs); O[k * 4 + 3] = 255;
+    H[k] = -0.4 * ry - 0.6 * rs;
   }
   const orm = texture(O);
   return { map: texture(D, true), roughnessMap: orm, metalnessMap: orm, normalMap: normales(H, 0.35 * relief) };
 }
 
-/** Cuir : pores et cellules du grain, plis fins, éraflures claires, poussière. */
-export function cuir({ graine = 5, cellule = 11, eraflures = 260 } = {}) {
+let ATELIER = null;
+/**
+ * Ce que le chrome reflète : un atelier clair, avec de grands panneaux lumineux à bord net, une ligne d'horizon sombre et un
+ * sol gris. Un miroir ne montre que son entourage : sans ces contrastes, il se lit comme un acier brossé.
+ */
+export function atelier() {
+  if (ATELIER) return ATELIER;
+  const w = 1024, h = 512, D = new Uint16Array(w * h * 4), pas = (a, b, v) => { const t = min(1, max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // Panneaux : azimut du milieu, demi-largeur, bas, haut (degrés), éclat.
+  const P = [[-158, 15, 11, 48, 1.05], [-104, 8, 16, 56, 0.85], [-58, 19, 13, 44, 1.1], [4, 11, 10, 52, 0.95], [47, 6, 18, 60, 0.8], [92, 20, 12, 46, 1.05], [143, 7, 15, 54, 0.85]];
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const el = ((j + 0.5) / h - 0.5) * 180, az = ((i + 0.5) / w - 0.5) * 360; let v;
+    if (el >= 0) {
+      v = 0.4 - 0.2 * pas(5, 40, el) + 0.95 * pas(66, 72, el);
+      for (const [a, l, b, t, e] of P) { const d = abs(((az - a + 540) % 360) - 180); v += (e - v) * pas(l + 0.8, l - 0.8, d) * pas(b - 0.8, b + 0.8, el) * pas(t + 1.2, t - 1.2, el); }
+    } else {
+      v = 0.25 + 0.22 * pas(-10, -42, el) - 0.12 * pas(-50, -85, el);
+      for (const [a, l, , , e] of P) { const d = abs(((az - a + 540) % 360) - 180); v += 0.42 * e * pas(l + 5, l - 3, d) * pas(-8, -18, el) * pas(-64, -34, el); }
+    }
+    v = v * (1 - 0.82 * pas(-8, -6.5, el) * pas(1.2, -0.2, el));
+    const k = (j * w + i) * 4, c = el > 0 ? [0.985, 1, 1.03] : [1.01, 1, 0.985];
+    for (let q = 0; q < 3; q++) D[k + q] = THREE.DataUtils.toHalfFloat(v * c[q]); D[k + 3] = THREE.DataUtils.toHalfFloat(1);
+  }
+  ATELIER = new THREE.DataTexture(D, w, h, THREE.RGBAFormat, THREE.HalfFloatType, THREE.EquirectangularReflectionMapping);
+  ATELIER.magFilter = ATELIER.minFilter = THREE.LinearFilter; ATELIER.colorSpace = THREE.LinearSRGBColorSpace; ATELIER.needsUpdate = true;
+  return ATELIER;
+}
+
+/** Rouille logée dans les creux : l'attribut aCreux (0 à 1) la place, le grain de la carte de rugosité la découpe et la fond. */
+export function rouiller(m) {
+  let f = m.onBeforeCompile, cle = m.customProgramCacheKey; const copie = m.clone;
+  const poser = (s, r) => {
+    f.call(m, s, r);
+    s.vertexShader = s.vertexShader.replace('void main() {', 'attribute float aCreux;\nvarying float vCreux;\nvoid main() {\n  vCreux = aCreux;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying float vCreux;\nvoid main() {').replace('#include <lights_physical_fragment>', `#ifdef USE_ROUGHNESSMAP
+{
+  float cR = texelRoughness.r + 1.15 * vCreux - 1.06, cP = smoothstep( 0.0, 0.3, cR ), cH = smoothstep( -0.4, 0.12, cR ) * smoothstep( 0.02, 0.3, vCreux );
+  diffuseColor.rgb = mix( diffuseColor.rgb * mix( vec3( 1.0 ), vec3( 0.62, 0.53, 0.44 ), cH ), vec3( 0.13, 0.058, 0.028 ) * ( 0.4 + 1.1 * texelRoughness.r ), cP );
+  roughnessFactor = mix( mix( roughnessFactor, 0.45, 0.6 * cH ), 0.92, cP ); metalnessFactor *= 1.0 - cP;
+}
+#endif
+#include <lights_physical_fragment>`);
+  };
+  Object.defineProperty(m, 'onBeforeCompile', { get: () => poser, set: (v) => { f = v; }, configurable: true });
+  Object.defineProperty(m, 'customProgramCacheKey', { get: () => () => `rouille-${cle.call(m)}`, set: (v) => { cle = v; }, configurable: true });
+  m.clone = () => rouiller(copie.call(m));                                       // la visionneuse copie la matière (survol, coupe)
+  return m;
+}
+
+/**
+ * Cuir pleine fleur : petits grains arrondis et inégaux (six dixièmes de millimètre), presque effacés là où il est lustré,
+ * pores, éraflures à peine visibles, poussière au fond du grain.
+ */
+export function cuir({ graine = 5, cellule = 7, eraflures = 90 } = {}) {
   const r = hasard(graine), n = N * N, H = new Float32Array(n), F = new Float32Array(n), G = new Float32Array(n), E = new Float32Array(n), W = new Float32Array(n), c = floor(N / cellule), px = new Float32Array(c * c).map(r), py = new Float32Array(c * c).map(r), ph = new Float32Array(c * c).map(r);
-  bruit(F, 7, 0.5, r); bruit(F, 19, 0.45, r); bruit(F, 60, 0.35, r); bruit(G, 512, 1, r); bruit(W, 48, 1, r); bruit(W, 90, 0.6, r);
-  for (let i = 0; i < eraflures; i++) { const a = r() * PI * 2; trait(E, r() * N, r() * N, 14 + 120 * r() * r(), a, (r() - 0.5) * 0.02, 0.3 + 0.7 * r() ** 2); }
+  bruit(F, 5, 0.6, r); bruit(F, 13, 0.4, r); bruit(F, 40, 0.25, r); bruit(G, 512, 0.7, r); bruit(G, 300, 0.7, r); bruit(W, 60, 1, r); bruit(W, 120, 0.7, r);
+  for (let i = 0; i < eraflures; i++) trait(E, r() * N, r() * N, 10 + 200 * r() ** 3, r() * PI * 2, (r() - 0.5) * 0.02, 0.15 + 0.6 * r() ** 3);
   const D = new Uint8ClampedArray(n * 4), O = new Uint8ClampedArray(n * 4);
   for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-    const k = j * N + i, x = ((i + 5 * W[k]) / N) * c, y = ((j - 5 * W[(k + 33333) % n]) / N) * c, ix = floor(x), iy = floor(y); let d1 = 9, d2 = 9, id = 0;
+    const k = j * N + i, x = ((i + 6 * W[k]) / N) * c, y = ((j - 6 * W[(k + 33333) % n]) / N) * c, ix = floor(x), iy = floor(y); let d1 = 9, d2 = 9, id = 0;
     for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const q = ((iy + b + c) % c) * c + ((ix + a + c) % c), dx = ix + a + px[q] - x, dy = iy + b + py[q] - y, d = dx * dx + dy * dy; if (d < d1) { d2 = d1; d1 = d; id = q; } else if (d < d2) d2 = d; }
-    const s = min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 3.2), sillon = 1 - s, e = min(1, E[k]), po = max(0, min(1, 0.3 + 1.3 * F[k])), t = (0.88 + 0.05 * ph[id] + 0.12 * F[k] + 0.1 * G[k]) * (1 - 0.17 * sillon * (0.5 + F[k])) + 0.3 * e;
-    H[k] = (0.5 + 0.5 * F[k]) * s + 0.2 * ph[id] + 0.3 * G[k] - 0.35 * e;
-    const g = 0.1 * po * (0.5 + sillon);                                        // poussière grise, surtout dans les sillons
-    D[k * 4] = 255 * (t * (1 - g) + 0.62 * g); D[k * 4 + 1] = 255 * (t * (1 - g) + 0.62 * g + 0.02 * g); D[k * 4 + 2] = 255 * (t * (1 - g) + 0.66 * g); D[k * 4 + 3] = 255;
-    O[k * 4 + 1] = 255 * (0.7 + 0.2 * sillon + 0.12 * F[k] + 0.15 * po + 0.1 * e); O[k * 4 + 2] = 0; O[k * 4 + 3] = 255;
+    // Grain bombé, sans sillon tranché ; il s'efface par plages (cuir lustré).
+    const s = min(1, (Math.sqrt(d2) - Math.sqrt(d1)) * 1.5), creux = (1 - s) * (1 - s), vif = max(0.15, min(1, 0.6 + 1.3 * F[k])), e = min(1, E[k]), po = max(0, min(1, 0.35 + F[k])), pore = ph[id] > 0.93 ? max(0, 1 - 2.2 * Math.sqrt(d1)) : 0;
+    const t = (0.92 + 0.05 * (ph[id] - 0.5) + 0.1 * F[k] + 0.07 * G[k]) * (1 - 0.13 * creux * vif - 0.2 * pore) + 0.12 * e, g = 0.07 * po * (0.3 + creux);
+    H[k] = vif * (0.8 * (1 - creux) + 0.25 * ph[id]) + 0.16 * G[k] - 0.5 * pore - 0.15 * e;
+    D[k * 4] = 255 * (t * (1 - g) + 0.62 * g); D[k * 4 + 1] = 255 * (t * (1 - g) + 0.63 * g); D[k * 4 + 2] = 255 * (t * (1 - g) + 0.65 * g); D[k * 4 + 3] = 255;
+    O[k * 4 + 1] = 255 * min(1, 0.68 + 0.16 * creux + 0.14 * vif + 0.08 * po); O[k * 4 + 2] = 0; O[k * 4 + 3] = 255;
   }
   const orm = texture(O);
-  return { map: texture(D, true), roughnessMap: orm, normalMap: normales(H, 0.5) };
+  return { map: texture(D, true), roughnessMap: orm, normalMap: normales(H, 0.42) };
 }
