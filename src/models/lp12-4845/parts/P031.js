@@ -194,7 +194,8 @@ export function moteurC44(api) {
   blk.push(cyl(0.028, 0.12, 'black', { axis: 'x', seg: 18, pos: [0.16, -0.035, 0.2] }));
   // (bornes écartées du support moteur avant, plaque à x = 0,11 du repère moteur)
   for (const x of [0.15, 0.2]) stl.push(at(cyl(0.005, 0.02, 'copper', { axis: 'z', seg: 8 }), [x, -0.035, 0.232]));
-  const cableDem = S.cable([[0.2, -0.035, 0.24], [0.26, 0.0, 0.25], [0.34, -0.02, 0.2]], 0.008, { material: 'red' });
+  // (liaison courte du contacteur au moteur du démarreur, sur la deuxième borne ; la première reçoit le câble de P079)
+  const cableDem = S.cable([[0.2, -0.035, 0.243], [0.212, -0.04, 0.262], [0.222, -0.066, 0.264], [0.222, -0.086, 0.246]], 0.0055);
   // Jauge d'huile (tube, poignée jaune), anneaux de levage, reniflard, plaque signalétique.
   stl.push(tube([[0.545, -0.12, -0.165], [0.548, 0.15, -0.2], [0.55, 0.36, -0.235]], 0.005, 'steel', { seg: 24, radial: 8 }));
   yel.push(at(S.torus(0.014, 0.004, 'yellow', { axis: 'z' }), [0.55, 0.38, -0.235]));
@@ -204,8 +205,12 @@ export function moteurC44(api) {
     anneau.position.set(x, 0.45, z);
     yel.push(anneau);
   }
-  // (reniflard : son bout bas est libre, il s'ouvre à l'air sous le carter)
-  const reniflard = flexible(S, [[0.32, 0.535, 0.1], [0.315, 0.53, 0.15], [0.3, 0.45, 0.225], [0.27, 0.3, 0.235], [0.25, 0.1, 0.22], [0.25, 0.0, 0.21]], 0.009, { cle: 'P031 reniflard' });
+  // (reniflard : durite basse pression, enfilée sur l'embout du flanc du couvre-culasse et serrée par un collier à vis ; bout bas
+  //  coupé droit, ouvert à l'air sous le carter, à côté du démarreur)
+  const reniflard = flexible(S, [[0.32, 0.496, 0.128], [0.32, 0.496, 0.17], [0.314, 0.45, 0.228], [0.306, 0.3, 0.238], [0.307, 0.1, 0.228], [0.31, -0.05, 0.215], [0.31, -0.2, 0.206], [0.31, -0.25, 0.204]], 0.009, { cle: 'P031 reniflard' });
+  reniflard.remove(...reniflard.children.filter((c) => c.userData.isTubeEnds));
+  stl.push(at(lathe([[0, 0], [0.0135, 0], [0.0135, 0.007], [0.0085, 0.008], [0.0085, 0.022], [0, 0.022]], 'steel', { axis: 'z', seg: 20 }), [0.32, 0.496, 0.121]),
+    at(S.ring(0.0115, 0.0088, 0.009, 'zinc', { axis: 'z', seg: 20 }), [0.32, 0.496, 0.14]), at(S.nut(0.007, 0.012, 'zinc', { axis: 'x' }), [0.32, 0.5095, 0.14]));
   const plaque = at(S.nameplate(0.1, 0.045), [0.42, 0.5, -0.123]);
   plaque.rotation.y = Math.PI;
   // Bossages des supports avant (CAT 3054) sur les flancs du bloc.
@@ -307,7 +312,8 @@ export default function P031(api) {
     api.part('13', E(at(S.washer(I(1.25), I(0.41), I(0.1), 'zinc'), [x, YR + I(0.05), z])), [0, 0.12, 0]);
     api.part('22', E(S.bolt(I(0.75), I(4.5), 'zinc', { pos: [x, YR + I(0.1), z] })), [0, 0.25, 0]);
     // console du châssis (hors liste) de yb − 0,04 à yb − 0,052 ; rondelle Ø 4,25 po dessous, puis rondelle large, écrou.
-    api.part('21', E(at(S.washer(I(2.125), I(0.41), I(0.12), 'zinc'), [x, yb - 0.08 - I(0.06), z])), [0, -0.18, 0]);
+    // (posée sur la tôle du cadre, dont le dessus est à yb − 0,08)
+    api.part('21', E(at(S.washer(I(2.125), I(0.41), I(0.12), 'zinc'), [x, yb - 0.08 + I(0.062), z])), [0, -0.18, 0]);
     api.part('13', E(at(S.washer(I(1.25), I(0.41), I(0.1), 'zinc'), [x, yb - 0.08 - I(0.12) - I(0.05), z])), [0, -0.24, 0]);
     api.part('23', E(S.nut(I(1.125), I(0.7), 'zinc', { pos: [x, yb - 0.08 - I(0.22) - I(0.35), z] })), [0, -0.3, 0]);
   }
