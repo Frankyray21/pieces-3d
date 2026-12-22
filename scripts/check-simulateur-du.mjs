@@ -99,6 +99,9 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     verifier(bilingue(avis ?? {}) && ['fr', 'en'].every((l) => new RegExp(`\\b${p}\\)`).test(avis[l]) && avis[l].length < 150), `${id} : avertissement FR/EN avec la page ${p}`);
   }
   for (const p of PANNES) verifier(bilingue(p.cause) && bilingue(p.correctif) && p.faux.every(bilingue), `alarme ${p.n} : cause, fausses causes et correctif FR/EN`);
+  // lavage (p. 27) : l'autocollant « Ne pas nettoyer au jet sous pression » est dit en prenant la buse et dans l'aide, FR/EN
+  const lavage = fs.readFileSync(new URL('src/simulateur-du/lavage/textes.js', R), 'utf8');
+  for (const k of ['pourquoi', 'aideTexte']) verifier(new RegExp(`^  ${k}: \\['[^']*Ne pas nettoyer au jet sous pression[^']*p\\. 27[^']*',\\s*'[^']*pressurized jet[^']*p\\. 27`, 'm').test(lavage), `lavage, ${k} : endroits à ne pas nettoyer au jet (p. 27), FR/EN`);
   // travail après une alarme (p. 47 à 50) : circuit connu, boutons et messages FR/EN ; l'air et l'huile se purgent (p. 48)
   for (const p of PANNES) verifier(['eau', 'air', 'huile', 'electrique'].includes(p.circuit), `alarme ${p.n} : circuit « ${p.circuit} »`);
   verifier(PANNES.filter(Travail.aPurger).map((p) => p.n).join() === '4,15,16,23', `alarmes à purger : ${PANNES.filter(Travail.aPurger).map((p) => p.n).join(', ')}`);
