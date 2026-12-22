@@ -6,15 +6,15 @@ import * as THREE from 'three';
 
 const ECART = 2e-5; // plus petit déplacement qui compte (unités de la scène : bien moins d'un texel)
 const MARGE = 0.1; // glissement du centre de la carte avant de la refaire, en demi-largeur (suivreOmbre en garde 0,13 de trop)
-const MENUE = 1.7e-4; // m² : section d'une petite pièce (valeur non validée, à l'œil)
+const MENUE = 0.010, BAGUE = 0.031, MINCE = 0.007; // m (valeurs non validées, à l'œil : comparées à l'image avec toutes les ombres)
 
-/** Petite pièce du dedans (bille, cage de roulement, goupille, vis, rondelle) : son ombre, plus petite que le pas de la carte ou
- *  cachée sous elle, ne se voit pas, et ces pièces font la moitié des appels de la carte. Section : les deux petits côtés de sa boîte. */
+/** Petite pièce du dedans : moins d'un centimètre (vis, petit ressort, bille), ou bague mince d'un roulement (cage, chemin,
+ *  billes, rondelle). Son ombre tombe sur sa voisine, dans la même boîte, et ne se voit pas. */
 export function menue(o) {
   const g = o.geometry;
   if (!g.boundingBox) g.computeBoundingBox();
-  const { min: a, max: b } = g.boundingBox, x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
-  return (x * y * z) / Math.max(x, y, z) < MENUE;
+  const { min: a, max: b } = g.boundingBox, [p, m, l] = [b.x - a.x, b.y - a.y, b.z - a.z].sort((x, y) => x - y);
+  return l < MENUE || (p < MINCE && l < BAGUE && l - m < 0.002);
 }
 
 export function creerOmbre(scene, soleil) {

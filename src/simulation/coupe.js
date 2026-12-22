@@ -30,7 +30,7 @@ import { studioCatalogue, INTENSITE_STUDIO } from './studio.js';
 import { matiereEau, bandeEau, sectionsMilieu, debitVu } from './eau-forage.js';
 import { creerEauDort, creerPetitesFleches } from './eau-dort.js'; // (pompe arrêtée : l'eau reste, immobile)
 import { creerGoutte } from './eau-etapes.js'; // (chapitre 4 : « suis la goutte »)
-import { lancerProgrammes, prechauffer, programmesPrets } from './prechauffe.js';
+import { lancerProgrammes, prechauffer, preparerArrivees, programmesPrets } from './prechauffe.js';
 // coupe du trou, en modules (un par chantier) : roc, fond du trou, carotte, cassure, tranches, couronne, prise
 import { ECART_U, avanceReglage, SERRE, DEPART_U } from './coupe-coups.js'; // (écart, roulements)
 import { TUILE, alea, uvMetres, uvParoi, creerRoc } from './coupe-roc.js';
@@ -914,6 +914,9 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         // haut du carottier : raccord d'adaptation et raccord de verrouillage, où les verrous de la tête s'ouvrent
         const H = C.haut;
         const hautEch = H && enCoupe(H, [], creuxExt, 'haut', ALLONGE);
+        if (detruit) return;
+        // leurs programmes d'abord, sans arrêter l'image : la coupe continue avec les formes simples (comme pour la vue « Tête »)
+        await preparerArrivees(renderer, scene, camera, [[TI.g, tetes[0]], [TV.g, tetes[1]], [overshot, echOv], [carottier, hautEch], [couronne, basEch?.couronne], [alesoir, basEch?.alesoir], [TI.arrache, basEch?.fixes[0]], [TV.arrache, basEch?.fixes[1]]], () => habillerAides(B), () => detruit);
         if (detruit) return;
         [TI, TV].forEach((T, i) => {
           const mats = [];
@@ -2880,7 +2883,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const T_FONDU = 0.5; // s (valeur non validée)
   const fondu = { de: null, t: 0, fige: null };
   function commencerFondu() {
-    const l = vue.clientWidth, h = vue.clientHeight;
+    const l = vueL, h = vueH;
     if (!l || !h || !toileRendu.width || toileVide) return;
     if (voile.width !== l || voile.height !== h) { voile.width = l; voile.height = h; }
     const cx = voile.getContext('2d');
