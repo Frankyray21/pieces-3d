@@ -21,6 +21,7 @@ import { creerSons } from './sons.js';
 import { creerVoix } from './voix.js';
 import { installerEtiquettes } from './etiquettes.js';
 import { creerCoupe } from './coupe.js';
+import { creerRetour, nomVue, OPTION_VUE, optionsVue, ouvrirVue, toucheCoupe } from './coupe-commandes.js';
 import { QUIZ } from './quiz.js';
 import { installerCouches } from './couches.js';
 
@@ -72,6 +73,7 @@ const ICONES = {
   deplier: I('<path d="M6 9l6 6 6-6"/>'),
   capture: I('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   lien: I('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>'),
+  fait: I('<path d="M5 12.5l4.5 4.5L19 7.5"/>'),
   demo: I('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M10 8.5v5l4.5-2.5z" fill="currentColor" stroke="none"/><path d="M8 21h8"/>'),
   masquer: I('<path d="M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6 0 9.5 6 9.5 6a17 17 0 0 1-3 3.6M6.4 7.6A16.6 16.6 0 0 0 2.5 12s3.5 6 9.5 6a9.6 9.6 0 0 0 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/>'),
   afficher: I('<path d="M2.5 12S6 6 12 6s9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="3"/>'),
@@ -80,7 +82,8 @@ const ICONES = {
 
 const RACCOURCIS = [
   ['Espace', 'Lecture ou pause'],
-  ['← →', 'Étape précédente ou suivante'],
+  ['← →', 'Étape précédente ou suivante (aussi avec une télécommande)'],
+  ['P', 'Pas à pas'],
   ['1 à 9', 'Vues'],
   ['W A S D', 'Se déplacer (Z Q S D sur clavier français)'],
   ['R / V', 'Monter / descendre'],
@@ -93,6 +96,25 @@ const RACCOURCIS = [
   ['M', 'Son'],
   ['?', 'Aide'],
   ['Échap', 'Fermer un panneau'],
+];
+// aide « ? » quand la coupe agrandie cache la foreuse : ses gestes et ses touches à elle
+const GESTES_COUPE = (tactile) => [
+  ['Tourner', tactile ? 'Glisser un doigt' : 'Glisser : on fait le tour complet'],
+  ['Zoomer', tactile ? 'Pincer avec deux doigts' : 'Molette, vers l\'endroit pointé'],
+  ['Déplacer', tactile ? 'Glisser avec deux doigts' : 'Glisser avec le clic droit'],
+  ['Ouvrir', `${tactile ? 'Deux touchers' : 'Double-clic'} sur une pièce de la head (tête)`],
+  ['Revenir', 'Bouton « Vue de départ »'],
+];
+const RACCOURCIS_COUPE = [
+  ['Espace', 'Lecture ou pause'],
+  ['← →', 'Étape précédente ou suivante (aussi avec une télécommande)'],
+  ['P', 'Pas à pas : arrêt à la fin de chaque étape'],
+  ['1 à 5', 'Face, Dos, Dessus, Dessous, Bout'],
+  ['0', 'Vue de départ'],
+  ['W A S D', 'Avancer, reculer, aller de côté'],
+  ['+ −', 'Zoom'],
+  ['Échap', 'Réduire la coupe'],
+  ['C', 'Fermer la coupe'],
 ];
 
 /** Ouvre la simulation d'une machine dans `app`. Rend tout de suite { fermer() } ; le chargement se poursuit en arrière-plan.
@@ -228,6 +250,7 @@ function monter(app, id, options, relancer) {
     <div class="sm-aide" id="aide" role="dialog" aria-modal="true" aria-labelledby="aideTitre" hidden>
       <div class="sm-aide-carte">
         <h2 id="aideTitre">Regarder la machine</h2>
+        <div class="sm-aide-machine">
         <ul class="sm-gestes">
           <li><b>${tactile ? 'Tourner' : 'Regarder'}</b><span>${tactile ? 'Glisser un doigt' : 'Glisser avec le clic gauche : on tourne sur place. Molette enfoncée : tourner autour d\'un point'}</span></li>
           <li><b>Zoomer</b><span>${tactile ? 'Pincer avec deux doigts' : 'Molette de la souris, vers l\'endroit pointé ; elle continue d\'avancer tout près'}</span></li>
@@ -236,6 +259,12 @@ function monter(app, id, options, relancer) {
         </ul>
         <h3>Raccourcis clavier</h3>
         <dl class="sm-touches">${RACCOURCIS.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
+        </div>
+        <div class="sm-aide-coupe">
+          <ul class="sm-gestes">${GESTES_COUPE(tactile).map(([g, t]) => `<li><b>${g}</b><span>${esc(t)}</span></li>`).join('')}</ul>
+          <h3>Raccourcis clavier</h3>
+          <dl class="sm-touches">${RACCOURCIS_COUPE.map(([k, t]) => `<div><dt><kbd>${esc(k)}</kbd></dt><dd>${esc(t)}</dd></div>`).join('')}</dl>
+        </div>
         <button type="button" class="sm-btn primaire" data-fermer>Compris</button>
       </div>
     </div>
@@ -261,14 +290,18 @@ function monter(app, id, options, relancer) {
   const $$ = (s) => app.querySelectorAll(s);
   const qualite = appareil();
   const retirerCouches = installerCouches(app.querySelector('.sm-sim')); // jeu, défi sécurité, interface tactile
+  const defaire = []; // écouteurs et minuteries à retirer à la fermeture
+  const ecouter = (cible, type, f, o) => { cible.addEventListener(type, f, o); defaire.push(() => cible.removeEventListener(type, f, o)); };
+  // (écouté avant scene.js, qui prend W A S D pour la grande vue)
+  const sousPanneau = () => ['#aide', '#panReglages', '#quizCarte'].some((q) => !$(q).hidden);
+  ecouter(window, 'keydown', (ev) => { if (!sousPanneau() && toucheCoupe(coupe, ev)) { ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
   const sc = creerScene($('#vue'), qualite);
   const sons = creerSons();
   const voix = creerVoix();
   let ferme = false;
-  const defaire = []; // écouteurs et minuteries à retirer à la fermeture
-  const ecouter = (cible, type, f, o) => { cible.addEventListener(type, f, o); defaire.push(() => cible.removeEventListener(type, f, o)); };
   let etiquettes = null; // étiquettes 3D des organes (etiquettes.js), détruites à la fermeture
   let coupe = null; // coupe du trou (coupe.js), foreuses au diamant
+  let retour = null, camLien = null; // bouton « Précédent » (coupe-commandes.js) ; angle de vue demandé par l'adresse
   // Événements pour les couches ajoutées par-dessus l'écran (jeu.js : points, badges, défi sécurité ; tactile.js) :
   // « sim:pret », « sim:etape », « sim:quiz », « sim:vue », « sim:coupe », « sim:fermer », émis sur la racine .sm-sim.
   const emettre = (nom, detail = {}) => app.querySelector('.sm-sim')?.dispatchEvent(new CustomEvent(`sim:${nom}`, { detail }));
@@ -444,7 +477,8 @@ function monter(app, id, options, relancer) {
     enAttente = false; majLecture();
   };
   $('#lecture').addEventListener('click', basculerLecture);
-  $('#pasapas').addEventListener('click', () => { pasAPas = !pasAPas; if (!pasAPas && enAttente) { pause = false; enAttente = false; } majLecture(); });
+  const basculerPas = () => { pasAPas = !pasAPas; if (!pasAPas && enAttente) { pause = false; enAttente = false; } majLecture(); };
+  $('#pasapas').addEventListener('click', basculerPas);
   $('#repeter').addEventListener('click', () => { repete = repete === null ? m.etape : null; majLecture(); });
 
   const accels = INFO.accel;
@@ -499,6 +533,9 @@ function monter(app, id, options, relancer) {
   function ouvrirAide(on = aide.hidden) {
     if (on !== aide.hidden) return;
     if (on) { ouvrirReglages(false); retourFocus = document.activeElement; }
+    const deCoupe = !!coupe?.ouvert && coupe.grande;
+    aide.classList.toggle('de-coupe', deCoupe);
+    $('#aideTitre').textContent = deCoupe ? 'Regarder le trou' : 'Regarder la machine';
     aide.hidden = !on;
     isoler(on);
     if (on) aide.querySelector('[data-fermer]').focus(); else { ecrire(CLE_AIDE, '1'); retourFocus?.focus?.(); }
@@ -633,6 +670,7 @@ function monter(app, id, options, relancer) {
 
   let etapeAff = -1;
   function direEtape() {
+    if (coupeJoue()) return; // (la voix suit la coupe : direIdee)
     const E = m.etapes[m.etape];
     voix.dire(`${E.titre}. ${E.texte}`);
   }
@@ -649,6 +687,15 @@ function monter(app, id, options, relancer) {
     });
     $('#annonce').textContent = `Étape ${etapeAff + 1} sur ${N} : ${E.titre}`;
     direEtape();
+  }
+  // Séquence de la coupe, voix en marche : elle lit la phrase affichée sur la vue.
+  let ideeDite = '';
+  function direIdee() {
+    const e = voix.actif && coupeJoue() ? coupe.panneau.querySelector('.sm-aides-idee') : null;
+    const t = e && !e.hidden ? [...e.children].map((x) => x.textContent).filter(Boolean).join('. ') : '';
+    if (t === ideeDite) return;
+    ideeDite = t;
+    if (t) voix.dire(t);
   }
   // Ligne « en ce moment » : sous-étape en cours d'une longue manœuvre (machine.phase(), facultatif).
   let phaseAff = null;
@@ -729,8 +776,9 @@ function monter(app, id, options, relancer) {
     // dans une carte (quiz, réglages), Espace actionne le bouton en focus : la lecture ne repart pas derrière
     if (k === ' ' && t?.closest?.('[role="dialog"] button')) return;
     if (k === ' ' || k === 'Spacebar') { fait(); basculerLecture(); }
-    else if (k === 'ArrowLeft') { fait(); precedente(); }
-    else if (k === 'ArrowRight') { fait(); suivante(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp') { fait(); precedente(); } // (Page précédente, Page suivante : télécommande de présentation)
+    else if (k === 'ArrowRight' || k === 'PageDown') { fait(); suivante(); }
+    else if (k === 'p' || k === 'P') { fait(); if (coupe?.ouvert && coupe.enSequence) coupe.pasAPas(); else if (reprise) basculerPas(); }
     else if (/^[1-9]$/.test(k)) { if (cles[Number(k) - 1]) { fait(); vue(cles[Number(k) - 1]); } }
     else if (k === 't' || k === 'T') { if (!bSuivre.hidden) { fait(); bSuivre.click(); } }
     else if (k === 'e' || k === 'E') { const b = $('#etiquettes'); if (b && !b.hidden) { fait(); b.click(); } }
@@ -748,29 +796,33 @@ function monter(app, id, options, relancer) {
   const oreille = { position: sc.camera.position, machine: null };
   sc.surImage((dt, t) => {
     const avant = m.etape;
-    if (!pause) m.avancer(dt, accel);
+    // coupe agrandie qui joue la séquence : la foreuse, cachée derrière, attend (ni quiz, ni voix, ni bruit de ses étapes)
+    const arret = pause || coupeSeule();
+    if (!arret) m.avancer(dt, accel);
     if (m.etape !== avant) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
       if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
       if (pasAPas) { pause = true; enAttente = true; majLecture(); }
-      if (quizOn && !demo && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
+      if (quizOn && !demo && !coupeJoue() && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
       if (demo) etapeDemo();
       emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
     }
     // Séquence de la coupe : le manomètre d'eau de la console suit son cadran (même pression, image précédente)
     m.eauImposee?.(coupe?.ouvert && coupe.enSequence ? coupe.eau : null);
     m.poser(t);
-    if (!pause) m.effets(dt, fx);
+    if (!arret) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
+    if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { coupe.saisir(); coupe.explorer(camLien); camLien = null; } // (vue prête)
     if (demo) { demoT += dt; if (demoT > 9) { demoT = 0; vueDemoSuivante(); } }
-    fx.maj(pause ? 0 : dt, 0);
+    fx.maj(arret ? 0 : dt, 0);
     fx.echelle(sc.renderer.domElement.height / (2 * Math.tan((sc.camera.fov * Math.PI) / 360)));
-    sons.maj(pause ? silence : m.son(), dt, oreille);
-    sc.trembler(pause ? 0 : m.tremblement());
+    sons.maj(arret ? silence : m.son(), dt, oreille);
+    sc.trembler(arret ? 0 : m.tremblement());
     if (m.etape !== etapeAff) majEtape();
     majPhase();
     majConsigne();
     majParole();
+    direIdee();
     const p = reprise && m.progression ? m.progression() : 0;
     boutonsEtape[etapeAff]?.querySelector('b').style.setProperty('transform', `scaleX(${p.toFixed(3)})`);
     $('#etJauge').style.transform = `scaleX(${p.toFixed(3)})`;
@@ -850,27 +902,28 @@ function monter(app, id, options, relancer) {
 
   // ---------------------------------------------------------------- lien vers l'étape en cours
 
-  $('#lien').addEventListener('click', async () => {
-    const opts = [...options.filter((o) => !/^(etape\d+|demo|sequence|chap\d+)$/.test(o)), `etape${m.etape + 1}`];
-    if (coupe?.ouvert && !opts.includes('coupe')) opts.push('coupe');
-    if (coupe?.ouvert && coupe.grande && !opts.includes('grande')) opts.push('grande');
-    if (coupe?.ouvert && coupe.vueTete && !coupe.enSequence && !opts.includes('tete')) opts.push('tete');
-    // vue « Couronne » : l'état du moment remplace celui du lien d'origine
-    for (const o of ['couronne', 'ouverte', 'face', 'sanscarotte', 'aveccarotte']) { const i = opts.indexOf(o); if (i >= 0) opts.splice(i, 1); }
-    if (coupe?.ouvert && coupe.vueCouronne) opts.push('couronne', ...(coupe.couronneOuverte ? ['ouverte'] : coupe.couronneDeFace ? ['face'] : []));
-    if (coupe?.ouvert && !coupe.avecCarotte && !coupe.vueCouronne) opts.push('sanscarotte'); // (la vue « Couronne » l'enlève d'elle-même)
-    if (coupe?.ouvert && coupe.avecCarotte && coupe.vueCouronne) opts.push('aveccarotte');
-    if (coupe?.ouvert && coupe.enSequence) opts.push(coupe.chapitreEnCours > 1 ? `chap${coupe.chapitreEnCours}` : 'sequence');
+  /** Lien qui rouvre exactement la vue montrée : { url, quoi }. (Coupe agrandie en séquence : l'étape de la foreuse, cachée,
+   *  n'y est pas.) */
+  function lienVue() {
+    const opts = options.filter((o) => !OPTION_VUE.test(o) && !/^(etape\d+|demo)$/.test(o));
+    if (!coupeSeule()) opts.push(`etape${m.etape + 1}`);
+    opts.push(...optionsVue(coupe));
     if (m.fond && profDepart !== PROF_DEFAUT && !opts.some((o) => /^prof\d+$/.test(o))) opts.push(`prof${profDepart}`);
     const url = new URL(location.href);
     url.hash = [id, ...opts].join('+');
+    return { url: url.href, quoi: nomVue(coupe) || `étape ${m.etape + 1} (${m.etapes[m.etape].titre})` };
+  }
+  /** Copie le lien et le dit dans l'élément n (presse-papiers refusé : le lien, prêt à copier). */
+  async function copierLien(n) {
+    const { url, quoi } = lienVue();
     let ok = false;
-    try { await navigator.clipboard.writeText(url.href); ok = true; } catch { /* presse-papiers refusé */ }
-    const n = $('#lienNote');
+    try { await navigator.clipboard.writeText(url); ok = true; } catch { /* presse-papiers refusé */ }
+    n.innerHTML = ok ? `Lien copié : ${esc(quoi)}` : `Copiez ce lien : <input readonly aria-label="Lien" value="${esc(url)}">`;
     n.hidden = false;
-    n.innerHTML = ok ? `Lien copié : il ouvre l'étape ${m.etape + 1} (${esc(m.etapes[m.etape].titre)}).` : `Copiez ce lien : <input readonly value="${esc(url.href)}">`;
     n.querySelector('input')?.select();
-  });
+    return ok;
+  }
+  $('#lien').addEventListener('click', () => copierLien($('#lienNote')));
 
   // ---------------------------------------------------------------- mode démo : le cycle tourne seul, caméra qui change de vue
 
@@ -906,7 +959,7 @@ function monter(app, id, options, relancer) {
 
   // coupe du trou (foreuses au diamant) : bouton « Coupe du trou », touche C, ou adresse …#stm-1500+coupe (+grande :
   // agrandie, +tete : vue de la tête du tube intérieur, +sequence : tout le cycle chapitre par chapitre, +chap5 : à partir
-  // du chapitre 5)
+  // du chapitre 5, +pasapas ; +couronne, +pieces, +hachure, +cam… : coupe-commandes.js)
   if (m.fond) {
     // remontée le long des tiges jusqu'au collet : la vue principale montre la place de travail au collet et la coupe
     // se ferme pour la laisser voir ; au départ d'une descente, la vue principale va aussi au collet
@@ -921,7 +974,7 @@ function monter(app, id, options, relancer) {
     });
     const bCoupe = $('#coupe');
     bCoupe.hidden = false;
-    const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); majLecture(); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); };
+    const majCoupe = (on) => { coupe.ouvrir(on); bCoupe.setAttribute('aria-pressed', String(on)); sim.classList.toggle('avec-coupe', on); majLecture(); if (on && etroit() && !mes.classList.contains('replie')) deplierEtape(false); emettre('coupe', { ouvert: on }); retour?.suivre(); };
     // Réglages : profondeur du trou au départ (recharge la simulation)
     $('#profLigne').hidden = false;
     $$('[data-prof]').forEach((b) => {
@@ -945,14 +998,32 @@ function monter(app, id, options, relancer) {
     const hCycle = () => sim.style.setProperty('--h-cycle', `${elCmd.offsetHeight}px`);
     if (typeof ResizeObserver !== 'undefined') { const roCycle = new ResizeObserver(hCycle); roCycle.observe(elCmd); defaire.push(() => roCycle.disconnect()); }
     hCycle();
-    const oChap = options.map((o) => /^chap(\d+)$/.exec(o)).find(Boolean);
-    const oSeq = options.includes('sequence') || !!oChap;
-    if (options.includes('coupe') || options.includes('tete') || options.includes('couronne') || oSeq) majCoupe(true);
-    if (options.includes('grande')) coupe.agrandir(true);
-    if (options.includes('tete') && !oSeq) coupe.tete(true);
-    if (oSeq) coupe.sequence(true, oChap ? Number(oChap[1]) - 1 : 0);
-    if (options.includes('couronne') && !oSeq) { coupe.couronne(true); if (options.includes('ouverte') || options.includes('face')) coupe.cadrerCouronne(options.includes('face') ? 'face' : 'ouverte'); }
-    if (options.includes('sanscarotte') || options.includes('aveccarotte')) coupe.carotte(options.includes('aveccarotte'));
+    camLien = ouvrirVue(coupe, options, () => majCoupe(true));
+    // revenu sur cette page (Précédent, Suivant, changement de qualité) : la coupe comme on l'avait laissée
+    if (!coupe.ouvert && history.state?.coupe) { majCoupe(true); if (history.state.coupe > 1) coupe.agrandir(true); }
+    retour = creerRetour({
+      niveau: () => (coupe.ouvert ? (coupe.grande ? 2 : 1) : 0),
+      poser: (n) => { if (n && coupe.grande !== (n > 1)) coupe.agrandir(n > 1); if (coupe.ouvert !== (n > 0)) majCoupe(n > 0); }, // (fermée agrandie, elle se rouvre agrandie)
+    });
+    defaire.push(() => retour.detruire());
+    retour.suivre();
+    coupe.panneau.addEventListener('agrandie', () => { retour.suivre(); majLecture(); });
+    // « Copier le lien » : le bouton répond « Lien copié » ; presse-papiers refusé : le lien, sur la vue, prêt à copier
+    const avis = coupe.panneau.querySelector('.sm-coupe-avis');
+    let tAvis = 0;
+    avis.addEventListener('pointerdown', (ev) => ev.stopPropagation()); // (le lien se sélectionne : pas un geste de la vue)
+    const bLiens = [...coupe.panneau.querySelectorAll('[data-lien]')], mots = bLiens.map((b) => b.innerHTML); // (en-tête ; séquence : dans sa barre)
+    const rendre = () => { avis.hidden = true; bLiens.forEach((b, i) => { b.classList.remove('copie'); b.innerHTML = mots[i]; }); };
+    bLiens.forEach((b) => b.addEventListener('click', async () => {
+      const ok = await copierLien(avis);
+      clearTimeout(tAvis); rendre();
+      if (ok) {
+        $('#annonce').textContent = avis.textContent;
+        bLiens.forEach((x) => { x.classList.add('copie'); x.innerHTML = `${ICONES.fait}${x.querySelector('span') ? '<span>Lien copié</span>' : ''}`; });
+      } else { avis.hidden = false; avis.querySelector('input').select(); }
+      tAvis = setTimeout(rendre, ok ? 2600 : 20000);
+    }));
+    defaire.push(() => clearTimeout(tAvis));
     majDefile();
   }
   // adresse …#stm-1500+etape3 : ouvre directement l'étape 3 ; …+demo : lance le mode démo
