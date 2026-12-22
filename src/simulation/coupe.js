@@ -2737,7 +2737,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     reperesBit.maj({ pres: vueT ? 0 : bitVue, face: lisse(kFace), pleine: bitPleine, carotte: !sansCarotte && k == null, coupe: fore && (f.rpm || 0) > 30, x: carottier.position.x });
     FORCE_HACHURES.value = transparence ? 0 : 1;
     if (vueT) { TT.transparence(transparence); TT.sansCarotte(sansCarotte); } else verre.maj(transparence && !bitNette);
-    majAides(sq, f, { tP: sq?.E ? sq.u * T_ENSEMBLES : tP, uD, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05, dort: eauDort.visible && uDort.uOpacite.value > 0.3 }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
+    majAides(sq, f, { tP, uD, clac: eclatee ? sortie.clac : -1, k, passe, fore, debit, dt, dtReel, vueT, eclatee: e > 0.5, nomme: null, direct, cle: cleEtape, x: xVueC, prof, pr, bleue: bleue && visEau > 0.05, dort: eauDort.visible && uDort.uOpacite.value > 0.3 }); // aides visuelles (coupe-pedago.js ; après les tranches de la tête)
     // contours des sections du bas (recalculés si la pièce a tourné) : en Transparent, sans eau (bleue ou qui dort), rien ne les montre ; ils
     // ne servent plus qu'à placer des noms : quatre fois par seconde suffisent
     if (!vueT && (!transparence || eauBleue.visible || eauDort.visible || couronneOn || now - tContours > 0.25)) { contours.maj(renderer); tContours = transparence ? now : 0; }
@@ -3076,7 +3076,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const ecranAides = new THREE.Vector2();
   let rAides = null; // (résultat de TT.maj, à cette image)
   /** Aides visuelles à cette image : le chapitre (ou l'étape en direct), l'état du cycle, la place des ensembles (m, repère du trou). */
-  function majAides(sq, f, { cle, direct, x, prof, pr, tP, uD, ...o }) {
+  function majAides(sq, f, { cle, direct, x, prof, pr, tP: tVue, uD, ...o }) {
+    const tP = sq?.E ? sq.u * T_ENSEMBLES : tVue; // (chapitre 1 : depuis son début)
     const c = sq?.c, vue = o.eclatee || o.vueT ? null : c ? (c.vue === 'tete' ? 'ecart' : c.vue === 'suivi' ? c.objet : c.vue) : descente ? null : 'fond';
     const i = sq ? seq.i : cle == null ? direct?.i : null, u = sq?.u ?? 0, C = i == null ? null : CHAPITRES[i];
     // moment dans l'unité du chapitre (COUPS, coupe-coups.js) ; en direct : la leçon de la tête, ou la reprise du forage
