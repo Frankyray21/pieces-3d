@@ -24,7 +24,7 @@ function detacher(racine, plein, f) {
   return l;
 }
 
-const trousse = (kit) => (api, { ensemble: e = false, seul = false, cloison = true } = {}) => {
+const trousse = (kit) => (api, { ensemble: e = false, seul = false, cloison = true, sans } = {}) => {
   const vu = {};
   if (!seul) {
     for (const [, f, pos, r, op] of PLACES) if (AUTOUR[kit].includes(f)) {
@@ -38,7 +38,7 @@ const trousse = (kit) => (api, { ensemble: e = false, seul = false, cloison = tr
   if (cloison && kit === 'P088') api.add(cloisonContexte(e));
   if (cloison && kit === 'P090') { api.add(jointsContexte(e)); if (!seul) api.add(cloisonContexte(e)); }
   const d = ECART[kit];
-  poserTrousse(kit, (ref, o, i) => api.part(ref, o, d.map((v) => v * (0.5 + 0.12 * (+ref % 9) + 0.05 * i)), { noLabel: i > 0 }), e);
+  poserTrousse(kit, (ref, o, i) => api.part(ref, o, d.map((v) => v * (0.5 + 0.12 * (+ref % 9) + 0.05 * i)), { noLabel: i > 0 }), e, sans);
   return { view: { dir: VUE[kit] } };
 };
 export const [P054, P058, P060, P064, P084, P088, P090] = ['P054', 'P058', 'P060', 'P064', 'P084', 'P088', 'P090'].map(trousse);

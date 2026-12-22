@@ -39,7 +39,7 @@ export function raccordsDe(kit, P, e = false) {
     const biais = [-Math.SQRT1_2, Math.SQRT1_2, 0];
     add('3', tournant(t('P130.G9'), [biais, nZ], 6, e), 'teAv1', 'teAv1b'); add('3', tournant(t('P130.G10'), [biais, nZ], 6, e), 'teAv2', 'teAv2b');
     add('2', tournant(t('P126.T'), [nX], 6, e), 'coudeT');
-    ['PA', 'PB', 'T'].forEach((n, i) => add('4', union([[-0.848, 1.15, -0.345], [-0.76, 1.15, -0.345], [-0.804, 1.15, -0.395]][i], [nY, Y], 6, e), `u${n}`, `h${n}`));
+    ['PA', 'PB', 'T'].forEach((n, i) => add('4', union([[-0.848, 1.15, -0.47], [-0.76, 1.15, -0.47], [-0.804, 1.15, -0.52]][i], [nY, Y], 6, e), `u${n}`, `h${n}`));
   } else if (kit === 'P084') {
     [0, 1, 2, 3].forEach((i) => add('1', union([-0.93, 1.52, -0.54 + i * 0.037], [nY, Y], 6, e), `u${i + 1}`, `h${i + 1}`));
     add('3', union([-0.44, 1.19, -0.35], [Y, nY, nX], 6, e), 'b1h', 'b1b', 'b1e'); add('3', union([-0.40, 1.13, -0.31], [Y, nY, nX], 6, e), 'b2h', 'b2b', 'b2e');
@@ -100,7 +100,7 @@ L('P054', '5', 'P150.2AT', 'P130.G1', 6, 42, [[-0.80, 1.42, -0.37], [-0.76, 1.30
 L('P054', '5', 'P130.D1', 'P148.2A', 6, 42, [[-0.66, 1.47, 0.36], [-0.745, 1.42, 0.40]]); L('P054', '5', 'P130.D2', 'P148.2B', 6, 42, [[-0.64, 1.42, 0.375], [-0.71, 1.36, 0.42], [-0.71, 1.5, 0.43]]);
 L('P054', '6', 'P130.D5', 'P148.3A', 6, 43, [[-0.70, 1.425, 0.36], [-0.79, 1.45, 0.45], [-0.80, 1.62, 0.52]]); L('P054', '6', 'P130.D6', 'P148.3B', 6, 43, [[-0.68, 1.39, 0.35], [-0.76, 1.40, 0.46], [-0.77, 1.58, 0.545]]);
 // sélecteur, côté centreur : derrière le mât jusqu'aux raccords rapides des unions PA et PB
-L('P054', '6', 'P152.SA', 'P162.femelle1', 6, 43, [[-0.66, 1.05, 0.68], [-0.75, 1.19, 0.57], [-0.79, 1.255, 0.40], [-0.80, 1.32, 0.1], [-0.82, 1.385, -0.17], [-0.845, 1.395, -0.285], [-0.848, 1.35, -0.34]]); L('P054', '6', 'P152.SB', 'P162.male2', 6, 43, [[-0.67, 1.00, 0.70], [-0.755, 1.155, 0.58], [-0.79, 1.23, 0.41], [-0.79, 1.295, 0.1], [-0.785, 1.36, -0.17], [-0.77, 1.38, -0.285], [-0.765, 1.345, -0.34]]);
+L('P054', '6', 'P152.SA', 'P162.femelle1', 6, 43, [[-0.66, 1.05, 0.68], [-0.75, 1.19, 0.57], [-0.79, 1.255, 0.40], [-0.80, 1.32, 0.1], [-0.82, 1.385, -0.17], [-0.848, 1.40, -0.38], [-0.848, 1.36, -0.455]]); L('P054', '6', 'P152.SB', 'P162.male2', 6, 43, [[-0.67, 1.00, 0.70], [-0.755, 1.155, 0.58], [-0.79, 1.23, 0.41], [-0.79, 1.295, 0.1], [-0.785, 1.36, -0.17], [-0.765, 1.385, -0.38], [-0.76, 1.35, -0.455]]);
 // --- P058 : boucle vers la tête
 const ZB = { 1: 0.6175, 2: 0.5815, 5: 0.546, 6: 0.517, 3: 0.4865, 4: 0.45 };
 const boucle = (n, dx = 0) => { const z = ZB[n]; return [[-0.4625, 1.95, z], [-0.4625, 2.259, z], [-0.4615, 2.695, z], [-0.449, 2.80, z], [-0.427, 2.93, z], [-0.389, 3.0205, z], [-0.297, 3.0585, z], [-0.15, 3.07, z], [0.02, 3.03, z], [0.16 + dx, 2.92, z], [0.23 + dx, 2.78, z], [0.235 + dx, 2.64, z], [0.17 + dx, 2.50, z]]; }, tenu = (n) => ({ rappel: 0.05, courbe: 5.6, colliers: [[-0.4625, 2.259, ZB[n]], [-0.4625, 2.695, ZB[n]], [-0.297, 3.0585, ZB[n]]] });
@@ -134,8 +134,8 @@ for (const n of ['fond', 'tige']) { L('P064', '8', `${n}Ar`, `P092.calesAr${n}`,
 L('P064', '14', 'P042.VA1T', 'P130.G8', 6, 14.75, [[-0.665, 0.98, -0.385], [-0.635, 0.90, -0.385]]); L('P064', '15', 'P042.VA2T', 'P130.G7', 6, 12, [[-0.632, 0.985, -0.35], [-0.624, 0.93, -0.35]]);
 // verrou : du bloc P126 par la droite et sous le vérin de mors
 L('P064', '9', 'P126.CLP', 'P092.verrouFond', 6, 57, [[-0.85, 0.06, 0.29], [-0.81, 0.055, 0.40], [-0.62, 0.04, 0.42], [-0.42, 0.01, 0.43], [-0.2, -0.08, 0.43], [0, -0.115, 0.41], [0.2, -0.09, 0.33], [0.23, -0.06, 0.23]]); L('P064', '9', 'P126.CLR', 'P092.verrouTige', 6, 57, [[-0.87, 0.03, 0.30], [-0.81, 0.025, 0.415], [-0.62, 0.01, 0.42], [-0.42, -0.02, 0.42], [-0.2, -0.10, 0.40], [0, -0.095, 0.38], [0.22, -0.05, 0.31], [0.235, 0.01, 0.23]]);
-L('P064', '12', 'P126.PA', 'uPA', 6, 72, [[-0.95, 0.18, -0.24], [-0.93, 0.60, -0.33], [-0.855, 1.0, -0.345]]); L('P064', '12', 'P126.PB', 'uPB', 6, 72, [[-0.90, 0.14, -0.25], [-0.87, 0.60, -0.34], [-0.77, 1.0, -0.345]]);
-L('P064', '24', 'coudeT', 'uT', 6, 180, [[-0.99, 0.0, 0.12], [-1.05, 0.07, 0.07], [-1.03, 0.18, -0.10], [-0.96, 0.60, -0.38], [-0.82, 1.0, -0.40]]);
+L('P064', '12', 'P126.PA', 'uPA', 6, 72, [[-0.95, 0.18, -0.24], [-0.93, 0.60, -0.45], [-0.855, 1.0, -0.47]]); L('P064', '12', 'P126.PB', 'uPB', 6, 72, [[-0.90, 0.14, -0.25], [-0.87, 0.60, -0.45], [-0.77, 1.0, -0.47]]);
+L('P064', '24', 'coudeT', 'uT', 6, 180, [[-0.99, 0.0, 0.12], [-1.05, 0.07, 0.07], [-1.03, 0.18, -0.10], [-0.96, 0.60, -0.50], [-0.82, 1.0, -0.52]]);
 // --- P084 : bras à tiges
 L('P084', '4', 'u4', 'P070.valve1', 6, 62, [[-0.86, 1.32, -0.40], [-0.72, 1.24, -0.33], [-0.52, 1.38, -0.30], [-0.485, 1.55, -0.34]]); L('P084', '4', 'u3', 'P070.valve2', 6, 62, [[-0.86, 1.28, -0.42], [-0.72, 1.20, -0.35], [-0.50, 1.30, -0.27], [-0.48, 1.50, -0.30]]);
 L('P084', '12', 'u2', 'b1e', 6, 69, [[-0.86, 1.18, -0.42], [-0.70, 1.10, -0.35]]); L('P084', '12', 'u1', 'b2e2', 6, 69, [[-0.86, 1.10, -0.44], [-0.72, 0.98, -0.36], [-0.50, 0.98, -0.30]]);
@@ -155,7 +155,7 @@ FA.forEach(([ref, b, po], i) => {
     if (i < 5) { const k = [4, 3, 1, 0, 2][i], zb = [0.60, 0.555, 0.485, 0.445, 0.522][i]; v.push([-0.68, 1.345 - k * 0.031, 0.335], [-0.49, 1.365 - k * 0.031, zb - 0.03]); }
     else if (n > 7) v.push([x, 1.45, z], [-0.73, 1.19, 0.33], [-0.60 - (n - 8) * 0.036, 1.13, 0.365]);
     else v.push([x - 0.01, 1.50, 0.47], [-0.80, 1.32, 0.60], [-0.57, 1.18 - n * 0.05, 0.70]);
-  } else if (b === 'hT') v.push([-0.85, 2.0, -0.385], [-0.852, 1.85, -0.385], [-0.82, 1.35, -0.395]);
+  } else if (b === 'hT') v.push([-0.85, 2.0, -0.43], [-0.852, 1.85, -0.46], [-0.82, 1.35, -0.52]);
   else if (b[0] === 'h') { const j = i - 19, z = -0.54 + j * 0.037, x = -0.876 - (j % 2) * 0.022, xh = -0.93, z1 = -0.432 + (j >> 1) * 0.023; v.push([x, 2.03, z1 + 0.004], [x, 1.92, z1], [xh, 1.70, z]); }
   else if (b.startsWith('P150')) { const j = i - 15, z = [-0.493, -0.468, -0.592, -0.567][j], x = -0.826 + (j % 2) * 0.023, z1 = -0.433 + (j >> 1) * 0.023; v.push([x, 2.03, z1 + 0.01], [x, 1.93, z1], [-0.868, 1.70, z], [-0.868, 1.56, z], [-0.81, 1.45, z]); }
   else if (b.startsWith('P042')) { const j = i - 5, x = -0.824 + (j % 2) * 0.024, z = -0.311 + (j >> 1) * 0.024; v.push([x, 2.08, z + 0.004], [x, 1.85, z], [x, 1.48, z], [b.endsWith('1') ? -0.675 : -0.638, 1.24, b[5] === 'V' ? -0.275 : -0.236]); }
@@ -230,7 +230,7 @@ export const PRISES = lu(DATA.prises);
 const vus = new Map();
 /** Toutes les prises : feuilles, raccords des trousses, cloison. */
 export const toutes = () => { if (!vus.size) { const t = { ...PRISES, ...prisesCloison(), ...priseLibre() }; for (const k of ['P058', 'P060', 'P064', 'P084']) Object.assign(t, raccordsDe(k, t, true).q); vus.set(0, t); } return vus.get(0); };
-const NUS = /^(P132|P162|P130\.verin|P164)/; // orifices nus : l'adaptateur vient avec le boyau
+export const NUS = /^(P132|P162|P130\.verin|P164)/; // orifices nus : l'adaptateur vient avec le boyau
 /** Raccords des deux bouts et trajet d'un boyau ; calculer : refait la corde au lieu de lire les points. */
 export function boyau(l, t = toutes(), { e = false, calculer = false } = {}) {
   const r = RB[l.t], [A, B] = [t[l.a], t[l.b]]; if (!A || !B) throw new Error(`Prise inconnue : ${A ? l.b : l.a}`);
@@ -244,9 +244,9 @@ export function boyau(l, t = toutes(), { e = false, calculer = false } = {}) {
 }
 /** Axe d'un boyau, tiré des données (contacts.mjs). */
 export const axe = (l, t = toutes()) => { const P = DATA.points[l.id], p = [t[l.a].p.clone()]; for (let i = 0; i < P.length; i += 3) p.push(new THREE.Vector3(P[i], P[i + 1], P[i + 2])); p.push(t[l.b].p.clone()); return { p }; };
-/** Trousse posée : raccords puis boyaux. rendre(repère, objet, rang). */
-export function poserTrousse(kit, rendre, e = false) {
+/** Trousse posée : raccords puis boyaux. rendre(repère, objet, rang) ; sans(id) : boyau retracé ailleurs (machine complète), place gardée vide. */
+export function poserTrousse(kit, rendre, e = false, sans = () => false) {
   const n = {}, dire = (ref, o) => { rendre(ref, o, n[ref] || 0); n[ref] = (n[ref] || 0) + 1; };
   if (raccordsDe(kit, toutes(), e).o.length) for (const [ref, o] of raccordsDe(kit, toutes(), e).o) dire(ref, fondre(o));
-  for (const l of LIENS) if (l.kit === kit) dire(l.ref, boyau(l, toutes(), { e }).g);
+  for (const l of LIENS) if (l.kit === kit) dire(l.ref, sans(l.id) ? Object.assign(G(), { name: l.id }) : boyau(l, toutes(), { e }).g);
 }

@@ -1,13 +1,14 @@
 // P010 : machine complète. Repère de la machine : sol y = 0, x = 0 au milieu des chenilles, X avant (le mât), Z droite.
 import { G, M, T, bloc, fondre, rect, tole, poser, prisesDe } from '../outils.js';
-import { CLOISON, JOINTS, LIENS as LMAT } from '../avance-tvk/reseau.js';
+import { CLOISON, JOINTS } from '../avance-tvk/reseau.js';
+import { LEVEE } from '../porteur-tvk/chassis.js';
 import { cloison } from '../mat-tvk/commun.js';
 import { reseau, seul } from './reseau.js';
-import { DATA } from './boyaux.data.js';
+import { REMPLACE } from './liens.js';
 import { simplifier } from './simplifier.js';
 
-/** Machine levée sur ses stabilisateurs, comme sur la feuille P010 : chenilles à 9 cm du sol (tout ce que permet le tube coulissant de P332 ; environ 20 cm au calque). */
-export const LEVEE = 0.09;
+/** Machine levée sur ses stabilisateurs, comme sur la feuille P010. */
+export { LEVEE };
 /** Pivot de la glissière (paliers sur le châssis) ; écart latéral du chariot ; sortie des vérins P028. */
 export const PIVOT = [1.41, 1.17, 0], DZ = 0, EXT = 0.5, XV = 0.1135;
 /** Pose glissière, plaque et avance. rendre(repère, objet, éclatement). */
@@ -16,7 +17,7 @@ export function monterAvant(api, rendre = () => {}) {
   o.P168 = poser(api, 'P168', PIVOT, null, { ...e, dz: DZ });
   const c = prisesDe(o.P168).chariot.p.clone(), y0 = c.y + 0.862 - 1.72 - EXT - 0.1; rendre('3', o.P168, [0.9, 0, 0]); // la prise d'abord : rendre() lève l'objet
   o.P024 = poser(api, 'P024', c.toArray(), null, { ...e, ext: EXT }); rendre('1', o.P024, [1.8, 0, 0]);
-  monterAvant.pose = [c.x + XV + 0.742, y0, c.z]; o.P032 = poser(api, 'P032', monterAvant.pose, null, e); rendre('2', o.P032, [3.0, 0, 0]);
+  monterAvant.pose = [c.x + XV + 0.742, y0, c.z]; o.P032 = poser(api, 'P032', monterAvant.pose, null, { ...e, sans: (id) => REMPLACE.has(id) }); rendre('2', o.P032, [3.0, 0, 0]);
   return o;
 }
 /** Cloison (P088) et joints JIC (« JIC joiners » de P090) : aucune feuille ne les dessine ; posés sur le châssis, derrière la glissière. */
@@ -40,11 +41,9 @@ export function P010(api, opts = {}) {
   const m = monterAvant.pose;
   if (opts.cloisons) api.add(cloisons());
   if (!opts.sansBoyaux) {
-    // cloison et joints JIC, puis boyaux de la machine ; dans P032, le boyau 46 (jusqu'à la vanne P322) et ceux de P088 et P090 sont retracés
+    // cloison et joints JIC, puis boyaux de la machine ; dans P032, les boyaux de REMPLACE sont retracés autour de la glissière
     api.add(T(cloisons(), [0, h, 0])); api.add(T(reseau('m'), [0, h, 0]));
-    const dans = (o0, ref) => o0.userData.parts.filter((x) => x.userData.partRef === ref), mettre = (x, id) => { x.clear(); x.add(seul(id, m)); };
-    mettre(dans(o.P032, '46')[0], 'P322.sortieAir>P156.airBas');
-    for (const [ref, kit] of [['20', 'P088'], ['21', 'P090']]) { const s = dans(o.P032, ref)[0], ids = Object.keys(DATA.boyaux).filter((k) => DATA.boyaux[k].ou === kit), n = {}; LMAT.filter((l) => l.kit === kit).forEach((l, i) => { n[l.ref] = (n[l.ref] ?? -1) + 1; if (ids[i]) mettre(dans(s, l.ref)[n[l.ref]], ids[i]); }); }
+    o.P032.traverse((x) => { if (REMPLACE.has(x.name) && !x.children.length) x.add(seul(REMPLACE.get(x.name), m)); });
   }
   api.part('5', poser(api, 'P400', [0, h, 0], null, e), [0, 1.2, 0]);
   api.part('6', poser(api, 'P012', [0, h, 0], null, { ...e, poses: AUTOCOLLANTS }), [0, 0.6, 0]);

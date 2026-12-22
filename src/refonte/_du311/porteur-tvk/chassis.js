@@ -10,6 +10,8 @@ const R = 'rougeMRI';
 const px = (l) => l.map(([a, b, r]) => (r ? [X(a), Y(b), r] : [X(a), Y(b)]));
 /** Contour en plan (px x, z). */
 const pz = (l) => l.map(([a, b, r]) => (r ? [X(a), Z(b), r] : [X(a), Z(b)]));
+/** Hauteur des chenilles au-dessus du sol, machine sur ses stabilisateurs sortis (cotes de P332 et platines de P328). */
+export const LEVEE = 0.18;
 /** Points remarquables de la machine, pour les fils de montage. */
 export const REP = {
   dessus: Y(1327), pivot: [1.41, 1.168, 0], vis: [X(1083), Y(1291), 0], bascule: [0.233, 0.479, 0.323],
@@ -159,8 +161,8 @@ export const P328 = (api, opts = {}) => {
   // Chenilles et raccords de leurs moteurs
   A('7', poser(api, 'P336', [0, 0, 0], null, opts), [0, -0.9, 0]);
   { const o = poser(api, 'P344', [CH.xa, CH.y, 0], null, { ...opts, montage: true }); A('17', o, [-0.5, -0.9, 0]); for (const [n, q] of Object.entries(prisesDe(o))) pr[`moteur_${n}`] = { ...q, male: true }; }
-  // Stabilisateurs (famille stabil) : bâtis pour le côté droit, demi-tour à gauche ; origine au sol : pied posé, milieu de la face boulonnée à y = 0,66
-  [['avant', 1], ['avant', -1], ['arriere', 1], ['arriere', -1]].forEach(([k, s], i) => { const [x, y, z] = REP.stab[k]; A('2', sousOuBoite(api, 'P332', [x, 0, s * z], [0, s > 0 ? 0 : PI, 0], { ...opts, course: 0.39 + (opts.levee || 0) }, [0.21, 0.45, 0.13], [0, 0, 0.065]), [0, 0, s * 0.7], { noLabel: i > 0 }); });
+  // Stabilisateurs (famille stabil) : bâtis pour le côté droit, demi-tour à gauche ; pied sorti de 0,39 m, milieu de la face boulonnée à y = 0,66 (0,839 au-dessus du pied) : la machine est levée de 18 cm, comme sur P328 et P010
+  [['avant', 1], ['avant', -1], ['arriere', 1], ['arriere', -1]].forEach(([k, s], i) => { const [x, y, z] = REP.stab[k]; A('2', sousOuBoite(api, 'P332', [x, -LEVEE, s * z], [0, s > 0 ? 0 : PI, 0], { ...opts, course: 0.39 }, [0.21, 0.45, 0.13], [0, 0, 0.065]), [0, 0, s * 0.7], { noLabel: i > 0 }); });
   // Bagues des chapes de bascule
   { const bz = REP.bascule[2]; [bz + 0.047, bz - 0.047, -bz + 0.047, -bz - 0.047].forEach((z, i) => A('8', S.shell(0.0374, 0.0318, 0.0318, 'brass', { axis: 'z', seg: e ? 22 : 40, pos: [REP.bascule[0], REP.bascule[1], z] }), [0, 0.75, 0], { noLabel: i > 0 })); }
   // Berceaux du pivot : vis de serrage, vis de calage

@@ -3,22 +3,29 @@
 import * as THREE from 'three';
 
 const NQ = 2.2;
+// Tables à adressage ouvert, gardées d'une géométrie à l'autre : dix fois moins de travail qu'une Map par sommet.
+let TP = new Int32Array(1 << 12), TV = new Int32Array(1 << 12);
+const melange = (a, b, c) => { let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791); h = Math.imul(h ^ (h >>> 15), 0x9e3779b1); return h ^ (h >>> 13); };
 /** Fond les sommets d'une même cellule (pas, m) et de même normale approchée ; retire les triangles devenus plats. */
 function fusionner(g, pas) {
   const P = g.attributes.position.array, N = g.attributes.normal?.array, X = g.index?.array, nv = P.length / 3, nt = (X ? X.length : nv) / 3;
   if (!N || nt < 60 || g.attributes.position.isInterleavedBufferAttribute || Object.keys(g.attributes).some((k) => k !== 'position' && k !== 'normal' && k !== 'uv')) return null;
-  const pc = new Map(), pid = new Int32Array(nv), vc = new Map(), vid = new Int32Array(nv), px = [], np = [], nn = [], k1 = 1 / pas;
-  for (let i = 0; i < nv; i++) {
-    const a = 3 * i, k = (Math.round(P[a] * k1) + 4000) * 67108864 + (Math.round(P[a + 1] * k1) + 4000) * 8192 + Math.round(P[a + 2] * k1) + 4000;
-    let c = pc.get(k); if (c === undefined) { c = pc.size; pc.set(k, c); px.push(P[a], P[a + 1], P[a + 2]); } pid[i] = c;
-    const q = c * 512 + (Math.round(N[a] * NQ) + 3) * 64 + (Math.round(N[a + 1] * NQ) + 3) * 8 + Math.round(N[a + 2] * NQ) + 3;
-    let v = vc.get(q); if (v === undefined) { v = vc.size; vc.set(q, v); np.push(c); nn.push(N[a], N[a + 1], N[a + 2]); } vid[i] = v;
+  let t = 1 << 6; while (t < nv * 2) t <<= 1; if (TP.length < t) { TP = new Int32Array(t); TV = new Int32Array(t); } TP.fill(-1, 0, t); TV.fill(-1, 0, t);
+  const k1 = 1 / pas, cel = new Int32Array(nv * 3), prem = new Int32Array(nv), pid = new Int32Array(nv), vid = new Int32Array(nv), nor = new Int32Array(nv), de = new Int32Array(nv); let nc = 0, ns = 0;
+  for (let i = 0, a = 0; i < nv; i++, a += 3) {
+    const x = Math.round(P[a] * k1), y = Math.round(P[a + 1] * k1), z = Math.round(P[a + 2] * k1); let h = melange(x, y, z) & (t - 1), c;
+    for (;;) { c = TP[h]; if (c < 0) { c = nc++; TP[h] = c; cel[3 * c] = x; cel[3 * c + 1] = y; cel[3 * c + 2] = z; prem[c] = a; break; } if (cel[3 * c] === x && cel[3 * c + 1] === y && cel[3 * c + 2] === z) break; h = (h + 1) & (t - 1); }
+    pid[i] = c;
+    const n = (Math.round(N[a] * NQ) + 3) * 64 + (Math.round(N[a + 1] * NQ) + 3) * 8 + Math.round(N[a + 2] * NQ) + 3; let u = melange(c, n, 7) & (t - 1), w;
+    for (;;) { w = TV[u]; if (w < 0) { w = ns++; TV[u] = w; de[w] = i; nor[w] = n; break; } if (pid[de[w]] === c && nor[w] === n) break; u = (u + 1) & (t - 1); }
+    vid[i] = w;
   }
-  const t = [];
-  for (let i = 0; i < nt * 3; i += 3) { const a = X ? X[i] : i, b = X ? X[i + 1] : i + 1, c = X ? X[i + 2] : i + 2; if (pid[a] === pid[b] || pid[b] === pid[c] || pid[a] === pid[c]) continue; t.push(vid[a], vid[b], vid[c]); }
-  if (t.length > nt * 3 * 0.92 || !t.length) return null;
-  const o = new THREE.BufferGeometry(), pos = new Float32Array(np.length * 3); for (let i = 0; i < np.length; i++) { const c = np[i] * 3; pos[3 * i] = px[c]; pos[3 * i + 1] = px[c + 1]; pos[3 * i + 2] = px[c + 2]; }
-  o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nn), 3)); o.setIndex(t); o.userData = { ...g.userData };
+  const T = ns > 65535 ? new Uint32Array(nt * 3) : new Uint16Array(nt * 3); let m = 0;
+  for (let i = 0; i < nt * 3; i += 3) { const a = X ? X[i] : i, b = X ? X[i + 1] : i + 1, c = X ? X[i + 2] : i + 2; if (pid[a] === pid[b] || pid[b] === pid[c] || pid[a] === pid[c]) continue; T[m] = vid[a]; T[m + 1] = vid[b]; T[m + 2] = vid[c]; m += 3; }
+  if (m > nt * 3 * 0.92 || !m) return null;
+  const o = new THREE.BufferGeometry(), pos = new Float32Array(ns * 3), nn = new Float32Array(ns * 3);
+  for (let i = 0; i < ns; i++) { const a = 3 * de[i], c = prem[pid[de[i]]], q = 3 * i; pos[q] = P[c]; pos[q + 1] = P[c + 1]; pos[q + 2] = P[c + 2]; nn[q] = N[a]; nn[q + 1] = N[a + 1]; nn[q + 2] = N[a + 2]; }
+  o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); o.setIndex(new THREE.BufferAttribute(T.slice(0, m), 1)); o.userData = { ...g.userData };
   return o;
 }
 /** Allège tous les maillages d'un objet déjà posé. garder(mesh) : maillages laissés tels quels. */

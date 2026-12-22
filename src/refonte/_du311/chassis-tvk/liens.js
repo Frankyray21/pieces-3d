@@ -1,6 +1,7 @@
 // Boyaux du châssis et de la machine : [départ, arrivée, grosseur JIC, circuit, options]. D'après les schémas du manuel : hydraulique
 // (feuilles P424 et suivantes) et air (P418 et suivantes). Les prises portent le nom de leur feuille ; « /1 », « /2 » : sorties d'un té.
 // Aucune liste ne nomme ces boyaux : ils sont ajoutés sans repère. Après tout changement : node src/refonte/_du311/chassis-tvk/calculer.mjs
+import { LIENS as LAV } from '../avance-tvk/reseau.js';
 export const RB = { 4: 0.007, 6: 0.009, 8: 0.011, 12: 0.015, 16: 0.019, 20: 0.024, 24: 0.028, 32: 0.034 };
 export const CIRCUITS = {
   mat: 'Hydraulique du mât (cloison vers avance, tête, mors)',
@@ -9,8 +10,11 @@ export const CIRCUITS = {
   gli: 'Glissière : coulissement, pivot, bascule', ext: "Extension de l'avance", jam: 'Stabilisateurs de la machine', trans: 'Translation des chenilles', act: "Vanne d'air de forage (actionneur)",
   air: 'Air haute pression', airp: 'Air de commande et décharge', eau: 'Eau', pe: "Pompe à eau (moteur hydraulique)", gr: 'Graisse', mes: 'Mesure (capteurs et manomètres)', rem: 'Remplissage du réservoir',
 };
-/** Bouts de P088 côté mât, dans l'ordre des passe-cloisons (avance-tvk/reseau.js). */
-export const MAT = [...[1, 2, 3, 4].map((i) => [`P156.bas${i}`, 12]), ...['P156.bas5', 'P042.VB1', 'P042.VB2', 'P042.MB1', 'P042.MB2', 'P130.G3', 'P130.G4', 'P130.G5', 'P130.G6', 'P130.G7', 'P130.G8', 'P150.2A', 'P150.2B', 'P150.3A', 'P150.3B', 'h1', 'h2', 'h3', 'h4', 'P162.femelle1', 'P162.male2', 'hT'].map((b) => [b, 6])];
+/** Boyaux de l'avance retracés dans la machine : ceux de P088 et P090, l'arrivée d'air (46) et ceux qui, l'avance montée, passeraient dans la plaque
+ * P024, ses vérins ou le cadre de la glissière P168. Mêmes prises et mêmes grosseurs que dans avance-tvk/reseau.js. */
+const REPRIS = /^(P054\.(3|5|6)|P058\.14|P064\.(11|12|13|14|15|16|21|22|23|24)|P084\.(4|12))\./;
+/** Bouts de P088 côté mât, dans l'ordre des passe-cloisons. */
+export const MAT = LAV.filter((l) => l.kit === 'P088').map((l) => [l.b, l.t]);
 /** Tés tournants vissés sur un orifice : [prise, grosseur, sorties]. */
 export const TES = [
   ['P374.1', 6, [[-1, 0, 0], [1, 0, 0]]], ['P350.arret_A', 12, [[1, 0, 0], [0, 1, 0]]], ['P350.arret_B', 12, null], ['P282.decharge_milieu', 6, [[0, 0, 1], [0, 0, -1]], 'f'],
@@ -23,7 +27,7 @@ const paire = (f, a, b, t, o) => { f(a[0], b[0], t, o); f(a[1], b[1], t, o); };
 // --- gros boyaux d'abord : ils prennent la meilleure place
 let l = L('air', 'P222'); l('P274.refoulement', 'P222.boyau6a', 32, { va: 0, vb: 0 }); l('P222.boyau6b', 'P392.entree2', 32, { va: 0, vb: 0 });
 l = L('air', 'P392'); l('P308.sortie', 'P392.boyau3', 32);
-l = L('air', 'P032'); l('P322.sortieAir', 'P156.airBas', 32, { via: [[1.75, 0.62, 0.62], [2.05, 0.42, 0.80]], va: 0, vb: 0 });
+l = L('air', 'av'); l('P322.sortieAir', 'P156.airBas', 32, { av: 'P032.46.0', via: [[1.75, 0.62, 0.62], [2.05, 0.42, 0.80]], va: 0, vb: 0 });
 l = L('p1', 'c'); l('P272.sortie100', 'P350.entree1', 16); l('P350.sortie1', 'P346.P', 16); l('P346.P1', 'P194.P', 12); l('P346.P2', 'P214.P', 12); l('P346.P3', '14.a', 12); l('14.b', 'P192.P', 12); l('14.c', 'P196.P', 12);
 l = L('p2', 'c'); l('P272.sortie74', 'P350.entree2', 16, { via: [[-1.9, 0.92, 0.60]] }); l('P350.sortie2', 'P190.P', 16);
 l = L('pd', 'c'); l('P242.pompeRefoulement1', 'P350.arret_A/1', 12); l('P242.pompeRefoulement2', 'P350.arret_A/2', 12); paire(l, ['P350.arret_B/1', 'P350.arret_B/2'], ['P350.pont1', 'P350.pont2'], 12);
@@ -46,8 +50,9 @@ l = L('gli', 'm'); paire(l, ['P192.A6', 'P192.B6'], ['P168.act_basG1', 'P168.act
 paire(l, ['P192.A8', 'P192.B8'], ['P176G.A/1', 'P176G.B/1'], 6); paire(l, ['P176G.A/2', 'P176G.B/2'], ['P176D.A', 'P176D.B'], 6);
 l = L('bras', 'm'); paire(l, ['P196.A1', 'P196.B1'], ['j6', 'j7'], 6); paire(l, ['P196.A2', 'P196.B2'], ['j8', 'j9'], 6);
 // --- P088 (26 boyaux) et P090 (12) : la cloison est posée sur le châssis, leurs tracés sont refaits jusqu'au mât
-l = L('mat', 'P088'); MAT.forEach(([b, t], i) => l(`c${i + 1}`, b, t));
-l = L('mat', 'P090'); for (let i = 1; i <= 12; i++) l(`m${i + 14}`, `k${i}`, 6);
+const de = (kit) => LAV.filter((l) => l.kit === kit).map((l) => l.id), k88 = de('P088'), k90 = de('P090');
+l = L('mat', 'av'); MAT.forEach(([b, t], i) => l(`c${i + 1}`, b, t, { av: k88[i] })); for (let i = 1; i <= 12; i++) l(`m${i + 14}`, `k${i}`, 6, { av: k90[i - 1] });
+for (const x of LAV) if (REPRIS.test(x.id)) l(x.a, x.b, x.t, { av: x.id });
 // --- pilotage, drains
 l = L('ls', 'c'); l('P194.LS', 'P358.entree3', 6); l('P192.LS', 'P358.entree1', 6); l('P196.LS', 'P358.entree2', 6); l('P388.LS', 'P358.entree4', 6); l('P358.sortie1', 'P386.LS_forage', 6); l('P214.LS', 'P386.LS_translation', 6); l('P386.sortie', 'P252.2a', 6); l('P252.1', 'P208.LS1', 6); l('P252.3', 'P204.selecteur_pompe_1', 6); l('P190.LS', 'P204.selecteur_pompe_2', 6); l('P204.selecteur_pompe_3', 'P208.LS2', 6);
 l = L('dr', 'c'); l('P208.T1', 'P380.retour1_d', 16); l('P208.T2', 'P380.retour2_d', 16, { va: [0, 1, 0], vb: [0, -1, 0] }); l('P344.drain_g', 'P380.retour1_g', 8); l('P344.drain_d', 'P380.retour2_g', 8); l('P326.drain', 'P376.T7', 6); l = L('dr', 'm'); l('m5', 'P204.selecteur_1/1', 6); l('j12', 'P204.selecteur_1/2', 6);
@@ -60,3 +65,5 @@ l('P312.sortie', 'P360.air_entree', 6); l('P360.air_regle', 'P360.ev_entree', 6)
 l = L('gr', 'c'); paire(l, ['P368.graisse/1', 'P368.graisse/2'], ['P218.entreeA', 'P218.entreeB'], 6); l('P218.sortieV30', 'P396.graisse', 6);
 l = L('mes', 'c'); l('P204.retenue_haut', 'P394.retenue', 6); l('P204.tirage_haut', 'P394.avance', 6); l('P366.manometre', 'P394.eauMine', 6); l('P392.pressionReservoir', 'P394.reservoir', 6); l('P322.pressionAir', 'P394.airForage', 6); l('P314.lecture_2', 'P394.airMine', 6);
 l('P394.rotation1b', 'P220.rotation', 6); l('P394.huileCompresseur2', 'P220.huileCompresseur', 6); l('P314.lecture_1', 'P220.airMine', 6);
+/** Boyaux de P032 que la machine remplace : identifiant dans l'avance -> identifiant ici. */
+export const REMPLACE = new Map(LIENS.filter((x) => x.av).map((x) => [x.av, x.id]));

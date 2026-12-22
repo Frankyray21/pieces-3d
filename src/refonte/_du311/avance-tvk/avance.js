@@ -27,8 +27,8 @@ export function P032(api, opts = {}) {
   // trousses de boyaux ; cloison du châssis seulement hors de la machine complète
   const cl = opts.cloison ?? !e;
   for (const [ref, k, d] of [['13', 'P054', [-0.9, 0.2, 0]], ['15', 'P058', [0.5, 0.9, 0.9]], ['16', 'P060', [-1, -0.7, 0]], ['17', 'P064', [-1, -0.2, 0.3]], ['19', 'P084', [0.3, 0.2, -0.9]], ['20', 'P088', [-1.1, 0.5, -0.4]], ['21', 'P090', [-1.5, 0.2, -0.4]]])
-    if (Object.keys(PRISES).length) api.part(ref, poser(api, k, [0, 0, 0], null, { ensemble: e, seul: true, cloison: cl }), d);
-  if (Object.keys(PRISES).length) poserTrousse('P032', (ref, ob) => api.part(ref, ob, { 45: [1.2, 1.2, 0.5], 46: [-0.6, -0.4, 1], 47: [0.6, 0.6, 1.2] }[ref]), e);
+    if (Object.keys(PRISES).length) api.part(ref, poser(api, k, [0, 0, 0], null, { ensemble: e, seul: true, cloison: cl, sans: opts.sans }), d);
+  if (Object.keys(PRISES).length) poserTrousse('P032', (ref, ob) => api.part(ref, ob, { 45: [1.2, 1.2, 0.5], 46: [-0.6, -0.4, 1], 47: [0.6, 0.6, 1.2] }[ref]), e, opts.sans);
   api.part('40', poser(api, 'P160', POS160, null, { ...o, accouple: true }), [-0.3, 0, 1]);
   api.part('41', poser(api, 'P162', POS162, null, { ...o, accouple: true }), [-0.9, 0.2, -0.3]);
   // câbles de sécurité entre les plaques anti-fouet des boyaux d'air
