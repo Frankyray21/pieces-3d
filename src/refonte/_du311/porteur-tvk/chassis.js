@@ -160,7 +160,7 @@ export const P328 = (api, opts = {}) => {
   A('7', poser(api, 'P336', [0, 0, 0], null, opts), [0, -0.9, 0]);
   { const o = poser(api, 'P344', [CH.xa, CH.y, 0], null, { ...opts, montage: true }); A('17', o, [-0.5, -0.9, 0]); for (const [n, q] of Object.entries(prisesDe(o))) pr[`moteur_${n}`] = { ...q, male: true }; }
   // Stabilisateurs (famille stabil) : bâtis pour le côté droit, demi-tour à gauche ; origine au sol : pied posé, milieu de la face boulonnée à y = 0,66
-  [['avant', 1], ['avant', -1], ['arriere', 1], ['arriere', -1]].forEach(([k, s], i) => { const [x, y, z] = REP.stab[k]; A('2', sousOuBoite(api, 'P332', [x, 0, s * z], [0, s > 0 ? 0 : PI, 0], opts, [0.21, 0.45, 0.13], [0, 0, 0.065]), [0, 0, s * 0.7], { noLabel: i > 0 }); });
+  [['avant', 1], ['avant', -1], ['arriere', 1], ['arriere', -1]].forEach(([k, s], i) => { const [x, y, z] = REP.stab[k]; A('2', sousOuBoite(api, 'P332', [x, 0, s * z], [0, s > 0 ? 0 : PI, 0], { ...opts, course: 0.39 + (opts.levee || 0) }, [0.21, 0.45, 0.13], [0, 0, 0.065]), [0, 0, s * 0.7], { noLabel: i > 0 }); });
   // Bagues des chapes de bascule
   { const bz = REP.bascule[2]; [bz + 0.047, bz - 0.047, -bz + 0.047, -bz - 0.047].forEach((z, i) => A('8', S.shell(0.0374, 0.0318, 0.0318, 'brass', { axis: 'z', seg: e ? 22 : 40, pos: [REP.bascule[0], REP.bascule[1], z] }), [0, 0.75, 0], { noLabel: i > 0 })); }
   // Berceaux du pivot : vis de serrage, vis de calage

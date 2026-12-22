@@ -1,6 +1,8 @@
 // Place de chaque ligne de P186 dans le repère de la machine (sol y = 0, x = 0 au milieu des chenilles, X avant, Z droite),
 // et prises de tous les orifices dans ce repère. Base commune de P186 et du calcul des boyaux (calculer.mjs).
-import { poser, prisesDe } from '../outils.js';
+import { V, poser, prisesDe } from '../outils.js';
+import { DATA } from './boyaux.data.js';
+import { seul } from './reseau.js';
 
 export const P208 = [-2.07, 1.16, 0.77], P322 = [1.28, 0.88, 0.42];
 /** [repère, feuille, position, rotation, options, éclatement] */
@@ -10,7 +12,7 @@ export const PLACES = [
   ['2', 'P192', [-0.05, 1.09, -0.865], null, { sansLeviers: true }, [0, 0.5, -1.4]],
   ['3', 'P194', [0.16, 1.055, 0.767], null, {}, [0, 0.5, 1.4]],
   ['4', 'P196', [0.54, 0.96, -0.865], null, {}, [0.3, 0.5, -1.2]],
-  ['6', 'P198', [-1.92, 1.76, -1.07], null, {}, [-0.2, 0.4, -1.6]],
+  ['6', 'P198', [-1.755, 1.61, -0.935], null, {}, [-0.2, 0.4, -1.6]],
   ['7', 'P204', [-0.64, 1.68, -0.42], null, {}, [0, 1.3, -0.3]],
   ['9', 'P208', P208, null, {}, [-0.3, 0.6, 1.4]],
   ['10', 'P212', [P208[0], P208[1] - 0.46, P208[2]], null, {}, [-0.3, -0.1, 1.9]],
@@ -35,10 +37,15 @@ export const PLACES = [
   ['32', 'P392', [P322[0] - 0.463, P322[1] - 0.4, P322[2] - 0.355], null, {}, [1.0, 0.9, 0]],
   ['33', 'P394', [-0.78, 1.47, -0.53], null, {}, [0, 1.3, -0.2]],
 ];
+/** Brides d'aspiration de P212, sur les vrais orifices du réservoir (P378) et de la pompe du moteur (P242), repère de P212. */
+const O212 = [P208[0], P208[1] - 0.46, P208[2]], vers212 = (p, d) => [p.map((v, i) => v - O212[i]), d];
+const BRIDES = { reservoirD: vers212([-2.39, 1.08, 0.55], [0, 0, -1]), reservoirAv: vers212([-1.88, 1.10, -0.41], [-1, 0, 0]), reservoirG: vers212([-2.39, 1.08, -0.55], [0, 0, 1]), pompeDiesel: vers212([-1.50, 1.04, -0.52], [1, 0, 0]) };
+/** Boyaux qui font partie d'une feuille (P222 rép. 6, P392 rép. 3) : ceux de la feuille, dessinés débranchés, font place aux tracés calculés. */
+const propres = (f, p, sans) => { const ids = Object.keys(DATA.boyaux).filter((k) => DATA.boyaux[k].ou === f); if (sans || !ids.length) return { sansAir: true }; const o = ids.map((k) => seul(k, p)); return f === 'P222' ? { boyaux6: o } : { boyau3: o[0] }; };
 /** Pose tout ; rend { feuille: objet }. rendre(repère, objet, éclatement). */
-export function monter(api, rendre = () => {}) {
+export function monter(api, rendre = () => {}, { levee = 0, sansBoyaux = false } = {}) {
   const o = {};
-  for (const [ref, f, p, r, opt, ecl] of PLACES) { o[f] = poser(api, f, p, r, { ...opt, ensemble: true }); rendre(ref, o[f], ecl); }
+  for (const [ref, f, p, r, opt, ecl] of PLACES) { o[f] = poser(api, f, p, r, { ...opt, ensemble: true, ...(f === 'P328' ? { levee } : f === 'P212' ? { brides: BRIDES } : f === 'P222' || f === 'P392' ? propres(f, p, sansBoyaux) : {}) }); rendre(ref, o[f], ecl); }
   const v30 = prisesDe(o.P322).orificeV30;
   o.P396 = poser(api, 'P396', v30 ? v30.p.toArray() : [1.28, 0.8, 0.2], null, { ensemble: true }); rendre('34', o.P396, [1.2, 0.1, 0]);
   return o;
@@ -53,8 +60,9 @@ export function toutesPrises(racine) {
     let nom = id; const c = o.matrixWorld.elements;
     if (id === 'P332') nom += (c[12] > 0 ? 'AV' : 'AR') + (c[14] > 0 ? 'D' : 'G');
     else if (['P338', 'P176', 'P178', 'P028'].includes(id)) nom += c[14] > 0 ? 'D' : 'G';
+    if (id === 'P178') nom = c[13] > 1.8 ? 'P178H' : 'P178B';
     if (vu[nom]) return; vu[nom] = 1;
-    for (const [n, v] of Object.entries(pr)) if (v?.p && v.d) q[`${nom}.${n}`] = { ...v, p: v.p.clone().applyMatrix4(o.matrixWorld), d: v.d.clone().transformDirection(o.matrixWorld) };
+    for (const [n, v] of Object.entries(pr)) if (v?.p && v.d) q[`${nom}.${n}`] = { ...v, p: V(v.p).applyMatrix4(o.matrixWorld), d: V(v.d).transformDirection(o.matrixWorld) };
   });
   return q;
 }
