@@ -40,7 +40,7 @@ import { creerCarotte } from './coupe-carotte.js';
 import { creerEauFond, milieuCouronne, sectionsEcart, salir } from './coupe-eau.js'; // (circuit de l'eau au bas du carottier, en volume)
 import { XB_CASSURE, creerCassure } from './coupe-cassure.js';
 import { COUPS, VITESSES, arriveePhrase, avanceA, morceauA, motTrajet, poserRythme, presDuCoup, reposeBit, tempsA } from './coupe-coups.js';
-import { LEVEE, eauSousBit } from './coupe-prise.js'; // (dernière étape : la bit levée, puis reposée)
+import { LEVEE, TUBE_ARRETE, eauSousBit } from './coupe-prise.js'; // (dernière étape : la bit levée, puis reposée)
 import { FORCE_HACHURES } from '../viewer/materials.js';
 import { creerVerre } from './coupe-verre.js';
 import { PX_CSS, VERRE, faceCoupee, matCatalogue, creerContours, GABARIT_BAS } from './coupe-tranches.js';
@@ -2594,7 +2594,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const tendu = sq?.c.id === 'remonte' && k < COUPS.decolle; // (avant « décolle ! » : rien ne monte encore)
     mobiles(mob ? dt : 0, mob, [
       ['overshot', overshot.visible && enJeu(0.1, 0.66) && !tendu, overshot.position.x, overshot.position.x - ovHaut, overshot.position.x + ovBouche],
-      ['ti', TI.g.visible && enJeu(0, 0.66) && !tendu, TI.g.position.x, TI.g.position.x + X_LANCE, TI.g.position.x],
+      ['ti', TI.g.visible && enJeu(0, 0.66) && !tendu && !(sq?.c.vue === 'pres' && k > TUBE_ARRETE && k < COUPS.fond), TI.g.position.x, TI.g.position.x + X_LANCE, TI.g.position.x], // (étape 10 : arrêté, il ne « monte » plus)
       ['tv', TV.g.visible && enJeu(0.68, 2) && !(sq?.c.id === 'pompe' && k < COUPS.pousse), TV.g.position.x, TV.g.position.x + X_LANCE, TV.g.position.x],
       ['tiges', true, carottier.position.x, xCollet, carottier.position.x],
       // haut de la carotte : pendant le forage et quand elle casse (ensuite, elle suit son tube)

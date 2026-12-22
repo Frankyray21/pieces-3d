@@ -37,6 +37,9 @@ const JOUR = 0.019; // m à l'écran : levée après la casse (valeur non valid�
 /** Dernière étape : hauteur de la bit au-dessus du roc quand elle s'ouvre (unités : 3 cm en vrai, la levée des tiges montrée dans la
  *  tête, RECUL ; valeur non validée). */
 export const LEVEE = 0.21;
+/** Fin de passe (k) : le tube, monté avec les tiges le temps que son cône se referme sur la bague, s'arrête là ; seules les tiges montent
+ *  encore, et l'écart se referme (finDePasse : serre finit, ferme commence). */
+export const TUBE_ARRETE = 0.0215;
 
 export function finDePasse(k, gap = 0, course = 0) {
   if (k == null) return { recul: 0, casse: 0, retardTube: 0, glisseCarotte: 0, serre: 0 };
