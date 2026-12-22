@@ -75,7 +75,9 @@ export function creerVoix() {
     const p = file.shift(), u = new SpeechSynthesisUtterance(p.texte);
     u.voice = voix; u.lang = voix.lang; u.rate = p.rythme;
     enCours = u; u.quoi = p;
-    u.onend = u.onerror = () => { if (enCours !== u) return; clearTimeout(garde); enCours = null; muette = false; suite(); };
+    const finie = (dite) => { if (enCours !== u) return; clearTimeout(garde); enCours = null; muette = !dite; suite(); };
+    u.onend = () => finie(true);
+    u.onerror = () => finie(false); // (voix en ligne, sans réseau sous terre : elle refuse tout de suite)
     SY.speak(u);
     // voix qui ne dit jamais « fini » (il arrive qu'un appareil perde l'événement) : on passe à la suite après deux fois la
     // durée prévue, et la scène ne l'attend plus tant qu'une phrase n'a pas fini pour de vrai
@@ -115,8 +117,8 @@ export function creerVoix() {
       if (texte) file.push({ texte: prononcer(texte), rythme: 1, ligne: true });
       suite();
     },
-    /** Où en est cette ligne : 2 en train d'être dite, 1 son tour vient, 0 dite (ou voix coupée, ou qui ne répond plus). */
-    get ligneEn() { return muette ? 0 : enCours?.quoi.ligne ? 2 : file.some((p) => p.ligne) ? 1 : 0; },
+    /** Où en est cette ligne : 2 en train d'être dite, 1 son tour vient, 0 dite (ou voix coupée), null la voix ne répond plus. */
+    get ligneEn() { return muette ? null : enCours?.quoi.ligne ? 2 : file.some((p) => p.ligne) ? 1 : 0; },
     /** Lit une consigne de sécurité dès la fin de la phrase en cours ; elle remplace celle qui attendait encore. */
     consigne(texte) {
       if (!actif || !voix) return;

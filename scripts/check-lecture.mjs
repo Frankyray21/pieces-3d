@@ -76,6 +76,12 @@ for (const dt of [1 / 60, 1 / 30, 0.1]) {
     }
     verifie(vues.join('|') === G.map((g) => g[1]).join('|') && !dites.length && muet < 0.5, `voix ${nom} : chaque ligne reste jusqu'à la fin de sa phrase, la scène n'attend jamais en silence`, `${dites.join(', ')} ; ${muet.toFixed(1)} s de silence`);
   }
+  // voix en ligne, sans réseau : elle refuse à la première image, la ligne garde son temps de lecture
+  const R = creerLecture(), long = 'Le treuil remonte le tube plein ; l\'aide-foreur attend dehors, porte fermée et verrouillée.';
+  let duree = 0;
+  R.maj(1 / 30, long); R.maj(1 / 30, long, { voix: 1 }); R.maj(1 / 30, long, { voix: 2 });
+  while (R.ligne !== 'Suite.' && duree < 60) { R.maj(1 / 30, R.ligne && duree > 1 ? 'Suite.' : long, { voix: null }); duree += 1 / 30; }
+  verifie(Math.abs(duree - tempsLecture(long)) < 0.5, 'voix refusée (hors ligne) : la ligne garde son temps de lecture', `${duree.toFixed(1)} s, il en faut ${tempsLecture(long).toFixed(1)}`);
   const L = creerLecture();
   L.maj(1 / 30, 'Première ligne.');
   for (let k = 0; k < 900; k++) L.maj(1 / 30, k < 300 ? 'Deuxième ligne.' : 'Troisième ligne.', { voix: 2, libre: false });

@@ -70,8 +70,10 @@ for (const [ou, l] of Object.entries(textes)) {
   dites = []; V.ligne('Une ligne.'); V.dire('Étape choisie.'); verifie(u?.texte === 'Étape choisie.' && V.ligneEn === 0, 'étape choisie : le titre tout de suite'); vider();
   V.ligne('Une ligne.'); V.ligne(null, true); verifie(!u && V.ligneEn === 0, 'clic sur la ligne : la voix la laisse');
   V.ligne('Une phrase dont la fin n\'arrive jamais.'); const pendant = V.ligneEn; armes.at(-1)(); V.ligne('La suivante.');
-  verifie(pendant === 2 && voulu > 3000 && voulu < 15000 && V.ligneEn === 0 && u?.texte === 'La suivante.', 'voix qui ne répond plus : on passe à la suite et la scène ne l\'attend plus', `${voulu} ms, ${V.ligneEn}`);
+  verifie(pendant === 2 && voulu > 3000 && voulu < 15000 && V.ligneEn === null && u?.texte === 'La suivante.', 'voix qui ne répond plus : on passe à la suite et la scène ne l\'attend plus', `${voulu} ms, ${V.ligneEn}`);
   finir(); V.ligne('Elle répond de nouveau.'); verifie(V.ligneEn === 2, 'une phrase finie : la scène attend de nouveau la voix'); vider();
+  V.ligne('Voix en ligne, sans réseau.'); const avant = V.ligneEn, refus = u; u = null; refus.onerror({}); V.ligne('La suivante.');
+  verifie(avant === 2 && V.ligneEn === null && u?.texte === 'La suivante.', 'voix refusée (hors ligne) : la ligne n\'est pas comptée comme dite, les yeux la lisent', `${V.ligneEn}`); vider();
   globalThis.setTimeout = vraie;
 }
 verifie(!/\(\?<[=!]/.test(lire('voix.js')), 'expressions régulières sans regard en arrière (iPadOS 15)');

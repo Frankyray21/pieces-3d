@@ -35,12 +35,13 @@ export function creerLecture() {
     },
     /** Une image de plus. dt : secondes ; txt : ligne de la machine ; p : avancement de l'étape, de 0 à 1 ;
      *  yeux : la ligne est sous les yeux, son temps compte ; libre : rien ne tourne ni ne tire, la scène peut attendre ;
-     *  voix : 0 elle ne lit pas cette ligne (ou l'a lue), 1 le tour de la ligne vient, 2 elle la dit (voix.js, ligneEn). */
+     *  voix : 0 elle ne lit pas cette ligne (ou l'a lue), 1 le tour de la ligne vient, 2 elle la dit, null elle ne répond
+     *  plus : la ligne se lit des yeux (voix.js, ligneEn). */
     maj(dt, txt, { p = 0, yeux = true, libre = true, voix = 0 } = {}) {
       if (p < pAvant) allure = 0; else if (!arret && dt > 0) allure = (p - pAvant) / dt;
       pAvant = p;
       const fin = allure > 0 && p + allure * PAS >= 1;
-      if (voix !== voixAvant) { vu = voixAvant === 2 ? tempsLecture(file[0]) : 0; voixAvant = voix; } else if (voix ? voix === 2 : yeux) vu += dt;
+      if (voix !== voixAvant) { vu = voixAvant === 2 && voix !== null ? tempsLecture(file[0]) : 0; voixAvant = voix; } else if (voix ? voix === 2 : yeux) vu += dt;
       if (txt !== file[file.length - 1]) file.push(txt);
       if (!libre && file.length > 2) file.splice(1, file.length - 2);
       if (file.length > 1 && !voix && vu >= tempsLecture(file[0])) { file.shift(); vu = 0; }
