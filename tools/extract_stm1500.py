@@ -130,7 +130,11 @@ PSEUDO = {
              ['UM-051-300P-FMC-036', 1, 'HYDRAULIC CONTROL CONSOLE', 'P078']],
     'P010': [['UM-064-1200GG', None, 'UNDERGROUND GUARD COMPLETE ASSEMBLY (page 1.13)', 'P023'],
              ['UM-106-10011-UG', 1, 'WATER SWIVEL ASSEMBLY (page 1.16)', 'P029'],
-             ['UM-064-1601RM', None, 'WHEEL & HUB — OPTION (page 1.02)', 'P030']],
+             ['UM-064-1601RM', None, 'WHEEL & HUB — OPTION (page 1.02)', 'P030'],
+             ['UM-064-800AA', None, 'DRILL ROTATIVE PLATFORM — OPTION (page 1.14)', 'P027'],
+             ['UM-024-100A', None, 'MUD MIXER', 'P034'],
+             ['UM-058-800PP', None, 'WATER PUMP (FMC 435) ASSEMBLY FOR STM-1500 (page 1.23)', 'P036']],
+    'P023': [['UM-064-1310S', None, 'CONTROL BOX FOR SAFETY SWITCH (page 1.13.1)', 'P024']],
     'P042': [['STEP 1', None, 'HANDWHEELS AND CHAIN GUARDS (page 8.1)', 'P039'],
              ['STEP 2', None, 'SPROCKETS AND CHAIN 35 (page 8.2)', 'P040'],
              ['STEP 3', None, 'ARMS AND WIRE GUIDE (page 8.3)', 'P041']],
@@ -200,6 +204,11 @@ PSEUDO_NOTES = {
     ('P010', 'P023'): ("En 3D : l'arrêt d'urgence à câble seulement (interrupteur Telemecanique XY2-CH sur son support, "
                        "câble tendu le long du flanc du mât jusqu'à la plaque d'attache avant). Le garde-corps grillagé "
                        "n'est pas monté (retiré du modèle à la demande de l'utilisateur)."),
+    # Pages que l'index du manuel classe avec la foreuse, sans ligne dans une liste : la ligne ajoutée y mène.
+    ('P010', 'P027'): "Option : la page 1.03 montre la foreuse posée dessus. Elle a sa page en 3D ; elle n'est pas montée ici.",
+    ('P010', 'P034'): "Appareil séparé, sur sa propre base. Il a sa page en 3D ; il n'est pas posé ici.",
+    ('P010', 'P036'): "Appareil séparé, sur ses propres patins. Elle a sa page en 3D ; elle n'est pas posée ici.",
+    ('P023', 'P024'): "Comprise dans UM-064-1300SS (repère 14). Elle a sa page en 3D ; elle n'est pas posée ici.",
 }
 
 # ------------------------------------------------------------------ transcriptions à la main

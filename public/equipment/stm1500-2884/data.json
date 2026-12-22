@@ -439,6 +439,42 @@
       "pseudo": true,
       "no3d": true
      }
+    ],
+    [
+     "22",
+     "UM-064-800AA",
+     null,
+     "DRILL ROTATIVE PLATFORM — OPTION (page 1.14)",
+     {
+      "link": "P027",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Option : la page 1.03 montre la foreuse posée dessus. Elle a sa page en 3D ; elle n'est pas montée ici."
+     }
+    ],
+    [
+     "23",
+     "UM-024-100A",
+     null,
+     "MUD MIXER",
+     {
+      "link": "P034",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Appareil séparé, sur sa propre base. Il a sa page en 3D ; il n'est pas posé ici."
+     }
+    ],
+    [
+     "24",
+     "UM-058-800PP",
+     null,
+     "WATER PUMP (FMC 435) ASSEMBLY FOR STM-1500 (page 1.23)",
+     {
+      "link": "P036",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Appareil séparé, sur ses propres patins. Elle a sa page en 3D ; elle n'est pas posée ici."
+     }
     ]
    ],
    "note": "Foreuse de l'unité MRI 2884, posée comme sur ses photos : mât à l'horizontale (trou horizontal), tête de rotation et table au bout avant de la poutre, près du pied, rallonge du kit de poulie rentrée (page 1.02), jambes UM-064-400D non posées. Poutre rouge ternie et rouillée, glissières polies à nu par le passage de la table, kit de poulie du bout arrière brun rouille, tête rouge vif, traîneau et treuil noirs. Comme au modèle de type : garde-corps grillagé (page 1.13) et vérin d'avance supérieur (pages 1.12 et 1.15) non montés. Les sous-ensembles qui ont leur liste ouvrent leur page (dessins du manuel), où ils sont montrés comme au manuel."
@@ -1906,6 +1942,18 @@
      {
       "note": "Garde-corps grillagé non monté en 3D (retiré du modèle à la demande de l'utilisateur) : seul l'arrêt d'urgence à câble est posé sur le mât.",
       "no3d": true
+     }
+    ],
+    [
+     "18",
+     "UM-064-1310S",
+     null,
+     "CONTROL BOX FOR SAFETY SWITCH (page 1.13.1)",
+     {
+      "link": "P024",
+      "pseudo": true,
+      "no3d": true,
+      "note": "Comprise dans UM-064-1300SS (repère 14). Elle a sa page en 3D ; elle n'est pas posée ici."
      }
     ]
    ],
