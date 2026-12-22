@@ -24,7 +24,7 @@ const pres = (v, c, l) => borne(1 - Math.abs(v - c) / l);
 const ecart = (a, b) => { const d = a - b; return d - TAU * Math.round(d / TAU); };
 const CREME = rvb(226, 215, 176), HUILE = rvb(194, 175, 118);
 // Teintes des matières cuites.
-const T0 = rvb(186, 188, 190), T1 = rvb(132, 134, 137), T2 = rvb(150, 92, 52), T3 = rvb(62, 56, 47), T4 = rvb(208, 210, 214), T5 = rvb(180, 182, 186), T6 = rvb(204, 197, 182), T7 = rvb(152, 149, 143), T8 = rvb(226, 228, 232), T9 = rvb(92, 90, 88), T10 = rvb(172, 136, 98), T11 = rvb(178, 112, 66), T12 = rvb(112, 70, 46), T13 = rvb(70, 60, 50), T14 = rvb(38, 32, 28), T15 = rvb(212, 212, 208), T16 = rvb(226, 226, 220), T17 = rvb(152, 92, 52), T18 = rvb(96, 60, 40), T19 = rvb(150, 146, 138), T20 = rvb(196, 187, 140), T21 = rvb(150, 144, 98), T22 = rvb(208, 198, 150), T23 = rvb(184, 118, 44), T24 = rvb(244, 241, 228), T25 = rvb(214, 206, 178), T26 = rvb(118, 112, 98), T27 = rvb(50, 45, 41), T28 = rvb(52, 43, 36), T29 = rvb(112, 106, 98), T30 = rvb(58, 52, 47), T31 = rvb(184, 92, 52), T32 = rvb(136, 62, 38), T33 = rvb(128, 92, 66), T34 = rvb(84, 60, 46), T35 = rvb(82, 56, 44), T36 = rvb(230, 226, 210), T37 = rvb(176, 164, 138), T38 = rvb(220, 221, 216), T39 = rvb(58, 48, 41), T40 = rvb(232, 226, 204);
+const T0 = rvb(186, 188, 190), T1 = rvb(132, 134, 137), T2 = rvb(150, 92, 52), T3 = rvb(62, 56, 47), T4 = rvb(208, 210, 214), T5 = rvb(180, 182, 186), T6 = rvb(210, 205, 193), T7 = rvb(172, 170, 166), T8 = rvb(226, 228, 232), T9 = rvb(92, 90, 88), T10 = rvb(172, 136, 98), T11 = rvb(178, 112, 66), T12 = rvb(112, 70, 46), T13 = rvb(70, 60, 50), T14 = rvb(38, 32, 28), T15 = rvb(212, 212, 208), T16 = rvb(226, 226, 220), T17 = rvb(152, 92, 52), T18 = rvb(96, 60, 40), T19 = rvb(150, 146, 138), T20 = rvb(196, 187, 140), T21 = rvb(150, 144, 98), T22 = rvb(208, 198, 150), T23 = rvb(184, 118, 44), T24 = rvb(244, 241, 228), T25 = rvb(214, 206, 178), T26 = rvb(118, 112, 98), T27 = rvb(50, 45, 41), T28 = rvb(52, 43, 36), T29 = rvb(112, 106, 98), T30 = rvb(58, 52, 47), T31 = rvb(184, 92, 52), T32 = rvb(136, 62, 38), T33 = rvb(128, 92, 66), T34 = rvb(84, 60, 46), T35 = rvb(82, 56, 44), T36 = rvb(230, 226, 210), T37 = rvb(176, 164, 138), T38 = rvb(220, 221, 216), T39 = rvb(58, 48, 41), T40 = rvb(232, 226, 204);
 
 // ------------------------------------------------------------------ bidon
 
@@ -56,21 +56,21 @@ function ferBlanc(p, q, dehors) {
     if (!dehors && r > R - 2 && y < H - 7) { const w = doux(H - 9, NIVEAU + 3, y + (m - 0.5) * 16 + f * 2.5); c = fondre(c, fondre(HUILE, CREME, doux(0.45, 0.65, m)), w * 0.92); ro = mel(ro, 0.3, w); me = mel(me, 0, w); }
     return texel(c, ro, me, f * 0.006);
   }
-  const claire = bande(s + 2 * f, -27, -2.6, 0.7) * 0.9;
+  const claire = bande(s + 6 * (m - 0.5) + f, -24, -1, 6) * 0.65;
   // Fond : fer-blanc sous un voile de poussière et d'oxyde, moucheté fin ; quelques frottis presque noirs.
   let c = fondre(T4, T5, borne(0.5 + 0.5 * long + (v - 0.5))), ro = 0.36 + 0.07 * f, me = 0.92, h = 0.004 * f;
-  const voile = (1 - claire) * borne(doux(0.3, 0.62, g * 0.5 + m * 0.35 + v * 0.15 + f * 0.13 + f2 * 0.05) * 0.85 + 0.12);
-  c = fondre(c, fondre(T6, T7, borne(0.45 + 0.75 * f2 + (k - 0.5) * 2)), voile * 0.85); ro = mel(ro, 0.72, voile); me = mel(me, 0.3, voile);
+  const voile = (1 - claire) * borne(doux(0.25, 0.8, g * 0.4 + m * 0.3 + v * 0.3 + f * 0.07) * 0.75 + 0.08);
+  c = fondre(c, fondre(T6, T7, borne(0.45 + 0.35 * f2 + (k - 0.5))), voile * 0.5); ro = mel(ro, 0.58, voile); me = mel(me, 0.6, voile);
   c = fondre(c, T8, claire * 0.5); me = mel(me, 0.7, claire); ro = mel(ro, 0.42, claire);
-  const frot = (1 - claire) * borne(doux(0.64, 0.74, k * 0.75 + v * 0.25 + long * 0.1 + f * 0.09) + 0.9 * pres(s + (y - 150) * 0.5, -92, 9) * pres(y, 146, 22) * (0.5 + 1.3 * long + 0.5 * f));
-  c = fondre(c, T9, frot * 0.55); ro = mel(ro, 0.55, frot * 0.6);
+  const frot = (1 - claire) * borne(0.5 * doux(0.66, 0.84, k * 0.7 + v * 0.3 + long * 0.08) + 0.9 * pres(s + (y - 150) * 0.5, -92, 9) * pres(y, 146, 22) * (0.5 + 1.3 * long + 0.5 * f));
+  c = fondre(c, T9, frot * 0.26); ro = mel(ro, 0.55, frot * 0.6);
   // Rouille : voile ocre large, puis cœurs orangés aux bords rongés par le grain, coulures vers le bas.
   const bas = doux(64, 10, y), haut = doux(H - 78, H - 24, y);
   const ou = 0.085 * bas + 0.085 * bande(s, 3, 48, 7) * (0.45 + 0.55 * haut) + 0.1 * bande(s, -56, -30, 6) * (0.35 + 0.65 * Math.max(haut, bas)) + 0.07 * haut * bande(s, 170, 235, 22) + 0.05 * haut * bande(s, -190, -150, 14) - 0.16 * claire;
-  const n = g * 0.45 + m * 0.3 + v * 0.25 + ou + 0.05 * f + 0.025 * long, ocre = doux(0.47, 0.67, n), rou = doux(0.6, 0.685, n + 0.06 * f + 0.03 * f2);
-  c = fondre(c, T10, ocre * 0.72); ro = mel(ro, 0.8, ocre); me = mel(me, 0.15, ocre * 0.85);
+  const n = g * 0.45 + m * 0.3 + v * 0.25 + ou + 0.05 * f + 0.025 * long, ocre = doux(0.5, 0.76, n), rou = doux(0.6, 0.76, n + 0.09 * f2 + 0.05 * f + 0.05 * (v - 0.5));
+  c = fondre(c, T10, ocre * 0.6); ro = mel(ro, 0.8, ocre); me = mel(me, 0.15, ocre * 0.85);
   c = fondre(c, fondre(T11, T12, borne(doux(0.62, 0.8, n) * 0.7 + 0.5 * f2)), rou * 0.86); me = mel(me, 0, rou); ro = mel(ro, 0.9, rou);
-  h += rou * (0.05 + 0.035 * f2 + 0.02 * f);
+  h += rou * (0.015 + 0.02 * f2 + 0.012 * f);
   // Pied et tête du flanc : crasse au bord des sertis.
   const pied = borne(pres(y, 7, 3) + pres(y, H - 7, 2.6)) * borne(0.45 + 0.6 * f + (m - 0.3)); c = fondre(c, T13, pied * 0.7); ro = mel(ro, 0.8, pied); me = mel(me, 0.2, pied);
   // Agrafe : fente noire irrégulière, pli rabattu dont l'arête est frottée ; éraflure blanche en travers, vers le bas (photo).
@@ -88,8 +88,8 @@ function bidon(seg = 192) {
     const k = doux(7, 22, y) * doux(H - 7, H - 22, y), s = Math.abs(ecart(a, AGRAFE)) * R;
     return r + (fbm(Math.sin(a) * 82, y, Math.cos(a) * 82, 0.024, 3) - 0.5) * 2.1 * k + 0.4 * doux(3.4, 2.4, s);
   };
-  const dehors = tour(peau(axe, TOLE / 2), cuire('bidon-dehors', (p, q) => ferBlanc(p, q, true), { w: 2048, h: 1152, champs: champsTole, ech: 6, reglages: { stretch: 1, fine: 0.012, fs: 12, tint: 0.03 } }), { seg, rayon: pas, pli: 0.7 });
-  const dedans = tour(peau(axe, -TOLE / 2).reverse(), cuire('bidon-dedans', (p, q) => ferBlanc(p, q, false), { w: 1024, h: 512, champs: champsTole, reglages: { stretch: 1, fine: 0.012 } }), { seg, rayon: pas, pli: 0.7 });
+  const dehors = tour(peau(axe, TOLE / 2), cuire('bidon-dehors', (p, q) => ferBlanc(p, q, true), { w: 1536, h: 704, champs: champsTole, ech: 6, reglages: { stretch: 1, fine: 0.012, fs: 12, tint: 0.03 } }), { seg, rayon: pas, pli: 0.7 });
+  const dedans = tour(peau(axe, -TOLE / 2).reverse(), cuire('bidon-dedans', (p, q) => ferBlanc(p, q, false), { w: 512, h: 512, champs: champsTole, reglages: { stretch: 1, fine: 0.012 } }), { seg, rayon: pas, pli: 0.7 });
   const mO = cuire('bidon-oreille', (p, [m]) => { const f = grain(p.i, p.j), t = doux(0.46, 0.6, m + 0.09 * f); return [...fondre(fondre(T17, T18, borne(0.5 + 0.8 * f)), T19, t), mel(0.88, 0.45, t), mel(0.05, 0.85, t), (1 - t) * (0.05 + 0.04 * f)]; }, { w: 512, h: 128, champs: (p) => [fbm(p.x, p.y, p.z, 0.4, 3)] });
   const oreilles = [1, -1].map((s) => {
     const o = tour(conges([[OREILLE.r, -0.8], [OREILLE.r, 0.6, 0.5], [6.4, 1.2, 1], [5.8, 5.6, 0.8], [4.8, OREILLE.saillie, 0.8], [2.3, OREILLE.saillie, 0.5], [2.1, 2], [0, 1.8]]), mO, { seg: 40 });
@@ -118,13 +118,13 @@ function dessus(x, z) {
   const s = x * ca - z * sa, t = x * sa + z * ca, r = Math.hypot(x, z); // repère du pinceau : s vers le manche, t vers l'observateur
   const n1 = fbm(x, 0, z, 0.055, 3) - 0.5, n2 = fbm(x, 9, z, 0.17, 3) - 0.5, d = dedansIlot(x, z) + n1 * 15 + n2 * 9, p = doux(-0.7, 1.1, d);
   // Plaques déposées par le pinceau : marches à bord net, un peu en éventail, et grumeaux.
-  const e = t + 0.42 * s + n1 * 34, pl = e / 15 + 40, k = Math.floor(pl), u = pl - k, ht = 1 + 2.3 * bruit(k * 1.7, 3, 8) + n1 * 4, marche = ht * doux(0, 0.13, u) * mel(1, 0.45, u);
+  const e = t + 0.42 * s + n1 * 34, pl = e / 15 + 40, k = Math.floor(pl), u = pl - k, ht = 1 + 2.3 * bruit(k * 1.7, 3, 8) + n1 * 4, marche = ht * doux(0, 0.3, u) * mel(1, 0.2, doux(0.3, 1, u));
   let h = p * (0.8 + Math.min(d, 5) * 0.22 + marche + Math.max(0, n2) * 3 + n2);
   // Le pinceau est enfoui : la pâte monte sur lui, étroite et sale au pied du manche.
-  const lar = s < S1 ? 28 : mel(28, 12, doux(S1, S2 - 2, s)), haut = ORIGINE.y + (s - S0) * (sp / cp) - NIVEAU + mel(7, 8.5, doux(S1, S2, s));
-  const mont = doux(lar + 24, lar - 1.5, Math.abs(t + n1 * 9)) * doux(S0 - 16, S0 + 8, s) * doux(S2 + 9, S2 + 1, s + n2 * 5);
-  h = Math.max(h, mel(h, haut + 2 + n2 * 7 + (marche - 1.5) * 0.9, mont));
-  const noir = doux(S1 - 2, S2 - 5, s + n1 * 16) * doux(S2 + 11, S2 + 5, s) * doux(19, 11, Math.abs(t - 1) + n2 * 12);
+  const lar = mel(29, 14, doux(S1 + 9, S2, s)), haut = ORIGINE.y + (s - S0) * (sp / cp) - NIVEAU + mel(7, 8.5, doux(S1, S2, s));
+  const mont = doux(lar + 24, lar - 1.5, Math.abs(t + n1 * 5)) * doux(S0 - 16, S0 + 8, s) * doux(S2 + 15, S2 - 1, s + n2 * 5);
+  h = Math.max(h, mel(h, haut + 2.6 + n2 * 4 + (marche - 1.5) * 0.5, mont));
+  const noir = 0.85 * doux(S2 - 14, S2 + 2, s + n1 * 14) * doux(S2 + 15, S2 + 7, s) * doux(17, 8, Math.abs(t - 1) + n2 * 10);
   // Fond huileux : ondulation lente, trace ambrée le long du bord arrière, ménisque sur la tôle.
   const am = Math.exp(-(((d + 3.6) / 1.5) ** 2)) * doux(-30, -5, x) * doux(62, 40, x) * doux(5, -12, z);
   h += (1 - p) * ((fbm(x, 40, z, 0.03, 2) - 0.5) * 3 + 0.9 * am) + 2.2 * doux(R - 9, R - 0.8, r);
@@ -134,7 +134,7 @@ let mGraisse = null;
 /** Matière de la graisse, à plat sur le dessus : pâte blanc crème grumeleuse, fond jaune verdâtre translucide et brillant. */
 function matGraisse() {
   if (mGraisse) return mGraisse;
-  const n = 1024, c = new Uint8Array(n * n * 4), o = new Uint8Array(n * n * 4), rl = new Float32Array(n * n), D = [], m = 256;
+  const n = 1024, c = new Uint8Array(n * n * 4), o = new Uint8Array(n * n * 4), rl = new Float32Array(n * n), D = [], m = 176;
   for (let j = 0; j <= m; j++) for (let i = 0; i <= m; i++) { const x = (i / m * 2 - 1) * R, z = (j / m * 2 - 1) * R, d = dessus(x, z); D.push([d.p, d.noir, d.am, d.d, d.n1, d.n2, d.mont, fbm(x, 5, z, 0.03, 4)]); }
   const q = new Float32Array(8);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
@@ -144,20 +144,20 @@ function matGraisse() {
     const p = doux(-0.5, 0.7, q[3] + f * 1.3), noir = borne(q[1] * (0.95 + 0.5 * f)) * doux(0.62, 0.2, lg);
     let k = fondre(T20, T21, borne(doux(0.38, 0.66, q[7]) + doux(-20, -70, x) * 0.45));
     k = fondre(k, T22, doux(-7, 0, q[3]) * 0.55); k = fondre(k, T23, borne(q[2] * (0.75 + 0.3 * f)));
-    k = fondre(k, fondre(T24, T25, borne(0.35 - q[5] * 2 + 0.3 * lg + 0.12 * f)), p);
+    k = fondre(k, fondre(T24, T25, borne(0.35 - q[5] * 2 + 0.12 * lg + 0.05 * f)), p);
     k = fondre(k, T26, p * borne(doux(0.1, 0.24, q[4] + 0.05 * lg) * 0.3 + q[6] * doux(0.15, 0.6, lg + 0.3 * f2) * 0.35)); // traînées grises
     k = fondre(k, T27, noir * 0.92);
     c[e] = k[0]; c[e + 1] = k[1]; c[e + 2] = k[2]; c[e + 3] = 255;
-    o[e] = 255; o[e + 1] = 255 * borne(mel(0.12, 0.38 + 0.1 * f, p)); o[e + 2] = 0; o[e + 3] = 255;
-    rl[j * n + i] = p * (0.045 * f + 0.05 * f2 + 0.13 * lg) + noir * 0.15 * f2;
+    o[e] = 255; o[e + 1] = 255 * borne(mel(0.1, 0.24 + 0.04 * f, p)); o[e + 2] = 0; o[e + 3] = 255;
+    rl[j * n + i] = p * (0.012 * f + 0.045 * lg) + noir * 0.05 * f2;
   }
   // Teinte peu verticale : v suit +z, le repère de la carte suit les dérivées des UV.
-  mGraisse = matiereTextures('graisse-filets', c, o, n, n, 'plastic', { fine: 0.008, wave: 0.003, env: 1.2, tint: 0.01, rough: 0.03 }, { clearcoat: 0.3, clearcoatRoughness: 0.15, specularIntensity: 0.9 });
+  mGraisse = matiereTextures('graisse-filets', c, o, n, n, 'plastic', { fine: 0.008, wave: 0.003, env: 1.2, tint: 0.01, rough: 0.03 }, { clearcoat: 0.55, clearcoatRoughness: 0.12, specularIntensity: 0.9 });
   mGraisse.normalMap = normales(rl, n, n, () => 2 * R, 2 * R);
   return mGraisse;
 }
 /** 2. Graisse : dessus modelé, flanc et dessous contre la tôle, bavures sur l'anneau devant le pinceau. */
-function graisse(SEG = 280, ANN = 104) {
+function graisse(SEG = 270, ANN = 104) {
   const rG = R - 1.3, pos = [], uv = [], idx = [], P = (r, a, y) => { const x = r * Math.sin(a), z = r * Math.cos(a); pos.push(x * MM, y * MM, z * MM); uv.push((x / R + 1) / 2, (z / R + 1) / 2); };
   const N = ANN + 3, W = SEG + 1;
   for (let i = 0; i < N; i++) for (let j = 0; j <= SEG; j++) {
@@ -172,8 +172,8 @@ function graisse(SEG = 280, ANN = 104) {
   // Bavures : courtes touches de pâte écrasées en travers de l'anneau, devant le manche ; bords amincis, épaisseur inégale.
   const rnd = alea(12), touches = [], rim = [[R - 10.6, H - 3.6], [R - 9, H - 5.2], [R - 7.4, H - 9.4], [R - 5.6, H - 7.4], [R - 3.2, H - 4.4], [R - 2.7, H - 0.6], [R - 0.6, H - 0.2], [R + 1.3, H - 0.9], [R + 1.5, H - 3.6], [R + 1.4, H - 6]];
   const cr = new THREE.CatmullRomCurve3(rim.map(([r, y]) => new THREE.Vector3(r, y, 0)), false, 'centripetal'), nu = 26, nv = 10;
-  for (let k = 0; k < 9; k++) {
-    const a = (13 - k * 4.1 + (rnd() - 0.5) * 2) * RAD, u0 = 0.02 + 0.22 * rnd(), u1 = k % 4 === 0 ? 0.97 : 0.66 + 0.16 * rnd(), lg = 1 + 1.5 * rnd(), ep = 0.5 + 0.5 * rnd(), biais = (rnd() - 0.5) * 0.05, P0 = [];
+  for (let k = 0; k < 14; k++) {
+    const a = (13 - k * 2.5 + (rnd() - 0.5) * 1.8) * RAD, u0 = k % 4 === 1 ? 0.3 : 0.44 + 0.1 * rnd(), u1 = k % 3 === 0 ? 0.9 + 0.09 * rnd() : 0.62 + 0.24 * rnd(), lg = 0.55 + 0.8 * rnd() ** 2, ep = 0.3 + 0.3 * rnd(), biais = (rnd() - 0.5) * 0.05, P0 = [];
     for (let i = 0; i <= nu; i++) {
       const w = i / nu, c = cr.getPointAt(mel(u0, u1, w)), T = cr.getTangentAt(mel(u0, u1, w)), l = lg * Math.sqrt(borne(Math.min(w, 1 - w) * 6 + 0.02)) * (0.7 + 0.7 * bruit(w * 6, k * 3.1, 4)), e = ep * (0.5 + 1.1 * bruit(w * 7, k * 5.3, 9)) * Math.sqrt(borne(Math.min(w, 1 - w) * 9));
       for (let j = 0; j <= nv; j++) {
@@ -196,11 +196,11 @@ const sup = (l, e, n) => (a) => (Math.abs(Math.sin(a) / l) ** n + Math.abs(Math.
 /** 3. Pinceau : soies, virole, manche. Repère : Y vers le bout du manche, Z vers le dessus, 0 au bout des soies. */
 function pinceau() {
   const y1 = PIN.soies, y2 = y1 + PIN.virole, y3 = LONG, pas = (a, b, n) => Array.from({ length: n + 1 }, (_, i) => [1, mel(a, b, i / n)]);
-  const soies = tour([[0, 1], ...pas(1, y1, 16), [0, y1]], cuire('pinceau-soies', (p, [m]) => { const f = grain(p.i * 2, p.j >> 3), g = grain(p.i, p.j), t = borne(doux(0.35, 0.6, m + 0.1 * g) + f * 0.35); return [...fondre(T28, CREME, t), 0.55 + 0.1 * f, 0, 0.25 * f]; }, { w: 1024, h: 256, fini: 'rubber', reglages: { fine: 0.02 }, champs: (p) => [fbm(p.a * 9, p.y, 4, 0.14, 3)] }),
+  const soies = tour([[0, 1], ...pas(1, y1, 16), [0, y1]], cuire('pinceau-soies', (p, [m]) => { const f = grain(p.i * 2, p.j >> 3), g = grain(p.i, p.j), t = borne(doux(0.35, 0.6, m + 0.1 * g) + f * 0.35); return [...fondre(T28, CREME, t), 0.55 + 0.1 * f, 0, 0.25 * f]; }, { w: 512, h: 128, fini: 'rubber', reglages: { fine: 0.02 }, champs: (p) => [fbm(p.a * 9, p.y, 4, 0.14, 3)] }),
     { seg: 96, rayon: (a, r, y) => sup(25 * mel(0.93, 1, doux(0, 25, y)), 5.5 * mel(0.35, 1, doux(0, 24, y)), 5)(a) + (bruit(a * 40, y * 0.06, 1) - 0.5) * 0.9 });
   // Virole pincée : large aux soies, resserrée au manche.
   const pv = conges([[0, y1 - 1], [1, y1 - 1], [1, y1 + 5], [0.95, y1 + 6.2, 1], [1, y1 + 7.4], ...Array.from({ length: 10 }, (_, i) => [1, y1 + 9 + i * 1.8]), [1, y2], [0, y2]], 3);
-  const virole = tour(pv, cuire('pinceau-virole', (p, [m, n]) => { const f = grain(p.i, p.j), s = doux(0.42, 0.56, n + 0.08 * f); return [...fondre(fondre(T29, T30, borne(doux(0.35, 0.65, m) + 0.3 * f)), CREME, s * 0.8), mel(0.5, 0.4, s), 0.7 * (1 - s), 0.08 * s * (1 + f)]; }, { w: 1024, h: 256, reglages: { stretch: 1, fine: 0.012 }, champs: (p) => [fbm(p.a * 12, p.y, 7, 0.2, 4), fbm(p.a * 12, p.y, 30, 0.12, 3)] }),
+  const virole = tour(pv, cuire('pinceau-virole', (p, [m, n]) => { const f = grain(p.i, p.j), s = doux(0.42, 0.56, n + 0.08 * f); return [...fondre(fondre(T29, T30, borne(doux(0.35, 0.65, m) + 0.3 * f)), CREME, s * 0.8), mel(0.5, 0.4, s), 0.7 * (1 - s), 0.08 * s * (1 + f)]; }, { w: 512, h: 128, reglages: { stretch: 1, fine: 0.012 }, champs: (p) => [fbm(p.a * 12, p.y, 7, 0.2, 4), fbm(p.a * 12, p.y, 30, 0.12, 3)] }),
     { seg: 96, pli: 0.7, rayon: (a, r, y) => { const k = doux(y1 + 8, y2 - 1, y); return r * sup(mel(26, 11.4, k), mel(6.5, 7.6, k), mel(6, 2.6, k))(a); } });
   // Manche : gorge à la virole, ventre, bout arrondi ; ovale de 19 × 13 mm.
   const d = (y) => mel(1.12, 1, doux(0, 26, y)) - 0.1 * Math.exp(-(((y - 6) / 5) ** 2)) - 0.07 * doux(95, 180, y);
@@ -220,7 +220,7 @@ function pinceau() {
     const gr = doux(11, 2, y + (g - 0.5) * 14 + 3 * f), vir = doux(0.63, 0.68, tr + 0.05 * f + 0.05 * fl) * doux(78, 40, y);
     c = fondre(c, T39, gr * 0.85); c = fondre(c, T40, borne(vir)); ro = mel(ro, 0.42, borne(vir)); h += vir * 0.16;
     return texel(c, ro, 0, h);
-  }, { w: 512, h: 1536, fini: 'plastic', reglages: { fine: 0.01, tint: 0.02 }, params: { clearcoat: 0.15, clearcoatRoughness: 0.4 }, champs: (p) => { const y = p.y - y2, s = 9 * Math.sin(p.a), k = 9 * Math.cos(p.a); return [fbm(s, y * 0.35, k, 0.12, 4), fbm(s, y, k + 40, 0.22, 4), fbm(s, y * 0.05, k + 80, 0.5, 3), fbm(s * 1.3 + y * 0.5, y * 0.5, k + 11, 0.24, 2)]; } }),
+  }, { w: 512, h: 1024, fini: 'plastic', reglages: { fine: 0.01, tint: 0.02 }, params: { clearcoat: 0.15, clearcoatRoughness: 0.4 }, champs: (p) => { const y = p.y - y2, s = 9 * Math.sin(p.a), k = 9 * Math.cos(p.a); return [fbm(s, y * 0.35, k, 0.12, 4), fbm(s, y, k + 40, 0.22, 4), fbm(s, y * 0.05, k + 80, 0.5, 3), fbm(s * 1.3 + y * 0.5, y * 0.5, k + 11, 0.24, 2)]; } }),
   { seg: 72, pli: 0.8, rayon: (a, r) => r * sup(PIN.l / 2, PIN.e / 2, 2.35)(a) });
   return G(soies, virole, manche);
 }

@@ -16,3 +16,8 @@ Sources : deux photos du client (`pages/P01.webp`) et page de cotes `P02`. Aucun
 - Corrigé d'après les juges : rouille en plaques diffuses à cœur orangé, avec relief ; fer-blanc clair moucheté au lieu de bandes ; sertis
   brillants ; îlot de pâte blanche sur fond translucide ; virole enfouie ; touches de pâte écrasées au lieu de fils.
 - Hors tout mesuré sur le modèle : 305 × 190 × 251 mm (le bout du manche dépasse le bidon vers l'arrière ; P02 cote 301 et 253).
+
+### Tour 2
+- Pâte lisse et luisante, sans crêtes sèches ; elle recouvre la virole et descend en pente autour du manche. Fer-blanc plus net : voile de
+  poussière allégé, rouille orangée à bord fondu, bande claire à gauche de l'agrafe fondue dans la tôle. Rangée de fines coulures sur
+  l'anneau devant le pinceau (nombre et longueurs estimés sur la photo).
