@@ -171,11 +171,11 @@ export function creerNoms(calque) {
   const touche = (r, q, m) => r.x0 < q.x1 + m && q.x0 < r.x1 + m && r.y0 < q.y1 + m && q.y0 < r.y1 + m;
   const trait = (a, b, cote) => ({ x0: a.x - 1, x1: a.x + 1, y0: cote > 0 ? b.y1 : a.y - 4, y1: cote > 0 ? a.y + 4 : b.y0 });
   /** La boîte b (et son trait jusqu'à l'ancre a) tient-elle avec les noms posés et les places interdites ? m : marge. */
-  function tient(b, a, cote, poses, zones, m, court, choc = false) { // (choc : l'éclat est sur la pièce, le trait du mot le croise forcément)
+  function tient(b, a, cote, poses, zones, m, court, choc = false) { // (choc : l'éclat est sur la pièce, le trait du mot le croise forcément ; 2 : le mot du coup lui-même, qui n'attend pas que la flèche d'à côté s'en aille)
     if (b.x0 < MARGE - 1 || b.x1 > L - MARGE + 1 || b.y0 < MARGE - 1 || b.y1 > H - MARGE + 1) return false;
     if (a.x < b.x0 + 5 || a.x > b.x1 - 5 || (cote > 0 ? a.y - b.y1 : b.y0 - a.y) < court) return false;
     const t = trait(a, b, cote);
-    for (const z of zones) if (touche(b, z, z.dur ? Math.max(m, -2) : m) || (!choc && z.trait !== false && z.trait !== 2 && touche(t, z, m * 0.5))) return false;
+    for (const z of zones) if (touche(b, z, z.dur ? Math.max(m, -2) : choc === 2 && z.trait === 2 ? -SERRES : m) || (!choc && z.trait !== false && z.trait !== 2 && touche(t, z, m * 0.5))) return false;
     for (const q of poses) if (touche(b, q.b, m) || touche(t, q.b, m) || touche(b, q.t, m) || (m > TOLERE && touche(t, q.t, 5))) return false;
     return true;
   }
@@ -247,7 +247,7 @@ export function creerNoms(calque) {
             + cv * (9 + (9 * (cote > 0 ? y0 : H - b.y1)) / H) + 1.1 * gene(x0, x1, b.y0, b.y1, cote);
           if (n.vu) c += Math.min(5, (Math.abs(b.x0 - n.x) + Math.abs(b.y0 - n.y)) * 0.02) + (n.place.cote !== cote ? COTE : 0);
           if (mieux && c >= mieux.c) continue;
-          if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN, n.it.genre === 'choc')) continue;
+          if (!tient(b, a, cote, poses, zones, ENTRE, TRAIT_MIN, n.it.genre === 'choc' ? 2 : false)) continue;
           if (n.it.genre !== 'choc') { const t = trait(a, b, cote); for (const z of zones) if (z.trait === 2 && touche(t, z, 0)) c += CROISE; if (mieux && c >= mieux.c) continue; }
           mieux = { n, a, b, c, t: trait(a, b, cote), place: { f: (a.x - x0) / n.w, cote, e: cv > 0.03 ? null : cote > 0 ? bord(x0, x1, a, 1) - b.y1 : y0 - bord(x0, x1, a, -1), y: y0, m: a.m } };
         }
@@ -395,7 +395,7 @@ export function creerNoms(calque) {
       if (n.vu && n.place && !n.saut && poses.length < max) {
         // (montré : son trait peut croiser une flèche ou un éclat qui arrive ; il ne s'en va pas pour ça)
         const bn = boite(n, n.place, n.a, zones), neuf = !vite && horloge - n.tPlace < PLACE;
-        if (!traverse(n, n.a, n.place.cote) && tient(bn, n.a, n.place.cote, poses, zones, neuf ? -SERRES : TOLERE, neuf ? 2 : 5, true)) { n.place.m = n.a.m; poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; }
+        if (!traverse(n, n.a, n.place.cote) && tient(bn, n.a, n.place.cote, poses, zones, neuf ? -SERRES : TOLERE, neuf ? 2 : 5, n.it.genre === 'choc' ? 2 : true)) { n.place.m = n.a.m; poses.push({ n, a: n.a, b: bn, t: trait(n.a, bn, n.place.cote), place: n.place }); continue; }
       }
       reste.push(n);
     }

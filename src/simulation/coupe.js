@@ -2660,7 +2660,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (piston) uE.uVient.value.set(vient.x - xP, -1e6);
     }
     dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau });
-    eauSousBit(eauDort, recul > 1e-3 && !piston && !uDort.uVif.value.y ? visEau : 0, carottier.position.x, R.trou, R.extI * 1.02);
+    eauSousBit(eauDort, recul > 1e-3 && !piston && !uDort.uVif.value.y ? visEau * (1 - e) * (1 - bitVue * bitPleine) : 0, carottier.position.x, R.trou, R.extI * 1.02);
     // le même circuit en volume (coupe-eau.js) ; rend : coupe vue de face ? sinon, ou couronne entière, la nappe du plan de
     // coupe passe derrière les pièces qui la cachent
     const deFace = eauFond.maj({
