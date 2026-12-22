@@ -157,9 +157,9 @@ export function bte(x0, y0, z0, x1, y1, z1, m = 'rouge', r = 0) {
 }
 export const cyl = (r, len, m, axis, pos, o = {}) => S.cyl(r, len, M(m), { axis, pos, ...o });
 export const barre = (a, b, r, m, seg = 14) => S.rod(a, b, r, M(m), seg);
-/** Auréole de crasse autour d'une vis posée sur une tôle debout, qui coule un peu vers le bas (quatre dessins). */
+/** Auréole de crasse autour d'une vis posée sur une tôle debout, qui coule un peu vers le bas (quatre dessins) ; bas : tôle sous la vis. */
 let auMat = null;
-function aureole(d, axis, p, i) {
+function aureole(d, axis, p, i, bas = 1) {
   if (typeof document === 'undefined') return null;
   if (!auMat) {
     const c = document.createElement('canvas'), N = 128; c.width = 4 * N; c.height = N;
@@ -172,8 +172,12 @@ function aureole(d, axis, p, i) {
     auMat = new THREE.MeshStandardMaterial({ map: t, transparent: true, depthWrite: false, roughness: 0.9, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
     auMat.name = 'aureole';
   }
+  // Rectangle réduit au dessin (le reste de sa case est transparent) et à la tôle : il ne dépasse pas dans le vide.
   const w = d * 5.2, o = new THREE.PlaneGeometry(w, w), u = o.attributes.uv, k = i & 3;
-  for (let j = 0; j < 4; j++) u.setX(j, (u.getX(j) + k) / 4);
+  for (let j = 0; j < 4; j++) {
+    const x = u.getX(j) ? 100 / 128 : 28 / 128, y = u.getY(j) ? 8 / 128 : Math.min(108 / 128, 44 / 128 + bas / w);
+    o.attributes.position.setXY(j, (x - 0.5) * w, (0.5 - y) * w); u.setXY(j, (x + k) / 4, 1 - y);
+  }
   const m = new THREE.Mesh(o, auMat), s = axis[0] === '-' ? -1 : 1;
   m.rotation.y = axis.endsWith('x') ? (s * Math.PI) / 2 : s < 0 ? Math.PI : 0;
   m.position.set(p[0], p[1] - w * 0.156, p[2]); m.position[axis.at(-1)] += s * 0.0004;
@@ -181,9 +185,9 @@ function aureole(d, axis, p, i) {
 }
 let nVis = 0;
 const debout = (axis) => /[xz]$/.test(axis || '');
-const aureoles = (pts, d, axis, m) => (debout(axis) && m === 'zinc' && d < 0.013 ? pts.map((p) => aureole(d, axis, p, nVis++)).filter(Boolean) : []);
+const aureoles = (pts, d, axis, m, bas) => (debout(axis) && m === 'zinc' && d < 0.013 ? pts.map((p) => aureole(d, axis, p, nVis++, bas)).filter(Boolean) : []);
 export const boulon = (d, len, axis, pos, m = 'zinc') => S.group(S.bolt(d, len, M(m), { axis, pos, washer: true }), ...aureoles([pos], d, axis, m));
-export const boulons = (pts, d, len, axis, m = 'zinc') => S.group(S.boltSet(pts, d, len, M(m), { axis }), ...aureoles(pts, d, axis, m));
+export const boulons = (pts, d, len, axis, m = 'zinc', bas) => S.group(S.boltSet(pts, d, len, M(m), { axis }), ...aureoles(pts, d, axis, m, bas));
 /** Cordon de soudure ; sur les tôles rouges il est plus fort et sa crasse le détache de la tôle. */
 export const soud = (pts, w = 0.007, m = 'rouge', o) => (m === 'rouge' ? S.weld(pts, w * 1.35, M('cordon'), o) : S.weld(pts, w, M(m), o));
 /**
