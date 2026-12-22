@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { THREE, PI, TAU, tourner, filet as filetIth, tour as tourIth } from '../_ith/outils.js';
 import { withFinish } from '../../viewer/materials.js';
 import { usureCubex, cuireUsure } from '../../viewer/usure.js';
+import { salir } from './salete.js';
 
 export { THREE, PI, TAU, tourner };
 // Surfaces sans arête vive à écailler (filets graissés, petits tours) : pas de dents de scie dans l'usure.
@@ -11,29 +12,34 @@ const lisse = (o) => { o.traverse((q) => { if (q.isMesh) q.geometry.userData.lis
 export const filet = (...a) => lisse(filetIth(...a)), tour = (...a) => lisse(tourIth(...a));
 
 // ------------------------------------------------------------------ matières
-const std = (color, metalness, roughness, fin, o) => () => withFinish(new THREE.MeshStandardMaterial({ color, metalness, roughness }), fin, o);
-const phy = (color, roughness, clearcoat, fin, o) => () => withFinish(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat, clearcoatRoughness: 0.4 }), fin, o);
+// Dernier argument : réglages de salete.js.
+const std = (color, metalness, roughness, fin, o, sale) => () => sali(withFinish(new THREE.MeshStandardMaterial({ color, metalness, roughness }), fin, o), sale);
+const phy = (color, roughness, clearcoat, fin, o, sale) => () => sali(withFinish(new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat, clearcoatRoughness: 0.4 }), fin, o), sale);
+const sali = (m, o) => (o ? salir(m, o) : m);
+const BOUE = 0x857b6b, GRAISSE = 0x33271f;
 const DEF = {
-  jaune: phy(0xc98f1f, 0.55, 0.2, 'paint', { tint: 0.34, rough: 0.4, cs: 2.6 }), // jaune ocre des tiges, F11
-  noir: phy(0x232427, 0.48, 0.3, 'paintDark', { tint: 0.3, rough: 0.4, cs: 2.6 }),
-  bout: std(0xb2b0aa, 0.93, 0.38, 'machined', { rough: 0.32, tint: 0.16, tache: 0.7 }), // bouts nus des tiges
-  meplat: std(0x9d9a93, 0.9, 0.42, 'machined', { rough: 0.3, tint: 0.16, tache: 0.8 }),
-  filet: std(0x625a50, 0.86, 0.34, 'machined', { rough: 0.4, tint: 0.24, tache: 0.6 }), // filets graissés, brunis
+  // F11 : ocre plus ou moins grisée d'une tige à l'autre, crasse en long sur toute la longueur ; noir luisant à peine sali
+  jaune: phy(0xc58c2c, 0.5, 0.35, 'paint', { tint: 0.1, rough: 0.4, cs: 2.6 }, { teinte: 0.24, crasse: 0.2, rayures: 0.6, aretes: 0.2, bas: 0.25, ecart: 0.42, terre: 0x5f4f39, nu: 0x40362a }),
+  noir: phy(0x1d1e20, 0.42, 0.55, 'paintDark', { tint: 0.1, rough: 0.4, cs: 2.6 }, { teinte: 0.3, crasse: 0.06, rayures: 0.3, aretes: 0.2, bas: 0.18, terre: 0x6f675b, nu: 0x67635c }),
+  bout: std(0xa9a69e, 0.85, 0.4, 'machined', { rough: 0.32, tint: 0.1, tache: 0.5 }, { teinte: 0.4, crasse: 0.17, rouille: 0.12, rayures: 0.35, aretes: 0.6, bas: 0.25, terre: 0x6e6455, nu: 0xc9c5bc }), // bouts nus des tiges
+  filet: std(0x5a5148, 0.8, 0.34, 'machined', { rough: 0.3, tint: 0.1, tache: 0.5 }, { teinte: 0.45, crasse: 0.28, rouille: 0.08, rayures: 0.15, aretes: 0, bas: 0, terre: GRAISSE, nu: 0x9a948a }), // filets graissés, brunis
+  filetGras: std(0x4c4138, 0.72, 0.3, 'machined', { rough: 0.4, tint: 0.12, tache: 0.5 }, { teinte: 0.5, crasse: 0.45, rayures: 0.1, aretes: 0, bas: 0, terre: GRAISSE, nu: 0x9a948a }),
+  graisse: phy(0x35261e, 0.3, 0.6, 'plastic', { fine: 0.05, wave: 0.05, rough: 0.5, tint: 0.3 }), // F08, étape 8
   alesage: std(0x2b2826, 0.25, 0.95, 'cast', { fine: 0.05 }),
-  fourreau: std(0x8d8a83, 0.9, 0.38, 'machined', { rough: 0.4, tint: 0.22, tache: 0.9, stretch: 6 }),
-  bruni: std(0x75716a, 0.82, 0.42, 'machined', { rough: 0.4, tint: 0.24, tache: 0.9, stretch: 6 }), // marteau du chariot, F02
-  noirMarteau: phy(0x383634, 0.5, 0.2, 'paintDark', { tint: 0.34, rough: 0.45, cs: 3 }),
-  tete: std(0xa5a29b, 0.82, 0.46, 'cast', { fine: 0.06, tint: 0.2, tache: 0.7 }), // tête du bit : acier forgé poli par le roc
-  queue: std(0xa9a7a2, 0.94, 0.33, 'machined', { rough: 0.32, tint: 0.16, tache: 0.7 }),
-  carbure: std(0xd6d9db, 0.9, 0.2, 'chrome', { tint: 0.05 }),
-  sertissage: std(0x3c3835, 0.6, 0.7, 'cast', { fine: 0.05 }),
-  plastique: std(0xe9e6da, 0, 0.55, 'plastic'),
-  chuck: std(0x9b9893, 0.93, 0.34, 'machined', { rough: 0.32, tint: 0.17, tache: 0.7 }),
-  anneau: phy(0xdcb012, 0.5, 0.3, 'paint', { tint: 0.24 }),
-  saver: std(0x757678, 0.85, 0.4, 'machined', { rough: 0.36, tint: 0.2, tache: 0.7 }),
-  casse: std(0x72604f, 0.42, 0.82, 'cast', { rust: 0.25, rs: 11, rz: 0.5, re: 1, rh: 0.4, rc: 0.35, tint: 0.34, cs: 3 }),
-  fut: std(0x5a4537, 0.42, 0.85, 'cast', { rust: 0.3, rs: 11, rz: 0.5, re: 1, rh: 0.4, rc: 0.35, tint: 0.34, cs: 3 }),
-  rouge: phy(0xa8191d, 0.45, 0.5, 'paint', { tint: 0.2, rough: 0.35 }),
+  // F02 : acier noir gras, boue séchée beige et éraflures réparties partout
+  fourreau: phy(0x211f1e, 0.36, 0.5, 'paintDark', { tint: 0.12, rough: 0.45, cs: 3 }, { teinte: 0.55, crasse: 0.2, rouille: 0.04, rayures: 0.75, aretes: 0.55, bas: 0.2, terre: BOUE, nu: 0x8d867b }),
+  tete: std(0x8a857c, 0.72, 0.42, 'cast', { fine: 0.06, tint: 0.12, tache: 0.7 }, { teinte: 0.5, crasse: 0.3, rouille: 0.62, rayures: 0.3, aretes: 0.75, bas: 0.35, terre: 0x5d5143, nu: 0xb6b0a4 }), // F08 brun gris, F04 rouillé
+  queue: std(0x9c9993, 0.88, 0.34, 'machined', { rough: 0.32, tint: 0.1, tache: 0.6 }, { teinte: 0.45, crasse: 0.16, rouille: 0.6, rayures: 0.35, aretes: 0.6, bas: 0, terre: 0x54483b, nu: 0xcfcbc3 }),
+  carbure: std(0xc4c6c6, 0.75, 0.36, 'chrome', { tint: 0.05 }),
+  sertissage: std(0x2a2623, 0.5, 0.75, 'cast', { fine: 0.05 }),
+  plastique: std(0xe4e1d6, 0, 0.5, 'plastic'),
+  chuck: std(0x8f8a82, 0.88, 0.36, 'machined', { rough: 0.32, tint: 0.1, tache: 0.6 }, { teinte: 0.42, crasse: 0.17, rouille: 0.07, rayures: 0.35, aretes: 0.7, bas: 0.12, terre: 0x5d5143, nu: 0xcfcbc3 }),
+  anneau: phy(0xe0bb10, 0.5, 0.3, 'paint', { tint: 0.12 }, { teinte: 0.25, crasse: 0.14, rayures: 0.4, aretes: 1, bas: 0, reste: 0.7, terre: 0x4a4238, nu: 0x8a867e, peinture: 0x6d675e }), // F08 : peinture jaune sur acier
+  saver: std(0x3f4043, 0.8, 0.4, 'machined', { rough: 0.36, tint: 0.1, tache: 0.6 }, { teinte: 0.4, crasse: 0.15, rouille: 0.05, rayures: 0.3, aretes: 0.8, bas: 0.15, terre: 0x6a6052, nu: 0xa9a59d }), // F18 : noir
+  // F03 : fonte brune, boue, restes de peinture jaune dans la cuvette et dessus ; F04 : fût rouillé
+  casse: std(0x70604f, 0.3, 0.8, 'cast', { fine: 0.2, wave: 0.04, tint: 0.2, cs: 3 }, { teinte: 0.55, crasse: 0.3, rouille: 0.55, rayures: 0.12, aretes: 0.25, bas: 0, reste: 0.6, terre: 0x8d8372, nu: 0xa39b8d, peinture: 0x9c7c33 }),
+  fut: std(0x5a4537, 0.3, 0.82, 'cast', { fine: 0.18, wave: 0.03, tint: 0.2, cs: 3 }, { teinte: 0.5, crasse: 0.18, rouille: 0.72, rayures: 0.2, aretes: 0.3, bas: 0.5, terre: 0x7d7362, nu: 0x8f8578 }),
+  rouge: phy(0xa8191d, 0.45, 0.5, 'paint', { tint: 0.1, rough: 0.35 }, { teinte: 0.16, crasse: 0.05, rayures: 0.16, aretes: 0.12, bas: 0.3, terre: 0x7a6d5e, nu: 0x8c6660 }),
   essieu: std(0x9a9893, 0.88, 0.42, 'machined'),
   gaine: std(0xa3a3a0, 0, 0.72, 'rubber'),
   pneuChariot: std(0x202021, 0, 0.86, 'rubber'),
@@ -42,7 +48,7 @@ const CAOU = { plastique: 'plastiqueTubePied', gaine: 'caoutchoucGaine', pneuCha
 const mats = new Map();
 export function M(n) {
   if (typeof n !== 'string') return n;
-  if (!mats.has(n)) { const m = DEF[n](); m.name = CAOU[n] || `ith-${n}`; if (n === 'carbure') m.userData.usee = true; mats.set(n, m); }
+  if (!mats.has(n)) { const m = DEF[n](); m.name = CAOU[n] || `ith-${n}`; if (['carbure', 'plastique', 'graisse', 'sertissage'].includes(n)) m.userData.usee = true; mats.set(n, m); }
   return mats.get(n);
 }
 
@@ -195,13 +201,19 @@ function fondre(racine) {
 // ------------------------------------------------------------------ pièces finies, en cache
 const pieces = new Map();
 /** Pièce construite une seule fois (géométrie partagée), usée, puis clonée à chaque emploi. debout : X du dessin → Y. */
-export function piece(cle, fabrique, { debout = true, graisse = 0.25, echelle = 0.001 } = {}) {
+export function piece(cle, fabrique, { debout = true, graisse = 0.05, echelle = 0.001, rouille = 0.35 } = {}) {
   if (!pieces.has(cle)) {
     let o = new THREE.Group(); o.add(...[fabrique()].flat(5).filter(Boolean));
     if (debout) o = tourner(o, 'y');
     const e = new THREE.Group(); e.add(o); e.scale.setScalar(echelle);
-    const g = fondre(e);
-    usureCubex(g, { solY: 0, graisse });
+    const g = fondre(e), graine = [...cle].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7) / 9973;
+    g.traverse((q) => { // graine, hauteur et rouille de la pièce, lues par salete.js
+      if (!q.isMesh) return;
+      const P = q.geometry.attributes.position, a = new Float32Array(P.count * 3);
+      for (let i = 0; i < P.count; i++) { a[i * 3] = graine; a[i * 3 + 1] = Math.max(0, P.getY(i)); a[i * 3 + 2] = rouille; }
+      q.geometry.setAttribute('aSale', new THREE.BufferAttribute(a, 3));
+    });
+    usureCubex(g, { solY: 0, graisse, neuve: true }); // ni pastilles de rouille ni éclats : la saleté vient de salete.js
     pieces.set(cle, g);
   }
   return pieces.get(cle).clone();

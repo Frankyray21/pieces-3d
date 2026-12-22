@@ -114,9 +114,11 @@ function bouton(d, p, x, r, a, inc) {
   const h = new THREE.Group(), k = new THREE.Group(); g.position.set(x, r, 0); h.add(g); h.rotation.x = a; k.add(h);
   return k;
 }
+// Collet du haut de la queue et hauteur des anneaux (F08) : les anneaux se logent juste sous le collet, bien au-dessus du chuck.
+const COLLET = { 3: 8, 4: 9, 6: 17 }, HA = { 3: 13, 4: 15, 6: 22 };
 function queue(b) {
-  const q = MARTEAUX[b.m], X = b.p + b.H, { rq, Lq, n, Lt } = q, hb = { 3: 18, 4: 22, 6: 31 }[b.m];
-  const cou = rq * 0.79, col = rq * 0.885, xc = X + Lt + hb + 0.4, x0 = X + Lq * 0.06, x1 = X + Lq * 0.55, rt = rq * 0.5, fin = X + Lq;
+  const q = MARTEAUX[b.m], X = b.p + b.H, { rq, Lq, n, Lt } = q, hb = { 3: 18, 4: 22, 6: 31 }[b.m]; // hb : saillie du tube de pied (fiche)
+  const cou = rq * 0.79, col = rq * 0.885, xc = X + Lq - COLLET[b.m], x0 = X + Lq * 0.06, x1 = X + Lq * 0.55, rt = rq * 0.5, fin = X + Lq;
   const dent = (t) => cannelure(n, rq, rq - rq * 0.1 * t);
   return [
     relief([[X, rq + 4], [X + 1.2, rq + 1.4], [X + 3.5, rq], [x0, rq], [x0 + Lq * 0.02, dent(0.45)], [x0 + Lq * 0.045, dent(0.8)], [x0 + Lq * 0.08, dent(1)], [x1 - 1, dent(1)], [x1, (a) => Math.min(rq - 1.2, dent(1)(a))], [x1 + 1.5, rq * 0.89]], angles(8, anglesCannelure(n)), 'queue'),
@@ -125,11 +127,13 @@ function queue(b) {
     relief([[fin + hb - 1, rt - 5], [fin - 60, rt - 5], [fin - 60, 0]], angles(32), 'plastique'),
   ];
 }
-export const bit = (i) => piece(`bit|${i}`, () => [tete(BITS[i]), queue(BITS[i])]);
+// bruns et gras en service (F08), rouillés après un séjour dehors (F04, marteau de 6 po)
+const ROUILLE = [0.25, 0.4, 0.3, 0.85, 0.5, 0.7, 0.6];
+export const bit = (i) => piece(`bit|${i}`, () => [tete(BITS[i]), queue(BITS[i])], { rouille: ROUILLE[i] });
 
 /** Demi-anneau de retenue crénelé (F08) : cote = -1 | 1. */
 export function demiAnneau(t, cote) {
-  const q = MARTEAUX[t], R = { 3: 31.5, 4: 37.5, 6: 52 }[t], r = q.rq * 0.79 + 0.5, h = { 3: 18, 4: 22, 6: 31 }[t], N = t === 6 ? 9 : 7;
+  const q = MARTEAUX[t], R = { 3: 31.5, 4: 37.5, 6: 52 }[t], r = q.rq * 0.79 + 0.5, h = HA[t], N = t === 6 ? 9 : 7;
   return piece(`anneau|${t}|${cote}`, () => {
     const jeu = 0.35, tranche = (x0, x1, ro, m) => { // demi-couronne ; ro(f) : rayon extérieur le long du demi-tour
       const s = [], n = 8 * N, B = (f, k) => { const a = (cote > 0 ? 0 : -PI) + f * PI, d = Math.asin(jeu / k); return [k * Math.cos(a), k * Math.sin(a), d]; };
@@ -149,10 +153,10 @@ export function demiAnneau(t, cote) {
     return [tranche(0, h * 0.5, cr, 'anneau'), tranche(h * 0.5, h * 0.56, () => [R - 1.2], 'chuck'), tranche(h * 0.56, h - 1, () => [R], 'anneau'), tranche(h - 1, h, () => [R - 1], 'chuck')];
   });
 }
-/** Bit, chuck et anneaux tels qu'on les manipule : le chuck s'appuie sur la tête, les anneaux juste au-dessus. */
+/** Bit, chuck et anneaux tels qu'on les manipule : le chuck s'appuie sur la tête, les anneaux tiennent plus haut, sous le collet. */
 export function bitAvecChuck(i) {
   const b = BITS[i], q = MARTEAUX[b.m], g = new THREE.Group(), X = (b.p + b.H) / 1000;
-  const c = driver(b.m); c.position.y = X + 0.0004; g.add(bit(i), c);
-  for (const s of [-1, 1]) { const o = demiAnneau(b.m, s); o.position.y = X + (q.Lt + 0.6) / 1000; g.add(o); }
+  const c = driver(b.m, true); c.position.y = X + 0.0004; g.add(bit(i), c);
+  for (const s of [-1, 1]) { const o = demiAnneau(b.m, s); o.position.y = X + (q.Lq - COLLET[b.m] - HA[b.m] - 0.4) / 1000; g.add(o); }
   return g;
 }
