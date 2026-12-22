@@ -22,6 +22,7 @@
 import { u, TANK, cabHw, prism } from './_cab.js';
 import { BULK, TPORTS, chevPan } from './P328.js';
 import { body, flex } from '../layout.js';
+import { arrondi, raccord, reprise } from './_boyaux.js';
 
 export default function P326(api) {
   const { THREE, S } = api;
@@ -82,11 +83,17 @@ export default function P326(api) {
   });
   // Flexibles de l'articulation (hors liste) : potence (châssis) → plaque du réservoir (« front »).
   const hr = { 4: 0.0066, 6: 0.0088, 8: 0.0105, 12: 0.0138, 16: 0.0175 };
+  // Écrou tournant et douille aux deux bouts ; le boyau quitte chaque douille dans l'axe, tourne au rayon de 6,5 à 8 fois
+  // le sien et pend de 3 cm entre les deux plaques (bout potence « chassis », bout réservoir « front »).
   const hoses = BULK.dash.map((dash, k) => {
-    const a = brTips[k], b = tips[k];
-    const pts = [a.p, a.p.clone().addScaledVector(a.d, 0.07), b.p.clone().addScaledVector(b.d, 0.07), b.p].map((v) => v.toArray());
-    pts[1][1] -= 0.03; pts[2][1] -= 0.03; // légère flèche
-    return flex(S, pts, ['chassis', 'chassis', 'front', 'front'], hr[dash], 'hose', { seg: 28, radial: 10 });
+    const r = hr[dash], male = (t) => ({ p: t.p.clone().addScaledVector(t.d, -0.45 * H_.JIC[dash].t * 0.0254), d: t.d });
+    const a = raccord(male(brTips[k]), r, { adapt: false }), b = raccord(male(tips[k]), r, { adapt: false });
+    const droit = Math.abs(a.d.x) > 0.7, R = droit ? 6.5 * r : 0.16;
+    const loin = (o, d) => { const q = o.p.clone().addScaledVector(o.d, 3.5 * r + d); q.y -= 0.03; return q; };
+    // dix points de passage, cinq par corps : rien au milieu, le flexible y suit librement le pli de l'articulation
+    const pts = reprise(arrondi([a.p, loin(a, droit ? 1.12 * R : 0.05), loin(b, droit ? 0.5 * R : 0.05), b.p], R, 0.03), [0, 0.07, 0.16, 0.28, 0.4, 0.6, 0.72, 0.84, 0.93, 1]);
+    const bod = pts.map((_, i) => (i < 5 ? 'chassis' : 'front'));
+    return group(flex(S, pts.map((p) => p.toArray()), bod, r, 'hose', { seg: 36, radial: 10, ends: 'none' }), a.objet, body('front', b.objet));
   });
   P('2', group(merged(bracket, M), ...hoses), [-0.12, 0, -0.1]);
   // 18 + 20 + 22 — vis de la semelle sur la traverse.
