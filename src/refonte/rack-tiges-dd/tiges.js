@@ -1,5 +1,5 @@
-// Tige de forage NQ de 3 m, usagée (photos des étapes 13 et 14) : corps brun de rouille à longues traînées sombres, bout
-// fileté mâle clair en bas, emboîture chanfreinée en haut. Géométrie partagée ; la teinte et la place des traînées changent
+// Tige de forage NQ de 3 m, usagée (photos des étapes 13 et 14) : tube d'acier gras, gris à brun, taché de rouille, bout
+// fileté mâle clair en bas, emboîture ouverte, chanfreinée et filetée en haut. Géométrie partagée ; la teinte et la place des taches changent
 // d'une tige à l'autre. Matière simple (Phong) : 184 tiges couvrent l'écran sur 8 épaisseurs.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -20,7 +20,7 @@ function tour(prof, n, du, clair = false) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const col = new Float32Array(pos.length); for (let i = 0; i < col.length; i += 3) col.set(clair ? [1.9, 2.3, 2.6] : [1, 1, 1], i);
+  const col = new Float32Array(pos.length); for (let i = 0; i < col.length; i += 3) col.set(clair ? [1.75, 1.85, 1.9] : [1, 1, 1], i);
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
   return g;
 }
@@ -32,7 +32,7 @@ function forme(k) {
     const f = [[RI, -h], [R_BOUT - 0.001, -h], [R_BOUT, -h + 0.002]];
     for (let i = 0; i < 5; i++) f.push([R_BOUT, -h + 0.006 + i * 0.0072], [R_BOUT - 0.0011, -h + 0.0085 + i * 0.0072]);
     f.push([R_BOUT, -h + FILET - 0.002], [R_BOUT, -h + FILET], [R, -h + FILET]);
-    const clair = tour(f, 20, du, true), haut = tour([[R, h - 0.0016], [R - 0.0016, h], [RI + 0.0026, h], [RI + 0.0012, h - 0.002], [RI + 0.0012, h - 0.045], [RI, h - 0.045]], 20, du, true);
+    const clair = tour(f, 20, du, true), haut = tour([[R, h - 0.0016], [R - 0.0016, h], [RI + 0.0026, h], [RI + 0.0012, h - 0.003], ...Array.from({ length: 5 }, (_, i) => [[RI + 0.0021, h - 0.006 - i * 0.0076], [RI + 0.0004, h - 0.0095 - i * 0.0076]]).flat(), [RI + 0.0012, h - 0.045], [RI, h - 0.045]], 20, du, true);
     const g = mergeGeometries([corps, clair, haut], false);
     g.userData.edgeAngle = 80;
     return g;
@@ -45,27 +45,26 @@ function trainees() {
   const c = document.createElement('canvas'), W = 256, H = 1024;
   c.width = W; c.height = H;
   const g = c.getContext('2d');
-  g.fillStyle = '#d9cfc6'; g.fillRect(0, 0, W, H);
-  // Le tour en u, la longueur en v : traînées de graisse et de rouille dans le sens de la tige, frottées par endroits.
-  for (let i = 0; i < 420; i++) {
-    const x = hz(i, 1) * W, y = hz(i, 2) * H, l = (0.05 + hz(i, 3) ** 2 * 0.6) * H, e = 1 + hz(i, 4) ** 2 * 16, t = hz(i, 5);
-    const coul = t < 0.42 ? '70,52,40' : t < 0.75 ? '206,164,128' : t < 0.9 ? '150,150,148' : '40,36,34';
-    for (const [dx, dy] of [[0, 0], [W, 0], [-W, 0], [0, -H]]) {
-      const d = g.createLinearGradient(0, y + dy, 0, y + dy + l), a = 0.05 + hz(i, 6) * 0.2;
-      d.addColorStop(0, `rgba(${coul},0)`); d.addColorStop(0.3, `rgba(${coul},${a})`); d.addColorStop(0.8, `rgba(${coul},${a})`); d.addColorStop(1, `rgba(${coul},0)`);
-      g.fillStyle = d; g.fillRect(x + dx - e / 2, y + dy, e, l);
-    }
-  }
-  for (let i = 0; i < 2600; i++) { g.fillStyle = hz(i, 7) < 0.5 ? 'rgba(50,34,24,0.28)' : 'rgba(236,214,190,0.18)'; g.fillRect(hz(i, 8) * W, hz(i, 9) * H, 1 + hz(i, 10) * 2, 1 + hz(i, 11) * 5); }
+  g.fillStyle = '#e4e2de'; g.fillRect(0, 0, W, H);
+  // Le tour en u (22 cm), la longueur en v (3 m) : un pixel fait 0,86 × 2,9 mm. Taches rondes en vrai (graisse, rouille,
+  // plages frottées), anneaux des mors et des clés, éclats clairs ; aucune longue veine, qui ferait croire à du bois.
+  const K = 0.294, tache = (x, y, rmm, coul, a, l = 1) => { for (const dx of [0, W, -W]) for (const dy of [0, -H]) {
+    g.save(); g.translate(x + dx, y + dy); g.scale(1, K * l); const r = rmm / 0.86, d = g.createRadialGradient(0, 0, 0, 0, 0, r);
+    d.addColorStop(0, `rgba(${coul},${a})`); d.addColorStop(0.55, `rgba(${coul},${a * 0.75})`); d.addColorStop(1, `rgba(${coul},0)`); g.fillStyle = d; g.fillRect(-r, -r, 2 * r, 2 * r); g.restore(); } };
+  for (let i = 0; i < 240; i++) { const t = hz(i, 5); tache(hz(i, 1) * W, hz(i, 2) * H, 10 + hz(i, 3) ** 2 * 60, t < 0.4 ? '58,50,45' : t < 0.7 ? '150,96,62' : t < 0.88 ? '250,246,238' : '36,38,41', 0.08 + hz(i, 6) * 0.2, 1 + hz(i, 4) * 2.5); }
+  for (let i = 0; i < 1500; i++) { const t = hz(i, 15); tache(hz(i, 11) * W, hz(i, 12) * H, 1.5 + hz(i, 13) ** 3 * 9, t < 0.5 ? '44,38,34' : t < 0.8 ? '128,78,48' : '255,252,246', 0.16 + hz(i, 16) * 0.3); }
+  for (const [y0, n, e] of [[0.03, 18, 0.06], [0.93, 18, 0.06], [0.5, 18, 0.45]]) for (let i = 0; i < n; i++) { const y = (y0 + (hz(i, 20 + y0) - 0.5) * e) * H, l = (0.15 + 0.6 * hz(i, 21)) * W, x = hz(i, 22) * W; g.strokeStyle = hz(i, 23) < 0.6 ? 'rgba(48,44,42,0.2)' : 'rgba(252,250,246,0.35)'; g.lineWidth = 0.6 + hz(i, 24); for (const dx of [0, -W]) { g.beginPath(); g.moveTo(x + dx, y); g.lineTo(x + dx + l, y + (hz(i, 25) - 0.5) * 5); g.stroke(); } }
   carte = new THREE.CanvasTexture(c);
   carte.colorSpace = THREE.SRGBColorSpace; carte.wrapS = carte.wrapT = THREE.RepeatWrapping; carte.anisotropy = 8;
   return carte;
 }
-const TONS = [0x6f5b4d, 0x7c5a43, 0x5e5a57, 0x684f40, 0x55504c, 0x78695d, 0x85634a];
+// Acier gris huilé pour la plupart, quelques corps brunis ou roussis : c'est le mélange de la photo de l'étape 13, où les
+// tiges sont surtout brunes sous la lampe ; le gris a été renforcé (demande de la revue) pour qu'elles se lisent en acier.
+const TONS = [0x6d7073, 0x7b7975, 0x5f6468, 0x83796d, 0x735f50, 0x777a7c, 0x55595d, 0x86705c];
 const mats = [];
 function matiere(t) {
   return (mats[t] ??= (() => {
-    const m = new THREE.MeshPhongMaterial({ color: TONS[t], specular: 0x77706a, shininess: 38, vertexColors: true, map: trainees(), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const m = new THREE.MeshPhongMaterial({ color: TONS[t], specular: 0xb9bcbe, shininess: 46, vertexColors: true, map: trainees(), polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
     m.name = `rackn-tige-${t}`;
     return m;
   })());

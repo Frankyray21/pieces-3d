@@ -5,7 +5,8 @@
 // passe exactement au plan des pattes du haut.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { roc, solRoc, boisChantier, uvPosition, TUILE } from '../../models/plancher-dd/matieres.js';
+import { solRoc, uvPosition, TUILE } from '../../models/plancher-dd/matieres.js';
+import { rocBleu as roc, boisGris as boisChantier } from './matieres.js';
 import { creaseNormals } from '../../viewer/shapes.js';
 import { IN, T2, XP, H_TOP, WALL, W } from '../../models/rack-tiges-dd/support.js';
 import { fusion, tire, galva, plaqueRouille, acier } from './commun.js';
@@ -17,7 +18,8 @@ export const FT5 = 60 * IN;
 /** Place de la section de plancher (16 × 16 pi) : son bout au front de taille, sa rive à 35 cm de la paroi. */
 const X0 = 3.29, Z0 = -1.81;
 const DZ = [-SEC / 2 - Z0, SEC / 2 - Z0], DX = [-X0, SEC - X0];
-const X_FACE = -X0 - 0.13, X_FIN = DX[1] + 0.32, HAUT = 2.95;
+export const X_FACE = -X0 - 0.13;
+const X_FIN = DX[1] + 0.32, HAUT = 2.95;
 export const fromDeck = (x, y, z) => [x - X0, y - DECK, z - Z0];
 export function place(S, o) { return S.group(S.at(o, [-X0, -DECK, -Z0])); }
 
@@ -64,21 +66,43 @@ function nappe(nu, nv, f, m, tuile, retourne) {
   o.geometry.userData.edgeAngle = 180;
   return o;
 }
+const EP = 0.6, FOND = -DECK - 0.34; // épaisseur du massif gardée derrière la face (le trou de 18 po y tient) ; dessous de l'écorché
+/**
+ * Massif de roche plein : face relevée f(u, v), tirée de `ep` dans la direction d ; dessus, bouts, dos et dessous fermés et
+ * cassés eux aussi. cotes : bords à fermer parmi 'h' (v = 1), 'b' (v = 0), 'g' (u = 0), 'd' (u = 1).
+ */
+function massif(nu, nv, f, d, ep, cotes, m, tuile, retourne) {
+  const D = new THREE.Vector3(...d), F = (u, v) => f(u, v);
+  const cran = (p, g) => 0.13 * val(p[0] * 1.3 + p[2], p[1] * 1.3 - p[2], g) + 0.07 * val(p[0] * 4 + p[2] * 3, p[1] * 4 + p[2] * 2, g + 1);
+  const au = (u, v, t) => { // t : 0 à la face, 1 au dos
+    const p = F(u, v), e = ep * t + cran(p, 120) * t * 1.2, q = [p[0] + D.x * e, p[1] + D.y * e, p[2] + D.z * e], b = Math.sin(Math.PI * t) * 0.09, w = b * (val(q[0] * 2.6 + q[1], q[2] * 2.6 + q[1], 130) + 0.6 * val(q[0] * 7, q[2] * 7 + q[1] * 5, 131));
+    const n = u === 0 || u === 1 ? 0 : 1; // le bord rentre ou sort un peu : cassure
+    return D.y ? [q[0] + (n ? 0 : w), q[1], q[2] + (n ? w : 0)] : D.z ? [q[0] + (n ? 0 : w), q[1] + (n ? w : 0), q[2]] : [q[0], q[1] + (n ? w : 0), q[2] + (n ? 0 : w)];
+  };
+  const nt = Math.max(4, Math.round(ep / 0.05)), L = [nappe(nu, nv, F, m, tuile, retourne), nappe(nu >> 1, nv >> 1, (u, v) => au(u, v, 1), m, tuile, !retourne)];
+  if (cotes.includes('h')) L.push(nappe(nu, nt, (u, t) => au(u, 1, t), m, tuile, retourne));
+  if (cotes.includes('b')) L.push(nappe(nu, nt, (u, t) => au(u, 0, t), m, tuile, !retourne));
+  if (cotes.includes('g')) L.push(nappe(nt, nv, (t, v) => au(0, v, t), m, tuile, !retourne));
+  if (cotes.includes('d')) L.push(nappe(nt, nv, (t, v) => au(1, v, t), m, tuile, retourne));
+  return L;
+}
 function roche() {
-  const pieds = -DECK - 0.16;
-  const mur = nappe(190, 104, (u, v) => {
-    const x0 = X_FACE - 0.12 + u * (X_FIN - X_FACE + 0.12), y = pieds + v * (HAUT + casse(x0, 1) - pieds), x = u > 0.97 ? x0 + casse(y, 2) * ((u - 0.97) / 0.03) : x0;
-    return [x, y, rockAt(x, y) - 0.05 * (1 - v) ** 6];
-  }, roc(), TUILE.roc);
+  const pieds = FOND - 0.01, xm = X_FACE - EP + 0.04;
+  // Paroi : elle continue derrière le front de taille, pour que le coin soit plein.
+  const mur = massif(206, 108, (u, v) => {
+    const x0 = xm + u * (X_FIN - xm), y = pieds + v * (HAUT + casse(x0, 1) - pieds), x = u > 0.97 ? x0 + casse(y, 2) * ((u - 0.97) / 0.03) : x0;
+    return [x, y, rockAt(x, y)];
+  }, [0, 0, -1], EP, 'hgdb', roc(), TUILE.roc);
   const zf = DZ[1] + 0.3;
-  const front = nappe(176, 104, (u, v) => {
-    const z0 = WALL_Z - 0.12 + u * (zf - WALL_Z + 0.12), y = pieds + v * (HAUT + casse(z0, 3) - pieds), z = u > 0.97 ? z0 + casse(y, 4) * ((u - 0.97) / 0.03) : z0;
+  const front = massif(176, 108, (u, v) => {
+    const z0 = WALL_Z - 0.3 + u * (zf - WALL_Z + 0.3), y = pieds + v * (HAUT + casse(z0, 3) - pieds), z = u > 0.97 ? z0 + casse(y, 4) * ((u - 0.97) / 0.03) : z0;
     return [X_FACE + Math.min(0.09, relief(z, y, 5)), y, z];
-  }, roc(), TUILE.roc, true);
-  const sol = nappe(150, 160, (u, v) => {
-    const a = X_FACE - 0.15, z = WALL_Z - 0.1 + v * (zf - WALL_Z + 0.1), x1 = X_FIN + casse(z, 5), x = a + u * (x1 - a), zz = v > 0.96 ? z + casse(x, 6) * ((v - 0.96) / 0.04) : z;
+  }, [-1, 0, 0], EP - 0.08, 'hdb', roc(), TUILE.roc, true);
+  // Le sol passe sous la paroi et sous le front : aucun jour au pied.
+  const sol = massif(156, 168, (u, v) => {
+    const a = X_FACE - 0.3, z = WALL_Z - 0.35 + v * (zf - WALL_Z + 0.35), x1 = X_FIN + casse(z, 5), x = a + u * (x1 - a), zz = v > 0.96 ? z + casse(x, 6) * ((v - 0.96) / 0.04) : z;
     return [x, solAt(x, zz) + 0.006 * val(x * 26, zz * 26, 60), zz];
-  }, solRoc(), TUILE.sol, true);
+  }, [0, -1, 0], -FOND - DECK - P3 + 0.0, 'hd', solRoc(), TUILE.sol, true);
   // Pierres tombées, au pied de la paroi et autour du plancher ; rien là où la chaîne se pose (étape 6).
   const cailloux = [], base = new THREE.IcosahedronGeometry(1, 1);
   for (let k = 0; k < 170; k++) {
@@ -93,7 +117,7 @@ function roche() {
   }
   const pierres = fusion(cailloux, roc());
   uvPosition(pierres.geometry, TUILE.roc);
-  return [mur, front, sol, pierres];
+  return { tout: [...mur, ...front, ...sol, pierres], front };
 }
 
 // ------------------------------------------------------------------ grillage et soutènement
@@ -147,7 +171,7 @@ function soutenement(S) {
 // ------------------------------------------------------------------ plancher
 /** Pièce de bois brut, fil le long de son grand côté. */
 function bois(S, t, pos, k, rot = 0) {
-  const m = S.box(...t, boisChantier(h3(pos[0], pos[1] + k, pos[2]) * 6), { pos, r: 0.004 });
+  const m = S.box(...t, boisChantier(h3(pos[0], pos[1] + k, pos[2]) * 7), { pos, r: 0.004 });
   uvPosition(m.geometry, TUILE.bois, [pos[0] + k * 0.7, pos[1], pos[2]]);
   const a = t.indexOf(Math.max(...t)), n = m.geometry.attributes.position.count, v = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) v[i * 3 + a] = 1;
@@ -189,9 +213,10 @@ function cible(S, z, y) {
   return S.at(g, [X_FACE + 0.1, y, z]);
 }
 export function decor(api) {
-  const S = api.S;
+  const S = api.S, r = roche();
   return {
-    rock: S.group(...roche(), grillage(), soutenement(S)),
+    front: r.front,
+    rock: S.group(...r.tout, grillage(), soutenement(S)),
     deck: S.group(plancher(S)),
     cibles: S.group(cible(S, DRILL.z - Z0, 1.45), cible(S, DRILL.z + 1.3 - Z0, 1.65)),
   };
