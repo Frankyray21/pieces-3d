@@ -1,8 +1,10 @@
 // Calcul des trajets de boyaux (hors ligne ; le navigateur ne lit que trajets.js).
 //   node src/refonte/cubex-mri-5200/trajets-calcul.mjs [motif] : recalcule tous les boyaux, ou ceux dont l'identifiant contient le motif.
+//   … --raidir [motif] : garde les trajets en place et ne fait que les assouplir (dernière étape).
 // 1. machine sans boyaux, mais avec tous les raccords : champ de distance (cellules de 12,5 mm) ;
 // 2. chemin le plus court de raccord à raccord, qui longe les tôles et les boyaux déjà posés (faisceaux) ;
-// 3. corde : longueur fixe, courbure limitée, gravité, contact exact avec les triangles de la machine et entre boyaux.
+// 3. corde : longueur fixe, courbure limitée, gravité, contact exact avec les triangles de la machine et entre boyaux ;
+// 4. même corde, longueur rendue libre et sans poids : les ondulations courtes s'effacent, les courbes s'ouvrent.
 import { writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { buildProcedural } from '../../viewer/assembly.js';
@@ -10,7 +12,7 @@ import B from './index.js';
 import { liste, bouts, trace, LIENS } from './boyaux.js';
 import { TRAJETS } from './trajets.js';
 
-const motif = process.argv[2] ? new RegExp(process.argv[2]) : /./, T0 = Date.now(), dit = (...a) => console.log(`${((Date.now() - T0) / 1000).toFixed(1)} s`, ...a);
+const args = process.argv.slice(2), RAIDIR = args[0] === '--raidir' && !!args.shift(), motif = args[0] ? new RegExp(args[0]) : /./, T0 = Date.now(), dit = (...a) => console.log(`${((Date.now() - T0) / 1000).toFixed(1)} s`, ...a);
 const SOL = 0.02;
 const m = buildProcedural(B, 'F04', { boyaux: 'raccords' }); m.root.updateMatrixWorld(true);
 // ---- triangles de la machine (repère de la machine, sans le relevé SOL)
@@ -155,7 +157,7 @@ function cherche(a, b, r, o) {
 const poserOcc = (pts, r) => { for (const p of pts) { const c = cel(p), R = 4; for (let k = -R; k <= R; k++) for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const x = c[0] + i, y = c[1] + j, z = c[2] + k; if (x < 0 || y < 0 || z < 0 || x >= NA[0] || y >= NA[1] || z >= NA[2]) continue; const d = Math.hypot(centre(x, 0) - p[0], centre(y, 1) - p[1], centre(z, 2) - p[2]) - r, q = ia(x, y, z); if (d < occ[q]) occ[q] = d; } } };
 
 // ---- boyaux
-const L = liste(), cordes = [], perdus = []; for (const b of L) if (b.arche) trace(b);
+const L = liste(), cordes = [], perdus = []; for (const b of L) if (b.arche || b.crosse) trace(b);
 const vers = (p, d, k) => [p.x + d.x * k, p.y + d.y * k, p.z + d.z * k];
 /** Points à pas constant sur la ligne brisée, légèrement adoucie. */
 const echL = (pts, pas) => {
@@ -164,6 +166,8 @@ const echL = (pts, pas) => {
   const n = Math.max(8, Math.round(s.at(-1) / pas)), l = []; let j = 1; for (let i = 0; i <= n; i++) { const t = (s.at(-1) * i) / n; while (j < s.length - 1 && s[j] < t) j++; const f = (t - s[j - 1]) / (s[j] - s[j - 1] || 1); l.push(q[j].map((v, k) => q[j - 1][k] + (v - q[j - 1][k]) * f)); } return l;
 };
 const ech = (pts, pas) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), n = Math.max(8, Math.round(c.getLength() / pas)); c.arcLengthDivisions = 400; return c.getSpacedPoints(n).map((v) => [v.x, v.y, v.z]); };
+/** Points d'un trajet en place, gardés tels quels, avec des points de la même courbe entre eux. */
+const entre = (pts, pas) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), false, 'centripetal'), N = pts.length - 1, l = []; for (let i = 0; i < N; i++) { const k = Math.max(1, Math.round(Math.hypot(...pts[i].map((v, j) => v - pts[i + 1][j])) / pas)); for (let j = 0; j < k; j++) l.push(c.getPoint((i + j / k) / N).toArray()); } l.push([...pts[N]]); return l; };
 // d'abord les boyaux gardés (déjà calculés), puis les autres, du plus gros au plus petit dans l'ordre de la liste
 const aFaire = [], gardes = [];
 for (const b of L) (b.points ? gardes : motif.test(b.id) || !TRAJETS[b.id] ? aFaire : gardes).push(b);
@@ -175,6 +179,15 @@ function lelong(b) {
   const l1 = suivre([...t1.q].reverse(), t1.o).reverse(), l2 = suivre(t2.q, t2.o); return [...l1.slice(7), ...l2.slice(0, -8)];
 }
 for (const b of aFaire) {
+  if (RAIDIR && !b.suit && TRAJETS[b.id]) {
+    const e = bouts(b), pas = Math.max(0.018, 1.7 * b.r); let p = entre(trace(b), pas), ok = true;
+    for (let essai = 0; essai < 5; essai++) { // un tronçon qui coupe une tôle est repris par le calcul de chemin
+      let i0 = -1, i1 = -1; for (let i = 3; i < p.length - 5; i++) { const l = voisins(...p[i], 0.04); if (l?.length && coupe(...p[i], ...p[i + 1], l)) { if (i0 < 0) i0 = i; if (i - i0 < 24) i1 = i; } }
+      if (i0 < 0) break; const a = Math.max(3, i0 - 8 - 3 * essai), z = Math.min(p.length - 4, i1 + 9 + 3 * essai), c = chemin(p[a], p[z], b.r, { large: 0.3 }); dit(b.id, 'repris de', p[a].map((v) => v.toFixed(2)).join(','), 'à', p[z].map((v) => v.toFixed(2)).join(','), c ? '' : 'SANS PASSAGE'); if (!c) { ok = false; continue; }
+      ok = true; p = echL([...p.slice(0, a + 1), ...c.slice(1, -1), ...p.slice(z)], pas);
+    }
+    cordes.push({ b, e, fixe: false, p: Float64Array.from(p.flat()), n: p.length, ok }); continue;
+  }
   const e = bouts(b), ka = (b.droitA ?? 5.6) * b.r, kb = (b.droitB ?? 5.6) * b.r, A1 = vers(e.a.p, e.a.d, ka), B1 = vers(e.b.p, e.b.d, kb), pas = [A1, ...(b.via || []), B1], pts = [vers(e.a.p, e.a.d, 0)]; let ok = true;
   for (let i = 0; i < pas.length - 1; i++) { const c = chemin(pas[i], pas[i + 1], b.r, b); if (!c) { ok = false; const di = (q) => `${q.map((v) => v.toFixed(3)).join(',')} jeu ${(libre[ia(...cel(q))] * 1000).toFixed(0)}`; dit(b.id, 'de', di(pas[i]), 'à', di(pas[i + 1])); perdus.push(`${b.id} (étape ${i + 1})`); pts.push(pas[i], pas[i + 1]); continue; } if (!i) pts.push(A1); pts.push(...c.slice(i ? 1 : 2, i === pas.length - 2 ? -2 : undefined)); }
   pts.push(B1, vers(e.b.p, e.b.d, 0)); let attache = null;
@@ -199,25 +212,26 @@ function entreBoyaux(cs, force) {
   cs.forEach((c, ci) => { if (c.fixe) return; for (let i = 0; i < c.n; i++) { const x = Math.floor((c.p[3 * i] + 3) / hc), y = Math.floor((c.p[3 * i + 1] + 1) / hc), z = Math.floor((c.p[3 * i + 2] + 2) / hc); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let d = -1; d <= 1; d++) { const l = cases.get(cle(x + a, y + b, z + d)); if (!l) continue; for (let q = 0; q < l.length; q += 2) { const cj = l[q], j = l[q + 1], o = cs[cj]; if (cj < ci && !o.fixe) continue; if (cj === ci && Math.abs(i - j) * c.seg < 5 * c.b.r) continue; if (cj === ci && j < i) continue;
     const dx = c.p[3 * i] - o.p[3 * j], dy = c.p[3 * i + 1] - o.p[3 * j + 1], dz = c.p[3 * i + 2] - o.p[3 * j + 2], R = (c.b.r + o.b.r) * 1.07, l2 = dx * dx + dy * dy + dz * dz; if (l2 >= R * R || l2 < 1e-12) continue; const li = Math.sqrt(l2), f1 = c.tenu?.[i] ? 0 : 1, f2 = o.fixe || o.tenu?.[j] ? 0 : 1; if (!f1 && !f2) continue; const s = (force * (R - li)) / li / (f1 + f2); if (f1) { c.p[3 * i] += dx * s; c.p[3 * i + 1] += dy * s; c.p[3 * i + 2] += dz * s; } if (f2) { o.p[3 * j] -= dx * s; o.p[3 * j + 1] -= dy * s; o.p[3 * j + 2] -= dz * s; } } } } });
 }
-const actifs = cordes.filter((c) => !c.fixe), TOURS = 320, LIBRE = 110, FIN = 70;
+const actifs = cordes.filter((c) => !c.fixe), TOURS = 320, LIBRE = 110, FIN = 70, RAIDE = +(process.env.RAIDE ?? 160);
 /** Rayon de courbure (en rayons de boyau) au nœud i, mesuré sur deux chaînons de chaque côté. */
 function rayon(p, i, r) { const q = (k) => [p[3 * k], p[3 * k + 1], p[3 * k + 2]], a = q(i - 2), m0 = q(i), z = q(i + 2), l1 = Math.hypot(...a.map((v, k) => m0[k] - v)), l2 = Math.hypot(...z.map((v, k) => m0[k] - v)), l3 = Math.hypot(...z.map((v, k) => a[k] - v)), s = (l1 + l2 + l3) / 2, A = Math.sqrt(Math.max(0, s * (s - l1) * (s - l2) * (s - l3))); return A > 1e-9 ? (l1 * l2 * l3) / (4 * A) / r : 1e9; }
 const longueur = (c) => { let l = 0; for (let i = 1; i < c.n; i++) l += Math.hypot(c.p[3 * i] - c.p[3 * i - 3], c.p[3 * i + 1] - c.p[3 * i - 2], c.p[3 * i + 2] - c.p[3 * i - 1]); return l; };
 /** Liens : près de chaque point de lien, les boyaux qui passent se resserrent en faisceau (ruban des photos). */
 function lier() { for (const l of LIENS) { const g = []; for (const c of cordes) { let dm = l.R, i0 = -1; for (let i = 3; i < c.n - 3; i++) { const d = Math.hypot(c.p[3 * i] - l.p[0], c.p[3 * i + 1] - l.p[1], c.p[3 * i + 2] - l.p[2]); if (d < dm) { dm = d; i0 = i; } } if (i0 >= 0 && (!l.sauf || !l.sauf.test(c.b.id)) && (!l.seul || l.seul.test(c.b.id))) g.push([c, i0]); } if (g.length < 2) continue; const m = [0, 1, 2].map((k) => g.reduce((s, [c, i]) => s + c.p[3 * i + k], 0) / g.length); for (const [c, i] of g) if (!c.fixe) for (let e = -2; e <= 2; e++) { const j = i + e; if (c.tenu[j] || j < 0 || j >= c.n) continue; const f = 0.05 * (1 - Math.abs(e) / 3), tx = c.p[3 * i + 3] - c.p[3 * i - 3], ty = c.p[3 * i + 4] - c.p[3 * i - 2], tz = c.p[3 * i + 5] - c.p[3 * i - 1], tl = Math.hypot(tx, ty, tz) || 1, v = [m[0] - c.p[3 * i], m[1] - c.p[3 * i + 1], m[2] - c.p[3 * i + 2]], al = (v[0] * tx + v[1] * ty + v[2] * tz) / tl / tl; c.p[3 * j] += f * (v[0] - al * tx); c.p[3 * j + 1] += f * (v[1] - al * ty); c.p[3 * j + 2] += f * (v[2] - al * tz); } } }
-for (let t = 0; t < TOURS; t++) {
-  const fin = t > TOURS - FIN, debut = t < LIBRE;
+for (let t = RAIDIR ? TOURS : 0; t < TOURS + RAIDE; t++) {
+  const raide = t >= TOURS, fin = t > TOURS - FIN, debut = t < LIBRE;   // raide : longueur rendue libre, les ondulations courtes s'effacent
   for (const c of actifs) {
     if (t === LIBRE) c.L0 = (longueur(c) * (c.b.mou ?? 1.015)) / (c.n - 1);
+    if (raide) c.L0 = longueur(c) / (c.n - 1);
     const { p, n, tenu, b } = c, r = b.r, seg = c.seg, courbe = b.courbe ?? 9.5, lib = debut ? seg * 0.97 : c.L0;
-    if (t % 6 === 0) { c.sain ??= Float64Array.from(p); c.tri = []; for (let i = 0; i < n; i++) c.tri.push(tenu[i] ? null : voisins(p[3 * i], p[3 * i + 1], p[3 * i + 2], r + 0.017)); }
+    if (t % 6 === 0 || !c.tri) { c.sain ??= Float64Array.from(p); c.tri = []; for (let i = 0; i < n; i++) c.tri.push(tenu[i] ? null : voisins(p[3 * i], p[3 * i + 1], p[3 * i + 2], r + 0.017)); }
     if (!debut && !fin && !b.leger) for (let i = 0; i < n; i++) if (!tenu[i]) p[3 * i + 1] -= 0.0011;
     if (t > LIBRE && t % 14 === 0 && t < TOURS - 40) { let k = 1e9; for (let i = 2; i < n - 2; i++) k = Math.min(k, rayon(p, i, r)); c.k = k; c.Lm ??= c.L0; if (k < Math.min(6.5, courbe * 0.8) && c.L0 < c.Lm * 1.06) c.L0 *= 1.005; }
     c.av ??= new Float64Array(p.length);
     for (let it = 0; it < 4; it++) {
       c.av.set(p);
-      if (!debut) for (let i = 0; i < n - 1; i++) { const a = 3 * i, dx = p[a + 3] - p[a], dy = p[a + 4] - p[a + 1], dz = p[a + 5] - p[a + 2], l = Math.hypot(dx, dy, dz) || 1e-9, f1 = tenu[i] ? 0 : 1, f2 = tenu[i + 1] ? 0 : 1; if (!f1 && !f2) continue; const s = (0.8 * (l - c.L0)) / l / (f1 + f2); if (f1) { p[a] += dx * s; p[a + 1] += dy * s; p[a + 2] += dz * s; } if (f2) { p[a + 3] -= dx * s; p[a + 4] -= dy * s; p[a + 5] -= dz * s; } }
-      const w = debut ? 0.6 : 0.4;   // poutre (différences quatrièmes) : lisse sans raccourcir
+      if (!debut && !raide) for (let i = 0; i < n - 1; i++) { const a = 3 * i, dx = p[a + 3] - p[a], dy = p[a + 4] - p[a + 1], dz = p[a + 5] - p[a + 2], l = Math.hypot(dx, dy, dz) || 1e-9, f1 = tenu[i] ? 0 : 1, f2 = tenu[i + 1] ? 0 : 1; if (!f1 && !f2) continue; const s = (0.8 * (l - c.L0)) / l / (f1 + f2); if (f1) { p[a] += dx * s; p[a + 1] += dy * s; p[a + 2] += dz * s; } if (f2) { p[a + 3] -= dx * s; p[a + 4] -= dy * s; p[a + 5] -= dz * s; } }
+      const w = debut || raide ? 0.6 : 0.4;   // poutre (différences quatrièmes) : lisse sans raccourcir
       for (let i = 1; i < n - 1; i++) if (!tenu[i]) for (let k = 0; k < 3; k++) { const a = 3 * i + k; if (i > 1 && i < n - 2) p[a] += w * ((4 * (p[a - 3] + p[a + 3]) - p[a - 6] - p[a + 6]) / 6 - p[a]) + (t < 80 ? 0.3 : t < LIBRE ? 0.06 : 0) * ((p[a - 3] + p[a + 3]) / 2 - p[a]); else p[a] += w * ((p[a - 3] + p[a + 3]) / 2 - p[a]); }
       for (const e of [13, 9, 6, 4, 3, 2]) { if (e > n - 1) continue; for (let i = 0; i + e < n; i++) { let ar = 0; for (let k = i; k < i + e; k++) ar += tenu[k] && tenu[k + 1] ? seg : lib; const an = ar / (2 * courbe * r); if (an > 1.4) continue; const c0 = 2 * courbe * r * Math.sin(an), a = 3 * i, q = a + 3 * e, dx = p[q] - p[a], dy = p[q + 1] - p[a + 1], dz = p[q + 2] - p[a + 2], l = Math.hypot(dx, dy, dz) || 1e-9; if (l >= c0) continue; const f1 = tenu[i] ? 0 : 1, f2 = tenu[i + e] ? 0 : 1; if (!f1 && !f2) continue; const s = (l - c0) / l / (f1 + f2); if (f1) { p[a] += dx * s; p[a + 1] += dy * s; p[a + 2] += dz * s; } if (f2) { p[q] -= dx * s; p[q + 1] -= dy * s; p[q + 2] -= dz * s; } } }
       for (const [i0, s0, q] of [[c.k0, 1, c.e.a], [n - 1 - c.k0, -1, c.e.b]]) for (let j = 1; j <= 6; j++) {

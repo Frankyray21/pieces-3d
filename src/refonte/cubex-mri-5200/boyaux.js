@@ -136,7 +136,7 @@ export function reseau() {
   // ---- petites lignes d'air (F21). Valves Rexroth 18 : air du réservoir pris au bloc de transmetteurs 5 du toit (F13).
   const rex = (i, h) => prise(duBanc(0, [[-0.1, 0.02][i], Y1 + (h ? 0.053 : 0.026), -0.123]), ar20), bloc5 = (z) => male([0.5, 1.128, z], bas), [q1, q2] = T1(rex(1, 0), R4, ar20, an20d);
   b('air-rec', prise([-0.393, 0.7165, 0.043], haut), bloc5(0.21), R4, { versA: [-1, 0, 0.4], sous: true });
-  b('air-cmd', bloc5(0.26), q2, R4, { portes: PORTES.slice(0, 1) }); b('pil-1', q1, rex(0, 0), R4, { arche: 0.7 });
+  b('air-cmd', bloc5(0.26), q2, R4, { portes: PORTES.slice(0, 1) }); b('pil-1', q1, rex(0, 0), R4, { arche: 0.62 });
   // marche à vide : valve 18 → sélecteur 7 du toit → déchargeurs des trois culasses (F21, rep. 4, 3 et 5)
   const tC = prise(surTete(TETES[1], [0.03, 0.1085, 0.03]), haut), [u1, u2, u3] = T1(tC, R4, ar, av, [0, 0, 1]);
   b('dech-1', u1, prise(surTete(TETES[0], [0.03, 0.1085, 0.03]), [-Math.sin(TETES[0].a), Math.cos(TETES[0].a), 0]), R4);
@@ -155,14 +155,14 @@ export function reseau() {
   b('huile-1', prise([-1.605, 1.232, 0.382], [0, 0, 1]), lub(1), R6, { versA: bas, versB: haut });
   b('huile-2', lub(-1), prise([-2.1425, 1.734, 0.64], ar), R6, { versB: [0, 0, 1] });
   b('huile-inj', prise([-1.945, 1.404, 0.637], bas), prise([0.425, 0.96, -0.682], haut), R4, { portes: PORTES });
-  // ---- refoulement du compresseur (F09, rep. 17) : coude à 90 degrés sur chaque culasse, puis les trois entrées du collecteur 8
-  TETES.forEach((t, i) => b(`refoul-${i}`, prise(surTete(t, [0, 0.03, 0.102]), [0, 0, 1]), i === 1 ? male([-0.6, 0.913, 0.042], haut) : male([-0.6 + (i - 1) * 0.0745, 0.856, 0.042], [(i - 1) * 0.913, 0.408, 0]), 0.0215, { versA: bas, hors: true, mat: M.tresse, courbe: 7, ...(i === 1 ? {} : { versB: [0, 0.35, -1] }) }));
+  // ---- refoulement du compresseur (F09, rep. 17) : droit devant chaque culasse, en crosse vers les trois entrées du collecteur 8
+  TETES.forEach((t, i) => b(`refoul-${i}`, prise(surTete(t, [0, 0.03, 0.102]), [0, 0, 1]), i === 1 ? male([-0.6, 0.913, 0.042], haut) : male([-0.6 + (i - 1) * 0.0745, 0.856, 0.042], [(i - 1) * 0.913, 0.408, 0]), 0.0215, { hors: true, mat: M.tresse, crosse: i === 1 }));
   // ---- translation : distributeur 16 du réservoir → moteurs de chenille
   [[-0.29, 1], [-0.24, -1]].forEach(([z, s], k) => [[-2.29, 1.7285, -1.2], [-2.235, 1.701, -1.156]].forEach(([x, y, xm], j) => b(`trans-${s > 0 ? 'd' : 'g'}-${AB[j]}`, tr(x, y, z, haut), male([xm, 0.449, s * 0.25], [0, 0, -s]), R6, { versA: av, versB: haut })));
   // ---- manomètres : bloc de transmetteurs 5 (F13)
   // ---- air de forage 2 po : clapet 2 → anneau de la console 23 → raccord tournant (photo : grande boucle à gauche du mât)
   const an = cloison(O, mm([-0.075, 1.985, -0.56]), dirMat(haut), 0.026, 0.062);
-  b('air-forage-1', male([0.425, 0.905, -0.713], ext), an[0], 0.0285, { versA: [0.8, 0.6, 0], via: [[0.95, 1.3, -0.83], mm([-0.36, 2.42, -0.68])], courbe: 13, mou: 1.03 });
+  b('air-forage-1', male([0.425, 0.905, -0.713], ext), an[0], 0.0285, { versA: [0.55, 0.835, 0], via: [[0.95, 1.3, -0.83], mm([-0.36, 2.42, -0.68])], courbe: 13, mou: 1.03 });
   b('air-forage-2', an[1], surMat([AXE, 2.035, -0.083], ext, true), 0.0285, { courbe: 9, via: [mm([0.3, 1.05, -0.8]), mm([0.56, 1.6, -0.62])], mou: 1.03 });
   memo = { L, O };
   return memo;
@@ -192,12 +192,16 @@ export function bouts(b) {
 export function trace(b) {
   const e = bouts(b), t = TRAJETS[b.id], k = 3.4 * b.r, p = (q, l) => q.p.clone().addScaledVector(q.d, l).toArray();
   if (b.arche && !b.points) { // arceau court entre deux raccords : courbe calculée, sans solveur
-    const P0 = V(p(e.a, k)), P3 = V(p(e.b, k)), w = P0.distanceTo(P3), h = b.arche * w, P1 = P0.clone().addScaledVector(e.a.d, h), P2 = P3.clone().addScaledVector(e.b.d, h), c = new THREE.CubicBezierCurve3(P0, P1, P2, P3);
+    const P0 = V(p(e.a, k)), P3 = V(p(e.b, k)), w = P0.distanceTo(P3), h = b.arche * w, u = e.a.d.dot(e.b.d) > 0.9 ? P0.clone().sub(P3).dot(e.a.d) : 0, P1 = P0.clone().addScaledVector(e.a.d, h + Math.max(0, -u)), P2 = P3.clone().addScaledVector(e.b.d, h + Math.max(0, u)), c = new THREE.CubicBezierCurve3(P0, P1, P2, P3);
     b.points = Array.from({ length: 9 }, (_, i) => c.getPoint((i + 1) / 10).toArray());
   }
-  if (b.points) return [p(e.a, 0), p(e.a, k), ...b.points, p(e.b, k), p(e.b, 0)];
-  if (!t) return corde(e.a, e.b, b.r, { via: b.via || [], sol: false, tours: 60 }).map((v) => v.toArray());
+  if (b.crosse && !b.points) { // quart de tour depuis A, puis tout droit dans l'axe de B
+    const P0 = V(p(e.a, k)), v = V(p(e.b, k)).sub(P0), R = v.dot(e.a.d), H = -v.dot(e.b.d), cote = v.clone().addScaledVector(e.a.d, -R).addScaledVector(e.b.d, H), S = (Math.PI / 2) * R + H - R, pt = (l) => { const a = Math.min(Math.PI / 2, l / R), t = l / S; return P0.clone().addScaledVector(e.a.d, R * Math.sin(a)).addScaledVector(e.b.d, -R * (1 - Math.cos(a)) - Math.max(0, l - (Math.PI / 2) * R)).addScaledVector(cote, t * t * (3 - 2 * t)).toArray(); };
+    b.points = Array.from({ length: 10 }, (_, i) => pt((S * (i + 1)) / 11));
+  }
   const hors = (q, v) => new THREE.Vector3(...v).sub(q.p).length() > 5.4 * b.r;   // les nœuds tenus dans la douille sont repris des raccords
+  if (b.points) return [p(e.a, 0), p(e.a, k), ...b.points.filter((v) => b.arche || b.crosse || (hors(e.a, v) && hors(e.b, v))), p(e.b, k), p(e.b, 0)];
+  if (!t) return corde(e.a, e.b, b.r, { via: b.via || [], sol: false, tours: 60 }).map((v) => v.toArray());
   return [p(e.a, 0), p(e.a, k), ...t.map((v) => v.map((x) => x / 1000)).filter((v) => hors(e.a, v) && hors(e.b, v)), p(e.b, k), p(e.b, 0)];
 }
 /** Tous les boyaux. raccords : true pour ne construire que les raccords, tés et traversées (calcul des trajets). */
