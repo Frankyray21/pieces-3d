@@ -438,8 +438,9 @@ export function formesFines({ fin = 1, matiere = null } = {}) {
   /** Pièce d'un seul tenant : profils ouverts [[r, y], …] (leurs deux bouts sont des joints) et tubes percés [rO, rI, ya, yb,
    *  fenêtres, joints] mis bout à bout, sans arête à l'extérieur ni trait dans la tranche. contour : profil entier (ombres). */
   const entiere = (profils, tubes, nom, contour, { axis = 'y', part = 0.9 } = {}) => {
-    const n = tours(88, 40);
-    const g = seule(fondre([...profils.map((P) => revolution(P, { seg: n, ...congeDe(nom) })), ...tubes.map(([rO, rI, ya, yb, fen, joints]) => fendu(rO, rI, ya, yb, fen, { seg: n, joints }))]), nom, 'lathe', axis, null, contour, part);
+    const n = tours(88, 40), l = [...profils.map((P) => revolution(P, { seg: n, ...congeDe(nom) })), ...tubes.map(([rO, rI, ya, yb, fen, joints]) => fendu(rO, rI, ya, yb, fen, { seg: n, joints }))];
+    for (const g of l) if (!g.index) g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); // (toutes indexées : les parties tournées gardent leurs sommets communs)
+    const g = seule(mergeGeometries(l, false), nom, 'lathe', axis, null, contour, part);
     g.userData.hasInterior = true;
     return g;
   };
