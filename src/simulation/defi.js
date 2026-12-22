@@ -376,7 +376,7 @@ export function installerDefi(racine) {
   }
 
   function commencer() {
-    partie = { manches: tirer(), i: 0, score: 0, vies: VIES, bonnes: 0, debut: performance.now(), clavier: partie?.clavier || false };
+    partie = { manches: tirer(), i: 0, score: 0, vies: VIES, bonnes: 0, revoir: [], debut: performance.now(), clavier: partie?.clavier || false };
     manche();
   }
 
@@ -400,10 +400,11 @@ export function installerDefi(racine) {
   /** Bonus de rapidité : plein jusqu'à t0, nul à t1 (ms). */
   const bonus = (t, t0, t1) => Math.round(BONUS * Math.max(0, Math.min(1, 1 - (t - t0) / (t1 - t0))));
 
-  function repondre(bonne, { bonusPts = 0, explication, consigne, aValider, detail = '' }) {
+  /** revoir : [question, bonne réponse], rappelés au bilan quand la manche est manquée. */
+  function repondre(bonne, { bonusPts = 0, explication, consigne, aValider, detail = '', revoir }) {
     finManche();
     const pts = bonne ? POINTS + bonusPts : 0;
-    if (bonne) { partie.score += pts; partie.bonnes++; vibrer(15); } else { partie.vies--; vibrer([70, 50, 70]); }
+    if (bonne) { partie.score += pts; partie.bonnes++; vibrer(15); } else { partie.vies--; partie.revoir.push(revoir); vibrer([70, 50, 70]); }
     const fin = partie.vies <= 0;
     const html = `
       <div class="df-retour ${bonne ? 'bonne' : 'mauvaise'}" role="status">
@@ -504,6 +505,7 @@ export function installerDefi(racine) {
         bonusPts: bonne ? bonus(t, 2000, 10000) : 0,
         explication: T.explication, consigne: T.consigne, aValider: T.aValider,
         detail: bonne ? '' : `La bonne cible est entourée : ${esc(ENDROITS[M.cle].nom.toLowerCase())}.`,
+        revoir: [`${T.titre}.`, T.explication],
       });
       couche.querySelector('[data-marques]')?.remove();
       finSurImage = D.sc.surImage(suivre);
@@ -551,6 +553,7 @@ export function installerDefi(racine) {
       repondre(ordre[i].bonne, {
         bonusPts: ordre[i].bonne ? bonus(performance.now() - t0, 3000, 12000) : 0,
         explication: Q.explication, consigne: Q.consigne, aValider: Q.aValider,
+        revoir: [`${Q.situation} ${Q.question}`, Q.choix[0]],
       });
     }
     couche.querySelectorAll('.df-choix-btn').forEach((b) => b.addEventListener('click', () => choisirRep(Number(b.dataset.i))));
@@ -589,7 +592,7 @@ export function installerDefi(racine) {
       if (k >= 1 && !fini) {
         fini = true;
         couche.querySelector('[data-arret]').disabled = true;
-        repondre(false, { explication: R.explication, consigne: R.consigne, detail: 'Trop tard : plus de 3 secondes.' });
+        repondre(false, { explication: R.explication, consigne: R.consigne, detail: 'Trop tard : plus de 3 secondes.', revoir: [`${R.situation} ${R.ordre}`, R.explication] });
       }
     };
     finSurImage = D.sc.surImage(tic);
@@ -643,6 +646,7 @@ export function installerDefi(racine) {
           <div><dt>Meilleur score</dt><dd>${meilleur} pts</dd></div>
         </dl>
         ${taux >= 0.8 ? '<p class="df-badge">' + ICONES.bouclier + ' Badge « Consignes respectées » gagné</p>' : ''}
+        ${P.revoir.length ? `<div class="df-revoir"><p>À revoir</p><ul>${P.revoir.map(([q, r]) => `<li>${esc(q)} <b>${esc(r)}</b></li>`).join('')}</ul></div>` : ''}
         <div class="df-rappel"><p>Les consignes</p><ul>${Object.values(CONSIGNES).map((c) => `<li>${esc(c)}</li>`).join('')}</ul></div>
         <div class="df-actions">
           <button type="button" class="sm-btn primaire df-gros" data-rejouer data-focus>Rejouer</button>
