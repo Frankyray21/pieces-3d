@@ -92,9 +92,9 @@ function autour(R, profil, { seg = 200, ton = null, ov = null } = {}) {
 /** Repère 1 : mandrin de carton kraft, papier blanc imprimé dedans ; il affleure des deux côtés, serré dans le ruban. */
 function mandrin(R) {
   const b = LARGEUR / 2, r0 = MANDRIN.dInt / 2, r1 = rm + 0.04, z0 = -b - 0.12, z1 = b + 0.2;
-  const g = new THREE.Group();
-  g.add(maille(autour(R, [[r0, z1, 0], [r0, z0, 1]].map(([r, z, v]) => [r, z, 1 - v]), { ton: (p) => 0.9 + 0.1 * lisse(0, b, Math.abs(p[2])) }), interieur()));
-  const bord = (z, s) => autour(R, s > 0 ? [[r1, z - 1.2, 0], [r1, z - 0.3, 0.1], [r1 - 0.3, z, 0.15], [r0 + 0.35, z, 0.9], [r0, z - 0.35, 1]] : [[r0, z + 0.35, 1], [r0 + 0.35, z, 0.9], [r1 - 0.3, z, 0.15], [r1, z + 0.3, 0.1], [r1, z + 1.2, 0]]);
+  const g = new THREE.Group(), ch = 0.35; // le papier s'arrête au chanfrein du carton : plus loin, son dos se verrait
+  g.add(maille(autour(R, [z1 - ch, z0 + ch].map((z) => [r0, z, (z - z0) / (z1 - z0)]), { ton: (p) => 0.9 + 0.1 * lisse(0, b, Math.abs(p[2])) }), interieur()));
+  const bord = (z, s) => autour(R, s > 0 ? [[r1, z - 1.2, 0], [r1, z - 0.3, 0.1], [r1 - 0.3, z, 0.15], [r0 + ch, z, 0.9], [r0, z - ch, 1]] : [[r0, z + ch, 1], [r0 + ch, z, 0.9], [r1 - 0.3, z, 0.15], [r1, z + 0.3, 0.1], [r1, z + 1.2, 0]]);
   g.add(maille(bord(z1, 1), kraft()), maille(bord(z0, -1), kraft()));
   g.userData.hasInterior = true;
   return g;
@@ -138,7 +138,7 @@ function ruban(R) {
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(tr, 3)); tg.computeVertexNormals();
   g.add(maille(tg, unique('ruban-tranche', () => new THREE.MeshStandardMaterial({ color: 0xe4eaf0, emissive: 0x6a6e74, roughness: 0.6, side: THREE.DoubleSide }))));
   // Alésage du ruban : ferme la couronne autour du mandrin.
-  g.add(maille(autour(R, [[rm, b - 0.02, 0.01], [rm, -b + 0.02, 0.01]]), flanc()));
+  g.add(maille(autour(R, [[rm, b, 0.01], [rm, -b, 0.01]]), flanc()));
   g.userData.hasInterior = true;
   return g;
 }

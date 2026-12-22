@@ -167,12 +167,12 @@ export function tringle(a, b, dehors, { t = 1.5 * IN, w = 3.5 * IN, brut = false
   return m;
 }
 
-/** Coin seul, gros bout vers +l, dessous à plat : profil selon le fil. */
+/** Coin seul, gros bout vers +l, dessous à plat : profil selon le fil. Les faces se rejoignent aux arêtes : aucun jour. */
 function geoCoin(g, axe) {
   const t = new Tas(axe, g), { long, large, gros, bout } = COIN, c = teinte('coin', hasard(g, 8)).multiplyScalar(0.92 + 0.12 * hasard(g, 9)), a = large / 2, pf = [[-long / 2, 0], [long / 2, 0], [long / 2, gros], [-long / 2, bout]], sc = c.clone().multiplyScalar(0.9);
   for (let k = 0; k < 4; k++) {
-    const [l0, t0] = pf[k], [l1, t1] = pf[(k + 1) % 4], d = Math.hypot(l1 - l0, t1 - t0), nl = (t1 - t0) / d, nt = -(l1 - l0) / d, o = t.p.length / 3, q = k === 1 ? sc : c, e = 0.0015;
-    for (const [l, u] of [[l0, t0], [l1, t1]]) for (const s of [-a + e, a - e]) t.s(l, s, u, nl, 0, nt, q, l / TU + g * 9, s / TV + g * 5 + k * 0.17);
+    const [l0, t0] = pf[k], [l1, t1] = pf[(k + 1) % 4], d = Math.hypot(l1 - l0, t1 - t0), nl = (t1 - t0) / d, nt = -(l1 - l0) / d, o = t.p.length / 3, q = k === 1 ? sc : c;
+    for (const [l, u] of [[l0, t0], [l1, t1]]) for (const s of [-a, a]) t.s(l, s, u, nl, 0, nt, q, l / TU + g * 9, s / TV + g * 5 + k * 0.17);
     t.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
   }
   for (const sg of [-1, 1]) {

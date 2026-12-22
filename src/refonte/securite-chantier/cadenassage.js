@@ -1,6 +1,6 @@
 // Cadenassage : boîte de groupe, pince multi-lock (moraillon), cadenas personnels, étiquettes.
 import * as THREE from 'three';
-import { Lot, M, RAD, V, arc, arrondi, boite, crasse, cyl, face, hasard, imprime, lignes, matiere, peint, plast, rect, rectR, rond, texte, tole, tour, tuyau } from '../_racks/securite.js';
+import { Lot, M, RAD, V, arc, arrondi, boite, chant, crasse, cyl, face, hasard, imprime, lignes, matiere, peint, plast, rect, rectR, rond, texte, tole, tour, tuyau } from '../_racks/securite.js';
 
 export const BT = { w: 12, h: 9, d: 4, e: 0.075, patte: 1.5, n: 12, pas: 0.92, yT: -0.82, zP: 4.0 };
 /** Centre du trou k (0 à 11) de la patte. */
@@ -82,7 +82,7 @@ export function etiquette(k) {
   const c = arrondi([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], [0.16, 0.16, 0.5, 0.5], 5);
   const cintre = (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + (0.03 + 0.012 * k) * p.getX(i) ** 2 * (k % 2 ? 1 : -0.8) - 0.006 * (p.getY(i) - 2) ** 2); g.computeVertexNormals(); return g; };
   const faceE = (nom, dess, s) => { const g = cintre(new THREE.PlaneGeometry(w, h, 10, 14)); { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.006 + 0.988 * u.getX(i), 0.004 + 0.992 * u.getY(i)); } if (s < 0) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setX(i, 1 - u.getX(i)); const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; } g.computeVertexNormals(); }
-    o.a(imprime(nom, 0xefeee6, [600, 1150], (x, W, H) => { x.clearRect(0, 0, W, H); const r = 0.5 / w * W; x.save(); x.beginPath(); x.moveTo(r, 0); x.lineTo(W - r, 0); x.lineTo(W, r); x.lineTo(W, H); x.lineTo(0, H); x.lineTo(0, r); x.closePath(); x.clip(); dess(x, W, H); crasse(x, W, H, { seed: 60 + s, voile: 0.09, bas: 0.25, points: 60, traits: 12, coul: 2 }); x.restore(); }, { roughness: 0.42, alphaTest: 0.5 }), g, [0, yc, s * 0.016]); };
+    const m = imprime(nom, 0xefeee6, [600, 1150], (x, W, H) => { x.clearRect(0, 0, W, H); const r = 0.5 / w * W; x.save(); x.beginPath(); x.moveTo(r, 0); x.lineTo(W - r, 0); x.lineTo(W, r); x.lineTo(W, H); x.lineTo(0, H); x.lineTo(0, r); x.closePath(); x.clip(); dess(x, W, H); crasse(x, W, H, { seed: 60 + s, voile: 0.09, bas: 0.25, points: 60, traits: 12, coul: 2 }); x.restore(); }, { roughness: 0.42, alphaTest: 0.5 }); o.a(m, g, [0, yc, s * 0.016]); return m; };
   faceE('etiquette-cadenasse', (x, W, H) => {
     x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, W, H); x.fillStyle = '#131415'; x.fillRect(0, 0, W, H * 0.33);
     x.fillStyle = '#f4f2ea'; x.beginPath(); x.ellipse(W / 2, H * 0.225, W * 0.45, H * 0.083, 0, 0, 7); x.fill(); x.fillStyle = '#cc1a20'; x.beginPath(); x.ellipse(W / 2, H * 0.225, W * 0.43, H * 0.074, 0, 0, 7); x.fill(); texte(x, 'DANGER', W / 2, H * 0.225, H * 0.066, W * 0.62, { couleur: '#fff', etire: 1 });
@@ -90,7 +90,11 @@ export function etiquette(k) {
     ['NOM', 'SERVICE', 'DATE'].forEach((t, i) => { const y = H * (0.655 + i * 0.105); texte(x, t, W * 0.07, y, H * 0.022, W * 0.3, { align: 'left' }); x.fillStyle = '#333'; x.fillRect(W * 0.07, y + H * 0.05, W * 0.86, 3); });
     const r = hasard(21); x.strokeStyle = '#26336e'; x.lineWidth = 6; x.lineCap = x.lineJoin = 'round'; for (const [y, n] of [[0.69, 20], [0.795, 13], [0.9, 9]]) { let a = W * 0.24; x.beginPath(); x.moveTo(a, H * y); for (let i = 0; i < n; i++) { a += 9 + r() * 12; x.lineTo(a, H * y + (r() - 0.6) * 42); } x.stroke(); }
   }, 1);
-  faceE('etiquette-dos', (x, W, H) => { x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, W, H); x.strokeStyle = '#c4171d'; x.lineWidth = 12; rectR(x, 24, H * 0.14, W - 48, H * 0.83, 20); x.stroke(); texte(x, 'REMARQUES', W / 2, H * 0.2, H * 0.036, W * 0.7, { couleur: '#c4171d' }); x.fillStyle = '#555'; for (let i = 0; i < 10; i++) x.fillRect(W * 0.1, H * (0.3 + i * 0.065), W * 0.8, 3); }, -1);
+  const dos = faceE('etiquette-dos', (x, W, H) => { x.fillStyle = '#f4f2ea'; x.fillRect(0, 0, W, H); x.strokeStyle = '#c4171d'; x.lineWidth = 12; rectR(x, 24, H * 0.14, W - 48, H * 0.83, 20); x.stroke(); texte(x, 'REMARQUES', W / 2, H * 0.2, H * 0.036, W * 0.7, { couleur: '#c4171d' }); x.fillStyle = '#555'; for (let i = 0; i < 10; i++) x.fillRect(W * 0.1, H * (0.3 + i * 0.065), W * 0.8, 3); }, -1);
+  // Chant de la carte entre ses deux faces, coins coupés compris ; il prend la couleur de la marge du dos.
+  const cc = 0.464, coins = [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2 - cc], [w / 2 - cc, h / 2], [cc - w / 2, h / 2], [-w / 2, h / 2 - cc]], q = 1.03;
+  const tourC = coins.flatMap((a, i) => { const b = coins[(i + 1) % 6], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.42); return Array.from({ length: n }, (_, j) => [a[0] + ((b[0] - a[0]) * j) / n, a[1] + ((b[1] - a[1]) * j) / n]); });
+  o.a(dos, cintre(chant(tourC, -0.016, 0.016, [(-w * q) / 2, (-h * q) / 2, w * q, h * q])), [0, yc, 0]);
   o.a(M.zinc, tour([[0.1, -0.035], [0.19, -0.03], [0.19, 0.03], [0.1, 0.035]], 24), [0, 0, 0], [90, 0, 0]);
   return o;
 }

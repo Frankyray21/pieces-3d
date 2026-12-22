@@ -127,12 +127,13 @@ export function feuille({ w, h, t, eq, recto, verso, forme, pli = 0, graine = 1,
     const map = page(eq, ...page0), grain = relief(); if (grain) grain.repeat.set(3, 4.6);
     ajoute(nom, f, mat(map ? { map, bumpMap: grain, bumpScale: 0.25 } : {}));
   }
-  // Tranche : pourtour fermé, sauf au pli ; blanche et mate, un peu grisée par les mains.
+  // Tranche : pourtour fermé, pli compris (par sa fente, on verrait le dos des pages) ; blanche et mate, un peu grisée par les
+  // mains ; au pli, l'ombre du fond de rainure.
   const tour = []; for (let i = 0; i <= n; i++) tour.push(i); for (let j = 1; j <= m; j++) tour.push(j * (n + 1) + n); for (let i = n - 1; i >= 0; i--) tour.push(m * (n + 1) + i); for (let j = m - 1; j >= 0; j--) tour.push(j * (n + 1));
   const T = { pos: [], uv: [], col: [], idx: [] };
   for (let k = 1; k < tour.length; k++) {
-    const a = tour[k - 1], b = tour[k], xa = A.pos[3 * a], xb = A.pos[3 * b]; if (pli && Math.abs(xa - pli * w / 2) < 1e-6 && Math.abs(xb - pli * w / 2) < 1e-6) continue;
-    const o = T.pos.length / 3; for (const [F, q] of [[B, a], [B, b], [A, b], [A, a]]) { T.pos.push(...F.pos.slice(3 * q, 3 * q + 3)); T.uv.push(0, 0); const c = 0.86 + 0.08 * br(k / tour.length, 0.5); T.col.push(c, c * 0.985, c * 0.95); }
+    const a = tour[k - 1], b = tour[k], xa = A.pos[3 * a], xb = A.pos[3 * b], auPli = pli && Math.abs(xa - pli * w / 2) < 1e-6 && Math.abs(xb - pli * w / 2) < 1e-6;
+    const o = T.pos.length / 3; for (const [F, q] of [[B, a], [B, b], [A, b], [A, a]]) { T.pos.push(...F.pos.slice(3 * q, 3 * q + 3)); T.uv.push(0, 0); const c = 0.86 + 0.08 * br(k / tour.length, 0.5); T.col.push(...(auPli ? F.col.slice(3 * q, 3 * q + 3) : [c, c * 0.985, c * 0.95])); }
     T.idx.push(o, o + 1, o + 2, o, o + 2, o + 3);
   }
   ajoute('tranche', T, mat({ emissive: 0x3a3936 })); // aussi claire que le papier : à l'écran elle fait moins d'un pixel
