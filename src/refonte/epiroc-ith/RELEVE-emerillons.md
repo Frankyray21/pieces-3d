@@ -22,3 +22,8 @@ Ronde 2, tour 1.
   coude 2 raccourci, hexagone de 33,6 à arêtes tombées, proportions de la p. 56 ; chanfreins du corps nets.
 - P100 : toutes les pièces d'acier au même gris moyen (p. 100 et 101) ; filets à crêtes rondes, trois entrées sur le filet de tige
   (inclinaison des bandes du dessin) ; congé supposé au pied du bossage ; cône du guide 1 : Ø 21,4 à 15,4 sur 18 mm (longueur totale 223).
+
+Ronde 2, tour 2.
+- P056 : anse, bossage et collerette d'un seul volume fermé (congés de 3 mm, collerette comprise) ; peinture sans relief ondulé ; coude 2 :
+  hexagone de 35,4, longueurs 20 et 16,5 mm, filet NPT de 22 mm dont 6,5 mm visibles (serrage supposé).
+- P100 : mamelon 8 du même gris que le reste ; peau continue sous le corps 7 (points clairs aux bandes du perçage).

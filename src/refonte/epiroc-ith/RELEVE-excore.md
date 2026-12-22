@@ -37,3 +37,6 @@ vues éclatées, puis recoupé avec la vue assemblée. Même numéro de pièce =
 
 ## Ronde 2, tour 2 (22 décembre 2026)
 - Contre-écrou 22 (P077) : doré sur la planche, gris zingué sur la photo p. 63 ; la 3D suit la planche. Joints : teinte et lustre un peu inégaux.
+
+Tour 2 : P069 en noir satiné comme au dessin (il était gris) ; normales nulles des manchons ovales corrigées. La page 69 montre deux trous
+par manchon, mais pas de câble : aucune boucle ajoutée.
