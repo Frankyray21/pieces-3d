@@ -22,6 +22,7 @@ suivis) ; bâti, paliers, capots, sigle UM, bras et guide-câble ne changent pas
 - Console et groupe : places communes du lot 6 (groupe mis d'équerre pour alléger le calcul des boyaux), rien sur les photos. Bloc de raccords du longeron : hypothèse commune.
 - Autre bout du drain du moteur et de l'ouverture du mandrin : inconnu ; bouchés, posés au sol (repère 5).
 - Bout du câble du treuil : arrêté au rouleau du guide de tiges ; la suite n'est pas lisible.
+- Faisceau de la tête : couché sur le longeron −z, tenu par deux points d'appui par boyau (aucune attache lisible sur les photos).
 - Longueur des gaines grises : deux tronçons par boyau de rotation, d'après l'allure des photos.
 - Boyau en U sous le bout arrière du mât (visible sur trois photos) : non modélisé, ses deux branchements sont inconnus.
 

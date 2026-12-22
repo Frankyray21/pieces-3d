@@ -52,17 +52,19 @@ export function ensemble(api, pose) {
   [['ROT_A', ra, 0], ['ROT_B', rb, 1]].forEach(([n, A, i]) => {
     const C = L.console.orif(n);
     P.mener(A, C, C.r, {
-      via: [T(980, 1440, i ? -210 : -490), T(1180, 1340, i ? -215 : -440), T(1400, 1120, i ? -220 : -320), T(1640, 1050, i ? -330 : -430), T(1740, 900, i ? -520 : -610), T(1690, 500, i ? -600 : -700), T(1450, 0, i ? -640 : -750), sol(0.93 + i * 0.1, -0.8 - i * 0.1), sol(1.22 + i * 0.12, -1.3), sol(1.3 + i * 0.1, -1.95), sol(C.p.x + 0.03, -2.45)],
+      // Couché sur le longeron −Z (retenu par son bord et ce qui l'entoure), puis pendu près du bout arrière du mât.
+      colliers: [T(1500, 1035, i ? -215 : -300), T(1845 + i * 72, 1035, i ? -330 : -370)],
+      via: [T(980, 1440, i ? -210 : -490), T(1180, 1300, i ? -215 : -420), T(1400, 1070, i ? -215 : -310), T(1500, 1035, i ? -215 : -300), T(1845 + i * 72, 1035, i ? -330 : -370), T(1990 + i * 60, 930, i ? -560 : -580), T(1960 + i * 60, 600, i ? -700 : -690), T(1650 + i * 60, 0, i ? -740 : -730), sol(1.22 + i * 0.12, -1.3), sol(1.3 + i * 0.1, -1.95), sol(C.p.x + 0.03, -2.45)],
       tours: 200, mou: 1.015, courbe: 11, versA: O.dir([1, -0.35, i ? -0.1 : 0.25]), boites: cotes, circuit: ['rotation', `Rotation ${i ? 'B' : 'A'}`, 'Console', 'Moteur de rotation'],
     });
     const l = P.poses.at(-1).l;
-    L.boyaux.add(annelee(l, 0.047, 0.24 + i * 0.08, 0.7 + i * 0.08), annelee(l, 0.047, 0.86 + i * 0.05, 1.42 + i * 0.05));
+    L.boyaux.add(annelee(l, 0.047, 0.24 + i * 0.08, 0.72 + i * 0.08), annelee(l, 0.047, 1.0 + i * 0.1, 1.5 + i * 0.1));
   });
-  [[dr, 0.0125, 'Drain du moteur', [T(620, 1480, -580), T(900, 1430, -590), T(1200, 1230, -480), T(1500, 1060, -365), T(1640, 980, -480), T(1640, 500, -560), T(1400, -50, -590), sol(1.0, -0.66), sol(1.25, -0.85)], [1.6, -1.2], [0.05, 0.2, -1]],
-    [man, 0.011, 'Ouverture du mandrin', [T(330, 1480, 40), T(560, 1490, 30), T(800, 1330, -60), T(1100, 1090, -150), T(1500, 1060, -180), T(1720, 1040, -300), T(1800, 800, -470), T(1760, 400, -520), T(1550, -100, -530), sol(1.2, -0.7)], [1.75, -0.85], [0.3, 0.9, 0.3]]].forEach(([A, r, nom, via, [x, z], v], i) => {
+  [[dr, 0.0125, 'Drain du moteur', [T(620, 1480, -580), T(900, 1430, -590), T(1200, 1230, -480), T(1500, 1020, -355), T(1775, 1020, -372), T(1890, 900, -560), T(1820, 500, -640), T(1550, -50, -660), sol(1.08, -0.72), sol(1.25, -0.85)], [1.6, -1.2], [0.05, 0.2, -1]],
+    [man, 0.011, 'Ouverture du mandrin', [T(330, 1480, 40), T(560, 1490, 30), T(800, 1330, -60), T(1100, 1090, -150), T(1500, 1020, -150), T(1995, 1020, -290), T(2110, 880, -480), T(2010, 400, -600), T(1720, -100, -640), sol(1.25, -0.72)], [1.75, -0.85], [0.3, 0.9, 0.3]]].forEach(([A, r, nom, via, [x, z], v], i) => {
     const divers = new THREE.Group();
     const B = prise([x, r * 2.4, z], [-0.85, 0, 0.5]);
-    P.mener(A, B, r, { via, tours: 200, mou: 1.015, courbe: 13, boites: cotes, circuit: ['tete', nom, 'Tête', 'Au sol'], vers: divers, versA: O.dir(v), raccordB: { adapt: false } });
+    P.mener(A, B, r, { via, colliers: [T(1500, 1020, i ? -150 : -355), T(1775 + i * 220, 1020, i ? -290 : -372)], tours: 200, mou: 1.015, courbe: 13, boites: cotes, circuit: ['tete', nom, 'Tête', 'Au sol'], vers: divers, versA: O.dir(v), raccordB: { adapt: false } });
     divers.add(capuchon(prise(B.p, B.d.clone().negate()), r, 'zinc'));
     api.part('5', divers, [0, 0.3, -0.4 - i * 0.1], { noLabel: i > 0 });
   });
