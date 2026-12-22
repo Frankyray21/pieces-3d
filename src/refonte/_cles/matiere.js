@@ -60,10 +60,12 @@ if ( gl_FrontFacing ) {
   float dVif = ( 1.0 - max( max( vClVif.x, vClVif.y ), vClVif.z ) ) * 0.02;
   float dCreux = ( 1.0 - max( max( vClCreux.x, vClCreux.y ), vClCreux.z ) ) * 0.02;
   float couvert = step( vEtat.y, -0.5 );                     // lettres : jamais écaillées
-  float vif = max( smoothstep( 0.35, 1.0, vEtat.y ), exp( - dVif / uClA.y ) * ( 1.0 - couvert ) );
+  // Arête vive : pleine usure seulement là où la pièce porte (vEtat.y), discrète ailleurs.
+  float porte = clamp( vEtat.y, 0.0, 1.0 );
+  float vif = max( smoothstep( 0.35, 1.0, vEtat.y ), exp( - dVif / uClA.y ) * mix( 0.7, 1.0, porte ) * ( 1.0 - couvert ) );
   float creux = max( clamp( vEtat.x, 0.0, 1.0 ), 0.9 * exp( - dCreux / 0.0028 ) );
   // Relief du grain, dans le plan de la surface.
-  vec3 gr = ( b3.yzw * f1 * 0.45 + b4.yzw * f2 * 0.7 ) * uClA.z;
+  vec3 gr = ( b3.yzw * f1 * 0.06 + b4.yzw * f2 * 0.55 ) * uClA.z;
   // Éraflures : bruit très étiré le long de la pièce, deux directions, par plages.
   float fr = 1.0 - smoothstep( 0.3, 1.0, px * 900.0 );
   float r1 = clB( vec3( ( q.x + 0.3 * q.y ) * 1000.0, ( q.y - 0.3 * q.x ) * 26.0, q.z * 1000.0 ) ).x, r2 = clB( vec3( ( q.x - 0.55 * q.y ) * 850.0, ( q.y + 0.55 * q.x ) * 34.0, q.z * 850.0 ) ).x;
@@ -73,14 +75,14 @@ const FIN = /* glsl */`
   sDelta += vSurfM * ( - gr );
 }`;
 const PEINTURE = /* glsl */`
-  // Éclats : la peinture saute sur les arêtes, par endroits, bords déchiquetés ; de rares impacts en pleine face.
-  float ch = vif * 0.95 + ( n1 - 0.5 ) * 0.7 + ( n2 - 0.5 ) * 0.85 + ( n3 - 0.5 ) * 0.62 + ( n4 - 0.5 ) * 0.3;
-  float se = 1.18 - 0.75 * uClA.x + couvert * 4.0, la = clamp( px * 60.0, 0.018, 0.12 );
+  // Éclats : quelques millimètres, sur les arêtes qui portent seulement ; jamais de plaque ni de semis en pleine face.
+  float ch = vif * 0.85 + ( n3 - 0.5 ) * 0.95 + ( n4 - 0.5 ) * 0.45 + ( n1 - 0.5 ) * 0.4;
+  float se = 1.2 - 0.6 * uClA.x + couvert * 4.0, la = clamp( px * 60.0, 0.018, 0.12 );
   float nu = smoothstep( se, se + la, ch );
-  float bord = smoothstep( se - 0.075, se - 0.01, ch ) * ( 1.0 - nu );
+  float bord = smoothstep( se - 0.06, se - 0.01, ch ) * ( 1.0 - nu );
   // Email : teinte un peu plus profonde dans le grain, lustre inégal là où la main passe.
-  diffuseColor.rgb *= 1.0 + 0.09 * ( n3 - 0.5 ) + 0.16 * ( n4 - 0.5 ) + 0.03 * ( n2 - 0.5 );
-  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.25 * ( n2 - 0.5 ) + 0.35 * ( n3 - 0.5 ) + 0.4 * ( n4 - 0.5 ) ), 0.12, 1.0 );
+  diffuseColor.rgb *= 1.0 + 0.02 * ( n3 - 0.5 ) + 0.05 * ( n4 - 0.5 ) + 0.03 * ( n1 - 0.5 );
+  roughnessFactor = clamp( roughnessFactor * ( 1.0 + 0.22 * ( n1 - 0.5 ) + 0.08 * ( n3 - 0.5 ) + 0.3 * ( n4 - 0.5 ) ), 0.12, 1.0 );
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 0.42, 0.36, 0.34 ), bord * 0.75 );
   diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.2 + vec3( 0.05, 0.035, 0.03 ), raie * 0.6 );
   roughnessFactor = mix( roughnessFactor, 0.7, raie * 0.5 );
@@ -89,10 +91,9 @@ const PEINTURE = /* glsl */`
   metalnessFactor = mix( metalnessFactor, 0.55, nu );
   roughnessFactor = mix( roughnessFactor, 0.5 + 0.2 * n3, nu );
   clCC *= 1.0 - nu;
-  // Crasse grasse dans les creux et les joints, en grains ; quelques points sur les faces.
-  float cr = clamp( creux * ( 0.55 + 0.9 * n2 + 0.7 * ( n3 - 0.5 ) + 0.5 * ( n4 - 0.5 ) ), 0.0, 1.0 );
-  cr = smoothstep( 0.08, 0.75, cr ) * uClB.x;
-  cr = max( cr, uClB.x * 0.55 * smoothstep( 0.62, 0.8, n3 * 0.5 + n4 * 0.2 + n1 * 0.3 + 0.12 * creux ) );
+  // Crasse grasse dans les creux et les joints seulement.
+  float cr = clamp( creux * ( 0.75 + 0.5 * ( n2 - 0.5 ) + 0.4 * ( n4 - 0.5 ) ), 0.0, 1.0 );
+  cr = smoothstep( 0.05, 0.85, cr ) * uClB.x;   // dépôt fondu, sans bord net
   diffuseColor.rgb = mix( diffuseColor.rgb, uClSale * ( 0.7 + 0.8 * n4 ), cr * 0.8 );
   roughnessFactor = mix( roughnessFactor, 0.72, cr );
   // Poussière de roc : dans le grain et au bord des creux.
@@ -102,14 +103,14 @@ const PEINTURE = /* glsl */`
   clCC *= 1.0 - min( 1.0, cr * 0.9 + po * 0.9 + raie * 0.4 );`;
 const METAL = /* glsl */`
   // Peau de forge sombre, polie sur les arêtes et là où les pièces frottent ; piqûres et graisse noire dans les creux.
-  float ch = vif * 0.95 + ( n1 - 0.5 ) * 0.1 + ( n2 - 0.5 ) * 0.2 + ( n3 - 0.5 ) * 0.4 + ( n4 - 0.5 ) * 0.25;
+  float ch = vif * 0.95 + ( n1 - 0.5 ) * 0.2 + ( n2 - 0.5 ) * 0.1 + ( n3 - 0.5 ) * 0.15 + ( n4 - 0.5 ) * 0.2;
   float poli = smoothstep( 0.72 - 0.75 * uClA.x, 1.05 - 0.6 * uClA.x, ch );
-  diffuseColor.rgb *= 0.86 + 0.14 * n2 + 0.4 * ( n3 - 0.5 ) + 0.42 * ( n4 - 0.5 ) + 0.1 * n1;
-  roughnessFactor = clamp( roughnessFactor * ( 0.9 + 0.2 * n2 + 0.45 * ( n3 - 0.5 ) + 0.35 * ( n4 - 0.5 ) ), 0.16, 1.0 );
+  diffuseColor.rgb *= 0.88 + 0.06 * n2 + 0.05 * ( n3 - 0.5 ) + 0.13 * ( n4 - 0.5 ) + 0.12 * n1;
+  roughnessFactor = clamp( roughnessFactor * ( 0.88 + 0.24 * n1 + 0.12 * ( n3 - 0.5 ) + 0.35 * ( n4 - 0.5 ) ), 0.16, 1.0 );
   diffuseColor.rgb = mix( diffuseColor.rgb, uClFond * ( 0.86 + 0.28 * n4 ), max( poli, raie * 0.55 ) );
   roughnessFactor = mix( roughnessFactor, 0.32 + 0.14 * n3, poli );
   float piq = smoothstep( 0.68, 0.8, n3 * 0.65 + n2 * 0.2 + n4 * 0.17 ) * ( 1.0 - 0.7 * poli );
-  float cr = max( smoothstep( 0.12, 0.8, creux * ( 0.65 + 0.8 * n2 + 0.6 * ( n3 - 0.5 ) ) ), piq * 0.7 ) * uClB.x;
+  float cr = max( smoothstep( 0.1, 0.85, creux * ( 0.85 + 0.4 * ( n2 - 0.5 ) + 0.4 * ( n4 - 0.5 ) ) ), piq * 0.12 ) * uClB.x;
   diffuseColor.rgb = mix( diffuseColor.rgb, uClSale * ( 0.8 + 1.4 * n4 ), cr * 0.88 );
   metalnessFactor *= 1.0 - 0.75 * cr;
   roughnessFactor = mix( roughnessFactor, 0.62, cr );
