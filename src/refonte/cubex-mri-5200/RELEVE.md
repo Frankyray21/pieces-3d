@@ -22,23 +22,30 @@ Le modèle SolidWorks n'a servi qu'aux cotes ; aucune de ses surfaces n'est repr
 
 ## Supposé
 
-- Couleurs : rouge, noir, bleu et toit noir du dessin F04. Photos préférées au dessin pour les patins (acier brun, dessin
-  jaune), le compresseur et les supports de bancs (rouges, dessin noir), les tôles perforées du panier (dessin : pleines).
+- Couleurs : celles des dessins F03, F04, F06 et F09 : patins jaunes, bras, toit, réservoir d'huile, supports de bancs
+  (F09, 14 et 19) et surpresseur (21) noirs. Les photos sont celles d'une unité repeinte : elles ne commandent pas la machine
+  de type. Quatre noirs distincts : bras peint mat, carter de fonte, collecteur laqué, caoutchouc (`M` de `outils.js`).
+- Panier en tôle perforée peinte gris clair (F04) dans un cadre rouge : les dessins F03 et F04 le montrent en gris uni, mais ils dessinent aussi en gris uni la
+  grille ronde du surpresseur (F09, 29), que les photos montrent perforée. L'aplat gris est donc lu comme un trou non dessiné.
 - Panneau électrique (F11, 18) : en saillie de 0,22 m derrière le réservoir, comme sur les petites vues de F11 (noyé dans
   la cuve au modèle SolidWorks). Voyants et boutons d'après les photos, disposition supposée.
 - F15 : rep. 5 et 10 (même pièce, 4 + 4) montés de part et d'autre de chaque chape ; rep. 17 et 27 en deux demi-axes par
   vérin ; bagues 18, 19, 28 réparties sur l'axe inférieur. Jeu 5 1/2 po (rep. 2 et 4) posé à côté dans F15 seulement.
 - F17 : les bulles du dessin ne suivent pas la liste ; pièces rattachées à la liste d'après leur forme.
 - F04 : bulles 6 et 7 inversées par rapport à la liste ; la liste est suivie (6 pied, 7 console).
-- F04 rep. 8 : c'est le ballon d'aspiration déjà listé en F09 rep. 25 ; un seul ballon est montré dans la vue générale.
+- F04 rep. 8 (sans numéro sur le dessin, pas un réservoir d'air) : c'est le ballon d'aspiration déjà listé en F09 rep. 25 ; un seul ballon est montré dans la vue générale.
 - Mât relevé de 90 mm sur sa table d'extension pour que son pied ne touche pas le sol.
 
 ## Boyaux (F04 rep. 9, F09 rep. 17 et 23)
 
-106 boyaux d'orifice à orifice : `boyaux.js` dit qui va où, `trajets.js` donne les parcours. Après un changement de position d'une
+110 boyaux (220 bouts raccordés sur 220) d'orifice à orifice : `boyaux.js` dit qui va où, `trajets.js` donne les parcours. Après un changement de position d'une
 pièce : `node src/refonte/cubex-mri-5200/trajets-calcul.mjs` (deux minutes ; un motif ne recalcule que certains boyaux), puis
 la même commande avec `--controle` : elle relève ce qui coupe une pièce, s'y enfonce ou rentre dans un autre boyau. État actuel :
-aucune traversée, aucun boyau dans un autre, 105 courbes sur 106 à 6 rayons ou plus, dont 71 à 8 rayons ou plus.
+aucune traversée, aucun boyau dans un autre ; 94 courbes à 6 rayons ou plus, dont 44 à 8 rayons ou plus, et 12 sous 6 rayons. Les lignes des bancs 19 et 20 partent rangées en deux faisceaux ordonnés
+(`nappes.js`), liées et gainées ; chaque boyau porte son circuit (`etiqueter`), lu par l'outil « Circuits ». Lignes de coincement
+et de centreurs en 1/4 po, les autres selon l'orifice. Le gros boyau d'air du mât part du dessous de l'anneau 23,
+pend en U, passe dans une bride boulonnée au flanc du mât puis se couche sur la première glissière ; cette bride est supposée
+(le manuel ne détaille aucun collier de ce boyau). Embouts : `embouts.js`, proportions selon le diamètre.
 
 | Circuit | Source |
 | --- | --- |

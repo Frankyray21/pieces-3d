@@ -39,18 +39,33 @@ presque aucune cote : l'échelle vient des pièces de cotes connues (roulements,
 | Six 1/2 po | Plaque haute du groupe, « côté bulkhead » (p. 8), sorties de la valve M4-12-3 | Six petits trous de la plaque de la goulotte (p. 3) ; ordre supposé |
 | Rotation A et B, 1 po | Plaque basse du groupe, pompe hydrostatique | Brides A (dessus) et B (dessous) du moteur de la tête (p. 11) |
 | Drain, 3/4 po | Carter du moteur de la tête | Plaque basse du groupe, vers le refroidisseur de drain |
-| Eau, 3/4 po | Refoulement de la KF40, petit orifice du haut de la culasse (p. 10) | Au sol, bouchonné : l'émerillon n'est pas au manuel |
+| Eau, 3/4 po | Refoulement de la KF40, petit orifice du haut de la culasse (p. 10) | Grand trou haut extérieur de la plaque de la goulotte (p. 3) ; **supposé** : ni entrée d'eau ni émerillon au manuel |
 | Aspiration, 3/4 po | Coude du débitmètre (p. 9) | Gros orifice du bas de la culasse (p. 10) ; liaison supposée |
 | Câble de commande | Presse-étoupe au dos de la console (photo) | Prise du coffret électrique du groupe (p. 7) |
 
 Tracés au sol : cordes lourdes lâchées sur les pièces par `_tomber-boyaux.mjs`, points dans `_boyaux-poses.js`. À relancer
 si une prise, une pièce ou une place bouge.
 
+Sangles noires des deux faisceaux (descente de la goulotte, descente de la tête) : supposées, demandées pour tenir les boyaux.
+Écarts des boyaux dans la nappe : table `ECARTS` de `_tomber-boyaux.mjs`.
+
+## Ronde 2 (22 décembre 2026), relu sur les pages 1, 2, 7 et 8
+
+- Patins : tôle épaisse creuse, dessus percé Ø 62 mm d'outre en outre (M), rive en biseau, rampe et tranche visibles aux bouts,
+  fourreaux de fourches ouverts.
+- Montants : un grand gousset effilé côté bout, deux montants étroits et deux tablettes entre eux ; tenons des tablettes dans
+  des mortaises du flanc (p. 1). Le montant arrière est l'inverse de l'avant.
+- Plaque du fabricant près du treuil, 115 × 80 mm (M, p. 1) : sigle et lignes de texte, texte illisible sur la page.
+- Groupe : la tôle du moteur va d'un longeron à l'autre et le cadre du boîtier a sa lisse basse (p. 7). Au dessin, la tôle paraît
+  s'arrêter un peu avant le longeron −Z, porté par les traverses : elle le rejoint ici (choix demandé).
+- « Zigzag » des panneaux de bout : c'est l'éclair découpé des repères 2 et 9 (p. 8), complet ; un fond noir mat derrière lui
+  figure le dedans sombre du groupe. Les trois trous hauts de la plaque des passe-cloisons sont libres au dessin (p. 7).
+
 ## Exceptions de l'audit des raccords
 
 - Pièces 2/1 : joints de rive en caoutchouc des trois cadres du groupe, sous les capots (p. 7). Pas des boyaux : bouts fermés.
 - Pièces 3/1 : joncs de caoutchouc sur le bord roulé des flancs du waterpack (p. 9). Pas des boyaux : bouts fermés.
-- Boyau d'eau : bout libre couché au sol, fermé par un bouchon six-pans ; seul bout « LIBRE » de l'audit.
+- Aucun bout libre dans la place de travail : 24 bouts sur 24 bons.
 - Boyau en C du débitmètre : bout coupé nu, immergé dans le réservoir, comme au dessin.
 - Bouts intérieurs des traversées de cloison (groupe et goulotte) laissés nus : aucun document ne montre le boyautage interne.
 

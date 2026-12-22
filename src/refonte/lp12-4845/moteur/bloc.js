@@ -1,6 +1,7 @@
 // Moteur CAT C4.4 (1013316) : silhouettes des pages 8 et 20 du manuel (vues droite et gauche), couleurs de la photo du
 // compartiment. Avant du moteur (ventilateur) vers -X, volant vers +X ; turbo du côté -Z, démarreur et filtres du côté +Z.
 import { C, S, THREE, G, T, PI, tx, ty, tz, bloc, conge, fondre, tourne, tuyau, texte, imprime, arc, rr } from '../commun.js';
+import { withFinish } from '../../../viewer/materials.js';
 import { tetes, visH, tube, dresse, ronde, bruit, cube, manchon, chemin } from './base.js';
 
 const Y0 = 1.38, YV = 1.56;                        // vilebrequin, ventilateur (z = 0)
@@ -111,6 +112,10 @@ function gauche(J) {
   return o;
 }
 
+const cT = new Map();
+const teinte = (nom, color) => { if (!cT.has(nom)) cT.set(nom, withFinish(Object.assign(new THREE.MeshStandardMaterial({ color, metalness: 0, roughness: 0.6 }), { name: nom }), 'plastic')); return cT.get(nom); };
+/** Aluminium du compresseur : terni par la chaleur et l'huile. */
+const aluTerni = () => { if (!cT.has('alu')) cT.set('alu', withFinish(Object.assign(new THREE.MeshStandardMaterial({ color: 0x77736b, metalness: 0.55, roughness: 0.6 }), { name: 'aluTurbo4845' }), 'cast', { tint: 0.32, fine: 0.12 })); return cT.get('alu'); };
 function droite(J) {
   // Côté -Z : collecteur d'échappement et turbo de fonte rouillée, compresseur d'aluminium, conduites d'huile.
   const R = C.rouille, o = [];
@@ -123,15 +128,24 @@ function droite(J) {
   o.push(T(tourne([[0, 0], [0.0345, 0], [0.0345, 0.0008], [0, 0.0008]], 'rubber', 'y', undefined, 20), [-1.83, 1.712, -0.283]));
   o.push(bloc(-1.832, -1.758, 1.672, 1.732, -0.192, -0.178, R));
   // Corps central et compresseur.
-  o.push(lx([[0, -1.775], [0.034, -1.775], [0.028, -1.765], [0.028, -1.695], [0.044, -1.685], [0.05, -1.68], [0, -1.68]], 'castIron', y, z, 24), bloc(-1.76, -1.72, y - 0.045, y - 0.02, z - 0.022, z + 0.022, 'castIron'));
-  o.push(volute(-1.652, y, z, 0.053, 0.009, 0.0215, [[1.665, -0.245], [1.69, -0.236]], 'castAlu'), lx([[0, -1.682], [0.062, -1.682], [0.062, -1.672], [0.05, -1.664], [0.05, -1.63], [0.044, -1.615], [0.044, -1.566], [0.039, -1.566], [0.036, -1.6], [0, -1.6]], 'castAlu', y, z, 32), lx([[0, -1.605], [0.01, -1.6], [0.007, -1.585], [0, -1.583]], 'steel', y, z, 12));
+  o.push(lx([[0, -1.775], [0.034, -1.775], [0.028, -1.765], [0.028, -1.695], [0.044, -1.685], [0.05, -1.68], [0, -1.68]], R, y, z, 24), bloc(-1.76, -1.72, y - 0.045, y - 0.02, z - 0.022, z + 0.022, R));
+  o.push(volute(-1.652, y, z, 0.053, 0.009, 0.0215, [[1.665, -0.245], [1.69, -0.236]], aluTerni()), lx([[0, -1.682], [0.062, -1.682], [0.062, -1.672], [0.05, -1.664], [0.05, -1.63], [0.044, -1.615], [0.044, -1.566], [0.039, -1.566], [0.036, -1.6], [0, -1.6]], aluTerni(), y, z, 32), lx([[0, -1.605], [0.01, -1.6], [0.007, -1.585], [0, -1.583]], 'steel', y, z, 12));
   for (let i = 0; i < 7; i++) { const a = (i * 2 * PI) / 7; const f = T(S.box(0.012, 0.024, 0.0015, 'steel'), [-1.598, y + Math.cos(a) * 0.02, z + Math.sin(a) * 0.02], [a, 0.5, 0]); o.push(f); }
-  o.push(tube([[-1.652, 1.655, -0.238], [-1.652, 1.69, -0.232], [-1.652, 1.745, -0.2]], 0.0245, 'castAlu', { rc: 0.03, bords: [false, true] }));
+  o.push(tube([[-1.652, 1.655, -0.238], [-1.652, 1.69, -0.232], [-1.652, 1.745, -0.2]], 0.0245, aluTerni(), { rc: 0.03, bords: [false, true] }));
   // Arrivée et retour d'huile du turbo.
   o.push(tuyau([[-1.742, y + 0.028, z], [-1.742, 1.69, z + 0.02], [-1.742, 1.69, -0.19], [-1.735, 1.6, -0.165], [-1.735, 1.5, -0.165]], 0.0045, 'zinc', { rc: 0.03, radial: 7 }), tuyau([[-1.742, y - 0.04, z], [-1.742, 1.52, z + 0.02], [-1.742, 1.44, -0.215], [-1.742, 1.43, -0.175]], 0.011, 'zinc', { rc: 0.05, radial: 10 }), T(S.box(0.045, 0.035, 0.012, 'zinc'), [-1.742, 1.43, -0.188]));
   // Solénoïde noir et plaque du moteur (photo).
   o.push(bloc(-2.07, -1.99, 1.655, 1.7, -0.172, -0.138, C.noir), bloc(-2.055, -2.005, 1.665, 1.69, -0.18, -0.17, C.noir));
   o.push(T(S.nameplate(0.1, 0.05, { material: 'inox' }), [-1.95, 1.355, -0.1885], [0, PI, 0]));
+  // Fils du côté du turbo (photo) : gaine annelée bridée au bord du cache-culbuteurs, brins vers le solénoïde, la sonde d'eau et le
+  // manocontact. Chaque brin part de la gaine et finit dans un connecteur.
+  const yg = 1.853, zg = -0.137, brin = (p, m, r = 0.0032) => o.push(tuyau(p, r, m, { rc: 0.02, radial: 6 })), bout = (x, y, z, e = [0.012, 0.02, 0.012]) => o.push(T(S.box(...e, C.noir, { r: 0.002 }), [x, y, z]));
+  o.push(manchon(chemin([[-1.575, yg - 0.05, -0.133], [-1.585, yg, zg], [-1.8, yg, zg], [-2.045, yg, zg], [-2.062, 1.79, -0.146], [-2.04, 1.715, -0.156]], 0.03, 0.0052), (x) => 0.0085 + 0.0011 * Math.sign(Math.sin((x * 2 * PI) / 0.0104)), C.noir, { radial: 8 }));
+  for (const x of [-1.62, -1.74, -1.86, -1.98]) o.push(cube(x - 0.006, x + 0.006, yg - 0.012, yg + 0.012, zg - 0.0115, zg + 0.012, 'zinc'));
+  bout(-2.04, 1.707, -0.156, [0.03, 0.022, 0.022]);
+  brin([[-2.055, 1.815, -0.143], [-2.058, 1.812, -0.17], [-2.05, 1.8, -0.158]], teinte('filVert4845', 0x2f8a4e)); bout(-2.05, 1.8, -0.156, [0.014, 0.014, 0.014]);
+  brin([[-1.92, yg - 0.008, zg - 0.004], [-1.925, 1.79, -0.18], [-1.93, 1.66, -0.176], [-2.0, 1.6, -0.168], [-2.01, 1.677, -0.186]], teinte('filVert4845', 0x2f8a4e));
+  brin([[-1.9, yg - 0.008, zg - 0.004], [-1.905, 1.78, -0.186], [-1.915, 1.64, -0.18], [-2.02, 1.585, -0.17], [-2.03, 1.668, -0.183]], teinte('filBlanc4845', 0xcfc8b4)); bout(-2.02, 1.678, -0.184, [0.045, 0.02, 0.01]);
   return o;
 }
 

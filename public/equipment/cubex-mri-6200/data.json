@@ -143,9 +143,9 @@
      "F14",
      "",
      1,
-     "MÂT ET TABLES (repris de la 5200 ; mât gris-noir, tables grises, tête rouge d'après les photos)",
+     "MÂT ET TABLES (repris de la 5200)",
      {
-      "note": "Repris de la 5200 : absent du modèle SolidWorks de la 6200, monté tel quel d'après le manuel de la 5200 (P15125-MRI)."
+      "note": "Repris de la 5200 (P15125-MRI, F14 à F18) : absent du modèle SolidWorks de la 6200. Bâti, tables et tête rouges, rails gris clair, comme sur les dessins F01, F03, F14 et F15 et sur les photos de l'unité 2819."
      }
     ],
     [
@@ -293,12 +293,129 @@
      }
     ],
     [
+     "F11.1",
+     "2014801",
+     1,
+     "VANNE À BILLE 2 PO, ARRIVÉE D'AIR (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 1). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.2",
+     "0206063",
+     2,
+     "COLLIER EN DEUX BLOCS 2 PO (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 2). Celui de l'avant porte aussi le tube de sortie d'air."
+     }
+    ],
+    [
+     "F11.3",
+     "0400005",
+     1,
+     "SÉPARATEUR D'EAU (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 3). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.5",
+     "5002018",
+     1,
+     "RACCORD (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 5). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.6",
+     "5002021",
+     1,
+     "RACCORD (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 6). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.7",
+     "0400004",
+     1,
+     "FILTRE À AIR (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 7). Monté dans les deux colliers bleus du flanc gauche, au même entraxe que sur la 5200."
+     }
+    ],
+    [
+     "F11.8",
+     "2013008",
+     2,
+     "VANNE À BILLE 1/2 PO, PURGE (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 8). Purges du séparateur et du filtre."
+     }
+    ],
+    [
      "F11.15",
      "0300002",
      2,
      "LED LIGHT (repris de la 5200)",
      {
       "note": "Repris de la 5200 (P15125-MRI F11, rep. 15). Deux phares allumés visibles sur la photo de côté."
+     }
+    ],
+    [
+     "F11.16",
+     "2572214",
+     1,
+     "DISTRIBUTEUR DE TRANSLATION À MANETTES (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 16), posé sur les plats soudés du couvercle arrière (dessin F10 de la 6200), sous le chevalet. Des leviers se voient au même endroit sur les photos de l'unité 2819."
+     }
+    ],
+    [
+     "F11.20",
+     "2384934",
+     1,
+     "POMPE D'HUILE DE FORATION (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 20). Debout sur le réservoir de lubrification noir (dessin F10 de la 6200, rep. 7) ; place supposée."
+     }
+    ],
+    [
+     "F11.29",
+     "0405010",
+     1,
+     "FILTRE DE RETOUR (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 29). Place supposée : sous la tablette à six lumières du réservoir (F10, rep. 5), devant la bague de retour de 1 1/4 po. Une cartouche se voit de ce côté sur les photos de l'unité 2819."
+     }
+    ],
+    [
+     "F11.30",
+     "0417051",
+     1,
+     "CARTOUCHE DU FILTRE DE RETOUR (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 30)."
+     }
+    ],
+    [
+     "F11.32",
+     "2510004",
+     1,
+     "COLLECTEUR DE RETOUR (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 32), vissé à l'entrée du filtre. Orifices libres bouchés."
+     }
+    ],
+    [
+     "F11.35",
+     "2483221",
+     1,
+     "POMPE À EAU ET SON MOTEUR (repris de la 5200)",
+     {
+      "note": "Repris de la 5200 (P15125-MRI F11, rep. 35, et F12). La console soudée au réservoir de la 6200 (dessin F11, 10061628) a les huit trous de ses pattes et de l'équerre de son moteur. Arrivée et sortie d'eau non documentées : non modélisées."
      }
     ],
     [
@@ -323,9 +440,9 @@
      "16",
      "",
      1,
-     "BOYAUX DE RACCORDEMENT ET CÂBLE DE CONSOLE (repris de la 5200)",
+     "BOYAUX DE RACCORDEMENT ET CÂBLE DE CONSOLE",
      {
-      "note": "Trajets de la 5200 (v670, sans collision) décalés sur la 6200 : refoulements des pompes F10 vers les banques de valves, banque 16 vers le mât, tête de rotation vers la platine du mât ; câble de la console arrière jusqu'à la prise de la boîte de jonction. Les aspirations des pompes descendent dans l'ouverture de la plaque et s'arrêtent dessous : les piquages du réservoir de la 6200 ne sont pas connus."
+      "note": "Aucun schéma hydraulique de la 6200. Chaque boyau relie deux vrais orifices : pompes, dos des deux bancs de valves, vérins stabilisateurs, vérin de translation du mât, distributeur de translation, moteurs de chenille, pompe à eau et réservoir. Tranches et chemins supposés."
      }
     ]
    ]

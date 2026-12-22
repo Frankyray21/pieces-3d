@@ -19,6 +19,12 @@ Caméra de `vue-ensemble`, retrouvée par moindres carrés (appareil presque de 
 | Mandrin | noir, devant le carter | se voit sur vue-ensemble ; le manuel le met derrière |
 | Patte à galet « DR » sur le mât, câble, tête de levage | absents du manuel | vue-ensemble et dessous-glissiere |
 | Assise | flanc à triangles et « DR », barre à six trous, bagues de bronze | vue-ensemble, dessous-glissiere |
+| Treuil | relevé de 0,195 m : fente au niveau du haut des montants, support rouge à y 0,555 | dessous-glissiere ; rétroprojection de vue-ensemble |
+| Capot avant du treuil (P014, rep. 14) | cinq rangées de trous en haut, fente oblongue dessous, six vis, bas plein à lèvre rentrée | dessous-glissiere (le manuel perce le dessus et le bas) |
+| Carter de flanc du treuil, côté −Z | tôle arrondie autour du support de moteur rouge ; contour rétroprojeté | vue-ensemble, dessous-glissiere (hors manuel) |
+| Fond du mât | fermé par une tôle brune | dessous-glissiere |
+| Faisceau de la tête | axe rétroprojeté : (−1,97 ; 1,81), (−2,37 ; 1,46), (−2,17 ; 1,12), (−1,85 ; 1,23) dans le plan z ≈ 0,45 | vue-ensemble |
+| Tas de boyaux | passe par (−2,4 ; −0,2) et (−2,7 à −3,1 ; −1) ; boucle lovée centrée en (−1,8 ; −1,0) | vue-ensemble, rétroprojeté au sol |
 
 Les feuilles P003 à P026 restent celles du manuel ; seule la foreuse montée (P002, P001) porte les différences de l'unité.
 
@@ -26,15 +32,28 @@ Les feuilles P003 à P026 restent celles du manuel ; seule la foreuse montée (P
 Groupe, waterpack et console côté −Z, placés à l'œil sur `place-de-travail` (0,5 m et 15° près). Le groupe du modèle de type
 paraît plus long que celui de la photo : cote de la base, non touchée. Couvercle du waterpack rabattu.
 
+## Branchements (supposés, aucun boyau n'a de bout libre)
+Les photos montrent les boyaux, pas leurs deux bouts. Chacun va à l'organe existant le plus plausible :
+
+| Boyaux | De | À |
+|---|---|---|
+| Rotation A et B (1 po), drain (3/4 po) | orifices du moteur de la tête | pompe hydrostatique et retour de drain du groupe (manuel) |
+| 1 et 2 | valve du groupe, plaque de la goulotte | vérin de déplacement du mât HCL-2548 ; ils passent sous l'axe arrière de l'assise, là où dessous-glissiere montre un boyau noir |
+| 3 et 4 (un bleu) | valve du groupe, plaque de la goulotte | vérin d'avance DR-FE3560H, par la gaine du faisceau |
+| 5 et 6 | valve du groupe, plaque carrée du montant arrière (dessous-glissiere) | deux tés, puis les deux vérins de tilt |
+| Câble jaune | presse-étoupe du bloc I/O | coffret électrique du groupe |
+| Eau | waterpack, pompe KF40 | sortie de côté de la tête d'eau pendue au câble ; sur la photo cette sortie est nue |
+
+La plaque du montant arrière et ses raccords se voient sur dessous-glissiere ; le dessin exact des tés est supposé.
+
 ## Supposé
-- Itinéraire des boyaux entre la foreuse et le groupe (derrière la console) ; affectation des six boyaux de la goulotte.
-- Tracé exact de la boucle du faisceau de la tête derrière le mât.
+- Itinéraire des boyaux entre z −1,3 m et le groupe (derrière la console) ; ordre des six boyaux de la valve.
 - Goulotte côté +Z : gardée du manuel, aucune photo ne la montre de face.
-- Boyau d'eau : aucun raccord d'eau de foreuse au manuel ; bout lové et bouchonné.
-- Dessin exact de la tête de levage, du gousset et du frame sous l'assise (cachés ou petits sur les photos).
+- Dessin exact de la tête d'eau, du gousset et du frame sous l'assise (cachés ou petits sur les photos).
+- Moteur du treuil : ni au manuel, ni lisible sur les photos ; non modélisé.
 - Non modélisés, car ce ne sont pas des pièces de la machine : marche, garde-corps, cage, support rouge posé au sol, gros
   boyau enrubanné du premier plan de `place-de-travail` (ses deux bouts sont hors champ).
 
 ## Raccords
-Les défauts d'audit restants (repères 2/1 et 3/1) sont les joncs et poignées du groupe et du waterpack de type. Le câble de
-commande porte un manchon derrière la console, là où il prend la suite de l'amorce de P026.
+Audit de la vue d'ensemble : 21 boyaux, 42 bouts corrects, aucun défaut. Le câble de commande porte un manchon derrière la
+console, là où il prend la suite de l'amorce de P026.

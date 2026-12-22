@@ -22,18 +22,36 @@ Tige (repère du mât, axe y 1 235) : rubans bleus à 1 410 et 2 030, tube clair
 ## D'après les photos
 - Treuil à mécanique inversée (volant côté −Z, photos 2 et 4) : c'est la version UM-032-100A_L de la page 8.0.
 - Arrêt d'urgence à câble sur le flanc +Z, interrupteur vers x 1 310 ; son fil fait une boucle au bout du mât et revient dessous.
-- Boyaux de la tête sans gaine : couchés sur la poutre côté −Z, liés par une cordelette, boucle, chute au bout du mât ; deux
-  d'entre eux reviennent s'appuyer au bout du support (photos 1, 2 et 4).
+- Poutre d'avance : deux plats longs de 38 × 9,5 mm au-dessus des traverses, à z ±80 (pages 1.3 et 1.13, photo 5) ; le jour se voit
+  par-dessous entre les traverses (photo 4), ce n'est donc ni une auge fermée ni une simple échelle. Coupés sous la table.
+- Boyaux de la tête sans gaine : couchés sur la poutre côté −Z en un paquet tordu, serré par quatre sangles brunes et un lien pâle
+  (photos 4 et 5), boucle, chute au bout du mât et tas au sol (photos 1, 2 et 4).
 - Attelage des jambes (page 1.10) serré sous la poutre, sans repère (la liste de l’unité le donne non monté) ; chapes du bas sur la traverse arrière.
-- Capot avant du treuil : ouverture de 98 × 356 mm du manuel, tôle perforée dessous, lettres UM.
+- Capot avant du treuil (page 8.0) : fenêtre de 98 × 356 mm à 32 mm du bord avant, lettres UM sur le pan suivant, derrière le pli ;
+  tôle perforée sous la fenêtre et sous les lettres (photos 3 et 4). Le tambour se voit sous le capot (photo 2, pages 8.0 et 8.3).
+- Saleté par zones (boue en bas, graisse au passage de la table, ocre sur les dessus) : `teintes.js`, d'après les photos.
+
+## Boyaux : branchements (schéma hydraulique, page 4.14)
+| Ligne | Trajet | Coupleur de la console |
+|---|---|---|
+| Rotation A et B | console → moteur de la tête | ROTATION A, B |
+| Avance A et B | console → vérin d'avance | AVANCE A, B |
+| Treuil, bascule, relevage | console → sélecteur 26A → treuil, ou robinets 27C et 27D → sélecteur 26B → vérins | WIRE LINE et INCL. A (supposé) |
+| Mandrin | console → mandrin | INCL. B (supposé) |
+| Serre-tiges | console → dessus du corps du serre-tiges | SETUP 1 (supposé) ; orifice et boyau absents du manuel |
+| Drain du moteur | moteur → console | SETUP 2 (supposé) : le schéma le mène vers le RPM CONTROL et le collecteur de drain, sans nommer de coupleur |
+| Arrêt d'urgence | interrupteur → boîte UM-064-1310S, entrée PULL CORD (pages 1.13 et 1.13.1) → CONSOLE JUNCTION BOX | presse-étoupe libre (supposé) |
+| Groupe | pression 16, pression 12, retour 20, drain → console | comme le modèle de type |
+
+Le schéma donne des couleurs, pas les étiquettes de la console : les coupleurs marqués « supposé » sont un choix. Chemins au sol : supposés.
+Les quatre boyaux de tête suivent la poutre, la boucle et la chute des photos. EAU : capuchon (aucun boyau visible). Autres coupleurs : bouchés, comme
+les entrées GUARD et SPEED 1 de la boîte d'arrêt.
+Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refonte/stm-1500/refaire-traces.mjs --eq stm1500-2877 --tout`.
 
 ## Supposé
-- Console, groupe et leurs boyaux : place de `stm-place.js`, non visibles sur les photos ; groupe tourné à 90° exactement.
-- Bloc de raccords du longeron (hypothèse de `stm-place.js`) : le boyau du mandrin y prend PRESSION 3, au lieu de finir au sol.
-- Quatre boyaux de tête sur la dizaine visible : ceux dont le raccord est connu. Dessous du capot, chapes du bas : formes estimées.
+- Console, groupe et leurs boyaux : place de `stm-place.js`, non visibles sur les photos ; places du modèle de type.
+- Quatre boyaux de tête sur la dizaine visible : ceux dont le raccord est connu. Boîte d'arrêt sur la tablette du flanc −Z : page 1.13.1, non vue. Dessous du capot, chapes du bas : formes estimées.
 - Non posés, comme avant : plate-forme de bois, caisse rouge, toile, boyaux pâles du mur (objets de la place, hors machine).
 
 ## Raccords : exceptions
-- LIBRE (−0,34 ; 0,02 ; −2,17) : fil de l'arrêt d'urgence, autre bout inconnu, bouchon posé au sol. Le drain du moteur finit de
-  même par un bouchon.
-- ÉCART 58 mm, pièce 3/16/4 : dans la console du modèle de type (même défaut à l'audit de `stm-1500`).
+Aucune : les deux bouts de chaque boyau et de chaque fil sont branchés.
