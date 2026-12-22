@@ -2,7 +2,7 @@
 // elles-mêmes gardent toutes leurs facettes. Une géométrie partagée n'est traitée qu'une fois.
 import * as THREE from 'three';
 
-const NQ = 2.2;
+const NQ = 2.2, EP = 0.0008;
 // Tables à adressage ouvert, gardées d'une géométrie à l'autre : dix fois moins de travail qu'une Map par sommet.
 let TP = new Int32Array(1 << 12), TV = new Int32Array(1 << 12);
 const melange = (a, b, c) => { let h = Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791); h = Math.imul(h ^ (h >>> 15), 0x9e3779b1); return h ^ (h >>> 13); };
@@ -21,8 +21,22 @@ function fusionner(g, pas) {
   const k1 = 1 / pas, cel = new Int32Array(nv * 3), prem = new Int32Array(nv), pid = new Int32Array(nv), vid = new Int32Array(nv), nor = new Int32Array(nv), de = new Int32Array(nv); let nc = 0, ns = 0;
   for (let i = 0, a = 0; i < nv; i++, a += 3) {
     const x = Math.round(P[a] * k1), y = Math.round(P[a + 1] * k1), z = Math.round(P[a + 2] * k1); let h = melange(x, y, z) & (t - 1), c;
-    for (;;) { c = TP[h]; if (c < 0) { c = nc++; TP[h] = c; cel[3 * c] = x; cel[3 * c + 1] = y; cel[3 * c + 2] = z; prem[c] = a; break; } if (cel[3 * c] === x && cel[3 * c + 1] === y && cel[3 * c + 2] === z) break; h = (h + 1) & (t - 1); }
+    for (;;) { c = TP[h]; if (c < 0) { c = nc++; TP[h] = c; cel[3 * c] = x; cel[3 * c + 1] = y; cel[3 * c + 2] = z; break; } if (cel[3 * c] === x && cel[3 * c + 1] === y && cel[3 * c + 2] === z) break; h = (h + 1) & (t - 1); }
     pid[i] = c;
+  }
+  // Tôle plus mince que le pas : ses deux faces tomberaient l'une sur l'autre et la pièce se verrait tantôt de face, tantôt de
+  // dos. Une cellule où deux faces se tournent le dos est coupée en deux au milieu de l'épaisseur (jusqu'à trois directions).
+  const ref = new Int32Array(nc * 3).fill(-1), devant = new Float32Array(nc * 3).fill(-1e9), dos = new Float32Array(nc * 3).fill(1e9);
+  for (let i = 0, a = 0; i < nv; i++, a += 3) for (let q = 3 * pid[i], f = q + 3; q < f; q++) {
+    const r = ref[q]; if (r < 0) { ref[q] = a; devant[q] = P[a] * N[a] + P[a + 1] * N[a + 1] + P[a + 2] * N[a + 2]; break; }
+    const e = N[a] * N[r] + N[a + 1] * N[r + 1] + N[a + 2] * N[r + 2], d = P[a] * N[r] + P[a + 1] * N[r + 1] + P[a + 2] * N[r + 2];
+    if (e > 0.8) { if (d > devant[q]) devant[q] = d; break; } if (e < -0.8) { if (d < dos[q]) dos[q] = d; break; }
+  }
+  const sous = new Int32Array(nc * 8).fill(-1); let np = 0;
+  for (let i = 0, a = 0; i < nv; i++, a += 3) {
+    let k = 8 * pid[i];
+    for (let j = 0, q = 3 * pid[i]; j < 3; j++, q++) { const r = ref[q]; if (r >= 0 && devant[q] - dos[q] > EP && P[a] * N[r] + P[a + 1] * N[r + 1] + P[a + 2] * N[r + 2] > (devant[q] + dos[q]) / 2) k += 1 << j; }
+    let c = sous[k]; if (c < 0) { c = sous[k] = np++; prem[c] = a; } pid[i] = c;
     const n = (Math.round(N[a] * NQ) + 3) * 64 + (Math.round(N[a + 1] * NQ) + 3) * 8 + Math.round(N[a + 2] * NQ) + 3; let u = melange(c, n, 7) & (t - 1), w;
     for (;;) { w = TV[u]; if (w < 0) { w = ns++; TV[u] = w; de[w] = i; nor[w] = n; break; } if (pid[de[w]] === c && nor[w] === n) break; u = (u + 1) & (t - 1); }
     vid[i] = w;

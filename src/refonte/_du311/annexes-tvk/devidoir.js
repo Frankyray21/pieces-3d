@@ -27,7 +27,7 @@ function touret(leger) {
   g.add(S.lathe([[0.034, -0.03], [0.05, -0.034], [0.056, -0.034], [0.056, -0.026], [0.085, -0.026], [0.095, -0.022], [0.095, -0.012], [0.034, -0.012], [0.034, -0.03]], 'darkSteel', { axis: 'z', seg: leger ? 24 : 48 }), cylE('z', -0.02, 0.3, 0.034, 0, 0, 'steel', 24));
   // câble électrique enroulé : spires du dessus en relief, bout arrêté dans le tambour
   const rc = 0.02, n = 5, p = [[rt, 0.034], [rt + 0.105, 0.034]];
-  for (let i = 0; i < n; i++) { const z = 0.036 + rc + i * 0.0405 * 0.86; for (let k = 0; k <= (leger ? 3 : 7); k++) { const a = PI - (PI * k) / (leger ? 3 : 7); p.push([rt + 0.1 + (i % 2 ? 0.006 : 0) + Math.sin(a) * rc, z - Math.cos(PI - a) * -rc * 0.9]); } }
+  for (let i = 0; i < n; i++) { const z = 0.036 + rc + i * 0.0405 * 0.86; for (let k = 0; k <= (leger ? 3 : 7); k++) { const a = PI - (PI * k) / (leger ? 3 : 7); p.push([rt + 0.1 + (i % 2 ? 0.006 : 0) + Math.sin(a) * rc, z - Math.cos(PI - a) * rc * 0.9]); } }
   p.push([rt + 0.105, ZA - 0.034], [rt, ZA - 0.034]);
   g.add(S.lathe(p, 'plastic', { axis: 'z', seg }));
   if (leger) return g;

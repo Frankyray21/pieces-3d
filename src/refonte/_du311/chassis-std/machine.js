@@ -30,7 +30,7 @@ export function P010(api, opts = {}) {
     const garde = (k) => k.userData.circuit || /hose|boyau/i.test(k.material.name || ''), faits = new WeakSet(), reste = (k) => garde(k) || faits.has(k.geometry);
     // sous les capots fermés, vus seulement à travers les grilles : détails plus grossiers ; chaque géométrie n'est allégée qu'une fois
     const fort = (o, pas) => { simplifier(o, pas, reste); o.traverse((k) => { if (k.isMesh) faits.add(k.geometry); }); };
-    for (const x of tout) { x.traverse((o) => { if (SOUS_CAPOT.has(o.userData.assemblyId)) fort(o, 0.0105); else if (MAT_FIN.has(o.userData.assemblyId)) fort(o, 0.0065); }); simplifier(x, 0.0042, reste); }
+    for (const x of tout) { x.traverse((o) => { if (SOUS_CAPOT.has(o.userData.assemblyId)) fort(o, 0.0125); else if (MAT_FIN.has(o.userData.assemblyId)) fort(o, 0.007); }); simplifier(x, 0.0046, reste); }
   }
   return { view: { dir: [0.75, 0.5, 0.75] } };
 }
