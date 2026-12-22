@@ -124,6 +124,11 @@ function choisirDepart() {
 
 /** Niveau de cette session (fixé au chargement de la page). */
 export const QUALITE = choisirDepart();
+/** Fichier du foreur et de l'aide. Téléphone et tablette : version allégée (scripts/alleger-travailleur.mjs), 1,4 Mo au lieu
+ *  de 6 : la première ouverture se fait souvent sur le réseau cellulaire. Ordinateur : fichier complet, rien de retiré. */
+QUALITE.travailleur = QUALITE.R.mobile ? 'modeles/T1_Travailleur_leger.glb' : 'modeles/T1_Travailleur.glb';
+/** Niveau habituel de l'appareil (choix gardé ou détection) : ?qualite=, qui ne vaut que pour une visite, n'y change rien. */
+export const niveauHabituel = () => (QUALITE.choix === 'auto' ? QUALITE.detecte.niveau : QUALITE.choix);
 
 /**
  * Suivi de la session : rapport de pixels, choix de l'utilisateur, descente automatique.

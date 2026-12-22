@@ -65,9 +65,9 @@ const etapeChargement = (k) => { if (prog) prog.value = k; };
 async function demarrer() {
   // ---------------------------------------------------------------- travailleurs (téléchargement en parallèle)
   // Les mêmes travailleurs que la visite du plancher DD et le jeu du chantier Cubex : T1, le foreur, à la télécommande ;
-  // T2, l'aide. Le fichier (6 Mo) se télécharge pendant que la foreuse se construit.
+  // T2, l'aide. Le fichier (6 Mo ; 1,4 Mo au téléphone et sur tablette, qualite.js) se télécharge pendant que la foreuse se construit.
   let chargeT = 0;
-  const atelier = creerAtelier('modeles/T1_Travailleur.glb', { onProgres: (k) => { chargeT = k; } });
+  const atelier = creerAtelier(QUALITE.travailleur, { onProgres: (k) => { chargeT = k; } });
   const pT1 = atelier.travailleur('Foreur', { mobile: MOBILE, lampe: QUALITE.R.lampesCasque }).catch((e) => { console.warn('travailleur T1', e); return null; });
   const pT2 = pT1.then(() => atelier.travailleur('Aide', { t2: true, mobile: MOBILE, lampe: QUALITE.R.lampesCasque })).catch((e) => { console.warn('travailleur T2', e); return null; });
 
@@ -665,10 +665,10 @@ async function demarrer() {
     if (!def?.inspection && !def?.vanneEau) return;
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight;
     const places = [];
-    // repère sous le panneau de mission ou sous l'écran ERIS : masqué, pour que chaque repère affiché soit cliquable
-    // (la liste du panneau donne accès à tous les points)
+    // repère sous le panneau de mission, sous l'écran ERIS ou sous un bouton de la page (au téléphone, toucher ce repère
+    // ouvrait le menu) : masqué, pour que chaque repère affiché soit cliquable (la liste du panneau donne accès à tous)
     const cv = renderer.domElement.getBoundingClientRect();
-    const dessus = ['#mission', '#ce-ecran-boite'].map((s) => $(s)?.getBoundingClientRect()).filter((r) => r?.width);
+    const dessus = [...document.querySelectorAll('#mission, #ce-ecran-boite, #btn-console, #barre button, #barre a')].map((x) => x.getBoundingClientRect()).filter((r) => r.width);
     const ecart = matchMedia('(pointer: coarse)').matches ? 46 : 36; // repères de 34 px, 44 px sur écran tactile (sim.css)
     for (const m of marques) {
       if (m.b.hidden) continue;
@@ -918,7 +918,8 @@ async function demarrer() {
     d.textContent = texte;
     toasts.prepend(d);
     while (toasts.children.length > 3) toasts.lastChild.remove();
-    setTimeout(() => d.remove(), 5000);
+    // le temps de le lire : une demi-seconde par mot, 5 s au moins (un message de 20 mots reste 10 s)
+    setTimeout(() => d.remove(), Math.max(5000, 500 * texte.split(/\s+/).length));
   }
 
   // Bulle d'aide de l'étape en cours (guide.js) : commande en surbrillance et schéma du geste
@@ -1064,8 +1065,9 @@ async function demarrer() {
       insp: () => {
         const pt = pointsDe(def).find((x) => !ctx.insp.decisions[x.id]);
         if (!pt) return null;
-        if ($('#mission').classList.contains('plie')) $('#m-plier').click();
         const rep = marques.find((m) => m.p === pt)?.b;
+        // panneau replié et repère caché : la liste est dépliée pour y montrer la ligne du point
+        if ($('#mission').classList.contains('plie') && (!rep || rep.hidden || rep.style.display === 'none')) $('#m-plier').click();
         const premier = !ctx.insp.faits;
         return { id: pt.id, fenetre: 'point', etapes: [
           { el: () => (rep && !rep.hidden && rep.style.display !== 'none' ? rep : $(`#m-extra [data-pt="${pt.id}"]`)), lire: premier ? undefined : 1.3 },
@@ -1076,7 +1078,8 @@ async function demarrer() {
       // bouton du panneau de la mission : vanne d'eau (puis « Ouvrir la vanne » sur sa fiche), cause de l'alarme
       // (la bonne, lue à l'écran Error), zone vérifiée, liste rendue, quasi-accident signalé
       ui: (g) => {
-        if ($('#mission').classList.contains('plie')) $('#m-plier').click();
+        // panneau replié : déplié si le bouton ne s'y voit pas (au téléphone, l'action reste montrée sous l'étape)
+        if ($('#mission').classList.contains('plie') && !$(g.sel)?.getClientRects().length) $('#m-plier').click();
         const clic = (sel, lire) => ({ el: () => $(sel), lire });
         if (g.sel === '#m-vanne') {
           return ctx.eauMine ? null : { id: 'vanne', fenetre: 'point', etapes: [clic('#m-vanne'), clic('#point [data-vanne]', LIRE_FICHE)], fin: () => vue('operateur') };
@@ -1214,7 +1217,7 @@ async function demarrer() {
     // fenêtres ouvertes réécrites dans la nouvelle langue (sans déplacer la caméra ni enregistrer la partie de nouveau)
     if (!$('#aide').hidden) remplirAide();
     if (!$('#point').hidden && pointOuvert) remplirPoint(pointOuvert);
-    if (!$('#resultat').hidden && dernierePartie) afficherResultat(dernierePartie);
+    if (dernierePartie && (!$('#resultat').hidden || dernierePartie === partie)) afficherResultat(dernierePartie); // ouvert, ou fermé mais à revoir
   });
   $('#btn-console').addEventListener('click', () => {
     const on = document.body.classList.toggle('console-pliee');
@@ -1359,7 +1362,9 @@ async function demarrer() {
       const choix = [{ x: P.cause, bon: true }, ...P.faux.map((x) => ({ x, bon: false }))];
       if (!ctx.panne.ordre) ctx.panne.ordre = choix.map((_, i) => i).sort(() => Math.random() - 0.5);
       // une cause choisie à tort reste marquée ✖ et ne se choisit plus
-      extra = `<div class="diag"><b>${en() ? 'Alarm' : 'Alarme'} ${P.n} — ${en() ? 'what is the cause?' : 'quelle est la cause ?'}</b>${ctx.panne.ordre.map((i) => { const faux = ctx.panne.faux.has(i); return `<button class="btn petit${faux ? ' faux' : ''}" data-cause="${i}"${faux ? ' disabled' : ''}>${faux ? '✖ ' : ''}${esc(t(choix[i].x))}</button>`; }).join('')}</div>`;
+      // nom de l'alarme dans la question : au téléphone, le panneau ou l'écran ERIS réduit ne le montrent pas ailleurs
+      const nomAl = alarmes.get(P.n), nomA = (en() && nomAl?.nom_en) || nomAl?.nom || '';
+      extra = `<div class="diag"><b>${en() ? 'Alarm' : 'Alarme'} ${P.n}${nomA ? ` (${esc(nomA)})` : ''}${en() ? ': what is the cause?' : ' : quelle est la cause ?'}</b>${ctx.panne.ordre.map((i) => { const faux = ctx.panne.faux.has(i); return `<button class="btn petit${faux ? ' faux' : ''}" data-cause="${i}"${faux ? ' disabled' : ''}>${faux ? '✖ ' : ''}${esc(t(choix[i].x)).replace(/(\d) (?=°)/g, '$1\u00a0')}</button>`; }).join('')}</div>`;
     }
     // vanne d'eau de la mine (scénario de démarrage) : accès au repère depuis le panneau
     // zone exempte de personnes et d'obstacles (p. 161, étape 4) : un bouton par côté à l'étape qui la demande, celui du
@@ -1533,9 +1538,9 @@ async function demarrer() {
     demo.image(now);
     // affichage interrompu : rien n'avance, sons coupés (main.js, contexte)
     if (pauses.has('contexte')) { sons.maj(SILENCE, dt); rendPrec = null; return; }
-    // aide, menu ou code QR ouvert pendant un scénario : la partie attend (chrono figé), rien n'arrive derrière la
-    // fenêtre ; les fenêtres de l'exercice (inspection, bilan) n'arrêtent rien
-    if (partie && !partie.fini && ['#aide', '#menu', '#qr'].some((f) => !$(f).hidden)) pauses.add('fenetre'); else pauses.delete('fenetre');
+    // aide, menu, code QR ou réglages (☰) ouverts pendant un scénario : la partie attend (chrono figé), rien n'arrive
+    // derrière la fenêtre ; les fenêtres de l'exercice (inspection, bilan) n'arrêtent rien
+    if (partie && !partie.fini && ['#aide', '#menu', '#qr', '#tiroir'].some((f) => !$(f).hidden)) pauses.add('fenetre'); else pauses.delete('fenetre');
     // logique en sous-pas d'au plus 0,05 s (boucle.js) : le temps simulé suit le temps réel jusqu'à 4 images/s
     if (!pauses.size) avancerLogique(dtReel, pasLogique);
     // caméra
@@ -1630,17 +1635,20 @@ async function demarrer() {
     // rotation inverse du cassage, de 60 à 90° (p. 205, étape 5) : la manette ne dit pas l'angle
     else if (e.td.casse) train_.push(`${t('joint_casse')} ${Math.round(e.td.quart / DEG)}°`);
     if (eris.s.spline) train_.push(t('cannelure'));
-    // mode SETUP : angles du mât, mêmes valeurs que les cadrans de l'écran ERIS (leurs chiffres font 6 à 7 px sur un
-    // portable ou un téléphone, et les étapes demandent 90° et −90°) ; ailleurs, profondeur et tiges
-    const deg = (x) => `${(Math.abs(x) < 0.05 ? 0 : x).toFixed(1).replace('-', '−').replace('.', en() ? '.' : ',')}°`;
-    const S = eris.s;
+    // valeurs que l'écran ERIS de la couche affiche et que l'étape demande de lire ou de régler, avec leurs noms de l'écran
+    // (ses chiffres font 6 à 7 px sur un portable, 2 px sur un téléphone) : mode SETUP, angles du mât (90° et −90°) ;
+    // couche Hole, profondeur visée ; couche Carousel/Water, débit d'eau. Ailleurs, profondeur et tiges.
+    const nb = (x) => x.toFixed(1).replace('-', '−').replace('.', en() ? '.' : ',');
+    const deg = (x) => `${nb(Math.abs(x) < 0.05 ? 0 : x)}°`, pi = (x) => `${nb(x)} ${en() ? 'ft' : 'pi'}`;
+    const S = eris.s, couche = S.power ? eris.couche() : null, cases = (l) => l.map(([n, v]) => `<span><i>${n}</i><b>${v}</b></span>`).join('');
     // réglages du forage (p. 233, étapes 7, 10 et 13), que l'écran ERIS ne chiffre pas : couche Pulldown/Holdback,
     // l'abaissement et la charge à la place des tiges ; Drill Lock actif, la rotation devant l'état du train
     const nbN = (x) => `${(Math.round(x / 100) * 100).toLocaleString(en() ? 'en-CA' : 'fr-CA')} N`;
-    const poids = S.power && S.mode === 'drill' && S.manual && eris.couche() === 'pulldown-holdback';
+    const poids = S.power && S.mode === 'drill' && S.manual && couche === 'pulldown-holdback';
     if (S.lock) train_.unshift(`${Math.round(e.rpmReglee)} ${en() ? 'rpm' : 'tr/min'}`);
-    const html = `${S.power && S.mode === 'setup'
-      ? `<span><i>Dump</i><b>${deg(S.dump <= 90 ? S.dump : S.dump - 180)}</b></span><span><i>Swing</i><b>${deg(S.swing)}</b></span>`
+    const html = `${S.power && S.mode === 'setup' ? cases([['Dump', deg(S.dump <= 90 ? S.dump : S.dump - 180)], ['Swing', deg(S.swing)]])
+      : couche === 'hole' ? cases([['Preset Depth', pi(S.preset)], ['Actual Depth', pi(S.profondeur)]])
+      : couche === 'carousel-water' ? cases([['Water Flow', `${Math.round(S.debitEau)} %`], [esc(t('profondeur')), pi(d / PI_M)]])
       : `<span><i>${esc(t('profondeur'))}</i><b>${(d / PI_M).toFixed(1)} ${en() ? 'ft' : 'pi'}</b><small>${d.toFixed(2)} m</small></span>
       ${poids ? `<span><i>${esc(t({ fr: 'Abaissement', en: 'Pulldown' }))}</i><b>${Math.round(S.pulldown)} %</b><small>${nbN(e.chargeReglee)}</small></span>`
     : `<span><i>${esc(t('tiges'))}</i><b>${e.tigesTrou}</b><small>${e.carrousel}/17</small></span>`}`}

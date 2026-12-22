@@ -80,6 +80,7 @@ const TEXTES = {
   commencer: ['Commencer', 'Start'],
   recommencer: ['Recommencer', 'Restart'],
   abandonner: ['Arrêter le scénario', 'Stop the scenario'],
+  revoir_bilan: ['Revoir le bilan', 'See the results again'],
   suivant: ['Scénario suivant', 'Next scenario'],
   menu: ['Menu', 'Menu'],
   reussi: ['Réussi', 'Passed'],

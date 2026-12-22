@@ -32,9 +32,14 @@ const BLOCAGE = 12; // s sans progrès : l'anneau revient seul quand les bulles 
 const SEUIL = 0.35;
 const R_POINT = 9;
 const MARGE_PX = 3;
-// Ce que la bulle évite de couvrir (poids par pixel couvert), en plus des commandes cerclées qu'elle ne couvre jamais.
-const GENE = [['#console .ce-b', 1], ['#console .ce-ax', 6], ['#console .ce-pad', 1], ['#ce-estop', 1], ['#ce-power', 1], ['#btn-console', 1],
-  ['#marche', 1], ['#ce-ecran-boite', 0.6], ['#ce-msg', 0.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
+// Ce que la bulle ne couvre pas s'il reste une autre place à l'écran : le nom et le bouton de chaque fonction (toujours
+// lisibles en entier), les manettes, l'arrêt d'urgence, la marche/arrêt, « Replier la console », « Agrandir » (au
+// téléphone, toute la vignette de l'écran ERIS), l'étape en cours, les réponses à choisir et les boutons de marche. Un
+// bouton ou un axe sans fonction (texte vide) ne compte pas.
+const DUR = '#console .ce-b, #console .ce-ax, #console .ce-pad, #ce-estop, #ce-power, #ce-taille, #btn-console, #m-etapes li.cours, #m-cours, #m-extra .btn, #marche button';
+// Ce qu'elle évite (poids par pixel couvert) : textes à lire, puis panneaux. L'écran ERIS et le milieu de la vue 3D (le
+// mât) sont pesés à part (zonesMolles).
+const MOU = [['#ce-msg', 2.5], ['.toast', 4], ['.insp-m', 2], ['#m-extra .diag', 1.5], ['#barre', 0.5], ['#mission', 0.35], ['#ce-cles', 0.1]];
 
 // ------------------------------------------------------------------ buts
 
@@ -565,6 +570,8 @@ function texte(g, tactile) {
         : `${L(clic).replace(/^./, (x) => x.toUpperCase())} the orange “?” marker on the rig (or a point of the list), read the card and look carefully at the rig, then choose <b>OK</b> or <b>Defect</b>. Drag to walk the camera around the rig.`, cle: '' };
     case 'ui':
       return { html: esc(L(g.texte)), cle: '' };
+    case 'eris':
+      return { html: F ? `L’écran ERIS agrandi cache la commande : ${L(clic)} <b>⤢</b> pour le réduire.` : `The enlarged ERIS screen hides the control: ${L(clic)} <b>⤢</b> to shrink it.`, cle: '' };
     case 'console':
       return { html: F ? `La console est repliée : ${L(clic)} <b>${esc(g.lib)}</b> pour l’afficher.` : `The console is folded away: ${L(clic)} <b>${esc(g.lib)}</b> to show it.`, cle: '' };
     default: return { html: '', cle: '' };
@@ -632,6 +639,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   let demoActif = false;
   try { actif = localStorage.getItem(CLE) !== 'off'; } catch (err) { /* stockage refusé : bulles affichées */ }
   let tactile = !!window.matchMedia?.('(pointer: coarse)').matches;
+  // téléphone, debout ou couché : mêmes seuils que sim.css et mise-en-page.js
+  const TELEPHONE = window.matchMedia?.('(max-width: 600px), (max-width: 900px) and (orientation: landscape)') || { matches: false };
   window.addEventListener('pointerdown', (ev) => {
     const tt = ev.pointerType === 'touch' || ev.pointerType === 'pen';
     if (ev.pointerType && tt !== tactile) { tactile = tt; dernierHtml = ''; }
@@ -698,7 +707,8 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   /** Partie visible d'un conteneur qui défile : sous l'en-tête collant du panneau de la mission. */
   const fenetreDe = (p) => {
     const r = p.getBoundingClientRect();
-    const tete = p.id === 'mission' ? p.querySelector('.m-tete')?.offsetHeight || 0 : 0;
+    // (au téléphone, panneau replié : le titre est une colonne à gauche, il ne cache rien)
+    const t = p.id === 'mission' && p.querySelector('.m-tete'), tete = t && getComputedStyle(t).position === 'sticky' ? t.offsetHeight : 0;
     return { l: r.left, t: r.top + tete, r: r.right, b: r.bottom };
   };
   /** Élément rogné par un conteneur qui défile (moins de la moitié de sa hauteur ou de sa largeur y est visible). */
@@ -722,7 +732,15 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   const q = (sel) => document.querySelector(sel);
   const bouton = (side, pos) => q(`#console .ce-b[data-side="${side}"][data-pos="${pos}"]`);
   const pad = (side) => q(`#console .ce-pad[data-side="${side}"]`);
-  const liste = (side, id) => q(`#ce-ecran [data-er-side="${side}"][data-er-id="${id}"]`);
+  // nom de la fonction dans la liste de l'écran ERIS ; sur téléphone, seulement quand l'écran est agrandi (vignette sinon)
+  const liste = (side, id) => (TELEPHONE.matches && !q('#ce-ecran-boite.grand') ? null : q(`#ce-ecran [data-er-side="${side}"][data-er-id="${id}"]`));
+  /** Commande cachée sous l'écran ERIS agrandi (plus du quart de sa surface). */
+  const sousEris = (el) => {
+    const b = q('#ce-ecran-boite.grand');
+    if (!b || b.contains(el)) return false;
+    const r = el.getBoundingClientRect(), B = b.getBoundingClientRect();
+    return Math.max(0, Math.min(r.right, B.right) - Math.max(r.left, B.left)) * Math.max(0, Math.min(r.bottom, B.bottom) - Math.max(r.top, B.top)) > r.width * r.height / 4;
+  };
 
   /** Éléments à l'écran : [principal (ancre de la bulle), autres anneaux…] et point de la manette. */
   function cibler(g) {
@@ -781,50 +799,109 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     c.setAttribute('cx', px - x0); c.setAttribute('cy', py - y0); c.setAttribute('r', rp.toFixed(1));
     point.hidden = false;
   }
+  /** Zones que la bulle évite pour le geste g : [boîte, poids par pixel]. Les valeurs à surveiller (bandeau d'état, mât) pèsent
+   *  plus lourd pendant un geste de manette. */
+  function zonesMolles(g, boite, W) {
+    const tel = TELEPHONE.matches, tenir = g?.k === 'axe' || g?.k === 'tp';
+    const Z = MOU.flatMap(([sel, w]) => [...document.querySelectorAll(sel)].filter((el) => visible(el) && el.textContent.trim()).map((el) => [boite(el), w]));
+    for (const el of document.querySelectorAll('#etat > span')) if (visible(el)) Z.push([boite(el), tenir ? 3 : 1]);
+    // mode et couche de l'écran, en toutes lettres : ce qu'on regarde en changeant de mode ou de couche
+    const mc = q('#ce-etat');
+    if (mc && visible(mc) && mc.textContent.trim()) Z.push([boite(mc), tenir ? 1.5 : 5]);
+    const eris = q('#ce-ecran-boite');
+    if (eris && visible(eris)) {
+      const E = boite(eris), h = E.t + (E.b - E.t) * 0.6;
+      // vignette du téléphone : presque rien à y lire ; sinon les cadrans et les valeurs (haut), puis la liste (bas)
+      if (tel && !eris.classList.contains('grand')) Z.push([E, 0.15]);
+      else Z.push([{ ...E, b: h }, 0.9], [{ ...E, t: h }, 0.35]);
+    }
+    const vue = q('#vue');
+    if (vue) {
+      const V = boite(vue);
+      Z.push([V, 0.08]);
+      if (!tel) Z.push([{ l: W * 0.42, r: W * 0.58, t: V.t, b: V.b }, tenir ? 1.2 : 0.4]);
+    }
+    return Z;
+  }
+  let placee = null; // dernière place : { cle, sig, W, H, forme, x, y, cote_, cx, cy, gene }
   /**
-   * Place la bulle dans l'écran sans couvrir aucune des commandes cerclées (els : la principale puis les autres) :
-   * on essaie des positions au-dessus, au-dessous et sur les côtés de chaque commande cerclée, et on garde celle qui
-   * gêne le moins (recouvrement des autres commandes de la console, de l'écran ERIS, du message, du panneau de la
-   * mission ; puis distance à la commande visée). La pointe vise la commande choisie comme ancre.
+   * Place la bulle dans l'écran sans couvrir aucune des commandes cerclées (els : la principale puis les autres), ni, s'il
+   * reste une autre place, aucune autre commande ni son nom (DUR) : on essaie des positions au-dessus, au-dessous et sur
+   * les côtés de chaque commande cerclée, puis toute la page, et on garde celle qui gêne le moins (zones évitées, puis
+   * distance à la commande visée). Au téléphone, si elle ne tient nulle part, elle essaie deux autres formes : sans son
+   * dessin (moins haute), puis plus étroite. La pointe vise la commande choisie comme ancre. Pour un même geste, la bulle
+   * reste où elle est tant que sa place reste bonne.
    */
-  function placerBulle(els) {
-    const W = window.innerWidth, H = window.innerHeight, m = 8, gap = 12;
-    bulle.style.left = '0px'; bulle.style.top = '0px';
-    const bw = bulle.offsetWidth, bh = bulle.offsetHeight;
-    const boite = (el, g = 0) => { const r = el.getBoundingClientRect(); return { l: r.left - g, t: r.top - g, r: r.right + g, b: r.bottom + g }; };
+  function placerBulle(els, g) {
+    const W = window.innerWidth, H = window.innerHeight, m = 8, gap = 12, tel = TELEPHONE.matches;
+    const boite = (el, k = 0) => { const r = el.getBoundingClientRect(); return { l: r.left - k, t: r.top - k, r: r.right + k, b: r.bottom + k }; };
     const ancres = els.filter(visible).map((el) => boite(el, 4));
     // commande hors de vue (panneau défilé par l'apprenant) : pas de bulle posée au hasard
     if (!ancres.length) { bulle.hidden = true; return; }
-    const zones = GENE.flatMap(([sel, w]) => [...document.querySelectorAll(sel)].filter(visible).map((el) => [boite(el), w]));
-    const aire = (A, Z) => Math.max(0, Math.min(A.r, Z.r) - Math.max(A.l, Z.l)) * Math.max(0, Math.min(A.b, Z.b) - Math.max(A.t, Z.t));
-    const clampX = (x) => Math.max(m, Math.min(W - bw - m, x));
-    const clampY = (y) => Math.max(m, Math.min(H - bh - m, y));
-    const pas = (a0, a1) => Array.from({ length: 9 }, (_, i) => a0 + ((a1 - a0) * i) / 8);
-    let mieux = null;
-    ancres.forEach((r, i) => {
-      const cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2;
-      const essais = [];
-      for (const [cote_, y, rang] of [['haut', r.t - gap - bh, 0], ['bas', r.b + gap, 1]]) {
-        if (y < m - 0.5 || y + bh > H - m + 0.5) continue;
-        for (const x of pas(cx - bw + 28, cx - 28)) essais.push([cote_, clampX(x), y, rang]);
-      }
-      for (const [cote_, x, rang] of [['gauche', r.l - gap - bw, 2], ['droite', r.r + gap, 2]]) {
-        if (x < m - 0.5 || x + bw > W - m + 0.5) continue;
-        for (const y of pas(cy - bh + 28, cy - 28)) essais.push([cote_, x, clampY(y), rang]);
-      }
-      for (const [cote_, x, y, rang] of essais) {
-        const B = { l: x, t: y, r: x + bw, b: y + bh };
-        const couvre = ancres.reduce((n, A) => n + aire(B, A), 0);
-        const gene = zones.reduce((n, [Z, w]) => n + w * aire(B, Z), 0);
-        const dist = Math.hypot(x + bw / 2 - cx, y + bh / 2 - cy);
-        const score = couvre * 1e4 + gene + 40 * dist + 4000 * i + 800 * rang;
-        if (!mieux || score < mieux.score) mieux = { score, cote_, x, y, cx, cy };
-      }
+    const molles = zonesMolles(g, boite, W);
+    const dures = [...document.querySelectorAll(DUR)].filter((el) => visible(el) && !sousEris(el) && (!el.matches('.ce-b, .ce-ax') || el.textContent.trim())).flatMap((el) => {
+      // l'arrêt d'urgence avant tout le reste ; deux points au bord d'un bouton ne cachent rien : évités, sans plus
+      const b = boite(el, el.matches('.ce-ax') ? 1 : -2), w = el.id === 'ce-estop' ? 8 : 1;
+      if (!el.matches('.ce-pad')) molles.push([boite(el, 2), 40]);
+      if (!el.matches('.ce-pad')) return [[b, w]];
+      // manette ronde : deux rectangles qui en prennent presque tout le disque (ses coins sont libres)
+      const d = (b.r - b.l) * 0.15;
+      return [[{ ...b, l: b.l + d, r: b.r - d }, w], [{ ...b, t: b.t + d, b: b.b - d }, w]];
     });
-    if (!mieux) {
-      const r = ancres[0];
-      mieux = { cote_: 'haut', x: clampX((r.l + r.r) / 2 - bw / 2), y: clampY(r.t - gap - bh), cx: (r.l + r.r) / 2, cy: (r.t + r.b) / 2 };
+    const aire = (A, Z) => Math.max(0, Math.min(A.r, Z.r) - Math.max(A.l, Z.l)) * Math.max(0, Math.min(A.b, Z.b) - Math.max(A.t, Z.t));
+    const somme = (B, L) => L.reduce((n, [Z, w]) => n + w * aire(B, Z), 0);
+    const milieu = (r) => [(r.l + r.r) / 2, (r.t + r.b) / 2];
+    const former = (forme) => { for (const c of ['sans-dessin', 'etroite']) bulle.classList.toggle(c, forme.includes(c)); return [bulle.offsetWidth, bulle.offsetHeight]; };
+    /** Meilleure place d'une bulle de bw × bh : { score, dur, gene, cote_, x, y, cx, cy }. */
+    const chercher = (bw, bh) => {
+      let mieux = null;
+      const essayer = (cote_, x, y, r, i, rang) => {
+        const B = { l: x, t: y, r: x + bw, b: y + bh }, [cx, cy] = milieu(r);
+        const couvre = ancres.reduce((n, A) => n + aire(B, A), 0), dur = somme(B, dures), gene = somme(B, molles);
+        const score = couvre * 1e4 + dur * 1e3 + gene + 40 * Math.hypot(x + bw / 2 - cx, y + bh / 2 - cy) + 4000 * i + 800 * rang;
+        if (!mieux || score < mieux.score) mieux = { score, dur: dur + couvre, gene, cote_, x, y, cx, cy };
+      };
+      const clampX = (x) => Math.max(m, Math.min(W - bw - m, x));
+      const clampY = (y) => Math.max(m, Math.min(H - bh - m, y));
+      const pas = (a0, a1) => Array.from({ length: 9 }, (_, i) => a0 + ((a1 - a0) * i) / 8);
+      const grille = (fin, d) => { const L = []; for (let v = m; v < fin; v += d) L.push(v); L.push(Math.max(m, fin)); return L; };
+      const X = grille(W - bw - m, tel ? 12 : 24), Y = grille(H - bh - m, tel ? 4 : 16);
+      ancres.forEach((r, i) => {
+        const [cx, cy] = milieu(r);
+        for (const [cote_, y, rang] of [['haut', r.t - gap - bh, 0], ['bas', r.b + gap, 1]]) {
+          if (y < m - 0.5 || y + bh > H - m + 0.5) continue;
+          for (const x of pas(cx - bw + 28, cx - 28)) essayer(cote_, clampX(x), y, r, i, rang);
+        }
+        for (const [cote_, x, rang] of [['gauche', r.l - gap - bw, 2], ['droite', r.r + gap, 2]]) {
+          if (x < m - 0.5 || x + bw > W - m + 0.5) continue;
+          for (const y of pas(cy - bh + 28, cy - 28)) essayer(cote_, x, clampY(y), r, i, rang);
+        }
+        // le reste de la page : la pointe est sur le côté tourné vers la commande
+        for (const y of Y) for (const x of X) essayer(y + bh <= cy ? 'haut' : y >= cy ? 'bas' : x + bw <= cx ? 'gauche' : 'droite', x, y, r, i, 4);
+      });
+      return mieux;
+    };
+    const plat = (A) => `${Math.round(A.l)},${Math.round(A.t)},${Math.round(A.r)},${Math.round(A.b)}`;
+    const cle = JSON.stringify(g), sig = [W, H, dernierHtml.length, ...ancres.map(plat), '|', ...[...dures, ...molles].map(([A, w]) => `${plat(A)}*${w}`)].join(';');
+    let mieux = null;
+    if (placee?.cle === cle && placee.W === W && placee.H === H) {
+      if (placee.sig === sig) { mieux = placee; former(mieux.forme); } else {
+        // même geste (un message paraît, une valeur change) : la bulle reste où elle est, si rien d'important n'est couvert
+        const [bw, bh] = former(placee.forme), B = { l: placee.x, t: placee.y, r: placee.x + bw, b: placee.y + bh }, [cx, cy] = milieu(ancres[0]);
+        if (!somme(B, dures) && !ancres.some((A) => aire(B, A)) && somme(B, molles) < placee.gene + 9000 && B.r <= W - m + 1 && B.b <= H - m + 1) mieux = { ...placee, sig, cx, cy };
+      }
     }
+    if (!mieux) {
+      for (const forme of tel ? ['', 'sans-dessin', 'sans-dessin etroite'] : ['']) {
+        const c = chercher(...former(forme));
+        if (!mieux || c.score < mieux.score) mieux = { ...c, forme };
+        if (!mieux.dur) break;
+      }
+      former(mieux.forme);
+      mieux = { ...mieux, cle, sig, W, H };
+    }
+    placee = mieux;
+    const bw = bulle.offsetWidth, bh = bulle.offsetHeight;
     const { cote_, x, y, cx, cy } = mieux;
     bulle.style.left = `${Math.round(x)}px`; bulle.style.top = `${Math.round(y)}px`;
     bulle.dataset.cote = cote_;
@@ -849,7 +926,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
       ${demoActif ? '' : `<button type="button" class="gd-x" title="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}" aria-label="${esc(t(e('Masquer les bulles d’aide', 'Hide the help bubbles')))}">✕</button>`}</div>
       <div class="gd-corps"><div class="gd-schema">${sch}</div><p>${g.avant ? `${esc(t(g.avant))} ` : ''}${tx.html}</p></div>
       <div class="gd-pied">${tx.cle && !tactile ? `<span class="gd-cle">${esc(t(e('Clavier :', 'Keyboard:')))} <kbd>${esc(tx.cle)}</kbd></span>` : '<span></span>'}
-      ${demoActif || g.k === 'ui' || g.k === 'insp' || g.k === 'console' || g.attendre ? '' : `<button type="button" class="gd-demo">▶ ${esc(t(e('Montre-moi', 'Show me')))}</button>`}</div><i class="gd-pointe" aria-hidden="true"></i>`;
+      ${demoActif || g.k === 'ui' || g.k === 'insp' || g.k === 'console' || g.k === 'eris' || g.attendre ? '' : `<button type="button" class="gd-demo">▶ ${esc(t(e('Montre-moi', 'Show me')))}</button>`}</div><i class="gd-pointe" aria-hidden="true"></i>`;
     if (html === dernierHtml) return;
     dernierHtml = html;
     bulle.innerHTML = html;
@@ -879,7 +956,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
   // ---------------------------------------------------------------- démonstration (rien n'est exécuté)
   function montrer() {
     // seulement le geste affiché dans la bulle, sur des commandes visibles (console repliée : rien à montrer)
-    if (!geste || !affiche || affiche.k === 'console' || bulle.hidden) return;
+    if (!geste || !affiche || affiche.k === 'console' || affiche.k === 'eris' || bulle.hidden) return;
     const g = geste, cs = cibler(g);
     const el = cs.els[0];
     const padUtile = { axe: g.side, tp: 'R', mode: 'L', relacher: g.side }[g.k];
@@ -949,11 +1026,18 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
       if (g.k === 'ui' && cs.els[0] && !cs.els[0].closest('#console')) amener(cs.els[0]);
     }
     let gg = g;
+    // écran ERIS agrandi : seules les commandes qu'il laisse voir sont cerclées (le nom dans sa liste, par exemple) ;
+    // s'il les cache toutes (téléphone couché), la bulle demande de le réduire
+    if (cs.els.length && q('#ce-ecran-boite.grand')) {
+      const vues = cs.els.filter((el) => !sousEris(el));
+      if (vues.length) cs = { els: vues, pad: cs.pad && !sousEris(pad(cs.pad.side)) ? cs.pad : null };
+      else { gg = { k: 'eris' }; cs = { els: [q('#ce-taille')], pad: null }; }
+    }
     // console repliée (ou commande cachée) : montrer d'abord le bouton « Console »
     const dansConsole = cs.els[0] && cs.els[0].closest('#console');
     if (!cs.els.length || (dansConsole && (document.body.classList.contains('console-pliee') || !visible(cs.els[0])))) {
       const bc = q('#btn-console');
-      if (bc && visible(bc)) { gg = { k: 'console', lib: bc.textContent.trim() || 'Console' }; cs = { els: [bc], pad: null }; } else { cacher(); return; }
+      if (bc && visible(bc)) { gg = { k: 'console', lib: TELEPHONE.matches ? 'Console ▴' : bc.textContent.trim() || 'Console' }; cs = { els: [bc], pad: null }; } else { cacher(); return; }
     }
     cibles = cs.els;
     affiche = gg;
@@ -974,8 +1058,12 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     if (!montrerBulle) { bulle.hidden = true; return; }
     remplir(gg, P, D);
     if (P) P.aide = true; // bilan et « Derniers essais » : essai fait avec l'aide
+    // téléphone, manette tenue : le geste est trouvé, la bulle s'efface pour laisser voir la machine (l'anneau et le point
+    // orange restent) ; elle revient quand on lâche la manette. De même devant une question à choix (cause de l'alarme) :
+    // elle dit déjà quoi faire, et la bulle n'aurait de place que sur les commandes ou le message
+    if (TELEPHONE.matches && !demoActif && (q('#console .ce-pad.on') || (gg.k === 'ui' && q('#mission.action')))) { bulle.hidden = true; return; }
     bulle.hidden = false;
-    placerBulle(cs.els);
+    placerBulle(cs.els, gg);
   }
   window.addEventListener('resize', () => { if (geste) maj(); });
 
