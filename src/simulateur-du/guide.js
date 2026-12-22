@@ -196,7 +196,7 @@ export const GUIDES = {
     // Reprise après un arrêt (ARRET_DEPART s ou plus, pilote.js) : avertir de nouveau avant de bouger (p. 161,
     // étape 7 ; faute « sans-klaxon ») ; Horn est dans SYSTEM, couche Start, puis retour en mode TRAM (but de garde)
     // p. 161, étape 4 : vérifier que la zone est exempte de personnes et d'obstacles (bouton du panneau de la mission)
-    [UI('#m-zone', e('Regarder autour de la foreuse et sur le trajet : personne ni obstacle. Puis bouton « Zone vérifiée » du panneau de la mission (p. 161, étape 4).', 'Look around the rig and along the way: no people or obstacles. Then the “Area checked” button in the mission panel (p. 161, step 4).'))],
+    [UI('#m-zone', e('Regarder autour de la foreuse et sur le trajet : personne ni obstacle (p. 161, étape 4). Câble de 600 V : déroulé avant de partir (p. 228) ; ne jamais rouler dessus (p. 169). Puis bouton « Zone vérifiée » du panneau de la mission.', 'Look around the rig and along the way: no people or obstacles (p. 161, step 4). 600 V cable: unwound before moving off (p. 228); never drive over it (p. 169). Then the “Area checked” button in the mission panel.'))],
     [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
     [M('tram')],
     [B('tram-enable', true)],

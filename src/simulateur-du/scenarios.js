@@ -227,7 +227,7 @@ export const SCENARIOS = [
     // événements, ctx.quand) ; l'avertissement compte s'il suit la vérification (p. 161, étapes 4 puis 7)
     depart: 'transport', console: 'pret', zone: true,
     etapes: [
-      { t: e('Vérifier que la zone est exempte de personnes et d’obstacles (p. 161, étape 4 ; p. 39)', 'Check that the area is clear of people and obstacles (p. 161, step 4; p. 39)'), ok: (c) => !!c.zoneLibre, page: 161 },
+      { t: e('Vérifier que la zone est exempte de personnes et d’obstacles (p. 161, étape 4 ; p. 39), et le câble de 600 V déroulé, hors du passage des roues (p. 169, 228)', 'Check that the area is clear of people and obstacles (p. 161, step 4; p. 39), and that the 600 V cable is unwound and out of the way of the wheels (p. 169, 228)'), ok: (c) => !!c.zoneLibre, page: 161 },
       { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 125 ; p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 125; p. 161, step 7)'), ok: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0), page: 161 },
       { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
       { t: e('Maintenir Tram Enable (bouton du bas de la manette gauche ou touche 5)', 'Hold Tram Enable (bottom button of the left joystick or key 5)'), ok: (c) => c.s.tramEnable, page: 138 },

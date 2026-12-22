@@ -64,7 +64,7 @@ const TEXTES = {
   ecran_etat: ['Écran ERIS : mode, couche et alarmes actives', 'ERIS screen: mode, layer and active alarms'],
   ecran_eteint: ['Écran ERIS éteint', 'ERIS screen off'],
   // déplacement : vérification de la zone (p. 161, étape 4 ; p. 39)
-  zone_libre: ['Zone vérifiée : personne ni obstacle sur le trajet', 'Area checked: no people or obstacles on the way'],
+  zone_libre: ['Zone vérifiée : ni personne ni obstacle sur le trajet, câble de 600 V dégagé', 'Area checked: no people or obstacles on the way, 600 V cable clear'],
   zone_libre_ok: ['Zone vérifiée. Avertir ensuite avec l’avertisseur (Horn) avant de bouger (p. 161, étape 7).', 'Area checked. Then warn with the horn before moving (p. 161, step 7).'],
   // témoin orange des signaux de déplacement du panneau ERIS (p. 30)
   temoin_dep_on: ['Témoin de déplacement : déplacement en cours', 'Travel light: travelling'],
