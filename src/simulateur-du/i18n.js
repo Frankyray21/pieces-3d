@@ -116,6 +116,9 @@ const TEXTES = {
   raison_note: ['Note sous 70 : il faut au moins 70 pour réussir.', 'Score under 70: 70 is needed to pass.'],
   arret_critique: ['Partie arrêtée :', 'Scenario stopped:'],
   a_refaire: ['À refaire', 'To redo'],
+  avec_aide: ['avec la bulle d’aide', 'with the help bubble'],
+  sans_aide: ['sans la bulle d’aide', 'without the help bubble'],
+  refaire_seul: ['Réussi avec la bulle d’aide. Refaire sans elle : ✕ dans la bulle « Comment faire » la masque, « ? » la remontre.', 'Passed with the help bubble. Do it again without it: ✕ in the “How to” bubble hides it, “?” shows it again.'],
   regle_reussite: ['Pour réussir : toutes les étapes, 70 ou plus, aucune faute critique.', 'To pass: all steps, 70 or more, no critical fault.'],
   // choix de l'alarme par le formateur (menu, scénario des alarmes)
   alarme_choix: ['Alarme :', 'Alarm:'],

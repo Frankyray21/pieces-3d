@@ -965,7 +965,7 @@ export async function demarrerT() {
     // (l'historique s'écrit après la meilleure note, dans cet ordre)
     if (def && !p.abandon && !D.joue) {
       progres.garder(def.id, p.note, p.reussi, IDS_T, STOCK);
-      progres.ajouterHistorique(def.id, p.note, p.reussi, p.temps, STOCK);
+      progres.ajouterHistorique(def.id, p.note, p.reussi, p.temps, STOCK, undefined, !!p.aide);
     }
     sons.evt(p.reussi ? 'reussi' : 'faute');
     majMission(true);

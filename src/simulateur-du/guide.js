@@ -880,6 +880,7 @@ export function creerGuide({ eris, ctx, partie, def, toast = () => {}, guides = 
     if (cs.pad && visible(pad(cs.pad.side))) placerPoint(cs.pad); else point.hidden = true;
     if (!montrerBulle) { bulle.hidden = true; return; }
     remplir(gg, P, D);
+    if (P) P.aide = true; // bilan et « Derniers essais » : essai fait avec l'aide
     bulle.hidden = false;
     placerBulle(cs.els);
   }

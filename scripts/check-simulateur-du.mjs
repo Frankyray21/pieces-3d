@@ -76,6 +76,14 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   verifier(h.length === 3 && h[0].id === IDS[1] && h[0].temps === 300 && h[2].score === 60, `historique, le plus récent en tête : ${h.map((x) => `${x.id} ${x.score}`).join(', ')}`);
   for (let k = 0; k < 40; k++) progres.ajouterHistorique(IDS[2], k, false, 10, s);
   verifier(progres.historique(IDS, s).length === progres.HISTO_MAX, `historique limité à ${progres.HISTO_MAX} essais`);
+  // raté mieux noté (75, faute critique) puis réussi à 70, puis raté à 90 : le menu garde ✔ 70
+  const s4 = memoire();
+  for (const [n, r] of [[75, false], [70, true], [90, false]]) progres.garder(IDS[0], n, r, IDS, s4);
+  verifier(progres.lire(IDS, s4)[IDS[0]].score === 70 && progres.lire(IDS, s4)[IDS[0]].reussi, `✔ avec la note d'un essai raté : ${JSON.stringify(progres.lire(IDS, s4)[IDS[0]])}`);
+  // avec ou sans la bulle d'aide ; essai d'une version précédente : rien n'est dit
+  progres.ajouterHistorique(IDS[0], 100, true, 60, s4); progres.ajouterHistorique(IDS[0], 100, true, 60, s4, undefined, true); progres.ajouterHistorique(IDS[0], 100, true, 60, s4, undefined, false);
+  const aides = progres.historique(IDS, s4).map((x) => x.aide);
+  verifier(JSON.stringify(aides) === '[false,true,null]', `aide de chaque essai : ${JSON.stringify(aides)}`);
   // reprise : progression absente, historique présent (version précédente) → refaite depuis l'historique
   const s2 = memoire();
   s2.setItem(progres.HISTO, JSON.stringify([{ id: IDS[3], score: 80, reussi: true }, { id: IDS[3], score: 50, reussi: false }]));
@@ -110,6 +118,9 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
     // tout réussi : le scénario suivant en premier (le menu après le dernier)
     const q = creerPartie({ ...def, etapes: def.etapes.map((x) => ({ ...x, ok: () => true })), fautes: [] }, {}); q.pas(1);
     verifier(prim(Bilan.htmlBilan(q, def, { suivant })) === (suivant ? 'suiv' : 'menu'), `${def.id} : bouton principal d'une réussite`);
+    // réussi avec la bulle d'aide : le bilan le dit et invite à refaire sans elle
+    const avec = texte(Bilan.htmlBilan(Object.assign(q, { aide: true }), def, { suivant })), sans = texte(Bilan.htmlBilan(Object.assign(q, { aide: false }), def, { suivant }));
+    verifier(avec.includes(I.t('avec_aide')) && avec.includes(I.t('refaire_seul')) && sans.includes(I.t('sans_aide')) && !sans.includes(I.t('refaire_seul')), `${def.id} : bilan avec ou sans la bulle d'aide`);
     // aide « Pour commencer » : numéro du menu et étapes du scénario de démarrage
     if (/demarrer$/.test(def.id)) {
       const liste = IDS_T.includes(def.id) ? SCENARIOS_T : SCENARIOS, aide = Bilan.texteDebut(liste, def.id);

@@ -63,15 +63,17 @@ export function garder(id, score, reussi, ids, s = stockage()) {
 }
 
 /** Ajoute un essai en tête de l'historique (date, scénario, note, réussi, temps en secondes) ; 30 essais au plus.
- * À appeler après garder() : la reprise de lire() ne lit l'historique que si la progression n'existe pas encore. */
+ * À appeler après garder() : la reprise de lire() ne lit l'historique que si la progression n'existe pas encore.
+ * aide : la bulle « Comment faire » a montré un geste pendant l'essai (null : non connu, essais d'avant). */
 export const HISTO_MAX = 30;
-export function ajouterHistorique(id, score, reussi, temps, s = stockage(), date = new Date()) {
+export function ajouterHistorique(id, score, reussi, temps, s = stockage(), date = new Date(), aide = null) {
   const h = lireJSON(s, HISTO);
   const liste = Array.isArray(h) ? h.filter((x) => x && typeof x === 'object') : [];
   liste.unshift({
     date: date.toISOString(), id,
     score: Math.max(0, Math.min(100, Math.round(Number(score) || 0))),
     reussi: !!reussi, temps: Math.max(0, Math.round(Number(temps) || 0)),
+    ...(aide === null ? {} : { aide: !!aide }),
   });
   liste.length = Math.min(liste.length, HISTO_MAX);
   try { s.setItem(HISTO, JSON.stringify(liste)); } catch (e) {}
@@ -85,7 +87,7 @@ export function historique(ids, s = stockage()) {
   return h.filter((x) => x && typeof x === 'object' && ids.includes(x.id)).map((x) => ({
     date: String(x.date || ''), id: x.id,
     score: ancienAbandon(x) ? 0 : Math.max(0, Math.min(100, Math.round(Number(x.score) || 0))), reussi: !!x.reussi,
-    temps: Math.max(0, Math.round(Number(x.temps) || 0)),
+    temps: Math.max(0, Math.round(Number(x.temps) || 0)), aide: typeof x.aide === 'boolean' ? x.aide : null,
   }));
 }
 

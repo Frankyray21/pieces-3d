@@ -1313,7 +1313,7 @@ async function demarrer() {
     // l'historique s'écrit après la meilleure note (progres.garder), dans cet ordre
     if (def && !p.abandon && !D.joue) {
       progres.garder(def.id, p.note, p.reussi, IDS);
-      progres.ajouterHistorique(def.id, p.note, p.reussi, p.temps);
+      progres.ajouterHistorique(def.id, p.note, p.reussi, p.temps, undefined, undefined, !!p.aide);
     }
     sons.evt(p.reussi ? 'reussi' : 'faute');
     // démonstration complète : le scénario suivant se lance de lui-même (annoncé dans le bandeau), sans fenêtre

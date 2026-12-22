@@ -55,12 +55,13 @@ export function htmlBilan(p, def, { suivant = false, demoJouee = false, source =
   const R = raisons(p, def, arret ? null : crit), reste = def.etapes.slice(p.etape);
   const bouton = (r, lib, prim) => `<button class="btn${prim ? ' prim' : ''}" data-r="${r}">${esc(lib)}</button>`;
   return `<div class="f-tete"><b id="resultat-t">${esc(t(def.titre))}</b><button class="fermer" data-ferme="resultat" aria-label="${esc(t('fermer'))}">✕</button></div>
-      <div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t('temps'))} ${mmss(p.temps)} · ${esc(t('etapes'))} ${p.etape}/${n}</small></span></div>
+      <div class="res-tete ${p.reussi ? 'ok' : 'ko'}"><span class="res-note">${p.note}<small>/100</small></span><span>${esc(p.reussi ? t('reussi') : t('echoue'))}<br><small>${esc(t(p.aide ? 'avec_aide' : 'sans_aide'))} · ${esc(t('temps'))} ${mmss(p.temps)} · ${esc(t('etapes'))} ${p.etape}/${n}</small></span></div>
       ${p.abandon ? `<p class="note">${esc(t('abandon'))}</p>` : ''}
       ${demoJouee && !p.abandon ? `<p class="demo-note">${esc(t('demo_partie'))}</p>` : ''}
       ${arret ? `<p class="res-arret">⛔ ${esc(t('arret_critique'))} ${esc(t(crit.t))}</p>` : ''}${R.length ? `<ul class="res-raisons">${R.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}
       ${reste.length ? `<h4>${esc(t('a_refaire'))}</h4><ol class="res-reste" start="${p.etape + 1}">${reste.map((x) => `<li>${esc(t(x.t))} <small>${esc(page(x.page))}</small></li>`).join('')}</ol>` : ''}
       <h4>${esc(t('fautes'))}</h4>${listeFautes(p, def)}
+      ${p.reussi && p.aide && !demoJouee ? `<p class="note">${esc(t('refaire_seul'))}</p>` : ''}
       <p class="note">${esc(t('regle_reussite'))}${source ? `<br>${esc(source)}` : ''}</p>
       <div class="btns">${bouton('re', t('recommencer'), !p.reussi)}${suivant ? bouton('suiv', t('suivant'), p.reussi) : ''}${bouton('menu', t('menu'), p.reussi && !suivant)}</div>`;
 }
@@ -71,7 +72,7 @@ export function htmlHistorique(essais, scenarios) {
   return `<h3>${esc(t('historique'))}</h3><ol class="histo">${essais.map((x) => {
     const sc = scenarios.find((y) => y.id === x.id), d = new Date(x.date);
     const quand = Number.isNaN(d.getTime()) ? '' : d.toLocaleString(en() ? 'en-CA' : 'fr-CA', { dateStyle: 'short', timeStyle: 'short' });
-    return `<li><span>${esc(quand)}</span><b>${esc(sc ? t(sc.titre) : x.id)}</b><span>${x.reussi ? '✔ ' : ''}${x.score}/100</span></li>`;
+    return `<li><span>${esc(quand)}</span><b>${esc(sc ? t(sc.titre) : x.id)}</b><span>${x.reussi ? '✔ ' : ''}${x.score}/100${typeof x.aide === 'boolean' ? ` <small>${esc(t(x.aide ? 'avec_aide' : 'sans_aide'))}</small>` : ''}</span></li>`;
   }).join('')}</ol>`;
 }
 
