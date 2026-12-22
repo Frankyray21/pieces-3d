@@ -102,6 +102,11 @@ export const POINTS_PREPARATION = [
     t: { fr: 'Trous ratés et explosifs', en: 'Misfires and explosives' },
     ok: { fr: 'Rapport de sautage lu et sol visité : aucun trou raté. Aucun trou chargé pendant le forage.', en: 'Blast report read and floor checked: no misfire. No hole loaded while drilling.' },
     ko: { fr: 'Le rapport de sautage signale un trou qui n’a pas explosé, près du marquage.', en: 'The blast report mentions a hole that did not fire, near the marking.' } },
+  // critique : l'opérateur doit essayer l'arrêt de sécurité de l'avance avant chaque opération de forage (p. 41)
+  { id: 'essai-cable', asm: 'P102', vue: [2.6, 2.9, 2.4], page: 41, critique: true,
+    t: { fr: 'Essai du câble de sécurité de l’avance', en: 'Test of the feed safety cable' },
+    ok: { fr: 'Câble tiré : la pompe s’arrête et rien ne redémarre. Réarmé à la main : la foreuse peut redémarrer.', en: 'Cable pulled: the pump stops and nothing restarts. Re-armed by hand: the rig can be restarted.' },
+    ko: { fr: 'Câble tiré : la pompe tourne encore, les commandes de forage répondent.', en: 'Cable pulled: the pump keeps running, the drilling controls respond.' } },
   { id: 'panneaux', ou: [-7.5, 1.7, -0.9], vue: [-5.2, 2.0, 0.9], page: 168,
     t: { fr: 'Panneaux à l’accès de la zone', en: 'Signs at the access to the area' },
     ok: { fr: 'À l’accès, les panneaux de la mine sont affichés : câble traînant de 600 V, équipement commandé à distance.', en: 'At the access, the mine’s signs are posted: 600 V trailing cable, remotely controlled equipment.' },
@@ -394,17 +399,17 @@ export const SCENARIOS = [
     // l'inspection, sur la personne, le terrain et les explosifs (p. 167)
     id: 'preparer', page: 168, icone: '🦺',
     titre: e('Préparer le poste de forage', 'Prepare the drilling site'),
-    desc: e('La foreuse est arrivée au trou : mât couché, stabilisateurs relevés. Avant de caler la foreuse et de dresser le mât, vérifier la zone de travail et les protections : ouvrir chaque fiche, lire ce que la vérification a donné, puis dire si c’est en ordre ou à corriger.',
-      'The rig has reached the hole: mast down, outriggers up. Before lowering the outriggers and raising the mast, check the work area and the protective equipment: open each card, read what the check showed, then say whether it is in order or needs fixing.'),
+    desc: e('La foreuse est arrivée au trou : mât couché, stabilisateurs relevés. Avant de caler la foreuse et de dresser le mât, vérifier la zone de travail et les protections, et essayer le câble de sécurité de l’avance (p. 41) : ouvrir chaque fiche, lire ce que la vérification a donné, puis dire si c’est en ordre ou à corriger.',
+      'The rig has reached the hole: mast down, outriggers up. Before lowering the outriggers and raising the mast, check the work area and the protective equipment, and test the feed safety cable (p. 41): open each card, read what the check showed, then say whether it is in order or needs fixing.'),
     depart: 'au-trou', console: 'pret', inspection: true, points: POINTS_PREPARATION, defauts: [1, 2],
     reponses: { ok: e('En ordre', 'In order'), ko: e('À corriger d’abord', 'Fix first') },
     etapes: [
-      { t: e('Vérifier les protections, le terrain, les trous ratés, les panneaux et le lubrifiant du marteau (repères ou liste)', 'Check the protective equipment, the ground, misfires, the signs and the hammer lubricant (markers or list)'), ok: (c) => c.insp.faits >= POINTS_PREPARATION.length, page: 168 },
+      { t: e('Vérifier les protections, le terrain, les trous ratés, le câble de sécurité de l’avance (à essayer avant chaque forage, p. 41), les panneaux et le lubrifiant du marteau (repères ou liste)', 'Check the protective equipment, the ground, misfires, the feed safety cable (to be tested before each drilling job, p. 41), the signs and the hammer lubricant (markers or list)'), ok: (c) => c.insp.faits >= POINTS_PREPARATION.length, page: 168 },
       { t: e('Rendre la liste : tout est en ordre, ou ce qu’il faut corriger est signalé', 'Hand in the list: everything is in order, or what must be fixed is reported'), ok: (c) => c.insp.rendu, page: 168 },
     ],
     fautes: [
       { id: 'prep-danger', pts: 25, repete: true, critique: true, evt: 'insp-manque', page: 167, si: (c, ev) => !!ev.critique,
-        t: e('Danger pas signalé : ne pas installer la foreuse, ne pas forer (trou raté : p. 167 ; terrain et protections : p. 35)', 'Danger not reported: do not set up the rig, do not drill (misfire: p. 167; ground and protective equipment: p. 35)') },
+        t: e('Danger pas signalé : ne pas installer la foreuse, ne pas forer (trou raté : p. 167 ; terrain et protections : p. 35 ; câble de sécurité : p. 41)', 'Danger not reported: do not set up the rig, do not drill (misfire: p. 167; ground and protective equipment: p. 35; safety cable: p. 41)') },
       { id: 'prep-oubli', pts: 25, repete: true, evt: 'insp-manque', page: 168, si: (c, ev) => !ev.critique,
         t: e('Oubli pas signalé : à corriger d’abord', 'Omission not reported: fix it first') },
       { id: 'insp-faux', pts: 10, repete: true, page: 168, t: e('Point en ordre signalé à corriger', 'Point in order reported as needing a fix'), evt: 'insp-faux' },

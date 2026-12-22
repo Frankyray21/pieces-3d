@@ -25,7 +25,7 @@ globalThis.localStorage = memoire();
 globalThis.document = { documentElement: {} };
 
 const R = new URL('../', import.meta.url);
-const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, TOUS_POINTS, pointsADefaut, tirerDefauts, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
+const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, POINTS_PREPARATION, TOUS_POINTS, pointsADefaut, tirerDefauts, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
 const { A_VOIR } = await import(new URL('src/simulateur-du/inspection-defauts.js', R));
 const Travail = await import(new URL('src/simulateur-du/intervention.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
@@ -85,7 +85,10 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   const replier = SCENARIOS.find((x) => x.id === 'replier'), stationner = replier.etapes.find((x) => /^Stationner/.test(x.t.fr));
   for (const x of [replier.desc, stationner?.t ?? {}]) verifier(/frein de stationnement[^.]*p\. 177, étape 3/.test(x.fr) && /parking brake[^.]*p\. 177, step 3/.test(x.en), `replier : frein de stationnement nommé avec sa page (« ${x.fr} »)`);
   verifier(stationner?.t.fr.indexOf('frein') < stationner?.t.fr.indexOf('stabilisateurs'), 'replier : le frein vient avant les stabilisateurs (p. 177, étapes 3 et 4)');
-  verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 5, 'préparer le poste : les cinq points peuvent être à corriger');
+  verifier(pointsADefaut(SCENARIOS.find((x) => x.id === 'preparer')).length === 6, 'préparer le poste : les six points peuvent être à corriger');
+  // l'arrêt de sécurité de l'avance s'essaie avant chaque opération de forage (p. 41) : fiche critique, nommée à l'étape
+  const cable = POINTS_PREPARATION.find((p) => p.id === 'essai-cable');
+  verifier(cable?.critique && cable.page === 41 && /câble de sécurité.*p\. 41/.test(SCENARIOS.find((x) => x.id === 'preparer').etapes[0].t.fr) && /safety cable.*p\. 41/.test(SCENARIOS.find((x) => x.id === 'preparer').etapes[0].t.en), 'préparer le poste : essai du câble de sécurité (p. 41), FR et EN');
   // sol et toit vérifiés avant de caler et de dresser le mât (p. 168, 35) : au menu comme au catalogue (simulation.js)
   const poste = SCENARIOS.find((x) => x.id === 'preparer'), cat = fs.readFileSync(new URL('src/ui/features/simulation.js', R), 'utf8').match(/const SCENARIOS_DU = \[[^;]*\];/)[0];
   verifier(IDS.indexOf('deplacer') < IDS.indexOf('preparer') && IDS.indexOf('preparer') < IDS.indexOf('mise-en-place') && poste.depart === 'au-trou' && /mât couché, stabilisateurs relevés/.test(poste.desc.fr) && /mast down, outriggers up/.test(poste.desc.en), 'préparer le poste : entre « Déplacer » et « Mettre le mât en place », foreuse au trou, mât couché');
