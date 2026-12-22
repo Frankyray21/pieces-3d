@@ -8,3 +8,4 @@
   feuilles piquées de points ; gants verts croisés sur la pile ; tube à bouchon rouge et notice dans le sachet.
 - **Supposé** : parois (3 mm) et fond, anneaux du couvercle, levier du cerceau (à l'arrière, caché), rangement dans le baril.
 - Texte de l'étiquette : lecture probable d'une photo peu nette ; code à barres dessiné, sans numéro.
+- **Gants** : silhouette, croisement et manchette évasée d'après la photo ; longueur (315 mm) et galbe supposés ; ouverts au poignet.

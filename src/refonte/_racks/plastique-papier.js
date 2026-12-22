@@ -6,18 +6,49 @@ import { hasard, toile, bruit, lisse } from './plastique.js';
 
 // Texture chargée après coup : la visionneuse (rendu à la demande) doit redessiner.
 const redessiner = () => window.dispatchEvent(new Event('pieces3d:redessiner'));
-const pages = new Map();
-/** Page publiée `nom` de la fiche `eq` ; moitie : 0 gauche, 1 droite, null : page entière. */
+const sources = new Map(), pages = new Map();
+/**
+ * Niveaux réduits d'une page imprimée, calculés sur ses valeurs d'écran puis un peu accentués. Ceux de la carte graphique
+ * moyennent la lumière : un trait noir fin sur du blanc y pâlit et le petit texte devient gris à la distance d'ouverture.
+ */
+function niveaux(image) {
+  const out = []; let W = image.width, H = image.height, avant = image;
+  for (let k = 0; ; k++) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: k > 0 });
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(avant, 0, 0, W, H);
+    avant = c;
+    if (k && k < 5) { // accentuation : la page moins sa moyenne sur 3 × 3 ; l'original reste la source du niveau suivant
+      const net = document.createElement('canvas'); net.width = W; net.height = H;
+      const im = g.getImageData(0, 0, W, H), s = im.data, d = new Uint8ClampedArray(s), f = k === 1 ? 0.45 : 0.7;
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) for (let q = (y * W + x) * 4, e = q + 3; q < e; q++) {
+        const m = (s[q - 4] + s[q + 4] + s[q - 4 * W] + s[q + 4 * W]) * 0.25;
+        d[q] = s[q] + f * (s[q] - m);
+      }
+      net.getContext('2d').putImageData(new ImageData(d, W, H), 0, 0); out.push(net);
+    } else out.push(c);
+    if (W === 1 && H === 1) return out;
+    W = Math.max(1, W >> 1); H = Math.max(1, H >> 1);
+  }
+}
+/** Page publiée `nom` de la fiche `eq` ; moitie : 0 gauche, 1 droite, null : page entière. Les deux moitiés partagent l'image. */
 function page(eq, nom, moitie) {
   if (typeof document === 'undefined') return null;
-  const cle = `${eq}|${nom}|${moitie}`;
-  if (!pages.has(cle)) {
-    const t = new THREE.TextureLoader().load(`${(import.meta.env && import.meta.env.BASE_URL) || './'}equipment/${eq}/pages/${nom}.webp`, redessiner);
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16;
-    if (moitie != null) { t.repeat.set(0.5, 1); t.offset.set(moitie * 0.5, 0); }
-    pages.set(cle, t);
+  const cle = `${eq}|${nom}`, clef = `${cle}|${moitie}`;
+  if (!sources.has(cle)) {
+    const s = { attente: [], mip: null };
+    sources.set(cle, s);
+    new THREE.ImageLoader().load(`${(import.meta.env && import.meta.env.BASE_URL) || './'}equipment/${eq}/pages/${nom}.webp`, (image) => { s.mip = niveaux(image); s.attente.forEach((f) => f()); redessiner(); });
   }
-  return pages.get(cle);
+  if (!pages.has(clef)) {
+    const s = sources.get(cle), t = new THREE.Texture();
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; t.generateMipmaps = false;
+    if (moitie != null) { t.repeat.set(0.5, 1); t.offset.set(moitie * 0.5, 0); }
+    const pret = () => { t.image = s.mip[0]; t.mipmaps = s.mip; t.needsUpdate = true; };
+    if (s.mip) pret(); else s.attente.push(pret);
+    pages.set(clef, t);
+  }
+  return pages.get(clef);
 }
 
 /** Relief : fibres très fines et quelques plis mous laissés par la main (surtout aux coins). */
@@ -67,7 +98,7 @@ export function feuille({ w, h, t, eq, recto, verso, forme, pli = 0, graine = 1,
     if (dos) geo.rotateY(Math.PI); // le verso se lit sans miroir vu de derrière
     pose(geo, dos ? -1 : 1);
     const map = page(eq, ...face), bumpMap = relief(graine + (dos ? 1 : 0));
-    ajoute(nom, geo, new THREE.MeshStandardMaterial({ color: 0xf3f7ff, ...(map ? { map, bumpMap, bumpScale: 0.7 } : {}), vertexColors: true, roughness: 0.82, metalness: 0 }));
+    ajoute(nom, geo, new THREE.MeshStandardMaterial({ color: 0xf3f7ff, ...(map ? { map, bumpMap, bumpScale: 0.4 } : {}), vertexColors: true, roughness: 0.82, metalness: 0 }));
   }
   return g;
 }

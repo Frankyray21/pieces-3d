@@ -12,3 +12,6 @@
   `bac-retention-100l` refait. Les seaux d'huile sont presque propres.
 - **P02, placement** : entraxe de 326 mm (au lieu de 315), anses tournées dans les creux du quinconce : aucune ne touche une
   chaudière voisine (jeu calculé : 4,9 mm au plus serré).
+- **Saleté** (demande : neuf, un peu sale) : plastique blanc cassé uni ; coulures sous la jupe du couvercle et les colliers, graisse aux
+  pivots et sous la poignée, poussière au pied et dans la gorge du couvercle. La chaudière coupée reste brunie dehors, comme sur la photo.
+- **P02 allégé** (243 000 triangles) : 96 pans par seau et couvercle ; fentes d'arrachage dessinées au lieu d'être creusées.
