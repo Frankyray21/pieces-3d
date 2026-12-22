@@ -248,6 +248,15 @@ body.stage-full .topbar, body.stage-full .mtabs { display: none; }
 .phead h1 { margin: 0; font: 700 24px/1.05 var(--f-display); text-transform: uppercase; letter-spacing: 0.01em; text-wrap: balance; }
 .phead .sub { color: var(--muted); font-size: 12px; }
 .phead .note { font-size: 12px; background: var(--warn-soft); color: var(--ink); border-radius: 6px; padding: 7px 9px; }
+/* Note longue : 4 lignes, puis « Lire la suite » ; ouverte, tout le panneau défile et la liste reste à sa suite. */
+.phead .note.longue { max-height: none; overflow: visible; }
+.note-txt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+.note-ouverte .note-txt { display: block; }
+.panel.note-ouverte { overflow-y: auto; }
+.panel.note-ouverte .phead { flex: none; }
+.panel.note-ouverte .tablewrap { overflow: visible; flex: none; }
+.note-suite { min-height: 30px; padding: 0; border: 0; background: none; color: var(--accent-text); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+@media (pointer: coarse) { .note-suite { min-height: 40px; } }
 .filter { height: 32px; width: 100%; padding: 0 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface-2); }
 .flag { font-size: 12px; border-radius: 6px; padding: 6px 8px; display: grid; gap: 4px; }
 .flag.error { background: var(--error-soft); }

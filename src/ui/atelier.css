@@ -315,7 +315,7 @@ body.page-open .workspace .resizer { display: none; }
 @media (max-height: 500px) and (max-width: 900px) {
   .workspace[data-pane="panel"] > .panel { display: block; overflow-y: auto; }
   .panel .tablewrap { overflow: visible; flex: none; min-height: 0; }
-  .phead .note { max-height: 4.4em; overflow: auto; }
+  .phead .note:not(.longue) { max-height: 4.4em; overflow: auto; }
   .titleblock { display: none; }
   #stage .sidepanel, #stage.sysx-has-crumbs .sidepanel {
     top: var(--tools-bottom, 8px); bottom: 8px; left: auto; right: max(8px, env(safe-area-inset-right, 0px)); width: min(380px, 48%); height: auto;

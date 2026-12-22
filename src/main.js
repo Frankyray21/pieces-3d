@@ -1101,6 +1101,7 @@ function renderTitleblock(asm) {
 function renderPanel() {
   const eq = S.eq;
   const panel = $('#panel');
+  panel.classList.remove('note-ouverte');
   if (S.view.type === 'issues') {
     const groups = eq.issues.slice().sort((a, b) => sevRank(b) - sevRank(a));
     panel.innerHTML = `
@@ -1144,7 +1145,7 @@ function renderPanel() {
       <h1>${esc(src.titleFr)}</h1>
       <span class="sub">${sub.map(esc).join(' · ')}</span>
       <div class="pstats"><span><b>${src.parts.length}</b>ligne${src.parts.length > 1 ? 's' : ''}</span>${qtyTotal ? `<span><b>${qtyTotal}</b>pièce${qtyTotal > 1 ? 's' : ''}</span>` : ''}${toCheck ? `<span class="warn"><b>${toCheck}</b>à vérifier</span>` : ''}</div>
-      ${src.note ? `<div class="note">${esc(src.note)}</div>` : ''}
+      ${src.note ? noteHtml(src.note) : ''}
       <label class="sr" for="filter">Filtrer la liste</label>
       <input class="filter" id="filter" type="search" placeholder="Filtrer cette liste…" value="${esc(S.filter)}">
     </div>
@@ -1152,7 +1153,21 @@ function renderPanel() {
       <thead><tr><th class="c-ref">Réf.</th><th>N° pièce</th><th class="c-qty">Qté</th><th>Description</th></tr></thead>
       <tbody id="rows"></tbody></table></div>`;
   $('#filter').addEventListener('input', (e) => { S.filter = e.target.value; renderRows(); });
+  panel.querySelector('.note-suite')?.addEventListener('click', (e) => {
+    const ouverte = panel.classList.toggle('note-ouverte');
+    e.currentTarget.setAttribute('aria-expanded', String(ouverte));
+    e.currentTarget.textContent = ouverte ? 'Réduire' : 'Lire la suite';
+  });
   renderRows();
+}
+
+/**
+ * Note d'un assemblage, au-dessus de sa liste. Longue, elle poussait le filtre et la liste sous le bas du panneau, hors
+ * d'atteinte : ses premières lignes, puis « Lire la suite » (le panneau entier défile alors, liste comprise).
+ */
+function noteHtml(texte) {
+  if (texte.length < 300) return `<div class="note">${esc(texte)}</div>`;
+  return `<div class="note longue"><div class="note-txt">${esc(texte)}</div><button type="button" class="note-suite" aria-expanded="false">Lire la suite</button></div>`;
 }
 
 function sevRank(r) {
