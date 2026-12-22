@@ -27,7 +27,7 @@
   ],
   [
    "État",
-   "Géométrie CAO complète, sans allègement (sauf le compresseur, un scan 3D allégé à 560 000 triangles) ; couleurs provisoires"
+   "Géométrie CAO complète, sans allègement (sauf le compresseur, un scan 3D allégé à 560 000 triangles) ; couleurs, marquages, leviers des bancs et saleté d'après les photos de la 5200 et le manuel ; cordons de soudure posés aux contacts des tôles du modèle"
   ]
  ],
  "weights": [],
@@ -61,7 +61,7 @@
      "F09",
      "F10"
    ],
-   "note": "Assemblage général du Pack and Go : 539 pièces nommées et placées, plus 1 600 pièces répétées (même pièce à une autre position : maillons des chaînes de chenille, boulons, cornières) et les 20 tôles du réservoir ReservoirFab #A placées avec le fichier séparé ReservoirFab #A.SLDASM. Les couleurs sont provisoires (le modèle CAO n'en a pas d'utiles). Mât en position de forage (debout). Géométrie CAO complète et à l'échelle, sans allègement : environ 3,5 millions de triangles affichés ; seul le compresseur, un scan 3D, est allégé. Fiche à bonifier ; la fiche Cubex / MRI 5200 (manuel de pièces, animée) reste la référence pour les numéros de pièce. Rendus photoréalistes de ce modèle (Unreal 5.9, Path Tracer, boyaux F19/F21 compris, dans la galerie du chantier ; v5 : arêtes écaillées, boue, coulures d’huile, tiges de vérin chromées, boyaux affinés) : feuilles F03 à F10.",
+   "note": "Assemblage général du Pack and Go : 539 pièces nommées et placées, plus 1 600 pièces répétées (même pièce à une autre position : maillons des chaînes de chenille, boulons, cornières) et les 20 tôles du réservoir ReservoirFab #A placées avec le fichier séparé ReservoirFab #A.SLDASM. Le modèle CAO n'a ni couleurs utiles, ni marquages, ni cordons de soudure : les couleurs, les cadrans, les étiquettes, les leviers et la saleté viennent des photos de la 5200 et du manuel ; les cordons courent là où l'arête d'une tôle touche la face d'une autre. Mât en position de forage (debout). Géométrie CAO complète et à l'échelle, sans allègement : environ 3,5 millions de triangles affichés ; seul le compresseur, un scan 3D, est allégé. Fiche à bonifier ; la fiche Cubex / MRI 5200 (manuel de pièces, animée) reste la référence pour les numéros de pièce. Rendus photoréalistes de ce modèle (Unreal 5.9, Path Tracer, boyaux F19/F21 compris, dans la galerie du chantier ; v5 : arêtes écaillées, boue, coulures d’huile, tiges de vérin chromées, boyaux affinés) : feuilles F03 à F10.",
    "parts": [
     [
      "1",
@@ -480,7 +480,7 @@
      1,
      "PlaqueEnCpourRotation",
      {
-      "note": "Nom dans le modèle CAO : PlaqueEnCpourRotation.",
+      "note": "Nom dans le modèle CAO : PlaqueEnCpourRotation. Leviers et étiquettes ajoutés d'après les photos (de haut en bas) : ROTATION, FAST FEED, WATER PUMP, CENTRALIZER, AIR, SLIP PLATE, FEED.",
       "pnText": "Nom CAO"
      }
     ],
@@ -590,7 +590,7 @@
      1,
      "PlaqueEnCpourControlMat",
      {
-      "note": "Nom dans le modèle CAO : PlaqueEnCpourControlMat.",
+      "note": "Nom dans le modèle CAO : PlaqueEnCpourControlMat. Leviers ajoutés d'après les photos ; étiquettes de ce banc non lisibles sur les photos.",
       "pnText": "Nom CAO"
      }
     ],
