@@ -19,7 +19,7 @@
 //  - rects() : places à laisser libres (repère des calques) ; montrer(on) ; liberer().
 import * as THREE from 'three';
 import { ECART_U, avanceReglage, SERRE } from './coupe-coups.js'; // (écart)
-import { T_ENSEMBLES, T_RANGS, T_SORTIE } from './coupe-trajet.js';
+import { T_ENSEMBLES, T_LONG, T_RANGS, T_SORTIE } from './coupe-trajet.js';
 import { esc } from './outils.js';
 import { POSE } from './pression-eau.js';
 import { COUPS, DUREE_ECLAT, avanceEclat, creerEclats, eclatVerrous } from './coupe-coups.js';
@@ -38,9 +38,9 @@ const entre = (k, a, b) => lisse((k - a) / (b - a));
 const IDEES = {
   ensembles: [
     ['Au bout, la bit (couronne) coupe le roc', 'Derrière elle, 3 m de core barrel (carottier).'],
-    [6 / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'L\'inner tube est dans l\'outer tube ; l\'overshot le sort.'],
+    [T_LONG / T_ENSEMBLES, 'Trois ensembles : outer tube, inner tube, overshot', 'Ils s\'emboîtent.'],
     [T_RANGS / T_ENSEMBLES, 'L\'inner tube sort, l\'outer tube reste', 'On sort le core (carotte) sans sortir les rods (tiges).'],
-    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core (carotte) entre par la bit et reste entier.'],
+    [(T_RANGS + T_SORTIE) / T_ENSEMBLES, 'L\'inner tube (tube intérieur) reçoit 3 m de core', 'Le core entre par la bit et reste entier.'],
   ],
   forage: [
     ['La bit (couronne) coupe un anneau de roc', 'On pousse, elle tourne ; l\'eau sort la poudre de roc.'],
@@ -80,7 +80,7 @@ const IDEES = {
   ],
   descend: [
     ['L\'overshot va chercher le tube plein', 'Seul l\'inner tube (tube intérieur) remonte ; les rods (tiges) restent.'],
-    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube plein.'],
+    [COUPS.voit, 'La spearhead (lance) est là : il ralentit', 'C\'est le haut du tube.'],
   ],
   accroche: [
     ['La spearhead (lance) écarte les cliquets', 'Les lifting dogs (cliquets) glissent sur son cône.'],
@@ -91,16 +91,16 @@ const IDEES = {
     [COUPS.libre, 'Libéré : le tube peut monter', 'Plus rien ne le retient.'],
   ],
   remonte: [
-    ['Le wireline (câble) tire plus fort', 'Il porte le tube et ses 3 m de core (carotte).'],
+    ['Le wireline (câble) tire plus fort', 'Il porte le tube et ses 3 m de core.'],
     [COUPS.decolle, 'Le wireline (câble) remonte le tube, pas les rods (tiges)', 'On évite de dévisser toutes les tiges à chaque run (passe).'],
   ],
   surface: [
-    ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Il apporte les 3 m de core (carotte).'],
-    [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter (arrache-carotte) le tient dans le tube.'],
-    [COUPS.repart, 'L\'autre inner tube (tube intérieur), vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
+    ['L\'inner tube (tube intérieur) plein sort des rods (tiges)', 'Avec ses 3 m de core (carotte).'],
+    [COUPS.trophee, 'Voici le core (carotte), cassé au fond', 'Le core lifter le tient.'],
+    [COUPS.vide, 'L\'autre inner tube, vide, repart', 'Avec deux tubes, la foreuse attend moins.'],
   ],
   pompe: [
-    ['La pompe démarre, la ball (bille) bouche la tête', 'L\'eau ne passe plus : elle pousse.'],
+    ['La pompe démarre, la ball (bille) bouche la tête', 'L\'eau pousse dessus.'],
     [COUPS.pousse, 'La pompe pousse le tube vide vers le fond', 'Son poids aide ; à plat ou en montant, la pompe seule.'],
   ],
   arrive: [

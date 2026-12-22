@@ -107,37 +107,39 @@ export const retardCamera = (d) => d * Math.exp(-((d / 2.4) ** 2));
 /** Tube entier en perspective : la caméra se tient près de la tête, qui vient vers nous, et regarde le long des 3 m de carotte ;
  *  à plat, ce tube de 25 unités n'était qu'un fil au milieu du vide (François, 2026-12-21 : « doit avoir 3 m de roche dans
  *  le tube »). x0, x1 : bouts à garder dans le cadre (unités, depuis la lance) ; tanR : demi-champ en travers de l'écran.
- *  Rend { vise : place visée, dx, y, z : caméra depuis cette place }. Angles à l'œil : le bout loin à 82° de face. */
-export function cadreFuyant(x0, x1, tanR) {
-  const a1 = 1.44, a0 = a1 - 2 * Math.atan(0.9 * tanR), z = (x1 - x0) / (Math.tan(a1) - Math.tan(a0));
-  const cam = x0 - z * Math.tan(a0), dx = -z * Math.tan((a0 + a1) / 2);
+ *  Rend { vise : place visée, dx, y, z : caméra depuis cette place }. Angles à l'œil : a1, le bout loin à 82° de face (87° sur un
+ *  téléphone debout : à 82°, son tube n'avait que 36 px) ; bord : place du bout proche (0 : milieu de la vue, 1 : son bord). */
+export function cadreFuyant(x0, x1, tanR, a1 = 1.44 + 0.137 * Math.max(0, 1 - tanR / 0.45), bord = 0.9) {
+  const am = a1 - Math.atan(0.9 * tanR), a0 = am - Math.atan(bord * tanR), z = (x1 - x0) / (Math.tan(a1) - Math.tan(a0));
+  const cam = x0 - z * Math.tan(a0), dx = -z * Math.tan(am);
   return { vise: cam - dx, dx, y: 0.02 * Math.hypot(dx, z), z }; // (y : presque à la hauteur du trou ; plus haut, le fond, plus loin, montait dans l'image et le trou avait l'air de monter)
 }
 /** Au collet (u du chapitre). Le tube plein sort ; à u = dehors, son bas quitte le bout des tiges ; il s'arrête (arret) : la caméra
- *  reste sur le bout cassé de la carotte, tenu par l'arrache-carotte (le trophée de la passe). À u = pose, il se range à côté,
- *  plus bas ; le tube vide arrive dans l'axe (vu : son bout entre dans l'image) et entre dans les tiges (repart). Il y a donc
- *  toujours un tube dans l'image. Minutage à l'œil, valeurs non validées. */
-export const COLLET = { dehors: 0.317, arret: 0.377, pose: 0.545, vu: 0.62, repart: 0.655 };
+ *  reste sur le bout cassé de la carotte, tenu par l'arrache-carotte (le trophée de la passe), pendant toute sa phrase. À u = pose,
+ *  la phrase passe au tube vide (COUPS.vide, coupe-coups.js) : le tube plein se range à côté, plus bas ; le vide arrive dans l'axe,
+ *  s'arrête devant les tiges (vu) et y entre d'un coup (repart). Minutage à l'œil, valeurs non validées. */
+export const COLLET = { dehors: 0.285, arret: 0.345, pose: 0.565, vu: 0.655, repart: 0.72 };
 const ARRET = 2.4, RANGE = 0.52, FIN_VIDE = 0.98; // (unités : de la bouche des tiges au bout cassé, arrêté ; écart du tube rangé ; u : tube vide entré)
+const ATTEND = 0.8; // (unités : de la bouche des tiges au bas du tube vide, qui attend)
 /** u : avance du chapitre ; x : collet ; lg : du bas du tube au bout de sa lance ; bout : ce que les tiges dépassent du collet ;
- *  Rend { ti, tv : bout de la lance du tube plein, puis du tube vide (null : pas là) ; yTi : hauteur du tube plein, rangé
- *  (unités) ; cam : { x, d, biais } }. */
-export function passageCollet(u, x, lg, bout) {
+ *  etroit : 0 (écran large) à 1 (téléphone debout). Rend { ti, tv : bout de la lance du tube plein, puis du tube vide (null : pas
+ *  là) ; yTi : hauteur du tube plein, rangé (unités) ; cam : { x, d, biais } }. */
+export function passageCollet(u, x, lg, bout, etroit = 0) {
   const C = COLLET, e = (a, b) => lisse((u - a) / (b - a)), ras = x - bout;
   // bas du tube plein : accélère, vitesse constante, puis s'arrête ARRET plus loin
   const b0 = x + lg + 0.5, u0 = 0.015, a = 0.05, v = (b0 - ras) / (C.dehors - u0 - a / 2), fr = (2 * ARRET) / v; // (fr : temps du freinage)
   let bas = b0;
   if (u > u0) bas = u < u0 + a ? b0 - (v * (u - u0) ** 2) / (2 * a) : u < C.dehors ? b0 - v * (u - u0 - a / 2) : u < C.dehors + fr ? ras - v * (u - C.dehors) + (v * (u - C.dehors) ** 2) / (2 * fr) : ras - ARRET;
-  bas -= 5 * e(0.68, 0.84); // (puis on l'emporte)
-  // bas du tube vide : vitesse constante, il passe la bouche des tiges à repart et finit sa lance à x + 0,3
-  const vv = (x + 0.3 + lg - ras) / (FIN_VIDE - C.repart - 0.04);
-  const bv = u > FIN_VIDE ? x + 0.3 + lg : u > FIN_VIDE - 0.08 ? x + 0.3 + lg - (vv * (FIN_VIDE - u) ** 2) / 0.16 : ras + vv * (u - C.repart);
+  bas -= 5 * e(C.repart + 0.02, 0.86); // (puis on l'emporte)
+  // bas du tube vide : il arrive, attend devant la bouche des tiges, part d'un coup à repart et finit sa lance à x + 0,3
+  const at = ras - ATTEND, fin = x + 0.3 + lg, aV = 0.03, dV = 0.06, vv = (fin - at) / (FIN_VIDE - C.repart - (aV + dV) / 2), w = u - C.repart, r = FIN_VIDE - u;
+  const bv = w < 0 ? at - 5 * (1 - e(C.pose, C.vu + 0.02)) : r < 0 ? fin : r < dV ? fin - (vv * r * r) / (2 * dV) : w < aV ? at + (vv * w * w) / (2 * aV) : at + vv * (w - aV / 2);
   // caméra : avec le bout du tube plein jusqu'à son arrêt, de près et d'un peu devant ; puis les deux tubes et la bouche des tiges
-  const pres = e(C.dehors - 0.03, C.arret + 0.02) * (1 - e(C.pose - 0.015, C.pose + 0.075)), large = e(C.pose, C.pose + 0.08);
-  const base = mixage(mixage(x + 0.6, x - 1, e(0, 0.12)), mixage(x - 1.75, x - 1, e(0.68, 0.84)), large);
+  const pres = e(C.dehors - 0.03, C.arret + 0.02) * (1 - e(C.pose - 0.01, C.pose + 0.075)), large = e(C.pose, C.pose + 0.08);
+  const base = mixage(mixage(x + 0.6, x - 1, e(0, 0.12)), mixage(x - 1.95 + 0.25 * etroit, x - 0.6, e(C.repart + 0.02, 0.86)), large);
   return {
-    ti: u < 0.86 ? bas - lg : null, tv: u > C.pose - 0.01 ? bv - lg : null, yTi: -RANGE * e(C.pose, C.pose + 0.055),
-    cam: { x: mixage(base, ras - ARRET - 0.22, pres), d: Math.exp(mixage(Math.log(mixage(1.25, 1.7, e(0, 0.12))), Math.log(0.7), pres)), biais: 1.5 * pres },
+    ti: u < 0.88 ? bas - lg : null, tv: u > C.pose - 0.01 ? bv - lg : null, yTi: -RANGE * e(C.pose, C.pose + 0.055),
+    cam: { x: mixage(base, ras - ARRET - 0.27, pres), d: Math.exp(mixage(Math.log(mixage(1.25, 1.5 - 0.35 * etroit, e(0, 0.12))), Math.log(0.52), pres)), biais: 1.5 * pres },
   };
 }
 /** Séquence : profondeur la plus petite (m). Machine au collet (0 m) : le carottier de 3,7 m était montré dans la galerie. */
@@ -150,22 +152,22 @@ const tresLisse = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15
 /** Caméra qui longe le tube pendant un trajet (séquence). objet : ti (tube plein qui remonte), tv (tube vide pompé), ov
  *  (overshot qui descend) ; lg : du bout de la lance à la couronne, lgTete : la tête (unités). Rend { rel (place visée sous le
  *  bout de la lance), large (0 : de près ; 1 : tout le tube dans le cadre), cable (1 : sur le câble, au-dessus de l'overshot),
- *  bas (1 : au bas du tube vide) }. Minutage à l'œil, non validé.
+ *  bas (1 : au bas du tube vide), fuite (1 : en perspective) }. Minutage à l'œil, non validé.
  *  ti : le câble qui se tend, puis on glisse le long de l'overshot jusqu'à la tête, qui décolle (relDepart : place visée au départ, la
  *  bague d'appui qu'elle quitte, ou la bille que l'eau pousse, un peu à droite du milieu) ; les 3 m de carotte défilent
  *  jusqu'à l'arrache-carotte ; on recule pour voir le tube entier pendant la partie abrégée ; on finit sur la tête, au collet.
- *  tv : la tête, la bille et l'eau qui pousse ; puis le bas du tube, l'eau sort devant ; retour à la bille. ov : l'overshot,
- *  puis la lance où il arrive : la caméra regarde devant lui pour qu'on la voie venir. */
+ *  tv : la tête, la bille et l'eau qui pousse ; puis le bas du tube, l'eau sort devant ; retour à la bille. ov : ses cliquets de
+ *  près, puis l'overshot entier au bout de son câble, qui vient vers nous (relLarge) ; puis ses cliquets et la lance où il arrive. */
 export function longer(objet, u, lg, lgTete, relLarge = lg * 0.5, relDepart = objet === 'tv' ? 1.4 : 1) {
   if (objet === 'tv') {
-    const [a, b, c, d] = VERS_BAS, w = tresLisse((u - a) / (b - a)) - tresLisse((u - c) / (d - c)), l = lisse((u - 0.66) / 0.1) - lisse((u - 0.8) / 0.12);
-    return { rel: mixage(relDepart, lg + 0.1, w), large: 2.3 * w * (1 - w) + 0.2 * l, bas: w };
+    const [a, b, c, d] = VERS_BAS, w = tresLisse((u - a) / (b - a)) - tresLisse((u - c) / (d - c)), l = lisse((u - 0.66) / 0.1) - lisse((u - 0.8) / 0.12); // (large : peu, sinon le tube n'est plus qu'un fil)
+    return { rel: mixage(relDepart, lg + 0.1, w), large: 1.3 * w * (1 - w) + 0.12 * l, bas: w };
   }
   const cles = objet === 'ti'
-    ? [[0, 0, 0, 1], [0.1, 0, 0, 1], [DEPART.ti - 0.04, relDepart, 0, 0], [DEPART.ti + 0.06, relDepart, 0, 0], [0.4, lgTete, 0, 0], [0.62, lg - 1.1, 0, 0], [0.67, lg - 1.1, 0, 0], [0.76, relLarge, 1, 0], [0.87, relLarge, 1, 0], [0.97, 0.1, 0.1, 0], [1, 0.1, 0.1, 0]]
-    : [[0, 0.2, 0.16], [0.09, 0.2, 0.16], [0.2, -0.9, 0.08], [0.3, -0.9, 0.2], [0.52, -0.9, 0.2], [FREIN.u, 1.5, 0.26], [0.88, 1.5, 0.26], [1, 0.95, 0.16]];
-  const [rel, large, cable = 0] = clesDouces(cles, u);
-  return { rel, large, cable };
+    ? [[0, 0, 0, 1], [0.1, 0, 0, 1], [DEPART.ti - 0.04, relDepart, 0, 0], [DEPART.ti + 0.06, relDepart, 0, 0], [0.4, lgTete, 0, 0], [0.62, lg - 1.1, 0, 0], [0.67, lg - 1.1, 0, 0], [0.76, relLarge, 1, 0], [0.87, relLarge, 1, 0], [0.97, 0.4, 0.02, 0], [1, 0.4, 0.02, 0]]
+    : [[0, 0.2, 0.16, 0, 0], [0.07, 0.2, 0.16, 0, 0], [0.17, -0.8, 0.1, 0, 0], [0.23, -0.8, 0.1, 0, 0], [0.36, relLarge, 0.16, 0, 1], [0.54, relLarge, 0.16, 0, 1], [FREIN.u - 0.02, 0.8, 0.34, 0, 0], [0.87, 0.55, 0.26, 0, 0], [1, 0.4, 0.2, 0, 0]];
+  const [rel, large, cable = 0, fuite = large] = clesDouces(cles, u);
+  return { rel, large, cable, fuite };
 }
 
 /** Vue « Pièces » : avant de longer les pièces, l'overshot vient accrocher la tête (vue de près), sort l'inner tube d'un
@@ -183,26 +185,62 @@ export function sortirInterieur(t) {
   };
 }
 
+// (écran étroit : la caméra recule de moins que la largeur ne le demande, puissance ci-dessous ; à 0,8, comme au fond du trou, le tube
+// du téléphone n'avait que 40 px ; valeurs à l'œil)
+const ETROIT = { ov: 0.6, ti: 0.4, tv: 0.4 };
+/** Caméra d'un trajet (coupe.js : sq.cam), selon l'écran : longer(), ses distances et sa perspective. ovHaut, ovBouche : du bout de
+ *  la lance tenue au haut de l'overshot, et à sa bouche (unités) ; tanR, tanV, tanH : demi-champs de l'objectif ; etroit : 0 à 1 ;
+ *  l : largeur de la vue (px). Rend { rel (place visée sous le bout de la lance), d, reel, bas, face, zoom, fuite, juste }. */
+export function cadrerSuivi(objet, u, { lg, lgTete, ovHaut, ovBouche, relDepart, tanR, tanV, tanH, etroit, l }) {
+  let F = null;
+  if (objet === 'ti') F = cadreFuyant(-2.2, lg + 0.5, tanR); // (le tube plein entier ; la flèche du câble reste dans le cadre)
+  else if (objet === 'ov') { // l'overshot entier, du bout de sa flèche au câble : il vient vers nous, le câble fuit vers le collet
+    F = cadreFuyant(-ovBouche - 1.1, ovHaut + 0.8, tanR, 1.26 + 0.2 * etroit, 0.86);
+    F.vise *= -1; F.dx *= -1;
+  }
+  const q = longer(objet, u, lg, lgTete, F?.vise, relDepart), proche = (objet === 'ov' ? 0.8 : 1.25) * Math.max(0.72, Math.min(1, (1.8 * tanV) / tanR)); // (fenêtre très large : plus près, la tête y tient encore)
+  const dn = proche * Math.max(1, Math.tan(0.52) / tanH) ** ETROIT[objet], dG = Math.min(lg + 4, 0.034 * l) / 2 / tanR / 2.8;
+  return {
+    rel: q.rel - (q.cable || 0) * (ovHaut + 0.35), d: Math.exp(mixage(Math.log(dn), Math.log(dG), q.large)), bas: q.bas, reel: F ? q.fuite : q.large, face: 0.3 * q.large,
+    zoom: objet === 'ti' ? 1 : mixage(1 + 2 * q.large, 1, F ? q.fuite : 0), fuite: F, juste: true, // (juste : la distance compte déjà la largeur de l'écran)
+  };
+}
+
+/** Hauteur vue par le cadrage de base (unités ; a : largeur sur hauteur de la vue) : autour de 3, le trou fait alors 13 à 19 % de la
+ *  hauteur, du téléphone debout au grand écran (avant : 7 unités au téléphone, et un fil de 14 px). À l'œil. */
+export const hauteurVue = (a) => Math.max(2.2, (a < 1 ? 1.2 + 1.6 * a : Math.min(6.4, 2.8 + 3.6 * (a - 1))) / a);
+
 /** En direct (sans séquence) : bout du carottier où se passe l'action. 0 : le bas (couronne, carotte qui monte) ; 1 : la
  *  tête (overshot qui descend et accroche, tube plein qui passe, tube vide qui arrive et se verrouille). k : moment de la
  *  fin de passe (null pendant le forage). */
 export const boutDirect = (k) => (k != null && k >= 0.1 ? 1 : 0);
 
 // ------------------------------------------------------------------ chapitre 1 : les trois ensembles
-/** Avant que l'overshot vienne chercher le tube (sortirInterieur) : la bit de près, qui tourne ; on recule le long des 3 m du
- *  carottier jusqu'à sa tête (tout entier, il n'était qu'un fil au milieu du vide) ; là, les trois ensembles s'écartent sur
- *  trois rangs (outer tube en haut, inner tube au milieu, overshot en bas) et rentrent l'un dans l'autre. Après : on longe la
- *  carotte jusqu'à la bit. Temps (s) à l'œil, non validés. */
-export const T_LONG = 6.6, T_RANGS = 12.6, T_ENSEMBLES = T_RANGS + T_SORTIE + 7; // (T_LONG : fin du recul le long des 3 m ; 28 s : la durée du chapitre, CHAPITRES, coupe.js)
+/** Avant que l'overshot vienne chercher le tube (sortirInterieur) : la bit de près, qui tourne ; la caméra recule et les 3 m du
+ *  carottier paraissent derrière elle, en perspective (loin) : la bit reste devant, nommée, toute sa phrase. L'image se fond dans la
+ *  suivante, à l'autre bout : les trois ensembles s'écartent sur trois rangs (outer tube en haut, inner tube au milieu, overshot en
+ *  bas) et rentrent l'un dans l'autre. Puis la caméra ne bouge plus : l'overshot sort l'inner tube, l'outer tube reste. Après : on
+ *  longe la carotte jusqu'à la bit. Temps (s) à l'œil, non validés. */
+export const T_LONG = 6.7, T_RANGS = 12.6, T_ENSEMBLES = T_RANGS + T_SORTIE + 7; // (T_LONG : fin de la bit, et de sa phrase ; 29,6 s : la durée du chapitre, CHAPITRES, coupe.js)
+/** La bit devant et les 3 m du carottier derrière elle, en perspective (lg : longueur du carottier, unités) : { x (place visée),
+ *  dx, y, z (caméra depuis cette place) }, dans le repère du trou. */
+export function fuiteBit(tanR, lg) {
+  const F = cadreFuyant(-0.1, lg + 0.3, tanR, 1.5 + 0.045 * Math.max(0, 1 - tanR / 0.45), 0.55);
+  return { x: -F.vise, dx: -F.dx, y: 0.16 * F.z + 0.02 * Math.abs(F.dx), z: F.z };
+}
 /** t : s depuis le début du chapitre ; xLance : bout de la lance ; pres : demi-largeur vue de près (unités). Rend { bit (1 :
- *  caméra sur la bit), rang (0 → 1 : trois rangs), tours (1 : la bit tourne), x, large (0 : de près, 1 : tout), passe (comme
- *  arretsPieces, coupe-pieces.js), seuls (noms permis, ou null) }. */
+ *  caméra sur la bit), loin (0 → 1 : tout le carottier derrière elle), rang (0 → 1 : trois rangs), dOv (de combien l'overshot avance
+ *  sur son rang), tours (1 : la bit tourne), x, demi (place visée et demi-largeur vue), passe (comme arretsPieces, coupe-pieces.js),
+ *  seuls (noms permis, ou null) }. */
 export function presenterEnsembles(t, xLance, pres) {
-  const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, xR = xLance + 0.1, xP = xLance + 0.2 * pres;
-  const [x, large] = clesDouces([[0, xR, 0], [T + 0.6, xR, 0], [T + 1.8, xP, 0], [T + 4.2, xP, 0], [T + 6, xLance - 4.1, 0.25],
-    [T + 8.4, xLance - 4.1, 0.25], [T + 10, xLance + 0.4 * pres, 0], [T_ENSEMBLES - 3.8, -0.9, -0.3], [T_ENSEMBLES, -0.9, -0.3]], t);
+  const e = (a, b) => lisse((t - a) / (b - a)), T = T_RANGS, bit = t < T_LONG;
+  // rangs : la lance à gauche, le haut du tube et sa carotte à droite ; sortie : la bouche de l'outer tube un peu à droite du milieu,
+  // le tube sort à gauche ; fin : la bit
+  const dR = Math.min(2.5, 0.75 * pres), D = Math.min(4.4, 1.33 * pres), xS = xLance - 0.28 * D, F = Math.max(1, Math.min(2.1, 0.62 * pres));
+  const [x, lD] = clesDouces([[0, xLance + dR, Math.log(pres)], [T + 0.2, xLance + dR, Math.log(pres)], [T + 1.5, xS, Math.log(D)], [T + 8.6, xS, Math.log(D)],
+    [T + 10.4, xLance + 3.4, Math.log(pres)], [T_ENSEMBLES - 3.6, -0.44 * F, Math.log(F)], [T_ENSEMBLES, -0.44 * F, Math.log(F)]], t);
   return {
-    bit: 1 - e(3.4, 6.9), rang: e(6.7, 8.1) - e(T - 1.2, T), tours: 1 - e(4.6, 5.6), x, large, passe: t < 6.2 ? 2 : t < T + 9 ? 0 : 1,
-    seuls: t < 6.2 ? ['couronne'] : t < T + 8.8 ? ['overshot', 'interieur', 'exterieur'] : ['interieur', 'carotte', 'couronne'], // (à la fin : les mots de la phrase)
+    bit: bit ? 1 : 0, loin: e(2.9, 4.9), rang: e(T_LONG + 0.1, T_LONG + 1.3) - e(T - 1.2, T), dOv: dR + 0.4 * pres + 0.7, tours: bit ? 1 : 0, x, demi: Math.exp(lD), passe: bit ? 2 : t < T + 9 ? 0 : 1,
+    seuls: bit ? ['couronne'] : t < T + 8.8 ? ['overshot', 'interieur', 'exterieur'] : ['interieur', 'carotte', 'couronne'], // (à la fin : les mots de la phrase)
   };
 }
