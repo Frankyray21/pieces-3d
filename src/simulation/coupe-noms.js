@@ -1,8 +1,8 @@
 // Noms des pièces sur la coupe du trou : une seule façon de les écrire et une seule façon de les poser, pour la coupe
 // (pièces qui bougent, pièces du bas), la vue « Tête » et la vue « Pièces » (François, 2026-12-21 : « texte trop petit »).
 //
-// Écriture : le français en gras, l'anglais dessous, plus léger ; l'état à part, dans une pastille (« tourne »,
-// « ne tourne pas », « descend »). Couleurs : orange = ce qui bouge ou tourne ; bleu = l'eau ; blanc = nom de pièce.
+// Écriture : le terme anglais en gras, le français dessous, plus léger (François, 2026-12-21 : « met terme anglais en
+// premier et ensuite francais ») ; l'état à part, dans une pastille (« tourne », « ne tourne pas », « descend »). Couleurs : orange = ce qui bouge ou tourne ; bleu = l'eau ; blanc = nom de pièce.
 // Pose : un trait vertical fin part du nom et finit par un point sur la pièce. Le nom se met au-dessus ou au-dessous du
 // carottier, hors du dessin s'il y a la place. Un nom ne touche ni un autre nom, ni le trait d'un autre, ni un bouton, et
 // reste dans le cadre ; s'il manque de place, les moins importants ne sont pas montrés.
@@ -27,10 +27,15 @@ const ancre = (pt, cote) => (cote < 0 && pt.bas ? { x: pt.bas.x, y: pt.bas.y, m:
 /** Deux bords d'une même pièce à l'écran (q : null si on ne le voit pas) → une ancre à deux côtés. */
 export const ancreDouble = (p, q) => (!q ? p : q.y < p.y ? { x: q.x, y: q.y, m: p.m, bas: p } : { x: p.x, y: p.y, m: p.m, bas: q });
 
-/** « Tube intérieur (inner tube) » → ['Tube intérieur', 'inner tube']. */
+/** « Inner tube (tube intérieur) » → ['Inner tube', 'tube intérieur'] ; sans parenthèse : [nom, '']. */
 export function deuxLangues(nom) {
   const m = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(nom);
   return m ? [m[1], m[2]] : [nom, ''];
+}
+/** Plusieurs pièces sous un seul nom : ['Overshot (au bout du câble)', 'Core (carotte)'] → « Overshot and core (…) ». */
+export function lierNoms(noms) {
+  const l = noms.map(deuxLangues), en = l.map(([a], i) => (i ? a[0].toLowerCase() + a.slice(1) : a));
+  return `${en.join(' and ')} (${l.map(([a, b]) => b || a.toLowerCase()).join(' et ')})`;
 }
 
 /** Texte trop long pour une ligne (plus de max lettres) : coupé en deux lignes les plus égales possible, sans finir la
@@ -39,7 +44,7 @@ function deuxLignes(t, max) {
   if (t.length <= max) return t;
   let mieux = t, cout = Infinity;
   for (let i = t.indexOf(' '); i > 0; i = t.indexOf(' ', i + 1)) {
-    const c = Math.max(i, t.length - i - 1) + (/(^|\s)(et|de|du|des|la|le|les|ses|à|au|sur|un|une|:)$/.test(t.slice(0, i)) ? 4 : 0);
+    const c = Math.max(i, t.length - i - 1) + (/(^|\s)(et|de|du|des|la|le|les|ses|son|à|au|sur|un|une|and|the|its)$/.test(t.slice(0, i)) ? 4 : 0) + (/^[:;!?»]/.test(t.slice(i + 1)) ? 99 : 0); // (« : » et « ! » restent avec le mot d'avant)
     if (c < cout) { cout = c; mieux = `${t.slice(0, i)}\n${t.slice(i + 1)}`; }
   }
   return mieux;
@@ -91,15 +96,15 @@ export function creerNoms(calque) {
       const el = document.createElement('span');
       el.innerHTML = '<b></b><small></small><em><i></i><u></u></em>';
       calque.appendChild(el);
-      n = { cle, el, b: el.children[0], en: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '' };
+      n = { cle, el, b: el.children[0], fr: el.children[1], em: el.children[2], w: 0, h: 0, vu: false, place: null, x: 0, y: 0, rx: 0, ry: 0, a: null, refus: -9, txt: '', etat: null, icone: '', cls: '', sens: null, tr: '', dx: '', lg: '' };
       n.ic = n.em.firstChild; n.mot = n.em.lastChild;
       noms.set(cle, n);
     }
     n.it = it;
     if (n.txt !== it.nom) {
       n.txt = it.nom;
-      const [fr, en] = deuxLangues(it.nom);
-      n.b.textContent = deuxLignes(fr, 27); n.en.textContent = deuxLignes(en, 30); n.en.hidden = !en; n.w = 0;
+      const [en, fr] = deuxLangues(it.nom);
+      n.b.textContent = deuxLignes(en, 27); n.fr.textContent = deuxLignes(fr, 30); n.fr.hidden = !fr; n.w = 0;
     }
     const etat = it.etat || '';
     if (n.etat !== etat || n.etroit !== etroit) { n.etat = etat; n.etroit = etroit; n.mot.textContent = deuxLignes(etat, etroit ? 26 : 16); n.em.hidden = !etat; n.w = 0; }

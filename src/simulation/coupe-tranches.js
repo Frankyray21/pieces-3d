@@ -21,7 +21,7 @@ import { GLSL_USINE } from '../viewer/materials.js';
 // hachures suivent ses mouvements). De loin, sous FONDU_PX pixels, elles s'effacent et la coupe reste unie.
 export const ESP_HACHURES = 0.012; // m entre deux hachures (la paroi d'un tube extérieur en compte 4)
 const PAS_USINE = 0.0025; // m : pas des traits d'outil sur l'acier coupé (vue « Transparence » ; à l'œil)
-const PAS_PX = 7, FONDU_PX = [4, 7], LARGEUR_HACH = 1; // pixels CSS (valeurs non validées, à l'œil sur les captures)
+const PAS_PX = 7, FONDU_PX = [2, 3.5], LARGEUR_HACH = 1; // pixels CSS (valeurs non validées, à l'œil sur les captures)
 // Pixels du rendu par pixel CSS (posé à chaque image par la coupe) : le trait de contour et les hachures se règlent en
 // pixels de l'écran, pas du rendu. Sinon, rendue plus finement (téléphone), la coupe avait des traits deux fois plus
 // minces et des hachures gardées deux fois plus serrées, qui se fondaient en gris clair (comme la vue « Tête »).
@@ -216,7 +216,7 @@ export function matCatalogue(base, plan, sens = 1, angle = 0, role = null, part 
     if (uVerre > 0.5) {
       float hautC = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b)), basC = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
       float nu = uTranche.a > 0.5 ? step(0.01, uNu) : step(0.25, metalnessFactor) * step(hautC - basC, 0.25 * hautC + 0.01);
-      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.44, 0.45, 0.46) * uNu, nu) * usine;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.56, 0.57, 0.58) * uNu, nu) * usine;
     }
     // hachures : sombres sur une tranche claire, claires sur une tranche sombre ; discrètes
     diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - ${HACH_SOMBRES.toFixed(2)} * ligne), mix(diffuseColor.rgb, vec3(1.0), ${HACH_CLAIRES.toFixed(2)} * ligne), 1.0 - clair);

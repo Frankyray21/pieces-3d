@@ -303,8 +303,8 @@ void main() {
 
 // ---------------------------------------------------------------- choix du cadrage : Entière · Ouverte · De face
 export const CADRAGES = [
-  ['entiere', 'Entière', 'La couronne (bit) entière, de trois quarts'],
-  ['ouverte', 'Ouverte', 'La couronne et l\'alésoir ouverts en deux : l\'intérieur'],
+  ['entiere', 'Entière', 'La bit (couronne) entière, de trois quarts'],
+  ['ouverte', 'Ouverte', 'La bit (couronne) et le reaming shell (alésoir) ouverts en deux : l\'intérieur'],
   ['face', 'De face', 'La face de coupe, droit dans l\'axe du trou'],
 ];
 /** Contenu du groupe de boutons (coupe.js). */

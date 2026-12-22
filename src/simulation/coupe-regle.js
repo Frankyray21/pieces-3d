@@ -21,7 +21,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
   const el = document.createElement('div');
   el.className = 'sm-regle';
   el.hidden = true;
-  el.title = 'Le tube intérieur (inner tube) de 10 pi, à l\'échelle. Cadre orange : ce que la caméra regarde ; glisser pour aller voir ailleurs le long du tube';
+  el.title = 'L\'inner tube (tube intérieur) de 10 pi, à l\'échelle. Cadre orange : ce que la caméra regarde ; glisser pour aller voir ailleurs le long du tube';
   el.innerHTML = '<p><b></b><span></span></p>';
   const elG = el.querySelector('b'), elD = el.querySelector('span');
   const svg = document.createElementNS(NS, 'svg');
@@ -30,7 +30,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
   const acc = document.createElement('p');
   acc.className = 'sm-accelere';
   acc.setAttribute('aria-hidden', 'true');
-  acc.innerHTML = '<svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true"><path d="M2 3l6 5-6 5zM8 3l6 5-6 5z" fill="currentColor"/></svg>Accéléré <b></b> <small>tiges toutes pareilles</small>';
+  acc.innerHTML = '<svg viewBox="0 0 16 16" width="1.1em" height="1.1em" aria-hidden="true"><path d="M2 3l6 5-6 5zM8 3l6 5-6 5z" fill="currentColor"/></svg>Accéléré <b></b> <small>rods (tiges) toutes pareilles</small>';
   const elAcc = acc.querySelector('b');
   vue.append(el, acc);
 
@@ -69,7 +69,7 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
     if (el.hidden !== !o) el.hidden = !o;
     if (!o) return;
     const larg = Math.round(Math.max(236, Math.min(420, o.l * 0.3))), c = `${larg}|${o.sens}|${o.xLance.toFixed(2)}`;
-    if (c !== cle) { cle = c; dessiner(larg, o.sens, o.xLance); el.classList.toggle('droite', o.sens < 0); el.classList.toggle('etroite', o.l < larg + 90); }
+    if (c !== cle) { cle = c; dessiner(larg, o.sens, o.xLance); el.classList.toggle('droite', o.sens < 0); el.classList.toggle('etroite', o.l < larg + 230); }
     const w = `${Math.round(larg * o.g)}px`;
     if (vu.w !== w) { vu.w = w; svg.style.width = w; svg.style.height = `${Math.round(H * o.g)}px`; }
     const a = px(-Math.max(0.001, o.carotte)), b = px(0);
@@ -83,8 +83,8 @@ export function creerRegle(vue, { R, L_TUBE, ech, aller = null }) {
     const gauche = px(o.xc) < W / 2, xf = gauche ? 3 : W - 3, d = gauche ? 6 : -6;
     pose(fleche, 'd', dedans ? '' : `M${xf + d} ${Y - 6}L${xf} ${Y}l${d} 6`);
     pose(carotte, 'opacity', o.sans ? 0.3 : 1);
-    ecrire(elG, 'tg', o.vide ? 'Tube vide' : `Carotte ${fm(o.carotte / ech)} m${o.sans ? ' (cachée)' : ''}`);
-    ecrire(elD, 'td', o.loin || `tube de 10 pi (${fm(L_TUBE / ech)} m)`);
+    ecrire(elG, 'tg', o.vide ? 'Inner tube vide' : `Core (carotte) ${fm(o.carotte / ech)} m${o.sans ? ', caché' : ''}`);
+    ecrire(elD, 'td', o.loin || `tube de 10 pi, ${fm(L_TUBE / ech)} m`);
   }
   /** Marque « Accéléré » : txt (profondeur et tige) ou null. */
   function acceler(txt) {
