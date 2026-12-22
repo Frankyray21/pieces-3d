@@ -83,8 +83,9 @@ const RYTHMES = {
   pression: [[0.86, 0.8615, 0.6], [0.8615, 0.8835, 5.2], [0.8835, 0.8885, 3.8, 'r'], [0.8842, 0.8876, 5, 'v'], [0.8876, 0.9, 3.4]],
   verrouille: [[0.9, 0.9025, 3], [0.9025, 0.9055, 1], [0.9055, 0.9082, 3, 'r'], [0.9052, 0.908, 4.5, 'v'], [0.908, 0.9299, 1.8], [0.955, 0.958, 0.8], [0.958, 1, 4.6]],
 };
+const TOUT_U = [0, 1];
 /** Bornes d'un chapitre dans l'unité de ses moments : k, passe ou, sinon (et à la reprise du forage), u. */
-export const bornes = (c) => c.k || (c.passe && c.id !== 'reprise' ? c.passe : [0, 1]);
+export const bornes = (c) => c.k || (c.passe && c.id !== 'reprise' ? c.passe : TOUT_U);
 /** Pose le rythme d'un chapitre (c.rythme : ses morceaux en u et en secondes ; c.d : sa durée). */
 export function poserRythme(c) {
   const R = RYTHMES[c.id];

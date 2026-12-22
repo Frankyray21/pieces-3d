@@ -2588,13 +2588,13 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const P = pressionDe(k, passe, debit), psi = P.psi;
     psiEau = psi; debitEau = debit;
     const haute = psi > PSI_EAU * 1.25 || P.monte;
-    const etatEau = psi < 1 ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute : arrêter la passe'
+    const etatEau = psi < 1 || (k != null && k < 0.1 && debit < 0.9) ? 'Pompe arrêtée' : psi > PSI_CADRAN * 0.78 ? 'Haute : arrêter la passe'
       : P.monte ? 'Monte ↑' : P.retombe ? 'Retombe ↓ : posé' : P.pic > 0.02 ? 'Coup de pression ↑'
         : piston ? 'Pompage\u00a0: normale' : 'Normale';
     cadranA('pression', psi / PSI_CADRAN, 1, etatEau, haute);
     const iTrace = sq ? (seq.i === I_PLEIN || seq.i === I_POMPE || seq.i === I_POSE ? seq.i : null) : null;
     cadranTrace(iTrace, sq?.u ?? 0);
-    if (!sq) cadrans.pression.el.classList.toggle('focus', P.ferme > 0.02 || P.pic > 0.02);
+    if (!sq) cadrans.pression.el.classList.toggle('focus', (P.ferme > 0.02 && psi > 1) || P.pic > 0.02);
 
     // cadrage de base : le fond du trou ; vue éclatée : caméra reculée et remontée vers les pièces écartées ;
     // descente : de près le long du trou, puis on rejoint le cadrage du fond. L'exploration s'ajoute par-dessus.
