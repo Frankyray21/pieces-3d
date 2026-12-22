@@ -60,6 +60,13 @@ export function P069(api, { ferme = false } = {}) {
   c.push(face(bloc(-0.33, 0.33, 0, 0.312, -0.002, 0, 'grey'), 535, 709));
   for (const px of [180, 535, 889]) c.push(face(G(T(S.cyl(0.0055, 0.0024, 'zinc', { axis: 'z', seg: 14 }), [0, 0, 0.0016]), bloc(-0.0045, 0.0045, -0.0006, 0.0006, 0.0026, 0.003, E.trou)), px, 352));
   c.push(bloc(-0.31, 0.31, -0.006, 0, -0.12, 0.12, 'black'));
+  // Dos du coffret (dessin du milieu, page 44) : rebord plié sur tout le tour, vis des deux coins du haut, masse au coin du bas, têtes des
+  // vis du Smart Drive et des sept embases de relais qui traversent la tôle.
+  { const z = -0.131, t = 0.0022, e = 0.013; c.push(tz(rr(0.66, 0.302, 0.004), t, 'grey', { z: z - t / 2 + 0.0002, trous: [rr(0.66 - 2 * e, 0.302 - 2 * e, 0.006, 3)] }).translateY(0.151));
+    const v = (x, y, d = 0.0045) => c.push(T(S.cyl(d * 1.05, 0.0012, 'zinc', { axis: 'z', seg: 14 }), [x, y, z - 0.0006]), T(S.nut(d * 1.6, d * 0.7, 'zinc', { axis: 'z' }), [x, y, z - 0.0012 - d * 0.35]));
+    for (const x of [-0.323, 0.323]) c.push(T(S.cyl(0.0042, 0.003, 'zinc', { axis: 'z', seg: 14 }), [x, 0.2955, z - t - 0.001]));
+    for (const x of [-0.182, -0.258]) for (const y of [0.123, 0.274]) v(x, y); for (let i = 0; i < 7; i++) v(-0.028 + i * 0.0307, 0.206, 0.0032); for (const x of [-0.045, 0.173]) v(x, 0.149, 0.0032);
+    v(0.292, 0.036, 0.0075); c.push(T(S.box(0.016, 0.024, 0.0015, 'brass'), [0.292, 0.042, z - 0.0075])); }
   part('1', fondre(...c), ferme ? haut : [0, 0.62, -0.05]);
   part('17', face(imprime('lp12-tableau', 0.625, 0.292, symboles, { px: 3200 }), 535, 522.5, 0.0009), [0, 0.8, 0.3]);
   const f = (ref, o, px, py, z, e = haut) => part(ref, face(o, px, py, z), e);

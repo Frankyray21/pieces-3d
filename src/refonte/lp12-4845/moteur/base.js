@@ -147,7 +147,7 @@ function plis() {
   const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
 }
 /** Toile métallisée des couvertures Firwin (photo : argent terni, plis marqués). */
-export const toile = () => une('toile', () => { const m = new THREE.MeshStandardMaterial({ color: 0xb4b7b7, metalness: 0.78, roughness: 0.42, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); m.name = 'isolantFirwin2'; const f = plis(); if (f) { m.bumpMap = f; m.bumpScale = 3.2; } return withFinish(m, 'cast', { fine: 0.35, wave: 0.09, fs: 45, tint: 0.3, rough: 0.4 }); });
+export const toile = () => une('toile', () => { const m = new THREE.MeshStandardMaterial({ color: 0x9fa2a2, metalness: 0.7, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }); m.name = 'isolantFirwin2'; const f = plis(); if (f) { m.bumpMap = f; m.bumpScale = 4.5; } return withFinish(m, 'cast', { fine: 0.35, wave: 0.09, fs: 45, tint: 0.3, rough: 0.4 }); });
 
 /** Étiquette collée sur un cylindre couché (axe X) : L le long de X, hauteur h sur l'arc ; se lit depuis -Z. */
 export function couchee(cle, R, L, h, dessin, o = {}) {

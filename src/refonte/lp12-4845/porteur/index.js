@@ -45,7 +45,7 @@ export function P028(api, { machine = true, seul = true } = {}) {
   // Autocollant de ventilation 11 800 pi³/min (ligne 28) : sur la retombée de l'aile gauche, à côté du capot.
   api.part('28', ventilation(), [0, 0.2, -0.9]);
   p('29', 'P223', undefined, null, q(0.7), [0.3, 0.7, 0]);
-  p('30', 'P225', DX, null, q(0.5), [-0.4, 1.2, -0.9]);
+  p('30', 'P225', DX, null, q(0.75), [-0.4, 1.2, -0.9]);
   p('31', 'P227', undefined, null, q(0.7), [0.4, 0.5, 0]);
   if (seul) salir(cadre);
   return { view: { dir: [-0.9, 0.5, -1.0] } };

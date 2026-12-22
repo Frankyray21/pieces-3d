@@ -9,11 +9,11 @@ const faits = new Map(), box = new THREE.Box3(), dim = new THREE.Vector3();
 function reduire(geo, pas) {
   const P = geo.attributes.position, idx = geo.index?.array, nt = (idx ? idx.length : P.count) / 3;
   if (nt < 24 || P.isInterleavedBufferAttribute) return geo;
-  box.setFromBufferAttribute(P).getSize(dim);
+  { const q = P.array, m = [1e9, 1e9, 1e9], M = [-1e9, -1e9, -1e9]; for (let i = 0; i < q.length; i += 3) for (let c = 0; c < 3; c++) { const v = q[i + c]; if (v < m[c]) m[c] = v; if (v > M[c]) M[c] = v; } box.min.fromArray(m); box.max.fromArray(M); box.getSize(dim); }
   const e = Math.min(pas, dim.length() * 0.03); if (e < 1e-4) return geo;
-  // Regroupement des sommets : chacun rejoint le représentant le plus proche à moins de e, dans sa case ou les voisines (tables
+  // Regroupement des sommets : chacun rejoint le représentant le plus proche à moins de e, dans sa case (large de 2 e) ou les sept plus proches voisines (tables
   // d'adressage : deux cases qui tombent au même rang ne gênent pas, la distance tranche).
-  const e2 = e * e, a = P.array, n = P.count, rep = new Int32Array(n), M = tables(n), inv = 1 / e, ox = box.min.x, oy = box.min.y, oz = box.min.z;
+  const e2 = e * e, a = P.array, n = P.count, rep = new Int32Array(n), M = tables(n), inv = 0.5 / e, ox = box.min.x, oy = box.min.y, oz = box.min.z;
   const h = (i, j, k) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ Math.imul(k, 83492791)) & M;
   for (let v = 0; v < n; v++) {
     const x = a[3 * v], y = a[3 * v + 1], z = a[3 * v + 2], c0 = h(Math.round((x - ox) * 2e4), Math.round((y - oy) * 2e4), Math.round((z - oz) * 2e4));
@@ -21,9 +21,9 @@ function reduire(geo, pas) {
     if (r >= 0) { rep[v] = rep[r]; continue; }          // sommets confondus : une seule recherche par position
     suivE[v] = exact[c0]; exact[c0] = v;
     const fx = (x - ox) * inv, fy = (y - oy) * inv, fz = (z - oz) * inv, i = Math.floor(fx), j = Math.floor(fy), k = Math.floor(fz);
-    r = -1; let m = e2;
-    for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) for (let dk = -1; dk <= 1; dk++) {
-      for (let q = tete[h(i + di, j + dj, k + dk)]; q >= 0; q = suiv[q]) { const u = a[3 * q] - x, w = a[3 * q + 1] - y, t = a[3 * q + 2] - z, d = u * u + w * w + t * t; if (d < m) { m = d; r = q; } }
+    r = -1; let m = e2; const di = fx - i < 0.5 ? -1 : 1, dj = fy - j < 0.5 ? -1 : 1, dk = fz - k < 0.5 ? -1 : 1;
+    for (let w8 = 0; w8 < 8; w8++) {
+      for (let q = tete[h(w8 & 1 ? i + di : i, w8 & 2 ? j + dj : j, w8 & 4 ? k + dk : k)]; q >= 0; q = suiv[q]) { const u = a[3 * q] - x, w = a[3 * q + 1] - y, t = a[3 * q + 2] - z, d = u * u + w * w + t * t; if (d < m) { m = d; r = q; } }
     }
     if (r < 0) { r = v; const c = h(i, j, k); suiv[v] = tete[c]; tete[c] = v; }
     rep[v] = r;

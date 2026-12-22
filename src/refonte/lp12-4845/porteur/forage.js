@@ -8,6 +8,8 @@ export function tige() {
   return deplacer(G(o), chaine().mat.clone().multiply(POSE_MAT));
 }
 
+/** Boyaux et raccords : la poussière du porteur les couvrait d'un même beige ; la gomme reste noire et le zinc clair (photos). */
+const GOMMES = Object.fromEntries([...[0, 1, 2, 3].map((i) => [`hose4845-${i}`, { poussiere: 0.3, voile: 0.03 }]), ['hose', { couleur: 0x1b1c1d, poussiere: 0.3, voile: 0.03 }], ['gaineTextile', { poussiere: 0.38, voile: 0.03 }], ['raccordZingue', { poussiere: 0.22, voile: 0.02, huile: 0.35 }]]);
 /**
  * Saleté des vues de la machine, d'après les photos : elle est neuve, peinture intacte. Transport : pneus en service, bas
  * et dessus poussiéreux. Forage : boue grise jusqu'aux stabilisateurs, poussière de roc, mât gras et noirci.
@@ -20,5 +22,5 @@ export function salir(objet, forage = false) {
   // Glissières, table, stingers et base glissière : graisse et cuttings ; serre-tiges : noir terni.
   for (const o of [...sous(['3', '7', '4', '6', '8', '9', '2']), ...sous(['2', '9'])]) o.userData.patine = { gras: forage ? 0.8 : 0.35 };
   if (forage) for (const o of sous(['3', '11'])) o.userData.patine = { gras: 0.35, boue: 0.35 };
-  patiner(vue, forage ? { cle: 'bti-forage', etat: 'neuve', poussiere: 0.8, bas: 1, coulures: 0.8, aretes: 0.35, pneu: 1.5 } : { cle: vue.name === 'P028' ? 'bti-porteur' : 'bti', etat: 'neuve' });
+  patiner(vue, forage ? { cle: 'bti-forage', etat: 'neuve', poussiere: 0.8, bas: 1, coulures: 0.8, aretes: 0.35, pneu: 1.5, matieres: GOMMES } : { cle: vue.name === 'P028' ? 'bti-porteur' : 'bti', etat: 'neuve', matieres: GOMMES });
 }

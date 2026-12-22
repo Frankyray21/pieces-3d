@@ -60,7 +60,7 @@ function ruban(l, e) {
 function couverture(pts, R, rc, { liens = 0, k = 1, trou = 0 } = {}) {
   const l = chemin(pts, rc, 0.0115);
   let L = 0; for (let i = 1; i < l.length; i++) L += l[i].distanceTo(l[i - 1]);
-  const o = [manchon(l, (s, a) => { const bord = Math.min(1, Math.min(s, L - s) / 0.012), w = Math.exp(-(((a - 3.6) / 0.13) ** 2)); return R - 0.0065 * (1 - bord) + 0.0036 * froisse(s, a, k) * bord + 0.005 * w * bord; }, toile(), { radial: 26 })];
+  const o = [manchon(l, (s, a) => { const bord = Math.min(1, Math.min(s, L - s) / 0.012), w = Math.exp(-(((a - 3.6) / 0.13) ** 2)); return R - 0.0065 * (1 - bord) + 0.0054 * froisse(s, a, k) * bord + 0.005 * w * bord; }, toile(), { radial: 26 })];
   for (let i = 0; i < liens; i++) { const j = Math.round((l.length - 1) * ((i + 0.6) / (liens + 0.2))), d = l[Math.min(l.length - 1, j + 1)].clone().sub(l[Math.max(0, j - 1)]).normalize(); o.push(dresse(S.lathe([[R - 0.0012, -0.0011], [R + 0.0016, 0], [R - 0.0012, 0.0011]], 'steel', { seg: 28 }), 'steel', l[j], d)); }
   if (trou) for (const [q, d] of [[l[0], l[0].clone().sub(l[1]).normalize()]].concat([[l[l.length - 1], l[l.length - 1].clone().sub(l[l.length - 2]).normalize()]]).filter((_, i) => trou === i + 1)) o.push(dresse(S.lathe([[0, 0], [0.041, 0], [0.043, 0.0012], [0, 0.0012]], 'black', { seg: 24 }), 'rubber', q, d));
   // La toile garde ses coordonnées de relief : elle reste hors de la fusion.
@@ -74,7 +74,7 @@ export function P211(api) {
   part('4', couverture([[XC, Y, -0.45], [XC, Y, -0.62]], R + 0.001, 0.05, { liens: 2, k: 1.1 }), [0.1, 0, 0]);
   // Épurateur : deux cônes cousus sur une virole.
   const l = chemin([[-0.985, Y, ZP], [-0.695, Y, ZP]], 0.05, 0.0105), f = (s) => (s < 0.066 ? 0.066 + (s / 0.066) * 0.063 : s > 0.224 ? 0.066 + ((0.29 - s) / 0.066) * 0.063 : 0.129);
-  part('5', G(manchon(l, (s, a) => f(s) + 0.0042 * froisse(s, a, 0.9), toile(), { radial: 38 }), ...[0.068, 0.222].map((s) => dresse(S.lathe([[0.1285, -0.005], [0.1325, 0], [0.1285, 0.005]], 'steel', { seg: 36 }), 'steel', [-0.985 + s, Y, ZP], [1, 0, 0]))), [0, 0.02, -0.05]);
+  part('5', G(manchon(l, (s, a) => f(s) + 0.006 * froisse(s, a, 0.9), toile(), { radial: 38 }), ...[0.068, 0.222].map((s) => dresse(S.lathe([[0.1285, -0.005], [0.1325, 0], [0.1285, 0.005]], 'steel', { seg: 36 }), 'steel', [-0.985 + s, Y, ZP], [1, 0, 0]))), [0, 0.02, -0.05]);
   part('6', couverture([[-0.655, Y, ZP], [-0.555, Y, ZP], [-0.555, 1.935, ZP]], R, 0.075, { liens: 2, k: 1.5, trou: 2 }), [0.12, 0, 0]);
   serie(api, '7', [bande([XC, Y, -0.45], [0, 0, 1], 0.065), bande([XC, Y, -0.622], [0, 0, 1], 0.065), bande([-1.0, Y, ZP], [1, 0, 0], 0.066), bande([-0.68, Y, ZP], [1, 0, 0], 0.066)], (i) => [i > 2 ? 0.06 : 0, 0.18, 0]);
   return { view: { dir: [0.8, 0.6, -1] } };
