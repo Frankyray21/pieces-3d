@@ -30,7 +30,7 @@ au bout des tubes D7 et D8 du mât, car les orifices MA du clapet portent les bo
 - Boyaux des stingers entre les deux côtés (G1/G2, D1/D2) : non prouvés, le schéma montre un tiroir par stinger.
 - Tés des cales debout, alors que le dessin les couche le long des vérins. Raccords rapides de P060 : 1/4 NPT au kit, 3/8 au schéma.
 - P054, P088 et P090 : « NO ILLUSTRATION AVAILABLE ». Trajets déduits des longueurs, des tailles et de la logique hydraulique.
-- Cloison (26 raccords, x = −1,32) et plaque des joints JIC (12, x = −2,55) : contexte supposé, affiché hors mode ensemble (`opts.cloison`).
+- Les 26 passe-cloisons sont dans les deux plaques percées du chariot (trous de `glissiere/cadre.js`) ; contexte affiché hors mode ensemble (`opts.cloison`). Répartition supposée.
 - P162 vissé sur les unions PA et PB, P160 sur les boyaux du déflecteur : places supposées.
 - Longueurs différentes du manuel : surtout P064 repère 8 (7 po au manuel, 0,8 à 1,1 m ici) et 24, P060 repère 3, P088/P090 (plus courts), 45 à 47.
 - P052 reculé de 4,5 cm ; coude 43 tourné de 22° vers le bas pour un boyau d'air 45 sans pli.
