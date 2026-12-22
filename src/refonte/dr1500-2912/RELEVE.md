@@ -28,6 +28,16 @@ Caméra de `vue-ensemble`, retrouvée par moindres carrés (appareil presque de 
 
 Les feuilles P003 à P026 restent celles du manuel ; seule la foreuse montée (P002, P001) porte les différences de l'unité.
 
+## Usure et boyaux (lu sur les photos)
+- `patine.js` : peau mince dessinée par programme sur les tôles peintes. Rouge du mât rayé dans sa longueur, arêtes à nu, éclats près des
+  bords, filets de graisse (vue-ensemble) ; treuil et frame gris-brun gras, assise gris-bleu voilée, patte rouge écaillée jusqu'au métal,
+  boue claire au bas (dessous-glissiere). La place exacte de chaque éclat est libre, pas relevée.
+- Faisceau de la tête : un seul paquet sous toile, de la tête au plancher. La coupe de la toile suit les boyaux, s'affaisse entre les
+  colliers et se déchire dans les plis. L'arc du haut est rétroprojeté ; la descente au plancher est à l'œil.
+- Tas au sol : boyaux sous toile de 6 cm et 4,5 cm, 1 po, 3/4 po, 1/2 po et câble, chacun son chemin ; boue par plaques.
+- Câble du treuil : fil d'acier de 7 mm, une courbe par portée ; seul le brin qui sort de la fente fait un large S.
+- Goulotte : demi-tours des quatre boyaux abaissés de 9 cm, juste au-dessus de la rive de la plaque. Aucune photo ne montre cet endroit.
+
 ## Place
 Groupe, waterpack et console côté −Z, placés à l'œil sur `place-de-travail` (0,5 m et 15° près). Le groupe du modèle de type
 paraît plus long que celui de la photo : cote de la base, non touchée. Couvercle du waterpack rabattu.

@@ -42,7 +42,7 @@ function boue() {
         const u = x / N, v = y / N; let b = 0; for (const [p, q, h, w, p2, q2, h2] of o) b += w * Math.sin(u * p * 6 + v * q * 6 + h + 1.3 * Math.sin(u * p2 * 6 + v * q2 * 6 + h2));
         const g = r(), d = Math.hypot((u - 0.5) * 2, (v - 0.5) * 2), joint = Math.abs(((v * TB.L / 0.25) % 1) - 0.5) > 0.47 ? 0.45 : 1;
         // Traînées de bottes et de raclette le long des planches ; plus de boue au centre.
-        const t = 0.5 * Math.sin(v * 190 + 3 * Math.sin(u * 9) + b), m = Math.min(1, Math.max(0, 1.12 - d * 1.05 + b * 0.16 + t * 0.10 + (g - 0.5) * 0.07)), k = 98 + b * 9 + (g - 0.5) * 18 + (g > 0.994 ? -34 : 0), i = 4 * (y * N + x);
+        const t = 0.5 * Math.sin(v * 190 + 3 * Math.sin(u * 9) + b), m = Math.min(1, Math.max(0, 1.12 - d * 1.05 + b * 0.12 + t * 0.14 + (g - 0.5) * 0.07)), k = 124 + b * 12 + (g - 0.5) * 18 + (g > 0.994 ? -34 : 0), i = 4 * (y * N + x);
         im.data[i] = k + 3; im.data[i + 1] = k; im.data[i + 2] = k - 6; im.data[i + 3] = 205 * m * m * (3 - 2 * m) * joint;
       }
       c.putImageData(im, 0, 0);
