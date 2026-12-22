@@ -117,11 +117,11 @@ class Gaine {
     for (const b of this.bandes) b.n.poser((u, v, o) => { const e = v === 0 || v === 1 ? b.e - 0.0022 : b.e; return Math.min(1.05, point(b.c * (L / this.long) + (2 * v - 1) * b.d, u * 2 * Math.PI, e, o) * 0.6 + 0.42); });
   }
 }
-const manche = (g) => new Gaine(0.68, [[0, 0.035, 0.045], [0.035, 0.054, 0.062], [0.09, 0.067, 0.075], [0.15, 0.069, 0.076], [0.25, 0.064, 0.069], [0.38, 0.056, 0.06], [0.5, 0.052, 0.054], [0.575, 0.053, 0.051], [0.64, 0.052, 0.05], [0.652, 0.047, 0.045], [0.656, 0.03, 0.03]],
+const manche = (g) => new Gaine(0.68, [[0, 0.035, 0.045], [0.035, 0.054, 0.062], [0.09, 0.067, 0.075], [0.15, 0.069, 0.076], [0.25, 0.064, 0.069], [0.38, 0.056, 0.06], [0.5, 0.052, 0.054], [0.575, 0.053, 0.051], [0.64, 0.052, 0.05], [0.652, 0.047, 0.045], [0.656, 0.03, 0.03], [0.672, 0.03, 0.03], [0.68, 0.001, 0.001]], // bout fermé, dans le poignet tricoté
   (l, a) => { const m = 1 - doux(0.57, 0.6, l);
     return m * (0.0045 * cloche(l, 0.53, 0.07) * bourrelet(l * 105 + Math.sin(a + g)) + 0.0052 * bourrelet(l * 34 + 2.2 * Math.sin(a + g * 2) + g) * (0.5 + 0.5 * Math.sin(a * 2 + l * 9 + g)) + 0.0025 * Math.sin(a * 3 + l * 14 + g)); },
   (l) => 1 - 0.28 * doux(0.4, 0.62, l), [0.475]);
-const jambe = (g) => new Gaine(0.96, [[0, 0.05, 0.06], [0.06, 0.08, 0.098], [0.14, 0.096, 0.11], [0.21, 0.095, 0.107], [0.3, 0.086, 0.094], [0.45, 0.076, 0.082], [0.52, 0.073, 0.08], [0.66, 0.071, 0.079], [0.82, 0.069, 0.077], [0.9, 0.074, 0.084], [0.93, 0.076, 0.087], [0.937, 0.066, 0.077], [0.94, 0.05, 0.06]],
+const jambe = (g) => new Gaine(0.96, [[0, 0.05, 0.06], [0.06, 0.08, 0.098], [0.14, 0.096, 0.11], [0.21, 0.095, 0.107], [0.3, 0.086, 0.094], [0.45, 0.076, 0.082], [0.52, 0.073, 0.08], [0.66, 0.071, 0.079], [0.82, 0.069, 0.077], [0.9, 0.074, 0.084], [0.93, 0.076, 0.087], [0.937, 0.066, 0.077], [0.94, 0.05, 0.06], [0.952, 0.046, 0.055], [0.96, 0.001, 0.001]], // bout fermé, dans la botte
   (l, a) => { const m = doux(0.05, 0.16, l) * (1 - doux(0.925, 0.938, l));
     return m * (0.0075 * cloche(l, 0.85, 0.08) * bourrelet(l * 78 + 1.1 * Math.sin(a + g)) + 0.0068 * bourrelet(l * 25 + 2.6 * Math.sin(a + g) + g) * (0.5 + 0.5 * Math.sin(a * 2 + l * 7 + g)) + 0.0034 * Math.sin(a * 3 + l * 9 + g * 3)); },
   (l) => (1 - 0.14 * cloche(l, 0.5, 0.09)) * (1 - 0.46 * doux(0.66, 0.95, l)), [0.72]);
@@ -184,13 +184,14 @@ function tete(S) {
     o.set(x, Y0 + 0.013 + (H - 0.013) * Math.sin(f) ** 0.95 + 0.0052 * nerv, z);
   });
   const oreille = (s) => { const g = S.group(S.tube([[0, 0.022, 0.006], [0.004, 0.024, 0.016], [0.007, 0.012, 0.023], [0.006, -0.006, 0.019], [0.003, -0.02, 0.008]], 0.0048, peau(), { seg: 16, radial: 8 }), nappe(14, 6, peau(), (u, v, o) => { const a = u * 2 * Math.PI, r = Math.sin(v * Math.PI); o.set(s * 0.004 * Math.cos(v * Math.PI), Math.cos(a) * r * 0.02, 0.01 + Math.sin(a) * r * 0.012); })); g.scale.x = s; return S.at(g, [s * 0.071, 0.113, 0.002]); };
+  const bord = Array.from({ length: 17 }, (_, i) => { lunette(1, yeux + (i / 8 - 1) * D, p); return [p.x, p.y, p.z]; }); // haut de la monture, ses deux bouts arrondis
   const temple = (s) => { lunette(0.62, s > 0 ? yeux + D : yeux - D, p); return S.tube([[p.x, p.y, p.z], [s * 0.0835, 0.133, -0.015], [s * 0.081, 0.13, 0.014], [s * 0.076, 0.116, 0.026]], 0.0024, 'black', { seg: 14, radial: 6 }); };
   const g = S.group(
     nappe(48, 46, peau(), (u, v, o) => visage(-0.03 + 0.22 * v, u * 2 * Math.PI, 0, o)),
     nappe(30, 14, poil(), (u, v, o) => { const a = -0.12 + u * (Math.PI + 0.24), y = 0.075 + 0.1 * v + 0.028 * (1 - v) * Math.abs(Math.cos(a)) ** 3; visage(y, a, v === 0 || u === 0 || u === 1 ? -0.002 : 0.0045, o); }, { ferme: false }),
     oreille(-1), oreille(1), casque,
     nappe(32, 8, verre(), (u, v, o) => lunette(v, yeux + (2 * u - 1) * D, o), { ferme: false }),
-    S.tube(Array.from({ length: 17 }, (_, i) => { lunette(1, yeux + (i / 8 - 1) * D, p); return [p.x, p.y, p.z]; }), 0.0027, 'black', { seg: 40, radial: 8 }), temple(-1), temple(1),
+    S.tube(bord, 0.0027, 'black', { seg: 40, radial: 8 }), S.ball(0.0027, 'black', { pos: bord[0] }), S.ball(0.0027, 'black', { pos: bord[16] }), temple(-1), temple(1),
     // Lampe à pince : boîtier, réflecteur, support rivé.
     S.box(0.03, 0.03, 0.012, 'black', { r: 0.003, pos: [0, 0.2, -0.1235] }), S.cyl(0.0215, 0.022, 'black', { axis: 'z', pos: [0, 0.203, -0.138], seg: 28 }), S.torus(0.0195, 0.0024, 'black', { axis: 'z', pos: [0, 0.203, -0.149] }), S.cyl(0.0165, 0.003, 'lamp', { axis: 'z', pos: [0, 0.203, -0.149], seg: 24 }),
   );
@@ -202,15 +203,18 @@ function tete(S) {
 function main(S, s) {
   const axe = new THREE.CatmullRomCurve3([[0, 0.082, 0.004], [0, 0.045, 0.012], [0, 0.0, 0.021], [0, -0.03, 0.014], [0, -0.041, -0.006], [0, -0.03, -0.026], [0, -0.008, -0.031]].map((p) => V(...p)), false, 'centripetal');
   const T = [[0, 0.031, 0.021], [0.25, 0.041, 0.018], [0.5, 0.044, 0.0165], [0.68, 0.043, 0.0145], [0.85, 0.041, 0.0135], [0.96, 0.038, 0.0115], [1, 0.02, 0.003]];
-  const paume = nappe(44, 28, gant(), (u, v, o) => {
-    const a = u * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), c = axe.getPoint(v), t = axe.getTangent(v), n = V(0, -t.z, t.y), w = interp(T, v, 1), e = interp(T, v, 2), k = (Math.abs(ca) ** 3 + Math.abs(sa) ** 3) ** (-1 / 3);
+  const paume = nappe(44, 29, gant(), (u, v0, o) => { // dernier rang : bout des doigts fermé
+    const v = Math.min(1, (v0 * 29) / 28), a = u * 2 * Math.PI, ca = Math.cos(a), sa = Math.sin(a), c = axe.getPoint(v), t = axe.getTangent(v), n = V(0, -t.z, t.y), w = interp(T, v, 1), e = interp(T, v, 2), k = (Math.abs(ca) ** 3 + Math.abs(sa) ** 3) ** (-1 / 3);
     const x = ca * k * w, doigt = doux(0.44, 0.6, v) * Math.min(1, Math.abs((((x / w + 1) * 2) % 1) - 0.5) * 2) ** 5 * (Math.abs(x) < w * 0.9 ? 1 : 0);
     const jointure = 0.0024 * cloche(v, 0.5, 0.05) * Math.cos(((x / w + 1) * 2 - 0.5) * 2 * Math.PI) * Math.max(0, -sa), bout = v > 0.8 ? 0.004 * Math.abs(x / w - 0.15) : 0;
-    o.set(x, 0, 0).add(c).addScaledVector(n, sa * k * (e * (1 - 0.42 * doigt) + jointure)).addScaledVector(t, -bout * 3 * doux(0.8, 1, v));
+    o.set(x, 0, 0).add(c).addScaledVector(n, v0 === 1 ? 0 : sa * k * (e * (1 - 0.42 * doigt) + jointure)).addScaledVector(t, -bout * 3 * doux(0.8, 1, v));
   });
   const pouce = new THREE.CatmullRomCurve3([[-s * 0.026, 0.05, 0.008], [-s * 0.045, 0.024, -0.004], [-s * 0.043, 0.0, -0.022], [-s * 0.024, -0.012, -0.034]].map((p) => V(...p)));
   const P = nappe(18, 18, gant(), (u, v, o) => { const a = u * 2 * Math.PI, c = pouce.getPoint(v), t = pouce.getTangent(v), x = V(0, 1, 0).addScaledVector(t, -t.y).normalize(), y = t.clone().cross(x), r = 0.0155 * (1 - 0.18 * v + 0.05 * cloche(v, 0.55, 0.1)) * Math.sqrt(Math.max(0.0001, 1 - doux(0.86, 1, v) ** 2)); o.copy(c).addScaledVector(x, Math.cos(a) * r).addScaledVector(y, Math.sin(a) * r); });
-  const poignet = nappe(40, 14, tricot(), (u, v, o) => { const a = u * 2 * Math.PI, r = 1 + 0.035 * Math.cos(a * 20), l = [[0, 0.037, 0.03], [0.1, 0.0395, 0.0325], [0.5, 0.037, 0.031], [1, 0.036, 0.031]], b = 0.0012 * bourrelet(v * 14); o.set(Math.cos(a) * (interp(l, v, 1) + b) * r, 0.062 + 0.062 * v, 0.006 + Math.sin(a) * (interp(l, v, 2) + b) * r); });
+  const poignet = nappe(40, 16, tricot(), (u, v0, o) => { // les deux premiers rangs ferment le bout, jusque dans le gant
+    const v = Math.max(0, v0 * 16 - 2) / 14, a = u * 2 * Math.PI, r = v0 ? 1 + 0.035 * Math.cos(a * 20) : 0.5, l = [[0, 0.037, 0.03], [0.1, 0.0395, 0.0325], [0.5, 0.037, 0.031], [1, 0.036, 0.031]], b = 0.0012 * bourrelet(v * 14);
+    o.set(Math.cos(a) * (interp(l, v, 1) + b) * r, 0.062 + 0.062 * v, 0.006 + Math.sin(a) * (interp(l, v, 2) + b) * r);
+  });
   const prise = S.group(paume, P);
   prise.userData.gant = true;
   return S.group(S.at(S.group(prise, poignet), [0, -0.012, 0]));
@@ -224,7 +228,10 @@ function botte(S) {
     const embout = 0.0022 * doux(-0.128, -0.134, z), pl = 0.0018 * bourrelet(z * 190) * cloche(z, -0.09, 0.03) * Math.max(0, sa);
     o.set(Math.sign(ca) * Math.abs(ca) ** 0.8 * (w + embout), y0 + (h - y0) * (0.5 + 0.5 * Math.sign(sa) * Math.abs(sa) ** (sa > 0 ? 0.9 : 0.35)) * (v === 0 ? 0.5 : 1) + pl + embout * Math.max(0, sa), z);
   });
-  const tige = nappe(28, 12, cuir(), (u, v, o) => { const a = u * 2 * Math.PI, y = 0.095 + 0.11 * v, l = [[0.095, 0.04, 0.062, 0.022], [0.14, 0.044, 0.056, 0.022], [0.205, 0.052, 0.062, 0.016]], p = 0.0016 * bourrelet(y * 120 + Math.sin(a)); o.set(Math.cos(a) * (interp(l, y, 1) + p), y, interp(l, y, 3) + Math.sin(a) * (interp(l, y, 2) + p)); });
+  const tige = nappe(28, 15, cuir(), (u, v, o) => { // col ouvert, bord et paroi du dedans : il dépasse derrière le pantalon quand la jambe plie
+    const a = u * 2 * Math.PI, j = Math.round(v * 15), y = j < 13 ? 0.095 + (0.11 * j) / 12 : [0.205, 0.165, 0.12][j - 13], l = [[0.095, 0.04, 0.062, 0.022], [0.14, 0.044, 0.056, 0.022], [0.205, 0.052, 0.062, 0.016]];
+    const p = 0.0016 * bourrelet(y * 120 + Math.sin(a)) - (j < 13 ? 0 : 0.0035); o.set(Math.cos(a) * (interp(l, y, 1) + p), y, interp(l, y, 3) + Math.sin(a) * (interp(l, y, 2) + p));
+  });
   const contour = (y0, y1, e, z0, z1) => nappe(42, 5, semelle(), (u, v, o) => { // galette suivant le contour du pied
     const a = u * 2 * Math.PI, z = z0 + (z1 - z0) * (0.5 - 0.5 * Math.cos(a)), j = Math.round(v * 5), w = (demi(Math.min(0.086, Math.max(-0.198, z))) + e) * Math.min(1, Math.abs(Math.sin(a)) ** 0.35);
     const [k, y] = [[0, y0], [0.97, y0], [1, y0 + 0.002], [1, y1 - 0.0015], [0.97, y1], [0, y1]][j]; o.set(Math.sign(Math.sin(a)) * w * k, y, (z0 + z1) / 2 + (z - (z0 + z1) / 2) * (k ? k : 0));

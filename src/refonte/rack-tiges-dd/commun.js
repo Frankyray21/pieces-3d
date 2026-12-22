@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { mat, withFinish } from '../../viewer/materials.js';
-import { creaseNormals } from '../../viewer/shapes.js';
+import { creaseNormals, facesPlanes } from '../../viewer/shapes.js';
 import { outil } from '../../models/patine-outils.js';
 
 // ------------------------------------------------------------------ matières
@@ -72,7 +72,7 @@ export function tire(pts, e, m, { trous = [], b = 0.001, plan = 'xy', n = 2 } = 
   if (THREE.ShapeUtils.isClockWise(c0)) c0.reverse(); // contour horaire : ExtrudeGeometry laisserait la paroi des trous à l'envers
   const s = new THREE.Shape(c0);
   for (const t of trous) { if (Array.isArray(t[0])) s.holes.push(new THREE.Path(V(t))); else { const c = new THREE.Path(); c.absarc(t[0], t[1], t[2], 0, Math.PI * 2, true); s.holes.push(c); } }
-  const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-5, e - 2 * b), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: n, curveSegments: 10 }).translate(0, 0, -(e - 2 * b) / 2);
+  const g = facesPlanes(new THREE.ExtrudeGeometry(s, { depth: Math.max(1e-5, e - 2 * b), bevelEnabled: b > 0, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: n, curveSegments: 10 })).translate(0, 0, -(e - 2 * b) / 2);
   if (plan === 'zy') g.rotateY(-Math.PI / 2);
   return new THREE.Mesh(creaseNormals(g, 0.6), mat(m));
 }
