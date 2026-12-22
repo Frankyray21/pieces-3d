@@ -6,7 +6,7 @@
       "manufacturer": "Divers (matériel de chantier minier)",
       "category": "Services de la place de travail (simulateur SST)",
       "thumbnail": "equipment/air-eau-electricite/thumbnail.webp",
-      "status": "3D d'après les photos de places de travail du client, sans plan : boyaux d'air de 2 po basse et haute pression, boyau tressé inox 800 °F, boyau d'eau de 1 po, raccords à joint sphérique (tiges, écrous à oreilles « stem nut », embouts mâles), whip checks ; câble 600 V sur crochets au mur, boîte de défaut à la terre, console électrique 600 V de la photo (porte vitrée, CB1, DANGER 600 VOLTS, transformateur), arrêt d'urgence, crochets de plastique ; trépieds, bidons et banderole DANGER ; rendu usé et sale (textures de boue, coulures, éclats) ; export GLB pour Unreal Engine"
+      "status": "3D d'après les photos de places de travail du client, sans plan : boyaux d'air de 2 po basse et haute pression, boyau tressé inox 800 °F, boyau d'eau de 1 po, raccords à joint sphérique (tiges, écrous à oreilles « stem nut », embouts mâles), whip checks ; câble 600 V sur crochets au mur, boîte de défaut à la terre, console électrique 600 V de la photo (porte vitrée, CB1, DANGER 600 VOLTS, transformateur), arrêt d'urgence, crochets de plastique ; trépieds, bidons et banderole DANGER ; paroi grillagée de la photo en décor ; un peu sale (boue, coulures) ; export GLB pour Unreal Engine"
     },
     {
       "id": "compresseur-r55",
@@ -38,7 +38,7 @@
       "manufacturer": "TIME Limited",
       "category": "Blocs repères de métrage (boîte à carottes)",
       "thumbnail": "equipment/blocs-de-bois/thumbnail.webp",
-      "status": "3D d'après la page du produit de TIME Limited : blocs de bois de 2 × 3/4 × 3/4 po (cotes publiées) sur lesquels on écrit le métrage dans la boîte à carottes ; les sept blocs de la photo, debout, bois résineux clair scié, cernes propres à chaque bloc ; sac non modélisé"
+      "status": "3D d'après la page du produit de TIME Limited : blocs de bois de 2 × 3/4 × 3/4 po (cotes publiées) sur lesquels on écrit le métrage dans la boîte à carottes ; les dix blocs de la photo, quatre debout et six couchés sur deux rangs, bois résineux clair scié, cernes propres à chaque bloc ; sac non modélisé"
     },
     {
       "id": "boite-lunch-mineur",
@@ -46,7 +46,7 @@
       "manufacturer": "Canada Tuff (logo sur la photo)",
       "category": "Effets personnels du mineur",
       "thumbnail": "equipment/boite-lunch-mineur/thumbnail.webp",
-      "status": "3D d'après une photo du client avec les cotes hors tout (12 × 4 1/2 × 7 1/4 po), sans plan : caisson et couvercle à pans en tôle galvanisée, poignée chromée et ses deux pattes, deux fermoirs à levier et leurs gâches, deux rivets ; hauteurs, poignée et fermoirs relevés sur la photo, dessus plat du couvercle et charnière du dos supposés"
+      "status": "3D d'après une photo du client avec les cotes hors tout (12 × 4 1/2 × 7 1/4 po), sans plan : caisson et couvercle à pans en tôle galvanisée, poignée nickelée et ses deux pattes, deux fermoirs à levier et leurs gâches, deux rivets ; hauteurs, poignée et fermoirs relevés sur la photo, dessus plat du couvercle et charnière du dos supposés"
     },
     {
       "id": "bosch-gll50-20",
@@ -555,7 +555,7 @@
       "manufacturer": "Foresco (pour Machines Roger)",
       "category": "Table d'atelier en aluminium",
       "thumbnail": "equipment/table-a-core/thumbnail.webp",
-      "status": "3D tirée de la CAO SolidWorks du fabricant (8 pièces, facettes exactes), montée et rendue dans Blender ; plan d'assemblage et développé de la jupe"
+      "status": "3D refaite aux cotes de la CAO SolidWorks du fabricant (8 pièces) : tôles d'aluminium pliées, cordons de soudure supposés, contreplaqué ; plan d'assemblage et développé de la jupe"
     },
     {
       "id": "train-forage-ith",
