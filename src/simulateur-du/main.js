@@ -35,7 +35,7 @@ import { creerMarche } from './marche.js';
 import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
-import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, pointsADefaut, PANNES, creerPartie } from './scenarios.js';
+import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, tirerDefauts, PANNES, creerPartie } from './scenarios.js';
 import { creerDefauts, detacherEcrous, A_VOIR, VERDICT } from './inspection-defauts.js';
 import { creerZone, tirerCote, repondreZone, COTES, FICHES_ZONE, REPONSES_ZONE, PLACES_ZONE, MESSAGES_ZONE } from './inspection-zone.js';
 import { nouvellePanne, intervenir, tenirVerrou, BOUTONS, MESSAGES } from './intervention.js';
@@ -513,10 +513,7 @@ async function demarrer() {
     if (depart === 'forage-en-cours') Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
     eris.s.couche.drill = null;
     ctx.e = train.etat();
-    if (def?.inspection) {
-      const ids = pointsADefaut(def).map((p) => p.id).sort(() => Math.random() - 0.5), [n0, n1] = def.defauts || [2, 3];
-      ctx.insp.defauts = new Set(ids.slice(0, n0 + Math.floor(Math.random() * (n1 - n0 + 1))));
-    }
+    if (def?.inspection) ctx.insp.defauts = tirerDefauts(def);
     defauts.poser(ctx.insp.defauts);
     eris.s.message = null;
     poserAccessoires();

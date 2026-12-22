@@ -32,7 +32,7 @@ const { creerTrain, TIGE, MARTEAU } = await import('../src/simulateur-du/train.j
 const { creerPilote } = await import('../src/simulateur-du/pilote.js');
 const { creerGuide } = await import('../src/simulateur-du/guide.js');
 const { construitGalerie } = await import('../src/simulateur-du/decor/galerie.js');
-const { SCENARIOS, PANNES, creerPartie, pointsADefaut } = await import('../src/simulateur-du/scenarios.js');
+const { SCENARIOS, PANNES, creerPartie, pointsDe, pointsADefaut, tirerDefauts } = await import('../src/simulateur-du/scenarios.js');
 const { creerDefauts, detacherEcrous, A_VOIR, SANS_ECROU } = await import('../src/simulateur-du/inspection-defauts.js');
 const { creerZone, repondreZone } = await import('../src/simulateur-du/inspection-zone.js');
 const { nouvellePanne, intervenir, tenirVerrou } = await import('../src/simulateur-du/intervention.js');
@@ -128,7 +128,7 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
     ecartLateral: () => { if (cibleZ.v === null) cibleZ.v = axe().z + 0.15; return cibleZ.v - axe().z; },
     sol: () => groundClearance(rig, 'ext'),
     contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
-    klaxon: false, klaxonDepuisArret: false, eauMine: true, zoneLibre: 0, zone: creerZone(cote), insp: {}, panne: nouvellePanne(), intrusion: {},
+    klaxon: false, klaxonDepuisArret: false, eauMine: def.console !== 'eteint', zoneLibre: 0, zone: creerZone(cote), insp: { faits: 0, rendu: false, decisions: {}, defauts: def.inspection ? tirerDefauts(def) : new Set() }, panne: nouvellePanne(), intrusion: {},
   };
   if (def.depart === 'forage-en-cours') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
   const partie = creerPartie(def, ctx);
@@ -161,6 +161,18 @@ function lancer(id, { cote = null, alarme = 17 } = {}) {
   return { def, eris, s, train, pilote, ctx, partie, guide, monde, rig };
 }
 
+/** Gestes hors de la console, à la place de la page (main.js) : fiches des listes de contrôle, liste rendue, vanne d'eau. */
+function fiche({ def, ctx, partie }, g) {
+  const I = ctx.insp, dire = (id) => { I.decisions[id] = I.defauts.has(id) ? 'ko' : 'ok'; I.faits = Object.keys(I.decisions).length; };
+  if (g.k === 'insp') dire(pointsDe(def).find((p) => !I.decisions[p.id]).id);
+  else if (g.sel === '#m-vanne') ctx.eauMine = true;
+  else if (g.sel === '#insp-rendre') {
+    for (const p of pointsDe(def)) if (I.defauts.has(p.id) !== (I.decisions[p.id] === 'ko')) partie.evenement({ type: I.defauts.has(p.id) ? 'insp-manque' : 'insp-faux', id: p.id, critique: I.defauts.has(p.id) && !!p.critique });
+    I.rendu = true;
+  } else return false;
+  return true;
+}
+
 /**
  * Suit la bulle jusqu'à la fin. incident(B) : appelé à chaque pas ; rend true quand sa fausse manœuvre est faite.
  * Résultat : 'fini', ou la raison du blocage (aucun geste demandé, ou le même geste sans effet).
@@ -188,9 +200,9 @@ function suivre(B, { max = 1500, incident = null } = {}) {
       if (rien > 20) return `étape ${etape + 1} : la bulle ne demande plus rien`;
       if (g) {
         const coup = Math.abs(tG % 0.85) < DT / 2; // un appui, redonné s'il est resté sans effet
-        switch (g.k) {
+        if (!fiche(B, g)) switch (g.k) {
           case 'power': if (coup) eris.power(); break;
-          case 'estop': if (coup && !g.attendre && (!g.on || ctx.intrusion.declenchee)) eris.estop(g.on); break;
+          case 'estop': if (coup && !g.attendre && (!g.on || !B.def.intrusion || ctx.intrusion.declenchee)) eris.estop(g.on); break;
           case 'mode': if (coup) { if (!s.modeKey) eris.modeKey(true); eris.stick('L', g.dir, 0); eris.stick('L', 0, 0); } break;
           case 'modeOff': eris.modeKey(false); break;
           case 'btn': if (coup) { if (g.id === 'tram-enable') eris.tramEnable(g.on !== false); else eris.bouton(g.side, g.id); } break;
@@ -217,7 +229,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
 
 const a = (k) => (B) => B.partie.etape === k - 1; // à l'étape k (numérotée comme à l'écran)
 const cas = [
-  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
+  ...['inspection', 'demarrer', 'deplacer', 'preparer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'blocage', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
 ];
 
 // ---------------------------------------------------------------- fausses manœuvres
@@ -473,8 +485,8 @@ if (SEUL ? SEUL === 'personne' : PART === 2 && !T_SEULE) {
 }
 
 // ---------------------------------------------------------------- défauts de l'inspection (p. 155 à 158)
-// De la vue de chaque point qui peut être en défaut, l'endroit à regarder se voit : rien de la machine ne le cache. Ce
-// qui montre le défaut touche la machine (ou le sol) : rien ne flotte devant elle.
+// Tous les points peuvent être en défaut. De la vue de chaque point dont le défaut se voit (voir), l'endroit à regarder se
+// voit : rien de la machine ne le cache. Ce qui montre le défaut touche la machine (ou le sol) : rien ne flotte devant elle.
 if (SEUL ? SEUL === 'defauts' : PART === 3 && !T_SEULE) {
   const { model, rig, scene } = machine311();
   lancer('inspection');
@@ -487,7 +499,9 @@ if (SEUL ? SEUL === 'defauts' : PART === 3 && !T_SEULE) {
   for (const o of model.root.userData.parts) if (['3', '4', '5'].includes(o.userData.partRef)) o.traverse((x) => siens.add(x));
   model.root.updateMatrixWorld(true);
   model.root.traverse((o) => { if (o.isMesh && o.visible && !siens.has(o)) pieces.push(o); });
-  for (const p of pointsADefaut(SCENARIOS.find((x) => x.id === 'inspection'))) {
+  const tous = pointsADefaut(SCENARIOS.find((x) => x.id === 'inspection'));
+  if (tous.length !== 11) { echecs++; console.log(`✕ inspection : ${tous.length} points peuvent être en défaut, 11 attendus`); }
+  for (const p of tous.filter((x) => x.voir)) {
     const cam = model.root.localToWorld(new THREE.Vector3(...p.vue)), caches = [];
     for (const v of A_VOIR[p.id]) {
       const d = model.root.localToWorld(v.clone()).sub(cam), L = d.length();

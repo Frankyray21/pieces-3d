@@ -16,7 +16,8 @@ const PI_M = 0.3048;
 
 // Inspection avant démarrage (manuel 4.1.2, p. 155 à 158) : points à voir et défauts possibles. voir : le défaut se
 // voit sur la machine (inspection-defauts.js) ; la fiche dit quoi regarder et ne nomme le défaut qu'après la réponse.
-// Seuls ces points sont tirés en défaut ; les autres donnent le résultat d'un essai, conforme.
+// Les autres points rapportent ce qu'un essai a donné, sans le juger (« la pompe tourne encore ») : rien que la machine à
+// l'écran contredirait (pièce dite absente, usée ou mouillée alors qu'on la voit en place et propre).
 export const POINTS_INSPECTION = [
   { id: 'huile', ou: [0.12, 0.6, -0.55], vue: [0.75, 1.4, -2.3], page: 157,
     t: { fr: 'Réservoir d’huile hydraulique', en: 'Hydraulic oil tank' },
@@ -30,8 +31,8 @@ export const POINTS_INSPECTION = [
     ko: { fr: 'Deux écrous manquent à la roue avant droite.', en: 'Two nuts are missing on the right front wheel.' } },
   { id: 'moteur', ou: [-1.9, 1.6, 1.0], vue: [-1.2, 1.8, 2.5], page: 158,
     t: { fr: 'Moteur diesel : huile, liquide de refroidissement, courroies', en: 'Diesel engine: oil, coolant, belts' },
-    ok: { fr: 'Jauge d’huile au bon niveau, liquide de refroidissement visible au hublot, courroies sans effilochage.', en: 'Oil dipstick at the right level, coolant visible in the sight glass, belts not frayed.' },
-    ko: { fr: 'Courroie du moteur effilochée et entaillée ; traces de liquide de refroidissement sous le radiateur.', en: 'Engine belt frayed and cut; coolant traces under the radiator.' } },
+    ok: { fr: 'Sous le capot : jauge d’huile au bon niveau, liquide de refroidissement visible au hublot. Courroie : les bords sont nets.', en: 'Under the hood: oil dipstick at the right level, coolant visible in the sight glass. Belt: the edges are clean.' },
+    ko: { fr: 'Sous le capot : jauge d’huile au bon niveau, liquide de refroidissement visible au hublot. Courroie : des fils dépassent sur un bord.', en: 'Under the hood: oil dipstick at the right level, coolant visible in the sight glass. Belt: threads stick out along one edge.' } },
   // critique : conducteur de 600 V à nu
   { id: 'cable', ou: [-3.08, 1.65, 0.18], vue: [-3.14, 2.06, 0.78], page: 156, critique: true,
     t: { fr: 'Enrouleur et câble traînant 600 V', en: 'Cable reel and 600 V trailing cable' },
@@ -48,35 +49,37 @@ export const POINTS_INSPECTION = [
   // p. 44-46), vu de devant la cabine ; repère posé 18 cm au-dessus du bouton pour ne pas le cacher
   { id: 'arrets', ou: [-0.15, 1.50, 0.9], vue: [1.4, 1.7, 2.0], page: 156, critique: true,
     t: { fr: 'Arrêts d’urgence et mise à la terre 600 V', en: 'Emergency stops and 600 V ground check' },
-    ok: { fr: 'Chaque arrêt d’urgence coupe la machine au test ; le contrôle de mise à la terre passe.', en: 'Each emergency stop shuts the rig down when tested; the ground check passes.' },
-    ko: { fr: 'L’arrêt d’urgence avant gauche ne coupe pas la pompe au test.', en: 'The front left emergency stop does not stop the pump when tested.' } },
-  // critique : garde-fou manquant (p. 39, § 2.5.1 : utilisation sans garde-fou dangereuse, à vérifier avant chaque utilisation)
+    ok: { fr: 'Arrêts d’urgence enfoncés un par un : la pompe s’arrête chaque fois. Contrôle de mise à la terre de 600 V : réussi.', en: 'Emergency stops pressed one by one: the pump stops every time. 600 V ground check: passed.' },
+    ko: { fr: 'Arrêts d’urgence enfoncés un par un : avec celui de la cabine, la pompe tourne encore. Contrôle de mise à la terre de 600 V : réussi.', en: 'Emergency stops pressed one by one: with the one on the cab, the pump keeps running. 600 V ground check: passed.' } },
+  // critique : garde-fou mal fixé (p. 39, § 2.5.1 : garde-fous en bon état et correctement en place avant chaque utilisation)
   { id: 'avance', part: ['8'], vue: [6.4, 2.4, 2.2], page: 156, critique: true,
     t: { fr: 'Avance, carrousel et tête de rotation', en: 'Feed, carousel and rotation head' },
-    ok: { fr: 'Aucune fixation desserrée, mâchoires du guide-mèche peu usées, pas de fuite à la tête, caches en place.', en: 'No loose fasteners, centralizer jaws lightly worn, no leak at the head, guards in place.' },
-    ko: { fr: 'Fuite d’huile à l’entraînement supérieur ; un cache de protection du joint manque.', en: 'Oil leak at the top drive; a joint guard is missing.' } },
-  // critique : l'anti-fouettement est un des dispositifs de protection de la p. 40
-  { id: 'air-eau', ou: [-0.2, 0.9, -1.0], vue: [-0.5, 1.4, -2.4], page: 170, critique: true,
+    ok: { fr: 'Mâchoires du guide-mèche peu usées, pas de fuite à la tête. Caches de protection du joint secoués à la main : ils tiennent.', en: 'Centralizer jaws lightly worn, no leak at the head. Joint guards shaken by hand: they hold.' },
+    ko: { fr: 'Mâchoires du guide-mèche peu usées, pas de fuite à la tête. Caches de protection du joint secoués à la main : l’un d’eux bouge.', en: 'Centralizer jaws lightly worn, no leak at the head. Joint guards shaken by hand: one of them moves.' } },
+  // critique : l'anti-fouettement est un des dispositifs de protection de la p. 40 ; mal fixé, le flexible peut se
+  // désaccoupler et fouetter (p. 154)
+  { id: 'air-eau', ou: [-0.2, 0.9, -1.0], vue: [-0.5, 1.4, -2.4], page: 154, critique: true,
     t: { fr: 'Raccords d’air et d’eau, anti-fouettement', en: 'Air and water connections, whip checks' },
-    ok: { fr: 'Raccords serrés, dispositifs anti-fouettement en place sur le flexible d’air.', en: 'Fittings tight, whip checks in place on the air hose.' },
-    ko: { fr: 'Le dispositif anti-fouettement manque sur le flexible d’air de la mine.', en: 'The whip check is missing on the mine air hose.' } },
+    ok: { fr: 'Raccords serrés. Dispositif anti-fouettement du flexible d’air tiré à la main : il tient.', en: 'Fittings tight. Whip check on the air hose pulled by hand: it holds.' },
+    ko: { fr: 'Raccords serrés. Dispositif anti-fouettement du flexible d’air tiré à la main : il se détache.', en: 'Fittings tight. Whip check on the air hose pulled by hand: it comes off.' } },
   // câble de sécurité de l'avance (P102, repère 19 ; p. 41 : à tester avant chaque opération de forage) ; repère au
-  // centre de l'ensemble (asm : assemblyId du modèle), dispositif de sécurité (p. 40) : critique
+  // centre de l'ensemble (asm : assemblyId du modèle), dispositif de sécurité (p. 40) : critique ; indicateur vert armé,
+  // jaune une fois le câble tiré (p. 43)
   { id: 'cable-avance', asm: 'P102', vue: [2.6, 2.9, 2.4], page: 41, critique: true,
     t: { fr: 'Câble de sécurité de l’avance', en: 'Feed safety cable' },
-    ok: { fr: 'Câble tiré : l’interrupteur se déclenche et coupe la rotation et l’avance ; réarmé, l’indicateur redevient vert.', en: 'Cable pulled: the switch trips and stops rotation and feed; re-armed, the indicator turns green again.' },
-    ko: { fr: 'Câble tiré : l’interrupteur ne se déclenche pas ; la rotation et l’avance ne s’arrêtent pas.', en: 'Cable pulled: the switch does not trip; rotation and feed do not stop.' } },
+    ok: { fr: 'Câble tiré : l’indicateur passe au jaune, la rotation et l’avance s’arrêtent. Réarmé : il redevient vert.', en: 'Cable pulled: the indicator turns yellow, rotation and feed stop. Re-armed: it turns green again.' },
+    ko: { fr: 'Câble tiré : l’indicateur reste vert, la rotation et l’avance continuent.', en: 'Cable pulled: the indicator stays green, rotation and feed keep going.' } },
   // siège de l'opérateur (P290) et sa ceinture de sécurité (p. 156 : poste de conduite, inspecter la ceinture)
   { id: 'ceinture', asm: 'P290', vue: [0.5, 2.0, 2.3], page: 156,
     t: { fr: 'Siège de l’opérateur et ceinture de sécurité', en: 'Operator seat and seat belt' },
-    ok: { fr: 'Sangle de la ceinture en bon état, la boucle se verrouille et se déverrouille.', en: 'Belt strap in good condition, the buckle latches and releases.' },
-    ko: { fr: 'Sangle de la ceinture effilochée ; la boucle ne se verrouille pas.', en: 'Belt strap frayed; the buckle does not latch.' } },
+    ok: { fr: 'Sangle en bon état. Boucle enclenchée, puis tirée : elle tient.', en: 'Strap in good condition. Buckle latched, then pulled: it holds.' },
+    ko: { fr: 'Sangle en bon état. Boucle enclenchée, puis tirée : elle s’ouvre.', en: 'Strap in good condition. Buckle latched, then pulled: it opens.' } },
   // critique : un test de freinage échoué, le porteur ne s'utilise pas (p. 165). La conduite depuis la cabine n'est pas
   // simulée : la fiche rapporte les essais (p. 156 et 164 ; étiquette de la p. 165) et la règle (regle). Repère sur le pupitre
   { id: 'freins', ou: [-0.26, 1.68, 0.12], vue: [-0.5, 2.0, -1.7], page: 165, critique: true,
     t: { fr: 'Freins, direction, alarme de recul', en: 'Brakes, steering, backup alarm' },
-    ok: { fr: 'Tests des trois freins (service, stationnement, urgence), moteur à 1 800 tr/min : la foreuse n’a pas bougé. La direction répond, l’alarme de recul sonne.', en: 'Tests of the three brakes (service, parking, emergency), engine at 1,800 rpm: the rig did not move. The steering responds, the backup alarm sounds.' },
-    ko: { fr: 'Test du frein de stationnement, moteur à 1 800 tr/min : la foreuse avance. La direction répond, l’alarme de recul sonne.', en: 'Parking brake test, engine at 1,800 rpm: the rig moves forward. The steering responds, the backup alarm sounds.' },
+    ok: { fr: 'Tests de freinage (service, stationnement, urgence), moteur à 1 800 tr/min : la foreuse n’a pas bougé. La direction répond, l’alarme de recul sonne.', en: 'Brake tests (service, parking, emergency), engine at 1,800 rpm: the rig did not move. The steering responds, the backup alarm sounds.' },
+    ko: { fr: 'Tests de freinage (service, stationnement, urgence), moteur à 1 800 tr/min : au frein de stationnement, la foreuse a avancé. La direction répond, l’alarme de recul sonne.', en: 'Brake tests (service, parking, emergency), engine at 1,800 rpm: on the parking brake, the rig moved forward. The steering responds, the backup alarm sounds.' },
     regle: { fr: 'Si un test de freinage échoue : ne pas rouler, prévenir la maintenance.', en: 'If a brake test fails: do not tram, inform maintenance.' } },
 ];
 
@@ -112,8 +115,15 @@ export const POINTS_PREPARATION = [
 /** Points d'une liste de contrôle : ceux du scénario (points), sinon l'inspection avant démarrage. */
 export const pointsDe = (def) => def?.points || POINTS_INSPECTION;
 export const TOUS_POINTS = [...POINTS_INSPECTION, ...POINTS_PREPARATION];
-/** Points qui peuvent être en défaut : ceux dont le défaut se voit sur la machine, s'il y en a dans la liste. */
-export const pointsADefaut = (def) => { const l = pointsDe(def), vus = l.filter((p) => p.voir); return vus.length ? vus : l; };
+/** Points qui peuvent être en défaut : tous ceux de la liste. */
+export const pointsADefaut = (def) => pointsDe(def);
+/** Défauts d'une partie, tirés au hasard : de n0 à n1 points (def.defauts ; 2 ou 3 sans rien). L'un d'eux au moins se voit
+ *  sur la machine, s'il y en a dans la liste : l'inspection se fait d'abord avec les yeux. */
+export function tirerDefauts(def, alea = Math.random) {
+  const melange = (l) => l.map((p) => [alea(), p.id]).sort((a, b) => a[0] - b[0]).map(([, id]) => id);
+  const l = pointsADefaut(def), [n0, n1] = def.defauts || [2, 3], n = n0 + Math.floor(alea() * (n1 - n0 + 1));
+  return new Set([...melange(l.filter((p) => p.voir)).slice(0, 1), ...melange(l)].filter((id, i, t) => t.indexOf(id) === i).slice(0, n));
+}
 
 // Alarmes tirées au hasard pour le scénario des pannes (numéro, cause à reconnaître, leurres, correctif, ce qui
 // s'arrête et qu'il faut redémarrer). Les leurres sont, si possible, des causes d'alarmes du manuel qui ont le même
@@ -301,8 +311,8 @@ export const SCENARIOS = [
   {
     id: 'inspection', page: 155, icone: '🔍',
     titre: e('Inspection avant démarrage', 'Pre-start inspection'),
-    desc: e('Faire le tour de la foreuse et inspecter les points principaux de la liste de pré-démarrage (p. 155-158). Chaque point est conforme ou en défaut : bien regarder la machine pour trouver les défauts.',
-      'Walk around the rig and inspect the main points of the pre-start checklist (p. 155-158). Each point is either OK or defective: look carefully at the rig to find the defects.'),
+    desc: e('Faire le tour de la foreuse et inspecter les points principaux de la liste de pré-démarrage (p. 155-158). Chaque point est conforme ou en défaut : bien regarder la machine et bien lire le résultat des essais.',
+      'Walk around the rig and inspect the main points of the pre-start checklist (p. 155-158). Each point is either OK or defective: look carefully at the rig and read the test results.'),
     depart: 'transport', console: 'eteint', inspection: true,
     etapes: [
       { t: e('Inspecter les points principaux de la liste de pré-démarrage (cliquer les repères sur la machine)', 'Inspect the main points of the pre-start checklist (click the markers on the rig)'), ok: (c) => c.insp.faits >= POINTS_INSPECTION.length, page: 155 },

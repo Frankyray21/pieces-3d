@@ -25,7 +25,7 @@ globalThis.localStorage = memoire();
 globalThis.document = { documentElement: {} };
 
 const R = new URL('../', import.meta.url);
-const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, TOUS_POINTS, pointsADefaut, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
+const { SCENARIOS, IDS, creerPartie, POINTS_INSPECTION, TOUS_POINTS, pointsADefaut, tirerDefauts, PANNES } = await import(new URL('src/simulateur-du/scenarios.js', R));
 const { A_VOIR } = await import(new URL('src/simulateur-du/inspection-defauts.js', R));
 const Travail = await import(new URL('src/simulateur-du/intervention.js', R));
 const progres = await import(new URL('src/simulateur-du/progres.js', R));
@@ -62,11 +62,19 @@ const bilingue = (x) => !!x && typeof x === 'object' && typeof x.fr === 'string'
   }
   verifier(new Set(TOUS_POINTS.map((p) => p.id)).size === TOUS_POINTS.length, 'points des listes de contrôle : un nom par point (bilan.js les cherche par nom)');
   for (const p of TOUS_POINTS) verifier(bilingue(p.t) && bilingue(p.ok) && bilingue(p.ko) && (p.ou || p.part || p.asm) && p.vue && Number.isFinite(p.page), `point de contrôle ${p.id} : textes FR/EN, position, vue et page`);
-  // inspection avant démarrage : un défaut tiré se voit sur la machine ; la fiche dit quoi regarder, sans le nommer, et
-  // les cinq autres points ne sont jamais tirés en défaut
-  const insp = SCENARIOS.find((x) => x.id === 'inspection'), aDefaut = pointsADefaut(insp);
-  verifier(aDefaut.length >= 3 && aDefaut.every((p) => p.voir) && aDefaut.some((p) => p.critique), `inspection : au moins trois défauts visibles sur la machine, dont un critique (${aDefaut.map((p) => p.id).join(', ')})`);
-  for (const p of aDefaut) {
+  // inspection avant démarrage : tous les points peuvent être en défaut. Un défaut visible sur la machine (voir) : la fiche
+  // dit quoi regarder, sans le nommer ; les autres rapportent un essai, sans le juger et sans dire absent ce qu'on voit
+  const insp = SCENARIOS.find((x) => x.id === 'inspection'), aDefaut = pointsADefaut(insp), vus = aDefaut.filter((p) => p.voir), essais = aDefaut.filter((p) => !p.voir);
+  verifier(aDefaut.length === POINTS_INSPECTION.length && aDefaut.length === 11 && vus.length >= 3 && vus.some((p) => p.critique), `inspection : les onze points peuvent être en défaut, dont au moins trois visibles sur la machine (${aDefaut.length} ; visibles : ${vus.map((p) => p.id).join(', ')})`);
+  for (const p of essais) verifier(!A_VOIR[p.id] && ['fr', 'en'].every((l) => p.ok[l] !== p.ko[l] && !/défaut|défectu|conforme|dangereu|manqu|absent|fuite d|flaque|trace|defect|danger|missing|absent|puddle|trace|faulty|unsafe/i.test(p.ko[l])), `point ${p.id} : résultat d'un essai, pas jugé, que la machine à l'écran ne contredit pas (« ${p.ko.fr} »)`);
+  // tirage : de 2 à 3 défauts (1 à 2 au poste), un visible au moins, et chaque point finit par sortir
+  for (const [id, n0, n1] of [['inspection', 2, 3], ['preparer', 1, 2]]) {
+    const def = SCENARIOS.find((x) => x.id === id), sortis = new Set(), n = new Set();
+    let sansVoir = 0;
+    for (let k = 0; k < 3000; k++) { const D = tirerDefauts(def); n.add(D.size); D.forEach((x) => sortis.add(x)); if (id === 'inspection' && !vus.some((p) => D.has(p.id))) sansVoir++; }
+    verifier([...n].sort().join() === `${n0},${n1}` && !sansVoir && sortis.size === pointsADefaut(def).length, `${id} : tirage des défauts (nombre ${[...n].join(' ou ')}, ${sortis.size} points sortis sur ${pointsADefaut(def).length}, ${sansVoir} sans défaut visible)`);
+  }
+  for (const p of vus) {
     verifier(bilingue(p.voir) && ['fr', 'en'].every((l) => p.voir[l] !== p.ok[l] && p.voir[l] !== p.ko[l]) && !/défaut|fuite|flaque|manqu|ouvert|cuivre|rouge|vert\b/i.test(p.voir.fr) && !/defect|leak|puddle|missing|open|copper|\bred\b|green/i.test(p.voir.en), `point ${p.id} : la fiche dit quoi regarder, sans nommer ce qu'on y voit`);
     verifier(A_VOIR[p.id]?.length, `point ${p.id} : endroit à voir (inspection-defauts.js)`);
   }
