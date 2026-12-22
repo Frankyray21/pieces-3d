@@ -40,6 +40,7 @@ const LEVEE_FONDU = 0.004, REPRISE_FONDU = 0.012, BANDE_MIN = 0.004;
 // Trait de contour de la souche sur la face coupée (encre) : largeur (m, vers l'intérieur de la face ; ≈ 3 à 4 px dans la
 // vue de François), écart devant le plan de coupe (m) et teinte. Valeurs non validées, à l'œil.
 const TRAIT_SOUCHE = 0.0032, JOUR_TRAIT = 0.0006, COUL_TRAIT = 0x1c1917;
+const PROLONGE = 0.7; // u (10 cm en vrai) : la carotte prolongée dans le roc
 
 export function creerCassure(ctx) {
   const Rc = ctx.R.carotte;
@@ -305,8 +306,26 @@ export function creerCassure(ctx) {
   })();
   const racine = new THREE.Group();
   racine.add(racineFlanc, racineDessus, racineFond);
+  // la carotte tient au roc : la même roche continue sous la bit et se fond dans le voile du roc (vue « Transparence ») ;
+  // elle reste au fond quand la carotte casse. PROLONGE : 10 cm, valeur non validée (à l'œil)
+  const matProlonge = roche({ vertexColors: true, depthWrite: false });
+  const prolonge = (() => {
+    const pos = [], uv = [], nor = [], col = [], idx = [], NX = 12, NT = ctx.carotteM.cotes || 40;
+    for (let j = 0; j <= NX; j++) for (let i = 0; i <= NT; i++) {
+      const f = j / NX, t = (i / NT) * 2 * Math.PI, y = -Math.sin(t), z = Math.cos(t);
+      pos.push(f * PROLONGE, Rc * y, Rc * z); nor.push(0, y, z); uv.push(i / NT, 0); col.push(1, 1, 1, 0.95 * Math.pow(1 - f, 2));
+    }
+    for (let j = 0; j < NX; j++) for (let i = 0; i < NT; i++) { const a = j * (NT + 1) + i, b = a + NT + 1; idx.push(a, a + 1, b + 1, a, b + 1, b); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    g.setIndex(idx);
+    return new THREE.Mesh(g, matProlonge);
+  })();
   const souche = new THREE.Group();
-  souche.add(dessus, flanc, coupe, contour, racine);
+  souche.add(dessus, flanc, coupe, contour, racine, prolonge);
 
   function dessiner(tex) {
     for (const m of [matCassure, matCassureRacine, matCassureSouche]) { m.envMap = ctx.environnement || null; m.needsUpdate = true; }
@@ -329,7 +348,7 @@ export function creerCassure(ctx) {
     }
     // même roche partout : la place dans le roc du bout (avec la carotte) et de la souche (fixe au fond du trou)
     for (const mp of [matBande, matCassure]) ctx.carotteM.poser(mp, base + c.scale.x);
-    for (const mp of [matRacine, matCassureRacine, matCassureSouche, flancSouche]) ctx.carotteM.poser(mp, base + etat.lgCarotte - XB_CASSURE);
+    for (const mp of [matRacine, matCassureRacine, matCassureSouche, flancSouche, matProlonge]) ctx.carotteM.poser(mp, base + etat.lgCarotte - XB_CASSURE);
     // la bande et la surface suivent la carotte : opacité, émissif (nom, mouvement) ; le trait orange : la bande seule
     const m = c.material;
     for (const mp of [matCassure, matBande]) {
@@ -345,6 +364,7 @@ export function creerCassure(ctx) {
     racine.visible = op > 0.005;
     racineDessus.visible = ouverte || !montre; // (avant la cassure, le dessus est caché dans la colonne)
     coupe.visible = contour.visible = !voile;
+    matProlonge.opacity = voile ? entiere * (1 - (etat.bitFermee || 0)) : 0; prolonge.visible = matProlonge.opacity > 0.01; // (bit entière, vue de près : sa face doit se voir)
     for (const mp of [matRacine, matCassureRacine, matRacineFond]) mp.opacity = op;
     matRacineFond.opacity = op * (etat.voileRoc ?? 1); // (roche en voile, vue « Transparence »)
     matRacineFond.depthWrite = !(etat.voileRoc < 1);
@@ -353,7 +373,7 @@ export function creerCassure(ctx) {
     dessus.visible = !(op > 0.999 && montre && !ouverte);
   }
   function liberer() {
-    for (const o of [bout, bande, dessus, flanc, coupe, contour, racineFlanc, racineDessus, racineFond]) o.geometry.dispose();
+    for (const o of [bout, bande, dessus, flanc, coupe, contour, racineFlanc, racineDessus, racineFond, prolonge]) o.geometry.dispose();
     for (const mp of [matRacineFond, matTrait]) { mp.map?.dispose(); mp.bumpMap?.dispose(); mp.dispose(); } // (roche : coupe-carotte.js)
   }
   return { carotte, souche, matsCarotte: [matBande], dessiner, maj, liberer };

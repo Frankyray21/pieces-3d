@@ -22,7 +22,7 @@ import { creerSons } from './sons.js';
 import { creerVoix } from './voix.js';
 import { installerEtiquettes } from './etiquettes.js';
 import { creerCoupe } from './coupe.js';
-import { creerRetour, nomVue, OPTION_VUE, optionsVue, ouvrirVue, toucheCoupe } from './coupe-commandes.js';
+import { creerMemoire, creerRetour, nomVue, OPTION_VUE, optionsVue, ouvrirVue, toucheCoupe } from './coupe-commandes.js';
 import { QUIZ } from './quiz.js';
 import { creerLecture } from './lecture.js';
 import { installerCouches } from './couches.js';
@@ -112,8 +112,9 @@ const RACCOURCIS_COUPE = [
   ['Espace', 'Lecture ou pause'],
   ['← →', 'Étape précédente ou suivante (aussi avec une télécommande)'],
   ['P', 'Pas à pas : arrêt à la fin de chaque étape'],
+  ['R', 'Revoir le coup de l\'étape, au ralenti'],
   ['1 à 5', 'Face, Dos, Dessus, Dessous, Bout'],
-  ['0', 'Vue de départ'],
+  ['0', 'Vue de départ (l\'étape ne change pas)'],
   ['W A S D', 'Avancer, reculer, aller de côté'],
   ['+ −', 'Zoom'],
   ['Échap', 'Réduire la coupe'],
@@ -430,17 +431,20 @@ function monter(app, id, options, relancer) {
   function aller(i) {
     if (!reprise) return;
     m.allerEtape(i);
+    coupe?.sauter?.(); // (l'eau de la coupe : d'un coup elle aussi)
     if (repete !== null) repete = m.etape;
     enAttente = false;
     majLecture();
   }
   // la coupe du trou joue la séquence, ou la descente le long des tiges : « Pause » et Espace l'arrêtent, elle ; agrandie
-  // (elle cache la foreuse), les flèches passent aussi d'un chapitre à l'autre
+  // (elle cache la foreuse), les flèches et la télécommande mènent toujours la séquence : elles y ramènent depuis « Trou »,
+  // « Bit », « Head » ou « Pièces », à l'étape gardée (coupe.voisin), et ne font jamais avancer la foreuse cachée
   const coupeJoue = () => !!coupe?.ouvert && coupe.joue;
+  const coupeCache = () => !!coupe?.ouvert && coupe.grande;
   const coupeSeule = () => coupeJoue() && coupe.grande && coupe.enSequence;
-  function precedente() { if (coupeSeule()) coupe.voisin(-1); else aller(Math.max(0, m.etape - 1)); }
+  function precedente() { if (coupeCache()) coupe.voisin(-1); else aller(Math.max(0, m.etape - 1)); }
   function suivante() {
-    if (coupeSeule()) { coupe.voisin(1); return; }
+    if (coupeCache()) { coupe.voisin(1); return; }
     if (!reprise) return;
     if (enAttente) { pause = false; enAttente = false; majLecture(); return; } // pas à pas : Suivant continue
     if (m.etape < N - 1) return aller(m.etape + 1);
@@ -732,7 +736,7 @@ function monter(app, id, options, relancer) {
   // Séquence de la coupe, voix en marche : elle lit la phrase affichée sur la vue.
   let ideeDite = '';
   function direIdee() {
-    const e = voix.actif && coupeJoue() ? coupe.panneau.querySelector('.sm-aides-idee') : null;
+    const e = voix.actif && coupeJoue() && coupe.avecAides ? coupe.panneau.querySelector('.sm-aides-idee') : null;
     const t = e && !e.hidden ? [...e.children].map((x) => x.textContent).filter(Boolean).join('. ') : '';
     if (t === ideeDite) return;
     ideeDite = t;
@@ -867,18 +871,18 @@ function monter(app, id, options, relancer) {
     if (k === '?') { ev.preventDefault(); ouvrirAide(); return; }
     if (!aide.hidden || !panneau.hidden || !carteQuiz.hidden) return; // les touches restent aux boutons du panneau
     if (k === ' ' && parTab && t?.closest?.('button')) return;
-    const fait = () => ev.preventDefault();
+    const fait = () => ev.preventDefault(), cachee = coupeCache(); // (foreuse cachée par la coupe agrandie : ses touches à elle se taisent)
     // dans une carte (quiz, réglages), Espace actionne le bouton en focus : la lecture ne repart pas derrière
     if (k === ' ' && t?.closest?.('[role="dialog"] button')) return;
     if (k === ' ' || k === 'Spacebar') { fait(); basculerLecture(); }
     else if (k === 'ArrowLeft' || k === 'PageUp') { fait(); precedente(); } // (Page précédente, Page suivante : télécommande de présentation)
     else if (k === 'ArrowRight' || k === 'PageDown') { fait(); suivante(); }
-    else if (k === 'p' || k === 'P') { fait(); if (coupe?.ouvert && coupe.enSequence) coupe.pasAPas(); else if (reprise) basculerPas(); }
+    else if (k === 'p' || k === 'P') { fait(); if (coupe?.ouvert && coupe.enSequence) coupe.pasAPas(); else if (reprise && !cachee) basculerPas(); }
     else if (/^[1-9]$/.test(k)) { if (cles[Number(k) - 1]) { fait(); vue(cles[Number(k) - 1]); } }
-    else if (k === 't' || k === 'T') { if (!bSuivre.hidden) { fait(); bSuivre.click(); } }
-    else if (k === 'e' || k === 'E') { const b = $('#etiquettes'); if (b && !b.hidden) { fait(); b.click(); } }
+    else if (k === 't' || k === 'T') { if (!bSuivre.hidden && !cachee) { fait(); bSuivre.click(); } }
+    else if (k === 'e' || k === 'E') { const b = $('#etiquettes'); if (b && !b.hidden && !cachee) { fait(); b.click(); } }
     else if (k === 'f' || k === 'F') { if (pleinEcranPossible()) { fait(); basculerPleinEcran(); } }
-    else if (k === 'h' || k === 'H') { fait(); masquer(); }
+    else if (k === 'h' || k === 'H') { fait(); if (masquee || !cachee) masquer(); }
     else if (k === 'm' || k === 'M') { fait(); basculerSon(); }
     else if (k === 'c' || k === 'C') { if (coupe) { fait(); $('#coupe').click(); } }
   });
@@ -889,6 +893,20 @@ function monter(app, id, options, relancer) {
   const silence = { moteur: 0, rotation: 0, eau: 0, air: 0, frappe: 0, roc: 0, pompe: 0 };
   // volume des sons selon la distance de la caméra à la machine (tête suivie, relue 4 fois par seconde) et à la porte
   const oreille = { position: sc.camera.position, machine: null };
+  // Coupe agrandie : la foreuse, cachée derrière, n'est plus posée (boyaux compris). Elle l'est encore si on l'entend (la
+  // vitesse du treuil se mesure en la posant) ou si la caméra la suit. Au retour, l'image suivante la repose ; si elle a avancé
+  // entre-temps (pas en Séquence, où elle attend), d'abord 1,2 s par pas de 0,1 s : boyaux et foreur arrivent presque au repos,
+  // sans coup de fouet.
+  let tCache = null, lieuCache = 0, lieuVu = 0; // (heure et place de la foreuse à sa dernière pose, place à la dernière image cachée)
+  const lieu = () => m.etape + (m.progression?.() || 0);
+  function poserVisible(t) {
+    const cachee = !!coupe?.ouvert && coupe.grande && (coupe.enSequence || (!sons.actif && !suivi));
+    if (cachee && tCache !== null) { lieuVu = lieu(); return; }
+    if (tCache !== null && lieuVu !== lieuCache) for (let u = Math.max(tCache, t - 1.2) + 0.1; u < t - 1e-3; u += 0.1) m.poser(u);
+    m.poser(t);
+    tCache = cachee ? t : null;
+    if (cachee) lieuCache = lieuVu = lieu();
+  }
   sc.surImage((dt, t) => {
     const avant = m.etape;
     // coupe agrandie qui joue la séquence : la foreuse, cachée derrière, attend (ni quiz, ni voix, ni bruit de ses étapes)
@@ -898,13 +916,13 @@ function monter(app, id, options, relancer) {
       // fin d'étape : répétition (l'étape rejoue), puis pas à pas (pause au début de l'étape qui vient)
       if (repete !== null && m.etape !== repete && reprise) m.allerEtape(repete);
       if (pasAPas) { pause = true; enAttente = true; $('#attenteNum').textContent = avant + 1; majLecture(); }
-      if (quizOn && !demo && !coupeJoue() && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
+      if (quizOn && !demo && !coupeJoue() && !coupeCache() && QUIZ[id]?.[avant] && repete === null) poserQuestion(avant);
       if (demo) etapeDemo();
       emettre('etape', { avant, apres: m.etape, demo, repete: repete !== null });
     }
     // Séquence de la coupe : le manomètre d'eau de la console suit son cadran (même pression, image précédente)
     m.eauImposee?.(coupe?.ouvert && coupe.enSequence ? coupe.eau : null);
-    m.poser(t);
+    poserVisible(t);
     if (!arret) m.effets(dt, fx);
     if (coupe?.ouvert) coupe.maj(pause ? 0 : dt, m.fond());
     if (camLien && coupe?.ouvert && coupe.pose.scene === (coupe.vueTete ? 'tete' : 'trou')) { coupe.saisir(); coupe.explorer(camLien); camLien = null; } // (vue prête)
@@ -1062,7 +1080,7 @@ function monter(app, id, options, relancer) {
 
   // coupe du trou (foreuses au diamant) : bouton « Coupe du trou », touche C, ou adresse …#stm-1500+coupe (+grande :
   // agrandie, +tete : vue de la tête du tube intérieur, +sequence : tout le cycle chapitre par chapitre, +chap5 : à partir
-  // du chapitre 5, +pasapas ; +couronne, +pieces, +hachure, +cam… : coupe-commandes.js)
+  // du chapitre 5, +pasapas ; +couronne, +pieces, +hachure, +sansaides, +cam… : coupe-commandes.js)
   if (m.fond) {
     // remontée le long des tiges jusqu'au collet : la vue principale montre la place de travail au collet et la coupe
     // se ferme pour la laisser voir ; au départ d'une descente, la vue principale va aussi au collet
@@ -1104,8 +1122,11 @@ function monter(app, id, options, relancer) {
     const hCycle = () => sim.style.setProperty('--h-cycle', `${elCmd.offsetHeight}px`);
     if (typeof ResizeObserver !== 'undefined') { const roCycle = new ResizeObserver(hCycle); roCycle.observe(elCmd); defaire.push(() => roCycle.disconnect()); }
     hCycle();
-    camLien = ouvrirVue(coupe, options, () => majCoupe(true));
-    // revenu sur cette page (Précédent, Suivant, changement de qualité) : la coupe comme on l'avait laissée
+    // étape gardée (« Séquence 12/20 ») et vue laissée : coupe-commandes.js. Revenu sur cette page (F5, Précédent, Suivant,
+    // qualité ou profondeur changée) : la coupe comme on l'avait laissée ; sinon, celle de l'adresse
+    const memoire = creerMemoire(id, coupe, options);
+    defaire.push(() => memoire.detruire());
+    camLien = ouvrirVue(coupe, memoire.vue(history.state?.coupe) || options, () => majCoupe(true));
     if (!coupe.ouvert && history.state?.coupe) { majCoupe(true); if (history.state.coupe > 1) coupe.agrandir(true); }
     retour = creerRetour({
       niveau: () => (coupe.ouvert ? (coupe.grande ? 2 : 1) : 0),
