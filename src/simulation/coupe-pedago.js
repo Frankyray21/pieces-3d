@@ -748,7 +748,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
       auxVerrous('libre', k, COUPS.libre, 0.006, { force: 0.6 }); // rentrés : plus rien ne retient la tête
     } else if (plan === 'pompage' || plan === 'arrive') {
       const e = etendue('epaulement'), pose = k >= 0.85;
-      if (e && !pose) fleche(e.x1 + 0.004 * K, 0, e.x1 + 0.05 * K, 0, 1, BOUGE, { devant: 1.2 * D, gros: 1.4 }); // (sous la bille, dans le creux de la tête : la bille reste visible)
+      if (e && !pose) fleche(e.x1 + 0.004 * K, 0, e.x1 + 0.046 * K, 0, 1, BOUGE, { devant: 1.2 * D, gros: 1.4 }); // (sous la bille, dans le creux de la tête : la bille reste visible)
       frappe('toc', k, COUPS.toc, 0.0014, xAppui(), 0.92 * G.sh, { force: 1 }); // (posé : plus de flèche, il ne bouge plus)
     } else if (plan === 'pose') {
       // l'eau pousse sur la bille, de plus en plus fort ; plus rien dès qu'elle a passé
