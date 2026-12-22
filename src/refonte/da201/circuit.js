@@ -1,0 +1,118 @@
+// Circuit hydraulique du DA201 : qui va où. Le manuel ne donne que la nomenclature (P25) ; les arrivées visibles viennent des
+// photos, le reste est supposé (voir RELEVE.md). Chaque ligne part d'un orifice défini sur la pièce qui le porte.
+import * as THREE from 'three';
+import { prise } from '../_commun/raccords.js';
+import { flexible, paquet, lisse } from './flexible.js';
+import { gaine } from './outils.js';
+import { pt, YB, PRISES as G, PEIGNE, COLLIER } from './grue.js';
+import { XS, ZS, ZG, UNION } from './avant.js';
+
+const R38 = 0.009, R34 = 0.015;                    // rayons extérieurs : 3/8 po, 3/4 po
+const g = (x, dy, dz) => pt([x, YB + dy, ZG + dz]); // repère de la grue : hauteur depuis l'axe du bras, écart depuis son plan
+const avec = (q, o) => ({ ...q, ...o });
+
+// ------------------------------------------------------------------ distributeur Hiab (P25, 5)
+/** Sections de la droite vers la gauche, comme les étiquettes de la plaque. A en haut, B en bas, décalés en travers. */
+export const zH = (i) => ZS + 0.21 - i * 0.07;
+export const HIAB = {
+  A: (i) => prise([XS - 0.095, 0.93, zH(i) + 0.014], [-1, 0, 0]), B: (i) => prise([XS - 0.095, 0.87, zH(i) - 0.014], [-1, 0, 0]),
+  P: prise([XS - 0.095, 0.86, 0.2], [-1, 0, 0]), T: prise([XS - 0.14, 0.94, 0.2], [-1, 0, 0]), L: prise([XS - 0.095, 0.9, ZS - 0.254], [-1, 0, 0]),
+};
+const HAUT = { vers: [0, 1, 0] }, BAS = { vers: [0, -1, 0] };
+
+// ------------------------------------------------------------------ 34 : boyaux du bras et de la pince
+const O0 = pt([0, 0, 0]), dg = (d) => pt(d).map((v, i) => v - O0[i]);   // direction du repère de la grue
+function bras() {
+  const l = [], k = 0.0101, [px, py, cz] = COLLIER, gris = 'boyauClair', N0 = dg([1, 0, 0]);
+  // ligne centrale d'un faisceau de quatre : du collier pendu au porte-boyaux vers l'avant, puis la descente dans sa gaine
+  const devant = (s, a, b) => [[px - 0.044, py - 0.12, s * cz], [px, py, s * cz], [px + 0.036, py + 0.064, s * (cz + 0.001)], [px + 0.107, py + 0.096, s * (cz + 0.004)], [1.55, a - 0.055, s * (cz + 0.018)], [1.66, a - 0.006, s * (cz + b)], [1.765, a, s * (cz + b + 0.003)], [1.84, a - 0.047, s * (cz + b + 0.005)], [1.8685, a - 0.137, s * (cz + b + 0.007)]].map((q) => g(...q));
+  const B = [...devant(1, -0.088, 0.03), [1.9, 1.63, -0.015], [1.914, 1.48, 0.03], [1.912, 1.3, 0.115], [1.876, 1.13, 0.215], [1.83, 0.97, 0.305], [1.808, 0.82, 0.395], [1.808, 0.7, 0.443], [1.826, 0.62, 0.41], [1.852, 0.594, 0.335], [1.877, 0.603, 0.255], [1.893, 0.634, 0.17], [1.892, 0.662, 0.085]];
+  const C = [...devant(-1, -0.118, 0.045), [1.812, 1.61, -0.245], [1.828, 1.45, -0.215], [1.845, 1.3, -0.16], [1.857, 1.18, -0.118]];
+  const pB = paquet(B, N0, null, [1, 0, 0]), pC = paquet(C, N0, null, [-0.8, 0, -0.6]);
+  // boucle de réserve : de la rangée de brides du bout du bras au collier du porte-boyaux
+  const boucle = (z, zf, y, u, x0 = 0.6) => [[x0, -0.124, 0], [x0 + 0.062, -0.17, 0.1], [x0 + 0.1, -0.26, 0.25], [x0 + 0.122, -0.4, 0.4], [0.785, y + 0.095, 0.55], [0.88, y + 0.012, 0.7], [1.0, y, 0.82], [1.157 + u * 0.7, y + (-0.43 - y) * 0.19 - u * 0.5, 0.94], [1.24 + u * 0.95, y + (-0.43 - y) * 0.59 - u * 0.25, 1]].map(([a, b, t]) => g(a, b, z + (zf - z) * t));
+  const [z0, z1, z2, z3, z4, z5] = PEIGNE.z, bride = (z) => [g(PEIGNE.x - 0.014, PEIGNE.y, z), g(PEIGNE.x + 0.014, PEIGNE.y, z)], G3 = (t) => t.map((q) => g(...q));
+  const droit = (nom, u, v, port, via, zr, y, bout, fin) => l.push(flexible(nom, port, bout, R38, [...G3(via), ...bride(zr), ...boucle(zr, cz - v, y, u), ...pB(u, v), ...fin], gris));
+  const lat = { vers: dg([0, 0, 1]) };
+  droit('pince 1 → section 7 A', -k, k, G.pince[0], [[0.112, -0.535, 0.004], [0.205, -0.535, 0.008], [0.3, -0.405, 0.012], [0.374, -0.25, 0.016], [0.44, -0.155, 0.019]], z2, -0.62, avec(HIAB.A(6), BAS), [[1.874, 0.656, 0], [1.868, 0.655, -0.095], [1.861, 0.6843, -0.2467]]);
+  droit('pince 2 → section 7 B', k, k, G.pince[1], [[0.055, -0.585, 0.012], [0.15, -0.61, 0.026], [0.268, -0.49, 0.04], [0.36, -0.29, 0.05], [0.436, -0.158, 0.056]], z3, -0.675, avec(HIAB.B(6), BAS), [[1.893, 0.656, 0], [1.888, 0.655, -0.115], [1.868, 0.6814, -0.2776]]);
+  droit('poignet 2, A → section 6 A', -k, -k, avec(G.poignet2[0], lat), [[0.256, -0.146, 0.172], [0.31, -0.147, 0.209], [0.383, -0.14, 0.192], [0.448, -0.126, 0.139]], z4, -0.59, avec(HIAB.A(5), BAS), [[1.874, 0.678, 0], [1.868, 0.678, -0.065], [1.861, 0.7073, -0.1767]]);
+  droit('poignet 2, B → section 6 B', k, -k, avec(G.poignet2[1], lat), [[0.224, -0.146, 0.19], [0.292, -0.147, 0.243], [0.382, -0.14, 0.23], [0.452, -0.126, 0.178]], z5, -0.71, avec(HIAB.B(5), BAS), [[1.893, 0.678, 0], [1.888, 0.677, -0.09], [1.87, 0.6995, -0.2105]]);
+  const gauche = (nom, u, v, port, via, bout, mat, x, z) => l.push(flexible(nom, port, bout, R38, [...via, ...pC(u, v), [x, 1.09, z]], mat));
+  gauche('rotateur 1 → section 4 A', -k, -k, G.rotateur[0], [...G3([[0.232, -0.3, -0.004], [0.308, -0.292, -0.008], [0.383, -0.212, -0.014], [0.447, -0.146, -0.018]]), ...bride(z1), ...boucle(z1, -cz + k, -0.63, -k)], avec(HIAB.A(3), HAUT), 'hose', 1.8605, -0.085);
+  gauche('rotateur 2 → section 4 B', k, -k, G.rotateur[1], [...G3([[0.192, -0.356, -0.012], [0.285, -0.355, -0.028], [0.37, -0.247, -0.045], [0.439, -0.154, -0.055]]), ...bride(z0), ...boucle(z0, -cz + k, -0.69, k)], avec(HIAB.B(3), HAUT), 'hose', 1.852, -0.106);
+  gauche('poignet 1, bas → section 5 B', k, k, avec(G.poignet1[0], { vers: dg([0.1, -1, 0]) }), G3([[0.396, -0.24, -0.11], [0.43, -0.42, -0.115], [0.525, -0.59, -0.119], [0.68, -0.69, -0.119], [0.86, -0.715, -0.114], [1.03, -0.69, -0.104], [1.17, -0.61, -0.094], [1.249, -0.512, -0.088]]), avec(HIAB.B(4), HAUT), 'boyauGris', 1.8565, -0.1545);
+  gauche('poignet 1, haut → section 5 A', -k, k, avec(G.poignet1[1], { vers: dg([1, -0.12, 0]) }), G3([[0.507, 0.008, -0.108], [0.53, -0.07, -0.109], [0.542, -0.2, -0.112], [0.582, -0.37, -0.115], [0.675, -0.525, -0.114], [0.81, -0.61, -0.11], [0.96, -0.625, -0.102], [1.11, -0.58, -0.094], [1.225, -0.485, -0.088]]), avec(HIAB.A(4), HAUT), 'boyauGris', 1.8655, -0.132);
+  // --- rallonges : deux boyaux devant le bras jusqu'au bloc du vérin du dessus, deux boucles vers le vérin du flanc gauche
+  const A = [[1.8785, 1.62, -0.067], [1.879, 1.45, -0.058], [1.872, 1.28, -0.036], [1.862, 1.15, -0.012]], pA = paquet(A, [1, 0, 0], null, [0, 0, 1]);
+  l.push(flexible('rallonges, avant → section 3 A', G.rallonge[0], avec(HIAB.A(2), HAUT), R38, [...G3([[1.837, 0.162, 0.012], [1.872, 0.085, 0.03], [1.882, -0.04, 0.052]]), ...pA(k, 0)], gris));
+  l.push(flexible('rallonges, côté → section 3 B', avec(G.rallonge[1], { vers: dg([0.8, -0.6, 0]) }), avec(HIAB.B(2), HAUT), R38, [...G3([[1.826, 0.075, 0.092], [1.856, 0.0, 0.074], [1.862, -0.1, 0.062]]), ...pA(-k, 0)], 'hose'));
+  for (const i of [0, 1]) { const a = -0.042 - 0.03 * i, b = -0.15 - 0.03 * i; l.push(flexible(`rallonge I → rallonge II, ${i + 1}`, G.liaisonI[i], G.liaisonII[i], R38, G3([[1.12, 0.153, a - 0.013], [1.15, 0.084, (a + b) / 2], [1.12, 0.016, b + 0.013]]), gris)); }
+  // --- vérin de levage : deux boyaux nus, du haut du distributeur vers la colonne (photo de face)
+  const vl = { vers: dg([0.97, 0.1, 0.08]) };
+  l.push(flexible('levage, tige → section 2 A', avec(G.levage[0], vl), avec(HIAB.A(1), HAUT), R38, [g(1.69, -0.808, 0.115), [1.783, 1.112, 0.044], [1.835, 1.082, 0.062]]));
+  l.push(flexible('levage, fond → section 2 B', avec(G.levage[1], vl), avec(HIAB.B(1), HAUT), R38, [g(1.675, -0.862, 0.115), [1.772, 1.043, 0.027], [1.834, 1.012, 0.038]]));
+  // --- couronne : deux boyaux par-dessus la vis sans fin
+  const vc = { vers: [1, 0.12, 0.1] };
+  l.push(flexible('couronne, 1 → section 1 A', avec(G.couronne[0], vc), avec(HIAB.A(0), BAS), R38, [[1.56, 0.712, 0.2], [1.64, 0.742, 0.172], [1.73, 0.757, 0.16], [1.8, 0.77, 0.156]]));
+  l.push(flexible('couronne, 2 → section 1 B', avec(G.couronne[1], vc), avec(HIAB.B(0), BAS), R38, [[1.56, 0.682, 0.196], [1.64, 0.708, 0.158], [1.72, 0.7185, 0.143], [1.79, 0.7235, 0.138], [1.834, 0.7445, 0.128]]));
+  const LB = lisse(B), LC = lisse(C), LA = lisse(A);
+  const depuis = (L, y0) => L.findIndex((p, i) => i > L.length * 0.3 && p.x > 1.78 && p.y < y0);
+  l.gaines = [gaine(LB.slice(depuis(LB, 1.62), LB.length - 14), 0.028, 0.055), gaine(LC.slice(depuis(LC, 1.6)), 0.028, 0.055), gaine(LA.slice(4), 0.0232, 0.05)];
+  return l;
+}
+
+// ------------------------------------------------------------------ 36 : faisceau ombilical (pression, retour, ligne pilote)
+/** Crochets du flanc gauche ; cloison des coupleurs, inclinée dans le vide entre le module et la cassette. */
+export const CROCHETS = [[0.04, 1.255], [1.12, 1.255]];
+const n = new THREE.Vector3(0.26, 0.89, -0.36).normalize(), e1 = new THREE.Vector3(1, 0, 0).addScaledVector(n, -n.x).normalize(), e2 = n.clone().cross(e1);
+export const CLOISON = { c: new THREE.Vector3(-0.328, 0.872, -0.735), n, e1, e2, P: [-0.031, 0.016], T: [0.031, 0.016], L: [0, -0.046] };
+/** Point de la cloison : (a, b) dans son plan, h au-dessus. */
+export const surCloison = ([a, b], h = 0) => CLOISON.c.clone().addScaledVector(e1, a).addScaledVector(e2, b).addScaledVector(n, h);
+export const D34 = 0.034, D38 = 0.024, ACCOUPLE = 4.05;   // diamètres nominaux ; longueur d'une paire accouplée, en diamètres
+// boucle type autour des deux crochets, premier tour, axe du boyau : (x, y)
+const TOUR = [[1.12, 1.2735], [0.86, 1.226], [0.58, 1.208], [0.3, 1.226], [0.04, 1.2735], [-0.064, 1.206], [-0.078, 1.05], [0.02, 0.915], [0.2, 0.83], [0.44, 0.79], [0.72, 0.79], [0.96, 0.835], [1.14, 0.925], [1.236, 1.06], [1.224, 1.206]];
+const NOR = TOUR.map((p, i) => { const a = TOUR[(i + TOUR.length - 1) % TOUR.length], b = TOUR[(i + 1) % TOUR.length], x = b[1] - a[1], y = a[0] - b[0], l = Math.hypot(x, y); return [x / l, y / l].map((v) => -v); });
+/** Point i d'un tour, écarté de d vers l'extérieur de la boucle, à l'écart z. */
+const tr = (i, d, z) => { const j = ((i % TOUR.length) + TOUR.length) % TOUR.length; return [TOUR[j][0] - NOR[j][0] * d, TOUR[j][1] - NOR[j][1] * d, z]; };
+const creux = (i) => { const j = i % TOUR.length; return j > 5 && j < 14 ? 1 : j === 5 || j === 14 ? 0.5 : 0; };   // le bas des boucles s'écarte du plateau
+const ZM0 = -0.92; export const RM = 0.0355;
+const dm = (i) => (i > 11 ? 0.002 : i > 10 ? 0.011 : RM - 0.0165);   // l'axe du manchon rentre vers la fin du tour, sous les tours nus
+export const manchon = () => { const P = []; for (let i = 0; i <= 12; i++) P.push(tr(i, dm(i), ZM0 - 0.035 * creux(i))); return lisse(P); };
+/** Milieu du paquet de boyaux nus au point i du tour (t : tours empilés), pour les sangles ; « descente » : vers les coupleurs. */
+export function passage(i, t = 1) {
+  if (i === 'descente') { const a = new THREE.Vector3(-0.168, 1.25, -0.815), y = new THREE.Vector3(0.7, 0.71, 0).normalize(), z = new THREE.Vector3(0, 0, -1).addScaledVector(y, y.z).normalize(); return { p: [a.x, a.y, a.z], m: new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z) }; }
+  const j = Math.floor(i), f = i - j, haut = i < 4, e = (k) => (haut ? 0.0325 : 0.0325 * (t - 0.5) + 0.0325 * Math.min(1, Math.max(0, (k - 5) / 8))), zc = -0.815 - (haut ? 0 : 0.05);
+  const L = lisse([-2, -1, 0, 1, 2, 3].map((d) => tr(j + d, e(j + d), zc))), a = tr(j, e(j), zc), b = tr(j + 1, e(j + 1), zc), q = new THREE.Vector3(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, zc);
+  let m = 1; L.forEach((p, n) => { if (n && n < L.length - 1 && p.distanceTo(q) < L[m].distanceTo(q)) m = n; });
+  return { p: L[m].toArray(), a: Math.atan2(L[m + 1].y - L[m - 1].y, L[m + 1].x - L[m - 1].x) };
+}
+function ombilical() {
+  const l = [], N = TOUR.length;
+  const lignes = [['pression : traversée de cloison → coupleur', R34, 0, -0.0156, -0.841, 'P'], ['retour : section d’entrée T → coupleur', R34, 0, 0.0156, -0.809, 'T'], ['ligne pilote : distributeur → coupleur', R38, -0.0205, 0, -0.783, 'L']];
+  lignes.forEach(([nom, r, a, b, z, q], k) => {
+    const P = [], cale = r === R34 ? 0 : -0.006;
+    // un tour dans le manchon, le long des deux autres
+    for (let i = 0; i <= 12; i++) P.push(tr(i, dm(i) + a, ZM0 + b - 0.035 * creux(i)));
+    // passage aux voies nues, puis deux tours et demi qui s'empilent sur les crochets
+    P.push(tr(13, k === 2 ? -0.036 : -0.012, z - 0.054 + 0.008 * k), tr(14, k === 2 ? -0.016 : -0.005, z - 0.022));
+    const pas = 0.0325; for (let i = N; i <= 3 * N + 4; i++) { const t = Math.floor(i / N), j = i % N, m = j < 5 ? 0 : Math.min(1, (j - 5) / 8); P.push(tr(i, cale + pas * Math.max(0, t - 1 + m), z - 0.05 * creux(i))); }
+    // descente raide vers la cloison
+    const [ca, cb] = CLOISON[q], d = r === R34 ? D34 : D38, h = ACCOUPLE * d, B = { ...prise(surCloison([ca, cb], h), n), adapt: false };
+    P.push(...[[[-0.075, 1.325, z], [-0.186, 1.266, z - 0.001], [-0.252, 1.188, z - 0.002]], [[-0.072, 1.312, z - 0.002], [-0.145, 1.255, z - 0.009], [-0.195, 1.178, z - 0.02]], [[-0.08, 1.308, z], [-0.178, 1.235, z + 0.004], [-0.238, 1.14, -0.77]]][k]);
+    const D = q === 'P' ? { ...UNION.haut, vers: [-0.55, 0.6, -0.6] } : q === 'T' ? { ...HIAB.T, vers: [0, -1, 0] } : { ...HIAB.L, vers: [0, -1, 0] };
+    const av = q === 'P' ? [[1.842, 0.578, -0.302], [1.735, 0.675, -0.432], [1.61, 0.808, -0.59], [1.507, 0.965, -0.745], [1.422, 1.115, -0.863], [1.3, 1.244, -0.93]]
+      : q === 'T' ? [[1.783, 0.66, 0.2], [1.783, 0.5, 0.19], [1.785, 0.395, 0.115], [1.785, 0.362, -0.01], [1.777, 0.383, -0.145], [1.74, 0.46, -0.285], [1.655, 0.59, -0.425], [1.55, 0.755, -0.59], [1.475, 0.925, -0.745], [1.4, 1.075, -0.85], [1.285, 1.225, -0.902]]
+        : [[1.853, 0.735, -0.348], [1.81, 0.675, -0.415], [1.7, 0.7, -0.52], [1.57, 0.82, -0.65], [1.465, 0.965, -0.785], [1.365, 1.095, -0.885], [1.262, 1.198, -0.92]];
+    l.push(flexible(nom, D, B, r, [...av, ...P], q === 'T' ? 'boyauGris' : 'hose'));
+  });
+  l.push(flexible('pression : section d’entrée P → traversée de cloison', avec(HIAB.P, BAS), { ...UNION.bas, vers: [0, 0, 1] }, R34, [[1.829, 0.63, 0.203], [1.85, 0.51, 0.2], [1.905, 0.39, 0.158], [1.948, 0.306, 0.075]], 'hose'));
+  return l;
+}
+
+let memoire = null;
+/** Toutes les lignes, par lot : bras (34), ombilical (36), module, translation. */
+export function circuits() {
+  if (!memoire) memoire = { bras: bras(), ombilical: ombilical() };
+  return memoire;
+}

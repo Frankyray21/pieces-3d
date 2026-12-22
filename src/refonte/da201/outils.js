@@ -20,6 +20,7 @@ const defMat = {
   tigeB: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x5f5a54, metalness: 0.88, roughness: 0.48 }), 'tigeB'), 'machined'),
   tigeC: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x7a746c, metalness: 0.9, roughness: 0.4 }), 'tigeC'), 'machined'),
   boyauGris: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0x3a3936, metalness: 0, roughness: 0.75, specularIntensity: 0.5 }), 'hoseGris'), 'rubber'),
+  boyauClair: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0x6f6b62, metalness: 0, roughness: 0.8, specularIntensity: 0.4 }), 'hoseClair'), 'rubber'),
   gaine: () => withFinish(nom(new THREE.MeshPhysicalMaterial({ color: 0x1f2022, metalness: 0, roughness: 0.55, specularIntensity: 0.6, clearcoat: 0.2, clearcoatRoughness: 0.5 }), 'spiralenoire'), 'plastic'),
   courroie: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0x1c1c1c, metalness: 0, roughness: 0.8 }), 'rubberCourroie'), 'rubber'),
   sangle: () => withFinish(nom(new THREE.MeshStandardMaterial({ color: 0xb98a1c, metalness: 0, roughness: 0.9 }), 'caoutchoucSangle'), 'rubber'),

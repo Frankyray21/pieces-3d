@@ -1,7 +1,8 @@
 // P14 à P24 : grue Hiab T-CLX 018 (bras hexagonal à deux rallonges, colonne, couronne d'orientation) et pince à tiges.
 // La grue est construite « bras vers l'arrière, dans l'axe » ; tourner() l'oriente ensuite comme sur les photos.
-import { THREE, S, M, PO, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon, boulons, soud, deco, cercle, grp } from './outils.js';
+import { THREE, S, M, PO, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon, boulons, soud, cintre, deco, cercle, grp } from './outils.js';
 import { XG, ZG, FY, FC } from './avant.js';
+import { prise } from '../_commun/raccords.js';
 
 export const ANGLE = 0.385;                    // 22° vers la droite (photo de face)
 export const YB = 1.93;                       // axe du bras
@@ -11,6 +12,9 @@ const Y0 = FY + FC + 0.019;                   // dessus de la flèche
 export function tourner(o) { const g = new THREE.Group(), h = new THREE.Group(); h.position.set(-XG, 0, -ZG); h.add(o); g.add(h); g.position.set(XG, 0, ZG); g.rotation.y = ANGLE; return g; }
 /** Point du repère « dans l'axe » amené à sa place sur la machine. */
 export function pt([x, y, z]) { const c = Math.cos(ANGLE), s = Math.sin(ANGLE), a = x - XG, b = z - ZG; return [XG + c * a + s * b, y, ZG - s * a + c * b]; }
+/** Direction du repère « dans l'axe » amenée sur la machine. */
+export const dir = ([u, v, w]) => { const c = Math.cos(ANGLE), s = Math.sin(ANGLE); return [c * u + s * w, v, c * w - s * u]; };
+const pr = (p, d) => prise(pt(p), dir(d));
 
 const hexa = (hw, hh) => conge([[-hw, -hh * 0.62], [-hw * 0.3, -hh], [hw * 0.3, -hh], [hw, -hh * 0.62], [hw, hh * 0.62], [hw * 0.3, hh], [-hw * 0.3, hh], [-hw, hh * 0.62]], 0.008, 3).map(([z, y]) => [z + ZG, y + YB]);
 /** Caisson hexagonal creux de x0 à x1. */
@@ -41,6 +45,8 @@ export const P16 = (api) => {
     ...[-1, 1].map((s) => tole('xy', conge([[xc - 0.06, ya + 0.02], [xc - 0.06, ya + 0.14], [bx + 0.03, ya + 0.1, 0.02], [bx + 0.02, ya + 0.03, 0.02]], 0), ZG + s * 0.036, 0.012, tab)),
     verin([bx + 0.06, ya + 0.07, ZG], [bx, yo, ZG], 0.036, 0.02, 0.31), cyl(0.016, 0.1, 'steel', 'z', [bx + 0.06, ya + 0.07, ZG]), S.ring(0.034, 0.016, 0.05, M(tab), { axis: 'z', pos: [bx + 0.06, ya + 0.07, ZG] }), S.ring(0.032, 0.015, 0.05, M(tab), { axis: 'z', pos: [bx, yo, ZG] }), cyl(0.015, 0.13, 'steel', 'z', [bx, yo, ZG]),
     bte(bx + 0.005, 1.42, ZG - 0.05, xc - 0.05, 1.46, ZG + 0.05, tab, 0.004),
+    // bloc de retenue du vérin de levage, ses deux orifices (côté droit) et les tubes d'acier vers les deux bouts du fût
+    bte(1.514, 1.03, ZG + 0.026, 1.566, 1.128, ZG + 0.06, tab, 0.004), cintre([[1.536, 1.12, ZG + 0.043], [1.518, 1.435, ZG + 0.043], [1.517, 1.45, ZG + 0.02]], 0.0055, 'steel', 0.012, 8), cintre([[1.543, 1.04, ZG + 0.043], [1.552, 0.905, ZG + 0.043], [1.553, 0.89, ZG + 0.02]], 0.0055, 'steel', 0.012, 8),
     // inscriptions du bras, des deux côtés
     ...[1, -1].flatMap((s) => [['HIAB', 1.42, 0.13, 0.036, '#c23b22'], ['T-CLX 018', 1.63, 0.19, 0.036, '#d8d6cf']].map(([t, x, w, h, c]) => { const d = texteBras(t, w, h, c); d.position.set(x, YB, ZG + s * 0.0535); d.rotation.y = s > 0 ? 0 : Math.PI; return d; })),
     // plaque de charge, sur la face droite de la colonne
@@ -50,12 +56,15 @@ export const P16 = (api) => {
   // --- rallonge I et son vérin du dessus ; rallonge II et son vérin du flanc gauche
   p(2, grp(
     caisson(J[0], J[1], 0.006, 1.7, 0.68), caisson(J[0] + 0.01, J[1] + 0.01, 0.0115, 0.735, 0.68), bte(0.68, YB + 0.09, ZG - 0.03, 0.735, YB + 0.165, ZG + 0.03, tab, 0.008),
-    verin([1.76, YB + 0.139, ZG + 0.005], [0.7, YB + 0.139, ZG + 0.005], 0.029, 0.016, 0.16), cyl(0.011, 0.72, 'steel', 'x', [1.34, YB + 0.185, ZG + 0.012]), bte(1.68, YB + 0.165, ZG - 0.01, 1.72, YB + 0.198, ZG + 0.03, tab, 0.003),
+    verin([1.76, YB + 0.139, ZG + 0.005], [0.7, YB + 0.139, ZG + 0.005], 0.029, 0.016, 0.16), cyl(0.0095, 0.75, 'steel', 'x', [1.305, YB + 0.181, ZG + 0.005]), bte(1.655, YB + 0.158, ZG - 0.018, 1.72, YB + 0.204, ZG + 0.05, tab, 0.004), bte(0.872, YB + 0.158, ZG - 0.09, 0.945, YB + 0.2, ZG + 0.025, tab, 0.004),
     cyl(0.009, 0.09, 'zinc', 'z', [0.7, YB + 0.139, ZG], { seg: 12 }),
   ), [-0.65, 0, 0]);
   p(3, grp(
     caisson(K[0], K[1], 0.006, 1.6, 0.5), caisson(K[0] + 0.011, K[1] + 0.012, 0.0115, 0.6, 0.545), bte(0.545, YB - 0.045, ZG - 0.125, 0.6, YB + 0.03, ZG - 0.04, tab, 0.008),
     verin([1.7, YB - 0.012, ZG - 0.095], [0.56, YB - 0.012, ZG - 0.095], 0.029, 0.016, 0.2), cyl(0.009, 0.08, 'zinc', 'y', [0.572, YB - 0.008, ZG - 0.095], { seg: 12 }),
+    // bloc d'orifices du vérin II et son tube rigide ; peigne à brides sous le bout du bras
+    bte(0.87, YB - 0.064, ZG - 0.198, 0.945, YB + 0.008, ZG - 0.09, tab, 0.004), cyl(0.0095, 0.74, 'steel', 'x', [1.31, YB - 0.05, ZG - 0.112]), bte(1.655, YB - 0.064, ZG - 0.126, 1.69, YB - 0.03, ZG - 0.085, tab, 0.004),
+    bte(0.49, YB - 0.108, ZG - 0.045, 0.512, YB - 0.078, ZG + 0.045, tab, 0.002), bte(0.505, YB - 0.108, ZG - 0.08, 0.545, YB - 0.1, ZG + 0.156, tab, 0.002),
     bte(0.49, YB - 0.082, ZG - 0.05, 0.505, YB + 0.082, ZG + 0.05, tab, 0.004),
   ), [-1.25, 0, 0]);
   // --- axes, attaches de vérin, vis et rondelles
@@ -125,7 +134,7 @@ export const P18 = (api) => {
     S.lathe([[0.072, y1 + 0.09], [0.128, y1 + 0.09], [0.13, y1 + 0.094], [0.13, y2 - 0.003], [0.127, y2], [0.072, y2]], M('steel'), { seg: 64, pos: [XG, 0, ZG] }), S.torus(0.13, 0.0035, M('rubber'), { pos: [XG, y1 + 0.092, ZG] }),
     cyl(0.047, 0.32, 'blackCast', 'x', [XG, ym, w]), bte(XG - 0.12, y1 + 0.006, ZG + 0.06, XG + 0.12, y1 + 0.084, w, 'blackCast', 0.01), ...[-1, 1].map((s) => cyl(0.056, 0.016, 'blackCast', 'x', [XG + s * 0.155, ym, w])),
     boulons([0, 1, 2, 3].map((i) => [XG + 0.163, ym + Math.cos(i * 1.571 + 0.785) * 0.045, w + Math.sin(i * 1.571 + 0.785) * 0.045]), 0.008, 0.01, 'x', 'zinc'),
-    cyl(0.042, 0.12, 'noirGrue', 'x', [XG - 0.225, ym, w]), cyl(0.045, 0.03, 'noirGrue', 'x', [XG - 0.3, ym, w]), ...[-0.02, 0.02].map((d) => cyl(0.011, 0.03, 'zinc', 'y', [XG - 0.3 + d * 0.5, ym + 0.055, w + d], { seg: 6 })),
+    cyl(0.042, 0.12, 'noirGrue', 'x', [XG - 0.225, ym, w]), cyl(0.045, 0.03, 'noirGrue', 'x', [XG - 0.3, ym, w]), bte(XG - 0.312, ym - 0.042, w + 0.02, XG - 0.27, ym + 0.042, w + 0.055, 'noirGrue', 0.004),
     S.ball(0.004, M('zinc'), { pos: [XG + 0.05, ym + 0.049, w] }),
   ), [0, 0, 0]);
   const anc = tourner(grp(tole('xz', cercle(XG, ZG, 0.15, 56), y2 + 0.0105, 0.021, 'noirChassis', [[XG, ZG, 0.04]]), S.weldRing(0.09, 0.006, M('noirChassis'), { pos: [XG, y2 + 0.021, ZG] })));
@@ -151,9 +160,10 @@ export const P15 = (api) => {
   p(7, grp(bte(0.95, YB + 0.101, ZG - 0.05, 1.09, YB + 0.106, ZG + 0.05, 'noirGrue', 0.001), bte(0.95, YB + 0.101, ZG + 0.047, 1.09, YB + 0.215, ZG + 0.052, 'noirGrue', 0.001), bte(0.95, YB + 0.211, ZG - 0.03, 1.09, YB + 0.216, ZG + 0.052, 'noirGrue', 0.001)), [0, 0.35, 0.1]);
   p(1, boulon(0.008, 0.016, 'y', [1.02, YB + 0.2165, ZG + 0.01]), [0, 0.45, 0.1]);
   // colliers : deux de 2 1/2 po (faisceaux), dix de 3/4 po (boyaux du bras)
-  for (const x of [1.25, 1.55]) p(3, grp(S.ring(0.041, 0.034, 0.03, M('noirGrue'), { axis: 'x', seg: 28, pos: [x, YB - 0.045, ZG + 0.096] }), bte(x - 0.015, YB - 0.07, ZG + 0.05, x + 0.015, YB - 0.02, ZG + 0.064, 'noirGrue', 0.002)), [0, 0, 0.35]);
-  const bride = fus(tole('zy', conge([[-0.019, -0.001], [0.019, -0.001], [0.019, 0.022], [-0.019, 0.022]], 0.006), 0, 0.016, 'plastic', [[0, 0.011, 0.0095]]), S.bolt(0.006, 0.02, M('zinc')).translateY(0.022));
-  ps(4, bride, [0.92, 1.12, 1.32, 1.52, 1.72].flatMap((x) => [[[x, YB + 0.045, ZG - 0.056], [-Math.PI / 2, 0, 0]], [[x, YB + 0.03, ZG + 0.056], [Math.PI / 2, 0, 0]]]), (q) => [0, 0.1, Math.sign(q[2] - ZG) * 0.35]);
+  for (const s of [1, -1]) p(3, grp(at(S.ring(0.041, 0.034, 0.03, M('noirGrue'), { axis: 'y', seg: 28 }), [COLLIER[0], YB + COLLIER[1], ZG + s * COLLIER[2]], [0, 0, -0.42]), barre([COLLIER[0] - 0.012, YB + COLLIER[1] + 0.03, ZG + s * 0.05], [1.337, YB - 0.186, ZG + s * 0.0565], 0.0035, 'zinc', 8)), [0, -0.1, s * 0.35]);
+  const bride = fus(tole('zy', conge([[-0.019, -0.001], [0.019, -0.001], [0.019, 0.022], [-0.019, 0.022]], 0.006), 0, 0.016, 'plastic', [[0, 0.011, 0.0095]]), S.bolt(0.006, 0.001, M('zinc')).translateY(0.022));
+  // six sous le bout du bras (rangée des boyaux de la pince), deux sur chaque tube rigide des vérins
+  ps(4, bride, [...PEIGNE.z.map((z) => [[PEIGNE.x, YB - 0.108, ZG + z], [Math.PI, 0, 0]]), ...[1.17, 1.5].map((x) => [[x, YB + 0.17, ZG + 0.005], [0, 0, 0]]), ...[1.17, 1.5].map((x) => [[x, YB - 0.04, ZG - 0.1075], [Math.PI + 0.4225, 0, 0]])], (q) => (q[0] < 0.6 ? [-0.1, -0.25, 0] : [0, q[1] > YB + 0.1 ? 0.3 : 0.05, q[1] > YB + 0.1 ? 0.05 : -0.35]));
   // porte-boyaux : bras coudés sous le bras, et maillons de chaîne 4/0
   const hang = (s) => grp(tole('xy', conge([[1.06, YB - 0.095], [1.08, YB - 0.115, 0.02], [1.3, YB - 0.115, 0.02], [1.33, YB - 0.155, 0.02], [1.355, YB - 0.155, 0.012], [1.36, YB - 0.1, 0.02], [1.33, YB - 0.06, 0.03], [1.06, YB - 0.06, 0.02], [1.02, YB - 0.12, 0.02], [1.02, YB - 0.155, 0.012], [1.045, YB - 0.16, 0.012]], 0.006), ZG + s * 0.0565, 0.008, 'noirGrue', [[1.337, YB - 0.137, 0.007], [1.034, YB - 0.137, 0.007]]), boulons([[1.1, YB - 0.085, ZG + s * 0.0605], [1.26, YB - 0.085, ZG + s * 0.0605]], 0.0095, 0.012, s > 0 ? 'z' : '-z'));
   for (const s of [1, -1]) {
@@ -171,22 +181,37 @@ export const P15 = (api) => {
 
 // ------------------------------------------------------------------ pince
 const PX = 0.224, PY = YB - 0.02, INC = 0.68;      // axe du poignet, inclinaison du corps
+/** Point et direction du repère du corps de la pince, ramenés dans le repère « dans l'axe ». */
+const co = ([x, y, z]) => { const c = Math.cos(Math.PI + INC), s = Math.sin(Math.PI + INC); return [PX + c * x - s * y, PY + s * x + c * y, ZG + z]; };
+const cod = ([x, y]) => { const c = Math.cos(Math.PI + INC), s = Math.sin(Math.PI + INC); return [c * x - s * y, s * x + c * y, 0]; };
+/** Rangée de brides sous le bout du bras, collier de faisceau pendu à chaque porte-boyaux (x, hauteur / YB, écart / ZG). */
+export const PEIGNE = { x: 0.525, y: -0.119, z: [-0.057, -0.019, 0.019, 0.057, 0.095, 0.133] };
+export const COLLIER = [1.318, -0.31, 0.078];
+/** Orifices de la grue et de la pince, une seule définition, au repère de la machine. Affectation : voir circuit.js. */
+export const PRISES = {
+  levage: [1.1, 1.058].map((y) => ({ ...pr([1.54, y, ZG + 0.06], [0, 0, 1]) })),
+  rallonge: [pr([1.72, YB + 0.185, ZG + 0.006], [1, 0, 0]), pr([1.69, YB + 0.181, ZG + 0.05], [0, 0, 1])],
+  liaisonI: [-0.042, -0.072].map((z) => pr([0.945, YB + 0.181, ZG + z], [1, 0, 0])), liaisonII: [-0.15, -0.18].map((z) => pr([0.945, YB - 0.012, ZG + z], [1, 0, 0])),
+  poignet1: [-1, 1].map((s) => pr([0.375, YB + s * 0.047, ZG - 0.064], [0, 0, -1])), poignet2: [0.019, -0.019].map((d) => pr([PX + d, PY - 0.062, ZG + 0.045], [0, -1, 0])),
+  rotateur: [0.18, 0.24].map((x) => pr(co([x, 0.068, 0]), cod([0, 1]))), pince: [0.412, 0.487].map((x) => pr(co([x, 0.183, 0]), cod([0, 1]))),
+  couronne: [0.021, -0.021].map((d) => prise([XG - 0.291, Y0 + 0.071 + d, ZG + 0.225], [0, 0, 1])),
+};
 /** Repère du corps de la pince : +X le long du corps, vers les mâchoires. */
 const corps = (o) => { const g = grp(o); g.position.set(PX, PY, ZG); g.rotation.z = Math.PI + INC; return g; };
 /** Actionneur rotatif hydraulique (axe Z) : corps, brides boulonnées, bouts d'arbre. */
-const actionneur = (r, L) => grp(cyl(r, L, 'noirGrue', 'z', [0, 0, 0]), ...[-1, 1].flatMap((s) => [cyl(r * 1.12, 0.022, 'noirGrue', 'z', [0, 0, s * (L / 2 - 0.011)]), cyl(r * 0.72, 0.012, 'steel', 'z', [0, 0, s * (L / 2 + 0.006)]), cyl(0.012, 0.022, 'zinc', 'x', [-r - 0.004, 0, s * L * 0.22], { seg: 6 })]), bte(r * 0.4, -r * 0.8, -L * 0.36, r + 0.014, r * 0.8, L * 0.36, 'noirGrue', 0.006));
+const actionneur = (r, L) => grp(cyl(r, L, 'noirGrue', 'z', [0, 0, 0]), ...[-1, 1].flatMap((s) => [cyl(r * 1.12, 0.022, 'noirGrue', 'z', [0, 0, s * (L / 2 - 0.011)]), cyl(r * 0.72, 0.012, 'steel', 'z', [0, 0, s * (L / 2 + 0.006)])]), bte(r * 0.4, -r * 0.8, -L * 0.36, r + 0.014, r * 0.8, L * 0.36, 'noirGrue', 0.006));
 
 export const P19 = (api) => {
   const p = (r, o, e, k) => api.part(r, fus(o), e, k), dz = [0, 0, 0];
   const ax = 0.375, rA = 0.056, LA = 0.215, LB = 0.185;
   // poignet 1 : axe vertical, fixé à la plaque du bout du bras
-  const A = actionneur(rA, LA); A.rotation.x = Math.PI / 2; p(1, at(grp(A), [ax, YB, ZG]), [0.1, 0, 0]);
+  const A = actionneur(rA, LA); A.rotation.x = Math.PI / 2; p(1, grp(at(grp(A), [ax, YB, ZG]), ...[-1, 1].map((s) => cyl(0.0125, 0.016, 'noirGrue', 'z', [ax, YB + s * 0.047, ZG - 0.056]))), [0.1, 0, 0]);
   // étrier 1 : cadre en C qui tourne avec l'arbre du poignet 1
   const yh = LA / 2 + 0.013, w = 0.056;
   p(6, grp(bte(0.3, YB + yh, ZG - w, ax + 0.05, YB + yh + 0.0127, ZG + w, 'noirGrue', 0.003), bte(0.3, YB - yh - 0.0127, ZG - w, ax + 0.05, YB - yh, ZG + w, 'noirGrue', 0.003), tole('xy', conge([[0.302, YB - yh - 0.0127], [0.302, YB + yh + 0.0127], [0.288, YB + yh + 0.0127], [0.288, YB - yh - 0.0127]], 0), ZG, 2 * w, 'noirGrue'),
     ...[-1, 1].map((s) => soud([[0.303, YB + s * yh, ZG - w + 0.004], [0.303, YB + s * yh, ZG + w - 0.004]], 0.007, 'noirGrue'))), [-0.1, 0.0, 0.0]);
   // poignet 2 : axe horizontal, derrière l'étrier
-  p(1, at(actionneur(0.05, LB), [PX, PY, ZG]), [-0.1, 0.25, 0]);
+  p(1, grp(at(actionneur(0.05, LB), [PX, PY, ZG]), ...[-0.019, 0.019].map((d) => cyl(0.0125, 0.022, 'noirGrue', 'y', [PX + d, PY - 0.051, ZG + 0.045]))), [-0.1, 0.25, 0]);
   p(7, grp(bte(0.18, PY + 0.063, ZG - 0.06, 0.29, PY + 0.068, ZG + 0.06, 'rouge', 0.001), tole('xy', conge([[0.281, PY + 0.05], [0.288, PY + 0.05], [0.288, PY + 0.068], [0.281, PY + 0.068]], 0), ZG, 0.12)), [0, 0.42, 0]);
   // étrier 2 : chape rouge inclinée
   const flasque = conge([[-0.055, -0.05, 0.05], [-0.055, 0.05, 0.05], [0.05, 0.062], [0.13, 0.045], [0.13, -0.045], [0.05, -0.062]], 0.012, 6);

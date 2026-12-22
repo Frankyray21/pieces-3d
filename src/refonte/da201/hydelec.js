@@ -4,6 +4,7 @@ import { THREE, S, M, at, fus, serie, conge, rect, tole, bte, cyl, barre, boulon
 import { pt, tourner, YB } from './grue.js';
 import { XG, ZG, XS, ZS, FY } from './avant.js';
 import { XM0, XM1, ZM, YH, YP, XC0, XC1, ZC, YC1, LEVIERS, RESV, FILTRE, POSE_PHARE_TOUR } from './module.js';
+import { circuits, zH, CLOISON, surCloison, D34, D38 } from './circuit.js';
 
 const picto = (w, h, fond, f, ppm = 5000) => deco(w, h, f, { fond, ppm });
 
@@ -58,7 +59,6 @@ export const P09 = (api) => {
 const coupleur = (d, femelle) => femelle
   ? grp(cyl(d * 0.62, d * 0.7, 'zinc', 'z', [0, 0, -d * 0.4], { seg: 6 }), cyl(d * 0.72, d * 1.7, 'steel', 'z', [0, 0, -d * 1.55]), S.ring(d * 0.8, d * 0.6, d * 0.35, M('steel'), { axis: 'z', pos: [0, 0, -d * 1.25] }), S.ring(d * 0.8, d * 0.6, d * 0.2, M('steel'), { axis: 'z', pos: [0, 0, -d * 2.0] }), S.ring(d * 0.7, d * 0.45, d * 0.05, M('rubber'), { axis: 'z', pos: [0, 0, -d * 2.42] }))
   : grp(cyl(d * 0.62, d * 0.7, 'zinc', 'z', [0, 0, -d * 0.4], { seg: 6 }), cyl(d * 0.6, d * 0.8, 'steel', 'z', [0, 0, -d * 1.1]), cyl(d * 0.66, d * 0.16, 'steel', 'z', [0, 0, -d * 1.45]), cyl(d * 0.47, d * 0.8, 'steel', 'z', [0, 0, -d * 1.85]));
-export const CLOISON = { x0: -0.392, x1: -0.262, y0: 0.745, y1: 1.06, z: -0.7 };
 /** Face perforée du refroidisseur et lettres MRI ajourées. */
 function refroidisseur() {
   const x0 = XC0, x1 = XC1, z0 = ZC, z1 = ZM + 0.003, y0 = 0.802, y1 = YC1, t = 0.004, cz = (z0 + z1) / 2, cy = 1.175, R = 0.243, g = [];
@@ -92,16 +92,6 @@ function refroidisseur() {
 const cart = (r, h, m = 'zinc') => grp(cyl(r, h * 0.35, m, 'y', [0, h * 0.18, 0], { seg: 6 }), cyl(r * 0.72, h * 0.6, m, 'y', [0, h * 0.6, 0]), cyl(r * 0.4, h * 0.2, m, 'y', [0, h, 0], { seg: 6 }));
 const bloc = (w, h, d, m = 'castAlu') => grp(S.box(w, h, d, M(m), { r: 0.003 }));
 
-/** Boucles du faisceau ombilical, posées sur les deux crochets du flanc gauche. k : grandeur, dz : rang vers l'extérieur. */
-export const CROCHETS = [[0.04, 1.255], [1.12, 1.255]];
-function boucle(k, dz, tours = 1, ph = 0) {
-  const P = [], B = [[0.04, 1.275, 0], [0.32, 1.225, 0.3], [0.58, 1.205, 0.35], [0.86, 1.225, 0.3], [1.12, 1.275, 0], [1.235, 1.19, 0.35], [1.2, 1.02, 0.7], [1.0, 0.88, 0.95], [0.72, 0.8, 1], [0.44, 0.795, 1], [0.17, 0.87, 0.95], [-0.03, 1.02, 0.7], [-0.065, 1.18, 0.35]];
-  for (let t = 0; t < tours; t++) B.forEach(([x, y, v], i) => { const c = [0.58, 1.27], q = i < 5 && (i === 0 || i === 4) ? 1 : k; P.push([c[0] + (x - c[0]) * (i < 5 ? 1 + (k - 1) * 0.25 : 1 + (k - 1) * 0.55), y < 1.2 || i > 4 ? c[1] + (y - c[1]) * k : y + (1 - k) * 0.03 * q, -0.79 - dz - v * 0.035 - Math.sin(i * 2.1 + ph) * 0.006]); });
-  P.push([...P[0].slice(0, 2), P[0][2] - 0.012]);
-  return P;
-}
-export const boucleManchon = () => boucle(1.1, 0.055, 1, 2).slice(0, 13);
-
 export const P25 = (api) => {
   const p = (r, o, e, k) => api.part(r, fus(o), e, k), T = (o, x, y, z, rot) => at(grp(o), [x, y, z], rot);
   // --- groupe de pompage, devant le volant du moteur
@@ -112,8 +102,9 @@ export const P25 = (api) => {
   p(4, grp(...lz.map((z) => grp(bte(-1.14, 1.375, z - 0.022, -1.06, 1.455, z + 0.022, 'blackCast', 0.003), cyl(0.012, 0.02, 'zinc', 'x', [-1.055, 1.395, z], { seg: 6 }), cyl(0.013, 0.03, 'blackCast', 'y', [-1.118, 1.47, z]),
     barre([-1.118, 1.48, z], [-1.137, 1.615, z], 0.0055, 'steel', 10), S.lathe([[0, 0], [0.008, 0], [0.0125, 0.03], [0.0125, 0.055], [0.007, 0.066], [0, 0.067]], M('plastic'), { seg: 16, pos: [0, 0, 0] }).translateX(-1.1345).translateY(1.6).translateZ(z).rotateZ(0.14))), ...[-1, 1].map((s) => bte(-1.14, 1.375, zm + s * 0.143, -1.06, 1.455, zm + s * 0.172, 'blackCast', 0.003)), ...[1.39, 1.44].map((y) => cyl(0.005, 0.36, 'zinc', 'z', [-1.1, y, zm]))), [-0.3, 0.3, 0]);
   // --- distributeur Hiab derrière la plaque avant : sept sections, poussoirs au ras du bord du haut
-  const zh = Array.from({ length: 7 }, (_, i) => ZS + 0.21 - i * 0.07);
-  p(5, grp(...zh.map((z) => grp(bte(XS - 0.095, 0.83, z - 0.03, XS - 0.02, 0.97, z + 0.03, 'blackCast', 0.003), bte(XS - 0.09, 0.97, z - 0.02, XS - 0.03, 1.05, z + 0.02, 'plastic', 0.004), cyl(0.011, 0.022, 'zinc', 'y', [XS - 0.045, 1.06, z], { seg: 6 }), cyl(0.0075, 0.02, 'zinc', 'y', [XS - 0.075, 1.058, z + 0.012]), bte(XS - 0.088, 0.75, z - 0.018, XS - 0.03, 0.83, z + 0.018, 'plastic', 0.004), ...[0.87, 0.93].map((y) => cyl(0.013, 0.024, 'zinc', 'x', [XS - 0.106, y, z], { seg: 6 })))), ...[-1, 1].map((s) => bte(XS - 0.095, 0.83, ZS + s * 0.24, XS - 0.02, 0.97, ZS + s * 0.268, 'blackCast', 0.004))), [-0.35, 0.2, 0]);
+  // section d'entrée à droite (pression, retour), couvercle à gauche (ligne pilote)
+  const zh = Array.from({ length: 7 }, (_, i) => zH(i));
+  p(5, grp(...zh.map((z) => grp(bte(XS - 0.095, 0.83, z - 0.03, XS - 0.02, 0.97, z + 0.03, 'blackCast', 0.003), bte(XS - 0.09, 0.97, z - 0.02, XS - 0.03, 1.05, z + 0.02, 'plastic', 0.004), cyl(0.011, 0.022, 'zinc', 'y', [XS - 0.045, 1.06, z], { seg: 6 }), cyl(0.0075, 0.02, 'zinc', 'y', [XS - 0.075, 1.058, z + 0.012]), bte(XS - 0.088, 0.75, z - 0.018, XS - 0.03, 0.83, z + 0.018, 'plastic', 0.004))), bte(XS - 0.095, 0.83, ZS - 0.268, XS - 0.02, 0.97, ZS - 0.24, 'blackCast', 0.004), bte(XS - 0.095, 0.83, ZS + 0.24, XS - 0.02, 0.97, ZS + 0.307, 'blackCast', 0.004), cyl(0.0165, 0.045, 'zinc', 'x', [XS - 0.1175, 0.94, 0.2], { seg: 6 })), [-0.35, 0.2, 0]);
   // --- valves et accessoires dans le module (places estimées)
   const xv = -0.445;
   p(35, grp(bte(xv - 0.05, 0.9, -0.32, xv + 0.02, 1.0, -0.1, 'castAlu', 0.003), ...[0, 1, 2, 3].map((i) => cyl(0.013, 0.02, 'zinc', 'x', [xv - 0.058, 0.95, -0.29 + i * 0.055], { seg: 6 }))), [0.25, 0, -0.2]);
@@ -140,42 +131,20 @@ export const P25 = (api) => {
   p(37, grp(cyl(0.03, 0.02, 'zinc', 'z', [-0.45, 1.05, 0.255], { seg: 6 }), S.lathe([[0.02, 0], [0.024, 0.004], [0.027, 0.008], [0.024, 0.012], [0.027, 0.02], [0.024, 0.024], [0.027, 0.032], [0.024, 0.036], [0.02, 0.04]], M('zinc'), { axis: '-z', pos: [-0.45, 1.05, 0.25] })), [0.2, 0, -0.1]);
   api.part(28, api.sub('P27'), [0.1, 0, 0.4]);
   p(15, refroidisseur(), [-0.55, 0, 0.25]);
-  // --- coupleurs rapides de la cloison, avec leurs bouchons
-  const zc = CLOISON.z - 0.006, xa = -0.358, xb = -0.297, d34 = 0.034, d38 = 0.024, C = (r, d, f, x, y) => p(r, T(coupleur(d, f), x, y, zc), [0, 0, -0.3]);
-  C(16, d34, true, xa, 1.01); C(16, d34, true, xa, 0.93); C(18, d34, false, xb, 1.01); C(18, d34, false, xb, 0.93); C(21, d38, true, xa, 0.85); C(26, d38, false, xb, 0.85);
-  const bou = (d, y, x, m) => grp(S.lathe([[0, 0], [d * 0.62, 0], [d * 0.78, d * 0.12], [d * 0.78, d * 0.7], [d * 0.6, d * 0.7], [d * 0.6, d * 0.2], [0, d * 0.2]].reverse().map(([r, q]) => [r, -q]), M(m), { axis: 'z', seg: 28 }).translateX(x).translateY(y));
-  p(17, at(bou(d34, 0.93, xb, 'rubber'), [0, 0, zc - d34 * 2.45], [0, 0, 0]), [0, 0, -0.42]);
-  p(19, at(grp(cyl(d34 * 0.44, 0.03, 'rubber', 'z', [xa, 0.93, 0.004]), cyl(d34 * 0.8, 0.01, 'rubber', 'z', [xa, 0.93, -0.012])), [0, 0, zc - d34 * 2.45]), [0, 0, -0.42]);
-  p(22, at(bou(d38, 0.85, xb, 'rubber'), [0, 0, zc - d38 * 2.45], [0, 0, 0]), [0, 0, -0.42]);
+  // --- coupleurs rapides de la cloison, accouplés à ceux du faisceau ; bouchons pendus à leur élingue
+  const q = (o, ab, h, inv) => { const m = grp(o), y = CLOISON.n.clone().multiplyScalar(inv ? 1 : -1); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), y); m.position.copy(surCloison(ab, h)); return m; };
+  const paire = (ab, d, bas, haut, femBas) => { p(bas, q(coupleur(d, femBas), ab, 0), [0, 0.05, -0.3]); p(haut, q(coupleur(d, !femBas), ab, d * 4.05, true), [0.05, 0.2, -0.4]); };
+  paire(CLOISON.P, D34, 16, 18, true); paire(CLOISON.T, D34, 18, 16, false); paire(CLOISON.L, D38, 26, 21, false);
+  const bou = (d, m) => S.lathe([[0, 0], [d * 0.62, 0], [d * 0.78, d * 0.12], [d * 0.78, d * 0.7], [d * 0.6, d * 0.7], [d * 0.6, d * 0.2], [0, d * 0.2]].reverse().map(([r, z]) => [r, -z]), M(m), { seg: 28 });
+  const pendu = (ref, o, ab, bas) => { const a = surCloison(ab, 0.006), b = new THREE.Vector3(...bas); p(ref, grp(S.ball(0.0045, M('zinc'), { pos: a.toArray() }), S.tube([a.toArray(), [a.x * 0.5 + b.x * 0.5, (a.y + b.y) / 2 - 0.004, a.z * 0.3 + b.z * 0.7 - 0.012], [b.x, b.y + 0.012, b.z], b.toArray()], 0.0016, M('zinc'), { seg: 14, radial: 5 }), at(grp(o), [b.x, b.y, b.z])), [0, -0.1, -0.42]); };
+  pendu(17, bou(D34, 'rubber'), [-0.045, 0.054], [-0.352, 0.806, -0.788]);
+  pendu(19, grp(cyl(D34 * 0.44, 0.03, 'rubber', 'y', [0, -0.02, 0]), cyl(D34 * 0.8, 0.01, 'rubber', 'y', [0, -0.004, 0])), [0.012, 0.056], [-0.296, 0.792, -0.79]);
+  pendu(22, bou(D38, 'rubber'), [0.05, 0.05], [-0.246, 0.8, -0.785]);
 
-  // --- 34 : boyaux du bras et de la pince
-  const h = [], w = (a, b, c) => pt([a, b, c]), r1 = 0.0075, L = (l) => l.map((q) => w(...q));
-  // le long du bras, dans les brides, puis boucle lâche vers la pince
-  const ports = [[0.385, YB + 0.06, ZG + 0.062], [0.385, YB - 0.06, ZG + 0.062], [0.25, 1.86, ZG + 0.05], [0.235, 1.87, ZG - 0.055], [0.1, 1.81, ZG + 0.07], [0.06, 1.77, ZG - 0.07], [-0.02, 1.66, ZG + 0.05], [-0.03, 1.65, ZG - 0.05]];
-  ports.forEach((q, i) => {
-    const s = i % 2 ? -1 : 1, k = i >> 1, za = ZG + s * (0.068 + 0.004 * (k % 2)), ya = YB + (s > 0 ? 0.041 : 0.056) - k * 0.017 - (s < 0 && k > 1 ? 0.045 : 0), fl = 0.2 + 0.055 * ((i * 5) % 4);
-    h.push(boyau(L([[1.83 + 0.012 * k, ya - 0.05, za], [1.74, ya, za], [1.3, ya - 0.002, za], [0.93, ya, za], [0.82, ya - 0.05, za + s * 0.03], [0.7 - 0.02 * k, YB - fl, za + s * (0.035 + 0.01 * k)], [0.55 - 0.03 * k, YB - fl - 0.03, za + s * (0.04 + 0.012 * k)], [q[0] + 0.09, q[1] - fl * 0.45, q[2] + s * 0.055], [q[0] + 0.02, q[1] - 0.03, q[2] + s * 0.035], q]), r1, i % 3 ? 'hose' : 'boyauGris'));
-    h.push(at(cyl(0.011, 0.03, 'zinc', 'z', [0, 0, 0], { seg: 6 }), w(...q)));
-  });
-  // écheveau de réserve pendu au porte-boyaux droit
-  for (let i = 0; i < 4; i++) { const a = 0.055 + i * 0.013, b = 0.17 + i * 0.022, zz = ZG + 0.078 + 0.014 * (i % 2) + 0.006 * i, cy = 1.76 - b, cx = 1.18 + 0.006 * i; const P = []; for (let k = 0; k <= 14; k++) { const t = Math.PI / 2 + (k / 14) * 2 * Math.PI; P.push([cx + Math.cos(t) * a * (1.15 - 0.3 * Math.sin(t)), cy + Math.sin(t) * b, zz + 0.012 * Math.sin(k * 1.3 + i)]); } h.push(boyau(L(P), r1, i % 2 ? 'hose' : 'boyauGris')); }
-  h.push(boyau(L([[1.45, YB - 0.045, ZG + 0.09], [1.3, YB - 0.06, ZG + 0.095], [1.2, 1.79, ZG + 0.09], [1.15, 1.74, ZG + 0.085]]), r1), gaine(L([[1.8, YB - 0.045, ZG + 0.096], [1.55, YB - 0.045, ZG + 0.096], [1.25, YB - 0.046, ZG + 0.096], [1.12, YB - 0.07, ZG + 0.098]]), 0.0235, 0.04));
-  // descente au distributeur : deux gaines à droite, une à gauche (photo de face)
-  const bas = [[[1.84, YB - 0.05, ZG + 0.1], [1.87, 1.72, ZG + 0.12], [1.9, 1.4, ZG + 0.17], [1.9, 1.1, ZG + 0.27], [1.87, 0.82, ZG + 0.4], [1.85, 0.6, ZG + 0.47], [1.86, 0.44, ZG + 0.4], [1.88, 0.42, ZG + 0.27], [1.9, 0.52, ZG + 0.17], [1.905, 0.7, ZG + 0.12]], [[1.83, YB - 0.02, ZG + 0.085], [1.85, 1.68, ZG + 0.075], [1.86, 1.35, ZG + 0.11], [1.85, 1.1, ZG + 0.19], [1.84, 0.93, ZG + 0.2], [1.86, 0.88, ZG + 0.16], [1.9, 0.9, ZG + 0.12]], [[1.84, YB - 0.08, ZG - 0.08], [1.88, 1.66, ZG - 0.085], [1.89, 1.35, ZG - 0.08], [1.87, 1.12, ZG - 0.05], [1.86, 0.98, ZG - 0.03], [1.9, 0.92, ZG - 0.03]]];
-  bas.forEach((b, i) => { const q = b.map((v, k) => (k < 3 ? pt(v) : v)); h.push(gaine(q, [0.029, 0.023, 0.028][i], 0.055)); });
-  for (let i = 0; i < 6; i++) { const z = zh[i], s = i < 3 ? 1 : -1, y = i % 2 ? 0.87 : 0.93; h.push(boyau([[XS - 0.118, y, z], [XS - 0.145, y - 0.005, z], [XS - 0.165, y - 0.07 - 0.02 * i, z - 0.02 * s], [1.83, 0.66 - 0.015 * i, z * 0.8 + s * 0.03], [1.86, 0.6, ZG + s * 0.12], [XS - 0.1, 0.68, ZG + s * 0.1]], 0.0085, i % 2 ? 'hose' : 'boyauGris')); }
-  // du distributeur au moteur de la couronne et au vérin de levage
-  h.push(boyau([[1.408, 0.735, 0.13], [1.42, 0.79, 0.15], [1.52, 0.82, 0.22], [1.7, 0.74, 0.25], [1.83, 0.72, 0.16], [XS - 0.11, 0.87, zh[1]]], r1), boyau([[1.392, 0.735, 0.09], [1.4, 0.81, 0.12], [1.53, 0.85, 0.2], [1.72, 0.79, 0.23], [1.84, 0.76, 0.12], [XS - 0.11, 0.87, zh[2]]], r1, 'boyauGris'));
-  p(34, grp(h), [0.15, 0.35, 0.35], { labelAt: [0.9, 2.05, 0.3] });
-
-  // --- 36 : faisceau ombilical en boucles sur les crochets, du distributeur de la cloison à ses coupleurs libres
-  const o = [];
-  [[1.02, 0.0, 0], [0.9, 0.012, 1.1], [0.8, 0.028, 2.3], [0.7, 0.0, 3.2], [0.96, 0.03, 4.4], [0.62, 0.03, 5.1], [1.06, 0.022, 0.6]].forEach(([k, dz, ph], i) => o.push(boyau(boucle(k, dz, 1, ph), [0.0125, 0.0105, 0.0125, 0.0085, 0.0085, 0.0105, 0.0065][i], i % 3 === 1 ? 'boyauGris' : 'hose')));
-  o.push(gaine(boucle(0.86, 0.062, 1, 1.7).slice(0, 7), 0.026), gaine(boucle(0.94, 0.045, 1, 0.4).slice(6, 13), 0.026));
-  // retours vers la cloison, bouts libres à coupleurs qui pendent du crochet arrière
-  [[xa, 1.01, d34], [xb, 1.01, d34], [xa, 0.85, d38]].forEach(([x, y, d], i) => o.push(boyau([[x, y, zc - d * 2.2], [x + 0.005, y - 0.008, zc - d * 2.2 - 0.05], [x + 0.06, y - 0.06 - 0.02 * i, -0.86 - 0.012 * i], [-0.14, 0.93 - 0.02 * i, -0.86 - 0.01 * i], [-0.05, 1.08, -0.83 - 0.012 * i], [0.03, 1.262 - 0.012 * i, -0.8 - 0.015 * i], [0.2, 1.23, -0.8 - 0.015 * i]], [0.0125, 0.0125, 0.0085][i])));
-  [[-0.1, 0.8, 0.0125], [-0.17, 0.77, 0.0125], [-0.215, 0.86, 0.0085]].forEach(([x, y, r], i) => o.push(boyau([[0.24, 1.215, -0.815 - 0.014 * i], [0.06, 1.268, -0.81 - 0.016 * i], [-0.03 - 0.03 * i, 1.2, -0.84], [x + 0.012, 1.0, -0.855], [x, y + 0.07, -0.85]], r), T(grp(cyl(r * 1.4, 0.05, 'zinc', 'y', [0, 0.045, 0]), cyl(r * 1.75, 0.02, 'zinc', 'y', [0, 0.012, 0], { seg: 6 }), cyl(r * 1.6, 0.045, 'steel', 'y', [0, -0.02, 0]), S.ring(r * 1.85, r * 1.5, 0.01, M('steel'), { pos: [0, -0.03, 0] })), x, y, -0.85)));
-  p(36, grp(o), [0, 0, -0.6]);
+  // --- 34 : boyaux du bras et de la pince ; 36 : faisceau ombilical (tracés et prises : circuit.js)
+  const lot = circuits();
+  p(34, grp(...lot.bras.map((x) => x.objet), ...lot.bras.gaines), [0.15, 0.35, 0.35], { labelAt: [0.9, 2.05, 0.3] });
+  p(36, grp(...lot.ombilical.map((x) => x.objet)), [0, 0, -0.6]);
   return { view: { dir: [0.8, 0.5, -1.1] } };
 };
 
