@@ -1,5 +1,5 @@
 // Pages 18 à 23 : unité de rotation XHS, mandrin et serre-tiges Boyles 12HH, transmission Fairfield à deux vitesses.
-import { S, THREE, PI, JAUNE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulon, boulons, axeY, roulement, torique, circlip, cannele, pignon, couronneInt, gerotor, chaine, ovale } from './outils.js';
+import { teinte, S, THREE, PI, JAUNE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, visCreuse, boulon, boulons, axeY, roulement, torique, circlip, cannele, pignon, couronneInt, gerotor, chaine, ovale } from './outils.js';
 import { prise, raccord, gaine } from '../_commun/raccords.js';
 
 const U = 'steel', D = 'darkSteel', F = 'castIron';
@@ -38,6 +38,7 @@ const CACHE19 = ['16', '23', '26', '25', '24', '28', '18', '22', '11', '6', '5',
 const CACHE20 = ['24', '15', '18', '17', '16', '19', '13', '14', '11', '4', '5', '12', '30', '29', '28', '8'];
 const CACHE18 = ['16', '18', '17', '15', '14', '13', '11', '39', '40', '41', '43', '26', '25', '27', '35'];
 export function P019(api, { ext = false } = {}) {
+  const avant = teinte(null);
   const g = (o) => S.at(fus(o), [0, 0, 0], [PI, 0, 0]);
   const p0 = visser(api, (ref, o, d, opt) => (ref === null ? api.add(g(o), [0, -d, 0], opt) : api.part(ref, g(o), [Array.isArray(d) ? d[0] : 0, Array.isArray(d) ? -d[1] : -d, Array.isArray(d) ? d[2] || 0 : 0], opt)), ext ? CACHE19 : []);
   boyles(p0, { bague: tour([[0.031, 0.25], [0.041, 0.25], [0.041, 0.2565], [0.053, 0.2565], [0.053, 0.264], [0.05, 0.267], [0.031, 0.267], [0.031, 0.25]], 'brass', 'y', [0, 0, 0], 56), cyl: '13', piston: '16', uG: '23', wG: '26', uP: '25', wP: '24', corps: '12', graisseur: '30', ressort: '28', entB: '18', joint: '22', cuve: '11', v8: '6', v65: '5', entH: '17', couv: '9', v225: '3', adap: '10', v15: '7' });
@@ -52,10 +53,12 @@ export function P019(api, { ext = false } = {}) {
   p0('29', [bague(0.0705, 0.0595, 0.063, 0.068, U), bague(0.0705, 0.0595, 0.0715, 0.0765, U), rosace(30, 0.065, ([x, z]) => S.cyl(0.0024, 0.003, 'chrome', { seg: 8, pos: [x, 0.0698, z] }))], 0.17);
   p0('8', [tour([[0.0505, 0.07], [0.0592, 0.07], [0.0592, 0.128], [0.071, 0.128], [0.074, 0.131], [0.074, 0.139], [0.071, 0.142], [0.0505, 0.142], [0.0505, 0.07]], U, 'y', [0, 0, 0], 64), S.torus(0.0592, 0.0012, D, { axis: 'y', pos: [0, 0.079, 0] })], 0.21);
   for (let i = 0; i < 3; i++) { const a = 1 + (i / 3) * 2 * PI; p0('2', S.at(S.bolt(0.0127, 0.032, 'zinc'), [Math.cos(a) * 0.0585, 0.2565, Math.sin(a) * 0.0585]), 0.96); }
+  teinte(avant);
   return { view: { dir: [1, 0.25, 0.9], section: { axis: 'z' } } };
 }
 
 export function P020(api, { ext = false } = {}) {
+  const avant = teinte(null);
   const p0 = visser(api, (ref, o, d, opt) => { const v = Array.isArray(d) ? d : [0, d, 0]; return ref === null ? api.add(fus(o), v, opt) : api.part(ref, fus(o), v, opt); }, ext ? CACHE20 : []);
   const p = (ref, o, d, dz) => p0(ref, o, dz ? [0, d, dz] : d);
   // Poignée et bossages du corps de serre-tiges (repère 22)
@@ -75,12 +78,14 @@ export function P020(api, { ext = false } = {}) {
   const oeil = (a0) => { const o = []; for (let i = 0; i <= 8; i++) { const a = a0 - 0.28 + (0.56 * i) / 8; o.push([Math.cos(a) * 0.108, Math.sin(a) * 0.108]); } for (let i = 8; i >= 0; i--) { const a = a0 - 0.28 + (0.56 * i) / 8; o.push([Math.cos(a) * 0.084, Math.sin(a) * 0.084]); } return arrondi(o, 0.005, 2); };
   p('36', [tole('y', pc, 0.292, 0.018, U, [[0, 0, 0.055], oeil(PI / 2), oeil(-PI / 2), oeil(PI), [0.097, 0.03, 0.0068], [-0.07, 0.077, 0.0068]]), bague(0.0765, 0.0702, 0.262, 0.283, U), tour([[0.032, 0.262], [0.0435, 0.262], [0.0435, 0.303], [0.049, 0.303], [0.049, 0.318], [0.046, 0.321], [0.032, 0.321], [0.032, 0.262]], 'brass', 'y', [0, 0, 0], 56)], 1.1);
   [[0.092, 0.04], [-0.07, 0.077]].forEach(([x, z]) => p('1', S.at(S.bolt(0.0127, 0.032, 'zinc'), [x, 0.301, z]), 1.17));
+  teinte(avant);
   return { view: { dir: [1, 0.35, 0.9], section: { axis: 'z' } } };
 }
 
 // ================================================ P021 transmission Fairfield, tracée sur la coupe T2A5C43S (page 22)
 const E = 0.000434, q = (px, py) => [(688 - py) * E, (px - 235) * E], T = (l, m = U, seg = 64) => tour(l.map(([x, y]) => q(x, y)), m, 'y', [0, 0, 0], seg);
 export function P021(api, { ext = false } = {}) {
+  const avant = teinte(null);
   const A = JAUNE; // carter peint comme la tête
   const p = visser(api, (ref, o, d, opt) => api.part(ref, fus(o), Array.isArray(d) ? d : [0, d, 0], opt));
   const y = (px) => (px - 235) * E, an = (px0, px1, r0, r1, m = U, seg = 48) => bague(r1 * E, r0 * E, y(px0), y(px1), m, 'y', [0, 0, 0], seg);
@@ -124,6 +129,7 @@ export function P021(api, { ext = false } = {}) {
   }
   p('5', [pignon(57 * E, y(543), y(612), 24, 40 * E, U), bague(55 * E, 40 * E, y(612), y(636), U), couronneInt(41 * E, 34 * E, y(585), y(636), 14, U), bague(43 * E, 23 * E, y(517), y(570), U)], 0.22);
   p('2G', an(619, 622.5, 56, 72, 'brass'), 0.25); p('2G', an(624, 627.5, 56, 72, 'brass'), 0.262); p('11', an(638, 641.5, 58, 80, U), 0.275); p('13', an(644, 650, 48, 78, 'brass'), 0.29);
+  teinte(avant);
   return { view: { dir: [1, 0.35, 0.9], section: { axis: 'z' } } };
 }
 
@@ -148,6 +154,7 @@ function boyauCourt(A, B, r, { versA = null, versB = null, ka = 0.4, kb = 0.4, b
   return [gaine([a.p, ...c.getPoints(26).map((p, i) => { const t = i / 26; return p.addScaledVector(w, 16 * t * t * (1 - t) * (1 - t)); }), b.p], r), a.objet, b.objet];
 }
 export function P018(api, { ensemble = false } = {}) {
+  const avant = teinte(null);
   const { sub } = api, J = JAUNE, XE = -0.25, YC = 0.012;
   const p = visser(api, (ref, o, d, opt) => api.part(ref, fus(o), Array.isArray(d) ? d : [0, d, 0], opt), ensemble ? CACHE18 : []);
   // Carter de la tête (sans repère sur la page) : caisson, semelle arrière à talons, plaque avant à losange
@@ -234,5 +241,6 @@ export function P018(api, { ensemble = false } = {}) {
   p('47', [tole('y', arrondi([[xs - 0.013, zs - 0.012], [xs + 0.013, zs - 0.012], [xs + 0.013, zs + 0.036], [xs - 0.013, zs + 0.036]], 0.012), 0.1085, 0.005, U, [[xs, zs, 0.007], arrondi([[xs - 0.004, zs + 0.012], [xs + 0.004, zs + 0.012], [xs + 0.004, zs + 0.028], [xs - 0.004, zs + 0.028]], 0.0038, 4)]), cylE('y', 0.111, 0.215, 0.006, xs, zs + 0.02, U, 20), boite(xs - 0.012, xs + 0.012, 0.176, 0.2, zs + 0.006, zs + 0.032, 'zinc', 0.004), S.cyl(0.0055, 0.022, 'zinc', { axis: 'x', seg: 6, pos: [xs + 0.02, 0.188, zs + 0.02] }), S.at(boulon(0.0127, 0.03), [xs, 0.111, zs])], [0.05, 0.7, 0.3]);
   p('45', [tole('y', arrondi([[xs - 0.02, zs - 0.055], [xs + 0.02, zs - 0.055], [xs + 0.02, zs + 0.034], [xs - 0.02, zs + 0.034]], 0.006), 0.202, 0.004, U, [[xs, zs + 0.02, 0.0063], [xs, zs - 0.0435, 0.0063]]), boite(xs + 0.018, xs + 0.021, 0.202, 0.224, zs - 0.04, zs + 0.03, U)], [0.05, 0.82, 0.3]);
   p('46', S.group(cylE('y', 0.188, 0.232, 0.006, xs, zs - 0.0435, U, 20), S.cyl(0.0105, 0.004, 'zinc', { seg: 6, pos: [xs, 0.2065, zs - 0.0435] }), S.cyl(0.0105, 0.004, 'zinc', { seg: 6, pos: [xs, 0.1975, zs - 0.0435] }), cylE('y', 0.232, 0.25, 0.0072, xs, zs - 0.0435, 'black', 18)), [0.05, 0.92, 0.25]);
+  teinte(avant);
   return { view: { dir: [-0.7, 0.35, 1], section: { axis: 'z' } } };
 }

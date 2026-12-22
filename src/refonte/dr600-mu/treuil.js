@@ -1,6 +1,6 @@
 // Pages 24 et 25 : treuil à câble « Wireline 900M » et son guide-câble à vis sans fin.
 // Axe du tambour = X ; -X : côté chaîne et volant ; +X : moteur hydraulique ; -Z : plaque d'ancrage (mât).
-import { S, THREE, PI, JAUNE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, circlip, gerotor, chaine, ovale } from './outils.js';
+import { teinte, S, THREE, PI, JAUNE, NOIR, fus, pose, arrondi, rect, cercle, tole, boite, cylE, tour, bague, disque, rosace, trousC, boulon, boulons, axeY, roulement, circlip, gerotor, chaine, ovale } from './outils.js';
 
 const YV = 0.225, ZV = 0.05, DX = 0.19; // axe de la vis ; demi-écart des flasques
 const Xp = -0.262; // plan de la chaîne
@@ -23,6 +23,7 @@ function visCroisee(x0, x1, r, pas, prof) {
 }
 
 export function P025(api) {
+  const avant = teinte(null);
   const { part } = api, M = NOIR, U = 'steel', xg = -0.115; // position du chariot
   const p = (r, o, d, k = 0) => part(r, fus(o), d, { noLabel: k > 0 });
   // 11 vis, 12 arbre de guidage, 15 barre de support
@@ -60,10 +61,12 @@ export function P025(api) {
   let k = 0;
   for (const s of [-1, 1]) for (const [z, y] of [[-0.105, 0.08], [0.041, 0.08], [-0.105, -0.056], [0.041, -0.056]]) p('19', S.at(boulon(0.0095, 0.0445, s > 0 ? 'x' : '-x'), [s * 0.22, y, z]), [s * 0.36, 0, 0], k++);
   [-1, 1].forEach((s, i) => p('18', S.at(boulon(0.008, 0.032, s > 0 ? 'x' : '-x'), [s * 0.22, 0.067, -0.095]), [s * 0.4, 0.05, 0], i));
+  teinte(avant);
   return { view: { dir: [-0.35, 0.5, 1] } };
 }
 
 export function P024(api) {
+  const avant = teinte(null);
   const { part, sub } = api, J = JAUNE, U = 'steel';
   const p = (r, o, d, k = 0) => part(r, fus(o), d, { noLabel: k > 0 });
   // 3, 4 flasques : bas rond autour du tambour, haut droit adossé à la plaque d'ancrage
@@ -134,5 +137,6 @@ export function P024(api) {
   const wl = DX - 0.012, seg = (a, b, tr) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return S.at(tole('z', rect(-wl, -l / 2, wl, l / 2), 0, 0.003, J, tr ? [rect(-wl + 0.025, -l * 0.28, wl - 0.025, l * 0.28, Math.min(0.012, l * 0.12))] : []), [0, (a[1] + b[1]) / 2, (a[0] + b[0]) / 2], [Math.atan2(b[0] - a[0], b[1] - a[1]), 0, 0]); };
   const pr = [[0.178, 0.12], [0.182, -0.04], [0.09, -0.182], [0.03, -0.2], [-0.13, -0.17]];
   p('2', [seg(pr[0], pr[1], true), seg(pr[1], pr[2], true), seg(pr[2], pr[3], false), seg(pr[3], pr[4], true), S.at(S.box(2 * wl, 0.035, 0.003, J), [0, 0.135, 0.172], [-0.45, 0, 0])], [0, -0.35, 0.25]);
+  teinte(avant);
   return { view: { dir: [-0.8, 0.45, 1] } };
 }
