@@ -225,6 +225,41 @@ const CAROTTIER = {
     choix: ['La pression monte, puis retombe', 'Le bruit du tube sur la couronne', 'Le même temps d\'attente chaque fois'],
     bonne: 0,
     pourquoi: 'Ce coup de pression dit que la bille (ball) a passé la bague indicatrice.',
+    source: FORDIA('2:51'),
+  },
+};
+
+// ---------------------------------------------------------------- sécurité au mât de la Cubex (forage ITH)
+// Procédures reprises par le jeu Chantier Cubex ITH (donnees/dangers_ith004.json, js/manoeuvre.js) et par equipe-ith.js.
+const SECU_ITH = {
+  // source : PRO-OP-ITH-004, point 15 : « quand une pièce est en mouvement, aucun travailleur ne peut se placer entre la
+  // console et le mât, ni à moins de 1,5 mètre du mât de tous les côtés »
+  mat: {
+    q: 'Une pièce tourne au mât. L\'aide-foreur veut passer entre la console et le mât. Que fait-il\u00a0?',
+    choix: ['Il attend que tout soit arrêté', 'Il passe vite, sans toucher au mât', 'Il passe si le foreur le regarde'],
+    bonne: 0,
+    pourquoi: 'Pièce en mouvement : personne entre la console et le mât, ni à moins de 1,5 m du mât.',
+    source: 'PRO-OP-ITH-004, point 15',
+    danger: true,
+  },
+  // source : PRO-OP-ITH-004, point 22 (rotation arrêtée, foreuse au neutre) ; PRO-OP-ITH-001, règles générales : « il est
+  // interdit de faire des manœuvres avec les contrôles en même temps que l'opérateur manipule la bit ou les rods »
+  neutre: {
+    q: 'L\'aide-foreur va manipuler la tige au mât. Que fait le foreur avant\u00a0?',
+    choix: ['Il arrête la rotation et met la foreuse au neutre', 'Il garde une rotation lente, pour aider le filet', 'Il laisse l\'air ouvert, pour nettoyer la tige'],
+    bonne: 0,
+    pourquoi: 'Personne n\'actionne les contrôles pendant qu\'on manipule une tige.',
+    source: 'PRO-OP-ITH-004, point 22 ; PRO-OP-ITH-001',
+    danger: true,
+  },
+  // source : PRO-OP-ITH-004, point 15 ; texte de l'étape « Visser » (« L'aide-foreur s'est éloigné. »)
+  visser: {
+    q: 'La tige est engagée à la main. Quand le foreur peut-il démarrer la rotation\u00a0?',
+    choix: ['Quand l\'aide-foreur est à plus de 1,5 m du mât', 'Dès que l\'aide-foreur a lâché la tige', 'Pendant que l\'aide-foreur tient la tige droite'],
+    bonne: 0,
+    pourquoi: 'Pièce en mouvement : personne à moins de 1,5 m du mât, de tous les côtés.',
+    source: 'PRO-OP-ITH-004, point 15',
+    danger: true,
   },
 };
 
@@ -270,12 +305,13 @@ export const QUIZ = {
     [DD_COMMUN.ajout, SECU.cable, SECU.entrer, CAROTTIER.arrache, CAROTTIER.overshot, CAROTTIER.replient, CAROTTIER.raccord, CAROTTIER.pose],
   ],
   'cubex-mri-5200': [
-    {
+    [{
       q: 'Qu\'est-ce qui fait frapper le marteau fond-de-trou\u00a0?',
       choix: ['L\'eau de forage de la pompe', 'L\'air comprimé (350 psi)', 'Le moteur de rotation'],
       bonne: 1,
       pourquoi: 'L\'air du surcompresseur fait frapper le marteau au fond du trou.',
-    },
+      source: 'manuel du surcompresseur P15125-MRI, F03',
+    }, SECU_ITH.mat],
     [{
       q: 'Pendant le forage ITH, qu\'est-ce qui remonte les déblais jusqu\'au collet\u00a0?',
       choix: ['L\'air d\'échappement du marteau', 'La rotation du train de tiges', 'Rien : ils restent au fond'],
@@ -326,18 +362,20 @@ export const QUIZ = {
       pourquoi: 'À gauche pour dévisser, à droite pour visser et pour forer.',
       source: 'texte des étapes 5 et 7',
     },
-    {
+    [{
       q: 'Quelle est la longueur des tiges ajoutées sur la Cubex\u00a0?',
       choix: ['5 pi', '10 pi', '20 pi'],
       bonne: 0,
       pourquoi: 'La Cubex MRI 5200 fore ici avec des tiges de 5 pi.',
-    },
-    {
+      source: 'texte de l\'étape 6',
+    }, SECU_ITH.neutre],
+    [{
       q: 'Au vissage de la nouvelle tige, qu\'est-ce qui se visse en premier\u00a0?',
       choix: ['La nouvelle tige sur le train de tiges', 'Le raccord de tête dans la nouvelle tige', 'Le marteau au bout de la nouvelle tige'],
       bonne: 1,
       pourquoi: 'Le raccord de tête (saver sub) d\'abord, puis la tige sur le train.',
-    },
+      source: 'texte de l\'étape 7',
+    }, SECU_ITH.visser],
     {
       q: 'Avant de reprendre le forage, que faut-il faire\u00a0?',
       choix: ['Ouvrir les tables', 'Fermer l\'air du marteau', 'Retirer le raccord de tête'],

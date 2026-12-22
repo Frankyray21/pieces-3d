@@ -653,7 +653,8 @@ function monter(app, id, options, relancer) {
   // Ligne « en ce moment » : sous-étape en cours d'une longue manœuvre (machine.phase(), facultatif).
   let phaseAff = null;
   function majPhase() {
-    const ph = (typeof m.phase === 'function' && m.phase()) || null;
+    // machine sans phase() (Cubex) : texte de l'étape replié (téléphone), sa phrase courte reste lisible
+    const ph = (typeof m.phase === 'function' ? m.phase() : !$('#etape').classList.contains('deplie') && m.etapes[m.etape].court) || null;
     if (ph === phaseAff) return;
     phaseAff = ph;
     const el = $('#etPhase');
