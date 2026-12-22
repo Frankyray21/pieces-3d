@@ -13,30 +13,36 @@ import { CHARGE_CONSEILLEE, EAU_LPM_MAX, EAU_LPM_MIN } from './train.js';
 const DEG = Math.PI / 180;
 const PI_M = 0.3048;
 
-// Inspection avant démarrage (manuel 4.1.2, p. 155 à 158) : points à voir et défauts possibles.
+// Inspection avant démarrage (manuel 4.1.2, p. 155 à 158) : points à voir et défauts possibles. voir : le défaut se
+// voit sur la machine (inspection-defauts.js) ; la fiche dit quoi regarder et ne nomme le défaut qu'après la réponse.
+// Seuls ces points sont tirés en défaut ; les autres donnent le résultat d'un essai, conforme.
 export const POINTS_INSPECTION = [
-  { id: 'huile', ou: [0.66, 1.3, 0.3], vue: [2.2, 1.6, 2.4], page: 157,
+  { id: 'huile', ou: [0.12, 0.6, -0.55], vue: [0.75, 1.4, -2.3], page: 157,
     t: { fr: 'Réservoir d’huile hydraulique', en: 'Hydraulic oil tank' },
-    ok: { fr: 'Le niveau au hublot est entre les repères MIN et MAX. Aucune flaque ni humidité sous le réservoir et les conduites.', en: 'Sight glass level between MIN and MAX. No puddle or moisture under the tank and lines.' },
-    ko: { fr: 'Flaque d’huile sous le réservoir ; un flexible suinte au raccord. Niveau sous le repère MIN.', en: 'Oil puddle under the tank; a hose weeps at its fitting. Level below MIN.' } },
-  { id: 'pneus', ou: [1.65, 0.56, 1.0], vue: [3.0, 1.0, 2.4], page: 157,
+    voir: { fr: 'Niveau au hublot : entre les repères MIN et MAX. Regarder le sol, sous le réservoir et les conduites.', en: 'Sight glass level: between MIN and MAX. Look at the floor under the tank and lines.' },
+    ok: { fr: 'Le niveau est bon. Aucune flaque ni humidité sous le réservoir et les conduites.', en: 'The level is right. No puddle or moisture under the tank and lines.' },
+    ko: { fr: 'Flaque d’huile au sol, sous le réservoir : il y a une fuite.', en: 'Oil puddle on the floor under the tank: there is a leak.' } },
+  { id: 'pneus', ou: [1.65, 0.56, 0.9], vue: [1.84, 0.81, 1.52], page: 157,
     t: { fr: 'Pneus, roues et boulons', en: 'Tyres, wheels and bolts' },
-    ok: { fr: 'Bandes de roulement et flancs en bon état, jantes sans bosse ni fissure, aucun écrou manquant.', en: 'Treads and sidewalls in good shape, rims without dents or cracks, no missing nut.' },
-    ko: { fr: 'Coupure profonde dans le flanc du pneu avant droit ; deux écrous de roue manquants.', en: 'Deep cut in the right front tyre sidewall; two wheel nuts missing.' } },
+    voir: { fr: 'Roue avant droite : regarder le pneu, la jante et les écrous.', en: 'Right front wheel: look at the tyre, the rim and the nuts.' },
+    ok: { fr: 'Pneu et jante en bon état. Tous les écrous de roue sont en place.', en: 'Tyre and rim in good shape. All wheel nuts are in place.' },
+    ko: { fr: 'Deux écrous manquent à la roue avant droite.', en: 'Two nuts are missing on the right front wheel.' } },
   { id: 'moteur', ou: [-1.9, 1.6, 1.0], vue: [-1.2, 1.8, 2.5], page: 158,
     t: { fr: 'Moteur diesel : huile, liquide de refroidissement, courroies', en: 'Diesel engine: oil, coolant, belts' },
     ok: { fr: 'Jauge d’huile au bon niveau, liquide de refroidissement visible au hublot, courroies sans effilochage.', en: 'Oil dipstick at the right level, coolant visible in the sight glass, belts not frayed.' },
     ko: { fr: 'Courroie du moteur effilochée et entaillée ; traces de liquide de refroidissement sous le radiateur.', en: 'Engine belt frayed and cut; coolant traces under the radiator.' } },
   // critique : conducteur de 600 V à nu
-  { id: 'cable', ou: [-3.9, 1.5, 0], vue: [-6.0, 2.2, 1.6], page: 156, critique: true,
+  { id: 'cable', ou: [-3.08, 1.65, 0.18], vue: [-3.14, 2.06, 0.78], page: 156, critique: true,
     t: { fr: 'Enrouleur et câble traînant 600 V', en: 'Cable reel and 600 V trailing cable' },
-    ok: { fr: 'Gaine du câble intacte, fiche propre et fermée, enrouleur sans jeu.', en: 'Cable jacket intact, plug clean and closed, reel without play.' },
-    ko: { fr: 'Gaine du câble écrasée et entaillée jusqu’au conducteur près de la fiche.', en: 'Cable jacket crushed and cut down to the conductor near the plug.' } },
+    voir: { fr: 'Fiche propre et fermée. Regarder la gaine du câble de 600 V, sur l’enrouleur.', en: 'Plug clean and closed. Look at the jacket of the 600 V cable, on the reel.' },
+    ok: { fr: 'La gaine du câble est intacte.', en: 'The cable jacket is intact.' },
+    ko: { fr: 'La gaine du câble est ouverte : le cuivre est à nu.', en: 'The cable jacket is open: bare copper is showing.' } },
   // critique : dispositif de sécurité (p. 39, § 2.5.2 : en place et en état avant d'utiliser la machine ; p. 40)
-  { id: 'extincteur', part: ['7'], vue: [0, 2.6, 2.6], page: 156, critique: true,
+  { id: 'extincteur', ou: [-0.505, 1.86, -0.607], vue: [-0.52, 1.9, -0.83], page: 156, critique: true,
     t: { fr: 'Extincteur portatif et système automatique', en: 'Portable extinguisher and automatic system' },
-    ok: { fr: 'Extincteur chargé (aiguille au vert), goupille et scellé en place ; actionneur du système automatique intact.', en: 'Extinguisher charged (needle in the green), pin and seal in place; automatic system actuator intact.' },
-    ko: { fr: 'Aiguille de l’extincteur dans le rouge, scellé brisé.', en: 'Extinguisher needle in the red, seal broken.' } },
+    voir: { fr: 'Actionneur du système automatique : intact. Regarder l’aiguille du manomètre de l’extincteur portatif.', en: 'Automatic system actuator: intact. Look at the needle on the portable extinguisher gauge.' },
+    ok: { fr: 'Aiguille au vert : l’extincteur est chargé.', en: 'Needle in the green: the extinguisher is charged.' },
+    ko: { fr: 'Aiguille au rouge : l’extincteur n’est plus chargé.', en: 'Needle in the red: the extinguisher is no longer charged.' } },
   // arrêt d'urgence de la cabine (autocollant 24 autour du bouton, decals.js : [cab.x1, frameTop + 0.32, 0.9], face +x ;
   // p. 44-46), vu de devant la cabine ; repère posé 18 cm au-dessus du bouton pour ne pas le cacher
   { id: 'arrets', ou: [-0.15, 1.50, 0.9], vue: [1.4, 1.7, 2.0], page: 156, critique: true,
@@ -71,12 +77,12 @@ export const POINTS_INSPECTION = [
 // barre à écailler, le rapport de sautage, l'accès, le réservoir). Positions dans le repère de la machine (depart 'forage').
 export const POINTS_PREPARATION = [
   // critique : utilisation interdite sans protection (p. 35) ; auditive et oculaire en permanence au forage (p. 232)
-  { id: 'epi', ou: [8.9, 1.95, 1.9], vue: [6.9, 1.7, 0.5], page: 33, critique: true,
+  { id: 'epi', ou: [8.9, 1.75, 1.9], vue: [6.9, 2.0, 0.5], page: 33, critique: true,
     t: { fr: 'Équipement de protection : vous et l’aide', en: 'Protective equipment: you and the helper' },
     ok: { fr: 'Vous et l’aide portez tout : casque, lunettes, protection des oreilles, appareil respiratoire, gants, chaussures et vêtements de sécurité visibles.', en: 'You and the helper wear everything: hard hat, glasses, hearing protection, respirator, gloves, safety shoes and high-visibility clothing.' },
     ko: { fr: 'L’aide vous dit qu’il a oublié sa protection des oreilles. La machine dépasse 80 dB(A) (p. 187).', en: 'The helper tells you the hearing protection was left behind. The rig exceeds 80 dB(A) (p. 187).' } },
   // critique : surface mal écaillée ou non soutenue, utilisation interdite (p. 35)
-  { id: 'terrain', ou: [6.3, 3.3, -0.4], vue: [8.6, 1.7, 0.9], page: 168, critique: true,
+  { id: 'terrain', ou: [6.3, 2.2, 0], vue: [11.3, 1.9, 0.2], page: 168, critique: true,
     t: { fr: 'Terrain : toit, parois et sol', en: 'Ground: back (roof), walls and floor' },
     ok: { fr: 'Écaillage fait, toit et parois soutenus. Sol ferme et plat sous les stabilisateurs, pas de gros morceaux de roche.', en: 'Scaling done, back and walls supported. Firm, flat floor under the outriggers, no large pieces of rock.' },
     ko: { fr: 'La barre à écailler fait bouger un bloc au toit, au-dessus du poste : l’écaillage n’est pas fini (p. 35).', en: 'The scaling bar moves a block in the back above the work area: scaling is not finished (p. 35).' } },
@@ -98,6 +104,8 @@ export const POINTS_PREPARATION = [
 /** Points d'une liste de contrôle : ceux du scénario (points), sinon l'inspection avant démarrage. */
 export const pointsDe = (def) => def?.points || POINTS_INSPECTION;
 export const TOUS_POINTS = [...POINTS_INSPECTION, ...POINTS_PREPARATION];
+/** Points qui peuvent être en défaut : ceux dont le défaut se voit sur la machine, s'il y en a dans la liste. */
+export const pointsADefaut = (def) => { const l = pointsDe(def), vus = l.filter((p) => p.voir); return vus.length ? vus : l; };
 
 // Alarmes tirées au hasard pour le scénario des pannes (numéro, cause à reconnaître, leurres, correctif, ce qui
 // s'arrête et qu'il faut redémarrer). Les leurres sont, si possible, des causes d'alarmes du manuel qui ont le même
@@ -261,8 +269,8 @@ export const SCENARIOS = [
   {
     id: 'inspection', page: 155, icone: '🔍',
     titre: e('Inspection avant démarrage', 'Pre-start inspection'),
-    desc: e('Faire le tour de la foreuse et inspecter les points principaux de la liste de pré-démarrage (p. 155-158). Chaque point est conforme ou en défaut : il faut trouver les défauts.',
-      'Walk around the rig and inspect the main points of the pre-start checklist (p. 155-158). Each point is either OK or defective: find the defects.'),
+    desc: e('Faire le tour de la foreuse et inspecter les points principaux de la liste de pré-démarrage (p. 155-158). Chaque point est conforme ou en défaut : bien regarder la machine pour trouver les défauts.',
+      'Walk around the rig and inspect the main points of the pre-start checklist (p. 155-158). Each point is either OK or defective: look carefully at the rig to find the defects.'),
     depart: 'transport', console: 'eteint', inspection: true,
     etapes: [
       { t: e('Inspecter les points principaux de la liste de pré-démarrage (cliquer les repères sur la machine)', 'Inspect the main points of the pre-start checklist (click the markers on the rig)'), ok: (c) => c.insp.faits >= POINTS_INSPECTION.length, page: 155 },

@@ -561,8 +561,8 @@ function texte(g, tactile) {
       return { html: F ? `Relâcher la manette ${L(cote(g.side))} : elle revient au centre.` : `Release the ${L(cote(g.side))} joystick: it springs back to the centre.`, cle: '' };
     case 'insp':
       if (g.texte) return { html: esc(L(g.texte)), cle: '' };
-      return { html: F ? `${L(clic).replace(/^./, (x) => x.toUpperCase())} le repère orange « ? » sur la machine (ou un point de la liste), lire l’observation, puis choisir <b>Conforme</b> ou <b>Défaut</b>. Glisser pour tourner autour de la foreuse.`
-        : `${L(clic).replace(/^./, (x) => x.toUpperCase())} the orange “?” marker on the rig (or a point of the list), read the observation, then choose <b>OK</b> or <b>Defect</b>. Drag to walk the camera around the rig.`, cle: '' };
+      return { html: F ? `${L(clic).replace(/^./, (x) => x.toUpperCase())} le repère orange « ? » sur la machine (ou un point de la liste), lire la fiche et bien regarder la machine, puis choisir <b>Conforme</b> ou <b>Défaut</b>. Glisser pour tourner autour de la foreuse.`
+        : `${L(clic).replace(/^./, (x) => x.toUpperCase())} the orange “?” marker on the rig (or a point of the list), read the card and look carefully at the rig, then choose <b>OK</b> or <b>Defect</b>. Drag to walk the camera around the rig.`, cle: '' };
     case 'ui':
       return { html: esc(L(g.texte)), cle: '' };
     case 'console':

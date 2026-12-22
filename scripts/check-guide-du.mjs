@@ -32,7 +32,8 @@ const { creerTrain, TIGE, MARTEAU } = await import('../src/simulateur-du/train.j
 const { creerPilote } = await import('../src/simulateur-du/pilote.js');
 const { creerGuide } = await import('../src/simulateur-du/guide.js');
 const { construitGalerie } = await import('../src/simulateur-du/decor/galerie.js');
-const { SCENARIOS, creerPartie } = await import('../src/simulateur-du/scenarios.js');
+const { SCENARIOS, creerPartie, pointsADefaut } = await import('../src/simulateur-du/scenarios.js');
+const { creerDefauts, detacherEcrous, A_VOIR, SANS_ECROU } = await import('../src/simulateur-du/inspection-defauts.js');
 const { creerZone, repondreZone } = await import('../src/simulateur-du/inspection-zone.js');
 
 // après les imports : sans fenêtre, qualite.js garde ses réglages par défaut (comme check-train.mjs)
@@ -383,6 +384,55 @@ if (SEUL ? SEUL === 'personne' : PART === 2 && !T_SEULE) {
     if (!bon) echecs++;
     console.log(`${bon ? '✓' : '✕'} foncer, ${nom} : ${q.d.toFixed(2)} m, collision ${q.ev.join(' ') || 'aucune'}, contact ${q.touche.join(', ') || 'aucun'}, fautes ${fautes(q).join(' ') || 'aucune'}, recul ${libre.toFixed(2)} m, « ${q.msg} »`);
   }
+}
+
+// ---------------------------------------------------------------- défauts de l'inspection (p. 155 à 158)
+// De la vue de chaque point qui peut être en défaut, l'endroit à regarder se voit : rien de la machine ne le cache. Ce
+// qui montre le défaut touche la machine (ou le sol) : rien ne flotte devant elle.
+if (SEUL ? SEUL === 'defauts' : PART === 3 && !T_SEULE) {
+  const { model, rig, scene } = machine311();
+  lancer('inspection');
+  const ecrous = detacherEcrous(model.root);
+  const D = creerDefauts({ racine: model.root, ecrous, scene, hSol: () => 0 });
+  rig.apply();
+  const rayon = new THREE.Raycaster(), pieces = [], siens = new Set(), ecrou = A_VOIR.pneus[SANS_ECROU[0]];
+  for (const o of [ecrous, ...D.objets.goujons, D.objets.coupe, D.objets.cadran, D.objets.flaque]) o.traverse((x) => siens.add(x));
+  // roue de rechange, câble CAN et télécommande (repères 3, 4 et 5) : la page les pose ailleurs dans la galerie (main.js)
+  for (const o of model.root.userData.parts) if (['3', '4', '5'].includes(o.userData.partRef)) o.traverse((x) => siens.add(x));
+  model.root.updateMatrixWorld(true);
+  model.root.traverse((o) => { if (o.isMesh && o.visible && !siens.has(o)) pieces.push(o); });
+  for (const p of pointsADefaut(SCENARIOS.find((x) => x.id === 'inspection'))) {
+    const cam = model.root.localToWorld(new THREE.Vector3(...p.vue)), caches = [];
+    for (const v of A_VOIR[p.id]) {
+      const d = model.root.localToWorld(v.clone()).sub(cam), L = d.length();
+      rayon.set(cam, d.normalize()); rayon.near = 0.05; rayon.far = L - 0.003;
+      const h = rayon.intersectObjects(pieces, false)[0];
+      if (h) caches.push(`${h.object.material?.name || 'pièce'} à ${h.distance.toFixed(2)} m sur ${L.toFixed(2)}`);
+    }
+    // les deux états diffèrent à l'écran
+    const vu = () => ({ huile: D.objets.flaque.visible, pneus: ecrous.visible, cable: D.objets.coupe.visible, extincteur: D.objets.aiguille.rotation.z.toFixed(1) })[p.id];
+    D.poser(new Set()); const sain = vu();
+    D.poser(new Set([p.id])); const abime = vu();
+    D.poser(new Set());
+    // jeu entre l'objet et la pièce qui le porte (m) : rayon tiré du dehors, qui touche l'objet puis la pièce. Écrou sur le
+    // voile (haut de 1,1 po), gaine ouverte à fleur du câble, cadran sur la tête de l'extincteur ; flaque : posée au sol
+    const [objet, v, u, epais] = {
+      huile: [], pneus: [ecrous, ecrou.clone().setX(ecrou.x + 0.012), new THREE.Vector3(0, 0, -1), 1.1 * 0.0254],
+      cable: [D.objets.coupe, A_VOIR.cable[0], D.objets.coupe.position.clone().sub(A_VOIR.cable[0]).normalize(), 0], extincteur: [D.objets.cadran, A_VOIR.extincteur[0], new THREE.Vector3(0, 0, 1), 0],
+    }[p.id];
+    let jeu = 0;
+    if (objet) {
+      objet.visible = true; model.root.updateMatrixWorld(true);
+      rayon.set(model.root.localToWorld(v.clone().addScaledVector(u, -0.05)), u.clone().transformDirection(model.root.matrixWorld)); rayon.near = 0; rayon.far = 0.5;
+      const [a, b] = [rayon.intersectObject(objet, true)[0], rayon.intersectObjects(pieces, false)[0]];
+      jeu = a && b ? Math.abs(b.distance - a.distance - epais) : Infinity;
+      D.poser(new Set());
+    }
+    const bon = !caches.length && sain !== abime && jeu < 0.004;
+    if (!bon) echecs++;
+    console.log(`${bon ? '✓' : '✕'} défaut visible, ${p.id} : ${A_VOIR[p.id].length} endroit(s) à voir, ${caches.length ? `caché par ${caches.join(' ; ')}` : 'rien devant'} ; sans défaut ${sain}, en défaut ${abime} ; jeu avec la pièce ${(jeu * 1000).toFixed(1)} mm`);
+  }
+  for (const o of [...D.objets.goujons, D.objets.coupe, D.objets.cadran, D.objets.flaque]) o.removeFromParent();
 }
 
 if (T_SEULE) cas.length = 0;

@@ -35,7 +35,8 @@ import { creerMarche } from './marche.js';
 import { creerLavage } from './lavage/index.js';
 import { creerSons } from './sons.js';
 import { creerEffets } from './effets.js';
-import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, PANNES, creerPartie } from './scenarios.js';
+import { SCENARIOS, IDS, TOUS_POINTS, pointsDe, pointsADefaut, PANNES, creerPartie } from './scenarios.js';
+import { creerDefauts, detacherEcrous, A_VOIR, VERDICT } from './inspection-defauts.js';
 import { creerZone, tirerCote, repondreZone, COTES, FICHES_ZONE, REPONSES_ZONE, PLACES_ZONE, MESSAGES_ZONE } from './inspection-zone.js';
 import * as progres from './progres.js';
 import { htmlBilan, htmlHistorique, listeFautes, mmss, texteDebut } from './bilan.js';
@@ -145,6 +146,7 @@ async function demarrer() {
   const optiques = classerOptiques(model.root);
   // pièces de la machine regroupées par corps et matériau, vérins compris (environ 770 maillages dessinés au lieu de
   // 11 400) ; matrices figées ensuite (seuls le rig et le train les changent)
+  const ecrous = detacherEcrous(model.root);   // écrous de roue qui peuvent manquer à l'inspection : pièce à part
   const fus = await fusionnerMachine(model.root, rig, { pause });
   rig.apply();
   // logos ROGER et bandes réfléchissantes de Machines Roger (photo de François), sur les tôles fondues
@@ -213,6 +215,8 @@ async function demarrer() {
   const laser = creerLaser({ scene, machine: model.root, roc: decor.galerie.roc });
   // poussière et projections au collet du trou pendant le soufflage (effets.js) : créées une fois, jamais retirées
   const effets = creerEffets({ scene, n: QUALITE.niveau === 'haute' ? 600 : 200, hSol });
+  // écrous manquants, cadran de l'extincteur, flaque et câble abîmé de l'inspection (inspection-defauts.js)
+  const defauts = creerDefauts({ racine: model.root, ecrous, scene, hSol });
   const marque = creerMarque();
   marque.position.set(CIBLE.x, hSol(CIBLE.x, CIBLE.z), CIBLE.z);
   scene.add(marque);
@@ -504,9 +508,10 @@ async function demarrer() {
     eris.s.couche.drill = null;
     ctx.e = train.etat();
     if (def?.inspection) {
-      const ids = pointsDe(def).map((p) => p.id).sort(() => Math.random() - 0.5), [n0, n1] = def.defauts || [2, 3];
+      const ids = pointsADefaut(def).map((p) => p.id).sort(() => Math.random() - 0.5), [n0, n1] = def.defauts || [2, 3];
       ctx.insp.defauts = new Set(ids.slice(0, n0 + Math.floor(Math.random() * (n1 - n0 + 1))));
     }
+    defauts.poser(ctx.insp.defauts);
     eris.s.message = null;
     poserAccessoires();
     placerTravailleurs(!!def?.intrusion);
@@ -703,15 +708,38 @@ async function demarrer() {
       if (m.nom !== nom) { m.nom = nom; m.b.setAttribute('aria-label', nom); }
     }
   }
+  /**
+   * Caméra en cam : où viser pour que le point vu vienne au milieu de ce que la fiche ouverte laisse libre de la vue,
+   * au-dessus d'elle ou au-dessous (portrait), à côté de l'écran ERIS ; au centre si la fiche prend presque toute la vue.
+   */
+  function viser(cam, vu) {
+    const R = (s) => $(s).getBoundingClientRect(), V = R('#vue'), F = R('#point'), E = R('#ce-ecran-boite'), H = V.height || 1, milieu = (V.left + V.right) / 2;
+    // en haut de la vue, au milieu : la barre, et le bandeau d'état sur un écran bas (mise-en-page.js)
+    const flotte = ['#barre', '#etat'].map(R).filter((r) => r.bottom < F.top && r.left < milieu + 60 && r.right > milieu - 60);
+    const dessus = [Math.max(V.top, ...flotte.map((r) => r.bottom)), F.top], dessous = [F.bottom, V.bottom];
+    const [a, b] = dessus[1] - dessus[0] > dessous[1] - dessous[0] ? dessus : dessous, y = (a + b) / 2;
+    const g = vu.clone().sub(cam), L = g.length(), monte = new THREE.Vector3(0, 1, 0).projectOnPlane(g.normalize()).normalize();
+    if (b - a > 0.12 * H) {
+      const x = E.width && y > E.top && y < E.bottom ? Math.min(milieu, E.left - 24) : milieu, parPixel = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / (H / 2);
+      const droite = new THREE.Vector3().crossVectors(g, monte);
+      g.addScaledVector(monte, (y - V.top - H / 2) * parPixel).addScaledVector(droite, (milieu - x) * parPixel).normalize();
+    }
+    // bornes des commandes (scene.js) : jamais plus haut que l'horizon ; cible à 1,2 m au moins, donc plus loin que le
+    // petit détail regardé de près, sur la même ligne
+    g.y = Math.min(g.y, -Math.cos(Math.PI * 0.49) - 0.002);
+    return g.setLength(Math.max(1.25, L)).add(cam);
+  }
   function ouvrirPoint(p) {
-    const vu = posPoint(p);
+    // défaut visible sur la machine : la caméra vise l'endroit où il se voit
+    const vus = p.voir && A_VOIR[p.id];
+    const vu = vus ? model.root.localToWorld(vus.reduce((s, v) => s.add(v), new THREE.Vector3()).divideScalar(vus.length)) : posPoint(p);
     const cam = model.root.localToWorld(new THREE.Vector3(...p.vue));
     cam.y = Math.min(GALERIE.toit - 0.3, cam.y);
     cam.z = Math.max(-GALERIE.demiLargeur + 0.3, Math.min(GALERIE.demiLargeur - 0.3, cam.z));
-    allerA(cam, vu);
     remplirPoint(p);
     ouvrirFenetre('point');
     majFicheOuverte();
+    allerA(cam, viser(cam, vu));
   }
   // contenu de la fiche d'un point (aussi au changement de langue, caméra laissée en place)
   let pointOuvert = null;
@@ -719,17 +747,23 @@ async function demarrer() {
     pointOuvert = p;
     if (p.vanne) { remplirVanne(p); return; }
     if (p.zone) { remplirZone(p.zone); return; }
-    const ko = ctx.insp.defauts.has(p.id);
+    const etat = ctx.insp.defauts.has(p.id) ? 'ko' : 'ok', dit = ctx.insp.decisions[p.id];
     const f = $('#point');
+    // défaut visible sur la machine (p.voir, inspection-defauts.js) : la fiche dit quoi regarder ; la réponse donnée,
+    // elle dit ce qu'il fallait voir, et la réponse reste
+    const vu = p.voir && dit;
     f.innerHTML = `<div class="f-tete"><b id="point-t">${esc(t(p.t))}</b><button class="fermer" data-ferme="point" aria-label="${esc(t('fermer'))}">✕</button></div>
-      <p class="obs">${esc(t(ko ? p.ko : p.ok))}</p>
+      <p class="obs">${vu ? `<b>${esc(t(VERDICT[dit === etat ? 'juste' : 'faux']))}</b> ` : ''}${esc(t(p.voir && !dit ? p.voir : p[etat]))}</p>
       <p class="note">${esc(t('page'))} ${p.page}</p>
-      <div class="btns"><button class="btn ok" data-dec="ok">${esc(t(def?.reponses?.ok || 'conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t(def?.reponses?.ko || 'defaut'))}</button></div>`;
+      <div class="btns">${vu ? `<button class="btn" data-ferme="point">${esc(t(VERDICT.suite))}</button>`
+    : `<button class="btn ok" data-dec="ok">${esc(t(def?.reponses?.ok || 'conforme'))}</button><button class="btn ko" data-dec="ko">${esc(t(def?.reponses?.ko || 'defaut'))}</button>`}</div>`;
     f.querySelectorAll('[data-dec]').forEach((b) => b.addEventListener('click', () => {
       ctx.insp.decisions[p.id] = b.dataset.dec;
       ctx.insp.faits = Object.keys(ctx.insp.decisions).length;
-      f.hidden = true;
       majMission(true);
+      // la démonstration passe d'elle-même à la suite après le dernier point
+      if (p.voir && !(demo.actif() && ctx.insp.faits >= pointsDe(def).length)) { remplirPoint(p); f.focus({ preventScroll: true }); return; }
+      f.hidden = true;
       rendreFocus();
     }));
   }
@@ -738,10 +772,11 @@ async function demarrer() {
   const direZone = (quoi) => { const [x, ton] = MESSAGES_ZONE[quoi]; toast(t(x), ton); };
   function regarderZone(cote) {
     const s = cote === 'devant' ? 1 : -1, x0 = s * 4.9;
-    allerA(model.root.localToWorld(new THREE.Vector3(x0, 1.75, 1.35)), model.root.localToWorld(new THREE.Vector3(x0 + s * 9, 0.95, 0)));
     remplirPoint({ zone: cote });
     ouvrirFenetre('point');
     majFicheOuverte();
+    const cam = model.root.localToWorld(new THREE.Vector3(x0, 1.75, 1.35));
+    allerA(cam, viser(cam, model.root.localToWorld(new THREE.Vector3(x0 + s * 9, 0.95, 0))));
   }
   function remplirZone(cote) {
     const f = $('#point'), F = FICHES_ZONE[cote];
@@ -1035,6 +1070,7 @@ async function demarrer() {
         return { id: pt.id, fenetre: 'point', etapes: [
           { el: () => (rep && !rep.hidden && rep.style.display !== 'none' ? rep : $(`#m-extra [data-pt="${pt.id}"]`)), lire: premier ? undefined : 1.3 },
           { el: () => $(`#point [data-dec="${ctx.insp.defauts.has(pt.id) ? 'ko' : 'ok'}"]`), lire: LIRE_FICHE },
+          ...(pt.voir ? [{ el: () => $('#point .btns [data-ferme]') }] : []),
         ] };
       },
       // bouton du panneau de la mission : vanne d'eau (puis « Ouvrir la vanne » sur sa fiche), cause de l'alarme
