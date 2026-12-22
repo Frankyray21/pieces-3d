@@ -925,7 +925,7 @@ export async function charger({ qualite, pause, progres, profondeur = 150, compi
     mesures() {
       const fore = e.etape === 1 || e.etape === 3;
       return [
-        ['Profondeur', `${e.profondeur.toFixed(2)} m`],
+        ['Profondeur', `${e.profondeur.toFixed(2).replace('.', ',')} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(e.rpm)} tr/min`, e.visse > 0 && e.rpm > 0],
         ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—', fore],

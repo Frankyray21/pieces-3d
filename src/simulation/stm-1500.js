@@ -3768,7 +3768,7 @@ export async function charger({ qualite, pause, progres, compiler, profondeur = 
     mesures(accel) {
       const fore = e.etape === 1 || e.etape === 3;
       return [
-        ['Profondeur', `${e.profondeur.toFixed(2)} m`],
+        ['Profondeur', `${e.profondeur.toFixed(2).replace('.', ',')} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(e.rpm)} tr/min`],
         ['Pénétration', fore ? `${Math.round(PENETRATION * 100)} cm/min` : '—', fore],

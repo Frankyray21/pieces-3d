@@ -553,11 +553,11 @@ export async function charger({ qualite, pause, progres, compiler = null }) {
     tremblement() { return e.frappe * 0.0016; },
     mesures() {
       return [
-        ['Profondeur', `${(e.profondeur).toFixed(2)} m`],
+        ['Profondeur', `${e.profondeur.toFixed(2).replace('.', ',')} m`],
         ['Tiges', `${e.tiges}`],
         ['Rotation', `${Math.round(Math.abs(e.rpm))} tr/min${e.rpm < -1 ? ' (gauche)' : ''}`, Math.abs(e.rpm) > 0.5],
         ['Frappe', e.frappe > 0.5 ? `${FRAPPE} coups/s` : 'arrêt', e.frappe > 0.5],
-        ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2)} m/min` : '—', e.etape === 1],
+        ['Pénétration', e.etape === 1 ? `${PENETRATION.toFixed(2).replace('.', ',')} m/min` : '—', e.etape === 1],
         ['Air', e.air > 0.1 ? `${Math.round(350 * Math.min(1, e.air))} psi` : 'fermé'], // manuel du surcompresseur P15125-MRI (F03 : 350 psi)
         // eau d'injection (pompe à eau F12, swivel d'eau F18) : pas de débit au manuel, seulement ouverte ou fermée
         ['Eau', e.eau > 0.5 ? 'ouverte' : 'fermée'],
