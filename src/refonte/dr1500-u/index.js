@@ -2,6 +2,9 @@ import { P003, P004, P005, P006, traineau, verinTilt, pinTilt, patte, ancrage, b
 import { P018, P020, P021, P023, P024, P025, montage } from './boyles.js';
 import { P011, P012, MOTEUR } from './tete.js';
 import { P014, P016 } from './treuil.js';
+import { P007, P008, PRISES } from './groupe.js';
+import { P009, P010, EAU } from './waterpack.js';
+import { P026, CABLE } from './console.js';
 import { SELLE, SERRE_X, AXE, TREUIL } from './cotes.js';
 import { S } from './_outils.js';
 const {at,group}=S;
@@ -16,5 +19,5 @@ function P002(api){
  montage.machine=true; api.part(10,at(group(api.sub('P021')),[SERRE_X,AXE,0],[0,0,Math.PI/2])); montage.machine=false;
  return {view:{dir:[.75,.45,-1]}};
 }
-export default { P002,P003,P004,P005,P006,P011,P012,P014,P016,P018,P020,P021,P023,P024,P025 };
+export default { P002,P003,P004,P005,P006,P007,P008,P009,P010,P011,P012,P014,P016,P018,P020,P021,P023,P024,P025,P026 };
 export const refonte = { date:'2026-12-22', sources:'' };

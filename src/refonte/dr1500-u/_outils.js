@@ -40,6 +40,8 @@ export const MAT = {
   noirMat: faire('dr-noir-mat', { color: 0x17181a, metalness: 0, roughness: 0.75 }, 'plastic'),
   consoleGris: faire('dr-console-gris', { color: 0xb9bab4, metalness: 0, roughness: 0.62, clearcoat: 0.15, clearcoatRoughness: 0.5 }, 'paintSatin'),
   ecran: faire('dr-ecran', { color: 0x2a3140, metalness: 0, roughness: 0.18, clearcoat: 0.8, clearcoatRoughness: 0.08 }, 'plastic'),
+  orange: faire('dr-orange', { color: 0xd9601c, metalness: 0, roughness: 0.5 }, 'plastic'),
+  vertLed: faire('dr-led', { color: 0x3fbf62, emissive: 0x1a8a38, emissiveIntensity: 0.4, metalness: 0, roughness: 0.35 }, 'plastic'),
   encre: faire('dr-encre', { color: 0x202124, metalness: 0, roughness: 0.6 }, 'plastic'),
 };
 
