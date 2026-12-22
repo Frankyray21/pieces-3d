@@ -14,7 +14,7 @@ function attelage() {
 /** 8 : support du transformateur, tôle pliée percée. */
 const support8 = () => fondre(bloc(-2.95, -2.75, 0.494, 0.5, -0.44, -0.2, R), bloc(-2.95, -2.75, 0.5, 0.56, -0.446, -0.44, R), bloc(-2.95, -2.75, 0.5, 0.56, -0.2, -0.194, R), ...[[-2.91, -0.40], [-2.79, -0.40], [-2.91, -0.24], [-2.79, -0.24]].map(([x, z]) => cylE('y', 0.499, 0.508, 0.012, x, z, 'zinc', 8)));
 /** 14 : té de distribution soudé, trois mâles JIC-12 ; prises 14.a, 14.b, 14.c (liens.js). */
-export const TE14 = { c: [-0.03, 0.885, 0.09], dirs: { a: [0, 0, -1], b: [0, 1, 0], c: [0, 0, 1] }, L: 0.075 };
+export const TE14 = { c: [-0.125, 0.885, 0.09], dirs: { a: [0, 0, -1], b: [0, 1, 0], c: [0, 0, 1] }, L: 0.075 };
 function te14() {
   const { c, dirs, L } = TE14, o = [bloc(c[0] - 0.03, c[0] + 0.03, 0.824, 0.83, c[2] - 0.03, c[2] + 0.03, R), cylE('y', 0.83, c[1], 0.012, c[0], c[2], R, 10)];
   for (const d of Object.values(dirs)) o.push(ori(S.cyl(0.019, L, R, { seg: 14, pos: [0, L / 2, 0] }), c, d), ori(T(G(male(0.027, true)), [0, L, 0]), c, d));
