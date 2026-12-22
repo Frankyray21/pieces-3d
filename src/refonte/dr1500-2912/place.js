@@ -43,5 +43,5 @@ export function place(api, { CARTER }) {
   sol.traverse((m) => { if (m.material?.name === 'planches-place') { m.material = (BOIS ??= Object.assign(m.material.clone(), { name: 'planches-2912' })); BOIS.color.setHex(0xcfd5de); BOIS.roughness = 0.62; } });
   api.part(5, sol, [0, -0.6, 0], { labelAt: [1.2, 0, -1.4] });
   for (const o of tomber(PLACE)) api.add(o);
-  return { view: { dir: [-0.6, 0.42, -1] } };
+  return { view: { dir: [-0.5, 0.36, 1], cadre: { min: [-3.5, 0, -1.6], max: [1.0, 2.5, 0.8] } } };
 }

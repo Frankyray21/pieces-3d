@@ -23,7 +23,7 @@ const P002 = (api) => {
   plaquesJaunes(W.console.o);
   api.part('2', W.groupe.o); api.part('3', W.console.o); api.add(W.boyaux);
   api.part('4', sol());
-  return { view: { dir: VUE } };
+  return { view: { dir: VUE, cadre: { min: [-1.95, 0, -2.2], max: [2.2, 1.75, 0.6] } } };
 };
 export default { ...base, P002, P010 };
 export const refonte = { date: '2026-12-22', sources: 'Photos de la machine et manuel de la STM-1500' };
