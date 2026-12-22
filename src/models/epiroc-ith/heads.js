@@ -103,7 +103,11 @@ export function head(api, cfg) {
     L.add(ref('thrust', 0), S.bearing(0.3 * D, 0.155 * D, 0.15 * D, 'steel', { thrust: true, axis: 'x', pos: X(hTop - 0.3) }), S_(7));
     if (twoThrust || cfg.thrustAbove) L.add(ref('thrust', 1), S.bearing(0.3 * D, 0.155 * D, 0.13 * D, 'steel', { thrust: true, axis: 'x', pos: X(hTop + 0.07) }), S_(7.1));
   }
-  if (has('hanger')) add('hanger', S.bearing(0.31 * D, 0.155 * D, 0.2 * D, 'steel', { axis: 'x', pos: X(hTop - 0.52) }), S_(5));
+  // Sous le boîtier : roulement de suspension, ou la même butée qu'au-dessus (même numéro de pièce).
+  if (has('hanger')) {
+    const butee = R.hanger === R.thrust || cfg.thrustBelow;
+    add('hanger', S.bearing((butee ? 0.3 : 0.31) * D, 0.155 * D, (butee ? 0.15 : 0.2) * D, 'steel', { thrust: butee, axis: 'x', pos: X(hTop - 0.52) }), S_(5));
+  }
   if (has('ballBearing')) add('ballBearing', S.bearing(0.3 * D, 0.155 * D, 0.16 * D, 'steel', { axis: 'x', pos: X(1.72 + k0) }), S_(2));
   if (has('cushion')) add('cushion', spr(0.21 * D, 0.038 * D, 1.0 * D, 6.5, M.spring || 'green', { axis: 'x', pos: X(hTop - 0.62 - 0.5) }), S_(4));
   if (has('bearingWasher')) add('bearingWasher', S.washer(0.25 * D, 0.155 * D, 0.05 * D, 'steel', { axis: 'x', pos: X(1.58 + k0) }), S_(3));
@@ -395,14 +399,16 @@ const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => String(a + i
 const H = (size, type, R, o = {}) => (api) => head(api, { size, type, R, ...o });
 
 // DiscovOre de surface : 1 boîtier de rappel … 23/25 chapeau.
-const DO_B = { retCase: '1', bolt: '2', wedgeWasher: '3', caseSpring: '4', assemblyRod: '5', latchSpring: '6', latches: '7', latchBody: '8', midBody: '9', shoulder: '10', ball: '11', bushing: '12', lowerBody: '13', topNut: '14', spindle: '15', valves: '16', valveWashers: '17', thrust: ['18', '18'], housing: '19', cushion: '20', ballBearing: '21', bottomNut: '22', cap: '23', safetyPin: '24' };
-const DO_N = { ...DO_B, thrust: '18', housing: '19', hanger: '20', cushion: '21', bearingWasher: '22', ballBearing: '23', bottomNut: '24', cap: '25', safetyPin: '26' };
-export const P007 = H('B', 'discovore', DO_B);
+const DO_B = { retCase: '1', bolt: '2', wedgeWasher: '3', caseSpring: '4', assemblyRod: '5', latchSpring: '6', latches: '7', latchBody: '8', midBody: '9', shoulder: '10', ball: '11', bushing: '12', lowerBody: '13', topNut: '14', spindle: '15', valves: '16', valveWashers: '17', thrust: '18', housing: '19', cushion: '20', ballBearing: '21', bottomNut: '22', cap: '23', safetyPin: '24' };
+const DO_N = { ...DO_B, hanger: '20', cushion: '21', bearingWasher: '22', ballBearing: '23', bottomNut: '24', cap: '25', safetyPin: '26' };
+// P007 : butée 18 deux fois, au-dessus et au-dessous du boîtier 19, comme au dessin.
+export const P007 = H('B', 'discovore', { ...DO_B, hanger: '18' });
 export const P019 = H('N', 'discovore', DO_N);
-export const P035 = H('H', 'discovore', DO_N);
+// P035 : deux butées 18 sur le boîtier 19, comme au dessin.
+export const P035 = H('H', 'discovore', { ...DO_N, thrust: ['18', '18'] });
 export const P050 = H('P', 'discovore', {
   retCase: '1', bolt: '2', wedgeWasher: '3', caseSpring: '4', assemblyRod: '5', latchSpring: '6', latches: '7', latchBody: '8', midBody: '9', shoulder: '10', bushing: '12', lowerBody: '13', topNut: '14', spindle: '15', valves: '16', taperWashers: '17', valveWashers: '18', thrust: ['19', '19'], housing: '20', hanger: '21', cushion: '22', bearingWasher: '23', ballBearing: '24', bottomNut: '25', cap: '26', ball: ['27', '27'], capAdapter: '28',
-}, { bigBall: true, stack: ['valveWashers', 'taperWashers', 'valves', 'taperWashers', 'valves'] });
+}, { bigBall: true, stack: ['taperWashers', 'valves', 'valveWashers', 'valves', 'taperWashers'] });
 
 // DiscovOre souterrain : joints de propulsion sur le corps intermédiaire.
 export const P065 = H('B', 'discovore', {
@@ -417,12 +423,14 @@ export const P092 = H('P', 'discovore', {
 }, { ug: true, bigBall: true, stack: ['valveWashers', 'taperWashers', 'valves', 'taperWashers', 'valves'] });
 
 // Excore de surface : 1 lance … 29/30 chapeau, 30/31 graisseur.
+// P010 : butée 24 au-dessus du boîtier 25, butée 26 dessous, contre le ressort 27.
 export const P010 = H('B', 'excore', {
-  spearhead: '1', spearPin: '2', detentSpring: '3', detent: '4', spearBase: '5', retCase: '6', casePin: '7', casePins: '8', hhcs: '9', guide: '10', pistonSpring: '11', piston: '12', upperBody: '13', latches: '14', latchPins: '15', bushing: '16', shoulder: '17', ball: '18', lowerBody: '19', topNut: '20', spindle: '21', valves: '22', valveWashers: '23', thrust: ['26', '24'], housing: '25', cushion: '27', bottomNut: '28', cap: '29', capGrease: '30',
-});
+  spearhead: '1', spearPin: '2', detentSpring: '3', detent: '4', spearBase: '5', retCase: '6', casePin: '7', casePins: '8', hhcs: '9', guide: '10', pistonSpring: '11', piston: '12', upperBody: '13', latches: '14', latchPins: '15', bushing: '16', shoulder: '17', ball: '18', lowerBody: '19', topNut: '20', spindle: '21', valves: '22', valveWashers: '23', thrust: '24', housing: '25', hanger: '26', cushion: '27', bottomNut: '28', cap: '29', capGrease: '30',
+}, { thrustBelow: true });
 const EX_N = { spearhead: '1', spearPin: '2', detentSpring: '3', detent: '4', spearBase: '5', retCase: '6', casePin: '7', casePins: '8', spearPin2: '9', hhcs: '10', guide: '11', pistonSpring: '12', piston: '13', upperBody: '14', latches: '15', latchPins: '16', bushing: '17', shoulder: '18', ball: '19', lowerBody: '20', topNut: '21', spindle: '22', valves: '23', valveWashers: '24', thrust: '25', housing: '26', hanger: '27', cushion: '28', bottomNut: '29', cap: '30', capGrease: '31' };
 export const P022 = H('N', 'excore', EX_N, { casePins: 1 });
-export const P039 = H('H', 'excore', { ...EX_N, hanger: undefined, thrust: ['27', '25'] }, { casePins: 1 });
+// P039 : deux roulements 25 sur le boîtier 26, butée 27 dessous, contre le ressort 28.
+export const P039 = H('H', 'excore', { ...EX_N, thrust: ['25', '25'] }, { casePins: 1 });
 // Excore souterrain : joints de pompage sur le raccord du corps de verrou.
 export const P068 = H('B', 'excore', {
   spearhead: '1', spearPin: '2', detentSpring: '3', detent: '4', spearBase: '5', retCase: '6', casePin: '7', casePins: '8', hhcs: '9', guide: '10', pistonSpring: '11', piston: '12', upperBody: '13', latches: '14', latchPins: '15', lipSeals: '16', coupler: '17', bushing: '18', shoulder: '19', ball: '20', lowerBody: '21', topNut: '22', spindle: '23', valves: '24', valveWashers: '25', thrust: ['26', '26'], housing: '27', cushion: '28', bottomNut: '29', cap: '30', capGrease: '31',
@@ -437,12 +445,14 @@ export const P086 = H('H', 'excore', {
 // OWL L-Latch.
 const LL_B = { spearhead: '1', detentSpring: '2', detent: '3', spearPin: '4', spearBase: '5', retCase: '6', casePins: '7', hexBolt: '8', latchWasher: '9', latchSpring: '10', links: '11', latches: '12', upperBody: '13', latchPins: '14', shoulder: '15', bushing: '16', ball: '17', lowerBody: '18', topNut: '19', spindle: '20', valves: '21', valveWashers: '22', thrust: '23', housing: '24', cushion: '25', bottomNut: '26', cap: '27', capGrease: '28', capBall: '29', checkBody: '30' };
 const LL_N = { ...LL_B, hanger: '25', cushion: '26', bottomNut: '27', cap: '28', capGrease: '29', capBall: '30', checkBody: '31' };
-export const P013 = H('B', 'lLatch', LL_B);
+// P013 : butée 23 dessinée deux fois, au-dessus et au-dessous du boîtier 24 (la liste n'en compte qu'une).
+export const P013 = H('B', 'lLatch', { ...LL_B, hanger: '23' });
 export const P025 = H('N', 'lLatch', LL_N);
-export const P042 = H('H', 'lLatch', LL_N);
+// P042 : deux butées 23 sur le boîtier 24, comme au dessin.
+export const P042 = H('H', 'lLatch', { ...LL_N, thrust: ['23', '23'] });
 export const P053 = H('P', 'lLatch', {
-  spearhead: '1', detentSpring: '2', detent: '3', spearPin: '4', spearBase: '5', casePins: '6', retCase: '7', casePin: '8', hexBolt: '9', latchWasher: '10', latchSpring: '11', links: '12', latches: '13', latchPins: '14', upperBody: '15', pistonValve: '16', shoulder: '17', bushing: '18', indicatorSpring: '19', lowerBody: '20', nordLock: '21', topNut: '22', spindle: '23', valveWashers: '24', valves: '25', taperWashers: '26', thrust: ['27', '27'], housing: '28', capGrease: '29', cushion: '30', narrowWasher: '31', bottomNut: '32', capValve: '33', capBall: '34', checkBody: '35', capPin: '36', cap: '37',
-}, { thrustAbove: true, stack: ['valveWashers', 'valves', 'taperWashers', 'valveWashers', 'valves'] });
+  spearhead: '1', detentSpring: '2', detent: '3', spearPin: '4', spearBase: '5', casePins: '6', retCase: '7', casePin: '8', hexBolt: '9', latchWasher: '10', latchSpring: '11', links: '12', latches: '13', latchPins: '14', upperBody: '15', pistonValve: '16', shoulder: '17', bushing: '18', indicatorSpring: '19', lowerBody: '20', nordLock: '21', topNut: '22', spindle: '23', valveWashers: '24', valves: '25', taperWashers: '26', thrust: ['27', '27'], housing: '28', hanger: '27', capGrease: '29', cushion: '30', narrowWasher: '31', bottomNut: '32', capValve: '33', capBall: '34', checkBody: '35', capPin: '36', cap: '37',
+}, { stack: ['taperWashers', 'valves', 'valveWashers', 'valves', 'valveWashers'] });
 const LL_UG = { spearhead: '1', detentSpring: '2', detent: '3', spearPin: '4', spearBase: '5', casePins: '6', retCase: '7', hexBolt: '8', casePin: '9', latchWasher: '10', latchSpring: '11', latchPins: '12', links: '13', latches: '14', upperBody: '15', pistonValve: '16', indBushing: '17', adaptor: '18', lipSeals: '19', sealSeat: '20', shoulder: '21', lowerBody: '22', topNut: '23', spindle: '24', valves: '25', valveWashers: '26', thrust: ['27', '27'], housing: '28', cushion: '29', bottomNut: '30', cap: '31', capGrease: '32', capBall: '33', checkBody: '34' };
 export const P072 = H('B', 'lLatch', LL_UG, { ug: true });
 // P081 : roulement de suspension 27 deux fois, au-dessus et au-dessous du boîtier 28.
@@ -450,9 +460,10 @@ export const P081 = H('N', 'lLatch', { ...LL_UG, thrust: '27', hanger: '27' }, {
 export const P090 = H('H', 'lLatch', { ...LL_UG, hanger: '29', cushion: '30', bottomNut: '31', cap: '32', capGrease: '33', capBall: '34', checkBody: '35' }, { ug: true });
 
 // OWL standard.
-const OW_B = { spearhead: '1', detentSpring: '2', detent: '3', spearPin: '4', spearBase: '5', casePins: '6', retCase: '7', torsionSpring: '8', latches: '9', latchPins: '10', upperBody: '11', shoulder: '12', bushing: '13', ball: '14', lowerBody: '15', topNut: '16', spindle: '17', valves: '18', valveWashers: '19', thrust: ['20', '20'], housing: '21', cushion: '22', bottomNut: '23', cap: '24', capGrease: '25', capBall: '26', checkBody: '27' };
-const OW_N = { ...OW_B, thrust: '20', housing: '21', hanger: '22', cushion: '23', bottomNut: '24', cap: '25', capGrease: '26', capBall: '27', checkBody: '28' };
-export const P015 = H('B', 'owl', OW_B);
+const OW_B = { spearhead: '1', detentSpring: '2', detent: '3', spearPin: '4', spearBase: '5', casePins: '6', retCase: '7', torsionSpring: '8', latches: '9', latchPins: '10', upperBody: '11', shoulder: '12', bushing: '13', ball: '14', lowerBody: '15', topNut: '16', spindle: '17', valves: '18', valveWashers: '19', thrust: '20', housing: '21', cushion: '22', bottomNut: '23', cap: '24', capGrease: '25', capBall: '26', checkBody: '27' };
+const OW_N = { ...OW_B, hanger: '22', cushion: '23', bottomNut: '24', cap: '25', capGrease: '26', capBall: '27', checkBody: '28' };
+// P015 : butée 20 deux fois, au-dessus et au-dessous du boîtier 21.
+export const P015 = H('B', 'owl', { ...OW_B, hanger: '20' });
 export const P027 = H('N', 'owl', OW_N);
 export const P029 = H('N', 'owl', { ...OW_N, spearBase: '4', spearPin: '5', retCase: '6', casePins: '7' });
 export const P044 = H('H', 'owl', { ...OW_N, thrust: ['20', '20'] });

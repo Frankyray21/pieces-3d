@@ -136,7 +136,7 @@ function parse(q) {
     // lit : le mot tel qu'il est saisi (et son singulier), sans les traductions du lexique.
     words: words.map((w, i) => {
       const edge = (a) => ` ${a}${w.length <= 2 && i !== last ? ' ' : ''}`;
-      return { alts: variants(w, i === last).map(edge), lit: literal(w).map(edge) };
+      return { w, alts: variants(w, i === last).map(edge), lit: literal(w).map(edge) };
     }),
   };
 }
@@ -146,8 +146,58 @@ const matchLit = (hay, words) => words.length > 0 && words.every((w) => w.lit.so
 /** Comme matchAll, mais un mot de 5 lettres ou plus peut aussi être au milieu d'un mot (« compresseur » trouve
  * « Surcompresseur ») : pour les noms d'équipements, peu nombreux. */
 const matchIn = (hay, words) => words.length > 0 && words.every((w) => w.alts.some((a) => hay.includes(a) || (a.trim().length >= 5 && hay.includes(a.trim()))));
+/**
+ * Filtre d'une liste de pièces (main.js), lu comme la recherche : accents, tirets et espaces des numéros indifférents,
+ * mots français du lexique (« boulon » garde BOLT). Rend une fonction ({ ref, pns, textes }) → garder la ligne ?
+ */
+export function filtreLignes(saisie) {
+  const P = parse(saisie);
+  if (!P.raw) return () => true;
+  return ({ ref, pns, textes }) => {
+    if (P.ref && ref.toUpperCase() === P.ref && (!P.words.length || matchAll(hayOf(...textes), P.words))) return true;
+    return fold([ref, ...pns, ...textes].join(' ')).includes(P.raw)
+      || (P.qn.length >= 3 && pns.some((v) => normPn(v).includes(P.qn)))
+      || (!P.ref && matchAll(hayOf(ref, ...pns, ...textes), P.words));
+  };
+}
 /** Bonus d'une correspondance par la forme saisie : à score égal, elle passe devant une traduction (« pompe » → PUMP). */
 const LIT = 60;
+
+// ------------------------------------------------------------------ faute de frappe
+
+/** Écart entre deux mots (lettre ajoutée, oubliée, changée, ou deux voisines inversées), Infinity au-delà de max. */
+function ecart(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return Infinity;
+  let avant = null;
+  let ligne = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const l = [i];
+    for (let j = 1; j <= b.length; j++) {
+      let v = Math.min(ligne[j] + 1, l[j - 1] + 1, ligne[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (avant && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, avant[j - 2] + 1);
+      l.push(v);
+    }
+    if (Math.min(...l) > max) return Infinity;
+    avant = ligne;
+    ligne = l;
+  }
+  return ligne[b.length] <= max ? ligne[b.length] : Infinity;
+}
+/** Mot du vocabulaire (Map mot → nombre d'entrées) le plus proche d'un mot mal tapé, ou null : une faute dans un mot
+ * de 4 à 7 lettres, deux au-delà ; même première lettre d'abord, puis mot entier, puis mot le plus courant. */
+export function motProche(w, vocab) {
+  const max = w.length >= 8 ? 2 : 1;
+  let best = null;
+  for (const [m, n] of vocab) {
+    // Mot en cours de frappe (« hidrau » → hydraulique) : comparé aussi au début du mot.
+    const entier = ecart(w, m, max);
+    const d = Math.min(entier, m.length > w.length + max && w.length >= 5 ? ecart(w, m.slice(0, w.length), 1) + 0.5 : Infinity);
+    if (d === Infinity) continue;
+    const cout = d + (m[0] === w[0] ? 0 : 0.4) - Math.min(n, 999) / 10000;
+    if (!best || cout < best.cout) best = { mot: m, cout };
+  }
+  return best?.mot || null;
+}
 
 // ------------------------------------------------------------------ données
 
@@ -450,6 +500,43 @@ export default {
       return { P, out, total };
     }
 
+    /** Mots de l'index (4 lettres et plus, sans chiffre), des noms d'équipements et du lexique français → nombre
+     * d'entrées. Complété seulement par les équipements arrivés depuis le dernier appel (la recherche se redessine à
+     * chacun pendant le chargement). */
+    const vocab = new Map(LEX_KEYS.filter((k) => k.length >= 4).map((k) => [k, 500]));
+    const lus = new Set();
+    const vocabulaire = () => {
+      const ajoute = (hay) => { for (const m of hay.split(' ')) if (m.length >= 4 && !/[0-9]/.test(m)) vocab.set(m, (vocab.get(m) || 0) + 1); };
+      for (const [id, ix] of indexes) {
+        if (lus.has(id)) continue;
+        lus.add(id);
+        for (const l of [ix.parts, ix.asms, ix.pages]) for (const e of l) ajoute(e.hay);
+      }
+      if (ctx.index && !lus.has(ctx.index)) {
+        lus.add(ctx.index);
+        for (const e of cherchables(ctx.index)) ajoute(hayOf(e.name, e.manufacturer, e.category, ...motsUnite(e)));
+      }
+      return vocab;
+    };
+    /**
+     * Requête sans résultat dont un mot est mal tapé : la même, avec le mot connu le plus proche (« verrin » → verin).
+     * null si tout est connu ou si rien n'est assez proche. Jamais un numéro de pièce : un chiffre deviné donnerait
+     * une autre pièce.
+     */
+    function corrige(q) {
+      const P = parse(q);
+      if (P.ref || P.pageNum || !P.words.length) return null;
+      const connus = [...vocabulaire().keys()];
+      let change = false;
+      const mots = P.words.map(({ w }) => {
+        if (w.length < 4 || /[0-9#]/.test(w) || connus.some((m) => m.startsWith(w)) || LEX[literal(w)[1]]) return w;
+        const m = motProche(w, vocab);
+        if (m) change = true;
+        return m || w;
+      });
+      return change ? mots.join(' ') : null;
+    }
+
     // ---------------------------------------------------------------- affichage
     let flat = []; // résultats (indices des options)
     let ordre = []; // indices dans l'ordre affiché
@@ -492,7 +579,13 @@ export default {
       }
       // Nouvelle requête : les groupes reprennent leur longueur d'origine.
       if (q !== lastQ) Object.keys(more).forEach((k) => { more[k] = 0; });
-      const { P, out, total } = find(q);
+      let { P, out, total } = find(q);
+      let corrigee = null; // rien trouvé, un mot mal tapé : résultats du mot le plus proche, annoncés comme tels
+      if (!Object.values(total).some(Boolean)) {
+        const c = corrige(q);
+        const r = c && find(c);
+        if (r && Object.values(r.total).some(Boolean)) { corrigee = c; ({ P, out, total } = r); }
+      }
       pop.dataset.find = (performance.now() - t0).toFixed(1);
       const html = { eq: [], part: [], asm: [], page: [] };
       /** Nombre affiché dans l'en-tête d'un groupe : « 12 sur 40 » quand la liste est coupée. */
@@ -574,7 +667,7 @@ export default {
       const order = ['eq', 'part', 'asm', 'page'].filter((k) => out[k].length).sort((a, b) => (out[b][0].s - out[a][0].s) || 0);
       const all = order.flatMap((k) => html[k]).join('');
       // Navigation au clavier dans l'ordre affiché.
-      list.innerHTML = all
+      list.innerHTML = (all && corrigee ? `<div class="rch-corr" role="presentation">Rien trouvé pour « ${esc(q)} ». Voici « <b>${esc(corrigee)}</b> » :</div>` : '') + all
         || `<div class="rch-empty">Rien trouvé pour « ${esc(q)} ». Essayez un numéro partiel, un autre mot de la description ou « réf 12 » pour un repère de schéma.</div>`;
       const shown = [...list.querySelectorAll('.rch-opt')].map((o) => +o.dataset.i);
       ordre = shown;
