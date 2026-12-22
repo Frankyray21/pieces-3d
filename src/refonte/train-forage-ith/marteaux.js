@@ -49,7 +49,7 @@ function graisse(x0, x1, r, e, g) {
     const t = i / N, x = (a) => x0 + bas(a) + (L - bas(a) - haut(a)) * t, b = Math.min(1, Math.min(t, 1 - t) * 14) ** 0.5;
     return [x, (a) => r - PROF * 0.8 + (PROF * 0.8 + e * ep(x(a), a)) * b - 0.6 * (1 - b)];
   });
-  return relief(l, angles(110), 'graisse', { vif: 0.3 });
+  return relief(l, angles(110), 'graisse', { vif: 0.3, bords: false });
 }
 export function pieceDriver(t, gras = false, k = 0) {
   const q = MARTEAUX[t], { Rc, vis: V, Lt } = q, r = rayonFilet(q), n0 = V + (Lt - V) * 0.76;

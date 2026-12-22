@@ -58,7 +58,7 @@ export function M(n) {
 /** Triangles à normales données. */
 export class Sac {
   constructor() { this.p = []; this.n = []; this.u = []; }
-  tri(a, b, c, na, nb = na, nc = na) { this.p.push(...a, ...b, ...c); this.n.push(...na, ...nb, ...nc); }
+  tri(a, b, c, na, nb = na, nc = na) { this.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); this.n.push(na[0], na[1], na[2], nb[0], nb[1], nb[2], nc[0], nc[1], nc[2]); }
   mesh(m, creux = false) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.p, 3));
@@ -82,7 +82,7 @@ export function angles(n, plus = []) {
  * (extérieur vers +X, retour par l'alésage), x et r nombres ou fonctions de a. Arêtes vives au-delà d'environ 37°.
  * saute(i, a) : vrai pour laisser ouverte la bande i (entre les stations i et i + 1) à l'angle a.
  */
-export function relief(contour, ang, m, { saute = null, creux = false, vif = 0.8 } = {}) {
+export function relief(contour, ang, m, { saute = null, creux = false, vif = 0.8, bords = true } = {}) { // bords : false, surface sans arête à user
   const A = ang.length, S = contour.length, s = new Sac(), pt = [];
   for (const [x, r] of contour) pt.push(ang.map((a) => { const q = val(r, a); return [val(x, a), q * Math.cos(a), q * Math.sin(a)]; }));
   const fn = [];
@@ -106,7 +106,7 @@ export function relief(contour, ang, m, { saute = null, creux = false, vif = 0.8
     const l = Math.hypot(x, y, z) || 1; return [x / l, y / l, z / l];
   };
   // Distance (mm) aux arêtes vives convexes, le long du méridien puis du tour : l'usure les suit sans dents de scie.
-  const LOIN = 60, dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
+  const LOIN = 20, dist = (p, q) => { const x = p[0] - q[0], y = p[1] - q[1], z = p[2] - q[2]; return Math.sqrt(x * x + y * y + z * z); };
   const bord = (i, j, di, dj) => { // longueur de surface lisse au-delà de la facette, du côté (di, dj)
     let t = 0, a = i, b = j;
     while (t < LOIN) {
@@ -124,7 +124,7 @@ export function relief(contour, ang, m, { saute = null, creux = false, vif = 0.8
   };
   for (let i = 0; i + 1 < S; i++) for (let j = 0; j < A; j++) {
     const f = fn[i][j]; if (!f) continue;
-    const bb = bord(i, j, -1, 0), bh = bord(i, j, 1, 0), bg = bord(i, j, 0, -1), bd = bord(i, j, 0, 1), k0 = (j + 1) % A;
+    const bb = bords ? bord(i, j, -1, 0) : LOIN, bh = bords ? bord(i, j, 1, 0) : LOIN, bg = bords ? bord(i, j, 0, -1) : LOIN, bd = bords ? bord(i, j, 0, 1) : LOIN, k0 = (j + 1) % A;
     const hg = dist(pt[i][j], pt[i + 1][j]), hd = dist(pt[i][k0], pt[i + 1][k0]), lb = dist(pt[i][j], pt[i][k0]), lh = dist(pt[i + 1][j], pt[i + 1][k0]), G = bg <= bd;
     const Ua = [bb, bh + hg, G ? bg : bd + lb], Ub = [bb, bh + hd, G ? bg + lb : bd], Uc = [bb + hd, bh, G ? bg + lh : bd], Ud = [bb + hg, bh, G ? bg : bd + lh];
     const k = (j + 1) % A, a = pt[i][j], b = pt[i][k], c = pt[i + 1][k], d = pt[i + 1][j];
@@ -164,7 +164,13 @@ export const API = {
  * Gros filet rond en hélice à droite : crête large et émoussée, gorge étroite. R : rayon des crêtes en x0. Au bout libre
  * (bout) les gorges se referment sur une lèvre pleine ; ailleurs elles s'éteignent sur l'âme.
  */
-export function filetRond(x0, x1, R, { pas, prof, cone, interne = false, bout = false, m = 'filet', seg = 40, n = 10, p = 3.2 }) {
+const filets = new Map(); // même filet, autre hauteur : géométrie partagée
+export function filetRond(x0, x1, R, o) {
+  const k = JSON.stringify([+(x1 - x0).toFixed(3), +R.toFixed(3), o]);
+  if (!filets.has(k)) filets.set(k, tracerFilet(0, x1 - x0, R, o));
+  const f = filets.get(k).clone(); f.position.x = x0; return f;
+}
+function tracerFilet(x0, x1, R, { pas, prof, cone, interne = false, bout = false, m = 'filet', seg = 40, n = 10, p = 3.2 }) {
   const N = Math.ceil(((x1 - x0) / pas) * n), l = [];
   for (let i = 0; i <= N; i++) {
     const x = x0 + ((x1 - x0) * i) / N, f0 = Math.min(1, (x - x0) / (pas * 0.35)), f1 = Math.min(1, (x1 - x) / (pas * 0.6));
@@ -174,7 +180,7 @@ export function filetRond(x0, x1, R, { pas, prof, cone, interne = false, bout = 
       return R + (x - x0) * cone - prof * (1 - (1 - g) * f0) * (bout ? f1 : 1);
     }]);
   }
-  return lisse(relief(interne ? l.reverse() : l, angles(seg), m, { vif: 0.2, creux: interne }));
+  return lisse(relief(interne ? l.reverse() : l, angles(seg), m, { vif: 0.2, creux: interne, bords: false }));
 }
 /** Bout mâle conique dont l'épaulement est à x = E : contour de l'âme (à la suite de l'extérieur) et filet en hélice. */
 export function male(t) {
