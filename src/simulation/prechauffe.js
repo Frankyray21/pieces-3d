@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 
 const _vp = new THREE.Vector4(), _sc = new THREE.Vector4();
+const essais = new WeakMap(); // rendu → nombre de plans → scène d'une maille d'essai (gardées : un petit programme chacune)
 
 /**
  * Lance d'un coup la compilation de tous les programmes de la scène (pièces cachées comprises), sans en attendre aucun : la
@@ -24,18 +25,21 @@ export function lancerProgrammes(renderer, scene, camera) {
     if (!groupes.has(n)) groupes.set(n, []);
     groupes.get(n).push(o);
   });
-  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
-  const essai = new THREE.Mesh(g, null), seule = new THREE.Scene(), efface = renderer.autoClear;
-  essai.frustumCulled = false; seule.add(essai);
+  if (!essais.has(renderer)) essais.set(renderer, new Map());
+  const E = essais.get(renderer), efface = renderer.autoClear;
   renderer.autoClear = false;
   try {
     for (const [n, objets] of groupes) {
-      essai.material = new THREE.MeshBasicMaterial({ clippingPlanes: Array.from({ length: n }, () => new THREE.Plane()) });
-      renderer.render(seule, camera);
+      if (!E.has(n)) {
+        const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3));
+        const essai = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ clippingPlanes: Array.from({ length: n }, () => new THREE.Plane()) }));
+        essai.frustumCulled = false;
+        E.set(n, new THREE.Scene().add(essai));
+      }
+      renderer.render(E.get(n), camera);
       renderer.compile({ traverse(f) { objets.forEach(f); }, traverseVisible() {} }, camera, scene);
-      essai.material.dispose();
     }
-  } finally { renderer.autoClear = efface; g.dispose(); }
+  } finally { renderer.autoClear = efface; }
   return true;
 }
 /** Tous les programmes lancés sont-ils prêts ? (n'attend pas) */

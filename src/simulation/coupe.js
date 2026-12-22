@@ -516,6 +516,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // fluidité (coupe-fluide.js) : plus rien n'est redessiné en pause ; coupe agrandie trop lente : un cran de finesse de moins
   const repos = creerRepos((on) => panneau.classList.toggle('au-repos', on)); // (au-repos : la boucle ralentit aussi, scene.js)
   const finesse = creerFinesse({ depart: PR_COUPE, auto: !!qualite?.auto, poser(pr) { renderer.setPixelRatio(pr); toileVide = true; repos.reveiller(); } });
+  let trouPause = null; // Séquence en pause : trou de la foreuse (profondeur, tiges) gardé tel quel
   let toileVide = false; // toile effacée par un changement de taille, pas encore redessinée : pas de fondu depuis elle
   let arreterContexte = null;
   const scene = new THREE.Scene();
@@ -2110,6 +2111,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const enMarche = seq ? !seq.pause : dt > 0 || (!!descente && !descente.pause) || (eclatee && tEclat < T_SORTIE + T_PIECES + 1.5);
     finesse.image(grande && (enMarche || repos.geste));
     if (repos.dort(enMarche)) return;
+    if (seq?.pause) f = { ...f, ...(trouPause ||= { profondeur: f.profondeur, tiges: f.tiges }) }; else trouPause = null; // (la foreuse cachée derrière tourne encore : son trou ne réveille pas la vue)
     if (aTailler) taille();
     if (finirTete && (teteOn || programmesPrets(renderer))) finirTete();
     const now = performance.now() / 1000, dtReel = tReel ? Math.min(repos.auRepos ? 0.3 : 0.1, now - tReel) : 0;
@@ -2723,7 +2725,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const calme = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   let secoueVu = '';
   function trembler(force, t) {
-    const a = calme ? 0 : force * Math.min(6, 0.0032 * vue.clientWidth), v = a > 0.3 ? `${(a * Math.sin(t * 83)).toFixed(1)}px ${(a * Math.cos(t * 67)).toFixed(1)}px` : '';
+    const a = calme ? 0 : force * Math.min(6, 0.0032 * vueL), v = a > 0.3 ? `${(a * Math.sin(t * 83)).toFixed(1)}px ${(a * Math.cos(t * 67)).toFixed(1)}px` : '';
     if (v !== secoueVu) toileRendu.style.translate = secoueVu = v;
   }
   /** Fondu enchaîné (T_FONDU) quand la scène rendue change (coupe ↔ vue « Tête », séquence ou bouton « Tête ») : le
