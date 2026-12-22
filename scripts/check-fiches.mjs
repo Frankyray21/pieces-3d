@@ -4,6 +4,7 @@
 // Usage : node scripts/check-fiches.mjs
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { etapes } from '../src/ui/features/_etapes.js';
 
 const EQUIPEMENTS = join(import.meta.dirname, '..', 'public', 'equipment');
 const lire = (eq, f) => JSON.parse(readFileSync(join(EQUIPEMENTS, eq, `${f}.json`), 'utf8'));
@@ -38,6 +39,15 @@ for (const eq of avec('donnees')) {
   const desc = (p) => p.marqueurs.map((m) => A[m.assemblage].parts.find((r) => String(r[0]) === m.repere)?.[3] || '').join();
   const faux = [...lignes.filter((l) => !nom.test(l.l) || non.test(l.l)).map((l) => `${l.p} ${l.l}`), ...points.filter((p) => !nom.test(desc(p)) || non.test(desc(p))).map((p) => `${p.source} ${desc(p)}`)];
   if (lignes.length || points.length) verifie(!faux.length, `${eq} : ${lignes.length} filtres aux données techniques, ${points.length} à l'entretien, aucune valve ni cartouche${faux.length ? ` : ${faux.join(' ; ')}` : ''}`);
+}
+
+// ---------------------------------------------------------------- consignes des dessins : étapes numérotées
+{
+  const liste = avec('consignes').flatMap((eq) => lire(eq, 'consignes').consignes.map((c) => ({ ...c, eq }))), chiffres = (t) => t.replace(/\D/g, '');
+  const perdus = liste.filter((c) => { const e = etapes(c.fr); return e && chiffres(e.avant + e.etapes.map((t, i) => (i + 1) + t).join('')) !== chiffres(c.fr); });
+  const texte = (eq, page) => etapes(liste.find((c) => c.eq === eq && c.sheet === page).fr);
+  verifie(!perdus.length && texte('lp12-4845', 'P115') === null && texte('du311', 'P140').etapes[1].endsWith('18, 25 et 26.'),
+    `${liste.length} consignes : aucun chiffre perdu par la mise en étapes (LP12 P115, tolérance entière ; DU311-TVK P140, repère 26)${perdus.map((c) => ` ; ${c.eq} ${c.id}`).join('')}`);
 }
 
 // ---------------------------------------------------------------- plancher de foreuse : cotes de la 3D (PRO-DD-ST-003)

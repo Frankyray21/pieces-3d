@@ -13,6 +13,7 @@
 // Le manuel de pièces ne contient pas de procédure de réparation pas à pas :
 // la page le dit, et ne montre que ce qui est imprimé sur les planches.
 import './consignes.css';
+import { etapes } from './_etapes.js';
 
 const ID = 'consignes';
 const KINDS = {
@@ -44,10 +45,9 @@ export default {
 
     /** Texte traduit : une suite numérotée (« 1. … 2. … ») devient une liste d'étapes. */
     const steps = (text) => {
-      const parts = String(text).split(/\s+(?=\d{1,2}[.)]\s*\S)/);
-      const head = /^\d{1,2}[.)]/.test(parts[0]) ? '' : parts.shift();
-      if (parts.length < 2) return `<p class="csg-fr">${esc(text)}</p>`;
-      return `${head ? `<p class="csg-fr">${esc(head)}</p>` : ''}<ol class="csg-fr csg-steps">${parts.map((p) => `<li>${esc(p.replace(/^\d{1,2}[.)]\s*/, ''))}</li>`).join('')}</ol>`;
+      const e = etapes(text);
+      if (!e) return `<p class="csg-fr">${esc(text)}</p>`;
+      return `${e.avant ? `<p class="csg-fr">${esc(e.avant)}</p>` : ''}<ol class="csg-fr csg-steps">${e.etapes.map((p) => `<li>${esc(p)}</li>`).join('')}</ol>`;
     };
 
     /** Extrait de la planche autour du texte (zone [x, y, l, h] relative à l'image). */
