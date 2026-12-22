@@ -111,8 +111,8 @@ const IDEES = {
   ],
   reprise: [
     ['Nouvelle run (passe) : d\'abord l\'eau', 'Couper à sec brûle la bit (couronne).'],
-    [COUPS.tourne - 0.14, 'Puis la rotation', 'La bit (couronne) tourne, sans avancer.'],
-    [COUPS.avance - 0.14, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
+    [COUPS.tourne - 0.15, 'Puis la rotation', 'La bit (couronne) tourne, sans avancer.'],
+    [COUPS.avance - 0.15, 'Enfin, on avance', 'Le core (carotte) entre dans le tube vide.'],
   ],
   // vue « Couronne » : une phrase par cadrage ; bit-vide : le tube intérieur est remonté avec son arrache-carotte
   'bit-entiere': ['La bit (couronne) coupe, l\'eau sort la poudre de roc', 'L\'eau passe par les waterways (passages d\'eau) et refroidit la bit.'],

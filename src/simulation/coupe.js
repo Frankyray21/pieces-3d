@@ -156,7 +156,7 @@ const CHAPITRES = [
   { id: 'arrive', titre: 'Le tube vide arrive à la landing ring (bague d\'appui)', fordia: '2:51', vue: 'tete', d: 11, k: [0.8, 0.86] },
   { id: 'pression', titre: 'Posé : le coup de pression de la landing indicator bushing (bague indicatrice)', fordia: '2:51 et 3:13', vue: 'tete', d: 9, k: [0.86, 0.9] },
   { id: 'verrouille', titre: 'Les latches (verrous) sortent : le tube est verrouillé', fordia: '2:51 et 3:03', vue: 'tete', d: 12, k: [0.9, 1] },
-  { id: 'reprise', titre: 'Le forage reprend avec le tube vide', fordia: '0:23', vue: 'fond', d: 16, fore: true, passe: [0, 0.13] },
+  { id: 'reprise', titre: 'Le forage reprend avec le tube vide', fordia: '0:23', vue: 'fond', d: 15, fore: true, passe: [0, 0.13] },
 ];
 // Rythme des chapitres (coupe-coups.js) : le temps ralentit autour du coup de l'étape, avec la marque « Ralenti » à l'écran
 // et la caméra un peu plus près ; le chapitre dure plus longtemps (la barre d'avancement en tient compte).
@@ -3056,7 +3056,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       xBague: bague.geometry.boundingBox?.min.x ?? (bague.geometry.computeBoundingBox(), bague.geometry.boundingBox.min.x), xBille: TV.cat ? TV.g.position.x + TV.teteCat.position.x - TV.cat.xBille * ALLONGE : null,
       ovBouche, xLance: X_LANCE, xEcart, xCollet: trou.collet, xBasCar: TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x, lgCar: TI.carotte.scale.x,
       carotte: TI.carotte.visible, boue: o.fore && (f.eau || 0) > 0 && !o.vueT, sort: c?.vue === 'collet' ? entre(u, 0.05, 0.4) : 0, rentre: c?.vue === 'collet' ? entre(u, 0.62, 0.97) : 0,
-      sonne: !!sons?.actif, venue: sq ? phraseVenue : null, // (coupe-sons.js ; phrase de l'étape)
+      sonne: !!sons?.actif, venue: sq?.c.k || sq?.c.rythme ? phraseVenue : null, // (coupe-sons.js ; phrase de l'étape)
     });
   }
 

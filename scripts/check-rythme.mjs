@@ -13,9 +13,10 @@
 import fs from 'node:fs';
 import * as C from '../src/simulation/coupe-coups.js';
 import { POSE } from '../src/simulation/pression-eau.js';
-import { dureeTrajet } from '../src/simulation/coupe-trajet.js';
+import * as T from '../src/simulation/coupe-trajet.js';
 
 const { COUPS, ECART_U, SERRE, BUTE_U } = C;
+const BIT = await import('../src/simulation/coupe-bit.js').catch(() => ({})); // (mise en scène de la bit, si elle est là : à l'étape 2, la passe n'avance pas à vitesse égale)
 const lire = (f) => fs.readFileSync(new URL(`../src/simulation/${f}`, import.meta.url), 'utf8');
 const args = process.argv.slice(2), TOUT = args.includes('--tout'), PROF = Number(args.find((a) => a.startsWith('--prof='))?.slice(7)) || 150;
 const JEU = 0.05, MAX_FILM = 350, R_MIN = 0.2, R_MAX = 0.45;
@@ -27,11 +28,12 @@ function table(src, debut, fin, vars) {
   return Function(...Object.keys(vars), `return (${t});`)(...Object.values(vars)); // eslint-disable-line no-new-func
 }
 const coupe = lire('coupe.js');
-const CHAPITRES = table(coupe, 'const CHAPITRES = [', '\n];', { ECART_U });
-const IDEES = table(lire('coupe-pedago.js'), 'const IDEES = {', '\n};', { ECART_U, COUPS, POSE, SERRE, IDEES_VUES: {} });
+const NOMS = { ...T, ...BIT, ...C, POSE, IDEES_VUES: {} }; // (ce que ces deux tables peuvent citer)
+const CHAPITRES = table(coupe, 'const CHAPITRES = [', '\n];', NOMS);
+const IDEES = table(lire('coupe-pedago.js'), 'const IDEES = {', '\n};', NOMS);
 CHAPITRES.forEach(C.poserRythme);
 const part = coupe.match(/c\.objet === 'ti' \? ([\d.]+) : c\.objet === 'tv' \? ([\d.]+) : ([\d.]+)/).slice(1).map(Number); // (dureeContenu : trajets)
-const duree = (c) => (c.d === 'T' ? dureeTrajet(PROF) * (c.objet === 'ti' ? part[0] : c.objet === 'tv' ? part[1] : part[2]) : c.d);
+const duree = (c) => (c.d === 'T' ? T.dureeTrajet(PROF) * (c.objet === 'ti' ? part[0] : c.objet === 'tv' ? part[1] : part[2]) : c.d);
 
 // Coups montrés par un éclat ou un départ, par étape, dans l'unité du chapitre (étape 7 : coupe-pedago.js, lecon4)
 const COUPS_DE = {
@@ -39,6 +41,13 @@ const COUPS_DE = {
   accroche: [COUPS.accroche], replie: [COUPS.libre], remonte: [COUPS.decolle], surface: [COUPS.dehors, COUPS.repart], pompe: [COUPS.pousse], arrive: [COUPS.toc],
   pression: [POSE.cede], verrouille: [COUPS.clac], reprise: [COUPS.tourne, COUPS.avance],
 };
+/** Temps (s) où arrive la phrase du moment m. */
+function venue(c, m, D) {
+  if (c.id !== 'forage' || !BIT.debutForage) return C.arriveePhrase(c, m, D);
+  let t = 0;
+  while (t < D && BIT.debutForage(t).passe < m) t += 0.01;
+  return t;
+}
 const temps = (t) => t.length / 15 + 1; // s
 const mots = (t) => t.replace(/\([^)]*\)/g, '').split(/[\s']+/).filter((m) => /[\p{L}\d]/u.test(m)).length;
 const f1 = (v) => v.toFixed(1), refus = [], avis = [];
@@ -47,7 +56,7 @@ CHAPITRES.forEach((c, i) => {
   const D = duree(c), n = i + 1, e = IDEES[c.id], [a, b] = C.bornes(c);
   film += D;
   if (!e) { refus.push(`étape ${n} : pas de phrase (IDEES.${c.id})`); return; }
-  const L = (typeof e[0] === 'string' ? [e] : e).map((x) => (typeof x[0] === 'number' ? { de: C.arriveePhrase(c, x[0], D), idee: x[1], suite: x[2] } : { de: 0, idee: x[0], suite: x[1] }));
+  const L = (typeof e[0] === 'string' ? [e] : e).map((x) => (typeof x[0] === 'number' ? { de: venue(c, x[0], D), idee: x[1], suite: x[2] } : { de: 0, idee: x[0], suite: x[1] }));
   L.forEach((p, j) => { p.a = L[j + 1]?.de ?? D; });
   if (TOUT) console.log(`\n${n}. ${c.id}, ${f1(D)} s${c.rythme ? ` : ${c.rythme.map((q) => `${f1(q.t1 - q.t0)}${q.marque}`).join(' + ')}` : ''}`);
   for (const p of L) {
