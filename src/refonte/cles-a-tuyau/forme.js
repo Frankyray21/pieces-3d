@@ -4,7 +4,7 @@
 // tête (0 à la longueur), Z l'épaisseur, centrée. Voir RELEVE.md.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { creaseNormals } from '../../viewer/shapes.js';
+import { creaseNormals, facesPlanes } from '../../viewer/shapes.js';
 import { etat } from '../_cles/matiere.js';
 import { reunir, couper, epaissir, polygone, pas, courbe, mailler, geometrie, volume, marque, doux, forger } from './maillage.js';
 
@@ -101,26 +101,41 @@ function tigeFiletee(c) {
   for (let i = 0; i < n; i++) for (const [t, v] of [[0, 0], [0.32, 1], [0.5, 1], [0.82, 0]]) rangs.push([y0 - (i + t) * p, v, 1]);
   const yd = y0 - n * p; rangs.push([yd, 0, 1]);
   for (const t of [0.5, 0.85, 1]) rangs.push([yd - (yd - bas) * t, 0, 1 - t]);
-  const angles = [-0.96, -0.4, 0.4, 0.96], nb = 16;
+  const angles = [-0.96, -0.4, 0.4, 0.96], nb = 16, G = 0.075 * W;
+  const gorge = (y) => { const u = Math.min(1, Math.max(0, (bas + 0.07 * W + G - y) / G)); return Math.sqrt(1 - u * u) * G; };   // demi-largeur de la gorge ovale
+  const tour = (x, z) => (x > 0 ? Math.atan2(z, x) : Math.PI - Math.atan2(z, -x)) / (2 * Math.PI);
   rangs.forEach(([y, v, ph]) => {
     const u = Math.min(1, Math.max(0, (bas + lb - y) / lb)), k = Math.sqrt(Math.max(0, 1 - 0.3 * u * u)), h = zs * (1 - 0.14 * u ** 3), r = (R - a * v) * k;
-    const G = 0.075 * W, ug = Math.min(1, Math.max(0, (bas + 0.07 * W + G - y) / G)), gl = Math.sqrt(1 - ug * ug) * G, fond = gl > 0.002 * W ? 0.2 * zs : 0;
+    const gl = gorge(y), fond = gl > 0.002 * W ? 0.2 * zs : 0;
     const pts = [];
     const xr = (z) => Math.sqrt(Math.max(r * r - z * z, 0.2 * r * r));
-    for (const q of angles) pts.push([xr(q * h), q * h, 0]);
+    // Le fond du filet meurt au bord du méplat, jamais dessous : bord pris à la hauteur du point, filet monté.
+    const rond = (s, z) => [s * Math.max(xr(z), gorge(y + (0.25 - tour(s * xr(z), z)) * p) + 0.019 * W), z, 0];
+    for (const q of angles) pts.push(rond(1, q * h));
     const plat = (s) => [[gl + 0.018 * W, 0], [gl, fond], [-gl, fond], [-gl - 0.018 * W, 0]].map(([x, f]) => [x * s, s * (h - f), f ? 1 : 2]);
     pts.push(...plat(1));
-    for (const q of [...angles].reverse()) pts.push([-xr(q * h), q * h, 0]);
+    for (const q of [...angles].reverse()) pts.push(rond(-1, q * h));
     pts.push(...plat(-1));
     for (const [x, z, face] of pts) {
-      const th = x > 0 ? Math.atan2(z, x) / (2 * Math.PI) : 0.5 - Math.atan2(z, -x) / (2 * Math.PI);
-      const dec = face ? 0.25 : th;                                     // méplat : à mi-chemin, faces planes
+      const dec = face ? 0.25 : tour(x, z);                             // méplat : à mi-chemin, faces planes
       P.push(c.xs + x, Math.max(bas + 0.016 * W * ph, y - (ph ? dec * p : 0)), z);
       C.push(face === 1 ? 0.35 : v ? 0.9 : 0.05, face ? 0 : v ? 0 : 0.7, 0);
     }
   });
   const m = rangs.length;
-  for (let j = 1; j < m; j++) for (let q = 0; q < nb; q++) { const A = (j - 1) * nb + q, B = (j - 1) * nb + ((q + 1) % nb), D = j * nb + q, E = j * nb + ((q + 1) % nb); I.push(A, B, D, B, E, D); }
+  // Entre le filet, qui monte, et le bord du méplat, qui ne monte pas, les rangs ne sont pas en face (reliés un à un, les
+  // triangles se repliaient) : on descend les deux lignes ensemble, du côté qui garde la face dehors.
+  const couture = (q, sx, sz) => {
+    const A = (j) => j * nb + q, B = (j) => j * nb + ((q + 1) % nb), som = (i) => new THREE.Vector3().fromArray(P, 3 * i), dehors = new THREE.Vector3(0.1 * sx, 0, sz);
+    const face = (t) => { const [a, b, d] = t.map(som); return b.sub(a).cross(d.sub(a)).dot(dehors); };
+    for (let i = 0, j = 0; i < m - 1 || j < m - 1;) {
+      const t = [A(i), B(j), A(i + 1)], u = [A(i), B(j), B(j + 1)], ft = i < m - 1 ? face(t) : -1, fu = j < m - 1 ? face(u) : -1;
+      const surA = Math.min(ft, fu) > -1e-13 ? P[3 * t[2] + 1] >= P[3 * u[2] + 1] : ft > fu;
+      I.push(...(surA ? t : u)); if (surA) i++; else j++;
+    }
+  };
+  couture(3, 1, 1); couture(7, -1, 1); couture(11, -1, -1); couture(15, 1, -1);
+  for (let j = 1; j < m; j++) for (let q = 0; q < nb; q++) { if (q % 4 === 3) continue; const A = (j - 1) * nb + q, B = A + 1, D = j * nb + q, E = D + 1; I.push(A, B, D, B, E, D); }
   for (const [base, y, s] of [[0, haut, 1], [(m - 1) * nb, bas - 0.006 * W, -1]]) {
     const q0 = P.length / 3; P.push(c.xs, y, 0); C.push(0, 0.5, 0);
     for (let q = 0; q < nb; q++) I.push(q0, base + (s > 0 ? (q + 1) % nb : q), base + (s > 0 ? q : (q + 1) % nb));
@@ -144,7 +159,7 @@ function blocDents(x0, x1, y, sens, prof, h, larg, talon = 0) {
   pts.push([x1, y - sens * dent], [x1, y - sens * h], [x0 + talon, y - sens * h], [x0, y - sens * (h - talon * 0.8)]);
   if (sens > 0) pts.reverse();
   const f = new THREE.Shape(pts.map(([a, b]) => new THREE.Vector2(a, b))), b = 0.05 * p;
-  const g = new THREE.ExtrudeGeometry(f, { depth: larg - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 6 });
+  const g = facesPlanes(new THREE.ExtrudeGeometry(f, { depth: larg - 2 * b, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 1, curveSegments: 6 }));
   g.translate(0, 0, -larg / 2 + b);
   // Crasse au fond des dents, sommets polis.
   const o = finir(g, 0.3), q = o.attributes.position.array, E = o.attributes.aEtat.array;
@@ -172,7 +187,7 @@ function joues(c) {
   const { W, T, y1 } = c, e = 0.01 * W, b = 0.005 * W, out = [];
   const pts = [[0.5, -0.025], [0.9, -0.025], [0.9, -0.2], [0.87, -0.23], [0.53, -0.23], [0.5, -0.2]].map(([x, y]) => new THREE.Vector2(x * W, y1 + y * W));
   for (const s of [1, -1]) {
-    const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: e, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 2 });
+    const g = facesPlanes(new THREE.ExtrudeGeometry(new THREE.Shape(pts), { depth: e, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 2 }));
     if (s < 0) g.rotateY(Math.PI).translate(2 * 0.7025 * W, 0, 0);
     g.translate(0, 0, s * (c.hz - e * 0.55));
     if (s < 0) { const q = g.attributes.position; for (let i = 0; i < q.count; i++) q.setX(i, 1.405 * W - (1.405 * W - q.getX(i))); }
