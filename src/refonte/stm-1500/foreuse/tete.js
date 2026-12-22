@@ -1,5 +1,8 @@
 // Tête UM-012-100UG (2.1, 2.2), raccords (2.3), mandrin Boyles H, serre-tiges 12HH, émerillon (1.16).
-import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, rr, arc, oblong, cord, cordR, ps, gr, souder, memo, vis, visCHC, frein, rond, ecr, beta, zerk, jic, marquer, coude, coudeVers, te, prise, prisesTe, lien, logoUM } from './outils.js';
+import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, to, rr, arc, oblong, cord, cordR, ps, gr, souder, memo, vis, visCHC, frein, rond, ecr, beta, zerk, jic, marquer, coude, coudeVers, te, prise, prisesTe, capuchon, logoUM } from './outils.js';
+import { etiquette } from '../pose-boyau.js';
+import { gaine } from '../../_commun/raccords.js';
+import { withFinish } from '../../../viewer/materials.js';
 
 const R = 'red';
 const Y = 1235;               // axe de la broche
@@ -152,9 +155,9 @@ export const tete = (api, { enPlace = false, sansRaccords = false } = {}) => {
     [[-24, -172, 112, 72], [-150, -196, 156, 40]].map(([x, z, w, d]) => [bx(x - d / 2, x + d / 2, 1433.5, 1434.3, 0.5 * (z + 172 + 0) - 50, 0.5 * (z + 172) - 50 + w, 'white', 0), bx(x - d / 2 + d * 0.62, x + d / 2 - 2, 1434.2, 1434.8, 0.5 * (z + 172) - 47, 0.5 * (z + 172) - 53 + w, 'safety', 0), [0, 1, 2].map((i) => bx(x - d / 2 + d * (0.1 + i * 0.17), x - d / 2 + d * (0.17 + i * 0.17), 1434.2, 1434.8, 0.5 * (z + 172) - 40, 0.5 * (z + 172) - 66 + w, 'black', 0))])), [0, 0.22, 0]);
   const vCouv = [[-190, -478], [-190, -260], [-190, -45], [-190, 172], [10, -478], [10, -260], [10, -45], [10, 172], [-90, -478], [-90, 172]];
   vCouv.forEach(([x, z], i) => { api.part('26', rond(0.375, 'y', [x, 1433.5, z]), [0, 0.3, 0], n1(i)); api.part('25', vis(0.375, 1, 'y', [x, 1435, z]), [0, 0.36, 0], n1(i)); });
-  api.part('5', memo('bouchon1', () => [cy('y', 17, 0, 12, 0, 0, 'castIron', 28), bx(-11, 11, 12, 30, -11, 11, 'castIron', 2)]).translateX(-0.09).translateY(1.466).translateZ(0.053), [0, 0.3, 0]);
-  api.part('5', gr([memo('bouchon1', () => null)], [-130, 1092, 183], [90, 0, 0]), [0, 0, 0.14], { noLabel: true });
-  for (const x of [-108, -70]) api.part('12', gr([memo('bouchon38', () => [cy('y', 9, 0, 5, 0, 0, 'zinc', 6), cy('y', 6, 5, 6, 0, 0, 'blackOxide', 6)])], [x, 1188, 183], [90, 0, 0]), [0, 0, 0.14], { noLabel: x > -100 });
+  etiquette(api.part('5', memo('bouchon1', () => [cy('y', 17, 0, 12, 0, 0, 'castIron', 28), bx(-11, 11, 12, 30, -11, 11, 'castIron', 2)]).translateX(-0.09).translateY(1.466).translateZ(0.053), [0, 0.3, 0]), 'bouchon', 'tete-bouchons');
+  etiquette(api.part('5', gr([memo('bouchon1', () => null)], [-130, 1092, 183], [90, 0, 0]), [0, 0, 0.14], { noLabel: true }), 'bouchon', 'tete-bouchons');
+  for (const x of [-108, -70]) etiquette(api.part('12', gr([memo('bouchon38', () => [cy('y', 9, 0, 5, 0, 0, 'zinc', 6), cy('y', 6, 5, 6, 0, 0, 'blackOxide', 6)])], [x, 1188, 183], [90, 0, 0]), [0, 0, 0.14], { noLabel: x > -100 }), 'niveau', 'tete-niveau');
 
   // Broche, roulements, joints, couvercles.
   const T = (p, mat, seg = 52) => to('x', p, Y, 0, mat, seg);
@@ -286,18 +289,49 @@ function moteurA6(api) {
     api.part('18', tq(vis(0.4375, 1.5, 'x', [i < 4 ? 153 : 150, a, b])), [1.0, 0.12, -0.1], { noLabel: true });
   });
 }
-/** Bouts des coudes du moteur, en mm : là où prennent les boyaux ROT_A / ROT_B. */
+/** Bouts des coudes du moteur, en mm : là où l'écrou des boyaux ROT_A / ROT_B prend sur le mâle (après le six-pans). */
 export const boutsMoteur = () => {
-  const a = 17 * rad, x = 110 + 97;
+  const a = 17 * rad, x = 110 + 74;
   return [-1, 1].map((s) => ({ p: [560 + x * Math.cos(a), 1290 + 18 + x * Math.sin(a), ZP + s * 164], d: [Math.cos(a), Math.sin(a), 0] }));
 };
 
 // ------------------------------------------------------------------ raccords et boyaux de la tête (page 2.3)
+const blanc = new THREE.MeshPhysicalMaterial({ color: 0xcfd2d5, metalness: 0, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.35 }); blanc.name = 'stmBoyauBlanc';
+const BLANC = withFinish(blanc, 'paintSatin');
+/** Embout serti court des boyaux de graissage (75 à 600 mm) : écrou tournant sur le mâle, douille laiton. t : tiret du JIC ; r : rayon du boyau (mm). */
+const embout = (q, t, r) => {
+  const D = (t / 16) * po + 7, g = memo(`emb${t}_${r}`, () => [cy('y', D * 0.72, 0, D * 0.6, 0, 0, 'brass', 6), to('y', [[0, D * 0.58], [D * 0.56, D * 0.58], [D * 0.56, D * 0.72], [r * 1.24, D * 0.78], [r * 1.24, D * 1.12], [r * 1.14, D * 1.16], [r * 1.14, D * 1.24], [r * 1.24, D * 1.28], [r * 1.24, D * 1.6], [r * 1.14, D * 1.66], [0, D * 1.66]], 0, 0, 'brass', 16)]);
+  const d = new THREE.Vector3(...q.d).normalize(), p = new THREE.Vector3(...q.p);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d); g.position.copy(p).multiplyScalar(k);
+  return { g, p: p.clone().addScaledVector(d, D * 1.25), d };
+};
+/** Rôle de chaque boyau (page 2.3, notes de la liste) : circuit, nom, départ, arrivée. */
+const GRAISSAGE = {
+  17: ['event', 'H08C : transmission → reniflard (« FOR BREATHER »)', 'Reniflard A-1199-R-4048 (rallonge 5000-6-6)', 'Transmission : 2501-6-8 au pied du levier'],
+  18: ['lubrification-retour', 'H10C : transmission ↔ boîte (milieu)', 'Transmission : té 6602-06-06-06', 'Boîte : té 6600-8-8-8'],
+  19: ['lubrification-retour', "H11C : transmission → té de la ligne d'aspiration arrière", 'Transmission : 2501LL-8-8', 'Boîte : té 6600-8-8-8'],
+  20: ['lubrification-retour', 'H15C-UG : aspiration avant, carter → vanne 3 voies', 'Vanne 3 voies UM-10B-TR#6 : 6500-06-06', 'Boîte : bas du carter avant'],
+  21: ['lubrification-retour', 'H16C-UG : aspiration arrière, té → vanne 3 voies', 'Vanne 3 voies UM-10B-TR#6 : 6500-06-06', 'Boîte : 2501-6-8 du bas'],
+  22: ['lubrification', 'H17C-UG : filtre → refroidisseur (bas)', 'Filtre : sortie (2501-6-6)', 'Refroidisseur : bas (2501-6-8)'],
+  23: ['lubrification', 'H18C-UG : refroidisseur (haut) → régulateur', 'Régulateur NDV-10-N : té 6600-06-06-06', 'Refroidisseur : haut (2501-6-8)'],
+  24: ['lubrification', 'H20C-UG : pompe de graissage → filtre (« PRESSION IN/FILTER »)', 'Filtre : entrée (2501-6-6)', 'Pompe de graissage UM-012-139 : 6801-6-8'],
+  25: ['lubrification', 'H21C-UG : régulateur → transmission', 'Transmission : 6500-06-06', 'Régulateur NDV-10-N : té 6600-06-06-06'],
+  26: ['lubrification-retour', 'H22C-UG : transmission ↔ boîte (haut)', 'Boîte : té 6600-8-8-8', 'Boîte : 2501-8-8'],
+  27: ['event', 'H23C-UG : transmission → couvercle (« TRANSMISSION/COVER »)', 'Transmission : té 6602-06-06-06', 'Couvercle de la tête : 2404-6-4'],
+  28: ['lubrification', 'H24C-UG : régulateur → roulement inférieur', 'Régulateur NDV-10-N : té 6600-06-06-06', 'Roulement inférieur : 2404-6-4'],
+  29: ['lubrification', 'H25C-UG : régulateur → roulement supérieur', 'Régulateur NDV-10-N : té 6600-06-06-06', 'Roulement supérieur : 2501-6-6'],
+};
 export const raccords = (api, { seul = false } = {}) => {
   if (!seul) api.add(api.sub('P048', { sansRaccords: true, enPlace: false }));
-  const E = 0.16, H = 'lightGrey', L = 'brass';
+  const E = 0.16, L = 'brass';
   const p = (ref, o, ex = [0, 0, 0], i = 0) => { api.part(ref, o, ex, { noLabel: i > 0 }); return o.userData.ports?.[0]; };
-  const h = (ref, A, B, via, ex, r = 8.5) => api.part(ref, lien(A, B, via, r, H, 'brass'), ex);
+  // Boyau : embout vissé à chaque bout, gaine dans l'axe des embouts, tracé par les points donnés (mm).
+  const h = (ref, A, B, via, ex, r = 8.5, t = 6) => {
+    const a = embout(A, t, r), b = embout(B, t, r), av = (q) => q.p.clone().addScaledVector(q.d, r * 2.2);
+    const m = gaine([a.p, ...(via === null ? [] : [av(a), ...via.map((v) => new THREE.Vector3(...v)), av(b)]), b.p].map((v) => v.clone().multiplyScalar(k)), r * k, BLANC, { radial: 10, pas: 1.6 });
+    const [id, nom, de, vers] = GRAISSAGE[ref]; Object.assign(m.userData, { circuit: id, circuitLabel: nom, circuitFrom: de, circuitTo: vers });
+    api.part(ref, gr([m, a.g, b.g]), ex);
+  };
   const libre = (q, d) => ({ p: q, d });
   // Rangée laiton au-dessus de la transmission (x = 118, y = 1514) : coude, té, té, coude.
   const X = 118, Yh = 1514;
@@ -316,35 +350,36 @@ export const raccords = (api, { seul = false } = {}) => {
   api.part('16', souder(cy('z', 12, -596, -582, -20, 1456, 'zinc', 6), to('z', [[0, -628], [9, -628], [12, -622], [12, -598], [9, -596], [0, -596]], -20, 1456, 'zinc', 22), cy('z', 9.5, -626, -600, -20, 1456, 'castAlu', 20)), [0, E * 0.6, -0.2]);
   api.part('9', souder(cy('z', 13, -582, -556, -20, 1456, 'zinc', 6), cy('z', 10, -556, -548, -20, 1456, 'zinc', 18)), [0, E * 0.6, -0.12]);
   p('1', jic(6, 'z', [-20, 1456, -548]), [0, E * 0.6, -0.06]);
-  const e08 = p('5', coudeVers(6, 'y', [52, 1419, -150], [-0.1, 0, -1]), [0, 0.06, 0]);
-  h('17', libre([-20, 1456, -538], [0, 0, 1]), e08, [[-17, 1451, -470], [6, 1445, -400], [44, 1447, -320], [58, 1449, -250]], [0, E * 0.6, 0]);
+  const e08 = p('5', coudeVers(6, 'z', [112, 1456, -198], [-1, 0, 0]), [0, 0.06, 0]); // au pied du levier de la transmission
+  h('17', libre([-20, 1456, -538], [0, 0, 1]), e08, [[-19, 1456, -400], [-15, 1456, -300], [4, 1456, -225], [36, 1456, -189]], [0, E * 0.6, 0]);
   // Côté −Z : sortie de la transmission, té de ½, coude du caisson.
   api.part('7', souder(cy('z', 13, -466, -449, 300, 1240, 'zinc', 6), S.tube([[300, 1240, -462], [300, 1240, -488], [294, 1240, -502], [276, 1240, -506], [262, 1240, -506]].map((q) => q.map((v) => v * k)), 0.0095, 'zinc', { seg: 24, radial: 14 }), cy('x', 13, 250, 264, 1240, -506, 'zinc', 6)), [0, 0, -0.14]);
   const t13 = te(8, [144, 1240, -506], undefined, 'zinc'), p13 = prisesTe(t13, 8);
   api.part('13', t13, [0, 0, -0.14]);
   const e6 = p('6', coudeVers(8, '-z', [-86, 1240, -486], [1, 0, 0]), [0, 0, -0.14]);
-  h('19', libre([252, 1240, -506], [-1, 0, 0]), p13[0], [], [0, 0, -0.2], 10.5);
-  h('26', p13[1], e6, [[36, 1233, -508]], [0, 0, -0.2], 10.5);
-  h('18', eBas, p13[2], [[X + 4, 1430, -468], [136, 1350, -500]], [0, E, -0.1]);
+  h('19', libre([250, 1240, -506], [-1, 0, 0]), p13[0], null, [0, 0, -0.2], 10.5, 8);
+  h('26', p13[1], e6, [[30, 1234, -507]], [0, 0, -0.2], 10.5, 8);
+  h('18', eBas, p13[2], [[X + 2, 1438, -457], [130, 1380, -484], [142, 1322, -504]], [0, E, -0.1]);
   // Té de la transmission → couvercle du caisson.
   p('1', jic(6, 'y', [-86, 1434, -381]), [0, 0.06, 0], 1);
   h('27', p14, libre([-86, 1444, -381], [0, 1, 0]), [[X - 14, 1590, -401], [50, 1612, -397], [-30, 1585, -390], [-74, 1530, -384]], [0, E * 1.6, 0]);
   h('25', eReg, pa[0], [[-10, 1502, -310]], [0, E * 1.2, 0]);
   // Vers les paliers.
-  p('3', coudeVers(6, 'x', [80, 1396, -30], [0, 0.9, 0.3]), [0.1, 0, 0]);
-  const e25 = p('4', coudeVers(6, 'y', [38, 1417, -30], [-0.6, 0, -0.8]), [0, 0.06, 0]);
-  h('29', pb[0], e25, [[-36, 1482, -168], [-6, 1462, -125]], [0, E, 0.04]);
+  const e3 = p('3', coudeVers(6, 'x', [80, 1396, -30], [0, 0.9, 0.3]), [0.1, 0, 0]);
+  if (seul) api.add(capuchon(6, e3)); // la page 2.3 ne donne pas de boyau à ce coude
+  const e25 = p('4', coudeVers(6, 'y', [38, 1417, -30], [-0.3, 0, -0.95]), [0, 0.06, 0]);
+  h('29', pb[0], e25, [[-22, 1482, -166], [12, 1462, -126]], [0, E, 0.04]);
   const j1 = gr([jic(6, 'y')], [-222, Y + 126, -34], [0, 0, 38]); api.part('1', j1, [-0.06, 0.04, 0], { noLabel: true });
-  h('28', pb[1], prise(j1, [0, 10, 0], [0, 1, 0]), [[-190, 1482, -160], [-238, 1452, -110], [-262, 1424, -58]], [-0.05, E, 0.04]);
+  h('28', pb[1], prise(j1, [0, 10, 0], [0, 1, 0]), [[-196, 1480, -158], [-248, 1462, -118], [-272, 1432, -64]], [-0.05, E, 0.04]);
   // Refroidisseur, filtre, pompe.
-  const eH = p('5', coudeVers(6, '-x', [-277, 1346, -436], [0, 1, 0]), [-0.14, 0, 0], 1);
-  h('23', pa[1], eH, [[-180, 1488, -312], [-240, 1474, -350], [-283, 1436, -410]], [-0.08, E, -0.04]);
-  const eB = p('5', coudeVers(6, '-x', [-277, 1152, -436], [0, -0.35, 1]), [-0.14, 0, 0], 1);
-  const f1 = p('4', coudeVers(6, '-z', [-256, 1386, -259], [0, -1, 0]), [-0.06, 0.05, -0.04], 1);
-  h('22', f1, eB, [[-262, 1310, -284], [-310, 1240, -286], [-322, 1180, -310], [-306, 1142, -360]], [-0.2, 0, 0]);
+  const eH = p('5', coudeVers(6, '-x', [-277, 1383, -436], [0, 1, 0]), [-0.14, 0, 0], 1);
+  h('23', pa[1], eH, [[-190, 1490, -314], [-250, 1500, -352], [-288, 1480, -408]], [-0.08, E, -0.04]);
+  const eB = p('5', coudeVers(6, '-x', [-277, 1115, -436], [0, 0.25, 1]), [-0.14, 0, 0], 1);
+  const f1 = p('4', coudeVers(6, '-z', [-256, 1386, -259], [-0.8, -0.6, 0]), [-0.06, 0.05, -0.04], 1);
+  h('22', f1, eB, [[-322, 1322, -281], [-335, 1258, -291], [-326, 1190, -312], [-304, 1149, -346]], [-0.2, 0, 0]);
   const f2 = p('4', coudeVers(6, 'z', [-256, 1386, -163], [0, -1, 0]), [-0.06, 0.05, 0.05], 1);
-  const eP = p('15', coudeVers(6, 'z', [-250, YP, ZP + 38], [-0.5, -1, 0]), [-0.1, 0, 0.04]);
-  h('24', f2, eP, [[-262, 1310, -148], [-276, 1258, -180], [-282, 1226, -240]], [-0.16, 0, 0.05]);
+  const eP = p('15', coudeVers(6, 'z', [-250, YP, ZP + 38], [0, -1, 0]), [-0.1, 0, 0.04]);
+  h('24', f2, eP, [[-256, 1270, -147], [-257, 1206, -151], [-256, 1156, -180], [-256, 1139, -221], [-254, 1156, -262], [-251, 1196, -290]], [-0.16, 0, 0.05]);
   // Robinet trois voies UM-10B, deux leviers en V.
   const V = [-372, 1287, -369];
   api.part('10', souder(cy('x', 13.5, -316, -296, YP, ZP - 6, 'zinc', 6), cy('x', 10, -328, -314, YP + 6, ZP - 10, 'zinc', 18)), [-0.1, 0, 0]);

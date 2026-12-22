@@ -1,6 +1,7 @@
 // Traîneau (page 1.1), support d'avance (feuille « parts list » FBRA-002-600BB), vérins (1.9), jambes et attelage (1.10),
 // plateforme rotative (1.14), roue et moyeu (3.2.1). Repère commun de la foreuse : voir RELEVE.md.
-import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, hX, hZ, hY, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, chaine, maillon, zerk, jic, marquer, coude, boutCoude, hJic, to } from './outils.js';
+import { S, THREE, k, po, tXY, tYZ, tXZ, bx, cy, tu, hX, hZ, hY, rr, arc, oblong, cord, cordR, ps, gr, mz, souder, memo, vis, frein, rond, ecr, ecrFrein, ecrEmbase, beta, chaine, maillon, zerk, jic, marquer, coude, coudeVers, boutCoude, hJic, to } from './outils.js';
+import { etiquette } from '../pose-boyau.js';
 
 const N = 'black'; // traîneau noir (photos des machines et page couverture)
 export const PIV = [-482, 597]; // pivot avant du support (x, y)
@@ -78,7 +79,7 @@ function batiTraineau() {
 /** Valve de sélection mât / treuil (DF10-6B-12L), centrée en x, posée à y = 0, levier vers le haut. */
 const df10 = () => memo('df10', () => [
   bx(-62, 62, 22, 72, -26, 26, 'castIron', 6), cy('x', 24, -84, 84, 47, 0, 'castIron', 24), cy('x', 15, -96, 96, 47, 0, 'zinc', 6),
-  bx(-30, 30, 0, 26, -20, 20, 'castIron', 3), ...[-34, 0, 34].map((x) => cy('y', 14, 70, 84, x, 0, 'castIron', 20)),
+  bx(-30, 30, 0, 26, -20, 20, 'castIron', 3), ...[-34, 34].map((x) => cy('y', 14, 70, 84, x, 0, 'castIron', 20)),
   cy('z', 13, -40, 40, -34, 47, 'castIron', 18), cy('z', 13, -40, 40, 34, 47, 'castIron', 18),
   // Rotule et levier de tiroir.
   cy('x', 11, -128, -90, 47, 0, 'blackOxide', 16), S.at(S.ball(0.013, 'blackOxide'), [-0.126, 0.052, 0]),
@@ -97,7 +98,7 @@ export const traineau = (api, { cales = false } = {}) => {
       api.part('8', frein(0.75, 'y', [x + e, 662, z]), [0, dx * 1.7, 0], { noLabel: i > 0 });
       api.part('4', vis(0.75, 3, 'y', [x + e, 666, z]), [0, dx * 2.4, 0], { noLabel: i > 0 });
     }
-    api.part('11', zerk('y', [x, 663, z]), [0, dx * 2.9, 0], { noLabel: i > 0 });
+    etiquette(api.part('11', zerk('y', [x, 663, z]), [0, dx * 2.9, 0], { noLabel: i > 0 }), 'graisseur', 'E');
   });
   // Crapauds du treuil.
   let i = 0;
@@ -108,15 +109,22 @@ export const traineau = (api, { cales = false } = {}) => {
     api.part('3', vis(0.625, 2.75, 'y', [x, 224, s * 392]), [0, 0.22, 0], { noLabel: i > 0 });
     i++;
   }
-  // Valves de sélection sur la traverse avant : raccords, robinet au-dessus.
+  // Valves de sélection sur le caisson avant (page 1.1, détail A) : six raccords chacune, deux dessus et quatre de côté ; la valve
+  // de gauche (26A du schéma, page 4.14) porte les deux robinets (27C, 27D) qui coupent la ligne vers celle de droite (26B).
   for (const s of [-1, 1]) {
-    const X = -330, Y = 130, Z = s * 262;
+    const X = -330, Y = 130, Z = s * 226;
     api.part('6', ps(df10(), [X, Y, Z]), [0, 0.12, 0]);
-    for (const x of [-34, 34]) for (const c of [-1, 1]) api.part('1', marquer(jic(8, c > 0 ? 'z' : '-z', [X + x, Y + 47, Z + c * 40]), `DF${s}_${x > 0 ? 1 : 0}_${c}`, 8, false), [0, 0.12, c * 0.08], { noLabel: true });
-    api.part('1', marquer(jic(8, 'x', [X + 96, Y + 47, Z]), `DF${s}_P`, 8, false), [0.08, 0.12, 0], { noLabel: true });
-    api.part('1', jic(8, 'y', [X, Y + 84, Z]), [0, 0.2, 0], { noLabel: s < 0 });
-    api.part('2', ps(memo('6505', () => [cy('y', 13.5, 0, 14, 0, 0, 'zinc', 6), cy('y', 10, 14, 24, 0, 0, 'zinc', 20), cy('y', 13.5, 24, 38, 0, 0, 'zinc', 6)]), [X, Y + 100, Z]), [0, 0.28, 0]);
-    api.part('5', ps(memo('bkh', () => [bx(-20, 20, 0, 44, -17, 17, 'zinc', 3), cy('y', 15, -8, 52, 0, 0, 'zinc', 6), cy('z', 8, 17, 24, 0, 22, 'steel', 16), S.rod([0, 0.022, 0.026], [0, 0.104, 0.052], 0.0055, 'zinc'), S.at(S.ball(0.0085, 'zinc'), [0, 0.107, 0.053])]), [X, Y + 146, Z], s < 0 ? [0, 180, 0] : null), [0, 0.36, 0]);
+    for (const x of [-34, 34]) {
+      const n = x > 0 ? 1 : 0, r = { noLabel: s < 0 || x > 0 };
+      for (const c of [-1, 1]) api.part('1', marquer(jic(8, c > 0 ? 'z' : '-z', [X + x, Y + 47, Z + c * 40]), `DF${s}_${n}_${c}`, 8, false), [0, 0.12, c * 0.08], { noLabel: true });
+      const haut = jic(8, 'y', [X + x, Y + 84, Z]);
+      api.part('1', s < 0 ? marquer(haut, x < 0 ? 'DF-1_P' : 'DF-1_Q', 8, false) : haut, [0, 0.2, 0], r);
+      if (s < 0) continue;
+      api.part('2', ps(memo('6505', () => [cy('y', 13.5, 0, 14, 0, 0, 'zinc', 6), cy('y', 10, 14, 24, 0, 0, 'zinc', 20), cy('y', 13.5, 24, 38, 0, 0, 'zinc', 6)]), [X + x, Y + 100, Z]), [0, 0.28, 0], r);
+      const v = ps(memo('bkh', () => [bx(-20, 20, 0, 44, -17, 17, 'zinc', 3), cy('y', 15, -8, 52, 0, 0, 'zinc', 6), cy('z', 8, 17, 24, 0, 22, 'steel', 16), S.rod([0, 0.022, 0.026], [0, 0.104, 0.052], 0.0055, 'zinc'), S.at(S.ball(0.0085, 'zinc'), [0, 0.107, 0.053])]), [X + x, Y + 146, Z]);
+      v.userData.prise = { nom: x < 0 ? 'DF1_P' : 'DF1_Q', p: [0, 0.052, 0], d: [0, 1, 0], femelle: true };
+      api.part('5', v, [0, 0.36, 0], r);
+    }
   }
   return { view: { dir: [-0.9, 0.75, 1.1] } };
 };
@@ -167,6 +175,8 @@ export const support = (api, { sansChaine = false } = {}) => {
 const cbca = () => memo('cbca', () => [cy('y', 13, 0, 14, 0, 0, 'zinc', 6), cy('y', 10, 14, 34, 0, 0, 'zinc', 20), cy('y', 7, 34, 44, 0, 0, 'zinc', 6), cy('y', 3.4, 44, 54, 0, 0, 'blackOxide', 12), S.torus ? S.at(S.torus(0.0105, 0.0016, 'rubber', { axis: 'y' }), [0, 0.001, 0]) : null]);
 /** Bloc YEJ : corps alu percé, 76 × 90 × 38. */
 const yej = () => memo('yej', () => [tXY(rr(-38, 38, -45, 45, 3), -19, 19, 'castAlu', [[-26, -36, 4.2], [26, 36, 4.2]]), cy('x', 12, 37.5, 38.5, 12, 0, 'blackOxide', 18), cy('x', 12, -38.5, -37.5, 12, 0, 'blackOxide', 18)]);
+/** Nomme l'orifice d'un coude 8 orienté par coudeVers (voir marquer). */
+const nomme8 = (o, nom) => { const q = boutCoude(8); o.userData.prise = { nom, p: [q[0] * k, q[1] * k, 0], d: [1, 0, 0] }; return o; };
 /** Axe épaulé : tête épaisse, trou de goupille. */
 const axe = (d, L, mat = 'zinc') => memo(`axe${d}_${L}`, () => S.lathe([[0, 0], [d / 2 - 2, 0], [d / 2, 2], [d / 2, L], [d * 0.8, L], [d * 0.8, L + 8], [d * 0.72, L + 10], [0, L + 10]].map(([r, y]) => [r * k, y * k]), mat, { seg: 28 }));
 
@@ -174,7 +184,7 @@ const axe = (d, L, mat = 'zinc') => memo(`axe${d}_${L}`, () => S.lathe([[0, 0], 
  * Vérin de bascule HBU 3010, repère local : œil de base à l'origine, tige vers +X, longueur L entre axes.
  * Chaque pièce est enregistrée par api.part ; exp = facteur d'éclaté.
  */
-function verinBascule(api, L, poseG) {
+function verinBascule(api, L, poseG, sortie = -1) {
   const bati = 300; // fond → tête du fût (course 254)
   const add = (ref, o, ex, op) => { const g = poseG(o); const e = new THREE.Vector3(...ex).applyQuaternion(g.quaternion); return api.part(ref, g, e.toArray(), op); };
   const corps = souder(
@@ -184,31 +194,37 @@ function verinBascule(api, L, poseG) {
     to('y', [[0, 40], [19, 40], [19, 60], [12, 60], [12, 58], [0, 58]], 78, 0, 'black', 24), to('y', [[0, 40], [19, 40], [19, 60], [12, 60], [12, 58], [0, 58]], bati - 6, 0, 'black', 24),
     cy('x', 19, bati + 30, L - 26, 0, 0, 'chrome', 28), tu('z', 28, 13.2, -29, 29, L, 0, 'black', 28), bx(L - 42, L - 16, -15, 15, -20, 20, 'black', 4),
     tu('x', 23, 19.2, bati + 37, bati + 41, 0, 0, 'rubber', 24));
-  add('18', corps, [0, 0, 0]);
-  // Collier d'échappement et bride en U : tiennent la potence du bloc.
-  const xc = 205;
-  add('5', memo('bride', () => S.tube([...arc(0, 0, 49, 180, 0, 16).map(([z, y]) => [0, y * k, z * k])].flatMap((p, i, a) => (i === 0 ? [[0, -0.062, p[2]], p] : i === a.length - 1 ? [p, [0, -0.062, p[2]]] : [p])), 0.0047, 'zinc', { seg: 60, radial: 10 })).translateX(xc * k), [0, 0.12, 0]);
-  add('4', gr([memo('selle', () => [tYZ([...arc(0, 0, 46, 200, 340, 12), [58, -30], [58, -52], [-58, -52], [-58, -30]], -15, 15, 'black')])], [xc, 0, 0]), [0, -0.12, 0]);
-  add('15', gr([memo('potence', () => [tXY([[-34, -66], [34, -66], [60, 40], [96, 70], [96, 168], [-6, 168], [-6, 70], [-34, 40]], 58, 64.5, 'red', [oblong(20, 100, 34, 9, 90), oblong(72, 138, 34, 9, 90), [0, -50, 5]]), bx(-20, 20, -66, -59.5, -58, 60, 'red', 2)])], [xc, 0, 0]), [0, 0, 0.12]);
-  for (const z of [-49, 49]) { add('3', ecrEmbase(0.375, '-y', [xc, -66, z]), [0, -0.18, 0], { noLabel: z < 0 }); }
-  // Bloc YEJ sur la potence, dans le prolongement de l'orifice de base.
-  const B = [xc + 45, 118, 38];
+  // Graisseur de l'œil de tige : fourni avec le vérin (point A de la page 1.04) ; celui de l'œil de base est le repère 17 (point B).
+  const gA = etiquette(zerk('y', [L, 27.5, 0]), 'graisseur', 'A');
+  add('18', gr([corps, gA]), [0, 0, 0]);
+  // Collier d'échappement : le U passe derrière le fût, la selle devant ; la potence rouge se serre sur la selle.
+  const xc = 252;
+  add('5', memo('bride', () => S.tube([...arc(0, 0, 49, 90, 270, 16).map(([z, y]) => [0, y * k, z * k])].flatMap((p, i, a) => (i === 0 ? [[0, p[1], 0.066], p] : i === a.length - 1 ? [p, [0, p[1], 0.066]] : [p])), 0.0047, 'zinc', { seg: 60, radial: 10 })).translateX(xc * k), [0, 0, -0.14]);
+  add('4', gr([memo('selle', () => [tYZ([...arc(0, 0, 46, -70, 70, 12), [30, 58], [51.8, 58], [51.8, -58], [30, -58]], -15, 15, 'black')])], [xc, 0, 0]), [0, 0, 0.12]);
+  // Bloc YEJ droit au-dessus de l'orifice de tige : il est porté par le raccord droit et le raccord tournant (page 1.9).
+  const xo = bati - 6, B = [xo - 18, 143, 0], v0 = B[1] - 45;
+  add('15', gr([memo('potence', () => [
+    tXY([[-20, -64], [-7, -64], [-7, -44], ...arc(0, -44, 7, 180, 0, 6), [7, -64], [20, -64], [24, 66], [-20, 66]], 52, 58.5, 'red', [[0, 49, 5.6]]),
+    tYZ([[52, 64], [58.5, 66], [25.8, 101], [19.3, 98.5]], -20, 24, 'red'),
+    tXY([[-20, 97], [24, 97], [68, 108], [68, 190], [-24, 190], [-24, 104]], 19.3, 25.8, 'red', [oblong(-2, 107, 26, 9, 90), oblong(50, 179, 16, 9, 90)])])], [xc, 0, 0]), [0, 0, 0.2]);
+  for (const y of [-49, 49]) add('3', ecrEmbase(0.375, 'z', [xc, y, 58.5]), [0, 0, 0.27], { noLabel: y < 0 });
   add('12', gr([yej()], B), [0, 0.22, 0]);
   [[-26, -36], [26, 36]].forEach(([a, b], i) => {
     add('16', vis(0.3125, 2.5, '-z', [B[0] + a, B[1] + b, B[2] - 19]), [0, 0.22, -0.12], { noLabel: i > 0 });
-    add('6', rond(0.3125, 'z', [B[0] + a, B[1] + b, 64.5]), [0, 0.1, 0.2], { noLabel: i > 0 });
-    add('9', ecrFrein(0.3125, 'z', [B[0] + a, B[1] + b, 66]), [0, 0.1, 0.26], { noLabel: i > 0 });
+    add('6', rond(0.3125, 'z', [B[0] + a, B[1] + b, 25.9]), [0, 0.1, 0.27], { noLabel: i > 0 });
+    add('9', ecrFrein(0.3125, 'z', [B[0] + a, B[1] + b, 27.4]), [0, 0.1, 0.33], { noLabel: i > 0 });
   });
   for (const a of [-17, 17]) add('13', gr([cbca()], [B[0] + a, B[1] + 45, B[2]]), [0, 0.34, 0], { noLabel: a > 0 });
-  // Raccords : trois coudes au bloc, montée droite depuis l'orifice de tige, tube rigide vers l'orifice de fond.
-  add('8', marquer(coude(8, '-x', [B[0] - 38, B[1] + 12, B[2]], 0), 'INCL_A', 8), [-0.12, 0.22, 0]);
-  add('8', marquer(coude(8, 'x', [B[0] + 38, B[1] + 12, B[2]], 180), 'INCL_B', 8), [0.12, 0.22, 0], { noLabel: true });
-  add('8', coude(8, '-x', [B[0] - 38, B[1] - 22, B[2]], 180), [-0.12, 0.14, 0], { noLabel: true });
-  add('7', jic(8, 'y', [bati - 6, 58, 0]), [0, 0.1, 0]);
-  add('10', gr([memo('6402', () => [cy('y', 13.5, 0, 14, 0, 0, 'zinc', 6), cy('y', 11, 14, 22, 0, 0, 'zinc', 18)])], [bati - 6, 74, 0], [22, 0, 0]), [0, 0.16, 0]);
+  // Raccords : deux coudes aux bouts du bloc (boyaux de la valve de droite), un dessous vers le tube rigide de l'orifice de fond.
+  add('8', nomme8(coudeVers(8, '-x', [B[0] - 38, B[1] + 12, B[2]], [0, 0, sortie]), 'INCL_A'), [-0.12, 0.22, 0]);
+  add('8', nomme8(coudeVers(8, 'x', [B[0] + 38, B[1] + 12, B[2]], [0, 0, sortie]), 'INCL_B'), [0.12, 0.22, 0], { noLabel: true });
+  add('8', coudeVers(8, '-y', [xo - 36, v0, 0], [-1, 0, 0]), [-0.04, 0.14, 0], { noLabel: true });
+  add('7', jic(8, 'y', [xo, 58, 0]), [0, 0.06, 0]);
+  add('10', gr([memo('6402', () => [cy('y', 13.5, 0, 14, 0, 0, 'zinc', 6), cy('y', 10, 14, 20, 0, 0, 'zinc', 18), cy('y', 13.5, 19.5, 28, 0, 0, 'zinc', 6)])], [xo, 70, 0]), [0, 0.13, 0]);
   add('14', coude(8, 'y', [78, 58, 0], 0), [0, 0.12, 0]);
-  add('11', souder(S.tube([[78 + 26, 80, 0], [118, 80, 4], [138, 92, 20], [B[0] - 92, 92, B[2] - 6], [B[0] - 74, 96, B[2]], [B[0] - 62, B[1] - 30, B[2]]].map((p) => p.map((v) => v * k)), 0.0062, 'black', { seg: 60, radial: 12, tension: 0.4 }), cy('x', 12, 96, 112, 80, 0, 'blackOxide', 6)), [0, 0.18, 0.05]);
-  add('17', zerk('y', [L, 28, 0]), [0.05, 0.08, 0]);
+  const yb = v0 - 21.7, yf = 58 + 21.7, xb = xo - 36 - 20, xf = 78 + 20;
+  add('11', souder(S.tube([[xf, yf, 0], [xf + 16, yf, 0], [xf + 30, yf - 5, -5], [xf + 44, yf - 11, -9], [xb - 44, yb - 8, -9], [xb - 30, yb - 4, -5], [xb - 16, yb, 0], [xb, yb, 0]].map((p) => p.map((v) => v * k)), 0.0062, 'black', { seg: 60, radial: 12, tension: 0.4 }), cy('x', 12.5, xf, xf + 17, yf, 0, 'blackOxide', 6), cy('x', 12.5, xb - 17, xb, yb, 0, 'blackOxide', 6)), [0, 0.09, 0.05]);
+  add('17', zerk('y', [27, 20, 0]), [-0.03, 0.08, 0]);
   add('1', gr([axe(25.4, 104)], [0, 0, -52], [90, 0, 0]), [0, 0, 0.2]);
   add('2', beta(1, 'z', [0, 0, -44], 60), [0, 0, -0.12]);
 }
@@ -225,19 +241,20 @@ function verinRelevage(api, L, poseG) {
   const B = [150, 0, 92];
   add('19', gr([yej()], B, [0, 0, 90]), [0, 0, 0.16]);
   for (const a of [-17, 17]) add('20', gr([cbca()], [B[0] + 45, B[1] + a, B[2]], [0, 0, -90]), [0.14, 0, 0.16], { noLabel: a > 0 });
-  add('28', coude(8, 'y', [B[0] - 12, 38, B[2]], 180), [0, 0.12, 0.16]);
-  add('28', coude(8, '-y', [B[0] - 12, -38, B[2]], 0), [0, -0.12, 0.16], { noLabel: true });
-  add('28', coude(8, 'z', [B[0] + 22, 0, B[2] + 19], 90), [0, 0, 0.26], { noLabel: true });
+  // Deux coudes vers la valve de droite (−Z), le troisième vers l'orifice de tige, le long du fût.
+  add('28', nomme8(coudeVers(8, 'y', [B[0] - 12, 38, B[2]], [0, 0, -1]), 'RELEV_A'), [0, 0.12, 0.16]);
+  add('28', nomme8(coudeVers(8, '-y', [B[0] - 12, -38, B[2]], [0, 0, -1]), 'RELEV_B'), [0, -0.12, 0.16], { noLabel: true });
+  add('28', nomme8(coudeVers(8, 'z', [B[0] + 22, 0, B[2] + 19], [1, 0, 0]), 'RELEV_C'), [0, 0, 0.26], { noLabel: true });
   add('26', jic(8, 'z', [74, 0, 48]), [0, 0, 0.08]);
   add('27', gr([memo('6402z', () => [cy('z', 13.5, 0, 14, 0, 0, 'zinc', 6), cy('x', 9, 0, 34, 0, 8, 'zinc', 18)])], [74, 0, 66]), [0, 0, 0.12]);
-  add('21', coude(8, 'z', [F - 20, 0, 48], 0), [0, 0, 0.12]);
+  add('21', nomme8(coudeVers(8, 'z', [F - 20, 0, 48], [-1, 0, 0]), 'RELEV_T'), [0, 0, 0.12]);
   add('24', gr([axe(25.4, 118)], [0, 0, -59], [90, 0, 0]), [0, 0, 0.2]);
   add('23', gr([axe(25.3, 120)], [L, 0, -60], [90, 0, 0]), [0, 0, 0.2]);
   add('25', beta(1, 'z', [0, 0, -50], 70), [0, 0, -0.1]);
   add('25', beta(1, 'z', [L, 0, -50], 70), [0, 0, -0.1], { noLabel: true });
 }
-/** Vérins en place. qui : 'bascule' (s = côté) ou 'relevage' ; A, B = axes [x, y] en mm. */
-export const verins = (api, { qui, A, B, z = 0, retourne = false } = {}) => {
+/** Vérins en place. qui : 'bascule' ou 'relevage' ; A, B = axes [x, y] en mm ; sortie : côté local (±z) des coudes du bloc. */
+export const verins = (api, { qui, A, B, z = 0, retourne = false, sortie = -1 } = {}) => {
   const placer = (a, b, zz, tour = 0) => (o) => {
     const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
     const g = new THREE.Group(); g.add(o);
@@ -245,7 +262,7 @@ export const verins = (api, { qui, A, B, z = 0, retourne = false } = {}) => {
     g.quaternion.setFromEuler(new THREE.Euler(tour, 0, ang, 'ZYX'));
     return g;
   };
-  if (qui === 'bascule') verinBascule(api, Math.hypot(B[0] - A[0], B[1] - A[1]), placer(A, B, z, retourne ? Math.PI : 0));
+  if (qui === 'bascule') verinBascule(api, Math.hypot(B[0] - A[0], B[1] - A[1]), placer(A, B, z, retourne ? Math.PI : 0), sortie);
   else if (qui === 'relevage') verinRelevage(api, Math.hypot(B[0] - A[0], B[1] - A[1]), placer(A, B, z));
   else {
     verinBascule(api, 545, placer([-260, 60], [285, 60], 260));

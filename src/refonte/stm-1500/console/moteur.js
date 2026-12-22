@@ -2,7 +2,7 @@
 // groupe (3.0). Repère : même x que le groupe, axe à y = AXE, pattes du moteur à y = 0, pompes vers +X.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { PI, fondre, pose, base, vers, six, droit, coude, encre, txt, plaque, arrondi, conges, boulon, rondelle, visCreuse, MOTEUR, POMPE, URETHANE, VALVE, bouchon, rNpt, repete, queue } from './outils.js';
+import { PI, fondre, pose, base, vers, six, droit, coude, encre, txt, plaque, arrondi, conges, boulon, rondelle, visCreuse, MOTEUR, POMPE, URETHANE, VALVE, bouchon, rNpt, repete, queue, nez } from './outils.js';
 import { cannele } from './reservoir.js';
 const { at, box, cyl, lathe, extrude, group, ring } = S;
 export const AXE = 0.28;
@@ -119,16 +119,17 @@ export function P069(api) {
     p('35', autour(boulon(0.019, 0.0635), xA + 0.0235, yA + a * 0.0878, b * 0.0878), [0.32, 0, 0]);
   }
   p('40', X(cyl(0.022, 0.05, 'steel', { seg: 28 }), xA + LA), [0.33, 0, 0]);
-  // Aspiration 3 po, côté −Z : bride vissée, coude mâle-femelle, mamelon cannelé vers le bas.
+  // Aspiration 3 po, côté −Z : bride vissée, coude mâle-femelle dont la bouche regarde le bas et le moteur (page 3.2), mamelon.
   const xs = xA + LA * 0.74, zs = -0.1;
   p('24', at(S.torus(0.0445, 0.0018, 'rubber', { axis: 'z' }), [xs, yA, zs - 0.001]), [0.22, 0, -0.08]);
   p('18', at(pose(fondre(at(extrude(conges([[-0.05, -0.066], [0.05, -0.066], [0.066, -0.05], [0.066, 0.05], [0.05, 0.066], [-0.05, 0.066], [-0.066, 0.05], [-0.066, -0.05]], 0.008), 0.026, 'castIron', { holes: [[0, 0, 0.036]] }), [0, 0, 0.013]), ring(0.053, 0.036, 0.018, 'castIron', { axis: 'z', pos: [0, 0, 0.034] })), [0, 0, 0], [0, PI, 0]), [xs, yA, zs]), [0.22, 0, -0.14]);
   for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p('34', base(visCreuse(0.0159, 0.05), [xs + a * 0.031, yA + b * 0.052, zs - 0.026], [0, 0, -1], [0, 1, 0]), [0.22, 0, -0.32]);
-  const d3 = [0.62, -0.72, -0.3], n3 = new THREE.Vector3(...d3).normalize(), c3 = [];
+  const d3 = [-0.7513, -0.66, 0], dK = [-Math.SQRT1_2, -Math.SQRT1_2, 0], n3 = new THREE.Vector3(...d3).normalize(), c3 = [];
   const P0 = new THREE.Vector3(xs, yA, zs - 0.03), P1 = new THREE.Vector3(xs, yA, zs - 0.1), P2 = P1.clone().addScaledVector(n3, 0.075);
   for (let i = 0; i <= 14; i++) { const t = i / 14, q = new THREE.Vector3(); q.addScaledVector(P0, (1 - t) ** 2).addScaledVector(P1, 2 * t * (1 - t)).addScaledVector(P2, t * t); c3.push(q.toArray()); }
   p('26', fondre(S.tube(c3, 0.044, 'castIron', { seg: 22, radial: 28 }), vers(ring(0.0475, 0.03, 0.02, 'castIron', { pos: [0, -0.004, 0] }), P2.toArray(), d3)), [0.22, 0, -0.42]);
-  p('20', vers(pose(cannele(48, 0.12), [0, 0.12, 0]), P2.toArray(), d3), [0.3, -0.08, -0.46]);
+  // Page 3.3 : le filet dans le coude, les cannelures vers le boyau.
+  p('20', vers(pose(cannele(48, 0.12), [0, 0, 0], [PI, 0, 0]), P2.toArray(), d3), [0.3, -0.08, -0.46]);
   // Refoulement 1 1/4 po, code 62, côté +Z : demi-brides, coude à bride, joint, boulons.
   const xr = xA + LA * 0.72, zr = 0.1;
   p('36', at(S.torus(0.021, 0.0018, 'rubber', { axis: 'z' }), [xr, yA, zr + 0.001]), [0.22, 0, 0.06]);
@@ -139,7 +140,8 @@ export function P069(api) {
     p('39', at(pose(boulon(0.0111, 0.0254), [0, 0, 0], [PI / 2, 0, 0]), [xr + a * 0.0165, yA + b * 0.0318, zr + 0.025]), [0.22, 0, 0.28]);
   }
   p('5', at(droit(12), [xA + 0.15, yA + 0.108, 0.045]), [0.22, 0.14, 0]);
-  p('23', at(coude(6), [xA + 0.25, yA + 0.108, 0.05]), [0.22, 0.14, 0]);
+  const xL = xA + 0.298, yL = yA - 0.05, zL = 0.1035; // page 3.3 : sur le flanc du refoulement, bouche vers la pompe suivante
+  p('23', base(coude(6), [xL, yL, zL], [0, 0, 1], [1, 0, 0]), [0.22, 0, 0.1]);
   // A10VO45 K puis N, en tandem.
   const xK = xA + LA + 0.004, LK = 0.196, xN = xK + LK + 0.004, LN = 0.186, r = 0.064, w = 0.062;
   p('22', at(fondre(pompe(LK, r, w, 0.071)), [xK, yA, 0]), [0.42, 0, 0]);
@@ -160,9 +162,26 @@ export function P069(api) {
   p('25', at(S.torus(0.0255, 0.0018, 'rubber', { axis: 'z' }), [xk, yA, -w - 0.003]), [0.42, 0, -0.05]);
   p('19', at(pose(fondre(at(extrude(conges([[-0.032, -0.05], [0.032, -0.05], [0.044, -0.034], [0.044, 0.034], [0.032, 0.05], [-0.032, 0.05], [-0.044, 0.034], [-0.044, -0.034]], 0.006), 0.022, 'castIron', { holes: [[0, 0, 0.02]] }), [0, 0, 0.011]), ring(0.033, 0.02, 0.014, 'castIron', { axis: 'z', pos: [0, 0, 0.028] })), [0, 0, 0], [0, PI, 0]), [xk, yA, -w - 0.004]), [0.42, 0, -0.11]);
   for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p('33', base(visCreuse(0.0127, 0.038), [xk + a * 0.018, yA + b * 0.037, -w - 0.026], [0, 0, -1], [0, 1, 0]), [0.42, 0, -0.24]);
-  p('32', base(coude(24, { npt: true }), [xk, yA, -w - 0.038], [0, 0, -1], [0, -1, 0]), [0.42, 0, -0.32]);
-  // Pompe N : aspiration au bout par coude, refoulement droit.
-  p('30', base(coude(24), [xN + LN, yA - 0.012, 0], [1, 0, 0], [0, -1, 0]), [0.76, 0, 0]);
-  p('31', at(pose(droit(12, { bas: 16, npt: true }), [0, 0, 0], [PI / 2, 0, 0]), [xN + LN * 0.8, yA + 0.01, w + 0.002]), [0.66, 0, 0.12]);
-  return { view: { dir: [0.75, 0.5, 1] } };
+  p('32', base(coude(24, { npt: true }), [xk, yA, -w - 0.038], [0, 0, -1], dK), [0.42, 0, -0.32]); // à peu près le tour du coude 3 po (page 3.2)
+  // Pompe N : aspiration par coude, refoulement droit.
+  const zS = -0.028, zB = 0.034; // page 3.3 : les deux orifices sont sur la face arrière, aspiration côté −Z
+  p('30', base(coude(24), [xN + LN, yA - 0.006, zS], [1, 0, 0], [0, -1, 0]), [0.76, 0, 0]);
+  p('31', base(droit(12, { bas: 16, npt: true }), [xN + LN, yA + 0.004, zB], [1, 0, 0], [0, 1, 0]), [0.72, 0, 0.1]);
+  // Bouts mâles où prennent les boyaux du groupe (repère de la page 3.3), pour P068 et la vue d'ensemble.
+  const H = [0, 1, 0], Z = [0, 0, 1], B = [0, -1, 0], bride = (R) => [R * 1.7, R * 0.9 + R * 1.7], b6 = coude(6).userData.bout, b8 = coude(8).userData.bout, b24 = coude(24).userData.bout, b24n = coude(24, { npt: true }).userData.bout;
+  const [ha, za] = bride(0.0222), [hk, zk] = bride(0.0175);
+  const anchors = {
+    A11_REFOULEMENT: nez(20, [xr, yA + ha + droit(20).userData.bout, zr + 0.002 + za], H),
+    K_REFOULEMENT: nez(16, [xk, yA + hk + droit(16).userData.bout, w + 0.004 + zk], H),
+    N_REFOULEMENT: nez(12, [xN + LN + droit(12, { bas: 16, npt: true }).userData.bout, yA + 0.004, zB], [1, 0, 0]),
+    A11_DRAIN: nez(12, [xA + 0.15, yA + 0.108 + droit(12).userData.bout, 0.045], H),
+    K_DRAIN: nez(8, [xK + 0.055, yA + r + 0.002 + droit(8).userData.bout, 0.026], H),
+    N_DRAIN: nez(8, [xN + 0.055, yA + r + 0.032 + b8[1], 0.026 + b8[2]], Z),
+    A11_LS: nez(6, [xL + b6[2], yL, zL + b6[1]], [1, 0, 0]),
+    A11_ASPIRATION: { p: P2.clone().addScaledVector(n3, 0.12).toArray(), d: n3.toArray(), n: 48 },
+    K_ASPIRATION: nez(24, [xk + dK[0] * b24n[2], yA + dK[1] * b24n[2], -w - 0.038 - b24n[1]], dK),
+    K_LS: { p: [xK + 0.132, yA + r + 0.0325, -w * 0.25], d: H, n: 6 }, // orifice X du régulateur (repère 3 du schéma)
+    N_ASPIRATION: nez(24, [xN + LN + b24[1], yA - 0.006 - b24[2], zS], B),
+  };
+  return { view: { dir: [0.75, 0.5, 1], anchors } };
 }
