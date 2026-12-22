@@ -6,7 +6,8 @@ import { avecPatine } from '../../models/patine-outils.js';
 import { salir } from '../../models/plancher-dd/matieres.js';
 import { reuse } from '../../models/reuse.js';
 import epiroc from '../../models/epiroc-ith/index.js';
-import { IN, W, D, Y0, H, YK, ZT, T, TILT, L, ZB, ROUGE, BLANC, BLANC_FERME, autocollant } from './commun.js';
+import { IN, W, D, Y0, H, YK, ZT, T, TILT, L, ZB, ROUGE, BLANC, BLANC_M, autocollant } from './commun.js';
+import { situer } from './peinture.js';
 import { P03, P04, masse, marteau, crochet } from './pieces.js';
 
 // Outils de la liste de matériel (repères 30 à 35) : pièces du catalogue Epiroc, prises là où le site les prend
@@ -32,15 +33,15 @@ const points = (a, b, n, l, m, s = 0.006) => {
 function cote(s) {
   const o = S.extrude([[-D / 2, Y0], [D / 2, Y0], [D / 2, YK], [ZT, H], [-D / 2, H]], T, ROUGE);
   o.rotation.y = -PI / 2;
-  const x = s * (W / 2 - T / 2), e = 0.0012, X = s * (W / 2 - e), i = s * (W / 2 - T - 0.001);
+  const x = s * (W / 2 - T / 2), e = 0.0003, X = s * (W / 2 - e), c = 0.0082, i = s * (W / 2 - T - 0.001);
   const f = D / 2 - e, b = -D / 2 + e, dedans = Y0 + T + 0.001;
   return fus(bicolore(pose(o, [x, 0, 0]), [s, 0, 0], ROUGE, BLANC),
-    cordon([X, Y0 + 0.004, f], [X, YK - 0.004, f]), cordon([X, Y0 + 0.004, b], [X, H - 0.004, b]), cordon([X, H - e, b + 0.004], [X, H - e, ZT - 0.006]),
-    cordon([X, Y0 + e, b + 0.004], [X, Y0 + e, f - 0.004]),
-    points([i, dedans, ZB + 0.02], [i, dedans, D / 2 - T - 0.02], 5, 0.05, BLANC), points([i, dedans + 0.03, D / 2 - T - 0.001], [i, YK - 0.02, D / 2 - T - 0.001], 4, 0.045, BLANC),
-    points([i, dedans + 0.03, ZB + 0.001], [i, YB - 0.05, ZB + 0.001], 5, 0.045, BLANC));
+    cordon([X, Y0 + 0.004, f], [X, YK - 0.004, f], ROUGE, c), cordon([X, Y0 + 0.004, b], [X, H - 0.004, b], ROUGE, c), cordon([X, H - e, b + 0.004], [X, H - e, ZT - 0.006], ROUGE, c),
+    cordon([X, Y0 + e, b + 0.004], [X, Y0 + e, f - 0.004], ROUGE, c),
+    points([i, dedans, ZB + 0.02], [i, dedans, D / 2 - T - 0.02], 5, 0.05, BLANC_M), points([i, dedans + 0.03, D / 2 - T - 0.001], [i, YK - 0.02, D / 2 - T - 0.001], 4, 0.045, BLANC_M),
+    points([i, dedans + 0.03, ZB + 0.001], [i, YB - 0.05, ZB + 0.001], 5, 0.045, BLANC_M));
 }
-const plaque = (sx, sy, sz, p, dir) => bicolore(S.box(sx, sy, sz, ROUGE, { pos: p, r: 0.0008 }), dir, ROUGE, BLANC);
+const plaque = (sx, sy, sz, p, dir) => bicolore(S.box(sx, sy, sz, ROUGE, { pos: p, r: 0.0008 }), dir, ROUGE, BLANC, -0.05);
 /** Dessus plié : retombée avant de 1 1/2 po qui raidit l'ouverture (photo du coffre ouvert). */
 function dessus() {
   const z = ZT - T / 2 - 0.0008;
@@ -82,7 +83,7 @@ function porte(s) {
   const j = 0.03 * IN, c = rect(s < 0 ? -W / 2 : j, 0.05 * IN, s < 0 ? -j : W / 2, L - 0.04 * IN, 0.12 * IN, 3);
   const o = [bicolore(pose(S.extrude(c, T, ROUGE), [0, 0, T / 2]), [0, 0, 1], ROUGE, BLANC)];
   if (s < 0) {
-    o.push(S.box(1.25 * IN, L - 0.4 * IN, T, ROUGE, { r: 0.001, pos: [0.15 * IN, L / 2, 1.5 * T] }));
+    o.push(S.box(1.25 * IN, L - 0.4 * IN, 0.22 * IN, ROUGE, { r: 0.0012, pos: [0.15 * IN, L / 2, T + 0.11 * IN] }));
     o.push(...points([-0.49 * IN, 0.5 * IN, T + 0.0008], [-0.49 * IN, L - 0.5 * IN, T + 0.0008], 9, 0.035, ROUGE, 0.0045));
   }
   return fus(o);
@@ -129,26 +130,26 @@ const TIR = { x: -2.3 * IN, l: 26 * IN, h: 5 * IN, d: 14 * IN, y: YB - T - 7.1 *
 /** Tiroir : origine au bas de la façade, au milieu. */
 function tiroir() {
   const { l, h, d } = TIR, t = T * 0.75, hc = h - 0.6 * IN, b = [];
-  b.push(S.box(l, h, T, BLANC, { r: 0.0008, pos: [0, h / 2, -T / 2] }), S.box(l - 0.3 * IN, t, d, BLANC, { pos: [0, t / 2 + 0.002, -d / 2] }), S.box(l - 0.3 * IN, hc, t, BLANC, { pos: [0, hc / 2, -d] }));
-  for (const s of [-1, 1]) b.push(S.box(t, hc, d, BLANC, { pos: [s * (l / 2 - 0.2 * IN), hc / 2, -d / 2] }), S.box(t, hc - 0.01, d - 0.004, BLANC, { pos: [s * l / 6, hc / 2, -d / 2] }));
-  b.push(pose(anse(7 * IN, 1.9 * IN, 0.28 * IN, BLANC, 'x', 0.35), [0.3 * IN, h * 0.56, 0]));
+  b.push(S.box(l, h, T, BLANC_M, { r: 0.0008, pos: [0, h / 2, -T / 2] }), S.box(l - 0.3 * IN, t, d, BLANC_M, { pos: [0, t / 2 + 0.002, -d / 2] }), S.box(l - 0.3 * IN, hc, t, BLANC_M, { pos: [0, hc / 2, -d] }));
+  for (const s of [-1, 1]) b.push(S.box(t, hc, d, BLANC_M, { pos: [s * (l / 2 - 0.2 * IN), hc / 2, -d / 2] }), S.box(t, hc - 0.01, d - 0.004, BLANC_M, { pos: [s * l / 6, hc / 2, -d / 2] }));
+  b.push(pose(anse(7 * IN, 1.9 * IN, 0.28 * IN, BLANC_M, 'x', 0.35), [0.3 * IN, h * 0.56, 0]));
   // Loquet : plat à pivot sur le rebord de la tablette, œil rabattu sur la façade.
   const x = -l / 2 + 1.1 * IN;
-  b.push(pose(S.extrude(po([...rect(-0.5, 0, 0.5, 4.4, 0.45, 6)]), 0.14 * IN, BLANC, { holes: [[0, 1 * IN, 0.24 * IN]] }), [x, h - 1.4 * IN, 0.35 * IN], [-0.06, 0, 0.05]));
-  b.push(S.cyl(0.3 * IN, 0.5 * IN, BLANC, { axis: 'z', seg: 20, pos: [x - 0.12 * IN, h + 2.3 * IN, 0.4 * IN] }), S.tube([[x - 0.55 * IN, h - 0.55 * IN, 0], [x - 0.5 * IN, h - 0.5 * IN, 0.55 * IN], [x + 0.3 * IN, h - 0.5 * IN, 0.6 * IN], [x + 0.35 * IN, h - 0.55 * IN, 0]], 0.13 * IN, BLANC, { seg: 30, radial: 10 }));
+  b.push(pose(S.extrude(po([...rect(-0.5, 0, 0.5, 4.4, 0.45, 6)]), 0.14 * IN, BLANC_M, { holes: [[0, 1 * IN, 0.24 * IN]] }), [x, h - 1.4 * IN, 0.35 * IN], [-0.06, 0, 0.05]));
+  b.push(S.cyl(0.3 * IN, 0.5 * IN, BLANC_M, { axis: 'z', seg: 20, pos: [x - 0.12 * IN, h + 2.3 * IN, 0.4 * IN] }), S.tube([[x - 0.55 * IN, h - 0.55 * IN, 0], [x - 0.5 * IN, h - 0.5 * IN, 0.55 * IN], [x + 0.3 * IN, h - 0.5 * IN, 0.6 * IN], [x + 0.35 * IN, h - 0.55 * IN, 0]], 0.13 * IN, BLANC_M, { seg: 30, radial: 10 }));
   return fus(b);
 }
 /** Glissière : joue pendue sous la tablette, retour avant de 1 po au coin coupé, appui du tiroir. Origine sous la tablette. */
 function glissiere(s) {
   const h = 7.35 * IN, d = TIR.d, w = 1.25 * IN;
-  const f = S.extrude([[0, 0], [w, 0], [w, -h * 0.66], [0.45 * IN, -h], [0, -h]], T, BLANC);
+  const f = S.extrude([[0, 0], [w, 0], [w, -h * 0.66], [0.45 * IN, -h], [0, -h]], T, BLANC_M);
   if (s < 0) f.scale.x = -1;
-  return fus(S.box(T, h, d, BLANC, { pos: [s * T / 2, -h / 2, -d / 2] }), pose(f, [0, 0, 0]), S.box(0.8 * IN, T, d, BLANC, { pos: [-s * 0.3 * IN, -h + T / 2, -d / 2] }), points([s * (T + 0.001), -0.001, -d + 0.01], [s * (T + 0.001), -0.001, -0.02], 3, 0.04, BLANC, 0.005));
+  return fus(S.box(T, h, d, BLANC_M, { pos: [s * T / 2, -h / 2, -d / 2] }), pose(f, [0, 0, 0]), S.box(0.8 * IN, T, d, BLANC_M, { pos: [-s * 0.3 * IN, -h + T / 2, -d / 2] }), points([s * (T + 0.001), -0.001, -d + 0.01], [s * (T + 0.001), -0.001, -0.02], 3, 0.04, BLANC_M, 0.005));
 }
 /** Panneau du panier dans le plan XY : cadre de tôle et métal déployé à losanges de 1 × 1/2 po. */
 function grille(l, h) {
   const b = 1.7 * IN, hb = 2.3 * IN, t = T * 0.7, x0 = -l / 2 + b, x1 = l / 2 - b, y0 = hb, y1 = h - hb;
-  const cadre = S.extrude([[-l / 2, 0], [l / 2, 0], [l / 2, h], [-l / 2, h]], t, BLANC, { holes: [[[x0, y0], [x0, y1], [x1, y1], [x1, y0]]] });
+  const cadre = S.extrude([[-l / 2, 0], [l / 2, 0], [l / 2, h], [-l / 2, h]], t, BLANC_M, { holes: [[[x0, y0], [x0, y1], [x1, y1], [x1, y0]]] });
   const brins = [], px = 1.05 * IN, py = 0.52 * IN, k = py / px, n = Math.ceil((y1 - y0 + k * (x1 - x0)) / py) + 1;
   const g = [];
   for (const s of [-1, 1]) for (let i = 0; i <= n; i++) {
@@ -158,7 +159,7 @@ function grille(l, h) {
     const lo = Math.min(X(y0), X(y1)), hi = Math.max(X(y0), X(y1));
     a = Math.max(a, lo); e = Math.min(e, hi);
     if (e - a < 0.004) continue;
-    const lg = Math.hypot(e - a, y(e) - y(a)), m = new THREE.Mesh(new THREE.BoxGeometry(lg, 0.0026, 0.0017), BLANC);
+    const lg = Math.hypot(e - a, y(e) - y(a)), m = new THREE.Mesh(new THREE.BoxGeometry(lg, 0.0026, 0.0017), BLANC_M);
     m.position.set((a + e) / 2, (y(a) + y(e)) / 2, s * 0.0005); m.rotation.set(0.5 * s, 0, Math.atan(s * k), 'ZYX'); g.push(m);
   }
   brins.push(...g);
@@ -167,7 +168,7 @@ function grille(l, h) {
 function panier() {
   const l = 8.5 * IN, p = 13 * IN, h = 23 * IN;
   return fus(pose(grille(l, h), [0, 0, p / 2]), pose(grille(l, h), [0, 0, -p / 2]), [-1, 1].map((s) => pose(grille(p, h), [s * l / 2, 0, 0], [0, PI / 2, 0])),
-    S.box(l, T, p, BLANC, { pos: [0, T / 2, 0] }), [-1, 1].flatMap((s) => [-1, 1].map((k) => points([s * l / 2, 0.01, k * p / 2], [s * l / 2, h - 0.01, k * p / 2], 4, 0.03, BLANC, 0.005))));
+    S.box(l, T, p, BLANC_M, { pos: [0, T / 2, 0] }), [-1, 1].flatMap((s) => [-1, 1].map((k) => points([s * l / 2, 0.01, k * p / 2], [s * l / 2, h - 0.01, k * p / 2], 4, 0.03, BLANC_M, 0.005))));
 }
 /** Support à crochets, au dos de la porte gauche : plaque à dents sur deux entretoises, tige pliée. */
 function support() {
@@ -175,8 +176,8 @@ function support() {
   for (let i = 0; i < 5; i++) { const x = -3.4 + i * 1.65; dents.push([x, -4], [x + 0.95, -4], [x + 1.05, -3.45], [x + 1.55, -3.45]); }
   const c = arrondi([...dents, [5, -4, 0.3], [4.1, 0.2, 1], [3.6, 3.4, 1.7], [-1.9, 2.6, 0.3], [-3.9, -3.6, 0.3]], 0, { n: 7 }).map(([x, y]) => [x, y]);
   const z = -1.5, q = (x, y, k) => [x * IN, y * IN, k * IN];
-  const tige = (y, l) => S.tube(dense(arrondi([[-2.6, 0], [-2.6 - l, 0, 0.5], [-2.8 - l, 1.1]], 0, { ferme: false }), 0.3).map(([x, b]) => q(x, y + b, z - 0.5)), 0.32 * IN, BLANC, { sharp: true, seg: 50, radial: 16 });
-  const o = fus(pose(S.extrude(po(c), 0.19 * IN, BLANC), q(0, 0, z)), [[-1.6, 1.4], [2.6, 1.6], [2.8, -2], [-2, -2]].map(([x, y]) => S.cyl(0.35 * IN, 1.45 * IN, BLANC, { axis: 'z', seg: 18, pos: q(x, y, z / 2) })), tige(-2.7, 3.6), tige(0.2, 2.4));
+  const tige = (y, l) => S.tube(dense(arrondi([[-2.6, 0], [-2.6 - l, 0, 0.5], [-2.8 - l, 1.1]], 0, { ferme: false }), 0.3).map(([x, b]) => q(x, y + b, z - 0.5)), 0.32 * IN, BLANC_M, { sharp: true, seg: 50, radial: 16 });
+  const o = fus(pose(S.extrude(po(c), 0.19 * IN, BLANC_M), q(0, 0, z)), [[-1.6, 1.4], [2.6, 1.6], [2.8, -2], [-2, -2]].map(([x, y]) => S.cyl(0.35 * IN, 1.45 * IN, BLANC_M, { axis: 'z', seg: 18, pos: q(x, y, z / 2) })), tige(-2.7, 3.6), tige(0.2, 2.4));
   return pose(o, [-W / 2 + 9.5 * IN, 24 * IN, 0]);
 }
 
@@ -184,11 +185,11 @@ function support() {
 /** Coffre complet. ouv : ouverture des portes [gauche, droite] en radians ; ajouts : tiroir, panier, crochets et outils. */
 function coffre(api, ouv, ajouts) {
   const vus = new Set(), put = (ref, o, e, propre = false) => {
-    if (!propre) {
-      // Dedans : pas de boue du sol, seulement le voile de poussière.
-      o.traverse((m) => { if (m.isMesh && m.material === BLANC) { m.userData.hautUsure = 0.7; if (!ajouts || ref === '21') m.material = BLANC_FERME; } });
-      salir(o, { poussiere: 0, solY: -0.1, graisse: 0.12 });
-    }
+    // Coffre fermé : le dedans n'est jamais vu, toutes ses faces blanches prennent le grand décalage de profondeur.
+    if (!ajouts) o.traverse((m) => { if (m.material === BLANC) m.material = BLANC_M; });
+    situer(o);
+    // Le reste (boulon) : usure légère de la visionneuse.
+    if (!propre) o.traverse((m) => { if (m.isMesh && !m.material.userData.patine) salir(m, { poussiere: 0, solY: -0.1 }); });
     api.part(ref, o, e, { noLabel: vus.has(ref) });
     vus.add(ref);
   };
@@ -201,12 +202,12 @@ function coffre(api, ouv, ajouts) {
 
   const zf = ZB + SH;
   for (const [k, y] of [YA, YB].entries()) {
-    const b = (z, h, m = BLANC) => points([-WI / 2 + 0.03, y + h, z], [WI / 2 - 0.03, y + h, z], 9, 0.035, m, 0.005);
-    put('7', fus(S.box(WI - 0.004, T, SH - 0.004, BLANC, { r: 0.0008, pos: [0, y - T / 2, ZB + SH / 2] }), b(ZB + 0.001, 0.001)), [0, k ? -0.12 : 0.02, 0.05]);
-    put('8', fus(S.box(WI - 0.004, LIP, T, BLANC, { r: 0.0008, pos: [0, y - T + LIP / 2, zf + T / 2] }), b(zf - 0.001, 0.001)), [0, k ? -0.12 : 0.02, 0.4]);
+    const b = (z, h, m = BLANC_M) => points([-WI / 2 + 0.03, y + h, z], [WI / 2 - 0.03, y + h, z], 9, 0.035, m, 0.005);
+    put('7', fus(S.box(WI - 0.004, T, SH - 0.004, BLANC_M, { r: 0.0008, pos: [0, y - T / 2, ZB + SH / 2] }), b(ZB + 0.001, 0.001)), [0, k ? -0.12 : 0.02, 0.05]);
+    put('8', fus(S.box(WI - 0.004, LIP, T, BLANC_M, { r: 0.0008, pos: [0, y - T + LIP / 2, zf + T / 2] }), b(zf - 0.001, 0.001)), [0, k ? -0.12 : 0.02, 0.4]);
     for (const s of [-1, 1]) {
       const h = 12 * IN - T - 0.003;
-      put('9', fus(S.box(T, h, SH - 0.005, BLANC, { r: 0.0008, pos: [s * 8 * IN, y + h / 2, ZB + SH / 2] }), [-1, 1].map((q) => points([s * 8 * IN + q * 0.0025, y + 0.001, ZB + 0.03], [s * 8 * IN + q * 0.0025, y + 0.001, zf - 0.03], 3, 0.04, BLANC, 0.005))), [0, k ? 0.02 : 0.16, 0.05]);
+      put('9', fus(S.box(T, h, SH - 0.005, BLANC_M, { r: 0.0008, pos: [s * 8 * IN, y + h / 2, ZB + SH / 2] }), [-1, 1].map((q) => points([s * 8 * IN + q * 0.0025, y + 0.001, ZB + 0.03], [s * 8 * IN + q * 0.0025, y + 0.001, zf - 0.03], 3, 0.04, BLANC_M, 0.005))), [0, k ? 0.02 : 0.16, 0.05]);
     }
   }
   for (const s of [-1, 1]) put('10', pose(tubeBase(), [s * 18 * IN, 0, 0]), [0, -0.55, 0]);
