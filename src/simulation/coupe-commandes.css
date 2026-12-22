@@ -9,6 +9,7 @@
    (coupé au milieu d'un mot). Les boutons sont calés à droite : « Séquence 12/20 » n'en déplace aucun. */
 @container coupe (min-width: 861px) { .sm-coupe.grande .sm-coupe-tete strong { display: none; } }
 @container coupe (min-width: 861px) and (max-width: 1300px) { .sm-coupe.grande .sm-coupe-tete > span { visibility: hidden; } }
+@container coupe (max-width: 660px) { .sm-coupe .sm-coupe-tete > span { visibility: hidden; } } /* (petite fenêtre : une colonne de deux lettres) */
 
 /* coupe agrandie : la foreuse est cachée derrière, ses commandes à elle aussi (vues, suivi, étiquettes, pas à pas, répétition) ;
    « Masquer l'interface » n'y laissait qu'une bande noire */

@@ -1647,7 +1647,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     bSequence.setAttribute('aria-pressed', String(!!seq));
     barreSeq.hidden = !seq;
     panneau.classList.toggle('en-sequence', !!seq);
-    if (!seq) calqueProf.replaceChildren();
+    if (!seq) { calqueProf.replaceChildren(); aTailler = true; } // (l'aide des gestes revient : la règle se repose au-dessus, petite fenêtre aussi)
     majBarre();
     panneau.dispatchEvent(new CustomEvent('sequence', { bubbles: true, detail: { on: !!seq } }));
     return !!seq;
