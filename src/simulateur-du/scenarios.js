@@ -26,7 +26,8 @@ export const POINTS_INSPECTION = [
     t: { fr: 'Moteur diesel : huile, liquide de refroidissement, courroies', en: 'Diesel engine: oil, coolant, belts' },
     ok: { fr: 'Jauge d’huile au bon niveau, liquide de refroidissement visible au hublot, courroies sans effilochage.', en: 'Oil dipstick at the right level, coolant visible in the sight glass, belts not frayed.' },
     ko: { fr: 'Courroie du moteur effilochée et entaillée ; traces de liquide de refroidissement sous le radiateur.', en: 'Engine belt frayed and cut; coolant traces under the radiator.' } },
-  { id: 'cable', ou: [-3.9, 1.5, 0], vue: [-6.0, 2.2, 1.6], page: 156,
+  // critique : conducteur de 600 V à nu
+  { id: 'cable', ou: [-3.9, 1.5, 0], vue: [-6.0, 2.2, 1.6], page: 156, critique: true,
     t: { fr: 'Enrouleur et câble traînant 600 V', en: 'Cable reel and 600 V trailing cable' },
     ok: { fr: 'Gaine du câble intacte, fiche propre et fermée, enrouleur sans jeu.', en: 'Cable jacket intact, plug clean and closed, reel without play.' },
     ko: { fr: 'Gaine du câble écrasée et entaillée jusqu’au conducteur près de la fiche.', en: 'Cable jacket crushed and cut down to the conductor near the plug.' } },
@@ -41,11 +42,13 @@ export const POINTS_INSPECTION = [
     t: { fr: 'Arrêts d’urgence et mise à la terre 600 V', en: 'Emergency stops and 600 V ground check' },
     ok: { fr: 'Chaque arrêt d’urgence coupe la machine au test ; le contrôle de mise à la terre passe.', en: 'Each emergency stop shuts the rig down when tested; the ground check passes.' },
     ko: { fr: 'L’arrêt d’urgence avant gauche ne coupe pas la pompe au test.', en: 'The front left emergency stop does not stop the pump when tested.' } },
-  { id: 'avance', part: ['8'], vue: [6.4, 2.4, 2.2], page: 156,
+  // critique : garde-fou manquant (p. 39, § 2.5.1 : utilisation sans garde-fou dangereuse, à vérifier avant chaque utilisation)
+  { id: 'avance', part: ['8'], vue: [6.4, 2.4, 2.2], page: 156, critique: true,
     t: { fr: 'Avance, carrousel et tête de rotation', en: 'Feed, carousel and rotation head' },
     ok: { fr: 'Aucune fixation desserrée, mâchoires du guide-mèche peu usées, pas de fuite à la tête, caches en place.', en: 'No loose fasteners, centralizer jaws lightly worn, no leak at the head, guards in place.' },
     ko: { fr: 'Fuite d’huile à l’entraînement supérieur ; un cache de protection du joint manque.', en: 'Oil leak at the top drive; a joint guard is missing.' } },
-  { id: 'air-eau', ou: [-0.2, 0.9, -1.0], vue: [-0.5, 1.4, -2.4], page: 170,
+  // critique : l'anti-fouettement est un des dispositifs de protection de la p. 40
+  { id: 'air-eau', ou: [-0.2, 0.9, -1.0], vue: [-0.5, 1.4, -2.4], page: 170, critique: true,
     t: { fr: 'Raccords d’air et d’eau, anti-fouettement', en: 'Air and water connections, whip checks' },
     ok: { fr: 'Raccords serrés, dispositifs anti-fouettement en place sur le flexible d’air.', en: 'Fittings tight, whip checks in place on the air hose.' },
     ko: { fr: 'Le dispositif anti-fouettement manque sur le flexible d’air de la mine.', en: 'The whip check is missing on the mine air hose.' } },
@@ -170,11 +173,12 @@ export const SCENARIOS = [
       { t: e('Rendre la liste de contrôle', 'Hand in the checklist'), ok: (c) => c.insp.rendu, page: 156 },
     ],
     fautes: [
-      // dispositif de sécurité défectueux non signalé : la machine ne doit pas être utilisée (p. 39, § 2.5.2)
+      // dispositif de sécurité ou garde-fou défectueux, câble de 600 V à nu : la machine ne doit pas être utilisée (p. 39,
+      // § 2.5.1 et 2.5.2 ; p. 155 : tous les éléments de la liste corrects avant de démarrer)
       { id: 'insp-manque-securite', pts: 25, repete: true, critique: true, evt: 'insp-manque', page: 39, si: (c, ev) => !!ev.critique,
-        t: e('Dispositif de sécurité défectueux non signalé : ne pas utiliser la machine (p. 39, § 2.5.2)', 'Faulty safety device not reported: do not use the rig (p. 39, § 2.5.2)') },
+        t: e('Défaut dangereux non signalé (dispositif de sécurité, garde-fou ou câble de 600 V) : ne pas démarrer la machine (p. 39 et 155)', 'Dangerous defect not reported (safety device, guard or 600 V cable): do not start the rig (p. 39 and 155)') },
       { id: 'insp-manque', pts: 25, repete: true, evt: 'insp-manque', page: 35, si: (c, ev) => !ev.critique,
-        t: e('Défaut non signalé : la machine ne doit pas être utilisée avec un défaut (p. 35) ; signaler à la maintenance (p. 250)', 'Defect not reported: the rig must not be used with a defect (p. 35); report to maintenance (p. 250)') },
+        t: e('Défaut non signalé : ne pas démarrer la machine avec un défaut (p. 35 et 155) ; signaler à la maintenance (p. 250)', 'Defect not reported: do not start the rig with a defect (p. 35 and 155); report to maintenance (p. 250)') },
       { id: 'insp-faux', pts: 10, repete: true, page: 155, t: e('Point conforme signalé en défaut', 'OK point reported as defective'), evt: 'insp-faux' },
     ],
   },
