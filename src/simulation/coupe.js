@@ -1949,17 +1949,17 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   const _rv = new THREE.Raycaster(), _pv = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), _nv = new THREE.Vector2(), _xv = new THREE.Vector3();
   /** Vue « Couronne » : les noms du cadrage montré et à quoi sert chaque pièce (ROLES, coupe-pieces.js ; pas au téléphone) ;
    *  ancres dans le repère du trou, le nom le plus important d'abord. */
-  function nommerCouronne(items, tourne, fore) {
+  function nommerCouronne(items, tourne, fore, dt) {
     const xB = carottier.position.x, A = ALLONGE, T = tubeAuFond(), fx = (T && basCat?.fixes[T === TV ? 1 : 0].parts) || [], large = lVue() >= 520;
     // ancres : [y, z] ; bas : même pièce, bord du bas de l'écran (nom posé dessous) ; xs : autres places le long du trou ;
     // points : autres points de la pièce [x, y, z]
     const nom = (n, id, verbe, xs, [y, z = 0], bas = null, points = null) => items.push({ nom: n, verbe: verbe || (large ? ROLES[id] || '' : ''), x: xs[0], xs, y, z, bas, points, info: true, ici: 16, prio: items.length + 1 });
     const long = (o, repli, fs = [0.5]) => { const e = o && etendueTrou(o); return e ? fs.map((f) => mixage(e.x0, e.x1, f)) : [repli]; };
     const bit = tourne ? (large ? 'tourne, coupe le roc' : 'tourne') : '', eau = fore ? 'l\'eau sort' : '';
-    // 8 passages d'eau, un tous les 45° : bit arrêtée à n'importe quel angle, l'ancre va sur le plus proche (demi 0) ou au
+    // 8 passages d'eau, un tous les 45° : bit arrêtée (ou image en pause) à n'importe quel angle, l'ancre va sur le plus proche (demi 0) ou au
     // milieu entre deux (demi 0,5 : la matrice)
     const { a, haut } = vueLibre.tour, t0 = haut * (a - angle * 2 * Math.PI), pas = Math.PI / 4;
-    const cale = ([y, z], demi) => { if (tourne) return [y, z]; const r = Math.hypot(y, z), t = t0 + (Math.round((Math.atan2(z, y) - t0) / pas - demi) + demi) * pas; return [r * Math.cos(t), r * Math.sin(t)]; };
+    const cale = ([y, z], demi) => { if (tourne && dt) return [y, z]; const r = Math.hypot(y, z), t = t0 + (Math.round((Math.atan2(z, y) - t0) / pas - demi) + demi) * pas; return [r * Math.cos(t), r * Math.sin(t)]; };
     if (kFace > 0.5) { // de face : z < 0 à droite de l'écran ; ancres vers les bords, les noms autour de la bit
       const r = (R.carotte + R.trou) / 2, en = (t, q = r) => [q * Math.sin(t), -q * Math.cos(t)]; // (t : 0 à droite, π/2 en haut)
       nom('Waterways (passages d\'eau)', 'passages', eau, [xB], cale(en(0.35, R.trou * 0.93), 0));
@@ -2618,7 +2618,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const yMob = (ids) => (ids.includes('tiges') ? (R.extI + R.extD) / 2 : ids.includes('carotte') || ids.includes('overshot') ? 0 : (R.intI + R.intD) / 2);
       const items = [...bougeMob.values()].map((b) => ({ nom: b.nom, verbe: b.verbe, x: borne(xVueC, b.a, b.b), y: yMob(b.ids), sens: b.sens }));
       if (bitVue > 0.6) {
-        nommerCouronne(items, (f.rpm || 0) > 30 && k == null, fore);
+        nommerCouronne(items, (f.rpm || 0) > 30 && k == null, fore, dt);
       } else if ((f.rpm || 0) > 30 && k == null && !basEcart) items.push({ nom: 'Rods and bit (tiges et couronne)', verbe: 'tournent', x: borne(xVueC - (sq?.cam?.noms ? 0.35 : 0), xCollet, -0.1), y: (R.extI + R.extD) / 2, rot: true }); // (sur la paroi du tube extérieur : la carotte, elle, ne tourne pas)
       // tube vide pompé : la bille, assise sur la bague indicatrice du côté de la lance, bouche le passage dans la tête
       if (TV.cat && TV.g.visible && k >= 0.68 && k < POSE.cede && !(sq?.cam?.reel > 0.2)) items.push({ nom: 'Ball (bille)', verbe: 'bouche le passage', x: TV.g.position.x + TV.teteCat.position.x - TV.cat.xBille * ALLONGE, info: true });

@@ -74,7 +74,7 @@ export const IDEES_VUES = {
   'direct-parti': ['Vide : l\'inner tube est remonté avec le core', 'L\'outer tube et la landing ring (bague d\'appui) restent : l\'autre tube s\'y posera.'],
   'direct-descente': [
     ['Du collar (collet) au fond, le long des rods (tiges)', 'Chaque tige fait 3 m ; toutes sont vissées l\'une à l\'autre.'],
-    [0.8, 'Au fond : la bit (couronne) et le core barrel', 'Le core (carotte) est dans l\'inner tube (tube intérieur).'],
+    [0.8, 'Au fond : le core barrel (carottier)', 'L\'inner tube (tube intérieur) garde le core (carotte).'],
   ],
   'direct-remontee': ['Du fond au collar (collet), le long des rods (tiges)', 'En haut : la place de travail.'],
 };
