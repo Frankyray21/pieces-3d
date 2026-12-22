@@ -12,7 +12,7 @@ const NOMS = {
 /** Repères numérotés à partir de 1 dans l'ordre de la liste de la planche. */
 const reps = (...l) => Object.fromEntries(l.flat().map((n, i) => [n, String(i + 1)]));
 
-const P013 = { ...B, serie: 'B', lien: true, refs: reps(NOMS.surface, 'ressort', 'frein', NOMS.fin), buteesUnies: true, spirale: true, baseFendue: true, soupFendue: true, spires: [8, 4], teintes: { res: 'vertRessort', axe: 'acierFonce', palier: 'acierFonce', gb: 'usine', gp: 'acier', grais: 'laiton' } };
+const P013 = { ...B, serie: 'B', lien: true, refs: reps(NOMS.surface, 'ressort', 'frein', NOMS.fin), spirale: true, baseFendue: true, soupFendue: true, spires: [8, 4], teintes: { res: 'vertRessort', axe: 'acierFonce', palier: 'acierFonce', gb: 'usine', gp: 'acier', grais: 'laiton' } };
 const P025 = { ...N, serie: 'N', lien: true, refs: reps(NOMS.surface, 'suspension', 'ressort', 'frein', NOMS.fin), spires: [12, 5], teintes: {} };
 const P042 = {
   ...H, h: mince.H, serie: 'H', lien: true, encoche: 'carre', butees: [2, 1], spirale: true, spires: [5, 5], teintes: {},

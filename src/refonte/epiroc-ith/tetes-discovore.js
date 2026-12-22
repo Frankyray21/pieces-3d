@@ -504,7 +504,7 @@ const Pd = { fam: 'P', evase: true, bille: 15.87, bague: [20.6, 14.6, 15], rep: 
 
 export default {
   P007: (api) => tete(api, conf(B, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', vert: '20', roul: '21', ecr: '22', chap: '23', surete: '24' }, xB, { mats: { ecrou: 'inox' } })),
-  P019: (api) => tete(api, conf(N, { ...surf, deuxBoulons: true, clap: '16', rondV: '17', but: '18', log: '19', sus: '20', vert: '21', rondR: '22', roul: '23', ecr: '24', chap: '25', surete: '26' }, xN, { vis2: true })),
+  P019: (api) => tete(api, conf(N, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', sus: '20', vert: '21', rondR: '22', roul: '23', ecr: '24', chap: '25', surete: '26' }, xN, { vis2: true })),
   P035: (api) => tete(api, conf(H, { ...surf, clap: '16', rondV: '17', but: '18', log: '19', sus: '20', vert: '21', rondR: '22', roul: '23', ecr: '24', chap: '25', surete: '26' }, xH, { evase: true, mats: { rondR: 'noir' } })),
   P050: (api) => tete(api, conf(H, { ...commun, med: '9', epaul: '10', bille: '27', bague: '12', inf: '13', nut: '14', broche: '15', clap: '16', con: '17', rondV: '18', but: '19', log: '20', sus: '21', vert: '22', rondR: '23', roul: '24', ecr: '25', chap: '26', adapt: '28' }, xP, { ...Pd, mats: { corps: 'olive', rondR: 'zingueJaune', ecrou: 'acierFonce' } })),
   P065: (api) => tete(api, conf(B, { ...commun, boulon2: '9', j1: '10', j2: '11', med: '12', epaul: '13', bille: '14', bague: '15', inf: '16', nut: '17', broche: '18', clap: '19', rondV: '20', but: '21', log: '22', vert: '23', roul: '24', ecr: '25', chap: '26', surete: '27', protege: '28' },

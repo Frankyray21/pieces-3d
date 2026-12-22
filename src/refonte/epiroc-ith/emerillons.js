@@ -260,7 +260,8 @@ function coude45({ ln, Rn, sp, a, b, Lj, Rj, al, m }) {
   const f1 = [c, -c, 0], o1 = [a + b * c, -b * c, 0], u = [c, c, 0], N = 48; // face de sortie, ouverte sur l'alésage
   for (let q = 0; q < N; q++) { const h = [q, q + 1].map((e) => { const t = (e * TAU) / N, R = ray(t); return [al, R].map((r) => [o1[0] + u[0] * r * Math.cos(t), o1[1] + u[1] * r * Math.cos(t), r * Math.sin(t)]); }); s.quad(h[0][0], h[0][1], h[1][1], h[1][0], f1); }
   const g = new THREE.Group(), out = new THREE.Group();
-  out.add(...jic(0, Lj, Rj, al, m), tour(k([[0, al], [-b + 0.1, al]]), m, { seg: 32 }), corps([[-1, sp * 0.47], [1.4, sp * 0.47]], [[-1, al], [1.4, al]], m)); out.rotation.z = -PI / 4; out.position.set(o1[0] * MM, o1[1] * MM, 0);
+  out.add(...jic(0, Lj, Rj, al, m), tour(k([[0, al], [-b + 0.1, al]]), m, { seg: 32 }), corps([[-1, sp * 0.47], [1.4, sp * 0.47]], [[-1, al], [1.4, al]], m), corps([[-b - 1, al + 0.3], [-b, al + 0.3]], [[-b - 1, 0.05], [-b, 0.05]], 'noir')); // le fond du coude ferme la vue
+  out.rotation.z = -PI / 4; out.position.set(o1[0] * MM, o1[1] * MM, 0);
   g.add(s.fin(m), ...npt(-ln, 0, Rn, al, m), corps([[0, Rn - 0.6], [0.4, Rn + 0.3], [1.7, Rn + 0.3]], [[0, al], [1.7, al]], m), out);
   g.userData.hasInterior = true;
   return g;

@@ -507,7 +507,10 @@ function p055(api) {
     p('4', fondre(en(autourX(goup(0.00476, 0.03175, 'olive'), q.a), q.x)), { rang: rg, ordre: (q.x + 20) * MM });
   }
   const e = emerillon(y, { ...t, e: 'acier' });
-  p('1', fondre(e.manchons, e.boulon, e.collier, e.roulement, e.ecrous), { rang: 'S' });
+  // émerillon dessiné pièce par pièce sur la planche : deux manchons, l'œil, le collier, le roulement, deux écrous
+  for (const q of [...e.ecrous, e.roulement, e.collier]) p('1', q, { rang: 'S' });
+  p('1', e.boulon, { rang: 'S', ordre: (y + 30) * MM });
+  for (const q of e.manchons) p('1', q, { rang: 'S' });
   p('3', graisseurEn(y - 70, 'laiton'), { rang: 'R', ordre: 9 });
   E.poser(['R', 'S', 'A', 'B', 'Q'], { ecart: 0.022 });
   return { view: { ...K.VUE, anchors: { mouth: 0, top: e.haut * MM } } };
