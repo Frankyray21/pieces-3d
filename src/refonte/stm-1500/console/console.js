@@ -3,11 +3,11 @@
 // L'arrière de P078 suit les photos de vraies consoles (plaques crème, neuf traversées, boîte de jonction dehors).
 import * as S from '../../../viewer/shapes.js';
 import {
-  PI, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, cartouche, encre, txt, rond, cadre, fleche, sigle, plaque, arrondi, conges, boulon,
+  PI, nez, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, cartouche, encre, txt, rond, cadre, fleche, sigle, plaque, arrondi, conges, boulon,
   rondelle, repete, coupleur, vanneBkh, manette, visCreuse, rNpt, ALU, TOLE, BLOC, BLOC_ALU, BLOC_BLEU, POMPE, BOITE, LAITON, CREME, VOYANT,
 } from './outils.js';
 import { uni, blocSecurite, sds150, sd25, blocSynchro, swh, blocEau, blocAvance } from './blocs.js';
-import { boiteConsole } from './securite.js';
+import { boiteConsole, cableCoffret } from './securite.js';
 const { at, box, cyl, lathe, extrude, group, ring } = S;
 
 const XB = 0.355, ZA = 0.39, ZR = -0.383, ZH = 0.183, YP = 0.66, YH = 0.865, YT = 1.217, E = 0.006;
@@ -191,6 +191,8 @@ const RACCORDS = [
 ];
 const HAUT = [['WATER_PUMP', -0.13, 1.135, 16, 'umBlue', 'WATER PUMP OUT', '#2f6fc0'], ['MUD_MIX', -0.245, 1.135, 16, 'orange', 'MUD MIX OUT', '#e07a1e'], ['WIRE_LINE', -0.115, 1.035, 12, 'yellow', 'WIRE LINE', '#e2b81c'], ['PRESSION_3', -0.3, 1.035, 12, 'red', 'PRESSION 3', '#c4231f']];
 const SETUP = [['SETUP_1', -0.25, 0.905], ['SETUP_2', -0.31, 0.905]];
+/** Coupleurs sans boyau dans l'ensemble P002 : pompe à eau, malaxeur et réglage, qui servent à des appareils hors du manuel. */
+const LIBRES = new Set(['WATER_PUMP', 'MUD_MIX', 'SETUP_1', 'SETUP_2']);
 const RAY = { 8: 0.0125, 12: 0.0165, 16: 0.0205, 24: 0.0285 };
 const TEINTE = { red: '#c4231f', umBlue: '#2f6fc0', yellow: '#e2b81c', safety: '#e2b81c', orange: '#e07a1e' };
 function jonction() {
@@ -218,7 +220,7 @@ function dos() {
   }, HAUT.map(([, x, y, n]) => [x, y, n * 0.00125 + 0.0045]), [[-0.334, 1.184], [-0.071, 1.184], [-0.334, 0.976], [-0.071, 0.976], [-0.19, 1.184]]));
   g.push(plaqueDos('dosSetup', -0.342, 0.862, -0.218, 0.948, CREME, (c) => T(c, 'SETUP', 62, 11, 11), SETUP.map(([, x, y]) => [x, y, 0.0145]), [[-0.335, 0.94], [-0.225, 0.94], [-0.335, 0.87], [-0.225, 0.87]]));
   for (const [nom, x, y, n, b] of [...RACCORDS, ...HAUT, ...SETUP.map((s, i) => [...s, 8, i ? 'umBlue' : 'red'])]) {
-    const q = coupleur(n, b), h = q.userData.bout, z = ZR - 0.0065;
+    const q = coupleur(n, b, { bouchonne: LIBRES.has(nom) }), h = q.userData.bout, z = ZR - 0.0065; // coupleurs libres : bouchon
     g.push(at(pose(q, [0, 0, 0], [-PI / 2, 0, 0]), [x, y, z]), at(pose(droit(n), [0, 0, 0], [PI / 2, 0, 0]), [x, y, ZR + 0.006]));
     A[nom] = { p: [x, y, z - h], d: [0, 0, -1], r: RAY[n] };
   }
@@ -266,12 +268,16 @@ export function P078(api) {
   p('3', devant(conges([[-0.347, 0.42], [0.347, 0.42], [0.347, 0.6645], [-0.347, 0.6645]], 0.006, 2), 0.002, TOLE, ZR - 0.0015, [[-0.16, 0.555, 0.055], cone(0.07, 0.5, 0.26, 0.6, 0.012)]), [0, 0, -0.28]);
   for (const [x, y] of [[-0.334, 0.682], [0.334, 0.682], [0.0, 0.682], [-0.334, 0.835], [-0.334, 0.434], [0.334, 0.434], [-0.334, 0.645], [0.334, 0.645]]) fixe([x, y, ZR - 0.0025], [0, 0, -1], [0, 0, -0.28]);
   const [d, A] = dos(); api.add(d);
+  // Sortie du haut du bloc d'eau (repère 6 de P079) : boyau vers l'émerillon de la tête.
+  A.EAU = { ...nez(16, [0.382, 0.544, 0.1485 - droit(16).userData.bout], [0, 0, -1]), r: 0.0205, male: true };
   // Accessoires du dessus.
   p('12', E703(), [0, 0.32, 0]);
   for (const x of [0.06, 0.225]) fixe([x, YT + 0.0085, 0.08], [0, 1, 0], [0, 0.32, 0]);
   p('11', E713(), [0, 0.32, 0]); p('13', E716(), [0, 0.42, 0]);
   p('15', at(boitePoste(), [-0.199, 1.243, 0.155]), [0, 0.42, 0.12]);
-  p('16', at(api.sub('P084'), [0.1425, 1.2625, 0.1305]), [0, 0.32, 0.16]);
+  p('16', at(api.sub('P084', { branche: true }), [0.1425, 1.2625, 0.1305]), [0, 0.32, 0.16]);
+  // Câble du coffret de sécurité : de la fiche à un presse-étoupe de la boîte de jonction, par le dessus puis le dos.
+  api.add(cableCoffret([0.1425, 1.2625, 0.1305]));
   p('14', fondre(devant(conges([[0.27, YT + 0.005], [0.322, YT + 0.005], [0.322, 1.295], [0.27, 1.295], [0.27, 1.283], [0.295, 1.283, 0.011], [0.311, 1.267, 0.011], [0.295, 1.25, 0.011], [0.27, 1.25]], 0.003, 4), 0.004, TOLE, -0.103), box(0.052, 0.004, 0.05, TOLE, { pos: [0.296, YT + 0.0065, -0.128] })), [0, 0.32, 0]);
   return { view: { dir: [0.75, 0.42, 1], anchors: A } };
 }

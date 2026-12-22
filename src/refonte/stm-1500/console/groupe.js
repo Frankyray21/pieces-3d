@@ -3,7 +3,8 @@
 // +Z : côté refroidisseurs ; −Z : porte et coffret électrique.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { PI, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, encre, txt, sigle, plaque, arrondi, conges, boulon, rondelle, ecrou, ecrouFrein, visCreuse, etrier, repete, imprime, bobine, ficheDin, rond, cadre, BLOC_ALU, LAITON, URETHANE, COFFRET, BOITE, POMPE, VOYANT } from './outils.js';
+import { PI, fondre, pose, base, vers, six, droit, coude, bouchon, orifice, encre, txt, sigle, plaque, arrondi, conges, boulon, rondelle, ecrou, ecrouFrein, visCreuse, etrier, repete, imprime, bobine, ficheDin, rond, cadre, BLOC_ALU, LAITON, URETHANE, COFFRET, BOITE, POMPE, VOYANT, nez } from './outils.js';
+import { boyauxGroupe } from './boyaux-groupe.js';
 import { Y0 } from './reservoir.js';
 import { AXE } from './moteur.js';
 const { at, box, cyl, lathe, extrude, group, ring } = S;
@@ -179,8 +180,10 @@ const goupilleFendue = () => repete('ctp', () => fondre(S.torus(0.0042, 0.0014, 
 export function P068(api) {
   const p = (r, o, e) => api.part(r, o, e);
   p('5', chassis(), [0, 0, 0]);
-  p('29', at(api.sub('P069'), [0, 0.175, 0]), [-0.6, 0.25, 0.9]);
-  p('1', at(api.sub('P072'), [0.4875, 0.83 - Y0, 0]), [0, 1.1, 0]);
+  const GM = api.sub('P069'), RE = api.sub('P072'), q = {}; // q : prises nommées du groupe
+  p('29', at(GM, [0, 0.175, 0]), [-0.6, 0.25, 0.9]);
+  p('1', at(RE, [0.4875, 0.83 - Y0, 0]), [0, 1.1, 0]);
+  for (const o of [GM, RE]) for (const [n, a] of Object.entries(o.userData.view.anchors)) if (a.n) q[n] = { p: a.p.map((c, i) => c + o.position.getComponent(i)), d: a.d };
   p('38', at(api.sub('P071', { enPlace: true }), [0.76, 0.145 + 0.01, 0]), [0.2, 0, 0.8]);
 
   // Panneaux avant, axes et goupilles.
@@ -277,9 +280,26 @@ export function P068(api) {
     pose(fondre(six(0.0222, 0, 0.014), at(bobine(0.0185, 0.05), [0, 0.014, 0], [0, PI, 0]), S.gear(0.0135, 0.015, 8, 0.012, 'plastic', { axis: 'y', pos: [0, 0.071, 0] }), at(pose(ficheDin(), [0, 0, 0], [PI / 2, 0, 0]), [0, 0.034, -0.031].map((v, i) => (i === 2 ? 0.03 : v)))), [0.0, -0.031, 0], [PI, 0, 0])), [vx + 0.075, vy, vz]), [0.12, 0, 0.75]);
   p('23', at(droit(6), [vx + 0.075, vy + 0.031, vz]), [0.12, 0.08, 0.75]);
   p('23', at(pose(droit(6), [0, 0, 0], [PI / 2, 0, 0]), [vx + 0.075, vy - 0.012, vz + 0.025]), [0.12, 0, 0.85]);
-  p('24', at(coude(6), [vx + 0.075, vy + 0.031 + 0.0215, vz], [0, -PI / 2, 0]), [0.12, 0.15, 0.75]);
+  // Coude tournant 6500-06-06 : tourné vers l'intérieur, le boyau du collecteur monte devant.
+  p('24', at(coude(6), [vx + 0.075, vy + 0.031 + 0.0215, vz], [0, PI, 0]), [0.12, 0.15, 0.75]);
 
-  // Départs vers la console : le manuel ne montre pas de plaque à coupleurs ; les boyaux sortent sous le panneau du bas, bout +X.
-  const A = { PRESSION: { p: [1.05, 0.165, -0.2], d: [1, 0, 0], r: 0.0205 }, RETOUR: { p: [1.05, 0.172, 0.2], d: [1, 0, 0], r: 0.0285 }, DRAIN: { p: [1.05, 0.161, 0.08], d: [1, 0, 0], r: 0.0165 } };
+  // Prises du collecteur, de la vanne de démarrage et des refroidisseurs.
+  const b6 = coude(6).userData.bout, sortieZ = (n, y, o) => nez(n, [hx, 0.69 + y, hz + 0.032 + droit(n, o).userData.bout], [0, 0, 1]);
+  Object.assign(q, {
+    C601H: sortieZ(8, 0.207, { bas: 12 }), C601B: sortieZ(8, 0.131, { bas: 12 }), C602: sortieZ(12, 0.055),
+    C603: nez(16, [hx, 0.952 + droit(16).userData.bout, hz], [0, 1, 0]), C611: nez(8, [hx, 0.69 - droit(8, { bas: 16 }).userData.bout, hz], [0, -1, 0]),
+    V_PILOTE: nez(6, [vx + 0.075, vy + 0.0525 + b6[1], vz - b6[2]], [0, 0, -1]),
+    REFROID_E: { p: [rx + 0.165, 0.75, rz - 0.01], d: [0, -1, 0] }, REFROID_S: { p: [rx - 0.165, 0.75, rz - 0.01], d: [0, -1, 0] },
+  });
+  for (const o of boyauxGroupe(q)) api.add(o);
+
+  // Départs vers la console, aux raccords mêmes (schéma de la page 4.14). male : la pièce porte déjà son raccord (raccord sans
+  // adaptateur) ; organe : texte de l'outil « Circuits ».
+  const A = {
+    PRESSION: { ...q.A11_REFOULEMENT, r: 0.0205, male: true, organe: 'Groupe : refoulement de la pompe A11VO130 (coude à bride 449-74446-20)' },
+    PRESSION_3: { ...q.K_REFOULEMENT, r: 0.0165, male: true, organe: 'Groupe : refoulement de la pompe A10VO45K (coude à bride SF-COD61-16)' },
+    RETOUR: { ...q.REFROID_E, r: 0.0285, male: false, organe: 'Groupe : refroidisseurs AB-1202 (repère 8 du schéma)' },
+    DRAIN: { ...q.C611, r: 0.0125, male: true, organe: 'Groupe : collecteur de retour UM-064-600PP (611P)' },
+  };
   return { view: { dir: [0.75, 0.5, 1], anchors: A } };
 }

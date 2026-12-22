@@ -286,9 +286,9 @@ function moteurA6(api) {
     api.part('18', tq(vis(0.4375, 1.5, 'x', [i < 4 ? 153 : 150, a, b])), [1.0, 0.12, -0.1], { noLabel: true });
   });
 }
-/** Bouts des coudes du moteur, en mm : là où prennent les boyaux ROT_A / ROT_B. */
+/** Bouts des coudes du moteur, en mm : là où l'écrou des boyaux ROT_A / ROT_B prend sur le mâle (après le six-pans). */
 export const boutsMoteur = () => {
-  const a = 17 * rad, x = 110 + 97;
+  const a = 17 * rad, x = 110 + 74;
   return [-1, 1].map((s) => ({ p: [560 + x * Math.cos(a), 1290 + 18 + x * Math.sin(a), ZP + s * 164], d: [Math.cos(a), Math.sin(a), 0] }));
 };
 

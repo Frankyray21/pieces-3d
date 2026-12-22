@@ -201,6 +201,8 @@ export function boutJic(n, y0, mat = 'zinc') {
   return lathe([[a * 0.98, y0], [r * 0.86, y0], ...thread(r, y0 + L * 0.12, y0 + L * 0.72, { pitch: 0.0021, maxTurns: 6, chamferBottom: false }), [r * 0.86, y0 + L * 0.76], [a, y0 + L], [a * 0.86, y0 + L], [a * 0.86, y0 + L * 0.3], [0, y0 + L * 0.3]], mat, { seg: 20 });
 }
 export const LJic = (n) => rJic(n) * 1.1 + 0.008;
+/** Prise d'un bout mâle JIC : nez = bout du mâle, d = sortie. L'écrou du boyau prend au départ du filet (raccord sans adaptateur). */
+export const nez = (n, bout, d) => ({ p: bout.map((c, i) => c - d[i] * LJic(n) * 0.9), d, n });
 /** Queue filetée (ORB ou NPT) sous y = 0. */
 export function queue(r, L, mat = 'zinc') {
   return lathe([[0, -L], ...thread(r * 0.965, -L, -0.001, { r1: r, pitch: 0.0021, maxTurns: 6 }), [0, -0.001]], mat, { seg: 20 });

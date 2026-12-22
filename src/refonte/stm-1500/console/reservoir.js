@@ -2,7 +2,7 @@
 // sur les vues 3.0 et 3.1. Repère : cuve centrée en x et z, fond à y = Y0, bout « panneaux avant » vers +X.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { PI, fondre, pose, base, six, droit, coude, queue, bouchon, boulon, rondelle, rNpt, arrondi, IVOIRE, imprime, plaque, txt, repete } from './outils.js';
+import { PI, fondre, pose, base, six, droit, coude, queue, bouchon, boulon, rondelle, rNpt, arrondi, IVOIRE, imprime, plaque, txt, repete, nez } from './outils.js';
 const { at, box, cyl, lathe, extrude, group, ring } = S;
 
 export const Y0 = 0.36, HT = 0.405, LX = 0.5525, LZ = 0.463;
@@ -10,6 +10,7 @@ const T = 0.006;
 export const TAMPONS = [[0.3325, 0], [-0.1575, 0]];
 const FILTRES = [[-0.4775, 0.355, -PI / 2], [-0.4775, -0.15, 0]];
 const PLATINES = [[-0.1575, 0.355], [-0.4775, -0.368]];
+const COUDE_8 = -PI / 4; // sortie du coude de remplissage : vers le coin −X +Z, d'où descend le boyau du collecteur
 const RB = 0.128;
 
 // ------------------------------------------------------------------ filtre RTF-47 : bride à y = 0, sortie vers +Z
@@ -114,7 +115,7 @@ export function P072(api, opts = {}) {
     api.part('17', at(fondre(cyl(0.0425, 0.17, 'charcoal', { pos: [0, -0.115, 0] }), ring(0.0455, 0.02, 0.016, 'plastic', { pos: [0, -0.034, 0] }), cyl(0.0455, 0.014, 'plastic', { pos: [0, -0.203, 0] }), pose(six(0.07, 0, 0.012, 'plastic'), [0, -0.027, 0])), [x, h, z]), [0, -0.03, 0]);
     api.part(i ? '3' : '4', at(fondre(queue(0.0285, 0.018), six(0.066, 0, 0.018), ring(0.027, 0.014, 0.004, 'zinc', { pos: [0, 0.019, 0] })), [x, h + 0.03, z]), [0, 0.3, 0]);
     if (i) api.part('25', at(fondre(cyl(0.013, 0.03, 'zinc', { pos: [0, 0.012, 0] }), lathe([[0, 0.022], [0.031, 0.022], [0.0345, 0.024], [0.0345, 0.05], [0.032, 0.056], [0.022, 0.06], [0, 0.061]], 'chrome', { seg: 40 }), S.gear(0.0338, 0.0352, 30, 0.012, 'chrome', { axis: 'y', pos: [0, 0.031, 0] }), lathe([[0, 0.06], [0.02, 0.06], [0.0185, 0.0616], [0, 0.0618]], 'zinc', { seg: 24 })), [x, h + 0.048, z]), [0, 0.38, 0]);
-    else api.part('8', at(coude(16, { bas: 20, npt: true }), [x, h + 0.048, z], [0, PI / 2, 0]), [0, 0.38, 0]);
+    else api.part('8', at(coude(16, { bas: 20, npt: true }), [x, h + 0.048, z], [0, COUDE_8, 0]), [0, 0.38, 0]);
   });
   // Robinetterie : 3 po (aspiration de la grosse pompe), trois 1 1/2 po (deux aspirations, une bouchée), vidange 1 po.
   const b = Y0 - 0.008;
@@ -130,6 +131,13 @@ export function P072(api, opts = {}) {
   // Niveau-thermomètre au bout de la cuve.
   api.part('23', at(fondre(box(0.03, 0.17, 0.009, 'zinc', { pos: [0, 0, 0.0045], r: 0.002 }), [-1, 1].map((s) => box(0.034, 0.03, 0.017, 'plastic', { pos: [0, s * 0.082, 0.0085], r: 0.003 })), [-1, 1].map((s) => at(pose(six(0.014, 0, 0.005), [0, 0, 0], [PI / 2, 0, 0]), [0, s * 0.082, 0.017])),
     at(plaque('thermo', arrondi(-0.0105, -0.064, 0.0105, 0.064, 0.002), 0.003, 0xf0efe8, (x) => { x.strokeStyle = '#c4231f'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(6, 116); x.lineTo(6, 58); x.stroke(); for (let i = 0; i < 12; i++) { x.fillStyle = '#222'; x.fillRect(9, 12 + i * 9, i % 2 ? 3 : 5.5, 0.6); } txt(x, '°C', 16, 7, 5); }, { rivets: [], px: 6, rough: 0.15 }), [0, 0, 0.0095])), [LX, Y0 + 0.24, -0.385], [0, PI / 2, 0]), [0.14, 0, 0]);
-  const F = FILTRES[1];
-  return { view: { dir: [1, 0.7, 1.1], anchors: { RETOUR: { p: [F[0], y1 + 0.059, F[1] + 0.12], d: [0, 0, 1], r: 0.024 } } } };
+  const F = FILTRES[1], b24 = droit(24, { npt: true }).userData.bout, b16 = coude(16, { bas: 20, npt: true }).userData.bout;
+  // Bouts mâles où prennent les boyaux : filtres RTF-47 (1 côté refroidisseurs, 2 au milieu), coude du bouchon de remplissage, vannes.
+  const filtre = ([x, z, an]) => { const d = [Math.sin(an), 0, Math.cos(an)]; return nez(24, [x + d[0] * (0.067 + b24), y1 + 0.059, z + d[2] * (0.067 + b24)], d); };
+  const anchors = {
+    RETOUR: { p: [F[0], y1 + 0.059, F[1] + 0.12], d: [0, 0, 1], r: 0.024 }, FILTRE_1: filtre(FILTRES[0]), FILTRE_2: filtre(FILTRES[1]),
+    REMPLISSAGE: nez(16, [PLATINES[0][0] + b16[2] * Math.sin(COUDE_8), y1 + 0.06 + b16[1], PLATINES[0][1] + b16[2] * Math.cos(COUDE_8)], [Math.sin(COUDE_8), 0, Math.cos(COUDE_8)]),
+    VANNE_3PO: { p: [S3[0], b - 0.295, S3[1]], d: [0, -1, 0], n: 48 }, VANNE_K: { p: [S15[1][0], b - 0.205, S15[1][1]], d: [0, -1, 0], n: 24 }, VANNE_N: { p: [S15[0][0], b - 0.205, S15[0][1]], d: [0, -1, 0], n: 24 },
+  };
+  return { view: { dir: [1, 0.7, 1.1], anchors } };
 }

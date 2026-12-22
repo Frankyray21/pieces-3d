@@ -2,7 +2,7 @@
 // groupe (3.0). Repère : même x que le groupe, axe à y = AXE, pattes du moteur à y = 0, pompes vers +X.
 import * as THREE from 'three';
 import * as S from '../../../viewer/shapes.js';
-import { PI, fondre, pose, base, vers, six, droit, coude, encre, txt, plaque, arrondi, conges, boulon, rondelle, visCreuse, MOTEUR, POMPE, URETHANE, VALVE, bouchon, rNpt, repete, queue } from './outils.js';
+import { PI, fondre, pose, base, vers, six, droit, coude, encre, txt, plaque, arrondi, conges, boulon, rondelle, visCreuse, MOTEUR, POMPE, URETHANE, VALVE, bouchon, rNpt, repete, queue, nez } from './outils.js';
 import { cannele } from './reservoir.js';
 const { at, box, cyl, lathe, extrude, group, ring } = S;
 export const AXE = 0.28;
@@ -128,7 +128,8 @@ export function P069(api) {
   const P0 = new THREE.Vector3(xs, yA, zs - 0.03), P1 = new THREE.Vector3(xs, yA, zs - 0.1), P2 = P1.clone().addScaledVector(n3, 0.075);
   for (let i = 0; i <= 14; i++) { const t = i / 14, q = new THREE.Vector3(); q.addScaledVector(P0, (1 - t) ** 2).addScaledVector(P1, 2 * t * (1 - t)).addScaledVector(P2, t * t); c3.push(q.toArray()); }
   p('26', fondre(S.tube(c3, 0.044, 'castIron', { seg: 22, radial: 28 }), vers(ring(0.0475, 0.03, 0.02, 'castIron', { pos: [0, -0.004, 0] }), P2.toArray(), d3)), [0.22, 0, -0.42]);
-  p('20', vers(pose(cannele(48, 0.12), [0, 0.12, 0]), P2.toArray(), d3), [0.3, -0.08, -0.46]);
+  // Page 3.3 : le filet dans le coude, les cannelures vers le boyau.
+  p('20', vers(pose(cannele(48, 0.12), [0, 0, 0], [PI, 0, 0]), P2.toArray(), d3), [0.3, -0.08, -0.46]);
   // Refoulement 1 1/4 po, code 62, côté +Z : demi-brides, coude à bride, joint, boulons.
   const xr = xA + LA * 0.72, zr = 0.1;
   p('36', at(S.torus(0.021, 0.0018, 'rubber', { axis: 'z' }), [xr, yA, zr + 0.001]), [0.22, 0, 0.06]);
@@ -164,5 +165,20 @@ export function P069(api) {
   // Pompe N : aspiration au bout par coude, refoulement droit.
   p('30', base(coude(24), [xN + LN, yA - 0.012, 0], [1, 0, 0], [0, -1, 0]), [0.76, 0, 0]);
   p('31', at(pose(droit(12, { bas: 16, npt: true }), [0, 0, 0], [PI / 2, 0, 0]), [xN + LN * 0.8, yA + 0.01, w + 0.002]), [0.66, 0, 0.12]);
-  return { view: { dir: [0.75, 0.5, 1] } };
+  // Bouts mâles où prennent les boyaux du groupe (repère de la page 3.3), pour P068 et la vue d'ensemble.
+  const H = [0, 1, 0], Z = [0, 0, 1], B = [0, -1, 0], bride = (R) => [R * 1.7, R * 0.9 + R * 1.7], b6 = coude(6).userData.bout, b8 = coude(8).userData.bout, b24 = coude(24).userData.bout, b24n = coude(24, { npt: true }).userData.bout;
+  const [ha, za] = bride(0.0222), [hk, zk] = bride(0.0175);
+  const anchors = {
+    A11_REFOULEMENT: nez(20, [xr, yA + ha + droit(20).userData.bout, zr + 0.002 + za], H),
+    K_REFOULEMENT: nez(16, [xk, yA + hk + droit(16).userData.bout, w + 0.004 + zk], H),
+    N_REFOULEMENT: nez(12, [xN + LN * 0.8, yA + 0.01, w + 0.002 + droit(12, { bas: 16, npt: true }).userData.bout], Z),
+    A11_DRAIN: nez(12, [xA + 0.15, yA + 0.108 + droit(12).userData.bout, 0.045], H),
+    K_DRAIN: nez(8, [xK + 0.055, yA + r + 0.002 + droit(8).userData.bout, 0.026], H),
+    N_DRAIN: nez(8, [xN + 0.055, yA + r + 0.032 + b8[1], 0.026 + b8[2]], Z),
+    A11_PILOTE: nez(6, [xA + 0.25, yA + 0.108 + b6[1], 0.05 + b6[2]], Z),
+    A11_ASPIRATION: { p: P2.clone().addScaledVector(n3, 0.12).toArray(), d: n3.toArray(), n: 48 },
+    K_ASPIRATION: nez(24, [xk, yA - b24n[2], -w - 0.038 - b24n[1]], B),
+    N_ASPIRATION: nez(24, [xN + LN + b24[1], yA - 0.012 - b24[2], 0], B),
+  };
+  return { view: { dir: [0.75, 0.5, 1], anchors } };
 }
