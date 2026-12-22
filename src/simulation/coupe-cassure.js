@@ -38,9 +38,6 @@ const CRETE = 0.027 * LONG;
 // Éclairage du bout cassé, qui tourne le dos au soleil : reflets de la salle (environnement) plus forts que la scène
 // (0,25), sans lumière ajoutée. Valeur non validée.
 const ENV_CASSURE = 1.1;
-// Cassure fraîche : plus claire et plus mate que la surface forée (poudre de cristaux cassés ; granite éclairci de la
-// surface forée, éclairci encore de CLAIR_CASSURE). Valeurs non validées.
-const CLAIR_CASSURE = 1.12, RUGO_CASSURE = 0.96, BOSSES_CASSURE = 3.2;
 // Racine (moitié avant de la colonne sous la cassure) : s'efface sur les 4 premiers millimètres de levée ; revient en
 // fondu sur 12 mm de carotte à la reprise, dès que le bout de la carotte a sa bande. Valeurs non validées.
 const LEVEE_FONDU = 0.004, REPRISE_FONDU = 0.012, BANDE_MIN = 0.004;
@@ -140,9 +137,8 @@ export function creerCassure(ctx) {
     for (let j = 0; j <= NY; j++) for (let i = i0; i <= i1; i++) {
       const y = ys[j], z = zDe(j, i);
       pos.push(x0 + decal(y, z), y, z);
-      uv.push(UA[j] / TUILE, VA[j][i] / TUILE); // grain du roc en mètres, le long de la surface (UA, VA)
-      const s = teinte(y, z, versPlus);
-      col.push(s, s, s);
+      uv.push(UA[j] / pas(), VA[j][i] / pas()); // grain du roc, le long de la surface (UA, VA)
+      col.push(1, 1 - teinte(y, z, versPlus));
     }
     for (let j = 0; j < NY; j++) for (let i = 0; i < nc - 1; i++) {
       const a = j * nc + i, b = a + 1, c = a + nc, d = c + 1;
@@ -151,7 +147,7 @@ export function creerCassure(ctx) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('aCasse', new THREE.Float32BufferAttribute(col, 2));
     g.setIndex(idx);
     g.computeVertexNormals();
     // sens des faces vérifié au centre (rangée du milieu)
@@ -214,18 +210,13 @@ export function creerCassure(ctx) {
 
   // ----- matières (toutes créées ici, avant le trait orange de coupe.js et la compilation d'essai ; textures posées par
   // dessiner)
-  // surface de la cassure : granite du roc, plus clair, mat, creux assombris
-  const optsCassure = { color: new THREE.Color(CLAIR_CASSURE, CLAIR_CASSURE * 0.985, CLAIR_CASSURE * 0.96), roughness: RUGO_CASSURE, bumpScale: BOSSES_CASSURE, vertexColors: true, envMapIntensity: ENV_CASSURE };
-  const matCassure = new THREE.MeshStandardMaterial({ ...optsCassure, transparent: true }); // bas de la carotte (suit son opacité)
-  const matCassureHaut = new THREE.MeshStandardMaterial({ ...optsCassure, transparent: true }); // haut de la carotte
-  const matCassureRacine = new THREE.MeshStandardMaterial({ ...optsCassure, transparent: true }); // dessus de la racine (s'efface)
-  const matCassureSouche = new THREE.MeshStandardMaterial({ ...optsCassure }); // dessus de la souche (ne s'efface pas)
-  // bande forée du bord (bas et haut de la carotte) et flanc de la racine : la surface forée de la carotte (habillée par
-  // dessiner comme ctx.carotteM.matiereFlanc()), motif calé sur celui du flanc de la carotte à chaque image
-  const flancSouche = ctx.carotteM.matiereFlanc(); // flanc de la souche : surface forée, fixe
-  const matBande = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true });
-  const matBandeHaut = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true });
-  const matRacine = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true });
+  // la roche de la carotte (coupe-lithologie.js) : mêmes bandes et mêmes veines sur le flanc, le bout cassé et la souche ;
+  // la cassure porte l'attribut aCasse (plus claire et mate, creux assombris)
+  const roche = ctx.carotteM.matiere;
+  const matCassure = roche({ envMapIntensity: ENV_CASSURE }); // bas de la carotte (suit son opacité)
+  const matCassureRacine = roche({ envMapIntensity: ENV_CASSURE }); // dessus de la racine (s'efface)
+  const matCassureSouche = roche({ envMapIntensity: ENV_CASSURE }); // dessus de la souche (ne s'efface pas)
+  const matBande = roche(), matRacine = roche(), flancSouche = roche(); // surface forée : bord du bout cassé, racine, souche
   // fond de la racine (plan x = 0) : roc coupé (comme le roc, motif fixe), s'efface avec elle
   const matRacineFond = new THREE.MeshStandardMaterial({ color: matRoc.color.clone(), roughness: matRoc.roughness, bumpScale: matRoc.bumpScale, transparent: true });
   matRacineFond.clippingPlanes = matRoc.clippingPlanes; // (même tableau : même programme, même plan du collet)
@@ -242,16 +233,10 @@ export function creerCassure(ctx) {
   const bande = new THREE.Mesh(gBande, matBande);
   const groupeBas = new THREE.Group();
   groupeBas.add(bande, bout);
-  // haut de la carotte (cassure de la passe précédente : l'ancienne souche, montée dans le tube) : mêmes géométries,
-  // retournées (x local vers le collet ; three retourne le sens des faces d'un objet à échelle négative)
-  const boutHaut = new THREE.Mesh(gBout, matCassureHaut);
-  const bandeHaut = new THREE.Mesh(gBande, matBandeHaut);
-  const groupeHaut = new THREE.Group();
-  groupeHaut.add(bandeHaut, boutHaut);
-  groupeHaut.scale.x = -1;
+  // (haut de la carotte : bout usé et arrondi, dans sa propre forme, coupe-lithologie.js)
   const carotte = new THREE.Group();
-  carotte.add(groupeBas, groupeHaut);
-  for (const o of [carotte, bout, bande, boutHaut, bandeHaut]) o.userData.piece = 'carotte';
+  carotte.add(groupeBas);
+  for (const o of [carotte, bout, bande]) o.userData.piece = 'carotte';
 
   // ----- pièces fixes dans le roc (groupe souche)
   const iMil = NZ / 2;
@@ -328,65 +313,16 @@ export function creerCassure(ctx) {
   const souche = new THREE.Group();
   souche.add(dessus, flanc, coupe, contour, racine);
 
-  // ----- motif foré calé sur le flanc de la carotte : la bande et la racine continuent le motif du flanc (même
-  // transformation de texture le long du trou), lu juste avant de les dessiner (après coupe-carotte.js, quelle que soit
-  // sa convention de calage)
-  let cRef = null; // carotte du tube plein (TI.carotte)
-  const xFinFlanc = { bas: 0, haut: 0 }; // bout du flanc raccourci, repère du trou (bas) et repère du tube (haut)
-  /** Transformation de texture de mp (bande ou racine) : texture = rep × (x / pas) + dec le long du trou, à partir du
-   *  point x0 (m, dans le repère de la pièce) où le flanc de la carotte finit ; sens : +1 vers le fond, −1 vers le collet. */
-  function caler(mp, x0, versBas) {
-    const c = cRef, mc = c?.material?.map;
-    if (!mp.map || !c) return;
-    const lg = Math.max(1e-4, c.scale.x);
-    let rx = 1, ox = 0, ry, yBout;
-    if (mc) {
-      rx = mc.repeat.x; ox = mc.offset.x;
-      ry = mc.repeat.y / lg; // texture par mètre de carotte
-      yBout = versBas ? mc.repeat.y + mc.offset.y : mc.offset.y; // texture au bout (cylindre : v = 1 en bas, 0 en haut)
-    } else { ry = 1 / pas(); yBout = versBas ? lg / pas() : 0; }
-    const s = versBas ? 1 : -1;
-    for (const t of [mp.map, mp.bumpMap, mp.normalMap, mp.roughnessMap]) {
-      if (!t) continue;
-      t.repeat.set(rx, s * ry * pas());
-      t.offset.set(ox, yBout - s * ry * x0);
-    }
-  }
-  bande.onBeforeRender = () => caler(matBande, 0, true);
-  bandeHaut.onBeforeRender = () => caler(matBandeHaut, 0, false);
-  racineFlanc.onBeforeRender = () => caler(matRacine, xFinFlanc.bas, true);
-
-  /** Matière mp habillée comme la surface forée de la carotte (ctx.carotteM.matiereFlanc(), déjà habillée par
-   *  carotte.dessiner) : textures clonées (images partagées), mêmes réglages ; garde son propre trait orange. */
-  function commeFlanc(mp) {
-    const f = flancSouche;
-    for (const k of ['map', 'bumpMap', 'normalMap', 'roughnessMap']) { if (mp[k]) mp[k].dispose(); mp[k] = f[k] ? f[k].clone() : null; }
-    mp.color.copy(f.color); mp.roughness = f.roughness; mp.metalness = f.metalness; mp.bumpScale = f.bumpScale;
-    if (f.normalScale) mp.normalScale.copy(f.normalScale);
-    mp.envMap = f.envMap; mp.envMapIntensity = f.envMapIntensity;
-    mp.needsUpdate = true;
-  }
   function dessiner(tex) {
-    // cassure : le granite éclairci de la surface forée (coupe-carotte.js : même roche, même grain ; la carotte, plus
-    // claire que le roc, ne doit pas avoir un bout plus sombre que son flanc), encore éclairci par la couleur de la
-    // matière et mat ; motif fixe (clone : ne défile pas avec le roc), grain en mètres (uv = y / TUILE, z / TUILE)
-    const carteCassure = ctx.carotteM.carteClaire?.() || tex.carte;
-    for (const m of [matCassure, matCassureHaut, matCassureRacine, matCassureSouche]) {
-      m.map = carteCassure.clone(); m.map.repeat.set(1, 1); m.map.offset.set(0, 0);
-      m.bumpMap = tex.relief.clone(); m.bumpMap.repeat.set(1, 1); m.bumpMap.offset.set(0, 0);
-      m.envMap = ctx.environnement || null;
-      m.needsUpdate = true;
-    }
-    for (const m of [matBande, matBandeHaut, matRacine]) commeFlanc(m);
+    for (const m of [matCassure, matCassureRacine, matCassureSouche]) { m.envMap = ctx.environnement || null; m.needsUpdate = true; }
     // fond de la racine : roc coupé, motif fixe
     matRacineFond.map = tex.carte.clone(); matRacineFond.bumpMap = tex.relief.clone();
-    for (const t of [matRacineFond.map, matRacineFond.bumpMap]) { t.repeat.set(1, 1); t.offset.set(0, 0); }
+    for (const t of [matRacineFond.map, matRacineFond.bumpMap]) t.offset.set(0, 0);
     matRacineFond.needsUpdate = true;
   }
 
   function maj(etat, TI) {
-    const c = TI.carotte;
-    cRef = c;
+    const c = TI.carotte, base = ctx.carotteM.base(etat);
     const lg = c.scale.x; // longueur avant le raccourci (= etat.lgCarotte)
     const ouverte = etat.casse > 0 || etat.levee > 0 || etat.e > 0.01; // cassée (ou vue « Pièces ») : le bout se montre
     const montre = TI.g.visible && c.visible && lg > (ouverte ? 2 * A_CASSURE : A_CASSURE + BANDE_MIN);
@@ -396,28 +332,24 @@ export function creerCassure(ctx) {
       c.scale.x -= A_CASSURE;
       groupeBas.position.set(c.position.x + c.scale.x, c.position.y, 0);
     }
-    xFinFlanc.bas = TI.g.position.x + c.position.x + c.scale.x;
-    // haut de la carotte : cassure de la passe précédente, dès que la carotte est assez longue (volet 2)
-    const haut = TI.g.visible && c.visible && c.scale.x > 3 * A_CASSURE;
-    groupeHaut.visible = haut;
-    if (haut) {
-      c.position.x += A_CASSURE; c.scale.x -= A_CASSURE;
-      groupeHaut.position.set(c.position.x, c.position.y, 0);
-    }
-    // disques du cylindre de la carotte cachés sous les bouts cassés (coupe-carotte.js : flanc, haut, bas)
-    const gc = c.geometry, nF = gc.userData.nFlanc;
-    if (nF) gc.setDrawRange(0, montre ? (haut ? nF : nF + gc.userData.nHaut) : Infinity);
+    // même roche partout : la place dans le roc du bout (avec la carotte) et de la souche (fixe au fond du trou)
+    for (const mp of [matBande, matCassure]) ctx.carotteM.poser(mp, base + c.scale.x);
+    for (const mp of [matRacine, matCassureRacine, matCassureSouche, flancSouche]) ctx.carotteM.poser(mp, base + etat.lgCarotte - XB_CASSURE);
     // la bande et la surface suivent la carotte : opacité, émissif (nom, mouvement) ; le trait orange : la bande seule
     const m = c.material;
-    for (const mp of [matCassure, matCassureHaut, matBande, matBandeHaut]) {
+    for (const mp of [matCassure, matBande]) {
       mp.opacity = m.opacity;
       mp.emissive.copy(m.emissive); mp.emissiveIntensity = m.emissiveIntensity;
     }
     // racine : là tant que la carotte n'est pas cassée ; s'efface quand la carotte monte, revient à la reprise
     const fondu = Math.min(1, Math.max(0, (lg - A_CASSURE - BANDE_MIN) / REPRISE_FONDU));
-    const op = montre || !ouverte ? lisse(fondu) * (1 - Math.min(1, Math.max(0, etat.levee / LEVEE_FONDU))) * (1 - Math.min(1, etat.e * 100)) : 0;
+    // roche en voile (vue « Transparence ») : la souche reste entière, debout au fond du trou, sa cassure bien visible en
+    // face de celle de la carotte ; en coupe (dessin technique), sa moitié avant s'efface et sa face coupée se montre
+    const voile = etat.voileRoc < 1, entiere = 1 - Math.min(1, etat.e * 100);
+    const op = voile ? entiere : montre || !ouverte ? lisse(fondu) * (1 - Math.min(1, Math.max(0, etat.levee / LEVEE_FONDU))) * entiere : 0;
     racine.visible = op > 0.005;
-    racineDessus.visible = ouverte; // (avant la cassure, le dessus est caché dans la colonne)
+    racineDessus.visible = ouverte || !montre; // (avant la cassure, le dessus est caché dans la colonne)
+    coupe.visible = contour.visible = !voile;
     for (const mp of [matRacine, matCassureRacine, matRacineFond]) mp.opacity = op;
     matRacineFond.opacity = op * (etat.voileRoc ?? 1); // (roche en voile, vue « Transparence »)
     matRacineFond.depthWrite = !(etat.voileRoc < 1);
@@ -427,10 +359,7 @@ export function creerCassure(ctx) {
   }
   function liberer() {
     for (const o of [bout, bande, dessus, flanc, coupe, contour, racineFlanc, racineDessus, racineFond]) o.geometry.dispose();
-    for (const mp of [matCassure, matCassureHaut, matCassureRacine, matCassureSouche, matBande, matBandeHaut, matRacine, matRacineFond, matTrait]) {
-      for (const k of ['map', 'bumpMap', 'normalMap', 'roughnessMap']) mp[k]?.dispose();
-      mp.dispose();
-    }
+    for (const mp of [matRacineFond, matTrait]) { mp.map?.dispose(); mp.bumpMap?.dispose(); mp.dispose(); } // (roche : coupe-carotte.js)
   }
-  return { carotte, souche, matsCarotte: [matBande, matBandeHaut], dessiner, maj, liberer };
+  return { carotte, souche, matsCarotte: [matBande], dessiner, maj, liberer };
 }

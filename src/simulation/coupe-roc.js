@@ -11,9 +11,10 @@ import * as THREE from 'three';
 
 // Roc de la coupe : granite rose de la mine, en cristaux imbriqués (feldspath potassique rose saumon, plagioclase blanc
 // crème, quartz gris, biotite noire), dessiné en texture avec un léger relief. Une tuile de TUILE m (texture sans
-// couture), posée en mètres sur toutes les faces du roc ; 0,4 m : un grain d'environ 9,4 mm fait 12 texels en qualité
-// basse (512 px) et 24 sinon (1024 px), net à l'échelle de la vue de près (8 à 20 pixels d'écran par grain).
-export const TUILE = 0.4;
+// couture), posée en mètres sur toutes les faces du roc ; 0,8 m dans la coupe, agrandie 7 fois : des cristaux de 2,7 mm en
+// vrai (granite à grain moyen ; valeur non validée), 14 par diamètre de carotte BQ ; ils faisaient 1,3 mm, un sable. Un tour
+// de carotte = une tuile (ctx.pasCarotte) : la roche autour prend la même taille de grain (dessiner).
+export const TUILE = 0.8;
 /** La variation de clarté et de teinte à grande échelle (texture `grande`, lue par la matière du roc) a une période de
  *  GRANDE tuiles : le défilement du roc (defiler) se fait modulo GRANDE pour qu'elle ne saute pas. */
 const GRANDE = 8;
@@ -118,6 +119,7 @@ function granite(n = 1024, hasard = alea(1)) {
   toileC.width = toileC.height = toileR.width = toileR.height = n;
   const xC = toileC.getContext('2d'), xR = toileR.getContext('2d');
   const imC = xC.createImageData(n, n), imR = xR.createImageData(n, n), dC = imC.data, dR = imR.data;
+  const dF = new Uint8Array(n * n * 4); // la même tuile pour la carotte (surface forée) : plus claire, lustre en alpha
   const kG = G / n, k4 = (4 * G) / n;
   // grain fin de chaque pixel : une suite tirée une fois, lue à partir d'un point pris au hasard à chaque ligne
   const grenaille = new Float32Array(8192);
@@ -173,6 +175,11 @@ function granite(n = 1024, hasard = alea(1)) {
       const bruit = (grenaille[(ligne + px) & 8191] - 0.5) * 9;
       dC[o] = coul[i1 * 3] * f + bruit + r; dC[o + 1] = coul[i1 * 3 + 1] * f + bruit + g; dC[o + 2] = coul[i1 * 3 + 2] * f + bruit + b;
       dC[o + 3] = 255;
+      { // carotte : sciée et mouillée, les cristaux se touchent sans trait sombre entre eux, teintes plus douces
+        const sj = (m === BIO ? 1 : (0.93 + 0.07 * joint) / (0.7 + 0.3 * joint)) * CLAIR_FOREE, L = 0.3 * dC[o] + 0.59 * dC[o + 1] + 0.11 * dC[o + 2];
+        for (let k = 0; k < 3; k++) dF[o + k] = Math.min(255, (L + TEINTE_FOREE * (dC[o + k] - L)) * sj);
+      }
+      dF[o + 3] = 255 * LUSTRE[m] * (0.6 + 0.4 * joint) * (0.85 + 0.3 * mb);
       // relief : écart modéré autour du gris moyen (tranche presque plate) ; joints en fines rainures
       const hh = 128 + 120 * (h * (0.55 + 0.45 * joint) - 0.45) + bruit * 0.5;
       dR[o] = dR[o + 1] = dR[o + 2] = hh; dR[o + 3] = 255;
@@ -182,7 +189,22 @@ function granite(n = 1024, hasard = alea(1)) {
   const carte = new THREE.CanvasTexture(toileC), relief = new THREE.CanvasTexture(toileR);
   carte.colorSpace = THREE.SRGBColorSpace;
   for (const tx of [carte, relief]) tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+  if (!forees.has(n)) {
+    const t = new THREE.DataTexture(dF, n, n);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = n > 512 ? 8 : 4; t.needsUpdate = true;
+    forees.set(n, t);
+  }
   return { carte, relief };
+}
+/** Tuile de granite de la carotte (couleur ; alpha : lustre, le quartz luit plus que le mica), gardée d'une ouverture à
+ *  l'autre : la même image pour la coupe et la vue « Tête » (coupe-lithologie.js). */
+const forees = new Map();
+const CLAIR_FOREE = 1.3, TEINTE_FOREE = 0.62, LUSTRE = [0.5, 0.45, 0.85, 0.65, 0.5]; // (valeurs non validées, à l'œil ; minéraux dans l'ordre de MINERAUX)
+export function tuileForee(basse) {
+  const n = basse ? 512 : 1024;
+  if (!forees.has(n)) for (const t of Object.values(granite(n))) t.dispose();
+  return forees.get(n);
 }
 /** Variation de clarté et de teinte à grande échelle (un canal, 64 × 64, sans couture), lue par la matière du roc à
  *  vMapUv / GRANDE et vMapUv × 3 / GRANDE : le motif de la tuile ne se répète plus de façon visible. */
@@ -226,6 +248,7 @@ export function uvParoi(g, r, ox = 0) {
 export function creerRoc(ctx) {
   // granite (couleur et relief) : dessiné à la première ouverture (dessiner), pas au chargement de la simulation
   const tex = { carte: null, relief: null, grande: null };
+  const ECH = TUILE / (ctx.pasCarotte || TUILE); // tuiles de la carotte par tuile du roc (1 en BQ, 0,76 en NQ)
   // tranche du roc presque plate (c'est une coupe) : relief très léger
   const matRoc = new THREE.MeshStandardMaterial({ roughness: 0.9, color: 0xaca6a2, bumpScale: 0.9, transparent: true });
   // variation à grande échelle (clarté ± 9 %, teinte rose / gris ± 3 %, valeurs non validées), lue à vMapUv / GRANDE et
@@ -244,6 +267,7 @@ export function creerRoc(ctx) {
   vec2 uvG = vMapUv * ${(1 / GRANDE).toFixed(4)};
   float gA = texture2D( grandeRoc, uvG ).r, gB = texture2D( grandeRoc, uvG * 3.0 + vec2( 0.37, 0.61 ) ).r;
   float gC = texture2D( grandeRoc, uvG + vec2( 0.53, 0.19 ) ).r - 0.5;
+  diffuseColor.rgb = mix( vec3( dot( diffuseColor.rgb, vec3( 0.333 ) ) * 0.35 + 0.075 ), diffuseColor.rgb, 0.6 ); // cristaux adoucis : la roche autour reste un fond, la carotte se détache
   diffuseColor.rgb *= ( 0.91 + 0.12 * gA + 0.06 * gB ) * vec3( 1.0 + 0.06 * gC, 1.0, 1.0 - 0.06 * gC );
 }
 #endif`);
@@ -258,6 +282,8 @@ export function creerRoc(ctx) {
     // anisotropie : 8 (4 en qualité basse), bornée par la carte graphique ; le roc est souvent vu en biais
     const aniso = Math.min(basse ? 4 : 8, ctx.renderer?.capabilities?.getMaxAnisotropy?.() ?? 4);
     tex.carte.anisotropy = tex.relief.anisotropy = aniso;
+    // même taille de cristaux que la carotte (une tuile par tour : ctx.pasCarotte)
+    for (const t of [tex.carte, tex.relief]) t.repeat.set(ECH, ECH);
     tex.grande = grandeEchelle(alea(5));
     uGrande.value = tex.grande;
     matRoc.map = tex.carte; matRoc.bumpMap = tex.relief; matRoc.needsUpdate = true;
@@ -267,7 +293,7 @@ export function creerRoc(ctx) {
   /** Le roc défile avec l'avance (prof : profondeur du trou, m ; decal : recul des blocs qui suivent la caméra) ; modulo
    *  GRANDE tuiles, la période de la variation à grande échelle. */
   function defiler(prof, decal) {
-    if (tex.carte) tex.carte.offset.x = tex.relief.offset.x = ((prof - decal) / TUILE) % GRANDE;
+    if (tex.carte) tex.carte.offset.x = tex.relief.offset.x = (((prof - decal) / TUILE) * ECH) % GRANDE;
   }
   function liberer() {
     for (const t of [tex.carte, tex.relief, tex.grande, matGalerie.map, matGalerie.bumpMap]) t?.dispose();
