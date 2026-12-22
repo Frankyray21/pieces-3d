@@ -1,10 +1,12 @@
 // Contrôle du fonctionnement du niveau à degrés (exécuté dans Node, sans navigateur) :
 // angle lu sous l'aiguille, place de la bulle dans la fiole, pose de l'outil sur une
-// pente (src/models/niveau-a-degres/index.js).
+// pente (fonctions partagées de src/models/niveau-a-degres/index.js), sur le modèle refait
+// (src/refonte/niveau-a-degres) que montre le site.
 // Usage : node scripts/check-niveau-degres.mjs
 import * as THREE from 'three';
+import builders from '../src/refonte/niveau-a-degres/index.js';
 import { buildProcedural } from '../src/viewer/assembly.js';
-import builders, { L, H, RAPPORT, COURBURE, FIOLE, RACK, AIMANT, lecture, bulle, graduation, regler, mobiles, verdictRack } from '../src/models/niveau-a-degres/index.js';
+import { L, H, RAPPORT, COURBURE, FIOLE, RACK, AIMANT, lecture, bulle, graduation, regler, mobiles, verdictRack } from '../src/models/niveau-a-degres/index.js';
 
 const RAD = Math.PI / 180;
 let echecs = 0;
@@ -48,10 +50,13 @@ controle('plage du rack à tiges', RACK.min === 75 && RACK.max === 80 && verdict
 const model = buildProcedural(builders, 'P01');
 const m = mobiles(model.root);
 controle('pièces mobiles du modèle', !!(m.tambour && m.fiole && m.molette && m.bulle));
-// Bande aimantée : sous la règle de base, en retrait de la face de mesure (l'outil porte sur l'aluminium).
-const boiteAimant = new THREE.Box3().setFromObject(model.refs.get('9')[0]);
-// Sommets en simple précision : contrôle au micromètre.
-controle('bande aimantée en retrait de la face de mesure', proche(boiteAimant.min.y, AIMANT.retrait / 1000, 1e-6) && boiteAimant.max.y <= AIMANT.ep / 1000 + 1e-6 && proche(boiteAimant.max.x - boiteAimant.min.x, L / 1000, 1e-6));
+// Bande aimantée : sous la règle de base, en retrait de la face de mesure (l'outil porte sur l'aluminium). Elle court d'un bout
+// à l'autre de la règle d'aluminium, mesurée sur le modèle : les deux coins de l'outil sont en ABS (photos P01 et P03),
+// la règle ne fait donc pas les 228,6 mm hors tout. Sommets en simple précision : contrôle au micromètre.
+const boite = (ref) => new THREE.Box3().setFromObject(model.refs.get(ref)[0]), boiteAimant = boite('9'), boiteRegle = boite('2');
+controle('bande aimantée en retrait de la face de mesure', proche(boiteRegle.min.y, 0, 1e-6) && proche(boiteAimant.min.y, AIMANT.retrait / 1000, 1e-6) && boiteAimant.max.y <= AIMANT.ep / 1000 + 1e-6);
+controle('bande aimantée sur toute la longueur de la règle d’aluminium, entre les coins d’ABS', proche(boiteAimant.min.x, boiteRegle.min.x, 1e-6) && proche(boiteAimant.max.x, boiteRegle.max.x, 1e-6) && boiteRegle.min.x > 0 && boiteRegle.max.x < L / 1000,
+  `${((boiteAimant.max.x - boiteAimant.min.x) * 1000).toFixed(1)} mm sur ${L} mm hors tout`);
 for (const [pente, cadran] of [[30, -30], [-47.5, 47.5], [90, -90], [0, 12]]) {
   regler(model.root, { pente, cadran });
   // Axe de la fiole dans le monde : horizontal si le tambour rattrape la pente.
