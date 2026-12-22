@@ -866,7 +866,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, COUPS.passeLance));
         if (k > 0.346 && k < COUPS.passeLance) contacts.push(['cliquets', 's\'écartent', 0, 1]);
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
-        centre = tLance + 0.035 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
+        centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
       } else {
         glisse = 0.45 * D * entre(k, 0.36, 0.395);
         // la tête et le tube plein remontent ; ils passent devant la bague d'appui et sortent du cadre
