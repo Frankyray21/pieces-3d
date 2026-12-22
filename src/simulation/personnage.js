@@ -155,6 +155,10 @@ export function prendrePar(prise, doigts, paume, biais, out, recul = 0.075, part
     .addScaledVector(a, -recul * Math.cos(PHI) * Math.cos(biais)).addScaledVector(ax, -recul * Math.cos(PHI) * Math.sin(biais));
 }
 
+/** Complément de pose (7e vague b, vidage) : nom du personnage → fonction (e) => e', appelée au début de poser ; absent
+ *  par défaut (rien ne change). Le vidage (vidage-carotte.js) y ajoute ses pieds décalés, son tronc et ses coudes. */
+export const complementPose = new Map();
+
 /** Orientation du repère (a, h, a × h) : a direction de l'os, h vecteur de référence (rendu perpendiculaire à a). */
 function repere(a, h, out) {
   _ra.copy(a).normalize();
@@ -1041,6 +1045,8 @@ export function creerPersonnage({ nom = 'personnage', t2 = false, lampe = false,
    *   assis: Vector3 (facultatif : bassin posé à ce point, sur une chaise ; les jambes vont de là aux pieds) }.
    */
   function poser(e) {
+    const compl = complementPose.get(nom);
+    if (compl) e = compl(e);
     derniere = objet.userData.pose = e; // (la dernière pose demandée : sondes d'essai)
     // lecture continue (temps qui avance de moins de 0,25 s, ou même instant) : la pose précédente sert de référence
     const dtv = e.souffle === undefined || vue.t === null ? -1 : e.souffle - vue.t;
