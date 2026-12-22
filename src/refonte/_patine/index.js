@@ -1,6 +1,6 @@
 // Patine des cinq foreuses (BTI LP12, Cubex 6200 et 5200, unités 2819 et 2500), à la place de src/viewer/usure.js : laque
 // encore vive, poussière sur les dessus et dans les creux, coulures sous ce qui dépasse, arêtes usées par bouts, bas sali,
-// boue des chenilles, gras des glissières. shader.js : l'aspect ; volume.js : creux et coulures ; aretes.js : arêtes.
+// boue des chenilles, gras des glissières. shader.js : l'aspect ; volume.js : creux, pieds, coulures, huile ; aretes.js : arêtes.
 //
 //   patiner(racine, { cle, etat, gras, boue, … })   racine posée au sol à y = 0 dans son repère ;
 //   avecPatine(builder, reglages)                   même chose à la fin d'un builder de vue d'ensemble.
@@ -8,24 +8,26 @@
 // cle : nom de la vue (ses matériaux et son volume sont gardés et resservent à l'ouverture suivante).
 import * as THREE from 'three';
 import { withFinish } from '../../viewer/materials.js';
-import { VERT_PARS, VERT, FRAG_PARS, FRAG, METAL, VERNIS } from './shader.js';
+import { VERT_PARS, VERT, FRAG_PARS, FRAG, METAL, VERNIS, REFLETS } from './shader.js';
 import { bruit, Volume } from './volume.js';
 import { cuireAretes } from './aretes.js';
 
-/** États de départ : poussiere, bas (m : hauteur des éclaboussures), coulures, aretes, rouille, lustre, ton des dépôts. */
+/** États de départ : poussiere, bas (m : hauteur des éclaboussures), coulures, aretes, rouille, lustre, ton des dépôts, voile
+ * des faces debout, huile des raccords, charge des dessus, frottements de manutention. */
 export const ETATS = {
-  neuve: { poussiere: 0.5, bas: 0.45, coulures: 0.4, aretes: 0, rouille: 0, lustre: 1, ton: 1, pneu: 0.5 },
-  service: { poussiere: 0.85, bas: 0.8, coulures: 0.85, aretes: 0.8, rouille: 0.12, lustre: 0.75, ton: 1, pneu: 1 },
+  neuve: { poussiere: 0.62, bas: 0.45, coulures: 0.4, aretes: 0, rouille: 0, lustre: 1, ton: 1, pneu: 0.5, voile: 0.14, huile: 0.75, charge: 1, frottements: 0.85, guide: 0.9 },
+  service: { poussiere: 0.85, bas: 0.8, coulures: 0.85, aretes: 0.8, rouille: 0.12, lustre: 0.75, ton: 1, pneu: 1, voile: 0.08, huile: 1.15, charge: 1.25, frottements: 0.8, guide: 0.9 },
 };
 // Assemblages des Cubex : gras des mâts, tables, chariot, vérins et tête ; boue des chenilles.
 const GRAS = { F14: 0.45, F15: 0.6, F16: 0.6, F17: 0.45, F18: 0.4, F07: 0.3 };
 const BOUE = { F05: 0.7, F06: 1 };
 const GOMME = /^(rubber|hose|plastic|cream|urethane|braid|caoutchouc|spirale|plastique|boyau|gaine|cable)/i;
-const CHENILLE = /chenille/i, GUIDE = /^(acierGuide|guide-gras|rail4845)$/;
+const BOYAU = /hose|boyau|braid|gaine|spirale|tresse/i;
+const CHENILLE = /chenille/i, GUIDE = /^(acierGuide|acier-gras|rail4845)$/;
 
 function typeDe(m) {
   if (!m?.isMeshStandardMaterial || m.map || m.transparent || m.wireframe || m.userData.patine) return -1;
-  if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !== 0) return -1;
+  if (m.emissive && m.emissiveIntensity > 0 && m.emissive.getHex() !== 0 && !GUIDE.test(m.name)) return -1;
   const f = m.userData.fin, n = m.name;
   if (n === 'pneu') return 3;
   if (CHENILLE.test(n)) return 4;
@@ -44,7 +46,7 @@ function brancher(m, u) {
     if (!actif()) return;
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', VERT_PARS).replace('#include <begin_vertex>', VERT);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG_PARS).replace('#include <metalnessmap_fragment>', `${FRAG}\n${METAL}`).replace('#include <lights_physical_fragment>', VERNIS);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG_PARS).replace('#include <metalnessmap_fragment>', `${FRAG}\n${METAL}`).replace('#include <lights_physical_fragment>', VERNIS).replace('#include <lights_fragment_end>', REFLETS);
   } });
   Object.defineProperty(m, 'customProgramCacheKey', { configurable: true, enumerable: true, set: (f) => { cle = f; }, get: () => () => (actif() ? `${cle.call(m)}|patine` : cle.call(m)) });
   const cloner = m.clone;
@@ -83,11 +85,15 @@ function variante(vue, base, type, R) {
     v.clearcoat = Math.max(v.clearcoat, noirci ? 0.3 : 0.85); v.clearcoatRoughness = Math.min(v.clearcoatRoughness, noirci ? 0.4 : 0.12);
     v.specularIntensity = 0.45;   // reflet net du vernis, sans le halo blanc de la couche de fond (il rosissait le rouge)
   }
-  const P = R.matieres?.[base.name] || {}, r = { ...R, rouille, ...P };
+  const P = R.matieres?.[base.name] || {};   // réglage d'une matière : ceux des ETATS, plus couleur, metal, rugosite
+  if (P.couleur != null) v.color.setHex(P.couleur);
+  v.metalness = P.metal ?? v.metalness; v.roughness = P.rugosite ?? v.roughness;
+  const r = { ...R, rouille, ...P };
   v.userData.patine = true; v.userData.usee = true;   // usee : usure.js n'y repasse pas
   brancher(v, {
     ...vue.communs,
     uPatA: { value: new THREE.Vector4(type, type === 3 ? r.pneu : r.poussiere, type === 3 ? r.pneu : r.bas, r.coulures) },
+    uPatC: { value: new THREE.Vector4(r.voile, r.huile, r.charge, r.frottements) },
     uPatB: { value: new THREE.Vector4(r.aretes, r.rouille, r.lustre * (noirci ? 0.6 : 1), r.ton) },
   });
   vue.matieres.set(cle, v); ORIGINE.set(v, base);
@@ -151,8 +157,11 @@ export function patiner(racine, reglages = {}) {
     let g = o.geometry;
     const pos = g.attributes.position;
     if (!traite && mats.every((m) => m.transparent)) continue;
+    // Marques du volume : 2 = boyau ; 4 = petite pièce de métal (boulon, raccord).
+    const metal = types.some((t) => t === 1), dia = g.boundingBox.min.distanceTo(g.boundingBox.max);
+    vol.marque = mats.some((m) => BOYAU.test(m.name)) ? 2 : metal && dia < 0.16 ? 4 : 0;
     const e = M.multiplyMatrices(inv, o.matrixWorld).elements;
-    const code = Math.round(Math.min(1, mats.some((m) => GUIDE.test(m.name)) ? Math.max(gras, 0.9) : gras) * 15) + 16 * Math.round(Math.min(1, Math.max(boue, types.includes(4) ? 0.8 : 0)) * 15);
+    const code = Math.round(Math.min(1, mats.some((m) => GUIDE.test(m.name)) ? R.guide : gras) * 15) + 16 * Math.round(Math.min(1, Math.max(boue, types.includes(4) ? 0.8 : 0)) * 15);
     if (o.isInstancedMesh) {
       const n = pos.count, pas = Math.max(1, Math.ceil(n / 60)), a = pos.array, w = new Uint16Array(n * 4).fill(code * 257);
       for (let k = 0; k < o.count; k++) {
