@@ -11,20 +11,24 @@ export const H = Y0 + 54 * IN; // dessus
 export const YK = Y0 + 21 * IN; // haut du devant
 export const ZT = -D / 2 + 20 * IN; // bord avant du dessus
 export const T = 0.125 * IN; // tôle : épaisseur supposée
+export const TP = 0.1875 * IN; // tôle des portes : environ 3/16 po sur la photo du coffre ouvert
 export const TILT = Math.atan2(D / 2 - ZT, H - YK); // pente des portes, comptée de la verticale
 export const L = Math.hypot(D / 2 - ZT, H - YK); // 38 5/8 po le long de la pente
 export const ZB = -D / 2 + T; // face intérieure du derrière
 
 // Rouge des photos (surexposées ; relevé à l'ombre du devant et du côté) : brique un peu terni, peinture d'atelier peu lustrée.
-const LAQUE = { roughness: 0.52, clearcoat: 0.28, clearcoatRoughness: 0.4 };
-const ROUGE_PHOTO = 0x982a27;
-export const ROUGE = peindre(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.012, wave: 0.003, rough: 0.2, tint: 0.06, craie: 0.1 }), { voile: 0.011, grain: 0.3, bas: 0.8 });
+const LAQUE = { roughness: 0.46, clearcoat: 0.45, clearcoatRoughness: 0.3 };
+const ROUGE_PHOTO = 0x9e2623;
+export const ROUGE = peindre(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.004, wave: 0.002, rough: 0.06, tint: 0.015, craie: 0, large: 0 }), { voile: 0.013, grain: 1, bas: 0.75 });
+// Cordons : même peinture, un peu plus chargée et plus sombre dans les écailles, pour qu'ils se lisent.
+export const SOUDURE = peindre(matiere('red', { color: 0x8a201d, ...LAQUE, roughness: 0.4 }, 'paint', { fine: 0.01, wave: 0.003, rough: 0.1, tint: 0.04, craie: 0, large: 0 }), { voile: 0, grain: 0.6, bas: 0.8, arete: 0 });
+export const JOUR = matiere('jour', { color: 0x2a1210, roughness: 0.9 }, 'paint', { fine: 0.004, tint: 0.02, craie: 0, large: 0 }); // fente dans l'ombre
 // Petites pièces soudées montrées seules : même rouge, patine à l'échelle de la main.
 export const ROUGE_P = patine(matiere('red', { color: ROUGE_PHOTO, ...LAQUE }, 'paint', { fine: 0.024, tint: 0.07, craie: 0.12 }),
   { arete: 0.0003, eclats: 0, eraflures: 0.35, poussiere: 0.22, crasse: 0.2, f: 7, fond: 0x7d7069 });
 // Dedans : blanc cassé, éclairé un peu de lui-même (les parois claires se renvoient la lumière).
 const PB = { color: 0xb0aea6, emissive: 0x706e68, roughness: 0.5, clearcoat: 0.25, clearcoatRoughness: 0.4 };
-const blanc = () => peindre(matiere('white', PB, 'paint', { fine: 0.012, wave: 0.003, rough: 0.2, tint: 0.05, craie: 0.05 }), { voile: 0.006, grain: 0.12, bas: 0.5, arete: 0.0005, fond: 0x6d655c });
+const blanc = () => peindre(matiere('white', PB, 'paint', { fine: 0.004, wave: 0.002, rough: 0.06, tint: 0.015, craie: 0, large: 0 }), { voile: 0.006, grain: 0.45, bas: 0.5, arete: 0.0005, fond: 0x6d655c });
 export const BLANC = blanc();
 export const BLANC_M = blanc(); // meuble du dedans : tablettes, divisions, tiroir, panier
 export const ACIER = patine(matiere('forge', { color: 0x4a4b4d, metalness: 0.6, roughness: 0.5 }, 'cast', { fine: 0.05, env: 1.5 }), { arete: 0.0012, eclats: 0.25, eraflures: 0.5, poussiere: 0.25, crasse: 0.3, f: 9, fond: 0xb9b7b2, fondMetal: 0.9, fondRugosite: 0.32 });
@@ -79,7 +83,7 @@ function dessine() {
 // Tôles de 3 mm : une plaque du dedans vue presque par la tranche (divisions, tablettes, joues) a une profondeur si pentue
 // que l'arrondi de calcul la faisait percer la tôle rouge du dos en fins traits clairs. Son décalage suit donc la pente ; la
 // face intérieure des tôles rouges, elle, reste à moins de 3 mm (sinon les pièces du dehors traversent).
-for (const m of [ROUGE, BLANC]) { m.polygonOffsetFactor = 0; m.polygonOffsetUnits = 2; }
+for (const m of [ROUGE, SOUDURE, BLANC]) { m.polygonOffsetFactor = 0; m.polygonOffsetUnits = 2; }
 BLANC_M.polygonOffsetFactor = 2; BLANC_M.polygonOffsetUnits = 6;
 /** Autocollant posé sur le plan XY, centré, face vers +Z. */
 export function autocollant() {

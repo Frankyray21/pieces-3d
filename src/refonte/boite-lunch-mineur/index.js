@@ -1,7 +1,7 @@
 // Boîte à lunch de mineur en tôle d'acier galvanisé, refaite à neuf d'après la photo du client (P01) et les cotes
 // écrites dessus : 12 × 4 1/2 × 7 1/4 po. Relevé : RELEVE.md. Repère : x le long de la boîte, z vers l'observateur,
 // y = 0 sous le caisson. Cotes en millimètres, modèle en mètres.
-import { S, PI, matiere, pose, fus, arrondi, rect, cercle, pliee, peau, lame, emboutie, tete, tigePlate, dense, courbe } from '../_racks/coffre.js';
+import { S, THREE, PI, matiere, bande, pose, fus, arrondi, rect, cercle, peau, lame, emboutie, tete, tigePlate, dense, courbe, retrait } from '../_racks/coffre.js';
 import { patine, avecPatine } from '../../models/patine-outils.js';
 
 const M = 0.001, mm = (l) => l.map((p) => p.map((v) => v * M));
@@ -10,33 +10,44 @@ const EP = 0.6, JOINT = 78, EPAULE = JOINT + 63, DESSUS = 50; // épaisseur et l
 const RENTRE = 1.4; // le caisson est un peu plus court que le couvercle
 const FERM = 95; // demi-entraxe des fermoirs
 
-// Zinc satiné, brossé dans le sens de la longueur ; nickel chaud et poli des ferrures.
-const TOLE = patine(matiere('toleZinc', { color: 0xd3d8db, metalness: 0.42, roughness: 0.44 }, 'machined', { fs: 95, stretch: 0.05, fine: 0.022, cs: 2.2, wave: 0.01, rough: 0.16, tint: 0.05, env: 1.2, tache: 0.5, fleur: 0.04 }),
-  { arete: 0.0002, eclats: 0, eraflures: 0.3, poussiere: 0.1, crasse: 0.12, f: 9, fond: 0xd6d8d8, fondMetal: 0.6, fondRugosite: 0.35 });
-const NICKEL = patine(matiere('nickel', { color: 0xc9c2b2, metalness: 0.9, roughness: 0.2 }, 'chrome', { env: 1.9, rough: 0.12, tint: 0.04, fs: 40 }),
-  { arete: 0, eclats: 0, eraflures: 0.15, poussiere: 0.12, crasse: 0.55, f: 16, fond: 0xe0dccf, fondMetal: 0.9, fondRugosite: 0.25 });
-const CREUX = matiere('nickelCreux', { color: 0x6d675b, metalness: 0.9, roughness: 0.42 }, 'chrome', { env: 1 });
-const OMBRE = matiere('zincTerni', { color: 0x54585a, metalness: 0.4, roughness: 0.7 }, 'machined', { env: 0.6 }); // feuillure, dans l'ombre du joint
+// Zinc satiné, brossé finement dans le sens de la longueur ; nickel clair et poli des ferrures.
+const TOLE = matiere('toleZinc', { color: 0xdfe4e6, metalness: 0.42, roughness: 0.4 }, 'machined', { fs: 95, stretch: 0.05, fine: 0.018, cs: 2.2, wave: 0.0015, rough: 0.05, tint: 0.02, env: 1.3, tache: 0.4 });
+const NICKEL = patine(matiere('nickel', { color: 0xf0f1ee, metalness: 0.74, roughness: 0.27 }, 'chrome', { env: 2.9, rough: 0.06, tint: 0.01, fs: 40, tache: 0 }),
+  { arete: 0, eclats: 0, eraflures: 0.1, poussiere: 0.03, crasse: 0.07, f: 16, terre: 0x9a9a96 });
+const CREUX = matiere('nickelCreux', { color: 0x85837c, metalness: 0.9, roughness: 0.4 }, 'chrome', { env: 1.2 });
+const OMBRE = matiere('zincTerni', { color: 0x70767a, metalness: 0.45, roughness: 0.55 }, 'machined', { env: 0.9, tache: 0 }); // feuillure, derrière le joint
 
-/** Bout de tôle à bord plié, tourné vers ±x ; contour [z, y] dans le sens direct. */
+/**
+ * Flanc : tôle de 0,6 mm logée dans l'enveloppe, bord plié d'un rayon serré. La tranche de l'enveloppe, qui le dépasse
+ * d'un tiers de millimètre, dessine le mince liseré de la photo. Contour hors tout [z, y] dans le sens direct ; x : bout.
+ */
 function bout(c, s, x) {
-  const o = emboutie(mm(dense([...c, c[0]], 6).slice(0, -1)), 2 * M, 1.8 * M, TOLE);
-  return fus(pose(o, [s * (x - 2) * M, 0, 0], [0, s * PI / 2, 0]));
+  const o = emboutie(mm(retrait(dense([...c, c[0]], 6).slice(0, -1), EP * 0.9)), 1.2 * M, 0.9 * M, TOLE);
+  return fus(pose(o, [s * (x - 1.5) * M, 0, 0], [0, s * PI / 2, 0]));
+}
+/** Tôle pliée à bouts francs : la tranche de 0,6 mm reste nette, sans chanfrein qui creuserait une rainure au liseré. */
+function enveloppe(pts, lg) {
+  const sh = new THREE.Shape(bande(arrondi(mm(pts), 0, { ferme: false, n: 8 }), EP * M).map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(sh, { depth: lg * M, bevelEnabled: false });
+  g.translate(0, 0, (-lg * M) / 2);
+  const o = new THREE.Mesh(S.creaseNormals(g, 0.5), TOLE);
+  o.rotation.y = -PI / 2;
+  return fus(o);
 }
 const miroirZ = (c) => c.map(([z, y]) => [-z, y]).reverse();
 
 function caisson() {
-  const l = L - 2 * RENTRE, z = P / 2 - 0.7, h = JOINT - 0.35;
-  const U = pliee(mm([[z, h], [z, 0, 2.6], [-z, 0, 2.6], [-z, h]].map(([a, b, r]) => (r ? [a - Math.sign(a) * EP / 2, b + EP / 2, r] : [a - Math.sign(a) * EP / 2, b]))), EP * M, (l - 3.5) * M, TOLE);
+  const l = L - 2 * RENTRE, z = P / 2 - 0.7, h = JOINT - 0.2;
+  const U = enveloppe([[z - EP / 2, h], [z - EP / 2, EP / 2, 2.6], [-z + EP / 2, EP / 2, 2.6], [-z + EP / 2, h]], l);
   // Feuillure intérieure : bande qui monte de 3 mm dans le couvercle et ferme le joint.
-  const f = (s) => S.box((l - 4.4) * M, 12 * M, EP * M, OMBRE, { pos: [0, (JOINT - 3) * M, s * (z - 1) * M] });
-  const fb = (s) => S.box(EP * M, 12 * M, (P - 4) * M, OMBRE, { pos: [s * (l / 2 - 2.4) * M, (JOINT - 3) * M, 0] });
+  const f = (s) => S.box((l - 0.9) * M, 12 * M, EP * M, OMBRE, { pos: [0, (JOINT - 3) * M, s * (z - EP * 1.5 - 0.02) * M] });
+  const fb = (s) => S.box(EP * M, 12 * M, (2 * z - 1.9) * M, OMBRE, { pos: [s * (l / 2 - 0.75) * M, (JOINT - 3) * M, 0] });
   const c = arrondi([[-z, 0, 2.6], [z, 0, 2.6], [z, h], [-z, h]], 0, { n: 5 });
   return fus(U, f(1), f(-1), fb(1), fb(-1), bout(c, 1, l / 2), bout(miroirZ(c), -1, l / 2));
 }
 function couvercle() {
-  const z = P / 2, d = DESSUS / 2, y0 = JOINT + 0.25, e = EP / 2;
-  const A = pliee(mm([[z - e, y0], [z - e, EPAULE - 0.2, 2.8], [d - 0.2, H - e, 2.8], [-d + 0.2, H - e, 2.8], [-z + e, EPAULE - 0.2, 2.8], [-z + e, y0]]), EP * M, (L - 3.5) * M, TOLE);
+  const z = P / 2, d = DESSUS / 2, y0 = JOINT + 0.35, e = EP / 2;
+  const A = enveloppe([[z - e, y0], [z - e, EPAULE - 0.2, 2.8], [d - 0.2, H - e, 2.8], [-d + 0.2, H - e, 2.8], [-z + e, EPAULE - 0.2, 2.8], [-z + e, y0]], L);
   const c = arrondi([[-z, y0], [z, y0], [z, EPAULE, 2.8], [d, H, 2.8], [-d, H, 2.8], [-z, EPAULE, 2.8]], 0, { n: 5 });
   return fus(A, bout(c, 1, L / 2), bout(miroirZ(c), -1, L / 2));
 }

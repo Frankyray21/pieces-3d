@@ -29,20 +29,25 @@ const MARQUE = { x0: 128, x1: 180, y0: 14.5, y1: 27.5, r: 2.4 };
 // ------------------------------------------------------------------ matières
 const divers = new Map();
 const une = (nom, f) => { if (!divers.has(nom)) { const m = f(); m.name = nom; divers.set(nom, m); } return divers.get(nom); };
-const abs = () => matiere('nivn-abs', 'plastic', { color: 0x2a2c2f, roughness: 0.48 }, 'plastic', { env: 1.5, tint: 0.02, tache: 0.15 },
-  { arete: 0.0003, eclats: 0, eraflures: 0.4, poussiere: 0.03, crasse: 0, f: 16, fond: 0x5c5e61, fondMetal: 0, fondRugosite: 0.6, terre: 0x8d8674 });
-const absLisse = () => matiere('nivn-abs-lisse', 'plastic', { color: 0x17181a, roughness: 0.3 }, 'plastic', { env: 1.9 },
-  { arete: 0.0002, eclats: 0, eraflures: 0.25, poussiere: 0.12, crasse: 0, f: 20, fond: 0x4a4c50, fondMetal: 0 });
+const abs = () => matiere('nivn-abs', 'plastic', { color: 0x26282b, roughness: 0.5 }, 'plastic', { env: 1.4, tint: 0.01, tache: 0, fine: 0.07, fs: 60 },
+  { arete: 0.00018, eclats: 0, eraflures: 0.22, poussiere: 0, crasse: 0, f: 40, fond: 0x4b4d50, fondMetal: 0, fondRugosite: 0.6 });
+const absLisse = () => matiere('nivn-abs-lisse', 'plastic', { color: 0x17181a, roughness: 0.32 }, 'plastic', { env: 1.7, tint: 0.01, tache: 0 },
+  { arete: 0.00012, eclats: 0, eraflures: 0.12, poussiere: 0, crasse: 0, f: 40, fond: 0x3c3e42, fondMetal: 0 });
 const alu = () => matiere('nivn-alu', 'steel', { color: 0xe6e7e6, roughness: 0.42, metalness: 0.72 }, 'machined', null,
   { arete: 0.0001, eclats: 0, eraflures: 0.25, poussiere: 0.05, crasse: 0.35, f: 14, fond: 0xf0f0ee, fondMetal: 0.8 });
-const bleu = () => matiere('nivn-bleu', 'plastic', { color: 0x1764c4, roughness: 0.4 }, 'plastic', { env: 1.3 },
-  { arete: 0.0002, eclats: 0, eraflures: 0.3, poussiere: 0.2, crasse: 0.55, f: 20, fond: 0x5a92d6, fondMetal: 0, terre: 0xa79b80 });
+const bleu = () => matiere('nivn-bleu', 'plastic', { color: 0x2c6cae, roughness: 0.46 }, 'plastic', { env: 1.1, tint: 0.03, tache: 0 },
+  { arete: 0.0002, eclats: 0, eraflures: 0.3, poussiere: 0.3, crasse: 0.3, f: 30, fond: 0x7fa3c4, fondMetal: 0, terre: 0xa79b80 });
 const aimantNoir = () => une('nivn-aimant', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x2b2a29, roughness: 0.8 }), 'rubber'));
 const rouge = () => une('nivn-rouge', () => new THREE.MeshStandardMaterial({ color: 0xd9201c, emissive: 0x4a0604, emissiveIntensity: 0.5, roughness: 0.45 }));
 const trait = () => une('nivn-trait', () => new THREE.MeshStandardMaterial({ color: 0x0c0f0a, roughness: 0.5 }));
-const liquide = () => une('nivn-liquide', () => new THREE.MeshPhysicalMaterial({
-  color: 0x86b93a, emissive: 0x2a4a08, emissiveIntensity: 0.5, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.78, depthWrite: false }));
-const air = () => une('nivn-air', () => new THREE.MeshPhysicalMaterial({ color: 0xf4fbd8, emissive: 0xdcedaa, emissiveIntensity: 0.55, roughness: 0.08, clearcoat: 1 }));
+const liquide = () => une('nivn-liquide', () => new THREE.MeshPhysicalMaterial({ // vert sombre au milieu, plus jaune vers les bouts (P01)
+  color: 0xffffff, vertexColors: true, roughness: 0.1, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.76, depthWrite: false }));
+const air = () => une('nivn-air', () => new THREE.MeshPhysicalMaterial({ color: 0xf2fbdc, emissive: 0xd8ecb0, emissiveIntensity: 0.9, roughness: 0.06, clearcoat: 1 }));
+/** Bord de la bulle : la lumière y est renvoyée ailleurs, il paraît presque noir. */
+const bordBulle = () => une('nivn-bord-bulle', () => new THREE.MeshBasicMaterial({ color: 0x16301a, side: THREE.BackSide }));
+const grain = () => une('nivn-grain', () => new THREE.MeshStandardMaterial({ color: 0xa99a7c, roughness: 0.95, metalness: 0 }));
+const terre = () => une('nivn-terre', () => withFinish(new THREE.MeshStandardMaterial({ color: 0x9c8b68, roughness: 0.96, metalness: 0 }), 'cast', { fine: 0.3, fs: 90, tint: 0.25 }));
+const filet = () => une('nivn-filet', () => new THREE.MeshStandardMaterial({ color: 0x77766c, roughness: 0.6, metalness: 0.2 }));
 const glace = () => une('nivn-glace', () => new THREE.MeshPhysicalMaterial({
   color: 0xf2f6f6, roughness: 0.06, transparent: true, opacity: 0.12, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.04 }));
 const cercleClair = () => une('nivn-cercle', () => new THREE.MeshPhysicalMaterial({
@@ -118,31 +123,37 @@ function imageCadran(g, N) {
   texte('ANGLE', MOTS, A - 1.4, 1.55, { dehors: false });
   texte('PITCH', MOTS, A + 1.5, 1.55, { dehors: false });
 }
-/** Logo argenté usé : seules les lettres lues sur la photo (« Ta », « SLA ») ; la suite, illisible, reste en traces. */
+/**
+ * Logo argenté : cadre à coins coupés, « TaJima » en petit, « SLANT » en italique large (P01 : « TaJ », « SLA » ; P03 : le bas
+ * de la ligne finit par « ANT »). Les lettres lues sur P01 sont nettes ; la suite est plus usée, sans jamais devenir un motif.
+ */
 function imageMarque(g, l, h) {
-  const k = h / (MARQUE.y1 - MARQUE.y0);
+  const k = h / (MARQUE.y1 - MARQUE.y0), al = suite(97), arg = '#b4b6b3';
   g.clearRect(0, 0, l, h);
-  g.strokeStyle = g.fillStyle = '#a3a6a5';
-  g.lineWidth = 0.55 * k;
-  g.beginPath(); g.roundRect(0.4 * k, 0.4 * k, l - 0.8 * k, h - 0.8 * k, MARQUE.r * k); g.stroke();
-  g.font = `700 ${5 * k}px Arial, sans-serif`; g.textBaseline = 'middle';
-  g.fillText('Ta', 3 * k, h * 0.3);
-  g.font = `800 ${6 * k}px Arial, sans-serif`;
-  g.fillText('SLA', 3 * k, h * 0.7);
-  const al = suite(97);
-  // Suite des deux mots, usée jusqu'à n'être plus lisible : bas de lettres et frottis.
-  for (let i = 0; i < 26; i++) {
-    const haut = i % 2, x = (13 + haut * 4 + Math.floor(i / 2) * 2.4) * k, y = h * (haut ? 0.7 : 0.3), t = (haut ? 2.1 : 1.6) * k;
-    g.globalAlpha = 0.12 + al() * 0.3; g.lineWidth = (0.5 + al() * 0.5) * k;
-    g.beginPath(); g.moveTo(x, y + t); g.lineTo(x + (al() - 0.3) * k, y + t * (1 - 2 * al())); g.stroke();
-  }
+  g.strokeStyle = g.fillStyle = arg;
+  g.lineWidth = 0.85 * k; g.lineJoin = 'round'; g.globalAlpha = 0.62;
+  const m = 0.7 * k, c = 2 * k;
+  g.beginPath(); g.moveTo(m + c, m); g.lineTo(l - m - c, m); g.lineTo(l - m, m + c); g.lineTo(l - m, h - m - c); g.lineTo(l - m - c, h - m); g.lineTo(m + c, h - m); g.lineTo(m, h - m - c); g.lineTo(m, m + c); g.closePath(); g.stroke();
+  const mot = (t, x, y, haut, gras, inc, larg, espace) => {
+    g.font = `${gras} ${haut * 1.39 * k}px Arial, Helvetica, sans-serif`; g.textBaseline = 'alphabetic';
+    let X = x * k;
+    [...t].forEach((q, i) => { g.globalAlpha = i < 3 ? 0.96 : 0.72; g.save(); g.translate(X, y * k); g.transform(larg, 0, -inc * larg, 1, 0, 0); g.fillText(q, 0, 0); g.restore(); X += g.measureText(q).width * larg + espace * k; });
+  };
+  mot('TaJima', 7.6, 4.9, 2.7, 700, 0, 1.12, 0.12);
+  mot('SLANT', 3.6, 10.2, 4.2, 800, 0.28, 2.15, 0.6);
   g.globalAlpha = 1;
-  // Écailles : le vernis est parti par endroits.
+  // Usure : éraflures fines dans le sens du frottement et petites écailles, plus nombreuses vers le bout du cadre.
   g.globalCompositeOperation = 'destination-out';
-  for (let i = 0; i < 150; i++) { g.beginPath(); g.arc(al() * l, al() * h, (0.1 + al() * 0.35) * k, 0, 7); g.fill(); }
+  for (let i = 0; i < 70; i++) {
+    const x = l * (1 - al() ** 1.7), y = al() * h, t = (1 + 5 * al()) * k, a = -0.25 + (al() - 0.5) * 0.5;
+    g.globalAlpha = 0.35 + 0.6 * al(); g.lineWidth = (0.06 + 0.16 * al() ** 2) * k; g.strokeStyle = '#000';
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + t * Math.cos(a), y + t * Math.sin(a)); g.stroke();
+  }
+  for (let i = 0; i < 170; i++) { g.globalAlpha = 0.5 + 0.5 * al(); g.beginPath(); g.ellipse(l * (1 - al() ** 1.5), al() * h, (0.05 + al() ** 3 * 0.5) * k, (0.05 + al() ** 3 * 0.35) * k, al() * 3, 0, 7); g.fill(); }
+  g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 }
 const face = () => une('nivn-cadran', () => { const map = toile(2048, 2048, imageCadran); return new THREE.MeshStandardMaterial({ color: map ? 0xffffff : 0xecede6, map, roughness: 0.55 }); });
-const marque = () => une('nivn-marque', () => { const map = toile(832, 208, imageMarque); return new THREE.MeshStandardMaterial({ color: map ? 0xffffff : 0x9a9d9c, map, transparent: true, roughness: 0.4, metalness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); });
+const marque = () => une('nivn-marque', () => { const map = toile(1664, 416, imageMarque); return new THREE.MeshStandardMaterial({ color: map ? 0xffffff : 0x9a9d9c, map, transparent: true, roughness: 0.4, metalness: 0.15, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); });
 
 // ------------------------------------------------------------------ contours (mm)
 const arc = (cx, cy, r, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = (a0 + ((a1 - a0) * i) / n) * RAD; return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; });
@@ -214,19 +225,64 @@ function regle(t0, t1, axe, aimant, m) {
   return o;
 }
 
+/**
+ * Grains de poussière de roc collés (P01) : petits éclats posés, un maillage par pièce. Ils se tiennent là où rien ne les
+ * essuie : contre le cerclage, dans l'angle de la règle, autour de la molette, sur le chant du haut et le dessus des embouts.
+ */
+function poussiere(points) {
+  const pos = [], nor = [], al = suite(8117), base = new THREE.OctahedronGeometry(1).attributes.position, v = new THREE.Vector3(), n = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  for (const [x, y, z, r] of points) {
+    q.setFromEuler(e.set(al() * 6, al() * 6, al() * 6));
+    const k = [0.7 + 0.7 * al(), 0.6 + 0.5 * al(), 0.7 + 0.6 * al()];
+    for (let i = 0; i < base.count; i++) { v.fromBufferAttribute(base, i).multiply(n.set(...k)).applyQuaternion(q); pos.push((x + v.x * r) * MM, (y + v.y * r) * MM, (z + v.z * r) * MM); v.normalize(); nor.push(v.x, v.y, v.z); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
+  const m = new THREE.Mesh(g, grain());
+  m.userData.noEdges = true;
+  return m;
+}
+const GRAINS = (() => {
+  const al = suite(5531), taille = () => 0.07 + 0.2 * al() ** 3, face = [], fiole = [], c = CADRAN, r1 = CERCLE.r;
+  const gauss = () => (al() + al() + al() - 1.5) / 1.5;
+  const libre = (x, y) => { // face plane du boîtier, hors du cerclage, du trou de main et des bords
+    if (x < 2 || y < REGLE.ep + 1 || y > H - 2 || Math.hypot(x - c.x, y - c.y) < r1 + 0.2 || Math.hypot(x - MOLETTE.x, y - MOLETTE.y) < MOLETTE.d / 2 + 0.3) return false;
+    if (x > L - 2 || (x > 136 && y > 118 - 1.36 * Math.max(0, x - 139)) || (x > 150 && y > 97 - (x - 151) * 0.357)) return false;
+    const [cx, cy, rr] = TROU.rond;
+    return !(x > TROU.x0 - 1 && x < cx && y > TROU.y0 - 1 && y < cy + rr * Math.hypot(1, TROU.pente) - TROU.pente * (x - cx) + 1.5) && Math.hypot(x - cx, y - cy) > rr + 1;
+  };
+  const pose = (x, y) => { if (libre(x, y)) face.push([x, y, ZF + 0.03, taille()]); };
+  for (let i = 0; i < 420; i++) { const a = al() * 2 * Math.PI, d = r1 + 0.3 + 7 * al() ** 3; pose(c.x + d * Math.cos(a), c.y + d * Math.sin(a)); }
+  for (let i = 0; i < 420; i++) pose(9 + al() * (L - 14), REGLE.ep + 1 + 9 * al() ** 3);
+  for (let i = 0; i < 620; i++) pose(MOLETTE.x - 9 + 17 * gauss(), MOLETTE.y - 15 + 17 * gauss());
+  for (let i = 0; i < 260; i++) pose(al() * L, al() * H);
+  for (let i = 0; i < 240; i++) face.push([3 + al() * 130, H + 0.02, (al() - 0.5) * (T - 3), taille()]); // chant du haut
+  const f = FIOLE, x0 = f.vue / 2, x1 = TAMBOUR.rInt - 0.6;
+  for (let i = 0; i < 520; i++) { // dessus de la fiole et des embouts : tout ce qui regarde vers le haut
+    const x = (al() * 2 - 1) * x1, bout = Math.abs(x) > x0 + 0.3, r = bout ? f.embout.d / 2 : f.d / 2, a = Math.PI / 2 + gauss() * 1.35;
+    if (!bout && al() > 0.45) continue;
+    if (Math.abs(x) > x1 - 4 && al() < 0.6) continue;
+    fiole.push([x, r * Math.sin(a), r * Math.cos(a), taille() * 0.85]);
+  }
+  return { boitier: face, fiole };
+})();
+
 /** 1 : boîtier d'ABS, percé de part en part au tambour (P03 : on voit les tiges au travers) et au trou de main ; coins des règles. */
 function boitier(S) {
-  const e = REGLE.ep, g = S.group(), m = abs();
-  const contour = conges([[e, e], [L - 0.4, e], [L - 0.4, 70.5, 23], [151, 98.2, 7], [139, H, 5], [0.4, H, 6], [0.4, REGLE.bout[1] + 0.2], [e, REGLE.bout[1] + 0.2]]);
-  g.add(plein(contour, T, m, { b: 1.1, trous: [arc(CADRAN.x, CADRAN.y, TAMBOUR.rExt + 0.4, 0, 355, 71).reverse(), contourTrou().reverse()] }));
-  // Coins noirs au bout des règles, rainurés comme elles : du côté du cadran, les rainures tournent d'équerre.
-  g.add(regle(0.2, REGLE.base[0] - 0.05, 'x', false, m), regle(REGLE.base[1] + 0.05, L - 0.2, 'x', false, m));
-  const c = REGLE.rainures;
-  for (const s of [-1, 1]) for (const v of c) g.add(S.box(0.3 * MM, (e - v) * MM, 0.12 * MM, alu(), { pos: P(v, (e + v) / 2, s * (ZF + 0.02)) }));
+  const e = REGLE.ep, g = S.group(), m = abs(), j = 0.05, [a0, a1] = REGLE.base, [, b1] = REGLE.bout;
+  // D'une seule pièce avec les coins qui ferment les règles : le logement de chaque règle est creusé dans le contour.
+  const contour = conges([[0, 0, 1.2], [a0 - j, 0], [a0 - j, e], [a1 + j, e], [a1 + j, 0], [L, 0, 2.2], [L, 70.5, 23], [151, 98.2, 7], [139, H, 5], [0, H, 6], [0, b1 + 0.1], [e, b1 + 0.1], [e, a0 - j], [0, a0 - j]]);
+  g.add(plein(contour, T, m, { b: 0.8, trous: [arc(CADRAN.x, CADRAN.y, TAMBOUR.rExt + 0.4, 0, 355, 71).reverse(), contourTrou().reverse()] }));
+  // Coin du côté du cadran : les trois filets des règles s'y rejoignent d'équerre (P01), à fleur du plastique.
+  for (const s of [-1, 1]) for (const v of REGLE.rainures) {
+    const z = s * (ZF + 0.005);
+    g.add(S.box(0.26 * MM, (e - v) * MM, 0.05 * MM, filet(), { pos: P(v, (e + v) / 2, z) }), S.box((e - v) * MM, 0.26 * MM, 0.05 * MM, filet(), { pos: P((e + v) / 2, v, z) }));
+  }
   const q = MARQUE;
   const logo = aplat([[q.x0, q.y0], [q.x1, q.y0], [q.x1, q.y1], [q.x0, q.y1]], [], marque(), (x, y) => [(x - q.x0) / (q.x1 - q.x0), (y - q.y0) / (q.y1 - q.y0)]);
   logo.position.z = (ZF + 0.06) * MM;
-  g.add(logo);
+  g.add(logo, poussiere(GRAINS.boitier));
   return g;
 }
 const regleBase = (S) => S.group(regle(...REGLE.base, 'x', true, alu()));
@@ -277,7 +333,11 @@ function tambour(S) {
 /** 7 : fiole : tube vert, traits, embouts noirs à épaulement portés par la bague ; bulle déplacée par le panneau. */
 function fiole(S) {
   const f = FIOLE, r = f.d / 2, d = f.embout.d / 2, x0 = f.vue / 2, x1 = TAMBOUR.rInt + 0.2, g = S.group();
-  g.add(S.cyl(r * MM, (f.vue + 3) * MM, liquide(), { axis: 'x', seg: 48 }));
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(r * MM, r * MM, (f.vue + 3) * MM, 48, 24, true).rotateZ(Math.PI / 2), liquide());
+  const pt = tube.geometry.attributes.position, col = new Float32Array(pt.count * 3), milieu = new THREE.Color(0x2f7035), bout = new THREE.Color(0x7f9a1c), t = new THREE.Color();
+  for (let i = 0; i < pt.count; i++) t.copy(milieu).lerp(bout, Math.min(1, Math.max(0, (Math.abs(pt.getX(i)) / MM - 7) / 7)) * 0.75).toArray(col, i * 3);
+  tube.geometry.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.add(tube);
   for (const s of [-1, 1]) {
     for (const x of f.traits) g.add(S.torus(r * MM, 0.2 * MM, trait(), { axis: 'x', pos: P(s * x, 0, 0) }));
     // Embout : lèvre sur le verre, corps, fond un peu plus étroit vers la bague.
@@ -287,16 +347,20 @@ function fiole(S) {
   const b = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 18), air());
   b.scale.set((f.bulle.long / 2) * MM, (f.bulle.haut / 2) * MM, (f.bulle.large / 2) * MM);
   b.name = 'bulle';
-  g.add(b);
+  const bord = new THREE.Mesh(b.geometry, bordBulle());
+  bord.scale.setScalar(1.09);
+  b.add(bord);
+  g.add(b, poussiere(GRAINS.fiole));
   g.userData.bulle = b;
   placerBulle(b, bulle([0, 1, 0], 0));
   return g;
 }
-/** 8 : molette bleue : jupe crantée en biais, dessus bombé rayé, pastille du centre à fente (P01). */
+/** 8 : molette bleue : crans profonds à la jupe, à peine de biais, qui se ferment en traits fins sur le dessus bombé ; centre creux à
+ * fente, empli de poussière tassée (P01). */
 function molette(S) {
-  const r = MOLETTE.d / 2, h = MOLETTE.saillie, dents = 26, nt = dents * 10;
+  const r = MOLETTE.d / 2, h = MOLETTE.saillie, dents = 24, nt = dents * 10;
   // [rayon, z, profondeur du cran, décalage en biais (rad)]
-  const prof = [[r - 0.6, 0.2, 0.7, 0], [r, 0.9, 1.1, 0.01], [r, h - 3.4, 1.1, 0.07], [r - 0.5, h - 2.2, 1, 0.1], [r - 1.6, h - 1.2, 0.75, 0.14], [r - 3.4, h - 0.5, 0.35, 0.19], [r - 5.6, h - 0.25, 0.12, 0.25], [r - 6.2, h - 0.25, 0, 0.27], [r - 6.4, h - 0.9, 0, 0.27], [r - 6.9, h - 0.9, 0, 0.27], [r - 7.2, h - 0.35, 0, 0.27], [2, h - 0.1, 0, 0], [0.01, h - 0.1, 0, 0]];
+  const prof = [[r - 0.6, 0.2, 0.9, 0], [r, 0.9, 1.5, 0], [r, h - 3.4, 1.5, 0.02], [r - 0.4, h - 2.3, 1.35, 0.03], [r - 1.3, h - 1.4, 1, 0.045], [r - 3, h - 0.75, 0.5, 0.065], [r - 5, h - 0.35, 0.28, 0.085], [r - 7, h - 0.12, 0.2, 0.1], [r - 7.6, h - 0.15, 0, 0.105], [r - 8, h - 0.75, 0, 0.105], [r - 8.3, h - 1.1, 0, 0.105], [3, h - 1.25, 0, 0.105], [0.01, h - 1.3, 0, 0]];
   const pos = [], idx = [];
   for (const [rr, z, c, d] of prof) for (let j = 0; j <= nt; j++) {
     const a = (j / nt) * 2 * Math.PI, f = (((j % 10) + 0.5) / 10 - 0.5) * 2, creux = Math.abs(f) > 0.68 ? 1 : 0; // cran étroit entre deux dents bombées
@@ -310,7 +374,19 @@ function molette(S) {
   g.setIndex(idx);
   g = creaseNormals(g, 0.6);
   g.userData.edgeAngle = 80;
-  return S.group(new THREE.Mesh(g, bleu()), S.box(1.3 * MM, 8.6 * MM, 0.3 * MM, absLisse(), { pos: P(0, 0, h) }));
+  // Poussière tassée au centre : galette bosselée aux bords mangés, fendue par la fente noire.
+  const R0 = r - 7.9, nr = 9, na = 48, p2 = [], i2 = [], al = suite(733), ond = Array.from({ length: 6 }, () => al() * 6.28);
+  for (let i = 0; i <= nr; i++) for (let j = 0; j <= na; j++) {
+    const a = (j / na) * 2 * Math.PI, bosse = Math.sin(a * 3 + ond[0]) * Math.sin(i * 1.3 + ond[1]) + 0.6 * Math.sin(a * 7 + ond[2] + i) + 0.4 * Math.sin(a * 11 + i * 2.1 + ond[3]);
+    const d = (i / nr) * (R0 - 0.1 + 0.5 * Math.sin(a * 2 + ond[4]) + 0.35 * Math.sin(a * 5 + ond[5])), z = h - 0.62 + 0.13 * bosse - 0.75 * (i / nr) ** 5;
+    p2.push(d * Math.cos(a) * MM, d * Math.sin(a) * MM, z * MM);
+  }
+  for (let i = 0; i < nr; i++) for (let j = 0; j < na; j++) { const a = i * (na + 1) + j, c = a + na + 1; i2.push(a, c, a + 1, a + 1, c, c + 1); }
+  const t = new THREE.BufferGeometry();
+  t.setAttribute('position', new THREE.Float32BufferAttribute(p2, 3)); t.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((p2.length / 3) * 2), 2)); t.setIndex(i2); t.computeVertexNormals();
+  const galette = new THREE.Mesh(t, terre());
+  galette.userData.noEdges = true;
+  return S.group(new THREE.Mesh(g, bleu()), galette, S.box(1.5 * MM, 9.4 * MM, 1 * MM, absLisse(), { pos: P(0, 0, h - 0.78), r: 0.0002 }));
 }
 
 // ------------------------------------------------------------------ assemblage

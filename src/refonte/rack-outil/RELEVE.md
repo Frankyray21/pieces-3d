@@ -11,3 +11,8 @@ Source : plan d'assemblage 15083000 (P01, 1:4).
   client (couleur en blanc au plan).
 
 Masse calculée sur le maillage, sans les cordons (acier à 0,2836 lb/po³) : 11,10 lb pour 11,2 lb au cartouche.
+
+Ronde 2 : crochets en L relevés de nouveau (vue de face agrandie et isométrique) : bout relevé en demi-rond (rayon de 3/16 po),
+coin du bas au rayon de 3/8 po. Tuyau debout à 24 9/32 po, que le plan arrondit à 24 1/4 : c'est la seule place qui donne à la fois
+3 po jusqu'au tuyau couché et 1 11/16 po depuis le dernier crochet. Tenons : fente au bord franc, soudure bouchon à fleur. Usure
+supposée : acier frotté sur le dessus des crochets, où l'outil porte.
