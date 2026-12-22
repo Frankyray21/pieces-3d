@@ -60,6 +60,7 @@ function chassis() {
     g.add(pente(tz(conge([[0.06, 0.0], [0.27, 0.0], [0.27, -0.2, 0.05], [0.1, -0.2, 0.05], [0.06, -0.12]], 0.004), 0.01, 'red', { z, trous: [[0.17, -0.1, 0.0165]] })));
     for (const u of [0.075, 0.255]) g.add(pente(tx(s > 0 ? [[z, 0], [z, -0.085], [z - 0.07, 0]] : [[z, 0], [z + 0.07, 0], [z, -0.085]], 0.008, 'red', { x: u })));
   }
+  for (const s of [1, -1]) { const z = s > 0 ? 0.833 : -0.843; g.add(pente(soud([[0.063, 0.001, z], [0.267, 0.001, z]], 0.008)), pente(soud([[0.052, 0.027, s > 0 ? 0.4915 : -0.5015], [0.052, 0.027, s > 0 ? 0.598 : -0.608]], 0.007))); }
   // Barreaudage protecteur des fenêtres (tige pliée, F08)
   for (const x of [-0.66, 0.02, 0.33]) g.add(tuyau([[x, 0.76, -0.44], [x, 0.52, -0.44], [x, 0.52, -0.12], [x, 0.76, -0.12]], 0.008, 'red', { radial: 8 }), barre([x, 0.52, -0.28], [x, 0.76, -0.28], 0.008, 'red', 8));
   return g;
@@ -91,9 +92,10 @@ export const F08 = (api, { sansFixations = false } = {}) => {
   const piles = [[29, 0.0508, 0.0098, 0.1016, 0, 0.5], [28, 0.0608, 0.0128, 0.05, 0.0258, 0.62], [27, 0.0738, 0.003, 0.062, 0.02, 0.74], [26, 0.077, 0.0127, 0.0889, 0.0065, 0.86]];
   for (const [ref, n, ep, l, dec, haut] of piles) for (const k of [0, 1]) {
     const u = k ? GL.e + dec : -dec;
-    const o = ty(rr(l - 0.001, 1.676, 0.002, 1, 0, 0), ep, 'red', { trous: ref === 26 ? [] : nb.map((z) => [k ? 0.012 : -0.012, z, 0.008]) });
+    // chants en retrait l'un de l'autre et barre de dessus chanfreinée : deux barres nettes, percées d'une rangée de trous (F04)
+    const o = ty(rr(l - (ref === 27 ? 0.007 : ref === 28 ? 0.005 : ref === 29 ? 0.001 : 0), 1.676, 0.002, 1, 0, 0), ep, 'red', { bevel: ref === 26 ? 0.0012 : 0, trous: nb.map((z) => [k ? 0.012 : -0.012, z, ref === 26 ? 0.0135 : 0.008]) });
     const g = G(T(o, [u, n + ep / 2, -0.005], [PI / 2, 0, 0]));
-    if (ref === 26) g.add(vis(nb.map((z) => [u + (k ? 0.012 : -0.012), n + ep, z - 0.005]), 0.0159));
+    if (ref === 26) for (const z of nb) g.add(T(S.nut(0.0205, 0.007, 'darkSteel'), [u + (k ? 0.012 : -0.012), n + 0.0035, z - 0.005]));
     pt(ref, pente(g), [haut * 0.5 * (k ? 1.1 : 0.6), haut * 0.75, 0], { noLabel: k > 0 });
   }
   // 25 : support d'actionneur (bâti noir) : semelle glissante, deux flasques caissonnés, paliers fendus, oreilles des vérins
@@ -102,7 +104,9 @@ export const F08 = (api, { sansFixations = false } = {}) => {
   const sup = G(pente(ty(rr(0.545, 0.9, 0.006, 2, 0.271, z0), 0.0122, 'black', { y: 0.0672, trous: [[0.4, 0.25, 0.013], [0.4, -0.27, 0.013]] })));
   for (const s of [1, -1]) {
     const z = z0 + s * 0.355;
-    sup.add(tz(flasque, 0.012, 'black', { z: z + s * 0.031, trous: [[1.13, 0.957, 0.0165]] }), tz(flasque, 0.012, 'black', { z: z - s * 0.031, trous: [[1.13, 0.957, 0.0165]] }));
+    const tr = [[1.13, 0.957, 0.0235], [PIV[0], PIV[1], 0.052]];
+    sup.add(tz(flasque, 0.012, 'black', { z: z + s * 0.031, trous: tr, bevel: 0.0014 }), tz(flasque, 0.012, 'black', { z: z - s * 0.031, trous: tr }));
+    sup.add(soud([[0.69, 1.146], [1.06, 1.475]].map(([x, y]) => [x, y, z + s * 0.0245]), 0.008, 'black'), T(S.weldRing(0.0815, 0.007, 'black', { axis: 'z' }), [PIV[0], PIV[1], z + s * 0.038]));
     // champs du caisson
     for (const [a, b] of [[[0.66, 1.113], [1.075, 1.483]], [[1.297, 1.5], [1.3, 1.325]], [[1.298, 1.32], [1.2, 1.075]], [[1.197, 1.065], [1.115, 0.862]]]) {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]), an = Math.atan2(b[1] - a[1], b[0] - a[0]);
@@ -129,7 +133,7 @@ export const F08 = (api, { sansFixations = false } = {}) => {
     ...[1, -1].flatMap((h) => [...[-0.078, 0.062].map((z) => T(S.cyl(0.0605, 0.33, 'red', { seg: 32 }), [ax - 0.025, ay + h * 0.32, z])),
       bloc(ax - 0.105, ax + 0.055, ay + h * 0.475, ay + h * 0.558, -0.148, 0.132, 'red', 0.005),
       vis([[-0.09, -0.12], [0.04, -0.12], [-0.09, 0.105], [0.04, 0.105], [-0.09, -0.008], [0.04, -0.008]].map(([x, z]) => [ax + x, ay + h * 0.558, z]), 0.0159, { axis: h > 0 ? 'y' : '-y', m: 'darkSteel' })]),
-    T(S.cyl(0.049, 0.77, 'red', { axis: 'z', seg: 32 }), [ax, ay, z0]), ...[1, -1].map((s) => T(S.cyl(0.03, 0.006, 'steel', { axis: 'z', seg: 24 }), [ax, ay, z0 + s * 0.387])),
+    T(tourne([[0, -0.4075], [0.042, -0.4075], [0.0455, -0.404], [0.0455, 0.404], [0.042, 0.4075], [0, 0.4075]], 'red', 'z', undefined, 36), [ax, ay, z0]), ...[1, -1].map((s) => T(S.cyl(0.007, 0.0012, 'darkSteel', { axis: 'z', seg: 12 }), [ax, ay, z0 + s * 0.4079])),
     T(S.cyl(0.108, 0.02, 'red', { axis: 'x', seg: 48 }), [ax - 0.13, ay, z0]), T(S.cyl(0.118, 0.05, 'red', { axis: 'x', seg: 48 }), [ax + 0.095, ay, z0]),
     vis(arc(0, 0, 0.092, 0, 315, 7).map(([a, b]) => [ax - 0.14, ay + a, z0 + b]), 0.01, { axis: '-x', m: 'darkSteel' }),
     ...[1, -1].map((h) => T(S.nut(0.034, 0.02, 'zinc', { axis: '-x' }), [ax - 0.115, ay + h * 0.515, z0])),
@@ -177,8 +181,8 @@ export const F08 = (api, { sansFixations = false } = {}) => {
     ...Array.from({ length: 14 }, (_, i) => bloc(0.56, 0.672, 0.3 + i * 0.036, 0.304 + i * 0.036, -0.318, -0.142, 'black')),
     vis([[0.54, 0.82, -0.12], [0.54, 0.82, -0.345], [0.54, 0.26, -0.12], [0.54, 0.26, -0.345]], 0.0127, { axis: '-x' })), [0.2, 1.1, -0.1]);
   // 7 boyau d'air 2 po : du réservoir à la vanne arrière, et au refroidisseur
-  pt(7, G(boyauPts([[-0.848, 0.485, 0.049], [-0.98, 0.485, 0.05], [-1.14, 0.49, 0.06], [-1.36, 0.555, 0.17], [-1.56, 0.612, 0.25], [-1.75, 0.624, 0.266], [-1.985, 0.624, 0.266]], 0.0295, { m: M.tresse }),
-    boyauPts([[0.102, 0.485, 0.049], [0.2, 0.48, 0.048], [0.31, 0.44, -0.02], [0.4, 0.375, -0.12], [0.545, 0.335, -0.17]], 0.0295, { m: M.tresse })), [-0.1, 0.75, 0.0]);
+  pt(7, boyauPts([[-0.848, 0.485, 0.049], [-0.98, 0.485, 0.05], [-1.14, 0.49, 0.06], [-1.36, 0.555, 0.17], [-1.56, 0.612, 0.25], [-1.75, 0.624, 0.266], [-1.985, 0.624, 0.266]], 0.0295, { m: M.tresse }), [-0.1, 0.75, 0.0]);
+  pt(7, boyauPts([[0.102, 0.485, 0.049], [0.2, 0.48, 0.048], [0.31, 0.44, -0.02], [0.4, 0.375, -0.12], [0.545, 0.335, -0.17]], 0.0295, { m: M.tresse }), [0.1, 0.9, 0.0], { noLabel: true });
   // 6 bride en deux coquilles, 5 vanne haute pression 2 po
   pt(6, T(collier(0.031, 0.105, 0.04), [-2.0, 0.624, 0.266]), [-0.75, 0.55, 0]);
   pt(5, T(vanne(0.05), [-2.108, 0.624, 0.266], [0, PI, 0]), [-1.0, 0.55, 0]);

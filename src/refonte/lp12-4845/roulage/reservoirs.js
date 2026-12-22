@@ -14,6 +14,8 @@ function paroi(pts, y0, y1, t, mat, saufs = []) {
   }).filter(Boolean);
 }
 const cordon = (pts, y, e = 0.007) => soud([...pts, pts[0]].map(([x, z]) => [x, y, z]), e);
+/** Cordon debout dans l'angle de deux parois. */
+const debout = ([x, z], y0, y1, e = 0.007) => soud([[x, y0, z], [x, y1, z]], e);
 const oblong = (x0, x1, y0, y1, n = 10) => { const r = (y1 - y0) / 2, c = (y0 + y1) / 2, o = []; for (let i = 0; i <= n; i++) { const a = -PI / 2 + (PI * i) / n; o.push([x1 - r + r * Math.cos(a), c + r * Math.sin(a)]); } for (let i = 0; i <= n; i++) { const a = PI / 2 + (PI * i) / n; o.push([x0 + r + r * Math.cos(a), c + r * Math.sin(a)]); } return o; };
 const rect = (x0, x1, y0, y1, r) => conge([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], r, 4);
 /** Boulons, rondelles et écrous de fixation d'un réservoir : [x, y], tôles serrées entre zt (tête) et ze (écrou). */
@@ -54,7 +56,7 @@ function caisson() {
     P(T(S.ring(0.183, 0.155, 0.012, R, { axis: 'z', seg: 56 }), [0, 0, 0.004]), FAC.c, [0, FAC.a + PI / 2 - PI / 2 + PI / 2, 0]),
     // Patte à deux trous dans la lumière du haut (page 120).
     tz(rect(-0.135, -0.097, 0.688, 0.772, 0.004), 0.006, R, { z: 0.262, trous: [[-0.116, 0.757, 0.0085], [-0.116, 0.705, 0.0085]] }),
-    cordon(CORPS.slice(0, 7).concat([CORPS[7]]), 0.037), cordon(CORPS, YP - 0.013), soud([[-0.36, YP, 0.265], [0.385, YP, 0.265]], 0.008),
+    cordon(CORPS.slice(0, 7).concat([CORPS[7]]), 0.037), cordon(CORPS, YP - 0.013), ...[2, 3, 4, 5].map((i) => debout(CORPS[i], 0.04, YP - 0.016)), soud([[-0.36, YP, 0.265], [0.385, YP, 0.265]], 0.008),
   ];
   for (const q of Object.values(Q)) o.push(bossage(q, q === Q.aspiration ? 0.034 : [Q.R1, Q.R2].includes(q) ? 0.021 : [Q.r1, Q.r2, Q.r3].includes(q) ? 0.0095 : 0.0145, q === Q.aspiration ? 0.074 : 0.045, R));
   return fondre(...o);
@@ -100,7 +102,7 @@ function cuve() {
   const o = [
     tz(cadre, 0.014, R, { z: -0.187, trous }),
     ty(dessus, 0.011, R, { y: Y2 - 0.0055, trous: [[...oeil, 0.036], [-0.17, 0.052, 0.082]] }), ty(dessus, 0.01, R, { y: 0.008, trous: [[...oeil, 0.036]] }),
-    ...paroi(CORPS2, 0.013, Y2 - 0.011, 0.007, R), cordon(CORPS2, 0.015), cordon(CORPS2, Y2 - 0.013), gous(-0.33), gous(0.268),
+    ...paroi(CORPS2, 0.013, Y2 - 0.011, 0.007, R), cordon(CORPS2, 0.015), cordon(CORPS2, Y2 - 0.013), ...CORPS2.map((q) => debout(q, 0.018, Y2 - 0.016)), gous(-0.33), gous(0.268),
     soud([[-0.37, Y2, -0.179], [0.37, Y2, -0.179]], 0.007),
     T(S.ring(0.113, 0.083, 0.012, R, { seg: 48 }), [-0.17, Y2 + 0.006, 0.052]),
     // Collerette du trou d'homme, sous le joint.

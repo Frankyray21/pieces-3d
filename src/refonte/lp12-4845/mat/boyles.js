@@ -18,7 +18,7 @@ function tete(api, r, pose, { m, leger }) {
   // Coiffe et bague de centrage des tiges (NQ).
   p(r.coiffe, G(
     tour([[0.0625, 0.25], [0.0995, 0.25], [0.0995, 0.266], [0.1175, 0.266], [0.1175, 0.277], [0.1125, 0.282], [0.0625, 0.282], [0.0625, 0.25]], m),
-    tour([[0.0385, 0.262], [0.062, 0.262], [0.062, 0.276], [0.071, 0.2815], [0.071, 0.2875], [0.068, 0.29], [0.045, 0.29], [0.0385, 0.284], [0.0385, 0.262]], C.acier),
+    tour([[0.0385, 0.262], [0.062, 0.262], [0.062, 0.276], [0.071, 0.2815], [0.071, 0.2875], [0.068, 0.29], [0.045, 0.29], [0.0385, 0.284], [0.0385, 0.262]], N.poli),
   ), [0.42, 0, 0]);
   for (const [y, z] of cour(3, 0.0545, 30)) p(r.v15, boulon([0.29, y, z], 'x', PO12 * 0.8, 0.036, { rondelle: false }), [0.54, 0, 0]);
   for (const [y, z] of cour(3, 0.0945, 0)) p(r.v34, boulon([0.282, y, z], 'x', PO34, 0.038), [0.5, 0, 0]);
@@ -34,9 +34,11 @@ function tete(api, r, pose, { m, leger }) {
   for (const [y, z] of cour(18, 0.129, 0)) p(r.ressort, G(T(S.spring(0.0155, 0.0033, 0.127, 9, N.usine, { axis: 'x', perTurn: 12, radial: 5 }), [0.162, y, z])), [0.1, 0, 0]);
 }
 
+/** Collets du corps (dessin P022 : deux bourrelets de part et d'autre du fût), chanfreinés : ils prennent la lumière. */
 /** Corps percé de 18 logements de ressorts : couronne extrudée (fermée dans les vues d'ensemble). */
-const barillet = (x0, x1, m, leger) => leger ? bague(0.106, 0.1535, x0, x1, m)
-  : tx(arc(0, 0, 0.1535, 0, 350, 35), x1 - x0, m, { x: (x0 + x1) / 2, trous: [arc(0, 0, 0.1058, 0, 340, 17), ...cour(18, 0.129, 0).map(([y, z]) => [z, y, 0.0205])] });
+const collet = (x0, x1, m) => [x0, x1 - 0.017].map((a) => tour([[0.1505, a], [0.1532, a], [0.1548, a + 0.0016], [0.1548, a + 0.0154], [0.1532, a + 0.017], [0.1505, a + 0.017], [0.1505, a]], m));
+const barillet = (x0, x1, m, leger) => leger ? fondre(bague(0.106, 0.1515, x0, x1, m), ...collet(x0, x1, m))
+  : fondre(...collet(x0, x1, m), tx(arc(0, 0, 0.1515, 0, 350, 35), x1 - x0, m, { x: (x0 + x1) / 2, trous: [arc(0, 0, 0.1058, 0, 340, 17), ...cour(18, 0.129, 0).map(([y, z]) => [z, y, 0.0205])] }));
 
 export function P022(api, o = {}) { return allege(o.leger, () => P022x(api, o)); }
 function P022x(api, { rouge = false, leger = false } = {}) {
@@ -79,8 +81,8 @@ export const PRISE_MANDRIN = coudeMale(COUDE22.p, [0, 1, 0], [0, 0, 1], 0.0068, 
 export const PRISE_SERRE = coudeMale(COUDE19.p, [0, 1, 0], [0, 0, 1], 0.0068, 0.021).prise;
 
 export function P023(api, o = {}) { return allege(o.leger, () => P023x(api, o)); }
-function P023x(api, { leger = false, capuchon = true } = {}) {
-  const m = C.noir, K = leger ? { noLabel: true } : {};
+function P023x(api, { leger = false, capuchon = true, terni = false } = {}) {
+  const m = terni ? N.noirTerni : C.noir, K = leger ? { noLabel: true } : {};
   const pose = (o) => T(G(o), [0.101, 0, 0], [0, PI, 0]); pose.sens = -1;
   tete(api, { porte: '2', coiffe: '3', bol: '4', ent: '5', entB: '6', joint: '1', v15: '20', v34: '24', v225: '21', v65: '22', v8: '23', ressort: '11' }, pose, { m, leger });
   // Corps : barillet, fond, patte à deux bagues (côté pivot, +Z) et patte à deux encoches (côté boulons à œil, -Z), poignée.
@@ -95,7 +97,7 @@ function P023x(api, { leger = false, capuchon = true } = {}) {
   api.part('28', graisseur([-0.0725, 0.109, 0.109], [0, 1, 1]), [0, 0.08, 0.08], K);
   api.part('13', tour([[0.1125, 0.0262], [0.1525, 0.0262], [0.154, 0.028], [0.154, 0.1105], [0.1525, 0.112], [0.1275, 0.112], [0.1275, 0.052], [0.1125, 0.052], [0.1125, 0.0262]], m), [0.14, 0, 0], K);
   api.part('16', tour([[0.068, 0.112], [0.1525, 0.112], [0.154, 0.1135], [0.154, 0.126], [0.152, 0.128], [0.068, 0.128], [0.068, 0.112]], m), [0.34, 0, 0], K);
-  api.part('15', tour([[0.045, 0.128], [0.0655, 0.128], [0.066, 0.1335], [0.0635, 0.136], [0.047, 0.136], [0.0385, 0.12], [0.0385, 0.105], [0.045, 0.105], [0.045, 0.128]], C.acier), [0.46, 0, 0], K);
+  api.part('15', tour([[0.045, 0.128], [0.0655, 0.128], [0.066, 0.1335], [0.0635, 0.136], [0.047, 0.136], [0.0385, 0.12], [0.0385, 0.105], [0.045, 0.105], [0.045, 0.128]], N.poli), [0.46, 0, 0], K);
   for (const [y, z] of cour(9, 0.1425, 30)) {
     api.part('34', fendue([0.128, y, z], 'x', PO12), [0.4, 0, 0], K);
     api.part('26', boulon([0.128, y, z], 'x', PO12, 0.05, { m: 'blackOxide', tete: 'socket', e: 0.0028 }), [0.46, 0, 0], K);

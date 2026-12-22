@@ -183,6 +183,7 @@ const entre = (pts, pas) => { const c = new THREE.CatmullRomCurve3(pts.map((p) =
 // d'abord les boyaux gardés (déjà calculés), puis les autres, du plus gros au plus petit dans l'ordre de la liste
 const aFaire = [], gardes = [];
 for (const b of L) (b.points ? gardes : motif.test(b.id) || !TRAJETS[b.id] ? aFaire : gardes).push(b);
+aFaire.sort((a, b) => !!b.nappe - !!a.nappe);   // les faisceaux ordonnés d'abord : les autres les longent
 for (const b of gardes) { const e = bouts(b), pts = trace(b), p = ech(pts, Math.max(0.018, 1.7 * b.r)); poserOcc(p, b.r); cordes.push({ b, e, fixe: true, p: Float64Array.from(p.flat()), n: p.length }); }
 /** Ligne attachée le long de deux gros boyaux qui se suivent (b.suit) : décalage transporté sans torsion depuis leur jonction. */
 function lelong(b) {
@@ -191,6 +192,7 @@ function lelong(b) {
   const l1 = suivre([...t1.q].reverse(), t1.o).reverse(), l2 = suivre(t2.q, t2.o); return [...l1.slice(7), ...l2.slice(0, -8)];
 }
 for (const b of aFaire) {
+  if (b.nappe && !RAIDIR) { const p = b.nappe.map((v) => [...v]), e = bouts(b), q = echL([vers(e.a.p, e.a.d, 0), ...p, vers(e.b.p, e.b.d, 0)], Math.max(0.018, 1.7 * b.r)); poserOcc(q, b.r); cordes.push({ b, e, fixe: false, p: Float64Array.from(q.flat()), n: q.length, ok: true }); continue; }   // faisceau ordonné (nappes.js)
   if (RAIDIR && TRAJETS[b.id]) {
     const e = bouts(b), pas = Math.max(0.018, 1.7 * b.r); let p = entre(trace(b), pas), ok = true;
     for (let essai = 0; essai < 5; essai++) { // un tronçon qui coupe une tôle est repris par le calcul de chemin

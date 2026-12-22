@@ -42,7 +42,7 @@ export function unitePortative(o = {}) {
     T(S.box(0.022, 0.128, 0.11, 'castAlu', { r: 0.008 }), [-1.572, y - 0.004, z]), T(S.box(0.115, 0.13, 0.13, N, { r: 0.01 }), [-1.64, y - 0.02, z - 0.012]), S.boltSet([[-1.697, y + 0.03, z - 0.06], [-1.697, y + 0.03, z + 0.04], [-1.697, y - 0.07, z - 0.06], [-1.697, y - 0.07, z + 0.04]].map(([x, a, b]) => [x, a, b]), 0.008, 0.012, 'zinc', { axis: 'x' }),
     // Cartouche vissée, tête en haut.
     T(tour([[0, 0.241], [0.018, 0.2395], [0.034, 0.235], [0.043, 0.226], [0.046, 0.214], [0.0465, 0.012], [0.048, 0.01], [0.048, 0], [0, 0]], C.grisFonce, { seg: 40 }), [-1.64, y + 0.045, z - 0.012]),
-  ), R1.objet, R2.objet, P(plaquePompe(), [-1.41, y + 0.004, z - 0.0503], [0, PI, 0]));
+  ), R1.objet, R2.objet, P(plaquePompe(), [-1.5, y + 0.004, z - 0.0503], [0, PI, 0]));
   // Lance : tube droit coudé en haut, crépine au bas, poignée ; son boyau rejoint l'aspiration de la pompe.
   const pied = prise([L.x + 0.05, L.haut + 0.05, L.z], [1, 0, 0]);
   unite.add(fondre(tuyau([[L.x, L.bas, L.z], [L.x, L.haut + 0.05, L.z], [L.x + 0.052, L.haut + 0.05, L.z]], 0.0135, 'zinc', { rc: 0.03 }), T(S.ring(0.0155, 0.0125, 0.03, 'steel', { seg: 18 }), [L.x, L.bas + 0.02, L.z])));

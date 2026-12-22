@@ -49,6 +49,16 @@ export const M = {
   // Barres de guidage rectifiées, coulisses de polymère gris (dessin F16).
   get guide() { return matiere('acierGuide', { color: 0x9a9b9a, metalness: 0.85, roughness: 0.33 }, 'machined'); },
   get teflonB() { return matiere('teflonGris', { color: 0x8d8f8e, metalness: 0, roughness: 0.55 }, 'plastic'); },
+  // Teintes du dessin (F03, F04, F06, F08, F09), propres au modèle de type : posées par index.js, les fonctions communes gardent les leurs.
+  get jaune() { return matiere('jauneChenille', { color: 0xd3a50c, metalness: 0, roughness: 0.52, clearcoat: 0.35, clearcoatRoughness: 0.4 }, 'paint'); },
+  get noirBras() { return matiere('noirBras', { color: 0x3a3d42, metalness: 0, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.22 }, 'paintDark'); },
+  get noirCarter() { return matiere('noirCarter', { color: 0x2a2928, metalness: 0, roughness: 0.88, clearcoat: 0.02, clearcoatRoughness: 0.8 }, 'cast', { fine: 0.09, fs: 60, env: 0.8 }); },
+  get noirLaque() { return matiere('noirLaque', { color: 0x14161a, metalness: 0, roughness: 0.24, clearcoat: 1, clearcoatRoughness: 0.07 }, 'paintDark'); },
+  get fonteNoire() { return matiere('fonteNoire', { color: 0x37332f, metalness: 0.25, roughness: 0.74 }, 'cast'); },
+  get noirSupport() { return matiere('noirSupport', { color: 0x2d2f32, metalness: 0, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.35 }, 'paintDark'); },
+  get tolePercee() { return matiere('tolePercee', { color: 0xa4a8ab, metalness: 0.55, roughness: 0.52 }, 'galva'); },
+  // Panneaux du panier de la machine de type : gris clair peint (dessins F03 et F04).
+  get grisPanier() { return matiere('grisPanier', { color: 0xc3c6c8, metalness: 0, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.4 }, 'paint'); },
   get nylon() { return matiere('nylonGris', { color: 0x4a4d50, metalness: 0, roughness: 0.55 }, 'plastic'); },
 };
 

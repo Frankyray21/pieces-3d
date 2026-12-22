@@ -56,7 +56,7 @@ export function mur(a, b, ya, yb, yh, t = 0.005, m = C.rouge) {
  * Métal déployé dans le plan (u, y), centré : losanges de pas pu × pv, brin e × f. Chaque rangée est un brin en zigzag
  * qui touche ses voisins aux nœuds ; légère torsion du brin hors du plan.
  */
-export function deploye(w, h, { pu = 0.061, pv = 0.047, e = 0.0045, f = 0.005, m = C.noir } = {}) {
+export function deploye(w, h, { pu = 0.07, pv = 0.054, e = 0.0045, f = 0.005, m = C.noir } = {}) {
   const g = memo(`dep${w}/${h}/${pu}/${pv}`, () => {
     const nu = Math.round((w / pu) * 2), nv = Math.round((h / pv) * 2), du = w / nu, dv = h / nv, pos = [], idx = [];
     for (let j = 0; j < nv; j++) {

@@ -3,7 +3,7 @@
 import { S, THREE, M, G, T, P, PI, rad, V, fondre, geoDe, repete, rr, arc, conge, tz, tx, ty, bloc, hss, pliage, vis, visDir, tourne, soud, tuyau, boyauPts, versAxe, barre, m4 } from './outils.js';
 
 const cyl = (x, y0, y1, z, r, m = 'red', seg = 32) => T(S.cyl(r, y1 - y0, m, { seg }), [x, (y0 + y1) / 2, z]);
-const miroir = (o) => T(G(o), null, null, [1, 1, -1]);
+export const miroir = (o) => T(G(o), null, null, [1, 1, -1]);
 /** Boulon seul (tête vers la direction donnée), rondelle, écrou : géométries partagées des pièces répétées. */
 const gBoulon = (d, L, carre) => geoDe(S.bolt(d, L, 'zinc', { washer: false, head: carre ? 'square' : 'hex' }));
 const gRondelle = (d, ep = d * 0.16, k = 1.05) => geoDe(T(S.ring(d * k, d * 0.53, ep, 'zinc', { seg: 20 }), [0, ep / 2, 0]));
@@ -14,18 +14,20 @@ const PIV = { x: 0.1, z: 0.347 };                         // axe d'articulation 
 const YL = [[0, 0.045], [0.108, 0.152], [0.207, 0.25], [0.306, 0.348]];  // charnons du mât
 const YT = [[0.048, 0.105], [0.155, 0.204], [0.253, 0.303]];             // charnons de la table
 
-function corps() {
-  const m = 'red', g = G(), L = 3.14, yb = 0.0;
+/** tete : tête en tôle pliée à coins coupés, bordée de boulons (unité 2500, photos) ; sinon la tête du dessin F15. */
+function corps(tete = false) {
+  const m = 'red', g = G(), L = 3.14, yb = 0.0, LA = tete ? L - 0.14 : L;
   for (const s of [1, -1]) {
     // profilé en I : âme percée, ailes avant et arrière tournées vers l'extérieur
-    const ame = tz(conge([[-0.198, yb], [0.045, yb], [0.045, L], [-0.198, L]]).reverse(), 0.0127, m, { z: s * 0.236, trous: [rr(0.09, 0.15, 0.02, 4, -0.115, 0.23).reverse(), ...[0.62, 1.0, 1.4, 1.8, 2.2, 2.6].map((y) => [0.018, y, 0.0085]), ...[1.05, 1.1].flatMap((y) => [[-0.1, y, 0.007], [-0.06, y, 0.007]])] });
-    g.add(ame, bloc(-0.21, -0.197, yb, L, s * 0.23, s * 0.312, m, 0.003), bloc(0.036, 0.05, yb, L, s * 0.23, s * 0.312, m, 0.003));
+    const ame = tz(conge([[-0.198, yb], [0.045, yb], [0.045, L], ...(tete ? [[-0.13, L], [-0.198, LA]] : [[-0.198, L]])]).reverse(), 0.0127, m, { z: s * 0.236, trous: [rr(0.09, 0.15, 0.02, 4, -0.115, 0.23).reverse(), ...[0.62, 1.0, 1.4, 1.8, 2.2, 2.6].map((y) => [0.018, y, 0.0085]), ...[1.05, 1.1].flatMap((y) => [[-0.1, y, 0.007], [-0.06, y, 0.007]])] });
+    g.add(ame, bloc(-0.21, -0.197, yb, LA, s * 0.23, s * 0.312, m, 0.003), bloc(0.036, 0.05, yb, L, s * 0.23, s * 0.312, m, 0.003));
     g.add(T(visDir([0.62, 1.0, 1.4, 1.8, 2.2, 2.6, 2.98].map((y) => [0.0355, y, s * 0.285]), [-1, 0, 0], 0.0127)));
     // platines percées du flanc
     g.add(bloc(-0.13, -0.02, 0.6, 0.78, s * 0.243, s * 0.251, m, 0.002), bloc(-0.12, -0.04, 1.86, 2.02, s * 0.243, s * 0.25, m, 0.002));
     // goussets et bloc de tête, oreilles de levage inclinées
-    g.add(tx([[s * 0.232, 3.09], [s * 0.15, 3.09], [s * 0.232, 2.87]].map(([z, y]) => [z, y]), 0.016, m, { x: 0.03 }), tx([[s * 0.232, 3.09], [s * 0.15, 3.09], [s * 0.232, 2.87]], 0.016, m, { x: -0.18 }));
-    g.add(P(T(G(T(tz(conge([[-0.045, 0], [0.045, 0], [0.045, -0.13, 0.04], [-0.045, -0.13, 0.04]]).reverse(), 0.02, m, { trous: [[0, -0.095, 0.018]] }))), null, [s * -0.78, 0, 0]), [-0.145, 3.13, s * 0.318]));
+    if (tete) g.add(tx([[s * 0.232, 3.095], [s * 0.075, 3.095], [s * 0.1, 3.0], [s * 0.2, 2.8], [s * 0.232, 2.76]], 0.014, m, { x: 0.022 }), tz([[-0.2, LA - 0.006], [-0.132, L + 0.0], [-0.141, L + 0.005], [-0.212, LA]], 0.084, m, { z: s * 0.271 }), vis([[0.0295, 3.06, s * 0.2], [0.0295, 2.95, s * 0.2], [0.0295, 2.85, s * 0.215], [0.0295, 3.06, s * 0.11]], 0.0127, { axis: 'x' }), vis([1.72, 2.1, 2.48, 2.66, 2.84, 3.02].map((y) => [-0.012, y, s * 0.2297]), 0.0127, { axis: s > 0 ? '-z' : 'z', rondelle: false }), vis([1.72, 2.1, 2.48, 2.72, 2.92].map((y) => [-0.165, y, s * 0.2297]), 0.0127, { axis: s > 0 ? '-z' : 'z', rondelle: false }));
+    else g.add(tx([[s * 0.232, 3.09], [s * 0.15, 3.09], [s * 0.232, 2.87]].map(([z, y]) => [z, y]), 0.016, m, { x: 0.03 }), tx([[s * 0.232, 3.09], [s * 0.15, 3.09], [s * 0.232, 2.87]], 0.016, m, { x: -0.18 }));
+    g.add(P(T(G(T(tz(conge([[-0.045, 0], [0.045, 0], [0.045, -0.13, 0.04], [-0.045, -0.13, 0.04]]).reverse(), 0.02, m, { trous: [[0, -0.095, 0.018]] }))), null, [s * -0.78, 0, 0]), [tete ? -0.08 : -0.145, 3.13, s * 0.318]));
     // caissons arrière du pied, bouts biseautés
     g.add(tz([[-0.21, 0.24], [-0.318, 0.31], [-0.318, 0.6], [-0.21, 0.66]], 0.0064, m, { z: s * 0.23 }), tz([[-0.21, 0.24], [-0.318, 0.31], [-0.318, 0.6], [-0.21, 0.66]], 0.0064, m, { z: s * 0.297 }), bloc(-0.32, -0.313, 0.31, 0.6, s * 0.227, s * 0.3, m, 0.002));
     for (const y of [0.66, 1.0, 1.4, 1.8, 2.2, 2.6, 3.0]) g.add(soud([[-0.196, y - 0.03, s * 0.244], [-0.196, y + 0.03, s * 0.244]], 0.006));
@@ -37,7 +39,11 @@ function corps() {
   // traverses : profilés en U, plus large au pied
   for (const [y0, y1] of [[0.49, 0.88], [1.5, 1.64], [2.26, 2.4]]) g.add(tz(pliage([[-0.075, y0 + 0.005], [-0.17, y0 + 0.005], [-0.17, y1 - 0.005], [-0.075, y1 - 0.005]], 0.01, 0.012), 0.46, m), ...[1, -1].map((s) => soud([[-0.164, y0 + 0.02, s * 0.229], [-0.164, y1 - 0.02, s * 0.229]], 0.007)));
   // tête : plaque, chape du vérin d'avance
-  g.add(bloc(-0.2, 0.045, 3.1, 3.14, -0.232, 0.232, m, 0.003));
+  g.add(bloc(tete ? -0.135 : -0.2, 0.045, 3.1, 3.14, -0.232, 0.232, m, 0.003));
+  if (tete) {   // bandeau arrière à goussets, pan coupé, retour plié sous le bandeau
+    g.add(tx([[-0.312, LA], [-0.312, 2.6], [-0.243, 2.6], [-0.225, 2.7], [-0.13, 2.87], [0.13, 2.87], [0.225, 2.7], [0.243, 2.6], [0.312, 2.6], [0.312, LA]].reverse(), 0.01, m, { x: -0.215 }), tz([[-0.2, LA - 0.006], [-0.132, L], [-0.141, L + 0.005], [-0.212, LA]], 0.46, m), bloc(-0.21, -0.15, 2.865, 2.875, -0.13, 0.13, m, 0.002));
+    g.add(vis([...[-0.27, -0.16, -0.055, 0.055, 0.16, 0.27].map((z) => [-0.2205, 2.965, z]), ...[1, -1].flatMap((k) => [[-0.2205, 2.8, k * 0.27], [-0.2205, 2.65, k * 0.28]])], 0.0127, { axis: '-x' }));
+  }
   for (const s of [1, -1]) g.add(tx(conge([[-0.05 + s * 0.055, 3.1], [0.05 + s * 0.055, 3.1], [0.05 + s * 0.055, 3.0, 0.02], [-0.05 + s * 0.055, 3.0, 0.02]].map(([z, y, r]) => [z * 0.7, y, r])), 0.02, m, { x: -0.09 }));
   // pied : plaque de base, plaque avant sous les tables, cloison, tôle d'appui du vérin d'avance
   const bas = conge([[-0.205, -0.24, 0.01], [-0.205, 0.24, 0.01], [0.02, 0.315], [0.1, 0.235], [0.1, -0.235], [0.02, -0.315]], 0);
@@ -113,9 +119,9 @@ const bague = (R, r, L) => geoDe(S.ring(R, r, L, 'brass', { seg: 22 }));
 const fourrure = (R) => ty([...arc(0, 0, R, 0, 180, 16).map(([u, v]) => [u, v]), [-0.0885, 0], [-0.0885, 0.1], [0.0885, 0.1], [0.0885, 0]], 0.108, 'grey', { bevel: 0.002 });
 const retenue = (R) => G(ty([[0.155, -0.02], [0.155, 0.16], [0.095, 0.16], [0.075, 0.2], [-0.075, 0.2], [-0.095, 0.16], [-0.155, 0.16], [-0.155, -0.02], [-R - 0.012, -0.02], [-R, 0.0], ...arc(0, 0.03, R, 180, 0, 16), [R, 0.0], [R + 0.012, -0.02]], 0.025, 'grey', { bevel: 0.0015 }), ...[1, -1].flatMap((s) => [1, -1].map((k) => T(tx(conge([[-0.014, 0], [0.016, 0], [0.014, 0.05, 0.012], [-0.012, 0.05, 0.012]]), 0.008, 'grey', { trous: [[0, 0.036, 0.0066]] }), [s * 0.118 + k * 0.02, 0.01, 0.045]))));
 
-export const F15 = (api, { sub = false } = {}) => {
+export const F15 = (api, { sub = false, tete = false } = {}) => {
   const pt = (ref, o, e, opt) => api.part(ref, fondre(o), e, opt);
-  pt('M', corps(), [0, 0, 0], { labelAt: [0.05, 2.0, -0.28] });
+  pt('M', corps(tete), [0, 0, 0], { labelAt: [0.05, 2.0, -0.28] });
   // barres de guidage en V, couvercles
   for (const s of [1, -1]) pt(24, guide(s), [0.35, 0, s * 0.12], { noLabel: s < 0 });
   const couvercle = (s) => G(ty(rr(0.2, 0.42, 0.006, 2, -0.03, 0), 0.006, 'red', { y: s * 0.067 }), ...[[-0.13, 0.07, 0.207, 0.213], [-0.13, 0.07, -0.213, -0.207]].map(([a, b, c, d]) => bloc(a, b, 0, s * 0.068, c, d, 'red')), ...[-0.128, 0.068].map((x) => bloc(x - 0.003, x + 0.003, 0, s * 0.068, -0.21, 0.21, 'red')), ...[1, -1].map((k) => bloc(-0.13, 0.07, 0, s * 0.006, k * 0.21, k * 0.272, 'red', 0.002)), vis([1, -1].flatMap((k) => [[-0.1, s * 0.006, k * 0.245], [0.04, s * 0.006, k * 0.245]]), 0.0127, { axis: s > 0 ? 'y' : '-y' }));
@@ -277,9 +283,9 @@ export const F17 = (api, { leger = false } = {}) => {
 
 // ============================================================ F14 : mât et tables assemblés
 /** monte : course du vérin d'extension (le mât coulisse dans la table F17, fixée à l'actionneur). */
-export const F14 = (api, { monte = 0 } = {}) => {
+export const F14 = (api, { monte = 0, tete = false } = {}) => {
   const h = (o) => T(G(o), [0, monte, 0]), pt = (ref, o, e, opt) => api.part(ref, h(fondre(o)), e, opt);
-  api.part(4, h(api.sub('F15', { sub: true })), [0, 0, 0], { labelAt: [0, 2.6, -0.3] });
+  api.part(4, h(api.sub('F15', { sub: true, tete })), [0, 0, 0], { labelAt: [0, 2.6, -0.3] });
   api.part('F16', h(api.sub('F16', { leger: true })), [0.55, 0, 0], { labelAt: [0.15, 2.05, -0.3] });
   api.part(1, h(api.sub('F18', { leger: true })), [1.0, 0, 0], { labelAt: [0.7, 1.65, 0] });
   api.part(5, api.sub('F17', { leger: true }), [-0.5, 0, 0], { labelAt: [-0.24, 1.25, -0.35] });
