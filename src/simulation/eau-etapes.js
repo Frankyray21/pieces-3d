@@ -82,7 +82,10 @@ export function creerGoutte(vue) {
       // boîte : sous le dessin, vers le milieu (toujours à peu près au même endroit : on sait où lire) ; elle glisse d'une étape à l'autre, sans toucher les cartes posées en bas
       const ax = borne(a.x, 0.36 * l, 0.64 * l), bas = (b) => Math.min(h - haut - 8, Math.max(o.bords.bas(b), o.bords.bas(b + w)) + 15); // (de très près : l'étiquette reste dans la vue)
       let bx = borne(ax - 0.35 * w, 8, l - w - 8), by = bas(bx);
-      for (const z of o.zones) if (z.y0 > h * 0.5 && bx < z.x1 + 6 && bx + w > z.x0 - 6 && by < z.y1 + 6 && by + haut > z.y0 - 6) { bx = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; by = bas(bx); }
+      for (const z of o.zones) if (z.y0 > h * 0.5 && bx < z.x1 + 6 && bx + w > z.x0 - 6 && by < z.y1 + 6 && by + haut > z.y0 - 6) {
+        const dessus = z.y0 - 6 - haut; // (petite fenêtre : juste au-dessus de la légende si le dessin le permet, sinon à côté)
+        if (dessus > bas(bx) - 13) by = dessus; else { bx = z.x0 > l / 2 ? z.x0 - w - 8 : z.x1 + 8; by = bas(bx); }
+      }
       const k = vu && o.dt > 0 ? 1 - Math.exp(-o.dt * 11) : 1;
       x += (bx - x) * k; y += (by - y) * k;
       montrer(true);
