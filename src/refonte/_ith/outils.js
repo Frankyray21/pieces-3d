@@ -465,7 +465,8 @@ function aretes(g) {
     }
   }
 }
-// Retouches du shader commun pour un outil neuf de quelques centimètres :
+// Retouches du shader commun pour un outil neuf de quelques centimètres : [ligne de viewer/usure-shader.js ou de
+// materials.js, ce qui la remplace] ; scripts/check-usure-ith.mjs échoue si l'une d'elles n'y est plus.
 const RETOUCHES = [
   // ni rouille ni coulées ;
   ['float tache = ', 'float tache = 0.0 * '], ['float coulee = ', 'float coulee = 0.0 * '],
@@ -475,14 +476,20 @@ const RETOUCHES = [
   float usCreux = smoothstep( 0.25, 0.8, - dot( normalize( sN.yz + 1e-5 ), normalize( sP.yz + 1e-5 ) ) ) * ( 1.0 - smoothstep( 0.6, 0.9, abs( sN.x ) ) );
   diffuseColor.rgb *= 1.0 - 0.72 * usCreux; usRug = mix( usRug, 0.7, usCreux );`],
   // poli d'arête : quelques touches de largeur inégale (0,1 à 0,4 mm), jamais un trait continu ;
-  ['float poli = ( 1.0 - smoothstep( 0.0, 0.006 + 0.012 * nM, dBord ) ) * usFace * usV;', `float usTou = usB( sP, sW, 37.0, 0.21 ) * 0.6 + usB( sP, sW, 121.0, 0.67 ) * 0.4;
+  [`float poli = ( 1.0 - smoothstep( 0.0, mix( 0.006 + 0.012 * nM, 0.001 + 0.003 * nC, uPhoto ), dBord ) ) * usFace * usV
+    * mix( 1.0, 0.25 + 0.75 * smoothstep( 0.36, 0.58, nC * 0.6 + nM * 0.4 ), uPhoto * ( 1.0 - uUsure.z ) );`, `float usTou = usB( sP, sW, 37.0, 0.21 ) * 0.6 + usB( sP, sW, 121.0, 0.67 ) * 0.4;
   float poli = smoothstep( 0.5, 0.72, usTou ) * ( 1.0 - smoothstep( 0.0, 0.0015 + 0.006 * usTou, dBord ) ) * usFace * usV;`],
-  ['vec3( 0.55, 0.54, 0.52 ), poli * 0.8 );', 'min( diffuseColor.rgb * 2.4 + 0.03, vec3( 0.5 ) ), poli * 0.6 );'],
-  ['usRug = mix( usRug, 0.2, poli );', 'usRug = mix( usRug, 0.26, poli * 0.6 );'],
+  ['mix( vec3( 0.55, 0.54, 0.52 ), vec3( 0.4, 0.39, 0.37 ), uPhoto ), poli * 0.8 );', 'min( diffuseColor.rgb * 2.4 + 0.03, vec3( 0.5 ) ), poli * 0.6 );'],
+  ['usRug = mix( usRug, mix( 0.2, 0.32, uPhoto ), poli );', 'usRug = mix( usRug, 0.26, poli * 0.6 );'],
   // faces de bout (normale selon X) : stries d'outil concentriques autour de l'axe de la pièce.
   ['vec2 uFX = sP.zy * sF,', 'float sRay = length( sP.yz ); vec2 sRad = sP.zy / max( sRay, 1e-5 );\nvec2 uFX = vec2( sRay * sF.x * 1.3, sP.y * sF.y * 0.25 ),'],
   ['float sBlot = ', 'fX.rg = 0.5 + ( fX.r - 0.5 ) * sRad;\nfloat sBlot = '],
 ];
+/** Programme d'un outil : celui des machines, retouché ; absente(ligne) : ligne que le programme commun n'a plus. */
+export function retoucher(f, absente) {
+  for (const [a, b] of RETOUCHES) { if (!f.includes(a)) absente(a); f = f.replace(a, b); }
+  return f;
+}
 const usees = new Map();
 /** Matière d'une pièce : acier usé et un peu gras, de teinte et de lustre légèrement différents d'une pièce à l'autre. */
 function patine(m, graine) {
@@ -496,11 +503,9 @@ function patine(m, graine) {
     const avant = v.onBeforeCompile, cle = v.customProgramCacheKey();
     v.onBeforeCompile = (sh) => {
       avant(sh);
-      let f = sh.fragmentShader;
-      for (const [a, b] of RETOUCHES) { if (!f.includes(a)) console.warn('usure ITH : ligne introuvable', a); f = f.replace(a, b); }
-      sh.fragmentShader = f;
+      sh.fragmentShader = retoucher(sh.fragmentShader, (a) => console.warn('usure ITH : ligne introuvable', a));
     };
-    v.customProgramCacheKey = () => `${cle}-ith3`;
+    v.customProgramCacheKey = () => `${cle}-ith4`;
     v.userData.usee = true;
     usees.set(c, v);
   }
