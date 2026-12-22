@@ -5,35 +5,30 @@
 // la carotte est entière jusqu'au fond du trou.
 //
 // creerCassure(ctx) rend { carotte, souche, matsCarotte, dessiner(tex), maj(etat, TI), liberer() } :
-//  - carotte : groupe posé par coupe.js sous le groupe du tube plein (TI.g), qui monte avec lui : bout cassé de la
-//    carotte (bande forée du bord et surface de la cassure) et, en haut de la carotte, la cassure de la passe
-//    précédente ;
+//  - carotte : groupe posé par coupe.js sous le groupe du tube plein (TI.g), qui monte avec lui : bout cassé du bas de la
+//    carotte (bande forée du bord et surface de la cassure). Le haut, usé et arrondi, est dans la forme de la carotte ;
 //  - souche : groupe des pièces fixes dans le roc (dessus cassé, flanc foré, face coupée), posé par coupe.js dans le
-//    groupe de la souche (caché en vue « Pièces ») ; il porte aussi la « racine » : la moitié avant de la colonne sous
-//    la cassure, montrée tant que la carotte n'est pas cassée (la carotte est dessinée entière, pas la souche) ;
+//    groupe de la souche (caché en vue « Pièces ») ; il porte aussi la « racine », la moitié avant de la colonne sous la
+//    cassure : toujours là en vue « Transparence » (la souche est entière) ; en coupe, tant que la carotte n'est pas cassée ;
 //  - matsCarotte : matières soulignées d'un trait orange avec la carotte (MATS_MOB.carotte de coupe.js) : seulement la
 //    bande forée du bord (lisse) ; la surface rêche de la cassure n'y est pas (trait orange calculé sur la normale
 //    géométrique : une maille rugueuse s'allumerait par plaques), elle copie seulement l'émissif de la carotte ;
-//  - dessiner(tex) : textures du roc (coupe-roc.js), une seule fois, à la première ouverture (après carotte.dessiner) ;
-//  - maj(etat, TI) : à chaque image (accroche A11) : raccourcit le flanc de la carotte de A_CASSURE (en bas) et pose la
-//    cassure à son bout ; règle la racine. Ne lit que etat.casse, etat.levee, etat.e et etat.lgCarotte (la loi de la
-//    prise peut changer : cassure brusque ou progressive).
+//  - dessiner(tex) : textures du roc (coupe-roc.js) et reflets, une seule fois, à la première ouverture ;
+//  - maj(etat, TI) : à chaque image (accroche A11) : raccourcit la carotte de A_CASSURE (en bas), pose la cassure à son
+//    bout et donne à chaque pièce sa place dans le roc (même motif de part et d'autre du jour).
 //
-// Repère : axe du trou le long de X, fond du trou en x = 0, collet vers −X ; y et z : rayons grossis (× AGRANDI), x en
-// vraie longueur (le relief de la cassure est une longueur le long du trou : il n'est pas grossi).
+// Repère : axe du trou le long de X, fond du trou en x = 0, collet vers −X ; tout est agrandi AGRANDI fois.
 import * as THREE from 'three';
 import { TUILE } from './coupe-roc.js';
 
 // Cassure de la carotte : place moyenne le long du trou (bas de la carotte pendant le forage, m ; 3 cm au-dessus du fond
 // pour que la souche garde au moins 1 cm partout) et retrait du flanc au-dessus d'elle (m ; plus que le creux le plus
 // haut de la surface). Valeurs non validées.
-// Le bas du carottier est dessiné allongé 7 fois (ALLONGE de coupe.js : couronne d'environ 35 cm à l'écran) : en vraie
-// longueur, la souche et le relief de la cassure n'en faisaient plus que de minces traits à côté. Leurs cotes le long du
-// trou sont allongées de LONG (à l'œil, moins que ALLONGE pour garder le jour de 19 mm lisible : valeur non validée).
+// (dans la coupe, agrandie 7 fois : la souche garde 9 cm à l'écran, 13 mm en vrai ; LONG : à l'œil, valeur non validée)
 const LONG = 3;
 export const XB_CASSURE = -0.03 * LONG, A_CASSURE = 0.018 * LONG;
-// Relief de la cassure de crête à crête (m, le long du trou) : 20 à 30 mm en vrai ; une carotte B cassée à 20° de
-// travers en a 13. Valeur non validée (choisie pour que le profil se lise de face), allongée de LONG.
+// Relief de la cassure de crête à crête (m à l'écran, le long du trou) : 12 mm en vrai ; une carotte B cassée à 20° de
+// travers en a 13. Valeur non validée (choisie pour que le profil se lise de face).
 const CRETE = 0.027 * LONG;
 // Éclairage du bout cassé, qui tourne le dos au soleil : reflets de la salle (environnement) plus forts que la scène
 // (0,25), sans lumière ajoutée. Valeur non validée.
