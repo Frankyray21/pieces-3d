@@ -2686,7 +2686,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
    *  petites flèches : l'eau passe autour du tube plein qui remonte, et sort devant le tube vide qui descend. */
   const uDort = eauDort.userData.eauDort;
   function dormir(piston, bleue, e, k, dt, xVueC) {
-    const xC = carottier.position.x, sec = uDort.uSec.value, a = (1 - e) * (piston ? 1 : 1 - fluxEau.opacite);
+    const xC = carottier.position.x, sec = uDort.uSec.value, a = transparence ? (1 - e) * (piston ? 1 : 1 - fluxEau.opacite) : 0; // (Transparent éteint : le fond des pièces coupées est plus loin que la nappe, elle les voilerait)
     uDort.uOpacite.value = a; eauDort.visible = a > 0.004;
     const monte = k >= 0.42 && k < 0.66 && TI.g.visible, D = _v.set(xVueC, 0, 0).applyMatrix4(tout.matrixWorld).distanceTo(camera.position);
     const xQ = (monte ? TI : TV).g.position.x - xC, va = eauDort.visible && !eclatee && (monte || piston) ? 1 : 0;
