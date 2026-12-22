@@ -1,6 +1,6 @@
 // Structure propre à l'unité 2912, d'après ses photos : assise courte à flanc ajouré « DR », frame à montants, vérins de
 // tilt courts, pattes d'extension posées au plancher, gousset du kit de poulie, patte à galet du câble.
-import { S, THREE, PO, MAT, arrondi, rect, cercle, tole, pave, fusion, miroirZ, boulon, cylE, copie, loft } from '../dr1500-u/_outils.js';
+import { S, THREE, PO, MAT, arrondi, rect, tole, pave, fusion, miroirZ, cylE, loft } from '../dr1500-u/_outils.js';
 import { PIVOT } from '../dr1500-u/cotes.js';
 import { POSE, PX, PXR, VERIN, PATTE, pt } from './pose.js';
 
@@ -69,10 +69,9 @@ export function frame() {
   const fl = arrondi([[-0.30, h - 0.005], [-0.30, Y - 0.06, 0.02], [-0.50, Y - 0.06, 0.02], [-0.515, 0.40, 0.05], [-0.60, 0.20, 0.09], [-0.72, 0.14, 0.05], [-1.36, 0.14, 0.05], [-1.44, 0.22, 0.05], [-1.455, Y - 0.06, 0.02], [-1.64, Y - 0.06, 0.02], [-1.66, 0.36, 0.05], [-1.78, 0.13, 0.03], [-1.78, h - 0.005]], 0, 7);
   c.push(tole(fl, 0.0127, G, { c: -0.385, holes: [[-1.60, 0.30, 0.012], [-1.52, 0.44, 0.010], [-0.44, 0.44, 0.010]] }), soude([[-0.31, h + 0.002, -0.393], [-1.77, h + 0.002, -0.393]], 0.009));
   for (const px of [PX, PXR]) {
-    const top = Y - 0.047, av = px === PX, s = av ? 1 : -1;
+    const top = Y - 0.047, av = px === PX;
     const gous = (y1, z = 0.578) => arrondi([[-0.39, h], [-z, h], [-z, h + 0.03], [-0.555, y1], [-0.39, y1]], 0.004);
     for (const [d, y1] of [[0.05, top], [-0.05, top], [-0.135 * (av ? 1 : -1), top - 0.12]]) c.push(tole(gous(y1), 0.0127, G, { plan: 'zy', c: px + d, holes: av ? [rect(-0.50, 0.16, -0.43, 0.27, 0.02), rect(-0.50, 0.32, -0.43, 0.43, 0.02)] : [rect(-0.44, 0.25, -0.425, 0.275)] }));
-    void s;
     c.push(pave(px - 0.058, px + 0.058, top - 0.012, top, -0.39, -0.56, G));
     // Split-bloc boulonné, bout de tourillon visible ; à l'arrière le demi-palier du haut est ôté : le tourillon est levé.
     const bas = [[-0.052, -0.045], [0.052, -0.045], [0.052, -0.0012], ...Array.from({ length: 13 }, (_, i) => { const q = (-i / 12) * Math.PI; return [Math.cos(q) * 0.0364, Math.sin(q) * 0.0364 - 0.0012]; }), [-0.052, -0.0012]];
@@ -106,7 +105,7 @@ export function verin(s) {
   return at(group(fusion(...g)), a, [0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]);
 }
 /** Axe du pied du vérin. */
-export const axeVerin = (s) => at(fusion(S.cyl(0.0159, 0.105, 'steel', { axis: 'z', seg: 28 }), at(S.cyl(0.021, 0.007, 'steel', { axis: 'z', seg: 24 }), [0, 0, s * 0.054]), at(S.cotter?.(0.003, 0.05) || S.cyl(0.003, 0.05, 'zinc', { axis: 'y', seg: 8 }), [0, 0, s * -0.048])), [...VERIN.bas, s * VERIN.z]);
+export const axeVerin = (s) => at(fusion(S.cyl(0.0159, 0.105, 'steel', { axis: 'z', seg: 28 }), at(S.cyl(0.021, 0.007, 'steel', { axis: 'z', seg: 24 }), [0, 0, s * 0.054]), at(S.cyl(0.003, 0.05, 'zinc', { axis: 'y', seg: 8 }), [0, 0, s * -0.048])), [...VERIN.bas, s * VERIN.z]);
 
 /** Patte d'extension en service : tube rouge du haut, tube coulissant à trous, broche, chape et semelle au plancher. */
 export function patte(s) {
@@ -123,7 +122,6 @@ export function patte(s) {
   return group(o, pied);
 }
 
-/** Vérins d'inclinaison et pattes se posent dans le repère du sol ; le reste ici dans celui du mât. */
 /** Gousset qui porte le kit de poulie au-delà du bout du mât (vue-ensemble) : bloc, tôle en éventail, deux barres. */
 export function gousset() {
   const x = -3.68, k = x - POSE.kit, g = [];
@@ -154,4 +152,3 @@ export function teteLevage() {
   g.push(at(S.cyl(0.0125, 0.05, 'steel', { axis: 'x', seg: 20 }), [0.05, 0.47, 0]), at(S.cyl(0.018, 0.022, 'zinc', { axis: 'x', seg: 6 }), [0.07, 0.47, 0]), at(S.ring(0.016, 0.009, 0.02, 'zinc', { axis: 'x', seg: 24 }), [0.09, 0.47, 0]));
   return fusion(...g);
 }
-void copie; void boulon; void cercle;

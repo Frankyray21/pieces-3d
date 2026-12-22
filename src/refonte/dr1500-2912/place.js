@@ -7,7 +7,7 @@ import { tomber } from './boyaux.js';
 
 const TETE = [-1.05, 0];                                                      // la console regarde la tête
 const face = (x, z) => ({ p: [x, 0, z], a: Math.atan2(x - TETE[0], z - TETE[1]) });
-export const PLACE = { groupe: { p: [-6.2, 0, -5.05], a: Math.PI - 0.45 }, water: { p: [-3.04, 0, -6.0], a: Math.PI / 2 }, console: face(-4.95, -4.05) };
+export const PLACE = { groupe: { p: [-6.2, 0, -5.05], a: Math.PI - 0.45 }, water: { p: [-3.04, 0, -6.0], a: Math.PI / 2 }, console: face(-4.5, -3.75) };
 export const matrice = ({ p, a }) => new THREE.Matrix4().makeRotationY(a).setPosition(...p);
 
 /** Couvercle du waterpack rabattu (ouvert sur la feuille du manuel) ; les vérins à gaz rentrent sous lui. */
@@ -18,7 +18,8 @@ function fermer(w) {
     const g = m.geometry.clone(), P = g.attributes.position, N = g.attributes.normal, yc = CHARNIERE;
     for (let i = 0; i < P.count; i++) {
       const x = P.getX(i), y = P.getY(i), z = P.getZ(i);
-      if (y <= yc + 0.004 && !(Math.abs(x) > 0.43 && y > yc - 0.06 && z > -0.15 && z < 0.12)) continue;
+      if (Math.abs(x) > 0.5 && (z < -0.285 || z > 0.27)) continue;   // barres de levage
+      if (y <= yc + 0.004 && !(Math.abs(x) > 0.43 && Math.abs(x) < 0.49 && y > yc - 0.06 && z > -0.15 && z < 0.12)) continue;
       if (z > -0.153 && Math.abs(x) > 0.43 && Math.abs(x) < 0.49) { P.setY(i, Math.min(y, yc - 0.03)); continue; }
       const dy = y - yc, dz = z - zh; P.setY(i, yc + dy * c - dz * s); P.setZ(i, zh + dy * s + dz * c);
       const ny = N.getY(i), nz = N.getZ(i); N.setY(i, ny * c - nz * s); N.setZ(i, ny * s + nz * c);
@@ -39,7 +40,7 @@ export function place(api, { CARTER }) {
   api.part(4, poserSur(api.sub('P026', { quality: 0.8 }), PLACE.console), [0, 0, 0.6]);
   // Bois grisé par la boue séchée, plus terne que les planches des autres places.
   const sol = plancher({ x0: -8.6, x1: 2.0, z0: -8.0, z1: 2.0, sens: 'x', eau: 0.9, graine: 12 });
-  sol.traverse((m) => { if (m.material?.name === 'planches-place') { m.material = (BOIS ??= Object.assign(m.material.clone(), { name: 'planches-2912' })); BOIS.color.setHex(0xb6bdc8); } });
+  sol.traverse((m) => { if (m.material?.name === 'planches-place') { m.material = (BOIS ??= Object.assign(m.material.clone(), { name: 'planches-2912' })); BOIS.color.setHex(0xcfd5de); BOIS.roughness = 0.62; } });
   api.part(5, sol, [0, -0.6, 0], { labelAt: [1.2, 0, -1.4] });
   for (const o of tomber(PLACE)) api.add(o);
   return { view: { dir: [-0.6, 0.42, -1] } };
