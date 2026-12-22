@@ -722,7 +722,7 @@ export function creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, b
     } else if (plan === 'verrouille') {
       const v = verrous();
       // le ressort pousse, de plus en plus fort, puis les verrous partent d'un coup
-      if (v) for (const s of [1, -1]) fleche(v.x0 + 0.014 * K, 0.2 * D, v.x0 + 0.014 * K, (0.4 + 0.22 * entre(k, 0.9025, COUPS.clac)) * D, s, k < COUPS.sort ? EFFORT : BOUGE, { a: entre(k, 0.901, 0.903) * (1 - entre(k, COUPS.clac, COUPS.clac + 0.0014)), devant: D, gros: 1.3, fixe: true });
+      if (v) for (const s of [1, -1]) fleche(v.x0 + 0.014 * K, 0.2 * D, v.x0 + 0.014 * K, (0.4 + 0.17 * entre(k, 0.9025, COUPS.clac)) * D, s, k < COUPS.sort ? EFFORT : BOUGE, { a: entre(k, 0.901, 0.903) * (1 - entre(k, COUPS.clac, COUPS.clac + 0.0005)), devant: D, gros: 1.3, fixe: true }); // (sa pointe laisse sa place au mot du coup, et elle s'en va avec lui)
       auxVerrous('clac', k, COUPS.clac, 0.0026);
     }
   }

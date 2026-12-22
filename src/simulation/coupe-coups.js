@@ -56,8 +56,8 @@ export const ECART_U = [0.4, 0.74];
 /** Avance (0 à 1) dans le réglage à la surface, et moment où le contre-écrou est resserré. */
 export const avanceReglage = (u) => (u - ECART_U[0]) / (ECART_U[1] - ECART_U[0]);
 export const SERRE = 0.88;
-/** Contre-écrou (0 : serré, 1 : desserré) pendant le réglage : v, son avance (0 → 1). */
-export const ecrouDesserre = (v) => entre(v, 0.12, 0.26) - entre(v, 0.76, SERRE + 0.01);
+/** Contre-écrou (0 : serré, 1 : desserré) pendant le réglage : v, son avance (0 → 1). Il s'arrête de tourner au coup (SERRE). */
+export const ecrouDesserre = (v) => entre(v, 0.12, 0.26) - entre(v, 0.76, SERRE);
 /** Leçon des roulements (u) : les tiges partent. */
 export const DEPART_U = 0.13;
 /** Leçon des verrous (u) : la carotte pousse le tube vers le haut deux fois, la deuxième au ralenti (0 → 1 ; à 0,6, ils butent). La
@@ -87,7 +87,7 @@ export const VITESSES = { r: 0.3, v: 0.12 };
 // environ 0,3 fois comme juste avant (sinon, pas de marque) ; contrôle : node scripts/check-rythme.mjs.
 const RYTHMES = {
   roulements: [[0, 0.13, 1.7], [0.13, 0.47, 4.9], [0.47, 1, 6.2]],
-  ecart: [[0, 0.4, 8.8], [0.4, 0.685, 6], [0.685, 0.715, 2.2, 'r'], [0.715, 0.74, 0.8], [0.74, 1, 6]],
+  ecart: [[0, 0.4, 8.8], [0.4, 0.68, 5.8], [0.68, 0.715, 2.5, 'r'], [0.715, 0.74, 0.8], [0.74, 1, 6]],
   verrous: [[0, 0.15, 5.4], [0.15, 0.28, 3.5], [0.28, 0.5, 2.3], [0.5, 0.62, 1.2], [0.62, 0.7, 2.7, 'r'], [0.7, 0.88, 1.2], [0.88, 1, 0.9]],
   appui: [[0, 0.3, 3.6], [0.3, 0.6, 2.2], [0.6, 1, 1.4]],
   plein: [[0.964, 0.98, 3.1], [0.98, 0.9905, 5.2, 'r'], [0.9905, 0.9945, 2.3, 'r'], [0.9945, 1, 3.8]],

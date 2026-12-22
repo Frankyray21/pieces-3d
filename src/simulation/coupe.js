@@ -49,7 +49,7 @@ import { DUREE_FORAGE, FIN_PIECES, PASSE_FORAGE, PASSE_OUVERTE, avantFace, creer
 import { ROLES, PRIO_ARRETS, arretsPieces, bordsRond, zonesRond } from './coupe-pieces.js'; // (à quoi sert chaque pièce, arrêts du bouton « Pièces »)
 import { creerAides } from './coupe-pedago.js';
 import { creerSonsCoupe } from './coupe-sons.js';
-import { finDePasse, creerPrise, LEVEE } from './coupe-prise.js';
+import { finDePasse, creerPrise, LEVEE, eauSousBit } from './coupe-prise.js';
 import { creerNoms, bordsCylindre, ancreDouble, dansPhrase, deuxLangues, lierNoms } from './coupe-noms.js';
 import { creerVisee, pieceTrou, piecesDuNom } from './coupe-visee.js'; // (le point d'un nom : sur sa pièce, vue de la caméra)
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
@@ -2219,7 +2219,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (!B || !TI.g.visible) return;
     const vx = bornesVue();
     if (!vx) return;
-    const court = lVue() < 520, pres = seqJoue() && CHAPITRES[seq.i]?.vue === 'pres'; // (pres : la couronne y a déjà son nom, « Rods and bit »)
+    const court = lVue() < 520, pres = items.some((it) => /^Rods and bit/.test(it.nom)) || (seqJoue() && CHAPITRES[seq.i]?.vue === 'pres'); // (pres : la couronne y a déjà son nom, « Rods and bit »)
     const deja = (debut) => items.some((it) => deuxLangues(it.nom)[1].startsWith(debut)); // (d'après le nom français)
     const fx = B.fixes[0].parts;
     const mTr = (e) => (e ? [Math.max(e.x0, vx[0]), Math.min(e.x1, vx[1])] : null); // partie vue de la pièce
@@ -2660,6 +2660,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (piston) uE.uVient.value.set(vient.x - xP, -1e6);
     }
     dormir({ piston, e, k, sq, dt, xTrou, demiVue, vient, visEau });
+    eauSousBit(eauDort, recul > 1e-3 && !piston && !uDort.uVif.value.y ? visEau : 0, carottier.position.x, R.trou, R.extI * 1.02);
     // le même circuit en volume (coupe-eau.js) ; rend : coupe vue de face ? sinon, ou couronne entière, la nappe du plan de
     // coupe passe derrière les pièces qui la cachent
     const deFace = eauFond.maj({
@@ -2912,6 +2913,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (sq?.c.objet === 'ov' && k > COUPS.voit) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
       if (sq?.c.objet === 'ti' && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
       if (sq?.c.vue === 'pres' && seqJoue() && !(k >= 0.0655 && k < 0.0695) && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit()); // (même nom quand elles s'arrêtent ; au coup, l'éclat prend sa place : le nom revenait un instant dans « On revoit »)
+      if (sq?.c.id === 'reprise' && sq.u < COUPS.touche && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit()); // (dernière étape : un seul nom, de la bit levée à la bit qui descend)
       if (sq?.c.vue === 'pres') { // l'arrache-carotte, pièce du chapitre : toujours nommé (ancres le long de sa section, loin des flèches qui le serrent)
         const eA = basCat?.fixes[0].parts[1] && etendueTrou(basCat.fixes[0].parts[1]), xL = TI.g.position.x + xEcart - 0.03 * ALLONGE;
         items.push({ nom: 'Core lifter (arrache-carotte)', verbe: casse > 0.5 ? 'retient le core' : 'serre le core', x: xL, xs: eA ? [0.86, 0.94, 0.78, 0.7, 0.12, 0.2].map((f) => mixage(eA.x0, eA.x1, f)) : null, y: R.carotte * 1.03, info: true, prio: -0.5 }); // (rayon : dans l'épaisseur de la bague, B et N ; sa boîte, tournée, est trop haute)

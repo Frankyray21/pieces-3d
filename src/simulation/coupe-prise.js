@@ -46,6 +46,17 @@ export function finDePasse(k, gap = 0, course = 0) {
   return { recul, casse: k >= COUPS.casse ? 1 : 0, retardTube: appui, glisseCarotte: course * serre, serre };
 }
 
+/** La bit est levée et la pompe coule (dernière étape ; vue en direct, après les verrous) : l'eau propre remplit aussi le trou sous
+ *  elle, jusqu'au roc. nappe : celle de l'eau qui dort (eau-dort.js), dont on prend le bleu vif ; force : 0 à 1 (0 : rien) ; xC : place
+ *  du carottier dans le trou (négatif : levé) ; rTrou, rTiges : rayon du trou, et dedans des tiges. À appeler après dormir (coupe.js). */
+export function eauSousBit(nappe, force, xC, rTrou, rTiges) {
+  const u = nappe.userData.eauDort, p = nappe.geometry.attributes.position;
+  u.uAlesage.value = force > 0 ? rTrou : rTiges;
+  if (!(force > 0)) return;
+  u.uVif.value.set(1e6, 0.6 * force); u.uBout.value = 0; nappe.visible = true; // (0,6 : on voit encore le roc derrière ; valeur non validée)
+  if (Math.abs(p.getX(2) + xC) > 1e-4) { p.setX(2, -xC); p.setX(3, -xC); p.needsUpdate = true; } // (jusqu'au fond du trou)
+}
+
 export function creerPrise() {
   let P = null, bagues = [], x0 = 0; // (bagues : tube plein, tube vide ; x0 : leur place serrée)
   function monter(B, basEch, tubes) {
