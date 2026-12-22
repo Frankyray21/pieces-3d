@@ -116,7 +116,7 @@ export function overshot(api, cfg) {
     : S.spring(0.07 * d, 0.016 * d, 0.34 * d, 6, 'steel', { axis: 'y', pos: X(2.6 + k * 0.25) }), C);
   // Goupille (spring pin, 1/4 po) au-dessus de l'axe, entre les cornes des cliquets : leur butée.
   if (has('springPin')) add('springPin', pinZ(ex2 ? 0.079 : 0.04, ex2 ? 0.87 : 0.95, ex2 ? CLIQUET.goupille : 4.05), C);
-  if (has('safetyPin')) add('safetyPin', S.group(pinZ(0.05, 1.3, 1.1), S.torus(0.2 * d, 0.025 * d, 'steel', { axis: 'z', pos: X(1.3, 0, 0.72) })), C);
+  if (has('safetyPin')) add('safetyPin', S.group(pinZ(0.05, 1.3, 1.38), S.torus(0.2 * d, 0.025 * d, 'steel', { axis: 'z', pos: X(1.58, 0, 0.72) })), C); // juste au-dessus de la pointe de la lance tenue (à 1,1 d, elle la traversait ; place exacte non validée)
   if (has('releaseBars')) {
     // plaquettes percées comme les cliquets : enfilées sur l'axe de pivot, contre les méplats (p. 17, rép. 18 ; p. 71, rép. 22)
     for (const s of [1, -1]) {
