@@ -86,13 +86,14 @@ function lancer(id) {
   const a0 = pilote.axeForage().point.clone();
   const poser = (P) => { for (const [k, v] of Object.entries(P)) rig.set(k, v); rig.apply(); };
   const transport = { tilt: TILT_APPUI, ext: EXT_TRANSPORT, roll: 0, shift: 0, stingUpL: 0, stingUpR: 0, stingDnL: 0, stingDnR: 0, outL: 0.24, outR: 0.24, jackL: 0.18, jackR: 0.18, front: 0 };
-  // « Déplacer » part à 13 m du trou, comme la page ; les autres sont au trou
-  const loin = id === 'deplacer';
+  // « Déplacer » part à 13 m du trou, comme la page ; les autres sont au trou. La foreuse roule aussi pour « Replier » :
+  // place de l'axe par rapport au marquage mesurée pour les deux
+  const loin = id === 'deplacer', roule = loin || id === 'replier';
   Object.assign(pilote.etat.pose, loin ? { x: CIBLE.x - a0.x - 13, z: 0, heading: 0 }
     : { x: CIBLE.x - a0.x, z: CIBLE.z - a0.z - (def.depart === 'sur-cible' ? 0.03 : 0), heading: 0 });
   pilote.oublierContacts(); pilote.poser(); poser(transport); train.depart('transport'); rig.apply();
   if (def.depart === 'sur-cible') def.swingCible = 4 * DEG;
-  if (['forage', 'fin-marteau', 'fore', 'forage-en-cours'].includes(def.depart)) {
+  if (['forage', 'fin-marteau', 'fore', 'forage-en-cours', 'train-range'].includes(def.depart)) {
     poser({ tilt: 0, outL: 0, outR: 0, jackL: 0, jackR: 0 });
     const bissecte = (b, lo, hi, f) => { for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; rig.set(b, m); rig.apply(); if (f()) hi = m; else lo = m; } rig.set(b, lo); rig.apply(); };
     bissecte('ext', rig.bodies.get('ext').max, rig.bodies.get('ext').min, () => groundClearance(rig, 'ext') < 0.01);
@@ -102,6 +103,7 @@ function lancer(id) {
   eris.preparer(def.console === 'eteint' ? 'eteint' : 'pret');
   if (def.depart === 'fin-marteau') Object.assign(s, { mode: 'drill', manual: true });
   if (def.depart === 'fore') Object.assign(s, { mode: 'drill', manual: true, air: true, eau: true });
+  if (def.depart === 'train-range') s.mode = 'drill';
   s.couche.drill = null; s.message = null;
   // axe de forage au sol et marquage : 15 cm à côté de l'axe, une fois le mât dressé et le Swing fait
   const axe = () => { const { point } = pilote.axeForage(); return point; };
@@ -116,8 +118,8 @@ function lancer(id) {
     def, s, eris, train, pilote, etat: pilote.etat, e: train.etat(), quand: new Map(), seq: 0, rangees: [],
     vu: (t) => ctx.quand.has(t), apres: (a, b) => ctx.quand.has(b) && (ctx.quand.get(a) ?? -1) > ctx.quand.get(b),
     v: (b) => rig.get(b),
-    surCible: (tol) => { if (!loin) return true; const p = axeCouche(); return Math.hypot(p.x - CIBLE.x, p.z - CIBLE.z) <= tol; },
-    ecartCible: () => (loin ? axeCouche().x - CIBLE.x : 0),
+    surCible: (tol) => { if (!roule) return true; const p = axeCouche(); return Math.hypot(p.x - CIBLE.x, p.z - CIBLE.z) <= tol; },
+    ecartCible: () => (roule ? axeCouche().x - CIBLE.x : 0),
     ecartLateral: () => { if (cibleZ.v === null) cibleZ.v = axe().z + 0.15; return cibleZ.v - axe().z; },
     sol: () => groundClearance(rig, 'ext'),
     contact: (a) => pilote.etat.contact.get(a) === 1 && (!a.startsWith('sting') || pilote.jeuElinde(a) <= pilote.JEU_APPUI),
@@ -145,7 +147,7 @@ function lancer(id) {
     partie.evenement(e);
     if (e.type === 'depart') ctx.klaxonDepuisArret = false;
   });
-  if (loin) pilote.setObstacles(() => Object.values(postes(CIBLE)));
+  if (roule) pilote.setObstacles(() => Object.values(postes(CIBLE)));
   const guide = creerGuide({ eris, ctx, partie: () => partie, def: () => def });
   return { def, eris, s, train, pilote, ctx, partie, guide, monde, rig };
 }
@@ -205,7 +207,7 @@ function suivre(B, { max = 1500, incident = null } = {}) {
 
 const a = (k) => (B) => B.partie.etape === k - 1; // à l'étape k (numérotée comme à l'écran)
 const cas = [
-  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
+  ...['deplacer', 'mise-en-place', 'forer', 'ajouter', 'remonter', 'replier', 'alarme', 'urgence'].map((id) => ({ nom: id, id, propre: true })),
 ];
 
 // ---------------------------------------------------------------- fausses manœuvres
@@ -259,6 +261,14 @@ cas.push(
   { nom: 'Reset Hole Depth avant de toucher le roc : à refaire', id: 'forer', incident: faire(a(5), (B) => { B.s.resetProfondeur = (B.s.resetProfondeur || 0) + 1; }) },
   { nom: 'arrêt d’urgence avant que personne ne vienne', id: 'urgence', incident: estop((B) => B.partie.temps > 2) },
   { nom: 'arrêt d’urgence à la reprise du forage', id: 'alarme', incident: estop(et(a(6), (B) => B.s.air && B.s.eau)) },
+  // repli : ce qui abîme ou déstabilise la foreuse coûte des points ; mât décentré ou avance trop rentrée, la bulle répare
+  { nom: 'arrêt d’urgence au lieu des boutons', id: 'replier', incident: estop(a(13)), faute: 'estop', echec: true },
+  { nom: 'console éteinte avant le compresseur et la pompe', id: 'replier', incident: faire(a(13), (B) => B.eris.power()), faute: 'console-avant', echec: true },
+  { nom: 'stabilisateurs relevés avant de coucher le mât', id: 'replier', incident: tenir((B) => { if (!a(5)(B)) return false; B.eris.bouton('L', 'outrigger'); return true; }, 'front-outrigger-up', 2), faute: 'stab-avant-mat' },
+  { nom: 'mât balancé avant de le coucher', id: 'replier', incident: tenir(a(5), 'swing-clockwise', 0.6) },
+  { nom: 'mât glissé avant de le coucher', id: 'replier', incident: tenir(a(5), 'mast-slide-left', 0.8) },
+  { nom: 'avance trop rentrée avant de coucher le mât', id: 'replier', incident: tenir(a(5), 'feed-retract', 5) },
+  { nom: 'départ sans avertir', id: 'replier', incident: tenir((B) => { if (!a(8)(B)) return false; Object.assign(B.s, { mode: 'tram', modeKey: false }); B.eris.tramEnable(true); return true; }, 'tram-reverse', 1), faute: 'sans-klaxon' },
   { nom: 'arrêt d’urgence en relevant le train', id: 'remonter', incident: estop(et((B) => B.ctx.e.plaque === 'ouverte', relevant)) },
 );
 // ---------------------------------------------------------------- déplacement de la DU311 : mât et élindes (p. 161)
@@ -366,8 +376,8 @@ for (const [i, c] of cas.entries()) {
   joues++;
   const B = c.t ? lancerT(c.id, c) : lancer(c.id);
   const r = suivre(B, { incident: c.incident });
-  // faute : celle que la fausse manœuvre doit faire compter
-  const bon = r === 'fini' && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute));
+  // faute : celle que la fausse manœuvre doit faire compter ; echec : elle ne doit pas laisser réussir
+  const bon = r === 'fini' && (!c.propre || (B.partie.reussi && !B.partie.fautes.length)) && (!c.faute || B.partie.fautes.some((f) => f.id === c.faute)) && !(c.echec && B.partie.reussi);
   if (!bon) echecs++;
   console.log(`${bon ? '✓' : '✕'} ${c.id} — ${c.nom} : ${r}, note ${B.partie.note ?? '-'}, ${B.partie.temps.toFixed(0)} s${B.partie.fautes.length ? `, fautes ${B.partie.fautes.map((f) => f.id).join(' ')}` : ''}`);
 }

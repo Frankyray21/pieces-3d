@@ -6,11 +6,11 @@
 //
 // Événements (pour les scénarios et les sons) : pilote.on(fn) reçoit { type, ... } :
 //   deplace (ds), collision (quoi : paroi, toit, personne, obstacle), verrou (msg, cle), contact (quoi), toit, klaxon,
-//   estop, mat-train, et ceux du train de tiges (train.js) : trou, collet, fin-course, profondeur, engage, serre,
+//   estop, eteinte (console éteinte : compresseur, pompe encore en marche), mat-train, et ceux du train de tiges (train.js) : trou, collet, fin-course, profondeur, engage, serre,
 //   casse, separe, quart-tour, plaque, tige-axe, tige-prise, tige-rangee, cannelure, cannelure-avant, chute,
 //   plaque-chargee, air-tot, guide-ouvert, joint-lache, eau-air.
 import * as THREE from 'three';
-import { INTERLOCKS, driveStep, steerStep, groundClearance, matCouche, appuiSupport, decalageAppui, CENTRE_APPUI, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
+import { INTERLOCKS, driveStep, steerStep, groundClearance, matCouche, appuiSupport, decalageAppui, WHEEL_R, REEL_DRUM, RATIO, SPEEDS } from '../sim/du311-std.js';
 import { FEED } from '../models/du311-std/feed.js';
 import { feedToMachine as fm } from '../models/du311-std/machine.js';
 import { GALERIE } from './scene.js';
@@ -91,6 +91,9 @@ const REARME_TOIT = 0.01;
 // se sort de nouveau jusqu'au contact.
 const JEU_APPUI = 0.003;
 const ELINDES = ['stingUpL', 'stingUpR', 'stingDnL', 'stingDnR'];
+// Mât couché : décalage d'appui (decalageAppui, rad) sous lequel il est tenu pour posé sur son support, soit moins de
+// 3 cm de jeu au berceau (Swing à 0,7° près, Mast Slide centré). Tolérance du simulateur : le manuel n'en donne pas.
+const DECALE_POSE = 0.5 * DEG;
 
 export function creerPilote({ rig, plant, train, eris, model }) {
   const hyd = plant.hyd;
@@ -409,6 +412,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
   let estopPrec = false;
   let airPrec = false;
   let compPrec = false; // compresseur en marche au pas précédent (l'arrêt d'urgence l'arrête aussitôt)
+  let pompePrec = false, allumePrec = false; // pompe hydraulique en marche, console allumée au pas précédent
   let eauPrec = false;
   // alarme 3 (bas niveau d'eau de la mine) : le surpresseur à piston s'arrête après un délai, « généralement de 30 s »
   // (p. 132 ; surpresseur à piston du DU311, p. 151-152) ; décompte en temps réel, annulé si l'alarme disparaît
@@ -468,6 +472,9 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     if (s.klaxon > 0) s.klaxon = Math.max(0, s.klaxon - dt);
     if (s.estop && !estopPrec) emit({ type: 'estop', compresseur: compPrec });
     estopPrec = s.estop;
+    // console éteinte : l'interrupteur coupe aussi ce qui tournait encore (eris.js, power)
+    if (!s.power && allumePrec) emit({ type: 'eteinte', compresseur: compPrec, pompe: pompePrec });
+    allumePrec = s.power;
     // air coupé avant l'eau (p. 204 : toujours couper l'eau avant l'air) : faute de l'opérateur, pas d'une alarme
     // (air de forage ou air de collier ; passer de l'un à l'autre n'est pas une coupure). Compresseur en marche au pas
     // précédent : l'arrêter coupe l'air dans le même pas (eris.js), et c'est aussi couper l'air avant l'eau.
@@ -479,6 +486,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     if (s.eau && !eauPrec && !airOn && !s.estop && !s.alarmes.length) emit({ type: 'eau-avant-air' });
     eauPrec = s.eau;
     compPrec = s.compresseur && !s.estop;
+    pompePrec = s.pompe && !s.estop;
     // alarme 3 : arrêt différé du surpresseur (p. 132)
     const a3 = s.alarmes.some((a) => a.n === 3);
     if (a3 && !a3Prec) t3 = DELAI_ALARME_3;
@@ -659,12 +667,12 @@ export function creerPilote({ rig, plant, train, eris, model }) {
           if (a === 'tilt' && p0 < 0) { rig.set('tilt', cur - p0); rig.apply(); bouge = true; } else retour();
           etat.contact.set(a, Math.sign(qdot));
           emit({ type: 'contact', quoi: 'support' });
-          // posé seulement centré (CENTRE_APPUI) ; décalé, le mât s'arrête au-dessus du berceau (decalageAppui)
+          // posé seulement centré (DECALE_POSE) ; décalé, le mât s'arrête au-dessus du berceau (decalageAppui)
           const m = a !== 'tilt'
             ? a === 'ext'
               ? ['L’avance bute contre le support du mât : relever le mât (Dump Up) avant de la rentrer.', 'The feed bears on the mast support: Dump Up before retracting it.']
               : ['Mât contre son support : le relever (Dump Up) avant le balancement ou le glissement.', 'Mast against its support: Dump Up before Swing or Mast Slide.']
-            : decalageAppui(v) < CENTRE_APPUI
+            : decalageAppui(v) <= DECALE_POSE
               ? ['Mât posé sur son support.', 'Mast resting on its support.']
               : ['Mât décalé, arrêté au-dessus de son support : le relever un peu (Dump Up), le centrer (Swing à -90.0 à l’écran, Mast Slide), puis le poser (Dump Down).', 'Mast off centre, stopped above its support: raise it a little (Dump Up), centre it (Swing at -90.0 on the screen, Mast Slide), then lower it (Dump Down).'];
           msg = t2(...m);
@@ -806,6 +814,9 @@ export function creerPilote({ rig, plant, train, eris, model }) {
     return bouge;
   }
 
+  /** Mât couché, posé sur son support et centré (p. 161 ; étapes de « Replier et finir le quart »). */
+  const matPose = () => matCouche(v) && appuiSupport(v) > -0.1 * DEG && decalageAppui(v) <= DECALE_POSE;
+
   /** Conditions de la machine avant d'enfoncer le marteau (manuel 4.4.8) ; message { fr, en } si non prête, sinon null. */
   function pretAForer() {
     if (['outL', 'outR', 'jackL', 'jackR'].some((b) => v(b) > 0.03)) return { fr: 'Abaisser d’abord les stabilisateurs avant et arrière (mode SETUP, couche Outrigger).', en: 'Lower the front and rear outriggers first (SETUP mode, Outrigger layer).' };
@@ -838,7 +849,7 @@ export function creerPilote({ rig, plant, train, eris, model }) {
 
   return {
     etat, pas, axeForage, emprise, poser, fonctionsAxe, hautMachine, hautElinde, patinHaut, jeuElinde, gardeToit,
-    poserAppui, oublierContacts, JEU_APPUI, ARRET_DEPART,
+    poserAppui, oublierContacts, JEU_APPUI, ARRET_DEPART, matPose,
     /** Message de pretAForer dans la langue de la page, '' si la machine est prête. */
     pretAForer: () => { const m = pretAForer(); return m ? t2(m.fr, m.en) : ''; },
     /** Toit de la galerie maillée : hauteur (m) sous un point (x, z) du monde (decor.hauteurToit). */

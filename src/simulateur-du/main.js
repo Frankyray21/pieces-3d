@@ -487,12 +487,14 @@ async function demarrer() {
       poseTransport(CIBLE.x - AXE0.x + (Math.random() - 0.5) * 0.3, 'transport', zMachine);
       def.swingCible = swingDeg * DEG;
     }
-    if (['forage', 'fin-marteau', 'fore', 'forage-en-cours'].includes(depart)) poseForage(depart, def?.tiges ?? 1);
+    if (['forage', 'fin-marteau', 'fore', 'forage-en-cours', 'train-range'].includes(depart)) poseForage(depart, def?.tiges ?? 1);
     // console : état laissé par l'étape précédente de la procédure
     if (depart === 'fin-marteau') Object.assign(eris.s, { mode: 'drill', manual: true });
     // trou foré : état laissé par la p. 204, étapes 1-2 (méplats alignés, rotation arrêtée, trou rincé à l'air et à
     // l'eau, forage manuel encore actif, comme à la reprise du forage p. 202, étape 20)
     if (depart === 'fore') Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true });
+    // trou fini, train rangé (scénario « Remonter ») : mode DRILL, eau, air et forage manuel coupés
+    if (depart === 'train-range') eris.s.mode = 'drill';
     if (depart === 'forage-en-cours') Object.assign(eris.s, { mode: 'drill', manual: true, air: true, eau: true, lock: true });
     eris.s.couche.drill = null;
     ctx.e = train.etat();
@@ -1277,8 +1279,8 @@ async function demarrer() {
       extra = `<div class="diag"><b>${en() ? 'Alarm' : 'Alarme'} ${P.n} — ${en() ? 'what is the cause?' : 'quelle est la cause ?'}</b>${ctx.panne.ordre.map((i) => { const faux = ctx.panne.faux.has(i); return `<button class="btn petit${faux ? ' faux' : ''}" data-cause="${i}"${faux ? ' disabled' : ''}>${faux ? '✖ ' : ''}${esc(t(choix[i].x))}</button>`; }).join('')}</div>`;
     }
     // vanne d'eau de la mine (scénario de démarrage) : accès au repère depuis le panneau
-    // zone exempte de personnes et d'obstacles (déplacement, p. 161, étape 4) : bouton tant qu'elle n'est pas vérifiée
-    if (def.zone && !ctx.zoneLibre) extra = `<button class="btn" id="m-zone">${esc(t('zone_libre'))}</button>`;
+    // zone exempte de personnes et d'obstacles (déplacement, p. 161, étape 4) : bouton à l'étape qui la demande
+    if (def.etapes[partie.etape]?.zone && !ctx.zoneLibre) extra = `<button class="btn" id="m-zone">${esc(t('zone_libre'))}</button>`;
     if (def.vanneEau) extra = `<button class="btn petit" id="m-vanne">${ctx.eauMine ? '✔ ' : ''}${esc(t(VANNE.t))}</button>`;
     if (def.panne && ctx.panne.corrigee) extra = `<p class="ok-txt">✔ ${esc(t(ctx.panne.def.correctif))}</p>`;
     // rien n'annonce le travailleur avant l'arrêt d'urgence (c'est la réaction qui est évaluée) ; après, une ligne neutre

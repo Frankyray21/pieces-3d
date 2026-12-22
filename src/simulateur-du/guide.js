@@ -16,6 +16,7 @@
 // l'état voulu) sont résolus d'après l'état de la console ERIS, comme l'écran les affiche.
 import { BOUTON, T, MODES } from '../ui/features/prise-en-main/eris.js';
 import { TIGE, MARTEAU } from './train.js';
+import { PIED_LEVE, STABS, stabHaut, trouDegage } from './scenarios.js';
 import { t, en } from './i18n.js';
 import './guide.css';
 
@@ -45,7 +46,7 @@ const TP = (ids, id, o = {}) => ({ k: 'tp', ids, id, ...o });
 const M = (m) => ({ k: 'mode', m });
 const C = (c) => ({ k: 'couche', c });
 const R = (side) => ({ k: 'relacher', side });
-const P = () => ({ k: 'power' });
+const P = (on = true) => ({ k: 'power', on });
 const ES = (on, o = {}) => ({ k: 'estop', on, ...o });
 const UI = (sel, texte, o = {}) => ({ k: 'ui', sel, texte, ...o });
 /** Avertisseur avant une reprise du déplacement : porteur arrêté depuis ARRET_DEPART s ou plus (pilote.js) sans
@@ -104,6 +105,10 @@ const parCote = (id, corps, ok, o = {}) => ['L', 'R'].map((side) => A(id, { ...o
 const enBas = (c, b) => c.v(b) < 0.02;
 const appuye = (c, b) => c.contact(b);
 
+// Repli (scénario « Replier et finir le quart »). Buts de garde : ce qui serait remis de travers en cours de route
+// (élinde ressortie, stabilisateur relevé trop tôt, mât relevé ou décentré) se règle avant la suite.
+const pose = (c) => c.pilote.matPose();
+
 const J = {
   sol: e('jusqu’au sol', 'down to the ground'),
   toit: e('jusqu’au toit', 'up to the back (roof)'),
@@ -127,7 +132,37 @@ const J = {
   sorti: e('jusqu’en butée (bras sorti)', 'to the stop (arm out)'),
   rincer: e('taillant décollé du fond, air maintenu : le trou se rince', 'bit off bottom, air kept on: the hole is flushed'),
   range: e('jusqu’à ce que le marteau soit rangé dans le centreur', 'until the hammer is stored in the centralizer'),
+  rentree: e('jusqu’en butée (élinde rentrée)', 'to the stop (stinger retracted)'),
+  pied: e('jusqu’à ce que le pied du mât soit bien décollé du sol', 'until the mast foot is well clear of the ground'),
+  support: e('jusqu’à ce que le mât repose sur son support', 'until the mast rests on its support'),
+  toitLibre: e('pour abaisser le haut du mât, trop près du toit', 'to lower the top of the mast, too close to the back (roof)'),
+  centre: e('jusqu’à Swing −90.0 à l’écran : mât centré sur son support', 'until Swing reads −90.0 on the screen: mast centred over its support'),
+  glissiere: e('jusqu’au milieu : mât centré sur son support', 'to the middle: mast centred over its support'),
+  releve: e('jusqu’en butée haute', 'up to the stop'),
+  degage: e('jusqu’à dégager le trou, puis relâcher', 'until the hole is clear, then release'),
 };
+
+const RENTREES = [...parCote('upper-stinger-in', 'stingUp', enBas, { garde: true, jusqua: J.rentree }), ...parCote('lower-stinger-in', 'stingDn', enBas, { garde: true, jusqua: J.rentree })];
+// stabilisateurs au sol tant que le mât n'est pas couché (p. 101, 168)
+const SOUTENUE = [
+  ...parCote('front-outrigger-down', 'out', (c, b) => c.v('tilt') > 70 * DEG || enBas(c, b), { garde: true, jusqua: J.sol }),
+  A('rear-outrigger-down', { garde: true, fait: (c) => c.v('tilt') > 70 * DEG || (enBas(c, 'jackL') && enBas(c, 'jackR')), jusqua: J.sol }),
+];
+const COUCHER = [
+  ...RENTREES, ...SOUTENUE,
+  A('feed-retract', { garde: true, fait: (c) => c.v('ext') >= PIED_LEVE, jusqua: J.pied }),
+  // avance trop rentrée : le haut du mât toucherait le toit en se couchant (9 cm de garde à 30 cm, mesuré)
+  A('feed-extend', { garde: true, fait: (c) => pose(c) || c.v('ext') <= 0.31, jusqua: J.toitLibre }),
+  A((c) => (c.v('roll') > 0 ? 'swing-clockwise' : 'swing-counterclockwise'), { garde: true, lent: true, bref: true, fait: (c) => pose(c) || Math.abs(c.v('roll')) < 0.3 * DEG, jusqua: J.centre }),
+  A((c) => (c.v('shift') > 0 ? 'mast-slide-right' : 'mast-slide-left'), { garde: true, lent: true, bref: true, fait: (c) => pose(c) || Math.abs(c.v('shift')) < 0.005, jusqua: J.glissiere }),
+  A('dump-down', { garde: true, fait: pose, jusqua: J.support }),
+];
+// position de déplacement (p. 161) : mât couché sur son support, stabilisateurs relevés à fond
+const DEPLACEMENT = [
+  ...COUCHER,
+  ...parCote('front-outrigger-up', 'out', stabHaut, { garde: true, jusqua: J.releve }),
+  A('rear-outrigger-up', { garde: true, fait: (c) => stabHaut(c, 'jackL') && stabHaut(c, 'jackR'), jusqua: J.releve }),
+];
 
 /** Désaccouplement d'une tige (manuel p. 204 à 207) : h, tige du haut (tenue par la plaque) ; b, celle du dessous. */
 function cycle(h, b) {
@@ -175,6 +210,11 @@ const G_LOCK = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || f
 /** Drill Lock tombé en fin de course sans que l'avance ait reculé (arrêt d'urgence, pompe arrêtée) : le remettre, pour
  *  le couper ensuite ; c'est sa coupure qui fait reculer l'avance (p. 233, étape 15). */
 const G_RECUL = TP(AVANT, 'drill-lock', { garde: true, fait: (c) => c.s.lock || c.apres('recul', 'fin-course') });
+
+/** Avertisseur avant une reprise du recul (« Replier et finir le quart »), comme KLAXON_REPRISE. */
+const KLAXON_RECUL = { ...KLAXON_REPRISE, fait: (c) => c.klaxonDepuisArret || !(c.etat.arretTram >= (c.pilote?.ARRET_DEPART ?? 3)) || trouDegage(c) || !c.s.pompe };
+/** Après un arrêt d'urgence : bouton relâché et alarme réinitialisée avant d'arrêter la foreuse par ses boutons. */
+const SANS_ALARME = B('reset', undefined, { garde: true, fait: (c) => !c.s.estop && !c.s.alarmes.length });
 
 /** Pour chaque scénario, chaque étape : la suite de ses buts (vide : rien à commander, on attend). */
 export const GUIDES = {
@@ -269,6 +309,23 @@ export const GUIDES = {
       A('slip-out', { fait: (c) => c.e.plaque === 'ouverte' }), A('feed-reverse', { jusqua: J.range })],
     [...parCote('upper-stinger-in', 'stingUp', enBas), ...parCote('lower-stinger-in', 'stingDn', enBas)],
   ],
+  replier: [
+    [M('setup')],
+    parCote('upper-stinger-in', 'stingUp', enBas, { jusqua: J.rentree }),
+    parCote('lower-stinger-in', 'stingDn', enBas, { jusqua: J.rentree }),
+    [...RENTREES, ...SOUTENUE, A('feed-retract', { jusqua: J.pied })],
+    [...COUCHER, R('L'), R('R')],
+    [...COUCHER, ...parCote('front-outrigger-up', 'out', stabHaut, { jusqua: J.releve })],
+    [...DEPLACEMENT],
+    [UI('#m-zone', e('Regarder autour de la foreuse et surtout derrière elle, là où elle va reculer : personne ni obstacle (p. 161, étape 4). Puis bouton « Zone vérifiée » du panneau de la mission.', 'Look around the rig and above all behind it, where it is going to back up: no people or obstacles (p. 161, step 4). Then the “Area checked” button in the mission panel.'))],
+    [B('horn', undefined, { fait: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0) })],
+    [...DEPLACEMENT, KLAXON_RECUL, B('tram-enable', true), A('tram-reverse', { garde: true, fait: trouDegage, jusqua: J.degage }), R('R')],
+    [R('R'), B('tram-enable', false)],
+    [...parCote('front-outrigger-down', 'out', enBas, { jusqua: J.sol }), A('rear-outrigger-down', { fait: (c) => STABS.every((b) => enBas(c, b)), jusqua: J.sol })],
+    [SANS_ALARME, B('compressor', false)],
+    [SANS_ALARME, B('compressor', false), B('hydraulic-pump', false)],
+    [P(false)],
+  ],
   alarme: [
     [],
     [C('error')],
@@ -308,7 +365,7 @@ function fait(G, c) {
   const s = c.s, eris = c.eris;
   if (G.fait) return !!G.fait(c);
   switch (G.k) {
-    case 'power': return s.power;
+    case 'power': return s.power === (G.on !== false);
     case 'estop': return s.estop === G.on;
     case 'mode': return s.power && s.mode === G.m;
     case 'couche': return s.power && s.mode === OU[G.c]?.m && eris.couche() === G.c;
@@ -324,6 +381,7 @@ function resoudre(G, c, prof = 0) {
   const s = c.s, eris = c.eris;
   if (prof > 6) return null;
   if (G.k === 'insp' || G.k === 'ui') return { ...G };
+  if (G.k === 'power' && G.on === false) return s.power ? { k: 'power', on: false } : null;
   if (G.k === 'power') return s.power ? null : { k: 'power' };
   if (!s.power) return { k: 'power' };
   if (G.k === 'estop') return s.estop === G.on ? null : { k: 'estop', on: G.on, note: G.note, attendre: !!G.attendre?.(c), discret: !!G.discret };
@@ -421,6 +479,7 @@ function texte(g, tactile) {
   const L = (x) => t(x);
   switch (g.k) {
     case 'power':
+      if (g.on === false) return { html: F ? `Éteindre la console : ${L(clic)} l’interrupteur <b>marche/arrêt</b>, sous l’arrêt d’urgence.` : `Turn the console off: ${L(clic)} the <b>on/off</b> switch, under the emergency stop.`, cle: 'P' };
       return { html: F ? `Allumer la console : ${L(clic)} l’interrupteur <b>marche/arrêt</b>, sous l’arrêt d’urgence.` : `Turn the console on: ${L(clic)} the <b>on/off</b> switch, under the emergency stop.`, cle: 'P' };
     case 'estop':
       if (g.on) return { html: `${g.note ? `${esc(L(g.note))} ` : ''}${F ? `Enfoncer l’<b>arrêt d’urgence</b> : ${L(clic)} le gros bouton rouge.` : `Press the <b>emergency stop</b>: ${L(clic)} the big red button.`}`, cle: F ? 'Espace' : 'Space' };

@@ -97,6 +97,17 @@ const e = (fr, en) => ({ fr, en });
 const matVertical = (c) => Math.abs(c.v('tilt')) < 1.5 * DEG;
 const dumpTenu = (c) => ['L', 'R'].some((k) => c.pilote.fonctionsAxe(k).some((f) => f.startsWith('dump')));
 
+// « Replier et finir le quart ». Pied du mât décollé du sol : avance rentrée de 15 cm au moins, où le cadre pose à plat
+// sur le support (du311-std.js, tiltAppui) ; foreuse reculée de 3 m : trou, déblais et eau dégagés devant elle. Valeurs du
+// simulateur : le manuel n'en donne pas.
+export const PIED_LEVE = 0.15, RECUL_TROU = 3;
+export const STABS = ['outL', 'outR', 'jackL', 'jackR'];
+/** Stabilisateur relevé à fond : seuil du verrouillage de la translation (INTERLOCKS, du311-std.js). */
+export const stabHaut = (c, b) => c.v(b) >= (b.startsWith('out') ? 0.23 : 0.17);
+export const trouDegage = (c) => c.ecartCible() <= -RECUL_TROU;
+// arrêt de fin de quart : arrêt d'urgence relâché et réinitialisé (console éteinte trop tôt : faute « console-avant »)
+const sansUrgence = (c) => !c.s.estop && !c.s.alarmes.length;
+
 // Étape du Swing de « Mettre le mât en place » : texte d'après l'angle tiré (swingCible). Écran U139 : « Swing » vaut
 // |roll| − 90 ; l'aiguille du cadran est à droite du bas pour roll > 0, à gauche pour roll < 0 (pilote.js).
 const TEXTE_SWING = {
@@ -124,6 +135,18 @@ const MANOEUVRES = new Set(['stage2', 'axe-encombre', 'bras-ouvrir', 'bras-guide
 export const PERSONNE = { id: 'personne', pts: 100, critique: true, page: 39, evt: 'collision', si: (c, ev) => ev.quoi === 'personne',
   geste: e('Arrêt d’urgence dès qu’une personne est devant la foreuse. Repartir quand la zone est libre.', 'Emergency stop as soon as a person is in front of the rig. Move off again when the area is clear.'),
   t: e('La foreuse a avancé jusqu’à une personne', 'The rig was trammed right up to a person') };
+
+// Fautes communes aux déplacements (« Déplacer », « Replier et finir le quart »).
+// chaque départ (premier mouvement, ou reprise après au moins 3 s d'arrêt : pilote.js, événement 'depart') doit être
+// précédé d'un avertissement (p. 161, étapes 7-8) ; le manuel ne donne pas de délai depuis le klaxon
+const SANS_KLAXON = { id: 'sans-klaxon', pts: 25, repete: true, max: 2, page: 161, t: e('Départ sans avertir (Horn, p. 161, étape 7)', 'Moving off without warning (Horn, p. 161, step 7)'), evt: 'depart', si: (c) => !c.klaxonDepuisArret,
+  geste: e('Avant chaque départ : SYSTEM, couche Start, Horn.', 'Before each start: SYSTEM, Start layer, Horn.') };
+// télécommande et câble posés au sol devant le trou : le pilote arrête la foreuse avant de les toucher (obstacle)
+const PAROI = { id: 'paroi', pts: 20, page: 161, t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true,
+  geste: e('S’arrêter avant, s’éloigner de la paroi ou de l’obstacle dans l’autre sens, braquer, puis repartir.', 'Stop before it, move away from the wall or obstacle, steer, then go on.') };
+const MAT_DRESSE = { id: 'mat-dresse', pts: 40, page: 161, t: e('Déplacement avec le mât dressé (p. 161)', 'Tramming with the mast raised (p. 161)'), evt: 'mat-dresse',
+  geste: e('Coucher le mât sur son support avant de rouler : SETUP, couche Feed, Dump Down.', 'Lay the mast on its support before tramming: SETUP, Feed layer, Dump Down.') };
+const VERROU = { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 };
 
 // Fautes communes aux scénarios de forage.
 const F = {
@@ -233,11 +256,11 @@ export const SCENARIOS = [
     // pointeurs disparaissent et le déplacement est désactivé (p. 138)
     desc: e('Vérifier que la zone est libre, avertir, passer en mode TRAM et amener la foreuse jusqu’au marquage orange du trou sans toucher les parois. Klaxonner de nouveau avant chaque reprise après un arrêt (p. 161, étape 7). Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5 ; à la souris, un clic le verrouille) pendant tout le déplacement et tirer la manette droite : l’unité vient vers vous ; relâché, le déplacement s’arrête.',
       'Check that the area is clear, warn people, select TRAM mode and bring the rig to the orange hole marking without touching the walls. Sound the horn again before moving off after each stop (p. 161, step 7). Hold Tram Enable (bottom button of the left joystick, or key 5; with the mouse, a click locks it) during the whole move and pull the right joystick: the unit comes towards you; released, tramming stops.'),
-    // zone : bouton du panneau de la mission (main.js, ctx.zoneLibre : numéro d'ordre de la vérification parmi les
-    // événements, ctx.quand) ; l'avertissement compte s'il suit la vérification (p. 161, étapes 4 puis 7)
-    depart: 'transport', console: 'pret', zone: true,
+    depart: 'transport', console: 'pret',
     etapes: [
-      { t: e('Vérifier que la zone est exempte de personnes et d’obstacles (p. 161, étape 4 ; p. 39), et le câble de 600 V déroulé, hors du passage des roues (p. 169, 228)', 'Check that the area is clear of people and obstacles (p. 161, step 4; p. 39), and that the 600 V cable is unwound and out of the way of the wheels (p. 169, 228)'), ok: (c) => !!c.zoneLibre, page: 161 },
+      // zone : bouton du panneau de la mission à cette étape (main.js, ctx.zoneLibre : numéro d'ordre de la vérification
+      // parmi les événements, ctx.quand) ; l'avertissement compte s'il suit la vérification (p. 161, étapes 4 puis 7)
+      { zone: true, t: e('Vérifier que la zone est exempte de personnes et d’obstacles (p. 161, étape 4 ; p. 39), et le câble de 600 V déroulé, hors du passage des roues (p. 169, 228)', 'Check that the area is clear of people and obstacles (p. 161, step 4; p. 39), and that the 600 V cable is unwound and out of the way of the wheels (p. 169, 228)'), ok: (c) => !!c.zoneLibre, page: 161 },
       { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 125 ; p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 125; p. 161, step 7)'), ok: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0), page: 161 },
       { t: e('Passer en mode TRAM (touche Mode + manette gauche)', 'Select TRAM mode (Mode key + left joystick)'), ok: (c) => c.s.mode === 'tram', page: 124 },
       { t: e('Maintenir Tram Enable (bouton du bas de la manette gauche ou touche 5)', 'Hold Tram Enable (bottom button of the left joystick or key 5)'), ok: (c) => c.s.tramEnable, page: 138 },
@@ -245,18 +268,7 @@ export const SCENARIOS = [
       { t: e('Relâcher Tram Enable : les pointeurs disparaissent, le déplacement est désactivé', 'Release Tram Enable: the pointers disappear, tramming is disabled'), ok: (c) => !c.s.tramEnable && c.surCible(0.3), page: 138 },
     ],
     fautes: [
-      // chaque départ (premier mouvement, ou reprise après au moins 3 s d'arrêt : pilote.js, événement 'depart') doit
-      // être précédé d'un avertissement (p. 161, étapes 7-8) ; le manuel ne donne pas de délai depuis le klaxon
-      { id: 'sans-klaxon', pts: 25, repete: true, max: 2, page: 161, t: e('Départ sans avertir (Horn, p. 161, étape 7)', 'Moving off without warning (Horn, p. 161, step 7)'), evt: 'depart', si: (c) => !c.klaxonDepuisArret,
-        geste: e('Avant chaque départ : SYSTEM, couche Start, Horn.', 'Before each start: SYSTEM, Start layer, Horn.') },
-      // télécommande et câble posés au sol devant le trou : le pilote arrête la foreuse avant de les toucher (obstacle)
-      { id: 'paroi', pts: 20, page: 161, t: e('Contact avec la paroi de la galerie ou un obstacle', 'Contact with the gallery wall or an obstacle'), evt: 'collision', si: (c, ev) => ev.quoi === 'paroi' || ev.quoi === 'obstacle', repete: true,
-        geste: e('S’arrêter avant, s’éloigner de la paroi ou de l’obstacle dans l’autre sens, braquer, puis repartir.', 'Stop before it, move away from the wall or obstacle, steer, then go on.') },
-      PERSONNE,
-      { id: 'mat-dresse', pts: 40, page: 161, t: e('Déplacement avec le mât dressé (p. 161)', 'Tramming with the mast raised (p. 161)'), evt: 'mat-dresse',
-        geste: e('Coucher le mât sur son support avant de rouler : SETUP, couche Feed, Dump Down.', 'Lay the mast on its support before tramming: SETUP, Feed layer, Dump Down.') },
-      F.toit,
-      { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 },
+      SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
     ],
   },
   {
@@ -299,7 +311,7 @@ export const SCENARIOS = [
         geste: e('Ramener l’axe sur le marquage avec Mast Slide avant de poser le pied du mât.', 'Bring the axis back over the marking with Mast Slide before setting the mast foot down.') },
       { id: 'hors-verticale', pts: 15, page: 139, t: e('Mât hors de la verticale à la fin (Dump pas à 90° à 1,5° près)', 'Mast off vertical at the end (Dump not within 1.5° of 90°)'), fin: (c) => !matVertical(c),
         geste: e('Couche Feed : Dump Up ou Dump Down jusqu’à 90° à l’écran, puis relâcher.', 'Feed layer: Dump Up or Dump Down to 90° on the screen, then release.') },
-      { id: 'verrou', pts: 5, t: e('Commande refusée par un verrouillage', 'Command refused by an interlock'), evt: 'verrou', repete: true, max: 3 },
+      VERROU,
     ],
   },
   {
@@ -398,6 +410,44 @@ export const SCENARIOS = [
       { t: e('Mode SETUP, couche Stinger : rentrer les quatre élindes (les deux manettes)', 'SETUP mode, Stinger layer: retract all four stingers (both joysticks)'), ok: (c) => ['stingUpL', 'stingUpR', 'stingDnL', 'stingDnR'].every((b) => c.v(b) < 0.02), page: 140 },
     ],
     fautes: [F.eauAir, F.quartTour, F.cannelure, F.chute, F.chargee, F.manoeuvre, F.matTrain, F.toit, F.estop],
+  },
+  {
+    // repli : ordre inverse de la mise en place (p. 171, 4.4.8) jusqu'à la position de déplacement (p. 161), puis
+    // stationnement (p. 176-177) et arrêt par les boutons (p. 171, étape 6 ; p. 121)
+    id: 'replier', page: 176, icone: '📦',
+    titre: e('Replier et finir le quart', 'Pack up and end the shift'),
+    desc: e('Le trou est fini, le train de tiges est rangé, l’eau et l’air sont coupés. Rentrer les élindes, relever le pied du mât, coucher le mât sur son support, relever les stabilisateurs. Vérifier la zone, avertir, puis reculer pour dégager le trou. Stationner : stabilisateurs au sol, compresseur et pompe arrêtés avec leur bouton, console éteinte. Suivre d’abord les règles de stationnement de la mine (p. 176). Sur la machine, il reste l’interrupteur principal et le coupe-batterie (p. 177, étapes 8 et 9).',
+      'The hole is finished, the drill string is stored, water and air are off. Retract the stingers, raise the mast foot, lay the mast on its support, raise the outriggers. Check the area, warn people, then back up to clear the hole. Park: outriggers down, compressor and pump stopped with their own buttons, console off. The mine’s parking rules come first (p. 176). On the rig itself, the main switch and the battery disconnect are left to do (p. 177, steps 8 and 9).'),
+    depart: 'train-range', tiges: 2, console: 'pret',
+    etapes: [
+      { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
+      { t: e('Couche Stinger : rentrer les deux élindes supérieures (chaque manette mène celle de son côté)', 'Stinger layer: retract both upper stingers (each joystick drives the one on its side)'), ok: (c) => c.v('stingUpL') < 0.02 && c.v('stingUpR') < 0.02, page: 176 },
+      { t: e('Rentrer les deux élindes inférieures', 'Retract both lower stingers'), ok: (c) => c.v('stingDnL') < 0.02 && c.v('stingDnR') < 0.02, page: 176 },
+      { t: e('Couche Feed, Feed Retract : décoller le pied du mât du sol, sans monter le haut du mât jusqu’au toit', 'Feed layer, Feed Retract: lift the mast foot off the ground, without raising the top of the mast up to the back (roof)'), ok: (c) => c.v('ext') >= PIED_LEVE, page: 175 },
+      { t: e('Dump Down : coucher le mât jusqu’à ce qu’il repose sur son support', 'Dump Down: lay the mast down until it rests on its support'), ok: (c) => c.pilote.matPose(), page: 161 },
+      { t: e('Couche Outrigger : relever à fond les deux stabilisateurs avant (p. 161, étape 1)', 'Outrigger layer: raise both front outriggers fully (p. 161, step 1)'), ok: (c) => c.pilote.matPose() && stabHaut(c, 'outL') && stabHaut(c, 'outR'), page: 161 },
+      { t: e('Relever à fond les stabilisateurs arrière', 'Raise the rear outriggers fully'), ok: (c) => c.pilote.matPose() && STABS.every((b) => stabHaut(c, b)), page: 161 },
+      { zone: true, t: e('Vérifier que la zone est exempte de personnes et d’obstacles, surtout derrière la foreuse (p. 161, étape 4 ; p. 39)', 'Check that the area is clear of people and obstacles, above all behind the rig (p. 161, step 4; p. 39)'), ok: (c) => !!c.zoneLibre, page: 161 },
+      { t: e('Avertir avant de bouger : SYSTEM, couche Start, Horn (p. 161, étape 7)', 'Warn before moving: SYSTEM, Start layer, Horn (p. 161, step 7)'), ok: (c) => c.klaxon && (c.quand?.get('klaxon') ?? 0) > (c.zoneLibre || 0), page: 161 },
+      { t: e('Mode TRAM, Tram Enable tenu : reculer (Tram Reverse) pour dégager le trou, à l’écart de la circulation (p. 177, étape 1)', 'TRAM mode, Tram Enable held: back up (Tram Reverse) to clear the hole, away from traffic (p. 177, step 1)'), ok: (c) => trouDegage(c) && c.pilote.matPose(), page: 177 },
+      { t: e('Relâcher Tram Enable : le déplacement est désactivé', 'Release Tram Enable: tramming is disabled'), ok: (c) => !c.s.tramEnable && Math.abs(c.etat.mouvement) < 0.02, page: 138 },
+      { t: e('Stationner : mode SETUP, couche Outrigger, abaisser les quatre stabilisateurs (p. 177, étape 4)', 'Park: SETUP mode, Outrigger layer, lower all four outriggers (p. 177, step 4)'), ok: (c) => STABS.every((b) => c.v(b) < 0.02), page: 177 },
+      { t: e('Arrêter le compresseur avec son bouton (SYSTEM, couche Start, Compressor), pas avec l’arrêt d’urgence (p. 171, étape 6)', 'Stop the compressor with its own button (SYSTEM, Start layer, Compressor), not with the emergency stop (p. 171, step 6)'), ok: (c) => sansUrgence(c) && !c.s.compresseur, page: 171 },
+      { t: e('Arrêter la pompe hydraulique avec son bouton (Hydraulic Pump)', 'Stop the hydraulic pump with its own button (Hydraulic Pump)'), ok: (c) => sansUrgence(c) && !c.s.compresseur && !c.s.pompe, page: 171 },
+      { t: e('Éteindre la console (interrupteur marche/arrêt)', 'Turn the console off (on/off switch)'), ok: (c) => !c.s.power && !c.s.estop, page: 121 },
+    ],
+    fautes: [
+      // c'est l'arrêt de fin de quart qui est évalué : fait autrement que par les boutons, le scénario n'est pas réussi
+      { id: 'estop', pts: 35, evt: 'estop', page: 171,
+        t: e('Arrêt d’urgence utilisé pour arrêter la foreuse sans danger : il abîme le compresseur (p. 171, étape 6 ; p. 46)', 'Emergency stop used to stop the rig with no danger: it damages the compressor (p. 171, step 6; p. 46)'),
+        geste: e('Arrêter le compresseur, puis la pompe, chacun avec son bouton : SYSTEM, couche Start, Compressor et Hydraulic Pump.', 'Stop the compressor, then the pump, each with its own button: SYSTEM, Start layer, Compressor and Hydraulic Pump.') },
+      { id: 'console-avant', pts: 35, evt: 'eteinte', page: 171, si: (c, ev) => ev.compresseur || ev.pompe,
+        t: e('Console éteinte avant d’arrêter le compresseur et la pompe (p. 171, étape 6)', 'Console turned off before stopping the compressor and the pump (p. 171, step 6)'),
+        geste: e('D’abord Compressor et Hydraulic Pump (SYSTEM, couche Start), ensuite l’interrupteur de la console.', 'First Compressor and Hydraulic Pump (SYSTEM, Start layer), then the console switch.') },
+      { id: 'stab-avant-mat', pts: 20, page: 101, t: e('Stabilisateurs relevés avant que le mât soit couché : ils soutiennent la foreuse et la gardent de niveau (p. 101, 168)', 'Outriggers raised before the mast was laid down: they support the rig and keep it level (p. 101, 168)'),
+        geste: e('Coucher d’abord le mât sur son support (Dump Down), puis relever les stabilisateurs.', 'Lay the mast on its support first (Dump Down), then raise the outriggers.'), veille: (c) => c.v('tilt') < 70 * DEG && STABS.some((b) => c.v(b) > 0.05) },
+      SANS_KLAXON, PAROI, PERSONNE, MAT_DRESSE, F.toit, VERROU,
+    ],
   },
   {
     id: 'alarme', page: 130, icone: '⚠',

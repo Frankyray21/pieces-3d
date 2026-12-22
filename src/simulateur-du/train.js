@@ -1153,7 +1153,8 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
   /**
    * nom : 'transport' (marteau rangé, guide-mèche fermé), 'forage' (idem, guide-mèche ouvert), 'fin-marteau' (marteau
    * foré sur toute la course, recul fait), 'fore' (marteau et n tiges dans le trou, fin de course et recul faits),
-   * 'forage-en-cours' (marteau et tige 1, taillant au fond).
+   * 'forage-en-cours' (marteau et tige 1, taillant au fond), 'train-range' (marteau rangé, trou de n tiges fini au pied
+   * du mât).
    */
   function depart(nom, n = 1) {
     for (const t of E.trous) { scene.remove(t.groupe); t.groupe.traverse((o) => { o.geometry?.dispose?.(); if (o === t.tas) o.material.dispose(); }); }
@@ -1199,7 +1200,9 @@ export function creerTrain({ rig, root, scene, S, plant, hSol = () => 0, emit = 
       const sol = solAxe();
       if (sol > -Infinity) {
         ouvrirTrou(sol);
-        E.trou.fond = nom === 'forage-en-cours' ? marteau.y : marteau.y - 0.04;
+        // train rangé : marteau dans le centreur, trou de n tiges au pied du mât (taillant où l'aurait laissé 'fore')
+        const taillant = nom === 'train-range' ? 0.32 - MARTEAU.L - n * TIGE.L : marteau.y;
+        E.trou.fond = nom === 'forage-en-cours' ? marteau.y : taillant - 0.04;
         E.trou.collet = true;
         // déblais déjà sortis de la profondeur de départ ; trou foré à l'eau depuis le collet (p. 186) : EAU_PAR_M
         // litres par mètre (estimé), sauf le marteau seul, amorcé à l'air de collier (p. 233)
