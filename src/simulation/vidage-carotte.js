@@ -748,7 +748,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     _g.lerpVectors(_o, _o2, kk);
     // (7e vague c, cote : la main s'écarte du ventre en chemin et ne vient vers lui que près du joint : coude au flanc)
     if (av) _g.addScaledVector(ZJ, av * Math.sin(Math.PI * (cote ? kk * kk * kk : kk))).addScaledVector(_ap, 0.35 * av * Math.sin(Math.PI * Math.sqrt(kk)));
-    if (cote) _g.addScaledVector(cote, Math.sin(Math.PI * kk));
+    // (et la clé passe 6 cm au-dessus du tube avant de le coiffer : le crochet ne le traverse pas ; valeur non validée)
+    if (cote) _g.addScaledVector(cote, Math.sin(Math.PI * kk)).addScaledVector(_ap, 0.06 * Math.sin(Math.PI * kk * kk * kk));
     return parPrise(_q1, mix(gA, gB, kk), _g, out);
   }
   /**
@@ -807,8 +808,8 @@ export function creerVidage(groupe, { rTube, longueur, lTete, q0, cap0, rCarotte
     const k = u < K.approche ? (u - K.monte) / (K.approche - K.monte) : 1 - (u - K.col) / (K.bas - K.col);
     psiC[i] = leveM() * lisse(k); gxC[i] = mix(P_COL, P_POSE, lisse(k));
     porte(tv, _M1);
-    if (recul) { trajet(tv, _corps, pl); _cote.set(-Math.cos(_corps.cap), 0, Math.sin(_corps.cap)).multiplyScalar(!i ? -0.14 : s ? 0.04 : 0.16); if (!i) _cote.addScaledVector(_fw, 0.12); } // (vers l'extérieur, de son côté)
-    return i === 0 && recul ? entreCles(_M1, P_COL, _M2, P_POSE, k, 0.1, out, 1.4, _cote) : entreCles(_M1, P_COL, _M2, P_POSE, k, 0.06, out, 1, recul ? _cote : null); // (clé de la tête : orientée avant d'arriver près du tube)
+    if (recul) { trajet(tv, _corps, pl); _cote.set(-Math.cos(_corps.cap), 0, Math.sin(_corps.cap)).multiplyScalar(!i ? -0.14 : s ? 0.04 : 0.16); if (!i) _cote.addScaledVector(_fw, 0.13); } // (vers l'extérieur, de son côté)
+    return i === 0 && recul ? entreCles(_M1, P_COL, _M2, P_POSE, k, 0.1, out, 1.4, _cote) : entreCles(_M1, P_COL, _M2, P_POSE, k, 0.06, out, recul ? 1.2 : 1, recul ? _cote : null); // (clé de la tête : orientée avant d'arriver près du tube)
   }
   /** Prise de la main sur la clé i (out) et direction de son manche (dir), d'après son repère Mc[i]. */
   const _tmM = new THREE.Matrix4();
