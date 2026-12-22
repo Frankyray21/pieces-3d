@@ -20,15 +20,15 @@ const BAS = { haut: 0.1, force: 0.4 };
 const M = {
   // Peinture noire (choix du catalogue : les plans laissent la couleur en blanc), satinée ; poussière de roc aux angles.
   noir: () => K.matiere('porte-noir', 'black', { color: 0x2f3134, roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.26 }, 'paintDark', { env: 1.9, tint: 0.1 },
-    { arete: 0.00022, eclats: 0, eraflures: 0.35, poussiere: 0.12, crasse: 0.12, f: 5, fond: 0x8d8780, terre: 0x827a6e }, BAS),
+    { arete: 0.00012, eclats: 0, eraflures: 0.25, poussiere: 0.12, crasse: 0.08, f: 5, fond: 0x5c5d5f, terre: 0x827a6e }, BAS),
   soudure: () => K.matiere('porte-soudure', 'black', { color: 0x2d2f32, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.3 }, 'paintDark', { env: 2.1 },
     { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.28, crasse: 0.5, f: 9, terre: 0x827a6e }, BAS),
   zinc: () => K.matiere('porte-zinc', 'zinc', { color: 0xc3c6c8, roughness: 0.36 }, 'machined', null, { arete: 0, eclats: 0, eraflures: 0.15, poussiere: 0.12, crasse: 0.45, f: 14 }, BAS),
   acier: () => K.matiere('porte-acier', 'steel', { color: 0xbfc0bf, roughness: 0.3 }, 'machined', { fs: 9 }, { arete: 0, eclats: 0, eraflures: 0.5, poussiere: 0.08, crasse: 0.4, f: 10 }),
-  fonte: () => K.matiere('porte-alu', 'castAlu', { color: 0xa9adb0, roughness: 0.46 }, 'cast', { fine: 0.06, fs: 60 }, { arete: 0.0004, eclats: 0, eraflures: 0.25, poussiere: 0.1, crasse: 0.5, f: 10 }),
+  fonte: () => K.matiere('porte-alu', 'castAlu', { color: 0xa9adb0, roughness: 0.46 }, 'cast', { fine: 0.06, fs: 60 }, { arete: 0.0003, eclats: 0, eraflures: 0.25, poussiere: 0.08, crasse: 0.4, f: 10, fond: 0xc6c9cb, fondMetal: 0.85 }),
   // Boîtier d'interverrouillage rouge : c'est lui qu'on voit sur la photo de la cage, sur le montant de cette porte.
   rouge: () => K.matiere('porte-boitier', 'red', { color: 0xb4171c, roughness: 0.36, clearcoat: 0.6, clearcoatRoughness: 0.2 }, 'paintSatin', null, { arete: 0.0003, eclats: 0, eraflures: 0.3, poussiere: 0.12, crasse: 0.3, f: 9 }),
-  bouton: () => K.matiere('porte-bouton', 'blackOxide', { color: 0x232427, roughness: 0.38 }, 'oxide', null, { arete: 0.0005, eclats: 0, eraflures: 0.3, poussiere: 0.1, crasse: 0.2, f: 10 }),
+  bouton: () => K.matiere('porte-bouton', 'blackOxide', { color: 0x232427, roughness: 0.38 }, 'oxide', null, { arete: 0.0003, eclats: 0, eraflures: 0.3, poussiere: 0.1, crasse: 0.2, f: 10, fond: 0x5f6164 }),
   trou: () => K.matiere('porte-trou', 'plastic', { color: 0x0c0c0d, roughness: 0.8 }, 'plastic', null, { arete: 0, eclats: 0, eraflures: 0, poussiere: 0.1, crasse: 0 }),
 };
 
@@ -181,6 +181,7 @@ function battant() {
   const s = [], q = Math.SQRT1_2;
   for (const [x, sx] of [[B.x0, 1], [B.x1, -1]]) {
     for (const [y, sy] of [[B.y0, 1], [B.y1, -1]]) for (const f of [1, -1]) {
+      if (f < 0 && sx > 0) continue; // dos du battant côté loquet : onglet meulé, les plaques de butée y portent à plat
       const zf = z + f * t;
       s.push(cordon([[x + sx * 0.08, y + sy * 0.08, zf], [x + sx * B.tube, y + sy * B.tube, zf]], [q * sx, -q * sy, 0], [0, 0, f], 0.2, w, { plat: true }));
     }
@@ -242,9 +243,10 @@ function barrure() {
   // Battant : socle à coins coupés, deux glissières, couvercle à lumière oblongue qui porte l'adresse du fabricant.
   const s = R.socle, zs = F + s.ep, br = R.barre, zb = zs + br.ep, g = br.haut / 2;
   const mq = (dy) => { const o = K.marquage('porte-fortress', 2.5, 0.15, texte, { res: 220, metal: 0.2 }); o.position.set(10.75 * IN, (y + dy) * IN, (zb + 0.142) * IN); return o; };
+  // Glissières un peu sous le dessus de la barre : la collerette du bouton passe au-dessus d'elles sur toute la course.
   const socle = [
     tole(chanfreine(s.x0, s.x1, s.y0, s.y1, 0.4, 0.75), F, zs, al, R.vis.x.flatMap((x) => R.vis.y.map((v) => [x, v, 0.17]))),
-    ...[1, -1].map((k) => bloc(7.4, 12.1, Math.min(y + k * (g + 0.03), y + k * 0.58), Math.max(y + k * (g + 0.03), y + k * 0.58), zs - 0.02, zb + 0.03, al, 0.04)),
+    ...[1, -1].map((k) => bloc(7.4, 12.1, Math.min(y + k * (g + 0.03), y + k * 0.58), Math.max(y + k * (g + 0.03), y + k * 0.58), zs - 0.02, zb - 0.01, al, 0.04)),
     tole(chanfreine(9.3, 12.2, y - 0.6, y + 0.6, 0.12, 0.3), zb + 0.02, zb + 0.14, al, [pilule(10.72, y, 1.5, 0.42)]),
     mq(0.41), mq(-0.41),
   ];
