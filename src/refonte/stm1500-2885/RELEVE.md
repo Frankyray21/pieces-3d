@@ -18,27 +18,38 @@ vers `0.755,2.053,0.097`, 98,7° ; écart moyen de 5 à 10 px. Vue arrière et t
 Treuil : moteur, pignons, chaînes, carters, volant, vis-mère et tambour sont retournés par symétrie (triangles réorientés, orifices
 suivis) ; bâti, paliers, capots, sigle UM, bras et guide-câble ne changent pas ; le ressort est déplacé, non retourné.
 
+Console : (3,35, −1,2), tournée de 112°, derrière le treuil : panneau gris et gerbe de boyaux de `vue-ensemble`, dont le rayon passe à
+4 m de l'objectif ; hors champ des trois autres photos. Groupe : même place par rapport à la console que sur le modèle de type, hors champ partout.
+
 ## Boyaux : branchements (schéma hydraulique, page 4.14)
 | Ligne | Trajet | Coupleur de la console |
 |---|---|---|
-| Rotation A et B | console → moteur de la tête | ROTATION A, B |
-| Avance A et B | console → vérin d'avance | AVANCE A, B |
+| Rotation A et B | moteur de la tête → paquet → console | ROTATION A, B |
+| Mandrin | mandrin → paquet → console | INCL. B (supposé) |
+| Drain du moteur | dessus du moteur → paquet → console | SETUP 2 (supposé) : le schéma mène à la console la troisième ligne du moteur ; seul coupleur n° 8 libre |
+| Eau | émerillon → paquet → bloc d'eau 3 voies de la console | comme le modèle de type ; boyau gainé vu à l'émerillon (`tete-glissiere`) ; aucune pompe ajoutée |
+| Avance A et B | console → tas → paquet → U entre les jambes → dans la poutre → vérin d'avance | AVANCE A, B |
 | Treuil, bascule, relevage | console → sélecteur 26A → treuil, ou robinets 27C et 27D → sélecteur 26B → vérins | WIRE LINE et INCL. A (supposé) |
-| Mandrin | console → mandrin | INCL. B (supposé) |
 | Serre-tiges | console → dessus du corps du serre-tiges | SETUP 1 (supposé) ; orifice et boyau absents du manuel |
-| Groupe | pression 16, pression 12, retour 20, drain → console | comme le modèle de type |
+| Groupe | pression 16, pression 12, retour 24, drain → console | comme le modèle de type |
 
 Le schéma donne des couleurs, pas les étiquettes de la console : les coupleurs marqués « supposé » sont un choix. Chemins au sol : supposés.
-EAU : capuchon (aucun boyau visible). Autres coupleurs : bouchés.
+Bouchés : WATER PUMP OUT et MUD MIX OUT (appareils absents de la place).
 Tracés calculés d'avance : `traces.js` ; après un changement, `node src/refonte/stm-1500/refaire-traces.mjs --eq stm1500-2885 --tout`.
 
+## D'après la photo de la tête (`tete-glissiere`)
+- Paquet serré, première gaine loin au-dessus du moteur, demi-tour, seconde gaine contre le longeron −Z (confirmé par `vue-arriere`).
+  Gaine : ruban plat blanc jaunâtre d'environ 55 mm, tours inégaux (`_machines/gaines.js`).
+- Longeron −Z : croûte de boue ; rail +Z : acier nu rayé dans la longueur (`poutre.js`).
+- Émerillon : au manuel, bleu et étiqueté (page 1.16) ; sur la photo, bloc d'acier nu jauni, gardé dans cette teinte.
+- Arrêt d'urgence à câble : côté +Z (`tete-glissiere`, `vue-ensemble`), l'inverse du manuel (page 1.13.2).
+
 ## Supposé
-- Console et groupe : places du modèle de type, rien sur les photos.
-- Autre bout du drain du moteur : inconnu ; bouché, posé au sol (repère 5).
+- Groupe : place du modèle de type par rapport à la console, rien sur les photos.
+- Boyau en U sous le bout arrière du mât (trois photos) : pris pour les deux boyaux du vérin d'avance, qui ont besoin de ce mou sur la course ;
+  une seule boucle se distingue sur les photos.
+- Nombre de boyaux du paquet : cinq, ceux dont le raccord de la tête est connu ; les photos semblent en montrer davantage.
 - Bout du câble du treuil : arrêté au rouleau du guide de tiges ; la suite n'est pas lisible.
-- Faisceau de la tête : couché sur le longeron −z, tenu par deux points d'appui par boyau (aucune attache lisible sur les photos).
-- Longueur des gaines grises : deux tronçons par boyau de rotation, d'après l'allure des photos.
-- Boyau en U sous le bout arrière du mât (visible sur trois photos) : non modélisé, ses deux branchements sont inconnus.
 
 ## Exceptions de l'audit des raccords
-- 1 LIBRE, repère 5 : le bout bouché du drain, voulu.
+- Aucune.
