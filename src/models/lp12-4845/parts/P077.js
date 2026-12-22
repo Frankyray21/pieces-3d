@@ -35,6 +35,8 @@ import * as THREE from 'three';
 import { inch } from '../dim.js';
 import { SORTIES, GAINE_OD } from './P073.js';
 import { POSE_ARRIERE } from './P065.js';
+import { sonde3848 } from './P079.js';
+import { FILTRATION } from './P139.js';
 
 const POSE_FAISCEAU = POSE_ARRIERE;
 
@@ -186,9 +188,11 @@ export default function P077(api) {
   R(12, t7, [-1.31, 1.02, -0.3], temp);
   // (vers le Y 7 par le couloir puis une montée à l'extérieur du vérin de direction, lumière de la tôle de dessus)
   R(12, t7, ...couloir(7, -1.2, yT).slice(1, 6), [-0.425, yL, ZL[7]], [-0.41, 0.71, -0.3], [-0.405, 0.725, -0.365], [-0.405, 0.85, -0.368], [-0.405, 0.99, -0.365], y7);
-  const filtre = [-0.99, 1.6, -0.62], reserv = [-0.62, 0.705, 1.045];
+  // (le long du pan coupé de la cuve, puis en boucle vers la fiche, dans l'axe du capteur)
+  const filtre = [-0.99, 1.6, -0.62], [xs, ys, zs] = sonde3848();
   R(10, y7, [-0.4, 1.2, -0.37], [-0.405, 1.4, -0.4], [-0.42, 1.47, -0.45], [-0.5, 1.47, -0.49], [-0.88, 1.47, -0.54], [-0.93, 1.56, -0.6], [-0.965, 1.6, -0.62], filtre);
-  R(10, y7, [-0.38, 1.075, -0.34], [-0.375, 1.09, -0.26], [-0.37, 1.09, 0.25], [-0.365, 1.07, 0.36], [-0.36, 0.98, 0.45], [-0.36, 0.8, 0.6], [-0.4, 0.72, 0.85], [-0.5, 0.71, 1.03], [-0.6, 0.705, 1.06], reserv);
+  R(10, y7, [-0.38, 1.075, -0.34], [-0.375, 1.09, -0.26], [-0.37, 1.09, 0.25], [-0.365, 1.07, 0.36], [-0.36, 0.98, 0.45], [-0.39, 0.85, 0.5], [-0.484, 0.79, 0.585], [-0.568, 0.782, 0.692], [-0.652, 0.78, 0.803],
+    [-0.735, 0.779, 0.905], [xs + 0.085, ys + 0.007, zs + 0.068], [xs + 0.03, ys + 0.003, zs + 0.078], [xs + 0.004, ys, zs + 0.052], [xs, ys, zs + 0.026]);
 
   // Dash 6 → pédales électroniques (nez de la console) : 12 puis Y (7) et 10.
   const y6 = [-3.1, 0.76, -0.1];
@@ -241,11 +245,15 @@ export default function P077(api) {
     const [p, q] = SG(4);
     R(12, p, q, [-0.34, 0.66, -0.93], [-0.325, 0.595, -0.8], ...couloir(4, -1.24, 0.595).reverse(), [-1.27, 0.92, -0.36], [-1.27, 0.9, -0.47], [-1.36, 0.88, -0.45], [-1.4, 0.86, -0.445]);
   }
-  // 5 → pompe de remplissage d'huile (taille 10, 72 po), protège-bornes 34 / 35 au moteur.
-  const remp = [-1.18, 0.74, -0.49];
+  // 5 → pompe de remplissage d'huile (taille 10, 72 po) : moteur du groupe de filtration (P139) sur la tablette du garde-boue
+  // gauche ; montée entre le cadre et le garde-boue, par-dessus le bord de la tablette, bout de gaine près des deux bornes du
+  // moteur (photo ph26), protège-bornes 34 / 35.
+  const { xm: [xmo], y: ymo, z: zmo } = FILTRATION, remp = [xmo + 0.134, ymo + 0.091, zmo + 0.067];
+  const BORNES = [[xmo + 0.06, ymo + 0.062, zmo + 0.006], [xmo + 0.085, ymo + 0.062, zmo - 0.008]];
   {
     const [p, q] = SG(5);
-    R(10, p, q, [-0.34, 0.68, -0.87], [-0.325, 0.63, -0.75], ...couloir(5, -1.22, 0.63).reverse(), [-1.25, 0.92, -0.36], [-1.25, 0.9, -0.47], [-1.2, 0.84, -0.49], remp);
+    R(10, p, q, [-0.34, 0.68, -0.87], [-0.325, 0.63, -0.75], ...couloir(5, -1.22, 0.63).reverse(), [-1.314, 1.03, -0.402], [-1.335, 1.24, -0.465], [-1.355, 1.449, -0.531],
+      [-1.379, 1.539, -0.661], [-1.401, 1.625, -0.785], remp); // (sous le tube d'admission d'air P225)
   }
   // Montée commune du côté droit : contre la paroi intérieure du boîtier (x = -0,34, z = -0,40), traversée au-dessus
   // du bossage haut d'articulation (y = 1,012), descente vers les allées droites.
@@ -253,10 +261,13 @@ export default function P077(api) {
   const traverse = (y0, zf, xl) => [[-0.335, y0, -0.44], [-0.34, y0 + 0.04, -0.401], [-0.34, 0.98, -0.4], [-0.34, 1.075, -0.345], [-0.34, 1.09, -0.28],
     [-0.34, 1.09, 0.28], [-0.34, 1.075, 0.345], [-0.38, 0.995, zf - 0.02], [xl, yA, zf]];
   // 6 → pompe de graissage du porteur (taille 10, 60 po) : allée droite, traversée sous le ventilateur.
-  const graiss = [-2.3, 1.18, -0.45];
+  // (du côté gauche, par-dessus le bord du pont et sous lui par l'échancrure du flanc ; les fils du cordon de la pompe, P169,
+  //  entrent dans le bout de la gaine)
+  const graiss = [-2.704, 0.403, -0.293];
   {
     const [p, q] = SG(6);
-    R(10, p, q, [-0.33, 0.72, -0.49], ...traverse(0.715, 0.33, -0.46), [-1.0, yA, 0.33], [-1.6, yA, 0.33], [-2.18, yA, 0.33], [-2.22, 1.005, 0.2], [-2.22, 1.02, -0.2], [-2.24, 1.0, -0.35], [-2.28, 1.08, -0.45], graiss);
+    R(10, p, q, [-0.33, 0.72, -0.49], ...traverse(0.715, 0.33, -0.46), [-1.0, yA, 0.33], [-1.6, yA, 0.33], [-2.13, yA, 0.33], [-2.2, 0.972, 0.3], [-2.54, 0.972, -0.206], [-2.57, 0.97, -0.42], [-2.574, 0.966, -0.6], [-2.576, 0.93, -0.645], [-2.6, 0.84, -0.575],
+      [-2.67, 0.636, -0.39], [-2.695, 0.53, -0.37], [-2.704, 0.4, -0.366], [-2.704, 0.352, -0.344], [-2.704, 0.352, -0.312], graiss);
   }
   // 7 → capteurs de vitesse des roues arrière (17 → 12 → Y → 10, cordons M12).
   const y7r = [-1.27, 0.875, 0.445], red7 = [-0.319, 0.7, -0.582];
@@ -393,7 +404,7 @@ export default function P077(api) {
   api.part('31', deutsch(pedB, [0, 0, 1], 0.04, 0.019), [0, 0.06, 0.06]);
   // 19 — raccord 12 × 1/2 NPT sur la sonde du réservoir ; 26 — joint 3/4 ; 16 — raccord 23 × 3/4 NPT (extinction).
   api.part('19', vers(lathe([[0, 0], [I(0.42), 0], [I(0.42), I(0.3)], [I(0.55), I(0.3)], [I(0.55), I(0.62)], [RG[12] * 1.4, I(0.8)], [RG[12] * 1.1, I(1.1)], [0, I(1.1)]], nylon, { seg: 16 }),
-    [-0.62, 0.705, 1.02], [0, 0, 1]), [0, 0, 0.1]);
+    [xs, ys, zs], [0, 0, 1]), [0, 0, 0.1]);
   {
     const p = add(feu, [0, 0, 0.0]);
     api.part('16', vers(lathe([[0, 0], [I(0.5), 0], [I(0.5), I(0.35)], [I(0.7), I(0.35)], [I(0.7), I(0.7)], [RG[23] * 1.4, I(0.9)], [RG[23] * 1.1, I(1.2)], [0, I(1.2)]], nylon, { seg: 16 }), p, [0, 0, 1]), [0, 0.1, 0]);
@@ -416,9 +427,12 @@ export default function P077(api) {
     api.part('32', S.cable([ecm, [-1.895, 1.4, 0.33], j1], 0.0035, { material: 'blackCast' }), [0, 0.05, 0.05]);
     api.part('33', vers(group(cyl(0.004, 0.03, 'blue', { seg: 12, pos: [0, 0.015, 0] }), cyl(0.0045, 0.008, 'black', { seg: 12, pos: [0, 0.033, 0] })), [-1.9, 1.38, 0.36], [0.2, 1, 0.3]), [0, 0.06, 0.06]);
   }
-  // 34 / 35 — protège-bornes (noir / rouge) sur les bornes du moteur de la pompe de remplissage.
-  api.part('34', vers(lathe([[0, 0], [0.011, 0], [0.012, 0.02], [0.006, 0.035], [0, 0.035]], 'black', { seg: 14 }), add(remp, [-0.02, -0.01, 0]), [0, -1, 0]), [0, -0.05, -0.05]);
-  api.part('35', vers(lathe([[0, 0], [0.011, 0], [0.012, 0.02], [0.006, 0.035], [0, 0.035]], 'red', { seg: 14 }), add(remp, [0.02, -0.01, 0]), [0, -1, 0]), [0, -0.05, -0.05]);
+  // 34 / 35 — protège-bornes (rouge / noir) sur les bornes du moteur de la pompe de remplissage, fils sortis de la gaine.
+  for (const [i, ref] of ['34', '35'].entries()) {
+    const c = i ? 'black' : 'red', [x, y, z] = BORNES[i], e = i ? 0.003 : -0.003;
+    api.part(ref, group(at(lathe([[0, 0], [0.011, 0], [0.012, 0.02], [0.006, 0.035], [0, 0.035]], c, { seg: 14 }), [x, y, z]),
+      S.tube([[x, y + 0.033, z], [x + 0.004, y + 0.05, z + 0.003], [x + 0.022, y + 0.056, z + 0.017 + i * 0.006], [remp[0] - 0.012, remp[1] + 0.012, remp[2] - 0.02 + e], [remp[0] + 0.004, remp[1] - 0.004, remp[2] + 0.007 + e]], 0.0027, c, { seg: 24, radial: 8 })), [0, 0.05 + i * 0.02, -0.05]);
+  }
 
   return { view: { dir: [0.7, 0.9, 1.1] } };
 }

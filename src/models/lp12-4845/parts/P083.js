@@ -26,6 +26,7 @@ import { corps, recalerSiSeul } from '../recalage.js';
 import * as THREE from 'three';
 import { inch } from '../dim.js';
 import { sousOu, sansAjouts } from '../outils.js';
+import { flexible } from '../cassette/souple.js';
 import { POSE3848 } from './P155.js';
 import { RES3848 } from './P157.js';
 
@@ -176,10 +177,8 @@ export default function P083(api) {
   };
 
   /** Flexible entre deux sorties de raccord (points intermédiaires facultatifs). */
-  const flex = (a, b, mids, n, k = 0.035) => {
-    const pts = [a.p, add(a.p, a.d, k), ...mids, add(b.p, b.d, k), b.p];
-    return S.hose(pts, RF[n]);
-  };
+  let rang = 0;
+  const flex = (a, b, mids, n, k = 0.035, o = {}) => flexible(S, [a.p, add(a.p, a.d, k), ...mids, add(b.p, b.d, k), b.p], RF[n], { cle: `P083 ${++rang}`, ...o });
 
   // ------------------------------------------------------------ 1 — pompe à cylindrée variable (P087)
   const P = HYD.pompe;
@@ -456,10 +455,10 @@ export default function P083(api) {
   }
 
   // ------------------------------------------------------------ 6 — tôle 625-7708 sur le cadre ; 33 — tés de répartition
-  const T6 = HYD.plaque6;
+  const T6 = HYD.plaque6, ZT = 0.08; // ZT : tés écartés pour que les embouts coudés des deux sorties du milieu passent l'un devant l'autre
   {
     const w = T6.x1 - T6.x0;
-    api.part('6', at(S.plate(w, 2 * T6.z, T6.t, 'red', { holes: [[-w / 2 + 0.022, -T6.z + 0.025, I(0.2)], [-w / 2 + 0.022, T6.z - 0.025, I(0.2)], [w / 2 - 0.022, 0, I(0.2)], [0, -0.05, 0.01], [0, 0.05, 0.01]], r: 0.01 }),
+    api.part('6', at(S.plate(w, 2 * T6.z, T6.t, 'red', { holes: [[-w / 2 + 0.022, -T6.z + 0.025, I(0.2)], [-w / 2 + 0.022, T6.z - 0.025, I(0.2)], [w / 2 - 0.022, 0, I(0.2)], [0, -ZT, 0.01], [0, ZT, 0.01]], r: 0.01 }),
       [(T6.x0 + T6.x1) / 2, T6.y, 0]), [0, 0.12, 0]);
   }
   const xt = (T6.x0 + T6.x1) / 2, yt = T6.y + T6.t / 2;
@@ -477,7 +476,7 @@ export default function P083(api) {
     const nut = at(S.nut(FIL[16] * 1.1, d * 0.3, ZN), [xt, yt + d * 0.15, z]);
     return { obj: o, nut, outs: [{ p: [xt, yc + s + d * 0.95, z], d: [0, 1, 0] }, { p: [xt, yc, z + s + d * 0.95], d: [0, 0, 1] }, { p: [xt, yc, z - s - d * 0.95], d: [0, 0, -1] }] };
   };
-  const teA = teCloison(-0.05), teB = teCloison(0.05);
+  const teA = teCloison(-ZT), teB = teCloison(ZT);
   api.part('33', teA.obj, [0, 0.12, -0.05]);
   api.part('33', teB.obj, [0, 0.12, 0.05]);
   api.part('76', teA.nut, [0, 0.06, -0.05]);
@@ -526,13 +525,14 @@ export default function P083(api) {
   // 21 — aspiration : réservoir (face extérieure) → bride d'aspiration de la pompe, devant la cuve.
   H('21', flex(t77.outs[0], t17.outs[0], [[-0.73, 1.33, 0.3], [-0.5, 1.22, 0.42], [-0.37, 1.0, 0.62], [-0.37, 0.62, 0.86], [-0.6, 0.5, 0.93]], 32, 0.06), [0.15, 0, 0.15]);
   // 22 — drain du carter → couvercle du réservoir.
-  H('22', flex(r29a.outs[0], r51.outs[0], [[-0.84, 1.52, 0.2], [-0.72, 1.36, 0.42]], 8), [0, 0.15, 0.1]);
+  // (22 : le dessus du capot est à 5 cm du coude 29 ; embout coudé vers le bas)
+  H('22', flex(r29a.outs[0], r51.outs[0], [[-0.84, 1.45, 0.2], [-0.72, 1.36, 0.42]], 8, 0.035, { coudeA: [0, -1, 1] }), [0, 0.15, 0.1]);
   // 23 — sortie du filtre (branche du té 18) → orifice 1 de la valve logique.
   H('23', flex(t18Br, r14a.outs[0], [[-1.02, 1.5, 0.85], [-1.0, 1.27, 0.64]], 12), [0, 0.1, 0.15]);
   // 27 — sortie du filtre (té 18) → entrée P du distributeur.
   H('27', flex(t18Run, r14c.outs[0], [[-1.0, 1.88, 0.95], [-1.02, 1.84, 0.5], [-0.99, 1.75, 0.2]], 12), [0, 0.2, 0.05]);
   // 24 — orifice 2 de la valve logique → coupleur de pression (cloison 65).
-  H('24', flex(r14b.outs[0], bP.int, [[-0.94, 1.25, 0.56], [-0.8, 1.27, 0.53], [-0.68, 1.42, 0.52]], 12), [0, 0.05, -0.15]);
+  H('24', flex(r14b.outs[0], bP.int, [[-0.92, 1.16, 0.56], [-0.8, 1.12, 0.52], [-0.68, 1.2, 0.475]], 12, 0.035, { coudeB: [0, -1, 0] }), [0, 0.05, -0.15]);
   // 25 — coupleur de retour (cloison 49) → filtre de retour du réservoir.
   H('25', flex(bT.int, r62.outs[1], [[-0.68, 1.18, 0.56], [-0.8, 1.15, 0.72]], 12), [0, 0.05, -0.1]);
   // 28 — T du distributeur → filtre de retour.
@@ -553,9 +553,9 @@ export default function P083(api) {
   // Vérins croisés : A → fond du vérin gauche (31) et tige du vérin droit (40) ; B → fond du droit (31) et tige du gauche (32).
   // (40 et 32 descendent par la lumière avant de la tôle de dessus du caisson, x réel > −0,385)
   H('31', flex(teA.outs[2], cylPort(-1, true), [[xt, 1.0, -0.2]], 8), [0, 0.08, -0.1]);
-  H('40', flex(teA.outs[1], cylPort(1, false), [[-0.7, 1.035, 0.12], [-0.62, 1.022, 0.17], [-0.6, 0.975, 0.22], [-0.45, 0.96, 0.3]], 8), [0, 0.08, 0.1]);
+  H('40', flex(teA.outs[1], cylPort(1, false), [[-0.86, 0.93, 0.02], [-0.83, 0.9, 0.12], [-0.66, 0.92, 0.24], [-0.45, 0.93, 0.31]], 8, 0.035, { coudeA: [-1, -0.8, 0] }), [0, 0.08, 0.1]);
   H('31', flex(teB.outs[1], cylPort(1, true), [[xt, 1.0, 0.2]], 8), [0, 0.08, 0.1]);
-  H('32', flex(teB.outs[2], cylPort(-1, false), [[-0.7, 1.035, -0.12], [-0.62, 1.022, -0.17], [-0.6, 0.975, -0.22], [-0.45, 0.96, -0.3]], 8), [0, 0.08, -0.1]);
+  H('32', flex(teB.outs[2], cylPort(-1, false), [[-0.86, 0.99, -0.06], [-0.8, 0.985, -0.18], [-0.6, 0.975, -0.24], [-0.45, 0.96, -0.3]], 8, 0.035, { coudeA: [-1, 0, 0] }), [0, 0.08, -0.1]);
 
   // Page propre (ou parent affiché seul) : recalage du corps arrière sur l'essieu réel ; dans le porteur, c'est P028
   // qui recale (recalage.js).

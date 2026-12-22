@@ -31,7 +31,7 @@ export default function P039(api) {
   const yPb = RAD_POSE[1] - RAD.bh / 2 - 0.01; // dessous des pattes basses
   const yPl = yPb - 0.032 - 0.1; // pattes de la plaque 5 (ligne moyenne)
 
-  /** Durite noire (sans embouts) le long des points. */
+  /** Durite noire (sans embouts) le long des points : coudes de caoutchouc moulés (3, 6, 7, 8, 10), tenus par colliers ; leur courbe serrée est leur forme, pas un boyau plié. */
   const durite = (pts, r = RD, seg = 60) => S.tube(pts, r, 'hose', { ends: 'none', radial: 18, seg });
   /** Tuyau rigide peint noir. */
   const tuyau = (pts, r = RP, seg = 48) => S.tube(pts, r, 'black', { ends: 'none', radial: 18, seg });

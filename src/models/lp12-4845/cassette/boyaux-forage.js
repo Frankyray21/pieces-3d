@@ -129,8 +129,8 @@ export function boyauxTeteForage(api, K) {
     },
     suite(g, B0) {
       const { S } = api;
-      // (boyaux de la tête : rayon de courbure d'au moins quatre fois le diamètre, voir adoucir)
-      const B = (nom, pts, r, o = {}) => B0(nom, adoucir(pts, r, { garde: o.garde }), r, o);
+      // (boyaux d'un seul tenant entre deux prises, rayon de courbure d'au moins quatre fois le diamètre : souple.js)
+      const R = (...a) => { const o = U.relier(api, ...a); g.add(o); return o; };
       // (lissage final : rayon de courbure de l'axe d'au moins 0,32 m partout)
       const axe = adoucir(COUETTE.axe, 0.032);
       const courbe = new THREE.CatmullRomCurve3(axe.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
@@ -149,8 +149,12 @@ export function boyauxTeteForage(api, K) {
       // t du premier point de l'axe au-delà de x (en avançant le long de la couette)
       const tX = (x) => { for (let k = 0; k <= 400; k++) if (courbe.getPointAt(k / 400).x >= x) return k / 400; return 1; };
 
-      B0('gros faisceau (gaine spiralée)', axe, 0.066, { gaine: 'spirale', raccords: [false, false] });
-      g.add(U.collier(api, axe[0], [1, 0, 0], 0.078));
+      // (la gaine commence là où les boyaux se rejoignent, à 25 cm de la plaque : leurs raccords restent visibles)
+      {
+        const c0 = cadre(0.05), i0 = axe.findIndex((p) => p[0] > c0.p[0] && Math.hypot(...sub(p, c0.p)) > 0.004);
+        B0('gros faisceau (gaine spiralée)', [c0.p, ...axe.slice(i0)], 0.066, { gaine: 'spirale', raccords: [false, false], brut: true, fourreau: true });
+        g.add(U.collier(api, c0.p, c0.d, 0.078));
+      }
       const dE = courbe.getTangentAt(1).toArray();
       g.add(U.collier(api, E, dE, 0.078));
 
@@ -162,22 +166,18 @@ export function boyauxTeteForage(api, K) {
       // hauteur de l'axe, descendent le long du flanc et pendent en boucle sous leur orifice avant d'y entrer (le mou
       // de la tête, comme la boucle que montre la photo sous la tête).
       const lignes = [
-        ['ROTATION A', 'rotM', MOT.A, 0.02, [0.025, 0.022], (p, d) => [[6.4, 1.86, -1.285], add(p, mul(d, 0.2)), add(p, mul(d, 0.08))]],
-        ['ROTATION B', 'rotF', MOT.B, 0.02, [0.025, -0.022], (p, d) => [[6.4, 1.86, -1.355], add(p, mul(d, 0.2)), add(p, mul(d, 0.08))]],
-        ['DRAIN T3', 'drainF', MOT.T3, 0.016, [-0.005, 0.0], (p, d) => [[6.42, 1.84, -1.32], [6.56, 1.87, -1.32], add(p, mul(d, 0.15)), add(p, mul(d, 0.06))]],
-        ['HEADSPEED 1', 'hsF', MOT.HA, 0.009, [-0.03, 0.025], (p, d) => [[6.45, 1.8, -1.23], [6.82, 1.78, -1.23], [7.0, 1.7, -1.28], add(p, mul(d, 0.1)), add(p, mul(d, 0.04))]],
-        ['HEADSPEED 2', 'hsM', MOT.HB, 0.009, [-0.035, -0.005], (p, d) => [[6.45, 1.79, -1.41], [6.82, 1.77, -1.41], [7.02, 1.65, -1.37], add(p, mul(d, 0.1)), add(p, mul(d, 0.04))]],
-        ['CHUCK', 'chuckF', CHUCK, 0.012, [-0.02, -0.04], (p, d) => [[6.3, 1.78, -1.5], [6.36, 1.66, -1.82], [6.42, 1.3, -1.86], [6.5, 1.0, -1.8], add(p, add(mul(d, 0.18), [0, -0.08, 0])), add(p, mul(d, 0.07))]],
-        ['CLAMP', 'clampM', CLAMP, 0.012, [-0.045, -0.025], (p, d) => [[6.36, 1.77, -1.48], [6.6, 1.72, -1.83], [6.8, 1.35, -1.9], [6.9, 1.08, -1.84], add(p, add(mul(d, 0.18), [0, -0.08, 0])), add(p, mul(d, 0.07))]],
+        ['ROTATION A', 'rotM', MOT.A, 0.02, [0.025, 0.022], (p, d) => [[6.4, 1.86, -1.285], add(p, mul(d, 0.24))]],
+        ['ROTATION B', 'rotF', MOT.B, 0.02, [0.025, -0.022], (p, d) => [[6.4, 1.86, -1.355], add(p, mul(d, 0.24))]],
+        ['DRAIN T3', 'drainF', MOT.T3, 0.016, [-0.005, 0.0], (p, d) => [[6.42, 1.84, -1.32], [6.56, 1.87, -1.32], add(p, mul(d, 0.18))]],
+        ['HEADSPEED 1', 'hsF', MOT.HA, 0.009, [-0.03, 0.025], (p, d) => [[6.45, 1.8, -1.23], [6.82, 1.78, -1.23], [7.0, 1.7, -1.28], add(p, mul(d, 0.12))]],
+        ['HEADSPEED 2', 'hsM', MOT.HB, 0.009, [-0.035, -0.005], (p, d) => [[6.45, 1.79, -1.41], [6.82, 1.77, -1.41], [7.02, 1.65, -1.37], add(p, mul(d, 0.12))]],
+        ['CHUCK', 'chuckF', CHUCK, 0.012, [-0.02, -0.04], (p, d) => [[6.3, 1.78, -1.5], [6.36, 1.66, -1.82], [6.42, 1.3, -1.86], [6.5, 1.0, -1.8], add(p, add(mul(d, 0.18), [0, -0.08, 0]))]],
+        ['CLAMP', 'clampM', CLAMP, 0.012, [-0.045, -0.025], (p, d) => [[6.36, 1.77, -1.48], [6.6, 1.72, -1.83], [6.8, 1.35, -1.9], [6.9, 1.08, -1.84], add(p, add(mul(d, 0.18), [0, -0.08, 0]))]],
       ];
       lignes.forEach(([nom, pr, port, r, [du, dv], apres]) => {
-        const a = U.prise(pr, 1);
-        const dans = decale(du, dv, 0.02, 1);
-        const pts = [a, [a[0] + 0.04, a[1], a[2]], ...dans, ...apres(port.p, port.d), port.p];
-        B(`tête : ${nom}`, pts, r, { raccords: [true, true] });
-        g.add(U.oriente(S.cyl(r * 1.6, 0.02, 'zinc', { seg: 12 }), add(port.p, mul(port.d, 0.0095)), port.d));
+        R(`tête : ${nom}`, U.prisePlaque(pr, 1), port, [...decale(du, dv, 0.07, 1), ...apres(port.p, port.d)], r);
       });
-      g.add(U.lien(api, add(E, mul(dE, 0.06)), dE, 0.06));
+      g.add(U.lien(api, g, add(E, mul(dE, 0.06)), dE, 0.09));
 
       // ---- Avance (FEED F / M, 1 po sous PROTEC) et eau : contre la gaine (avance sur son flanc, eau sur son dos), tenus
       // par des liens, jusqu'au dessus du support ; là, ils la quittent et descendent devant la glissière, côté table du mât, vers leurs orifices.
@@ -185,27 +185,24 @@ export function boyauxTeteForage(api, K) {
       const vers = (i) => {
         const port = VFEED[i];
         // Descente devant le support et la glissière, côté table du mât, entre les stingers et la table.
-        return [[5.4 + i * 0.065, 1.96, -0.84], [5.4 + i * 0.05, 1.82, -1.2], [5.28 + i * 0.06, 1.6, -1.33], add(port.p, add(mul(port.d, 0.2), [0, 0.12, 0])), add(port.p, mul(port.d, 0.07)), port.p];
+        return [[5.4 + i * 0.065, 1.96, -0.84], [5.4 + i * 0.05, 1.82, -1.2], [5.28 + i * 0.06, 1.6, -1.33], add(port.p, add(mul(port.d, 0.2), [0, 0.12, 0]))];
       };
       [['FEED A (fond)', 'feedM', 0], ['FEED B (tige)', 'feedF', 1]].forEach(([nom, pr, i]) => {
-        const a = U.prise(pr, 1);
         // (côté gauche de la gaine en partant de la plaque, l'un sous l'autre)
         const le_long = decale(i ? 0.05 : -0.03, i ? -0.09 : -0.1, 0.07, tF);
-        const pts = [a, [a[0] + 0.05, a[1], a[2]], ...le_long, ...vers(i)];
-        B(`tête : ${nom}`, pts, 0.02, { gaine: 'protec' });
+        R(`tête : ${nom}`, U.prisePlaque(pr, 1), VFEED[i], [...le_long, ...vers(i)], 0.02, { gaine: 'protec' });
       });
       {
-        // Eau : les premiers points du transport (de la sortie de la cassette au flanc droit de la dalle), puis le long
+        // Eau : les premiers points du transport (du té de la triplex au flanc droit de la dalle), puis le long
         // du faisceau, sur son dos, jusqu'au-delà du support, et la descente vers le bout arrière de la broche, entre la
         // glissière et la tête.
-        const a = O.BOUT_EAU;
-        const debut = [a, [2.3, 1.06, 0.505], [2.88, 1.065, 0.505], [2.95, 1.17, 0.6], [3.08, 1.215, 0.7], [3.24, 1.13, 0.705], [3.45, 1.1, 0.71], [3.7, 1.16, 0.685], [3.95, 1.2, 0.68], [4.1, 1.225, 0.7]];
+        const debut = [...O.CHEMIN_EAU, [3.45, 1.1, 0.71], [3.7, 1.16, 0.685], [3.95, 1.2, 0.68], [4.1, 1.225, 0.7]];
         const le_long = decale(0.1, 0, 0.08, tX(5.58));
-        const fin = [[5.65, 1.93, -1.0], [5.7, 1.75, -1.28], [5.66, 1.45, -1.33], add(BROCHE.p, mul(BROCHE.d, 0.08)), BROCHE.p];
-        B('eau triplex → broche (injection)', [...debut, ...le_long, ...fin], 0.015, { raccords: [false, true] });
+        const fin = [[5.65, 1.93, -1.0], [5.7, 1.75, -1.28], [5.66, 1.45, -1.33]];
+        R('eau triplex → broche (injection)', O.EAU, BROCHE, [...debut, ...le_long, ...fin], 0.015);
       }
-      for (const t of [tF * 0.45, tF * 0.8]) { const c = cadre(t); g.add(U.lien(api, c.p, c.d, 0.13)); }
-      boyauxBras(api, g, B0, K);
+      for (const t of [tF * 0.45, tF * 0.8]) { const c = cadre(t); g.add(U.lien(api, g, c.p, c.d, 0.2)); }
+      boyauxBras(api, g, K);
     },
   });
 }
@@ -216,20 +213,21 @@ export function boyauxTeteForage(api, K) {
  * articulation y gardent une boucle du côté où elle s'ouvre (axe avant du bras : le support pique de 62° vers le
  * bas, l'angle s'ouvre au-dessus ; première couronne : boucle pendante de la gaine du swivel).
  */
-function boyauxBras(api, g, B0, K) {
-  // (tous les boyaux du bras : rayon de courbure d'au moins quatre fois le diamètre, voir adoucir)
-  const B = (nom, pts, r, o = {}) => B0(nom, adoucir(pts, r, { garde: o.garde }), r, o);
+function boyauxBras(api, g, K) {
+  // (tous les boyaux du bras : d'un seul tenant entre deux prises, rayon de courbure d'au moins quatre fois le diamètre)
+  const R = (...a) => { const o = U.relier(api, ...a); g.add(o); return o; };
+  const { priseDe } = U;
   const P = (nom, p) => new THREE.Vector3(...p).applyMatrix4(K[nom]).toArray();
   const Dn = (nom, d) => new THREE.Vector3(...d).transformDirection(K[nom]).toArray();
   const ZB = OB.ZB;
 
-  // ---- Banc → fonctions de la tête : début commun (comme en transport) : du bout arrêté devant le banc, les
+  // ---- Banc → fonctions de la tête : début commun (comme en transport) : du couloir devant le banc, les
   // boyaux tombent devant la dalle, puis pendent sous le bras (le mât n'est plus au-dessus de la dalle).
   // (dz : décalage de la chute en z ; les boyaux du tiroir 1, les plus à droite, restent au-dessus des conduites
   // bleues de pilotage qui descendent du banc vers le lien du tiroir 2)
   const chute = (k, c, dz = -0.05) => {
-    const a = OB.boutBanc(k, c), t = unit(sub(a, OB.avantBanc(k, c))), zi = a[2];
-    return [a, add(a, mul(t, 0.035)), [4.2, a[1] - 0.04, zi], [4.27, 1.21, zi + dz * 0.4], [4.3, 1.08, zi + dz]];
+    const l = OB.cheminBanc(k, c), [, y, zi] = l.at(-1);
+    return [...l, [4.2, y - 0.04, zi], [4.27, 1.21, zi + dz * 0.4], [4.3, 1.08, zi + dz]];
   };
   // Bloc YGI du support IMO (repère 7 de P008) : orifices tournés vers le haut dans la pose ; les boyaux pendent sous
   // le bras, remontent derrière le moteur White et le HBJ, contre le flanc gauche, et plongent dans l'orifice.
@@ -240,8 +238,8 @@ function boyauxBras(api, g, B0, K) {
       // (ils passent dans le lien de serrage qui les tient avec les conduites bleues, comme en transport : panneau.js)
       const pts = [...chute(1, i ? 'B' : 'A', -0.09), [4.402, 0.943, 0.045 - i * 0.023], [4.47, 0.86, -0.0 - i * 0.03], [4.6, 0.83 - i * 0.02, -0.3 - i * 0.03],
         [4.79 + i * 0.03, 0.97, -0.545 - i * 0.025], [4.81 + i * 0.03, 1.24, -0.55 - i * 0.02], [4.91 + i * 0.03, 1.35 + i * 0.02, -0.51 - i * 0.01],
-        add(port, mul(dV, 0.09)), add(port, mul(dV, 0.035)), port];
-      B(`banc 2${i ? 'B' : 'A'} → YGI dip`, pts, 0.011, { raccords: [false, true], garde: [5] });
+        add(port, mul(dV, 0.13))];
+      R(`banc 2${i ? 'B' : 'A'} → YGI dip`, OB.banc(1, i ? 'B' : 'A'), priseDe(port, dV), pts, 0.011, { garde: [8] });
     });
   }
   // Sélecteur 6/2 (sur le bras) : remontée devant le sélecteur, contre le flanc gauche du bras, puis descente sur
@@ -252,8 +250,8 @@ function boyauxBras(api, g, B0, K) {
     const port = SELp[j];
     const pts = [...chute(5, j ? 'B' : 'A', -0.1), [4.44, 0.87 - j * 0.02, -0.04 - j * 0.03], [4.56, 0.88 - j * 0.02, -0.24 - j * 0.03],
       [4.7 + j * 0.025, 1.0, -0.445 - j * 0.02], [4.71 + j * 0.025, 1.36, -0.45 - j * 0.02], [4.735 + j * 0.02, 1.6 + j * 0.02, -0.44 - j * 0.01], [4.69 + j * 0.015, 1.76 + j * 0.03, -0.43 - j * 0.005],
-      [4.6 + j * 0.01, 1.765 + j * 0.03, -0.42], [port[0] + 0.002, port[1] + 0.13 + j * 0.02, port[2] - 0.003], add(port, mul(haut, 0.06)), add(port, mul(haut, 0.03)), port];
-    B(`banc 6${j ? 'B' : 'A'} → sélecteur`, pts, 0.011, { raccords: [false, true] });
+      [4.6 + j * 0.01, 1.765 + j * 0.03, -0.42], [port[0] + 0.002, port[1] + 0.15 + j * 0.02, port[2] - 0.003]];
+    R(`banc 6${j ? 'B' : 'A'} → sélecteur`, OB.banc(5, j ? 'B' : 'A'), priseDe(port, haut), pts, 0.011);
   });
 
   // ---- Swivel (repère 6, au centre de la première couronne, sur le support) : raccords droits et coudes comme en
@@ -270,7 +268,8 @@ function boyauxBras(api, g, B0, K) {
     return fin;
   });
   g.add(api.S.at(api.S.cyl(0.011, 0.012, 'red', { seg: 10 }), add(P('support', OB.SWIVEL[3]), mul(dSw, 0.006))));
-  const versSwivel = (k) => [add(boutsSwivel[k], mul(dirSw(k), 0.22)), add(boutsSwivel[k], mul(dirSw(k), 0.1)), add(boutsSwivel[k], mul(dirSw(k), 0.03)), boutsSwivel[k]];
+  const versSwivel = (k) => [add(boutsSwivel[k], mul(dirSw(k), 0.22))];
+  const priseSwivel = (k) => priseDe(boutsSwivel[k], dirSw(k)), auCoude = { optB: { adapt: false } };
   // Les coudes du swivel sortent vers le haut entre les deux joues du support ; au-dessus, les boyaux sortent par le
   // bord avant des joues, tournent vers la droite et reviennent vers l'arrière par-dessus l'axe avant du bras, en
   // boucle (côté où l'articulation s'ouvre). Nappe : la voie 0, qui va le plus à gauche, passe au-dessus des autres.
@@ -287,16 +286,16 @@ function boyauxBras(api, g, B0, K) {
   const finSwivel = (k) => [...parDessusC(k).reverse(), ...sortie(k), ...versSwivel(k)];
   // Banc 7 (rotation du mât) → swivel : du banc vers l'avant le long du flanc droit du bras, en léger creux.
   [0, 1].forEach((k) => {
-    const a = OB.boutBanc(6, k ? 'B' : 'A'), t = unit(sub(a, OB.avantBanc(6, k ? 'B' : 'A')));
-    const pts = [a, add(a, mul(t, 0.035)), [4.25, 1.33, a[2] - 0.01], [4.6, 1.32 + nappe(k), -0.06], ...finSwivel(k)];
-    B(`banc 7${k ? 'B' : 'A'} → swivel`, pts, 0.011, { raccords: [false, true] });
+    const l = OB.cheminBanc(6, k ? 'B' : 'A');
+    const pts = [...l, [4.25, 1.33, l.at(-1)[2] - 0.01], [4.6, 1.32 + nappe(k), -0.06], ...finSwivel(k)];
+    R(`banc 7${k ? 'B' : 'A'} → swivel`, OB.banc(6, k ? 'B' : 'A'), priseSwivel(k), pts, 0.011, auCoude);
   });
   // Sélecteur, troisième orifice → swivel, troisième voie : il passe par-dessus le bras, entre la semelle du dessus
   // et le vérin d'inclinaison, et rejoint les deux précédents sur le flanc droit.
   {
     const s2 = SELp[2];
-    const pts = [s2, add(s2, mul(haut, 0.05)), add(s2, [0.03, 0.11, 0.03]), [4.7, 1.62, -0.25], [4.8, 1.56, -0.12], ...finSwivel(2).slice(1)];
-    B('sélecteur → swivel', pts, 0.011);
+    const pts = [add(s2, [0.03, 0.14, 0.03]), [4.7, 1.62, -0.25], [4.8, 1.56, -0.12], ...finSwivel(2).slice(1)];
+    R('sélecteur → swivel', priseDe(s2, haut), priseSwivel(2), pts, 0.011, auCoude);
   }
 
   // ---- Banc 1 et 4 (longitudinal, rotation de table) → plaque perforée du support de boyaux de la glissière
@@ -307,10 +306,13 @@ function boyauxBras(api, g, B0, K) {
     const n = Dn('glissiere', nP);
     [[0, 'A', trou(0, 3)], [0, 'B', trou(0, 2)], [3, 'A', trou(1, 1)], [3, 'B', trou(1, 0)]].forEach(([k, c, h0], i) => {
       const h = P('glissiere', h0);
-      const debut = k ? [...chute(k, c, -0.1), [4.43, 0.84 - i * 0.012, 0.0 - i * 0.025]] : [...chute(k, c, 0), [4.45, 0.95, 0.2 - i * 0.025], [4.5, 0.84 - i * 0.012, 0.0 - i * 0.025]];
+      const monte = k === 0 && c === 'B'; // (coude vers le haut : voir HAUT_1B, boyaux.js)
+      const debut = k ? [...chute(k, c, -0.1), [4.43, 0.84 - i * 0.012, 0.0 - i * 0.025]] : [...(monte ? [...OB.HAUT_1B, ...chute(k, c, 0).slice(-3)] : chute(k, c, 0)), [4.45, 0.95, 0.2 - i * 0.025], [4.5, 0.84 - i * 0.012, 0.0 - i * 0.025]];
       const pts = [...debut, [4.62, 0.83 - i * 0.012, -0.36 - i * 0.025],
-        [h[0] - 0.24, 0.95 + i * 0.02, h[2] + 0.06], add(h, add(mul(n, -0.12), [0, -0.03, 0])), add(h, mul(n, -0.04)), h];
-      B(`banc ${k + 1}${c} → ${k ? 'rotation de table' : 'longitudinal 4A / 4B'} (support de boyaux P010)`, pts, 0.011, { raccords: [false, false] });
+        [h[0] - 0.24, 0.95 + i * 0.02, h[2] + 0.06], add(h, add(mul(n, -0.16), [0, -0.03, 0]))];
+      // (raccord de cloison dans le trou de la plaque, écrou de l'autre côté)
+      R(`banc ${k + 1}${c} → ${k ? 'rotation de table' : 'longitudinal 4A / 4B'} (support de boyaux P010)`, OB.banc(k, c), priseDe(add(h, mul(n, -0.004)), mul(n, -1)), pts, 0.011, monte ? { versA: haut } : {});
+      g.add(U.oriente(api.S.nut(0.026, 0.009, 'zinc'), add(h, mul(n, 0.0085)), n));
     });
   }
 
@@ -324,29 +326,29 @@ function boyauxBras(api, g, B0, K) {
     const TL = P('bras', [...GA.TL, ZB]), TH = P('support', [...GA.TH, ZB]);
     const f14 = 0.76 * L([...GA.TL, ZB], [...GA.TH, ZB]);
     const [o14a, o14b] = OB.orificesVerin(TL, TH, inch(4.5), 1 - f14 / L(TL, TH));
-    const PA = (k) => OB.banc(k, 'A'), PBk = (k) => OB.banc(k, 'B');
-    const departA = (k) => { const a = PA(k), x = a[0]; return [a, [x, 1.39, 0.497], [x + 0.022, 1.385, 0.458], [x + 0.025, 1.33, 0.445], [x + 0.025, 1.293, 0.38], [x + 0.025, 1.29, 0.3], [x + 0.022, 1.29, 0.12]]; };
-    const departB = (k) => { const b = PBk(k), x = b[0]; return [b, [x, 1.283, 0.36], [x, 1.284, 0.12]]; };
-    const R = 0.014;
-    const [c13a, f13a] = U.coude(api, o13a.p, o13a.d, [-1, 0, 0], R, 0.011);
-    const [c13b, f13b] = U.coude(api, o13b.p, o13b.d, [-1, 0, 0], R, 0.011);
+    const xb = (k) => OB.banc(k, 'A').p.x;
+    const departA = (k) => { const x = xb(k); return [[x + 0.02, 1.36, 0.3], [x + 0.022, 1.3, 0.12]]; };
+    const departB = (k) => { const x = xb(k); return [[x, 1.284, 0.12]]; };
+    const Rc = 0.014, versGauche = { versA: [0, 0, -1], ...auCoude };
+    const [c13a, f13a] = U.coude(api, o13a.p, o13a.d, [-1, 0, 0], Rc, 0.011);
+    const [c13b, f13b] = U.coude(api, o13b.p, o13b.d, [-1, 0, 0], Rc, 0.011);
     g.add(c13a, c13b);
-    B('banc 3B → vérin de levée (fond)', [...departB(2), [3.355, 1.32, -0.02], [3.27, 1.55, -0.065], [3.245, 1.85, -0.065], [3.14, 2.04, -0.07],
-      [3.075, 2.08, -0.17], [3.07, 2.06, -0.275], [3.066, 1.9, -0.29], [3.068, 1.55, -0.296], [3.08, 1.45, -0.305], [f13a[0] - 0.03, f13a[1] + 0.005, ZB], f13a], 0.011, { raccords: [false, true] });
-    B('banc 3A → vérin de levée (tige)', [...departA(2), [3.4, 1.31, -0.03], [3.32, 1.55, -0.07], [3.30, 1.85, -0.075], [3.19, 2.05, -0.085],
-      [3.1, 2.085, -0.2], [3.095, 2.06, -0.33], [3.093, 1.9, -0.335], [3.096, 1.62, -0.332], [3.14, 1.515, -0.318], [3.25, 1.505, -0.31], [f13b[0] - 0.04, f13b[1], ZB], f13b], 0.011, { raccords: [false, true] });
-    const [c14a, f14a] = U.coude(api, o14a.p, o14a.d, [0, 0, 1], R, 0.011);
-    const [c14b, f14b] = U.coude(api, o14b.p, o14b.d, [0, 0, 1], R, 0.011);
+    R('banc 3B → vérin de levée (fond)', OB.banc(2, 'B'), priseDe(f13a, [-1, 0, 0]), [...departB(2), [3.355, 1.32, -0.02], [3.27, 1.55, -0.065], [3.245, 1.85, -0.065], [3.14, 2.04, -0.07],
+      [3.075, 2.08, -0.17], [3.07, 2.06, -0.275], [3.066, 1.9, -0.29], [3.068, 1.55, -0.296], [3.075, 1.46, -0.303]], 0.011, auCoude);
+    R('banc 3A → vérin de levée (tige)', OB.banc(2, 'A'), priseDe(f13b, [-1, 0, 0]), [...departA(2), [3.4, 1.31, -0.03], [3.32, 1.55, -0.07], [3.30, 1.85, -0.075], [3.19, 2.05, -0.085],
+      [3.1, 2.085, -0.2], [3.095, 2.06, -0.33], [3.093, 1.9, -0.335], [3.096, 1.62, -0.332], [3.14, 1.515, -0.318], [3.25, 1.505, -0.31]], 0.011, versGauche);
+    const [c14a, f14a] = U.coude(api, o14a.p, o14a.d, [0, 0, 1], Rc, 0.011);
+    const [c14b, f14b] = U.coude(api, o14b.p, o14b.d, [0, 0, 1], Rc, 0.011);
     g.add(c14a, c14b);
-    B('banc 5B → vérin d\'inclinaison (fond)', [...departB(4), [3.47, 1.33, -0.03], [3.4, 1.6, -0.075], [3.37, 1.9, -0.08], [3.355, 2.05, -0.1],
-      [f14a[0] + 0.001, f14a[1], -0.17], [f14a[0], f14a[1], f14a[2] + 0.04], f14a], 0.011, { raccords: [false, true] });
+    R('banc 5B → vérin d\'inclinaison (fond)', OB.banc(4, 'B'), priseDe(f14a, [0, 0, 1]), [...departB(4), [3.47, 1.33, -0.03], [3.4, 1.6, -0.075], [3.37, 1.9, -0.08], [3.355, 2.05, -0.1],
+      [f14a[0] + 0.001, f14a[1] + 0.01, -0.15]], 0.011, auCoude);
     // (côté tige : boucle de débattement au-dessus de l'articulation du vérin, puis sous le bord droit de la garde, qui
     // tourne avec le fût ; colliers sur la garde)
     const ax14 = (x) => 1.98 + ((x - 3.28) * (1.81 - 1.98)) / (4.71 - 3.28);
     const lg = (x) => P('verin14', [x, ax14(x) + 0.1, -0.18]);
     const p5A = [...departA(4), [3.55, 1.31, -0.02], [3.47, 1.6, -0.07], [3.43, 1.9, -0.09], [3.45, 2.075, -0.13], [3.56, 2.1, -0.165],
-      lg(3.75), lg(4.0), lg(4.2), [f14b[0] - 0.012, f14b[1], -0.178], [f14b[0], f14b[1], f14b[2] + 0.04], f14b];
-    B('banc 5A → vérin d\'inclinaison (tige)', p5A, 0.011, { raccords: [false, true] });
+      lg(3.75), lg(4.0), lg(4.2), [f14b[0] - 0.1, f14b[1] + 0.02, -0.17]];
+    R('banc 5A → vérin d\'inclinaison (tige)', OB.banc(4, 'A'), priseDe(f14b, [0, 0, 1]), p5A, 0.011, versGauche);
     for (const x of [3.85, 4.15]) g.add(U.collier(api, lg(x), unit(sub(lg(x + 0.01), lg(x - 0.01))), 0.011));
   }
 
@@ -366,10 +368,13 @@ function boyauxBras(api, g, B0, K) {
     // (de la plaque vers le bloc, la boucle passe de z = −0,31 à z = −0,70, comme en transport, surtout dans le bas)
     const zt = (t) => s1[2] + (F[2] - s1[2]) * THREE.MathUtils.smoothstep(t, 0.1, 0.6);
     const pts = [s0, s1, ...boucle.map(([x, y], k) => [x, y, zt((k + 1) / (boucle.length + 1))]), [F[0] + 0.1, F[1], F[2]], F];
-    g.add(U.boyau(api, 'gaine du swivel (spiralée)', adoucir(pts, 0.036), 0.03, { gaine: 'spirale', raccords: [false, false] }));
+    const axe = adoucir(pts, 0.036);
+    g.add(U.boyau(api, 'gaine du swivel (spiralée)', axe, 0.03, { gaine: 'spirale', raccords: [false, false], brut: true, fourreau: true }));
+    // (les deux boyaux sont dessinés entiers : ils partent du swivel, derrière la plaque, et suivent la gaine)
+    const dP = Dn('lcouronne', d0), pas = Math.max(1, Math.round(axe.length / 30)), ligne = axe.filter((_, k) => k % pas === 0 || k === axe.length - 1);
     ports.forEach((p, i) => {
-      const q = [F, add(F, [-0.03, 0, i * 0.012 - 0.006]), add(p, mul(dY, 0.09)), add(p, mul(dY, 0.035)), p];
-      B(`swivel → YGI rotation du mât ${i + 1}`, q, 0.009, { raccords: [false, true] });
+      const dz = i * 0.022 - 0.011;
+      R(`swivel → YGI rotation du mât ${i + 1}`, priseDe(add(s0, add(mul(dP, -0.328), [0, 0, dz * 2])), dP), priseDe(p, dY), ligne.map((q) => add(q, [0, 0, dz])), 0.009);
     });
   }
 }

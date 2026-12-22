@@ -23,6 +23,7 @@ import { corps, recalerSiSeul } from '../recalage.js'; // cotes du corps (recala
 import * as THREE from 'three';
 import { RAIL } from '../dim.js';
 import { sousOu } from '../outils.js';
+import { flexible } from '../cassette/souple.js';
 import { POMPE } from './P169.js';
 import { REPARTITEUR } from './P173.js';
 
@@ -137,7 +138,7 @@ export default function P163(api) {
     tigeG: { p: [corps(0.03), RAIL + 0.01, -0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin gauche
     tigeD: { p: [corps(0.03), RAIL + 0.01, 0.34], ax: [0, 1, 0], cote: [-1, 0, 0] }, // pied de tige du vérin droit
     artH: { p: [corps(-0.088), RAIL + 0.112, -0.03], ax: [0, 0, -1], cote: [0, -1, 0] }, // bossage haut d'articulation (graisseur sur le flanc gauche du bossage, coude vers le bas)
-    artB: { p: [corps(-0.088), RAIL - 0.368, -0.03], ax: [-1, 0, 0], cote: [0, 1, 0] }, // bossage bas d'articulation
+    artB: { p: [corps(-0.066), RAIL - 0.368, -0.03], ax: [-1, 0, 0], cote: [0, 1, 0] }, // bossage bas d'articulation
   };
   const bouts8 = {};
   for (const [k, { p, ax, cote }] of Object.entries(points)) {
@@ -152,7 +153,7 @@ export default function P163(api) {
     const prol = (p, d, l) => [p[0] + d[0] * l, p[1] + d[1] * l, p[2] + d[2] * l];
     // Pompe → répartiteur (H06-EEE-096) : sous la pompe, sous le bas du flanc, remontée dehors par le trou du rebord.
     const d9 = [Math.SQRT1_2, -Math.SQRT1_2, 0];
-    g.add(S.hose([bout9, prol(bout9, d9, 0.04), [-2.36, 0.37, -0.35], [-2.34, 0.37, -0.5], [-2.34, 0.9, -0.5], [-2.34, 0.97, -0.515], bout3.map((v, i) => v - [0.04, 0, 0][i]), bout3], r));
+    g.add(flexible(S, [bout9, prol(bout9, d9, 0.04), [-2.36, 0.37, -0.35], [-2.34, 0.37, -0.5], [-2.34, 0.9, -0.5], [-2.34, 0.97, -0.515], bout3.map((v, i) => v - [0.04, 0, 0][i]), bout3], r, { cle: 'P163 pompe' }));
     // Sorties de la 3e et de la 4e section → points : par-dessus le flanc gauche, le long du pont sous le moteur,
     // descente devant les chapes des vérins, passage de la traverse avant, nez d'articulation (lumières des âmes).
     // (allée à y = 1,095, z = −0,357 : au-dessus des gaines du faisceau P077 et des boyaux des moteurs arrière de P117,
@@ -164,7 +165,7 @@ export default function P163(api) {
       const a = bouts7[de], b = bouts8[vers];
       const s = de.endsWith('-1') ? -1 : 1;
       const zs = a[2] - s * 0.025;
-      g.add(S.hose([a, [a[0], a[1], zs], [a[0], 1.095, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r));
+      g.add(flexible(S, [a, [a[0], a[1], zs], [a[0], 1.095, zs], ...tronc(zs), ...pts, prol(b.p, b.d, 0.05), b.p], r, { cle: `P163 ${vers}`, coudeA: s < 0 ? [0, 1, 0] : null })); // (à gauche, le flanc est à 45 mm du raccord : embout coudé vers le haut)
     };
     // Gauche du dessin (s = -1) : tige gauche (3e section), articulation haute (4e).
     ligne('2-1', 'tigeG', [[corps(-0.04), 0.76, -0.13], [corps(-0.03), 0.84, -0.28]]); // (sous et à côté de la platine du capteur P227)

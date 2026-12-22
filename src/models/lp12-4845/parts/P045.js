@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { RAD_POSE, VASE_POSE, PIQ, collier, versDir } from './P043.js';
 import { VASE } from './P041.js';
+import { assouplir, gaine } from '../cassette/souple.js';
 
 // Raccord en T de la conduite haute (P039, repère 11) : nipple 1/4 NPT sur le dessus.
 export const TE11 = [-2.28, 1.9, -0.16];
@@ -44,7 +45,7 @@ export default function P045(api) {
   api.part('5', versDir(cannele(0.0065, 0.026, 0.009, 0.008), b2, [0, 0, 1]), [0, -0.12, 0.15]);
   // 1 — boyau d'évent 3/8 po.
   const e1 = [b1[0], b1[1], b1[2] - 0.03], e2 = [b2[0], b2[1], b2[2] + 0.03];
-  api.part('1', S.tube([[e1[0], e1[1], e1[2] + 0.018], e1, [e1[0] - 0.02, e1[1] - 0.01, e1[2] - 0.05], [-2.24, 2.05, -0.06], [e2[0] + 0.02, e2[1] + 0.025, e2[2] + 0.04], e2, [e2[0], e2[1], e2[2] - 0.018]], r1, 'hose', { ends: 'none', radial: 10, seg: 60 }), [0, 0.2, 0.15]);
+  api.part('1', gaine(assouplir([[e1[0], e1[1], e1[2] + 0.018], e1, [e1[0] - 0.02, e1[1] - 0.01, e1[2] - 0.05], [-2.24, 2.05, -0.06], [e2[0] + 0.02, e2[1] + 0.025, e2[2] + 0.04], e2, [e2[0], e2[1], e2[2] - 0.018]], r1, { cle: 'P045 1', tete: 0.034 }), r1), [0, 0.2, 0.15]);
   // 4 — colliers du boyau d'évent (×2).
   api.part('4', versDir(collier(api, r1, 0.008), [b1[0], b1[1], b1[2] - 0.026], [0, 0, 1]), [0, 0.15, -0.12]);
   api.part('4', versDir(collier(api, r1, 0.008), [b2[0], b2[1], b2[2] + 0.026], [0, 0, 1]), [0, -0.1, 0.2]);
@@ -60,8 +61,8 @@ export default function P045(api) {
   // remonte au piquage bas de la boîte droite du radiateur.
   const pb = rG(PIQ.bas1.p); // bout du piquage (sortie vers +z)
   const f1 = [t8[0], t8[1], t8[2] + 0.035], f2 = [pb[0], pb[1], pb[2] - 0.035];
-  api.part('2', S.tube([f1, t8, [t8[0] - 0.02, t8[1] - 0.04, t8[2] - 0.07], [-2.21, 1.85, -0.31], [-2.24, 1.62, -0.37], [-2.26, 1.32, -0.37],
-    [-2.29, 1.14, -0.28], [-2.3, 1.11, 0.0], [-2.3, 1.11, 0.25], [-2.33, 1.18, 0.52], [pb[0], pb[1], pb[2] + 0.06], pb, f2], r2, 'hose', { ends: 'none', radial: 14, seg: 120 }), [0.25, -0.1, 0]);
+  api.part('2', gaine(assouplir([f1, t8, [t8[0] - 0.02, t8[1] - 0.04, t8[2] - 0.07], [-2.21, 1.85, -0.31], [-2.24, 1.62, -0.37], [-2.26, 1.32, -0.37],
+    [-2.29, 1.14, -0.28], [-2.3, 1.11, 0.0], [-2.3, 1.11, 0.25], [-2.33, 1.18, 0.52], [pb[0], pb[1], pb[2] + 0.06], pb, f2], r2, { cle: 'P045 2', tete: 0.062, courbure: 6 }), r2), [0.25, -0.1, 0]);
   // 3 — colliers du boyau 1 po (×2).
   api.part('3', versDir(collier(api, r2), [t8[0], t8[1], t8[2] + 0.012], [0, 0, 1]), [0, 0, -0.3]);
   api.part('3', versDir(collier(api, r2), [pb[0], pb[1], pb[2] - 0.012], [0, 0, 1]), [0.15, 0, 0.2]);
