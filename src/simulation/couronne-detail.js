@@ -302,7 +302,17 @@ void main() {
   const anneau = new THREE.Mesh(gAnneau, matAnneau);
   anneau.position.x = 0.004;
   anneau.renderOrder = 6;
-  for (const o of [bout, roc, anneau]) { o.visible = false; o.raycast = () => {}; groupe.add(o); }
+  // sans la carotte : le tube est creux. Le dedans du tube intérieur s'assombrit derrière l'arrache-carotte (core lifter), jusqu'au
+  // noir au fond (dans le trou, rien ne l'éclaire) ; sans cela, on voyait la tête, 3 m derrière, comme un disque de métal poli
+  // (de NOIR[0] à NOIR[1], u derrière la face : valeurs non validées, à l'œil)
+  const NOIR = [0.62, 2.6], gNuit = new THREE.CylinderGeometry(R.intI * 0.992, R.intI * 0.992, NOIR[1] - NOIR[0], seg, 8, true).rotateZ(-Math.PI / 2), pn = gNuit.attributes.position, ombres = [];
+  for (let i = 0; i < pn.count; i++) { const q = 0.5 - pn.getX(i) / (NOIR[1] - NOIR[0]); ombres.push(1, 1, 1, 1 - (1 - q) * (1 - q)); } // (q : 0 près de la face, 1 au fond)
+  gNuit.setAttribute('color', new THREE.Float32BufferAttribute(ombres, 4));
+  const matNuit = new THREE.MeshBasicMaterial({ color: 0x030508, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const matNoir = new THREE.MeshBasicMaterial({ color: 0x030508, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  const nuit = new THREE.Mesh(gNuit, matNuit), noir = new THREE.Mesh(new THREE.CircleGeometry(R.intI * 0.992, seg).rotateY(Math.PI / 2), matNoir);
+  nuit.renderOrder = noir.renderOrder = 5;
+  for (const o of [bout, roc, anneau, nuit, noir]) { o.visible = false; o.raycast = () => {}; groupe.add(o); }
   groupe.userData.entier = true;
   let textures = [];
   /** tex : textures du roc (coupe-roc.js) : le même granite, qui ne défile pas ici (copies). */
@@ -317,8 +327,11 @@ void main() {
   }
   /** pres : vue de la couronne (0 à 1) ; face : vue de face (0 à 1) ; pleine : couronne entière (0 à 1) ; carotte :
    *  montrée et encore attachée ; arrive (0 à 1) : elle arrive devant la face, avant (u) : ce qu'il lui reste à faire ; coupe :
-   *  la couronne tourne et coupe ; x : place de la face. */
-  function maj({ pres, face, pleine, carotte, arrive = 1, avant = 0, coupe, x }) {
+   *  la couronne tourne et coupe ; x : place de la face ; vide : sans la carotte, tube intérieur en place. */
+  function maj({ pres, face, pleine, carotte, arrive = 1, avant = 0, coupe, x, vide = false }) {
+    const o = vide ? pres * pleine : 0;
+    nuit.visible = noir.visible = o > 0.01; matNuit.opacity = matNoir.opacity = o;
+    nuit.position.x = x - (NOIR[0] + NOIR[1]) / 2; noir.position.x = x - NOIR[1] + 0.01;
     bout.visible = carotte && arrive > 0; // (toujours : vue de bout, la carotte paraissait creuse)
     bout.position.x = 0.001 + avant;
     matBout.opacity = arrive * arrive * (3 - 2 * arrive); // (elle se fond dans la bouche de la bit)
@@ -329,7 +342,7 @@ void main() {
     anneau.visible = v > 0.01 && x > -0.02;
   }
   function liberer() {
-    for (const o of [bout, roc, anneau]) { o.geometry.dispose(); o.material.dispose(); }
+    for (const o of [bout, roc, anneau, nuit, noir]) { o.geometry.dispose(); o.material.dispose(); }
     for (const t of textures) t.dispose();
     textures = [];
   }

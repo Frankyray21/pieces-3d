@@ -38,7 +38,9 @@ export function debutForage(t) {
 }
 
 // ---------------------------------------------------------------- la carotte entre dans la bit
-const TOUT = 1e3, VUE = 2.7, T_ENTREE = 1.5; // (u : longueur de carotte dans la vue « Bit » ; s)
+/** Longueur de core (carotte) montrée dans la vue « Bit », même en début de passe (u). */
+export const LG_VUE = 2.7;
+const TOUT = 1e3, VUE = LG_VUE, T_ENTREE = 1.5; // (s)
 /** La carotte glisse en place : elle entre par la face et passe l'arrache-carotte. longueur : ce qui est entré (u). */
 export function creerEntree() {
   let l = TOUT;
