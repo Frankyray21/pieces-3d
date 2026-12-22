@@ -52,6 +52,7 @@ import { creerAides } from './coupe-pedago.js';
 import { creerSonsCoupe } from './coupe-sons.js';
 import { finDePasse, creerPrise } from './coupe-prise.js';
 import { creerNoms, bordsCylindre, ancreDouble, dansPhrase, deuxLangues, lierNoms } from './coupe-noms.js';
+import { citer, creerMarque, ROLES_TETE } from './noms-phrase.js';
 import { creerVisee, pieceTrou, piecesDuNom } from './coupe-visee.js'; // (le point d'un nom : sur sa pièce, vue de la caméra)
 import { PSI_EAU, POSE, debitDe, pressionDe } from './pression-eau.js';
 import { creerCable } from './coupe-cable.js';
@@ -1282,12 +1283,16 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   let infoTete = null; // vue « Tête » : mots ajoutés aux noms (ce qui tourne, ce qui ne tourne pas)
   const INFO_ROULEMENTS = {
     // (prio : si la place manque, au téléphone, on garde d'abord ce qui tourne et ce qui ne tourne pas)
-    corpsBas: { nom: 'Rods and top of head (tiges et haut de la tête)', verbe: 'tournent', rot: true, prio: -0.5 },
+    corpsBas: { nom: 'Rods and top of head (tiges et haut de la tête)', verbe: 'tournent', rot: true, prio: -0.5, pieces: ['corpsBas', 'ecrou', 'broche'] }, // (pieces : le haut de la tête, c'est aussi son contre-écrou et sa broche)
     broche: { verbe: 'tourne', rot: true, prio: 1 }, // (de près : elle tourne dans le boîtier, les billes entre les deux)
     boitier: { verbe: 'ne tourne pas', prio: 1.5 },
     bouchon: { nom: 'Inner tube and its cap (tube intérieur et son bouchon)', verbe: 'ne tournent pas', prio: -0.4 },
   };
-  const INFO_RETENU = { bouchon: { nom: 'Inner tube (tube intérieur)', verbe: 'ne bouge pas', prio: 0.4 } }; // tiges levées : la carotte retient le tube
+  const INFO_PRETS = Object.fromEntries(['corpsBas', 'bouchon'].map((id) => [id, { ...INFO_ROULEMENTS[id], verbe: '', rot: false }])); // (pas encore en rotation : les deux noms de la phrase, sans mot)
+  // tiges levées : la carotte retient le tube (son point est sur le bouchon, vissé dessus : le nom le dit) ; les tiges de la phrase, avant qu'elles bougent
+  const INFO_RETENU = { bouchon: { nom: 'Inner tube and its cap (tube intérieur et son bouchon)', verbe: 'ne bougent pas', prio: 0.4 }, exterieur: { nom: 'Rods and outer tube (tiges et tube extérieur)', verbe: '', prio: -0.5 } };
+  // de près sur la tête, le tube dont parle la phrase est hors de la vue : le nom de l'ensemble, sur le corps de la tête (citee : seulement si la phrase le dit)
+  const TETE_ET_TUBE = 'Head and inner tube (tête et tube intérieur)', INFO_TUBE = (id) => ({ [id]: { nom: TETE_ET_TUBE, verbe: '', prio: 0, citee: true } }), DE_PRES = { lecon3: INFO_TUBE('corpsHaut'), lecon4: INFO_TUBE('corpsBas'), verrous: INFO_TUBE('corpsHaut'), pose: INFO_TUBE('corpsHaut'), verrouille: INFO_TUBE('corpsHaut') };
   let centreTete = NaN, planTete = null, cibleTete = NaN; // vue « Tête » : centre visé (le long de la tête, m), plan et cible précédents
   let entiere = false; // bouton « Tête entière » : tête du tube intérieur sans coupe (seuls les tiges et le tube extérieur sont ouverts)
   let pasSeq = false; // « Pas à pas » : la séquence s'arrête à la fin de chaque étape (gardé d'une étape à l'autre, et coupe fermée)
@@ -2078,7 +2083,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       _f2.set(x0 + (it.sens || 1) * 0.05, it.y || 0, 0).applyMatrix4(tout.matrixWorld).project(camera);
       const rot = it.rot || /^tourne/.test(verbe), eauQui = /^eau\b|\beau\b.*(sort|descend|passe)/i.test(`${it.nom} ${verbe}`);
       liste.push({
-        nom: it.nom, etat: verbe, pts, cote: it.cote, enPlus: it.enPlus, piece: it.creux ? null : it.piece || piecesDuNom(it.nom), prio: it.choc ? -1 : it.prio || (it.info ? 0.5 : 0), // (le mot du coup d'abord)
+        nom: it.nom, etat: verbe, pts, cote: it.cote, enPlus: it.enPlus, etape: it.etape, piece: it.creux ? null : it.piece || piecesDuNom(it.nom), prio: it.choc ? -1 : it.prio || (it.info ? 0.5 : 0), // (le mot du coup d'abord)
         genre: it.choc ? 'choc' : eauQui ? 'eau' : rot || !it.info ? 'bouge' : '', icone: it.choc ? 'choc' : rot ? 'rot' : /^ne tourne/.test(verbe) ? 'fixe' : it.info ? '' : 'fl',
         ang: (Math.atan2(-(_f2.y - _f1.y) * h, (_f2.x - _f1.x) * l) * 180) / Math.PI,
       });
@@ -2188,6 +2193,23 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (c.objet === 'tv' && k >= COUPS.pousse && sq.u < 0.66) { const i = items.findIndex((it) => it.nom.startsWith('Ball')); if (i >= 0) items.splice(i, 1); } // (nommée avant le départ, puis au retour de la caméra)
     if (c.objet === 'tv' && sq.cam.bas > 0.6) info('Standing water (eau déjà là)', 'chassée devant le tube', TV.g.position.x + 0.5, R.extI * 0.5);
   }
+  // Au départ d'un trajet, on voit la tête, pas le tube : le nom dit les deux, et ses points sont sur le corps plein de la tête (jamais sur un verrou)
+  const surTete = (g) => [0.28, 0.23, 0.33, 0.19, 0.4].map((f) => g.position.x + X_LANCE - f * (X_LANCE + L_TUBE));
+  /** Où sont, le long du trou, les pièces que la phrase peut dire (noms-phrase.js : citer). */
+  function lieuxPhrase(k) {
+    const T = tubeAuFond() || (k != null && k >= 0.68 ? TV : TI), x = T.g.position.x, vu = T.g.visible, cable = overshot.visible, xO = overshot.position.x, C = T.carotte, le = (o) => { const e = o && etendueTrou(o); return e && [e.x0, e.x1]; };
+    const yT = T.g.position.y, avec = (e, y) => e && [...e, y], sur = (e, y) => e && [...e, yT + y, yT ? { bas: [yT - y] } : null]; // (yT : tube posé à côté du trou)
+    return [
+      ['Wireline (câble)', () => cable && [trou.collet - 2, xO - ovHaut - 0.15, 0.02]],
+      ['Overshot (au bout du câble)', () => cable && [xO - ovHaut, xO - 0.1, 0]],
+      ['Spearhead (lance)', () => vu && [x + X_LANCE, x + X_LANCE + 0.25, 0]],
+      ['Rods (tiges)', () => [trou.collet - 0.3, carottier.position.x + xRaccords - 0.8, (R.extI + R.extD) / 2]],
+      [k == null ? 'Inner tube (tube intérieur)' : MOB[T === TV ? 'tv' : 'ti'][0], () => vu && sur([x - L_TUBE + 0.3, x - 0.5], (R.intI + R.intD) / 2)],
+      ['Core (carotte)', () => { const q = vu && C?.visible && sur([x + C.position.x, x + C.position.x + C.scale.x], R.carotte * 0.55); return q && [q[0], q[1], q[2], { ...q[3], duBout: k == null }]; }],
+      ['Core lifter (arrache-carotte)', () => vu && sur(le(basCat?.fixes[T === TV ? 1 : 0].parts[1]), R.carotte * 1.03)],
+      ['Bit (couronne)', () => avec(le(basCat?.couronne.groupe), mixage(R.carotte, R.trou, 0.5))],
+    ];
+  }
   /** Ce qui reste dans le trou quand le tube intérieur est remonté : bague d'appui, raccord de verrouillage, tube extérieur. */
   function nommerReste(items) {
     const b = etendueTrou(bague), nom = (n, verbe, x, y) => items.push({ nom: n, verbe: lVue() < 520 ? '' : verbe, x, y, info: true, prio: items.length + 1 });
@@ -2250,7 +2272,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       interieur: xTube1 != null && !deja('tube intérieur') && [ancre({ x0: xTube1 - 1.5, x1: xTube1 }, 0.7), (R.intI + R.intD) / 2],
       exterieur: eAl && !deja('tube extérieur') && [ancre({ x0: eAl.x0 - 1.5, x1: eAl.x0 }, 0.6), (R.extI + R.extD) / 2],
       arretoir: eR && !deja('arrêtoir') && dans(fx[2], ancre(eR, 0.5), entre(R.carotte, eR.y1, [0.7, 0.5, 0.85, 0.3])),
-      carotte: !deja('carotte') && TI.carotte.visible && [ancre({ x0: TI.g.position.x + TI.carotte.position.x + 0.05, x1: eC ? eC.x0 : vx[1] }, 0.3)?.filter((x) => ![eA, eR].some((q) => q && x > q.x0 - 0.02 && x < q.x1 + 0.02)), R.carotte * 0.55], // (jamais où le core lifter ou l'arrêtoir le cachent)
+      carotte: !deja('carotte') && TI.carotte.visible && [ancre({ x0: TI.g.position.x + TI.carotte.position.x + 0.05, x1: eC ? eC.x0 : vx[1] }, seqJoue() ? 0.85 : 0.3)?.filter((x) => ![eA, eR].some((q) => q && x > q.x0 - 0.02 && x < q.x1 + 0.02)), R.carotte * 0.55], // (jamais où le core lifter ou l'arrêtoir le cachent)
       couronne: eC && !pres && !deja('couronne') && dans(B.couronne.groupe, ancre(eC, 0.6), entre(R.carotte, R.trou, [0.5, 0.3, 0.7, 0.15, 0.85])),
     };
     NOMS_BAS.forEach(([id, long, nomCourt], i) => {
@@ -2601,7 +2623,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // haut de la carotte : pendant le forage et quand elle casse (ensuite, elle suit son tube)
       // (cassée : son nom peut se poser n'importe où sur elle, la vue de près ne montre pas son haut)
       ['carotte', TI.g.visible && !sansCarotte && (k == null ? passe > 0.01 : k < 0.12), TI.g.position.x + TI.carotte.position.x, null,
-        k != null ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
+        k != null || sq ? TI.g.position.x + TI.carotte.position.x + TI.carotte.scale.x : null],
     ], k != null);
     if (sq?.pos) { // (trajets : pas de « monte » avant « décolle ! », ni pour le tube plein arrêté au collet ; l'overshot qui freine le dit)
       const fige = sq.c.objet === 'ti' ? k < COUPS.decolle : sq.c.vue === 'collet' && k >= COUPS.dehors, freine = sq.c.objet === 'ov' && sq.u > FREIN.u - 0.7 * FREIN.d;
@@ -2611,13 +2633,14 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // nommé et souligné en orange tant que l'écart se referme
     const basEcart = mob && sq?.ecart && !sq.ecart.tete ? sq.ecart : null;
     if (basEcart && basEcart.w > 0.66 && basEcart.w < 0.92) {
-      bougeMob.set('ti', { ids: ['ti'], nom: 'Inner tube and case (tube intérieur et boîtier)', verbe: 'réglés plus bas : écart plus petit', sens: 1, a: xEcart - 0.06, b: xEcart - 0.06, t: horlogeMob });
+      for (const [c, b] of bougeMob) if (c !== 'ti' && b.ids.includes('ti')) bougeMob.delete(c);
+      bougeMob.set('ti', { ids: ['ti'], appui: true, nom: 'Inner tube and case (tube intérieur et boîtier)', verbe: 'réglés plus bas : écart plus petit', sens: 1, a: xEcart - 0.06, b: xEcart - 0.06, t: horlogeMob });
     } else if (bougeMob.get('ti')?.verbe === 'réglés plus bas : écart plus petit') bougeMob.delete('ti'); // (saut en pause hors du chapitre)
     // chapitre de la casse, vu de près : le boîtier d'arrache-carotte s'appuie sur la couronne (k 0,058 à 0,09, à l'œil)
     const appuiVu = mob && sq?.c.vue === 'pres' && k != null && k < 0.1 ? k : null;
-    if (appuiVu != null && appuiVu > 0.058 && appuiVu < 0.09) {
+    if (appuiVu != null && appuiVu > 0.05 && appuiVu < 0.09) { // (nommé dès que la phrase le dit, son mot quand il touche)
       for (const [c, b] of bougeMob) if (c !== 'appui' && b.ids.includes('ti')) bougeMob.delete(c);
-      bougeMob.set('appui', { ids: ['ti'], appui: true, nom: lVue() < 520 ? 'Core lifter case (boîtier)' : 'Core lifter case (boîtier d\'arrache-carotte)', verbe: 's\'appuie sur la bit', sens: 1, a: TI.g.position.x + xEcart - 0.03, b: TI.g.position.x + xEcart - 0.03, t: horlogeMob }); // (téléphone : nom court)
+      bougeMob.set('appui', { ids: ['ti'], appui: true, nom: lVue() < 520 ? 'Inner tube and case (tube et boîtier)' : 'Inner tube and case (tube intérieur et boîtier)', verbe: appuiVu > 0.058 ? 's\'appuient sur la bit' : '', sens: 1, a: TI.g.position.x + xEcart - 0.03, b: TI.g.position.x + xEcart - 0.03, t: horlogeMob }); // (le tube de la phrase ; téléphone : nom court)
     } else bougeMob.delete('appui');
     soulignesCoupe = mob ? choisirSoulignes() : [];
     for (const ms of Object.values(MATS_MOB)) for (const m of ms) if (m.userData.lisere) m.userData.lisere.value = 0;
@@ -2681,7 +2704,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       allumesTete = r.allume; rAides = r;
       bougeTete = r.bouge || bougeTete;
       // leçon des roulements : ce qui tourne avec les tiges, et ce qui ne tourne pas (la vue ne montre pas la rotation)
-      infoTete = r.plan === 'lecon0' && (f.rpm || 0) > 30 ? INFO_ROULEMENTS : r.plan === 'retrait' && k < COUPS.fond ? INFO_RETENU : null;
+      infoTete = r.plan === 'lecon0' ? ((f.rpm || 0) > 30 ? INFO_ROULEMENTS : INFO_PRETS) : r.plan === 'retrait' && k < COUPS.fond ? INFO_RETENU : (seq && DE_PRES[r.plan]) || null;
       const doux = 1 - Math.exp(-dtReel * 1.6);
       const debout = camera.aspect < 1, rL = r.largeur * (debout ? (r.plan === 'repos' ? 0.93 : r.largeur > 0.45 ? 0.85 : 0.65) : 1); // (téléphone debout : plus près, la bille, les valves et les verrous sont grands ; valeurs à l'œil)
       if (debout && r.plan === 'repos') r.centre -= 0.05 * r.largeur; // (toute la tête : la lance dans le cadre, le bas du bouchon peut en sortir)
@@ -2863,6 +2886,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const boitierAppuye = (b) => { const e = basCat && etendueTrou(basCat.fixes[0].parts[0]), xs = e ? [0.85, 0.95, 0.7, 0.1, 0.25].map((f) => mixage(e.x0, e.x1, f)) : [b.b], ys = [0.6, 0.35, 0.85].map((f) => mixage(R.carotte, R.intD, f)); return { nom: b.nom, verbe: b.verbe, x: xs[0], xs, y: ys[0], sens: b.sens, points: ys.slice(1).flatMap((y) => xs.slice(0, 3).map((x) => [x, y, 0])) }; };
       const items = [...bougeMob.values()].filter((b) => !enForage || b.nom !== MOB.carotte[0]).map((b) => {
         if (b.appui) return boitierAppuye(b); const tube = /^t[iv]$/.test(b.ids.join()), tous = [0, -0.3, 0.3, -0.8, 0.8].map((d) => borne(xVueC + d, b.a + (tube ? 0.2 : 0), b.ids.join() === 'overshot' ? b.b - 0.75 : b.b)), xs = tube ? tous.map((x) => Math.max(x, b.b - L_TUBE + 0.1)) : tous, y = yMob(b.ids); // (tube seul : sur le tube, sinon sur sa tête, plus mince)
+        if (sq && k == null && b.nom === MOB.carotte[0]) xs.unshift(Math.max(b.a, b.b - 0.1)); // (core qui pousse : son bout du haut file, le nom se pose près de la bit)
+        if (tube && sq?.pos && xVueC < b.b - L_TUBE + 0.4) { const xt = [0.28, 0.23, 0.33, 0.19, 0.4].map((f) => b.b + X_LANCE - f * (X_LANCE + L_TUBE)); return { nom: TETE_ET_TUBE, verbe: b.verbe.replace(/^(mont|descend)e?$/, '$1ent'), x: xt[0], xs: xt, y: R.intD * 0.5, sens: b.sens }; } // (la caméra est sur la tête : le tube est hors de la vue)
         if (sq?.c.vue === 'pres' && b.ids.includes('tiges')) return tigesBit(b); // (de près au fond, des tiges on ne voit que la bit)
         return { nom: b.nom, verbe: b.verbe, x: xs[0], xs, y, sens: b.sens, points: (tube ? [R.intD * 0.5, 0] : b.ids.length > 1 ? [(R.intI + R.intD) / 2, R.carotte * 0.6, R.intD * 0.5] : []).filter((q) => q !== y).flatMap((q) => tous.slice(0, 3).map((x) => [x, q, 0])) }; });
       if (enForage && sq.bit < 0.02 && TI.carotte.visible) { const xs = [0, -0.15, 0.15, -0.3, 0.3].map((d) => borne(xVueC + d, TI.g.position.x + TI.carotte.position.x + 0.06, -0.1)); items.push({ nom: MOB.carotte[0], verbe: 'ne tourne pas', x: xs[0], xs, y: R.carotte * 0.55, info: true }); }
@@ -2899,24 +2924,25 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
         }
       }
       // [accroche A13] (nom de main, posé sur l'arrache-carotte du bas allongé ; ancreNom de coupe-prise.js non utilisé)
-      if (sq?.c.vue === 'pres' && k >= COUPS.casse && k < 0.075) items.unshift({ nom: 'Core (carotte)', verbe: 'casse !', x: XB_CASSURE, xs: [0, -0.05, -0.1, -0.15, -0.2].map((d) => XB_CASSURE + d), y: R.carotte * 0.96, choc: true });
+      if (sq?.c.vue === 'pres' && k >= COUPS.casse) items.unshift({ nom: 'Core (carotte)', verbe: k < 0.075 ? 'casse !' : '', x: XB_CASSURE, xs: [0, -0.05, -0.1, -0.15, -0.2].map((d) => XB_CASSURE + d), y: R.carotte * 0.96, choc: k < 0.075, info: true }); // (puis son nom reste, sans mot)
       // trajets dans les tiges : le mot du coup, sur le tube qui part, sort ou entre ; la lance où l'overshot arrive ; ce qui
       // retient la carotte
       const mt = sq && k != null && motTrajet(sq.c.id, k);
       if (mt) {
-        const T = mt.objet === 'tv' ? TV.g : TI.g, xT = sq.c.vue === 'collet' ? Math.min(T.position.x + xEcart - 0.5, trou.collet - 1.4) : T.position.x + X_LANCE + 2.2;
+        const T = mt.objet === 'tv' ? TV.g : TI.g, xT = Math.min(T.position.x + xEcart - 0.5, trou.collet - 1.4);
         for (let i = items.length; i--;) if (/tube int/i.test(items[i].nom)) items.splice(i, 1);
-        items.unshift({ nom: mt.objet === 'tv' ? MOB.tv[0] : MOB.ti[0], verbe: mt.mot, x: xT, xs: [0, -0.4, 0.4, -0.8, 0.8].map((d) => xT + d), y: R.intD * 0.5, choc: true }); // (à mi-rayon : sur la tête, plus mince que le tube, comme sur le tube)
+        const xs = sq.c.vue === 'collet' ? [0, -0.4, 0.4, -0.8, 0.8].map((d) => xT + d) : surTete(T);
+        items.unshift({ nom: sq.c.vue !== 'collet' ? TETE_ET_TUBE : mt.objet === 'tv' ? MOB.tv[0] : MOB.ti[0], verbe: mt.mot, x: xs[0], xs, y: R.intD * 0.5, choc: true }); // (à mi-rayon : sur la tête, plus mince que le tube, comme sur le tube)
       }
       // câble tendu, ou pompe ouverte, avant que le tube parte : ce qu'on regarde, sans verbe
-      if (tendu) items.push({ nom: MOB.overshot[0], verbe: '', x: overshot.position.x - 0.4, xs: [-0.4, -0.8, -0.2].map((d) => overshot.position.x + d), y: 0, info: true }, { nom: MOB.ti[0], verbe: '', x: TI.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TI.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
-      else if (sq?.c.id === 'pompe' && k < COUPS.pousse) items.push({ nom: MOB.tv[0], verbe: '', x: TV.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TV.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
+      if (tendu) items.push({ nom: MOB.overshot[0], verbe: '', x: overshot.position.x - 0.4, xs: [-0.4, -0.8, -0.2].map((d) => overshot.position.x + d), y: 0, info: true }, { nom: TETE_ET_TUBE, verbe: '', x: surTete(TI.g)[0], xs: surTete(TI.g), y: R.intD * 0.5, info: true });
+      else if (sq?.c.id === 'pompe' && k < COUPS.pousse) items.push({ nom: TETE_ET_TUBE, verbe: '', x: surTete(TV.g)[0], xs: surTete(TV.g), y: R.intD * 0.5, info: true });
       if (sq?.c.objet === 'ov' && k > COUPS.voit) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
-      if (sq?.c.objet === 'ti' && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
+      if (sq?.c.objet === 'ti' && !seqJoue() && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
       if (sq?.c.vue === 'pres' && seqJoue() && !(k >= 0.0655 && k < 0.0695) && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit()); // (même nom quand elles s'arrêtent ; au coup, l'éclat prend sa place : le nom revenait un instant dans « On revoit »)
       if (sq?.c.vue === 'pres') { // l'arrache-carotte, pièce du chapitre : toujours nommé (ancres le long de sa section, loin des flèches qui le serrent)
         const eA = basCat?.fixes[0].parts[1] && etendueTrou(basCat.fixes[0].parts[1]), xL = TI.g.position.x + xEcart - 0.03 * ALLONGE;
-        items.push({ nom: 'Core lifter (arrache-carotte)', verbe: casse > 0.5 ? 'retient le core' : 'serre le core', x: xL, xs: eA ? [0.86, 0.94, 0.78, 0.7, 0.12, 0.2].map((f) => mixage(eA.x0, eA.x1, f)) : null, y: R.carotte * 1.03, info: true, prio: -0.5 }); // (rayon : dans l'épaisseur de la bague, B et N ; sa boîte, tournée, est trop haute)
+        items.push({ nom: 'Core lifter (arrache-carotte)', verbe: casse > 0.5 ? 'retient le core' : appuiVu > 0.058 ? '' : 'serre le core', x: xL, xs: eA ? [0.86, 0.94, 0.78, 0.7, 0.12, 0.2].map((f) => mixage(eA.x0, eA.x1, f)) : null, y: R.carotte * 1.03, info: true, prio: -0.5, etape: true }); // (etape : la pièce de l'étape passe avant celles de la phrase) // (rayon : dans l'épaisseur de la bague, B et N ; sa boîte, tournée, est trop haute)
       }
       // de près au fond (chapitre de l'écart, de côté et de tout près ; cassure de la carotte) : les autres pièces du bas
       // du carottier, nommées seulement s'il reste une place libre, sans cacher l'écart ni sa cote
@@ -2934,6 +2960,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       }
       if (!sq && !descente && !bitVue && tubeParti(k)) nommerReste(items);
       if (sq?.pos) nommerTrajet(items, sq, k, xVueC);
+      if (sq && bitVue <= 0.6) citer(items, aides.phrase, bornesVue, lieuxPhrase(k)); // (ce que la phrase dit et que rien ne nomme)
       nommerBouge(items, trajet ? 40 : 12, libres);
     }
     // cote orange de l'écart (de côté et de près) : entre le bas du boîtier et l'épaulement intérieur de la couronne
@@ -2950,6 +2977,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     // noms des pièces de la tête dont on parle ; s'ils se chevauchent, on les étage (trait jusqu'à la pièce)
     nomsTete.classList.toggle('visibles', vueT);
     if (vueT) nommerTete(); else { goutte.cacher(); if (nomsTete.childElementCount) nomsDeTete.vider(); } // (rien de la tête ne reste écrit sous la coupe)
+    marquer(!seq || eclatee ? null : vueT ? nomsDeTete : mob ? nomsCoupe : null); // (le même trait sous le mot de la phrase et sous le nom)
 
     // noms des pièces (vue éclatée)
     noms.classList.toggle('visibles', eclatee && e > 0.6);
@@ -3089,9 +3117,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const l = lVue(), h = hVue();
     groupeTete.updateMatrixWorld(true);
     const vus = [], groupes = new Map(); // ensemble qui bouge d'un bloc → la pièce qui en porte le nom
+    const dite = seq ? aides.phrase : ''; // (ce que la phrase cite se demande toujours, tant qu'elle est là)
     for (const t of etTete) {
       const b = bougeTete.get(t.id);
-      if (!(b || allumesTete.has(t.id) || infoTete?.[t.id]) || !visibleDans(t.obj)) continue;
+      if (seq && b && b.genre !== 'choc' && !allumesTete.has(t.id) && (planTete === 'verrous' || (planTete === 'verrouille' && (t.id === 'piston' || t.id === 'douille')))) continue; // (étapes 13 et 19 : les pièces de la phrase, seules ; pas le piston, ni l'overshot, hors de la vue)
+      const inf = infoTete?.[t.id], info = inf && !(inf.citee && dansPhrase(inf.nom, dite) < 0) ? inf : null;
+      if (!(b || allumesTete.has(t.id) || info || (dite && dansPhrase(t.nom, dite) >= 0)) || !visibleDans(t.obj)) continue;
       const pts = []; // (son point, puis d'autres le long d'elle ; six au plus dans la vue)
       for (let k = 0; k <= t.autres.length && pts.length < 6; k++) { const [p, q, m] = k ? t.autres[k - 1] : [t.p, t.q, t.m], a = aLEcranTete(t.obj, p, l, h); if (a) pts.push({ ...ancreDouble({ ...a, m }, q && aLEcranTete(t.qObj, q, l, h)), k, p }); }
       if (!pts.length) continue;
@@ -3100,7 +3131,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       if (b) TT.groupe.localToWorld(TT.groupe.worldToLocal(_f1.copy(_v)).add(_f2.set(b.dx, b.dy, 0).multiplyScalar(0.004))).project(camera);
       _v.project(camera);
       const v = {
-        t, b, pts, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h,
+        t, b, info, pts, x: ((_v.x + 1) / 2) * l, y: ((1 - _v.y) / 2) * h,
         ang: b ? (Math.atan2(-(_f1.y - _v.y) * h, (_f1.x - _v.x) * l) * 180) / Math.PI : 0,
       };
       const dMilieu = Math.abs(_v.x) + 0.5 * Math.abs(_v.y);
@@ -3122,15 +3153,15 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       const libre = (c) => seuls.every((x) => Math.abs(x - c.v.x) > 80), avant = choix.find((c) => c.v.t.id === porteurs.get(c.v.b.groupe)); // (il reste sur la même pièce)
       const v = (avant && libre(avant) ? avant : choix.find(libre) || avant || choix[0]).v;
       porteurs.set(v.b.groupe, v.t.id);
-      if (v.b.seul && nomsDeTete.montre(v.t.id)) v.b = { ...v.b, groupe: null, verbe: v.b.seul }; // (sa pièce est déjà nommée : elle garde son nom, avec son mot)
+      if (v.b.seul && !/^Rods/.test(v.b.groupe) && nomsDeTete.montre(v.t.nom)) v.b = { ...v.b, groupe: null, verbe: v.b.seul }; // (sa pièce est déjà nommée : elle garde son nom, avec son mot ; pas le raccord, vissé dans les tiges : il ne descend pas seul)
       vus.push(v);
-      for (const c of cands) if (c.v !== v && allumesTete.has(c.v.t.id) && nomsDeTete.montre(c.v.t.id)) vus.push({ ...c.v, b: null }); // (déjà nommée, et l'explication en parle : son nom reste)
+      for (const c of cands) if (c.v !== v && allumesTete.has(c.v.t.id) && nomsDeTete.montre(c.v.t.nom)) vus.push({ ...c.v, b: null }); // (déjà nommée, et l'explication en parle : son nom reste)
     }
-    const items = vus.map(({ t, b, ang, pts }) => {
-      const info = b ? null : infoTete?.[t.id], etat = b ? b.verbe : info?.verbe || '';
+    const items = vus.map(({ t, b, ang, pts, info: inf }) => {
+      const info = b ? null : inf, etat = b ? b.verbe : info?.verbe || (!seq && l >= 800 && ROLES_TETE[t.id]) || ''; // (hors séquence : à quoi sert la pièce)
       const p = priorite(t.id); // d'abord ce qui bouge seul et ce dont parle l'explication, dans son ordre
       return {
-        cle: b?.seul && b.groupe ? b.groupe : t.id, enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: t.id === 'overshot' ? ['overshot', 'cliquets'] : t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id], pts,
+        enPlus: !b && !info, nom: b?.groupe || info?.nom || t.nom, etat, ang, cote: t.bas ? -1 : 1, piece: info?.pieces || (t.id === 'bouchon' ? ['bouchon', 'interieur'] : [t.id]), pts,
         genre: b?.genre === 'choc' || b?.genre === 'eau' ? b.genre : b || info?.rot ? 'bouge' : '', icone: b ? { choc: 'choc', rot: 'rot' }[b.genre] || 'fl' : info?.rot ? 'rot' : /^ne (tourne|bouge)/.test(etat) ? 'fixe' : '',
         prio: b?.genre === 'choc' ? -1 : info?.prio ?? Math.min(p < 99 ? p : 9, b ? (b.groupe ? 2.5 : 0.5) : 9), // (le mot du coup d'abord)
       };
@@ -3152,6 +3183,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     }
     const zG = goutte.maj({ on: aides.actif && planTete === 'lecon1' && seq?.i === 3, eau: TT.eau, camera, l, h, bords: bordsDe(TT.groupe, TT.cadre.demi), zones, dt: dtNoms }); // étapes du chemin de l'eau
     if (zG) zones.push(zG);
+    if (zG) for (let i = items.length; i--;) if (!items[i].etat && (/^Rods/.test(items[i].nom) || dansPhrase(items[i].nom, dite) < 0)) items.splice(i, 1); // (la goutte : sa carte bleue dit déjà où elle est ; restent la pièce de la phrase et les noms qui portent un mot)
     nomsDeTete.poser(items, { l, h, zones, max: maxNoms(), bords: bordsDe(TT.groupe, TT.cadre.demi * 1.04), dt: dtNoms, vite: nomsVite, ...deLEtape(), voir: voirTete });
   }
   /** Repères pendant la descente et la remontée, sur la paroi coupée : collet, profondeur (chaque mètre, ou tous les
@@ -3215,6 +3247,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
 
   // aides visuelles (coupe-pedago.js) : idée clé dans la vue, pièce mise en lumière, flèches ; pièces de la coupe par nom
   const aides = creerAides({ panneau, vue, camera, tout, R, ALLONGE, rectDans, cadre: { get l() { return vueL || vue.clientWidth; }, get h() { return vueH || vue.clientHeight; } } });
+  const marquer = creerMarque(panneau);
   const bruits = creerSonsCoupe(sons);
   const habillerAides = (B = null) => {
     TV.g.userData.prefixe = 'v:'; // (tube vide : ses pièces à part)
@@ -3311,7 +3344,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     /** Séquence : la lancer (au chapitre i, compté de 0) ou l'arrêter. */
     sequence,
     /** La foreuse saute d'une étape à l'autre (ecran.js) : l'eau y prend son débit d'un coup (pas de pompe qui démarre). */
-    sauter() { sautEau = true; },
+    sauter() { sautEau = true; TT?.oublier(true); }, // (les mots de l'étape quittée s'effacent)
     get enSequence() { return !!seq; },
     /** Eau du cadran (dernière image) : { psi, debit (0 à 1) } ; la console de la STM la suit pendant la Séquence. */
     get eau() { return { psi: psiEau, debit: debitEau }; },

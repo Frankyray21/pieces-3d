@@ -102,7 +102,7 @@ const NOMS = {
   bague: 'Landing ring (bague d\'appui)',
   exterieur: 'Outer tube (tube extérieur)',
   interieur: 'Inner tube (tube intérieur)',
-  tige: 'Drill rod (tige)',
+  tige: 'Rods (tiges)', // (le mot de la phrase)
   carotte: 'Core (carotte)',
   overshot: 'Overshot (au bout du câble)', // (le même nom que dans la coupe)
   cliquets: 'Lifting dogs (cliquets de l\'overshot)',
@@ -538,10 +538,14 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     if (face || !SEULES.has(id)) { t.qObj = face || obj; t.q = t.qObj.worldToLocal(_w.set(x, -y, 0).applyMatrix4(repere.matrixWorld).clone()); }
     // autres points le long de la pièce [point, point d'en face] : pour quand le premier est caché (coupe-visee.js)
     // (pièce plus longue que la vue, comme le tube extérieur : tous les quelques centimètres, pour en avoir un à l'écran)
-    const b = boite(obj), lg = b.max.x - b.min.x, pt = (o, xa, ya) => o.worldToLocal(_w.set(xa, ya, 0).applyMatrix4(repere.matrixWorld).clone());
-    const ds = lg > 0.4 ? [0.05, 0.1, 0.16, 0.23, 0.31, 0.4, 0.5, 0.6].flatMap((d) => [d, -d]) : [0.25 * lg, -0.25 * lg, 0.42 * lg, -0.42 * lg];
+    // (boîte dans le repère du point : train retourné, les places d'à côté des pièces courtes tombaient toutes hors d'elles)
+    const b = boite(obj).applyMatrix4(repere.matrixWorld.clone().invert()), lg = b.max.x - b.min.x, pt = (o, xa, ya) => o.worldToLocal(_w.set(xa, ya, 0).applyMatrix4(repere.matrixWorld).clone());
+    const ds = lg > 0.4 ? [0.05, 0.1, 0.16, 0.23, 0.31, 0.4, 0.5, 0.6].flatMap((d) => [d, -d]) : [0.5, 0.3, 0.7, 0.14, 0.86].map((f) => b.min.x + f * lg - x);
+    // (overshot : le long de ses coques, au ras de leur dehors : sa paroi, jamais un cliquet)
+    const coque = id === 'overshot' ? PIECES.overshot.filter((p) => (P.O.coques || []).includes(String(p.userData.partRef))).map((p) => [p, boite(p).applyMatrix4(ov.matrixWorld.clone().invert())]) : null;
     t.m = x;
-    t.autres = repere === ov ? [] : ds.map((d) => x + d).filter((xa) => xa > b.min.x + 0.01 && xa < b.max.x - 0.01).map((xa) => [pt(obj, xa, y), t.q ? pt(t.qObj, xa, -y) : null, xa]);
+    t.autres = coque ? coque.flatMap(([p, c]) => [0.15, 0.5, 0.85].map((f) => { const xa = c.min.x + f * (c.max.x - c.min.x), ya = -0.95 * c.max.y; return [pt(obj, xa, ya), pt(t.qObj, xa, -ya), xa]; }))
+      : ds.map((d) => x + d).filter((xa) => xa > b.min.x + 0.002 && xa < b.max.x - 0.002).map((xa) => [pt(obj, xa, y), t.q ? pt(t.qObj, xa, -y) : null, xa]);
     return t;
   });
 
@@ -721,9 +725,9 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     [['tige', 'interieur'], 'Rods, head and inner tube (tiges, tête et tube intérieur)', true],
     [['overshot', 'carotte'], 'Overshot, head, inner tube, core (overshot, tête, tube intérieur et carotte)', true],
     [['overshot', 'interieur'], 'Overshot, head and inner tube (overshot, tête et tube intérieur)', true],
-    [['tige', 'lance'], 'Rods and top of head (tiges et haut de la tête)', true],
+    [['tige', 'lance'], 'Rods and outer tube (tiges et tube extérieur)', true], // (étape 9, de près : c'est l'outer tube qu'on voit)
     [['tige'], 'Rods and outer tube (tiges et tube extérieur)', true],
-    [['overshot', 'lance'], 'Overshot, spearhead and case (overshot, lance et douille)', true],
+    [['overshot', 'lance'], 'Overshot and spearhead (overshot et lance)', true], // (la douille a son nom à elle)
     [['interieur', 'lance'], 'Head and inner tube (tête et tube intérieur)', true],
     [['interieur'], 'Inner tube and bearing housing (tube intérieur et boîtier des roulements)', true],
     [['overshot'], 'Overshot (au bout du câble)', false],
@@ -731,6 +735,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
   ];
   const precPos = new Map(), precRessort = new Map();
   const bouge = new Map(); // id → { dx, dy (sens, repère du groupe rendu), verbe, t, groupe (nom de l'ensemble ou null) }
+  let planVu = ''; // plan de l'image d'avant
   let horloge = 0, vecu = 0; // (vecu : temps réel, même au ralenti ; durée des mots)
   const _m1 = new THREE.Vector3();
   const visibleDans = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; };
@@ -745,7 +750,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       const prec = precPos.get(t.id);
       precPos.set(t.id, w.clone());
       if (!prec) continue;
-      const dx = w.x - prec.x, dr = Math.abs(w.y) - Math.abs(prec.y), dy = w.y - prec.y;
+      const dx = w.x - prec.x, dr = Math.hypot(w.y, w.z) - Math.hypot(prec.y, prec.z), dy = w.y - prec.y; // (dr : vrai rayon ; une soupape qui tourne sur place ne « se resserre » pas)
       const d = Math.hypot(dx, dy);
       if (d > 0.08) continue; // saut (pièce qui réapparaît ailleurs) : pas un mouvement
       let verbe = null, axial = false;
@@ -851,7 +856,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
           pousse = pousseVerrous(u);
           monte = (lcBas - hautBec) * Math.min(1, pousse / 0.6); cale = pousse > 0;
           if (pousse > 0.6) { const coup = eclatVerrous(u) >= 0; contacts.push(['verrous', coup ? 'bloqués !' : 'bloqués', -1, 0, coup ? 'choc' : ''], ['raccordV', '', 1, 0]); } // (raccord : son bout en orange, sans mot, il n'avait que 0,3 s pour être lu)
-        } else if (n === 4 && u > 0.3) contacts.push(['epaulement', 'appuie', 1, 0], ['bague', 'porte le tube', -1, 0]);
+        } else if (n === 4 && u > 0.3) contacts.push(['epaulement', 'appuie', 1, 0], ['bague', e.u != null ? '' : 'porte le tube', -1, 0]); // (séquence : la phrase le dit déjà ; sans ce mot, les deux noms tiennent)
       } else if ((e.debit ?? 0) > 0.3) {
         const L = LECONS[1];
         allume(...L.allume); ouvrir(...L.ouvre); texte = L.texte; centre = L.centre; largeur = L.largeur; plan = 'lecon1';
@@ -865,14 +870,14 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
       h = (DV + TR) * ecraseRessort(k) + (RECUL - DV - TR) * jourCasse(k);
       dz = Math.max(-TR, DV - h);
       const casse = k >= 0.066;
-      allume('ressort', casse ? 'interieur' : 'soupapes', 'ecrouBas', 'exterieur', 'bouchon'); // bouchon : pièce de la tête nommée dans la vidéo Fordia
+      allume('ressort', 'exterieur', 'bouchon', casse ? 'interieur' : 'ecrouBas'); // bouchon : pièce de la tête nommée dans la vidéo Fordia
       if (enVerre) ouvrir('interieur');
       ouvrir('boitier', 'bouchon'); // le ressort et l'écrou du bas sont dans le boîtier et le bouchon
       texte = casse
         ? `L'inner tube (tube intérieur) s'appuie sur l'épaulement dans la bit (couronne) : la force des rods (tiges) passe par la bit et casse le core (carotte). ${P.taille === 'B' ? 'Il faut 2 à 3 tonnes pour casser un core B (vidéo Fordia).' : `La vidéo Fordia donne 2 à 3 tonnes pour un core B ; pas de chiffre pour un core ${P.taille}, plus gros.`}`
         : 'Fin de la run (passe) : on lève les rods (tiges) et l\'outer tube (tube extérieur). L\'inner tube (tube intérieur), retenu par le core (carotte), reste en place : les shut-off valves (soupapes) se rouvrent, puis le compression spring (ressort de compression) s\'écrase entre l\'écrou du bas et le roulement, jusqu\'à ce que l\'inner tube s\'appuie sur l\'épaulement dans la bit (couronne).';
       // le bas du tube touche l'épaulement de la couronne : le ressort est écrasé, la couronne porte le tube
-      if (k >= COUPS.fond && k < 0.0675) contacts.push(['ressort', k < 0.0605 ? 'écrasé !' : 'écrasé', -1, 0, k < 0.0605 ? 'choc' : ''], ['bouchon', 'appuyé dans la bit', 1, 0, '', 'Inner tube (tube intérieur)']);
+      if (k >= COUPS.fond && k < 0.0675) contacts.push(['ressort', k < 0.0605 ? 'écrasé !' : 'écrasé', -1, 0, k < 0.0605 ? 'choc' : ''], ['bouchon', 'appuyés dans la bit', 1, 0, '', 'Inner tube and its cap (tube intérieur et son bouchon)']);
       centre = X_RESSORT - Math.min(h, DV + TR); largeur = 0.3; plan = 'retrait'; // (la caméra reste avec le tube : ce sont les tiges qui montent)
     } else if (k < 0.66) {
       h = RECUL;
@@ -887,12 +892,13 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         // (séquence : la caméra reste sur la lance, qui ne bouge pas ; c'est l'overshot qui arrive)
         centre = e.u != null ? tLance + 0.06 * K_D : Math.min(xArrive + 2.2, Math.max(tLance + 0.06 * K_D, xBouche + 0.02 * K_D)); largeur = 0.34; plan = 'overshot';
       } else if (k < 0.36) {
-        allume('cliquets', 'lance');
+        allume('cliquets', 'lance', 'overshot');
         if (k >= 0.3565) allume('ressortCliquets', 'axeCliquets'); // (l'axe et le ressort : une fois accroché, plus rien ne bouge)
         ouvrir('overshot'); // les cliquets sont dans la tête de l'overshot
         texte = 'Les lifting dogs (cliquets de levage) de l\'overshot, des crochets qui pivotent sur leur pivot pin (axe), glissent sur le cône de la spearhead (lance), s\'écartent, puis leur dog spring (ressort) les referme sous sa tête : l\'overshot tient la tête de l\'inner tube (tube intérieur).';
         xBouche = mix(xArrive, xBoucheTient, entre(k, 0.34, COUPS.passeLance));
-        if (k > 0.346 && k < COUPS.accroche) contacts.push(['cliquets', 's\'écartent', 0, 1]); // (jusqu'au « clac ! » : pas d'étiquette vide entre les deux)
+        // (« s'écartent » s'arrête avant que les flèches changent de sens ; « se referment » ne s'écrit que dans la reprise lente, coupe-noms.js : TENIR)
+        if (k > 0.346 && k < COUPS.passeLance - 0.0006) contacts.push(['cliquets', 's\'écartent', 0, 1]); else if (k >= COUPS.passeLance - 0.0006 && k < COUPS.accroche) contacts.push(['cliquets', 'se referment', 0, -1]);
         cale = k >= COUPS.passeLance;
         if (k >= COUPS.accroche) contacts.push(['cliquets', k < 0.3585 ? 'clac ! accroché' : 'tiennent la lance', 0, 1, k < 0.3585 ? 'choc' : '']);
         centre = tLance + 0.046 * K_D; largeur = 0.26; plan = 'cliquets'; // (le contact à droite du milieu : la phrase est en haut à gauche)
@@ -904,9 +910,10 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         xBouche = xBoucheTient + glisse;
         aV = V.angle(glisse); // le bas des fenêtres de la douille referme les verrous
         if (k < 0.42) {
-          allume('douille', 'verrous', 'raccordV', k < 0.395 ? 'corpsHaut' : 'bague'); // (raccord : la phrase « Libéré » en parle) corps des verrous : nommé dans la vidéo Fordia
+          allume('douille', 'verrous', ...(e.u != null && k < COUPS.libre ? [] : ['raccordV', k < 0.395 ? 'corpsHaut' : 'bague'])); // (séquence : la douille et les verrous, seuls) // (raccord : la phrase « Libéré » en parle) corps des verrous : nommé dans la vidéo Fordia
           ouvrir('douille', 'corpsHaut', 'overshot');
           texte = 'Le câble tire la spearhead (lance) : la base de lance et la latch retracting case (douille de rétraction) montent et replient les latches (verrous). Libérée du locking coupling (raccord de verrouillage), la tête quitte la landing ring (bague d\'appui).';
+          if (k > 0.362 && k < COUPS.libre) contacts.push(['douille', 'rentre les verrous', -1, 0]); // (la pièce de la phrase : nommée seule tant qu'elle les pousse)
           if (k >= COUPS.libre) contacts.push(['verrous', k < 0.401 ? 'libérés !' : 'libérés', 0, -1, k < 0.401 ? 'choc' : '']);
           else if (Math.abs(aV - A_OUVERT) > 0.02) contacts.push(['verrous', 'se replient', 0, -1]); // (jusqu'au coup, même quand ils ralentissent)
           // (la lance qu'on tire et les verrous dans la même image ; au coup, de plus près, les verrous ; puis la bague d'appui que la tête quitte)
@@ -962,7 +969,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         centre = lr1 + 0.015 * K_D + (e.u != null ? 0 : Math.max(0, monte - 0.06 * K_D));
         largeur = 0.17 + Math.min(0.13, Math.max(0, monte - 0.06 * K_D));
         plan = 'arrive';
-        if (pose) contacts.push(['epaulement', k < 0.8528 ? 'toc ! posé' : 'posé', 1, 0, k < 0.8528 ? 'choc' : ''], ['bague', 'l\'arrête net', -1, 0]);
+        if (pose) contacts.push(['bague', k < 0.8528 ? 'toc ! arrêté' : e.u != null ? '' : 'l\'arrête net', -1, 0, k < 0.8528 ? 'choc' : ''], ['epaulement', 'posé', 1, 0]); // (le coup se lit sur la bague : c'est elle que dit la phrase)
       } else if (k < 0.9) {
         allume('bille', 'indicatrice', ...(bl.force > 0.25 || bl.passe > 0 ? [] : ['epaulement', 'bague']));
         ouvrir('corpsBas', 'epaulement', 'corpsHaut', 'douille', 'indicatrice'); // (l'eau qui pousse sur la bille se voit)
@@ -973,7 +980,7 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
         centre = mix(lr1 + 0.03 * K_D, xInd, pres); largeur = mix(0.2, 0.13, pres); plan = 'pose';
         if (bl.passe > 0) { if (bl.eclat >= 0) contacts.push(['bille', 'passe !', 1, 0, 'choc'], ['indicatrice', 'cède', 0, -1]); } else if (bl.force > 0.12) contacts.push(['bille', 'poussée par l\'eau', 1, 0], ['indicatrice', 'résiste', -1, 0]);
       } else {
-        allume('verrous', 'raccordV', ...(k < 0.93 ? ['piston', 'ressortPiston'] : [])); // (le ressort pousse le piston entre les verrous)
+        allume('verrous', 'raccordV', ...(k < 0.93 ? (e.u != null ? ['ressortPiston'] : ['piston', 'ressortPiston']) : [])); // (le ressort pousse le piston entre les verrous)
         ouvrir('douille', 'corpsHaut');
         if (k < 0.93) {
           texte = 'Les latches (verrous) sortent sous le bas du locking coupling (raccord de verrouillage) : le latch piston (piston des verrous) et son ressort les poussent vers l\'extérieur. Le tube est verrouillé.';
@@ -1061,7 +1068,8 @@ export function creerTete({ serie = 'BQ', basse = false } = {}) {
     groupe.updateMatrixWorld(true);
     for (const [, { local, monde }] of planesCliquet) monde.copy(local).applyMatrix4(ov.matrixWorld);
 
-    if (dt > 0) vecu += Math.min(0.1, dtReel ?? dt);
+    if (dt > 0) vecu += Math.min(0.1, dtReel ?? dt); else if (plan !== planVu) bouge.clear(); // (en pause, une autre explication : les mots de celle d'avant s'en vont)
+    planVu = plan;
     mouvements(dt);
     if (cale) for (const [id, b] of bouge) if (id !== 'bille' && /^(monte|descend|se referment)/.test(b.verbe)) bouge.delete(id); // (arrêtée par un contact : jamais deux verbes contraires)
     // pièces qui se touchent ou qu'on pousse sans qu'elles se déplacent assez pour compter « en mouvement » (bague
