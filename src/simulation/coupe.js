@@ -1081,6 +1081,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   // place, adoucie : voir bandeEau)
   const V_EAU = 1.1, A_EAU = (R.extI + R.intD) * (R.extI - R.intD);
   const V_TIGES = V_EAU * Math.sqrt(1 - (R.intD / R.extI) ** 2); // (bandeEau : la place des tiges, comparée à celle entre les tubes)
+  const VERS_FOREUSE = 26; // « Descendre » : elles continuent jusqu'à la foreuse, hors de l'image (elles étaient coupées net dans la galerie)
   const DEPASSE = 0.9; // les tiges dépassent du collet d'autant (xCollet, plus bas) : l'eau de la foreuse y est déjà
   const V_PISTON = 0.35; // m/s : l'eau qui avance vers la tête du tube vide pompé (valeur non validée, réglée à l'œil)
   const R_TIGE = R.extI; // alésage des tiges (dessin : R.extI × 1,02)
@@ -1840,11 +1841,12 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
   /** Simulation en direct : l'étape de la ligne d'après l'état du cycle (k : fin de passe et remontée, champ k des
    *  chapitres ; passe ; leçon de la vue « Tête » pendant le forage : son plan, lecon0 à lecon4). Rend { i, cle } (cle :
    *  moment hors des chapitres, texte court de COURTS_DIRECT). */
+  const FIN_DIRECT = { descend: 0.34, accroche: 0.372 }; // (k : en direct, l'overshot descend jusque-là, puis on lit « accroché » avant que les verrous se replient)
   let vuRetrait = false; // une fin de passe vue : la passe suivante commence par « Le forage reprend »
   function etapeDirecte(k, fore, passe, eau, plan) {
     if (k != null) {
       vuRetrait = true;
-      const i = CHAPITRES.findIndex((c) => c.k && k < c.k[1]);
+      const i = CHAPITRES.findIndex((c) => c.k && k < (FIN_DIRECT[c.id] ?? c.k[1]));
       return { i: i >= 0 ? i : I_DERNIER_K, cle: null };
     }
     if (passe >= PASSE_REPRISE) vuRetrait = false;
@@ -2186,7 +2188,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       cote('Impregnated matrix (diamants dans la matrice)', 'matrice', '', R.trou * 0.95, 0.35, 0.5);
       cote('Bit (couronne)', 'couronne', bit, R.trou * 0.95, Math.PI - 0.35, 0.5);
       if (kFace > 0.5) cote('Kerf (saignée)', '', 'le roc coupé', R.trou * 0.985, Math.PI - 0.3);
-      if (!sansCarotte) { nom('Core (carotte)', '', 'reste au centre', [xB], en(Math.PI, R.carotte * 0.5)); items.at(-1).creux = true; } // (rien devant lui : point calculé, pas vérifié)
+      if (!sansCarotte) { nom('Core (carotte)', '', 'reste au centre', [xB], en(Math.PI, R.carotte * 0.5)); Object.assign(items.at(-1), { creux: true, prio: 0.9 }); } // (rien devant lui : point calculé, pas vérifié)
       else if (T && kFace > 0.5) { // tube creux : le core lifter au bord, derrière la bit
         const x = long(fx[1], xB - 0.075 * A)[0], [a, b, ...l] = [Math.PI - 0.15, Math.PI + 0.15, 0.15, -0.15].map((v) => en(v, R.carotte * 1.01));
         nom('Core lifter (arrache-carotte)', 'arrache', '', [x], a, b, l.map((p) => [x, ...p])); Object.assign(items.at(-1), { creux: true, prio: 0.9 });
@@ -2430,7 +2432,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     planCollet.setFromNormalAndCoplanarPoint(_n, _p.set(trou.collet, 0, 0).applyMatrix4(tout.matrixWorld));
     front.position.x = trou.collet;
     // tiges jusqu'au collet (un peu au-delà, dans la galerie) et joints des tiges de 10 pi
-    const xCollet = trou.collet - 0.9, xTiges = X_FIN - 1.5;
+    const xCollet = trou.collet - (descente && f.retrait == null ? VERS_FOREUSE : DEPASSE), xTiges = X_FIN - 1.5;
     train.visible = xTiges - xCollet > 0.01 && kEclat < 0.5;
     if (train.visible) { train.position.x = xTiges; train.scale.x = xTiges - xCollet; }
     // joints : les 24 anneaux se placent autour de la caméra (un trou de 150 m en compte une cinquantaine)
@@ -2972,7 +2974,11 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
       // câble tendu, ou pompe ouverte, avant que le tube parte : ce qu'on regarde, sans verbe
       if (tendu) items.push({ nom: MOB.overshot[0], verbe: '', x: overshot.position.x - 0.4, xs: [-0.4, -0.8, -0.2].map((d) => overshot.position.x + d), y: 0, info: true }, { nom: MOB.ti[0], verbe: '', x: TI.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TI.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
       else if (sq?.c.id === 'pompe' && k < COUPS.pousse) items.push({ nom: MOB.tv[0], verbe: '', x: TV.g.position.x + X_LANCE + 4.4, xs: [4.4, 4.9, 2.2, 1.6].map((d) => TV.g.position.x + X_LANCE + d), y: R.intD * 0.5, info: true });
-      if (sq?.c.objet === 'ov' && k > COUPS.voit) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
+      if (!sq && !descente && k >= 0.36 && k < 0.42 && TI.cat && TI.teteCat) { // (en direct : ce qui se passe à la tête est nommé aussi)
+        const xL = TI.g.position.x + X_LANCE, xV = xL + 0.65 * (TI.g.position.x + TI.teteCat.position.x - TI.cat.xBille * ALLONGE - xL);
+        items.push({ nom: 'Latches (verrous)', verbe: k < 0.4 ? 'se replient' : 'repliés', x: xV, xs: [0, -0.15, 0.15, -0.3].map((d) => xV + d), y: R.intD * 0.8, info: k >= 0.4, creux: true, prio: 0.1 });
+      }
+      if (sq ? sq.c.objet === 'ov' && k > COUPS.voit : !descente && k > 0.29 && k < 0.36) items.push({ nom: 'Spearhead (lance)', verbe: 'haut du tube plein', x: X_LANCE + 0.12, xs: [0.12, 0.05, 0.25].map((d) => X_LANCE + d), y: 0, info: true });
       if (sq?.c.objet === 'ti' && sq.cam.reel < 0.2 && Math.abs(TI.g.position.x + xEcart - xVueC) < 2.5) items.push({ nom: 'Core lifter (arrache-carotte)', verbe: 'retient le core', x: TI.g.position.x + xEcart - 0.03 * ALLONGE, y: (R.carotte + R.intD) / 2, info: true });
       if (presVu && (leve || seqJoue()) && !(k >= 0.0655 && k < 0.0695) && !items.some((it) => /^Rods and bit/.test(it.nom))) items.push(tigesBit()); // (même nom quand elles s'arrêtent ; au coup, l'éclat prend sa place : le nom revenait un instant dans « On revoit »)
       if (presVu) { // l'arrache-carotte, pièce du chapitre : toujours nommé (ancres le long de sa section, loin des flèches qui le serrent)
@@ -3084,7 +3090,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     if (Math.abs(pF.getX(2) + xC) > 1e-4) { pF.setX(2, -xC); pF.setX(3, -xC); pF.needsUpdate = true; }
     [TI, TV].forEach((T, i) => { // au sec : le dedans du tube intérieur et du boîtier des roulements
       const x = T.g.position.x - xC;
-      sec[i].set(x - L_TUBE - 0.62, x, T.g.visible ? R.intI + 0.3 * (R.intD - R.intI) : 0, 0);
+      sec[i].set(x - L_TUBE - 0.62, Math.min(x, 0), T.g.visible ? R.intI + 0.3 * (R.intD - R.intI) : 0, 0);
       const [a1, b1, r1] = PAROIS.int, vu = T.g.visible ? 1 : -1; // (r1 < r0 : rien)
       metal[2 * i + 2].set(x - L_TUBE + 0.02, x + a1, R.intI, vu * R.intD); metal[2 * i + 3].set(x + a1, x + b1, R.intI, vu * r1);
     });
@@ -3217,7 +3223,8 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const l = lVue(), h = hVue(), vus = [];
     // (places dans le trou montré, coupe-trajet.js ; rien dans la partie abrégée ; portee : demi-largeur vue, unités)
     vus.push([trou.collet, 'Collar (collet)', '', -1]);
-    vus.push([trou.collet - 2.2, 'Drift (galerie)', 'zone', -1], [trou.collet + 1.5, 'Rock (roc)', 'zone', -1]); // (de quel côté est la foreuse)
+    vus.push([trou.collet - 2.2, 'Drift (galerie)', 'zone', -1], [trou.collet + 1.5, 'Rock (roc)', 'zone', -1]);
+    if (descente && !seq) vus.push([trou.collet - 2, '← Drill (foreuse)', 'zone', 1]); // (de quel côté est la foreuse)
     for (let m = 1; m <= Math.round(carotte * L_TUBE_M); m++) vus.push([TI.g.position.x - m * ALLONGE, `${m} m de core`, 'tige carotte', 1]);
     for (const [x, m] of trou.metres(xCam, portee, prof)) vus.push([x, `${m} m`, '', -1]);
     vus.push([0, `${l < 520 ? 'Bottom' : 'Bottom (fond)'} ${fmt(prof, 1)} m`, 'fond', -1]);
@@ -3286,7 +3293,7 @@ export function creerCoupe(racine, { serie = 'BQ', nomTige = 'B', auCollet = nul
     const i = sq ? seq.i : cle == null ? direct?.i : null, u = sq?.u ?? 0, C = i == null ? null : CHAPITRES[i];
     // moment dans l'unité du chapitre (COUPS, coupe-coups.js) ; en direct : la leçon de la tête, ou la reprise du forage (et la 2e phrase
     // du forage à 0,42 de la passe : au chapitre 2, elle vient bien plus tôt)
-    const moment = !C ? null : C.k ? o.k : C.id === 'ensembles' ? tP / (T_SORTIE + T_PIECES + 1) : C.id === 'reprise' ? (sq ? u : o.fore ? 1 : 0) : C.passe ? (sq || C.id !== 'forage' ? o.passe : o.passe * (PASSE_OUVERTE / 0.42)) : sq ? u : C.id === 'ecart' ? 0 : rAides?.u ?? 0;
+    const moment = !C ? null : C.k ? (!sq && C.id === 'descend' ? (o.k < 0.3 ? C.k[0] : COUPS.voit) : o.k) : C.id === 'ensembles' ? tP / (T_SORTIE + T_PIECES + 1) : C.id === 'reprise' ? (sq ? u : o.fore ? 1 : 0) : C.passe ? (sq || C.id !== 'forage' ? o.passe : o.passe * (PASSE_OUVERTE / 0.42)) : sq ? u : C.id === 'ecart' ? 0 : rAides?.u ?? 0;
     renderer.getDrawingBufferSize(ecranAides);
     aides.maj({
       ...o, vue, pr, tour: vueLibre.tour, ech: echTexte, enSeq: !!sq, chap: couronneOn && lever.k == null ? `bit-${bitFace ? 'face' : !bitOuverte ? (f.rpm || 0) > 30 ? 'entiere' : 'arret' : tubeAuFond() ? 'ouverte' : 'vide'}` : !sq && eclatee && cadreP.arret ? pivotBit.w > 0.5 ? 'bit-arret' : `pieces-${cadreP.arret}` : !sq && !descente && tubeParti(o.k) ? 'direct-parti' : C ? C.id : cle ? `${o.vueT ? 'tete' : 'direct'}-${cle}` : null, moment: cle ? uD : moment, xCassure: XB_CASSURE, rpm: f.rpm || 0, ecran: ecranAides,
