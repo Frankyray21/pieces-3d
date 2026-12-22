@@ -12,6 +12,13 @@ const DEG = Math.PI / 180;
 const e = (fr, en) => ({ fr, en });
 /** Stabilisateur posé au sol (à 5 mm près). */
 const AU_SOL = -GARDE_STAB + 0.005;
+/** Toit du poste de forage (m), au-dessus des élindes supérieures : la hauteur naturelle de la voûte à cet endroit.
+ *  Mesuré avec le déflecteur du manuel (P036), dont le bas est à 11 cm du sol mât dressé, avance rentrée : sous
+ *  4,3 m, aucune sortie d'avance ne laissait passer à la fois le haut du mât sous le toit et son pied au-dessus du sol. */
+export const TOIT_POSTE = 4.32;
+/** Sortie de l'avance (m) demandée avant de dresser le mât. Mesuré au poste de forage : sous 9,5 cm, le haut du mât
+ *  touche le toit en se dressant ; au-delà de 16 cm, son pied touche le sol à plus de 1,5° de la verticale. */
+export const AVANCE = 0.10;
 
 // page : celle que la même faute cite sur la DU311 (scenarios.js) ; geste : ce qu'il fallait faire (bilan.js). Relever les
 // stabilisateurs avant de coucher le mât n'a pas de page : cet ordre vient de la machine, pas d'un manuel.
@@ -70,11 +77,11 @@ export const SCENARIOS_T = [
       { t: e('Passer en mode SETUP', 'Select SETUP mode'), ok: (c) => c.s.mode === 'setup', page: 139 },
       { t: e('Couche Outrigger : abaisser les stabilisateurs avant', 'Outrigger layer: lower the front outriggers'), ok: (c) => c.v('outF') <= AU_SOL, page: 140 },
       { t: e('Abaisser les stabilisateurs arrière', 'Lower the rear outriggers'), ok: (c) => c.v('outR') <= AU_SOL, page: 140 },
-      { t: e('Couche Feed : Feed Extend, sortir l’avance d’au moins 35 cm', 'Feed layer: Feed Extend, extend the feed by at least 35 cm'), ok: (c) => c.v('ext') <= -0.35 || Math.abs(c.v('tilt')) < 1.5 * DEG, page: 139 },
+      { t: e('Couche Feed : Feed Extend, sortir l’avance d’au moins 10 cm', 'Feed layer: Feed Extend, extend the feed by at least 10 cm'), ok: (c) => c.v('ext') <= -AVANCE || Math.abs(c.v('tilt')) < 1.5 * DEG, page: 139 },
       { t: e('Dump Up jusqu’à 90° à l’écran (mât dressé) ; si le pied touche le sol, rentrer un peu l’avance', 'Dump Up to 90° on the screen (mast upright); if the foot touches the ground, retract the feed a little'), ok: (c) => Math.abs(c.v('tilt')) < 1.5 * DEG, page: 139 },
       { t: e('Glissière (Mast Slide) : axe de forage à moins de 10 cm du marquage, mât d’aplomb (Dump à 90° ± 1,5°, Swing à −90° ± 1°)', 'Mast Slide: drill axis within 10 cm of the marking, mast plumb (Dump at 90° ± 1.5°, Swing at −90° ± 1°)'),
         ok: (c) => Math.abs(c.v('tilt')) < 1.5 * DEG && Math.abs(c.v('roll')) < 1 * DEG && c.surCible(0.1), page: 139 },
-      { t: e('Feed Extend jusqu’au contact du sol', 'Feed Extend until it touches the ground'), ok: (c) => c.sol() < 0.03, page: 171 },
+      { t: e('Feed Extend jusqu’au contact du sol', 'Feed Extend until it touches the ground'), ok: (c) => c.sol() < 0.005 || c.etat.contact.get('ext') === -1, page: 171 },
       { t: e('Couche Stinger : élindes inférieures au sol', 'Stinger layer: lower stingers on the floor'), ok: (c) => c.contact('stingDn'), page: 140 },
       { t: e('Élindes supérieures au toit', 'Upper stingers against the back (roof)'), ok: (c) => c.contact('stingUp'), page: 140 },
     ],

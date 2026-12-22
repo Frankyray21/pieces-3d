@@ -6,21 +6,21 @@
 // niveau) : un seul but par mouvement, la bulle montre la première manette qui porte la fonction.
 import { BUTS } from '../guide.js';
 import { GARDE_STAB } from '../../sim/du311-t.js';
+import { AVANCE } from './scenarios-t.js';
 
 const { B, A, M, C, R, P, ES, J } = BUTS;
 const e = (fr, en) => ({ fr, en });
 const DEG = Math.PI / 180;
 const AU_SOL = -GARDE_STAB + 0.005;
 const VISE_DUMP = 1 * DEG, VISE_SWING = 0.7 * DEG; // un peu dans les tolérances des étapes (1,5° et 1°)
-/** Sortie de l'avance (m) demandée avant de dresser le mât (étape 4 : 35 cm). Mesuré au poste de forage : sous
- *  20 cm, le haut du mât touche le toit en se dressant ; au-delà de 36,6 cm, son pied touche le sol avant la verticale. */
-const AVANCE_MIN = 0.345;
-/** Pied du mât au sol avant la verticale : la consigne ramène l'avance à 35,5 cm. */
-const AVANCE_MAX = 0.355;
+/** Sortie de l'avance (m) gardée tant que le mât se dresse ou se couche (étape 4 : AVANCE, à 5 mm près). */
+const AVANCE_MIN = AVANCE - 0.005;
+/** Pied du mât au sol avant la verticale : la consigne ramène l'avance à 12 cm (pied libre jusqu'à la verticale). */
+const AVANCE_MAX = AVANCE + 0.02;
 
 const JT = {
-  avance35: e('jusqu’à 35 cm à « Avance » dans le bandeau d’état', 'until “Feed” reads 35 cm in the status bar'),
-  piedLibre: e('jusqu’à 35 cm à « Avance » dans le bandeau d’état : l’avance est trop sortie, le pied du mât touche le sol avant la verticale', 'until “Feed” reads 35 cm in the status bar: the feed is out too far, the mast foot reaches the ground before the mast is upright'),
+  avance: e('jusqu’à 10 cm à « Avance » dans le bandeau d’état', 'until “Feed” reads 10 cm in the status bar'),
+  piedLibre: e('jusqu’à 11 cm à « Avance » dans le bandeau d’état : l’avance est trop sortie, le pied du mât touche le sol avant la verticale', 'until “Feed” reads 11 cm in the status bar: the feed is out too far, the mast foot reaches the ground before the mast is upright'),
   toitLibre: e('pour abaisser le haut du mât, qui touche le toit', 'to lower the top of the mast, which is touching the back (roof)'),
   marquage10: e('jusqu’à moins de 10 cm du marquage (« Axe ↔ marquage » dans le bandeau)', 'to within 10 cm of the marking (“Axis ↔ marking” in the status bar)'),
   milieu: e('jusqu’au milieu (glissière à 0 cm dans le bandeau)', 'to the middle (slide at 0 cm in the status bar)'),
@@ -54,7 +54,7 @@ const conduire = (c) => {
 };
 const droit = (c) => Math.abs(c.v('tilt')) < VISE_DUMP;
 /** Pied du mât au sol avant la verticale (avance trop sortie) : dès le contact, la consigne est de rentrer l'avance
- *  jusqu'à 35 cm, d'une traite ; ne dégager que le contact le ferait retoucher le sol un demi-degré plus loin. */
+ *  à 12 cm, d'une traite ; ne dégager que le contact le ferait retoucher le sol un demi-degré plus loin. */
 let piedAuSol = false;
 const piedDegage = (c) => {
   if (droit(c) || c.v('tilt') < 0 || c.v('ext') >= -AVANCE_MAX) piedAuSol = false;
@@ -64,13 +64,13 @@ const piedDegage = (c) => {
 /** Dresser le mât, ou le ramener d'aplomb s'il a dépassé la verticale (Dump Up tenu trop longtemps). Trois buts de
  *  garde, revérifiés à chaque calcul même une fois la bulle passée à Dump Up (guide.js, calculer), chacun avec sa
  *  consigne, dans l'ordre où la machine les impose :
- *   - pied du mât au sol avant la verticale : rentrer l'avance jusqu'à 35 cm ;
- *   - avance sortie de moins de 35 cm : la sortir d'abord, sinon le haut du mât ne passe pas sous le toit ;
+ *   - pied du mât au sol avant la verticale : rentrer l'avance jusqu'à 12 cm ;
+ *   - avance sortie de moins de 10 cm : la sortir d'abord, sinon le haut du mât ne passe pas sous le toit ;
  *   - toit touché malgré tout : la sortir encore ;
  *  puis Dump Up (ou Dump Down au-delà de la verticale) jusqu'à 90° à l'écran. */
 const dresser = (o = {}) => [
   A('feed-retract', { garde: true, fait: piedDegage, jusqua: JT.piedLibre }),
-  A('feed-extend', { garde: true, fait: (c) => droit(c) || c.v('tilt') < 0 || c.v('ext') <= -AVANCE_MIN, jusqua: JT.avance35 }),
+  A('feed-extend', { garde: true, fait: (c) => droit(c) || c.v('tilt') < 0 || c.v('ext') <= -AVANCE_MIN, jusqua: JT.avance }),
   A('feed-extend', { garde: true, fait: (c) => droit(c) || c.v('tilt') < 0 || !c.etat.contact.has('toit'), jusqua: JT.toitLibre }),
   A((c) => (c.v('tilt') < 0 ? 'dump-down' : 'dump-up'), { ...o, fait: droit, jusqua: J.dump }),
 ];
@@ -93,7 +93,7 @@ export const GUIDES_T = {
     [M('setup')],
     [A('front-outrigger-down', { fait: (c) => c.v('outF') <= AU_SOL, jusqua: J.sol })],
     [A('rear-outrigger-down', { fait: (c) => c.v('outR') <= AU_SOL, jusqua: J.sol })],
-    [A('feed-extend', { fait: (c) => c.v('ext') <= -0.35, jusqua: JT.avance35 })],
+    [A('feed-extend', { fait: (c) => c.v('ext') <= -AVANCE, jusqua: JT.avance })],
     // le mât arrêté dans la fenêtre de 1,5° (scenarios-t.js), puis la manette relâchée
     [...dresser(), R('L'), R('R')],
     // l'étape demande aussi le mât d'aplomb : s'il a dépassé la verticale à l'étape d'avant, on l'y ramène d'abord

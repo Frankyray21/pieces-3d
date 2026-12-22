@@ -42,7 +42,7 @@ import { menuModeles, stockageModele, effacerProgression } from '../modeles.js';
 import { repeindre } from '../peinture.js';
 import { creerChenilles } from './chenilles.js';
 import { creerPiloteT, REPLI } from './pilote-t.js';
-import { SCENARIOS_T, IDS_T } from './scenarios-t.js';
+import { SCENARIOS_T, IDS_T, TOIT_POSTE } from './scenarios-t.js';
 import { GUIDES_T } from './guides-t.js';
 
 const DEG = Math.PI / 180;
@@ -199,13 +199,13 @@ export async function demarrerT() {
   const AIDE_REPOS = { x: CIBLE.x + 5.75, z: CIBLE.z - 2.35, vers: [CIBLE.x + 5.4, CIBLE.z - 1.9] };
   const AIDE_PAROI = { x: CIBLE.x - 3.4, z: -2.2, vers: [CIBLE.x - 3.4, 0] };
   const TRAVERSEE = [[AIDE_PAROI.x, -1.1], [AIDE_PAROI.x, 0.15]];
-  // Toit calé à 4,2 m sur l'appui des deux élindes supérieures (à 0,465 m derrière l'axe de forage, à ± 0,4 m) ;
+  // Toit calé à TOIT_POSTE sur l'appui des deux élindes supérieures (à 0,465 m derrière l'axe de forage, à ± 0,4 m) ;
   // ailleurs, la voûte naturelle. Le mât est contrôlé sur ce toit maillé et sur la gaine de ventilation.
   const ELINDES = rep.toit.map((p) => p.p);
   const xEl = ELINDES.length ? ELINDES[0][0] - AXE_X : -0.465, zEl = ELINDES.length ? Math.max(...ELINDES.map((p) => Math.abs(p[2]))) : 0.4;
   const decor = await sc.construireDecor({
     cible: CIBLE, collets: COLLETS, postes: [[CIBLE.x, CIBLE.z], [POSTE.x, POSTE.z]], urlModeles: 'modeles/',
-    calages: [{ x0: CIBLE.x + xEl - 0.25, x1: CIBLE.x + xEl + 0.25, z0: CIBLE.z - zEl - 0.25, z1: CIBLE.z + zEl + 0.25, y: 4.2, fondu: 0.3 }],
+    calages: [{ x0: CIBLE.x + xEl - 0.25, x1: CIBLE.x + xEl + 0.25, z0: CIBLE.z - zEl - 0.25, z1: CIBLE.z + zEl + 0.25, y: TOIT_POSTE, fondu: 0.3 }],
     // pas de roche où se tient l'aide, ni sur sa traversée
     eviter: [{ x: AIDE_REPOS.x, z: AIDE_REPOS.z, r: 0.7 }, { x: AIDE_PAROI.x, z: AIDE_PAROI.z, r: 0.9 }, { x: AIDE_PAROI.x, z: -1.1, r: 0.9 }],
     progres: (k) => etapeChargement(0.45 + 0.25 * k),
@@ -912,7 +912,7 @@ export async function demarrerT() {
       ['Joystick buttons', 'The buttons above each pad, or keys 1 to 5 (left) and 6 to 0 (right), E (right side button). The screen list can be clicked too (except Tram Enable, which must be held).'],
       ['Change mode', 'Hold the Mode key (Q) and push the left joystick left or right (manual p. 124).'],
       ['Tracks (TRAM mode)', 'Hold Tram Enable (bottom button of the left joystick, or key 5) during the whole move; released, tramming stops (manual p. 138). Pull the right joystick and the unit comes towards you, push it and it moves away. Sideways, the two tracks run at different speeds and the rig turns; with no forward motion it pivots on the spot. Tramming is locked until the outriggers are up and the stingers in. Touch: one finger on Tram Enable, another on the joystick.'],
-      ['Mast', 'The mast travels laid on the carrier (Dump 0° on the screen). Before Dump Up, extend the feed about 35 cm so its top clears the back (roof). Laid back more than 45°, it can neither swing nor slide; to lay it down again, centre it and retract the stingers first.'],
+      ['Mast', 'The mast travels laid on the carrier (Dump 0° on the screen). Before Dump Up, extend the feed about 10 cm so its top clears the back (roof). Laid back more than 45°, it can neither swing nor slide; to lay it down again, centre it and retract the stingers first.'],
       ['Demonstration', '“▶ Demonstration” (scenario menu, mission panel, or “Show me” in the help bubble): the simulator takes the controls and plays the scenario one action at a time; a finger shows the control used, the joystick moves, and the bubble explains the action. “Full demonstration” plays every scenario in a row. Pause freezes the rig (the view stays free); touching any console control gives you the controls back. A demonstrated scenario does not count in your progress.'],
       ['Emergency stop', 'Red button or space bar: pressed at once. To release it, hold the button or the space bar 1 s (on the rig it is turned or pulled, p. 46). Then reset it in SYSTEM mode, Error layer (Reset).'],
       ['Camera', 'Operator view: drag to turn your head; zoom in the other views (wheel or pinch). “View” cycles operator, overview, mast and top views.'],
@@ -923,7 +923,7 @@ export async function demarrerT() {
       ['Boutons des manettes', 'Les boutons au-dessus de chaque pastille, ou les touches 1 à 5 (gauche) et 6 à 0 (droite), E (bouton de côté droit). La liste de l’écran se clique aussi (sauf Tram Enable, qui se tient).'],
       ['Changer de mode', 'Maintenir la touche Mode (Q) et pousser la manette gauche vers la gauche ou la droite (manuel p. 124).'],
       ['Chenilles (mode TRAM)', 'Tenir Tram Enable (bouton du bas de la manette gauche, ou touche 5) pendant tout le déplacement ; relâché, le déplacement s’arrête (manuel p. 138). Tirer la manette droite : l’unité vient vers vous ; la pousser : elle s’éloigne. De côté, les deux chenilles tournent à des vitesses différentes et la foreuse tourne ; sans avancer, elle pivote sur place. Le déplacement reste verrouillé tant que les stabilisateurs ne sont pas relevés et les élindes rentrées. Au doigt : un doigt sur Tram Enable, un autre sur la manette.'],
-      ['Mât', 'Le mât voyage couché sur le porteur (Dump 0° à l’écran). Avant Dump Up, sortir l’avance d’environ 35 cm pour que son sommet passe sous le toit. Couché à plus de 45°, il ne peut ni se balancer ni glisser ; pour le recoucher, le recentrer et rentrer les élindes d’abord.'],
+      ['Mât', 'Le mât voyage couché sur le porteur (Dump 0° à l’écran). Avant Dump Up, sortir l’avance d’environ 10 cm pour que son sommet passe sous le toit. Couché à plus de 45°, il ne peut ni se balancer ni glisser ; pour le recoucher, le recentrer et rentrer les élindes d’abord.'],
       ['Démonstration', '« ▶ Démonstration » (menu des scénarios, panneau de la mission ou « Montre-moi » de la bulle d’aide) : le simulateur prend les commandes et joue le scénario geste par geste ; un doigt montre la commande utilisée, la manette bouge et la bulle explique le geste. « Démonstration complète » joue tous les scénarios à la suite. Pause fige la machine (la vue reste libre) ; toucher une commande de la console vous rend les commandes. Un scénario montré ne compte pas dans votre progression.'],
       ['Arrêt d’urgence', 'Bouton rouge ou barre d’espace : enfoncé aussitôt. Pour le relâcher, tenir le bouton ou la barre d’espace 1 s (sur la machine, on le tourne ou on le tire, p. 46). Le réinitialiser ensuite en mode SYSTEM, couche Error (Reset).'],
       ['Caméra', 'Vue Opérateur : glisser pour tourner la tête ; zoom dans les autres vues (molette ou pincer). « Vue » passe de l’opérateur à l’ensemble, au mât et au-dessus.'],
