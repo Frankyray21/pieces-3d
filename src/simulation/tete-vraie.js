@@ -203,7 +203,7 @@ function fiche(taille) {
     /** points d'attache des noms : [x, y] (m, depuis le bas du bouchon ; y négatif : en haut à l'écran, et le nom aussi). */
     attaches: Object.fromEntries(Object.entries({
       lance: [piv + 66, -7.4], baseLance: [X + t.base[1] + 5, 6], douille: [X + 0.85 * t.L, -0.93 * t.Rc], verrous: [X + t.piv + 48 * k, -(t.tip - 4)], piston: [X + p0 + 12 * k, 0.55 * t.Ric],
-      ressortPiston: [X + (t.piston[0] + t.corps.haut + 5) / 2, -0.6 * t.Ric], corpsHaut: [X + 26 * k, 0.9 * t.corps.r], epaulement: [Te + 0.5 * t.tet, -0.95 * sh], corpsBas: [xb0 + 13 * k, 0.6 * t.rbas],
+      ressortPiston: [X + (t.piston[0] + t.corps.haut + 5) / 2, -0.6 * t.Ric], corpsHaut: [X + 26 * k, 0.9 * t.corps.r], epaulement: [Te + 0.5 * t.tet, -0.95 * sh], corpsBas: [xb0 + 8 * k, 0.78 * t.rbas],
       broche: [xc + 12, 0.9 * t.ax.rc], boitier: [t.cap + 18, -0.93 * t.Rcap], bouchon: [80, -0.93 * t.Rcap], ecrou: [xb0 - t.ecrou[0] / 2, -0.4 * t.ecrou[1]],
     }).map(([id, p]) => [id, p.map((w) => w * MM)])),
     /**
