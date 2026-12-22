@@ -22,7 +22,7 @@ function te14() {
 }
 export const prisesTe14 = () => Object.fromEntries(Object.entries(TE14.dirs).map(([k, d]) => [`14.${k}`, { p: TE14.c.map((v, i) => v + d[i] * (TE14.L + 0.0045)), d, male: true }]));
 /** 20 : porte-fiche du dévidoir, gobelet vertical sur le cadre du marchepied. */
-const gobelet = () => T(fondre(bague(0.055, 0.05, 0.5, 0.75, R, 'y', [0, 0, 0], 22), bague(0.058, 0.05, 0.742, 0.75, R, 'y', [0, 0, 0], 22), S.cyl(0.055, 0.006, R, { seg: 22, pos: [0, 0.503, 0] })), [-3.2, 0, -0.25]);
+const gobelet = () => T(fondre(bague(0.055, 0.05, 0.5, 0.75, R, 'y', [0, 0, 0], 22), bague(0.058, 0.05, 0.742, 0.75, R, 'y', [0, 0, 0], 22), S.cyl(0.055, 0.006, R, { seg: 22, pos: [0, 0.503, 0] })), [-3.2, -0.0098, -0.25]);
 
 export function P186(api, opts = {}) {
   monter(api, (ref, o, ecl) => api.part(ref, o, ecl), opts);

@@ -17,7 +17,7 @@ const PASSES = +(process.argv[2] || 6), ESSAIS = +(process.argv[3] || 2500), V3 
 const m = buildProcedural(B, 'P010', { ensemble: true, lev: 0, brut: true }); m.root.updateMatrixWorld(true);
 const pose = monterAvant.pose, F = [];
 const lire = (a, d = [0, 0, 0]) => { const q = []; for (let i = 0; i < a.length; i += 3) q.push(new V3(a[i] + d[0], a[i + 1] + d[1], a[i + 2] + d[2])); return q; };
-for (const [id, x] of Object.entries(DATA.boyaux)) F.push({ id, r: RB[x.t], src: 'c', brut: lire(x.p) });
+for (const [id, x] of Object.entries(DATA.boyaux)) F.push({ id, r: RB[x.t], src: 'c', brut: lire(x.p), nappe: /(^|>)[mc]\d+/.test(id) }); // nappes de nappes.mjs : elles gardent leur rang
 for (const l of LAV) if (!REMPLACE.has(l.id)) F.push({ id: l.id, r: RAV[l.t], src: 'a', brut: lire(DAV.points[l.id], pose), doux: /^P058|^P032/.test(l.id) });
 // ------------------------------------------------ pièces : points de surface en cellules de 2 cm
 const H = 0.02, cle = (x, y, z) => ((Math.floor(x / H) + 400) * 1048576) + ((Math.floor(y / H) + 100) * 1024) + Math.floor(z / H) + 200, NU = new Map(), vu = new Set(); let np = 0;
@@ -45,10 +45,10 @@ const voisins = (f, G) => { const m = 5 * Math.max(f.r, G.r); return [f.p[0], f.
 const M0 = { e: 0, R: 99, x: null };
 function point(f, i, P = f.p) {
   const { r, n } = f, q = P[i]; let w = 0; M0.e = 0; M0.R = 99; M0.x = null; const libre = i > f.hors && i < n - f.hors;
-  if (i > 0 && i < n) { a.copy(q).sub(P[i - 1]); b.copy(P[i + 1]).sub(q); const la = a.length(), lb = b.length(); w += (la + lb) * (f.doux ? 0.5 : 1.6); const t = (la + lb) / 2 / Math.max(1e-4, a.angleTo(b)) / r; M0.R = t; if (t < 4.5) w += (4.5 - t) ** 2 * 0.35; const u = (la - f.pas) / f.pas; w += u * u * 0.05 + (u > 0.15 ? 30 * (u - 0.15) ** 2 : 0); }
+  if (i > 0 && i < n) { a.copy(q).sub(P[i - 1]); b.copy(P[i + 1]).sub(q); const la = a.length(), lb = b.length(); w += (la + lb) * (f.doux || f.nappe ? 0.5 : 1.6); const t = (la + lb) / 2 / Math.max(1e-4, a.angleTo(b)) / r; M0.R = t; if (t < 4.5) w += (4.5 - t) ** 2 * 0.35; const u = (la - f.pas) / f.pas; w += u * u * 0.05 + (u > 0.15 ? 30 * (u - 0.15) ** 2 : 0); }
   if (i > 1 && i < n - 1) { a.copy(q).sub(P[i - 2]); b.copy(P[i + 2]).sub(q); const t = (a.length() + b.length()) / 2 / Math.max(1e-4, a.angleTo(b)) / r; if (t < M0.R) M0.R = t; if (t < 4.7) w += (4.7 - t) ** 2 * 0.5; }
   if (q.y > f.ym) w += (q.y - f.ym) * (f.src === 'a' ? 0.1 : 1.1) * f.pas / 0.02; const z = Math.abs(q.z); if (z > f.zm && f.src === 'c') w += (z - f.zm) * 5 * f.pas / 0.02;
-  if (f.doux) w += q.distanceTo(f.o[Math.min(n, i)]) * 0.4;
+  if (f.doux || f.nappe) { const e = q.distanceTo(f.o[Math.min(n, i)]); w += f.nappe ? e * 1.2 + e * e * 25 : e * 0.4; }
   if (libre) { const R = r + 0.012, k = Math.round(q.x * 400) * 67108864 + Math.round(q.y * 400) * 8192 + Math.round(q.z * 400); let d = f.memo.get(k); if (d === undefined) { d = dPiece(Math.round(q.x * 400) / 400, Math.round(q.y * 400) / 400, Math.round(q.z * 400) / 400, R); f.memo.set(k, d); }
     const e = r + 0.0022 - d; if (e > 0) { w += 0.4 * (e / r) + 14 * (e / r) ** 2; if (e - 0.0022 > M0.e) { M0.e = e - 0.0022; M0.x = 'pièce'; } } }
   const X = Math.floor(q.x / T0), Y = Math.floor(q.y / T0), Z = Math.floor(q.z / T0);

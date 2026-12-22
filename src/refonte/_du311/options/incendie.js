@@ -38,11 +38,12 @@ function passes(api, ref, n, [x, z], par, trois = true) { const g = A.passe(troi
 const etalee = { dir: [0.0, 1.0, 0.72] };
 
 // ---------------------------------------------------------------- TVK
-/** Places sur la TVK (P414, 139 px/m ; ± 10 cm) : [x, y, z], rotation Y. Repère de la machine. */
+/** Places sur la TVK (P414, 139 px/m ; ± 10 cm) : [x, y, z], rotation Y ; buses : [centre, sens du jet, sens de l'appui de l'équerre]. Repère de la machine. */
 export const PLACES_TVK = {
   ema_droite: [[0.17, 0.99, 0.8], PI], ema_gauche: [[0.04, 0.99, -0.86], 0], ema_arriere: [[-2.9, 1.35, -0.45], -PI / 2],
-  ecran: [[-2.6, 1.73, 0.2], -PI / 2], icm: [[0.15, 1.3, -0.72], PI], reservoir: [[-2.62, 0.5, 0.34], 0], cartouche: [[-2.55, 1.28, 0.57], 0],
-  buse_avant_gauche: [[0.29, 1.35, -0.6], [-0.5, -0.6, 0.62]], buse_avant_droite: [[0.4, 1.35, 0.66], [-0.5, -0.6, -0.62]], buse_avant_milieu: [[1.4, 0.37, 0], [-1, 0, 0]],
+  ecran: [[-2.6, 1.73, 0.2], -PI / 2], icm: [[0.15, 1.3, -0.72], PI], reservoir: [[-2.62, 0.5, 0.34], 0], cartouche: [[-2.55, 1.28, 0.5355], 0],
+  // buses avant : « located on slideover rest » (P414), équerre vissée sur la face avant de l'arceau ; milieu : sur la traverse basse du châssis
+  buse_avant_gauche: [[-0.129, 1.632, -0.5], [0, -0.75, 0.66], [-1, 0, 0]], buse_avant_droite: [[-0.129, 1.632, 0.5], [0, -0.75, -0.66], [-1, 0, 0]], buse_avant_milieu: [[1.44, 0.283, 0], [-1, 0, 0], [0, -1, 0]],
   buse_arriere_gauche: [[-1.73, 1.5, -0.45], [0.6, -0.6, 0.53]], buse_arriere_droite: [[-1.8, 1.5, 0.45], [0.6, -0.6, -0.53]], buse_arriere_milieu: [[-1.75, 0.54, 0], [1, 0.1, 0]],
 };
 /** Places sur la version à roues (P012, 98 px/m ; ± 15 cm). */
@@ -67,7 +68,7 @@ function surMachine(api, opts, places, r) {
   if (P0.cartouche) { const c = A.cartouche(), M4 = mettre(r.cartouche, G(['bouteille', 'support', 'act', 'pad'].map((k) => c[k].clone())), P0.cartouche); pr('cartouche_gaz', c.prises.gaz, M4); pr('cartouche_cable', c.prises.cable, M4); }
   for (const [k, v] of Object.entries(P0)) if (v && k.startsWith('buse_')) {
     const b = A.buse(1, 1), g = fondre(b.coude.clone(), T(G(b.rondelle.clone()), [b.x.r1, 0, 0]), T(G(b.equerre.clone()), [b.x.eq, 0, 0]), T(G(b.rondelle.clone()), [b.x.r2, 0, 0]), T(G(b.buse.clone()), [b.x.buse, 0, 0]));
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), V(v[1]).normalize()); g.position.set(...v[0]); g.updateMatrix(); api.part(r.buse, g); pr(k, b.q, g.matrix);
+    const d = V(v[1]).normalize(); if (v[2]) { const y = V(v[2]).negate(); y.addScaledVector(d, -y.dot(d)).normalize(); g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(d, y, d.clone().cross(y))); } else g.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), d); g.position.set(...v[0]); g.updateMatrix(); api.part(r.buse, g); pr(k, b.q, g.matrix);
   }
   if (opts.gaz && prises.cartouche_gaz && prises.reservoir_gaz) add(api, r.gaz, brancher(prises.cartouche_gaz, prises.reservoir_gaz, r14, { via: opts.gaz === true ? [] : opts.gaz, sol: false, tours: 90 }));
   return { view: { prises } };

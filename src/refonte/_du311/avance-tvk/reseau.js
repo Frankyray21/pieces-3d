@@ -5,6 +5,7 @@ import { S, THREE, G, T, fondre, M, tole, rect, bloc } from '../outils.js';
 import { prise, raccord, gaine } from '../../_commun/raccords.js';
 import { D, ori, male, hexa, droit, coude, ecrouT, avance, cloison } from '../mat-tvk/commun.js';
 import { DATA } from './boyaux.data.js';
+import { T_G, T_D } from '../glissiere/cadre.js';
 
 const V = (a) => new THREE.Vector3(...a);
 export const RB = { 6: 0.009, 8: 0.011, 12: 0.015, 32: 0.034 };
@@ -63,27 +64,21 @@ const RANGS = (() => {
   }
   return p.map((a) => [a.x, a.y]);
 })();
-// ---------------------------------------------------------------- cloison du châssis (pièce de contexte, bouts côté machine)
-const zc = (i) => -0.55 + (i % 9) * 0.0605, yc = (i) => 0.80 + Math.floor(i / 9) * 0.11, XC = -1.32;
-/** Rangée et colonne de chaque raccord de la cloison : dans l'ordre du faisceau, pour que les boyaux montent sans se croiser. */
-const CASES = (() => {
-  const c = [0, 1, 2, 3], petits = [...Array(22)].map((_, k) => k + 4).sort((a, b) => RANGS[b][0] - RANGS[a][0]); let q = 0;
-  for (const [debut, n] of [[4, 5], [9, 9], [18, 8]]) { petits.slice(q, q + n).sort((a, b) => RANGS[a][1] - RANGS[b][1]).forEach((i, k) => { c[i] = debut + k; }); q += n; }
-  const g = [0, 1, 2, 3].sort((a, b) => RANGS[a][1] - RANGS[b][1]); g.forEach((i, k) => { c[i] = k; }); return c;
-})();
-export const CLOISON = CASES.map((k, i) => ({ t: i < 4 ? 12 : 6, p: [XC, yc(k), zc(k)] }));
-export const JOINTS = (() => { const o = [...Array(12)].map((_, i) => i).sort((a, b) => CLOISON[a + 14].p[2] - CLOISON[b + 14].p[2] || CLOISON[a + 14].p[1] - CLOISON[b + 14].p[1]), j = []; o.forEach((i, k) => { j[i] = [-2.55, 0.86 + (k % 2) * 0.09, -0.62 + (k >> 1) * 0.075]; }); return j; })();
-export function cloisonContexte(e = false) {
-  const o = [tole('x', rect(-0.62, 0.72, 0.0, 1.12, 0.012), XC - 0.0032, 0.0064, 'zinc')];
-  for (const c of CLOISON) o.push(cloison(c.p, X, c.t, 0.0064, { e }).o);
-  return fondre(o);
-}
-export function jointsContexte(e = false) {
-  const o = [tole('x', rect(-0.68, 0.79, -0.18, 1.02, 0.01), -2.5532, 0.0064, 'zinc')];
-  for (const p of JOINTS) o.push(cloison(p, X, 6, 0.0064, { e }).o);
-  return fondre(o);
-}
-export const prisesCloison = () => { const q = {}; CLOISON.forEach((c, i) => { const r = cloison(c.p, X, c.t, 0.0064, { e: true }); q[`c${i + 1}`] = r.devant; q[`m${i + 1}`] = r.derriere; }); JOINTS.forEach((p, i) => { q[`j${i + 1}`] = cloison(p, X, 6, 0.0064, { e: true }).devant; }); return q; };
+// ---------------------------------------------------------------- passe-cloisons (P088) : dans les deux plaques percées du chariot de la glissière
+/** Trou de chaque passe-cloison : [côté (-1 gauche, 1 droite), rang dans T_G ou T_D de glissiere/cadre.js]. P010 et P168 montrent 20 trous à gauche et 18 à
+ * droite, dont quatre grands (JIC-12, repères 13 et 14). L'ordre suit celui des boyaux du mât, pour que les nappes ne se croisent pas. */
+const PLACE88 = [[1, 14], [1, 1], [1, 2], [1, 13], [1, 0], [-1, 12], [-1, 13], [-1, 14], [-1, 15], [-1, 8], [-1, 9], [-1, 10], [-1, 11], [1, 16], [1, 5], [-1, 4], [-1, 5], [-1, 6], [-1, 7], [-1, 2], [-1, 3], [-1, 0], [-1, 1], [1, 15], [1, 4], [-1, 17]];
+/** Face avant des plaques et axe de l'actionneur, repère du mât (chassis-tvk/machine.js, glissiere/RELEVE.md : à vérifier si la pose change). */
+const XC = -1.39725, YC = 1.458, EP = 0.0095;
+export const CLOISON = PLACE88.map(([s, k], i) => { const [z, y] = (s < 0 ? T_G : T_D)[k]; return { t: i < 4 ? 12 : 6, s, p: [XC, YC + y, s * z] }; });
+/** Joints JIC (P090) : unions en ligne dans la nappe, sans tôle (aucune feuille n'en montre) ; places écrites par chassis-tvk/nappes.mjs. */
+export const JOINTS = DATA.joints || [...Array(12)].map((_, i) => [-2.2, 0.8, -0.5 + 0.04 * i]);
+const plaque = (s) => { const r = [[0.2, -0.19], [0.337, -0.19], [0.337, 0.19], [0.2, 0.19]].map(([a, b]) => [s * a, b + YC]); return tole('x', s > 0 ? r : r.reverse(), XC - EP / 2, EP, M.rouge, (s < 0 ? T_G : T_D).map(([z, y, q]) => [s * z, YC + y, q])); };
+export function cloisonContexte(e = false) { return fondre([plaque(-1), plaque(1), ...CLOISON.map((c) => cloison(c.p, X, c.t, EP, { e }).o)]); }
+/** Union JIC : six-pans et deux mâles, centrée sur p, dans l'axe X. */
+export const joint = (p, e = false) => union(p, [X, nX], 6, e);
+export const jointsContexte = (e = false) => fondre(JOINTS.map((p) => joint(p, e).o));
+export const prisesCloison = () => { const q = {}; CLOISON.forEach((c, i) => { const r = cloison(c.p, X, c.t, EP, { e: true }); q[`c${i + 1}`] = r.devant; q[`m${i + 1}`] = r.derriere; }); JOINTS.forEach((p, i) => { q[`j${i + 1}`] = joint(p, true).q[0]; }); return q; };
 
 // ---------------------------------------------------------------- trajets : [trousse, repère, départ, arrivée, grosseur, longueur (po), passages, options]
 /** Stations du faisceau : point de l'âme et direction ; la même section, sans torsion. */
