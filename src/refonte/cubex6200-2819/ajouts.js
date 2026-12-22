@@ -1,11 +1,11 @@
 // Ajouts de l'unité 2819 d'après ses photos (docs/unites/cubex6200-2819.md) ; cotes estimées sur photo.
 // Repère de la 5200 refaite ; tout ce qui touche la machine de type passe par accroches.js.
-import { S, THREE, G, T, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, vis, tourne, soud, tuyau, barre, imprime, texte, boyauPts, geoDe } from '../cubex-mri-5200/outils.js';
+import { S, THREE, G, T, PI, rad, V, fondre, rr, arc, conge, tz, tx, ty, bloc, vis, tourne, soud, tuyau, barre, imprime, texte, boyauPts, geoDe, versAxe } from '../cubex-mri-5200/outils.js';
 import { mat } from '../../viewer/materials.js';
 import { user } from '../_machines/peinture.js';
 import { prise } from '../_commun/raccords.js';
 import { C, piece } from './matieres.js';
-import { SOL, PLATEAU, RESERVOIR as RES, CAGE, STAB, surPan, INCL_PAN } from './accroches.js';
+import { PLATEAU, RESERVOIR as RES, CAGE, surPan, INCL_PAN } from './accroches.js';
 
 const CU = [1, -1], YP = PLATEAU.y;
 const cyl = (x, y0, y1, z, r, m, seg = 28) => T(S.cyl(r, y1 - y0, m, { seg }), [x, (y0 + y1) / 2, z]);
@@ -246,7 +246,11 @@ export function filtre() {
   g.add(bloc(fx - 0.07, fx + 0.1, y - 0.01, y + 0.075, fz - 0.07, fz + 0.07, C.noir, 0.014), cyl(fx, y - 0.035, y - 0.01, fz, 0.062, C.noir, 40), tourne([[0, y - 0.305], [0.04, y - 0.303], [0.06, y - 0.29], [0.066, y - 0.27], [0.066, y - 0.045], [0.062, y - 0.035], [0, y - 0.035]], C.boite, 'y', [fx, 0, fz], 44), T(S.ring(0.068, 0.06, 0.012, C.boite, { seg: 44 }), [fx, y - 0.05, fz]));
   g.add(vis(CU.flatMap((a) => CU.map((b) => [fx + a * 0.04, y + 0.075, fz + b * 0.045])), 0.0127, { m: C.acierB }), bloc(xp(y) - 0.02, fx - 0.06, y + 0.01, y + 0.06, fz - 0.04, fz + 0.04, C.bati, 0.003));
   // Deux gros tubes d'acier : du bas du réservoir vers les aspirations des pompes (photo 6)
-  for (const { a, c, r } of TUBES) g.add(tuyau([a, c], r, C.acierB, { radial: 20 }), T(S.ring(r * 1.5, r, 0.02, C.acierB, { axis: 'x', seg: 28 }), a), T(S.ring(r * 1.22, r * 0.9, 0.03, C.acierB, { axis: 'x', seg: 28 }), [c[0] - 0.012, c[1], c[2]]));
+  for (const { a, c, r } of TUBES) {
+    // Jonction au réservoir : bride boulonnée à plat sur le pan incliné, cordon, collerette du tube
+    g.add(T(G(T(S.cyl(r * 2, 0.012, C.rouge, { seg: 36 }), [0, 0.006, 0]), T(S.torus(r * 2, 0.0035, C.rouge, { axis: 'y' }), [0, 0.001, 0]), vis([45, 135, 225, 315].map((k) => [r * 1.62 * Math.cos(rad(k)), 0.012, r * 1.62 * Math.sin(rad(k))]), 0.0127, { m: C.acierB })), a, [0, 0, INCL_PAN]), T(S.ring(r * 1.18, r * 0.98, 0.05, C.acierB, { axis: 'x', seg: 28 }), [a[0] + 0.045, a[1], a[2]]));
+    g.add(tuyau([a, c], r, C.acierB, { radial: 20 }), T(S.ring(r * 1.5, r, 0.02, C.acierB, { axis: 'x', seg: 28 }), a), T(S.ring(r * 1.22, r * 0.9, 0.03, C.acierB, { axis: 'x', seg: 28 }), [c[0] - 0.012, c[1], c[2]]));
+  }
   return [piece('26', fondre(g), [-0.05, 0.35, 0.5])];
 }
 const TUBES = [{ a: [surPan(1.03), 1.03, 0.42], c: [-1.42, 1.03, 0.42], r: 0.04 }, { a: [surPan(1.05), 1.05, 0.56], c: [-1.42, 1.05, 0.56], r: 0.034 }];
@@ -277,29 +281,32 @@ export function conduite() {
 export const PORTS_CONDUITE = { avant: prise([CG.x0 + 0.033, CG.y, CG.z], [1, 0, 0]), arriere: prise([CG.x1 - 0.032, CG.y, CG.z], [-1, 0, 0]), collecteur: prise([CAGE.x1 + 0.12, CAGE.y + 0.03, -CAGE.z - 0.14], [1, 0, 0]), portique: prise([0.346, YP + 0.42, -0.42], [1, 0, 0]), te: prise([-1.02, CG.y - 0.0, CG.z - 0.062], [0, 0, -1]) };
 
 // ------------------------------------------------------------------ 23 : rouleau de boyau blanc et de câble gris
-export function rouleau() {
-  const [xh, yh, zh] = CROCHET, g = G(), alea = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
-  const tour = (i, n, r, haut, long, larg, ep, dx, zz) => {
-    const p = [], N = 30, L = long * (1 + 0.16 * alea(i, 1)), W = larg * (1 + 0.2 * alea(i, 2)), ph = 0.12 * alea(i, 3);
+const alea = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v) - 0.5; };
+const [xh, yh, zh] = CROCHET, N = 30;
+function spire(i, haut, long, larg, dx, zz) {
+    const p = [], L = long * (1 + 0.16 * alea(i, 1)), W = larg * (1 + 0.2 * alea(i, 2)), ph = 0.12 * alea(i, 3);
     for (let k = 0; k < N; k++) {
       const a = (k / N) * 2 * PI, c = (1 - Math.cos(a)) / 2;   // 0 en haut, 1 en bas
       p.push([xh + dx * c + W * Math.sin(a + ph * c) * (0.5 + 0.6 * Math.sqrt(c)) + 0.02 * alea(i, 4), haut - L * c + 0.012 * Math.sin(3 * a + i), zz(i, c, a)]);
     }
+    return p;
+}
+const blanc = (i) => spire(i, yh - 0.045 + (i % 3) * 0.034, 1.06, 0.255, -0.1 + 0.055 * (i % 4), (k, c, a) => zh + 0.17 - (k % 4) * 0.036 - 0.11 * c * (0.4 + 0.2 * (k % 4)) - 0.015 * Math.sin(a) * c);
+/** Bout libre du boyau blanc : raccord union lié à la spire la plus en dehors ; le boyau du té y arrive (photos 10 et 11). */
+const spireBout = blanc(7).map(V), pB = spireBout[10];
+export const PORT_ROULEAU = prise([pB.x + 0.035, pB.y - 0.02, pB.z - 0.03], [0.86, -0.5, -0.05]);
+export function rouleau() {
+  const g = G(), tour = (p, r, ep) => {
     return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(V), true, 'centripetal'), 84, r, 10, true), matiereDe(ep));
   };
   const base = zh + 0.15;
   // Boyau blanc de 1 1/4 po : douze tours serrés au crochet, étalés en bas ; ruban et taches d'usage
-  for (let i = 0; i < 12; i++) g.add(tour(i, 12, 0.02, yh - 0.045 + (i % 3) * 0.034, 1.06, 0.255, C.boyauB, -0.1 + 0.055 * (i % 4), (k, c, a) => base + 0.02 - (k % 4) * 0.036 - 0.11 * c * (0.4 + 0.2 * (k % 4)) - 0.015 * Math.sin(a) * c));
+  for (let i = 0; i < 12; i++) g.add(tour(blanc(i), 0.02, C.boyauB));
+  const u = G(T(S.nut(0.046, 0.03, C.acierB), [0, -0.016, 0]), T(S.cyl(0.021, 0.09, C.acierB, { seg: 20 }), [0, -0.05, 0]), T(S.cyl(0.026, 0.03, C.acierB, { seg: 20 }), [0, -0.075, 0]));
+  versAxe(PORT_ROULEAU.p, PORT_ROULEAU.d).decompose(u.position, u.quaternion, u.scale); g.add(u);
   // Câble gris par-dessus : neuf tours plus courts
-  for (let i = 0; i < 9; i++) g.add(tour(i + 20, 9, 0.0072, yh - 0.03 + (i % 4) * 0.012, 0.6, 0.19, C.cable, 0.07, (k, c, a) => base - 0.105 - (k % 3) * 0.013 - 0.15 * c - 0.01 * Math.cos(a * 2 + k)));
+  for (let i = 0; i < 9; i++) g.add(tour(spire(i + 20, yh - 0.03 + (i % 4) * 0.012, 0.6, 0.19, 0.07, (k, c, a) => base - 0.105 - (k % 3) * 0.013 - 0.15 * c - 0.01 * Math.cos(a * 2 + k)), 0.0072, C.cable));
   return [piece('23', fondre(g), [0, 0, -0.7])];
 }
 
-// ------------------------------------------------------------------ 24, 25 : madrier du stabilisateur, câble d'alimentation
-export function sol() {
-  const y = SOL, w = G(T(S.box(1.3, 0.05, 0.24, 'woodGrey', { r: 0.008 }), [STAB[0] - 0.12, y + 0.025, STAB[1]], [0, 0.06, 0]));
-  const c = [[BJ.x + 0.13, BJ.y - 0.1, BJ.z], [BJ.x + 0.19, BJ.y - 0.12, BJ.z - 0.02], [0.2, YP + 0.05, -0.88], [0.16, YP - 0.12, -0.93], [0.05, 0.45, -0.98], [-0.05, 0.12, -1.05], [-0.18, y + 0.02, -1.2], [-0.6, y + 0.013, -1.42], [-1.3, y + 0.013, -1.5], [-2.0, y + 0.013, -1.36], [-2.7, y + 0.013, -1.42]];
-  const k = G(boyauPts(c, 0.0125, { m: C.cableN, bouts: false }), T(S.nut(0.034, 0.02, C.conduite, { axis: 'x' }), [BJ.x + 0.142, BJ.y - 0.1, BJ.z]));
-  return [piece('24', fondre(w), [0, -0.2, -0.3]), piece('25', fondre(k), [0, 0, -0.4])];
-}
-export const TOUS = [plaques, huileMarteau, plateforme, extincteur, ratelier, moteur, banqueForage, banqueMiseEnPlace, boitesJ, filtre, conduite, rouleau, sol];
+export const TOUS = [plaques, huileMarteau, plateforme, extincteur, ratelier, moteur, banqueForage, banqueMiseEnPlace, boitesJ, filtre, conduite, rouleau];
