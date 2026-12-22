@@ -122,7 +122,7 @@ export function P098(api, opts = {}) {
   p.n('18', D.map((c) => vers(visH(0.00635, 0.0572), [c[0] + 0.0225, c[1], c[2]], [1, 0, 0])), [0.14, 0, 0]);
   p.n('22', D.flatMap((c) => [1, -1].map((k) => vers(rond(0.00635, 0.0016), [c[0] + k * 0.0208, c[1], c[2]], [k, 0, 0]))), (i) => [i % 2 ? -0.07 : 0.1, 0, 0]);
   p.n('25', D.map((c) => vers(ecrouH(0.00635, 0, { nylon: true }), [c[0] - 0.0224, c[1], c[2]], [-1, 0, 0])), [-0.12, 0, 0]);
-  api.part('A', poser(api, 'P044', [0, 0, 0], null, o), [0, 0.3, 0.35]); api.part('B', poser(api, 'P146', [0, 0, 0], null, o), [0, -0.33, 0]);
+  if (!opts.sansCales) { api.part('A', poser(api, 'P044', [0, 0, 0], null, o), [0, 0.3, 0.35]); api.part('B', poser(api, 'P146', [0, 0, 0], null, o), [0, -0.33, 0]); } // montés à part dans l'avance (P032)
   return { view: { dir: [-0.75, 0.75, 0.9], prises: { ...q, verrouFond: jv[0].q, verrouTige: jv[1].q, sortieDebris: gl.sortie } } };
 }
 

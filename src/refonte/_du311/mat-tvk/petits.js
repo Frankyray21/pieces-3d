@@ -171,7 +171,7 @@ export function P152(api, { ensemble: e = false } = {}) {
   // corps en fonte, quatre lobes latéraux, dôme avant à deux orifices, tiroir à bouton
   const zc = z + 0.0155, prof = 0.062, o = [];
   o.push(bloc(-0.0445, 0.0445, -0.045, 0.043, zc, zc + prof * 0.72, 'blackCast', 0.006), bloc(-0.019, 0.019, -0.051, 0.05, zc + 0.006, zc + prof, 'blackCast', 0.012));
-  for (const s of [-1, 1]) for (const y of [0.024, -0.024]) o.push(S.lathe([[0.021, 0], [0.021, 0.01], [0.018, 0.0135], [0, 0.0135]], 'blackCast', { axis: 'x', seg: e ? 14 : 28, pos: [s > 0 ? 0.034 : -0.034 - 0.0135, y, zc + 0.026] }));
+  for (const s of [-1, 1]) for (const y of [0.024, -0.024]) o.push(S.lathe(s > 0 ? [[0.021, 0], [0.021, 0.01], [0.018, 0.0135], [0, 0.0135]] : [[0, 0], [0.018, 0], [0.021, 0.0035], [0.021, 0.0135]], 'blackCast', { axis: 'x', seg: e ? 14 : 28, pos: [s > 0 ? 0.034 : -0.034 - 0.0135, y, zc + 0.026] }));
   for (const y of [0.024, -0.024]) o.push(S.lathe([[0.021, 0], [0.021, 0.004], [0.0185, 0.0065], [0, 0.0065]], 'blackCast', { axis: 'z', seg: e ? 14 : 28, pos: [0, y, zc + prof - 0.003] }));
   o.push(S.lathe([[0.0165, 0.045], [0.0165, 0.056], [0.0095, 0.058], [0.0093, 0.0915], [0.012, 0.0925]], 'chrome', { seg: 28, pos: [0, 0, zc + 0.03] }), S.lathe([[0, 0.0915], [0.0205, 0.0915], [0.0225, 0.0935], [0.0225, 0.0995], [0.02, 0.102], [0, 0.103]], 'black', { seg: 36, pos: [0, 0, zc + 0.03] }), S.cyl(0.0085, 0.006, 'steel', { seg: 20, pos: [0, -0.054, zc + 0.03] }));
   p('2', o, [0, 0, 0.14]);
@@ -222,7 +222,7 @@ export function P048(api, { ensemble: e = false } = {}) {
 
 // ---------------------------------------------------------------- cloison de tête de la boucle (P046)
 /** Origine : milieu des quatre vis de 3/4 po, face d'appui (x = 0) contre la plaque de tête ; le bras part vers +Z, le raccord tournant est au bout. */
-export function P046(api, { ensemble: e = false } = {}) {
+export function P046(api, { ensemble: e = false, sansFourche = false } = {}) {
   alleger(e); const p = poseur(api), n = e ? 6 : 14, o = [], ep = 0.0095, prises = {}, yb = -0.168;
   // tôle principale : haut découpé en arc, fenêtre, patte haute pliée
   const haut = []; for (let i = 0; i <= n; i++) { const t = i / n, z = 0.31 + 0.294 * t; haut.push([z, 0.05 - 0.093 * t - 0.028 * Math.sin(PI * t)]); }
@@ -258,16 +258,16 @@ export function P046(api, { ensemble: e = false } = {}) {
   const zr = z1 + 0.0103;
   p('11', [ori(G(S.lathe([[0.0385, 0], [0.0385, 0.004]], 'zinc', { seg: 6 }), T(S.nut(0.0715, 0.045, 'zinc'), [0, 0.0225, 0]), S.cyl(0.0302, 0.05, 'zinc', { seg: e ? 14 : 28, pos: [0, -0.02, 0] })), [xs, ya, zr], [0, 0, 1])], [0, 0.12, 0.24]);
   // corps tournant : hexagone, fût, dôme, sortie taraudée 2 po dirigée vers le haut et l'arrière
-  const zc = zr + 0.045, dirS = [-0.5, 0.866, 0], c0 = [xs, ya, zc + 0.082];
+  const zc = zr + 0.045, dirS = [-0.866, 0.5, 0], c0 = [xs, ya, zc + 0.082];
   p('1', [ori(G(S.cyl(0.03, 0.02, 'zinc', { seg: 24, pos: [0, 0, 0] }), T(S.nut(0.078, 0.026, 'zinc'), [0, 0.014, 0]), S.lathe([[0, 0.027], [0.046, 0.027], [0.049, 0.03], [0.049, 0.055], [0.0515, 0.057], [0.0515, 0.112], [0.049, 0.117], [0.045, 0.119], [0.045, 0.121], [0, 0.121]], 'steel', { seg: e ? 22 : 48 })), [xs, ya, zc], [0, 0, 1]), ori(G(S.lathe([[0, 0], [0.04, 0], [0.04, 0.066], [0.038, 0.069], [0.0302, 0.069], [0.0302, 0.05], [0, 0.05]], 'steel', { seg: e ? 20 : 40 })), c0, dirS)], [0, 0.12, 0.4]);
   prises.air = prise(avance(c0, dirS, 0.069), dirS);
   if (!e) p('1.1', [bague(0.04, 0.032, zc + 0.045, zc + 0.05, 'black', 'z', [xs, ya, 0]), bague(0.038, 0.034, zc + 0.095, zc + 0.099, 'rubber', 'z', [xs, ya, 0])], [0.26, 0.12, 0.4]);
   // fourche d'arrêt du raccord tournant de tête (tête 6245)
-  p('5', ty(conge([[0.012, -0.156, 0.006], [0.23, -0.156, 0.008], [0.23, -0.11, 0.008], [0.115, -0.11, 0.035], [0.115, 0.002, 0.035], [0.23, 0.002, 0.008], [0.23, 0.054, 0.008], [0.012, 0.054, 0.006]], 0, 6), ep, R, { y: 0.095 + ep / 2 + 0.0002, bevel: e ? 0 : 0.0008, trous: [[0.036, -0.12, 0.0068], [0.036, 0.02, 0.0068]] }), [0, 0.16, 0]);
+  if (!sansFourche) p('5', ty(conge([[0.012, -0.156, 0.006], [0.23, -0.156, 0.008], [0.23, -0.11, 0.008], [0.115, -0.11, 0.035], [0.115, 0.002, 0.035], [0.23, 0.002, 0.008], [0.23, 0.054, 0.008], [0.012, 0.054, 0.006]], 0, 6), ep, R, { y: 0.095 + ep / 2 + 0.0002, bevel: e ? 0 : 0.0008, trous: [[0.036, -0.12, 0.0068], [0.036, 0.02, 0.0068]] }), [0, 0.16, 0]);
   // boulonnerie
   let k = 0;
   const v13 = (q, dir, L, ecl) => { const b = boulon(q, dir, 0.0127, 0.0445, { e }); p('13', b.vis, ecl.map((c) => c * 1.5), k); p('16', b.rond, ecl.map((c) => c * 1.3), k); const f = avance(q, dir, L); p('16', rondelle(f, dir, 0.0127, e), [0, -0.1, 0], 1); p('18', ecrou(avance(f, dir, 0.0025), dir, 0.0127), [0, -0.14, 0], k); k++; };
-  v13([0.036, 0.1045, -0.12], [0, -1, 0], 0.019, [0, 0.16, 0]); v13([0.036, 0.1045, 0.02], [0, -1, 0], 0.019, [0, 0.16, 0]);
+  if (!sansFourche) { v13([0.036, 0.1045, -0.12], [0, -1, 0], 0.019, [0, 0.16, 0]); v13([0.036, 0.1045, 0.02], [0, -1, 0], 0.019, [0, 0.16, 0]); }
   v13([0.187, yb + ep, 0.66], [0, -1, 0], 0.019, [0, 0.16, 0]); v13([0.225, yb + ep, 0.66], [0, -1, 0], 0.019, [0, 0.16, 0]);
   [0.553, 0.36].forEach((z, i) => { const b = boulon([0.05, yb + 0.014, z], [-1, 0, 0], 0.0127, 0.0318, { e, jeu: 0.0095 }); p('12', b.vis, [0.16, 0, 0], i); p('19', T(S.nut(0.019, 0.008, 'zinc', { axis: 'x' }), [0.0545, yb + 0.014, z]), [0.09, 0, 0], i); p('15', rondelle([0.0585, yb + 0.014, z], [1, 0, 0], 0.0127, e), [0.12, 0, 0], i); });
   [[0.117, 0.023], [0.117, -0.023], [-0.117, 0.023], [-0.117, -0.023]].forEach(([z, y], i) => { const b = boulon([ep, y, z], [-1, 0, 0], 0.01905, 0.0445, { e, rond: 0.003 }); p('14', b.vis, [0.22, 0, 0], i); p('17', b.rond, [0.17, 0, 0], i); });
@@ -294,8 +294,9 @@ export function P156(api, { ensemble: e = false } = {}) {
   const w = 0.122, yb = ys + 0.014, yh = 1.09, g = [], tg = 0.003;
   g.push(tx(conge([[zg - w, yb], [zg + w, yb], [zg + w, yh], [zg - w, yh]], 0.0, 2).map(([z, y], i) => [z, y]), tg, R, { x: xg + 0.0017, trous: [...[-0.035, 0.035].flatMap((z) => [0.943, 0.965, 0.9].map((y) => [zg + z, y, 0.0052])), [zg + 0.0815, ys + 0.03, 0.0145], [zg + 0.0345, ys + 0.03, 0.0145]] }));
   for (const s of [-1, 1]) g.push(bloc(xg - 0.018, xg + 0.003, yb + 0.035, yh, zg + s * w - tg / 2, zg + s * w + tg / 2, R, 0.0006));
-  { const L = Math.hypot(0.17, 0.278), a = Math.atan2(0.17, 0.278), f = tx([[-w, 0], [w, 0], [0.082, L], [-0.082, L]], tg, R); g.push(P(f, [xg + 0.0017, yh, zg], [0, 0, -a])); for (const s of [-1, 1]) g.push(P(tx([[s * w, 0], [s * 0.082, L], [s * 0.082 , L]], tg, R), [xg, yh, zg], [0, 0, -a]), (() => { const c = P(bloc(-0.016, 0.001, 0, Math.hypot(L, w - 0.082), -tg / 2, tg / 2, R, 0.0006), null, [-s * Math.atan2(w - 0.082, L), 0, 0]); return P(c, [xg + 0.0017, yh, zg + s * w], [0, 0, -a]); })()); }
-  g.push(bloc(xg + 0.165, xg + 0.212, yh + 0.2755, yh + 0.2785, zg - 0.082, zg + 0.082, R, 0.0006));
+  { const L = Math.hypot(0.062, 0.285), a = Math.atan2(0.062, 0.285), f = tx([[-w, 0], [w, 0], [0.082, L], [-0.082, L]], tg, R); g.push(P(f, [xg + 0.0017, yh, zg], [0, 0, -a])); for (const s of [-1, 1]) g.push(P(tx([[s * w, 0], [s * 0.082, L], [s * 0.082 , L]], tg, R), [xg, yh, zg], [0, 0, -a]), (() => { const c = P(bloc(-0.016, 0.001, 0, Math.hypot(L, w - 0.082), -tg / 2, tg / 2, R, 0.0006), null, [-s * Math.atan2(w - 0.082, L), 0, 0]); return P(c, [xg + 0.0017, yh, zg + s * w], [0, 0, -a]); })()); }
+  // rabat par-dessus la bride du haut : les boyaux passent dessous, jamais au travers
+  { const b = Math.atan2(0.037, 0.112); g.push(P(bloc(0, Math.hypot(0.112, 0.037) + 0.001, 0, tg, zg - 0.082, zg + 0.082, R, 0.0006), [xg + 0.062, yh + 0.2845, 0], [0, 0, b]), bloc(xg + 0.173, xg + 0.207, yh + 0.3215, yh + 0.3245, zg - 0.082, zg + 0.082, R, 0.0006)); }
   p('5', g, [-0.0, 0, 0]);
   // ---- 3 bride haute : bras plat et plaque, sur les vis du support P118
   const yk = 0.978;
@@ -317,7 +318,7 @@ export function P156(api, { ensemble: e = false } = {}) {
   // ---- 1 câbles anti-fouet de 96 po
   const xs = xg + 0.0245;
   [-1, 1].forEach((s, i) => { const z = zg + s * 0.12; const yc = yh + 0.3, x3 = xg + 0.19;
-    p('1', [cable([[xs, ys - 0.045, z], [xs, ys + 0.2, z], [xs, ys + 0.6, z], [xs, yh - 0.05, z], [xs + 0.004, yh + 0.09, z], [xs + 0.04, yh + 0.215, z], [xs + 0.1, yc - 0.01, z], [x3, yc, z], [x3 + 0.075, yc - 0.022, z], [x3 + 0.14, yc - 0.088, z], [x3 + 0.178, yc - 0.18, z], [x3 + 0.19, yc - 0.27, z], [x3 + 0.19, yc - 0.4, z], [x3 + 0.19, yc - 0.6, z]], 0.00635, e), bague(0.0068, 0.004, yc - 0.606, yc - 0.595, 'galva', 'y', [x3 + 0.19, 0, z], 12)], [0.1 + 0.05 * i, 0.25, 0], i);
+    p('1', [cable([[xs, ys - 0.045, z], [xs, ys + 0.2, z], [xs, ys + 0.6, z], [xs, yh - 0.05, z], [xs + 0.004, yh + 0.09, z], [xs + 0.0365, yh + 0.18, z], [xs + 0.075, yc - 0.038, z], [x3, yc, z], [x3 + 0.075, yc - 0.022, z], [x3 + 0.14, yc - 0.088, z], [x3 + 0.178, yc - 0.18, z], [x3 + 0.19, yc - 0.27, z], [x3 + 0.19, yc - 0.4, z], [x3 + 0.19, yc - 0.6, z]], 0.00635, e), bague(0.0068, 0.004, yc - 0.606, yc - 0.595, 'galva', 'y', [x3 + 0.19, 0, z], 12)], [0.1 + 0.05 * i, 0.25, 0], i);
     const b1 = boulon([xg + 0.047, ys - 0.0225, z], [-1, 0, 0], 0.0127, 0.0318, { e, jeu: 0.0095 }); p('17', b1.vis, [0.16, 0, 0], i); p('22', T(S.nut(0.019, 0.008, 'zinc', { axis: 'x' }), [xg + 0.0515, ys - 0.0225, z]), [0.09, 0, 0], i); p('19', rondelle([xg + 0.0556, ys - 0.0225, z], [1, 0, 0], 0.0127, e), [0.12, 0, 0], i);
   });
   // ---- raccords de cloison : vers le haut (boucle) et vers le bas (faisceau du porteur)
@@ -373,7 +374,7 @@ export function P154(api, { ensemble: e = false, pied = 0.8655 } = {}) {
 // ---------------------------------------------------------------- raccords rapides (P160, P162, P096, P390)
 /** Origine : au sol sous le milieu des deux paires ; axes verticaux, embouts accouplables face à face, bouchons au bout de leur lanière. */
 export function rapides(k, refs) {
-  return (api, { ensemble: e = false } = {}) => {
+  return (api, { ensemble: e = false, accouple = false } = {}) => {
     alleger(e); const p = poseur(api), n = e ? 14 : 36, prises = {}, f = k; // f : grosseur (1 = 1/4 po ; 1,16 = 3/8 po)
     const [cache, bouchon, malR, femR] = refs;
     const mal = () => G(T(S.nut(0.0205 * f, 0.0125 * f, 'zinc'), [0, 0.0062 * f, 0]), S.lathe([[0.0098 * f, 0.0125 * f], [0.0098 * f, 0.0175 * f], [0.0085 * f, 0.0185 * f], [0.0085 * f, 0.0205 * f], [0.0095 * f, 0.0215 * f], [0.0095 * f, 0.024 * f], [0.0071 * f, 0.0262 * f], [0.0071 * f, 0.0292 * f], [0.0078 * f, 0.031 * f], [0.0078 * f, 0.043 * f], [0.0066 * f, 0.0458 * f], [0.0036 * f, 0.0462 * f], [0.003 * f, 0.0482 * f], [0.0014 * f, 0.0502 * f], [0, 0.0504 * f]], 'zinc', { seg: n }), S.cyl(0.0068 * f, 0.0006, 'black', { seg: 18, pos: [0, -0.0002, 0] }), bague(0.0091 * f, 0.0068 * f, -0.0007, 0.001, 'zinc', 'y', [0, 0, 0], 20));
@@ -386,13 +387,13 @@ export function rapides(k, refs) {
       const c = cap === 'cache' ? S.lathe([[0.0142 * f, 0], [0.0145 * f, 0.001], [0.0145 * f, 0.0035 * f], [0.0108 * f, 0.0045 * f], [0.0105 * f, 0.0295 * f], [0.01 * f, 0.03 * f], [0.0081 * f, 0.03 * f], [0.0081 * f, 0.004 * f], [0, 0.004 * f]], M, { seg: n }) : S.lathe([[0, 0], [0.0145 * f, 0], [0.0145 * f, 0.0048 * f], [0.0082 * f, 0.0058 * f], [0.0078 * f, 0.0095 * f], [0.0062 * f, 0.0105 * f], [0.0062 * f, 0.0125 * f], [0.0078 * f, 0.0135 * f], [0.0078 * f, 0.0165 * f], [0.007 * f, 0.0175 * f], [0, 0.0175 * f]], M, { seg: n });
       o.push(yFin ? T(c, [x1, y + h, 0], [PI, 0, 0]) : T(c, [x1, y, 0])); return G(o); };
     // Paire de gauche : femelle en haut, mâle en bas ; paire de droite : l'inverse
-    const xa = -0.038 * f, zb = 0.05 * f, H1 = 0.09 * f;
+    const xa = -0.038 * f, zb = (accouple ? 0 : 0.05) * f, H1 = (accouple ? 0.03 : 0.09) * f, H2 = accouple ? 0.0423 * f : H1; // accouple : paires emboîtées, posées en ligne
     const poseT = (o, x, y, z, rot) => P(o, [x, y, z], rot);
     p(malR, poseT(mal(), xa, 0.001, zb), [0, -0.0, 0]); p(cache, poseT(lan(0.0096 * f, 0.0135 * f, 'cache', -1), xa, 0.001, zb), [-0.02, -0.0, 0]);
     p(femR, poseT(fem(), xa, H1 + 0.0625 * f, zb, [PI, 0, 0]), [0, 0.05, 0]); p(bouchon, poseT(lan(0.0114 * f, -0.0195 * f - 0.0, 'bouchon', -1, true), xa, H1 + 0.0625 * f, zb), [-0.02, 0.05, 0]);
     p(femR, poseT(fem(), -xa, 0.001, -zb), [0, 0, 0], 1); p(bouchon, poseT(lan(0.0114 * f, 0.0155 * f, 'bouchon', 1), -xa, 0.001, -zb), [0.02, 0, 0], 1);
-    p(malR, poseT(mal(), -xa, H1 + 0.0502 * f, -zb, [PI, 0, 0]), [0, 0.05, 0], 1); p(cache, poseT(lan(0.0096 * f, -0.017 * f, 'cache', 1, true), -xa, H1 + 0.0502 * f, -zb), [0.02, 0.05, 0], 1);
-    prises.male1 = prise([xa, 0, zb], [0, -1, 0]); prises.femelle1 = prise([xa, H1 + 0.0635 * f, zb], [0, 1, 0]); prises.femelle2 = prise([-xa, 0, -zb], [0, -1, 0]); prises.male2 = prise([-xa, H1 + 0.0512 * f, -zb], [0, 1, 0]);
+    p(malR, poseT(mal(), -xa, H2 + 0.0502 * f, -zb, [PI, 0, 0]), [0, 0.05, 0], 1); p(cache, poseT(lan(0.0096 * f, -0.017 * f, 'cache', 1, true), -xa, H2 + 0.0502 * f, -zb), [0.02, 0.05, 0], 1);
+    prises.male1 = prise([xa, 0, zb], [0, -1, 0]); prises.femelle1 = prise([xa, H1 + 0.0635 * f, zb], [0, 1, 0]); prises.femelle2 = prise([-xa, 0, -zb], [0, -1, 0]); prises.male2 = prise([-xa, H2 + 0.0512 * f, -zb], [0, 1, 0]);
     return { view: { dir: [0.7, 0.75, 1], prises } };
   };
 }
